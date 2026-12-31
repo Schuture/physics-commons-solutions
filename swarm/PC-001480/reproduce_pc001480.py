@@ -13,10 +13,12 @@ Computes and verifies:
    - Amorese et al. (arXiv:2004.13419): U 5f^2 vs 5f^3 isotropic spectra & UM2Si2 trends;
    plus exact J=4 level-repulsion theorem Delta_12 = cos^2(theta) * [E(Gamma1^(2)) - E(Gamma1^(1))].
 3. Exact Full-Multiplet D_{4h} 5f^2 (+) 5f^3 L^{-1} (+) 5f^1 L Configuration-Interaction AIM
-   with symmetry-resolved Gamma_6 / Gamma_7 hybridization channels AND exact Coherent Core-Hole
-   CI U O_{4,5} NIXS (5d^{10}(5f^2+5f^3 L^{-1}) -> 5d^9(5f^3+5f^4 L^{-1})), sweeping
-   n_f in [2.00, 2.75] (isotropic & Gamma_6-dominated) and hybridization ratio V_{Gamma_7}/V_{Gamma_6}
-   across all four CEF sets (SetA1, SetA2, SetB1, SetB2) including N_b=2,3,4 checks.
+   with symmetry-resolved Gamma_6, Gamma_7^(a) (|m_j|=5/2), and Gamma_7^(b) (|m_j|=3/2) hybridization
+   channels (including independent V_{Gamma_7a}, V_{Gamma_7b} and D_{4h}-allowed Gamma_7a-Gamma_7b
+   mixing) AND exact Coherent Core-Hole CI U O_{4,5} NIXS (5d^{10}(5f^2+5f^3 L^{-1}) ->
+   5d^9(5f^3+5f^4 L^{-1})), sweeping n_f in [2.00, 2.75] and both equal-Gamma_7 and independent
+   (V_{Gamma_7a}, V_{Gamma_7b}, alpha) ratios across all four CEF sets (SetA1, SetA2, SetB1, SetB2)
+   including N_b=2,3,4 checks.
 4. Exact Full-Fock-Space D_{4h} 5f^2 (+) 5f^3 (+) 5f^1 AIM Thermodynamics (C4-blocked for H||c):
    - Linear susceptibility chi_c(T), chi_a(T), Ising ratio chi_c/chi_a;
    - Third-order nonlinear susceptibilities chi_3^c(T), chi_3^{[100]}(T), chi_3^{[110]}(T)
@@ -841,11 +843,12 @@ def analyze_cef_full(cef_params, bJ4, g_ff=0.50, zeta_5f=COWAN_U4_HF["zeta_5f"])
 
 class FullMultipletCIAIM:
     def __init__(self, cef_params, g_ff=0.50, zeta_5f=COWAN_U4_HF["zeta_5f"],
-                 M2=91, M3=364, include_f1=True, include_j72=False):
+                 M2=91, M3=364, include_f1=True, include_j72=False, gamma7_mix_deg=0.0):
         self.cef_params = tuple(cef_params)
         self.M2, self.M3 = M2, M3
         self.include_f1 = include_f1
         self.include_j72 = include_j72
+        self.gamma7_mix_deg = float(gamma7_mix_deg)
 
         H_cef = wybourne_cef_1body_f(*cef_params)
         F2, F4, F6 = g_ff * COWAN_U4_HF["F2_ff"], g_ff * COWAN_U4_HF["F4_ff"], g_ff * COWAN_U4_HF["F6_ff"]
@@ -862,7 +865,18 @@ class FullMultipletCIAIM:
 
         U_jmj, jmj_labels = build_jmj_5f_transform()
         self.n_ch = 14 if include_j72 else 6
-        self.U_ch = U_jmj[:, :self.n_ch]
+        self.U_ch = U_jmj[:, :self.n_ch].copy()
+        if abs(self.gamma7_mix_deg) > 1e-12:
+            # General D_{4h}- and time-reversal-invariant Gamma7a-Gamma7b mixing:
+            # |G7^(1), +> =  cos(a)|+5/2> + sin(a)|-3/2>,  |G7^(1), -> =  cos(a)|-5/2> + sin(a)|+3/2>  (tag "G7a")
+            # |G7^(2), +> = -sin(a)|+5/2> + cos(a)|-3/2>,  |G7^(2), -> = -sin(a)|-5/2> + cos(a)|+3/2>  (tag "G7b")
+            ca = math.cos(math.radians(self.gamma7_mix_deg))
+            sa = math.sin(math.radians(self.gamma7_mix_deg))
+            v_m5, v_m3, v_p3, v_p5 = U_jmj[:, 0], U_jmj[:, 1], U_jmj[:, 4], U_jmj[:, 5]
+            self.U_ch[:, 5] = ca * v_p5 + sa * v_m3
+            self.U_ch[:, 0] = ca * v_m5 + sa * v_p3
+            self.U_ch[:, 1] = -sa * v_p5 + ca * v_m3
+            self.U_ch[:, 4] = -sa * v_m5 + ca * v_p3
         self.ch_irrep = []
         for two_j, two_mj in jmj_labels[:self.n_ch]:
             if two_j == 5:
@@ -1049,6 +1063,20 @@ class CoherentCINIXS:
                 blk_shifts[b] = Delta_23 - eps_occ[k] - U_df_minus_U_ff
                 blk_V[b] = (V_ch[nu] * wk_s) if coherent else 0.0
 
+        alpha_deg = getattr(aim_obj, "gamma7_mix_deg", 0.0)
+        if abs(alpha_deg) > 1e-12:
+            ca = math.cos(math.radians(alpha_deg))
+            sa = math.sin(math.radians(alpha_deg))
+            F_use = list(self.F_d9_34)
+            F_use[5] = ca * self.F_d9_34[5] + sa * self.F_d9_34[1]
+            F_use[0] = ca * self.F_d9_34[0] + sa * self.F_d9_34[4]
+            F_use[1] = -sa * self.F_d9_34[5] + ca * self.F_d9_34[1]
+            F_use[4] = -sa * self.F_d9_34[0] + ca * self.F_d9_34[4]
+            FT_use = [M.T.tocsr() for M in F_use]
+        else:
+            F_use = self.F_d9_34
+            FT_use = self.F_d9_34_T
+
         def matvec(x):
             x3 = x[:dim3]
             x4 = x[dim3:].reshape(n_blk, dim4)
@@ -1059,13 +1087,13 @@ class CoherentCINIXS:
                     bs = [k * n_ch + nu for k in range(N_b) if abs(blk_V[k * n_ch + nu]) > 1e-14]
                     if not bs:
                         continue
-                    fx3 = self.F_d9_34[nu].dot(x3)
+                    fx3 = F_use[nu].dot(x3)
                     sum_x4 = np.zeros(dim4, dtype=x.dtype)
                     for b in bs:
                         vb = blk_V[b]
                         y4[b] += vb * fx3
                         sum_x4 += vb * x4[b]
-                    y3 += self.F_d9_34_T[nu].dot(sum_x4)
+                    y3 += FT_use[nu].dot(sum_x4)
             return np.concatenate([y3, y4.ravel()])
 
         raw_tot = np.zeros_like(omega)
@@ -1249,7 +1277,7 @@ class FullFockAIM:
             self.imp_dims[1] = 6
 
     def build_sector_H_and_Mz(self, N_tot, Delta_23, U_f1, eps_shells, V_G6, V_G7,
-                              H_field=0.0, direction="c"):
+                              H_field=0.0, direction="c", V_G7b=None):
         offsets = {}
         cur = 0
         active_nfs = []
@@ -1272,10 +1300,14 @@ class FullFockAIM:
             return (Mx + My) / math.sqrt(2.0)
 
         orb_eps = np.array([eps_shells[k] for k in range(self.N_b) for _ in range(self.n_ch)], dtype=np.float64)
+        V_G7b_use = V_G7 if V_G7b is None else V_G7b
         if self.n_ch == 4:
             orb_V = np.array([V_G6[k] if nu < 2 else V_G7[k] for k in range(self.N_b) for nu in range(4)])
         else:
-            orb_V = np.array([V_G6[k] if nu in (2, 3) else V_G7[k] for k in range(self.N_b) for nu in range(6)])
+            orb_V = np.array([
+                V_G7[k] if nu in (0, 5) else (V_G7b_use[k] if nu in (1, 4) else V_G6[k])
+                for k in range(self.N_b) for nu in range(6)
+            ])
 
         use_complex = (direction == "110") and (H_field != 0.0)
         dtype = np.complex128 if use_complex else np.float64
@@ -1408,33 +1440,43 @@ class FullFockAIM:
                                for bm in range(1 << self.n_orb_b)])
         return all_evals, bath_evals, all_Mdiag
 
-    def ground_state_lanczos(self, N_tot, Delta_23, U_f1, eps_shells, V_G6, V_G7, n_eigs=8):
+    def ground_state_lanczos(self, N_tot, Delta_23, U_f1, eps_shells, V_G6, V_G7, n_eigs=8,
+                             V_G7b=None, return_f2_rdm=False):
         """Lanczos ground/low-lying eigenvalues & n_f in sector N_tot (works cleanly up to N_b=3, dim 20,988!)."""
-        H_sp, _, _ = self.build_sector_H_and_Mz(N_tot, Delta_23, U_f1, eps_shells, V_G6, V_G7, 0.0, "c")
+        H_sp, _, _ = self.build_sector_H_and_Mz(N_tot, Delta_23, U_f1, eps_shells, V_G6, V_G7, 0.0, "c", V_G7b=V_G7b)
         dim = H_sp.shape[0]
         if dim <= 600:
             ev, ec = np.linalg.eigh(H_sp.toarray())
             ev, ec = ev[:n_eigs], ec[:, :n_eigs]
         else:
-            ev, ec = eigsh(H_sp, k=n_eigs, which="SA", tol=1e-11, maxiter=6000)
+            v0 = np.random.default_rng(12345).standard_normal(dim)
+            ev, ec = eigsh(H_sp, k=n_eigs, v0=v0, which="SA", tol=1e-11, maxiter=6000)
             ord_i = np.argsort(ev)
             ev, ec = ev[ord_i], ec[:, ord_i]
         psi0 = ec[:, 0]
         cur = 0
         w = {1: 0.0, 2: 0.0, 3: 0.0}
+        f2_rdm = None
         for nf in sorted(self.imp_dims.keys()):
             nb = N_tot - nf
             if 0 <= nb <= self.n_orb_b:
                 sz = self.imp_dims[nf] * len(self.bath_by_nb[nb])
-                w[nf] = float(np.sum(np.abs(psi0[cur:cur + sz]) ** 2))
+                seg = psi0[cur:cur + sz]
+                w[nf] = float(np.sum(np.abs(seg) ** 2))
+                if return_f2_rdm and nf == 2 and w[2] > 0.0:
+                    c2_mat = seg.reshape(len(self.bath_by_nb[nb]), 9)
+                    f2_rdm = (np.sum(np.abs(c2_mat) ** 2, axis=0) / w[2]).tolist()
                 cur += sz
         orb_eps = np.array([eps_shells[k] for k in range(self.N_b) for _ in range(self.n_ch)])
         e_bath_gs = float(np.sum(orb_eps[orb_eps < 0.0]))
-        return {
+        out = {
             "dim": dim, "E0_eV": float(ev[0]), "E0_imp_eV": float(ev[0] - e_bath_gs),
             "gaps_meV": ((ev[:6] - ev[0]) * 1000.0).tolist(),
             "w1": w[1], "w2": w[2], "w3": w[3], "n_f": w[1] + 2.0 * w[2] + 3.0 * w[3],
         }
+        if return_f2_rdm:
+            out["f2_rdm_fracs"] = f2_rdm
+        return out
 
 
 def eval_F_S_M_dMdT(all_evals, bath_evals, T_grid, M_diag=None):
@@ -1926,14 +1968,14 @@ def main():
                   f"NIXS pp={mc['pp_pct']:+5.1f}%, d103={mc['d103_pct']:+5.1f}%")
         hyb_ratio_sweep_all[short_nm] = rows_s
 
-    # Direct N_b=3 verification (183,820 final states) of Gamma_6-dominated inversion on SetB1, SetB2, SetA1
-    # plus SetA1 at V7/V6 = 1.00 and 1.25
-    print("\n  [N_b=3 coherent NIXS checks for anisotropic V_G7/V_G6 on SetB1, SetB2, SetA1]")
+    # Direct N_b=3 verification (183,820 final states) on equal-Gamma7 slice across all four CEF sets
+    print("\n  [N_b=3 coherent NIXS checks for equal-Gamma7 V_G7/V_G6 on SetB1, SetB2, SetA1, SetA2]")
     hyb_ratio_Nb3_checks = []
     for short_nm, full_nm, aim_o, ratios_3 in [
         ("SetB1", "SetB1_Gamma5_60deg", aimB1, [0.60, 0.35]),
         ("SetB2", "SetB2_Gamma5_85deg", aimB2, [0.60, 0.35]),
         ("SetA1", "SetA1_URS_QD_3meV", aimA1, [0.60, 0.35, 1.00, 1.25]),
+        ("SetA2", "SetA2_URS_QD_84deg", aimA2, [0.60, 0.35, 1.00, 1.25]),
     ]:
         ir_map = cef_irrep_maps[full_nm]
         for ratio in ratios_3:
@@ -2007,6 +2049,351 @@ def main():
                 })
             gamma6_dom_vs_nf[f"{short_nm}_r{ratio:.2f}"] = rows_g6
 
+    # 3b-indep. Exact pure-(j=5/2)^2 & IC creation weights, independent (V_G7a, V_G7b) scans,
+    #           2D phase/NIXS maps, N_b=3 checks, and D4h Gamma7a-Gamma7b mixing angle checks!
+    print("\n  [Exact pure (j=5/2)^2 and IC creation weights for V_G6, V_G7a (|mj|=5/2), V_G7b (|mj|=3/2)]")
+    U_jmj_w, jmj_lab_w = build_jmj_5f_transform()
+    f2_jj_cols = []
+    for a_i in range(6):
+        M_ai = build_f_creation_matrix(1, U_jmj_w[:, a_i])
+        for b_i in range(a_i + 1, 6):
+            f2_jj_cols.append(M_ai @ U_jmj_w[:, b_i])
+    B15_jj = np.column_stack(f2_jj_cols)
+    Lx_w, Ly_w, Lz_w, Sx_w, Sy_w, Sz_w, _ = single_particle_angular_ops(3)
+    Jx2_w = build_1body_fn_matrix(2, Lx_w + Sx_w)
+    Jy2_w = build_1body_fn_matrix(2, Ly_w + Sy_w)
+    Jz2_w = build_1body_fn_matrix(2, Lz_w + Sz_w)
+    evJ_w, ecJ_w = np.linalg.eigh((B15_jj.T @ (Jx2_w @ Jx2_w + Jy2_w @ Jy2_w + Jz2_w @ Jz2_w) @ B15_jj).real)
+    V9_jj = B15_jj @ ecJ_w[:, evJ_w > 19.0]
+    _, mz_jj = np.linalg.eigh((V9_jj.T @ Jz2_w @ V9_jj).real)
+    vp4_jj = (V9_jj @ mz_jj[:, -1]).astype(np.complex128)
+    vp4_jj *= np.exp(-1j * np.angle(vp4_jj[np.argmax(np.abs(vp4_jj))]))
+    Jm2_w = Jx2_w - 1j * Jy2_w
+    bJ4_jj = {4: vp4_jj}
+    for m_w in range(4, -4, -1):
+        vn_w = Jm2_w @ bJ4_jj[m_w]
+        bJ4_jj[m_w - 1] = vn_w / np.linalg.norm(vn_w)
+    F23_raw_w = [build_f_creation_matrix(2, U_jmj_w[:, nu]) for nu in range(6)]
+
+    def eval_creation_weights(basis_map):
+        st_map = {
+            "Gamma1_1(90)": s2 * (basis_map[4] + basis_map[-4]),
+            "Gamma1_2(90)": basis_map[0],
+            "Gamma2": s2 * (basis_map[4] - basis_map[-4]),
+            "Gamma3": s2 * (basis_map[2] + basis_map[-2]),
+            "Gamma4": s2 * (basis_map[2] - basis_map[-2]),
+            "Gamma5_1(90)": basis_map[3],
+            "Gamma5_2(90)": basis_map[-1],
+        }
+        out_w = {}
+        for s_nm, psi_w in st_map.items():
+            pr = psi_w.real
+            fv = [F23_raw_w[nu] @ pr for nu in range(6)]
+            K = np.array([[float(fv[mu] @ fv[nu]) for nu in range(6)] for mu in range(6)])
+            out_w[s_nm] = {
+                "c_G6": float(K[2, 2] + K[3, 3]),
+                "c_G7a": float(K[0, 0] + K[5, 5]),
+                "c_G7b": float(K[1, 1] + K[4, 4]),
+                "c_G7ab_mix": float(K[5, 1] + K[1, 5] + K[0, 4] + K[4, 0]),
+            }
+        return out_w
+
+    creation_weights_j52 = {
+        "pure_j52": eval_creation_weights(bJ4_jj),
+        "ic_g050": eval_creation_weights(bJ4),
+    }
+
+    # Independent (V_G7a, V_G7b) sweeps at V_rms = sqrt((V6^2 + V7a^2 + V7b^2)/3) = 0.40 eV, Delta_23 = -0.35 eV
+    print("\n  [Independent V_G7a (|mj|=5/2) and V_G7b (|mj|=3/2) sweeps at V_rms=0.40 eV, D23=-0.35 eV]")
+    aim_map_all = {
+        "SetA1": ("SetA1_URS_QD_3meV", aimA1),
+        "SetA2": ("SetA2_URS_QD_84deg", aimA2),
+        "SetB1": ("SetB1_Gamma5_60deg", aimB1),
+        "SetB2": ("SetB2_Gamma5_85deg", aimB2),
+    }
+
+    u14_ic, u10_ic = s2 * (bJ4[4] + bJ4[-4]), bJ4[0]
+
+    def eval_indep_point(short_nm, r7a, r7b, Nb_list=(2, 4), do_nixs_Nb=2, Delta_23=-0.35):
+        full_nm, aim_o = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        V6 = 0.40 * math.sqrt(3.0 / (1.0 + r7a * r7a + r7b * r7b))
+        V7a, V7b = r7a * V6, r7b * V6
+        Vd = {"G6": V6, "G7a": V7a, "G7b": V7b}
+        rec = {"V7a_over_V6": r7a, "V7b_over_V6": r7b, "V6": V6, "V7a": V7a, "V7b": V7b}
+        for Nb_i in Nb_list:
+            ri = aim_o.solve(Delta_23=Delta_23, V_dict=Vd, N_b=Nb_i, W_band=2.0, U_f1=3.5, n_eigs=10)
+            sti = ri["states"]
+            dom = sti[0]["dom_f2_idx"]
+            c2 = sti[0]["c2"]
+            w2_tot = float(np.sum(c2 ** 2))
+            top2 = sorted([(j, float(c2[j] ** 2 / w2_tot)) for j in range(9)], key=lambda t: -t[1])[:2]
+            ir = ir_map[dom]
+            label = "Gamma1_upper" if (ir == "Gamma1" and dom == 8) else ("Gamma1_lower" if ir == "Gamma1" else ir)
+            psi2_f = sti[0]["psi2_fock"]
+            w14_p = float(abs(np.vdot(u14_ic, psi2_f)) ** 2)
+            w10_p = float(abs(np.vdot(u10_ic, psi2_f)) ** 2)
+            theta_eff = float(math.degrees(math.atan2(math.sqrt(w14_p), math.sqrt(w10_p)))) if (w14_p + w10_p) > 1e-6 else None
+            rec[f"n_f_Nb{Nb_i}"] = sti[0]["n_f"]
+            rec[f"gs_dom_f2_Nb{Nb_i}"] = dom
+            rec[f"gs_irrep_Nb{Nb_i}"] = ir
+            rec[f"gs_label_Nb{Nb_i}"] = label
+            rec[f"theta_eff_deg_Nb{Nb_i}"] = theta_eff
+            rec[f"w_pm4_frac_Nb{Nb_i}"] = w14_p / w2_tot if w2_tot > 0 else 0.0
+            rec[f"w_0_frac_Nb{Nb_i}"] = w10_p / w2_tot if w2_tot > 0 else 0.0
+            rec[f"E1_rel_meV_Nb{Nb_i}"] = sti[1]["E_rel_meV"]
+            rec[f"g_c_eff_Nb{Nb_i}"] = ri["g_c_eff"]
+            rec[f"top2_f2_Nb{Nb_i}"] = [{"idx": j, "irrep": ir_map[j], "weight": w} for j, w in top2]
+            if Nb_i == do_nixs_Nb:
+                s_idx = [0, 1] if sti[1]["E_rel_meV"] < 1e-3 else [0]
+                Ia = nixs.coherent_ci_spectrum(omega, aim_o, ri, s_idx, Delta_23, U_df_minus_U_ff=0.7, coherent=True, direction="a", n_steps=80)
+                Ic = nixs.coherent_ci_spectrum(omega, aim_o, ri, s_idx, Delta_23, U_df_minus_U_ff=0.7, coherent=True, direction="c", n_steps=80)
+                mc = measure_dichroism_metrics(omega, Ia, Ic)
+                rec["nixs_pp_pct"] = mc["pp_pct"]
+                rec["nixs_d103_pct"] = mc["d103_pct"]
+        return rec
+
+    # Slice B: V_G7b = V_G6, sweep V_G7a / V_G6
+    indep_V7a_sweep = {}
+    for short_nm, r_list in [
+        ("SetA1", [0.35, 0.60, 0.85, 1.00, 1.25, 1.60]),
+        ("SetA2", [0.35, 0.60, 0.85, 1.00, 1.25, 1.60]),
+        ("SetB1", [0.35, 0.60, 0.85, 1.00, 1.25]),
+        ("SetB2", [0.35, 0.60, 0.85, 1.00, 1.25]),
+    ]:
+        rows_b = []
+        for r7a in r_list:
+            rec_b = eval_indep_point(short_nm, r7a, 1.00, Nb_list=(2, 4), do_nixs_Nb=2)
+            rows_b.append(rec_b)
+            print(f"    [Slice B: V7b=V6] {short_nm} r7a={r7a:4.2f}: Nb2 {rec_b['gs_label_Nb2']:12s}(nf={rec_b['n_f_Nb2']:.3f}, pp={rec_b['nixs_pp_pct']:+6.2f}%) | Nb4 {rec_b['gs_label_Nb4']:12s}(nf={rec_b['n_f_Nb4']:.3f})")
+        indep_V7a_sweep[short_nm] = rows_b
+
+    # Slice C: V_G7a = V_G6, sweep V_G7b / V_G6
+    indep_V7b_sweep = {}
+    for short_nm, r_list in [
+        ("SetA1", [0.35, 0.60, 0.85, 1.00, 1.25, 1.60]),
+        ("SetA2", [0.35, 0.60, 0.85, 1.00, 1.25, 1.60]),
+        ("SetB1", [0.35, 0.60, 0.85, 1.00, 1.25]),
+        ("SetB2", [0.35, 0.60, 0.85, 1.00, 1.25]),
+    ]:
+        rows_c = []
+        for r7b in r_list:
+            rec_c = eval_indep_point(short_nm, 1.00, r7b, Nb_list=(2, 4), do_nixs_Nb=2)
+            rows_c.append(rec_c)
+            print(f"    [Slice C: V7a=V6] {short_nm} r7b={r7b:4.2f}: Nb2 {rec_c['gs_label_Nb2']:12s}(nf={rec_c['n_f_Nb2']:.3f}, pp={rec_c['nixs_pp_pct']:+6.2f}%) | Nb4 {rec_c['gs_label_Nb4']:12s}(nf={rec_c['n_f_Nb4']:.3f})")
+        indep_V7b_sweep[short_nm] = rows_c
+
+    # Exact bisection crossings along Slice C (V7a=V6) and Slice B (V7b=V6)
+    indep_crossings = {"slice_C_V7b_at_V7a_eq_V6": {}, "slice_B_V7a_at_V7b_eq_V6": {}}
+    for short_nm, lo0, hi0 in [("SetA1", 1.00, 1.25), ("SetA2", 1.00, 1.25), ("SetB1", 0.85, 1.05), ("SetB2", 0.85, 1.05)]:
+        full_nm, aim_o = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        cr = {}
+        for Nb_c in (2, 4):
+            lo, hi = lo0, hi0
+            for _ in range(9):
+                mid = 0.5 * (lo + hi)
+                V6 = 0.40 * math.sqrt(3.0 / (2.0 + mid * mid))
+                rm = aim_o.solve(Delta_23=-0.35, V_dict={"G6": V6, "G7a": V6, "G7b": mid * V6}, N_b=Nb_c, W_band=2.0, U_f1=3.5, n_eigs=10)
+                if ir_map[rm["states"][0]["dom_f2_idx"]] == "Gamma1":
+                    lo = mid
+                else:
+                    hi = mid
+            cr[f"V7b_over_V6_crit_Nb{Nb_c}"] = 0.5 * (lo + hi)
+        indep_crossings["slice_C_V7b_at_V7a_eq_V6"][short_nm] = cr
+
+    for tag_b, short_nm, lo0, hi0, cond_fn in [
+        ("SetA1_G1lo_to_G1hi", "SetA1", 1.00, 1.30, lambda idx, ir: idx == 0),
+        ("SetA2_G1lo_to_G1hi", "SetA2", 1.00, 1.30, lambda idx, ir: idx == 0),
+        ("SetB1_G1lo_to_G5",   "SetB1", 0.60, 0.90, lambda idx, ir: ir == "Gamma1"),
+        ("SetB1_G5_to_G1hi",   "SetB1", 1.00, 1.30, lambda idx, ir: ir == "Gamma5"),
+        ("SetB2_G5_to_G1hi",   "SetB2", 1.00, 1.30, lambda idx, ir: ir == "Gamma5"),
+    ]:
+        full_nm, aim_o = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        cr = {}
+        for Nb_c in (2, 4):
+            lo, hi = lo0, hi0
+            for _ in range(9):
+                mid = 0.5 * (lo + hi)
+                V6 = 0.40 * math.sqrt(3.0 / (2.0 + mid * mid))
+                rm = aim_o.solve(Delta_23=-0.35, V_dict={"G6": V6, "G7a": mid * V6, "G7b": V6}, N_b=Nb_c, W_band=2.0, U_f1=3.5, n_eigs=10)
+                dom = rm["states"][0]["dom_f2_idx"]
+                if cond_fn(dom, ir_map[dom]):
+                    lo = mid
+                else:
+                    hi = mid
+            cr[f"V7a_over_V6_crit_Nb{Nb_c}"] = 0.5 * (lo + hi)
+        indep_crossings["slice_B_V7a_at_V7b_eq_V6"][tag_b] = cr
+
+    # N_b=3 coherent NIXS checks (183,820 final states) at key independent-(V7a, V7b) points
+    print("\n  [N_b=3 coherent NIXS checks for independent (V_G7a, V_G7b)]")
+    indep_Nb3_checks = []
+    for short_nm, r7a, r7b in [
+        ("SetB2", 0.60, 1.00), ("SetB2", 0.35, 1.00),
+        ("SetB2", 1.00, 0.60), ("SetB2", 1.00, 0.35),
+        ("SetA1", 1.25, 1.00), ("SetA1", 1.00, 1.25),
+        ("SetB1", 0.60, 1.00), ("SetB1", 0.35, 1.00),
+    ]:
+        rec3 = eval_indep_point(short_nm, r7a, r7b, Nb_list=(3,), do_nixs_Nb=3)
+        rec3["cef_set"] = short_nm
+        rec3["N_b"] = 3
+        rec3["final_dim"] = 3640 + 3 * 6 * 10010
+        indep_Nb3_checks.append(rec3)
+        print(f"    {short_nm} Nb=3 (r7a={r7a:.2f}, r7b={r7b:.2f}): nf={rec3['n_f_Nb3']:.4f}, gs={rec3['gs_label_Nb3']}, "
+              f"E1={rec3['E1_rel_meV_Nb3']:.3f} meV, pp={rec3['nixs_pp_pct']:+6.2f}%, d103={rec3['nixs_d103_pct']:+6.2f}%")
+
+    # Full 6x6 2D (r7a, r7b) phase map at N_b=2 for all 4 sets + full coherent NIXS heatmap for SetA1 and SetB2
+    print("\n  [2D (V_G7a/V_G6, V_G7b/V_G6) phase & NIXS maps at N_b=2]")
+    grid_2d = [0.35, 0.60, 0.85, 1.00, 1.25, 1.60]
+    indep_2d_maps = {"grid": grid_2d}
+    for short_nm in ("SetA1", "SetA2", "SetB1", "SetB2"):
+        full_nm, aim_o = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        # Reuse already-computed NIXS pp on Slice B, Slice C, and equal-G7 diagonal to avoid duplicate Lanczos work
+        cached_pp = {}
+        for r in hyb_ratio_sweep_all[short_nm]:
+            cached_pp[(round(r["V7_over_V6"], 2), round(r["V7_over_V6"], 2))] = r["nixs_pp_pct"]
+        for r in indep_V7a_sweep[short_nm]:
+            cached_pp[(round(r["V7a_over_V6"], 2), 1.00)] = r["nixs_pp_pct"]
+        for r in indep_V7b_sweep[short_nm]:
+            cached_pp[(1.00, round(r["V7b_over_V6"], 2))] = r["nixs_pp_pct"]
+
+        do_full_nixs = short_nm in ("SetA1", "SetB2")
+        labels_mat, labels_Nb4_mat, pp_mat, nf_mat = [], [], [], []
+        for r7a in grid_2d:
+            row_l, row_l4, row_p, row_n = [], [], [], []
+            for r7b in grid_2d:
+                V6 = 0.40 * math.sqrt(3.0 / (1.0 + r7a * r7a + r7b * r7b))
+                Vd = {"G6": V6, "G7a": r7a * V6, "G7b": r7b * V6}
+                r2 = aim_o.solve(Delta_23=-0.35, V_dict=Vd, N_b=2, W_band=2.0, U_f1=3.5, n_eigs=6)
+                st2 = r2["states"]
+                dom = st2[0]["dom_f2_idx"]
+                ir = ir_map[dom]
+                lbl = ("G1(2)" if dom == 8 else "G1(1)") if ir == "Gamma1" else (
+                    ("G5(2)" if dom in (6, 7) else "G5(1)") if ir == "Gamma5" else ir.replace("Gamma", "G")
+                )
+                row_l.append(lbl)
+                row_n.append(float(st2[0]["n_f"]))
+                if do_full_nixs:
+                    r4_2d = aim_o.solve(Delta_23=-0.35, V_dict=Vd, N_b=4, W_band=2.0, U_f1=3.5, n_eigs=6)
+                    dom4 = r4_2d["states"][0]["dom_f2_idx"]
+                    ir4 = ir_map[dom4]
+                    lbl4 = ("G1(2)" if dom4 == 8 else "G1(1)") if ir4 == "Gamma1" else (
+                        ("G5(2)" if dom4 in (6, 7) else "G5(1)") if ir4 == "Gamma5" else ir4.replace("Gamma", "G")
+                    )
+                    row_l4.append(lbl4)
+                key_pt = (round(r7a, 2), round(r7b, 2))
+                if key_pt in cached_pp:
+                    row_p.append(float(cached_pp[key_pt]))
+                elif do_full_nixs:
+                    s_idx = [0, 1] if st2[1]["E_rel_meV"] < 1e-3 else [0]
+                    Ia = nixs.coherent_ci_spectrum(omega, aim_o, r2, s_idx, -0.35, U_df_minus_U_ff=0.7, coherent=True, direction="a", n_steps=80)
+                    Ic = nixs.coherent_ci_spectrum(omega, aim_o, r2, s_idx, -0.35, U_df_minus_U_ff=0.7, coherent=True, direction="c", n_steps=80)
+                    row_p.append(float(measure_dichroism_metrics(omega, Ia, Ic)["pp_pct"]))
+                else:
+                    row_p.append(None)
+            labels_mat.append(row_l); pp_mat.append(row_p); nf_mat.append(row_n)
+            if do_full_nixs:
+                labels_Nb4_mat.append(row_l4)
+        entry_2d = {"gs_labels": labels_mat, "nixs_pp_pct": pp_mat, "n_f_Nb2": nf_mat}
+        if do_full_nixs:
+            n_match_24 = sum(
+                1 for i_r in range(len(grid_2d)) for j_c in range(len(grid_2d))
+                if labels_mat[i_r][j_c] == labels_Nb4_mat[i_r][j_c]
+            )
+            entry_2d["gs_labels_Nb4"] = labels_Nb4_mat
+            entry_2d["Nb2_vs_Nb4_matching_cells"] = n_match_24
+            print(f"    2D map {short_nm}: N_b=2 vs N_b=4 agreement = {n_match_24}/36 cells")
+        indep_2d_maps[short_nm] = entry_2d
+
+    # Independent (V_G7a, V_G7b) check at LOWER n_f (~2.13-2.20, Delta_23 = +0.55 eV, NIXS 35%-matching regime)
+    print("\n  [Independent (V_G7a, V_G7b) checks at lower n_f ~ 2.13-2.20 (Delta_23 = +0.55 eV)]")
+    indep_lower_nf_pts = {}
+    for short_nm, pts_lo in [
+        ("SetA1", [(0.60, 0.60), (1.00, 1.00), (1.25, 1.25), (1.25, 1.00), (1.60, 1.00), (1.00, 1.25), (1.00, 0.35)]),
+        ("SetB2", [(0.35, 0.35), (0.60, 0.60), (1.00, 1.00), (0.60, 1.00), (0.35, 1.00), (1.25, 1.00), (1.00, 0.60), (1.00, 0.35)]),
+        ("SetB1", [(0.35, 0.35), (0.60, 0.60), (0.60, 1.00), (0.35, 1.00), (1.00, 1.00), (1.00, 0.60)]),
+    ]:
+        rows_lo = []
+        for r7a, r7b in pts_lo:
+            rec_lo = eval_indep_point(short_nm, r7a, r7b, Nb_list=(2, 4), do_nixs_Nb=2, Delta_23=0.55)
+            rows_lo.append(rec_lo)
+            print(f"    [D23=+0.55] {short_nm} ({r7a:.2f},{r7b:.2f}): Nb2 {rec_lo['gs_label_Nb2']:12s}(nf={rec_lo['n_f_Nb2']:.3f}, pp={rec_lo['nixs_pp_pct']:+6.2f}%) | Nb4 {rec_lo['gs_label_Nb4']:12s}")
+        indep_lower_nf_pts[short_nm] = rows_lo
+
+    indep_lower_nf_crossings = {}
+    for lbl_lo, short_nm, mode_lo, lo0, hi0, cond_lo in [
+        ("SetA1_eq_G7_G1_to_G5",      "SetA1", "eq", 1.00, 1.40, lambda d, ir: ir == "Gamma1"),
+        ("SetA1_SliceC_V7b_G1_to_G5", "SetA1", "C",  1.00, 1.40, lambda d, ir: ir == "Gamma1"),
+        ("SetA1_SliceB_V7a_G1lo_hi",  "SetA1", "B",  1.00, 1.80, lambda d, ir: d == 0),
+        ("SetB2_eq_G7_G1_to_G5",      "SetB2", "eq", 0.50, 1.00, lambda d, ir: ir == "Gamma1"),
+        ("SetB2_SliceC_V7b_G1_to_G5", "SetB2", "C",  0.50, 1.00, lambda d, ir: ir == "Gamma1"),
+        ("SetB2_SliceB_V7a_G5_to_hi", "SetB2", "B",  1.00, 1.80, lambda d, ir: ir == "Gamma5"),
+    ]:
+        full_nm, aim_o = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        cr_lo = {}
+        for Nb_c in (2, 4):
+            lo, hi = lo0, hi0
+            for _ in range(9):
+                mid = 0.5 * (lo + hi)
+                if mode_lo == "eq":
+                    V6 = 0.40 * math.sqrt(3.0 / (1.0 + 2.0 * mid * mid))
+                    Vd_m = {"G6": V6, "G7a": mid * V6, "G7b": mid * V6}
+                elif mode_lo == "C":
+                    V6 = 0.40 * math.sqrt(3.0 / (2.0 + mid * mid))
+                    Vd_m = {"G6": V6, "G7a": V6, "G7b": mid * V6}
+                else:
+                    V6 = 0.40 * math.sqrt(3.0 / (2.0 + mid * mid))
+                    Vd_m = {"G6": V6, "G7a": mid * V6, "G7b": V6}
+                rm = aim_o.solve(Delta_23=0.55, V_dict=Vd_m, N_b=Nb_c, W_band=2.0, U_f1=3.5, n_eigs=8)
+                dom = rm["states"][0]["dom_f2_idx"]
+                if cond_lo(dom, ir_map[dom]):
+                    lo = mid
+                else:
+                    hi = mid
+            cr_lo[f"crit_Nb{Nb_c}"] = 0.5 * (lo + hi)
+        indep_lower_nf_crossings[lbl_lo] = cr_lo
+
+    # Off-diagonal D4h Gamma7a-Gamma7b mixing check (alpha invariance at V7_1=V7_2 + alpha sweeps when V7_1!=V7_2)
+    print("\n  [Off-diagonal D4h Gamma7a-Gamma7b mixing angle alpha checks]")
+    aimB2_a35 = FullMultipletCIAIM(xB2, M2=91, M3=364, include_f1=True, gamma7_mix_deg=35.0)
+    r_eq0 = aimB2.solve(Delta_23=-0.35, V_dict={"G6": 0.50, "G7a": 0.30, "G7b": 0.30}, N_b=2, W_band=2.0, U_f1=3.5, n_eigs=6)
+    r_eq35 = aimB2_a35.solve(Delta_23=-0.35, V_dict={"G6": 0.50, "G7a": 0.30, "G7b": 0.30}, N_b=2, W_band=2.0, U_f1=3.5, n_eigs=6)
+    alpha_invar_err = float(max(abs(r_eq0["states"][i]["E_eV"] - r_eq35["states"][i]["E_eV"]) for i in range(6)))
+    print(f"    Equal-Gamma7 alpha-invariance check (0 vs 35 deg): max |dE| = {alpha_invar_err:.3e} eV")
+
+    gamma7_mixing_sweeps = {}
+    for tag_m, short_nm, x_m, r1_m, r2_m in [
+        ("SetA1_r1_1p25_r2_1p00", "SetA1", xA1, 1.25, 1.00),
+        ("SetB2_r1_0p35_r2_1p00", "SetB2", xB2, 0.35, 1.00),
+        ("SetA1_r1_0p35_r2_1p00", "SetA1", xA1, 0.35, 1.00),
+    ]:
+        full_nm, _ = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        V6 = 0.40 * math.sqrt(3.0 / (1.0 + r1_m * r1_m + r2_m * r2_m))
+        Vd = {"G6": V6, "G7a": r1_m * V6, "G7b": r2_m * V6}
+        rows_m = []
+        for alpha_d in [0.0, 22.5, 45.0, 67.5, 90.0, -45.0]:
+            aim_rot = aim_map_all[short_nm][1] if alpha_d == 0.0 else FullMultipletCIAIM(x_m, M2=91, M3=364, include_f1=True, gamma7_mix_deg=alpha_d)
+            rm = aim_rot.solve(Delta_23=-0.35, V_dict=Vd, N_b=2, W_band=2.0, U_f1=3.5, n_eigs=6)
+            stm = rm["states"]
+            dom = stm[0]["dom_f2_idx"]
+            ir = ir_map[dom]
+            lbl = "Gamma1_upper" if (ir == "Gamma1" and dom == 8) else ("Gamma1_lower" if ir == "Gamma1" else ir)
+            s_idx = [0, 1] if stm[1]["E_rel_meV"] < 1e-3 else [0]
+            Ia = nixs.coherent_ci_spectrum(omega, aim_rot, rm, s_idx, -0.35, U_df_minus_U_ff=0.7, coherent=True, direction="a", n_steps=80)
+            Ic = nixs.coherent_ci_spectrum(omega, aim_rot, rm, s_idx, -0.35, U_df_minus_U_ff=0.7, coherent=True, direction="c", n_steps=80)
+            mc = measure_dichroism_metrics(omega, Ia, Ic)
+            rows_m.append({
+                "alpha_deg": alpha_d, "n_f_Nb2": stm[0]["n_f"], "gs_dom_f2": dom,
+                "gs_irrep": ir, "gs_label": lbl, "E1_rel_meV": stm[1]["E_rel_meV"],
+                "nixs_pp_pct": mc["pp_pct"], "nixs_d103_pct": mc["d103_pct"],
+            })
+            print(f"    [{tag_m}] alpha={alpha_d:+5.1f} deg: nf={stm[0]['n_f']:.3f}, gs={lbl:12s}, E1={stm[1]['E_rel_meV']:.2f} meV, pp={mc['pp_pct']:+6.2f}%")
+        gamma7_mixing_sweeps[tag_m] = rows_m
+
     # 3c. Core-hole potential sensitivity U_df - U_ff at n_f ~ 2.44
     res_dU = aimA1.solve(Delta_23=-0.55, V_dict=Vd_iso, N_b=2, W_band=2.0, U_f1=3.5, n_eigs=4)
     core_hole_sens = []
@@ -2021,11 +2408,25 @@ def main():
         "nf_matching_summary": nf_matching_summary,
         "gamma2_ref_vs_nf": gamma2_ref_vs_nf,
         "nf35_sensitivity": nf35_sensitivity,
+        "creation_weights_j52": creation_weights_j52,
         "hyb_ratio_sweep": hyb_ratio_sweep,
         "hyb_ratio_sweep_all_sets": hyb_ratio_sweep_all,
         "hyb_ratio_Nb3_checks": hyb_ratio_Nb3_checks,
         "hyb_ratio_crossings": hyb_ratio_crossings,
         "gamma6_dom_vs_nf": gamma6_dom_vs_nf,
+        "indep_V7a_sweep": indep_V7a_sweep,
+        "indep_V7b_sweep": indep_V7b_sweep,
+        "indep_crossings": indep_crossings,
+        "indep_Nb3_checks": indep_Nb3_checks,
+        "indep_2d_maps": indep_2d_maps,
+        "indep_lower_nf_D23_p055": {
+            "points": indep_lower_nf_pts,
+            "crossings": indep_lower_nf_crossings,
+        },
+        "gamma7_mixing": {
+            "equal_G7_alpha_invariance_max_dE_eV": alpha_invar_err,
+            "sweeps": gamma7_mixing_sweeps,
+        },
         "core_hole_U_sensitivity": core_hole_sens,
     }
 
@@ -2252,15 +2653,18 @@ def main():
         print(f"  [35% check {nm_c}] Nb=3 nf(35%)={nixs_Nb3_at_35pct[nm_c]['nf_coh_pp_35']:.4f} | "
               f"no-5f1 nf(35%)={nixs_no_f1_at_35pct[nm_c]['nf_coh_pp_35']:.4f}")
 
-    # Verify bidirectional V7/V6 inversion survives inclusion of all 8 j=7/2 hybridization channels (V_j72=0.25 eV, N_b=3)
+    # Verify equal-Gamma7 and independent-(V_G7a, V_G7b) inversions survive all 8 j=7/2 channels (V_j72=0.25 eV, N_b=3)
     hyb_ratio_with_j72 = []
+    aim_j_cache = {"SetA1": aimA1_j72}
     for short_nm, full_nm, xc_j in [
         ("SetA1", "SetA1_URS_QD_3meV", xA1),
         ("SetB1", "SetB1_Gamma5_60deg", xB1),
         ("SetB2", "SetB2_Gamma5_85deg", xB2),
     ]:
         ir_map = cef_irrep_maps[full_nm]
-        aim_j = aimA1_j72 if short_nm == "SetA1" else FullMultipletCIAIM(xc_j, M2=91, M3=364, include_f1=True, include_j72=True)
+        if short_nm not in aim_j_cache:
+            aim_j_cache[short_nm] = FullMultipletCIAIM(xc_j, M2=91, M3=364, include_f1=True, include_j72=True)
+        aim_j = aim_j_cache[short_nm]
         for ratio in (0.35, 0.60, 1.00, 1.25):
             V6 = 0.40 * math.sqrt(3.0 / (1.0 + 2.0 * ratio * ratio))
             V7 = ratio * V6
@@ -2271,6 +2675,26 @@ def main():
                 "n_f": r3["states"][0]["n_f"], "gs_irrep": ir_map[r3["states"][0]["dom_f2_idx"]],
                 "E1_rel_meV": r3["states"][1]["E_rel_meV"], "g_c_eff": r3["g_c_eff"],
             })
+
+    indep_with_j72 = []
+    for short_nm, r7a, r7b in [
+        ("SetB2", 0.60, 1.00), ("SetB2", 0.35, 1.00),
+        ("SetA1", 1.25, 1.00), ("SetA1", 1.00, 1.25), ("SetB2", 1.00, 0.60),
+    ]:
+        full_nm, _ = aim_map_all[short_nm]
+        ir_map = cef_irrep_maps[full_nm]
+        aim_j = aim_j_cache[short_nm]
+        V6 = 0.40 * math.sqrt(3.0 / (1.0 + r7a * r7a + r7b * r7b))
+        Vd_j = {"G6": V6, "G7a": r7a * V6, "G7b": r7b * V6, "j72_G6": 0.25, "j72_G7": 0.25}
+        r3 = aim_j.solve(Delta_23=-0.35, V_dict=Vd_j, N_b=3, W_band=2.0, U_f1=3.5, n_eigs=10)
+        dom = r3["states"][0]["dom_f2_idx"]
+        ir = ir_map[dom]
+        indep_with_j72.append({
+            "cef_set": short_nm, "V7a_over_V6": r7a, "V7b_over_V6": r7b, "N_b": 3,
+            "n_f": r3["states"][0]["n_f"], "gs_dom_f2": dom, "gs_irrep": ir,
+            "gs_label": "Gamma1_upper" if (ir == "Gamma1" and dom == 8) else ("Gamma1_lower" if ir == "Gamma1" else ir),
+            "E1_rel_meV": r3["states"][1]["E_rel_meV"],
+        })
 
     # 6d. Full-Fock AIM bath convergence N_b = 1 -> 2 -> 3 (2-channel) + 3-channel check (N_b = 1, 2)
     conv_fock = []
@@ -2287,6 +2711,48 @@ def main():
         print(f"  Full-Fock N_b={Nb} (n_ch={n_ch}, dim={gs['dim']:5d}): E_imp={gs['E0_imp_eV']:.5f} eV, "
               f"n_f={gs['n_f']:.4f}, E1={gs['gaps_meV'][1]:.3f} meV")
 
+    # 6e. Exact untruncated 3-channel Full-Fock AIM (n_ch=6, N_b=2, dim=20,988) independent-(V7a, V7b) check
+    print("\n  [Untruncated 3-channel Full-Fock AIM (n_ch=6, N_b=2, dim=20,988) independent-(V7a, V7b) check]")
+    atomB2 = build_atomic_low_energy_data(xB2)
+    full_fock_3ch_indep_g7 = {}
+    for short_nm, full_nm, atom_o in [
+        ("SetA1", "SetA1_URS_QD_3meV", atomA1),
+        ("SetB2", "SetB2_Gamma5_85deg", atomB2),
+    ]:
+        ir_map = cef_irrep_maps[full_nm]
+        af6 = FullFockAIM(atom_o, N_b=2, n_ch=6, include_f1=True)
+        rows_ff = []
+        for lbl_ff, r7a, r7b in [
+            ("iso (1.00, 1.00)", 1.00, 1.00),
+            ("eq-G7 G6-dom (0.35, 0.35)", 0.35, 0.35),
+            ("SliceB low-7a (0.35, 1.00)", 0.35, 1.00),
+            ("SliceB hi-7a (1.40, 1.00)", 1.40, 1.00),
+            ("SliceC hi-7b (1.00, 1.40)", 1.00, 1.40),
+            ("SliceC low-7b (1.00, 0.35)", 1.00, 0.35),
+        ]:
+            V6 = 0.20 * math.sqrt(3.0 / (1.0 + r7a * r7a + r7b * r7b))
+            gs6 = af6.ground_state_lanczos(
+                8, -0.10, 3.5, np.array([-0.25, 0.25]),
+                np.array([V6, V6]), np.array([r7a * V6, r7a * V6]),
+                n_eigs=6, V_G7b=np.array([r7b * V6, r7b * V6]), return_f2_rdm=True,
+            )
+            by_ir = {}
+            for j, w in enumerate(gs6["f2_rdm_fracs"]):
+                ir = ir_map[j]
+                k_ir = ("G1(2)" if j == 8 else "G1(1)") if ir == "Gamma1" else (
+                    ("G5(2)" if j in (6, 7) else "G5(1)") if ir == "Gamma5" else ir.replace("Gamma", "G")
+                )
+                by_ir[k_ir] = by_ir.get(k_ir, 0.0) + w
+            dom_ir = max(by_ir, key=by_ir.get)
+            rows_ff.append({
+                "label": lbl_ff, "V7a_over_V6": r7a, "V7b_over_V6": r7b,
+                "dim": gs6["dim"], "n_f": gs6["n_f"], "E1_meV": gs6["gaps_meV"][1],
+                "dom_f2_irrep": dom_ir, "dom_f2_weight": by_ir[dom_ir],
+                "f2_rdm_by_irrep": by_ir,
+            })
+            print(f"    FF-3ch {short_nm} {lbl_ff:26s}: nf={gs6['n_f']:.3f}, E1={gs6['gaps_meV'][1]:5.2f} meV, dom={dom_ir}({by_ir[dom_ir]*100:.1f}%)")
+        full_fock_3ch_indep_g7[short_nm] = rows_ff
+
     summary["convergence"] = {
         "multiplet_truncation": conv_mult,
         "ci_bath_Nb": conv_ci_bath,
@@ -2297,7 +2763,9 @@ def main():
         "nixs_Nb3_at_35pct": nixs_Nb3_at_35pct,
         "nixs_no_f1_at_35pct": nixs_no_f1_at_35pct,
         "hyb_ratio_with_j72": hyb_ratio_with_j72,
+        "indep_with_j72": indep_with_j72,
         "full_fock_Nb": conv_fock,
+        "full_fock_3ch_indep_g7": full_fock_3ch_indep_g7,
     }
 
     # Save JSON summary
@@ -2307,9 +2775,9 @@ def main():
     print(f"\nSaved {json_path}")
 
     # -----------------------------------------------------------------------
-    # PART 7: GENERATE 3 PUBLICATION-QUALITY FIGURES
+    # PART 7: GENERATE 4 PUBLICATION-QUALITY FIGURES
     # -----------------------------------------------------------------------
-    print("[Part 7] Generating 3 figures...")
+    print("[Part 7] Generating 4 figures...")
     plt.rcParams.update({"font.size": 9.5, "axes.linewidth": 0.9, "lines.linewidth": 1.6})
 
     # Figure 1: NIXS benchmarks, coherent CI suppression vs n_f, and V7/V6 symmetry selectivity
@@ -2386,11 +2854,11 @@ def main():
     l5 = ax2.plot(rats_a1, gcs_a1, "s--", color="#d62728", alpha=0.8, label=r"SetA1 $g_c^{\mathrm{eff}}$ ($N_b=4$)")
     ax2.axhline(1.6, color="#d62728", ls=":", lw=0.8, alpha=0.7)
     ax2.text(1.75, 1.65, "TURS $gS=1.6$", fontsize=7.0, color="#d62728")
-    ax.set_xlabel(r"Hybridization channel ratio $V_{\Gamma_7}/V_{\Gamma_6}$")
+    ax.set_xlabel(r"Equal-$\Gamma_7$ ratio $V_{\Gamma_7}/V_{\Gamma_6}$ ($V_{\Gamma_{7a}}=V_{\Gamma_{7b}}$)")
     ax.set_ylabel("Coherent NIXS dichroism (%)", color="#1f77b4")
     ax.set_ylim(-7.5, 32.0)
     ax2.set_ylabel(r"SetA1 effective $g_c^{\mathrm{eff}}$", color="#d62728")
-    ax.set_title(r"(c) Channel-Selective Hyb. ($N_b=2$, $n_f \approx 2.35$–$2.42$)")
+    ax.set_title(r"(c) Equal-$\Gamma_7$ Slice ($N_b=2$, $n_f \approx 2.35$–$2.42$)")
     lns = l1 + l2 + l3 + l4 + l5
     ax.legend(lns, [l.get_label() for l in lns], fontsize=6.5, loc="upper right", framealpha=0.92)
     ax.grid(alpha=0.25)
@@ -2497,6 +2965,92 @@ def main():
 
     fig.tight_layout()
     fig.savefig(OUT_DIR / "fig3_x_evolution_and_convergence.png", dpi=200)
+    plt.close(fig)
+
+    # Figure 4: Independent V_{Gamma7a} (|mj|=5/2) vs V_{Gamma7b} (|mj|=3/2) Anisotropy & 2D Phase/NIXS Maps
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 9.2))
+
+    # (a) Slice B: V_G7b = V_G6, varying V_G7a / V_G6
+    ax = axes[0, 0]
+    for sn, col, mk, ls, lbl in [
+        ("SetA1", "#1f77b4", "o", "-",  r"SetA1 ($\Gamma_1/\Gamma_2$)"),
+        ("SetA2", "#2ca02c", "^", "-",  r"SetA2 ($\Gamma_1/\Gamma_2$)"),
+        ("SetB1", "#ff7f0e", "v", "--", r"SetB1 (bare $\Gamma_5, 68^\circ$)"),
+        ("SetB2", "#9467bd", "D", ":",  r"SetB2 (bare $\Gamma_5, 84^\circ$)"),
+    ]:
+        xs_b = [r["V7a_over_V6"] for r in indep_V7a_sweep[sn]]
+        ys_b = [r["nixs_pp_pct"] for r in indep_V7a_sweep[sn]]
+        ax.plot(xs_b, ys_b, marker=mk, color=col, ls=ls, label=lbl)
+    ax.axvline(1.0, color="k", ls=":", lw=0.9, alpha=0.6)
+    ax.axhline(0.0, color="k", lw=0.7, alpha=0.5)
+    ax.annotate(r"SetB2 stays $\Gamma_5$ (+7.9–8.3%)", xy=(0.48, 8.1), xytext=(0.33, 15.8),
+                fontsize=7.4, color="#9467bd",
+                bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.85),
+                arrowprops=dict(arrowstyle="->", color="#9467bd", lw=0.9))
+    ax.annotate(r"SetA1 upper $\Gamma_1^{(2)}$ (-13.2%)", xy=(1.25, -13.2), xytext=(1.20, -4.2),
+                fontsize=7.4, color="#1f77b4",
+                bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.85),
+                arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=0.9))
+    ax.set_xlabel(r"$V_{\Gamma_{7a}}/V_{\Gamma_6}$ ($|m_j|=5/2$) at fixed $V_{\Gamma_{7b}} = V_{\Gamma_6}$")
+    ax.set_ylabel("Coherent NIXS dichroism (% of $R_1$)")
+    ax.set_ylim(-26.0, 32.0)
+    ax.set_title(r"(a) Varying $V_{\Gamma_{7a}}/V_{\Gamma_6}$ at $V_{\Gamma_{7b}}=V_{\Gamma_6}$ ($N_b=2$, $V_{\mathrm{rms}}=0.40$ eV)")
+    ax.legend(fontsize=7.8, loc="lower left", framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    # (b) Slice C: V_G7a = V_G6, varying V_G7b / V_G6
+    ax = axes[0, 1]
+    for sn, col, mk, ls, lbl in [
+        ("SetA1", "#1f77b4", "o", "-",  r"SetA1 ($\Gamma_1/\Gamma_2$)"),
+        ("SetA2", "#2ca02c", "^", "-",  r"SetA2 ($\Gamma_1/\Gamma_2$)"),
+        ("SetB1", "#ff7f0e", "v", "--", r"SetB1 (bare $\Gamma_5, 68^\circ$)"),
+        ("SetB2", "#9467bd", "D", ":",  r"SetB2 (bare $\Gamma_5, 84^\circ$)"),
+    ]:
+        xs_c = [r["V7b_over_V6"] for r in indep_V7b_sweep[sn]]
+        ys_c = [r["nixs_pp_pct"] for r in indep_V7b_sweep[sn]]
+        ax.plot(xs_c, ys_c, marker=mk, color=col, ls=ls, label=lbl)
+    ax.axvline(1.0, color="k", ls=":", lw=0.9, alpha=0.6)
+    ax.axhline(0.0, color="k", lw=0.7, alpha=0.5)
+    ax.annotate(r"$\Gamma_1^{(1)}\to\Gamma_5$ (all sets)", xy=(1.25, 7.7), xytext=(1.18, 17.5),
+                fontsize=7.4, color="#333333",
+                bbox=dict(boxstyle="round,pad=0.18", fc="white", ec="none", alpha=0.85),
+                arrowprops=dict(arrowstyle="->", color="#333333", lw=0.9))
+    ax.annotate(r"$|0\rangle$ admixture flips sign", xy=(0.35, -15.5), xytext=(0.45, -21.5),
+                fontsize=7.6, color="#9467bd", arrowprops=dict(arrowstyle="->", color="#9467bd", lw=0.9))
+    ax.set_xlabel(r"$V_{\Gamma_{7b}}/V_{\Gamma_6}$ ($|m_j|=3/2$) at fixed $V_{\Gamma_{7a}} = V_{\Gamma_6}$")
+    ax.set_ylabel("Coherent NIXS dichroism (% of $R_1$)")
+    ax.set_ylim(-26.0, 32.0)
+    ax.set_title(r"(b) Varying $V_{\Gamma_{7b}}/V_{\Gamma_6}$ at $V_{\Gamma_{7a}}=V_{\Gamma_6}$ ($N_b=2$, $V_{\mathrm{rms}}=0.40$ eV)")
+    ax.legend(fontsize=7.8, loc="upper right", framealpha=0.92)
+    ax.grid(alpha=0.25)
+
+    # (c) & (d) 2D (V_G7a/V_G6, V_G7b/V_G6) coherent NIXS heatmaps + GS irrep labels for SetA1 and SetB2
+    for ax_idx, (sn, title_str) in enumerate([
+        ("SetA1", r"(c) SetA1 (bare $\Gamma_1/\Gamma_2$): 2D Coherent NIXS (%) & GS"),
+        ("SetB2", r"(d) SetB2 (bare $\Gamma_5, 84^\circ$): 2D Coherent NIXS (%) & GS"),
+    ]):
+        ax = axes[1, ax_idx]
+        pp_arr = np.array(indep_2d_maps[sn]["nixs_pp_pct"], dtype=float)
+        lbl_arr = indep_2d_maps[sn]["gs_labels"]
+        im = ax.imshow(pp_arr, origin="lower", cmap="RdBu_r", vmin=-25.0, vmax=30.0, aspect="auto")
+        ax.set_xticks(range(len(grid_2d)))
+        ax.set_xticklabels([f"{v:.2f}" for v in grid_2d])
+        ax.set_yticks(range(len(grid_2d)))
+        ax.set_yticklabels([f"{v:.2f}" for v in grid_2d])
+        ax.set_xlabel(r"$V_{\Gamma_{7b}}/V_{\Gamma_6}$ ($|m_j|=3/2$)")
+        ax.set_ylabel(r"$V_{\Gamma_{7a}}/V_{\Gamma_6}$ ($|m_j|=5/2$)")
+        ax.set_title(title_str)
+        for i_r in range(len(grid_2d)):
+            for j_c in range(len(grid_2d)):
+                val = pp_arr[i_r, j_c]
+                txt_col = "white" if (val > 17.0 or val < -14.0) else "black"
+                ax.text(j_c, i_r, f"{lbl_arr[i_r][j_c]}\n{val:+.1f}%", ha="center", va="center",
+                        fontsize=7.3, color=txt_col, fontweight="bold")
+        cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+        cbar.set_label("Coherent NIXS pp (%)")
+
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / "fig4_independent_gamma7_anisotropy.png", dpi=200)
     plt.close(fig)
 
     print(f"\nALL DONE cleanly in {time.time() - t_start:.2f} s!")
