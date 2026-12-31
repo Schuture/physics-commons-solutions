@@ -207,7 +207,9 @@ def analytic_bounds(
     Returned metrics (all dimensionless; < 1 guarantees safe for safe bounds,
     > 1 guarantees tipping/triggering for variational triggering bounds):
       - peak_ratio: max(p) / delta  (<= 1 => adiabatic safe)
-      - sobolev_l1_ratio: sigma0 * int p_+ dt / (2 k)  (< 1 => ALWAYS safe)
+      - sobolev_l1_ratio: sigma0 * int p_+ dt / (2 k)  (<= 1 => strictly safe for
+                         continuous p in L^1; follows from Hundertmark, Lieb & Thomas
+                         1998, arXiv:math-ph/9806012, Theorems 1 & 5)
       - hs_pos_ratio: sqrt(I2(p_+))  (< 1 => ALWAYS safe, tighter than L1)
       - hs_signed_ratio: sqrt(I2(p))  (< 1 => ALWAYS safe for signed p)
       - var_exp_trigger: sup_{t0,mu>0} sigma0*int p e^{-2mu|t-t0|} dt / (mu + k^2/mu)
@@ -326,7 +328,12 @@ def analytic_bounds(
 
 
 def poschl_teller_M_crit(tau: float, delta: float, sigma0: float) -> float:
-    """Exact critical peak amplitude M_crit(tau) for p(t) = M * sech^2(t / tau)."""
+    """Exact critical peak amplitude M_crit(tau) for p(t) = M * sech^2(t / tau).
+
+    Includes, after y = x + lambda, the tanh-ramp saddle-node case with
+    lambda_max = 3 and exact critical rate 4/3 (Perryman & Wieczorek,
+    reported in Ritchie & Sieber, arXiv:1509.01696, Sec. II).
+    """
     return float(delta + np.sqrt(delta / sigma0) / tau)
 
 

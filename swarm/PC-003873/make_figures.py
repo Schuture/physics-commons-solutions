@@ -34,6 +34,8 @@ def make_fig1() -> None:
     # Since (M_crit - delta)/delta = 1/(k*tau)
     ax.loglog(kt_fine, 1.0 / kt_fine, "k-", lw=2.0, label=r"Exact PT: $(M_c-\delta)/\delta=(k\tau)^{-1}$")
     ax.loglog(ktau, (M_ode - delta) / delta, "o", color="#d95f02", ms=6, mfc="none", mew=1.8, label="Riccati ODE (DOP853)")
+    # Mark Perryman & Wieczorek tanh-ramp case (lambda_max=3, eps_c=4/3 => k*tau=0.5, (M_c-delta)/delta=2)
+    ax.loglog([0.5], [2.0], "D", color="#377eb8", ms=6.2, zorder=5, label=r"Perryman–Wieczorek ($\lambda_{\max}=3,\ \varepsilon_c=4/3$)")
     # Parabola ratio plot? Show ratio M_c/M_parab on inset or skew in panel (b)
     ax.set_xlabel(r"$k\tau$ (pulse width $\times$ half-relaxation rate)")
     ax.set_ylabel(r"Normalized excess threshold $(M_{\rm crit}-\delta)/\delta$")
@@ -43,7 +45,7 @@ def make_fig1() -> None:
     ax.text(1.8, 0.055, r"Slow/small limit" "\n" r"(matches arXiv:2602.19696)",
             fontsize=7.8, ha="left", va="bottom", bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=8, loc="upper right")
+    ax.legend(fontsize=7.1, loc="upper right", framealpha=0.92)
 
     # (b) Cubic heteroclinic: Cor 3.1 diverges while Thm 1 -> Sobolev limit
     ax = axes[1]
@@ -53,12 +55,12 @@ def make_fig1() -> None:
     ax.loglog(eps, [r["gamma_schrodinger"] for r in cb], "k-", lw=1.8, label="Theorem 1 (Schrödinger)")
     ax.loglog(eps, [r["gamma_cor31_sinet"] for r in cb], "--", color="#e7298a", lw=1.8, label="Cor. 3.1 (arXiv:2602.19696)")
     ax.loglog(eps, [r["gamma_no_overshoot"] for r in cb], ":", color="#7570b3", lw=1.5, label="No-overshoot boundary")
-    ax.axhline(cb[0]["gamma_sobolev_safe_volume"], color="#377eb8", ls="-.", lw=1.5, label=r"Sobolev safe-volume $\frac{2}{3}\sqrt{\delta/\sigma_0}$")
+    ax.axhline(cb[0]["gamma_sobolev_safe_volume"], color="#377eb8", ls="-.", lw=1.5, label=r"Safe-volume $\frac{2}{3}\sqrt{\delta/\sigma_0}$ (HLT 1998)")
     ax.set_xlabel(r"Timescale ratio $\tilde{\epsilon}$ (cubic heteroclinic)")
     ax.set_ylabel(r"Critical coupling $\tilde{\gamma}_c$")
     ax.set_title("(b) Non-small / fast cubic-pulse breakdown of Cor. 3.1")
     ax.grid(True, which="both", alpha=0.25)
-    ax.legend(fontsize=7.3, loc="upper center")
+    ax.legend(fontsize=6.8, loc="lower left", framealpha=0.94)
 
     # (c) Convergence table
     ax = axes[2]
@@ -115,7 +117,7 @@ def make_fig2() -> None:
     ax.plot(eg, [r["gamma_res31"] for r in sw], ":", color="#e7298a", lw=2.0, label="Result 3.1 (arXiv:2602.19696)")
     ax.plot(eg, [r["gamma_no_overshoot"] for r in sw], "-.", color="#7570b3", lw=1.2, label="No-overshoot")
     ax.axhline(d3["part_3a_gis_amoc"]["gamma_sobolev_all_speeds"], color="#377eb8", ls="--", lw=1.3,
-               label=fr"Sobolev safe $\gamma \leq {d3['part_3a_gis_amoc']['gamma_sobolev_all_speeds']:.2f}$")
+               label=fr"Safe-volume $\gamma \leq {d3['part_3a_gis_amoc']['gamma_sobolev_all_speeds']:.2f}$ (HLT 1998)")
     ax.axhline(3.8, color="grey", ls=":", lw=1.2, label=r"Ref. $\gamma=3.8$ (window 542 yr)")
     ax.set_xlabel(r"Timescale ratio $\epsilon = \theta_{\rm diff}/\theta_{\rm melt}$")
     ax.set_ylabel(r"Critical coupling $\gamma_c$")
@@ -172,7 +174,7 @@ def make_fig3() -> None:
     m_vals = np.array([r["dt_mid_norm"] for r in rs])
     tau_diff = d3["cim_impulse_lag"]["excess_lag_S_minus_N_yr"]
     ax.plot(r_vals, m_vals, "o-", color="#d95f02", lw=2.0, ms=6.5,
-            label=r"5-box midpoint $\Delta t_{\max}^{\rm mid}(r)$ ($P_N=P_S=1000$ yr)")
+            label=r"5-box midpoint $\Delta t_{\max}^{\rm mid}(r)$ (ext. ESD 15:859 Fig. 4)")
     r_line = np.linspace(0.0, 0.62, 100)
     ax.plot(r_line, -tau_diff * r_line, "--", color="#377eb8", lw=1.8,
             label=fr"Linearized lag $-r(\tau_S-\tau_N) = -{tau_diff:.1f}\,r$ yr")

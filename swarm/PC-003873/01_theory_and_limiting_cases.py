@@ -3,8 +3,11 @@
 
 Validates:
 1. Symbolic identities (sympy): Poschl-Teller exact eigenstate & Riccati
-   heteroclinic orbit, harmonic-oscillator limit matching arXiv:2602.19696
-   Result 3.1, delta-impulse limit matching Sobolev safe-volume bound,
+   heteroclinic orbit, reduction to the known tanh-ramp saddle-node case
+   with lambda_max = 3 and exact critical rate 4/3 (Perryman & Wieczorek,
+   reported in Ritchie & Sieber, arXiv:1509.01696, Sec. II), harmonic-oscillator
+   limit matching arXiv:2602.19696 Result 3.1, delta-impulse limit matching the
+   safe-volume bound from Hundertmark, Lieb & Thomas (1998, arXiv:math-ph/9806012),
    and parity invariance Delta_t <-> -Delta_t for symmetric competing pulses.
 2. Grid & domain convergence table for Schrodinger FD (order 2 & 4) and
    Birman-Schwinger DST-I matrix, including one refinement beyond the setting
@@ -83,6 +86,31 @@ def verify_symbolic() -> dict:
     p_ref = M * sp.cosh(t / tau) ** (-2) - MW * sp.cosh((t + Dt) / tauW) ** (-2)
     parity_diff = sp.simplify(p_sym.subs(t, -t) - p_ref)
 
+    # 6. Reduction to Perryman & Wieczorek tanh-ramp saddle-node case
+    #    (reported in Ritchie & Sieber, arXiv:1509.01696, Sec. II):
+    #      x' = (x + lam(t))^2 - 1,  lam(t) = (lam_max/2)*(tanh(eps_r*lam_max*t/2) + 1)
+    #    Under y = x + lam(t), y' = (lam'(t) - 1) + y^2 with sigma0 = delta = 1,
+    #    M = eps_r * lam_max^2 / 4, tau = 2 / (eps_r * lam_max).
+    lam_max, eps_r = sp.symbols("lam_max eps_r", positive=True)
+    lam_ramp = sp.Rational(1, 2) * lam_max * (sp.tanh(eps_r * lam_max * t / 2) + 1)
+    dlam_dt = sp.diff(lam_ramp, t)
+    M_ramp = eps_r * lam_max**2 / 4
+    tau_ramp = 2 / (eps_r * lam_max)
+    ramp_sech2_res = sp.simplify(dlam_dt - M_ramp * sp.cosh(t / tau_ramp) ** (-2))
+    eps_crit_general = sp.simplify(
+        sp.solve(sp.Eq(M_ramp, M_pt.subs({delta: 1, sigma0: 1, tau: tau_ramp})), eps_r)[0]
+    )
+    eps_crit_lmax3 = sp.simplify(eps_crit_general.subs(lam_max, 3))
+    # Critical heteroclinic orbit x_edge(t) = y_edge(t) - lam(t) at lam_max = 3, eps_r = 4/3
+    y_edge_lmax3 = sp.tanh((eps_crit_lmax3 * 3 * t) / 2)
+    lam_lmax3 = lam_ramp.subs({lam_max: 3, eps_r: eps_crit_lmax3})
+    x_edge_res = sp.simplify((y_edge_lmax3 - lam_lmax3) - (-lam_lmax3 / 3 - 1))
+
+    # 7. Hundertmark-Lieb-Thomas (1998, arXiv:math-ph/9806012) safe-volume check:
+    #    int_{-inf}^{inf} dlam/dt dt = lam_max <= I_imp(delta=1, sigma0=1) = 2
+    #    matches the no-R-tipping boundary lam_max <= 2 in eps_crit = 4/(lam_max*(lam_max-2)).
+    I_imp_unit = sp.simplify(I_pt_crit.subs({delta: 1, sigma0: 1}))
+
     return {
         "poschl_teller_schrodinger_residual": str(sch_res),
         "poschl_teller_riccati_w": str(w_pt),
@@ -91,6 +119,11 @@ def verify_symbolic() -> dict:
         "poschl_teller_impulsive_volume_limit": str(I_pt_crit),
         "poschl_teller_slow_ratio": str(slow_pt),
         "competing_pulse_parity_diff": str(parity_diff),
+        "perryman_wieczorek_dlam_sech2_residual": str(ramp_sech2_res),
+        "perryman_wieczorek_eps_crit_general": str(eps_crit_general),
+        "perryman_wieczorek_eps_crit_lam_max_3": str(eps_crit_lmax3),
+        "perryman_wieczorek_x_edge_line_residual": str(x_edge_res),
+        "hlt1998_unit_safe_volume_threshold": str(I_imp_unit),
     }
 
 
@@ -342,6 +375,86 @@ def run_limiting_cases() -> dict:
             "rel_ode_diff": float(abs(ode_pos - ode_mir) / ode_pos),
         })
 
+    # 5. Direct ODE (both shifted y=x+lam and original unshifted x'=(x+lam)^2-1)
+    #    + Schrodinger check of Perryman & Wieczorek tanh-ramp saddle-node case
+    #    (Ritchie & Sieber, arXiv:1509.01696, Sec. II):
+    #      x' = (x + lam(t))^2 - 1,  lam(t) = (lam_max/2)*(tanh(eps_r*lam_max*t/2) + 1)
+    #    Exact critical rate eps_c = 4 / (lam_max * (lam_max - 2)) (4/3 at lam_max = 3).
+    def unshifted_ramp_tips(eps_r: float, lmax: float) -> bool:
+        tau_r = 2.0 / (eps_r * lmax)
+        t0, t1 = -max(18.0, 14.0 * tau_r), max(18.0, 14.0 * tau_r)
+        lam0 = 0.5 * lmax * (np.tanh(0.5 * eps_r * lmax * t0) + 1.0)
+        x0 = -lam0 - 1.0
+        def rhs_u(t_v, x_v):
+            lam_v = 0.5 * lmax * (np.tanh(0.5 * eps_r * lmax * t_v) + 1.0)
+            return [(x_v[0] + lam_v) ** 2 - 1.0]
+        def ev_u(t_v, x_v):
+            return 20.0 - x_v[0]
+        ev_u.terminal = True
+        ev_u.direction = -1
+        sol_u = solve_ivp(
+            rhs_u, (t0, t1), [x0], method="DOP853",
+            rtol=1e-11, atol=1e-13, max_step=0.25 * tau_r, events=ev_u,
+        )
+        if len(sol_u.t_events[0]) > 0 or sol_u.y[0, -1] >= 20.0:
+            return True
+        return bool(sol_u.y[0, -1] > -lmax + 1.0)
+
+    lam_max_2_no_tip = [unshifted_ramp_tips(e_test, 2.0) for e_test in [1.0, 10.0, 100.0]]
+
+    pw_rows = []
+    for lmax in [2.5, 3.0, 4.0, 5.0]:
+        eps_exact = 4.0 / (lmax * (lmax - 2.0))
+        def ramp_tips(eps_r: float, lmax: float = lmax) -> bool:
+            tau_r = 2.0 / (eps_r * lmax)
+            t_span = (-max(16.0, 14.0 * tau_r), max(16.0, 14.0 * tau_r))
+            M_r = 0.25 * eps_r * lmax * lmax
+            return riccati_ode_tips(
+                np.array(t_span),
+                lambda s, M_r=M_r, tau_r=tau_r: float(M_r * np.cosh(s / tau_r) ** (-2)),
+                delta=1.0,
+                sigma0=1.0,
+                rtol=1e-10,
+                atol=1e-12,
+                max_step=0.4 * tau_r,
+            )
+        lo_e, hi_e = 0.5 * eps_exact, 1.5 * eps_exact
+        assert not ramp_tips(lo_e)
+        assert ramp_tips(hi_e)
+        while (hi_e - lo_e) / eps_exact > 1e-8:
+            mid_e = 0.5 * (lo_e + hi_e)
+            if ramp_tips(mid_e):
+                hi_e = mid_e
+            else:
+                lo_e = mid_e
+        eps_ode = float(0.5 * (lo_e + hi_e))
+        # Direct unshifted x' = (x + lam(t))^2 - 1 bisection
+        lo_u, hi_u = 0.5 * eps_exact, 1.5 * eps_exact
+        assert not unshifted_ramp_tips(lo_u, lmax)
+        assert unshifted_ramp_tips(hi_u, lmax)
+        while (hi_u - lo_u) / eps_exact > 1e-9:
+            mid_u = 0.5 * (lo_u + hi_u)
+            if unshifted_ramp_tips(mid_u, lmax):
+                hi_u = mid_u
+            else:
+                lo_u = mid_u
+        eps_unshifted = float(0.5 * (lo_u + hi_u))
+        # Schrodinger ground-state shift at exact eps_exact (should be 0)
+        tau_ex = 2.0 / (eps_exact * lmax)
+        L_ex = max(16.0, 16.0 * tau_ex)
+        t_ex = np.linspace(-L_ex, L_ex, 4001)
+        p_ex = 0.25 * eps_exact * lmax * lmax * np.cosh(t_ex / tau_ex) ** (-2)
+        e0_ex = schrodinger_ground_shift(t_ex, p_ex, delta=1.0, sigma0=1.0, order=4)
+        pw_rows.append({
+            "lam_max": float(lmax),
+            "eps_crit_exact": float(eps_exact),
+            "eps_crit_ode": eps_ode,
+            "rel_err_ode": float(abs(eps_ode - eps_exact) / eps_exact),
+            "eps_crit_ode_unshifted": eps_unshifted,
+            "rel_err_unshifted": float(abs(eps_unshifted - eps_exact) / eps_exact),
+            "schrodinger_E0_at_exact": float(e0_ex),
+        })
+
     return {
         "delta": delta,
         "sigma0": sigma0,
@@ -351,6 +464,8 @@ def run_limiting_cases() -> dict:
         "skew_pulse_sweep": skew_sweep,
         "cubic_heteroclinic_sweep": cubic_rows,
         "parity_symmetry_check": parity_rows,
+        "perryman_wieczorek_tanh_check": pw_rows,
+        "perryman_wieczorek_lam_max_2_no_tip_at_eps_1_10_100": lam_max_2_no_tip,
     }
 
 
@@ -394,6 +509,13 @@ def main() -> None:
         print(f"  Dt={r['Dt']:4.2f}  |dE0|={r['abs_E0_diff']:.2e}  "
               f"ode+={r['ode_MG_crit_plus']:.7f}  ode-={r['ode_MG_crit_minus']:.7f}  "
               f"rel_diff={r['rel_ode_diff']:.2e}")
+    print("\n=== PERRYMAN & WIECZOREK TANH-RAMP CHECK (arXiv:1509.01696 Sec. II) ===")
+    print("  lam_max=2.0 no-tip at eps=1,10,100:", lim["perryman_wieczorek_lam_max_2_no_tip_at_eps_1_10_100"])
+    for r in lim["perryman_wieczorek_tanh_check"]:
+        print(f"  lam_max={r['lam_max']:3.1f}  eps_exact={r['eps_crit_exact']:.8f}  "
+              f"eps_ode={r['eps_crit_ode']:.8f} (err={r['rel_err_ode']:.2e})  "
+              f"unshifted={r['eps_crit_ode_unshifted']:.8f} (err={r['rel_err_unshifted']:.2e})  "
+              f"E0_sch={r['schrodinger_E0_at_exact']:+.2e}")
     print(f"\nSaved {path}")
 
 

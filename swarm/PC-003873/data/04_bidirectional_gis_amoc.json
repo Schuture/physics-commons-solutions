@@ -140,7 +140,23 @@
       "Q_inflection": 1.3329586274190954,
       "Q_inflection_exact_sympy": 1.332979331379026,
       "dT_off_cusp_at_eps16_gam38": 5.910935089424383,
-      "dT_off_cusp_at_epsref_gam38": 24.694573262484088
+      "dT_off_cusp_at_epsref_gam38": 24.694573262484088,
+      "frozenV_hysteresis_check": [
+        {
+          "dT_off_degC": 5.0,
+          "Lambda": 0.2568556551379059,
+          "above_cusp": false,
+          "max_hysteresis_Q": 0.8546261027969968,
+          "max_step_jump_Q": 0.8863037906336309
+        },
+        {
+          "dT_off_degC": 6.5,
+          "Lambda": 0.3339123516792777,
+          "above_cusp": true,
+          "max_hysteresis_Q": 1.9984014443252818e-14,
+          "max_step_jump_Q": 0.4002002331441088
+        }
+      ]
     },
     "fold_jump_ode_check_eps16": [
       {
@@ -202,6 +218,18 @@
         "T_fold_ode_frozenV_degC": 4.9487496819279,
         "Q_end_at_Tpred_plus_0p5": 1.0233175332256526,
         "abs_err_degC": 0.000335693359375
+      },
+      {
+        "dT_off_degC": 6.5,
+        "Lambda": 0.3339123516792777,
+        "Lambda_crit": 0.3036514209743473,
+        "bistable_in_frozenV": false,
+        "Q_star": 1.0547216705289988,
+        "T_fold_naive_Qc_degC": 5.410831477743903,
+        "T_fold_analytic_degC": 7.174602954564195,
+        "T_fold_ode_frozenV_degC": null,
+        "Q_end_at_Tpred_plus_0p5": 1.0039313737073667,
+        "abs_err_degC": null
       }
     ]
   },
@@ -3343,6 +3371,53 @@
         "grid_step_yr": 100.0,
         "n_grid_tip_points": 13
       }
+    }
+  ],
+  "fine_25yr_check_none_cells": [
+    {
+      "T_peak": 2.0,
+      "dT_off_degC": 2.0,
+      "grid_step_yr": 25.0,
+      "D_min_yr": 100.0,
+      "D_max_yr": 3000.0,
+      "n_points": 117,
+      "n_tipping_points": 0
+    },
+    {
+      "T_peak": 2.0,
+      "dT_off_degC": 3.0,
+      "grid_step_yr": 25.0,
+      "D_min_yr": 100.0,
+      "D_max_yr": 3000.0,
+      "n_points": 117,
+      "n_tipping_points": 0
+    },
+    {
+      "T_peak": 2.0,
+      "dT_off_degC": 4.0,
+      "grid_step_yr": 25.0,
+      "D_min_yr": 100.0,
+      "D_max_yr": 3000.0,
+      "n_points": 117,
+      "n_tipping_points": 0
+    },
+    {
+      "T_peak": 4.0,
+      "dT_off_degC": 1.0,
+      "grid_step_yr": 25.0,
+      "D_min_yr": 100.0,
+      "D_max_yr": 3000.0,
+      "n_points": 117,
+      "n_tipping_points": 0
+    },
+    {
+      "T_peak": 5.0,
+      "dT_off_degC": 1.0,
+      "grid_step_yr": 25.0,
+      "D_min_yr": 100.0,
+      "D_max_yr": 3000.0,
+      "n_points": 117,
+      "n_tipping_points": 0
     }
   ],
   "relaxation_oscillations": [

@@ -4,22 +4,24 @@ Sinet et al. 2024, ESD 15:859-873).
 
 Part 3A: Exact 3D GIS -> AMOC model from Sinet et al. (2026) / CascAnalytics.jl.
   Compares full 3D ODE boundary gamma_c(eps), Corollary 3.1, Result 3.1,
-  Theorem 1 (Schrodinger on exact meltwater pulse -V'(t)), and the universal
-  Sobolev safe-volume bound gamma * Delta_V <= 2*sqrt(delta/sigma0).
+  Theorem 1 (Schrodinger on exact meltwater pulse -V'(t)), and the safe-volume
+  bound gamma * Delta_V <= 2*sqrt(delta/sigma0) (following from the sharp 1D
+  eigenvalue bound of Hundertmark, Lieb & Thomas 1998, arXiv:math-ph/9806012).
   Verifies both the adiabatic limit (eps -> 0) and the impulsive limit (eps -> inf).
 
 Part 3B: Reproduction and dynamical lag-shift analysis of competing-pulse
   GIS + WAIS -> AMOC suppression in the exact 5-box Cimatoribus (2014) AMOC
-  model from Sinet et al. (2024, ESD 15:859-873, Sec. 3, Fig. 2, Appendix A;
-  with physical units Sv, m^3, yr and eq. A14 typo fixed to
+  model from Sinet et al. (2024, ESD 15:859-873, Secs. 3-4, Figs. 2 & 4,
+  Appendix A; with physical units Sv, m^3, yr and eq. A14 typo fixed to
   V_ts = (L_xA * L_y / 2) * D consistent with eq. A5).
   Reproduces the P_N = 1000 yr stabilization region across P_S in [90, 1612] yr
   (matching their Fig. 2d, upper limit P_S ~ 1600 yr, and small-P_S tip near
   Delta_t_max ~ -150 yr vs intermediate-P_S midpoint near -95 yr), contrasts it
   with Theorem 1's 1D-fold parity symmetry (Delta_t_max <-> -Delta_t_max),
   extracts the linearized 5-box differential first-moment lag (tau_S - tau_N),
-  verifies slow-forcing rate scaling r in [0.0625, 1.0], and runs an internal
-  5-box same-box routing ablation at P_N = 1000 yr.
+  extends Sinet et al.'s (2024, Sec. 4 & Fig. 4) slow-forcing rate scaling
+  from r = 0.25 down to r = 0.03125 to compare with -r*(tau_S - tau_N), and
+  runs an internal 5-box same-box routing ablation at P_N = 1000 yr.
 """
 
 from __future__ import annotations
@@ -220,7 +222,7 @@ def run_part_3a(cf: dict) -> dict:
     rows = []
     print("\n=== PART 3A: GIS -> AMOC (r=1e-4, ref eps=%.4f, ref dur=%.0f yr, dV=%.4f) ===" % (EPS_REF, tip_dur_ref_yr, dV_total))
     print(f"  Cessi fold: F_c={cf['F_c']:.5f}, delta={delta:.5f}, sigma0={sigma0:.5f}, F={F_sinet:.5f}, I_imp={I_imp:.5f}")
-    print(f"  Sobolev universal safe-volume limit (all speeds): gamma <= {gamma_sobolev:.4f}")
+    print(f"  Safe-volume limit (HLT 1998 / Sobolev, all speeds): gamma <= {gamma_sobolev:.4f}")
     print("  eps    dur_yr  g_3D     g_Thm1   g_Res31  g_Cor31  Thm1_err  Res31_err  V/I_imp")
 
     for eps in eps_list:

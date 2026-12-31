@@ -8,13 +8,14 @@ feedback AMOC -> GIS (regional North Atlantic cooling upon AMOC weakening):
     eps * dy/dtau = F0 - gamma*eps*Phi(dV/dtau) - y*Q(x, y),
 where Phi(v) = v (symmetric coupling) or Phi(v) = min(v, 0) (melt-only capped).
 
-Verifies Theorem 2 analytically and numerically:
+Verifies Theorem 2 and Corollary 2B analytically and numerically:
   1. Pre-tipping effective-timescale renormalization on the strong AMOC manifold:
        tau_eff(nu) / tau_melt = G'(V') = 1 + s_heat * beta_T * gamma * eps * |Q_on'(nu)|,
      diverging as (F_c - nu)^(-1/2) as AMOC approaches its fold F_c.
-  2. Exact singular fold-jump threshold for AMOC destabilization:
-       s_heat * delta_T - f_0(V) > (F_c - F0)/(gamma*eps) + s_heat * beta_T * (Q0 - Q_c).
-  3. Complete phase diagram of triggering vs suppression in (T_peak, D_T) and
+  2. Exact feedback-shifted AMOC fold (Corollary 2B, slid fold Q_*(Lambda) <= Q_c)
+     and cusp-unfolding gain Lambda_crit = max_{Q in [Q_on, Q_c]} F_eq'(Q):
+       T_fold(Lambda) = T_P + (1/(s_heat*gamma*eps)) * max_{Q in [Q_on,Q_c]} [F_eq(Q) - F0 + Lambda*(Q0 - Q)].
+  3. Phase diagrams of triggering vs suppression in (T_peak, D_T) and
      (Delta_T_off, gamma), distinguishing:
        - (0, 0) neither tips
        - (1, 0) GIS tips, AMOC survives (with/without AMOC overshoot)
@@ -335,7 +336,7 @@ def test_theorem2_renormalization(cb: dict, gf: dict) -> dict:
     Qm = Qs[i_on:i_c + 1]
     Fm = Fs[i_on:i_c + 1]
     T_fold_ode_check = []
-    for dT_off in [0.0, 1.0, 2.0, 3.0, 4.0]:
+    for dT_off in [0.0, 1.0, 2.0, 3.0, 4.0, 6.5]:
         beta_T = dT_off / cb["Delta_Q_collapse"]
         Lambda = float(GAMMA_REF * eps_d * S_HEAT * beta_T)
         g_curve = Fm - F0_C + Lambda * (cb["Q0"] - Qm)
@@ -388,6 +389,39 @@ def test_theorem2_renormalization(cb: dict, gf: dict) -> dict:
     Q_infl_exact = float(brentq(f_d2F_ex, 1.1, 2.5, xtol=1e-15))
     Lambda_crit_exact = float(f_dF_ex(Q_infl_exact))
 
+    # Direct frozen-V hysteresis check below vs above the cusp threshold (dT_off = 5.0 vs 6.5 C at eps=1.6)
+    cusp_hyst = []
+    Ts_h = np.linspace(3.5, 7.5, 41)
+    for dT_off_h in [5.0, 6.5]:
+        beta_h = dT_off_h / cb["Delta_Q_collapse"]
+        Lam_h = float(GAMMA_REF * eps_d * S_HEAT * beta_h)
+        def solve_fV(T_c: float, s_init: np.ndarray) -> tuple[np.ndarray, float]:
+            def rhs_h(t_fast, s):
+                x, y = s
+                Q = cessi_Q(x, y)
+                dV = f0_gis(V_P) - S_HEAT * (T_c - beta_h * (cb["Q0"] - Q))
+                return [-ALPHA_C * (x - 1.0) - x * Q, F0_C - GAMMA_REF * eps_d * dV - y * Q]
+            sol_h = solve_ivp(rhs_h, (0.0, 300.0), s_init, method="Radau", rtol=1e-10, atol=1e-12)
+            return sol_h.y[:, -1], float(cessi_Q(sol_h.y[0, -1], sol_h.y[1, -1]))
+        s_up = np.array([cb["x0"], cb["y0"]])
+        Q_up = []
+        for Tc in Ts_h:
+            s_up, qv = solve_fV(float(Tc), s_up)
+            Q_up.append(qv)
+        s_dn = s_up.copy()
+        Q_dn = []
+        for Tc in Ts_h[::-1]:
+            s_dn, qv = solve_fV(float(Tc), s_dn)
+            Q_dn.append(qv)
+        Q_dn = Q_dn[::-1]
+        cusp_hyst.append({
+            "dT_off_degC": dT_off_h,
+            "Lambda": Lam_h,
+            "above_cusp": bool(Lam_h > Lambda_crit_exact),
+            "max_hysteresis_Q": float(np.max(np.abs(np.array(Q_up) - np.array(Q_dn)))),
+            "max_step_jump_Q": float(np.max(np.abs(np.diff(Q_up)))),
+        })
+
     return {
         "renormalization_at_eps0383_T165": rows,
         "fold_divergence_eps16_dT3": div_rows,
@@ -399,6 +433,7 @@ def test_theorem2_renormalization(cb: dict, gf: dict) -> dict:
             "Q_inflection_exact_sympy": Q_infl_exact,
             "dT_off_cusp_at_eps16_gam38": dT_off_cusp_eps16,
             "dT_off_cusp_at_epsref_gam38": dT_off_cusp_ref,
+            "frozenV_hysteresis_check": cusp_hyst,
         },
         "fold_jump_ode_check_eps16": T_fold_ode_check,
     }
@@ -546,6 +581,32 @@ def main() -> None:
             parts.append(f"{ft} / {rr}")
         dt_crit_rows.append(row)
         print(f"  {Tp:5.1f}   {D_pt_yr:7.1f}  {D_unc:7.1f}  | " + "  | ".join(parts))
+
+    # Independent 25-yr fine-grid verification for all "none on scan" cells over [100, 3000] yr
+    fine_25yr_checks = []
+    grid_25 = np.arange(100.0, D_scan_max + 0.1, 25.0)
+    for row in dt_crit_rows:
+        Tp = row["T_peak"]
+        for dTo in [1.0, 2.0, 3.0, 4.0]:
+            info = row[f"dT{int(dTo)}"]
+            if info["first_tip_yr"] is None:
+                n_tip = sum(
+                    1 for D in grid_25
+                    if simulate_overshoot(Tp, float(D), eps_scan, GAMMA_REF, dTo, cb, gf["V0"], True)["gis_tipped"]
+                )
+                fine_25yr_checks.append({
+                    "T_peak": Tp,
+                    "dT_off_degC": dTo,
+                    "grid_step_yr": 25.0,
+                    "D_min_yr": float(grid_25[0]),
+                    "D_max_yr": float(grid_25[-1]),
+                    "n_points": int(len(grid_25)),
+                    "n_tipping_points": int(n_tip),
+                })
+    print("\n=== 25-YR FINE-GRID VERIFICATION OF ALL 'none on scan' CELLS ===")
+    for fc in fine_25yr_checks:
+        print(f"  Tp={fc['T_peak']:.1f} C, dT_off={fc['dT_off_degC']:.1f} C: "
+              f"{fc['n_tipping_points']}/{fc['n_points']} tipping on [{fc['D_min_yr']:.0f}, {fc['D_max_yr']:.0f}] yr (step {fc['grid_step_yr']:.0f} yr)")
 
     # Sustained warming relaxation oscillations: T_const in (T_fold_exact, T_M + dT_off)
     # Test strong coupling (gamma=6.0, eps=1.6, dT_off=3.0) and faster GIS (gamma=3.8, eps=2.4, dT_off=3.0).
@@ -751,6 +812,7 @@ def main() -> None:
         "phase_eps16_dT3_cap": grid_eps16_dT3_cap,
         "phase_epsref_dT3_sym": grid_epsref_dT3_sym,
         "critical_duration_curves": dt_crit_rows,
+        "fine_25yr_check_none_cells": fine_25yr_checks,
         "relaxation_oscillations": osc_rows,
         "reentrant_rescue_T30_dT10": reentrant_rows,
         "phase_dToff_gamma_T35_D1100": dg_rows,

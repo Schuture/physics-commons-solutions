@@ -6,7 +6,12 @@
     "harmonic_oscillator_residual_at_M_sqrt_c_over_sigma0": "0",
     "poschl_teller_impulsive_volume_limit": "2*sqrt(delta)/sqrt(sigma0)",
     "poschl_teller_slow_ratio": "1",
-    "competing_pulse_parity_diff": "0"
+    "competing_pulse_parity_diff": "0",
+    "perryman_wieczorek_dlam_sech2_residual": "0",
+    "perryman_wieczorek_eps_crit_general": "4/(lam_max*(lam_max - 2))",
+    "perryman_wieczorek_eps_crit_lam_max_3": "4/3",
+    "perryman_wieczorek_x_edge_line_residual": "0",
+    "hlt1998_unit_safe_volume_threshold": "2"
   },
   "convergence": {
     "poschl_teller_exact_M_crit": 0.516227766016838,
@@ -555,6 +560,49 @@
         "ode_MG_crit_minus": 0.5200303742254617,
         "rel_ode_diff": 0.0
       }
+    ],
+    "perryman_wieczorek_tanh_check": [
+      {
+        "lam_max": 2.5,
+        "eps_crit_exact": 3.2,
+        "eps_crit_ode": 3.2000000119209293,
+        "rel_err_ode": 3.725290353973065e-09,
+        "eps_crit_ode_unshifted": 3.199999998509884,
+        "rel_err_unshifted": 4.6566125955216364e-10,
+        "schrodinger_E0_at_exact": -3.5925040720030657e-09
+      },
+      {
+        "lam_max": 3.0,
+        "eps_crit_exact": 1.3333333333333333,
+        "eps_crit_ode": 1.333333338300387,
+        "rel_err_ode": 3.725290242950763e-09,
+        "eps_crit_ode_unshifted": 1.3333333327124515,
+        "rel_err_unshifted": 4.656613428188905e-10,
+        "schrodinger_E0_at_exact": -5.184119800105691e-10
+      },
+      {
+        "lam_max": 4.0,
+        "eps_crit_exact": 0.5,
+        "eps_crit_ode": 0.5000000018626451,
+        "rel_err_ode": 3.725290298461914e-09,
+        "eps_crit_ode_unshifted": 0.49999999976716936,
+        "rel_err_unshifted": 4.656612873077393e-10,
+        "schrodinger_E0_at_exact": -5.275069270282983e-11
+      },
+      {
+        "lam_max": 5.0,
+        "eps_crit_exact": 0.26666666666666666,
+        "eps_crit_ode": 0.2666666676600774,
+        "rel_err_ode": 3.7252902845841263e-09,
+        "eps_crit_ode_unshifted": 0.26666666654249027,
+        "rel_err_unshifted": 4.656614677189808e-10,
+        "schrodinger_E0_at_exact": -9.913492249324918e-11
+      }
+    ],
+    "perryman_wieczorek_lam_max_2_no_tip_at_eps_1_10_100": [
+      false,
+      false,
+      false
     ]
   }
 }
