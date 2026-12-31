@@ -262,8 +262,85 @@ def make_fig3():
     fig.savefig(os.path.join(FIG, "fig3_fpbh_mass_function.png"))
     plt.close(fig)
 
+def make_fig4():
+    """Origin constraint audit (original vs upgraded solver) and stopping-time-independent dispersal."""
+    tr_path = os.path.join(DATA, "gr_dispersal_trace.csv")
+    if not os.path.exists(tr_path):
+        return
+    rows = read_csv("gr_dispersal_trace.csv")
+    by_tag = {}
+    for r in rows:
+        by_tag.setdefault(r["tag"], []).append(r)
+
+    def get_xy(tag, ycol):
+        rr = by_tag.get(tag, [])
+        t = np.array([float(x["t"]) for x in rr])
+        y = np.array([float(x[ycol]) for x in rr])
+        return t, y
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.2, 4.4))
+
+    # (a) Origin metric-constraint residual |R' - B*Gamma|/B (r < 0.04)
+    ax = axes[0]
+    for tag, lbl, col, ls, lw, star in [
+        ("orig_r25_3k",   r"Original FV ($r_i=0.25, N=3000$; spurious AH $t=4.32$)", "#d62728", "-",  2.0, True),
+        ("orig_r20_3k",   r"Original FV ($r_i=0.20, N=3000$; spurious AH $t=5.81$)", "#ff7f0e", "-",  1.8, True),
+        ("sc_a100_r0.25", r"Upgraded FD+$\mathcal{C}_2$ ($r_i=0.25, N=3000$)",       "#1f77b4", "-",  1.9, False),
+        ("c6k_a100_r0.25",r"Upgraded FD+$\mathcal{C}_2$ ($r_i=0.25, N=6000$)",       "#17becf", "--", 1.7, False),
+        ("amr2_a100_r0.25",r"Upgraded FD+$\mathcal{C}_2$ ($r_i=0.25$, AMR $2\times$)", "#9467bd", ":", 1.8, False),
+        ("d_a100g05_r0.25",r"Upgraded + $\Gamma_\phi=0.5$ ($r_i=0.25$, auto-exit)",  "#2ca02c", "-.", 1.8, False),
+    ]:
+        t, y = get_xy(tag, "max_C1_orig")
+        if len(t) == 0: continue
+        ax.semilogy(t, np.maximum(y, 1e-8), ls=ls, color=col, lw=lw, label=lbl)
+        if star:
+            ax.plot(t[-1], max(y[-1], 1e-8), "*", color=col, ms=11, mec="k", mew=0.6, zorder=6)
+        elif tag == "d_a100g05_r0.25":
+            ax.plot(t[-1], max(y[-1], 1e-8), "s", color=col, ms=6.5, mec="k", mew=0.6, zorder=6)
+    ax.axhline(1.0, color="0.35", ls="--", lw=1.0, label=r"$|R'-B\Gamma|/B = 1$ (shell-crossing)")
+    ax.set_xlabel(r"Coordinate time $t$ ($H_i^{-1}$)")
+    ax.set_ylabel(r"$\max_{r<0.04}\,|R' - B\Gamma|/B$")
+    ax.set_title(r"(a) Origin constraint audit ($\alpha_{\rm sc}=100$)")
+    ax.set_xlim(0.4, 15.5)
+    ax.set_ylim(1e-7, 1e2)
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="0.85", fontsize=7.6, loc="lower right")
+
+    # (b) Monotonic decay of local excess compactness max_{r<2} (2 delta M / R)
+    ax = axes[1]
+    for tag, lbl, col, ls, lw, end_mk in [
+        ("sc_a100_r0.30",   r"$r_i=0.30$ ($N=3000$, $t=20$)",          "#d62728", "-",  2.0, None),
+        ("c6k_a100_r0.30",  r"$r_i=0.30$ ($N=6000$, $t=8$)",           "#ff9896", "--", 1.7, None),
+        ("sc_a100_r0.25",   r"$r_i=0.25$ ($N=3000$, $t=20$)",          "#1f77b4", "-",  2.0, None),
+        ("c6k_a100_r0.25",  r"$r_i=0.25$ ($N=6000$, $t=8$)",           "#17becf", "--", 1.6, None),
+        ("amr2_a100_r0.25", r"$r_i=0.25$ (AMR $2\times$, $t=12$)",     "#9467bd", ":",  1.8, None),
+        ("sc_a100_r0.20",   r"$r_i=0.20$ ($N=3000$, $t=20$)",          "#2ca02c", "-",  1.8, None),
+        ("sc_a100_r0.15",   r"$r_i=0.15$ ($N=3000$, $t=15$)",          "#8c564b", "-",  1.5, None),
+        ("d_a100g05_r0.30", r"$r_i=0.30$, $\Gamma_\phi=0.5$ (exit $t=4.10$)", "#e377c2", "-.", 1.7, "s"),
+        ("d_a100g05_r0.25", r"$r_i=0.25$, $\Gamma_\phi=0.5$ (exit $t=5.13$)", "#bcbd22", "-.", 1.7, "s"),
+    ]:
+        t, y = get_xy(tag, "max_Cexc")
+        if len(t) == 0: continue
+        ax.semilogy(t, np.maximum(y, 1e-4), ls=ls, color=col, lw=lw, label=lbl)
+        if end_mk:
+            ax.plot(t[-1], max(y[-1], 1e-4), end_mk, color=col, ms=6.5, mec="k", mew=0.6, zorder=6)
+    ax.axhline(1.0, color="k", ls="--", lw=1.1, label=r"$2\delta M/R = 1$ (AH threshold)")
+    ax.set_xlabel(r"Coordinate time $t$ ($H_i^{-1}$)")
+    ax.set_ylabel(r"Peak local excess compactness $\max_{r<2}\,(2\delta M/R)$")
+    ax.set_title(r"(b) Stopping-time-independent dispersal ($\alpha_{\rm sc}=100, r_i\leq 0.30$)")
+    ax.set_xlim(0.4, 20.5)
+    ax.set_ylim(5e-3, 1.5)
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="0.85", fontsize=7.3,
+              loc="upper right", ncol=1)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG, "fig4_origin_audit_and_dispersal.png"))
+    plt.close(fig)
+
 if __name__ == "__main__":
     make_fig1()
     make_fig2()
     make_fig3()
+    make_fig4()
     print("Generated figures in", FIG)

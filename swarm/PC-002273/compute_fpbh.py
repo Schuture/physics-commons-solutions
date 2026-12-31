@@ -358,10 +358,11 @@ def run_fpbh_convolution(gr_groups):
             disp_below = [d["ri"] for d in di if (r_col_min < 0 or d["ri"] < r_col_min)]
             r_disp_max = max(disp_below) if disp_below else -1
             out1, m1, dt1 = eval_gr_map(curve, 1.0)
+            valid_h2 = [d["H2_rel"] for d in curve if d["outcome"] in ("Dispersal", "TypeA", "TypeB")]
             w.writerow([key[0], key[1], key[2], key[3], key[4],
                         r_disp_max, r_col_min, tb[0]["ri"] if tb else -1,
                         tb[0]["tH_tV"] if tb else -1, f"{m1:.4f}", f"{dt1:.4f}",
-                        f"{max(d['H2_rel'] for d in curve):.3e}"])
+                        f"{max(valid_h2) if valid_h2 else 0.0:.3e}"])
 
     for path in island_files:
         rows = read_csv_skip_comments(path)

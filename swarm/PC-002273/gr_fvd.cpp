@@ -18,6 +18,9 @@
 // + optional 1+log slicing (A != 1) + Berger-Oliger 1D AMR (factor-2 subcycled)
 // Matches Ning, Zeng, Cai, Wang (arXiv:2601.21878) Eqs. (1)-(30) in geodesic
 // slicing (slicing=0) and Gamma_phi=0, with cell-centered parity grid at r=0.
+// Upgraded with non-singular (B*E_fl, B*S_r_fl) 5th-order Shu-Osher WENO5-Z + LLF
+// fluid HRSC (exact at r=0) and strongly hyperbolic C2 momentum-constraint damping
+// under 1+log slicing, plus exact origin restriction in Berger-Oliger AMR.
 
 static constexpr int NVAR = 10; // R, U, rho, v, B, Gam, K, phi, Pi, A
 static constexpr int NG = 3;    // Ghost cells (4th-order FD needs 2, 6th-order KO needs 3)
@@ -57,7 +60,10 @@ struct Params {
     double Gamma_phi = 0.0;   // covariant scalar->fluid damping rate (units H_i=1)
     int slicing = 0;          // 0 = geodesic (A=1), 1 = 1+log (dA/dt = -n_bm * A * (K - K_b))
     double n_bm = 1.0;        // Bona-Masso coefficient for slicing=1
-    int fluid_hrsc = 1;       // 1 = conservative WENO5-Z + LLF for fluid (shock-capturing), 0 = centered 4th-order FD
+    int fluid_hrsc = 1;
+    double c_damp_B = 0.0;    // optional C1 damping on B (default 0.0)
+    double c_damp_K = -1.0;   // <0 => auto (6.0 for slicing!=0, 0.0 for slicing==0)
+    std::string trace_path = "";       // 1 = conservative WENO5-Z + LLF for fluid (shock-capturing), 0 = centered 4th-order FD
     int init_mode = 0;        // 0 = 2601.21878 Eq (23) compensated, 1 = constraint-solved supercooled wall
     double alpha_sc = -1.0;   // if >0 in init_mode=1, sets VF = rhob * alpha_sc / (1 + alpha_sc)
     double rho_floor = 1e-18;
@@ -342,7 +348,8 @@ static inline double minmod(double a, double b) {
 
 static inline void prim_from_cons(double Et, double St, double R, double B, double w, double rho_floor, double v_cap,
                                   double& rho_out, double& v_out) {
-    double vol = std::max(1e-30, R * R * B);
+    (void)R;
+    double vol = std::max(1e-12, B);
     double E = std::max(rho_floor, Et / vol);
     double S = St / vol;
     double xi_max = (1.0 + w) * v_cap / (1.0 + w * v_cap * v_cap);
@@ -384,57 +391,55 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
     const double* pPi = &u[(size_t)iPi * str + NG];
     const double* pA = &u[(size_t)iA * str + NG];
 
-    // If HRSC enabled, precompute WENO5-Z + LLF conservative fluid fluxes at all n+1 faces f = j+1/2 (j = -1 .. n-1)
+    // If HRSC enabled, precompute 5th-order Shu-Osher FD WENO5-Z + LLF fluxes for non-singular
+    // Valencia densities Q = (B E_fl, B S_r_fl), F = (A S_r_fl, A P_r_fl) (exact at r=0 with no R^2 volume error).
     std::vector<double> FE_face, FS_face;
     if (p.fluid_hrsc != 0) {
         FE_face.resize(lv.n + 1, 0.0);
         FS_face.resize(lv.n + 1, 0.0);
+        const int ntot = lv.n + 2 * NG;
+        std::vector<double> QE(ntot), QS(ntot), FE(ntot), FS(ntot), lam_arr(ntot);
+        for (int k = -NG; k < lv.n + NG; ++k) {
+            double rk = std::max(p.rho_floor, pRho[k]);
+            double vk = std::max(-p.v_cap, std::min(p.v_cap, pV[k]));
+            double Bk = std::max(1e-12, pB[k]);
+            double Ak = (p.slicing == 0) ? 1.0 : std::max(1e-6, pA[k]);
+            double v2 = vk * vk;
+            double omv2 = 1.0 - v2;
+            double Ek = (1.0 + w * v2) / omv2 * rk;
+            double Prk = (w + v2) / omv2 * rk;
+            double Srk = (1.0 + w) / omv2 * rk * vk;
+            int idx = k + NG;
+            QE[idx] = Bk * Ek;
+            QS[idx] = Bk * Srk;
+            FE[idx] = Ak * Srk;
+            FS[idx] = Ak * Prk;
+            lam_arr[idx] = (Ak / Bk) * (std::abs(vk) + cs) / (1.0 + std::abs(vk) * cs);
+        }
         for (int f = 0; f <= lv.n; ++f) {
-            int j = f - 1; // face between j and j+1
+            int j = f - 1; // face between j and j+1; stencil k = j-2 .. j+3
+            double alpha = 0.0;
+            for (int m = -2; m <= 3; ++m) alpha = std::max(alpha, lam_arr[j + m + NG]);
+            double fpE[5], fmE[5], fpS[5], fmS[5];
+            for (int m = 0; m < 5; ++m) {
+                int kL = j - 2 + m + NG;
+                int kR = j + 3 - m + NG;
+                fpE[m] = 0.5 * (FE[kL] + alpha * QE[kL]);
+                fmE[m] = 0.5 * (FE[kR] - alpha * QE[kR]);
+                fpS[m] = 0.5 * (FS[kL] + alpha * QS[kL]);
+                fmS[m] = 0.5 * (FS[kR] - alpha * QS[kR]);
+            }
             if (lv.i0 == 0 && f == 0) {
-                // Exact origin face r = 0: R = 0 => F_E = F_S = 0
+                // Exact parity at r=0: F_E odd => FE_face[0]=0; F_S even => fmS = fpS
                 FE_face[0] = 0.0;
-                FS_face[0] = 0.0;
-                continue;
+                FS_face[0] = weno5z_recon(fpS[0], fpS[1], fpS[2], fpS[3], fpS[4])
+                           + weno5z_recon(fmS[0], fmS[1], fmS[2], fmS[3], fmS[4]);
+            } else {
+                FE_face[f] = weno5z_recon(fpE[0], fpE[1], fpE[2], fpE[3], fpE[4])
+                           + weno5z_recon(fmE[0], fmE[1], fmE[2], fmE[3], fmE[4]);
+                FS_face[f] = weno5z_recon(fpS[0], fpS[1], fpS[2], fpS[3], fpS[4])
+                           + weno5z_recon(fmS[0], fmS[1], fmS[2], fmS[3], fmS[4]);
             }
-            // 4th-order face interpolation for smooth metric A, R
-            double Rf = (-pR[j - 1] + 9.0 * pR[j] + 9.0 * pR[j + 1] - pR[j + 2]) * 0.0625;
-            double Af = (p.slicing == 0) ? 1.0 : std::max(1e-6, (-pA[j - 1] + 9.0 * pA[j] + 9.0 * pA[j + 1] - pA[j + 2]) * 0.0625);
-            // WENO5-Z reconstruction of primitive (rho, v) with positivity fallback
-            double rL = weno5z_recon(pRho[j - 2], pRho[j - 1], pRho[j], pRho[j + 1], pRho[j + 2]);
-            double rR = weno5z_recon(pRho[j + 3], pRho[j + 2], pRho[j + 1], pRho[j], pRho[j - 1]);
-            double rmin = std::min(std::max(pRho[j], p.rho_floor), std::max(pRho[j + 1], p.rho_floor));
-            if (rL < 0.1 * rmin || !std::isfinite(rL)) {
-                double sL = minmod(pRho[j] - pRho[j - 1], pRho[j + 1] - pRho[j]);
-                rL = std::max(p.rho_floor, pRho[j] + 0.5 * sL);
-            }
-            if (rR < 0.1 * rmin || !std::isfinite(rR)) {
-                double sR = minmod(pRho[j + 1] - pRho[j], pRho[j + 2] - pRho[j + 1]);
-                rR = std::max(p.rho_floor, pRho[j + 1] - 0.5 * sR);
-            }
-            double vL = weno5z_recon(pV[j - 2], pV[j - 1], pV[j], pV[j + 1], pV[j + 2]);
-            double vR = weno5z_recon(pV[j + 3], pV[j + 2], pV[j + 1], pV[j], pV[j - 1]);
-            if (std::abs(vL) > p.v_cap || !std::isfinite(vL)) {
-                double sL = minmod(pV[j] - pV[j - 1], pV[j + 1] - pV[j]);
-                vL = std::max(-p.v_cap, std::min(p.v_cap, pV[j] + 0.5 * sL));
-            }
-            if (std::abs(vR) > p.v_cap || !std::isfinite(vR)) {
-                double sR = minmod(pV[j + 1] - pV[j], pV[j + 2] - pV[j + 1]);
-                vR = std::max(-p.v_cap, std::min(p.v_cap, pV[j + 1] - 0.5 * sR));
-            }
-            double vL2 = vL * vL, vR2 = vR * vR;
-            double EL = (1.0 + w * vL2) / (1.0 - vL2) * rL;
-            double ER = (1.0 + w * vR2) / (1.0 - vR2) * rR;
-            double PrL = (w + vL2) / (1.0 - vL2) * rL;
-            double PrR = (w + vR2) / (1.0 - vR2) * rR;
-            double SrL = (1.0 + w) / (1.0 - vL2) * rL * vL;
-            double SrR = (1.0 + w) / (1.0 - vR2) * rR * vR;
-            double lamL = (std::abs(vL) + cs) / (1.0 + std::abs(vL) * cs);
-            double lamR = (std::abs(vR) + cs) / (1.0 + std::abs(vR) * cs);
-            double lam = std::max(lamL, lamR);
-            double geom = 0.5 * Af * Rf * Rf;
-            FE_face[f] = geom * ((SrL + SrR) - lam * (ER - EL));
-            FS_face[f] = geom * ((PrL + PrR) - lam * (SrR - SrL));
         }
     }
 
@@ -457,6 +462,7 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
 
         // 4th-order first derivatives
         double dR = (-pR[j + 2] + 8.0 * pR[j + 1] - 8.0 * pR[j - 1] + pR[j - 2]) * inv12dr;
+        double dU = (-pU[j + 2] + 8.0 * pU[j + 1] - 8.0 * pU[j - 1] + pU[j - 2]) * inv12dr;
         double dB = (-pB[j + 2] + 8.0 * pB[j + 1] - 8.0 * pB[j - 1] + pB[j - 2]) * inv12dr;
         double drho = (-pRho[j + 2] + 8.0 * pRho[j + 1] - 8.0 * pRho[j - 1] + pRho[j - 2]) * inv12dr;
         double dv = (-pV[j + 2] + 8.0 * pV[j + 1] - 8.0 * pV[j - 1] + pV[j - 2]) * inv12dr;
@@ -511,18 +517,29 @@ static void compute_rhs(const Level& lv, const std::vector<double>& u, std::vect
         // Metric evolution (checked against 2601.21878 Eqs. 18a-18i for A=1, Gamma_phi=0)
         double rhsR = A * U;
         double rhsU = -A * (0.5 * (1.0 + U * U - Gam * Gam) * invR + 4.0 * M_PI * R * Pr_tot) + Gam * dA * invB;
-        double rhsB = -A * B * K2UR;
+        // Smooth outer-boundary taper for constraint damping (zero in last 8 cells of base grid)
+        double r_cur = lv.r_of(j);
+        double outer_w = (r_cur < 0.9 * p.rmax) ? 1.0 : std::max(0.0, (p.rmax - r_cur) / (0.1 * p.rmax));
+        double C1_res = dR - B * Gam;
+        double C2_res = dU + B * Gam * K2UR - 4.0 * M_PI * B * R * Sr_tot;
+        double eff_kB = p.c_damp_B;
+        double eff_kK = (p.c_damp_K >= 0.0) ? p.c_damp_K : ((p.slicing != 0) ? 6.0 : 0.0);
+        double a_t = std::min(1.0, std::max(0.0, A));
+        double dK_loc = K - K_bg;
+        double core_w = (p.slicing == 0) ? 1.0 : (a_t * a_t * a_t * a_t / (1.0 + 0.04 * dK_loc * dK_loc));
+        double dB_damp = outer_w * core_w * eff_kB * A * Gam * C1_res;
+        double rhsB = -A * B * K2UR + dB_damp;
         double rhsGam = 4.0 * M_PI * A * R * Sr_tot + U * dA * invB;
         double lapA = (p.slicing == 0) ? 0.0 : (ddA + (2.0 * dR * invR - dB * invB) * dA) * (invB * invB);
-        double rhsK = -lapA + A * (K2UR * K2UR + 2.0 * (U * invR) * (U * invR) + 4.0 * M_PI * (E_tot + Pr_tot + 2.0 * Pt_tot));
+        double rhsK = -lapA + A * (K2UR * K2UR + 2.0 * (U * invR) * (U * invR) + 4.0 * M_PI * (E_tot + Pr_tot + 2.0 * Pt_tot))
+                    - outer_w * core_w * eff_kK * A * (Gam * invB) * C2_res;
 
         // Fluid evolution
         double rhsRho = 0.0, rhsV = 0.0;
         if (p.fluid_hrsc != 0) {
-            // Exact Valencia conservative flux-balance RHS for (R^2 B E_fl, R^2 B S_r_fl)
-            double volA = A * R * R * B;
-            double SE = volA * (K2UR * Pr_fl - 2.0 * U * invR * Pt_fl - Sr_fl * a_r + qE);
-            double SS = volA * (2.0 * Gam * invR * Pt_fl + K2UR * Sr_fl - E_fl * a_r + qr);
+            double AB = A * B;
+            double SE = AB * (K2UR * Pr_fl - 2.0 * U * invR * (E_fl + Pt_fl) - 2.0 * Gam * invR * Sr_fl - Sr_fl * a_r + qE) + dB_damp * E_fl;
+            double SS = AB * (K * Sr_fl - 2.0 * Gam * invR * (v * Sr_fl) - E_fl * a_r + qr) + dB_damp * Sr_fl;
             rhsRho = -(FE_face[j + 1] - FE_face[j]) * invdr + SE;
             rhsV   = -(FS_face[j + 1] - FS_face[j]) * invdr + SS;
         } else {
@@ -894,6 +911,7 @@ static void regrid(std::vector<Level>& levels, const Params& p) {
         }
         int pad = p.amr_pad;
         int p0 = std::max(0, jmin - pad);
+        if (par.i0 == 0 && p0 < 32) p0 = 0;
         int p1 = std::min(par.n - 1, jmax + pad);
         int new_i0 = 2 * (par.i0 + p0);
         int new_n = 2 * (p1 - p0 + 1);
@@ -935,11 +953,10 @@ static void rk4_step_level(Level& lv, const Level* par, const Params& p) {
         Et0.resize(lv.n);
         St0.resize(lv.n);
         for (int j = 0; j < lv.n; ++j) {
-            double R = std::max(1e-14, lv.at(lv.u, iR, j));
             double B = std::max(1e-12, lv.at(lv.u, iB, j));
             double rho = std::max(p.rho_floor, lv.at(lv.u, iRho, j));
             double v = std::max(-p.v_cap, std::min(p.v_cap, lv.at(lv.u, iV, j)));
-            double vol = R * R * B;
+            double vol = B;
             Et0[j] = vol * (1.0 + p.w * v * v) / (1.0 - v * v) * rho;
             St0[j] = vol * (1.0 + p.w) / (1.0 - v * v) * rho * v;
         }
@@ -1028,7 +1045,7 @@ static void restrict_to_parent(const Level& fine, Level& par) {
     // Only restrict interior cells away from fine boundary buffer (leave 4 parent cells buffer)
     int j0 = (fine.i0 - 2 * par.i0) / 2;
     int j1 = (fine.i0 + fine.n - 2 * par.i0) / 2;
-    int jb_start = std::max(0, j0 + 2);
+    int jb_start = (fine.i0 == 0 && par.i0 == 0) ? 0 : std::max(0, j0 + 2);
     int jb_end = std::min(par.n, j1 - 2);
     for (int jb = jb_start; jb < jb_end; ++jb) {
         int jf = 2 * (par.i0 + jb) - fine.i0;
@@ -1089,6 +1106,39 @@ static Result run_sim(const Params& p_in) {
         prof_out.open(p.profile_path);
         prof_out << "# t r R U rho v B Gam K phi Pi A Tp Tm M\n";
     }
+    std::ofstream trace_out;
+    double next_trace_t = p.ti;
+    if (!p.trace_path.empty()) {
+        trace_out.open(p.trace_path);
+        trace_out << "tag,ri,N,max_ref,Gamma_phi,t,min_Gam,min_UpGam,max_Cexc,rho0_over_rhob,phi0,E_phi,max_C1_orig,H2_rel\n";
+    }
+    auto dump_trace = [&](double t, const Diag& d_cur) {
+        if (!trace_out.is_open()) return;
+        const Level& b0 = levels[0];
+        double a_bg, H_bg, adot_bg, K_bg, rho_bg;
+        flrw_bg(t, p.w, a_bg, H_bg, adot_bg, K_bg, rho_bg);
+        double min_UpG = 1e9, max_Cexc = 0.0, max_C1 = 0.0;
+        double inv12dr = 1.0 / (12.0 * b0.dr);
+        for (int j = 0; j < b0.n; ++j) {
+            double R = b0.at(b0.u, iR, j), U = b0.at(b0.u, iU, j), G = b0.at(b0.u, iGam, j), B = b0.at(b0.u, iB, j);
+            if (U + G < min_UpG) min_UpG = U + G;
+            if (b0.r_of(j) < 2.0 && R > 1e-12) {
+                double M = 0.5 * R * (1.0 + U * U - G * G);
+                double M_bg = (4.0 * M_PI / 3.0) * rho_bg * R * R * R;
+                double Cexc = 2.0 * (M - M_bg) / R;
+                if (Cexc > max_Cexc) max_Cexc = Cexc;
+            }
+            if (j < 20) {
+                double dR = (-b0.at(b0.u,iR,j+2)+8*b0.at(b0.u,iR,j+1)-8*b0.at(b0.u,iR,j-1)+b0.at(b0.u,iR,j-2))*inv12dr;
+                max_C1 = std::max(max_C1, std::abs(dR - B * G) / std::max(1e-12, B));
+            }
+        }
+        trace_out << p.tag << "," << p.ri << "," << p.N << "," << p.max_refine << "," << p.Gamma_phi << ","
+                  << std::setprecision(7) << t << "," << d_cur.min_Gam << "," << min_UpG << ","
+                  << max_Cexc << "," << (b0.at(b0.u, iRho, 0) / rho_bg) << ","
+                  << b0.at(b0.u, iPhi, 0) << "," << d_cur.E_phi_tot << "," << max_C1 << "," << d_cur.H2_rel << "\n";
+    };
+    if (trace_out.is_open()) dump_trace(levels[0].t, d0);
 
     auto dump_prof = [&](double t) {
         if (!prof_out.is_open()) return;
@@ -1148,6 +1198,10 @@ static Result run_sim(const Params& p_in) {
         if (prof_out.is_open() && t >= next_prof_t + 10.0) {
             dump_prof(t);
             next_prof_t = t;
+        }
+        if (trace_out.is_open() && (t >= next_trace_t + 0.1 - 1e-9 || d.has_ah || at_tmax)) {
+            dump_trace(t, d);
+            if (t >= next_trace_t + 0.1 - 1e-9) next_trace_t = t;
         }
 
         if (need_tH) {
@@ -1260,6 +1314,7 @@ static Result run_sim(const Params& p_in) {
     if (res.hit_nan && res.outcome.empty()) res.outcome = "Failed";
     if (res.outcome.empty()) res.outcome = "Unresolved";
     if (prof_out.is_open()) prof_out.close();
+    if (trace_out.is_open()) trace_out.close();
 #ifdef _OPENMP
     res.wall_time_s = omp_get_wtime() - wall0;
 #endif
@@ -1312,6 +1367,9 @@ static bool parse_line(const std::string& line, Params& p) {
         else if (k == "slicing") p.slicing = std::stoi(v);
         else if (k == "n_bm") p.n_bm = std::stod(v);
         else if (k == "fluid_hrsc") p.fluid_hrsc = std::stoi(v);
+        else if (k == "c_damp_B") p.c_damp_B = std::stod(v);
+        else if (k == "c_damp_K") p.c_damp_K = std::stod(v);
+        else if (k == "trace_path") p.trace_path = v;
         else if (k == "init_mode") p.init_mode = std::stoi(v);
         else if (k == "alpha_sc") p.alpha_sc = std::stod(v);
         else if (k == "tmax") p.tmax = std::stod(v);
