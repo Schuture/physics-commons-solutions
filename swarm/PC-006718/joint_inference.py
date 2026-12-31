@@ -785,6 +785,7 @@ def run_tomo_width_ppc(s_base, w_base, s_broad, w_broad, A_tot_1800, tomo_json, 
     theta_2deg = np.deg2rad(90.0 - lat2)
     nlat2, nlon2 = len(lat2), len(lon2)
     superposition_res = {}
+    superposition_res_L24 = {}
     wn_base = w_base / np.sum(w_base)
     idx_sup = rng.choice(len(wn_base), size=100, replace=True, p=wn_base)
     for mname in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]:
@@ -795,28 +796,62 @@ def run_tomo_width_ppc(s_base, w_base, s_broad, w_broad, A_tot_1800, tomo_json, 
             F_lp[:, m_i] += (re_v + 1j * im_v) * Y
         sl_lp_real = np.fft.irfft(F_lp * nlon2, n=nlon2, axis=1)
         st_s = {k: [] for k in ["area_05_pct", "I_05_e10", "n_comp_05", "R_med_05_km", "R_max_05_km", "mean_dvs_05_pct", "min_dvs_05_pct", "rms_pct"]}
+        st_s24 = {k: [] for k in ["area_05_pct", "I_05_e10", "n_comp_05", "R_med_05_km", "R_max_05_km", "mean_dvs_05_pct", "min_dvs_05_pct", "rms_pct"]}
         for ii in idx_sup:
             N_c = int(np.clip(np.round(s_base["N_eff"][ii]), 4, 28))
             R_18 = 0.90 * s_base["R_base_km"][ii]
             A_avg = 100.0 * s_base["I_true"][ii] / (N_c * np.pi * (R_18 * 1e3) ** 2)
             prof_hp = make_prof(R_18, 32, 3.0, s_base["f_rec"][ii], l_min=6)
+            prof_hp24 = make_prof(R_18, 24, 3.5, s_base["f_rec"][ii], l_min=6)
             wa = np.sqrt(qbs_ord[:N_c])
             wa = wa * (N_c / np.sum(wa))
             sl_sup = sl_lp_real.copy()
+            sl_sup24 = sl_lp_real.copy()
             for k in range(N_c):
                 sl_sup += (A_avg * wa[k]) * np.interp(gammas[k], theta_tab, prof_hp)
-            r05 = analyze_slice(1800.0, lat2, lon2, sl_sup, -0.5, assoc_deg=8.0)
-            mc = r05["mag_comp"]
-            st_s["area_05_pct"].append(mc["area_frac"] * 100.0)
-            st_s["I_05_e10"].append(mc["I_m2"] / 1e10)
-            st_s["n_comp_05"].append(mc["n_comp"])
-            st_s["R_med_05_km"].append(mc["R_eq_median_km"])
-            st_s["R_max_05_km"].append(mc["R_eq_max_km"])
-            st_s["mean_dvs_05_pct"].append(mc["mean_dvs_pct"])
-            st_s["min_dvs_05_pct"].append(mc["min_dvs_pct"])
-            st_s["rms_pct"].append(r05["rms_pct"])
-        superposition_res[mname] = {k: {"p16": float(np.percentile(v, 16)), "p50": float(np.percentile(v, 50)), "p84": float(np.percentile(v, 84))}
-                                    for k, v in st_s.items()}
+                sl_sup24 += (A_avg * wa[k]) * np.interp(gammas[k], theta_tab, prof_hp24)
+            for sl_cur, st_cur in [(sl_sup, st_s), (sl_sup24, st_s24)]:
+                r05 = analyze_slice(1800.0, lat2, lon2, sl_cur, -0.5, assoc_deg=8.0)
+                mc = r05["mag_comp"]
+                st_cur["area_05_pct"].append(mc["area_frac"] * 100.0)
+                st_cur["I_05_e10"].append(mc["I_m2"] / 1e10)
+                st_cur["n_comp_05"].append(mc["n_comp"])
+                st_cur["R_med_05_km"].append(mc["R_eq_median_km"])
+                st_cur["R_max_05_km"].append(mc["R_eq_max_km"])
+                st_cur["mean_dvs_05_pct"].append(mc["mean_dvs_pct"])
+                st_cur["min_dvs_05_pct"].append(mc["min_dvs_pct"])
+                st_cur["rms_pct"].append(r05["rms_pct"])
+        l15_mc = tomo_json["models"][mname]["sh_1800"]["L1_5_slice_05"]["mag_comp"]
+        full_mc = tomo_json["models"][mname]["slices_abs"]["1800"]["-0.5"]["mag_comp"]
+        ref_l15 = {
+            "area_05_pct": float(l15_mc["area_frac"] * 100.0),
+            "I_05_e10": float(l15_mc["I_m2"] / 1e10),
+            "n_comp_05": int(l15_mc["n_comp"]),
+            "R_med_05_km": float(l15_mc["R_eq_median_km"]),
+            "R_max_05_km": float(l15_mc["R_eq_max_km"]),
+            "mean_dvs_05_pct": float(l15_mc["mean_dvs_pct"]),
+            "min_dvs_05_pct": float(l15_mc["min_dvs_pct"]),
+        }
+        ref_full = {
+            "area_05_pct": float(full_mc["area_frac"] * 100.0),
+            "I_05_e10": float(full_mc["I_m2"] / 1e10),
+            "n_comp_05": int(full_mc["n_comp"]),
+            "R_med_05_km": float(full_mc["R_eq_median_km"]),
+            "R_max_05_km": float(full_mc["R_eq_max_km"]),
+            "mean_dvs_05_pct": float(full_mc["mean_dvs_pct"]),
+            "min_dvs_05_pct": float(full_mc["min_dvs_pct"]),
+        }
+        sup_dict = {k: {"p16": float(np.percentile(v, 16)), "p50": float(np.percentile(v, 50)), "p84": float(np.percentile(v, 84))}
+                    for k, v in st_s.items()}
+        sup_dict["real_L1_5_only"] = ref_l15
+        sup_dict["real_full_field"] = ref_full
+        superposition_res[mname] = sup_dict
+
+        sup_dict24 = {k: {"p16": float(np.percentile(v, 16)), "p50": float(np.percentile(v, 50)), "p84": float(np.percentile(v, 84))}
+                      for k, v in st_s24.items()}
+        sup_dict24["real_L1_5_only"] = ref_l15
+        sup_dict24["real_full_field"] = ref_full
+        superposition_res_L24[mname] = sup_dict24
 
     return {
         "single_conduit_benchmark": single_bench,
@@ -826,6 +861,7 @@ def run_tomo_width_ppc(s_base, w_base, s_broad, w_broad, A_tot_1800, tomo_json, 
         "baseline_QBwt_L32_s3.0": run_cfg(s_base, w_base, 32, 3.0, qb_wt=True),
         "contour_frec_broad_QBwt_L32_s3.0": run_cfg(s_broad, w_broad, 32, 3.0, qb_wt=True, fixed_fd=0.70),
         "superposition_real_L1_5_plus_conduits_L32": superposition_res,
+        "superposition_real_L1_5_plus_conduits_L24": superposition_res_L24,
     }
 
 
@@ -1013,13 +1049,35 @@ def run_inference(
     for nlabel, nrange in [("merged_stems_3_7", (3.0, 7.0)), ("individual_conduits_12_28", (12.0, 28.0))]:
         results["neff_ablation"][nlabel], _, _ = run_ablation(N=250000, f_swell_range=(0.67, 1.0), N_eff_range=nrange)
 
-    # --- 6. Additional robustness checks (empirical width, slab bounds, Q_CMB prior, 1500 km anchor) ---
+    # --- 6. Additional robustness checks (conduit radius sensitivity, slab bounds, Q_CMB prior, 1500 km anchor) ---
     rob = {}
     R_1800_p = 0.90 * s_primary_saved["R_base_km"]
-    rob["empirical_R1800_290pm50"] = summarize_posterior(
-        s_primary_saved, out_primary_saved,
-        w_primary_saved * np.exp(-0.5 * ((R_1800_p - 290.0) / 50.0) ** 2),
-    )
+    for R_tgt in [200, 290, 340]:
+        rob[f"radius_R1800_{R_tgt}pm50"] = summarize_posterior(
+            s_primary_saved, out_primary_saved,
+            w_primary_saved * np.exp(-0.5 * ((R_1800_p - float(R_tgt)) / 50.0) ** 2),
+        )
+    rng_rad = np.random.default_rng(seed + 404)
+    s_rn = sample_prior(250000, rng_rad, "Fe_LLSVP", (I_lo, I_hi), A_tot_1800, (0.67, 1.0), R_base_range=(150.0, 250.0))
+    o_rn = forward_eval(s_rn, surr, cgeom_fit, dT_base_max=dT_base_cap_primary)
+    mok_rn = o_rn["valid"]
+    ll_rn = log_lik_swell(o_rn["Q_B_swell_Mgs"], "S3_plateau")
+    w_rn = np.where(mok_rn, np.exp(ll_rn - float(np.max(ll_rn[mok_rn]))), 0.0) * (o_rn["Q_CMB_plume_TW"] <= s_rn["Q_CMB"])
+    rob["radius_Rbase_150_250"] = summarize_posterior(s_rn, o_rn, w_rn)
+    # Conduit-scale (L>=6) only tomographic anchor (excluding 100% of planetary l<=5 LLSVP background)
+    rng_hp = np.random.default_rng(seed + 505)
+    I_hp05 = [tomo["models"][m]["sh_1800"]["Lge6_slice_05"]["mag_comp"]["I_m2"] for m in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]]
+    I_hp03 = [tomo["models"][m]["sh_1800"]["Lge6_slice_03"]["mag_comp"]["I_m2"] for m in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]]
+    for hp_key, hp_range, hp_frec in [
+        ("Lge6_only_05pct_hp_calibrated", (min(I_hp05), max(I_hp05)), (0.12, 0.28)),
+        ("Lge6_only_03pct_base_frec", (min(I_hp03), max(I_hp03)), (0.45, 0.90)),
+    ]:
+        s_hp = sample_prior(250000, rng_hp, "Fe_LLSVP", hp_range, A_tot_1800, (0.67, 1.0), f_rec_range=hp_frec)
+        o_hp = forward_eval(s_hp, surr, cgeom_fit, dT_base_max=dT_base_cap_primary)
+        mok_hp = o_hp["valid"]
+        ll_hp = log_lik_swell(o_hp["Q_B_swell_Mgs"], "S3_plateau")
+        w_hp = np.where(mok_hp, np.exp(ll_hp - float(np.max(ll_hp[mok_hp]))), 0.0) * (o_hp["Q_CMB_plume_TW"] <= s_hp["Q_CMB"])
+        rob[hp_key] = summarize_posterior(s_hp, o_hp, w_hp)
     rob["slab_ge_2TW"] = summarize_posterior(
         s_primary_saved, out_primary_saved,
         w_primary_saved * (out_primary_saved["Q_slab_TW"] >= 2.0),
@@ -1082,6 +1140,15 @@ def run_inference(
         "dT_base_est": dTb15,
     }
     rob["anchor_depth_1500km"] = summarize_posterior(s15, out15, w15)
+    # Single-tomography-model conditioning checks (pure reweighting of primary ensemble on each model's 1800 km bracket)
+    for m_ind in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]:
+        s05_m = tomo["models"][m_ind]["slices_abs"]["1800"]["-0.5"]
+        s07_m = tomo["models"][m_ind]["slices_abs"]["1800"]["-0.7"]
+        s1s_m = tomo["models"][m_ind]["slices_sigma"]["1800"]["-1.00"]
+        lo_m = float(min(s07_m["mag_comp"]["I_m2"], s1s_m["mag_comp"]["I_m2"]))
+        hi_m = float(s05_m["all_comp"]["I_m2"])
+        w_m = w_primary_saved * ((s_primary_saved["I_obs"] >= lo_m) & (s_primary_saved["I_obs"] <= hi_m)).astype(float)
+        rob[f"indiv_{m_ind.replace('-', '_')}"] = summarize_posterior(s_primary_saved, out_primary_saved, w_m)
     results["robustness_checks"] = rob
 
     # --- 7. MC convergence (N = 5e4..1e6) ---
@@ -1162,11 +1229,21 @@ def run_inference(
               f"I05={p['I_05_e10']['p50']:.2f}e10 (rec={p['rec_05']['p50']:.2f}) | "
               f"L>=6: A={p['hp_area_05_pct']['p50']:.2f}% Rmax={p['hp_R_max_05_km']['p50']:.0f}km min={p['hp_min_dvs_05_pct']['p50']:.2f}% "
               f"L1-5_var={p['L1_5_var_frac']['p50']*100:.0f}%")
-    print("  --- Real L<=5 + Filtered Conduits (L>=6, L32 s3.0) superposition ---")
+    print("  --- Real L<=5 alone vs. Real L<=5 + Filtered Conduits (L32 s3.0 & L24 s3.5) vs. Real Full ---")
     for mname, ps in results["tomo_width_ppc"]["superposition_real_L1_5_plus_conduits_L32"].items():
-        print(f"  {mname:12s} SUP                  : A05={ps['area_05_pct']['p50']:.2f}% [{ps['area_05_pct']['p16']:.2f},{ps['area_05_pct']['p84']:.2f}] "
-              f"n={ps['n_comp_05']['p50']:.0f} Rmed={ps['R_med_05_km']['p50']:.0f} Rmax={ps['R_max_05_km']['p50']:.0f}km "
+        ps24 = results["tomo_width_ppc"]["superposition_real_L1_5_plus_conduits_L24"][mname]
+        l15 = ps["real_L1_5_only"]
+        fl = ps["real_full_field"]
+        print(f"  {mname:12s} L<=5 ALONE           : A05={l15['area_05_pct']:.2f}% n={l15['n_comp_05']:2d} Rmed={l15['R_med_05_km']:.0f} Rmax={l15['R_max_05_km']:.0f}km "
+              f"mean={l15['mean_dvs_05_pct']:.2f}% min={l15['min_dvs_05_pct']:.2f}% I05={l15['I_05_e10']:.2f}e10")
+        print(f"  {mname:12s} L<=5 + CONDUITS L32  : A05={ps['area_05_pct']['p50']:.2f}% [{ps['area_05_pct']['p16']:.2f},{ps['area_05_pct']['p84']:.2f}] "
+              f"n={ps['n_comp_05']['p50']:.1f} Rmed={ps['R_med_05_km']['p50']:.0f} Rmax={ps['R_max_05_km']['p50']:.0f}km "
               f"mean={ps['mean_dvs_05_pct']['p50']:.2f}% min={ps['min_dvs_05_pct']['p50']:.2f}% I05={ps['I_05_e10']['p50']:.2f}e10 rms={ps['rms_pct']['p50']:.2f}%")
+        print(f"  {mname:12s} L<=5 + CONDUITS L24  : A05={ps24['area_05_pct']['p50']:.2f}% [{ps24['area_05_pct']['p16']:.2f},{ps24['area_05_pct']['p84']:.2f}] "
+              f"n={ps24['n_comp_05']['p50']:.1f} Rmed={ps24['R_med_05_km']['p50']:.0f} Rmax={ps24['R_max_05_km']['p50']:.0f}km "
+              f"I05={ps24['I_05_e10']['p50']:.2f}e10")
+        print(f"  {mname:12s} REAL FULL            : A05={fl['area_05_pct']:.2f}% n={fl['n_comp_05']:2d} Rmed={fl['R_med_05_km']:.0f} Rmax={fl['R_max_05_km']:.0f}km "
+              f"mean={fl['mean_dvs_05_pct']:.2f}% min={fl['min_dvs_05_pct']:.2f}% I05={fl['I_05_e10']:.2f}e10")
 
     print("\n=== ROBUSTNESS CHECKS (Fe_LLSVP, S3, dT_base <= 1280 K, with CMB cap) ===")
     for rk, rv in results["robustness_checks"].items():

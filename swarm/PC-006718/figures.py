@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate 5 clean diagnostic figures for submission/figures/.
+Generate 6 clean diagnostic figures for submission/figures/.
 Runs cleanly with Agg backend (1 CPU core, no GUI).
 """
 
@@ -358,22 +358,33 @@ def main():
             lo, mid, hi = vals
             ax.errorbar(mid, i + off, xerr=[[mid - lo], [hi - mid]], fmt=mk, color=col, ms=4.2, elinewidth=1.3, capsize=2,
                         label=clab if i == 0 else None)
-        # Overlay Real L<=5 + Filtered Conduits (L>=6) superposition on SEMUCB-WM1 for full-field metrics
-        sup_sem = ppc["superposition_real_L1_5_plus_conduits_L32"]["SEMUCB-WM1"]
-        if pkey in sup_sem:
-            d = sup_sem[pkey]
-            vals = sorted([sgn * d["p16"] / rmean, sgn * d["p50"] / rmean, sgn * d["p84"] / rmean])
-            lo, mid, hi = vals
-            ax.errorbar(mid, i + 0.23, xerr=[[mid - lo], [hi - mid]], fmt="D", color="#7d3c98", ms=4.2, elinewidth=1.3, capsize=2,
-                        label=r"Real $\ell\leq 5$ + conduits ($\ell\geq 6$)" if i == 0 else None)
+        # Overlay Real L<=5 alone (3-model range) vs Real L<=5 + Filtered Conduits (L>=6, 3-model range)
+        sup_all = ppc["superposition_real_L1_5_plus_conduits_L32"]
+        if pkey in sup_all["SEMUCB-WM1"] and pkey in sup_all["SEMUCB-WM1"]["real_L1_5_only"]:
+            l15_vals = [sgn * sup_all[m]["real_L1_5_only"][pkey] / rmean for m in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]]
+            sup_meds = [sgn * sup_all[m][pkey]["p50"] / rmean for m in ["SEMUCB-WM1", "SEISGLOB2", "S40RTS"]]
+            l15_lo, l15_mid, l15_hi = min(l15_vals), float(np.median(l15_vals)), max(l15_vals)
+            sup_lo, sup_mid, sup_hi = min(sup_meds), float(np.median(sup_meds)), max(sup_meds)
+            if l15_lo < 3.45:
+                ax.errorbar(min(l15_mid, 3.45), i + 0.19,
+                            xerr=[[max(0.0, min(l15_mid, 3.45) - l15_lo)], [max(0.0, min(l15_hi, 3.45) - min(l15_mid, 3.45))]],
+                            fmt="D", mfc="white", mec="#7d3c98", ecolor="#7d3c98", ms=4.3, elinewidth=1.2, capsize=2,
+                            label=r"Real $\ell\leq 5$ alone (3-model range)" if i == 0 else None)
+                if l15_hi > 3.45:
+                    ax.text(3.43, i - 0.10, f"max {l15_hi:.1f}" + r"$\rightarrow$", fontsize=5.8, color="#7d3c98",
+                            ha="right", va="bottom")
+            ax.errorbar(sup_mid, i + 0.32,
+                        xerr=[[sup_mid - sup_lo], [sup_hi - sup_mid]],
+                        fmt="D", color="#7d3c98", ms=4.2, elinewidth=1.4, capsize=2,
+                        label=r"Real $\ell\leq 5$ + conduits (3-model med.)" if i == 0 else None)
     ax.set_yticks(ym)
     ax.set_yticklabels([m[0] for m in metrics], fontsize=7.6)
-    ax.set_ylim(11.6, -0.6)
-    ax.set_xlabel("Filtered synthetic / Real mean")
+    ax.set_ylim(12.3, -0.6)
+    ax.set_xlabel("Model / Real 3-model mean")
     ax.set_title("(c) Filtered conduit PPC vs. tomography")
     ax.set_xlim(0.0, 3.60)
     ax.grid(True, axis="x", alpha=0.3)
-    ax.legend(fontsize=6.3, loc="lower center", ncol=2, framealpha=0.95)
+    ax.legend(fontsize=5.6, loc="lower center", ncol=2, columnspacing=0.65, handletextpad=0.35, borderpad=0.3, framealpha=0.95)
 
     fig.tight_layout(pad=1.2)
     fig.savefig(os.path.join(fig_dir, "fig5_tomography_audit_and_widths.png"), dpi=160)
@@ -382,7 +393,7 @@ def main():
     # --- Figure 6: Empirical stacked 1800-km radial plume profiles & bottom-up generative Bayesian check ---
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.5))
 
-    # Panel (a): Stacked empirical FR15 radial plume profiles (L>=6) vs best-fit forward-filtered Gaussian
+    # Panel (a): Stacked empirical FR15 radial plume profiles (L>=6) & filter-radius degeneracy
     ax = axes[0]
     for m, col, mk in [("SEMUCB-WM1", "#1b4f72", "o"), ("SEISGLOB2", "#b03a2e", "s"), ("S40RTS", "#1e8449", "^")]:
         rs = tomo["models"][m]["radial_stack_1800"]
@@ -392,18 +403,42 @@ def main():
                 label=f"{m} stack ($n={rs['n_fr15_plumes']}$, $R_{{1/e}}={rs['Lge6_stack_R_1e_km']:.0f}$ km)")
     rs_sem = tomo["models"]["SEMUCB-WM1"]["radial_stack_1800"]
     re_s = np.array(rs_sem["r_eval_km"])
+    fit24 = rs_sem["gaussian_fits_Lge6"]["L24_s3.5"]
     fit32 = rs_sem["gaussian_fits_Lge6"]["L32_s3.0"]
-    ax.plot(re_s, fit32["pred_norm_profile"], "--", color="#111111", lw=2.2,
-            label=f"Filtered Gaussian ($L_{{32}}, 3.0^\\circ$, $R_{{\\mathrm{{true}}}}={fit32['best_R_true_km']:.0f}$ km, RMSE={fit32['rmse_norm']:.3f})")
-    ax.axhline(-1.0 / np.e, color="grey", ls=":", lw=1.1, label=r"$-1/e$ threshold")
+    fit40 = rs_sem["gaussian_fits_Lge6"]["L40_s2.5"]
+    ax.plot(re_s, fit24["pred_norm_profile"], ":", color="#555555", lw=1.8,
+            label=f"Filter $L_{{24}}, 3.5^\\circ$: $R_{{\\mathrm{{true}}}}={fit24['best_R_true_km']:.0f}^*$ km (edge)")
+    ax.plot(re_s, fit32["pred_norm_profile"], "--", color="#111111", lw=1.9,
+            label=f"Filter $L_{{32}}, 3.0^\\circ$ (SEMUCB): {fit32['best_R_true_km']:.0f} km")
+    ax.plot(re_s, fit40["pred_norm_profile"], "-.", color="#7d3c98", lw=1.6, alpha=0.85,
+            label=f"Filter $L_{{40}}, 2.5^\\circ$ (SEMUCB): {fit40['best_R_true_km']:.0f} km")
+    ax.axhline(-1.0 / np.e, color="grey", ls=":", lw=1.0)
     ax.axhline(0.0, color="k", lw=0.7, alpha=0.5)
+    # Compact box showing full 3-model x 3-filter spread + sharp-truncation degeneracy (R_true km / RMSE)
+    lines_box = ["Deconvolved $R_{\\mathrm{true}}$ km (RMSE):"]
+    for fk, fl in [("L24_s3.5", "L24"), ("L32_s3.0", "L32"), ("L40_s2.5", "L40")]:
+        parts = []
+        for m, ms in [("SEMUCB-WM1", "SE"), ("SEISGLOB2", "SG"), ("S40RTS", "S4")]:
+            fv = tomo["models"][m]["radial_stack_1800"]["gaussian_fits_Lge6"][fk]
+            st = "*" if fv.get("hit_lower_bound", fv["best_R_true_km"] <= 100.0) else ""
+            parts.append(f"{ms}:{fv['best_R_true_km']:.0f}{st}({fv['rmse_norm']:.3f})")
+        lines_box.append(f"{fl}: " + " ".join(parts))
+    parts_sh = []
+    for m, ms in [("SEMUCB-WM1", "SE"), ("SEISGLOB2", "SG"), ("S40RTS", "S4")]:
+        fv = tomo["models"][m]["radial_stack_1800"]["gaussian_fits_Lge6_sharp"]["L32_s0.0"]
+        parts_sh.append(f"{ms}:{fv['best_R_true_km']:.0f}({fv['rmse_norm']:.3f})")
+    lines_box.append("L32(σ=0): " + " ".join(parts_sh))
+    lines_box.append("(* = 100 km lower search edge)")
+    ax.text(0.98, 0.03, "\n".join(lines_box), transform=ax.transAxes, fontsize=5.5,
+            family="monospace", ha="right", va="bottom",
+            bbox=dict(boxstyle="round,pad=0.3", facecolor="white", edgecolor="#cccccc", alpha=0.94))
     ax.set_xlabel("Arc distance from plume axis at 1800 km (km)")
     ax.set_ylabel(r"Normalized $\delta\ln V_s$ ($\ell \geq 6$ conduit band)")
-    ax.set_title(r"(a) Stacked FR15 radial plume profiles ($\ell \geq 6$, 1800 km)")
+    ax.set_title(r"(a) FR15 $\ell \geq 6$ radial stacks & filter–radius degeneracy")
     ax.set_xlim(0, 1050)
-    ax.set_ylim(-1.08, 0.22)
+    ax.set_ylim(-1.08, 0.34)
     ax.grid(True, alpha=0.3)
-    ax.legend(fontsize=7.3, loc="lower right", framealpha=0.92)
+    ax.legend(fontsize=6.3, loc="upper left", framealpha=0.93, borderpad=0.3)
 
     # Panel (b): Top-down (I_obs sampled) vs Independent Bottom-Up Generative (dT_base ~ U[350,1280] K)
     ax = axes[1]

@@ -432,6 +432,7 @@ def sh_spectral_decomposition(lat, lon, raw_sl, depth_km, Lmax=40, assoc_deg=8.0
     power_l = np.zeros(Lmax + 1)
     F_lp = np.zeros_like(F)
     F_hp = np.zeros_like(F)
+    F_cum = {L: np.zeros_like(F) for L in [5, 8, 12, 16, 24, 40]}
     clm_L1_5 = []
     for m in range(0, Lmax + 1):
         mult = 1.0 if m == 0 else 2.0
@@ -439,15 +440,54 @@ def sh_spectral_decomposition(lat, lon, raw_sl, depth_km, Lmax=40, assoc_deg=8.0
             Y = sph_harm_y(l, m, theta, np.zeros_like(theta)).real
             clm = 2.0 * np.pi * np.sum(F[:, m] * Y * w_lat)
             power_l[l] += mult * (abs(clm) ** 2) / (4.0 * np.pi)
+            term = clm * Y
+            for L in F_cum:
+                if 1 <= l <= L:
+                    F_cum[L][:, m] += term
             if 1 <= l <= 5:
-                F_lp[:, m] += clm * Y
+                F_lp[:, m] += term
                 clm_L1_5.append([int(l), int(m), float(clm.real), float(clm.imag)])
             elif l >= 6:
-                F_hp[:, m] += clm * Y
+                F_hp[:, m] += term
 
     sl_lp = np.fft.irfft(F_lp * nlon, n=nlon, axis=1)
     sl_hp = np.fft.irfft(F_hp * nlon, n=nlon, axis=1)
     cum = np.cumsum(power_l) / max(var, 1e-30)
+
+    # Cumulative -0.5% slow area and R_max by truncation degree L
+    cum_area_by_L = {}
+    for L in [5, 8, 12, 16, 24, 40]:
+        slL = np.fft.irfft(F_cum[L] * nlon, n=nlon, axis=1)
+        rL = analyze_slice(depth_km, lat, lon, slL, -0.5, assoc_deg=assoc_deg)
+        cum_area_by_L[str(L)] = {
+            "mag_area_pct": float(rL["mag_comp"]["area_frac"] * 100.0),
+            "mag_R_max_km": float(rL["mag_comp"]["R_eq_max_km"]),
+            "mag_n_comp": int(rL["mag_comp"]["n_comp"]),
+            "mag_I_e10": float(rL["mag_comp"]["I_m2"] / 1e10),
+            "all_area_pct": float(rL["all_comp"]["area_frac"] * 100.0),
+        }
+
+    # Spatial breakdown of extra -0.5% slow area unlocked by l>=6 (LLSVP flanks vs hotspot axes)
+    gx, gy, gz = unit_vecs(lat[:, None], lon[None, :])
+    gz = np.broadcast_to(gz, (nlat, nlon))
+    near_mag8 = np.zeros((nlat, nlon), dtype=bool)
+    near_fr15_8 = np.zeros((nlat, nlon), dtype=bool)
+    for _, (hlat, hlon, htype, _, hfr) in HOTSPOTS.items():
+        hx, hy, hz = unit_vecs(hlat, hlon)
+        near_h = (gx * hx + gy * hy + gz * hz) >= np.cos(np.deg2rad(assoc_deg))
+        if htype == "mag":
+            near_mag8 |= near_h
+        if hfr:
+            near_fr15_8 |= near_h
+    m_extra = (sl0 <= -0.5) & (~(sl_lp <= -0.5))
+    a_extra = float(np.sum(area[m_extra]))
+    m_flank = (sl_lp <= -0.25) & (sl_lp > -0.50)
+    extra_breakdown = {
+        "extra_area_pct": float(a_extra / tot * 100.0),
+        "frac_on_L1_5_flank": float(np.sum(area[m_extra & m_flank]) / max(a_extra, 1e-30)),
+        "frac_within_8deg_fr15": float(np.sum(area[m_extra & near_fr15_8]) / max(a_extra, 1e-30)),
+        "frac_within_8deg_mag48": float(np.sum(area[m_extra & near_mag8]) / max(a_extra, 1e-30)),
+    }
 
     def slim(res):
         return {
@@ -469,6 +509,8 @@ def sh_spectral_decomposition(lat, lon, raw_sl, depth_km, Lmax=40, assoc_deg=8.0
             "L21_30": float(np.sum(power_l[21:31]) / max(var, 1e-30)),
             "L31_40": float(np.sum(power_l[31:41]) / max(var, 1e-30)),
         },
+        "cumulative_area_by_L": cum_area_by_L,
+        "extra_05_area_breakdown": extra_breakdown,
         "L1_5_clm": clm_L1_5,
         "L1_5_slice_05": slim(analyze_slice(depth_km, lat, lon, sl_lp, -0.5, assoc_deg=assoc_deg)),
         "Lge6_slice_05": slim(analyze_slice(depth_km, lat, lon, sl_hp, -0.5, assoc_deg=assoc_deg)),
@@ -575,23 +617,107 @@ def stacked_plume_radial_profile(lat, lon, raw_sl, depth_km=1800.0):
     for l in range(1, Lmax):
         P_ev[l + 1] = ((2 * l + 1) * mu_ev * P_ev[l] - l * P_ev[l - 1]) / (l + 1)
 
-    mfit = r_eval <= 850.0
-    fits = {}
-    for flab, Lm, sg in [("L24_s3.5", 24, 3.5), ("L32_s3.0", 32, 3.0), ("L40_s2.5", 40, 2.5)]:
-        best_R, best_err, best_pred = None, 1e9, None
+    # Fine grid for point-source PSF 1/e radius in the L>=6 band
+    r_fine = np.linspace(0.0, 1200.0, 1201)
+    mu_fine = np.cos((r_fine * 1e3) / r_m)
+    P_fine = np.zeros((Lmax + 1, len(r_fine)))
+    P_fine[0] = 1.0
+    P_fine[1] = mu_fine
+    for l in range(1, Lmax):
+        P_fine[l + 1] = ((2 * l + 1) * mu_fine * P_fine[l] - l * P_fine[l - 1]) / (l + 1)
+
+    # Precompute Legendre coefficients on [100..600] km and unrestricted [0, 20..600] km grids
+    R_grid = np.linspace(100.0, 600.0, 51)
+    R_unr_grid = np.array([0.0] + list(np.linspace(20.0, 600.0, 59)))
+    c_delta_full = (2 * np.arange(Lmax + 1) + 1) * 0.5
+    c_grid = np.zeros((len(R_grid), Lmax + 1))
+    for ir, R_try in enumerate(R_grid):
+        f_true = np.exp(-(s_gl / (R_try * 1e3)) ** 2)
+        f_anom = f_true - 0.5 * np.sum(f_true * w_gl)
+        for l in range(Lmax + 1):
+            c_grid[ir, l] = (2 * l + 1) * 0.5 * np.sum(f_anom * P_gl[l] * w_gl)
+    c_unr = np.zeros((len(R_unr_grid), Lmax + 1))
+    c_unr[0] = c_delta_full
+    for ir, R_try in enumerate(R_unr_grid[1:], start=1):
+        f_true = np.exp(-(s_gl / (R_try * 1e3)) ** 2)
+        f_anom = f_true - 0.5 * np.sum(f_true * w_gl)
+        for l in range(Lmax + 1):
+            c_unr[ir, l] = (2 * l + 1) * 0.5 * np.sum(f_anom * P_gl[l] * w_gl)
+
+    profs_hp_arr = np.array(profs_hp)
+    n_p = len(profs_hp_arr)
+    rng_boot = np.random.default_rng(2026)
+
+    def fit_filter_spec(Lm, sg):
         l_arr = np.arange(Lm + 1)
-        g_tap = np.exp(-0.5 * l_arr * (l_arr + 1) * (np.deg2rad(sg) ** 2))
+        g_tap = np.exp(-0.5 * l_arr * (l_arr + 1) * (np.deg2rad(sg) ** 2)) if sg > 0.0 else np.ones(Lm + 1)
         mask = (l_arr >= 6) & (l_arr <= Lm)
-        for R_try in np.linspace(100.0, 600.0, 51):
-            f_true = np.exp(-(s_gl / (R_try * 1e3)) ** 2)
-            f_anom = f_true - 0.5 * np.sum(f_true * w_gl)
-            c_l = np.array([(2 * l + 1) * 0.5 * np.sum(f_anom * P_gl[l] * w_gl) for l in range(Lm + 1)])
-            pred = -np.sum((c_l[mask] * g_tap[mask])[:, None] * P_ev[:Lm + 1][mask, :], axis=0)
-            pred = pred / abs(pred[0])
-            err = float(np.sqrt(np.mean((pred[mfit] - nh_s[mfit]) ** 2)))
-            if err < best_err:
-                best_err, best_R, best_pred = err, float(R_try), pred.tolist()
-        fits[flab] = {"best_R_true_km": best_R, "rmse_norm": best_err, "pred_norm_profile": best_pred}
+        # Point-source (delta function) PSF 1/e width in the L>=6 band
+        psf = -np.sum((c_delta_full[:Lm + 1][mask] * g_tap[mask])[:, None] * P_fine[:Lm + 1][mask, :], axis=0)
+        psf = psf / abs(psf[0])
+        psf_r1e = float(r_fine[np.where(psf >= -1.0 / np.e)[0][0]])
+
+        preds = np.zeros((len(R_grid), len(r_eval)))
+        for ir in range(len(R_grid)):
+            pr = -np.sum((c_grid[ir, :Lm + 1][mask] * g_tap[mask])[:, None] * P_ev[:Lm + 1][mask, :], axis=0)
+            preds[ir] = pr / abs(pr[0])
+        errs = np.sqrt(np.mean((preds[:, mfit] - nh_s[None, mfit]) ** 2, axis=1))
+        ib = int(np.argmin(errs))
+        best_R, best_err, best_pred = float(R_grid[ib]), float(errs[ib]), preds[ib].tolist()
+
+        # Bootstrap 68% CI across the n_p FR15 plumes
+        b_Rs = []
+        for _ in range(500):
+            ii = rng_boot.integers(0, n_p, size=n_p)
+            sb = np.nanmean(profs_hp_arr[ii], axis=0)
+            nhb = sb / abs(sb[0])
+            eb = np.sqrt(np.mean((preds[:, mfit] - nhb[None, mfit]) ** 2, axis=1))
+            b_Rs.append(R_grid[int(np.argmin(eb))])
+        b16, b84 = np.percentile(b_Rs, [16, 84])
+
+        # Unrestricted search down to R_true = 0 (point source)
+        unr_errs = []
+        for ir in range(len(R_unr_grid)):
+            pr = -np.sum((c_unr[ir, :Lm + 1][mask] * g_tap[mask])[:, None] * P_ev[:Lm + 1][mask, :], axis=0)
+            pr = pr / abs(pr[0])
+            unr_errs.append(float(np.sqrt(np.mean((pr[mfit] - nh_s[mfit]) ** 2))))
+        iu = int(np.argmin(unr_errs))
+
+        return {
+            "best_R_true_km": best_R,
+            "rmse_norm": best_err,
+            "boot_68_ci_km": [float(b16), float(b84)],
+            "hit_lower_bound": bool(best_R <= 100.0),
+            "psf_R_1e_km": psf_r1e,
+            "unrestricted_best_R_true_km": float(R_unr_grid[iu]),
+            "unrestricted_rmse_norm": float(unr_errs[iu]),
+            "pred_norm_profile": best_pred,
+        }
+
+    mfit = r_eval <= 850.0
+    fits = {flab: fit_filter_spec(Lm, sg) for flab, Lm, sg in [("L24_s3.5", 24, 3.5), ("L32_s3.0", 32, 3.0), ("L40_s2.5", 40, 2.5)]}
+    fits_sharp = {flab: fit_filter_spec(Lm, 0.0) for flab, Lm in [("L24_s0.0", 24), ("L32_s0.0", 32), ("L40_s0.0", 40)]}
+
+    # Profile-shape sensitivity at L32, 3.0 deg (flat-topped super-Gaussian p=4 & top-hat)
+    shape_sens = {}
+    l32_arr = np.arange(33)
+    g32 = np.exp(-0.5 * l32_arr * (l32_arr + 1) * (np.deg2rad(3.0) ** 2))
+    m32 = (l32_arr >= 6) & (l32_arr <= 32)
+    for sh_name, fn_sh in [
+        ("super_gaussian_p4", lambda s, R: np.exp(-(s / R) ** 4)),
+        ("top_hat", lambda s, R: (s <= R).astype(float)),
+    ]:
+        best_R_sh, best_e_sh = None, 1e9
+        for R_try in R_grid:
+            f_t = fn_sh(s_gl, R_try * 1e3)
+            f_a = f_t - 0.5 * np.sum(f_t * w_gl)
+            c_sh = np.array([(2 * l + 1) * 0.5 * np.sum(f_a * P_gl[l] * w_gl) for l in range(33)])
+            pr = -np.sum((c_sh[m32] * g32[m32])[:, None] * P_ev[:33][m32, :], axis=0)
+            pr = pr / abs(pr[0])
+            err = float(np.sqrt(np.mean((pr[mfit] - nh_s[mfit]) ** 2)))
+            if err < best_e_sh:
+                best_e_sh, best_R_sh = err, float(R_try)
+        shape_sens[sh_name] = {"best_R_true_km": best_R_sh, "rmse_norm": best_e_sh}
 
     rho_full, p_full = spearmanr(qb_all_fr15, I_full_8_fr15)
     rho_hp, p_hp = spearmanr(qb_all_fr15, I_hp_8_fr15)
@@ -606,7 +732,11 @@ def stacked_plume_radial_profile(lat, lon, raw_sl, depth_km=1800.0):
         "full_indiv_median_R_1e_km": float(np.nanmedian(r1e_full_indiv)) if r1e_full_indiv else float("nan"),
         "Lge6_stack_R_1e_km": r1e_sh,
         "Lge6_indiv_median_R_1e_km": float(np.nanmedian(r1e_hp_indiv)) if r1e_hp_indiv else float("nan"),
+        "Lge6_indiv_p16_R_1e_km": float(np.nanpercentile(r1e_hp_indiv, 16)) if r1e_hp_indiv else float("nan"),
+        "Lge6_indiv_p84_R_1e_km": float(np.nanpercentile(r1e_hp_indiv, 84)) if r1e_hp_indiv else float("nan"),
         "gaussian_fits_Lge6": fits,
+        "gaussian_fits_Lge6_sharp": fits_sharp,
+        "shape_sensitivity_L32": shape_sens,
         "fr15_qb_correlation": {
             "n_hotspots": len(fr15),
             "spearman_I_full_8deg": float(rho_full),
@@ -615,6 +745,68 @@ def stacked_plume_radial_profile(lat, lon, raw_sl, depth_km=1800.0):
             "p_I_hp_8deg": float(p_hp),
         },
     }
+
+
+def radial_stack_synthetic_twin_test():
+    """
+    Closed-loop synthetic-twin check of stacked_plume_radial_profile:
+    Place 22 circular Gaussian conduits of known R_true (150, 290, 380 km) at the
+    real Earth FR15 hotspot coordinates on a 1-deg grid at 1800 km, filter with
+    L32, sigma=3.0 deg, and pass the synthetic map through the identical radial-stack
+    extractor to test filter-mismatch bias and outer-tail sidelobe behavior.
+    """
+    from numpy.polynomial.legendre import leggauss
+    r_m = EARTH_RADIUS_M - 1800.0e3
+    lat1 = np.linspace(-90.0, 90.0, 181)
+    lon1 = np.arange(-180.0, 180.0, 1.0)
+    gx1, gy1, gz1 = unit_vecs(lat1[:, None], lon1[None, :])
+    gz1 = np.broadcast_to(gz1, (len(lat1), len(lon1)))
+    fr15_hs = sorted([(k, v[0], v[1], v[3]) for k, v in HOTSPOTS.items() if v[4]], key=lambda x: -x[3])
+
+    mu, w_gl = leggauss(240)
+    s_gl = r_m * np.arccos(mu)
+    Lm = 32
+    P_gl = np.zeros((Lm + 1, len(mu)))
+    P_gl[0] = 1.0
+    P_gl[1] = mu
+    for l in range(1, Lm):
+        P_gl[l + 1] = ((2 * l + 1) * mu * P_gl[l] - l * P_gl[l - 1]) / (l + 1)
+    theta_tab = np.linspace(0.0, np.pi, 901)
+    mu_tab = np.cos(theta_tab)
+    P_tab = np.zeros((Lm + 1, len(theta_tab)))
+    P_tab[0] = 1.0
+    P_tab[1] = mu_tab
+    for l in range(1, Lm):
+        P_tab[l + 1] = ((2 * l + 1) * mu_tab * P_tab[l] - l * P_tab[l - 1]) / (l + 1)
+
+    l_arr = np.arange(Lm + 1)
+    g = np.exp(-0.5 * l_arr * (l_arr + 1) * (np.deg2rad(3.0) ** 2))
+    mask = (l_arr >= 1) & (l_arr <= Lm)
+    out = []
+    for R_in in [150.0, 290.0, 380.0]:
+        f_true = np.exp(-(s_gl / (R_in * 1e3)) ** 2)
+        f_anom = f_true - 0.5 * np.sum(f_true * w_gl)
+        c_l = np.array([(2 * l + 1) * 0.5 * np.sum(f_anom * P_gl[l] * w_gl) for l in range(Lm + 1)])
+        prof = -0.70 * 4.6 * np.sum((c_l[mask] * g[mask])[:, None] * P_tab[mask, :], axis=0)
+        sl_syn = np.zeros_like(gx1)
+        for _, hlat, hlon, _ in fr15_hs:
+            hx, hy, hz = unit_vecs(hlat, hlon)
+            gam = np.arccos(np.clip(gx1 * hx + gy1 * hy + gz1 * hz, -1.0, 1.0))
+            sl_syn += np.interp(gam, theta_tab, prof)
+        rs = stacked_plume_radial_profile(lat1, lon1, sl_syn, 1800.0)
+        out.append({
+            "R_true_input_km": R_in,
+            "input_filter": "L32_s3.0",
+            "n_fr15_plumes": rs["n_fr15_plumes"],
+            "Lge6_stack_R_1e_km": rs["Lge6_stack_R_1e_km"],
+            "tail_norm_850km": float(rs["Lge6_stack_norm"][9]),
+            "fits": {
+                fk: {"best_R_true_km": rs["gaussian_fits_Lge6"][fk]["best_R_true_km"],
+                     "rmse_norm": rs["gaussian_fits_Lge6"][fk]["rmse_norm"]}
+                for fk in ["L24_s3.5", "L32_s3.0", "L40_s2.5"]
+            },
+        })
+    return out
 
 
 def main():
@@ -672,12 +864,35 @@ def main():
         # Association-radius sensitivity at 1800 km, -0.5%
         idx18 = int(np.argmin(np.abs(dep - 1800)))
         sl_lat, sl_lon, sl18 = downsample_grid(lat, lon, v[idx18], step=args.grid_step)
+        # Distinct local minima (<= -0.5%, 11x11 box, |lat| < 80 deg) on 1800 km slice
+        from scipy.ndimage import minimum_filter
+        area18 = cell_areas_at_radius(sl_lat, sl_lon, EARTH_RADIUS_M - float(dep[idx18]) * 1e3)
+        sl18_zm = sl18 - float(np.sum(sl18 * area18) / area18.sum())
+        box_sz = max(3, int(round(11.0 / args.grid_step)))
+        fmin18 = minimum_filter(sl18_zm, size=(box_sz, box_sz), mode=("nearest", "wrap"))
+        mres["n_local_minima_1800_05"] = int(np.sum((sl18_zm == fmin18) & (sl18_zm <= -0.5) & (np.abs(sl_lat)[:, None] < 80.0)))
         # Spherical harmonic degree power spectrum & L<=5 vs L>=6 decomposition at 1800 km (2-deg grid if native 1-deg)
         sh_step = 2 if len(lat) > 120 else 1
         sh_lat, sh_lon, sh_sl = downsample_grid(lat, lon, v[idx18], step=sh_step)
         mres["sh_1800"] = sh_spectral_decomposition(sh_lat, sh_lon, sh_sl, float(dep[idx18]), Lmax=40, assoc_deg=8.0)
         # Empirical stacked FR15 radial plume profiles & forward-filtered R_true fits on native grid
         mres["radial_stack_1800"] = stacked_plume_radial_profile(sl_lat, sl_lon, sl18, float(dep[idx18]))
+        # Multi-depth radial-stack summary at 1500 and 2000 km
+        mres["radial_stack_multidepth"] = {}
+        for z_md in [1500, 2000]:
+            idx_md = int(np.argmin(np.abs(dep - z_md)))
+            la_m, lo_m, sl_m = downsample_grid(lat, lon, v[idx_md], step=args.grid_step)
+            rs_m = stacked_plume_radial_profile(la_m, lo_m, sl_m, float(dep[idx_md]))
+            mres["radial_stack_multidepth"][str(z_md)] = {
+                "depth_km": float(dep[idx_md]),
+                "n_fr15_plumes": rs_m["n_fr15_plumes"],
+                "Lge6_stack_R_1e_km": rs_m["Lge6_stack_R_1e_km"],
+                "gaussian_fits_Lge6": {
+                    fk: {"best_R_true_km": rs_m["gaussian_fits_Lge6"][fk]["best_R_true_km"],
+                         "rmse_norm": rs_m["gaussian_fits_Lge6"][fk]["rmse_norm"]}
+                    for fk in ["L24_s3.5", "L32_s3.0", "L40_s2.5"]
+                },
+            }
         for adeg in [4.0, 6.0, 8.0, 10.0, 12.0]:
             r = analyze_slice(float(dep[idx18]), sl_lat, sl_lon, sl18, -0.5, assoc_deg=adeg)
             r.pop("largest_comps", None)
@@ -698,6 +913,19 @@ def main():
               f"R_med={s18['mag_comp']['R_eq_median_km']:.0f} km, R_max={s18['mag_comp']['R_eq_max_km']:.0f} km | "
               f"all_comp={s18['all_comp']['n_comp']}, I_all={s18['all_comp']['I_m2']/1e10:.2f}e10 m2, "
               f"I_all_neg={s18['I_all_neg_m2']/1e10:.2f}e10 m2")
+        rs18 = mres["radial_stack_1800"]
+        fit_strs = []
+        for fk in ["L24_s3.5", "L32_s3.0", "L40_s2.5"]:
+            fv = rs18["gaussian_fits_Lge6"][fk]
+            lb = "*" if fv["hit_lower_bound"] else ""
+            fit_strs.append(f"{fk}: {fv['best_R_true_km']:.0f}{lb} km (RMSE={fv['rmse_norm']:.3f}, unr={fv['unrestricted_best_R_true_km']:.0f})")
+        print(f"  1800 km L>=6 FR15 radial stack (n={rs18['n_fr15_plumes']}, R1/e={rs18['Lge6_stack_R_1e_km']:.0f} km, "
+              f"indiv=[{rs18['Lge6_indiv_p16_R_1e_km']:.0f},{rs18['Lge6_indiv_p84_R_1e_km']:.0f}], local_min={mres['n_local_minima_1800_05']}): " + " | ".join(fit_strs))
+        eb = mres["sh_1800"]["extra_05_area_breakdown"]
+        ca = mres["sh_1800"]["cumulative_area_by_L"]
+        print(f"  1800 km cum -0.5% mag area: l<=5={ca['5']['mag_area_pct']:.2f}%, l<=12={ca['12']['mag_area_pct']:.2f}% (n={ca['12']['mag_n_comp']}), "
+              f"l<=40={ca['40']['mag_area_pct']:.2f}% | extra area on l<=5 flanks={eb['frac_on_L1_5_flank']*100:.1f}%, "
+              f"within 8deg mag48={eb['frac_within_8deg_mag48']*100:.1f}%")
         out["models"][name] = mres
 
     # Grid resolution convergence check on SEMUCB-WM1 at 1800 km, -0.5% (step=4, 2, 1)
@@ -718,8 +946,9 @@ def main():
         })
     out["grid_convergence_semucb_1800"] = grid_conv
 
-    # Synthetic filtering test
+    # Synthetic filtering test & closed-loop radial-stack twin test
     out["synthetic_filtering"] = synthetic_filtering_test()
+    out["radial_stack_synthetic_twin"] = radial_stack_synthetic_twin_test()
 
     with open(args.out, "w") as f:
         json.dump(out, f, indent=2)
