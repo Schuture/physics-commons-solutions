@@ -21,7 +21,7 @@ Self-contained, single-process analysis combining:
      dt convergence table over dt = 2.0 .. 0.0625 yr).
   6. Counterfactual dCO2(t), dT(t), feedback amplification, and additional CDR
      required under:
-       - Empirical TIPMIP post-cessation land carbon anomalies (8 ESMs)
+       - Empirical TIPMIP post-cessation land carbon anomalies (9 ESMs in 2C/4C; 8 with co2mass in 4>2)
        - Empirical TIPMIP out-of-sample AMOC/4C ocean-sink suppression
        - Canonical vegetation dieback, AMOC ocean release, permafrost/CLIMBER-X
          scale, and compounding tipping benchmarks across 4 declining-emissions
@@ -29,11 +29,14 @@ Self-contained, single-process analysis combining:
 
 Repro (using bundled compact extracted data):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    python3 -u submission/PC-001252/analyze_carbon_tipping.py
+    python3 -u analyze_carbon_tipping.py
 
-Repro (re-extracting from raw TIPMIP NetCDFs):
+Repro (re-extracting from public TIPMIP postprocessed NetCDFs):
+  git clone https://github.com/eikekoehn/TIPMIP_carbon_cycle.git tipmip_raw && \
+  git -C tipmip_raw checkout 18b82693cc622227256945ec11c6e76a0fa35cc8 && \
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    python3 -u submission/PC-001252/analyze_carbon_tipping.py --rebuild-from-raw
+    python3 -u analyze_carbon_tipping.py --rebuild-from-raw \
+      --raw-root tipmip_raw/01_postprocessed_data
 """
 
 from __future__ import annotations
@@ -41,6 +44,7 @@ from __future__ import annotations
 import argparse
 import csv
 import gzip
+import itertools
 import json
 import math
 import os
@@ -61,7 +65,7 @@ M_CO2 = 44.0095
 M_AIR = 28.9647
 M_C = 12.011
 KGCO2_PER_PPM = M_AIR_KG * (M_CO2 / M_AIR) * 1e-6      # 7.802719e12 kg CO2 / ppm
-PGC_PER_PPM = KGCO2_PER_PPM * (M_C / M_CO2) * 1e-12    # 2.129612 PgC / ppm
+PGC_PER_PPM = KGCO2_PER_PPM * (M_C / M_CO2) * 1e-12    # 2.129450 PgC / ppm
 PGC_PER_KGCO2 = (M_C / M_CO2) * 1e-12
 GTCO2_PER_PGC = M_CO2 / M_C                            # 3.6640996 GtCO2 / PgC
 
@@ -136,10 +140,10 @@ def json_sanitize(obj: Any) -> Any:
     if isinstance(obj, (np.floating, float)):
         v = float(obj)
         return None if (math.isnan(v) or math.isinf(v)) else v
+    if isinstance(obj, (np.bool_, bool)):
+        return bool(obj)
     if isinstance(obj, (np.integer, int)):
         return int(obj)
-    if isinstance(obj, np.bool_):
-        return bool(obj)
     if isinstance(obj, np.ndarray):
         return json_sanitize(obj.tolist())
     return obj
@@ -367,7 +371,7 @@ def _safe_corr(x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
             mask[i] = False
             loo_r.append(float(stats.pearsonr(x[mask], y[mask])[0]))
     slope, intercept = np.polyfit(x, y, 1)
-    return {
+    res: dict[str, Any] = {
         "n": int(n),
         "pearson_r": float(r),
         "pearson_p": float(p),
@@ -378,6 +382,29 @@ def _safe_corr(x: np.ndarray, y: np.ndarray) -> dict[str, Any]:
         "loo_r_min": float(min(loo_r)) if loo_r else float("nan"),
         "loo_r_max": float(max(loo_r)) if loo_r else float("nan"),
     }
+    if n <= 8:
+        xm = x - float(np.mean(x))
+        ym = y - float(np.mean(y))
+        denom = math.sqrt(float(np.dot(xm, xm) * np.dot(ym, ym)))
+        if denom > 0.0:
+            xm_l = xm.tolist()
+            ym_l = ym.tolist()
+            obs = float(r)
+            ge_one = 0
+            ge_two = 0
+            n_tot = 0
+            for perm in itertools.permutations(ym_l):
+                dot_v = sum(a * b for a, b in zip(xm_l, perm))
+                rp = dot_v / denom
+                if (obs >= 0.0 and rp >= obs - 1e-12) or (obs < 0.0 and rp <= obs + 1e-12):
+                    ge_one += 1
+                if abs(rp) >= abs(obs) - 1e-12:
+                    ge_two += 1
+                n_tot += 1
+            res["exact_perm_n"] = int(n_tot)
+            res["exact_perm_p_two_sided"] = float(ge_two / n_tot)
+            res["exact_perm_p_one_sided"] = float(ge_one / n_tot)
+    return res
 
 
 # ---------------------------------------------------------------------------
@@ -459,7 +486,7 @@ def budget_consistent_land_flux(ds: dict[str, Any], m: str, e: str, n: int) -> t
     choosing the budget-verified series per model:
       - EC-Earth3-ESM-1: d(cLand)/dt (nbp has +0.25 PgC/yr bias vs d(cLand) & atm+ocn!)
       - ACCESS-ESM1-5:   E_ant - dAtm/dt - fgco2 (nbp/cLand absent outside piC)
-      - All other 7:     nbp (closes global carbon budget to <0.12 PgC/yr)
+      - All other 7:     nbp (closes global carbon budget to <0.08 PgC/yr in 2C/4C/4>2, <=0.15 in 4dn, +0.269 in MIROC up2)
     """
     if m == "EC-Earth3-ESM-1":
         cl = arr(ds, m, e, "cLand")
@@ -501,13 +528,31 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             se_k = SHORT_EXP[e]
             co2 = arr(ds, m, e, "co2mass")
             tas = arr(ds, m, e, "tas")
-            if co2 is None or tas is None:
+            fg = arr(ds, m, e, "fgco2")
+            nb = arr(ds, m, e, "nbp")
+            cl_raw = arr(ds, m, e, "cLand")
+            if tas is None:
                 continue
-            n = min(len(co2), len(tas))
+            if m == "ACCESS-ESM1-5":
+                if co2 is None or fg is None:
+                    continue
+                n = min(len(co2), len(tas), len(fg))
+            elif m == "EC-Earth3-ESM-1":
+                if cl_raw is None:
+                    continue
+                n = min(len(tas), len(cl_raw))
+                if co2 is not None:
+                    n = min(n, len(co2))
+            else:
+                if nb is None:
+                    continue
+                n = min(len(tas), len(nb))
+                if co2 is not None:
+                    n = min(n, len(co2))
             fl, fl_src = budget_consistent_land_flux(ds, m, e, n)
             cv = arr(ds, m, e, "cVeg")
             cs = arr(ds, m, e, "cSoil")
-            cl = arr(ds, m, e, "cLand")
+            cl = cl_raw
             npp = arr(ds, m, e, "npp")
             clt = arr(ds, m, e, "cLitter")
 
@@ -544,15 +589,26 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             npp_e = float(np.nanmean(npp[-20:])) if npp is not None else float("nan")
             # Implied heterotrophic+disturbance loss: Rh = NPP - F_land
             rh_mean = float(np.nanmean(npp[:n] - fl[:n])) if (npp is not None and len(npp) >= n) else float("nan")
+            co2_s = float(np.nanmean(co2[:5])) if co2 is not None else float("nan")
+            co2_e = float(np.nanmean(co2[max(0, n - 30):n])) if co2 is not None else float("nan")
+            co2_chg = float(co2_e - co2_s) if co2 is not None else float("nan")
+            # Budget-implied dCO2 for zero-emission branches lacking co2mass (e.g. GISSE2.1-G-CC2 4>2)
+            em_br = arr(ds, m, e, "fco2antt")
+            implied_dco2 = float("nan")
+            if fg is not None and len(fg) >= n:
+                em_sum = float(np.nansum(em_br[:n])) if (em_br is not None and len(em_br) >= n) else 0.0
+                implied_dco2 = float((em_sum - float(np.nansum(fg[:n])) - cum_fl) / PGC_PER_PPM)
 
             mres[se_k] = {
                 "N_yr": int(n),
                 "fl_source": fl_src,
+                "has_co2mass": bool(co2 is not None),
                 "dT_start": float(np.nanmean(tas[:5]) - t0),
                 "dT_end30": float(np.nanmean(tas[max(0, n - 30):n]) - t0),
-                "co2_start_ppm": float(np.nanmean(co2[:5])),
-                "co2_end30_ppm": float(np.nanmean(co2[max(0, n - 30):n])),
-                "co2_change_ppm": float(np.nanmean(co2[max(0, n - 30):n]) - np.nanmean(co2[:5])),
+                "co2_start_ppm": co2_s,
+                "co2_end30_ppm": co2_e,
+                "co2_change_ppm": co2_chg,
+                "budget_implied_dCO2_ppm": implied_dco2,
                 "cum_Fland_pgc": cum_fl,
                 "cum_Fland_dc_pgc": cum_fl_dc,
                 "cum_Fland_270_pgc": cum_fl_270,
@@ -584,7 +640,7 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
         # Hysteresis: 4>2 end (last 30 yr) vs 2C end (last 30 yr)
         co2_2 = arr(ds, m, "esm-up2p0-gwl2p0", "co2mass")
         co2_42 = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0", "co2mass")
-        if co2_2 is not None and co2_42 is not None:
+        if "2C" in mres and "4>2" in mres:
             tas_2 = arr(ds, m, "esm-up2p0-gwl2p0", "tas")
             tas_42 = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0", "tas")
             cl_2 = arr(ds, m, "esm-up2p0-gwl2p0", "cLand")
@@ -593,26 +649,19 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             cv_42 = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0", "cVeg")
             cs_2 = arr(ds, m, "esm-up2p0-gwl2p0", "cSoil")
             cs_42 = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0", "cSoil")
-            # Also compare cumulative emissions at branch start of 2C vs 4>2
             em_up = arr(ds, m, "esm-up2p0", "fco2antt")
             em_4d = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0", "fco2antt")
-            # Exact branching point via matching co2mass / approximate duration from fco2antt
-            n2 = len(co2_2)
-            n42 = len(co2_42)
+            n2 = mres["2C"]["N_yr"]
+            n42 = mres["4>2"]["N_yr"]
             def ed(a: np.ndarray | None, b: np.ndarray | None) -> float:
                 if a is None or b is None:
                     return float("nan")
                 return float(np.nanmean(b[-30:]) - np.nanmean(a[-30:]))
-            # Cumulative carbon emitted up to start of 4>2 minus start of 2C:
-            # Since E_up(0->4C) = rate * t_4C, E_4dn = -rate * t_4dn (up to 4>2 start)
-            # We compute exact mass conservation check: d(Atm+Ocn+Land) relative to piC?
-            # Simpler & exact: difference in (co2_start * 2.1296 + cLand_start) gives non-ocean excess!
-            # Compute also E_4C - E_2C from up2p0 crossing time of gwl2p0[0] and gwl4p0[0]
             co2_up = arr(ds, m, "esm-up2p0", "co2mass")
             co2_4 = arr(ds, m, "esm-up2p0-gwl4p0", "co2mass")
             co2_4d = arr(ds, m, "esm-up2p0-gwl4p0-50y-dn2p0", "co2mass")
             e_diff_pgc = float("nan")
-            if co2_up is not None and co2_4 is not None and co2_4d is not None and em_up is not None and em_4d is not None:
+            if all(x is not None for x in (co2_up, co2_2, co2_4, co2_4d, co2_42, em_up, em_4d)):
                 i2 = int(np.argmin(np.abs(co2_up - co2_2[0])))
                 i4 = int(np.argmin(np.abs(co2_up - co2_4[0])))
                 i42 = int(np.argmin(np.abs(co2_4d - co2_42[0])))
@@ -622,6 +671,7 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             out["hysteresis_4to2_vs_2C"][m] = {
                 "N_2C": int(n2),
                 "N_4to2": int(n42),
+                "has_co2mass": bool(co2_42 is not None),
                 "dT_4to2_minus_2C": ed(tas_2, tas_42),
                 "dCO2_4to2_minus_2C_ppm": ed(co2_2, co2_42),
                 "est_dEcum_4to2_minus_2C_pgc": e_diff_pgc,
@@ -629,6 +679,7 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
                 "dcVeg_4to2_minus_2C_pgc": ed(cv_2, cv_42),
                 "dcSoil_4to2_minus_2C_pgc": ed(cs_2, cs_42),
                 "Fland_during_4to2_pgc": mres["4>2"]["cum_Fland_pgc"],
+                "Fland_dc_during_4to2_pgc": mres["4>2"]["cum_Fland_dc_pgc"],
                 "CO2_rebound_4to2_ppm": mres["4>2"]["co2_change_ppm"],
                 "dT_change_4to2_K": mres["4>2"]["dT_end30"] - mres["4>2"]["dT_start"],
             }
@@ -644,6 +695,23 @@ def analyze_land_carbon(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
                 "co2_end_4dn_ppm": mres["4dn"]["co2_end30_ppm"],
                 "dT_end_4dn_K": mres["4dn"]["dT_end30"],
             }
+    # Summary net-source counts across all available models
+    n_4c_tot = sum(1 for m in MODELS if "4C" in out["branches"][m])
+    n_4c_src_raw = sum(1 for m in MODELS if "4C" in out["branches"][m] and out["branches"][m]["4C"]["cum_Fland_pgc"] < 0)
+    n_4c_src_dc = sum(1 for m in MODELS if "4C" in out["branches"][m] and out["branches"][m]["4C"]["cum_Fland_dc_pgc"] < 0)
+    n_42_tot = sum(1 for m in MODELS if "4>2" in out["branches"][m])
+    n_42_src_raw = sum(1 for m in MODELS if "4>2" in out["branches"][m] and out["branches"][m]["4>2"]["cum_Fland_pgc"] < 0)
+    n_42_src_dc = sum(1 for m in MODELS if "4>2" in out["branches"][m] and out["branches"][m]["4>2"]["cum_Fland_dc_pgc"] < 0)
+    n_42_co2 = sum(1 for m in MODELS if "4>2" in out["branches"][m] and out["branches"][m]["4>2"]["has_co2mass"])
+    out["summary_counts"] = {
+        "gwl4p0_total": int(n_4c_tot),
+        "gwl4p0_net_sources_raw": int(n_4c_src_raw),
+        "gwl4p0_net_sources_dc": int(n_4c_src_dc),
+        "r4to2_total": int(n_42_tot),
+        "r4to2_net_sources_raw": int(n_42_src_raw),
+        "r4to2_net_sources_dc": int(n_42_src_dc),
+        "r4to2_with_co2mass": int(n_42_co2),
+    }
     return out
 
 
@@ -1190,6 +1258,7 @@ def simulate_coupled(
     hist_y = np.zeros((n_yr, 7), dtype=float)
     hist_alpha = np.zeros(n_yr, dtype=float)
     hist_rf = np.zeros(n_yr, dtype=float)
+    cap_hits_yr = np.zeros(n_yr, dtype=int)
     cap_hits = 0
 
     def rf_of(C_ppm: float) -> float:
@@ -1197,29 +1266,135 @@ def simulate_coupled(
             return erf_co2_meinshausen2020(C_ppm, C0_ppm)
         return erf_co2_log(C_ppm, C0_ppm, F2x)
 
-    def rhs(st: np.ndarray, E_val: float, yr_i: int) -> tuple[np.ndarray, float, float, bool]:
-        C_ppm = C0_ppm + float(np.sum(st[:4])) / PGC_PER_PPM
-        rf = rf_of(C_ppm)
-        if use_linear_alpha is not None:
-            al, cap = use_linear_alpha, False
-        else:
-            c_acc = float(fixed_Cacc_for_irf[yr_i]) if fixed_Cacc_for_irf is not None else st[4]
-            if not allow_neg_cacc:
-                c_acc = max(c_acc, 0.0)
-            T_irf = float(fixed_T_for_irf[yr_i]) if fixed_T_for_irf is not None else st[5]
-            al, cap = solve_alpha(r0 + ru * c_acc + rT * T_irf)
-        outflow = st[:4] / (al * JOOS_TAU)
-        dy = np.empty(7, dtype=float)
-        dy[:4] = JOOS_A * E_val - outflow
-        dy[4] = float(np.sum(outflow))
-        dy[5] = (rf - lam * st[5] - eps * gamma * (st[5] - st[6])) / C_mix
-        dy[6] = gamma * (st[5] - st[6]) / C_deep
-        return dy, al, rf, cap
+    if substep_mode == "rk4":
+        # Zero-allocation scalar RK4 (identical math to array RK4, ~20x faster for 2,000-yr runs)
+        c0, c1, c2, c3, s, tm, td = (float(y[0]), float(y[1]), float(y[2]),
+                                     float(y[3]), float(y[4]), float(y[5]), float(y[6]))
+        hdt = 0.5 * dt
+        dt6 = dt / 6.0
+        inv_ppm = 1.0 / PGC_PER_PPM
+        inv_cmix = 1.0 / C_mix
+        inv_cdeep = 1.0 / C_deep
+        eg = eps * gamma
+        f_log_scale = F2x / math.log(2.0)
+        is_log = (forcing_mode == "log")
+        lin_al = use_linear_alpha
+        has_fT = fixed_T_for_irf is not None
+        has_fC = fixed_Cacc_for_irf is not None
+        fT_list = fixed_T_for_irf.tolist() if has_fT else None
+        fC_list = fixed_Cacc_for_irf.tolist() if has_fC else None
+        E_tot_list = (E_ant_pgcyr + F_nat_emit_pgcyr).tolist()
 
-    for yr_i in range(n_yr):
-        E_val = float(E_ant_pgcyr[yr_i] + F_nat_emit_pgcyr[yr_i])
-        for _ in range(steps_per_yr):
-            if substep_mode == "expm_frozen":
+        for yr_i in range(n_yr):
+            E_val = E_tot_list[yr_i]
+            b0, b1, b2, b3 = _A0 * E_val, _A1 * E_val, _A2 * E_val, _A3 * E_val
+            fT_val = fT_list[yr_i] if has_fT else 0.0
+            fC_val = fC_list[yr_i] if has_fC else 0.0
+            al_rec = 1.0
+            rf_rec = 0.0
+            yr_caps = 0
+            for _ in range(steps_per_yr):
+                # Stage 1
+                cp = C0_ppm + (c0 + c1 + c2 + c3) * inv_ppm
+                rf1 = f_log_scale * math.log((cp if cp > 50.0 else 50.0) / C0_ppm) if is_log else rf_of(cp)
+                if lin_al is not None:
+                    al1, cap1 = lin_al, False
+                else:
+                    ca1 = fC_val if has_fC else s
+                    if not allow_neg_cacc and ca1 < 0.0:
+                        ca1 = 0.0
+                    ti1 = fT_val if has_fT else tm
+                    al1, cap1 = solve_alpha(r0 + ru * ca1 + rT * ti1)
+                if cap1:
+                    yr_caps += 1
+                al_rec, rf_rec = al1, rf1
+                ia = 1.0 / al1
+                o0, o1, o2, o3 = c0 * ia * _INV_T0, c1 * ia * _INV_T1, c2 * ia * _INV_T2, c3 * ia * _INV_T3
+                k10, k11, k12, k13 = b0 - o0, b1 - o1, b2 - o2, b3 - o3
+                k1s = o0 + o1 + o2 + o3
+                k1m = (rf1 - lam * tm - eg * (tm - td)) * inv_cmix
+                k1d = gamma * (tm - td) * inv_cdeep
+
+                # Stage 2
+                c0_2, c1_2, c2_2, c3_2 = c0 + hdt * k10, c1 + hdt * k11, c2 + hdt * k12, c3 + hdt * k13
+                s2, tm2, td2 = s + hdt * k1s, tm + hdt * k1m, td + hdt * k1d
+                cp = C0_ppm + (c0_2 + c1_2 + c2_2 + c3_2) * inv_ppm
+                rf2 = f_log_scale * math.log((cp if cp > 50.0 else 50.0) / C0_ppm) if is_log else rf_of(cp)
+                if lin_al is not None:
+                    al2 = lin_al
+                else:
+                    ca2 = fC_val if has_fC else s2
+                    if not allow_neg_cacc and ca2 < 0.0:
+                        ca2 = 0.0
+                    ti2 = fT_val if has_fT else tm2
+                    al2, _ = solve_alpha(r0 + ru * ca2 + rT * ti2)
+                ia = 1.0 / al2
+                o0, o1, o2, o3 = c0_2 * ia * _INV_T0, c1_2 * ia * _INV_T1, c2_2 * ia * _INV_T2, c3_2 * ia * _INV_T3
+                k20, k21, k22, k23 = b0 - o0, b1 - o1, b2 - o2, b3 - o3
+                k2s = o0 + o1 + o2 + o3
+                k2m = (rf2 - lam * tm2 - eg * (tm2 - td2)) * inv_cmix
+                k2d = gamma * (tm2 - td2) * inv_cdeep
+
+                # Stage 3
+                c0_3, c1_3, c2_3, c3_3 = c0 + hdt * k20, c1 + hdt * k21, c2 + hdt * k22, c3 + hdt * k23
+                s3, tm3, td3 = s + hdt * k2s, tm + hdt * k2m, td + hdt * k2d
+                cp = C0_ppm + (c0_3 + c1_3 + c2_3 + c3_3) * inv_ppm
+                rf3 = f_log_scale * math.log((cp if cp > 50.0 else 50.0) / C0_ppm) if is_log else rf_of(cp)
+                if lin_al is not None:
+                    al3 = lin_al
+                else:
+                    ca3 = fC_val if has_fC else s3
+                    if not allow_neg_cacc and ca3 < 0.0:
+                        ca3 = 0.0
+                    ti3 = fT_val if has_fT else tm3
+                    al3, _ = solve_alpha(r0 + ru * ca3 + rT * ti3)
+                ia = 1.0 / al3
+                o0, o1, o2, o3 = c0_3 * ia * _INV_T0, c1_3 * ia * _INV_T1, c2_3 * ia * _INV_T2, c3_3 * ia * _INV_T3
+                k30, k31, k32, k33 = b0 - o0, b1 - o1, b2 - o2, b3 - o3
+                k3s = o0 + o1 + o2 + o3
+                k3m = (rf3 - lam * tm3 - eg * (tm3 - td3)) * inv_cmix
+                k3d = gamma * (tm3 - td3) * inv_cdeep
+
+                # Stage 4
+                c0_4, c1_4, c2_4, c3_4 = c0 + dt * k30, c1 + dt * k31, c2 + dt * k32, c3 + dt * k33
+                s4, tm4, td4 = s + dt * k3s, tm + dt * k3m, td + dt * k3d
+                cp = C0_ppm + (c0_4 + c1_4 + c2_4 + c3_4) * inv_ppm
+                rf4 = f_log_scale * math.log((cp if cp > 50.0 else 50.0) / C0_ppm) if is_log else rf_of(cp)
+                if lin_al is not None:
+                    al4 = lin_al
+                else:
+                    ca4 = fC_val if has_fC else s4
+                    if not allow_neg_cacc and ca4 < 0.0:
+                        ca4 = 0.0
+                    ti4 = fT_val if has_fT else tm4
+                    al4, _ = solve_alpha(r0 + ru * ca4 + rT * ti4)
+                ia = 1.0 / al4
+                o0, o1, o2, o3 = c0_4 * ia * _INV_T0, c1_4 * ia * _INV_T1, c2_4 * ia * _INV_T2, c3_4 * ia * _INV_T3
+                k40, k41, k42, k43 = b0 - o0, b1 - o1, b2 - o2, b3 - o3
+                k4s = o0 + o1 + o2 + o3
+                k4m = (rf4 - lam * tm4 - eg * (tm4 - td4)) * inv_cmix
+                k4d = gamma * (tm4 - td4) * inv_cdeep
+
+                c0 += dt6 * (k10 + 2.0 * (k20 + k30) + k40)
+                c1 += dt6 * (k11 + 2.0 * (k21 + k31) + k41)
+                c2 += dt6 * (k12 + 2.0 * (k22 + k32) + k42)
+                c3 += dt6 * (k13 + 2.0 * (k23 + k33) + k43)
+                s += dt6 * (k1s + 2.0 * (k2s + k3s) + k4s)
+                tm += dt6 * (k1m + 2.0 * (k2m + k3m) + k4m)
+                td += dt6 * (k1d + 2.0 * (k2d + k3d) + k4d)
+
+            cap_hits += yr_caps
+            cap_hits_yr[yr_i] = yr_caps
+            hist_y[yr_i, 0] = c0; hist_y[yr_i, 1] = c1; hist_y[yr_i, 2] = c2; hist_y[yr_i, 3] = c3
+            hist_y[yr_i, 4] = s; hist_y[yr_i, 5] = tm; hist_y[yr_i, 6] = td
+            hist_alpha[yr_i] = al_rec
+            hist_rf[yr_i] = rf_rec
+        y = hist_y[-1].copy()
+    else:
+        for yr_i in range(n_yr):
+            E_val = float(E_ant_pgcyr[yr_i] + F_nat_emit_pgcyr[yr_i])
+            yr_caps = 0
+            for _ in range(steps_per_yr):
                 # Exact matrix exponential for linear autonomous sub-step at frozen alpha & linearised forcing
                 # (used only to cross-check RK4 on linear constant-alpha test!)
                 al = float(use_linear_alpha) if use_linear_alpha is not None else solve_alpha(
@@ -1231,7 +1406,6 @@ def simulate_coupled(
                 rates = 1.0 / (al * JOOS_TAU)
                 x_r = rates * dt
                 old_c = y[:4].copy()
-                # (1 - exp(-r dt))/r = -expm1(-r dt)/r = dt * (-expm1(-x))/x (exact as r->0!)
                 phi = np.array([
                     dt if xr < 1e-10 else (-math.expm1(-xr) / rr)
                     for rr, xr in zip(rates, x_r)
@@ -1250,18 +1424,11 @@ def simulate_coupled(
                 v = np.array([y[5], y[6], 1.0])
                 v = linalg.expm(M3) @ v
                 y[5], y[6] = v[0], v[1]
-                al_rec, rf_rec, c1 = al, rf, False
-            else:
-                k1, al_rec, rf_rec, c1 = rhs(y, E_val, yr_i)
-                k2, _, _, _ = rhs(y + 0.5 * dt * k1, E_val, yr_i)
-                k3, _, _, _ = rhs(y + 0.5 * dt * k2, E_val, yr_i)
-                k4, _, _, _ = rhs(y + dt * k3, E_val, yr_i)
-                y = y + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
-            if c1:
-                cap_hits += 1
-        hist_y[yr_i] = y
-        hist_alpha[yr_i] = al_rec
-        hist_rf[yr_i] = rf_rec
+                al_rec, rf_rec = al, rf
+            cap_hits_yr[yr_i] = yr_caps
+            hist_y[yr_i] = y
+            hist_alpha[yr_i] = al_rec
+            hist_rf[yr_i] = rf_rec
 
     CO2 = C0_ppm + np.sum(hist_y[:, :4], axis=1) / PGC_PER_PPM
     return {
@@ -1273,6 +1440,7 @@ def simulate_coupled(
         "RF_wm2": hist_rf,
         "final_state": y,
         "cap_hits": int(cap_hits),
+        "cap_hits_yr": cap_hits_yr,
         "mass_cons_err_pgc": float(
             np.sum(hist_y[-1, :4]) + hist_y[-1, 4] - np.sum(E_ant_pgcyr + F_nat_emit_pgcyr)
         ),
@@ -1382,6 +1550,7 @@ def calibrate_ocean_irf(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
     """
     full_fits: dict[str, Any] = {}
     oos_4c_anomalies: dict[str, Any] = {}
+    oos_4c_fixed_ru: dict[str, Any] = {}
     # Pooled multi-model fit (equal weight per model)
     for m in MODELS:
         print(f"      fitting {m} ...", flush=True)
@@ -1452,6 +1621,8 @@ def calibrate_ocean_irf(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             "train_rmse_2C_Socn_pgc": float(np.sqrt(np.mean(
                 (simulate_ocean_irf_only(segs_all["2C"]["E_tot"], segs_all["2C"]["T"], tr0, tru, trT, dt=1.0, C0_ppm=s4["c0"])["S_ocn_cum_pgc"] - np.cumsum(segs_all["2C"]["fg"])) ** 2
             ))),
+            "pre_branch_Socn_err_pgc": float(sim4["S_ocn_cum_pgc"][bi4 - 1] - obs_S4[bi4 - 1]),
+            "branch_start_CO2_err_ppm": float(sim4["CO2_ppm"][bi4] - s4["co2"][bi4]),
             "pred_4C_gain_270_pgc": pred_4c_gain_270,
             "obs_4C_gain_270_pgc": obs_4c_gain_270,
             "suppression_4C_270_pgc": pred_4c_gain_270 - obs_4c_gain_270,
@@ -1462,6 +1633,29 @@ def calibrate_ocean_irf(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
             "rmse_4C_co2_ppm": float(np.sqrt(np.mean((sim4["CO2_ppm"][bi4:] - s4["co2"][bi4:]) ** 2))),
         }
 
+        # (c) Out-of-sample sensitivity check fixing Millar's r_u = 0.019 yr/PgC
+        def resid_fn_fixed_ru(p2: np.ndarray, keys: list[str]) -> np.ndarray:
+            return resid_fn(np.array([p2[0], MILLAR_RC, p2[1]]), keys)
+
+        opt_ru = optimize.least_squares(
+            resid_fn_fixed_ru, x0=np.array([55.0, 2.0]),
+            bounds=([10.0, 0.0], [95.0, 20.0]),
+            args=(tr_keys,), max_nfev=80,
+        )
+        fr0, frT = float(opt_ru.x[0]), float(opt_ru.x[1])
+        sim4_ru = simulate_ocean_irf_only(s4["E_tot"], s4["T"], fr0, MILLAR_RC, frT, dt=1.0, C0_ppm=s4["c0"])
+        pred_4c_ru_270 = float(sim4_ru["S_ocn_cum_pgc"][bi4 + n_m - 1] - sim4_ru["S_ocn_cum_pgc"][bi4 - 1])
+        oos_4c_fixed_ru[m] = {
+            "train_r0": fr0, "train_ru": MILLAR_RC, "train_rT": frT,
+            "pre_branch_Socn_err_pgc": float(sim4_ru["S_ocn_cum_pgc"][bi4 - 1] - obs_S4[bi4 - 1]),
+            "branch_start_CO2_err_ppm": float(sim4_ru["CO2_ppm"][bi4] - s4["co2"][bi4]),
+            "pred_4C_gain_270_pgc": pred_4c_ru_270,
+            "obs_4C_gain_270_pgc": obs_4c_gain_270,
+            "suppression_4C_270_pgc": pred_4c_ru_270 - obs_4c_gain_270,
+            "suppression_4C_270_pct": float(100.0 * (pred_4c_ru_270 - obs_4c_gain_270) / pred_4c_ru_270) if abs(pred_4c_ru_270) > 1 else float("nan"),
+            "rmse_4C_co2_ppm": float(np.sqrt(np.mean((sim4_ru["CO2_ppm"][bi4:] - s4["co2"][bi4:]) ** 2))),
+        }
+
     # Multi-model median ocean-only IRF parameters
     med_r0 = float(np.median([v["r0"] for v in full_fits.values()]))
     med_ru = float(np.median([v["ru"] for v in full_fits.values()]))
@@ -1469,6 +1663,7 @@ def calibrate_ocean_irf(ds: dict[str, Any], audit: dict[str, Any]) -> dict[str, 
     return {
         "per_model_full_fit": full_fits,
         "per_model_oos_2C_to_4C": oos_4c_anomalies,
+        "per_model_oos_2C_to_4C_fixed_ru_0p019": oos_4c_fixed_ru,
         "median_ocean_only_params": {"r0": med_r0, "ru": med_ru, "rT": med_rT},
     }
 
@@ -1492,8 +1687,8 @@ def run_numerical_verification(r0: float, ru: float, rT: float) -> dict[str, Any
     exact_dC = np.zeros(n_yr, dtype=float)
     for i in range(4):
         tau = JOOS_TAU[i]
-        # After t=1: C_i(t) = a_i * E0 * tau * (1 - exp(-1/tau)) * exp(-(t-1)/tau)
-        c1 = JOOS_A[i] * 100.0 * tau * (1.0 - math.exp(-1.0 / tau))
+        # After t=1: C_i(t) = a_i * E0 * tau * (-expm1(-1/tau)) * exp(-(t-1)/tau) (cancellation-free)
+        c1 = JOOS_A[i] * 100.0 * tau * (-math.expm1(-1.0 / tau))
         exact_dC += c1 * np.exp(-(t_grid - 1.0) / tau)
     exact_co2 = 285.0 + exact_dC / PGC_PER_PPM
     # Also exact 2-layer EBM step-forcing analytical test (F = F2x = 3.93 W/m^2 constant)
@@ -1545,6 +1740,44 @@ def run_numerical_verification(r0: float, ru: float, rT: float) -> dict[str, Any
         f_m20 = erf_co2_meinshausen2020(cp, 285.0)
         rf_comp.append({"CO2_ppm": cp, "RF_log_wm2": f_log, "RF_M2020_wm2": f_m20,
                         "pct_diff": float(100.0 * (f_m20 - f_log) / f_log)})
+    # (c) 2,000-yr RK4 dt convergence (dt=0.5 vs 0.125) across all ECS=2..5 compound runs
+    #     and Meinshausen (2020) ERF structural check at ECS=3.0 K
+    long_dt_check: dict[str, Any] = {}
+    max_long_dt_err = 0.0
+    for ecs_v in [2.0, 3.0, 4.0, 5.0]:
+        pws_v = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_v, dt=0.5, post_yr=2001)
+        ek_v = f"ECS_{ecs_v:.1f}"
+        long_dt_check[ek_v] = {}
+        for pw_n in ["2C", "4C", "4>2"]:
+            E_v, ts_v = pws_v[pw_n]["E"], pws_v[pw_n]["tip_start"]
+            Ft_v = (make_tipping_pulse(len(E_v), ts_v, 200.0, 100, "box")
+                    + make_tipping_pulse(len(E_v), ts_v, 150.0, 200, "box"))
+            b5 = simulate_coupled(E_v, np.zeros_like(E_v), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_v, dt=0.5)
+            s5 = simulate_coupled(E_v, Ft_v, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_v, dt=0.5)
+            b1 = simulate_coupled(E_v, np.zeros_like(E_v), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_v, dt=0.125)
+            s1 = simulate_coupled(E_v, Ft_v, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_v, dt=0.125)
+            err_v = float(np.max(np.abs((s5["T_K"][ts_v:] - b5["T_K"][ts_v:]) - (s1["T_K"][ts_v:] - b1["T_K"][ts_v:]))))
+            max_long_dt_err = max(max_long_dt_err, err_v)
+            long_dt_check[ek_v][pw_n] = {"dT_linf_0p5_vs_0p125_K": err_v}
+
+    m2020_check: dict[str, Any] = {}
+    pws_m3 = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=3.0, dt=0.5, post_yr=2001)
+    for pw_n in ["2C", "4C", "4>2"]:
+        E_v, ts_v = pws_m3[pw_n]["E"], pws_m3[pw_n]["tip_start"]
+        Ft_v = (make_tipping_pulse(len(E_v), ts_v, 200.0, 100, "box")
+                + make_tipping_pulse(len(E_v), ts_v, 150.0, 200, "box"))
+        bm = simulate_coupled(E_v, np.zeros_like(E_v), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=3.0, dt=0.5, forcing_mode="meinshausen2020")
+        sm = simulate_coupled(E_v, Ft_v, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=3.0, dt=0.5, forcing_mode="meinshausen2020")
+        dTm = sm["T_K"][ts_v:] - bm["T_K"][ts_v:]
+        im_m = int(np.argmax(dTm[:2001]))
+        m2020_check[pw_n] = {
+            "dT_200_K": float(dTm[200]),
+            "dT_349_K": float(dTm[349]),
+            "dT_max_2000_K": float(dTm[im_m]),
+            "t_max_2000_yr": int(im_m),
+            "cap_hits_2000": int(sm["cap_hits"]),
+        }
+
     return {
         "linear_irf_max_err_rk4_ppm": lin_err_rk4,
         "linear_irf_max_err_expm_ppm": lin_err_expm,
@@ -1554,7 +1787,10 @@ def run_numerical_verification(r0: float, ru: float, rT: float) -> dict[str, Any
         "ref_0p0625": {"CO2_end_ppm": float(ref["CO2_ppm"][-1]), "T_end_K": float(ref["T_K"][-1]),
                        "mass_cons_err_pgc": ref["mass_cons_err_pgc"]},
         "observed_order_T_linf": obs_order,
+        "long_2000yr_dt_0p5_vs_0p125": long_dt_check,
+        "max_long_2000yr_dt_err_K": max_long_dt_err,
         "forcing_formula_comparison": rf_comp,
+        "meinshausen2020_compound_ECS3_2000yr": m2020_check,
     }
 
 
@@ -1666,9 +1902,13 @@ def run_counterfactual_suite(
     out: dict[str, Any] = {
         "empirical_land_attribution": {},
         "empirical_amoc_4C_ocean_attribution": {},
+        "empirical_amoc_4C_ocean_attribution_fixed_ru_0p019": {},
         "canonical_benchmarks_millar_ar6": {},
         "canonical_benchmarks_ocean_irf_check": {},
         "feedback_amplification_table": [],
+        "compound_feedback_decomposition": {},
+        "compound_crossover_2C_over_4to2": {},
+        "compound_trajectories_ECS3": {},
         "extra_cdr_to_restore_2C_and_4C": {},
         "kaufhold_2025_climberx_scale": {},
     }
@@ -1676,10 +1916,13 @@ def run_counterfactual_suite(
     # --- Exp 1: Empirical TIPMIP post-cessation land carbon attribution ---
     # Counterfactual: remove each ESM's actual post-cessation land flux (set F_land = 0 in branch)
     # using that ESM's calibrated ocean-only IRF + standard ECS=3.0 K 2-layer EBM!
+    # Also compute piControl-drift-corrected sensitivity for every branch.
     for m, fit in calib["per_model_full_fit"].items():
         r0, ru, rT = fit["r0"], fit["ru"], fit["rT"]
-        c0 = audit["picontrol"][m]["co2_mean_ppm"]
-        t0 = audit["picontrol"][m]["tas_mean_K"]
+        pic = audit["picontrol"][m]
+        c0 = pic["co2_mean_ppm"]
+        nb_drift = pic["nbp_mean_pgcyr"] if math.isfinite(pic["nbp_mean_pgcyr"]) else 0.0
+        cl_drift_yr = pic["cLand_drift_pgc_per_c"] / 100.0 if math.isfinite(pic["cLand_drift_pgc_per_c"]) else 0.0
         m_attr: dict[str, Any] = {}
         for br in ["esm-up2p0-gwl2p0", "esm-up2p0-gwl4p0", "esm-up2p0-gwl4p0-50y-dn2p0-gwl2p0"]:
             seg = _reconstruct_full_tipmip_series(ds, m, br, audit)
@@ -1690,29 +1933,40 @@ def run_counterfactual_suite(
             # Actual branch land flux (+ = sink, - = source)
             n_br = n_tot - bi
             fl_br, fl_src = budget_consistent_land_flux(ds, m, br, n_br)
+            d_fl_drift = nb_drift if fl_src == "nbp" else (cl_drift_yr if fl_src == "d(cLand)/dt" else 0.0)
+            fl_br_dc = fl_br - d_fl_drift
             # Counterfactual total flux if post-cessation land flux had been 0 (add +fl_br back!)
             E_act = seg["E_tot"].copy()
             E_no_land = E_act.copy()
             E_no_land[bi:] = E_act[bi:] + fl_br  # removes -fl_br -> sets F_land=0 in branch
+            E_no_land_dc = E_act.copy()
+            E_no_land_dc[bi:] = E_act[bi:] + fl_br_dc
 
             sim_act = simulate_coupled(E_act, np.zeros(n_tot), r0, ru, rT, ECS=3.0, C0_ppm=c0, dt=0.5,
                                        fixed_T_for_irf=seg["T"])
             sim_cf = simulate_coupled(E_no_land, np.zeros(n_tot), r0, ru, rT, ECS=3.0, C0_ppm=c0, dt=0.5,
                                       fixed_T_for_irf=seg["T"])
+            sim_cf_dc = simulate_coupled(E_no_land_dc, np.zeros(n_tot), r0, ru, rT, ECS=3.0, C0_ppm=c0, dt=0.5,
+                                         fixed_T_for_irf=seg["T"])
             # Also with dynamic T feedback (true coupled dT_CO2!)
             sim_act_dyn = simulate_coupled(E_act, np.zeros(n_tot), r0, ru, rT, ECS=3.0, C0_ppm=c0, dt=0.5)
             sim_cf_dyn = simulate_coupled(E_no_land, np.zeros(n_tot), r0, ru, rT, ECS=3.0, C0_ppm=c0, dt=0.5)
 
             d_co2_end = float(sim_act["CO2_ppm"][-1] - sim_cf["CO2_ppm"][-1])
             d_T_end = float(sim_act["T_K"][-1] - sim_cf["T_K"][-1])
+            d_co2_dc = float(sim_act["CO2_ppm"][-1] - sim_cf_dc["CO2_ppm"][-1])
+            d_T_dc = float(sim_act["T_K"][-1] - sim_cf_dc["T_K"][-1])
             d_co2_dyn = float(sim_act_dyn["CO2_ppm"][-1] - sim_cf_dyn["CO2_ppm"][-1])
             d_T_dyn = float(sim_act_dyn["T_K"][-1] - sim_cf_dyn["T_K"][-1])
             m_attr[SHORT_EXP[br]] = {
                 "fl_source": fl_src,
                 "N_branch": int(n_br),
                 "cum_Fland_branch_pgc": float(np.sum(fl_br)),
+                "cum_Fland_branch_dc_pgc": float(np.sum(fl_br_dc)),
                 "dCO2_from_land_ppm": d_co2_end,
                 "dT_from_land_K": d_T_end,
+                "dCO2_from_land_dc_ppm": d_co2_dc,
+                "dT_from_land_dc_K": d_T_dc,
                 "dCO2_from_land_with_Tfb_ppm": d_co2_dyn,
                 "dT_from_land_with_Tfb_K": d_T_dyn,
                 "actual_ESM_dT_change_K": float(np.mean(seg["T"][-30:]) - np.mean(seg["T"][bi:bi + 5])),
@@ -1720,21 +1974,18 @@ def run_counterfactual_suite(
         out["empirical_land_attribution"][m] = m_attr
 
     # --- Exp 2: Empirical TIPMIP out-of-sample 4C ocean-sink suppression -> dCO2, dT_CO2 ---
-    # Propagate each model's 2C-to-4C suppressed ocean uptake (positive = LESS uptake than predicted by its own 2C IRF)
+    # Propagate each model's 2C-to-4C suppressed ocean uptake (free r_u AND fixed Millar r_u=0.019)
     for m, oos in calib["per_model_oos_2C_to_4C"].items():
         seg4 = _reconstruct_full_tipmip_series(ds, m, "esm-up2p0-gwl4p0", audit)
         if seg4 is None:
             continue
-        fit = calib["per_model_full_fit"][m]
         c0 = seg4["c0"]
         bi4 = seg4["branch_idx"]
-        # Re-run 2C-trained ocean IRF to get annual suppression anomaly inside gwl4p0
         sim_pred = simulate_ocean_irf_only(
             seg4["E_tot"], seg4["T"], oos["train_r0"], oos["train_ru"], oos["train_rT"], dt=0.5, C0_ppm=c0
         )
         sup_rate = np.zeros_like(seg4["E_tot"])
         sup_rate[bi4:] = sim_pred["fgco2_pgcyr"][bi4:] - seg4["fg"][bi4:]
-        # Propagate suppressed ocean flux as extra atmospheric CO2 input on top of gwl4p0 trajectory (Millar AR6 IRF + ECS=3)
         sim_base = simulate_coupled(seg4["E_tot"], np.zeros_like(sup_rate), oos["train_r0"], oos["train_ru"], oos["train_rT"],
                                     ECS=3.0, C0_ppm=c0, dt=0.5)
         sim_with_sup = simulate_coupled(seg4["E_tot"], sup_rate, oos["train_r0"], oos["train_ru"], oos["train_rT"],
@@ -1751,9 +2002,33 @@ def run_counterfactual_suite(
             "dCO2_end_ppm": float(sim_with_sup["CO2_ppm"][-1] - sim_base["CO2_ppm"][-1]),
             "dT_CO2_end_K": float(sim_with_sup["T_K"][-1] - sim_base["T_K"][-1]),
             "train_rmse_2C_Socn_pgc": oos["train_rmse_2C_Socn_pgc"],
+            "rmse_4C_co2_ppm": oos["rmse_4C_co2_ppm"],
+        }
+
+        oos_ru = calib["per_model_oos_2C_to_4C_fixed_ru_0p019"][m]
+        sim_pred_ru = simulate_ocean_irf_only(
+            seg4["E_tot"], seg4["T"], oos_ru["train_r0"], oos_ru["train_ru"], oos_ru["train_rT"], dt=0.5, C0_ppm=c0
+        )
+        sup_rate_ru = np.zeros_like(seg4["E_tot"])
+        sup_rate_ru[bi4:] = sim_pred_ru["fgco2_pgcyr"][bi4:] - seg4["fg"][bi4:]
+        sim_base_ru = simulate_coupled(seg4["E_tot"], np.zeros_like(sup_rate_ru), oos_ru["train_r0"], oos_ru["train_ru"], oos_ru["train_rT"],
+                                       ECS=3.0, C0_ppm=c0, dt=0.5)
+        sim_with_sup_ru = simulate_coupled(seg4["E_tot"], sup_rate_ru, oos_ru["train_r0"], oos_ru["train_ru"], oos_ru["train_rT"],
+                                           ECS=3.0, C0_ppm=c0, dt=0.5)
+        out["empirical_amoc_4C_ocean_attribution_fixed_ru_0p019"][m] = {
+            "amoc_4C_class": amoc_res["models"][m]["amoc_4C_class"],
+            "suppression_270_pgc": oos_ru["suppression_4C_270_pgc"],
+            "suppression_270_pct": oos_ru["suppression_4C_270_pct"],
+            "dCO2_at_270_ppm": float(sim_with_sup_ru["CO2_ppm"][n270 - 1] - sim_base_ru["CO2_ppm"][n270 - 1]),
+            "dT_CO2_at_270_K": float(sim_with_sup_ru["T_K"][n270 - 1] - sim_base_ru["T_K"][n270 - 1]),
+            "pre_branch_Socn_err_pgc": oos_ru["pre_branch_Socn_err_pgc"],
+            "branch_start_CO2_err_ppm": oos_ru["branch_start_CO2_err_ppm"],
         }
 
     # --- Exp 3: Canonical Tipping Benchmarks (Millar/AR6 full land+ocean IRF) ---
+    # Extended to post_yr=2001 (years 0..2000 after pulse onset) to report BOTH
+    # fixed-horizon year-349 warming (matching the 300-500 yr TIPMIP horizon, zero cap hits)
+    # AND 0-2000 yr multi-century maxima (explicitly flagging interior vs endpoint & cap hits).
     scenarios = [
         ("veg_50PgC_50y", 50.0, 50, "box"),
         ("veg_100PgC_50y", 100.0, 50, "box"),
@@ -1766,27 +2041,34 @@ def run_counterfactual_suite(
         ("compound_100veg_100ocn", 200.0, 150, "box"),
         ("compound_200veg_150ocn", 350.0, 150, "box"),
     ]
-    # Note: for compound cases, use exact superposition of veg(100y) + amoc(200y)!
     ecs_list = [2.0, 3.0, 4.0, 5.0]
     for ecs in ecs_list:
-        pws = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs, dt=0.5, post_yr=350)
+        pws = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs, dt=0.5, post_yr=2001)
         e_key = f"ECS_{ecs:.1f}"
         out["canonical_benchmarks_millar_ar6"][e_key] = {}
+        comp_dT_by_pw: dict[str, np.ndarray] = {}
         for pw_name in ["2C", "4C", "2dn", "4>2"]:
             pw = pws[pw_name]
             E_b = pw["E"]
             ts = pw["tip_start"]
+            n_post = len(E_b) - ts
             base = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs, dt=0.5)
             base_nofb = simulate_coupled(
                 E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs, dt=0.5,
                 fixed_T_for_irf=base["T_K"], fixed_Cacc_for_irf=base["S_sink_pgc"],
             )
+            has_349_pw = (n_post >= 350)
             pw_res: dict[str, Any] = {
                 "tip_start_yr": int(ts),
+                "post_horizon_yr": int(n_post - 1),
                 "base_CO2_at_start_ppm": float(base["CO2_ppm"][ts]),
                 "base_T_at_start_K": float(base["T_K"][ts]),
                 "base_CO2_plus200_ppm": float(base["CO2_ppm"][min(ts + 200, len(E_b) - 1)]),
                 "base_T_plus200_K": float(base["T_K"][min(ts + 200, len(E_b) - 1)]),
+                "base_CO2_plus349_ppm": float(base["CO2_ppm"][ts + 349]) if has_349_pw else float("nan"),
+                "base_T_plus349_K": float(base["T_K"][ts + 349]) if has_349_pw else float("nan"),
+                "base_cap_hits_349": int(np.sum(base["cap_hits_yr"][: min(ts + 350, len(E_b))])),
+                "base_cap_hits_2000": int(base["cap_hits"]),
                 "cum_E_at_start_pgc": pw["cum_E_at_start"],
                 "cases": {},
             }
@@ -1809,33 +2091,92 @@ def run_counterfactual_suite(
                 dT = sim["T_K"] - base["T_K"]
                 dT_nf = sim_nofb["T_K"] - base_nofb["T_K"]
                 dC_nf = sim_nofb["CO2_ppm"] - base_nofb["CO2_ppm"]
+                dC_p = dC[ts:]
+                dT_p = dT[ts:]
                 i100 = min(ts + 100, len(E_b) - 1)
                 i200 = min(ts + 200, len(E_b) - 1)
-                i300 = min(ts + 300, len(E_b) - 1)
-                # Airborne fraction of the pulse at t = +200 yr
+                has_300 = (len(dT_p) > 300)
+                has_349 = (len(dT_p) > 349)
+                t_dc_pk = int(np.argmax(dC_p))
+                if has_349:
+                    win349 = dT_p[:350]
+                    t_max_349 = int(np.argmax(win349))
+                    dt_max_349 = float(win349[t_max_349])
+                    is_int_349 = bool(0 < t_max_349 < 349)
+                else:
+                    t_max_349 = None
+                    dt_max_349 = float("nan")
+                    is_int_349 = None
+                has_2000 = (len(dT_p) >= 2001)
+                if has_2000:
+                    win2k = dT_p[:2001]
+                    t_max_2000 = int(np.argmax(win2k))
+                    dt_max_2000 = float(win2k[t_max_2000])
+                    is_int_2000 = bool(0 < t_max_2000 < 2000)
+                    dt_2000 = float(win2k[2000])
+                else:
+                    t_max_2000 = None
+                    dt_max_2000 = float("nan")
+                    is_int_2000 = None
+                    dt_2000 = float("nan")
+                caps_349 = int(np.sum(sim["cap_hits_yr"][: min(ts + 350, len(E_b))]))
+                caps_all = int(sim["cap_hits"])
+                post_caps = np.where(sim["cap_hits_yr"][ts:] > 0)[0]
+                first_cap_yr = int(post_caps[0]) if len(post_caps) > 0 else None
                 rel200 = float(np.sum(F_tip[: i200 + 1]))
                 af200 = float(dC[i200] * PGC_PER_PPM / rel200) if rel200 > 0 else float("nan")
                 pw_res["cases"][sc_name] = {
                     "dCO2_100_ppm": float(dC[i100]),
                     "dCO2_200_ppm": float(dC[i200]),
-                    "dCO2_300_ppm": float(dC[i300]),
-                    "dCO2_peak_ppm": float(np.max(dC[ts:])),
+                    "dCO2_300_ppm": float(dC_p[300]) if has_300 else float("nan"),
+                    "dCO2_349_ppm": float(dC_p[349]) if has_349 else float("nan"),
+                    "dCO2_peak_ppm": float(dC_p[t_dc_pk]),
+                    "t_dCO2_peak_yr": int(t_dc_pk),
                     "dT_100_K": float(dT[i100]),
                     "dT_200_K": float(dT[i200]),
-                    "dT_300_K": float(dT[i300]),
-                    "dT_peak_K": float(np.max(dT[ts:])),
+                    "dT_300_K": float(dT_p[300]) if has_300 else float("nan"),
+                    "dT_349_K": float(dT_p[349]) if has_349 else float("nan"),
+                    "dT_max_349_K": dt_max_349,
+                    "t_max_349_yr": t_max_349,
+                    "is_interior_max_349": is_int_349,
+                    "dT_max_2000_K": dt_max_2000,
+                    "t_max_2000_yr": t_max_2000,
+                    "is_interior_max_2000": is_int_2000,
+                    "dT_2000_K": dt_2000,
                     "dCO2_nofb_200_ppm": float(dC_nf[i200]),
                     "dT_nofb_200_K": float(dT_nf[i200]),
                     "fb_amp_ratio_dT_200": float(dT[i200] / dT_nf[i200]) if dT_nf[i200] > 1e-6 else float("nan"),
                     "AF_200": af200,
-                    "dT_per_100PgC_peak_K": float(np.max(dT[ts:]) / (tot / 100.0)),
-                    "cap_hits": int(sim["cap_hits"]),
+                    "dT_per_100PgC_349_K": float(dT_p[349] / (tot / 100.0)) if has_349 else float("nan"),
+                    "dT_per_100PgC_max2000_K": float(dt_max_2000 / (tot / 100.0)) if has_2000 else float("nan"),
+                    "cap_hits_349": caps_349,
+                    "cap_hits_2000": caps_all,
+                    "first_cap_hit_yr": first_cap_yr,
                 }
+                if sc_name == "compound_200veg_150ocn" and pw_name in ("2C", "4C", "4>2"):
+                    comp_dT_by_pw[pw_name] = dT_p[:2001].copy()
             out["canonical_benchmarks_millar_ar6"][e_key][pw_name] = pw_res
+
+        # Record exact crossover year where 2C overtakes 4>2 on compound_200veg_150ocn
+        dt2_c, dt42_c = comp_dT_by_pw["2C"], comp_dT_by_pw["4>2"]
+        cross_idx = np.where((np.arange(len(dt2_c)) > 50) & (dt2_c >= dt42_c))[0]
+        cy = int(cross_idx[0]) if len(cross_idx) > 0 else None
+        out["compound_crossover_2C_over_4to2"][e_key] = {
+            "crossover_yr": cy,
+            "dT_at_crossover_K": float(dt2_c[cy]) if cy is not None else float("nan"),
+        }
+        if abs(ecs - 3.0) < 1e-9:
+            yrs_s = sorted(set(list(range(0, 2001, 5)) + [349, 563, 809, 998, 1599]))
+            out["compound_trajectories_ECS3"] = {
+                "years": yrs_s,
+                "2C_dT_K": [round(float(comp_dT_by_pw["2C"][y]), 5) for y in yrs_s],
+                "4C_dT_K": [round(float(comp_dT_by_pw["4C"][y]), 5) for y in yrs_s],
+                "4>2_dT_K": [round(float(comp_dT_by_pw["4>2"][y]), 5) for y in yrs_s],
+            }
 
     # Structural check: repeat veg_200PgC_100y and amoc_ocn_150PgC_200y with TIPMIP median ocean-only IRF
     mp = calib["median_ocean_only_params"]
-    pws_oc = build_canonical_pathways(mp["r0"], mp["ru"], mp["rT"], ECS=3.0, dt=0.5, post_yr=350)
+    pws_oc = build_canonical_pathways(mp["r0"], mp["ru"], mp["rT"], ECS=3.0, dt=0.5, post_yr=2001)
     for pw_name in ["2C", "4C", "4>2"]:
         pw = pws_oc[pw_name]
         E_b, ts = pw["E"], pw["tip_start"]
@@ -1844,24 +2185,31 @@ def run_counterfactual_suite(
         for sc_name, tot, dur in [("veg_200PgC_100y", 200.0, 100), ("amoc_ocn_150PgC_200y", 150.0, 200)]:
             F_tip = make_tipping_pulse(len(E_b), ts, tot, dur, "box")
             sim = simulate_coupled(E_b, F_tip, mp["r0"], mp["ru"], mp["rT"], ECS=3.0, dt=0.5)
-            i200 = min(ts + 200, len(E_b) - 1)
+            dC_p = sim["CO2_ppm"][ts:] - base["CO2_ppm"][ts:]
+            dT_p = sim["T_K"][ts:] - base["T_K"][ts:]
+            t_m2k = int(np.argmax(dT_p[:2001]))
             res_pw[sc_name] = {
                 "base_CO2_start_ppm": float(base["CO2_ppm"][ts]),
-                "dCO2_200_ppm": float(sim["CO2_ppm"][i200] - base["CO2_ppm"][i200]),
-                "dT_200_K": float(sim["T_K"][i200] - base["T_K"][i200]),
-                "dCO2_peak_ppm": float(np.max(sim["CO2_ppm"][ts:] - base["CO2_ppm"][ts:])),
-                "dT_peak_K": float(np.max(sim["T_K"][ts:] - base["T_K"][ts:])),
-                "AF_200": float((sim["CO2_ppm"][i200] - base["CO2_ppm"][i200]) * PGC_PER_PPM / tot),
+                "dCO2_200_ppm": float(dC_p[200]),
+                "dT_200_K": float(dT_p[200]),
+                "dT_349_K": float(dT_p[349]),
+                "dCO2_peak_ppm": float(np.max(dC_p)),
+                "dT_max_2000_K": float(dT_p[t_m2k]),
+                "t_max_2000_yr": int(t_m2k),
+                "is_interior_max_2000": bool(0 < t_m2k < 2000),
+                "AF_200": float(dC_p[200] * PGC_PER_PPM / tot),
             }
         out["canonical_benchmarks_ocean_irf_check"][pw_name] = res_pw
 
-    # Also record Psi(4C vs 2C) directly from the dynamic coupled model (ECS=3.0, veg_100PgC_50y)
+    # Also record Psi(4C vs 2C) directly from the dynamic coupled model (ECS=3.0, veg_100PgC_50y & compound)
     e3 = out["canonical_benchmarks_millar_ar6"]["ECS_3.0"]
     c2_bg = e3["2C"]["base_CO2_at_start_ppm"]
     c4_bg = e3["4C"]["base_CO2_at_start_ppm"]
     sc_test = "veg_100PgC_50y"
     psi_dyn_100 = (e3["4C"]["cases"][sc_test]["dT_100_K"] / e3["2C"]["cases"][sc_test]["dT_100_K"])
     psi_dyn_200 = (e3["4C"]["cases"][sc_test]["dT_200_K"] / e3["2C"]["cases"][sc_test]["dT_200_K"])
+    psi_dyn_349 = (e3["4C"]["cases"][sc_test]["dT_349_K"] / e3["2C"]["cases"][sc_test]["dT_349_K"])
+    psi_dyn_m2k = (e3["4C"]["cases"][sc_test]["dT_max_2000_K"] / e3["2C"]["cases"][sc_test]["dT_max_2000_K"])
     af_ratio_200 = (e3["4C"]["cases"][sc_test]["AF_200"] / e3["2C"]["cases"][sc_test]["AF_200"])
     out["dynamic_competing_nonlinearity_ECS3"] = {
         "scenario": sc_test,
@@ -1872,9 +2220,15 @@ def run_counterfactual_suite(
         "dCO2_ratio_4C_over_2C_t200": e3["4C"]["cases"][sc_test]["dCO2_200_ppm"] / e3["2C"]["cases"][sc_test]["dCO2_200_ppm"],
         "dT_ratio_4C_over_2C_t100": psi_dyn_100,
         "dT_ratio_4C_over_2C_t200": psi_dyn_200,
-        "dT_ratio_4C_over_2C_compound_peak": (
-            e3["4C"]["cases"]["compound_200veg_150ocn"]["dT_peak_K"]
-            / e3["2C"]["cases"]["compound_200veg_150ocn"]["dT_peak_K"]
+        "dT_ratio_4C_over_2C_t349": psi_dyn_349,
+        "dT_ratio_4C_over_2C_max2000": psi_dyn_m2k,
+        "dT_ratio_4C_over_2C_compound_t349": (
+            e3["4C"]["cases"]["compound_200veg_150ocn"]["dT_349_K"]
+            / e3["2C"]["cases"]["compound_200veg_150ocn"]["dT_349_K"]
+        ),
+        "dT_ratio_4C_over_2C_compound_max2000": (
+            e3["4C"]["cases"]["compound_200veg_150ocn"]["dT_max_2000_K"]
+            / e3["2C"]["cases"]["compound_200veg_150ocn"]["dT_max_2000_K"]
         ),
         "dCO2_ratio_4C_over_2C_compound_peak": (
             e3["4C"]["cases"]["compound_200veg_150ocn"]["dCO2_peak_ppm"]
@@ -1894,11 +2248,55 @@ def run_counterfactual_suite(
                 "dT_200_K": c_rec["dT_200_K"],
                 "dT_nofb_200_K": c_rec["dT_nofb_200_K"],
                 "fb_amp_ratio": c_rec["fb_amp_ratio_dT_200"],
-                "dT_peak_K": c_rec["dT_peak_K"],
+                "dT_349_K": c_rec["dT_349_K"],
+                "dT_max_349_K": c_rec["dT_max_349_K"],
+                "t_max_349_yr": c_rec["t_max_349_yr"],
+                "dT_max_2000_K": c_rec["dT_max_2000_K"],
+                "t_max_2000_yr": c_rec["t_max_2000_yr"],
+                "is_interior_max_2000": c_rec["is_interior_max_2000"],
+                "cap_hits_349": c_rec["cap_hits_349"],
+                "cap_hits_2000": c_rec["cap_hits_2000"],
+                "first_cap_hit_yr": c_rec["first_cap_hit_yr"],
             })
 
+    # Feedback decomposition (Full vs No-fb vs T-fb-only vs Cacc-fb-only) for ECS=3 and ECS=5
+    for ecs_d in [3.0, 5.0]:
+        ek_d = f"ECS_{ecs_d:.1f}"
+        pws_d = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5, post_yr=2001)
+        out["compound_feedback_decomposition"][ek_d] = {}
+        for pw_n in ["2C", "4C", "4>2"]:
+            E_b, ts = pws_d[pw_n]["E"], pws_d[pw_n]["tip_start"]
+            F_tip = (make_tipping_pulse(len(E_b), ts, 200.0, 100, "box")
+                     + make_tipping_pulse(len(E_b), ts, 150.0, 200, "box"))
+            bf = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5)
+            sf = simulate_coupled(E_b, F_tip, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5)
+            bn = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_T_for_irf=bf["T_K"], fixed_Cacc_for_irf=bf["S_sink_pgc"])
+            sn = simulate_coupled(E_b, F_tip, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_T_for_irf=bf["T_K"], fixed_Cacc_for_irf=bf["S_sink_pgc"])
+            bt = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_Cacc_for_irf=bf["S_sink_pgc"])
+            st = simulate_coupled(E_b, F_tip, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_Cacc_for_irf=bf["S_sink_pgc"])
+            bc = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_T_for_irf=bf["T_K"])
+            sc = simulate_coupled(E_b, F_tip, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=ecs_d, dt=0.5,
+                                  fixed_T_for_irf=bf["T_K"])
+            dec: dict[str, Any] = {}
+            for tag, bb, ss in [("full", bf, sf), ("no_fb", bn, sn), ("T_fb_only", bt, st), ("Cacc_fb_only", bc, sc)]:
+                dT_p = ss["T_K"][ts:] - bb["T_K"][ts:]
+                im_d = int(np.argmax(dT_p[:2001]))
+                dec[tag] = {
+                    "dT_200_K": float(dT_p[200]),
+                    "dT_349_K": float(dT_p[349]),
+                    "dT_max_2000_K": float(dT_p[im_d]),
+                    "t_max_2000_yr": int(im_d),
+                }
+            dec["peak_amp_full_over_nofb"] = float(dec["full"]["dT_max_2000_K"] / dec["no_fb"]["dT_max_2000_K"])
+            out["compound_feedback_decomposition"][ek_d][pw_n] = dec
+
     # Kaufhold et al. (2025) CLIMBER-X ECS=5 land loss scales: 240 PgC (SSP1-2.6), 380 PgC (SSP2-4.5)
-    pws5 = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=5.0, dt=0.5, post_yr=350)
+    pws5 = build_canonical_pathways(MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=5.0, dt=0.5, post_yr=2001)
     for tag, pw_name, pgc_loss in [("SSP126_scale_240PgC_on_2C", "2C", 240.0),
                                    ("SSP245_scale_380PgC_on_4C", "4C", 380.0)]:
         pw = pws5[pw_name]
@@ -1906,12 +2304,18 @@ def run_counterfactual_suite(
         base = simulate_coupled(E_b, np.zeros_like(E_b), MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=5.0, dt=0.5)
         F_tip = make_tipping_pulse(len(E_b), ts, pgc_loss, 200, "box")
         sim = simulate_coupled(E_b, F_tip, MILLAR_R0, MILLAR_RC, MILLAR_RT, ECS=5.0, dt=0.5)
-        i200 = min(ts + 200, len(E_b) - 1)
+        dC_p = sim["CO2_ppm"][ts:] - base["CO2_ppm"][ts:]
+        dT_p = sim["T_K"][ts:] - base["T_K"][ts:]
+        t_m2k = int(np.argmax(dT_p[:2001]))
         out["kaufhold_2025_climberx_scale"][tag] = {
             "ECS": 5.0, "pathway": pw_name, "land_loss_pgc": pgc_loss,
-            "dCO2_200_ppm": float(sim["CO2_ppm"][i200] - base["CO2_ppm"][i200]),
-            "dT_200_K": float(sim["T_K"][i200] - base["T_K"][i200]),
-            "dT_peak_K": float(np.max(sim["T_K"][ts:] - base["T_K"][ts:])),
+            "dCO2_200_ppm": float(dC_p[200]),
+            "dT_200_K": float(dT_p[200]),
+            "dT_349_K": float(dT_p[349]),
+            "dT_max_2000_K": float(dT_p[t_m2k]),
+            "t_max_2000_yr": int(t_m2k),
+            "is_interior_max_2000": bool(0 < t_m2k < 2000),
+            "cap_hits_2000": int(sim["cap_hits"]),
         }
 
     # --- Exp 5: Additional CDR needed to restore baseline CO2 / T (ECS=3.0 and 5.0) ---
@@ -1973,17 +2377,17 @@ def write_summary_csv(
                 "oos_4C_dCO2_ppm": f"{oa.get('dCO2_at_270_ppm', float('nan')):.2f}" if oa else "",
                 "oos_4C_dT_CO2_K": f"{oa.get('dT_CO2_at_270_K', float('nan')):.3f}" if oa else "",
                 "r4to2_minus_2C_dcLand_pgc": f"{hy['dcLand_4to2_minus_2C_pgc']:.1f}" if hy and math.isfinite(hy.get("dcLand_4to2_minus_2C_pgc", float("nan"))) else "",
-                "r4to2_cum_Fland_pgc": f"{hy['Fland_during_4to2_pgc']:.1f}" if hy else "",
-                "r4to2_CO2_rebound_ppm": f"{hy['CO2_rebound_4to2_ppm']:.1f}" if hy else "",
-                "r4to2_dT_change_K": f"{hy['dT_change_4to2_K']:.2f}" if hy else "",
-                "budget_resid_4C_pgcyr": f"{b4.get('resid_nbp_pgcyr', float('nan')):.4f}",
+                "r4to2_cum_Fland_pgc": f"{hy['Fland_during_4to2_pgc']:.1f}" if hy and math.isfinite(hy.get("Fland_during_4to2_pgc", float("nan"))) else "",
+                "r4to2_CO2_rebound_ppm": f"{hy['CO2_rebound_4to2_ppm']:.1f}" if hy and math.isfinite(hy.get("CO2_rebound_4to2_ppm", float("nan"))) else "",
+                "r4to2_dT_change_K": f"{hy['dT_change_4to2_K']:.2f}" if hy and math.isfinite(hy.get("dT_change_4to2_K", float("nan"))) else "",
+                "budget_resid_4C_pgcyr": f"{b4.get('resid_nbp_pgcyr', float('nan')):.4f}" if math.isfinite(b4.get("resid_nbp_pgcyr", float("nan"))) else "",
             })
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--rebuild-from-raw", action="store_true")
-    ap.add_argument("--raw-root", type=str, default=".tmp/aerosol-nz/TIPMIP_carbon_cycle/01_postprocessed_data")
+    ap.add_argument("--raw-root", type=str, default="tipmip_raw/01_postprocessed_data")
     args = ap.parse_args()
 
     out_dir = Path(__file__).resolve().parent
@@ -2011,6 +2415,12 @@ def main() -> int:
         "metadata": {
             "problem_id": "PC-001252",
             "models": MODELS,
+            "source_data": {
+                "repo_url": "https://github.com/eikekoehn/TIPMIP_carbon_cycle",
+                "commit": "18b82693cc622227256945ec11c6e76a0fa35cc8",
+                "subdir": "01_postprocessed_data",
+                "bundled_file": "data/tipmip_extracted_ts.json.gz",
+            },
             "constants": {
                 "PGC_PER_PPM": PGC_PER_PPM,
                 "GTCO2_PER_PGC": GTCO2_PER_PGC,
@@ -2061,10 +2471,22 @@ def main() -> int:
         print(f"  {m:16s} [{v['amoc_4C_class']:30s}]: sup270={v['suppression_270_pgc']:+6.1f} PgC ({v['suppression_270_pct']:+5.1f}%) | dCO2={v['dCO2_at_270_ppm']:+5.1f} ppm | dT_CO2={v['dT_CO2_at_270_K']:+.3f} K")
 
     print("\n=== EMPIRICAL LAND ATTRIBUTION (4C and 4>2) ===")
+    sc = land["summary_counts"]
+    print(f"  Net land sources: 4C={sc['gwl4p0_net_sources_raw']}/{sc['gwl4p0_total']} raw ({sc['gwl4p0_net_sources_dc']}/{sc['gwl4p0_total']} dc); "
+          f"4>2={sc['r4to2_net_sources_raw']}/{sc['r4to2_total']} raw ({sc['r4to2_net_sources_dc']}/{sc['r4to2_total']} dc; {sc['r4to2_with_co2mass']}/{sc['r4to2_total']} with co2mass)")
     for m, v in cf["empirical_land_attribution"].items():
         s4 = v.get("4C", {})
         s42 = v.get("4>2", {})
-        print(f"  {m:16s}: 4C F_L={s4.get('cum_Fland_branch_pgc',0):+6.1f} -> dCO2={s4.get('dCO2_from_land_ppm',0):+5.1f}ppm dT={s4.get('dT_from_land_K',0):+.3f}K | 4>2 F_L={s42.get('cum_Fland_branch_pgc',float('nan')):+6.1f} -> dCO2={s42.get('dCO2_from_land_ppm',float('nan')):+5.1f}ppm dT={s42.get('dT_from_land_K',float('nan')):+.3f}K")
+        fl42 = land["branches"][m].get("4>2", {}).get("cum_Fland_pgc", float("nan"))
+        s42_str = (f"dCO2={s42['dCO2_from_land_ppm']:+5.1f}ppm dT={s42['dT_from_land_K']:+.3f}K"
+                   if "dCO2_from_land_ppm" in s42 else "NA (no co2mass)")
+        print(f"  {m:16s}: 4C F_L={s4.get('cum_Fland_branch_pgc',0):+6.1f} -> dCO2={s4.get('dCO2_from_land_ppm',0):+5.1f}ppm dT={s4.get('dT_from_land_K',0):+.3f}K | 4>2 F_L={fl42:+6.1f} -> {s42_str}")
+
+    print("\n=== COMPOUND 350 PgC WARMING (year-349 vs 0-2000 yr max) ===")
+    for row in cf["feedback_amplification_table"]:
+        flag = "interior" if row["is_interior_max_2000"] else "rising@2000"
+        cap_s = f", cap@yr{row['first_cap_hit_yr']}" if row["first_cap_hit_yr"] is not None else ""
+        print(f"  ECS={row['ECS']:.0f} {row['pathway']:3s}: dT200={row['dT_200_K']:.3f} K | dT349={row['dT_349_K']:.3f} K (max349={row['dT_max_349_K']:.3f}@yr{row['t_max_349_yr']}) | max2k={row['dT_max_2000_K']:.3f} K @ yr {row['t_max_2000_yr']} ({flag}{cap_s})")
 
     print(f"\n[done] Wrote {out_json} ({out_json.stat().st_size/1024:.1f} KB) and {csv_path}")
     return 0
