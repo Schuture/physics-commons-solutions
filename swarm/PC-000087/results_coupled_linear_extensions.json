@@ -1,0 +1,268 @@
+{
+  "hot_disk_V07_rc05_m2": {
+    "Q_1.2": {
+      "Q": 1.2,
+      "V0": 0.7,
+      "rc": 0.5,
+      "Vc_max": 1.0114,
+      "eps0.05": {
+        "rigid": {
+          "m_Omega_p": 0.7685,
+          "beta": 0.01021,
+          "R_CR": 2.611,
+          "R_OLR": 4.035,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.9073,
+          "beta": 0.02063,
+          "R_CR": 2.229,
+          "R_OLR": 3.526,
+          "f_halo_re": 0.0362,
+          "f_halo_im": 0.0105
+        },
+        "live_fine": {
+          "m_Omega_p": 0.778,
+          "beta": 0.02065,
+          "R_CR": 2.583,
+          "R_OLR": 3.995,
+          "f_halo_re": 0.0213,
+          "f_halo_im": 0.007
+        }
+      },
+      "eps0.10": {
+        "rigid": {
+          "m_Omega_p": 0.6421,
+          "beta": 0.00518,
+          "R_CR": 3.076,
+          "R_OLR": 4.647,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.7509,
+          "beta": 0.01069,
+          "R_CR": 2.667,
+          "R_OLR": 4.111,
+          "f_halo_re": 0.0536,
+          "f_halo_im": 0.0088
+        }
+      }
+    },
+    "Q_1.6": {
+      "Q": 1.6,
+      "V0": 0.7,
+      "rc": 0.5,
+      "Vc_max": 1.0114,
+      "eps0.05": {
+        "rigid": {
+          "m_Omega_p": 0.7918,
+          "beta": 0.00924,
+          "R_CR": 2.54,
+          "R_OLR": 3.936,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.8087,
+          "beta": 0.0175,
+          "R_CR": 2.488,
+          "R_OLR": 3.868,
+          "f_halo_re": 0.0291,
+          "f_halo_im": 0.0096
+        },
+        "live_fine": {
+          "m_Omega_p": 0.8083,
+          "beta": 0.01962,
+          "R_CR": 2.492,
+          "R_OLR": 3.872,
+          "f_halo_re": 0.032,
+          "f_halo_im": 0.0109
+        }
+      },
+      "eps0.10": {
+        "rigid": {
+          "m_Omega_p": 0.5082,
+          "beta": 0.00296,
+          "R_CR": 3.772,
+          "R_OLR": 5.526,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.8878,
+          "beta": 0.01172,
+          "R_CR": 2.277,
+          "R_OLR": 3.586,
+          "f_halo_re": 0.1096,
+          "f_halo_im": 0.0102
+        }
+      }
+    },
+    "Q_2.0": {
+      "Q": 2.0,
+      "V0": 0.7,
+      "rc": 0.5,
+      "Vc_max": 1.0114,
+      "eps0.05": {
+        "rigid": {
+          "m_Omega_p": 0.7096,
+          "beta": 0.00895,
+          "R_CR": 2.81,
+          "R_OLR": 4.305,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.7233,
+          "beta": 0.01643,
+          "R_CR": 2.762,
+          "R_OLR": 4.238,
+          "f_halo_re": 0.0331,
+          "f_halo_im": 0.0064
+        },
+        "live_fine": {
+          "m_Omega_p": 0.7223,
+          "beta": 0.01655,
+          "R_CR": 2.766,
+          "R_OLR": 4.242,
+          "f_halo_re": 0.0314,
+          "f_halo_im": 0.0105
+        }
+      },
+      "eps0.10": {
+        "rigid": {
+          "m_Omega_p": 0.7029,
+          "beta": 0.00336,
+          "R_CR": 2.834,
+          "R_OLR": 4.337,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.8425,
+          "beta": 0.01287,
+          "R_CR": 2.392,
+          "R_OLR": 3.745,
+          "f_halo_re": 0.099,
+          "f_halo_im": 0.0124
+        }
+      }
+    },
+    "Q_2.5": {
+      "Q": 2.5,
+      "V0": 0.7,
+      "rc": 0.5,
+      "Vc_max": 1.0114,
+      "eps0.05": {
+        "rigid": {
+          "m_Omega_p": 0.6223,
+          "beta": 0.0058,
+          "R_CR": 3.164,
+          "R_OLR": 4.755,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.8965,
+          "beta": 0.01465,
+          "R_CR": 2.253,
+          "R_OLR": 3.558,
+          "f_halo_re": 0.0972,
+          "f_halo_im": 0.0096
+        },
+        "live_fine": {
+          "m_Omega_p": 0.8989,
+          "beta": 0.01713,
+          "R_CR": 2.249,
+          "R_OLR": 3.55,
+          "f_halo_re": 0.1004,
+          "f_halo_im": 0.0152
+        }
+      },
+      "eps0.10": {
+        "rigid": {
+          "m_Omega_p": 0.7459,
+          "beta": 0.00399,
+          "R_CR": 2.683,
+          "R_OLR": 4.134,
+          "f_halo_re": 0.0,
+          "f_halo_im": 0.0
+        },
+        "live_std": {
+          "m_Omega_p": 0.7955,
+          "beta": 0.01259,
+          "R_CR": 2.528,
+          "R_OLR": 3.924,
+          "f_halo_re": 0.1092,
+          "f_halo_im": 0.0144
+        }
+      }
+    }
+  },
+  "V06_m3_softening_reconciliation": {
+    "eps_0.05": {
+      "eps": 0.05,
+      "rigid": {
+        "m_Omega_p": 2.4327,
+        "beta": 0.04296,
+        "R_CR": 1.092,
+        "R_OLR": 1.72,
+        "f_halo_re": 0.0,
+        "f_halo_im": 0.0
+      },
+      "live": {
+        "m_Omega_p": 2.4266,
+        "beta": 0.07123,
+        "R_CR": 1.096,
+        "R_OLR": 1.724,
+        "f_halo_re": 0.0096,
+        "f_halo_im": 0.019
+      }
+    },
+    "eps_0.10": {
+      "eps": 0.1,
+      "rigid": {
+        "m_Omega_p": 2.6366,
+        "beta": 0.00012,
+        "R_CR": 0.989,
+        "R_OLR": 1.581,
+        "f_halo_re": 0.0,
+        "f_halo_im": 0.0
+      },
+      "live": {
+        "m_Omega_p": 2.6318,
+        "beta": 0.01699,
+        "R_CR": 0.993,
+        "R_OLR": 1.585,
+        "f_halo_re": -0.0038,
+        "f_halo_im": 0.0371
+      }
+    },
+    "eps_0.15": {
+      "eps": 0.15,
+      "rigid": null,
+      "live": {
+        "m_Omega_p": 2.4592,
+        "beta": 0.00543,
+        "R_CR": 1.08,
+        "R_OLR": 1.7,
+        "f_halo_re": -0.0262,
+        "f_halo_im": 0.2453
+      }
+    },
+    "eps_0.20": {
+      "eps": 0.2,
+      "rigid": null,
+      "live": {
+        "m_Omega_p": 2.4038,
+        "beta": 0.00318,
+        "R_CR": 1.108,
+        "R_OLR": 1.74,
+        "f_halo_re": 0.2504,
+        "f_halo_im": 0.2986
+      }
+    }
+  }
+}

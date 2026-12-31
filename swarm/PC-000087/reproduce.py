@@ -4,10 +4,10 @@ Usage:
   # Fast verification (~4 min on 2 cores): reproduces SC23 Kalnajs benchmark,
   # coupled disk+live-halo m=2 vs m=3,4 linear amplification, and key causal
   # 3D live-halo ablation (LIVE_ALL vs LIVE_HM2 vs LIVE_HM34 vs RIGID_ALL).
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/PC-000087/reproduce.py --mode quick
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 reproduce.py --mode quick
 
-  # Full reproduction (runs all 5 scripts generating every JSON table in submission/PC-000087/):
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/PC-000087/reproduce.py --mode full
+  # Full reproduction (runs all 8 scripts generating every JSON table):
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 reproduce.py --mode full
 """
 import argparse, os, subprocess, sys, time
 import numpy as np
@@ -76,9 +76,12 @@ def run_full():
     scripts = [
         "run_linear_and_2d.py",
         "run_coupled_linear_table.py",
+        "run_coupled_linear_extensions.py",
         "run_live_halo_experiments.py",
         "run_3d_boundary_and_hotdisk.py",
         "run_3d_convergence.py",
+        "run_3d_rigid_suppression_and_nom2.py",
+        "run_highN_boundary_convergence.py",
     ]
     for sc in scripts:
         print(f"\n>>> Running {sc} <<<", flush=True)
