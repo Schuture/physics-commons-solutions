@@ -107,7 +107,9 @@ def yu_2024_transamination_params() -> dict:
             s_raw=kD_tot / kL_tot,
             s_cat=k2b / k1b,
         )
-    # Measured ee erosion of L-Ala + PL + LL-PP (100% -> 52% ee in 6 h, text p. 4)
+    # Measured ee erosion of L-Ala with 100 mM LL-PP at pH 8.5, ambient temperature
+    # (100% -> 52% ee in 6 h, text p. 4 following Fig. 4; Fig. 7 circles also show ee
+    # erosion in 100 mM L-Ala + 100 mM PL + 100 mM LL-PP without initially added pyr/PM)
     k_rac_cat = -math.log(0.52) / (2.0 * 6.0 * 3600.0)
     return dict(k_bg=k_bg, k_rac_cat=k_rac_cat, catalysts=catalysts)
 
@@ -547,12 +549,12 @@ def hb_2comp_exact_cycle(C_mon: float, C_dim: float, k1b: float, k2b: float,
     F_prime = 0.5 * (k2b - k1b) * C_dim * f_rac
     beta_1 = 0.5 * gamma0 * f_rac  # exact per unit g for gamma_L=(1-g)*gamma0, gamma_D=gamma0
 
-    # Exact variance of alpha(t1) per (1 / (N_A * V_L)), INCLUDING initial Binomial draw
-    rate_exp = gamma0 + 4.0 * k_rac
-    decay2 = math.exp(-2.0 * (gamma0 + 2.0 * k_rac) * t1)
-    I_var = (0.25 * C_mon * decay2
-             + (0.25 * gamma0 + k_rac) * C_mon * decay2 * math.expm1(rate_exp * t1) / rate_exp)
-    var_eps_m_unit = 4.0 * I_var / ((C_mon * p_surv) ** 2)
+    # Exact variance of alpha(t1) per (1 / (N_A * V_L)), INCLUDING initial Binomial draw:
+    # solving dV_a/dt = -2*(gamma0 + 2*k_rac)*V_a + (0.25*gamma0 + k_rac)*C_mon*exp(-gamma0*t)
+    # from V_a(0) = 0.25*C_mon gives V_a(t1) = 0.25*C_mon*p_surv identically for all k_rac >= 0
+    # (symmetric L <-> D flips preserve the racemic Bernoulli(1/2) survival distribution),
+    # hence var_eps_m_unit = 4*V_a(t1)/(C_mon*p_surv)^2 = 1/(C_mon*p_surv) without exp overflow.
+    var_eps_m_unit = 1.0 / (C_mon * p_surv)
 
     # Compartment 2 duration (Deng 2024: 94% in 3.0 d at 0.4 M Ac-Leu-CN unless overridden)
     t2 = (-math.log(1.0 - 0.94) / (khomo * (1.0 + R) * 0.4)) if t2_override_s is None else float(t2_override_s)
@@ -620,21 +622,34 @@ def hb_2comp_exact_cycle(C_mon: float, C_dim: float, k1b: float, k2b: float,
     sig_cyc_th_unit = f * G_prime * math.sqrt(var_eps_m_th_unit)
     xi_max_99 = abs(beta_cyc) * g / sig_cyc_th_unit * math.sqrt((rho + 1.0) / (rho - 1.0)) / Z_99
 
-    # Exact discrete-cycle colored-OU Landau-Lifshitz thermal SNR (independent-bath bound) at V = Vmin_L
+    # Exact discrete-cycle colored-OU Landau-Lifshitz thermal SNR (independent-bath bound) at V = Vmin_L,
+    # including Compartment 1 racemization damping exp(-2*k_rac*(t1 - s)) in X_n = int_0^{t1} exp(-a*(t1-s)) eta(n*t_cyc+s) ds
     th = ll_thermal_xi(dH_dag, Vmin_L * 1e-3, T=T_REF, cv=CV_WATER, alpha_th=ALPHA_TH_WATER)
     tau_T = th["tau_T_s"]
     sig0 = th["sigma0_frac"]
-    x1 = t1 / tau_T
+    a_ou = 2.0 * k_rac
+    b_ou = 1.0 / tau_T
+    x_a = a_ou * t1
+    x_b = b_ou * t1
     x2 = t2 / tau_T
-    if x1 < 1e-5:
-        C0_norm = t1 * t1 * (1.0 - x1 / 3.0)
-        one_m_e1 = x1 * (1.0 - 0.5 * x1)
+    def _phi1(z):
+        if abs(z) > 1e-7:
+            return -math.expm1(-z) / z
+        return 1.0 - 0.5 * z + (z * z) / 6.0 - (z * z * z) / 24.0
+    if x_a + x_b < 1e-4:
+        # Exact 2nd-order Taylor expansion of int_0^1 int_0^1 exp(-x_a*(w1+w2) - x_b*|w1-w2|) dw1 dw2
+        C0_norm = (t1 * t1) * (1.0 - x_a - x_b / 3.0 + (7.0 * x_a * x_a + 4.0 * x_a * x_b + x_b * x_b) / 12.0)
     else:
-        one_m_e1 = -math.expm1(-x1)
-        C0_norm = 2.0 * tau_T * (t1 - tau_T * one_m_e1)
-    r_c = math.exp(-(x1 + x2)) if (x1 + x2) < 700.0 else 0.0
-    cross_num = (one_m_e1 * one_m_e1) * (math.exp(-x2) if x2 < 700.0 else 0.0)
-    var_S_norm = (C0_norm + 2.0 * tau_T * tau_T * cross_num / (rho - r_c)) / (rho * rho - 1.0)
+        term1 = t1 * _phi1(2.0 * x_a)
+        m_min = min(2.0 * x_a, x_a + x_b)
+        term2 = (math.exp(-m_min) if m_min < 700.0 else 0.0) * t1 * _phi1(abs(x_b - x_a))
+        C0_norm = (2.0 / (a_ou + b_ou)) * (term1 - term2)
+    IA = t1 * _phi1(x_a + x_b)
+    m_ab = min(x_a, x_b)
+    IB = (math.exp(-m_ab) if m_ab < 700.0 else 0.0) * t1 * _phi1(abs(x_b - x_a))
+    r_c = math.exp(-(x_b + x2)) if (x_b + x2) < 700.0 else 0.0
+    cross_num = IA * IB * (math.exp(-x2) if x2 < 700.0 else 0.0)
+    var_S_norm = (C0_norm + 2.0 * cross_num / (rho - r_c)) / (rho * rho - 1.0)
     snr_th_LL = (abs(beta_1) * g / (rho - 1.0)) / (math.sqrt(s_th_coeff) * sig0 * math.sqrt(var_S_norm))
 
     # One-sided cooling-drift tolerance at fixed t1 (with assumed Ea = dH_dag, neglecting R(T))

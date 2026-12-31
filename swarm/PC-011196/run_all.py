@@ -743,11 +743,7 @@ def _comp2_exact_rk4(eps_m, R, chi):
 
 
 @njit(cache=False)
-def _hb2_mc_pairing_check(N_m, R, chi, eps_m, fixed_init, n_runs, seed):
-    """Exact Monte Carlo verification of Compartment 2 Z2 conservation at conversion chi in (0, 1]
-    (chi=1, fixed_init=True -> Var_cond=0; chi<1 -> exact closed-form conditional variance)
-    and amplified Binomial input variance + slope G_chi'(0)."""
-    np.random.seed(seed)
+def _hb2_mc_pairing_check_kernel(rng, N_m, R, chi, eps_m, fixed_init, n_runs):
     n_rem = int(round((1.0 - chi) * N_m))
     eps_d_sum = 0.0
     eps_d_sq = 0.0
@@ -757,7 +753,7 @@ def _hb2_mc_pairing_check(N_m, R, chi, eps_m, fixed_init, n_runs, seed):
             nD = N_m - nL
         else:
             pL = 0.5 * (1.0 + eps_m)
-            nL = np.random.binomial(N_m, pL)
+            nL = rng.binomial(N_m, pL)
             nD = N_m - nL
         nLL = 0
         nDD = 0
@@ -768,7 +764,7 @@ def _hb2_mc_pairing_check(N_m, R, chi, eps_m, fixed_init, n_runs, seed):
             wtot = wLL + wDD + whet
             if wtot <= 0.0:
                 break
-            u = np.random.random() * wtot
+            u = rng.random() * wtot
             if u < wLL:
                 nL -= 2
                 nLL += 1
@@ -789,14 +785,15 @@ def _hb2_mc_pairing_check(N_m, R, chi, eps_m, fixed_init, n_runs, seed):
     return m, v
 
 
+def _hb2_mc_pairing_check(N_m, R, chi, eps_m, fixed_init, n_runs, seed):
+    """Exact Monte Carlo verification of Compartment 2 Z2 conservation at conversion chi in (0, 1]
+    (using NumPy Generator.binomial inside Numba to avoid legacy Numba binomial bias)."""
+    return _hb2_mc_pairing_check_kernel(np.random.default_rng(seed), N_m, R, chi, eps_m, fixed_init, n_runs)
+
+
 @njit(cache=False)
-def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
-                       n_cycles, n_runs, seed):
-    """End-to-end molecule-by-molecule MC of the mass-balanced catalyst-retaining
-    two-compartment cycle: fresh racemic monomer draw + exact Compartment 1 survival
-    with PVED (gamma_L=(1-g)*gamma0, gamma_D=gamma0) + exact Compartment 2 stochastic
-    pairing to conversion chi + exact Binomial catalyst retention (prob 1-f)."""
-    np.random.seed(seed)
+def _hb2_mc_full_cycle_kernel(rng, N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
+                              n_cycles, n_runs):
     gamma0 = k_bg + 0.5 * (k1b_C + k2b_C)
     t1 = tau_eff / gamma0
     f = chi * N_mon * math.exp(-tau_eff) / (2.0 * (1.0 + R) * N_dim)
@@ -815,12 +812,12 @@ def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
             gamD = (k_bg + k2b_C * frac_LL + k1b_C * frac_DD)
             pL = 0.5 * math.exp(-gamL * t1)
             pD = 0.5 * math.exp(-gamD * t1)
-            # Exact trinomial draw for surviving (nL, nD) out of N_mon fresh monomers
-            nL = np.random.binomial(N_mon, pL)
+            # Exact unbiased trinomial draw via NumPy Generator.binomial
+            nL = rng.binomial(N_mon, pL)
             pD_cond = pD / (1.0 - pL) if pL < 1.0 else 0.0
             if pD_cond > 1.0:
                 pD_cond = 1.0
-            nD = np.random.binomial(N_mon - nL, pD_cond)
+            nD = rng.binomial(N_mon - nL, pD_cond)
             n_rem = int(round((1.0 - chi) * (nL + nD)))
             nLL_new = 0
             nDD_new = 0
@@ -831,7 +828,7 @@ def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
                 wtot = wLL + wDD + whet
                 if wtot <= 0.0:
                     break
-                u = np.random.random() * wtot
+                u = rng.random() * wtot
                 if u < wLL:
                     nL -= 2
                     nLL_new += 1
@@ -841,8 +838,8 @@ def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
                 else:
                     nL -= 1
                     nD -= 1
-            nLL_ret = np.random.binomial(nLL, p_ret)
-            nDD_ret = np.random.binomial(nDD, p_ret)
+            nLL_ret = rng.binomial(nLL, p_ret)
+            nDD_ret = rng.binomial(nDD, p_ret)
             nLL = nLL_ret + nLL_new
             nDD = nDD_ret + nDD_new
             if abs(nLL - nDD) > 0.6 * (nLL + nDD):
@@ -850,6 +847,200 @@ def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
         if nLL > nDD:
             wins += 1
     return wins / n_runs
+
+
+def _hb2_mc_full_cycle(N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g,
+                       n_cycles, n_runs, seed):
+    """End-to-end molecule-by-molecule MC of the mass-balanced catalyst-retaining
+    two-compartment cycle (using unbiased NumPy Generator.binomial inside Numba)."""
+    return _hb2_mc_full_cycle_kernel(
+        np.random.default_rng(seed), N_mon, N_dim, k1b_C, k2b_C, k_bg, R, tau_eff, chi, g, n_cycles, n_runs
+    )
+
+
+@njit(cache=False)
+def _hb2_mc_full_cycle_krac_kernel(rng, N_mon, N_dim, k1b_C, k2b_C, k_bg, k_rac, R, tau_eff, chi, g,
+                                   n_cycles, n_runs, init_ee=0.0):
+    gamma0 = k_bg + 0.5 * (k1b_C + k2b_C)
+    t1 = tau_eff / gamma0
+    f = chi * N_mon * math.exp(-tau_eff) / (2.0 * (1.0 + R) * N_dim)
+    p_ret = 1.0 - f
+    wins = 0
+    ee_end_sum = 0.0
+    nLL0 = int(round(0.5 * (1.0 + init_ee) * N_dim))
+    nDD0 = N_dim - nLL0
+    for _ in range(n_runs):
+        nLL = nLL0
+        nDD = nDD0
+        for _cyc in range(n_cycles):
+            tot_dim = nLL + nDD
+            if tot_dim <= 0:
+                break
+            frac_LL = nLL / tot_dim
+            frac_DD = nDD / tot_dim
+            gamL = (1.0 - g) * (k_bg + k1b_C * frac_LL + k2b_C * frac_DD)
+            gamD = (k_bg + k2b_C * frac_LL + k1b_C * frac_DD)
+            gam_bar = 0.5 * (gamL + gamD)
+            dgam = 0.5 * (gamD - gamL)
+            mu = math.hypot(dgam, k_rac)
+            if mu * t1 < 1e-12:
+                pL = 0.5 * math.exp(-gamL * t1)
+                pD = 0.5 * math.exp(-gamD * t1)
+            else:
+                e_plus = math.exp(-(gam_bar + k_rac - mu) * t1)
+                e_m2 = math.exp(-2.0 * mu * t1)
+                aL = (k_rac + dgam) / mu
+                aD = (k_rac - dgam) / mu
+                pL = 0.25 * e_plus * ((1.0 + aL) + e_m2 * (1.0 - aL))
+                pD = 0.25 * e_plus * ((1.0 + aD) + e_m2 * (1.0 - aD))
+            nL = rng.binomial(N_mon, pL)
+            pD_cond = pD / (1.0 - pL) if pL < 1.0 else 0.0
+            if pD_cond > 1.0:
+                pD_cond = 1.0
+            nD = rng.binomial(N_mon - nL, pD_cond)
+            n_rem = int(round((1.0 - chi) * (nL + nD)))
+            nLL_new = 0
+            nDD_new = 0
+            while nL + nD > n_rem and nL + nD >= 2:
+                wLL = 0.5 * nL * (nL - 1)
+                wDD = 0.5 * nD * (nD - 1)
+                whet = R * nL * nD
+                wtot = wLL + wDD + whet
+                if wtot <= 0.0:
+                    break
+                u = rng.random() * wtot
+                if u < wLL:
+                    nL -= 2
+                    nLL_new += 1
+                elif u < wLL + wDD:
+                    nD -= 2
+                    nDD_new += 1
+                else:
+                    nL -= 1
+                    nD -= 1
+            nLL_ret = rng.binomial(nLL, p_ret)
+            nDD_ret = rng.binomial(nDD, p_ret)
+            nLL = nLL_ret + nLL_new
+            nDD = nDD_ret + nDD_new
+            if init_ee == 0.0 and abs(nLL - nDD) > 0.6 * (nLL + nDD):
+                break
+        if nLL > nDD:
+            wins += 1
+        if nLL + nDD > 0:
+            ee_end_sum += (nLL - nDD) / (nLL + nDD)
+    return wins / n_runs, ee_end_sum / n_runs
+
+
+def _hb2_mc_full_cycle_krac(N_mon, N_dim, k1b_C, k2b_C, k_bg, k_rac, R, tau_eff, chi, g,
+                            n_cycles, n_runs, seed, init_ee=0.0):
+    """End-to-end molecule-by-molecule MC of the mass-balanced catalyst-retaining cycle
+    WITH exact Compartment 1 monomer racemization k_rac >= 0 (2-state CTMC survival/flip
+    probabilities pL, pD in overflow-safe form; unbiased NumPy Generator.binomial)."""
+    return _hb2_mc_full_cycle_krac_kernel(
+        np.random.default_rng(seed), N_mon, N_dim, k1b_C, k2b_C, k_bg, k_rac, R, tau_eff, chi, g,
+        n_cycles, n_runs, init_ee
+    )
+
+
+@njit(cache=False)
+def _hb2_rev_comp1_ssa_kernel(rng, N_mon, N_dim, kb_bg_v, kb_1_v, kb_2_v, PL0_v, K_rac_v,
+                              k_rem_v, t1_v, R_v, chi_v, n_cycles, n_runs, init_ee):
+    """Exact discrete-molecule Gillespie SSA of mechanistic reversible Compartment 1
+    (L/D + PL <-> pyr + PM from pyr(0)=PM(0)=0, optional in-situ pyr sink k_rem) coupled
+    to Compartment 2 stochastic pairing and mass-balanced catalyst retention."""
+    Omega = N_mon / 0.10
+    ee_sum = 0.0
+    ee_sq = 0.0
+    nLL_init = int(round(0.5 * N_dim * (1.0 + init_ee)))
+    for _ in range(n_runs):
+        nLL = nLL_init
+        nDD = N_dim - nLL
+        for _c in range(n_cycles):
+            n_cur = nLL + nDD
+            if n_cur <= 0:
+                break
+            LL_c = 0.10 * (nLL / n_cur)
+            DD_c = 0.10 * (nDD / n_cur)
+            kLb = kb_bg_v + kb_1_v * LL_c + kb_2_v * DD_c
+            kDb = kb_bg_v + kb_2_v * LL_c + kb_1_v * DD_c
+            rLb = kLb * PL0_v
+            rDb = kDb * PL0_v
+            cLf = (kLb / (2.0 * K_rac_v)) / Omega
+            cDf = (kDb / (2.0 * K_rac_v)) / Omega
+            nL = rng.binomial(N_mon, 0.5)
+            nD = N_mon - nL
+            n_pyr = 0
+            n_PM = 0
+            t = 0.0
+            while t < t1_v:
+                a1 = rLb * nL
+                a2 = rDb * nD
+                a3 = cLf * n_pyr * n_PM
+                a4 = cDf * n_pyr * n_PM
+                a5 = k_rem_v * n_pyr
+                atot = a1 + a2 + a3 + a4 + a5
+                if atot <= 0.0:
+                    break
+                u1 = rng.random()
+                if u1 <= 0.0:
+                    u1 = 1e-16
+                dt = -math.log(u1) / atot
+                if t + dt >= t1_v:
+                    break
+                t += dt
+                u2 = rng.random() * atot
+                if u2 < a1:
+                    nL -= 1; n_pyr += 1; n_PM += 1
+                elif u2 < a1 + a2:
+                    nD -= 1; n_pyr += 1; n_PM += 1
+                elif u2 < a1 + a2 + a3:
+                    nL += 1; n_pyr -= 1; n_PM -= 1
+                elif u2 < a1 + a2 + a3 + a4:
+                    nD += 1; n_pyr -= 1; n_PM -= 1
+                else:
+                    n_pyr -= 1
+            n_surv = nL + nD
+            n_pairs = int(round(0.5 * chi_v * n_surv))
+            new_LL = 0
+            new_DD = 0
+            for _p in range(n_pairs):
+                if nL + nD < 2:
+                    break
+                wLL = 0.5 * nL * (nL - 1)
+                wDD = 0.5 * nD * (nD - 1)
+                wLD = R_v * nL * nD
+                wtot = wLL + wDD + wLD
+                if wtot <= 0.0:
+                    break
+                u = rng.random() * wtot
+                if u < wLL:
+                    nL -= 2; new_LL += 1
+                elif u < wLL + wDD:
+                    nD -= 2; new_DD += 1
+                else:
+                    nL -= 1; nD -= 1
+            n_new = new_LL + new_DD
+            n_ret = N_dim - n_new
+            if n_ret <= 0:
+                nLL = new_LL; nDD = new_DD
+            else:
+                p_ret = min(1.0, n_ret / n_cur)
+                nLL = rng.binomial(nLL, p_ret) + new_LL
+                nDD = rng.binomial(nDD, p_ret) + new_DD
+        ee = (nLL - nDD) / (nLL + nDD)
+        ee_sum += ee
+        ee_sq += ee * ee
+    mean = ee_sum / n_runs
+    se = math.sqrt(max(0.0, ee_sq / n_runs - mean * mean) / n_runs)
+    return mean, se
+
+
+def _hb2_rev_comp1_ssa(N_mon, N_dim, kb_bg_v, kb_1_v, kb_2_v, PL0_v, K_rac_v, k_rem_v,
+                       t1_v, R_v, chi_v, n_cycles, n_runs, init_ee, seed):
+    return _hb2_rev_comp1_ssa_kernel(
+        np.random.default_rng(seed), N_mon, N_dim, kb_bg_v, kb_1_v, kb_2_v, PL0_v, K_rac_v,
+        k_rem_v, t1_v, R_v, chi_v, n_cycles, n_runs, init_ee
+    )
 
 
 @njit(cache=False)
@@ -1448,6 +1639,362 @@ def run_hb_analysis():
                                   se=math.sqrt(p_mc * (1.0 - p_mc) / nr),
                                   p_theory=float(norm.cdf(1.0))))
 
+    # 3t. Measured Yu (2024) catalyst-system racemization audit (k_rac_cat = 1.514e-5 s^-1)
+    from scipy.linalg import expm
+    from scipy.optimize import fsolve
+    kr_yu = yu["k_rac_cat"]
+    ks_sed = st["k_Ala_sed_s"]
+
+    measured_krac_cat_cases = []
+    for cat_name, cat in [("LL-Pro-Pro", pp), ("LL-Pro-Val", pv)]:
+        for chi_val in [1.0, 0.94]:
+            for R_val, kh in [(1.27, khomo_25), (2.13, khomo_5), (3.0, khomo_5), (4.0, khomo_5)]:
+                for kdim_lbl, kdim_val in [("sed_Ala", ks_sed), ("zero", 0.0), ("k_rac_cat", kr_yu)]:
+                    r_m = ct.hb_2comp_exact_cycle(
+                        0.10, 0.10, cat["k1b"], cat["k2b"], yu["k_bg"], kh, R_val, 1.0,
+                        k_rac=kr_yu, k_rac_dim=kdim_val, chi=chi_val, g=g10_ref,
+                    )
+                    measured_krac_cat_cases.append(dict(
+                        catalyst=cat_name, chi=chi_val, R=R_val, k_rac_dim_mode=kdim_lbl,
+                        k_rac_mon=kr_yu, k_rac_dim=kdim_val,
+                        f=r_m["f"], F_prime=r_m["F_prime"], G_prime=r_m["G_prime"],
+                        rho_raw=r_m["rho_raw"], rho=r_m["rho"], amplifies=r_m["amplifies"],
+                        Vmin_L=r_m.get("Vmin_L"),
+                        t_sat_yr=(r_m["t_sat_s"] / ct.YR_S) if r_m["amplifies"] else None,
+                        D_req_m2_s=r_m.get("D_req_m2_s"),
+                    ))
+
+    # Exact tau_eff -> infinity upper bound at k_rac = k_rac_cat (LL-Pro-Pro, C_dim=0.10 M)
+    Fp_max_yu = 0.5 * (pp["k2b"] - pp["k1b"]) * 0.10 / (2.0 * kr_yu)
+    tau_inf_bounds = []
+    for chi_val in [1.0, 0.94]:
+        s_v = 1.0 - chi_val
+        for R_val in [1.27, 2.13, 3.0, 4.0]:
+            Gp_v = (1.0 + R_val) * (1.0 - (s_v ** (2.0 / (1.0 + R_val)) if s_v > 0.0 else 0.0)) / chi_val
+            tau_inf_bounds.append(dict(chi=chi_val, R=R_val, F_prime_max=Fp_max_yu,
+                                       G_prime=Gp_v, rho_raw_max=Gp_v * Fp_max_yu))
+    tau_sweep_yu_R127 = []
+    for chi_val in [1.0, 0.94]:
+        for tau_v in [0.5, 1.0, 2.0, 5.0, 10.0]:
+            r_t = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                          1.27, tau_v, k_rac=kr_yu, k_rac_dim=ks_sed, chi=chi_val)
+            tau_sweep_yu_R127.append(dict(chi=chi_val, tau_eff=tau_v, f=r_t["f"],
+                                          F_prime=r_t["F_prime"], rho_raw=r_t["rho_raw"],
+                                          rho=r_t["rho"], amplifies=r_t["amplifies"]))
+
+    # Coupled-ODE deconvolution of Yu (2024) Table 2 (23% conv, 15% ee at 6 h) WITH constant k_rac_cat
+    t6_s = 6.0 * 3600.0
+    def _res_deconv(v):
+        k1b_d, k2b_d = v
+        kL_d = yu["k_bg"] + 0.10 * k1b_d
+        kD_d = yu["k_bg"] + 0.10 * k2b_d
+        M_d = np.array([[-(kL_d + kr_yu), kr_yu], [kr_yu, -(kD_d + kr_yu)]])
+        y_d = expm(M_d * t6_s) @ np.array([0.5, 0.5])
+        return [(1.0 - (y_d[0] + y_d[1])) - 0.23, ((y_d[0] - y_d[1]) / (y_d[0] + y_d[1])) - 0.15]
+    k1b_dec, k2b_dec = [float(x) for x in fsolve(_res_deconv, [1.0e-5, 2.0e-4])]
+    Fp_max_dec = 0.5 * (k2b_dec - k1b_dec) * 0.10 / (2.0 * kr_yu)
+    deconv_rows = []
+    for chi_val in [1.0, 0.94]:
+        for R_val, kh in [(1.27, khomo_25), (2.13, khomo_5), (3.0, khomo_5), (4.0, khomo_5)]:
+            r_dc = ct.hb_2comp_exact_cycle(0.10, 0.10, k1b_dec, k2b_dec, yu["k_bg"], kh, R_val, 1.0,
+                                           k_rac=kr_yu, k_rac_dim=ks_sed, chi=chi_val, g=g10_ref)
+            deconv_rows.append(dict(chi=chi_val, R=R_val, rho=r_dc["rho"], rho_raw=r_dc["rho_raw"],
+                                    rho_raw_max_tau_inf=r_dc["G_prime"] * Fp_max_dec,
+                                    amplifies=r_dc["amplifies"], Vmin_L=r_dc.get("Vmin_L")))
+    table2_deconvolution = dict(k1b=k1b_dec, k2b=k2b_dec, s_cat=k2b_dec / k1b_dec,
+                                F_prime_max=Fp_max_dec, rows=deconv_rows)
+
+    # Exact monomer-racemization cutoffs WITH retained dimer at sediment Ala (2.30e-11 s^-1)
+    cutoffs_with_sed_dim = {}
+    for cat_name, cat in [("LL-Pro-Pro", pp), ("LL-Pro-Val", pv)]:
+        cutoffs_with_sed_dim[cat_name] = {}
+        for chi_val in [1.0, 0.94]:
+            cutoffs_with_sed_dim[cat_name][f"chi_{chi_val:.2f}"] = {}
+            for R_val, kh in [(1.27, khomo_25), (2.13, khomo_5), (3.0, khomo_5), (4.0, khomo_5)]:
+                r_low = ct.hb_2comp_exact_cycle(0.10, 0.10, cat["k1b"], cat["k2b"], yu["k_bg"], kh,
+                                                R_val, 1.0, k_rac=ks_sed, k_rac_dim=ks_sed, chi=chi_val)
+                if not r_low["amplifies"]:
+                    cutoffs_with_sed_dim[cat_name][f"chi_{chi_val:.2f}"][f"R={R_val}"] = dict(
+                        k_mon_max=None, suppression_factor_vs_yu=None, amplifies_at_sed_Ala=False
+                    )
+                else:
+                    def _f_ms(lr):
+                        return ct.hb_2comp_exact_cycle(0.10, 0.10, cat["k1b"], cat["k2b"], yu["k_bg"], kh,
+                                                        R_val, 1.0, k_rac=10**lr, k_rac_dim=ks_sed,
+                                                        chi=chi_val)["rho"] - 1.0
+                    km = float(10 ** brentq(_f_ms, -12.0, -3.0))
+                    cutoffs_with_sed_dim[cat_name][f"chi_{chi_val:.2f}"][f"R={R_val}"] = dict(
+                        k_mon_max=km, suppression_factor_vs_yu=kr_yu / km, amplifies_at_sed_Ala=True
+                    )
+
+    # Intermediate monomer-racemization suppression table at R=1.27, tau_eff=1.0, g=4.034e-14
+    suppression_sweep_R127 = []
+    for chi_val in [1.0, 0.94]:
+        for lbl_k, kr_v in [("sed_Ala", ks_sed), ("1e-7", 1e-7), ("5e-7", 5e-7),
+                            ("1e-6", 1e-6), ("2e-6", 2e-6), ("2.5e-6", 2.5e-6),
+                            ("Yu_PL_PP", kr_yu)]:
+            r_s = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                          1.27, 1.0, k_rac=kr_v, k_rac_dim=ks_sed, chi=chi_val,
+                                          g=g10_ref, include_bleed_noise=True)
+            r_s_nb = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                             1.27, 1.0, k_rac=kr_v, k_rac_dim=ks_sed, chi=chi_val,
+                                             g=g10_ref, include_bleed_noise=False)
+            suppression_sweep_R127.append(dict(
+                chi=chi_val, label=lbl_k, k_rac_mon=kr_v, k_rac_dim=ks_sed,
+                rho=r_s["rho"], rho_raw=r_s["rho_raw"], amplifies=r_s["amplifies"],
+                Vmin_L=r_s.get("Vmin_L"), Vmin_no_bleed_L=r_s_nb.get("Vmin_L"),
+                t_sat_yr=(r_s["t_sat_s"] / ct.YR_S) if r_s["amplifies"] else None,
+                Vmax_mol_L=r_s.get("Vmax_mix_L"), D_req_m2_s=r_s.get("D_req_m2_s"),
+                snr_th_LL=r_s.get("snr_th_LL_at_Vmin"), dT_cool_K=r_s.get("dT_cool_K"),
+            ))
+
+    # C_dim scaling at R=1.27 under fixed vs catalyst-proportional k_rac_cat
+    C_dim_scaling_yu = {}
+    for chi_val in [1.0, 0.94]:
+        def _f_cd_fix(cd):
+            return ct.hb_2comp_exact_cycle(0.10, cd, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                            1.27, 1.0, k_rac=kr_yu, k_rac_dim=ks_sed, chi=chi_val)["rho"] - 1.0
+        cd_fix = float(brentq(_f_cd_fix, 0.10, 5.0))
+        rho_prop_05 = ct.hb_2comp_exact_cycle(0.10, 0.50, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                              1.27, 1.0, k_rac=kr_yu * 5.0, k_rac_dim=ks_sed, chi=chi_val)["rho"]
+        rho_prop_50 = ct.hb_2comp_exact_cycle(0.10, 5.00, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                              1.27, 1.0, k_rac=kr_yu * 50.0, k_rac_dim=ks_sed, chi=chi_val)["rho"]
+        C_dim_scaling_yu[f"chi_{chi_val:.2f}"] = dict(
+            C_dim_min_fixed_krac_M=cd_fix,
+            rho_prop_krac_at_0p5M=rho_prop_05,
+            rho_prop_krac_at_5p0M=rho_prop_50,
+        )
+
+    # End-to-end molecule-by-molecule MC verification WITH monomer racemization k_rac > 0
+    r_k1e6 = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                     1.27, 1.0, k_rac=1.0e-6, k_rac_dim=0.0, chi=0.94, g=1.0)
+    N_mk = 2000
+    sig_Nk = r_k1e6["sig_cyc_unit"] * math.sqrt(0.10 / N_mk)
+    mc_krac_amplifying = []
+    for idx, snr_t in enumerate([0.5, 1.0, 2.0]):
+        g_t = snr_t * sig_Nk / (r_k1e6["beta_cyc"] * math.sqrt((r_k1e6["rho"] + 1.0) / (r_k1e6["rho"] - 1.0)))
+        p_mc, _ = _hb2_mc_full_cycle_krac(N_mk, N_mk, k1b_C, k2b_C, yu["k_bg"], 1.0e-6, 1.27, 1.0,
+                                          0.94, g_t, 450, 2000, 9600 + idx, 0.0)
+        mc_krac_amplifying.append(dict(
+            k_rac_mon=1.0e-6, chi=0.94, N_mol=N_mk, n_runs=2000, snr_target=snr_t,
+            g_test=g_t, rho=r_k1e6["rho"], p_mc=p_mc,
+            se=math.sqrt(p_mc * (1.0 - p_mc) / 2000.0), p_th=float(norm.cdf(snr_t)),
+        ))
+
+    mc_krac_decay = []
+    for chi_val in [1.0, 0.94]:
+        r_dec = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                        1.27, 1.0, k_rac=kr_yu, k_rac_dim=0.0, chi=chi_val, g=0.0)
+        _, ee_end = _hb2_mc_full_cycle_krac(4000, 4000, k1b_C, k2b_C, yu["k_bg"], kr_yu, 1.27, 1.0,
+                                            chi_val, 0.0, 25, 2000, 9700 + int(100 * chi_val), 0.20)
+        mc_krac_decay.append(dict(
+            k_rac_mon=kr_yu, chi=chi_val, N_mol=4000, n_cycles=25, n_runs=2000, init_ee=0.20,
+            rho=r_dec["rho"], ee_mc_end=ee_end, ee_linear_theory=0.20 * (r_dec["rho"] ** 25),
+        ))
+
+    # Mechanistic reversible Compartment 1 ODE (L/D + PL <-> pyr + PM, starting from pyr(0)=PM(0)=0):
+    # Quantifies in-situ pyr + PM back-reaction even under perfect inter-compartment separation
+    # and zero direct aldimine-ketimine racemization.
+    from scipy.optimize import minimize_scalar
+    PL0_rev = 0.10
+    kb_bg_rev, kb_1_rev, kb_2_rev = yu["k_bg"] / PL0_rev, pp["k1b"] / PL0_rev, pp["k2b"] / PL0_rev
+    t1_rev = 1.0 / gam0_25
+
+    def _sim_comp1_rev(eps_d_v, K_rac_v, k_rem_v=0.0, L0_v=0.05, D0_v=0.05,
+                       pyr0_v=0.0, PM0_v=0.0, PL_init=0.10, const_PL=True, t_end_v=t1_rev,
+                       k_rem_PM_v=0.0, k_scav_v=0.0):
+        LL_v = 0.5 * 0.10 * (1.0 + eps_d_v)
+        DD_v = 0.5 * 0.10 * (1.0 - eps_d_v)
+        kLb_v = kb_bg_rev + kb_1_rev * LL_v + kb_2_rev * DD_v
+        kDb_v = kb_bg_rev + kb_2_rev * LL_v + kb_1_rev * DD_v
+        kLf_v = kLb_v / (2.0 * K_rac_v)
+        kDf_v = kDb_v / (2.0 * K_rac_v)
+        def _rhs(_t, y):
+            L_c, D_c, PL_c, pyr_c, PM_c = y
+            rL_c = kLb_v * L_c * PL_c - kLf_v * pyr_c * PM_c
+            rD_c = kDb_v * D_c * PL_c - kDf_v * pyr_c * PM_c
+            r_sc = k_scav_v * PL_c * PM_c
+            dPL_c = 0.0 if const_PL else -(rL_c + rD_c) - r_sc
+            return [-rL_c, -rD_c, dPL_c, (rL_c + rD_c) - k_rem_v * pyr_c,
+                    (rL_c + rD_c) - k_rem_PM_v * PM_c - r_sc]
+        sol_r = solve_ivp(_rhs, (0.0, t_end_v), [L0_v, D0_v, PL_init, pyr0_v, PM0_v], rtol=1e-11, atol=1e-14)
+        return [float(x) for x in sol_r.y[:, -1]]
+
+    eps_lin_r = 1e-4
+    Gp94_127 = 2.27 * (1.0 - 0.06 ** (2.0 / 2.27)) / 0.94
+    rev_comp1_constPL = []
+    for K_rac_v in [0.1, 0.25, 0.5, 1.0, 2.0, 4.0, 10.0]:
+        L1_r, D1_r, _, _, _ = _sim_comp1_rev(eps_lin_r, K_rac_v, const_PL=True)
+        Cs_r = L1_r + D1_r
+        Fp_r = ((L1_r - D1_r) / Cs_r) / eps_lin_r
+        f100_r = Cs_r / (2.0 * 2.27 * 0.10)
+        f94_r = 0.94 * f100_r
+        # Exact peak F'(0) across t in [0.1*t1, 10*t1] via bounded scalar optimization in log(t/t1)
+        def _neg_Fp(log_m):
+            Lt_r, Dt_r, _, _, _ = _sim_comp1_rev(eps_lin_r, K_rac_v, const_PL=True, t_end_v=math.exp(log_m) * t1_rev)
+            return -(((Lt_r - Dt_r) / (Lt_r + Dt_r)) / eps_lin_r)
+        opt_pk = minimize_scalar(_neg_Fp, bounds=(math.log(0.1), math.log(10.0)), method="bounded", options={"xatol": 1e-4})
+        Fp_pk = float(-opt_pk.fun)
+        rev_comp1_constPL.append(dict(
+            K_rac=K_rac_v, C_surv_M=Cs_r, F_prime_t1=Fp_r,
+            rho_100=(1.0 - f100_r) + f100_r * 2.27 * Fp_r,
+            rho_94=(1.0 - f94_r) + f94_r * Gp94_127 * Fp_r,
+            t_peak_over_t1=float(math.exp(opt_pk.x)),
+            F_prime_peak=Fp_pk,
+            rho_raw_max_100=2.27 * Fp_pk, rho_raw_max_94=Gp94_127 * Fp_pk,
+        ))
+    # Critical K_rac for rho > 1 at t1 = 1/gam0 (const PL) and required in-situ pyr (or dual pyr+PM) sink at K_rac = 1.0
+    K_rac_crit_constPL = {}
+    k_rem_min_K1 = {}
+    k_rem_dual_min_K1 = {}
+    for chi_lbl, Gp_c in [("chi_1.00", 2.27), ("chi_0.94", Gp94_127)]:
+        def _f_Kcrit(lK):
+            L1_c, D1_c, _, _, _ = _sim_comp1_rev(eps_lin_r, 10.0 ** lK, const_PL=True)
+            return Gp_c * (((L1_c - D1_c) / (L1_c + D1_c)) / eps_lin_r) - 1.0
+        K_rac_crit_constPL[chi_lbl] = float(10.0 ** brentq(_f_Kcrit, -0.5, 2.0))
+        def _f_krem(lk):
+            L1_c, D1_c, _, _, _ = _sim_comp1_rev(eps_lin_r, 1.0, k_rem_v=10.0 ** lk, const_PL=True)
+            return Gp_c * (((L1_c - D1_c) / (L1_c + D1_c)) / eps_lin_r) - 1.0
+        kr_m = float(10.0 ** brentq(_f_krem, -8.0, -2.0))
+        k_rem_min_K1[chi_lbl] = dict(k_rem_s=kr_m, ratio_to_gam0=kr_m / gam0_25, t_half_h=math.log(2.0) / kr_m / 3600.0)
+        def _f_krem_dual(lk):
+            kv = 10.0 ** lk
+            L1_c, D1_c, _, _, _ = _sim_comp1_rev(eps_lin_r, 1.0, k_rem_v=kv, k_rem_PM_v=kv, const_PL=True)
+            return Gp_c * (((L1_c - D1_c) / (L1_c + D1_c)) / eps_lin_r) - 1.0
+        kr_d = float(10.0 ** brentq(_f_krem_dual, -8.0, -2.0))
+        k_rem_dual_min_K1[chi_lbl] = dict(k_rem_s=kr_d, ratio_to_gam0=kr_d / gam0_25, t_half_h=math.log(2.0) / kr_d / 3600.0)
+    # Stoichiometric PL (100 mM PL consumed with Ala) irreversible upper limit at t1=1/gam0
+    Ls_inf, Ds_inf, _, _, _ = _sim_comp1_rev(eps_lin_r, 1e6, const_PL=False)
+    Fp_stoich_inf = ((Ls_inf - Ds_inf) / (Ls_inf + Ds_inf)) / eps_lin_r
+    # Sacrificial PL + PM -> C scavenging (finite PL_init) at K_rac = 1.0, t1 = 1/gam0
+    sacrificial_PL_PM_scav = []
+    for PL_i in [0.10, 0.15, 0.20]:
+        for k_sc in [0.0, 1.0e-4, 1.0e-3, 1.0e-2]:
+            Ls_c, Ds_c, PL_e, _, _ = _sim_comp1_rev(eps_lin_r, 1.0, PL_init=PL_i, const_PL=False, k_scav_v=k_sc)
+            Fp_sc = ((Ls_c - Ds_c) / (Ls_c + Ds_c)) / eps_lin_r
+            sacrificial_PL_PM_scav.append(dict(
+                PL0_M=PL_i, k_scav_M1s1=k_sc, C_surv_M=Ls_c + Ds_c, PL_end_M=PL_e,
+                rho_raw_100=2.27 * Fp_sc, rho_raw_94=Gp94_127 * Fp_sc,
+            ))
+    # Exact discrete-molecule Gillespie SSA verification of reversible Comp 1 + Comp 2 + bleed (25 cycles)
+    def _comp2_exact_nl_ode(L0_n, D0_n, R_n, chi_n):
+        u_tgt = (1e-7 if chi_n >= 1.0 else (1.0 - chi_n)) * (L0_n + D0_n)
+        def _rhs2(_t, y):
+            L2, D2, LL2, DD2 = y
+            rLL, rDD, rLD = 0.5 * L2 * L2, 0.5 * D2 * D2, R_n * L2 * D2
+            return [-2.0 * rLL - rLD, -2.0 * rDD - rLD, rLL, rDD]
+        def _ev2(_t, y):
+            return (y[0] + y[1]) - u_tgt
+        _ev2.terminal = True
+        _ev2.direction = -1
+        sol2 = solve_ivp(_rhs2, (0.0, 1e8), [L0_n, D0_n, 0.0, 0.0], events=_ev2, rtol=1e-11, atol=1e-14)
+        return float(sol2.y[2, -1]), float(sol2.y[3, -1])
+
+    rev_comp1_gillespie_ssa = []
+    for lbl_s, chi_s, krem_s, seed_s in [
+        ("K1_no_sink_chi1.00", 1.0, 0.0, 7800),
+        ("K1_no_sink_chi0.94", 0.94, 0.0, 7794),
+        ("K1_sink6e-5_chi1.00", 1.0, 6.0e-5, 8800),
+        ("K1_sink6e-5_chi0.94", 0.94, 6.0e-5, 8794),
+    ]:
+        LL_p, DD_p = 0.05 * 1.20, 0.05 * 0.80
+        for _ in range(25):
+            eps_c = (LL_p - DD_p) / (LL_p + DD_p)
+            L1_n, D1_n, _, _, _ = _sim_comp1_rev(eps_c, 1.0, k_rem_v=krem_s, const_PL=True)
+            nLL_n, nDD_n = _comp2_exact_nl_ode(L1_n, D1_n, 1.27, chi_s)
+            f_n = (nLL_n + nDD_n) / 0.10
+            LL_p = (1.0 - f_n) * LL_p + nLL_n
+            DD_p = (1.0 - f_n) * DD_p + nDD_n
+        ee_ode_nl = (LL_p - DD_p) / (LL_p + DD_p)
+        ee_ssa_m, ee_ssa_se = _hb2_rev_comp1_ssa(2000, 2000, kb_bg_rev, kb_1_rev, kb_2_rev, PL0_rev,
+                                                 1.0, krem_s, t1_rev, 1.27, chi_s, 25, 600, 0.20, seed_s)
+        rev_comp1_gillespie_ssa.append(dict(
+            label=lbl_s, chi=chi_s, k_rem_s=krem_s, N_mol=2000, n_cycles=25, n_runs=600,
+            init_ee=0.20, ee_ssa=float(ee_ssa_m), se=float(ee_ssa_se), ee_nl_ode=float(ee_ode_nl),
+            z_score=float((ee_ssa_m - ee_ode_nl) / ee_ssa_se) if ee_ssa_se > 0 else 0.0,
+        ))
+    # 6h L-Ala ee check: pyr(0)=PM(0)=0 vs Yu Fig. 4 (50 mM each)
+    L6_0, D6_0, _, _, _ = _sim_comp1_rev(1.0, 1.0, L0_v=0.10, D0_v=0.0, const_PL=True, t_end_v=6.0 * 3600.0)
+    L6_f4, D6_f4, _, _, _ = _sim_comp1_rev(1.0, 0.25, L0_v=0.05, D0_v=0.0, pyr0_v=0.05, PM0_v=0.05,
+                                           PL_init=0.05, const_PL=False, t_end_v=6.0 * 3600.0)
+    reversible_comp1_ode = dict(
+        const_PL_sweep=rev_comp1_constPL,
+        K_rac_crit_constPL=K_rac_crit_constPL,
+        k_rem_min_at_K1=k_rem_min_K1,
+        k_rem_dual_min_at_K1=k_rem_dual_min_K1,
+        sacrificial_PL_PM_scavenging=sacrificial_PL_PM_scav,
+        rev_comp1_gillespie_ssa=rev_comp1_gillespie_ssa,
+        stoich_PL_Kinf_rho_raw_100=2.27 * Fp_stoich_inf,
+        stoich_PL_Kinf_rho_raw_94=Gp94_127 * Fp_stoich_inf,
+        ee_6h_LAla_pyr0_K1=(L6_0 - D6_0) / (L6_0 + D6_0),
+        ee_6h_Fig4_50mM_K025=(L6_f4 - D6_f4) / (L6_f4 + D6_f4),
+    )
+
+    # All four Yu (2024) Table 2 catalysts (LL-Pro-Pro, LL-Pro-Val, LL-Pro-Lys, LL-Pro-Glu)
+    all_yu_catalysts = []
+    for cname, cat_d in yu["catalysts"].items():
+        for R_val, kh in [(1.27, khomo_25), (2.13, khomo_5), (4.0, khomo_5)]:
+            r_sd = ct.hb_2comp_exact_cycle(0.10, 0.10, cat_d["k1b"], cat_d["k2b"], yu["k_bg"], kh, R_val, 1.0,
+                                           k_rac=ks_sed, k_rac_dim=ks_sed, chi=1.0)
+            r_yu = ct.hb_2comp_exact_cycle(0.10, 0.10, cat_d["k1b"], cat_d["k2b"], yu["k_bg"], kh, R_val, 1.0,
+                                           k_rac=kr_yu, k_rac_dim=ks_sed, chi=1.0)
+            all_yu_catalysts.append(dict(
+                catalyst=cname, s_raw=cat_d["s_raw"], s_cat=cat_d["s_cat"], R=R_val,
+                rho_sed_Ala=r_sd["rho"], amplifies_sed_Ala=r_sd["amplifies"],
+                rho_Yu_krac=r_yu["rho"], amplifies_Yu_krac=r_yu["amplifies"],
+            ))
+
+    # Experimental heterodimer catalytic activity from Yu (2024) Table 1 entries 1, 21, 23:
+    # none: 9.2% yield; LL-Pro-Val: 25% yield; LD-Pro-Val: 22% yield (3.4% ee L)
+    y_none_t1, y_LL_t1, y_LD_t1 = 0.092, 0.25, 0.22
+    yu_table1_ld_pro_val = dict(
+        yield_none=y_none_t1, yield_LL_PV=y_LL_t1, yield_LD_PV=y_LD_t1,
+        alpha_het_linear=(y_LD_t1 - y_none_t1) / (y_LL_t1 - y_none_t1),
+        alpha_het_first_order=(-math.log(1.0 - y_LD_t1) + math.log(1.0 - y_none_t1))
+                              / (-math.log(1.0 - y_LL_t1) + math.log(1.0 - y_none_t1)),
+    )
+
+    # Detailed-balance PVED sensitivity on monomer racemization (k_LD=(1-g)*k_rac, k_DL=k_rac)
+    db_racemization_sensitivity = []
+    for chi_val in [1.0, 0.94]:
+        for kr_v in [ks_sed, 1.0e-6, 2.0e-6, 2.5e-6]:
+            r_u = ct.hb_2comp_exact_cycle(0.10, 0.10, pp["k1b"], pp["k2b"], yu["k_bg"], khomo_25,
+                                          1.27, 1.0, k_rac=kr_v, k_rac_dim=ks_sed, chi=chi_val, g=g10_ref)
+            fac_db = 1.0 + 2.0 * kr_v / gam0_25
+            db_racemization_sensitivity.append(dict(
+                chi=chi_val, k_rac_mon=kr_v, beta_db_factor=fac_db,
+                Vmin_unbiased_L=r_u["Vmin_L"], Vmin_detailed_balance_L=r_u["Vmin_L"] / (fac_db ** 2),
+            ))
+
+    # Finite-N convergence table for molecule-by-molecule MC WITH k_rac = 1.0e-6 s^-1 (chi=0.94, SNR=1.0)
+    hb2_mc_krac_N_conv = []
+    for idx, N_m in enumerate([1000, 2000, 4000, 8000]):
+        sig_N = r_k1e6["sig_cyc_unit"] * math.sqrt(0.10 / N_m)
+        g_t = sig_N / (r_k1e6["beta_cyc"] * math.sqrt((r_k1e6["rho"] + 1.0) / (r_k1e6["rho"] - 1.0)))
+        nr = 2500 if N_m <= 4000 else 1500
+        p_mc, _ = _hb2_mc_full_cycle_krac(N_m, N_m, k1b_C, k2b_C, yu["k_bg"], 1.0e-6, 1.27, 1.0,
+                                          0.94, g_t, 500, nr, 9800 + idx, 0.0)
+        hb2_mc_krac_N_conv.append(dict(N_mol=N_m, k_rac_mon=1.0e-6, g=g_t, n_runs=nr, p_mc=p_mc,
+                                       se=math.sqrt(p_mc * (1.0 - p_mc) / nr),
+                                       p_theory=float(norm.cdf(1.0))))
+
+    yu_racemization_audit = dict(
+        k_rac_cat=kr_yu,
+        measured_krac_cat_cases=measured_krac_cat_cases,
+        tau_inf_bounds=tau_inf_bounds,
+        tau_sweep_yu_R127=tau_sweep_yu_R127,
+        table2_deconvolution=table2_deconvolution,
+        cutoffs_with_sed_dim=cutoffs_with_sed_dim,
+        suppression_sweep_R127=suppression_sweep_R127,
+        C_dim_scaling_yu=C_dim_scaling_yu,
+        mc_krac_amplifying=mc_krac_amplifying,
+        mc_krac_decay=mc_krac_decay,
+        reversible_comp1_ode=reversible_comp1_ode,
+        all_yu_catalysts=all_yu_catalysts,
+        yu_table1_ld_pro_val=yu_table1_ld_pro_val,
+        db_racemization_sensitivity=db_racemization_sensitivity,
+    )
+
     return dict(yu=yu, deng=dg, steen=st, sc_theorem=sc_theorem,
                 cstr_cases=cstr_cases, C0_min_with_bg=C0_min_with_bg,
                 f1_full_replace=f1_full_replace,
@@ -1464,7 +2011,9 @@ def run_hb_analysis():
                 temp_window_pD75=temp_window_pD75,
                 pved_pathway_audit=pved_pathway_audit,
                 seasonal_temp_swing=seasonal_temp_swing,
-                hb2_mc_N_conv=hb2_mc_N_conv)
+                hb2_mc_N_conv=hb2_mc_N_conv,
+                hb2_mc_krac_N_conv=hb2_mc_krac_N_conv,
+                yu_racemization_audit=yu_racemization_audit)
 
 
 # ---------------------------------------------------------------------------
@@ -1585,8 +2134,8 @@ def make_figures(exp1, exp2, exp3, exp4, exp5):
     fig.savefig(os.path.join(OUT_DIR, "fig3_mixing_rd_allencahn.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 4: HB 1-comp s_c universality + 2-comp racemization sweep
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.0))
+    # Fig 4: HB 1-comp s_c universality + 2-comp rho(k_rac) threshold + 2-comp V_min vs racemization
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.2))
     ax = axes[0]
     for R_val, mk in [(1.27, "o"), (2.13, "s"), (3.0, "^"), (4.0, "d")]:
         sub = [r for r in exp5["sc_theorem"] if r["R"] == R_val]
@@ -1597,32 +2146,70 @@ def make_figures(exp1, exp2, exp3, exp4, exp5):
     ax.set_xscale("log")
     ax.set_xlabel(r"Equilibrium constant $K = k_{1f}/k_{1b}$")
     ax.set_ylabel(r"Critical ratio $s_c = (k_{2b}/k_{1b})_c$")
-    ax.set_title(r"HB (2025) 1-Comp CSTR ($k_{\mathrm{bg}}=0$): $R$-Independence")
-    ax.legend(fontsize=7.5)
+    ax.set_title(r"(a) HB 1-Comp CSTR ($k_{\mathrm{bg}}=0$): $R$-Independence")
+    ax.legend(fontsize=7.0)
 
     ax = axes[1]
+    pp_fig = exp5["yu"]["catalysts"]["LL-Pro-Pro"]
+    kh25_f = exp5["deng"]["rows"]["pD7.5_25C"]["k_homo"]
+    kh5_f = exp5["deng"]["rows"]["pD9.5_5C"]["k_homo"]
+    ks_f = exp5["steen"]["k_Ala_sed_s"]
+    kr_grid = np.geomspace(1e-8, 3.5e-5, 90)
+    ax.axhspan(0.93, 1.0, color="#f8d7da", alpha=0.40, label=r"No amplification ($\rho \leq 1$)")
+    ax.axhline(1.0, color="k", ls="-", lw=1.0)
+    for R_val, kh_f, col in [(1.27, kh25_f, "#1f77b4"), (2.13, kh5_f, "#2ca02c"), (4.0, kh5_f, "#9467bd")]:
+        rhos_100 = [ct.hb_2comp_exact_cycle(0.10, 0.10, pp_fig["k1b"], pp_fig["k2b"], exp5["yu"]["k_bg"],
+                                            kh_f, R_val, 1.0, k_rac=float(kr), k_rac_dim=ks_f, chi=1.0)["rho"]
+                    for kr in kr_grid]
+        rhos_94 = [ct.hb_2comp_exact_cycle(0.10, 0.10, pp_fig["k1b"], pp_fig["k2b"], exp5["yu"]["k_bg"],
+                                           kh_f, R_val, 1.0, k_rac=float(kr), k_rac_dim=ks_f, chi=0.94)["rho"]
+                   for kr in kr_grid]
+        ax.plot(kr_grid, rhos_100, "-", color=col, lw=1.5, label=f"$R={R_val}$ ($\\chi=1.00$)")
+        ax.plot(kr_grid, rhos_94, "--", color=col, lw=1.2, alpha=0.85, label=f"$R={R_val}$ ($\\chi=0.94$)")
+    ax.axvline(exp5["yu"]["k_rac_cat"], color="#d62728", ls=":", lw=1.6,
+               label=r"Yu (2024) PL+PP ($1.51\times 10^{-5}$)")
+    # Mark R=1.27 failure directly
+    ax.scatter([exp5["yu"]["k_rac_cat"]], [0.9576], color="#d62728", s=45, zorder=6)
+    ax.annotate(r"$R=1.27$: $\rho=0.958\text{–}0.959$", xy=(exp5["yu"]["k_rac_cat"], 0.9576),
+                xytext=(1.0e-6, 0.947), fontsize=7.0, color="#a00000",
+                arrowprops=dict(arrowstyle="->", color="#a00000", lw=0.9))
+    ax.set_xscale("log")
+    ax.set_xlim(1e-8, 3.5e-5)
+    ax.set_ylim(0.942, 1.072)
+    ax.set_xlabel(r"Monomer racemization $k_{\mathrm{rac,mon}}$ (s$^{-1}$)")
+    ax.set_ylabel(r"Per-cycle multiplier $\rho$")
+    ax.set_title(r"(b) HB 2-Comp Multiplier $\rho$ vs $k_{\mathrm{rac,mon}}$")
+    ax.legend(fontsize=5.8, loc="lower left", ncol=1, framealpha=0.92)
+
+    ax = axes[2]
+    k_cut_100 = exp5["yu_racemization_audit"]["cutoffs_with_sed_dim"]["LL-Pro-Pro"]["chi_1.00"]["R=1.27"]["k_mon_max"]
+    k_cut_94 = exp5["yu_racemization_audit"]["cutoffs_with_sed_dim"]["LL-Pro-Pro"]["chi_0.94"]["R=1.27"]["k_mon_max"]
+    ax.axvspan(k_cut_100, 4e-5, color="#f8d7da", alpha=0.40, label=r"$R=1.27$ no amp. ($>3.0\times 10^{-6}$)")
     for R_val, col in [(1.27, "#1f77b4"), (2.13, "#2ca02c")]:
         sub_m = [r for r in exp5["rac_sweep"] if r["mode"] == "monomer_only" and r["R"] == R_val and r["amplifies"]]
         sub_b = [r for r in exp5["rac_sweep"] if r["mode"] == "monomer_and_dimer" and r["R"] == R_val and r["amplifies"]]
-        ax.plot([r["k_rac"] for r in sub_m], [r["Vmin_L"] for r in sub_m], "o-", color=col, ms=3.5,
+        ax.plot([r["k_rac"] for r in sub_m], [r["Vmin_L"] for r in sub_m], "o-", color=col, ms=3.2,
                 label=f"Monomer only, $R={R_val}$")
-        ax.plot([r["k_rac"] for r in sub_b], [r["Vmin_L"] for r in sub_b], "s--", color=col, ms=3.5, alpha=0.8,
+        ax.plot([r["k_rac"] for r in sub_b], [r["Vmin_L"] for r in sub_b], "s--", color=col, ms=3.2, alpha=0.8,
                 label=f"Monomer+dimer, $R={R_val}$")
     ax.axvline(exp5["steen"]["k_Glx_aq_s"], color="gray", ls="--", lw=1.0, label="Free aq. Glx (25°C)")
     ax.axvline(exp5["steen"]["k_Ala_sed_s"], color="orange", ls="--", lw=1.0, label="Sediment Ala (25°C)")
-    ax.axvline(exp5["yu"]["k_rac_cat"], color="#d62728", ls=":", lw=1.2, label="Yu (2024) PL+PP")
+    ax.axvline(k_cut_94, color="#17becf", ls="-.", lw=1.0, label=r"$\chi=0.94$ cutoff ($2.66\times 10^{-6}$)")
+    ax.axvline(exp5["yu"]["k_rac_cat"], color="#d62728", ls=":", lw=1.5,
+               label=r"Yu (2024) PL+PP ($1.51\times 10^{-5}$)")
     ax.set_xscale("log")
     ax.set_yscale("log")
+    ax.set_xlim(1e-14, 3.5e-5)
     ax.set_xlabel(r"Racemization rate constant $k_{\mathrm{rac}}$ (s$^{-1}$)")
-    ax.set_ylabel(r"Shot-noise $V_{\min}$ (L) for 99% ($g=4\times10^{-14}$)")
-    ax.set_title(r"Mass-Balanced HB 2-Comp (+$k_{\mathrm{bg}}$) vs Racemization")
-    ax.legend(fontsize=6.5, loc="lower left")
+    ax.set_ylabel(r"Conditional $V_{\min}$ (L) for 99% ($g=4\times10^{-14}$)")
+    ax.set_title(r"(c) Conditional $V_{\min}$ (Below Cutoff)")
+    ax.legend(fontsize=5.9, loc="lower left")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_hb_and_soai_phase.png"), dpi=160)
     plt.close(fig)
 
     # Fig 5: Master Feasibility Window (Volume vs Duration / Timescale) across ALL networks!
-    fig, ax = plt.subplots(figsize=(11.4, 5.2))
+    fig, ax = plt.subplots(figsize=(11.6, 5.4))
     t_grid_s = np.geomspace(1e1, 1e14, 400)
     V_max_mol = 1e3 * (8 * math.pi * ct.D_MOL_WATER * t_grid_s) ** 1.5
     V_max_turb6 = 1e3 * (8 * math.pi * 1e-6 * t_grid_s) ** 1.5
@@ -1653,11 +2240,11 @@ def make_figures(exp1, exp2, exp3, exp4, exp5):
     hb1a = [c["result"] for c in exp5["cstr_cases"] if c["label"] == "PP_Deng25_nobg_K1e-4_0.1M_AlaPVED"][0]
     ax.scatter([hb1a["t_sat_s"] / ct.YR_S], [hb1a["Vmin_L"]], s=95, marker="s", facecolors="none", edgecolors="#2ca02c", lw=1.8, zorder=5,
                label=r"HB 1-comp ($k_{\mathrm{bg}}=0$, Ala PVED)")
-    # Mass-balanced HB 2-comp with measured k_bg (R=1.27, 25C, chi=1.0 & 0.94; R=2.13, 5C, chi=1.0)
+    # Mass-balanced HB 2-comp with measured k_bg (conditional on suppressed k_rac < 2.7-3.0e-6 s^-1)
     for R_lbl, chi_v, mk, col, desc in [
-        ("Deng25C_R1.27", 1.0, "o", "#1f77b4", r"Mass-bal. HB 2-comp ($R=1.27, \chi=1.0, 10^{-10}$)"),
-        ("Deng25C_R1.27", 0.94, "v", "#17becf", r"Mass-bal. HB 2-comp ($R=1.27, \chi=0.94, 10^{-10}$)"),
-        ("Deng5C_R2.13", 1.0, "P", "#d62728", r"Mass-bal. HB 2-comp ($R=2.13, \chi=1.0, 10^{-10}$)"),
+        ("Deng25C_R1.27", 1.0, "o", "#1f77b4", r"HB 2-comp ($R=1.27, \chi=1.0, 10^{-10}$; supp. $k_{\mathrm{rac}}$)"),
+        ("Deng25C_R1.27", 0.94, "v", "#17becf", r"HB 2-comp ($R=1.27, \chi=0.94, 10^{-10}$; supp. $k_{\mathrm{rac}}$)"),
+        ("Deng5C_R2.13", 1.0, "P", "#d62728", r"HB 2-comp ($R=2.13, \chi=1.0, 10^{-10}$; supp. $k_{\mathrm{rac}}$)"),
     ]:
         c2 = [r for r in exp5["comp2_cases"] if r["catalyst"] == "LL-Pro-Pro" and r["R_label"] == R_lbl and r["chi"] == chi_v and r["dE_label"] == "PVED_1e-10"][0]
         ax.scatter([c2["t_sat_s"] / ct.YR_S], [c2["Vmin_L"]], s=95, marker=mk, color=col, zorder=5, label=desc)
@@ -1666,6 +2253,15 @@ def make_figures(exp1, exp2, exp3, exp4, exp5):
             ax.scatter([c2a["t_sat_s"] / ct.YR_S], [c2a["Vmin_L"]], s=95, marker=mk, facecolors="none", edgecolors=col, lw=1.8, zorder=5,
                        label=f"  same, Ala PVED ($6\\times10^{{-13}}$ J/mol)")
 
+    ax.text(
+        0.02, 0.93,
+        "Note: HB 2-comp points assume monomer racemization suppressed\n"
+        r"below $2.66\text{–}3.01\times 10^{-6}\ \mathrm{s}^{-1}$ (evaluated at sediment Ala $2.3\times 10^{-11}\ \mathrm{s}^{-1}$)." + "\n"
+        r"At Yu (2024) measured PL+PP $1.51\times 10^{-5}\ \mathrm{s}^{-1}$, $R=1.27$ does not amplify ($\rho\approx 0.96$).",
+        transform=ax.transAxes, fontsize=7.3, verticalalignment="top",
+        bbox=dict(boxstyle="round,pad=0.35", facecolor="#fff8e1", edgecolor="#d62728", alpha=0.92),
+    )
+
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(1e-6, 3e6)
@@ -1673,7 +2269,7 @@ def make_figures(exp1, exp2, exp3, exp4, exp5):
     ax.set_xlabel(r"Amplification duration $t_{\mathrm{sat}}$ (yr)")
     ax.set_ylabel(r"Minimum shot-noise volume $V_{\min}$ / mixing volume $V_{\max}$ (L)")
     ax.set_title("Master Feasibility Map: 99% PVED Sign Selection vs Mixing & Shot Noise")
-    ax.legend(fontsize=7.2, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0, ncol=1)
+    ax.legend(fontsize=7.0, loc="upper left", bbox_to_anchor=(1.01, 1.0), borderaxespad=0.0, ncol=1)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig5_master_feasibility_window.png"), dpi=160, bbox_inches="tight")
     plt.close(fig)
@@ -1748,6 +2344,7 @@ def main():
             temp_window_pD75=exp5["temp_window_pD75"],
             pved_pathway_audit=exp5["pved_pathway_audit"],
             seasonal_temp_swing=exp5["seasonal_temp_swing"],
+            yu_racemization_audit=exp5["yu_racemization_audit"],
         ),
         runtime_s=time.time() - t0,
     )
@@ -1758,6 +2355,7 @@ def main():
         rd_1d_grid=exp3["rd_conv"],
         allen_cahn_grid_dt=exp3["ac_conv"],
         hb2_mc_N_conv=exp5["hb2_mc_N_conv"],
+        hb2_mc_krac_N_conv=exp5["hb2_mc_krac_N_conv"],
     )
     with open(os.path.join(OUT_DIR, "results_summary.json"), "w") as f:
         json.dump(clean(summary), f, indent=2)
