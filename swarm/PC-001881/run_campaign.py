@@ -144,18 +144,18 @@ def ensure_match_p(j_cfg, P_target, tag):
     out_cs = DATA_DIR / "matched" / f"{tag}.cs"
     out_cfg.parent.mkdir(parents=True, exist_ok=True)
     if out_cfg.exists() and out_cs.exists() and out_cs.stat().st_size > 100:
-        return out_cfg, out_cs
+        return out_cfg, out_cs, 0
     stdout, _, dt, rc = run_cmd(["match_p", j_cfg, P_target, out_cfg, out_cs, "1e-13"], timeout=600, allow_rc2=True)
     line = stdout.strip().splitlines()[-1]
     print(f"[match_p rc={rc}] {tag} ({dt:.1f}s) | {line}", flush=True)
-    return out_cfg, out_cs
+    return out_cfg, out_cs, rc
 
 def ensure_match_dphi(j_cfg, dphi, tag):
     out_cfg = DATA_DIR / "matched" / f"{tag}.cfg"
     out_cs = DATA_DIR / "matched" / f"{tag}.cs"
     out_cfg.parent.mkdir(parents=True, exist_ok=True)
     if out_cfg.exists() and out_cs.exists() and out_cs.stat().st_size > 100:
-        return out_cfg, out_cs
+        return out_cfg, out_cs, 0
     stdout, _, dt, _ = run_cmd(["match_dphi", j_cfg, dphi, out_cfg, out_cs, "1e-13"], timeout=600)
     line = stdout.strip().splitlines()[-1]
     print(f"[match_dphi] {tag} ({dt:.1f}s) | {line}", flush=True)
@@ -247,7 +247,7 @@ def run_elastic_all():
                 for Pt in Ps:
                     ptag = f"P{Pt:.0e}".replace("-0", "-")
                     mtag = f"{jtag}_{ptag}"
-                    _, m_cs = ensure_match_p(j_cfg, Pt, mtag)
+                    _, m_cs, _ = ensure_match_p(j_cfg, Pt, mtag)
                     add(st_name, N, seed, phi_eq, jmeta, Pt, None, m_cs)
                 # Matched dphi check (dphi = 2.5e-4) at N=1024
                 if N == 1024 and st_name in ("EQ64_ISO", "EQ64_SJ1", "EQ64_SJ2"):
@@ -269,7 +269,7 @@ def run_shear_n512():
             if s_idx < 2: dirs.append("yz")
             if s_idx < 2 and st_name in ("EQ64_SJ1", "EQ64_SJ2"): dirs.append("pure")
             for d in dirs:
-                ensure_shear(m_cfg, d, 0.85, 0.01, 0.025, "1e-11", 25000, mtag)
+                ensure_shear(m_cfg, d, 0.85, 0.01, 0.025, "1e-11", 300000, mtag)
     # P0 scaling at 1e-5 and 1e-3 (2 seeds for EQ64_SJ1, 1 seed for EQ64_ISO, EQ64_SJ2; EQ0_ISO s1001 already done!)
     p_jobs = [
         (1001, "EQ64_ISO", [1e-5, 1e-3]),
@@ -285,7 +285,7 @@ def run_shear_n512():
             m_cfg = DATA_DIR / "matched" / f"{mtag}.cfg"
             if not m_cfg.exists(): continue
             for d in ["fwd", "rev", "xy"]:
-                ensure_shear(m_cfg, d, 0.75, 0.01, 0.025, "1e-11", 25000, mtag)
+                ensure_shear(m_cfg, d, 0.75, 0.01, 0.025, "1e-11", 300000, mtag)
     print(f"[STAGE DONE] SHEAR_N512 in {(time.time()-t_start)/60:.2f} min", flush=True)
 
 def run_shear_fss():
@@ -315,9 +315,9 @@ def run_conv():
         ensure_shear(m_cfg, "fwd", 0.3, 0.005, 0.005, "1e-12", 40000, "CONV_dg005_ft12")
         ensure_shear(m_cfg, "fwd", 0.3, 0.01,  0.01,  "1e-13", 50000, "CONV_dg010_ft13")
         ensure_shear(m_cfg, "rev", 0.3, 0.005, 0.005, "1e-12", 40000, "CONV_dg005_ft12")
-        ensure_shear(m_cfg, "fwd", 1.6, 0.01,  0.025, "1e-11", 25000, "CONV_g16")
-        ensure_shear(m_cfg, "rev", 1.6, 0.01,  0.025, "1e-11", 25000, "CONV_g16")
-        ensure_shear(m_cfg, "xy",  1.6, 0.01,  0.025, "1e-11", 25000, "CONV_g16")
+        ensure_shear(m_cfg, "fwd", 1.6, 0.01,  0.025, "1e-11", 300000, "CONV_g16")
+        ensure_shear(m_cfg, "rev", 1.6, 0.01,  0.025, "1e-11", 300000, "CONV_g16")
+        ensure_shear(m_cfg, "xy",  1.6, 0.01,  0.025, "1e-11", 300000, "CONV_g16")
     # Reversibility check on N512 SJ1 & SJ2 s1001
     for tag in ["N512_EQ64_SJ1_s1001", "N512_EQ64_SJ2_s1001", "N1024_EQ64_SJ1_s2001", "N1024_EQ64_SJ2_s2001"]:
         jf = DATA_DIR / "jstate" / f"{tag}.json"

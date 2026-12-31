@@ -97,7 +97,9 @@ def main():
         bin_path.unlink()
 
     # 4. Replay full statistical analysis from included data
-    print("[4] Replaying deep_analysis.py across included dataset ...")
+    n_cs = len(list((DATA / "matched").glob("N512_*_P1e-*.cs")))
+    print(f"[4] Replaying deep_analysis.py across included dataset (matched N=512 .cs files: {n_cs}) ...")
+    assert n_cs >= 46, f"Expected >=46 N=512 matched .cs files for svd_diag_offdiag.py, found {n_cs}"
     analyze_all()
     print("[PASS] reproduce_verify.py completed cleanly.")
 

@@ -4,6 +4,7 @@ import json, math, sys
 from pathlib import Path
 import numpy as np
 import scipy.linalg as la
+from scipy import stats
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -58,4 +59,6 @@ def ms(x):
 print("ISO diag   :", ms(iso_d), "| offdiag:", ms(iso_o))
 print("SJ  par_d  :", ms(sj_par_d), "| par_off:", ms(sj_par_o))
 print("SJ  trans_d:", ms(sj_tr_d), "| tr_off :", ms(sj_tr_o))
+t_val, p_val = stats.ttest_ind(iso_o, sj_par_o, equal_var=False)
+print(f"Welch t (ISO offdiag vs SJ par_off): t={t_val:+.2f} sigma (p={p_val:.4g})")
 print("Exact 1/30 = 0.0333, 1/15 = 0.0667")

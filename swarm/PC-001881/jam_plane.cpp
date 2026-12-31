@@ -951,7 +951,8 @@ struct Packing {
     }
 
     // Compress/decompress isotropically to exact target pressure P_target (fixed shear state!)
-    bool tune_to_pressure(double P_target, double f_tol = 1e-13, double rel_tol = 1e-3, int max_iter = 45) {
+    bool tune_to_pressure(double P_target, double f_tol = 1e-13, double rel_tol = 1e-3, int max_iter = 45,
+                          double step_scale = 2.5, double step_grow = 2.0) {
         Packing best = *this;
         double cur_phi = phi();
         // Bracket [phi_lo, phi_hi] such that P(phi_lo) < P_target < P(phi_hi)
@@ -961,8 +962,8 @@ struct Packing {
         if (P > 0 && std::abs(P - P_target) / P_target < rel_tol) return true;
 
         if (P < P_target) {
-            double dphi = std::max(1e-5, 2.5 * P_target); // rough P ~ 0.4 * dphi in 3D harmonic spheres
-            for (int k = 0; k < 25; ++k) {
+            double dphi = std::max(1e-5, step_scale * P_target); // rough P ~ 0.4 * dphi in 3D harmonic spheres
+            for (int k = 0; k < 40; ++k) {
                 phi_hi = cur_phi + dphi;
                 Packing trial = best;
                 trial.scale_to_phi(phi_hi);
@@ -975,11 +976,11 @@ struct Packing {
                 best = trial;
                 phi_lo = phi_hi;
                 cur_phi = phi_hi;
-                dphi *= 2.0;
+                dphi *= step_grow;
             }
         } else {
             double dphi = std::max(1e-6, 0.5 * (P - P_target));
-            for (int k = 0; k < 25; ++k) {
+            for (int k = 0; k < 40; ++k) {
                 phi_lo = cur_phi - dphi;
                 Packing trial = best;
                 trial.scale_to_phi(phi_lo);
@@ -995,7 +996,7 @@ struct Packing {
                 best = trial;
                 phi_hi = phi_lo;
                 cur_phi = phi_lo;
-                dphi *= 2.0;
+                dphi *= step_grow;
             }
         }
         // Bisect/secant using the higher-phi state as starting guess (reversible elastic branch!)
@@ -1021,7 +1022,8 @@ struct Packing {
                 best = mid; phi_lo = phi_mid; P_lo = Pm;
             }
         }
-        *this = (std::abs(P_hi - P_target) < std::abs(P_lo - P_target)) ? hi_state : best;
+        if (P_lo < 0.01 * P_target && P_hi >= P_target) *this = hi_state;
+        else *this = (std::abs(P_hi - P_target) < std::abs(P_lo - P_target)) ? hi_state : best;
         return (pressure() > 0 && std::abs(pressure() - P_target) / P_target < 5.0 * rel_tol);
     }
 
@@ -1190,8 +1192,13 @@ int main(int argc, char** argv) {
         std::string out_cs = argv[5];
         double f_tol = (argc > 6) ? std::stod(argv[6]) : 1e-13;
         Packing p; p.load(in_cfg);
-        // Check if already at P_target in match_p; allow higher max_steps if needed
-        bool ok = p.tune_to_pressure(P_target, f_tol, 2e-3, 35);
+        // Check if already at P_target in match_p; allow conservative fallback if first bracket jumps across a plastic drop
+        bool ok = p.tune_to_pressure(P_target, f_tol, 2e-3, 35, 2.5, 2.0);
+        if (!ok) {
+            Packing p2; p2.load(in_cfg);
+            ok = p2.tune_to_pressure(P_target, f_tol, 2e-3, 50, 0.5, 1.35);
+            if (ok || std::abs(p2.pressure() - P_target) < std::abs(p.pressure() - P_target)) p = p2;
+        }
         // One extra tight polish
         p.minimize_fire(f_tol, 1e-30, 80000);
         p.save(out_cfg);
@@ -1205,6 +1212,28 @@ int main(int argc, char** argv) {
                   << " c0=" << st.c0_exact << " f_mom=" << st.f_moment
                   << " max_f=" << st.max_f << " e=" << st.energy_per_N << "\n";
         return ok ? 0 : 2;
+    }
+
+    if (cmd == "shear_save") {
+        std::string in_cfg = argv[2];
+        double gamma_tgt = std::stod(argv[3]);
+        double dg = std::stod(argv[4]);
+        std::string out_cfg = argv[5];
+        double f_tol = (argc > 6) ? std::stod(argv[6]) : 1e-13;
+        int max_steps = (argc > 7) ? std::stoi(argv[7]) : 100000;
+        Packing p; p.load(in_cfg);
+        double g = 0.0;
+        while (g < gamma_tgt - 1e-12) {
+            double step = std::min(dg, gamma_tgt - g);
+            p.apply_simple_shear(0, 2, step);
+            g += step;
+            p.minimize_fire(f_tol, 1e-30, max_steps);
+        }
+        p.save(out_cfg);
+        auto st = p.compute_stats();
+        std::cout << "SHEAR_SAVE g=" << g << " P=" << st.P << " mu_xz=" << -st.mu_xz
+                  << " dZ=" << st.dZ << " max_f=" << st.max_f << "\n";
+        return 0;
     }
 
     if (cmd == "match_dphi") {
