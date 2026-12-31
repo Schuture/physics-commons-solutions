@@ -37,9 +37,12 @@ def bootstrap_stat(vals, stat_fn=np.median, n_boot=1000, seed=42):
     bs = np.array([stat_fn(rng.choice(arr, size=len(arr), replace=True)) for _ in range(n_boot)])
     return pt, float(np.percentile(bs, 16)), float(np.percentile(bs, 84))
 
-def fast_snap_bootstrap(df, Tp, n_boot=2000, seed=42):
+def fast_snap_bootstrap(df, Tp, n_boot=2000, seed=42, n_snaps_total=None):
     """Snapshot-cluster bootstrap (sampling n_snaps with replacement) for all barrier-spectrum metrics."""
-    snaps = sorted(df['snap'].unique())
+    if n_snaps_total is not None:
+        snaps = list(range(int(n_snaps_total)))
+    else:
+        snaps = sorted(df['snap'].unique())
     ns = len(snaps)
     E_by_sn = [df[df['snap'] == s]['E_fwd'].values.astype(float) for s in snaps]
     dS_by_sn = [df[df['snap'] == s]['dS_dimless'].values.astype(float) for s in snaps]
@@ -166,12 +169,13 @@ def fit_reheating(df_reh):
     return out
 
 def summarize_ipl12_deep(df_deep_raw):
-    """Compute exact snapshot-bootstrap summary from data/ipl12_deep_saddles.csv."""
+    """Compute exact snapshot-bootstrap summary from an individual-saddle catalog CSV."""
     if not len(df_deep_raw):
         return pd.DataFrame()
     rows = []
     for (lbl, Tp), grp in df_deep_raw.groupby(['label', 'Tp']):
-        res, _ = fast_snap_bootstrap(grp, float(Tp), n_boot=2000, seed=42)
+        ns_tot = int(grp['n_snaps_attempted'].iloc[0]) if 'n_snaps_attempted' in grp.columns else None
+        res, _ = fast_snap_bootstrap(grp, float(Tp), n_boot=2000, seed=42, n_snaps_total=ns_tot)
         res['label'] = lbl
         res['N'] = int(grp['N'].iloc[0]) if 'N' in grp.columns else 200
         res['T'] = float(Tp)
@@ -186,8 +190,62 @@ def summarize_ipl12_deep(df_deep_raw):
     cols = [c for c in cols_first if c in df_out.columns] + [c for c in df_out.columns if c not in cols_first]
     return df_out[cols]
 
-def build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep):
+def build_bootstrap_ratio_cis(df_reh_fit, raw_catalogs):
+    """Joint independent-seed snapshot-bootstrap + reheating-SE 16-84% CIs on shifts & predicted/measured ratios."""
+    specs = [
+        ('ipl12_m2',   'deep_10x100', 0.140,  0.100),
+        ('ipl12_minf', 'deep_10x100', 0.140,  0.100),
+        ('ka_12_6',    'deep_8x50',   0.580,  0.500),
+        ('wahn_12_6',  'deep_8x60',   0.850,  0.580),
+        ('ka_8_5',     'deep_6x45',   0.380,  0.230),
+        ('ss3_dense',  'deep_20x100', 0.0010, 0.0007),
+    ]
+    rows = []
+    rng = np.random.default_rng(2026)
+    for lbl, cat, Th, Tl in specs:
+        raw = raw_catalogs.get(cat)
+        if raw is None or not len(raw):
+            continue
+        gh = raw[(raw['label'] == lbl) & np.isclose(raw['Tp'], Th, rtol=1e-3)]
+        gl = raw[(raw['label'] == lbl) & np.isclose(raw['Tp'], Tl, rtol=1e-3)]
+        if not len(gh) or not len(gl):
+            continue
+        ns_h = int(gh['n_snaps_attempted'].iloc[0]) if 'n_snaps_attempted' in gh.columns else None
+        ns_l = int(gl['n_snaps_attempted'].iloc[0]) if 'n_snaps_attempted' in gl.columns else None
+        rh_s, sh = fast_snap_bootstrap(gh, Th, n_boot=4000, seed=101, n_snaps_total=ns_h)
+        rl_s, sl = fast_snap_bootstrap(gl, Tl, n_boot=4000, seed=202, n_snaps_total=ns_l)
+        rh = df_reh_fit[(df_reh_fit['label'] == lbl) & np.isclose(df_reh_fit['Tp'], Th, rtol=1e-3)]
+        rl = df_reh_fit[(df_reh_fit['label'] == lbl) & np.isclose(df_reh_fit['Tp'], Tl, rtol=1e-3)]
+        if not len(rh) or not len(rl):
+            continue
+        dEa = float(rl.iloc[0]['Ea_reh_kin'] - rh.iloc[0]['Ea_reh_kin'])
+        se_dEa = float(np.hypot(rl.iloc[0]['se_Ea_kin'], rh.iloc[0]['se_Ea_kin']))
+        dEa_draws = rng.normal(dEa, se_dEa, size=4000)
+        for est in ['med_E', 'med_E_ge_Tp', 'q75_E', 'E_at_3ps', 'E_at_4ps', 'med_F_harm']:
+            pt = float(rl_s[est] - rh_s[est]) if (pd.notna(rl_s[est]) and pd.notna(rh_s[est])) else np.nan
+            diff = sl[est] - sh[est]
+            mask = np.isfinite(diff) & (dEa_draws > 0.05 * dEa)
+            if mask.sum() >= 20:
+                d_lo, d_hi = float(np.percentile(diff[mask], 16)), float(np.percentile(diff[mask], 84))
+                rats = diff[mask] / dEa_draws[mask]
+                r_lo, r_hi = float(np.percentile(rats, 16)), float(np.percentile(rats, 84))
+                p_lt1 = float(np.mean(rats < 1.0))
+                p_neg = float(np.mean(rats < 0.0))
+            else:
+                d_lo = d_hi = r_lo = r_hi = p_lt1 = p_neg = np.nan
+            rows.append({
+                'label': lbl, 'catalog': cat, 'T_high': Th, 'T_low': Tl, 'estimator': est,
+                'dEa_reh_kin': dEa, 'se_dEa_reh_kin': se_dEa,
+                'dB': pt, 'dB_lo': d_lo, 'dB_hi': d_hi,
+                'ratio': float(pt / dEa) if pd.notna(pt) else np.nan,
+                'ratio_lo': r_lo, 'ratio_hi': r_hi,
+                'P_ratio_lt_1': p_lt1, 'P_ratio_lt_0': p_neg,
+            })
+    return pd.DataFrame(rows)
+
+def build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep, deep_extra=None):
     """Direct quantitative comparison of quenched-spectrum shifts vs measured liquid Delta E_a."""
+    deep_extra = deep_extra or {}
     specs = [
         ('ipl12_m2',   'orig_6x55',    0.140, 0.100),
         ('ipl12_m2',   'deep_10x100',  0.140, 0.100),
@@ -200,12 +258,16 @@ def build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep):
         ('ka_12_6',    'orig_6x55',    0.950, 0.500),
         ('ka_12_6',    'orig_6x55',    0.950, 0.580),
         ('ka_12_6',    'orig_6x55',    0.580, 0.500),
+        ('ka_12_6',    'deep_8x50',    0.580, 0.500),
         ('wahn_12_6',  'orig_5x40',    0.850, 0.580),
+        ('wahn_12_6',  'deep_8x60',    0.850, 0.580),
         ('wahn_12_6',  'orig_5x40',    1.100, 0.580),
         ('ka_8_5',     'orig_4x40',    0.600, 0.230),
         ('ka_8_5',     'orig_4x40',    0.380, 0.230),
+        ('ka_8_5',     'deep_6x45',    0.380, 0.230),
         ('ss3_dense',  'orig_6x55',    0.009, 0.0017),
         ('ss3_dense',  'ext_6x55',     0.0010, 0.0007),
+        ('ss3_dense',  'deep_20x100',  0.0010, 0.0007),
         ('ss3_dense',  'orig+ext',     0.009, 0.0007),
         ('ss3_midJ',   'orig_5x45',    0.002, 0.00085),
         ('ss3_midJ',   'ext_6x55',     0.00045, 0.00025),
@@ -213,7 +275,12 @@ def build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep):
     ]
     rows = []
     for lbl, cat, Th, Tl in specs:
-        src = df_deep if cat == 'deep_10x100' else df_as
+        if cat == 'deep_10x100':
+            src = df_deep
+        elif cat in deep_extra:
+            src = deep_extra[cat]
+        else:
+            src = df_as
         if not len(src):
             continue
         ah = src[(src['label'] == lbl) & (src['N'] == 200) & np.isclose(src['T'], Th, rtol=1e-3)]
@@ -238,18 +305,37 @@ def build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep):
                 return float(al[col] - ah[col])
             return np.nan
 
+        dE_med = diff_col('med_E')
+        dE_med_ge_Tp = diff_col('med_E_ge_Tp')
+        dE_q75 = diff_col('q75_E')
+        dE_r3 = diff_col('E_at_3ps')
+        dE_r4 = diff_col('E_at_4ps')
+        dF_harm = diff_col('med_F_harm')
+        meas = dEa_reh_kin if pd.notna(dEa_reh_kin) else dEa_md_kin
+        meas_src = 'reh_kin' if pd.notna(dEa_reh_kin) else ('md_kin' if pd.notna(dEa_md_kin) else '')
+        def ratio(val):
+            return float(val / meas) if (pd.notna(val) and pd.notna(meas) and abs(meas) > 1e-15) else np.nan
+
         rows.append({
             'label': lbl, 'catalog': cat, 'T_high': Th, 'T_low': Tl,
             'dEa_reh_kin': dEa_reh_kin, 'se_dEa_reh_kin': se_dEa_reh, 'dEa_reh_raw': dEa_reh_raw,
             'dEa_md_kin': dEa_md_kin, 'dEa_md_fix': dEa_md_fix,
-            'dE_med': diff_col('med_E'),
-            'dE_med_ge_Tp': diff_col('med_E_ge_Tp'),
-            'dE_q75': diff_col('q75_E'),
-            'dE_r3': diff_col('E_at_3ps'),
-            'dE_r4': diff_col('E_at_4ps'),
-            'dF_harm_med': diff_col('med_F_harm'),
+            'dE_med': dE_med,
+            'dE_med_ge_Tp': dE_med_ge_Tp,
+            'dE_q75': dE_q75,
+            'dE_r3': dE_r3,
+            'dE_r4': dE_r4,
+            'dF_harm_med': dF_harm,
             'rate_Th': float(ah['rate_per_snap']),
             'rate_Tl': float(al['rate_per_snap']),
+            'meas_dEa': float(meas) if pd.notna(meas) else np.nan,
+            'meas_src': meas_src,
+            'ratio_dE_med': ratio(dE_med),
+            'ratio_dE_med_ge_Tp': ratio(dE_med_ge_Tp),
+            'ratio_dE_q75': ratio(dE_q75),
+            'ratio_dE_r3': ratio(dE_r3),
+            'ratio_dE_r4': ratio(dE_r4),
+            'ratio_dF_harm_med': ratio(dF_harm),
         })
     return pd.DataFrame(rows)
 
@@ -367,17 +453,40 @@ def main():
         df_umb = pd.read_csv(f"{DATA}/umbrella_summary.csv") if os.path.exists(f"{DATA}/umbrella_summary.csv") else pd.DataFrame()
 
         deep_path = f"{DATA}/ipl12_deep_saddles.csv"
+        raw_catalogs = {}
         if os.path.exists(deep_path):
-            df_deep = summarize_ipl12_deep(pd.read_csv(deep_path))
+            df_ipl_raw = pd.read_csv(deep_path)
+            raw_catalogs['deep_10x100'] = df_ipl_raw
+            df_deep = summarize_ipl12_deep(df_ipl_raw)
             df_deep.to_csv(f"{DATA}/ipl12_deep_aseer_summary.csv", index=False)
         else:
             df_deep = pd.read_csv(f"{DATA}/ipl12_deep_aseer_summary.csv") if os.path.exists(f"{DATA}/ipl12_deep_aseer_summary.csv") else pd.DataFrame()
 
-        df_pvm = build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep)
+        deep_extra = {}
+        for cat_key, raw_fn, sum_fn in [
+            ('deep_20x100', f"{DATA}/ss3_dense_deep_saddles.csv", f"{DATA}/ss3_dense_deep_aseer_summary.csv"),
+            ('deep_8x60',   f"{DATA}/wahn_12_6_deep_saddles.csv", f"{DATA}/wahn_12_6_deep_aseer_summary.csv"),
+            ('deep_8x50',   f"{DATA}/ka_12_6_deep_saddles.csv",   f"{DATA}/ka_12_6_deep_aseer_summary.csv"),
+            ('deep_6x45',   f"{DATA}/ka_8_5_deep_saddles.csv",    f"{DATA}/ka_8_5_deep_aseer_summary.csv"),
+        ]:
+            if os.path.exists(raw_fn):
+                d_raw = pd.read_csv(raw_fn)
+                raw_catalogs[cat_key] = d_raw
+                d_sum = summarize_ipl12_deep(d_raw)
+                d_sum.to_csv(sum_fn, index=False)
+                deep_extra[cat_key] = d_sum
+            elif os.path.exists(sum_fn):
+                deep_extra[cat_key] = pd.read_csv(sum_fn)
+
+        df_pvm = build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep, deep_extra=deep_extra)
         df_pvm.to_csv(f"{DATA}/predicted_vs_measured_Ea.csv", index=False)
 
+        df_bci = build_bootstrap_ratio_cis(df_reh_fit, raw_catalogs)
+        if len(df_bci):
+            df_bci.to_csv(f"{DATA}/predicted_vs_measured_bootstrap_ci.csv", index=False)
+
         make_figures(df_dyn, df_reh_fit, df_as, df_vd, df_bo, df_umb, df_deep, df_pvm)
-        print("Recomputed reheat_fits.csv, ipl12_deep_aseer_summary.csv, predicted_vs_measured_Ea.csv, and regenerated all 4 figures from data/.")
+        print("Recomputed reheat_fits.csv, deep ASEER summaries, predicted_vs_measured_Ea.csv, bootstrap CIs, and regenerated all 4 figures from data/.")
         return
 
     df_eq_log, df_reh, df_umb = parse_logs()
@@ -480,8 +589,10 @@ def main():
     df_as = pd.DataFrame(as_rows).sort_values(['label', 'N', 'T'], ascending=[True, True, False])
     df_as.to_csv(f"{DATA}/aseer_summary.csv", index=False)
 
-    # Expanded IPL12 deep ASEER catalogs if present in PROD
+    # Expanded IPL12, ss3_dense (20x100), and wahn_12_6 (8x60) deep ASEER catalogs if present in PROD
     deep_frames = []
+    raw_catalogs = {}
+    deep_extra = {}
     for f in sorted(glob.glob(f"{PROD}/deep_*_aseer.csv")):
         bn = os.path.basename(f)[5:]
         m = re.match(r'(ipl12_m2|ipl12_minf)_N(\d+)_T([\d\.]+)_aseer\.csv', bn)
@@ -492,10 +603,71 @@ def main():
     if deep_frames:
         df_deep_raw = pd.concat(deep_frames, ignore_index=True)
         df_deep_raw.to_csv(f"{DATA}/ipl12_deep_saddles.csv", index=False)
+        raw_catalogs['deep_10x100'] = df_deep_raw
         df_deep = summarize_ipl12_deep(df_deep_raw)
         df_deep.to_csv(f"{DATA}/ipl12_deep_aseer_summary.csv", index=False)
     else:
         df_deep = pd.DataFrame()
+
+    ss3_deep_frames = []
+    for Tp, f0, f1 in [
+        (0.0010, f"{PROD}/deep_ss3_dense_N200_T0.00100_aseer.csv", f"{PROD}/deep2_ss3_dense_N200_T0.00100_aseer.csv"),
+        (0.0007, f"{PROD}/deep_ss3_dense_N200_T0.00070_aseer.csv", f"{PROD}/deep2_ss3_dense_N200_T0.00070_aseer.csv"),
+    ]:
+        if os.path.exists(f0) and os.path.exists(f1):
+            d0 = pd.read_csv(f0); d0['chain'] = 0
+            d1 = pd.read_csv(f1); d1['chain'] = 1; d1['snap'] = d1['snap'] + 10
+            dc = pd.concat([d0, d1], ignore_index=True)
+            dc['label'] = 'ss3_dense'; dc['N'] = 200; dc['n_snaps_attempted'] = 20
+            ss3_deep_frames.append(dc)
+    if ss3_deep_frames:
+        df_ss3_raw = pd.concat(ss3_deep_frames, ignore_index=True)
+        df_ss3_raw.to_csv(f"{DATA}/ss3_dense_deep_saddles.csv", index=False)
+        raw_catalogs['deep_20x100'] = df_ss3_raw
+        deep_extra['deep_20x100'] = summarize_ipl12_deep(df_ss3_raw)
+        deep_extra['deep_20x100'].to_csv(f"{DATA}/ss3_dense_deep_aseer_summary.csv", index=False)
+
+    wahn_deep_frames = []
+    for Tp in [0.85, 0.58]:
+        fw = f"{PROD}/deep_wahn_12_6_N200_T{Tp:.3f}_aseer.csv"
+        if os.path.exists(fw):
+            dw = pd.read_csv(fw)
+            dw['label'] = 'wahn_12_6'; dw['N'] = 200; dw['n_snaps_attempted'] = 8
+            wahn_deep_frames.append(dw)
+    if wahn_deep_frames:
+        df_wahn_raw = pd.concat(wahn_deep_frames, ignore_index=True)
+        df_wahn_raw.to_csv(f"{DATA}/wahn_12_6_deep_saddles.csv", index=False)
+        raw_catalogs['deep_8x60'] = df_wahn_raw
+        deep_extra['deep_8x60'] = summarize_ipl12_deep(df_wahn_raw)
+        deep_extra['deep_8x60'].to_csv(f"{DATA}/wahn_12_6_deep_aseer_summary.csv", index=False)
+
+    ka_deep_frames = []
+    for Tp in [0.58, 0.50]:
+        fk = f"{PROD}/deep_ka_12_6_N200_T{Tp:.3f}_aseer.csv"
+        if os.path.exists(fk):
+            dk = pd.read_csv(fk)
+            dk['label'] = 'ka_12_6'; dk['N'] = 200; dk['n_snaps_attempted'] = 8
+            ka_deep_frames.append(dk)
+    if ka_deep_frames:
+        df_ka_raw = pd.concat(ka_deep_frames, ignore_index=True)
+        df_ka_raw.to_csv(f"{DATA}/ka_12_6_deep_saddles.csv", index=False)
+        raw_catalogs['deep_8x50'] = df_ka_raw
+        deep_extra['deep_8x50'] = summarize_ipl12_deep(df_ka_raw)
+        deep_extra['deep_8x50'].to_csv(f"{DATA}/ka_12_6_deep_aseer_summary.csv", index=False)
+
+    ka85_deep_frames = []
+    for Tp in [0.38, 0.23]:
+        fk = f"{PROD}/deep_ka_8_5_N200_T{Tp:.3f}_aseer.csv"
+        if os.path.exists(fk):
+            dk = pd.read_csv(fk)
+            dk['label'] = 'ka_8_5'; dk['N'] = 200; dk['n_snaps_attempted'] = 6
+            ka85_deep_frames.append(dk)
+    if ka85_deep_frames:
+        df_ka85_raw = pd.concat(ka85_deep_frames, ignore_index=True)
+        df_ka85_raw.to_csv(f"{DATA}/ka_8_5_deep_saddles.csv", index=False)
+        raw_catalogs['deep_6x45'] = df_ka85_raw
+        deep_extra['deep_6x45'] = summarize_ipl12_deep(df_ka85_raw)
+        deep_extra['deep_6x45'].to_csv(f"{DATA}/ka_8_5_deep_aseer_summary.csv", index=False)
 
     # 4. VDoS & local force-dipole summary
     vd_rows = []
@@ -575,8 +747,11 @@ def main():
     if len(df_bo):
         df_bo.to_csv(f"{DATA}/blinder_oaxaca_lfs.csv", index=False)
 
-    df_pvm = build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep)
+    df_pvm = build_predicted_vs_measured(df_dyn, df_reh_fit, df_as, df_deep, deep_extra=deep_extra)
     df_pvm.to_csv(f"{DATA}/predicted_vs_measured_Ea.csv", index=False)
+    df_bci = build_bootstrap_ratio_cis(df_reh_fit, raw_catalogs)
+    if len(df_bci):
+        df_bci.to_csv(f"{DATA}/predicted_vs_measured_bootstrap_ci.csv", index=False)
     make_figures(df_dyn, df_reh_fit, df_as, df_vd, df_bo, df_umb, df_deep, df_pvm)
 
 def make_figures(df_dyn, df_reh_fit, df_as, df_vd, df_bo, df_umb, df_deep, df_pvm):
@@ -714,46 +889,63 @@ def make_figures(df_dyn, df_reh_fit, df_as, df_vd, df_bo, df_umb, df_deep, df_pv
     ax.set_title('(b) Corrected Reheating: Energetic vs Prefactor Shift')
     ax.legend(fontsize=6.8, ncol=2, loc='lower left')
 
-    # Panel (c): Direct Predicted vs Measured Delta E_a test across dense & supercooled state points
+    # Panel (c): Direct Predicted / Measured Ratio across all 6 estimators (original & deeper catalogs)
     ax = axes[2]
     if len(df_pvm):
-        # Select primary non-overlapping model intervals (normalize by T_low so all models share one dimensionless axis!)
         sel = [
-            ('ipl12_m2',   'deep_10x100', 0.140, 0.100, '#9467bd', 'IPL12 m=2 (deep)'),
-            ('ipl12_minf', 'deep_10x100', 0.140, 0.100, '#d62728', 'IPL12 m=inf (deep)'),
-            ('ka_12_6',    'orig_6x55',   0.950, 0.500, '#1f77b4', 'KA(12,6)'),
-            ('wahn_12_6',  'orig_5x40',   0.850, 0.580, '#2ca02c', 'WAHN(12,6)'),
-            ('ka_8_5',     'orig_4x40',   0.380, 0.230, '#ff7f0e', 'KA(8,5)'),
-            ('ss3_dense',  'ext_6x55',    0.0010, 0.0007, '#8c564b', 'ss3_dense (deep)'),
-            ('ss3_midJ',   'ext_6x55',    0.00045, 0.00025, '#e377c2', 'ss3_midJ (deep)'),
+            ('ipl12_m2',   'deep_10x100', 0.140,   0.100,   'IPL12 m=2\n(10x100)'),
+            ('ipl12_minf', 'deep_10x100', 0.140,   0.100,   'IPL12 m=inf\n(10x100)'),
+            ('ka_12_6',    'orig_6x55',   0.950,   0.500,   'KA(12,6)\n(6x55)'),
+            ('ka_12_6',    'deep_8x50',   0.580,   0.500,   'KA(12,6)\n(8x50)'),
+            ('wahn_12_6',  'orig_5x40',   0.850,   0.580,   'WAHN(12,6)\n(5x40)'),
+            ('wahn_12_6',  'deep_8x60',   0.850,   0.580,   'WAHN(12,6)\n(8x60)'),
+            ('ka_8_5',     'orig_4x40',   0.380,   0.230,   'KA(8,5)\n(4x40)'),
+            ('ka_8_5',     'deep_6x45',   0.380,   0.230,   'KA(8,5)\n(6x45)'),
+            ('ss3_dense',  'ext_6x55',    0.0010,  0.0007,  'ss3_dense\n(6x55)'),
+            ('ss3_dense',  'deep_20x100', 0.0010,  0.0007,  'ss3_dense\n(20x100)'),
+            ('ss3_midJ',   'ext_6x55',    0.00045, 0.00025, 'ss3_midJ\n(6x55)'),
         ]
-        xs_all, ys_all = [], []
-        for lbl, cat, Th, Tl, col, tag in sel:
+        est_styles = [
+            ('dE_med',       'o', '#1f77b4', 6.0, r'$\Delta E_{\rm med}^\ddagger$', 0.15),
+            ('dE_med_ge_Tp', 'P', '#9467bd', 6.5, r'$\Delta{\rm med}(E^\ddagger\geq T_p)$', 0.05),
+            ('dE_q75',       'D', '#ff7f0e', 5.3, r'$\Delta q_{75}$', -0.05),
+            ('dE_r3',        'v', '#d62728', 5.8, r'$\Delta E_{\rho^*=3}$', -0.15),
+            ('dE_r4',        '^', '#2ca02c', 5.8, r'$\Delta E_{\rho^*=4}$', -0.23),
+            ('dF_harm_med',  's', '#111111', 5.3, r'$\Delta F_{\rm harm}^{\rm med}$', 0.24),
+        ]
+        ax.axvspan(0.78, 1.22, color='#2ca02c', alpha=0.12, zorder=0, label=r'$1.0 \pm 22\%$')
+        ax.axvline(1.0, color='k', ls='--', lw=1.1, zorder=1)
+        ax.axvline(0.0, color='gray', ls=':', lw=0.9, zorder=1)
+        yticks, ylabels = [], []
+        seen_labels = set()
+        for idx, (lbl, cat, Th, Tl, tag) in enumerate(sel):
+            y0 = len(sel) - 1 - idx
+            yticks.append(y0); ylabels.append(tag)
+            ax.axhline(y0, color='#dddddd', lw=0.6, zorder=0)
             row = df_pvm[(df_pvm['label'] == lbl) & (df_pvm['catalog'] == cat) &
                          np.isclose(df_pvm['T_high'], Th) & np.isclose(df_pvm['T_low'], Tl)]
             if not len(row): continue
             r = row.iloc[0]
             meas = r['dEa_reh_kin'] if pd.notna(r['dEa_reh_kin']) else r['dEa_md_kin']
-            if not pd.notna(meas): continue
-            xm = meas / Tl
-            ym_E = r['dE_med'] / Tl if pd.notna(r['dE_med']) else np.nan
-            ym_F = r['dF_harm_med'] / Tl if pd.notna(r['dF_harm_med']) else np.nan
-            ym_r4 = r['dE_r4'] / Tl if pd.notna(r['dE_r4']) else np.nan
-            if np.isfinite(ym_E):
-                ax.plot(xm, ym_E, 'o', color=col, ms=7, label=tag)
-                xs_all.append(xm); ys_all.append(ym_E)
-            if np.isfinite(ym_F):
-                ax.plot(xm, ym_F, 's', color=col, ms=6.5, mfc='white', mew=1.6)
-                ys_all.append(ym_F)
-            if np.isfinite(ym_r4):
-                ax.plot(xm, ym_r4, '^', color=col, ms=6.5, alpha=0.8)
-                ys_all.append(ym_r4)
-        ax.plot([0, 4.0], [0, 4.0], 'k--', lw=1.0, label='1:1 parity')
-        ax.axhline(0, color='gray', ls=':', lw=0.7)
-        ax.set_xlabel(r'Measured $\Delta \tilde{E}_a / T_{\rm low}$')
-        ax.set_ylabel(r'Predicted $\Delta B / T_{\rm low}$ (circle: $\Delta E_{\rm med}$, sq: $\Delta F_{\rm harm}$, tri: $\Delta E_{\rho^*=4}$)')
-        ax.set_title(r'(c) Predicted vs Measured $\Delta E_a$ Across Models')
-        ax.legend(fontsize=6.5, loc='upper left')
+            if not pd.notna(meas) or abs(meas) < 1e-15: continue
+            for col, mk, c, ms, elab, dy in est_styles:
+                val = r[col]
+                if pd.notna(val):
+                    rat = float(val / meas)
+                    kw = dict(marker=mk, color=c, ms=ms, ls='none', zorder=3)
+                    if col == 'dF_harm_med':
+                        kw.update(mfc='white', mew=1.4)
+                    if elab not in seen_labels:
+                        kw['label'] = elab
+                        seen_labels.add(elab)
+                    ax.plot(rat, y0 + dy, **kw)
+        ax.set_yticks(yticks); ax.set_yticklabels(ylabels, fontsize=7.0)
+        ax.set_xlim(-4.2, 4.75)
+        ax.set_ylim(-0.60, len(sel) - 0.35)
+        ax.set_xlabel(r'Predicted / Measured Ratio $\Delta B / \Delta \tilde{E}_a$')
+        ax.set_title(r'(c) Predicted / Measured $\Delta E_a$ (All 6 Estimators)')
+        ax.legend(fontsize=5.8, loc='upper left', ncol=1, framealpha=0.94,
+                  handletextpad=0.25, borderpad=0.35)
     plt.tight_layout()
     plt.savefig(f"{SUB}/fig3_entropy_free_energy.png", dpi=160)
     plt.close()

@@ -338,6 +338,40 @@ def worker6():
         if not done_csv(f"{pref}_pullsat.csv", 10):
             run([BIN, 'aseer', m, '200', '1.0', pref, '2', '280', '80.0', '0.08', '9', '1e-9', f"{pref}_pullsat.csv"], f"PULLSAT {m} T={Tp}")
 
+    # (D) Independent deeper-sampling error-separation catalogs for ss3_dense (20x100 via two 10-snap chains), wahn_12_6 (8x60), & ka_12_6 (8x50)
+    for tag, Tp, sw, seed in [
+        ('deep_ss3_dense_N200_T0.00100',  0.0010, 3000, 7101),
+        ('deep_ss3_dense_N200_T0.00070',  0.0007, 3500, 7102),
+        ('deep2_ss3_dense_N200_T0.00100', 0.0010, 6000, 7103),
+        ('deep2_ss3_dense_N200_T0.00070', 0.0007, 6000, 7104),
+    ]:
+        pref = f"{OUT}/{tag}"
+        if not os.path.exists(f"{pref}_snap_9.bin"):
+            run([BIN, 'equil_md', 'poly_ss3', '200', '2.20', f'{Tp}', '0.01', str(sw), '200', '10', '7.2', pref, str(seed)], f"EQ_{tag}")
+        if not done_csv(f"{pref}_aseer.csv", 15):
+            run([BIN, 'aseer', 'poly_ss3', '200', '2.20', pref, '10', '100', '15.0', '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_{tag}")
+
+    for Tp, eq_st, pr_st, seed in [(0.85, 30000, 40000, 8201), (0.58, 120000, 160000, 8202)]:
+        pref = f"{OUT}/deep_wahn_12_6_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_7.bin"):
+            run([BIN, 'equil_md', 'wahn_12_6', '200', '0.75', f'{Tp}', '0.005', str(eq_st), str(pr_st), '8', '6.30', pref, str(seed)], f"EQ_DEEP_WAHN T={Tp}")
+        if not done_csv(f"{pref}_aseer.csv", 15):
+            run([BIN, 'aseer', 'wahn_12_6', '200', '0.75', pref, '8', '60', '100.0', '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_DEEP_WAHN T={Tp}")
+
+    for Tp, eq_st, pr_st, seed in [(0.58, 50000, 100000, 8301), (0.50, 80000, 160000, 8302)]:
+        pref = f"{OUT}/deep_ka_12_6_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_7.bin"):
+            run([BIN, 'equil_md', 'ka_12_6', '200', '1.20', f'{Tp}', '0.005', str(eq_st), str(pr_st), '8', '7.25', pref, str(seed)], f"EQ_DEEP_KA T={Tp}")
+        if not done_csv(f"{pref}_aseer.csv", 15):
+            run([BIN, 'aseer', 'ka_12_6', '200', '1.20', pref, '8', '50', '100.0', '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_DEEP_KA T={Tp}")
+
+    for Tp, eq_st, pr_st, seed in [(0.38, 30000, 60000, 8401), (0.23, 80000, 120000, 8402)]:
+        pref = f"{OUT}/deep_ka_8_5_N200_T{Tp:.3f}"
+        if not os.path.exists(f"{pref}_snap_5.bin"):
+            run([BIN, 'equil_md', 'ka_8_5', '200', '1.20', f'{Tp}', '0.005', str(eq_st), str(pr_st), '6', '7.25', pref, str(seed)], f"EQ_DEEP_KA85 T={Tp}")
+        if not done_csv(f"{pref}_aseer.csv", 15):
+            run([BIN, 'aseer', 'ka_8_5', '200', '1.20', pref, '6', '45', '80.0', '0.08', '9', '1e-9', f"{pref}_aseer.csv"], f"ASEER_DEEP_KA85 T={Tp}")
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--worker', type=int, required=True, choices=[1,2,3,4,5,6])
