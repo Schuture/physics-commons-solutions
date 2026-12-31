@@ -30,6 +30,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent
 RES = ROOT / "results"
+RES.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT))
 
 import cosmology_pk as cpk

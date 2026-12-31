@@ -186,8 +186,19 @@ def main():
     ap.add_argument("--pm-N", type=int, default=128)
     ap.add_argument("--pm-seeds", type=int, default=6)
     ap.add_argument("--do-256", action="store_true")
+    ap.add_argument("--replot-only", action="store_true", help="Regenerate figures 1-3 from saved JSONs in results/")
     args = ap.parse_args()
     t_all = time.time()
+
+    if args.replot_only:
+        thin_bench = json.load(open(RES / "thin_lens_benchmark.json"))
+        theory_vs_pm = json.load(open(RES / "theory_vs_pm.json"))
+        slab_res = json.load(open(RES / "slab_2d_elongation.json"))
+        derivs = json.load(open(RES / "cosmo_derivatives_and_bias.json"))
+        ds0 = np.array(derivs["DS_fid"])
+        _make_figs_123(thin_bench, theory_vs_pm, slab_res, derivs, ds0)
+        print("Regenerated figures 1-3 from saved JSONs.")
+        return
 
     c_fid = cpk.Cosmology(Om=0.3153, Ob=0.0493, h=0.6736, ns=0.9649, sigma8=0.8111, M_nu=0.0)
     rho_m0 = c_fid.rho_m0_msun_h()
@@ -545,6 +556,12 @@ def main():
         json.dump(derivs, f, indent=2)
 
     # ---------- 7. Figures ----------
+    _make_figs_123(thin_bench, theory_vs_pm, slab_res, derivs, ds0)
+
+    print(f"\nCompleted PC-007003 study in {time.time()-t_all:.1f}s.")
+
+
+def _make_figs_123(thin_bench, theory_vs_pm, slab_res, derivs, ds0):
     # Fig 1: Theory vs PM 3D profile + DeltaSigma(R) (fiducial & out-of-sample alt cosmology!)
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
     for k, col, lab in [("fid_Rv18_d-0.5", "#1f77b4", r"Fid ($\Omega_m=0.315, \sigma_8=0.811$)"), ("alt_Rv18_d-0.5", "#d62728", r"Alt ($\Omega_m=0.250, \sigma_8=0.900$)")]:
@@ -563,7 +580,7 @@ def main():
     axes[0].legend(fontsize=6.8); axes[0].grid(True, alpha=0.25)
     axes[1].axhline(0.0, color="k", lw=0.7, ls=":")
     axes[1].set_xlabel(r"$R / R_v$"); axes[1].set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-    axes[1].set_title("Zero-Free-Parameter Lensing Prediction vs PM")
+    axes[1].set_title(r"Zero-Free-Parameter Lensing vs PM (RMS: $0.4\text{–}1.5\,R_v$)")
     axes[1].legend(fontsize=6.8); axes[1].grid(True, alpha=0.25)
     fig.tight_layout()
     fig.savefig(FIG / "fig1_3d_void_profile_and_deltasigma.png", dpi=180)
@@ -606,31 +623,41 @@ def main():
     ax = axes[1, 0]
     if slab_res and "n256" in slab_res:
         R_sl = np.array(slab_res["R_edges_slab"])
-        m_p = (R_sl >= 4.0) & (R_sl <= 32.0)
+        m_p = (R_sl >= 2.0) & (R_sl <= 32.0)
         n2 = slab_res["n256"]
-        ax.plot(R_sl[m_p], np.array(n2["DS_pm_u256"])[m_p], "ko", ms=5, label=r"PM $N=256^3$ unconstr ($\Delta x=1.95$)")
-        ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_u256"])[m_p], "-", color="#1f77b4", lw=2.0, label=f"1pt+1LPT (RMS 8-30: {n2['err_u256_1lpt_1pt']['rms_8_30_pct']:.1f}%)")
-        ax.plot(R_sl[m_p], np.array(n2["DS_lin_u256"])[m_p], ":", color="#d62728", lw=1.7, label=f"Linear 1pt (RMS 8-30: {n2['err_u256_lin_1pt']['rms_8_30_pct']:.1f}%)")
+        ax.axvspan(0.0, 8.0, color="#e6e6e6", alpha=0.55, zorder=0)
+        ax.axvline(8.0, color="#888888", lw=0.9, ls="--", zorder=1)
+        ax.plot(R_sl[m_p], np.array(n2["DS_pm_u256"])[m_p], "ko", ms=4.8, label=r"PM $N=256^3$ unconstr ($\Delta x=1.95$)")
+        ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_u256"])[m_p], "-", color="#1f77b4", lw=2.0, label=f"1pt+1LPT (RMS 8–30: {n2['err_u256_1lpt_1pt']['rms_8_30_pct']:.1f}%)")
+        ax.plot(R_sl[m_p], np.array(n2["DS_lin_u256"])[m_p], ":", color="#d62728", lw=1.7, label=f"Linear 1pt (RMS 8–30: {n2['err_u256_lin_1pt']['rms_8_30_pct']:.1f}%)")
         ax.axhline(0.0, color="k", lw=0.7, ls=":")
+        ax.set_xlim(0.0, 33.5)
+        ymin, ymax = ax.get_ylim()
+        ax.text(4.0, ymin + 0.08 * (ymax - ymin), "inner\ncore", ha="center", va="bottom", fontsize=7.2, color="#555555")
         ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-        ax.set_title(r"(c) 2D Slab $\Delta\Sigma(R)$: Unconstrained Regions")
+        ax.set_title(r"(c) 2D Slab $\Delta\Sigma(R)$: Unconstrained (RMS: $R=8\text{–}30$)")
         ax.legend(fontsize=7.6); ax.grid(True, alpha=0.25)
 
     ax = axes[1, 1]
     if slab_res:
         R_sl = np.array(slab_res["R_edges_slab"])
-        m_p = (R_sl >= 4.0) & (R_sl <= 32.0)
+        m_p = (R_sl >= 2.0) & (R_sl <= 32.0)
+        ax.axvspan(0.0, 8.0, color="#e6e6e6", alpha=0.55, zorder=0)
+        ax.axvline(8.0, color="#888888", lw=0.9, ls="--", zorder=1)
         ax.plot(R_sl[m_p], np.array(slab_res["DS_pm_g128"])[m_p], "o", ms=4.5, color="#7f7f7f", label=r"PM $N=128^3$ greedy ($\Delta x=3.91$)")
-        ax.plot(R_sl[m_p], np.array(slab_res["DS_lin_lat_g128"])[m_p], "--", color="#7f7f7f", lw=1.4, label=f"Lin 2D-peak lat (RMS: {slab_res['err_g128_lin_lat']['rms_8_30_pct']:.1f}%)")
+        ax.plot(R_sl[m_p], np.array(slab_res["DS_lin_lat_g128"])[m_p], "--", color="#7f7f7f", lw=1.4, label=f"Lin 2D-peak lat (RMS 8–30: {slab_res['err_g128_lin_lat']['rms_8_30_pct']:.1f}%)")
         if "n256" in slab_res:
             n2 = slab_res["n256"]
-            ax.plot(R_sl[m_p], np.array(n2["DS_pm_g256"])[m_p], "ko", ms=5, label=r"PM $N=256^3$ greedy ($\Delta x=1.95$)")
-            ax.plot(R_sl[m_p], np.array(n2["DS_lin_g256"])[m_p], ":", color="#d62728", lw=1.6, label=f"Lin 2D-peak (RMS: {n2['err_g256_lin_pk']['rms_8_30_pct']:.1f}%)")
-            ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_g256"])[m_p], "-", color="#1f77b4", lw=1.8, label=f"1LPT 2D-peak (RMS: {n2['err_g256_1lpt_pk']['rms_8_30_pct']:.1f}%)")
+            ax.plot(R_sl[m_p], np.array(n2["DS_pm_g256"])[m_p], "ko", ms=4.8, label=r"PM $N=256^3$ greedy ($\Delta x=1.95$)")
+            ax.plot(R_sl[m_p], np.array(n2["DS_lin_g256"])[m_p], ":", color="#d62728", lw=1.6, label=f"Lin 2D-peak (RMS 8–30: {n2['err_g256_lin_pk']['rms_8_30_pct']:.1f}%)")
+            ax.plot(R_sl[m_p], np.array(n2["DS_1lpt_g256"])[m_p], "-", color="#1f77b4", lw=1.8, label=f"1LPT 2D-peak (RMS 8–30: {n2['err_g256_1lpt_pk']['rms_8_30_pct']:.1f}%)")
         ax.axhline(0.0, color="k", lw=0.7, ls=":")
+        ax.set_xlim(0.0, 33.5)
+        ymin, ymax = ax.get_ylim()
+        ax.text(4.0, ymin + 0.08 * (ymax - ymin), "inner\ncore", ha="center", va="bottom", fontsize=7.2, color="#555555")
         ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-        ax.set_title(r"(d) 2D Slab $\Delta\Sigma(R)$: Greedy Voids & Resolution")
-        ax.legend(fontsize=7.2); ax.grid(True, alpha=0.25)
+        ax.set_title(r"(d) 2D Slab $\Delta\Sigma(R)$: Greedy & Resolution (RMS: $R=8\text{–}30$)")
+        ax.legend(fontsize=7.1); ax.grid(True, alpha=0.25)
 
     fig.tight_layout()
     fig.savefig(FIG / "fig2_thinlens_and_2d_elongation.png", dpi=180)
@@ -657,13 +684,11 @@ def main():
     axes[1].plot(Re, d18["DS_bbks_sph"], ":", lw=1.6, color="#d62728", label=f"BBKS+Sph ({d18['rms_pct_bbks_sph']:.1f}%)")
     axes[1].axhline(0.0, color="k", lw=0.7, ls=":")
     axes[1].set_xlabel(r"$R / R_v$"); axes[1].set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-    axes[1].set_title("Model-Component Ablation (0 Free Params)")
+    axes[1].set_title(r"Model-Component Ablation (0 Free Params; RMS $0.4\text{–}1.5\,R_v$)")
     axes[1].legend(fontsize=7.3); axes[1].grid(True, alpha=0.25)
     fig.tight_layout()
     fig.savefig(FIG / "fig3_cosmo_derivs_and_ablation.png", dpi=180)
     plt.close(fig)
-
-    print(f"\nCompleted PC-007003 study in {time.time()-t_all:.1f}s.")
 
 
 if __name__ == "__main__":

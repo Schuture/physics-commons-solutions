@@ -36,6 +36,7 @@ from scipy.optimize import brentq
 
 PC = Path(__file__).resolve().parent
 RES = PC / "results"
+RES.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(PC))
 
 import cosmology_pk as cpk

@@ -22,6 +22,7 @@ Saves results/extended_n256_validation.json and figures/fig4_multigeom_2d_and_n2
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
@@ -45,6 +46,8 @@ from scipy.interpolate import RegularGridInterpolator
 ROOT = Path(__file__).resolve().parent
 RES = ROOT / "results"
 FIG = ROOT / "figures"
+RES.mkdir(parents=True, exist_ok=True)
+FIG.mkdir(parents=True, exist_ok=True)
 sys.path.insert(0, str(ROOT))
 
 import cosmology_pk as cpk
@@ -156,7 +159,68 @@ def _axis_ratio(arr: np.ndarray, rpm: np.ndarray, rlm: np.ndarray):
     return rl_h / max(rp_h, 1e-6), rl_h, rp_h
 
 
+def make_fig4(results: dict):
+    """Generate Fig. 4 with explicit evaluation-band ranges and inner-core shading."""
+    fig, axes = plt.subplots(2, 2, figsize=(12.4, 8.8))
+    panel_specs = [
+        (axes[0, 0], "R12_D50", r"(a) 2D Slab $R_{v,2\rm D}=12, \Delta\chi\approx 51$ (RMS: $R=8\text{–}30$)"),
+        (axes[0, 1], "R18_D50", r"(b) 2D Slab $R_{v,2\rm D}=18, \Delta\chi\approx 51$ (RMS: $R=12\text{–}45$)"),
+        (axes[1, 0], "R12_D100", r"(c) 2D Slab $R_{v,2\rm D}=12, \Delta\chi\approx 100$ (RMS: $R=8\text{–}30$)"),
+    ]
+    for ax, name, title in panel_specs:
+        sv_ref = results["cosmo_runs"]["fid"]["slabs"][name]
+        lo_ev, hi_ev = sv_ref["eval_mask_R_range"]
+        ax.axvspan(0.0, lo_ev, color="#e6e6e6", alpha=0.55, zorder=0)
+        ax.axvline(lo_ev, color="#888888", lw=0.9, ls="--", zorder=1)
+        for lbl, col, lab in [("fid", "#1f77b4", "Fid"), ("alt", "#d62728", "Alt")]:
+            sv = results["cosmo_runs"][lbl]["slabs"][name]
+            R_sl = np.array(sv["R_edges_slab"])
+            m_p = R_sl <= hi_ev + 0.1
+            ax.errorbar(R_sl[m_p], np.array(sv["DS_pm_u"])[m_p], yerr=np.array(sv["DS_pm_u_se"])[m_p],
+                        fmt="o", ms=4.3, color=col, alpha=0.85, label=f"PM {lab} $N=256^3$")
+            ax.plot(R_sl[m_p], np.array(sv["DS_1lpt_u"])[m_p], "-", lw=1.9, color=col,
+                    label=f"1pt+1LPT {lab} ({sv['unconstr_1lpt_rms_pct']:.1f}%)")
+            ax.plot(R_sl[m_p], np.array(sv["DS_lin_u"])[m_p], ":", lw=1.3, color=col, alpha=0.75,
+                    label=f"Lin 1pt {lab} ({sv['unconstr_lin_rms_pct']:.1f}%)")
+        ax.axhline(0.0, color="k", lw=0.7, ls=":")
+        ax.set_xlim(0.0, hi_ev + 1.5)
+        ymin, ymax = ax.get_ylim()
+        ax.text(0.5 * lo_ev, ymin + 0.08 * (ymax - ymin), "inner\ncore", ha="center", va="bottom",
+                fontsize=7.2, color="#555555")
+        ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
+        ax.set_title(title, fontsize=10.2); ax.legend(fontsize=6.7, ncol=2); ax.grid(True, alpha=0.25)
+
+    ax = axes[1, 1]
+    for lbl, col, lab in [("fid", "#1f77b4", "Fid"), ("alt", "#d62728", "Alt")]:
+        u3 = results["cosmo_runs"][lbl]["unconstr_3d"]
+        Re = np.array(u3["R_eval"]) / 18.0
+        ax.plot(Re, u3["DS_pm"], "o", ms=5.0, color=col, label=f"PM 3D unconstr {lab} ($N=256^3$)")
+        ax.plot(Re, u3["DS_1pt_sph"], "-", lw=2.0, color=col, label=f"1pt+Sph {lab} ({u3['rms_1pt_sph_le15_pct']:.1f}%)")
+        ax.plot(Re, u3["DS_1pt_zel"], "--", lw=1.3, color=col, alpha=0.7, label=f"1pt+Zel {lab} ({u3['rms_1pt_zel_le15_pct']:.1f}%)")
+    g18 = results["cosmo_runs"]["fid"]["greedy_3d"]["Rv18_d-0.5"]
+    Re_g = np.array(g18["R_eval"]) / 18.0
+    ax.plot(Re_g, g18["DS_pm"], "ks", ms=4.5, label=r"PM 3D greedy Fid ($N=256^3$)")
+    ax.plot(Re_g, g18["DS_ep_sph_2v"], "k:", lw=1.6, label=f"EP+Sph+2v ({g18['rms_ep_sph_2v_pct']:.1f}%)")
+    ax.axhline(0.0, color="k", lw=0.7, ls=":")
+    ax.set_xlabel(r"$R / R_v$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
+    ax.set_title(r"(d) $N=256^3$ 3D Unconstrained vs Greedy (RMS: $0.4\text{–}1.5\,R_v$)", fontsize=10.2)
+    ax.legend(fontsize=6.7); ax.grid(True, alpha=0.25)
+
+    fig.tight_layout()
+    fig.savefig(FIG / "fig4_multigeom_2d_and_n256.png", dpi=180)
+    plt.close(fig)
+
+
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--replot-only", action="store_true", help="Regenerate Fig. 4 from saved results/extended_n256_validation.json")
+    args = ap.parse_args()
+    if args.replot_only:
+        results = json.load(open(RES / "extended_n256_validation.json"))
+        make_fig4(results)
+        print("Regenerated figures/fig4_multigeom_2d_and_n256.png from saved JSON.")
+        return
+
     t_all = time.time()
     print("Running 2x N=256^3 Fiducial & 2x N=256^3 Shifted Cosmology in parallel (2 workers)...", flush=True)
     jobs = [
@@ -328,47 +392,7 @@ def main():
     with open(RES / "extended_n256_validation.json", "w") as f:
         json.dump(results, f, indent=2)
 
-    # --- Fig 4: Multi-geometry 2D slab validation & N=256^3 3D unconstrained vs greedy ---
-    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.6))
-    panel_specs = [
-        (axes[0, 0], "R12_D50", r"(a) 2D Slab $R_{v,2\rm D}=12, \Delta\chi\approx 51$"),
-        (axes[0, 1], "R18_D50", r"(b) 2D Slab $R_{v,2\rm D}=18, \Delta\chi\approx 51$"),
-        (axes[1, 0], "R12_D100", r"(c) 2D Slab $R_{v,2\rm D}=12, \Delta\chi\approx 100$"),
-    ]
-    for ax, name, title in panel_specs:
-        for lbl, col, lab in [("fid", "#1f77b4", "Fid"), ("alt", "#d62728", "Alt")]:
-            sv = results["cosmo_runs"][lbl]["slabs"][name]
-            R_sl = np.array(sv["R_edges_slab"])
-            m_p = (R_sl >= 0.3 * sv["Rv2"]) & (R_sl <= 2.6 * sv["Rv2"])
-            ax.errorbar(R_sl[m_p], np.array(sv["DS_pm_u"])[m_p], yerr=np.array(sv["DS_pm_u_se"])[m_p],
-                        fmt="o", ms=4.5, color=col, alpha=0.85, label=f"PM {lab} $N=256^3$")
-            ax.plot(R_sl[m_p], np.array(sv["DS_1lpt_u"])[m_p], "-", lw=1.9, color=col,
-                    label=f"1pt+1LPT {lab} ({sv['unconstr_1lpt_rms_pct']:.1f}%)")
-            ax.plot(R_sl[m_p], np.array(sv["DS_lin_u"])[m_p], ":", lw=1.3, color=col, alpha=0.75,
-                    label=f"Lin 1pt {lab} ({sv['unconstr_lin_rms_pct']:.1f}%)")
-        ax.axhline(0.0, color="k", lw=0.7, ls=":")
-        ax.set_xlabel(r"$R\,[h^{-1}\mathrm{Mpc}]$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-        ax.set_title(title); ax.legend(fontsize=6.8, ncol=2); ax.grid(True, alpha=0.25)
-
-    ax = axes[1, 1]
-    for lbl, col, lab in [("fid", "#1f77b4", "Fid"), ("alt", "#d62728", "Alt")]:
-        u3 = results["cosmo_runs"][lbl]["unconstr_3d"]
-        Re = np.array(u3["R_eval"]) / 18.0
-        ax.plot(Re, u3["DS_pm"], "o", ms=5.0, color=col, label=f"PM 3D unconstr {lab} ($N=256^3$)")
-        ax.plot(Re, u3["DS_1pt_sph"], "-", lw=2.0, color=col, label=f"1pt+Sph {lab} ({u3['rms_1pt_sph_le15_pct']:.1f}%)")
-        ax.plot(Re, u3["DS_1pt_zel"], "--", lw=1.3, color=col, alpha=0.7, label=f"1pt+Zel {lab} ({u3['rms_1pt_zel_le15_pct']:.1f}%)")
-    g18 = results["cosmo_runs"]["fid"]["greedy_3d"]["Rv18_d-0.5"]
-    Re_g = np.array(g18["R_eval"]) / 18.0
-    ax.plot(Re_g, g18["DS_pm"], "ks", ms=4.5, label=r"PM 3D greedy Fid ($N=256^3$)")
-    ax.plot(Re_g, g18["DS_ep_sph_2v"], "k:", lw=1.6, label=f"EP+Sph+2v ({g18['rms_ep_sph_2v_pct']:.1f}%)")
-    ax.axhline(0.0, color="k", lw=0.7, ls=":")
-    ax.set_xlabel(r"$R / R_v$"); ax.set_ylabel(r"$\Delta\Sigma(R)\,[h\,M_\odot\,\mathrm{Mpc}^{-2}]$")
-    ax.set_title(r"(d) $N=256^3$ 3D Unconstrained vs Greedy ($R_v=18$)")
-    ax.legend(fontsize=6.8); ax.grid(True, alpha=0.25)
-
-    fig.tight_layout()
-    fig.savefig(FIG / "fig4_multigeom_2d_and_n256.png", dpi=180)
-    plt.close(fig)
+    make_fig4(results)
     print(f"Extended N=256^3 validation complete in {time.time()-t_all:.1f}s.")
 
 
