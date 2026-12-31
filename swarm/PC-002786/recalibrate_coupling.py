@@ -156,11 +156,14 @@ def fit_free_rc_corenfw(prof: dict, M200: float, c200: float, rc0: float, z: flo
 def write_burst_retained_shell(path: Path, M200: float, c200: float, M_pre: float, M_post: float,
                                eps_gas: float, tau_over_tdyn: float, n_pre: int, n_post: int,
                                z: float = 0.0, t_reion: float = 0.84, t_end: float = 10.0,
-                               r_out_mult: float = 5.0) -> dict:
+                               r_out_mult: float = 5.0, null_outer_only: bool = False) -> dict:
     """
-    Diagnostic counterpart to write_burst_local: instead of removing gas completely (M_gas_lo=0),
-    conserves total gas mass m_g at every instant by transferring it smoothly between inner scale
-    a_gas and outer scale r_out_mult * a_gas using paired opposing Hernquist components in scf_nbody.
+    Strictly continuous, mass-conserving diagnostic counterpart to write_burst_local:
+    instead of removing gas completely (M_gas_lo=0), adiabatically builds an outer
+    Hernquist gas reservoir at a_out = r_out_mult * a_gas over [0, 1.0 Gyr], transfers
+    mass smoothly between a_gas and a_out during every cycle while holding M_out = m_g
+    across every inter-cycle gap (zero step discontinuities), and ramps the outer
+    reservoir off adiabatically over [t_last, 9.8 Gyr].
     """
     M_tot = max(M_pre + M_post, 100.0)
     r_half = E.r_half_star_kpc(M_tot)
@@ -170,7 +173,7 @@ def write_burst_retained_shell(path: Path, M200: float, c200: float, M_pre: floa
     t_orb = R.t_dyn_kpc_gyr(M200, c200, r_half, z)
     tau = max(0.004, tau_over_tdyn * t_orb)
 
-    lines = [f"# mass-conserving redistribution a_gas<->{r_out_mult}a_gas M200={M200} eps_gas={eps_gas}"]
+    cycles: list[tuple[float, float, float, float, float]] = []
     mg_pre = mg_post = 0.0
     if n_pre > 0 and M_pre > 0:
         mg_pre = S.sn_capped_gas_mass_local(M200, c200, M_pre / n_pre, a_gas, eps_gas, z, r_out_mult)
@@ -182,8 +185,7 @@ def write_burst_retained_shell(path: Path, M200: float, c200: float, M_pre: floa
             t1 = t0 + max(0.02, min(0.55 * dt_cyc, dt_cyc - tau_b - 0.01))
             t2 = min(t1 + max(0.05 * dt_cyc, 0.005), t0 + dt_cyc - tau_b - 0.002)
             t3 = t2 + tau_b
-            lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} {mg_pre:.6e} 0.0 {a_gas:.6f}")
-            lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} 0.0 {mg_pre:.6e} {a_out:.6f}")
+            cycles.append((t0, t1, t2, t3, mg_pre))
     if n_post > 0 and M_post > 0:
         mg_post = S.sn_capped_gas_mass_local(M200, c200, M_post / n_post, a_gas, eps_gas, z, r_out_mult)
         t_p0 = t_reion + 0.15
@@ -195,9 +197,35 @@ def write_burst_retained_shell(path: Path, M200: float, c200: float, M_pre: floa
             t1 = t0 + max(0.04, min(0.55 * dt_cyc, dt_cyc - tau_b - 0.02))
             t2 = min(t1 + max(0.08 * dt_cyc, 0.01), t0 + dt_cyc - tau_b - 0.005)
             t3 = t2 + tau_b
-            lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} {mg_post:.6e} 0.0 {a_gas:.6f}")
-            lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} 0.0 {mg_post:.6e} {a_out:.6f}")
-    lines.append(f"S 0.15 {min(t_end - 1.0, 8.0):.4f} {M_tot:.6e} {a_star:.6f}")
+            cycles.append((t0, t1, t2, t3, mg_post))
+
+    # Shift cycles by +0.90 Gyr so outer reservoir has a 1.0 Gyr adiabatic turn-on and >=1.2 Gyr adiabatic turn-off
+    shift = 0.90
+    cycles = [(t0 + shift, t1 + shift, t2 + shift, t3 + shift, mg) for (t0, t1, t2, t3, mg) in cycles]
+    lines = [f"# continuous mass-conserving redistribution a_gas<->{r_out_mult}a_gas M200={M200} eps_gas={eps_gas}"]
+    if cycles:
+        t_first, mg_first = cycles[0][0], cycles[0][4]
+        t_last, mg_last = cycles[-1][3], cycles[-1][4]
+        t_ramp_off = min(t_end - 0.2, 9.8)
+        if null_outer_only:
+            # Pure adiabatic outer-reservoir ramp null control (zero inner bursts)
+            lines.append(f"B 0.000000 {t_first:.6f} {t_last:.6f} {t_ramp_off:.6f} {mg_first:.6e} 0.0 {a_out:.6f}")
+        else:
+            # Adiabatic turn-on of outer reservoir over [0, t_first)
+            lines.append(f"B 0.000000 {t_first:.6f} {t_first:.6f} {t_first:.6f} {mg_first:.6e} 0.0 {a_out:.6f}")
+            for i, (t0, t1, t2, t3, mg) in enumerate(cycles):
+                lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} {mg:.6e} 0.0 {a_gas:.6f}")
+                lines.append(f"B {t0:.6f} {t1:.6f} {t2:.6f} {t3:.6f} 0.0 {mg:.6e} {a_out:.6f}")
+                if i + 1 < len(cycles):
+                    nxt_t0, _, _, _, nxt_mg = cycles[i + 1]
+                    if nxt_t0 > t3:
+                        if abs(nxt_mg - mg) <= 1e-12 * max(mg, 1.0):
+                            lines.append(f"B {t3:.6f} {t3:.6f} {nxt_t0:.6f} {nxt_t0:.6f} {mg:.6e} {mg:.6e} {a_out:.6f}")
+                        else:
+                            lines.append(f"B {t3:.6f} {nxt_t0:.6f} {nxt_t0:.6f} {nxt_t0:.6f} {nxt_mg:.6e} {mg:.6e} {a_out:.6f}")
+            # Adiabatic turn-off of outer reservoir over [t_last, t_ramp_off)
+            lines.append(f"B {t_last:.6f} {t_last:.6f} {t_last:.6f} {t_ramp_off:.6f} {mg_last:.6e} 0.0 {a_out:.6f}")
+            lines.append(f"S {0.15 + shift:.4f} {min(t_end - 1.0, 8.0) + shift:.4f} {M_tot:.6e} {a_star:.6f}")
     path.write_text("\n".join(lines) + "\n")
     return {"r_half": r_half, "a_gas": a_gas, "a_out": a_out, "mg_over_M200": max(mg_pre, mg_post) / M200}
 
@@ -465,66 +493,144 @@ def main():
         ]
 
         # ------------------------------------------------------------------
-        # [5] Diagnostic: complete gas removal (M_gas_lo=0) vs mass-conserving
-        #     redistribution between a_gas and 5 a_gas across all 4 halo masses
+        # [5] Diagnostic: complete gas removal (M_gas_lo=0) vs strictly continuous
+        #     mass-conserving redistribution between a_gas and 5 a_gas (all 4 masses)
         # ------------------------------------------------------------------
-        print("\n[5] Diagnostic: complete gas removal vs mass-conserving a_gas <-> 5 a_gas redistribution...")
+        print("\n[5] Diagnostic: complete gas removal vs continuous mass-conserving a_gas <-> 5 a_gas redistribution...")
         ret_targets = [(1e7, 3e3, 0.0015), (1e8, 1e5, 0.0015), (1e9, 3e6, 0.0020), (1e10, 1e8, 0.0020)]
-        ret_futs = []
-        for M2, Ms, dt_g in ret_targets:
+
+        def eval_retained_point(M2: float, Ms: float, dt_g: float, eg: float, tag: str,
+                                null_outer: bool = False, N: int = 40000, null_info: dict | None = None) -> dict:
             c2 = E.c200_dm14(M2, 0.0)
             eps_kpc = max(0.003, 0.0005 * E.r200_kpc(M2, 0.0))
-            eg = matched_map[(M2, Ms)]["eps_gas"]
-            tag = f"ret5ag_N40000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg:.5f}"
             bf = WORK / f"bf_{tag}.txt"
-            meta = write_burst_retained_shell(bf, M2, c2, 0.5 * Ms, 0.5 * Ms, eg, 0.15, 5, 5, 0.0, r_out_mult=5.0)
+            meta = write_burst_retained_shell(
+                bf, M2, c2, 0.5 * Ms, 0.5 * Ms, eg, 0.15, 5, 5, 0.0,
+                r_out_mult=5.0, null_outer_only=null_outer,
+            )
             args = ["--mode", "sph", "--M200", str(M2), "--c200", f"{c2:.3f}",
-                    "--N", "40000", "--t-end", "10.0", "--dt", str(dt_g),
+                    "--N", str(N), "--t-end", "10.0", "--dt", str(dt_g),
                     "--eps", f"{eps_kpc:.5f}", "--burst-file", str(bf)]
-            ret_futs.append((M2, Ms, c2, eg, meta, pool.submit(run_cached, tag, args, 1)))
-
-        gas_ret_diag = []
-        for M2, Ms, c2, eg, meta, fut in ret_futs:
-            prof = fut.result()
+            prof = run_cached(tag, args, 1)
             rc = 1.8 * E.r_half_star_kpc(Ms)
             fit = S.fit_with_rfrac(prof, M2, c2, rc, 0.0)
             fit.update(fit_free_rc_corenfw(prof, M2, c2, rc, 0.0))
             E0, Ef = float(prof["hdr"]["E0"]), float(prof["hdr"]["Ef"])
-            ni = nulls_40k[M2]
+            ni = nulls_40k[M2] if null_info is None else null_info
             E_sn = E.E51_ERG * E.F_SNII["Chabrier"] * Ms
             eps_raw = (Ef - E0) * ERG_PER_SIM_E / E_sn
             eps_net = ((Ef - E0) - (ni["Ef"] - ni["E0"])) * ERG_PER_SIM_E / E_sn
             fit.update({
-                "M200": M2, "M_star": Ms, "eps_gas": eg, "mg_over_M200": meta["mg_over_M200"],
+                "M200": M2, "M_star": Ms, "N": N, "dt": dt_g, "eps_gas": eg,
+                "mg_over_M200": meta["mg_over_M200"],
                 "eps_DM_raw": eps_raw, "eps_DM_net": eps_net,
                 "eps_core_fit": compute_core_fit_eps(M2, c2, Ms, fit["n_fit"]),
             })
+            return fit
+
+        ret_futs = []
+        for M2, Ms, dt_g in ret_targets:
+            eg = matched_map[(M2, Ms)]["eps_gas"]
+            tag = f"ret5ag_cont_N40000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg:.5f}"
+            ret_futs.append((M2, Ms, eg, pool.submit(eval_retained_point, M2, Ms, dt_g, eg, tag, False)))
+
+        gas_ret_diag = []
+        for M2, Ms, eg, fut in ret_futs:
+            fit = fut.result()
             ref = matched_map[(M2, Ms)]
             gas_ret_diag.append({"M200": M2, "M_star": Ms, "eps_gas": eg, "gas_removed": ref, "gas_retained_5ag": fit})
             print(f"  M={M2:.0e} M*={Ms:.0e} (eg={eg*100:.2f}%): "
                   f"removed -> eps_DM={ref['eps_DM_net']*100:.3f}%, n={ref['n_fit']:.3f}, r015/N={ref['rho_015R200_over_nfw']:.3f} | "
-                  f"retained(5a_g) -> eps_DM={eps_net*100:.3f}%, n={fit['n_fit']:.3f}, r015/N={fit['rho_015R200_over_nfw']:.3f}")
+                  f"retained(5a_g,cont) -> eps_DM={fit['eps_DM_net']*100:.3f}%, n={fit['n_fit']:.3f}, r015/N={fit['rho_015R200_over_nfw']:.3f}")
 
         # ------------------------------------------------------------------
         # [6] SPARC IQR (0.342% and 1.358%) Dynamical Threshold Bracket
-        #     + Energy-Matched (~0.78%) Mass-Conserving 5 a_g Retention Check
+        #     + Energy-Matched (~0.78%) Continuous 5 a_g Retention Check
         # ------------------------------------------------------------------
-        print("\n[6] SPARC IQR (p25=0.342%, p75=1.358%) threshold bracket (N=50k, dt=1 Myr) & energy-matched 5 a_g retention...")
-        # 6a. Energy-matched (~0.78%) mass-conserving retention at all 4 transition points (N=40k)
-        ret_match_futs = []
+        print("\n[6] SPARC IQR (p25=0.342%, p75=1.358%) threshold bracket (N=50k, dt=1 Myr) & energy-matched continuous 5 a_g retention...")
+        # 6a. Secant-matched (~0.781%) strictly continuous 5 a_g retention across all 4 masses (N=40k)
+        ret_r1_futs = []
         for row_g, (M2, Ms, dt_g) in zip(gas_ret_diag, ret_targets):
             eg0 = row_g["eps_gas"]
             edm0 = max(row_g["gas_retained_5ag"]["eps_DM_net"], 1e-4)
-            eg_m = float(np.clip(eg0 * (TARGET_EPS_DM / edm0) ** (1.0 / 1.45), 0.02, 0.35))
-            c2 = E.c200_dm14(M2, 0.0)
-            eps_kpc = max(0.003, 0.0005 * E.r200_kpc(M2, 0.0))
-            tag = f"ret5ag_match_N40000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg_m:.5f}"
-            bf = WORK / f"bf_{tag}.txt"
-            meta = write_burst_retained_shell(bf, M2, c2, 0.5 * Ms, 0.5 * Ms, eg_m, 0.15, 5, 5, 0.0, r_out_mult=5.0)
-            args = ["--mode", "sph", "--M200", str(M2), "--c200", f"{c2:.3f}",
-                    "--N", "40000", "--t-end", "10.0", "--dt", str(dt_g),
-                    "--eps", f"{eps_kpc:.5f}", "--burst-file", str(bf)]
-            ret_match_futs.append((M2, Ms, c2, eg_m, meta, pool.submit(run_cached, tag, args, 1)))
+            eg1 = float(np.clip(eg0 * (TARGET_EPS_DM / edm0) ** (1.0 / 1.15), 0.02, 0.50))
+            tag1 = f"ret5ag_cont_m1_N40000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg1:.5f}"
+            ret_r1_futs.append((M2, Ms, dt_g, eg0, edm0, eg1, pool.submit(eval_retained_point, M2, Ms, dt_g, eg1, tag1, False)))
+
+        ret_r1 = {}
+        ret_r2_futs = []
+        for M2, Ms, dt_g, eg0, edm0, eg1, fut in ret_r1_futs:
+            res1 = fut.result()
+            ret_r1[M2] = res1
+            if abs(res1["eps_DM_net"] - TARGET_EPS_DM) / TARGET_EPS_DM > 0.035:
+                x0, y0 = math.log(eg0), math.log(max(edm0, 1e-6))
+                x1, y1 = math.log(eg1), math.log(max(res1["eps_DM_net"], 1e-6))
+                slope = max(0.5, min(3.0, (y1 - y0) / (x1 - x0))) if abs(x1 - x0) > 1e-4 else 1.15
+                eg2 = float(np.clip(math.exp(x1 + (math.log(TARGET_EPS_DM) - y1) / slope), 0.02, 0.60))
+                tag2 = f"ret5ag_cont_m2_N40000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg2:.5f}"
+                ret_r2_futs.append((M2, Ms, dt_g, eg2, pool.submit(eval_retained_point, M2, Ms, dt_g, eg2, tag2, False)))
+
+        ret_r2 = {}
+        for M2, Ms, dt_g, eg2, fut in ret_r2_futs:
+            ret_r2[M2] = fut.result()
+
+        ret_matched_diag = []
+        ret_null_futs = []
+        for M2, Ms, dt_g in ret_targets:
+            cands = [ret_r1[M2]] + ([ret_r2[M2]] if M2 in ret_r2 else [])
+            best = min(cands, key=lambda r: abs(r["eps_DM_net"] - TARGET_EPS_DM))
+            ret_matched_diag.append(best)
+            print(f"  Retained-matched(cont) M={M2:.0e} M*={Ms:.0e} (eg={best['eps_gas']*100:.2f}%, mg/M={best['mg_over_M200']:.4f}): "
+                  f"eps_DM_net={best['eps_DM_net']*100:.3f}%, n_fix={best['n_fit']:.3f}, n_free={best['n_fit_free']:.3f}, r015/N={best['rho_015R200_over_nfw']:.3f}")
+            ntag = f"ret5ag_cont_null_N40000_M{M2:.0e}_eg{best['eps_gas']:.5f}"
+            ret_null_futs.append((M2, pool.submit(eval_retained_point, M2, Ms, dt_g, best["eps_gas"], ntag, True)))
+
+        ret_adiabatic_nulls = []
+        for M2, fut in ret_null_futs:
+            rn = fut.result()
+            ret_adiabatic_nulls.append(rn)
+            print(f"  Retained adiabatic ramp null M={M2:.0e} (mg/M={rn['mg_over_M200']:.4f}): "
+                  f"eps_DM_net={rn['eps_DM_net']*100:+.4f}%, n_fix={rn['n_fit']:.3f}, r015/N={rn['rho_015R200_over_nfw']:.3f}")
+
+        # Converged N=100,000, dt=1 Myr verification of the 4 matched continuous 5 a_g retention points
+        ret_hr_futs = []
+        for best in ret_matched_diag:
+            M2, Ms, eg = best["M200"], best["M_star"], best["eps_gas"]
+            htag = f"ret5ag_cont_hr_N100000_M{M2:.0e}_Ms{Ms:.0e}_eg{eg:.5f}"
+            ret_hr_futs.append((M2, Ms, pool.submit(
+                eval_retained_point, M2, Ms, 0.001, eg, htag, False, 100000, nulls_100k[M2]
+            )))
+        ret_matched_hr = []
+        for M2, Ms, fut in ret_hr_futs:
+            rh = fut.result()
+            ret_matched_hr.append(rh)
+            print(f"  Retained-matched HR(100k,1Myr) M={M2:.0e} M*={Ms:.0e} (eg={rh['eps_gas']*100:.2f}%): "
+                  f"eps_DM_net={rh['eps_DM_net']*100:.3f}%, n_fix={rh['n_fit']:.3f}, n_free={rh['n_fit_free']:.3f}, r015/N={rh['rho_015R200_over_nfw']:.3f}")
+
+        # Stars-only adiabatic-contraction control at highest M*/M200 = 0.03 point (1e10, 3e8)
+        c10 = E.c200_dm14(1e10, 0.0)
+        eps10 = max(0.003, 0.0005 * E.r200_kpc(1e10, 0.0))
+        rh10 = E.r_half_star_kpc(3e8)
+        bf_so = WORK / "bf_staronly_N40000_M1e+10_Ms3e+08.txt"
+        bf_so.write_text(f"# stars-only adiabatic contraction control\nS 0.15 8.0000 3.000000e+08 {rh10 / (1.0 + math.sqrt(2.0)):.6f}\n")
+        prof_so = run_cached(
+            "staronly_N40000_M1e+10_Ms3e+08",
+            ["--mode", "sph", "--M200", "1e10", "--c200", f"{c10:.3f}",
+             "--N", "40000", "--t-end", "10.0", "--dt", "0.002",
+             "--eps", f"{eps10:.5f}", "--burst-file", str(bf_so)],
+            1,
+        )
+        stars_only_ctrl = S.fit_with_rfrac(prof_so, 1e10, c10, 1.8 * rh10, 0.0)
+        E0_so, Ef_so = float(prof_so["hdr"]["E0"]), float(prof_so["hdr"]["Ef"])
+        ni10 = nulls_40k[1e10]
+        E_sn_3e8 = E.E51_ERG * E.F_SNII["Chabrier"] * 3e8
+        stars_only_ctrl.update({
+            "M200": 1e10, "M_star": 3e8, "N": 40000, "dt": 0.002,
+            "eps_DM_raw": (Ef_so - E0_so) * ERG_PER_SIM_E / E_sn_3e8,
+            "eps_DM_net": ((Ef_so - E0_so) - (ni10["Ef"] - ni10["E0"])) * ERG_PER_SIM_E / E_sn_3e8,
+        })
+        print(f"  Stars-only control (1e10, 3e8): eps_DM_net={stars_only_ctrl['eps_DM_net']*100:+.4f}%, "
+              f"r015/N={stars_only_ctrl['rho_015R200_over_nfw']:.3f}, n={stars_only_ctrl['n_fit']:.3f}")
 
         # 6b. SPARC IQR (25th pct = 0.342%, 75th pct = 1.358%) at N=50,000, dt=1.0 Myr
         iqr_specs = [
@@ -547,26 +653,6 @@ def main():
             iqr_futs.append((lbl, targ_edm, M2, Ms, pool.submit(
                 run_outflow_point, M2, Ms, 0.001, eg_iqr, zero_null, 50000, f"iqr_{lbl[:3]}"
             )))
-
-        ret_matched_diag = []
-        for M2, Ms, c2, eg_m, meta, fut in ret_match_futs:
-            prof = fut.result()
-            rc = 1.8 * E.r_half_star_kpc(Ms)
-            fit = S.fit_with_rfrac(prof, M2, c2, rc, 0.0)
-            fit.update(fit_free_rc_corenfw(prof, M2, c2, rc, 0.0))
-            E0, Ef = float(prof["hdr"]["E0"]), float(prof["hdr"]["Ef"])
-            ni = nulls_40k[M2]
-            E_sn = E.E51_ERG * E.F_SNII["Chabrier"] * Ms
-            eps_raw = (Ef - E0) * ERG_PER_SIM_E / E_sn
-            eps_net = ((Ef - E0) - (ni["Ef"] - ni["E0"])) * ERG_PER_SIM_E / E_sn
-            fit.update({
-                "M200": M2, "M_star": Ms, "eps_gas": eg_m, "mg_over_M200": meta["mg_over_M200"],
-                "eps_DM_raw": eps_raw, "eps_DM_net": eps_net,
-                "eps_core_fit": compute_core_fit_eps(M2, c2, Ms, fit["n_fit"]),
-            })
-            ret_matched_diag.append(fit)
-            print(f"  Retained-matched M={M2:.0e} M*={Ms:.0e} (eg={eg_m*100:.2f}%, mg/M={meta['mg_over_M200']:.4f}): "
-                  f"eps_DM_net={eps_net*100:.3f}%, n_fix={fit['n_fit']:.3f}, n_free={fit['n_fit_free']:.3f}, r015/N={fit['rho_015R200_over_nfw']:.3f}")
 
         sparc_iqr_bracket = []
         for lbl, targ_edm, M2, Ms, fut in iqr_futs:
@@ -627,6 +713,9 @@ def main():
         "high_res_convergence": hr_conv,
         "gas_retention_diagnostic": gas_ret_diag,
         "gas_retention_energy_matched": ret_matched_diag,
+        "gas_retention_energy_matched_N100k_dt1Myr": ret_matched_hr,
+        "gas_retention_adiabatic_nulls": ret_adiabatic_nulls,
+        "stars_only_adiabatic_control": stars_only_ctrl,
         "sparc_iqr_bracket_N50k_dt1Myr": sparc_iqr_bracket,
         "sweep_eps_DM_annotations": sweep_eps_dm,
     }

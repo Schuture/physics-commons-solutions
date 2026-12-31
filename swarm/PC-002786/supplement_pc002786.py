@@ -141,12 +141,12 @@ def run_or_load(tag: str, args: list[str], n_threads: int = 1) -> dict:
 
 def main():
     t_all = time.time()
-    print("=== PC-002786 Supplement (Local Recycling + Jitter-Free Mergers + High-z c) ===")
+    print("=== PC-002786 Supplement (5 a_gas Mass-Cap Outflows + Jitter-Free Mergers + High-z c) ===")
     res = {}
 
     with ThreadPoolExecutor(max_workers=2) as pool:
         # ------------------------------------------------------------------
-        # [1] Strong-Heating Local-Recycling Outflow Convergence & tau/t_dyn
+        # [1] Strong-Heating Outflow Convergence & tau/t_dyn (5 a_gas lift-work cap; gas removed to M_gas=0)
         # ------------------------------------------------------------------
         print("\n[1] Strong-heating burst convergence & tau/t_dyn (M200=1e8, M*=3e5, eps=0.05, R_out=5 a_gas)...")
         c1e8 = E.c200_dm14(1e8, 0.0)
@@ -247,8 +247,8 @@ def main():
             edge_v2[label] = {"slope_m": float(m_fit), "intercept_c": float(c_fit), "rows": rows}
             print(f"  {label:24s}: m={m_fit:+.3f}, c={c_fit:.2f} | r150/N={[round(r['rho_150_over_nfw'],3) for r in rows]} | n={[round(r['n_fit'],2) for r in rows]} | mg/M={[round(r['mg_over_M200'],3) for r in rows]}")
 
-        # Local-recycling dynamical threshold grid (M200 = 1e7..1e10, eps=0.0078 & 0.05)
-        print("\n[2b] Local-recycling dynamical threshold grid (R_out=5 a_gas, N_b=10)...")
+        # Fixed gas-lifting efficiency dynamical threshold grid (5 a_gas lift-work cap; gas removed to M_gas=0)
+        print("\n[2b] Fixed gas-lifting efficiency threshold grid (5 a_gas lift-work cap, M_gas->0, N_b=10)...")
         gspec = [
             (1e7,  [1e3, 3e3, 1e4], 0.0015),
             (1e8,  [1e4, 1e5, 3e5], 0.0015),

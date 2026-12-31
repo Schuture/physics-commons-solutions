@@ -53,7 +53,7 @@ struct Params {
 };
 
 struct BurstEvent {
-    double t0, t1, t2, t3; // ramp down [t0,t1], hold low [t1,t2], ramp up [t2,t3]
+    double t0, t1, t2, t3; // slow inflow M_lo->M_hi [t0,t1], hold M_hi [t1,t2], blowout M_hi->M_lo [t2,t3]
     double M_gas_hi, M_gas_lo, a_gas;
 };
 
