@@ -42,6 +42,8 @@
       "identity_err_het": 1.1102230246251565e-16
     }
   },
+  "d_infra_corr_metros_urban_ya": 0.9286156322644021,
+  "d_infra_corr_all170_total_ya": 0.8903704551304941,
   "n_grid_realizations": 144,
   "n_msoa_realizations": 60
 }
