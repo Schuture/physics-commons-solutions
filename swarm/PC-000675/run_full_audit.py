@@ -231,6 +231,369 @@ for lbl_chk, cols_chk in [("2b anti-sym+u92", cols_antisym), ("2c step<13uK+u92"
     print(f"      {lbl_chk:24s}: nat-prior={math.sqrt(max(0,(onx['chi2']-on['chi2'])/c2rn)):4.2f}s / {math.sqrt(max(0,(onb['chi2']-on['chi2'])/c2rn)):4.2f}s | "
           f"unconst={math.sqrt(max(0,(oux['chi2']-ou['chi2'])/c2ru)):4.2f}s")
 
+# Band-by-band empirical pair correlation r(t) & full r-scan across [0.00, 0.88]
+from refit_raw_epaps import scan_r_dependence, decompose_pair_chi2, joint_alpha_r_profile_lr, crv_pair_clustered
+print("\n==================== FULL PAIR-CORRELATION r-SCAN, JOINT-(alpha,r) LR & REML AUDIT ====================")
+corr_pairs_ord = [(i1, i2) if tag_arr[i1] == "quiet" else (i2, i1) for i1, i2 in corr_pairs_chk]
+r_fine = np.round(np.linspace(0.0, 0.88, 45), 4).tolist()
+r_report_pts = [0.0, 0.2, 0.3, 0.38, 0.4, 0.5, 0.58, 0.6, 0.7, 0.8, 0.84]
+r_audit_models = [
+    ("1a_M3_base", "1a. M3_scalefield (no offsets)", []),
+    ("2b_antisym", "2b. M3 + anti-sym [1e-7,1e-6) + u92", cols_antisym),
+    ("2c_step13", "2c. M3 + const step <13 uK + u92", cols_step13),
+    ("2d_step1e6_no92", "2d. M3 + free steps <1e-6 NO u92", cols_step1e6_no92),
+    ("2e_step1e6_u92", "2e. M3 + free steps <1e-6 + u92", cols_step1e6_u92),
+    ("2f_stepind_u92", "2f. M3 + free steps [1e-7,1e-6) + u92", cols_step1e6_ind_u92),
+]
+r_audit_out = {"n_pairs": len(corr_pairs_ord), "N": N_tot, "models": {}}
+for mkey, mlbl, mcols in r_audit_models:
+    srows = scan_r_dependence(t_tag, cp_tag, sig_tag, corr_pairs_ord, mcols, r_fine)
+    bf = min(srows, key=lambda x: x["n2ll_fix"])
+    bs = min(srows, key=lambda x: x["n2ll_sc"])
+    ci_fix = [x["r"] for x in srows if x["n2ll_fix"] - bf["n2ll_fix"] <= 3.841]
+    ci_sc = [x["r"] for x in srows if x["n2ll_sc"] - bs["n2ll_sc"] <= 3.841]
+    r0_row = srows[0]
+    r84_row = [x for x in srows if abs(x["r"] - 0.84) < 1e-6][0]
+    mid_rows = [x for x in srows if 0.40 - 1e-6 <= x["r"] <= 0.60 + 1e-6]
+    print(f"  {mlbl:40s} | r_MLE(fix)={bf['r']:.2f} [{min(ci_fix):.2f},{max(ci_fix):.2f}] z_sc={bf['z_sc_xy']:.2f}s (c2/dof={bf['chi2_red']:.2f}) | "
+          f"r_MLE(sc)={bs['r']:.2f} z_sc={bs['z_sc_xy']:.2f}s | r in [0.4,0.6]: {min(x['z_sc_xy'] for x in mid_rows):.2f}-{max(x['z_sc_xy'] for x in mid_rows):.2f}s | "
+          f"r=0..0.84: {r0_row['z_sc_xy']:.2f}->{r84_row['z_sc_xy']:.2f}s (diff chi2 {r0_row['chi2_diff']:.1f}->{r84_row['chi2_diff']:.1f}, NLL pen +{r84_row['n2ll_fix']-bf['n2ll_fix']:.1f})")
+    r_audit_out["models"][mkey] = {
+        "label": mlbl, "r_mle_fix": bf["r"], "ci95_fix": [min(ci_fix), max(ci_fix)], "at_mle_fix": bf,
+        "r_mle_sc": bs["r"], "ci95_sc": [min(ci_sc), max(ci_sc)], "at_mle_sc": bs,
+        "at_r0": r0_row, "at_r084": r84_row,
+        "z_sc_range_04_06": [min(x["z_sc_xy"] for x in mid_rows), max(x["z_sc_xy"] for x in mid_rows)],
+        "joint_alpha_r_lr": joint_alpha_r_profile_lr(t_tag, cp_tag, sig_tag, corr_pairs_ord, mcols, Delta=Delta_MC),
+        "crv_sandwich": [crv_pair_clustered(t_tag, cp_tag, sig_tag, corr_pairs_ord, mcols, r_work=rw_c, Delta=Delta_MC)
+                         for rw_c in (0.0, 0.38, 0.58, 0.84)],
+        "grid": srows
+    }
+    jl = r_audit_out["models"][mkey]["joint_alpha_r_lr"]
+    print(f"    -> Joint-(alpha,r) LR: scale-prof r_H1={jl['r_h1_sc']:.3f}, r_H0={jl['r_h0_sc_xy']:.3f}, "
+          f"z_LR={jl['z_lr_sc_xy']:.2f}s (Bartlett dof-corr={jl['z_lr_bartlett_xy']:.2f}s @-0.01515 / {jl['z_lr_bartlett_cb']:.2f}s @-0.01525) | "
+          f"REML r_hat={jl['r_reml']:.3f} (z_sc={jl['z_sc_at_reml_xy']:.2f}s)")
+
+# Cochran ANOVA unbinning scaling check (replacing 22 Fig. 18a bins with +1400 unbinned t<1e-7 points)
+anova_out = {}
+for mkey_a in ("2b_antisym", "2c_step13"):
+    md_a = r_audit_out["models"][mkey_a]
+    rows_a = []
+    for rv_t in (0.0, 0.40, 0.50, 0.60, 0.84):
+        g_pt = min(md_a["grid"], key=lambda x: abs(x["r"] - rv_t))
+        dc2_a = (g_pt["z_raw_xy"] ** 2)
+        c2b_a, dofb_a = g_pt["chi2"], g_pt["dof"]
+        rows_a.append({
+            "r": rv_t, "z_eps": g_pt["z_sc_xy"],
+            "z_unb_s10": math.sqrt(max(0.0, dc2_a / ((c2b_a + 1400.0 * 1.0) / (dofb_a + 1400.0)))),
+            "z_unb_s14": math.sqrt(max(0.0, dc2_a / ((c2b_a + 1400.0 * 1.4) / (dofb_a + 1400.0)))),
+            "z_unb_s16": math.sqrt(max(0.0, dc2_a / ((c2b_a + 1400.0 * 1.6) / (dofb_a + 1400.0)))),
+        })
+    anova_out[mkey_a] = rows_a
+r_audit_out["cochran_anova_unbinning"] = anova_out
+
+# Diagnostic: sensitivity of naive r_emp(Eq. 9) to Table II parameter rounding
+from extract_eps_data import lipa_eq9 as lipa_eq9_eps
+rounding_diag = []
+for lbl_rd, dB, dal in [("Exact EPS ref", 0.0, 0.0), ("dB=+0.005 J/(mol K)", 0.005, 0.0),
+                        ("dB=+0.010 J/(mol K)", 0.010, 0.0), ("dB=+0.020 J/(mol K)", 0.020, 0.0),
+                        ("d_alpha=+5e-6", 0.0, 5e-6)]:
+    ref_rd = ((5.6537) / (-0.01264 + dal)) * (t_tag ** (0.01264 - dal)) * (1.0 - 0.0157 * (t_tag ** 0.529) + 0.3311 * (t_tag ** 1.058)) + (460.19 + dB)
+    z_rd = (cp_tag - ref_rd) / sig_tag
+    zq_rd = np.array([z_rd[iq] for iq, _ in corr_pairs_ord])
+    zn_rd = np.array([z_rd[ino] for _, ino in corr_pairs_ord])
+    r_val_rd = float(np.corrcoef(zq_rd, zn_rd)[0, 1])
+    rounding_diag.append({"perturbation": lbl_rd, "r_emp_eq9": r_val_rd})
+r_audit_out["table2_rounding_diagnostic"] = rounding_diag
+
+# Also record without-u92 and M3_all3 natural-prior robustness across r
+r_audit_out["no_u92_and_m3all3_checks"] = {}
+for lbl_nu, cols_nu in [("2b_no_u92", [(wn_1e6_ind - wq_1e6_ind) * cp_tag]), ("2c_no_u92", [wq_13 * cp_tag, wn_13 * cp_tag])]:
+    sr_nu = scan_r_dependence(t_tag, cp_tag, sig_tag, corr_pairs_ord, cols_nu, [0.0, 0.38, 0.58, 0.84])
+    r_audit_out["no_u92_and_m3all3_checks"][lbl_nu] = [{k: x[k] for k in ("r", "z_sc_xy", "chi2_red")} for x in sr_nu]
+for lbl_m3r, cols_m3r in [("2b_m3all3", cols_antisym), ("2c_m3all3", cols_step13)]:
+    res_m3r = []
+    for rv_m in [0.0, 0.40, 0.58, 0.84]:
+        cp_l = corr_pairs_ord if rv_m > 0 else ()
+        on = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rv_m, cols_m3r, mode="M3_all3", reg_c1=50.0, reg_a01=5.0, reg_bc=5.0)
+        onx = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rv_m, cols_m3r, mode="M3_all3", fixed_alpha=alpha_CB, reg_c1=50.0, reg_a01=5.0, reg_bc=5.0)
+        res_m3r.append({"r": rv_m, "z_sc_xy_nat": math.sqrt(max(0.0, (onx["chi2"] - on["chi2"]) / (on["chi2_data"] / on["dof"])))})
+    r_audit_out["no_u92_and_m3all3_checks"][lbl_m3r] = res_m3r
+
+# 3-band heteroskedastic r(t) = (r1, r2, r3) joint profile LR (Bartlett dof-corrected)
+from scipy.optimize import minimize as _sp_minimize, minimize_scalar as _sp_min_sc
+from refit_raw_epaps import whiten_2x2 as _whiten_2x2_fa
+band_pairs_3 = [[], [], []]
+for iq_3, ino_3 in corr_pairs_ord:
+    tm_3 = 0.5 * (t_tag[iq_3] + t_tag[ino_3])
+    band_pairs_3[0 if tm_3 < 1e-6 else (1 if tm_3 < 1e-4 else 2)].append((iq_3, ino_3))
+
+def _whiten_3band(arr, r3):
+    out = np.asarray(arr, dtype=float) / (sig_tag if arr.ndim == 1 else sig_tag[:, None])
+    for b_i, rv_b in enumerate(r3):
+        if rv_b <= 0.0: continue
+        inv_p = 1.0 / math.sqrt(2.0 * (1.0 + rv_b))
+        inv_m = 1.0 / math.sqrt(2.0 * (1.0 - rv_b))
+        for iq_3, ino_3 in band_pairs_3[b_i]:
+            a_v, b_v = out[iq_3].copy(), out[ino_3].copy()
+            out[iq_3] = (a_v + b_v) * inv_p
+            out[ino_3] = (b_v - a_v) * inv_m
+    return out
+
+def _fit_3band_chi2(mcols, r3, fal=None):
+    yw3 = _whiten_3band(cp_tag, r3)
+    def _ev(al_v):
+        u0 = (t_tag ** (-al_v)) / al_v
+        X = np.column_stack([u0, np.ones(N_tot), u0 * (t_tag ** Delta_MC), u0 * t_tag, u0 * (t_tag ** (2.0 * Delta_MC))] + list(mcols))
+        Xw = _whiten_3band(X, r3)
+        th, _, _, _ = np.linalg.lstsq(Xw, yw3, rcond=None)
+        return float(np.sum((Xw @ th - yw3) ** 2))
+    if fal is not None: return _ev(fal), fal
+    res = _sp_min_sc(_ev, bounds=(-0.025, -0.005), method="bounded", options={"xatol": 5e-6})
+    return float(res.fun), float(res.x)
+
+het_r_out = {}
+print("   -> 3-Band Heteroskedastic r(t) = (r1[1e-7..1e-6], r2[1e-6..1e-4], r3[1e-4..1e-2]) Joint Profile LR:")
+for mkey_3, mcols_3 in [("2b_antisym", cols_antisym), ("2c_step13", cols_step13),
+                        ("2d_step1e6_no92", cols_step1e6_no92), ("2e_step1e6_u92", cols_step1e6_u92),
+                        ("2f_stepind_u92", cols_step1e6_ind_u92)]:
+    dof_3 = N_tot - (6 + len(mcols_3))
+    def _obj3(r3, fal=None):
+        if any(rv < 0.0 or rv > 0.92 for rv in r3): return 1e9
+        c2_3, _ = _fit_3band_chi2(mcols_3, r3, fal=fal)
+        ld_3 = sum(len(band_pairs_3[b_i]) * math.log(1.0 - r3[b_i] ** 2) for b_i in range(3))
+        return N_tot * math.log(c2_3 / N_tot) + ld_3
+    r1_3 = _sp_minimize(lambda r3: _obj3(r3, None), [0.55, 0.65, 0.55], method="Nelder-Mead",
+                        options={"xatol": 3e-3, "fatol": 1e-3, "maxiter": 180})
+    r0_3 = _sp_minimize(lambda r3: _obj3(r3, alpha_CB), r1_3.x, method="Nelder-Mead",
+                        options={"xatol": 3e-3, "fatol": 1e-3, "maxiter": 180})
+    dlr_3 = max(0.0, float(r0_3.fun - r1_3.fun))
+    z_lr_3 = math.sqrt(dlr_3); z_bart_3 = math.sqrt((dof_3 / N_tot) * dlr_3)
+    _, al1_3 = _fit_3band_chi2(mcols_3, r1_3.x, None)
+    het_r_out[mkey_3] = {"r_h1": [float(v) for v in r1_3.x], "r_h0": [float(v) for v in r0_3.x],
+                         "alpha_h1": al1_3, "z_lr_xy": z_lr_3, "z_bartlett_xy": z_bart_3}
+    print(f"      {mkey_3:18s}: r_H1=({r1_3.x[0]:.2f},{r1_3.x[1]:.2f},{r1_3.x[2]:.2f}) -> "
+          f"r_H0=({r0_3.x[0]:.2f},{r0_3.x[1]:.2f},{r0_3.x[2]:.2f}) | z_LR={z_lr_3:.2f}s (Bartlett {z_bart_3:.2f}s)")
+r_audit_out["heteroskedastic_3band_r_lr"] = het_r_out
+
+# Vectorized 2,000-draw FULL NONLINEAR pair-clustered Rademacher wild bootstrap (verifying CRV SEs!)
+_used_wb = set(); _clusters_wb = []
+for iq_w, ino_w in corr_pairs_ord:
+    _clusters_wb.append([iq_w, ino_w]); _used_wb.add(iq_w); _used_wb.add(ino_w)
+for i_w in range(N_tot):
+    if i_w not in _used_wb: _clusters_wb.append([i_w])
+G_wb = len(_clusters_wb)
+
+def _full_nl_wild_boot(mcols, rw_b, B=2000, seed=2026):
+    cp_l = corr_pairs_ord if rw_b > 0 else ()
+    o0 = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rw_b, mcols, mode="M3_scalefield", Delta=Delta_MC)
+    al0, th0 = o0["alpha"], o0["theta"]
+    u0 = (t_tag ** (-al0)) / al0
+    X0 = np.column_stack([u0, np.ones(N_tot), u0 * (t_tag ** Delta_MC), u0 * t_tag, u0 * (t_tag ** (2.0 * Delta_MC))] + list(mcols))
+    yhat = X0 @ th0; resid = cp_tag - yhat
+    rng = np.random.default_rng(seed)
+    signs = rng.choice([-1.0, 1.0], size=(G_wb, B))
+    mult = np.empty((N_tot, B))
+    for g_i, idxs_g in enumerate(_clusters_wb):
+        for idx_g in idxs_g: mult[idx_g, :] = signs[g_i, :]
+    Yw_b = _whiten_2x2_fa(yhat[:, None] + resid[:, None] * mult, sig_tag, cp_l, rw_b)
+    w_ones = _whiten_2x2_fa(np.ones(N_tot), sig_tag, cp_l, rw_b)
+    w_cols = [_whiten_2x2_fa(c, sig_tag, cp_l, rw_b) for c in mcols]
+    ag = np.linspace(-0.0195, -0.0085, 111)
+    C2_g = np.empty((len(ag), B))
+    for k_g, av_g in enumerate(ag):
+        u_g = (t_tag ** (-av_g)) / av_g
+        Xw_g = np.column_stack([_whiten_2x2_fa(u_g, sig_tag, cp_l, rw_b), w_ones,
+                                _whiten_2x2_fa(u_g * (t_tag ** Delta_MC), sig_tag, cp_l, rw_b),
+                                _whiten_2x2_fa(u_g * t_tag, sig_tag, cp_l, rw_b),
+                                _whiten_2x2_fa(u_g * (t_tag ** (2.0 * Delta_MC)), sig_tag, cp_l, rw_b)] + w_cols)
+        Q_g, _ = np.linalg.qr(Xw_g, mode="reduced")
+        C2_g[k_g, :] = np.sum((Yw_b - Q_g @ (Q_g.T @ Yw_b)) ** 2, axis=0)
+    im = np.argmin(C2_g, axis=0)
+    als_b = np.empty(B)
+    for b_i in range(B):
+        idx_m = im[b_i]
+        if 0 < idx_m < len(ag) - 1:
+            yl, yc, yr = C2_g[idx_m - 1, b_i], C2_g[idx_m, b_i], C2_g[idx_m + 1, b_i]
+            den = yl - 2.0 * yc + yr
+            als_b[b_i] = ag[idx_m] + (0.5 * (yl - yr) / den) * (ag[1] - ag[0]) if den > 0 else ag[idx_m]
+        else:
+            als_b[b_i] = ag[idx_m]
+    se_b = float(np.std(als_b, ddof=1))
+    return {"r_work": rw_b, "B": B, "alpha": al0, "se_nl_wild": se_b, "z_nl_wild_xy": abs(al0 - alpha_CB) / se_b,
+            "se_gls_sc": o0["err_scaled"]}
+
+nl_wild_out = {}
+print("   -> 2,000-Draw Full Nonlinear Pair-Clustered Rademacher Wild Bootstrap:")
+for mkey_w, mcols_w in [("2b_antisym", cols_antisym), ("2c_step13", cols_step13)]:
+    nl_wild_out[mkey_w] = [_full_nl_wild_boot(mcols_w, rw_v) for rw_v in (0.0, 0.58, 0.84)]
+    s_w = " | ".join([f"r_w={x['r_work']:.2f}: SE={x['se_nl_wild']:.5f} (z={x['z_nl_wild_xy']:.2f}s vs GLS {x['se_gls_sc']:.5f})"
+                      for x in nl_wild_out[mkey_w]])
+    print(f"      {mkey_w:12s}: {s_w}")
+r_audit_out["full_nl_wild_bootstrap"] = nl_wild_out
+
+# 10,000-draw Cameron-Gelbach-Miller (2008) H0-Restricted Pair-Clustered Wild Bootstrap (WCR, finite-sample exact, r-free)
+from scipy.stats import norm as _sp_norm
+def _wcr_wild_boot(mcols, rw_b, B=10000, seed=2026):
+    cp_l = corr_pairs_ord if rw_b > 0 else ()
+    o1 = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rw_b, mcols, mode="M3_scalefield", Delta=Delta_MC)
+    o0 = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rw_b, mcols, mode="M3_scalefield", Delta=Delta_MC, fixed_alpha=alpha_CB)
+    dof_b = o1["dof"]
+    F_obs = (o0["chi2"] - o1["chi2"]) / (o1["chi2"] / dof_b)
+    u0h = (t_tag ** (-alpha_CB)) / alpha_CB
+    Xh = np.column_stack([u0h, np.ones(N_tot), u0h * (t_tag ** Delta_MC), u0h * t_tag, u0h * (t_tag ** (2.0 * Delta_MC))] + list(mcols))
+    yhat_h0 = Xh @ o0["theta"]; resid_h0 = cp_tag - yhat_h0
+    rng = np.random.default_rng(seed)
+    signs = rng.choice([-1.0, 1.0], size=(G_wb, B))
+    mult = np.empty((N_tot, B))
+    for g_i, idxs_g in enumerate(_clusters_wb):
+        for idx_g in idxs_g: mult[idx_g, :] = signs[g_i, :]
+    Yw_b = _whiten_2x2_fa(yhat_h0[:, None] + resid_h0[:, None] * mult, sig_tag, cp_l, rw_b)
+    w_ones = _whiten_2x2_fa(np.ones(N_tot), sig_tag, cp_l, rw_b)
+    w_cols = [_whiten_2x2_fa(c, sig_tag, cp_l, rw_b) for c in mcols]
+    Q0, _ = np.linalg.qr(_whiten_2x2_fa(Xh, sig_tag, cp_l, rw_b), mode="reduced")
+    c2_h0_b = np.sum((Yw_b - Q0 @ (Q0.T @ Yw_b)) ** 2, axis=0)
+    ag = np.linspace(-0.0195, -0.0105, 91)
+    c2_h1_b = c2_h0_b.copy()
+    for av_g in ag:
+        u_g = (t_tag ** (-av_g)) / av_g
+        Xw_g = np.column_stack([_whiten_2x2_fa(u_g, sig_tag, cp_l, rw_b), w_ones,
+                                _whiten_2x2_fa(u_g * (t_tag ** Delta_MC), sig_tag, cp_l, rw_b),
+                                _whiten_2x2_fa(u_g * t_tag, sig_tag, cp_l, rw_b),
+                                _whiten_2x2_fa(u_g * (t_tag ** (2.0 * Delta_MC)), sig_tag, cp_l, rw_b)] + w_cols)
+        Q_g, _ = np.linalg.qr(Xw_g, mode="reduced")
+        np.minimum(c2_h1_b, np.sum((Yw_b - Q_g @ (Q_g.T @ Yw_b)) ** 2, axis=0), out=c2_h1_b)
+    F_boot = (c2_h0_b - c2_h1_b) / (c2_h1_b / dof_b)
+    exceed = int(np.sum(F_boot >= F_obs))
+    p_wcr = (1.0 + exceed) / (B + 1.0)
+    return {"r_work": rw_b, "B": B, "F_obs": float(F_obs), "z_gls": math.sqrt(max(0.0, F_obs)),
+            "exceed": exceed, "p_wcr": float(p_wcr), "z_wcr_xy": float(_sp_norm.isf(0.5 * p_wcr))}
+
+wcr_out = {}
+print("   -> 10,000-Draw H0-Restricted Pair-Clustered Wild Bootstrap (WCR, finite-sample exact, r-free):")
+for mkey_c, mcols_c in [("2b_antisym", cols_antisym), ("2c_step13", cols_step13),
+                        ("2d_step1e6_no92", cols_step1e6_no92), ("2e_step1e6_u92", cols_step1e6_u92),
+                        ("2f_stepind_u92", cols_step1e6_ind_u92)]:
+    wcr_out[mkey_c] = [_wcr_wild_boot(mcols_c, rw_v) for rw_v in (0.0, 0.58, 0.84)]
+    s_c = " | ".join([f"r_w={x['r_work']:.2f}: z_WCR={x['z_wcr_xy']:.2f}s (p={x['p_wcr']:.4g} vs GLS {x['z_gls']:.2f}s)"
+                      for x in wcr_out[mkey_c]])
+    print(f"      {mkey_c:16s}: {s_c}")
+r_audit_out["wcr_h0_wild_bootstrap_10k"] = wcr_out
+
+# Joint-(alpha, r) Bartlett LR across channel-asymmetry fraction lambda in [0, 1]
+lam_jl_out = []
+print("   -> Joint-(alpha, r) Bartlett LR vs. Channel-Asymmetry Fraction lambda (t < 1e-6 + u92):")
+for lam_j in (0.0, 0.50, 0.75, 0.85, 0.90, 1.00):
+    col_lj = (lam_j * wn_1e6 - (1.0 - lam_j) * wq_1e6) * cp_tag
+    jlj = joint_alpha_r_profile_lr(t_tag, cp_tag, sig_tag, corr_pairs_ord, [col_lj, w92 * cp_tag], Delta=Delta_MC)
+    jlj["lambda"] = lam_j
+    lam_jl_out.append(jlj)
+    print(f"      lam={lam_j:4.2f}: r_H1={jlj['r_h1_sc']:.3f} -> r_H0={jlj['r_h0_sc_xy']:.3f} | "
+          f"Bartlett LR={jlj['z_lr_bartlett_xy']:.2f}s | REML r={jlj['r_reml']:.3f} ({jlj['z_sc_at_reml_xy']:.2f}s)")
+r_audit_out["joint_lr_lambda_scan"] = lam_jl_out
+
+# Nonparametric cluster-pairs resampling bootstrap (G=115 clusters with replacement, B=300)
+np_cp_out = {}
+print("   -> Nonparametric Cluster-Pairs Resampling Bootstrap (G=115 clusters, B=300):")
+for mkey_p, mcols_p in [("2b_antisym", cols_antisym), ("2c_step13", cols_step13)]:
+    np_cp_out[mkey_p] = []
+    for rw_p in (0.0, 0.58, 0.84):
+        cp_l = corr_pairs_ord if rw_p > 0 else ()
+        o0_p = fit_prof_fast(t_tag, cp_tag, sig_tag, cp_l, rw_p, mcols_p, mode="M3_scalefield", Delta=Delta_MC)
+        al0_p = o0_p["alpha"]
+        yw0_p = _whiten_2x2_fa(cp_tag, sig_tag, cp_l, rw_p)
+        w_ones_p = _whiten_2x2_fa(np.ones(N_tot), sig_tag, cp_l, rw_p)
+        w_cols_p = [_whiten_2x2_fa(c, sig_tag, cp_l, rw_p) for c in mcols_p]
+        rng_p = np.random.default_rng(2026)
+        B_p = 300
+        mult_gp = rng_p.multinomial(G_wb, np.full(G_wb, 1.0 / G_wb), size=B_p).T
+        sw_p = np.empty((N_tot, B_p))
+        for g_i, idxs_g in enumerate(_clusters_wb):
+            s_g = np.sqrt(mult_gp[g_i, :])
+            for idx_g in idxs_g: sw_p[idx_g, :] = s_g
+        ag_p = np.linspace(-0.0195, -0.0095, 101)
+        Xg_p = [np.column_stack([_whiten_2x2_fa((t_tag ** (-av)) / av, sig_tag, cp_l, rw_p), w_ones_p,
+                                 _whiten_2x2_fa(((t_tag ** (-av)) / av) * (t_tag ** Delta_MC), sig_tag, cp_l, rw_p),
+                                 _whiten_2x2_fa(((t_tag ** (-av)) / av) * t_tag, sig_tag, cp_l, rw_p),
+                                 _whiten_2x2_fa(((t_tag ** (-av)) / av) * (t_tag ** (2.0 * Delta_MC)), sig_tag, cp_l, rw_p)] + w_cols_p)
+                for av in ag_p]
+        als_p = np.empty(B_p)
+        for b_i in range(B_p):
+            wb = sw_p[:, b_i]; nz = wb > 0; y_b = yw0_p[nz] * wb[nz]
+            best_c2, best_k = 1e18, 0
+            for k in range(0, len(ag_p), 4):
+                Xb = Xg_p[k][nz] * wb[nz, None]
+                th_b, _, _, _ = np.linalg.lstsq(Xb, y_b, rcond=None)
+                c2_b = float(np.sum((Xb @ th_b - y_b) ** 2))
+                if c2_b < best_c2: best_c2, best_k = c2_b, k
+            lo_k, hi_k = max(0, best_k - 4), min(len(ag_p) - 1, best_k + 4)
+            c2_loc = [float(np.sum(((Xg_p[k][nz] * wb[nz, None]) @ np.linalg.lstsq(Xg_p[k][nz] * wb[nz, None], y_b, rcond=None)[0] - y_b) ** 2))
+                      for k in range(lo_k, hi_k + 1)]
+            im = int(np.argmin(c2_loc)); kb = lo_k + im
+            if 0 < im < len(c2_loc) - 1 and (c2_loc[im - 1] - 2.0 * c2_loc[im] + c2_loc[im + 1]) > 0:
+                als_p[b_i] = ag_p[kb] + (0.5 * (c2_loc[im - 1] - c2_loc[im + 1]) / (c2_loc[im - 1] - 2.0 * c2_loc[im] + c2_loc[im + 1])) * (ag_p[1] - ag_p[0])
+            else:
+                als_p[b_i] = ag_p[kb]
+        se_p = float(np.std(als_p, ddof=1))
+        ci_p = [float(v) for v in np.percentile(als_p, [2.5, 97.5])]
+        np_cp_out[mkey_p].append({"r_work": rw_p, "B": B_p, "alpha": al0_p, "se_pairs_boot": se_p,
+                                  "z_pairs_xy": abs(al0_p - alpha_CB) / se_p, "ci95": ci_p})
+    print(f"      {mkey_p:12s}: " + " | ".join([f"r_w={x['r_work']:.2f}: SE={x['se_pairs_boot']:.5f} (z={x['z_pairs_xy']:.2f}s)" for x in np_cp_out[mkey_p]]))
+r_audit_out["nonparam_cluster_pairs_bootstrap"] = np_cp_out
+
+# Finite-sample parametric MC calibration of joint-(alpha, r) scale-profiled Bartlett LR (B=200 under H0)
+bart_mc_out = {}
+print("   -> Finite-Sample Parametric MC Calibration of Joint-(alpha, r) Bartlett LR (B=200 under H0):")
+for mkey_m, mcols_m in [("2b_antisym", cols_antisym), ("2c_step13", cols_step13)]:
+    jl_m = r_audit_out["models"][mkey_m]["joint_alpha_r_lr"]
+    r_h0_m = jl_m["r_h0_sc_xy"]
+    o_h0_m = fit_prof_fast(t_tag, cp_tag, sig_tag, corr_pairs_ord, r_h0_m, mcols_m, mode="M3_scalefield", Delta=Delta_MC, fixed_alpha=alpha_CB)
+    s_h0_m = math.sqrt(o_h0_m["chi2_data"] / o_h0_m["dof"])
+    u0h_m = (t_tag ** (-alpha_CB)) / alpha_CB
+    Xh_m = np.column_stack([u0h_m, np.ones(N_tot), u0h_m * (t_tag ** Delta_MC), u0h_m * t_tag, u0h_m * (t_tag ** (2.0 * Delta_MC))] + list(mcols_m))
+    mu_h0_m = Xh_m @ o_h0_m["theta"]; dof_m = o_h0_m["dof"] - 1
+    rng_m = np.random.default_rng(77); B_m = 200
+    Y_mc = np.broadcast_to(mu_h0_m[:, None], (N_tot, B_m)).copy()
+    pset_m = set()
+    for iq_m, ino_m in corr_pairs_ord:
+        z1 = rng_m.normal(0.0, 1.0, size=B_m)
+        z2 = r_h0_m * z1 + math.sqrt(1.0 - r_h0_m ** 2) * rng_m.normal(0.0, 1.0, size=B_m)
+        Y_mc[iq_m, :] += s_h0_m * sig_tag[iq_m] * z1
+        Y_mc[ino_m, :] += s_h0_m * sig_tag[ino_m] * z2
+        pset_m.add(iq_m); pset_m.add(ino_m)
+    for i_m in range(N_tot):
+        if i_m not in pset_m:
+            Y_mc[i_m, :] += s_h0_m * sig_tag[i_m] * rng_m.normal(0.0, 1.0, size=B_m)
+    n2_h0_m = np.full(B_m, 1e18); n2_h1_m = np.full(B_m, 1e18)
+    for rv_m in np.linspace(0.0, 0.80, 17):
+        cp_lm = corr_pairs_ord if rv_m > 0 else ()
+        ld_m = len(corr_pairs_ord) * math.log(1.0 - rv_m * rv_m)
+        Yw_m = _whiten_2x2_fa(Y_mc, sig_tag, cp_lm, rv_m)
+        Q0_m, _ = np.linalg.qr(_whiten_2x2_fa(Xh_m, sig_tag, cp_lm, rv_m), mode="reduced")
+        n2_0m = N_tot * np.log(np.sum((Yw_m - Q0_m @ (Q0_m.T @ Yw_m)) ** 2, axis=0) / N_tot) + ld_m
+        np.minimum(n2_h0_m, n2_0m, out=n2_h0_m); np.minimum(n2_h1_m, n2_0m, out=n2_h1_m)
+        w1_m = _whiten_2x2_fa(np.ones(N_tot), sig_tag, cp_lm, rv_m)
+        wc_m = [_whiten_2x2_fa(c, sig_tag, cp_lm, rv_m) for c in mcols_m]
+        for av_m in np.linspace(-0.0175, -0.0125, 51):
+            u_m = (t_tag ** (-av_m)) / av_m
+            Xw_m = np.column_stack([_whiten_2x2_fa(u_m, sig_tag, cp_lm, rv_m), w1_m,
+                                    _whiten_2x2_fa(u_m * (t_tag ** Delta_MC), sig_tag, cp_lm, rv_m),
+                                    _whiten_2x2_fa(u_m * t_tag, sig_tag, cp_lm, rv_m),
+                                    _whiten_2x2_fa(u_m * (t_tag ** (2.0 * Delta_MC)), sig_tag, cp_lm, rv_m)] + wc_m)
+            Q_m, _ = np.linalg.qr(Xw_m, mode="reduced")
+            n2_1m = N_tot * np.log(np.sum((Yw_m - Q_m @ (Q_m.T @ Yw_m)) ** 2, axis=0) / N_tot) + ld_m
+            np.minimum(n2_h1_m, n2_1m, out=n2_h1_m)
+    lr_raw_m = np.maximum(0.0, n2_h0_m - n2_h1_m); lr_b_m = (dof_m / N_tot) * lr_raw_m
+    z_emp_m = math.sqrt((1.0 / float(np.mean(lr_raw_m))) * (jl_m["z_lr_sc_xy"] ** 2))
+    bart_mc_out[mkey_m] = {"B": B_m, "r_h0": r_h0_m, "mean_lr_raw": float(np.mean(lr_raw_m)),
+                           "mean_lr_bart": float(np.mean(lr_b_m)), "type1_at_005": float(np.mean(lr_b_m > 3.841)),
+                           "z_emp_bart_xy": z_emp_m, "z_analytic_bart_xy": jl_m["z_lr_bartlett_xy"]}
+    print(f"      {mkey_m:12s}: E[LR_Bart]={np.mean(lr_b_m):.3f} (ideal 1.000), P(>3.841)={np.mean(lr_b_m>3.841):.3f}, emp z={z_emp_m:.2f}s (analytic {jl_m['z_lr_bartlett_xy']:.2f}s)")
+r_audit_out["bartlett_mc_calibration"] = bart_mc_out
+
+with open(os.path.join(BASE_DIR, "r_sensitivity_audit.json"), "w") as f:
+    json.dump(r_audit_out, f, indent=2)
+print("Saved r_sensitivity_audit.json")
+
 # Band-by-band empirical pair correlation r(t) & Stage 2 sensitivity
 o3_base_r = fit_wegner_exact(t_tag, cp_tag, sig_tag, "M3_scalefield")
 th_r = o3_base_r["theta"]; al_r = o3_base_r["alpha"]
@@ -332,15 +695,16 @@ ax.axvspan(-0.01507 - 0.00021, -0.01507 + 0.00021, color="#2ca02c", alpha=0.14, 
 ax.axvspan(-0.015154 - 0.000068, -0.015154 + 0.000068, color="#006400", alpha=0.35, label="Lattice MC (Hasenbusch 2025: -0.01515(7))")
 ax.axvline(-0.01264, color="gray", ls=":", lw=1.2, label="Lipa et al. (2003) Table II Eq. (9)")
 
+C_rmle = make_pair_cov(0.58)
 curves_f1 = [
     ("M1 Eq.(9), full N=190 (stat only)", prof_scaled(t_all, cp_all, sig_all, "M1_eq9"), "#d62728", "-", 2.2),
-    ("M3 (+a_01 t^(1-a)), full N=190 (4.6σ; cf. Liu 2026)", prof_scaled(t_all, cp_all, sig_all, "M3_scalefield"), "#ff7f0e", "--", 2.1),
-    ("M3 + anti-sym diff (sn-sq) [1e-7,1e-6) + u92 (3.9σ)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rall, extra_cols=cols_antisym), "#9467bd", "-.", 2.0),
-    ("M3 + free t<1e-6 steps (sq,sn) NO u92 (1.7σ, cond.)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rall, extra_cols=cols_step1e6_no92), "#e377c2", "--", 1.8),
-    ("M3 + free t<1e-6 steps (sq,sn) + u92 (0.8σ, cond.)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rall, extra_cols=cols_step1e6_u92), "#17becf", "-", 2.0),
-    ("M3 on quieter-quoted + singles, t >= 1e-7 (N=93)", prof_scaled(tt_q_no, cc_q_no, ss_q_no, "M3_scalefield"), "#1f77b4", "-", 2.0),
-    ("M3 on BOTH channels, t >= 1e-6 (N=132)", prof_scaled(t_all[t_all >= 1e-6], cp_all[t_all >= 1e-6], sig_all[t_all >= 1e-6], "M3_scalefield"), "#2ca02c", "-.", 1.9),
-    ("M3 on noisier-quoted + singles, t >= 1e-7 (N=93)", prof_scaled(tt_n_no, cc_n_no, ss_n_no, "M3_scalefield"), "#8c564b", ":", 1.8),
+    (r"M3 ($+a_{0,1}t^{1-\alpha}$), full N=190 ($4.6\sigma$; cf. Liu 2026)", prof_scaled(t_all, cp_all, sig_all, "M3_scalefield"), "#ff7f0e", "--", 2.1),
+    (r"M3 + anti-sym $[10^{-7},10^{-6}) + u_{92}$ (EPS, $r_{\mathrm{MLE}}=0.58$: $3.5\sigma$)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rmle, extra_cols=cols_antisym), "#9467bd", "-.", 2.0),
+    (r"M3 + free $t<10^{-6}$ steps NO $u_{92}$ (EPS, $r_{\mathrm{MLE}}=0.58$: $1.6\sigma$)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rmle, extra_cols=cols_step1e6_no92), "#e377c2", "--", 1.8),
+    (r"M3 + free $t<10^{-6}$ steps $+ u_{92}$ (EPS, $r_{\mathrm{MLE}}=0.58$: $0.6\sigma$)", prof_scaled(t_tag, cp_tag, sig_tag, "M3_scalefield", C=C_rmle, extra_cols=cols_step1e6_u92), "#17becf", "-", 2.0),
+    (r"M3 on quieter-quoted + singles, $t \geq 10^{-7}$ (N=93)", prof_scaled(tt_q_no, cc_q_no, ss_q_no, "M3_scalefield"), "#1f77b4", "-", 2.0),
+    (r"M3 on BOTH channels, $t \geq 10^{-6}$ (N=132)", prof_scaled(t_all[t_all >= 1e-6], cp_all[t_all >= 1e-6], sig_all[t_all >= 1e-6], "M3_scalefield"), "#2ca02c", "-.", 1.9),
+    (r"M3 on noisier-quoted + singles, $t \geq 10^{-7}$ (N=93)", prof_scaled(tt_n_no, cc_n_no, ss_n_no, "M3_scalefield"), "#8c564b", ":", 1.8),
 ]
 for lbl, yv, col, ls, lw in curves_f1:
     ax.plot(al_grid, yv, color=col, ls=ls, lw=lw, label=lbl)
@@ -522,4 +886,76 @@ ax2.legend(loc="lower left", fontsize=7.4)
 fig.tight_layout()
 fig.savefig(f"{FIG_DIR}/fig4_window_and_calibration.png")
 plt.close(fig)
-print(f"\nSaved 4 updated diagnostic figures to {FIG_DIR}/")
+
+# --- FIGURE 5: Pair-Correlation r Dependence & Linear-Term c1 Assumption Audit ---
+ac_json_path = os.path.join(BASE_DIR, "ac_c1_audit.json")
+if os.path.exists(ac_json_path):
+    ac_dat = json.load(open(ac_json_path))
+else:
+    ac_dat = None
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.8, 4.6), dpi=160)
+
+# Left panel: Stage-2 tensions vs pair correlation r (EPS 190-pt + NLL optimal markers)
+ax1.axvspan(0.40, 0.60, color="#2ca02c", alpha=0.12, label=r"Likelihood-preferred $r \in [0.4, 0.6]$")
+ax1.axvline(0.84, color="#d62728", ls=":", lw=1.2, label=r"Legacy $r_{\mathrm{emp}}=0.84$ (diff-mode $\chi^2$ blowup)")
+plot_specs_r = [
+    ("2b_antisym", r"2b: Anti-sym $[10^{-7},10^{-6}) + u_{92}$", "#9467bd", "-"),
+    ("2c_step13", r"2c: Const step $<13\,\mu$K $+ u_{92}$", "#d62728", "--"),
+    ("2d_step1e6_no92", r"2d: Free steps $<10^{-6}$ (no $u_{92}$)", "#ff7f0e", "-."),
+    ("2e_step1e6_u92", r"2e: Free steps $<10^{-6} + u_{92}$", "#17becf", "-"),
+]
+for mk, ml, col, ls in plot_specs_r:
+    md = r_audit_out["models"][mk]
+    rv = [x["r"] for x in md["grid"] if x["r"] <= 0.85]
+    zv = [x["z_sc_xy"] for x in md["grid"] if x["r"] <= 0.85]
+    ax1.plot(rv, zv, color=col, ls=ls, lw=2.0, label=ml)
+    bm = md["at_mle_fix"]
+    ax1.plot(bm["r"], bm["z_sc_xy"], "o", ms=6.5, color=col, mec="black", mew=0.9, zorder=5)
+    jl = md["joint_alpha_r_lr"]
+    ax1.plot(jl["r_h1_sc"], jl["z_lr_bartlett_xy"], "D", ms=5.8, color=col, mec="black", mew=0.9, zorder=6)
+
+ax1.plot([], [], "o", ms=6.0, color="white", mec="black", mew=0.9, label=r"Fixed-$\sigma$ $r_{\mathrm{MLE}}$ ($z_{\mathrm{sc}}$)")
+ax1.plot([], [], "D", ms=5.5, color="white", mec="black", mew=0.9, label=r"Joint-$(\alpha,r)$ scale-prof LR (Bartlett)")
+ax1.axhline(2.0, color="gray", ls="--", lw=0.8, alpha=0.6)
+ax1.axhline(3.0, color="gray", ls="--", lw=0.8, alpha=0.6)
+ax1.set_xlim(0.0, 0.86)
+ax1.set_ylim(0.0, 6.6)
+ax1.set_xlabel(r"Assumed pair correlation $r$")
+ax1.set_ylabel(r"Scaled tension vs. $\alpha_{\mathrm{XY}} = -0.01515$ ($\sigma$)")
+ax1.set_title(r"(a) EPS Offset-Model Tension vs. Pair Correlation $r$")
+ax1.legend(loc="upper right", fontsize=7.2, framealpha=0.94)
+
+# Right panel: Profile Delta_chi2(a_c^-) on t >= 1e-6 under c1=0, bounded |c1|, and unconstrained c1
+if ac_dat is not None:
+    ac_g = np.array(ac_dat["profile_curves"]["ac_grid"])
+    ax2.plot(ac_g, ac_dat["profile_curves"]["c1_0"], color="#d62728", ls="-", lw=2.2,
+             label=r"$c_1 = 0$ omitted (M3_scalefield: $\Delta\chi^2(-0.025)=+140$)")
+    ax2.plot(ac_g, ac_dat["profile_curves"]["bound_100"], color="#ff7f0e", ls="--", lw=1.9,
+             label=r"Natural $|c_1| \leq 100$ J mol$^{-1}$ K$^{-1}$ ($\Delta\chi^2=+138.5$)")
+    ax2.plot(ac_g, ac_dat["profile_curves"]["bound_500"], color="#2ca02c", ls="-.", lw=1.9,
+             label=r"Generous $|c_1| \leq 500$ J mol$^{-1}$ K$^{-1}$ ($\Delta\chi^2=+131.7$)")
+    ax2.plot(ac_g, ac_dat["profile_curves"]["c1_free"], color="#1f77b4", ls="-", lw=2.2,
+             label=r"$c_1$ unconstrained (M3_all3: $\pm 0.016$, $\Delta\chi^2=+3.2$)")
+    ax2.axvline(-0.025, color="black", ls=":", lw=1.2, label=r"Reference $a_c^- = -0.025$")
+    ax2.axhline(1.0, color="gray", ls="--", lw=0.6, alpha=0.5)
+    ax2.axhline(4.0, color="gray", ls="--", lw=0.6, alpha=0.5)
+    ax2.axhline(9.0, color="gray", ls="--", lw=0.7, alpha=0.65)
+    ax2.text(-0.084, 11.0, r"$\Delta\chi^2=9\;(3\sigma)$", fontsize=7.4, color="gray")
+    ax2.annotate(r"$c_1 = +1.58\times 10^4$ J mol$^{-1}$ K$^{-1}$" + "\n" +
+                 r"($163\times$ cancellation w/ $a_{0,1}=+54.6$)" + "\n" +
+                 r"$>5\sigma$ holds for all $|c_1|\leq 9{,}166$",
+                 xy=(-0.025, 3.22), xytext=(-0.059, 34.0),
+                 arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=1.1),
+                 fontsize=7.1, bbox=dict(boxstyle="round,pad=0.25", fc="#eef6ff", ec="#1f77b4", alpha=0.92))
+    ax2.set_xlim(-0.085, -0.016)
+    ax2.set_ylim(0, 155)
+    ax2.set_xlabel(r"Confluent correction amplitude $a_c^-$ (at fixed $\alpha = -0.01515$)")
+    ax2.set_ylabel(r"Profile $\Delta\chi^2(a_c^-)$ on $t \geq 10^{-6}$ ($N=132$)")
+    ax2.set_title(r"(b) Linear-Term ($c_1 t$) Assumption Behind $a_c^-$ Constraint")
+    ax2.legend(loc="upper left", fontsize=7.0, framealpha=0.94)
+
+fig.tight_layout()
+fig.savefig(f"{FIG_DIR}/fig5_r_and_c1_sensitivity.png")
+plt.close(fig)
+print(f"\nSaved 5 updated diagnostic figures to {FIG_DIR}/")
