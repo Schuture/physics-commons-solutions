@@ -2,9 +2,12 @@
 """
 Generate publication-grade figures for PC-000089:
   1. fig1_energetics_twoscale.png:
-     - Left: Supernova radiative-cooled energy deficit (E_SN,cool / E_bind,core) & cooling-immune
-       momentum deficit (p_SN / p_esc at f_gas=0.30) across all 15 verified JWST spec-z QGs.
-     - Right: Required AGN core-clearing BH mass vs stellar mass colored by two-scale ratio
+     - Left: Supernova late-stage energy deficit (Thornton+1998 astro-ph/9706175 Sec 4 residual thermal
+       and total kinetic+thermal energy at 13 t_0) vs. corrected Kim & Ostriker (2015, arXiv:1410.1537)
+       & Martizzi+2015 (arXiv:1409.4425) scalar terminal momentum budget (p_SN / p_esc at f_gas=0.30)
+       across all 12 measured-morphology JWST spec-z QGs, flagging the 11/12 cores above KO15's
+       simulated 0.1-100 cm^-3 range.
+     - Right: Candidate AGN core-clearing BH mass vs stellar mass colored by two-scale ratio
        R_ch = E_bind,core / E_bind,halo, benchmarked against GS-9209 (log M_BH = 8.7 +- 0.1).
   2. fig2_abundance_frontier.png:
      - Left: Comoving quenched galaxy number density n_Q(z) across z = 2..8 vs RUBIES, JADES,
@@ -23,7 +26,6 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RES_JSON = os.path.join(SCRIPT_DIR, "feasibility_results.json")
@@ -44,37 +46,54 @@ def make_fig1(res):
     gals = res["individual_galaxies"]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.2, 6.0), gridspec_kw={"width_ratios": [1.08, 1.0]})
 
-    # --- Panel A: Horizontal dumbbell/dot chart across all 15 verified spec-z QGs ---
+    # --- Panel A: Horizontal dot chart across all 12 measured-morphology spec-z QGs ---
     y_pos = np.arange(len(gals))[::-1]
     labels = [f"{g['id']} (z={g['z_spec']:.2f})" for g in gals]
-    e_cool = np.array([g["E_SN_cool_over_Ecore"] for g in gals])
-    e_opt = np.array([g["E_SN_opt_over_Ecore"] for g in gals])
-    p_mom = np.array([g["p_SN_over_p_esc"] for g in gals])
+    e_th = np.array([g["E_SN_T98_th_over_Ecore"] for g in gals])
+    e_tot = np.array([g["E_SN_T98_tot_over_Ecore"] for g in gals])
+    p_ko15 = np.array([g["p_SN_over_p_esc_KO15"] for g in gals])
+    p_m15 = np.array([g["p_SN_over_p_esc_M15_inhom"] for g in gals])
+    in_ko15 = np.array([g["in_KO15_density_range"] for g in gals], dtype=bool)
+    in_t98 = np.array([g["in_T98_density_range"] for g in gals], dtype=bool)
 
-    ax1.axvspan(1e-3, 1.0, color="#fde8e8", alpha=0.55, zorder=0)
-    ax1.axvline(1.0, color="#991b1b", ls="--", lw=1.6, zorder=1)
-    ax1.text(1.08, len(gals) - 1.2, "← SN ejection\nforbidden (< 1)", color="#991b1b", fontsize=8.4,
-             ha="left", va="top", fontweight="bold")
+    ax1.axvspan(1.5e-3, 1.0, color="#fde8e8", alpha=0.40, zorder=0)
+    ax1.axvspan(1.0, 26.0, color="#eff6ff", alpha=0.45, zorder=0)
+    ax1.axvline(1.0, color="#374151", ls="--", lw=1.5, zorder=1)
+    ax1.text(0.84, len(gals) + 0.25, "← Energy deficit (< 1)\n(6/12 $>1330\\,{\\rm cm}^{-3}$)", color="#991b1b", fontsize=7.4,
+             ha="right", va="top", fontweight="bold")
+    ax1.text(1.18, len(gals) + 0.25,
+             "Scalar $p_{\\rm SN}/p_{\\rm esc}>1$\n(11/12 $>100\\,{\\rm cm}^{-3}$; $\\neq$ clearing)",
+             color="#1e3a8a", fontsize=7.4, ha="left", va="top", fontweight="bold")
 
     for i, y in enumerate(y_pos):
-        ax1.plot([e_cool[i], p_mom[i]], [y, y], color="#9ca3af", lw=1.1, zorder=2)
+        ax1.plot([e_th[i], p_ko15[i]], [y, y], color="#9ca3af", lw=0.9, alpha=0.75, zorder=2)
 
-    ax1.scatter(e_cool, y_pos, s=55, color="#b91c1c", edgecolor="white", lw=0.6, zorder=4,
-                label=r"$E_{\rm SN,cool}/E_{\rm bind,core}$ (radiative cooling)")
-    ax1.scatter(e_opt, y_pos, s=36, color="#f59e0b", marker="s", alpha=0.85, zorder=3,
-                label=r"$E_{\rm SN,10\%}/E_{\rm bind,core}$ (optimistic 10%)")
-    ax1.scatter(p_mom, y_pos, s=54, facecolor="white", edgecolor="#1d4ed8", lw=1.5, marker="D", zorder=5,
-                label=r"$p_{\rm SN}/p_{\rm esc}$ ($f_{\rm gas}=0.30$, cooling-immune)")
+    ax1.scatter(e_th[in_t98], y_pos[in_t98], s=46, facecolor="#b91c1c", edgecolor="white", lw=0.6, zorder=4,
+                label=r"$E_{\rm SN,T98,th}/E_{\rm bind,core}$ ($n_0\leq 1330\,{\rm cm}^{-3}$)")
+    ax1.scatter(e_th[~in_t98], y_pos[~in_t98], s=44, facecolor="white", edgecolor="#b91c1c", lw=1.4, zorder=4,
+                label=r"$E_{\rm SN,T98,th}/E_{\rm bind,core}$ (extrap., $n_0>1330$)")
+    ax1.scatter(e_tot[in_t98], y_pos[in_t98], s=40, facecolor="#f59e0b", edgecolor="#92400e", lw=0.7, marker="s", zorder=3,
+                label=r"$E_{\rm SN,T98,tot}/E_{\rm bind,core}$ ($n_0\leq 1330\,{\rm cm}^{-3}$)")
+    ax1.scatter(e_tot[~in_t98], y_pos[~in_t98], s=40, facecolor="white", edgecolor="#d97706", lw=1.4, marker="s", zorder=3,
+                label=r"$E_{\rm SN,T98,tot}/E_{\rm bind,core}$ (extrap., $n_0>1330$)")
+    ax1.scatter(p_m15, y_pos, s=42, color="#0f766e", marker="^", alpha=0.88, zorder=4,
+                label=r"$p_{\rm SN}/p_{\rm esc}$ (M15 inhom., $\leq 10^4\,{\rm cm}^{-3}$)")
+    ax1.scatter(p_ko15[in_ko15], y_pos[in_ko15], s=58, facecolor="#1d4ed8", edgecolor="#1e3a8a",
+                lw=1.2, marker="D", zorder=5,
+                label=r"$p_{\rm SN}/p_{\rm esc}$ (KO15, $n_{\rm H}\leq 100\,{\rm cm}^{-3}$)")
+    ax1.scatter(p_ko15[~in_ko15], y_pos[~in_ko15], s=54, facecolor="white", edgecolor="#1d4ed8",
+                lw=1.5, marker="D", zorder=5,
+                label=r"$p_{\rm SN}/p_{\rm esc}$ (KO15 extrap., $n_{\rm H}>100\,{\rm cm}^{-3}$)")
 
     ax1.set_xscale("log")
-    ax1.set_xlim(5e-3, 2.2)
-    ax1.set_ylim(-0.7, len(gals) - 0.2)
+    ax1.set_xlim(1.5e-3, 26.0)
+    ax1.set_ylim(-3.6, len(gals) + 0.65)
     ax1.set_yticks(y_pos)
     ax1.set_yticklabels(labels, fontsize=8.8)
-    ax1.set_xlabel(r"Supernova Budget / Compact Core Binding Requirement")
-    ax1.set_title(r"(a) Supernova Energy & Momentum Failure (12/12 Measured-$r_e$ QGs)")
+    ax1.set_xlabel(r"Supernova Budget / Compact Core Requirement ($f_{\rm gas}=0.30$)")
+    ax1.set_title(r"(a) SN Energy Deficit vs. Scalar Momentum Budget (12 Measured-$r_e$ QGs)")
     ax1.grid(axis="x", ls=":", alpha=0.5)
-    ax1.legend(loc="lower left", framealpha=0.92, fontsize=8.2)
+    ax1.legend(loc="lower center", ncol=2, framealpha=0.95, fontsize=6.4, columnspacing=0.7, handletextpad=0.3)
 
     # --- Panel B: Required core-clearing M_BH vs M_*, colored by two-scale ratio R_ch ---
     lmstar = np.array([g["log_mstar"] for g in gals])
@@ -96,8 +115,8 @@ def make_fig1(res):
     gs_rec = [g for g in gals if g["id"] == "GS-9209"][0]
     ax2.annotate("", xy=(10.58, 8.60), xytext=(10.58, gs_rec["log_MBH_req_core"] + 0.05),
                  arrowprops=dict(arrowstyle="->", color="#dc2626", lw=1.2, ls="--"))
-    ax2.text(10.56, 8.08, "GS-9209 obs. BH\nexceeds core floor\n(retains dust $>3r_\\star$)",
-             fontsize=7.8, color="#991b1b", ha="right", va="center")
+    ax2.text(10.56, 8.08, "GS-9209 obs. BH\nexceeds core & halo floors\n(maint. $\\lambda_{\\rm maint}=0.0024$)",
+             fontsize=7.6, color="#991b1b", ha="right", va="center")
 
     # Selective non-overlapping labels for key benchmarks (proper math typography, updated post-fix values)
     by_id = {g["id"]: g for g in gals}
@@ -120,7 +139,7 @@ def make_fig1(res):
     ax2.set_ylim(6.25, 9.35)
     ax2.set_xlabel(r"$\log_{10}(M_\star / M_\odot)$")
     ax2.set_ylabel(r"$\log_{10}(M_{\rm BH} / M_\odot)$")
-    ax2.set_title("(b) Core-Clearing BH Requirement & Two-Scale Ratio")
+    ax2.set_title("(b) Candidate AGN Core-Clearing BH Mass & Two-Scale Ratio")
     ax2.grid(ls=":", alpha=0.5)
     ax2.legend(loc="upper left", framealpha=0.94, fontsize=7.6)
 
@@ -137,29 +156,29 @@ def make_fig2(res):
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(16.2, 5.4), gridspec_kw={"width_ratios": [1.18, 1.0, 1.0]})
 
     # --- Panel A: n_Q(z) across z = 2..8 vs ALL 2024-2026 JWST bins + FLARES ---
-    # Model curves (M* > 10^10.5 for z <= 5.5, smoothly highlighting M* > 10^10.2 dashed above z=5.5)
+    # Thick curves: M* > 10^10.0 (matching JADES & Weibel+25); thin blue curve: S2 at M* > 10^10.5 (matching RUBIES)
     z_c = np.array(sc["S0_FLARES_EAGLE_ref"]["z_curve"])
     styles = [
         ("S0_FLARES_EAGLE_ref",   "#6b7280", "--", 1.8, "S0: FLARES/EAGLE ref"),
         ("S1_FFB_only_SelfTrap",  "#dc2626", ":",  2.0, "S1: FFB-only Self-Trap"),
-        ("S2_SupEd_stdSF",        "#1d4ed8", "-",  2.4, r"S2: Slim-disk $\dot{m}=3.0$"),
+        ("S2_SupEd_stdSF",        "#1d4ed8", "-",  2.4, r"S2: Slim-disk $\dot{m}=3.0$ ($M_\star>10^{10}$)"),
         ("S3_ModFFB_ModOn_Heavy", "#0f766e", "-",  1.9, r"S3: Mod. FFB + $\dot{m}=2.4$"),
         ("S5_HiFFB_LoOn_Overprd", "#d97706", "-.", 1.8, "S5: Extreme FFB+Unlock"),
     ]
     for key, col, ls, lw, lab_base in styles:
         c2_val = sc[key]["chi2_total"]
         lab = rf"{lab_base} ($\chi^2={c2_val:.1f}$)"
-        # Plot M* > 10^10.0 across z=2..8 (matching Weibel+25 & JADES; thin line M* > 10^10.5 for S2 matching RUBIES)
         y105 = np.array(sc[key]["log_nQ_M10p5_curve"])
         y100 = np.array(sc[key]["log_nQ_M10p0_curve"])
         ax1.plot(z_c, y100, color=col, ls=ls, lw=lw, label=lab, zorder=3)
         if key == "S2_SupEd_stdSF":
-            ax1.plot(z_c, y105, color=col, ls=ls, lw=1.0, alpha=0.45, zorder=2)
+            ax1.plot(z_c, y105, color=col, ls=ls, lw=1.1, alpha=0.55, zorder=2,
+                     label=r"S2 ($M_\star>10^{10.5}$, vs. RUBIES)")
 
     # Observations
-    # RUBIES Zhang+25 (M* > 10^10.5)
+    # RUBIES Zhang+25 (M* > 10^10.5; exact log10 statistical errors from jwst_qg_number_densities.csv)
     ax1.errorbar([2.5, 3.5, 4.5], [math.log10(7.70e-5), math.log10(2.74e-5), math.log10(1.26e-5)],
-                 yerr=[[0.15, 0.14, 0.16], [0.18, 0.16, 0.26]], fmt="o", color="black", ms=6, capsize=3,
+                 yerr=[[0.12, 0.08, 0.16], [0.21, 0.12, 0.26]], fmt="o", color="black", ms=6, capsize=3,
                  zorder=6, label=r"RUBIES ($M_\star>10^{10.5}$, Zhang+25)")
     # JADES Baker+25 (M* > 10^10.0)
     ax1.errorbar([4.58], [math.log10(1.28e-5)], yerr=[[0.18], [0.22]], fmt="s", color="#2563eb", ms=6, capsize=3,
@@ -188,7 +207,7 @@ def make_fig2(res):
     ax1.set_ylabel(r"$\log_{10}\,[n_Q(z)\;/\;\mathrm{Mpc}^{-3}]$")
     ax1.set_title(r"(a) Quenched Abundance $n_Q(z)$ vs. JWST & FLARES")
     ax1.grid(ls=":", alpha=0.5)
-    ax1.legend(loc="lower left", fontsize=7.0, framealpha=0.92, ncol=1)
+    ax1.legend(loc="lower left", fontsize=6.6, framealpha=0.92, ncol=1)
 
     # --- Panel B: Map A (eps_star_ffb vs mdot_eff) 2D Delta chi2 <= 5.99 + 2sigma gated corridor ---
     ma4 = ca["frontier_map_A"]["Mseed_1e4"]
@@ -220,7 +239,7 @@ def make_fig2(res):
 
     ax2.axhline(1.0, color="#991b1b", ls=":", lw=1.2)
     ax2.text(0.15, 1.07, "Eddington limit", color="#991b1b", fontsize=7.8, ha="left")
-    ax2.text(0.24, 0.72, "FFB Self-Trap &\nFLARES excluded", color="#7f1d1d", fontsize=7.8,
+    ax2.text(0.24, 0.72, "Disfavored in model\n(FFB Self-Trap / FLARES)", color="#7f1d1d", fontsize=7.4,
              ha="center", fontweight="bold", bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.85))
     ax2.text(0.542, 3.35, "PRIMER $z\\sim 6$\noverproduction\nwall", color="#78350f", fontsize=7.6,
              ha="center", fontweight="bold", bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="none", alpha=0.88))
