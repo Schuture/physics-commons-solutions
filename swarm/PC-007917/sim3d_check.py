@@ -1,6 +1,6 @@
 """
 Standalone 3D Lees-Edwards overdamped frictional soft-sphere suspension check
-for PC-007917 (verifying Theorems 1, 2, and 4 directly in 3D!).
+for PC-007917 (verifying the Sec. 2.1 resistance-matrix split and Theorems 2 & 4 directly in 3D).
 
 Simple shear: v_x^inf = gdot * y, v_y^inf = v_z^inf = 0, omega^inf = (0, 0, -0.5 * gdot).
 6 DOFs per particle: (ux, uy, uz, wx, wy, wz).

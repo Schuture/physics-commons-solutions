@@ -2,11 +2,14 @@
 Rate-Jump + Twin Minor-Loop (RJTML) Stress Decomposition Protocol for PC-007917.
 
 Implements:
-  1. Exact Rate-Jump virtual-work viscous separation (Theorem 1).
+  1. Application of the standard Stokesian-dynamics resistance-matrix stress split
+     (Wang & Brady, arXiv:1506.08481, Eqs. 64-66) to oscillatory contact forces/torques
+     via rate jumps (Sec. 2.1).
   2. Exact Asymmetric Fast-Probe tangent modulus dG = G_- - G_+ (Theorem 2).
-  3. Exact Twin Minor-Loop L_+(s), L_-(s) basis & NNLS tomography (Theorem 4).
+  3. Twin Minor-Loop L_+(s), L_-(s) basis & NNLS tomography (Theorem 4).
   4. Exact LP identifiability bounds [sigma_slide_min, sigma_slide_max] (Theorem 3).
-  5. Synthetic 2-slider counterexample (State A vs State B), 15-slider, and 100-slider checks.
+  5. Synthetic 2-slider counterexample (State A vs B), 100-slider test, 2-particle
+     raw-IK certificate (Thm 3b), and Coulomb-admissible 3-contact certificates (Thm 3c).
 
 All operations use ONLY boundary observables (gamma, gdot, sigma) during the protocol;
 microscopic contact states are used solely for ground-truth validation.
@@ -275,7 +278,7 @@ def check_raw_ik_nonidentifiability():
     Exact 2-particle 1-contact boundary non-identifiability certificate (Theorem 3b):
     Two linear-regime overdamped systems with distinct lubrication partitioning
     alpha = d_t / (d_t + 2 R_n) in {0.8, 0.2} share identical lumped boundary parameters
-    (eta_H^pure, G_eff, tau, sigma_res(0)) and therefore produce identical boundary stress
+    (eta_H^pure, G_eff, tau, sigma_res(0)) and therefore produce identical boundary shear stress
     sigma_1(t) == sigma_2(t) under arbitrary imposed shear-rate protocols gdot(t)
     (oscillation, cessation hold, step, ramp) while staying strictly compressive (f_n > 0)
     with strictly positive background viscosity (eta_bg > 0), yet their raw Irving-Kirkwood
@@ -347,32 +350,150 @@ def check_raw_ik_nonidentifiability():
 
 def check_static_vw_vs_ik_projection():
     """
-    Exact 3-contact static-equilibrium counterexample (force and torque balance F_C = 0,
-    tau_C = 0, so sigma_res == sigma_C identically):
-    A mobile disk has 1 compressive normal contact A along n_A = (-1, 1)/sqrt(2) (f_n = f0,
-    e_nA = -a) balanced in force and torque by 2 opposite tangential contacts B1, B2 at
-    n_B = +/-(1, 1)/sqrt(2) (f_tB1 = +f0/2, f_tB2 = -f0/2, e_tB1 = e_tB2 = 0).
-    In raw Irving-Kirkwood, sigma_C_n = a*f0/A (100% normal) and sigma_C_t = 0 (0% tangential).
-    Under lubrication squeeze resistance R_nA on A, hydrodynamic unit-rate motion suppresses
-    normal squeezing (v_nA^unit -> 0) and diverts virtual work entirely onto the tangential
-    contacts: sigma_res_n -> 0, sigma_res_t -> sigma_C as R_nA / (d_t + 2 R_tB) -> infinity.
+    Coulomb-admissible 3-contact static-equilibrium counterexamples (Theorem 3c)
+    with exact force and torque balance (F_C = 0, tau_C = 0, so sigma_res == sigma_C)
+    and full pairwise lubrication (R_n, R_t) on all three contacts, verified by
+    solving the exact 3x3 resistance matrix R_UU * u_rate = R_UE:
+
+      (1) Orthogonal 90-degree configuration (mu = 0.5, minimal compressive normals
+          f_{n,B1} = f_{n,B2} = f_nB = f0 / (2*mu) = f0 on B1, B2 at +/-(1,1)/sqrt(2),
+          f_{n,A} = f0 on A at (-1,1)/sqrt(2), f_{t,A} = 0, f_{t,B1} = +f0/2,
+          f_{t,B2} = -f0/2, center-to-center r = 2*a, equal lubrication R_n on all 3
+          contacts and R_t on all 3 contacts):
+          - Satisfies f_{n,c} > 0, |f_{t,c}| <= mu * f_{n,c}, F_C = 0, tau_C = 0.
+          - By B1<->B2 symmetry, p = 0 and omega = 0 for arbitrary R_{n,B}, R_{t,A},
+            leaving s = -R_n * a / (d_t + R_n + 2*R_t).
+          - Raw IK: sigma_C = sigma_{C,n} = (a/A)*(f0 - 2*f_nB) = -1.0 (100% normal,
+            0% tangential).
+          - Virtual work transfers Delta_sigma = +(a*f0/A)*R_n/(d_t + R_n + 2*R_t)
+            from normal into tangential contacts: at R_n = 1000, d_t = R_t = 1,
+            sigma_res_n = -1.9970 (+199.7% of sigma_C) and sigma_res_t = +0.9970
+            (-99.7% of sigma_C). (Rotating all three contacts by 90 deg flips the sign
+            of sigma_C to +1.0 with identical +199.7% / -99.7% ratios; at mu = 1,
+            f_nB = f0/2, sigma_C = 0 splits into -0.9970 normal and +0.9970 tangential.)
+
+      (2) Equilateral 120-degree tripod companion (mu = 0.5, f_B = 1, f_t = mu*f_B,
+          f_{n,A} = f_B + sqrt(3)*f_t, equal lubrication R_n, R_t on all 3 contacts):
+          - Satisfies f_{n,c} > 0, |f_{t,c}| <= mu * f_{n,c}, F_C = 0, tau_C = 0,
+            with strictly positive sigma_C = sigma_res = 2*sqrt(3)*a*f_t/A > 0.
+          - Raw IK is identically 50.0% normal / 50.0% tangential for any mu > 0 and
+            0 < f_t <= mu*f_B; virtual work shifts monotonically to 0.13% normal /
+            99.87% tangential (2.00x positive tangential amplification) at R_n = 1000.
     """
-    a, f0, A_cell, d_t, R_tB = 1.0, 1.0, 1.0, 1.0, 1.0
-    e_nA = -a
-    sCn = -e_nA * f0 / A_cell
-    sCt = 0.0
-    sweep = []
-    for RnA in [0.0, 1.0, 10.0, 100.0, 1000.0]:
-        s = -RnA * a / (d_t + RnA + 2.0 * R_tB)
-        vnA = -s - a
-        vtB1, vtB2 = -s, +s
-        sr_n = -vnA * f0 / A_cell
-        sr_t = (vtB1 * (0.5 * f0) + vtB2 * (-0.5 * f0)) / A_cell
-        sweep.append({
-            'R_nA': RnA, 'sC': sCn + sCt, 'sCn': sCn, 'sCt': sCt,
+    a, f0, A_cell, d_t, d_r, R_t, mu = 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.5
+    r = 2.0 * a
+
+    def _solve_3contact(ns, fn, ft, Rn_arr, Rt_arr):
+        ts = np.column_stack([-ns[:, 1], ns[:, 0]])
+        en = r * ns[:, 0] * ns[:, 1]
+        et = 0.5 * r * (ns[:, 0] ** 2 - ns[:, 1] ** 2)
+        F_C = np.sum(-fn[:, None] * ns + ft[:, None] * ts, axis=0)
+        tau_C = float(np.sum(a * ft))
+        coul_margin = float(np.min(mu * fn - np.abs(ft)))
+        min_fn = float(np.min(fn))
+        cn = np.column_stack([-ns[:, 0], -ns[:, 1], np.zeros(3)])
+        ct = np.column_stack([-ts[:, 0], -ts[:, 1], -np.full(3, a)])
+        R_UU = np.diag([d_t, d_t, d_r]) + sum(
+            Rn_arr[k] * np.outer(cn[k], cn[k]) + Rt_arr[k] * np.outer(ct[k], ct[k]) for k in range(3)
+        )
+        R_UE = -sum(Rn_arr[k] * en[k] * cn[k] + Rt_arr[k] * et[k] * ct[k] for k in range(3))
+        u_rate = np.linalg.solve(R_UU, R_UE)
+        vn = cn @ u_rate + en
+        vt = ct @ u_rate + et
+        sCn = float(np.sum(-en * fn)) / A_cell
+        sCt = float(np.sum(et * ft)) / A_cell
+        sr_n = float(np.sum(-vn * fn)) / A_cell
+        sr_t = float(np.sum(vt * ft)) / A_cell
+        return {
+            'F_C_norm': float(np.linalg.norm(F_C)),
+            'tau_C_abs': abs(tau_C),
+            'min_fn': min_fn,
+            'coul_margin': coul_margin,
+            'sC': sCn + sCt, 'sCn': sCn, 'sCt': sCt,
             's_res': sr_n + sr_t, 'sr_n': sr_n, 'sr_t': sr_t,
-        })
-    return sweep
+        }
+
+    # (1) Orthogonal 90-deg Coulomb-admissible sweep (f_nB = f0 / (2*mu) = f0)
+    ns_orth = np.array([[-1.0, 1.0], [1.0, 1.0], [-1.0, -1.0]]) / np.sqrt(2.0)
+    fn_B = f0 / (2.0 * mu)
+    fn_orth = np.array([f0, fn_B, fn_B])
+    ft_orth = np.array([0.0, +0.5 * f0, -0.5 * f0])
+    orth_sweep = []
+    for Rn in [0.0, 1.0, 10.0, 100.0, 1000.0]:
+        rec = _solve_3contact(ns_orth, fn_orth, ft_orth, np.full(3, Rn), np.full(3, R_t))
+        delta_ana = (a * f0 / A_cell) * Rn / (d_t + Rn + 2.0 * R_t)
+        rec['R_n'] = Rn
+        rec['ana_err'] = max(abs(rec['sr_t'] - delta_ana), abs(rec['sr_n'] - (rec['sCn'] - delta_ana)))
+        orth_sweep.append(rec)
+
+    # (2) Equilateral 120-deg tripod sweep (strictly positive same-sign transfer, any mu > 0)
+    e1 = np.array([-1.0, 1.0]) / np.sqrt(2.0)
+    e2 = np.array([-1.0, -1.0]) / np.sqrt(2.0)
+    ns_eq = np.array([e1, -0.5 * e1 + 0.5 * np.sqrt(3.0) * e2, -0.5 * e1 - 0.5 * np.sqrt(3.0) * e2])
+    fB_eq = 1.0
+    ft_eq_val = mu * fB_eq
+    fn_eq = np.array([fB_eq + np.sqrt(3.0) * ft_eq_val, fB_eq, fB_eq])
+    ft_eq = np.array([0.0, -ft_eq_val, +ft_eq_val])
+    eq_sweep = []
+    for Rn in [0.0, 1.0, 10.0, 100.0, 1000.0]:
+        rec = _solve_3contact(ns_eq, fn_eq, ft_eq, np.full(3, Rn), np.full(3, R_t))
+        sC_ana = 2.0 * np.sqrt(3.0) * a * ft_eq_val / A_cell
+        frac_n_ana = 0.5 * (d_t + 3.0 * R_t) / (d_t + 1.5 * (Rn + R_t))
+        rec['R_n'] = Rn
+        rec['ana_err'] = max(abs(rec['sr_n'] - frac_n_ana * sC_ana), abs(rec['sr_t'] - (1.0 - frac_n_ana) * sC_ana))
+        eq_sweep.append(rec)
+
+    # (2b) 2-mobile-particle free periodic honeycomb (ZERO pinned disks, F_C=0, tau_C=0 on both particles)
+    cn6 = np.column_stack([-ns_eq[:, 0], -ns_eq[:, 1], np.zeros(3), ns_eq[:, 0], ns_eq[:, 1], np.zeros(3)])
+    ct6 = np.column_stack([-np.column_stack([-ns_eq[:, 1], ns_eq[:, 0]]), -np.full(3, a),
+                            np.column_stack([-ns_eq[:, 1], ns_eq[:, 0]]), -np.full(3, a)])
+    en_eq = r * ns_eq[:, 0] * ns_eq[:, 1]
+    et_eq = 0.5 * r * (ns_eq[:, 0] ** 2 - ns_eq[:, 1] ** 2)
+    F_C6 = np.sum(fn_eq[:, None] * cn6 - ft_eq[:, None] * ct6, axis=0)
+    Rn_hc = 1000.0
+    R_UU6 = np.diag([d_t, d_t, d_r, d_t, d_t, d_r]) + sum(
+        Rn_hc * np.outer(cn6[k], cn6[k]) + R_t * np.outer(ct6[k], ct6[k]) for k in range(3)
+    )
+    R_UE6 = -sum(Rn_hc * en_eq[k] * cn6[k] + R_t * et_eq[k] * ct6[k] for k in range(3))
+    u6 = np.linalg.solve(R_UU6, R_UE6)
+    vn6 = cn6 @ u6 + en_eq; vt6 = ct6 @ u6 + et_eq
+    sCn6 = float(np.sum(-en_eq * fn_eq)) / A_cell; sCt6 = float(np.sum(et_eq * ft_eq)) / A_cell
+    srn6 = float(np.sum(-vn6 * fn_eq)) / A_cell; srt6 = float(np.sum(vt6 * ft_eq)) / A_cell
+    frac_n_hc = 0.5 * (0.5 * d_t + 3.0 * R_t) / (0.5 * d_t + 1.5 * (Rn_hc + R_t))
+    honeycomb_free = {
+        'R_n': Rn_hc, 'F_C_norm': float(np.linalg.norm(F_C6)), 'tau_C_abs': float(max(abs(F_C6[2]), abs(F_C6[5]))),
+        'min_fn': float(np.min(fn_eq)), 'coul_margin': float(np.min(mu * fn_eq - np.abs(ft_eq))),
+        'sC': sCn6 + sCt6, 'sCn': sCn6, 'sCt': sCt6, 's_res': srn6 + srt6, 'sr_n': srn6, 'sr_t': srt6,
+        'ana_err': max(abs(srn6 - frac_n_hc * (sCn6 + sCt6)), abs(srt6 - (1.0 - frac_n_hc) * (sCn6 + sCt6))),
+    }
+
+    # (1b) Additional orthogonal edge cases: strictly interior f_nB=2*f0, 90-deg rotated (sC=+1), mu=1 zero-stress (sC=0)
+    rec_int = _solve_3contact(ns_orth, np.array([f0, 2.0 * f0, 2.0 * f0]), ft_orth, np.full(3, 1000.0), np.full(3, R_t))
+    d_ana_hi = (a * f0 / A_cell) * 1000.0 / (d_t + 1000.0 + 2.0 * R_t)
+    rec_int['R_n'] = 1000.0
+    rec_int['ana_err'] = max(abs(rec_int['sr_t'] - d_ana_hi), abs(rec_int['sr_n'] - (rec_int['sCn'] - d_ana_hi)))
+
+    ns_rot = np.array([[1.0, 1.0], [-1.0, 1.0], [1.0, -1.0]]) / np.sqrt(2.0)
+    rec_rot = _solve_3contact(ns_rot, fn_orth, np.array([0.0, -0.5 * f0, +0.5 * f0]), np.full(3, 1000.0), np.full(3, R_t))
+    rec_rot['R_n'] = 1000.0
+    rec_rot['ana_err'] = max(abs(rec_rot['sr_t'] + d_ana_hi), abs(rec_rot['sr_n'] - (rec_rot['sCn'] + d_ana_hi)))
+
+    mu_orig = mu
+    mu = 1.0
+    rec_zero = _solve_3contact(ns_orth, np.array([f0, 0.5 * f0, 0.5 * f0]), ft_orth, np.full(3, 1000.0), np.full(3, R_t))
+    mu = mu_orig
+    rec_zero['R_n'] = 1000.0
+    rec_zero['ana_err'] = max(abs(rec_zero['sC']), abs(rec_zero['sr_t'] - d_ana_hi), abs(rec_zero['sr_n'] + d_ana_hi))
+
+    return {
+        'orthogonal_90deg': orth_sweep,
+        'orthogonal_interior_fnB2': rec_int,
+        'orthogonal_rot90_pos_sC': rec_rot,
+        'orthogonal_mu1_zero_sC': rec_zero,
+        'equilateral_120deg': eq_sweep,
+        'honeycomb_2free': honeycomb_free,
+        'mu': mu, 'f_nB': fn_B,
+    }
 
 
 if __name__ == '__main__':

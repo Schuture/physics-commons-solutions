@@ -9,7 +9,7 @@ Upgrades over sim2d.py:
   3. Optional Hertzian normal contact law (f_n = k_H * delta_n^{3/2}, tangential
      Mindlin stiffness k_t = (2/7) * d f_n / d delta_n = (3/7) * k_H * delta_n^{1/2}).
   4. Optional adaptive substepping so |u*dt| <= max_disp_frac * a_mean.
-  5. Built-in exact virtual-work ground truth (Theorem 1) & fast dG ground truth (Theorem 2).
+  5. Built-in exact resistance-matrix virtual-work ground truth (Sec. 2.1) & fast dG ground truth (Theorem 2).
 """
 import numpy as np
 from scipy import sparse
