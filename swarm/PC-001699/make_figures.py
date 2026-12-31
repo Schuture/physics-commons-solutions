@@ -1,6 +1,6 @@
 """Generate publication-quality figures for PC-001699 from kstar_results.json,
 cauchy_and_gl_validation.json, streaming_fix_results.json, revision_highstat_streaming.json,
-and stratified_tail_streaming.json.
+stratified_tail_streaming.json, and stratum_b_audit.json.
 """
 
 from __future__ import annotations
@@ -17,8 +17,9 @@ import numpy as np
 OUT = Path(__file__).resolve().parent
 
 
-def _best_streaming_map(sfix: dict, rhigh: dict, strat: dict) -> dict[tuple[str, float], dict]:
+def _best_streaming_map(sfix: dict, rhigh: dict, strat: dict, saudit: dict) -> dict[tuple[str, float], dict]:
     """Build lookup (env, round(log10(m_g), 2)) -> streaming record, preferring
+    stratum_b_audit.json (pooled Stratum-A + direct-MC Stratum-B bound) >
     stratified_tail_streaming.json > revision_highstat_streaming.json > streaming_fix_results.json.
     """
     out: dict[tuple[str, float], dict] = {}
@@ -29,6 +30,7 @@ def _best_streaming_map(sfix: dict, rhigh: dict, strat: dict) -> dict[tuple[str,
                 "m_g": x["m_g"],
                 "Gamma_stream": x["Gamma_stream"],
                 "sigma_stream": x["sigma_stream"],
+                "Gamma_B_ul95": 0.0,
                 "n_mc": x["n_mc"],
             }
     for ekey, rows in rhigh.get("streaming_highN", {}).items():
@@ -38,6 +40,7 @@ def _best_streaming_map(sfix: dict, rhigh: dict, strat: dict) -> dict[tuple[str,
                 "m_g": x["m_g"],
                 "Gamma_stream": x["Gamma_stream"],
                 "sigma_stream": x["sigma_stream"],
+                "Gamma_B_ul95": 0.0,
                 "n_mc": x["n_mc"],
                 "n_mrg_hits": x.get("n_mrg_hits"),
             }
@@ -48,8 +51,22 @@ def _best_streaming_map(sfix: dict, rhigh: dict, strat: dict) -> dict[tuple[str,
             "m_g": x["m_g"],
             "Gamma_stream": x["Gamma_total"],
             "sigma_stream": x["sigma_total"],
+            "Gamma_B_ul95": 0.0,
             "n_mc": x["N_A"],
             "n_mrg_hits": x["hits_A"] + x["hits_B"],
+        }
+    for x in saudit.get("propagated_summary", []):
+        if x.get("unstratified_only"):
+            continue
+        ekey = x["env"]
+        kl = round(math.log10(x["m_g"]), 2)
+        out[(ekey, kl)] = {
+            "m_g": x["m_g"],
+            "Gamma_stream": x["Gamma_A_pooled"] + x["Gamma_B_pooled"],
+            "sigma_stream": math.hypot(x["sigma_A_pooled"], x["sigma_B_pooled"]),
+            "Gamma_B_ul95": x.get("Gamma_B_ul95_wcap") or 0.0,
+            "n_mc": x["N_A_pooled"],
+            "n_mrg_hits": x["hits_A_pooled"] + x["hits_B_pooled"],
         }
     return out
 
@@ -77,8 +94,10 @@ def main() -> None:
     rhigh = json.loads(rhigh_p.read_text()) if rhigh_p.exists() else {}
     strat_p = OUT / "stratified_tail_streaming.json"
     strat = json.loads(strat_p.read_text()) if strat_p.exists() else {}
+    saudit_p = OUT / "stratum_b_audit.json"
+    saudit = json.loads(saudit_p.read_text()) if saudit_p.exists() else {}
     masses = np.array(prod["masses_g"])
-    stream_map = _best_streaming_map(sfix, rhigh, strat)
+    stream_map = _best_streaming_map(sfix, rhigh, strat, saudit)
     m0_map = _best_m0_map(prod, rhigh)
 
     plt.rcParams.update({
@@ -118,13 +137,15 @@ def main() -> None:
         mask3 = g3 > 0
         ax.errorbar(masses[mask3], g3[mask3], yerr=s3[mask3], fmt="o-", color="#d62728", ms=4.0, lw=1.7, alpha=0.65, capsize=2, label=r"M3: $K=30$ moving (end-respawn)")
 
-        sm_l, sg_l, ss_l = [], [], []
+        sm_l, sg_l, ss_l, sb_l = [], [], [], []
         for mg in masses:
             rec = stream_map.get((ekey, round(math.log10(mg), 2)))
             if rec is not None and rec["Gamma_stream"] > 0:
-                sm_l.append(mg); sg_l.append(rec["Gamma_stream"]); ss_l.append(rec["sigma_stream"])
+                sm_l.append(mg); sg_l.append(rec["Gamma_stream"]); ss_l.append(rec["sigma_stream"]); sb_l.append(rec.get("Gamma_B_ul95", 0.0))
         if sm_l:
-            ax.errorbar(sm_l, sg_l, yerr=ss_l, fmt="*", color="black", ms=9.5, mew=0.6, mec="yellow", capsize=2.5, zorder=6, label="Exact Poisson-chord stream")
+            yerr_lo = np.array(ss_l)
+            yerr_hi = np.array(ss_l) + np.array(sb_l)
+            ax.errorbar(sm_l, sg_l, yerr=[yerr_lo, yerr_hi], fmt="*", color="black", ms=9.5, mew=0.6, mec="yellow", capsize=2.5, zorder=6, label="Exact Poisson-chord stream")
 
         ax.axvline(e["m_pert_Eq29_g"], color="#1f77b4", ls="--", alpha=0.35, lw=1.0)
         ax.axvline(e["m_P1_eq_tenc_g"], color="#d62728", ls="-.", alpha=0.45, lw=1.0)
@@ -208,7 +229,7 @@ def main() -> None:
     ]:
         e = prod["envs"][ekey]
         r3 = e["modes"]["M3_K30_moving_multi"]
-        ms_p, rat_p, err_p = [], [], []
+        ms_p, rat_p, err_lo_p, err_hi_p, ub_p = [], [], [], [], []
         for idx, mg in enumerate(masses):
             kl = round(math.log10(mg), 2)
             g0, s0 = m0_map.get((ekey, kl), (0.0, 0.0))
@@ -217,24 +238,34 @@ def main() -> None:
             srec = stream_map.get((ekey, kl))
             if srec is not None:
                 gu, su = srec["Gamma_stream"], srec["sigma_stream"]
+                gb_ul = srec.get("Gamma_B_ul95", 0.0)
             else:
                 # Skip depleted GalCenter 1e23g if somehow missing from stream_map
                 if ekey == "GalCenter_np1e6_s150" and mg < 2e23:
                     continue
                 gu, su = r3[idx]["Gamma_mrg"], r3[idx]["sigma_mrg"]
+                gb_ul = 0.0
             if gu > 0:
                 rat = gu / g0
                 rerr = rat * math.sqrt((su / gu) ** 2 + (s0 / g0) ** 2)
-                ms_p.append(mg); rat_p.append(rat); err_p.append(rerr)
+                ub_rat = gb_ul / g0
+                ms_p.append(mg); rat_p.append(rat)
+                err_lo_p.append(rerr); err_hi_p.append(rerr)
+                ub_p.append(ub_rat)
         if ms_p:
-            ax.errorbar(ms_p, rat_p, yerr=err_p, fmt="o-", color=col, lw=1.5, ms=4, capsize=2.2, label=lbl)
+            ax.errorbar(ms_p, rat_p, yerr=[err_lo_p, err_hi_p], fmt="o-", color=col, lw=1.5, ms=4, capsize=2.2, label=lbl)
+            # Show direct-MC Stratum-B 95% CL upper systematic extension (thin dotted bar from rat+1sigma to rat+1sigma+u_B)
+            for m_i, r_i, e_i, u_i in zip(ms_p, rat_p, err_hi_p, ub_p):
+                if u_i > 0:
+                    ax.plot([m_i, m_i], [r_i + e_i, r_i + e_i + u_i], ls=":", lw=1.4, color=col, alpha=0.9)
+                    ax.plot(m_i, r_i + e_i + u_i, marker="_", ms=6.0, mew=1.3, color=col, alpha=0.9)
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.axhline(1.0, color="k", ls="--", lw=1.0)
     ax.set_ylim(4e-3, 1.8)
     ax.set_xlabel(r"PBH mass $m$ [g]")
     ax.set_ylabel(r"$\Gamma_{\rm mrg}^{\rm stream\,(K30m)} / \Gamma_{\rm mrg}^{M0}$")
-    ax.set_title(r"(c) Ratio to $M0$ ($\pm 1\sigma$ MC)")
+    ax.set_title(r"(c) Ratio to $M0$ ($\pm 1\sigma$ stat; dotted $+B_{95}$)")
     ax.grid(True, which="both", alpha=0.2)
     ax.legend(fontsize=6.5, loc="lower left", bbox_to_anchor=(0.14, 0.01))
     fig.tight_layout()

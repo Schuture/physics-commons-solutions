@@ -1,15 +1,16 @@
 """Exact disjoint a_1-stratified Poisson-chord streaming MC for rare-event tails below m_pert.
 
 Why unstratified streaming stalls at 73%-100% MC error for m/m_pert ~ 0.45-0.49:
-  Over 93% of CPU time is spent integrating ultra-weakly bound orbits (a_1 > 3.5 a_{1,min})
+  Over 93% of CPU time is spent integrating ultra-weakly bound orbits (a_1 > 2.5 a_{1,min})
   whose periods P_orb >> P_{1,min} generate thousands of box-crossing chords yet contribute
-  < 0.05% of collective mergers (tidal survival scales as a_1^{-7}).
+  < 0.5% of collective mergers (tidal survival scales as a_1^{-7}).
 
 Exact unbiased disjoint stratification:
   Partition the captured phase space (v_0, y_b) strictly by the exact initial semi-major axis
   ratio a_1 / a_{1,min} (computed before entering the multi-orbit loop):
-    - Stratum A: a_1 / a_{1,min} <= a_cut  (e.g. a_cut = 3.5), sampled with large N_A (~400k-800k).
-    - Stratum B: a_1 / a_{1,min} >  a_cut, verified directly with N_B draws (and exact 2M M0 check).
+    - Stratum A: a_1 / a_{1,min} <= a_cut  (a_cut = 2.5), sampled with large N_A (200k-500k).
+    - Stratum B: a_1 / a_{1,min} >  a_cut, sampled with N_B draws here and audited/bounded
+      with high-N_B direct streaming in stratum_b_audit.py.
   Because Stratum A and Stratum B are disjoint and cover the full capture domain,
     Gamma_stream = Gamma_A + Gamma_B,   sigma_stream = sqrt(sigma_A^2 + sigma_B^2)
   is mathematically unbiased while achieving a ~14x-25x variance-reduction speedup and keeping

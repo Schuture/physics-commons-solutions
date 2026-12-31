@@ -36,7 +36,14 @@ python3 -u revision_highstat_streaming.py
 # 9. Exact disjoint a_1-stratified streaming variance reduction in the rare-event tail
 python3 -u stratified_tail_streaming.py
 
-# 10. Publication figures (fig1..fig3.png)
+# 10. Stratum-B (a_1 > 2.5 a_{1,min}) audit, N_B=50k & a_cut=4.5 checks, high-N_B direct streaming,
+#     impulsive 2D Cauchy / orbit-0 scaling diagnostics, and full-domain uncertainty propagation
+python3 -u stratum_b_audit.py
+
+# 11. Independent constant-weight (truncated-Rayleigh) unstratified Clopper-Pearson verification
+python3 -u constant_weight_clopper_pearson_check.py
+
+# 12. Publication figures (fig1..fig3.png)
 python3 -u make_figures.py
 ```
 
@@ -47,6 +54,8 @@ python3 -u make_figures.py
 - `streaming_fix_results.json` — exact Poisson-chord $K_{\rm mean}$ invariance test (`MW_disk_hgs_sig150`) and initial NS streaming runs.
 - `revision_highstat_streaming.json` — 2M-sample `M0` baselines and high-statistics exact Poisson-chord streaming rates across all 7 NS environments below $m_{\rm pert}$.
 - `stratified_tail_streaming.json` — exact disjoint $a_1$-stratified streaming variance-reduction runs ($a_{\rm cut}=2.5$, $N_A = 200\text{k}\text{--}500\text{k}$) tightening rare-event MC errors at $m/m_{\rm pert} \le 0.49$.
+- `stratum_b_audit.json` — Stratum-B ($a_1 > 2.5\,a_{1,\min}$) audit: deterministic Stratum-A/B decomposition of existing unstratified runs, `GC_47Tuc` $N_B=50\text{k}$ and `GalCenter` $a_{\rm cut}=4.5$ checks, impulsive moving-perturber 2D Cauchy scale & 5-band orbit-0 diagnostics, dedicated high-$N_B$ direct Stratum-B streaming (pooled $N_B = 75\text{k}\text{--}253\text{k}$, 0 hits, plus extended stratified `GC_47Tuc` $10^{22}\,\mathrm{g}$), and full-domain propagated ratios, uncertainties, and 95% CL upper limits.
+- `constant_weight_clopper_pearson.json` — independent unstratified truncated-Rayleigh constant-weight ($W_{\max}/W_{\min}=1.000000$) Clopper-Pearson 95% CL verification on `GC_M4` $10^{22}\,\mathrm{g}$, `GC_Ter5` $3.16\times 10^{22}\,\mathrm{g}$, and `Dwarf` $10^{21}\,\mathrm{g}$.
 - `profiles_summary.json`, `crossing_*.csv` — TOV/polytrope stellar models and interior crossing tables.
 - `baseline_hgs25.json` — `arXiv:2505.04709` recovery tables.
 - `validation_3body.json`, `cauchy_and_gl_validation.json` — integrator & static tidal CDF validation.
