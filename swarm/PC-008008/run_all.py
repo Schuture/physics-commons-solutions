@@ -34,11 +34,16 @@ def main():
     print("1. Pure B1g + quenched strain upper bound (Mattoni Taylor k6=300K, HR-STEM b=c): "
           f"{gl['mechanism_I1_pure_B1g']['upper_bounds'][2]['dc66_upper_bound_MPa']:.3e} MPa")
     last_disl = gl['mechanism_I2_coupled_d_g']['dislocation_L_scaling'][-1]
-    dir_mat = gl['mechanism_I2_coupled_d_g']['dislocation_hrstem_direct_mattoni']
-    print(f"2. Dislocation-localized d+ig TRSB halo directly at HR-STEM L={last_disl['L_xi0']:.2f} xi0 (rho=1e11 m^-2): "
-          f"{last_disl['dc66_hrstem_MPa_g5_5']:.3e} MPa (g5=5), "
-          f"{last_disl['dc66_hrstem_MPa_g5_Mattoni']:.3e} MPa (Mattoni rescaled), "
-          f"{dir_mat['dc66_MPa_direct_Mattoni']:.3e} MPa (Mattoni direct)")
+    dir_solves = gl['mechanism_I2_coupled_d_g']['dislocation_hrstem_direct_solves']
+    pscan = gl['mechanism_I2_coupled_d_g']['dislocation_hrstem_param_scan']
+    print(f"2. Dislocation-localized d+ig TRSB halo directly at HR-STEM L={last_disl['L_xi0']:.2f} xi0 "
+          f"(rho=1e11 m^-2, t=0.75, A_dil=45, A_mix=0.20, t_cg=0.50, Mattoni 0.6 mK quadratic bound):")
+    for ds in dir_solves:
+        print(f"     beta_ph={ds['beta_ph']:.2f}, g5={ds['g5_tilde']:.4f} (dTc_bulk={ds['dTc_bulk_0p2pct_mK']:.3f} mK): "
+              f"exc={ds['dc66_exc_MPa']:.4e} MPa (Benhabib {ds['ratio_to_Benhabib']:.3f}x, Ghosh shortfall {ds['shortfall_Ghosh']:.1f}x)")
+    ad_vals = [x['dc66_exc_MPa'] for x in pscan['A_dil_scan_bph_0p25']]
+    print(f"     Param scan at beta_ph=0.25 (A_dil=10..100, A_mix=0..1, t_cg=0..0.75): "
+          f"exc={min(ad_vals):.3e}..{max(ad_vals):.3e} MPa")
     pts = gl['mechanism_I2_coupled_d_g']['point_defect_catch22']
     cusps = gl['mechanism_I2_coupled_d_g']['point_defect_cusp_max']
     pbs = gl['mechanism_I2_coupled_d_g']['point_defect_pair_breaking_sweep']
