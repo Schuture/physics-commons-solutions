@@ -37,7 +37,10 @@ NEED_GEN=$FROM_SCRATCH
 if [ ! -f "$RAW/pr_poly_0065_s3_fm564_s.dat" ] || \
    [ ! -f "$RAW/pr_poly_0065_s1_sm_s.dat" ] || \
    [ ! -f "$RAW/pr_poly_0065_s1_tm_s.dat" ] || \
-   [ ! -f "$RAW/pr_blj_037_s2_fm559_s.dat" ]; then
+   [ ! -f "$RAW/pr_blj_037_s2_fm559_s.dat" ] || \
+   [ ! -f "$RAW/or_poly_025_s1_fm564_s.dat" ] || \
+   [ ! -f "$RAW/or_blj_070_s1_fm559_s.dat" ] || \
+   [ ! -f "$RAW/or_blj_037_s1_fm559_s.dat" ]; then
   NEED_GEN=1
 fi
 
@@ -57,7 +60,7 @@ if [ "$NEED_GEN" -eq 1 ]; then
         --matrix fm --nphi 12 --nevents 6 --dg 0.001 --gcap 0.25 \
         --out_sites "$RAW/pr_poly_${TAG}_s${S}_fm564_s.dat" --out_seq "$RAW/pr_poly_${TAG}_s${S}_fm564_q.dat"
     done
-    for S in 2 3; do
+    for S in 1 2 3; do
       "$TMP/sim_glass" probe --in "$RAW/poly_${TAG}_s${S}_ss.cfg" --M 4 --Rin 5.6419 --Rbuf 5.6419 \
         --matrix fm --nphi 12 --nevents 1 --dg 0.001 --gcap 0.25 \
         --out_sites "$RAW/or_poly_${TAG}_s${S}_fm564_s.dat" --out_seq "$RAW/or_poly_${TAG}_s${S}_fm564_q.dat"
@@ -101,10 +104,14 @@ if [ "$NEED_GEN" -eq 1 ]; then
   # --- 2D-BLJ N=1600 (Tp = 0.70 seed 1; Tp = 0.37 seeds 1, 2) ---
   "$TMP/sim_glass" prepare --model blj --N 1600 --Tp 0.70 --mdtime 50 --seed 1 --out "$RAW/blj_070_s1.cfg"
   "$TMP/sim_glass" aqs --in "$RAW/blj_070_s1.cfg" --gmax 0.35 --dg 0.0005 --M 8 \
-    --out "$RAW/aqs_blj_070_s1.dat" --drops "$RAW/dr_blj_070_s1.dat" --stride 10
+    --out "$RAW/aqs_blj_070_s1.dat" --drops "$RAW/dr_blj_070_s1.dat" \
+    --out_ss "$RAW/blj_070_s1_ss.cfg" --stride 10
   "$TMP/sim_glass" probe --in "$RAW/blj_070_s1.cfg" --M 4 --Rin 5.586 --Rbuf 5.586 \
     --matrix fm --nphi 12 --nevents 6 --dg 0.001 --gcap 0.25 \
     --out_sites "$RAW/pr_blj_070_s1_fm559_s.dat" --out_seq "$RAW/pr_blj_070_s1_fm559_q.dat"
+  "$TMP/sim_glass" probe --in "$RAW/blj_070_s1_ss.cfg" --M 4 --Rin 5.586 --Rbuf 5.586 \
+    --matrix fm --nphi 12 --nevents 1 --dg 0.001 --gcap 0.25 \
+    --out_sites "$RAW/or_blj_070_s1_fm559_s.dat" --out_seq "$RAW/or_blj_070_s1_fm559_q.dat"
   "$TMP/sim_glass" probe --in "$RAW/blj_070_s1.cfg" --M 8 --Rin 2.793 --Rbuf 2.793 \
     --matrix fm --nphi 12 --nevents 6 --dg 0.001 --gcap 0.25 \
     --out_sites "$RAW/pr_blj_070_s1_fm279_s.dat" --out_seq "$RAW/pr_blj_070_s1_fm279_q.dat"
@@ -122,9 +129,11 @@ if [ "$NEED_GEN" -eq 1 ]; then
       --matrix fm --nphi 12 --nevents 6 --dg 0.001 --gcap 0.25 \
       --out_sites "$RAW/pr_blj_037_s${S}_fm559_s.dat" --out_seq "$RAW/pr_blj_037_s${S}_fm559_q.dat"
   done
-  "$TMP/sim_glass" probe --in "$RAW/blj_037_s2_ss.cfg" --M 4 --Rin 5.586 --Rbuf 5.586 \
-    --matrix fm --nphi 12 --nevents 1 --dg 0.001 --gcap 0.25 \
-    --out_sites "$RAW/or_blj_037_s2_fm559_s.dat" --out_seq "$RAW/or_blj_037_s2_fm559_q.dat"
+  for S in 1 2; do
+    "$TMP/sim_glass" probe --in "$RAW/blj_037_s${S}_ss.cfg" --M 4 --Rin 5.586 --Rbuf 5.586 \
+      --matrix fm --nphi 12 --nevents 1 --dg 0.001 --gcap 0.25 \
+      --out_sites "$RAW/or_blj_037_s${S}_fm559_s.dat" --out_seq "$RAW/or_blj_037_s${S}_fm559_q.dat"
+  done
   "$TMP/sim_glass" probe --in "$RAW/blj_037_s1.cfg" --M 8 --Rin 2.793 --Rbuf 2.793 \
     --matrix fm --nphi 12 --nevents 6 --dg 0.001 --gcap 0.25 \
     --out_sites "$RAW/pr_blj_037_s1_fm279_s.dat" --out_seq "$RAW/pr_blj_037_s1_fm279_q.dat"

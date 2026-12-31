@@ -52,17 +52,20 @@ def run_epm(epm_bin, sites, seq, out_curve, out_drops="", oracle_seq=None, mode=
     return out_curve
 
 
-def drop_stats(path, min_drop=1e-4):
-    if not os.path.exists(path):
-        return {"n": 0, "mean": 0.0, "std": 0.0, "max": 0.0}
+def drop_stats(paths, min_drop=1e-4):
+    if isinstance(paths, str):
+        paths = [paths]
     rows = []
-    with open(path) as f:
-        for line in f:
-            if line.startswith("#") or not line.strip():
-                continue
-            vals = [float(x) for x in line.split()]
-            if vals[1] >= min_drop:
-                rows.append(vals[1])
+    for path in paths:
+        if not os.path.exists(path):
+            continue
+        with open(path) as f:
+            for line in f:
+                if line.startswith("#") or not line.strip():
+                    continue
+                vals = [float(x) for x in line.split()]
+                if vals[1] >= min_drop:
+                    rows.append(vals[1])
     if not rows:
         return {"n": 0, "mean": 0.0, "std": 0.0, "max": 0.0}
     a = np.array(rows)
@@ -167,9 +170,9 @@ def main():
     os.makedirs(TMP, exist_ok=True)
 
     summary = {
-        "kernels": {}, "probes": {}, "ensemble": {}, "ablations": {},
-        "w_conv": {}, "L_conv": {}, "matrix_cmp": {}, "matrix_separation": {},
-        "per_sample": {}, "dg_check": {}, "diagnostic_eps_scale": {},
+        "kernels": {}, "probes": {}, "ensemble": {}, "oracle_coverage": {},
+        "ablations": {}, "w_conv": {}, "L_conv": {}, "matrix_cmp": {},
+        "matrix_separation": {}, "per_sample": {}, "dg_check": {}, "diagnostic_eps_scale": {},
     }
 
     # 1. Atomistic kernels
@@ -186,26 +189,27 @@ def main():
         ("poly_025", [f"{RAW}/aqs_poly_025_s{s}.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_025_s{s}_fm564_s.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_025_s{s}_fm564_q.dat" for s in [1,2,3]],
-         [f"{RAW}/or_poly_025_s{s}_fm564_q.dat" for s in [2,3]],
+         [f"{RAW}/or_poly_025_s{s}_fm564_q.dat" for s in [1,2,3]],
          [f"{RAW}/dr_poly_025_s{s}.dat" for s in [1,2,3]], 0.35, 0.20, 0.0005),
         ("poly_012", [f"{RAW}/aqs_poly_012_s{s}.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_012_s{s}_fm564_s.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_012_s{s}_fm564_q.dat" for s in [1,2,3]],
-         [f"{RAW}/or_poly_012_s{s}_fm564_q.dat" for s in [2,3]],
+         [f"{RAW}/or_poly_012_s{s}_fm564_q.dat" for s in [1,2,3]],
          [f"{RAW}/dr_poly_012_s{s}.dat" for s in [1,2,3]], 0.35, 0.20, 0.0005),
         ("poly_0065", [f"{RAW}/aqs_poly_0065_s{s}.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_0065_s{s}_fm564_s.dat" for s in [1,2,3]],
          [f"{RAW}/pr_poly_0065_s{s}_fm564_q.dat" for s in [1,2,3]],
-         [f"{RAW}/or_poly_0065_s{s}_fm564_q.dat" for s in [2,3]],
+         [f"{RAW}/or_poly_0065_s{s}_fm564_q.dat" for s in [1,2,3]],
          [f"{RAW}/dr_poly_0065_s{s}.dat" for s in [1,2,3]], 0.35, 0.20, 0.0005),
         ("blj_070", [f"{RAW}/aqs_blj_070_s1.dat"],
          [f"{RAW}/pr_blj_070_s1_fm559_s.dat"],
          [f"{RAW}/pr_blj_070_s1_fm559_q.dat"],
-         [], [f"{RAW}/dr_blj_070_s1.dat"], 0.35, 0.20, 0.0005),
+         [f"{RAW}/or_blj_070_s1_fm559_q.dat"],
+         [f"{RAW}/dr_blj_070_s1.dat"], 0.35, 0.20, 0.0005),
         ("blj_037", [f"{RAW}/aqs_blj_037_s1.dat", f"{RAW}/aqs_blj_037_s2.dat"],
          [f"{RAW}/pr_blj_037_s1_fm559_s.dat", f"{RAW}/pr_blj_037_s2_fm559_s.dat"],
          [f"{RAW}/pr_blj_037_s1_fm559_q.dat", f"{RAW}/pr_blj_037_s2_fm559_q.dat"],
-         [f"{RAW}/or_blj_037_s2_fm559_q.dat"],
+         [f"{RAW}/or_blj_037_s1_fm559_q.dat", f"{RAW}/or_blj_037_s2_fm559_q.dat"],
          [f"{RAW}/dr_blj_037_s1.dat", f"{RAW}/dr_blj_037_s2.dat"], 0.35, 0.20, 0.0005),
     ]
 
@@ -227,14 +231,25 @@ def main():
         if avail_o:
             osq = np.vstack([load_seq(p) for p in avail_o])
             osq1 = osq[osq[:, 2].astype(int) == 1]
+            pr["n_oracle_samples"] = len(avail_o)
+            pr["oracle_files"] = [os.path.basename(p) for p in avail_o]
             pr["oracle_tauc_mean"] = float(osq1[:, 5].mean()) if len(osq1) else None
             pr["oracle_dt_mean"] = float(osq1[:, 6].mean()) if len(osq1) else None
             pr["oracle_m2_mean"] = float(osq1[:, 10].mean()) if len(osq1) else None
+        else:
+            pr["n_oracle_samples"] = 0
+            pr["oracle_files"] = []
         mu_star = pr["G0"] * pr["K0"] / (pr["G0"] + pr["K0"])
         ep_mean = pr["by_n"].get(1, {}).get("m2_mean", 0.0) / (pr["w"] ** 2)
         pr["dimless_s_n1"] = float(pr["x_proj_std"] / max(1e-9, 2.0 * mu_star * 0.6366 * ep_mean))
 
-        row = {"aqs_metrics": curve_metrics(g_r, s_r, gss), "models": {}, "n_samples": len(avail_a)}
+        row = {
+            "aqs_metrics": curve_metrics(g_r, s_r, gss),
+            "models": {},
+            "n_samples": len(avail_a),
+            "n_oracle_samples": len(avail_o),
+            "oracle_files": [os.path.basename(p) for p in avail_o],
+        }
         np.savetxt(os.path.join(OUT, f"aqs_{tag}_mean.csv"), np.column_stack([g_r, s_r, sem_r]),
                    delimiter=",", header="gamma,sigma_xy,sem", comments="")
 
@@ -257,18 +272,19 @@ def main():
             _, ep = load_curve(outc)
             cmp = compare_curves(g_r, s_r, ep[:, 0], ep[:, 1], gss)
             cmp["drops_epm"] = drop_stats(outd)
-            cmp["drops_aqs"] = drop_stats(dr_p[0])
+            cmp["drops_aqs"] = drop_stats(dr_p)
             row["models"][vname] = cmp
             if vname in ("scalar_seq_mem", "tensor_seq_mem", "scalar_bulk_oracle"):
                 np.savetxt(os.path.join(OUT, f"epm_{tag}_{vname}.csv"), ep, delimiter=",",
                            header="gamma,sigma_xy,LOC,G,mean_tau_c", comments="")
         summary["ensemble"][tag] = row
         m = row["aqs_metrics"]
-        print(f"\n[{tag}] n={len(avail_a)} AQS: G={m['G_eff']:.3f} spk={m['s_peak']:.3f}@{m['g_peak']:.3f} sss={m['s_ss']:.3f} os={m['overshoot']:.3f} | probe: G0={pr['G0']:.3f} x1={pr['x_proj_mean']:.3f} mu_loc={pr['mu_loc_mean']:.2f} r_mem={pr.get('corr_tauc_mem',0):.3f} oracle_tc={pr.get('oracle_tauc_mean')}")
+        print(f"\n[{tag}] n={len(avail_a)} n_oracle={len(avail_o)} AQS: G={m['G_eff']:.3f} spk={m['s_peak']:.3f}@{m['g_peak']:.3f} sss={m['s_ss']:.3f} os={m['overshoot']:.3f} | probe: G0={pr['G0']:.3f} x1={pr['x_proj_mean']:.3f} mu_loc={pr['mu_loc_mean']:.2f} r_mem={pr.get('corr_tauc_mem',0):.3f} oracle_tc={pr.get('oracle_tauc_mean')}")
         for vname, c in row["models"].items():
             print(f"  {vname:22s}: nrmse={c['nrmse_ss']:.3f} relG={c['rel_G']:+.3f} spk={c['pred']['s_peak']:.3f}({c['rel_s_peak']:+.2f}) gpk={c['pred']['g_peak']:.3f} sss={c['pred']['s_ss']:.3f}({c['rel_s_ss']:+.2f}) os={c['pred']['overshoot']:.3f}")
 
-        # Per-sample zero-fit predictions + whole-box input G0 baseline
+        # Per-sample zero-fit predictions + whole-box input G0 baseline + matched per-sample oracle
+        or_map = {os.path.basename(p).replace("or_", "pr_"): p for p in avail_o}
         for sa, ss, sq in zip(avail_a, avail_s, avail_q):
             _, a1 = load_curve(sa)
             mr = curve_metrics(a1[:, 0], a1[:, 1], gss)
@@ -279,6 +295,14 @@ def main():
             run_epm(EPM, [ss], [sq], oc, mode="scalar", renewal="seq_mem", init="map", gmax=gmax, dg=dg, nreal=10, seed=7)
             _, p1 = load_curve(oc)
             mp = curve_metrics(p1[:, 0], p1[:, 1], gss)
+            cmp_ps = compare_curves(a1[:, 0], a1[:, 1], p1[:, 0], p1[:, 1], gss)
+            or_match = or_map.get(os.path.basename(sq))
+            or_ps_nrmse = None
+            if or_match and os.path.exists(or_match):
+                oc_or = os.path.join(TMP, f"epm_ps_or_{os.path.basename(ss)}.dat")
+                run_epm(EPM, [ss], [sq], oc_or, oracle_seq=[or_match], mode="scalar", renewal="bulk_oracle", no_ratchet=1, init="map", gmax=gmax, dg=dg, nreal=10, seed=7)
+                _, po1 = load_curve(oc_or)
+                or_ps_nrmse = float(compare_curves(a1[:, 0], a1[:, 1], po1[:, 0], po1[:, 1], gss)["nrmse_ss"])
             ps_rows.append({
                 "tag": tag,
                 "potential": "poly" if tag.startswith("poly") else "blj",
@@ -288,7 +312,41 @@ def main():
                 "K0": k0_s,
                 "ref": mr,
                 "pred": mp,
+                "nrmse_ss": float(cmp_ps["nrmse_ss"]),
+                "oracle_nrmse_ss": or_ps_nrmse,
             })
+
+    # Record explicit N=1600 oracle coverage counts
+    by_grp = {}
+    tot_s = 0
+    tot_o = 0
+    grp_with_o = 0
+    for tag, row in summary["ensemble"].items():
+        ns = row["n_samples"]
+        no = row["n_oracle_samples"]
+        tot_s += ns
+        tot_o += no
+        if no > 0:
+            grp_with_o += 1
+        by_grp[tag] = {
+            "n_samples": ns,
+            "n_oracle_samples": no,
+            "oracle_files": row["oracle_files"],
+            "seq_mem_nrmse": row["models"]["scalar_seq_mem"]["nrmse_ss"],
+            "oracle_nrmse": row["models"]["scalar_bulk_oracle"]["nrmse_ss"] if "scalar_bulk_oracle" in row["models"] else None,
+        }
+    ps_with_or = [r for r in ps_rows if r.get("oracle_nrmse_ss") is not None]
+    ps_or_wins = sum(1 for r in ps_with_or if r["nrmse_ss"] < r["oracle_nrmse_ss"])
+    summary["oracle_coverage"] = {
+        "N1600_total_samples": tot_s,
+        "N1600_oracle_samples": tot_o,
+        "N1600_total_groups": len(summary["ensemble"]),
+        "N1600_groups_with_oracle": grp_with_o,
+        "per_sample_oracle_compared": len(ps_with_or),
+        "per_sample_seq_mem_beats_oracle": ps_or_wins,
+        "by_group": by_grp,
+    }
+    print(f"\n=== ORACLE COVERAGE (N=1600): {tot_o}/{tot_s} samples across {grp_with_o}/{len(summary['ensemble'])} groups; per-sample wins {ps_or_wins}/{len(ps_with_or)} ===")
 
     # Cross-sample, within-potential, and G0-only baseline correlations
     if len(ps_rows) >= 4:
@@ -321,13 +379,13 @@ def main():
             avail_a = [f"{RAW}/aqs_{tag}_s{s}.dat" for s in [1,2,3]]
             avail_s = [f"{RAW}/pr_{tag}_s{s}_fm564_s.dat" for s in [1,2,3]]
             avail_q = [f"{RAW}/pr_{tag}_s{s}_fm564_q.dat" for s in [1,2,3]]
-            avail_o = [f"{RAW}/or_{tag}_s{s}_fm564_q.dat" for s in [2,3]]
+            avail_o = [f"{RAW}/or_{tag}_s{s}_fm564_q.dat" for s in [1,2,3]]
             gmax, gss = 0.35, 0.20
         else:
             avail_a = [f"{RAW}/aqs_blj_037_s{s}.dat" for s in [1,2] if safe_exists([f"{RAW}/aqs_blj_037_s{s}.dat"])]
             avail_s = [f"{RAW}/pr_blj_037_s{s}_fm559_s.dat" for s in [1,2] if safe_exists([f"{RAW}/pr_blj_037_s{s}_fm559_s.dat"])]
             avail_q = [f"{RAW}/pr_blj_037_s{s}_fm559_q.dat" for s in [1,2] if safe_exists([f"{RAW}/pr_blj_037_s{s}_fm559_q.dat"])]
-            avail_o = [f"{RAW}/or_blj_037_s2_fm559_q.dat"] if safe_exists([f"{RAW}/or_blj_037_s2_fm559_q.dat"]) else []
+            avail_o = [f"{RAW}/or_blj_037_s{s}_fm559_q.dat" for s in [1,2] if safe_exists([f"{RAW}/or_blj_037_s{s}_fm559_q.dat"])]
             gmax, gss = 0.35, 0.20
         g_r, s_r, _, _ = average_curves(avail_a)
         abl_specs = [
@@ -419,6 +477,11 @@ def main():
                     "probe_mu_loc": pr60["mu_loc_mean"], "probe_x1": pr60["x_proj_mean"],
                     "oracle_tc": pr60.get("oracle_tauc_mean"), "cmp": c,
                 }
+                if M_e == 6 and os.path.exists(o60):
+                    oc_o60 = os.path.join(TMP, f"epm_L60_{tp}_M6_oracle.dat")
+                    run_epm(EPM, [s60], [q60], oc_o60, oracle_seq=[o60], mode="scalar", init="map", renewal="bulk_oracle", no_ratchet=1, M=6, gmax=0.30, dg=0.0005, nreal=20, seed=19)
+                    _, epo = load_curve(oc_o60)
+                    summary["L_conv"][f"poly_{tp}_L60_M6"]["oracle_cmp"] = compare_curves(ar[:, 0], ar[:, 1], epo[:, 0], epo[:, 1], 0.20)
                 print(f"  poly_{tp} L=60 M={M_e:2d} ({init_m}): nrmse={c['nrmse_ss']:.3f} spk={c['pred']['s_peak']:.3f}({c['rel_s_peak']:+.2f}) sss={c['pred']['s_ss']:.3f}({c['rel_s_ss']:+.2f}) (AQS60 spk={c['ref']['s_peak']:.3f} sss={c['ref']['s_ss']:.3f})")
         ps_list = [f"{RAW}/pr_poly_{tp}_s{s}_fm564_s.dat" for s in [1,2,3]]
         pq_list = [f"{RAW}/pr_poly_{tp}_s{s}_fm564_q.dat" for s in [1,2,3]]
