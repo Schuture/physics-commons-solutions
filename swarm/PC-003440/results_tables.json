@@ -1,5 +1,5 @@
 {
-  "runtime_seconds": 257.47,
+  "runtime_seconds": 391.2,
   "pileup": {
     "efn_convergence": [
       {
@@ -451,6 +451,103 @@
       "oriani_pdz_4500_f_eq_at_minus1h": 0.45044484459694323,
       "oriani_pdz_ss_exact_rel_err": 5.880515748582299e-14
     },
+    "blunted_flaw_2d_pde_check": [
+      {
+        "a_flaw_um": 2.5,
+        "sigma_app_MPa": 1100.0,
+        "K_I_MPa_sqrtm": 3.0827451690188603,
+        "rho_eff_nm": 260.0,
+        "probe_nm": [
+          130.0,
+          0.0
+        ],
+        "probe_sh_GPa": 1.7204575981103758,
+        "probe_psi": 1.3794899138646697,
+        "time_series": [
+          {
+            "t_load_s": 125.0,
+            "eps_equiv": 0.005,
+            "ss_exact_rel_err": 2.4005422264666864e-14,
+            "equil_ratio": 0.44199212886280637,
+            "f_eq_flaw": 0.2542923615386161
+          },
+          {
+            "t_load_s": 500.0,
+            "eps_equiv": 0.02,
+            "ss_exact_rel_err": 2.4005422264666864e-14,
+            "equil_ratio": 0.5518918961960878,
+            "f_eq_flaw": 0.4011596374401913
+          },
+          {
+            "t_load_s": 1125.0,
+            "eps_equiv": 0.045000000000000005,
+            "ss_exact_rel_err": 2.4005422264666864e-14,
+            "equil_ratio": 0.6144383167914252,
+            "f_eq_flaw": 0.48474509565480156
+          },
+          {
+            "t_load_s": 2000.0,
+            "eps_equiv": 0.08,
+            "ss_exact_rel_err": 2.4005422264666864e-14,
+            "equil_ratio": 0.6566267398422646,
+            "f_eq_flaw": 0.5411246396557433
+          }
+        ]
+      },
+      {
+        "a_flaw_um": 4.5,
+        "sigma_app_MPa": 950.0,
+        "K_I_MPa_sqrtm": 3.571945291349176,
+        "rho_eff_nm": 260.0,
+        "probe_nm": [
+          130.0,
+          0.0
+        ],
+        "probe_sh_GPa": 1.8806323707718016,
+        "probe_psi": 1.507920561376523,
+        "time_series": [
+          {
+            "t_load_s": 125.0,
+            "eps_equiv": 0.005,
+            "ss_exact_rel_err": 3.4412162449452034e-14,
+            "equil_ratio": 0.40001037575408943,
+            "f_eq_flaw": 0.2294292679154779
+          },
+          {
+            "t_load_s": 500.0,
+            "eps_equiv": 0.02,
+            "ss_exact_rel_err": 3.4412162449452034e-14,
+            "equil_ratio": 0.5075201858488599,
+            "f_eq_flaw": 0.36750484409751044
+          },
+          {
+            "t_load_s": 1125.0,
+            "eps_equiv": 0.045000000000000005,
+            "ss_exact_rel_err": 3.4412162449452034e-14,
+            "equil_ratio": 0.5708122289216965,
+            "f_eq_flaw": 0.4487912430532557
+          },
+          {
+            "t_load_s": 2000.0,
+            "eps_equiv": 0.08,
+            "ss_exact_rel_err": 3.4412162449452034e-14,
+            "equil_ratio": 0.614509586474203,
+            "f_eq_flaw": 0.5049120548784837
+          }
+        ]
+      }
+    ],
+    "discrete_polygonized_pileup_2d_pde_check": {
+      "M": 9,
+      "Np": 40,
+      "pileup_max_rel_res": 3.952393967665557e-14,
+      "L_band_um": 49.000409317115746,
+      "probe_sh_GPa": 3.126609803535725,
+      "theta_tip_appm": 249.37581696954825,
+      "equil_ratio": 0.5159375325480622,
+      "f_eq_enrichment": 0.4729771162233269,
+      "ss_exact_rel_err": 4.2001878413415666e-14
+    },
     "coupled_f_eq_725_uniform": 0.4409167338805203,
     "coupled_f_eq_725_pdz": 0.5653643351138652,
     "coupled_f_eq_pure_ni": 0.8607641866212912
@@ -684,6 +781,2037 @@
         "mean_dt_IGS_um": 0.25276127464699916
       }
     ],
+    "benchmark1c_alloy725_cutoff_sweep": {
+      "N_MC": 40000,
+      "f_eq_used": 0.4409167338805203,
+      "cutoff_sweep": [
+        {
+          "f_crack_fail": 0.005,
+          "Low": {
+            "actual_crack_prob": 0.005275,
+            "eps_end": 0.03990418410041842,
+            "frac_IG_slip": 0.7109004739336493,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 0.2890995260663507,
+            "mean_dt_IGS_um": 0.3216552763172336,
+            "frac_angle_gt60": 0.6018957345971564
+          },
+          "Med": {
+            "actual_crack_prob": 0.00505,
+            "eps_end": 0.0077096234309623445,
+            "frac_IG_slip": 0.0,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 1.0,
+            "mean_dt_IGS_um": 0.0,
+            "frac_angle_gt60": 0.9900990099009901
+          },
+          "High": {
+            "actual_crack_prob": 0.01095,
+            "eps_end": 0.00478284518828452,
+            "frac_IG_slip": 0.0,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 1.0,
+            "mean_dt_IGS_um": 0.0,
+            "frac_angle_gt60": 0.9748858447488584
+          }
+        },
+        {
+          "f_crack_fail": 0.01,
+          "Low": {
+            "actual_crack_prob": 0.010325,
+            "eps_end": 0.046343096234309634,
+            "frac_IG_slip": 0.8401937046004843,
+            "frac_TG_slip": 0.004842615012106538,
+            "frac_IG_noslip": 0.1549636803874092,
+            "mean_dt_IGS_um": 0.3343064020849016,
+            "frac_angle_gt60": 0.5157384987893463
+          },
+          "Med": {
+            "actual_crack_prob": 0.01005,
+            "eps_end": 0.0217581589958159,
+            "frac_IG_slip": 0.0472636815920398,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 0.9527363184079602,
+            "mean_dt_IGS_um": 0.2276560413898519,
+            "frac_angle_gt60": 0.9552238805970149
+          },
+          "High": {
+            "actual_crack_prob": 0.01095,
+            "eps_end": 0.00478284518828452,
+            "frac_IG_slip": 0.0,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 1.0,
+            "mean_dt_IGS_um": 0.0,
+            "frac_angle_gt60": 0.9748858447488584
+          }
+        },
+        {
+          "f_crack_fail": 0.02,
+          "Low": {
+            "actual_crack_prob": 0.0207,
+            "eps_end": 0.05453807531380754,
+            "frac_IG_slip": 0.8900966183574879,
+            "frac_TG_slip": 0.01932367149758454,
+            "frac_IG_noslip": 0.09057971014492754,
+            "mean_dt_IGS_um": 0.34836262537138984,
+            "frac_angle_gt60": 0.45169082125603865
+          },
+          "Med": {
+            "actual_crack_prob": 0.0205,
+            "eps_end": 0.03287991631799164,
+            "frac_IG_slip": 0.40853658536585363,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 0.5914634146341463,
+            "mean_dt_IGS_um": 0.25052124817240184,
+            "frac_angle_gt60": 0.7585365853658537
+          },
+          "High": {
+            "actual_crack_prob": 0.020225,
+            "eps_end": 0.012977824267782429,
+            "frac_IG_slip": 0.0,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 1.0,
+            "mean_dt_IGS_um": 0.0,
+            "frac_angle_gt60": 0.9703337453646477
+          }
+        },
+        {
+          "f_crack_fail": 0.04,
+          "Low": {
+            "actual_crack_prob": 0.040775,
+            "eps_end": 0.0668305439330544,
+            "frac_IG_slip": 0.8877988963825874,
+            "frac_TG_slip": 0.05272838749233599,
+            "frac_IG_noslip": 0.05947271612507664,
+            "mean_dt_IGS_um": 0.369137783673745,
+            "frac_angle_gt60": 0.44819129368485594
+          },
+          "Med": {
+            "actual_crack_prob": 0.040175,
+            "eps_end": 0.04107489539748955,
+            "frac_IG_slip": 0.6440572495332918,
+            "frac_TG_slip": 0.00373366521468575,
+            "frac_IG_noslip": 0.3522090852520224,
+            "mean_dt_IGS_um": 0.2655444914965094,
+            "frac_angle_gt60": 0.6073428749222153
+          },
+          "High": {
+            "actual_crack_prob": 0.040325,
+            "eps_end": 0.03170920502092051,
+            "frac_IG_slip": 0.24240545567265964,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 0.7575945443273404,
+            "mean_dt_IGS_um": 0.22491661622224976,
+            "frac_angle_gt60": 0.8350898946063237
+          }
+        },
+        {
+          "f_crack_fail": 0.05,
+          "Low": {
+            "actual_crack_prob": 0.050725,
+            "eps_end": 0.07209874476987449,
+            "frac_IG_slip": 0.8797437161163134,
+            "frac_TG_slip": 0.06949236076885165,
+            "frac_IG_noslip": 0.050763923114834894,
+            "mean_dt_IGS_um": 0.3766141745264088,
+            "frac_angle_gt60": 0.44898965007392805
+          },
+          "Med": {
+            "actual_crack_prob": 0.05015,
+            "eps_end": 0.044001673640167376,
+            "frac_IG_slip": 0.7033898305084746,
+            "frac_TG_slip": 0.003988035892323031,
+            "frac_IG_noslip": 0.2926221335992024,
+            "mean_dt_IGS_um": 0.27190260518336523,
+            "frac_angle_gt60": 0.5732801595214357
+          },
+          "High": {
+            "actual_crack_prob": 0.050175,
+            "eps_end": 0.03580669456066946,
+            "frac_IG_slip": 0.35575485799701045,
+            "frac_TG_slip": 0.0,
+            "frac_IG_noslip": 0.6442451420029895,
+            "mean_dt_IGS_um": 0.23253418671185583,
+            "frac_angle_gt60": 0.7663178873941205
+          }
+        },
+        {
+          "f_crack_fail": 0.06,
+          "Low": {
+            "actual_crack_prob": 0.06005,
+            "eps_end": 0.07678158995815901,
+            "frac_IG_slip": 0.8676103247293921,
+            "frac_TG_slip": 0.08825978351373855,
+            "frac_IG_noslip": 0.04412989175686927,
+            "mean_dt_IGS_um": 0.3833653701205073,
+            "frac_angle_gt60": 0.44712739383846795
+          },
+          "Med": {
+            "actual_crack_prob": 0.061,
+            "eps_end": 0.046928451882845196,
+            "frac_IG_slip": 0.7438524590163934,
+            "frac_TG_slip": 0.00778688524590164,
+            "frac_IG_noslip": 0.2483606557377049,
+            "mean_dt_IGS_um": 0.276298697557535,
+            "frac_angle_gt60": 0.5450819672131147
+          },
+          "High": {
+            "actual_crack_prob": 0.060825,
+            "eps_end": 0.03931882845188286,
+            "frac_IG_slip": 0.4438964241676942,
+            "frac_TG_slip": 0.0016440608302507192,
+            "frac_IG_noslip": 0.554459515002055,
+            "mean_dt_IGS_um": 0.23857564763596678,
+            "frac_angle_gt60": 0.7163995067817509
+          }
+        },
+        {
+          "f_crack_fail": 0.08,
+          "Low": {
+            "actual_crack_prob": 0.08005,
+            "eps_end": 0.08907405857740587,
+            "frac_IG_slip": 0.8332292317301686,
+            "frac_TG_slip": 0.1267957526545909,
+            "frac_IG_noslip": 0.03997501561524047,
+            "mean_dt_IGS_um": 0.3942799622339422,
+            "frac_angle_gt60": 0.4456589631480325
+          },
+          "Med": {
+            "actual_crack_prob": 0.082325,
+            "eps_end": 0.05219665271966528,
+            "frac_IG_slip": 0.7904646219252961,
+            "frac_TG_slip": 0.013969025204980261,
+            "frac_IG_noslip": 0.19556635286972365,
+            "mean_dt_IGS_um": 0.28573099913756805,
+            "frac_angle_gt60": 0.5229274218038263
+          },
+          "High": {
+            "actual_crack_prob": 0.08115,
+            "eps_end": 0.045172384937238505,
+            "frac_IG_slip": 0.5486752926678989,
+            "frac_TG_slip": 0.0033887861983980284,
+            "frac_IG_noslip": 0.447935921133703,
+            "mean_dt_IGS_um": 0.24868306567090656,
+            "frac_angle_gt60": 0.6574245224892175
+          }
+        },
+        {
+          "f_crack_fail": 0.1,
+          "Low": {
+            "actual_crack_prob": 0.10035,
+            "eps_end": 0.10487866108786613,
+            "frac_IG_slip": 0.7934728450423517,
+            "frac_TG_slip": 0.1699053313403089,
+            "frac_IG_noslip": 0.03662182361733931,
+            "mean_dt_IGS_um": 0.4026268729557343,
+            "frac_angle_gt60": 0.4349775784753363
+          },
+          "Med": {
+            "actual_crack_prob": 0.1003,
+            "eps_end": 0.05629414225941424,
+            "frac_IG_slip": 0.8128115653040877,
+            "frac_TG_slip": 0.021684945164506482,
+            "frac_IG_noslip": 0.16550348953140578,
+            "mean_dt_IGS_um": 0.2938511262551934,
+            "frac_angle_gt60": 0.5074775672981057
+          },
+          "High": {
+            "actual_crack_prob": 0.10015,
+            "eps_end": 0.05044058577405859,
+            "frac_IG_slip": 0.6073389915127309,
+            "frac_TG_slip": 0.009735396904643036,
+            "frac_IG_noslip": 0.38292561158262606,
+            "mean_dt_IGS_um": 0.25732193988617647,
+            "frac_angle_gt60": 0.6258112830753869
+          }
+        },
+        {
+          "f_crack_fail": 0.12,
+          "Low": {
+            "actual_crack_prob": 0.1201,
+            "eps_end": 0.13473179916317993,
+            "frac_IG_slip": 0.7379267277268943,
+            "frac_TG_slip": 0.2216902581182348,
+            "frac_IG_noslip": 0.040383014154870944,
+            "mean_dt_IGS_um": 0.4089045833815658,
+            "frac_angle_gt60": 0.43713572023313907
+          },
+          "Med": {
+            "actual_crack_prob": 0.121675,
+            "eps_end": 0.061562343096234325,
+            "frac_IG_slip": 0.823299773988083,
+            "frac_TG_slip": 0.03266899527429628,
+            "frac_IG_noslip": 0.14403123073762072,
+            "mean_dt_IGS_um": 0.3011037094099,
+            "frac_angle_gt60": 0.49784261351962195
+          },
+          "High": {
+            "actual_crack_prob": 0.1212,
+            "eps_end": 0.05629414225941424,
+            "frac_IG_slip": 0.6503712871287128,
+            "frac_TG_slip": 0.017945544554455444,
+            "frac_IG_noslip": 0.3316831683168317,
+            "mean_dt_IGS_um": 0.2660654891653256,
+            "frac_angle_gt60": 0.5971534653465347
+          }
+        },
+        {
+          "f_crack_fail": 0.15,
+          "Low": {
+            "actual_crack_prob": 0.1219,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.7350287120590648,
+            "frac_TG_slip": 0.2235438884331419,
+            "frac_IG_noslip": 0.041427399507793276,
+            "mean_dt_IGS_um": 0.40951207531859113,
+            "frac_angle_gt60": 0.4378589007383101
+          },
+          "Med": {
+            "actual_crack_prob": 0.150125,
+            "eps_end": 0.06858661087866111,
+            "frac_IG_slip": 0.8271440466278102,
+            "frac_TG_slip": 0.04929225645295587,
+            "frac_IG_noslip": 0.12356369691923397,
+            "mean_dt_IGS_um": 0.30971034568881667,
+            "frac_angle_gt60": 0.48509575353871776
+          },
+          "High": {
+            "actual_crack_prob": 0.150975,
+            "eps_end": 0.06507447698744771,
+            "frac_IG_slip": 0.6838880609372413,
+            "frac_TG_slip": 0.030634210962079814,
+            "frac_IG_noslip": 0.2854777281006789,
+            "mean_dt_IGS_um": 0.27590624316446366,
+            "frac_angle_gt60": 0.5696307335651598
+          }
+        },
+        {
+          "f_crack_fail": 0.2,
+          "Low": {
+            "actual_crack_prob": 0.1219,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.7350287120590648,
+            "frac_TG_slip": 0.2235438884331419,
+            "frac_IG_noslip": 0.041427399507793276,
+            "mean_dt_IGS_um": 0.40951207531859113,
+            "frac_angle_gt60": 0.4378589007383101
+          },
+          "Med": {
+            "actual_crack_prob": 0.200775,
+            "eps_end": 0.08322050209205023,
+            "frac_IG_slip": 0.8098617855808741,
+            "frac_TG_slip": 0.08641514132735649,
+            "frac_IG_noslip": 0.1037230730917694,
+            "mean_dt_IGS_um": 0.321721937073742,
+            "frac_angle_gt60": 0.46930643755447643
+          },
+          "High": {
+            "actual_crack_prob": 0.2003,
+            "eps_end": 0.08556192468619249,
+            "frac_IG_slip": 0.6821018472291562,
+            "frac_TG_slip": 0.07438841737393909,
+            "frac_IG_noslip": 0.24350973539690465,
+            "mean_dt_IGS_um": 0.28842191898368397,
+            "frac_angle_gt60": 0.5450574138791813
+          }
+        },
+        {
+          "f_crack_fail": 0.24,
+          "Low": {
+            "actual_crack_prob": 0.1219,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.7350287120590648,
+            "frac_TG_slip": 0.2235438884331419,
+            "frac_IG_noslip": 0.041427399507793276,
+            "mean_dt_IGS_um": 0.40951207531859113,
+            "frac_angle_gt60": 0.4378589007383101
+          },
+          "Med": {
+            "actual_crack_prob": 0.240675,
+            "eps_end": 0.10078117154811718,
+            "frac_IG_slip": 0.7683598213358264,
+            "frac_TG_slip": 0.13347875766074582,
+            "frac_IG_noslip": 0.09816142100342785,
+            "mean_dt_IGS_um": 0.3287744188785343,
+            "frac_angle_gt60": 0.46857795782694506
+          },
+          "High": {
+            "actual_crack_prob": 0.24015,
+            "eps_end": 0.11892719665271968,
+            "frac_IG_slip": 0.6309598167811784,
+            "frac_TG_slip": 0.13137622319383718,
+            "frac_IG_noslip": 0.23766396002498438,
+            "mean_dt_IGS_um": 0.2953868995617119,
+            "frac_angle_gt60": 0.5419529460753696
+          }
+        }
+      ],
+      "measured_per_level_cutoffs": [
+        {
+          "scheme": "Fixed baseline (8.00 / 8.00 / 8.00%)",
+          "levels": [
+            {
+              "label": "Low",
+              "f_crack_target": 0.08,
+              "actual_crack_prob": 0.08005,
+              "eps_end": 0.08907405857740587,
+              "frac_IG_slip": 0.8332292317301686,
+              "frac_TG_slip": 0.1267957526545909,
+              "frac_IG_noslip": 0.03997501561524047,
+              "mean_dt_IGS_um": 0.3942799622339422,
+              "frac_angle_gt60": 0.4456589631480325
+            },
+            {
+              "label": "Medium",
+              "f_crack_target": 0.08,
+              "actual_crack_prob": 0.082325,
+              "eps_end": 0.05219665271966528,
+              "frac_IG_slip": 0.7904646219252961,
+              "frac_TG_slip": 0.013969025204980261,
+              "frac_IG_noslip": 0.19556635286972365,
+              "mean_dt_IGS_um": 0.28573099913756805,
+              "frac_angle_gt60": 0.5229274218038263
+            },
+            {
+              "label": "High",
+              "f_crack_target": 0.08,
+              "actual_crack_prob": 0.08115,
+              "eps_end": 0.045172384937238505,
+              "frac_IG_slip": 0.5486752926678989,
+              "frac_TG_slip": 0.0033887861983980284,
+              "frac_IG_noslip": 0.447935921133703,
+              "mean_dt_IGS_um": 0.24868306567090656,
+              "frac_angle_gt60": 0.6574245224892175
+            }
+          ]
+        },
+        {
+          "scheme": "Measured GB cracks / n_GB5 (5.00 / 7.84 / 10.53%)",
+          "levels": [
+            {
+              "label": "Low",
+              "f_crack_target": 0.05,
+              "actual_crack_prob": 0.050725,
+              "eps_end": 0.07209874476987449,
+              "frac_IG_slip": 0.8797437161163134,
+              "frac_TG_slip": 0.06949236076885165,
+              "frac_IG_noslip": 0.050763923114834894,
+              "mean_dt_IGS_um": 0.3766141745264088,
+              "frac_angle_gt60": 0.44898965007392805
+            },
+            {
+              "label": "Medium",
+              "f_crack_target": 0.07843,
+              "actual_crack_prob": 0.0796,
+              "eps_end": 0.05161129707112972,
+              "frac_IG_slip": 0.7854899497487438,
+              "frac_TG_slip": 0.014133165829145729,
+              "frac_IG_noslip": 0.20037688442211055,
+              "mean_dt_IGS_um": 0.2844348856843914,
+              "frac_angle_gt60": 0.5279522613065326
+            },
+            {
+              "label": "High",
+              "f_crack_target": 0.10526,
+              "actual_crack_prob": 0.106725,
+              "eps_end": 0.05219665271966528,
+              "frac_IG_slip": 0.6242679784492855,
+              "frac_TG_slip": 0.011946591707659873,
+              "frac_IG_noslip": 0.36378542984305456,
+              "mean_dt_IGS_um": 0.25995102115900476,
+              "frac_angle_gt60": 0.6151323494963692
+            }
+          ]
+        },
+        {
+          "scheme": "Measured total cracks / n_GB5 (5.00 / 8.82 / 11.84%)",
+          "levels": [
+            {
+              "label": "Low",
+              "f_crack_target": 0.05,
+              "actual_crack_prob": 0.050725,
+              "eps_end": 0.07209874476987449,
+              "frac_IG_slip": 0.8797437161163134,
+              "frac_TG_slip": 0.06949236076885165,
+              "frac_IG_noslip": 0.050763923114834894,
+              "mean_dt_IGS_um": 0.3766141745264088,
+              "frac_angle_gt60": 0.44898965007392805
+            },
+            {
+              "label": "Medium",
+              "f_crack_target": 0.08824,
+              "actual_crack_prob": 0.090225,
+              "eps_end": 0.05395271966527198,
+              "frac_IG_slip": 0.800775838182322,
+              "frac_TG_slip": 0.01662510390689942,
+              "frac_IG_noslip": 0.1825990579107786,
+              "mean_dt_IGS_um": 0.28947697928999067,
+              "frac_angle_gt60": 0.5187032418952618
+            },
+            {
+              "label": "High",
+              "f_crack_target": 0.11842,
+              "actual_crack_prob": 0.119275,
+              "eps_end": 0.05570878661087867,
+              "frac_IG_slip": 0.647662963739258,
+              "frac_TG_slip": 0.016767973171242925,
+              "frac_IG_noslip": 0.3355690630894991,
+              "mean_dt_IGS_um": 0.2651938962558567,
+              "frac_angle_gt60": 0.5996646405365751
+            }
+          ]
+        },
+        {
+          "scheme": "Measured GB cracks / n_GB (4.07 / 4.73 / 7.21%)",
+          "levels": [
+            {
+              "label": "Low",
+              "f_crack_target": 0.04065,
+              "actual_crack_prob": 0.040775,
+              "eps_end": 0.0668305439330544,
+              "frac_IG_slip": 0.8877988963825874,
+              "frac_TG_slip": 0.05272838749233599,
+              "frac_IG_noslip": 0.05947271612507664,
+              "mean_dt_IGS_um": 0.369137783673745,
+              "frac_angle_gt60": 0.44819129368485594
+            },
+            {
+              "label": "Medium",
+              "f_crack_target": 0.04734,
+              "actual_crack_prob": 0.048275,
+              "eps_end": 0.04341631799163181,
+              "frac_IG_slip": 0.6944588296219575,
+              "frac_TG_slip": 0.0036250647332988087,
+              "frac_IG_noslip": 0.30191610564474364,
+              "mean_dt_IGS_um": 0.2708408245291038,
+              "frac_angle_gt60": 0.5800103573278095
+            },
+            {
+              "label": "High",
+              "f_crack_target": 0.07207,
+              "actual_crack_prob": 0.07285,
+              "eps_end": 0.042830962343096246,
+              "frac_IG_slip": 0.5102951269732326,
+              "frac_TG_slip": 0.0024021962937542897,
+              "frac_IG_noslip": 0.48730267673301303,
+              "mean_dt_IGS_um": 0.24422058669466898,
+              "frac_angle_gt60": 0.679821551132464
+            }
+          ]
+        },
+        {
+          "scheme": "Measured total cracks / n_GB (4.07 / 5.33 / 8.11%)",
+          "levels": [
+            {
+              "label": "Low",
+              "f_crack_target": 0.04065,
+              "actual_crack_prob": 0.040775,
+              "eps_end": 0.0668305439330544,
+              "frac_IG_slip": 0.8877988963825874,
+              "frac_TG_slip": 0.05272838749233599,
+              "frac_IG_noslip": 0.05947271612507664,
+              "mean_dt_IGS_um": 0.369137783673745,
+              "frac_angle_gt60": 0.44819129368485594
+            },
+            {
+              "label": "Medium",
+              "f_crack_target": 0.05325,
+              "actual_crack_prob": 0.054325,
+              "eps_end": 0.045172384937238505,
+              "frac_IG_slip": 0.7225034514496088,
+              "frac_TG_slip": 0.005522319374137137,
+              "frac_IG_noslip": 0.271974229176254,
+              "mean_dt_IGS_um": 0.27376409179800626,
+              "frac_angle_gt60": 0.5591348366313852
+            },
+            {
+              "label": "High",
+              "f_crack_target": 0.08108,
+              "actual_crack_prob": 0.08115,
+              "eps_end": 0.045172384937238505,
+              "frac_IG_slip": 0.5486752926678989,
+              "frac_TG_slip": 0.0033887861983980284,
+              "frac_IG_noslip": 0.447935921133703,
+              "mean_dt_IGS_um": 0.24868306567090656,
+              "frac_angle_gt60": 0.6574245224892175
+            }
+          ]
+        }
+      ],
+      "fixed_strain_check": [
+        {
+          "eps_fixed": 0.06,
+          "levels": [
+            {
+              "label": "H-free",
+              "crack_prob": 0.000475,
+              "frac_IG_slip": 0.05263157894736842,
+              "frac_TG_slip": 0.47368421052631576,
+              "frac_IG_noslip": 0.47368421052631576
+            },
+            {
+              "label": "Low",
+              "crack_prob": 0.0286,
+              "frac_IG_slip": 0.8898601398601399,
+              "frac_TG_slip": 0.03583916083916084,
+              "frac_IG_noslip": 0.0743006993006993
+            },
+            {
+              "label": "Medium",
+              "crack_prob": 0.1154,
+              "frac_IG_slip": 0.820840554592721,
+              "frac_TG_slip": 0.029246100519930675,
+              "frac_IG_noslip": 0.14991334488734837
+            },
+            {
+              "label": "High",
+              "crack_prob": 0.1349,
+              "frac_IG_slip": 0.670126019273536,
+              "frac_TG_slip": 0.022979985174203115,
+              "frac_IG_noslip": 0.30689399555226093
+            }
+          ]
+        },
+        {
+          "eps_fixed": 0.08,
+          "levels": [
+            {
+              "label": "H-free",
+              "crack_prob": 0.00065,
+              "frac_IG_slip": 0.07692307692307693,
+              "frac_TG_slip": 0.4230769230769231,
+              "frac_IG_noslip": 0.5
+            },
+            {
+              "label": "Low",
+              "crack_prob": 0.065675,
+              "frac_IG_slip": 0.8534449942900647,
+              "frac_TG_slip": 0.10277883517320137,
+              "frac_IG_noslip": 0.04377617053673392
+            },
+            {
+              "label": "Medium",
+              "crack_prob": 0.1917,
+              "frac_IG_slip": 0.8153364632237872,
+              "frac_TG_slip": 0.07772561293688054,
+              "frac_IG_noslip": 0.10693792383933229
+            },
+            {
+              "label": "High",
+              "crack_prob": 0.189225,
+              "frac_IG_slip": 0.6871449332804862,
+              "frac_TG_slip": 0.06209538908706566,
+              "frac_IG_noslip": 0.25075967763244816
+            }
+          ]
+        },
+        {
+          "eps_fixed": 0.1,
+          "levels": [
+            {
+              "label": "H-free",
+              "crack_prob": 0.0009,
+              "frac_IG_slip": 0.1111111111111111,
+              "frac_TG_slip": 0.3333333333333333,
+              "frac_IG_noslip": 0.5555555555555556
+            },
+            {
+              "label": "Low",
+              "crack_prob": 0.095275,
+              "frac_IG_slip": 0.8058252427184466,
+              "frac_TG_slip": 0.15665179742849647,
+              "frac_IG_noslip": 0.03752295985305694
+            },
+            {
+              "label": "Medium",
+              "crack_prob": 0.2395,
+              "frac_IG_slip": 0.7697286012526096,
+              "frac_TG_slip": 0.13183716075156576,
+              "frac_IG_noslip": 0.09843423799582464
+            },
+            {
+              "label": "High",
+              "crack_prob": 0.2221,
+              "frac_IG_slip": 0.6592751013057181,
+              "frac_TG_slip": 0.10569563259792886,
+              "frac_IG_noslip": 0.235029266096353
+            }
+          ]
+        },
+        {
+          "eps_fixed": 0.14,
+          "levels": [
+            {
+              "label": "H-free",
+              "crack_prob": 0.00195,
+              "frac_IG_slip": 0.1794871794871795,
+              "frac_TG_slip": 0.44871794871794873,
+              "frac_IG_noslip": 0.3717948717948718
+            },
+            {
+              "label": "Low",
+              "crack_prob": 0.1219,
+              "frac_IG_slip": 0.7350287120590648,
+              "frac_TG_slip": 0.2235438884331419,
+              "frac_IG_noslip": 0.041427399507793276
+            },
+            {
+              "label": "Medium",
+              "crack_prob": 0.2817,
+              "frac_IG_slip": 0.7154774582889599,
+              "frac_TG_slip": 0.17971246006389777,
+              "frac_IG_noslip": 0.10481008164714235
+            },
+            {
+              "label": "High",
+              "crack_prob": 0.2528,
+              "frac_IG_slip": 0.6145174050632911,
+              "frac_TG_slip": 0.14349287974683544,
+              "frac_IG_noslip": 0.24198971518987342
+            }
+          ]
+        }
+      ]
+    },
+    "benchmark1d_alloy725_friction_drop": {
+      "N_MC": 40000,
+      "f_eq_used": 0.4409167338805203,
+      "tau_f_pdz_sweep": [
+        {
+          "tau_f_pdz_MPa": 110.0,
+          "Low": {
+            "crack_prob": 0.08005,
+            "eps_end": 0.08907405857740587,
+            "frac_IG_slip": 0.8332292317301686,
+            "frac_TG_slip": 0.1267957526545909,
+            "frac_IG_noslip": 0.03997501561524047,
+            "mean_dt_IGS_um": 0.3942799622339422,
+            "frac_angle_gt60": 0.4456589631480325
+          },
+          "Med": {
+            "crack_prob": 0.082325,
+            "eps_end": 0.05219665271966528,
+            "frac_IG_slip": 0.7904646219252961,
+            "frac_TG_slip": 0.013969025204980261,
+            "frac_IG_noslip": 0.19556635286972365,
+            "mean_dt_IGS_um": 0.28573099913756805,
+            "frac_angle_gt60": 0.5229274218038263
+          },
+          "High": {
+            "crack_prob": 0.08115,
+            "eps_end": 0.045172384937238505,
+            "frac_IG_slip": 0.5486752926678989,
+            "frac_TG_slip": 0.0033887861983980284,
+            "frac_IG_noslip": 0.447935921133703,
+            "mean_dt_IGS_um": 0.24868306567090656,
+            "frac_angle_gt60": 0.6574245224892175
+          }
+        },
+        {
+          "tau_f_pdz_MPa": 160.0,
+          "Low": {
+            "crack_prob": 0.08035,
+            "eps_end": 0.10663472803347282,
+            "frac_IG_slip": 0.7660236465463597,
+            "frac_TG_slip": 0.18699439950217797,
+            "frac_IG_noslip": 0.04698195395146235,
+            "mean_dt_IGS_um": 0.4284634864160357,
+            "frac_angle_gt60": 0.44710640945861857
+          },
+          "Med": {
+            "crack_prob": 0.081525,
+            "eps_end": 0.05746485355648537,
+            "frac_IG_slip": 0.7605029132168046,
+            "frac_TG_slip": 0.030665440049064702,
+            "frac_IG_noslip": 0.20883164673413063,
+            "mean_dt_IGS_um": 0.32109072135228317,
+            "frac_angle_gt60": 0.526525605642441
+          },
+          "High": {
+            "crack_prob": 0.0818,
+            "eps_end": 0.04985523012552302,
+            "frac_IG_slip": 0.5232273838630807,
+            "frac_TG_slip": 0.010696821515892421,
+            "frac_IG_noslip": 0.4660757946210269,
+            "mean_dt_IGS_um": 0.28029225960495563,
+            "frac_angle_gt60": 0.6656479217603912
+          }
+        },
+        {
+          "tau_f_pdz_MPa": 210.0,
+          "Low": {
+            "crack_prob": 0.06995,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.7187276626161544,
+            "frac_TG_slip": 0.20514653323802717,
+            "frac_IG_noslip": 0.07612580414581845,
+            "mean_dt_IGS_um": 0.4576850947658102,
+            "frac_angle_gt60": 0.4621157969978556
+          },
+          "Med": {
+            "crack_prob": 0.0821,
+            "eps_end": 0.06390376569037658,
+            "frac_IG_slip": 0.7082825822168087,
+            "frac_TG_slip": 0.07003654080389768,
+            "frac_IG_noslip": 0.22168087697929353,
+            "mean_dt_IGS_um": 0.3592157247843806,
+            "frac_angle_gt60": 0.5264920828258222
+          },
+          "High": {
+            "crack_prob": 0.0816,
+            "eps_end": 0.05512343096234311,
+            "frac_IG_slip": 0.48284313725490197,
+            "frac_TG_slip": 0.026041666666666668,
+            "frac_IG_noslip": 0.49111519607843135,
+            "mean_dt_IGS_um": 0.31726411262835763,
+            "frac_angle_gt60": 0.6761642156862745
+          }
+        },
+        {
+          "tau_f_pdz_MPa": 260.0,
+          "Low": {
+            "crack_prob": 0.046025,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.6735469853340575,
+            "frac_TG_slip": 0.20912547528517111,
+            "frac_IG_noslip": 0.11732753938077133,
+            "mean_dt_IGS_um": 0.4766589897503444,
+            "frac_angle_gt60": 0.47582835415535035
+          },
+          "Med": {
+            "crack_prob": 0.081075,
+            "eps_end": 0.07268410041841006,
+            "frac_IG_slip": 0.6407647240209683,
+            "frac_TG_slip": 0.1091581868640148,
+            "frac_IG_noslip": 0.25007708911501697,
+            "mean_dt_IGS_um": 0.39254534838978644,
+            "frac_angle_gt60": 0.5393154486586494
+          },
+          "High": {
+            "crack_prob": 0.08035,
+            "eps_end": 0.060976987447698756,
+            "frac_IG_slip": 0.4296826384567517,
+            "frac_TG_slip": 0.04200373366521468,
+            "frac_IG_noslip": 0.5283136278780336,
+            "mean_dt_IGS_um": 0.3545290420814409,
+            "frac_angle_gt60": 0.6894835096453018
+          }
+        },
+        {
+          "tau_f_pdz_MPa": 310.0,
+          "Low": {
+            "crack_prob": 0.02875,
+            "eps_end": 0.14,
+            "frac_IG_slip": 0.5956521739130435,
+            "frac_TG_slip": 0.21391304347826087,
+            "frac_IG_noslip": 0.19043478260869565,
+            "mean_dt_IGS_um": 0.4940940600254719,
+            "frac_angle_gt60": 0.5052173913043478
+          },
+          "Med": {
+            "crack_prob": 0.0805,
+            "eps_end": 0.09024476987447701,
+            "frac_IG_slip": 0.5596273291925465,
+            "frac_TG_slip": 0.14751552795031056,
+            "frac_IG_noslip": 0.29285714285714287,
+            "mean_dt_IGS_um": 0.42418418852465684,
+            "frac_angle_gt60": 0.5686335403726708
+          },
+          "High": {
+            "crack_prob": 0.080425,
+            "eps_end": 0.06975732217573223,
+            "frac_IG_slip": 0.37115324836804475,
+            "frac_TG_slip": 0.05968293441094187,
+            "frac_IG_noslip": 0.5691638172210134,
+            "mean_dt_IGS_um": 0.3865066813441759,
+            "frac_angle_gt60": 0.7143301212309605
+          }
+        }
+      ],
+      "nodrop_measured_and_epscap_checks": [
+        {
+          "eps_cap": 0.14,
+          "case": "Low (8.0% cutoff)",
+          "f_crack_target": 0.08,
+          "crack_prob": 0.02875,
+          "eps_end": 0.14,
+          "frac_IG_slip": 0.5956521739130435,
+          "frac_TG_slip": 0.21391304347826087,
+          "frac_IG_noslip": 0.19043478260869565,
+          "mean_dt_IGS_um": 0.4940940600254719,
+          "frac_angle_gt60": 0.5052173913043478
+        },
+        {
+          "eps_cap": 0.14,
+          "case": "Low (measured 5.0% n_GB5)",
+          "f_crack_target": 0.05,
+          "crack_prob": 0.02875,
+          "eps_end": 0.14,
+          "frac_IG_slip": 0.5956521739130435,
+          "frac_TG_slip": 0.21391304347826087,
+          "frac_IG_noslip": 0.19043478260869565,
+          "mean_dt_IGS_um": 0.4940940600254719,
+          "frac_angle_gt60": 0.5052173913043478
+        },
+        {
+          "eps_cap": 0.14,
+          "case": "Med (measured 7.84% n_GB5)",
+          "f_crack_target": 0.07843,
+          "crack_prob": 0.0787,
+          "eps_end": 0.08848870292887032,
+          "frac_IG_slip": 0.559720457433291,
+          "frac_TG_slip": 0.14580686149936467,
+          "frac_IG_noslip": 0.29447268106734437,
+          "mean_dt_IGS_um": 0.4240636926961642,
+          "frac_angle_gt60": 0.571156289707751
+        },
+        {
+          "eps_cap": 0.14,
+          "case": "High (8.0% cutoff)",
+          "f_crack_target": 0.08,
+          "crack_prob": 0.080425,
+          "eps_end": 0.06975732217573223,
+          "frac_IG_slip": 0.37115324836804475,
+          "frac_TG_slip": 0.05968293441094187,
+          "frac_IG_noslip": 0.5691638172210134,
+          "mean_dt_IGS_um": 0.3865066813441759,
+          "frac_angle_gt60": 0.7143301212309605
+        },
+        {
+          "eps_cap": 0.14,
+          "case": "High (measured 10.53% n_GB5)",
+          "f_crack_target": 0.10526,
+          "crack_prob": 0.1055,
+          "eps_end": 0.08907405857740587,
+          "frac_IG_slip": 0.42962085308056874,
+          "frac_TG_slip": 0.08530805687203792,
+          "frac_IG_noslip": 0.48507109004739335,
+          "mean_dt_IGS_um": 0.3900510291349506,
+          "frac_angle_gt60": 0.669431279620853
+        },
+        {
+          "eps_cap": 0.25,
+          "case": "Low (8.0% cutoff)",
+          "f_crack_target": 0.08,
+          "crack_prob": 0.0576,
+          "eps_end": 0.25,
+          "frac_IG_slip": 0.6059027777777778,
+          "frac_TG_slip": 0.20833333333333334,
+          "frac_IG_noslip": 0.1857638888888889,
+          "mean_dt_IGS_um": 0.4928229678569557,
+          "frac_angle_gt60": 0.5169270833333334
+        },
+        {
+          "eps_cap": 0.25,
+          "case": "Low (measured 5.0% n_GB5)",
+          "f_crack_target": 0.05,
+          "crack_prob": 0.050175,
+          "eps_end": 0.22072301255230126,
+          "frac_IG_slip": 0.6123567513702043,
+          "frac_TG_slip": 0.20378674638764324,
+          "frac_IG_noslip": 0.18385650224215247,
+          "mean_dt_IGS_um": 0.4941924664363366,
+          "frac_angle_gt60": 0.5117090184354758
+        },
+        {
+          "eps_cap": 0.25,
+          "case": "Med (measured 7.84% n_GB5)",
+          "f_crack_target": 0.07843,
+          "crack_prob": 0.0792,
+          "eps_end": 0.08897656903765691,
+          "frac_IG_slip": 0.5596590909090909,
+          "frac_TG_slip": 0.1461489898989899,
+          "frac_IG_noslip": 0.29419191919191917,
+          "mean_dt_IGS_um": 0.4255217338952884,
+          "frac_angle_gt60": 0.5707070707070707
+        },
+        {
+          "eps_cap": 0.25,
+          "case": "High (8.0% cutoff)",
+          "f_crack_target": 0.08,
+          "crack_prob": 0.080925,
+          "eps_end": 0.07015564853556486,
+          "frac_IG_slip": 0.37287611986407165,
+          "frac_TG_slip": 0.06054989187519308,
+          "frac_IG_noslip": 0.5665739882607352,
+          "mean_dt_IGS_um": 0.388372132380889,
+          "frac_angle_gt60": 0.7123880135928329
+        },
+        {
+          "eps_cap": 0.25,
+          "case": "High (measured 10.53% n_GB5)",
+          "f_crack_target": 0.10526,
+          "crack_prob": 0.10545,
+          "eps_end": 0.08897656903765691,
+          "frac_IG_slip": 0.4298245614035088,
+          "frac_TG_slip": 0.08511142721669038,
+          "frac_IG_noslip": 0.4850640113798009,
+          "mean_dt_IGS_um": 0.39157821533039605,
+          "frac_angle_gt60": 0.6695116168800379
+        }
+      ],
+      "hfree_pdz_gate_check": {
+        "Hfree_PDZ_OFF_crack_prob": 0.00195,
+        "NearHfree_cL_2p01appm_PDZ_ON_crack_prob": 0.0364,
+        "NearHfree_cL_2p01appm_PDZ_ON_shares": {
+          "IG_slip": 0.5810439560439561,
+          "TG_slip": 0.39972527472527475,
+          "IG_noslip": 0.019230769230769232
+        }
+      },
+      "alloy718_nodrop_crosscheck": [
+        {
+          "c_appm": 1500.0,
+          "T_crit_nodrop": 0.446,
+          "winner_T_1_3": "IG-Slip",
+          "Pi_IG_TG_T_1_3": 1.333913901137367,
+          "eps_init_T_1_3": 0.06151944089418795,
+          "winner_T_0p85": "TG-Slip",
+          "Pi_IG_TG_T_0p85": 0.31356679009555727,
+          "eps_init_T_0p85": 0.03223460850553307
+        },
+        {
+          "c_appm": 3000.0,
+          "T_crit_nodrop": 0.494,
+          "winner_T_1_3": "IG-Slip",
+          "Pi_IG_TG_T_1_3": 1.4743906267917815,
+          "eps_init_T_1_3": 0.0511229779920919,
+          "winner_T_0p85": "TG-Slip",
+          "Pi_IG_TG_T_0p85": 0.37198958213791306,
+          "eps_init_T_0p85": 0.029869514233783714
+        }
+      ]
+    },
+    "benchmark1e_alloy725_diagnostics": {
+      "time_dependent_feq_check": [
+        {
+          "mode": "static",
+          "levels": {
+            "Low": {
+              "0.5%": {
+                "eps_end": 0.03990418410041842,
+                "frac_IG_slip": 0.7109004739336493,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.2890995260663507
+              },
+              "2.0%": {
+                "eps_end": 0.05453807531380754,
+                "frac_IG_slip": 0.8900966183574879,
+                "frac_TG_slip": 0.01932367149758454,
+                "frac_IG_noslip": 0.09057971014492754
+              },
+              "5.0%": {
+                "eps_end": 0.07209874476987449,
+                "frac_IG_slip": 0.8797437161163134,
+                "frac_TG_slip": 0.06949236076885165,
+                "frac_IG_noslip": 0.050763923114834894
+              },
+              "8.0%": {
+                "eps_end": 0.08907405857740587,
+                "frac_IG_slip": 0.8332292317301686,
+                "frac_TG_slip": 0.1267957526545909,
+                "frac_IG_noslip": 0.03997501561524047
+              },
+              "10.5%": {
+                "eps_end": 0.11014686192468622,
+                "frac_IG_slip": 0.779100214234706,
+                "frac_TG_slip": 0.1835277314925018,
+                "frac_IG_noslip": 0.03737205427279219
+              }
+            },
+            "Med": {
+              "0.5%": {
+                "eps_end": 0.0077096234309623445,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.03287991631799164,
+                "frac_IG_slip": 0.40853658536585363,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.5914634146341463
+              },
+              "5.0%": {
+                "eps_end": 0.044001673640167376,
+                "frac_IG_slip": 0.7033898305084746,
+                "frac_TG_slip": 0.003988035892323031,
+                "frac_IG_noslip": 0.2926221335992024
+              },
+              "8.0%": {
+                "eps_end": 0.05219665271966528,
+                "frac_IG_slip": 0.7904646219252961,
+                "frac_TG_slip": 0.013969025204980261,
+                "frac_IG_noslip": 0.19556635286972365
+              },
+              "10.5%": {
+                "eps_end": 0.058050209205020936,
+                "frac_IG_slip": 0.817016317016317,
+                "frac_TG_slip": 0.025174825174825177,
+                "frac_IG_noslip": 0.1578088578088578
+              }
+            },
+            "High": {
+              "0.5%": {
+                "eps_end": 0.00478284518828452,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.012977824267782429,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "5.0%": {
+                "eps_end": 0.03580669456066946,
+                "frac_IG_slip": 0.35575485799701045,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.6442451420029895
+              },
+              "8.0%": {
+                "eps_end": 0.045172384937238505,
+                "frac_IG_slip": 0.5486752926678989,
+                "frac_TG_slip": 0.0033887861983980284,
+                "frac_IG_noslip": 0.447935921133703
+              },
+              "10.5%": {
+                "eps_end": 0.05219665271966528,
+                "frac_IG_slip": 0.6242679784492855,
+                "frac_TG_slip": 0.011946591707659873,
+                "frac_IG_noslip": 0.36378542984305456
+              }
+            }
+          }
+        },
+        {
+          "mode": "td_same",
+          "levels": {
+            "Low": {
+              "0.5%": {
+                "eps_end": 0.04107489539748955,
+                "frac_IG_slip": 0.7414634146341463,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.25853658536585367
+              },
+              "2.0%": {
+                "eps_end": 0.05512343096234311,
+                "frac_IG_slip": 0.887920298879203,
+                "frac_TG_slip": 0.023661270236612703,
+                "frac_IG_noslip": 0.08841843088418432
+              },
+              "5.0%": {
+                "eps_end": 0.07268410041841006,
+                "frac_IG_slip": 0.8785365853658537,
+                "frac_TG_slip": 0.07268292682926829,
+                "frac_IG_noslip": 0.04878048780487805
+              },
+              "8.0%": {
+                "eps_end": 0.08848870292887032,
+                "frac_IG_slip": 0.8354114713216958,
+                "frac_TG_slip": 0.125,
+                "frac_IG_noslip": 0.03958852867830424
+              },
+              "10.5%": {
+                "eps_end": 0.10780543933054396,
+                "frac_IG_slip": 0.7887725975261656,
+                "frac_TG_slip": 0.17245480494766888,
+                "frac_IG_noslip": 0.038772597526165554
+              }
+            },
+            "Med": {
+              "0.5%": {
+                "eps_end": 0.012977824267782429,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.03463598326359833,
+                "frac_IG_slip": 0.47743467933491684,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.5225653206650831
+              },
+              "5.0%": {
+                "eps_end": 0.045172384937238505,
+                "frac_IG_slip": 0.7208619000979432,
+                "frac_TG_slip": 0.006366307541625857,
+                "frac_IG_noslip": 0.272771792360431
+              },
+              "8.0%": {
+                "eps_end": 0.05278200836820085,
+                "frac_IG_slip": 0.7934315531000614,
+                "frac_TG_slip": 0.016574585635359115,
+                "frac_IG_noslip": 0.18999386126457948
+              },
+              "10.5%": {
+                "eps_end": 0.0586355648535565,
+                "frac_IG_slip": 0.8184787680821278,
+                "frac_TG_slip": 0.027764815678954738,
+                "frac_IG_noslip": 0.1537564162389174
+              }
+            },
+            "High": {
+              "0.5%": {
+                "eps_end": 0.00478284518828452,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.017075313807531384,
+                "frac_IG_slip": 0.002484472049689441,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.9975155279503105
+              },
+              "5.0%": {
+                "eps_end": 0.03697740585774059,
+                "frac_IG_slip": 0.38333333333333336,
+                "frac_TG_slip": 0.000980392156862745,
+                "frac_IG_noslip": 0.615686274509804
+              },
+              "8.0%": {
+                "eps_end": 0.045757740585774066,
+                "frac_IG_slip": 0.5603448275862069,
+                "frac_TG_slip": 0.0049261083743842365,
+                "frac_IG_noslip": 0.43472906403940886
+              },
+              "10.5%": {
+                "eps_end": 0.05278200836820085,
+                "frac_IG_slip": 0.6318860877684407,
+                "frac_TG_slip": 0.012138188608776844,
+                "frac_IG_noslip": 0.35597572362278246
+              }
+            }
+          }
+        },
+        {
+          "mode": "td_flaw_r2",
+          "levels": {
+            "Low": {
+              "0.5%": {
+                "eps_end": 0.04166025104602512,
+                "frac_IG_slip": 0.8208955223880597,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.1791044776119403
+              },
+              "2.0%": {
+                "eps_end": 0.05570878661087867,
+                "frac_IG_slip": 0.9125615763546798,
+                "frac_TG_slip": 0.024630541871921183,
+                "frac_IG_noslip": 0.06280788177339902
+              },
+              "5.0%": {
+                "eps_end": 0.07268410041841006,
+                "frac_IG_slip": 0.8921326076199901,
+                "frac_TG_slip": 0.07372587827808016,
+                "frac_IG_noslip": 0.03414151410192974
+              },
+              "8.0%": {
+                "eps_end": 0.08965941422594144,
+                "frac_IG_slip": 0.841861898890259,
+                "frac_TG_slip": 0.12946979038224415,
+                "frac_IG_noslip": 0.028668310727496916
+              },
+              "10.5%": {
+                "eps_end": 0.10897615062761508,
+                "frac_IG_slip": 0.7925380228136882,
+                "frac_TG_slip": 0.17799429657794677,
+                "frac_IG_noslip": 0.029467680608365018
+              }
+            },
+            "Med": {
+              "0.5%": {
+                "eps_end": 0.01766066945606695,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.03580669456066946,
+                "frac_IG_slip": 0.5814234016887817,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.41857659831121835
+              },
+              "5.0%": {
+                "eps_end": 0.046343096234309634,
+                "frac_IG_slip": 0.7872954764196343,
+                "frac_TG_slip": 0.008662175168431183,
+                "frac_IG_noslip": 0.20404234841193455
+              },
+              "8.0%": {
+                "eps_end": 0.05336736401673641,
+                "frac_IG_slip": 0.831076923076923,
+                "frac_TG_slip": 0.018153846153846152,
+                "frac_IG_noslip": 0.15076923076923077
+              },
+              "10.5%": {
+                "eps_end": 0.059220920502092066,
+                "frac_IG_slip": 0.8459024048564091,
+                "frac_TG_slip": 0.03058603782395517,
+                "frac_IG_noslip": 0.12351155731963577
+              }
+            },
+            "High": {
+              "0.5%": {
+                "eps_end": 0.00478284518828452,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.020587447698744772,
+                "frac_IG_slip": 0.018726591760299626,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.9812734082397003
+              },
+              "5.0%": {
+                "eps_end": 0.03814811715481173,
+                "frac_IG_slip": 0.45271925526702594,
+                "frac_TG_slip": 0.0019598236158745713,
+                "frac_IG_noslip": 0.5453209211170995
+              },
+              "8.0%": {
+                "eps_end": 0.046928451882845196,
+                "frac_IG_slip": 0.6115879828326181,
+                "frac_TG_slip": 0.005824647455548743,
+                "frac_IG_noslip": 0.3825873697118332
+              },
+              "10.5%": {
+                "eps_end": 0.05336736401673641,
+                "frac_IG_slip": 0.666033705198196,
+                "frac_TG_slip": 0.014004272489912177,
+                "frac_IG_noslip": 0.31996202231189175
+              }
+            }
+          }
+        },
+        {
+          "mode": "zero_drift",
+          "levels": {
+            "Low": {
+              "0.5%": {
+                "eps_end": 0.062147698744769886,
+                "frac_IG_slip": 0.3054187192118227,
+                "frac_TG_slip": 0.5566502463054187,
+                "frac_IG_noslip": 0.13793103448275862
+              },
+              "2.0%": {
+                "eps_end": 0.08087907949790797,
+                "frac_IG_slip": 0.25953259532595324,
+                "frac_TG_slip": 0.6961869618696187,
+                "frac_IG_noslip": 0.04428044280442804
+              },
+              "5.0%": {
+                "eps_end": 0.1054640167364017,
+                "frac_IG_slip": 0.215598609041232,
+                "frac_TG_slip": 0.7635370094386488,
+                "frac_IG_noslip": 0.020864381520119227
+              },
+              "8.0%": {
+                "eps_end": 0.14,
+                "frac_IG_slip": 0.19068219633943428,
+                "frac_TG_slip": 0.7873544093178036,
+                "frac_IG_noslip": 0.021963394342762062
+              },
+              "10.5%": {
+                "eps_end": 0.14,
+                "frac_IG_slip": 0.19068219633943428,
+                "frac_TG_slip": 0.7873544093178036,
+                "frac_IG_noslip": 0.021963394342762062
+              }
+            },
+            "Med": {
+              "0.5%": {
+                "eps_end": 0.032294560669456074,
+                "frac_IG_slip": 0.11940298507462686,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.8805970149253731
+              },
+              "2.0%": {
+                "eps_end": 0.05453807531380754,
+                "frac_IG_slip": 0.5305389221556887,
+                "frac_TG_slip": 0.1844311377245509,
+                "frac_IG_noslip": 0.28502994011976046
+              },
+              "5.0%": {
+                "eps_end": 0.06858661087866111,
+                "frac_IG_slip": 0.5181682429069189,
+                "frac_TG_slip": 0.3439522150323544,
+                "frac_IG_noslip": 0.13787954206072672
+              },
+              "8.0%": {
+                "eps_end": 0.07912301255230127,
+                "frac_IG_slip": 0.4742522355843355,
+                "frac_TG_slip": 0.42892383595436323,
+                "frac_IG_noslip": 0.09682392846130126
+              },
+              "10.5%": {
+                "eps_end": 0.08731799163179918,
+                "frac_IG_slip": 0.43903580622513455,
+                "frac_TG_slip": 0.48350105312426866,
+                "frac_IG_noslip": 0.07746314065059677
+              }
+            },
+            "High": {
+              "0.5%": {
+                "eps_end": 0.00478284518828452,
+                "frac_IG_slip": 0.0,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 1.0
+              },
+              "2.0%": {
+                "eps_end": 0.03112384937238494,
+                "frac_IG_slip": 0.1181592039800995,
+                "frac_TG_slip": 0.0,
+                "frac_IG_noslip": 0.8818407960199005
+              },
+              "5.0%": {
+                "eps_end": 0.05044058577405859,
+                "frac_IG_slip": 0.5257731958762887,
+                "frac_TG_slip": 0.029455081001472753,
+                "frac_IG_noslip": 0.44477172312223856
+              },
+              "8.0%": {
+                "eps_end": 0.062147698744769886,
+                "frac_IG_slip": 0.6033083645443196,
+                "frac_TG_slip": 0.08114856429463171,
+                "frac_IG_noslip": 0.3155430711610487
+              },
+              "10.5%": {
+                "eps_end": 0.07151338912133892,
+                "frac_IG_slip": 0.6130414088529271,
+                "frac_TG_slip": 0.12827225130890052,
+                "frac_IG_noslip": 0.2586863398381723
+              }
+            }
+          }
+        }
+      ],
+      "finite_fov_order_statistics": [
+        {
+          "label": "Low",
+          "n_GB5": 100,
+          "k_obs_GB_cracks": 5,
+          "M_fov": 2000,
+          "valid_fov_fraction": 0.994,
+          "first_crack_k1_probs": {
+            "IG_slip": 0.8255,
+            "TG_slip": 0.0285,
+            "IG_noslip": 0.146
+          },
+          "first_k_mean_shares": {
+            "IG_slip": 0.8637826961770624,
+            "TG_slip": 0.0852112676056338,
+            "IG_noslip": 0.051006036217303825
+          },
+          "first_k_NoSlip_p05_p95": [
+            0.0,
+            0.2
+          ],
+          "P_zero_NoSlip_in_k": 0.7716297786720322,
+          "P_zero_TG_in_k": 0.6579476861167002,
+          "P_ge4_NoSlip_in_k": 0.0
+        },
+        {
+          "label": "Medium",
+          "n_GB5": 102,
+          "k_obs_GB_cracks": 8,
+          "M_fov": 2000,
+          "valid_fov_fraction": 1.0,
+          "first_crack_k1_probs": {
+            "IG_slip": 0.279,
+            "TG_slip": 0.0,
+            "IG_noslip": 0.721
+          },
+          "first_k_mean_shares": {
+            "IG_slip": 0.7700625,
+            "TG_slip": 0.0181875,
+            "IG_noslip": 0.21175
+          },
+          "first_k_NoSlip_p05_p95": [
+            0.0,
+            0.5
+          ],
+          "P_zero_NoSlip_in_k": 0.162,
+          "P_zero_TG_in_k": 0.867,
+          "P_ge4_NoSlip_in_k": 0.077
+        },
+        {
+          "label": "High",
+          "n_GB5": 76,
+          "k_obs_GB_cracks": 8,
+          "M_fov": 2000,
+          "valid_fov_fraction": 0.999,
+          "first_crack_k1_probs": {
+            "IG_slip": 0.098,
+            "TG_slip": 0.0,
+            "IG_noslip": 0.902
+          },
+          "first_k_mean_shares": {
+            "IG_slip": 0.6070445445445446,
+            "TG_slip": 0.015765765765765764,
+            "IG_noslip": 0.3771896896896897
+          },
+          "first_k_NoSlip_p05_p95": [
+            0.125,
+            0.75
+          ],
+          "P_zero_NoSlip_in_k": 0.037037037037037035,
+          "P_zero_TG_in_k": 0.8848848848848849,
+          "P_ge4_NoSlip_in_k": 0.35435435435435436
+        }
+      ],
+      "slip_dt_fig3_consistency": [
+        {
+          "variant": "Baseline (tau_f_pdz=110 MPa + shielding)",
+          "levels": {
+            "H-free": {
+              "mean_dt_um": 0.23679791008722084,
+              "median_dt_um": 0.21404777150928497
+            },
+            "Low": {
+              "mean_dt_um": 0.49278818000383845,
+              "median_dt_um": 0.4658294516273729
+            },
+            "Med": {
+              "mean_dt_um": 0.514924221544871,
+              "median_dt_um": 0.488412335057421
+            },
+            "High": {
+              "mean_dt_um": 0.5187557278147104,
+              "median_dt_um": 0.4920352688547679
+            }
+          }
+        },
+        {
+          "variant": "No friction drop (tau_f_pdz=310 MPa + shielding)",
+          "levels": {
+            "H-free": {
+              "mean_dt_um": 0.23679791008722084,
+              "median_dt_um": 0.21404777150928497
+            },
+            "Low": {
+              "mean_dt_um": 0.31186361131814805,
+              "median_dt_um": 0.2819016054360434
+            },
+            "Med": {
+              "mean_dt_um": 0.34141128219518796,
+              "median_dt_um": 0.30751101638455025
+            },
+            "High": {
+              "mean_dt_um": 0.34717593006645164,
+              "median_dt_um": 0.3133719182279615
+            }
+          }
+        },
+        {
+          "variant": "No friction drop & no shielding (tau_f=310, eta=0)",
+          "levels": {
+            "H-free": {
+              "mean_dt_um": 0.236382861208249,
+              "median_dt_um": 0.21367259806464342
+            },
+            "Low": {
+              "mean_dt_um": 0.236382861208249,
+              "median_dt_um": 0.21367259806464342
+            },
+            "Med": {
+              "mean_dt_um": 0.23604517316168575,
+              "median_dt_um": 0.21260718346770624
+            },
+            "High": {
+              "mean_dt_um": 0.23587600986664292,
+              "median_dt_um": 0.2129091082487179
+            }
+          }
+        }
+      ],
+      "nodrop_hsb_scaling_check": [
+        {
+          "h_SB_nm": 60.0,
+          "Low": {
+            "crack_prob": 0.02875,
+            "eps_end": 0.14,
+            "IG_slip": 0.5956521739130435,
+            "TG_slip": 0.21391304347826087,
+            "IG_noslip": 0.19043478260869565
+          },
+          "High": {
+            "crack_prob": 0.080425,
+            "eps_end": 0.06975732217573223,
+            "IG_slip": 0.37115324836804475,
+            "TG_slip": 0.05968293441094187,
+            "IG_noslip": 0.5691638172210134
+          }
+        },
+        {
+          "h_SB_nm": 40.0,
+          "Low": {
+            "crack_prob": 0.07195,
+            "eps_end": 0.14,
+            "IG_slip": 0.448227936066713,
+            "TG_slip": 0.47845726198749133,
+            "IG_noslip": 0.07331480194579569
+          },
+          "High": {
+            "crack_prob": 0.081025,
+            "eps_end": 0.05044058577405859,
+            "IG_slip": 0.3693304535637149,
+            "TG_slip": 0.15458191916075287,
+            "IG_noslip": 0.4760876272755322
+          }
+        },
+        {
+          "h_SB_nm": 30.0,
+          "Low": {
+            "crack_prob": 0.08,
+            "eps_end": 0.07619623430962345,
+            "IG_slip": 0.314375,
+            "TG_slip": 0.653125,
+            "IG_noslip": 0.0325
+          },
+          "High": {
+            "crack_prob": 0.0809,
+            "eps_end": 0.03990418410041842,
+            "IG_slip": 0.34394313967861556,
+            "TG_slip": 0.23671199011124847,
+            "IG_noslip": 0.41934487021013594
+          }
+        }
+      ],
+      "micropillar_nodrop_check": [
+        {
+          "D_um": 3.0,
+          "crack_prob": 0.0,
+          "frac_IG_slip": 0.0,
+          "frac_IG_noslip": 0.0
+        },
+        {
+          "D_um": 5.0,
+          "crack_prob": 0.0,
+          "frac_IG_slip": 0.0,
+          "frac_IG_noslip": 0.0
+        },
+        {
+          "D_um": 7.5,
+          "crack_prob": 0.0,
+          "frac_IG_slip": 0.0,
+          "frac_IG_noslip": 0.0
+        },
+        {
+          "D_um": 10.0,
+          "crack_prob": 0.0,
+          "frac_IG_slip": 0.0,
+          "frac_IG_noslip": 0.0
+        },
+        {
+          "D_um": 15.0,
+          "crack_prob": 0.00145,
+          "frac_IG_slip": 1.0,
+          "frac_IG_noslip": 0.0
+        },
+        {
+          "D_um": 30.0,
+          "crack_prob": 0.0474,
+          "frac_IG_slip": 0.9883966244725738,
+          "frac_IG_noslip": 0.011603375527426161
+        },
+        {
+          "D_um": 80.0,
+          "crack_prob": 0.08095,
+          "frac_IG_slip": 0.5176034589252625,
+          "frac_IG_noslip": 0.4002470660901791
+        }
+      ],
+      "multiseed_mc_uncertainty": [
+        {
+          "f_crack_fail": 0.005,
+          "seeds": [
+            42,
+            101,
+            202,
+            303,
+            404
+          ],
+          "Low_NoSlip_mean": 0.27608209493703656,
+          "Low_NoSlip_sd": 0.029989026002994027,
+          "Low_NoSlip_min_max": [
+            0.23671497584541062,
+            0.3069306930693069
+          ],
+          "High_NoSlip_mean": 1.0,
+          "High_NoSlip_sd": 0.0,
+          "High_NoSlip_min_max": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "f_crack_fail": 0.08,
+          "seeds": [
+            42,
+            101,
+            202,
+            303,
+            404
+          ],
+          "Low_NoSlip_mean": 0.039441420894139066,
+          "Low_NoSlip_sd": 0.003364553788432481,
+          "Low_NoSlip_min_max": [
+            0.036069651741293535,
+            0.044291952588895823
+          ],
+          "High_NoSlip_mean": 0.45171286808646754,
+          "High_NoSlip_sd": 0.010923508426600613,
+          "High_NoSlip_min_max": [
+            0.4395298484379833,
+            0.46930507946400746
+          ]
+        }
+      ],
+      "alloy718_945x_polycrystal_nodrop_check": [
+        {
+          "case": "Alloy 718 no-drop (1500 appm, T=0.33)",
+          "crack_prob": 0.07225,
+          "eps_end": 0.14,
+          "frac_IG_slip": 0.5065743944636678,
+          "frac_TG_slip": 0.3660899653979239,
+          "frac_IG_noslip": 0.1273356401384083
+        },
+        {
+          "case": "Alloy 718 no-drop (1500 appm, T=0.70)",
+          "crack_prob": 0.08265,
+          "eps_end": 0.042830962343096246,
+          "frac_IG_slip": 0.0012099213551119178,
+          "frac_TG_slip": 0.9509981851179673,
+          "frac_IG_noslip": 0.04779189352692075
+        },
+        {
+          "case": "Alloy 718 no-drop (1500 appm, T=0.85)",
+          "crack_prob": 0.0844,
+          "eps_end": 0.03405062761506277,
+          "frac_IG_slip": 0.0,
+          "frac_TG_slip": 0.9591232227488151,
+          "frac_IG_noslip": 0.04087677725118483
+        },
+        {
+          "case": "Alloy 718 no-drop (3000 appm, T=0.33)",
+          "crack_prob": 0.0802,
+          "eps_end": 0.0703426778242678,
+          "frac_IG_slip": 0.4625935162094763,
+          "frac_TG_slip": 0.24002493765586036,
+          "frac_IG_noslip": 0.29738154613466333
+        },
+        {
+          "case": "Alloy 718 no-drop (3000 appm, T=0.70)",
+          "crack_prob": 0.08015,
+          "eps_end": 0.03639205020920503,
+          "frac_IG_slip": 0.0018714909544603868,
+          "frac_TG_slip": 0.7791640673736744,
+          "frac_IG_noslip": 0.21896444167186524
+        },
+        {
+          "case": "Alloy 718 no-drop (3000 appm, T=0.85)",
+          "crack_prob": 0.08355,
+          "eps_end": 0.02995313807531381,
+          "frac_IG_slip": 0.0,
+          "frac_TG_slip": 0.812687013764213,
+          "frac_IG_noslip": 0.18731298623578696
+        },
+        {
+          "case": "Alloy 945X no-drop (4076 appm, T=1/3)",
+          "crack_prob": 0.08005,
+          "eps_end": 0.05161129707112972,
+          "frac_IG_slip": 0.3029356652092442,
+          "frac_TG_slip": 0.08432229856339787,
+          "frac_IG_noslip": 0.6127420362273579
+        }
+      ],
+      "strain_grid_convergence_check": [
+        {
+          "n_eps": 240,
+          "cutoffs": {
+            "0.5%": {
+              "Low_actual_p": 0.005275,
+              "Low_NoSlip": 0.2890995260663507,
+              "High_actual_p": 0.01095,
+              "High_NoSlip": 1.0
+            },
+            "2.0%": {
+              "Low_actual_p": 0.0207,
+              "Low_NoSlip": 0.09057971014492754,
+              "High_actual_p": 0.020225,
+              "High_NoSlip": 1.0
+            },
+            "8.0%": {
+              "Low_actual_p": 0.08005,
+              "Low_NoSlip": 0.03997501561524047,
+              "High_actual_p": 0.08115,
+              "High_NoSlip": 0.447935921133703
+            },
+            "24.0%": {
+              "Low_actual_p": 0.1219,
+              "Low_NoSlip": 0.041427399507793276,
+              "High_actual_p": 0.24015,
+              "High_NoSlip": 0.23766396002498438
+            }
+          }
+        },
+        {
+          "n_eps": 600,
+          "cutoffs": {
+            "0.5%": {
+              "Low_actual_p": 0.005075,
+              "Low_NoSlip": 0.2955665024630542,
+              "High_actual_p": 0.007625,
+              "High_NoSlip": 1.0
+            },
+            "2.0%": {
+              "Low_actual_p": 0.020075,
+              "Low_NoSlip": 0.09339975093399751,
+              "High_actual_p": 0.0202,
+              "High_NoSlip": 1.0
+            },
+            "8.0%": {
+              "Low_actual_p": 0.08005,
+              "Low_NoSlip": 0.03997501561524047,
+              "High_actual_p": 0.08045,
+              "High_NoSlip": 0.4502796768178993
+            },
+            "24.0%": {
+              "Low_actual_p": 0.1219,
+              "Low_NoSlip": 0.041427399507793276,
+              "High_actual_p": 0.240175,
+              "High_NoSlip": 0.23763922140106172
+            }
+          }
+        },
+        {
+          "n_eps": 1200,
+          "cutoffs": {
+            "0.5%": {
+              "Low_actual_p": 0.005,
+              "Low_NoSlip": 0.3,
+              "High_actual_p": 0.00605,
+              "High_NoSlip": 1.0
+            },
+            "2.0%": {
+              "Low_actual_p": 0.020025,
+              "Low_NoSlip": 0.09363295880149813,
+              "High_actual_p": 0.020025,
+              "High_NoSlip": 1.0
+            },
+            "8.0%": {
+              "Low_actual_p": 0.080025,
+              "Low_NoSlip": 0.03998750390502968,
+              "High_actual_p": 0.0803,
+              "High_NoSlip": 0.450186799501868
+            },
+            "24.0%": {
+              "Low_actual_p": 0.1219,
+              "Low_NoSlip": 0.041427399507793276,
+              "High_actual_p": 0.24005,
+              "High_NoSlip": 0.2376588210789419
+            }
+          }
+        }
+      ],
+      "sparse_flaw_and_tail_check": [
+        {
+          "case": "Capped flaw tail (f_flaw=1.00, a_max=5 um)",
+          "Low_NoSlip": {
+            "0.5%": 0.12,
+            "8.0%": 0.024156085475379376
+          },
+          "High_NoSlip": {
+            "0.5%": 1.0,
+            "8.0%": 0.4307551207581779
+          }
+        },
+        {
+          "case": "Sparse flaws (f_flaw=0.50, a_max=9 um)",
+          "Low_NoSlip": {
+            "0.5%": 0.12,
+            "8.0%": 0.015907673112913287
+          },
+          "High_NoSlip": {
+            "0.5%": 1.0,
+            "8.0%": 0.2365823565700185
+          }
+        },
+        {
+          "case": "Sparse + capped (f_flaw=0.50, a_max=5 um)",
+          "Low_NoSlip": {
+            "0.5%": 0.0319634703196347,
+            "8.0%": 0.008997828110456097
+          },
+          "High_NoSlip": {
+            "0.5%": 1.0,
+            "8.0%": 0.2177246243483594
+          }
+        },
+        {
+          "case": "Sparse flaws (f_flaw=0.25, a_max=9 um)",
+          "Low_NoSlip": {
+            "0.5%": 0.06341463414634146,
+            "8.0%": 0.008682170542635658
+          },
+          "High_NoSlip": {
+            "0.5%": 1.0,
+            "8.0%": 0.11645332500780518
+          }
+        }
+      ],
+      "alloy725_outgassing_profile_check": [
+        {
+          "stage": "As-charged peaks (t=0h)",
+          "levels": {
+            "Low": {
+              "c_tot_appm": 1870.0,
+              "c_L_appm": 66.86254196658561,
+              "eps_end": 0.07970836820083683,
+              "frac_IG_slip": 0.8393798449612403,
+              "frac_TG_slip": 0.09209302325581395,
+              "frac_IG_noslip": 0.06852713178294574
+            },
+            "Med": {
+              "c_tot_appm": 3627.0,
+              "c_L_appm": 787.1234485093438,
+              "eps_end": 0.04341631799163181,
+              "frac_IG_slip": 0.6235509456985967,
+              "frac_TG_slip": 0.004575960951799878,
+              "frac_IG_noslip": 0.3718730933496034
+            },
+            "High": {
+              "c_tot_appm": 5120.0,
+              "c_L_appm": 2179.860134051508,
+              "eps_end": 0.04166025104602512,
+              "frac_IG_slip": 0.46596858638743455,
+              "frac_TG_slip": 0.0021558361564521095,
+              "frac_IG_noslip": 0.5318755774561134
+            }
+          }
+        },
+        {
+          "stage": "Mid-test mean (baseline)",
+          "levels": {
+            "Low": {
+              "c_tot_appm": 1451.0,
+              "c_L_appm": 39.43913265400161,
+              "eps_end": 0.08907405857740587,
+              "frac_IG_slip": 0.8332292317301686,
+              "frac_TG_slip": 0.1267957526545909,
+              "frac_IG_noslip": 0.03997501561524047
+            },
+            "Med": {
+              "c_tot_appm": 2824.0,
+              "c_L_appm": 260.5846542582571,
+              "eps_end": 0.05219665271966528,
+              "frac_IG_slip": 0.7904646219252961,
+              "frac_TG_slip": 0.013969025204980261,
+              "frac_IG_noslip": 0.19556635286972365
+            },
+            "High": {
+              "c_tot_appm": 3972.0,
+              "c_L_appm": 1089.4299515876198,
+              "eps_end": 0.045172384937238505,
+              "frac_IG_slip": 0.5486752926678989,
+              "frac_TG_slip": 0.0033887861983980284,
+              "frac_IG_noslip": 0.447935921133703
+            }
+          }
+        },
+        {
+          "stage": "Post-4h-test peaks (t=4h)",
+          "levels": {
+            "Low": {
+              "c_tot_appm": 1033.0,
+              "c_L_appm": 22.540545432841537,
+              "eps_end": 0.10253723849372387,
+              "frac_IG_slip": 0.7972636815920398,
+              "frac_TG_slip": 0.17941542288557213,
+              "frac_IG_noslip": 0.02332089552238806
+            },
+            "Med": {
+              "c_tot_appm": 2022.0,
+              "c_L_appm": 81.30790095202923,
+              "eps_end": 0.06448912133891214,
+              "frac_IG_slip": 0.8861111111111111,
+              "frac_TG_slip": 0.044753086419753084,
+              "frac_IG_noslip": 0.0691358024691358
+            },
+            "High": {
+              "c_tot_appm": 2823.0,
+              "c_L_appm": 260.17372642338097,
+              "eps_end": 0.058050209205020936,
+              "frac_IG_slip": 0.7624651594921028,
+              "frac_TG_slip": 0.025085165685970887,
+              "frac_IG_noslip": 0.21244967482192628
+            }
+          }
+        }
+      ],
+      "pure_ni_sensitivity_check": [
+        {
+          "case": "Baseline (sc0=15.5, chi=0.50, f_eq=0.861)",
+          "A_IG_3p91": 0.2026156179836875,
+          "A_IG_8p18": 0.3273840158063312,
+          "A_IG_14p47": 0.42265903806587624,
+          "frac_Sigma3_8p18": 0.0021645021645021645,
+          "frac_Sigma_low_8p18": 0.06385281385281386
+        },
+        {
+          "case": "sigma_c0_GB = 14.0 GPa",
+          "A_IG_3p91": 0.2777463023220047,
+          "A_IG_8p18": 0.4057248053544878,
+          "A_IG_14p47": 0.5040345396528393,
+          "frac_Sigma3_8p18": 0.0026223776223776225,
+          "frac_Sigma_low_8p18": 0.06643356643356643
+        },
+        {
+          "case": "sigma_c0_GB = 17.0 GPa",
+          "A_IG_3p91": 0.1393924292861878,
+          "A_IG_8p18": 0.255612434282285,
+          "A_IG_14p47": 0.34658818445664863,
+          "frac_Sigma3_8p18": 0.001392757660167131,
+          "frac_Sigma_low_8p18": 0.06128133704735376
+        },
+        {
+          "case": "chi_HEDE = 0.45",
+          "A_IG_3p91": 0.15602272429301828,
+          "A_IG_8p18": 0.2673432782968507,
+          "A_IG_14p47": 0.35628520021972865,
+          "frac_Sigma3_8p18": 0.003973509933774834,
+          "frac_Sigma_low_8p18": 0.059602649006622516
+        },
+        {
+          "case": "chi_HEDE = 0.55",
+          "A_IG_3p91": 0.2595664182015299,
+          "A_IG_8p18": 0.39009883518390337,
+          "A_IG_14p47": 0.4928495640997239,
+          "frac_Sigma3_8p18": 0.0009115770282588879,
+          "frac_Sigma_low_8p18": 0.0674567000911577
+        },
+        {
+          "case": "f_eq = 0.441 (slow-diffusion test)",
+          "A_IG_3p91": 0.16998295362629862,
+          "A_IG_8p18": 0.2933198865382522,
+          "A_IG_14p47": 0.3950466987189255,
+          "frac_Sigma3_8p18": 0.002430133657351154,
+          "frac_Sigma_low_8p18": 0.06682867557715674
+        },
+        {
+          "case": "f_eq = 1.000 (full Boltzmann)",
+          "A_IG_3p91": 0.21520666319064594,
+          "A_IG_8p18": 0.33503905322275246,
+          "A_IG_14p47": 0.428372633705709,
+          "frac_Sigma3_8p18": 0.003171247357293869,
+          "frac_Sigma_low_8p18": 0.06342494714587738
+        }
+      ]
+    },
     "benchmark2_pure_ni": [
       {
         "label": "Uncharged (0 mobile)",
@@ -1585,222 +3713,408 @@
     ],
     "sensitivity_alloy725": [
       {
-        "case": "Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60)",
+        "case": "Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60, f_cr=8%, tau_PDZ=110)",
         "group": "baseline",
+        "LowH_crack_prob": 0.08033333333333334,
         "LowH_frac_IG_slip": 0.8464730290456431,
+        "LowH_frac_TG_slip": 0.12365145228215768,
         "LowH_frac_NoSlip": 0.02987551867219917,
         "LowH_dt_IGS_um": 0.3938410948973565,
+        "HighH_crack_prob": 0.08,
         "HighH_frac_IG_slip": 0.5541666666666667,
+        "HighH_frac_TG_slip": 0.0033333333333333335,
         "HighH_frac_NoSlip": 0.4425,
         "HighH_phi_gt60": 0.6441666666666667
       },
       {
         "case": "Coupled PDE PDZ-conduit f_eq (0.5654)",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08046666666666667,
         "LowH_frac_IG_slip": 0.8699254349627175,
+        "LowH_frac_TG_slip": 0.09030654515327258,
         "LowH_frac_NoSlip": 0.03976801988400994,
         "LowH_dt_IGS_um": 0.3781894291345752,
+        "HighH_crack_prob": 0.0814,
         "HighH_frac_IG_slip": 0.542997542997543,
+        "HighH_frac_TG_slip": 0.003276003276003276,
         "HighH_frac_NoSlip": 0.4537264537264537,
         "HighH_phi_gt60": 0.6527436527436528
       },
       {
         "case": "N_T_precip = 2000 appm",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08066666666666666,
         "LowH_frac_IG_slip": 0.8603305785123967,
+        "LowH_frac_TG_slip": 0.0652892561983471,
         "LowH_frac_NoSlip": 0.0743801652892562,
         "LowH_dt_IGS_um": 0.34869752319786784,
+        "HighH_crack_prob": 0.08233333333333333,
         "HighH_frac_IG_slip": 0.4882591093117409,
+        "HighH_frac_TG_slip": 0.0024291497975708503,
         "HighH_frac_NoSlip": 0.5093117408906883,
         "HighH_phi_gt60": 0.682591093117409
       },
       {
         "case": "N_T_precip = 4000 appm",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08013333333333333,
         "LowH_frac_IG_slip": 0.8111480865224625,
+        "LowH_frac_TG_slip": 0.17054908485856904,
         "LowH_frac_NoSlip": 0.018302828618968387,
         "LowH_dt_IGS_um": 0.4127927263161457,
+        "HighH_crack_prob": 0.08093333333333333,
         "HighH_frac_IG_slip": 0.7240527182866557,
+        "HighH_frac_TG_slip": 0.009060955518945634,
         "HighH_frac_NoSlip": 0.26688632619439867,
         "HighH_phi_gt60": 0.5477759472817133
       },
       {
         "case": "chi_HEDE = 0.45",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08006666666666666,
         "LowH_frac_IG_slip": 0.7818484596169858,
+        "LowH_frac_TG_slip": 0.19233971690258117,
         "LowH_frac_NoSlip": 0.025811823480432972,
         "LowH_dt_IGS_um": 0.4137239469519322,
+        "HighH_crack_prob": 0.08066666666666666,
         "HighH_frac_IG_slip": 0.6628099173553719,
+        "HighH_frac_TG_slip": 0.02066115702479339,
         "HighH_frac_NoSlip": 0.3165289256198347,
         "HighH_phi_gt60": 0.5694214876033058
       },
       {
         "case": "chi_HEDE = 0.55",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08126666666666667,
         "LowH_frac_IG_slip": 0.8777686628383922,
+        "LowH_frac_TG_slip": 0.07793273174733388,
         "LowH_frac_NoSlip": 0.044298605414273995,
         "LowH_dt_IGS_um": 0.3722981253686649,
+        "HighH_crack_prob": 0.08026666666666667,
         "HighH_frac_IG_slip": 0.3862126245847176,
+        "HighH_frac_TG_slip": 0.0,
         "HighH_frac_NoSlip": 0.6137873754152824,
         "HighH_phi_gt60": 0.7300664451827242
       },
       {
         "case": "h_SB = 40 nm",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08193333333333333,
         "LowH_frac_IG_slip": 0.806346623270952,
+        "LowH_frac_TG_slip": 0.17656631407648496,
         "LowH_frac_NoSlip": 0.01708706265256306,
         "LowH_dt_IGS_um": 0.27476957034602223,
+        "HighH_crack_prob": 0.0806,
         "HighH_frac_IG_slip": 0.6162117452440034,
+        "HighH_frac_TG_slip": 0.008271298593879239,
         "HighH_frac_NoSlip": 0.37551695616211744,
         "HighH_phi_gt60": 0.6120760959470637
       },
       {
         "case": "h_SB = 80 nm",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.08013333333333333,
         "LowH_frac_IG_slip": 0.8344425956738769,
+        "LowH_frac_TG_slip": 0.11064891846921797,
         "LowH_frac_NoSlip": 0.05490848585690516,
         "LowH_dt_IGS_um": 0.49623961643347814,
+        "HighH_crack_prob": 0.08153333333333333,
         "HighH_frac_IG_slip": 0.5151267375306623,
+        "HighH_frac_TG_slip": 0.001635322976287817,
         "HighH_frac_NoSlip": 0.4832379394930499,
         "HighH_phi_gt60": 0.6647587898609976
       },
       {
         "case": "Shielding OFF (eta_sh = 0.00)",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.0802,
         "LowH_frac_IG_slip": 0.9251870324189526,
+        "LowH_frac_TG_slip": 0.04821280133000831,
         "LowH_frac_NoSlip": 0.02660016625103907,
         "LowH_dt_IGS_um": 0.31165376930296695,
+        "HighH_crack_prob": 0.08046666666666667,
         "HighH_frac_IG_slip": 0.6205468102734052,
+        "HighH_frac_TG_slip": 0.0,
         "HighH_frac_NoSlip": 0.37945318972659486,
         "HighH_phi_gt60": 0.6139188069594035
       },
       {
         "case": "Shielding MAX (eta_sh = 0.35)",
         "group": "oat_fixed_flaw_sc0",
+        "LowH_crack_prob": 0.0802,
         "LowH_frac_IG_slip": 0.7464671654197839,
+        "LowH_frac_TG_slip": 0.2202826267664173,
         "LowH_frac_NoSlip": 0.03325020781379884,
         "LowH_dt_IGS_um": 0.4367439310846909,
+        "HighH_crack_prob": 0.0808,
         "HighH_frac_IG_slip": 0.5528052805280528,
+        "HighH_frac_TG_slip": 0.004125412541254125,
         "HighH_frac_NoSlip": 0.4430693069306931,
         "HighH_phi_gt60": 0.6452145214521452
       },
       {
         "case": "rho_flaw_eff = 200 nm",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08066666666666666,
         "LowH_frac_IG_slip": 0.8,
+        "LowH_frac_TG_slip": 0.11322314049586776,
         "LowH_frac_NoSlip": 0.08677685950413223,
         "LowH_dt_IGS_um": 0.39252160608848297,
+        "HighH_crack_prob": 0.0814,
         "HighH_frac_IG_slip": 0.27927927927927926,
+        "HighH_frac_TG_slip": 0.000819000819000819,
         "HighH_frac_NoSlip": 0.7199017199017199,
         "HighH_phi_gt60": 0.7903357903357904
       },
       {
         "case": "rho_flaw_eff = 350 nm",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08033333333333334,
         "LowH_frac_IG_slip": 0.862240663900415,
+        "LowH_frac_TG_slip": 0.13112033195020747,
         "LowH_frac_NoSlip": 0.006639004149377593,
         "LowH_dt_IGS_um": 0.39458203327281655,
+        "HighH_crack_prob": 0.08013333333333333,
         "HighH_frac_IG_slip": 0.778702163061564,
+        "HighH_frac_TG_slip": 0.0066555740432612314,
         "HighH_frac_NoSlip": 0.2146422628951747,
         "HighH_phi_gt60": 0.5207986688851913
       },
       {
         "case": "a_flaw_med = 2.0 um",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.0806,
         "LowH_frac_IG_slip": 0.8593879239040529,
+        "LowH_frac_TG_slip": 0.130686517783292,
         "LowH_frac_NoSlip": 0.009925558312655087,
         "LowH_dt_IGS_um": 0.39458203327281655,
+        "HighH_crack_prob": 0.08086666666666667,
         "HighH_frac_IG_slip": 0.7345424567188789,
+        "HighH_frac_TG_slip": 0.006595218466611707,
         "HighH_frac_NoSlip": 0.2588623248145095,
         "HighH_phi_gt60": 0.5482275350370981
       },
       {
         "case": "a_flaw_med = 3.0 um",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08033333333333334,
         "LowH_frac_IG_slip": 0.8224066390041493,
+        "LowH_frac_TG_slip": 0.11618257261410789,
         "LowH_frac_NoSlip": 0.061410788381742736,
         "LowH_dt_IGS_um": 0.3926048600223539,
+        "HighH_crack_prob": 0.08026666666666667,
         "HighH_frac_IG_slip": 0.3729235880398671,
+        "HighH_frac_TG_slip": 0.0016611295681063123,
         "HighH_frac_NoSlip": 0.6254152823920266,
         "HighH_phi_gt60": 0.7383720930232558
       },
       {
         "case": "sigma_c0_GB = 14.0 GPa",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08013333333333333,
         "LowH_frac_IG_slip": 0.8960066555740432,
+        "LowH_frac_TG_slip": 0.03993344425956739,
         "LowH_frac_NoSlip": 0.06405990016638935,
         "LowH_dt_IGS_um": 0.34835627561555027,
+        "HighH_crack_prob": 0.08006666666666666,
         "HighH_frac_IG_slip": 0.35387177352206495,
+        "HighH_frac_TG_slip": 0.0,
         "HighH_frac_NoSlip": 0.6461282264779351,
         "HighH_phi_gt60": 0.7493755203996669
       },
       {
         "case": "sigma_c0_GB = 17.0 GPa",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08006666666666666,
         "LowH_frac_IG_slip": 0.7352206494587843,
+        "LowH_frac_TG_slip": 0.2497918401332223,
         "LowH_frac_NoSlip": 0.01498751040799334,
         "LowH_dt_IGS_um": 0.42953731824439956,
+        "HighH_crack_prob": 0.08106666666666666,
         "HighH_frac_IG_slip": 0.6800986842105263,
+        "HighH_frac_TG_slip": 0.02631578947368421,
         "HighH_frac_NoSlip": 0.2935855263157895,
         "HighH_phi_gt60": 0.553453947368421
       },
       {
         "case": "E_b_GB = 0.19 eV",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.0802,
         "LowH_frac_IG_slip": 0.7090606816292602,
+        "LowH_frac_TG_slip": 0.27680798004987534,
         "LowH_frac_NoSlip": 0.014131338320864505,
         "LowH_dt_IGS_um": 0.44245398659227864,
+        "HighH_crack_prob": 0.08046666666666667,
         "HighH_frac_IG_slip": 0.6810273405136703,
+        "HighH_frac_TG_slip": 0.009942004971002486,
         "HighH_frac_NoSlip": 0.30903065451532724,
         "HighH_phi_gt60": 0.5666942833471417
       },
       {
         "case": "E_b_GB = 0.23 eV",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08106666666666666,
         "LowH_frac_IG_slip": 0.8955592105263158,
+        "LowH_frac_TG_slip": 0.03782894736842105,
         "LowH_frac_NoSlip": 0.06661184210526316,
         "LowH_dt_IGS_um": 0.3415343376624319,
+        "HighH_crack_prob": 0.08206666666666666,
         "HighH_frac_IG_slip": 0.4760357432981316,
+        "HighH_frac_TG_slip": 0.0016246953696181965,
         "HighH_frac_NoSlip": 0.5223395613322502,
         "HighH_phi_gt60": 0.6904955320877335
       },
       {
         "case": "slip_conc_factor = 0.10",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.0804,
         "LowH_frac_IG_slip": 0.8490878938640133,
+        "LowH_frac_TG_slip": 0.10199004975124377,
         "LowH_frac_NoSlip": 0.04892205638474295,
         "LowH_dt_IGS_um": 0.38155470532664965,
+        "HighH_crack_prob": 0.0814,
         "HighH_frac_IG_slip": 0.502047502047502,
+        "HighH_frac_TG_slip": 0.001638001638001638,
         "HighH_frac_NoSlip": 0.4963144963144963,
         "HighH_phi_gt60": 0.6699426699426699
       },
       {
         "case": "slip_conc_factor = 0.18",
         "group": "oat_flaw_and_gb",
+        "LowH_crack_prob": 0.08033333333333334,
         "LowH_frac_IG_slip": 0.8348547717842324,
+        "LowH_frac_TG_slip": 0.14107883817427386,
         "LowH_frac_NoSlip": 0.024066390041493777,
         "LowH_dt_IGS_um": 0.4008032354327405,
+        "HighH_crack_prob": 0.08066666666666666,
         "HighH_frac_IG_slip": 0.5975206611570248,
+        "HighH_frac_TG_slip": 0.0049586776859504135,
         "HighH_frac_NoSlip": 0.3975206611570248,
         "HighH_phi_gt60": 0.6239669421487604
       },
       {
+        "case": "f_crack_fail = 4.0% (measured FOV lower bound)",
+        "group": "oat_cutoff_measured",
+        "LowH_crack_prob": 0.04033333333333333,
+        "LowH_frac_IG_slip": 0.9090909090909091,
+        "LowH_frac_TG_slip": 0.05289256198347107,
+        "LowH_frac_NoSlip": 0.03801652892561983,
+        "LowH_dt_IGS_um": 0.36756881864850244,
+        "HighH_crack_prob": 0.0404,
+        "HighH_frac_IG_slip": 0.24917491749174916,
+        "HighH_frac_TG_slip": 0.0,
+        "HighH_frac_NoSlip": 0.7508250825082509,
+        "HighH_phi_gt60": 0.8201320132013201
+      },
+      {
+        "case": "f_crack_fail = 12.0% (measured FOV upper bound)",
+        "group": "oat_cutoff_measured",
+        "LowH_crack_prob": 0.12033333333333333,
+        "LowH_frac_IG_slip": 0.7534626038781164,
+        "LowH_frac_TG_slip": 0.21052631578947367,
+        "LowH_frac_NoSlip": 0.036011080332409975,
+        "LowH_dt_IGS_um": 0.4106060605936342,
+        "HighH_crack_prob": 0.12086666666666666,
+        "HighH_frac_IG_slip": 0.6685052399338114,
+        "HighH_frac_TG_slip": 0.009928295642581356,
+        "HighH_frac_NoSlip": 0.32156646442360726,
+        "HighH_phi_gt60": 0.5912851627137341
+      },
+      {
+        "case": "f_crack_fail = 0.5% (earliest cracked GBs)",
+        "group": "oat_cutoff_wide",
+        "LowH_crack_prob": 0.005266666666666667,
+        "LowH_frac_IG_slip": 0.8227848101265823,
+        "LowH_frac_TG_slip": 0.0,
+        "LowH_frac_NoSlip": 0.17721518987341772,
+        "LowH_dt_IGS_um": 0.3157333266492366,
+        "HighH_crack_prob": 0.010466666666666668,
+        "HighH_frac_IG_slip": 0.0,
+        "HighH_frac_TG_slip": 0.0,
+        "HighH_frac_NoSlip": 1.0,
+        "HighH_phi_gt60": 1.0
+      },
+      {
+        "case": "f_crack_fail = 2.0% (early cumulative)",
+        "group": "oat_cutoff_wide",
+        "LowH_crack_prob": 0.0208,
+        "LowH_frac_IG_slip": 0.9230769230769231,
+        "LowH_frac_TG_slip": 0.01282051282051282,
+        "LowH_frac_NoSlip": 0.0641025641025641,
+        "LowH_dt_IGS_um": 0.3526562033183037,
+        "HighH_crack_prob": 0.020133333333333333,
+        "HighH_frac_IG_slip": 0.0,
+        "HighH_frac_TG_slip": 0.0,
+        "HighH_frac_NoSlip": 1.0,
+        "HighH_phi_gt60": 0.9801324503311258
+      },
+      {
+        "case": "f_crack_fail = 24.0% (high-damage cumulative)",
+        "group": "oat_cutoff_wide",
+        "LowH_crack_prob": 0.12406666666666667,
+        "LowH_frac_IG_slip": 0.7426114991939817,
+        "LowH_frac_TG_slip": 0.22031166039763567,
+        "LowH_frac_NoSlip": 0.03707684040838259,
+        "LowH_dt_IGS_um": 0.4110782652944216,
+        "HighH_crack_prob": 0.24006666666666668,
+        "HighH_frac_IG_slip": 0.6387114690363788,
+        "HighH_frac_TG_slip": 0.1238544848653152,
+        "HighH_frac_NoSlip": 0.23743404609830604,
+        "HighH_phi_gt60": 0.537628436545404
+      },
+      {
+        "case": "tau_f_pdz = 210 MPa (half friction drop)",
+        "group": "oat_friction_drop",
+        "LowH_crack_prob": 0.0726,
+        "LowH_frac_IG_slip": 0.7456382001836547,
+        "LowH_frac_TG_slip": 0.1891643709825528,
+        "LowH_frac_NoSlip": 0.06519742883379247,
+        "LowH_dt_IGS_um": 0.46181933917013174,
+        "HighH_crack_prob": 0.0804,
+        "HighH_frac_IG_slip": 0.494195688225539,
+        "HighH_frac_TG_slip": 0.01824212271973466,
+        "HighH_frac_NoSlip": 0.48756218905472637,
+        "HighH_phi_gt60": 0.6691542288557214
+      },
+      {
+        "case": "tau_f_pdz = 310 MPa (no H friction drop)",
+        "group": "oat_friction_drop",
+        "LowH_crack_prob": 0.029533333333333335,
+        "LowH_frac_IG_slip": 0.6252821670428894,
+        "LowH_frac_TG_slip": 0.21218961625282168,
+        "LowH_frac_NoSlip": 0.16252821670428894,
+        "LowH_dt_IGS_um": 0.49722971327631155,
+        "HighH_crack_prob": 0.08146666666666667,
+        "HighH_frac_IG_slip": 0.38707037643207853,
+        "HighH_frac_TG_slip": 0.057283142389525366,
+        "HighH_frac_NoSlip": 0.5556464811783961,
+        "HighH_phi_gt60": 0.6963993453355155
+      },
+      {
         "case": "Joint benign (rho=350 nm, sigma_c0=17.0 GPa)",
         "group": "joint_two_param",
+        "LowH_crack_prob": 0.08053333333333333,
         "LowH_frac_IG_slip": 0.7442052980132451,
+        "LowH_frac_TG_slip": 0.2541390728476821,
         "LowH_frac_NoSlip": 0.0016556291390728477,
         "LowH_dt_IGS_um": 0.4300743633600198,
+        "HighH_crack_prob": 0.0816,
         "HighH_frac_IG_slip": 0.8308823529411765,
+        "HighH_frac_TG_slip": 0.04656862745098039,
         "HighH_frac_NoSlip": 0.12254901960784313,
         "HighH_phi_gt60": 0.46486928104575165
       },
       {
         "case": "Joint severe (rho=200 nm, sigma_c0=14.0 GPa)",
         "group": "joint_two_param",
+        "LowH_crack_prob": 0.08013333333333333,
         "LowH_frac_IG_slip": 0.8078202995008319,
+        "LowH_frac_TG_slip": 0.026622296173044926,
         "LowH_frac_NoSlip": 0.16555740432612312,
         "LowH_dt_IGS_um": 0.34489128349410014,
+        "HighH_crack_prob": 0.08006666666666666,
         "HighH_frac_IG_slip": 0.0324729392173189,
+        "HighH_frac_TG_slip": 0.0,
         "HighH_frac_NoSlip": 0.9675270607826811,
         "HighH_phi_gt60": 0.9250624479600333
       }
@@ -1813,6 +4127,14 @@
       "oat_expanded_all_10_params_range": [
         0.2146422628951747,
         0.7199017199017199
+      ],
+      "oat_12_params_measured_fov_cutoff_range": [
+        0.2146422628951747,
+        0.7508250825082509
+      ],
+      "oat_12_params_wide_cutoff_range": [
+        0.2146422628951747,
+        1.0
       ],
       "joint_rho_and_sigma_c0_range": [
         0.12254901960784313,
@@ -2269,6 +4591,894 @@
         0.08642,
         0.48259,
         0.13625
+      ]
+    },
+    "sensitivity_alloy725_lhs_12d_measured_fov": {
+      "M_lhs": 128,
+      "N_MC_per_draw": 5000,
+      "seed": 2026,
+      "f_crack_bounds": [
+        0.04,
+        0.12
+      ],
+      "linear_R2": 0.9031588989267141,
+      "low_H_NoSlip_summary": {
+        "median": 0.07905497501135847,
+        "iqr": [
+          0.03487743330930065,
+          0.13501211841421895
+        ],
+        "p05_p95": [
+          0.012836543439991717,
+          0.30110418749847573
+        ],
+        "min_max": [
+          0.0,
+          0.6693877551020408
+        ]
+      },
+      "high_H_NoSlip_summary": {
+        "median": 0.42244996382927413,
+        "iqr": [
+          0.28063063063063065,
+          0.6132915301922148
+        ],
+        "p05_p95": [
+          0.1539529039544126,
+          0.9909030129186706
+        ],
+        "min_max": [
+          0.075,
+          1.0
+        ]
+      },
+      "monotonic_rise_count": 128,
+      "monotonic_rise_fraction": 1.0,
+      "delta_High_minus_Low_summary": {
+        "median": 0.3239690968461455,
+        "min_max": [
+          0.075,
+          0.7978723404255319
+        ]
+      },
+      "variance_decomposition": [
+        {
+          "param": "rho_eff_nm",
+          "label": "Flaw root radius rho_eff (200-350 nm)",
+          "bounds": [
+            200.0,
+            350.0
+          ],
+          "variance_share_pct": 31.466891813385423,
+          "std_beta": -0.5475656172716409,
+          "spearman_rho": -0.41427320657655803
+        },
+        {
+          "param": "a_flaw_med_um",
+          "label": "Median flaw size a_flaw,med (2.0-3.0 um)",
+          "bounds": [
+            2.0,
+            3.0
+          ],
+          "variance_share_pct": 15.283175825848454,
+          "std_beta": 0.38160675290491247,
+          "spearman_rho": 0.4838251874687919
+        },
+        {
+          "param": "sigma_c0_GPa",
+          "label": "Clean GB strength sigma_c0 (14-17 GPa)",
+          "bounds": [
+            14.0,
+            17.0
+          ],
+          "variance_share_pct": 14.921427585812769,
+          "std_beta": -0.3770634478914616,
+          "spearman_rho": -0.28343834240516236
+        },
+        {
+          "param": "f_crack_fail",
+          "label": "Cracked-GB cutoff f_crack (4.0-12%)",
+          "bounds": [
+            0.04,
+            0.12
+          ],
+          "variance_share_pct": 12.29088027738459,
+          "std_beta": -0.34221633887729597,
+          "spearman_rho": -0.3045259719582216
+        },
+        {
+          "param": "chi_HEDE",
+          "label": "HEDE slope chi_HEDE (0.45-0.55)",
+          "bounds": [
+            0.45,
+            0.55
+          ],
+          "variance_share_pct": 8.56131907808446,
+          "std_beta": 0.2856140636513219,
+          "spearman_rho": 0.33284119340422896
+        },
+        {
+          "param": "N_T_precip_appm",
+          "label": "gamma'' trap density N_T (2000-4000 appm)",
+          "bounds": [
+            2000.0,
+            4000.0
+          ],
+          "variance_share_pct": 6.670017977056704,
+          "std_beta": -0.25209994378391876,
+          "spearman_rho": -0.16693276572382376
+        },
+        {
+          "param": "E_b_GB_eV",
+          "label": "GB seg. energy E_b^GB (0.19-0.23 eV)",
+          "bounds": [
+            0.19,
+            0.23
+          ],
+          "variance_share_pct": 4.294868724685394,
+          "std_beta": 0.20229455508876149,
+          "spearman_rho": 0.22474205574960512
+        },
+        {
+          "param": "tau_f_pdz_MPa",
+          "label": "Channel friction tau_f^PDZ (110-310 MPa)",
+          "bounds": [
+            110.0,
+            310.0
+          ],
+          "variance_share_pct": 3.3931011357447223,
+          "std_beta": 0.179807436297749,
+          "spearman_rho": 0.26566407445623375
+        },
+        {
+          "param": "h_SB_nm",
+          "label": "Slip-band width h_SB (40-80 nm)",
+          "bounds": [
+            40.0,
+            80.0
+          ],
+          "variance_share_pct": 2.1480976076081473,
+          "std_beta": 0.14306593988027408,
+          "spearman_rho": 0.19725088278545413
+        },
+        {
+          "param": "eta_sh",
+          "label": "Elastic shielding eta_sh (0.00-0.35)",
+          "bounds": [
+            0.0,
+            0.35
+          ],
+          "variance_share_pct": 0.4881637476678504,
+          "std_beta": 0.0682011988525939,
+          "spearman_rho": 0.06910562129789502
+        },
+        {
+          "param": "lambda_SB",
+          "label": "Shear conc. lambda_SB (0.10-0.18)",
+          "bounds": [
+            0.1,
+            0.18
+          ],
+          "variance_share_pct": 0.481790685308653,
+          "std_beta": -0.0677545470466375,
+          "spearman_rho": -0.05237285906909037
+        },
+        {
+          "param": "f_eq",
+          "label": "PDE enrichment f_eq (0.4409-0.5654)",
+          "bounds": [
+            0.4409167338805203,
+            0.5653643351138652
+          ],
+          "variance_share_pct": 0.0002655414128199456,
+          "std_beta": -0.0015906527381972235,
+          "spearman_rho": 0.05051874998491366
+        }
+      ],
+      "flaw_plus_sigma_c0_variance_share_pct": 61.67149522504664,
+      "samples_low_H_NoSlip": [
+        0.01446,
+        0.00217,
+        0.03866,
+        0.07746,
+        0.20213,
+        0.0364,
+        0.0404,
+        0.02092,
+        0.0,
+        0.01587,
+        0.66939,
+        0.02703,
+        0.0,
+        0.09877,
+        0.08401,
+        0.0916,
+        0.0237,
+        0.03425,
+        0.06349,
+        0.02787,
+        0.01558,
+        0.04975,
+        0.05048,
+        0.26471,
+        0.15633,
+        0.37549,
+        0.12644,
+        0.08559,
+        0.03333,
+        0.01087,
+        0.04914,
+        0.02247,
+        0.01875,
+        0.03509,
+        0.02715,
+        0.01818,
+        0.16667,
+        0.02933,
+        0.30032,
+        0.1068,
+        0.06989,
+        0.03571,
+        0.08571,
+        0.06918,
+        0.09234,
+        0.11525,
+        0.20404,
+        0.03806,
+        0.18926,
+        0.04237,
+        0.08824,
+        0.10046,
+        0.12057,
+        0.4977,
+        0.40923,
+        0.24294,
+        0.03704,
+        0.02204,
+        0.07018,
+        0.01618,
+        0.22689,
+        0.10429,
+        0.24528,
+        0.19298,
+        0.08897,
+        0.02133,
+        0.11751,
+        0.07606,
+        0.01201,
+        0.27148,
+        0.03156,
+        0.03979,
+        0.09541,
+        0.05351,
+        0.01437,
+        0.11628,
+        0.03629,
+        0.04478,
+        0.0201,
+        0.30153,
+        0.29874,
+        0.00954,
+        0.12113,
+        0.3381,
+        0.08065,
+        0.22581,
+        0.07672,
+        0.01878,
+        0.09121,
+        0.09868,
+        0.12141,
+        0.11556,
+        0.2,
+        0.26901,
+        0.0963,
+        0.22034,
+        0.19941,
+        0.18399,
+        0.2,
+        0.04021,
+        0.01952,
+        0.16791,
+        0.21429,
+        0.04878,
+        0.03562,
+        0.1046,
+        0.06098,
+        0.1,
+        0.02479,
+        0.16883,
+        0.02985,
+        0.45,
+        0.02,
+        0.09434,
+        0.12575,
+        0.10417,
+        0.03865,
+        0.05474,
+        0.09339,
+        0.072,
+        0.22785,
+        0.08734,
+        0.03756,
+        0.05788,
+        0.17786,
+        0.04667,
+        0.12791,
+        0.0067
+      ],
+      "samples_high_H_NoSlip": [
+        0.19809,
+        0.17279,
+        0.17863,
+        0.41882,
+        1.0,
+        0.3564,
+        0.38593,
+        0.54812,
+        0.17288,
+        0.1142,
+        1.0,
+        0.31633,
+        0.075,
+        0.65503,
+        0.42191,
+        0.87121,
+        0.15639,
+        0.26691,
+        0.24084,
+        0.25085,
+        0.25466,
+        0.42299,
+        0.32524,
+        0.41848,
+        0.61233,
+        1.0,
+        0.57323,
+        0.59574,
+        0.46698,
+        0.36831,
+        0.36473,
+        0.25556,
+        0.19444,
+        0.41667,
+        0.27928,
+        0.45878,
+        0.67584,
+        0.22394,
+        0.55992,
+        0.5332,
+        0.41581,
+        0.31047,
+        0.40594,
+        0.23529,
+        0.34915,
+        0.55724,
+        0.59656,
+        0.21813,
+        0.65882,
+        0.31367,
+        0.63745,
+        0.41818,
+        0.45775,
+        1.0,
+        0.98551,
+        0.99157,
+        0.3227,
+        0.21138,
+        0.30216,
+        0.22671,
+        0.47723,
+        0.85498,
+        0.54219,
+        0.50833,
+        0.52783,
+        0.31865,
+        0.57589,
+        0.46045,
+        0.19907,
+        0.63507,
+        0.27593,
+        0.27296,
+        0.41509,
+        0.63487,
+        0.25,
+        0.38516,
+        0.45161,
+        0.1954,
+        0.15264,
+        0.60146,
+        0.98995,
+        0.08456,
+        0.81282,
+        0.76215,
+        0.5743,
+        0.52766,
+        0.61619,
+        0.34649,
+        0.35021,
+        0.71429,
+        0.77814,
+        0.46136,
+        0.71705,
+        1.0,
+        0.40838,
+        0.99142,
+        0.75221,
+        0.44706,
+        0.5614,
+        0.3045,
+        0.13548,
+        0.61742,
+        0.53115,
+        0.43478,
+        0.28108,
+        0.72803,
+        0.26527,
+        0.45203,
+        0.33891,
+        0.93851,
+        0.16449,
+        0.79498,
+        0.11811,
+        0.64904,
+        0.66071,
+        0.77622,
+        0.38132,
+        0.33085,
+        0.48047,
+        0.36222,
+        0.6121,
+        0.34337,
+        0.54091,
+        0.20149,
+        0.64374,
+        0.46446,
+        0.36432,
+        0.08966
+      ]
+    },
+    "sensitivity_alloy725_lhs_12d_wide_cutoff": {
+      "M_lhs": 128,
+      "N_MC_per_draw": 5000,
+      "seed": 2026,
+      "f_crack_bounds": [
+        0.005,
+        0.24
+      ],
+      "linear_R2": 0.7840169461479496,
+      "low_H_NoSlip_summary": {
+        "median": 0.08486256291134339,
+        "iqr": [
+          0.036339421613394214,
+          0.16666666666666666
+        ],
+        "p05_p95": [
+          0.014551179421496424,
+          0.36921052631578904
+        ],
+        "min_max": [
+          0.0,
+          0.9305555555555556
+        ]
+      },
+      "high_H_NoSlip_summary": {
+        "median": 0.3703181077540762,
+        "iqr": [
+          0.2365849779622253,
+          0.5910742145675916
+        ],
+        "p05_p95": [
+          0.13147341545802485,
+          1.0
+        ],
+        "min_max": [
+          0.075,
+          1.0
+        ]
+      },
+      "monotonic_rise_count": 128,
+      "monotonic_rise_fraction": 1.0,
+      "delta_High_minus_Low_summary": {
+        "median": 0.2321580887698146,
+        "min_max": [
+          0.06059436128930071,
+          0.8983050847457628
+        ]
+      },
+      "variance_decomposition": [
+        {
+          "param": "f_crack_fail",
+          "label": "Cracked-GB cutoff f_crack (0.5-24%)",
+          "bounds": [
+            0.005,
+            0.24
+          ],
+          "variance_share_pct": 49.414865040103756,
+          "std_beta": -0.6259707948404668,
+          "spearman_rho": -0.5395742609864613
+        },
+        {
+          "param": "rho_eff_nm",
+          "label": "Flaw root radius rho_eff (200-350 nm)",
+          "bounds": [
+            200.0,
+            350.0
+          ],
+          "variance_share_pct": 14.968887963758817,
+          "std_beta": -0.34452443841858543,
+          "spearman_rho": -0.3259644002023513
+        },
+        {
+          "param": "a_flaw_med_um",
+          "label": "Median flaw size a_flaw,med (2.0-3.0 um)",
+          "bounds": [
+            2.0,
+            3.0
+          ],
+          "variance_share_pct": 9.884880539455102,
+          "std_beta": 0.27996966466697276,
+          "spearman_rho": 0.38808338643460905
+        },
+        {
+          "param": "sigma_c0_GPa",
+          "label": "Clean GB strength sigma_c0 (14-17 GPa)",
+          "bounds": [
+            14.0,
+            17.0
+          ],
+          "variance_share_pct": 9.415927844546044,
+          "std_beta": -0.2732478952834931,
+          "spearman_rho": -0.2315037007179506
+        },
+        {
+          "param": "chi_HEDE",
+          "label": "HEDE slope chi_HEDE (0.45-0.55)",
+          "bounds": [
+            0.45,
+            0.55
+          ],
+          "variance_share_pct": 4.955443857785414,
+          "std_beta": 0.19822870538940787,
+          "spearman_rho": 0.23632347462207523
+        },
+        {
+          "param": "tau_f_pdz_MPa",
+          "label": "Channel friction tau_f^PDZ (110-310 MPa)",
+          "bounds": [
+            110.0,
+            310.0
+          ],
+          "variance_share_pct": 4.089646765847925,
+          "std_beta": 0.18008111199223856,
+          "spearman_rho": 0.3345220747708388
+        },
+        {
+          "param": "N_T_precip_appm",
+          "label": "gamma'' trap density N_T (2000-4000 appm)",
+          "bounds": [
+            2000.0,
+            4000.0
+          ],
+          "variance_share_pct": 2.610370969110914,
+          "std_beta": -0.14387203282755845,
+          "spearman_rho": -0.08215367585747908
+        },
+        {
+          "param": "E_b_GB_eV",
+          "label": "GB seg. energy E_b^GB (0.19-0.23 eV)",
+          "bounds": [
+            0.19,
+            0.23
+          ],
+          "variance_share_pct": 1.7423946573345541,
+          "std_beta": 0.1175434761022186,
+          "spearman_rho": 0.17282495690419514
+        },
+        {
+          "param": "eta_sh",
+          "label": "Elastic shielding eta_sh (0.00-0.35)",
+          "bounds": [
+            0.0,
+            0.35
+          ],
+          "variance_share_pct": 1.149641480385189,
+          "std_beta": 0.0954786955980842,
+          "spearman_rho": 0.11332765291432349
+        },
+        {
+          "param": "h_SB_nm",
+          "label": "Slip-band width h_SB (40-80 nm)",
+          "bounds": [
+            40.0,
+            80.0
+          ],
+          "variance_share_pct": 1.0271645643309482,
+          "std_beta": 0.09024959855642796,
+          "spearman_rho": 0.16441038726160215
+        },
+        {
+          "param": "lambda_SB",
+          "label": "Shear conc. lambda_SB (0.10-0.18)",
+          "bounds": [
+            0.1,
+            0.18
+          ],
+          "variance_share_pct": 0.522326137248912,
+          "std_beta": -0.06435705224081871,
+          "spearman_rho": 0.029645616448291816
+        },
+        {
+          "param": "f_eq",
+          "label": "PDE enrichment f_eq (0.4409-0.5654)",
+          "bounds": [
+            0.4409167338805203,
+            0.5653643351138652
+          ],
+          "variance_share_pct": 0.2184501800924151,
+          "std_beta": -0.04161994175340904,
+          "spearman_rho": -0.0036634861028976176
+        }
+      ],
+      "flaw_plus_sigma_c0_variance_share_pct": 34.26969634775996,
+      "samples_low_H_NoSlip": [
+        0.01685,
+        0.00455,
+        0.03866,
+        0.07746,
+        0.20623,
+        0.04888,
+        0.0404,
+        0.03226,
+        0.0,
+        0.01441,
+        0.88356,
+        0.02632,
+        0.0,
+        0.10698,
+        0.08401,
+        0.10952,
+        0.0237,
+        0.03425,
+        0.0646,
+        0.02837,
+        0.01852,
+        0.04975,
+        0.04405,
+        0.26471,
+        0.15633,
+        0.40884,
+        0.12644,
+        0.20482,
+        0.125,
+        0.01951,
+        0.05763,
+        0.02123,
+        0.01902,
+        0.05607,
+        0.0277,
+        0.02075,
+        0.16667,
+        0.02933,
+        0.30032,
+        0.1068,
+        0.06989,
+        0.04091,
+        0.08571,
+        0.06918,
+        0.09234,
+        0.12144,
+        0.20404,
+        0.03806,
+        0.18926,
+        0.04237,
+        0.07097,
+        0.10046,
+        0.12755,
+        0.93056,
+        0.40923,
+        0.23061,
+        0.03704,
+        0.03171,
+        0.07018,
+        0.01497,
+        0.22689,
+        0.09045,
+        0.24528,
+        0.19298,
+        0.08929,
+        0.01481,
+        0.11751,
+        0.07606,
+        0.01201,
+        0.27148,
+        0.03425,
+        0.03154,
+        0.09541,
+        0.05329,
+        0.01575,
+        0.11628,
+        0.03836,
+        0.04478,
+        0.0201,
+        0.30153,
+        0.29874,
+        0.01932,
+        0.11789,
+        0.3381,
+        0.06548,
+        0.22581,
+        0.07672,
+        0.01042,
+        0.09121,
+        0.10079,
+        0.11207,
+        0.11556,
+        0.2,
+        0.44118,
+        0.0963,
+        0.38596,
+        0.18415,
+        0.18374,
+        0.2,
+        0.04749,
+        0.02264,
+        0.1831,
+        0.21429,
+        0.16667,
+        0.03722,
+        0.15493,
+        0.06098,
+        0.1,
+        0.02206,
+        0.16035,
+        0.02985,
+        0.45,
+        0.02,
+        0.29545,
+        0.13827,
+        0.11029,
+        0.04348,
+        0.05474,
+        0.09796,
+        0.072,
+        0.22785,
+        0.08734,
+        0.10169,
+        0.05788,
+        0.17786,
+        0.04762,
+        0.12791,
+        0.0067
+      ],
+      "samples_high_H_NoSlip": [
+        0.14132,
+        0.11494,
+        0.19544,
+        0.32735,
+        1.0,
+        0.24405,
+        0.2665,
+        0.88618,
+        0.17105,
+        0.10744,
+        1.0,
+        0.30421,
+        0.075,
+        0.4355,
+        0.29377,
+        0.97115,
+        0.12783,
+        0.21758,
+        0.20696,
+        0.26071,
+        0.22338,
+        0.29272,
+        0.23713,
+        0.41848,
+        0.43237,
+        1.0,
+        0.43299,
+        1.0,
+        1.0,
+        0.25128,
+        0.25791,
+        0.20551,
+        0.17473,
+        0.75701,
+        0.20523,
+        0.51639,
+        0.59278,
+        0.20211,
+        0.47619,
+        0.37339,
+        0.41581,
+        0.36245,
+        0.38838,
+        0.24512,
+        0.29776,
+        0.35445,
+        0.42165,
+        0.18381,
+        0.47157,
+        0.25532,
+        0.86076,
+        0.47162,
+        0.3495,
+        1.0,
+        0.84598,
+        0.85714,
+        0.23495,
+        0.17928,
+        0.29102,
+        0.21662,
+        0.41442,
+        0.7275,
+        0.50439,
+        0.49875,
+        0.34414,
+        0.24248,
+        0.3947,
+        0.31839,
+        0.17027,
+        0.47813,
+        0.20738,
+        0.21627,
+        0.38095,
+        0.5905,
+        0.20682,
+        0.3462,
+        0.29091,
+        0.17422,
+        0.15264,
+        0.49781,
+        0.76073,
+        0.07992,
+        0.59758,
+        0.58773,
+        0.78235,
+        0.4443,
+        0.47359,
+        0.69792,
+        0.31873,
+        0.47204,
+        0.69774,
+        0.39385,
+        0.8601,
+        1.0,
+        0.40264,
+        1.0,
+        0.62642,
+        0.34732,
+        0.49074,
+        0.20252,
+        0.09252,
+        0.73934,
+        0.53115,
+        1.0,
+        0.22441,
+        0.98561,
+        0.28264,
+        0.30146,
+        0.46429,
+        0.87755,
+        0.16848,
+        0.60817,
+        0.13824,
+        1.0,
+        0.5619,
+        0.78092,
+        0.48925,
+        0.25687,
+        0.31097,
+        0.26793,
+        0.64751,
+        0.31931,
+        1.0,
+        0.18213,
+        0.40842,
+        0.29876,
+        0.36725,
+        0.09335
       ]
     }
   }

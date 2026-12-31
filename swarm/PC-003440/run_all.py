@@ -19,12 +19,12 @@ Runs:
      Sec. 2.3.3.2, Zhang et al. Acta Mater. 2016) under ONE unified Ni GB cohesive law
      (15.5 GPa, chi=0.50) and ONE unified HESIV law, mapping explicit triaxiality T and
      flaw-size a_flaw thresholds.
-  4. Expanded one-at-a-time (OAT) physical & mesoscale sensitivity sweeps for Alloy 725
-     (including flaw geometry rho_flaw_eff, a_flaw_med, clean GB strength sigma_c0_GB,
-     E_b_GB, slip_conc_factor alongside N_T_precip, chi_HEDE, h_SB, eta_sh, f_eq PDZ),
-     N_MC=40k verification of key OAT extremes, joint two-parameter bounds, and 10D
-     Latin-Hypercube global sensitivity + standardized variance decomposition.
-  5. Generates 5 publication-quality figures and writes full numeric tables to
+  4. Alloy 725 cumulative cracked-boundary cutoff sweep (f_crack_fail = 0.5-24%, measured
+     PMC466962 per-H-level FOV cutoffs, and fixed-strain checks), channel friction-drop
+     analysis (tau_f_pdz = 110-310 MPa), expanded 10- and 12-parameter one-at-a-time (OAT)
+     and joint bounds, N_MC=40k verification of key OAT extremes, and 10D/12D Latin-Hypercube
+     global sensitivity + standardized variance decomposition.
+  5. Generates 6 publication-quality figures and writes full numeric tables to
      results_tables.json.
 
 Repro command:
@@ -73,6 +73,10 @@ from benchmarks import (
     compute_alloy718_conditional_thresholds,
     run_alloy718_945x_polycrystal_mc,
     run_alloy725_lhs_global_sensitivity,
+    run_alloy725_cutoff_sweep,
+    run_alloy725_friction_drop_analysis,
+    run_alloy725_lhs_12d_global_sensitivity,
+    run_alloy725_round2_diagnostics,
 )
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -271,6 +275,29 @@ def run_h_transport_convergence():
     )
     f_eq_725_pdz = float(res_oriani_pdz["f_eq_enrichment_final"])
 
+    # Direct Module-1 -> Module-2 consistency check: feed the ACTUAL polygonized 2D discrete
+    # multi-plane pileup hydrostatic field (M=9, Np=40) directly into h_transport_2d.py!
+    b_eff_d = B_tot / (9 * 40)
+    A_s_d = mu * b_eff_d / (2.0 * np.pi * (1.0 - nu))
+    rm_d = solve_multiplane_pileup(9, 40, tau_eff, A_s_d, h_SB)
+    _, _, _, sh_disc_raw = evaluate_pileup_field(
+        rm_d["x"].ravel(), np.repeat(rm_d["y"], 40), XX, YY, A_s_d, nu, core_reg=0.5 * h_SB
+    )
+    sh_disc = 4.5e9 * np.tanh(sh_disc_raw / 4.5e9)
+    res_disc_pde = solve_transient_h_pileup(
+        sh_disc, xc, yc, dx, dy, D_app_725, theta_L0, 2000.0, 100,
+        V_H=2.0e-6, T=300.0, ramp_mode="linear", sigma_h_cap=10.0e9
+    )
+    discrete_pileup_pde_check = {
+        "M": 9, "Np": 40, "pileup_max_rel_res": rm_d["max_rel_res"],
+        "L_band_um": float(rm_d["L_band"] * 1e6),
+        "probe_sh_GPa": res_disc_pde["peak_sigma_h_GPa"],
+        "theta_tip_appm": float(res_disc_pde["theta_tip_hist"][-1] * 1e6),
+        "equil_ratio": res_disc_pde["equilibration_ratio_final"],
+        "f_eq_enrichment": res_disc_pde["f_eq_enrichment_final"],
+        "ss_exact_rel_err": res_disc_pde["ss_exact_max_rel_err"],
+    }
+
     # Pure Ni 2D transient PDE run (D_lat = 1.54e-14 m^2/s, t_load = 2000 s, Prandtl cap 1.4 GPa, R_dom=12 um)
     xc_ni, _, dx_ni = make_stretched_grid_1d(81, 12.0e-6, stretch=4.2)
     yc_ni, _, dy_ni = make_stretched_grid_1d(81, 12.0e-6, stretch=4.2)
@@ -316,6 +343,50 @@ def run_h_transport_convergence():
     f_eq_718_unif_40 = float((th40_u / 21.7e-6 - 1.0) / (np.exp(psi40) - 1.0))
     f_eq_718_pdz_40 = float((th40_p / 21.7e-6 - 1.0) / (np.exp(psi40) - 1.0))
 
+    # Direct 2D Scharfetter-Gummel PDE verification around a Creager-Paris blunted flaw
+    # (rho_eff = 260 nm, a_flaw = 2.5 & 4.5 um, Prandtl cap 2.5 GPa, probe at +rho_eff/2 = +130 nm)
+    xc_fl, _, dx_fl = make_stretched_grid_1d(81, 12.0e-6, stretch=3.8)
+    yc_fl, _, dy_fl = make_stretched_grid_1d(81, 12.0e-6, stretch=3.8)
+    XX_fl, YY_fl = np.meshgrid(xc_fl, yc_fl, indexing="ij")
+    rho_fl = 260e-9
+    dx_focus = XX_fl + 0.5 * rho_fl
+    r_fl = np.sqrt(dx_focus * dx_focus + YY_fl * YY_fl)
+    th_fl = np.arctan2(YY_fl, dx_focus)
+    probe_fl = np.array([[0.5 * rho_fl, 0.0]])
+    blunted_flaw_pde_check = []
+    for a_um, sig_MPa in [(2.5, 1100.0), (4.5, 950.0)]:
+        K_I_fl = (sig_MPa * 1e6) * np.sqrt(np.pi * a_um * 1e-6)
+        sh_fl_raw = (2.0 * (1.0 + nu) / 3.0) * (K_I_fl / np.sqrt(2.0 * np.pi * np.maximum(r_fl, 0.5 * rho_fl))) * np.cos(0.5 * th_fl)
+        sh_fl_raw = np.where(XX_fl >= 0.0, sh_fl_raw, sh_fl_raw * np.exp(-((XX_fl / (0.5 * rho_fl)) ** 2)))
+        sh_fl = 2.5e9 * np.tanh(sh_fl_raw / 2.5e9)
+        sh_fl_p = float(RegularGridInterpolator((xc_fl, yc_fl), sh_fl)(probe_fl)[0])
+        psi_fl_p = sh_fl_p * 2.0e-6 / (R_GAS * 300.0)
+        times_out = []
+        for t_s in [125.0, 500.0, 1125.0, 2000.0]:
+            res_fl = solve_transient_h_pileup(
+                sh_fl, xc_fl, yc_fl, dx_fl, dy_fl, D_app_725, 1089.4e-6, t_s, 80,
+                V_H=2.0e-6, T=300.0, ramp_mode="linear", sigma_h_cap=10.0e9
+            )
+            th_fl_p = float(RegularGridInterpolator((xc_fl, yc_fl), res_fl["theta_final"])(probe_fl)[0])
+            feq_fl_p = float((th_fl_p / 1089.4e-6 - 1.0) / (np.exp(psi_fl_p) - 1.0))
+            times_out.append({
+                "t_load_s": t_s,
+                "eps_equiv": float(t_s * 4e-5),
+                "ss_exact_rel_err": res_fl["ss_exact_max_rel_err"],
+                "equil_ratio": float(th_fl_p / (1089.4e-6 * np.exp(psi_fl_p))),
+                "f_eq_flaw": feq_fl_p,
+            })
+        blunted_flaw_pde_check.append({
+            "a_flaw_um": a_um,
+            "sigma_app_MPa": sig_MPa,
+            "K_I_MPa_sqrtm": float(K_I_fl * 1e-6),
+            "rho_eff_nm": 260.0,
+            "probe_nm": [130.0, 0.0],
+            "probe_sh_GPa": float(sh_fl_p * 1e-9),
+            "probe_psi": float(psi_fl_p),
+            "time_series": times_out,
+        })
+
     return {
         "spatial_temporal_convergence": spatial_temporal_table,
         "strain_rate_kinetic_crossover": strain_rate_table,
@@ -348,6 +419,8 @@ def run_h_transport_convergence():
             "oriani_pdz_4500_f_eq_at_minus1h": f_eq_718_pdz_40,
             "oriani_pdz_ss_exact_rel_err": res_718_pdz["ss_exact_max_rel_err"],
         },
+        "blunted_flaw_2d_pde_check": blunted_flaw_pde_check,
+        "discrete_polygonized_pileup_2d_pde_check": discrete_pileup_pde_check,
         "coupled_f_eq_725_uniform": f_eq_725_uniform,
         "coupled_f_eq_725_pdz": f_eq_725_pdz,
         "coupled_f_eq_pure_ni": f_eq_Ni_pde,
@@ -357,7 +430,7 @@ def run_h_transport_convergence():
     }
 
 
-def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
+def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni, sr_curve):
     print(f"[3/5] Running polycrystal MC convergence & benchmarks (coupled PDE f_eq_725={f_eq_725:.4f}, f_eq_Ni={f_eq_Ni:.4f})...")
     mc_conv_725 = []
     for n_mc in [2000, 10000, 40000, 80000]:
@@ -416,56 +489,77 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
     thresholds_718 = compute_alloy718_conditional_thresholds(f_eq_725=f_eq_725)
     poly_mc_718_945 = run_alloy718_945x_polycrystal_mc(f_eq_725=f_eq_725, N_MC=20000)
 
-    print("[4/5] Running expanded one-at-a-time (OAT) & joint sensitivity sweeps (Alloy 725)...")
+    print("[3b/5] Running Alloy 725 cumulative cutoff sweep, friction-drop & self-consistency diagnostics...")
+    cutoff_analysis = run_alloy725_cutoff_sweep(f_eq=f_eq_725, N_MC=40000, seed=42)
+    friction_analysis = run_alloy725_friction_drop_analysis(f_eq=f_eq_725, N_MC=40000, seed=42)
+    r2_diagnostics = run_alloy725_round2_diagnostics(sr_curve=sr_curve, f_eq_static=f_eq_725, f_eq_ni=f_eq_Ni, seed=42)
+
+    print("[4/5] Running expanded one-at-a-time (OAT), joint & 10D/12D global sensitivity sweeps (Alloy 725)...")
     base_725 = get_alloy725_params()
     sensitivity = []
-    # (desc, sweep_group, mat_variant, shielding_override, f_eq_val, a_flaw_med_m)
+    # (desc, sweep_group, mat_variant, shielding_override, f_eq_val, a_flaw_med_m, f_crack_fail)
     sweep_specs = [
-        ("Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60)", "baseline", base_725, None, f_eq_725, 2.5e-6),
-        ("Coupled PDE PDZ-conduit f_eq (0.5654)", "oat_fixed_flaw_sc0", base_725, None, f_eq_725_pdz, 2.5e-6),
-        ("N_T_precip = 2000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=2000e-6), None, f_eq_725, 2.5e-6),
-        ("N_T_precip = 4000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=4000e-6), None, f_eq_725, 2.5e-6),
-        ("chi_HEDE = 0.45", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.45), None, f_eq_725, 2.5e-6),
-        ("chi_HEDE = 0.55", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.55), None, f_eq_725, 2.5e-6),
-        ("h_SB = 40 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=40e-9), None, f_eq_725, 2.5e-6),
-        ("h_SB = 80 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=80e-9), None, f_eq_725, 2.5e-6),
-        ("Shielding OFF (eta_sh = 0.00)", "oat_fixed_flaw_sc0", base_725, 0.0, f_eq_725, 2.5e-6),
-        ("Shielding MAX (eta_sh = 0.35)", "oat_fixed_flaw_sc0", base_725, 0.35, f_eq_725, 2.5e-6),
+        ("Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60, f_cr=8%, tau_PDZ=110)", "baseline", base_725, None, f_eq_725, 2.5e-6, 0.08),
+        ("Coupled PDE PDZ-conduit f_eq (0.5654)", "oat_fixed_flaw_sc0", base_725, None, f_eq_725_pdz, 2.5e-6, 0.08),
+        ("N_T_precip = 2000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=2000e-6), None, f_eq_725, 2.5e-6, 0.08),
+        ("N_T_precip = 4000 appm", "oat_fixed_flaw_sc0", replace(base_725, N_T_precip=4000e-6), None, f_eq_725, 2.5e-6, 0.08),
+        ("chi_HEDE = 0.45", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.45), None, f_eq_725, 2.5e-6, 0.08),
+        ("chi_HEDE = 0.55", "oat_fixed_flaw_sc0", replace(base_725, chi_HEDE=0.55), None, f_eq_725, 2.5e-6, 0.08),
+        ("h_SB = 40 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=40e-9), None, f_eq_725, 2.5e-6, 0.08),
+        ("h_SB = 80 nm", "oat_fixed_flaw_sc0", replace(base_725, h_SB=80e-9), None, f_eq_725, 2.5e-6, 0.08),
+        ("Shielding OFF (eta_sh = 0.00)", "oat_fixed_flaw_sc0", base_725, 0.0, f_eq_725, 2.5e-6, 0.08),
+        ("Shielding MAX (eta_sh = 0.35)", "oat_fixed_flaw_sc0", base_725, 0.35, f_eq_725, 2.5e-6, 0.08),
         # Expanded OAT sweeps: flaw geometry, clean GB cohesive strength, GB segregation & slip closure
-        ("rho_flaw_eff = 200 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=200e-9), None, f_eq_725, 2.5e-6),
-        ("rho_flaw_eff = 350 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=350e-9), None, f_eq_725, 2.5e-6),
-        ("a_flaw_med = 2.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 2.0e-6),
-        ("a_flaw_med = 3.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 3.0e-6),
-        ("sigma_c0_GB = 14.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6),
-        ("sigma_c0_GB = 17.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6),
-        ("E_b_GB = 0.19 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.190), None, f_eq_725, 2.5e-6),
-        ("E_b_GB = 0.23 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.230), None, f_eq_725, 2.5e-6),
-        ("slip_conc_factor = 0.10", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.10), None, f_eq_725, 2.5e-6),
-        ("slip_conc_factor = 0.18", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.18), None, f_eq_725, 2.5e-6),
+        ("rho_flaw_eff = 200 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=200e-9), None, f_eq_725, 2.5e-6, 0.08),
+        ("rho_flaw_eff = 350 nm", "oat_flaw_and_gb", replace(base_725, rho_flaw_eff=350e-9), None, f_eq_725, 2.5e-6, 0.08),
+        ("a_flaw_med = 2.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 2.0e-6, 0.08),
+        ("a_flaw_med = 3.0 um", "oat_flaw_and_gb", base_725, None, f_eq_725, 3.0e-6, 0.08),
+        ("sigma_c0_GB = 14.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6, 0.08),
+        ("sigma_c0_GB = 17.0 GPa", "oat_flaw_and_gb", replace(base_725, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6, 0.08),
+        ("E_b_GB = 0.19 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.190), None, f_eq_725, 2.5e-6, 0.08),
+        ("E_b_GB = 0.23 eV", "oat_flaw_and_gb", replace(base_725, E_b_GB_eV=0.230), None, f_eq_725, 2.5e-6, 0.08),
+        ("slip_conc_factor = 0.10", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.10), None, f_eq_725, 2.5e-6, 0.08),
+        ("slip_conc_factor = 0.18", "oat_flaw_and_gb", replace(base_725, slip_conc_factor=0.18), None, f_eq_725, 2.5e-6, 0.08),
+        # Round-2 OAT additions: cumulative cracked-GB cutoff f_crack_fail & channel friction stress tau_f_pdz
+        ("f_crack_fail = 4.0% (measured FOV lower bound)", "oat_cutoff_measured", base_725, None, f_eq_725, 2.5e-6, 0.04),
+        ("f_crack_fail = 12.0% (measured FOV upper bound)", "oat_cutoff_measured", base_725, None, f_eq_725, 2.5e-6, 0.12),
+        ("f_crack_fail = 0.5% (earliest cracked GBs)", "oat_cutoff_wide", base_725, None, f_eq_725, 2.5e-6, 0.005),
+        ("f_crack_fail = 2.0% (early cumulative)", "oat_cutoff_wide", base_725, None, f_eq_725, 2.5e-6, 0.02),
+        ("f_crack_fail = 24.0% (high-damage cumulative)", "oat_cutoff_wide", base_725, None, f_eq_725, 2.5e-6, 0.24),
+        ("tau_f_pdz = 210 MPa (half friction drop)", "oat_friction_drop", replace(base_725, tau_f_pdz=210e6), None, f_eq_725, 2.5e-6, 0.08),
+        ("tau_f_pdz = 310 MPa (no H friction drop)", "oat_friction_drop", replace(base_725, tau_f_pdz=310e6), None, f_eq_725, 2.5e-6, 0.08),
         # Joint two-parameter bounds (flaw root radius + clean GB strength shifted simultaneously)
-        ("Joint benign (rho=350 nm, sigma_c0=17.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=350e-9, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6),
-        ("Joint severe (rho=200 nm, sigma_c0=14.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=200e-9, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6),
+        ("Joint benign (rho=350 nm, sigma_c0=17.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=350e-9, sigma_c0_GB=17.0e9), None, f_eq_725, 2.5e-6, 0.08),
+        ("Joint severe (rho=200 nm, sigma_c0=14.0 GPa)", "joint_two_param", replace(base_725, rho_flaw_eff=200e-9, sigma_c0_GB=14.0e9), None, f_eq_725, 2.5e-6, 0.08),
     ]
-    for desc, grp, m_var, sh_ov, feq_v, a_med in sweep_specs:
-        r_lo = run_alloy725_mc_ensemble(1451.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.25, a_flaw_med=a_med)
-        r_hi = run_alloy725_mc_ensemble(3972.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.276, a_flaw_med=a_med)
+    for desc, grp, m_var, sh_ov, feq_v, a_med, fcf_v in sweep_specs:
+        r_lo = run_alloy725_mc_ensemble(1451.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.25, a_flaw_med=a_med, f_crack_fail=fcf_v)
+        r_hi = run_alloy725_mc_ensemble(3972.0, N_MC=15000, seed=42, mat=m_var, f_eq=feq_v, shielding_override=sh_ov, f_slip_obs=0.276, a_flaw_med=a_med, f_crack_fail=fcf_v)
         sensitivity.append({
             "case": desc,
             "group": grp,
+            "LowH_crack_prob": r_lo["crack_prob_per_site"],
             "LowH_frac_IG_slip": r_lo["frac_IG_slip"],
+            "LowH_frac_TG_slip": r_lo["frac_TG_slip"],
             "LowH_frac_NoSlip": r_lo["frac_IG_noslip"],
             "LowH_dt_IGS_um": r_lo["mean_dt_IGS_um"],
+            "HighH_crack_prob": r_hi["crack_prob_per_site"],
             "HighH_frac_IG_slip": r_hi["frac_IG_slip"],
+            "HighH_frac_TG_slip": r_hi["frac_TG_slip"],
             "HighH_frac_NoSlip": r_hi["frac_IG_noslip"],
             "HighH_phi_gt60": r_hi["frac_angle_gt60"],
         })
 
     oat_fixed = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0")]
-    oat_all = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0", "oat_flaw_and_gb")]
+    oat_all_10 = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0", "oat_flaw_and_gb")]
+    oat_all_12_meas = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0", "oat_flaw_and_gb", "oat_cutoff_measured", "oat_friction_drop")]
+    oat_all_12_wide = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] in ("baseline", "oat_fixed_flaw_sc0", "oat_flaw_and_gb", "oat_cutoff_measured", "oat_cutoff_wide", "oat_friction_drop")]
     joint_all = [s["HighH_frac_NoSlip"] for s in sensitivity if s["group"] == "joint_two_param"]
     sensitivity_summary = {
         "oat_fixed_flaw_and_sigma_c0_range": [min(oat_fixed), max(oat_fixed)],
-        "oat_expanded_all_10_params_range": [min(oat_all), max(oat_all)],
+        "oat_expanded_all_10_params_range": [min(oat_all_10), max(oat_all_10)],
+        "oat_12_params_measured_fov_cutoff_range": [min(oat_all_12_meas), max(oat_all_12_meas)],
+        "oat_12_params_wide_cutoff_range": [min(oat_all_12_wide), max(oat_all_12_wide)],
         "joint_rho_and_sigma_c0_range": [min(joint_all), max(joint_all)],
     }
 
@@ -487,9 +581,15 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
             "HighH_phi_gt60": r_hi40["frac_angle_gt60"],
         })
 
-    # 10D Latin-Hypercube global sensitivity & standardized variance decomposition (M=128, N_MC=5000)
+    # 10D LHS (fixed f_crack=8%, tau_f_pdz=110 MPa) & 12D LHS (adding f_crack_fail & tau_f_pdz)
     lhs_global = run_alloy725_lhs_global_sensitivity(
         f_eq_uniform=f_eq_725, f_eq_pdz=f_eq_725_pdz, M_lhs=128, N_MC=5000, seed=2026
+    )
+    lhs_12d_measured = run_alloy725_lhs_12d_global_sensitivity(
+        f_eq_uniform=f_eq_725, f_eq_pdz=f_eq_725_pdz, f_crack_bounds=(0.04, 0.12), M_lhs=128, N_MC=5000, seed=2026
+    )
+    lhs_12d_wide = run_alloy725_lhs_12d_global_sensitivity(
+        f_eq_uniform=f_eq_725, f_eq_pdz=f_eq_725_pdz, f_crack_bounds=(0.005, 0.24), M_lhs=128, N_MC=5000, seed=2026
     )
 
     return {
@@ -497,6 +597,9 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
         "mc_convergence_pure_ni": mc_conv_ni,
         "benchmark1_alloy725": a725_results,
         "benchmark1b_micropillar_cutoff": pillar_sweep,
+        "benchmark1c_alloy725_cutoff_sweep": cutoff_analysis,
+        "benchmark1d_alloy725_friction_drop": friction_analysis,
+        "benchmark1e_alloy725_diagnostics": r2_diagnostics,
         "benchmark2_pure_ni": ni_results,
         "benchmark3_alloy718_vs_725": contrast_718_725,
         "benchmark3_alloy718_thresholds": thresholds_718,
@@ -505,11 +608,13 @@ def run_all_benchmarks_and_sensitivity(f_eq_725, f_eq_725_pdz, f_eq_Ni):
         "sensitivity_alloy725_summary": sensitivity_summary,
         "sensitivity_alloy725_oat_40k_check": oat_40k_check,
         "sensitivity_alloy725_lhs_10d": lhs_global,
+        "sensitivity_alloy725_lhs_12d_measured_fov": lhs_12d_measured,
+        "sensitivity_alloy725_lhs_12d_wide_cutoff": lhs_12d_wide,
     }
 
 
 def make_figures(pileup_res, transport_res, bench_res):
-    print("[5/5] Generating 5 publication-grade figures...")
+    print("[5/5] Generating 6 publication-grade figures...")
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25})
     f_eq_725 = transport_res["coupled_f_eq_725_uniform"]
 
@@ -672,8 +777,8 @@ def make_figures(pileup_res, transport_res, bench_res):
     axes[0].bar(x_pos + 0.25, tg_s, width=0.24, color="#2ca02c", label="Mode TG-Slip")
     axes[0].set_xticks(x_pos)
     axes[0].set_xticklabels([f"{l}\n({int(r['c_tot_appm'])} appm)" for l, r in zip(labels, a7)])
-    axes[0].set_ylabel("Fraction of Initiated Cracks (%)")
-    axes[0].set_title("(a) Alloy 725 Three-Mode Share vs H")
+    axes[0].set_ylabel("Cumulative Share of Cracked GBs (%)")
+    axes[0].set_title("(a) Alloy 725 Cumulative Shares (8% Cracked GBs)")
     axes[0].legend(fontsize=8)
     axes[0].set_ylim(0, 100)
 
@@ -743,7 +848,7 @@ def make_figures(pileup_res, transport_res, bench_res):
 
     # Panel (a): OAT Tornado Chart + 10D LHS Variance Decomposition (sorted by variance share)
     sens_map = {s["case"]: s["HighH_frac_NoSlip"] * 100.0 for s in bench_res["sensitivity_alloy725"]}
-    base_ns = sens_map["Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60)"]
+    base_ns = sens_map["Baseline (PDE uniform f_eq, N_T=3000, chi=0.50, sc0=15.5, rho=260, h=60, f_cr=8%, tau_PDZ=110)"]
     lhs = bench_res["sensitivity_alloy725_lhs_10d"]
     var_map = {d["param"]: d["variance_share_pct"] for d in lhs["variance_decomposition"]}
 
@@ -833,6 +938,96 @@ def make_figures(pileup_res, transport_res, bench_res):
     fig.savefig(os.path.join(OUT_DIR, "fig5_sensitivity_and_conditionality.png"), dpi=180)
     plt.close(fig)
 
+    # --- Figure 6: Alloy 725 Cumulative Cutoff Dependence, Channel Friction Drop & 12D Variance ---
+    fig, axes = plt.subplots(1, 3, figsize=(16.0, 4.7))
+
+    # Panel (a): Cumulative No-Slip Share vs Cracked-GB Cutoff f_crack_fail
+    cs = bench_res["benchmark1c_alloy725_cutoff_sweep"]["cutoff_sweep"]
+    fcs = [r["f_crack_fail"] * 100.0 for r in cs]
+    lo_ns_c = [r["Low"]["frac_IG_noslip"] * 100.0 for r in cs]
+    md_ns_c = [r["Med"]["frac_IG_noslip"] * 100.0 for r in cs]
+    hi_ns_c = [r["High"]["frac_IG_noslip"] * 100.0 for r in cs]
+
+    axes[0].axvspan(4.07, 11.84, color="#ff7f0e", alpha=0.12, label="PMC466962 FOV range (4.1–11.8%)")
+    axes[0].axvline(8.0, color="k", ls="--", lw=1.2, label="Baseline cutoff (8%)")
+    axes[0].plot(fcs, hi_ns_c, "o-", color="#d62728", lw=2.0, ms=5.5, label="High H (3972 appm)")
+    axes[0].plot(fcs, md_ns_c, "s-", color="#ff7f0e", lw=2.0, ms=5.5, label="Med H (2824 appm)")
+    axes[0].plot(fcs, lo_ns_c, "^-", color="#1f77b4", lw=2.0, ms=5.5, label="Low H (1451 appm)")
+    # Mark measured per-level GB/n_GB5 points (5.0%, 7.84%, 10.53%)
+    meas_ngb5 = bench_res["benchmark1c_alloy725_cutoff_sweep"]["measured_per_level_cutoffs"][1]["levels"]
+    for lv, col in zip(meas_ngb5, ["#1f77b4", "#ff7f0e", "#d62728"]):
+        axes[0].plot(lv["f_crack_target"] * 100.0, lv["frac_IG_noslip"] * 100.0, "*", color=col, mec="k", ms=11, mew=0.8, zorder=7)
+    axes[0].plot([], [], "*", color="gray", mec="k", ms=10, label=r"Measured GB/$n_{\mathrm{GB5}}$ (5.0, 7.8, 10.5%)")
+    axes[0].set_xscale("log")
+    axes[0].set_xlim(0.45, 28.0)
+    axes[0].set_ylim(-2, 106)
+    axes[0].set_xticks([0.5, 1, 2, 4, 8, 12, 24])
+    axes[0].get_xaxis().set_major_formatter(matplotlib.ticker.ScalarFormatter())
+    axes[0].set_xlabel(r"Cumulative Cracked-GB Cutoff $f_{\mathrm{crack,fail}}$ (%)")
+    axes[0].set_ylabel("Cumulative Mode IG-NoSlip Share (%)")
+    axes[0].set_title("(a) Cumulative Cutoff Dependence (Alloy 725)")
+    axes[0].legend(loc="upper right", fontsize=6.7, framealpha=0.93)
+
+    # Panel (b): Channel Friction Stress tau_f_pdz Sweep (110 -> 310 MPa)
+    ft = bench_res["benchmark1d_alloy725_friction_drop"]["tau_f_pdz_sweep"]
+    taus = [r["tau_f_pdz_MPa"] for r in ft]
+    lo_igs_t = [r["Low"]["frac_IG_slip"] * 100.0 for r in ft]
+    lo_ns_t = [r["Low"]["frac_IG_noslip"] * 100.0 for r in ft]
+    hi_igs_t = [r["High"]["frac_IG_slip"] * 100.0 for r in ft]
+    hi_ns_t = [r["High"]["frac_IG_noslip"] * 100.0 for r in ft]
+    lo_pcr_t = [r["Low"]["crack_prob"] * 100.0 for r in ft]
+
+    axes[1].plot(taus, lo_igs_t, "^-", color="#1f77b4", lw=2.0, ms=6, label="Low-H IG-Slip (%)")
+    axes[1].plot(taus, lo_ns_t, "^--", color="#1f77b4", lw=1.8, ms=5.5, alpha=0.8, label="Low-H No-Slip (%)")
+    axes[1].plot(taus, hi_igs_t, "o-", color="#d62728", lw=2.0, ms=6, label="High-H IG-Slip (%)")
+    axes[1].plot(taus, hi_ns_t, "o--", color="#d62728", lw=1.8, ms=5.5, alpha=0.8, label="High-H No-Slip (%)")
+    axes[1].set_xlabel(r"CTB Channel Friction Stress $\tau_f^{\mathrm{PDZ}}$ (MPa)")
+    axes[1].set_ylabel("Cumulative Mode Share at 8% Cutoff (%)")
+    axes[1].set_ylim(0, 114)
+    axes[1].set_title(r"(b) Effect of H Friction Drop ($310 \to 110$ MPa)")
+    ax1b = axes[1].twinx()
+    ax1b.plot(taus, lo_pcr_t, "s:", color="#2ca02c", lw=2.0, ms=6, label=r"Low-H cracked GBs ($\varepsilon \leq 14\%$)")
+    ax1b.set_ylabel("Low-H Cracked GBs by 14% Cap (%)", color="#1b5e20")
+    ax1b.tick_params(axis="y", labelcolor="#1b5e20")
+    ax1b.set_ylim(0, 11.4)
+    ax1b.grid(False)
+    h1, l1 = axes[1].get_legend_handles_labels()
+    h2, l2 = ax1b.get_legend_handles_labels()
+    axes[1].legend(h1 + h2, l1 + l2, loc="upper center", ncol=2, fontsize=6.4, framealpha=0.93)
+
+    # Panel (c): 12D LHS Variance Decomposition (Measured FOV [4-12%] vs Wide [0.5-24%])
+    lhs_m = bench_res["sensitivity_alloy725_lhs_12d_measured_fov"]
+    lhs_w = bench_res["sensitivity_alloy725_lhs_12d_wide_cutoff"]
+    vm = {d["param"]: d["variance_share_pct"] for d in lhs_m["variance_decomposition"]}
+    vw = {d["param"]: d["variance_share_pct"] for d in lhs_w["variance_decomposition"]}
+    order_12 = [
+        ("f_crack_fail",    r"$f_{\mathrm{crack,fail}}$"),
+        ("rho_eff_nm",      r"$\rho_{\mathrm{eff}}$"),
+        ("a_flaw_med_um",   r"$a_{\mathrm{flaw,med}}$"),
+        ("sigma_c0_GPa",    r"$\sigma_{c,0}^{\mathrm{GB}}$"),
+        ("chi_HEDE",        r"$\chi_{\mathrm{HEDE}}$"),
+        ("N_T_precip_appm", r"$N_T^{\gamma''}$"),
+        ("tau_f_pdz_MPa",   r"$\tau_f^{\mathrm{PDZ}}$"),
+        ("E_b_GB_eV",       r"$E_b^{\mathrm{GB}}$"),
+    ]
+    order_12.reverse()
+    yy = np.arange(len(order_12))
+    bar_h = 0.36
+    axes[2].barh(yy + bar_h / 2, [vm[k] for k, _ in order_12], height=bar_h, color="#1f77b4", alpha=0.85, edgecolor="k", lw=0.5, label=f"12D Measured FOV [4–12%] ($R^2={lhs_m['linear_R2']*100:.0f}\\%$)")
+    axes[2].barh(yy - bar_h / 2, [vw[k] for k, _ in order_12], height=bar_h, color="#ff7f0e", alpha=0.85, edgecolor="k", lw=0.5, label=f"12D Wide Cutoff [0.5–24%] ($R^2={lhs_w['linear_R2']*100:.0f}\\%$)")
+    for yi, (k, _) in enumerate(order_12):
+        axes[2].text(max(vm[k], vw[k]) + 0.8, yi, f"{vm[k]:.1f}% / {vw[k]:.1f}%", va="center", fontsize=7.4)
+    axes[2].set_yticks(yy)
+    axes[2].set_yticklabels([lbl for _, lbl in order_12], fontsize=8.5)
+    axes[2].set_xlim(0, 62)
+    axes[2].set_xlabel("High-H No-Slip Variance Share (%)")
+    axes[2].set_title("(c) 12D LHS Global Variance Shares")
+    axes[2].legend(loc="lower right", fontsize=6.9, framealpha=0.92)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(OUT_DIR, "fig6_cutoff_and_friction_dependence.png"), dpi=180)
+    plt.close(fig)
+
 
 def main():
     t0 = time.time()
@@ -842,6 +1037,7 @@ def main():
         f_eq_725=transport_res["coupled_f_eq_725_uniform"],
         f_eq_725_pdz=transport_res["coupled_f_eq_725_pdz"],
         f_eq_Ni=transport_res["coupled_f_eq_pure_ni"],
+        sr_curve=transport_res["strain_rate_kinetic_crossover"],
     )
 
     transport_save = {k: v for k, v in transport_res.items() if k != "_plot_cache"}
@@ -858,7 +1054,7 @@ def main():
     full_out["runtime_seconds"] = round(time.time() - t0, 2)
     with open(out_path, "w") as f:
         json.dump(full_out, f, indent=2)
-    print(f"\nDONE in {full_out['runtime_seconds']:.1f}s. Saved {out_path} and 5 PNG figures.")
+    print(f"\nDONE in {full_out['runtime_seconds']:.1f}s. Saved {out_path} and 6 PNG figures.")
 
 
 if __name__ == "__main__":

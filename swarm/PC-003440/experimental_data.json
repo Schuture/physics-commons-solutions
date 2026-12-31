@@ -17,6 +17,12 @@
     "cuboidal_carbide_edge_um": 10.0,
     "fib_marker_size_um": 7.0,
     "micropillar_cutoff_Lu_Wang_um": 5.0,
+    "pooled_H_charged_cracked_GB_over_nGB5": 0.0755,
+    "pooled_H_charged_cracked_tot_over_nGB5": 0.0827,
+    "pooled_H_charged_cracked_GB_over_nGB": 0.0521,
+    "pooled_H_charged_cracked_tot_over_nGB": 0.0571,
+    "slip_localization_finding": "No tendency for H to enhance localized slip (Fig. 3A, Fig. S4); H shifts localized slip from grain interiors (H-free) to GBs/CTBs (H-charged). Argon-East cross-slip-hardening suppression in gamma''-denuded zones is an unverified qualitative hypothesis in the Discussion, not a measured friction stress drop.",
+    "ctb_strain_preference_note": "Discussion (citing Table S1) reports both frequency preference and strain preference (earliest initiation) at slipping CTBs.",
     "samples": [
       {
         "label": "H-free",
@@ -30,9 +36,18 @@
         "n_s": null,
         "n_sCTB": null,
         "slip_gb_fraction": null,
+        "n_cracks_total": 0,
+        "n_cracks_slip_gb": 0,
+        "n_cracks_noslip_total": 0,
+        "n_cracks_noslip_gb": 0,
+        "n_cracks_noslip_interior": 0,
+        "frac_cracked_GB_of_nGB5": 0.0,
+        "frac_cracked_tot_of_nGB5": 0.0,
+        "frac_cracked_GB_of_nGB": 0.0,
+        "frac_cracked_tot_of_nGB": 0.0,
         "P_value_null_slip": null,
         "frac_angle_gt60": null,
-        "observed_initiation": "Zero surface cracks; 100% ductile dimples"
+        "observed_initiation": "Zero surface cracks (0/0); 100% ductile dimples"
       },
       {
         "label": "Low",
@@ -46,9 +61,18 @@
         "n_s": 25,
         "n_sCTB": 18,
         "slip_gb_fraction": 0.25,
+        "n_cracks_total": 5,
+        "n_cracks_slip_gb": 5,
+        "n_cracks_noslip_total": 0,
+        "n_cracks_noslip_gb": 0,
+        "n_cracks_noslip_interior": 0,
+        "frac_cracked_GB_of_nGB5": 0.0500,
+        "frac_cracked_tot_of_nGB5": 0.0500,
+        "frac_cracked_GB_of_nGB": 0.0407,
+        "frac_cracked_tot_of_nGB": 0.0407,
         "P_value_null_slip": 0.001,
         "frac_angle_gt60": 0.20,
-        "observed_initiation": "100% arrested-slip GB initiation; 0% no-slip"
+        "observed_initiation": "5 total cracks (Fig. 4A,C): 5/5 (100%) arrested-slip GB initiation; 0/5 (0%) no-slip; 5/100 = 5.0% of n_GB5 (4.1% of n_GB)"
       },
       {
         "label": "Medium",
@@ -62,9 +86,18 @@
         "n_s": 40,
         "n_sCTB": 29,
         "slip_gb_fraction": 0.392,
+        "n_cracks_total": 9,
+        "n_cracks_slip_gb": 8,
+        "n_cracks_noslip_total": 1,
+        "n_cracks_noslip_gb": 0,
+        "n_cracks_noslip_interior": 1,
+        "frac_cracked_GB_of_nGB5": 0.0784,
+        "frac_cracked_tot_of_nGB5": 0.0882,
+        "frac_cracked_GB_of_nGB": 0.0473,
+        "frac_cracked_tot_of_nGB": 0.0533,
         "P_value_null_slip": 0.0006,
         "frac_angle_gt60": 0.20,
-        "observed_initiation": "Dominantly arrested-slip GB initiation; emergence of no-slip cracks (incl. 1 grain-interior near FIB)"
+        "observed_initiation": "9 total cracks (Fig. 4A,D): 8/9 (88.9%) arrested-slip GB initiation (8/8 GB cracks); 1/9 (11.1%) no-slip (grain interior near FIB); 8/102 = 7.8% GB (8.8% total) of n_GB5 (4.7%/5.3% of n_GB)"
       },
       {
         "label": "High",
@@ -78,9 +111,18 @@
         "n_s": 21,
         "n_sCTB": 14,
         "slip_gb_fraction": 0.276,
+        "n_cracks_total": 9,
+        "n_cracks_slip_gb": 4,
+        "n_cracks_noslip_total": 5,
+        "n_cracks_noslip_gb": 4,
+        "n_cracks_noslip_interior": 1,
+        "frac_cracked_GB_of_nGB5": 0.1053,
+        "frac_cracked_tot_of_nGB5": 0.1184,
+        "frac_cracked_GB_of_nGB": 0.0721,
+        "frac_cracked_tot_of_nGB": 0.0811,
         "P_value_null_slip": 0.15,
         "frac_angle_gt60": 0.55,
-        "observed_initiation": "Majority no-slip initiation at GBs/inclusions/triple junctions/flaws; slip null hypothesis not falsified"
+        "observed_initiation": "9 total cracks (Fig. 4A,E): 4/9 (44.4%) arrested-slip GB initiation (4/8 GB cracks); 5/9 (55.6%) no-slip (4 GB + 1 grain interior impurity); 8/76 = 10.5% GB (11.8% total) of n_GB5 (7.2%/8.1% of n_GB)"
       }
     ]
   },

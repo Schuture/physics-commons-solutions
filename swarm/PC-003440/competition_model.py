@@ -282,7 +282,12 @@ def simulate_strain_race(
     eta_sh = float(h_elastic_shielding_factor(c_L, mat, T=T))
     mu_eff = mat.mu * (1.0 - eta_sh)
 
-    # H-suppression of Argon-East cross-slip hardening in CTB PDZ (PMC466962 Discussion)
+    # Assumed H-activated channel friction reduction (310 -> 110 MPa in Alloy 725):
+    # idealized proxy for Liu et al.'s (PMC466962 Discussion) unverified Argon-East
+    # cross-slip-hardening suppression hypothesis in gamma''-denuded CTB channels.
+    # Not independently measured (PMC466962 reports no tendency for H to enhance
+    # localized slip); treated as a stated modeling condition whose removal
+    # (tau_f_pdz = tau_f_int) is quantified explicitly in benchmarks.py & solution.md.
     pdz_active = is_pdz and (mat.tau_f_pdz < mat.tau_f_int) and (c_L > 2e-6)
     tau_f = mat.tau_f_pdz if pdz_active else mat.tau_f_int
 
