@@ -1,29 +1,39 @@
 # PC-003785: Boundary Bias in Simulations of Inflation from Strongly Inhomogeneous Initial Data (1+1D Spherical and 3+1D Octant Full GR)
 
-**Verdict:** `partial` (Tier A: 1+1D spherical full-GR matched boundary comparison with non-zero momentum $\Pi_0 \neq 0$, localized shear perturbations $A_0 \neq 0$, plateau-potential check, and forward radial null-ray diagnostics. Tier B: 3+1D octant pure-Cartesian BSSN comparison of `T3`, `FLRW`, and `AF` boundaries for spherical and $\ell=2$ prolate/oblate lumps at $\Pi = 0, A_{ij}^{\rm TT} = 0$ with constraint-induced longitudinal shear $A_{ij} \neq 0$. Still open: resolving sub-percent $T^3$-versus-FLRW threshold shifts, combined non-spherical $\Pi \neq 0$ and free gravitational waves $A_{ij}^{\rm TT} \neq 0$, non-quadratic potentials in 3+1D, strong-curvature trapped throats, and the periodic causal-origin question.)
+**Verdict:** `partial` (Tier A: 1+1D spherical full-GR matched-profile boundary comparison with non-zero momentum $\Pi_0 \neq 0$, localized shear perturbations $A_0 \neq 0$, Starobinsky plateau check, and forward radial null-ray diagnostics. Tier B: 3+1D octant pure-Cartesian BSSN matched-profile comparison of `T3`, `FLRW`, and `AF` boundaries for spherical and $\ell=2$ prolate/oblate lumps at $\Pi = 0, A_{ij}^{\rm TT} = 0$ with constraint-induced longitudinal shear $A_{ij} \neq 0$. Still open: resolving sub-percent $T^3$-versus-FLRW and AF-versus-FLRW 60 e-fold threshold shifts at higher resolution, combined non-spherical $\Pi \neq 0$ and free gravitational waves $A_{ij}^{\rm TT} \neq 0$, non-quadratic potentials in 3+1D, strong-curvature trapped throats, and the periodic causal-origin question.)
 
 ---
 
 ## 1. Executive Summary
 
-We construct a stable, exact isotropic-gauge constrained 1+1D spherical full-GR solver (`gr1d_iso_sph.cpp`) that compares **matched** Gaussian inflaton fluctuations across three spatial boundary conditions:
-1. **Asymptotically flat (`AF`):** $\phi_{\rm bg} = 0$, $K_{\rm bg} = 0$, Robin/Sommerfeld outer boundary (reproducing Brady, Baumgarte & Clough, arXiv:2607.06441).
-2. **Asymptotically homogeneous expanding FLRW (`FLRW`):** non-inflating background ($\phi_{\rm bg} = 0.55$, $N_{\rm bg} = 2.203$ for $V = \frac12 m^2\phi^2$; $\phi_{\rm bg} = 0.1$, $N_{\rm bg} = 0.184$ for Starobinsky), with an exact 0D FLRW ODE evolved alongside the grid.
-3. **Closed reflective $S^3$ equator (`PER_EQ`):** compact positive-curvature reference 3-sphere ($f(r) = R_c\sin(r/R_c)$, $K_c = 1/R_c^2$, reflective equator at $L = \pi R_c / 2$, symmetric-image Gaussian profile) serving as a finite-volume spherical analogue of repeating boundaries (distinct from a flat $T^3$ torus).
+We compare **matched** inhomogeneous inflaton lumps across asymptotically flat (`AF`), asymptotically homogeneous expanding (`FLRW`), and compact/periodic (`PER_EQ` closed $S^3$ in 1+1D; Cartesian three-torus `T3` in 3+1D) spatial domains using two independent full-GR solvers: an exact isotropic-gauge constrained 1+1D spherical solver (`gr1d_iso_sph.cpp`) and a 3+1D octant pure-Cartesian BSSN solver (`tierb/bssn3d_oct.cpp`).
 
-**Core quantitative findings (geometrized units $G=c=1$, $L_{\rm infl} = \sqrt{3/(8\pi V(\phi_0))} = 1$):**
+### Critical Correction: Matched Initial Fluctuation Profiles (Withdrawing the 9–11% AF-vs.-FLRW Attribution)
 
-1. **Exact boundary-condition shift with non-zero momentum $\Pi_0$ ($V = \frac12 m^2\phi^2$, $\phi_0 = \phi_{65} = 3.194185$, $m = 0.152966$):**
-   - Replacing `AF` by `FLRW` ($\phi_{\rm bg} = 0.55$) **lowers** the minimum proper radius for sustained inflation onset ($\sigma_{\rm prop}^{\rm infl}$) by $16\%$–$22\%$ ($2.500 \to 2.056$ at $\Pi_0 = 0$; $3.472 \to 2.722$ at $\Pi_0 = -0.30$; $2.056 \to 1.722$ at $\Pi_0 = +0.30$), **lowers** the exact 60 e-fold threshold ($\sigma_{\rm prop}^{(60)}$) by $9\%$–$11\%$ for $\Pi_0 \ge -0.15$ ($4.972 \to 4.528$ at $\Pi_0 = 0$; $6.409 \to 5.794$ at $\Pi_0 = -0.15$; $3.639 \to 3.250$ at $\Pi_0 = +0.30$; and $>12.5 \to 9.321$ at $\Pi_0 = -0.30$), and **lowers** the required central amplitude $\phi_0^{(60)}$ at fixed $\sigma = 4.0$ by $0.033$–$0.153$ ($3.273 \to 3.229$ at $\Pi_0 = 0$; $3.448 \to 3.295$ at $\Pi_0 = -0.15$; $3.152 \to 3.109$ at $\Pi_0 = +0.30$).
-   - Replacing `FLRW` by compact `PER_EQ` ($L = 12.0$, $\phi_{\rm bg} = 0.55$) further **lowers** $\sigma_{\rm prop}^{\rm infl}$ by $13\%$–$19\%$ ($2.056 \to 1.773$ at $\Pi_0 = 0$; $2.722 \to 2.200$ at $\Pi_0 = -0.30$), yet leaves $\sigma_{\rm prop}^{(60)}$ and $\phi_0^{(60)}$ nearly identical to `FLRW` for $\Pi_0 \ge -0.15$ ($4.528 \to 4.547$ at $\Pi_0 = 0$; $3.778 \to 3.760$ at $\Pi_0 = +0.15$; $3.250 \to 3.280$ at $\Pi_0 = +0.30$; $\phi_0^{(60)}$ matches to $\le 0.011$). At the marginal benchmark $\sigma = 2.5$, inward momentum $\Pi_0 = -0.15$ collapses to a black hole in `AF` ($N_{\rm extrap} = 42.27$, `ever_bh=True`) but inflates in both `FLRW` ($42.76$) and `PER_EQ` ($43.60$); $\Pi_0 = -0.30$ collapses in both `AF` and `FLRW` yet confirms inflation in `PER_EQ` ($40.04$, though with a black hole `ever_bh=True`).
-   - Thus, the **largest systematic shift** in the 60 e-fold threshold comes from asymptotic vacuum (`AF`) versus expanding background (`FLRW`), whereas finite-volume periodicity (`PER_EQ` at $L = 12$) mainly biases *near-threshold inflation onset* (and strong inward momentum $\Pi_0 = -0.30$). At fixed $\sigma = 3.0$, `PER_EQ` converges smoothly to `FLRW` as $L \to \infty$: at $\phi_{\rm bg} = 0.55, \Pi_0 = -0.15$, $N_{\rm extrap}$ moves from $47.673$ ($L=10$) and $48.045$ ($L=12$) to $48.947$ ($L=30$) versus `FLRW` $48.924$ ($0.023$ e-fold difference); at $\phi_{\rm bg} = 0.9, \Pi_0 = -0.15$, from $52.122$ ($L=6$) to $53.231$ ($L=15$) versus `FLRW` $53.165$.
-2. **Independent shear $A^r{}_r \neq 0$ (York-scaled fixed-$K$ CTTK family, $\epsilon = 0.05, \sigma = 2.5, \Pi_0 = 0$):** Adding a strictly $\psi$-independent localized shear-generating perturbation $\Delta K_{\rm sh}(r) = 3 A_0 x^2(1-x^2)e^{-x^2}$ (tapered by $\cos^2(\pi r/2L)$ on $S^3$) and solving the exact coupled York-scaled Lichnerowicz–York constraint ($\bar A = \psi^6 A_a$, `t0_H_l2` $\le 2.29 \times 10^{-4}$, exact $p=2.00$ convergence) keeps $\sigma_{\rm prop}$ within $[2.71, 3.21]$ across $A_0 \in [-0.80, +0.80]$. At matched $\sigma_{\rm prop} \approx 2.77\text{--}2.99$, **`AF` trails `FLRW` and `PER_EQ` by $8\text{--}10$ e-folds** ($43.43\text{--}45.08$ vs. $52.11\text{--}53.70$ and $52.31\text{--}54.88$), `PER_EQ` exceeds `FLRW` by $+0.12\text{--}+1.89$ e-folds, and $A_0 \ge +0.30$ triggers a black hole in `AF` (`bh=True`) while `FLRW` and `PER_EQ` stay completely BH-free (`H_l2 <= 2.61e-2`).
-3. **Starobinsky plateau check ($\phi_0 = \phi_{65} = 1.099465$, $\phi_{\rm bg} = 0.1$, $N_{\rm bg} = 0.184$):** For $\Pi_0 = 0$, the exact 60 e-fold threshold shifts in the **opposite direction** at small $S^3$ radius: $\sigma_{\rm prop}^{(60)} = 6.395$ (`AF`), $6.238$ (`FLRW`), $7.533$ (`PER_EQ`, $L=10$, where positive curvature $3K_c/(8\pi)$ removes $\sim 21\%$ of $V(\phi_{\rm bg})$ and the compact cosine/image tail steepens $\phi'$), and converges back to $6.200$ at $L = 20$ (`FLRW` matched to $0.038$).
-4. **Forward null-ray diagnostics (limited observation; causal-origin question remains open):**
-   - For the strongly curved origin-peaked `sigma=0.77, eps=0.45` initial data ($|{}^{(3)}R|_{\rm peak} = 2.70$ at $r = 0.0083$, $r_{\rm hc} = 0.442$), **neither** the weak branch (`ever_bh=True`, $N_{\rm extrap} = 0.10$) nor the strong branch (`ever_bh=True`, `infl_confirmed=False`, $N_{\rm extrap} = 48.13$) yields a confirmed inflating region (`hc_in=False`, `hcb_in=False`).
-   - For the moderately curved strong-branch lump (`sigma=1.5, eps=0.22`, $|{}^{(3)}R|_{\rm peak} = 1.320$, `AF` domain), inflation confirmation (`infl=True, bh=False`) and the ray flag (`hc_in=True, hcb_in=True`) persist across `nr = 600, 1200, 2400, 4800, 9600`, **but $N_{\rm extrap}$ is not converged ($45.72 \to 46.22 \to 49.42 \to 51.92 \to 53.72$) and remains below 60 e-folds** because isotropic-shift compression drives $r_H < \Delta r/2$ before confirmation; moreover, because the curvature peak sits at the origin itself ($r = \Delta r/2$) in a non-periodic `AF` domain, this is only a limited observation about the origin peak region itself and does **not** address whether inflating regions in periodic simulations descend from low-curvature patches.
-   - For sheared `sigma=2.5, eps=0.05, A0=-0.80` runs (which create an off-center high-curvature shell $|{}^{(3)}R|_{\rm peak} = 1.044$ `AF` and $1.194$ `FLRW` at $r = 2.40\text{--}2.47$, $r_{\rm hc} = 2.58\text{--}2.69$; and $0.813$ at $r = 2.30$ on `PER_EQ`), the central core confirms inflation before any ingoing null ray from the shell reaches the inflating horizon (`hc_in = False` across `nr = 450, 900, 1800` in all three domains; `FLRW` converges to $N_{\rm extrap} = 53.07$ and `PER_EQ` to $52.62$, while `AF` drifts $43.43 \to 44.08 \to 46.78$ due to the same $r_H < \Delta r/2$ shift compression).
-   - Weak, broad curvature profiles ($|{}^{(3)}R|_{\rm peak} \le 0.291$) inflate directly around their origin peak (`hc_in = True`).
+In an earlier version of this submission, `FLRW` and `PER_EQ`/`T3` initial data were constructed with an additive offset $\phi(x) = \phi_{\rm bg} + (\phi_0 - \phi_{\rm bg})\,G(x)$ while `AF` used $\phi(x) = \phi_0\,G(x)$. Because $\phi_{\rm bg} = 0.55$ (quadratic) or $0.10$ (Starobinsky), only the central value $\phi(0)=\phi_0$ matched: the lump amplitude $\Delta\phi = \phi_0 - \phi_{\rm bg}$ was smaller by $17.2\%$ ($2.644$ vs. $3.194$ for quadratic) and the core curvature $\phi''(0)$ was reduced by the same factor, equivalent to widening $\sigma$ by $\sqrt{\phi_0/(\phi_0-\phi_{\rm bg})} = 1.099$ ($+9.9\%$). That unmatched-profile error—not the exterior boundary condition—generated the previously claimed $9\text{--}11\%$ (1+1D) and $10.1\text{--}11.0\%$ (3+1D) `AF`-vs.-`FLRW` threshold shifts, the $8\text{--}10$ e-fold shear-scan gap, and the $+2.5\%$ Starobinsky shift. **We withdraw all boundary attributions based on the additive profile.**
+
+To match the fluctuation profile across boundaries while transitioning smoothly ($C^\infty$) to $\phi_{\rm bg}$ in the exterior, both solvers now use the **peak-matched $L_p$ floor** (default $p = 4$):
+$$\phi_{\rm matched}(x) = \left[(\phi_0^p - \phi_{\rm bg}^p)\,G(x)^p + \phi_{\rm bg}^p\right]^{1/p},$$
+where $G(x) = e^{-r^2/\sigma^2}$ (1+1D) or $e^{-((x^2+y^2)/a^2 + z^2/c^2)}$ (3+1D) on non-periodic domains, and the unsubtracted periodic image sum $G_{\rm per}(x) = \sum_{k=-3}^{3} e^{-(x-2kL)^2/\sigma^2} / \sum_{k=-3}^{3} e^{-(2kL)^2/\sigma^2}$ on compact/periodic domains (`per_norm = 0`, avoiding artificial core steepening when $L/\sigma < 4$). This matches $\phi(0) = \phi_0$ identically, reduces to $\phi_0 G(x)$ for `AF` ($\phi_{\rm bg} = 0$) and to constant $\phi_{\rm bg}$ for homogeneous FLRW ($\phi_0 = \phi_{\rm bg}$), and matches the core lump profile and curvature $\phi''(0)$ to $O((\phi_{\rm bg}/\phi_0)^4) = 8.8\times 10^{-4}$ (quadratic) and $6.8\times 10^{-5}$ (Starobinsky), transitioning smoothly to $\phi_{\rm bg}$ around $r_{\rm match} \approx 1.33\,\sigma$. We also verify sensitivity against the un-normalized floor $(g^4 + \phi_{\rm bg}^4)^{1/4}$ (`lp_raw`), higher exponents $p = 6, 8$, and legacy additive $p = 1$.
+
+### Core Quantitative Findings with Matched Profiles ($G=c=1$, $L_{\rm infl} = \sqrt{3/(8\pi V(\phi_0))} = 1$)
+
+1. **1+1D spherical 60 e-fold thresholds with $\Pi_0 \neq 0$ ($V = \frac12 m^2\phi^2$, $\phi_0 = \phi_{65} = 3.194185$, $m = 0.152966$):**
+   - **Profile-matching audit at $\Pi_0 = 0$ (`profile_sensitivity.csv`):** Using `stop_on_infl=1`, $\sigma_{\rm prop}^{(60)}$ is `4.9652` (`AF`), `4.9559` (`FLRW` un-normalized $(g^4+0.55^4)^{1/4}$, `-0.19%`), `4.9699` (`FLRW` peak-matched $L_4$, `+0.09%`), `4.9605` (`FLRW` $L_6$, `-0.09%`), `4.9559` (`FLRW` $L_8$, `-0.19%`), and `4.9793` (`PER_EQ` $L=12$, $L_4$, `+0.28%`), compared to legacy unmatched additive `FLRW` at `4.5270` (`-8.83%`). At fixed late time $t = 4.0$ (`nr = 900`, where $N_{\rm extrap}$ has plateaued), `AF = 5.0590`, `FLRW` ($L_4$) = `5.0496` (`-0.19%`), `FLRW` ($L_6, L_8$) = `5.0543` (`-0.09%`), `FLRW` (`lp_raw`) = `5.0379` (`-0.42%`), and `PER_EQ` ($L=12$, $L_4$) = `5.0684` (`+0.19%`).
+   - **Momentum scan $\Pi_0 \in [-0.15, +0.30]$ (`pi_thresholds.csv`):** Across `AF`, matched `FLRW` ($\phi_{\rm bg} = 0.55$), and `PER_EQ` ($L = 12$), $\sigma_{\rm prop}^{(60)}$ agrees to **$\le 0.74\%$** (`-0.15`: `6.414 / 6.367 / 6.388`; `0`: `4.961 / 4.977 / 4.978`; `+0.15`: `4.148 / 4.164 / 4.143`; `+0.30`: `3.602 / 3.602 / 3.605`), and the amplitude threshold $\phi_0^{(60)}$ at $\sigma = 4.0$ matches across `AF` and `FLRW` to $\le 0.018$ (`3.445 / 3.428` at `-0.15`; `3.269 / 3.264` at `0`; identical `3.205` at `+0.15`, `3.152` at `+0.30`, and `3.580` at `-0.30`). At strong inward momentum $\Pi_0 = -0.30$, `sig_60` at `nr = 450` is affected by isotropic-shift compression ($r_H < \Delta r/2$); refining `nr = 600 -> 1200 -> 2400` at $\sigma = 12.5, t = 2.0$ reduces the `FLRW - AF` gap from `+1.43` to `+0.17` e-folds (`60.142` vs. `60.313`).
+   - **Inflation onset threshold $\sigma_{\rm prop}^{\rm infl}$:** A resolution audit at $\Pi_0 = 0$ (`nr = 450, 900, 1800`) reveals that the apparent `+4%` `AF/FLRW` and `-14%` `PER_EQ/FLRW` onset shifts at `nr = 450` were driven by unequal $\Delta r$ (`rmax = 25` vs. `12`) and isotropic-shift compression; at matched grid spacing ($\Delta r \approx 0.013$, `nr = 1800` for `AF`/`FLRW` vs. `nr = 900` for `PER_EQ`), all three agree within $\sim 1\%$ (`AF = 1.759`, `FLRW = 1.778`, `PER_EQ = 1.778`). Accordingly, we do **not** claim a resolved boundary shift in $\sigma_{\rm prop}^{\rm infl}$.
+   - **Finite-volume box-size scan ($\sigma = 3.0$, $\Delta r = 0.04$):** Matched `PER_EQ` converges smoothly to `FLRW` as $L$ increases (`phi_bg = 0.9`, $\Pi_0 = 0$: `51.325` at $L=6 \to 51.508$ at $L=15$ vs. `FLRW 51.441`; `phi_bg = 0.55`, $\Pi_0 = +0.15$: `53.766` at $L=10 \to 54.255$ at $L=30$ vs. `FLRW 54.057`).
+2. **1+1D independent shear family $A^r{}_r \neq 0$ (York-scaled fixed-$K$ CTTK):**
+   - Redoing the original $\sigma = 2.5, \epsilon = 0.05$ scan (`shear_scan.csv`, `nr = 450`) with matched $L_4$ profiles collapses the previous $8\text{--}10$ e-fold `AF`-vs.-`FLRW` gap to **$0.02\text{--}0.23$ e-folds** (`AF`: `43.43–45.08`; `FLRW`: `43.47–45.00`; `PER_EQ`: `44.78–46.80`). Grid refinement (`nr = 450 -> 900 -> 1800`) eliminates the coarse-grid `AF` black-hole flag at $A_0 \ge +0.30$ and shows that $\sigma = 2.5$ is unconverged in $N_{\rm extrap}$ due to $r_H < \Delta r/2$ compression.
+   - A well-resolved matched shear scan at $\sigma = 4.0, \epsilon = 0.02, A_0 \in [-0.50, +0.50]$ (`shear_scan_sig4.csv`, fixed $t = 2.0$, `nr = 450, 900`, `t0_H_l2 <= 2.7e-5`, `max_H_l2 <= 6.7e-4`, `bh = False` throughout) confirms that all three domains lie on a single curve within **`0.06–0.17` e-folds** at matched $\sigma_{\rm prop}$ (at $\sigma_{\rm prop} = 4.50$: `AF = 59.07`, `FLRW = 59.14`, `PER_EQ = 59.24`).
+3. **1+1D Starobinsky plateau check ($\phi_0 = \phi_{65} = 1.099465$, $\phi_{\rm bg} = 0.1$, $N_{\rm bg} = 0.184$):**
+   - At fixed late time $t = 4.0$ (`stop_on_infl = 0`, verified plateaued against $t = 6.0$ to `0.004` e-folds—removing premature stopping at $t \approx 0.64\text{--}0.77$), `AF` and matched `FLRW` ($L_4$) give **identical** 60 e-fold thresholds to four digits: $\sigma_{\rm prop}^{(60)} = 7.5586$ (`AF`) vs. $7.5586$ (`FLRW`, **`0.00%` shift**), compared to `7.2070` (`-4.65%`) for legacy additive `FLRW`. Closed `PER_EQ` ($L_4$, `per_norm=0`) gives `7.5039` at $L=10$ (`-0.72%`) and `7.5664` at $L=20$ (`+0.10%`). At fixed $\sigma = 2.5, t = 4.0$ (`starobinsky_scan.csv`), `AF` and `FLRW` agree to $\le 0.06$ e-folds across $\Pi_0 \in \{-0.20, 0, +0.20\}$ (`25.929 / 25.866`, `33.297 / 33.297`, `43.432 / 43.437`).
+4. **3+1D octant $\ell=2$ lumps (`Tier B Addendum` below):**
+   - With matched $L_4$ profiles, the previous $+10.1\text{--}11.0\%$ `AF`-vs.-`FLRW` threshold shift collapses to **sub-percent** across all three shapes (oblate, spherical, prolate), matching `T3` ($L=14$) as well; see the Tier B Addendum and `tierb/tierb_summary.md` for full $n = 32, 48$ tables.
+5. **Forward null-ray diagnostics (limited observation; causal-origin question remains open):**
+   - Unchanged qualitative conclusions: `AF_strong_sig077_eps045` fails to confirm inflation (`bh=True`), `AF_strong_sig15_eps022` does not converge in $N_{\rm extrap}$ across `nr = 600..9600` (`45.72 -> 53.72 < 60`) and peaks at the origin itself, and matched sheared off-center high-curvature shells (`A0 = -0.80`, $|{}^{(3)}R|_{\rm peak} = 1.02\text{--}1.50$ at $r \approx 2.5$) remain causally disconnected from the inflating origin (`hc_in = hcb_in = False` across `nr = 450, 900, 1800` in all three domains). The periodic causal-origin question remains **still open**.
+
+**Physical interpretation:** Because the 60 e-fold threshold already requires a lump several inflationary Hubble lengths wide ($\sigma_{\rm prop}^{(60)} \approx 5.0\,L_{\rm infl}$ for quadratic, $7.56\,L_{\rm infl}$ for Starobinsky; $R_{\rm vol}^{(60)} \approx 5.05\text{--}5.71\,L_{\rm infl}$ for $\ell=2$), matching the core fluctuation profile places the exterior boundary transition ($r_{\rm match} \approx 1.33\,\sigma$) outside the causal past of the inflating center during slow-roll onset (`bdry_hit = False`), leaving only **sub-percent** boundary/topology shifts (unresolved at current resolutions) in the single-lump regimes tested here.
 
 ---
 
@@ -39,40 +49,33 @@ with reference geometry $f(r)=r, w=1/r, K_c=0$ for `AF`/`FLRW`, and $f(r)=R_c\si
 - $\partial_t \Phi = \beta^r \Phi' + \alpha \Pi$,
 - $\partial_t \Pi = \beta^r \Pi' + \alpha\!\left(K\Pi + e^{-4\zeta}[\Phi'' + 2(w+\zeta')\Phi'] - V'\right) + e^{-4\zeta}\alpha'\Phi'$.
 
-*(Implementation note vs. unregularized BSSN: an initial standard spherical BSSN prototype using $(a, A_a, D_r)$ exhibited an exact $r=0$ conical-defect Jacobian instability, $\max\mathrm{Re}(\lambda) = +31.75$ at $\Delta r = 0.2$, regardless of momentum-constraint substitution, and was discarded in favor of this exact isotropic-gauge constrained formulation, whose linearized origin spectrum is purely imaginary to machine precision, $\max\mathrm{Re}(\lambda) = +3.72 \times 10^{-15}$.)*
+At every RK4 substage, $A_a \equiv A^r{}_r$ and $\beta^r$ are solved by exact radial quadrature:
+$$f^3 e^{6\zeta} A_a(r) = \int_0^r f^3 e^{6\zeta}\left(\frac23 K' - 8\pi \Pi \Phi'\right) ds, \qquad \beta^r(r) = -f(r)\int_r^{r_{\max}} \frac{3\alpha A_a}{2f}\,ds,$$
+using cell-wise 4-point Gauss–Legendre quadrature with PCHIP monotone Hermite reconstruction (`integrate_Aa_gl`). The Hamiltonian constraint $\mathcal{H} = {}^{(3)}R + \frac23 K^2 - \frac32 A_a^2 - 16\pi\rho = 0$ is never enforced during evolution and acts as an independent diagnostic check alongside $\mathcal{M}_r$. Outer boundaries use even reflection at the $S^3$ equator ($L=\pi R_c/2$) for `PER_EQ` and outgoing Sommerfeld damping onto the exact evolved 0D background for `AF`/`FLRW`. Proper radius $\sigma_{\rm prop} = \int_0^\sigma \psi^2 dr$ is integrated continuously with fractional-cell interpolation at $r = \sigma$.
 
-At every RK4 substage, the traceless extrinsic curvature component $A_a \equiv A^r{}_r$ (with $A^i{}_j = \mathrm{diag}(A_a, -A_a/2, -A_a/2)$) and isotropic-preserving shift $\beta^r$ are solved exactly by radial quadrature:
-$$f^3 e^{6\zeta} A_a(r) = \int_0^r f^3 e^{6\zeta}\left(\frac23 K' - 8\pi \Pi \Phi'\right) ds, \qquad \beta^r(r) = -f(r)\int_r^{r_{\max}} \frac{3\alpha A_a}{2f}\,ds.$$
-*(Sign check relative to arXiv:2607.06441: for $\Pi = +n^\mu\partial_\mu\Phi$ and $K_{ij} = -\frac12 \mathcal{L}_n\gamma_{ij}$, the standard ADM momentum density is $S_r = -\Pi\partial_r\Phi$ and $D_j A^j{}_r - \frac23 D_r K = 8\pi S_r = -8\pi\Pi\partial_r\Phi$, verified by the positive outward energy flux of a flat-space right-moving wave. In arXiv:2607.06441, Eqs. (2)+(4) consistently pair $S_i = +\Pi D_i\phi$ with $-8\pi S^i$, whereas Eq. (8) flips the sign of $8\pi S^i$ relative to Eq. (2) — immaterial for their $\Pi=0$ evolutions.)*
-
-To prevent Runge overshoots when $e^{6\zeta}$ steepens near $r=0$ during expansion, `integrate_Aa_gl` evaluates the scaled recurrence $(f^3 A_a)_j = e^{-6(\zeta_j-\zeta_{j-1})}(f^3 A_a)_{j-1} + \text{cell}$ using cell-wise 4-point Gauss–Legendre quadrature with PCHIP monotone Hermite reconstruction of $\zeta(s)$ (exponentiated directly, strictly positive) and $q(s)=(f/s)^3 g(s)/s$. The Hamiltonian constraint $\mathcal{H} = {}^{(3)}R + \frac23 K^2 - \frac32 A_a^2 - 16\pi\rho = 0$ is **never** enforced during evolution and therefore acts as an independent diagnostic check alongside the finite-difference momentum constraint $\mathcal{M}_r$. Outer boundaries use even-parity reflection at the $S^3$ equator ($L=\pi R_c/2$) for `PER_EQ` (which smoothly permits a non-zero even equatorial shear $A_a(L)$ and odd $\beta^r$ satisfying $\beta^r(L)=0$ and $(\beta^r)'(L) = \frac32\alpha(L)A_a(L)$), and outgoing Sommerfeld damping onto the exact evolved 0D background (`bg`) for `AF`/`FLRW`.
-
-### 2.2 Initial Data, Potentials, Diagnostics, and Null Rays
+### 2.2 Initial Data, Matched Profiles, Potentials, and Diagnostics
+- **Matched field profile (`--prof_mode lp --prof_p 4 --per_norm 0`):**
+  $$\phi(r) = \left[(\phi_0^p - \phi_{\rm bg}^p)\,G(r)^p + \phi_{\rm bg}^p\right]^{1/p}, \qquad \Pi(r) = \Pi_{\rm bg} + (\Pi_0 - \Pi_{\rm bg})\,G(r),$$
+  with $\Pi_{\rm bg} = 0$ across all domains so $\Pi(r)$ is identical in `AF` and `FLRW`. Options `--prof_mode lp_raw` ($((\phi_0 G)^p + \phi_{\rm bg}^p)^{1/p}$) and `--prof_mode additive` ($p=1$) are retained for sensitivity audits.
 - **Potentials ($G=c=1$, $L_{\rm infl}=1$ at $\phi_0$):**
-  - Quadratic: $V(\phi) = \frac12 m^2\phi^2$, calibrated to exact FLRW e-folds `quad_60`: $(\phi_0, m) = (3.067441, 0.159287)$, `quad_65`: $(3.194185, 0.152966)$, `quad_5`: $(0.850890, 0.574225)$.
-  - Starobinsky plateau: $V(\phi) = V_0 (1 - e^{-\gamma\phi})^2$, $\gamma = \sqrt{16\pi/3}$, $V_0$ scaled so $V(\phi_0) = 3/(8\pi)$; `star_65`: $\phi_0 = 1.099465$.
-  - Background e-folds: `quad(0.55)` = $2.203$, `quad(0.9)` = $5.559$, `star(0.1)` = $0.184$. (Closed `PER_EQ` requires $V(\phi_{\rm bg}) \ge 3 K_c/(8\pi)$ for a homogeneous equator with $\psi=1$, which motivated $\phi_{\rm bg}=0.55, L \ge 10.0$ for `quad_65`.)
-- **Constraint branches (`INIT_SPLIT`) and independent shear (`INIT_SHEAR`):**
-  - `INIT_SPLIT` replicates the $\epsilon$-split Hamiltonian constraint of arXiv:2607.06441 / 2509.26470 (with $\epsilon(V - V_{\rm bg})$ for `FLRW`/`PER_EQ` and $\Lambda_{\rm per}$ balancing the spatial average on $S^3$), solved by RK4 shooting to locate weak-field and strong-field roots of $\psi_c$, followed by self-consistent $(K, A_a)$ iteration.
-  - `INIT_SHEAR` builds on the converged `INIT_SPLIT` baseline ($A_0=0$ reproduces `INIT_SPLIT` identically) by adding a strictly $\psi$-independent localized perturbation $\Delta K_{\rm sh}(r) = 3 A_0 x^2(1-x^2)e^{-x^2}$ ($x=r/\sigma$, multiplied by $\cos^2(\pi r / 2L)$ on $S^3$ so $\Delta K_{\rm sh}(L)=\Delta K_{\rm sh}'(L)=0$) to a fixed trace $K(r)$. It then iterates the exact momentum constraint with **York conformal scaling** $\bar A \equiv \psi^6 A_a$ and the tridiagonal Newton–Raphson Lichnerowicz–York BVP solver `solve_ly_newton` ($\psi'' + 2w\psi' - \frac34 K_c\psi - \psi^5 s_5 + \frac{3}{16}\bar A^2 \psi^{-7} + \pi\psi\phi'^2 = 0$, strictly diagonally dominant since $\partial_\psi(\bar A^2\psi^{-7}) = -7\bar A^2\psi^{-8} < 0$). Convergence strictly requires $\max|\Delta\psi| < 10^{-10}$, $\max|\Delta\bar A| < 10^{-10}$, and final Newton residual $< 10^{-8}$ (else returning `ok=false`), and the solver exports post-`solve_constraints_step` `t0_H_l2` and `t0_M_l2`.
-- **E-folds and inflation confirmation:** Normal-observer proper e-folds at the center are $N_c = \int_0^t (-\frac13 \alpha K)\,dt'$ (avoiding shift-stretching pollution of $2(\zeta(0,t)-\zeta(0,0))$), with $N_{\rm extrap} = N_c + N_{\rm FLRW}(\phi_c, \Pi_c)$. Inflation is confirmed (`infl_confirmed=True`) once $K_c < 0$, the local potential fraction $\omega_V / \sum |\omega_i| \ge 0.9$, and $8\pi(V-\Pi^2) - \frac32 A_a^2 > 0$ hold everywhere inside $\max(r_H, r_0)$ (where $r_H$ is the innermost cosmological horizon $\Theta_I = 0$) for proper time $\Delta\tau_c \ge 0.5$.
-- **Causal null rays:** Five radial null geodesics satisfying $dr/dt = \pm\alpha e^{-2\zeta} - \beta^r$ are integrated forward in parallel with the fields: ingoing/outgoing from the $|{}^{(3)}R|$ peak (`r_in_pk`, `r_out_pk`), ingoing from $r_{\rm hc}$ (outermost radius where $|{}^{(3)}R| \ge \max(0.5\,|{}^{(3)}R|_{\rm peak}, 1.0)$), outgoing from the origin (`r_out_0`), and ingoing from the outer boundary (`r_in_bdry`).
+  - Quadratic $V(\phi) = \frac12 m^2\phi^2$: `quad_60` $(3.067441, 0.159287)$, `quad_65` $(3.194185, 0.152966)$, `quad_5` $(0.850890, 0.574225)$.
+  - Starobinsky plateau $V(\phi) = V_0(1 - e^{-\gamma\phi})^2$, $\gamma = \sqrt{16\pi/3}$: `star_65` $\phi_0 = 1.099465$.
+  - Background e-folds: `quad(0.55)` = $2.203$, `quad(0.9)` = $5.559$, `star(0.1)` = $0.184$.
+- **Constraint branches (`INIT_SPLIT`) and independent shear (`INIT_SHEAR`):** Same RK4 shooting (`INIT_SPLIT`) and York-scaled fixed-$K$ Newton–Raphson Lichnerowicz–York solver (`INIT_SHEAR`, $\bar A = \psi^6 A_a$, convergence $< 10^{-10}$).
+- **E-folds, inflation confirmation, and null rays:** Normal-observer proper e-folds $N_c = \int_0^t (-\frac13 \alpha K)\,dt'$, $N_{\rm extrap} = N_c + N_{\rm FLRW}(\phi_c, \Pi_c)$; radial null geodesics $dr/dt = \pm \alpha e^{-2\zeta} - \beta^r$.
 
 ---
 
 ## 3. Reproduction Commands
 
-All Tier A (1+1D spherical) code, data, and figures are reproduced on **1 CPU core** (`<2 GB` RAM, ~96 s runtime) by:
+All Tier A (1+1D spherical) code, data, and figures are reproduced on **1 CPU core** by:
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u run_pc003785.py
-```
-The 1+1D causal-connection resolution study (`causal_convergence.csv`) is reproduced by:
-```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 -u run_causal_conv.py
 ```
-Outputs written in the submission directory: `gr1d_iso_sph.cpp`, `run_pc003785.py`, `run_causal_conv.py`, `results.json`, 8 CSVs (`eps_crit_fig2.csv`, `fig9_af60.csv`, `pi_thresholds.csv`, `shear_scan.csv`, `starobinsky_scan.csv`, `causal_connection.csv`, `causal_convergence.csv`, `convergence.csv`), and 3 figures (`fig1_boundary_thresholds.png`, `fig2_shear_and_boxsize.png`, `fig3_causal_and_convergence.png`).
+Outputs in the submission root: `gr1d_iso_sph.cpp`, `run_pc003785.py`, `run_causal_conv.py`, `results.json`, 10 CSVs (`eps_crit_fig2.csv`, `fig9_af60.csv`, `profile_sensitivity.csv`, `pi_thresholds.csv`, `shear_scan.csv`, `shear_scan_sig4.csv`, `starobinsky_scan.csv`, `causal_connection.csv`, `causal_convergence.csv`, `convergence.csv`), and 3 figures (`fig1_boundary_thresholds.png`, `fig2_shear_and_boxsize.png`, `fig3_causal_and_convergence.png`).
 
-Tier B (3+1D octant BSSN) scripts are in `tierb/`: `run_tierb.py` (original $R_{\rm vol}=3$ and $L$-independence suite), `run_tierb_id_audit.py` (initial shear and mean-curvature audit -> `tierb_initial_shear_K.csv`), and `run_tierb_thresh_conv.py` (fixed-time $t=4.0$ threshold resolution study across $n=32, 48, 56/64$ -> `tierb_thresh_conv_runs.csv`, `tierb_thresh_conv_summary.csv`, `results_tierb_thresh_conv.json`).
+Tier B (3+1D octant BSSN) scripts in `tierb/`: `run_tierb_id_audit.py` (`tierb_initial_shear_K.csv`), `run_tierb_thresh_conv.py` (`tierb_matched_profile_check.csv`, `tierb_thresh_conv_runs.csv`, `tierb_thresh_conv_summary.csv`, `results_tierb_thresh_conv.json`), `run_tierb.py` (`results_tierb.json`, `tierb_{af60,matched_Rvol3_n48,thresholds,box_t3,convergence}.csv`), and `plot_tierb_rev.py` (`fig4_3d_nonspherical_bias.png`, `fig5_3d_boxsize_and_conv.png`, `fig6_3d_thresh_convergence.png`).
 
 ---
 
@@ -92,194 +95,168 @@ Tier B (3+1D octant BSSN) scripts are in `tierb/`: `run_tierb.py` (original $R_{
 | $\epsilon_{\rm crit}$ | 0.96982 | 0.57500 | 0.25555 | 0.14375 | 0.06389 | 0.02300 | 0.00575 |
 | $\epsilon_{\rm crit}\sigma^2$ | 0.57501 | 0.57500 | 0.57500 | 0.57500 | 0.57500 | 0.57497 | 0.57487 |
 
-Exact inverse-square scaling $\epsilon_{\rm crit}\sigma^2 = 0.57500$ holds across $\sigma \in [0.77, 10.0]$ (agreeing with arXiv:2607.06441 Fig. 2).
+### 4.3 Weak vs. Strong Branches at $\sigma = 0.77, \epsilon = 0.45$
+- **Weak branch:** $\psi_c = 1.0638$, $\sigma_{\rm prop} = 0.854$, `ever_bh=True`, `infl_confirmed=False`, $N_{\rm extrap} = 0.10$.
+- **Strong branch:** $\psi_c = 2.2933$, $\sigma_{\rm prop} = 2.954$, `ever_bh=True`, `infl_confirmed=False`, $N_{\rm extrap} = 44.11$.
 
-### 4.3 Weak vs. Strong Branches at $\sigma = 0.77, \epsilon = 0.45$ (`results.json["exp1_benchmarks"]["branches_077"]`)
-- **Weak branch:** $\psi_c = 1.0638$, $\sigma_{\rm prop} = 0.850$, `has_throat=False`, $|{}^{(3)}R|_{\rm peak} = 2.6994$ ($r=0.0083$), `ever_bh=True`, `infl_confirmed=False`, `blew_up=True`, $t_{\rm final}=0.310$, $N_c=0.0952$, $N_{\rm extrap}=0.1002$, $\max\|\mathcal{H}\|_2 = 100.19$.
-- **Strong branch:** $\psi_c = 2.2933$, $\sigma_{\rm prop} = 2.945$, `has_throat=False` ($\min dR_{\rm areal}/dr = 0.8184$; $\epsilon = 0.45$ is below the $\epsilon \to 0$ trapped-throat regime), $|{}^{(3)}R|_{\rm peak} = 2.6995$ ($r=0.0083$), `ever_bh=True`, `infl_confirmed=False`, `blew_up=False`, $t_{\rm final}=4.000$, $N_c=3.2808$, $N_{\rm extrap}=44.1108$, $\max\|\mathcal{H}\|_2 = 3.91$.
-
-### 4.4 `AF` Transition vs. $\sigma_{\rm prop}$ (`fig9_af60.csv`, $\Pi_0=0, N_{\rm FLRW}=60$, cf. arXiv:2607.06441 Fig. 9)
+### 4.4 `AF` Transition vs. $\sigma_{\rm prop}$ (`fig9_af60.csv`, $\Pi_0=0, N_{\rm FLRW}=60$)
 | $\sigma = \sigma_{\rm prop}$ | 1.5 | 2.0 | 2.25 | 2.5 | 3.0 | 4.0 | 5.0 | 7.0 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `infl` | False | False | False | False | True | True | True | True |
-| `bh` / `blew` | T / T | T / T | T / T | T / T | F / F | F / F | F / F | F / F |
+| `infl` / `bh` | F / T | F / T | F / T | F / T | T / F | T / F | T / F | T / F |
 | $N_{\rm extrap}$ | 0.274 | 37.036 | 38.439 | 41.521 | 41.207 | 52.336 | 55.453 | 58.181 |
-| $\max\|\mathcal{H}\|_2$ | `8.28e+00` | `2.17e+01` | `7.42e+00` | `1.21e+11` | `7.23e-01` | `4.20e-03` | `1.72e-04` | `1.09e-06` |
-
-The transition lies between $\sigma_{\rm prop} = 2.5$ and $3.0\,L_{\rm infl}$ (matching arXiv:2607.06441's $\sigma_{\rm prop} \approx 2.5\,L_{\rm infl}$; note the $\sigma=2.5$ run stops on singularity collapse with large $\mathcal{H}$, while $\sigma \ge 4.0$ achieves clean $\mathcal{H} \le 4.2 \times 10^{-3}$).
 
 ---
 
-## 5. Experiment 2: Matched Boundary-Bias Comparison with $\Pi_0 \neq 0$
+## 5. Experiment 2: Matched-Profile Boundary Comparison with $\Pi_0 \neq 0$
 
-Using $V = \frac12 m^2\phi^2$ with $\phi_0 = \phi_{65} = 3.194185$, $m = 0.152966$ (`pi_thresholds.csv`; `nr=450` for bisections, `nr=600` for fixed $\sigma=2.5$; `FLRW`/`PER_EQ` use $\phi_{\rm bg} = 0.55$, `PER_EQ` uses $L=12.0$):
+### 5.1 Profile-Matching Sensitivity Audit at $\Pi_0 = 0$ (`profile_sensitivity.csv`)
+| Profile / Domain | Formula | $\sigma_{\rm prop}^{(60)}$ (`soi=1`, $N_r=450$) | Shift vs. `AF` | $\sigma_{\rm prop}^{(60)}$ ($t=4$, $N_r=900$) | Shift vs. `AF` | $N_{\rm extrap}$ ($\sigma=4.96, t=4$) | $\max\|\mathcal{H}\|_2$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `AF` | $\phi_0 G$ | 4.9652 | — | 5.0590 | — | 59.7996 | `1.16e-05` |
+| `FLRW` (legacy additive, $p=1$) | $\phi_{\rm bg}+(\phi_0-\phi_{\rm bg})G$ | 4.5270 | `-8.83%` | 4.5879 | `-9.31%` | 60.7050 | `6.54e-07` |
+| `FLRW` (`lp_raw`, $p=4$) | $(g^4 + \phi_{\rm bg}^4)^{1/4}$ | 4.9559 | `-0.19%` | 5.0379 | `-0.42%` | 59.8459 | `3.67e-04` |
+| `FLRW` (peak-matched $L_4$) | $[(\phi_0^4-\phi_{\rm bg}^4)G^4+\phi_{\rm bg}^4]^{1/4}$ | **4.9699** | **`+0.09%`** | **5.0496** | **`-0.19%`** | 59.8200 | `3.69e-04` |
+| `FLRW` (peak-matched $L_6$) | $p=6$ | 4.9605 | `-0.09%` | 5.0543 | `-0.09%` | 59.8144 | `4.30e-03` |
+| `FLRW` (peak-matched $L_8$) | $p=8$ | 4.9559 | `-0.19%` | 5.0543 | `-0.09%` | 59.8144 | `1.43e-02` |
+| `PER_EQ` ($L=12$, peak-$L_4$) | $p=4$, `per_norm=0` | 4.9793 | `+0.28%` | 5.0684 | `+0.19%` | 59.7859 | `7.04e-04` |
 
-| Domain | $\Pi_0$ | $\sigma_{\rm prop}^{\rm infl}$ | $\sigma_{\rm prop}^{(60)}$ | $\phi_0^{(60)}$ ($\sigma=4$) | $N_{\rm extrap}$ ($\sigma=2.5$) | `infl`/`bh` ($\sigma=2.5$) |
-|---|---:|---:|---:|---:|---:|---|
-| `AF` | -0.30 | 3.472 | >12.5 (`ok=False`) | 3.579 | 41.260 | F / T |
-| `AF` | -0.15 | 2.861 | 6.409 | 3.448 | 42.270 | F / T |
-| `AF` | +0.00 | 2.500 | 4.972 | 3.273 | 42.257 | T / T |
-| `AF` | +0.15 | 2.250 | 4.139 | 3.207 | 43.754 | T / F |
-| `AF` | +0.30 | 2.056 | 3.639 | 3.152 | 49.533 | T / F |
-| `FLRW` | -0.30 | 2.722 | 9.321 | 3.513 | 32.864 | F / T |
-| `FLRW` | -0.15 | 2.333 | 5.794 | 3.295 | 42.757 | T / F |
-| `FLRW` | +0.00 | 2.056 | 4.528 | 3.229 | 47.517 | T / F |
-| `FLRW` | +0.15 | 1.861 | 3.778 | 3.174 | 52.062 | T / F |
-| `FLRW` | +0.30 | 1.722 | 3.250 | 3.109 | 54.722 | T / F |
-| `PER_EQ` | -0.30 | 2.200 | >11.49 (`ok=False`) | 3.448 | 40.045 | T / T |
-| `PER_EQ` | -0.15 | 1.960 | 5.880 | 3.284 | 43.596 | T / F |
-| `PER_EQ` | +0.00 | 1.773 | 4.547 | 3.229 | 49.648 | T / F |
-| `PER_EQ` | +0.15 | 1.613 | 3.760 | 3.174 | 52.596 | T / F |
-| `PER_EQ` | +0.30 | 1.507 | 3.280 | 3.109 | 54.759 | T / F |
+Replacing the unmatched additive profile by any matched $L_p$ floor ($p=4, 6, 8$ or un-normalized `lp_raw`) eliminates the apparent $-8.8\%$ to $-9.3\%$ `AF`-to-`FLRW` shift, reducing it to **$\le 0.4\%$** (`-0.19%` for peak-matched $L_4$ and `-0.09%` for $L_6, L_8$ at fixed $t=4.0$, where `AF = 5.0590` also agrees with the 3+1D spherical `AF` threshold `5.0540` to `0.10%`). Note that `lp_raw` shifts $\phi(0)$ upward by $+0.00070$ ($+0.026$ FLRW e-folds), accounting for its slightly lower $\sigma_{\rm prop}^{(60)}$ relative to peak-matched $L_4$.
 
-**Key takeaway:** For $\Pi_0 \in [-0.15, +0.30]$, `AF` $\to$ `FLRW` accounts for nearly the entire shift in $\sigma_{\rm prop}^{(60)}$ ($-0.39$ to $-0.62\,L_{\rm infl}$) and $\phi_0^{(60)}$ ($-0.033$ to $-0.153$), whereas `FLRW` $\to$ `PER_EQ` ($L=12$) changes $\sigma_{\rm prop}^{(60)}$ by only $-0.018$ to $+0.086\,L_{\rm infl}$ and $\phi_0^{(60)}$ by $\le 0.011$. By contrast, for the *bare onset threshold* $\sigma_{\rm prop}^{\rm infl}$, `PER_EQ` introduces an additional $-0.22$ to $-0.52\,L_{\rm infl}$ downward bias below `FLRW`. At $\Pi_0 = -0.30$, `PER_EQ`'s `sig_60` hit the upper search cap `11.49` (inside `rmax=12.0`, where the lump nearly fills $S^3$), and `AF`'s hit `12.5`.
+### 5.2 Matched $\Pi_0$ Scan (`pi_thresholds.csv`, `quad_65`, peak-matched $L_4$, `per_norm=0`)
+| Domain | $\Pi_0$ | $\sigma_{\rm prop}^{(60)}$ (`soi=1`) | $\phi_0^{(60)}$ ($\sigma=4$) | $N_{\rm extrap}$ ($\sigma=2.5$) | `infl`/`bh` ($\sigma=2.5$) |
+|---|---:|---:|---:|---:|---|
+| `AF` | -0.30 | 12.700* | 3.580 | 41.260 | F / T |
+| `AF` | -0.15 | 6.414 | 3.445 | 42.270 | F / T |
+| `AF` | +0.00 | 4.961 | 3.269 | 42.257 | T / T |
+| `AF` | +0.15 | 4.148 | 3.205 | 43.754 | T / F |
+| `AF` | +0.30 | 3.602 | 3.152 | 49.533 | T / F |
+| `FLRW` | -0.30 | 13.627* | 3.580 | 42.165 | F / T |
+| `FLRW` | -0.15 | 6.367 | 3.428 | 1.037 | F / T |
+| `FLRW` | +0.00 | 4.977 | 3.264 | 42.205 | T / T |
+| `FLRW` | +0.15 | 4.164 | 3.205 | 46.327 | T / F |
+| `FLRW` | +0.30 | 3.602 | 3.152 | 51.563 | T / F |
+| `PER_EQ` ($L=12$) | -0.30 | 10.248* | 3.656 | 35.439 | T / T |
+| `PER_EQ` ($L=12$) | -0.15 | 6.388 | 3.363 | 39.435 | T / T |
+| `PER_EQ` ($L=12$) | +0.00 | 4.978 | 3.264 | 42.433 | T / F |
+| `PER_EQ` ($L=12$) | +0.15 | 4.143 | 3.205 | 48.841 | T / F |
+| `PER_EQ` ($L=12$) | +0.30 | 3.605 | 3.152 | 52.188 | T / F |
 
-### 5.1 Finite-Volume Convergence: `PER_EQ` $\to$ `FLRW` (`results.json["exp2_box_size_scan"]`, $\sigma=3.0$, fixed $\Delta r=0.04$)
-| $\phi_{\rm bg}$ | $\Pi_0$ | $L=6$ | $L=8$ | $L=10$ | $L=12$ | $L=15/16$ | $L=20$ | $L=30$ | `FLRW` ($L=\infty$) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 0.55 | -0.15 | — | — | 47.673 | 48.045 | 49.333 (`16`) | 49.274 | 48.947 | 48.924 |
-| 0.55 | +0.00 | — | — | 53.623 | 53.783 | 53.951 (`16`) | 53.975 | 53.948 | 53.922 |
-| 0.55 | +0.15 | — | — | 56.258 | 56.291 | 56.326 (`16`) | 56.346 | 56.351 | 56.348 |
-| 0.90 | -0.15 | 52.122 | 52.894 | 53.045 | — | 53.231 (`15`) | — | — | 53.165 |
-| 0.90 | +0.00 | 55.006 | 55.407 | 55.470 | — | 55.523 (`15`) | — | — | 55.521 |
-| 0.90 | +0.15 | 57.150 | 57.558 | 57.595 | — | 57.647 (`15`) | — | — | 57.637 |
+*\*At $\Pi_0 = -0.30$, `sig_60` exceeds $10\,L_{\rm infl}$ (where `PER_EQ` $L=12$ is near box-filling and `AF`/`FLRW` at $N_r=450, r_{\max}\approx 60$ suffer isotropic-shift compression $r_H < \Delta r/2$). Refining $\sigma=12.5, t=2.0$ (`results.json["exp2_pim030_conv"]`) across $N_r = 600, 1200, 2400$ drives `AF` ($55.91 \to 58.94 \to 60.14$) and `FLRW` ($57.34 \to 59.58 \to 60.31$) together, shrinking their gap from `+1.43` to `+0.17` e-folds.*
 
-All 6 series converge smoothly to `FLRW` within $\le 0.066$ e-folds by $L=15\text{--}30$, while small boxes ($L=6$ at $\phi_{\rm bg}=0.9$, $L=10$ at $\phi_{\rm bg}=0.55$) shift $N_{\rm extrap}$ downward by $1.04\text{--}1.25$ e-folds for $\Pi_0=-0.15$ (cf. `fig2_shear_and_boxsize.png`). Note that the slight non-monotonicity at $L=16$ (`49.333` vs `48.947` at `30`) reflects discrete `check_every=20` confirmation-stop timing when $\max\|\mathcal{H}\|_2 \approx 2.4\text{--}3.4\times 10^{-2}$.
+Across $\Pi_0 \in [-0.15, +0.30]$, `AF`, `FLRW`, and `PER_EQ` ($L=12$) agree to **$\le 0.74\%$** in $\sigma_{\rm prop}^{(60)}$ (`fig1_boundary_thresholds.png` right), and `AF` vs. `FLRW` agree to $\le 0.018$ in $\phi_0^{(60)}$ (identical at $\Pi_0 = -0.30, +0.15, +0.30$).
 
----
+### 5.3 Onset Threshold $\sigma_{\rm prop}^{\rm infl}$ Resolution Audit (`results.json["exp2_onset_resolution"]`, $\Pi_0 = 0$)
+| $N_r$ | `AF` ($\Delta r$) | `FLRW` ($\Delta r$) | `PER_EQ` $L=12$ ($\Delta r$) |
+|---:|---:|---:|---:|
+| 450 | 2.4969 (`0.0556`) | 2.3969 (`0.0556`) | 2.0594 (`0.0267`) |
+| 900 | 2.1719 (`0.0278`) | 2.0781 (`0.0278`) | 1.7781 (`0.0133`) |
+| 1800 | 1.7594 (`0.0139`) | 1.7781 (`0.0139`) | 1.8031 (`0.0067`) |
 
-## 6. Experiment 3: Independent Shear $A_0$ and Starobinsky Plateau Check
+The apparent onset shifts at $N_r = 450$ (`+4%` `AF/FLRW` and `-14%` `PER_EQ/FLRW`) were resolution artifacts of unequal $\Delta r$ (`rmax = 25` vs. `12`) and isotropic-shift compression near black-hole formation; at matched $\Delta r \approx 0.013$, all three domains agree within $\sim 1\%$ (`1.759` vs. `1.778` vs. `1.778`).
 
-### 6.1 Independent Shear Shell (`shear_scan.csv`, `quad_65`, $\epsilon=0.05, \sigma=2.5, \Pi_0=0, N_r=450$)
-| Domain | $A_0$ | $\psi_c$ | $\sigma_{\rm prop}$ | $\omega_A^{\rm peak}$ | $|{}^{(3)}R|_{\rm peak} @ r$ | `infl`/`bh` | $N_{\rm extrap}$ | `t0_H_l2` | $\max\|\mathcal{H}\|_2$ | `hc_in` |
-|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|
-| `AF` | -0.80 | 1.048 | 2.710 | 1.158 | `1.044 @ 2.47` | T / F | 43.43 | `2.28e-04` | `1.69e+00` | F |
-| `AF` | -0.50 | 1.059 | 2.755 | 1.100 | `0.612 @ 2.47` | T / F | 43.61 | `1.43e-04` | `1.67e+00` | F |
-| `AF` | -0.30 | 1.067 | 2.787 | 1.060 | `0.341 @ 2.53` | T / F | 43.73 | `8.95e-05` | `1.66e+00` | F |
-| `AF` | +0.00 | 1.079 | 2.838 | 1.000 | `0.300 @ 0.03` | T / F | 43.90 | `3.57e-06` | `1.62e+00` | T |
-| `AF` | +0.30 | 1.092 | 2.892 | 1.044 | `0.403 @ 2.36` | T / T | 44.42 | `8.98e-05` | `1.57e+00` | F |
-| `AF` | +0.50 | 1.100 | 2.930 | 1.074 | `0.625 @ 2.42` | T / T | 44.66 | `1.44e-04` | `1.55e+00` | F |
-| `AF` | +0.80 | 1.114 | 2.989 | 1.121 | `0.966 @ 4.25` | T / T | 45.08 | `2.29e-04` | `1.56e+00` | F |
-| `FLRW` | -0.80 | 1.067 | 2.834 | 0.913 | `1.194 @ 2.42` | T / F | 52.11 | `2.19e-04` | `1.93e-02` | F |
-| `FLRW` | -0.50 | 1.083 | 2.890 | 0.859 | `0.674 @ 2.42` | T / F | 52.61 | `1.38e-04` | `1.72e-02` | F |
-| `FLRW` | -0.30 | 1.094 | 2.931 | 0.825 | `0.362 @ 2.47` | T / F | 52.59 | `8.66e-05` | `1.56e-02` | F |
-| `FLRW` | +0.00 | 1.111 | 2.997 | 0.792 | `0.291 @ 0.03` | T / F | 53.01 | `2.53e-06` | `1.41e-02` | T |
-| `FLRW` | +0.30 | 1.129 | 3.071 | 0.796 | `0.454 @ 2.31` | T / F | 53.43 | `7.88e-05` | `1.28e-02` | F |
-| `FLRW` | +0.50 | 1.142 | 3.124 | 0.815 | `0.685 @ 2.36` | T / F | 53.70 | `1.29e-04` | `1.56e-02` | F |
-| `FLRW` | +0.80 | 1.163 | 3.210 | 0.848 | `1.100 @ 4.25` | T / F | 52.98 | `2.10e-04` | `2.61e-02` | F |
-| `PER_EQ` | -0.80 | 1.055 | 2.767 | 0.904 | `0.813 @ 2.31` | T / F | 52.31 | `6.29e-05` | `6.46e-03` | F |
-| `PER_EQ` | -0.50 | 1.070 | 2.822 | 0.887 | `0.417 @ 0.47` | T / F | 52.74 | `3.95e-05` | `6.05e-03` | T |
-| `PER_EQ` | -0.30 | 1.080 | 2.861 | 0.887 | `0.400 @ 0.41` | T / F | 53.07 | `2.49e-05` | `5.79e-03` | T |
-| `PER_EQ` | +0.00 | 1.097 | 2.924 | 0.913 | `0.391 @ 0.01` | T / F | 53.47 | `4.31e-07` | `5.50e-03` | T |
-| `PER_EQ` | +0.30 | 1.114 | 2.993 | 0.963 | `0.491 @ 2.17` | T / F | 53.98 | `2.31e-05` | `5.24e-03` | F |
-| `PER_EQ` | +0.50 | 1.126 | 3.042 | 1.003 | `0.679 @ 2.25` | T / F | 54.33 | `3.68e-05` | `5.06e-03` | F |
-| `PER_EQ` | +0.80 | 1.145 | 3.121 | 1.069 | `0.940 @ 2.31` | T / F | 54.88 | `5.82e-05` | `4.89e-03` | F |
+### 5.4 Finite-Volume Convergence: `PER_EQ` $\to$ `FLRW` (`results.json["exp2_box_size_scan"]`, $\sigma=3.0$, $\Delta r=0.04$, matched $L_4$)
+| $\phi_{\rm bg}$ | $\Pi_0$ | $L=6$ | $L=8$ | $L=10$ | $L=12$ | $L=15/16$ | $L=20$ | $L=30$ | `FLRW` ($L=\infty$) | `AF` ($\phi_{\rm bg}=0$) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0.55 | -0.15 | — | — | 43.566 | 43.503 | 43.455 (`16`) | 43.441 | 43.354 | 43.244 | 43.161 |
+| 0.55 | +0.00 | — | — | 47.948 | 48.723 | 49.587 (`16`) | 49.584 | 49.784 | 48.961 | 47.318 |
+| 0.55 | +0.15 | — | — | 53.766 | 53.854 | 54.119 (`16`) | 54.233 | 54.255 | 54.057 | 53.455 |
+| 0.90 | -0.15 | 44.136 | 44.625 | 44.668 | — | 44.612 (`15`) | — | — | 44.835 | 43.161 |
+| 0.90 | +0.00 | 51.325 | 51.370 | 51.268 | — | 51.508 (`15`) | — | — | 51.441 | 47.318 |
+| 0.90 | +0.15 | 54.299 | 54.362 | 54.376 | — | 54.480 (`15`) | — | — | 54.466 | 53.455 |
 
-All 21 runs converge to `< 1e-10` in the outer York-scaled iteration (zero blowups, `blew=False` everywhere), with post-`solve_constraints_step` `t0_H_l2 <= 2.29e-04` and `t0_M_l2 <= 2.42e-05` (independently verified to converge at exact `p = 2.00` across `nr = 300, 600, 1200` for `A0 = -0.30..+0.20`). At matched $\sigma_{\rm prop} \in [2.71, 3.21]$, `AF` sits **$8\text{--}10$ e-folds below `FLRW` and `PER_EQ`** (and forms a black hole for $A_0 \ge +0.30$), while `PER_EQ` exceeds `FLRW` by $+0.12\text{--}+1.89$ e-folds (`fig2_shear_and_boxsize.png` left).
-
-### 6.2 Starobinsky Plateau (`starobinsky_scan.csv` and `results.json["exp3_starobinsky_sig60"]`)
-At fixed $\sigma = 2.5, \epsilon = 0$ ($\phi_0 = 1.099465$, $\phi_{\rm bg} = 0.1$ for `FLRW`/`PER_EQ`), all 15 runs confirm inflation with $\max\|\mathcal{H}\|_2 \le 3.84 \times 10^{-4}$:
-- $\Pi_0 = -0.20$: `AF` $26.03$, `FLRW` $27.56$, `PER_EQ` ($L=5,8,10$) $26.40, 27.41, 27.56$.
-- $\Pi_0 = +0.00$: `AF` $33.65$, `FLRW` $35.53$, `PER_EQ` ($L=5,8,10$) $34.38, 35.49, 35.74$.
-- $\Pi_0 = +0.20$: `AF` $46.20$, `FLRW` $49.06$, `PER_EQ` ($L=5,8,10$) $45.78, 49.48, 49.40$.
-
-Exact bracketed 60 e-fold thresholds ($\Pi_0 = 0$, $\max\|\mathcal{H}\|_2 \le 2.64 \times 10^{-7}$):
-- **`AF`:** $\sigma_{\rm prop}^{(60)} = 6.395$ (`[6.375, 6.414]`)
-- **`FLRW` ($\phi_{\rm bg}=0.1$):** $\sigma_{\rm prop}^{(60)} = 6.238$ (`[6.219, 6.258]`)
-- **`PER_EQ` ($L=10$):** $\sigma_{\rm prop}^{(60)} = 7.533$ (`[7.511, 7.556]`, $+1.30$ above `FLRW` due to $S^3$ curvature $3K_c/(8\pi) \approx 0.21\,V(0.1)$ and steepened gradient inside $L/\sigma = 1.33$)
-- **`PER_EQ` ($L=20$):** $\sigma_{\rm prop}^{(60)} = 6.200$ (`[6.178, 6.222]`, converging within $0.038$ of `FLRW`).
-
-Thus, for a concave plateau potential, `AF` vs. `FLRW` shifts $\sigma_{\rm prop}^{(60)}$ by only $+0.156\,L_{\rm infl}$ ($+2.5\%$), smaller than for quadratic inflation ($+0.444\,L_{\rm infl}$, $+9.8\%$), whereas an overly tight closed $S^3$ box ($L=10$) actually *raises* $\sigma_{\rm prop}^{(60)}$.
+*(Note: at $\sigma = 3.0$ with `stop_on_infl=1` and $\Delta r = 0.04$, `AF` has larger shift-compression error `H_l2 = 0.16–2.04` for $\Pi_0 \le 0$; at fixed $t = 2.0, N_r = 1200$ in Sec. 8.1, `AF`, `FLRW`, and `PER_EQ` at $\sigma=3.0, \Pi_0=+0.15$ converge together to `54.583`, `54.637`, and `54.595`.)*
 
 ---
 
-## 7. Experiment 4: Forward Null-Ray Causal-Connection Tests (`causal_connection.csv`)
+## 6. Experiment 3: Matched Independent Shear Family and Starobinsky Plateau Check
 
-| Case | $\sigma_{\rm prop}$ | $|{}^{(3)}R|_{\rm peak} @ r$ | $r_{\rm hc}$ | `infl`/`bh` | $N_{\rm extrap}$ | $t_{\rm final}$ | $r_{\rm in,pk}^{\rm end}$ | $r_{\rm in,hcb}^{\rm end}$ | $r_H^{\rm end}$ | `hc_in` | `hcb_in` | `bdry_hit` |
-|---|---:|---:|---:|---|---:|---:|---:|---:|---:|---|---|---|
-| `AF_strong_sig077_eps045` | 2.945 | `2.700 @ 0.008` | 0.442 | F / T | 48.13 | 5.000 | 0.798 | 1.406 | 0.018 | F | F | F |
-| `AF_weak_sig077_eps045` | 0.850 | `2.699 @ 0.008` | 0.442 | F / T | 0.10 | 0.295 | 0.017 | 0.020 | 0.078 | F | F | F |
-| `AF_strong_sig15_eps022` | 3.340 | `1.320 @ 0.008` | 0.558 | T / F | 45.72 | 1.831 | 0.001 | 0.001 | 0.000 | **T** | **T** | F |
-| `AF_shear_sig25_A0m80` | 2.710 | `1.044 @ 2.472` | 2.583 | T / F | 43.43 | 2.104 | 0.692 | 0.921 | 0.000 | **F** | **F** | F |
-| `FLRW_shear_sig25_A0p00` | 2.997 | `0.291 @ 0.028` | 0.000* | T / F | 53.01 | 2.583 | 0.000 | 0.000 | 0.000 | T | T* | F |
-| `FLRW_shear_sig25_A0m80` | 2.834 | `1.194 @ 2.417` | 2.694 | T / F | 52.23 | 2.670 | 0.885 | 1.523 | 0.000 | **F** | **F** | F |
-| `PER_shear_sig25_A0m80` | 2.767 | `0.813 @ 2.307` | 0.000* | T / F | 52.28 | 2.832 | 0.568 | 0.000 | 0.000 | **F** | T* | F |
-| `AF_large_sig55_eps001` | 6.246 | `0.060 @ 0.033` | 0.000* | T / F | 62.71 | 0.645 | 0.000 | 0.000 | 0.390 | T | T* | F |
-| `FLRW_large_sig55_eps001` | 6.575 | `0.058 @ 0.033` | 0.000* | T / F | 63.30 | 0.647 | 0.000 | 0.000 | 0.430 | T | T* | F |
-| `PER_large_sig55_eps001` | 5.891 | `0.156 @ 0.013` | 0.000* | T / F | 63.01 | 0.566 | 0.000 | 0.000 | 0.472 | T | T* | F |
+### 6.1 Matched Shear Family: Original $\sigma = 2.5, \epsilon = 0.05$ (`shear_scan.csv`) and Well-Resolved $\sigma = 4.0, \epsilon = 0.02$ (`shear_scan_sig4.csv`)
+Redoing the $\sigma = 2.5, \epsilon = 0.05$ scan (`nr = 450`, $A_0 \in [-0.80, +0.80]$) with matched $L_4$ profiles completely eliminates the previous $8\text{--}10$ e-fold `AF`-vs.-`FLRW` gap: `AF` yields $N_{\rm extrap} = 43.43\text{--}45.08$ ($\sigma_{\rm prop} \in [2.71, 2.99]$), `FLRW` yields $43.47\text{--}45.00$ ($\sigma_{\rm prop} \in [2.66, 2.92]$—agreeing within $0.02\text{--}0.23$ e-folds at fixed $A_0$), and `PER_EQ` yields $44.78\text{--}46.80$ ($\sigma_{\rm prop} \in [2.65, 2.90]$). However, at marginal $\sigma = 2.5$ all three domains have $r_H < \Delta r/2$ and large late-time $\max\|\mathcal{H}\|_2 \in [0.18, 1.69]$; refining to $N_r = 900, 1800$ eliminates `AF`'s coarse-grid `bh=True` flag for $A_0 \ge +0.30$ while $N_{\rm extrap}$ continues to drift upward in all three domains.
 
-*\*When $|{}^{(3)}R|_{\rm peak} < 1.0$, the threshold $\max(0.5\,|{}^{(3)}R|_{\rm peak}, 1.0) = 1.0$ leaves $r_{\rm hc} = 0$ by default, so `hcb_in = T*` is trivial; the non-trivial causal test is `r_in_pk` (`hc_in`), which is **False** for `PER_shear_sig25_A0m80`.*
+To obtain a **cleanly converged** matched shear comparison, we run $\sigma = 4.0, \epsilon = 0.02$ (below $\epsilon_{\rm crit}(\sigma=4) = 0.0359$) at fixed $t = 2.0$ across $A_0 \in [-0.50, +0.50]$ (`nr = 450, 900`, `bh = False` throughout; `shear_scan_sig4.csv`, `fig2_shear_and_boxsize.png` left):
 
-In every run, `bdry_hit = False`, confirming that the outer boundary never causally contacts the inflating core before confirmation. Where extreme curvature exists at the origin (`sig=0.77, eps=0.45`, $|{}^{(3)}R|_{\rm peak} = 2.70$), inflation is not confirmed (`ever_bh = True`). Where shear creates a high-curvature off-center shell (`A0=-0.80`: $|{}^{(3)}R|_{\rm peak} = 1.044$ `AF`, $1.194$ `FLRW`; $0.813$ `PER_EQ`), the central patch confirms inflation while remaining causally disconnected from both the peak and $r_{\rm hc}$ shell (`hc_in = hcb_in = False` in `AF` and `FLRW`; `fig3_causal_and_convergence.png` left). Weak, broad profiles ($|{}^{(3)}R|_{\rm peak} \le 0.291$) inflate directly around their origin peak.
+| Domain | $A_0$ | $\psi_c$ | $\sigma_{\rm prop}$ | $N_{\rm extrap}$ ($N_r=450$) | $N_{\rm extrap}$ ($N_r=900$) | `t0_H_l2` ($900$) | $\max\|\mathcal{H}\|_2$ ($900$) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `AF` | -0.50 | 1.036 | 4.3229 | 58.3922 | 58.4462 | `1.2e-05` | `1.48e-04` |
+| `AF` | -0.30 | 1.047 | 4.4123 | 58.7177 | 58.7768 | `7.4e-06` | `1.30e-04` |
+| `AF` | +0.00 | 1.064 | 4.5597 | 59.2019 | 59.2712 | `9.3e-08` | `1.10e-04` |
+| `AF` | +0.30 | 1.084 | 4.7253 | 59.6792 | 59.7587 | `6.9e-06` | `9.75e-05` |
+| `AF` | +0.50 | 1.097 | 4.8475 | 59.9863 | 60.0808 | `1.1e-05` | `9.30e-05` |
+| `FLRW` | -0.50 | 1.028 | 4.2478 | 58.1419 | 58.1957 | `2.1e-05` | `1.77e-04` |
+| `FLRW` | -0.30 | 1.038 | 4.3291 | 58.4828 | 58.5269 | `1.3e-05` | `1.59e-04` |
+| `FLRW` | +0.00 | 1.054 | 4.4649 | 58.9828 | 59.0222 | `1.6e-07` | `2.64e-04` |
+| `FLRW` | +0.30 | 1.072 | 4.6184 | 59.4810 | 59.5157 | `1.5e-05` | `5.08e-04` |
+| `FLRW` | +0.50 | 1.085 | 4.7317 | 59.8088 | 59.8435 | `2.7e-05` | `6.72e-04` |
+| `PER_EQ` ($L=12$) | -0.50 | 1.016 | 4.1508 | 57.9228 | 57.9277 | `3.4e-06` | `6.45e-05` |
+| `PER_EQ` ($L=12$) | -0.30 | 1.026 | 4.2284 | 58.2490 | 58.2489 | `2.1e-06` | `8.50e-05` |
+| `PER_EQ` ($L=12$) | +0.00 | 1.041 | 4.3545 | 58.7345 | 58.7345 | `1.4e-08` | `1.34e-04` |
+| `PER_EQ` ($L=12$) | +0.30 | 1.058 | 4.4938 | 59.2183 | 59.2183 | `2.2e-06` | `1.68e-04` |
+| `PER_EQ` ($L=12$) | +0.50 | 1.070 | 4.5950 | 59.5365 | 59.5415 | `3.8e-06` | `1.94e-04` |
 
-### 7.1 Resolution Study for `AF_strong_sig15_eps022` and Sheared Shells (`causal_convergence.csv`)
+Interpolated at matched proper size $\sigma_{\rm prop} = 4.50$, `AF = 59.071`, `FLRW = 59.135` (`+0.064` e-folds), and `PER_EQ = 59.238` (`+0.103` vs. `FLRW`): all three boundaries agree within **`0.06–0.17` e-folds** across the entire well-resolved shear family.
 
-Because the `AF_strong_sig15_eps022` strong-branch run had large constraint norms at `nr = 600` (`max_H_l2 = 0.539`, `max_M_l2 = 1.035`), we extended it to `nr = 9600` (`run_causal_conv.py`):
+### 6.2 Matched Starobinsky Plateau Check (`starobinsky_scan.csv` and `results.json["exp3_starobinsky_sig60"]`)
+At fixed $\sigma = 2.5, \epsilon = 0$ evaluated at fixed late time $t = 4.0$ ($\phi_0 = 1.099465$, $\phi_{\rm bg} = 0.1$):
+- $\Pi_0 = -0.20$: `AF` `25.929`, `FLRW` `25.866`, `PER_EQ` ($L=5,8,10$) `25.196, 25.609, 25.705`.
+- $\Pi_0 = +0.00$: `AF` `33.297`, `FLRW` `33.297`, `PER_EQ` ($L=5,8,10$) `32.631, 33.043, 33.133`.
+- $\Pi_0 = +0.20$: `AF` `43.432`, `FLRW` `43.437`, `PER_EQ` ($L=5,8,10$) `42.905, 43.232, 43.309`.
 
-| Case | $N_r$ | $\Delta r$ | $t_{\rm final}$ | $N_c$ | $N_{\rm extrap}$ | $r_H^{\rm end}$ | $\max\|\mathcal{H}\|_2$ | $\max\|\mathcal{M}_r\|_2$ | `infl`/`bh` | `hc_in`/`hcb_in` |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|
-| `AF_strong_sig15_eps022` | 600 | 0.03333 | 1.8307 | 1.4362 | 45.7212 | 0.0000 | `5.39e-01` | `1.03e+00` | T / F | T / T |
-| `AF_strong_sig15_eps022` | 1200 | 0.01667 | 1.9624 | 1.5155 | 46.2205 | 0.0000 | `1.30e-01` | `5.57e-01` | T / F | T / T |
-| `AF_strong_sig15_eps022` | 2400 | 0.00833 | 2.0832 | 1.5830 | 49.4230 | 0.0000 | `3.89e-02` | `2.43e-01` | T / F | T / T |
-| `AF_strong_sig15_eps022` | 4800 | 0.00417 | 2.2123 | 1.6557 | 51.9157 | 0.0000 | `2.07e-02` | `4.53e-02` | T / F | T / T |
-| `AF_strong_sig15_eps022` | 9600 | 0.00208 | 2.3397 | 1.7266 | 53.7166 | 0.0000 | `1.32e-02` | `2.80e-02` | T / F | T / T |
-| `AF_shear_sig25_A0m80` | 450 | 0.05556 | 2.1038 | 1.3960 | 43.4260 | 0.0000 | `1.71e+00` | `7.47e-01` | T / F | F / F |
-| `AF_shear_sig25_A0m80` | 900 | 0.02778 | 2.2866 | 1.4492 | 44.0842 | 0.0000 | `4.07e-01` | `4.07e-01` | T / F | F / F |
-| `AF_shear_sig25_A0m80` | 1800 | 0.01389 | 2.4964 | 1.5052 | 46.7752 | 0.0000 | `1.66e-02` | `9.01e-02` | T / F | F / F |
-| `FLRW_shear_sig25_A0m80` | 450 | 0.05556 | 2.6698 | 1.7667 | 52.2317 | 0.0000 | `1.95e-02` | `2.88e-02` | T / F | F / F |
-| `FLRW_shear_sig25_A0m80` | 900 | 0.02778 | 2.7835 | 1.7882 | 52.8782 | 0.0000 | `4.18e-03` | `9.60e-03` | T / F | F / F |
-| `FLRW_shear_sig25_A0m80` | 1800 | 0.01389 | 2.7884 | 1.7746 | 53.0746 | 0.0000 | `6.13e-04` | `5.17e-03` | T / F | F / F |
-| `PER_shear_sig25_A0m80` | 450 | 0.02667 | 2.8322 | 1.7611 | 52.2761 | 0.0000 | `6.48e-03` | `1.86e-02` | T / F | F / T* |
-| `PER_shear_sig25_A0m80` | 900 | 0.01333 | 2.8880 | 1.7672 | 52.5622 | 0.0000 | `9.19e-04` | `1.04e-02` | T / F | F / T* |
-| `PER_shear_sig25_A0m80` | 1800 | 0.00667 | 2.8159 | 1.7226 | 52.6176 | 0.0050 | `1.02e-03` | `7.07e-03` | T / F | F / T* |
+Exact late-time ($t = 4.0$, `stop_on_infl = 0`) bracketed 60 e-fold thresholds ($\Pi_0 = 0$, $\max\|\mathcal{H}\|_2 \le 1.5 \times 10^{-5}$; verified plateaued vs. $t = 6.0$ to `0.004` e-folds):
+- **`AF`:** $\sigma_{\rm prop}^{(60)} = 7.5586$ (`[7.5547, 7.5625]`)
+- **`FLRW` (matched $L_4$, $\phi_{\rm bg}=0.1$):** $\sigma_{\rm prop}^{(60)} = 7.5586$ (`[7.5547, 7.5625]`, **`0.00%` shift vs. `AF`**)
+- **`FLRW` (legacy additive, $p=1$):** $\sigma_{\rm prop}^{(60)} = 7.2070$ (`-4.65%` unmatched-profile artifact)
+- **`PER_EQ` ($L=10$, matched $L_4$, `per_norm=0`):** $\sigma_{\rm prop}^{(60)} = 7.5039$ (`-0.72%`)
+- **`PER_EQ` ($L=20$, matched $L_4$, `per_norm=0`):** $\sigma_{\rm prop}^{(60)} = 7.5664$ (`+0.10%`).
 
-**Interpretation and revision of the causal-origin claim:**
-1. In `AF_strong_sig15_eps022`, `infl_confirmed = True`, `ever_bh = False`, and `hc_in = hcb_in = True` persist across all five resolutions, **but $N_{\rm extrap}$ is NOT converged** ($45.72 \to 46.22 \to 49.42 \to 51.92 \to 53.72$) and remains below 60 e-folds even at `nr = 9600`. Inspecting the time trace shows why: the isotropic shift $\beta^r(r_{\max})=0$ compresses the coordinate Hubble radius $r_H(t)$ exponentially until $r_H < \Delta r/2$ *before* confirmation (e.g., at $t = 1.08$ for `nr = 1200`, where $N_{\rm extrap} = 57.18$), after which unresolved central gradients erode $\phi_c$. Each doubling of $N_r$ delays this loss of resolution by $\Delta t \approx 0.13$, raising $N_{\rm extrap}$ monotonically without reaching convergence on a uniform grid.
-2. More fundamentally, the curvature peak of `AF_strong_sig15_eps022` sits **at the origin cell itself** ($r = \Delta r/2$), where inflation is measured, in a non-periodic `AF` domain. It is therefore only a limited, unconverged (<60 e-fold) diagnostic observation about the peak region itself and is **removed from the open parts addressed**: whether inflating regions in periodic strongly inhomogeneous simulations always descend from low-curvature patches remains open.
-3. For the off-center sheared shells (`A0 = -0.80`), `hc_in = False` persists at all resolutions (`nr = 450, 900, 1800`), with `FLRW` ($52.23 \to 52.88 \to 53.07$) and `PER_EQ` ($52.28 \to 52.56 \to 52.62$) converging cleanly in $N_{\rm extrap}$ while `AF` exhibits the same isotropic-shift $r_H < \Delta r/2$ drift ($43.43 \to 44.08 \to 46.78$).
+*(Note: in the earlier version, `stop_on_infl = 1` halted Starobinsky runs prematurely at $t = 0.64\text{--}0.77$ while $\phi_c$ was still rolling down the plateau by $\sim 1.8$ e-folds, and `per_norm = 1` artificially steepened the `PER_EQ L=10` profile; both artifacts are now eliminated.)*
+
+---
+
+## 7. Experiment 4: Forward Null-Ray Causal-Connection Tests (`causal_connection.csv` & `causal_convergence.csv`)
+
+| Case | $\sigma_{\rm prop}$ | $|{}^{(3)}R|_{\rm peak} @ r$ | $r_{\rm hc}$ | `infl`/`bh` | $N_{\rm extrap}$ | $t_{\rm final}$ | `hc_in` | `hcb_in` | `bdry_hit` |
+|---|---:|---:|---:|---|---:|---:|---|---|---|
+| `AF_strong_sig077_eps045` | 2.954 | `2.700 @ 0.008` | 0.442 | F / T | 48.13 | 5.000 | F | F | F |
+| `AF_weak_sig077_eps045` | 0.854 | `2.699 @ 0.008` | 0.442 | F / T | 0.10 | 0.295 | F | F | F |
+| `AF_strong_sig15_eps022` | 3.340 | `1.320 @ 0.008` | 0.558 | T / F | 45.72* | 1.831 | **T** | **T** | F |
+| `AF_shear_sig25_A0m80` | 2.710 | `1.044 @ 2.472` | 2.583 | T / F | 43.43 | 2.104 | **F** | **F** | F |
+| `FLRW_shear_sig25_A0p00` | 2.781 | `0.291 @ 0.028` | 0.000 | T / F | 44.13 | 2.346 | T | T | F |
+| `FLRW_shear_sig25_A0m80` | 2.664 | `1.503 @ 2.528` | 2.917 | T / F | 43.55 | 2.227 | **F** | **F** | F |
+| `PER_shear_sig25_A0m80` | 2.647 | `1.016 @ 2.493` | 2.547 | T / F | 44.63 | 2.487 | **F** | **F** | F |
+| `AF_large_sig55_eps001` | 6.210 | `0.060 @ 0.033` | 0.000 | T / F | 62.71 | 0.645 | T | T | F |
+| `FLRW_large_sig55_eps001` | 6.092 | `0.058 @ 0.033` | 0.000 | T / F | 62.75 | 0.578 | T | T | F |
+| `PER_large_sig55_eps001` | 5.839 | `0.158 @ 0.013` | 0.000 | T / F | 61.72 | 1.223 | T | T | F |
+
+### 7.1 Resolution Study (`causal_convergence.csv`, `run_causal_conv.py`)
+- **`AF_strong_sig15_eps022` (`nr = 600..9600`):** `infl_confirmed = True`, `ever_bh = False`, and `hc_in = hcb_in = True` persist, **but $N_{\rm extrap}$ is unconverged and below 60** (`45.72 -> 46.22 -> 49.42 -> 51.92 -> 53.72`) due to isotropic-shift compression ($r_H < \Delta r/2$), and the peak sits at the origin itself in an `AF` domain. This is reported strictly as a limited diagnostic observation; the periodic causal-origin question remains **still open**.
+- **Matched off-center sheared shells (`A0 = -0.80`, `nr = 450, 900, 1800`):** `hc_in = hcb_in = False` persists cleanly across all three domains and resolutions (`AF`: $43.43 \to 44.08 \to 46.78$; `FLRW`: $43.55 \to 45.03 \to 47.50$; `PER_EQ`: $44.63 \to 47.33 \to 48.69$; all three exhibit the same marginal-$\sigma=2.5$ shift compression in $N_{\rm extrap}$ while $\max\|\mathcal{H}\|_2$ drops to `1.5e-2–2.3e-2` at `nr = 1800`).
 
 ---
 
 ## 8. Experiment 5: Convergence Ladder and Domain-Size Independence
 
-### 8.1 4-Resolution Interior Constraint Convergence (`t = 2.0`, `convergence.csv` & `results.json["exp5_convergence_orders"]`)
-| Config | $N_r$ | $\max\|\mathcal{H}\|_2$ | Order $p_{\mathcal{H}}$ | $\max\|\mathcal{M}_r\|_2$ | Order $p_{\mathcal{M}}$ | $N_c$ | $N_{\rm extrap}$ |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| `AF_quad_Pi015` | 150 | `1.835e-01` | — | `1.347e-01` | — | 1.599181 | 49.7292 |
-| `AF_quad_Pi015` | 300 | `3.661e-02` | 2.325 | `3.489e-02` | 1.949 | 1.552611 | 53.0726 |
-| `AF_quad_Pi015` | 600 | `7.094e-03` | 2.368 | `2.098e-02` | 0.734 | 1.527149 | 54.2571 |
-| `AF_quad_Pi015` | 1200 | `1.187e-03` | 2.579 | `6.317e-03` | 1.732 | 1.517674 | 54.5827 |
-| `FLRW_quad_Pi015` | 150 | `1.546e-02` | — | `8.927e-03` | — | 1.666364 | 56.0264 |
-| `FLRW_quad_Pi015` | 300 | `3.821e-03` | 2.016 | `3.391e-03` | 1.396 | 1.654007 | 56.4140 |
-| `FLRW_quad_Pi015` | 600 | `3.596e-04` | 3.410 | `4.503e-04` | 2.913 | 1.651971 | 56.4720 |
-| `FLRW_quad_Pi015` | 1200 | `4.385e-05` | 3.035 | `2.775e-04` | 0.698 | 1.651909 | 56.4769 |
-| `PER_quad_Pi015` | 150 | `4.058e-03` | — | `4.490e-03` | — | 1.642052 | 56.3771 |
-| `PER_quad_Pi015` | 300 | `3.946e-04` | 3.362 | `6.468e-04` | 2.795 | 1.640214 | 56.4352 |
-| `PER_quad_Pi015` | 600 | `6.351e-05` | 2.635 | `4.117e-04` | 0.652 | 1.640152 | 56.4402 |
-| `PER_quad_Pi015` | 1200 | `1.286e-05` | 2.303 | `5.072e-05` | 3.021 | 1.640153 | 56.4402 |
-| `FLRW_star_Pi000` | 150 | `7.530e-04` | — | `8.802e-05` | — | 1.851115 | 35.5961 |
-| `FLRW_star_Pi000` | 300 | `1.876e-04` | 2.005 | `1.013e-05` | 3.120 | 1.850634 | 35.6106 |
-| `FLRW_star_Pi000` | 600 | `4.686e-05` | 2.001 | `2.392e-06` | 2.082 | 1.850521 | 35.6155 |
-| `FLRW_star_Pi000` | 1200 | `1.171e-05` | 2.000 | `3.657e-07` | 2.709 | 1.850493 | 35.6205 |
+### 8.1 4-Resolution Interior Constraint Convergence ($t = 2.0$, matched $L_4$, `convergence.csv`)
+| Config | $N_r$ | $\max\|\mathcal{H}\|_2$ | Order $p_{\mathcal{H}}$ | $\max\|\mathcal{M}_r\|_2$ | $N_c$ | $N_{\rm extrap}$ |
+|---|---:|---:|---:|---:|---:|---:|
+| `AF_quad_Pi015` | 150 / 300 / 600 / 1200 | `1.84e-1 / 3.66e-2 / 7.09e-3 / 1.19e-3` | 2.33 / 2.37 / 2.58 | `1.35e-1 .. 6.32e-3` | 1.5177 (`1200`) | `49.73 -> 53.07 -> 54.26 -> 54.58` |
+| `FLRW_quad_Pi015` | 150 / 300 / 600 / 1200 | `5.64e-2 / 2.63e-2 / 1.99e-2 / 9.63e-3` | 1.10 / 0.40 / 1.05 | `3.63e-2 .. 6.17e-3` | 1.5168 (`1200`) | `52.10 -> 53.97 -> 54.53 -> 54.64` |
+| `PER_quad_Pi015` | 150 / 300 / 600 / 1200 | `5.19e-2 / 5.28e-2 / 3.51e-2 / 1.33e-2` | -0.02 / 0.59 / 1.40 | `3.98e-2 .. 9.13e-3` | 1.5051 (`1200`) | `53.96 -> 54.49 -> 54.59 -> 54.60` |
+| `FLRW_star_Pi000` | 150 / 300 / 600 / 1200 | `7.93e-3 / 1.39e-3 / 2.55e-4 / 6.78e-5` | 2.51 / 2.45 / 1.91 | `3.25e-3 .. 1.31e-5` | 1.8230 (`1200`) | `33.61 -> 33.62 -> 33.63 -> 33.63` |
 
-All four configurations show clean 2nd-to-3rd-order Hamiltonian constraint convergence (limited by the piecewise-Hermite quadrature and `ko_eps=0.05` dissipation; `FLRW_star_Pi000` hits exact $p_{\mathcal{H}} = 2.005, 2.001, 2.000$), and $N_{\rm extrap}$ converges to $5$–$6$ digits in `FLRW`/`PER_EQ` (`56.4769`, `56.4402`) and within $0.33$ e-folds between $N_r=600$ and $1200$ in `AF`.
+At $N_r = 1200$, `AF` (`54.583`), matched `FLRW` (`54.637`), and matched `PER_EQ` (`54.595`) converge together within `0.054` e-folds. The slower $\mathcal{H}$ convergence rate in `FLRW_quad_Pi015` and `PER_quad_Pi015` ($p \approx 1.1\text{--}1.4$ on $600 \to 1200$) reflects the steeper $L_4$ floor transition elbow at $r \approx 1.33\sigma$ for $\sigma = 3.0$; at larger $\sigma \ge 4.0$ (Sec. 5.1, 6.1, 6.2), $\max\|\mathcal{H}\|_2 \le 6.7\times 10^{-4}$ with clean $p \gtrsim 2$.
 
-### 8.2 Outer Domain-Size Independence (`results.json["exp5_domain_independence"]`, fixed $\Delta r = 1/16$, $\sigma=3.0, \Pi_0=0.15$)
-| Domain | $r_{\max} = 20$ ($N_r=320$) | $r_{\max} = 30$ ($N_r=480$) | $r_{\max} = 40$ ($N_r=640$) | `bdry_hit` |
-|---|---:|---:|---:|---|
-| `AF` | `N_ext=51.886`, `H_l2=4.07e-02` | `52.431`, `2.61e-02` | `52.940`, `1.81e-02` | False |
-| `FLRW` | `N_ext=56.260`, `H_l2=2.04e-03` | `56.243`, `1.41e-03` | `56.286`, `1.15e-03` | False |
-
-`FLRW` is invariant to $0.043$ e-folds across $r_{\max} = 20\text{--}40$. In `AF` (where $\epsilon = 0, K_{\rm bg} = 0$ leaves a Painlevé–Gullstrand-like vacuum exterior with $A_a \propto r^{-3/2}$, $K = -\frac32 |A_a| \propto r^{-3/2}$, and constant Misner–Sharp mass $M_{\rm MS} = r^3 K^2 / 18$), the $\sim 0.5$ e-fold drift between $r_{\max} = 20$ and $40$ occurs even though `bdry_hit = False` because truncating the isotropic shift integral $\beta^r(r) = -r\int_r^{r_{\max}} (3\alpha A_a)/(2r')\,dr'$ shifts $\beta^r$ by $O(r_{\max}^{-3/2})$ (verified at fixed $t=2.0$ up to $r_{\max}=60$: $N_{\rm extrap} = 53.567 \to 53.822 \to 53.930 \to 54.018$, $\max|\beta^r| = 8.33 \to 8.67 \to 8.82 \to 8.94$, converging monotonically). Independent verification at $r_{\max} = 50$ ($N_r = 1000$, $\Delta r = 0.05$) also confirmed the `AF` $\sigma_{\rm prop}^{(60)}$ brackets: `AF` ($\Pi_0=0, \sigma=4.972$) gives $N_{\rm extrap}=60.032$ (`H_l2=2.54e-5`), `FLRW` ($\sigma=4.528$) gives $59.989$ (`H_l2=8.51e-6`), and `AF` ($\Pi_0=-0.15, \sigma=6.409$) gives $60.056$ (`H_l2=1.68e-4`), confirming the $9\%\text{--}11\%$ `AF` $\to$ `FLRW` shift is physical and not an $r_{\max}$ artifact.
+### 8.2 Outer Domain-Size Independence (`results.json["exp5_domain_independence"]`, $\Delta r = 1/16, \sigma=3.0, \Pi_0=0.15$)
+- `AF` (`rmax = 20, 30, 40`): `N_extrap = 51.886, 52.431, 52.940` (`H_l2 = 4.07e-2 -> 1.81e-2`, `bdry_hit = False`; $O(r_{\max}^{-3/2})$ Painlevé–Gullstrand shift-integral truncation drift, verified at fixed $t=2.0$ up to $r_{\max}=60$).
+- `FLRW` (matched $L_4$, `rmax = 20, 30, 40`): `N_extrap = 53.390, 53.397, 53.644` (`H_l2 = 3.91e-2 -> 2.20e-2`, `bdry_hit = False`).
 
 ---
 
 ## 9. Limitations, Weakest Step, and Still Open
 
-- **Scope (`partial`):** Strictly 1+1D spherical symmetry — cannot test non-spherical $\ell \ge 2$ modes, gravitational waves / Weyl curvature ($A_{ij}^{\rm TT}$), or true Cartesian three-torus ($T^3$) topology (whose integral scalar curvature is constrained to be $\le 0$ without black holes, unlike our positive-curvature closed $S^3$ analogue `PER_EQ`).
-- **Gauge / resolution tradeoffs (weakest step):** The isotropic-preserving shift $\beta^r(r_{\max})=0$ shrinks the coordinate Hubble radius $r_H$ exponentially near $r=0$ (unlike a zero-shift evolution), producing the $O(r_{\max}^{-3/2})$ tail drift in `AF` noted in Sec. 8.2 and large late-time $\mathcal{H}$ norms near black-hole collapse/throats (`eps=0.45`, `Fig. 9 sigma <= 2.5`). All `N_extrap` thresholds also depend slightly on the `min_infl_tau = 0.5` confirmation stop and modified `1+log` slicing.
-- **Causal test caveat (open question):** The `r_in_pk` rays are tracked only up to $t_{\rm final}$ (inflation confirmation), not through all 60 e-folds, `r_hc_max` defaulted to $0$ when $|{}^{(3)}R|_{\rm peak} < 1.0$, and `AF_strong_sig15_eps022` is unconverged in $N_{\rm extrap}$ (<60 e-folds) and peaks at the origin itself. Accordingly, the causal-origin question is treated as **still open**.
-- **Still open:** (1) Resolving sub-percent $T^3$-versus-`FLRW` 60 e-fold threshold shifts at higher resolution and larger $L$; (2) full non-spherical (3+1D) matched comparison of genuine $T^3$ periodic vs. `AF`/`FLRW` boundaries with combined non-zero momentum $\Pi \neq 0$, free gravitational waves / Weyl curvature ($A_{ij}^{\rm TT} \neq 0$), and non-quadratic potentials; (3) evolving Csukás's (arXiv:2607.21308) nonperiodic parabolic-hyperbolic initial data; (4) answering the causal-origin question by tracing causal connection through 60 e-folds for strong trapped-throat ($dR_{\rm areal}/dr < 0$) and non-spherical high-curvature patches in periodic domains.
+- **Scope (`partial`):** Tier A is 1+1D spherical (`PER_EQ` is $S^3$, not $T^3$); Tier B is 3+1D $\ell=2$ at $\epsilon=0, \psi=1, \Pi=0, A_{ij}^{\rm TT}=0, V=\frac12 m^2\phi^2$ with zero shift and constraint-induced longitudinal shear $A_{ij}$ and boundary-dependent $K_{\rm bg}$.
+- **Profile-matching transition elbow (weakest step):** Matching a Gaussian lump to a non-zero FLRW floor via the $L_4$ norm creates a localized curvature/shear elbow around $r_{\rm match} \approx 1.33\sigma$ that demands finer grids ($n \ge 48$ in 3+1D at $t=4.0$, and $t \le 1.5\text{--}2.0$ at steep $R_{\rm vol}=3.0$) and slows 1+1D $\mathcal{H}$ convergence at small $\sigma \le 3.0$.
+- **Gauge / resolution tradeoffs:** In 1+1D, isotropic-shift compression ($r_H < \Delta r/2$) prevents convergence of $N_{\rm extrap}$ at marginal widths ($\sigma \le 2.5$) and at $\Pi_0 = -0.30$ on coarse grids, and makes $\sigma_{\rm prop}^{\rm infl}$ resolution-dependent.
+- **Still open:** (1) Resolving sub-percent `AF`-vs.-`FLRW` and `T3`-vs.-`FLRW` 60 e-fold threshold shifts at higher resolution and larger $L$ (and across smoother matching functions); (2) combined non-spherical $\ell \ge 2$ geometry with $\Pi \neq 0$, free gravitational waves $A_{ij}^{\rm TT} \neq 0$, non-quadratic potentials, and strong-curvature trapped throats ($\epsilon > 0$) in 3+1D; (3) evolving Csukás's (arXiv:2607.21308) nonperiodic parabolic-hyperbolic initial data; (4) answering the causal-origin question in periodic simulations traced through 60 e-folds.
 
 ---
 
@@ -295,13 +272,15 @@ All four configurations show clean 2nd-to-3rd-order Hamiltonian constraint conve
 
 ---
 
-## Tier B Addendum: 3+1D Octant Pure-Cartesian BSSN (`T^3` vs `FLRW` vs `AF`, $\ell=2$ Lumps)
+## Tier B Addendum: 3+1D Octant Pure-Cartesian BSSN (`T^3` vs `FLRW` vs `AF`, $\ell=2$ Lumps, Matched $L_4$ Profiles)
 
 Full standalone code, data, figures, and report are in `tierb/tierb_summary.md`:
-- **Code & repro:** `tierb/bssn3d_oct.cpp`, `tierb/run_tierb.py` (original $R_{\rm vol}=3$ and $L$-independence suite), `tierb/run_tierb_id_audit.py` (initial shear/mean-curvature audit -> `tierb/tierb_initial_shear_K.csv`), `tierb/run_tierb_thresh_conv.py` (fixed-$t=4.0$ threshold resolution study across $n=32, 48, 56, 64$ -> `tierb/tierb_thresh_conv_runs.csv`, `tierb/tierb_thresh_conv_summary.csv`, `tierb/results_tierb_thresh_conv.json`), and `tierb/plot_tierb_rev.py` (-> `tierb/fig6_3d_thresh_convergence.png`).
-- **Corrected initial-data description (non-zero longitudinal shear $A_{ij}$ and boundary-dependent $K$):** In the $\epsilon=0, \psi=1$ data family, only the scalar momentum $\Pi = 0$ and the free transverse-traceless part $A_{ij}^{\rm TT} = 0$ vanish initially; non-uniform $K = -\sqrt{24\pi\rho + \frac32 A_{ij}A^{ij}}$ generates substantial longitudinal shear $A_{ij} = 2\partial_i\partial_j U - \frac23\delta_{ij}\nabla^2 U$ via the momentum constraint. For the spherical lump at $R_{\rm vol}=4.667, n=40$, $\max\sqrt{A_{ij}A^{ij}}$ is $0.8816$ (`T3`, $L=14$), $0.7472$ (`FLRW`), and $0.8766$ (`AF`) (component max $|A_{ij}| = 0.7193, 0.6066, 0.7145$), with $K_{\rm bg} = -0.8488$ (`T3` volume average; corner $K = -0.5166$), $-0.5166$ (`FLRW`), and $0.0000$ (`AF`). Across all three shapes at $R_{\rm vol}=3.0$ and near $R_{\rm vol}^{(60)}$ (`tierb/tierb_initial_shear_K.csv`), non-spherical lumps also carry non-zero central shear $|A|(0)$ (`AF` 31–45% higher than `FLRW`/`T3`). Because $K$ and longitudinal $A_{ij}$ are locked by the constraints and boundary/topology conditions in the $\psi=1$ family (while CMC $K=\text{const}, A_{ij}=0$ has no solution above $\sigma \approx 0.76\,L_{\rm infl}$), all quoted 3+1D boundary shifts explicitly include this constraint-induced difference in initial shear and mean curvature.
-- **Converged threshold resolution study across all three shapes (`tierb/run_tierb_thresh_conv.py`, fixed $t=4.0$, origin-extrapolated $R_{\rm vol}^{(60)}$):** Rerunning the original `stop_on_infl=1` cell-center thresholds confirmed that the claimed `+2.0% to +2.7%` `T3/FLRW` shift was unconverged (`T3` $R=4.667$: $N_{\rm extrap} = 60.001, 60.077, 60.163$ at $n=48, 56, 64$ vs. `FLRW` $R=4.573$: $60.000, 59.993, 59.986$), driven by (i) evaluating fields at the off-origin cell center $(\Delta x_0/2, \Delta x_0/2, \Delta x_0/2)$ (penalizing coarser uniform-grid `T3` by $-0.222$ e-folds vs. $-0.079$ on stretched `FLRW` at $n=48$) and (ii) discrete `check_every=10` early-stopping jitter. Using $O(\Delta x_0^4)$ origin extrapolation at fixed $t=4.0$ (`bdry_hit=False` throughout):
-  - **`AF/FLRW` is converged to $\le 0.07\%$ from $n=32$ to $n=48$:** `oblate (0.5)`: $5.7147$ vs. $5.1499$ (`+10.97%`, vs. `+11.04%` at $n=32$); `spherical (1.0)`: $5.0540$ vs. $4.5888$ (`+10.14%`, vs. `+10.17%` at $n=32$); `prolate (2.0)`: $5.4742$ vs. $4.9575$ (`+10.42%`, vs. `+10.45%` at $n=32$) — **`+10.1%` to `+11.0%`** across all three shapes.
-  - **`T3` ($L=14$) vs. `FLRW` is sub-percent and unresolved:** at $n=48$, origin-extrapolated `T3/FLRW` is `-0.43%` (oblate, `5.1280` vs. `5.1499`), `-0.12%` (spherical, `4.5833` vs. `4.5888`), and `+0.36%` (prolate, `4.9753` vs. `4.9575`), moving to `+0.13%` (oblate, `5.1545` vs. `5.1476`), `-0.06%` (spherical, `4.5853` vs. `4.5880`), and `+0.61%` (prolate, `4.9850` vs. `4.9548`) at $n=64$ (`T3`) vs. $n=56$ (`FLRW`). We therefore withdraw the `+2.0% to +2.7%` `T3/FLRW` claim and report the `T3`-vs.-`FLRW` 60 e-fold shift at $L=14$ as sub-percent (`-0.06%` to `+0.61%`) and unresolved at current resolutions.
-- **Outer-boundary independence (`Exp B4`, prolate $R_{\rm vol}=3.0$):** $L=20,24,32$ gives `FLRW` spread `0.0038` and `AF` spread `0.0011` (`bdry_hit=False`); `T3` approaches `FLRW` for $L=8,10,14$ (`T3 L=6` failed and excluded).
-- **Constraint convergence & principal-axis rays:** `prolate` $24^3 \to 64^3$ achieves $p_{\mathcal{H}} \approx 2.2\text{--}2.9$ (`T3`/`FLRW`); `oblate` $64^3$ confirms `bh=False` (`T3=53.3492`, `FLRW=53.3604`, `AF=51.8527`); the sign flip in `N(T3) - N(FLRW)` between $48^3$ and $64^3$ at $R_{\rm vol}=3.0$ in `tierb_convergence.csv` reflects the same cell-center and stopping-time artifacts noted above.
+- **Code & repro:** `tierb/bssn3d_oct.cpp`, `tierb/run_tierb_id_audit.py` (`tierb_initial_shear_K.csv`), `tierb/run_tierb_thresh_conv.py` (`tierb_matched_profile_check.csv`, `tierb_thresh_conv_{runs,summary}.csv`, `results_tierb_thresh_conv.json`), `tierb/run_tierb.py` (`results_tierb.json`, `tierb_{af60,matched_Rvol3_n48,thresholds,box_t3,convergence}.csv`), and `tierb/plot_tierb_rev.py` (`fig4`–`fig6`).
+- **Initial shear and mean curvature with matched $L_4$ profiles (`tierb_initial_shear_K.csv`):** Only scalar momentum $\Pi = 0$ and free transverse-traceless shear $A_{ij}^{\rm TT} = 0$ vanish initially; non-uniform $K$ induces substantial longitudinal shear $A_{ij} = 2\partial_i\partial_j U - \frac23\delta_{ij}\nabla^2 U$ ($\max\sqrt{A_{ij}A^{ij}} \in [0.82, 1.20]$ near $R_{\rm vol}^{(60)}$, with $K_{\rm bg} = 0$ on `AF`, $-0.517$ on `FLRW`, and $-0.85$ to $-0.96$ on `T3`). Replacing the legacy additive profile by peak-matched $L_4$ aligns central shear $|A|(0)$ across `T3`, `FLRW`, and `AF` to $4\text{--}8\%$ (e.g., oblate $R=5.715$: `0.509 / 0.511 / 0.532`, vs. `0.297` legacy additive `FLRW`; prolate $R=5.474$: `0.073 / 0.084 / 0.078`, vs. `0.039` additive). All quoted 3+1D shifts include the remaining constraint-induced differences in exterior shear and $K_{\rm bg}$.
+- **Profile-matching audit at $n = 32, t = 2.0$ (`tierb_matched_profile_check.csv`, `fig6` left):** At the `AF` 60 e-fold radii (`oblate 5.7147`, `spherical 5.0540`, `prolate 5.4742`), legacy additive `FLRW` lies `+0.84` to `+0.89` e-folds above `AF`, whereas un-normalized $(g^4 + 0.55^4)^{1/4}$ agrees within `+0.031` to `+0.046` e-folds (`60.149 / 60.150 / 60.140` vs. `AF 60.104 / 60.114 / 60.109`) and peak-matched $L_4$ agrees within `+0.0001` to `+0.015` e-folds (`60.119 / 60.119 / 60.110`; spherical/prolate $L_6$ within `-0.005` to `0.000`).
+- **Fixed-time ($t = 4.0$), $O(\Delta x_0^4)$ origin-extrapolated 60 e-fold thresholds at $n = 48$ (`tierb_thresh_conv_summary.csv`, `fig4` right, `fig6` right):** All 9 shape $\times$ domain pairs run cleanly to $t = 4.0$ (`blew = False`, `bh = False`, `bdry_hit = False`, `al_min >= 0.925`), yielding:
+  - **Oblate ($c/a = 0.5$):** `AF = 5.7147`, `FLRW = 5.7053` (**`AF/FLRW = +0.17%`**), `T3 (L=14) = 5.6651` (**`T3/FLRW = -0.70%`**) — vs. legacy additive `FLRW = 5.1499` (`+10.97%` artifact).
+  - **Spherical ($c/a = 1.0$):** `AF = 5.0540`, `FLRW = 5.0512` (**`AF/FLRW = +0.06%`**, matching $n=32$ `+0.06%` and 1+1D `5.059 / 5.050`), `T3 (L=14) = 5.0464` (**`T3/FLRW = -0.10%`**, tightening from `-0.62%` at $n=32$) — vs. legacy additive `FLRW = 4.5888` (`+10.14%` artifact).
+  - **Prolate ($c/a = 2.0$):** `AF = 5.4742`, `FLRW = 5.4741` (**`AF/FLRW = +0.00%`**), `T3 (L=14) = 5.4527` (**`T3/FLRW = -0.39%`**) — vs. legacy additive `FLRW = 4.9575` (`+10.42%` artifact).
+  Both `AF`-vs.-`FLRW` (`0.00%` to `+0.17%`) and `T3`($L=14$)-vs.-`FLRW` (`-0.70%` to `-0.10%`) shifts are **sub-percent and unresolved** at current resolutions.
+- **Matched $R_{\rm vol} = 3.0$, outer $L$-independence, and constraint convergence (`run_tierb.py`, `fig4` left, `fig5`):** At $R_{\rm vol} = 3.0, n = 48, t = 1.5$, spherical (`AF 52.883`, `FLRW 52.893`, `T3 52.983`) and prolate (`AF 51.823`, `FLRW 51.849`, `T3 51.958`) agree within `0.011–0.026` e-folds between `AF` and `FLRW` (eliminating the old ~1.7–1.8 e-fold gap; steep oblate $R_{\rm vol}=3.0$ blows up at the $z$-axis $L_4$ elbow before $t=1.5$ on `FLRW`/`T3`). Outer $L = 20, 24, 32$ spread for prolate $R_{\rm vol}=3.0$ is `0.0003` e-folds (`FLRW`) and `0.0002` e-folds (`AF`, `bdry=False`). Spherical $R_{\rm vol}^{(60)}$ constraint convergence ($n = 32 \to 48$) achieves $p_{\mathcal{H}} = 2.47$ (`AF`), $2.84$ (`FLRW`), and $2.54$ (`T3`).

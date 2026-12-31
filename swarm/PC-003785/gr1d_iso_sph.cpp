@@ -34,12 +34,16 @@ enum DomainType { DOM_AF = 0, DOM_FLRW = 1, DOM_PER_EQ = 2 };
 enum PotType { POT_QUAD = 0, POT_STAR = 1 };
 enum InitMode { INIT_SPLIT = 0, INIT_SHEAR = 1 };
 enum BranchType { BR_WEAK = 0, BR_STRONG = 1 };
+enum ProfMode { PROF_LP = 0, PROF_LP_RAW = 1, PROF_ADDITIVE = 2 };
 
 struct Params {
     DomainType dom = DOM_AF;
     PotType pot = POT_QUAD;
     InitMode init_mode = INIT_SPLIT;
     BranchType branch = BR_WEAK;
+    ProfMode prof_mode = PROF_LP;
+    double prof_p = 4.0;
+    int per_norm = 0;
     int nr = 400;
     double rmax = 20.0;
     double t_max = 12.0;
@@ -127,7 +131,7 @@ struct RefGeom {
     }
 };
 
-static double sym_gauss(double r, double sigma, double L, bool periodic) {
+static double sym_gauss(double r, double sigma, double L, bool periodic, int per_norm = 1) {
     if (!periodic || L / sigma >= 4.0) return std::exp(-(r * r) / (sigma * sigma));
     auto sum_g = [&](double rv) {
         double s = 0.0;
@@ -137,15 +141,28 @@ static double sym_gauss(double r, double sigma, double L, bool periodic) {
         }
         return s;
     };
-    return (sum_g(r) - sum_g(L)) / (sum_g(0.0) - sum_g(L));
+    if (!per_norm) return std::max(0.0, sum_g(r) / sum_g(0.0));
+    return std::max(0.0, (sum_g(r) - sum_g(L)) / (sum_g(0.0) - sum_g(L)));
 }
 
 static inline double phi_profile(double r, const Params &P) {
-    return P.phi_bg + (P.phi0 - P.phi_bg) * sym_gauss(r, P.sigma, P.rmax, P.dom == DOM_PER_EQ);
+    double G = sym_gauss(r, P.sigma, P.rmax, P.dom == DOM_PER_EQ, P.per_norm);
+    if (P.dom == DOM_AF || P.phi_bg <= 0.0) return P.phi0 * G;
+    if (std::abs(P.phi0 - P.phi_bg) < 1e-14) return P.phi_bg;
+    if (P.prof_mode == PROF_ADDITIVE) return P.phi_bg + (P.phi0 - P.phi_bg) * G;
+    if (P.prof_mode == PROF_LP_RAW) {
+        double g = P.phi0 * G;
+        return std::pow(std::pow(g, P.prof_p) + std::pow(P.phi_bg, P.prof_p), 1.0 / P.prof_p);
+    }
+    // PROF_LP: peak-matched L_p floor (matches phi(0)=phi0 exactly and core profile to O((phi_bg/phi0)^p))
+    double a0 = std::pow(P.phi0, P.prof_p);
+    double ab = std::pow(P.phi_bg, P.prof_p);
+    double gp = std::pow(G, P.prof_p);
+    return std::pow(std::max(0.0, ab + (a0 - ab) * gp), 1.0 / P.prof_p);
 }
 static inline double Pi_profile(double r, const Params &P) {
     if (std::abs(P.Pi0 - P.Pi_bg) < 1e-30) return P.Pi_bg;
-    return P.Pi_bg + (P.Pi0 - P.Pi_bg) * sym_gauss(r, P.sigma, P.rmax, P.dom == DOM_PER_EQ);
+    return P.Pi_bg + (P.Pi0 - P.Pi_bg) * sym_gauss(r, P.sigma, P.rmax, P.dom == DOM_PER_EQ, P.per_norm);
 }
 static inline double Aa_profile(double r, const Params &P) {
     if (std::abs(P.A0) < 1e-30) return 0.0;
@@ -708,7 +725,9 @@ static bool solve_constraints(const Params &P, InitialData &id) {
         double rj = id.r[j];
         double p = id.psi[j], dp = dpsi_tmp[j], p4 = p * p * p * p;
         double w, f; geom.eval(rj, w, f);
-        if (rj <= P.sigma) sig_prop += p * p * dr;
+        double r_lo_c = j * dr, r_hi_c = (j + 1) * dr;
+        if (r_hi_c <= P.sigma) sig_prop += p * p * dr;
+        else if (r_lo_c < P.sigma) sig_prop += p * p * (P.sigma - r_lo_c);
         double R_ar = p * p * f;
         if (j > 0) {
             double sl = (R_ar - prev_R) / dr;
@@ -1004,6 +1023,12 @@ static Params parse_args(int argc, char **argv) {
         else if (k == "--pot") { P.pot = (need(++i) == "star") ? POT_STAR : POT_QUAD; }
         else if (k == "--init") { P.init_mode = (need(++i) == "shear") ? INIT_SHEAR : INIT_SPLIT; }
         else if (k == "--branch") { P.branch = (need(++i) == "strong") ? BR_STRONG : BR_WEAK; }
+        else if (k == "--prof_mode") {
+            std::string v = need(++i);
+            P.prof_mode = (v == "additive") ? PROF_ADDITIVE : (v == "lp_raw") ? PROF_LP_RAW : PROF_LP;
+        }
+        else if (k == "--prof_p") P.prof_p = std::stod(need(++i));
+        else if (k == "--per_norm") P.per_norm = std::stoi(need(++i));
         else if (k == "--nr") P.nr = std::stoi(need(++i));
         else if (k == "--rmax") P.rmax = std::stod(need(++i));
         else if (k == "--tmax") P.t_max = std::stod(need(++i));

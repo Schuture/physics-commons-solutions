@@ -14,6 +14,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include <omp.h>
@@ -49,9 +50,13 @@ static inline int sym_idx(int a, int b) {
 }
 
 enum DomainType { DOM_T3 = 0, DOM_FLRW = 1, DOM_AF = 2 };
+enum ProfMode { PROF_LP = 0, PROF_LP_RAW = 1, PROF_ADDITIVE = 2 };
 
 struct Params {
     DomainType dom = DOM_AF;
+    ProfMode prof_mode = PROF_LP;
+    double prof_p = 4.0;
+    int per_norm = 0;
     int n = 48;
     double L = 24.0;          // domain [0, L]^3 (T3 period = 2*L)
     double lam = 2.8;         // sinh-stretching parameter (0 for T3)
@@ -229,7 +234,7 @@ static void fill_ghosts(Grid3D &g, const Params &P, const BgState &bg) {
 }
 
 // Symmetric 1D Gaussian image sum for T3 periodic box of half-length L
-static double gauss_1d(double x, double sig, double L, bool periodic) {
+static double gauss_1d(double x, double sig, double L, bool periodic, int per_norm = 1) {
     if (!periodic || L / sig >= 4.0) return std::exp(-(x * x) / (sig * sig));
     auto sg = [&](double xv) {
         double s = 0.0;
@@ -239,15 +244,32 @@ static double gauss_1d(double x, double sig, double L, bool periodic) {
         }
         return s;
     };
-    return (sg(x) - sg(L)) / (sg(0.0) - sg(L));
+    if (!per_norm) return std::max(0.0, sg(x) / sg(0.0));
+    return std::max(0.0, (sg(x) - sg(L)) / (sg(0.0) - sg(L)));
 }
 
 static inline double phi_init_val(double x, double y, double z, const Params &P) {
     bool per = (P.dom == DOM_T3);
+    double G;
     if (!per || (P.L / P.a_sig >= 4.0 && P.L / P.c_sig >= 4.0)) {
-        return P.phi_bg + (P.phi0 - P.phi_bg) * std::exp(-((x*x + y*y)/(P.a_sig*P.a_sig) + (z*z)/(P.c_sig*P.c_sig)));
+        G = std::exp(-((x*x + y*y)/(P.a_sig*P.a_sig) + (z*z)/(P.c_sig*P.c_sig)));
+    } else {
+        G = gauss_1d(x, P.a_sig, P.L, true, P.per_norm)
+          * gauss_1d(y, P.a_sig, P.L, true, P.per_norm)
+          * gauss_1d(z, P.c_sig, P.L, true, P.per_norm);
     }
-    return P.phi_bg + (P.phi0 - P.phi_bg) * gauss_1d(x, P.a_sig, P.L, true) * gauss_1d(y, P.a_sig, P.L, true) * gauss_1d(z, P.c_sig, P.L, true);
+    G = std::max(0.0, G);
+    if (P.dom == DOM_AF || P.phi_bg <= 0.0) return P.phi0 * G;
+    if (std::abs(P.phi0 - P.phi_bg) < 1e-14) return P.phi_bg;
+    if (P.prof_mode == PROF_ADDITIVE) return P.phi_bg + (P.phi0 - P.phi_bg) * G;
+    if (P.prof_mode == PROF_LP_RAW) {
+        double g = P.phi0 * G;
+        return std::pow(std::pow(g, P.prof_p) + std::pow(P.phi_bg, P.prof_p), 1.0 / P.prof_p);
+    }
+    double a0 = std::pow(P.phi0, P.prof_p);
+    double ab = std::pow(P.phi_bg, P.prof_p);
+    double gp = std::pow(G, P.prof_p);
+    return std::pow(std::max(0.0, ab + (a0 - ab) * gp), 1.0 / P.prof_p);
 }
 
 static inline void fill_scalar_ghosts(double *u, int n, int nt, size_t s0, size_t s1, const Params &P, bool is_rem_robin, const Coords &C) {
@@ -975,6 +997,12 @@ static Params parse_args(int argc, char **argv) {
         std::string k = argv[i];
         auto need = [&](int idx) { if (idx >= argc) { std::cerr << "Missing arg\n"; std::exit(1); } return std::string(argv[idx]); };
         if (k == "--dom") { std::string v = need(++i); P.dom = (v == "T3") ? DOM_T3 : (v == "FLRW") ? DOM_FLRW : DOM_AF; }
+        else if (k == "--prof_mode") {
+            std::string v = need(++i);
+            P.prof_mode = (v == "additive") ? PROF_ADDITIVE : (v == "lp_raw") ? PROF_LP_RAW : PROF_LP;
+        }
+        else if (k == "--prof_p") P.prof_p = std::stod(need(++i));
+        else if (k == "--per_norm") P.per_norm = std::stoi(need(++i));
         else if (k == "--n") P.n = std::stoi(need(++i));
         else if (k == "--L") P.L = std::stod(need(++i));
         else if (k == "--lam") P.lam = std::stod(need(++i));
@@ -1166,22 +1194,26 @@ int main(int argc, char **argv) {
     double phi0_fin = blew_up ? d.phi_c : at0_main(g.ptr(PHI));
     double Pi0_fin  = blew_up ? d.Pi_c  : at0_main(g.ptr(PI_F));
     double final_N0 = blew_up ? final_N : (N_c_0 + flrw_efolds_from(phi0_fin, Pi0_fin, P));
+    auto jnum = [](double v) -> std::string {
+        if (!std::isfinite(v)) return "null";
+        std::ostringstream oss; oss << std::setprecision(10) << v; return oss.str();
+    };
     std::cout << std::setprecision(10)
               << "{\"ok\":true,\"blew_up\":" << (blew_up ? "true" : "false")
               << ",\"infl_confirmed\":" << (infl_confirmed ? "true" : "false")
               << ",\"ever_bh\":" << (ever_bh ? "true" : "false")
               << ",\"n\":" << P.n << ",\"dx0\":" << dx0 << ",\"K_bg\":" << K_bg << ",\"C_pg\":" << C_pg
-              << ",\"R_vol\":" << R_vol << ",\"id_H_l2\":" << id_H << ",\"id_M_l2\":" << id_M
+              << ",\"R_vol\":" << R_vol << ",\"id_H_l2\":" << jnum(id_H) << ",\"id_M_l2\":" << jnum(id_M)
               << ",\"K_0\":" << ids.K_0 << ",\"K_min\":" << ids.K_min << ",\"K_max\":" << ids.K_max
               << ",\"K_mean\":" << ids.K_mean << ",\"K_corner\":" << ids.K_corner
               << ",\"max_abs_Aij\":" << ids.max_abs_Aij << ",\"max_sqrt_A2\":" << ids.max_sqrt_A2
               << ",\"rms_sqrt_A2\":" << ids.rms_sqrt_A2 << ",\"max_omA\":" << ids.max_omA
               << ",\"A_c_norm\":" << ids.A_c_norm << ",\"A_0_norm\":" << ids.A_0_norm << ",\"A_zz_0\":" << ids.A_zz_0
-              << ",\"t_final\":" << t << ",\"tau_c\":" << tau_c << ",\"N_c\":" << d.N_c
-              << ",\"N_extrap\":" << final_N << ",\"N_c_0\":" << N_c_0 << ",\"N_extrap_0\":" << final_N0
-              << ",\"al_c\":" << d.al_c << ",\"al_min\":" << min_al
-              << ",\"max_H_l2\":" << max_H << ",\"max_M_l2\":" << max_M
-              << ",\"max_R3_peak\":" << max_Rpk << ",\"r_at_max_R3\":" << r_at_max_Rpk
+              << ",\"t_final\":" << t << ",\"tau_c\":" << tau_c << ",\"N_c\":" << jnum(d.N_c)
+              << ",\"N_extrap\":" << jnum(final_N) << ",\"N_c_0\":" << jnum(N_c_0) << ",\"N_extrap_0\":" << jnum(final_N0)
+              << ",\"al_c\":" << jnum(d.al_c) << ",\"al_min\":" << jnum(min_al)
+              << ",\"max_H_l2\":" << jnum(max_H) << ",\"max_M_l2\":" << jnum(max_M)
+              << ",\"max_R3_peak\":" << jnum(max_Rpk) << ",\"r_at_max_R3\":" << jnum(r_at_max_Rpk)
               << ",\"r_Hx\":" << d.r_Hx << ",\"r_Hz\":" << d.r_Hz
               << ",\"r_sh0_x\":" << r_sh0_x << ",\"r_sh0_z\":" << r_sh0_z
               << ",\"r_in_bdry_x\":" << r_in_bdry_x << ",\"r_in_bdry_z\":" << r_in_bdry_z
