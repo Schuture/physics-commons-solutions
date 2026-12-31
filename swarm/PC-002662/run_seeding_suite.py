@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """
 Pillar 3 Master Reproducible Simulation Driver for PC-002662:
-Compiles submission/PC-002662/rb_seeding_model.cpp and executes:
+Compiles rb_seeding_model.cpp (in the same directory) and executes:
   1. Three exact limiting-case benchmarks:
        - Pure dipole relativistic drift period & invariant conservation (bench_dipole)
        - Exact 3-pulse Faraday law & relativistic adiabatic betatron identity (bench_betatron)
        - Exact Fokker-Planck power-law amplification & detailed balance (bench_fp_mu)
   2. Multi-BBF substorm train (n_pulses = 1, 2, 3, 4) paired Adiabatic (turb_scale=0) vs.
-     Empirical Flow-Braking Turbulence (turb_scale=1.0) radiation-belt seeding runs.
+     Parameterized Flow-Braking Turbulence (turb_scale=1.0) radiation-belt seeding runs.
   3. Braking turbulence amplitude scan (turb_scale = 0.0, 0.25, 0.5, 1.0, 1.5, 2.0) and
      physical sensitivity scans (dB_DF_nT, r_brake, mlt_width, Te_ps_keV, g_pitch).
   4. Full 4-axis convergence suite (+ ONE SIZE BEYOND production):
-       - dt: 1.0 -> 0.5 -> 0.25 (prod) -> 0.125 (beyond) s
-       - N_p: 10k -> 40k -> 80k (prod) -> 160k (beyond)
+       - dt: 2.0 -> 1.0 -> 0.5 (prod) -> 0.25 (beyond) s (+ 0.125 s at 20k)
+       - N_p: 10k -> 20k -> 40k (prod) -> 80k (beyond)
        - n_Lbins: 6 -> 12 (prod) -> 24 (beyond)
        - 3 independent random seeds (42, 137, 2026)
 
-Uses OMP_NUM_THREADS=2 (strictly within <=2 CPU core Wave-2 budget).
-Outputs:
-  - submission/PC-002662/seeding_results.json
-  - submission/PC-002662/seeding_convergence.csv
-  - submission/PC-002662/seeding_L_profiles.csv
+Uses OMP_NUM_THREADS=2 (strictly within <=2 CPU core budget).
+Outputs (written into the directory containing this script):
+  - seeding_results.json
+  - seeding_convergence.csv
+  - seeding_L_profiles.csv
 """
 import csv
 import json
@@ -28,10 +28,11 @@ import os
 import subprocess
 import time
 
-SRC = "submission/PC-002662/rb_seeding_model.cpp"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+SRC = os.path.join(SCRIPT_DIR, "rb_seeding_model.cpp")
 BIN = "./.tmp/PC-002662/rb_seeding_model"
 RUN_DIR = "./.tmp/PC-002662/seeding_runs"
-OUT_JSON = "submission/PC-002662/seeding_results.json"
+OUT_JSON = os.path.join(SCRIPT_DIR, "seeding_results.json")
 
 
 def compile_bin():
@@ -147,7 +148,7 @@ def main():
         json.dump(res, f, indent=2)
 
     # Export convergence CSV
-    with open("submission/PC-002662/seeding_convergence.csv", "w", newline="") as f:
+    with open(os.path.join(SCRIPT_DIR, "seeding_convergence.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["case", "dt_s", "N_p", "n_Lbins", "seed", "mean_Ef_keV", "rms_lnmu",
                     "trap_L4p5_6p5_frac", "seed_L4p5_6p5_frac", "seed100_L4p5_6p5_frac",
@@ -165,7 +166,7 @@ def main():
                         f"{s['trapped_L4p5_7p5_seed_E_TJ']:.4f}"])
 
     # Export radial L-shell profiles for flagship adiabatic vs turbulent runs
-    with open("submission/PC-002662/seeding_L_profiles.csv", "w", newline="") as f:
+    with open(os.path.join(SCRIPT_DIR, "seeding_L_profiles.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["case", "L_lo", "L_hi", "trapped_frac", "seed_frac", "E_all_TJ", "E_seed_TJ", "mean_E_trapped_keV"])
         for cname, d in [

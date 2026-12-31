@@ -1,8 +1,11 @@
 {
-  "theorem1_poynting_kaw": {
+  "theorem1_poynting_and_nulls": {
     "S_conv_dot_B_symbolic": "0",
     "S_conv_equals_B2_vperp_over_mu0": true,
+    "isotropic_3D_null_mean_abs_cos": "1/2",
+    "isotropic_3D_null_mean_cos2": "1/3",
     "KAW_MHD_limit": 1,
+    "KAW_impedance_sufficient_alone": false,
     "KAW_impedance_curve": [
       {
         "k_perp_rho_i": 0.0,
@@ -34,7 +37,9 @@
         "Te_over_Ti": 0.25,
         "R_KAW": 5.6408
       }
-    ]
+    ],
+    "powerlaw_trapezoid_bias_p3p5_r1p5_SST": 0.2183,
+    "powerlaw_trapezoid_bias_p3p5_r1p15_FEEPS": 0.0257
   },
   "theorem2_betatron_fp_diffusion": {
     "FP_powerlaw_eigenvalue_symbolic": "nu*q*(q - 1)",

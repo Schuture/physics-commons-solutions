@@ -2,32 +2,39 @@
 """
 Pillar 0 (Analytical Theory) for PC-002662:
 Exact Symbolic (SymPy) & Quadrature Verification of:
-  1. Theorem 1: Exact MHD/Kinetic Poynting Flux Decomposition & KAW Impedance Law
+  1. Theorem 1: Exact Ideal-MHD Convective Poynting Identity, Isotropic Random-Vector Null,
+     and KAW Dispersion Necessary Condition
        - Proves S_conv . b_hat == 0 identically for ideal frozen-in flow E_conv = -v x B,
-         so all field-aligned Poynting radiation S_|| requires non-ideal/wave fields.
-       - Verifies KAW impedance ratio R_KAW = |dE_perp|/(|dB_perp| v_A) >= 1 and exact
-         energy-conservation balance in a finite magnetotail flux tube.
+         so any net field-aligned Poynting transport S_|| requires non-convective/fluctuation fields.
+       - Proves exact isotropic 3D random-vector baselines E[|cos theta|] = 1/2 and
+         E[cos^2 theta] = 1/3 (demonstrating why |S_par|/|S| ~ 0.45-0.62 does not by itself
+         establish field-aligned wave radiation).
+       - Verifies theoretical KAW dispersion impedance limit R_KAW -> 1 as k_perp rho_i -> 0,
+         noting that R = |dE_perp|/(|dB_perp| v_A) > 1 is only a necessary condition for KAWs
+         and is NOT sufficient by itself to distinguish KAWs from electrostatic fluctuations,
+         Hall/whistler waves, or super-Alfvenic Doppler-shifted convective structures.
   2. Theorem 2: Relativistic Adiabatic Betatron Ceiling vs. Non-Adiabatic Braking mu-Diffusion
        - Exact relativistic betatron mapping E_ad(E_0; C = B_L/B_0) and Liouville invariance.
        - Exact Fokker-Planck PDE d_t f = d_mu (D_{mu,mu} d_mu f) <-> exact Ito log-mu SDE
          equivalence including exact detailed-balance drift correction for energy-dependent R(E).
        - Exact analytical tail amplification law A_tail(sigma_mu^2) = exp(0.5 * q*(q-1) * sigma_mu^2)
          and exact numerical convolution for realistic 3D kappa plasma-sheet electron distributions.
-       - First-principles quasi-linear calibration of nu_0 = D_{mu,mu}/mu^2 from braking dE_perp.
+       - First-principles quasi-linear scaling of nu_0 = D_{mu,mu}/mu^2 from braking dE_perp.
   3. Theorem 3: Dipole Outer Radiation-Belt Flux-Tube Volume & 30-300 keV Seed Energy Inventory
-       - Exact analytical dipole shell volume V(L_1, L_2) = (4*pi/3) * (32/35) * R_E^3 * (L_2^3 - L_1^3)
-         Wait: check the exact integral of dipole flux-tube volume V(L_1, L_2) with SymPy!
+       - Exact symbolic dipole shell volume V_full(L_1, L_2) = (64*pi/105) * R_E^3 * (L_2^3 - L_1^3).
        - Computes exact outer radiation-belt (L in [4.5, 6.5]) 30-300 keV seed electron energy
          inventory (TJ) for empirical quiet vs stormtime seed populations to benchmark Pillar 3.
 
-Outputs:
-  - submission/PC-002662/analytical_results.json
+Outputs (written into the directory containing this script):
+  - analytical_results.json
 """
 import json
 import os
 import numpy as np
 from scipy import integrate
 import sympy as sp
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 E_CHG = 1.602176634e-19
 M_E = 9.1093837015e-31
@@ -39,8 +46,8 @@ B_E = 3.12e-5
 KEV_J = 1e3 * E_CHG
 
 
-def verify_theorem1_poynting_and_kaw():
-    """Symbolic verification of S_conv . b_hat == 0 identically and KAW impedance limits."""
+def verify_theorem1_poynting_and_nulls():
+    """Symbolic verification of S_conv . b_hat == 0, isotropic 3D null baselines, and KAW MHD limit."""
     vx, vy, vz, Bx, By, Bz, mu0 = sp.symbols("vx vy vz Bx By Bz mu0", real=True)
     v = sp.Matrix([vx, vy, vz])
     B = sp.Matrix([Bx, By, Bz])
@@ -55,25 +62,43 @@ def verify_theorem1_poynting_and_kaw():
     diff_vec = sp.simplify(S_conv - S_expected)
     assert diff_vec == sp.Matrix([0, 0, 0])
 
-    # KAW impedance law R_KAW = sqrt((1 + (1 + Te/Ti)*k_perp^2 rho_i^2) / (1 + k_perp^2 d_e^2))
+    # Exact 3D isotropic random-vector null for |S_par|/|S| = |cos(theta)| (u = cos(theta) ~ U[-1, 1])
+    u = sp.Symbol("u", real=True)
+    iso_mean_abs_cos = sp.Rational(1, 2) * sp.integrate(sp.Abs(u), (u, -1, 1))
+    iso_mean_cos2 = sp.Rational(1, 2) * sp.integrate(u**2, (u, -1, 1))
+    assert iso_mean_abs_cos == sp.Rational(1, 2)
+    assert iso_mean_cos2 == sp.Rational(1, 3)
+
+    # KAW theoretical impedance law R_KAW = sqrt((1 + (1 + Te/Ti)*k_perp^2 rho_i^2) / (1 + k_perp^2 d_e^2))
+    # (necessary property of KAWs at k_perp rho_i >= 1; NOT sufficient alone for mode identification)
     kr, tau, kde = sp.symbols("kr tau kde", positive=True)
     R_kaw = sp.sqrt((1 + (1 + tau) * kr**2) / (1 + kde**2))
     mhd_lim = sp.limit(R_kaw.subs(kde, 0), kr, 0)
     assert mhd_lim == 1
 
-    # Evaluate numerical KAW impedance across typical magnetotail k_perp rho_i in [0.5, 5], Te/Ti = 0.25
     kaw_samples = []
     for k_rho in [0.0, 0.5, 1.0, 2.0, 3.0, 5.0]:
-        # With beta_i ~ 1, d_e / rho_i = sqrt(m_e / (m_p * beta_i)) ~ 0.0233
         k_de = k_rho * 0.0233
         r_val = float(np.sqrt((1.0 + 1.25 * k_rho**2) / (1.0 + k_de**2)))
         kaw_samples.append({"k_perp_rho_i": k_rho, "Te_over_Ti": 0.25, "R_KAW": round(r_val, 4)})
 
+    # Exact quadrature bias identity for power-law spectra f(E) = E^{-p} over bin ratio r = E2/E1:
+    # Linear trapezoid / exact integral = 0.5*(1 + r^{-p})*(r - 1) * (p - 1) / (1 - r^{1-p})
+    r_sym, p_sym = sp.symbols("r p", positive=True)
+    trap_over_exact = sp.simplify(sp.Rational(1, 2) * (1 + r_sym**(-p_sym)) * (r_sym - 1) * (p_sym - 1) / (1 - r_sym**(1 - p_sym)))
+    bias_sst = float(trap_over_exact.subs({r_sym: 1.5, p_sym: 3.5})) - 1.0
+    bias_feeps = float(trap_over_exact.subs({r_sym: 1.15, p_sym: 3.5})) - 1.0
+
     return {
         "S_conv_dot_B_symbolic": str(S_conv_dot_B),
         "S_conv_equals_B2_vperp_over_mu0": True,
+        "isotropic_3D_null_mean_abs_cos": str(iso_mean_abs_cos),
+        "isotropic_3D_null_mean_cos2": str(iso_mean_cos2),
         "KAW_MHD_limit": int(mhd_lim),
+        "KAW_impedance_sufficient_alone": False,
         "KAW_impedance_curve": kaw_samples,
+        "powerlaw_trapezoid_bias_p3p5_r1p5_SST": round(bias_sst, 4),
+        "powerlaw_trapezoid_bias_p3p5_r1p15_FEEPS": round(bias_feeps, 4),
     }
 
 
@@ -84,17 +109,10 @@ def verify_theorem2_betatron_and_fp_diffusion():
     adiabatic vs turbulent seed-fraction tables.
     """
     mu, nu, q, E_star, B, mc2 = sp.symbols("mu nu q E_star B mc2", positive=True)
-    # 1. Exact Fokker-Planck power-law eigenfunction: d/dmu [ nu * mu^2 * d/dmu (mu^{-q}) ]
     f_pow = mu**(-q)
     fp_rhs = sp.simplify(sp.diff(nu * mu**2 * sp.diff(f_pow, mu), mu) / f_pow)
     assert sp.simplify(fp_rhs - nu * q * (q - 1)) == 0
 
-    # 2. Exact detailed-balance Ito drift for general D(mu) = nu(mu) * mu^2
-    #    FP: d_t f = d_mu (D d_mu f) = -d_mu(D'(mu) f) + (1/2) d_mu^2(2 D f)
-    #    Ito SDE for mu: dmu = D'(mu) dt + sqrt(2 D) dW
-    #    Ito lemma for Y = ln(mu): dY = [D'(mu)/mu - D(mu)/mu^2] dt + sqrt(2 D)/mu dW
-    #    With D(mu) = nu0 * R(mu) * mu^2:
-    #      D'(mu)/mu - D(mu)/mu^2 = nu0 * R * [1 + (mu/R)*dR/dmu]
     gam = sp.sqrt(1 + 2 * mu * B / mc2)
     E_rel = (gam - 1) * mc2
     R_res = 1 / (1 + E_rel / E_star)
@@ -104,9 +122,6 @@ def verify_theorem2_betatron_and_fp_diffusion():
     drift_diff = sp.simplify(ito_lnmu_drift - expected_drift)
     assert drift_diff == 0, f"Detailed balance drift mismatch: {drift_diff}"
 
-    # 3. Exact adiabatic betatron ceiling vs turbulent log-normal convolution for 3D kappa plasma sheet
-    #    Exact thermodynamic temperature Te: <E> = 1.5 * Te  =>  scale E_k = (kappa - 1.5) * Te
-    #    p(E) = C_k * sqrt(E) * (1 + E / E_k)^{-(kappa + 1)}
     def kappa_pdf(E_keV, Te_keV, kap):
         from scipy.special import beta as beta_fn
         E_k = (kap - 1.5) * Te_keV
@@ -121,11 +136,8 @@ def verify_theorem2_betatron_and_fp_diffusion():
         gf = 1.0 + Ef_keV / MC2_KEV
         return MC2_KEV * (np.sqrt(1.0 + (gf**2 - 1.0) / C_comp) - 1.0)
 
-    # Compare pure adiabatic (sigma_mu = 0) vs turbulent mu-diffusion (sigma_mu in {0.5, 0.8, 1.0, 1.2})
-    # for empirical plasma-sheet electron kappa (Te = 1.0 keV -> <E> = 1.5 keV, kappa = 5.0)
     Te_ps = 1.0
     kap = 5.0
-    # Verify <E> == 1.5 * Te_ps numerically
     mean_E_check, _ = integrate.quad(lambda e: e * kappa_pdf(e, Te_ps, kap), 0.0, np.inf, limit=200)
     assert abs(mean_E_check - 1.5 * Te_ps) < 1e-6, f"Kappa mean energy mismatch: {mean_E_check}"
     adiabatic_vs_turb = []
@@ -178,7 +190,6 @@ def verify_theorem2_betatron_and_fp_diffusion():
             }
         adiabatic_vs_turb.append(row)
 
-    # 4. First-principles quasi-linear calibration of nu_0 = eta_res * e^2 dE_perp^2 / (m_e E_perp Omega_e)
     ql_cal = []
     for dE_mVm in [2.0, 4.0, 6.0, 8.0]:
         for B_nT in [15.0, 25.0]:
@@ -207,20 +218,12 @@ def verify_theorem3_dipole_belt_inventory():
     Exact symbolic dipole shell volume V(L1, L2) bounded by dipole field lines
     r = L * R_E * cos^2(lambda) and exact 30-300 keV outer radiation-belt seed energy inventory.
     """
-    L, lam, R = sp.symbols("L lam R", positive=True)
-    # Dipole volume element: in (r, theta, phi) with theta = pi/2 - lam,
-    # dV = r^2 cos(lam) dr dlam dphi. Changing variable r = L * R * cos^2(lam) at fixed lam:
-    # dr = R * cos^2(lam) dL => dV = 2*pi * (L*R*cos^2(lam))^2 * cos(lam) * (R*cos^2(lam)) dL dlam
-    #                              = 2*pi * R^3 * L^2 * cos^7(lam) dL dlam!
+    lam = sp.symbols("lam", positive=True)
     I_lam = sp.integrate(sp.cos(lam)**7, (lam, -sp.pi / 2, sp.pi / 2))
-    # Exact differential shell volume dV/dL = 2*pi * R^3 * I_lam * L^2
-    # Wait: check total volume inside L_max (excluding ionosphere r < R_E, i.e., cos^2(lam) >= 1/L):
-    # Full dipole limit (r >= 0): V_full(L1, L2) = (2*pi/3) * I_lam * R^3 * (L2^3 - L1^3)
-    coeff_exact = sp.Rational(2, 3) * I_lam  # times pi * R^3 * (L2^3 - L1^3)
+    coeff_exact = sp.Rational(2, 3) * I_lam
     assert I_lam == sp.Rational(32, 35), f"Unexpected I_lam={I_lam}"
     assert coeff_exact == sp.Rational(64, 105)
 
-    # Exact volume with Earth cutoff (r >= R_E, i.e. |lam| <= arccos(1/sqrt(L))) integrated numerically
     def shell_vol_exact_m3(L1, L2):
         def dVdL(Lv):
             lam_max = np.arccos(1.0 / np.sqrt(Lv))
@@ -232,14 +235,6 @@ def verify_theorem3_dipole_belt_inventory():
     V_45_65_full = float(coeff_exact) * np.pi * (R_E**3) * (6.5**3 - 4.5**3)
     V_45_65_exact = shell_vol_exact_m3(4.5, 6.5)
     V_45_75_exact = shell_vol_exact_m3(4.5, 7.5)
-
-    # Empirical outer radiation-belt 30-300 keV seed electron energy inventory:
-    # From Van Allen Probes / RBSP MagEIS & HOPE statistics (e.g., Boyd+2016, Turner+2015, Ergun+2022b):
-    #   - Quiet-time outer belt 30-300 keV seed energy density: U_seed ~ 0.01 - 0.05 nPa (n_seed ~ 1e-3 - 5e-3 cm^-3 at ~70 keV)
-    #   - Active/substorm-enhanced outer belt 30-300 keV seed energy density: U_seed ~ 0.1 - 0.5 nPa (n_seed ~ 0.01 - 0.05 cm^-3)
-    # Note: 1 nPa = 1e-9 J/m^3; multiplying by V_45_65 ~ 9.1e22 m^3 gives ~91 TJ per nPa!
-    # Wait: bounce-averaged equatorially trapped seed electrons occupy the equatorial pitch-angle mirror volume
-    # (|lam| <= 35 deg, i.e. ~72% of full flux-tube volume, since int_{-35}^{35} cos^7 dlam / (32/35) = 0.878!).
     f_eq_35 = float(integrate.quad(lambda x: np.cos(x)**7, -np.deg2rad(35), np.deg2rad(35))[0] / (32.0 / 35.0))
 
     inventory = []
@@ -265,28 +260,20 @@ def verify_theorem3_dipole_belt_inventory():
 
 
 def main():
-    os.makedirs("submission/PC-002662", exist_ok=True)
     res = {
-        "theorem1_poynting_kaw": verify_theorem1_poynting_and_kaw(),
+        "theorem1_poynting_and_nulls": verify_theorem1_poynting_and_nulls(),
         "theorem2_betatron_fp_diffusion": verify_theorem2_betatron_and_fp_diffusion(),
         "theorem3_dipole_belt_inventory": verify_theorem3_dipole_belt_inventory(),
     }
-    out_path = "submission/PC-002662/analytical_results.json"
+    out_path = os.path.join(SCRIPT_DIR, "analytical_results.json")
     with open(out_path, "w") as f:
         json.dump(res, f, indent=2)
     print(f"Analytical theorems verified and saved -> {out_path}")
-    print("  Theorem 1: S_conv.B =", res["theorem1_poynting_kaw"]["S_conv_dot_B_symbolic"],
-          "| KAW MHD limit =", res["theorem1_poynting_kaw"]["KAW_MHD_limit"])
+    t1 = res["theorem1_poynting_and_nulls"]
+    print(f"  Theorem 1: S_conv.B = {t1['S_conv_dot_B_symbolic']} | Isotropic null <|cos|> = {t1['isotropic_3D_null_mean_abs_cos']}, <cos^2> = {t1['isotropic_3D_null_mean_cos2']} | KAW MHD limit = {t1['KAW_MHD_limit']} (sufficient_alone={t1['KAW_impedance_sufficient_alone']})")
     print("  Theorem 2: FP eigenvalue =", res["theorem2_betatron_fp_diffusion"]["FP_powerlaw_eigenvalue_symbolic"],
           "| Detailed-balance residual =", res["theorem2_betatron_fp_diffusion"]["detailed_balance_identity_residual"])
-    for row in res["theorem2_betatron_fp_diffusion"]["adiabatic_vs_turbulent_seeding"]:
-        print(f"    C={row['compression_C']:4.1f}: ad_frac={row['adiabatic_seed_frac_30_300']:.5f} | "
-              f"sig=0.8 boost={row['turb_boost_by_sigma_mu']['sigma_0.8']['energy_boost_vs_ad']:.2f}x | "
-              f"sig=1.0 boost={row['turb_boost_by_sigma_mu']['sigma_1.0']['energy_boost_vs_ad']:.2f}x")
-    print("  Theorem 3: V(4.5..6.5) =", f"{res['theorem3_dipole_belt_inventory']['V_L4p5_6p5_above_Earth_m3']:.3e} m^3",
-          "| eq35 frac =", res["theorem3_dipole_belt_inventory"]["equatorial_35deg_volume_fraction"])
-    for inv in res["theorem3_dipole_belt_inventory"]["outer_belt_30_300keV_inventory_TJ"]:
-        print(f"    {inv['regime']:18s}: U={inv['U_seed_30_300_nPa']:.2f} nPa -> {inv['E_inventory_full_L4p5_6p5_TJ']:.2f} TJ (eq35: {inv['E_inventory_eq35deg_L4p5_6p5_TJ']:.2f} TJ)")
+    print("  Theorem 3: V(4.5..6.5) =", f"{res['theorem3_dipole_belt_inventory']['V_L4p5_6p5_above_Earth_m3']:.3e} m^3")
 
 
 if __name__ == "__main__":

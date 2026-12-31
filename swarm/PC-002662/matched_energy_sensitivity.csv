@@ -1,0 +1,7 @@
+band,description,MMS_MidTail_Ui_nPa,MMS_MidTail_Ue_nPa,MMS_MidTail_fQ,MMS_Non100T_Ui_nPa,MMS_Non100T_Ue_nPa,MMS_Non100T_fQ,THEMIS_THC_Ui_nPa,THEMIS_THC_Ue_nPa,THEMIS_THC_fQ,THEMIS_Braking_Ui_nPa,THEMIS_Braking_Ue_nPa,THEMIS_Braking_fQ,ratio_Brk_vs_MMSMid_Ui,ratio_Brk_vs_MMSMid_Ue,ratio_Brk_vs_MMSMid_fQ,ratio_Brk_vs_THC_Ui
+plaw_i77_e60,"Piecewise power-law [77,300]i / [60,300]e keV (primary, unbiased)",0.0022,0.0002,0.00189,0.00325,0.00032,0.00251,0.00133,1e-05,0.00333,0.01175,0.00215,0.00754,5.35,10.97,3.99,8.83
+trap_i77_e60,"Linear trapezoidal [77,300]i / [60,300]e keV (+21-26% SST bin bias)",0.00232,0.00024,0.00197,0.00347,0.0004,0.00265,0.00166,1e-05,0.00415,0.01437,0.00242,0.00908,6.19,10.11,4.62,8.66
+plaw_i80_e60,"Piecewise power-law [80,300]i / [60,300]e keV",0.00182,0.0002,0.00155,0.00274,0.00032,0.00212,0.00115,1e-05,0.00288,0.01033,0.00215,0.00675,5.67,10.97,4.35,8.96
+plaw_i80_e80,"Piecewise power-law [80,300] keV ions & elec (unified)",0.00182,7e-05,0.00148,0.00274,0.00011,0.002,0.00115,0.0,0.00287,0.01033,0.00113,0.00652,5.67,17.22,4.4,8.96
+disc_i70_e50,Discrete channels >=70 keV ions / >=50 keV elec (<=320 keV),0.00257,0.00029,0.00224,0.00379,0.00049,0.00297,0.0023,2e-05,0.00576,0.01573,0.00322,0.00977,6.13,10.95,4.36,6.84
+disc_i75_e50,Discrete channels >=75 keV ions / >=50 keV elec (<=320 keV),0.00257,0.00029,0.00224,0.00379,0.00049,0.00297,0.00072,2e-05,0.00182,0.01171,0.00322,0.00823,4.56,10.95,3.67,16.29
