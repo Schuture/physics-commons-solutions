@@ -36,10 +36,10 @@ ax.grid(True, alpha=0.3); ax.legend(fontsize=7.3)
 
 ax = axes[0, 1]
 ax.plot(bg, [r["A21_f_nt_gain_derived_pct"] for r in a21], "ks--", ms=4, lw=1.4, alpha=0.85, label=r"Arnold+21 derived gain $f_{\rm nt,gain}$")
-ax.plot(bg, [r["model_th_f_nt_gain_pinned_pct"] for r in a21], "m-^", ms=4, lw=1.4, label=r"1D ($g/2.2$), pinned gain $f_{\rm nt,gain}^{\rm pin}$")
+ax.plot(bg, [r["model_th_f_nt_gain_pinned_pct"] for r in a21], "m-^", ms=4, lw=1.4, label=r"1D exact ($g/2.2$), pinned gain $f_{\rm nt,gain}^{\rm pin}$")
 ax.plot(bg, [r["A21_E_nt_pct"] for r in a21], "ko-", lw=1.6, label=r"Arnold+21 Fig. 4(c) total $f_{\rm nt,E}$")
-ax.plot(bg, [r["model_th_f_nt_E_pinned_pct"] for r in a21], "r--", lw=1.3, label=r"1D ($g/2.2$), pinned total $f_{\rm nt,E}^{\rm pin}$")
-ax.plot(bg, [r["model_th_f_nt_E_A21_pct"] for r in a21], "g:", lw=1.3, label=r"1D free dual $M+\kappa$ total (core-bias)")
+ax.plot(bg, [r["model_th_f_nt_E_pinned_pct"] for r in a21], "r--", lw=1.3, label=r"1D exact ($g/2.2$), pinned total $f_{\rm nt,E}^{\rm pin}$")
+ax.plot(bg, [r["model_th_f_nt_E_A21_pct"] for r in a21], "g:", lw=1.3, label=r"1D exact free dual $M+\kappa$ total")
 ax.plot(bg, [r["single_kappa_renorm_pct"] for r in a21], "c-.", lw=1.2, label=r"Single-$\kappa$ $3/(2\kappa)$ (Luo+26 def.)")
 ax.set_xlabel(r"$B_g / B_0$"); ax.set_ylabel("Nonthermal fraction (%)")
 ax.set_title(r"(b) Gain ($f_{\rm nt,gain}$) & total ($f_{\rm nt,E}$) partitions")
@@ -62,8 +62,8 @@ da_hom = DATA["benchmarks"]["da2026_comparison"]["runs"]["homogeneous_closed_box
 da_2z = DATA["benchmarks"]["da2026_comparison"]["runs"]["two_zone_pure_fermi"]["snapshots"]
 da_tr = DATA["benchmarks"]["da2026_comparison"]["runs"]["two_zone_ambipolar_trap"]["snapshots"]
 ax.plot([r["t"] for r in da_hom], [r["Te"] for r in da_hom], "g--", lw=1.3, label=r"1-zone closed box ($f_{\rm nt}\equiv 0$)")
-ax.plot([r["t"] for r in da_2z], [r["Te"] for r in da_2z], "r-s", ms=4, lw=1.4, label=r"2-zone open sheet (pure Fermi)")
-ax.plot([r["t"] for r in da_tr], [r["Te"] for r in da_tr], "b-^", ms=4, lw=1.3, label=r"2-zone + ambipolar $E_\parallel$ trap")
+ax.plot([r["t"] for r in da_2z], [r["Te"] for r in da_2z], "r-s", ms=4, lw=1.4, label=r"2-zone exact continuum (pure Fermi)")
+ax.plot([r["t"] for r in da_tr], [r["Te"] for r in da_tr], "b-^", ms=4, lw=1.3, label=r"2-zone exact + ambipolar $E_\parallel$ trap")
 ax.axvline(14.5, color="gray", ls=":", lw=1.0, label=r"$B_g/B_x: 0.70\to 0.16$")
 ax.set_xlabel(r"$t / \tau_A$"); ax.set_ylabel(r"$T_e / (m_i C_{A0}^2)$")
 ax.set_title("(d) Da+26 hot-onset transition (2-zone vs 1-zone)")
@@ -94,9 +94,9 @@ mask_crit = (be_crit_line >= min(betas)) & (be_crit_line <= max(betas) * 1.15)
 
 fig, axes = plt.subplots(1, 3, figsize=(13.4, 4.1))
 for ax, Z, title, cmap, vmax, thr in [
-    (axes[0], Z_gain, r"(a) Capped energy-gain $f_{\rm nt,gain}^{\rm pin}$ (%)", "viridis", 85, 42),
-    (axes[1], Z_pin, r"(b) Capped total-energy $f_{\rm nt,E}^{\rm pin}$ (%)", "plasma", 55, 28),
-    (axes[2], Z_ch, r"(c) Capped Fermi share $\Delta E_{\rm Fermi}/\Delta E_{\rm tot}$ (%)", "magma", 100, 50),
+    (axes[0], Z_gain, r"(a) Exact capped gain $f_{\rm nt,gain}^{\rm pin}$ (%)", "viridis", 80, 40),
+    (axes[1], Z_pin, r"(b) Exact capped total $f_{\rm nt,E}^{\rm pin}$ (%)", "plasma", 55, 28),
+    (axes[2], Z_ch, r"(c) Exact capped Fermi share $\Delta E_{\rm Fermi}/\Delta E_{\rm tot}$ (%)", "magma", 100, 50),
 ]:
     im = ax.pcolormesh(bgs, np.log10(betas), Z, shading="nearest", cmap=cmap, vmin=0, vmax=vmax)
     ax.plot(bg_line[mask_crit], np.log10(be_crit_line[mask_crit]), "w--", lw=1.6,
@@ -156,14 +156,17 @@ ax.legend(h1 + h2, l1 + l2, loc="center right", bbox_to_anchor=(0.98, 0.44), fon
 
 ax = axes[2]
 ch = DATA["convergence"]["pure_fermi_hard_Bg0p1"]
-ax.loglog([r["N_E"] for r in ch], [r["W_rel_err"] for r in ch], "ro-", lw=1.5, label=r"$|\langle W\rangle - W_{\rm ex}| / W_{\rm ex}$")
-ax.loglog([r["N_E"] for r in ch], [r["L1_err"] for r in ch], "bs-", lw=1.5, label=r"$L_1$ error vs exact $F(W)$")
+ax.loglog([r["N_E"] for r in ch], [r["L1_err_1st"] for r in ch], "r--^", lw=1.2, ms=4, label=r"1st-ord upwind $L_1$ err")
+ax.loglog([r["N_E"] for r in ch], [r["L1_err"] for r in ch], "bs-", lw=1.6, ms=4.5, label=r"2nd-ord TVD $L_1$ err")
+ax.loglog([r["N_E"] for r in ch], [r["W_rel_err"] for r in ch], "go-", lw=1.4, ms=4, label=r"2nd-ord TVD $|\Delta\langle W\rangle|/W_{\rm ex}$")
 ref_n = np.array([400.0, 2400.0])
-ax.loglog(ref_n, 14.0 / ref_n, "k--", lw=1.0, label=r"$\mathcal{O}(N_E^{-1})$ slope")
+ax.loglog(ref_n, 16.0 / ref_n, "r:", lw=1.0, label=r"$\mathcal{O}(N_E^{-1})$ slope")
+ax.loglog(ref_n, 45.0 / (ref_n ** 2), "k--", lw=1.0, label=r"$\mathcal{O}(N_E^{-2})$ slope")
 ax.set_xlabel(r"Energy bins $N_E$ (hardest $b_g=0.10$)")
 ax.set_ylabel("Error vs. exact analytical solution")
+ax.set_ylim(2e-6, 7e-2)
 ax.set_title(r"(c) Convergence ($p_{\rm ex}=3.244$, $\nu_c=0$)")
-ax.grid(True, which="both", alpha=0.3); ax.legend(fontsize=7.3)
+ax.grid(True, which="both", alpha=0.3); ax.legend(fontsize=6.4, loc="center left", bbox_to_anchor=(0.01, 0.56), framealpha=0.92)
 
 fig.tight_layout()
 fig.savefig(os.path.join(FIG_DIR, "fig3_thermalization_2d_conv.png"))
@@ -219,19 +222,19 @@ ax.set_ylabel("Percentage (%)")
 ax.set_title(r"(c) Open-sheet transient lag ($\beta_e=0.125$)")
 ax.set_ylim(0, 116); ax.grid(True, which="both", alpha=0.3); ax.legend(fontsize=7.0, loc="upper left", framealpha=0.92)
 
-# (d) Exact continuum error separation (b_g = 0, firehose-capped)
+# (d) Exact continuum headline vs 1st-order upwind & 2nd-order TVD PDE (b_g = 0, firehose-capped)
 ax = axes[1, 1]
 es = [r for r in DATA["convergence"]["exact_continuum_error_separation"] if r["Bg_B0"] == 0.0]
 bes_e = [r["beta_e"] for r in es]
-ax.semilogx(bes_e, [r["zf800_gain_pct"] for r in es], "r-o", lw=1.5, ms=4.5, label=r"Headline zero-flux ($N_E=800$)")
-ax.semilogx(bes_e, [r["inflow800_gain_pct"] for r in es], "b-^", lw=1.4, ms=4.5, label=r"Exact inflow BC ($N_E=800$)")
-ax.semilogx(bes_e, [r["inflow1600_gain_pct"] for r in es], "g--s", lw=1.3, ms=4.0, label=r"Exact inflow BC ($N_E=1600$)")
-ax.semilogx(bes_e, [r["exact_continuum_gain_pct"] for r in es], "k-d", lw=1.5, ms=4.5, label=r"Exact continuum $F_{\rm exact}(W)$")
+ax.semilogx(bes_e, [r["zf800_gain_pct"] for r in es], "r-o", lw=1.4, ms=4.5, label=r"1st-ord upwind $N_E=800$ (zf=inflow)")
+ax.semilogx(bes_e, [r["inflow1600_gain_pct"] for r in es], "g--s", lw=1.3, ms=4.0, label=r"1st-ord upwind $N_E=1600$ ($\mathcal{O}(N_E^{-1})$)")
+ax.semilogx(bes_e, [r["tvd800_gain_pct"] for r in es], "b-^", lw=1.5, ms=4.5, label=r"2nd-ord TVD $N_E=800$ ($\leq 0.03$ pp err)")
+ax.semilogx(bes_e, [r["exact_continuum_gain_pct"] for r in es], "k:d", lw=1.6, ms=4.5, label=r"Exact continuum $F_{\rm exact}$ (headline)")
 ax.axvline(1.0 / 3.0, color="gray", ls=":", lw=1.1, label=r"Firehose $\beta_{e,\rm crit}(0)=1/3$")
 ax.set_xlabel(r"Upstream $\beta_e$ ($b_g=0$, firehose-capped)")
 ax.set_ylabel(r"$f_{\rm nt,gain}^{\rm pin}$ (%)")
-ax.set_title(r"(d) Exact continuum error separation ($W_{\min}$ BC vs upwind)")
-ax.set_ylim(10, 88); ax.grid(True, which="both", alpha=0.3); ax.legend(fontsize=7.1, loc="lower left")
+ax.set_title(r"(d) Exact continuum vs 1st-ord & 2nd-ord TVD PDE")
+ax.set_ylim(5, 85); ax.grid(True, which="both", alpha=0.3); ax.legend(fontsize=6.7, loc="lower left")
 
 fig.tight_layout()
 fig.savefig(os.path.join(FIG_DIR, "fig4_caps_and_transients.png"))
