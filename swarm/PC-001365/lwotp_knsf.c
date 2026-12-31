@@ -10,13 +10,29 @@
  * exact rigid bond/angle preservation (quaternion representation, gerr ~ 1e-15),
  * and exact detailed balance (Haar-measure-preserving right-multiplications on SO(3)).
  *
+ * Molecular C2 symmetry & single physical move family:
+ *   Because base sites 1 and 2 are physically identical (same mass, LJ parameters,
+ *   and partial charge -q), the 180-deg rotation Rx(pi) about the apex axis u is an
+ *   exact C2 symmetry leaving all physical site positions and potential energy
+ *   identically invariant while inverting n -> -n and b -> -b. Thus the sign of n
+ *   is unphysical (P1(n) is not a physical observable), and K180 = Q121 * Rx(pi) is
+ *   physically identical to Q121. Production KNSF-MC therefore uses the single
+ *   reversible near-symmetry move family Q_{+-alpha*} (alpha* = 121.000299 deg).
+ *
+ * Relabeling-free scattering observables:
+ *   - Fss_phys(q=7.0): site self-intermediate scattering function with site indices
+ *     reassigned to the nearest previous positions after each accepted flip so
+ *     relabeling of identical sites does not count as motion.
+ *   - Fcoh_s(q~7.0), Fcoh_c(q~4.6): collective (coherent) intermediate scattering
+ *     functions, strictly invariant under all site permutations.
+ *
  * Build:
- *   gcc -O3 -march=native lwotp_knsf.c -lm -o lwotp_knsf
+ *   gcc -O3 -march=native -Wall -Wextra lwotp_knsf.c -lm -o lwotp_knsf
  *
  * Subcommands:
  *   ./lwotp_knsf selftest
  *   ./lwotp_knsf eqcheck  <N> <T> <rho> <mu> <eq_sw> <prod_sw> <mode:local|knsf> <pflip> <seed> <out_gr>
- *   ./lwotp_knsf dyn      <N> <T> <rho> <mu> <eq_sw> <run_sw> <stride> <dt> <dr> <mode:local|knsf|md> <p121> <pk180> <seed> <out_corr>
+ *   ./lwotp_knsf dyn      <N> <T> <rho> <mu> <eq_sw> <run_sw> <stride> <dt> <dr> <mode:local|knsf|md> <pflip> <seed> <out_corr>
  *   ./lwotp_knsf dual     <N> <T> <rho> <mu> <run_sw> <stride> <dt> <dr> <mode:local|knsf> <pflip> <seed> <out_csv>
  */
 
@@ -166,10 +182,11 @@ static inline void rand_quat(double q[4]) {
 
 /* Body frame: centroid at 0, apex(0) on +x, base(1,2) symmetric in y, normal = +z */
 static double body0[3][3];
-static double Ibody[3];       /* principal moments of inertia (m_site = 1 each, M_mol = 3) */
-static double Q_121[2][4];    /* optimal Kabsch in-plane rotations +-alpha* */
-static double Q_K180[2][4];   /* optimal Kabsch 180-deg exact involutions (swap apex<->base, flip n->-n) */
-static double ALPHA_OPT;      /* radians */
+static double Ibody[3];           /* principal moments of inertia (m_site = 1 each, M_mol = 3) */
+static double Q_121[2][4];        /* single physical Kabsch flip pair: in-plane rotations +-alpha* */
+static double Q_C2[4];            /* exact C2 molecular symmetry Rx(pi) (for selftest verification) */
+static double Q_K180_CHK[2][4];   /* K180 = Q_121 * Q_C2 (for selftest equivalence check only) */
+static double ALPHA_OPT;          /* radians */
 static double KNSF_RMSD;
 
 static void init_body_and_flips(void) {
@@ -198,14 +215,17 @@ static void init_body_and_flips(void) {
     }
     ALPHA_OPT = atan2(num, den);
     double ez[3] = {0.0, 0.0, 1.0};
+    double ex[3] = {1.0, 0.0, 0.0};
     q_from_aa(ez,  ALPHA_OPT, Q_121[0]);
     q_from_aa(ez, -ALPHA_OPT, Q_121[1]);
+    q_from_aa(ex, M_PI, Q_C2);
     double ax0[3] = {cos(0.5*ALPHA_OPT),  sin(0.5*ALPHA_OPT), 0.0};
     double ax1[3] = {cos(0.5*ALPHA_OPT), -sin(0.5*ALPHA_OPT), 0.0};
-    q_from_aa(ax0, M_PI, Q_K180[0]);
-    q_from_aa(ax1, M_PI, Q_K180[1]);
-    /* Compute RMSD */
-    double R[3][3]; q_to_R(Q_K180[0], R);
+    q_from_aa(ax0, M_PI, Q_K180_CHK[0]);
+    q_from_aa(ax1, M_PI, Q_K180_CHK[1]);
+
+    /* Compute optimal site RMSD under Q_121[0] */
+    double R[3][3]; q_to_R(Q_121[0], R);
     double rms = 0.0;
     for (int a=0; a<3; a++) {
         double x = R[0][0]*body0[a][0] + R[0][1]*body0[a][1];
@@ -231,13 +251,33 @@ static inline void compute_sites(const double c[3], const double q[4], double s[
     }
 }
 
+/* Reassign tracked physical site indices to the nearest previous positions after an accepted flip */
+static inline void reassign_sites_nearest(const double s_old[3][3], const double s_new[3][3], int perm[3]) {
+    static const int P6[6][3] = {{0,1,2},{0,2,1},{1,0,2},{1,2,0},{2,0,1},{2,1,0}};
+    int best = 0;
+    double best_d2 = 1e30;
+    for (int p = 0; p < 6; p++) {
+        double d2 = 0.0;
+        for (int k = 0; k < 3; k++) {
+            int oa = perm[k], na = P6[p][k];
+            double dx = s_new[na][0] - s_old[oa][0];
+            double dy = s_new[na][1] - s_old[oa][1];
+            double dz = s_new[na][2] - s_old[oa][2];
+            d2 += dx*dx + dy*dy + dz*dz;
+        }
+        if (d2 < best_d2) { best_d2 = d2; best = p; }
+    }
+    for (int k = 0; k < 3; k++) perm[k] = P6[best][k];
+}
+
 /* ---------- System State ---------- */
 typedef struct {
     double c[3], cu[3], c_ref[3];
     double q[4];
     double s[3][3];
-    double v[3]; /* MD centroid velocity (m_mol = 3) */
-    double L[3]; /* MD world-frame angular momentum */
+    int sperm[3]; /* maps tracked physical site k -> current body-frame site index */
+    double v[3];  /* MD centroid velocity (m_mol = 3) */
+    double L[3];  /* MD world-frame angular momentum */
 } Mol;
 
 static int N;
@@ -397,15 +437,16 @@ static double cubatic_Q(void) {
     return (sum/cnt - 7.0/15.0) / (1.0 - 7.0/15.0);
 }
 
-static void global_orient(double *P1uz, double *P2uz, double *P1nx, double *P2nx) {
-    double p1u=0, p2u=0, p1n=0, p2n=0;
+/* Strictly C2-invariant global orientational order parameters: P1(u_z), P2(u_z), P2(n_x) */
+static void global_orient_phys(double *P1uz, double *P2uz, double *P2nx) {
+    double p1u=0, p2u=0, p2n=0;
     for (int i=0; i<N; i++) {
         double R[3][3]; q_to_R(mols[i].q, R);
         double uz = R[2][0], nx = R[0][2];
         p1u += uz; p2u += 0.5*(3.0*uz*uz - 1.0);
-        p1n += nx; p2n += 0.5*(3.0*nx*nx - 1.0);
+        p2n += 0.5*(3.0*nx*nx - 1.0);
     }
-    *P1uz = p1u/N; *P2uz = p2u/N; *P1nx = p1n/N; *P2nx = p2n/N;
+    *P1uz = p1u/N; *P2uz = p2u/N; *P2nx = p2n/N;
 }
 
 /* ---------- MC Moves ---------- */
@@ -435,7 +476,8 @@ static inline void move_local(double dt, double dr, int *acc) {
     }
 }
 
-static inline void move_flip121(int *acc) {
+/* Single physical KNSF move family: reversible in-plane rotations Q_{+-alpha*} */
+static inline void move_flip(int *acc) {
     int i = (int)(urand() * N);
     double e0 = mol_e(i, mols[i].s, mols[i].c);
     int w = (urand() < 0.5) ? 0 : 1;
@@ -444,20 +486,7 @@ static inline void move_flip121(int *acc) {
     compute_sites(mols[i].c, q1, s1);
     double e1 = mol_e(i, s1, mols[i].c);
     if (e1 < 1e20 && (e1 <= e0 || urand() < exp(-(e1 - e0) / T))) {
-        memcpy(mols[i].q, q1, 32); memcpy(mols[i].s, s1, 72);
-        (*acc)++;
-    }
-}
-
-static inline void move_flipK180(int *acc) {
-    int i = (int)(urand() * N);
-    double e0 = mol_e(i, mols[i].s, mols[i].c);
-    int w = (urand() < 0.5) ? 0 : 1;
-    double q1[4], s1[3][3];
-    qmul(mols[i].q, Q_K180[w], q1); qnorm(q1);
-    compute_sites(mols[i].c, q1, s1);
-    double e1 = mol_e(i, s1, mols[i].c);
-    if (e1 < 1e20 && (e1 <= e0 || urand() < exp(-(e1 - e0) / T))) {
+        reassign_sites_nearest(mols[i].s, s1, mols[i].sperm);
         memcpy(mols[i].q, q1, 32); memcpy(mols[i].s, s1, 72);
         (*acc)++;
     }
@@ -505,20 +534,17 @@ static inline void rot_body_axis(double q[4], int axis, double ang) {
 /* Miller et al. (2002) JCP 116, 8649 symmetric NO_SQUISH free rigid-body rotation step */
 static void free_rotate_mol(Mol *m, double h) {
     double R[3][3]; q_to_R(m->q, R);
-    /* body angular momentum Lb = R^T * L */
     double Lb[3] = {
         R[0][0]*m->L[0] + R[1][0]*m->L[1] + R[2][0]*m->L[2],
         R[0][1]*m->L[0] + R[1][1]*m->L[1] + R[2][1]*m->L[2],
         R[0][2]*m->L[0] + R[1][2]*m->L[1] + R[2][2]*m->L[2]
     };
-    /* P_1(h/2) P_2(h/2) P_3(h) P_2(h/2) P_1(h/2) using exact principal axis rotations */
     int ord[5] = {0, 1, 2, 1, 0};
     double frac[5] = {0.5, 0.5, 1.0, 0.5, 0.5};
     for (int s=0; s<5; s++) {
         int a = ord[s];
         double ang = (frac[s] * h) * (Lb[a] / Ibody[a]);
         rot_body_axis(m->q, a, ang);
-        /* Also rotate Lb inversely by ang about axis a */
         int b = (a + 1) % 3, c = (a + 2) % 3;
         double ca = cos(ang), sa = sin(ang);
         double nb = ca * Lb[b] + sa * Lb[c];
@@ -526,7 +552,6 @@ static void free_rotate_mol(Mol *m, double h) {
         Lb[b] = nb; Lb[c] = nc;
     }
     qnorm(m->q);
-    /* Transform Lb back to world L = R_new * Lb (conserves |L| and E_rot exactly!) */
     q_to_R(m->q, R);
     m->L[0] = R[0][0]*Lb[0] + R[0][1]*Lb[1] + R[0][2]*Lb[2];
     m->L[1] = R[1][0]*Lb[0] + R[1][1]*Lb[1] + R[1][2]*Lb[2];
@@ -564,10 +589,9 @@ static void init_liquid(int n_mol, double rho, int polarized) {
     int nc = 1; while (4*nc*nc*nc < N) nc++;
     Lbox = cbrt(N / rho_cur); hL = 0.5 * Lbox; double a = Lbox / nc;
     double basis[4][3] = {{0,0,0},{0.5,0.5,0},{0.5,0,0.5},{0,0.5,0.5}};
-    /* Polarized orientation: body x (u) -> world +z, body z (n) -> world +x, body y (b) -> world +y */
-    /* Columns of R: (0,0,1), (0,1,0), (1,0,0) -> improper; use R = [(0,0,1),(0,-1,0),(1,0,0)] -> det=+1! */
+    /* Polarized orientation: body x (u) -> world +z, plane normal +-n -> +-x (P1uz=P2uz=P2nx=+1) */
     double u_pol[3] = {0.0, 1.0, 0.0}, q_pol[4];
-    q_from_aa(u_pol, -0.5 * M_PI, q_pol); /* maps +x -> +z, +z -> -x, +y -> +y */
+    q_from_aa(u_pol, -0.5 * M_PI, q_pol);
     int idx = 0;
     for (int ix=0; ix<nc && idx<N; ix++)
     for (int iy=0; iy<nc && idx<N; iy++)
@@ -592,7 +616,6 @@ static void init_liquid(int n_mol, double rho, int polarized) {
         setup_nlist(); rebuild_nlist();
         for (int sw=0; sw<40; sw++) for (int k=0; k<N; k++) {
             if (polarized) {
-                /* Translation-only relaxation keeping exact polarization P1=P2=1! */
                 int i=(int)(urand()*N);
                 double e0=mol_e(i,mols[i].s,mols[i].c);
                 double dv[3]={(urand()-0.5)*0.24,(urand()-0.5)*0.24,(urand()-0.5)*0.24};
@@ -608,7 +631,6 @@ static void init_liquid(int n_mol, double rho, int polarized) {
             }
         }
     }
-    /* High-T randomization at T=3.0 (300 sweeps) */
     T = 3.0;
     for (int sw=0; sw<300; sw++) for (int k=0; k<N; k++) {
         if (polarized) {
@@ -627,7 +649,10 @@ static void init_liquid(int n_mol, double rho, int polarized) {
         }
     }
     T = T_save;
-    for (int i=0; i<N; i++) memcpy(mols[i].cu, mols[i].c, 24);
+    for (int i=0; i<N; i++) {
+        memcpy(mols[i].cu, mols[i].c, 24);
+        mols[i].sperm[0]=0; mols[i].sperm[1]=1; mols[i].sperm[2]=2;
+    }
     rebuild_nlist();
 }
 
@@ -637,7 +662,6 @@ static void two_mol_stats(int use_knsf, int nsw, double temp, double mu_star,
     init_potential(mu_star);
     N = 2; Lbox = 10.0; hL = 5.0; T = temp; use_nlist = 0;
     free(mols); mols = calloc(2, sizeof(Mol));
-    /* Keep mol 0 centered at (5,5,5) with random orientation, mol 1 inside a sphere r <= 2.2 around (5,5,5) (harmonic tether? No, hard box/sphere |c1-c0|<2.2!) */
     mols[0].c[0]=5; mols[0].c[1]=5; mols[0].c[2]=5; rand_quat(mols[0].q); compute_sites(mols[0].c,mols[0].q,mols[0].s);
     mols[1].c[0]=6.6; mols[1].c[1]=5; mols[1].c[2]=5; rand_quat(mols[1].q); compute_sites(mols[1].c,mols[1].q,mols[1].s);
     double sU=0,sU2=0,sc1=0,sp2u=0,sp2n=0; long cnt=0;
@@ -650,7 +674,7 @@ static void two_mol_stats(int use_knsf, int nsw, double temp, double mu_star,
                 double e0 = mol_e(i, mols[i].s, mols[i].c);
                 int w = (urand()<0.5)?0:1;
                 double q1[4], s1[3][3];
-                qmul(mols[i].q, (r<0.25)?Q_121[w]:Q_K180[w], q1); qnorm(q1);
+                qmul(mols[i].q, Q_121[w], q1); qnorm(q1);
                 compute_sites(mols[i].c, q1, s1);
                 double e1 = mol_e(i, s1, mols[i].c);
                 if (e1<1e20 && (e1<=e0 || urand()<exp(-(e1-e0)/T))) { memcpy(mols[i].q,q1,32); memcpy(mols[i].s,s1,72); }
@@ -659,7 +683,6 @@ static void two_mol_stats(int use_knsf, int nsw, double temp, double mu_star,
                 double e0 = mol_e(i, mols[i].s, mols[i].c);
                 double c1[3], q1[4], s1[3][3];
                 if (urand() < 0.5) {
-                    /* Translate mol 1 relative to mol 0, hard reflection/rejection outside r<2.3 */
                     i = 1; e0 = mol_e(1, mols[1].s, mols[1].c);
                     for(int d=0;d<3;d++) c1[d] = mols[1].c[d] + (urand()-0.5)*0.6;
                     double dx=c1[0]-5, dy=c1[1]-5, dz=c1[2]-5;
@@ -693,42 +716,67 @@ static int cmd_selftest(void) {
     init_body_and_flips();
     init_potential(0.0);
     printf("=== SELFTEST ===\n");
-    printf("alpha_opt = %.6f deg, K180_axis = %.6f deg, RMSD = %.6f sigma, DIP_LEN = %.6f\n",
-           ALPHA_OPT*180.0/M_PI, 0.5*ALPHA_OPT*180.0/M_PI, KNSF_RMSD, DIP_LEN);
-    /* 1. Check quaternion identities */
+    printf("alpha_opt = %.6f deg, RMSD = %.6f sigma, DIP_LEN = %.6f\n",
+           ALPHA_OPT*180.0/M_PI, KNSF_RMSD, DIP_LEN);
+
+    /* 1. Reversibility of Q_121 and exact C2 equivalence K180 = Q_121 * Rx(pi) */
+    double R_C2[3][3]; q_to_R(Q_C2, R_C2);
     for (int w=0; w<2; w++) {
-        double prod[4], R[3][3];
-        qmul(Q_K180[w], Q_K180[w], prod);
-        q_to_R(Q_K180[w], R);
-        double det = R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])
-                   - R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])
-                   + R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0]);
-        double inv_err = sqrt(pow(fabs(prod[0])-1.0,2)+prod[1]*prod[1]+prod[2]*prod[2]+prod[3]*prod[3]);
-        printf("  Q_K180[%d]: det(R)=%.15f  ||q^2 - (+-1)||=%.2e\n", w, det, inv_err);
+        double prod[4];
         qmul(Q_121[w], Q_121[1-w], prod);
         double c_err = sqrt(pow(fabs(prod[0])-1.0,2)+prod[1]*prod[1]+prod[2]*prod[2]+prod[3]*prod[3]);
-        printf("  Q_121[%d]*Q_121[%d]: ||prod - (+-1)||=%.2e\n", w, 1-w, c_err);
+        double R121[3][3], RK[3][3], fnorm2 = 0.0;
+        q_to_R(Q_121[w], R121); q_to_R(Q_K180_CHK[w], RK);
+        for (int r=0; r<3; r++) for (int c=0; c<3; c++) {
+            double prod_rc = R121[r][0]*R_C2[0][c] + R121[r][1]*R_C2[1][c] + R121[r][2]*R_C2[2][c];
+            double diff = RK[r][c] - prod_rc;
+            fnorm2 += diff*diff;
+        }
+        printf("  Q_121[%d]*Q_121[%d]: ||prod - (+-1)||=%.2e  |  ||R_K180[%d] - R_121[%d]*Rx(pi)||_F=%.2e\n",
+               w, 1-w, c_err, w, w, sqrt(fnorm2));
     }
-    /* 2. Direct importance-sampled 2-molecule Boltzmann ground truth vs LOCAL vs KNSF */
+
+    /* 2. Nearest-site reassignment unit test (single flip & round-trip) */
+    {
+        double c0[3]={0,0,0}, q0[4]={1,0,0,0}, q1[4], q2[4], s0[3][3], s1[3][3], s2[3][3];
+        int perm[3]={0,1,2};
+        compute_sites(c0, q0, s0);
+        qmul(q0, Q_121[0], q1); qnorm(q1); compute_sites(c0, q1, s1);
+        reassign_sites_nearest(s0, s1, perm);
+        double sh[3], raw_sh[3];
+        for (int k=0; k<3; k++) {
+            int a = perm[k];
+            sh[k] = sqrt(pow(s1[a][0]-s0[k][0],2)+pow(s1[a][1]-s0[k][1],2)+pow(s1[a][2]-s0[k][2],2));
+            raw_sh[k] = sqrt(pow(s1[k][0]-s0[k][0],2)+pow(s1[k][1]-s0[k][1],2)+pow(s1[k][2]-s0[k][2],2));
+        }
+        qmul(q1, Q_121[1], q2); qnorm(q2); compute_sites(c0, q2, s2);
+        reassign_sites_nearest(s1, s2, perm);
+        double rt_err = 0.0;
+        for (int k=0; k<3; k++) {
+            int a = perm[k];
+            double d = sqrt(pow(s2[a][0]-s0[k][0],2)+pow(s2[a][1]-s0[k][1],2)+pow(s2[a][2]-s0[k][2],2));
+            if (d > rt_err) rt_err = d;
+        }
+        printf("  Site reassignment: phys shifts=(%.4f,%.4f,%.4f) vs raw labeled=(%.4f,%.4f,%.4f); round-trip err=%.2e\n",
+               sh[0], sh[1], sh[2], raw_sh[0], raw_sh[1], raw_sh[2], rt_err);
+    }
+
+    /* 3. Direct importance-sampled 2-molecule Boltzmann ground truth vs LOCAL vs KNSF */
     double mus[2] = {0.0, 1.0};
     for (int mi=0; mi<2; mi++) {
         double mu = mus[mi], temp = 0.80;
         init_potential(mu);
         rng_seed(777 + mi);
-        /* Direct IID importance sampling (zero Markov chain!) */
-        long nsamp = 2000000;
         double sumw=0, sU=0, sU2=0, sc1=0, sp2u=0, sp2n=0;
         double q0[4], q1[4], s0[3][3], s1[3][3], c0[3]={5,5,5}, c1[3];
         double lmax = -1e30;
         N = 2; Lbox = 10.0; hL = 5.0; T = temp; use_nlist = 0;
-        /* Pass 1: estimate max -u/T safely using log-sum-exp */
-        double *ws = malloc(200000 * sizeof(double));
-        double *u_arr = malloc(200000 * sizeof(double));
-        double *c1_arr = malloc(200000 * sizeof(double));
-        double *p2u_arr = malloc(200000 * sizeof(double));
-        double *p2n_arr = malloc(200000 * sizeof(double));
         long M = 200000;
-        (void)nsamp;
+        double *ws = malloc(M * sizeof(double));
+        double *u_arr = malloc(M * sizeof(double));
+        double *c1_arr = malloc(M * sizeof(double));
+        double *p2u_arr = malloc(M * sizeof(double));
+        double *p2n_arr = malloc(M * sizeof(double));
         for (long k=0; k<M; k++) {
             double r = 2.3 * cbrt(urand());
             double udir[3]; rand_u(udir);
@@ -764,12 +812,35 @@ static int cmd_selftest(void) {
         printf("    KNSF  : <U>=%.4f <U^2>=%.3f <u1.u2>=%+.4f <P2u>=%+.4f <P2n>=%+.4f\n", kU, kU2, kc1, kp2u, kp2n);
         free(ws); free(u_arr); free(c1_arr); free(p2u_arr); free(p2n_arr);
     }
-    /* 3. Exact brute vs neighbor-list energy + NVE rigid-body MD energy drift check */
-    init_potential(1.0); rng_seed(999);
-    T = 1.0; init_liquid(108, 0.3212, 0);
-    double eb = total_energy_brute(NULL)/N, ef = total_energy_fast()/N;
-    printf("  Bulk N=108 mu=1.0: brute=%.10f nlist=%.10f diff=%.2e gerr=%.2e\n", eb, ef, fabs(eb-ef), check_geom());
-    /* Short NVE MD (dt=0.004, 200 steps) */
+
+    /* 4. Bulk brute vs neighbor-list + exact C2/K180 energy invariance + NVE MD */
+    for (int mi=0; mi<2; mi++) {
+        double mu = mus[mi];
+        init_potential(mu); rng_seed(999);
+        T = 1.0; init_liquid(108, 0.3212, 0);
+        double max_c2_du = 0.0, max_k180_du = 0.0;
+        for (int i=0; i<N; i++) {
+            double e0 = mol_e(i, mols[i].s, mols[i].c);
+            double qc2[4], sc2[3][3];
+            qmul(mols[i].q, Q_C2, qc2); qnorm(qc2); compute_sites(mols[i].c, qc2, sc2);
+            double ec2 = mol_e(i, sc2, mols[i].c);
+            double dc2 = fabs(ec2 - e0); if (dc2 > max_c2_du) max_c2_du = dc2;
+            for (int w=0; w<2; w++) {
+                double q1[4], s1[3][3], qk[4], sk[3][3];
+                qmul(mols[i].q, Q_121[w], q1); qnorm(q1); compute_sites(mols[i].c, q1, s1);
+                qmul(mols[i].q, Q_K180_CHK[w], qk); qnorm(qk); compute_sites(mols[i].c, qk, sk);
+                double e1 = mol_e(i, s1, mols[i].c), ek = mol_e(i, sk, mols[i].c);
+                if (e1 < 1e20 && ek < 1e20) {
+                    double dk = fabs(e1 - ek); if (dk > max_k180_du) max_k180_du = dk;
+                }
+            }
+        }
+        double eb = total_energy_brute(NULL)/N, ef = total_energy_fast()/N;
+        printf("  Bulk N=108 mu=%.1f: brute=%.10f nlist=%.10f diff=%.2e gerr=%.2e | max|dU(C2)|=%.2e max|dU(K180)-dU(Q121)|=%.2e\n",
+               mu, eb, ef, fabs(eb-ef), check_geom(), max_c2_du, max_k180_du);
+    }
+
+    /* Short NVE MD (mu=1.0, dt=0.004, 250 steps) */
     double (*F)[3] = malloc(N*24), (*tau)[3] = malloc(N*24);
     double pe0, pe, dt_md = 0.004;
     assign_velocities(1.0);
@@ -796,6 +867,7 @@ static int cmd_selftest(void) {
 
 /* ---------- Subcommand: eqcheck ---------- */
 static int cmd_eqcheck(int argc, char **argv) {
+    (void)argc;
     int n_mol = atoi(argv[2]); double temp = atof(argv[3]); double rho = atof(argv[4]);
     double mu = atof(argv[5]); int eq_sw = atoi(argv[6]); int prod_sw = atoi(argv[7]);
     int is_knsf = (strcmp(argv[8], "knsf") == 0); double pflip = atof(argv[9]);
@@ -805,11 +877,9 @@ static int cmd_eqcheck(int argc, char **argv) {
     T = temp; init_liquid(n_mol, rho, 0);
     double dt = (temp >= 0.9) ? 0.085 : (temp >= 0.65 ? 0.065 : 0.045);
     double dr = (temp >= 0.9) ? 0.27  : (temp >= 0.65 ? 0.20  : 0.14);
-    int al=0, a1=0, a2=0, nl=0, n1=0, n2=0;
+    int al=0, af=0, nl=0, nf=0;
     for (int sw=0; sw<eq_sw; sw++) for (int k=0; k<N; k++) {
-        double r = urand();
-        if (is_knsf && r < 0.5*pflip) move_flip121(&a1);
-        else if (is_knsf && r < pflip) move_flipK180(&a2);
+        if (is_knsf && urand() < pflip) move_flip(&af);
         else move_local(dt, dr, &al);
     }
     int nbins = 80; double rmax = 4.0, drb = rmax / nbins;
@@ -818,14 +888,12 @@ static int cmd_eqcheck(int argc, char **argv) {
     int nblocks = 10, blk_sw = prod_sw / nblocks; if (blk_sw < 1) blk_sw = 1;
     int samp_stride = (blk_sw >= 20) ? (blk_sw / 20) : 1;
     double bU[10]={0}, bP[10]={0}, bQ[10]={0}; int bcnt[10]={0}; long ngr = 0;
-    al=a1=a2=nl=n1=n2=0;
+    al=af=nl=nf=0;
     double vol = Lbox*Lbox*Lbox;
     for (int b=0; b<nblocks; b++) {
         for (int sw=0; sw<blk_sw; sw++) {
             for (int k=0; k<N; k++) {
-                double r = urand();
-                if (is_knsf && r < 0.5*pflip) { n1++; move_flip121(&a1); }
-                else if (is_knsf && r < pflip) { n2++; move_flipK180(&a2); }
+                if (is_knsf && urand() < pflip) { nf++; move_flip(&af); }
                 else { nl++; move_local(dt, dr, &al); }
             }
             if (sw % samp_stride == 0) {
@@ -834,7 +902,6 @@ static int cmd_eqcheck(int argc, char **argv) {
                 bP[b] += rho_mol * T + vir / (3.0 * vol);
                 bQ[b] += cubatic_Q();
                 bcnt[b]++;
-                /* Accumulate g_cm, g_site, g1(r), g2(r) */
                 double (*uv)[3] = malloc(N*24);
                 for (int i=0; i<N; i++) { double R[3][3]; q_to_R(mols[i].q, R); uv[i][0]=R[0][0]; uv[i][1]=R[1][0]; uv[i][2]=R[2][0]; }
                 for (int i=0; i<N; i++) for (int j=i+1; j<N; j++) {
@@ -865,9 +932,9 @@ static int cmd_eqcheck(int argc, char **argv) {
     for(int b=0;b<nblocks;b++){ vU+=pow(bU[b]-mU,2); vP+=pow(bP[b]-mP,2); vQ+=pow(bQ[b]-mQ,2); }
     double seU=sqrt(vU/(nblocks*(nblocks-1))), seP=sqrt(vP/(nblocks*(nblocks-1))), seQ=sqrt(vQ/(nblocks*(nblocks-1)));
     double eb=total_energy_brute(NULL)/N, ef=total_energy_fast()/N;
-    printf("EQCHECK %s N=%d T=%.3f rho=%.4f mu=%.2f p=%.2f seed=%llu | U=%.5f+-%.5f P=%.5f+-%.5f Q=%+.4f+-%.4f | accL=%.3f acc121=%.4f accK180=%.4f | eb_diff=%.1e gerr=%.1e\n",
+    printf("EQCHECK %s N=%d T=%.3f rho=%.4f mu=%.2f p=%.2f seed=%llu | U=%.5f+-%.5f P=%.5f+-%.5f Q=%+.4f+-%.4f | accL=%.3f accFlip=%.4f | eb_diff=%.1e gerr=%.1e\n",
            argv[8], N, T, rho_mol, mu, pflip, (unsigned long long)seed, mU, seU, mP, seP, mQ, seQ,
-           nl?(double)al/nl:0, n1?(double)a1/n1:0, n2?(double)a2/n2:0, fabs(eb-ef), check_geom());
+           nl?(double)al/nl:0, nf?(double)af/nf:0, fabs(eb-ef), check_geom());
     FILE *fp = fopen(out_gr, "w");
     fprintf(fp, "# r g_cm g_site g1_u g2_u\n");
     for (int i=0; i<nbins; i++) {
@@ -884,51 +951,78 @@ static int cmd_eqcheck(int argc, char **argv) {
     return 0;
 }
 
+/* Build deterministic isotropic half-shell wavevector sample around q_target */
+static int build_qshell(double q_target, double dq, double out[][3], int max_out) {
+    double dk = 2.0 * M_PI / Lbox;
+    int nmax = (int)ceil((q_target + dq) / dk) + 1;
+    int cap = 4096, cnt = 0;
+    double (*all)[3] = malloc((size_t)cap * sizeof(*all));
+    for (int nx = 0; nx <= nmax; nx++)
+    for (int ny = (nx == 0 ? 0 : -nmax); ny <= nmax; ny++)
+    for (int nz = (nx == 0 && ny == 0 ? 1 : -nmax); nz <= nmax; nz++) {
+        double qx = nx*dk, qy = ny*dk, qz = nz*dk;
+        double qm = sqrt(qx*qx + qy*qy + qz*qz);
+        if (fabs(qm - q_target) <= dq) {
+            if (cnt >= cap) { cap *= 2; all = realloc(all, (size_t)cap * sizeof(*all)); }
+            all[cnt][0] = qx; all[cnt][1] = qy; all[cnt][2] = qz; cnt++;
+        }
+    }
+    int nout = (cnt <= max_out) ? cnt : max_out;
+    for (int m = 0; m < nout; m++) {
+        int idx = (cnt <= max_out) ? m : (int)((long long)m * cnt / nout);
+        out[m][0] = all[idx][0]; out[m][1] = all[idx][1]; out[m][2] = all[idx][2];
+    }
+    free(all);
+    return nout;
+}
+
 /* ---------- Subcommand: dyn ---------- */
 static int cmd_dyn(int argc, char **argv) {
+    (void)argc;
     int n_mol = atoi(argv[2]); double temp = atof(argv[3]); double rho = atof(argv[4]);
     double mu = atof(argv[5]); int eq_sw = atoi(argv[6]); int run_sw = atoi(argv[7]);
     int stride = atoi(argv[8]); double dt = atof(argv[9]); double dr = atof(argv[10]);
-    const char *mode = argv[11]; double p121 = atof(argv[12]); double pk180 = atof(argv[13]);
-    uint64_t seed = strtoull(argv[14], NULL, 10); const char *out_corr = argv[15];
+    const char *mode = argv[11]; double pflip_arg = atof(argv[12]);
+    uint64_t seed = strtoull(argv[13], NULL, 10); const char *out_corr = argv[14];
 
     int is_md = (strcmp(mode, "md") == 0);
     int is_knsf = (strcmp(mode, "knsf") == 0);
     init_body_and_flips(); init_potential(mu); rng_seed(seed);
     T = temp; init_liquid(n_mol, rho, 0);
 
-    /* Equilibrate using KNSF (p=0.5) so ALL modes start from the exact same equilibrium ensemble at target T! */
+    /* Equilibrate using KNSF (pflip=0.50) so all modes start from the exact same equilibrium ensemble at target T */
     int acc=0;
     double dt_eq = (temp >= 0.9) ? 0.085 : (temp >= 0.65 ? 0.065 : (temp >= 0.48 ? 0.045 : 0.032));
     double dr_eq = (temp >= 0.9) ? 0.27  : (temp >= 0.65 ? 0.20  : (temp >= 0.48 ? 0.14  : 0.10));
-    /* Cool gently if temp < 0.7 */
     if (temp < 0.70) {
         double ts_cool[] = {0.90, 0.70, 0.55};
         for (int ci=0; ci<3; ci++) if (ts_cool[ci] > temp + 0.02) {
             T = ts_cool[ci];
             int csw = eq_sw / 6; if (csw < 500) csw = 500;
             for (int sw=0; sw<csw; sw++) for (int k=0; k<N; k++) {
-                double r=urand();
-                if (r < 0.25) move_flip121(&acc);
-                else if (r < 0.50) move_flipK180(&acc);
+                if (urand() < 0.50) move_flip(&acc);
                 else move_local(0.06, 0.18, &acc);
             }
         }
         T = temp;
     }
     for (int sw=0; sw<eq_sw; sw++) for (int k=0; k<N; k++) {
-        double r = urand();
-        if (r < 0.25) move_flip121(&acc);
-        else if (r < 0.50) move_flipK180(&acc);
+        if (urand() < 0.50) move_flip(&acc);
         else move_local(dt_eq, dr_eq, &acc);
     }
     double u_start = total_energy_fast()/N;
 
-    /* Record history */
+    /* Reset physical site-tracking permutation and unwrapped centroids before production */
+    for (int i=0; i<N; i++) {
+        memcpy(mols[i].cu, mols[i].c, 24);
+        mols[i].sperm[0]=0; mols[i].sperm[1]=1; mols[i].sperm[2]=2;
+    }
+
     int nsnap = run_sw / stride + 1;
     double (*c_hist)[3] = malloc((size_t)nsnap * N * 3 * sizeof(double));
     double (*cm_hist)[3] = malloc((size_t)nsnap * 3 * sizeof(double));
-    double (*s_hist)[3][3] = malloc((size_t)nsnap * N * 9 * sizeof(double)); /* site offsets from R_cm */
+    double (*s_hist)[3][3] = malloc((size_t)nsnap * N * 9 * sizeof(double));
+    double (*sp_hist)[3][3] = malloc((size_t)nsnap * N * 9 * sizeof(double));
     double (*u_hist)[3] = malloc((size_t)nsnap * N * 3 * sizeof(double));
     double (*b_hist)[3] = malloc((size_t)nsnap * N * 3 * sizeof(double));
     double (*n_hist)[3] = malloc((size_t)nsnap * N * 3 * sizeof(double));
@@ -939,7 +1033,6 @@ static int cmd_dyn(int argc, char **argv) {
         F = malloc(N*24); tau = malloc(N*24);
         assign_velocities(T);
         compute_forces_torques(F, tau, &pe_md);
-        /* Brief MD thermalization (500 steps) */
         for (int st=0; st<500; st++) {
             for (int i=0; i<N; i++) {
                 if (urand() < 0.02) {
@@ -960,8 +1053,8 @@ static int cmd_dyn(int argc, char **argv) {
         for (int i=0; i<N; i++) memcpy(mols[i].cu, mols[i].c, 24);
     }
 
-    int al=0, a1=0, a2=0, nl=0, n1=0, n2=0;
-    double pflip = is_knsf ? (p121 + pk180) : 0.0;
+    int al=0, af=0, nl=0, nf=0;
+    double pflip = is_knsf ? pflip_arg : 0.0;
     double u_mid = 0.0;
     clock_t t0 = clock();
     for (int s=0; s<nsnap; s++) {
@@ -970,13 +1063,19 @@ static int cmd_dyn(int argc, char **argv) {
         memcpy(cm_hist[s], cm, 24);
         for (int i=0; i<N; i++) {
             size_t id = (size_t)s * N + i;
-            for (int d=0; d<3; d++) c_hist[id][d] = mols[i].cu[d] - cm[d]; /* COM-subtracted! */
+            for (int d=0; d<3; d++) c_hist[id][d] = mols[i].cu[d] - cm[d]; /* COM-subtracted */
             double R[3][3]; q_to_R(mols[i].q, R);
             for (int a=0; a<3; a++) {
                 double bx=body0[a][0], by=body0[a][1];
                 s_hist[id][a][0] = c_hist[id][0] + R[0][0]*bx + R[0][1]*by;
                 s_hist[id][a][1] = c_hist[id][1] + R[1][0]*bx + R[1][1]*by;
                 s_hist[id][a][2] = c_hist[id][2] + R[2][0]*bx + R[2][1]*by;
+            }
+            for (int k=0; k<3; k++) {
+                int a = mols[i].sperm[k];
+                sp_hist[id][k][0] = s_hist[id][a][0];
+                sp_hist[id][k][1] = s_hist[id][a][1];
+                sp_hist[id][k][2] = s_hist[id][a][2];
             }
             u_hist[id][0]=R[0][0]; u_hist[id][1]=R[1][0]; u_hist[id][2]=R[2][0];
             b_hist[id][0]=R[0][1]; b_hist[id][1]=R[1][1]; b_hist[id][2]=R[2][1];
@@ -987,7 +1086,7 @@ static int cmd_dyn(int argc, char **argv) {
             if (is_md) {
                 for (int st=0; st<stride; st++) {
                     for (int i=0; i<N; i++) {
-                        if (urand() < 0.005) { /* gentle Andersen coupling */
+                        if (urand() < 0.005) {
                             double sv=sqrt(T/3.0);
                             for(int d=0;d<3;d++) mols[i].v[d]=sv*grand();
                             double Lb[3]={sqrt(T*Ibody[0])*grand(),sqrt(T*Ibody[1])*grand(),sqrt(T*Ibody[2])*grand()};
@@ -1004,9 +1103,7 @@ static int cmd_dyn(int argc, char **argv) {
                 }
             } else {
                 for (int sw=0; sw<stride; sw++) for (int k=0; k<N; k++) {
-                    double r = urand();
-                    if (is_knsf && r < p121) { n1++; move_flip121(&a1); }
-                    else if (is_knsf && r < pflip) { n2++; move_flipK180(&a2); }
+                    if (is_knsf && urand() < pflip) { nf++; move_flip(&af); }
                     else { nl++; move_local(dt, dr, &al); }
                 }
             }
@@ -1020,20 +1117,53 @@ static int cmd_dyn(int argc, char **argv) {
         fprintf(stderr, "CHECK FAIL eb=%.10f ef=%.10f gerr=%.2e\n", eb, u_end, gerr); return 1;
     }
 
+    /* Post-processing: self and collective (permutation-invariant) correlation functions */
     double qc = 4.6, qs = 7.0;
+    double qvecs_s[160][3], qvecs_c[128][3];
+    int nqs = build_qshell(qs, 0.16, qvecs_s, 160);
+    int nqc = build_qshell(qc, 0.22, qvecs_c, 128);
+    double *rhos_r = malloc((size_t)nsnap * nqs * sizeof(double));
+    double *rhos_i = malloc((size_t)nsnap * nqs * sizeof(double));
+    double *rhoc_r = malloc((size_t)nsnap * nqc * sizeof(double));
+    double *rhoc_i = malloc((size_t)nsnap * nqc * sizeof(double));
+    for (int s=0; s<nsnap; s++) {
+        for (int m=0; m<nqs; m++) {
+            double qx=qvecs_s[m][0], qy=qvecs_s[m][1], qz=qvecs_s[m][2];
+            double rr=0.0, ri=0.0;
+            for (int i=0; i<N; i++) {
+                size_t id = (size_t)s*N + i;
+                for (int a=0; a<3; a++) {
+                    double ph = qx*s_hist[id][a][0] + qy*s_hist[id][a][1] + qz*s_hist[id][a][2];
+                    rr += cos(ph); ri -= sin(ph);
+                }
+            }
+            rhos_r[(size_t)s*nqs + m] = rr; rhos_i[(size_t)s*nqs + m] = ri;
+        }
+        for (int m=0; m<nqc; m++) {
+            double qx=qvecs_c[m][0], qy=qvecs_c[m][1], qz=qvecs_c[m][2];
+            double rr=0.0, ri=0.0;
+            for (int i=0; i<N; i++) {
+                size_t id = (size_t)s*N + i;
+                double ph = qx*c_hist[id][0] + qy*c_hist[id][1] + qz*c_hist[id][2];
+                rr += cos(ph); ri -= sin(ph);
+            }
+            rhoc_r[(size_t)s*nqc + m] = rr; rhoc_i[(size_t)s*nqc + m] = ri;
+        }
+    }
+
     int lags[64], nlag=0, l=1;
     while (l < nsnap && nlag < 60) { lags[nlag++] = l; int nxt=(int)ceil(l*1.32); if(nxt<=l) nxt=l+1; l=nxt; }
     FILE *fp = fopen(out_corr, "w");
-    fprintf(fp, "# t_units MSDcm Fscm Fssite P1u P2u P2b P1n P2n dCM2\n");
-    double tau_fc=-1, tau_fs=-1, tau_p1u=-1, tau_p2u=-1, tau_p2b=-1, tau_p1n=-1, tau_p2n=-1;
-    double pt=0, pfc=1, pfs=1, pp1u=1, pp2u=1, pp2b=1, pp1n=1, pp2n=1;
+    fprintf(fp, "# t_units MSDcm Fscm Fss_phys Fcoh_s Fcoh_c P1u P2u P2b P2n dCM2 Fss_label_diag\n");
+    double tau_fc=-1, tau_fsp=-1, tau_fcs=-1, tau_fcc=-1, tau_p1u=-1, tau_p2u=-1, tau_p2b=-1, tau_p2n=-1, tau_fsl=-1;
+    double pt=0, pfc=1, pfsp=1, pfcs=1, pfcc=1, pp1u=1, pp2u=1, pp2b=1, pp2n=1, pfsl=1;
     double e1 = exp(-1.0);
-    double last_msd=0, last_fc=1, last_fs=1, last_p1u=1, last_p2u=1, last_p2b=1, last_p1n=1, last_p2n=1;
+    double last_msd=0, last_fc=1, last_fsp=1, last_fcs=1, last_fcc=1, last_p1u=1, last_p2u=1, last_p2n=1;
     for (int li=0; li<nlag; li++) {
         int lag = lags[li];
         double tu = is_md ? (lag * stride * dt_md) : (double)(lag * stride);
         int n0 = nsnap - lag; int step = n0 / 40; if (step < 1) step = 1;
-        double msd=0, fc=0, fs=0, p1u=0, p2u=0, p2b=0, p1n=0, p2n=0, dcm2=0; long cnt=0, cnto=0;
+        double msd=0, fc=0, fsp=0, fsl=0, p1u=0, p2u=0, p2b=0, p2n=0, dcm2=0; long cnt=0, cnto=0;
         for (int o=0; o<n0; o+=step) {
             double x0=cm_hist[o+lag][0]-cm_hist[o][0], y0=cm_hist[o+lag][1]-cm_hist[o][1], z0=cm_hist[o+lag][2]-cm_hist[o][2];
             dcm2 += x0*x0+y0*y0+z0*z0; cnto++;
@@ -1042,43 +1172,69 @@ static int cmd_dyn(int argc, char **argv) {
                 double dx=c_hist[i1][0]-c_hist[i0][0], dy=c_hist[i1][1]-c_hist[i0][1], dz=c_hist[i1][2]-c_hist[i0][2];
                 double d2=dx*dx+dy*dy+dz*dz; msd+=d2; double d=sqrt(d2); fc+=(d>1e-12)?sin(qc*d)/(qc*d):1.0;
                 for (int a=0; a<3; a++) {
+                    double px=sp_hist[i1][a][0]-sp_hist[i0][a][0], py=sp_hist[i1][a][1]-sp_hist[i0][a][1], pz=sp_hist[i1][a][2]-sp_hist[i0][a][2];
+                    double pd=sqrt(px*px+py*py+pz*pz); fsp += ((pd>1e-12)?sin(qs*pd)/(qs*pd):1.0)/3.0;
                     double sx=s_hist[i1][a][0]-s_hist[i0][a][0], sy=s_hist[i1][a][1]-s_hist[i0][a][1], sz=s_hist[i1][a][2]-s_hist[i0][a][2];
-                    double sd=sqrt(sx*sx+sy*sy+sz*sz); fs += ((sd>1e-12)?sin(qs*sd)/(qs*sd):1.0)/3.0;
+                    double sd=sqrt(sx*sx+sy*sy+sz*sz); fsl += ((sd>1e-12)?sin(qs*sd)/(qs*sd):1.0)/3.0;
                 }
                 double cu=u_hist[i1][0]*u_hist[i0][0]+u_hist[i1][1]*u_hist[i0][1]+u_hist[i1][2]*u_hist[i0][2];
                 double cb=b_hist[i1][0]*b_hist[i0][0]+b_hist[i1][1]*b_hist[i0][1]+b_hist[i1][2]*b_hist[i0][2];
                 double cn=n_hist[i1][0]*n_hist[i0][0]+n_hist[i1][1]*n_hist[i0][1]+n_hist[i1][2]*n_hist[i0][2];
-                p1u+=cu; p2u+=0.5*(3*cu*cu-1); p2b+=0.5*(3*cb*cb-1); p1n+=cn; p2n+=0.5*(3*cn*cn-1); cnt++;
+                p1u+=cu; p2u+=0.5*(3*cu*cu-1); p2b+=0.5*(3*cb*cb-1); p2n+=0.5*(3*cn*cn-1); cnt++;
             }
         }
-        msd/=cnt; fc/=cnt; fs/=cnt; p1u/=cnt; p2u/=cnt; p2b/=cnt; p1n/=cnt; p2n/=cnt; dcm2/=cnto;
-        fprintf(fp, "%.4f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n", tu, msd, fc, fs, p1u, p2u, p2b, p1n, p2n, dcm2);
-        if (tau_fc<0 && fc<=e1)   tau_fc  = pt+(tu-pt)*(pfc-e1)/(pfc-fc);
-        if (tau_fs<0 && fs<=e1)   tau_fs  = pt+(tu-pt)*(pfs-e1)/(pfs-fs);
+        /* Collective coherent scattering over all origins */
+        double num_s=0.0, den_s=0.0, num_c=0.0, den_c=0.0;
+        for (int o=0; o<n0; o++) {
+            size_t b0s=(size_t)o*nqs, b1s=(size_t)(o+lag)*nqs;
+            for (int m=0; m<nqs; m++) {
+                double r0=rhos_r[b0s+m], i0=rhos_i[b0s+m], r1=rhos_r[b1s+m], i1=rhos_i[b1s+m];
+                num_s += r1*r0 + i1*i0;
+                den_s += 0.5*(r0*r0 + i0*i0 + r1*r1 + i1*i1);
+            }
+            size_t b0c=(size_t)o*nqc, b1c=(size_t)(o+lag)*nqc;
+            for (int m=0; m<nqc; m++) {
+                double r0=rhoc_r[b0c+m], i0=rhoc_i[b0c+m], r1=rhoc_r[b1c+m], i1=rhoc_i[b1c+m];
+                num_c += r1*r0 + i1*i0;
+                den_c += 0.5*(r0*r0 + i0*i0 + r1*r1 + i1*i1);
+            }
+        }
+        double fcs = (den_s > 0.0) ? (num_s / den_s) : 0.0;
+        double fcc = (den_c > 0.0) ? (num_c / den_c) : 0.0;
+        msd/=cnt; fc/=cnt; fsp/=cnt; fsl/=cnt; p1u/=cnt; p2u/=cnt; p2b/=cnt; p2n/=cnt; dcm2/=cnto;
+        fprintf(fp, "%.4f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n",
+                tu, msd, fc, fsp, fcs, fcc, p1u, p2u, p2b, p2n, dcm2, fsl);
+        if (tau_fc<0  && fc<=e1)  tau_fc  = pt+(tu-pt)*(pfc-e1)/(pfc-fc);
+        if (tau_fsp<0 && fsp<=e1) tau_fsp = pt+(tu-pt)*(pfsp-e1)/(pfsp-fsp);
+        if (tau_fcs<0 && fcs<=e1) tau_fcs = pt+(tu-pt)*(pfcs-e1)/(pfcs-fcs);
+        if (tau_fcc<0 && fcc<=e1) tau_fcc = pt+(tu-pt)*(pfcc-e1)/(pfcc-fcc);
         if (tau_p1u<0 && p1u<=e1) tau_p1u = pt+(tu-pt)*(pp1u-e1)/(pp1u-p1u);
         if (tau_p2u<0 && p2u<=e1) tau_p2u = pt+(tu-pt)*(pp2u-e1)/(pp2u-p2u);
         if (tau_p2b<0 && p2b<=e1) tau_p2b = pt+(tu-pt)*(pp2b-e1)/(pp2b-p2b);
-        if (tau_p1n<0 && p1n<=e1) tau_p1n = pt+(tu-pt)*(pp1n-e1)/(pp1n-p1n);
         if (tau_p2n<0 && p2n<=e1) tau_p2n = pt+(tu-pt)*(pp2n-e1)/(pp2n-p2n);
-        pt=tu; pfc=fc; pfs=fs; pp1u=p1u; pp2u=p2u; pp2b=p2b; pp1n=p1n; pp2n=p2n;
-        last_msd=msd; last_fc=fc; last_fs=fs; last_p1u=p1u; last_p2u=p2u; last_p2b=p2b; last_p1n=p1n; last_p2n=p2n;
+        if (tau_fsl<0 && fsl<=e1) tau_fsl = pt+(tu-pt)*(pfsl-e1)/(pfsl-fsl);
+        pt=tu; pfc=fc; pfsp=fsp; pfcs=fcs; pfcc=fcc; pp1u=p1u; pp2u=p2u; pp2b=p2b; pp2n=p2n; pfsl=fsl;
+        last_msd=msd; last_fc=fc; last_fsp=fsp; last_fcs=fcs; last_fcc=fcc; last_p1u=p1u; last_p2u=p2u; last_p2n=p2n;
     }
     fclose(fp);
     double sec_per_unit = is_md ? (sec / (run_sw * dt_md)) : (sec / run_sw);
-    printf("DYN %s N=%d T=%.3f rho=%.4f mu=%.2f p=(%.2f,%.2f) seed=%llu run=%d %.2fs (%.4f ms/step) | U=(%.3f,%.3f,%.3f) Q=%+.4f accL=%.3f acc121=%.4f accK180=%.4f gerr=%.1e\n",
-           mode, N, T, rho_mol, mu, p121, pk180, (unsigned long long)seed, run_sw, sec, 1000.0*sec/run_sw,
-           u_start, u_mid, u_end, cubatic_Q(), nl?(double)al/nl:0, n1?(double)a1/n1:0, n2?(double)a2/n2:0, gerr);
-    printf("  TAU(u): Fscm=%.2f Fss=%.2f P1u=%.2f P2u=%.2f P2b=%.2f P1n=%.2f P2n=%.2f | CPU_s/u=%.5f | end: MSDcm=%.4f Fscm=%.3f Fss=%.3f P1u=%.3f P2u=%.3f P1n=%.3f P2n=%.3f\n",
-           tau_fc, tau_fs, tau_p1u, tau_p2u, tau_p2b, tau_p1n, tau_p2n, sec_per_unit,
-           last_msd, last_fc, last_fs, last_p1u, last_p2u, last_p1n, last_p2n);
+    printf("DYN %s N=%d T=%.3f rho=%.4f mu=%.2f p=%.2f seed=%llu run=%d %.2fs (%.4f ms/step) | U=(%.3f,%.3f,%.3f) Q=%+.4f accL=%.3f accFlip=%.4f gerr=%.1e\n",
+           mode, N, T, rho_mol, mu, pflip, (unsigned long long)seed, run_sw, sec, 1000.0*sec/run_sw,
+           u_start, u_mid, u_end, cubatic_Q(), nl?(double)al/nl:0, nf?(double)af/nf:0, gerr);
+    printf("  TAU(u): Fscm=%.2f Fss_phys=%.2f Fcoh_s=%.2f Fcoh_c=%.2f P1u=%.2f P2u=%.2f P2b=%.2f P2n=%.2f | CPU_s/u=%.5f | end: MSDcm=%.4f Fscm=%.3f Fss_phys=%.3f Fcoh_s=%.3f Fcoh_c=%.3f P1u=%.3f P2u=%.3f P2n=%.3f | diag_Fss_lbl=%.2f\n",
+           tau_fc, tau_fsp, tau_fcs, tau_fcc, tau_p1u, tau_p2u, tau_p2b, tau_p2n, sec_per_unit,
+           last_msd, last_fc, last_fsp, last_fcs, last_fcc, last_p1u, last_p2u, last_p2n, tau_fsl);
     fflush(stdout);
-    free(F); free(tau); free(c_hist); free(cm_hist); free(s_hist); free(u_hist); free(b_hist); free(n_hist);
+    free(F); free(tau); free(c_hist); free(cm_hist); free(s_hist); free(sp_hist);
+    free(u_hist); free(b_hist); free(n_hist);
+    free(rhos_r); free(rhos_i); free(rhoc_r); free(rhoc_i);
     free(mols); free(nlist); free(ncnt);
     return 0;
 }
 
-/* ---------- Subcommand: dual (dual-independent-start equilibration) ---------- */
+/* ---------- Subcommand: dual (dual-independent-start equilibration, C2-invariant observables only) ---------- */
 static int cmd_dual(int argc, char **argv) {
+    (void)argc;
     int n_mol = atoi(argv[2]); double temp = atof(argv[3]); double rho = atof(argv[4]);
     double mu = atof(argv[5]); int run_sw = atoi(argv[6]); int stride = atoi(argv[7]);
     double dt = atof(argv[8]); double dr = atof(argv[9]);
@@ -1087,34 +1243,32 @@ static int cmd_dual(int argc, char **argv) {
 
     init_body_and_flips(); init_potential(mu);
     FILE *fp = fopen(out_csv, "w");
-    fprintf(fp, "start,sweep,U,Q,P1uz,P2uz,P1nx,P2nx,accL,acc121,accK180\n");
+    fprintf(fp, "start,sweep,U,Q,P1uz,P2uz,P2nx,accL,accFlip\n");
     for (int st=0; st<2; st++) {
-        int polarized = st; /* 0 = isotropic quench from T=3.0; 1 = macroscopically polarized P1uz=P2uz=P2nx=1, P1nx=-1 */
+        int polarized = st; /* 0 = isotropic quench from T=3.0; 1 = polarized P1uz=P2uz=P2nx=+1 */
         rng_seed(seed + st * 1000003ULL);
         T = temp;
         init_liquid(n_mol, rho, polarized);
-        int al=0, a1=0, a2=0, nl=0, n1=0, n2=0;
+        int al=0, af=0, nl=0, nf=0;
         for (int sw=0; sw<=run_sw; sw++) {
             if (sw % stride == 0) {
-                double p1u, p2u, p1n, p2n; global_orient(&p1u, &p2u, &p1n, &p2n);
-                fprintf(fp, "%s,%d,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.5f,%.5f\n",
+                double p1u, p2u, p2n; global_orient_phys(&p1u, &p2u, &p2n);
+                fprintf(fp, "%s,%d,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.5f\n",
                         polarized?"polarized":"isotropic", sw, total_energy_fast()/N, cubatic_Q(),
-                        p1u, p2u, p1n, p2n,
-                        nl?(double)al/nl:0, n1?(double)a1/n1:0, n2?(double)a2/n2:0);
+                        p1u, p2u, p2n,
+                        nl?(double)al/nl:0, nf?(double)af/nf:0);
             }
             if (sw < run_sw) {
                 for (int k=0; k<N; k++) {
-                    double r = urand();
-                    if (is_knsf && r < 0.5*pflip) { n1++; move_flip121(&a1); }
-                    else if (is_knsf && r < pflip) { n2++; move_flipK180(&a2); }
+                    if (is_knsf && urand() < pflip) { nf++; move_flip(&af); }
                     else { nl++; move_local(dt, dr, &al); }
                 }
             }
         }
-        double p1u, p2u, p1n, p2n; global_orient(&p1u, &p2u, &p1n, &p2n);
-        printf("DUAL %s %-9s N=%d T=%.3f mu=%.2f p=%.2f %dsw | end U=%.4f Q=%+.4f P1uz=%+.4f P2uz=%+.4f P1nx=%+.4f P2nx=%+.4f | gerr=%.1e\n",
+        double p1u, p2u, p2n; global_orient_phys(&p1u, &p2u, &p2n);
+        printf("DUAL %s %-9s N=%d T=%.3f mu=%.2f p=%.2f %dsw | end U=%.4f Q=%+.4f P1uz=%+.4f P2uz=%+.4f P2nx=%+.4f | gerr=%.1e\n",
                argv[10], polarized?"polarized":"isotropic", N, T, mu, pflip, run_sw,
-               total_energy_fast()/N, cubatic_Q(), p1u, p2u, p1n, p2n, check_geom());
+               total_energy_fast()/N, cubatic_Q(), p1u, p2u, p2n, check_geom());
     }
     fclose(fp); free(mols); free(nlist); free(ncnt);
     return 0;
@@ -1124,7 +1278,7 @@ int main(int argc, char **argv) {
     if (argc < 2) { fprintf(stderr, "Usage: %s selftest|eqcheck|dyn|dual ...\n", argv[0]); return 1; }
     if (strcmp(argv[1], "selftest") == 0) return cmd_selftest();
     if (strcmp(argv[1], "eqcheck") == 0 && argc >= 12) return cmd_eqcheck(argc, argv);
-    if (strcmp(argv[1], "dyn") == 0 && argc >= 16) return cmd_dyn(argc, argv);
+    if (strcmp(argv[1], "dyn") == 0 && argc >= 15) return cmd_dyn(argc, argv);
     if (strcmp(argv[1], "dual") == 0 && argc >= 14) return cmd_dual(argc, argv);
     fprintf(stderr, "Bad args for %s\n", argv[1]); return 1;
 }

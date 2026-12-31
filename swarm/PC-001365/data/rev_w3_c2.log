@@ -1,0 +1,6 @@
+=== WAVE 3 CORE 2 START Thu Dec 31 05:43:09 PM EST 2026 ===
+DYN md N=108 T=0.480 rho=0.3212 mu=0.00 p=0.00 seed=323 run=250000 218.90s (0.8756 ms/step) | U=(-15.446,-15.399,-15.664) Q=-0.0082 accL=0.000 accFlip=0.0000 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss_phys=184.47 Fcoh_s=297.17 Fcoh_c=819.11 P1u=-1.00 P2u=533.22 P2b=-1.00 P2n=638.60 | CPU_s/u=0.21890 | end: MSDcm=0.2985 Fscm=0.383 Fss_phys=0.036 Fcoh_s=0.022 Fcoh_c=0.362 P1u=0.551 P2u=0.225 P2n=0.297 | diag_Fss_lbl=184.47
+EQCHECK local N=108 T=0.700 rho=0.3212 mu=0.00 p=0.00 seed=122 | U=-14.72576+-0.01406 P=2.39883+-0.04154 Q=-0.0051+-0.0020 | accL=0.378 accFlip=0.0000 | eb_diff=3.0e-14 gerr=2.0e-15
+EQCHECK local N=108 T=0.700 rho=0.3212 mu=1.00 p=0.00 seed=124 | U=-14.84677+-0.01290 P=2.34197+-0.03900 Q=+0.0033+-0.0023 | accL=0.378 accFlip=0.0000 | eb_diff=5.3e-14 gerr=1.3e-15
+=== WAVE 3 CORE 2 DONE Thu Dec 31 05:50:15 PM EST 2026 ===

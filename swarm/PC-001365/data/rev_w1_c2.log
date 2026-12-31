@@ -1,0 +1,26 @@
+=== WAVE 1 CORE 2 START Thu Dec 31 04:49:48 PM EST 2026 ===
+DYN knsf N=108 T=0.900 rho=0.3212 mu=0.00 p=0.50 seed=402 run=15000 35.80s (2.3865 ms/step) | U=(-14.016,-13.940,-14.060) Q=+0.0076 accL=0.345 accFlip=0.0312 gerr=1.1e-15
+  TAU(u): Fscm=-1.00 Fss_phys=2054.62 Fcoh_s=4178.74 Fcoh_c=-1.00 P1u=1086.72 P2u=2025.63 P2b=2522.59 P2n=-1.00 | CPU_s/u=0.00239 | end: MSDcm=0.2600 Fscm=0.404 Fss_phys=0.030 Fcoh_s=0.077 Fcoh_c=0.382 P1u=-0.029 P2u=0.116 P2n=0.381 | diag_Fss_lbl=932.03
+DYN knsf N=108 T=0.700 rho=0.3212 mu=0.00 p=0.50 seed=402 run=20000 47.56s (2.3778 ms/step) | U=(-14.521,-14.377,-14.755) Q=-0.0145 accL=0.378 accFlip=0.0210 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=4079.54 Fcoh_s=7520.84 Fcoh_c=-1.00 P1u=1844.05 P2u=3631.77 P2b=5291.77 P2n=-1.00 | CPU_s/u=0.00238 | end: MSDcm=0.2354 Fscm=0.443 Fss_phys=0.037 Fcoh_s=0.048 Fcoh_c=0.414 P1u=0.069 P2u=0.103 P2n=0.394 | diag_Fss_lbl=1657.91
+DYN knsf N=108 T=0.550 rho=0.3212 mu=0.00 p=0.50 seed=402 run=30000 73.42s (2.4473 ms/step) | U=(-15.088,-15.215,-15.302) Q=+0.0001 accL=0.435 accFlip=0.0126 gerr=1.1e-15
+  TAU(u): Fscm=-1.00 Fss_phys=7807.00 Fcoh_s=18533.34 Fcoh_c=-1.00 P1u=5414.35 P2u=7476.77 P2b=10624.74 P2n=-1.00 | CPU_s/u=0.00245 | end: MSDcm=0.1611 Fscm=0.574 Fss_phys=0.146 Fcoh_s=0.236 Fcoh_c=0.564 P1u=0.035 P2u=0.109 P2n=0.510 | diag_Fss_lbl=3830.28
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.00 p=0.50 seed=402 run=40000 94.37s (2.3592 ms/step) | U=(-15.351,-15.382,-15.482) Q=-0.0028 accL=0.471 accFlip=0.0089 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss_phys=9959.08 Fcoh_s=14978.74 Fcoh_c=-1.00 P1u=8261.06 P2u=10521.39 P2b=13446.08 P2n=-1.00 | CPU_s/u=0.00236 | end: MSDcm=0.1832 Fscm=0.528 Fss_phys=0.101 Fcoh_s=0.175 Fcoh_c=0.652 P1u=0.085 P2u=0.107 P2n=0.444 | diag_Fss_lbl=5894.31
+DYN knsf N=108 T=0.420 rho=0.3212 mu=0.00 p=0.50 seed=402 run=64000 151.73s (2.3708 ms/step) | U=(-15.666,-15.716,-15.746) Q=+0.0085 accL=0.538 accFlip=0.0070 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=37703.02 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=20340.18 P2u=30157.71 P2b=36315.97 P2n=-1.00 | CPU_s/u=0.00237 | end: MSDcm=0.0986 Fscm=0.712 Fss_phys=0.291 Fcoh_s=0.441 Fcoh_c=0.727 P1u=0.149 P2u=0.245 P2n=0.674 | diag_Fss_lbl=19023.36
+DYN knsf N=108 T=0.360 rho=0.3212 mu=0.00 p=0.50 seed=402 run=48000 117.43s (2.4465 ms/step) | U=(-15.864,-15.851,-15.946) Q=-0.0083 accL=0.583 accFlip=0.0043 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=34278.55 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00245 | end: MSDcm=0.0572 Fscm=0.823 Fss_phys=0.479 Fcoh_s=0.587 Fcoh_c=0.833 P1u=0.330 P2u=0.478 P2n=0.821 | diag_Fss_lbl=33620.95
+DYN knsf N=108 T=0.320 rho=0.3212 mu=0.00 p=0.50 seed=402 run=48000 112.11s (2.3356 ms/step) | U=(-15.967,-16.006,-16.043) Q=-0.0048 accL=0.616 accFlip=0.0031 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=-1.00 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00234 | end: MSDcm=0.0403 Fscm=0.870 Fss_phys=0.585 Fcoh_s=0.712 Fcoh_c=0.898 P1u=0.428 P2u=0.510 P2n=0.863 | diag_Fss_lbl=-1.00
+DYN md N=108 T=1.200 rho=0.3212 mu=0.00 p=0.00 seed=321 run=25000 22.18s (0.8871 ms/step) | U=(-13.310,-13.023,-12.787) Q=+0.0034 accL=0.000 accFlip=0.0000 gerr=1.3e-15
+  TAU(u): Fscm=8.19 Fss_phys=1.24 Fcoh_s=2.21 Fcoh_c=8.74 P1u=21.63 P2u=7.20 P2b=10.89 P2n=7.03 | CPU_s/u=0.22177 | end: MSDcm=2.5166 Fscm=-0.011 Fss_phys=-0.000 Fcoh_s=0.017 Fcoh_c=0.012 P1u=0.011 P2u=0.013 P2n=0.001 | diag_Fss_lbl=1.24
+DYN md N=108 T=0.900 rho=0.3212 mu=0.00 p=0.00 seed=321 run=35000 30.83s (0.8808 ms/step) | U=(-13.830,-14.193,-13.898) Q=-0.0103 accL=0.000 accFlip=0.0000 gerr=1.3e-15
+  TAU(u): Fscm=25.88 Fss_phys=3.33 Fcoh_s=6.29 Fcoh_c=27.16 P1u=59.87 P2u=20.30 P2b=30.83 P2n=19.57 | CPU_s/u=0.22019 | end: MSDcm=1.3821 Fscm=-0.004 Fss_phys=-0.003 Fcoh_s=-0.018 Fcoh_c=0.040 P1u=0.101 P2u=-0.009 P2n=0.040 | diag_Fss_lbl=3.33
+DYN md N=108 T=0.700 rho=0.3212 mu=0.00 p=0.00 seed=321 run=50000 44.10s (0.8821 ms/step) | U=(-14.523,-14.601,-14.833) Q=-0.0017 accL=0.000 accFlip=0.0000 gerr=1.1e-15
+  TAU(u): Fscm=52.36 Fss_phys=9.10 Fcoh_s=16.74 Fcoh_c=60.06 P1u=114.67 P2u=39.59 P2b=59.92 P2n=38.83 | CPU_s/u=0.22052 | end: MSDcm=0.8924 Fscm=0.068 Fss_phys=0.010 Fcoh_s=0.064 Fcoh_c=0.042 P1u=0.263 P2u=0.005 P2n=0.017 | diag_Fss_lbl=9.10
+DYN md N=108 T=0.480 rho=0.3212 mu=0.00 p=0.00 seed=322 run=250000 218.34s (0.8734 ms/step) | U=(-15.395,-15.535,-15.518) Q=-0.0117 accL=0.000 accFlip=0.0000 gerr=1.3e-15
+  TAU(u): Fscm=745.93 Fss_phys=179.40 Fcoh_s=357.81 Fcoh_c=700.49 P1u=-1.00 P2u=605.88 P2b=783.12 P2n=582.63 | CPU_s/u=0.21834 | end: MSDcm=0.3544 Fscm=0.321 Fss_phys=0.027 Fcoh_s=0.046 Fcoh_c=0.254 P1u=0.519 P2u=0.242 P2n=0.223 | diag_Fss_lbl=179.40
+DYN md N=108 T=0.420 rho=0.3212 mu=0.00 p=0.00 seed=322 run=250000 221.52s (0.8861 ms/step) | U=(-15.762,-15.695,-15.801) Q=+0.0012 accL=0.000 accFlip=0.0000 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=-1.00 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.22152 | end: MSDcm=0.0964 Fscm=0.760 Fss_phys=0.468 Fcoh_s=0.622 Fcoh_c=0.786 P1u=0.835 P2u=0.709 P2n=0.729 | diag_Fss_lbl=-1.00
+=== WAVE 1 CORE 2 DONE Thu Dec 31 05:15:52 PM EST 2026 ===

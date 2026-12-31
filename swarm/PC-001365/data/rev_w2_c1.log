@@ -1,0 +1,25 @@
+=== WAVE 2 CORE 1 START Thu Dec 31 05:16:58 PM EST 2026 ===
+--- p_flip ablation T=0.48 N=108 ---
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.00 p=0.25 seed=311 run=30000 69.25s (2.3083 ms/step) | U=(-15.516,-15.418,-15.606) Q=-0.0011 accL=0.476 accFlip=0.0105 gerr=1.7e-15
+  TAU(u): Fscm=-1.00 Fss_phys=15116.48 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=7918.70 P2u=14945.07 P2b=17309.32 P2n=-1.00 | CPU_s/u=0.00231 | end: MSDcm=0.0946 Fscm=0.722 Fss_phys=0.268 Fcoh_s=0.396 Fcoh_c=0.736 P1u=0.130 P2u=0.274 P2n=0.654 | diag_Fss_lbl=7060.55
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.00 p=0.50 seed=311 run=30000 71.80s (2.3933 ms/step) | U=(-15.516,-15.643,-15.359) Q=+0.0044 accL=0.475 accFlip=0.0102 gerr=1.1e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=17136.23 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00239 | end: MSDcm=0.0684 Fscm=0.793 Fss_phys=0.431 Fcoh_s=0.571 Fcoh_c=0.778 P1u=0.281 P2u=0.406 P2n=0.762 | diag_Fss_lbl=17277.90
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.00 p=0.75 seed=311 run=30000 73.20s (2.4401 ms/step) | U=(-15.516,-15.454,-15.543) Q=+0.0013 accL=0.476 accFlip=0.0103 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=16586.53 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00244 | end: MSDcm=0.0521 Fscm=0.837 Fss_phys=0.504 Fcoh_s=0.670 Fcoh_c=0.845 P1u=0.335 P2u=0.459 P2n=0.819 | diag_Fss_lbl=21601.73
+--- Dipolar scan KNSF T=0.48 N=108 ---
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.00 p=0.50 seed=501 run=25000 58.84s (2.3535 ms/step) | U=(-15.565,-15.424,-15.614) Q=-0.0019 accL=0.500 accFlip=0.0098 gerr=1.3e-15
+  TAU(u): Fscm=-1.00 Fss_phys=16764.16 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=10753.75 P2u=14122.03 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00235 | end: MSDcm=0.0881 Fscm=0.746 Fss_phys=0.314 Fcoh_s=0.430 Fcoh_c=0.829 P1u=0.204 P2u=0.289 P2n=0.694 | diag_Fss_lbl=8694.11
+DYN knsf N=108 T=0.480 rho=0.3212 mu=0.50 p=0.50 seed=501 run=25000 61.36s (2.4544 ms/step) | U=(-15.519,-15.651,-15.576) Q=-0.0007 accL=0.504 accFlip=0.0090 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=20857.27 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=9765.30 P2u=16026.09 P2b=18204.37 P2n=-1.00 | CPU_s/u=0.00245 | end: MSDcm=0.0700 Fscm=0.783 Fss_phys=0.367 Fcoh_s=0.544 Fcoh_c=0.830 P1u=0.150 P2u=0.278 P2n=0.757 | diag_Fss_lbl=9605.59
+DYN knsf N=108 T=0.480 rho=0.3212 mu=1.00 p=0.50 seed=501 run=25000 61.45s (2.4582 ms/step) | U=(-15.567,-15.773,-15.627) Q=-0.0086 accL=0.499 accFlip=0.0076 gerr=2.0e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=17357.87 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00246 | end: MSDcm=0.0597 Fscm=0.814 Fss_phys=0.451 Fcoh_s=0.603 Fcoh_c=0.849 P1u=0.326 P2u=0.435 P2n=0.802 | diag_Fss_lbl=15858.01
+DYN knsf N=108 T=0.480 rho=0.3212 mu=1.50 p=0.50 seed=501 run=25000 61.34s (2.4534 ms/step) | U=(-15.848,-15.935,-15.935) Q=-0.0002 accL=0.495 accFlip=0.0035 gerr=1.8e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=-1.00 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00245 | end: MSDcm=0.0564 Fscm=0.826 Fss_phys=0.482 Fcoh_s=0.629 Fcoh_c=0.865 P1u=0.534 P2u=0.561 P2n=0.806 | diag_Fss_lbl=-1.00
+DYN knsf N=108 T=0.480 rho=0.3212 mu=2.00 p=0.50 seed=501 run=25000 62.10s (2.4842 ms/step) | U=(-16.509,-16.675,-16.644) Q=-0.0015 accL=0.495 accFlip=0.0015 gerr=1.6e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=-1.00 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00248 | end: MSDcm=0.0695 Fscm=0.788 Fss_phys=0.433 Fcoh_s=0.560 Fcoh_c=0.810 P1u=0.638 P2u=0.602 P2n=0.773 | diag_Fss_lbl=-1.00
+--- Matched LOCAL T=0.42 s1 & DUAL KNSF T=0.36 ---
+DYN local N=108 T=0.420 rho=0.3212 mu=0.00 p=0.00 seed=301 run=48000 106.47s (2.2180 ms/step) | U=(-15.659,-15.687,-15.604) Q=+0.0089 accL=0.536 accFlip=0.0000 gerr=1.1e-15
+  TAU(u): Fscm=-1.00 Fss_phys=-1.00 Fcoh_s=-1.00 Fcoh_c=-1.00 P1u=-1.00 P2u=-1.00 P2b=-1.00 P2n=-1.00 | CPU_s/u=0.00222 | end: MSDcm=0.0339 Fscm=0.889 Fss_phys=0.658 Fcoh_s=0.773 Fcoh_c=0.902 P1u=0.958 P2u=0.885 P2n=0.877 | diag_Fss_lbl=-1.00
+DUAL knsf isotropic N=108 T=0.360 mu=0.00 p=0.50 60000sw | end U=-15.9623 Q=-0.0006 P1uz=-0.0031 P2uz=-0.0349 P2nx=+0.0081 | gerr=1.6e-15
+DUAL knsf polarized N=108 T=0.360 mu=0.00 p=0.50 60000sw | end U=-16.0794 Q=-0.0102 P1uz=+0.2158 P2uz=+0.3697 P2nx=+0.6377 | gerr=1.6e-15
+=== WAVE 2 CORE 1 DONE Thu Dec 31 05:37:32 PM EST 2026 ===
