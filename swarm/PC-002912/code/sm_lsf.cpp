@@ -1001,11 +1001,22 @@ static OneBodyOpM build_M1_op(const SntInteraction& inter, int mu, const std::st
     OneBodyOpM op;
     double fac = std::sqrt(3.0 / (4.0 * PI));
     int target_orb = -1, pair_a = -1, pair_b = -1;
+    uint32_t orb_set_mask = 0;
+    bool use_orb_set = false, orb_set_diag_only = false;
     if (mode.rfind("orb:", 0) == 0) target_orb = std::stoi(mode.substr(4));
     if (mode.rfind("pair:", 0) == 0) {
         size_t comma = mode.find(',');
         pair_a = std::stoi(mode.substr(5, comma - 5));
         pair_b = std::stoi(mode.substr(comma + 1));
+    }
+    if (mode.rfind("orbs:", 0) == 0 || mode.rfind("diag_orbs:", 0) == 0) {
+        use_orb_set = true;
+        orb_set_diag_only = (mode.rfind("diag_orbs:", 0) == 0);
+        std::string rest = mode.substr(orb_set_diag_only ? 10 : 5);
+        std::stringstream ss(rest); std::string tok;
+        while (std::getline(ss, tok, '+')) {
+            if (!tok.empty()) orb_set_mask |= (1u << std::stoi(tok));
+        }
     }
     auto fill = [&](const std::vector<MState>& ms, int species, std::vector<OneBodyOpM::Elem>& out) {
         double gl = (species == 0) ? gl_p : gl_n;
@@ -1019,11 +1030,12 @@ static OneBodyOpM build_M1_op(const SntInteraction& inter, int mu, const std::st
             if (ms[k1].twom != ms[k2].twom + 2 * mu) continue;
             if (ms[k1].n != ms[k2].n || ms[k1].l != ms[k2].l) continue;
             bool is_diag = (ms[k1].orb_idx == ms[k2].orb_idx);
-            if (mode == "diag" && !is_diag) continue;
+            if ((mode == "diag" || orb_set_diag_only) && !is_diag) continue;
             if (mode == "sf" && is_diag) continue;
             int id1 = inter.orbs[ms[k1].orb_idx].id, id2 = inter.orbs[ms[k2].orb_idx].id;
             if (target_orb > 0 && !(id1 == target_orb && id2 == target_orb)) continue;
             if (pair_a > 0 && !((id1 == pair_a && id2 == pair_b) || (id1 == pair_b && id2 == pair_a))) continue;
+            if (use_orb_set && (!((orb_set_mask >> id1) & 1u) || !((orb_set_mask >> id2) & 1u))) continue;
             double lr = l_redmat(ms[k1].n, ms[k1].l, ms[k1].twoj, ms[k2].n, ms[k2].l, ms[k2].twoj);
             double sr = s_redmat(ms[k1].n, ms[k1].l, ms[k1].twoj, ms[k2].n, ms[k2].l, ms[k2].twoj);
             double rme = fac * (gl * lr + gs * sr);

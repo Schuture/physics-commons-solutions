@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Independent end-to-end verification & benchmark script for PC-002912.
-Compiles sm_lsf.cpp (if needed) and runs from scratch (<= 3 CPU cores, ~25-40 s):
+Compiles sm_lsf.cpp and runs from scratch (<= 2 CPU cores):
   1. Exact 20Ne (usda.snt) energies & 0+_1 -> 1+ B(M1) vs KSHELL reference,
      exact discrete vs LSF agreement, and non-energy-weighted sum-rule identity.
   2. Exact full dsyevd vs FTLM canonical M1 strength on 60Ni (jun45.snt) and 44Ca (gxpf1a.snt).
-  3. Reproducible spot-checks of the core physics discoveries:
-     - 44Ti vs 60Ti (gxpf1a) p-n interference sign flip (+25% -> -55%) & V_pn ablation (alpha=0 -> 1),
-     - 70Zn (jun45) ng<=0 vs ng<=2 21x surge in low-energy M1 strength.
+  3. Reproducible spot-checks of the core physics results:
+     - 44Ti vs 60Ti (gxpf1a) p-n interference sign flip (+25% -> -55%) & finite-Eg V_pn ablation,
+     - 70Zn (ng0, D=19) vs 68Zn (ng0, active nu-pf, D=906) vs 72Zn (ng2, active nu-g9/2, D=411)
+       separating N=40 neutron unfreezing from direct nu-g9/2 vs p-nu(g9/2) interference.
 """
 import os, sys, json, math, subprocess, tempfile, time
 import numpy as np
@@ -18,17 +19,16 @@ SNT  = os.path.join(BASE, "snt")
 REF  = os.path.join(SNT, "ne20_usda_kshell_ref.json")
 A_M1 = 1.15473e-8  # MeV^-3 mu_N^-2
 
-def compile_if_needed():
-    if not os.path.exists(BIN) or os.path.getmtime(CPP) > os.path.getmtime(BIN):
-        cmd = ["g++", "-O3", "-march=native", "-fopenmp", CPP, "-o", BIN, "-llapack", "-lblas", "-lm"]
-        print("[BUILD]", " ".join(cmd), flush=True)
-        subprocess.run(cmd, check=True)
+def compile_bin(bin_path):
+    cmd = ["g++", "-O3", "-march=native", "-fopenmp", CPP, "-o", bin_path, "-llapack", "-lblas", "-lm"]
+    print("[BUILD]", " ".join(cmd), flush=True)
+    subprocess.run(cmd, check=True)
 
-def run_sm(args, threads=3):
+def run_sm(bin_path, args, threads=2):
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = str(threads)
     env["OPENBLAS_NUM_THREADS"] = "1"
-    r = subprocess.run([BIN] + args, env=env, capture_output=True, text=True, check=True)
+    r = subprocess.run([bin_path] + args, env=env, capture_output=True, text=True, check=True)
     return r.stdout
 
 def exact_canonical_M1(states_file, bm1_file, T=1.5, full_2j1=False):
@@ -68,15 +68,17 @@ def load_sr_T(sr_file, T=1.5):
 
 def main():
     t0 = time.time()
-    compile_if_needed()
+    threads = int(os.environ.get("OMP_NUM_THREADS", "2"))
     out_report = {}
     with tempfile.TemporaryDirectory(prefix="pc002912_ver_") as tmp:
+        bin_path = os.path.join(tmp, "sm_lsf")
+        compile_bin(bin_path)
         # 1. 20Ne exact vs KSHELL benchmark
         p_ne = os.path.join(tmp, "ne20")
-        run_sm(["--snt", os.path.join(SNT, "usda.snt"), "--np", "2", "--nn", "2",
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "usda.snt"), "--np", "2", "--nn", "2",
                 "--twoM", "0", "--par", "1", "--exact", "--discrete_bm1", "--neig", "640",
                 "--gsp", "5.0271", "--gsn", "-3.4435", "--nlsf", "150",
-                "--lsf_max", "20", "--out", p_ne], threads=3)
+                "--lsf_max", "20", "--out", p_ne], threads=threads)
         ref = json.load(open(REF))
         st = np.loadtxt(p_ne + "_states.tsv", skiprows=1)
         bm = np.loadtxt(p_ne + "_discrete_bm1.tsv", skiprows=1)
@@ -107,13 +109,13 @@ def main():
                                                      ("ca44_gxpf1a", "gxpf1a.snt", 4, 0.75, 120, 565)]:
             pe = os.path.join(tmp, tag + "_ex")
             pf = os.path.join(tmp, tag + "_ft")
-            run_sm(["--snt", os.path.join(SNT, snt_name), "--np", "0", "--nn", str(nn),
+            run_sm(bin_path, ["--snt", os.path.join(SNT, snt_name), "--np", "0", "--nn", str(nn),
                     "--twoM", "0", "--par", "1", "--exact", "--discrete_bm1",
                     "--neig", str(dim_full), "--gs_quench", str(gsq),
-                    "--nlsf", "2", "--lsf_max", str(dim_full), "--out", pe], threads=3)
-            run_sm(["--snt", os.path.join(SNT, snt_name), "--np", "0", "--nn", str(nn),
+                    "--nlsf", "2", "--lsf_max", str(dim_full), "--out", pe], threads=threads)
+            run_sm(bin_path, ["--snt", os.path.join(SNT, snt_name), "--np", "0", "--nn", str(nn),
                     "--twoM", "0", "--par", "1", "--ftlm", "64", "--nlsf", str(nl),
-                    "--gs_quench", str(gsq), "--modes", "tot", "--out", pf], threads=3)
+                    "--gs_quench", str(gsq), "--modes", "tot", "--out", pf], threads=threads)
             ex15 = exact_canonical_M1(pe + "_states.tsv", pe + "_discrete_bm1.tsv", T=1.5, full_2j1=False)
             st_e = np.loadtxt(pe + "_states.tsv", skiprows=1)
             sr_e = np.loadtxt(pe + "_sumrules.tsv", skiprows=1, usecols=(0,1,2,3,5,6,7,8))
@@ -134,12 +136,12 @@ def main():
 
         # 3. Quick physics spot-checks (44Ti vs 60Ti p-n flip & finite-Eg V_pn ablation alpha=0.25 -> 1.0)
         p_t44 = os.path.join(tmp, "ti44"); p_t60 = os.path.join(tmp, "ti60"); p_t44_025 = os.path.join(tmp, "ti44_a025")
-        run_sm(["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "2", "--twoM", "0", "--par", "1",
-                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--modes", "tot,diag,sf,p,n", "--out", p_t44], threads=3)
-        run_sm(["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "18", "--twoM", "0", "--par", "1",
-                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--modes", "tot,diag,sf,p,n", "--out", p_t60], threads=3)
-        run_sm(["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "2", "--twoM", "0", "--par", "1",
-                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--alpha_pn", "0.25", "--modes", "tot,diag,p,n", "--out", p_t44_025], threads=3)
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "2", "--twoM", "0", "--par", "1",
+                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--modes", "tot,diag,sf,p,n", "--out", p_t44], threads=threads)
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "18", "--twoM", "0", "--par", "1",
+                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--modes", "tot,diag,sf,p,n", "--out", p_t60], threads=threads)
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "gxpf1a.snt"), "--np", "2", "--nn", "2", "--twoM", "0", "--par", "1",
+                "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.75", "--alpha_pn", "0.25", "--modes", "tot,diag,p,n", "--out", p_t44_025], threads=threads)
         sr44 = load_sr_T(p_t44 + "_ftlm_sr_T.tsv", 1.5)
         sr60 = load_sr_T(p_t60 + "_ftlm_sr_T.tsv", 1.5)
         sr44_025 = load_sr_T(p_t44_025 + "_ftlm_sr_T.tsv", 1.5)
@@ -152,6 +154,31 @@ def main():
             "pass": (pn44 > 15.0 and pn60 < -40.0 and sr44_025["tot"]["B012"] > 2.2 * sr44["tot"]["B012"])
         }
         print("[SPOT 3] Ti44/Ti60 finite-Eg p-n flip & V_pn ablation:", json.dumps(out_report["spot_check_ti44_ti60"]))
+
+        # 4. Zn70 frozen-vs-active & 3x3 operator separation spot-check (70Zn ng0 vs 68Zn ng0 vs 72Zn ng2)
+        m_sep = "tot,p,n,orb:8,orbs:5+6+7,orbs:1+2+3+4+5+6+7,orbs:1+2+3+4+8"
+        p_z70 = os.path.join(tmp, "zn70_ng0"); p_z68 = os.path.join(tmp, "zn68_ng0"); p_z72 = os.path.join(tmp, "zn72_ng2")
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "jun45.snt"), "--np", "2", "--nn", "12", "--twoM", "0", "--par", "1",
+                "--max_n", "8:0", "--ftlm", "32", "--nlsf", "100", "--gs_quench", "0.70", "--modes", m_sep, "--out", p_z70], threads=threads)
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "jun45.snt"), "--np", "2", "--nn", "10", "--twoM", "0", "--par", "1",
+                "--max_n", "8:0", "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.70", "--modes", m_sep, "--out", p_z68], threads=threads)
+        run_sm(bin_path, ["--snt", os.path.join(SNT, "jun45.snt"), "--np", "2", "--nn", "14", "--twoM", "0", "--par", "1",
+                "--max_n", "8:2", "--ftlm", "16", "--nlsf", "100", "--gs_quench", "0.70", "--modes", m_sep, "--out", p_z72], threads=threads)
+        s70 = load_sr_T(p_z70 + "_ftlm_sr_T.tsv", 1.5)
+        s68 = load_sr_T(p_z68 + "_ftlm_sr_T.tsv", 1.5)
+        s72 = load_sr_T(p_z72 + "_ftlm_sr_T.tsv", 1.5)
+        ip_npf_68 = 100.0 * (s68["orbs:1+2+3+4+5+6+7"]["B012"] - s68["p"]["B012"] - s68["orbs:5+6+7"]["B012"]) / s68["tot"]["B012"]
+        ng_72_pct = 100.0 * s72["orb:8"]["B012"] / s72["tot"]["B012"]
+        ip_ng_72  = 100.0 * (s72["orbs:1+2+3+4+8"]["B012"] - s72["p"]["B012"] - s72["orb:8"]["B012"]) / s72["tot"]["B012"]
+        out_report["spot_check_zn70_separation"] = {
+            "zn70_ng0_B012": round(s70["tot"]["B012"], 4), "zn70_ng0_Bn": round(s70["n"]["B012"], 5),
+            "zn68_ng0_B012": round(s68["tot"]["B012"], 4), "zn68_ng0_I_P_Npf_pct": round(ip_npf_68, 1),
+            "zn72_ng2_B012": round(s72["tot"]["B012"], 4), "zn72_ng2_orb8_pct": round(ng_72_pct, 1),
+            "zn72_ng2_I_P_Ng_pct": round(ip_ng_72, 1),
+            "pass": (s70["n"]["B012"] < 1e-8 and s68["tot"]["B012"] > 8.0 * s70["tot"]["B012"]
+                     and ip_npf_68 < -15.0 and ng_72_pct < 6.0 and ip_ng_72 > 15.0)
+        }
+        print("[SPOT 4] Zn70 frozen-vs-active & nu-g9/2 interference separation:", json.dumps(out_report["spot_check_zn70_separation"]))
 
     all_pass = all(v["pass"] for v in out_report.values())
     print(f"\nALL BENCHMARKS PASSED = {all_pass} (wall time {time.time()-t0:.1f}s)")

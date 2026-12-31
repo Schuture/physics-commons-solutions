@@ -217,6 +217,31 @@ def load_ftlm_run(pref, T=1.5, dE_rebin=0.3):
             }
     out["interf"] = interf
 
+    # Exact 3x3 operator partition M = M_P + M_{N_pf} + M_{N_g9} (when subset modes are present)
+    req_3x3 = ("tot", "p", "n", "orb:8", "orbs:5+6+7", "orbs:1+2+3+4+5+6+7", "orbs:1+2+3+4+8")
+    if all(m in sp for m in req_3x3):
+        t012 = sp["tot"]["B012"]
+        bp = sp["p"]["B012"]; bnpf = sp["orbs:5+6+7"]["B012"]; bng = sp["orb:8"]["B012"]
+        bp_npf = sp["orbs:1+2+3+4+5+6+7"]["B012"]; bp_ng = sp["orbs:1+2+3+4+8"]["B012"]; bn = sp["n"]["B012"]
+        i_p_npf = bp_npf - bp - bnpf
+        i_p_ng = bp_ng - bp - bng
+        i_npf_ng = bn - bnpf - bng
+        net_ng = t012 - bp_npf
+        pct = lambda x: round(100.0 * x / t012, 2) if abs(t012) > 1e-9 else 0.0
+        out["op_3x3_ng9"] = {
+            "P_B012": round(bp, 5), "P_pct": pct(bp),
+            "Npf_B012": round(bnpf, 5), "Npf_pct": pct(bnpf),
+            "Ng_B012": round(bng, 5), "Ng_pct": pct(bng),
+            "I_P_Npf_B012": round(i_p_npf, 5), "I_P_Npf_pct": pct(i_p_npf),
+            "I_P_Ng_B012": round(i_p_ng, 5), "I_P_Ng_pct": pct(i_p_ng),
+            "I_Npf_Ng_B012": round(i_npf_ng, 5), "I_Npf_Ng_pct": pct(i_npf_ng),
+            "excl8_B012": round(bp_npf, 5), "excl8_pct": pct(bp_npf),
+            "excl8_TB": sp["orbs:1+2+3+4+5+6+7"]["TB"],
+            "excl8_r2": sp["orbs:1+2+3+4+5+6+7"]["r2"],
+            "net_ng9_op_B012": round(net_ng, 5), "net_ng9_op_pct": pct(net_ng),
+            "recon_diff_B012": round(t012 - (bp + bnpf + bng + i_p_npf + i_p_ng + i_npf_ng), 5),
+        }
+
     if os.path.exists(W_file):
         raw_W = {}
         with open(W_file) as f:
@@ -391,6 +416,45 @@ def print_tables(runs, bench):
                 parts.append(f"{om}(occ={fmt(occ,2)}, B012={b012:.4f}[{pct:.1f}%], B25={b25:.4f})")
             print(f"{k}: tot012={tot012:.4f} | " + "; ".join(parts))
 
+    print("\n=== ZN70 & ZN66-78 MECHANISM SEPARATION (EXACT 3x3 OPERATOR BUDGET: P, N_pf, N_g9/2) ===")
+    sep_keys = [k for k in sorted(runs.keys()) if "op_3x3_ng9" in runs[k]]
+    if sep_keys:
+        print("| Run | Ex | <n_g9> | B[0.1,2] (sem) | P% | Npf% | Ng9% | I(P,Npf)% | I(P,Ng9)% | I(Npf,Ng9)% | excl8% | net_Ng9_op% | TB(excl8->tot) | R2 |")
+        for k in sep_keys:
+            r = runs[k]; sp = r["spec"]["tot"]; th = r["thermo"]; b3 = r["op_3x3_ng9"]
+            occ8 = th["occs"].get("occ_8", 0.0)
+            print(f"| {k} | {th['Ex']:.2f} | {occ8:.2f} | {sp['B012']:.4f} ({sp['B012_sem']:.4f}) | {b3['P_pct']:.1f} | {b3['Npf_pct']:.1f} | {b3['Ng_pct']:.1f} | {b3['I_P_Npf_pct']:+.1f} | {b3['I_P_Ng_pct']:+.1f} | {b3['I_Npf_Ng_pct']:+.1f} | {b3['excl8_pct']:.1f} | {b3['net_ng9_op_pct']:+.1f} | {fmt(b3['excl8_TB'],2)}->{fmt(sp['TB'],2)} | {fmt(sp['r2'],2)} |")
+
+    print("\n=== DIAGONAL FRACTION AUDIT ACROSS RISING FITS (TB > 0, R2 >= 0.5) ===")
+    pn_unblk, pn_blk, ni_mid, ni_wing = [], [], [], []
+    for k, r in sorted(runs.items()):
+        if any(k.startswith(p) for p in ("abl_", "conv_", "val_", "bare_", "sep_")):
+            if k != "conv_ni66_R12":
+                continue
+        sp = r["spec"]["tot"]
+        if sp["TB"] is None or (sp["r2"] is not None and sp["r2"] < 0.5):
+            continue
+        if "diag" not in r["spec"] or abs(sp["B012"]) < 1e-9:
+            continue
+        dp = round(100.0 * r["spec"]["diag"]["B012"] / sp["B012"], 1)
+        if k.startswith("ni_jun45_") or k.startswith("ni_jj44pna_") or k == "conv_ni66_R12":
+            if any(a in k for a in ("A70", "A72", "A74", "A76")):
+                ni_wing.append((dp, k, sp["TB"], sp["r2"]))
+            else:
+                ni_mid.append((dp, k, sp["TB"], sp["r2"]))
+        elif any(k.startswith(p) for p in ("cu_", "zn_", "zn70_", "sc_", "ti_", "fe56_")):
+            if "blk" in k:
+                pn_blk.append((dp, k, sp["TB"], sp["r2"]))
+            else:
+                pn_unblk.append((dp, k, sp["TB"], sp["r2"]))
+    for label, grp in [("Unblocked p-n rising (R2>=0.5)", pn_unblk),
+                       ("pi-g9/2-blocked p-n rising (R2>=0.5)", pn_blk),
+                       ("Pure-n Ni mid-shell peak (R2>=0.5)", ni_mid),
+                       ("Pure-n Ni upper wing A=70-74 (R2>=0.5)", ni_wing)]:
+        if grp:
+            vals = [x[0] for x in grp]
+            print(f"  {label}: {min(vals):.1f}% - {max(vals):.1f}% ({len(grp)} runs; min={min(grp)[1]}, max={max(grp)[1]})")
+
     print("\n=== BRINK-AXEL T-EVOLUTION & MICROCANONICAL Ex WINDOWS (ELASTIC-FREE B[0.1,2]) ===")
     for k in ["conv_ni66_NL100", "zn_jun45_A60_p", "zn70_jun45_act_ng2", "zn_jun45_A78_p",
               "ti_gxpf1a_A44_p", "ti_gxpf1a_A60_p", "fe56_gxpf1a_tm3", "cu_jun45_A75_m"]:
@@ -404,6 +468,12 @@ def print_tables(runs, bench):
 
 if __name__ == "__main__":
     base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if len(sys.argv) >= 2 and sys.argv[1] == "--audit-json":
+        in_json = sys.argv[2] if len(sys.argv) >= 3 else os.path.join(base, "results_summary.json")
+        payload = json.load(open(in_json))
+        print(f"Auditing {len(payload['runs'])} archived FTLM runs from {in_json}")
+        print_tables(payload["runs"], payload["benchmarks"])
+        sys.exit(0)
     data_dir = sys.argv[1] if len(sys.argv) > 1 else "./.tmp/PC-002912/data_v2"
     out_json = sys.argv[2] if len(sys.argv) > 2 else os.path.join(base, "results_summary.json")
     ref_json = os.path.join(base, "snt", "ne20_usda_kshell_ref.json")
