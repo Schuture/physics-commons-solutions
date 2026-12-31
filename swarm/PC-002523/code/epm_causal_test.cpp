@@ -1,18 +1,22 @@
-// Causal-Isolation & Stress-Drop Attribution Suite for the Finite-Rate 2D Eshelby EPM
+// Nucleus-Arrest, Band-Relocation, and Embryo-Seeding Perturbation Suite for the Finite-Rate 2D Eshelby EPM
 // Built directly on the exact physics, Eshelby kernel, FFT2D, and init_state of epm_sim.cpp.
 //
 // Modes:
 //   --test=arrest : Run 2D EPM until first cluster reaches extent >= 10 (at t_nuc10), then branch into:
-//                   (1) ctrl        : unperturbed 2D continuation + exact spatial stress-drop attribution
+//                   (1) ctrl        : unperturbed 2D continuation + spatial corridor attribution + peak-referenced drop
 //                   (2) arrest_nuc  : freeze ONLY sites within Chebyshev radius R_pad of the nucleus
-//                                     (sigma_c -> 1e9, preserving exact elastic Green's function)
+//                                     (sigma_c -> 1e9, preserving exact elastic Green's function),
+//                                     recording onset delay, peak-referenced drop (own peak + 0.008, +0.020),
+//                                     steepest post-peak slope, and delayed-band location
 //                   (3) arrest_rand : matched-area control shifted by (L/2, L/2) mod L
-//   --test=seed   : At early elastic-branch strain gam_seed < gam_nuc, trigger k_seed sites either
-//                   (1) unperturbed : no seed
-//                   (2) local_line  : k_seed contiguous sites along x (localized band embryo)
-//                   (3) scattered   : k_seed randomly scattered sites (matched total plastic strain)
-//   --test=actbal : Direct verification of N_over(t_nuc10) vs N_over(t_peak) = |G00| L^2 gdot / <sig>_act
-//                   and extended size scaling (e.g. w0=0.03 at L=64..512, w0=0.05 at L=64..512).
+//   --test=seed        : At early elastic-branch strain gam_seed < gam_nuc, trigger k_seed sites either
+//                        (1) unperturbed : no seed
+//                        (2) local_line  : k_seed contiguous sites along x (localized band embryo)
+//                        (3) scattered   : k_seed randomly scattered sites (matched total plastic strain)
+//   --test=multiarrest : Sequentially arrest the first K = 1, 2, 4, 8 independent l>=10 nuclei (vs matched-area
+//                        random patches) and measure peak delay, peak stress, own-peak drop@+0.02, and max_nsl.
+//   --test=window      : Compare cumulative (yielded_ever) vs active-window (dt_win = 1 tau_0) cluster extent
+//                        and cumulative yielded fraction at gam_n10 and gam_peak.
 //
 // Compile: g++ -O3 -march=native -std=c++17 epm_causal_test.cpp -o epm_causal_test -lm
 
@@ -513,7 +517,10 @@ static void run_arrest_test(int L, double w0, double gdot, double dt, double gma
              << "ctrl_f_dom9,ctrl_f_nuc9,ctrl_f_cross9,ctrl_f_over_c9_pk,hit_same,hit_either,"
              << "nuc_pk_sig,nuc_g_pk,nuc_g_sp,nuc_sig_at_ctrl_sp,nuc_sig_at_ctrl_pkp,"
              << "rnd_pk_sig,rnd_g_pk,rnd_g_sp,rnd_sig_at_ctrl_sp,rnd_sig_at_ctrl_pkp,"
-             << "ctrl_sig_at_ctrl_sp,ctrl_sig_at_ctrl_pkp\n";
+             << "ctrl_sig_at_ctrl_sp,ctrl_sig_at_ctrl_pkp,"
+             << "ctrl_drop_own008,ctrl_drop_own020,"
+             << "nuc_max_nsl,nuc_C1D_sp,nuc_drop_own008,nuc_drop_own020,nuc_f_dom9,nuc_f_cross9,nuc_hit_either,"
+             << "rnd_max_nsl,rnd_C1D_sp,rnd_drop_own008,rnd_drop_own020\n";
     }
 
     for (int s = 0; s < nseeds; ++s) {
@@ -653,11 +660,11 @@ static void run_arrest_test(int L, double w0, double gdot, double dt, double gma
         double ctrl_sig_sp = interp_sig(r_ctrl.hist_gam, r_ctrl.hist_sig, ref_sp);
         double ctrl_sig_pkp = interp_sig(r_ctrl.hist_gam, r_ctrl.hist_sig, ref_pkp);
 
-        // 2. Nucleus-arrested counterfactual
+        // 2. Nucleus-arrested counterfactual (also record delayed-band attribution)
         EPMState st_nuc = st;
         for (int i = 0; i < N; ++i) if (patch[i]) st_nuc.sig_c[i] = 1e9;
         ContResult r_nuc = continue_2d(st_nuc, L, gdot, dt, gmax, kern, fft, thresh_dis,
-                                       ref_sp, ref_pkp, nuc_cd.orient, nuc_cd.cx_mean, nuc_cd.cy_mean, false);
+                                       ref_sp, ref_pkp, nuc_cd.orient, nuc_cd.cx_mean, nuc_cd.cy_mean, true);
 
         // 3. Matched-area random-patch control shifted by (L/2, L/2)
         EPMState st_rnd = st;
@@ -667,6 +674,13 @@ static void run_arrest_test(int L, double w0, double gdot, double dt, double gma
                 if (patch[y * L + x]) st_rnd.sig_c[((y + half) & Lm1) * L + ((x + half) & Lm1)] = 1e9;
         ContResult r_rnd = continue_2d(st_rnd, L, gdot, dt, gmax, kern, fft, thresh_dis,
                                        ref_sp, ref_pkp, nuc_cd.orient, nuc_cd.cx_mean, nuc_cd.cy_mean, false);
+
+        double ctrl_drop_own008 = r_ctrl.peak_sig - interp_sig(r_ctrl.hist_gam, r_ctrl.hist_sig, r_ctrl.gam_peak + 0.008);
+        double ctrl_drop_own020 = r_ctrl.peak_sig - interp_sig(r_ctrl.hist_gam, r_ctrl.hist_sig, r_ctrl.gam_peak + 0.020);
+        double nuc_drop_own008  = r_nuc.peak_sig  - interp_sig(r_nuc.hist_gam,  r_nuc.hist_sig,  r_nuc.gam_peak  + 0.008);
+        double nuc_drop_own020  = r_nuc.peak_sig  - interp_sig(r_nuc.hist_gam,  r_nuc.hist_sig,  r_nuc.gam_peak  + 0.020);
+        double rnd_drop_own008  = r_rnd.peak_sig  - interp_sig(r_rnd.hist_gam,  r_rnd.hist_sig,  r_rnd.gam_peak  + 0.008);
+        double rnd_drop_own020  = r_rnd.peak_sig  - interp_sig(r_rnd.hist_gam,  r_rnd.hist_sig,  r_rnd.gam_peak  + 0.020);
 
         int nuc_before_pk = (st.gam_nuc10 < r_ctrl.gam_peak) ? 1 : 0;
         if (fout.is_open()) {
@@ -683,7 +697,13 @@ static void run_arrest_test(int L, double w0, double gdot, double dt, double gma
                  << r_nuc.sig_at_ref_span << "," << r_nuc.sig_at_ref_pk_plus << ","
                  << r_rnd.peak_sig << "," << r_rnd.gam_peak << "," << r_rnd.gam_span << ","
                  << r_rnd.sig_at_ref_span << "," << r_rnd.sig_at_ref_pk_plus << ","
-                 << ctrl_sig_sp << "," << ctrl_sig_pkp << "\n";
+                 << ctrl_sig_sp << "," << ctrl_sig_pkp << ","
+                 << ctrl_drop_own008 << "," << ctrl_drop_own020 << ","
+                 << r_nuc.max_neg_slope << "," << r_nuc.C1D_at_span << ","
+                 << nuc_drop_own008 << "," << nuc_drop_own020 << ","
+                 << r_nuc.frac_pl_dom9_pk_sp << "," << r_nuc.frac_pl_cross9_pk_sp << "," << r_nuc.band_hit_either_axis << ","
+                 << r_rnd.max_neg_slope << "," << r_rnd.C1D_at_span << ","
+                 << rnd_drop_own008 << "," << rnd_drop_own020 << "\n";
         }
     }
 }
@@ -801,9 +821,302 @@ static void run_seed_test(int L, double w0, double gdot, double dt, double gmax,
     }
 }
 
+static void run_multiarrest_test(int L, double w0, double gdot, double dt, double gmax,
+                                 int nseeds, int seed0, int R_pad, int K_max,
+                                 const std::string& out_csv) {
+    EshelbyKernel kern(L);
+    FFT2D fft(L);
+    const int N = L * L;
+    const int Lm1 = L - 1;
+    const double p_yield = 1.0 - std::exp(-dt);
+    const double inv_G00_abs = 1.0 / std::abs(kern.G00);
+    const double dgam_step = gdot * dt;
+    const int n_steps = (int)std::ceil(gmax / dgam_step);
+    const int diag_every_active = std::max(1, (int)std::round(std::min(0.5, 0.002 / gdot) / dt));
+    const int diag_every_elastic = std::max(1, (int)std::round(0.01 / dgam_step));
+    const int nuc_check_every = std::max(1, (int)std::round(0.1 / dt));
+
+    std::ofstream fout;
+    if (!out_csv.empty()) {
+        fout.open(out_csv);
+        fout << "L,w0,gdot,seed,R_pad,K_arrest,gam_last_arr,patch_frac,rnd_patch_frac,"
+             << "nuc_pk_sig,nuc_g_pk,nuc_g_sp,nuc_max_nsl,nuc_C1D_sp,nuc_drop_own008,nuc_drop_own020,"
+             << "rnd_pk_sig,rnd_g_pk,rnd_g_sp,rnd_max_nsl,rnd_C1D_sp,rnd_drop_own008,rnd_drop_own020\n";
+    }
+
+    for (int s = 0; s < nseeds; ++s) {
+        int seed = seed0 + s;
+        EPMState st;
+        st.rng.seed((uint64_t)seed * 6364136223846793005ULL + 1442695040888963407ULL);
+        init_state(st.sig, st.sig_c, L, w0, kern, fft, st.rng, true, false);
+        st.eps_p_cum.assign(N, 0.0);
+        st.yielded_ever.assign(N, 0);
+
+        double min_gap = 1e9;
+        for (int i = 0; i < N; ++i) min_gap = std::min(min_gap, st.sig_c[i] - st.sig[i]);
+        int skip = std::max(0, (int)std::floor(min_gap / dgam_step) - 2);
+        if (skip > 0) {
+            double dg = skip * dgam_step;
+            for (int i = 0; i < N; ++i) st.sig[i] += dg;
+            st.step = skip;
+            double sm = 0.0; for (double v : st.sig) sm += v; sm /= N;
+            st.hist_gam.push_back(0.0); st.hist_sig.push_back(0.0);
+            st.hist_gam.push_back(dg); st.hist_sig.push_back(sm);
+            st.peak_sig = sm; st.gam_peak = dg;
+        }
+
+        std::uniform_real_distribution<double> u01(0.0, 1.0);
+        std::vector<double> deps(N, 0.0), dsig_prop(N, 0.0);
+        std::vector<std::complex<double>> F_eps;
+        std::vector<int> fired_idx; fired_idx.reserve(1024);
+        std::vector<double> fired_deps; fired_deps.reserve(1024);
+
+        std::vector<uint8_t> arrested(N, 0), rnd_mask(N, 0), unarr_y(N, 0);
+        EPMState st_k0;
+        bool saved_k0 = false;
+        int k_done = 0;
+
+        auto emit_branch = [&](int K_val, double gam_arr, const EPMState& st_now) {
+            int p_cnt = 0, r_cnt = 0;
+            for (int i = 0; i < N; ++i) { p_cnt += arrested[i]; r_cnt += rnd_mask[i]; }
+            ContResult rn = continue_2d(st_now, L, gdot, dt, gmax, kern, fft, false, -1.0, -1.0, -1, -1, -1, false);
+            double nd008 = rn.peak_sig - interp_sig(rn.hist_gam, rn.hist_sig, rn.gam_peak + 0.008);
+            double nd020 = rn.peak_sig - interp_sig(rn.hist_gam, rn.hist_sig, rn.gam_peak + 0.020);
+            ContResult rr = rn;
+            double rd008 = nd008, rd020 = nd020;
+            if (K_val > 0) {
+                EPMState st_r = st_k0;
+                for (int i = 0; i < N; ++i) if (rnd_mask[i]) st_r.sig_c[i] = 1e9;
+                rr = continue_2d(st_r, L, gdot, dt, gmax, kern, fft, false, -1.0, -1.0, -1, -1, -1, false);
+                rd008 = rr.peak_sig - interp_sig(rr.hist_gam, rr.hist_sig, rr.gam_peak + 0.008);
+                rd020 = rr.peak_sig - interp_sig(rr.hist_gam, rr.hist_sig, rr.gam_peak + 0.020);
+            }
+            if (fout.is_open()) {
+                fout << L << "," << w0 << "," << gdot << "," << seed << "," << R_pad << ","
+                     << K_val << "," << std::setprecision(7) << gam_arr << ","
+                     << std::setprecision(6) << (double)p_cnt / N << "," << (double)r_cnt / N << ","
+                     << std::setprecision(7)
+                     << rn.peak_sig << "," << rn.gam_peak << "," << rn.gam_span << ","
+                     << rn.max_neg_slope << "," << rn.C1D_at_span << "," << nd008 << "," << nd020 << ","
+                     << rr.peak_sig << "," << rr.gam_peak << "," << rr.gam_span << ","
+                     << rr.max_neg_slope << "," << rr.C1D_at_span << "," << rd008 << "," << rd020 << "\n";
+            }
+        };
+
+        for (int step = st.step + 1; step <= n_steps && k_done < K_max; ++step) {
+            st.step = step;
+            double gam = step * dgam_step;
+            for (int i = 0; i < N; ++i) st.sig[i] += dgam_step;
+
+            fired_idx.clear(); fired_deps.clear();
+            for (int i = 0; i < N; ++i) {
+                if (std::abs(st.sig[i]) > st.sig_c[i] && u01(st.rng) < p_yield) {
+                    double de = st.sig[i] * inv_G00_abs;
+                    fired_idx.push_back(i); fired_deps.push_back(de);
+                    st.eps_p_cum[i] += std::abs(de);
+                    st.yielded_ever[i] = 1;
+                }
+            }
+            int n_fired = (int)fired_idx.size();
+            if (n_fired > 0) {
+                st.has_yielded = true;
+                std::fill(deps.begin(), deps.end(), 0.0);
+                for (int k = 0; k < n_fired; ++k) deps[fired_idx[k]] = fired_deps[k];
+                fft.forward(deps, F_eps);
+                for (int i = 0; i < N; ++i) F_eps[i] *= kern.G_hat[i];
+                fft.inverse(F_eps, dsig_prop);
+                for (int i = 0; i < N; ++i) st.sig[i] += dsig_prop[i];
+            }
+
+            int de_now = st.has_yielded ? diag_every_active : diag_every_elastic;
+            bool do_diag = (step % de_now == 0 || step == n_steps);
+            bool do_nuc_chk = st.has_yielded && n_fired > 0 && (step % nuc_check_every == 0 || do_diag);
+
+            if (do_diag) {
+                double sig_mean = 0.0;
+                for (int i = 0; i < N; ++i) sig_mean += st.sig[i];
+                sig_mean /= N;
+                st.hist_gam.push_back(gam); st.hist_sig.push_back(sig_mean);
+                double dsig_dgam = 1.0;
+                int nh = (int)st.hist_sig.size();
+                if (nh >= 4) {
+                    int jb = std::max(0, nh - 4);
+                    dsig_dgam = (st.hist_sig.back() - st.hist_sig[jb]) / std::max(1e-12, st.hist_gam.back() - st.hist_gam[jb]);
+                }
+                if (sig_mean > st.peak_sig) { st.peak_sig = sig_mean; st.gam_peak = gam; }
+                if (gam > 0.05 && -dsig_dgam > st.max_neg_slope) { st.max_neg_slope = -dsig_dgam; st.gam_drop = gam; }
+            }
+
+            if (do_nuc_chk) {
+                // Keep arresting any un-arrested clusters with extent >= 10 formed at this step
+                while (k_done < K_max) {
+                    for (int i = 0; i < N; ++i) unarr_y[i] = (st.yielded_ever[i] && !arrested[i]) ? 1 : 0;
+                    ClusterDetail cd = measure_clusters_detail(unarr_y, L);
+                    if (cd.max_extent < 10) break;
+                    if (!saved_k0) {
+                        st_k0 = st;
+                        saved_k0 = true;
+                        emit_branch(0, gam, st_k0);
+                    }
+                    k_done++;
+                    int sh_x = (L / 2 + 37 * (k_done - 1)) & Lm1;
+                    int sh_y = (L / 2 + 73 * (k_done - 1)) & Lm1;
+                    for (int idx : cd.best_sites) {
+                        int cx = idx % L, cy = idx / L;
+                        for (int dy = -R_pad; dy <= R_pad; ++dy) {
+                            int ny = (cy + dy + L) & Lm1;
+                            int ry = (ny + sh_y) & Lm1;
+                            for (int dx = -R_pad; dx <= R_pad; ++dx) {
+                                int nx = (cx + dx + L) & Lm1;
+                                int rx = (nx + sh_x) & Lm1;
+                                arrested[ny * L + nx] = 1;
+                                st.sig_c[ny * L + nx] = 1e9;
+                                rnd_mask[ry * L + rx] = 1;
+                            }
+                        }
+                    }
+                    if (k_done == 1 || k_done == 2 || k_done == 4 || k_done == 8 || k_done == K_max) {
+                        emit_branch(k_done, gam, st);
+                    }
+                }
+            }
+        }
+    }
+}
+
+static void run_window_test(int L, double w0, double gdot, double dt, double gmax,
+                            int nseeds, int seed0, const std::string& out_csv) {
+    EshelbyKernel kern(L);
+    FFT2D fft(L);
+    const int N = L * L;
+    const double p_yield = 1.0 - std::exp(-dt);
+    const double inv_G00_abs = 1.0 / std::abs(kern.G00);
+    const double dgam_step = gdot * dt;
+    const int n_steps = (int)std::ceil(gmax / dgam_step);
+    const int diag_every_active = std::max(1, (int)std::round(std::min(0.5, 0.002 / gdot) / dt));
+    const int diag_every_elastic = std::max(1, (int)std::round(0.01 / dgam_step));
+    const int win1_steps = std::max(1, (int)std::round(1.0 / dt));
+
+    std::ofstream fout;
+    if (!out_csv.empty()) {
+        fout.open(out_csv);
+        fout << "L,w0,gdot,seed,peak_sig,gam_pk,gam_n10,gam_act1_10,gam_sp,"
+             << "nuc_cum_before_pk,nuc_act1_before_pk,"
+             << "f_cum_at_n10,l_act1_at_n10,n_win1_at_n10,n_over_at_n10,"
+             << "f_cum_at_pk,l_cum_at_pk,l_act1_at_pk,n_win1_at_pk,n_over_at_pk\n";
+    }
+
+    for (int s = 0; s < nseeds; ++s) {
+        int seed = seed0 + s;
+        std::mt19937_64 rng((uint64_t)seed * 6364136223846793005ULL + 1442695040888963407ULL);
+        std::vector<double> sig, sig_c;
+        init_state(sig, sig_c, L, w0, kern, fft, rng, true, false);
+        std::vector<uint8_t> yielded_ever(N, 0), win1_mask(N, 0);
+        std::vector<int> last_y(N, -10000000);
+
+        double min_gap = 1e9;
+        for (int i = 0; i < N; ++i) min_gap = std::min(min_gap, sig_c[i] - sig[i]);
+        int step0 = std::max(0, (int)std::floor(min_gap / dgam_step) - 2);
+        double peak_sig = -1e9, gam_pk = 0.0;
+        if (step0 > 0) {
+            double dg = step0 * dgam_step;
+            for (int i = 0; i < N; ++i) sig[i] += dg;
+            double sm = 0.0; for (double v : sig) sm += v; sm /= N;
+            peak_sig = sm; gam_pk = dg;
+        }
+
+        double gam_n10 = -1.0, gam_act1_10 = -1.0, gam_sp = -1.0;
+        double f_cum_n10 = 0.0, f_cum_pk = 0.0;
+        int l_act1_n10 = 0, n_win1_n10 = 0, n_over_n10 = 0;
+        int l_cum_pk = 0, l_act1_pk = 0, n_win1_pk = 0, n_over_pk = 0;
+        bool has_y = false;
+
+        std::uniform_real_distribution<double> u01(0.0, 1.0);
+        std::vector<double> deps(N, 0.0), dsig_prop(N, 0.0);
+        std::vector<std::complex<double>> F_eps;
+        std::vector<int> fired_idx; fired_idx.reserve(1024);
+        std::vector<double> fired_deps; fired_deps.reserve(1024);
+
+        for (int step = step0 + 1; step <= n_steps; ++step) {
+            double gam = step * dgam_step;
+            for (int i = 0; i < N; ++i) sig[i] += dgam_step;
+            fired_idx.clear(); fired_deps.clear();
+            for (int i = 0; i < N; ++i) {
+                if (std::abs(sig[i]) > sig_c[i] && u01(rng) < p_yield) {
+                    double de = sig[i] * inv_G00_abs;
+                    fired_idx.push_back(i); fired_deps.push_back(de);
+                    yielded_ever[i] = 1;
+                    last_y[i] = step;
+                }
+            }
+            int n_fired = (int)fired_idx.size();
+            if (n_fired > 0) {
+                has_y = true;
+                std::fill(deps.begin(), deps.end(), 0.0);
+                for (int k = 0; k < n_fired; ++k) deps[fired_idx[k]] = fired_deps[k];
+                fft.forward(deps, F_eps);
+                for (int i = 0; i < N; ++i) F_eps[i] *= kern.G_hat[i];
+                fft.inverse(F_eps, dsig_prop);
+                for (int i = 0; i < N; ++i) sig[i] += dsig_prop[i];
+            }
+
+            int de_now = has_y ? diag_every_active : diag_every_elastic;
+            if (step % de_now == 0 || step == n_steps) {
+                double sig_mean = 0.0;
+                int n_over = 0, n_win1 = 0;
+                for (int i = 0; i < N; ++i) {
+                    sig_mean += sig[i];
+                    if (std::abs(sig[i]) > sig_c[i]) n_over++;
+                    uint8_t w1 = (step - last_y[i] <= win1_steps) ? 1 : 0;
+                    win1_mask[i] = w1;
+                    n_win1 += w1;
+                }
+                sig_mean /= N;
+                ClusterDetail cd_cum = measure_clusters_detail(yielded_ever, L);
+                ClusterDetail cd_w1  = measure_clusters_detail(win1_mask, L);
+
+                if (gam_n10 < 0.0 && cd_cum.max_extent >= 10) {
+                    gam_n10 = gam;
+                    f_cum_n10 = (double)cd_cum.n_active_sites / N;
+                    l_act1_n10 = cd_w1.max_extent;
+                    n_win1_n10 = n_win1;
+                    n_over_n10 = n_over;
+                }
+                if (gam_act1_10 < 0.0 && cd_w1.max_extent >= 10) {
+                    gam_act1_10 = gam;
+                }
+                if (gam_sp < 0.0 && cd_cum.spans) {
+                    gam_sp = gam;
+                }
+                if (sig_mean > peak_sig) {
+                    peak_sig = sig_mean;
+                    gam_pk = gam;
+                    f_cum_pk = (double)cd_cum.n_active_sites / N;
+                    l_cum_pk = cd_cum.max_extent;
+                    l_act1_pk = cd_w1.max_extent;
+                    n_win1_pk = n_win1;
+                    n_over_pk = n_over;
+                }
+                if (gam_sp > 0.0 && gam > std::max(gam_sp, gam_pk) + 0.02 && sig_mean < peak_sig - 0.015) {
+                    break;
+                }
+            }
+        }
+        int c_bef = (gam_n10 > 0.0 && gam_n10 < gam_pk) ? 1 : 0;
+        int a_bef = (gam_act1_10 > 0.0 && gam_act1_10 < gam_pk) ? 1 : 0;
+        if (fout.is_open()) {
+            fout << L << "," << w0 << "," << gdot << "," << seed << "," << std::setprecision(7)
+                 << peak_sig << "," << gam_pk << "," << gam_n10 << "," << gam_act1_10 << "," << gam_sp << ","
+                 << c_bef << "," << a_bef << ","
+                 << std::setprecision(6) << f_cum_n10 << "," << l_act1_n10 << "," << n_win1_n10 << "," << n_over_n10 << ","
+                 << f_cum_pk << "," << l_cum_pk << "," << l_act1_pk << "," << n_win1_pk << "," << n_over_pk << "\n";
+        }
+    }
+}
+
 int main(int argc, char** argv) {
     std::string test = "arrest", out_csv = "";
-    int L = 256, nseeds = 8, seed0 = 1, R_pad = 6, k_seed = 10;
+    int L = 256, nseeds = 8, seed0 = 1, R_pad = 6, k_seed = 10, K_max = 8;
     double w0 = 0.05, gdot = 1e-3, dt = 0.05, gmax = 1.25, gam_seed = 0.75;
     bool thresh_dis = false;
 
@@ -825,6 +1138,7 @@ int main(int argc, char** argv) {
         else if (!(v = get_val("--Rpad")).empty()) R_pad = std::stoi(v);
         else if (!(v = get_val("--gam_seed")).empty()) gam_seed = std::stod(v);
         else if (!(v = get_val("--k_seed")).empty()) k_seed = std::stoi(v);
+        else if (!(v = get_val("--K_max")).empty()) K_max = std::stoi(v);
         else if (!(v = get_val("--thresh")).empty()) thresh_dis = (std::stoi(v) != 0);
         else if (!(v = get_val("--out")).empty()) out_csv = v;
     }
@@ -833,6 +1147,10 @@ int main(int argc, char** argv) {
         run_arrest_test(L, w0, gdot, dt, gmax, nseeds, seed0, R_pad, thresh_dis, out_csv);
     } else if (test == "seed") {
         run_seed_test(L, w0, gdot, dt, gmax, nseeds, seed0, gam_seed, k_seed, out_csv);
+    } else if (test == "multiarrest") {
+        run_multiarrest_test(L, w0, gdot, dt, gmax, nseeds, seed0, R_pad, K_max, out_csv);
+    } else if (test == "window") {
+        run_window_test(L, w0, gdot, dt, gmax, nseeds, seed0, out_csv);
     } else {
         std::cerr << "Unknown --test=" << test << "\n";
         return 1;

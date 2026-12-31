@@ -527,6 +527,7 @@ int main(int argc, char** argv) {
     double gdot = 1e-3, dt = 0.004, gmax = 0.22;
     int seed = 1;
     bool slab_hom = false, use_rk4 = false, aqs_mode = false, eq_only = false;
+    int hom_kcut = 4;
     double aqs_dgam = 5e-4;
     std::string traj_file = "", save_cfg = "", load_cfg = "";
 
@@ -545,6 +546,7 @@ int main(int argc, char** argv) {
         else if (!(v = get_val("--gmax")).empty()) gmax = std::stod(v);
         else if (!(v = get_val("--seed")).empty()) seed = std::stoi(v);
         else if (!(v = get_val("--hom")).empty()) slab_hom = (std::stoi(v) != 0);
+        else if (!(v = get_val("--hom_kcut")).empty()) hom_kcut = std::stoi(v);
         else if (!(v = get_val("--rk4")).empty()) use_rk4 = (std::stoi(v) != 0);
         else if (!(v = get_val("--aqs")).empty()) aqs_mode = (std::stoi(v) != 0);
         else if (!(v = get_val("--aqs_dgam")).empty()) aqs_dgam = std::stod(v);
@@ -603,7 +605,7 @@ int main(int argc, char** argv) {
     // k = 1..Kcut (zero slab-edge discontinuities, zero elastic D2_min artifact!)
     auto project_homogeneous = [&](std::vector<double>& vx_na, std::vector<double>& vy_na) {
         if (!slab_hom) return;
-        const int Kcut = 4;
+        const int Kcut = hom_kcut;
         double twoPiInvL = 2.0 * PI * sys.invL;
         for (int k = 1; k <= Kcut; ++k) {
             double ax = 0.0, bx = 0.0, cy = 0.0, dy_c = 0.0;
