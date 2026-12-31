@@ -628,7 +628,14 @@ def collapse_log10_rmse(curves, gamma, d_exp):
     for c in curves:
         k = np.asarray(c["k"], dtype=np.float64)
         P = np.asarray(c["P"], dtype=np.float64)
-        x = np.log10(k * (float(c["size"]) ** d_exp))
+        sz = float(c["size"])
+        if sz <= 0.0 or len(k) == 0:
+            return np.nan
+        pos = k > 0.0
+        if not np.any(pos):
+            return np.nan
+        k, P = k[pos], P[pos]
+        x = np.log10(k) + d_exp * math.log10(sz)
         y = np.log10(np.maximum(P, 1e-30)) + gamma * np.log10(k)
         order = np.argsort(x)
         xs_list.append(x[order])
@@ -1044,6 +1051,7 @@ def run_physical_fss(snapshots, kmin_fixed=None, gamma_ref=None):
         "d_norm": float(d_norm),
         "d_norm_err": float(d_norm_err),
         "d_nstar_phys": float(d_nstar_phys),
+        "d_nstar_phys_err": float(d_nstar_phys_err),
         "d_kmax": float(d_kmax),
         "d_kmax_err": float(d_kmax_err),
         "d_k999": float(d_k999),
@@ -1114,6 +1122,13 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boo
         (np.mean(t2_s ** 4) / np.mean(t2_s ** 3)) / (np.mean(t1_s ** 4) / np.mean(t1_s ** 3))
     )
 
+    # Serafino's own lowest fitted moment order i1 = gamma_mle + 1.5 (ensures i1 - 1 > gamma)
+    i1_ord = float(min(max(sub_res_small.get("gamma_mle", 1.5) + 1.5, 2.0), 20.0))
+    u1_max = float(np.max(t1f))
+    u2_max = float(np.max(t2f))
+    obs_ri1_1 = u1_max * float(np.mean((t1f / u1_max) ** i1_ord) / np.mean((t1f / u1_max) ** (i1_ord - 1.0)))
+    obs_ri1_2 = u2_max * float(np.mean((t2f / u2_max) ** i1_ord) / np.mean((t2f / u2_max) ** (i1_ord - 1.0)))
+
     # Nonparametric multinomial vertex-degree bootstrap (resampling full degree arrays d1, d2)
     def _boot_moments(d_arr, km, B, rng_b):
         uniq, cnts = np.unique(d_arr, return_counts=True)
@@ -1126,13 +1141,18 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boo
         s2 = np.maximum(dr_t @ (u_t ** 2), 1e-30)
         s3 = np.maximum(dr_t @ (u_t ** 3), 1e-30)
         s4 = np.maximum(dr_t @ (u_t ** 4), 1e-30)
-        return nstar_b, s3 / s2, s4 / s3
+        u_sc = max(float(np.max(u_t)), 1.0)
+        u_n = u_t / u_sc
+        si1_num = np.maximum(dr_t @ (u_n ** i1_ord), 1e-300)
+        si1_den = np.maximum(dr_t @ (u_n ** (i1_ord - 1.0)), 1e-300)
+        return nstar_b, s3 / s2, s4 / s3, u_sc * (si1_num / si1_den)
 
     rng_b = np.random.default_rng(boot_seed)
-    n1s_b, r32_1_b, r43_1_b = _boot_moments(d1, kmin, boot_B, rng_b)
-    n2s_b, r32_2_b, r43_2_b = _boot_moments(d2, kmin, boot_B, rng_b)
+    n1s_b, r32_1_b, r43_1_b, ri1_1_b = _boot_moments(d1, kmin, boot_B, rng_b)
+    n2s_b, r32_2_b, r43_2_b, ri1_2_b = _boot_moments(d2, kmin, boot_B, rng_b)
     rat_r43_b = r43_2_b / r43_1_b
     rat_r32_b = r32_2_b / r32_1_b
+    rat_ri1_b = ri1_2_b / ri1_1_b
     rat_nstar_b = n2s_b / n1s_b
 
     def eval_predictor(name, d_pred, d_err, gamma_pred, size_ratio, size_ratio_boot):
@@ -1140,6 +1160,7 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boo
         pred_kmax = obs_kmax_1 * scale
         pred_r32 = obs_r32_1 * scale
         pred_r43 = obs_r43_1 * scale
+        pred_ri1 = obs_ri1_1 * scale
         # Predicted CCDF on k2 grid: P_pred(k) = P_1(k / scale) / P_1(kmin / scale)
         # On log-log interpolated P1 (extrapolated smoothly below kmin as power-law (k/kmin)^{-gamma})
         log_k1 = np.log(k1)
@@ -1174,9 +1195,11 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boo
         scale_b = np.power(size_ratio_boot, -d_b)
         err_r43_b = (scale_b / rat_r43_b) - 1.0
         err_r32_b = (scale_b / rat_r32_b) - 1.0
+        err_ri1_b = (scale_b / rat_ri1_b) - 1.0
         ci95_43 = [float(x) for x in np.percentile(err_r43_b, [2.5, 97.5])]
         ci68_43 = [float(x) for x in np.percentile(err_r43_b, [16.0, 84.0])]
         ci95_32 = [float(x) for x in np.percentile(err_r32_b, [2.5, 97.5])]
+        ci95_i1 = [float(x) for x in np.percentile(err_ri1_b, [2.5, 97.5])]
 
         return {
             "d_pred": float(d_pred),
@@ -1193,6 +1216,10 @@ def out_of_sample_tail_prediction(deg_small, sub_res_small, deg_large, kmin, boo
             "obs_r32": float(obs_r32_2),
             "rel_err_r32": float((pred_r32 - obs_r32_2) / obs_r32_2),
             "rel_err_r32_ci95": ci95_32,
+            "serafino_i1_order": float(i1_ord),
+            "rel_err_ri1": float((pred_ri1 - obs_ri1_2) / obs_ri1_2),
+            "rel_err_ri1_ci95": ci95_i1,
+            "ri1_ci95_excludes_zero": bool(ci95_i1[0] > 0.0 or ci95_i1[1] < 0.0),
             "pred_kmax": float(pred_kmax),
             "obs_kmax": float(obs_kmax_2),
             "rel_err_kmax": float((pred_kmax - obs_kmax_2) / obs_kmax_2),

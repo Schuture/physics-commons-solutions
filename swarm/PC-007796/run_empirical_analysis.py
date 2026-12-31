@@ -40,6 +40,282 @@ RES_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(RES_DIR, exist_ok=True)
 
 
+def _attach_start_meta(oos_dict, sr):
+    """Attach starting-snapshot Serafino classification metadata to an OOS dict."""
+    s_val = float(sr["S_pruned"])
+    z_val = float(sr["Z_ddE_pruned"])
+    feas = bool(sr["feasible"])
+    cls = str(sr["serafino_class"])
+    pass_strict = cls in ("SSF", "WSF")
+    pass_S3 = bool(feas and np.isfinite(s_val) and s_val <= 3.0)
+    if pass_strict:
+        tier = "PASS_STRICT"
+    elif pass_S3:
+        tier = "PASS_S3_ONLY"
+    elif feas:
+        tier = "FAIL_S_GT_3"
+    else:
+        tier = "INFEASIBLE"
+    oos_dict["early_idx"] = int(sr["idx"])
+    oos_dict["early_gamma_mle"] = float(sr["gamma_mle"])
+    oos_dict["early_feasible"] = feas
+    oos_dict["early_S_pruned"] = s_val
+    oos_dict["early_Z_ddE_pruned"] = z_val
+    oos_dict["early_serafino_class"] = cls
+    oos_dict["early_pass_strict"] = pass_strict
+    oos_dict["early_pass_S3"] = pass_S3
+    oos_dict["early_tier"] = tier
+    return oos_dict
+
+
+def _summarize_oos_group(pairs):
+    """Summarize signed r43 and r32 error ranges and CI-excluding-0 counts for a list of (fid, oos)."""
+    if not pairs:
+        return {"n": 0, "families": []}
+    n_ns_excl = 0
+    n_N_excl = 0
+    n_r32_excl = 0
+    ns_errs, N_errs, r32_errs = [], [], []
+    items = []
+    for fid, o in sorted(pairs, key=lambda x: x[0]):
+        sNS = o["serafino_pruned_using_nstar"]
+        sN = o["serafino_pruned_using_N"]
+        ns_errs.append(float(sNS["rel_err_r43"]))
+        N_errs.append(float(sN["rel_err_r43"]))
+        r32_errs.append(float(sNS["rel_err_r32"]))
+        if sNS["ci95_excludes_zero"]:
+            n_ns_excl += 1
+        if sN["ci95_excludes_zero"]:
+            n_N_excl += 1
+        c32 = sNS["rel_err_r32_ci95"]
+        r32_excl = bool(c32[0] > 0.0 or c32[1] < 0.0)
+        if r32_excl:
+            n_r32_excl += 1
+        items.append({
+            "family_id": fid,
+            "early_label": o["early_label"],
+            "late_label": o["late_label"],
+            "N_ratio": o["N_ratio"],
+            "nstar_ratio": o["nstar_ratio"],
+            "early_gamma_mle": o["early_gamma_mle"],
+            "early_feasible": o["early_feasible"],
+            "early_S_pruned": o["early_S_pruned"],
+            "early_Z_ddE_pruned": o["early_Z_ddE_pruned"],
+            "early_serafino_class": o["early_serafino_class"],
+            "early_tier": o["early_tier"],
+            "d_sub": sNS["d_pred"],
+            "err_nstar": sNS["rel_err_r43"],
+            "err_nstar_ci95": sNS["rel_err_r43_ci95"],
+            "err_nstar_excl0": sNS["ci95_excludes_zero"],
+            "err_N": sN["rel_err_r43"],
+            "err_N_ci95": sN["rel_err_r43_ci95"],
+            "err_N_excl0": sN["ci95_excludes_zero"],
+            "err_static": o["static_null_d0"]["rel_err_r43"],
+            "err_r32_nstar": sNS["rel_err_r32"],
+            "err_r32_nstar_ci95": sNS["rel_err_r32_ci95"],
+            "err_r32_nstar_excl0": r32_excl,
+            "serafino_i1_order": sNS.get("serafino_i1_order"),
+            "err_ri1_nstar": sNS.get("rel_err_ri1"),
+            "err_ri1_nstar_ci95": sNS.get("rel_err_ri1_ci95"),
+            "err_ri1_nstar_excl0": sNS.get("ri1_ci95_excludes_zero"),
+            "err_ri1_N": sN.get("rel_err_ri1"),
+            "err_ri1_N_ci95": sN.get("rel_err_ri1_ci95"),
+            "err_ri1_N_excl0": sN.get("ri1_ci95_excludes_zero"),
+            "top1_w1": o["top1_hub_weight_k4_small"],
+            "top1_w2": o["top1_hub_weight_k4_large"],
+        })
+    return {
+        "n": len(pairs),
+        "families": [fid for fid, _ in sorted(pairs, key=lambda x: x[0])],
+        "nstar_range": [float(min(ns_errs)), float(max(ns_errs))],
+        "nstar_ci95_excludes_zero_count": int(n_ns_excl),
+        "N_range": [float(min(N_errs)), float(max(N_errs))],
+        "N_ci95_excludes_zero_count": int(n_N_excl),
+        "r32_nstar_range": [float(min(r32_errs)), float(max(r32_errs))],
+        "r32_nstar_ci95_excludes_zero_count": int(n_r32_excl),
+        "items": items,
+    }
+
+
+def _run_no_top1_hub_oos_check(results):
+    """
+    Self-consistent graph-level leave-top-1-hub-out diagnostic across all S<=3-passing
+    starting snapshots (early and mid): removes the single max-degree vertex and its
+    incident edges from both G_start and G_max, drops isolated nodes, re-fits CSN +
+    Serafino subsample FSS on G_start\\{top1}, and evaluates OOS r43 extrapolation to
+    G_max\\{top1} with B=2000 vertex bootstrap.
+    """
+    out = {}
+    for stage_key, oos_field in [("early_to_late", "oos_prediction"),
+                                 ("mid_to_late", "oos_prediction_mid_to_late")]:
+        rows = []
+        for fid in sorted(results.keys()):
+            res = results[fid]
+            o = res.get(oos_field)
+            if not (o and o.get("valid") and o.get("early_pass_S3")):
+                continue
+            e_idx = o["early_idx"]
+            max_idx = len(res["lrt_series"]) - 1
+            deg_npz = np.load(os.path.join(DATA_DIR, f"{fid}_degrees.npz"))
+            edge_npz = np.load(os.path.join(DATA_DIR, f"{fid}_edges.npz"))
+
+            deg1 = deg_npz[f"deg_{e_idx}"].astype(np.int64)
+            u1, v1 = edge_npz[f"u_{e_idx}"].astype(np.int64), edge_npz[f"v_{e_idx}"].astype(np.int64)
+            hub1 = int(np.argmax(deg1))
+            m1 = (u1 != hub1) & (v1 != hub1)
+            u1n = np.where(u1[m1] > hub1, u1[m1] - 1, u1[m1])
+            v1n = np.where(v1[m1] > hub1, v1[m1] - 1, v1[m1])
+            N1n = len(deg1) - 1
+            A1n = pairs_to_csr(u1n, v1n, N1n)
+            d1n = np.diff(A1n.indptr).astype(np.int64)
+            act1 = d1n >= 1
+            A1n = A1n[act1][:, act1]
+            d1n = np.diff(A1n.indptr).astype(np.int64)
+
+            deg2 = deg_npz[f"deg_{max_idx}"].astype(np.int64)
+            if f"u_{max_idx}" in edge_npz:
+                u2, v2 = edge_npz[f"u_{max_idx}"].astype(np.int64), edge_npz[f"v_{max_idx}"].astype(np.int64)
+                hub2 = int(np.argmax(deg2))
+                m2 = (u2 != hub2) & (v2 != hub2)
+                u2n = np.where(u2[m2] > hub2, u2[m2] - 1, u2[m2])
+                v2n = np.where(v2[m2] > hub2, v2[m2] - 1, v2[m2])
+                N2n = len(deg2) - 1
+                d2n = np.bincount(u2n, minlength=N2n) + np.bincount(v2n, minlength=N2n)
+                d2n = d2n[d2n >= 1].astype(np.int64)
+            else:
+                d2n = np.sort(deg2)[:-1]
+
+            csn1n = core_fss.fit_csn_powerlaw(d1n)
+            sub1n = core_fss.run_subsample_fss(
+                A1n, csn1n["kmin"], csn1n["gamma"], protocol="induced",
+                n_ens_collapse=100 if len(d1n) <= 100000 else 50,
+                n_ens_moments=40 if len(d1n) <= 100000 else 20, n_q_moments=16, seed=42 + e_idx,
+            )
+            km_use = max(csn1n["kmin"], res["phys_fss"]["kmin_fixed"])
+            if np.sum(d1n >= km_use) < 20:
+                km_use = csn1n["kmin"]
+            oos_n = core_fss.out_of_sample_tail_prediction(d1n, sub1n, d2n, km_use)
+            sNS = oos_n["serafino_pruned_using_nstar"]
+            sN = oos_n["serafino_pruned_using_N"]
+            rows.append({
+                "family_id": fid,
+                "early_label": o["early_label"],
+                "late_label": o["late_label"],
+                "orig_tier": o["early_tier"],
+                "orig_class": o["early_serafino_class"],
+                "notop1_kmin": int(csn1n["kmin"]),
+                "notop1_gamma": float(csn1n["gamma"]),
+                "notop1_feasible": bool(sub1n["feasible"]),
+                "notop1_S": float(sub1n["S_pruned"]),
+                "notop1_Z_ddE": float(sub1n["Z_ddE_pruned"]),
+                "notop1_class": str(sub1n["serafino_class"]),
+                "notop1_d_sub": float(sub1n["d_pruned"]),
+                "notop1_err_nstar": float(sNS["rel_err_r43"]),
+                "notop1_err_nstar_ci95": sNS["rel_err_r43_ci95"],
+                "notop1_err_nstar_excl0": bool(sNS["ci95_excludes_zero"]),
+                "notop1_err_N": float(sN["rel_err_r43"]),
+                "notop1_err_N_ci95": sN["rel_err_r43_ci95"],
+                "notop1_err_N_excl0": bool(sN["ci95_excludes_zero"]),
+            })
+        out[stage_key] = rows
+    return out
+
+
+def _run_mc_seed_stability_check(results):
+    """Verify 5-seed Monte Carlo classification stability across all S<=3-passing & boundary starting snapshots."""
+    seeds = [101, 202, 303, 404, 505]
+    seen = set()
+    targets = []
+    for stage_key, oos_field in [("early_to_late", "oos_prediction"),
+                                 ("mid_to_late", "oos_prediction_mid_to_late")]:
+        for fid in sorted(results.keys()):
+            o = results[fid].get(oos_field)
+            if o and o.get("valid") and (o.get("early_pass_S3") or (fid == "china_transit" and stage_key == "early_to_late")):
+                key = (fid, o["early_idx"])
+                if key not in seen:
+                    seen.add(key)
+                    targets.append((fid, o["early_idx"], stage_key, o["early_label"]))
+    # Also check unused caida_as 2018 (near S=3 boundary)
+    if "caida_as" in results and "10" in results["caida_as"]["subsample_fss"]:
+        targets.append(("caida_as", 10, "unused", results["caida_as"]["subsample_fss"]["10"]["label"]))
+
+    rows = []
+    for fid, idx, role, lbl in targets:
+        sr0 = results[fid]["subsample_fss"][str(idx)]
+        deg_npz = np.load(os.path.join(DATA_DIR, f"{fid}_degrees.npz"))
+        edge_npz = np.load(os.path.join(DATA_DIR, f"{fid}_edges.npz"))
+        deg = deg_npz[f"deg_{idx}"].astype(np.int64)
+        u, v = edge_npz[f"u_{idx}"].astype(np.int64), edge_npz[f"v_{idx}"].astype(np.int64)
+        N = len(deg)
+        A = pairs_to_csr(u, v, N)
+        n_col = 100 if N <= 100000 else 50
+        n_mom = 40 if N <= 100000 else 20
+        cls_l, s_l, z_l, d_l = [], [], [], []
+        for sd in seeds:
+            sub = core_fss.run_subsample_fss(A, sr0["kmin"], sr0["gamma_mle"], protocol="induced",
+                                             n_ens_collapse=n_col, n_ens_moments=n_mom, n_q_moments=16, seed=sd)
+            cls_l.append(str(sub["serafino_class"]))
+            s_l.append(float(sub["S_pruned"]))
+            z_l.append(float(sub["Z_ddE_pruned"]))
+            d_l.append(float(sub["d_pruned"]))
+        rows.append({
+            "family_id": fid, "idx": int(idx), "role": role, "label": lbl,
+            "orig_class": str(sr0["serafino_class"]),
+            "n_strict_of_5": int(sum(1 for c in cls_l if c in ("SSF", "WSF"))),
+            "n_S3_of_5": int(sum(1 for s in s_l if np.isfinite(s) and s <= 3.0)),
+            "classes_5seed": cls_l,
+            "S_range_5seed": [float(np.nanmin(s_l)), float(np.nanmax(s_l))],
+            "Z_range_5seed": [float(np.nanmin(z_l)), float(np.nanmax(z_l))],
+            "d_mean_5seed": float(np.mean(d_l)),
+            "d_std_5seed": float(np.std(d_l)),
+        })
+    return rows
+
+
+def build_oos_stratification_summary(results):
+    """Build explicit passing-vs-failing starting-snapshot stratification for early & mid OOS."""
+    out = {}
+    for stage_key, oos_field in [("early_to_late", "oos_prediction"),
+                                 ("mid_to_late", "oos_prediction_mid_to_late")]:
+        pairs = [(fid, res[oos_field]) for fid, res in results.items()
+                 if res.get(oos_field) and res[oos_field].get("valid")]
+        out[stage_key] = {
+            "all_unconditional": _summarize_oos_group(pairs),
+            "pass_strict_serafino": _summarize_oos_group([(f, o) for f, o in pairs if o["early_pass_strict"]]),
+            "pass_S3_only_fail_Z": _summarize_oos_group([(f, o) for f, o in pairs if o["early_tier"] == "PASS_S3_ONLY"]),
+            "pass_S3_combined": _summarize_oos_group([(f, o) for f, o in pairs if o["early_pass_S3"]]),
+            "fail_S_gt_3": _summarize_oos_group([(f, o) for f, o in pairs if o["early_tier"] == "FAIL_S_GT_3"]),
+            "fail_infeasible": _summarize_oos_group([(f, o) for f, o in pairs if o["early_tier"] == "INFEASIBLE"]),
+            "fail_strict_combined": _summarize_oos_group([(f, o) for f, o in pairs if not o["early_pass_strict"]]),
+            "fail_non_S3_combined": _summarize_oos_group([(f, o) for f, o in pairs if not o["early_pass_S3"]]),
+        }
+    out["no_top1_hub_S3_check"] = _run_no_top1_hub_oos_check(results)
+    out["mc_seed_stability_check"] = _run_mc_seed_stability_check(results)
+    exp_cmp = []
+    for fid in sorted(results.keys()):
+        res = results[fid]
+        pf = res["phys_fss"]
+        ls = res["latest_subsample"]
+        if not ls:
+            continue
+        dp, dpe = float(pf["d_phys"]), float(pf["d_phys_err"])
+        dns, dnse = float(pf["d_nstar_phys"]), float(pf["d_nstar_phys_err"])
+        ds, dse = float(ls["d_pruned"]), float(ls["d_pruned_err"])
+        zN = abs(dp - ds) / math.sqrt(max(dpe ** 2 + dse ** 2, 1e-12)) if np.isfinite(dp) and np.isfinite(ds) else float("nan")
+        zns = abs(dns - ds) / math.sqrt(max(dnse ** 2 + dse ** 2, 1e-12)) if np.isfinite(dns) and np.isfinite(ds) else float("nan")
+        exp_cmp.append({
+            "family_id": fid,
+            "domain": res["domain"],
+            "latest_class": str(ls["serafino_class"]),
+            "d_phys_N": dp, "d_phys_N_err": dpe,
+            "d_phys_nstar": dns, "d_phys_nstar_err": dnse,
+            "d_sub_nstar": ds, "d_sub_nstar_err": dse,
+            "Z_N": float(zN), "Z_nstar": float(zns),
+        })
+    out["exponent_comparison_nstar"] = exp_cmp
+    return out
+
+
 def pairs_to_csr(u, v, N):
     rows = np.concatenate([u.astype(np.int64), v.astype(np.int64)])
     cols = np.concatenate([v.astype(np.int64), u.astype(np.int64)])
@@ -205,6 +481,7 @@ def analyze_family(fid, meta):
             oos["late_label"] = lrt_series[-1]["label"]
             oos["kmin_oos"] = int(km_oos)
             oos["early_kmin"] = int(chosen_early["kmin"])
+            _attach_start_meta(oos, chosen_early)
             if km_oos != chosen_early["kmin"]:
                 oos_at_early_kmin = core_fss.out_of_sample_tail_prediction(
                     deg_early, chosen_early, deg_max, chosen_early["kmin"]
@@ -212,6 +489,7 @@ def analyze_family(fid, meta):
                 oos_at_early_kmin["early_label"] = chosen_early["label"]
                 oos_at_early_kmin["late_label"] = lrt_series[-1]["label"]
                 oos_at_early_kmin["kmin_oos"] = int(chosen_early["kmin"])
+                _attach_start_meta(oos_at_early_kmin, chosen_early)
         if len(cand_s) >= 3 and cand_s[1]["N"] < N_max and np.isfinite(cand_s[1]["d_pruned"]):
             mid_sr = cand_s[1]
             if chosen_early is None or mid_sr["idx"] != chosen_early["idx"]:
@@ -224,6 +502,7 @@ def analyze_family(fid, meta):
                 oos_mid_to_late["late_label"] = lrt_series[-1]["label"]
                 oos_mid_to_late["kmin_oos"] = int(km_mid)
                 oos_mid_to_late["early_kmin"] = int(mid_sr["kmin"])
+                _attach_start_meta(oos_mid_to_late, mid_sr)
 
     # Extract largest-snapshot subsample summary for convenient printing/comparison
     latest_sub = sub_results[str(max(int(k) for k in sub_results.keys()))] if sub_results else None
@@ -289,7 +568,11 @@ def main():
     out_path = os.path.join(RES_DIR, "empirical_analysis.json")
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print(f"\n=== Saved {out_path} ({len(results)} families) in {time.time()-t_start:.1f}s ===", flush=True)
+    strat = build_oos_stratification_summary(results)
+    strat_path = os.path.join(RES_DIR, "oos_stratification_summary.json")
+    with open(strat_path, "w") as f:
+        json.dump(strat, f, indent=2)
+    print(f"\n=== Saved {out_path} ({len(results)} families) and {strat_path} in {time.time()-t_start:.1f}s ===", flush=True)
 
 
 if __name__ == "__main__":

@@ -66,6 +66,8 @@ def _summarize_rel_errs(errs):
     q25, med, q75 = [float(x) for x in np.percentile(arr, [25.0, 50.0, 75.0])]
     return {
         "n_valid": int(len(arr)),
+        "n_positive": int(np.sum(arr > 0.0)),
+        "n_negative": int(np.sum(arr < 0.0)),
         "gmean_rel_err": gmean_err,
         "median_rel_err": med,
         "iqr_rel_err": [q25, q75],
@@ -248,6 +250,9 @@ def _run_one_model(args):
     # Pass 3: Consistent per-seed OOS 20k -> 320k using each seed's FITTED d_sub(20k)
     per_seed_oos = []
     errs_N, errs_nstar, errs_static, errs_r32_N, errs_r32_nstar = [], [], [], [], []
+    errs_N_pass_strict, errs_nstar_pass_strict = [], []
+    errs_N_pass_S3, errs_nstar_pass_S3 = [], []
+    errs_nstar_fail_strict = []
     obs_r43_rats = []
     for r in range(R):
         s20 = sub_20k_list[r]
@@ -272,14 +277,30 @@ def _run_one_model(args):
         eStat = (1.0 - obs_rat_43) / obs_rat_43
         eN_32 = (pred_N - obs_rat_32) / obs_rat_32
         eNS_32 = (pred_ns - obs_rat_32) / obs_rat_32
+        pass_strict_20 = s20["serafino_class"] in ("SSF", "WSF")
+        pass_S3_20 = bool(s20["feasible"] and np.isfinite(s20["S_pruned"]) and s20["S_pruned"] <= 3.0)
         obs_r43_rats.append(obs_rat_43)
         errs_N.append(eN)
         errs_nstar.append(eNS)
         errs_static.append(eStat)
         errs_r32_N.append(eN_32)
         errs_r32_nstar.append(eNS_32)
+        if pass_strict_20:
+            errs_N_pass_strict.append(eN)
+            errs_nstar_pass_strict.append(eNS)
+        else:
+            errs_nstar_fail_strict.append(eNS)
+        if pass_S3_20:
+            errs_N_pass_S3.append(eN)
+            errs_nstar_pass_S3.append(eNS)
         per_seed_oos.append({
             "r": r, "kmin_oos": int(km_oos), "d_sub_20k": float(d_fit),
+            "feasible_20k": bool(s20["feasible"]),
+            "S_20k": float(s20["S_pruned"]),
+            "Z_ddE_20k": float(s20["Z_ddE"]),
+            "serafino_class_20k": str(s20["serafino_class"]),
+            "pass_strict_20k": bool(pass_strict_20),
+            "pass_S3_20k": bool(pass_S3_20),
             "N_ratio": N_rat, "nstar_ratio": ns_rat,
             "r43_20k": r43_1, "r43_320k": r43_2, "obs_r43_ratio": obs_rat_43,
             "pred_factor_N": float(pred_N), "pred_factor_nstar": float(pred_ns),
@@ -311,9 +332,14 @@ def _run_one_model(args):
     }
     sub_20_summary = {
         "d_sub": _summarize_vals([s["d_pruned"] for s in sub_20k_list]),
+        "dE_sub": _summarize_vals([s["dE_pruned"] for s in sub_20k_list]),
+        "Z_ddE": _summarize_vals([s["Z_ddE"] for s in sub_20k_list]),
+        "S_sub": _summarize_vals([s["S_pruned"] for s in sub_20k_list]),
         "gamma_csn": _summarize_vals([s["gamma_csn"] for s in sub_20k_list]),
         "kmin": _summarize_vals([s["kmin"] for s in sub_20k_list]),
         "n_feasible": int(sum(1 for s in sub_20k_list if s["feasible"])),
+        "n_pass_strict": int(sum(1 for s in sub_20k_list if s["serafino_class"] in ("SSF", "WSF"))),
+        "n_pass_S3": int(sum(1 for s in sub_20k_list if s["feasible"] and np.isfinite(s["S_pruned"]) and s["S_pruned"] <= 3.0)),
         "class_counts": _class_counts(sub_20k_list),
     }
     sub_160_summary = None
@@ -347,6 +373,51 @@ def _run_one_model(args):
     oos_nstar_sum = _summarize_rel_errs(errs_nstar)
     oos_stat_sum = _summarize_rel_errs(errs_static)
     oos_r32_nstar_sum = _summarize_rel_errs(errs_r32_nstar)
+    oos_pass_strict_nstar_sum = _summarize_rel_errs(errs_nstar_pass_strict)
+    oos_pass_strict_N_sum = _summarize_rel_errs(errs_N_pass_strict)
+    oos_pass_S3_nstar_sum = _summarize_rel_errs(errs_nstar_pass_S3)
+    oos_pass_S3_N_sum = _summarize_rel_errs(errs_N_pass_S3)
+    oos_fail_strict_nstar_sum = _summarize_rel_errs(errs_nstar_fail_strict)
+
+    # Single-snapshot B=2000 vertex-bootstrap detection power & coverage calibration on strict-passing 20k seeds
+    single_snap_boot = None
+    if oos_pass_strict_nstar_sum.get("n_valid", 0) > 0:
+        pop_gm = oos_pass_strict_nstar_sum["gmean_rel_err"]
+        n_excl0_boot, n_cov_boot = 0, 0
+        widths_b, w1_b, w2_b = [], [], []
+        for r in range(R):
+            s20 = sub_20k_list[r]
+            if s20["serafino_class"] not in ("SSF", "WSF"):
+                continue
+            sub_proxy = {
+                "gamma_fss": s20["gamma_csn"],
+                "gamma_mle": s20["gamma_csn"],
+                "d_pruned": s20["d_pruned"],
+                "d_pruned_err": s20["d_pruned_err"],
+                "d_raw": s20["d_raw"],
+                "d_raw_err": 0.0,
+            }
+            oos_b = core_fss.out_of_sample_tail_prediction(
+                degs_by_n[20000][r], sub_proxy, degs_by_n[320000][r],
+                s20["kmin"], boot_B=2000, boot_seed=12345 + r,
+            )
+            sNS_b = oos_b["serafino_pruned_using_nstar"]
+            ci_b = sNS_b["rel_err_r43_ci95"]
+            if sNS_b["ci95_excludes_zero"]:
+                n_excl0_boot += 1
+            if ci_b[0] <= pop_gm <= ci_b[1]:
+                n_cov_boot += 1
+            widths_b.append(float(ci_b[1] - ci_b[0]))
+            w1_b.append(float(oos_b["top1_hub_weight_k4_small"]))
+            w2_b.append(float(oos_b["top1_hub_weight_k4_large"]))
+        single_snap_boot = {
+            "n_pass_strict_20k": int(oos_pass_strict_nstar_sum["n_valid"]),
+            "n_ci95_excludes_zero": int(n_excl0_boot),
+            "n_ci95_covers_pop_gmean": int(n_cov_boot),
+            "median_ci95_width": float(np.median(widths_b)),
+            "median_top1_w1": float(np.median(w1_b)),
+            "median_top1_w2": float(np.median(w2_b)),
+        }
 
     out = {
         "R_fixed": R,
@@ -367,6 +438,12 @@ def _run_one_model(args):
         "theory_ens_rel_err": theory_ens_rel_err,
         "oos_fitted_using_N": oos_N_sum,
         "oos_fitted_using_nstar": oos_nstar_sum,
+        "oos_passing_strict_using_nstar": oos_pass_strict_nstar_sum,
+        "oos_passing_strict_using_N": oos_pass_strict_N_sum,
+        "oos_passing_S3_using_nstar": oos_pass_S3_nstar_sum,
+        "oos_passing_S3_using_N": oos_pass_S3_N_sum,
+        "oos_failing_strict_using_nstar": oos_fail_strict_nstar_sum,
+        "single_snap_boot_passing_20k": single_snap_boot,
         "oos_csn_kmin_using_nstar": oos_csn_nstar_sum,
         "oos_static_d0": oos_stat_sum,
         "oos_r32_fitted_using_nstar": oos_r32_nstar_sum,
