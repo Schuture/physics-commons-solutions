@@ -2,12 +2,15 @@
 """
 build_results.py — Unified analysis, summary tables, JSON metrics, and figures
 for PC-001643 (thin-layer 2D-to-3D onset exponent beta).
-Reads raw CSV/bin outputs from data/ (or work/PC-001643/data/) and writes:
-  - summary_metrics.json
-  - table_fluid_fits.csv
-  - table_spde_fits.csv
-  - table_convergence.csv
-  - table_tier2_3d.csv
+Reads raw CSV/bin outputs from data/ and spde/ and writes:
+  - out/summary_metrics.json
+  - out/table_fluid_fits.csv
+  - out/table_loo_fits.csv
+  - out/table_fs_multiseed.csv
+  - out/table_threshold_free.csv
+  - out/table_spde_fits.csv
+  - out/table_convergence.csv
+  - out/table_tier2_3d.csv
   - figs/fig1_thin_layer_scaling.png
   - figs/fig2_validation_and_spde.png
 """
@@ -53,7 +56,68 @@ def summarize_fluid_point(df, e3_col="E3D", a1_col="A1", f2_col="f_act2", seed=0
         d["dtot_over_inj"] = float(df.diss2D.mean() / df.inj.mean())
     if "Euz0" in df.columns:
         d["Euz0"] = float(df.Euz0.mean())
+    if "max_v2" in df.columns and "A2" in df.columns:
+        d["max_v2_over_A2"] = float((df.max_v2 / df.A2).mean())
     return d
+
+
+def summarize_multiseed_point(dfs, tags, seeds, q):
+    """Combine independent trajectories at a fixed q using sample-weighted ensemble means
+    and conservative SE = max(SE_within, SE_between), where SE_between is the exact
+    unbiased variance estimator of the length-weighted mean under Var(X_k) ~ 1/N_k."""
+    seed_rows = []
+    per_seed = []
+    ns = np.array([len(d) for d in dfs], dtype=float)
+    w = ns / np.sum(ns)
+    h1s, h2s = [], []
+    for k, (df, tag, sd) in enumerate(zip(dfs, tags, seeds)):
+        p = summarize_fluid_point(df, seed=sd)
+        e = df["E3D"].values
+        h = len(e) // 2
+        h1s.append(float(np.mean(e[:h])))
+        h2s.append(float(np.mean(e[h:])))
+        per_seed.append(p)
+        seed_rows.append(dict(
+            q=float(q), seed_tag=tag, n_seeds=1, n=p["n"], tmax=p["tmax"],
+            E2D=p["E2D"], E3D=p["E3D"], E3D_se_within=p["E3D_se"],
+            E3D_se_between=np.nan, E3D_se=p["E3D_se"],
+            A1=p["A1"], A1_se=p["A1_se"], A2=p["A2"], A2_se=p["A2_se"],
+            f2=p["f2"], f2_se=p["f2_se"], tau=p["tau"], drift=p["drift"],
+            max_v2_over_A2=p.get("max_v2_over_A2", np.nan),
+            d3_over_inj=p["d3_over_inj"], dtot_over_inj=p["dtot_over_inj"],
+        ))
+
+    K = len(dfs)
+    ens = dict(
+        q=float(q), seed_tag="ensemble", n_seeds=K, n=int(np.sum(ns)),
+        tmax=float(np.max([p["tmax"] for p in per_seed])),
+        E2D=float(np.sum(w * np.array([p["E2D"] for p in per_seed]))),
+        d3_over_inj=float(np.sum(w * np.array([p["d3_over_inj"] for p in per_seed]))),
+        dtot_over_inj=float(np.sum(w * np.array([p["dtot_over_inj"] for p in per_seed]))),
+        max_v2_over_A2=float(np.sum(w * np.array([p.get("max_v2_over_A2", np.nan) for p in per_seed]))),
+        tau=float(np.sum(w * np.array([p["tau"] for p in per_seed]))),
+    )
+    for key in ["E3D", "A1", "A2", "f2"]:
+        vals = np.array([p[key] for p in per_seed], dtype=float)
+        ses = np.array([p[key + "_se"] for p in per_seed], dtype=float)
+        mean = float(np.sum(w * vals))
+        se_w = float(np.sqrt(np.sum((w * ses) ** 2)))
+        if K >= 2:
+            se_b = float(np.sqrt(np.sum(w * (vals - mean) ** 2) / (K - 1.0)))
+            se_c = max(se_w, se_b)
+        else:
+            se_b = np.nan
+            se_c = se_w
+        ens[key] = mean
+        ens[key + "_se"] = se_c
+        if key == "E3D":
+            ens["E3D_se_within"] = se_w
+            ens["E3D_se_between"] = se_b
+    h1_ens = float(np.sum(w * np.array(h1s)))
+    h2_ens = float(np.sum(w * np.array(h2s)))
+    ens["drift"] = abs(h2_ens - h1_ens) / max(abs(ens["E3D"]), 1e-30)
+    seed_rows.append(ens)
+    return ens, seed_rows
 
 
 def fit_all_axes(rdf, x_col, sign_x, label, H_factor=np.pi, is_Re=False):
@@ -105,9 +169,33 @@ def fit_all_axes(rdf, x_col, sign_x, label, H_factor=np.pi, is_Re=False):
     return rows, tf
 
 
+def compute_loo_and_windows(rdf, x_col, label, H_factor=np.pi, is_Re=False):
+    """Compute complete leave-one-out and contiguous fit-window sensitivity table."""
+    out = []
+    subsets = [("ALL", "full", rdf)]
+    for i in range(len(rdf)):
+        val = rdf.iloc[i]["nu" if is_Re else x_col]
+        tag = f"drop_nu={val:.5f}" if is_Re else f"drop_q={int(round(val))}"
+        subsets.append((tag, "loo", rdf.drop(rdf.index[i])))
+    if not is_Re and len(rdf) >= 7:
+        subsets.append(("q<=46", "window", rdf[rdf[x_col] <= 46]))
+        subsets.append(("q>=42", "window", rdf[rdf[x_col] >= 42]))
+        subsets.append(("38<=q<=47", "window", rdf[(rdf[x_col] >= 38) & (rdf[x_col] <= 47)]))
+    for sub_name, kind, sub_df in subsets:
+        if len(sub_df) < 4:
+            continue
+        fr, _ = fit_all_axes(sub_df, x_col, +1.0 if is_Re else -1.0, label, H_factor=H_factor, is_Re=is_Re)
+        for row in fr:
+            row["subset"] = sub_name
+            row["kind"] = kind
+            out.append(row)
+    return out
+
+
 def main():
     fit_rows = []
     tf_rows = []
+    loo_rows = []
     raw_sets = {}
 
     # 1. shared_fs homogeneous (N=256, kf=16, Re_k=15, alpha=0.35)
@@ -124,12 +212,13 @@ def main():
     raw_sets["shared_fs"] = df_sh
     fr, tf = fit_all_axes(df_sh, "q", -1.0, "shared_fs_L16_N256", H_factor=np.pi)
     fit_rows += fr; tf_rows.append(tf)
+    loo_rows += compute_loo_and_windows(df_sh, "q", "shared_fs_L16_N256", H_factor=np.pi)
     # Also seed-A only
     df_shA = df_sh[df_sh.q.isin([32, 38, 42, 45, 47])]
     fr, _ = fit_all_axes(df_shA, "q", -1.0, "shared_fs_seedA_only", H_factor=np.pi)
     fit_rows += fr
 
-    # 2. Exact nonlinear freeslip varQ (N=256, kf=16, Re_k=15, alpha=0.35)
+    # 2a. Original single-seed exact nonlinear freeslip varQ (N=256, kf=16, Re_k=15, alpha=0.35)
     fs_pts = []
     for q in [32, 38, 42, 44, 45, 46, 47, 48]:
         df = load_series(os.path.join(DATA, f"t1b_fs_q{q}.csv"), tmin=15.0)
@@ -142,6 +231,41 @@ def main():
     fit_rows += fr; tf_rows.append(tf)
     fr, _ = fit_all_axes(df_fs[df_fs.q <= 47], "q", -1.0, "fs_varQ_q_le_47", H_factor=np.pi)
     fit_rows += fr
+    fr, _ = fit_all_axes(df_fs[df_fs.q != 47], "q", -1.0, "fs_varQ_orig_drop_q47", H_factor=np.pi)
+    fit_rows += fr
+    fr, _ = fit_all_axes(df_fs[df_fs.q >= 38], "q", -1.0, "fs_varQ_orig_drop_q32", H_factor=np.pi)
+    fit_rows += fr
+    loo_rows += compute_loo_and_windows(df_fs, "q", "fs_varQ_orig_L16_N256", H_factor=np.pi)
+
+    # 2b. Extended multi-seed exact nonlinear freeslip varQ (3 seeds at q=45,46,47,48; T_tot=205 each)
+    fs_ms_pts = []
+    ms_diag_rows = []
+    for q in [32, 38, 42, 44, 45, 46, 47, 48]:
+        dfs = [load_series(os.path.join(DATA, f"t1b_fs_q{q}.csv"), tmin=15.0)]
+        tags = ["s1_orig"]
+        seeds = [200 + q]
+        for s_idx in [2, 3, 4]:
+            fp = os.path.join(DATA, f"t1b_fs_q{q}_s{s_idx}.csv")
+            if os.path.exists(fp):
+                dfs.append(load_series(fp, tmin=15.0))
+                tags.append(f"s{s_idx}")
+                seeds.append(200 + q + 1000 * (s_idx - 1))
+        ens, srows = summarize_multiseed_point(dfs, tags, seeds, q)
+        fs_ms_pts.append(ens)
+        ms_diag_rows += srows
+    df_fs_ms = pd.DataFrame(fs_ms_pts).sort_values("q")
+    raw_sets["fs_varQ_multiseed"] = df_fs_ms
+    pd.DataFrame(ms_diag_rows).to_csv(os.path.join(OUT, "table_fs_multiseed.csv"), index=False)
+
+    fr, tf = fit_all_axes(df_fs_ms, "q", -1.0, "fs_varQ_multiseed_L16_N256", H_factor=np.pi)
+    fit_rows += fr; tf_rows.append(tf)
+    fr, _ = fit_all_axes(df_fs_ms[df_fs_ms.q <= 47], "q", -1.0, "fs_varQ_multiseed_q_le_47", H_factor=np.pi)
+    fit_rows += fr
+    fr, _ = fit_all_axes(df_fs_ms[df_fs_ms.q != 47], "q", -1.0, "fs_varQ_multiseed_drop_q47", H_factor=np.pi)
+    fit_rows += fr
+    fr, _ = fit_all_axes(df_fs_ms[df_fs_ms.q >= 38], "q", -1.0, "fs_varQ_multiseed_drop_q32", H_factor=np.pi)
+    fit_rows += fr
+    loo_rows += compute_loo_and_windows(df_fs_ms, "q", "fs_varQ_multiseed_L16_N256", H_factor=np.pi)
 
     # 3. Exact nonlinear periodic O(2) varQ (N=256, kf=16, Re_k=15, alpha=0.35)
     per_pts = []
@@ -170,6 +294,7 @@ def main():
     fit_rows += fr; tf_rows.append(tf)
     fr, _ = fit_all_axes(df_vr[df_vr.Re_k <= 19.0], "Re_k", +1.0, "fs_varRe_4nearest", is_Re=True)
     fit_rows += fr
+    loo_rows += compute_loo_and_windows(df_vr, "Re_k", "fs_varRe_q44_N256", is_Re=True)
 
     # 5. Lambda=8 freeslip varQ (N=128, kf=8, Re_k=15, alpha=0.22049)
     l8_pts = []
@@ -217,8 +342,11 @@ def main():
             fr, tf = fit_all_axes(df_cnd, "q", -1.0, "shared_fs_condensate_a005", H_factor=np.pi)
             fit_rows += fr; tf_rows.append(tf)
 
-    # Save fluid fits & threshold-free table
-    pd.DataFrame(fit_rows).to_csv(os.path.join(OUT, "table_fluid_fits.csv"), index=False)
+    # Save fluid fits, LOO table & threshold-free table
+    df_f = pd.DataFrame(fit_rows)
+    df_loo = pd.DataFrame(loo_rows)
+    df_f.to_csv(os.path.join(OUT, "table_fluid_fits.csv"), index=False)
+    df_loo.to_csv(os.path.join(OUT, "table_loo_fits.csv"), index=False)
     pd.DataFrame(tf_rows).to_csv(os.path.join(OUT, "table_threshold_free.csv"), index=False)
 
     # Save convergence table at q=42
@@ -303,85 +431,110 @@ def main():
     df_sp.to_csv(os.path.join(OUT, "table_spde_fits.csv"), index=False)
 
     # ---- Figure 1: Thin-layer fluid scaling ----
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.0), dpi=150)
+    fig, axes = plt.subplots(2, 2, figsize=(11.8, 9.2), dpi=150)
 
-    # (a) A2 = 2 E3D vs normalized control parameter mu
+    # (a) A2 = 2 E3D vs normalized linear viscous-damping control parameter
     ax = axes[0, 0]
-    df_f = pd.DataFrame(fit_rows)
-    def plot_curve(dfp, xcol, xc, sgn, lab, fmt, col, is_Re=False):
-        if is_Re:
-            d = sgn * (dfp[xcol].values - xc) / xc
-        else:
-            d = sgn * (dfp[xcol].values**2 - xc**2) / xc**2
+    def plot_curve_q2(dfp, xc, lab, fmt, col):
+        d = (xc**2 - dfp["q"].values**2) / (xc**2)
         ok = d > 0
         ax.errorbar(d[ok], dfp.A2.values[ok], yerr=dfp.A2_se.values[ok], fmt=fmt, color=col, capsize=2, label=lab, ms=5)
 
-    for key, col, fmt, lab in [
-        ("shared_fs", "C0", "o-", "shared_fs (cubic, L=16)"),
-        ("fs_varQ",   "C1", "s-", "FS exact NS varQ (L=16)"),
-        ("per_varQ",  "C2", "^-", "PER O(2) varQ (L=16)"),
-        ("fs_L8",     "C4", "v:", "FS exact NS varQ (L=8)"),
+    for key, ds_name, col, fmt, lab in [
+        ("shared_fs",         "shared_fs_L16_N256",         "C0", "o-", "shared_fs (cubic, L=16)"),
+        ("fs_varQ_multiseed", "fs_varQ_multiseed_L16_N256", "C1", "s-", "FS varQ ext (L=16)"),
+        ("per_varQ",          "per_O2_varQ_L16_N256",       "C2", "^-", "PER O(2) varQ (L=16)"),
+        ("fs_L8",             "fs_varQ_L8_N128",            "C4", "v:", "FS varQ (L=8)"),
     ]:
         if key not in raw_sets:
             continue
-        sub = df_f[(df_f.dataset == (
-            "shared_fs_L16_N256" if key=="shared_fs" else
-            "fs_varQ_L16_N256" if key=="fs_varQ" else
-            "per_O2_varQ_L16_N256" if key=="per_varQ" else "fs_varQ_L8_N128"
-        )) & (df_f.axis == "q2")].iloc[0]
-        plot_curve(raw_sets[key], "q", sub.xc, -1.0, f"{lab}: $\\beta_2$={sub.b2:.2f}", fmt, col)
-    sub_vr = df_f[df_f.dataset == "fs_varRe_q44_N256"].iloc[0]
-    plot_curve(raw_sets["fs_varRe"], "Re_k", sub_vr.xc, +1.0, f"FS varRe (q=44): $\\beta_2$={sub_vr.b2:.2f}", "D--", "C3", is_Re=True)
+        sub = df_f[(df_f.dataset == ds_name) & (df_f.axis == "q2")].iloc[0]
+        plot_curve_q2(raw_sets[key], sub.xc, f"{lab}: $\\beta_2$={sub.b2:.2f}", fmt, col)
+
+    # Plot fs_varRe on exact linear viscous-damping axis (nu_c - nu)/nu_c
+    sub_vr_nu = df_f[(df_f.dataset == "fs_varRe_q44_N256") & (df_f.axis == "nu")].iloc[0]
+    nu_c = 1.0 / (16.0 ** (4.0 / 3.0) * sub_vr_nu.xc)
+    d_nu = (nu_c - raw_sets["fs_varRe"]["nu"].values) / nu_c
+    ax.errorbar(d_nu[d_nu > 0], raw_sets["fs_varRe"].A2.values[d_nu > 0],
+                yerr=raw_sets["fs_varRe"].A2_se.values[d_nu > 0],
+                fmt="D--", color="C3", capsize=2, ms=5,
+                label=f"FS varRe ($\\nu_c-\\nu$, q=44): $\\beta_2$={sub_vr_nu.b2:.2f}")
+
     xd = np.geomspace(0.025, 0.5, 40)
     ax.plot(xd, 0.08 * (xd / 0.2)**1.0, "k:", lw=1, label="MF $\\beta_2=1.0$")
     ax.plot(xd, 0.08 * (xd / 0.2)**1.7, "k--", lw=1, label="2D white MN $\\beta_2=1.70$")
     ax.set_xscale("log"); ax.set_yscale("log")
-    ax.set_xlabel(r"$\mu = (q_c^2 - q^2)/q_c^2$ or $(Re_k - Re_c)/Re_c$")
+    ax.set_xlabel(r"Linear damping distance $\mu = (q_c^2 - q^2)/q_c^2$ or $(\nu_c - \nu)/\nu_c$")
     ax.set_ylabel(r"$A_2 = 2 E_{3D}$")
-    ax.set_title(r"(a) Order parameter $2E_{3D}$ vs linear control parameter")
+    ax.set_title(r"(a) Order parameter $2E_{3D}$ on linear viscous-damping axes")
     ax.legend(fontsize=7, loc="lower right"); ax.grid(alpha=0.25, which="both")
 
     # (b) Threshold-free A2 and A1 vs f2
     ax = axes[0, 1]
     for key, col, mk, lab in [
-        ("shared_fs", "C0", "o", "shared_fs"),
-        ("fs_varQ",   "C1", "s", "FS varQ"),
-        ("fs_varRe",  "C3", "D", "FS varRe"),
-        ("per_varQ",  "C2", "^", "PER O(2)"),
-        ("fs_L8",     "C4", "v", "FS L=8"),
+        ("shared_fs",         "C0", "o", "shared_fs"),
+        ("fs_varQ_multiseed", "C1", "s", "FS varQ (ext)"),
+        ("fs_varRe",          "C3", "D", "FS varRe"),
+        ("per_varQ",          "C2", "^", "PER O(2)"),
+        ("fs_L8",             "C4", "v", "FS L=8"),
     ]:
         if key not in raw_sets:
             continue
         dp = raw_sets[key]
         ax.loglog(dp.f2, dp.A2, mk, color=col, ms=5.5, label=f"{lab} ($A_2$)")
         ax.loglog(dp.f2, dp.A1, mk, color=col, ms=4, mfc="none")
-    fx = np.geomspace(0.012, 0.28, 30)
+    fx = np.geomspace(0.011, 0.28, 30)
     ax.loglog(fx, 0.5 * (fx / 0.1)**1.75, "k--", lw=1, label=r"$A_2 \propto f_2^{1.75}$")
     ax.loglog(fx, 0.08 * (fx / 0.1)**1.15, "k:", lw=1, label=r"$A_1 \propto f_2^{1.15}$")
+    tf_ms = [r["b2_over_b1_tf"] for r in tf_rows if r["dataset"] in (
+        "shared_fs_L16_N256", "fs_varQ_multiseed_L16_N256", "per_O2_varQ_L16_N256", "fs_varRe_q44_N256")]
     ax.set_xlabel(r"Active-area participation ratio $f_2 = \langle v^2\rangle^2/\langle v^4\rangle$")
     ax.set_ylabel(r"$A_1$ (open), $A_2 = 2E_{3D}$ (filled)")
-    ax.set_title(r"(b) Threshold-free collapse ($\Lambda=16$: $\beta_2/\beta_1 = 1.51$–$1.58$)")
+    ax.set_title(rf"(b) Threshold-free collapse ($\Lambda=16$: $\beta_2/\beta_1 = {min(tf_ms):.2f}$–${max(tf_ms):.2f}$)")
     ax.legend(fontsize=7, loc="lower right"); ax.grid(alpha=0.25, which="both")
 
-    # (c) Control-parameter axis bias (H vs q vs q^2)
+    # (c) Control-axis bias & leave-one-out range across suites (including varRe)
     ax = axes[1, 0]
-    ds_show = [("shared_fs_L16_N256", "shared_fs\n(L=16)"),
-               ("fs_varQ_L16_N256", "FS varQ\n(L=16)"),
-               ("fs_varQ_q_le_47", "FS q<=47\n(L=16)"),
-               ("per_O2_varQ_L16_N256", "PER O(2)\n(L=16)"),
-               ("fs_varQ_L8_N128", "FS varQ\n(L=8)")]
-    xp = np.arange(len(ds_show))
+    ds_q = [("shared_fs_L16_N256",         "shared_fs\n(L=16)"),
+            ("fs_varQ_L16_N256",           "FS orig\n(1-seed)"),
+            ("fs_varQ_multiseed_L16_N256", "FS ext\n(3-4 seed)"),
+            ("per_O2_varQ_L16_N256",       "PER O(2)\n(L=16)"),
+            ("fs_varQ_L8_N128",            "FS varQ\n(L=8)")]
+    xp = np.arange(len(ds_q) + 1)
     w = 0.25
-    for k, (axn, col, lab) in enumerate([("H", "C2", r"$H - H_c$"), ("q", "C0", r"$q_c - q$"), ("q2", "C1", r"$q_c^2 - q^2$")]):
-        vals = [df_f[(df_f.dataset==d)&(df_f.axis==axn)].b2.values[0] for d,_ in ds_show]
-        errs = [df_f[(df_f.dataset==d)&(df_f.axis==axn)].b2_se.values[0] for d,_ in ds_show]
-        ax.bar(xp + (k-1)*w, vals, width=w, yerr=errs, color=col, capsize=2, label=lab, alpha=0.88)
+    for k, (axn, col, lab) in enumerate([("H", "C2", r"$H - H_c$ / $Re_k - Re_c$"),
+                                         ("q", "C0", r"$q_c - q$"),
+                                         ("q2", "C1", r"$q_c^2 - q^2$ / $\nu_c - \nu$")]):
+        vals = [df_f[(df_f.dataset == d) & (df_f.axis == axn)].b2.values[0] for d, _ in ds_q]
+        errs = [df_f[(df_f.dataset == d) & (df_f.axis == axn)].b2_se.values[0] for d, _ in ds_q]
+        ax.bar(xp[:-1] + (k - 1) * w, vals, width=w, yerr=errs, color=col, capsize=2, label=lab, alpha=0.88)
+    # Add fs_varRe (Re_k in green/left slot, nu in orange/right slot)
+    vr_re = df_f[(df_f.dataset == "fs_varRe_q44_N256") & (df_f.axis == "Re_k")].iloc[0]
+    vr_nu = df_f[(df_f.dataset == "fs_varRe_q44_N256") & (df_f.axis == "nu")].iloc[0]
+    ax.bar(xp[-1] - 0.5 * w, vr_re.b2, width=w, yerr=vr_re.b2_se, color="C2", capsize=2, alpha=0.88)
+    ax.bar(xp[-1] + 0.5 * w, vr_nu.b2, width=w, yerr=vr_nu.b2_se, color="C1", capsize=2, alpha=0.88)
+    # Overlay full LOO min-max ranges on linear viscous-damping axis
+    loo_specs = [
+        (0, "shared_fs_L16_N256", "q2", +w),
+        (1, "fs_varQ_orig_L16_N256", "q2", +w),
+        (2, "fs_varQ_multiseed_L16_N256", "q2", +w),
+        (5, "fs_varRe_q44_N256", "nu", +0.5 * w),
+    ]
+    for idx_b, lds, lax, dx in loo_specs:
+        sub_l = df_loo[(df_loo.dataset == lds) & (df_loo.axis == lax) & (df_loo.kind.isin(["full", "loo"]))]
+        if len(sub_l):
+            lo, hi = sub_l.b2.min(), sub_l.b2.max()
+            ax.plot([idx_b + dx, idx_b + dx], [lo, hi], color="k", lw=2.0,
+                    label="LOO range (linear axis)" if idx_b == 0 else None)
+            ax.plot([idx_b + dx - 0.06, idx_b + dx + 0.06], [lo, lo], color="k", lw=1.6)
+            ax.plot([idx_b + dx - 0.06, idx_b + dx + 0.06], [hi, hi], color="k", lw=1.6)
     ax.axhline(1.70, color="k", ls="--", lw=1, label=r"2D white MN $\beta_2=1.70$")
     ax.axhline(1.00, color="k", ls=":", lw=1, label=r"MF / 0D $\beta_2=1.0$")
-    ax.set_xticks(xp); ax.set_xticklabels([l for _, l in ds_show], fontsize=8)
+    ax.set_xticks(xp)
+    ax.set_xticklabels([l for _, l in ds_q] + ["FS varRe\n(q=44)"], fontsize=7.5)
     ax.set_ylabel(r"Fitted $\beta_2$")
-    ax.set_title(r"(c) Apparent $\beta_2$ shift across control variable ($H, q, q^2$)")
-    ax.legend(fontsize=7, ncol=2, loc="upper left"); ax.grid(alpha=0.25, axis="y")
+    ax.set_title(r"(c) Apparent $\beta_2$: control-axis bias & LOO ranges")
+    ax.legend(fontsize=6.5, ncol=2, loc="upper left"); ax.grid(alpha=0.25, axis="y")
 
     # (d) Snapshot of sparse localized 3D patch at q=48 (max/mean = 752)
     ax = axes[1, 1]
@@ -391,7 +544,7 @@ def main():
         arr_n = np.log10(np.maximum(arr / np.mean(arr), 1e-3))
         im = ax.imshow(arr_n, origin="lower", cmap="inferno", vmin=-2.0, vmax=2.8)
         plt.colorbar(im, ax=ax, label=r"$\log_{10}(|\mathbf{v}|^2 / \langle |\mathbf{v}|^2 \rangle)$")
-        ax.set_title(rf"(d) Free-slip $q=48$: $f_2=0.012$, max/mean={arr.max()/arr.mean():.0f}")
+        ax.set_title(rf"(d) Free-slip $q=48$ (seed 1): $f_2=0.012$, max/mean={arr.max()/arr.mean():.0f}")
         ax.set_xlabel("x (grid)"); ax.set_ylabel("y (grid)")
 
     plt.tight_layout()
@@ -446,7 +599,6 @@ def main():
     # (c) Tier 3 SPDE white-noise coupling crossover g = sigma^2 / D
     ax = axes[1, 0]
     sw = df_sp[(df_sp.rho == 0.0) & (df_sp.tau_c == 0.0) & (df_sp.ncomp == 1)].sort_values("g")
-    # Keep distinct g values cleanly (prefer L=128 or smaller dt where duplicates exist)
     sw_plot = sw[sw.label.isin(["white_sig1.5_L128", "white_sig2.5_L128", "white_sig3.0_L64", "white_sig4.0_dt01", "white_sig3_D0.2", "white_sig4_D0.2"])]
     ax.errorbar(sw_plot.g, sw_plot.b1, yerr=sw_plot.b1_se, fmt="o-", color="C0", capsize=3, label=r"$\beta_1$ ($\mathbb{Z}_2$)")
     ax.errorbar(sw_plot.g, sw_plot.b2, yerr=sw_plot.b2_se, fmt="s-", color="C1", capsize=3, label=r"$\beta_2$ ($\mathbb{Z}_2$)")
@@ -481,6 +633,8 @@ def main():
 
     summary = dict(
         fluid_fits=fit_rows,
+        loo_and_window_fits=loo_rows,
+        fs_multiseed_diagnostics=ms_diag_rows,
         threshold_free=tf_rows,
         convergence=conv_rows,
         tier2_3d=t2_rows,
@@ -489,7 +643,7 @@ def main():
     with open(os.path.join(OUT, "summary_metrics.json"), "w") as f:
         json.dump(summary, f, indent=2)
     print("=== build_results.py COMPLETE ===")
-    print(pd.DataFrame(fit_rows).to_string(index=False))
+    print(df_f.to_string(index=False))
     print("\n=== THRESHOLD-FREE ===")
     print(pd.DataFrame(tf_rows).to_string(index=False))
 

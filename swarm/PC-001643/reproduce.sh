@@ -2,7 +2,7 @@
 set -euo pipefail
 # reproduce.sh — Compile solvers, run unit/conservation tests, and regenerate
 # all PC-001643 summary tables, JSON metrics, and figures from included CSV/bin data.
-# Single-core execution (~45 s total).
+# Single-core execution (~2.5 min total).
 
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
