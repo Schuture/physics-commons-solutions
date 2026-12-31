@@ -33,7 +33,7 @@ python3 "$CODE/part2_slit_confinement.py"
 "$BIN" slit gc    80  50  10.0        5.0  4.0 -5.458 2000 8000 301 "$DATA/mc_slit_gc_L10_D5"
 "$BIN" slit gc    116 86  10.0        8.0  4.0 -5.458 2000 8000 302 "$DATA/mc_slit_gc_L10_D8"
 "$BIN" slit gc    188 158 10.0        14.0 4.0 -5.458 2000 8000 303 "$DATA/mc_slit_gc_L10_D14"
-# Canonical trapped-salt runs (N/A = 2.240 at D=8 [21.7% vs GC MC], N/A = 1.620 at D=5 [20.4% vs GC MC])
+# Canonical trapped-salt runs (N/A = 2.240 at D=8 [21.7% vs GC MC], N/A = 1.620 at D=5 [20.4% vs GC MC], relative to D0=14a)
 "$BIN" slit canon 127 97  10.0        8.0  4.0  0.0   2000 8000 304 "$DATA/mc_slit_trap15_L10_D8"
 "$BIN" slit canon 96  66  10.0        5.0  4.0  0.0   2000 8000 305 "$DATA/mc_slit_trap15_L10_D5"
 "$BIN" slit gc    160 100 14.14213562 5.0  4.0 -5.458 1500 5000 306 "$DATA/mc_slit_gc_L14_D5"

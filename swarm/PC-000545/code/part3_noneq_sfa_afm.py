@@ -146,7 +146,9 @@ def squeeze_force_confinement_viscosity(D_arr_nm, R_m, eta0_Pas, v_ms,
 #          This model is strongly sensitive to the assumed delta_b: delta_b = 0.5 nm gives 4.65 nm
 #          at 3.0 nm/s (outside Cross et al.'s 4.0 +/- 0.5 nm) and 2.07 nm at 0.6 nm/s; sweeping
 #          delta_b over [0.25, 1.0] nm spans 3.25-6.69 nm (3.0 nm/s) and 1.54-2.85 nm (0.6 nm/s),
-#          with no single fixed delta_b simultaneously falling inside both reported intervals.
+#          with no single fixed delta_b simultaneously falling inside both reported intervals on
+#          the standard dD = 0.25 nm grid (and only a narrow 0.027 nm sliver [0.437, 0.464] nm
+#          clipping opposite outer edges on a fine dD = 0.02 nm grid).
 #      (3) Stepwise SFA cantilever relaxation ([C2mim][NTf2], R = 15 mm, eta = 37 mPa.s, K = 200 N/m):
 #          With b = 5 nm, tau_cant(D) = 6*pi*eta_0*R^2/(K*(D-b)) = 52-157 s at D = 20-10 nm,
 #          generating strong dwell-time/velocity dependence. Pure Newtonian drag reverses sign on

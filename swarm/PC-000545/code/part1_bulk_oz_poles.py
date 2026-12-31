@@ -878,7 +878,7 @@ def main():
     results["reference_profiles"] = refs
 
     # -------------------------------------------------------------------------
-    # E. Explicit Summary Bounds by Regime (Full 79 Points vs Concentrated a/lD >= 2.5)
+    # E. Explicit Summary Bounds by Regime (Full 80 Points vs Concentrated a/lD >= 2.5)
     # -------------------------------------------------------------------------
     asym_11 = [r for r in asym_scan if r["type"] == "1:1_asym"]
     multi_31 = [r for r in asym_scan if r["type"] == "3:1_multivalent"]

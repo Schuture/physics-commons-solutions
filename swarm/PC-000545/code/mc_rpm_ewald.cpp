@@ -727,6 +727,7 @@ struct SlitMC {
 };
 
 static void run_bulk(int argc, char** argv) {
+    (void)argc;
     // Args: bulk N rho_star gamma_B eq_sweeps prod_sweeps sample_every seed out_prefix
     int N = std::atoi(argv[2]);
     double rho_star = std::atof(argv[3]);
@@ -891,6 +892,7 @@ static void run_bulk(int argc, char** argv) {
 }
 
 static void run_slit(int argc, char** argv) {
+    (void)argc;
     // Args: slit mode(canon|gc) Np Nm Lxy D gamma_B beta_mu_pair eq_sweeps prod_sweeps seed out_prefix
     std::string mode = argv[2];
     int Np = std::atoi(argv[3]);
