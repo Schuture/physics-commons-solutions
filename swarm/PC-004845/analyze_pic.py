@@ -150,31 +150,51 @@ def bilinear_sample(F, x, z, dx, dz, Lx, Lz):
             + (1-ax)*az*F[i0, j1] + ax*az*F[i1, j1])
 
 
-def prepare_fields(snap, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=0.0):
+def prepare_fields(snap, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=0.0,
+                   noise_order="after"):
+    """
+    Smooth and optionally add synthetic independent per-cell Gaussian noise to
+    snapshot fields, then compute derived EDR diagnostics.
+
+    noise_order:
+      - 'after' (default): smooth clean fields by Gaussian width sigma_de first,
+        then add independent per-cell Gaussian noise (unfiltered cell-scale noise).
+      - 'before': add independent per-cell Gaussian noise to raw snapshot grids
+        first, then apply 2D Gaussian smoothing of width sigma_de.
+    """
+    if noise_order not in ("after", "before"):
+        raise ValueError(f"Unknown noise_order: {noise_order}")
     m = snap['meta']
     dx, dz = m['dx'], m['dz']
+    p_ref = float(np.median(snap['Pexx'] + snap['Peyy'] + snap['Pezz']) / 3.0)
     f = {}
     for k in ['Ex','Ey','Ez','Bx','By','Bz',
               'ne','uex','uey','uez','Pexx','Peyy','Pezz','Pexy','Pexz','Peyz',
               'ni','uix','uiy','uiz']:
-        arr = smooth_field(snap[k], sigma_de, dx, dz)
-        if noise_frac > 0.0 and rng is not None:
-            # Realistic MMS-like noise scaled to local typical amplitude
+        def _add_noise(a):
+            if noise_frac <= 0.0 or rng is None:
+                return a
+            # Independent per-cell Gaussian noise scaled to characteristic plasma amplitudes
             if k in ('Ex','Ey','Ez'):
                 amp = noise_frac * 0.2 * m['B0'] * m['vA0']
-                arr = arr + rng.normal(0.0, amp, arr.shape)
+                return a + rng.normal(0.0, amp, a.shape)
             elif k in ('Bx','By','Bz'):
                 amp = noise_frac * 0.02 * m['B0']
-                arr = arr + rng.normal(0.0, amp, arr.shape)
+                return a + rng.normal(0.0, amp, a.shape)
             elif k in ('uex','uey','uez'):
                 amp = noise_frac * 0.5 * m['vA0']
-                arr = arr + rng.normal(0.0, amp, arr.shape)
+                return a + rng.normal(0.0, amp, a.shape)
             elif k in ('uix','uiy','uiz'):
                 amp = noise_frac * 0.1 * m['vA0']
-                arr = arr + rng.normal(0.0, amp, arr.shape)
+                return a + rng.normal(0.0, amp, a.shape)
             elif k.startswith('Pe'):
-                p_ref = np.median(snap['Pexx'] + snap['Peyy'] + snap['Pezz']) / 3.0
-                arr = arr + rng.normal(0.0, noise_frac * 0.05 * p_ref, arr.shape)
+                return a + rng.normal(0.0, noise_frac * 0.05 * p_ref, a.shape)
+            return a
+
+        if noise_order == "before":
+            arr = smooth_field(_add_noise(snap[k].copy()), sigma_de, dx, dz)
+        else:
+            arr = _add_noise(smooth_field(snap[k], sigma_de, dx, dz))
         f[k] = arr
 
     # Derived fields in exact simulation frame (x=L, y=M, z=N)
@@ -794,5 +814,34 @@ def roc_summary(rows, metrics, n_boot=300, seed=0):
     return res
 
 
+def unit_test_noise_order():
+    """Verify prepare_fields noise_order ('after' vs 'before') RMS behavior and zero-noise identity."""
+    nx, nz1 = 64, 65
+    snap = {k: np.zeros((nx, nz1), dtype=np.float64) for k in [
+        'Ex','Ey','Ez','Bx','By','Bz',
+        'ne','uex','uey','uez','Pexx','Peyy','Pezz','Pexy','Pexz','Peyz',
+        'ni','uix','uiy','uiz'
+    ]}
+    snap['Bx'][:] = 1.0
+    snap['ne'][:] = 1.0
+    snap['ni'][:] = 1.0
+    snap['Pexx'][:] = snap['Peyy'][:] = snap['Pezz'][:] = 0.2
+    snap['meta'] = dict(nx=nx, nz1=nz1, ppc=64, dx=0.5, dz=0.5, Lx=32.0, Lz=32.0,
+                        t_wpe=0.0, t_ci=0.0, B0=1.0, vA0=0.2, d_i=5.0,
+                        mi=25.0, wpe_wce=1.5, bg_ratio=4.0)
+    f0_a = prepare_fields(snap, sigma_de=1.0, noise_frac=0.0, rng=np.random.default_rng(1), noise_order='after')
+    f0_b = prepare_fields(snap, sigma_de=1.0, noise_frac=0.0, rng=np.random.default_rng(1), noise_order='before')
+    assert np.max(np.abs(f0_a['Ey'] - f0_b['Ey'])) == 0.0
+    f_a = prepare_fields(snap, sigma_de=1.0, noise_frac=1.0, rng=np.random.default_rng(42), noise_order='after')
+    f_b = prepare_fields(snap, sigma_de=1.0, noise_frac=1.0, rng=np.random.default_rng(42), noise_order='before')
+    amp = 0.2 * 1.0 * 0.2
+    rms_a = float(np.std(f_a['Ey']))
+    rms_b = float(np.std(f_b['Ey'][:, 8:-8]))  # interior away from nearest-z boundary
+    assert abs(rms_a / amp - 1.0) < 0.05, f"Unfiltered RMS mismatch: {rms_a/amp}"
+    assert abs(rms_b / amp - 0.1411) < 0.03, f"Pre-filtered 1.0 d_e RMS mismatch: {rms_b/amp}"
+    print(f"[unit_test] prepare_fields noise_order ('after'={rms_a/amp:.3f}x, 'before'={rms_b/amp:.3f}x at sigma=1 d_e) PASS")
+
+
 if __name__ == '__main__':
     unit_test_agyrotropy()
+    unit_test_noise_order()

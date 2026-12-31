@@ -51,7 +51,7 @@ def main():
     axes[0].set_ylabel('AUROC', fontsize=11)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='lower center', ncol=4, fontsize=8.3, framealpha=0.95, bbox_to_anchor=(0.5, 0.01))
-    fig.suptitle(r'PC-004845: EDR Detection vs. Guide Field (fixed unperturbed $\psi$-saddle box, same-$B_g$ eq+wave+shear+thin controls, $m_i/m_e=25$, $d_{\rm sc}=4\,d_e$, $\sigma=0.5\,d_e$)', fontsize=10.2)
+    fig.suptitle(r'PC-004845: Peak-$E_R$ EDR Detection vs. Guide Field (fixed $\psi$-saddle box, same-$B_g$ controls, $m_i/m_e=25$, $d_{\rm sc}=4\,d_e$, $\sigma=0.5\,d_e$; see Fig. 5 for time sweep)', fontsize=9.8)
     fig.tight_layout(rect=[0, 0.11, 1, 0.94])
     fig.savefig(os.path.join(base, 'fig1_auroc_vs_bg.png'), dpi=160)
     plt.close(fig)
@@ -74,7 +74,7 @@ def main():
         (axes[0, 1], [(0, 'tilt_0deg'), (2, 'tilt_2deg'), (5, 'tilt_5deg'), (10, 'tilt_10deg'), (20, 'tilt_20deg')],
          r'LMN tilt $\sigma_\theta$ [deg]', r'(b) LMN Coordinate Tilt Error (fixed mask)'),
         (axes[1, 0], [(0.0, 'noise_0.0'), (0.5, 'noise_0.5'), (1.0, 'noise_1.0'), (2.0, 'noise_2.0')],
-         r'Synthetic noise level', r'(c) Measurement Noise (fixed mask, $\epsilon_B=0$)'),
+         r'Synthetic noise level', r'(c) Unfiltered Per-Cell Noise (after $\sigma=0.5\,d_e$, $\epsilon_B=0$)'),
         (axes[1, 1], [(0.0, 'sigma_0.0de'), (0.25, 'sigma_0.25de'), (0.5, 'sigma_0.5de'), (1.0, 'sigma_1.0de')],
          r'Gaussian smoothing $\sigma / d_e$', r'(d) Spatial Smoothing (fixed mask, $24\,d_e^2$)'),
     ]
@@ -174,7 +174,101 @@ def main():
     fig.tight_layout()
     fig.savefig(os.path.join(base, 'fig4_mms_crosscheck.png'), dpi=160)
     plt.close(fig)
-    print("Saved fig1..fig4 in", base)
+
+    # Figure 5: Snapshot-time dependence across all 4 force-free guide fields (matched same-Bg controls)
+    if 'time_sweep' in res and res['time_sweep']:
+        fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.6), sharey=True)
+        axes_flat = axes.ravel()
+        t_styles = [
+            ('sqQ', r'$\sqrt{Q}$', '#d62728', '-o', False),
+            ('Aphi', r'$A\emptyset_e$', '#ff7f0e', '--s', False),
+            ('De_pos', r'$D_e$', '#2ca02c', '-D', False),
+            ('mft_bidir', r'MFT bidir (raw)', '#1f77b4', '-P', False),
+            ('mft_div_ion_sc', r'MFT div$_{\rm ion}$ (raw)', '#9467bd', '--v', False),
+            ('mft_quad_sc', r'MFT quad (raw)', '#17becf', '-^', False),
+            ('mft_div_ion_sc', r'MFT div$_{\rm ion}$ ($\epsilon_B=0.05$)', '#000000', ':*', True),
+        ]
+        panels_t = [
+            ('ff_bg05', r'(a) Force-Free $B_g/B_0 = 0.5$'),
+            ('ff_bg1',  r'(b) Force-Free $B_g/B_0 = 1.0$'),
+            ('ff_bg2',  r'(c) Force-Free $B_g/B_0 = 2.0$'),
+            ('ff_bg4',  r'(d) Force-Free $B_g/B_0 = 4.0$'),
+        ]
+        for ax, (rname, ti) in zip(axes_flat, panels_t):
+            entries = [e for e in res['time_sweep'].get(rname, []) if e['t_ci'] >= 7.5]
+            if not entries:
+                continue
+            ts = [e['t_ci'] for e in entries]
+            ers = [e['meta']['E_R_Xpoint'] for e in entries]
+            t_pk = res['diagnostics'][rname]['t_ci_snap']
+            for key, lbl, col, fmt, use_reg in t_styles:
+                ys = [(e['roc_epsB05'] if use_reg else e['roc'])[key]['auroc'] for e in entries]
+                ax.plot(ts, ys, fmt, color=col, label=lbl, lw=1.7, ms=5.3)
+            ax.axvline(t_pk, color='black', ls=':', lw=1.1, alpha=0.65)
+            ax.axhline(0.5, color='gray', ls='--', lw=0.8, alpha=0.5)
+            ax2 = ax.twinx()
+            ax2.fill_between(ts, 0, ers, color='gray', alpha=0.14)
+            ax2.plot(ts, ers, color='gray', lw=1.0, ls='-.', alpha=0.7)
+            ax2.set_ylim(0.0, 0.14)
+            if rname in ('ff_bg1', 'ff_bg4'):
+                ax2.set_ylabel(r'Local $E_R / (B_0 v_{A0})$', fontsize=9, color='dimgray')
+            else:
+                ax2.set_yticklabels([])
+            ax2.tick_params(axis='y', labelsize=8, colors='dimgray')
+            ax.set_xlabel(r'Snapshot time $t\Omega_{ci}$ (dotted = peak $E_R$)', fontsize=9.8)
+            ax.set_title(ti, fontsize=10.5)
+            ax.set_ylim(0.15, 1.04)
+            ax.grid(alpha=0.25)
+        axes[0, 0].set_ylabel('AUROC (matched same-$B_g$ pool)', fontsize=10)
+        axes[1, 0].set_ylabel('AUROC (matched same-$B_g$ pool)', fontsize=10)
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc='lower center', ncol=4, fontsize=8.4, framealpha=0.95, bbox_to_anchor=(0.5, 0.01))
+        fig.suptitle(r'PC-004845: Snapshot-Time Dependence Across All Force-Free Guide Fields (fixed $\psi$-saddle mask, same-$B_g$ controls, $\sigma=0.5\,d_e$)', fontsize=10.8)
+        fig.tight_layout(rect=[0, 0.08, 1, 0.95])
+        fig.savefig(os.path.join(base, 'fig5_time_sweep.png'), dpi=160)
+        plt.close(fig)
+
+    # Figure 6: Filtered (before) vs unfiltered (after) per-cell noise on ff_bg4 at sigma=0.5 and 1.0 d_e
+    if 'noise_filtering' in res and 'ff_bg4' in res['noise_filtering']:
+        nf_data = res['noise_filtering']['ff_bg4']
+        fig, axes = plt.subplots(2, 2, figsize=(11.6, 7.6), sharey=True)
+        n_styles = [
+            ('sqQ', r'$\sqrt{Q}$', '#d62728', '-o'),
+            ('De_pos', r'$D_e$', '#2ca02c', '-D'),
+            ('mft_bidir', r'MFT bidir ($\epsilon_B=0$)', '#1f77b4', '-P'),
+            ('mft_div_ion_sc', r'MFT div$_{\rm ion}$ ($\epsilon_B=0$)', '#9467bd', '--v'),
+            ('mft_quad_sc', r'MFT quad ($\epsilon_B=0$)', '#17becf', '-^'),
+            ('mft_div_and_De', r'Joint MFT+$D_e$', '#000000', '-*'),
+        ]
+        n_vals = [0.0, 0.5, 1.0, 2.0]
+        panel_specs = [
+            (axes[0, 0], 0.5, 'roc_matched', r'(a) Matched $B_g=4$ Pool, $\sigma=0.5\,d_e$'),
+            (axes[0, 1], 1.0, 'roc_matched', r'(b) Matched $B_g=4$ Pool, $\sigma=1.0\,d_e$'),
+            (axes[1, 0], 0.5, 'roc_exhaust', r'(c) Exhaust-Only Negatives, $\sigma=0.5\,d_e$'),
+            (axes[1, 1], 1.0, 'roc_exhaust', r'(d) Exhaust-Only Negatives, $\sigma=1.0\,d_e$'),
+        ]
+        for ax, sg, rkey, ti in panel_specs:
+            for key, lbl, col, fmt in n_styles:
+                ys_bef = [nf_data[f'sig{sg}_before_epsB0.0_n{nf}'][rkey][key]['auroc'] for nf in n_vals]
+                ys_aft = [nf_data[f'sig{sg}_after_epsB0.0_n{nf}'][rkey][key]['auroc'] for nf in n_vals]
+                ax.plot(n_vals, ys_bef, fmt, color=col, lw=1.9, ms=5.8, label=lbl)
+                ax.plot(n_vals, ys_aft, marker=fmt[-1], color=col, lw=1.1, ms=4.2, alpha=0.45, ls=':')
+            ax.axhline(0.5, color='gray', ls='--', lw=0.8, alpha=0.6)
+            ax.set_xlabel('Synthetic per-cell noise level', fontsize=9.8)
+            ax.set_title(ti, fontsize=10.4)
+            ax.set_xticks(n_vals)
+            ax.set_ylim(0.15, 1.04)
+            ax.grid(alpha=0.25)
+        axes[0, 0].set_ylabel('AUROC', fontsize=10)
+        axes[1, 0].set_ylabel('AUROC', fontsize=10)
+        handles, labels = axes[0, 0].get_legend_handles_labels()
+        fig.legend(handles, labels, loc='lower center', ncol=3, fontsize=8.6, framealpha=0.95, bbox_to_anchor=(0.5, 0.01))
+        fig.suptitle(r'PC-004845: Noise Sensitivity at $B_g/B_0=4$ — Solid: Noise Added Before 2D Smoothing; Faint Dotted: Added After Smoothing (Unfiltered)', fontsize=10.3)
+        fig.tight_layout(rect=[0, 0.08, 1, 0.95])
+        fig.savefig(os.path.join(base, 'fig6_noise_filtering.png'), dpi=160)
+        plt.close(fig)
+
+    print("Saved figures in", base)
 
 
 if __name__ == '__main__':

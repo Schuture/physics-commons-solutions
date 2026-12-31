@@ -6,6 +6,7 @@ force-free current sheet: B = (B0*tanh(z/delta), Bg, 0), E = (0, dE_M, 0).
 """
 import json, math, os
 import numpy as np
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 
 def verify_all():
@@ -93,7 +94,7 @@ def verify_all():
     UL = EM * BN / bp2; UN = -EM * BL / bp2
     dx = 6.0 / 200.0
     div_num = np.gradient(UL, dx, axis=0) + np.gradient(UN, dx, axis=1)
-    div_ana = EM * (bL + bN) * (BL**2 - BN**2) / (BL**2 + BN**2)**2
+    div_ana = EM * (bL + bN) * (BL**2 - BN**2) / np.maximum((BL**2 + BN**2)**2, 1e-30)
     # Check away from origin (r > 0.5)
     ok = (xx**2 + zz**2) > 0.5**2
     rel_q = float(np.median(np.abs(div_num[ok] - div_ana[ok]) / (np.abs(div_ana[ok]) + 1e-6)))
@@ -126,6 +127,38 @@ def verify_all():
     exp_ratio = 20.0 / 120.0
     print(f"[analytic 5] 4-sc attenuation d_sc=20->120 d_e: ratio={ratio:.4f} vs 1/d_sc={exp_ratio:.4f}")
     out['separation_attenuation'] = sep_res
+
+    # 6. Exact 1D vs 2D discrete Gaussian white-noise RMS attenuation identity:
+    #    For independent per-cell Gaussian noise smoothed by separable Gaussian kernel g_k,
+    #    alpha_1D = sqrt(sum g_k^2) ~ (4*pi)^(-1/4) * sqrt(dx/sigma) and
+    #    alpha_2D = sum g_k^2 = alpha_1D^2 ~ (4*pi)^(-1/2) * (dx/sigma).
+    dx_grid = 0.5
+    rng = np.random.default_rng(2026)
+    w1 = rng.normal(0.0, 1.0, 200000)
+    w2 = rng.normal(0.0, 1.0, (512, 512))
+    noise_att = []
+    for sg in [0.25, 0.5, 1.0]:
+        s = sg / dx_grid
+        imp1 = np.zeros(101); imp1[50] = 1.0
+        g1 = gaussian_filter1d(imp1, sigma=s, mode='wrap')
+        imp2 = np.zeros((101, 101)); imp2[50, 50] = 1.0
+        g2 = gaussian_filter(imp2, sigma=(s, s), mode='wrap')
+        a1_exact = float(np.sqrt(np.sum(g1 * g1)))
+        a2_exact = float(np.sqrt(np.sum(g2 * g2)))
+        assert abs(a2_exact - a1_exact**2) < 1e-12, f"Separability mismatch: {a2_exact} vs {a1_exact**2}"
+        a1_mc = float(np.std(gaussian_filter1d(w1, sigma=s, mode='wrap')) / np.std(w1))
+        a2_mc = float(np.std(gaussian_filter(w2, sigma=(s, s), mode='wrap')) / np.std(w2))
+        a1_cont = float((4.0 * math.pi)**(-0.25) * math.sqrt(dx_grid / sg))
+        a2_cont = float((4.0 * math.pi)**(-0.5) * (dx_grid / sg))
+        noise_att.append(dict(
+            sigma_de=sg, sigma_cells=s,
+            alpha_1d_exact=a1_exact, alpha_1d_mc=a1_mc, alpha_1d_cont=a1_cont,
+            alpha_2d_exact=a2_exact, alpha_2d_mc=a2_mc, alpha_2d_cont=a2_cont,
+            sep_err=abs(a2_exact - a1_exact**2),
+        ))
+    out['noise_filter_attenuation'] = noise_att
+    max_sep = max(r['sep_err'] for r in noise_att)
+    print(f"[analytic 6] 1D vs 2D Gaussian noise attenuation (alpha_2D = alpha_1D^2): max sep_err = {max_sep:.2e} PASS")
 
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'analytic_checks.json')
     with open(out_path, 'w') as f:

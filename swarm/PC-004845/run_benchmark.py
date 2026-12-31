@@ -20,7 +20,7 @@ import argparse, csv, glob, hashlib, json, os
 import numpy as np
 from sklearn.metrics import roc_auc_score
 from analyze_pic import (
-    unit_test_agyrotropy, read_snapshot, prepare_fields,
+    unit_test_agyrotropy, read_snapshot, smooth_field, prepare_fields,
     find_xpoint_from_flux, build_edr_mask, sample_crossings, roc_summary, fast_auc_boot_matrix,
 )
 
@@ -129,8 +129,8 @@ def load_peak_snapshot(rundir, is_recon=True):
 
 
 def eval_pair_fixed_mask(recon_snap, xX, edr_mask, E_R, recon_mode, ctrl_snaps_modes,
-                         sigma_de=0.5, noise_frac=0.0, tilt_sigma_deg=0.0,
-                         d_sc_de=4.0, eps_B_frac=0.0,
+                         sigma_de=0.5, noise_frac=0.0, noise_order="after",
+                         tilt_sigma_deg=0.0, d_sc_de=4.0, eps_B_frac=0.0,
                          crossing_type="oblique", n_pos=250, n_neg_exh=180, n_neg_ctrl=120,
                          seed=100, neg_pool="all", mask_label="geom_box_4.0x1.5"):
     """
@@ -139,7 +139,7 @@ def eval_pair_fixed_mask(recon_snap, xX, edr_mask, E_R, recon_mode, ctrl_snaps_m
     """
     rng_noise = np.random.default_rng(seed + 50000)
     f_r = prepare_fields(recon_snap, sigma_de=sigma_de, noise_frac=noise_frac,
-                         rng=rng_noise, eps_B_frac=eps_B_frac)
+                         rng=rng_noise, eps_B_frac=eps_B_frac, noise_order=noise_order)
     edr_area_de2 = float(np.sum(edr_mask) * recon_snap['meta']['dx'] * recon_snap['meta']['dz'])
 
     rows_pos_exh = sample_crossings(
@@ -154,7 +154,7 @@ def eval_pair_fixed_mask(recon_snap, xX, edr_mask, E_R, recon_mode, ctrl_snaps_m
     for cname, (csnap, cmode) in ctrl_snaps_modes.items():
         c_rng_noise = np.random.default_rng(seed + 60000 + stable_seed_offset(cname))
         f_c = prepare_fields(csnap, sigma_de=sigma_de, noise_frac=noise_frac,
-                             rng=c_rng_noise, eps_B_frac=eps_B_frac)
+                             rng=c_rng_noise, eps_B_frac=eps_B_frac, noise_order=noise_order)
         crows = sample_crossings(
             f_c, csnap['meta'], None, None, cmode,
             n_pos=0, n_neg=n_neg_ctrl, crossing_type=crossing_type,
@@ -220,6 +220,40 @@ def paired_auc_diffs(rows, pairs, n_boot=300, seed=777):
     return out
 
 
+def edr_physical_state(sn, xX, mask, sigma_de=0.5):
+    """Compact physical state of the EDR and local upstream field at a snapshot."""
+    f = prepare_fields(sn, sigma_de=sigma_de, noise_frac=0.0, rng=None, eps_B_frac=0.0)
+    m = sn['meta']
+    dx, dz, Lx, Lz = m['dx'], m['dz'], m['Lx'], m['Lz']
+    ix = int(round(xX[0] / dx)) % m['nx']
+    iz = int(np.clip(round(xX[1] / dz), 0, m['nz1'] - 1))
+    off = int(round(3.0 / dz))
+    Bx_up = 0.5 * (abs(f['Bx'][ix, min(iz + off, m['nz1'] - 1)])
+                   + abs(f['Bx'][ix, max(iz - off, 0)])) / m['B0']
+    By_edr = float(np.median(np.abs(f['By'][mask]))) / m['B0']
+    Te_edr = float(np.median((f['Pexx'][mask] + f['Peyy'][mask] + f['Pezz'][mask])
+                             / (3.0 * np.maximum(f['ne'][mask], 1e-6))))
+    Te0 = 0.5 * 0.4 * m['B0']**2
+    JeM_peak = float(np.max(np.abs(f['ne'][mask] * f['uey'][mask]))) / m['B0']
+    sqQ_med = float(np.median(f['sqQ'][mask]))
+    sqQ_max = float(np.max(f['sqQ'][mask]))
+    x = np.arange(m['nx']) * dx
+    dx_p = np.abs(((x - xX[0] + 0.5 * Lx) % Lx) - 0.5 * Lx)
+    z = np.arange(m['nz1']) * dz
+    exh_band = (dx_p[:, None] >= 3.0 * m['d_i']) & (np.abs(z - 0.5 * Lz)[None, :] <= 1.5)
+    sqQ_exh_p90 = float(np.percentile(f['sqQ'][exh_band], 90))
+    return dict(
+        Bx_up_over_B0=float(Bx_up),
+        By_edr_over_B0=float(By_edr),
+        local_Bg_over_Bx=float(By_edr / max(Bx_up, 1e-6)),
+        Te_over_Te0=float(Te_edr / Te0),
+        JeM_peak_over_B0=float(JeM_peak),
+        sqQ_edr_med=sqQ_med,
+        sqQ_edr_max=sqQ_max,
+        sqQ_exh_p90=sqQ_exh_p90,
+    )
+
+
 def matched_controls_for(bg_tag, ctrl_map):
     """Return strictly same-Bg controls (eq, wave, shear, thin) for bg_tag."""
     suf = f"_{bg_tag}"
@@ -269,9 +303,11 @@ def main():
         'paired_diffs_epsB05': {},
         'neg_breakdown': {},
         'neg_breakdown_epsB05': {},
+        'time_sweep': {},
+        'time_pooled': {},
+        'noise_filtering': {},
         'sensitivities': {},
         'cross_bg_ablation': {},
-        'convergence': {},
     }
 
     # Load all available same-Bg controls across bg0, bg05, bg1, bg2, bg4
@@ -531,34 +567,183 @@ def main():
               f"{sdict['noise_1.0']['roc']['sqQ']['auroc']:.3f}->"
               f"{sdict['noise_2.0']['roc']['sqQ']['auroc']:.3f}")
 
-    # 4. Numerical convergence checks (ppc, dx, etc.) with fixed non-E' mask and matched bg2 controls
-    use_ctrls_bg2 = matched_controls_for('bg2', ctrl_map)
-    for cname in ['conv_ppc160_bg2', 'conv_dx025_bg2', 'conv_wpe25_bg2', 'conv_mi100_bg2']:
-        ld = maybe_load(cname, is_recon=True)
-        if ld is None:
+    # 4. Full snapshot-time sweep across ALL FOUR force-free guide fields (Point 1)
+    #    Evaluates every valid snapshot t_ci >= 6.0 with fixed unperturbed geom_box mask
+    #    and 100% same-Bg controls (same sample sizes & seed=101 as main_sweep).
+    mlbl = f"geom_box_{args.half_L_de}x{args.half_N_de}de"
+    for rname in ['ff_bg05', 'ff_bg1', 'ff_bg2', 'ff_bg4']:
+        if rname not in loaded_recon:
             continue
-        sn, diag, snaps = ld
-        results['diagnostics'][cname] = diag
-        xXc, mask_c, ERc = build_edr_mask(
-            sn, mask_type="geom_box",
-            half_L_de=args.half_L_de, half_N_de=args.half_N_de, mode="recon"
-        )
-        mlbl = f"geom_box_{args.half_L_de}x{args.half_N_de}de"
-        summ, info, *_ = eval_pair_fixed_mask(
-            sn, xXc, mask_c, ERc, 'recon', use_ctrls_bg2,
-            n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111, mask_label=mlbl
-        )
-        summ_r, info_r, *_ = eval_pair_fixed_mask(
-            sn, xXc, mask_c, ERc, 'recon', use_ctrls_bg2,
-            eps_B_frac=0.05, n_pos=250, n_neg_exh=180, n_neg_ctrl=120, seed=1111, mask_label=mlbl
-        )
-        results['convergence'][cname] = {'meta': info, 'roc': summ, 'roc_epsB05': summ_r}
-        print(f"[conv] {cname}: t_ci={diag['t_ci_snap']:.2f} E_R={ERc:.3f} "
-              f"dE={diag['max_abs_rel_dE']:.3e} divE={diag['max_divE']:.2e} | "
-              f"sqQ={summ['sqQ']['auroc']:.3f} De={summ['De_pos']['auroc']:.3f} "
-              f"bi={summ['mft_bidir']['auroc']:.3f} divI={summ['mft_div_ion_sc']['auroc']:.3f} "
-              f"quad={summ['mft_quad_sc']['auroc']:.3f} J={summ['mft_div_and_De']['auroc']:.3f} | "
-              f"reg05 bi={summ_r['mft_bidir']['auroc']:.3f} divI={summ_r['mft_div_ion_sc']['auroc']:.3f}")
+        _, _, snaps = loaded_recon[rname]
+        bg_tag = BG_TAG_MAP[rname]
+        use_ctrls = matched_controls_for(bg_tag, ctrl_map)
+        t_entries = []
+        pool_all8_pe_raw, pool_all8_pe_r05 = [], []
+        pool_fast_pe_raw, pool_fast_pe_r05 = [], []
+        n_all8, n_fast = 0, 0
+        # Precompute same-Bg control crossings ONCE per (rname, eps_B) for bit-exact speed
+        cached_ctrls = {}
+        for eb_c in (0.0, 0.05):
+            c_by_m = {}
+            for cname, (csnap, cmode) in use_ctrls.items():
+                f_c = prepare_fields(csnap, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=eb_c)
+                c_by_m[cname] = sample_crossings(
+                    f_c, csnap['meta'], None, None, cmode,
+                    n_pos=0, n_neg=120, crossing_type='oblique',
+                    seed=101 + stable_seed_offset(cname),
+                    tilt_sigma_deg=0.0, d_sc_de=4.0, eps_B_frac=eb_c
+                )
+            cached_ctrls[eb_c] = [r for rs in c_by_m.values() for r in rs]
+
+        for s_path in snaps:
+            sn_t = read_snapshot(s_path)
+            t_cur = float(sn_t['meta']['t_ci'])
+            if t_cur < 5.5:
+                continue
+            xXt, mask_t, ERt = build_edr_mask(
+                sn_t, mask_type="geom_box",
+                half_L_de=args.half_L_de, half_N_de=args.half_N_de, mode="recon"
+            )
+            phys = edr_physical_state(sn_t, xXt, mask_t, sigma_de=0.5)
+            edr_area = float(np.sum(mask_t) * sn_t['meta']['dx'] * sn_t['meta']['dz'])
+
+            f_r0 = prepare_fields(sn_t, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=0.0)
+            pe_0 = sample_crossings(
+                f_r0, sn_t['meta'], mask_t, xXt, 'recon',
+                n_pos=250, n_neg=180, crossing_type='oblique',
+                seed=101, tilt_sigma_deg=0.0, d_sc_de=4.0, eps_B_frac=0.0
+            )
+            pos_r = [r for r in pe_0 if r['label'] == 1]
+            exh_r = [r for r in pe_0 if r['label'] == 0]
+            all_raw = pos_r + exh_r + cached_ctrls[0.0]
+            summ_raw = roc_summary(all_raw, METRICS, n_boot=200, seed=101)
+            pdiff_raw = paired_auc_diffs(all_raw, PAIRS, n_boot=200, seed=777)
+            exh_roc_raw = roc_summary(pos_r + exh_r, METRICS, n_boot=100, seed=102)
+            info_raw = dict(
+                mask_label=mlbl, xX=list(xXt), E_R_Xpoint=float(ERt),
+                edr_area_de2=edr_area, edr_ncells=int(np.sum(mask_t)),
+                n_pos=len(pos_r), n_neg=len(exh_r) + len(cached_ctrls[0.0]),
+                n_neg_exhaust=len(exh_r), controls_used=sorted(use_ctrls.keys()), neg_pool='all',
+            )
+
+            f_r05 = prepare_fields(sn_t, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=0.05)
+            pe_05 = sample_crossings(
+                f_r05, sn_t['meta'], mask_t, xXt, 'recon',
+                n_pos=250, n_neg=180, crossing_type='oblique',
+                seed=101, tilt_sigma_deg=0.0, d_sc_de=4.0, eps_B_frac=0.05
+            )
+            pos_05 = [r for r in pe_05 if r['label'] == 1]
+            exh_05 = [r for r in pe_05 if r['label'] == 0]
+            all_r05 = pos_05 + exh_05 + cached_ctrls[0.05]
+            summ_r05 = roc_summary(all_r05, METRICS, n_boot=200, seed=101)
+            pdiff_r05 = paired_auc_diffs(all_r05, PAIRS, n_boot=200, seed=779)
+            exh_roc_r05 = roc_summary(pos_05 + exh_05, METRICS, n_boot=100, seed=102)
+
+            t_entries.append(dict(
+                snap_file=os.path.basename(s_path),
+                t_ci=t_cur,
+                meta=info_raw,
+                phys=phys,
+                roc=summ_raw,
+                paired=pdiff_raw,
+                exhaust_roc=exh_roc_raw,
+                roc_epsB05=summ_r05,
+                paired_epsB05=pdiff_r05,
+                exhaust_roc_epsB05=exh_roc_r05,
+            ))
+            if t_cur >= 7.5:
+                pool_all8_pe_raw.extend(pos_r + exh_r)
+                pool_all8_pe_r05.extend(pos_05 + exh_05)
+                n_all8 += 1
+                if ERt >= 0.025:
+                    pool_fast_pe_raw.extend(pos_r + exh_r)
+                    pool_fast_pe_r05.extend(pos_05 + exh_05)
+                    n_fast += 1
+
+            print(f"[time] {rname:7s} t={t_cur:5.2f} ER={ERt:.4f} Bx_up={phys['Bx_up_over_B0']:.2f} | "
+                  f"sqQ={summ_raw['sqQ']['auroc']:.3f} Aphi={summ_raw['Aphi']['auroc']:.3f} "
+                  f"De={summ_raw['De_pos']['auroc']:.3f} bi={summ_raw['mft_bidir']['auroc']:.3f} "
+                  f"divI={summ_raw['mft_div_ion_sc']['auroc']:.3f} quad={summ_raw['mft_quad_sc']['auroc']:.3f} | "
+                  f"reg05 bi={summ_r05['mft_bidir']['auroc']:.3f} divI={summ_r05['mft_div_ion_sc']['auroc']:.3f} "
+                  f"quad={summ_r05['mft_quad_sc']['auroc']:.3f}")
+
+        results['time_sweep'][rname] = t_entries
+        # Sample non-duplicated control trajectories proportional to snapshot count K
+        def sample_pooled_ctrls(K, eps_b, base_seed):
+            rows_c = []
+            for cname, (csnap, cmode) in use_ctrls.items():
+                f_c = prepare_fields(csnap, sigma_de=0.5, noise_frac=0.0, rng=None, eps_B_frac=eps_b)
+                rows_c.extend(sample_crossings(
+                    f_c, csnap['meta'], None, None, cmode,
+                    n_pos=0, n_neg=120 * K, crossing_type='oblique',
+                    seed=base_seed + stable_seed_offset(cname),
+                    tilt_sigma_deg=0.0, d_sc_de=4.0, eps_B_frac=eps_b
+                ))
+            return rows_c
+
+        tp = {}
+        for tag, K, per, per05, cseed in [
+            ('t_ge_8', n_all8, pool_all8_pe_raw, pool_all8_pe_r05, 1300),
+            ('t_ge_8_ER_ge_025', n_fast, pool_fast_pe_raw, pool_fast_pe_r05, 1400),
+        ]:
+            if K > 0:
+                pr = per + sample_pooled_ctrls(K, 0.0, cseed)
+                pr05 = per05 + sample_pooled_ctrls(K, 0.05, cseed)
+                tp[tag] = dict(
+                    n_snaps=K,
+                    n_total=len(pr),
+                    roc=roc_summary(pr, METRICS, n_boot=200, seed=1201),
+                    paired=paired_auc_diffs(pr, PAIRS, n_boot=200, seed=1202),
+                    exhaust_roc=roc_summary(per, METRICS, n_boot=100, seed=1203),
+                    roc_epsB05=roc_summary(pr05, METRICS, n_boot=200, seed=1204),
+                    paired_epsB05=paired_auc_diffs(pr05, PAIRS, n_boot=200, seed=1205),
+                    exhaust_roc_epsB05=roc_summary(per05, METRICS, n_boot=100, seed=1206),
+                )
+        results['time_pooled'][rname] = tp
+
+    # 5. Noise-filtering comparison: independent per-cell noise added AFTER vs BEFORE
+    #    Gaussian smoothing at sigma = 0.5 and 1.0 d_e, for both matched controls & exhaust-only (Point 2)
+    rng_att = np.random.default_rng(2026)
+    white2d = rng_att.normal(0.0, 1.0, (160, 81))
+    att_2d = {}
+    for sg in [0.25, 0.5, 1.0]:
+        sm = smooth_field(white2d, sg, 0.5, 0.5)
+        att_2d[f'sigma_{sg}de'] = float(np.std(sm) / np.std(white2d))
+    results['noise_filtering']['filter_rms_attenuation_2d'] = att_2d
+
+    for rname in ['ff_bg2', 'ff_bg4']:
+        if rname not in loaded_recon:
+            continue
+        sn, _, _ = loaded_recon[rname]
+        bg_tag = BG_TAG_MAP[rname]
+        use_ctrls = matched_controls_for(bg_tag, ctrl_map)
+        xX_g, mask_g, ER_g = fixed_masks[rname]['geom']
+        nf_dict = {}
+        sn_p, sn_e, sn_c = 150, 100, 75
+        for sg in [0.5, 1.0]:
+            for order in ['after', 'before']:
+                for eb in [0.0, 0.05]:
+                    for nf in [0.0, 0.5, 1.0, 2.0]:
+                        summ, info, pos_r, exh_r, _ = eval_pair_fixed_mask(
+                            sn, xX_g, mask_g, ER_g, 'recon', use_ctrls,
+                            sigma_de=sg, noise_frac=nf, noise_order=order,
+                            d_sc_de=4.0, eps_B_frac=eb,
+                            n_pos=sn_p, n_neg_exh=sn_e, n_neg_ctrl=sn_c,
+                            seed=404, mask_label=mlbl
+                        )
+                        exh_summ = roc_summary(pos_r + exh_r, METRICS, n_boot=100, seed=405)
+                        key = f"sig{sg}_{order}_epsB{eb}_n{nf}"
+                        nf_dict[key] = dict(
+                            sigma_de=sg, noise_order=order, eps_B_frac=eb, noise_frac=nf,
+                            meta=info, roc_matched=summ, roc_exhaust=exh_summ
+                        )
+                        if eb == 0.0 and nf in (0.5, 1.0):
+                            print(f"[noise] {rname} {key:28s} | matched: sqQ={summ['sqQ']['auroc']:.3f} "
+                                  f"De={summ['De_pos']['auroc']:.3f} bi={summ['mft_bidir']['auroc']:.3f} "
+                                  f"divI={summ['mft_div_ion_sc']['auroc']:.3f} quad={summ['mft_quad_sc']['auroc']:.3f} | "
+                                  f"exh: De={exh_summ['De_pos']['auroc']:.3f} bi={exh_summ['mft_bidir']['auroc']:.3f} "
+                                  f"divI={exh_summ['mft_div_ion_sc']['auroc']:.3f}")
+        results['noise_filtering'][rname] = nf_dict
 
     out_dir = os.path.dirname(os.path.abspath(args.out))
     os.makedirs(out_dir, exist_ok=True)
