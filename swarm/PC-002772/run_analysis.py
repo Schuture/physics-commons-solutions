@@ -14,16 +14,17 @@ Lorentz boost (bolometric, 143 GHz, 217 GHz) / blackbody kinematic quadrupole
 
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-  PYTHONUSERBASE=$PWD/.local python3 submission/PC-002772/run_analysis.py
+  PYTHONUSERBASE=$PWD/.local python3 run_analysis.py
 """
 import os, sys, time, json
 os.environ.setdefault("OMP_NUM_THREADS", "2")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 os.environ.setdefault("MKL_NUM_THREADS", "2")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "2")
-local_sp = os.path.abspath("./.local/lib/python3.10/site-packages")
-if os.path.isdir(local_sp) and local_sp not in sys.path:
-    sys.path.insert(0, local_sp)
+for _cand in (os.path.abspath("./.local/lib/python3.10/site-packages"),
+              os.path.abspath("../.local/lib/python3.10/site-packages")):
+    if os.path.isdir(_cand) and _cand not in sys.path:
+        sys.path.insert(0, _cand)
 
 import numpy as np
 import healpy as hp
@@ -197,8 +198,8 @@ def angular_momentum_tensor(alm, lmax, l):
     return Lmat
 
 
-def build_qml_operator(mask16, Cl_th, lmax_qml=30, lmax_cov=63, fwhm_arcmin=360.0, sigma_reg=2.0):
-    """Build exact cut-sky pixel-space QML estimator at N_side=16 with exact l=0,1 marginalization.
+def build_qml_operator(mask16, Cl_th, lmax_qml=30, lmax_cov=63, fwhm_arcmin=360.0, sigma_reg=2.0, use_pixwin=False):
+    """Build exact cut-sky pixel-space QML estimator with exact l=0,1 marginalization.
     Uses sigma_reg purely as positive-definite ridge regularization in C_reg = S + M_{0,1} + sigma_reg^2 I
     (zero synthetic pixel noise injected into data or sims), subtracting ONLY the exact high-l signal bias
     b_hi (l in [lmax_qml+1, lmax_cov]), and computing the exact signal-only sandwich covariance Sigma_exact!"""
@@ -207,7 +208,8 @@ def build_qml_operator(mask16, Cl_th, lmax_qml=30, lmax_cov=63, fwhm_arcmin=360.
     theta, phi = hp.pix2ang(nside, unm)
     Y_full = real_ylm_matrix(theta, phi, lmax_cov)
     bl = hp.gauss_beam(np.radians(fwhm_arcmin / 60.0), lmax=lmax_cov)
-    wl_eff = bl  # point-sampled HEALPix centers (pixwin=False) -> exact match to Y_full @ a!
+    pw = hp.pixwin(nside, lmax=lmax_cov) if use_pixwin else np.ones(lmax_cov + 1, dtype=np.float64)
+    wl_eff = bl * pw
     Cl_eff = Cl_th[:lmax_cov + 1] * (wl_eff**2)
 
     var_vec = np.zeros((lmax_cov + 1)**2)
@@ -293,6 +295,7 @@ def apply_qml_cross(op, map16_a, map16_b):
 def main():
     t_start = time.time()
     results = {"limiting_cases": {}, "section1_analytic_fullsky": {}, "section2_qml_cutsky": {},
+               "section2b_common_mask_reconciliation": {},
                "section3_master_cutsky": {}, "section4_systematics": {}, "section5_directional_kinematic": {}}
 
     th = np.loadtxt(os.path.join(DATA_DIR, "planck_theory_cl.txt"))
@@ -319,8 +322,11 @@ def main():
     print("=== [0] Running Limiting-Case Self-Checks ===", flush=True)
     M_s12, I_mat = build_M_S12(LMAX_S12, -1.0, 0.5)
     _, I_mid = build_M_S12(LMAX_S12, -0.5, 0.5)
+    _, I_back_chk = build_M_S12(LMAX_S12, -1.0, -0.5)
     assert abs(I_mat[0, 0] - 177.0 / 640.0) < 1e-14
     assert abs(I_mat[0, 1] - (-39.0 / 512.0)) < 1e-14
+    I_27_back = float(I_back_chk[0, 5])  # l=2, l'=7 on [-1, -1/2]: positive counterexample (> 0)
+    assert I_27_back > 0.008 and I_27_back < 0.009
     ev_idx = np.where(ells % 2 == 0)[0]
     od_idx = np.where(ells % 2 == 1)[0]
     max_eo_mid = float(np.max(np.abs(I_mid[np.ix_(ev_idx, od_idx)])))
@@ -354,6 +360,7 @@ def main():
     results["limiting_cases"] = {
         "I_22_exact_err": abs(float(I_mat[0, 0]) - 177.0/640.0),
         "I_23_exact_err": abs(float(I_mat[0, 1]) + 39.0/512.0),
+        "I_27_back_120_180_counterexample": I_27_back,
         "max_I_even_odd_on_60_120_deg": max_eo_mid,
         "fullsky_QML_Fisher_diag_max_rel_err": F_rel_err_fs,
         "fullsky_QML_Fisher_offdiag_ratio": F_off_ratio,
@@ -438,11 +445,84 @@ def main():
         Cl_sim[:, i] = rng.chisquare(2 * l + 1, size=N_MC) * (Cl_th[i] / (2 * l + 1))
 
     S12_sim = np.empty(N_MC, dtype=np.float64)
+    S_mid_sim = np.empty(N_MC, dtype=np.float64)
+    S_back_sim = np.empty(N_MC, dtype=np.float64)
+    S_diag_sim = np.empty(N_MC, dtype=np.float64)
+    M_diag_s12 = M_s12.copy()
+    M_diag_s12[np.ix_(ev_idx, od_idx)] = 0.0
+    M_diag_s12[np.ix_(od_idx, ev_idx)] = 0.0
     for s0 in range(0, N_MC, 200_000):
         X = Cl_sim[s0:s0+200_000]
         S12_sim[s0:s0+200_000] = np.einsum("ij,jk,ik->i", X, M_s12, X)
+        S_mid_sim[s0:s0+200_000] = np.einsum("ij,jk,ik->i", X, M_mid, X)
+        S_back_sim[s0:s0+200_000] = np.einsum("ij,jk,ik->i", X, M_back, X)
+        S_diag_sim[s0:s0+200_000] = np.einsum("ij,jk,ik->i", X, M_diag_s12, X)
+    S_cross2_sim = S12_sim - S_diag_sim  # = 2 S_{1/2}^{+-}
     Dl_sim = Cl_sim * Dl_fac[None, :]
-    print(f"  Generated {N_MC:,} full-sky LCDM realizations + S_1/2 in {time.time()-t1:.2f}s", flush=True)
+    print(f"  Generated {N_MC:,} full-sky LCDM realizations + S_1/2 variants in {time.time()-t1:.2f}s", flush=True)
+
+    # Mechanism ablation (Review Point 3) & Muir et al. (2018) comparison correlations
+    R27_fs_all = Dl_sim[:, ev27_mask].mean(axis=1) / Dl_sim[:, od27_mask].mean(axis=1)
+    log_S12_sim = np.log(S12_sim)
+    Cpi_weights = ((2 * ells + 1) / (4.0 * np.pi)) * ((-1.0) ** ells)
+    Cpi_sim = Cl_sim @ Cpi_weights
+    muir_comparison_fullsky = {
+        "corr_R27_S12": float(np.corrcoef(R27_fs_all, S12_sim)[0, 1]),
+        "corr_R27_logS12": float(np.corrcoef(R27_fs_all, log_S12_sim)[0, 1]),
+        "corr_R27_C2": float(np.corrcoef(R27_fs_all, Cl_sim[:, 0])[0, 1]),
+        "corr_R27_C3": float(np.corrcoef(R27_fs_all, Cl_sim[:, 1])[0, 1]),
+        "corr_R27_Cpi": float(np.corrcoef(R27_fs_all, Cpi_sim)[0, 1]),
+        "corr_logS12_Cpi": float(np.corrcoef(log_S12_sim, Cpi_sim)[0, 1]),
+        "corr_logS12_C2": float(np.corrcoef(log_S12_sim, Cl_sim[:, 0])[0, 1]),
+        "corr_logS12_C3": float(np.corrcoef(log_S12_sim, Cl_sim[:, 1])[0, 1]),
+    }
+
+    tail_ablation_mechanism = {
+        "I_back_even_odd_block_l2_to_l11": {
+            f"l{e}_l{o}": float(I_back_chk[e - 2, o - 2])
+            for e in [2, 4, 6, 8, 10] for o in [3, 5, 7, 9, 11]
+        },
+        "two_S_pm_LCDM_stats": {
+            "frac_negative": float(np.mean(S_cross2_sim < 0.0)),
+            "frac_negative_in_S12_q01_tail": float(np.mean(S_cross2_sim[S12_sim <= np.quantile(S12_sim, 0.01)] < 0.0)),
+            "min": float(S_cross2_sim.min()),
+            "q01": float(np.quantile(S_cross2_sim, 0.01)),
+            "median": float(np.median(S_cross2_sim)),
+            "q99": float(np.quantile(S_cross2_sim, 0.99)),
+            "max": float(S_cross2_sim.max()),
+        },
+        "variants": {},
+        "conditional_means_in_S12_tail": [],
+    }
+    for vname, S_arr in [("S12_full_60_180", S12_sim),
+                         ("S_mid_60_120_no_cross", S_mid_sim),
+                         ("S_back_120_180", S_back_sim),
+                         ("S_diag_Spp_plus_Smm", S_diag_sim)]:
+        v_prof = {}
+        for p_q in [0.20, 0.10, 0.05, 0.02, 0.01, 0.005]:
+            qR = np.quantile(R27_fs_all, p_q); qS = np.quantile(S_arr, p_q)
+            nb = int(np.sum((R27_fs_all <= qR) & (S_arr <= qS)))
+            v_prof[f"p_{p_q}"] = {"n_both": nb, "tau": float(nb / (N_MC * p_q**2)),
+                                  "tau_se": float(np.sqrt(max(nb, 1)) / (N_MC * p_q**2))}
+        tail_ablation_mechanism["variants"][vname] = {
+            "pearson_R27": float(np.corrcoef(R27_fs_all, S_arr)[0, 1]),
+            "spearman_R27": float(spearmanr(R27_fs_all[:300_000], S_arr[:300_000]).statistic),
+            "tau_profile": v_prof,
+        }
+    qR_01_fs = np.quantile(R27_fs_all, 0.01)
+    for p_q in [1.0, 0.20, 0.05, 0.01, 0.002]:
+        m_t = S12_sim <= np.quantile(S12_sim, p_q) if p_q < 1.0 else np.ones(N_MC, dtype=bool)
+        tail_ablation_mechanism["conditional_means_in_S12_tail"].append({
+            "p_S12": p_q,
+            "E_D2": float(Dl_sim[m_t, 0].mean()),
+            "E_D3": float(Dl_sim[m_t, 1].mean()),
+            "E_D4": float(Dl_sim[m_t, 2].mean()),
+            "E_D5": float(Dl_sim[m_t, 3].mean()),
+            "E_R27": float(R27_fs_all[m_t].mean()),
+            "median_R27": float(np.median(R27_fs_all[m_t])),
+            "tau_pR01_given_pS": float(np.mean(R27_fs_all[m_t] <= qR_01_fs) / 0.01),
+        })
+    del S_mid_sim, S_back_sim, S_diag_sim, S_cross2_sim, log_S12_sim, Cpi_sim, R27_fs_all
 
     cov_table = []
     for lmin in [2, 3]:
@@ -489,25 +569,28 @@ def main():
             })
         tail_profiles[f"lmin_{lmin}"] = prof
 
-    lmax_grid_fs, R_sims_fs, _ = compute_R_and_D_grid(Cl_sim, lmin=2, lmax_hi=60)
-    _, R_obs_pqml, _ = compute_R_and_D_grid(Cl_obs_planck_qml, lmin=2, lmax_hi=60)
+    lmax_grid_fs, R_sims_fs, _ = compute_R_and_D_grid(Cl_sim, lmin=2, lmax_hi=64)
+    _, R_obs_pqml, _ = compute_R_and_D_grid(Cl_obs_planck_qml, lmin=2, lmax_hi=64)
 
     conv_fullsky = []
     for n_sub in [10_000, 100_000, 500_000, 1_000_000, 2_000_000]:
         sub_R = R_sims_fs[:n_sub]
         c30 = lmax_grid_fs <= 30
+        c60 = lmax_grid_fs <= 60
         p_loc_30, _, p_lee_30 = lee_from_sim_grid(R_obs_pqml[c30], sub_R[:, c30], lower_tail=True)
-        _, _, p_lee_60 = lee_from_sim_grid(R_obs_pqml, sub_R, lower_tail=True)
+        _, _, p_lee_60 = lee_from_sim_grid(R_obs_pqml[c60], sub_R[:, c60], lower_tail=True)
+        _, _, p_lee_64 = lee_from_sim_grid(R_obs_pqml, sub_R, lower_tail=True)
         p_loc_27 = float(np.mean(sub_R[:, 27 - 3] <= R_obs_pqml[27 - 3]))
         corr_R27_S = float(np.corrcoef(sub_R[:, 27 - 3], S12_sim[:n_sub])[0, 1])
         conv_fullsky.append({
             "N_sim": n_sub,
             "E_S12": float(S12_sim[:n_sub].mean()), "Std_S12": float(S12_sim[:n_sub].std()),
             "corr_R27_S12": corr_R27_S, "p_loc_27_pqml": p_loc_27,
-            "p_loc_min_3_30": float(np.min(p_loc_30)), "p_LEE_3_30": p_lee_30, "p_LEE_3_60": p_lee_60,
+            "p_loc_min_3_30": float(np.min(p_loc_30)), "p_LEE_3_30": p_lee_30,
+            "p_LEE_3_60": p_lee_60, "p_LEE_3_64": p_lee_64,
         })
 
-    windows_fs = [(3, 30), (3, 40), (3, 60), (10, 40), (18, 30), (20, 30)]
+    windows_fs = [(3, 30), (3, 40), (3, 60), (3, 64), (10, 40), (18, 30), (20, 30)]
     ranks_fs = np.empty((N_MC, len(lmax_grid_fs)), dtype=np.float32)
     for j in range(len(lmax_grid_fs)):
         order = np.argsort(R_sims_fs[:, j], kind="mergesort")
@@ -516,7 +599,7 @@ def main():
         ranks_fs[:, j] = r_tmp
 
     def eval_fs_spectrum(Cl_vec):
-        _, R_o, _ = compute_R_and_D_grid(Cl_vec, lmin=2, lmax_hi=60)
+        _, R_o, _ = compute_R_and_D_grid(Cl_vec, lmin=2, lmax_hi=64)
         p_loc = np.array([float(np.mean(R_sims_fs[:, j] <= R_o[j])) for j in range(len(lmax_grid_fs))])
         out = {
             "R22": float(R_o[22 - 3]), "p22": float(p_loc[22 - 3]),
@@ -572,6 +655,8 @@ def main():
         "l2_covariance_budget": l2_cov_budget,
         "multipole_cov_table": multipole_cov_table,
         "corr_table": cov_table,
+        "muir_comparison_fullsky": muir_comparison_fullsky,
+        "tail_ablation_mechanism": tail_ablation_mechanism,
         "tail_profiles_R27_S12": tail_profiles,
         "convergence_fullsky": conv_fullsky,
         "fullsky_maps_results": fs_spectra_results,
@@ -777,9 +862,11 @@ def main():
     qml_cov_S12 = {
         "lmin2_sandwich_linear_corr": float(cov_RS_sand_lin / np.sqrt(var_R_sand * var_S_sand)),
         "lmin2_pearson": float(np.corrcoef(R27_q_c, S12_sims_qml_common)[0, 1]),
+        "lmin2_pearson_logS12": float(np.corrcoef(R27_q_c, np.log(np.maximum(S12_sims_qml_common, 1e-12)))[0, 1]),
         "lmin2_spearman": float(spearmanr(R27_q_c, S12_sims_qml_common).statistic),
         "lmin3_pearson": float(np.corrcoef(R27_q_c_l3, S12_sims_qml_common)[0, 1]),
         "lmin3_spearman": float(spearmanr(R27_q_c_l3, S12_sims_qml_common).statistic),
+        "std_R27_common": float(R27_q_c.std()),
         "lmin2_tail_profile": [], "lmin3_tail_profile": [],
     }
     for key, arr in [("lmin2_tail_profile", R27_q_c), ("lmin3_tail_profile", R27_q_c_l3)]:
@@ -844,6 +931,205 @@ def main():
     }
     results["section4_systematics"]["half_mission_noise"] = hm_noise_audit
     del R_sims_qml, R_sims_qml_lmin3_common, S12_sims_qml_common
+
+    # =========================================================================
+    # 2B. COMMON-MASK ESTIMATOR RECONCILIATION (PLANCK N_side=32/16 QML & HARMONIC-MASK MASTER)
+    # =========================================================================
+    print("\n=== [2B] Common-Mask Estimator Reconciliation (Planck N_side=32/16 QML & Harmonic-Mask MASTER) ===", flush=True)
+    t_rec = time.time()
+    m64_raw_rec = bundle["mask64_common"].astype(np.float64)
+    alm_m64_rec = hp.map2alm(m64_raw_rec, lmax=95)
+    pw64_rec = hp.pixwin(64, lmax=95)
+
+    def make_planck_harm_mask(nside_out, fwhm_arcmin):
+        lmax_m = min(95, 3 * nside_out - 1)
+        bl_m = hp.gauss_beam(np.radians(fwhm_arcmin / 60.0), lmax=lmax_m)
+        pw_m = hp.pixwin(nside_out, lmax=lmax_m)
+        alm_tr = truncate_alm(alm_m64_rec, 95, lmax_m)
+        m_sm = hp.alm2map(hp.almxfl(alm_tr, bl_m * pw_m / np.maximum(pw64_rec[:lmax_m + 1], 1e-3)), nside_out)
+        return (m_sm >= 0.9).astype(np.float64)
+
+    mask16_pl640 = make_planck_harm_mask(16, 640.0)
+    mask32_pl320 = make_planck_harm_mask(32, 320.0)
+    mask32_ud = (bundle["mask32_common"] >= 0.9).astype(np.float64)
+    mask64_pl160 = (hp.alm2map(hp.almxfl(alm_m64_rec, hp.gauss_beam(np.radians(160.0 / 60.0), lmax=95)), 64) >= 0.9).astype(np.float64)
+
+    op_n16_pl640 = build_qml_operator(mask16_pl640, Cl_th_full, lmax_qml=30, lmax_cov=47, fwhm_arcmin=640.0, sigma_reg=2.0, use_pixwin=True)
+    op_n32_pl320 = build_qml_operator(mask32_pl320, Cl_th_full, lmax_qml=30, lmax_cov=63, fwhm_arcmin=320.0, sigma_reg=1.0, use_pixwin=True)
+    op_n32_ud320 = build_qml_operator(mask32_ud, Cl_th_full, lmax_qml=30, lmax_cov=63, fwhm_arcmin=320.0, sigma_reg=1.0, use_pixwin=True)
+
+    rec_ops = {
+        "n16_ud360": qml_ops["common"],
+        "n16_pl640": op_n16_pl640,
+        "n32_pl320": op_n32_pl320,
+        "n32_ud320": op_n32_ud320,
+    }
+    rec_A_unsm = {}
+    for k_op, op in rec_ops.items():
+        lc = op["lmax_cov"]
+        wl_mode = np.zeros((lc + 1)**2 - 4)
+        for l in range(2, lc + 1):
+            wl_mode[l**2 - 4:(l + 1)**2 - 4] = op["wl_eff"][l]
+        rec_A_unsm[k_op] = op["A_sig"] * wl_mode[None, :]
+
+    # Coupled-sky simulation across fullsky + 4 QML common-mask setups (N_sim = 20,000)
+    N_SIM_REC = 20_000
+    rng_rec = np.random.default_rng(20260406)
+    std_unsm_63 = np.zeros(64**2 - 4)
+    for l in range(2, 64):
+        std_unsm_63[l**2 - 4:(l + 1)**2 - 4] = np.sqrt(Cl_th_full[l])
+    R_sims_rec = {k: np.empty((N_SIM_REC, 28), dtype=np.float32) for k in ["fullsky"] + list(rec_ops.keys())}
+    sl30_rec = qml_ops["common"]["slices"]
+    for b0 in range(0, N_SIM_REC, 2000):
+        nb = min(2000, N_SIM_REC - b0)
+        a_u = rng_rec.standard_normal((len(std_unsm_63), nb)) * std_unsm_63[:, None]
+        cl_fs_b = np.empty((29, nb), dtype=np.float64)
+        for i, si in enumerate(sl30_rec):
+            cl_fs_b[i] = np.mean(a_u[si]**2, axis=0)
+        _, R_fs_b, _ = compute_R_and_D_grid(cl_fs_b.T, lmin=2, lmax_hi=30)
+        R_sims_rec["fullsky"][b0:b0 + nb] = R_fs_b.astype(np.float32)
+        for k_op, op in rec_ops.items():
+            lc = op["lmax_cov"]
+            U = rec_A_unsm[k_op] @ a_u[:(lc + 1)**2 - 4]
+            q = np.empty((29, nb), dtype=np.float64)
+            for i, si in enumerate(op["slices"]):
+                q[i] = 0.5 * (op["wl_eff"][i + 2]**2) * np.sum(U[si]**2, axis=0)
+            Cl_b = (op["F_inv"] @ (q - op["b_hi"][:, None])).T
+            _, R_b, _ = compute_R_and_D_grid(Cl_b, lmin=2, lmax_hi=30)
+            R_sims_rec[k_op][b0:b0 + nb] = R_b.astype(np.float32)
+
+    rec_maps_eval = ["pr3_smica", "pr3_smica_nosz", "pr3_commander", "pr3_nilc", "pr3_sevem", "pr3_sevem_070", "pr4_sevem"]
+    rec_qml_summary = {}
+    for k_op, op in rec_ops.items():
+        lc = op["lmax_cov"]
+        ns_op = op["nside"]
+        R_s = R_sims_rec[k_op]
+        r27_s = R_s[:, 27 - 3].astype(np.float64)
+        entry = {
+            "nside": ns_op, "fwhm_arcmin": op["fwhm_arcmin"], "lmax_cov": lc,
+            "sigma_reg_uK": op["sigma_reg"], "f_sky": op["f_sky"],
+            "sim_mean_R27": float(r27_s.mean()), "sim_std_R27": float(r27_s.std()),
+            "sim_q01_R27": float(np.quantile(r27_s, 0.01)),
+            "sim_q014_R27": float(np.quantile(r27_s, 0.014)),
+            "sim_q03_R27": float(np.quantile(r27_s, 0.03)),
+            "maps": {},
+        }
+        for mn in rec_maps_eval:
+            bl_in = bl14 if "070" in mn else bl5
+            alm_tr = truncate_alm(bundle[f"alm96_{mn}"], 96, lc)
+            m_op = hp.alm2map(hp.almxfl(alm_tr, op["wl_eff"] / bl_in[:lc + 1]), ns_op)
+            cl_o = apply_qml_to_map(op, m_op)
+            _, R_o, _ = compute_R_and_D_grid(cl_o, lmin=2, lmax_hi=30)
+            p_loc, _, p_lee = lee_from_sim_grid(R_o, R_s, lower_tail=True)
+            entry["maps"][mn] = {
+                "R22": float(R_o[22 - 3]), "p22": float(p_loc[22 - 3]),
+                "R24": float(R_o[24 - 3]), "p24": float(p_loc[24 - 3]),
+                "R27": float(R_o[27 - 3]), "p27": float(p_loc[27 - 3]),
+                "R30": float(R_o[30 - 3]), "p30": float(p_loc[30 - 3]),
+                "best_lmax": int(np.argmin(p_loc) + 3),
+                "p_loc_min": float(np.min(p_loc)),
+                "p_LEE_1D_3_30": p_lee,
+            }
+        rec_qml_summary[k_op] = entry
+        sm_r = entry["maps"]["pr3_smica"]
+        print(f"  [Recon {k_op:10s} f={op['f_sky']:.4f}] SMICA R27={sm_r['R27']:.4f} (p27={sm_r['p27']*100:.2f}%, pLEE={sm_r['p_LEE_1D_3_30']*100:.2f}%, std={entry['sim_std_R27']:.4f})", flush=True)
+
+    # Sensitivity of N_side=32 Planck-mask QML to pre-smoothing mask interior (zeroing inside 22% common mask before 320' smoothing)
+    m64_sm_full = hp.alm2map(hp.almxfl(bundle["alm96_pr3_smica"], 1.0 / bl5), 64)
+    m64_sm_zero = m64_sm_full.copy(); m64_sm_zero[m64_raw_rec < 0.9] = 0.0
+    alm_z63 = hp.map2alm(m64_sm_zero, lmax=63)
+    m32_z = hp.alm2map(hp.almxfl(alm_z63, op_n32_pl320["wl_eff"] / pw64_rec[:64]), 32)
+    cl_z32 = apply_qml_to_map(op_n32_pl320, m32_z)
+    _, R_z32, _ = compute_R_and_D_grid(cl_z32, lmin=2, lmax_hi=30)
+    mask_interior_sens = {
+        "n32_pl320_smica_default_R27": rec_qml_summary["n32_pl320"]["maps"]["pr3_smica"]["R27"],
+        "n32_pl320_smica_zero_inside_common_R22": float(R_z32[22 - 3]),
+        "n32_pl320_smica_zero_inside_common_R24": float(R_z32[24 - 3]),
+        "n32_pl320_smica_zero_inside_common_R27": float(R_z32[27 - 3]),
+        "delta_R27": float(R_z32[27 - 3] - rec_qml_summary["n32_pl320"]["maps"]["pr3_smica"]["R27"]),
+    }
+
+    # Pairwise coupled-sky RMS_diff and correlation of R^TT(27)
+    rec_keys = ["fullsky"] + list(rec_ops.keys())
+    pairwise_rec = {}
+    for i in range(len(rec_keys)):
+        for j in range(i + 1, len(rec_keys)):
+            ka, kb = rec_keys[i], rec_keys[j]
+            va = R_sims_rec[ka][:, 27 - 3].astype(np.float64)
+            vb = R_sims_rec[kb][:, 27 - 3].astype(np.float64)
+            pairwise_rec[f"{ka}_vs_{kb}"] = {
+                "rms_diff_R27": float(np.sqrt(np.mean((va - vb)**2))),
+                "corr_R27": float(np.corrcoef(va, vb)[0, 1]),
+            }
+
+    # Also evaluate Planck 2018 VII published common-mask SMICA curve values (R22=0.6975, R24=0.7267, R27=0.7480) on n32_pl320 sims
+    r22_s32 = R_sims_rec["n32_pl320"][:, 22 - 3].astype(np.float64)
+    r24_s32 = R_sims_rec["n32_pl320"][:, 24 - 3].astype(np.float64)
+    r27_s32 = R_sims_rec["n32_pl320"][:, 27 - 3].astype(np.float64)
+    planck18_curve_on_n32_sims = {
+        "p22_at_R0p6975": float(np.mean(r22_s32 <= 0.6975)),
+        "p24_at_R0p7267": float(np.mean(r24_s32 <= 0.7267)),
+        "p27_at_R0p7480": float(np.mean(r27_s32 <= 0.7480)),
+    }
+
+    # Padded MASTER on Planck Table 1 harmonic-smoothed N_side=64 common mask (f_sky=0.7121, 10,000 sims)
+    M_pl64 = build_master_coupling(mask64_pl160, lmax_out=80)
+    Minv_pl64 = np.linalg.inv(M_pl64[2:, 2:])
+    bl160_inv_rec = hp.gauss_beam(np.radians(160.0 / 60.0), lmax=80)[2:]
+    win_inv_sq_rec = bl160_inv_rec**2
+    unm_pl64 = np.where(mask64_pl160 > 0.5)[0]
+    vx_pl64, vy_pl64, vz_pl64 = hp.pix2vec(64, unm_pl64)
+    X_pl64 = np.column_stack([np.ones(len(unm_pl64)), vx_pl64, vy_pl64, vz_pl64])
+    Xp_pl64 = np.linalg.pinv(X_pl64)
+    Cl_gen_pl64 = Cl_th_full[:128] * (hp.gauss_beam(np.radians(160.0 / 60.0), lmax=127)**2)
+    N_SIM_PL64 = 10_000
+    np.random.seed(20260407)
+    R_sims_pl64 = np.empty((N_SIM_PL64, 28), dtype=np.float32)
+    for k in range(N_SIM_PL64):
+        m_s = hp.synfast(Cl_gen_pl64, 64, lmax=127, pixwin=False, new=True)
+        xu = m_s[unm_pl64]
+        mc = np.zeros_like(m_s); mc[unm_pl64] = xu - X_pl64 @ (Xp_pl64 @ xu)
+        cl_d = ((Minv_pl64 @ hp.anafast(mc, lmax=80)[2:]) / win_inv_sq_rec)[:29]
+        _, R_k, _ = compute_R_and_D_grid(cl_d, lmin=2, lmax_hi=30)
+        R_sims_pl64[k] = R_k.astype(np.float32)
+    bl160_96_rec = hp.gauss_beam(np.radians(160.0 / 60.0), lmax=96)
+    master_pl64_maps = {}
+    for mn in rec_maps_eval:
+        bl_in = bl14 if "070" in mn else bl5
+        m64_t = hp.alm2map(hp.almxfl(bundle[f"alm96_{mn}"], bl160_96_rec / bl_in), 64)
+        xu = m64_t[unm_pl64]
+        mc = np.zeros_like(m64_t); mc[unm_pl64] = xu - X_pl64 @ (Xp_pl64 @ xu)
+        cl_d = ((Minv_pl64 @ hp.anafast(mc, lmax=80)[2:]) / win_inv_sq_rec)[:29]
+        _, R_o, _ = compute_R_and_D_grid(cl_d, lmin=2, lmax_hi=30)
+        p_loc, _, p_lee = lee_from_sim_grid(R_o, R_sims_pl64, lower_tail=True)
+        master_pl64_maps[mn] = {
+            "R22": float(R_o[22 - 3]), "p22": float(p_loc[22 - 3]),
+            "R27": float(R_o[27 - 3]), "p27": float(p_loc[27 - 3]),
+            "p_loc_min": float(np.min(p_loc)), "p_LEE_1D_3_30": p_lee,
+        }
+    master_pl64_summary = {
+        "N_sim": N_SIM_PL64, "f_sky": float(mask64_pl160.mean()),
+        "sim_mean_R27": float(R_sims_pl64[:, 27 - 3].mean()),
+        "sim_std_R27": float(R_sims_pl64[:, 27 - 3].std()),
+        "maps": master_pl64_maps,
+    }
+    print(f"  [Recon MASTER pl64 f={mask64_pl160.mean():.4f}] SMICA R27={master_pl64_maps['pr3_smica']['R27']:.4f} (p27={master_pl64_maps['pr3_smica']['p27']*100:.2f}%, pLEE={master_pl64_maps['pr3_smica']['p_LEE_1D_3_30']*100:.2f}%, std={master_pl64_summary['sim_std_R27']:.4f}) in {time.time()-t_rec:.1f}s", flush=True)
+
+    results["section2b_common_mask_reconciliation"] = {
+        "N_sim_qml": N_SIM_REC,
+        "fullsky_sim_R27": {
+            "mean": float(R_sims_rec["fullsky"][:, 27 - 3].mean()),
+            "std": float(R_sims_rec["fullsky"][:, 27 - 3].std()),
+            "q01": float(np.quantile(R_sims_rec["fullsky"][:, 27 - 3], 0.01)),
+            "q03": float(np.quantile(R_sims_rec["fullsky"][:, 27 - 3], 0.03)),
+        },
+        "qml_setups": rec_qml_summary,
+        "pairwise_coupled_R27": pairwise_rec,
+        "mask_interior_presmoothing_sensitivity": mask_interior_sens,
+        "planck18_smica_curve_on_n32_pl320_sims": planck18_curve_on_n32_sims,
+        "master_planck_harm64": master_pl64_summary,
+    }
+    del R_sims_rec, R_sims_pl64, rec_A_unsm, op_n16_pl640, op_n32_pl320, op_n32_ud320
 
     # =========================================================================
     # 3. CUT-SKY MASTER / PSEUDO-Cl (PADDED lmax_inv=80, RETAINING l=2..60, N_sim=30,000)
@@ -993,7 +1279,10 @@ def main():
 
     R27_p = R_sims_pcl[:, 27 - 3].astype(np.float64)
     pcl_cov_S12 = {
+        "sim_mean_R27": float(R27_p.mean()),
+        "sim_std_R27": float(R27_p.std()),
         "pearson_R27_S12": float(np.corrcoef(R27_p, S12_sims_pcl)[0, 1]),
+        "pearson_R27_logS12": float(np.corrcoef(R27_p, np.log(np.maximum(S12_sims_pcl, 1e-12)))[0, 1]),
         "spearman_R27_S12": float(spearmanr(R27_p, S12_sims_pcl).statistic),
         "tau_05": float(np.mean((R27_p <= np.quantile(R27_p, 0.05)) & (S12_sims_pcl <= np.quantile(S12_sims_pcl, 0.05))) / 0.0025),
         "tau_02": float(np.mean((R27_p <= np.quantile(R27_p, 0.02)) & (S12_sims_pcl <= np.quantile(S12_sims_pcl, 0.02))) / 0.0004),
