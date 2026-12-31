@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast independent verification suite for PC-013830 (~1 min on 1 CPU core).
+"""Independent verification suite for PC-013830 (~4 min on 1 CPU core).
 
 Verifies:
   1. Theorem 2: Exact closed-form chain-rule partial derivatives (s_h, s_P, m_hf, m_hc,
@@ -15,6 +15,13 @@ Verifies:
      plus Hall-like and Long (1974) bimodal SCE mass conservation.
   8. 4D global steady-state uniqueness & stability-denominator audit of JM-LWP Eq. (1) across
      840 (RH+, hc0, N_f, N_c) points.
+  9. Converged 1D multi-layer column vertical transport mass conservation, eddy-diffusivity
+     (cK_turb) sensitivity, cloud-base Robin BC convergence, (K=48, dt_sce=5s) refinement,
+     ultra-fine N_z=48,64 checks, apples-to-apples K=36/dt=10s single-box check, 1D column
+     thickness transition, Hall-like vs Long (1974) comparison, and high-FA humid supermodularity.
+ 10. Exact analytical continuum PDE validation (Rouse + volumetric-source ODE across N_z=4..128),
+     Theorem 1 step-by-step bridge (131.67 -> 56.73 g m^-2), joint (dt_sce, K) convergence in
+     the 1D column at N_z=24, and depth-dependent Lock et al. (2000) K_rad(z) convergence.
 
 Run with:
   export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -71,6 +78,157 @@ def _build_kernel_r50_shift(r_m, T, p, dr50_um):
             K[i, j] = val
             K[j, i] = val
     return K, vt
+
+
+@njit
+def _multiz_step_var_kz(M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
+                        Nd_f, sc_n, dt, tau_rep, w_mix, Kz_face):
+    """Flux-form implicit 1D column step with depth-dependent eddy diffusivity Kz_face[j]."""
+    nz, nb = M_z.shape
+    hc = dz * nz
+    M_new = np.empty_like(M_z)
+    for j in range(nz):
+        M_new[j] = PM.kovetz_olund_step(M_z[j], m_cent, K, dt, dlnm)
+    a_tri = np.empty(nz); b_tri = np.empty(nz); c_tri = np.empty(nz); rhs = np.empty(nz); sol = np.empty(nz)
+    P_cb = 0.0
+    dz_eff = max(dz, 1.0); hc_eff = max(hc, 50.0)
+    for k in range(nb):
+        r_um = r_cent[k] * 1e6
+        esc = 1.0 / (1.0 + math.exp(-(r_um - 31.0) / 4.0)) if r_um > 10.0 else 0.0
+        c_coef = vt[k] * dt / dz_eff
+        cout_coef = esc * vt[k] * dt / dz_eff
+        s_vol = (0.5 * w_mix / hc_eff) * sc_n[k] * m_cent[k] * dt
+        d_hi = Kz_face[0] * dt / (dz_eff * dz_eff)
+        a_tri[0] = 0.0; b_tri[0] = 1.0 + d_hi + cout_coef; c_tri[0] = -(d_hi + c_coef)
+        rhs[0] = M_new[0, k] + s_vol
+        for j in range(1, nz - 1):
+            d_lo = Kz_face[j - 1] * dt / (dz_eff * dz_eff)
+            d_hi = Kz_face[j] * dt / (dz_eff * dz_eff)
+            a_tri[j] = -d_lo; b_tri[j] = 1.0 + d_lo + d_hi + c_coef; c_tri[j] = -(d_hi + c_coef)
+            rhs[j] = M_new[j, k] + s_vol
+        d_lo = Kz_face[nz - 2] * dt / (dz_eff * dz_eff)
+        a_tri[nz - 1] = -d_lo; b_tri[nz - 1] = 1.0 + d_lo + c_coef; c_tri[nz - 1] = 0.0
+        rhs[nz - 1] = M_new[nz - 1, k] + s_vol
+        PM._solve_tridiag(a_tri, b_tri, c_tri, rhs, sol)
+        for j in range(nz):
+            M_new[j, k] = sol[j]
+        P_cb += esc * vt[k] * M_new[0, k]
+
+    frac_r = min(dt / tau_rep, 0.5)
+    wc = np.empty(nb)
+    for k in range(nb):
+        wc[k] = 1.0 / (1.0 + math.exp(-(r_cent[k] * 1e6 - 24.0) / 2.0))
+    for j in range(nz):
+        tgt = max(lwc_prof[j], 1e-6)
+        M_c = M_f = 0.0
+        for k in range(nb):
+            M_c += wc[k] * M_new[j, k]
+            M_f += (1.0 - wc[k]) * M_new[j, k]
+        M_f_tgt = tgt - M_c
+        if M_f_tgt <= 1e-12:
+            for k in range(nb):
+                M_new[j, k] = wc[k] * M_new[j, k]
+        else:
+            m_f_mean = M_f_tgt / max(Nd_f, 1e5)
+            r_f_mean = (3.0 * m_f_mean / (4.0 * math.pi * PM.RHO_W)) ** (1.0 / 3.0)
+            r_bar = r_f_mean / 1.0757
+            wsum = 0.0; kf = np.zeros(nb)
+            for k in range(nb):
+                x = r_cent[k] / max(r_bar, 1.0e-6)
+                wf = 1.0 - wc[k]
+                if x < 6.0 and wf > 1e-6:
+                    val = wf * (x ** 16) * math.exp(-13.0 * x) * dlnm
+                    kf[k] = val; wsum += val
+            if M_f > 1e-18:
+                sc_f = (1.0 - frac_r) * M_f_tgt / M_f
+                for k in range(nb):
+                    wf = 1.0 - wc[k]
+                    M_new[j, k] = wc[k] * M_new[j, k] + wf * M_new[j, k] * sc_f
+            else:
+                for k in range(nb):
+                    M_new[j, k] = wc[k] * M_new[j, k]
+            if wsum > 0.0:
+                for k in range(nb):
+                    M_new[j, k] += frac_r * M_f_tgt * (kf[k] / wsum)
+    m_sum = m_vt = 0.0
+    for k in range(nb):
+        mk = M_new[nz - 1, k]
+        m_sum += mk; m_vt += mk * vt[k]
+    return P_cb, m_vt / max(m_sum, 1e-20), M_new
+
+
+def _run_multiz_lock_kz(Nf_cm3, Nc_cm3, RH_plus, nz=16, n_bins=36, dt_sce=10.0, a2=32.0):
+    """Run 1D column with Lock et al. (2000) depth-varying K_rad(z) = 0.85*0.4*w_*h*(z/h)^2*sqrt(1-z/h)."""
+    h0 = 800.0; hc0_target = 360.0; theta_l0 = 288.5; dtheta_l_init = 8.5
+    D_div = 3.75e-6; F0 = 70.0; kappa_r = 85.0; SST = 291.5; U10 = 7.0; f_ad = 0.75
+    A0 = 0.20; v0_sed = 0.014; t_end_h = 12.0; dt_mbl = 60.0; rg_c = 2.4e-6
+    zb0 = max(50.0, h0 - hc0_target)
+    p_b = PM.P0 * math.exp(-PM.G * zb0 / (PM.RD * (theta_l0 - 0.5 * (PM.G / PM.CP) * zb0)))
+    qt0 = PM.qsat(theta_l0 * PM.exner(p_b), p_b)
+    r_edges = np.geomspace(1.0e-6, 1.0e-3, n_bins + 1)
+    m_edges = (4.0 / 3.0) * math.pi * PM.RHO_W * r_edges ** 3
+    m_cent = np.sqrt(m_edges[:-1] * m_edges[1:])
+    r_cent = (3.0 * m_cent / (4.0 * math.pi * PM.RHO_W)) ** (1.0 / 3.0)
+    dlnm = math.log(m_cent[1] / m_cent[0])
+    K, vt = PM.build_kernel(r_cent, 283.0, 92000.0, 0)
+    Nd_f, _, rwc, ncb, _, _ = PM.activate_bimodal_parcel(Nf_cm3, Nc_cm3, T0=284.5, p0=95000.0, w=0.5, rg_c=rg_c)
+    sc_n = PM._project_coarse_to_bins(rwc, ncb, r_cent, m_cent)
+    _, _, _, ql_top0, _, p_top0 = PM.cloud_base_and_lwp(theta_l0, qt0, h0, f_ad=f_ad)
+    theta_lp_inv = theta_l0 + dtheta_l_init
+    qtp = RH_plus * PM.qsat((theta_lp_inv + 0.004 * 450.0) * PM.exner(p_top0 - 5000.0), p_top0 - 5000.0)
+    rho_0 = 1.15; h, qt, tl = h0, qt0, theta_l0
+    M_z = np.zeros((nz, n_bins))
+    for j in range(nz):
+        lwc_j = max(1e-5, rho_0 * ql_top0 * ((j + 0.5) / nz))
+        rf = (3.0 * lwc_j / (4.0 * math.pi * PM.RHO_W * max(Nd_f, 1e5))) ** (1.0 / 3.0)
+        x = r_cent / max(rf / 1.0757, 1e-6)
+        mj = np.where(x < 4.0, (x ** 16) * np.exp(-13.0 * np.minimum(x, 4.0)) * dlnm, 0.0)
+        mj[r_cent >= 22e-6] = 0.0
+        mj *= max(lwc_j - np.sum(sc_n * m_cent), 0.2 * lwc_j) / max(np.sum(mj), 1e-30)
+        M_z[j] = mj + sc_n * m_cent
+    n_steps = int(round(t_end_h * 3600.0 / dt_mbl))
+    n_sub = max(1, int(round(dt_mbl / dt_sce)))
+    dt_s = dt_mbl / n_sub
+    qs_sst = PM.qsat(SST, PM.P0)
+    lwc_prof = np.empty(nz); Kz_face = np.empty(nz - 1)
+    P_cb = vt_eff = 0.0
+    for _ in range(n_steps):
+        zb, hc, lwp, ql_top, _, p_top = PM.cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
+        dFR = F0 * (1.0 - math.exp(-kappa_r * max(lwp, 0.0)))
+        F_th = 1.2e-3 * U10 * (SST - tl); F_q = 1.2e-3 * U10 * (qs_sst - qt)
+        B_rad = 1.15 * dFR / (rho_0 * PM.CP); B_sfc = 0.5 * (F_th + 0.608 * tl * F_q)
+        w_star = ((PM.G / tl) * 0.5 * max(1e-4, B_rad + B_sfc) * h) ** (1.0 / 3.0)
+        if hc > 20.0 and lwp > 1e-4:
+            dz = hc / nz
+            for j in range(nz):
+                lwc_prof[j] = rho_0 * ql_top * ((j + 0.5) / nz)
+            for j in range(nz - 1):
+                eta = min(max((zb + (j + 1) * dz) / max(h, 100.0), 0.0), 0.999)
+                Kz_face[j] = max(5.0, 0.85 * 0.4 * w_star * h * (eta * eta) * math.sqrt(1.0 - eta))
+            tau_rep = max(hc / 0.45, 600.0)
+            p_acc = 0.0
+            for _ in range(n_sub):
+                p_sub, vt_eff, M_z = _multiz_step_var_kz(
+                    M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
+                    Nd_f, sc_n, dt_s, tau_rep, 0.45, Kz_face
+                )
+                p_acc += p_sub
+            P_cb = p_acc / n_sub
+        else:
+            P_cb = vt_eff = 0.0
+        f_evap = min(0.65, 0.25 * (zb / 400.0) / (1.0 + (P_cb * 86400.0 / 0.5) ** 0.5)) if P_cb > 0 else 0.0
+        P_s = P_cb * (1.0 - f_evap); P_evap = P_cb * f_evap
+        tl_p = theta_lp_inv + 0.004 * (h - h0)
+        dtv, E_rev, E_evap = PM.buoyancy_reversal(tl, qt, tl_p, qtp, p_top)
+        phi_sed = 1.0 / (1.0 + vt_eff / v0_sed) if hc > 20.0 else 1.0
+        A_eff = A0 * (1.0 + a2 * phi_sed * (E_rev + 0.6 * E_evap))
+        B_stab = 0.8 * (zb / max(h, 100.0)) * (PM.LV * P_evap / (rho_0 * PM.CP))
+        w_e = min(0.03, A_eff * max(0.0, B_rad + B_sfc - B_stab) / max(dtv, 0.5))
+        h = max(200.0, h + (w_e - D_div * h) * dt_mbl)
+        qt += ((F_q + w_e * (qtp - qt) - P_s / rho_0) / h) * dt_mbl
+        tl += ((F_th + w_e * (tl_p - tl) - dFR / (rho_0 * PM.CP) + (PM.LV / PM.CP) * (P_s / rho_0)) / h) * dt_mbl
+    _, hc, lwp, _, _, _ = PM.cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
+    return {"L_gm2": lwp * 1e3, "P_mmd": P_cb * 86400.0, "vt_cms": vt_eff * 100.0}
 
 
 def exact_symbolic_theorem2(Nf_cm3, Nc_cm3, RH_plus, hc0=340.0):
@@ -470,6 +628,200 @@ def main():
     }
     print(f"[4D uniqueness audit] PASS: {n_chk} points, non_unique={non_unique}, "
           f"min_denom={min_denom:.4f}, max_s_h={max_sh:.4f}")
+
+    # 9. Converged 1D multi-layer column vertical transport conservation & structural sensitivities
+    def _multiz_box(rh, **kw):
+        r00 = PM.run_coupled_mbl_multiz(180, 0.005, rh, **kw)
+        r10 = PM.run_coupled_mbl_multiz(600, 0.005, rh, **kw)
+        r01 = PM.run_coupled_mbl_multiz(180, 0.50, rh, **kw)
+        r11 = PM.run_coupled_mbl_multiz(600, 0.50, rh, **kw)
+        return {
+            "RH_plus": rh, "L00": r00["L_gm2"], "P00": r00["P_mmd"], "P01": r01["P_mmd"],
+            "vt00": r00["vt_cms"], "vt01": r01["vt_cms"], "mean_Kz_m2s": r00["mean_Kz_m2s"],
+            "dFA_loC": (r10["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            "dFA_hiC": (r11["L_gm2"] / r01["L_gm2"] - 1.0) * 100.0,
+            "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            "dCSA_hiF": (r11["L_gm2"] / r10["L_gm2"] - 1.0) * 100.0,
+            "cross": math.log(r11["L_gm2"] * r00["L_gm2"] / (r10["L_gm2"] * r01["L_gm2"])),
+        }
+
+    # 9a. Exact discrete column mass conservation & positivity of tridiagonal vertical transport
+    nz_c, nb_c = 24, 36
+    dz_c = 360.0 / nz_c; dt_c = 10.0; Kz_c = 75.0; w_mix_c = 0.45
+    r_ed_c = np.geomspace(1.0e-6, 1.0e-3, nb_c + 1)
+    m_ed_c = (4.0 / 3.0) * math.pi * PM.RHO_W * r_ed_c ** 3
+    m_ct_c = np.sqrt(m_ed_c[:-1] * m_ed_c[1:])
+    r_ct_c = (3.0 * m_ct_c / (4.0 * math.pi * PM.RHO_W)) ** (1.0 / 3.0)
+    _, vt_c = PM.build_kernel(r_ct_c, 283.0, 92000.0, 0)
+    _, _, rwc_c, ncb_c, _, _ = PM.activate_bimodal_parcel(180.0, 0.50)
+    scn_c = PM._project_coarse_to_bins(rwc_c, ncb_c, r_ct_c, m_ct_c)
+    M0_c = np.random.default_rng(42).uniform(1e-6, 1e-4, size=(nz_c, nb_c))
+    a_t = np.empty(nz_c); b_t = np.empty(nz_c); c_t = np.empty(nz_c); rhs_t = np.empty(nz_c); sol_t = np.empty(nz_c)
+    M1_c = np.empty_like(M0_c)
+    P_cb_c = 0.0; J_in_c = 0.0
+    for k in range(nb_c):
+        r_um = r_ct_c[k] * 1e6
+        esc = 1.0 / (1.0 + math.exp(-(r_um - 31.0) / 4.0)) if r_um > 10.0 else 0.0
+        d_c = Kz_c * dt_c / (dz_c * dz_c); c_v = vt_c[k] * dt_c / dz_c; cout_v = esc * vt_c[k] * dt_c / dz_c
+        s_vol = (0.5 * w_mix_c / (nz_c * dz_c)) * scn_c[k] * m_ct_c[k] * dt_c
+        a_t[0] = 0.0; b_t[0] = 1.0 + d_c + cout_v; c_t[0] = -(d_c + c_v); rhs_t[0] = M0_c[0, k] + s_vol
+        for j in range(1, nz_c - 1):
+            a_t[j] = -d_c; b_t[j] = 1.0 + 2.0 * d_c + c_v; c_t[j] = -(d_c + c_v); rhs_t[j] = M0_c[j, k] + s_vol
+        a_t[nz_c - 1] = -d_c; b_t[nz_c - 1] = 1.0 + d_c + c_v; c_t[nz_c - 1] = 0.0; rhs_t[nz_c - 1] = M0_c[nz_c - 1, k] + s_vol
+        PM._solve_tridiag(a_t, b_t, c_t, rhs_t, sol_t)
+        M1_c[:, k] = sol_t
+        P_cb_c += esc * vt_c[k] * sol_t[0]
+        J_in_c += 0.5 * w_mix_c * scn_c[k] * m_ct_c[k]
+    col0_c = dz_c * float(np.sum(M0_c)); col1_c = dz_c * float(np.sum(M1_c))
+    multiz_mass_err = abs((col1_c - col0_c) - (J_in_c - P_cb_c) * dt_c) / col0_c
+    assert multiz_mass_err < 1e-14 and float(np.min(M1_c)) > 0.0
+
+    # 9b. Eddy-diffusivity cK sensitivity (Nz=16), Robin BC convergence (Nz=4,12,24),
+    #     and K=48/dt_sce=5s refinement check (Nz=16)
+    multiz_ck_sens = []
+    for cK in [0.03, 0.06, 0.08, 0.12]:
+        for rh in [0.10, 0.50, 0.90]:
+            multiz_ck_sens.append({"cK_turb": cK, "nz": 16, **_multiz_box(rh, nz=16, cK_turb=cK)})
+
+    multiz_robin = []
+    for rh in [0.10, 0.50, 0.90]:
+        for nz_r in [4, 12, 24]:
+            multiz_robin.append({"inflow_mode": "base_robin", "nz": nz_r,
+                                 **_multiz_box(rh, nz=nz_r, inflow_mode="base_robin")})
+
+    multiz_fine_k_dt = []
+    for rh in [0.10, 0.50, 0.90]:
+        multiz_fine_k_dt.append({"nz": 16, "n_bins": 48, "dt_sce": 5.0,
+                                 **_multiz_box(rh, nz=16, n_bins=48, dt_sce=5.0)})
+
+    # 9c. Ultra-fine N_z=48, 64 check, apples-to-apples 1-box (K=36, dt_sce=10s) RH=90% check,
+    #     1D column (Nz=12) thickness transition, Hall-like vs Long (1974), and high-FA humid
+    multiz_ultrafine = []
+    for rh in [0.10, 0.50, 0.90]:
+        for nz_u in [48, 64]:
+            multiz_ultrafine.append({"nz": nz_u, **_multiz_box(rh, nz=nz_u)})
+
+    sbox_k36_rh90 = {}
+    r00 = PM.run_coupled_mbl(180, 0.005, 0.90, n_bins=36, dt_sce=10.0)
+    r10 = PM.run_coupled_mbl(600, 0.005, 0.90, n_bins=36, dt_sce=10.0)
+    r01 = PM.run_coupled_mbl(180, 0.50, 0.90, n_bins=36, dt_sce=10.0)
+    r11 = PM.run_coupled_mbl(600, 0.50, 0.90, n_bins=36, dt_sce=10.0)
+    sbox_k36_rh90 = {
+        "RH_plus": 0.90, "n_bins": 36, "dt_sce": 10.0, "L00": r00["L_gm2"],
+        "dFA_loC": (r10["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+        "dFA_hiC": (r11["L_gm2"] / r01["L_gm2"] - 1.0) * 100.0,
+        "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+        "dCSA_hiF": (r11["L_gm2"] / r10["L_gm2"] - 1.0) * 100.0,
+        "cross": math.log(r11["L_gm2"] * r00["L_gm2"] / (r10["L_gm2"] * r01["L_gm2"])),
+    }
+
+    multiz_thick = []
+    for hc_m in [180.0, 260.0, 360.0, 480.0]:
+        multiz_thick.append({"hc0_m": hc_m, "nz": 12, **_multiz_box(0.50, nz=12, hc0_target=hc_m)})
+
+    multiz_kernel_cmp = []
+    for km, kname in [(0, "hall_like"), (1, "long_1974")]:
+        multiz_kernel_cmp.append({"kernel": kname, "nz": 12, **_multiz_box(0.50, nz=12, kernel_mode=km)})
+    multiz_hifa = []
+    for rh in [0.80, 0.90]:
+        r00 = PM.run_coupled_mbl_multiz(350, 0.005, rh, nz=12)
+        r10 = PM.run_coupled_mbl_multiz(1000, 0.005, rh, nz=12)
+        r01 = PM.run_coupled_mbl_multiz(350, 0.50, rh, nz=12)
+        r11 = PM.run_coupled_mbl_multiz(1000, 0.50, rh, nz=12)
+        multiz_hifa.append({
+            "RH_plus": rh, "nz": 12, "L00": r00["L_gm2"],
+            "dFA_loC": (r10["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            "dFA_hiC": (r11["L_gm2"] / r01["L_gm2"] - 1.0) * 100.0,
+            "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            "dCSA_hiF": (r11["L_gm2"] / r10["L_gm2"] - 1.0) * 100.0,
+            "cross": math.log(r11["L_gm2"] * r00["L_gm2"] / (r10["L_gm2"] * r01["L_gm2"])),
+        })
+
+    out["multiz_vertical_transport_audit"] = {
+        "transport_mass_rel_err": multiz_mass_err,
+        "transport_min_val": float(np.min(M1_c)),
+        "cK_sensitivity_nz16": multiz_ck_sens,
+        "base_robin_convergence": multiz_robin,
+        "fine_K48_dt5_nz16": multiz_fine_k_dt,
+        "ultrafine_nz48_64": multiz_ultrafine,
+        "single_box_k36_dt10_rh90": sbox_k36_rh90,
+        "thickness_rh50_nz12": multiz_thick,
+        "kernel_comparison_rh50_nz12": multiz_kernel_cmp,
+        "high_fa_humid_nz12": multiz_hifa,
+    }
+    print(f"[Multiz vertical audit] PASS: transport mass_err={multiz_mass_err:.2e}, "
+          f"Robin RH90 Nz=24 CSA={multiz_robin[-1]['dCSA_loF']:+.1f}%/{multiz_robin[-1]['dCSA_hiF']:+.1f}%")
+
+    # 10. Analytical continuum PDE validation, Theorem 1 step-by-step bridge,
+    #     joint (dt_sce, K) convergence at Nz=24, and Lock (2000) variable-Kz(z) convergence
+    ana_pde = PM.validate_multiz_analytical()
+    assert ana_pde["rouse_robin_bc"][-1]["order_ratio"] > 1.98
+    assert ana_pde["volumetric_source"][-1]["order_ratio"] > 1.98
+    assert max(r["flux_rel_err"] for r in ana_pde["rouse_robin_bc"]) < 1e-12
+    assert max(r["flux_rel_err"] for r in ana_pde["volumetric_source"]) < 1e-12
+
+    p0_b = dict(MT.DEFAULT_PARAMS, n_aut=0.0, N_sat=math.inf)
+    b1 = MT.jm_lwp_steady_state(100.0, 0.0, 0.50, hc0=340.0, params=p0_b)
+    p1_b = dict(p0_b, a2=0.0)
+    env_b1 = dict(MT.build_environment(0.50, hc0=340.0, params=p1_b), eta_ent=0.0)
+    b2 = MT.jm_lwp_steady_state(100.0, 0.0, 0.50, params=p1_b, env_override=env_b1)
+    env_b2 = dict(env_b1, tau_t=32400.0, tau_eff=32400.0)
+    b3 = MT.jm_lwp_steady_state(100.0, 0.0, 0.50, params=p1_b, env_override=env_b2)
+    b4 = MT.jm_lwp_hgf24_limit(100.0, ideal_activation=True)
+    hgf_b = MT.hgf24_exact(100.0)
+    assert abs(b4["L_gm2"] - hgf_b["L_gm2"]) < 1e-13
+    t1_bridge = [
+        {"step": "1_only_Nc0_naut0_Nsat_inf", "L_gm2": b1["L_gm2"], "L_base_gm2": b1["L_base_gm2"], "tau_eff_h": b1["tau_eff_h"]},
+        {"step": "2_plus_a2_0_eta_ent_0", "L_gm2": b2["L_gm2"], "L_base_gm2": b2["L_base_gm2"], "tau_eff_h": b2["tau_eff_h"]},
+        {"step": "3_plus_tau_32400s", "L_gm2": b3["L_gm2"], "L_base_gm2": b3["L_base_gm2"], "tau_eff_h": b3["tau_eff_h"]},
+        {"step": "4_plus_Lbase_HGF24_90gm2", "L_gm2": b4["L_gm2"], "L_hgf24_gm2": hgf_b["L_gm2"], "abs_diff_gm2": abs(b4["L_gm2"] - hgf_b["L_gm2"])},
+    ]
+
+    multiz_joint_dt_k = []
+    for rh in [0.50, 0.90]:
+        for dts in [20.0, 10.0, 5.0, 2.5]:
+            r00 = PM.run_coupled_mbl_multiz(180, 0.005, rh, nz=24, n_bins=36, dt_sce=dts)
+            r01 = PM.run_coupled_mbl_multiz(180, 0.50, rh, nz=24, n_bins=36, dt_sce=dts)
+            multiz_joint_dt_k.append({
+                "sweep": "dt_sce", "RH_plus": rh, "nz": 24, "n_bins": 36, "dt_sce": dts,
+                "L00": r00["L_gm2"], "L01": r01["L_gm2"], "P00": r00["P_mmd"], "P01": r01["P_mmd"],
+                "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            })
+        for nb in [24, 36, 48, 64]:
+            r00 = PM.run_coupled_mbl_multiz(180, 0.005, rh, nz=24, n_bins=nb, dt_sce=10.0)
+            r01 = PM.run_coupled_mbl_multiz(180, 0.50, rh, nz=24, n_bins=nb, dt_sce=10.0)
+            multiz_joint_dt_k.append({
+                "sweep": "n_bins", "RH_plus": rh, "nz": 24, "n_bins": nb, "dt_sce": 10.0,
+                "L00": r00["L_gm2"], "L01": r01["L_gm2"], "P00": r00["P_mmd"], "P01": r01["P_mmd"],
+                "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+            })
+
+    multiz_lock_kz = []
+    for rh in [0.10, 0.50, 0.90]:
+        for nz_l in [8, 16, 24]:
+            r00 = _run_multiz_lock_kz(180, 0.005, rh, nz=nz_l)
+            r10 = _run_multiz_lock_kz(600, 0.005, rh, nz=nz_l)
+            r01 = _run_multiz_lock_kz(180, 0.50, rh, nz=nz_l)
+            r11 = _run_multiz_lock_kz(600, 0.50, rh, nz=nz_l)
+            multiz_lock_kz.append({
+                "RH_plus": rh, "nz": nz_l, "L00": r00["L_gm2"],
+                "vt00": r00["vt_cms"], "vt01": r01["vt_cms"],
+                "dFA_loC": (r10["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+                "dFA_hiC": (r11["L_gm2"] / r01["L_gm2"] - 1.0) * 100.0,
+                "dCSA_loF": (r01["L_gm2"] / r00["L_gm2"] - 1.0) * 100.0,
+                "dCSA_hiF": (r11["L_gm2"] / r10["L_gm2"] - 1.0) * 100.0,
+                "cross": math.log(r11["L_gm2"] * r00["L_gm2"] / (r10["L_gm2"] * r01["L_gm2"])),
+            })
+
+    out["multiz_analytical_and_variable_kz"] = {
+        "analytical_pde_validation": ana_pde,
+        "theorem1_step_bridge_rh50_n100": t1_bridge,
+        "joint_dt_k_convergence_nz24": multiz_joint_dt_k,
+        "lock2000_variable_kz_convergence": multiz_lock_kz,
+    }
+    print(f"[Analytical PDE & Lock K(z)] PASS: Rouse O(dz)={ana_pde['rouse_robin_bc'][-1]['order_ratio']:.2f}x, "
+          f"Vol O(dz)={ana_pde['volumetric_source'][-1]['order_ratio']:.2f}x, "
+          f"Lock K(z) RH90 Nz=24 CSA={multiz_lock_kz[-1]['dCSA_loF']:+.1f}%/{multiz_lock_kz[-1]['dCSA_hiF']:+.1f}%")
 
     out_path = os.path.join(DATA_DIR, "verification_theorems_budgets.json")
     with open(out_path, "w") as f:

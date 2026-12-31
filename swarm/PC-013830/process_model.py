@@ -291,6 +291,56 @@ def validate_golovin(n_bins=64, dt=2.0, t_end=1800.0, b_gol=1.5):
             "m_num": m_num, "m_exact": m_exact, "rel_err": abs(m_num - m_exact) / m_exact}
 
 
+def validate_multiz_analytical(nz_list=(4, 8, 16, 32, 64, 128), hc=360.0,
+                               Kz=75.0, v=0.25, v_out=0.20, J_in=1.0e-4, S0=2.0e-7):
+    """Validate the flux-form tridiagonal vertical advection-diffusion operator against
+    two exact steady-state continuum PDE solutions (d/dz(Kz dM/dz + v M) + S = 0,
+    zero flux at cloud top z=hc, Robin outflow v_out*M(0) at cloud base z=0):
+      (a) Rouse exponential profile (S=0, cloud-base inflow J_in): M(z) = (J_in/v_out)*exp(-v*z/Kz).
+      (b) Uniform volumetric source S0: M(z) = (S0/v)*(hc-z) + (S0*Kz/v^2)*(1-exp(-v*z/Kz))
+          + S0*hc*(1/v_out - 1/v)*exp(-v*z/Kz).
+    Verifies exact first-order O(dz) convergence and machine-precision flux conservation.
+    """
+    out = {}
+    for mode_name, use_vol in [("rouse_robin_bc", False), ("volumetric_source", True)]:
+        rows = []
+        prev_err = None
+        for nz in nz_list:
+            dz = hc / nz
+            d_c = Kz / (dz * dz)
+            c_v = v / dz
+            cout = v_out / dz
+            a = np.zeros(nz); b = np.zeros(nz); c = np.zeros(nz)
+            rhs = np.zeros(nz); sol = np.zeros(nz)
+            a[0] = 0.0; b[0] = d_c + cout; c[0] = -(d_c + c_v)
+            rhs[0] = S0 if use_vol else J_in / dz
+            for j in range(1, nz - 1):
+                a[j] = -d_c; b[j] = 2.0 * d_c + c_v; c[j] = -(d_c + c_v)
+                rhs[j] = S0 if use_vol else 0.0
+            a[nz - 1] = -d_c; b[nz - 1] = d_c + c_v; c[nz - 1] = 0.0
+            rhs[nz - 1] = S0 if use_vol else 0.0
+            _solve_tridiag(a, b, c, rhs, sol)
+            z = (np.arange(nz) + 0.5) * dz
+            if not use_vol:
+                exact = (J_in / v_out) * np.exp(-v * z / Kz)
+                target_flux = J_in
+            else:
+                exact = ((S0 / v) * (hc - z)
+                         + (S0 * Kz / (v * v)) * (1.0 - np.exp(-v * z / Kz))
+                         + S0 * hc * (1.0 / v_out - 1.0 / v) * np.exp(-v * z / Kz))
+                target_flux = S0 * hc
+            l2_err = float(np.sqrt(np.mean((sol - exact) ** 2)) / np.sqrt(np.mean(exact ** 2)))
+            flux_err = abs(float(v_out * sol[0]) - target_flux) / target_flux
+            rows.append({
+                "nz": int(nz), "l2_rel_err": l2_err,
+                "order_ratio": (prev_err / l2_err) if prev_err is not None else None,
+                "flux_rel_err": flux_err,
+            })
+            prev_err = l2_err
+        out[mode_name] = rows
+    return out
+
+
 def activate_bimodal_parcel(Nf_cm3, Nc_cm3, T0=284.5, p0=95000.0, w=0.5,
                             rg_f=0.06e-6, sig_f=1.55, kappa_f=0.6,
                             rg_c=2.4e-6, sig_c=1.65, kappa_c=1.28,
@@ -587,43 +637,97 @@ def run_coupled_mbl(Nf_cm3, Nc_cm3, RH_plus, hc0_target=360.0, h0=800.0,
 
 
 @njit
+def _solve_tridiag(a, b, c, d, x):
+    """Thomas algorithm for strictly diagonally dominant M-matrix tridiagonal system."""
+    n = len(d)
+    cp = np.empty(n)
+    dp = np.empty(n)
+    cp[0] = c[0] / b[0]
+    dp[0] = d[0] / b[0]
+    for j in range(1, n):
+        denom = b[j] - a[j] * cp[j - 1]
+        cp[j] = c[j] / denom if j < n - 1 else 0.0
+        dp[j] = (d[j] - a[j] * dp[j - 1]) / denom
+    x[n - 1] = dp[n - 1]
+    for j in range(n - 2, -1, -1):
+        x[j] = dp[j] - cp[j] * x[j + 1]
+
+
+@njit
 def multiz_sce_step(M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
-                    Nd_f, sc_n, dt, tau_rep, w_mix=0.45):
+                    Nd_f, sc_n, dt, tau_rep, w_mix=0.45, Kz=70.0,
+                    inflow_mode=0):
     """1D multi-layer vertical cloud column SCE (N_z levels from cloud base j=0 to cloud top j=Nz-1).
-    Includes explicit size-resolved downward gravitational sedimentation between layers!
+
+    Solves local SCE followed by an exact flux-form implicit (backward-Euler) tridiagonal
+    advection-diffusion step for downward gravitational settling (Beard 1976 vt[k]) and
+    vertical turbulent eddy mixing (Kz), with zero total flux across cloud top and
+    size-dependent precipitation escape at cloud base (j=0).
+
+    inflow_mode=0 (default): volumetric updraft GCCN detrainment 0.5*w_mix/hc*sc_n across
+      the cloud depth (matching the updraft replenishment of fine droplets and single-box).
+    inflow_mode=1: cloud-base Robin BC (updraft inflow 0.5*w_mix*sc_n, non-precipitating
+      downdraft return (1-esc)*0.5*w_mix*M[0], zero volumetric injection inside cloud).
+
+    Adiabatic LWC restoration acts ONLY on fine cloud droplets (M_f_tgt = max(0, lwc_prof[j] - M_c))
+    and never clamps or destroys falling drizzle/coarse mass M_c near cloud base.
     """
     nz, nb = M_z.shape
+    hc = dz * nz
     M_new = np.empty_like(M_z)
     # 1. Local SCE in each vertical layer
     for j in range(nz):
         M_new[j] = kovetz_olund_step(M_z[j], m_cent, K, dt, dlnm)
 
-    # 2. Explicit upwind downward gravitational sedimentation (smooth efficiency)
+    # 2. Flux-form implicit vertical gravitational settling + turbulent eddy diffusion
+    a_tri = np.empty(nz)
+    b_tri = np.empty(nz)
+    c_tri = np.empty(nz)
+    rhs = np.empty(nz)
+    sol = np.empty(nz)
     P_cb = 0.0
-    for j in range(nz):
-        for k in range(nb):
-            r_um = r_cent[k] * 1e6
-            if r_um > 10.0:
-                esc = 1.0 / (1.0 + math.exp(-(r_um - 31.0) / 4.0))
-                v_fall = esc * vt[k]
-                cfl = 1.0 - math.exp(-v_fall * dt / max(dz, 5.0))
-                dm = M_new[j, k] * cfl
-                M_new[j, k] -= dm
-                if j > 0:
-                    M_new[j - 1, k] += dm
-                else:
-                    P_cb += dm * dz / dt
+    dz_eff = max(dz, 1.0)
+    hc_eff = max(hc, 50.0)
 
-    # 3. Exact physical cloud-base GCCN inflow flux into cloud-base layer j=0
-    #    (wait: distribute across layer height via updraft turnover 0.5*w_mix/(nz*dz) so column
-    #    inflow matches single-layer 0.5*w_mix/hc exactly!)
-    frac_in = min(0.5 * dt * w_mix / max(dz * nz, 50.0), 0.25)
-    for j in range(nz):
-        for k in range(nb):
-            if sc_n[k] > 0.0:
-                M_new[j, k] += frac_in * sc_n[k] * m_cent[k]
+    for k in range(nb):
+        r_um = r_cent[k] * 1e6
+        esc = 1.0 / (1.0 + math.exp(-(r_um - 31.0) / 4.0)) if r_um > 10.0 else 0.0
+        d_coef = Kz * dt / (dz_eff * dz_eff)
+        c_coef = vt[k] * dt / dz_eff
 
-    # 4. Maintain adiabatic LWC profile in each layer j (smooth partitioning)
+        if inflow_mode == 0:
+            v_out = esc * vt[k]
+            cout_coef = v_out * dt / dz_eff
+            s_base = 0.0
+            s_vol = (0.5 * w_mix / hc_eff) * sc_n[k] * m_cent[k] * dt
+        else:
+            v_out = esc * vt[k] + (1.0 - esc) * 0.5 * w_mix
+            cout_coef = v_out * dt / dz_eff
+            s_base = (0.5 * w_mix * sc_n[k] * m_cent[k]) * dt / dz_eff
+            s_vol = 0.0
+
+        if nz == 1:
+            M_new[0, k] = (M_new[0, k] + s_base + s_vol) / (1.0 + cout_coef)
+        else:
+            a_tri[0] = 0.0
+            b_tri[0] = 1.0 + d_coef + cout_coef
+            c_tri[0] = -(d_coef + c_coef)
+            rhs[0] = M_new[0, k] + s_base + s_vol
+            for j in range(1, nz - 1):
+                a_tri[j] = -d_coef
+                b_tri[j] = 1.0 + 2.0 * d_coef + c_coef
+                c_tri[j] = -(d_coef + c_coef)
+                rhs[j] = M_new[j, k] + s_vol
+            a_tri[nz - 1] = -d_coef
+            b_tri[nz - 1] = 1.0 + d_coef + c_coef
+            c_tri[nz - 1] = 0.0
+            rhs[nz - 1] = M_new[nz - 1, k] + s_vol
+            _solve_tridiag(a_tri, b_tri, c_tri, rhs, sol)
+            for j in range(nz):
+                M_new[j, k] = sol[j]
+        P_cb += esc * vt[k] * M_new[0, k]
+
+    # 3. Maintain adiabatic fine-droplet LWC profile in each layer j WITHOUT clamping M_c
     frac_r = min(dt / tau_rep, 0.5)
     wc = np.empty(nb)
     for k in range(nb):
@@ -635,12 +739,11 @@ def multiz_sce_step(M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
         for k in range(nb):
             M_c += wc[k] * M_new[j, k]
             M_f += (1.0 - wc[k]) * M_new[j, k]
-        if M_c > 0.65 * tgt:
-            fac = tgt / max(M_c + M_f, 1e-20)
+        M_f_tgt = tgt - M_c
+        if M_f_tgt <= 1e-12:
             for k in range(nb):
-                M_new[j, k] *= fac
+                M_new[j, k] = wc[k] * M_new[j, k]
         else:
-            M_f_tgt = tgt - M_c
             m_f_mean = M_f_tgt / max(Nd_f, 1e5)
             r_f_mean = (3.0 * m_f_mean / (4.0 * math.pi * RHO_W)) ** (1.0 / 3.0)
             r_bar = r_f_mean / 1.0757
@@ -658,11 +761,14 @@ def multiz_sce_step(M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
                 for k in range(nb):
                     wf = 1.0 - wc[k]
                     M_new[j, k] = wc[k] * M_new[j, k] + wf * M_new[j, k] * sc_f
+            else:
+                for k in range(nb):
+                    M_new[j, k] = wc[k] * M_new[j, k]
             if wsum > 0.0:
                 for k in range(nb):
                     M_new[j, k] += frac_r * M_f_tgt * (kf[k] / wsum)
 
-    # Cloud-top layer (j = nz-1) sedimentation velocity
+    # Cloud-top layer (j = nz-1) mass-weighted sedimentation velocity
     m_sum = m_vt = 0.0
     for k in range(nb):
         mk = M_new[nz - 1, k]
@@ -676,8 +782,15 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
                            D_div=3.75e-6, F0=70.0, kappa_r=85.0, SST=291.5, U10=7.0,
                            f_ad=0.75, A0=0.20, a2=32.0, v0_sed=0.014,
                            t_end_h=12.0, dt_mbl=60.0, dt_sce=10.0, n_bins=36,
-                           kernel_mode=0, rg_c=2.4e-6):
-    """1D vertically resolved cloud-column (nz layers) coupled to Lilly MBL + Köhler + SCE."""
+                           kernel_mode=0, rg_c=2.4e-6, cK_turb=0.08,
+                           Kz_fixed=None, inflow_mode="volumetric"):
+    """1D vertically resolved cloud-column (nz layers) coupled to Lilly MBL + Köhler + SCE.
+
+    Vertical turbulent eddy diffusivity is computed dynamically from the Deardorff convective
+    velocity scale w_* = ((g / theta_l) * 0.5 * (B_rad + B_sfc) * h)^(1/3) as Kz = cK_turb * w_* * h
+    (default cK_turb = 0.08, matching Holtslag-Boville / Lock et al. cloud-layer mixing),
+    unless Kz_fixed is specified.
+    """
     zb0 = max(50.0, h0 - hc0_target)
     Tm_b = theta_l0 - 0.5 * (G / CP) * zb0
     p_b = P0 * math.exp(-G * zb0 / (RD * Tm_b))
@@ -711,15 +824,29 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
         mj *= max(lwc_j - np.sum(sc_n * m_cent), 0.2 * lwc_j) / max(np.sum(mj), 1e-30)
         M_z[j] = mj + sc_n * m_cent
 
+    inflow_code = 0 if inflow_mode == "volumetric" else 1
     n_steps = int(round(t_end_h * 3600.0 / dt_mbl))
     n_sub = max(1, int(round(dt_mbl / dt_sce)))
     dt_s = dt_mbl / n_sub
     qs_sst = qsat(SST, P0)
-    P_last = we_last = vt_last = 0.0
+    P_last = we_last = vt_last = kz_sum = 0.0
     lwc_prof = np.empty(nz)
 
     for _ in range(n_steps):
         zb, hc, lwp, ql_top, _, p_top = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
+        dFR = F0 * (1.0 - math.exp(-kappa_r * max(lwp, 0.0)))
+        F_th = 1.2e-3 * U10 * (SST - tl)
+        F_q = 1.2e-3 * U10 * (qs_sst - qt)
+        B_rad = 1.15 * dFR / (rho_0 * CP)
+        B_sfc = 0.5 * (F_th + 0.608 * tl * F_q)
+        if Kz_fixed is None:
+            B_drv = max(1e-4, B_rad + B_sfc)
+            w_star = ((G / tl) * 0.5 * B_drv * h) ** (1.0 / 3.0)
+            Kz_cur = cK_turb * w_star * h
+        else:
+            Kz_cur = float(Kz_fixed)
+        kz_sum += Kz_cur
+
         if hc > 20.0 and lwp > 1e-4:
             dz = hc / nz
             for j in range(nz):
@@ -729,7 +856,7 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
             for _ in range(n_sub):
                 p_sub, vt_eff, M_z = multiz_sce_step(
                     M_z, K, vt, m_cent, r_cent, dlnm, dz, lwc_prof,
-                    Nd_f, sc_n, dt_s, tau_rep
+                    Nd_f, sc_n, dt_s, tau_rep, 0.45, Kz_cur, inflow_code
                 )
                 p_acc += p_sub
             P_cb = p_acc / n_sub
@@ -739,15 +866,10 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
         f_evap = min(0.65, 0.25 * (zb / 400.0) / (1.0 + (P_cb * 86400.0 / 0.5) ** 0.5)) if P_cb > 0 else 0.0
         P_s = P_cb * (1.0 - f_evap)
         P_evap = P_cb * f_evap
-        dFR = F0 * (1.0 - math.exp(-kappa_r * max(lwp, 0.0)))
-        F_th = 1.2e-3 * U10 * (SST - tl)
-        F_q = 1.2e-3 * U10 * (qs_sst - qt)
         tl_p = theta_lp_inv + 0.004 * (h - h0)
         dtv, E_rev, E_evap = buoyancy_reversal(tl, qt, tl_p, qtp, p_top)
         phi_sed = 1.0 / (1.0 + vt_eff / v0_sed) if hc > 20.0 else 1.0
         A_eff = A0 * (1.0 + a2 * phi_sed * (E_rev + 0.6 * E_evap))
-        B_rad = 1.15 * dFR / (rho_0 * CP)
-        B_sfc = 0.5 * (F_th + 0.608 * tl * F_q)
         B_stab = 0.8 * (zb / max(h, 100.0)) * (LV * P_evap / (rho_0 * CP))
         w_e = min(0.03, A_eff * max(0.0, B_rad + B_sfc - B_stab) / max(dtv, 0.5))
 
@@ -757,7 +879,11 @@ def run_coupled_mbl_multiz(Nf_cm3, Nc_cm3, RH_plus, nz=8, hc0_target=360.0,
         P_last, we_last, vt_last = P_cb, w_e, vt_eff
 
     _, hc, lwp, _, _, _ = cloud_base_and_lwp(tl, qt, h, f_ad=f_ad)
-    return {"L_gm2": lwp * 1e3, "P_mmd": P_last * 86400.0, "we_mms": we_last * 1e3, "vt_cms": vt_last * 100.0}
+    return {
+        "L_gm2": lwp * 1e3, "P_mmd": P_last * 86400.0,
+        "we_mms": we_last * 1e3, "vt_cms": vt_last * 100.0,
+        "mean_Kz_m2s": kz_sum / n_steps,
+    }
 
 
 def run_lilly_noprecip(RH_plus, hc0_target=340.0, h0=800.0, theta_l0=288.5,

@@ -14,7 +14,7 @@ Runs:
        - Golovin (1963) exact kernel & mass conservation convergence (n_bins = 32, 48, 64, 96)
        - Parcel solver convergence (n_dry_f = 30, 60, 120; dt = 0.1, 0.05, 0.025 s)
        - Coupled MBL + SCE convergence (n_bins = 24, 36, 48, 64, 96; dt_sce = 20, 10, 5, 2.5, 1.25 s;
-         dt_mbl = 120, 60, 30, 15 s) + 1D multi-layer column check (N_z = 4, 8, 12)
+         dt_mbl = 120, 60, 30, 15 s) + 1D multi-layer column vertical convergence (N_z = 4, 8, 12, 24, 32 at RH+ = 10%, 50%, 90%)
        - Causal fixed-meteorology grid across RH+, thickness h_c0, (FA, CSA)
        - Kernel comparison: Hall-like E(R,r) vs Long (1974) polynomial (testing Theorem 3!)
        - Physical ablations & sensitivities (a2=0, Wood 2007 off, subcloud evap off, exp vs lorentz,
@@ -119,6 +119,19 @@ def main():
         m_b = math.log(L_bp / L_bm) / (2.0 * eps_t1)
         m_h = MT.hgf24_exact(nd_v)["m_inf"]
         mode_b_slopes[sname] = {"Nd_f": nd_v, "m_jm": m_b, "m_hgf": m_h, "abs_diff": abs(m_b - m_h)}
+    # Explicit contrast check: setting ONLY Nc=0, n_aut=0, N_sat=inf while keeping JM-LWP's
+    # meteorological environment (RH+=50%, hc0=340m, a2=32, eta_ent!=0) does NOT reduce to HGF24
+    p_partial_t1 = dict(MT.DEFAULT_PARAMS, n_aut=0.0, N_sat=math.inf)
+    sol_partial_t1 = MT.jm_lwp_steady_state(100.0, 0.0, 0.50, hc0=340.0, params=p_partial_t1)
+    hgf_100 = MT.hgf24_exact(100.0)
+    partial_t1_check = {
+        "N_cm3": 100.0, "RH_plus": 0.50, "hc0_m": 340.0,
+        "L_jm_partial_gm2": sol_partial_t1["L_gm2"],
+        "L_hgf24_gm2": hgf_100["L_gm2"],
+        "L_base_jm_gm2": sol_partial_t1["L_base_gm2"],
+        "eta_ent_jm": sol_partial_t1["eta_ent"],
+        "tau_eff_h_jm": sol_partial_t1["tau_eff_h"],
+    }
     results["theorem1_hgf24"] = {
         "ideal_activation_table": hgf_ideal,
         "ndf_identification_table": hgf_ndf,
@@ -133,9 +146,12 @@ def main():
         "m_high_limit_jm": m_high_jm, "m_high_limit_hgf": m_high_hgf,
         "m_high_exact": -0.64,
         "mode_b_slopes": mode_b_slopes,
+        "partial_conditions_check": partial_t1_check,
     }
     print(f"  Direct JM-LWP slopes: m_low={m_low_jm:.6f} (HGF24 {m_low_hgf:.6f}, exact 0.240000), "
           f"m_high={m_high_jm:.6f} (HGF24 {m_high_hgf:.6f}, exact -0.640000)")
+    print(f"  Partial-conditions contrast (only Nc=0, n_aut=0, N_sat=inf at RH+=50%, N=100): "
+          f"JM-LWP={sol_partial_t1['L_gm2']:.2f} g/m2 vs HGF24={hgf_100['L_gm2']:.2f} g/m2")
 
     # ------------------------------------------------------------------
     # 2. Theorem 2 & 3 Verification (IFT vs FD, Schwarz symmetry, E_col ablation)
@@ -526,23 +542,25 @@ def main():
         print(f"  hc0={hc:3d}m: L00={row['L00']:5.1f} P00={row['P00']:.2f} "
               f"dFA={row['dFA_loC']:+6.1f}%/{row['dFA_hiC']:+6.1f}% dCSA={row['dCSA_loF']:+6.1f}%/{row['dCSA_hiF']:+6.1f}% cross={row['cross']:+.3f}")
 
-    # Multi-layer 1D vertical column check (N_z = 4, 8, 12 at RH+=0.10 and RH+=0.50)
+    # Multi-layer 1D vertical column convergence check (N_z = 4, 8, 12, 24, 32 at RH+=0.10, 0.50, 0.90)
     multiz_rows = []
-    for nz in [4, 8, 12]:
-        for rh in [0.10, 0.50]:
+    for rh in [0.10, 0.50, 0.90]:
+        for nz in [4, 8, 12, 24, 32]:
             r00 = PM.run_coupled_mbl_multiz(180, 0.005, rh, nz=nz, n_bins=36, dt_sce=10.0, kernel_mode=0)
             r10 = PM.run_coupled_mbl_multiz(600, 0.005, rh, nz=nz, n_bins=36, dt_sce=10.0, kernel_mode=0)
             r01 = PM.run_coupled_mbl_multiz(180, 0.50, rh, nz=nz, n_bins=36, dt_sce=10.0, kernel_mode=0)
             r11 = PM.run_coupled_mbl_multiz(600, 0.50, rh, nz=nz, n_bins=36, dt_sce=10.0, kernel_mode=0)
             row = {
-                "nz": nz, "RH_plus": rh, "L00": r00["L_gm2"], "P00": r00["P_mmd"],
+                "nz": nz, "RH_plus": rh, "L00": r00["L_gm2"], "P00": r00["P_mmd"], "P01": r01["P_mmd"],
+                "vt00": r00["vt_cms"], "vt01": r01["vt_cms"], "mean_Kz_m2s": r00["mean_Kz_m2s"],
                 "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
                 "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
                 "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
             }
             multiz_rows.append(row)
-            print(f"  1D-col Nz={nz:2d} RH+={rh:.2f}: L00={row['L00']:5.1f} P00={row['P00']:.2f} "
-                  f"dFA={row['dFA_loC']:+6.1f}%/{row['dFA_hiC']:+6.1f}% dCSA={row['dCSA_loF']:+6.1f}%/{row['dCSA_hiF']:+6.1f}% cross={row['cross']:+.3f}")
+            print(f"  1D-col Nz={nz:2d} RH+={rh:.2f} (Kz={row['mean_Kz_m2s']:4.1f}): L00={row['L00']:5.1f} "
+                  f"P={row['P00']:.2f}/{row['P01']:.2f} dFA={row['dFA_loC']:+6.1f}%/{row['dFA_hiC']:+6.1f}% "
+                  f"dCSA={row['dCSA_loF']:+6.1f}%/{row['dCSA_hiF']:+6.1f}% cross={row['cross']:+.3f}")
     results["tier2_thickness"] = t2_thick
     results["tier2_multiz"] = multiz_rows
 
@@ -791,17 +809,18 @@ def main():
                 "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
             })
     t2_a2_multiz = []
-    for a2_val in [16.0, 24.0, 32.0]:
-        r00 = PM.run_coupled_mbl_multiz(180, 0.005, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
-        r10 = PM.run_coupled_mbl_multiz(600, 0.005, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
-        r01 = PM.run_coupled_mbl_multiz(180, 0.50, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
-        r11 = PM.run_coupled_mbl_multiz(600, 0.50, 0.10, nz=8, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
-        t2_a2_multiz.append({
-            "a2": a2_val, "nz": 8, "RH_plus": 0.10, "L00": r00["L_gm2"], "we00": r00["we_mms"],
-            "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
-            "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
-            "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
-        })
+    for rh_mz, a2_list in [(0.10, [0.0, 16.0, 20.0, 24.0, 32.0]), (0.90, [0.0, 16.0, 32.0])]:
+        for a2_val in a2_list:
+            r00 = PM.run_coupled_mbl_multiz(180, 0.005, rh_mz, nz=12, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+            r10 = PM.run_coupled_mbl_multiz(600, 0.005, rh_mz, nz=12, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+            r01 = PM.run_coupled_mbl_multiz(180, 0.50, rh_mz, nz=12, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+            r11 = PM.run_coupled_mbl_multiz(600, 0.50, rh_mz, nz=12, n_bins=36, dt_sce=10.0, kernel_mode=0, a2=a2_val)
+            t2_a2_multiz.append({
+                "a2": a2_val, "nz": 12, "RH_plus": rh_mz, "L00": r00["L_gm2"], "we00": r00["we_mms"],
+                "dFA_loC": pct(r10["L_gm2"], r00["L_gm2"]), "dFA_hiC": pct(r11["L_gm2"], r01["L_gm2"]),
+                "dCSA_loF": pct(r01["L_gm2"], r00["L_gm2"]), "dCSA_hiF": pct(r11["L_gm2"], r10["L_gm2"]),
+                "cross": cross_log(r00["L_gm2"], r10["L_gm2"], r01["L_gm2"], r11["L_gm2"]),
+            })
 
     # Full RH+ sweep at a2=16 and dry RH+=0.10 bin-count convergence check (K=36,48,64,96)
     t2_a2_16_rh = []
@@ -952,28 +971,45 @@ def make_figures(res):
     fig.savefig(os.path.join(FIG_DIR, "fig3_nonmonotonic_and_susceptibility.png"), dpi=160)
     plt.close(fig)
 
-    # Fig 4: Convergence checks (Golovin, n_bins, dt_sce, dt_mbl)
-    fig, axes = plt.subplots(1, 3, figsize=(12.0, 3.6))
+    # Fig 4: Convergence checks (Golovin, n_bins, dt_sce/dt_mbl, and 1D multi-layer N_z)
+    fig, axes = plt.subplots(2, 2, figsize=(10.8, 7.2))
     gr = res["golovin_validation"]
-    axes[0].semilogy([g["n_bins"] for g in gr], [g["rel_err"] * 100 for g in gr], "o-", lw=2)
-    axes[0].set_xlabel("SCE bin count $K$")
-    axes[0].set_ylabel("Golovin $M_2/M_1$ rel. error (%)")
-    axes[0].set_title("(a) Golovin (1963) Validation")
+    axes[0, 0].semilogy([g["n_bins"] for g in gr], [g["rel_err"] * 100 for g in gr], "o-", lw=2)
+    axes[0, 0].set_xlabel("SCE bin count $K$")
+    axes[0, 0].set_ylabel("Golovin $M_2/M_1$ rel. error (%)")
+    axes[0, 0].set_title("(a) Golovin (1963) Validation")
 
     cb = res["convergence"]["n_bins"]
-    axes[1].plot([c["n_bins"] for c in cb], [c["L_gm2"] for c in cb], "s-", lw=2, color="tab:blue")
-    axes[1].set_xlabel("SCE bin count $K$")
-    axes[1].set_ylabel("Final LWP (g m$^{-2}$)")
-    axes[1].set_title("(b) Coupled MBL Bin Convergence")
+    axes[0, 1].plot([c["n_bins"] for c in cb], [c["L_gm2"] for c in cb], "s-", lw=2, color="tab:blue")
+    axes[0, 1].set_xlabel("SCE bin count $K$")
+    axes[0, 1].set_ylabel("Final LWP (g m$^{-2}$)")
+    axes[0, 1].set_title("(b) Coupled MBL Bin Convergence")
 
     cs = res["convergence"]["dt_sce"]
     cm = res["convergence"]["dt_mbl"]
-    axes[2].plot([c["dt_sce"] for c in cs], [c["L_gm2"] for c in cs], "o-", lw=2, label="Vary $\Delta t_{SCE}$ (s)")
-    axes[2].plot([c["dt_mbl"] / 6.0 for c in cm], [c["L_gm2"] for c in cm], "^--", lw=1.8, label="Vary $\Delta t_{MBL}/6$ (s)")
-    axes[2].set_xlabel("Time step scale (s)")
-    axes[2].set_ylabel("Final LWP (g m$^{-2}$)")
-    axes[2].set_title("(c) Time-Step Convergence")
-    axes[2].legend(fontsize=8)
+    axes[1, 0].plot([c["dt_sce"] for c in cs], [c["L_gm2"] for c in cs], "o-", lw=2, label="Vary $\\Delta t_{SCE}$ (s)")
+    axes[1, 0].plot([c["dt_mbl"] / 6.0 for c in cm], [c["L_gm2"] for c in cm], "^--", lw=1.8, label="Vary $\\Delta t_{MBL}/6$ (s)")
+    axes[1, 0].set_xlabel("Time step scale (s)")
+    axes[1, 0].set_ylabel("Final LWP (g m$^{-2}$)")
+    axes[1, 0].set_title("(c) Time-Step Convergence")
+    axes[1, 0].legend(fontsize=8)
+
+    mz = res["tier2_multiz"]
+    ax_mz = axes[1, 1]
+    ax_mz.axhline(0, color="k", lw=0.8)
+    for rh_v, col_fa, col_csa, lbl in [
+        (0.10, "tab:blue", "tab:orange", "10%"),
+        (0.50, "tab:cyan", "tab:green", "50%"),
+        (0.90, "navy", "tab:red", "90%"),
+    ]:
+        sub = [r for r in mz if abs(r["RH_plus"] - rh_v) < 1e-6]
+        nzs = [r["nz"] for r in sub]
+        ax_mz.plot(nzs, [r["dFA_loC"] for r in sub], "o-", lw=1.7, color=col_fa, label=f"FA loC (RH {lbl})")
+        ax_mz.plot(nzs, [r["dCSA_loF"] for r in sub], "s--", lw=1.7, color=col_csa, label=f"CSA loF (RH {lbl})")
+    ax_mz.set_xlabel("Vertical layers $N_z$")
+    ax_mz.set_ylabel("$\\Delta$LWP / LWP (%)")
+    ax_mz.set_title("(d) 1D Column Vertical Convergence ($N_z=4..32$)")
+    ax_mz.legend(fontsize=6.8, ncol=2, loc="best")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig4_convergence.png"), dpi=160)
     plt.close(fig)
