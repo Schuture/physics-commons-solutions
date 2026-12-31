@@ -802,3 +802,231 @@ def exact_fieldline_core_dtn_resolvent(bg, fem_crust, u_crust_init, B_pole, f_co
         fwhm = float(2.0 * df_est)
     tau = 1.0 / max(np.pi * fwhm, 1e-12)
     return {"f_res_Hz": f0, "fwhm_Hz": fwhm, "tau_damp_s": float(tau), "Q": float(f0 / max(fwhm, 1e-12)), "gamma_core": float(gamma_core)}
+
+
+def compute_1d_crust_overtones(bg, ell=2, n_max=6):
+    """Exact 1D radial Q1 FEM eigenproblem for pure B=0 crustal torsional overtones of angular degree ell."""
+    from scipy.linalg import eigh
+    sl = slice(bg["i_cc"], len(bg["r"]))
+    r = bg["r"][sl]
+    rho = bg["rho"][sl]
+    mu = bg["mu"][sl]
+    eL = bg["eL"][sl]
+    eP = bg["eP"][sl]
+    nr = len(r)
+    ang_lam = float(ell * (ell + 1) - 2)
+    M1 = np.zeros((nr, nr), dtype=np.float64)
+    K1 = np.zeros((nr, nr), dtype=np.float64)
+    gp = np.array([-1.0 / np.sqrt(3.0), 1.0 / np.sqrt(3.0)])
+    for i in range(nr - 1):
+        r0, r1 = r[i], r[i + 1]
+        dr = r1 - r0
+        for xi in gp:
+            l0, l1 = 0.5 * (1.0 - xi), 0.5 * (1.0 + xi)
+            rq = l0 * r0 + l1 * r1
+            rho_q = l0 * rho[i] + l1 * rho[i + 1]
+            mu_q = l0 * mu[i] + l1 * mu[i + 1]
+            eL_q = l0 * eL[i] + l1 * eL[i + 1]
+            eP_q = l0 * eP[i] + l1 * eP[i + 1]
+            Ns = (l0, l1)
+            dNs = (-1.0 / dr, 1.0 / dr)
+            jac = 0.5 * dr * (rq ** 4) * eL_q
+            for a in range(2):
+                for b in range(2):
+                    M1[i + a, i + b] += jac * (rho_q / eP_q) * Ns[a] * Ns[b]
+                    K1[i + a, i + b] += jac * eP_q * mu_q * (dNs[a] * dNs[b] / (eL_q ** 2) + ang_lam / (rq ** 2) * Ns[a] * Ns[b])
+    vals, vecs = eigh(K1, M1)
+    freqs = np.sqrt(np.maximum(vals, 0.0)) / (2.0 * np.pi)
+    out = []
+    for n in range(min(n_max + 1, nr)):
+        v = vecs[:, n] / (vecs[-1, n] if abs(vecs[-1, n]) > 1e-30 else 1.0)
+        nz = int(np.sum(np.diff(np.sign(v[np.abs(v) > 1e-3])) != 0))
+        out.append({
+            "n_rad": nz,
+            "freq_Hz": float(freqs[n]),
+            "base_to_surf": float(v[0]),
+        })
+    return out
+
+
+def compute_mode_energetics(bg, n_theta=48, B_pole=2.0e15, topology="dipole", f_core=1.0,
+                            q_quad=0.0, target_freqs=(625.0, 1840.0),
+                            xi_list=(1.0e-3, 2.0e-3, 3.0e-3, 6.0e-3), tau_obs_s=0.40):
+    """Compute exact GR crustal mode energy E_mode, core-continuum dissipation power P_core,
+    energy required to sustain the mode for tau_obs_s, peak crustal tensor shear strain sigma_{r,phi},
+    high-latitude footpoint amplitude, and Levin & van Hoven (2011) sudden-reconnection upper bound.
+
+    Normalization: max_theta |xi_phi(R_*, theta)| / R_* = max_theta |sin(theta) * Y(R_*, theta)| = xi/R_*.
+    """
+    fem = assemble_2d_fem(bg, n_theta=n_theta, B_pole=B_pole, topology=topology,
+                          f_core=f_core, q_quad=q_quad, crust_only=True)
+    C_rad = assemble_crust_dtn_damping_matrix(bg, fem, B_pole, topology=topology, f_core=f_core, q_quad=q_quad)
+    M = fem["M"].tocsc()
+    K = fem["K"].tocsc()
+    K_el = fem["K_el"].tocsc()
+    K_mg = fem["K_mg"].tocsc()
+    scale_M = fem["scale_M"]
+    ndof = fem["ndof"]
+    Z = sp.csc_matrix((ndof, ndof))
+    A_comp = sp.bmat([[Z, M], [-K, -C_rad]], format="csc")
+    B_comp = sp.bmat([[M, Z], [Z, M]], format="csc")
+
+    th = fem["th"]
+    r = fem["r"]
+    R_star = bg["R"]
+    eL_cr = bg["eL"][bg["i_cc"]:][:, None]
+
+    # Resonant footpoint colatitudes: 625 Hz ell=3 (R_max=9.24 R_*) -> 19.2 deg; 1840 Hz ell=2 (R_max=5.76 R_*) -> 24.6 deg
+    th_fp_625 = np.arcsin(np.sqrt(1.0 / 9.24))
+    th_fp_1840 = np.arcsin(np.sqrt(1.0 / 5.76))
+
+    entries = []
+    for ft in target_freqs:
+        sigma = -1j * 2.0 * np.pi * ft
+        vals, vecs = spla.eigs(A_comp, k=10, M=B_comp, sigma=sigma, which="LM")
+        for parity_label, sgn in (("odd", -1), ("even", +1)):
+            cands = []
+            for s_val, vec in zip(vals, vecs.T):
+                f_hz = float(abs(np.imag(s_val)) / (2.0 * np.pi))
+                gamma = float(-np.real(s_val))
+                u = vec[:ndof]
+                u2d = u.reshape(fem["nr"], fem["nt"])
+                surf = u2d[-1]
+                ph0 = np.angle(surf[np.argmax(np.abs(surf))])
+                u_al = u * np.exp(-1j * ph0)
+                u2d_al = u_al.reshape(fem["nr"], fem["nt"])
+                surf_re = np.real(u2d_al[-1])
+                eq_sym = float(np.dot(surf_re, surf_re[::-1]) / (np.dot(surf_re, surf_re) + 1e-30))
+                surf_max_sinY = float(np.max(np.sin(th) * np.abs(u2d_al[-1])))
+                int_max_sinY = float(np.max(np.sin(th)[None, :] * np.abs(u2d_al)))
+                s_ratio = surf_max_sinY / max(int_max_sinY, 1e-30)
+                if eq_sym * sgn > 0.3 and abs(f_hz - ft) <= 38.0 and s_ratio > 0.25:
+                    j_pk = int(np.argmax(np.abs(surf_re[2:-2]))) + 2
+                    prof = np.real(u2d_al[:, j_pk])
+                    n_rad = int(np.sum(np.diff(np.sign(prof[np.abs(prof) > 0.05 * np.max(np.abs(prof))])) != 0))
+                    s_in = surf_re[2:-2]
+                    n_ang = int(np.sum(np.diff(np.sign(s_in[np.abs(s_in) > 0.08 * np.max(np.abs(s_in))])) != 0))
+                    cands.append((f_hz, gamma, u_al, u2d_al, n_rad, n_ang, eq_sym, s_ratio))
+            if not cands:
+                continue
+            f_hz, gamma, u_al, u2d_al, n_rad, n_ang, eq_sym, s_ratio = max(cands, key=lambda x: 1.0 / max(x[1], 1e-12))
+            tau = float(1.0 / max(gamma, 1e-12))
+            w = 2.0 * np.pi * f_hz
+            max_sinY = float(np.max(np.sin(th) * np.abs(u2d_al[-1])))
+            u_unit = u_al / max_sinY
+            u2d_unit = u_unit.reshape(fem["nr"], fem["nt"])
+
+            # Exact cycle-averaged GR energies per unit (xi/R_*)^2:
+            # E_kin = (2*pi / 4) * |s|^2 * u^H M_raw u, E_pot = (2*pi / 4) * u^H K_raw u
+            E_kin_u = 0.25 * (2.0 * np.pi) * (w ** 2 + gamma ** 2) * float(np.real(np.vdot(u_unit, M @ u_unit))) * scale_M
+            E_el_u = 0.25 * (2.0 * np.pi) * float(np.real(np.vdot(u_unit, K_el @ u_unit))) * scale_M
+            E_mg_u = 0.25 * (2.0 * np.pi) * float(np.real(np.vdot(u_unit, K_mg @ u_unit))) * scale_M
+            E_tot_u = E_kin_u + E_el_u + E_mg_u
+            # Core radiation power: 2*gamma*E_tot vs direct boundary integral (2*pi/2)*|s|^2*u^H C_rad_raw u
+            P_core_u = 2.0 * gamma * E_tot_u
+            P_direct_u = 0.5 * (2.0 * np.pi) * (w ** 2 + gamma ** 2) * float(np.real(np.vdot(u_unit, C_rad @ u_unit))) * scale_M
+            m_eff_Msun = float(2.0 * E_tot_u / (w ** 2 * R_star ** 2) / M_SUN_CGS)
+
+            # Peak tensor shear strain sigma_{r,phi} = 0.5 * r * sin(th) * e^{-Lambda} * |dY/dr| per unit (xi/R_*)
+            dY_dr = np.gradient(u2d_unit, r, axis=0)
+            sigma_rphi_u = 0.5 * float(np.max(np.abs(r[:, None] * np.sin(th)[None, :] / eL_cr * dY_dr)))
+
+            # Angular distribution & high-latitude footpoint displacement ratio
+            surf_abs_xi = np.sin(th) * np.abs(u2d_unit[-1])
+            surf_re = np.real(u2d_unit[-1])
+            u_s2 = (surf_re / (np.max(np.abs(surf_re)) + 1e-30)) ** 2
+            mean_cos2 = float(np.trapezoid((np.sin(th) ** 3) * u_s2 * (np.cos(th) ** 2), th)
+                              / (np.trapezoid((np.sin(th) ** 3) * u_s2, th) + 1e-30))
+            fp_625_ratio = float(np.interp(th_fp_625, th, surf_abs_xi))
+            fp_1840_ratio = float(np.interp(th_fp_1840, th, surf_abs_xi))
+
+            # Levin & van Hoven (2011) sudden magnetic shear stress drop upper bound:
+            # Delta T_{r,phi} = (B_r B_phi / 4pi) <= (B_pole^2 / 4pi) |cos(th)| (matched sign -> upper bound)
+            I_dip = float(np.trapezoid(surf_abs_xi * np.abs(np.cos(th)) * np.sin(th), th))
+            F_dip = 0.5 * (B_pole ** 2) * (R_star ** 3) * I_dip
+            xi_lvh_dip = float(F_dip / (2.0 * E_tot_u)) if B_pole > 0 else 0.0
+
+            by_xi = {}
+            for xi_r in xi_list:
+                e_val = E_tot_u * (xi_r ** 2)
+                p_val = P_core_u * (xi_r ** 2)
+                by_xi[f"{xi_r:.1e}"] = {
+                    "xi_over_R": float(xi_r),
+                    "xi_m": float(xi_r * R_star / 100.0),
+                    "E_mode_erg": float(e_val),
+                    "E_el_erg": float(E_el_u * xi_r ** 2),
+                    "E_mg_erg": float(E_mg_u * xi_r ** 2),
+                    "P_core_erg_s": float(p_val),
+                    "P_core_direct_erg_s": float(P_direct_u * xi_r ** 2),
+                    "E_sustain_0p4s_erg": float(p_val * tau_obs_s),
+                    "max_tensor_strain": float(sigma_rphi_u * xi_r),
+                }
+            entries.append({
+                "target_Hz": float(ft),
+                "parity": parity_label,
+                "f_Hz": f_hz,
+                "tau_damp_s": tau,
+                "Q": float(np.pi * f_hz * tau),
+                "n_rad": n_rad,
+                "n_ang_nodes": n_ang,
+                "eq_sym": eq_sym,
+                "mean_cos2_theta": mean_cos2,
+                "fp_ratio_19deg": fp_625_ratio,
+                "fp_ratio_25deg": fp_1840_ratio,
+                "m_eff_Msun": m_eff_Msun,
+                "E_unit_erg": float(E_tot_u),
+                "P_core_unit_erg_s": float(P_core_u),
+                "P_direct_rel_diff": float(abs(P_core_u - P_direct_u) / max(P_core_u, 1e-30)),
+                "sigma_rphi_unit": float(sigma_rphi_u),
+                "xi_LvH_dip_upper_bound": xi_lvh_dip,
+                "by_xi": by_xi,
+            })
+    return entries
+
+
+def extract_eigenmode_surface_profile(bg, n_theta=48, B_pole=2.0e15, topology="dipole", f_core=1.0,
+                                      target_freq=625.0, parity_sgn=+1, E_target_erg=1.0e44):
+    """Extract the exact complex surface angular displacement eigenfunction Y(R_*, theta) of the
+    longest-lived Part A mode near target_freq with parity parity_sgn (+1 even, -1 odd), normalized
+    so that its exact GR stored crustal energy equals E_target_erg.
+    """
+    fem = assemble_2d_fem(bg, n_theta=n_theta, B_pole=B_pole, topology=topology, f_core=f_core, crust_only=True)
+    C_rad = assemble_crust_dtn_damping_matrix(bg, fem, B_pole, topology=topology, f_core=f_core)
+    M = fem["M"].tocsc(); K = fem["K"].tocsc()
+    scale_M = fem["scale_M"]; ndof = fem["ndof"]; Z = sp.csc_matrix((ndof, ndof))
+    A_comp = sp.bmat([[Z, M], [-K, -C_rad]], format="csc")
+    B_comp = sp.bmat([[M, Z], [Z, M]], format="csc")
+    vals, vecs = spla.eigs(A_comp, k=10, M=B_comp, sigma=-1j * 2.0 * np.pi * target_freq, which="LM")
+    th = fem["th"]; r = fem["r"]; eL_cr = bg["eL"][bg["i_cc"]:][:, None]
+    best = None
+    for s_val, vec in zip(vals, vecs.T):
+        f_hz = float(abs(np.imag(s_val)) / (2.0 * np.pi))
+        gamma = float(-np.real(s_val))
+        u = vec[:ndof]; u2d = u.reshape(fem["nr"], fem["nt"])
+        ph0 = np.angle(u2d[-1, np.argmax(np.abs(u2d[-1]))])
+        u_al = u * np.exp(-1j * ph0); u2d_al = u_al.reshape(fem["nr"], fem["nt"])
+        sr = np.real(u2d_al[-1])
+        eqs = float(np.dot(sr, sr[::-1]) / (np.dot(sr, sr) + 1e-30))
+        if eqs * parity_sgn > 0.3 and abs(f_hz - target_freq) <= 35.0:
+            if best is None or (1.0 / max(gamma, 1e-12)) > (1.0 / max(best[1], 1e-12)):
+                best = (f_hz, gamma, u_al, u2d_al)
+    f_hz, gamma, u_al, u2d_al = best
+    w = 2.0 * np.pi * f_hz
+    E_raw = 0.25 * (2.0 * np.pi) * ((w ** 2 + gamma ** 2) * float(np.real(np.vdot(u_al, M @ u_al))) + float(np.real(np.vdot(u_al, K @ u_al)))) * scale_M
+    scale_E = np.sqrt(E_target_erg / E_raw)
+    u2d_n = u2d_al * scale_E
+    Y_surf = u2d_n[-1]
+    dY_dr = np.gradient(u2d_n, r, axis=0)
+    max_sig = 0.5 * float(np.max(np.abs(r[:, None] * np.sin(th)[None, :] / eL_cr * dY_dr)))
+    th_fp19 = np.arcsin(np.sqrt(1.0 / 9.24))
+    return {
+        "f_Hz": f_hz,
+        "tau_damp_s": float(1.0 / max(gamma, 1e-12)),
+        "E_mode_erg": float(E_target_erg),
+        "P_core_erg_s": float(2.0 * gamma * E_target_erg),
+        "xi_peak_over_R": float(np.max(np.sin(th) * np.abs(Y_surf))),
+        "xi_19deg_over_R": float(np.interp(th_fp19, th, np.sin(th) * np.abs(Y_surf))),
+        "max_tensor_strain": max_sig,
+        "th": th,
+        "Y_surf": Y_surf,
+    }
