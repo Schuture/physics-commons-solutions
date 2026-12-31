@@ -5,6 +5,7 @@ and delete each raw .nc immediately to keep disk footprint tiny.
 """
 import argparse
 import concurrent.futures
+import io
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import sys
 import time
 import traceback
 import urllib.request
+import zipfile
 import h5py
 import numpy as np
 
@@ -388,6 +390,65 @@ def extract_thetao_file(fn):
     return dict(time_yr=tyr, lev=lev_sub, eq_lons=EQ_LONS, sec=sec, d20=d20)
 
 
+def save_npz_lzma(path, **arrs):
+    """Write a standard .npz archive using ZIP_LZMA (natively readable by np.load)."""
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_LZMA) as zf:
+        for k, v in arrs.items():
+            buf = io.BytesIO()
+            np.save(buf, np.asarray(v), allow_pickle=False)
+            zf.writestr(k + ".npy", buf.getvalue())
+
+
+def encode_tp_svd(tp, tp_lats, rank=40, max_q=8191.0):
+    """Compact 3D tropical Pacific SST array (nt, ny, nx) via exact 12-month climatology,
+    per-cell linear trend, and top `rank` sqrt(cos(lat))-weighted SVD modes (int16-quantized),
+    preserving exact total weighted anomaly sum-of-squares `tp_total_ss` for EOF variance fractions.
+    """
+    n = (tp.shape[0] // 12) * 12
+    a = np.asarray(tp[:n], dtype=np.float64)
+    ny, nx = a.shape[1], a.shape[2]
+    a2 = a.reshape(-1, 12, ny, nx)
+    clim = np.full((12, ny, nx), np.nan, dtype=np.float64)
+    for m in range(12):
+        subm = a2[:, m]
+        ok = np.any(np.isfinite(subm), axis=0)
+        if ok.any():
+            clim[m, ok] = np.nanmean(subm[:, ok], axis=0)
+    anom = (a2 - clim).reshape(n, ny, nx)
+    t = np.arange(n, dtype=np.float64)
+    t = t - t.mean()
+    denom = np.sum(t * t)
+    flat = anom.reshape(n, -1)
+    valid = np.all(np.isfinite(flat), axis=0)
+    slope = np.zeros(ny * nx, dtype=np.float64)
+    if valid.any():
+        slope[valid] = (t @ flat[:, valid]) / denom
+        flat[:, valid] -= np.outer(t, slope[valid])
+    w = np.sqrt(np.cos(np.deg2rad(tp_lats)))[:, None] * np.ones((1, nx))
+    w_flat = w.ravel()[valid]
+    X = flat[:, valid] * w_flat[None, :]
+    x_mean = X.mean(axis=0)
+    U, S, Vt = np.linalg.svd(X - x_mean[None, :], full_matrices=False)
+    total_ss = float(np.sum(S ** 2))
+    r = min(rank, len(S))
+    Us = U[:, :r] * S[:r]
+    peak = float(np.max(np.abs(Us))) if Us.size else 0.0
+    gscale = (peak / max_q) if peak > 0 else 1.0
+    Us_q = np.ascontiguousarray(np.rint(Us.T / gscale).astype(np.int16))
+    Vt_q = np.ascontiguousarray(np.rint(Vt[:r] * 32767.0).astype(np.int16))
+    return dict(
+        tp_clim=clim.astype(np.float32),
+        tp_slope=slope.reshape(ny, nx).astype(np.float32),
+        tp_valid=valid.reshape(ny, nx),
+        tp_xmean=x_mean.astype(np.float32),
+        tp_Us_q=Us_q,
+        tp_Us_scale=np.float64(gscale),
+        tp_Vt_q=Vt_q,
+        tp_Vt_scale=np.float64(1.0 / 32767.0),
+        tp_total_ss=np.float64(total_ss),
+    )
+
+
 def process_key(key, files, mm_ocean_mask=None):
     out_path = os.path.join(EXT_DIR, key.replace("/", "__") + ".npz")
     if os.path.exists(out_path):
@@ -433,9 +494,9 @@ def process_key(key, files, mm_ocean_mask=None):
         save["rlat"] = parts[0]["rlat"]
         psi_sum = sum(p["psi_sum"] for p in parts)
         psi_cnt = sum(p["psi_cnt"] for p in parts)
-        save["psi_mean"] = np.where(psi_cnt > 0, psi_sum / np.where(psi_cnt > 0, psi_cnt, 1), np.nan).astype(np.float32)
-        save["psi_first20"] = np.where(parts[0]["c_first"] > 0, parts[0]["psi_first20"] / np.where(parts[0]["c_first"] > 0, parts[0]["c_first"], 1), np.nan).astype(np.float32)
-        save["psi_last20"] = np.where(parts[-1]["c_last"] > 0, parts[-1]["psi_last20"] / np.where(parts[-1]["c_last"] > 0, parts[-1]["c_last"], 1), np.nan).astype(np.float32)
+        save["psi_mean"] = np.where(psi_cnt > 0, psi_sum / np.where(psi_cnt > 0, psi_cnt, 1), np.nan).astype(np.float16)
+        save["psi_first20"] = np.where(parts[0]["c_first"] > 0, parts[0]["psi_first20"] / np.where(parts[0]["c_first"] > 0, parts[0]["c_first"], 1), np.nan).astype(np.float16)
+        save["psi_last20"] = np.where(parts[-1]["c_last"] > 0, parts[-1]["psi_last20"] / np.where(parts[-1]["c_last"] > 0, parts[-1]["c_last"], 1), np.nan).astype(np.float16)
         save["rho0"] = np.float64(RHO0)
         save["sector"] = np.array(parts[0]["sector"])
     elif var == "thetao":
@@ -456,12 +517,14 @@ def process_key(key, files, mm_ocean_mask=None):
         eq_full = np.concatenate([p["eq"] for p in parts], axis=0)[order]
         zm_full = np.concatenate([p["zm"] for p in parts], axis=0)[order]
         if var in ("tos", "ts"):
-            # Losslessly compact tp to 15S-15N, 120E-280E used for EOF / Takahashi E & C
+            # Compact 15S-15N, 120E-280E grid via rank-40 weighted SVD (exact climatology, trend,
+            # and tp_total_ss) while keeping all 17 box_* and eq arrays at full float32 precision.
             lm = np.abs(TP_LATS) <= 15.0
             lonm = (TP_LONS >= 120.0) & (TP_LONS <= 280.0)
-            save["tp_lats"] = TP_LATS[lm]
+            tp_lats_sub = TP_LATS[lm]
+            save["tp_lats"] = tp_lats_sub
             save["tp_lons"] = TP_LONS[lonm]
-            save["tp"] = tp_full[:, lm, :][:, :, lonm]
+            save.update(encode_tp_svd(tp_full[:, lm, :][:, :, lonm], tp_lats_sub, rank=40, max_q=8191.0))
             save["eq"] = eq_full
         elif var == "pr":
             pm_lat = (TP_LATS >= -15.0) & (TP_LATS <= 15.0)
@@ -470,7 +533,7 @@ def process_key(key, files, mm_ocean_mask=None):
             save["pac_pr_lat"] = np.nanmean(tp_full[:, pm_lat, :][:, :, pm_lon], axis=2).astype(np.float32)
             save["pac_lats"] = TP_LATS[pm_lat]
 
-    np.savez_compressed(out_path, **save)
+    save_npz_lzma(out_path, **save)
     sz_mb = sum(f["size"] for f in files) / 1e6
     out_mb = os.path.getsize(out_path) / 1e6
     print(f"[DONE] {key:22s}: {len(time_yr):4d} steps ({time_yr[0]:.1f}-{time_yr[-1]:.1f}), raw={sz_mb:.0f}MB -> npz={out_mb:.2f}MB in {time.time()-t0:.1f}s", flush=True)
@@ -515,8 +578,8 @@ def main():
                     lat, lon = load_2d_coords(h)
                     thr = 1.0 if np.nanmax(sftlf) > 1.5 else 0.01
                     mm_ocean_mask = sftlf <= thr
-                np.savez_compressed(sftlf_npz, sftlf=sftlf.astype(np.float32), lat=lat.astype(np.float32),
-                                    lon=lon.astype(np.float32), pure_ocean_mask=mm_ocean_mask, thr=np.float64(thr))
+                save_npz_lzma(sftlf_npz, sftlf=sftlf.astype(np.float32), lat=lat.astype(np.float32),
+                              lon=lon.astype(np.float32), pure_ocean_mask=mm_ocean_mask, thr=np.float64(thr))
             finally:
                 if os.path.exists(sp):
                     os.remove(sp)
@@ -532,8 +595,8 @@ def main():
             download_file(fi["url"], tp, fi["size"])
             try:
                 p = extract_surface_var_file(tp, "tos", is_temp=True)
-                np.savez_compressed(chk_out, time_yr=p["time_yr"], tp_lats=TP_LATS, tp_lons=TP_LONS,
-                                    tp=p["tp"], **{f"box_{bn}": p["boxes"][bn] for bn in BOX_NAMES})
+                save_npz_lzma(chk_out, time_yr=p["time_yr"], tp_lats=TP_LATS, tp_lons=TP_LONS,
+                              tp=p["tp"], **{f"box_{bn}": p["boxes"][bn] for bn in BOX_NAMES})
             finally:
                 if os.path.exists(tp):
                     os.remove(tp)

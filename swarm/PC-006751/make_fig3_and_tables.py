@@ -27,7 +27,7 @@ def main():
         r = json.load(f)
 
     def load(k):
-        return np.load(os.path.join(D, k.replace("/", "__") + ".npz"), allow_pickle=True)
+        return np.load(os.path.join(D, k.replace("/", "__") + ".npz"), allow_pickle=False)
 
     fig, axes = plt.subplots(2, 2, figsize=(13.5, 9.2))
     months = np.arange(1, 13)
@@ -179,7 +179,7 @@ def main():
             a = r["models"][mc]["windows"][wn]["ar1"]["nino3"]
             amp_w = 1.0 / np.sqrt(1.0 - a["r1"] ** 2)
             lines.append(f"  {mc:3s} {wn:12s}: sig={a['sigma']:.3f} (r={a['sigma']/ac['sigma']:.3f}), r1={a['r1']:.3f} (tau={a['tau_mo']:.1f}m, pers_fac={amp_w/amp_c:.3f}), seps={a['sigma_eps']:.3f} (noi_fac={a['sigma_eps']/ac['sigma_eps']:.3f})")
-    with open(os.path.join(O, "summary_tables.txt"), "w") as f:
+    with open(os.path.join(O, "summary_tables.txt"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     print("\n".join(lines))
 

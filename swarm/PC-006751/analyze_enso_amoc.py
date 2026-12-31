@@ -20,7 +20,29 @@ def load_npz(data_dir, key):
     p = os.path.join(data_dir, key.replace("/", "__") + ".npz")
     if not os.path.exists(p):
         return None
-    return np.load(p, allow_pickle=True)
+    return np.load(p, allow_pickle=False)
+
+
+def get_tp_array(ds):
+    """Return 3D tropical Pacific SST array (nt, ny, nx) from either raw 'tp' or compact SVD fields."""
+    if "tp" in ds.files:
+        return ds["tp"]
+    tp_lats = ds["tp_lats"]
+    clim = ds["tp_clim"].astype(np.float64)
+    slope = ds["tp_slope"].astype(np.float64).ravel()
+    valid = ds["tp_valid"].ravel()
+    x_mean = ds["tp_xmean"].astype(np.float64)
+    Us = ds["tp_Us_q"].T.astype(np.float64) * float(ds["tp_Us_scale"])
+    Vt = ds["tp_Vt_q"].astype(np.float64) * float(ds["tp_Vt_scale"])
+    n = Us.shape[0]
+    ny, nx = clim.shape[1], clim.shape[2]
+    w = np.sqrt(np.cos(np.deg2rad(tp_lats)))[:, None] * np.ones((1, nx))
+    w_flat = w.ravel()[valid]
+    flat = np.full((n, ny * nx), np.nan, dtype=np.float64)
+    t = np.arange(n, dtype=np.float64)
+    t = t - t.mean()
+    flat[:, valid] = (Us @ Vt + x_mean[None, :]) / w_flat[None, :] + np.outer(t, slope[valid])
+    return (flat.reshape(-1, 12, ny, nx) + clim[None, :, :, :]).reshape(n, ny, nx).astype(np.float32)
 
 
 def make_full_years(x, time_yr=None):
@@ -133,10 +155,11 @@ def psd_stats(anom):
     # Exclude zero freq
     m = freqs > 0
     f, p = freqs[m], psd[m]
-    tot = np.trapezoid(p, f)
+    _trapz = getattr(np, "trapezoid", None) or np.trapz
+    tot = _trapz(p, f)
     def band(pmin, pmax):
         bm = (f >= 1.0 / pmax) & (f <= 1.0 / pmin)
-        return float(np.trapezoid(p[bm], f[bm]) / tot) if bm.sum() >= 2 and tot > 0 else np.nan
+        return float(_trapz(p[bm], f[bm]) / tot) if bm.sum() >= 2 and tot > 0 else np.nan
     # Peak in 1.2 - 12 yr band
     em = (f >= 1.0 / 12.0) & (f <= 1.0 / 1.2)
     peak_per = float(1.0 / f[em][np.argmax(p[em])]) if em.any() else np.nan
@@ -265,7 +288,7 @@ def ols_with_neff(x, y):
     return dict(slope=float(res.slope), se=float(s_err), r=float(res.rvalue), p=pval, neff=float(neff), n=int(len(xx)))
 
 
-def compute_eof_ec_basis(tp_ctrl, lats, lons, lat_lim=15.0):
+def compute_eof_ec_basis(tp_ctrl, lats, lons, lat_lim=15.0, total_ss=None):
     """Compute first 2 EOFs of control tropical Pacific SST anomalies (area-weighted) and Takahashi E/C rotation."""
     lm = np.abs(lats) <= lat_lim
     lonm = (lons >= 120.0) & (lons <= 280.0)
@@ -278,7 +301,8 @@ def compute_eof_ec_basis(tp_ctrl, lats, lons, lat_lim=15.0):
     X = flat[:, good]
     X = X - X.mean(axis=0, keepdims=True)
     U, S, Vt = np.linalg.svd(X, full_matrices=False)
-    var_exp = (S ** 2) / np.sum(S ** 2)
+    denom_ss = float(total_ss) if total_ss is not None else float(np.sum(S ** 2))
+    var_exp = (S ** 2) / denom_ss
     # Orient EOF1 positive in eastern equatorial Pacific (lon > 210), EOF2 positive in central Pacific
     la_sub = lats[lm]
     lo_sub = lons[lonm]
@@ -425,8 +449,8 @@ def main():
     for mcode, mlabel, sst_var, wins in model_specs:
         sst_ctrl = load_npz(D, f"{mcode}/piCtrl/{sst_var}")
         if sst_ctrl is None:
-            print(f"[WARN] Missing control for {mcode}, skipping")
-            continue
+            ctrl_fn = os.path.join(D, f"{mcode}__piCtrl__{sst_var}.npz")
+            raise FileNotFoundError(f"Missing required piControl file for {mcode}: {ctrl_fn}")
         mres = {"label": mlabel, "sst_var": sst_var, "amoc": {}, "windows": {}, "ctrl_null": {}, "mechanisms": {}, "eof_basis": {}}
 
         # AMOC summary
@@ -455,7 +479,10 @@ def main():
         tp_lats = sst_ctrl["tp_lats"]
         tp_lons = sst_ctrl["tp_lons"]
         eq_lons = sst_ctrl["eq_lons"]
-        eof_basis = compute_eof_ec_basis(sst_ctrl["tp"], tp_lats, tp_lons, lat_lim=15.0)
+        ctrl_tp = get_tp_array(sst_ctrl)
+        ctrl_total_ss = float(sst_ctrl["tp_total_ss"]) if "tp_total_ss" in sst_ctrl.files else None
+        eof_basis = compute_eof_ec_basis(ctrl_tp, tp_lats, tp_lons, lat_lim=15.0, total_ss=ctrl_total_ss)
+        tp_cache = {"piCtrl": ctrl_tp}
         mres["eof_basis"]["var_exp_123"] = eof_basis["var_exp"]
         for bn in ["nino3", "nino34", "nino4", "nino12"]:
             mres["ctrl_null"][bn] = {
@@ -501,7 +528,9 @@ def main():
             wres["eq_peak_lon"] = float(eq_lons[int(np.nanargmax(eq_std))])
 
             # EOF / Takahashi E & C projection onto control basis
-            tp_sub = ds["tp"][sl][:ny * 12]
+            if exp not in tp_cache:
+                tp_cache[exp] = get_tp_array(ds)
+            tp_sub = tp_cache[exp][sl][:ny * 12]
             wres["ec_indices"] = project_ec(tp_sub, eof_basis)
 
             # Primary indices (lin detrend + bootstrap vs control)
@@ -701,7 +730,7 @@ def main():
 
     # Write JSON summary
     json_path = os.path.join(O, "results_summary.json")
-    with open(json_path, "w") as f:
+    with open(json_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
     print(f"[SAVED] {json_path} ({os.path.getsize(json_path)/1e3:.1f} KB)")
 

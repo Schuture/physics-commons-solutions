@@ -49,7 +49,7 @@ All 8 NAHosMIP models were inventoried at `https://data.ceda.ac.uk/badc/nahosmip
 
 *Auxiliary variables extracted (where available):* `Omon/msftyz` (`MM` 300 yr `piCtrl`, `LL` 500 yr `piCtrl`, all hosing/recovery runs; converted kg s⁻¹ → Sv with `ρ₀ = 1025 kg m⁻³`), `Omon/zos` (`LL` 500 yr `piCtrl`, `ECE` 150 yr `piCtrl`, `u03-hos`/`r50`), `Amon/psl` (`LL` 500 yr, `MM` 300 yr, `ECE` `u03-hos`/`r50`), `Amon/sfcWind` (`LL` 500 yr, `MM` 200 yr, `u03-hos`/`r50`), `Oyr`/`Omon` `tauuo` (`LL` `piCtrl` 200 yr monthly averaged to annual + `u03-hos`/`r50` annual; `MM` `u03-hos`/`r50` annual), `Oyr/thetao` (`LL` `u03-hos`/`r50` annual equatorial Pacific `D20`), and `Amon/pr` (`LL` 300 yr, `MM` 200 yr, `ECE` `u03-hos`/`r50`).
 
-Note: Total raw CEDA data streamed and immediately reduced to compact `.npz` files = **26.7 GiB (28.7 GB)** (all **59 keys** in `source_urls.json` present in `data/`: 58 time-series `.npz` files plus the static `MM__fx__sftlf.npz` land-sea mask, total **80.95 MB**, retaining full-precision `box_*` time series, `5°` equatorial profiles, `msftyz`, `D20`, `pac_pr_lat`, and `2.5°×2.5°` `15°S–15°N` tropical Pacific SST grids for exact EOF/Takahashi `E`/`C` reproduction).
+Note: Total raw CEDA data streamed and immediately reduced to compact `.npz` files = **26.7 GiB (28.7 GB)** (all **59 keys** in `source_urls.json` present in `data/`: 58 time-series `.npz` files plus the static `MM__fx__sftlf.npz` land-sea mask, total **16.12 MB**, largest single file `1.28 MB`). All 17 `box_*` index series, `5°` equatorial SST profiles (`eq`), AMOC time series (`msftyz`), subsurface temperature/`D20` (`thetao`), precipitation/ITCZ (`pr`), `psl`, `sfcWind`, `tauuo`, `zos`, and `sftlf` are retained at full `float32` precision (`ZIP_LZMA`/`DEFLATE`; diagnostic 2D overturning snapshots `psi_*` in newly extracted `msftyz` files use `float16`). The 3D `2.5°×2.5°` `15°S–15°N` tropical Pacific SST grids (`tp`, used solely for EOF1–3 and Takahashi `E`/`C` projection) are stored via rank-40 `sqrt(cos(lat))`-weighted SVD (retaining `91.4–94.0%` of gridded variance, exact 12-month climatology, per-cell linear trend, and exact `tp_total_ss` for EOF variance fractions), reproducing all 12,577 non-EOF/EC scalars in `results_summary.json` to `0.000e+00`, control EOF1–3 `var_exp` to `≤ 7.3×10⁻⁶`, Takahashi `E/C` ratios to `≤ 3.5×10⁻⁴`, and byte-identical `summary_tables.txt` and `fig1`–`fig3`.
 
 ### 2.2 Validation Checks: `Amon/ts` vs `Omon/tos` & `piControl` Drift
 Because `HadGEM3-GC31-MM` `Omon/tos` is `~10×` larger (`3.2 GB/100 yr`), we used ocean-masked `Amon/ts` (`sftlf ≤ 1.0%` pure ocean; `62.8%` of global grid) and cross-validated it directly against native `Omon/tos` over 2050–2069 (`MM`, 240 mo) and 2050–2149 (`LL`, 1200 mo; note `cross_checks` in `results_summary.json` stores raw `r`, and deseasonalized anomaly `r_anom` was independently verified `≥ 0.99996` for Niño-3/3.4/4):
@@ -109,7 +109,7 @@ Because `HadGEM3-GC31-MM` `Omon/tos` is `~10×` larger (`3.2 GB/100 yr`), we use
 | `ECE piCtrl` | 0.893 (8.8) | 0.337 | 1.000 | 1.000 | 0 | 0 | n/a | 0 | +0.0444 | +15.61 | n/a |
 | `ECE u03-y31_100` | 0.878 (7.7) | 0.308 | **0.943** | **0.914** | −0.24 | **+0.12** | −0.16°* | +0.005 m | +0.0416 | +15.21 | +0.637 |
 
-*\*`EC-Earth3` `piCtrl` `pr` is not hosted on CEDA; `ΔITCZ_Pac` reported relative to recovered `r50-y51_100` (`+1.07°N` vs `+0.91°N` in `u03-y31_100`, `+0.86°N` in `u03-y51_100`).*  
+*\*`EC-Earth3` `piCtrl` `pr` (CMIP6 `gr` grid) was not downloaded; `ΔITCZ_Pac` reported relative to recovered `r50-y51_100` (`+1.07°N` vs `+0.91°N` in `u03-y31_100`, `+0.86°N` in `u03-y51_100`).*  
 *Additional `LL` equatorial `D20` (`Oyr/thetao`):* `D20_e = 62.7 m` (`u03-y51_100`, `strat = 13.12°C`, `d(D20_e)/d(N3) = +8.46 m °C⁻¹`) vs `61.1 m` (`r50-full`, `strat = 13.18°C`, `+8.53 m °C⁻¹`).
 
 ---
@@ -125,22 +125,23 @@ Because `HadGEM3-GC31-MM` `Omon/tos` is `~10×` larger (`3.2 GB/100 yr`), we use
 ### What remains open
 1. Only **3 of 8** NAHosMIP CMIP6 models expose monthly SST on CEDA (`CESM2`, `CanESM5`, `IPSL-CM6A-LR`, and `MPI-ESM1-2-LR/HR` host only `Oyr/fwtransport` on CEDA). Among these three analyzed models, only **1 (`HadGEM3-GC31-MM`)** stays in an unforced persistent weak AMOC state (`u03-r50`, `5.87 Sv`, 100 yr — still not a complete `0 Sv` shutdown); per Jackson et al. (2023, Table 4), three of the models without open monthly SST on CEDA also remain in a weak AMOC state in recovery experiments (`CESM2` after 50 yr, `CanESM5` after 70 yr, and `IPSL-CM6A-LR` after 100 yr of 0.3 Sv hosing), and analyzing their monthly tropical Pacific SST once publicly archived is needed to test multi-model consensus in unforced weak-AMOC states.
 2. Single ensemble member (`r1i1p1f1`) per experiment: multi-member ensembles and millennial-length post-hosing integrations are needed to separate centennial AMOC-state adjustment from internal modulation (note `ECE u03-y1_30` burst, `MM u03-r50` y1–20 dip, and `MM u03-r50` `AMOC` ticking up `5.56 → 6.66 Sv` in its final decade).
-3. `HadGEM3-GC31-MM` `Omon/zos` and `Oyr/thetao` (14.5 GB/run) and `Omon/tauuo` `piControl` (17.1 GB) were not downloaded; `EC-Earth3` lacks `msftyz`, `tauuo`, `sfcWind`, and `piControl` `psl`/`pr` on CEDA.
+3. `HadGEM3-GC31-MM` `Omon/zos` and `Oyr/thetao` (14.5 GB/run), `HadGEM3-GC31-MM` `Omon/tauuo` `piControl` (17.1 GB), and `EC-Earth3` CMIP6 `piControl` `psl`/`pr` (`gr` grid) were not downloaded; `EC-Earth3` lacks `msftyz`, `tauuo`, and `sfcWind` in NAHosMIP on CEDA.
 4. No freshwater-hosed vs radiative-forcing (`CO₂` + meltwater) comparison was conducted; real-world 21st-century AMOC weakening occurs concurrently with greenhouse warming.
 
 ---
 
 ## 5. Reproduction Files & Commands
 
-- `data/` — all **59** compact NetCDF-derived `.npz` files corresponding 1-to-1 to `source_urls.json` (`80.95 MB`: 58 lossless box/equatorial/AMOC/D20/ITCZ series + `2.5°×2.5°` `15°S–15°N` SST grids, plus `MM__fx__sftlf.npz`).
+- `data/` — all **59** compact NetCDF-derived `.npz` files corresponding 1-to-1 to `source_urls.json` (`16.12 MB` total, max file `1.28 MB`: full `float32` box/equatorial/AMOC/D20/ITCZ series + rank-40 weighted-SVD `2.5°×2.5°` `15°S–15°N` SST grids with exact `tp_total_ss`, plus `MM__fx__sftlf.npz`).
 - `source_urls.json` — exact CEDA URLs, filenames, and byte sizes for all raw `.nc` inputs (59 keys, 668 URLs).
 - `download_and_extract.py` — streaming CEDA downloader & HDF5 extractor used to build `data/` (requires internet, ~26.7 GiB [28.7 GB] streamed, ~20 min; defaults to `--manifest source_urls.json --out-dir data`).
 - `analyze_enso_amoc.py` — core analysis & plotting script (`fig1`, `fig2`, `results_summary.json`).
 - `make_fig3_and_tables.py` — generates `fig3_mechanisms_and_phase_locking.png` and `summary_tables.txt`.
-- `verify_auxiliary_checks.py` — reproduces all auxiliary statistics in this report (data completeness & NaN check, deseasonalized `ts` vs `tos`, `piControl` drifts, Bonferroni table, DJF extremes & near-misses, `EC-Earth3` `1.997°C` order sensitivity, `r(MAM)`, and 20-yr decadal breakdown).
+- `README.md` — concise overview and limitations aligned with this report and `result.json`.
+- `verify_auxiliary_checks.py` — reproduces and asserts all auxiliary statistics in this report (59-file completeness, `box_*` NaN check, and `tp` SVD variance retention `91.4–94.0%`, deseasonalized `ts` vs `tos`, `piControl` drifts, Bonferroni/Holm/BH-FDR table, DJF extremes & near-misses, `EC-Earth3` `1.997°C` order sensitivity, `r(MAM)`, 20-yr decadal breakdown, and Section 3.4 mean-state/mechanism/`D20` diagnostics).
 - Figures: `fig1_amoc_enso_ratios.png`, `fig2_seasonal_and_zonal_std.png`, `fig3_mechanisms_and_phase_locking.png`.
 
-**Exact offline reproduction commands (run from inside a fresh copy of this folder; ~55 s, 1 CPU core, zero network needed):**
+**Exact offline reproduction commands (run from inside a fresh copy of this folder; ~75 s, 1 CPU core, zero network needed):**
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 analyze_enso_amoc.py --data-dir data --out-dir .
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 make_fig3_and_tables.py --data-dir data --out-dir .

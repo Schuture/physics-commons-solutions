@@ -71,15 +71,35 @@ def main():
         missing = [k for k in urls if (k.replace("/", "__") + ".npz") not in present]
         print(f"  source_urls.json keys: {len(urls)}, missing in data/: {len(missing)} {missing}")
     nan_issues = []
+    time_issues = []
     for p in npz_paths:
-        d = np.load(p, allow_pickle=True)
+        bn_p = os.path.basename(p)
+        d = np.load(p, allow_pickle=False)
+        if "time_yr" in d.files:
+            dt = np.diff(d["time_yr"])
+            med_dt = float(np.median(dt))
+            if not np.all(dt > 0) or float(np.max(dt)) > 1.5 * med_dt or float(np.min(dt)) < 0.5 * med_dt:
+                time_issues.append(bn_p)
         for k in d.files:
-            if k.startswith("box_"):
+            if k.startswith("box_") or k in ("26p5N", "35N", "45N", "eq", "pac_pr_lat"):
                 arr = d[k]
                 if arr.dtype.kind in ("f", "i") and np.any(~np.isfinite(arr)):
-                    nan_issues.append((os.path.basename(p), k, int(np.sum(~np.isfinite(arr)))))
+                    nan_issues.append((bn_p, k, int(np.sum(~np.isfinite(arr)))))
     tot_mb = sum(os.path.getsize(p) for p in npz_paths) / 1e6
-    print(f"  Total .npz files: {len(npz_paths)} ({tot_mb:.2f} MB), box_* NaN issues: {len(nan_issues)}")
+    max_mb = max((os.path.getsize(p) for p in npz_paths), default=0) / 1e6
+    sst_tp_ok = 0
+    for p in npz_paths:
+        bn = os.path.basename(p)
+        if bn.endswith("__tos.npz") or bn.endswith("__ts.npz"):
+            tp_arr = A.get_tp_array(np.load(p, allow_pickle=False))
+            assert tp_arr.ndim == 3 and np.any(np.isfinite(tp_arr)), f"Invalid tp in {bn}"
+            sst_tp_ok += 1
+    print(f"  Total .npz files: {len(npz_paths)} ({tot_mb:.2f} MB, max file {max_mb:.2f} MB), NaN issues: {len(nan_issues)}, time-axis issues: {len(time_issues)}, SST tp grids decoded: {sst_tp_ok}")
+    if os.path.exists(urls_path):
+        assert len(missing) == 0, f"Missing {len(missing)} .npz files from data/: {missing}"
+    assert len(nan_issues) == 0, f"Found NaNs in primary arrays: {nan_issues}"
+    assert len(time_issues) == 0, f"Found irregular/non-monotonic time axes: {time_issues}"
+    assert sst_tp_ok == 13, f"Expected 13 SST files with valid tp grids, found {sst_tp_ok}"
 
     print("\n=== 2. DESEASONALIZED Amon/ts vs Omon/tos CROSS-CHECK ===")
     for mod, kts, ktos in [("MM", "MM/u03-hos/ts", "MM/u03-hos/tos_chk"), ("LL", "LL/u03-hos/ts", "LL/u03-hos/tos")]:
@@ -227,6 +247,44 @@ def main():
     ece_u = A.load_npz(D, "ECE/u03-hos/tos")["box_spna"]
     ece_r = A.load_npz(D, "ECE/u03-r50/tos")["box_spna"]
     print(f"  ECE SPNA y81-100: u03-hos={np.nanmean(ece_u[960:1200]):.2f}C, u03-r50={np.nanmean(ece_r[960:1200]):.2f}C")
+
+    print("\n=== 9. MEAN-STATE SHIFTS, MECHANISM REGRESSIONS & LL D20 (Sec. 3.4) ===")
+    for mc, wns in [("MM", ["piCtrl", "u03-y31_100", "u03-y51_100", "r50-full"]),
+                    ("LL", ["piCtrl", "u03-y51_100", "r50-full"]),
+                    ("ECE", ["piCtrl", "u03-y31_100", "u03-y51_100", "r50-y51_100"])]:
+        wc = r["models"][mc]["windows"]["piCtrl"]
+        msc, mc0 = wc["mean_state"], wc["mechanisms"]
+        for wn in wns:
+            w = r["models"][mc]["windows"][wn]
+            ms, m = w["mean_state"], w["mechanisms"]
+            d_eq = ms["sst_eq_pac"] - msc["sst_eq_pac"]
+            d_we = ms["sst_grad_we"] - msc["sst_grad_we"]
+            d_itcz = m.get("itcz_pac_lat_deg", np.nan) - mc0.get("itcz_pac_lat_deg", np.nan)
+            d_zt = m.get("zos_tilt_we_m_mean", np.nan) - mc0.get("zos_tilt_we_m_mean", np.nan)
+            r_zn = m.get("reg_zos_e_on_nino3", {}).get("slope", np.nan)
+            r_nz = m.get("reg_nino3_on_zos_e", {}).get("slope", np.nan)
+            r_pr = m.get("reg_pr_nino3_on_nino3", {}).get("slope", np.nan)
+            r_sw = m.get("reg_sfcWind_ep_c_on_nino3", {}).get("slope", np.nan)
+            r_tu = m.get("reg_tauuo_ep_c_on_nino3_ann", {}).get("slope", np.nan)
+            print(f"  {mc:3s} {wn:12s}: dEqPac={d_eq:+.2f} d(W-E)={d_we:+.2f} dITCZ={d_itcz:+.2f} dZosT={d_zt:+.4f} zosE/N3={r_zn:.4f} N3/zosE={r_nz:.2f} pr/N3={r_pr:+.3f} swC/N3={r_sw:+.3f} tauC/N3={r_tu:+.4f}")
+    for wn in ("u03-y51_100", "r50-full"):
+        m = r["models"]["LL"]["windows"][wn]["mechanisms"]
+        print(f"  LL {wn:12s} D20: d20_e={m['d20_e_m_mean']:.1f}m strat={m['strat_nino3_C']:.2f}C d(D20_e)/d(N3)={m['reg_d20_e_on_nino3_ann']['slope']:+.2f} m/C")
+
+    print("\n=== 10. SST tp COMPACT SVD VARIANCE RETENTION CHECK ===")
+    retained_vals = []
+    for p in npz_paths:
+        bn = os.path.basename(p)
+        if not (bn.endswith("__tos.npz") or bn.endswith("__ts.npz")):
+            continue
+        d = np.load(p, allow_pickle=False)
+        if "tp_Us_q" in d.files:
+            Us = d["tp_Us_q"].T.astype(np.float64) * float(d["tp_Us_scale"])
+            frac = float(np.sum(Us ** 2) / float(d["tp_total_ss"]))
+            retained_vals.append(frac)
+            assert frac > 0.90, f"Low SVD retention in {bn}: {frac:.4f}"
+    if retained_vals:
+        print(f"  Compact rank-40 SVD SST files: {len(retained_vals)}, retained gridded variance range: {100*min(retained_vals):.2f}% - {100*max(retained_vals):.2f}%")
 
 
 if __name__ == "__main__":
