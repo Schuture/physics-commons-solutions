@@ -66,7 +66,7 @@ import fast_rpa as frpa
 OUT_DIR = pathlib.Path(__file__).resolve().parent / "data"
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-SOLVER_VERSION = "parabolic_sc_gmres_v2"
+SOLVER_VERSION = "parabolic_sc_gmres_dm_v3"
 
 # Unit conversion factors
 MEV_TO_ERG = 1.602176634e-6
@@ -74,6 +74,87 @@ C_LIGHT_CMS = 2.99792458e10
 HC_MEV_CM = eos.HBARC * 1e-13
 H_PLANCK_C_CM = 2.0 * math.pi * HC_MEV_CM
 FLUX_PREF = C_LIGHT_CMS * (4.0 * math.pi / (H_PLANCK_C_CM ** 3)) * MEV_TO_ERG
+
+
+# Exact relativistic tree-level free-nucleon CC cross-section ratio (sigma_rel / sigma_0)
+# including nucleon recoil, weak magnetism, m_n - m_p = DELTA_M_NP, and m_e (Vogel & Beacom 1999; Horowitz 2002).
+_REL_CC_CACHE: dict[tuple[float, bool], float] = {}
+
+
+def rel_cc_recoil_wm_factor(E_nu: float, is_nubar: bool = False) -> float:
+    """Return exact relativistic tree-level sigma_CC(E_nu) / sigma_0(E_nu) on a free nucleon at rest,
+    including exact nucleon recoil, weak magnetism (g_V=1, g_A=1.23, g_M=3.706), m_n-m_p, and m_e."""
+    key = (round(float(E_nu), 10), bool(is_nubar))
+    if key in _REL_CC_CACHE:
+        return _REL_CC_CACHE[key]
+    M = eos.M_N_AVG
+    dm = eos.DELTA_M_NP
+    m_e = eos.M_E
+    gV, gA, gM = eos.G_V, eos.G_A, eos.G_M
+    M1 = M + 0.5 * dm if not is_nubar else M - 0.5 * dm
+    M2 = M - 0.5 * dm if not is_nubar else M + 0.5 * dm
+    E_l0 = E_nu + (dm if not is_nubar else -dm)
+    if E_l0 <= m_e:
+        _REL_CC_CACHE[key] = 0.0
+        return 0.0
+    s = M1 * M1 + 2.0 * M1 * E_nu
+    sqrt_s = math.sqrt(s)
+    if sqrt_s <= M2 + m_e:
+        _REL_CC_CACHE[key] = 0.0
+        return 0.0
+    E_nu_cm = (s - M1 * M1) / (2.0 * sqrt_s)
+    E_l_cm = (s + m_e * m_e - M2 * M2) / (2.0 * sqrt_s)
+    p_l_cm = math.sqrt(max(E_l_cm * E_l_cm - m_e * m_e, 0.0))
+
+    g0 = np.diag([1.0, 1.0, -1.0, -1.0]).astype(np.complex128)
+    sx = np.array([[0.0, 1.0], [1.0, 0.0]], dtype=np.complex128)
+    sy = np.array([[0.0, -1j], [1j, 0.0]], dtype=np.complex128)
+    sz = np.array([[1.0, 0.0], [0.0, -1.0]], dtype=np.complex128)
+    Z2 = np.zeros((2, 2), dtype=np.complex128)
+    g1 = np.block([[Z2, sx], [-sx, Z2]])
+    g2 = np.block([[Z2, sy], [-sy, Z2]])
+    g3 = np.block([[Z2, sz], [-sz, Z2]])
+    g5 = 1j * g0 @ g1 @ g2 @ g3
+    gam = (g0, g1, g2, g3)
+    eta_m = (1.0, -1.0, -1.0, -1.0)
+    I4 = np.eye(4, dtype=np.complex128)
+    P_L = I4 - g5
+
+    def slash(p: np.ndarray) -> np.ndarray:
+        return p[0] * g0 - p[1] * g1 - p[2] * g2 - p[3] * g3
+
+    xg, wg = np.polynomial.legendre.leggauss(16)
+    sig_tot = 0.0
+    for c_cm, w_cm in zip(xg, wg):
+        s_cm = math.sqrt(max(1.0 - c_cm * c_cm, 0.0))
+        k1 = np.array([E_nu_cm, 0.0, 0.0, E_nu_cm])
+        p1 = np.array([sqrt_s - E_nu_cm, 0.0, 0.0, -E_nu_cm])
+        k2 = np.array([E_l_cm, p_l_cm * s_cm, 0.0, p_l_cm * c_cm])
+        p2 = np.array([sqrt_s - E_l_cm, -p_l_cm * s_cm, 0.0, -p_l_cm * c_cm])
+        sl_q = slash(p2 - p1)
+        sl_k1, sl_k2 = slash(k1), slash(k2)
+        sl_p1, sl_p2 = slash(p1), slash(p2)
+        G_list = []
+        Gbar_list = []
+        for mu in range(4):
+            G_mu = gV * gam[mu] - gA * (gam[mu] @ g5) - (gM / (4.0 * M)) * (gam[mu] @ sl_q - sl_q @ gam[mu])
+            G_list.append(G_mu)
+            Gbar_list.append(g0 @ G_mu.conj().T @ g0)
+        amp2 = 0.0
+        for mu in range(4):
+            for nu in range(4):
+                H_mn = np.trace((sl_p2 + M2 * I4) @ G_list[mu] @ (sl_p1 + M1 * I4) @ Gbar_list[nu])
+                if not is_nubar:
+                    L_mn = np.trace((sl_k2 + m_e * I4) @ gam[mu] @ P_L @ sl_k1 @ gam[nu] @ P_L)
+                else:
+                    L_mn = np.trace(sl_k1 @ gam[mu] @ P_L @ (sl_k2 - m_e * I4) @ gam[nu] @ P_L)
+                amp2 += eta_m[mu] * eta_m[nu] * (H_mn * L_mn).real
+        sig_tot += (1.0 / (32.0 * math.pi * s)) * (p_l_cm / E_nu_cm) * (0.25 * amp2) * float(w_cm)
+    p_l0 = math.sqrt(E_l0 * E_l0 - m_e * m_e)
+    sig0 = (p_l0 * E_l0 / math.pi) * (gV * gV + 3.0 * gA * gA)
+    ratio = float(sig_tot / sig0)
+    _REL_CC_CACHE[key] = ratio
+    return ratio
 
 
 # ---------------------------------------------------------------------------
@@ -474,7 +555,7 @@ def _optical_depth_radius(r_km: np.ndarray, kappa_cm: np.ndarray, target: float 
 def _eval_shell_worker(args: tuple) -> tuple[int, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """Worker evaluating all energies at a single radial shell (1 thread per worker)."""
     (ir, nb, T, Ye, rho_g, E_grid, model_name, approx, include_wm, wm_mode,
-     dCs_frac, dC_grad_s, dC_F, inner_only_rpa, n_mu, n_w, n_gl, use_e_interp) = args
+     dCs_frac, dC_grad_s, dC_F, inner_only_rpa, n_mu, n_w, n_gl, use_e_interp, rho_rpa_thresh) = args
 
     warnings.filterwarnings("ignore", category=UserWarning)
     try:
@@ -495,8 +576,7 @@ def _eval_shell_worker(args: tuple) -> tuple[int, np.ndarray, np.ndarray, np.nda
     feq_nux = np.zeros(N_E)
 
     mu_e = eos.solve_mu_lepton(nb * Ye, T, eos.M_E)
-    use_interacting_thresh = 1.0e11
-    use_interacting = (rho_g >= use_interacting_thresh) and (approx != "Ideal")
+    use_interacting = (rho_g >= rho_rpa_thresh) and (approx != "Ideal")
     if inner_only_rpa and rho_g < 1.0e12:
         use_interacting = False
 
@@ -516,7 +596,7 @@ def _eval_shell_worker(args: tuple) -> tuple[int, np.ndarray, np.ndarray, np.nda
         st = eos.compute_eos(eos.get_skyrme("Ideal"), nb, T, Ye)
         ap = "Ideal"
 
-    mu_nue_eq = mu_e + st.mu_p - st.mu_n
+    mu_nue_eq = mu_e + st.mu_p - st.mu_n - eos.DELTA_M_NP
     mu_an_eq = -mu_nue_eq
 
     for ie, E in enumerate(E_grid):
@@ -582,18 +662,63 @@ def _eval_shell_worker(args: tuple) -> tuple[int, np.ndarray, np.ndarray, np.nda
             ks_an[ie] = nn_cm3 * sig_tr_n * wm_n_an + np_cm3 * sig_tr_p * wm_p_an
             ks_nux[ie] = 0.5 * (ks_nue[ie] + ks_an[ie])
 
-            pe = math.sqrt(max(E_f * E_f - eos.M_E ** 2, 0.0))
-            pref_cc = ((eos.G_CC_MEVFM3 / eos.HBARC ** 3) ** 2) * (pe * E_f / math.pi) * (eos.G_V ** 2 + 3.0 * eos.G_A ** 2) * (eos.HBARC * 1e-13) ** 2
-            bl_em = 1.0 - eos.fermi_occ(E_f, mu_e, T)
-            bl_ep = 1.0 - eos.fermi_occ(E_f, -mu_e, T)
-            wm_cc_fac = (4.0 * eos.G_A * eos.G_M_TILDE / (eos.G_V ** 2 + 3.0 * eos.G_A ** 2)) * (E_f / eos.M_N_AVG) if include_wm else 0.0
-            wm_nu = 1.0 + wm_cc_fac
-            wm_an = max(1.0 - wm_cc_fac, 0.2)
-            if include_wm and wm_mode == "horowitz":
-                wm_nu = 1.0 + 1.01 * E_f / eos.M_N_AVG
-                wm_an = max(1.0 - 7.22 * E_f / eos.M_N_AVG, 0.2)
-            kabs_nu = nn_cm3 * pref_cc * bl_em * wm_nu
-            kabs_an = np_cm3 * pref_cc * bl_ep * wm_an
+            # Charged-current dilute free-nucleon rates including m_n - m_p = DELTA_M_NP
+            # in outgoing lepton energies, Pauli blocking, and threshold:
+            #   nu_e + n -> p + e^-:    E_{e^-} = E_nu + DELTA_M_NP
+            #   nubar_e + p -> n + e^+: E_{e^+} = E_nubar - DELTA_M_NP  (threshold E_nubar > DELTA_M_NP + m_e)
+            E_em = E_f + eos.DELTA_M_NP
+            pe_em = math.sqrt(max(E_em * E_em - eos.M_E ** 2, 0.0))
+            pref_cc_nu = ((eos.G_CC_MEVFM3 / eos.HBARC ** 3) ** 2) * (pe_em * E_em / math.pi) * (eos.G_V ** 2 + 3.0 * eos.G_A ** 2) * (eos.HBARC * 1e-13) ** 2
+            bl_em = 1.0 - eos.fermi_occ(E_em, mu_e, T)
+
+            E_ep = E_f - eos.DELTA_M_NP
+            if E_ep > eos.M_E:
+                pe_ep = math.sqrt(E_ep * E_ep - eos.M_E ** 2)
+                pref_cc_an = ((eos.G_CC_MEVFM3 / eos.HBARC ** 3) ** 2) * (pe_ep * E_ep / math.pi) * (eos.G_V ** 2 + 3.0 * eos.G_A ** 2) * (eos.HBARC * 1e-13) ** 2
+                bl_ep = 1.0 - eos.fermi_occ(E_ep, -mu_e, T)
+            else:
+                pe_ep = 0.0
+                pref_cc_an = 0.0
+                bl_ep = 0.0
+
+            wm_nu = 1.0
+            wm_an = 1.0
+            if include_wm:
+                if wm_mode == "horowitz":
+                    # Horowitz (2002) linear nucleon recoil + weak-magnetism factors
+                    wm_nu = 1.0 + 1.01 * E_f / eos.M_N_AVG
+                    wm_an = max(1.0 - 7.22 * E_f / eos.M_N_AVG, 0.2)
+                elif wm_mode == "rel_recoil":
+                    # Exact relativistic tree-level recoil + weak magnetism (with m_n-m_p, m_e, g_A=1.23)
+                    wm_nu = rel_cc_recoil_wm_factor(E_f, False)
+                    wm_an = rel_cc_recoil_wm_factor(E_f, True)
+                else:
+                    # Pure weak-magnetism term alone (omitting nucleon recoil in dilute branch;
+                    # matches exact angular integral of 2611.29499 Eq. 7 at omega_nuc = 0)
+                    wm_c = 2.0 * eos.G_A * eos.G_M_TILDE / (eos.G_V ** 2 + 3.0 * eos.G_A ** 2)
+                    wm_q2_c = (eos.G_M_TILDE ** 2) / (2.0 * (eos.G_V ** 2 + 3.0 * eos.G_A ** 2))
+                    wm_nu = (
+                        1.0
+                        + wm_c * (E_f + (pe_em * pe_em) / E_em) / eos.M_N_AVG
+                        + wm_q2_c * (E_f * E_f + pe_em * pe_em + (4.0 / 3.0) * E_f * pe_em * pe_em / E_em) / (eos.M_N_AVG ** 2)
+                    )
+                    if E_ep > eos.M_E:
+                        wm_an = max(
+                            1.0
+                            - wm_c * (E_f + (pe_ep * pe_ep) / E_ep) / eos.M_N_AVG
+                            + wm_q2_c * (E_f * E_f + pe_ep * pe_ep + (4.0 / 3.0) * E_f * pe_ep * pe_ep / E_ep) / (eos.M_N_AVG ** 2),
+                            0.2,
+                        )
+                    else:
+                        wm_an = 0.0
+            elif wm_mode == "recoil_only":
+                # Free-nucleon kinematic recoil without weak magnetism
+                rec_c = (2.0 * eos.G_V ** 2 + 10.0 * eos.G_A ** 2) / (eos.G_V ** 2 + 3.0 * eos.G_A ** 2)
+                wm_nu = max(1.0 - rec_c * E_f / eos.M_N_AVG, 0.2)
+                wm_an = max(1.0 - rec_c * E_f / eos.M_N_AVG, 0.2)
+
+            kabs_nu = nn_cm3 * pref_cc_nu * bl_em * wm_nu
+            kabs_an = np_cm3 * pref_cc_an * bl_ep * wm_an
             ka_nue[ie] = kabs_nu / max(1.0 - feq_nue[ie], 1e-30)
             ka_an[ie] = kabs_an / max(1.0 - feq_an[ie], 1e-30)
 
@@ -615,6 +740,7 @@ def compute_opacity_table_on_profile(
     n_w: int = 20,
     n_gl: int = 20,
     use_e_interp: bool = False,
+    rho_rpa_thresh: float = 1.0e11,
     executor: ProcessPoolExecutor | None = None,
 ) -> dict[str, np.ndarray]:
     """
@@ -636,7 +762,7 @@ def compute_opacity_table_on_profile(
     tasks = [
         (ir, float(prof["n_b_fm3"][ir]), float(prof["T_MeV"][ir]), float(prof["Ye"][ir]),
          float(prof["rho_gcm3"][ir]), E_grid, model_name, approx, include_wm, wm_mode,
-         dCs_frac, dC_grad_s, dC_F, inner_only_rpa, n_mu, n_w, n_gl, use_e_interp)
+         dCs_frac, dC_grad_s, dC_F, inner_only_rpa, n_mu, n_w, n_gl, use_e_interp, rho_rpa_thresh)
         for ir in range(N_r)
     ]
 
@@ -838,13 +964,63 @@ def _verify_solver() -> dict:
     }
 
 
-def _pack_conv_row(nr: int, ne: int, res_wm: dict, res_nw: dict) -> dict:
+def _derive_recoil_wm_tables(
+    prof: dict[str, np.ndarray],
+    E_grid: np.ndarray,
+    twm: dict[str, np.ndarray],
+    tnw: dict[str, np.ndarray],
+) -> dict[str, dict[str, np.ndarray]]:
+    """Construct exact derived CC+WM/recoil opacity tables from cached (twm, tnw) at zero RPA cost:
+      - 'horowitz':       global Horowitz (2002) linear recoil+WM on tnw (matches saved Horowitz runs)
+      - 'wm_recoil':      RPA+WM (already has nonrel kinematic recoil) for rho>=1e11, Horowitz recoil+WM for rho<1e11
+      - 'wm_rel_recoil':  RPA+WM for rho>=1e11, exact relativistic tree-level recoil+WM (with m_n-m_p, g_A=1.23) for rho<1e11
+      - 'nowm_recoil':    RPA noWM for rho>=1e11, free-nucleon kinematic recoil (no WM) for rho<1e11
+    """
+    dil_mask = (prof["rho_gcm3"] < 1.0e11)[None, :]  # shape (1, N_r)
+    hor_nu = (1.0 + 1.01 * E_grid / eos.M_N_AVG)[:, None]
+    hor_an = np.maximum(1.0 - 7.22 * E_grid / eos.M_N_AVG, 0.2)[:, None]
+    rel_nu = np.array([rel_cc_recoil_wm_factor(float(E), False) for E in E_grid])[:, None]
+    rel_an = np.array([rel_cc_recoil_wm_factor(float(E), True) for E in E_grid])[:, None]
+    rec_c = (2.0 * eos.G_V ** 2 + 10.0 * eos.G_A ** 2) / (eos.G_V ** 2 + 3.0 * eos.G_A ** 2)
+    rec_f = np.maximum(1.0 - rec_c * E_grid / eos.M_N_AVG, 0.2)[:, None]
+
+    def _pack(ka_nue: np.ndarray, ka_an: np.ndarray, src: dict[str, np.ndarray]) -> dict[str, np.ndarray]:
+        return {
+            "ka_nue": ka_nue, "ks_nue": src["ks_nue"], "feq_nue": src["feq_nue"],
+            "ka_an": ka_an, "ks_an": src["ks_an"], "feq_an": src["feq_an"],
+            "ka_nux": src["ka_nux"], "ks_nux": src["ks_nux"], "feq_nux": src["feq_nux"],
+        }
+
+    return {
+        "horowitz": _pack(tnw["ka_nue"] * hor_nu, tnw["ka_an"] * hor_an, twm),
+        "wm_recoil": _pack(
+            np.where(dil_mask, tnw["ka_nue"] * hor_nu, twm["ka_nue"]),
+            np.where(dil_mask, tnw["ka_an"] * hor_an, twm["ka_an"]),
+            twm,
+        ),
+        "wm_rel_recoil": _pack(
+            np.where(dil_mask, tnw["ka_nue"] * rel_nu, twm["ka_nue"]),
+            np.where(dil_mask, tnw["ka_an"] * rel_an, twm["ka_an"]),
+            twm,
+        ),
+        "nowm_recoil": _pack(
+            np.where(dil_mask, tnw["ka_nue"] * rec_f, tnw["ka_nue"]),
+            np.where(dil_mask, tnw["ka_an"] * rec_f, tnw["ka_an"]),
+            tnw,
+        ),
+    }
+
+
+def _pack_conv_row(
+    nr: int, ne: int, res_wm: dict, res_nw: dict,
+    res_hw: dict | None = None, res_wr: dict | None = None,
+) -> dict:
     fw = res_wm["flavors"]
     fn = res_nw["flavors"]
     qw, qn = res_wm["Q_gain_51"], res_nw["Q_gain_51"]
     qfw, qfn = res_wm["Q_gain_nom_51"], res_nw["Q_gain_nom_51"]
     qrw, qrn = res_wm["Q_gain_refR_51"], res_nw["Q_gain_refR_51"]
-    return {
+    row = {
         "N_r": nr,
         "N_E": ne,
         "L_nue": fw["nue"]["L_51"],
@@ -868,6 +1044,17 @@ def _pack_conv_row(nr: int, ne: int, res_wm: dict, res_nw: dict) -> dict:
         "Q_gain_nom_noWM": qfn,
         "wm_Q_gain_nom_rel": (qfw - qfn) / abs(qfn) if abs(qfn) > 1e-12 else 0.0,
     }
+    if res_hw is not None:
+        qhw = res_hw["Q_gain_51"]
+        row["Q_gain_Horowitz"] = qhw
+        row["R_g_Horowitz_km"] = res_hw["R_g_km"]
+        row["wm_Horowitz_Q_gain_rel"] = (qhw - qn) / qn if abs(qn) > 1e-12 else 0.0
+    if res_wr is not None:
+        qwr = res_wr["Q_gain_51"]
+        row["Q_gain_WM_Recoil"] = qwr
+        row["R_g_WM_Recoil_km"] = res_wr["R_g_km"]
+        row["wm_Recoil_Q_gain_rel"] = (qwr - qn) / qn if abs(qn) > 1e-12 else 0.0
+    return row
 
 
 def _save_ckpt(ckpt_path: pathlib.Path, payload: dict) -> None:
@@ -900,14 +1087,18 @@ def main() -> None:
             conv_energy = saved.get("energy_convergence_ideal", {})
             quad_check = saved.get("opacity_quadrature_check", {})
             sly4_c_288 = saved.get("sly4_c_288_check", {})
+            prev_runtime = float(saved.get("runtime_sec", 0.0))
         else:
             profiles_out, conv_ideal, conv_sky3s, conv_energy, quad_check, sly4_c_288 = {}, {}, {}, {}, {}, {}
+            prev_runtime = 0.0
     else:
         profiles_out, conv_ideal, conv_sky3s, conv_energy, quad_check, sly4_c_288 = {}, {}, {}, {}, {}, {}
+        prev_runtime = 0.0
 
     def checkpoint() -> None:
         _save_ckpt(ckpt_path, {
             "solver_version": SOLVER_VERSION,
+            "delta_m_np_MeV": eos.DELTA_M_NP,
             "solver_verification": ver,
             "production_grid": {
                 "N_r": N_r_prod, "N_E": N_E_prod, "E_min": 2.0, "E_max": 80.0,
@@ -920,28 +1111,30 @@ def main() -> None:
             "opacity_quadrature_check": quad_check,
             "sly4_c_288_check": sly4_c_288,
             "profiles": profiles_out,
-            "runtime_sec": round(time.time() - t0, 2),
+            "runtime_sec": round(prev_runtime + (time.time() - t0), 2),
         })
 
-    # 1. Ideal radial & energy convergence across ALL THREE profiles (fast: ~25 s total)
+    # 1. Ideal radial & energy convergence across ALL THREE profiles (fast: ~30 s total)
     for pname in ("A", "B", "C"):
         if pname not in conv_ideal:
             rows = []
             for nr in (36, 72, 144, 288):
                 pr = build_profile(pname, n_r=nr)
                 geom = _build_ray_geometry(pr["r_cm"], n_core_rays=12)
-                tab_w = compute_opacity_table_on_profile(pr, Eg_prod, "Ideal", approx="Ideal", include_wm=True)
+                tab_w = compute_opacity_table_on_profile(pr, Eg_prod, "Ideal", approx="Ideal", include_wm=True, wm_mode="exact")
                 tab_n = compute_opacity_table_on_profile(pr, Eg_prod, "Ideal", approx="Ideal", include_wm=False)
+                tab_h = compute_opacity_table_on_profile(pr, Eg_prod, "Ideal", approx="Ideal", include_wm=True, wm_mode="horowitz")
                 rw = run_transport_model(pr, Eg_prod, dEg_prod, tab_w, geom=geom)
                 rn = run_transport_model(pr, Eg_prod, dEg_prod, tab_n, R_g_ref_km=rw["R_g_km"], geom=geom)
-                rows.append(_pack_conv_row(nr, N_E_prod, rw, rn))
+                rh = run_transport_model(pr, Eg_prod, dEg_prod, tab_h, R_g_ref_km=rw["R_g_km"], geom=geom)
+                rows.append(_pack_conv_row(nr, N_E_prod, rw, rn, res_hw=rh, res_wr=rh))
             conv_ideal[pname] = rows
             checkpoint()
         print(f"\nIdeal radial convergence — Profile {pname} (N_E={N_E_prod}):", flush=True)
         for r in conv_ideal[pname]:
             print(f"  N_r={r['N_r']:3d}: L_e={r['L_nue']:6.2f} L_a={r['L_nuebar']:6.2f} L_x={r['L_nux']:6.2f} "
-                  f"<E_x>={r['E_nux']:5.2f} | Q_gain={r['Q_gain']:6.3f} (WM {r['wm_Q_gain_rel']*100:+6.2f}%) "
-                  f"Rg={r['R_g_km']:5.2f}", flush=True)
+                  f"<E_x>={r['E_nux']:5.2f} | Q_gain={r['Q_gain']:6.3f} (WM-only {r['wm_Q_gain_rel']*100:+6.2f}%, "
+                  f"Hor {r['wm_Horowitz_Q_gain_rel']*100:+6.2f}%) Rg={r['R_g_km']:5.2f}", flush=True)
 
         if pname not in conv_energy:
             erows = []
@@ -949,30 +1142,45 @@ def main() -> None:
             geom = _build_ray_geometry(pr["r_cm"], n_core_rays=12)
             for ne in (10, 14, 18, 24):
                 Eg_e, dEg_e = _energy_grid(ne, 2.0, 80.0)
-                tw = compute_opacity_table_on_profile(pr, Eg_e, "Ideal", approx="Ideal", include_wm=True)
+                tw = compute_opacity_table_on_profile(pr, Eg_e, "Ideal", approx="Ideal", include_wm=True, wm_mode="exact")
                 tn = compute_opacity_table_on_profile(pr, Eg_e, "Ideal", approx="Ideal", include_wm=False)
+                th = compute_opacity_table_on_profile(pr, Eg_e, "Ideal", approx="Ideal", include_wm=True, wm_mode="horowitz")
                 rw = run_transport_model(pr, Eg_e, dEg_e, tw, geom=geom)
                 rn = run_transport_model(pr, Eg_e, dEg_e, tn, R_g_ref_km=rw["R_g_km"], geom=geom)
-                erows.append(_pack_conv_row(N_r_prod, ne, rw, rn))
+                rh = run_transport_model(pr, Eg_e, dEg_e, th, R_g_ref_km=rw["R_g_km"], geom=geom)
+                erows.append(_pack_conv_row(N_r_prod, ne, rw, rn, res_hw=rh, res_wr=rh))
             conv_energy[pname] = erows
             checkpoint()
 
     configs = [
-        ("Sky3s_RPA_WM",       "Sky3s", "RPA",    True,  "exact",    0.0,  0.0,   0.0),
-        ("Sky3s_RPA_noWM",     "Sky3s", "RPA",    False, "exact",    0.0,  0.0,   0.0),
-        ("Sky3s_RPA_Horowitz", "Sky3s", "RPA",    True,  "horowitz", 0.0,  0.0,   0.0),
-        ("Sky3s_Landau_WM",    "Sky3s", "Landau", True,  "exact",    0.0,  0.0,   0.0),
-        ("Sky3s_HF_WM",        "Sky3s", "HF",     True,  "exact",    0.0,  0.0,   0.0),
-        ("Sky3s_SpinM30",      "Sky3s", "RPA",    True,  "exact",   -0.3,  0.0,   0.0),
-        ("Sky3s_SpinP30",      "Sky3s", "RPA",    True,  "exact",   +0.3,  0.0,   0.0),
-        ("Sky3s_TensorP40",    "Sky3s", "RPA",    True,  "exact",    0.0,  0.0, +40.0),
-        ("Sky3_RPA_WM",        "Sky3",  "RPA",    True,  "exact",    0.0,  0.0,   0.0),
-        ("Sky4s_RPA_WM",       "Sky4s", "RPA",    True,  "exact",    0.0,  0.0,   0.0),
-        ("BSk20_RPA_WM",       "BSk20", "RPA",    True,  "exact",    0.0,  0.0,   0.0),
-        ("SLy4_RPA_WM",        "SLy4",  "RPA",    True,  "exact",    0.0,  0.0,   0.0),
-        ("Ideal_WM",           "Ideal", "Ideal",  True,  "exact",    0.0,  0.0,   0.0),
-        ("Ideal_noWM",         "Ideal", "Ideal",  False, "exact",    0.0,  0.0,   0.0),
+        ("Sky3s_RPA_WM",          "Sky3s", "RPA",    True,  "exact",      0.0,  0.0,   0.0),
+        ("Sky3s_RPA_noWM",        "Sky3s", "RPA",    False, "exact",      0.0,  0.0,   0.0),
+        ("Sky3s_RPA_Horowitz",    "Sky3s", "RPA",    True,  "horowitz",   0.0,  0.0,   0.0),
+        ("Sky3s_RPA_WM_Recoil",   "Sky3s", "RPA",    True,  "wm_recoil",  0.0,  0.0,   0.0),
+        ("Sky3s_RPA_WM_RelRecoil","Sky3s", "RPA",    True,  "wm_rel",     0.0,  0.0,   0.0),
+        ("Sky3s_RPA_noWM_Recoil", "Sky3s", "RPA",    False, "nowm_rec",   0.0,  0.0,   0.0),
+        ("Sky3s_Landau_WM",       "Sky3s", "Landau", True,  "exact",      0.0,  0.0,   0.0),
+        ("Sky3s_HF_WM",           "Sky3s", "HF",     True,  "exact",      0.0,  0.0,   0.0),
+        ("Sky3s_SpinM30",         "Sky3s", "RPA",    True,  "exact",     -0.3,  0.0,   0.0),
+        ("Sky3s_SpinP30",         "Sky3s", "RPA",    True,  "exact",     +0.3,  0.0,   0.0),
+        ("Sky3s_TensorP40",       "Sky3s", "RPA",    True,  "exact",      0.0,  0.0, +40.0),
+        ("Sky3_RPA_WM",           "Sky3",  "RPA",    True,  "exact",      0.0,  0.0,   0.0),
+        ("Sky4s_RPA_WM",          "Sky4s", "RPA",    True,  "exact",      0.0,  0.0,   0.0),
+        ("BSk20_RPA_WM",          "BSk20", "RPA",    True,  "exact",      0.0,  0.0,   0.0),
+        ("SLy4_RPA_WM",           "SLy4",  "RPA",    True,  "exact",      0.0,  0.0,   0.0),
+        ("Ideal_WM",              "Ideal", "Ideal",  True,  "exact",      0.0,  0.0,   0.0),
+        ("Ideal_noWM",            "Ideal", "Ideal",  False, "exact",      0.0,  0.0,   0.0),
+        ("Ideal_Horowitz",        "Ideal", "Ideal",  True,  "horowitz",   0.0,  0.0,   0.0),
+        ("Ideal_RelRecoil",       "Ideal", "Ideal",  True,  "rel_recoil", 0.0,  0.0,   0.0),
+        ("Ideal_noWM_Recoil",     "Ideal", "Ideal",  False, "recoil_only",0.0,  0.0,   0.0),
     ]
+
+    derived_map = {
+        "Sky3s_RPA_Horowitz": "horowitz",
+        "Sky3s_RPA_WM_Recoil": "wm_recoil",
+        "Sky3s_RPA_WM_RelRecoil": "wm_rel_recoil",
+        "Sky3s_RPA_noWM_Recoil": "nowm_recoil",
+    }
 
     with ProcessPoolExecutor(max_workers=n_workers) as pool:
         # 2. Production runs at (N_r=144, N_E=14) with ZERO radial and ZERO energy interpolation
@@ -994,12 +1202,15 @@ def main() -> None:
                 }
             runs = profiles_out[pname]["runs"]
             run_list = configs if pname in ("A", "C") else [c for c in configs if c[0] in (
-                "Sky3s_RPA_WM", "Sky3s_RPA_noWM", "Sky3s_RPA_Horowitz", "Sky3s_HF_WM",
-                "Sky3_RPA_WM", "Sky4s_RPA_WM", "BSk20_RPA_WM", "SLy4_RPA_WM", "Ideal_WM", "Ideal_noWM",
+                "Sky3s_RPA_WM", "Sky3s_RPA_noWM", "Sky3s_RPA_Horowitz", "Sky3s_RPA_WM_Recoil",
+                "Sky3s_RPA_WM_RelRecoil", "Sky3s_RPA_noWM_Recoil", "Sky3s_HF_WM",
+                "Sky3_RPA_WM", "Sky4s_RPA_WM", "BSk20_RPA_WM", "SLy4_RPA_WM",
+                "Ideal_WM", "Ideal_noWM", "Ideal_Horowitz", "Ideal_RelRecoil", "Ideal_noWM_Recoil",
             )]
 
-            # Keep Sky3s_RPA_WM and Sky3s_RPA_noWM tables in memory to construct Horowitz exact-equivalent cleanly
+            # Keep Sky3s_RPA_WM and Sky3s_RPA_noWM tables in memory to construct derived recoil+WM runs cleanly
             tab_cache: dict[str, dict[str, np.ndarray]] = {}
+            derived_tabs: dict[str, dict[str, np.ndarray]] | None = None
             R_g_ref_km = runs["Sky3s_RPA_WM"]["R_g_km"] if "Sky3s_RPA_WM" in runs else None
 
             for tag, model, ap, wm, wmm, dcs, dgs, dcf in run_list:
@@ -1008,23 +1219,22 @@ def main() -> None:
                     f = res["flavors"]
                 else:
                     ts = time.time()
-                    if tag == "Sky3s_RPA_Horowitz" and "Sky3s_RPA_WM" in tab_cache and "Sky3s_RPA_noWM" in tab_cache:
-                        # Exact identity: Horowitz uses WM NC + (noWM CC * Horowitz factor)
-                        twm = tab_cache["Sky3s_RPA_WM"]
-                        tnw = tab_cache["Sky3s_RPA_noWM"]
-                        hor_nu = (1.0 + 1.01 * Eg_prod / eos.M_N_AVG)[:, None]
-                        hor_an = np.maximum(1.0 - 7.22 * Eg_prod / eos.M_N_AVG, 0.2)[:, None]
-                        tab = {
-                            "ka_nue": tnw["ka_nue"] * hor_nu,
-                            "ks_nue": twm["ks_nue"],
-                            "feq_nue": twm["feq_nue"],
-                            "ka_an": tnw["ka_an"] * hor_an,
-                            "ks_an": twm["ks_an"],
-                            "feq_an": twm["feq_an"],
-                            "ka_nux": twm["ka_nux"],
-                            "ks_nux": twm["ks_nux"],
-                            "feq_nux": twm["feq_nux"],
-                        }
+                    if tag in derived_map:
+                        if derived_tabs is None:
+                            if "Sky3s_RPA_WM" not in tab_cache:
+                                tab_cache["Sky3s_RPA_WM"] = compute_opacity_table_on_profile(
+                                    prof, Eg_prod, "Sky3s", approx="RPA", include_wm=True, wm_mode="exact",
+                                    n_mu=6, n_w=20, n_gl=20, use_e_interp=False, executor=pool,
+                                )
+                            if "Sky3s_RPA_noWM" not in tab_cache:
+                                tab_cache["Sky3s_RPA_noWM"] = compute_opacity_table_on_profile(
+                                    prof, Eg_prod, "Sky3s", approx="RPA", include_wm=False, wm_mode="exact",
+                                    n_mu=6, n_w=20, n_gl=20, use_e_interp=False, executor=pool,
+                                )
+                            derived_tabs = _derive_recoil_wm_tables(
+                                prof, Eg_prod, tab_cache["Sky3s_RPA_WM"], tab_cache["Sky3s_RPA_noWM"]
+                            )
+                        tab = derived_tabs[derived_map[tag]]
                     else:
                         tab = compute_opacity_table_on_profile(
                             prof, Eg_prod, model, approx=ap, include_wm=wm, wm_mode=wmm,
@@ -1042,14 +1252,14 @@ def main() -> None:
                     f = res["flavors"]
                     print(f"  [done {time.time()-ts:5.1f}s] ", end="")
                 print(
-                    f"  {tag:20s}: L_e={f['nue']['L_51']:6.2f} <E>={f['nue']['E_mean_MeV']:5.2f} "
+                    f"  {tag:22s}: L_e={f['nue']['L_51']:6.2f} <E>={f['nue']['E_mean_MeV']:5.2f} "
                     f"L_a={f['nuebar']['L_51']:6.2f} <E>={f['nuebar']['E_mean_MeV']:5.2f} "
                     f"L_x={f['nux']['L_51']:6.2f} <E>={f['nux']['E_mean_MeV']:5.2f} | "
                     f"Q_g={res['Q_gain_51']:6.3f} (nom={res['Q_gain_nom_51']:7.3f}) Rg={res['R_g_km']:5.2f}",
                     flush=True,
                 )
 
-        # 3. Full interacting Sky3s_RPA_WM/noWM radial convergence across ALL THREE profiles (36, 72, 144, 288)
+        # 3. Full interacting Sky3s_RPA radial convergence across ALL THREE profiles (36, 72, 144, 288)
         for pname in ("A", "B", "C"):
             if pname not in conv_sky3s:
                 conv_sky3s[pname] = []
@@ -1060,6 +1270,8 @@ def main() -> None:
                 if nr == N_r_prod and "Sky3s_RPA_WM" in profiles_out[pname]["runs"] and "Sky3s_RPA_noWM" in profiles_out[pname]["runs"]:
                     rw = profiles_out[pname]["runs"]["Sky3s_RPA_WM"]
                     rn = profiles_out[pname]["runs"]["Sky3s_RPA_noWM"]
+                    rh = profiles_out[pname]["runs"].get("Sky3s_RPA_Horowitz")
+                    rwr = profiles_out[pname]["runs"].get("Sky3s_RPA_WM_Recoil")
                 else:
                     ts = time.time()
                     pr = build_profile(pname, n_r=nr)
@@ -1068,20 +1280,28 @@ def main() -> None:
                         pr, Eg_prod, "Sky3s", approx="RPA", include_wm=True,
                         n_mu=6, n_w=20, n_gl=20, use_e_interp=False, executor=pool,
                     )
-                    tn = compute_opacity_table_on_profile(
-                        pr, Eg_prod, "Sky3s", approx="RPA", include_wm=False,
-                        n_mu=6, n_w=20, n_gl=20, use_e_interp=False, executor=pool,
-                    )
                     rw = run_transport_model(pr, Eg_prod, dEg_prod, tw, geom=geom)
-                    rn = run_transport_model(pr, Eg_prod, dEg_prod, tn, R_g_ref_km=rw["R_g_km"], geom=geom)
+                    if pname in ("A", "B"):
+                        tn = compute_opacity_table_on_profile(
+                            pr, Eg_prod, "Sky3s", approx="RPA", include_wm=False,
+                            n_mu=6, n_w=20, n_gl=20, use_e_interp=False, executor=pool,
+                        )
+                        rn = run_transport_model(pr, Eg_prod, dEg_prod, tn, R_g_ref_km=rw["R_g_km"], geom=geom)
+                        dtabs = _derive_recoil_wm_tables(pr, Eg_prod, tw, tn)
+                        rh = run_transport_model(pr, Eg_prod, dEg_prod, dtabs["horowitz"], R_g_ref_km=rw["R_g_km"], geom=geom)
+                        rwr = run_transport_model(pr, Eg_prod, dEg_prod, dtabs["wm_recoil"], R_g_ref_km=rw["R_g_km"], geom=geom)
+                    else:
+                        # Profile C is pure cooling (Q_gain = 0 identically); noWM already evaluated at N_r=144
+                        rn, rh, rwr = rw, None, None
                     print(f"  [Sky3s conv Prof {pname} N_r={nr:3d} done in {time.time()-ts:.1f}s]", flush=True)
-                existing_nrs[nr] = _pack_conv_row(nr, N_E_prod, rw, rn)
+                existing_nrs[nr] = _pack_conv_row(nr, N_E_prod, rw, rn, res_hw=rh, res_wr=rwr)
                 conv_sky3s[pname] = [existing_nrs[k] for k in sorted(existing_nrs)]
                 checkpoint()
             print(f"\nSky3s_RPA radial convergence — Profile {pname} (N_E={N_E_prod}):", flush=True)
             for r in conv_sky3s[pname]:
+                hw_str = f", Hor {r['wm_Horowitz_Q_gain_rel']*100:+6.2f}%" if "wm_Horowitz_Q_gain_rel" in r else ""
                 print(f"  N_r={r['N_r']:3d}: L_e={r['L_nue']:6.2f} L_a={r['L_nuebar']:6.2f} L_x={r['L_nux']:6.2f} "
-                      f"<E_x>={r['E_nux']:5.2f} | Q_gain={r['Q_gain']:6.3f} (WM {r['wm_Q_gain_rel']*100:+6.2f}%) "
+                      f"<E_x>={r['E_nux']:5.2f} | Q_gain={r['Q_gain']:6.3f} (WM-only {r['wm_Q_gain_rel']*100:+6.2f}%{hw_str}) "
                       f"Rg={r['R_g_km']:5.2f}", flush=True)
 
         # 4. Opacity quadrature check: (6, 20, 20) vs (8, 24, 24) on Profile A and C at N_r=144
@@ -1166,6 +1386,33 @@ def main() -> None:
                       f"shift@288={sly4_c_288['rel_shift_288'][k]*100:+6.2f}%, "
                       f"SLy4(144->288)={sly4_c_288['SLy4_144_to_288_rel'][k]*100:+6.3f}%", flush=True)
             checkpoint()
+
+        # 6. All-radius full finite-T RPA check on Profiles A & B (rho_rpa_thresh = 0.0, zero 1e11 dilute cutoff):
+        #    Evaluates full finite-T Lindhard+RPA+WM (including nucleon kinetic recoil and thermal motion)
+        #    across all 144 shells from core through neutrinospheres and entire post-shock gain region.
+        for pname in ("A", "B"):
+            prof = build_profile(pname, n_r=N_r_prod)
+            geom = _build_ray_geometry(prof["r_cm"], n_core_rays=12)
+            runs = profiles_out[pname]["runs"]
+            R_g_ref_km = runs["Sky3s_RPA_WM"]["R_g_km"]
+            for tag, inc_wm in (("Sky3s_RPA_WM_fullR", True), ("Sky3s_RPA_noWM_fullR", False)):
+                if tag in runs:
+                    continue
+                ts = time.time()
+                tab = compute_opacity_table_on_profile(
+                    prof, Eg_prod, "Sky3s", approx="RPA", include_wm=inc_wm, wm_mode="exact",
+                    n_mu=6, n_w=20, n_gl=20, use_e_interp=False, rho_rpa_thresh=0.0, executor=pool,
+                )
+                res = run_transport_model(prof, Eg_prod, dEg_prod, tab, R_g_ref_km=R_g_ref_km, geom=geom)
+                runs[tag] = res
+                checkpoint()
+                f = res["flavors"]
+                print(
+                    f"  [done {time.time()-ts:5.1f}s] Prof {pname} {tag:22s}: "
+                    f"L_e={f['nue']['L_51']:6.2f} L_a={f['nuebar']['L_51']:6.2f} L_x={f['nux']['L_51']:6.2f} | "
+                    f"Q_g={res['Q_gain_51']:6.3f} (refR={res['Q_gain_refR_51']:6.3f}) Rg={res['R_g_km']:5.2f}",
+                    flush=True,
+                )
 
     checkpoint()
     print(f"\nSaved {ckpt_path} in {round(time.time() - t0, 2)} s", flush=True)

@@ -171,14 +171,15 @@ def run_exact_identities() -> dict:
         }
     res["thermo"] = td
 
-    # Free-nucleon dilute limit (T=0.5 MeV, rho=1e-6)
+    # Free-nucleon dilute limit (T=0.5 MeV, rho=1e-6, including m_n - m_p = DELTA_M_NP)
     st_d = eos.compute_eos(p_id, 1e-6, 0.5, 0.0)
     E0 = 5.0
     nc_d = rpa.nc_scattering_opacity(st_d, E0, approx="Ideal", include_wm=False, n_mu=16, n_w=48, n_gl=48)
     sig_nc = ((eos.G_F_MEVFM3 / eos.HBARC ** 3) ** 2) * E0 ** 2 / (4.0 * math.pi) * (eos.C_V["n"] ** 2 + 3 * eos.C_A["n"] ** 2) * eos.HBARC ** 2
     cc_d = rpa.cc_absorption_opacity(st_d, E0, -50.0, False, "Ideal", False, n_mu=16, n_w=48, n_gl=48)
-    pe = math.sqrt(E0 ** 2 - eos.M_E ** 2)
-    sig_cc = ((eos.G_CC_MEVFM3 / eos.HBARC ** 3) ** 2) * pe * E0 / math.pi * (eos.G_V ** 2 + 3 * eos.G_A ** 2) * eos.HBARC ** 2
+    Ee0 = E0 + eos.DELTA_M_NP
+    pe = math.sqrt(Ee0 ** 2 - eos.M_E ** 2)
+    sig_cc = ((eos.G_CC_MEVFM3 / eos.HBARC ** 3) ** 2) * pe * Ee0 / math.pi * (eos.G_V ** 2 + 3 * eos.G_A ** 2) * eos.HBARC ** 2
     res["dilute_E5_T05"] = {
         "nc_ratio": nc_d["kappa_tot_fm"] / (sig_nc * st_d.rho_n),
         "cc_ratio": cc_d["kappa_abs_fm"] / (sig_cc * st_d.rho_n),
@@ -324,7 +325,8 @@ def run_duan_urban_cc_benchmark() -> dict:
         block = {"cond": c, "mu_e": mu_e, "models": {}}
         for nm in models:
             st = eos.compute_eos(eos.get_skyrme(nm), c["rho"], c["T"], c["Yp"])
-            m_data = {"vFn_c": st.vFn_over_c, "U_n": st.U_n, "U_p": st.U_p, "dU": st.U_n - st.U_p,
+            m_data = {"vFn_c": st.vFn_over_c, "U_n": st.U_n, "U_p": st.U_p,
+                      "dU": st.U_n - st.U_p, "dU_tot": st.U_n - st.U_p + eos.DELTA_M_NP,
                       "m_star_n": st.m_star_n / eos.M_N_AVG, "m_star_p": st.m_star_p / eos.M_N_AVG,
                       "energies": {}}
             for E in energies:

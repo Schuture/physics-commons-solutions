@@ -25,7 +25,10 @@ import numpy as np
 from scipy import optimize
 
 HBARC = 197.3269804  # MeV fm
-M_N_AVG = 938.91875  # MeV (average of m_n = 939.56542 and m_p = 938.27209)
+M_N_MEV = 939.56542  # MeV (neutron rest mass, PDG)
+M_P_MEV = 938.27209  # MeV (proton rest mass, PDG)
+DELTA_M_NP = M_N_MEV - M_P_MEV  # 1.29333 MeV (m_n - m_p)
+M_N_AVG = 938.91875  # MeV (average nucleon mass used in nonrelativistic Skyrme EDF)
 M_U_GRAM = 1.66053906660e-24  # g
 RHO_CONV_GCM3 = M_U_GRAM * 1e39  # g cm^-3 per fm^-3 (standard EOS mass density)
 HBAR2_2M = HBARC * HBARC / (2.0 * M_N_AVG)  # 20.73553 MeV fm^2

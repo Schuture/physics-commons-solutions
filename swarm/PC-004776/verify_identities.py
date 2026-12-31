@@ -126,7 +126,7 @@ def main() -> None:
     print(f"2. Analytic Lindhard Im Pi_0: relerr = {e_lind:.2e}")
     assert e_lind < 1e-13
 
-    # 3 & 4. Detailed balance & SNM isospin with SO + grad_s + tensor
+    # 3 & 4. Detailed balance (NC, CC response, and full CC with m_n - m_p) & SNM isospin with SO + grad_s + tensor
     pt = eos.get_skyrme("SLy5")
     pt.C_F0, pt.C_F1, pt.dC_grad_s0, pt.dC_grad_s1 = 25.0, -20.0, -30.0, 45.0
     stt = eos.compute_eos(pt, 0.16, 10.0, 0.5)
@@ -135,9 +135,27 @@ def main() -> None:
     rc = rpa.cc_response(stt, 0.5, 12.0, "pn", "RPA")
     db = max(np.max(np.abs(rnm[k] - math.exp(-12.0 / 10.0) * rn[k])) / np.max(rn[k]) for k in ("S_S0", "S_M0", "S_M1"))
     iso = max(abs((rn[k][0, 0] - rn[k][0, 1]) - rc[k]) / rc[k] for k in ("S_S0", "S_M0", "S_M1"))
-    print(f"3. Detailed balance (SLy5+SO+gradS+tensor): max relerr = {db:.2e}")
+    # Full CC integrand detailed balance with m_n - m_p = DELTA_M_NP in E_l, Pauli blocking, and mu_nu_eq
+    st_asym = eos.compute_eos(eos.get_skyrme("Sky3s"), 0.16, 15.0, 0.15)
+    mu_e_asym = eos.solve_mu_lepton(0.16 * 0.15, 15.0, eos.M_E)
+    db_cc_dm = 0.0
+    for is_an, w_nuc in ((False, -20.0), (True, 5.0)):
+        E_nu_t = 15.0
+        dm = +eos.DELTA_M_NP if not is_an else -eos.DELTA_M_NP
+        mu_l = mu_e_asym if not is_an else -mu_e_asym
+        mu_nu_eq = (mu_e_asym + st_asym.mu_p - st_asym.mu_n - eos.DELTA_M_NP) * (1.0 if not is_an else -1.0)
+        E_l = E_nu_t + dm - w_nuc
+        p_l = math.sqrt(E_l * E_l - eos.M_E * eos.M_E)
+        q_fm = math.sqrt(E_nu_t ** 2 + p_l ** 2 - 2.0 * E_nu_t * p_l * 0.3) / eos.HBARC
+        rf = rpa.cc_response(st_asym, q_fm, w_nuc, "pn" if not is_an else "np", "RPA")
+        rr = rpa.cc_response(st_asym, q_fm, -w_nuc, "np" if not is_an else "pn", "RPA")
+        fl = eos.fermi_occ(E_l, mu_l, st_asym.T)
+        ratio_num = (fl * rr["S_M1"]) / ((1.0 - fl) * rf["S_M1"])
+        ratio_ex = math.exp(-(E_nu_t - mu_nu_eq) / st_asym.T)
+        db_cc_dm = max(db_cc_dm, abs(ratio_num - ratio_ex) / ratio_ex)
+    print(f"3. Detailed balance (SLy5+SO+gradS+tensor): NC={db:.2e}, CC(m_n-m_p)={db_cc_dm:.2e}")
     print(f"4. SNM isospin invariance (SLy5+SO+gradS+tensor): max relerr = {iso:.2e}")
-    assert db < 1e-13 and iso < 1e-13
+    assert db < 1e-13 and db_cc_dm < 1e-11 and iso < 1e-13
 
     # 5. Brute-force 3D BS check
     check_3d_bethe_salpeter()
@@ -152,14 +170,17 @@ def main() -> None:
     print(f"6. f-sum rules (Sky3s SNM 0.16, q=0.35): HF={abs(sf_hf['m1_is']-m1_e)/m1_e:.2e}, "
           f"RPA_IS={abs(sf_rp['m1_is']-m1_b)/m1_b:.2e}, RPA_IV={abs(sf_rp['m1_iv']-m1_b*(1+kap))/(m1_b*(1+kap)):.2e}")
 
-    # 7. JIT vs pure-NumPy equivalence
+    # 7. JIT vs pure-NumPy equivalence (NC and CC with m_n - m_p)
     st3 = eos.compute_eos(eos.get_skyrme("Sky3s"), 0.16, 15.0, 0.15)
     mu_e = eos.solve_mu_lepton(0.16 * 0.15, 15.0, eos.M_E)
     nc_s = rpa.nc_scattering_opacity(st3, 20.0, "RPA", True, False, 10, 28, 28)
     nc_f = frpa.nc_scattering_opacity_fast(st3, 20.0, "RPA", True, False, 10, 28, 28)
     e_jit = abs(nc_s["kappa_tr_cm"] - nc_f["kappa_tr_cm"]) / nc_s["kappa_tr_cm"]
-    print(f"7. JIT vs pure-NumPy NC opacity: relerr = {e_jit:.2e}")
-    assert e_jit < 1e-13
+    cc_s = rpa.cc_absorption_opacity(st3, 20.0, mu_e, False, "RPA", True, "exact", 10, 48, 32)
+    cc_f = frpa.cc_absorption_opacity_fast(st3, 20.0, mu_e, False, "RPA", True, "exact", 10, 48, 32)
+    e_jit_cc = abs(cc_s["kappa_star_cm"] - cc_f["kappa_star_cm"]) / cc_s["kappa_star_cm"]
+    print(f"7. JIT vs pure-NumPy opacity: NC relerr = {e_jit:.2e}, CC(m_n-m_p) relerr = {e_jit_cc:.2e}")
+    assert e_jit < 1e-13 and e_jit_cc < 1e-4
 
     # 8. Exact finite-T Landau p_eff^2 = d tau / d rho |_T
     pn2 = rpa._p_eff_sq(st.eta_n, st.m_star_n, st.T)

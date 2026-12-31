@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 import numpy as np
 from skyrme_eos import (
-    EOSState, SkyrmeParams, HBARC, M_N_AVG, M_E,
+    EOSState, SkyrmeParams, HBARC, M_N_AVG, DELTA_M_NP, M_E,
     G_F_MEVFM3, G_CC_MEVFM3, G_V, G_A, G_M_TILDE,
     C_V, C_A, C_M_TILDE, fermi_occ, compute_eos, get_skyrme,
 )
@@ -959,8 +959,12 @@ def cc_absorption_opacity(
       - is_antineutrino=True:  nubar_e + p -> n + e^+ (uses S_{np}, Pauli blocking 1 - f_{e+})
 
     Also supports stimulated absorption kappa* = kappa_abs + kappa_em = kappa_abs / (1 - f_eq,nu),
-    where f_eq,nu(E) = 1 / (exp((E - mu_nu_eq)/T) + 1) with mu_nue_eq = mu_e + mu_p - mu_n
-    (and mu_nuebar_eq = -mu_nue_eq), matching arXiv:2611.29499 Eq. (12).
+    where f_eq,nu(E) = 1 / (exp((E - mu_nu_eq)/T) + 1) with
+    mu_nue_eq = mu_e + mu_p - mu_n - (m_n - m_p) (and mu_nuebar_eq = -mu_nue_eq),
+    including the neutron-proton rest-mass difference DELTA_M_NP = 1.29333 MeV in the
+    outgoing charged-lepton energy E_l = E_nu +/- DELTA_M_NP - omega_nuc, Pauli blocking
+    1 - f_l(E_l), threshold E_l > m_e, and equilibrium neutrino chemical potential
+    (matching arXiv:2605.04814 & 2611.29499 Eq. 12).
 
     wm_mode: 'exact' uses Eq. (7) of arXiv:2611.29499;
              'horowitz' uses multiplicative Horowitz (2002) correction factor on the non-WM rate.
@@ -968,24 +972,33 @@ def cc_absorption_opacity(
     # Note sign check from Dirac algebra (verified numerically in _self_test!):
     #   nu_e + n -> p + e^-:    Sigma_nu = +1, Sigma_l = -1, Sigma_p = -1 -> enhances rate
     #   nubar_e + p -> n + e^+: Sigma_nu = +1, Sigma_l = -1, Sigma_p = +1 -> suppresses rate
+    if approx == "Ideal":
+        mun, mup = st.eta_n * st.T, st.eta_p * st.T
+    else:
+        mun, mup = st.mu_n, st.mu_p
+
     if not is_antineutrino:
         direction = "pn"
         mu_l = mu_e
         sigma_p = -1.0
-        mu_nu_eq = mu_e + st.mu_p - st.mu_n
+        dm_shift = +DELTA_M_NP
+        mu_nu_eq = mu_e + mup - mun - DELTA_M_NP
     else:
         direction = "np"
         mu_l = -mu_e
         sigma_p = +1.0
-        mu_nu_eq = -(mu_e + st.mu_p - st.mu_n)
+        dm_shift = -DELTA_M_NP
+        mu_nu_eq = -(mu_e + mup - mun - DELTA_M_NP)
 
-    # Lepton energy E_l = E_nu - omega >= M_E => omega <= E_nu - M_E
-    w_max = E_nu - M_E
+    # Energy conservation: E_l = E_nu + dm_shift - omega_nuc >= M_E
+    # => omega_nuc <= E_nu + dm_shift - M_E
+    w_max = E_nu + dm_shift - M_E
     if w_max <= -40.0 * st.T:
-        return {"kappa_abs_fm": 0.0, "kappa_star_fm": 0.0, "kappa_abs_cm": 0.0, "kappa_star_cm": 0.0}
+        return {"kappa_abs_fm": 0.0, "kappa_star_fm": 0.0, "kappa_abs_cm": 0.0, "kappa_star_cm": 0.0,
+                "f_eq_nu": fermi_occ(E_nu, mu_nu_eq, st.T), "mu_nu_eq": mu_nu_eq}
 
-    # Typical mean-field shift w0 = U_dst - U_src!
-    # The CC response peaks around omega ~ w0 = U_dst - U_src (Crucial for sharp resolution!).
+    # Typical mean-field shift w0 = U_dst - U_src (nuclear excitation energy without rest mass)
+    # The CC response peaks around omega_nuc ~ w0 = U_dst - U_src (Crucial for sharp resolution!).
     if approx == "Ideal":
         w0 = 0.0
     elif direction == "pn":
@@ -993,18 +1006,18 @@ def cc_absorption_opacity(
     else:
         w0 = st.U_n - st.U_p
 
-    # Determine effective integration window around the response peak w0 and electron Fermi edge E_nu - mu_l
+    # Determine effective integration window around the response peak w0 and lepton Fermi edge
     v_typ = max(st.vFn_over_c, st.vFp_over_c, math.sqrt(3.0 * st.T / M_N_AVG), 0.05)
     # Response width around w0
     w_width = max(8.0 * st.T, 3.0 * 2.0 * max(E_nu, 20.0) * v_typ, 25.0)
-    # Ensure we cover E_l near mu_l (omega ~ E_nu - mu_l) and omega near 0
-    w_lo = min(w0 - 2.0 * w_width, -15.0 * st.T, E_nu - max(mu_l, 0.0) - 10.0 * st.T)
+    # Ensure we cover E_l near mu_l (omega_nuc ~ E_nu + dm_shift - mu_l) and omega_nuc near 0
+    w_lo = min(w0 - 2.0 * w_width, -15.0 * st.T, E_nu + dm_shift - max(mu_l, 0.0) - 10.0 * st.T)
     w_lo = min(w_lo, w_max - 20.0 * st.T)
 
     # Construct breakpoints so the integrand peak and Pauli edge are sharply resolved
     bks = [w_lo, w_max]
     for cand in (w0 - w_width, w0 - 0.3 * w_width, w0, w0 + 0.3 * w_width, w0 + w_width,
-                 E_nu - max(mu_l, M_E)):
+                 E_nu + dm_shift - max(mu_l, M_E)):
         if w_lo < cand < w_max:
             bks.append(cand)
     bks = sorted(bks)
@@ -1016,16 +1029,6 @@ def cc_absorption_opacity(
     xw, ww = _gl(n_w)
     cos_th, w_th = _gl(n_mu)
 
-    # Exact opacity prefactor from arXiv:2611.29499 Eq. (7):
-    #   dR / (d^3p_nu d^3x) = (G^2 / (2pi)^4) int dq domega q (E_l/E_nu) F_l F_nu {...}
-    #   kappa_abs = (dR / d^3p_nu d^3x) * (2pi)^3 / F_nu   (since d^3p_nu/(2pi)^3 is phase space)
-    #   Change variable from q to cos(theta): q dq = p_l E_nu d(cos theta)
-    #   => kappa_abs = (G^2 / (2 pi)) * int domega d(cos theta) p_l E_l (1 - f_l) {...}
-    #   Convert units: G_CC_MEVFM3^2 / HBARC^4 * p_l [MeV] * E_l [MeV] * S [MeV^-1 fm^-3] * domega [MeV] = fm^-1!
-    # Sanity check vs free neutron elastic limit (S_S0=S_M0=S_M1=n_n, p_l=E_l=E_nu, f_l=0):
-    #   int_{-1}^1 dc [(1+c) g_V^2 + (3-c) g_A^2] = 2(g_V^2 + 3 g_A^2)
-    #   => kappa = (G^2 / pi) * E_nu^2 * (g_V^2 + 3 g_A^2) * n_n / HBARC^4 [fm^-1]!
-    #   Check: sigma(nu_e n -> p e^-) = G_F^2 cos^2(theta_c) E_e^2 / pi * (g_V^2 + 3 g_A^2) [EXACT 100.00%!]
     pref = (G_CC_MEVFM3 ** 2) / (2.0 * math.pi * (HBARC ** 4))
     use_exact_wm = include_wm and (wm_mode == "exact")
     use_horowitz = include_wm and (wm_mode == "horowitz")
@@ -1036,7 +1039,7 @@ def cc_absorption_opacity(
         ws = 0.5 * (b - a) * (xw + 1.0) + a
         dws = 0.5 * (b - a) * ww
         for w_val, dw in zip(ws, dws):
-            E_l = E_nu - w_val
+            E_l = E_nu + dm_shift - w_val
             if E_l <= M_E:
                 continue
             p_l = math.sqrt(E_l * E_l - M_E * M_E)
@@ -1273,10 +1276,11 @@ def _self_test() -> None:
     print(f"7. Dilute NC opacity (E={E0} MeV): num={nc_dil['kappa_tot_fm']:.6e} th={kap_nc_th:.6e} "
           f"relerr={abs(nc_dil['kappa_tot_fm']-kap_nc_th)/kap_nc_th:.2e}")
 
-    # CC free-neutron test
+    # CC free-neutron test (including m_n - m_p = DELTA_M_NP)
     cc_dil = cc_absorption_opacity(st_dil, E0, mu_e=-50.0, is_antineutrino=False, approx="Ideal", include_wm=False, n_mu=12, n_w=40, n_gl=40)
-    p_e = math.sqrt(E0 * E0 - M_E * M_E)
-    sig_cc_th = ((G_CC_MEVFM3 / HBARC ** 3) ** 2) * (p_e * E0) / math.pi * (G_V ** 2 + 3.0 * G_A ** 2) * (HBARC ** 2)
+    E_e = E0 + DELTA_M_NP
+    p_e = math.sqrt(E_e * E_e - M_E * M_E)
+    sig_cc_th = ((G_CC_MEVFM3 / HBARC ** 3) ** 2) * (p_e * E_e) / math.pi * (G_V ** 2 + 3.0 * G_A ** 2) * (HBARC ** 2)
     kap_cc_th = sig_cc_th * st_dil.rho_n
     print(f"   Dilute CC opacity (E={E0} MeV): num={cc_dil['kappa_abs_fm']:.6e} th={kap_cc_th:.6e} "
           f"relerr={abs(cc_dil['kappa_abs_fm']-kap_cc_th)/kap_cc_th:.2e}")

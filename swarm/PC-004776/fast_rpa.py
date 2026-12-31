@@ -803,14 +803,14 @@ def _nc_opacity_pair_jit(
 @njit(cache=True)
 def _cc_integrand_jit(
     w_val: float, c: float, s2: float,
-    E_nu: float, T: float, mu_l: float, dmu: float, sigma_p: float,
+    E_nu: float, dm_shift: float, T: float, mu_l: float, dmu: float, sigma_p: float,
     m_src: float, m_dst: float, U_src: float, U_dst: float, mu_src: float, mu_dst: float,
     cc_c: np.ndarray, approx_id: int, use_exact_wm: bool, has_tensor: bool,
     p2n: float, p2p: float, xg: np.ndarray, wg: np.ndarray,
     M_E: float, HBARC: float, M_N_AVG: float, G_V: float, G_A: float, G_M_TILDE: float,
     m_re: np.ndarray, m_im: np.ndarray, v_cc: np.ndarray,
 ) -> float:
-    E_l = E_nu - w_val
+    E_l = E_nu + dm_shift - w_val
     if E_l <= M_E:
         return 0.0
     x = w_val - dmu
@@ -818,11 +818,11 @@ def _cc_integrand_jit(
         wp = w_val + 1e-5 * T
         wm = w_val - 1e-5 * T
         return 0.5 * (
-            _cc_integrand_jit(wp, c, s2, E_nu, T, mu_l, dmu, sigma_p,
+            _cc_integrand_jit(wp, c, s2, E_nu, dm_shift, T, mu_l, dmu, sigma_p,
                               m_src, m_dst, U_src, U_dst, mu_src, mu_dst,
                               cc_c, approx_id, use_exact_wm, has_tensor, p2n, p2p, xg, wg,
                               M_E, HBARC, M_N_AVG, G_V, G_A, G_M_TILDE, m_re, m_im, v_cc)
-            + _cc_integrand_jit(wm, c, s2, E_nu, T, mu_l, dmu, sigma_p,
+            + _cc_integrand_jit(wm, c, s2, E_nu, dm_shift, T, mu_l, dmu, sigma_p,
                                 m_src, m_dst, U_src, U_dst, mu_src, mu_dst,
                                 cc_c, approx_id, use_exact_wm, has_tensor, p2n, p2p, xg, wg,
                                 M_E, HBARC, M_N_AVG, G_V, G_A, G_M_TILDE, m_re, m_im, v_cc)
@@ -868,7 +868,7 @@ def _cc_integrand_jit(
 @njit(cache=True)
 def _cc_scan_peaks_jit(
     w_lo: float, w_max: float, n_sc: int, c: float, s2: float,
-    E_nu: float, T: float, mu_l: float, dmu: float, sigma_p: float,
+    E_nu: float, dm_shift: float, T: float, mu_l: float, dmu: float, sigma_p: float,
     m_src: float, m_dst: float, U_src: float, U_dst: float, mu_src: float, mu_dst: float,
     cc_c: np.ndarray, approx_id: int, use_exact_wm: bool, has_tensor: bool,
     p2n: float, p2p: float, xg: np.ndarray, wg: np.ndarray,
@@ -882,7 +882,7 @@ def _cc_scan_peaks_jit(
     for isc in range(n_sc):
         wv = w_lo + isc * dw
         sc[isc] = _cc_integrand_jit(
-            wv, c, s2, E_nu, T, mu_l, dmu, sigma_p,
+            wv, c, s2, E_nu, dm_shift, T, mu_l, dmu, sigma_p,
             m_src, m_dst, U_src, U_dst, mu_src, mu_dst,
             cc_c, approx_id, use_exact_wm, has_tensor, p2n, p2p, xg, wg,
             M_E, HBARC, M_N_AVG, G_V, G_A, G_M_TILDE, m_re, m_im, v_cc,
@@ -894,28 +894,30 @@ def _cc_scan_peaks_jit(
 def _cc_integrand_cfunc(w_val, user_data):
     """C-level LowLevelCallable callback for scipy.integrate.quad (zero Python overhead).
     user_data layout (float64 buffer):
-      [0..23]: scalars (c, s2, E_nu, T, mu_l, dmu, sigma_p, m_src, m_dst, U_src, U_dst,
+      [0..24]: scalars (c, s2, E_nu, dm_shift, T, mu_l, dmu, sigma_p, m_src, m_dst, U_src, U_dst,
                         mu_src, mu_dst, approx_id, use_exact_wm, has_tensor, p2n, p2p,
                         M_E, HBARC, M_N_AVG, G_V, G_A, G_M_TILDE)
-      [24..35]: cc_c (12 floats)
-      [36]: n_gl (int encoded as float)
-      [37 .. 37+n_gl-1]: xg
-      [37+n_gl .. 37+2*n_gl-1]: wg
+      [25..36]: cc_c (12 floats)
+      [37]: n_gl (int encoded as float)
+      [38 .. 38+n_gl-1]: xg
+      [38+n_gl .. 38+2*n_gl-1]: wg
+      [38+2*n_gl .. 38+2*n_gl+33]: preallocated scratch (m_re[12], m_im[12], v_cc[10])
     """
-    hdr = carray(user_data, (37,), dtype=np.float64)
-    n_gl = int(hdr[36])
-    buf = carray(user_data, (37 + 2 * n_gl,), dtype=np.float64)
-    cc_c = buf[24:36]
-    xg = buf[37:37 + n_gl]
-    wg = buf[37 + n_gl:37 + 2 * n_gl]
-    m_re = np.empty(12, dtype=np.float64)
-    m_im = np.empty(12, dtype=np.float64)
-    v_cc = np.empty(10, dtype=np.float64)
+    hdr = carray(user_data, (38,), dtype=np.float64)
+    n_gl = int(hdr[37])
+    off_s = 38 + 2 * n_gl
+    buf = carray(user_data, (off_s + 34,), dtype=np.float64)
+    cc_c = buf[25:37]
+    xg = buf[38:38 + n_gl]
+    wg = buf[38 + n_gl:off_s]
+    m_re = buf[off_s:off_s + 12]
+    m_im = buf[off_s + 12:off_s + 24]
+    v_cc = buf[off_s + 24:off_s + 34]
     return _cc_integrand_jit(
-        w_val, buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6],
-        buf[7], buf[8], buf[9], buf[10], buf[11], buf[12],
-        cc_c, int(buf[13]), buf[14] > 0.5, buf[15] > 0.5, buf[16], buf[17],
-        xg, wg, buf[18], buf[19], buf[20], buf[21], buf[22], buf[23],
+        w_val, buf[0], buf[1], buf[2], buf[3], buf[4], buf[5], buf[6], buf[7],
+        buf[8], buf[9], buf[10], buf[11], buf[12], buf[13],
+        cc_c, int(buf[14]), buf[15] > 0.5, buf[16] > 0.5, buf[17], buf[18],
+        xg, wg, buf[19], buf[20], buf[21], buf[22], buf[23], buf[24],
         m_re, m_im, v_cc,
     )
 
@@ -1043,22 +1045,25 @@ def cc_absorption_opacity_fast(
     if not is_antineutrino:
         m_src, m_dst, U_src, U_dst, mu_src, mu_dst = mn, mp, Un, Up, mun, mup
         mu_l, sigma_p = mu_e, -1.0
-        mu_nu_eq = mu_e + st.mu_p - st.mu_n
+        dm_shift = +eos.DELTA_M_NP
+        mu_nu_eq = mu_e + mup - mun - eos.DELTA_M_NP
         w0 = 0.0 if approx == "Ideal" else (st.U_p - st.U_n)
     else:
         m_src, m_dst, U_src, U_dst, mu_src, mu_dst = mp, mn, Up, Un, mup, mun
         mu_l, sigma_p = -mu_e, +1.0
-        mu_nu_eq = -(mu_e + st.mu_p - st.mu_n)
+        dm_shift = -eos.DELTA_M_NP
+        mu_nu_eq = -(mu_e + mup - mun - eos.DELTA_M_NP)
         w0 = 0.0 if approx == "Ideal" else (st.U_n - st.U_p)
 
     dmu = mu_dst - mu_src
-    w_max = E_nu - eos.M_E
+    w_max = E_nu + dm_shift - eos.M_E
     if w_max <= -40.0 * st.T:
-        return {"kappa_abs_fm": 0.0, "kappa_star_fm": 0.0, "kappa_abs_cm": 0.0, "kappa_star_cm": 0.0}
+        return {"kappa_abs_fm": 0.0, "kappa_star_fm": 0.0, "kappa_abs_cm": 0.0, "kappa_star_cm": 0.0,
+                "f_eq_nu": eos.fermi_occ(E_nu, mu_nu_eq, st.T), "mu_nu_eq": mu_nu_eq}
 
     v_typ = max(st.vFn_over_c, st.vFp_over_c, math.sqrt(3.0 * st.T / eos.M_N_AVG), 0.05)
     w_width = max(8.0 * st.T, 3.0 * 2.0 * max(E_nu, 20.0) * v_typ, 25.0)
-    w_lo = min(w0 - 2.5 * w_width, -15.0 * st.T, E_nu - max(mu_l, 0.0) - 10.0 * st.T, w_max - 20.0 * st.T)
+    w_lo = min(w0 - 2.5 * w_width, -15.0 * st.T, E_nu + dm_shift - max(mu_l, 0.0) - 10.0 * st.T, w_max - 20.0 * st.T)
 
     cos_th, w_th = rpa._gl(n_mu)
     xg, wg = rpa._gl(n_gl)
@@ -1076,33 +1081,35 @@ def cc_absorption_opacity_fast(
         eps_rel = max(1e-5, 1e-3 * (24.0 / max(n_w, 1)) ** 2) if n_w <= 64 else 1e-5
         eps_rel = min(eps_rel, 1e-3)
 
-    buf = np.empty(37 + 2 * n_gl, dtype=np.float64)
+    off_s = 38 + 2 * n_gl
+    buf = np.empty(off_s + 34, dtype=np.float64)
     buf[2] = float(E_nu)
-    buf[3] = float(st.T)
-    buf[4] = float(mu_l)
-    buf[5] = float(dmu)
-    buf[6] = float(sigma_p)
-    buf[7] = float(m_src)
-    buf[8] = float(m_dst)
-    buf[9] = float(U_src)
-    buf[10] = float(U_dst)
-    buf[11] = float(mu_src)
-    buf[12] = float(mu_dst)
-    buf[13] = float(approx_id)
-    buf[14] = 1.0 if use_exact_wm else 0.0
-    buf[15] = 1.0 if has_tensor else 0.0
-    buf[16] = float(p2n)
-    buf[17] = float(p2p)
-    buf[18] = float(eos.M_E)
-    buf[19] = float(eos.HBARC)
-    buf[20] = float(eos.M_N_AVG)
-    buf[21] = float(eos.G_V)
-    buf[22] = float(eos.G_A)
-    buf[23] = float(eos.G_M_TILDE)
-    buf[24:36] = cc_c
-    buf[36] = float(n_gl)
-    buf[37:37 + n_gl] = xg
-    buf[37 + n_gl:37 + 2 * n_gl] = wg
+    buf[3] = float(dm_shift)
+    buf[4] = float(st.T)
+    buf[5] = float(mu_l)
+    buf[6] = float(dmu)
+    buf[7] = float(sigma_p)
+    buf[8] = float(m_src)
+    buf[9] = float(m_dst)
+    buf[10] = float(U_src)
+    buf[11] = float(U_dst)
+    buf[12] = float(mu_src)
+    buf[13] = float(mu_dst)
+    buf[14] = float(approx_id)
+    buf[15] = 1.0 if use_exact_wm else 0.0
+    buf[16] = 1.0 if has_tensor else 0.0
+    buf[17] = float(p2n)
+    buf[18] = float(p2p)
+    buf[19] = float(eos.M_E)
+    buf[20] = float(eos.HBARC)
+    buf[21] = float(eos.M_N_AVG)
+    buf[22] = float(eos.G_V)
+    buf[23] = float(eos.G_A)
+    buf[24] = float(eos.G_M_TILDE)
+    buf[25:37] = cc_c
+    buf[37] = float(n_gl)
+    buf[38:38 + n_gl] = xg
+    buf[38 + n_gl:off_s] = wg
     llc = LowLevelCallable(_cc_integrand_cfunc.ctypes, user_data=ctypes.c_void_p(buf.ctypes.data))
 
     ws_sc = np.linspace(w_lo, w_max, n_sc)
@@ -1112,11 +1119,11 @@ def cc_absorption_opacity_fast(
         s2 = max(0.0, 1.0 - c * c)
         buf[0] = c
         buf[1] = s2
-        pts_hint = [p for p in (w0, E_nu - max(mu_l, eos.M_E)) if w_lo < p < w_max]
+        pts_hint = [p for p in (w0, E_nu + dm_shift - max(mu_l, eos.M_E)) if w_lo < p < w_max]
         if approx_id >= 1 and n_sc >= 3:
             sc = _cc_scan_peaks_jit(
                 float(w_lo), float(w_max), int(n_sc), c, s2,
-                float(E_nu), float(st.T), float(mu_l), float(dmu), float(sigma_p),
+                float(E_nu), float(dm_shift), float(st.T), float(mu_l), float(dmu), float(sigma_p),
                 float(m_src), float(m_dst), float(U_src), float(U_dst), float(mu_src), float(mu_dst),
                 cc_c, approx_id, bool(use_exact_wm), bool(has_tensor), float(p2n), float(p2p),
                 xg, wg, float(eos.M_E), float(eos.HBARC), float(eos.M_N_AVG),
