@@ -8,8 +8,11 @@ Cranmer, Panasyuk & Kohl (2008, ApJ 678, 1480, arXiv:0802.0144) polar coronal ho
   Theorem 1: Exact dispersive multi-ion mass-to-charge heating laws for oblique & parallel
              PCWs (Zhang et al. 2026, arXiv:2606.06340) and exact dispersive shift of the
              O5+ vs Mg9+ spectral inversion threshold eta_inv above eta = 2!
-  Theorem 2: Exact magnetic-mirror preferential outflow threshold T_perp,crit(r) required
-             for u_O5+(r) > u_p(r) against solar gravity + ambipolar E_par deficit.
+  Theorem 2: Exact steady CGL parallel momentum balance (including BOTH the magnetic
+             mirror force AND the outward parallel pressure-gradient term -(1/(n m)) d(n T_par)/dr,
+             with SymPy verification of the exact -T_par |d ln B/dr| cancellation via continuity),
+             yielding local isothermal-T_par reference balance temperatures (including R_T = 1
+             isotropic solutions; NOT strict lower bounds when dT_par/dr != 0 or a_QL,par != 0).
   Theorem 3: Exact Spitzer/Barakat-Schunk Coulomb thermal & momentum decoupling heights
              r_decoup for O5+, Mg9+, He2+ across Cranmer+08 Model C and Model R profiles.
   Theorem 4: Exact radial WKB cyclotron-breaking k_par(r)*d_p(r) sweeping trajectory
@@ -17,7 +20,7 @@ Cranmer, Panasyuk & Kohl (2008, ApJ 678, 1480, arXiv:0802.0144) polar coronal ho
              cyclotron optical depth tau_i(omega) vs local helicity-barrier generation!
 
 Run:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-001747/theory_minor_ion_bounds.py
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 theory_minor_ion_bounds.py
 """
 import json
 import os
@@ -308,19 +311,48 @@ def theorem1_dispersive_ql_scaling():
 
 
 # ======================================================================
-# THEOREM 2: EXACT MAGNETIC-MIRROR PREFERENTIAL OUTFLOW THRESHOLD T_perp,crit(r)
+# THEOREM 2 (CORRECTED): EXACT STEADY CGL PARALLEL MOMENTUM BALANCE
+# (INCLUDING OUTWARD PARALLEL PRESSURE GRADIENT -(1/(n m)) d(n T_par)/dr)
 # ======================================================================
-def theorem2_mirror_outflow_bound(model="C"):
+def theorem2_cgl_momentum_balance(model="C"):
     """
-    Exact minimum O5+ & Mg9+ perpendicular temperature T_perp,crit(r) required for the
-    magnetic mirror force to overcome gravity + weaker ambipolar electric acceleration
-    and accelerate minor ions faster than protons (du_i/dr >= du_p/dr when u_i = u_p):
-        (kB / m_i) * (T_perp - T_par) * |d ln B / dr| >= g(r) - (Z_i e / m_i)*E_par + u_p * du_p/dr
-    Evaluated for anisotropy R_T = T_perp / T_par in {2, 5, 10, inf}.
+    Exact steady-state 1D gyrotropic (CGL) parallel momentum balance in an expanding flux tube
+    A(r) ~ 1/B(r) with steady mass continuity n_i * u_i * A = const (d ln n_i / dr = -d ln u_i / dr - |d ln B / dr|):
+
+      u_i du_i/dr = -g + (Z_i e / m_i) E_par
+                    - (1 / (n_i m_i)) d(n_i kB T_par)/dr
+                    + (kB / m_i) (T_perp - T_par) |d ln B / dr|
+                    + a_Coul,par + a_QL,par.
+
+    SymPy-verified algebraic cancellation: expanding -(1/n_i) d(n_i T_par)/dr via continuity
+    cancels -T_par |d ln B / dr| identically, yielding:
+      (u_i - kB T_par / (m_i u_i)) du_i/dr = -g + (Z_i e / m_i) E_par
+                                             + (kB T_perp / m_i) |d ln B / dr|
+                                             - (kB / m_i) dT_par/dr + a_Coul,par + a_QL,par.
+
+    Evaluated at u_i = u_p, du_i/dr = du_p/dr for the reference case dT_par/dr = 0, a_Coul = a_QL = 0:
+      T_perp^bal(r; R_T) = (m_i / kB) * a_req(r) / (|d ln B / dr| + (1/R_T) * d ln u_p / dr),
+    where a_req = g - (Z_i e / m_i) E_par + u_p du_p/dr.
+    Crucially, this is a LOCAL REFERENCE BALANCE SCALE for dT_par/dr = 0, a_QL,par = 0 — NOT a
+    strict lower bound on T_perp (isotropic R_T = 1 ions satisfy it via the outward pressure
+    gradient alone; dT_par/dr < 0 or a_QL,par > 0 lowers the required T_perp, while dT_par/dr > 0 raises it).
     """
+    # Symbolic SymPy proof of the exact -T_par |d ln B / dr| cancellation:
+    Tperp_s, Tpar_s, dlnB_abs_s, dlnu_s, dlnTpar_s, kB_s, mi_s = sp.symbols(
+        "T_perp T_par dlnB_abs dlnu dlnTpar k_B m_i", positive=True
+    )
+    # Continuity: d ln n / dr = -d ln u / dr - |d ln B / dr|
+    dlnn_s = -dlnu_s - dlnB_abs_s
+    # Pressure gradient acceleration + mirror acceleration:
+    a_pgrad_s = -(kB_s * Tpar_s / mi_s) * (dlnn_s + dlnTpar_s)
+    a_mirror_s = (kB_s * (Tperp_s - Tpar_s) / mi_s) * dlnB_abs_s
+    a_combined_expected = (kB_s / mi_s) * (Tperp_s * dlnB_abs_s + Tpar_s * (dlnu_s - dlnTpar_s))
+    sympy_cgl_err = sp.simplify((a_pgrad_s + a_mirror_s) - a_combined_expected)
+    assert sympy_cgl_err == 0, f"SymPy CGL momentum cancellation failed: {sympy_cgl_err}"
+
     r_grid = np.array([1.5, 1.8, 2.0, 2.1, 2.5, 3.0, 3.5])
     bg = coronal_hole_background(r_grid, model=model)
-    out = {}
+    out = {"sympy_cgl_cancellation_exact_zero": int(sympy_cgl_err)}
     for sp_name in ["O5+", "Mg9+"]:
         A, Z = SPECIES[sp_name]["A"], SPECIES[sp_name]["Z"]
         mi = A * MP
@@ -331,25 +363,44 @@ def theorem2_mirror_outflow_bound(model="C"):
             a_inert = bg["up_ms"][idx] * (bg["dup_dr_ms_per_Rs"][idx] / RSUN)
             a_req = a_grav - a_elec + a_inert
             dlnB_m = abs(bg["dlnB_dr_Rs"][idx]) / RSUN
-            # T_perp - T_par >= (mi / kB) * a_req / |d ln B / dr|
-            dT_min_MK = (mi / KB) * a_req / dlnB_m / 1e6
-            # Also express as minimum perpendicular thermal speed w_perp = sqrt(2 kB T_perp / mi) for R_T=5:
-            Tperp_R5_MK = dT_min_MK / (1.0 - 1.0 / 5.0)
-            wperp_R5_kms = np.sqrt(2.0 * KB * Tperp_R5_MK * 1e6 / mi) / 1e3
+            dlnu_m = (bg["dup_dr_ms_per_Rs"][idx] / bg["up_ms"][idx]) / RSUN
+            # Corrected reference balance T_perp^bal(R_T; dT_par/dr = 0, a_QL,par = 0):
+            def T_bal_MK(RT):
+                denom = dlnB_m + (0.0 if np.isinf(RT) else dlnu_m / RT)
+                return float((mi / KB) * a_req / denom / 1e6)
+
+            T_R1 = T_bal_MK(1.0)
+            T_R2 = T_bal_MK(2.0)
+            T_R5 = T_bal_MK(5.0)
+            T_R10 = T_bal_MK(10.0)
+            T_Rinf = T_bal_MK(np.inf)
+            # Parallel sound speed c_par = sqrt(kB T_par / m_i) at R_T=1 (isotropic) vs u_p:
+            c_par_iso_kms = float(np.sqrt(KB * T_R1 * 1e6 / mi) / 1e3)
+            wperp_R5_kms = float(np.sqrt(2.0 * KB * T_R5 * 1e6 / mi) / 1e3)
             rows.append({
                 "r_Rs": float(rr),
                 "a_grav_ms2": round(float(a_grav), 2),
                 "a_elec_ms2": round(float(a_elec), 2),
                 "a_up_dupdr_ms2": round(float(a_inert), 2),
-                "a_mirror_req_ms2": round(float(a_req), 2),
-                "Tperp_crit_RTinf_MK": round(float(dT_min_MK), 1),
-                "Tperp_crit_RT10_MK": round(float(dT_min_MK / 0.9), 1),
-                "Tperp_crit_RT5_MK": round(float(Tperp_R5_MK), 1),
-                "Tperp_crit_RT2_MK": round(float(dT_min_MK / 0.5), 1),
-                "wperp_crit_RT5_kms": round(float(wperp_R5_kms), 1),
+                "a_req_ms2": round(float(a_req), 2),
+                "dlnB_abs_per_Rs": round(float(abs(bg["dlnB_dr_Rs"][idx])), 3),
+                "dlnup_per_Rs": round(float(bg["dup_dr_ms_per_Rs"][idx] / bg["up_ms"][idx]), 3),
+                "Tperp_bal_dTpar0_RT1_iso_MK": round(T_R1, 1),
+                "Tperp_bal_dTpar0_RT2_MK": round(T_R2, 1),
+                "Tperp_bal_dTpar0_RT5_MK": round(T_R5, 1),
+                "Tperp_bal_dTpar0_RT10_MK": round(T_R10, 1),
+                "Tperp_bal_RTinf_pure_mirror_MK": round(T_Rinf, 1),
+                "c_par_iso_kms": round(c_par_iso_kms, 1),
+                "up_kms": round(float(bg["up_ms"][idx] / 1e3), 1),
+                "wperp_bal_RT5_kms": round(wperp_R5_kms, 1),
             })
         out[sp_name] = rows
     return out
+
+
+# Backward-compatible alias
+def theorem2_mirror_outflow_bound(model="C"):
+    return theorem2_cgl_momentum_balance(model=model)
 
 
 # ======================================================================
@@ -555,11 +606,12 @@ def main():
     print("  Inversion eta_inv (O5+ vs He2+):", t1["exact_inversion_eta_O5_vs_He2"])
     print("  Contour ceilings (v_A):", t1["dispersive_contour_ceilings"])
 
-    print("\n=== THEOREM 2: EXACT MIRROR-FORCE PREFERENTIAL OUTFLOW BOUND (Model C) ===")
-    t2_C = theorem2_mirror_outflow_bound("C")
-    t2_R = theorem2_mirror_outflow_bound("R")
+    print("\n=== THEOREM 2 (CORRECTED): EXACT CGL PARALLEL MOMENTUM BALANCE (Model C) ===")
+    t2_C = theorem2_cgl_momentum_balance("C")
+    t2_R = theorem2_cgl_momentum_balance("R")
+    print("  SymPy exact cancellation check:", t2_C["sympy_cgl_cancellation_exact_zero"])
     for row in t2_C["O5+"]:
-        print(f"  O5+ r={row['r_Rs']:.1f}Rs: a_req={row['a_mirror_req_ms2']:6.1f} m/s^2 | Tperp_crit(RT=inf,10,5,2)=({row['Tperp_crit_RTinf_MK']},{row['Tperp_crit_RT10_MK']},{row['Tperp_crit_RT5_MK']},{row['Tperp_crit_RT2_MK']}) MK (wperp_RT5={row['wperp_crit_RT5_kms']} km/s)")
+        print(f"  O5+ r={row['r_Rs']:.1f}Rs: a_req={row['a_req_ms2']:6.1f} m/s^2 | Tperp_bal(dTpar=0; RT=1[iso],2,5,10,inf)=({row['Tperp_bal_dTpar0_RT1_iso_MK']},{row['Tperp_bal_dTpar0_RT2_MK']},{row['Tperp_bal_dTpar0_RT5_MK']},{row['Tperp_bal_dTpar0_RT10_MK']},{row['Tperp_bal_RTinf_pure_mirror_MK']}) MK")
 
     print("\n=== THEOREM 3: EXACT COULOMB DECOUPLING HEIGHTS (Model C & Model R) ===")
     t3 = theorem3_coulomb_decoupling()
@@ -574,11 +626,11 @@ def main():
     for rk, v in t4["minor_ion_cyclotron_optical_depths"].items():
         print(f"    {rk}: {v}")
 
-    os.makedirs("submission/PC-001747", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     out = {
         "theorem1_dispersive_ql_scaling": t1,
-        "theorem2_mirror_outflow_ModelC": t2_C,
-        "theorem2_mirror_outflow_ModelR": t2_R,
+        "theorem2_cgl_momentum_balance_ModelC": t2_C,
+        "theorem2_cgl_momentum_balance_ModelR": t2_R,
         "theorem3_coulomb_decoupling": t3,
         "theorem4_cyclotron_breaking_and_absorption": t4,
         "cranmer2008_table1_uvcs_o6": [
@@ -586,9 +638,10 @@ def main():
             for r in CRANMER2008_TABLE1
         ],
     }
-    with open("submission/PC-001747/theory_bounds_results.json", "w") as f:
+    out_path = os.path.join(out_dir, "theory_bounds_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("\nSaved submission/PC-001747/theory_bounds_results.json")
+    print(f"\nSaved {out_path}")
 
 
 if __name__ == "__main__":
