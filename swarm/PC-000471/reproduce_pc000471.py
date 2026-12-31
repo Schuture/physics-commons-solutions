@@ -21,19 +21,22 @@ beyond reported baseline), and 6-constraint experimental tests reported in solut
   Part II:  Parameter-free self-damping quantum ceiling for resonant point-defect side-jump
             - Exact limiting reproduction of Guo-Joshi-Sachdev (2022) Eqs. (16)-(18)
             - Exact generalized eigenvalue proof max |K_L|/A_L = 15, max |K_T|/A_T = 25
-              (for both symmetric and general asymmetric 3x3 couplings + Model A) in isotropic
-              elasticity AND exact anisotropic tetragonal (D4h) elastic continuum extension
-              (verified against exact finite-Gamma 3x3 matrix Kubo-Bastin integration; evaluated
-              for layered c-axis shear softening, experimental RUS La2CuO4, and DFT I4/mmm
-              La2CuO4 and Nd2CuO4 elastic tensors, with angular/Gamma convergence)
+              (for both symmetric and general asymmetric 3x3 couplings + Model A) in stiff
+              isotropic, realistic soft & VRH isotropic, AND exact anisotropic tetragonal (D4h)
+              elastic continua (verified against exact finite-Gamma 3x3 matrix Kubo-Bastin
+              integration; evaluated for layered c-axis shear softening, experimental RUS
+              La2CuO4, and DFT I4/mmm La2CuO4 and Nd2CuO4 elastic tensors, with angular/Gamma
+              convergence and exact LCO critical shear-speed criterion)
             - Microscopic J = 135 meV CuO2 ED (trimer3, plaquette4): exact Geometric Projection
-              Theorem |kzy/kxy| = |Nx/Nz|, M1 vs M2, Pure-Heisenberg Zero-SOC Ensemble-Cancellation
+              Theorem |kyz/kxy| = |Nx/Nz|, M1 vs M2, Pure-Heisenberg Zero-SOC Ensemble-Cancellation
               Theorem vs Moriya DM-locked 32-domain (16 D4h x 2 Z2_AFM) constructive survival,
               self-consistent resonant damping saturation ceiling (all 3 cuprates) & Nw convergence
   Part III: Strictly CAUSAL thermal-averaged all-orders unitary mixed-parity T-matrix skew
             scattering for EXPLICIT multi-cell (Lx x Ly) defects (real lattice spacing a = 3.80 A,
-            zero bond stretching, zero ad-hoc N_coh/scale_r0 boost, physically justified added
-            masses delta M_uc = 16, 64, 144 amu/cell)
+            zero bond stretching, zero ad-hoc N_coh/scale_r0 boost, assumed positive per-cell
+            mass-contrast parameters delta M_uc = +16, +64, +144 amu/cell that set kappa_xy < 0
+            at D_0 > 0, plus explicit signed vacancy audit -16, -64, -144 amu/cell, D_0 sign-reversal
+            check, and single-central-cell mass-defect benchmark)
             - Strictly passive thermal-averaged U_therm (zero gain poles, assert min_raw_g >= 0
               with NO clamping, exact optical theorem at gamma_int=0)
             - Exact 6*N_cell x 6*N_cell multi-cell T-matrix (up to 4x4 = 96x96) + coupled 6-spin
@@ -838,6 +841,39 @@ def build_tetragonal_C(C11, C33, C44, C66, C12, C13):
     return C
 
 
+def build_orthorhombic_C(C11, C22, C33, C44, C55, C66, C12, C13, C23):
+    """Build 3x3x3x3 orthorhombic (Bmab / D2h) elastic stiffness tensor from 9 Voigt moduli (Pa)."""
+    V = np.zeros((6, 6), dtype=np.float64)
+    V[0, 0] = C11; V[1, 1] = C22; V[2, 2] = C33
+    V[3, 3] = C44; V[4, 4] = C55; V[5, 5] = C66
+    V[0, 1] = V[1, 0] = C12; V[0, 2] = V[2, 0] = C13; V[1, 2] = V[2, 1] = C23
+    voigt = {(0, 0): 0, (1, 1): 1, (2, 2): 2, (1, 2): 3, (2, 1): 3, (0, 2): 4, (2, 0): 4, (0, 1): 5, (1, 0): 5}
+    C = np.zeros((3, 3, 3, 3), dtype=np.float64)
+    for a in range(3):
+        for g in range(3):
+            for b in range(3):
+                for d in range(3):
+                    C[a, g, b, d] = V[voigt[(a, g)], voigt[(b, d)]]
+    return C
+
+
+def vrh_tetragonal_speeds(C11, C33, C44, C66, C12, C13, rho):
+    """Voigt-Reuss-Hill (VRH) isotropic elastic moduli and acoustic speeds from tetragonal Voigt moduli."""
+    KV = (2.0 * (C11 + C12) + C33 + 4.0 * C13) / 9.0
+    M = C11 + C12 + 2.0 * C33 - 4.0 * C13
+    C2 = (C11 + C12) * C33 - 2.0 * (C13 ** 2)
+    GV = (M + 3.0 * C11 - 3.0 * C12 + 12.0 * C44 + 6.0 * C66) / 30.0
+    KR = C2 / M
+    GR = 15.0 / (18.0 * KV / C2 + 6.0 / (C11 - C12) + 6.0 / C44 + 3.0 / C66)
+    KH = 0.5 * (KV + KR); GH = 0.5 * (GV + GR)
+    cL = math.sqrt((KH + 4.0 * GH / 3.0) / rho)
+    cT = math.sqrt(GH / rho)
+    cD = ((1.0 / 3.0) * (cL ** -3 + 2.0 * cT ** -3)) ** (-1.0 / 3.0)
+    return {"KV_GPa": KV * 1e-9, "KR_GPa": KR * 1e-9, "KH_GPa": KH * 1e-9,
+            "GV_GPa": GV * 1e-9, "GR_GPa": GR * 1e-9, "GH_GPa": GH * 1e-9,
+            "cL": cL, "cT": cT, "cD": cD}
+
+
 def anisotropic_sidejump_ceiling(C, rho, T_K, N_th=36, N_phi=72, gam=1e-3):
     """
     Exact anisotropic elastic continuum side-jump ceiling (branch-averaged resonant damping)
@@ -1198,13 +1234,17 @@ def compute_explicit_multicell_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3,
                                        pairs_mn=((0, 1),), gamma_int_K=10.0,
                                        Nw=120, N_th=8, N_phi=16, A_mult=1.0,
                                        self_consistent=True, R_op=None,
-                                       spin_mode="independent_cells"):
+                                       spin_mode="independent_cells",
+                                       mass_sites="all",
+                                       pool_T=False,
+                                       r_def0_override=None):
     """
     EXACT explicit (Lx x Ly)-cell defect patch unitary T-matrix at real lattice spacing a = 3.80 A.
     NO bond stretching and NO ad-hoc (N_coh / scale_r0) spin-phonon vertex boost!
     - Cell centers R_c = R_op @ ((ix - (Lx-1)/2)*a, (iy - (Ly-1)/2)*a, 0), N_cell = Lx * Ly.
     - spin_mode="independent_cells": exact 6*N_cell x 6*N_cell T-matrix with 3*N_cell explicit
-      site mass channels (-delta_M_uc * om^2 at R_c + r_def0) and 3*N_cell bond spin channels
+      site mass channels (-delta_M_uc * om^2 at R_c + r_def0 when mass_sites="all", or 3 channels
+      at central cell R_c = 0 when mass_sites="center") and 3*N_cell bond spin channels
       with block-diagonal U_sp = I_{N_cell} (x) u_trimer(om, T) (+ delta_K_Nm * I).
     - spin_mode="coherent_collective_sqrtN": normalized collective mode (1/sqrt(N_cell)) sum_c e^{ik.R_c}
       with unboosted u_trimer and rigid patch mass form factor (for fast 5x5 checks).
@@ -1220,7 +1260,8 @@ def compute_explicit_multicell_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3,
                          for ix in range(Lx) for iy in range(Ly)], dtype=np.float64)
     R_cells = (R @ R_cells0.T).T
 
-    E = cluster["E_J"]; pos0 = cluster["pos"]; r_def0 = np.mean(pos0, axis=0)
+    E = cluster["E_J"]; pos0 = cluster["pos"]
+    r_def0 = np.mean(pos0, axis=0) if r_def0_override is None else np.asarray(r_def0_override, dtype=np.float64)
     bonds = cluster["bonds"]; B_eig = cluster["B_eig"]
     dim = len(E); nb = len(bonds)
     p = np.exp(-(E - E[0]) / (KB * T)); p /= np.sum(p)
@@ -1237,7 +1278,7 @@ def compute_explicit_multicell_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3,
 
     use_mass = (delta_M_uc_amu != 0.0)
     if spin_mode == "independent_cells":
-        n_mass = 3 * N_cell if use_mass else 0
+        n_mass = (3 if mass_sites == "center" else 3 * N_cell) if use_mass else 0
         n_spin = N_cell * nb
     elif spin_mode == "coherent_collective_sqrtN":
         n_mass = 3 if use_mass else 0
@@ -1287,8 +1328,11 @@ def compute_explicit_multicell_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3,
             if use_mass:
                 base_m = np.exp(1j * k_mag * kh_rdef0)
                 if spin_mode == "independent_cells":
-                    pm = (cell_phase * base_m[:, None])[:, :, None] * pols[:, ip, :][:, None, :]
-                    cols.append(pm.reshape(Nang, 3 * N_cell))
+                    if mass_sites == "center":
+                        cols.append(pols[:, ip, :] * base_m[:, None])
+                    else:
+                        pm = (cell_phase * base_m[:, None])[:, :, None] * pols[:, ip, :][:, None, :]
+                        cols.append(pm.reshape(Nang, 3 * N_cell))
                 else:
                     F_patch = np.mean(cell_phase, axis=1) * base_m
                     cols.append(pols[:, ip, :] * F_patch[:, None])
@@ -1339,6 +1383,9 @@ def compute_explicit_multicell_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3,
             raw_g = -(n_imp / (4.0 * math.pi * rho * om)) * float(np.imag(np.sum(T_mat * G_pol_arr[ip].T)))
             min_raw_g = min(min_raw_g, raw_g); gam_res_pol[ip] = raw_g
         assert min_raw_g >= -1e-6, f"Acausal negative scattering rate detected: {min_raw_g}"
+        if pool_T:
+            gT = 0.5 * (gam_res_pol[1] + gam_res_pol[2])
+            gam_res_pol[1] = gT; gam_res_pol[2] = gT
         gam_tot = (g_bg + gam_res_pol) if self_consistent else np.full(3, g_bg)
 
         kappa_xx += (KB / (6.0 * math.pi * math.pi)) * dom * (om ** 2) * wt_xx * float(np.sum(1.0 / (c_pol * gam_tot)))
@@ -1466,17 +1513,19 @@ def build_coupled_odd5_cluster(B_vec_T, J_inter_frac=0.0, dm_frac=0.05, h_loc_me
 
 def compute_displaced_dK_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3, delta_K_Nm=50.0,
                                  shift_vec_a=(0.5, 0.0, 0.5), gamma_int_K=10.0,
-                                 Nw=100, N_th=8, N_phi=16):
+                                 Nw=100, N_th=8, N_phi=16, delta_M_uc_amu=0.0):
     """
-    Pure elastic force-constant defect (ZERO added mass, delta_M = 0) with 3 orthogonal
-    structural stiffness bonds per cell displaced by shift_vec_a * a from the spin trimer
-    (breaking local inversion symmetry, e.g., oxygen-vacancy shell or LTO/LTT twin boundary).
+    Elastic force-constant defect (delta_M = 0 by default, or combined with per-cell mass
+    contrast delta_M_uc_amu != 0 for real vacancy mass-removal + bond-softening competition)
+    with 3 orthogonal structural stiffness bonds per cell displaced by shift_vec_a * a from
+    the spin trimer (breaking local inversion symmetry).
     """
     a = 3.80e-10; n_Cu = 1.0 / (a * a * 6.57e-10); N_cell = Lx * Ly
     n_imp = f_area * n_Cu / N_cell
     R_cells = np.array([[(ix - 0.5 * (Lx - 1)) * a, (iy - 0.5 * (Ly - 1)) * a, 0.0]
                         for ix in range(Lx) for iy in range(Ly)])
     E = cluster["E_J"]; pos0 = cluster["pos"]; bonds = cluster["bonds"]; B_eig = cluster["B_eig"]
+    r_def0 = np.mean(pos0, axis=0)
     dim = len(E); nb = len(bonds)
     p = np.exp(-(E - E[0]) / (KB * T)); p /= np.sum(p)
     c_pol = np.array([mat["cL"], mat["cT"], mat["cT"]]); rho = mat["rho"]
@@ -1484,7 +1533,7 @@ def compute_displaced_dK_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3, delta_K_Nm
 
     r_m0 = np.array([pos0[m] for m, n, _ in bonds]); r_n0 = np.array([pos0[n] for m, n, _ in bonds])
     dhat0 = (r_n0 - r_m0) / np.linalg.norm(r_n0 - r_m0, axis=1, keepdims=True)
-    r_c0 = np.mean(pos0, axis=0) + np.array(shift_vec_a) * a
+    r_c0 = r_def0 + np.array(shift_vec_a) * a
     st_dirs = np.eye(3)
     st_rm0 = np.array([r_c0 - 0.5 * a * st_dirs[j] for j in range(3)])
     st_rn0 = np.array([r_c0 + 0.5 * a * st_dirs[j] for j in range(3)])
@@ -1493,11 +1542,14 @@ def compute_displaced_dK_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3, delta_K_Nm
     Nang = len(w_ang)
     d_dot_eps = np.einsum("bi,api->apb", dhat0, pols)
     st_dot_eps = np.einsum("bi,api->apb", st_dirs, pols)
-    kh_rm0 = khats @ r_m0.T; kh_rn0 = khats @ r_n0.T
+    kh_rm0 = khats @ r_m0.T; kh_rn0 = khats @ r_n0.T; kh_rdef0 = khats @ r_def0
     kh_strm0 = khats @ st_rm0.T; kh_strn0 = khats @ st_rn0.T
     kh_R = khats @ R_cells.T
 
-    n_st = 3 * N_cell; n_sp = nb * N_cell; nch = n_st + n_sp
+    use_mass = (delta_M_uc_amu != 0.0)
+    n_m = (3 * N_cell) if use_mass else 0
+    n_st = 3 * N_cell; n_sp = nb * N_cell; nch = n_m + n_st + n_sp
+    dM_kg = delta_M_uc_amu * AMU_KG
     xs, ws = np.polynomial.legendre.leggauss(Nw)
     om_grid = 0.5 * wD * (xs + 1.0); dom_grid = 0.5 * wD * ws
     B_mat = np.zeros((dim, dim, nb), dtype=np.complex128)
@@ -1522,8 +1574,13 @@ def compute_displaced_dK_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3, delta_K_Nm
             cph = np.exp(1j * km * kh_R)
             phi_st0 = st_dot_eps[:, ip, :] * (np.exp(1j * km * kh_strn0) - np.exp(1j * km * kh_strm0))
             phi_sp0 = d_dot_eps[:, ip, :] * (np.exp(1j * km * kh_rn0) - np.exp(1j * km * kh_rm0))
-            phi = np.concatenate([(cph[:, :, None] * phi_st0[:, None, :]).reshape(Nang, n_st),
-                                  (cph[:, :, None] * phi_sp0[:, None, :]).reshape(Nang, n_sp)], axis=1)
+            cols = []
+            if use_mass:
+                pm = (cph * np.exp(1j * km * kh_rdef0)[:, None])[:, :, None] * pols[:, ip, :][:, None, :]
+                cols.append(pm.reshape(Nang, n_m))
+            cols.append((cph[:, :, None] * phi_st0[:, None, :]).reshape(Nang, n_st))
+            cols.append((cph[:, :, None] * phi_sp0[:, None, :]).reshape(Nang, n_sp))
+            phi = np.concatenate(cols, axis=1)
             G_pol = (phi.conj().T * w_ang) @ phi; Gp[ip] = G_pol
             Im_Sig0 += -(om / (16.0 * math.pi ** 2 * rho * c_pol[ip] ** 3)) * G_pol
             pT = phi.T; pc = phi.conj()
@@ -1532,8 +1589,9 @@ def compute_displaced_dK_tmatrix(cluster, T, mat, f_area, Lx=3, Ly=3, delta_K_Nm
         u_tr = np.zeros((nb, nb), dtype=np.complex128)
         for dp, dE, M_ab in pairs: u_tr += (dp / (E_om - dE + 1j * gam_int_J)) * M_ab
         U_mat = np.zeros((nch, nch), dtype=np.complex128)
-        for i in range(n_st): U_mat[i, i] = delta_K_Nm
-        for c in range(N_cell): U_mat[n_st + c * nb:n_st + (c + 1) * nb, n_st + c * nb:n_st + (c + 1) * nb] = u_tr
+        for i in range(n_m): U_mat[i, i] = -dM_kg * (om ** 2)
+        for i in range(n_st): U_mat[n_m + i, n_m + i] = delta_K_Nm
+        for c in range(N_cell): U_mat[n_m + n_st + c * nb:n_m + n_st + (c + 1) * nb, n_m + n_st + c * nb:n_m + n_st + (c + 1) * nb] = u_tr
         T_mat = np.linalg.inv(eye - U_mat @ (1j * Im_Sig0)) @ U_mat
         if gamma_int_K == 0.0 and iw == len(om_grid) // 2:
             lhs = T_mat - T_mat.conj().T; rhs = 2j * T_mat @ Im_Sig0 @ T_mat.conj().T
@@ -1882,6 +1940,57 @@ def main():
         s12 = f" | 12T sat={row_kr['trimer_12T']['kxy_sat_kres_mW']:+5.2f}" if "trimer_12T" in row_kr else ""
         print(f"    {label:33s}: C4h k-res={c4h_kr:5.2f} | 15T trimer pert={tr15['kxy_pert_1pct_mW']:+6.2f}, sc(1%)={tr15['kxy_sc_1pct_mW']:+5.2f}, sat_kres={tr15['kxy_sat_kres_mW']:+5.2f}{s12} mW/Km")
 
+    # Realistic softer & VRH isotropic side-jump ceilings (addressing Round 2 Point 1: LCO not excluded by isotropic elasticity)
+    vrh_lco_rus = vrh_tetragonal_speeds(245e9, 248e9, 63e9, 52e9, 61e9, 95e9, rho_lco)
+    vrh_lco_dft = vrh_tetragonal_speeds(241.8e9, 219.1e9, 46.8e9, 102.4e9, 139.9e9, 73.9e9, rho_lco)
+    vrh_nco_dft = vrh_tetragonal_speeds(263.6e9, 241.5e9, 46.3e9, 115.9e9, 154.5e9, 68.5e9, rho_nco)
+    print("  [Realistic Soft & VRH Isotropic Side-Jump Ceilings (matching RUS/DFT Debye velocities)]:")
+    realistic_iso_ceilings = []
+    for lbl_i, TK_i, cL_i, cT_i, rho_i, tgt_kxx_i in [
+        ("LCO Soft Isotropic (5850, 3050)",    20.0, 5850.0, 3050.0, rho_lco, 12.4),
+        ("LCO VRH Isotropic (Sarrao 1994 RUS)",20.0, vrh_lco_rus["cL"], vrh_lco_rus["cT"], rho_lco, 12.4),
+        ("LCO VRH Isotropic (DFT I4/mmm)",     20.0, vrh_lco_dft["cL"], vrh_lco_dft["cT"], rho_lco, 12.4),
+        ("NCO Soft Isotropic (5850, 3050)",    22.0, 5850.0, 3050.0, rho_nco, 58.3),
+        ("NCO VRH Isotropic (DFT I4/mmm)",     22.0, vrh_nco_dft["cL"], vrh_nco_dft["cT"], rho_nco, 58.3),
+        ("SCOC Soft Isotropic (5850, 3050)",   25.0, 5850.0, 3050.0, 4200.0,  8.2),
+    ]:
+        cD_i = float(((1.0 / 3.0) * (cL_i ** -3 + 2.0 * cT_i ** -3)) ** (-1.0 / 3.0))
+        pref_i = (6.0 * ZETA3 * (KB ** 3) * (TK_i ** 2) / ((math.pi ** 2) * (HBAR ** 2))) * 1e3
+        ceil_B = float(pref_i * (1.0 / cL_i + 5.0 / (3.0 * cT_i)))
+        ceil_A = float(0.5 * pref_i * (1.0 / cL_i + 1.0 / cT_i))
+        C_iso_i = build_tetragonal_C(rho_i*cL_i**2, rho_i*cL_i**2, rho_i*cT_i**2, rho_i*cT_i**2,
+                                     rho_i*(cL_i**2 - 2.0*cT_i**2), rho_i*(cL_i**2 - 2.0*cT_i**2))
+        c4h_i = compute_aniso_kresolved_c4h_ceiling(C_iso_i, rho_i, TK_i, N_th=24, N_phi=48, gam=1e-3)
+        row_ri = {"label": lbl_i, "T_K": TK_i, "cL_m_s": cL_i, "cT_m_s": cT_i, "cD_m_s": cD_i,
+                  "iso_ceil_mW": ceil_B, "iso_ceil_modelA_mW": ceil_A, "c4h_kres_ceiling_mW": c4h_i}
+        if "SCOC" not in lbl_i:
+            row_ri["trimer_15T"] = compute_aniso_kresolved_trimer_sj(cl32_z15, TK_i, C_iso_i, rho_i, 420.0, tgt_kxx_i, n_1pct, N_th=24, N_phi=48)
+            if abs(TK_i - 20.0) < 0.5:
+                row_ri["trimer_12T"] = compute_aniso_kresolved_trimer_sj(cl32_z12, TK_i, C_iso_i, rho_i, 420.0, tgt_kxx_i, n_1pct, N_th=24, N_phi=48)
+        realistic_iso_ceilings.append(row_ri)
+        s_tr = f" | 15T sat={row_ri['trimer_15T']['kxy_sat_kres_mW']:+5.2f}" if "trimer_15T" in row_ri else ""
+        s_12 = f", 12T sat={row_ri['trimer_12T']['kxy_sat_kres_mW']:+5.2f}" if "trimer_12T" in row_ri else ""
+        print(f"    {lbl_i:35s}: cL={cL_i:6.1f}, cT={cT_i:6.1f}, cD={cD_i:6.1f} | iso={ceil_B:5.2f} (ModA:{ceil_A:5.2f}), k-res={c4h_i:5.2f}{s_tr}{s_12} mW/Km")
+
+    pref_lco20 = (6.0 * ZETA3 * (KB ** 3) * (20.0 ** 2) / ((math.pi ** 2) * (HBAR ** 2))) * 1e3
+    lco_crit_cT = []
+    for cL_v in (5500.0, 5850.0, 6200.0, 7100.0):
+        cT_12T = float((5.0 / 3.0) / (38.6 / pref_lco20 - 1.0 / cL_v))
+        cT_15T = float((5.0 / 3.0) / (48.25 / pref_lco20 - 1.0 / cL_v))
+        lco_crit_cT.append({"cL_m_s": cL_v, "cT_crit_38p6_12T_m_s": cT_12T, "cT_crit_48p25_15T_m_s": cT_15T})
+        print(f"    [LCO 20K crit cT at cL={cL_v:.0f}] iso ceil > 38.6 (12T) iff cT < {cT_12T:.0f} m/s | > 48.25 (15T*) iff cT < {cT_15T:.0f} m/s")
+    pref_nco22 = (6.0 * ZETA3 * (KB ** 3) * (22.0 ** 2) / ((math.pi ** 2) * (HBAR ** 2))) * 1e3
+    nco_crit_cT = []
+    for cL_v in (5500.0, 5850.0, 7100.0):
+        cT_nco = float((5.0 / 3.0) / (212.5 / pref_nco22 - 1.0 / cL_v))
+        nco_crit_cT.append({"cL_m_s": cL_v, "cT_crit_212p5_15T_m_s": cT_nco})
+        print(f"    [NCO 22K crit cT at cL={cL_v:.0f}] iso ceil >= 212.5 (15T) iff cT <= {cT_nco:.0f} m/s (unphysically soft)")
+    # Low-T orthorhombic (Bmab) stiffened LCO stress test (C66=95 GPa, +/-5% ortho splitting)
+    C_lco_bmab = build_orthorhombic_C(258e9, 232e9, 248e9, 66e9, 60e9, 95e9, 61e9, 98e9, 92e9)
+    lco_bmab_res = anisotropic_sidejump_ceiling(C_lco_bmab, rho_lco, 20.0, N_th=36, N_phi=72, gam=1e-3)
+    lco_bmab_res["label"] = "LCO Low-T Orthorhombic Bmab (C66=95, +/-5% ortho)"
+    print(f"    [LCO 20K Low-T Bmab stiffened stress test] cD={lco_bmab_res['c_debye_m_s']:.0f} m/s | per-branch={lco_bmab_res['per_branch_asym_mW']:.2f} (sym:{lco_bmab_res['per_branch_sym_mW']:.2f}) | T-pool+L={lco_bmab_res['tpool_plus_L_asym_mW']:.2f} mW/Km")
+
     # Exact Geometric Projection Theorem + Pure-Heisenberg Zero-SOC Ensemble Cancellation Theorem
     cl_h_z = build_heisenberg_cluster("trimer3", [0,0,15.], use_peierls=False)
     cl_h_z_flip = build_heisenberg_cluster("trimer3", [0,0,15.], use_peierls=False, flip_spin_chirality=True)
@@ -1962,6 +2071,10 @@ def main():
     summary["part2_sidejump"] = {
         "gjs_benchmark": {"code": kc, "ref": kr, "rel_err": rerr},
         "universal_bounds": bounds,
+        "realistic_isotropic_ceilings": realistic_iso_ceilings,
+        "lco_critical_cT": lco_crit_cT,
+        "nco_critical_cT": nco_crit_cT,
+        "lco_bmab_stiffened_stress_test": lco_bmab_res,
         "anisotropic_ceilings": aniso_table,
         "anisotropic_kresolved": aniso_kres_table,
         "anisotropic_kb_checks": aniso_kb_checks,
@@ -1992,7 +2105,7 @@ def main():
     _, ks_r1_d, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 22.0, mat_nco, 1e-3, 3, 3, delta_M_uc_amu=0.0, Nw=100, N_th=8, N_phi=16)
     ks_r1 = ks_r1_d[(0, 1)]
 
-    # 2. Explicit 3x3 (54x54) benchmark with physically justified rare-earth mass dM_uc=144 amu, f_area=1e-3
+    # 2. Explicit 3x3 (54x54) benchmark with assumed positive per-cell mass contrast dM_uc=+144 amu/cell, f_area=1e-3
     dM_bench = 144.0; f_bench = 1.0e-3
     _, kxy_B0_sp_d, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_B0_p, 22.0, mat_nco, f_bench, 3, 3, dM_bench, Nw=120, N_th=8, N_phi=16)
     _, kxy_B0_sm_d, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_B0_m, 22.0, mat_nco, f_bench, 3, 3, dM_bench, Nw=120, N_th=8, N_phi=16)
@@ -2032,29 +2145,33 @@ def main():
     }
     print(f"  [Rescaled-trimer ablation (NCO 22K, dM=416, f=1e-4)] B*3={ky_orig*1e3:+.2f} -> B*1={ky_b1*1e3:+.2f} -> B/3={ky_bd3*1e3:+.2f} mW/Km | Explicit 3x3={ky_ex416_d[(0,1)]*1e3:+.2f} mW/Km")
 
-    # 5. Complete Explicit Multi-Cell Sensitivity Table (NCO 22K & LCO 20K, physically justified dM_uc = 16, 64, 144 amu + dK test)
-    print("  [Explicit Multi-Cell Patch Sensitivity Table (NCO 22K, Bz=15T, NO stretching, NO boost)]:")
+    # 5. Complete Explicit Multi-Cell Sensitivity Table (NCO 22K, assumed positive dM_uc = +16, +64, +144 amu/cell
+    #    setting kappa_xy < 0 at D0 > 0, plus mass-removing vacancy rows -16, -64, -144 amu/cell giving positive kappa_xy)
+    print("  [Explicit Multi-Cell Patch Sensitivity Table (NCO 22K, Bz=15T, D0=+0.05, NO stretching, NO boost)]:")
     sens_table = []
     for desc, Lx, Ly, dMuc, dK, fa, smode in [
-        ("Explicit 1x1 O defect (dM=16, f=1e-3)",      1, 1,  16.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 1x1 Cu/4O defect (dM=64, f=1e-3)",  1, 1,  64.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 1x1 Nd defect (dM=144, f=1e-3)",    1, 1, 144.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 2x2 O defect (dM=16, f=1e-3)",      2, 2,  16.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 2x2 Cu/4O defect (dM=64, f=1e-3)",  2, 2,  64.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 2x2 Nd defect (dM=144, f=1e-3)",    2, 2, 144.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 O defect (dM=16, f=1e-3)",      3, 3,  16.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 O + dK=+50 N/m (dM=16, f=1e-3)",3, 3,  16.0, +50.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 O + dK=-50 N/m (dM=16, f=1e-3)",3, 3,  16.0, -50.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 Cu/4O defect (dM=64, f=1e-3)",  3, 3,  64.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 Nd defect (dM=144, f=1e-4)",    3, 3, 144.0,   0.0, 1e-4, "independent_cells"),
-        ("Explicit 3x3 Nd defect (dM=144, f=3e-4)",    3, 3, 144.0,   0.0, 3e-4, "independent_cells"),
-        ("Explicit 3x3 Nd defect (dM=144, f=1e-3)",    3, 3, 144.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 3x3 Nd defect (dM=144, f=3e-3)",    3, 3, 144.0,   0.0, 3e-3, "independent_cells"),
-        ("Explicit 4x4 O defect (96x96, dM=16, f=1e-3)",4,4,  16.0,   0.0, 1e-3, "independent_cells"),
-        ("Explicit 4x4 Nd defect (96x96, dM=144,f=1e-3)",4,4,144.0,   0.0, 1e-3, "independent_cells"),
-        ("Collective 5x5 O defect (dM=16, f=1e-3)",    5, 5,  16.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
-        ("Collective 5x5 Cu/4O defect (dM=64, f=1e-3)",5, 5,  64.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
-        ("Collective 5x5 Nd defect (dM=144, f=1e-3)",  5, 5, 144.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
+        ("Explicit 1x1 (assumed +16 amu/cell, f=1e-3)",      1, 1,  +16.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 1x1 (assumed +64 amu/cell, f=1e-3)",      1, 1,  +64.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 1x1 (assumed +144 amu/cell, f=1e-3)",     1, 1, +144.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 2x2 (assumed +16 amu/cell, f=1e-3)",      2, 2,  +16.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 2x2 (assumed +64 amu/cell, f=1e-3)",      2, 2,  +64.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 2x2 (assumed +144 amu/cell, f=1e-3)",     2, 2, +144.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (O vacancy -16 amu/cell, f=1e-3)",    3, 3,  -16.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (Cu vacancy -64 amu/cell, f=1e-3)",   3, 3,  -64.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (Nd vacancy -144 amu/cell, f=1e-3)",  3, 3, -144.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (assumed +16 amu/cell, f=1e-3)",      3, 3,  +16.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (+16 amu + dK=+50 N/m, f=1e-3)",      3, 3,  +16.0, +50.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (+16 amu + dK=-50 N/m, f=1e-3)",      3, 3,  +16.0, -50.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (assumed +64 amu/cell, f=1e-3)",      3, 3,  +64.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (assumed +144 amu/cell, f=1e-4)",     3, 3, +144.0,   0.0, 1e-4, "independent_cells"),
+        ("Explicit 3x3 (assumed +144 amu/cell, f=3e-4)",     3, 3, +144.0,   0.0, 3e-4, "independent_cells"),
+        ("Explicit 3x3 (assumed +144 amu/cell, f=1e-3)",     3, 3, +144.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 3x3 (assumed +144 amu/cell, f=3e-3)",     3, 3, +144.0,   0.0, 3e-3, "independent_cells"),
+        ("Explicit 4x4 (96x96, assumed +16 amu, f=1e-3)",    4, 4,  +16.0,   0.0, 1e-3, "independent_cells"),
+        ("Explicit 4x4 (96x96, assumed +144 amu, f=1e-3)",   4, 4, +144.0,   0.0, 1e-3, "independent_cells"),
+        ("Collective 5x5 (assumed +16 amu/cell, f=1e-3)",    5, 5,  +16.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
+        ("Collective 5x5 (assumed +64 amu/cell, f=1e-3)",    5, 5,  +64.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
+        ("Collective 5x5 (assumed +144 amu/cell, f=1e-3)",   5, 5, +144.0,   0.0, 1e-3, "coherent_collective_sqrtN"),
     ]:
         Nw_s, Nth_s, Nph_s = (80, 6, 12) if (Lx == 4 and smode == "independent_cells") else (100, 8, 16)
         kx_s, kh_d, mg_s, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 22.0, mat_nco, fa, Lx, Ly, dMuc, dK, Nw=Nw_s, N_th=Nth_s, N_phi=Nph_s, spin_mode=smode)
@@ -2108,12 +2225,55 @@ def main():
         ("La2CuO4", 20.0, mat_lco_soft, 3,  16.0),
         ("La2CuO4", 20.0, mat_lco_soft, 3,  64.0),
         ("La2CuO4", 20.0, mat_lco_soft, 3, 144.0),
+        ("Nd2CuO4", 22.0, mat_nco_soft, 3, -16.0),
+        ("Nd2CuO4", 22.0, mat_nco_soft, 3, -64.0),
+        ("Nd2CuO4", 22.0, mat_nco_soft, 3,-144.0),
+        ("La2CuO4", 20.0, mat_lco_soft, 3, -16.0),
+        ("La2CuO4", 20.0, mat_lco_soft, 3, -64.0),
+        ("La2CuO4", 20.0, mat_lco_soft, 3,-144.0),
     ]:
         Nw_ss, Nth_ss, Nph_ss = (80, 6, 12) if Lx_s == 4 else (100, 8, 16)
         kx_ss, kh_ssd, mg_ss, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, TK_s, m_s, 1e-3, Lx_s, Lx_s, dM_s, Nw=Nw_ss, N_th=Nth_ss, N_phi=Nph_ss)
         kh_ss = kh_ssd[(0, 1)]
-        print(f"    {cname_s:8s} Soft {Lx_s}x{Lx_s} dM={dM_s:5.0f}: kxx={kx_ss:5.2f} W/Km | kxy={kh_ss*1e3:+7.2f} mW/Km | min_g={mg_ss:.1e}")
+        print(f"    {cname_s:8s} Soft {Lx_s}x{Lx_s} dM={dM_s:+6.0f}: kxx={kx_ss:5.2f} W/Km | kxy={kh_ss*1e3:+7.2f} mW/Km | min_g={mg_ss:.1e}")
         soft_sound_table.append({"compound": cname_s, "T_K": TK_s, "L": Lx_s, "dM_uc_amu": dM_s, "kxx": kx_ss, "kxy_mW": kh_ss * 1e3, "min_raw_g": mg_ss})
+
+    # 6c-2. Signed mass-contrast, DM sign-reversal (D0 -> -D0), 32-domain vacancy average, and single-central-cell mass audit (Round 2 Point 2)
+    print("  [Signed Mass-Contrast & Moriya DM Sign-Reversal Audit (Stiff Iso 3x3 NCO 22K, f=1e-3)]:")
+    cl_dm_z_negD = build_dm_locked_cluster([0, 0, 15.0], np.eye(3), dm_frac=-0.05, h_loc_meV=8.0)
+    signed_dm_rows = []
+    for dM_v in (-144.0, -64.0, -16.0, 0.0, +16.0, +64.0, +144.0):
+        kx_dp, kd_dp, mg_dp, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 22.0, mat_nco, 1e-3, 3, 3, dM_v, Nw=100, N_th=8, N_phi=16)
+        kx_dm, kd_dm, mg_dm, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z_negD, 22.0, mat_nco, 1e-3, 3, 3, dM_v, Nw=100, N_th=8, N_phi=16)
+        print(f"    dM={dM_v:+6.1f} amu/cell: D0=+0.05 -> {kd_dp[(0,1)]*1e3:+8.3f} mW/Km | D0=-0.05 -> {kd_dm[(0,1)]*1e3:+8.3f} mW/Km")
+        signed_dm_rows.append({"dM_uc_amu": dM_v, "kxx_Dpos": kx_dp, "kxy_Dpos_mW": kd_dp[(0, 1)] * 1e3,
+                               "kxx_Dneg": kx_dm, "kxy_Dneg_mW": kd_dm[(0, 1)] * 1e3})
+
+    print("  [Single Central-Cell Mass Defect in 3x3 Spin Patch (Stiff Iso NCO 22K, f=1e-3, D0=+0.05)]:")
+    single_center_rows = []
+    for dM_c in (-144.0, -64.0, -16.0, +16.0, +64.0, +81.0, +144.0):
+        kx_sc, kd_sc, mg_sc, _, _ = compute_explicit_multicell_tmatrix(
+            cl_dm_z, 22.0, mat_nco, 1e-3, 3, 3, dM_c, Nw=100, N_th=8, N_phi=16, mass_sites="center")
+        print(f"    Center-only dM={dM_c:+6.1f} amu (total patch dM={dM_c:+6.1f}): kxx={kx_sc:5.2f} | kxy={kd_sc[(0,1)]*1e3:+7.3f} mW/Km")
+        single_center_rows.append({"dM_center_amu": dM_c, "kxx": kx_sc, "kxy_mW": kd_sc[(0, 1)] * 1e3, "min_raw_g": mg_sc})
+
+    print("  [32-Domain Crystal Average for Mass-Removing Vacancies & Reversed D0 (Stiff Iso 3x3 NCO 22K)]:")
+    d4h_vac_rows = []
+    for dM_vac, dmf_vac in [(-16.0, +0.05), (-64.0, +0.05), (-144.0, +0.05), (-144.0, -0.05)]:
+        xy_v, yz_v = [], []
+        for sgn_h in (1.0, -1.0):
+            for R in Rs:
+                czv = build_dm_locked_cluster([0, 0, 15.0], R, dm_frac=dmf_vac, h_loc_meV=sgn_h * 8.0)
+                cxv = build_dm_locked_cluster([15.0, 0, 0.0], R, dm_frac=dmf_vac, h_loc_meV=sgn_h * 8.0)
+                _, dzv, _, _, _ = compute_explicit_multicell_tmatrix(czv, 22.0, mat_nco, 1e-3, 3, 3, dM_vac, pairs_mn=((0, 1),), Nw=60, N_th=6, N_phi=12, R_op=R)
+                _, dxv, _, _, _ = compute_explicit_multicell_tmatrix(cxv, 22.0, mat_nco, 1e-3, 3, 3, dM_vac, pairs_mn=((1, 2),), Nw=60, N_th=6, N_phi=12, R_op=R)
+                xy_v.append(dzv[(0, 1)] * 1e3); yz_v.append(dxv[(1, 2)] * 1e3)
+        n_pos_xy = int(sum(1 for v in xy_v if v > 0.0)); n_neg_xy = int(sum(1 for v in xy_v if v < 0.0))
+        n_pos_yz = int(sum(1 for v in yz_v if v > 0.0)); n_neg_yz = int(sum(1 for v in yz_v if v < 0.0))
+        print(f"    dM={dM_vac:+6.1f}, D0={dmf_vac:+.2f}: <kxy>={np.mean(xy_v):+7.3f} +/- {np.std(xy_v):.2f} (pos={n_pos_xy}/32, neg={n_neg_xy}/32) | <kyz>={np.mean(yz_v):+7.3f} +/- {np.std(yz_v):.2f} (pos={n_pos_yz}/32, neg={n_neg_yz}/32)")
+        d4h_vac_rows.append({"dM_uc_amu": dM_vac, "dm_frac": dmf_vac,
+                             "kxy_mean_mW": float(np.mean(xy_v)), "kxy_std_mW": float(np.std(xy_v)), "kxy_pos_count": n_pos_xy, "kxy_neg_count": n_neg_xy,
+                             "kyz_mean_mW": float(np.mean(yz_v)), "kyz_std_mW": float(np.std(yz_v)), "kyz_pos_count": n_pos_yz, "kyz_neg_count": n_neg_yz})
 
     # 6d. Pure broken-inversion elastic stiffness contrast (delta_M = 0, displaced structural bonds dK != 0)
     print("  [Pure Broken-Inversion Force-Constant Contrast (delta_M=0, displaced structural bonds, 3x3, f=1e-3)]:")
@@ -2124,6 +2284,41 @@ def main():
             kx_dk, kh_dk, mg_dk, _ = compute_displaced_dK_tmatrix(cl_dm_z, 22.0, m_use, 1e-3, 3, 3, delta_K_Nm=dK_v, Nw=100, N_th=8, N_phi=16)
             print(f"    {m_lbl:9s} 3x3 dM=0 dK={dK_v:+6.1f} N/m: kxx={kx_dk:5.2f} | kxy={kh_dk*1e3:+7.3f} mW/Km | min_g={mg_dk:.1e}")
             displaced_dK_rows.append({"model": m_lbl, "dK_Nm": dK_v, "kxx": kx_dk, "kxy_mW": kh_dk * 1e3, "min_raw_g": mg_dk})
+
+    # 6d-2. Combined real-vacancy check (mass removal dM < 0 + displaced bond softening dK < 0 simultaneously) & intra-cell site position check
+    print("  [Combined Real-Vacancy Competition (dM < 0 + displaced dK < 0) — Soft NCO 3x3 (f=1e-3, D0=+0.05)]:")
+    combined_vac_dK_rows = []
+    for dM_cv, dK_cv in [(-16.0, 0.0), (0.0, -50.0), (-16.0, -50.0), (-16.0, -100.0), (-64.0, -50.0), (-64.0, -100.0)]:
+        kx_cv, kh_cv, mg_cv, _ = compute_displaced_dK_tmatrix(cl_dm_z, 22.0, mat_nco_soft, 1e-3, 3, 3, delta_K_Nm=dK_cv, Nw=100, N_th=8, N_phi=16, delta_M_uc_amu=dM_cv)
+        print(f"    Soft NCO 3x3 dM={dM_cv:+5.0f} amu, displaced dK={dK_cv:+6.0f} N/m: kxx={kx_cv:5.2f} | kxy={kh_cv*1e3:+7.3f} mW/Km | min_g={mg_cv:.1e}")
+        combined_vac_dK_rows.append({"dM_uc_amu": dM_cv, "dK_Nm": dK_cv, "kxx": kx_cv, "kxy_mW": kh_cv * 1e3, "min_raw_g": mg_cv})
+
+    print("  [Intra-Cell Mass-Site Position Sensitivity (Stiff Iso 3x3 NCO 22K, f=1e-3, D0=+0.05)]:")
+    a_lat = 3.80e-10
+    intracell_site_rows = []
+    for s_lbl, r_site in [
+        ("Trimer centroid (baseline)", np.mean(cl_dm_z["pos"], axis=0)),
+        ("Cu site (0, 0, 0)",          np.array([0.0, 0.0, 0.0])),
+        ("Planar O (0.5, 0, 0)a",      np.array([0.5 * a_lat, 0.0, 0.0])),
+        ("Planar O (0, 0.5, 0)a",      np.array([0.0, 0.5 * a_lat, 0.0])),
+        ("Apical O_i (0.5,0.5,+0.5)a", np.array([0.5 * a_lat, 0.5 * a_lat, +0.5 * a_lat])),
+        ("Apical O_i (0.5,0.5,-0.5)a", np.array([0.5 * a_lat, 0.5 * a_lat, -0.5 * a_lat])),
+        ("Rare-earth (0.5,0.5,+1.2)a", np.array([0.5 * a_lat, 0.5 * a_lat, +1.2 * a_lat])),
+    ]:
+        _, kd16, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 22.0, mat_nco, 1e-3, 3, 3, +16.0, Nw=100, N_th=8, N_phi=16, r_def0_override=r_site)
+        _, kd144, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 22.0, mat_nco, 1e-3, 3, 3, +144.0, Nw=100, N_th=8, N_phi=16, r_def0_override=r_site)
+        print(f"    {s_lbl:30s}: dM=+16 -> {kd16[(0,1)]*1e3:+7.3f} | dM=+144 -> {kd144[(0,1)]*1e3:+8.3f} mW/Km")
+        intracell_site_rows.append({"site": s_lbl, "kxy_p16_mW": kd16[(0, 1)] * 1e3, "kxy_p144_mW": kd144[(0, 1)] * 1e3})
+
+    print("  [SCOC 25K Signed Mass-Contrast Audit (including Sr-scale +/-88 amu, Stiff & Soft, 3x3, f=1e-3, D0=+0.05)]:")
+    mat_scoc_soft = _reanchor_soft(mat_scoc, 25.0, 8.2)
+    scoc_signed_rows = []
+    for dM_sc in (-144.0, -88.0, -64.0, -16.0, +16.0, +64.0, +88.0, +144.0):
+        kx_st, kd_st, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 25.0, mat_scoc, 1e-3, 3, 3, dM_sc, Nw=100, N_th=8, N_phi=16)
+        kx_sf, kd_sf, _, _, _ = compute_explicit_multicell_tmatrix(cl_dm_z, 25.0, mat_scoc_soft, 1e-3, 3, 3, dM_sc, Nw=100, N_th=8, N_phi=16)
+        print(f"    SCOC 3x3 dM={dM_sc:+6.0f} amu: stiff={kd_st[(0,1)]*1e3:+7.3f} (kxx={kx_st:.2f}) | soft={kd_sf[(0,1)]*1e3:+7.3f} (kxx={kx_sf:.2f}) mW/Km")
+        scoc_signed_rows.append({"dM_uc_amu": dM_sc, "stiff_kxx": kx_st, "stiff_kxy_mW": kd_st[(0, 1)] * 1e3,
+                                 "soft_kxx": kx_sf, "soft_kxy_mW": kd_sf[(0, 1)] * 1e3})
 
     # 6e. Spin-resonance broadening (Korringa/Kondo) sweep (gamma_int = 5 -> 300 K) on explicit 3x3
     print("  [Spin-Resonance Broadening (Korringa/Kondo) Sweep — Explicit 3x3 (dM=144, f=1e-3)]:")
@@ -2230,6 +2425,14 @@ def main():
                                    "consistent_iso_ceil_LCO_20K_mW": ceil_lco_soft,
                                    "consistent_iso_ceil_NCO_22K_mW": ceil_nco_soft,
                                    "rows": soft_sound_table},
+        "signed_mass_and_dm_audit": {
+            "stiff_iso_3x3_NCO_D0_pos_vs_neg": signed_dm_rows,
+            "single_central_cell_mass_in_3x3_NCO": single_center_rows,
+            "d4h_32domain_vacancies_and_negD": d4h_vac_rows,
+            "combined_vacancy_dM_displaced_dK_soft_NCO": combined_vac_dK_rows,
+            "intracell_mass_site_sensitivity_NCO": intracell_site_rows,
+            "scoc_25K_signed_stiff_and_soft": scoc_signed_rows,
+        },
         "displaced_dK_zero_mass": {"opt_err": opt_dK, "rows": displaced_dK_rows},
         "korringa_broadening_sweep": korringa_rows,
         "d4h_32domain_average": d4h_tm,

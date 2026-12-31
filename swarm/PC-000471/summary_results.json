@@ -510,6 +510,178 @@
       "ceil_SCOC_25K_mW": 55.2546236201596,
       "ceil_SCOC_25K_modelA_mW": 19.70920375236222
     },
+    "realistic_isotropic_ceilings": [
+      {
+        "label": "LCO Soft Isotropic (5850, 3050)",
+        "T_K": 20.0,
+        "cL_m_s": 5850.0,
+        "cT_m_s": 3050.0,
+        "cD_m_s": 3412.604897551909,
+        "iso_ceil_mW": 49.623605296366826,
+        "iso_ceil_modelA_mW": 17.25195652881503,
+        "c4h_kres_ceiling_mW": 47.44929729191777,
+        "trimer_15T": {
+          "kxx_sc_1pct": 3.2883627682010506,
+          "kxy_pert_1pct_mW": 24.44628209589272,
+          "kxy_sc_1pct_mW": 3.3551075457381954,
+          "kxy_sat_kres_mW": 6.480794265712404,
+          "kxy_sat_br_mW": 6.219833963364487
+        },
+        "trimer_12T": {
+          "kxx_sc_1pct": 3.384567454899525,
+          "kxy_pert_1pct_mW": 19.443419687988442,
+          "kxy_sc_1pct_mW": 2.676335988044434,
+          "kxy_sat_kres_mW": 5.209761572016422,
+          "kxy_sat_br_mW": 4.974441661945584
+        }
+      },
+      {
+        "label": "LCO VRH Isotropic (Sarrao 1994 RUS)",
+        "T_K": 20.0,
+        "cL_m_s": 5689.270461422293,
+        "cT_m_s": 3090.7222417833377,
+        "cD_m_s": 3448.2108229515393,
+        "iso_ceil_mW": 49.45963074461324,
+        "iso_ceil_modelA_mW": 17.26957505942446,
+        "c4h_kres_ceiling_mW": 47.31396894664278,
+        "trimer_15T": {
+          "kxx_sc_1pct": 3.305778341511614,
+          "kxy_pert_1pct_mW": 23.91702304333097,
+          "kxy_sc_1pct_mW": 3.324483136285511,
+          "kxy_sat_kres_mW": 6.446145031311198,
+          "kxy_sat_br_mW": 6.199600088637428
+        },
+        "trimer_12T": {
+          "kxx_sc_1pct": 3.4022078153849002,
+          "kxy_pert_1pct_mW": 19.022472001863434,
+          "kxy_sc_1pct_mW": 2.65120967135779,
+          "kxy_sat_kres_mW": 5.181127652768004,
+          "kxy_sat_br_mW": 4.958256312451468
+        }
+      },
+      {
+        "label": "LCO VRH Isotropic (DFT I4/mmm)",
+        "T_K": 20.0,
+        "cL_m_s": 5665.391261535733,
+        "cT_m_s": 3005.9376706755684,
+        "cD_m_s": 3359.311685232442,
+        "iso_ceil_mW": 50.56298405136269,
+        "iso_ceil_modelA_mW": 17.6108304251394,
+        "c4h_kres_ceiling_mW": 48.356803404833336,
+        "trimer_15T": {
+          "kxx_sc_1pct": 3.261804566464719,
+          "kxy_pert_1pct_mW": 25.214363357853387,
+          "kxy_sc_1pct_mW": 3.42443275532911,
+          "kxy_sat_kres_mW": 6.587625206282226,
+          "kxy_sat_br_mW": 6.339174256272034
+        },
+        "trimer_12T": {
+          "kxx_sc_1pct": 3.3578128289684672,
+          "kxy_pert_1pct_mW": 20.05431529461691,
+          "kxy_sc_1pct_mW": 2.7312904917006073,
+          "kxy_sat_kres_mW": 5.294715360700382,
+          "kxy_sat_br_mW": 5.06982879254885
+        }
+      },
+      {
+        "label": "NCO Soft Isotropic (5850, 3050)",
+        "T_K": 22.0,
+        "cL_m_s": 5850.0,
+        "cT_m_s": 3050.0,
+        "cD_m_s": 3412.604897551909,
+        "iso_ceil_mW": 60.04456240860387,
+        "iso_ceil_modelA_mW": 20.87486739986619,
+        "c4h_kres_ceiling_mW": 57.4136497232205,
+        "trimer_15T": {
+          "kxx_sc_1pct": 7.427195585944241,
+          "kxy_pert_1pct_mW": 99.550688609733,
+          "kxy_sc_1pct_mW": 4.971910173717787,
+          "kxy_sat_kres_mW": 7.018213278153313,
+          "kxy_sat_br_mW": 6.811957339476412
+        }
+      },
+      {
+        "label": "NCO VRH Isotropic (DFT I4/mmm)",
+        "T_K": 22.0,
+        "cL_m_s": 5719.424307087017,
+        "cT_m_s": 3052.2477885825665,
+        "cD_m_s": 3409.6810274497334,
+        "iso_ceil_mW": 60.33752309893979,
+        "iso_ceil_modelA_mW": 21.028084240146544,
+        "c4h_kres_ceiling_mW": 57.70854679143916,
+        "trimer_15T": {
+          "kxx_sc_1pct": 7.404223745950232,
+          "kxy_pert_1pct_mW": 99.65135129766554,
+          "kxy_sc_1pct_mW": 5.0133661563924985,
+          "kxy_sat_kres_mW": 7.073618645440099,
+          "kxy_sat_br_mW": 6.847026191024417
+        }
+      },
+      {
+        "label": "SCOC Soft Isotropic (5850, 3050)",
+        "T_K": 25.0,
+        "cL_m_s": 5850.0,
+        "cT_m_s": 3050.0,
+        "cD_m_s": 3412.604897551909,
+        "iso_ceil_mW": 77.53688327557319,
+        "iso_ceil_modelA_mW": 26.956182076273492,
+        "c4h_kres_ceiling_mW": 74.13952701862152
+      }
+    ],
+    "lco_critical_cT": [
+      {
+        "cL_m_s": 5500.0,
+        "cT_crit_38p6_12T_m_s": 4430.193364694757,
+        "cT_crit_48p25_15T_m_s": 3231.7752860448186
+      },
+      {
+        "cL_m_s": 5850.0,
+        "cT_crit_38p6_12T_m_s": 4305.694153791517,
+        "cT_crit_48p25_15T_m_s": 3165.015078515733
+      },
+      {
+        "cL_m_s": 6200.0,
+        "cT_crit_38p6_12T_m_s": 4200.965850467732,
+        "cT_crit_48p25_15T_m_s": 3108.05942539409
+      },
+      {
+        "cL_m_s": 7100.0,
+        "cT_crit_38p6_12T_m_s": 3995.083673192512,
+        "cT_crit_48p25_15T_m_s": 2993.9104945678505
+      }
+    ],
+    "nco_critical_cT": [
+      {
+        "cL_m_s": 5500.0,
+        "cT_crit_212p5_15T_m_s": 707.0996820447301
+      },
+      {
+        "cL_m_s": 5850.0,
+        "cT_crit_212p5_15T_m_s": 703.8513357602918
+      },
+      {
+        "cL_m_s": 7100.0,
+        "cT_crit_212p5_15T_m_s": 695.0180140277013
+      }
+    ],
+    "lco_bmab_stiffened_stress_test": {
+      "c_inv_avg_m_s": [
+        3139.3373309665594,
+        3448.399418403712,
+        5856.080021964839
+      ],
+      "c_debye_m_s": 3643.871602640798,
+      "branches_asym_mW": [
+        18.989815447079838,
+        22.091606928150863,
+        11.905524526423182
+      ],
+      "per_branch_asym_mW": 52.98694690165388,
+      "per_branch_sym_mW": 50.61181095280678,
+      "tpool_plus_L_asym_mW": 50.58451187301217,
+      "tpool_plus_L_sym_mW": 50.58260753856804,
+      "label": "LCO Low-T Orthorhombic Bmab (C66=95, +/-5% ortho)"
+    },
     "anisotropic_ceilings": [
       {
         "c_inv_avg_m_s": [
@@ -1272,7 +1444,7 @@
     },
     "explicit_multicell_sensitivity": [
       {
-        "desc": "Explicit 1x1 O defect (dM=16, f=1e-3)",
+        "desc": "Explicit 1x1 (assumed +16 amu/cell, f=1e-3)",
         "Lx": 1,
         "Ly": 1,
         "N_cell": 1,
@@ -1287,7 +1459,7 @@
         "min_raw_g": 7560.580251260443
       },
       {
-        "desc": "Explicit 1x1 Cu/4O defect (dM=64, f=1e-3)",
+        "desc": "Explicit 1x1 (assumed +64 amu/cell, f=1e-3)",
         "Lx": 1,
         "Ly": 1,
         "N_cell": 1,
@@ -1302,7 +1474,7 @@
         "min_raw_g": 7560.581159875587
       },
       {
-        "desc": "Explicit 1x1 Nd defect (dM=144, f=1e-3)",
+        "desc": "Explicit 1x1 (assumed +144 amu/cell, f=1e-3)",
         "Lx": 1,
         "Ly": 1,
         "N_cell": 1,
@@ -1317,7 +1489,7 @@
         "min_raw_g": 7560.585097207924
       },
       {
-        "desc": "Explicit 2x2 O defect (dM=16, f=1e-3)",
+        "desc": "Explicit 2x2 (assumed +16 amu/cell, f=1e-3)",
         "Lx": 2,
         "Ly": 2,
         "N_cell": 4,
@@ -1332,7 +1504,7 @@
         "min_raw_g": 7560.584097358698
       },
       {
-        "desc": "Explicit 2x2 Cu/4O defect (dM=64, f=1e-3)",
+        "desc": "Explicit 2x2 (assumed +64 amu/cell, f=1e-3)",
         "Lx": 2,
         "Ly": 2,
         "N_cell": 4,
@@ -1347,7 +1519,7 @@
         "min_raw_g": 7560.587731816775
       },
       {
-        "desc": "Explicit 2x2 Nd defect (dM=144, f=1e-3)",
+        "desc": "Explicit 2x2 (assumed +144 amu/cell, f=1e-3)",
         "Lx": 2,
         "Ly": 2,
         "N_cell": 4,
@@ -1362,7 +1534,52 @@
         "min_raw_g": 7560.603481129524
       },
       {
-        "desc": "Explicit 3x3 O defect (dM=16, f=1e-3)",
+        "desc": "Explicit 3x3 (O vacancy -16 amu/cell, f=1e-3)",
+        "Lx": 3,
+        "Ly": 3,
+        "N_cell": 9,
+        "dM_uc_amu": -16.0,
+        "dM_tot_amu": -144.0,
+        "dK_Nm": 0.0,
+        "f_area": 0.001,
+        "spin_mode": "independent_cells",
+        "kxx_SC": 29.533860083755705,
+        "kxy_mW": 2.776996852211673,
+        "hall_pct": 0.009402756173207051,
+        "min_raw_g": 7560.59050749262
+      },
+      {
+        "desc": "Explicit 3x3 (Cu vacancy -64 amu/cell, f=1e-3)",
+        "Lx": 3,
+        "Ly": 3,
+        "N_cell": 9,
+        "dM_uc_amu": -64.0,
+        "dM_tot_amu": -576.0,
+        "dK_Nm": 0.0,
+        "f_area": 0.001,
+        "spin_mode": "independent_cells",
+        "kxx_SC": 29.287286077150945,
+        "kxy_mW": 10.78735668097388,
+        "hall_pct": 0.03683289961574777,
+        "min_raw_g": 7560.598684988206
+      },
+      {
+        "desc": "Explicit 3x3 (Nd vacancy -144 amu/cell, f=1e-3)",
+        "Lx": 3,
+        "Ly": 3,
+        "N_cell": 9,
+        "dM_uc_amu": -144.0,
+        "dM_tot_amu": -1296.0,
+        "dK_Nm": 0.0,
+        "f_area": 0.001,
+        "spin_mode": "independent_cells",
+        "kxx_SC": 28.269719436926867,
+        "kxy_mW": 21.724321854124945,
+        "hall_pct": 0.07684661286644358,
+        "min_raw_g": 7560.634120836728
+      },
+      {
+        "desc": "Explicit 3x3 (assumed +16 amu/cell, f=1e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1377,7 +1594,7 @@
         "min_raw_g": 7560.590507501204
       },
       {
-        "desc": "Explicit 3x3 O + dK=+50 N/m (dM=16, f=1e-3)",
+        "desc": "Explicit 3x3 (+16 amu + dK=+50 N/m, f=1e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1392,7 +1609,7 @@
         "min_raw_g": 7560.587813903861
       },
       {
-        "desc": "Explicit 3x3 O + dK=-50 N/m (dM=16, f=1e-3)",
+        "desc": "Explicit 3x3 (+16 amu + dK=-50 N/m, f=1e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1407,7 +1624,7 @@
         "min_raw_g": 7560.600621235121
       },
       {
-        "desc": "Explicit 3x3 Cu/4O defect (dM=64, f=1e-3)",
+        "desc": "Explicit 3x3 (assumed +64 amu/cell, f=1e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1422,7 +1639,7 @@
         "min_raw_g": 7560.598685022535
       },
       {
-        "desc": "Explicit 3x3 Nd defect (dM=144, f=1e-4)",
+        "desc": "Explicit 3x3 (assumed +144 amu/cell, f=1e-4)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1437,7 +1654,7 @@
         "min_raw_g": 756.0634120913971
       },
       {
-        "desc": "Explicit 3x3 Nd defect (dM=144, f=3e-4)",
+        "desc": "Explicit 3x3 (assumed +144 amu/cell, f=3e-4)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1452,7 +1669,7 @@
         "min_raw_g": 2268.1902362741907
       },
       {
-        "desc": "Explicit 3x3 Nd defect (dM=144, f=1e-3)",
+        "desc": "Explicit 3x3 (assumed +144 amu/cell, f=1e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1467,7 +1684,7 @@
         "min_raw_g": 7560.634120913971
       },
       {
-        "desc": "Explicit 3x3 Nd defect (dM=144, f=3e-3)",
+        "desc": "Explicit 3x3 (assumed +144 amu/cell, f=3e-3)",
         "Lx": 3,
         "Ly": 3,
         "N_cell": 9,
@@ -1482,7 +1699,7 @@
         "min_raw_g": 22681.902362741916
       },
       {
-        "desc": "Explicit 4x4 O defect (96x96, dM=16, f=1e-3)",
+        "desc": "Explicit 4x4 (96x96, assumed +16 amu, f=1e-3)",
         "Lx": 4,
         "Ly": 4,
         "N_cell": 16,
@@ -1497,7 +1714,7 @@
         "min_raw_g": 7560.59948165606
       },
       {
-        "desc": "Explicit 4x4 Nd defect (96x96, dM=144,f=1e-3)",
+        "desc": "Explicit 4x4 (96x96, assumed +144 amu, f=1e-3)",
         "Lx": 4,
         "Ly": 4,
         "N_cell": 16,
@@ -1512,7 +1729,7 @@
         "min_raw_g": 7560.677016433907
       },
       {
-        "desc": "Collective 5x5 O defect (dM=16, f=1e-3)",
+        "desc": "Collective 5x5 (assumed +16 amu/cell, f=1e-3)",
         "Lx": 5,
         "Ly": 5,
         "N_cell": 25,
@@ -1527,7 +1744,7 @@
         "min_raw_g": 7560.584228969155
       },
       {
-        "desc": "Collective 5x5 Cu/4O defect (dM=64, f=1e-3)",
+        "desc": "Collective 5x5 (assumed +64 amu/cell, f=1e-3)",
         "Lx": 5,
         "Ly": 5,
         "N_cell": 25,
@@ -1542,7 +1759,7 @@
         "min_raw_g": 7560.606944114402
       },
       {
-        "desc": "Collective 5x5 Nd defect (dM=144, f=1e-3)",
+        "desc": "Collective 5x5 (assumed +144 amu/cell, f=1e-3)",
         "Lx": 5,
         "Ly": 5,
         "N_cell": 25,
@@ -1731,6 +1948,346 @@
           "kxx": 7.9495851326878935,
           "kxy_mW": -8.105779566180004,
           "min_raw_g": 12409.145378241068
+        },
+        {
+          "compound": "Nd2CuO4",
+          "T_K": 22.0,
+          "L": 3,
+          "dM_uc_amu": -16.0,
+          "kxx": 24.028320931208125,
+          "kxy_mW": 4.670099921534442,
+          "min_raw_g": 11136.917686016568
+        },
+        {
+          "compound": "Nd2CuO4",
+          "T_K": 22.0,
+          "L": 3,
+          "dM_uc_amu": -64.0,
+          "kxx": 23.785086887323306,
+          "kxy_mW": 18.4436129915953,
+          "min_raw_g": 11136.944896039351
+        },
+        {
+          "compound": "Nd2CuO4",
+          "T_K": 22.0,
+          "L": 3,
+          "dM_uc_amu": -144.0,
+          "kxx": 22.750625887063013,
+          "kxy_mW": 35.69349671990208,
+          "min_raw_g": 11137.062806532294
+        },
+        {
+          "compound": "La2CuO4",
+          "T_K": 20.0,
+          "L": 3,
+          "dM_uc_amu": -16.0,
+          "kxx": 8.11350281872218,
+          "kxy_mW": 0.8857374365544701,
+          "min_raw_g": 12408.987551286507
+        },
+        {
+          "compound": "La2CuO4",
+          "T_K": 20.0,
+          "L": 3,
+          "dM_uc_amu": -64.0,
+          "kxx": 8.08632444510081,
+          "kxy_mW": 3.5037275688300675,
+          "min_raw_g": 12409.017143567062
+        },
+        {
+          "compound": "La2CuO4",
+          "T_K": 20.0,
+          "L": 3,
+          "dM_uc_amu": -144.0,
+          "kxx": 7.965855119935406,
+          "kxy_mW": 7.4001712009964065,
+          "min_raw_g": 12409.145377231496
+        }
+      ]
+    },
+    "signed_mass_and_dm_audit": {
+      "stiff_iso_3x3_NCO_D0_pos_vs_neg": [
+        {
+          "dM_uc_amu": -144.0,
+          "kxx_Dpos": 28.269719436926867,
+          "kxy_Dpos_mW": 21.724321854124945,
+          "kxx_Dneg": 32.57857731754649,
+          "kxy_Dneg_mW": -26.48915480083045
+        },
+        {
+          "dM_uc_amu": -64.0,
+          "kxx_Dpos": 29.287286077150945,
+          "kxy_Dpos_mW": 10.78735668097388,
+          "kxx_Dneg": 34.08856668565477,
+          "kxy_Dneg_mW": -13.305799971623609
+        },
+        {
+          "dM_uc_amu": -16.0,
+          "kxx_Dpos": 29.533860083755705,
+          "kxy_Dpos_mW": 2.776996852211673,
+          "kxx_Dneg": 34.454125318965424,
+          "kxy_Dneg_mW": -3.4382811491101926
+        },
+        {
+          "dM_uc_amu": 0.0,
+          "kxx_Dpos": 29.547599037789137,
+          "kxy_Dpos_mW": -0.01922994614205971,
+          "kxx_Dneg": 34.47363004659822,
+          "kxy_Dneg_mW": 0.022054554333574755
+        },
+        {
+          "dM_uc_amu": 16.0,
+          "kxx_Dpos": 29.526492737589702,
+          "kxy_Dpos_mW": -2.8374576503256757,
+          "kxx_Dneg": 34.44100105212886,
+          "kxy_Dneg_mW": 3.5121648046355975
+        },
+        {
+          "dM_uc_amu": 64.0,
+          "kxx_Dpos": 29.25878205023727,
+          "kxy_Dpos_mW": -11.16725377098608,
+          "kxx_Dneg": 34.03783949623635,
+          "kxy_Dneg_mW": 13.811605956467146
+        },
+        {
+          "dM_uc_amu": 144.0,
+          "kxx_Dpos": 28.213730579005784,
+          "kxy_Dpos_mW": -23.28750791048247,
+          "kxx_Dneg": 32.47942401815828,
+          "kxy_Dneg_mW": 28.587515071593625
+        }
+      ],
+      "single_central_cell_mass_in_3x3_NCO": [
+        {
+          "dM_center_amu": -144.0,
+          "kxx": 29.526185137289914,
+          "kxy_mW": 3.2289145866361326,
+          "min_raw_g": 7560.590507496661
+        },
+        {
+          "dM_center_amu": -64.0,
+          "kxx": 29.544031351107126,
+          "kxy_mW": 1.4343339458059428,
+          "min_raw_g": 7560.590070016465
+        },
+        {
+          "dM_center_amu": -16.0,
+          "kxx": 29.547601860505612,
+          "kxy_mW": 0.3453987253698159,
+          "min_raw_g": 7560.589969059931
+        },
+        {
+          "dM_center_amu": 16.0,
+          "kxx": 29.546999553361676,
+          "kxy_mW": -0.3845745152928565,
+          "min_raw_g": 7560.589969060401
+        },
+        {
+          "dM_center_amu": 64.0,
+          "kxx": 29.54162419940053,
+          "kxy_mW": -1.4842340089511896,
+          "min_raw_g": 7560.590070018347
+        },
+        {
+          "dM_center_amu": 81.0,
+          "kxx": 29.53843604240941,
+          "kxy_mW": -1.8747537099415963,
+          "min_raw_g": 7560.590134825784
+        },
+        {
+          "dM_center_amu": 144.0,
+          "kxx": 29.520790197533813,
+          "kxy_mW": -3.324983940603823,
+          "min_raw_g": 7560.590507500899
+        }
+      ],
+      "d4h_32domain_vacancies_and_negD": [
+        {
+          "dM_uc_amu": -16.0,
+          "dm_frac": 0.05,
+          "kxy_mean_mW": 2.5041465662363604,
+          "kxy_std_mW": 0.6812494246865142,
+          "kxy_pos_count": 32,
+          "kxy_neg_count": 0,
+          "kyz_mean_mW": 1.3076678812636382,
+          "kyz_std_mW": 0.8771937708159157,
+          "kyz_pos_count": 32,
+          "kyz_neg_count": 0
+        },
+        {
+          "dM_uc_amu": -64.0,
+          "dm_frac": 0.05,
+          "kxy_mean_mW": 9.605268078748946,
+          "kxy_std_mW": 2.72253068915575,
+          "kxy_pos_count": 32,
+          "kxy_neg_count": 0,
+          "kyz_mean_mW": 4.997709329479132,
+          "kyz_std_mW": 3.5276071777922478,
+          "kyz_pos_count": 32,
+          "kyz_neg_count": 0
+        },
+        {
+          "dM_uc_amu": -144.0,
+          "dm_frac": 0.05,
+          "kxy_mean_mW": 19.049776028616044,
+          "kxy_std_mW": 5.554442995344067,
+          "kxy_pos_count": 32,
+          "kxy_neg_count": 0,
+          "kyz_mean_mW": 9.79912836589002,
+          "kyz_std_mW": 7.228982165222188,
+          "kyz_pos_count": 32,
+          "kyz_neg_count": 0
+        },
+        {
+          "dM_uc_amu": -144.0,
+          "dm_frac": -0.05,
+          "kxy_mean_mW": -18.962522170628734,
+          "kxy_std_mW": 5.566586294625288,
+          "kxy_pos_count": 0,
+          "kxy_neg_count": 32,
+          "kyz_mean_mW": -9.838509856661194,
+          "kyz_std_mW": 7.1470376717438295,
+          "kyz_pos_count": 0,
+          "kyz_neg_count": 32
+        }
+      ],
+      "combined_vacancy_dM_displaced_dK_soft_NCO": [
+        {
+          "dM_uc_amu": -16.0,
+          "dK_Nm": 0.0,
+          "kxx": 24.028321024435968,
+          "kxy_mW": 4.670099568102135,
+          "min_raw_g": 812.4395614092089
+        },
+        {
+          "dM_uc_amu": 0.0,
+          "dK_Nm": -50.0,
+          "kxx": 23.296091050977658,
+          "kxy_mW": -2.2177686436705586,
+          "min_raw_g": 812.4399884746015
+        },
+        {
+          "dM_uc_amu": -16.0,
+          "dK_Nm": -50.0,
+          "kxx": 23.321224997379307,
+          "kxy_mW": 2.2018585265307777,
+          "min_raw_g": 812.4399981298047
+        },
+        {
+          "dM_uc_amu": -16.0,
+          "dK_Nm": -100.0,
+          "kxx": 21.745527636985127,
+          "kxy_mW": 0.27812324408357286,
+          "min_raw_g": 812.4408049390469
+        },
+        {
+          "dM_uc_amu": -64.0,
+          "dK_Nm": -50.0,
+          "kxx": 23.187685832890494,
+          "kxy_mW": 14.753614601724374,
+          "min_raw_g": 812.440142958239
+        },
+        {
+          "dM_uc_amu": -64.0,
+          "dK_Nm": -100.0,
+          "kxx": 21.69360438432184,
+          "kxy_mW": 10.465715770344755,
+          "min_raw_g": 812.4409497674426
+        }
+      ],
+      "intracell_mass_site_sensitivity_NCO": [
+        {
+          "site": "Trimer centroid (baseline)",
+          "kxy_p16_mW": -2.8374576503256757,
+          "kxy_p144_mW": -23.28750791048247
+        },
+        {
+          "site": "Cu site (0, 0, 0)",
+          "kxy_p16_mW": -2.7459036298925916,
+          "kxy_p144_mW": -22.54157250256172
+        },
+        {
+          "site": "Planar O (0.5, 0, 0)a",
+          "kxy_p16_mW": -2.7439668964611403,
+          "kxy_p144_mW": -22.52801769690105
+        },
+        {
+          "site": "Planar O (0, 0.5, 0)a",
+          "kxy_p16_mW": -2.814104616438002,
+          "kxy_p144_mW": -23.0978311767939
+        },
+        {
+          "site": "Apical O_i (0.5,0.5,+0.5)a",
+          "kxy_p16_mW": -2.8116462936152025,
+          "kxy_p144_mW": -23.077249566698697
+        },
+        {
+          "site": "Apical O_i (0.5,0.5,-0.5)a",
+          "kxy_p16_mW": -2.7352624218533443,
+          "kxy_p144_mW": -22.459918006295062
+        },
+        {
+          "site": "Rare-earth (0.5,0.5,+1.2)a",
+          "kxy_p16_mW": -2.6621634263150757,
+          "kxy_p144_mW": -21.8613945498277
+        }
+      ],
+      "scoc_25K_signed_stiff_and_soft": [
+        {
+          "dM_uc_amu": -144.0,
+          "stiff_kxx": 6.657109923254254,
+          "stiff_kxy_mW": 4.3897560775232325,
+          "soft_kxx": 6.189565618941422,
+          "soft_kxy_mW": 8.306584159732232
+        },
+        {
+          "dM_uc_amu": -88.0,
+          "stiff_kxx": 6.812778950897436,
+          "stiff_kxy_mW": 2.920343295515934,
+          "soft_kxx": 6.373284624873457,
+          "soft_kxy_mW": 5.764820304813796
+        },
+        {
+          "dM_uc_amu": -64.0,
+          "stiff_kxx": 6.859026561732938,
+          "stiff_kxy_mW": 2.1850193124820274,
+          "soft_kxx": 6.429510637294316,
+          "soft_kxy_mW": 4.378176710406092
+        },
+        {
+          "dM_uc_amu": -16.0,
+          "stiff_kxx": 6.907986393190491,
+          "stiff_kxy_mW": 0.5654224797715646,
+          "soft_kxx": 6.487546025919347,
+          "soft_kxy_mW": 1.1319320295762048
+        },
+        {
+          "dM_uc_amu": 16.0,
+          "stiff_kxx": 6.906133479373148,
+          "stiff_kxy_mW": -0.5844173028320386,
+          "soft_kxx": 6.48108800723294,
+          "soft_kxy_mW": -1.2795307896073043
+        },
+        {
+          "dM_uc_amu": 64.0,
+          "stiff_kxx": 6.851907430955169,
+          "stiff_kxy_mW": -2.321910157427562,
+          "soft_kxx": 6.405507120911158,
+          "soft_kxy_mW": -4.990026935602529
+        },
+        {
+          "dM_uc_amu": 88.0,
+          "stiff_kxx": 6.803340042181629,
+          "stiff_kxy_mW": -3.161840643932034,
+          "soft_kxx": 6.342295924020722,
+          "soft_kxy_mW": -6.779817937052898
+        },
+        {
+          "dM_uc_amu": 144.0,
+          "stiff_kxx": 6.643362512569911,
+          "stiff_kxy_mW": -4.9573961860629705,
+          "soft_kxx": 6.147477688442613,
+          "soft_kxy_mW": -10.519815880969547
         }
       ]
     },

@@ -1,11 +1,15 @@
 {
   "verification": {
-    "iso_ref_kxx": 28.21373057877563,
-    "iso_ref_kxy_mW": -23.287507797464706,
+    "iso_ref_unpooled_kxx": 28.21373057877563,
+    "iso_ref_unpooled_kxy_mW": -23.287507797464706,
+    "iso_ref_pooled_kxx": 27.844584235121253,
+    "iso_ref_pooled_kxy_mW": -23.65629309331246,
     "iso_aniso_br_kxx": 27.844584235122483,
     "iso_aniso_br_kxy_mW": -23.65629309427349,
-    "iso_rel_err_kxx": 0.013083925311558896,
-    "iso_rel_err_kxy": 0.01583618565009929,
+    "iso_pooled_rel_err_kxx": 4.4146427990635804e-14,
+    "iso_pooled_rel_err_kxy": 4.0624702399757066e-11,
+    "iso_unpooled_diff_kxx": 0.013083925311558896,
+    "iso_unpooled_diff_kxy": 0.01583618565009929,
     "iso_kres_kxx": 33.27215309758772,
     "iso_kres_kxy_mW": -25.095407041395593,
     "opt_err_NCO_DFT": 1.2837212000225226e-15,
@@ -39,7 +43,40 @@
   ],
   "anisotropic_multicell_table": [
     {
-      "label": "LCO RUS (Sarrao 1994) 3x3 dM=16",
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=-144 (vac)",
+      "T_K": 20.0,
+      "L": 3,
+      "dM_uc_amu": -144.0,
+      "kxx": 8.832720153339771,
+      "kxy_mW": 8.136170078245621,
+      "hall_pct": 0.09211398003104655,
+      "min_raw_g": 7.970088968152562,
+      "max_inv_norm": 7.348469228333138
+    },
+    {
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=-64 (vac)",
+      "T_K": 20.0,
+      "L": 3,
+      "dM_uc_amu": -64.0,
+      "kxx": 8.983850838187037,
+      "kxy_mW": 3.7542321805229113,
+      "hall_pct": 0.04178867445756173,
+      "min_raw_g": 7.845418941873219,
+      "max_inv_norm": 7.348469228333138
+    },
+    {
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=-16 (vac)",
+      "T_K": 20.0,
+      "L": 3,
+      "dM_uc_amu": -16.0,
+      "kxx": 9.01613248179104,
+      "kxy_mW": 0.8059278125323662,
+      "hall_pct": 0.008938730815679741,
+      "min_raw_g": 7.816648935838528,
+      "max_inv_norm": 7.348469228333138
+    },
+    {
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=+16 (assm)",
       "T_K": 20.0,
       "L": 3,
       "dM_uc_amu": 16.0,
@@ -50,7 +87,7 @@
       "max_inv_norm": 7.348469228333138
     },
     {
-      "label": "LCO RUS (Sarrao 1994) 3x3 dM=64",
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=+64 (assm)",
       "T_K": 20.0,
       "L": 3,
       "dM_uc_amu": 64.0,
@@ -61,7 +98,7 @@
       "max_inv_norm": 7.348469228333138
     },
     {
-      "label": "LCO RUS (Sarrao 1994) 3x3 dM=144",
+      "label": "LCO RUS (Sarrao 1994) 3x3 dM=+144 (assm)",
       "T_K": 20.0,
       "L": 3,
       "dM_uc_amu": 144.0,
@@ -72,7 +109,7 @@
       "max_inv_norm": 7.348469228333138
     },
     {
-      "label": "LCO DFT I4/mmm 3x3 dM=144",
+      "label": "LCO DFT I4/mmm 3x3 dM=+144 (assm)",
       "T_K": 20.0,
       "L": 3,
       "dM_uc_amu": 144.0,
@@ -83,7 +120,7 @@
       "max_inv_norm": 7.348469228321343
     },
     {
-      "label": "NCO DFT I4/mmm 1x1 dM=144",
+      "label": "NCO DFT I4/mmm 1x1 dM=+144 (assm)",
       "T_K": 22.0,
       "L": 1,
       "dM_uc_amu": 144.0,
@@ -94,7 +131,7 @@
       "max_inv_norm": 2.449489742774843
     },
     {
-      "label": "NCO DFT I4/mmm 2x2 dM=144",
+      "label": "NCO DFT I4/mmm 2x2 dM=+144 (assm)",
       "T_K": 22.0,
       "L": 2,
       "dM_uc_amu": 144.0,
@@ -105,7 +142,40 @@
       "max_inv_norm": 4.898979485549686
     },
     {
-      "label": "NCO DFT I4/mmm 3x3 dM=16",
+      "label": "NCO DFT I4/mmm 3x3 dM=-144 (vac)",
+      "T_K": 22.0,
+      "L": 3,
+      "dM_uc_amu": -144.0,
+      "kxx": 29.052219953656813,
+      "kxy_mW": 32.13035509459676,
+      "hall_pct": 0.11059518049171488,
+      "min_raw_g": 0.3050983552708945,
+      "max_inv_norm": 7.348469228324529
+    },
+    {
+      "label": "NCO DFT I4/mmm 3x3 dM=-64 (vac)",
+      "T_K": 22.0,
+      "L": 3,
+      "dM_uc_amu": -64.0,
+      "kxx": 30.634178388546093,
+      "kxy_mW": 16.696259514298873,
+      "hall_pct": 0.05450206401011717,
+      "min_raw_g": 0.1755771080147566,
+      "max_inv_norm": 7.348469228324529
+    },
+    {
+      "label": "NCO DFT I4/mmm 3x3 dM=-16 (vac)",
+      "T_K": 22.0,
+      "L": 3,
+      "dM_uc_amu": -16.0,
+      "kxx": 31.022595008245133,
+      "kxy_mW": 4.423833443216996,
+      "hall_pct": 0.014260036731425068,
+      "min_raw_g": 0.1456875897368391,
+      "max_inv_norm": 7.348469228324529
+    },
+    {
+      "label": "NCO DFT I4/mmm 3x3 dM=+16 (assm)",
       "T_K": 22.0,
       "L": 3,
       "dM_uc_amu": 16.0,
@@ -116,7 +186,7 @@
       "max_inv_norm": 7.348469228324529
     },
     {
-      "label": "NCO DFT I4/mmm 3x3 dM=64",
+      "label": "NCO DFT I4/mmm 3x3 dM=+64 (assm)",
       "T_K": 22.0,
       "L": 3,
       "dM_uc_amu": 64.0,
@@ -127,7 +197,7 @@
       "max_inv_norm": 7.348469228324529
     },
     {
-      "label": "NCO DFT I4/mmm 3x3 dM=144",
+      "label": "NCO DFT I4/mmm 3x3 dM=+144 (assm)",
       "T_K": 22.0,
       "L": 3,
       "dM_uc_amu": 144.0,
@@ -138,7 +208,7 @@
       "max_inv_norm": 7.348469228324529
     },
     {
-      "label": "NCO DFT I4/mmm 4x4 dM=16",
+      "label": "NCO DFT I4/mmm 4x4 dM=+16 (assm)",
       "T_K": 22.0,
       "L": 4,
       "dM_uc_amu": 16.0,
@@ -149,7 +219,7 @@
       "max_inv_norm": 9.797958971099373
     },
     {
-      "label": "NCO DFT I4/mmm 4x4 dM=64",
+      "label": "NCO DFT I4/mmm 4x4 dM=+64 (assm)",
       "T_K": 22.0,
       "L": 4,
       "dM_uc_amu": 64.0,
@@ -160,7 +230,7 @@
       "max_inv_norm": 9.797958971099373
     },
     {
-      "label": "NCO DFT I4/mmm 4x4 dM=144",
+      "label": "NCO DFT I4/mmm 4x4 dM=+144 (assm)",
       "T_K": 22.0,
       "L": 4,
       "dM_uc_amu": 144.0,
@@ -169,6 +239,94 @@
       "hall_pct": 0.14435969410393437,
       "min_raw_g": 0.430634707991736,
       "max_inv_norm": 9.797958971099373
+    }
+  ],
+  "anisotropic_neg_DM_sign_check_NCO_DFT": [
+    {
+      "dM_uc_amu": -144.0,
+      "dm_frac": -0.05,
+      "kxx": 31.978714473870035,
+      "kxy_mW": -38.64142477486809,
+      "min_raw_g": 0.0012041510450690248
+    },
+    {
+      "dM_uc_amu": -64.0,
+      "dm_frac": -0.05,
+      "kxx": 33.97719783735271,
+      "kxy_mW": -20.305914560586785,
+      "min_raw_g": 0.0012041423142788701
+    },
+    {
+      "dM_uc_amu": -16.0,
+      "dm_frac": -0.05,
+      "kxx": 34.44883568303987,
+      "kxy_mW": -4.971015917227928,
+      "min_raw_g": 0.0012041402994806278
+    },
+    {
+      "dM_uc_amu": 16.0,
+      "dm_frac": -0.05,
+      "kxx": 34.3956673978609,
+      "kxy_mW": 6.254394389368699,
+      "min_raw_g": 0.0012041402994806077
+    },
+    {
+      "dM_uc_amu": 64.0,
+      "dm_frac": -0.05,
+      "kxx": 33.774812026327346,
+      "kxy_mW": 23.130917201302577,
+      "min_raw_g": 0.001204142314278739
+    },
+    {
+      "dM_uc_amu": 144.0,
+      "dm_frac": -0.05,
+      "kxx": 31.603863803368707,
+      "kxy_mW": 46.92078984448706,
+      "min_raw_g": 0.0012041510450689792
+    }
+  ],
+  "anisotropic_single_center_mass_NCO_DFT": [
+    {
+      "dM_center_amu": -144.0,
+      "kxx": 31.04959799195002,
+      "kxy_mW": 5.3683825635006155,
+      "min_raw_g": 1.9470947906549316
+    },
+    {
+      "dM_center_amu": -64.0,
+      "kxx": 31.08166297429015,
+      "kxy_mW": 2.457432252100135,
+      "min_raw_g": 1.9454810165566971
+    },
+    {
+      "dM_center_amu": -16.0,
+      "kxx": 31.086738680100733,
+      "kxy_mW": 0.6573640794651753,
+      "min_raw_g": 1.9451086072043235
+    },
+    {
+      "dM_center_amu": 16.0,
+      "kxx": 31.084182364638973,
+      "kxy_mW": -0.5617246759433109,
+      "min_raw_g": 1.9451086072638313
+    },
+    {
+      "dM_center_amu": 64.0,
+      "kxx": 31.071473364587515,
+      "kxy_mW": -2.4144432794284967,
+      "min_raw_g": 1.9454810167947252
+    },
+    {
+      "dM_center_amu": 81.0,
+      "kxx": 31.06444048354188,
+      "kxy_mW": -3.0764952072356238,
+      "min_raw_g": 1.9457200765330702
+    },
+    {
+      "dM_center_amu": 144.0,
+      "kxx": 31.027028394720144,
+      "kxy_mW": -5.550226073520989,
+      "min_raw_g": 1.9470947911906715
     }
   ],
   "d4h_32domain_anisotropic": {
@@ -195,6 +353,44 @@
       "planar_32dom_mean_mW": -3.860800568133982e-14
     }
   },
+  "d4h_32domain_anisotropic_vacancies_NCO_DFT": [
+    {
+      "dM_uc_amu": -64.0,
+      "dm_frac": 0.05,
+      "kxy_mean_mW": 14.393307747123227,
+      "kxy_std_mW": 4.452362622715571,
+      "kxy_pos_count": 32,
+      "kxy_neg_count": 0,
+      "kyz_mean_mW": 8.18047600588313,
+      "kyz_std_mW": 6.427236706944857,
+      "kyz_pos_count": 32,
+      "kyz_neg_count": 0
+    },
+    {
+      "dM_uc_amu": -144.0,
+      "dm_frac": 0.05,
+      "kxy_mean_mW": 27.939521493411785,
+      "kxy_std_mW": 8.042727745163937,
+      "kxy_pos_count": 32,
+      "kxy_neg_count": 0,
+      "kyz_mean_mW": 14.497031914911226,
+      "kyz_std_mW": 12.68277658392114,
+      "kyz_pos_count": 32,
+      "kyz_neg_count": 0
+    },
+    {
+      "dM_uc_amu": -144.0,
+      "dm_frac": -0.05,
+      "kxy_mean_mW": -27.792074407622422,
+      "kxy_std_mW": 8.06500616602471,
+      "kxy_pos_count": 0,
+      "kxy_neg_count": 32,
+      "kyz_mean_mW": -14.381873790516819,
+      "kyz_std_mW": 12.663440396083514,
+      "kyz_pos_count": 0,
+      "kyz_neg_count": 32
+    }
+  ],
   "B_field_linearity": {
     "LCO_RUS_Sarrao94": {
       "B_T": [

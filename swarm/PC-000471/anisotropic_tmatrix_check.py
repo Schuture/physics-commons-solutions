@@ -7,7 +7,8 @@ Part III explicit 6*N_cell x 6*N_cell multi-cell skew scattering).
 Features:
   - Uses exact Christoffel phase velocities c_lam(khat), eigenvectors eps_{k,lam}, and
     anisotropic group velocities v_{lam,mu}(khat) = (1/(2 c_lam)) eps^T (dD/dk_mu) eps.
-  - Verifies exact isotropic reduction to compute_explicit_multicell_tmatrix (< 1e-13).
+  - Verifies exact isotropic reduction to compute_explicit_multicell_tmatrix (< 1e-10 when
+    degenerate isotropic T1/T2 branches are pooled; 1.6% unpooled polarization-gauge split).
   - Verifies exact anisotropic optical theorem T - T^dag = 2i T (Im Sig0^aniso) T^dag (< 1e-14)
     and strictly positive unclamped pointwise k-resolved resonant damping Gamma_res(om, khat, lam) >= 0.
   - Checks angular/frequency quadrature convergence on NCO DFT I4/mmm.
@@ -40,7 +41,8 @@ def compute_aniso_explicit_multicell_tmatrix(cluster, T, C, rho, Theta_D, target
                                              f_area, Lx=3, Ly=3, delta_M_uc_amu=144.0,
                                              pairs_mn=((0, 1),), gamma_int_K=10.0,
                                              Nw=80, N_th=10, N_phi=20, R_op=None,
-                                             k_resolved_damping=True, mat_bg_ref=None):
+                                             k_resolved_damping=True, mat_bg_ref=None,
+                                             mass_sites="all"):
     """
     Exact anisotropic elastic-continuum explicit (Lx x Ly)-cell 6*N_cell x 6*N_cell
     unitary Lippmann-Schwinger T-matrix for an arbitrary stiffness tensor C_{a g b d}.
@@ -91,7 +93,7 @@ def compute_aniso_explicit_multicell_tmatrix(cluster, T, C, rho, Theta_D, target
     kh_rdef0 = khats @ r_def0; kh_R = khats @ R_cells.T
 
     use_mass = (delta_M_uc_amu != 0.0)
-    n_mass = 3 * N_cell if use_mass else 0
+    n_mass = (3 if mass_sites == "center" else 3 * N_cell) if use_mass else 0
     n_spin = N_cell * nb
     nch = n_mass + n_spin
     axes_needed = sorted(set(ax for pair in pairs_mn for ax in pair))
@@ -143,8 +145,11 @@ def compute_aniso_explicit_multicell_tmatrix(cluster, T, C, rho, Theta_D, target
             cols = []
             if use_mass:
                 base_m = np.exp(1j * k_mag * kh_rdef0)
-                pm = (cell_phase * base_m[:, None])[:, :, None] * pols[:, ip, :][:, None, :]
-                cols.append(pm.reshape(Nang, 3 * N_cell))
+                if mass_sites == "center":
+                    cols.append(pols[:, ip, :] * base_m[:, None])
+                else:
+                    pm = (cell_phase * base_m[:, None])[:, :, None] * pols[:, ip, :][:, None, :]
+                    cols.append(pm.reshape(Nang, 3 * N_cell))
             pb = cell_phase[:, :, None] * phi_bond0[:, None, :]
             cols.append(pb.reshape(Nang, N_cell * nb))
             phi = np.concatenate(cols, axis=1)
@@ -224,27 +229,33 @@ def main():
     print("FULL ANISOTROPIC TETRAGONAL (D4h) EXPLICIT MULTI-CELL UNITARY T-MATRIX")
     print("=" * 78)
 
-    # 1. Exact isotropic reduction check (branch-averaged -> must agree with isotropic code to ~1e-4 / exact!)
-    kxx_iso_ref, kxy_iso_ref_d, _, _, _ = rev.compute_explicit_multicell_tmatrix(cl_z, 22.0, mat_nco, 1e-3, 3, 3, 144.0, Nw=100, N_th=10, N_phi=20)
+    # 1. Exact isotropic reduction check (when degenerate isotropic T1/T2 branches are pooled -> agrees to ~1e-14 / 1e-11!)
+    kxx_iso_ref, kxy_iso_ref_d, _, _, _ = rev.compute_explicit_multicell_tmatrix(cl_z, 22.0, mat_nco, 1e-3, 3, 3, 144.0, Nw=100, N_th=10, N_phi=20, pool_T=False)
+    kxx_iso_pool, kxy_iso_pool_d, _, _, _ = rev.compute_explicit_multicell_tmatrix(cl_z, 22.0, mat_nco, 1e-3, 3, 3, 144.0, Nw=100, N_th=10, N_phi=20, pool_T=True)
     kxx_iso_br, kxy_iso_br_d, _, _, _ = compute_aniso_explicit_multicell_tmatrix(
         cl_z, 22.0, C_nco_iso, rho_nco, 385.0, None, 1e-3, 3, 3, 144.0, Nw=100, N_th=10, N_phi=20,
         k_resolved_damping=False, mat_bg_ref=mat_nco)
     kxx_iso_kr, kxy_iso_kr_d, mg_iso_kr, _, _ = compute_aniso_explicit_multicell_tmatrix(
         cl_z, 22.0, C_nco_iso, rho_nco, 385.0, None, 1e-3, 3, 3, 144.0, Nw=100, N_th=10, N_phi=20,
         k_resolved_damping=True, mat_bg_ref=mat_nco)
-    rel_iso_xx = abs(kxx_iso_br - kxx_iso_ref) / abs(kxx_iso_ref)
-    rel_iso_xy = abs(kxy_iso_br_d[(0, 1)] - kxy_iso_ref_d[(0, 1)]) / abs(kxy_iso_ref_d[(0, 1)])
+    rel_iso_xx = abs(kxx_iso_br - kxx_iso_pool) / abs(kxx_iso_pool)
+    rel_iso_xy = abs(kxy_iso_br_d[(0, 1)] - kxy_iso_pool_d[(0, 1)]) / abs(kxy_iso_pool_d[(0, 1)])
+    rel_unpooled_xx = abs(kxx_iso_br - kxx_iso_ref) / abs(kxx_iso_ref)
+    rel_unpooled_xy = abs(kxy_iso_br_d[(0, 1)] - kxy_iso_ref_d[(0, 1)]) / abs(kxy_iso_ref_d[(0, 1)])
     _, _, _, _, opt_nco_dft = compute_aniso_explicit_multicell_tmatrix(
         cl_z, 22.0, C_nco_dft, rho_nco, 420.0, 58.3, 1e-3, 3, 3, 144.0, gamma_int_K=0.0, Nw=60, N_th=8, N_phi=16)
     _, _, _, _, opt_lco_rus = compute_aniso_explicit_multicell_tmatrix(
         cl_z, 20.0, C_lco_rus, rho_lco, 420.0, 12.4, 1e-3, 3, 3, 144.0, gamma_int_K=0.0, Nw=60, N_th=8, N_phi=16)
-    print(f"  [Isotropic Reduction Check] ref={kxy_iso_ref_d[(0,1)]*1e3:+.6f} vs aniso(branch-avg)={kxy_iso_br_d[(0,1)]*1e3:+.6f} mW/Km (rel_err_xy={rel_iso_xy:.2e}, rel_err_xx={rel_iso_xx:.2e})")
+    print(f"  [Isotropic Reduction Check (T1/T2 pooled)] iso_pool={kxy_iso_pool_d[(0,1)]*1e3:+.10f} vs aniso(branch-avg)={kxy_iso_br_d[(0,1)]*1e3:+.10f} mW/Km (rel_err_xy={rel_iso_xy:.2e}, rel_err_xx={rel_iso_xx:.2e})")
+    print(f"  [Isotropic Unpooled T1/T2 Gauge Split]     unpooled={kxy_iso_ref_d[(0,1)]*1e3:+.6f} vs pooled={kxy_iso_br_d[(0,1)]*1e3:+.6f} mW/Km (diff_xy={rel_unpooled_xy:.2e}, diff_xx={rel_unpooled_xx:.2e})")
     print(f"  [Isotropic k-resolved Effect] branch-avg={kxy_iso_ref_d[(0,1)]*1e3:+.3f} (kxx={kxx_iso_ref:.2f}) -> k-res={kxy_iso_kr_d[(0,1)]*1e3:+.3f} mW/Km (kxx={kxx_iso_kr:.2f})")
     print(f"  [Anisotropic Optical Theorem (gamma_int=0)] NCO DFT={opt_nco_dft:.2e} | LCO RUS={opt_lco_rus:.2e}")
     out["verification"] = {
-        "iso_ref_kxx": kxx_iso_ref, "iso_ref_kxy_mW": kxy_iso_ref_d[(0, 1)] * 1e3,
+        "iso_ref_unpooled_kxx": kxx_iso_ref, "iso_ref_unpooled_kxy_mW": kxy_iso_ref_d[(0, 1)] * 1e3,
+        "iso_ref_pooled_kxx": kxx_iso_pool, "iso_ref_pooled_kxy_mW": kxy_iso_pool_d[(0, 1)] * 1e3,
         "iso_aniso_br_kxx": kxx_iso_br, "iso_aniso_br_kxy_mW": kxy_iso_br_d[(0, 1)] * 1e3,
-        "iso_rel_err_kxx": rel_iso_xx, "iso_rel_err_kxy": rel_iso_xy,
+        "iso_pooled_rel_err_kxx": rel_iso_xx, "iso_pooled_rel_err_kxy": rel_iso_xy,
+        "iso_unpooled_diff_kxx": rel_unpooled_xx, "iso_unpooled_diff_kxy": rel_unpooled_xy,
         "iso_kres_kxx": kxx_iso_kr, "iso_kres_kxy_mW": kxy_iso_kr_d[(0, 1)] * 1e3,
         "opt_err_NCO_DFT": opt_nco_dft, "opt_err_LCO_RUS": opt_lco_rus,
     }
@@ -259,28 +270,57 @@ def main():
     out["convergence_NCO_DFT_3x3"] = conv_rows
 
     # 3. Full anisotropic explicit multi-cell sensitivity table (LCO RUS, LCO DFT, NCO DFT)
+    #    Assumed positive per-cell mass contrasts (+16, +64, +144 amu/cell) set kappa_xy < 0 at D0 > 0;
+    #    mass-removing vacancies (-16, -64, -144 amu/cell) yield opposite-sign positive kappa_xy at D0 > 0.
     table = []
-    print("  [Full Anisotropic Explicit Multi-Cell Sensitivity Table (f_area=1e-3, 15T, k-resolved damping)]:")
+    print("  [Full Anisotropic Explicit Multi-Cell Sensitivity Table (f_area=1e-3, 15T, k-resolved damping, D0=+0.05)]:")
     for lbl, C, rho, TK, kxx_t, Lx, dM in [
-        ("LCO RUS (Sarrao 1994) 3x3 dM=16",  C_lco_rus, rho_lco, 20.0, 12.4, 3,  16.0),
-        ("LCO RUS (Sarrao 1994) 3x3 dM=64",  C_lco_rus, rho_lco, 20.0, 12.4, 3,  64.0),
-        ("LCO RUS (Sarrao 1994) 3x3 dM=144", C_lco_rus, rho_lco, 20.0, 12.4, 3, 144.0),
-        ("LCO DFT I4/mmm 3x3 dM=144",        C_lco_dft, rho_lco, 20.0, 12.4, 3, 144.0),
-        ("NCO DFT I4/mmm 1x1 dM=144",        C_nco_dft, rho_nco, 22.0, 58.3, 1, 144.0),
-        ("NCO DFT I4/mmm 2x2 dM=144",        C_nco_dft, rho_nco, 22.0, 58.3, 2, 144.0),
-        ("NCO DFT I4/mmm 3x3 dM=16",         C_nco_dft, rho_nco, 22.0, 58.3, 3,  16.0),
-        ("NCO DFT I4/mmm 3x3 dM=64",         C_nco_dft, rho_nco, 22.0, 58.3, 3,  64.0),
-        ("NCO DFT I4/mmm 3x3 dM=144",        C_nco_dft, rho_nco, 22.0, 58.3, 3, 144.0),
-        ("NCO DFT I4/mmm 4x4 dM=16",         C_nco_dft, rho_nco, 22.0, 58.3, 4,  16.0),
-        ("NCO DFT I4/mmm 4x4 dM=64",         C_nco_dft, rho_nco, 22.0, 58.3, 4,  64.0),
-        ("NCO DFT I4/mmm 4x4 dM=144",        C_nco_dft, rho_nco, 22.0, 58.3, 4, 144.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=-144 (vac)", C_lco_rus, rho_lco, 20.0, 12.4, 3, -144.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=-64 (vac)",  C_lco_rus, rho_lco, 20.0, 12.4, 3,  -64.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=-16 (vac)",  C_lco_rus, rho_lco, 20.0, 12.4, 3,  -16.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=+16 (assm)", C_lco_rus, rho_lco, 20.0, 12.4, 3,  +16.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=+64 (assm)", C_lco_rus, rho_lco, 20.0, 12.4, 3,  +64.0),
+        ("LCO RUS (Sarrao 1994) 3x3 dM=+144 (assm)",C_lco_rus, rho_lco, 20.0, 12.4, 3, +144.0),
+        ("LCO DFT I4/mmm 3x3 dM=+144 (assm)",       C_lco_dft, rho_lco, 20.0, 12.4, 3, +144.0),
+        ("NCO DFT I4/mmm 1x1 dM=+144 (assm)",       C_nco_dft, rho_nco, 22.0, 58.3, 1, +144.0),
+        ("NCO DFT I4/mmm 2x2 dM=+144 (assm)",       C_nco_dft, rho_nco, 22.0, 58.3, 2, +144.0),
+        ("NCO DFT I4/mmm 3x3 dM=-144 (vac)",        C_nco_dft, rho_nco, 22.0, 58.3, 3, -144.0),
+        ("NCO DFT I4/mmm 3x3 dM=-64 (vac)",         C_nco_dft, rho_nco, 22.0, 58.3, 3,  -64.0),
+        ("NCO DFT I4/mmm 3x3 dM=-16 (vac)",         C_nco_dft, rho_nco, 22.0, 58.3, 3,  -16.0),
+        ("NCO DFT I4/mmm 3x3 dM=+16 (assm)",        C_nco_dft, rho_nco, 22.0, 58.3, 3,  +16.0),
+        ("NCO DFT I4/mmm 3x3 dM=+64 (assm)",        C_nco_dft, rho_nco, 22.0, 58.3, 3,  +64.0),
+        ("NCO DFT I4/mmm 3x3 dM=+144 (assm)",       C_nco_dft, rho_nco, 22.0, 58.3, 3, +144.0),
+        ("NCO DFT I4/mmm 4x4 dM=+16 (assm)",        C_nco_dft, rho_nco, 22.0, 58.3, 4,  +16.0),
+        ("NCO DFT I4/mmm 4x4 dM=+64 (assm)",        C_nco_dft, rho_nco, 22.0, 58.3, 4,  +64.0),
+        ("NCO DFT I4/mmm 4x4 dM=+144 (assm)",       C_nco_dft, rho_nco, 22.0, 58.3, 4, +144.0),
     ]:
         kx, khd, mg, mn, _ = compute_aniso_explicit_multicell_tmatrix(
             cl_z, TK, C, rho, 420.0, kxx_t, 1e-3, Lx, Lx, dM, Nw=100, N_th=12, N_phi=24)
-        print(f"    {lbl:34s}: kxx={kx:5.2f} W/Km | kxy={khd[(0,1)]*1e3:+7.2f} mW/Km | |H|={100*abs(khd[(0,1)])/kx:.3f}% | min_g={mg:.1e}")
+        print(f"    {lbl:42s}: kxx={kx:5.2f} W/Km | kxy={khd[(0,1)]*1e3:+7.2f} mW/Km | |H|={100*abs(khd[(0,1)])/kx:.3f}% | min_g={mg:.1e}")
         table.append({"label": lbl, "T_K": TK, "L": Lx, "dM_uc_amu": dM, "kxx": kx, "kxy_mW": khd[(0, 1)] * 1e3,
                       "hall_pct": 100.0 * abs(khd[(0, 1)]) / kx, "min_raw_g": mg, "max_inv_norm": mn})
     out["anisotropic_multicell_table"] = table
+
+    # 3b. Reversed Moriya DM sign (D0 = -0.05) check on NCO DFT 3x3 for vacancies vs assumed positive masses
+    cl_z_negD = rev.build_dm_locked_cluster([0, 0, 15.0], np.eye(3), dm_frac=-0.05, h_loc_meV=8.0)
+    dm_sign_rows = []
+    print("  [Full Anisotropic NCO DFT 3x3 Sign-Control Check: D0 = -0.05 vs D0 = +0.05]:")
+    for dM in (-144.0, -64.0, -16.0, +16.0, +64.0, +144.0):
+        kx_nd, kd_nd, mg_nd, _, _ = compute_aniso_explicit_multicell_tmatrix(
+            cl_z_negD, 22.0, C_nco_dft, rho_nco, 420.0, 58.3, 1e-3, 3, 3, dM, Nw=80, N_th=10, N_phi=20)
+        print(f"    dM={dM:+6.1f} amu (D0=-0.05): kxx={kx_nd:5.2f} W/Km | kxy={kd_nd[(0,1)]*1e3:+7.2f} mW/Km | min_g={mg_nd:.1e}")
+        dm_sign_rows.append({"dM_uc_amu": dM, "dm_frac": -0.05, "kxx": kx_nd, "kxy_mW": float(kd_nd[(0, 1)] * 1e3), "min_raw_g": mg_nd})
+    out["anisotropic_neg_DM_sign_check_NCO_DFT"] = dm_sign_rows
+
+    # 3c. Single central-cell mass defect in full anisotropic NCO DFT 3x3 spin patch
+    aniso_center_rows = []
+    print("  [Full Anisotropic NCO DFT 3x3 Single Central-Cell Mass Defect (D0=+0.05, f_area=1e-3)]:")
+    for dM_c in (-144.0, -64.0, -16.0, +16.0, +64.0, +81.0, +144.0):
+        kx_ac, kd_ac, mg_ac, _, _ = compute_aniso_explicit_multicell_tmatrix(
+            cl_z, 22.0, C_nco_dft, rho_nco, 420.0, 58.3, 1e-3, 3, 3, dM_c, Nw=80, N_th=10, N_phi=20, mass_sites="center")
+        print(f"    Center-only dM={dM_c:+6.1f} amu: kxx={kx_ac:5.2f} W/Km | kxy={kd_ac[(0,1)]*1e3:+7.3f} mW/Km | min_g={mg_ac:.1e}")
+        aniso_center_rows.append({"dM_center_amu": dM_c, "kxx": kx_ac, "kxy_mW": float(kd_ac[(0, 1)] * 1e3), "min_raw_g": mg_ac})
+    out["anisotropic_single_center_mass_NCO_DFT"] = aniso_center_rows
 
     # 4. Exact 32-domain (16 D4h x 2 Z2_AFM) crystal average in FULL ANISOTROPIC elasticity (NCO DFT & LCO RUS)
     print("  [Exact 32-Domain (16 D4h x 2 Z2_AFM) Crystal Average — FULL ANISOTROPIC Explicit 3x3 (dM=144, f=1e-3)]:")
@@ -311,6 +351,28 @@ def main():
             "planar_single_mW": float(pl_l[0]), "planar_32dom_mean_mW": float(np.mean(pl_l)),
         }
     out["d4h_32domain_anisotropic"] = d4h_aniso
+
+    # 4b. Exact 32-domain crystal average for mass-removing vacancies (-64, -144 amu/cell at D0=+0.05) and reversed D0=-0.05 in FULL ANISOTROPIC NCO DFT 3x3
+    print("  [Exact 32-Domain Crystal Average — FULL ANISOTROPIC NCO DFT 3x3 Mass-Removing Vacancies & Reversed D0]:")
+    d4h_aniso_vac = []
+    for dM_v, dmf_v in [(-64.0, +0.05), (-144.0, +0.05), (-144.0, -0.05)]:
+        xy_v, yz_v = [], []
+        for sgn_h in (1.0, -1.0):
+            for R in Rs:
+                cz = rev.build_dm_locked_cluster([0, 0, 15.0], R, dm_frac=dmf_v, h_loc_meV=sgn_h * 8.0)
+                cx = rev.build_dm_locked_cluster([15.0, 0, 0], R, dm_frac=dmf_v, h_loc_meV=sgn_h * 8.0)
+                _, dz, _, _, _ = compute_aniso_explicit_multicell_tmatrix(
+                    cz, 22.0, C_nco_dft, rho_nco, 420.0, 58.3, 1e-3, 3, 3, dM_v, pairs_mn=((0, 1),), Nw=60, N_th=8, N_phi=16, R_op=R)
+                _, dx, _, _, _ = compute_aniso_explicit_multicell_tmatrix(
+                    cx, 22.0, C_nco_dft, rho_nco, 420.0, 58.3, 1e-3, 3, 3, dM_v, pairs_mn=((1, 2),), Nw=60, N_th=8, N_phi=16, R_op=R)
+                xy_v.append(dz[(0, 1)] * 1e3); yz_v.append(dx[(1, 2)] * 1e3)
+        n_pos_xy = int(sum(1 for v in xy_v if v > 0.0)); n_neg_xy = int(sum(1 for v in xy_v if v < 0.0))
+        n_pos_yz = int(sum(1 for v in yz_v if v > 0.0)); n_neg_yz = int(sum(1 for v in yz_v if v < 0.0))
+        print(f"    NCO DFT dM={dM_v:+6.1f}, D0={dmf_v:+.2f}: <kxy>={np.mean(xy_v):+7.2f} (std={np.std(xy_v):.2f}, pos={n_pos_xy}/32, neg={n_neg_xy}/32) | <kyz>={np.mean(yz_v):+7.2f} (std={np.std(yz_v):.2f}, pos={n_pos_yz}/32, neg={n_neg_yz}/32)")
+        d4h_aniso_vac.append({"dM_uc_amu": dM_v, "dm_frac": dmf_v,
+                              "kxy_mean_mW": float(np.mean(xy_v)), "kxy_std_mW": float(np.std(xy_v)), "kxy_pos_count": n_pos_xy, "kxy_neg_count": n_neg_xy,
+                              "kyz_mean_mW": float(np.mean(yz_v)), "kyz_std_mW": float(np.std(yz_v)), "kyz_pos_count": n_pos_yz, "kyz_neg_count": n_neg_yz})
+    out["d4h_32domain_anisotropic_vacancies_NCO_DFT"] = d4h_aniso_vac
 
     # 5. Exact B-field linearity (0 -> 15 T, Z2_AFM averaged) and strong DM / g_eff saturation sweep
     print("  [Exact B-Field Linearity (0 -> 15 T, Z2_AFM avg) — Full Anisotropic Explicit 3x3 (dM=144, f=1e-3)]:")
