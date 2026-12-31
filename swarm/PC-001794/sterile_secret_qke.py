@@ -6,7 +6,7 @@ Cosmological Bounds (ACT DR6, DESI DR2, BBN) and Two-Beam MicroBooNE (PC-001794)
 
 Usage:
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-    python3 submission/PC-001794/sterile_secret_qke.py
+    python3 sterile_secret_qke.py
 """
 import json
 import os
@@ -22,14 +22,19 @@ from numpy.polynomial.legendre import leggauss
 
 sys.stdout.reconfigure(line_buffering=True)
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # ==============================================================================
 # 1. FUNDAMENTAL CONSTANTS (MeV natural units, hbar = c = k_B = 1) & 2025-2026 BOUNDS
 # ==============================================================================
 G_F = 1.1663787e-11       # MeV^-2
+G_F_EV2 = G_F * 1e-12     # eV^-2
 MPL_UNRED = 1.22089e22    # MeV (G_N = 1 / MPL_UNRED^2)
+MPL_EV = MPL_UNRED * 1e6  # eV
 M_W = 80379.0             # MeV
 M_Z = 91187.6             # MeV
 M_E = 0.51099895          # MeV
+T_GAM0_EV = 2.34865e-4    # Present CMB temperature 2.7255 K in eV
 RHO_1NU_HAT = (7.0 * np.pi**2) / 120.0   # rho_{1 std nu} / T_nu^4 (Majorana/Weyl, g=2)
 
 # NuFIT standard 3-neutrino oscillation parameters (Normal Ordering)
@@ -38,11 +43,16 @@ DM2_21_MEV2 = 7.42e-5 * 1e-12   # MeV^2
 SIN2_2TH23 = 0.990
 SIN2_2TH13 = 0.085
 SIN2_2TH12 = 0.851
+NUFIT_S12_SQ = 0.307
+NUFIT_S13_SQ = 0.0220
+NUFIT_S23_SQ = 0.546
 
-# 2025-2026 Observational Bounds (from opened papers)
+# 2025-2026 Observational Bounds (and dedicated collisional-Boltzmann MCMC bounds)
 BOUNDS_2025_2026 = {
     "ACT_DR6_BBN_dNeff_95": 0.1374,      # Truncated-Gaussian 95% CL from P-ACT-LB-D-He N_eff=2.89+/-0.11 (arXiv:2503.14454 Eq. 44)
     "ACT_DR6_Nidr_95": 0.134,            # P-ACT-LB 95% CL self-interacting dark radiation (arXiv:2503.14454)
+    "ACT_DR6_Geff_MI_MeV2_95": 7.9e-3,   # P-ACT-LB 95% CL heavy-mediator self-interacting active neutrinos (3 species, arXiv:2503.14454)
+    "ACT_DR6_geff4_light_95": 1.3e-27,   # P-ACT-LB 95% CL light-mediator self-interacting active neutrinos (arXiv:2503.14454)
     "Sharma26_ACT_Nvsphi_95": 0.13,      # Planck+SPT+ACT DR6 95% CL (arXiv:2605.18716 Appendix)
     "Sharma26_CMB_fc_95": 0.12,          # Planck+SPT CMB-only 95% CL interacting fraction f_c (arXiv:2605.18716 Appendix Fig. 7)
     "Sharma26_DESI_Nvsphi_mean": 0.253,  # Planck+SPT+DESI DR2 (no ACT) (arXiv:2605.18716)
@@ -51,38 +61,79 @@ BOUNDS_2025_2026 = {
     "ACT_DR6_sum_mnu_95": 0.089,         # eV, P-ACT-LB LCDM (arXiv:2503.14454)
     "DESI_DR2_w0wa_sum_mnu_95": 0.160,   # eV, CMB+DESI DR2 w0waCDM (arXiv:2503.14738)
     "NO_active_sum_mnu_min": 0.059,      # eV, minimum active neutrino mass sum in Normal Ordering
+    "Song18_GX_over_GF_TTBAO_95": 2.0e8, # Dedicated collisional-Boltzmann MCMC, Planck TT+BAO broad prior (arXiv:1805.08218, log10(GX/GF)<8.30)
+    "Song18_GX_over_GF_TT_95": 7.9e8,    # Planck TT broad prior (arXiv:1805.08218, log10(GX/GF)<8.90)
+    "Forastieri17_GX_over_GF_BAO_95": 2.0e10,  # Planck+BAO collisional-Boltzmann MCMC (arXiv:1704.00626, <1.97e10 G_F)
+    "Forastieri17_GX_over_GF_CMB_95": 2.8e10,  # Planck-only collisional-Boltzmann MCMC (arXiv:1704.00626)
 }
 
-# Short-Baseline (SBL) Mixing Benchmarks
+def _make_benchmark(label, source, dm2_eV2, ue4_sq, umu4_sq, split_note):
+    return {
+        "label": label,
+        "source": source,
+        "split_note": split_note,
+        "dm2_eV2": float(dm2_eV2),
+        "m4_eV": float(np.sqrt(dm2_eV2)),
+        "Ue4_sq": float(ue4_sq),
+        "Umu4_sq": float(umu4_sq),
+        "sin2_th_tot": float(ue4_sq + umu4_sq),
+        "sin2_2th_e4": float(4.0 * ue4_sq * (1.0 - ue4_sq)),
+        "sin2_2th_mu4": float(4.0 * umu4_sq * (1.0 - umu4_sq)),
+        "sin2_2th_mue": float(4.0 * ue4_sq * umu4_sq),
+    }
+
+# Cited Short-Baseline (SBL) Appearance Mixing Benchmarks (all satisfy sin^2(2th_mue) >= 0.003 > P_LSND = 0.264%!)
+# For appearance-only fits constraining only sin^2(2th_mue) = 4 |Ue4|^2 |Umu4|^2, AM-GM gives
+# |Ue4|^2 + |Umu4|^2 >= sqrt(sin^2 2th_mue), achieved at the conservative symmetric minimum-mixing split
+# |Ue4|^2 = |Umu4|^2 = 0.5 * sqrt(sin^2 2th_mue).
+_U_MB20_SYM = 0.5 * np.sqrt(0.8070)
+_U_LSND_SYM = 0.5 * np.sqrt(0.0030)
+_U_DENTLER_SYM = 0.5 * np.sqrt(6.31e-3)
+_U_SHARMA_LSND_SYM = 0.5 * np.sqrt(2.0 * 0.00264)  # High-dm^2 averaged LSND: P = 0.5 * sin^2(2th_mue) = 0.264%
+
 SBL_BENCHMARKS = {
-    "LSND_MiniBooNE_bf": {
-        "label": "LSND+MiniBooNE SBL best-fit",
-        "dm2_eV2": 1.30, "Ue4_sq": 0.0100, "Umu4_sq": 0.0030,
-        "sin2_2th_e4": 4.0 * 0.0100 * 0.9900,
-        "sin2_2th_mu4": 4.0 * 0.0030 * 0.9970,
-        "sin2_2th_mue": 4.0 * 0.0100 * 0.0030,
-    },
-    "Woodward26_SBI_bf": {
-        "label": "Woodward+ 2026 (2609.26965) MB+uB SBI best-fit",
-        "dm2_eV2": 0.30, "Ue4_sq": 0.28**2, "Umu4_sq": 0.19**2,
-        "sin2_2th_e4": 4.0 * (0.28**2) * (1.0 - 0.28**2),
-        "sin2_2th_mu4": 4.0 * (0.19**2) * (1.0 - 0.19**2),
-        "sin2_2th_mue": 4.0 * (0.28**2) * (0.19**2),
-    },
-    "SBL_conservative_edge": {
-        "label": "Conservative SBL lower-edge benchmark",
-        "dm2_eV2": 0.20, "Ue4_sq": 0.0050, "Umu4_sq": 0.0050,
-        "sin2_2th_e4": 4.0 * 0.0050 * 0.9950,
-        "sin2_2th_mu4": 4.0 * 0.0050 * 0.9950,
-        "sin2_2th_mue": 4.0 * 0.0050 * 0.0050,
-    },
-    "Sharma26_high_mass": {
-        "label": "Sharma+ 2026 (2605.18716) DESI best-fit mass (5.8 eV) with SBL mixing",
-        "dm2_eV2": 5.8**2, "Ue4_sq": 0.0100, "Umu4_sq": 0.0030,
-        "sin2_2th_e4": 4.0 * 0.0100 * 0.9900,
-        "sin2_2th_mu4": 4.0 * 0.0030 * 0.9970,
-        "sin2_2th_mue": 4.0 * 0.0100 * 0.0030,
-    },
+    "MiniBooNE20_bf": _make_benchmark(
+        label="MiniBooNE 2020 low-dm^2 two-neutrino best-fit (arXiv:2006.16883)",
+        source="Aguilar-Arevalo et al., PRD 103, 052002 (2021), arXiv:2006.16883",
+        dm2_eV2=0.043, ue4_sq=_U_MB20_SYM, umu4_sq=_U_MB20_SYM,
+        split_note="Conservative AM-GM symmetric split |Ue4|^2=|Umu4|^2=0.5*sqrt(0.8070)=0.4492",
+    ),
+    "MB_uB22_low_bf": _make_benchmark(
+        label="MiniBooNE+MicroBooNE CCQE 3+1 best-fit at ~0.20 eV^2 LSND lower edge (arXiv:2201.01724 Table I)",
+        source="Aguilar-Arevalo et al., PRL 129, 201801 (2022), arXiv:2201.01724",
+        dm2_eV2=0.209, ue4_sq=0.016, umu4_sq=0.500,
+        split_note="Direct 3+1 fit parameters |Ue4|^2=0.016, |Umu4|^2=0.500 (sin^2 2th_mue=0.0320)",
+    ),
+    "Woodward26_SBI_bf": _make_benchmark(
+        label="Joint MiniBooNE+MicroBooNE SBI best-fit (Woodward et al. 2026, arXiv:2609.26965)",
+        source="Woodward et al. (2026), arXiv:2609.26965 Fig. 11",
+        dm2_eV2=0.30, ue4_sq=0.28**2, umu4_sq=0.19**2,
+        split_note="Direct 3+1 fit parameters Ue4=0.28, Umu4=0.19 (sin^2 2th_mue=0.01132)",
+    ),
+    "Dentler18_app_bf": _make_benchmark(
+        label="Combined SBL appearance best-fit (Dentler et al. 2018, arXiv:1803.10661 Table VI, DaR+DiF)",
+        source="Dentler et al., JHEP 08 (2018) 010, arXiv:1803.10661",
+        dm2_eV2=0.559, ue4_sq=_U_DENTLER_SYM, umu4_sq=_U_DENTLER_SYM,
+        split_note="Conservative AM-GM minimum-sum symmetric split |Ue4|^2=|Umu4|^2=0.5*sqrt(6.31e-3)=0.03972",
+    ),
+    "LSND_bf": _make_benchmark(
+        label="LSND appearance best-fit (arXiv:hep-ex/0104049; MicroBooNE 2512.07159 test point)",
+        source="Aguilar et al., PRD 64, 112007 (2001), arXiv:hep-ex/0104049",
+        dm2_eV2=1.20, ue4_sq=_U_LSND_SYM, umu4_sq=_U_LSND_SYM,
+        split_note="Conservative AM-GM minimum-sum symmetric split |Ue4|^2=|Umu4|^2=0.5*sqrt(0.0030)=0.02739",
+    ),
+    "LSND_upper_10eV2": _make_benchmark(
+        label="LSND upper allowed-band edge (10 eV^2, high-dm^2 averaged P=0.264%, hep-ex/0104049)",
+        source="Aguilar et al., PRD 64, 112007 (2001), arXiv:hep-ex/0104049",
+        dm2_eV2=10.0, ue4_sq=_U_SHARMA_LSND_SYM, umu4_sq=_U_SHARMA_LSND_SYM,
+        split_note="Conservative AM-GM symmetric split for sin^2 2th_mue=2*P_LSND=5.28e-3 (|Ue4|^2=|Umu4|^2=0.03633)",
+    ),
+    "Sharma26_LSND_hi": _make_benchmark(
+        label="Sharma+ 2026 DESI best-fit mass (5.8 eV) with LSND high-dm^2 averaged appearance mixing",
+        source="Sharma+ (2026) arXiv:2605.18716 mass + LSND hep-ex/0104049 high-dm^2 P=0.264%",
+        dm2_eV2=5.8**2, ue4_sq=_U_SHARMA_LSND_SYM, umu4_sq=_U_SHARMA_LSND_SYM,
+        split_note="Conservative AM-GM symmetric split for sin^2 2th_mue=2*P_LSND=5.28e-3 (|Ue4|^2=|Umu4|^2=0.03633)",
+    ),
 }
 
 # ==============================================================================
@@ -148,7 +199,6 @@ _XI_PV_GRID = np.geomspace(1e-5, 1e5, 220)
 _LOG_XI_PV = np.log(_XI_PV_GRID)
 _PHI_PV_VALS = np.array([_phi_F_cauchy_pv(xv) for xv in _XI_PV_GRID])
 _CS_PHI_PV = CubicSpline(_LOG_XI_PV, _PHI_PV_VALS)
-# Extract CubicSpline coefficients (shape (4, n-1)) for fast Numba evaluation!
 _CS_C = np.ascontiguousarray(_CS_PHI_PV.c)
 _LXI_MIN = float(_LOG_XI_PV[0])
 _LXI_STEP = float(_LOG_XI_PV[1] - _LOG_XI_PV[0])
@@ -280,8 +330,7 @@ def _qke_rhs_jit(
     cap_conv = 1e4 * H
     c_GF2_T4 = (G_F * G_F) * T_nu4
 
-    # Pass 1: compute per-mode V_s, Gamma_s, and exact energy-conserving redistribution target rs_targ!
-    # Guarantee: sum_i w_E[i] * G_red[i] * (rs_targ - rs[i]) == 0 identically to machine precision!
+    # Pass 1: per-mode V_s, Gamma_s, and identically energy-conserving redistribution target rs_targ
     V_s_arr = np.empty(nm)
     Gamma_s_arr = np.empty(nm)
     G_red_arr = np.empty(nm)
@@ -437,13 +486,24 @@ def solve_qke_3p1(
     else:
         Y0 = np.concatenate([np.ones(nm), np.zeros(nm), [0.0]] if track_phi else [np.ones(nm), np.zeros(nm)])
 
+    t_span = [np.log(x_start), np.log(x_end)]
+    sol = None
     with np.errstate(divide="ignore", invalid="ignore"):
-        try:
-            sol = solve_ivp(rhs, [np.log(x_start), np.log(x_end)], Y0, method="Radau", rtol=rtol, atol=atol)
-        except Exception:
-            sol = None
-        if sol is None or not sol.success:
-            sol = solve_ivp(rhs, [np.log(x_start), np.log(x_end)], Y0, method="BDF", rtol=rtol, atol=atol)
+        for method, kw in [
+            ("Radau", {"rtol": rtol, "atol": atol}),
+            ("BDF", {"rtol": rtol, "atol": atol}),
+            ("BDF", {"rtol": rtol, "atol": atol, "first_step": 1e-6}),
+            ("LSODA", {"rtol": rtol, "atol": atol}),
+        ]:
+            try:
+                cand = solve_ivp(rhs, t_span, Y0, method=method, **kw)
+                if cand is not None and cand.success and abs(cand.t[-1] - t_span[1]) < 1e-6:
+                    sol = cand
+                    break
+            except Exception:
+                continue
+    if sol is None or not sol.success:
+        raise RuntimeError(f"QKE ODE solver failed for dm2={dm2_eV2}, model={model}, g={g_int}, MX={M_X_MeV}")
 
     def extract(x_eval):
         lx = np.log(x_eval)
@@ -455,26 +515,152 @@ def solve_qke_3p1(
             re, rm, rt, rs = Yv[0:nm], Yv[nm:2*nm], Yv[2*nm:3*nm], Yv[3*nm:4*nm]
             rp = float(max(0.0, Yv[4*nm])) if track_phi else 0.0
             N_act_E = float(np.dot(w_E, re + rm + rt))
+            N_act_N = float(np.dot(w_N, re + rm + rt))
             re_N = float(np.dot(w_N, re))
         else:
             re, rs = Yv[0:nm], Yv[nm:2*nm]
             rp = float(max(0.0, Yv[2*nm])) if track_phi else 0.0
             N_act_E = 2.0 + float(np.dot(w_E, re))
+            N_act_N = 2.0 + float(np.dot(w_N, re))
             re_N = float(np.dot(w_N, re))
         rs_E = float(np.dot(w_E, rs))
         rs_N = float(np.dot(w_N, rs))
-        return {"N_act_E": N_act_E, "re_N": re_N, "rs_E": rs_E, "rs_N": rs_N, "r_phi_E": rp, "N_tot_raw": N_act_E + rs_E + rp}
+        return {"N_act_E": N_act_E, "N_act_N": N_act_N, "re_N": re_N, "rs_E": rs_E, "rs_N": rs_N, "r_phi_E": rp, "N_tot_raw": N_act_E + rs_E + rp}
 
     return extract(2.0), extract(x_end), sol
+
+# ==============================================================================
+# 4b. MODEL I LATE-TIME FREE-STREAMING, ACTIVE SCATTERING & 3-BODY DECAY DIAGNOSTICS
+# ==============================================================================
+def H_of_z_eV(z):
+    T_gam = T_GAM0_EV * (1.0 + z)
+    g_star = 3.363 * (1.0 + 3401.0 / (1.0 + z))
+    return 1.6601 * np.sqrt(g_star) * (T_gam**2) / MPL_EV
+
+def Gamma_s_vector_eV(z, mx_eV, gx, rs_cal=0.761):
+    """Full-propagator (off-shell + on-shell s-channel X resonance) sterile self-scattering rate at redshift z."""
+    T_gam = T_GAM0_EV * (1.0 + z)
+    T_nu = ((4.0 / 11.0) ** (1.0 / 3.0)) * T_gam
+    p = 3.15137 * T_nu
+    s_eff = 4.0 * p * (3.15137 * T_nu)
+    g_off = (gx**4 * p * (rs_cal * T_nu**4)) / (6.30 * (mx_eV**4 + s_eff**2))
+    arg = (mx_eV**2) / max(4.0 * p * T_nu, 1e-40)
+    g_res = (gx**2 * mx_eV**2 * T_nu / (24.0 * np.pi * p**2)) * np.log1p(np.exp(-arg)) if arg < 50.0 else 0.0
+    return float(g_off + g_res)
+
+def classify_vector_point(mx_MeV, gx, m4_eV, s2th_tot, dnb, rs_n_cal, rs_e_cal, act_N_ratio=0.75):
+    """Classify a massive-vector (M_X, g_X) point into four mutually exclusive physical regimes:
+      - Regime_I_BBN: Delta N_eff^BBN > 0.1374 (ACT DR6 + BBN).
+      - Regime_II_free_streaming: BBN-ok AND Gamma_s < H at z_eq=3400, z_NR, and z_rec=1100
+        (free-streaming sum m_nu limits directly apply; active NO floor rescaled by act_N_ratio).
+      - Regime_IIIa_collisional_activeFS: BBN-ok, Gamma_s >= H at z_eq or z_NR, and Gamma_dec3 < H(z_rec)
+        (free-streaming sum m_nu NOT used; evaluated via Song+ 1805.08218 / Forastieri+ 1704.00626 collisional
+         Boltzmann G_X bounds, active-sterile free-streaming loss Gamma_a4/H at l~1000, and f_c >= 0.25 > 0.12).
+      - Regime_IIIb_decaying_activeFS: BBN-ok, collisional, AND 3-body decay nu_4 -> 3 nu_a completes before
+        recombination (Gamma_dec3_Maj >= H(z_rec)); evaluated via pure active-active coupling G_eff^(aa) > 7.9e-3 MeV^-2
+        (ACT DR6 2503.14454), Gamma_aa/H at z=15k (l~1000) & z_eq, and 4->3 (or late NR) decay Delta N_eff^CMB >= +0.31.
+    """
+    mx_eV = mx_MeV * 1e6
+    z_NR = m4_eV / (3.15137 * ((4.0 / 11.0) ** (1.0 / 3.0)) * T_GAM0_EV)
+    GX_over_GF = ((np.sqrt(2.0) / 8.0) * (gx**2) / (mx_eV**2)) / G_F_EV2
+    r_NR = Gamma_s_vector_eV(z_NR, mx_eV, gx, rs_n_cal) / H_of_z_eV(z_NR)
+    r_eq = Gamma_s_vector_eV(3400.0, mx_eV, gx, rs_n_cal) / H_of_z_eV(3400.0)
+    r_rec = Gamma_s_vector_eV(1100.0, mx_eV, gx, rs_n_cal) / H_of_z_eV(1100.0)
+    r_15k_s = Gamma_s_vector_eV(15000.0, mx_eV, gx, rs_n_cal) / H_of_z_eV(15000.0)
+    r_15k_a4 = s2th_tot * r_15k_s
+    r_15k_aa = (s2th_tot**4) * r_15k_s
+    r_eq_a4_el = (s2th_tot**2) * r_eq
+    r_eq_aa = (s2th_tot**4) * r_eq
+    Geff_a4_MeV2 = (gx**2 * np.sqrt(s2th_tot)) / (mx_MeV**2)
+    Geff_aa_MeV2 = (gx**2 * (s2th_tot**2)) / (mx_MeV**2)
+    c2_tot = max(0.0, 1.0 - s2th_tot)
+    Gamma_dec3_Maj_eV = (gx**4 * c2_tot * (s2th_tot**3) * (m4_eV**5)) / (384.0 * np.pi**3 * (mx_eV**4))
+    Gamma_dec3_over_H_rec = Gamma_dec3_Maj_eV / H_of_z_eV(1100.0)
+    z_dec = None
+    dNeff_dec3_CMB = 0.0
+    if Gamma_dec3_over_H_rec >= 1.0:
+        zs_d = np.geomspace(1100.0, 1e8, 400)
+        Hs_d = np.array([H_of_z_eV(z) for z in zs_d])
+        z_dec = float(zs_d[int(np.argmin(np.abs(Hs_d - Gamma_dec3_Maj_eV)))])
+        dNeff_dec3_CMB = float(max(0.3064, rs_e_cal * max(0.0, z_NR / z_dec - 1.0)))
+    f_c_sterile = rs_e_cal / 3.044
+
+    if dnb > BOUNDS_2025_2026["ACT_DR6_BBN_dNeff_95"]:
+        regime = "Regime_I_BBN"
+    elif r_NR < 1.0 and r_eq < 1.0 and r_rec < 1.0:
+        regime = "Regime_II_free_streaming"
+    elif Gamma_dec3_over_H_rec >= 1.0:
+        regime = "Regime_IIIb_decaying_activeFS"
+    else:
+        regime = "Regime_IIIa_collisional_activeFS"
+
+    ms_e = m4_eV * rs_n_cal
+    ms_tot = act_N_ratio * BOUNDS_2025_2026["NO_active_sum_mnu_min"] + ms_e
+    return {
+        "M_X_MeV": float(mx_MeV), "g_X": float(gx),
+        "dNeff_BBN": float(dnb), "rs_N": float(rs_n_cal), "rs_E": float(rs_e_cal),
+        "act_N_ratio": float(act_N_ratio),
+        "ms_eff_eV": float(ms_e), "sum_mnu_tot_eV": float(ms_tot),
+        "GX_over_GF": float(GX_over_GF),
+        "z_NR": float(z_NR),
+        "Gamma_s_over_H_zNR": float(r_NR),
+        "Gamma_s_over_H_zeq": float(r_eq),
+        "Gamma_s_over_H_zrec": float(r_rec),
+        "Gamma_s_over_H_z15k": float(r_15k_s),
+        "Gamma_a4_over_H_z15k": float(r_15k_a4),
+        "Gamma_aa_over_H_z15k": float(r_15k_aa),
+        "Gamma_a4_el_over_H_zeq": float(r_eq_a4_el),
+        "Gamma_aa_over_H_zeq": float(r_eq_aa),
+        "Geff_a4_MeV2": float(Geff_a4_MeV2),
+        "Geff_aa_MeV2": float(Geff_aa_MeV2),
+        "Gamma_dec3_Maj_over_H_zrec": float(Gamma_dec3_over_H_rec),
+        "z_dec3": z_dec,
+        "dNeff_dec3_CMB_est": dNeff_dec3_CMB,
+        "f_c_sterile_rel": float(f_c_sterile),
+        "regime": regime,
+        "in_IIIa_transition_band_GX_lt_2e10": bool(regime == "Regime_IIIa_collisional_activeFS" and GX_over_GF < BOUNDS_2025_2026["Forastieri17_GX_over_GF_BAO_95"]),
+    }
+
+def audit_active_mass_eigenstate_projections():
+    """Verify across all CP phases that U_{si} (i=1,2,3) couples at least TWO active mass eigenstates
+    substantially to X_mu for every SBL appearance benchmark (since Gamma_aa << omega_21 ~ 1e-5 eV everywhere)."""
+    s12 = np.sqrt(NUFIT_S12_SQ); c12 = np.sqrt(1.0 - NUFIT_S12_SQ)
+    s13 = np.sqrt(NUFIT_S13_SQ); c13 = np.sqrt(1.0 - NUFIT_S13_SQ)
+    s23 = np.sqrt(NUFIT_S23_SQ); c23 = np.sqrt(1.0 - NUFIT_S23_SQ)
+    out = {}
+    for bkey in ["MiniBooNE20_bf", "MB_uB22_low_bf", "Woodward26_SBI_bf", "Dentler18_app_bf", "LSND_bf", "LSND_upper_10eV2"]:
+        bm = SBL_BENCHMARKS[bkey]
+        ue4sq, umu4sq = bm["Ue4_sq"], bm["Umu4_sq"]
+        s14 = np.sqrt(ue4sq); c14 = np.sqrt(1.0 - ue4sq)
+        s24 = np.sqrt(umu4sq / (1.0 - ue4sq))
+        min_2nd = 1.0
+        min_1st = 1.0
+        f_ranges = [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0]]
+        for dcp in np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False):
+            U = np.array([
+                [c12 * c13, s12 * c13, s13 * np.exp(-1j * dcp)],
+                [-s12 * c23 - c12 * s23 * s13 * np.exp(1j * dcp), c12 * c23 - s12 * s23 * s13 * np.exp(1j * dcp), s23 * c13],
+                [s12 * s23 - c12 * c23 * s13 * np.exp(1j * dcp), -c12 * s23 - s12 * c23 * s13 * np.exp(1j * dcp), c23 * c13],
+            ])
+            for phi in np.linspace(0.0, 2.0 * np.pi, 36, endpoint=False):
+                Us = -(s14 * U[0, :] + c14 * s24 * np.exp(1j * phi) * U[1, :])
+                fs = np.abs(Us)**2 / np.sum(np.abs(Us)**2)
+                for k in range(3):
+                    f_ranges[k][0] = min(f_ranges[k][0], float(fs[k]))
+                    f_ranges[k][1] = max(f_ranges[k][1], float(fs[k]))
+                fs_s = np.sort(fs)
+                min_1st = min(min_1st, float(fs_s[2]))
+                min_2nd = min(min_2nd, float(fs_s[1]))
+        out[bkey] = {
+            "f1_range": f_ranges[0], "f2_range": f_ranges[1], "f3_range": f_ranges[2],
+            "min_largest_f": min_1st, "min_second_largest_f": min_2nd,
+        }
+    return out
 
 # ==============================================================================
 # 5. EXACT UN-AVERAGED 4-COMPONENT BLOCH ODE VERIFICATION
 # ==============================================================================
 def verify_full_bloch_regimes():
-    """Verify our regularized conversion rate Gamma_conv = 0.5 * D * Vx^2 / (Vz^2 + 2*Vx^2 + D^2)
-    against direct numerical integration of the exact un-averaged 4-component Bloch ODE:
-      dP_x/dt = -Vz Py - D Px, dP_y/dt = Vz Px - Vx Pz - D Py, dP_z/dt = Vx Py
-    across 3 physical regimes (matter-suppressed, intermediate damping, and exact MSW resonance Vz=0)!"""
     out = []
     for name, Vx, Vz, D, t_end in [
         ("Matter_suppressed (Vz>>D>>Vx)", 0.2, 20.0, 2.0, 200.0),
@@ -485,13 +671,10 @@ def verify_full_bloch_regimes():
             return [-Vz * P[1] - D * P[0], Vz * P[0] - Vx * P[2] - D * P[1], Vx * P[1]]
         sol = solve_ivp(brhs, [0.0, t_end], [0.0, 0.0, 1.0], method="DOP853", rtol=1e-11, atol=1e-13)
         rs_bloch = float(0.5 * (1.0 - sol.y[2, -1]))
-        # Exact rate-equation solution for constant coefficients: rs(t) = 0.5 * (1 - exp(-2 * Gamma_conv * t))
         G_conv = 0.5 * (D * Vx * Vx) / (Vz * Vz + 2.0 * Vx * Vx + D * D)
         rs_rate = float(0.5 * (1.0 - np.exp(-2.0 * G_conv * t_end)))
-        # Exact slow-decay eigenvalue of 3x3 Bloch matrix
         M = np.array([[-D, -Vz, 0.0], [Vz, -D, -Vx], [0.0, Vx, 0.0]])
         eigs = np.linalg.eigvals(M)
-        # Slowest decay rate = min(-Re(lambda))
         slow_rate = float(np.min(-np.real(eigs)))
         out.append({
             "regime": name, "Vx": Vx, "Vz": Vz, "D": D, "t_end": t_end,
@@ -504,43 +687,74 @@ def verify_full_bloch_regimes():
 # ==============================================================================
 # 5b. STRICT MASS-BASIS LIOUVILLIAN VERIFICATION (SUBCASE IIa': L = -(1/2) g phi bar{nu}_4 i g5 nu_4)
 # ==============================================================================
+def _slow_eig_mass_basis_exact(om_v, ve_v, v4_v, de_v, d4_v, s2t_v):
+    """Exact cancellation-free smallest real decay rate (2*Gamma_prod) of the 3x3
+    mass-basis Bloch matrix M = V x . - De*(I - ne ne^T) - D4*diag(1,1,0)."""
+    c2_v = np.sqrt(max(0.0, 1.0 - s2t_v))
+    ov = om_v + v4_v
+    a0 = s2t_v * (d4_v * d4_v * de_v + d4_v * de_v * de_v + d4_v * ve_v * ve_v + de_v * ov * ov)
+    a1 = (d4_v + de_v) ** 2 + d4_v * de_v * s2t_v + ve_v * ve_v + ov * ov - 2.0 * ve_v * c2_v * ov
+    a2 = 2.0 * (d4_v + de_v)
+    if a0 <= 0.0 or a1 <= 0.0:
+        return 0.0
+    gam = a0 / a1
+    for _ in range(2):
+        fg = ((-gam + a2) * gam - a1) * gam + a0
+        dfg = (-3.0 * gam + 2.0 * a2) * gam - a1
+        if abs(dfg) > 1e-300:
+            gam = max(0.0, gam - fg / dfg)
+    return float(gam)
+
+def integrate_mass_basis_bbn(dm2_eV2, s2t_e, s2t_mu, gp):
+    """Integrate exact mass-basis nu_4 thermalization (nu_e + nu_mu channels) from T = 50 MeV to 0.5 MeV."""
+    dm2_b = dm2_eV2 * 1e-12
+    def mrhs(lnx, Y):
+        r4 = max(0.0, Y[0]); rp = max(0.0, Y[1])
+        x = np.exp(lnx); Tnu = 1.0 / x
+        zg, re_h = _eval_bg_jit(lnx, _Z_TAB, _RHO_E_TAB, _LNX_MIN, _LNX_STEP, _LNX_N)
+        rho_tot = (np.pi**2 / 15.0) * (zg**4) + re_h + RHO_1NU_HAT * (3.0 + r4 + rp)
+        Hv = np.sqrt((8.0 * np.pi / 3.0) * rho_tot) * (Tnu**2) / MPL_UNRED
+        pv = 3.15137 * Tnu
+        omv = dm2_b / (2.0 * pv)
+        Vev = -(8.0 * np.sqrt(2.0) * G_F * pv / 3.0) * (re_h * Tnu**4 / M_W**2 + RHO_1NU_HAT * Tnu**4 / M_Z**2)
+        Vmv = -(8.0 * np.sqrt(2.0) * G_F * pv / 3.0) * (RHO_1NU_HAT * Tnu**4 / M_Z**2)
+        f_ee = re_h / ((7.0 * np.pi**2 / 60.0) * (zg**4)) if zg > 0 else 0.0
+        Dev = 0.5 * (0.30 + 0.97 * f_ee * zg**4) * (G_F**2) * pv * (Tnu**4)
+        Dmv = 0.5 * (0.30 + 0.62 * f_ee * zg**4) * (G_F**2) * pv * (Tnu**4)
+        Ts2 = (r4 / np.sqrt(r4 + 1e-12)) * (Tnu**2)
+        Tph2 = ((7.0 / 4.0) * rp / np.sqrt((7.0 / 4.0) * rp + 1e-12)) * (Tnu**2)
+        V4v = (gp**2 / (48.0 * pv)) * (Ts2 + 2.0 * Tph2)
+        D4v = 0.5 * (gp**4 / (16.0 * np.pi)) * ((Ts2 + 2.0 * Tph2) / pv)
+        G_prod = 0.5 * _slow_eig_mass_basis_exact(omv, Vev, V4v, Dev, D4v, s2t_e)
+        if s2t_mu > 0.0:
+            G_prod += 0.5 * _slow_eig_mass_basis_exact(omv, Vmv, V4v, Dmv, D4v, s2t_mu)
+        G_ann = (gp**4 / (32.0 * np.pi)) * np.sqrt(Ts2 + Tph2)
+        cap_a = 1e2 * Hv
+        Q_4p = ((G_ann * cap_a) / (G_ann + cap_a)) * ((4.0 / 7.0) * r4 - rp)
+        return [(G_prod * (1.0 - r4) - Q_4p) / Hv, Q_4p / Hv]
+    def _ev_ign(lnx, Y):
+        return Y[0] - 1e-3
+    _ev_ign.terminal = True
+    _ev_ign.direction = 1
+    sol1 = solve_ivp(mrhs, [np.log(0.02), np.log(2.0)], [0.0, 0.0], method="RK45", rtol=1e-7, atol=1e-12, events=_ev_ign)
+    if sol1.t[-1] < np.log(2.0) - 1e-12:
+        sol2 = solve_ivp(mrhs, [sol1.t[-1], np.log(2.0)], sol1.y[:, -1], method="Radau", rtol=1e-7, atol=1e-10)
+        r4_bbn = float(sol2.y[0, -1]); rp_bbn = float(sol2.y[1, -1])
+    else:
+        r4_bbn = float(sol1.y[0, -1]); rp_bbn = float(sol1.y[1, -1])
+    return r4_bbn, rp_bbn
+
 def verify_strict_mass_basis_liouvillian():
-    """Exact 4x4 density-matrix Liouvillian check for a strictly consistent mass-basis interaction
-    H_secret = V_4 |nu_4><nu_4| + secret damping on Pi_4 = |nu_4><nu_4|.
-    Proves: (1) Large V_4 >> |V_e| commutes with H_vac, REMOVES weak matter suppression, and saturates
-    early nu_4 production at 2*Gamma_conv -> D_e*sin^2(2th) = (1/2)*Gamma_e*sin^2(2th) >> H for T >= 3 MeV
-    (Delta N_eff^BBN >= 1.00..1.57 unconditionally for all g_phi!); (2) Post-decoupling (V_e=D_e=0),
-    conversion vanishes identically."""
-    # (1) Exact 3x3 mass-basis Bloch matrix eigenvalue sweep at T = 10 MeV (LSND/MB: dm2=1.3, sin2_2th=0.04)
     T = 10.0; p = 3.15137 * T
-    om = (1.3 * 1e-12) / (2.0 * p)
+    bm_lsnd = SBL_BENCHMARKS["LSND_bf"]
+    om = (bm_lsnd["dm2_eV2"] * 1e-12) / (2.0 * p)
     Ve = -(8.0 * np.sqrt(2.0) * G_F * p / 3.0) * ((7.0 * np.pi**2 / 60.0) * T**4 / M_W**2 + RHO_1NU_HAT * T**4 / M_Z**2)
     Ge = 1.27 * (G_F**2) * p * (T**4)
     De = 0.5 * Ge
     H_10 = np.sqrt((8.0 * np.pi / 3.0) * (10.75 * np.pi**2 / 30.0)) * (T**2) / MPL_UNRED
-    s2t = 0.04
+    s2t = bm_lsnd["sin2_2th_e4"]
     s2 = np.sqrt(s2t); c2 = np.sqrt(1.0 - s2t)
     ne = np.array([s2, 0.0, c2])
-
-    def _slow_eig_mass_basis_exact(om_v, ve_v, v4_v, de_v, d4_v, s2t_v):
-        """Exact cancellation-free smallest real decay rate (2*Gamma_prod) of the 3x3
-        mass-basis Bloch matrix M = V x . - De*(I - ne ne^T) - D4*diag(1,1,0).
-        Exact characteristic polynomial: lam^3 + a2*lam^2 + a1*lam + a0 = 0 (with lam = -gamma)."""
-        c2_v = np.sqrt(max(0.0, 1.0 - s2t_v))
-        ov = om_v + v4_v
-        a0 = s2t_v * (d4_v * d4_v * de_v + d4_v * de_v * de_v + d4_v * ve_v * ve_v + de_v * ov * ov)
-        a1 = (d4_v + de_v) ** 2 + d4_v * de_v * s2t_v + ve_v * ve_v + ov * ov - 2.0 * ve_v * c2_v * ov
-        a2 = 2.0 * (d4_v + de_v)
-        if a0 <= 0.0 or a1 <= 0.0:
-            return 0.0
-        gam = a0 / a1
-        # Two Newton-Raphson polish steps on f(g) = -g^3 + a2*g^2 - a1*g + a0 = 0
-        for _ in range(2):
-            fg = ((-gam + a2) * gam - a1) * gam + a0
-            dfg = (-3.0 * gam + 2.0 * a2) * gam - a1
-            if abs(dfg) > 1e-300:
-                gam = max(0.0, gam - fg / dfg)
-        return float(gam)
 
     def _slow_eig_mass_basis_eigvals(om_v, ve_v, v4_v, de_v, d4_v):
         Vx = ve_v * s2
@@ -567,73 +781,79 @@ def verify_strict_mass_basis_liouvillian():
         })
     post_dec_eig = _slow_eig_mass_basis_exact(om, 0.0, 1e-10, 0.0, 1e-14, s2t)
 
-    # (2) Integrate exact mass-basis nu_4 thermalization from T = 50 MeV to 0.5 MeV across SBL benchmarks & g_phi!
     bbn_checks = []
-    for bkey in ["LSND_MiniBooNE_bf", "Woodward26_SBI_bf", "SBL_conservative_edge"]:
+    for bkey in ["MiniBooNE20_bf", "MB_uB22_low_bf", "Woodward26_SBI_bf", "Dentler18_app_bf", "LSND_bf", "LSND_upper_10eV2", "Sharma26_LSND_hi"]:
         bm = SBL_BENCHMARKS[bkey]
-        s2t_b = bm["sin2_2th_e4"]
-        dm2_b = bm["dm2_eV2"] * 1e-12
         for gp in [0.0, 1e-5, 1e-3, 1e-1]:
-            # Track (rho_4, rho_phi) in single-momentum y=3.15 mass-basis exact Liouvillian ODE
-            def mrhs(lnx, Y):
-                r4 = max(0.0, Y[0]); rp = max(0.0, Y[1])
-                x = np.exp(lnx); Tnu = 1.0 / x
-                zg, re_h = _eval_bg_jit(lnx, _Z_TAB, _RHO_E_TAB, _LNX_MIN, _LNX_STEP, _LNX_N)
-                rho_tot = (np.pi**2 / 15.0) * (zg**4) + re_h + RHO_1NU_HAT * (3.0 + r4 + rp)
-                Hv = np.sqrt((8.0 * np.pi / 3.0) * rho_tot) * (Tnu**2) / MPL_UNRED
-                pv = 3.15137 * Tnu
-                omv = dm2_b / (2.0 * pv)
-                Vev = -(8.0 * np.sqrt(2.0) * G_F * pv / 3.0) * (re_h * Tnu**4 / M_W**2 + RHO_1NU_HAT * Tnu**4 / M_Z**2)
-                f_ee = re_h / ((7.0 * np.pi**2 / 60.0) * (zg**4)) if zg > 0 else 0.0
-                Dev = 0.5 * (0.30 + 0.97 * f_ee * zg**4) * (G_F**2) * pv * (Tnu**4)
-                Ts2 = (r4 / np.sqrt(r4 + 1e-12)) * (Tnu**2)
-                Tph2 = ((7.0 / 4.0) * rp / np.sqrt((7.0 / 4.0) * rp + 1e-12)) * (Tnu**2)
-                V4v = (gp**2 / (48.0 * pv)) * (Ts2 + 2.0 * Tph2)
-                D4v = 0.5 * (gp**4 / (16.0 * np.pi)) * ((Ts2 + 2.0 * Tph2) / pv)
-                G_prod = 0.5 * _slow_eig_mass_basis_exact(omv, Vev, V4v, Dev, D4v, s2t_b)
-                G_ann = (gp**4 / (32.0 * np.pi)) * np.sqrt(Ts2 + Tph2)
-                cap_a = 1e2 * Hv
-                Q_4p = ((G_ann * cap_a) / (G_ann + cap_a)) * ((4.0 / 7.0) * r4 - rp)
-                return [(G_prod * (1.0 - r4) - Q_4p) / Hv, Q_4p / Hv]
-            # Two-stage solver: explicit RK45 cleanly resolves autocatalytic V_4 ignition (r4: 0 -> 1e-3),
-            # followed by stiff Radau integration through full thermalization to BBN (T = 0.5 MeV).
-            def _ev_ign(lnx, Y):
-                return Y[0] - 1e-3
-            _ev_ign.terminal = True
-            _ev_ign.direction = 1
-            sol1 = solve_ivp(mrhs, [np.log(0.02), np.log(2.0)], [0.0, 0.0], method="RK45", rtol=1e-7, atol=1e-12, events=_ev_ign)
-            if sol1.t[-1] < np.log(2.0) - 1e-12:
-                sol2 = solve_ivp(mrhs, [sol1.t[-1], np.log(2.0)], sol1.y[:, -1], method="Radau", rtol=1e-7, atol=1e-10)
-                r4_bbn = float(sol2.y[0, -1]); rp_bbn = float(sol2.y[1, -1])
-            else:
-                r4_bbn = float(sol1.y[0, -1]); rp_bbn = float(sol1.y[1, -1])
+            r4_bbn, rp_bbn = integrate_mass_basis_bbn(bm["dm2_eV2"], bm["sin2_2th_e4"], bm["sin2_2th_mu4"], gp)
             bbn_checks.append({
                 "benchmark": bkey, "g_phi": gp, "r4_BBN": r4_bbn, "rphi_BBN": rp_bbn,
                 "dNeff_BBN_mass_basis": float(r4_bbn + rp_bbn),
             })
+    y24, wE24, _, _ = make_momentum_grid(Ny=24, y_max=16.0)
+    nm24 = len(y24)
+    dm2_l = bm_lsnd["dm2_eV2"] * 1e-12
+    s2e_l, s2m_l = bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"]
+    ny24_checks = []
+    for gp in [0.0, 1e-5, 1e-3, 1e-1]:
+        def mrhs_ny(lnx, Y):
+            r4 = np.maximum(0.0, Y[:nm24]); rp = max(0.0, Y[nm24])
+            r4_bar = float(np.dot(wE24, r4))
+            x = np.exp(lnx); Tnu = 1.0 / x
+            zg, re_h = _eval_bg_jit(lnx, _Z_TAB, _RHO_E_TAB, _LNX_MIN, _LNX_STEP, _LNX_N)
+            rho_tot = (np.pi**2 / 15.0) * (zg**4) + re_h + RHO_1NU_HAT * (3.0 + r4_bar + rp)
+            Hv = np.sqrt((8.0 * np.pi / 3.0) * rho_tot) * (Tnu**2) / MPL_UNRED
+            f_ee = re_h / ((7.0 * np.pi**2 / 60.0) * (zg**4)) if zg > 0 else 0.0
+            Ts2 = (r4_bar / np.sqrt(r4_bar + 1e-12)) * (Tnu**2)
+            Tph2 = ((7.0 / 4.0) * rp / np.sqrt((7.0 / 4.0) * rp + 1e-12)) * (Tnu**2)
+            G_ann = (gp**4 / (32.0 * np.pi)) * np.sqrt(Ts2 + Tph2)
+            cap_a = 1e2 * Hv
+            Q_4p = ((G_ann * cap_a) / (G_ann + cap_a)) * ((4.0 / 7.0) * r4_bar - rp)
+            out = np.empty(nm24 + 1)
+            for i in range(nm24):
+                pv = y24[i] * Tnu; omv = dm2_l / (2.0 * pv)
+                Vev = -(8.0 * np.sqrt(2.0) * G_F * pv / 3.0) * (re_h * Tnu**4 / M_W**2 + RHO_1NU_HAT * Tnu**4 / M_Z**2)
+                Vmv = -(8.0 * np.sqrt(2.0) * G_F * pv / 3.0) * (RHO_1NU_HAT * Tnu**4 / M_Z**2)
+                Dev = 0.5 * (0.30 + 0.97 * f_ee * zg**4) * (G_F**2) * pv * (Tnu**4)
+                Dmv = 0.5 * (0.30 + 0.62 * f_ee * zg**4) * (G_F**2) * pv * (Tnu**4)
+                V4v = (gp**2 / (48.0 * pv)) * (Ts2 + 2.0 * Tph2)
+                D4v = 0.5 * (gp**4 / (16.0 * np.pi)) * ((Ts2 + 2.0 * Tph2) / pv)
+                Gp = 0.5 * _slow_eig_mass_basis_exact(omv, Vev, V4v, Dev, D4v, s2e_l) \
+                   + 0.5 * _slow_eig_mass_basis_exact(omv, Vmv, V4v, Dmv, D4v, s2m_l)
+                loss_i = Q_4p * (r4[i] / (r4_bar + 1e-30)) if r4_bar > 1e-15 else 0.0
+                out[i] = (Gp * (1.0 - r4[i]) - loss_i) / Hv
+            out[nm24] = Q_4p / Hv
+            return out
+        def _ev24(lnx, Y): return float(np.dot(wE24, Y[:nm24])) - 1e-3
+        _ev24.terminal = True; _ev24.direction = 1
+        s1 = solve_ivp(mrhs_ny, [np.log(0.02), np.log(2.0)], np.zeros(nm24 + 1), method="RK45", rtol=1e-6, atol=1e-11, events=_ev24)
+        if s1.t[-1] < np.log(2.0) - 1e-12:
+            s2 = solve_ivp(mrhs_ny, [s1.t[-1], np.log(2.0)], s1.y[:, -1], method="Radau", rtol=1e-6, atol=1e-9)
+            r4_n = float(np.dot(wE24, s2.y[:nm24, -1])); rp_n = float(s2.y[nm24, -1])
+        else:
+            r4_n = float(np.dot(wE24, s1.y[:nm24, -1])); rp_n = float(s1.y[nm24, -1])
+        ny24_checks.append({"g_phi": gp, "r4_Ny24": r4_n, "rphi_Ny24": rp_n, "dNeff_BBN_Ny24": float(r4_n + rp_n)})
     return {
-        "T10MeV_V4_sweep": sweep_10MeV,
+        "T10MeV_V4_sweep_LSND": sweep_10MeV,
         "post_decoupling_zero_rate": float(post_dec_eig),
         "bbn_thermalization_table": bbn_checks,
+        "LSND_bf_momentum_resolved_Ny24_check": ny24_checks,
     }
 
 # ==============================================================================
 # 6. GAUGE-INVARIANT FLAVOR-BASIS PSEUDOSCALAR DECAY & ACTIVE-COUPLING RATES
 # ==============================================================================
 def gauge_invariant_pseudoscalar_rates(m4_eV, sin2_2th_tot, g_phi):
-    """Exact tree-level decay/inverse-decay and CMB-epoch active-neutrino coupling rates
-    for L = -(1/2) g_phi phi \bar{nu}_s i\gamma_5 nu_s rotated to the mass basis."""
     Gamma_dec_eV = (g_phi**2 * sin2_2th_tot * m4_eV) / (64.0 * np.pi)
     Gamma_ann_m4_eV = (g_phi**4 * m4_eV) / (16.0 * np.pi)
     ratio_dec_to_ann = Gamma_dec_eV / max(Gamma_ann_m4_eV, 1e-300)
 
     def H_rad_mat_eV(T_eV):
         g_star_eff = 3.363 * (1.0 + 0.80 / max(T_eV, 1e-6))
-        return 1.6601 * np.sqrt(g_star_eff) * (T_eV**2) / (MPL_UNRED * 1e6)
+        return 1.6601 * np.sqrt(g_star_eff) * (T_eV**2) / MPL_EV
 
     T_checks = {}
     for T_gamma_eV in [1e4, 1e3, 100.0, 10.0, 1.0, 0.26]:
-        # After e+e- annihilation (T_gamma << m_e), T_nu = (4/11)^(1/3) T_gamma
         T_nu_eV = ((4.0 / 11.0) ** (1.0 / 3.0)) * T_gamma_eV
         z = m4_eV / T_nu_eV
         inv_factor = (z * z * float(kn(1, z))) / (4.5 * 1.2020569) if z < 500.0 else 0.0
@@ -662,30 +882,18 @@ def gauge_invariant_pseudoscalar_rates(m4_eV, sin2_2th_tot, g_phi):
 # 7. TERRESTRIAL VACUUM-INVARIANCE CHECK (THEOREM 4)
 # ==============================================================================
 def terrestrial_vacuum_invariance_check():
-    """Exact full-propagator upper bound on terrestrial cosmic-sterile matter potential |V_s^lab|
-    vs minimum SBL vacuum oscillation frequency dm2 / (2 E_nu) across LSND, MiniBooNE, and MicroBooNE (BNB+NuMI),
-    including BOTH the off-resonance M_X -> 2 m_4 limit and the s-channel Breit-Wigner resonance at M_X = sqrt(2 E_nu m_4)."""
-    # Present-day relic density n_{s,0} <= 112 cm^-3 = 8.60e-13 eV^3; conservative 100x local Milky Way halo overdensity:
-    n_s0_eV3 = 100.0 * 112.0 * (1.97327e-5)**3   # 8.61e-11 eV^3
-    E_nu_eV = 1.5e9                               # 1.5 GeV (highest SBL energy, NuMI -> smallest omega_vac!)
+    n_s0_eV3 = 100.0 * 112.0 * (1.97327e-5)**3   # 8.61e-11 eV^3 (100x Milky Way halo overdensity)
+    E_nu_eV = 1.5e9                               # 1.5 GeV (highest SBL energy, NuMI)
     m4_eV = 1.0
-    # (1) Symmetric relic background (n_s = n_sbar -> leading O(1/M_X^2) term vanishes identically!):
-    # Real s+u-channel symmetric denominator is M_X^4 - (2 E_nu m_4)^2 (with width Gamma_X = g_X^2 M_X / (24 pi)).
-    # (a) Off-resonance M_X -> 2 m_4 << sqrt(2 E_nu m_4) = 54.8 keV: |V_off| <= 2 g_X^2 n_s / (3 E_nu m_4):
     V_vec_off_M2m4_g1_eV = (2.0 * 1.0**2 * n_s0_eV3) / (3.0 * E_nu_eV * m4_eV)
-    # (b) Exact s-channel Breit-Wigner resonance peak at M_X = sqrt(2 E_nu m_4) = 54.77 keV (g_X-independent!):
-    # Peak real part of 1/(s - M_X^2 + i M_X Gamma_X) occurs at s - M_X^2 = +/- M_X Gamma_X with |Re| = 1/(2 M_X Gamma_X),
-    # giving |V_res| = (3 pi n_s) / (2 E_nu m_4) for n_{sbar} = n_s/2 (and conservatively 3 pi n_s / (E_nu m_4) if n_{sbar}=n_s):
     M_X_res_keV = np.sqrt(2.0 * E_nu_eV * m4_eV) * 1e-3
     V_vec_res_peak_eV = (3.0 * np.pi * n_s0_eV3) / (2.0 * E_nu_eV * m4_eV)
     V_vec_res_peak_cons_eV = (3.0 * np.pi * n_s0_eV3) / (E_nu_eV * m4_eV)
-    # (c) Contact regime M_X = 1 MeV, g_X = 1 (valid since M_X^2 = 1e12 >> 2 E_nu m_4 = 3e9 eV^2):
     V_vec_sym_1MeV_eV = (8.0 * 1.0**2 * E_nu_eV * (m4_eV * n_s0_eV3)) / (3.0 * (1e6)**4)
-    # (2) Light pseudoscalar (g_phi <= 0.1, T_0 = 1.67e-4 eV, E_nu = 1.5 GeV): V_s = g_phi^2 T_0^2 / (16 E_nu)
     V_ps_g0p1_eV = (0.1**2 * (1.67e-4)**2) / (16.0 * E_nu_eV)
     V_ps_g1_eV = (1.0**2 * (1.67e-4)**2) / (16.0 * E_nu_eV)
-    # Minimum SBL vacuum oscillation frequency (dm2 = 0.2 eV^2, E_nu = 1.5 GeV):
-    omega_vac_min_eV = 0.2 / (2.0 * E_nu_eV)
+    omega_vac_0p20_eV = 0.20 / (2.0 * E_nu_eV)
+    omega_vac_0p043_eV = 0.043 / (2.0 * E_nu_eV)
     return {
         "n_s_local_100x_eV3": float(n_s0_eV3),
         "M_X_BW_resonance_keV": float(M_X_res_keV),
@@ -695,12 +903,15 @@ def terrestrial_vacuum_invariance_check():
         "V_vec_sym_MX1MeV_g1_eV": float(V_vec_sym_1MeV_eV),
         "V_ps_g0p1_eV": float(V_ps_g0p1_eV),
         "V_ps_g1_eV": float(V_ps_g1_eV),
-        "omega_vac_min_NuMI_1p5GeV_eV": float(omega_vac_min_eV),
-        "ratio_Vvec_offres_over_omega": float(V_vec_off_M2m4_g1_eV / omega_vac_min_eV),
-        "ratio_Vvec_BW_peak_over_omega": float(V_vec_res_peak_eV / omega_vac_min_eV),
-        "ratio_Vvec_BW_peak_cons_over_omega": float(V_vec_res_peak_cons_eV / omega_vac_min_eV),
-        "ratio_Vps_g0p1_over_omega": float(V_ps_g0p1_eV / omega_vac_min_eV),
-        "ratio_Vps_g1_over_omega": float(V_ps_g1_eV / omega_vac_min_eV),
+        "omega_vac_dm2_0p20_NuMI_1p5GeV_eV": float(omega_vac_0p20_eV),
+        "omega_vac_dm2_0p043_NuMI_1p5GeV_eV": float(omega_vac_0p043_eV),
+        "ratio_Vvec_offres_over_omega_0p20": float(V_vec_off_M2m4_g1_eV / omega_vac_0p20_eV),
+        "ratio_Vvec_BW_peak_over_omega_0p20": float(V_vec_res_peak_eV / omega_vac_0p20_eV),
+        "ratio_Vvec_BW_peak_cons_over_omega_0p20": float(V_vec_res_peak_cons_eV / omega_vac_0p20_eV),
+        "ratio_Vps_g0p1_over_omega_0p20": float(V_ps_g0p1_eV / omega_vac_0p20_eV),
+        "ratio_Vps_g1_over_omega_0p20": float(V_ps_g1_eV / omega_vac_0p20_eV),
+        "ratio_Vvec_BW_peak_cons_over_omega_0p043": float(V_vec_res_peak_cons_eV / omega_vac_0p043_eV),
+        "ratio_Vps_g1_over_omega_0p043": float(V_ps_g1_eV / omega_vac_0p043_eV),
     }
 
 # ==============================================================================
@@ -708,14 +919,13 @@ def terrestrial_vacuum_invariance_check():
 # ==============================================================================
 def main():
     t0 = time.time()
-    os.makedirs("submission/PC-001794", exist_ok=True)
     summary = {"bounds_2025_2026": BOUNDS_2025_2026, "sbl_benchmarks": SBL_BENCHMARKS}
 
-    print("=" * 80)
-    print("PC-001794: MOMENTUM-RESOLVED 3+1 QKE TEST OF SECRET STERILE SELF-INTERACTIONS")
-    print("=" * 80)
+    print("=" * 84)
+    print("PC-001794 (REVISED): MOMENTUM-RESOLVED 3+1 QKE TEST OF SECRET STERILE INTERACTIONS")
+    print("=" * 84)
 
-    # [A] Validations: Thermodynamics, 1-Loop Cauchy-PV Limits, SM Baseline, Dodelson-Widrow, & Full Bloch ODE
+    # [A] Validations
     print("\n[A] VALIDATION: THERMODYNAMICS, 1-LOOP SELF-ENERGY, SM BASELINE, DODELSON-WIDROW, & FULL BLOCH ODE")
     z_hi, _ = _eval_bg_jit(np.log(0.01), _Z_TAB, _RHO_E_TAB, _LNX_MIN, _LNX_STEP, _LNX_N)
     z_lo, _ = _eval_bg_jit(np.log(100.0), _Z_TAB, _RHO_E_TAB, _LNX_MIN, _LNX_STEP, _LNX_N)
@@ -723,15 +933,14 @@ def main():
     v1_rows = verify_1loop_vector_limits()
     print(f"  1-loop vector V_s (T=1 MeV, p=3.15 MeV): M_X=1e-4 -> {v1_rows[0]['V_fermion_num']:+.5e} (Weldon {v1_rows[0]['V_hi_fermion_exact']:+.5e}); M_X=1e4 -> {v1_rows[-1]['V_fermion_num']:+.5e} (NR {v1_rows[-1]['V_lo_exact']:+.5e})")
 
-    sm3_bbn, sm3_end, _ = solve_qke_3p1(1.3, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=3, x_end=1e5)
-    sm1_bbn, sm1_end, _ = solve_qke_3p1(1.3, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=1, x_end=1e5)
-    # Exact multiplicative calibration to SM N_eff = 3.044 (removes tiny 1.4% relaxation-time heating offset consistently!)
+    sm3_bbn, sm3_end, _ = solve_qke_3p1(1.2, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=3, x_end=1e5)
+    sm1_bbn, sm1_end, _ = solve_qke_3p1(1.2, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=1, x_end=1e5)
     FAC_SM3 = 3.044 / sm3_end["N_act_E"]
     FAC_SM1 = 3.044 / sm1_end["N_act_E"]
     print(f"  SM theta=0 baseline: 3+1 N_tot(BBN)={sm3_bbn['N_tot_raw']:.5f}, N_tot(end)={sm3_end['N_tot_raw']:.5f} (cal={FAC_SM3:.5f}) | 1+1 N_tot(BBN)={sm1_bbn['N_tot_raw']:.5f}, N_tot(end)={sm1_end['N_tot_raw']:.5f}")
 
     dw_rows = []
-    for dm2_t, s2t_t in [(1.3, 0.04), (0.3, 0.08), (1.0, 1e-3), (1.0, 1e-4), (0.1, 1e-3)]:
+    for dm2_t, s2t_t in [(1.2, 0.1065), (0.3, 0.08), (1.0, 1e-3), (1.0, 1e-4), (0.1, 1e-3)]:
         b1, e1, _ = solve_qke_3p1(dm2_t, s2t_t, 0.0, model="vector", g_int=0.0, active_flavors=1, x_end=1e4)
         dneff_sub = e1["N_tot_raw"] - sm1_end["N_tot_raw"]
         dw_rows.append({"dm2_eV2": dm2_t, "sin2_2th": s2t_t, "dNeff_sub": dneff_sub, "rs_E": e1["rs_E"]})
@@ -741,13 +950,13 @@ def main():
     for bc in bloch_checks:
         print(f"  Full 4-comp Bloch [{bc['regime']:28s}]: 2*Gamma_conv={bc['two_Gamma_conv']:.6f} vs exact_eig={bc['exact_Bloch_slow_eig']:.6f} (err={bc['eig_rel_err']:.2e}) | rs_Bloch={bc['rs_full_bloch']:.5f} vs rs_Rate={bc['rs_rate_eq']:.5f}")
 
-    # Post-decoupling exact energy-conservation audit (x=10 -> x_end) on both vector and pseudoscalar!
+    bm_lsnd = SBL_BENCHMARKS["LSND_bf"]
     ec_checks = {}
     for ec_name, mod_e, g_e, mx_e, xe_e in [
-        ("Vec_MX1e-5_g3p16e-5", "vector", 3.16227766e-5, 1e-5, 1e5),
-        ("PS_g2p43e-5", "pseudoscalar", 2.43356375e-5, 10.0, 5e5),
+        ("Vec_MX1MeV_g0p1", "vector", 0.1, 1.0, 1e5),
+        ("PS_g1e-4", "pseudoscalar", 1e-4, 10.0, 5e5),
     ]:
-        _, _, sol_ec = solve_qke_3p1(1.3, 4.0*0.01*0.99, 4.0*0.003*0.997, model=mod_e, g_int=g_e, M_X_MeV=mx_e, active_flavors=3, Ny=24, x_end=xe_e)
+        _, _, sol_ec = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"], model=mod_e, g_int=g_e, M_X_MeV=mx_e, active_flavors=3, Ny=24, x_end=xe_e)
         _, wE24, _, _ = make_momentum_grid(Ny=24, y_max=16.0)
         def _ntot_at(sol_o, x_ev, has_phi):
             lx = np.log(x_ev)
@@ -765,7 +974,7 @@ def main():
             "N_tot_x10": n_x10, "N_tot_x30": n_x30, "N_tot_end": n_end,
             "rel_drift_x10_end": rel_leak_10, "rel_drift_x30_end": rel_leak_30,
         }
-        print(f"  Post-decoupling energy conservation [{ec_name}]: N_tot(x=10)={n_x10:.7f} -> N_tot(x=30)={n_x30:.7f} -> N_tot(end)={n_end:.7f} (x10->end={rel_leak_10:.2e}, x30->end={rel_leak_30:.2e})")
+        print(f"  Post-decoupling energy conservation [{ec_name}]: N_tot(x=10)={n_x10:.7f} -> N_tot(x=30)={n_x30:.7f} -> N_tot(end)={n_end:.7f} (x30->end={rel_leak_30:.2e})")
 
     summary["validation"] = {
         "z_gamma_100MeV": float(z_hi), "z_gamma_0p01MeV": float(z_lo),
@@ -774,102 +983,194 @@ def main():
         "post_decoupling_energy_conservation": ec_checks,
     }
 
-    # [B] MODEL FAMILY I: MASSIVE-VECTOR SECRET SELF-INTERACTIONS (FULL 3+1 & 1+1, 2D (M_X, g_X) SCAN)
-    print("\n[B] MODEL FAMILY I: MASSIVE-VECTOR (U(1)_s) 2D (M_X, g_X) SCAN & FULL-PROPAGATOR VS CONTACT COMPARISON")
-    bm_lsnd = SBL_BENCHMARKS["LSND_MiniBooNE_bf"]
+    # [B] MODEL FAMILY I: MASSIVE-VECTOR (U(1)_s) 2D SCAN WITH EXPLICIT 4-REGIME CLASSIFICATION
+    print("\n[B] MODEL FAMILY I: MASSIVE-VECTOR (U(1)_s) FULL-PROP VS CONTACT & 4-REGIME 2D (M_X, g_X) ANALYSIS")
     vec_comp = []
     for M_X in [1e-5, 1e-4, 1e-3, 1e-2, 0.1, 1.0, 3.0, 9.3, 30.0, 100.0, 300.0, 1000.0]:
         b_fp, e_fp, _ = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"], model="vector", g_int=0.1, M_X_MeV=M_X, active_flavors=3, x_end=1e5, contact_only=False)
-        dNeff_bbn_fp = b_fp["N_tot_raw"] - sm3_bbn["N_tot_raw"]
-        rs_N_fp_cal = e_fp["rs_N"] * FAC_SM3
-        ms_eff_fp = np.sqrt(bm_lsnd["dm2_eV2"]) * rs_N_fp_cal
+        dnb_fp = b_fp["N_tot_raw"] - sm3_bbn["N_tot_raw"]
+        rs_n_fp = e_fp["rs_N"] * FAC_SM3
+        rs_e_fp = e_fp["rs_E"] * FAC_SM3
+        cls_fp = classify_vector_point(M_X, 0.1, bm_lsnd["m4_eV"], bm_lsnd["sin2_th_tot"], dnb_fp, rs_n_fp, rs_e_fp, e_fp["N_act_N"] / sm3_end["N_act_N"])
         if M_X >= 0.1:
             b_ct, e_ct, _ = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"], model="vector", g_int=0.1, M_X_MeV=M_X, active_flavors=3, x_end=1e5, contact_only=True)
-            dNeff_bbn_ct = b_ct["N_tot_raw"] - sm3_bbn["N_tot_raw"]
-            rs_N_ct = e_ct["rs_N"] * FAC_SM3
-            ms_eff_ct = np.sqrt(bm_lsnd["dm2_eV2"]) * rs_N_ct
-            ct_str = f"Contact BBN={dNeff_bbn_ct:+.4f}, m_s^eff={ms_eff_ct:.3f} eV"
+            dnb_ct = b_ct["N_tot_raw"] - sm3_bbn["N_tot_raw"]
+            rs_n_ct = e_ct["rs_N"] * FAC_SM3
+            ms_ct = bm_lsnd["m4_eV"] * rs_n_ct
+            ct_str = f"Contact BBN={dnb_ct:+.4f}, ms={ms_ct:.3f}"
         else:
-            dNeff_bbn_ct, rs_N_ct, ms_eff_ct = None, None, None
-            ct_str = "Contact: invalid (T >> M_X)"
-        vec_comp.append({
-            "M_X_MeV": M_X, "g_X": 0.1,
-            "dNeff_BBN_full": dNeff_bbn_fp, "rs_N_full": rs_N_fp_cal, "ms_eff_full_eV": ms_eff_fp,
-            "dNeff_BBN_contact": dNeff_bbn_ct, "rs_N_contact": rs_N_ct, "ms_eff_contact_eV": ms_eff_ct,
-        })
-        print(f"  M_X={M_X:8.1e} MeV (g_X=0.1, 3+1): Full-Prop BBN dNeff={dNeff_bbn_fp:+.4f}, rs_N={rs_N_fp_cal:.4f}, m_s^eff={ms_eff_fp:.3f} eV | {ct_str}")
+            dnb_ct, rs_n_ct, ms_ct = None, None, None
+            ct_str = "Contact: invalid"
+        cls_fp["dNeff_BBN_contact"] = float(dnb_ct) if dnb_ct is not None else None
+        cls_fp["rs_N_contact"] = float(rs_n_ct) if rs_n_ct is not None else None
+        cls_fp["ms_eff_contact_eV"] = float(ms_ct) if ms_ct is not None else None
+        vec_comp.append(cls_fp)
+        print(f"  M_X={M_X:8.1e} MeV (g_X=0.1): BBN={dnb_fp:+.4f}, ms={cls_fp['ms_eff_eV']:.3f}, GX/GF={cls_fp['GX_over_GF']:.2e}, r_eq={cls_fp['Gamma_s_over_H_zeq']:.2e}, r15k_a4={cls_fp['Gamma_a4_over_H_z15k']:.2e}, Geff_aa={cls_fp['Geff_aa_MeV2']:.2e} [{cls_fp['regime']}] | {ct_str}")
 
-    # Dense 2D (M_X, g_X) scan (11 x 9 = 99 pts per benchmark) across ALL 3 SBL benchmarks (3+1 and 1+1 floor)
-    MX_grid = np.geomspace(1e-5, 1e3, 11)   # 10 eV (> 2 m_4 = 2.3 eV!) to 1 GeV
-    gX_grid = np.geomspace(1e-6, 1.0, 9)    # 1e-6 to perturbative limit 1.0
+    MX_grid = np.geomspace(1e-5, 1e3, 11)   # 10 eV (> 2 m_4 for dm^2 <= 10 eV^2) to 1 GeV
+    gX_grid = np.geomspace(1e-6, 1.0, 9)    # 1e-6 to 1.0
     vec_2d_summary = {}
-    for bkey in ["LSND_MiniBooNE_bf", "Woodward26_SBI_bf", "SBL_conservative_edge"]:
+    for bkey in ["MiniBooNE20_bf", "MB_uB22_low_bf", "Woodward26_SBI_bf", "Dentler18_app_bf", "LSND_bf", "LSND_upper_10eV2"]:
         bm = SBL_BENCHMARKS[bkey]
-        m4 = np.sqrt(bm["dm2_eV2"])
+        m4 = bm["m4_eV"]
         valid_MX = [mx for mx in MX_grid if mx > 2.0 * m4 * 1e-6]
         grid_pts = []
-        min_ms_eff_among_bbn_ok = 1e9
-        min_ms_eff_overall = 1e9
-        best_bbn_ok_pt = None
-        min_overall_pt = None
         for mx in valid_MX:
             for gx in gX_grid:
                 bbn, end, _ = solve_qke_3p1(bm["dm2_eV2"], bm["sin2_2th_e4"], bm["sin2_2th_mu4"], model="vector", g_int=gx, M_X_MeV=mx, active_flavors=3, Ny=16, x_end=1e5)
                 dnb = bbn["N_tot_raw"] - sm3_bbn["N_tot_raw"]
                 rs_n_cal = end["rs_N"] * FAC_SM3
-                ms_e = m4 * rs_n_cal
-                ms_tot = BOUNDS_2025_2026["NO_active_sum_mnu_min"] + ms_e
-                rec = {"M_X_MeV": float(mx), "g_X": float(gx), "dNeff_BBN": float(dnb), "rs_N": float(rs_n_cal), "ms_eff_eV": float(ms_e), "sum_mnu_tot_eV": float(ms_tot)}
+                rs_e_cal = end["rs_E"] * FAC_SM3
+                act_ratio = end["N_act_N"] / sm3_end["N_act_N"]
+                rec = classify_vector_point(mx, gx, m4, bm["sin2_th_tot"], dnb, rs_n_cal, rs_e_cal, act_ratio)
                 grid_pts.append(rec)
-                if ms_e < min_ms_eff_overall:
-                    min_ms_eff_overall = ms_e
-                    min_overall_pt = rec
-                if dnb <= BOUNDS_2025_2026["ACT_DR6_BBN_dNeff_95"] and ms_e < min_ms_eff_among_bbn_ok:
-                    min_ms_eff_among_bbn_ok = ms_e
-                    best_bbn_ok_pt = rec
-        # Conservative 1+1 floor at best BBN-ok point
-        if best_bbn_ok_pt is not None:
-            b1, e1, _ = solve_qke_3p1(bm["dm2_eV2"], bm["sin2_2th_e4"], 0.0, model="vector", g_int=best_bbn_ok_pt["g_X"], M_X_MeV=best_bbn_ok_pt["M_X_MeV"], active_flavors=1, Ny=24, x_end=1e5)
-            ms_1p1 = m4 * (e1["rs_N"] * FAC_SM1)
+
+        rI = [p for p in grid_pts if p["regime"] == "Regime_I_BBN"]
+        rII = [p for p in grid_pts if p["regime"] == "Regime_II_free_streaming"]
+        rIIIa = [p for p in grid_pts if p["regime"] == "Regime_IIIa_collisional_activeFS"]
+        rIIIb = [p for p in grid_pts if p["regime"] == "Regime_IIIb_decaying_activeFS"]
+        rIIIa_trans = [p for p in rIIIa if p["in_IIIa_transition_band_GX_lt_2e10"]]
+
+        best_fs_pt = min(rII, key=lambda p: p["sum_mnu_tot_eV"]) if rII else None
+        if best_fs_pt is not None:
+            b1, e1, _ = solve_qke_3p1(bm["dm2_eV2"], bm["sin2_2th_e4"], 0.0, model="vector", g_int=best_fs_pt["g_X"], M_X_MeV=best_fs_pt["M_X_MeV"], active_flavors=1, Ny=24, x_end=1e5)
+            ms_1p1_fs = m4 * (e1["rs_N"] * FAC_SM1)
         else:
-            ms_1p1 = None
-        n_pass_lcdm = sum(1 for p in grid_pts if p["dNeff_BBN"] <= 0.1374 and p["ms_eff_eV"] <= 0.064)
-        n_pass_w0wa = sum(1 for p in grid_pts if p["dNeff_BBN"] <= 0.1374 and p["ms_eff_eV"] <= 0.160)
+            ms_1p1_fs = None
+
+        n_pass_fs_lcdm = sum(1 for p in rII if p["sum_mnu_tot_eV"] <= BOUNDS_2025_2026["DESI_DR2_LCDM_sum_mnu_95"])
+        n_pass_fs_act  = sum(1 for p in rII if p["sum_mnu_tot_eV"] <= BOUNDS_2025_2026["ACT_DR6_sum_mnu_95"])
+        n_pass_fs_w0wa_tot = sum(1 for p in rII if p["sum_mnu_tot_eV"] <= BOUNDS_2025_2026["DESI_DR2_w0wa_sum_mnu_95"])
+        n_pass_fs_w0wa_ms  = sum(1 for p in rII if p["ms_eff_eV"] <= BOUNDS_2025_2026["DESI_DR2_w0wa_sum_mnu_95"])
+        n_pass_IIIa_song_a4_fc = sum(
+            1 for p in rIIIa
+            if not (p["GX_over_GF"] > BOUNDS_2025_2026["Song18_GX_over_GF_TTBAO_95"]
+                    and p["Gamma_a4_over_H_z15k"] > 1.0
+                    and p["f_c_sterile_rel"] > BOUNDS_2025_2026["Sharma26_CMB_fc_95"])
+        )
+        n_pass_IIIb_act_aa = sum(
+            1 for p in rIIIb
+            if not (p["Geff_aa_MeV2"] > BOUNDS_2025_2026["ACT_DR6_Geff_MI_MeV2_95"]
+                    and p["Gamma_aa_over_H_z15k"] > 1.0)
+        )
+
         vec_2d_summary[bkey] = {
-            "m4_eV": float(m4), "n_grid_pts": len(grid_pts),
-            "n_pass_BBN_and_LCDM_0p064": n_pass_lcdm,
-            "n_pass_BBN_and_w0wa_0p160": n_pass_w0wa,
-            "min_ms_eff_overall_3p1_eV": float(min_ms_eff_overall),
-            "min_overall_pt": min_overall_pt,
-            "min_ms_eff_given_BBN_ok_3p1_eV": float(min_ms_eff_among_bbn_ok),
-            "conservative_1p1_ms_eff_at_best_eV": float(ms_1p1) if ms_1p1 is not None else None,
-            "best_bbn_ok_pt": best_bbn_ok_pt,
+            "m4_eV": float(m4), "sin2_2th_mue": bm["sin2_2th_mue"], "n_grid_pts": len(grid_pts),
+            "counts": {
+                "Regime_I_BBN": len(rI),
+                "Regime_II_free_streaming": len(rII),
+                "Regime_IIIa_collisional_activeFS": len(rIIIa),
+                "Regime_IIIa_transition_GX_lt_2e10": len(rIIIa_trans),
+                "Regime_IIIb_decaying_activeFS": len(rIIIb),
+            },
+            "Regime_II_free_streaming_summary": {
+                "n_pass_tot_LCDM_0p064": n_pass_fs_lcdm,
+                "n_pass_tot_ACT_0p089": n_pass_fs_act,
+                "n_pass_tot_w0wa_0p160": n_pass_fs_w0wa_tot,
+                "n_pass_ms_only_w0wa_0p160": n_pass_fs_w0wa_ms,
+                "min_ms_eff_3p1_eV": float(min(p["ms_eff_eV"] for p in rII)) if rII else None,
+                "min_sum_mnu_tot_3p1_eV": float(best_fs_pt["sum_mnu_tot_eV"]) if best_fs_pt else None,
+                "conservative_1p1_ms_eff_at_best_eV": float(ms_1p1_fs) if ms_1p1_fs is not None else None,
+                "best_fs_pt": best_fs_pt,
+            },
+            "Regime_IIIa_collisional_summary": {
+                "n_pass_Song18_a4_fc": n_pass_IIIa_song_a4_fc,
+                "min_GX_over_GF": float(min(p["GX_over_GF"] for p in rIIIa)) if rIIIa else None,
+                "min_Gamma_s_over_H_z15k": float(min(p["Gamma_s_over_H_z15k"] for p in rIIIa)) if rIIIa else None,
+                "min_Gamma_a4_over_H_z15k": float(min(p["Gamma_a4_over_H_z15k"] for p in rIIIa)) if rIIIa else None,
+                "min_Geff_a4_MeV2": float(min(p["Geff_a4_MeV2"] for p in rIIIa)) if rIIIa else None,
+                "min_f_c_sterile_rel": float(min(p["f_c_sterile_rel"] for p in rIIIa)) if rIIIa else None,
+                "transition_band_pts": rIIIa_trans,
+            },
+            "Regime_IIIb_decaying_summary": {
+                "n_pass_ACT_Geff_aa_z15k": n_pass_IIIb_act_aa,
+                "min_GX_over_GF": float(min(p["GX_over_GF"] for p in rIIIb)) if rIIIb else None,
+                "min_Gamma_dec3_over_H_zrec": float(min(p["Gamma_dec3_Maj_over_H_zrec"] for p in rIIIb)) if rIIIb else None,
+                "min_Geff_aa_MeV2": float(min(p["Geff_aa_MeV2"] for p in rIIIb)) if rIIIb else None,
+                "min_Gamma_aa_over_H_z15k": float(min(p["Gamma_aa_over_H_z15k"] for p in rIIIb)) if rIIIb else None,
+                "min_Gamma_aa_over_H_zeq": float(min(p["Gamma_aa_over_H_zeq"] for p in rIIIb)) if rIIIb else None,
+                "max_dNeff_dec3_CMB_est": float(max(p["dNeff_dec3_CMB_est"] for p in rIIIb)) if rIIIb else None,
+            },
+            "total_pass_all_regimes": n_pass_fs_w0wa_tot + n_pass_IIIa_song_a4_fc + n_pass_IIIb_act_aa,
+            "grid_points": grid_pts,
         }
-        print(f"  2D Scan [{bkey:21s}] (m_4={m4:.3f} eV, {len(grid_pts)} pts): pass(LCDM<0.064)={n_pass_lcdm}, pass(w0wa<0.16)={n_pass_w0wa} | min m_s^eff(3+1)={min_ms_eff_overall:.3f} eV (BBN-ok: {min_ms_eff_among_bbn_ok:.3f} eV; 1+1 floor: {ms_1p1:.3f} eV)")
+        print(f"  2D Scan [{bkey:18s}] (m4={m4:.3f} eV, sin2_2th_mue={bm['sin2_2th_mue']:.4f}): I(BBN)={len(rI)}, II(FS)={len(rII)} [pass_tot w0wa={n_pass_fs_w0wa_tot}, min ms={vec_2d_summary[bkey]['Regime_II_free_streaming_summary']['min_ms_eff_3p1_eV']:.3f}, min tot={best_fs_pt['sum_mnu_tot_eV']:.3f} eV, 1+1={ms_1p1_fs:.3f}], IIIa(coll)={len(rIIIa)} [trans<2e10={len(rIIIa_trans)}, pass={n_pass_IIIa_song_a4_fc}, min GX={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_GX_over_GF']:.2e}, min r15k_a4={vec_2d_summary[bkey]['Regime_IIIa_collisional_summary']['min_Gamma_a4_over_H_z15k']:.1f}], IIIb(dec3)={len(rIIIb)} [pass={n_pass_IIIb_act_aa}, min Geff_aa={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_Geff_aa_MeV2']:.3f} MeV^-2, min r15k_aa={vec_2d_summary[bkey]['Regime_IIIb_decaying_summary']['min_Gamma_aa_over_H_z15k']:.1f}]")
 
-    summary["model_I_massive_vector"] = {"full_vs_contact_g0p1": vec_comp, "scan_2d_by_benchmark": vec_2d_summary}
+    rate_norm_audit = {}
+    lsnd_pts = vec_2d_summary["LSND_bf"]["grid_points"]
+    for rlabel, rscale in [("QKE_1p0x", 1.0), ("Exact_QFT_0p674x", 8.21 / 12.18), ("Forastieri_Song_norm_1_over_87p6", 0.139 / 12.18)]:
+        cI = cII = cIIIa = cIIIa_tr = cIIIb = 0
+        for p in lsnd_pts:
+            if p["dNeff_BBN"] > BOUNDS_2025_2026["ACT_DR6_BBN_dNeff_95"]:
+                cI += 1; continue
+            if p["Gamma_s_over_H_zNR"] * rscale < 1.0 and p["Gamma_s_over_H_zeq"] * rscale < 1.0 and p["Gamma_s_over_H_zrec"] * rscale < 1.0:
+                cII += 1
+            elif p["Gamma_dec3_Maj_over_H_zrec"] >= 1.0:
+                cIIIb += 1
+            else:
+                cIIIa += 1
+                if p["GX_over_GF"] < BOUNDS_2025_2026["Forastieri17_GX_over_GF_BAO_95"]:
+                    cIIIa_tr += 1
+        rate_norm_audit[rlabel] = {"Regime_I": cI, "Regime_II_FS": cII, "Regime_IIIa_coll": cIIIa, "Regime_IIIa_trans_lt_2e10": cIIIa_tr, "Regime_IIIb_dec3": cIIIb}
+        print(f"  Rate-norm audit (LSND_bf) [{rlabel:32s}]: I={cI}, II(FS)={cII}, IIIa={cIIIa} (GX<2e10: {cIIIa_tr}), IIIb={cIIIb}")
 
-    # [C] MODEL FAMILY II: LIGHT PSEUDOSCALAR SECRET SELF-INTERACTIONS (SUBCASE IIa MASS-BASIS & SUBCASE IIb GAUGE-INVARIANT FLAVOR-BASIS)
+    # Asymmetric mixing-split check at LSND bf (1.20 eV^2, sin^2 2th_mue=0.003) + Reviewer's 1.30 eV^2 check
+    asym_checks = []
+    for tag, dm2_a, ue4_a, umu4_a in [
+        ("LSND_1p20_symmetric_min_sum", 1.20, _U_LSND_SYM, _U_LSND_SYM),
+        ("LSND_1p20_MicroBooNE_Fig1_asym", 1.20, 0.1667, 0.0045),
+        ("LSND_1p20_moderate_asym", 1.20, 0.0150, 0.0500),
+        ("Reviewer_check_1p30_sym", 1.30, _U_LSND_SYM, _U_LSND_SYM),
+    ]:
+        s2e_a = 4.0 * ue4_a * (1.0 - ue4_a)
+        s2m_a = 4.0 * umu4_a * (1.0 - umu4_a)
+        bv, ev, _ = solve_qke_3p1(dm2_a, s2e_a, s2m_a, model="vector", g_int=0.1, M_X_MeV=1.0, active_flavors=3, Ny=24, x_end=1e5)
+        bp, ep, _ = solve_qke_3p1(dm2_a, s2e_a, s2m_a, model="pseudoscalar", g_int=1e-3, active_flavors=3, Ny=24, x_end=5e5)
+        rs_c, rp_c = ep["rs_E"] * FAC_SM3, ep["r_phi_E"] * FAC_SM3
+        nd_p = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_c ** 0.75) + ((7.0 / 4.0) * rp_c) ** 0.75) ** (4.0 / 3.0)
+        rec_a = {
+            "case": tag, "dm2_eV2": dm2_a, "Ue4_sq": float(ue4_a), "Umu4_sq": float(umu4_a),
+            "sin2_2th_mue": float(4.0 * ue4_a * umu4_a),
+            "vec_MX1MeV_g0p1_dNeff_BBN": float(bv["N_tot_raw"] - sm3_bbn["N_tot_raw"]),
+            "vec_MX1MeV_g0p1_ms_eff_eV": float(np.sqrt(dm2_a) * ev["rs_N"] * FAC_SM3),
+            "ps_g1e-3_dNeff_BBN": float(bp["N_tot_raw"] - sm3_bbn["N_tot_raw"]),
+            "ps_g1e-3_N_dark_post": float(nd_p),
+        }
+        asym_checks.append(rec_a)
+        print(f"  Split check [{tag:30s}]: Vec(1MeV,0.1) BBN={rec_a['vec_MX1MeV_g0p1_dNeff_BBN']:.4f}, ms={rec_a['vec_MX1MeV_g0p1_ms_eff_eV']:.4f} eV | PS(1e-3) BBN={rec_a['ps_g1e-3_dNeff_BBN']:.4f}, N_post={rec_a['ps_g1e-3_N_dark_post']:.4f}")
+
+    pmns_proj = audit_active_mass_eigenstate_projections()
+    for bkey, pr in pmns_proj.items():
+        print(f"  Active PMNS projection [{bkey:18s}]: min(largest f_i)={pr['min_largest_f']:.3f}, min(2nd largest f_i)={pr['min_second_largest_f']:.3f} (>=2 active mass states always coupled)")
+
+    summary["model_I_massive_vector"] = {
+        "full_vs_contact_g0p1_LSND_bf": vec_comp,
+        "scan_2d_by_benchmark": vec_2d_summary,
+        "rate_normalization_sensitivity_LSND_bf": rate_norm_audit,
+        "asymmetric_split_and_1p30_checks": asym_checks,
+        "active_mass_eigenstate_projections": pmns_proj,
+    }
+
+    # [C] MODEL FAMILY II: LIGHT PSEUDOSCALAR (SUBCASES IIa, IIa', AND IIb)
     print("\n[C] MODEL FAMILY II: LIGHT PSEUDOSCALAR (m_phi << m_4) 3+1+phi QKE SCAN & GAUGE-INVARIANT DECAY ANALYSIS")
     gphi_grid = np.concatenate([np.geomspace(1e-7, 1e-6, 5), np.geomspace(1.3e-6, 3e-5, 16), np.geomspace(5e-5, 1e-1, 8)])
     ps_results = {}
-    for bkey in ["LSND_MiniBooNE_bf", "Woodward26_SBI_bf", "SBL_conservative_edge", "Sharma26_high_mass"]:
+    for bkey in ["MiniBooNE20_bf", "MB_uB22_low_bf", "Woodward26_SBI_bf", "Dentler18_app_bf", "LSND_bf", "LSND_upper_10eV2", "Sharma26_LSND_hi"]:
         bm = SBL_BENCHMARKS[bkey]
-        m4 = np.sqrt(bm["dm2_eV2"])
-        T_stop_MeV = max(2.0 * m4, 2.0) * 1e-6
+        m4 = bm["m4_eV"]
+        T_stop_MeV = max(2.0 * m4, 0.4) * 1e-6 if m4 < 1.0 else max(2.0 * m4, 2.0) * 1e-6
         x_stop = 1.0 / T_stop_MeV
         rows = []
         for gp in gphi_grid:
             bbn, end, _ = solve_qke_3p1(bm["dm2_eV2"], bm["sin2_2th_e4"], bm["sin2_2th_mu4"], model="pseudoscalar", g_int=gp, active_flavors=3, Ny=24, x_end=x_stop)
             dNeff_bbn = bbn["N_tot_raw"] - sm3_bbn["N_tot_raw"]
             dNeff_bbn_eff = dNeff_bbn - 4.4 * (bbn["re_N"] - sm3_bbn["re_N"])
-            # Consistently calibrate active + dark-sector energy densities to exact SM N_eff = 3.044
             N_fs = end["N_act_E"] * FAC_SM3
             rs_E_cal = end["rs_E"] * FAC_SM3
             r_phi_cal = end["r_phi_E"] * FAC_SM3
             N_dark_pre = rs_E_cal + r_phi_cal
             Gamma_ann_m4 = (gp**4 * m4) / (16.0 * np.pi)
-            H_m4 = 1.6601 * np.sqrt(3.363) * (m4**2) / (MPL_UNRED * 1e6)
+            H_m4 = 1.6601 * np.sqrt(3.363) * (m4**2) / MPL_EV
             annihilates = (Gamma_ann_m4 / H_m4) > 1.0
             if annihilates and N_dark_pre > 1e-12:
                 N_dark_post = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_E_cal ** 0.75) + ((7.0 / 4.0) * r_phi_cal) ** 0.75) ** (4.0 / 3.0)
@@ -890,29 +1191,30 @@ def main():
         bbn_ok = [r for r in rows if r["dNeff_BBN"] <= 0.1374]
         min_dark_bbn_ok = min(bbn_ok, key=lambda r: r["N_dark_post"]) if bbn_ok else None
         min_fint_bbn_ok = min(bbn_ok, key=lambda r: r["f_int_post"]) if bbn_ok else None
-        sin2_2th_tot = 4.0 * (bm["Ue4_sq"] + bm["Umu4_sq"]) * (1.0 - bm["Ue4_sq"] - bm["Umu4_sq"])
-        gp_crit = min_dark_bbn_ok["g_phi"] if min_dark_bbn_ok else 3e-6
+        # True critical coupling g_crit = SMALLEST coupling that suppresses BBN <= 0.1374 (strictly conservative for IIb!)
+        gp_crit_row = min(bbn_ok, key=lambda r: r["g_phi"]) if bbn_ok else rows[-1]
+        gp_crit = gp_crit_row["g_phi"]
+        sin2_2th_tot = 4.0 * bm["sin2_th_tot"] * (1.0 - bm["sin2_th_tot"])
         gi_rates_crit = gauge_invariant_pseudoscalar_rates(m4, sin2_2th_tot, gp_crit)
         gi_rates_hi   = gauge_invariant_pseudoscalar_rates(m4, sin2_2th_tot, 0.1)
 
         ps_results[bkey] = {
-            "m4_eV": float(m4), "T_stop_eV": float(T_stop_MeV * 1e6),
+            "m4_eV": float(m4), "sin2_2th_mue": bm["sin2_2th_mue"], "T_stop_eV": float(T_stop_MeV * 1e6),
             "n_pass_ACT_DR6_BBN": len(pass_act), "n_pass_noACT_fc012": len(pass_noact),
+            "g_crit_BBN_min": float(gp_crit),
             "min_Ndark_given_BBN_ok": min_dark_bbn_ok,
             "min_fint_given_BBN_ok": min_fint_bbn_ok,
-            "plateau_g1e-2": rows[-2],
+            "plateau_g0p034": rows[-2],
             "gauge_invariant_rates_at_gcrit": gi_rates_crit,
             "gauge_invariant_rates_at_g0p1": gi_rates_hi,
             "scan": rows,
         }
-        print(f"  Pseudoscalar [{bkey:21s}] (m_4={m4:.2f} eV): pass_ACT={len(pass_act)}, pass_noACT(f_c<0.12)={len(pass_noact)}")
+        print(f"  Pseudoscalar [{bkey:18s}] (m4={m4:.2f} eV, sin2_2th_mue={bm['sin2_2th_mue']:.4f}): pass_ACT={len(pass_act)}/29, pass_noACT(f_c<0.12)={len(pass_noact)}/29")
         if min_dark_bbn_ok:
-            print(f"    -> Min N_dark^post (BBN<=0.1374) at g_phi={min_dark_bbn_ok['g_phi']:.2e}: BBN={min_dark_bbn_ok['dNeff_BBN']:.4f}, N_fs={min_dark_bbn_ok['N_fs']:.3f}, N_dark^post={min_dark_bbn_ok['N_dark_post']:.3f}, f_int={min_dark_bbn_ok['f_int_post']:.3f} (ann={min_dark_bbn_ok['annihilates']})")
-        pl = rows[-2]
-        print(f"    -> Universal g_phi-indep plateau (g_phi={pl['g_phi']:.1e}): BBN={pl['dNeff_BBN']:.4f}, N_fs={pl['N_fs']:.3f}, N_dark^pre={pl['N_dark_pre']:.3f}, N_dark^post={pl['N_dark_post']:.3f}, f_int={pl['f_int_post']:.3f}")
-        print(f"    -> Gauge-inv flavor coupling at g_crit={gp_crit:.2e}: Gamma_dec/Gamma_ann={gi_rates_crit['Gamma_dec_over_Gamma_ann']:.2e}, Gamma_inv/H(T_gam=10 eV)={gi_rates_crit['T_epoch_rates']['Tgam_10eV']['Gamma_inv_over_H']:.2e}, (0.26 eV)={gi_rates_crit['T_epoch_rates']['Tgam_0.26eV']['Gamma_inv_over_H']:.2e}")
+            print(f"    -> g_crit(BBN<=0.1374)={gp_crit:.2e}; min N_dark^post={min_dark_bbn_ok['N_dark_post']:.3f}, min f_int={min_fint_bbn_ok['f_int_post']:.3f} (plateau g=0.034: N_fs={rows[-2]['N_fs']:.3f}, N_post={rows[-2]['N_dark_post']:.3f}, f_int={rows[-2]['f_int_post']:.3f})")
+        print(f"    -> Subcase IIb at g_crit={gp_crit:.2e}: dec/ann={gi_rates_crit['Gamma_dec_over_Gamma_ann']:.2e}, inv/H(10eV)={gi_rates_crit['T_epoch_rates']['Tgam_10eV']['Gamma_inv_over_H']:.2e}, inv/H(0.26eV)={gi_rates_crit['T_epoch_rates']['Tgam_0.26eV']['Gamma_inv_over_H']:.2e} | g=0.1: aa/H(0.26eV)={gi_rates_hi['T_epoch_rates']['Tgam_0.26eV']['Gamma_aa_scat_over_H']:.2e}, L_dec={gi_rates_hi['L_dec_at_500MeV_km']:.1f} km")
 
-    # Conservative 1+1 pseudoscalar check & O(1) collision prefactor sensitivity c_Gamma in [0.25, 1.0, 4.0]
+    # Collision prefactor sensitivity c_Gamma in [0.25, 1.0, 4.0] on LSND_bf
     c_sens = {}
     for c_sc in [0.25, 1.0, 4.0]:
         sub_ok = []
@@ -926,37 +1228,36 @@ def main():
                 sub_ok.append((gp, dnb, nd_post, nd_post / (nfs + nd_post)))
         best_c = min(sub_ok, key=lambda t: t[2])
         c_sens[str(c_sc)] = {"g_phi": float(best_c[0]), "dNeff_BBN": float(best_c[1]), "min_N_dark_post": float(best_c[2]), "min_f_int": float(best_c[3])}
-        print(f"  Collision prefactor sensitivity c_Gamma={c_sc:4.2f}x (LSND/MB): min N_dark^post={best_c[2]:.3f}, min f_int={best_c[3]:.3f} (at g_phi={best_c[0]:.2e}, BBN={best_c[1]:.4f})")
+        print(f"  Collision prefactor sensitivity c_Gamma={c_sc:4.2f}x (LSND_bf): min N_dark^post={best_c[2]:.3f}, min f_int={best_c[3]:.3f} (at g_phi={best_c[0]:.2e}, BBN={best_c[1]:.4f})")
 
-    # Conservative 1+1 pseudoscalar plateau check (if active-active sharing were switched off!)
+    # Conservative 1+1 pseudoscalar floor on LSND_bf
     b1p, e1p, _ = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], 0.0, model="pseudoscalar", g_int=1e-4, active_flavors=1, Ny=24, x_end=5e5)
     rs_1c, rp_1c = e1p["rs_E"] * FAC_SM1, e1p["r_phi_E"] * FAC_SM1
     nd_1p1_pre = rs_1c + rp_1c
     nd_1p1_post = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_1c ** 0.75) + ((7.0 / 4.0) * rp_1c) ** 0.75) ** (4.0 / 3.0)
     nfs_1p1 = e1p["N_act_E"] * FAC_SM1
     fint_1p1 = nd_1p1_post / (nfs_1p1 + nd_1p1_post)
-    print(f"  Conservative 1+1 pseudoscalar floor (g_phi=1e-4): N_dark^pre={nd_1p1_pre:.4f} (exact 11/18*1.0147=0.6201), N_dark^post={nd_1p1_post:.4f} (exact 0.8687), f_int={fint_1p1:.4f} (>> 0.12!)")
+    print(f"  Conservative 1+1 pseudoscalar floor (LSND_bf, g_phi=1e-4): N_dark^pre={nd_1p1_pre:.4f}, N_dark^post={nd_1p1_post:.4f}, f_int={fint_1p1:.4f}")
 
-    # Non-SBL small-mixing diagnostic: how small must sin^2(2th) be to reach Sharma+ 2026 N_{nu_s,phi} ~ 0.25?
+    # Non-SBL small-mixing diagnostic for Sharma+ 2026
     small_mix_diag = []
     for s2t_sm in [3e-3, 1e-3, 3e-4]:
-        b_s, e_s, _ = solve_qke_3p1(1.30, s2t_sm, 0.0, model="pseudoscalar", g_int=1e-6, active_flavors=3, Ny=24, x_end=5e5)
+        b_s, e_s, _ = solve_qke_3p1(1.20, s2t_sm, 0.0, model="pseudoscalar", g_int=1e-6, active_flavors=3, Ny=24, x_end=5e5)
         dnb_s = b_s["N_tot_raw"] - sm3_bbn["N_tot_raw"]
         rs_sc, rp_sc = e_s["rs_E"] * FAC_SM3, e_s["r_phi_E"] * FAC_SM3
         nd_p = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_sc ** 0.75) + ((7.0 / 4.0) * rp_sc) ** 0.75) ** (4.0 / 3.0)
         nfs_s = e_s["N_act_E"] * FAC_SM3
         small_mix_diag.append({"sin2_2th_e4": s2t_sm, "g_phi": 1e-6, "dNeff_BBN": float(dnb_s), "N_dark_post": float(nd_p), "f_int": float(nd_p / (nfs_s + nd_p))})
-        print(f"  Small-mixing diagnostic (dm2=1.3, g_phi=1e-6, sin2_2th={s2t_sm:.0e}): BBN={dnb_s:.4f}, N_dark^post={nd_p:.3f}, f_int={nd_p/(nfs_s+nd_p):.3f}")
+        print(f"  Small-mixing diagnostic (dm2=1.2, g_phi=1e-6, sin2_2th={s2t_sm:.0e}): BBN={dnb_s:.4f}, N_dark^post={nd_p:.3f}, f_int={nd_p/(nfs_s+nd_p):.3f}")
 
-    # Subcase IIa': Strictly consistent mass-basis coupling L = -(1/2) g_phi phi bar{nu}_4 i g5 nu_4 (exact 4x4 Liouvillian!)
+    # Subcase IIa': Strictly consistent mass-basis coupling
     print("\n  [Subcase IIa': Strictly Consistent Mass-Basis Coupling L = -(1/2) g_phi phi bar{nu}_4 i gamma_5 nu_4]")
     mb_res = verify_strict_mass_basis_liouvillian()
-    for row in mb_res["T10MeV_V4_sweep"]:
+    for row in mb_res["T10MeV_V4_sweep_LSND"]:
         print(f"    T=10 MeV V_4/|V_e|={row['V4_over_absVe']:7.1e}: exact 2*Gamma={row['slow_eig_2Gamma']:.4e} (rate/H={row['rate_over_H']:.2f}, rel_to_De*sin2_2th={row['rel_to_sat']:.4f})")
     print(f"    Post-decoupling (V_e=D_e=0) conversion rate = {mb_res['post_decoupling_zero_rate']:.2e} (identically zero)")
     for b in mb_res["bbn_thermalization_table"]:
-        if b["g_phi"] in (0.0, 1e-5, 1e-3, 1e-1):
-            print(f"    Mass-basis BBN [{b['benchmark']:21s}, g_phi={b['g_phi']:.0e}]: r_4={b['r4_BBN']:.4f}, r_phi={b['rphi_BBN']:.4f} -> Delta N_eff^BBN={b['dNeff_BBN_mass_basis']:.4f} (>> 0.1374 BBN-excluded!)")
+        print(f"    Mass-basis BBN [{b['benchmark']:18s}, g_phi={b['g_phi']:.0e}]: r_4={b['r4_BBN']:.4f}, r_phi={b['rphi_BBN']:.4f} -> Delta N_eff^BBN={b['dNeff_BBN_mass_basis']:.4f}")
 
     summary["model_II_light_pseudoscalar"] = {
         "benchmarks": ps_results,
@@ -966,14 +1267,81 @@ def main():
         "subcase_IIa_prime_strict_mass_basis": mb_res,
     }
 
-    # [D] TERRESTRIAL VACUUM-INVARIANCE CHECK (THEOREM 4)
-    print("\n[D] THEOREM 4: TERRESTRIAL VACUUM-INVARIANCE CHECK (LINK TO 2025 TWO-BEAM MICROBOONE)")
+    # [D] EXPLICIT DELTA m^2_41 COVERAGE SCAN (0.043 to 33.64 eV^2)
+    print("\n[D] EXPLICIT DELTA m^2_41 COVERAGE SCAN (0.043 eV^2 MiniBooNE bf -> 0.20-10 eV^2 LSND band -> 33.64 eV^2)")
+    dm2_scan = []
+    for dm2_v, s2mue_v, note in [
+        (0.043, 0.8070, "MiniBooNE 2020 best-fit (arXiv:2006.16883)"),
+        (0.100, 0.1000, "Low-dm^2 MiniBooNE/LSND diagonal"),
+        (0.200, 0.0300, "LSND 0.20 eV^2 lower edge (99% CL, hep-ex/0104049)"),
+        (0.200, 0.00264, "Hypothetical absolute P_LSND=0.264% floor at 0.20 eV^2"),
+        (0.300, 0.01132, "Woodward+ 2026 SBI best-fit (arXiv:2609.26965)"),
+        (0.559, 0.00631, "Dentler+ 2018 appearance best-fit (arXiv:1803.10661)"),
+        (1.200, 0.00300, "LSND appearance best-fit (hep-ex/0104049)"),
+        (3.000, 0.00300, "LSND mid-high dm^2 band"),
+        (10.00, 0.00528, "LSND 10 eV^2 upper edge (high-dm^2 averaged)"),
+        (33.64, 0.00528, "Sharma+ 2026 5.8 eV mass + LSND high-dm^2 averaged"),
+    ]:
+        m4_v = float(np.sqrt(dm2_v))
+        u_s = 0.5 * np.sqrt(s2mue_v)
+        s2_s = 4.0 * u_s * (1.0 - u_s)
+        s2tot_v = 2.0 * u_s
+        s2_2th_tot_v = 4.0 * s2tot_v * (1.0 - s2tot_v)
+        # Model I free-streaming representative point (M_X = 1 MeV, g_X = 0.1 -> G_X/G_F = 1.52e7, strictly FS!)
+        bv, ev, _ = solve_qke_3p1(dm2_v, s2_s, s2_s, model="vector", g_int=0.1, M_X_MeV=1.0, active_flavors=3, Ny=16, x_end=1e5)
+        dnb_v = bv["N_tot_raw"] - sm3_bbn["N_tot_raw"]
+        rsn_v = ev["rs_N"] * FAC_SM3
+        ms_v = m4_v * rsn_v
+        act_rat_v = ev["N_act_N"] / sm3_end["N_act_N"]
+        ms_tot_v = ms_v + act_rat_v * BOUNDS_2025_2026["NO_active_sum_mnu_min"]
+        T_stop_v = max(2.0 * m4_v, 0.4) * 1e-6
+        bp, ep, _ = solve_qke_3p1(dm2_v, s2_s, s2_s, model="pseudoscalar", g_int=1e-3, active_flavors=3, Ny=16, x_end=1.0 / T_stop_v)
+        dnb_p = bp["N_tot_raw"] - sm3_bbn["N_tot_raw"]
+        rs_c, rp_c = ep["rs_E"] * FAC_SM3, ep["r_phi_E"] * FAC_SM3
+        nd_pre = rs_c + rp_c
+        nd_post = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_c ** 0.75) + ((7.0 / 4.0) * rp_c) ** 0.75) ** (4.0 / 3.0)
+        nfs_p = ep["N_act_E"] * FAC_SM3
+        fint_p = nd_post / (nfs_p + nd_post)
+        r4_mb, rp_mb = integrate_mass_basis_bbn(dm2_v, s2_s, s2_s, 1e-3)
+        gi_v = gauge_invariant_pseudoscalar_rates(m4_v, s2_2th_tot_v, 1e-4)
+        rec_d = {
+            "dm2_eV2": dm2_v, "m4_eV": m4_v, "sin2_2th_mue": s2mue_v, "note": note,
+            "vec_FS_dNeff_BBN": float(dnb_v), "vec_FS_ms_eff_eV": float(ms_v),
+            "vec_FS_act_N_ratio": float(act_rat_v),
+            "vec_FS_sum_mnu_tot_eV": float(ms_tot_v),
+            "ps_IIa_dNeff_BBN": float(dnb_p), "ps_IIa_N_dark_pre": float(nd_pre),
+            "ps_IIa_N_dark_post": float(nd_post), "ps_IIa_f_int": float(fint_p),
+            "ps_IIa_prime_dNeff_BBN_g1e-3": float(r4_mb + rp_mb),
+            "ps_IIb_inv_over_H_10eV_g1e-4": gi_v["T_epoch_rates"]["Tgam_10eV"]["Gamma_inv_over_H"],
+            "ps_IIb_inv_over_H_0p26eV_g1e-4": gi_v["T_epoch_rates"]["Tgam_0.26eV"]["Gamma_inv_over_H"],
+        }
+        dm2_scan.append(rec_d)
+        print(f"  dm2={dm2_v:6.3f} (m4={m4_v:4.2f} eV): Vec_FS ms={ms_v:.3f} (tot_resc={ms_tot_v:.3f} eV) | IIa N_post={nd_post:.3f}, f_int={fint_p:.3f} | IIa' BBN={r4_mb+rp_mb:.3f} | IIb inv/H(10/0.26 eV)={rec_d['ps_IIb_inv_over_H_10eV_g1e-4']:.1e}/{rec_d['ps_IIb_inv_over_H_0p26eV_g1e-4']:.1e}")
+
+    act_3p1 = 0.75 * BOUNDS_2025_2026["NO_active_sum_mnu_min"]
+    act_1p1 = (2.5 / 3.0) * BOUNDS_2025_2026["NO_active_sum_mnu_min"]
+    summary["dm2_coverage_scan"] = {
+        "scan": dm2_scan,
+        "analytic_thresholds_eV2": {
+            "vector_3p1_LCDM_0p064_with_rescaled_NO": float(((0.064 - act_3p1) / 0.7610)**2),
+            "vector_3p1_LCDM_0p064_ms_only": float((0.064 / 0.7610)**2),
+            "vector_3p1_ACT_0p089_with_rescaled_NO": float(((0.089 - act_3p1) / 0.7610)**2),
+            "vector_3p1_w0wa_0p160_with_rescaled_NO": float(((0.160 - act_3p1) / 0.7610)**2),
+            "vector_3p1_w0wa_0p160_ms_only": float((0.160 / 0.7610)**2),
+            "vector_1p1_w0wa_0p160_with_rescaled_NO": float(((0.160 - act_1p1) / 0.5073)**2),
+            "vector_1p1_w0wa_0p160_ms_only": float((0.160 / 0.5073)**2),
+        },
+    }
+
+    # [E] TERRESTRIAL VACUUM-INVARIANCE CHECK (THEOREM 4)
+    print("\n[E] THEOREM 4: TERRESTRIAL VACUUM-INVARIANCE CHECK (LINK TO 2025 TWO-BEAM MICROBOONE)")
     tv = terrestrial_vacuum_invariance_check()
-    print(f"  Off-res (M_X->2 m_4, g_X=1): |V_vec|/omega_vac <= {tv['ratio_Vvec_offres_over_omega']:.2e}; BW resonance peak (M_X={tv['M_X_BW_resonance_keV']:.1f} keV, g_X-indep): {tv['ratio_Vvec_BW_peak_over_omega']:.2e} (cons: {tv['ratio_Vvec_BW_peak_cons_over_omega']:.2e}); |V_ps|/omega_vac <= {tv['ratio_Vps_g0p1_over_omega']:.2e} (g=0.1) / {tv['ratio_Vps_g1_over_omega']:.2e} (g=1)")
+    print(f"  At dm2=0.20 eV^2: off-res |V_vec|/om <= {tv['ratio_Vvec_offres_over_omega_0p20']:.2e}, BW peak <= {tv['ratio_Vvec_BW_peak_over_omega_0p20']:.2e} (cons {tv['ratio_Vvec_BW_peak_cons_over_omega_0p20']:.2e}), |V_ps|/om <= {tv['ratio_Vps_g0p1_over_omega_0p20']:.2e} (g=0.1) / {tv['ratio_Vps_g1_over_omega_0p20']:.2e} (g=1)")
+    print(f"  At dm2=0.043 eV^2: BW peak (cons) <= {tv['ratio_Vvec_BW_peak_cons_over_omega_0p043']:.2e}, |V_ps|/om (g=1) <= {tv['ratio_Vps_g1_over_omega_0p043']:.2e}")
     summary["theorem4_terrestrial_invariance"] = tv
 
-    # [E] CONVERGENCE SUITE (MOMENTUM GRID Ny, CUTOFF y_max, ODE rtol, & PARAMETER GRID — 1 STEP BEYOND OPERATING POINT!)
-    print("\n[E] CONVERGENCE SUITE (MOMENTUM GRID Ny, CUTOFF y_max, ODE rtol, & PARAMETER GRID — 1 STEP BEYOND OPERATING POINT)")
+    # [F] CONVERGENCE SUITE (ON REVISED LSND_bf BENCHMARK, 1 STEP BEYOND OPERATING POINT)
+    print("\n[F] CONVERGENCE SUITE (MOMENTUM GRID Ny, CUTOFF y_max, ODE rtol, & PARAMETER GRID — ON LSND_bf)")
     conv_cases = [
         ("Vector_MX9p3_g0p1",  "vector",       0.1,  9.3,  1e5),
         ("Pseudoscalar_g5e-6", "pseudoscalar", 5e-6, 10.0, 5e5),
@@ -987,7 +1355,7 @@ def main():
             ("operating", 24, 16.0, 1e-7),
             ("beyond",    48, 24.0, 1e-9),
         ]:
-            sm_b, sm_e, _ = solve_qke_3p1(1.3, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=3, Ny=Ny_c, y_max=ymax_c, x_end=xend, rtol=rtol_c)
+            sm_b, sm_e, _ = solve_qke_3p1(1.2, 0.0, 0.0, model="vector", g_int=0.0, active_flavors=3, Ny=Ny_c, y_max=ymax_c, x_end=xend, rtol=rtol_c)
             fac_c = 3.044 / sm_e["N_act_E"]
             b_c, e_c, _ = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"], model=mod, g_int=gint, M_X_MeV=mx, active_flavors=3, Ny=Ny_c, y_max=ymax_c, x_end=xend, rtol=rtol_c)
             dnb = b_c["N_tot_raw"] - sm_b["N_tot_raw"]
@@ -995,13 +1363,12 @@ def main():
                 rs_cc, rp_cc = e_c["rs_E"] * fac_c, e_c["r_phi_E"] * fac_c
                 val_late = (4.0 / 7.0) * ((7.0 / 4.0) * (rs_cc ** 0.75) + ((7.0 / 4.0) * rp_cc) ** 0.75) ** (4.0 / 3.0)
             else:
-                val_late = np.sqrt(bm_lsnd["dm2_eV2"]) * (e_c["rs_N"] * fac_c)
+                val_late = bm_lsnd["m4_eV"] * (e_c["rs_N"] * fac_c)
             rows_c.append({"level": label, "Ny": Ny_c, "y_max": ymax_c, "rtol": rtol_c, "dNeff_BBN": float(dnb), "rs_N": float(e_c["rs_N"] * fac_c), "late_obs": float(val_late)})
         conv_table[cname] = rows_c
         op, bey = rows_c[1], rows_c[2]
         print(f"  {cname:20s}: op(24,16,1e-7) BBN={op['dNeff_BBN']:.5f}, late={op['late_obs']:.5f} | beyond(48,24,1e-9) BBN={bey['dNeff_BBN']:.5f} (d={bey['dNeff_BBN']-op['dNeff_BBN']:+.2e}), late={bey['late_obs']:.5f} (d={bey['late_obs']-op['late_obs']:+.2e})")
 
-    # Parameter-grid convergence (pseudoscalar 1D g_phi grid: 15 -> 29 [op] -> 57 [beyond] on LSND/MB)
     pgrid_conv = {}
     for gname, ng in [("coarse_15", 15), ("operating_29", 29), ("beyond_57", 57)]:
         gp_g = np.geomspace(1e-7, 1e-1, ng)
@@ -1014,26 +1381,36 @@ def main():
                 if nd_g < min_nd:
                     min_nd = nd_g
         pgrid_conv[gname] = float(min_nd)
-    print(f"  Pseudoscalar g_phi grid conv (LSND/MB min N_dark^post): coarse_15={pgrid_conv['coarse_15']:.5f}, op_29={pgrid_conv['operating_29']:.5f}, beyond_57={pgrid_conv['beyond_57']:.5f} (d={pgrid_conv['beyond_57']-pgrid_conv['operating_29']:+.2e})")
+    print(f"  Pseudoscalar g_phi grid conv (LSND_bf min N_dark^post): coarse_15={pgrid_conv['coarse_15']:.5f}, op_29={pgrid_conv['operating_29']:.5f}, beyond_57={pgrid_conv['beyond_57']:.5f} (d={pgrid_conv['beyond_57']-pgrid_conv['operating_29']:+.2e})")
 
-    # 2D massive-vector parameter-grid convergence on LSND/MB (6x5 -> 11x9 [op] -> 17x13 [beyond])
     vgrid_conv = {}
     for gname, nmx, ngx in [("coarse_6x5", 6, 5), ("operating_11x9", 11, 9), ("beyond_17x13", 17, 13)]:
-        min_ms_b = 1e9
+        min_ms_fs = 1e9
+        n_surv = 0
         for mx in np.geomspace(1e-5, 1e3, nmx):
             for gx in np.geomspace(1e-6, 1.0, ngx):
                 b_v, e_v, _ = solve_qke_3p1(bm_lsnd["dm2_eV2"], bm_lsnd["sin2_2th_e4"], bm_lsnd["sin2_2th_mu4"], model="vector", g_int=gx, M_X_MeV=mx, active_flavors=3, Ny=16, x_end=1e5)
-                if (b_v["N_tot_raw"] - sm3_bbn["N_tot_raw"]) <= 0.1374:
-                    ms_v = np.sqrt(bm_lsnd["dm2_eV2"]) * (e_v["rs_N"] * FAC_SM3)
-                    if ms_v < min_ms_b:
-                        min_ms_b = ms_v
-        vgrid_conv[gname] = float(min_ms_b)
-    print(f"  Massive-vector 2D grid conv (LSND/MB min m_s^eff | BBN-ok): coarse_6x5={vgrid_conv['coarse_6x5']:.5f}, op_11x9={vgrid_conv['operating_11x9']:.5f}, beyond_17x13={vgrid_conv['beyond_17x13']:.5f} (d={vgrid_conv['beyond_17x13']-vgrid_conv['operating_11x9']:+.2e})")
+                dnb_v = b_v["N_tot_raw"] - sm3_bbn["N_tot_raw"]
+                cls_v = classify_vector_point(mx, gx, bm_lsnd["m4_eV"], bm_lsnd["sin2_th_tot"], dnb_v, e_v["rs_N"] * FAC_SM3, e_v["rs_E"] * FAC_SM3, e_v["N_act_N"] / sm3_end["N_act_N"])
+                if cls_v["regime"] == "Regime_II_free_streaming":
+                    if cls_v["ms_eff_eV"] < min_ms_fs:
+                        min_ms_fs = cls_v["ms_eff_eV"]
+                    if cls_v["sum_mnu_tot_eV"] <= 0.160:
+                        n_surv += 1
+                elif cls_v["regime"] == "Regime_IIIa_collisional_activeFS":
+                    if not (cls_v["GX_over_GF"] > BOUNDS_2025_2026["Song18_GX_over_GF_TTBAO_95"] and cls_v["Gamma_a4_over_H_z15k"] > 1.0 and cls_v["f_c_sterile_rel"] > 0.12):
+                        n_surv += 1
+                elif cls_v["regime"] == "Regime_IIIb_decaying_activeFS":
+                    if not (cls_v["Geff_aa_MeV2"] > BOUNDS_2025_2026["ACT_DR6_Geff_MI_MeV2_95"] and cls_v["Gamma_aa_over_H_z15k"] > 1.0):
+                        n_surv += 1
+        vgrid_conv[gname] = {"min_ms_eff_Regime_II_FS_eV": float(min_ms_fs), "n_survivors_all_regimes": n_surv}
+    print(f"  Massive-vector 2D grid conv (LSND_bf Regime II FS min m_s^eff): coarse_6x5={vgrid_conv['coarse_6x5']['min_ms_eff_Regime_II_FS_eV']:.5f}, op_11x9={vgrid_conv['operating_11x9']['min_ms_eff_Regime_II_FS_eV']:.5f}, beyond_17x13={vgrid_conv['beyond_17x13']['min_ms_eff_Regime_II_FS_eV']:.5f} (survivors={vgrid_conv['beyond_17x13']['n_survivors_all_regimes']})")
     summary["convergence"] = {"ode_and_momentum_grid": conv_table, "pseudoscalar_gphi_grid": pgrid_conv, "vector_2d_grid": vgrid_conv}
 
-    with open("submission/PC-001794/results_summary.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "results_summary.json")
+    with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
-    print(f"\nCompleted in {time.time() - t0:.2f} s! Saved submission/PC-001794/results_summary.json")
+    print(f"\nCompleted in {time.time() - t0:.2f} s! Saved {out_path}")
 
 
 if __name__ == "__main__":

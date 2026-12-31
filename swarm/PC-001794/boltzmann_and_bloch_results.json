@@ -1,0 +1,1558 @@
+{
+  "module1_linearized_boltzmann_regime_IIIa": {
+    "bashinsky_seljak_pure_rad_validation": {
+      "k_Mpc_inv": 0.15,
+      "f_nu_rad": 0.4087439701160458,
+      "linear_phase_slope_num": 0.5241019967085286,
+      "linear_amp_slope_num": 0.2653423938294891,
+      "linear_amp_slope_BS_exact": 0.268,
+      "dphi_SM_num_rad": 0.2093151317503028,
+      "amp_ratio_SM_num": 0.900829609996469,
+      "amp_ratio_SM_BS": 0.8904566160088997,
+      "max_hamiltonian_rel_err": 0.013955956251478028
+    },
+    "lcdm_templates_by_k": {
+      "k_0.04_l555": {
+        "ACT_Nidr_0p134": {
+          "dphi_rad": -0.004450557062170902,
+          "amp_boost_pct": 0.1850003318397242,
+          "sigma_ratio": 0.9608562093187363,
+          "ham_err": 0.014041990285928998
+        },
+        "Sharma_fc_0p12": {
+          "dphi_rad": -0.01214909111451945,
+          "amp_boost_pct": 0.5097826891080404,
+          "sigma_ratio": 0.8923463548810392,
+          "ham_err": 0.01413423404792077
+        },
+        "Pure_sterile_fc_0p25": {
+          "dphi_rad": -0.025491384896101813,
+          "amp_boost_pct": 1.0832981322375757,
+          "sigma_ratio": 0.7723415791822685,
+          "ham_err": 0.014298534754451893
+        },
+        "All_coll_fc_1p00": {
+          "dphi_rad": -0.10654251324458563,
+          "amp_boost_pct": 4.889972614119187,
+          "sigma_ratio": 0.0007738097829076805,
+          "ham_err": 0.015335491546514476
+        }
+      },
+      "k_0.08_l1110": {
+        "ACT_Nidr_0p134": {
+          "dphi_rad": -0.0038659777984144657,
+          "amp_boost_pct": 0.351940491016145,
+          "sigma_ratio": 0.9607766179666902,
+          "ham_err": 0.007726279136429578
+        },
+        "Sharma_fc_0p12": {
+          "dphi_rad": -0.01055371092245938,
+          "amp_boost_pct": 0.9635911603286251,
+          "sigma_ratio": 0.8921624510665895,
+          "ham_err": 0.00777580062870393
+        },
+        "Pure_sterile_fc_0p25": {
+          "dphi_rad": -0.02215552477879168,
+          "amp_boost_pct": 2.0233194276583433,
+          "sigma_ratio": 0.7720557626155694,
+          "ham_err": 0.007866079489575793
+        },
+        "All_coll_fc_1p00": {
+          "dphi_rad": -0.09314785841563156,
+          "amp_boost_pct": 8.503474249137355,
+          "sigma_ratio": 0.0008854223005244522,
+          "ham_err": 0.008449536011504484
+        }
+      },
+      "k_0.12_l1666": {
+        "ACT_Nidr_0p134": {
+          "dphi_rad": -0.005767089382895385,
+          "amp_boost_pct": 0.4906536478116452,
+          "sigma_ratio": 0.9605642897127954,
+          "ham_err": 0.0057328798695141184
+        },
+        "Sharma_fc_0p12": {
+          "dphi_rad": -0.01572260150211857,
+          "amp_boost_pct": 1.3450769590241496,
+          "sigma_ratio": 0.891634618560932,
+          "ham_err": 0.005769634994440103
+        },
+        "Pure_sterile_fc_0p25": {
+          "dphi_rad": -0.03287685387251216,
+          "amp_boost_pct": 2.830077726481006,
+          "sigma_ratio": 0.771126017257347,
+          "ham_err": 0.0058383593362051345
+        },
+        "All_coll_fc_1p00": {
+          "dphi_rad": -0.13495835435356796,
+          "amp_boost_pct": 12.02718925150037,
+          "sigma_ratio": 0.0009593814085292325,
+          "ham_err": 0.00629710494180716
+        }
+      },
+      "k_0.18_l2498": {
+        "ACT_Nidr_0p134": {
+          "dphi_rad": -0.0065998262516053785,
+          "amp_boost_pct": 0.5436375885703892,
+          "sigma_ratio": 0.9605073588625134,
+          "ham_err": 0.004614414351131949
+        },
+        "Sharma_fc_0p12": {
+          "dphi_rad": -0.0179905879344342,
+          "amp_boost_pct": 1.4910125791210982,
+          "sigma_ratio": 0.8914951363263289,
+          "ham_err": 0.004644152917299285
+        },
+        "Pure_sterile_fc_0p25": {
+          "dphi_rad": -0.03759495107607824,
+          "amp_boost_pct": 3.1392988519280074,
+          "sigma_ratio": 0.7708859998896179,
+          "ham_err": 0.004701290206843228
+        },
+        "All_coll_fc_1p00": {
+          "dphi_rad": -0.15368394450768585,
+          "amp_boost_pct": 13.390444859944829,
+          "sigma_ratio": 0.0009968355611922356,
+          "ham_err": 0.00508964919902537
+        }
+      }
+    },
+    "LSND_bf_regime_IIIa_points": [
+      {
+        "rate_norm": "QKE_1p0x",
+        "rate_scale": 1.0,
+        "points": [
+          {
+            "M_X_MeV": 1e-05,
+            "g_X": 5.623413251903491e-06,
+            "GX_over_GF": 4792757226.919075,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 3.022034783743623,
+            "N_idr_eff_l2498": 3.050453604306875,
+            "amp_boost_pct_l1666": 11.181536612186216,
+            "sigma_ratio_l1666": 0.0009596408851573287,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.08411289518010578,
+                "amp_boost_pct": 4.1199419991073905,
+                "sigma_ratio": 0.011570862387410941,
+                "N_idr_eff_from_phase": 2.532520715201508,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014645006958484382
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.09093558515806333,
+                "amp_boost_pct": 7.976589943784962,
+                "sigma_ratio": 0.000885593363387162,
+                "N_idr_eff_from_phase": 3.151949919675693,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008233051788570575
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.13006227400051043,
+                "amp_boost_pct": 11.181536612186216,
+                "sigma_ratio": 0.0009596408851573287,
+                "N_idr_eff_from_phase": 3.022034783743623,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006085347156318156
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.15024226699260268,
+                "amp_boost_pct": 12.000835213253346,
+                "sigma_ratio": 0.0009971375897189112,
+                "N_idr_eff_from_phase": 3.050453604306875,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004988392362628492
+              }
+            }
+          },
+          {
+            "M_X_MeV": 6.309573444801929e-05,
+            "g_X": 3.1622776601683795e-05,
+            "GX_over_GF": 3807022387.5206757,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 2.009037035161396,
+            "N_idr_eff_l2498": 2.191501254951842,
+            "amp_boost_pct_l1666": 7.697457726710244,
+            "sigma_ratio_l1666": 0.0758915411474769,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.06520772047085453,
+                "amp_boost_pct": 3.7361906690076108,
+                "sigma_ratio": 0.30987740105273115,
+                "N_idr_eff_from_phase": 1.963312551897121,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014733401305767498
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.06899219204015772,
+                "amp_boost_pct": 5.3283194239779785,
+                "sigma_ratio": 0.12891961277494393,
+                "N_idr_eff_from_phase": 2.391362344908634,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00800349781312766
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.08646489668151425,
+                "amp_boost_pct": 7.697457726710244,
+                "sigma_ratio": 0.0758915411474769,
+                "N_idr_eff_from_phase": 2.009037035161396,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005969977957969282
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.10793677248400968,
+                "amp_boost_pct": 9.320913077390536,
+                "sigma_ratio": 0.02897233158053509,
+                "N_idr_eff_from_phase": 2.191501254951842,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0049197638176486005
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.00039810717055349735,
+            "g_X": 0.00017782794100389227,
+            "GX_over_GF": 3024025372.6351132,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.903701838106576,
+            "N_idr_eff_l2498": 2.0572712512738884,
+            "amp_boost_pct_l1666": 7.092473817467737,
+            "sigma_ratio_l1666": 0.10005382041273526,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.05993602985544567,
+                "amp_boost_pct": 3.6351232799678,
+                "sigma_ratio": 0.37623977276293985,
+                "N_idr_eff_from_phase": 1.804589378011959,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0147642158972509
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.06651889540289657,
+                "amp_boost_pct": 5.031534954041628,
+                "sigma_ratio": 0.15121457996765644,
+                "N_idr_eff_from_phase": 2.305634550628771,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.007997646353594
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.08193148252793181,
+                "amp_boost_pct": 7.092473817467737,
+                "sigma_ratio": 0.10005382041273526,
+                "N_idr_eff_from_phase": 1.903701838106576,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005947478598074184
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.10132561799127204,
+                "amp_boost_pct": 8.847050654792943,
+                "sigma_ratio": 0.04320943931463973,
+                "N_idr_eff_from_phase": 2.0572712512738884,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004889904624586834
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.002511886431509582,
+            "g_X": 0.001,
+            "GX_over_GF": 2402068736.006684,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.8190346896388705,
+            "N_idr_eff_l2498": 1.930084391125309,
+            "amp_boost_pct_l1666": 6.554185650064626,
+            "sigma_ratio_l1666": 0.1249721710228054,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.05455052630277235,
+                "amp_boost_pct": 3.5152849592037683,
+                "sigma_ratio": 0.44527491685734755,
+                "N_idr_eff_from_phase": 1.642439457007191,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014796794987624342
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.0637920520740951,
+                "amp_boost_pct": 4.792132712796171,
+                "sigma_ratio": 0.17701911195950004,
+                "N_idr_eff_from_phase": 2.2111184863592723,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00799281860457901
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07828757944578157,
+                "amp_boost_pct": 6.554185650064626,
+                "sigma_ratio": 0.1249721710228054,
+                "N_idr_eff_from_phase": 1.8190346896388705,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005926389046586315
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.09506135546539252,
+                "amp_boost_pct": 8.290341419550828,
+                "sigma_ratio": 0.06113868324077073,
+                "N_idr_eff_from_phase": 1.930084391125309,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004857814234478906
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.01584893192461114,
+            "g_X": 0.005623413251903491,
+            "GX_over_GF": 1908031018.758577,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.7390794972815902,
+            "N_idr_eff_l2498": 1.8161944724069456,
+            "amp_boost_pct_l1666": 6.09156140703504,
+            "sigma_ratio_l1666": 0.14955777562144124,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.049173548658699495,
+                "amp_boost_pct": 3.3683419493313993,
+                "sigma_ratio": 0.514112519166439,
+                "N_idr_eff_from_phase": 1.480546239092958,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014835182305249703
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.060598993185175136,
+                "amp_boost_pct": 4.576069244115244,
+                "sigma_ratio": 0.21105801885508624,
+                "N_idr_eff_from_phase": 2.100442762538314,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00799493549757362
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07484646943868434,
+                "amp_boost_pct": 6.09156140703504,
+                "sigma_ratio": 0.14955777562144124,
+                "N_idr_eff_from_phase": 1.7390794972815902,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005909759967153399
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.08945199967919358,
+                "amp_boost_pct": 7.680462863007609,
+                "sigma_ratio": 0.08326808115067882,
+                "N_idr_eff_from_phase": 1.8161944724069456,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004824742293726743
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.1,
+            "g_X": 0.03162277660168379,
+            "GX_over_GF": 1515602910.9296737,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.6561348617502203,
+            "N_idr_eff_l2498": 1.718941547291825,
+            "amp_boost_pct_l1666": 5.700871435381694,
+            "sigma_ratio_l1666": 0.17392155397926168,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.04391575751187382,
+                "amp_boost_pct": 3.1962282014500687,
+                "sigma_ratio": 0.5806105931033205,
+                "N_idr_eff_from_phase": 1.3222415586152794,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.01487651493434246
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.05697847111696186,
+                "amp_boost_pct": 4.369125507537586,
+                "sigma_ratio": 0.25628998597560887,
+                "N_idr_eff_from_phase": 1.9749505889051515,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008003080090367244
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07127669983464635,
+                "amp_boost_pct": 5.700871435381694,
+                "sigma_ratio": 0.17392155397926168,
+                "N_idr_eff_from_phase": 1.6561348617502203,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0058979518492642035
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.08466205633426682,
+                "amp_boost_pct": 7.075458974952853,
+                "sigma_ratio": 0.10838271482490698,
+                "N_idr_eff_from_phase": 1.718941547291825,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0047953992137759385
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.6309573444801942,
+            "g_X": 1.0,
+            "GX_over_GF": 38070223875.20659,
+            "in_transition_band": false,
+            "N_idr_eff_l1666": 2.983537076030496,
+            "N_idr_eff_l2498": 3.005040242240952,
+            "amp_boost_pct_l1666": 11.19889521242281,
+            "sigma_ratio_l1666": 0.0020496995055070155,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.09844777056951415,
+                "amp_boost_pct": 4.54042735831397,
+                "sigma_ratio": 0.03156546638736516,
+                "N_idr_eff_from_phase": 2.9641236079063042,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014937607108647824
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.08994170395586876,
+                "amp_boost_pct": 8.119574665007278,
+                "sigma_ratio": 0.004676027638594986,
+                "N_idr_eff_from_phase": 3.1175006579265196,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008206432795377003
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.1284054104078374,
+                "amp_boost_pct": 11.19889521242281,
+                "sigma_ratio": 0.0020496995055070155,
+                "N_idr_eff_from_phase": 2.983537076030496,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006096289470734285
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.14800554834233148,
+                "amp_boost_pct": 12.096206463085046,
+                "sigma_ratio": 0.0012885185740567804,
+                "N_idr_eff_from_phase": 3.005040242240952,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004975928425740642
+              }
+            }
+          }
+        ]
+      },
+      {
+        "rate_norm": "Exact_QFT_0p674x",
+        "rate_scale": 0.674,
+        "points": [
+          {
+            "M_X_MeV": 1e-05,
+            "g_X": 5.623413251903491e-06,
+            "GX_over_GF": 4792757226.919075,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 3.016141777409656,
+            "N_idr_eff_l2498": 3.0502598931827634,
+            "amp_boost_pct_l1666": 11.178270579345174,
+            "sigma_ratio_l1666": 0.0009596409021503891,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.08341492758473423,
+                "amp_boost_pct": 4.090394641498629,
+                "sigma_ratio": 0.014163594453158663,
+                "N_idr_eff_from_phase": 2.511505894703023,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014634818169098918
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.09086878632002948,
+                "amp_boost_pct": 7.971578549816782,
+                "sigma_ratio": 0.0008855933623575092,
+                "N_idr_eff_from_phase": 3.1496345819362452,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008233815765143565
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.1298086509090033,
+                "amp_boost_pct": 11.178270579345174,
+                "sigma_ratio": 0.0009596409021503891,
+                "N_idr_eff_from_phase": 3.016141777409656,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006085999093586083
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.1502327262481091,
+                "amp_boost_pct": 11.97680138955195,
+                "sigma_ratio": 0.000997137912728651,
+                "N_idr_eff_from_phase": 3.0502598931827634,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004988654356571545
+              }
+            }
+          },
+          {
+            "M_X_MeV": 6.309573444801929e-05,
+            "g_X": 3.1622776601683795e-05,
+            "GX_over_GF": 3807022387.5206757,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.9282345723149983,
+            "N_idr_eff_l2498": 2.0799051195919875,
+            "amp_boost_pct_l1666": 7.1951589578111985,
+            "sigma_ratio_l1666": 0.0956140268188548,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.0607299060565305,
+                "amp_boost_pct": 3.6620029646602825,
+                "sigma_ratio": 0.3665965408499796,
+                "N_idr_eff_from_phase": 1.8284918714435292,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014755381799783926
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.06712641824600273,
+                "amp_boost_pct": 5.095654521474713,
+                "sigma_ratio": 0.14769444202627263,
+                "N_idr_eff_from_phase": 2.32669211102387,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00799309763352954
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.0829873218636541,
+                "amp_boost_pct": 7.1951589578111985,
+                "sigma_ratio": 0.0956140268188548,
+                "N_idr_eff_from_phase": 1.9282345723149983,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0059469697953540715
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.10244039111292257,
+                "amp_boost_pct": 8.929061316302578,
+                "sigma_ratio": 0.03987995775982874,
+                "N_idr_eff_from_phase": 2.0799051195919875,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0048932913481113316
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.00039810717055349735,
+            "g_X": 0.00017782794100389227,
+            "GX_over_GF": 3024025372.6351132,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.830638305399124,
+            "N_idr_eff_l2498": 1.9475580297836212,
+            "amp_boost_pct_l1666": 6.626753078472847,
+            "sigma_ratio_l1666": 0.12140304582835228,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.055331547475413245,
+                "amp_boost_pct": 3.534247393382839,
+                "sigma_ratio": 0.4353620336802106,
+                "N_idr_eff_from_phase": 1.6659549036517127,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014793945275537632
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.06421024639089756,
+                "amp_boost_pct": 4.824545818074366,
+                "sigma_ratio": 0.17292985195651042,
+                "N_idr_eff_from_phase": 2.225613664907507,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.007992973269992864
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07878697563424542,
+                "amp_boost_pct": 6.626753078472847,
+                "sigma_ratio": 0.12140304582835228,
+                "N_idr_eff_from_phase": 1.830638305399124,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005929071569859469
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.09592197471261786,
+                "amp_boost_pct": 8.374455062966568,
+                "sigma_ratio": 0.058302340565250674,
+                "N_idr_eff_from_phase": 1.9475580297836212,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004861355621307875
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.002511886431509582,
+            "g_X": 0.001,
+            "GX_over_GF": 2402068736.006684,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.7504811357458168,
+            "N_idr_eff_l2498": 1.8314232826908061,
+            "amp_boost_pct_l1666": 6.152881023643841,
+            "sigma_ratio_l1666": 0.14609057002728604,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.04993524125333071,
+                "amp_boost_pct": 3.3909301080062626,
+                "sigma_ratio": 0.5043784959676912,
+                "N_idr_eff_from_phase": 1.5034797294975941,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014829046186675288
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.061082747627858154,
+                "amp_boost_pct": 4.606064493175865,
+                "sigma_ratio": 0.2055420046216082,
+                "N_idr_eff_from_phase": 2.117210343393566,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.007994122500294933
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07533717293222653,
+                "amp_boost_pct": 6.152881023643841,
+                "sigma_ratio": 0.14609057002728604,
+                "N_idr_eff_from_phase": 1.7504811357458168,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005911224273353867
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.09020205566346329,
+                "amp_boost_pct": 7.768751481668845,
+                "sigma_ratio": 0.07988291083186747,
+                "N_idr_eff_from_phase": 1.8314232826908061,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004828987672473455
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.01584893192461114,
+            "g_X": 0.005623413251903491,
+            "GX_over_GF": 1908031018.758577,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.6682985754010857,
+            "N_idr_eff_l2498": 1.7318031104578195,
+            "amp_boost_pct_l1666": 5.752543488240658,
+            "sigma_ratio_l1666": 0.1703974957829579,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.044651413286900254,
+                "amp_boost_pct": 3.2221312855081896,
+                "sigma_ratio": 0.5713727322291356,
+                "N_idr_eff_from_phase": 1.3443911170809915,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014870483485056773
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.05751643599770073,
+                "amp_boost_pct": 4.398347787550572,
+                "sigma_ratio": 0.24915883237970707,
+                "N_idr_eff_from_phase": 1.9935971765934133,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008001564565641635
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.07180020150518729,
+                "amp_boost_pct": 5.752543488240658,
+                "sigma_ratio": 0.1703974957829579,
+                "N_idr_eff_from_phase": 1.6682985754010857,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005899265871963646
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.08529551963441317,
+                "amp_boost_pct": 7.158968086400552,
+                "sigma_ratio": 0.10470050115843113,
+                "N_idr_eff_from_phase": 1.7318031104578195,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004799291453229376
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.1,
+            "g_X": 0.03162277660168379,
+            "GX_over_GF": 1515602910.9296737,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.5790592752006891,
+            "N_idr_eff_l2498": 1.6459403683542642,
+            "amp_boost_pct_l1666": 5.407539931629612,
+            "sigma_ratio_l1666": 0.196776114754123,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.03956594808137037,
+                "amp_boost_pct": 3.030961096601592,
+                "sigma_ratio": 0.6347551365382115,
+                "N_idr_eff_from_phase": 1.1912749277991481,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014913675742973968
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.05359696620244403,
+                "amp_boost_pct": 4.191079543370813,
+                "sigma_ratio": 0.3037700295334611,
+                "N_idr_eff_from_phase": 1.8577430719009862,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008015094804341103
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.0679595222460625,
+                "amp_boost_pct": 5.407539931629612,
+                "sigma_ratio": 0.196776114754123,
+                "N_idr_eff_from_phase": 1.5790592752006891,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00589268844295889
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.08106657053463805,
+                "amp_boost_pct": 6.59943299794945,
+                "sigma_ratio": 0.13084997949071486,
+                "N_idr_eff_from_phase": 1.6459403683542642,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004774295200376477
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.6309573444801942,
+            "g_X": 1.0,
+            "GX_over_GF": 38070223875.20659,
+            "in_transition_band": false,
+            "N_idr_eff_l1666": 2.9386647195915736,
+            "N_idr_eff_l2498": 2.969295117512684,
+            "amp_boost_pct_l1666": 11.030948163413012,
+            "sigma_ratio_l1666": 0.0026027552427085455,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.09643238418856637,
+                "amp_boost_pct": 4.450892562611397,
+                "sigma_ratio": 0.04214731029004276,
+                "N_idr_eff_from_phase": 2.9034431647001067,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014888871751798892
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.08893720767751745,
+                "amp_boost_pct": 8.021523875694282,
+                "sigma_ratio": 0.006512224262597083,
+                "N_idr_eff_from_phase": 3.082683463333659,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00819848644427968
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.12647419480780453,
+                "amp_boost_pct": 11.030948163413012,
+                "sigma_ratio": 0.0026027552427085455,
+                "N_idr_eff_from_phase": 2.9386647195915736,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006098917336244173
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.14624501392032752,
+                "amp_boost_pct": 11.899957057157962,
+                "sigma_ratio": 0.0014356789048318428,
+                "N_idr_eff_from_phase": 2.969295117512684,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004975133338255007
+              }
+            }
+          }
+        ]
+      },
+      {
+        "rate_norm": "Forastieri_Song_1_over_87p6",
+        "rate_scale": 0.011415525114155252,
+        "points": [
+          {
+            "M_X_MeV": 1e-05,
+            "g_X": 5.623413251903491e-06,
+            "GX_over_GF": 4792757226.919075,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 2.9325943310823703,
+            "N_idr_eff_l2498": 3.0447828722330974,
+            "amp_boost_pct_l1666": 11.175359050358114,
+            "sigma_ratio_l1666": 0.0009596282319115123,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.08066425131233013,
+                "amp_boost_pct": 3.8832838225890898,
+                "sigma_ratio": 0.05788765153482182,
+                "N_idr_eff_from_phase": 2.4286869092696897,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014601262056309842
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.08983998180087217,
+                "amp_boost_pct": 8.027553435415214,
+                "sigma_ratio": 0.0008855546704469225,
+                "N_idr_eff_from_phase": 3.1139748309610535,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008256347917884425
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.12621293754570395,
+                "amp_boost_pct": 11.175359050358114,
+                "sigma_ratio": 0.0009596282319115123,
+                "N_idr_eff_from_phase": 2.9325943310823703,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006102783856406764
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.14996296963136135,
+                "amp_boost_pct": 11.904886697915295,
+                "sigma_ratio": 0.000997038566748681,
+                "N_idr_eff_from_phase": 3.0447828722330974,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005038174702578063
+              }
+            }
+          },
+          {
+            "M_X_MeV": 6.309573444801929e-05,
+            "g_X": 3.1622776601683795e-05,
+            "GX_over_GF": 3807022387.5206757,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 1.4442761327625755,
+            "N_idr_eff_l2498": 1.4531501930895816,
+            "amp_boost_pct_l1666": 4.582682212246292,
+            "sigma_ratio_l1666": 0.24887965763756978,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.02266021693555409,
+                "amp_boost_pct": 2.4824132346385586,
+                "sigma_ratio": 0.8590204495551582,
+                "N_idr_eff_from_phase": 0.6822671919373421,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.015049078782530244
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.04329368476208817,
+                "amp_boost_pct": 3.956626463151447,
+                "sigma_ratio": 0.5238070837468235,
+                "N_idr_eff_from_phase": 1.5006174532350123,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008040139746682233
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.06215872799421085,
+                "amp_boost_pct": 4.582682212246292,
+                "sigma_ratio": 0.24887965763756978,
+                "N_idr_eff_from_phase": 1.4442761327625755,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005843709202911654
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.07157118501401526,
+                "amp_boost_pct": 4.900613366718409,
+                "sigma_ratio": 0.19803275073028442,
+                "N_idr_eff_from_phase": 1.4531501930895816,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00467541646409483
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.00039810717055349735,
+            "g_X": 0.00017782794100389227,
+            "GX_over_GF": 3024025372.6351132,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 0.9501365074473699,
+            "N_idr_eff_l2498": 1.1166781455247154,
+            "amp_boost_pct_l1666": 3.69757133000288,
+            "sigma_ratio_l1666": 0.512289301868867,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.016882135443729407,
+                "amp_boost_pct": 1.7033653305433383,
+                "sigma_ratio": 0.8991319763301339,
+                "N_idr_eff_from_phase": 0.508297302530546,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.015156847390151058
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.028549104191287977,
+                "amp_boost_pct": 2.8313728590780407,
+                "sigma_ratio": 0.6836314076855237,
+                "N_idr_eff_from_phase": 0.9895504219402282,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008164096048955837
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.04089195645075394,
+                "amp_boost_pct": 3.69757133000288,
+                "sigma_ratio": 0.512289301868867,
+                "N_idr_eff_from_phase": 0.9501365074473699,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005955593428797084
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.05499911745841812,
+                "amp_boost_pct": 4.485929985873605,
+                "sigma_ratio": 0.33614859712271367,
+                "N_idr_eff_from_phase": 1.1166781455247154,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004730296656946765
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.002511886431509582,
+            "g_X": 0.001,
+            "GX_over_GF": 2402068736.006684,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 0.8424732508449927,
+            "N_idr_eff_l2498": 1.0142161038847304,
+            "amp_boost_pct_l1666": 3.417212415669235,
+            "sigma_ratio_l1666": 0.577825798232315,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.014472574856450926,
+                "amp_boost_pct": 1.4872412261000667,
+                "sigma_ratio": 0.9246255150337084,
+                "N_idr_eff_from_phase": 0.4357488295675185,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.015189385342108966
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.02471454255022021,
+                "amp_boost_pct": 2.5771848545407705,
+                "sigma_ratio": 0.7380415948672054,
+                "N_idr_eff_from_phase": 0.8566393482879646,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008197823586931266
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.03625834731583222,
+                "amp_boost_pct": 3.417212415669235,
+                "sigma_ratio": 0.577825798232315,
+                "N_idr_eff_from_phase": 0.8424732508449927,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.005981355898333102
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.04995261244193561,
+                "amp_boost_pct": 4.18885154010844,
+                "sigma_ratio": 0.39780519482494514,
+                "N_idr_eff_from_phase": 1.0142161038847304,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004744155788800061
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.01584893192461114,
+            "g_X": 0.005623413251903491,
+            "GX_over_GF": 1908031018.758577,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 0.7385722654892302,
+            "N_idr_eff_l2498": 0.9124826595904796,
+            "amp_boost_pct_l1666": 3.1385386582403196,
+            "sigma_ratio_l1666": 0.6400509562929686,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.012459594489814043,
+                "amp_boost_pct": 1.2856224173989794,
+                "sigma_ratio": 0.9451826218902324,
+                "N_idr_eff_from_phase": 0.3751408280609007,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.015217393226770404
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.021163867582688844,
+                "amp_boost_pct": 2.3225183449591125,
+                "sigma_ratio": 0.7867681854729058,
+                "N_idr_eff_from_phase": 0.733568169285246,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008223730053026134
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.031786658737342766,
+                "amp_boost_pct": 3.1385386582403196,
+                "sigma_ratio": 0.6400509562929686,
+                "N_idr_eff_from_phase": 0.7385722654892302,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0060050148804516035
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.04494199261865628,
+                "amp_boost_pct": 3.8976922622086185,
+                "sigma_ratio": 0.4636358659561379,
+                "N_idr_eff_from_phase": 0.9124826595904796,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.004757443262403704
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.1,
+            "g_X": 0.03162277660168379,
+            "GX_over_GF": 1515602910.9296737,
+            "in_transition_band": true,
+            "N_idr_eff_l1666": 0.6402185023158988,
+            "N_idr_eff_l2498": 0.8129577165098344,
+            "amp_boost_pct_l1666": 2.8608778662171153,
+            "sigma_ratio_l1666": 0.6977587984929852,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.010817645963461686,
+                "amp_boost_pct": 1.1011994294455985,
+                "sigma_ratio": 0.9613979327890638,
+                "N_idr_eff_from_phase": 0.3257040722890528,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": false,
+                "ham_err": 0.01524395997535332
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.01797187769784569,
+                "amp_boost_pct": 2.0712925076373567,
+                "sigma_ratio": 0.8295293047355388,
+                "N_idr_eff_from_phase": 0.6229294985861012,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.008250861119259403
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.02755371139880003,
+                "amp_boost_pct": 2.8608778662171153,
+                "sigma_ratio": 0.6977587984929852,
+                "N_idr_eff_from_phase": 0.6402185023158988,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.006029393442193979
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.04004014685721469,
+                "amp_boost_pct": 3.6109060487057087,
+                "sigma_ratio": 0.5300763888515587,
+                "N_idr_eff_from_phase": 0.8129577165098344,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00477422759267216
+              }
+            }
+          },
+          {
+            "M_X_MeV": 0.6309573444801942,
+            "g_X": 1.0,
+            "GX_over_GF": 38070223875.20659,
+            "in_transition_band": false,
+            "N_idr_eff_l1666": 2.0322824476051,
+            "N_idr_eff_l2498": 2.2261338859091415,
+            "amp_boost_pct_l1666": 7.856774208367101,
+            "sigma_ratio_l1666": 0.0701052372360544,
+            "modes": {
+              "k_0.04_l555": {
+                "dphi_rad": -0.0666490541965552,
+                "amp_boost_pct": 3.750265944610809,
+                "sigma_ratio": 0.2917275754843094,
+                "N_idr_eff_from_phase": 2.006709078791595,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.014730064520030783
+              },
+              "k_0.08_l1110": {
+                "dphi_rad": -0.06941893977019165,
+                "amp_boost_pct": 5.398938423740929,
+                "sigma_ratio": 0.12285009789501825,
+                "N_idr_eff_from_phase": 2.4061539962854215,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00801124481931184
+              },
+              "k_0.12_l1666": {
+                "dphi_rad": -0.08746533228826879,
+                "amp_boost_pct": 7.856774208367101,
+                "sigma_ratio": 0.0701052372360544,
+                "N_idr_eff_from_phase": 2.0322824476051,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.0059808847331620845
+              },
+              "k_0.18_l2498": {
+                "dphi_rad": -0.10964251387918988,
+                "amp_boost_pct": 9.431656225789231,
+                "sigma_ratio": 0.02652359132848077,
+                "N_idr_eff_from_phase": 2.2261338859091415,
+                "exceeds_ACT_Nidr_0p134": true,
+                "exceeds_fc_0p12": true,
+                "ham_err": 0.00492817826104136
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "cross_benchmark_weakest_transition_pts": {
+      "Woodward26_SBI_bf": {
+        "weakest_trans_MX_MeV": 0.1,
+        "weakest_trans_gX": 0.03162277660168379,
+        "weakest_trans_GX_over_GF": 1515602910.9296737,
+        "by_rate_norm": {
+          "QKE_1p0x": {
+            "l1666": {
+              "N_idr_eff": 1.7373032203868533,
+              "amp_boost_pct": 6.1984425936237875
+            },
+            "l2498": {
+              "N_idr_eff": 1.851968395973161,
+              "amp_boost_pct": 7.937041312068538
+            }
+          },
+          "Exact_QFT_0p674x": {
+            "l1666": {
+              "N_idr_eff": 1.6658178411110454,
+              "amp_boost_pct": 5.788578674453948
+            },
+            "l2498": {
+              "N_idr_eff": 1.7543720928779252,
+              "amp_boost_pct": 7.406397727811154
+            }
+          },
+          "Forastieri_Song_1_over_87p6": {
+            "l1666": {
+              "N_idr_eff": 0.7630453264384349,
+              "amp_boost_pct": 3.229388978028691
+            },
+            "l2498": {
+              "N_idr_eff": 0.9496399621294571,
+              "amp_boost_pct": 3.9074263725747738
+            }
+          }
+        }
+      },
+      "Dentler18_app_bf": {
+        "weakest_trans_MX_MeV": 0.1,
+        "weakest_trans_gX": 0.03162277660168379,
+        "weakest_trans_GX_over_GF": 1515602910.9296737,
+        "by_rate_norm": {
+          "QKE_1p0x": {
+            "l1666": {
+              "N_idr_eff": 1.6971149193460955,
+              "amp_boost_pct": 5.921611670902216
+            },
+            "l2498": {
+              "N_idr_eff": 1.7796708103773609,
+              "amp_boost_pct": 7.505443823564262
+            }
+          },
+          "Exact_QFT_0p674x": {
+            "l1666": {
+              "N_idr_eff": 1.6248147507972128,
+              "amp_boost_pct": 5.573985560744044
+            },
+            "l2498": {
+              "N_idr_eff": 1.6950831602416048,
+              "amp_boost_pct": 6.987198753723445
+            }
+          },
+          "Forastieri_Song_1_over_87p6": {
+            "l1666": {
+              "N_idr_eff": 0.6991779431936227,
+              "amp_boost_pct": 3.0483420296886443
+            },
+            "l2498": {
+              "N_idr_eff": 0.8809513421015418,
+              "amp_boost_pct": 3.7680757018697664
+            }
+          }
+        }
+      },
+      "LSND_bf": {
+        "weakest_trans_MX_MeV": 0.1,
+        "weakest_trans_gX": 0.03162277660168379,
+        "weakest_trans_GX_over_GF": 1515602910.9296737,
+        "by_rate_norm": {
+          "QKE_1p0x": {
+            "l1666": {
+              "N_idr_eff": 1.6561348617502203,
+              "amp_boost_pct": 5.700871435381694
+            },
+            "l2498": {
+              "N_idr_eff": 1.718941547291825,
+              "amp_boost_pct": 7.075458974952853
+            }
+          },
+          "Exact_QFT_0p674x": {
+            "l1666": {
+              "N_idr_eff": 1.5790592752006891,
+              "amp_boost_pct": 5.407539931629612
+            },
+            "l2498": {
+              "N_idr_eff": 1.6459403683542642,
+              "amp_boost_pct": 6.59943299794945
+            }
+          },
+          "Forastieri_Song_1_over_87p6": {
+            "l1666": {
+              "N_idr_eff": 0.6402185023158988,
+              "amp_boost_pct": 2.8608778662171153
+            },
+            "l2498": {
+              "N_idr_eff": 0.8129577165098344,
+              "amp_boost_pct": 3.6109060487057087
+            }
+          }
+        }
+      },
+      "LSND_upper_10eV2": {
+        "weakest_trans_MX_MeV": 3.9810717055349776,
+        "weakest_trans_gX": 1.0,
+        "weakest_trans_GX_over_GF": 956280787.9666356,
+        "by_rate_norm": {
+          "QKE_1p0x": {
+            "l1666": {
+              "N_idr_eff": 1.5201636049275804,
+              "amp_boost_pct": 5.1843815319858155
+            },
+            "l2498": {
+              "N_idr_eff": 1.5961926792567034,
+              "amp_boost_pct": 6.340848057007276
+            }
+          },
+          "Exact_QFT_0p674x": {
+            "l1666": {
+              "N_idr_eff": 1.4364166688018067,
+              "amp_boost_pct": 4.915403714863942
+            },
+            "l2498": {
+              "N_idr_eff": 1.5258045649076968,
+              "amp_boost_pct": 5.942764627806851
+            }
+          },
+          "Forastieri_Song_1_over_87p6": {
+            "l1666": {
+              "N_idr_eff": 0.507832974896091,
+              "amp_boost_pct": 2.4795304432543297
+            },
+            "l2498": {
+              "N_idr_eff": 0.6789634153580828,
+              "amp_boost_pct": 3.2157699877142454
+            }
+          }
+        }
+      }
+    }
+  },
+  "module2_cosmological_full_bloch_zero_crossing": [
+    {
+      "case": "Zero_crossing_MX1p0_g0p1",
+      "M_X_MeV": 1.0,
+      "g_X": 0.1,
+      "rs_seed": 0.005,
+      "T_res_MeV": 0.38862170795950435,
+      "gamma_LZ": 97.84848185151621,
+      "D_over_Vx_at_res": 3713369.7898079706,
+      "P_conv_full_Bloch": 0.5,
+      "P_conv_diag_rate": 0.49999999999999994,
+      "P_LZ_undamped_ref": 1.0,
+      "ratio_Bloch_over_Diag": 1.0000000000000002,
+      "diag_conservative_across_resonance": true
+    },
+    {
+      "case": "Zero_crossing_MX3p0_g0p1",
+      "M_X_MeV": 3.0,
+      "g_X": 0.1,
+      "rs_seed": 0.025,
+      "T_res_MeV": 0.9529997104589952,
+      "gamma_LZ": 0.49681070252563353,
+      "D_over_Vx_at_res": 49896509.68500099,
+      "P_conv_full_Bloch": 0.39147943436566507,
+      "P_conv_diag_rate": 0.39147943438207145,
+      "P_LZ_undamped_ref": 0.5417720112247616,
+      "ratio_Bloch_over_Diag": 0.9999999999580913,
+      "diag_conservative_across_resonance": true
+    },
+    {
+      "case": "Zero_crossing_MX9p3_g0p1",
+      "M_X_MeV": 9.3,
+      "g_X": 0.1,
+      "rs_seed": 0.02,
+      "T_res_MeV": 3.040621745592399,
+      "gamma_LZ": 0.0016816258064978452,
+      "D_over_Vx_at_res": 455015541.01833105,
+      "P_conv_full_Bloch": 0.002578785067904321,
+      "P_conv_diag_rate": 0.00257878510707793,
+      "P_LZ_undamped_ref": 0.002638005970646007,
+      "ratio_Bloch_over_Diag": 0.9999999848092775,
+      "diag_conservative_across_resonance": true
+    }
+  ],
+  "module3_dynamical_X_boson_bath_audit": [
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 1e-05,
+      "g_X": 5.623413251903491e-06,
+      "GX_over_GF": 4792757226.919075,
+      "Gamma_X_over_H_at_MX": 168262752839538.5,
+      "rs_E_at_T_5MX": 0.773173168230639,
+      "rs_E_at_T_MX": 0.7731731682461936,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.8453571713780104,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 6.309573444801929e-05,
+      "g_X": 3.1622776601683795e-05,
+      "GX_over_GF": 3807022387.5206757,
+      "Gamma_X_over_H_at_MX": 843311436181578.1,
+      "rs_E_at_T_5MX": 0.7714748259791848,
+      "rs_E_at_T_MX": 0.7714748258552988,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.8345554518929779,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 0.00039810717055349735,
+      "g_X": 0.00017782794100389227,
+      "GX_over_GF": 3024025372.6351132,
+      "Gamma_X_over_H_at_MX": 4226569257860866.5,
+      "rs_E_at_T_5MX": 0.771433292251951,
+      "rs_E_at_T_MX": 0.7714332922557678,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.8343555798488153,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 0.002511886431509582,
+      "g_X": 0.001,
+      "GX_over_GF": 2402068736.006684,
+      "Gamma_X_over_H_at_MX": 2.11830255408136e+16,
+      "rs_E_at_T_5MX": 0.771425419126543,
+      "rs_E_at_T_MX": 0.7714254191279712,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.834437835340128,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 0.01584893192461114,
+      "g_X": 0.005623413251903491,
+      "GX_over_GF": 1908031018.758577,
+      "Gamma_X_over_H_at_MX": 1.0616661970656224e+17,
+      "rs_E_at_T_5MX": 0.0,
+      "rs_E_at_T_MX": 0.7714204891492288,
+      "X_relativistic_during_3p1_equil": false,
+      "dNeff_CMB_with_X_bath": 0.0,
+      "ms_eff_with_X_bath_eV": 0.834562140334078,
+      "ms_eff_without_X_eV": 0.834562140334078,
+      "f_c_with_X_bath": 0.2502784219780881,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_IIIa_transition",
+      "M_X_MeV": 0.1,
+      "g_X": 0.03162277660168379,
+      "GX_over_GF": 1515602910.9296737,
+      "Gamma_X_over_H_at_MX": 2.9747700230351846e+17,
+      "rs_E_at_T_5MX": 0.0,
+      "rs_E_at_T_MX": 0.0,
+      "X_relativistic_during_3p1_equil": false,
+      "dNeff_CMB_with_X_bath": 0.0,
+      "ms_eff_with_X_bath_eV": 0.8349056300317711,
+      "ms_eff_without_X_eV": 0.8349056300317711,
+      "f_c_with_X_bath": 0.25038143175454597,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_II_lightest_MX",
+      "M_X_MeV": 6.309573444801929e-05,
+      "g_X": 5.623413251903491e-06,
+      "GX_over_GF": 120388618.4781752,
+      "Gamma_X_over_H_at_MX": 26667849152015.168,
+      "rs_E_at_T_5MX": 0.7714176270971452,
+      "rs_E_at_T_MX": 0.7714176277274317,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.8457432619567391,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    },
+    {
+      "group": "Regime_II_lightest_MX",
+      "M_X_MeV": 0.00039810717055349735,
+      "g_X": 5.623413251903491e-06,
+      "GX_over_GF": 3024025.3726351135,
+      "Gamma_X_over_H_at_MX": 4226569257860.867,
+      "rs_E_at_T_5MX": 0.7713672558449406,
+      "rs_E_at_T_MX": 0.7713672558475044,
+      "X_relativistic_during_3p1_equil": true,
+      "dNeff_CMB_with_X_bath": 0.5710266822737213,
+      "ms_eff_with_X_bath_eV": 1.8539934972362828,
+      "ms_eff_without_X_eV": 0.8504238463343147,
+      "f_c_with_X_bath": 0.557928574127466,
+      "omitting_X_is_conservative": true
+    }
+  ],
+  "module4_finite_mass_collisional_nu4_audit": {
+    "LSND_bf": {
+      "m4_eV": 1.0954451150103321,
+      "weakest_trans_GX_over_GF": 1515602910.9296737,
+      "delta_rs_pct": -0.6521985581124823,
+      "z_eq_massive": 3586.3800505419617,
+      "z_eq_SM": 3408.3609143207186,
+      "by_rate_norm": {
+        "QKE_1p0x": {
+          "l1666": {
+            "delta_rs_pct": -0.6521985581124823,
+            "z_eq_massive": 3586.3800505419617,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.0826212616882227,
+            "N_idr_eff_massive": 1.919729057617534,
+            "amp_boost_pct_massive": 5.88627147109988
+          },
+          "l2498": {
+            "delta_rs_pct": -0.6521985581124823,
+            "z_eq_massive": 3586.3800505419617,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.09328481905106623,
+            "N_idr_eff_massive": 1.8940143689089186,
+            "amp_boost_pct_massive": 7.2461077132239815
+          }
+        },
+        "Forastieri_Song_1_over_87p6": {
+          "l1666": {
+            "delta_rs_pct": -0.6521985581124823,
+            "z_eq_massive": 3586.3800505419617,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.050516808983960715,
+            "N_idr_eff_massive": 1.1737727568307972,
+            "amp_boost_pct_massive": 4.127591436397049
+          },
+          "l2498": {
+            "delta_rs_pct": -0.6521985581124823,
+            "z_eq_massive": 3586.3800505419617,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.06558455582566713,
+            "N_idr_eff_massive": 1.3316002794015485,
+            "amp_boost_pct_massive": 5.021386702779673
+          }
+        }
+      }
+    },
+    "LSND_upper_10eV2": {
+      "m4_eV": 3.1622776601683795,
+      "weakest_trans_GX_over_GF": 956280787.9666356,
+      "delta_rs_pct": -2.905731436811243,
+      "z_eq_massive": 4080.3646885636094,
+      "z_eq_SM": 3408.3609143207186,
+      "by_rate_norm": {
+        "QKE_1p0x": {
+          "l1666": {
+            "delta_rs_pct": -2.905731436811243,
+            "z_eq_massive": 4080.3646885636094,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.06951623951657293,
+            "N_idr_eff_massive": 1.615230053976389,
+            "amp_boost_pct_massive": 3.8343833848727416
+          },
+          "l2498": {
+            "delta_rs_pct": -2.905731436811243,
+            "z_eq_massive": 4080.3646885636094,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.08249830524989354,
+            "N_idr_eff_massive": 1.6750096869287598,
+            "amp_boost_pct_massive": 5.324397919442614
+          }
+        },
+        "Forastieri_Song_1_over_87p6": {
+          "l1666": {
+            "delta_rs_pct": -2.905731436811243,
+            "z_eq_massive": 4080.3646885636094,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.034794009019452066,
+            "N_idr_eff_massive": 0.8084489244149371,
+            "amp_boost_pct_massive": 1.787574447225282
+          },
+          "l2498": {
+            "delta_rs_pct": -2.905731436811243,
+            "z_eq_massive": 4080.3646885636094,
+            "z_eq_SM": 3408.3609143207186,
+            "dphi_rad": -0.04953527384890899,
+            "N_idr_eff_massive": 1.0057426427156635,
+            "amp_boost_pct_massive": 3.1262100777250668
+          }
+        }
+      }
+    }
+  },
+  "runtime_seconds": 46.33
+}
