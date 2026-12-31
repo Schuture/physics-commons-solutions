@@ -261,39 +261,53 @@ def main():
         dg = json.load(open(diag_path))
         fig, axes = plt.subplots(1, 2, figsize=(11.6, 3.8))
 
-        # (A) Continuum single-mode rheology log10 errors vs lambda (Fluid 1, eta_p=0.804, L=36)
+        # (A) Continuum single-mode UNFITTED rheology log10 errors vs lambda (Fluid 1, eta_p=0.804, L=36)
+        #     SAOS is NOT counted here because Prony-3 is fitted to SAOS.
         ax = axes[0]
-        lams = np.geomspace(0.006, 0.5, 250)
-        wi100 = dg["rheology_minimax_continuum"]["f1_wi100"]
+        lams = np.geomspace(0.006, 0.5, 300)
+        rm = dg["rheology_minimax_continuum"]
+        wi100 = rm["f1_wi100"]
+        wi100_fp = rm["f1_wi100_fenep"]
         ed_exp = 2.803
         g1h = g_p[mp & (g_p >= 80.0)]; p1h = psi[mp & (g_p >= 80.0)]
-        s_arr, p_arr = [], []
+        p_cr, p_fp = [], []
         for lk in lams:
-            gp_k, _ = maxwell_saos(w_gp[mg], [f1["eta_p"]], [lk])
-            _, gppp_k = maxwell_saos(w_gpp[mgb], [f1["eta_p"]], [lk])
-            s_arr.append(np.sqrt(np.mean(np.concatenate([np.log10(gp_k / gp1[mg]), np.log10(gppp_k / gppp1[mgb])]) ** 2)))
             ps_k = fene_cr_shear(g1h, f1["eta_p"], lk, f1["L"])[2]
-            p_arr.append(np.sqrt(np.mean(np.log10(ps_k / p1h) ** 2)))
-        s_arr = np.array(s_arr); p_arr = np.array(p_arr)
-        c_arr = np.abs(np.log10((wi100 / lams) / ed_exp))
-        mm_arr = np.maximum.reduce([s_arr, p_arr, c_arr])
+            p_cr.append(np.sqrt(np.mean(np.log10(ps_k / p1h) ** 2)))
+            ps_f = fene_p_shear(g1h, f1["eta_p"], lk, f1["L"])[2]
+            p_fp.append(np.sqrt(np.mean(np.log10(ps_f / p1h) ** 2)))
+        p_cr = np.array(p_cr); p_fp = np.array(p_fp)
+        c_cr = np.abs(np.log10((wi100 / lams) / ed_exp))
+        c_fp = np.abs(np.log10((wi100_fp / lams) / ed_exp))
+        mm_cr = np.maximum(p_cr, c_cr)
+        mm_fp = np.maximum(p_fp, c_fp)
 
-        ax.semilogx(lams, s_arr, "C0--", lw=1.3, label=r"SAOS $\log_{10}$-RMSE")
-        ax.semilogx(lams, p_arr, "C2-.", lw=1.3, label=r"High-$\dot\gamma$ $\Psi_1$ $\log_{10}$-RMSE")
-        ax.semilogx(lams, c_arr, "C1:", lw=1.5, label=r"CaBER $|\log_{10}(\dot\epsilon_{100}/2.80)|$")
-        ax.semilogx(lams, mm_arr, "k-", lw=2.0, label="Single-mode minimax (max of 3)")
-        ax.axhline(0.149, color="C3", ls="-", lw=1.5, label=r"Prony-3 mFENE-CR minimax (0.149)")
+        ax.semilogx(lams, p_cr, "C2-.", lw=1.3, label=r"mFENE-CR F1 $\Psi_1$ $\log_{10}$-RMSE")
+        ax.semilogx(lams, c_cr, "C1:", lw=1.5, label=r"mFENE-CR CaBER $|\log_{10}(\dot\epsilon_{100}/2.80)|$")
+        ax.semilogx(lams, mm_cr, "k-", lw=2.0, label=r"1-mode mFENE-CR unfitted max($\Psi_1$, CaBER)")
+        ax.semilogx(lams, mm_fp, "C4--", lw=1.3, label=r"1-mode FENE-P unfitted ($\eta(\dot\gamma)$ mismatched)")
+        ax.axhline(0.149, color="C3", ls="-", lw=1.6, label=r"Prony-3 mFENE-CR unfitted worst (0.149)")
+        ax.axhline(0.20, color="gray", ls="--", lw=0.8, alpha=0.65)
+        ax.text(0.0066, 0.215, "0.20 cutoff", fontsize=6.5, color="#555555")
         for xv, tag in [(f1["lam_N1"], r"$\lambda_{N_1}$"), (0.043, "P1"), (0.0749, r"$0.33\lambda_z$"), (f1["lam_z"], r"$\lambda_z$")]:
             ax.axvline(xv, color="gray", ls=":", lw=0.8, alpha=0.7)
-            ax.text(xv, 1.21, tag, ha="center", va="bottom", fontsize=7, color="#444444")
-        ax.plot([0.0802], [0.359], "ko", ms=4.5)
-        ax.annotate("min = 0.359", xy=(0.0802, 0.359), xytext=(0.115, 0.46),
-                    arrowprops=dict(arrowstyle="->", lw=0.8), fontsize=7.5)
-        ax.set_xlim(0.006, 0.5); ax.set_ylim(0.0, 1.30)
-        ax.set_xlabel(r"Single constant relaxation time $\lambda$ [s] (Fluid 1, $\eta_p=0.804$ Pa s)")
-        ax.set_ylabel(r"$\log_{10}$ rheological error")
-        ax.set_title("(A) Single-Mode Rheology Minimax vs Prony-3")
-        ax.legend(loc="upper center", bbox_to_anchor=(0.48, 0.92), frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.4)
+            ax.text(xv, 1.13, tag, ha="center", va="bottom", fontsize=7, color="#444444",
+                    bbox=dict(facecolor="white", alpha=0.88, edgecolor="none", pad=0.6))
+        mc1 = rm["mfene_cr_fixed_ep_unfitted"]["f1_2test_indep"]
+        ax.plot([mc1["lam1"]], [mc1["worst"]], "ko", ms=4.5, zorder=6)
+        ax.annotate(f"mFENE-CR min = {mc1['worst']:.3f}", xy=(mc1["lam1"], mc1["worst"]), xytext=(0.135, 0.42),
+                    arrowprops=dict(arrowstyle="->", lw=0.8), fontsize=7.2,
+                    bbox=dict(facecolor="white", alpha=0.8, edgecolor="none", pad=1.0))
+        ax.plot([f1["lam_z"]], [un["uniform_rheology_passfail"]["FENEP_lam_z"]["f1_unfitted_worst_log2"]],
+                "s", color="C4", ms=4.5, zorder=6)
+        ax.annotate(r"FENE-P($\lambda_z$): 0.196 (F2: 0.208)", xy=(f1["lam_z"], 0.196), xytext=(0.056, 0.016),
+                    arrowprops=dict(arrowstyle="->", color="C4", lw=0.8), fontsize=6.5, color="C4",
+                    bbox=dict(facecolor="white", alpha=0.88, edgecolor="none", pad=0.8))
+        ax.set_xlim(0.006, 0.5); ax.set_ylim(0.0, 1.22)
+        ax.set_xlabel(r"Single constant relaxation time $\lambda$ [s] (Fluid 1, fixed $\eta_p=0.804$ Pa s)")
+        ax.set_ylabel(r"$\log_{10}$ unfitted rheological error")
+        ax.set_title(r"(A) Unfitted Rheology Minimax ($\Psi_1$ & CaBER) vs Prony-3")
+        ax.legend(loc="upper right", bbox_to_anchor=(0.99, 0.91), frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", fontsize=6.2)
         ax.grid(alpha=0.25)
 
         # (B) Smooth-channel chi^2_red vs lambda/lambda_z (opposing C vs E pull)
@@ -309,7 +323,8 @@ def main():
         ax.loglog(x2, [r["F2_sC_chi2"] for r in sw2], "C1--v", ms=3.5, label="F2 Smooth 4:1 C (8 pts)")
         ax.axhline(2.39, color="k", ls=":", lw=1.2, alpha=0.8, label=r"Prony-3 F1 Smooth Pool (2.39)")
         ax.axvline(f1["lam_N1"] / f1["lam_z"], color="gray", ls=":", lw=0.8)
-        ax.text(f1["lam_N1"] / f1["lam_z"], 0.115, r"$\lambda_{N_1}/\lambda_z$", ha="center", va="bottom", fontsize=7, color="#444444")
+        ax.text(f1["lam_N1"] / f1["lam_z"], 0.115, r"$\lambda_{N_1}/\lambda_z$", ha="center", va="bottom", fontsize=7, color="#444444",
+                bbox=dict(facecolor="white", alpha=0.88, edgecolor="none", pad=0.6))
         ax.set_xlim(0.04, 1.15); ax.set_ylim(0.1, 65.0)
         ax.set_xlabel(r"Normalized single relaxation time $\lambda / \lambda_z$")
         ax.set_ylabel(r"Reduced $\chi^2_{\rm red}$")

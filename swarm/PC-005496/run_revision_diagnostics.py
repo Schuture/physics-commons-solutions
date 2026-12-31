@@ -2,8 +2,11 @@
 
 Computes and saves data/revision_diagnostics.json without altering the baseline
 smooth_results.json / abrupt_results.json predictions:
-1. Continuum single-mode rheology minimax bounds over ALL single constant lambda > 0
-   (fixed measured eta_p and free (eta_p, lambda)) for Fluid 1 and Fluid 2.
+1. Continuum single-mode unfitted-rheology minimax bounds over ALL single constant lambda > 0
+   on the three tests NOT used in the SAOS fit (F1 CaBER onset, F1 high-shear Psi_1, F2 high-shear
+   Psi_1) — for both shear-viscosity-matched mFENE-CR and non-viscosity-matched FENE-P (with
+   steady shear-viscosity mismatch, consistent c*lam_z scaling, free (eta_p, lam) check, and
+   CaBER crossing-level sensitivity at 50, 100, and 200 Pa s).
 2. Continuum single-lambda smooth-channel sweeps across Fluid 1 (F1_sC, F1_sE, F1_sCE; 27 pts)
    and Fluid 2 (F2_sC; 8 pts), illustrating the opposing lambda pull between smooth
    expansion and contraction and showing why Prony-3 behaves near ~0.058 s on smooth F1.
@@ -21,10 +24,13 @@ import math
 import os
 import time
 import numpy as np
-from scipy.optimize import brentq
+from scipy.optimize import brentq, least_squares
 from scipy.stats import wilcoxon
 
-from rheology_analysis import load_csv, fene_cr_shear, fene_cr_uniaxial_ext, maxwell_saos
+from rheology_analysis import (
+    load_csv, carreau_eta, fene_cr_shear, fene_p_shear,
+    fene_cr_uniaxial_ext, fene_p_uniaxial_ext, maxwell_saos,
+)
 from lubrication_solver import make_geometry, solve_channel
 from stokes_2d_viscoelastic import Stokes2DSolver
 from run_abrupt_experiments import build_axisym_CE_mesh, build_abrupt_CE_mesh
@@ -48,102 +54,290 @@ def main():
     ed_exp = 2.803
 
     # ------------------------------------------------------------------
-    # 1. Continuum single-mode rheology minimax (Fluid 1 & Fluid 2)
+    # 1. Continuum single-mode unfitted-rheology minimax (Fluid 1 & Fluid 2)
+    #    Evaluated strictly on the 3 tests NOT used in the SAOS fit:
+    #    F1 CaBER onset, F1 high-shear Psi_1, and F2 high-shear Psi_1.
     # ------------------------------------------------------------------
     w_gp1, gp1, _ = load_csv("f1_Gp.csv"); mg1 = w_gp1 < 300.0
     w_gpp1, gpp1, _ = load_csv("f1_Gpp.csv")
-    gppp1 = gpp1 - rf["fluid1"]["eta_s_meas"] * w_gpp1
+    eta_s_meas = rf["fluid1"]["eta_s_meas"]
+    gppp1 = gpp1 - eta_s_meas * w_gpp1
     mg1b = (gppp1 > 0.05) & (w_gpp1 < 300.0)
     g1, psi1, _ = load_csv("f1_Psi1.csv"); m1h = (psi1 < 0.20) & (g1 >= 80.0)
     g1h, p1h = g1[m1h], psi1[m1h]
+    g_eta1, eta1, _ = load_csv("f1_eta_sol.csv")
+    eta_car1 = carreau_eta(g_eta1, f1["eta0"], f1["eta_inf"], f1["lam_ca"], f1["n"])
+    car1_rmse = float(np.sqrt(np.mean((eta_car1 - eta1) ** 2)))
 
     w_gp2, gp2, _ = load_csv("f2_Gp.csv"); mg2 = w_gp2 < 300.0
     w_gpp2, gpp2, _ = load_csv("f2_Gpp.csv"); mg2b = (w_gpp2 < 300.0) & (gpp2 > 0.05)
     g2, psi2, _ = load_csv("f2_Psi1.csv"); m2h = g2 >= 150.0
     g2h, p2h = g2[m2h], psi2[m2h]
+    g2_eta_grid = np.geomspace(1.0, 1000.0, 100)
+    eta_car2 = carreau_eta(g2_eta_grid, f2["eta0"], 0.0, f2["lam_ca"], f2["n"])
+    p3_1 = rf["fluid1"]["saos_models"]["prony_3"]
 
-    wi_100_f1 = float(brentq(
-        lambda w: 3.0 * f1["eta_s"] + fene_cr_uniaxial_ext(np.array([w]), f1["eta_p"], 1.0, f1["L"])[0] - 100.0,
-        0.45, 0.70,
-    ))
-    lams_f1 = np.geomspace(0.005, 1.0, 400)
-    f1_saos, f1_psi1 = [], []
-    for lk in lams_f1:
-        gp_p, _ = maxwell_saos(w_gp1[mg1], [f1["eta_p"]], [lk])
-        _, gppp_p = maxwell_saos(w_gpp1[mg1b], [f1["eta_p"]], [lk])
-        f1_saos.append(float(np.sqrt(np.mean(np.concatenate([np.log10(gp_p / gp1[mg1]), np.log10(gppp_p / gppp1[mg1b])]) ** 2))))
-        ps = fene_cr_shear(g1h, f1["eta_p"], lk, f1["L"])[2]
-        f1_psi1.append(float(np.sqrt(np.mean(np.log10(ps / p1h) ** 2))))
-    f1_saos = np.array(f1_saos)
-    f1_psi1 = np.array(f1_psi1)
-    f1_ed100 = wi_100_f1 / lams_f1
-    f1_caber_log = np.abs(np.log10(f1_ed100 / ed_exp))
-    w1_3 = np.maximum.reduce([f1_saos, f1_psi1, f1_caber_log])
-    w1_pc = np.maximum(f1_psi1, f1_caber_log)
-    i3 = int(np.argmin(w1_3))
-    ipc = int(np.argmin(w1_pc))
-    in_cab = np.abs(f1_ed100 - ed_exp) / ed_exp <= 0.25
+    def saos_err_f1(ep, lk):
+        gp_p, _ = maxwell_saos(w_gp1[mg1], [ep], [lk])
+        _, gppp_p = maxwell_saos(w_gpp1[mg1b], [ep], [lk])
+        return float(np.sqrt(np.mean(np.concatenate([np.log10(gp_p / gp1[mg1]), np.log10(gppp_p / gppp1[mg1b])]) ** 2)))
 
-    # 2D (eta_p, lam) global search for Fluid 1
-    best_2d_3 = (999.0, {})
+    def exact_unfitted_minimax(shear_fn, ext_fn, eta_thresh=100.0):
+        wi_t = float(brentq(
+            lambda w: 3.0 * f1["eta_s"] + ext_fn(np.array([w]), f1["eta_p"], 1.0, f1["L"])[0] - eta_thresh,
+            0.40, 1.0,
+        ))
+        f1_psi = lambda lk: float(np.sqrt(np.mean(np.log10(shear_fn(g1h, f1["eta_p"], lk, f1["L"])[2] / p1h) ** 2)))
+        f1_cab = lambda lk: float(abs(np.log10((wi_t / lk) / ed_exp)))
+        f2_psi = lambda lk: float(np.sqrt(np.mean(np.log10(shear_fn(g2h, f2["eta_p"], lk, f2["L"])[2] / p2h) ** 2)))
+
+        # F1 2-test unfitted minimax (exact crossing of Psi1 and CaBER log10 errors)
+        lk1 = float(brentq(lambda lk: f1_psi(lk) - f1_cab(lk), 0.04, 0.25))
+        w_f1 = f1_psi(lk1)
+
+        # F2 Psi1 minimum over all lambda_2 > 0
+        lams2 = np.geomspace(0.002, 0.5, 800)
+        p2_vals = np.array([f2_psi(l) for l in lams2])
+        i2 = int(np.argmin(p2_vals))
+        lk2 = float(lams2[i2]); p2_min = float(p2_vals[i2])
+
+        # Consistent ratio c = lam_i / lam_{z,i} across both fluids (3 unfitted tests)
+        c_star = float(brentq(lambda c: f2_psi(c * f2["lam_z"]) - f1_cab(c * f1["lam_z"]), 0.10, 1.0))
+        f1_p_c = f1_psi(c_star * f1["lam_z"])
+        f2_p_c = f2_psi(c_star * f2["lam_z"])
+        cab_c = f1_cab(c_star * f1["lam_z"])
+        w_cons = float(max(f1_p_c, f2_p_c, cab_c))
+
+        return {
+            "wi_thresh": wi_t,
+            "f1_2test_indep": {
+                "lam1": lk1, "worst": float(w_f1), "f1_psi1": float(w_f1),
+                "f1_caber_log": float(f1_cab(lk1)), "ed_thresh": float(wi_t / lk1),
+                "caber_rel_err": float((wi_t / lk1 - ed_exp) / ed_exp),
+                "f1_saos_fit_ref": saos_err_f1(f1["eta_p"], lk1),
+            },
+            "f2_psi1_min": {"lam2": lk2, "f2_psi1": p2_min},
+            "all3_indep_worst": float(max(w_f1, p2_min)),
+            "all3_consistent_c_lam_z": {
+                "c_star": c_star, "lam1": float(c_star * f1["lam_z"]), "lam2": float(c_star * f2["lam_z"]),
+                "worst": w_cons, "f1_psi1": f1_p_c, "f2_psi1": f2_p_c, "f1_caber_log": cab_c,
+                "ed_thresh": float(wi_t / (c_star * f1["lam_z"])),
+            },
+        }
+
+    mm_cr_100 = exact_unfitted_minimax(fene_cr_shear, fene_cr_uniaxial_ext, 100.0)
+    mm_fp_100 = exact_unfitted_minimax(fene_p_shear, fene_p_uniaxial_ext, 100.0)
+    wi_100_f1 = mm_cr_100["wi_thresh"]
+
+    # Inside the CaBER +-25% band for fixed-eta_p mFENE-CR and FENE-P
+    lams_f1 = np.geomspace(0.005, 1.0, 500)
+    f1_ed100_cr = wi_100_f1 / lams_f1
+    in_cab = np.abs(f1_ed100_cr - ed_exp) / ed_exp <= 0.25
+    f1_psi1_cr_band = np.array([float(np.sqrt(np.mean(np.log10(fene_cr_shear(g1h, f1["eta_p"], lk, f1["L"])[2] / p1h) ** 2))) for lk in lams_f1[in_cab]])
+    f1_saos_cr_band = np.array([saos_err_f1(f1["eta_p"], lk) for lk in lams_f1[in_cab]])
+
+    # Free (eta_p, lam) check on F1 2 unfitted tests (mFENE-CR)
     best_2d_pc = (999.0, {})
-    for ep in np.linspace(0.3, 1.3, 41):
+    for ep in np.linspace(0.25, 1.20, 96):
         wi100 = float(brentq(
             lambda w: 3.0 * f1["eta_s"] + fene_cr_uniaxial_ext(np.array([w]), ep, 1.0, f1["L"])[0] - 100.0,
-            0.40, 1.20,
+            0.35, 1.50,
         ))
-        for lk in np.geomspace(0.01, 0.5, 120):
-            gp_p, _ = maxwell_saos(w_gp1[mg1], [ep], [lk])
-            _, gppp_p = maxwell_saos(w_gpp1[mg1b], [ep], [lk])
-            se = float(np.sqrt(np.mean(np.concatenate([np.log10(gp_p / gp1[mg1]), np.log10(gppp_p / gppp1[mg1b])]) ** 2)))
-            ps = fene_cr_shear(g1h, ep, lk, f1["L"])[2]
-            pe = float(np.sqrt(np.mean(np.log10(ps / p1h) ** 2)))
+        for lk in np.geomspace(0.05, 0.30, 160):
+            pe = float(np.sqrt(np.mean(np.log10(fene_cr_shear(g1h, ep, lk, f1["L"])[2] / p1h) ** 2)))
             ce = float(abs(np.log10((wi100 / lk) / ed_exp)))
-            if max(se, pe, ce) < best_2d_3[0]:
-                best_2d_3 = (max(se, pe, ce), {"eta_p": float(ep), "lam": float(lk), "saos": se, "psi1": pe, "caber_log": ce, "ed100": float(wi100 / lk)})
             if max(pe, ce) < best_2d_pc[0]:
-                best_2d_pc = (max(pe, ce), {"eta_p": float(ep), "lam": float(lk), "saos": se, "psi1": pe, "caber_log": ce, "ed100": float(wi100 / lk)})
+                best_2d_pc = (max(pe, ce), {
+                    "eta_p": float(ep), "lam": float(lk), "psi1": pe, "caber_log": ce,
+                    "ed100": float(wi100 / lk), "saos_fit_ref": saos_err_f1(ep, lk),
+                })
 
-    # Fluid 2 fixed eta_p=0.8 single-lambda minimax(SAOS, Psi1)
-    lams_f2 = np.geomspace(0.002, 0.5, 400)
-    f2_saos, f2_psi1 = [], []
-    for lk in lams_f2:
-        gp_p, _ = maxwell_saos(w_gp2[mg2], [f2["eta_p"]], [lk])
-        _, gppp_p = maxwell_saos(w_gpp2[mg2b], [f2["eta_p"]], [lk])
-        f2_saos.append(float(np.sqrt(np.mean(np.concatenate([np.log10(gp_p / gp2[mg2]), np.log10(gppp_p / gpp2[mg2b])]) ** 2))))
-        ps = fene_cr_shear(g2h, f2["eta_p"], lk, f2["L"])[2]
-        f2_psi1.append(float(np.sqrt(np.mean(np.log10(ps / p2h) ** 2))))
-    f2_saos = np.array(f2_saos); f2_psi1 = np.array(f2_psi1)
-    w2 = np.maximum(f2_saos, f2_psi1); i2 = int(np.argmin(w2))
+    # CaBER crossing-level sensitivity (50, 100, 200 Pa s)
+    caber_thresh_sens = {}
+    p3_f1_psi = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g1h, e, l, f1["L"])[2] for e, l in zip(p3_1["ep"], p3_1["lam"])) / p1h) ** 2)))
+    p3_f2_psi = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g2h, e, l, f2["L"])[2] for e, l in zip(p3_2["ep"], p3_2["lam"])) / p2h) ** 2)))
+    fpz_f1_psi = float(np.sqrt(np.mean(np.log10(fene_p_shear(g1h, f1["eta_p"], f1["lam_z"], f1["L"])[2] / p1h) ** 2)))
+    fpz_f2_psi = float(np.sqrt(np.mean(np.log10(fene_p_shear(g2h, f2["eta_p"], f2["lam_z"], f2["L"])[2] / p2h) ** 2)))
+    for th in [50.0, 100.0, 200.0]:
+        mc_t = exact_unfitted_minimax(fene_cr_shear, fene_cr_uniaxial_ext, th)
+        fp_t = exact_unfitted_minimax(fene_p_shear, fene_p_uniaxial_ext, th)
+        ed_p3 = float(brentq(lambda e: 3.0 * f1["eta_s"] + sum(fene_cr_uniaxial_ext(np.array([e]), ep, l, f1["L"])[0] for ep, l in zip(p3_1["ep"], p3_1["lam"])) - th, 1.0, 10.0))
+        ed_fpz = float(brentq(lambda e: 3.0 * f1["eta_s"] + fene_p_uniaxial_ext(np.array([e]), f1["eta_p"], f1["lam_z"], f1["L"])[0] - th, 1.0, 10.0))
+        caber_thresh_sens[f"{int(th)}_Pas"] = {
+            "prony3_ed": ed_p3, "prony3_caber_log": float(abs(np.log10(ed_p3 / ed_exp))),
+            "prony3_worst3": float(max(abs(np.log10(ed_p3 / ed_exp)), p3_f1_psi, p3_f2_psi)),
+            "mfene_cr_1mode_indep_worst": mc_t["all3_indep_worst"],
+            "mfene_cr_1mode_consistent_worst": mc_t["all3_consistent_c_lam_z"]["worst"],
+            "fenep_lam_z_ed": ed_fpz, "fenep_lam_z_worst3": float(max(abs(np.log10(ed_fpz / ed_exp)), fpz_f1_psi, fpz_f2_psi)),
+            "fenep_1mode_indep_worst": fp_t["all3_indep_worst"],
+            "fenep_1mode_consistent_worst": fp_t["all3_consistent_c_lam_z"]["worst"],
+        }
+
+    # Steady shear viscosity mismatch for FENE-P at lam_z, minimax indep, and consistent c*lam_z
+    def fenep_eta_stats(l1, l2):
+        ep1 = fene_p_shear(g_eta1, f1["eta_p"], l1, f1["L"])[0]
+        ep2 = fene_p_shear(g2_eta_grid, f2["eta_p"], l2, f2["L"])[0]
+        return {
+            "f1_rmse_stated_es": float(np.sqrt(np.mean((f1["eta_s"] + ep1 - eta1) ** 2))),
+            "f1_rmse_meas_es": float(np.sqrt(np.mean((eta_s_meas + ep1 - eta1) ** 2))),
+            "f1_max_rel_err": float(np.max(np.abs(f1["eta_s"] + ep1 - eta1) / eta1)),
+            "f2_rmse_vs_carreau": float(np.sqrt(np.mean((f2["eta_s"] + ep2 - eta_car2) ** 2))),
+            "f2_max_rel_err_vs_carreau": float(np.max(np.abs(f2["eta_s"] + ep2 - eta_car2) / eta_car2)),
+        }
 
     rheo_mm = {
         "f1_wi100": wi_100_f1,
-        "f1_fixed_ep_minimax3": {
-            "lam": float(lams_f1[i3]), "worst": float(w1_3[i3]),
-            "saos": float(f1_saos[i3]), "psi1": float(f1_psi1[i3]),
-            "caber_log": float(f1_caber_log[i3]), "ed100": float(f1_ed100[i3]),
+        "f1_wi100_fenep": mm_fp_100["wi_thresh"],
+        "f1_carreau_eta_rmse": car1_rmse,
+        "prony3_unfitted_reference": {
+            "f1_caber_ed100": caber_thresh_sens["100_Pas"]["prony3_ed"],
+            "f1_caber_log": caber_thresh_sens["100_Pas"]["prony3_caber_log"],
+            "f1_psi1_log": p3_f1_psi, "f2_psi1_log": p3_f2_psi,
+            "worst3": caber_thresh_sens["100_Pas"]["prony3_worst3"],
         },
-        "f1_fixed_ep_minimax_psi1_caber": {
-            "lam": float(lams_f1[ipc]), "worst": float(w1_pc[ipc]),
-            "saos": float(f1_saos[ipc]), "psi1": float(f1_psi1[ipc]),
-            "caber_log": float(f1_caber_log[ipc]), "ed100": float(f1_ed100[ipc]),
-        },
-        "f1_caber_pm25_band": {
+        "mfene_cr_fixed_ep_unfitted": mm_cr_100,
+        "mfene_cr_f1_caber_pm25_band": {
             "lam_min": float(lams_f1[in_cab][0]), "lam_max": float(lams_f1[in_cab][-1]),
-            "min_saos": float(np.min(f1_saos[in_cab])), "min_psi1": float(np.min(f1_psi1[in_cab])),
+            "min_psi1": float(np.min(f1_psi1_cr_band)), "min_saos_fit_ref": float(np.min(f1_saos_cr_band)),
         },
-        "f1_free_ep_lam_minimax3": {"worst": float(best_2d_3[0]), **best_2d_3[1]},
-        "f1_free_ep_lam_minimax_psi1_caber": {"worst": float(best_2d_pc[0]), **best_2d_pc[1]},
-        "f2_fixed_ep_minimax2": {
-            "lam": float(lams_f2[i2]), "worst": float(w2[i2]),
-            "saos": float(f2_saos[i2]), "psi1": float(f2_psi1[i2]),
+        "mfene_cr_free_ep_lam_f1_unfitted": {"worst": float(best_2d_pc[0]), **best_2d_pc[1]},
+        "fenep_fixed_ep_unfitted": mm_fp_100,
+        "fenep_shear_viscosity_mismatch": {
+            "lam_z": fenep_eta_stats(f1["lam_z"], f2["lam_z"]),
+            "minimax_indep": fenep_eta_stats(mm_fp_100["f1_2test_indep"]["lam1"], mm_fp_100["f2_psi1_min"]["lam2"]),
+            "consistent_c_lam_z": fenep_eta_stats(mm_fp_100["all3_consistent_c_lam_z"]["lam1"], mm_fp_100["all3_consistent_c_lam_z"]["lam2"]),
+        },
+        "caber_crossing_threshold_sensitivity": caber_thresh_sens,
+    }
+    # Additional unfitted-rheology robustness checks:
+    # (a) Constrained sum(eta_p) == stated eta_p SAOS Prony-3 fit
+    def fit_prony_constrained(w_gp, gp, w_gpp, gppp, M, ep_sum, lam_bounds=(5e-4, 1.0)):
+        y_all = np.log10(np.concatenate([gp, np.maximum(gppp, 1e-4)]))
+        p0 = np.concatenate([np.zeros(M - 1), np.log10(np.geomspace(lam_bounds[0] * 10, lam_bounds[1] * 0.25, M))])
+        lb = np.concatenate([np.full(M - 1, -12.0), np.full(M, np.log10(lam_bounds[0]))])
+        ub = np.concatenate([np.full(M - 1, 12.0), np.full(M, np.log10(lam_bounds[1]))])
+        def unpack(p):
+            logits = np.concatenate([[0.0], p[:M - 1]])
+            logits -= np.max(logits)
+            w = np.exp(logits); w /= np.sum(w)
+            return ep_sum * w, 10.0 ** p[M - 1:]
+        def res_fn(p):
+            ep, lk = unpack(p)
+            gp_p, _ = maxwell_saos(w_gp, ep, lk)
+            _, gppp_p = maxwell_saos(w_gpp, ep, lk)
+            return np.log10(np.maximum(np.concatenate([gp_p, gppp_p]), 1e-8)) - y_all
+        sol = least_squares(res_fn, p0, bounds=(lb, ub), ftol=1e-12, xtol=1e-12, max_nfev=8000)
+        ep, lk = unpack(sol.x)
+        idx = np.argsort(lk)[::-1]
+        return ep[idx], lk[idx], float(np.sqrt(np.mean(sol.fun ** 2)))
+
+    ep1c, lk1c, saos1c = fit_prony_constrained(w_gp1[mg1], gp1[mg1], w_gpp1[mg1b], gppp1[mg1b], 3, f1["eta_p"])
+    ep2c, lk2c, saos2c = fit_prony_constrained(w_gp2[mg2], gp2[mg2], w_gpp2[mg2b], gpp2[mg2b], 3, f2["eta_p"])
+    psi1c = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g1h, e, l, f1["L"])[2] for e, l in zip(ep1c, lk1c)) / p1h) ** 2)))
+    psi2c = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g2h, e, l, f2["L"])[2] for e, l in zip(ep2c, lk2c)) / p2h) ** 2)))
+    ed100c = float(brentq(lambda e: 3.0 * f1["eta_s"] + sum(fene_cr_uniaxial_ext(np.array([e]), ep, l, f1["L"])[0] for ep, l in zip(ep1c, lk1c)) - 100.0, 1.0, 10.0))
+    cab1c = float(abs(np.log10(ed100c / ed_exp)))
+
+    # (b) Sensitivity of 1-mode mFENE-CR minimax to fixed eta_p definition
+    ep_sens = {}
+    for tag, epv in [("stated_0.804", f1["eta_p"]), ("prony3_sum_0.811", float(sum(p3_1["ep"]))),
+                     ("eta0_minus_etas_0.834", f1["eta0"] - f1["eta_s"]),
+                     ("eta0_minus_etas_meas_0.873", f1["eta0"] - eta_s_meas)]:
+        wi_e = float(brentq(lambda w: 3.0 * f1["eta_s"] + fene_cr_uniaxial_ext(np.array([w]), epv, 1.0, f1["L"])[0] - 100.0, 0.40, 1.0))
+        f1p_e = lambda lk: float(np.sqrt(np.mean(np.log10(fene_cr_shear(g1h, epv, lk, f1["L"])[2] / p1h) ** 2)))
+        f1c_e = lambda lk: float(abs(np.log10((wi_e / lk) / ed_exp)))
+        lk_e = float(brentq(lambda lk: f1p_e(lk) - f1c_e(lk), 0.04, 0.25))
+        ep_sens[tag] = {"eta_p": float(epv), "lam1": lk_e, "worst": f1p_e(lk_e), "ed100": float(wi_e / lk_e)}
+
+    # (c) Sensitivity to CaBER onset target: Fig. 2E jump (2.803) vs 1/(2*lam_caber) (2.232)
+    ed_caber_theory = 1.0 / (2.0 * f1["lam_caber"])
+    lk_ct = float(brentq(
+        lambda lk: float(np.sqrt(np.mean(np.log10(fene_cr_shear(g1h, f1["eta_p"], lk, f1["L"])[2] / p1h) ** 2)))
+        - float(abs(np.log10((wi_100_f1 / lk) / ed_caber_theory))),
+        0.04, 0.30,
+    ))
+    caber_target_sens = {
+        "fig2e_jump_2p803": {
+            "target_s_inv": ed_exp,
+            "mfene_cr_1mode_worst": mm_cr_100["all3_indep_worst"],
+            "prony3_caber_log": caber_thresh_sens["100_Pas"]["prony3_caber_log"],
+            "prony3_worst3": caber_thresh_sens["100_Pas"]["prony3_worst3"],
+        },
+        "theory_1_over_2lam_caber_2p232": {
+            "target_s_inv": float(ed_caber_theory),
+            "mfene_cr_1mode_lam1": lk_ct,
+            "mfene_cr_1mode_worst": float(abs(np.log10((wi_100_f1 / lk_ct) / ed_caber_theory))),
+            "prony3_caber_log": float(abs(np.log10(caber_thresh_sens["100_Pas"]["prony3_ed"] / ed_caber_theory))),
+            "prony3_worst3": float(max(abs(np.log10(caber_thresh_sens["100_Pas"]["prony3_ed"] / ed_caber_theory)), p3_f1_psi, p3_f2_psi)),
         },
     }
-    print("=== 1. CONTINUUM SINGLE-MODE RHEOLOGY MINIMAX ===", flush=True)
-    print("  F1 fixed eta_p minimax(3):", rheo_mm["f1_fixed_ep_minimax3"], flush=True)
-    print("  F1 free (ep,lam) minimax(3):", rheo_mm["f1_free_ep_lam_minimax3"], flush=True)
-    print("  F1 CaBER +-25% band:", rheo_mm["f1_caber_pm25_band"], flush=True)
-    print("  F2 fixed eta_p minimax(2):", rheo_mm["f2_fixed_ep_minimax2"], flush=True)
+
+    # (d) High-shear Psi_1 cutoff sensitivity (from-peak vs strictly post-peak)
+    m1_clean = psi1 < 0.20
+    psi1_gdot_sens = {}
+    for tag, g1m, g2m in [("baseline_F1ge80_F2ge150", 80.0, 150.0),
+                          ("from_peak_F1ge80_F2ge140", 80.0, 140.0),
+                          ("post_peak_F1ge100_F2ge150", 100.0, 150.0)]:
+        m1t = m1_clean & (g1 >= g1m); m2t = g2 >= g2m
+        p3_1t = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g1[m1t], e, l, f1["L"])[2] for e, l in zip(p3_1["ep"], p3_1["lam"])) / psi1[m1t]) ** 2)))
+        p3_2t = float(np.sqrt(np.mean(np.log10(sum(fene_cr_shear(g2[m2t], e, l, f2["L"])[2] for e, l in zip(p3_2["ep"], p3_2["lam"])) / psi2[m2t]) ** 2)))
+        fp_1t = float(np.sqrt(np.mean(np.log10(fene_p_shear(g1[m1t], f1["eta_p"], f1["lam_z"], f1["L"])[2] / psi1[m1t]) ** 2)))
+        fp_2t = float(np.sqrt(np.mean(np.log10(fene_p_shear(g2[m2t], f2["eta_p"], f2["lam_z"], f2["L"])[2] / psi2[m2t]) ** 2)))
+        psi1_gdot_sens[tag] = {
+            "n_f1": int(np.sum(m1t)), "n_f2": int(np.sum(m2t)),
+            "prony3_f1": p3_1t, "prony3_f2": p3_2t,
+            "fenep_lam_z_f1": fp_1t, "fenep_lam_z_f2": fp_2t,
+        }
+
+    # (e) FENE-P(lam_z) pure-viscous smooth 4:1 C baseline bias vs Carreau
+    g_sC_chk = make_geometry("smooth_C", H_en=4e-3, h=1e-3, H_ex=1e-3, l_c=25.6e-3, l_en=2.2e-3, l_ex=2.2e-3, contour="linear", l_buf_up=6e-3)
+    fenep_visc_bias = {}
+    for tag, fdict, cp_ref, Qml in [("F1_Q100", f1, cp1, 100.0), ("F2_Q77p8", f2, cp2, 77.8)]:
+        gg_fit = np.geomspace(0.1, 2000.0, 200)
+        et_fp = fdict["eta_s"] + fene_p_shear(gg_fit, fdict["eta_p"], fdict["lam_z"], fdict["L"])[0]
+        sol_c = least_squares(
+            lambda p: carreau_eta(gg_fit, p[0], p[1], p[2], p[3]) - et_fp,
+            [fdict["eta_s"] + fdict["eta_p"], fdict["eta_s"], fdict["lam_z"], 0.7],
+            bounds=([0.5, 0.0, 1e-4, 0.2], [5.0, 2.0, 10.0, 1.0]),
+        )
+        Q_c = Qml * 1e-6 / 60.0
+        r_car_c = solve_channel(g_sC_chk, Q_c, W, [], "carreau", carreau_params=cp_ref, Nx=320, Ny=41, duct_3d_baseline=False)
+        r_fpv_c = solve_channel(g_sC_chk, Q_c, W, [], "carreau", carreau_params=tuple(sol_c.x), Nx=320, Ny=41, duct_3d_baseline=False)
+        r_fp_c = solve_channel(g_sC_chk, Q_c, W, [{"eta_p": fdict["eta_p"], "lam": fdict["lam_z"], "L": fdict["L"]}],
+                               "fene_p", eta_s_const=fdict["eta_s"], carreau_params=cp_ref, Nx=320, Ny=41, ultra_dilute=True, duct_3d_baseline=False)
+        fenep_visc_bias[tag] = {
+            "dP_carreau_kPa": float(r_car_c["dP"] / 1e3),
+            "dP_visc_eta_FP_kPa": float(r_fpv_c["dP"] / 1e3),
+            "viscous_baseline_rel_diff": float(r_fpv_c["dP"] / r_car_c["dP"] - 1.0),
+            "dP_norm_vs_carreau": float(r_fp_c["dP"] / r_car_c["dP"]),
+            "dP_norm_vs_own_visc": float(r_fp_c["dP"] / r_fpv_c["dP"]),
+        }
+
+    rheo_mm["unfitted_robustness_checks"] = {
+        "constrained_sum_eta_p_prony3": {
+            "f1_saos": saos1c, "f2_saos": saos2c, "f1_caber_ed100": ed100c, "f1_caber_log": cab1c,
+            "f1_psi1": psi1c, "f2_psi1": psi2c, "worst3": float(max(cab1c, psi1c, psi2c)),
+            "f1_ep": ep1c.tolist(), "f1_lam": lk1c.tolist(), "f2_ep": ep2c.tolist(), "f2_lam": lk2c.tolist(),
+        },
+        "mfene_cr_fixed_eta_p_sensitivity": ep_sens,
+        "caber_target_sensitivity": caber_target_sens,
+        "psi1_gdot_cutoff_sensitivity": psi1_gdot_sens,
+        "fenep_smooth_4to1_viscous_baseline_bias": fenep_visc_bias,
+    }
+
+    print("=== 1. CONTINUUM SINGLE-MODE UNFITTED-RHEOLOGY MINIMAX (NO SAOS COUNTED) ===", flush=True)
+    print(f"  Prony-3 mFENE-CR unfitted worst3 = {rheo_mm['prony3_unfitted_reference']['worst3']:.4f} "
+          f"(CaBER={rheo_mm['prony3_unfitted_reference']['f1_caber_log']:.4f}, F1_Psi1={p3_f1_psi:.4f}, F2_Psi1={p3_f2_psi:.4f})", flush=True)
+    print("  Constrained sum(eta_p)=stated Prony-3 worst3:", round(rheo_mm["unfitted_robustness_checks"]["constrained_sum_eta_p_prony3"]["worst3"], 4),
+          f"(F1_Psi1={psi1c:.4f}, F2_Psi1={psi2c:.4f}, ed100={ed100c:.3f})", flush=True)
+    print("  mFENE-CR fixed eta_p F1 2-test / 3-test indep:", mm_cr_100["f1_2test_indep"], flush=True)
+    print("  mFENE-CR fixed eta_p 3-test consistent c*lam_z:", mm_cr_100["all3_consistent_c_lam_z"], flush=True)
+    print("  mFENE-CR F1 CaBER +-25% band:", rheo_mm["mfene_cr_f1_caber_pm25_band"], flush=True)
+    print("  mFENE-CR free (ep,lam) F1 2-test:", rheo_mm["mfene_cr_free_ep_lam_f1_unfitted"], flush=True)
+    print("  FENE-P   fixed eta_p F1 2-test / 3-test indep:", mm_fp_100["f1_2test_indep"], flush=True)
+    print("  FENE-P   fixed eta_p 3-test consistent c*lam_z:", mm_fp_100["all3_consistent_c_lam_z"], flush=True)
+    print("  FENE-P   shear viscosity mismatch (vs Carreau F1 RMSE=0.0263):", rheo_mm["fenep_shear_viscosity_mismatch"]["lam_z"], flush=True)
+    print("  FENE-P   smooth 4:1 C viscous baseline bias:", fenep_visc_bias, flush=True)
 
     # ------------------------------------------------------------------
     # 2. Continuum single-lambda smooth-channel sweeps (F1 & F2)
