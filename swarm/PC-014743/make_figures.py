@@ -170,7 +170,7 @@ def make_fig2(inf):
     ax.set_yticklabels([x[1] for x in order], fontsize=7.8)
     ax.set_xlabel(r"Detected PBH fraction $f_{\rm det}$ (90% dark, 95% light)")
     ax.set_xlim(0, max(cm[k]["f_det_95"] for k, _ in order) * 1.56 + 0.04)
-    ax.set_title(r"(a) Core 8-model $f_{\rm det}$ bounds (PE-prior corr.)")
+    ax.set_title(r"(a) Core 8-model $f_{\rm det}$ bounds (QMC + bridge)")
 
     # (b) sigma and z_cut sweeps (pop1+2g, early_2body)
     ax = axes[1]
@@ -238,6 +238,8 @@ def make_fig3(inf, mocks):
                 items.append((lbl, inf["pe_prior_sensitivity"][pk]["f_det_95"], "#C0392B"))
     for bk, lbl in [("0.85", "boost=0.85 (rho=9.4)"), ("1.15", "boost=1.15 (rho=7.0)")]:
         items.append((lbl, inf["boost_sweep"][bk]["f_det_95"], "#8E44AD"))
+    if "seed_stability" in inf and "amax_1.0" in inf["seed_stability"]:
+        items.append(("a_max=1.00 (seed 5/5)", inf["seed_stability"]["amax_1.0"]["zero"]["f_det_95"], "#2C3E50"))
     items.append(("excl. GW231123 (n=256)", inf["benchmarks"]["GWTC5_pop12g_excl_GW231123"]["f_det_95"], "#E67E22"))
     items.append(("GWTC6_ext (n=324)", inf["GWTC6_ext"]["f_det_95"], "#16A085"))
     ys = np.arange(len(items))[::-1]

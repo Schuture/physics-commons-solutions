@@ -13,8 +13,8 @@ Evaluates four recovery pipelines on every mock catalog so the PE-prior correcti
 tested and separated from summary-projection error:
   1. full_pe_corrected   : unprojected mock PE samples WITH dividing by pi_PE
   2. full_pe_uncorrected : unprojected mock PE samples WITHOUT dividing by pi_PE
-  3. split_normal        : projected GWOSC-style medians + 90% CIs WITH dividing by pi_PE
-  4. mc_corr             : projected correlated-(M_c, q) summary WITH dividing by pi_PE
+  3. split_normal        : projected GWOSC-style medians + 90% CIs (prior-consistent QMC) WITH dividing by pi_PE
+  4. mc_corr             : projected correlated-(M_c, q) summary (prior-consistent QMC) WITH dividing by pi_PE
 """
 from __future__ import annotations
 from concurrent.futures import ProcessPoolExecutor
@@ -132,7 +132,7 @@ def _eval_batch_worker(args: dict):
     SIG_INJ = args["sigma_inj"]
     N_PE = args["n_pe"]
 
-    sel_pool = build_selection_pool("GWTC5", n_sel=60000, seed=999)
+    sel_pool = build_selection_pool("GWTC5", n_sel=16384, seed=999)
     mc_grid = np.geomspace(3.0, 80.0, 15)
     true_abh = {
         "alpha": float(true_vec[0]), "m_min": 5.0, "delta_m": 3.5, "m_max1": float(true_vec[2]),
@@ -219,7 +219,7 @@ def main():
     N_CAT = 50
     MC_INJ = 20.0
     SIG_INJ = 0.6
-    N_PE = 200
+    N_PE = 128
 
     jobs = []
     for f_true in (0.00, 0.05, 0.15):
