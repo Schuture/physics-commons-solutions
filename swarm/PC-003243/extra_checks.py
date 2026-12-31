@@ -11,6 +11,8 @@ extra_checks.py - Reproduces all auxiliary checks quoted in solution.md:
   8. Fixed-strain bootstrap power-law fits (N=64..1024, holdout N=2048)
   9. Yielding-only Campaign B gamma_Y WLS fit (N=512, 1024, 2048)
  10. Real-space correlation length xi cutoff sensitivity (C > 0.01, 0.015, 0.03)
+ 11. Waiting-time x system-size bootstrap matrix (Campaigns A & B, N=128..1024, tw=1250..15000)
+ 12. Peak skewness Gamma_AB^max(N) WLS power-law trend audit (Campaigns A, B, C)
 """
 import argparse
 import glob
@@ -257,6 +259,99 @@ def main():
                 na_rng = f"{min(xna):.2f}-{max(xna):.2f}" if xna else "nan"
                 parts.append(f"C>{thr}: xi_ab={ab_rng}, xi_na={na_rng}")
             print(f"  {camp} N={N}: " + " | ".join(parts))
+
+    print("\n=== 11. WAITING-TIME x SYSTEM-SIZE BOOTSTRAP MATRIX (N=128, 256, 512, 1024) ===")
+    tw_specs = [
+        ("A (phi=0.820)", [
+            ("CONV_tw1250", 128), ("CONV_tw2500", 128), ("A_0820_0820", 128),
+            ("CONV_tw7500", 128), ("CONV_tw15000_s1000", 128), ("CONV_tw15000", 128),
+            ("A_0820_0820", 256), ("CONV_tw7500", 256), ("CONV_tw15000", 256),
+            ("A_0820_0820", 512), ("CONV_tw7500", 512), ("CONV_tw15000", 512),
+            ("A_0820_0820", 1024), ("CONV_tw7500", 1024),
+        ]),
+        ("B (phi=0.835)", [
+            ("CONVB_tw1250", 128), ("B_0820_0835", 128), ("CONVB_tw7500", 128), ("CONVB_tw15000", 128),
+            ("B_0820_0835", 256), ("CONVB_tw7500", 256), ("CONVB_tw15000", 256),
+            ("B_0820_0835", 512), ("CONVB_tw7500", 512), ("CONVB_tw15000", 512),
+            ("B_0820_0835", 1024), ("CONVB_tw7500", 1024),
+        ]),
+    ]
+    for title, specs in tw_specs:
+        print(f"-- {title} --")
+        for tag, N in specs:
+            merged = an.load_campaign(R, tag)
+            if N not in merged:
+                continue
+            d = merged[N]
+            b = an.bootstrap_metrics(d, N, n_boot=1000, seed=42 + N)
+            df = d["sum"]
+            sp056 = float(df[np.isclose(df["gamma"], 0.056)]["pspan_010"].iloc[0])
+            sp15 = float(df["pspan_015"].max())
+            tw = d["meta"]["tw_sweeps"]
+            samp = d["meta"]["samp_sweeps"]
+            print(
+                f"  {tag:18s} N={N:3d} tw={tw:5d} samp={samp:4d} ns={b['n_samples']:2d} nc={b['n_clones']} | "
+                f"gY={b['gamma_Y']:.4f}({b['gamma_Y_se']:.4f}) "
+                f"gG125={b['gamma_G_split125']:.4f}({b['gamma_G_split125_se']:.4f}) "
+                f"gGchi={b['gamma_G_chi']:.4f} | "
+                f"chi={b['chi_max']:.2f}({b['chi_max_se']:.2f}) chit={b['chit_max']:.2f}({b['chit_max_se']:.2f}) | "
+                f"p10(056)={sp056:.3f} p10max={b['pspan010_max']:.3f} p15max={sp15:.3f} g_av10={b['gamma_aval_span010']:.4f}"
+            )
+    print("-- Single-batch s4001 vs s4002 comparison at N=128 (phi=0.820) --")
+    for fn in ["CONV_tw7500_N128_s4001", "CONV_tw7500_N128_s4002", "CONV_tw15000_N128_s4001", "CONV_tw15000_N128_s4002"]:
+        sf = os.path.join(R, fn + ".sum")
+        if not os.path.exists(sf):
+            continue
+        meta = an.parse_header(sf)
+        d = {
+            "meta": meta,
+            "sum": pd.read_csv(sf, sep=r"\s+", comment="#"),
+            "samp": pd.read_csv(sf[:-4] + ".samp", sep=r"\s+"),
+            "pairs": pd.read_csv(sf[:-4] + ".pairs", sep=r"\s+"),
+            "corr": pd.read_csv(sf[:-4] + ".corr", sep=r"\s+"),
+            "chist": None,
+        }
+        b = an.bootstrap_metrics(d, 128, n_boot=1000, seed=42 + 128)
+        print(
+            f"  {fn:24s} ns={b['n_samples']:2d} nc={b['n_clones']} | "
+            f"gY={b['gamma_Y']:.4f}({b['gamma_Y_se']:.4f}) "
+            f"gG125={b['gamma_G_split125']:.4f}({b['gamma_G_split125_se']:.4f}) "
+            f"p10max={b['pspan010_max']:.3f} g_av10={b['gamma_aval_span010']:.4f}"
+        )
+    print("-- Real-space correlation lengths xi (C>0.015) at N=512, 1024 for long tw --")
+    for fn in ["CONV_tw7500_N512_s4301", "CONV_tw15000_N512_s4302", "CONV_tw7500_N1024_s4401",
+               "CONVB_tw7500_N512_s4311", "CONVB_tw15000_N512_s4312", "CONVB_tw7500_N1024_s4411"]:
+        cf = os.path.join(R, fn + ".corr")
+        if not os.path.exists(cf):
+            continue
+        dc = pd.read_csv(cf, sep=r"\s+")
+        xab, xna = [], []
+        for ig, sub in dc.groupby("ig"):
+            if ig < 8:
+                continue
+            r = sub["r"].values
+            for col, lst in [("C_ab", xab), ("C_na", xna)]:
+                c = sub[col].values
+                mk = (r >= 1.0) & (c > 0.015)
+                if mk.sum() >= 3:
+                    sl = np.polyfit(r[mk], np.log(c[mk]), 1)[0]
+                    if sl < -1e-4:
+                        lst.append(float(-1.0 / sl))
+        ab_s = f"{min(xab):.2f}-{max(xab):.2f}" if xab else "nan"
+        na_s = f"{min(xna):.2f}-{max(xna):.2f}" if xna else "nan"
+        print(f"  {fn:24s} (gamma>=0.064): xi_ab={ab_s}, xi_na={na_s}")
+
+    print("\n=== 12. PEAK SKEWNESS Gamma_AB^max(N) WLS POWER-LAW TREND AUDIT ===")
+    for camp in ["A_0820_0820", "B_0820_0835", "C_0805_0818"]:
+        merged = an.load_campaign(R, camp)
+        Ns, sks, ses = [], [], []
+        for N, d in sorted(merged.items()):
+            b = an.bootstrap_metrics(d, N, n_boot=1000, seed=42 + N)
+            Ns.append(N); sks.append(b["skew_max"]); ses.append(b["skew_max_se"])
+        Ns_a, sk_a, se_a = np.array(Ns, dtype=float), np.array(sks), np.array(ses)
+        p, cov = curve_fit(lambda x, A, a: A * (x ** a), Ns_a, sk_a, p0=[10.0, -0.3], sigma=se_a, absolute_sigma=True, maxfev=10000)
+        chi2 = float(np.sum(((sk_a - p[0] * Ns_a ** p[1]) / se_a) ** 2))
+        print(f"  {camp}: Gamma_AB^max={[round(v,2) for v in sks]} SE={[round(v,2) for v in ses]} | WLS alpha={p[1]:+.3f}+/-{np.sqrt(cov[1,1]):.3f} (chi2={chi2:.2f}/{len(Ns)-2})")
 
 
 if __name__ == "__main__":

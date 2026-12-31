@@ -7,8 +7,9 @@ make_figs.py - Publication-grade figures for PC-003243:
                             normalized cluster-size density n(s) collapse vs random-percolation null.
   fig3_strains_and_scaling.png : Phase comparison of gamma_G(N), gamma_aval(N), gamma_Y(N),
                                  plus FSS power-law vs saturating-crossover fits (N=2048 held out).
-  fig4_correlations_and_conv.png : Real-space C_ab(r) and C_na(r), hexatic order |Psi_6|~N^{-1/2},
-                                   MC sweeps/dgamma/eq_sweeps convergence, and reversibility check.
+  fig4_correlations_and_psi6.png : Real-space C_ab(r) and C_na(r), and hexatic order |Psi_6|~N^{-1/2}.
+  fig5_tw_dependence.png         : Waiting-time (t_w = 1250..15000) x size (N=128..1024) dependence of
+                                   gamma_G^split, gamma_Y, and P_span(0.10/0.15) for Campaigns A & B.
 """
 import argparse
 import glob
@@ -252,6 +253,73 @@ def main():
     axes[2].legend(frameon=False)
     fig.tight_layout()
     fig.savefig(os.path.join(args.out, "fig4_correlations_and_psi6.png"))
+    plt.close(fig)
+
+    # --- Fig 5: Waiting-time x system-size dependence (Campaigns A & B) ---
+    import analyze as an
+    fig, axes = plt.subplots(2, 2, figsize=(11.5, 7.6))
+    size_styles = {128: ("o", "tab:blue"), 256: ("s", "tab:orange"), 512: ("^", "tab:green"), 1024: ("v", "tab:red")}
+
+    for panel_idx, (title, camp_base, conv_pfx, tws_by_N) in enumerate([
+        (r"A ($\phi=0.820$): $\gamma_Y$ (filled) vs $\gamma_G^{\mathrm{split}}$ (open)", "A_0820_0820", "CONV",
+         {128: [(1250, "CONV_tw1250"), (2500, "A_0820_0820"), (7500, "CONV_tw7500"), (15000, "CONV_tw15000")],
+          256: [(2500, "A_0820_0820"), (7500, "CONV_tw7500"), (15000, "CONV_tw15000")],
+          512: [(2500, "A_0820_0820"), (7500, "CONV_tw7500"), (15000, "CONV_tw15000")],
+          1024: [(2500, "A_0820_0820"), (7500, "CONV_tw7500")]}),
+        (r"B ($\phi=0.835$): $\gamma_Y$ (filled) vs $\gamma_G^{\mathrm{split}}$ (open)", "B_0820_0835", "CONVB",
+         {128: [(1250, "CONVB_tw1250"), (2500, "B_0820_0835"), (7500, "CONVB_tw7500"), (15000, "CONVB_tw15000")],
+          256: [(2500, "B_0820_0835"), (7500, "CONVB_tw7500"), (15000, "CONVB_tw15000")],
+          512: [(2500, "B_0820_0835"), (7500, "CONVB_tw7500"), (15000, "CONVB_tw15000")],
+          1024: [(2500, "B_0820_0835"), (7500, "CONVB_tw7500")]}),
+    ]):
+        ax_g = axes[0, panel_idx]
+        ax_p = axes[1, panel_idx]
+        for N, items in tws_by_N.items():
+            mk, clr = size_styles[N]
+            xs, gYs, gYse, gGs, gGse, p10s, p15s = [], [], [], [], [], [], []
+            for tw_val, tag in items:
+                m = an.load_campaign(args.runs, tag)
+                if N not in m:
+                    continue
+                b = an.bootstrap_metrics(m[N], N, n_boot=400, seed=42 + N)
+                xs.append(tw_val)
+                gYs.append(b["gamma_Y"]); gYse.append(b["gamma_Y_se"])
+                gGs.append(b["gamma_G_split125"]); gGse.append(b["gamma_G_split125_se"])
+                p10s.append(b["pspan010_max"])
+                p15s.append(float(m[N]["sum"]["pspan_015"].max()))
+            if not xs:
+                continue
+            ax_g.errorbar(xs, gYs, yerr=gYse, fmt=f"{mk}-", color=clr, ms=5.5, label=f"N={N} " + r"$\gamma_Y$")
+            ax_g.errorbar(xs, gGs, yerr=gGse, fmt=f"{mk}--", color=clr, mfc="white", ms=5.5, label=f"N={N} " + r"$\gamma_G^{\mathrm{split}}$")
+            ax_p.plot(xs, p10s, f"{mk}-", color=clr, ms=5.5, label=f"N={N} ($d_c=0.10$)")
+            ax_p.plot(xs, p15s, f"{mk}:", color=clr, mfc="white", ms=4.5, alpha=0.8, label=f"N={N} ($d_c=0.15$)")
+        if panel_idx == 0:
+            # Plot fixed-samp control (tw=15000, samp=1000) at N=128
+            mc = an.load_campaign(args.runs, "CONV_tw15000_s1000")
+            if 128 in mc:
+                bc = an.bootstrap_metrics(mc[128], 128, n_boot=400, seed=42 + 128)
+                ax_g.errorbar([15000], [bc["gamma_G_split125"]], yerr=[bc["gamma_G_split125_se"]],
+                              fmt="D", color="black", mfc="white", ms=6, label="N=128 (samp=1000)")
+        ax_g.set_xscale("log")
+        ax_g.set_xticks([1250, 2500, 7500, 15000])
+        ax_g.set_xticklabels(["1250", "2500", "7500", "15000"])
+        ax_g.set_xlabel(r"Waiting time $t_w$ (sweeps/step)")
+        ax_g.set_ylabel(r"Characteristic strain $\gamma$")
+        ax_g.set_title(title)
+        ax_g.grid(alpha=0.25)
+        ax_g.legend(frameon=False, fontsize=7.0, ncol=2)
+
+        ax_p.set_xscale("log")
+        ax_p.set_xticks([1250, 2500, 7500, 15000])
+        ax_p.set_xticklabels(["1250", "2500", "7500", "15000"])
+        ax_p.set_xlabel(r"Waiting time $t_w$ (sweeps/step)")
+        ax_p.set_ylabel(r"Peak single-step $P_{\mathrm{span}}^{\max}$")
+        ax_p.set_title(f"{'A (0.820)' if panel_idx == 0 else 'B (0.835)'}: Peak spanning probability vs $t_w$")
+        ax_p.grid(alpha=0.25)
+        ax_p.legend(frameon=False, fontsize=7.0, ncol=2)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(args.out, "fig5_tw_dependence.png"))
     plt.close(fig)
     print(f"Saved figures to {args.out}")
 

@@ -7,7 +7,7 @@ export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THRE
 # all FSS tables, bootstrap SEs, percolation nulls, auxiliary checks, and
 # figures from the packaged raw simulation outputs in runs/.
 # Pass --all to also regenerate all simulation runs from scratch into
-# runs_repro/ (~95 min on 1 core, ~48 min on 2 cores) and analyze those.
+# runs_repro/ (~175 min on 1 core, ~88 min on 2 cores) and analyze those.
 
 gcc -O3 -ffp-contract=off -Wall -Wextra -o hd_shear hd_shear.c -lm
 ./hd_shear --mode test
