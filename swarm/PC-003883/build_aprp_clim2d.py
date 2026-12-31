@@ -30,6 +30,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__))
 ORNL = "https://esgf-node.ornl.gov/thredds/fileServer/css03_data/CMIP6"
 UCAR = "https://esgf-data.ucar.edu/thredds/fileServer/esg_dataroot/CMIP6"
+CEDA_THREDDS = "https://esgf.ceda.ac.uk/thredds/fileServer/esg_cmip6/CMIP6"
+CEDA_DAP = "https://dap.ceda.ac.uk/badc/cmip6/data/CMIP6"
 APRP_VARS = ["rsdt", "rsut", "rsutcs", "rsds", "rsdscs", "rsus", "rsuscs", "clt"]
 HDF_LOCK = threading.Lock()
 
@@ -90,7 +92,12 @@ def download_file(urls, dest):
             if os.path.exists(dest):
                 os.remove(dest)
             rc = subprocess.run(
-                ["curl", "-sfL", "--retry", "1", "--max-time", "240", u, "-o", dest],
+                [
+                    "curl", "-sfL", "--retry", "1",
+                    "--connect-timeout", "30",
+                    "--speed-time", "30", "--speed-limit", "10000",
+                    "--max-time", "240", u, "-o", dest,
+                ],
                 capture_output=True,
             ).returncode
             if rc == 0 and os.path.exists(dest) and os.path.getsize(dest) > 10000:
@@ -125,7 +132,10 @@ def process_one(job, cache_dir, dl_dir):
     out_npy = os.path.join(cache_dir, f"{key}.npy")
     if os.path.exists(out_npy):
         return key, 0.0, True
-    urls = [f"{UCAR}/{rel}", f"{ORNL}/{rel}"] if inst == "NCAR" else [f"{ORNL}/{rel}"]
+    if inst == "NCAR":
+        urls = [f"{UCAR}/{rel}", f"{ORNL}/{rel}"]
+    else:
+        urls = [f"{CEDA_THREDDS}/{rel}", f"{CEDA_DAP}/{rel}", f"{ORNL}/{rel}"]
     nc_path = os.path.join(dl_dir, f"{key}.nc")
     t0 = time.time()
     try:

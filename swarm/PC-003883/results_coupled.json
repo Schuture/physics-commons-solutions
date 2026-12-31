@@ -3399,7 +3399,7 @@
   },
   "ukesm_hadgem_confounding_audit": {
     "status": "CONFOUNDED_EXCLUDED_FROM_LAND_ICE_FEEDBACK_CLAIM",
-    "reason": "UKESM1-ice-LL (ESGF ISMIP6) has no matched fixed-ice control on ESGF. Compared with HadGEM3-GC31-LL piControl (1850), UKESM1-ice-LL piControl-withism (1970-2099) differs by -1.399 W m^-2 in absorbed SW and +1.312 W m^-2 in outgoing LW (-5.38 W m^-2 local SW in 30N-60N), closely matching HadGEM3-GC31-LL historical (1970-1979) minus 1850 piControl (-1.648 W m^-2 SW, +1.684 W m^-2 LW, -5.00 W m^-2 local SW in 30N-60N) \u2014 confirming constant-1970 aerosol/GHG baseline forcing. In addition, Smith et al. (2021, JAMES 13, e2021MS002520, Sec. 2.1.2 & 2.2) document that ESGF UKESM1-ice-LL couples Greenland only (no dynamic AIS or ocean cavities) and uses JULES-ISMIP6-1.0 (elevated tiles, 10-layer snow, density-dependent bare-ice albedo) rather than JULES-HadGEM3-GL7.1 (3-layer snow, grain-size albedo). Referencing both runs to either single control reverses the yrs 51-130 value from +0.0307 to -0.0061 / -0.0062 W m^-2 K^-1 (and across all 4 HadGEM3 1pctCO2 members r1-r4, 4-member mean flips from +0.0296 to -0.0073 W m^-2 K^-1).",
+    "reason": "UKESM1-ice-LL (ESGF ISMIP6) has no matched fixed-ice control on ESGF. Compared with HadGEM3-GC31-LL piControl (1850), UKESM1-ice-LL piControl-withism (1970-2099) differs by -1.399 W m^-2 in absorbed SW and +1.312 W m^-2 in net downward LW (i.e. -1.312 W m^-2 in outgoing LW; -5.38 W m^-2 local SW in 30N-60N), closely matching HadGEM3-GC31-LL historical (1970-1979) minus 1850 piControl (-1.648 W m^-2 SW, +1.684 W m^-2 net downward LW, -5.00 W m^-2 local SW in 30N-60N) \u2014 confirming constant-1970 aerosol/GHG baseline forcing. In addition, Smith et al. (2021, JAMES 13, e2021MS002520, Sec. 2.1.2 & 2.2) document that ESGF UKESM1-ice-LL couples Greenland only (no dynamic AIS or ocean cavities) and uses JULES-ISMIP6-1.0 (elevated tiles, 10-layer snow, density-dependent bare-ice albedo) rather than JULES-HadGEM3-GL7.1 (3-layer snow, grain-size albedo). Referencing both runs to either single control reverses the yrs 51-130 value from +0.0307 to -0.0061 / -0.0062 W m^-2 K^-1 (and across all 4 HadGEM3 1pctCO2 members r1-r4, 4-member mean flips from +0.0296 to -0.0073 W m^-2 K^-1).",
     "control_zonal_diff_ukesm_minus_hadgem": {
       "90S-60S": {
         "dT": 0.7090982169038702,
@@ -4517,6 +4517,53 @@
       "deglac_jja_alpha_2280_99_unw": 0.20900262508962955,
       "persist_jja_alpha_2015_34_unw": 0.7752218320245922,
       "persist_jja_alpha_2280_99_unw": 0.42946866249195964,
+      "per_cell_mean_jja_drop_ratio_aw": 0.8313460419824276,
+      "per_cell_mean_jja_drop_ratio_unw": 0.802342849832777,
+      "jja_drop_budget_s0_area_weighted": {
+        "n_all_glacier_cells": 689,
+        "total_s0_area_Mkm2": 2.2413476828538283,
+        "mean_jja_da_all_glacier_s0w": -0.37115082078011874,
+        "persistent_strict_n264": {
+          "n_cells": 264,
+          "s0_area_Mkm2": 1.0411714756883954,
+          "s0_area_share": 0.4645292132288502,
+          "mean_jja_da_aw": -0.34371219894631716,
+          "share_of_total_jja_drop_s0w": 0.43018726731654156,
+          "share_of_total_jja_drop_area_only": 0.39848200005543744
+        },
+        "all_non_deglac_n327": {
+          "n_cells": 327,
+          "s0_area_Mkm2": 1.095098836073932,
+          "s0_area_share": 0.4885894519852367,
+          "mean_jja_da_aw": -0.2989193599598739,
+          "share_of_total_jja_drop_s0w": 0.44034581065565676,
+          "share_of_total_jja_drop_area_only": 0.44522080814377973
+        },
+        "partially_deglac_n107": {
+          "n_cells": 107,
+          "s0_area_Mkm2": 0.2849601502568085,
+          "s0_area_share": 0.12713786104527025,
+          "mean_jja_da_aw": -0.29698511823778484,
+          "share_of_total_jja_drop_s0w": 0.1241655809392676,
+          "share_of_total_jja_drop_area_only": 0.1368624658056671
+        },
+        "strongly_deglac_n255": {
+          "n_cells": 255,
+          "s0_area_Mkm2": 0.8612886965230881,
+          "s0_area_share": 0.38427268696949324,
+          "mean_jja_da_aw": -0.41344059102837755,
+          "share_of_total_jja_drop_s0w": 0.43548860840507564,
+          "share_of_total_jja_drop_area_only": 0.417916726050553
+        },
+        "all_deglac_n362": {
+          "n_cells": 362,
+          "s0_area_Mkm2": 1.1462488467798968,
+          "s0_area_share": 0.5114105480147636,
+          "mean_jja_da_aw": -0.37697356793770964,
+          "share_of_total_jja_drop_s0w": 0.5596541893443432,
+          "share_of_total_jja_drop_area_only": 0.5547791918562202
+        }
+      },
       "insol_weighted_annual": {
         "deglac_2015_34": 0.6687729171783876,
         "deglac_2280_99": 0.23176967402515494,
@@ -4525,10 +4572,39 @@
         "persist_2280_99": 0.52746577167161,
         "persist_da": -0.26405336109239375,
         "persist_share_of_deglac_da": 0.6042366166143187,
+        "per_cell_mean_ratio_persist_to_strong_deglac": 0.6042366166143187,
+        "s0_S_area_weighted_shares": {
+          "persistent_strict_n264": 0.35498375150733236,
+          "all_non_deglac_n327": 0.3736193769846035,
+          "partially_deglac_n107": 0.1269729459313397,
+          "strongly_deglac_n255": 0.4994076770840567,
+          "all_deglac_n362": 0.6263806230153964
+        },
         "deglac_mam_share": 0.3935947794105677,
         "deglac_jja_share": 0.5287886390038005,
         "persist_mam_share": 0.1619606880680563,
         "persist_jja_share": 0.7341839623032093
+      },
+      "toa_dSW_alb_budget_glacier_cells": {
+        "total_glacier_cells_Wm2": 0.14195146114898483,
+        "persistent_strict_n264_Wm2": 0.04979167988398528,
+        "persistent_strict_n264_share": 0.35076553267547234,
+        "all_non_deglac_n327_Wm2": 0.05961461328040198,
+        "all_non_deglac_n327_share": 0.41996477385909825,
+        "partially_deglac_n107_Wm2": 0.021370863660511136,
+        "partially_deglac_n107_share": 0.15055050147093163,
+        "strongly_deglac_n255_Wm2": 0.06096598420807172,
+        "strongly_deglac_n255_share": 0.42948472466997023,
+        "all_deglac_n362_Wm2": 0.08233684786858286,
+        "all_deglac_n362_share": 0.5800352261409019,
+        "wls2_retreat_term_Wm2": 0.019465350192724398,
+        "wls2_retreat_term_share": 0.13712680401573735,
+        "wls2_fast_ice_term_Wm2": 0.05082506148103023,
+        "wls2_fast_ice_term_share": 0.3580453562763042,
+        "wls2_intercept_term_Wm2": 0.07166104947523025,
+        "wls2_intercept_term_share": 0.5048278397079587,
+        "excess_over_persistent_on_deglac_Wm2": 0.02754630094325585,
+        "excess_over_persistent_share_of_total": 0.19405436703708667
       }
     }
   },

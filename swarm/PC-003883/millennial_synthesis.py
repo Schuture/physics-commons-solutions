@@ -6,9 +6,10 @@ Explicitly DISTINCT from Part I's direct two-way coupled CMIP6/ISMIP6 diagnostic
      directly by Part I's ESM cloud-masking ratios (r_mask) and mean insolation (rsdt)
      over Greenland and Antarctica, validated against LGM (Booth 2024; Zhu & Poulsen 2021),
      full modern AIS (Goldner 2013), and Part I's CESM2 SSP5-8.5 GrIS retreat regression.
-     Reports BOTH (a) Part I-anchored direct radiative scaling and (b) literature-bracketed
-     upper sensitivity including fast local sea-ice/snow amplification (Booth/Goldner bounds),
-     each with and without literature orography/cloud/efficacy multipliers [0.45, 1.15].
+     Reports BOTH (a) Part I-anchored direct radiative scaling and (b) literature-amplified
+     sensitivity (medians and 66%/95% ranges allowing fast local sea-ice/snow amplification
+     up to Booth/Goldner albedo-only per-m-SLE factors), each with and without literature
+     orography/cloud/efficacy multipliers [0.45, 1.15].
 
   2. Analytical crossover scaling & ILLUSTRATIVE freshwater-to-albedo sensitivity
      (NOT an empirical constraint):
@@ -24,12 +25,12 @@ Explicitly DISTINCT from Part I's direct two-way coupled CMIP6/ISMIP6 diagnostic
      CRITICAL CONCEPTUAL DISTINCTION:
      - Part I defines pure TOA radiative feedback dlambda_ice_rad = dN_ice / T_c where
        dN_ice = (N_c - N_f) - lambda_f*(T_c - T_f), which EXCLUDES passive ocean-heat-uptake
-       (OHU) cooling (where N_c - N_f = lambda_f*(T_c - T_f) => dN_ice = 0). If freshwater
-       acts solely via passive OHU suppression, pure TOA dlambda_ice_rad has no negative phase
-       (t_* = 0).
+       (OHU) cooling (enhanced downward ocean heat uptake / suppressed upward ocean heat release,
+       where N_c - N_f = lambda_f*(T_c - T_f) => dN_ice = 0). If freshwater acts solely via
+       passive OHU cooling, pure TOA dlambda_ice_rad has no negative phase (t_* = 0).
      - By contrast, the freshwater sensitivity gamma_fw (W m^-2 Sv^-1) in Part II follows the
        temperature-based framing of IPCC AR6 Sec. 7.4.2.6 / Goelzer (2011) / Bronselaer (2018) /
-       Li et al. (2024), combining passive OHU suppression with radiative sea-ice/cloud effects.
+       Li et al. (2024), combining passive OHU cooling with radiative sea-ice/cloud effects.
        Its sampled ranges are ASSUMED LITERATURE CONSTANTS, NOT computed from Part I.
      - Consequently, numerical crossover times t_* are strictly ILLUSTRATIONS of assumed inputs
        rather than empirical constraints; an explicit 0.25x / 0.5x / 1x / 2x gamma_fw sweep is
@@ -658,7 +659,7 @@ def main():
             oro_cloud_efficacy_mult=[0.45, 1.15],
             gamma_fw_effective_Wm2_per_Sv=dict(
                 NH=[0.5, 4.5], SH=[1.5, 7.5],
-                note="Assumed literature effective surface-cooling ranges (OHU suppression + radiative); NOT computed from Part I and NOT pure TOA radiative feedback.",
+                note="Assumed literature effective surface-cooling ranges (passive OHU cooling + radiative); NOT computed from Part I and NOT pure TOA radiative feedback.",
             ),
             tau_o_yr=[100.0, 500.0],
             tau_i_yr=dict(GrIS=[1000.0, 5000.0], WAIS=[300.0, 1500.0], EAIS=[2000.0, 8000.0]),
@@ -671,7 +672,7 @@ def main():
         input_provenance=input_provenance,
         illustrative_crossover_disclaimer=(
             "Crossover times t_* and transient trajectories in this file are ILLUSTRATIONS of assumed "
-            "literature freshwater cooling inputs (which combine passive ocean-heat-uptake suppression "
+            "literature freshwater cooling inputs (which combine passive ocean-heat-uptake cooling "
             "with radiative freshwater responses, unlike Part I's pure TOA radiative feedback) — NOT "
             "empirical constraints derived from Part I."
         ),
@@ -695,7 +696,7 @@ def main():
         p1 = obj["part1_anchored_eff"]["lam_inf"]
         p1d = obj["part1_anchored_direct"]["lam_inf"]
         lt = obj["lit_amplified_eff"]["lam_inf"]
-        print(f"  {sn:20s}: Part1+eff={p1['med']:+.3f} [{p1['p17']:+.3f},{p1['p83']:+.3f}] (95%: {p1['p025']:+.3f},{p1['p975']:+.3f}) | Part1 direct={p1d['med']:+.3f} | Lit-amp+eff={lt['med']:+.3f} [{lt['p17']:+.3f},{lt['p83']:+.3f}]")
+        print(f"  {sn:20s}: Part1+eff={p1['med']:+.3f} [{p1['p17']:+.3f},{p1['p83']:+.3f}] (95%: {p1['p025']:+.3f},{p1['p975']:+.3f}) | Part1 direct={p1d['med']:+.3f} | Lit-amp sens+eff={lt['med']:+.3f} [{lt['p17']:+.3f},{lt['p83']:+.3f}] (95%: {lt['p025']:+.3f},{lt['p975']:+.3f})")
 
     print("\n=== ILLUSTRATIVE CROSSOVER SENSITIVITY TO ASSUMED gamma_fw & ONSET SHAPE (NOT A CONSTRAINT) ===")
     for sn, obj in sc_out.items():

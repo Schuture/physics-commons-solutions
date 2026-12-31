@@ -55,7 +55,7 @@
           1.5,
           7.5
         ],
-        "note": "Assumed literature effective surface-cooling ranges (OHU suppression + radiative); NOT computed from Part I and NOT pure TOA radiative feedback."
+        "note": "Assumed literature effective surface-cooling ranges (passive OHU cooling + radiative); NOT computed from Part I and NOT pure TOA radiative feedback."
       },
       "tau_o_yr": [
         100.0,
@@ -77,7 +77,7 @@
       }
     }
   },
-  "illustrative_crossover_disclaimer": "Crossover times t_* and transient trajectories in this file are ILLUSTRATIONS of assumed literature freshwater cooling inputs (which combine passive ocean-heat-uptake suppression with radiative freshwater responses, unlike Part I's pure TOA radiative feedback) \u2014 NOT empirical constraints derived from Part I.",
+  "illustrative_crossover_disclaimer": "Crossover times t_* and transient trajectories in this file are ILLUSTRATIONS of assumed literature freshwater cooling inputs (which combine passive ocean-heat-uptake cooling with radiative freshwater responses, unlike Part I's pure TOA radiative feedback) \u2014 NOT empirical constraints derived from Part I.",
   "radiative_validation": {
     "esm_r_mask": {
       "GrIS": [

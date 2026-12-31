@@ -8,8 +8,10 @@ import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TS_DIR = os.path.join(HERE, "data", "ts")
-COUPLED = json.load(open(os.path.join(HERE, "results_coupled.json")))
-MILL = json.load(open(os.path.join(HERE, "results_millennial.json")))
+with open(os.path.join(HERE, "results_coupled.json")) as _f:
+    COUPLED = json.load(_f)
+with open(os.path.join(HERE, "results_millennial.json")) as _f:
+    MILL = json.load(_f)
 
 plt.rcParams.update({
     "font.size": 10, "axes.titlesize": 10.5, "axes.labelsize": 9.8,
@@ -19,7 +21,8 @@ plt.rcParams.update({
 
 
 def load_ts(tag, var):
-    return np.load(os.path.join(TS_DIR, f"{tag}__{var}.npz"), allow_pickle=True)
+    with np.load(os.path.join(TS_DIR, f"{tag}__{var}.npz"), allow_pickle=True) as z:
+        return {k: z[k] for k in z.files}
 
 
 def fig1_coupled():
@@ -48,7 +51,8 @@ def fig1_coupled():
     ax.set_title("(a) CESM2 GrIS-only: 1pctCO2to4x-withism minus 1pctCO2")
     ax.set_ylabel(r"Anomaly (K or $\mathrm{W\,m^{-2}}$)")
     ax.set_xlabel("Simulation year")
-    ax.legend(loc="lower left")
+    ax.set_ylim(-0.34, 0.25)
+    ax.legend(loc="upper center", ncol=1, fontsize=7.8, framealpha=0.92)
 
     # Panel (b): CESM2 windowed dlambda_ice_rad with 95% AR(1) piControl CI + single-control check
     ax = axes[0, 1]
@@ -102,7 +106,7 @@ def fig1_coupled():
     ax.axhline(0, color="k", lw=0.8)
     ax.set_xticks(xb)
     ax.set_xticklabels(bands, rotation=20)
-    ax.set_ylabel(r"Local TOA flux diff ($\mathrm{W\,m^{-2}}$)")
+    ax.set_ylabel(r"Local downward TOA flux diff ($\mathrm{W\,m^{-2}}$)")
     ax.set_ylim(-6.0, 4.6)
     ax.set_title("(d) UKESM1-ice vs HadGEM3 audit (excluded: 1970 vs 1850 forcing)")
     r_own = [r for r in ua["own_picontrols_ref"]["windows"] if r["window"] == "51-130"][0]["dlam_ice_rad"]
@@ -132,14 +136,16 @@ def fig2_cesm2_ssp585():
     ax = axes[0]
     yrs = ts_s["years"]
     dA = (ts_s["gris_area_km2"] - ts_s["gris_area_km2"][:20].mean()) / 1e6
-    ax.plot(yrs, dA, color="#1f77b4", lw=2.0, label="GrIS area change")
+    l1 = ax.plot(yrs, dA, color="#1f77b4", lw=2.0, label="GrIS area change")
     ax.set_xlabel("Year")
     ax.set_ylabel(r"$\Delta A_{\mathrm{GrIS}}$ ($10^6\,\mathrm{km^2}$)", color="#1f77b4")
     ax.set_title("(a) CESM2 SSP5-8.5-withism GrIS retreat")
     ax2 = ax.twinx()
-    ax2.plot(yrs, ts_t["global_ann"] - pwT, color="#d62728", lw=1.4, alpha=0.85, label=r"$\Delta T$ vs piControl")
+    l2 = ax2.plot(yrs, ts_t["global_ann"] - pwT, color="#d62728", lw=1.4, alpha=0.85, label=r"$\Delta T$ vs piControl")
     ax2.set_ylabel(r"Global $\Delta T$ vs piControl (K)", color="#d62728")
     ax2.grid(False)
+    lines = l1 + l2
+    ax.legend(lines, [l.get_label() for l in lines], loc="lower center", fontsize=7.6, framealpha=0.92)
 
     ax = axes[1]
     dTs = [e["dT_vs_piC"] for e in eps]
@@ -193,7 +199,7 @@ def fig3_validation_eq():
     x = np.arange(len(cats))
     f_lo = [v["lgm_check"]["formula_range_Wm2"][0], v["ais_full_check"]["direct_formula_range_Wm2"][0], v["gris_check"]["full_gris_1p71Mkm2_direct_Wm2"][0]]
     f_hi = [v["lgm_check"]["formula_range_Wm2"][1], v["ais_full_check"]["direct_formula_range_Wm2"][1], v["gris_check"]["full_gris_1p71Mkm2_direct_Wm2"][1]]
-    f_mid = [0.5 * (a + b) for a, b in zip(f_lo, f_hi)]
+    f_mid = [v["lgm_check"]["formula_mid_Wm2"], v["ais_full_check"]["direct_formula_mid_Wm2"], v["gris_check"]["formula_per_Mkm2_mid_Wm2"] * 1.71]
     ax.errorbar(x - 0.16, f_mid, yerr=[[m - l for m, l in zip(f_mid, f_lo)], [h - m for m, h in zip(f_mid, f_hi)]],
                 fmt="o", color="#1f77b4", capsize=5, ms=7, lw=2, label="1st-principles formula (Part I $r_{\\mathrm{mask}}, S$)")
     ax.errorbar(0 + 0.16, 3.7, yerr=0.4, fmt="s", color="#d62728", capsize=5, ms=7, lw=2, label="Booth 2024 / Goldner 2013 (α)")
@@ -213,7 +219,7 @@ def fig3_validation_eq():
     sc_lbls = ["2.5 K\nGrIS+WAIS", "6 K\nGrIS+WAIS", "11 K\nEAIS stable", "11 K\nEAIS retreats"]
     x2 = np.arange(len(sc_names))
     for off, key, col, lbl in [(-0.20, "part1_anchored_eff", "#1f77b4", "Part I-anchored + oro/eff"),
-                               (0.0, "lit_amplified_eff", "#9467bd", "Lit-amplified + oro/eff"),
+                               (0.0, "lit_amplified_eff", "#9467bd", "Lit-amplified sensitivity + oro/eff"),
                                (0.20, "part1_anchored_direct", "#2ca02c", "Part I direct albedo only")]:
         meds = [MILL["scenarios"][s][key]["lam_inf"]["med"] for s in sc_names]
         p17 = [MILL["scenarios"][s][key]["lam_inf"]["p17"] for s in sc_names]

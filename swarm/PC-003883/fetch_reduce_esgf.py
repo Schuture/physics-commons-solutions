@@ -291,7 +291,7 @@ def build_specs(batch):
         for v in aprp_vars:
             needs_cw = v in ("tas", "rsdt", "rsut", "rsutcs", "rsds", "rsus", "rsdscs", "rsuscs", "clt")
             specs.append(("UKESM1ice_1pct_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "1pctCO2to4x-withism", "r1i1p1f2", "Amon", v, "v20220316", c_u, cw_u if needs_cw else None))
-            specs.append(("UKESM1ice_piControl_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "piControl-withism", "r1i1p1f2", "Amon", v, "v20220316", c_u, None))
+            specs.append(("UKESM1ice_piC_withism", "ISMIP6", "NERC", "UKESM1-ice-LL", "piControl-withism", "r1i1p1f2", "Amon", v, "v20220315", c_u, None))
             specs.append(("UKESM10_1pct_r1", "CMIP", "MOHC", "UKESM1-0-LL", "1pctCO2", "r1i1p1f2", "Amon", v, "v20190406", c_u0, cw_u0 if needs_cw else None))
         for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
             specs.append(("UKESM10_1pct_r2", "CMIP", "MOHC", "UKESM1-0-LL", "1pctCO2", "r2i1p1f2", "Amon", v, "v20190603", c_u0, None))
@@ -341,6 +341,9 @@ def build_specs(batch):
         # 8. HadGEM3-GC31-LL historical r1i1p1f3 (1960-1989) for 1970-1979 aerosol/GHG fingerprint audit
         for v in ["tas", "rtmt", "rsdt", "rsut", "rlut"]:
             specs.append(("HadGEM3_hist_r1_1960_89", "CMIP", "MOHC", "HadGEM3-GC31-LL", "historical", "r1i1p1f3", "Amon", v, "v20190624", ["195001-201412"], None))
+        # 9. HadGEM3-GC31-LL piControl r1i1p1f1 (1850-2049, v20211103) for UKESM1-ice-LL control confounding audit
+        for v in ["tas", "rtmt", "rlut", "rsdt", "rsut"]:
+            specs.append(("HadGEM3_piC", "CMIP", "MOHC", "HadGEM3-GC31-LL", "piControl", "r1i1p1f1", "Amon", v, "v20211103", ["185001-194912", "195001-204912"], None))
         # Note: CESM2 AMOC (Omon/msftmz, basin 0 Atlantic+Arctic, z>=500 m, rho0=1026 kg/m^3; versions v20191120/v20190826/v20190320/v20210513/v20200528),
         # ocean surface heat uptake (Omon/hfds integrated with Ofx/areacello / A_Earth; versions v20191120/v20190425/v20190320),
         # and sftgif-weighted GrIS surface runoff/SMB (LImon/mrroIs & acabfIs, weighted by area_m2 * sftgif/100 per CMIP6

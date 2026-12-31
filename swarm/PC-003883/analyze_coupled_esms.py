@@ -18,9 +18,10 @@ Analyzes CMIP6/ISMIP6 Earth system model simulations:
   - UKESM1-ice-LL vs HadGEM3-GC31-LL confounding audit (NOT a land-ice feedback):
             documents why pairing UKESM1-ice-LL 1pctCO2to4x-withism against
             HadGEM3-GC31-LL 1pctCO2 cannot isolate a land-ice feedback: control runs
-            differ by -1.40 W m^-2 in absorbed SW and +1.31 W m^-2 in outgoing LW
-            (matching HadGEM3 historical 1970s minus 1850 piControl latitude-by-latitude,
-            confirming constant-1970 aerosol/GHG baseline forcing in UKESM1-ice-LL),
+            differ by -1.40 W m^-2 in absorbed SW and +1.31 W m^-2 in net downward LW
+            (i.e. -1.31 W m^-2 in outgoing LW, matching HadGEM3 historical 1970s minus 1850
+            piControl latitude-by-latitude, confirming constant-1970 aerosol/GHG baseline
+            forcing in UKESM1-ice-LL),
             JULES-ISMIP6-1.0 snow/albedo physics differ from JULES-HadGEM3-GL7.1,
             ESGF UKESM1-ice-LL couples Greenland only (Smith et al. 2021), and
             referencing both runs to either single control changes the yrs 51-130 value
@@ -51,9 +52,14 @@ APRP_VARS = ["rsdt", "rsut", "rsutcs", "rsds", "rsdscs", "rsus", "rsuscs", "clt"
 
 
 def load_aprp_data():
-    """Load APRP 20-yr monthly 2D climatologies from data/aprp_clim2d.npz or sharded data/aprp_clim2d/*.npz."""
+    """Load APRP 20-yr monthly 2D climatologies from data/aprp_clim2d.npz (or optional shards / APRP_CLIM2D_PATH)."""
+    env_path = os.environ.get("APRP_CLIM2D_PATH")
+    if env_path and os.path.exists(env_path):
+        with np.load(env_path) as z:
+            return {k: z[k] for k in z.files}
     if os.path.exists(APRP_PATH):
-        return np.load(APRP_PATH)
+        with np.load(APRP_PATH) as z:
+            return {k: z[k] for k in z.files}
     if os.path.isdir(APRP_SHARD_DIR):
         shards = sorted(f for f in os.listdir(APRP_SHARD_DIR) if f.endswith(".npz"))
         if shards:
@@ -64,13 +70,14 @@ def load_aprp_data():
                         merged[k] = z[k]
             return merged
     raise FileNotFoundError(
-        f"Missing {APRP_PATH} and {APRP_SHARD_DIR}/*.npz. "
-        "Run `python3 build_aprp_clim2d.py` to build from open ESGF THREDDS endpoints."
+        f"Missing {APRP_PATH} (not bundled in the repository to keep file sizes small). "
+        "Run `python3 build_aprp_clim2d.py` to build it from open ESGF endpoints."
     )
 
 
 def load_ts(tag, var):
-    return np.load(os.path.join(TS_DIR, f"{tag}__{var}.npz"), allow_pickle=True)
+    with np.load(os.path.join(TS_DIR, f"{tag}__{var}.npz"), allow_pickle=True) as z:
+        return {k: z[k] for k in z.files}
 
 
 def ar1_block_sd(x, L):
@@ -448,9 +455,10 @@ def ukesm_hadgem_confounding_audit():
         reason=(
             "UKESM1-ice-LL (ESGF ISMIP6) has no matched fixed-ice control on ESGF. "
             "Compared with HadGEM3-GC31-LL piControl (1850), UKESM1-ice-LL piControl-withism (1970-2099) "
-            "differs by -1.399 W m^-2 in absorbed SW and +1.312 W m^-2 in outgoing LW (-5.38 W m^-2 local SW "
-            "in 30N-60N), closely matching HadGEM3-GC31-LL historical (1970-1979) minus 1850 piControl "
-            "(-1.648 W m^-2 SW, +1.684 W m^-2 LW, -5.00 W m^-2 local SW in 30N-60N) — confirming constant-1970 "
+            "differs by -1.399 W m^-2 in absorbed SW and +1.312 W m^-2 in net downward LW "
+            "(i.e. -1.312 W m^-2 in outgoing LW; -5.38 W m^-2 local SW in 30N-60N), closely matching "
+            "HadGEM3-GC31-LL historical (1970-1979) minus 1850 piControl "
+            "(-1.648 W m^-2 SW, +1.684 W m^-2 net downward LW, -5.00 W m^-2 local SW in 30N-60N) — confirming constant-1970 "
             "aerosol/GHG baseline forcing. In addition, Smith et al. (2021, JAMES 13, e2021MS002520, Sec. 2.1.2 & 2.2) "
             "document that ESGF UKESM1-ice-LL couples Greenland only (no dynamic AIS or ocean cavities) and uses "
             "JULES-ISMIP6-1.0 (elevated tiles, 10-layer snow, density-dependent bare-ice albedo) rather than "
@@ -857,12 +865,38 @@ def cesm2_ssp585_gris_analysis(aprp_data):
     a_clr_0 = p0["a_clr"]
     p_end = state_params(*get_arrs("y2280_2299"))
     s_end = np.nan_to_num(aprp_data["CESM2_ssp585_withism__sftgif__y2280_2299"].mean(axis=0)) / 100.0
-    m_deg_end = m_gris & ((s_end - s0) < -0.5)
-    m_per_end = m_gris & (s0 > 0.8) & ((s_end - s0) >= -0.05)
+    ds_end = s_end - s0
+    m_land_end = m_gris & ((s0 > 0.01) | (s_end > 0.01))
+    m_deg_end = m_gris & (ds_end < -0.5)
+    m_per_end = m_gris & (s0 > 0.8) & (ds_end >= -0.05)
+    m_per_any_end = m_land_end & (ds_end >= -0.05)
+    m_part_deg_end = m_land_end & (ds_end < -0.05) & (ds_end >= -0.5)
+    m_deg_any_end = m_land_end & (ds_end < -0.05)
     jja = slice(5, 8)
 
     def aw_mean(arr2d, mask):
         return float((arr2d[mask] * W[mask]).sum() / W[mask].sum()) if mask.sum() > 0 else None
+
+    # Greenland-wide JJA albedo drop budget (weighted by initial ice fraction s0 and area W)
+    a0_jja_2d = a_clr_0[jja].mean(axis=0)
+    a1_jja_2d = p_end["a_clr"][jja].mean(axis=0)
+    da_jja_2d = a1_jja_2d - a0_jja_2d
+    wt_s0w = s0 * W
+    area_cell_end = W * R_E2_MKM2
+    tot_s0_area = float((s0 * area_cell_end * m_land_end).sum())
+    tot_da_jja_s0w = float((da_jja_2d * wt_s0w * m_land_end).sum())
+    tot_da_jja_w = float((da_jja_2d * W * m_land_end).sum())
+
+    def _jja_subset(msk):
+        s0_a = float((s0 * area_cell_end * msk).sum())
+        return dict(
+            n_cells=int(msk.sum()),
+            s0_area_Mkm2=s0_a,
+            s0_area_share=float(s0_a / tot_s0_area),
+            mean_jja_da_aw=aw_mean(da_jja_2d, msk),
+            share_of_total_jja_drop_s0w=float((da_jja_2d * wt_s0w * msk).sum() / tot_da_jja_s0w),
+            share_of_total_jja_drop_area_only=float((da_jja_2d * W * msk).sum() / tot_da_jja_w),
+        )
 
     # Insolation- and area-weighted annual effective albedo + seasonal share of dSW_alb
     mw12 = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], dtype=np.float64)
@@ -873,8 +907,32 @@ def cesm2_ssp585_gris_analysis(aprp_data):
     a1_eff_deg = float((sw_wt_deg * p_end["a_clr"]).sum() / sw_wt_deg.sum())
     a0_eff_per = float((sw_wt_per * p0["a_clr"]).sum() / sw_wt_per.sum())
     a1_eff_per = float((sw_wt_per * p_end["a_clr"]).sum() / sw_wt_per.sum())
-    # Monthly shares of dSW_alb on deglaciated vs persistent cells
+    # Per-cell annual insolation-weighted albedo drop & Greenland-wide s0*W*S_ann budget
+    S0_ann = np.tensordot(mw12, p0["S"], axes=([0], [0]))
+    da_ann_cell = np.tensordot(mw12, p0["S"] * (p_end["a_clr"] - p0["a_clr"]), axes=([0], [0])) / np.maximum(S0_ann, 1e-12)
+    wt_s0ws = s0 * W * S0_ann
+    tot_da_ann_s0ws = float((da_ann_cell * wt_s0ws * m_land_end).sum())
+
+    # Monthly shares of dSW_alb on deglaciated vs persistent cells + annual TOA dSW_alb glacier-cell budget
     from aprp_diagnostics import _plan_albedo
+    _, am_end = decompose_aprp(p0, p_end, w_lat)
+    alb_end = am_end["dSW_alb"]
+    tot_sw_glac = float((alb_end * W * m_land_end).sum())
+    ep_end = epochs[-1]
+    # Exact 2-pred WLS decomposition of total glacier-cell annual TOA dSW_alb
+    x_loss_e = -ds_end[m_land_end]
+    x_s0_e = s0[m_land_end]
+    ac_e = area_cell_end[m_land_end]
+    y_e = alb_end[m_land_end] / R_E2_MKM2
+    X2_e = np.column_stack([np.ones_like(x_loss_e), x_loss_e, x_s0_e])
+    wt_e = np.sqrt(ac_e)
+    b2_e, _, _, _ = np.linalg.lstsq(X2_e * wt_e[:, None], y_e * wt_e, rcond=None)
+    sw_wls_retreat = float((b2_e[1] * x_loss_e * ac_e).sum())
+    sw_wls_fast_ice = float((b2_e[2] * x_s0_e * ac_e).sum())
+    sw_wls_intercept = float((b2_e[0] * ac_e).sum())
+    da_deg_any_end = float((-ds_end[m_deg_any_end] * area_cell_end[m_deg_any_end]).sum())
+    sw_excess_deg = float(ep_end["deglac_cells_excess_per_Mkm2"] * da_deg_any_end)
+
     S_bar_end = 0.5 * (p0["S"] + p_end["S"])
     q_fwd = dict(p0); q_fwd.update({"a_clr": p_end["a_clr"], "a_cld": p_end["a_cld"]})
     q_bwd = dict(p_end); q_bwd.update({"a_clr": p0["a_clr"], "a_cld": p0["a_cld"]})
@@ -885,25 +943,75 @@ def cesm2_ssp585_gris_analysis(aprp_data):
     c_per_m = [float(mw12[im] * (dSW_alb_m[im] * W * m_per_end).sum()) for im in range(12)]
     tot_deg_m, tot_per_m = sum(c_deg_m), sum(c_per_m)
 
+    deg_jja_0_aw = aw_mean(a0_jja_2d, m_deg_end)
+    deg_jja_1_aw = aw_mean(a1_jja_2d, m_deg_end)
+    per_jja_0_aw = aw_mean(a0_jja_2d, m_per_end)
+    per_jja_1_aw = aw_mean(a1_jja_2d, m_per_end)
+    deg_jja_0_unw = float(a_clr_0[jja][:, m_deg_end].mean()) if m_deg_end.sum() > 0 else None
+    deg_jja_1_unw = float(p_end["a_clr"][jja][:, m_deg_end].mean()) if m_deg_end.sum() > 0 else None
+    per_jja_0_unw = float(a_clr_0[jja][:, m_per_end].mean()) if m_per_end.sum() > 0 else None
+    per_jja_1_unw = float(p_end["a_clr"][jja][:, m_per_end].mean()) if m_per_end.sum() > 0 else None
+
     jja_alb = dict(
         n_strongly_deglac_cells=int(m_deg_end.sum()),
         n_persistent_cells=int(m_per_end.sum()),
-        deglac_jja_alpha_2015_34_aw=aw_mean(a_clr_0[jja].mean(axis=0), m_deg_end),
-        deglac_jja_alpha_2280_99_aw=aw_mean(p_end["a_clr"][jja].mean(axis=0), m_deg_end),
-        persist_jja_alpha_2015_34_aw=aw_mean(a_clr_0[jja].mean(axis=0), m_per_end),
-        persist_jja_alpha_2280_99_aw=aw_mean(p_end["a_clr"][jja].mean(axis=0), m_per_end),
-        deglac_jja_alpha_2015_34_unw=float(a_clr_0[jja][:, m_deg_end].mean()) if m_deg_end.sum() > 0 else None,
-        deglac_jja_alpha_2280_99_unw=float(p_end["a_clr"][jja][:, m_deg_end].mean()) if m_deg_end.sum() > 0 else None,
-        persist_jja_alpha_2015_34_unw=float(a_clr_0[jja][:, m_per_end].mean()) if m_per_end.sum() > 0 else None,
-        persist_jja_alpha_2280_99_unw=float(p_end["a_clr"][jja][:, m_per_end].mean()) if m_per_end.sum() > 0 else None,
+        deglac_jja_alpha_2015_34_aw=deg_jja_0_aw,
+        deglac_jja_alpha_2280_99_aw=deg_jja_1_aw,
+        persist_jja_alpha_2015_34_aw=per_jja_0_aw,
+        persist_jja_alpha_2280_99_aw=per_jja_1_aw,
+        deglac_jja_alpha_2015_34_unw=deg_jja_0_unw,
+        deglac_jja_alpha_2280_99_unw=deg_jja_1_unw,
+        persist_jja_alpha_2015_34_unw=per_jja_0_unw,
+        persist_jja_alpha_2280_99_unw=per_jja_1_unw,
+        per_cell_mean_jja_drop_ratio_aw=float((per_jja_1_aw - per_jja_0_aw) / (deg_jja_1_aw - deg_jja_0_aw)),
+        per_cell_mean_jja_drop_ratio_unw=float((per_jja_1_unw - per_jja_0_unw) / (deg_jja_1_unw - deg_jja_0_unw)),
+        jja_drop_budget_s0_area_weighted=dict(
+            n_all_glacier_cells=int(m_land_end.sum()),
+            total_s0_area_Mkm2=tot_s0_area,
+            mean_jja_da_all_glacier_s0w=float(tot_da_jja_s0w / (wt_s0w * m_land_end).sum()),
+            persistent_strict_n264=_jja_subset(m_per_end),
+            all_non_deglac_n327=_jja_subset(m_per_any_end),
+            partially_deglac_n107=_jja_subset(m_part_deg_end),
+            strongly_deglac_n255=_jja_subset(m_deg_end),
+            all_deglac_n362=_jja_subset(m_deg_any_end),
+        ),
         insol_weighted_annual=dict(
             deglac_2015_34=a0_eff_deg, deglac_2280_99=a1_eff_deg, deglac_da=a1_eff_deg - a0_eff_deg,
             persist_2015_34=a0_eff_per, persist_2280_99=a1_eff_per, persist_da=a1_eff_per - a0_eff_per,
             persist_share_of_deglac_da=float((a1_eff_per - a0_eff_per) / (a1_eff_deg - a0_eff_deg)),
+            per_cell_mean_ratio_persist_to_strong_deglac=float((a1_eff_per - a0_eff_per) / (a1_eff_deg - a0_eff_deg)),
+            s0_S_area_weighted_shares=dict(
+                persistent_strict_n264=float((da_ann_cell * wt_s0ws * m_per_end).sum() / tot_da_ann_s0ws),
+                all_non_deglac_n327=float((da_ann_cell * wt_s0ws * m_per_any_end).sum() / tot_da_ann_s0ws),
+                partially_deglac_n107=float((da_ann_cell * wt_s0ws * m_part_deg_end).sum() / tot_da_ann_s0ws),
+                strongly_deglac_n255=float((da_ann_cell * wt_s0ws * m_deg_end).sum() / tot_da_ann_s0ws),
+                all_deglac_n362=float((da_ann_cell * wt_s0ws * m_deg_any_end).sum() / tot_da_ann_s0ws),
+            ),
             deglac_mam_share=float(sum(c_deg_m[2:5]) / tot_deg_m),
             deglac_jja_share=float(sum(c_deg_m[5:8]) / tot_deg_m),
             persist_mam_share=float(sum(c_per_m[2:5]) / tot_per_m),
             persist_jja_share=float(sum(c_per_m[5:8]) / tot_per_m),
+        ),
+        toa_dSW_alb_budget_glacier_cells=dict(
+            total_glacier_cells_Wm2=tot_sw_glac,
+            persistent_strict_n264_Wm2=float((alb_end * W * m_per_end).sum()),
+            persistent_strict_n264_share=float((alb_end * W * m_per_end).sum() / tot_sw_glac),
+            all_non_deglac_n327_Wm2=float((alb_end * W * m_per_any_end).sum()),
+            all_non_deglac_n327_share=float((alb_end * W * m_per_any_end).sum() / tot_sw_glac),
+            partially_deglac_n107_Wm2=float((alb_end * W * m_part_deg_end).sum()),
+            partially_deglac_n107_share=float((alb_end * W * m_part_deg_end).sum() / tot_sw_glac),
+            strongly_deglac_n255_Wm2=float((alb_end * W * m_deg_end).sum()),
+            strongly_deglac_n255_share=float((alb_end * W * m_deg_end).sum() / tot_sw_glac),
+            all_deglac_n362_Wm2=float((alb_end * W * m_deg_any_end).sum()),
+            all_deglac_n362_share=float((alb_end * W * m_deg_any_end).sum() / tot_sw_glac),
+            wls2_retreat_term_Wm2=sw_wls_retreat,
+            wls2_retreat_term_share=float(sw_wls_retreat / tot_sw_glac),
+            wls2_fast_ice_term_Wm2=sw_wls_fast_ice,
+            wls2_fast_ice_term_share=float(sw_wls_fast_ice / tot_sw_glac),
+            wls2_intercept_term_Wm2=sw_wls_intercept,
+            wls2_intercept_term_share=float(sw_wls_intercept / tot_sw_glac),
+            excess_over_persistent_on_deglac_Wm2=sw_excess_deg,
+            excess_over_persistent_share_of_total=float(sw_excess_deg / tot_sw_glac),
         ),
     )
     return dict(
@@ -1236,6 +1344,12 @@ def main():
     for e in gris_2300["epochs"]:
         sc = e["reg2_sw_components"]
         print(f"  {e['window']}: dT_pi={e['dT_vs_piC']:5.2f}K dA={e['dA_gris_Mkm2']:+.4f}Mkm2 ({100*e['frac_lost']:4.1f}%) reg2={e['reg2_Wm2_per_Mkm2']:+.4f}±{e['reg2_se_clustered']:.4f} LOCO=[{e['reg2_loco_range'][0]:+.4f},{e['reg2_loco_range'][1]:+.4f}] cld={sc['dSW_cld_total']['slope']:+.4f} noncld={sc['dSW_noncld_total']['slope']:+.4f}")
+    jb = gris_2300["jja_albedo_check"]
+    bud = jb["jja_drop_budget_s0_area_weighted"]
+    tsw = jb["toa_dSW_alb_budget_glacier_cells"]
+    print(f"  JJA per-cell mean ratio (persist/strong_deglac): {100*jb['per_cell_mean_jja_drop_ratio_aw']:.1f}% aw ({100*jb['per_cell_mean_jja_drop_ratio_unw']:.1f}% unw)")
+    print(f"  JJA total s0*area-weighted drop shares (n=689): persist_n264={100*bud['persistent_strict_n264']['share_of_total_jja_drop_s0w']:.1f}%, all_non_deglac_n327={100*bud['all_non_deglac_n327']['share_of_total_jja_drop_s0w']:.1f}%, part_deglac_n107={100*bud['partially_deglac_n107']['share_of_total_jja_drop_s0w']:.1f}%, strong_deglac_n255={100*bud['strongly_deglac_n255']['share_of_total_jja_drop_s0w']:.1f}%")
+    print(f"  Annual glacier-cell TOA dSW_alb ({tsw['total_glacier_cells_Wm2']:.4f} W/m^2): persist_n264={100*tsw['persistent_strict_n264_share']:.1f}%, strong_deglac_n255={100*tsw['strongly_deglac_n255_share']:.1f}%, WLS2 retreat term={100*tsw['wls2_retreat_term_share']:.1f}% ({tsw['wls2_retreat_term_Wm2']:.4f} W/m^2)")
     print("Saved:", OUT_JSON)
 
 
