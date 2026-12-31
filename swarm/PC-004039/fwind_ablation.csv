@@ -10,7 +10,9 @@ A6_full_MC_uniform_mean,-0.4029,2.9401,1681.5,1008.8,321.5
 A6_full_MC_uniform_max10,-0.4092,3.0314,2153.6,1216.0,402.0
 A7_HD9Z1_prediction_600cliff,-0.4796,3.698,11588.4,5569.8,1643.1
 A7_HD9Z2_prediction_600cliff,-0.5945,3.3069,6708.9,2069.1,584.7
-A8_delayed_Fig2_ODE_cliff,-0.2242,3.0066,1400.5,1160.5,562.0
-A8_delayed_Fig2_MC_mean,-0.2717,3.0574,1718.9,1311.2,569.8
-A8_delayed_Fig2_MC_max10,-0.339,3.1532,2418.2,1647.3,597.9
-A8_delayed_Fig2_MC_t25_40_mean,-0.2117,2.9638,1263.4,1023.6,538.1
+A8_cal_spitzer_delayed_ODE_cliff,-0.2846,2.9889,1567.4,1079.8,545.9
+A8_cal_spitzer_delayed_MC_mean,-0.2919,3.0066,1653.3,1126.1,548.9
+A8_cal_spitzer_delayed_MC_max10,-0.3481,3.0892,2219.6,1362.1,564.8
+A9_cal_phase3_BH_7p5Myr_ODE,-0.1586,3.0261,1443.0,1063.2,820.5
+A9_cal_phase3_BH_7p5Myr_MC_mean,-0.1752,3.0562,1584.2,1153.1,839.4
+A9_cal_phase3_BH_7p5Myr_MC_max10,-0.1881,3.1528,2052.9,1433.6,1024.0

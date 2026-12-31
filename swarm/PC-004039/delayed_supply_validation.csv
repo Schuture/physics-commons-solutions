@@ -1,0 +1,5 @@
+model,t_on_I3D5_Myr,fig5_rmse_dex,fig5_max_dex,lozo_rmse_dex,lozo_max_dex,IM3_acc_of_45,IM3_TN_of_22,IM13_acc_of_135,HD9Z1_m_final,HD9Z2_m_final,I3D5Z5_slope_ODE,I3D5Z5_slope_MC_mean
+unified_seg_wr_2p_primary,0.0,0.1214,0.2414,0.1262,0.2457,42,19,125,5569.8,2069.1,-0.286,-0.3075
+spitzer_delayed_calibrated,0.533,0.1151,0.2943,0.1237,0.3048,42,19,114,5530.7,2065.8,-0.2846,-0.2919
+phase3_bh_7p5Myr_calibrated,0.0,0.106,0.2909,0.115,0.3049,43,20,117,5466.3,2039.7,-0.1586,-0.1752
+flat_t2p0_global_diagnostic,2.0,0.1276,0.3488,nan,nan,41,18,nan,7086.8,3152.3,-0.1882,nan

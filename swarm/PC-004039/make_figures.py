@@ -49,19 +49,27 @@ def make_fig1(bd, res):
     ax.plot(fv, s2["bifrost_obs_mean"], "ko-", lw=1.6, ms=4.5,
             label=f"BIFROST mean ({s2['bifrost_ols_mean'][0]:.3f})")
     mc = s2["mc_cliff"]
-    mc_d = s2["mc_delayed"]
+    mc_d = s2["mc_spitzer_delayed"]
+    mc_p3 = s2["mc_phase3_bh"]
     ab_map = {r["step"]: r["slope"] for r in s2["ablation_rows"]}
-    ax.fill_between(fv, mc_d["p05"], mc_d["p95"], color="#2ca02c", alpha=0.14, label="MC delayed Fig. 2 (5–95%)")
-    ax.plot(fv, mc_d["mean"], color="#2ca02c", lw=2.0, ls="-",
-            label=f"MC delayed mean ({ab_map['A8_delayed_Fig2_MC_mean']:.3f})")
-    ax.plot(fv, mc["mean"], color="#1f77b4", lw=1.7, ls="-.",
-            label=f"MC early+cliff ({ab_map['A5_full_MC_cliff_mean']:.3f})")
-    ax.plot(fv, s2["mc_uniform"]["mean"], color="#d62728", lw=1.6, ls="--",
-            label=f"MC early uniform ({ab_map['A6_full_MC_uniform_mean']:.3f})")
+    s_a5_exact = float(np.polyfit(np.log10(fv), np.log10(mc["mean"]), 1)[0])
+    s_a9_exact = float(np.polyfit(np.log10(fv), np.log10(mc_p3["mean"]), 1)[0])
+    ax.fill_between(fv, mc["p05"], mc["p95"], color="#1f77b4", alpha=0.12, label="Cal. 2-phase MC A5 (5–95%)")
+    ax.plot(fv, mc["mean"], color="#1f77b4", lw=1.9, ls="-",
+            label=f"Cal. 2-phase MC A5 ({s_a5_exact:.3f})")
+    ax.plot(fv, s2["curves"]["A4_cliff_ODE"], color="#ff7f0e", lw=1.6, ls=":",
+            label=f"Cal. 2-phase ODE A4 ({ab_map['A4_plus_600Msun_cliff_ODE']:.3f})")
+    ax.plot(fv, mc_d["mean"], color="#2ca02c", lw=1.5, ls="-.",
+            label=f"Cal. Spitzer-del. MC A8 ({ab_map['A8_cal_spitzer_delayed_MC_mean']:.3f})")
+    ax.fill_between(fv, mc_p3["p05"], mc_p3["p95"], color="#9467bd", alpha=0.14)
+    ax.plot(fv, mc_p3["mean"], color="#7b3294", lw=2.0, ls="-",
+            label=f"Cal. 3-phase BH 7.5 Myr A9 ({s_a9_exact:.3f})")
+    ax.plot(fv, s2["mc_uniform"]["mean"], color="#d62728", lw=1.5, ls="--",
+            label=f"MC uniform A6 ({ab_map['A6_full_MC_uniform_mean']:.3f})")
     m_f1 = s2["bifrost_obs_mean"][3]
-    ax.plot(fv, m_f1 * fv ** (-1.0 / 2.1), color="0.45", lw=1.3, ls=":",
+    ax.plot(fv, m_f1 * fv ** (-1.0 / 2.1), color="0.45", lw=1.1, ls=":",
             label="Steady-state ($-1/2.1 = -0.476$)")
-    ax.axhline(600.0, color="#ff7f0e", lw=1.0, ls="-.", alpha=0.8, label=r"$600\,M_\odot$ boost cliff")
+    ax.axhline(600.0, color="0.55", lw=0.9, ls="--", alpha=0.75, label=r"$600\,M_\odot$ boost cliff")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlabel(r"Wind boost factor $f_{\rm wind}$ (for $m>600\,M_\odot$)")
@@ -69,23 +77,25 @@ def make_fig1(bd, res):
     ax.set_title(r"(a) I3D5Z5 ($Z=0.1\,Z_\odot$): $M_\bullet$ vs $f_{\rm wind}$")
     ax.set_ylim(280, 2600)
     ax.set_xlim(0.1, 10.0)
-    ax.legend(loc="lower left", frameon=True, framealpha=0.9)
+    ax.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=6.4)
     ax.grid(True, which="both", alpha=0.2)
 
-    # (b) Factorial slope decomposition bar chart
+    # (b) Factorial slope decomposition bar chart (calibrated models only)
     ax = axes[1]
     ab = {r["step"]: r["slope"] for r in s2["ablation_rows"]}
     labels = [
         "BIFROST Fig. B1\nmean (obs)",
         "BIFROST Fig. B1\nmax (obs)",
         "A0: Steady state\n($C=0$)",
-        "A3: Early+ejecta\n(uniform boost)",
-        "A4: Early+$600M_\\odot$\ncliff (ODE)",
-        "A6: Early MC\nuniform (mean)",
-        "A5: Early MC\ncliff (mean)",
-        "A8: Delayed Fig. 2\nMC cliff (mean)",
-        "A8: Delayed Fig. 2\nMC cliff (max10)",
+        "A3: 2-phase+ejecta\n(uniform boost)",
+        "A4: 2-phase+$600M_\\odot$\ncliff (ODE)",
+        "A6: 2-phase MC\nuniform (mean)",
+        "A5: 2-phase MC\ncliff (mean)",
+        "A8: Cal. Spitzer-del.\nMC cliff (mean)",
+        "A9: Cal. 3-phase BH\n7.5 Myr (ODE)",
+        "A9: Cal. 3-phase BH\n7.5 Myr MC (mean)",
         "A7: HD9Z1 pred\n(no cliff hit)",
+        "A7: HD9Z2 pred\n(no cliff hit)",
         "Fig. 5 $Z$=0.1→1\n(obs vs $Z^{0.74}$)",
     ]
     vals = [
@@ -95,25 +105,28 @@ def make_fig1(bd, res):
         ab["A3_plus_ejecta_C03_uniform"],
         ab["A4_plus_600Msun_cliff_ODE"],
         ab["A6_full_MC_uniform_mean"],
-        ab["A5_full_MC_cliff_mean"],
-        ab["A8_delayed_Fig2_MC_mean"],
-        ab["A8_delayed_Fig2_MC_max10"],
+        s_a5_exact,
+        ab["A8_cal_spitzer_delayed_MC_mean"],
+        ab["A9_cal_phase3_BH_7p5Myr_ODE"],
+        s_a9_exact,
         ab["A7_HD9Z1_prediction_600cliff"],
+        ab["A7_HD9Z2_prediction_600cliff"],
         res["stage1_calibration"]["high_Z_effective_wind_slope_I3D5"]["bifrost_fig5_slope_vs_Z074"],
     ]
-    cols = ["k", "0.35", "#9467bd", "#d62728", "#ff7f0e", "#e377c2", "#1f77b4", "#2ca02c", "#17becf", "#8c564b", "#bcbd22"]
+    cols = ["k", "0.35", "#9467bd", "#d62728", "#ff7f0e", "#e377c2", "#1f77b4", "#2ca02c", "#7b3294", "#c2a5cf", "#8c564b", "#a6761d", "#bcbd22"]
     y_pos = np.arange(len(labels))
-    ax.barh(y_pos, vals, color=cols, alpha=0.88, edgecolor="none", height=0.68)
+    ax.barh(y_pos, vals, color=cols, alpha=0.88, edgecolor="none", height=0.70)
     ax.axvline(s2["bifrost_ols_mean"][0], color="k", ls="--", lw=1.0, alpha=0.7)
     ax.set_yticks(y_pos)
-    ax.set_yticklabels(labels, fontsize=7.6)
+    ax.set_yticklabels(labels, fontsize=7.0)
     ax.invert_yaxis()
     ax.set_xlabel(r"Effective power-law slope $d\log_{10} M_\bullet / d\log_{10} W$")
-    ax.set_title("(b) Decomposition of the $-0.12$ slope anomaly")
+    ax.set_title("(b) Calibrated decomposition of $-0.12$ slope")
     for yp, v in zip(y_pos, vals):
         ax.text(v - 0.012, yp, f"{v:.3f}",
-                va="center", ha="right", color="black", fontsize=7.0, fontweight="bold")
-    ax.set_xlim(-0.72, 0.03)
+                va="center", ha="right", color="black", fontsize=6.7, fontweight="bold",
+                bbox=dict(facecolor="white", edgecolor="none", alpha=0.72, pad=0.4))
+    ax.set_xlim(-0.74, 0.03)
     ax.grid(axis="x", alpha=0.25)
 
     # (c) Leave-one-metallicity-out validation on Fig. 5 (23 detected points across 3 Sigma_h)

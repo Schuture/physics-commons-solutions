@@ -17,6 +17,7 @@ from scipy.integrate import solve_ivp
 from vms_physics import (
     DEFAULT_F_HE0,
     DEFAULT_TAU_HE_MYR,
+    classify_remnant_fate,
     coll_loss_fraction_single,
     eff_ejecta_per_gained,
     spitzer_seg_factor,
@@ -47,6 +48,11 @@ def supply_rate_msun_yr(t_myr, m_msun, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
     t_seg_hd9 = params.get("t_seg_hd9", 0.09)
     t_crit_seg = params.get("t_crit_seg", 2.5)
     gate_flag = params.get("use_seg_gate", use_seg_gate)
+    if params.get("spitzer_delay", False):
+        t_sp = t_seg_hd9 * (max(float(Sigma_h), 1.0) / 3.15e6) ** (-0.75)
+        t_on = params.get("k_on_seg", 1.0) * t_sp
+        if params.get("scale_tdec_seg", False):
+            t_dec = params.get("t_dec_hd9", 0.50) * (max(float(Sigma_h), 1.0) / 3.15e6) ** (-0.75)
 
     if t_myr < t_on or A_seg <= 0.0:
         return 0.0
@@ -149,16 +155,16 @@ def integrate_vms_ode(Z_rel, Sigma_h, M_cl=1.5e5, m0=130.0, t_life_myr=3.5,
                                              t_life_myr=t_life_myr, use_seg_gate=use_seg_gate))
         eps = float(eff_ejecta_per_gained(m_tot, m2_eff, C=C_ej, mode=ej_mode))
         c_yr = eps * g_yr
-        if side_above is True:
-            mw_arg = m_boost_min * (1.0 + 1e-9) if m_tot <= m_boost_min * (1.0 + 1e-6) else m_tot
-        elif side_above is False:
-            mw_arg = m_boost_min * (1.0 - 1e-9) if m_tot >= m_boost_min * (1.0 - 1e-6) else m_tot
+        mw_arg = m_tot
+        if side_above is not None:
+            fw_eff = f_wind if bool(side_above) else 1.0
+            mb_eff = 0.0
         else:
-            mw_arg = m_tot
+            fw_eff, mb_eff = f_wind, m_boost_min
         t_frac = min(ti / max(t_ms, 1e-6), 1.0)
         x_bar = 0.70 * (max(m_env, 0.0) + max(1.0 - t_frac, 0.0) * max(m_he, 0.0)) / max(m_he + m_env, 1.0)
-        w_ms = float(wind_mdot(mw_arg, Z_rel, law=wind_law, f_wind=f_wind,
-                               m_boost_min=m_boost_min, mdot_cap=mdot_cap,
+        w_ms = float(wind_mdot(mw_arg, Z_rel, law=wind_law, f_wind=fw_eff,
+                               m_boost_min=mb_eff, mdot_cap=mdot_cap,
                                f_R=f_R, gieles_z_exp=gieles_z_exp,
                                gieles_f=gieles_f, gieles_a=gieles_a, X_bar=x_bar))
         if wr_on_ms and env_zero:
@@ -351,7 +357,7 @@ def integrate_vms_ode(Z_rel, Sigma_h, M_cl=1.5e5, m0=130.0, t_life_myr=3.5,
                 y[0] -= eps_m
                 y[4] += eps_m
         else:
-            side_above = (m_tot > m_boost_min)
+            side_above = bool(m_tot > m_boost_min)
 
         def rhs_s(ti, yi, sa=side_above, ez=env_zero):
             return ms_rates(ti, yi, side_above=sa, env_zero=ez)
@@ -500,6 +506,64 @@ def integrate_vms_ode(Z_rel, Sigma_h, M_cl=1.5e5, m0=130.0, t_life_myr=3.5,
     return res
 
 
+def integrate_vms_with_bh_growth(Z_rel, Sigma_h, M_cl=1.5e5, m0=130.0, t_life_myr=3.5,
+                                 t_end_bh_myr=7.5, f_tde=0.50, beta_bh=0.0,
+                                 params=None, wind_law="vink18", f_wind=1.0, m_boost_min=0.0,
+                                 mdot_cap=np.inf, C_ej=0.3, ej_mode="both", m2_eff=40.0,
+                                 f_R=1.0, radius_mode="bifrost", res_cap_frac=0.5,
+                                 rtol=1e-9, atol=1e-11, f_he0=DEFAULT_F_HE0,
+                                 tau_he_myr=DEFAULT_TAU_HE_MYR, use_seg_gate=True,
+                                 pi_high_he=135.0):
+    """3-phase ODE: MS growth + post-MS WR stripping + post-collapse wind-free IMBH growth.
+
+    Models BIFROST's full isolated simulation duration (t_end = 7.5 Myr, Rantala+2026 Sec. 2.3/3.1
+    and Fig. 2 black trajectories) using BIFROST's published tidal-disruption accretion fraction
+    f_TDE = 0.50 (Sec. 2.4). Phase 3 operates strictly if the pre-collapse remnant forms a
+    direct-collapse IMBH (M_He,f >= pi_high_he); PISN/PPISN/CC remnants receive zero Phase 3 growth.
+    """
+    r = integrate_vms_ode(
+        Z_rel, Sigma_h, M_cl=M_cl, m0=m0, t_life_myr=t_life_myr, params=params,
+        wind_law=wind_law, f_wind=f_wind, m_boost_min=m_boost_min, mdot_cap=mdot_cap,
+        C_ej=C_ej, ej_mode=ej_mode, m2_eff=m2_eff, f_R=f_R, radius_mode=radius_mode,
+        res_cap_frac=res_cap_frac, rtol=rtol, atol=atol, f_he0=f_he0,
+        tau_he_myr=tau_he_myr, use_seg_gate=use_seg_gate,
+    )
+    fate, m_rem = classify_remnant_fate(r["m_final"], Z_rel, m_he=r["m_he_final"],
+                                        pi_high_he=pi_high_he)
+    r["fate_collapse"] = fate
+    r["m_bh_birth"] = float(m_rem)
+    if fate not in ("DC_IMBH", "GR_instab_SMS") or t_end_bh_myr <= t_life_myr or f_tde <= 0.0:
+        r["m_bh_final"] = float(m_rem)
+        r["dm_bh_post"] = 0.0
+        r["m_gain_post"] = 0.0
+        r["cons_err_bh_msun"] = 0.0
+        return r
+
+    res_cap = res_cap_frac * M_cl
+
+    def rhs_bh(ti, yi):
+        mbh, mg_post = yi
+        if r["m_gain"] + mg_post >= res_cap:
+            return np.array([0.0, 0.0])
+        g_yr = float(supply_rate_msun_yr(ti, mbh, Z_rel, Sigma_h, M_cl, params,
+                                         f_R=f_R, radius_mode=radius_mode,
+                                         t_life_myr=t_life_myr, use_seg_gate=use_seg_gate))
+        foc = (max(mbh, 1.0) / 1000.0) ** beta_bh if beta_bh != 0.0 else 1.0
+        s = 1e6
+        return np.array([f_tde * g_yr * foc * s, g_yr * foc * s])
+
+    sol = solve_ivp(rhs_bh, (float(t_life_myr), float(t_end_bh_myr)),
+                    np.array([float(m_rem), 0.0], dtype=float),
+                    method="RK45", rtol=rtol, atol=atol)
+    m_bh_f = float(sol.y[0, -1])
+    mg_post = float(sol.y[1, -1])
+    r["m_bh_final"] = m_bh_f
+    r["dm_bh_post"] = float(m_bh_f - m_rem)
+    r["m_gain_post"] = mg_post
+    r["cons_err_bh_msun"] = float(abs(m_bh_f - (m_rem + f_tde * mg_post)))
+    return r
+
+
 def sample_segregated_secondaries(rng, size, m2_min=0.5, m2_max=150.0, alpha_imf=1.35):
     """Draw secondary masses from a mass-segregated power-law IMF dN/dm ~ m^-alpha."""
     u = rng.random(size)
@@ -516,6 +580,7 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
                    res_cap_frac=0.5, fixed_m0=None, fixed_tlife=None,
                    f_he0=DEFAULT_F_HE0, tau_he_myr=DEFAULT_TAU_HE_MYR,
                    use_seg_gate=True, cap_wr=False, pi_high_he=135.0,
+                   t_end_bh_myr=None, f_tde=0.50, beta_bh=0.0,
                    return_samples=False):
     """Vectorized stochastic Poisson collision-chain Monte Carlo (1 CPU core).
 
@@ -684,20 +749,60 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
     m_at_life = m_he_f + m_env_f
     cons_err = float(np.max(np.abs(m_at_life - (m0 + mg - mc - mw))))
     is_imbh = m_he_f >= pi_high_he
-    is_imbh_300 = is_imbh & (m_at_life > 300.0)
+
+    # Optional Phase 3: Wind-free post-collapse IMBH growth via Poisson TDEs [t_life, t_end_bh_myr]
+    m_eval = m_at_life.copy()
+    mg_post = np.zeros(n_mc)
+    if t_end_bh_myr is not None and float(t_end_bh_myr) > 0.0 and f_tde > 0.0:
+        t_start_bh = float(np.min(t_life))
+        t_stop_bh = float(t_end_bh_myr)
+        if t_stop_bh > t_start_bh:
+            dt_bh = 0.05
+            n_bh_steps = max(1, int(np.ceil((t_stop_bh - t_start_bh) / dt_bh)))
+            dt_bh_act = (t_stop_bh - t_start_bh) / n_bh_steps
+            for sb in range(n_bh_steps):
+                t_mid_bh = t_start_bh + (sb + 0.5) * dt_bh_act
+                act_mask = is_imbh & (t_life <= t_mid_bh) & ((mg + mg_post) < res_cap_frac * M_cl)
+                if not np.any(act_mask):
+                    continue
+                idx_b = np.flatnonzero(act_mask)
+                base_r = float(supply_rate_msun_yr(t_mid_bh, 1000.0, Z_rel, Sigma_h, M_cl,
+                                                   params={**(params or {}), "gamma_R": 0.0, "gamma_m": 0.0},
+                                                   f_R=f_R, use_seg_gate=use_seg_gate))
+                if beta_bh != 0.0:
+                    foc_b = (np.maximum(m_eval[idx_b], 1.0) / 1000.0) ** beta_bh
+                    rate_b = base_r * foc_b
+                else:
+                    rate_b = np.full(len(idx_b), base_r)
+                lam_b = np.maximum(rate_b * (dt_bh_act * 1e6) / mean_m2, 0.0)
+                k_b = rng.poisson(lam_b)
+                has_b = np.flatnonzero(k_b > 0)
+                if len(has_b) > 0:
+                    k_sub = k_b[has_b]
+                    max_kb = int(np.max(k_sub))
+                    for layer in range(max_kb):
+                        sub_act = has_b[k_sub > layer]
+                        m2_b = sample_segregated_secondaries(rng, len(sub_act), m2_min, m2_max, alpha_imf)
+                        m_eval[idx_b[sub_act]] += f_tde * m2_b
+                        mg_post[idx_b[sub_act]] += m2_b
+            cons_err = max(cons_err, float(np.max(np.abs(m_eval - (m_at_life + f_tde * mg_post)))))
+
+    is_imbh_300 = is_imbh & (m_eval > 300.0)
     out = {
         "n_mc": int(n_mc),
-        "mean": float(np.mean(m_at_life)),
-        "std": float(np.std(m_at_life, ddof=1)),
-        "sem": float(np.std(m_at_life, ddof=1) / np.sqrt(n_mc)),
-        "median": float(np.median(m_at_life)),
-        "p05": float(np.percentile(m_at_life, 5)),
-        "p95": float(np.percentile(m_at_life, 95)),
-        "max_10": float(np.mean(np.max(m_at_life[: (n_mc // 10) * 10].reshape(-1, 10), axis=1))) if n_mc >= 10 else float(np.max(m_at_life)),
+        "mean": float(np.mean(m_eval)),
+        "std": float(np.std(m_eval, ddof=1)),
+        "sem": float(np.std(m_eval, ddof=1) / np.sqrt(n_mc)),
+        "median": float(np.median(m_eval)),
+        "p05": float(np.percentile(m_eval, 5)),
+        "p95": float(np.percentile(m_eval, 95)),
+        "max_10": float(np.mean(np.max(m_eval[: (n_mc // 10) * 10].reshape(-1, 10), axis=1))) if n_mc >= 10 else float(np.max(m_eval)),
         "mean_m_he": float(np.mean(m_he_f)),
+        "mean_m_birth": float(np.mean(m_at_life)),
+        "mean_dm_bh_post": float(np.mean(m_eval - m_at_life)),
         "f_imbh_135": float(np.mean(is_imbh)),
         "f_imbh_300": float(np.mean(is_imbh_300)),
-        "mean_imbh_cond": float(np.mean(m_at_life[is_imbh])) if np.any(is_imbh) else 0.0,
+        "mean_imbh_cond": float(np.mean(m_eval[is_imbh])) if np.any(is_imbh) else 0.0,
         "mean_gain": float(np.mean(mg)),
         "mean_coll": float(np.mean(mc)),
         "mean_wind": float(np.mean(mw)),
@@ -705,6 +810,6 @@ def run_poisson_mc(n_mc, Z_rel, Sigma_h, M_cl=1.5e5, params=None,
         "cons_err_max": cons_err,
     }
     if return_samples:
-        out["samples"] = m_at_life
+        out["samples"] = m_eval
         out["samples_m_he"] = m_he_f
     return out

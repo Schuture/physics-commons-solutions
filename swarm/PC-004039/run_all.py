@@ -36,7 +36,12 @@ from vms_physics import (
     coll_loss_fraction_single,
     vink18_mdot,
 )
-from collision_model import integrate_vms_ode, run_poisson_mc, sample_segregated_secondaries
+from collision_model import (
+    integrate_vms_ode,
+    integrate_vms_with_bh_growth,
+    run_poisson_mc,
+    sample_segregated_secondaries,
+)
 
 Z_GRID_BIFROST = [0.010, 0.018, 0.032, 0.056, 0.100, 0.178, 0.316, 0.562, 1.000]
 
@@ -804,20 +809,128 @@ def run_stage2_fwind_anomaly(bd, params):
     ablation_rows.append({"step": "A7_HD9Z2_prediction_600cliff", "slope": round(s7_2, 4), "inter_log10": round(i7_2, 4),
                           "M_f0125": round(y_hd9z2[0], 1), "M_f1": round(y_hd9z2[3], 1), "M_f8": round(y_hd9z2[-1], 1)})
 
-    # A8: Illustrative delayed mass-delivery test (flat [2.0, 3.15] Myr MS window + 0.35 Myr post-MS)
-    p_del = {"A_seg": 1.75e-3, "alpha_Sigma": 0.0, "alpha_M": 0.0, "t_dec": 1e6, "p_dec": 0.0,
-             "t_seg": 0.05, "t_on": 2.0, "gamma_R": 0.0, "gamma_m": 0.0, "use_seg_gate": False}
-    y_a8_ode = [integrate_vms_ode(0.10, 2.943e5, M_cl=1.5e5, m0=130.0, t_life_myr=3.5, params=p_del,
+    # A8: Globally calibrated Spitzer-delayed-onset check (t_on(Sigma_h) = t_seg(Sigma_h),
+    #     t_dec(Sigma_h) = 0.50*(Sigma_h/3.15e6)^(-0.75), NO ad-hoc Gaussian gate), fitted on the
+    #     exact same 23 Fig. 5 + 6 HD9Z1/Z2 targets and tested on LOZO, 45-cell IM3, 135-cell IM1-3,
+    #     and 225-cell Eq. 9.
+    ds_f5 = get_fig5_dataset(bd)
+    hd9_targets_s2 = [
+        ("HD9Z1", 0.01, 15987.0, 6797.0, 5273.0),
+        ("HD9Z2", 0.10, 19950.0, 4871.0, 2240.0),
+    ]
+
+    def unpack_spitzer_del(x):
+        return {
+            "A_seg": float(10.0 ** x[0]), "alpha_Sigma": float(x[1]), "alpha_M": 0.0,
+            "t_dec": 0.50, "p_dec": 1.1, "t_seg": 0.08, "t_on": 0.0,
+            "gamma_R": 0.0, "gamma_m": 0.0,
+            "use_seg_gate": False, "spitzer_delay": True, "k_on_seg": 1.0,
+            "scale_tdec_seg": True, "t_seg_hd9": 0.09, "t_dec_hd9": 0.50,
+        }
+
+    def res_spitzer_del(x):
+        pd_loc = unpack_spitzer_del(x)
+        rr = []
+        for r in ds_f5:
+            out = integrate_vms_ode(r["Z_rel"], r["Sigma_h"], M_cl=1.5e5, m0=130.0,
+                                    t_life_myr=3.5, params=pd_loc, wind_law="vink18", C_ej=0.3,
+                                    use_seg_gate=False, rtol=1e-7, atol=1e-9)
+            rr.append(np.log10(max(out["m_final"], 10.0)) - np.log10(r["M_obs"]))
+        for _, zv, mg_o, mm_o, mf_o in hd9_targets_s2:
+            out = integrate_vms_ode(zv, 3.15e6, M_cl=2.5e5, m0=130.0,
+                                    t_life_myr=3.8, params=pd_loc, wind_law="vink18", C_ej=0.3,
+                                    use_seg_gate=False, rtol=1e-7, atol=1e-9)
+            rr.extend([
+                1.5 * (np.log10(max(out["m_gain"], 10.0)) - np.log10(mg_o)),
+                1.5 * (np.log10(max(out["m_max"], 10.0)) - np.log10(mm_o)),
+                1.5 * (np.log10(max(out["m_final"], 10.0)) - np.log10(mf_o)),
+            ])
+        return np.asarray(rr)
+
+    sol_sd = least_squares(res_spitzer_del, [-2.88, 1.19], bounds=([-4.5, 0.2], [-0.5, 2.5]),
+                           xtol=1e-6, ftol=1e-6)
+    p_spitzer_del = unpack_spitzer_del(sol_sd.x)
+
+    # Full validation of calibrated Spitzer-delayed model on Fig. 5, LOZO, HD9, IM3, IM1-3, Eq. 9
+    sd_f5_errs = [
+        float(np.log10(integrate_vms_ode(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5, p_spitzer_del,
+                                         wind_law="vink18", C_ej=0.3, use_seg_gate=False)["m_final"] / r["M_obs"]))
+        for r in ds_f5
+    ]
+    sd_lozo_errs = []
+    for z_hold in sorted(set(r["Z_rel"] for r in ds_f5)):
+        tr_sd = [r for r in ds_f5 if abs(r["Z_rel"] - z_hold) > 1e-6]
+        te_sd = [r for r in ds_f5 if abs(r["Z_rel"] - z_hold) <= 1e-6]
+
+        def res_sd_l(xl):
+            pl = unpack_spitzer_del(xl)
+            rr = [np.log10(max(integrate_vms_ode(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5, pl,
+                                                 C_ej=0.3, use_seg_gate=False, rtol=1e-6, atol=1e-8)["m_final"], 10.0))
+                  - np.log10(r["M_obs"]) for r in tr_sd]
+            for _, zv, mg_o, mm_o, mf_o in hd9_targets_s2:
+                if abs(zv - z_hold) > 1e-6:
+                    out = integrate_vms_ode(zv, 3.15e6, 2.5e5, 130.0, 3.8, pl, C_ej=0.3,
+                                            use_seg_gate=False, rtol=1e-6, atol=1e-8)
+                    rr.extend([
+                        1.5 * (np.log10(max(out["m_gain"], 10.0)) - np.log10(mg_o)),
+                        1.5 * (np.log10(max(out["m_max"], 10.0)) - np.log10(mm_o)),
+                        1.5 * (np.log10(max(out["m_final"], 10.0)) - np.log10(mf_o)),
+                    ])
+            return np.asarray(rr)
+
+        sl_sd = least_squares(res_sd_l, sol_sd.x, bounds=([-4.5, 0.2], [-0.5, 2.5]), xtol=1e-5, ftol=1e-5).x
+        pl_sd = unpack_spitzer_del(sl_sd)
+        for r in te_sd:
+            pr_m = integrate_vms_ode(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5, pl_sd,
+                                     C_ej=0.3, use_seg_gate=False)["m_final"]
+            sd_lozo_errs.append(float(np.log10(pr_m / r["M_obs"])))
+
+    sd_cm45 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for cell in bd["fig_4"]["im3_45_cells"]:
+        sh_c, zv_c, ho_c = float(cell["Sigma_h"]), float(cell["Z_rel"]), bool(cell["has_runaway_imbh"])
+        out_c = integrate_vms_ode(zv_c, sh_c, 1.5e5, 130.0, 3.5, p_spitzer_del, C_ej=0.3, use_seg_gate=False)
+        pr_c = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])[0] in ("DC_IMBH", "GR_instab_SMS")
+        sd_cm45["TP" if ho_c and pr_c else "TN" if (not ho_c and not pr_c) else "FP" if (not ho_c and pr_c) else "FN"] += 1
+
+    im13_setups_s2 = [
+        (2.3e4, 123.1, 4.10e3), (2.3e4, 123.1, 8.90e3), (2.3e4, 123.1, 1.91e4), (2.3e4, 123.1, 4.11e4), (2.3e4, 123.1, 8.86e4),
+        (5.9e4, 150.0, 7.50e3), (5.9e4, 150.0, 1.62e4), (5.9e4, 150.0, 3.49e4), (5.9e4, 150.0, 7.52e4), (5.9e4, 150.0, 1.62e5),
+        (1.5e5, 150.0, 1.37e4), (1.5e5, 150.0, 2.94e4), (1.5e5, 150.0, 6.34e4), (1.5e5, 150.0, 1.366e5), (1.5e5, 150.0, 2.943e5),
+    ]
+    sd_cm135 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for mcl_c, m0_c, sh_c in im13_setups_s2:
+        for zv_c in Z_GRID_BIFROST:
+            e9_c = bifrost_piecewise_Mbh(sh_c, zv_c) > 0.0
+            out_c = integrate_vms_ode(zv_c, sh_c, mcl_c, m0_c, 3.5, p_spitzer_del, C_ej=0.3, use_seg_gate=False, rtol=1e-7, atol=1e-9)
+            pr_c = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])[0] in ("DC_IMBH", "GR_instab_SMS")
+            sd_cm135["TP" if e9_c and pr_c else "TN" if (not e9_c and not pr_c) else "FP" if (not e9_c and pr_c) else "FN"] += 1
+
+    sd_cm225 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for sh_c in np.logspace(4.0, 7.0, 25):
+        mcl_c = 2.5e5 if sh_c >= 1e6 else 1.5e5
+        tl_c = 4.0 if sh_c >= 1e6 else 3.5
+        for zv_c in np.logspace(-2.0, 0.0, 9):
+            e9_c = bifrost_piecewise_Mbh(sh_c, zv_c) > 0.0
+            out_c = integrate_vms_ode(zv_c, sh_c, mcl_c, 130.0, tl_c, p_spitzer_del, C_ej=0.3, use_seg_gate=False, rtol=1e-7, atol=1e-9)
+            pr_c = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])[0] in ("DC_IMBH", "GR_instab_SMS")
+            sd_cm225["TP" if e9_c and pr_c else "TN" if (not e9_c and not pr_c) else "FP" if (not e9_c and pr_c) else "FN"] += 1
+
+    sd_hd9 = {}
+    for lbl_h, zv_h in [("HD9Z1", 0.01), ("HD9Z2", 0.10)]:
+        rh = integrate_vms_ode(zv_h, 3.15e6, 2.5e5, 130.0, 3.8, p_spitzer_del, C_ej=0.3, use_seg_gate=False)
+        sd_hd9[lbl_h] = {"m_gain": round(rh["m_gain"], 1), "m_max": round(rh["m_max"], 1), "m_final": round(rh["m_final"], 1)}
+
+    y_a8_ode = [integrate_vms_ode(0.10, 2.943e5, M_cl=1.5e5, m0=130.0, t_life_myr=3.5, params=p_spitzer_del,
                                   wind_law="vink18", f_wind=f, m_boost_min=600.0, C_ej=0.3,
                                   use_seg_gate=False)["m_final"] for f in f_vals]
     s8o, i8o = fit_s(y_a8_ode)
-    ablation_rows.append({"step": "A8_delayed_Fig2_ODE_cliff", "slope": round(s8o, 4), "inter_log10": round(i8o, 4),
+    ablation_rows.append({"step": "A8_cal_spitzer_delayed_ODE_cliff", "slope": round(s8o, 4), "inter_log10": round(i8o, 4),
                           "M_f0125": round(y_a8_ode[0], 1), "M_f1": round(y_a8_ode[3], 1), "M_f8": round(y_a8_ode[-1], 1)})
     y_a8_mean, y_a8_max10, y_a8_p05, y_a8_p95 = [], [], [], []
     for k, f in enumerate(f_vals):
-        r = run_poisson_mc(20000, 0.10, 2.943e5, M_cl=1.5e5, params=p_del,
+        r = run_poisson_mc(20000, 0.10, 2.943e5, M_cl=1.5e5, params=p_spitzer_del,
                            f_wind=float(f), m_boost_min=600.0, C_ej=0.3,
-                           m0_range=(110.0, 150.0), t_life_range=(3.2, 4.0),
+                           m0_range=(110.0, 150.0), t_life_range=(2.5, 4.0),
                            alpha_imf=1.35, m2_min=0.5, m2_max=150.0,
                            p_vms_merger=0.005, dt_myr=0.01, seed=900 + k, use_seg_gate=False)
         y_a8_mean.append(r["mean"])
@@ -826,29 +939,283 @@ def run_stage2_fwind_anomaly(bd, params):
         y_a8_p95.append(r["p95"])
     s8m, i8m = fit_s(y_a8_mean)
     s8x, i8x = fit_s(y_a8_max10)
-    ablation_rows.append({"step": "A8_delayed_Fig2_MC_mean", "slope": round(s8m, 4), "inter_log10": round(i8m, 4),
+    ablation_rows.append({"step": "A8_cal_spitzer_delayed_MC_mean", "slope": round(s8m, 4), "inter_log10": round(i8m, 4),
                           "M_f0125": round(y_a8_mean[0], 1), "M_f1": round(y_a8_mean[3], 1), "M_f8": round(y_a8_mean[-1], 1)})
-    ablation_rows.append({"step": "A8_delayed_Fig2_MC_max10", "slope": round(s8x, 4), "inter_log10": round(i8x, 4),
+    ablation_rows.append({"step": "A8_cal_spitzer_delayed_MC_max10", "slope": round(s8x, 4), "inter_log10": round(i8x, 4),
                           "M_f0125": round(y_a8_max10[0], 1), "M_f1": round(y_a8_max10[3], 1), "M_f8": round(y_a8_max10[-1], 1)})
 
-    y_a8u_mean = []
+    # Diagnostic check: why a globally fitted flat t_on = 2.0 Myr law (even with alpha_Sigma & f_seg)
+    # fails the same calibration and non-detection tests
+    def unpack_flat2(x):
+        return {
+            "A_seg": float(10.0 ** x[0]), "alpha_Sigma": float(x[1]), "alpha_M": 0.0,
+            "t_dec": 1e6, "p_dec": 0.0, "t_seg": 0.05, "t_on": 2.0,
+            "gamma_R": 0.0, "gamma_m": 0.0, "use_seg_gate": True, "t_seg_hd9": 0.09, "t_crit_seg": 2.5,
+        }
+
+    def res_flat2(x):
+        pf = unpack_flat2(x)
+        rr = []
+        for r in ds_f5:
+            out = integrate_vms_ode(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5, pf, C_ej=0.3, rtol=1e-6, atol=1e-8)
+            rr.append(np.log10(max(out["m_final"], 10.0)) - np.log10(r["M_obs"]))
+        for _, zv, mg_o, mm_o, mf_o in hd9_targets_s2:
+            out = integrate_vms_ode(zv, 3.15e6, 2.5e5, 130.0, 3.8, pf, C_ej=0.3, rtol=1e-6, atol=1e-8)
+            rr.extend([
+                1.5 * (np.log10(max(out["m_gain"], 10.0)) - np.log10(mg_o)),
+                1.5 * (np.log10(max(out["m_max"], 10.0)) - np.log10(mm_o)),
+                1.5 * (np.log10(max(out["m_final"], 10.0)) - np.log10(mf_o)),
+            ])
+        return np.asarray(rr)
+
+    sol_f2 = least_squares(res_flat2, [-2.82, 0.82], bounds=([-4.5, 0.1], [-0.5, 2.5]), xtol=1e-5, ftol=1e-5)
+    p_flat2 = unpack_flat2(sol_f2.x)
+    f2_errs = [float(np.log10(integrate_vms_ode(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5, p_flat2, C_ej=0.3)["m_final"] / r["M_obs"])) for r in ds_f5]
+    f2_cm45 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    f2_d3z9 = None
+    for cell in bd["fig_4"]["im3_45_cells"]:
+        sh_c, zv_c, ho_c = float(cell["Sigma_h"]), float(cell["Z_rel"]), bool(cell["has_runaway_imbh"])
+        out_c = integrate_vms_ode(zv_c, sh_c, 1.5e5, 130.0, 3.5, p_flat2, C_ej=0.3)
+        ft_c, _ = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])
+        pr_c = ft_c in ("DC_IMBH", "GR_instab_SMS")
+        f2_cm45["TP" if ho_c and pr_c else "TN" if (not ho_c and not pr_c) else "FP" if (not ho_c and pr_c) else "FN"] += 1
+        if abs(sh_c - 6.34e4) < 1e3 and abs(zv_c - 1.0) < 1e-3:
+            f2_d3z9 = {"m_final": round(out_c["m_final"], 1), "m_he": round(out_c["m_he_final"], 1), "fate": ft_c}
+    f2_hd9 = {}
+    for lbl_h, zv_h in [("HD9Z1", 0.01), ("HD9Z2", 0.10)]:
+        rh = integrate_vms_ode(zv_h, 3.15e6, 2.5e5, 130.0, 3.8, p_flat2, C_ej=0.3)
+        f2_hd9[lbl_h] = {"m_gain": round(rh["m_gain"], 1), "m_max": round(rh["m_max"], 1), "m_final": round(rh["m_final"], 1)}
+    y_f2 = [integrate_vms_ode(0.10, 2.943e5, 1.5e5, 130.0, 3.5, p_flat2, f_wind=f, m_boost_min=600.0, C_ej=0.3)["m_final"] for f in f_vals]
+    s_f2, _ = fit_s(y_f2)
+
+    # A9: Calibrated 3-phase post-collapse wind-free IMBH growth extension (t_life -> 7.5 Myr,
+    #     f_TDE = 0.50 from Rantala+2026 Sec. 2.4 & Fig. 2; zero extra free parameters!)
+    def unpack_p3(x):
+        return {
+            "A_seg": float(10.0 ** x[0]), "alpha_Sigma": float(x[1]), "alpha_M": 0.0,
+            "t_dec": 0.50, "p_dec": 1.1, "t_seg": 0.08, "gamma_R": 0.0, "gamma_m": 0.0,
+            "use_seg_gate": True, "t_seg_hd9": 0.09, "t_crit_seg": 2.5,
+        }
+
+    def res_p3(x):
+        p3 = unpack_p3(x)
+        rr = []
+        for r in ds_f5:
+            out = integrate_vms_with_bh_growth(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5,
+                                               t_end_bh_myr=7.5, f_tde=0.50, params=p3,
+                                               C_ej=0.3, rtol=1e-6, atol=1e-8)
+            m_u = out["m_bh_final"] if out["m_bh_final"] > 0.0 else out["m_final"]
+            rr.append(np.log10(max(m_u, 10.0)) - np.log10(r["M_obs"]))
+        for _, zv, mg_o, mm_o, mf_o in hd9_targets_s2:
+            out = integrate_vms_ode(zv, 3.15e6, 2.5e5, 130.0, 3.8, p3, C_ej=0.3, rtol=1e-6, atol=1e-8)
+            rr.extend([
+                1.5 * (np.log10(max(out["m_gain"], 10.0)) - np.log10(mg_o)),
+                1.5 * (np.log10(max(out["m_max"], 10.0)) - np.log10(mm_o)),
+                1.5 * (np.log10(max(out["m_final"], 10.0)) - np.log10(mf_o)),
+            ])
+        return np.asarray(rr)
+
+    sol_p3 = least_squares(res_p3, [-2.68, 0.99], bounds=([-4.5, 0.3], [-1.0, 1.8]), xtol=1e-6, ftol=1e-6)
+    p_phase3 = unpack_p3(sol_p3.x)
+
+    p3_f5_errs = []
+    for r in ds_f5:
+        out = integrate_vms_with_bh_growth(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5,
+                                           t_end_bh_myr=7.5, f_tde=0.50, params=p_phase3, C_ej=0.3)
+        m_u = out["m_bh_final"] if out["m_bh_final"] > 0.0 else out["m_final"]
+        p3_f5_errs.append(float(np.log10(m_u / r["M_obs"])))
+
+    p3_lozo_errs = []
+    for z_hold in sorted(set(r["Z_rel"] for r in ds_f5)):
+        tr_p3 = [r for r in ds_f5 if abs(r["Z_rel"] - z_hold) > 1e-6]
+        te_p3 = [r for r in ds_f5 if abs(r["Z_rel"] - z_hold) <= 1e-6]
+
+        def res_p3_l(xl):
+            pl = unpack_p3(xl)
+            rr = []
+            for r in tr_p3:
+                out = integrate_vms_with_bh_growth(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5,
+                                                   t_end_bh_myr=7.5, f_tde=0.50, params=pl,
+                                                   C_ej=0.3, rtol=1e-6, atol=1e-8)
+                m_u = out["m_bh_final"] if out["m_bh_final"] > 0.0 else out["m_final"]
+                rr.append(np.log10(max(m_u, 10.0)) - np.log10(r["M_obs"]))
+            for _, zv, mg_o, mm_o, mf_o in hd9_targets_s2:
+                if abs(zv - z_hold) > 1e-6:
+                    out = integrate_vms_ode(zv, 3.15e6, 2.5e5, 130.0, 3.8, pl, C_ej=0.3, rtol=1e-6, atol=1e-8)
+                    rr.extend([
+                        1.5 * (np.log10(max(out["m_gain"], 10.0)) - np.log10(mg_o)),
+                        1.5 * (np.log10(max(out["m_max"], 10.0)) - np.log10(mm_o)),
+                        1.5 * (np.log10(max(out["m_final"], 10.0)) - np.log10(mf_o)),
+                    ])
+            return np.asarray(rr)
+
+        sl_p3 = least_squares(res_p3_l, sol_p3.x, bounds=([-4.5, 0.3], [-1.0, 1.8]), xtol=1e-5, ftol=1e-5).x
+        pl_p3 = unpack_p3(sl_p3)
+        for r in te_p3:
+            out = integrate_vms_with_bh_growth(r["Z_rel"], r["Sigma_h"], 1.5e5, 130.0, 3.5,
+                                               t_end_bh_myr=7.5, f_tde=0.50, params=pl_p3, C_ej=0.3)
+            m_u = out["m_bh_final"] if out["m_bh_final"] > 0.0 else out["m_final"]
+            p3_lozo_errs.append(float(np.log10(m_u / r["M_obs"])))
+
+    p3_cm45 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for cell in bd["fig_4"]["im3_45_cells"]:
+        sh_c, zv_c, ho_c = float(cell["Sigma_h"]), float(cell["Z_rel"]), bool(cell["has_runaway_imbh"])
+        out_c = integrate_vms_with_bh_growth(zv_c, sh_c, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50, params=p_phase3, C_ej=0.3)
+        pr_c = out_c["fate_collapse"] in ("DC_IMBH", "GR_instab_SMS")
+        p3_cm45["TP" if ho_c and pr_c else "TN" if (not ho_c and not pr_c) else "FP" if (not ho_c and pr_c) else "FN"] += 1
+
+    p3_cm135 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for mcl_c, m0_c, sh_c in im13_setups_s2:
+        for zv_c in Z_GRID_BIFROST:
+            e9_c = bifrost_piecewise_Mbh(sh_c, zv_c) > 0.0
+            out_c = integrate_vms_ode(zv_c, sh_c, mcl_c, m0_c, 3.5, p_phase3, C_ej=0.3, rtol=1e-7, atol=1e-9)
+            pr_c = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])[0] in ("DC_IMBH", "GR_instab_SMS")
+            p3_cm135["TP" if e9_c and pr_c else "TN" if (not e9_c and not pr_c) else "FP" if (not e9_c and pr_c) else "FN"] += 1
+
+    p3_cm225 = {"TP": 0, "TN": 0, "FP": 0, "FN": 0}
+    for sh_c in np.logspace(4.0, 7.0, 25):
+        mcl_c = 2.5e5 if sh_c >= 1e6 else 1.5e5
+        tl_c = 4.0 if sh_c >= 1e6 else 3.5
+        for zv_c in np.logspace(-2.0, 0.0, 9):
+            e9_c = bifrost_piecewise_Mbh(sh_c, zv_c) > 0.0
+            out_c = integrate_vms_ode(zv_c, sh_c, mcl_c, 130.0, tl_c, p_phase3, C_ej=0.3, rtol=1e-7, atol=1e-9)
+            pr_c = classify_remnant_fate(out_c["m_final"], zv_c, m_he=out_c["m_he_final"])[0] in ("DC_IMBH", "GR_instab_SMS")
+            p3_cm225["TP" if e9_c and pr_c else "TN" if (not e9_c and not pr_c) else "FP" if (not e9_c and pr_c) else "FN"] += 1
+
+    p3_hd9 = {}
+    for lbl_h, zv_h in [("HD9Z1", 0.01), ("HD9Z2", 0.10)]:
+        rh = integrate_vms_ode(zv_h, 3.15e6, 2.5e5, 130.0, 3.8, p_phase3, C_ej=0.3)
+        p3_hd9[lbl_h] = {"m_gain": round(rh["m_gain"], 1), "m_max": round(rh["m_max"], 1), "m_final": round(rh["m_final"], 1)}
+
+    y_a9_res = [integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50,
+                                             params=p_phase3, f_wind=f, m_boost_min=600.0, C_ej=0.3) for f in f_vals]
+    y_a9_ode = [r["m_bh_final"] for r in y_a9_res]
+    s9o, i9o = fit_s(y_a9_ode)
+    ablation_rows.append({"step": "A9_cal_phase3_BH_7p5Myr_ODE", "slope": round(s9o, 4), "inter_log10": round(i9o, 4),
+                          "M_f0125": round(y_a9_ode[0], 1), "M_f1": round(y_a9_ode[3], 1), "M_f8": round(y_a9_ode[-1], 1)})
+    curves["A9_phase3_BH_ODE"] = y_a9_ode
+
+    y_a9_mean, y_a9_max10, y_a9_p05, y_a9_p95 = [], [], [], []
+    a9_mc_cons_max = 0.0
     for k, f in enumerate(f_vals):
-        ru = run_poisson_mc(20000, 0.10, 2.943e5, M_cl=1.5e5, params=p_del,
+        r9 = run_poisson_mc(20000, 0.10, 2.943e5, M_cl=1.5e5, params=p_phase3,
                             f_wind=float(f), m_boost_min=600.0, C_ej=0.3,
                             m0_range=(110.0, 150.0), t_life_range=(2.5, 4.0),
                             alpha_imf=1.35, m2_min=0.5, m2_max=150.0,
-                            p_vms_merger=0.005, dt_myr=0.01, seed=950 + k, use_seg_gate=False)
-        y_a8u_mean.append(ru["mean"])
-    s8um, i8um = fit_s(y_a8u_mean)
-    ablation_rows.append({"step": "A8_delayed_Fig2_MC_t25_40_mean", "slope": round(s8um, 4), "inter_log10": round(i8um, 4),
-                          "M_f0125": round(y_a8u_mean[0], 1), "M_f1": round(y_a8u_mean[3], 1), "M_f8": round(y_a8u_mean[-1], 1)})
+                            p_vms_merger=0.005, dt_myr=0.01, seed=950 + k,
+                            t_end_bh_myr=7.5, f_tde=0.50)
+        y_a9_mean.append(r9["mean"])
+        y_a9_max10.append(r9["max_10"])
+        y_a9_p05.append(r9["p05"])
+        y_a9_p95.append(r9["p95"])
+        a9_mc_cons_max = max(a9_mc_cons_max, float(r9["cons_err_max"]))
+    s9m, i9m = fit_s(y_a9_mean)
+    s9x, i9x = fit_s(y_a9_max10)
+    ablation_rows.append({"step": "A9_cal_phase3_BH_7p5Myr_MC_mean", "slope": round(s9m, 4), "inter_log10": round(i9m, 4),
+                          "M_f0125": round(y_a9_mean[0], 1), "M_f1": round(y_a9_mean[3], 1), "M_f8": round(y_a9_mean[-1], 1)})
+    ablation_rows.append({"step": "A9_cal_phase3_BH_7p5Myr_MC_max10", "slope": round(s9x, 4), "inter_log10": round(i9x, 4),
+                          "M_f0125": round(y_a9_max10[0], 1), "M_f1": round(y_a9_max10[3], 1), "M_f8": round(y_a9_max10[-1], 1)})
+
+    # f_TDE and beta_bh (TDE gravitational-focusing) sensitivity at I3D5Z5
+    y_a9_ftde01 = [integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.10,
+                                                params=p_phase3, f_wind=f, m_boost_min=600.0, C_ej=0.3)["m_bh_final"] for f in f_vals]
+    s9_ftde01, _ = fit_s(y_a9_ftde01)
+    y_a9_b033 = [integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50,
+                                              beta_bh=1.0 / 3.0, params=p_phase3, f_wind=f, m_boost_min=600.0, C_ej=0.3)["m_bh_final"] for f in f_vals]
+    s9_b033, _ = fit_s(y_a9_b033)
+    y_a9_b050 = [integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50,
+                                              beta_bh=0.5, params=p_phase3, f_wind=f, m_boost_min=600.0, C_ej=0.3)["m_bh_final"] for f in f_vals]
+    s9_b050, _ = fit_s(y_a9_b050)
+
+    # A9 IM3D5Z1-Z9 birth vs t=7.5 Myr check, m0=80-150 robustness, and rtol=1e-7 convergence
+    p3_d5_errs = []
+    p3_d5z9 = {}
+    for zv_5, m_o5 in bd["fig_5"]["curves"]["Sigma_2.94e5"]:
+        r5 = integrate_vms_with_bh_growth(zv_5, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50, params=p_phase3, C_ej=0.3)
+        p3_d5_errs.append(abs(float(np.log10(r5["m_bh_final"] / m_o5))))
+        if abs(zv_5 - 1.0) < 1e-3:
+            p3_d5z9 = {"m_birth": round(r5["m_bh_birth"], 1), "dm_bh_post": round(r5["dm_bh_post"], 1),
+                       "m_7p5": round(r5["m_bh_final"], 1), "m_obs": round(m_o5, 1)}
+    p3_m0_acc = {}
+    for m0_chk in [80.0, 100.0, 130.0, 150.0]:
+        hits = 0
+        for cell in bd["fig_4"]["im3_45_cells"]:
+            sh_c, zv_c, ho_c = float(cell["Sigma_h"]), float(cell["Z_rel"]), bool(cell["has_runaway_imbh"])
+            r_c = integrate_vms_with_bh_growth(zv_c, sh_c, 1.5e5, m0_chk, 3.5, t_end_bh_myr=7.5, f_tde=0.50, params=p_phase3, C_ej=0.3, rtol=1e-7, atol=1e-9)
+            if (r_c["fate_collapse"] in ("DC_IMBH", "GR_instab_SMS")) == ho_c:
+                hits += 1
+        p3_m0_acc[str(int(m0_chk))] = hits
+    p3_tol_rel = {}
+    for ft_chk, lbl_t in [(1.0, "f1"), (8.0, "f8")]:
+        m_ref_t = integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50,
+                                               params=p_phase3, f_wind=ft_chk, m_boost_min=600.0, C_ej=0.3, rtol=1e-11, atol=1e-13)["m_bh_final"]
+        m_7_t = integrate_vms_with_bh_growth(0.10, 2.943e5, 1.5e5, 130.0, 3.5, t_end_bh_myr=7.5, f_tde=0.50,
+                                             params=p_phase3, f_wind=ft_chk, m_boost_min=600.0, C_ej=0.3, rtol=1e-7, atol=1e-9)["m_bh_final"]
+        p3_tol_rel[lbl_t] = float(abs(m_7_t - m_ref_t) / m_ref_t)
+
+    delayed_checks = {
+        "spitzer_delayed_calibrated": {
+            "params": p_spitzer_del,
+            "t_on_I3D5_Myr": round(0.09 * (2.943e5 / 3.15e6) ** (-0.75), 3),
+            "t_on_I3D3_Myr": round(0.09 * (6.34e4 / 3.15e6) ** (-0.75), 3),
+            "fig5_rmse_dex": round(float(np.sqrt(np.mean(np.asarray(sd_f5_errs) ** 2))), 4),
+            "fig5_max_dex": round(float(np.max(np.abs(sd_f5_errs))), 4),
+            "lozo_rmse_dex": round(float(np.sqrt(np.mean(np.asarray(sd_lozo_errs) ** 2))), 4),
+            "lozo_max_dex": round(float(np.max(np.abs(sd_lozo_errs))), 4),
+            "hd9": sd_hd9,
+            "im3_45cell": sd_cm45,
+            "im13_135cell_vs_eq9": sd_cm135,
+            "eq9_225cell": sd_cm225,
+            "slope_I3D5Z5_ODE": round(s8o, 4),
+            "slope_I3D5Z5_MC_mean": round(s8m, 4),
+            "slope_I3D5Z5_MC_max10": round(s8x, 4),
+        },
+        "phase3_bh_7p5Myr_calibrated": {
+            "params": p_phase3,
+            "t_end_bh_Myr": 7.5,
+            "f_tde": 0.50,
+            "fig5_rmse_dex": round(float(np.sqrt(np.mean(np.asarray(p3_f5_errs) ** 2))), 4),
+            "fig5_max_dex": round(float(np.max(np.abs(p3_f5_errs))), 4),
+            "lozo_rmse_dex": round(float(np.sqrt(np.mean(np.asarray(p3_lozo_errs) ** 2))), 4),
+            "lozo_max_dex": round(float(np.max(np.abs(p3_lozo_errs))), 4),
+            "hd9": p3_hd9,
+            "im3_45cell": p3_cm45,
+            "im13_135cell_vs_eq9": p3_cm135,
+            "eq9_225cell": p3_cm225,
+            "I3D5Z5_f1_m_birth": round(y_a9_res[3]["m_bh_birth"], 1),
+            "I3D5Z5_f1_dm_bh_post": round(y_a9_res[3]["dm_bh_post"], 1),
+            "I3D5Z5_f1_m_7p5": round(y_a9_ode[3], 1),
+            "I3D5Z5_f8_m_7p5": round(y_a9_ode[-1], 1),
+            "slope_I3D5Z5_ODE": round(s9o, 4),
+            "slope_I3D5Z5_MC_mean": round(s9m, 4),
+            "slope_I3D5Z5_MC_max10": round(s9x, 4),
+            "slope_I3D5Z5_ODE_fTDE010": round(s9_ftde01, 4),
+            "slope_I3D5Z5_ODE_beta033": round(s9_b033, 4),
+            "slope_I3D5Z5_ODE_beta050": round(s9_b050, 4),
+            "IM3D5_Z1_to_Z9_max_err_dex": round(float(max(p3_d5_errs)), 4),
+            "IM3D5Z9_breakdown": p3_d5z9,
+            "im3_m0_80_150_acc_of_45": p3_m0_acc,
+            "ode_tol_1e7_rel_err": p3_tol_rel,
+            "max_cons_err_bh_msun": float(max(r["cons_err_bh_msun"] for r in y_a9_res)),
+            "max_mc_cons_err_msun": a9_mc_cons_max,
+        },
+        "flat_t2p0_global_diagnostic": {
+            "params": p_flat2,
+            "fig5_rmse_dex": round(float(np.sqrt(np.mean(np.asarray(f2_errs) ** 2))), 4),
+            "fig5_max_dex": round(float(np.max(np.abs(f2_errs))), 4),
+            "hd9": f2_hd9,
+            "im3_45cell": f2_cm45,
+            "IM3D3Z9": f2_d3z9,
+            "slope_I3D5Z5_ODE": round(s_f2, 4),
+        },
+    }
 
     eq_diag = []
     for cl, m_typ, z_typ, t_eff in [
-        ("I3D5Z5 (delayed Fig. 2)", 1143.0, 0.10, 1.0),
-        ("I3D5Z5 (early decay)", 1143.0, 0.10, 3.0),
-        ("HD9Z1 (Z=0.01)", 5273.0, 0.01, 2.8),
-        ("HD9Z2 (Z=0.10)", 2240.0, 0.10, 3.0),
+        ("I3D5Z5 (Spitzer delayed, t_on=0.53 Myr)", 1143.0, 0.10, 2.62),
+        ("I3D5Z5 (baseline t_on=0)", 1143.0, 0.10, 3.15),
+        ("HD9Z1 (Z=0.01)", 5273.0, 0.01, 3.45),
+        ("HD9Z2 (Z=0.10)", 2240.0, 0.10, 3.45),
     ]:
         tau_w = m_typ / (float(vink18_mdot(m_typ, z_typ)) * 1e6)
         eq_diag.append({"cluster": cl, "m_typ": m_typ, "Z_rel": z_typ, "t_eff_Myr": t_eff,
@@ -868,7 +1235,9 @@ def run_stage2_fwind_anomaly(bd, params):
             "p05": y_a5_p05, "p95": y_a5_p95,
         },
         "mc_uniform": {"mean": y_a6_mean, "max_10": y_a6_max10},
-        "mc_delayed": {"mean": y_a8_mean, "max_10": y_a8_max10, "p05": y_a8_p05, "p95": y_a8_p95},
+        "mc_spitzer_delayed": {"mean": y_a8_mean, "max_10": y_a8_max10, "p05": y_a8_p05, "p95": y_a8_p95},
+        "mc_phase3_bh": {"mean": y_a9_mean, "max_10": y_a9_max10, "p05": y_a9_p05, "p95": y_a9_p95},
+        "delayed_supply_calibration_checks": delayed_checks,
         "wind_eq_number": eq_diag,
         "hd9_fwind_curves": {"HD9Z1": y_hd9z1, "HD9Z2": y_hd9z2},
     }
@@ -1191,9 +1560,80 @@ def main():
     print("[Stage 2] Decomposing BIFROST Fig. B1 f_wind^-0.12 anomaly (factorial + MC)...", flush=True)
     s2 = run_stage2_fwind_anomaly(bd, p)
     for row in s2["ablation_rows"]:
-        print(f"  -> {row['step']:32s}: slope={row['slope']}, M(f=1)={row['M_f1']}", flush=True)
+        print(f"  -> {row['step']:34s}: slope={row['slope']}, M(f=1)={row['M_f1']}", flush=True)
     save_csv(os.path.join(HERE, "fwind_ablation.csv"), s2["ablation_rows"])
     save_csv(os.path.join(HERE, "mc_fwind_cliff.csv"), s2["mc_cliff"]["rows"])
+    dc_sd = s2["delayed_supply_calibration_checks"]["spitzer_delayed_calibrated"]
+    dc_p3 = s2["delayed_supply_calibration_checks"]["phase3_bh_7p5Myr_calibrated"]
+    dc_f2 = s2["delayed_supply_calibration_checks"]["flat_t2p0_global_diagnostic"]
+    print(f"  -> Calibrated Spitzer-delayed check: LOZO={dc_sd['lozo_rmse_dex']:.4f} (max={dc_sd['lozo_max_dex']:.4f}), IM3={dc_sd['im3_45cell']}, Eq9={dc_sd['eq9_225cell']}, ODE={dc_sd['slope_I3D5Z5_ODE']}, MC={dc_sd['slope_I3D5Z5_MC_mean']}", flush=True)
+    print(f"  -> Calibrated Phase-3 BH (7.5 Myr, f_TDE=0.50): LOZO={dc_p3['lozo_rmse_dex']:.4f} (max={dc_p3['lozo_max_dex']:.4f}), IM3={dc_p3['im3_45cell']}, Eq9={dc_p3['eq9_225cell']}, ODE={dc_p3['slope_I3D5Z5_ODE']}, MC={dc_p3['slope_I3D5Z5_MC_mean']}, f1={dc_p3['I3D5Z5_f1_m_birth']}+{dc_p3['I3D5Z5_f1_dm_bh_post']}={dc_p3['I3D5Z5_f1_m_7p5']}, f8={dc_p3['I3D5Z5_f8_m_7p5']}", flush=True)
+    print(f"  -> Flat t_on=2.0 diagnostic: Fig5={dc_f2['fig5_rmse_dex']:.4f} (max={dc_f2['fig5_max_dex']:.4f}), IM3={dc_f2['im3_45cell']}, IM3D3Z9={dc_f2['IM3D3Z9']}, HD9={dc_f2['hd9']}", flush=True)
+    ab_map_s2 = {r["step"]: r["slope"] for r in s2["ablation_rows"]}
+    f5_base = s1["fits_comparison"][0]
+    hd9_base = s1["hd9_extrapolations"][0]["hd9"]
+    save_csv(os.path.join(HERE, "delayed_supply_validation.csv"), [
+        {
+            "model": "unified_seg_wr_2p_primary",
+            "t_on_I3D5_Myr": 0.0,
+            "fig5_rmse_dex": round(f5_base["rmse_dex"], 4),
+            "fig5_max_dex": round(f5_base["max_dex"], 4),
+            "lozo_rmse_dex": round(s1["lozo_rmse_dex"], 4),
+            "lozo_max_dex": round(max(abs(r["err_dex"]) for r in s1["lozo_rows"]), 4),
+            "IM3_acc_of_45": cm45["TP"] + cm45["TN"],
+            "IM3_TN_of_22": cm45["TN"],
+            "IM13_acc_of_135": cm135["TP"] + cm135["TN"],
+            "HD9Z1_m_final": hd9_base["HD9Z1"]["m_final_pred"],
+            "HD9Z2_m_final": hd9_base["HD9Z2"]["m_final_pred"],
+            "I3D5Z5_slope_ODE": ab_map_s2["A4_plus_600Msun_cliff_ODE"],
+            "I3D5Z5_slope_MC_mean": ab_map_s2["A5_full_MC_cliff_mean"],
+        },
+        {
+            "model": "spitzer_delayed_calibrated",
+            "t_on_I3D5_Myr": dc_sd["t_on_I3D5_Myr"],
+            "fig5_rmse_dex": dc_sd["fig5_rmse_dex"],
+            "fig5_max_dex": dc_sd["fig5_max_dex"],
+            "lozo_rmse_dex": dc_sd["lozo_rmse_dex"],
+            "lozo_max_dex": dc_sd["lozo_max_dex"],
+            "IM3_acc_of_45": dc_sd["im3_45cell"]["TP"] + dc_sd["im3_45cell"]["TN"],
+            "IM3_TN_of_22": dc_sd["im3_45cell"]["TN"],
+            "IM13_acc_of_135": dc_sd["im13_135cell_vs_eq9"]["TP"] + dc_sd["im13_135cell_vs_eq9"]["TN"],
+            "HD9Z1_m_final": dc_sd["hd9"]["HD9Z1"]["m_final"],
+            "HD9Z2_m_final": dc_sd["hd9"]["HD9Z2"]["m_final"],
+            "I3D5Z5_slope_ODE": dc_sd["slope_I3D5Z5_ODE"],
+            "I3D5Z5_slope_MC_mean": dc_sd["slope_I3D5Z5_MC_mean"],
+        },
+        {
+            "model": "phase3_bh_7p5Myr_calibrated",
+            "t_on_I3D5_Myr": 0.0,
+            "fig5_rmse_dex": dc_p3["fig5_rmse_dex"],
+            "fig5_max_dex": dc_p3["fig5_max_dex"],
+            "lozo_rmse_dex": dc_p3["lozo_rmse_dex"],
+            "lozo_max_dex": dc_p3["lozo_max_dex"],
+            "IM3_acc_of_45": dc_p3["im3_45cell"]["TP"] + dc_p3["im3_45cell"]["TN"],
+            "IM3_TN_of_22": dc_p3["im3_45cell"]["TN"],
+            "IM13_acc_of_135": dc_p3["im13_135cell_vs_eq9"]["TP"] + dc_p3["im13_135cell_vs_eq9"]["TN"],
+            "HD9Z1_m_final": dc_p3["hd9"]["HD9Z1"]["m_final"],
+            "HD9Z2_m_final": dc_p3["hd9"]["HD9Z2"]["m_final"],
+            "I3D5Z5_slope_ODE": dc_p3["slope_I3D5Z5_ODE"],
+            "I3D5Z5_slope_MC_mean": dc_p3["slope_I3D5Z5_MC_mean"],
+        },
+        {
+            "model": "flat_t2p0_global_diagnostic",
+            "t_on_I3D5_Myr": 2.0,
+            "fig5_rmse_dex": dc_f2["fig5_rmse_dex"],
+            "fig5_max_dex": dc_f2["fig5_max_dex"],
+            "lozo_rmse_dex": np.nan,
+            "lozo_max_dex": np.nan,
+            "IM3_acc_of_45": dc_f2["im3_45cell"]["TP"] + dc_f2["im3_45cell"]["TN"],
+            "IM3_TN_of_22": dc_f2["im3_45cell"]["TN"],
+            "IM13_acc_of_135": np.nan,
+            "HD9Z1_m_final": dc_f2["hd9"]["HD9Z1"]["m_final"],
+            "HD9Z2_m_final": dc_f2["hd9"]["HD9Z2"]["m_final"],
+            "I3D5Z5_slope_ODE": dc_f2["slope_I3D5Z5_ODE"],
+            "I3D5Z5_slope_MC_mean": np.nan,
+        },
+    ])
 
     print("[Stage 3] Mapping wind-cap thresholds & matched-Z Vergara+2025 re-evaluation...", flush=True)
     s3 = run_stage3_windcap_and_reconcile(bd, p)
