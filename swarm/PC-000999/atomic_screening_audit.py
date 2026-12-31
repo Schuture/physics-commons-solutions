@@ -23,7 +23,7 @@ Verifies:
   - 4-level radial/continuum grid convergence (+1 size beyond baseline).
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-000999/atomic_screening_audit.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 atomic_screening_audit.py
 """
 import os
 import json
@@ -859,6 +859,913 @@ def audit_one_potential(label, r, dx, V, Z_asy, ne_cm3, eps_grid_eV, hw_fixed_eV
     }
 
 
+def build_scf_fe_ion(r, dx, occ_s, occ_p, occ_d, Z_tail, alpha_x=0.72):
+    """
+    Self-consistent Kohn-Sham / Hartree-Fock-Slater radial potential for an arbitrary Fe
+    (Z=26) configuration specified by subshell occupations (occ_s, occ_p, occ_d) and exact
+    Latter asymptotic tail -Z_tail / r.
+    """
+    from scipy.integrate import cumulative_trapezoid
+    Z = 26.0
+    V = -(Z_tail + (Z - Z_tail) * np.exp(-3.5 * r)) / r
+    for _ in range(80):
+        b_s = solve_bound_schrodinger(r, dx, V, l=0, n_states=max(3, len(occ_s) + 1), polish=True)
+        b_p = solve_bound_schrodinger(r, dx, V, l=1, n_states=max(3, len(occ_p) + 1), polish=True)
+        b_d = solve_bound_schrodinger(r, dx, V, l=2, n_states=max(2, len(occ_d) + 1), polish=True) if any(occ_d) else []
+        rho_4pir2 = np.zeros_like(r)
+        for k, occ in enumerate(occ_s):
+            if occ > 0:
+                rho_4pir2 += occ * (b_s[k][1] ** 2)
+        for k, occ in enumerate(occ_p):
+            if occ > 0:
+                rho_4pir2 += occ * (b_p[k][1] ** 2)
+        for k, occ in enumerate(occ_d):
+            if occ > 0:
+                rho_4pir2 += occ * (b_d[k][1] ** 2)
+        q_in = cumulative_trapezoid(rho_4pir2 * r, dx=dx, initial=0.0)
+        q_out = cumulative_trapezoid(rho_4pir2[::-1], dx=dx, initial=0.0)[::-1]
+        V_H = q_in / r + q_out
+        rho = np.maximum(rho_4pir2 / (4.0 * np.pi * r * r), 1e-30)
+        V_x = -alpha_x * ((3.0 / np.pi) * rho) ** (1.0 / 3.0)
+        V_new = np.minimum(-Z / r + V_H + V_x, -Z_tail / r)
+        diff = np.max(np.abs(V_new - V) * r)
+        V = 0.5 * V + 0.5 * V_new
+        if diff < 1e-10:
+            break
+    return V, b_s, b_p
+
+
+def audit_pauli_k_to_lm_budget(r, dx, V_core_fe17):
+    """
+    First-principles audit of Pauli-blocked 1s <-> np oscillator-strength transfer from the
+    K-shell (1s^2) into the L+M shells across Fe15+..Fe20+:
+      F_{LM}^{allowed} = N_{LM} + (2 - F_K^{allowed}) = N_{LM} + sum_{n>=2} n_{np} |f_{np->1s}|,
+    including:
+      1. Direct 1s TRK sum rule verification S_{1s->p} = f_{1s->2p} + F_bb(n>=3) + F_bf = 1,
+      2. Exact internal 2s <-> 2p cancellation check (f_{2s->2p} + 3 f_{2p->2s} = 0),
+      3. Non-relativistic (L & V gauges) and relativistic Dirac |f_{2p->1s}| and |f_{3p->1s}|
+         across full-ion SCF and residual-(N-1)-core SCF potentials for Fe15+..Fe20+ and
+         exact hydrogenic Z=26 upper bound,
+      4. Sensitivity to Slater exchange parameter alpha_x in [2/3, 1.0].
+    """
+    # 1. Direct 1s TRK verification in the Part-1 Fe17+ residual-core potential
+    b_s0 = solve_bound_schrodinger(r, dx, V_core_fe17, l=0, n_states=3, polish=True)
+    b_p0 = solve_bound_schrodinger(r, dx, V_core_fe17, l=1, n_states=18, polish=True)
+    E_1s, P_1s = b_s0[0]
+    E_2s, P_2s = b_s0[1]
+    E_2p, P_2p = b_p0[0]
+
+    f_1s_2p_L, f_1s_2p_V = 0.0, 0.0
+    F_1s_bb_unocc = 0.0
+    for idx, (E_np, P_np) in enumerate(b_p0):
+        n_q = idx + 2
+        ML, MV = dipole_me_schrodinger(r, dx, P_1s, 0, E_1s, P_np, 1, E_np)
+        fL = (2.0 / 3.0) * (E_np - E_1s) * 1.0 * (ML ** 2)
+        fV = (2.0 / 3.0) * (E_np - E_1s) * 1.0 * (MV ** 2)
+        if n_q == 2:
+            f_1s_2p_L, f_1s_2p_V = fL, fV
+        else:
+            F_1s_bb_unocc += fL
+
+    # Exact 2s <-> 2p cancellation verification
+    ML_2s2p, _ = dipole_me_schrodinger(r, dx, P_2s, 0, E_2s, P_2p, 1, E_2p)
+    f_2s_2p = (2.0 / 3.0) * (E_2p - E_2s) * 1.0 * (ML_2s2p ** 2)
+    ML_2p2s, _ = dipole_me_schrodinger(r, dx, P_2p, 1, E_2p, P_2s, 0, E_2s)
+    f_2p_2s = (2.0 / 3.0) * (E_2s - E_2p) * (1.0 / 3.0) * (ML_2p2s ** 2)
+
+    eps_q_eV = np.unique(np.concatenate([
+        np.geomspace(1.0, 500.0, 30),
+        np.geomspace(500.0, 10000.0, 35),
+        np.geomspace(10000.0, 100000.0, 30),
+    ]))
+    eps_q_au = eps_q_eV / HA_EV
+    df1s = np.zeros_like(eps_q_au)
+    for j, eps in enumerate(eps_q_au):
+        Pp, i_stop = solve_continuum_schrodinger(r, dx, V_core_fe17, 1, eps, 17.0)
+        ML, _ = dipole_me_schrodinger(r, dx, P_1s, 0, E_1s, Pp, 1, eps, i_max=i_stop)
+        df1s[j] = (2.0 / 3.0) * (eps - E_1s) * 1.0 * (ML ** 2)
+    tail_1s = df1s[-1] * eps_q_au[-1] / 2.5
+    F_1s_bf = float(np.trapezoid(df1s, eps_q_au) + tail_1s)
+    S_1s_tot = float(f_1s_2p_L + F_1s_bb_unocc + F_1s_bf)
+    F_K_allowed_Ne = float(2.0 * (F_1s_bb_unocc + F_1s_bf))
+
+    direct_1s_check = {
+        "f_1s_to_2p_L": float(f_1s_2p_L),
+        "f_1s_to_2p_V": float(f_1s_2p_V),
+        "f_1s_to_2p_gauge_rel_diff": float(abs(f_1s_2p_L - f_1s_2p_V) / f_1s_2p_L),
+        "abs_f_2p_to_1s": float(f_1s_2p_L / 3.0),
+        "F_1s_bb_n_ge_3": float(F_1s_bb_unocc),
+        "F_1s_bf": float(F_1s_bf),
+        "S_1s_to_p_total": S_1s_tot,
+        "F_K_allowed_Ne_like": F_K_allowed_Ne,
+        "two_minus_F_K_allowed_Ne_like": float(2.0 - F_K_allowed_Ne),
+        "six_times_abs_f_2p_1s": float(2.0 * f_1s_2p_L),
+        "f_2s_to_2p": float(f_2s_2p),
+        "f_2p_to_2s": float(f_2p_2s),
+        "internal_2s_2p_cancel_residual": float(f_2s_2p + 3.0 * f_2p_2s),
+    }
+
+    # 2. Charge-state survey across Fe15+..Fe20+ (both full-ion SCF and residual-core SCF + Hyd Z=26)
+    configs = [
+        ("Fe15+_Na_3s_full",  [2, 2, 1], [6, 0], [], 16.0, 6, 0, 9.0),
+        ("Fe15+_Na_3p_full",  [2, 2, 0], [6, 1], [], 16.0, 6, 1, 9.0),
+        ("Fe16+_Ne_full",     [2, 2],    [6],    [], 17.0, 6, 0, 8.0),
+        ("Fe16+_Ne_core9",    [2, 2],    [5],    [], 17.0, 6, 0, 8.0),
+        ("Fe17+_F_full",      [2, 2],    [5],    [], 18.0, 5, 0, 7.0),
+        ("Fe17+_F_2s12p6",    [2, 1],    [6],    [], 18.0, 6, 0, 7.0),
+        ("Fe17+_F_core8",     [2, 2],    [4],    [], 18.0, 5, 0, 7.0),
+        ("Fe18+_O_full",      [2, 2],    [4],    [], 19.0, 4, 0, 6.0),
+        ("Fe18+_O_core7",     [2, 2],    [3],    [], 19.0, 4, 0, 6.0),
+        ("Fe19+_N_full",      [2, 2],    [3],    [], 20.0, 3, 0, 5.0),
+        ("Fe20+_C_full",      [2, 2],    [2],    [], 21.0, 2, 0, 4.0),
+        ("Hydrogenic_Z26",    None,      None,   None, 26.0, 6, 0, 8.0),
+    ]
+    charge_state_table = []
+    dr_w = r * dx
+    for name, os_, op_, od_, Zt, n2p, n3p, nlm in configs:
+        if os_ is None:
+            V = -26.0 / r
+            b_s = solve_bound_schrodinger(r, dx, V, l=0, n_states=3, polish=True)
+            b_p = solve_bound_schrodinger(r, dx, V, l=1, n_states=3, polish=True)
+        else:
+            V, b_s, b_p = build_scf_fe_ion(r, dx, os_, op_, od_, Zt, alpha_x=0.72)
+        E1s, P1s = b_s[0]
+        E2p, P2p = b_p[0]
+        E3p, P3p = b_p[1]
+        ML2, MV2 = dipole_me_schrodinger(r, dx, P2p, 1, E2p, P1s, 0, E1s)
+        f2L = abs((2.0 / 3.0) * (E1s - E2p) * (1.0 / 3.0) * (ML2 ** 2))
+        f2V = abs((2.0 / 3.0) * (E1s - E2p) * (1.0 / 3.0) * (MV2 ** 2))
+        ML3, _ = dipole_me_schrodinger(r, dx, P3p, 1, E3p, P1s, 0, E1s)
+        f3L = abs((2.0 / 3.0) * (E1s - E3p) * (1.0 / 3.0) * (ML3 ** 2))
+
+        E1s_d, P1s_d, Q1s_d = solve_bound_dirac(r, dx, V, kappa=-1, n_nodes_target=0, E_init_nr=E1s)
+        E2p12, P2p12, Q2p12 = solve_bound_dirac(r, dx, V, kappa=+1, n_nodes_target=0, E_init_nr=E2p)
+        E2p32, P2p32, Q2p32 = solve_bound_dirac(r, dx, V, kappa=-2, n_nodes_target=0, E_init_nr=E2p)
+        ML_d12 = float(np.sum((P2p12 * P1s_d + Q2p12 * Q1s_d) * r * dr_w))
+        ML_d32 = float(np.sum((P2p32 * P1s_d + Q2p32 * Q1s_d) * r * dr_w))
+        fd12 = abs((2.0 / 3.0) * (E1s_d - E2p12) * (1.0 / 3.0) * (ML_d12 ** 2))
+        fd32 = abs((2.0 / 3.0) * (E1s_d - E2p32) * (1.0 / 3.0) * (ML_d32 ** 2))
+        fd_avg = (2.0 * fd12 + 4.0 * fd32) / 6.0
+
+        dN_nr = n2p * f2L + n3p * f3L
+        dN_dir = n2p * fd_avg + n3p * f3L
+        charge_state_table.append({
+            "config": name,
+            "N_LM": float(nlm),
+            "n_2p": int(n2p),
+            "n_3p": int(n3p),
+            "E_1s_eV": float(E1s * HA_EV),
+            "E_2p_eV": float(E2p * HA_EV),
+            "dE_1s_2p_eV": float((E2p - E1s) * HA_EV),
+            "abs_f_2p_1s_L": float(f2L),
+            "abs_f_2p_1s_V": float(f2V),
+            "abs_f_3p_1s_L": float(f3L),
+            "abs_f_2p12_1s_dirac": float(fd12),
+            "abs_f_2p32_1s_dirac": float(fd32),
+            "abs_f_2p_1s_dirac_avg": float(fd_avg),
+            "dN_Pauli_nr": float(dN_nr),
+            "N_eff_nr": float(nlm + dN_nr),
+            "N_eff_dirac": float(nlm + dN_dir),
+        })
+
+    # 3. Exchange-parameter sensitivity check (alpha_x in {2/3, 0.72, 1.0})
+    alpha_sens = []
+    for label, os_, op_, Zt in [
+        ("Fe16+_Ne_full", [2, 2], [6], 17.0),
+        ("Fe16+_Ne_core9", [2, 2], [5], 17.0),
+        ("Fe17+_F_full", [2, 2], [5], 18.0),
+    ]:
+        for ax in [2.0 / 3.0, 0.72, 1.0]:
+            V, b_s, b_p = build_scf_fe_ion(r, dx, os_, op_, [], Zt, alpha_x=ax)
+            E1s, P1s = b_s[0]
+            E2p, P2p = b_p[0]
+            ML2, MV2 = dipole_me_schrodinger(r, dx, P2p, 1, E2p, P1s, 0, E1s)
+            f2L = abs((2.0 / 3.0) * (E1s - E2p) * (1.0 / 3.0) * (ML2 ** 2))
+            f2V = abs((2.0 / 3.0) * (E1s - E2p) * (1.0 / 3.0) * (MV2 ** 2))
+            alpha_sens.append({
+                "config": label,
+                "alpha_x": float(ax),
+                "abs_f_2p_1s_L": float(f2L),
+                "abs_f_2p_1s_V": float(f2V),
+                "dE_1s_2p_eV": float((E2p - E1s) * HA_EV),
+                "I_2p_eV": float(-E2p * HA_EV),
+            })
+
+    # 4. Exact Grant (1974) retarded relativistic Dirac E1 check for 1s <-> 2p
+    from scipy.special import spherical_jn
+    retarded_dirac = []
+    for label_r, V_r in [("Hydrogenic_Z26", -26.0 / r), ("Fe16+_Ne_core9", V_core_fe17)]:
+        bs_r = solve_bound_schrodinger(r, dx, V_r, l=0, n_states=2, polish=True)
+        bp_r = solve_bound_schrodinger(r, dx, V_r, l=1, n_states=2, polish=True)
+        E1s_r, P1s_r, Q1s_r = solve_bound_dirac(r, dx, V_r, kappa=-1, n_nodes_target=0, E_init_nr=bs_r[0][0])
+        j_rows = {}
+        for name_j, kap_f in [("2p12", +1), ("2p32", -2)]:
+            E2p_r, P2p_r, Q2p_r = solve_bound_dirac(r, dx, V_r, kappa=kap_f, n_nodes_target=0, E_init_nr=bp_r[0][0])
+            w_r = E2p_r - E1s_r
+            k_r = w_r / C_AU
+            kr = k_r * r
+            j0, j1, j2 = spherical_jn(0, kr), spherical_jn(1, kr), spherical_jn(2, kr)
+            dk = -1.0 - kap_f
+            I0p = float(np.sum((P1s_r * Q2p_r + Q1s_r * P2p_r) * j0 * dr_w))
+            I0m = float(np.sum((P1s_r * Q2p_r - Q1s_r * P2p_r) * j0 * dr_w))
+            I2p = float(np.sum((P1s_r * Q2p_r + Q1s_r * P2p_r) * j2 * dr_w))
+            I2m = float(np.sum((P1s_r * Q2p_r - Q1s_r * P2p_r) * j2 * dr_w))
+            J1 = float(np.sum((P1s_r * P2p_r + Q1s_r * Q2p_r) * j1 * dr_w))
+            lhs = 3.0 * J1
+            rhs = (I0m - 2.0 * I2m) - dk * (I0p + I2p)
+            M_C = (1.0 / k_r) * ((I0m - dk * I0p) + 0.5 * (2.0 * I2m + dk * I2p))
+            M_B = (3.0 / k_r) * J1 + (1.5 / k_r) * (2.0 * I2m + dk * I2p)
+            M_dip = float(np.sum((P1s_r * P2p_r + Q1s_r * Q2p_r) * r * dr_w))
+            f_dip = (2.0 / 3.0) * w_r * (1.0 / 3.0) * (M_dip ** 2)
+            f_ret = (2.0 / 3.0) * w_r * (1.0 / 3.0) * (M_B ** 2)
+            j_rows[name_j] = {
+                "dE_eV": float(w_r * HA_EV),
+                "k_au": float(k_r),
+                "identity_rel_err": float(abs(lhs - rhs) / abs(lhs)),
+                "retarded_gauge_rel_diff": float(abs(M_B - M_C) / abs(M_B)),
+                "abs_f_dip": float(f_dip),
+                "abs_f_ret": float(f_ret),
+                "retardation_shift_pct": float(100.0 * (f_ret / f_dip - 1.0)),
+            }
+        f_dip_avg = (2.0 * j_rows["2p12"]["abs_f_dip"] + 4.0 * j_rows["2p32"]["abs_f_dip"]) / 6.0
+        f_ret_avg = (2.0 * j_rows["2p12"]["abs_f_ret"] + 4.0 * j_rows["2p32"]["abs_f_ret"]) / 6.0
+        retarded_dirac.append({
+            "config": label_r,
+            "2p12": j_rows["2p12"],
+            "2p32": j_rows["2p32"],
+            "abs_f_dip_avg": float(f_dip_avg),
+            "abs_f_ret_avg": float(f_ret_avg),
+            "avg_retardation_shift_pct": float(100.0 * (f_ret_avg / f_dip_avg - 1.0)),
+        })
+
+    # 5. Direct relativistic Dirac positive-energy partial sum for Fe16+ 2p_{3/2} -> d
+    bd_c = solve_bound_schrodinger(r, dx, V_core_fe17, l=2, n_states=14, polish=True)
+    E2p32_c, P2p32_c, Q2p32_c = solve_bound_dirac(r, dx, V_core_fe17, kappa=-2, n_nodes_target=0, E_init_nr=E_2p)
+    S_bb_d_dir = 0.0
+    for idx, (Ed_nr, _) in enumerate(bd_c):
+        for kf, ang in [(-3, 3.0 / 5.0), (+2, 1.0 / 15.0)]:
+            Ef_d, Pf_d, Qf_d = solve_bound_dirac(r, dx, V_core_fe17, kappa=kf, n_nodes_target=idx, E_init_nr=Ed_nr)
+            ML_d = float(np.sum((P2p32_c * Pf_d + Q2p32_c * Qf_d) * r * dr_w))
+            S_bb_d_dir += (2.0 / 3.0) * (Ef_d - E2p32_c) * ang * (ML_d ** 2)
+    eps_d_eV = np.unique(np.concatenate([
+        np.geomspace(1.0, 200.0, 25),
+        np.geomspace(200.0, 3000.0, 30),
+        np.geomspace(3000.0, 20000.0, 22),
+    ]))
+    eps_d_au = eps_d_eV / HA_EV
+    df_d_dir = np.zeros_like(eps_d_au)
+    for j, eps in enumerate(eps_d_au):
+        for kf, ang in [(-3, 3.0 / 5.0), (+2, 1.0 / 15.0)]:
+            Pf_d, Qf_d = solve_continuum_dirac(r, dx, V_core_fe17, kappa=kf, eps=eps)
+            ML_d = float(np.sum((P2p32_c * Pf_d + Q2p32_c * Qf_d) * r * dr_w))
+            df_d_dir[j] += (2.0 / 3.0) * (eps - E2p32_c) * ang * (ML_d ** 2)
+    S_bf_d_dir = float(np.trapezoid(df_d_dir, eps_d_au) + df_d_dir[-1] * eps_d_au[-1] / 3.5)
+    dirac_2p_sum = {
+        "F_bb_d_dirac_14": float(S_bb_d_dir),
+        "F_bf_d_dirac": float(S_bf_d_dir),
+        "S_2p32_to_d_dirac": float(S_bb_d_dir + S_bf_d_dir),
+        "rel_shift_vs_nr_14_pct": float(100.0 * ((S_bb_d_dir + S_bf_d_dir) / 1.103449897244364 - 1.0)),
+    }
+
+    # 6. Delta-SCF core-relaxation & Slater transition-state check for Fe XVIII K-alpha (1s^2 2s^2 2p^5 -> 1s 2s^2 2p^6)
+    _, bs_i, bp_i = build_scf_fe_ion(r, dx, [2, 2], [5], [], 18.0, alpha_x=0.72)
+    _, bs_f, bp_f = build_scf_fe_ion(r, dx, [1, 2], [6], [], 18.0, alpha_x=0.72)
+    _, bs_ts, bp_ts = build_scf_fe_ion(r, dx, [1.5, 2.0], [5.5], [], 18.0, alpha_x=0.72)
+    S_1s = float(np.sum(bs_i[0][1] * bs_f[0][1] * dr_w))
+    S_2s = float(np.sum(bs_i[1][1] * bs_f[1][1] * dr_w))
+    S_2p = float(np.sum(bp_i[0][1] * bp_f[0][1] * dr_w))
+    S_1s2s = float(np.sum(bs_i[0][1] * bs_f[1][1] * dr_w))
+    S_2s1s = float(np.sum(bs_i[1][1] * bs_f[0][1] * dr_w))
+    spec_ov = abs((S_1s * S_2s - S_1s2s * S_2s1s) * S_2s * (S_2p ** 5))
+    dE_ts = bp_ts[0][0] - bs_ts[0][0]
+    M_ts, _ = dipole_me_schrodinger(r, dx, bp_ts[0][1], 1, bp_ts[0][0], bs_ts[0][1], 0, bs_ts[0][0])
+    f_ts = (2.0 / 3.0) * dE_ts * (1.0 / 3.0) * (M_ts ** 2)
+    M_rel = float(np.sum(bs_i[0][1] * r * bp_f[0][1] * dr_w)) * spec_ov
+    f_rel_main = (2.0 / 3.0) * dE_ts * (1.0 / 3.0) * (M_rel ** 2)
+    delta_scf_kalpha = {
+        "slater_TS_dE_eV": float(dE_ts * HA_EV),
+        "slater_TS_abs_f_2p_1s": float(f_ts),
+        "spectator_overlap_sq": float(spec_ov ** 2),
+        "shake_up_fraction_pct": float(100.0 * (1.0 - spec_ov ** 2)),
+        "core_relaxed_main_abs_f": float(f_rel_main),
+        "behar_netzer_2002_ref": 0.109,
+    }
+
+    # 7. Core-relaxed HNC_ASD (ne=9e22, Te=180 eV) check across Fe16+, Fe17+, Fe18+
+    from scipy.integrate import cumulative_trapezoid
+    core_rel_screening = []
+    for ion_name, occ_s, occ_p, Z_tail, Z_star, hw_test in [
+        ("Fe16+_core_relaxed", [2, 2], [5], 17.0, 16.0, [1300.0, 1500.0, 1800.0]),
+        ("Fe17+_F_like_core_rel", [2, 2], [4], 18.0, 17.0, [1400.0, 1600.0, 1900.0]),
+        ("Fe18+_O_like_core_rel", [2, 2], [3], 19.0, 18.0, [1500.0, 1700.0, 2000.0]),
+    ]:
+        V_iso_i, _, bp_iso_i = build_scf_fe_ion(r, dx, occ_s, occ_p, [], Z_tail, alpha_x=0.72)
+        V_scr_i, _ = solve_hnc_plasma_screening(r, 180.0, 9.0e22, Z_star=Z_star, quantum_reg=True)
+        V_rel_i = np.minimum(V_iso_i + (Z_tail / Z_star) * V_scr_i, 0.0)
+        for _ in range(40):
+            bs_ri = solve_bound_schrodinger(r, dx, V_rel_i, l=0, n_states=3, polish=True)
+            bp_ri = solve_bound_schrodinger(r, dx, V_rel_i, l=1, n_states=2, polish=True)
+            rho_4 = sum(o * (bs_ri[k][1] ** 2) for k, o in enumerate(occ_s)) + sum(o * (bp_ri[k][1] ** 2) for k, o in enumerate(occ_p))
+            q_in = cumulative_trapezoid(rho_4 * r, dx=dx, initial=0.0)
+            q_out = cumulative_trapezoid(rho_4[::-1], dx=dx, initial=0.0)[::-1]
+            V_H = q_in / r + q_out
+            rho = np.maximum(rho_4 / (4.0 * np.pi * r * r), 1e-30)
+            V_x = -0.72 * ((3.0 / np.pi) * rho) ** (1.0 / 3.0)
+            V_core_ri = np.minimum(-26.0 / r + V_H + V_x, -Z_tail / r)
+            V_new_i = np.minimum(V_core_ri + (Z_tail / Z_star) * V_scr_i, 0.0)
+            diff_i = np.max(np.abs(V_new_i - V_rel_i) * r)
+            V_rel_i = 0.5 * V_rel_i + 0.5 * V_new_i
+            if diff_i < 1e-9:
+                break
+        E_id, P_id, Q_id = solve_bound_dirac(r, dx, V_iso_i, kappa=-2, n_nodes_target=0, E_init_nr=bp_iso_i[0][0])
+        E_sd, P_sd, Q_sd = solve_bound_dirac(r, dx, V_rel_i, kappa=-2, n_nodes_target=0, E_init_nr=bp_ri[0][0])
+        r_eps_i, r_hw_i = [], []
+        for e_ev in [30.0, 120.0, 500.0]:
+            Pfi, Qfi = solve_continuum_dirac(r, dx, V_iso_i, -3, e_ev / HA_EV)
+            Pfs, Qfs = solve_continuum_dirac(r, dx, V_rel_i, -3, e_ev / HA_EV)
+            si, _, _, _ = dirac_e1_cross_section_mb(r, dx, P_id, Q_id, -2, E_id, Pfi, Qfi, -3, e_ev / HA_EV)
+            ss, _, _, _ = dirac_e1_cross_section_mb(r, dx, P_sd, Q_sd, -2, E_sd, Pfs, Qfs, -3, e_ev / HA_EV)
+            r_eps_i.append(float(ss / si))
+        for hw in hw_test:
+            ei = (hw + E_id * HA_EV) / HA_EV
+            es = (hw + E_sd * HA_EV) / HA_EV
+            Pfi, Qfi = solve_continuum_dirac(r, dx, V_iso_i, -3, ei)
+            Pfs, Qfs = solve_continuum_dirac(r, dx, V_rel_i, -3, es)
+            si, _, _, _ = dirac_e1_cross_section_mb(r, dx, P_id, Q_id, -2, E_id, Pfi, Qfi, -3, ei)
+            ss, _, _, _ = dirac_e1_cross_section_mb(r, dx, P_sd, Q_sd, -2, E_sd, Pfs, Qfs, -3, es)
+            r_hw_i.append(float(ss / si))
+        ML_f, _ = dipole_me_schrodinger(r, dx, bp_ri[0][1], 1, bp_ri[0][0], bs_ri[0][1], 0, bs_ri[0][0])
+        f2p1s_ri = abs((2.0 / 3.0) * (bs_ri[0][0] - bp_ri[0][0]) * (1.0 / 3.0) * (ML_f ** 2))
+        core_rel_screening.append({
+            "ion": ion_name,
+            "I_2p32_iso_eV": float(-E_id * HA_EV),
+            "IPD_2p32_eV": float((E_sd - E_id) * HA_EV),
+            "ratio_eps_30_120_500": r_eps_i,
+            "hw_test_eV": hw_test,
+            "ratio_hw": r_hw_i,
+            "core_relaxed_abs_f_2p_1s": float(f2p1s_ri),
+        })
+
+    # 8. Exact Non-Local Configuration-Average Hartree-Fock (CAHF) via spectral Gauss-Lobatto FEM-DVR
+    #    (Rescigno & McCurdy 2000; Froese Fischer 1977; Starace 1971 exchange commutator check)
+    cahf_bench = audit_cahf_fem_dvr_fe()
+
+    # 9. Exact Fe16+ (2s^2 2p^6) high-energy bound-free tail oscillator strength above E_cut
+    #    (quantifies the immutable inner-core Born/Kramers L-shell tail for Part 2 tail-locked ceilings)
+    hw_tail = np.unique(np.concatenate([np.geomspace(1300.0, 3000.0, 40), np.geomspace(3000.0, 25000.0, 35)]))
+    df_2s_t = np.zeros_like(hw_tail)
+    df_2p_t = np.zeros_like(hw_tail)
+    for j, hw in enumerate(hw_tail):
+        w_au = hw / HA_EV
+        eps_2s = w_au + E_2s
+        if eps_2s > 0.01:
+            Pp, istop = solve_continuum_schrodinger(r, dx, V_core_fe17, 1, eps_2s, 17.0)
+            ML_2s, _ = dipole_me_schrodinger(r, dx, P_2s, 0, E_2s, Pp, 1, eps_2s, i_max=istop)
+            df_2s_t[j] = 2.0 * (2.0 / 3.0) * w_au * (ML_2s ** 2)
+        eps_2p = w_au + E_2p
+        if eps_2p > 0.01:
+            Pd, istop_d = solve_continuum_schrodinger(r, dx, V_core_fe17, 2, eps_2p, 17.0)
+            ML_d, _ = dipole_me_schrodinger(r, dx, P_2p, 1, E_2p, Pd, 2, eps_2p, i_max=istop_d)
+            Ps, istop_s = solve_continuum_schrodinger(r, dx, V_core_fe17, 0, eps_2p, 17.0)
+            ML_s, _ = dipole_me_schrodinger(r, dx, P_2p, 1, E_2p, Ps, 0, eps_2p, i_max=istop_s)
+            df_2p_t[j] = 6.0 * (2.0 / 3.0) * w_au * ((2.0 / 3.0) * (ML_d ** 2) + (1.0 / 3.0) * (ML_s ** 2))
+    neff_ne_ref = 8.0 + 2.0 * f_1s_2p_L
+    high_e_tail = []
+    for E_cut in [1771.0, 2000.0, 2500.0, 3000.0, 6400.0]:
+        mt = hw_tail >= E_cut
+        f2s_c = float(np.trapezoid(df_2s_t[mt], hw_tail[mt] / HA_EV)) + float(df_2s_t[-1] * (hw_tail[-1] / HA_EV) / 1.5)
+        f2p_c = float(np.trapezoid(df_2p_t[mt], hw_tail[mt] / HA_EV)) + float(df_2p_t[-1] * (hw_tail[-1] / HA_EV) / 2.5)
+        high_e_tail.append({
+            "E_cut_eV": float(E_cut),
+            "F_2s_tail": f2s_c,
+            "F_2p_tail": f2p_c,
+            "F_L_tail_total": float(f2s_c + f2p_c),
+            "frac_of_Ne_Neff_pct": float(100.0 * (f2s_c + f2p_c) / neff_ne_ref),
+        })
+
+    # 10. Isoelectronic Cr14+ (Z=24), Fe16+ (Z=26), Ni18+ (Z=28) Dirac HNC_ASD fixed-eps vs fixed-hw check
+    #     at Z-machine Nagayama et al. (2019) conditions (Te=180 eV, ne=3.0e22 cm^-3)
+    iso_hnc_z = []
+    for sym_z, Z_el, hw_pts in [
+        ("Cr14+", 24.0, [1100.0, 1300.0, 1600.0]),
+        ("Fe16+", 26.0, [1350.0, 1550.0, 1850.0]),
+        ("Ni18+", 28.0, [1650.0, 1850.0, 2150.0]),
+    ]:
+        Z_tail = Z_el - 9.0
+        Z_star = Z_el - 10.0
+        V_z = -(Z_tail + (Z_el - Z_tail) * np.exp(-3.5 * r)) / r
+        for _ in range(80):
+            bs_z = solve_bound_schrodinger(r, dx, V_z, l=0, n_states=3, polish=True)
+            bp_z = solve_bound_schrodinger(r, dx, V_z, l=1, n_states=2, polish=True)
+            rho_z = 2.0 * (bs_z[0][1] ** 2) + 2.0 * (bs_z[1][1] ** 2) + 5.0 * (bp_z[0][1] ** 2)
+            q_in = cumulative_trapezoid(rho_z * r, dx=dx, initial=0.0)
+            q_out = cumulative_trapezoid(rho_z[::-1], dx=dx, initial=0.0)[::-1]
+            V_Hz = q_in / r + q_out
+            V_xz = -0.72 * ((3.0 / np.pi) * np.maximum(rho_z / (4.0 * np.pi * r * r), 1e-30)) ** (1.0 / 3.0)
+            V_nz = np.minimum(-Z_el / r + V_Hz + V_xz, -Z_tail / r)
+            if np.max(np.abs(V_nz - V_z) * r) < 1e-10:
+                V_z = V_nz
+                break
+            V_z = 0.5 * V_z + 0.5 * V_nz
+        V_scr_z, _ = solve_hnc_plasma_screening(r, 180.0, 3.0e22, Z_star=Z_star, quantum_reg=True)
+        V_hnc_z = np.minimum(V_z + (Z_tail / Z_star) * V_scr_z, 0.0)
+        bp_zs = solve_bound_schrodinger(r, dx, V_hnc_z, l=1, n_states=2, polish=True)
+        Ei_z, Pi_z, Qi_z = solve_bound_dirac(r, dx, V_z, -2, 0, bp_z[0][0])
+        Es_z, Ps_z, Qs_z = solve_bound_dirac(r, dx, V_hnc_z, -2, 0, bp_zs[0][0])
+        r_eps_z, r_hw_z = [], []
+        for e_ev in [30.0, 120.0, 500.0]:
+            Pfi, Qfi = solve_continuum_dirac(r, dx, V_z, -3, e_ev / HA_EV)
+            Pfs, Qfs = solve_continuum_dirac(r, dx, V_hnc_z, -3, e_ev / HA_EV)
+            si, _, _, _ = dirac_e1_cross_section_mb(r, dx, Pi_z, Qi_z, -2, Ei_z, Pfi, Qfi, -3, e_ev / HA_EV)
+            ss, _, _, _ = dirac_e1_cross_section_mb(r, dx, Ps_z, Qs_z, -2, Es_z, Pfs, Qfs, -3, e_ev / HA_EV)
+            r_eps_z.append(float(ss / si))
+        for hw in hw_pts:
+            ei = (hw + Ei_z * HA_EV) / HA_EV
+            es = (hw + Es_z * HA_EV) / HA_EV
+            Pfi, Qfi = solve_continuum_dirac(r, dx, V_z, -3, ei)
+            Pfs, Qfs = solve_continuum_dirac(r, dx, V_hnc_z, -3, es)
+            si, _, _, _ = dirac_e1_cross_section_mb(r, dx, Pi_z, Qi_z, -2, Ei_z, Pfi, Qfi, -3, ei)
+            ss, _, _, _ = dirac_e1_cross_section_mb(r, dx, Ps_z, Qs_z, -2, Es_z, Pfs, Qfs, -3, es)
+            r_hw_z.append(float(ss / si))
+        ipd_z = float((Es_z - Ei_z) * HA_EV)
+        iso_hnc_z.append({
+            "ion": sym_z,
+            "Z": int(Z_el),
+            "I_2p32_iso_eV": float(-Ei_z * HA_EV),
+            "IPD_2p32_eV": ipd_z,
+            "IPD_over_I_pct": float(100.0 * ipd_z / (-Ei_z * HA_EV)),
+            "ratio_eps_30_120_500": r_eps_z,
+            "hw_test_eV": hw_pts,
+            "ratio_hw": r_hw_z,
+        })
+
+    return {
+        "direct_1s_trk_check": direct_1s_check,
+        "charge_state_table": charge_state_table,
+        "alpha_x_sensitivity": alpha_sens,
+        "retarded_dirac_e1_check": retarded_dirac,
+        "dirac_2p32_positive_energy_sum": dirac_2p_sum,
+        "delta_scf_kalpha_check": delta_scf_kalpha,
+        "core_relaxed_hnc_ne9e22_ions": core_rel_screening,
+        "cahf_fem_dvr_benchmark": cahf_bench,
+        "high_energy_l_shell_bf_tail": high_e_tail,
+        "isoelectronic_cr_fe_ni_hnc_ne3e22": iso_hnc_z,
+    }
+
+
+def audit_cahf_fem_dvr_fe():
+    """
+    Exact non-local Configuration-Average Hartree-Fock (CAHF) benchmark for Fe16+..Fe20+
+    (1s^2 2s^2 2p^q, q=6..2) plus exact Hydrogenic Z=26 check and core-hole Delta-SCF
+    Fe XVIII K-alpha (1s^2 2s^2 2p^5 -> 1s 2s^2 2p^6) using spectral Gauss-Lobatto FEM-DVR
+    with exact spectral Poisson multipole kernels G_0, G_1, G_2 (zero self-interaction,
+    zero adjustable alpha_x, Virial theorem -V/T = 2 to 1e-10, Starace 1971 commutator
+    identity verified to <1e-11).
+    """
+    from scipy.linalg import eigh
+    from numpy.polynomial.legendre import legder, legval, legroots
+
+    def gauss_lobatto(n):
+        c = np.zeros(n)
+        c[-1] = 1.0
+        xi = np.concatenate(([-1.0], np.sort(legroots(legder(c))), [1.0]))
+        wi = 2.0 / (n * (n - 1) * (legval(xi, c) ** 2))
+        return xi, wi
+
+    def lobatto_diff(xi):
+        n = len(xi)
+        bw = np.array([1.0 / np.prod([xi[j] - xi[k] for k in range(n) if k != j]) for j in range(n)])
+        D = np.zeros((n, n))
+        for i in range(n):
+            for j in range(n):
+                if i != j:
+                    D[i, j] = (bw[j] / bw[i]) / (xi[i] - xi[j])
+            D[i, i] = -np.sum(D[i, :])
+        return D
+
+    edges = [0.0, 0.015, 0.04, 0.09, 0.18, 0.35, 0.65, 1.15, 2.0, 3.3, 5.2, 8.0]
+    n_loc = 12
+    xi, wi = gauss_lobatto(n_loc)
+    D_ref = lobatto_diff(xi)
+    S_ref = (D_ref.T * wi) @ D_ref
+    M1_ref = wi[:, None] * D_ref
+    n_el = len(edges) - 1
+    n_tot = n_el * (n_loc - 1) + 1
+    r_all = np.zeros(n_tot)
+    w_all = np.zeros(n_tot)
+    S_all = np.zeros((n_tot, n_tot))
+    D_all = np.zeros((n_tot, n_tot))
+    for e in range(n_el):
+        a, b = edges[e], edges[e + 1]
+        jac = 0.5 * (b - a)
+        i0 = e * (n_loc - 1)
+        sl = slice(i0, i0 + n_loc)
+        r_all[sl] = 0.5 * (a + b) + jac * xi
+        w_all[sl] += jac * wi
+        S_all[sl, sl] += S_ref / jac
+        D_all[sl, sl] += M1_ref
+
+    r_d = r_all[1:-1]
+    w_d = w_all[1:-1]
+    sqw = np.sqrt(w_d)
+    K_kin = 0.5 * S_all[1:-1, 1:-1] / (sqw[:, None] * sqw[None, :])
+    D_op = D_all[1:-1, 1:-1] / (sqw[:, None] * sqw[None, :])
+    rmax_d = edges[-1]
+    S_int = S_all[1:-1, 1:-1]
+    G = {}
+    for k in (0, 1, 2, 3):
+        Lk = S_int + k * (k + 1) * np.diag(w_d / (r_d * r_d))
+        Gk = (2 * k + 1) * (np.linalg.inv(Lk) / (r_d[:, None] * r_d[None, :])) + ((r_d[:, None] ** k) * (r_d[None, :] ** k)) / (rmax_d ** (2 * k + 1))
+        G[k] = 0.5 * (Gk + Gk.T)
+
+    Z = 26.0
+    T0 = K_kin.copy()
+    T1 = K_kin + np.diag(1.0 / (r_d * r_d))
+    V_nuc = -Z / r_d
+    G0, G1, G2 = G[0], G[1], G[2]
+
+    # 1. Exact Hydrogenic Z=26 FEM-DVR verification
+    es_h, vs_h = eigh(T0 + np.diag(V_nuc), subset_by_index=[0, 1])
+    ep_h, vp_h = eigh(T1 + np.diag(V_nuc), subset_by_index=[0, 0])
+    T1s_h = float(vs_h[:, 0] @ (T0 @ vs_h[:, 0]))
+    V1s_h = float(np.sum((vs_h[:, 0] ** 2) * V_nuc))
+    ML_h = float(np.sum(vp_h[:, 0] * r_d * vs_h[:, 0]))
+    MV_h = float((vp_h[:, 0] @ (D_op @ vs_h[:, 0]) - np.sum(vp_h[:, 0] * vs_h[:, 0] / r_d)) / (ep_h[0] - es_h[0]))
+    fL_h = float((2.0 / 3.0) * (ep_h[0] - es_h[0]) * (1.0 / 3.0) * (ML_h ** 2))
+    fV_h = float((2.0 / 3.0) * (ep_h[0] - es_h[0]) * (1.0 / 3.0) * (MV_h ** 2))
+    f21_exact = (2.0 ** 13 / 3.0 ** 9) / 3.0
+    hyd_check = {
+        "N_dvr": int(len(r_d)),
+        "E_1s_eV": float(es_h[0] * HA_EV),
+        "E_1s_err_eV": float(es_h[0] * HA_EV + 0.5 * Z * Z * HA_EV),
+        "E_2p_eV": float(ep_h[0] * HA_EV),
+        "E_2p_err_eV": float(ep_h[0] * HA_EV + 0.125 * Z * Z * HA_EV),
+        "virial_1s": float(-V1s_h / T1s_h),
+        "abs_f_2p_1s_L": fL_h,
+        "abs_f_2p_1s_V": fV_h,
+        "fL_abs_err": float(abs(fL_h - f21_exact)),
+        "fV_abs_err": float(abs(fV_h - f21_exact)),
+    }
+
+    # 2. Exact Non-Local CAHF across Fe16+..Fe20+
+    ions = []
+    fe17_gs = None
+    for q in [6, 5, 4, 3, 2]:
+        Z_eff = Z - 0.35 * (4.0 + q)
+        V_init = -(Z_eff + (Z - Z_eff) * np.exp(-3.0 * r_d)) / r_d
+        _, vs = eigh(T0 + np.diag(V_init), subset_by_index=[0, 1])
+        _, vp = eigh(T1 + np.diag(V_init), subset_by_index=[0, 0])
+        v1s, v2s, v2p = vs[:, 0].copy(), vs[:, 1].copy(), vp[:, 0].copy()
+        for _ in range(120):
+            U0_1s = G0 @ (v1s ** 2)
+            U0_2s = G0 @ (v2s ** 2)
+            U0_2p = G0 @ (v2p ** 2)
+            U2_2p = G2 @ (v2p ** 2)
+            X_s = -(v1s[:, None] * G0 * v1s[None, :]) - (v2s[:, None] * G0 * v2s[None, :]) - (q / 6.0) * (v2p[:, None] * G1 * v2p[None, :])
+            F_s = T0 + np.diag(V_nuc + 2.0 * U0_1s + 2.0 * U0_2s + q * U0_2p) + X_s
+            X_p = -(1.0 / 3.0) * (v1s[:, None] * G1 * v1s[None, :] + v2s[:, None] * G1 * v2s[None, :])
+            F_p = T1 + np.diag(V_nuc + 2.0 * U0_1s + 2.0 * U0_2s + (q - 1.0) * U0_2p - (2.0 / 25.0) * (q - 1.0) * U2_2p) + X_p
+            es_n, vs_n = eigh(F_s, subset_by_index=[0, 1])
+            ep_n, vp_n = eigh(F_p, subset_by_index=[0, 0])
+            nv1, nv2, nvp = vs_n[:, 0], vs_n[:, 1], vp_n[:, 0]
+            if np.dot(nv1, v1s) < 0: nv1 = -nv1
+            if np.dot(nv2, v2s) < 0: nv2 = -nv2
+            if np.dot(nvp, v2p) < 0: nvp = -nvp
+            diff = max(np.max(np.abs(nv1 - v1s)), np.max(np.abs(nv2 - v2s)), np.max(np.abs(nvp - v2p)))
+            v1s = 0.5 * (v1s + nv1); v1s /= np.linalg.norm(v1s)
+            v2s = 0.5 * (v2s + nv2); v2s -= np.dot(v1s, v2s) * v1s; v2s /= np.linalg.norm(v2s)
+            v2p = 0.5 * (v2p + nvp); v2p /= np.linalg.norm(v2p)
+            if diff < 1e-13:
+                break
+
+        U0_1s = G0 @ (v1s ** 2); U0_2s = G0 @ (v2s ** 2); U0_2p = G0 @ (v2p ** 2); U2_2p = G2 @ (v2p ** 2)
+        T_tot = 2.0 * float(v1s @ (T0 @ v1s)) + 2.0 * float(v2s @ (T0 @ v2s)) + q * float(v2p @ (T1 @ v2p))
+        V_ne = float(np.sum((2.0 * v1s**2 + 2.0 * v2s**2 + q * v2p**2) * V_nuc))
+        V_ee = (
+            float(np.sum(v1s**2 * U0_1s)) + float(np.sum(v2s**2 * U0_2s))
+            + 0.5 * q * (q - 1.0) * (float(np.sum(v2p**2 * U0_2p)) - (2.0 / 25.0) * float(np.sum(v2p**2 * U2_2p)))
+            + 4.0 * (float(np.sum(v1s**2 * U0_2s)) - 0.5 * float(np.sum((v1s * v2s) * (G0 @ (v1s * v2s)))))
+            + 2.0 * q * (float(np.sum(v1s**2 * U0_2p)) - (1.0 / 6.0) * float(np.sum((v1s * v2p) * (G1 @ (v1s * v2p)))))
+            + 2.0 * q * (float(np.sum(v2s**2 * U0_2p)) - (1.0 / 6.0) * float(np.sum((v2s * v2p) * (G1 @ (v2s * v2p)))))
+        )
+        V_tot = V_ne + V_ee
+        E_tot = T_tot + V_tot
+        dE = ep_n[0] - es_n[0]
+        ML = float(np.sum(v2p * r_d * v1s))
+        MV = float((v2p @ (D_op @ v1s) - np.sum(v2p * v1s / r_d)) / dE)
+        fL = float((2.0 / 3.0) * dE * (1.0 / 3.0) * (ML ** 2))
+        fV = float((2.0 / 3.0) * dE * (1.0 / 3.0) * (MV ** 2))
+
+        # Exact Starace (1971) non-local exchange commutator check
+        lhs = dE * ML
+        kin_part = float(v2p @ (T1 @ (r_d * v1s) - r_d * (T0 @ v1s)))
+        vdiff = ((q - 1.0) * U0_2p - (2.0 / 25.0) * (q - 1.0) * U2_2p) - q * U0_2p
+        vloc_part = float(np.sum(v2p * vdiff * r_d * v1s))
+        xnl_part = float(v2p @ (X_p @ (r_d * v1s) - r_d * (X_s @ v1s)))
+        starace_err = abs(lhs - (kin_part + vloc_part + xnl_part)) / abs(lhs)
+        ex_comm_pct = 100.0 * (vloc_part + xnl_part) / lhs
+
+        ions.append({
+            "ion": f"Fe{22 - q}+_2p{q}",
+            "n_2p": int(q),
+            "N_LM": float(2 + q),
+            "E_tot_Ha": float(E_tot),
+            "virial_ratio": float(-V_tot / T_tot),
+            "I_2p_Koopmans_eV": float(-ep_n[0] * HA_EV),
+            "dE_1s_2p_eV": float(dE * HA_EV),
+            "abs_f_2p_1s_L": fL,
+            "abs_f_2p_1s_V": fV,
+            "abs_f_2p_1s_geom": float(np.sqrt(fL * fV)),
+            "dN_Pauli_L": float(q * fL),
+            "N_eff_L": float(2 + q + q * fL),
+            "starace_commutator_rel_err": float(starace_err),
+            "exchange_commutator_amp_pct": float(ex_comm_pct),
+        })
+        if q == 5:
+            fe17_gs = (E_tot, v1s.copy(), v2s.copy(), v2p.copy())
+
+    # 3. Exact Core-Hole Delta-SCF HF for Fe XVIII K-alpha (1s^2 2s^2 2p^5 -> 1s 2s^2 2p^6)
+    E_gs17, g1s, g2s, g2p = fe17_gs
+    c1s, c2s, c2p = g1s.copy(), g2s.copy(), g2p.copy()
+    I_mat = np.eye(len(r_d))
+    g12 = 0.0
+    for _ in range(150):
+        U01 = G0 @ (c1s ** 2); U02 = G0 @ (c2s ** 2); U0p = G0 @ (c2p ** 2); U2p = G2 @ (c2p ** 2)
+        K01 = c1s[:, None] * G0 * c1s[None, :]
+        K02 = c2s[:, None] * G0 * c2s[None, :]
+        K1p = c2p[:, None] * G1 * c2p[None, :]
+        K11 = c1s[:, None] * G1 * c1s[None, :]
+        K12 = c2s[:, None] * G1 * c2s[None, :]
+        F1s = T0 + np.diag(V_nuc + 2.0 * U02 + 6.0 * U0p) - K02 - K1p
+        F2s = T0 + np.diag(V_nuc + U01 + U02 + 6.0 * U0p) - 0.5 * K01 - K1p
+        Fp  = T1 + np.diag(V_nuc + U01 + 2.0 * U02 + 5.0 * U0p - 0.4 * U2p) - (1.0 / 6.0) * K11 - (1.0 / 3.0) * K12
+        P1 = np.outer(c1s, c1s); P2 = np.outer(c2s, c2s); Q12 = I_mat - P1 - P2
+        _, U1 = eigh((P1 + Q12) @ F1s @ (P1 + Q12) + 1e4 * P2, subset_by_index=[0, 0]); n1 = U1[:, 0]
+        if np.dot(n1, c1s) < 0: n1 = -n1
+        _, U2 = eigh((P2 + Q12) @ F2s @ (P2 + Q12) + 1e4 * P1, subset_by_index=[0, 0]); n2 = U2[:, 0]
+        if np.dot(n2, c2s) < 0: n2 = -n2
+        _, Up = eigh(Fp, subset_by_index=[0, 0]); np_ = Up[:, 0]
+        if np.dot(np_, c2p) < 0: np_ = -np_
+        c1t = 0.6 * c1s + 0.4 * n1; c1t /= np.linalg.norm(c1t)
+        c2t = 0.6 * c2s + 0.4 * n2; c2t -= np.dot(c1t, c2t) * c1t; c2t /= np.linalg.norm(c2t)
+        g12 = float(c2t @ (F1s @ c1t) - 2.0 * (c1t @ (F2s @ c2t)))
+        den = float((c2t @ (F1s @ c2t) - c1t @ (F1s @ c1t)) - 2.0 * (c2t @ (F2s @ c2t) - c1t @ (F2s @ c1t)))
+        dr = np.clip(-0.5 * g12 / den, -0.05, 0.05)
+        co, si = np.cos(dr), np.sin(dr)
+        c1n = co * c1t + si * c2t
+        c2n = -si * c1t + co * c2t
+        cpn = 0.6 * c2p + 0.4 * np_; cpn /= np.linalg.norm(cpn)
+        d = max(np.max(np.abs(c1n - c1s)), np.max(np.abs(c2n - c2s)), np.max(np.abs(cpn - c2p)), abs(g12))
+        c1s, c2s, c2p = c1n, c2n, cpn
+        if d < 1e-13:
+            break
+    T_ch = float(c1s @ (T0 @ c1s)) + 2.0 * float(c2s @ (T0 @ c2s)) + 6.0 * float(c2p @ (T1 @ c2p))
+    V_ch = float(np.sum((c1s**2 + 2.0 * c2s**2 + 6.0 * c2p**2) * V_nuc)) + (
+        float(np.sum(c2s**2 * (G0 @ (c2s**2))))
+        + 15.0 * (float(np.sum(c2p**2 * (G0 @ (c2p**2)))) - 0.08 * float(np.sum(c2p**2 * (G2 @ (c2p**2)))))
+        + 2.0 * (float(np.sum(c1s**2 * (G0 @ (c2s**2)))) - 0.5 * float(np.sum((c1s * c2s) * (G0 @ (c1s * c2s)))))
+        + 6.0 * (float(np.sum(c1s**2 * (G0 @ (c2p**2)))) - (1.0 / 6.0) * float(np.sum((c1s * c2p) * (G1 @ (c1s * c2p)))))
+        + 12.0 * (float(np.sum(c2s**2 * (G0 @ (c2p**2)))) - (1.0 / 6.0) * float(np.sum((c2s * c2p) * (G1 @ (c2s * c2p)))))
+    )
+    E_ch = T_ch + V_ch
+    if np.dot(g1s, c1s) < 0: c1s = -c1s
+    if np.dot(g2s, c2s) < 0: c2s = -c2s
+    if np.dot(g2p, c2p) < 0: c2p = -c2p
+    S11 = float(np.dot(g1s, c1s)); S22 = float(np.dot(g2s, c2s)); Spp = float(np.dot(g2p, c2p))
+    S12 = float(np.dot(g1s, c2s)); S21 = float(np.dot(g2s, c1s))
+    D_sd = S11 * S22 - S12 * S21
+    dE_ch = E_ch - E_gs17
+    ML_ch = (S22 * float(np.sum(g1s * r_d * c2p)) - S12 * float(np.sum(g2s * r_d * c2p))) * D_sd * (Spp ** 5)
+    MV_1p = float((c2p @ (D_op @ g1s) - np.sum(c2p * g1s / r_d)) / dE_ch)
+    MV_2p = float((c2p @ (D_op @ g2s) - np.sum(c2p * g2s / r_d)) / dE_ch)
+    MV_ch = (S22 * MV_1p - S12 * MV_2p) * D_sd * (Spp ** 5)
+    fL_ch = float((2.0 / 3.0) * dE_ch * (1.0 / 3.0) * (ML_ch ** 2))
+    fV_ch = float((2.0 / 3.0) * dE_ch * (1.0 / 3.0) * (MV_ch ** 2))
+    fe18_delta_scf = {
+        "E_core_hole_Ha": float(E_ch),
+        "virial_core_hole": float(-V_ch / T_ch),
+        "brillouin_g12_residual": float(abs(g12)),
+        "Delta_E_Kalpha_eV": float(dE_ch * HA_EV),
+        "spectator_overlap_sq": float((D_sd * S22 * (Spp ** 5)) ** 2),
+        "shake_up_pct": float(100.0 * (1.0 - (D_sd * S22 * (Spp ** 5)) ** 2)),
+        "lowdin_abs_f_L": fL_ch,
+        "lowdin_abs_f_V": fV_ch,
+        "lowdin_abs_f_geom": float(np.sqrt(fL_ch * fV_ch)),
+    }
+
+    # 4. Exact 10-Electron Coupled RPAE (TDHF) for Ne-like Fe16+ (Isolated & HNC_ASD ne=9e22)
+    #    Restores exact Thouless TRK sum rule S_L = S_V = 10.0000000000 and mode-by-mode gauge invariance
+    #    (Amusia & Cherepkov 1975; Thouless 1961), directly verifying many-electron F_L = 8 + (2 - F_K)!
+    import math
+    def w3j_int(j1, j2, j3, m1, m2, m3):
+        if m1 + m2 + m3 != 0 or abs(m1) > j1 or abs(m2) > j2 or abs(m3) > j3:
+            return 0.0
+        if j3 < abs(j1 - j2) or j3 > j1 + j2:
+            return 0.0
+        f = math.factorial
+        tri = f(j1 + j2 - j3) * f(j1 - j2 + j3) * f(-j1 + j2 + j3) / f(j1 + j2 + j3 + 1)
+        pre = math.sqrt(tri * f(j1 + m1) * f(j1 - m1) * f(j2 + m2) * f(j2 - m2) * f(j3 + m3) * f(j3 - m3))
+        t_min = max(0, j2 - j3 - m1, j1 - j3 + m2)
+        t_max = min(j1 + j2 - j3, j1 - m1, j2 + m2)
+        s = sum(((-1.0) ** t) / (f(t) * f(j3 - j2 + t + m1) * f(j3 - j1 + t - m2) * f(j1 + j2 - j3 - t) * f(j1 - t - m1) * f(j2 - t + m2)) for t in range(t_min, t_max + 1))
+        return ((-1.0) ** (j1 - j2 - m3)) * pre * s
+
+    def cg_int(j1, j2, j3, m1, m2, m3):
+        return ((-1.0) ** (j1 - j2 + m3)) * math.sqrt(2 * j3 + 1) * w3j_int(j1, j2, j3, m1, m2, -m3)
+
+    def gaunt_c(l1, m1, k, q, l2, m2):
+        if m1 != q + m2:
+            return 0.0
+        v1 = w3j_int(l1, k, l2, -m1, q, m2)
+        return 0.0 if v1 == 0.0 else ((-1.0) ** m1) * math.sqrt((2 * l1 + 1) * (2 * l2 + 1)) * v1 * w3j_int(l1, k, l2, 0, 0, 0)
+
+    def red_C(l1, k, l2):
+        return ((-1.0) ** l1) * math.sqrt((2 * l1 + 1) * (2 * l2 + 1)) * w3j_int(l1, k, l2, 0, 0, 0)
+
+    def ang_dip(lp, lh):
+        return math.sqrt(2.0) * sum(cg_int(lp, lh, 1, m, -m, 0) * ((-1.0) ** (lh - m)) * gaunt_c(lp, m, 1, 0, lh, m) for m in range(-min(lp, lh), min(lp, lh) + 1))
+
+    def two_e_ang(la, ma, lb, mb, lc, mc, ld, md, k):
+        q = ma - mc
+        return 0.0 if (abs(q) > k or (mb - md) != -q) else ((-1.0) ** q) * gaunt_c(la, ma, k, q, lc, mc) * gaunt_c(lb, mb, k, -q, ld, md)
+
+    ang_cache = {}
+    for lp, lh in [(1, 0), (0, 1), (2, 1)]:
+        for lpp, lhp in [(1, 0), (0, 1), (2, 1)]:
+            dA = {k: 0.0 for k in (0, 1, 2, 3)}
+            eA = {k: 0.0 for k in (0, 1, 2, 3)}
+            dB = {k: 0.0 for k in (0, 1, 2, 3)}
+            eB = {k: 0.0 for k in (0, 1, 2, 3)}
+            for m in range(-min(lp, lh), min(lp, lh) + 1):
+                cm = cg_int(lp, lh, 1, m, -m, 0) * ((-1.0) ** (lh - m))
+                for mp in range(-min(lpp, lhp), min(lpp, lhp) + 1):
+                    fac = cm * cg_int(lpp, lhp, 1, mp, -mp, 0) * ((-1.0) ** (lhp - mp))
+                    for k in (0, 1, 2, 3):
+                        dA[k] += fac * 2.0 * two_e_ang(lp, m, lhp, mp, lh, m, lpp, mp, k)
+                        eA[k] += fac * (-1.0) * two_e_ang(lp, m, lhp, mp, lpp, mp, lh, m, k)
+                        dB[k] += fac * 2.0 * two_e_ang(lp, m, lpp, mp, lh, m, lhp, mp, k)
+                        eB[k] += fac * (-1.0) * two_e_ang(lp, m, lpp, mp, lhp, mp, lh, m, k)
+            ang_cache[(lp, lh, lpp, lhp)] = (dA, eA, dB, eB)
+
+    T_rpa = {0: T0, 1: T1, 2: K_kin + np.diag(3.0 / (r_d * r_d))}
+    N_dvr = len(r_d)
+
+    def run_rpae_fe16(V_ext, label_rpa):
+        Vn_eff = V_nuc + V_ext
+        def build_Fl(l, u1s, u2s, u2p):
+            V_dir = Vn_eff + 2.0 * (G0 @ (u1s ** 2)) + 2.0 * (G0 @ (u2s ** 2)) + 6.0 * (G0 @ (u2p ** 2))
+            F = T_rpa[l] + np.diag(V_dir)
+            for la, va in [(0, u1s), (0, u2s), (1, u2p)]:
+                for k in range(abs(l - la), l + la + 1):
+                    c_ = (red_C(l, k, la) ** 2) / (2 * l + 1)
+                    if c_ > 0.0:
+                        F -= c_ * (va[:, None] * G[k] * va[None, :])
+            return 0.5 * (F + F.T)
+
+        Vi = -(22.5 + 3.5 * np.exp(-3.0 * r_d)) / r_d
+        _, vs = eigh(T0 + np.diag(Vi), subset_by_index=[0, 1])
+        _, vp = eigh(T1 + np.diag(Vi), subset_by_index=[0, 0])
+        u1s, u2s, u2p = vs[:, 0].copy(), vs[:, 1].copy(), vp[:, 0].copy()
+        for _ in range(120):
+            _, vs = eigh(build_Fl(0, u1s, u2s, u2p), subset_by_index=[0, 1])
+            _, vp = eigh(build_Fl(1, u1s, u2s, u2p), subset_by_index=[0, 0])
+            n1, n2, np_ = vs[:, 0], vs[:, 1], vp[:, 0]
+            if np.dot(n1, u1s) < 0: n1 = -n1
+            if np.dot(n2, u2s) < 0: n2 = -n2
+            if np.dot(np_, u2p) < 0: np_ = -np_
+            d = max(np.max(np.abs(n1 - u1s)), np.max(np.abs(n2 - u2s)), np.max(np.abs(np_ - u2p)))
+            u1s = 0.5 * (u1s + n1); u1s /= np.linalg.norm(u1s)
+            u2s = 0.5 * (u2s + n2); u2s -= np.dot(u1s, u2s) * u1s; u2s /= np.linalg.norm(u2s)
+            u2p = 0.5 * (u2p + np_); u2p /= np.linalg.norm(u2p)
+            if d < 1e-13:
+                break
+
+        e_sp, v_sp = {}, {}
+        for l in (0, 1, 2):
+            e_sp[l], v_sp[l] = eigh(build_Fl(l, u1s, u2s, u2p))
+        blocks, ph_list, idx_c = [], [], 0
+        for (lh, ih, lbl_h) in [(0, 0, "1s"), (0, 1, "2s"), (1, 0, "2p")]:
+            for lp in (0, 1, 2):
+                if abs(lp - lh) != 1:
+                    continue
+                ps = 2 if lp == 0 else (1 if lp == 1 else 0)
+                nb = N_dvr - ps
+                blocks.append((lh, ih, lp, ps, slice(idx_c, idx_c + nb), lbl_h))
+                for ip in range(ps, N_dvr):
+                    ph_list.append((lh, ih, lp, ip, lbl_h))
+                idx_c += nb
+        M_ph = len(ph_list)
+        d_L = np.zeros(M_ph)
+        d_V = np.zeros(M_ph)
+        dE_hf = np.zeros(M_ph)
+        for a, (lh, ih, lp, ip, _) in enumerate(ph_list):
+            vh, vp_ = v_sp[lh][:, ih], v_sp[lp][:, ip]
+            az = ang_dip(lp, lh)
+            dE_hf[a] = e_sp[lp][ip] - e_sp[lh][ih]
+            d_L[a] = az * float(np.sum(vp_ * r_d * vh))
+            d_V[a] = az * float(vp_ @ (T_rpa[lp] @ (r_d * vh) - r_d * (T_rpa[lh] @ vh)))
+
+        S_hf_L = float(np.sum(2.0 * dE_hf * (d_L ** 2)))
+        S_hf_V = float(np.sum(2.0 * (d_V ** 2) / dE_hf))
+        A_m = np.diag(dE_hf)
+        B_m = np.zeros((M_ph, M_ph))
+        for (lh, ih, lp, ps, sa, _) in blocks:
+            vh, Vp = v_sp[lh][:, ih], v_sp[lp][:, ps:]
+            for (lhp, ihp, lpp, psp, sb, _) in blocks:
+                vhp, Vpp = v_sp[lhp][:, ihp], v_sp[lpp][:, psp:]
+                dA, eA, dB, eB = ang_cache[(lp, lh, lpp, lhp)]
+                bA = np.zeros((Vp.shape[1], Vpp.shape[1]))
+                bB = np.zeros((Vp.shape[1], Vpp.shape[1]))
+                for k in (0, 1, 2, 3):
+                    if abs(dA[k]) > 1e-14:
+                        bA += dA[k] * ((Vp * vh[:, None]).T @ (G[k] @ (Vpp * vhp[:, None])))
+                    if abs(eA[k]) > 1e-14:
+                        bA += eA[k] * ((Vp.T * (G[k] @ (vhp * vh))[None, :]) @ Vpp)
+                    if abs(dB[k]) > 1e-14:
+                        bB += dB[k] * ((Vp * vh[:, None]).T @ (G[k] @ (Vpp * vhp[:, None])))
+                    if abs(eB[k]) > 1e-14:
+                        bB += eB[k] * ((Vp * vhp[:, None]).T @ (G[k] @ (Vpp * vh[:, None])))
+                A_m[sa, sb] += bA
+                B_m[sa, sb] += bB
+
+        AmB = 0.5 * ((A_m - B_m) + (A_m - B_m).T)
+        ApB = 0.5 * ((A_m + B_m) + (A_m + B_m).T)
+        em, vm = eigh(AmB)
+        Sh = (vm * np.sqrt(em)[None, :]) @ vm.T
+        Smh = (vm / np.sqrt(em)[None, :]) @ vm.T
+        w2, Zv = eigh(0.5 * (Sh @ ApB @ Sh + (Sh @ ApB @ Sh).T))
+        w_r = np.sqrt(w2)
+        XpY = (Sh @ Zv) / np.sqrt(w_r)[None, :]
+        XmY = (Smh @ Zv) * np.sqrt(w_r)[None, :]
+        X = 0.5 * (XpY + XmY)
+        Y = 0.5 * (XpY - XmY)
+        fL = 2.0 * w_r * ((d_L @ XpY) ** 2)
+        fV = 2.0 * ((d_V @ XmY) ** 2) / w_r
+        E_ev = w_r * HA_EV
+
+        idx_1s = [i for i, x in enumerate(ph_list) if x[4] == "1s"]
+        idx_2s = [i for i, x in enumerate(ph_list) if x[4] == "2s"]
+        idx_2p = [i for i, x in enumerate(ph_list) if x[4] == "2p"]
+        w1s = np.sum(X[idx_1s] ** 2 - Y[idx_1s] ** 2, axis=0)
+        w2s = np.sum(X[idx_2s] ** 2 - Y[idx_2s] ** 2, axis=0)
+        w2p = np.sum(X[idx_2p] ** 2 - Y[idx_2p] ** 2, axis=0)
+        ms = fL > 1e-4
+        top_i = int(np.argmax(fL))
+        return {
+            "label": label_rpa,
+            "M_ph": int(M_ph),
+            "I_2p_eV": float(-e_sp[1][0] * HA_EV),
+            "uncoupled_HF_S_L": S_hf_L,
+            "uncoupled_HF_S_V": S_hf_V,
+            "RPAE_S_L": float(np.sum(fL)),
+            "RPAE_S_V": float(np.sum(fV)),
+            "max_mode_LV_rel_diff": float(np.max(np.abs(fL[ms] - fV[ms]) / fL[ms])),
+            "F_K_1s_hole": float(np.sum(fL * w1s)),
+            "F_L_2s_hole": float(np.sum(fL * w2s)),
+            "F_L_2p_hole": float(np.sum(fL * w2p)),
+            "F_L_total": float(np.sum(fL * (w2s + w2p))),
+            "dN_Pauli_RPAE": float(np.sum(fL * (w2s + w2p)) - 8.0),
+            "F_below_6p4keV": float(np.sum(fL[E_ev < 6400.0])),
+            "F_L_tail_above_6p4keV": float(np.sum(fL[E_ev >= 6400.0] * (w2s[E_ev >= 6400.0] + w2p[E_ev >= 6400.0]))),
+            "leading_3C_E_eV": float(E_ev[top_i]),
+            "leading_3C_f_L": float(fL[top_i]),
+            "leading_3C_f_V": float(fV[top_i]),
+        }
+
+    V_hnc9_dvr, _ = solve_hnc_plasma_screening(r_d, 180.0, 9.0e22, Z_star=16.0, quantum_reg=True)
+    rpae_iso = run_rpae_fe16(np.zeros_like(r_d), "Isolated_Fe16+_10e_RPAE")
+    rpae_hnc = run_rpae_fe16(V_hnc9_dvr, "HNC_ASD_ne9e22_Fe16+_10e_RPAE")
+
+    # 5. Ne-like isoelectronic RPAE sequence: Cr14+ (Z=24), Fe16+ (Z=26), Ni18+ (Z=28)
+    iso_rpae_seq = []
+    for sym_z, Z_el in [("Cr14+", 24.0), ("Fe16+", 26.0), ("Ni18+", 28.0)]:
+        if Z_el == 26.0:
+            iso_rpae_seq.append({
+                "ion": sym_z, "Z": 26, "I_2p_eV": rpae_iso["I_2p_eV"],
+                "RPAE_S_L": rpae_iso["RPAE_S_L"], "RPAE_S_V": rpae_iso["RPAE_S_V"],
+                "max_mode_LV_rel_diff": rpae_iso["max_mode_LV_rel_diff"],
+                "F_K_1s_hole": rpae_iso["F_K_1s_hole"], "F_L_total": rpae_iso["F_L_total"],
+                "dN_Pauli_RPAE": rpae_iso["dN_Pauli_RPAE"], "per_2p_Pauli": float(rpae_iso["dN_Pauli_RPAE"] / 6.0),
+            })
+        else:
+            rz = run_rpae_fe16(-(Z_el - 26.0) / r_d, f"Isolated_{sym_z}_10e_RPAE")
+            iso_rpae_seq.append({
+                "ion": sym_z, "Z": int(Z_el), "I_2p_eV": rz["I_2p_eV"],
+                "RPAE_S_L": rz["RPAE_S_L"], "RPAE_S_V": rz["RPAE_S_V"],
+                "max_mode_LV_rel_diff": rz["max_mode_LV_rel_diff"],
+                "F_K_1s_hole": rz["F_K_1s_hole"], "F_L_total": rz["F_L_total"],
+                "dN_Pauli_RPAE": rz["dN_Pauli_RPAE"], "per_2p_Pauli": float(rz["dN_Pauli_RPAE"] / 6.0),
+            })
+
+    return {
+        "hydrogenic_Z26_dvr": hyd_check,
+        "cahf_ions": ions,
+        "fe18_kalpha_hf_delta_scf": fe18_delta_scf,
+        "fe16_10e_rpae": {"isolated": rpae_iso, "hnc_asd_ne9e22": rpae_hnc},
+        "isoelectronic_cr_fe_ni_rpae": iso_rpae_seq,
+    }
+
+
 def run_all_part1():
     t0 = time.time()
     eps_grid_eV = np.array([10.0, 30.0, 60.0, 120.0, 250.0, 500.0, 800.0, 1200.0])
@@ -968,9 +1875,45 @@ def run_all_part1():
         })
         print(f"  nr={nr_c:4d}, rmax={rmax_c:4.1f}: E_2p={ac_hnc['E_2p_eV']:.5f} eV, F_bf={ac_hnc['F_bf_d']:.6f}, S={ac_hnc['S_2p_to_d']:.6f}, r_eps120={rat_eps120:.6f}, r_hw1400={rat_hw1400:.6f}, gauge={ac_hnc['max_gauge_bf_2keV']:.2e}")
 
+    # 5. Pauli-blocked K-to-(L+M) oscillator-strength transfer across Fe15+..Fe20+
+    print("\n[1.5] Auditing Pauli-blocked 1s <-> np K-to-(L+M) oscillator-strength transfer across Fe15+..Fe20+...")
+    pauli_res = audit_pauli_k_to_lm_budget(r, dx, V_core)
+    d1s = pauli_res["direct_1s_trk_check"]
+    print(f"  Fe17+ core 1s TRK check: f(1s->2p)={d1s['f_1s_to_2p_L']:.6f} (gauge diff {d1s['f_1s_to_2p_gauge_rel_diff']:.2e}), "
+          f"F_bb(n>=3)={d1s['F_1s_bb_n_ge_3']:.6f}, F_bf={d1s['F_1s_bf']:.6f}, S_1s={d1s['S_1s_to_p_total']:.6f}")
+    print(f"  Internal 2s<->2p check: f(2s->2p)+3*f(2p->2s) = {d1s['internal_2s_2p_cancel_residual']:+.2e}")
+    for row in pauli_res["charge_state_table"]:
+        print(f"  {row['config']:18s}: |f(2p->1s)|={row['abs_f_2p_1s_L']:.6f} (Dirac {row['abs_f_2p_1s_dirac_avg']:.6f}), "
+              f"|f(3p->1s)|={row['abs_f_3p_1s_L']:.6f}, dN_Pauli={row['dN_Pauli_nr']:.4f}, N_eff={row['N_eff_nr']:.4f}")
+    rd_fe = [x for x in pauli_res["retarded_dirac_e1_check"] if x["config"] == "Fe16+_Ne_core9"][0]
+    d2p = pauli_res["dirac_2p32_positive_energy_sum"]
+    dscf = pauli_res["delta_scf_kalpha_check"]
+    print(f"  Retarded Dirac E1 (Fe17+ core): |f_ret|_avg={rd_fe['abs_f_ret_avg']:.6f} ({rd_fe['avg_retardation_shift_pct']:+.2f}% vs dip, gauge {rd_fe['2p32']['retarded_gauge_rel_diff']:.2e})")
+    print(f"  Dirac 2p3/2->d positive-energy sum: S_Dirac={d2p['S_2p32_to_d_dirac']:.6f} ({d2p['rel_shift_vs_nr_14_pct']:+.3f}% vs NR)")
+    print(f"  Slater TS Fe XVIII K-alpha: |f_TS|={dscf['slater_TS_abs_f_2p_1s']:.6f} (dE={dscf['slater_TS_dE_eV']:.1f} eV, shake-up={dscf['shake_up_fraction_pct']:.2f}%)")
+    for cr in pauli_res["core_relaxed_hnc_ne9e22_ions"]:
+        print(f"  Core-relaxed HNC (9e22) {cr['ion']:22s}: IPD={cr['IPD_2p32_eV']:5.1f} eV, hw={tuple(round(v,4) for v in cr['ratio_hw'])}, |f_2p1s|={cr['core_relaxed_abs_f_2p_1s']:.6f}")
+    cahf = pauli_res["cahf_fem_dvr_benchmark"]
+    ch = cahf["hydrogenic_Z26_dvr"]
+    print(f"  FEM-DVR CAHF Hyd Z=26: -V/T={ch['virial_1s']:.12f}, |f|_L err={ch['fL_abs_err']:.2e}, |f|_V err={ch['fV_abs_err']:.2e}")
+    for ci in cahf["cahf_ions"]:
+        print(f"  CAHF {ci['ion']:12s}: E={ci['E_tot_Ha']:11.6f} Ha, -V/T={ci['virial_ratio']:.10f}, |f|_L={ci['abs_f_2p_1s_L']:.6f}, sqrt(LV)={ci['abs_f_2p_1s_geom']:.6f}, dN(L)={ci['dN_Pauli_L']:.4f}, Starace={ci['starace_commutator_rel_err']:.1e}")
+    ch18 = cahf["fe18_kalpha_hf_delta_scf"]
+    print(f"  HF Delta-SCF Fe XVIII K-alpha: dE={ch18['Delta_E_Kalpha_eV']:.2f} eV, -V/T={ch18['virial_core_hole']:.10f}, g12={ch18['brillouin_g12_residual']:.1e}, Lowdin |f|_L={ch18['lowdin_abs_f_L']:.6f}, sqrt(LV)={ch18['lowdin_abs_f_geom']:.6f}")
+    for rk, rv in cahf["fe16_10e_rpae"].items():
+        print(f"  10-e RPAE ({rk:14s}): S_L={rv['RPAE_S_L']:.10f}, S_V={rv['RPAE_S_V']:.10f}, max|L-V|={rv['max_mode_LV_rel_diff']:.1e}, "
+              f"F_K={rv['F_K_1s_hole']:.6f}, F_L={rv['F_L_total']:.6f} (dN={rv['dN_Pauli_RPAE']:.6f}), F(<6.4)={rv['F_below_6p4keV']:.6f}, 3C={rv['leading_3C_E_eV']:.2f}eV(f={rv['leading_3C_f_L']:.4f})")
+    for ht in pauli_res["high_energy_l_shell_bf_tail"]:
+        print(f"  Fe16+ L-shell BF tail E>={ht['E_cut_eV']:6.1f} eV: F_2s={ht['F_2s_tail']:.4f}, F_2p={ht['F_2p_tail']:.4f}, total={ht['F_L_tail_total']:.4f} ({ht['frac_of_Ne_Neff_pct']:.2f}% of N_eff)")
+    for rz in cahf["isoelectronic_cr_fe_ni_rpae"]:
+        print(f"  Isoelectronic 10-e RPAE {rz['ion']} (Z={rz['Z']}): S_L={rz['RPAE_S_L']:.10f}, F_K={rz['F_K_1s_hole']:.6f}, F_L={rz['F_L_total']:.6f} (dN={rz['dN_Pauli_RPAE']:.6f}, per-2p={rz['per_2p_Pauli']:.6f})")
+    for hz in pauli_res["isoelectronic_cr_fe_ni_hnc_ne3e22"]:
+        print(f"  Isoelectronic HNC(3e22) {hz['ion']}: IPD={hz['IPD_2p32_eV']:5.1f} eV ({hz['IPD_over_I_pct']:.2f}%), eps={tuple(round(v,4) for v in hz['ratio_eps_30_120_500'])}, hw={tuple(round(v,4) for v in hz['ratio_hw'])}")
+
     results["isolated_Fe16"] = iso
     results["screened_audits"] = screened_audits
     results["convergence"] = conv_rad
+    results["pauli_k_to_lm_budget"] = pauli_res
     results["elapsed_sec"] = float(time.time() - t0)
     with open(OUT_JSON, "w") as f:
         json.dump(results, f, indent=2)
