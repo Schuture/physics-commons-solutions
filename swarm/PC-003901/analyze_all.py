@@ -51,7 +51,7 @@ def get_R(rows, radius):
 
 
 def compare_pt(replay, archive):
-    """Keep replays separate from the original data, even when the settings agree."""
+    """Compare PT summaries recomputed from raw JSONL files against rfot_ups_data.json."""
     for group in ("bulk_L8", "cav_N576"):
         for key, row in replay[group].items():
             saved = archive[group].get(key)
@@ -59,7 +59,7 @@ def compare_pt(replay, archive):
                 continue
             print(f"\n{group} {key}")
             print("            mean field +/- SE          overlap span    mean traversals")
-            for name, item in (("archive", saved), ("replay", row)):
+            for name, item in (("saved", saved), ("raw", row)):
                 print(f"{name:>8s}   {item['per_cfg_eps_mean']:.8f} +/- {item['per_cfg_eps_se']:.8f}"
                       f"     {item['pooled']['dQ_asym']:.6f}         {item['round_trips_mean']:.3f}")
             print(f"Same input metadata: {saved['meta'] == row['meta']}")
@@ -286,13 +286,13 @@ def draw(res, outdir):
     curve(ax, cav_keys, "Ups_GTB_pc", "Raw", RAW, "o", se=True, offset=-5)
     curve(ax, cav_keys, "Ups_GTB_dQasym_pc", "Overlap rescaling", WEIGHTED, "s", se=True, ls="--", offset=5)
     cooling(ax, cav_keys)
-    ax.set_ylim(-0.065, 0.24)
-    ax.legend(loc="upper right")
+    ax.set_ylim(-0.045, 0.215)
+    ax.legend(loc="upper left")
 
     ax = axes[1, 0]
     panel(ax, "C   Cavity change on cooling", "Estimate at 0.070 minus estimate at 0.200", "")
     ax.axvline(0, color="#526c7d", ls=":", lw=1.5)
-    ax.set_xlim(-0.164, 0.122)
+    ax.set_xlim(-0.120, 0.145)
     ax.set_ylim(-0.65, 1.9)
     ax.set_yticks([])
     ax.grid(axis="x", color=GRID, lw=0.8)
@@ -302,8 +302,8 @@ def draw(res, outdir):
         change = comparison["changes"][key]
         delta, error = change["cold_minus_warm"], change["se"]
         ax.errorbar(delta, y, xerr=error, color=color, fmt=marker, ms=7, capsize=5, lw=2)
-        ax.text(-0.155, y + 0.28, label, color=color, weight="bold")
-        ax.text(0.113, y + 0.28, "$" + f"{delta:+.3f} \\pm {error:.3f}$", color=color, ha="right")
+        ax.text(-0.112, y + 0.28, label, color=color, weight="bold")
+        ax.text(0.137, y + 0.28, "$" + f"{delta:+.3f} \\pm {error:.3f}$", color=color, ha="right")
 
     ax = axes[1, 1]
     panel(ax, "D   Cavity ratios depend on the definition", "", "Point estimate divided by $T$")
@@ -316,7 +316,7 @@ def draw(res, outdir):
         curve(ax, cav_keys, k, name, color, marker, divide=True, ls=ls,
               offset=-5 if color in (RAW, APP) else 5)
     cooling(ax, cav_keys)
-    ax.set_ylim(-0.45, 1.55)
+    ax.set_ylim(-0.28, 1.55)
     ax.legend(loc="upper left", ncol=2, columnspacing=0.85, fontsize=8.6)
     fig.text(0.084, 0.000, "Bars show one standard error. IS bars describe pair sampling. "
              "Rescaled cavity errors hold overlap contrasts fixed.\n"

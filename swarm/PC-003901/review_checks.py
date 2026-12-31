@@ -134,18 +134,18 @@ def compute(data):
 
 
 def check_grid(data):
-    """Check the original printed per-reference values separately from the main data.
+    """Check the 4-decimal uninterpolated grid peaks against the refined means.
 
     For an interior grid maximum the parabolic refinement is at most half a
     grid step, h/2. Hence the mean shifts by at most h/2. A sample SE equals
     the norm of the centered vector divided by sqrt(M*(M-1)). Centering
     cannot increase the norm, so the SE shifts by at most h/(2*sqrt(M-1)).
-    This is a consistency test only. It never replaces the archived means.
+    This is a consistency test only. It never replaces the refined means.
     """
     printed = json.loads(DATA.with_name("cavity_grid.json").read_text())
     out = {}
     if set(printed) != set(data["cav_N576"]):
-        raise ValueError("Expected the six archived cavity runs")
+        raise ValueError("Expected the six cavity runs")
     for k, values in printed.items():
         p = data["cav_N576"][k]
         check(k + " count", len(values), p["M"])
