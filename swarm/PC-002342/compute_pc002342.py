@@ -608,19 +608,69 @@ def V_uehling_cs(r_arr, Z, R_nuc, theta=0.40):
     return V
 
 
-def eval_pole_self(r_q, w_q, G, F, theta=0.40):
-    """Exact O(N) complex-scaled static reference-state pole Delta E_pole^(n=a) = alpha (I_C - I_M) for j=1/2."""
+def eval_pole_self(r_q, w_q, G, F, theta=0.40, n_gl=20):
+    """Exact spectral-panel complex-scaled static reference-state pole Delta E_pole^(n=a) = alpha (I_C - I_M) for j=1/2."""
     eith = np.exp(1j * theta)
-    rho = (G ** 2 + F ** 2) * w_q
-    gf = (2.0 * G * F) * w_q
-    # I_C = 2 eith int (rho(r)/r) (int_0^r rho(r') dr') dr
-    cum_rho = np.cumsum(rho) - 0.5 * rho
-    I_C = 2.0 * eith * np.sum((rho / r_q) * cum_rho)
-    # I_M = (4/3) eith int (gf(r)/r^2) (int_0^r r' gf(r') dr') dr
-    rgf = r_q * gf
-    cum_rgf = np.cumsum(rgf) - 0.5 * rgf
-    I_M = (4.0 / 3.0) * eith * np.sum((gf / (r_q ** 2)) * cum_rgf)
+    gx, _ = np.polynomial.legendre.leggauss(n_gl)
+    V = np.polynomial.legendre.legvander(gx, n_gl - 1)
+    V_ext = np.polynomial.legendre.legvander(gx, n_gl)
+    Int_P = np.zeros((n_gl, n_gl))
+    Int_P[:, 0] = gx + 1.0
+    for k in range(1, n_gl):
+        Int_P[:, k] = (V_ext[:, k + 1] - V_ext[:, k - 1]) / (2 * k + 1)
+    S_lo = Int_P @ np.linalg.inv(V)
+
+    n_pan = len(r_q) // n_gl
+    r_mat = r_q.reshape(n_pan, n_gl)
+    w_mat = w_q.reshape(n_pan, n_gl)
+    h_p = 0.5 * np.sum(w_mat, axis=1)
+
+    def _int_lo_hi(f_lo_vec, f_hi_vec):
+        fl = f_lo_vec.reshape(n_pan, n_gl)
+        t_lo = np.sum(w_mat * fl, axis=1)
+        c_lo = np.concatenate([[0.0j], np.cumsum(t_lo)[:-1]])
+        in_lo = c_lo[:, None] + (fl @ S_lo.T) * h_p[:, None]
+
+        fh = f_hi_vec.reshape(n_pan, n_gl)
+        t_hi = np.sum(w_mat * fh, axis=1)
+        c_hi = np.concatenate([np.cumsum(t_hi[::-1])[::-1][1:], [0.0j]])
+        in_hi = c_hi[:, None] + t_hi[:, None] - (fh @ S_lo.T) * h_p[:, None]
+        return in_lo, in_hi
+
+    rho = G ** 2 + F ** 2
+    lo_c, hi_c = _int_lo_hi(rho, rho / r_q)
+    phi_C = (lo_c / r_mat + hi_c).ravel()
+    I_C = eith * np.sum(w_q * rho * phi_C)
+
+    gf = 2.0 * G * F
+    lo_m, hi_m = _int_lo_hi(r_q * gf, gf / (r_q ** 2))
+    phi_M = (lo_m / (r_mat ** 2) + r_mat * hi_m).ravel()
+    I_M = (2.0 / 3.0) * eith * np.sum(w_q * gf * phi_M)
     return ALPHA * (I_C - I_M), ALPHA * I_C, ALPHA * I_M
+
+
+def eval_pole_real_grid(r_c, G_c, F_c):
+    """Evaluate exact static I_C, I_M, and U_1s = alpha*(I_C + I_M) on a real radial grid."""
+    rho = G_c ** 2 + F_c ** 2
+    dr = np.diff(r_c)
+    q_inc = 0.5 * (rho[:-1] + rho[1:]) * dr
+    Q_r = np.concatenate([[0.0], np.cumsum(q_inc)])
+    rho = rho / Q_r[-1]
+    Q_r = Q_r / Q_r[-1]
+    g_c = rho / r_c
+    p_inc = 0.5 * (g_c[:-1] + g_c[1:]) * dr
+    P_hi = np.concatenate([np.cumsum(p_inc[::-1])[::-1], [0.0]])
+    phi_C = Q_r / r_c + P_hi
+    I_C = float(np.trapezoid(rho * phi_C, r_c))
+
+    gf = 2.0 * (G_c * F_c) / float(np.trapezoid(G_c ** 2 + F_c ** 2, r_c))
+    f1 = r_c * gf
+    lo_m = np.concatenate([[0.0], np.cumsum(0.5 * (f1[:-1] + f1[1:]) * dr)])
+    f2 = gf / (r_c ** 2)
+    hi_m = np.concatenate([np.cumsum((0.5 * (f2[:-1] + f2[1:]) * dr)[::-1])[::-1], [0.0]])
+    phi_M = lo_m / (r_c ** 2) + r_c * hi_m
+    I_M = (2.0 / 3.0) * float(np.trapezoid(gf * phi_M, r_c))
+    return ALPHA * I_C, ALPHA * I_M, ALPHA * (I_C + I_M), phi_C * ALPHA
 
 
 def _j_sph(L, z):
@@ -1103,6 +1153,266 @@ def verify_pole_theorem_matrix(Z, kappa, E_target, R_nuc, M=36, theta=0.35):
     }
 
 
+def verify_wk_pole_matrix(Z, E_target, R_nuc, M=36):
+    """UV-finite complex-scaled Dirac matrix verification of the Wichmann-Kroll 1s pole identity:
+    Delta E_WK^(neut) = Delta E_WK^(ch) - 2*alpha*I_C (Wick-rotated Tr[W (G - G^(0) - G^(1))])."""
+    scales = np.geomspace(R_nuc * 0.25, 10.0, M)
+    edges = np.concatenate([[0.0], np.geomspace(1e-5, 0.25, 16), np.geomspace(0.25, 5.0, 16)[1:],
+                            np.geomspace(5.0, 400.0, 22)[1:]])
+    gx, gw = np.polynomial.legendre.leggauss(16)
+    r = np.concatenate([0.5 * (b - a) * gx + 0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])])
+    w = np.concatenate([0.5 * (b - a) * gw for a, b in zip(edges[:-1], edges[1:])])
+    a_k = 1.0 / scales
+    ar = np.outer(a_k, r)
+    ex = np.exp(-ar)
+    b1 = r[None, :] * (1.0 + ar) * ex
+    db1_m = -(a_k[:, None] ** 2) * (r[None, :] ** 2) * ex
+    b2 = (r[None, :] ** 2) * ex
+    db2_p = (3.0 * r[None, :] - a_k[:, None] * r[None, :] ** 2) * ex
+    n1 = np.sqrt(np.sum(w[None, :] * b1 ** 2, axis=1))
+    n2 = np.sqrt(np.sum(w[None, :] * b2 ** 2, axis=1))
+    b1 /= n1[:, None]
+    db1_m /= n1[:, None]
+    b2 /= n2[:, None]
+    db2_p /= n2[:, None]
+    BG, BF, DBG, DBF = b1, b2, db1_m, -db2_p
+    ag = math.sqrt(1.5) / R_nuc
+    S0 = np.zeros((2 * M, 2 * M))
+    S0[:M, :M] = (BG * w[None, :]) @ BG.T
+    S0[M:, M:] = (BF * w[None, :]) @ BF.T
+    evals_s, U_s = np.linalg.eigh(S0)
+    keep = evals_s > 1e-11 * evals_s.max()
+    X = U_s[:, keep] / np.sqrt(evals_s[keep])[None, :]
+    tx, tw = np.polynomial.legendre.leggauss(120)
+    t_a = 0.5 * math.pi * tx
+    y_a = np.tan(t_a)
+    dy_a = 0.5 * math.pi * tw / (np.cos(t_a) ** 2)
+
+    rows = []
+    for th_test in [0.0, 0.25, 0.35]:
+        et = np.exp(1j * th_test)
+        zt = r * et
+        azt = ag * zt
+        Vt = -ALPHA * Z / zt
+        mi = np.abs(azt) <= 12.0
+        Vt[mi] = -ALPHA * Z / zt[mi] * erf(azt[mi])
+        Ht = np.zeros((2 * M, 2 * M), dtype=complex)
+        Ht[:M, :M] = (BG * (w * (1.0 + Vt))[None, :]) @ BG.T
+        Ht[M:, M:] = (BF * (w * (-1.0 + Vt))[None, :]) @ BF.T
+        Ho_off = 0.5 * ((1.0 / et) * ((BG * w[None, :]) @ DBF.T) + ((1.0 / et) * ((BF * w[None, :]) @ DBG.T)).T)
+        Ht[:M, M:] = Ho_off
+        Ht[M:, :M] = Ho_off.T
+        Ht_o = X.T @ Ht @ X
+        H0t = np.zeros((2 * M, 2 * M), dtype=complex)
+        H0t[:M, :M] = (BG * w[None, :]) @ BG.T
+        H0t[M:, M:] = (BF * (-w)[None, :]) @ BF.T
+        H0t[:M, M:] = Ho_off
+        H0t[M:, :M] = Ho_off.T
+        H0t_o = X.T @ H0t @ X
+        Vt_o = Ht_o - H0t_o
+        Wt = np.zeros((2 * M, 2 * M), dtype=complex)
+        Wdt = np.exp(-((zt / 0.10) ** 2))
+        Wt[:M, :M] = (BG * (w * Wdt)[None, :]) @ BG.T
+        Wt[M:, M:] = (BF * (w * Wdt)[None, :]) @ BF.T
+        Wt_o = X.T @ Wt @ X
+        I_m = np.eye(Ht_o.shape[0], dtype=complex)
+        tr_wk = 0.0j
+        for yv, dyv in zip(y_a, dy_a):
+            om = -0.99 + 1j * yv
+            G = np.linalg.inv(om * I_m - Ht_o)
+            G0 = np.linalg.inv(om * I_m - H0t_o)
+            tr_wk += dyv * np.trace(Wt_o @ (G - G0 - G0 @ Vt_o @ G0))
+        rho_wk_ch = tr_wk / (2.0 * math.pi)
+        entry = {"theta": th_test, "rho_WK_ch_Re": float(rho_wk_ch.real), "rho_WK_ch_Im": float(rho_wk_ch.imag)}
+        if th_test > 0.0:
+            ev, Ve = eig(Ht_o)
+            for k in range(len(ev)):
+                Ve[:, k] /= np.sqrt(np.dot(Ve[:, k], Ve[:, k]))
+            ia = np.argmin(np.abs(ev - E_target))
+            va = Ve[:, ia]
+            W_aa = va @ (Wt_o @ va)
+            s_mat = float(W_aa.imag / W_aa.real)
+            rho_wk_neut = rho_wk_ch - W_aa
+            vp_ch = 2.0 * W_aa * rho_wk_ch
+            vp_neut = 2.0 * W_aa * rho_wk_neut
+            entry.update({
+                "s_mat": s_mat, "W_aa_Re": float(W_aa.real),
+                "rho_WK_neut_Re": float(rho_wk_neut.real), "rho_WK_neut_Im": float(rho_wk_neut.imag),
+                "VP_ch_ImRe_over_s": float((vp_ch.imag / vp_ch.real) / s_mat),
+                "VP_neut_ImRe_over_s": float((vp_neut.imag / vp_neut.real) / s_mat),
+                "VP_neut_pred_over_s": float(1.0 - W_aa.real / rho_wk_neut.real),
+            })
+        rows.append(entry)
+    return rows
+
+
+def verify_manybody_2spin(d_rad=-0.004, U_ee=+0.047):
+    """Exact 2-spin Fock-space complex-scaled diagonalization proving:
+      - Im E_pole^(ch) = Im[E(1s^2) - E(1s^1)] = +Gamma(1s^1)/2 (pure physical H-like width),
+      - Im E_pole^(neut) = Im[E(1s^1) - E(0_neut)] = Gamma_bare^(1-spin) - Gamma(1s^1)/2,
+      - Matched detuning gives Gamma_bare^(1-spin)/Gamma_D(Delta_bare) = 1 and Gamma(1s^1)/Gamma_D(Delta_Hlike) = 1
+        with zero leftover s*U or s*Re(Delta E_pole) term."""
+    theta = 0.25
+    eps0 = -1.35
+    x1, w1 = np.polynomial.legendre.leggauss(22)
+    x2, w2 = np.polynomial.legendre.leggauss(14)
+    er = np.concatenate([0.5 * (x1 + 1.0) * 1.5, 1.5 + 0.5 * (x2 + 1.0) * 10.5])
+    der = np.concatenate([0.5 * w1 * 1.5, 0.5 * w2 * 10.5])
+    ec = er * np.exp(-2j * theta)
+    dec = der * np.exp(-2j * theta)
+    Ec = -1.0 - ec
+    Vk = np.sqrt(dec * (0.04 * (ec ** 3) * np.exp(-1.5 * ec)) / (2.0 * math.pi))
+    M = len(er) + 1
+    h0 = np.zeros((M, M), dtype=complex)
+    h0[0, 0] = eps0
+    h0[np.arange(1, M), np.arange(1, M)] = Ec
+    h0[0, 1:] = Vk
+    h0[1:, 0] = Vk
+    ev, Uv = eig(h0)
+    for j in range(M):
+        Uv[:, j] /= np.sqrt(np.dot(Uv[:, j], Uv[:, j]))
+    ia = np.argmin(np.abs(ev - eps0))
+    Ea = ev[ia]
+    va = Uv[:, ia]
+    s = float((va[0] ** 2).imag / (va[0] ** 2).real)
+    I_M = np.eye(M, dtype=complex)
+    P0 = np.zeros((M, M), dtype=complex)
+    P0[0, 0] = 1.0
+
+    def solve_lam(lam):
+        dr, uu = lam * d_rad, lam * U_ee
+        H_1h = -h0 - (dr + uu) * P0
+        ev1 = eig(H_1h)[0]
+        E_1h = ev1[np.argmin(np.abs(ev1 - (-Ea)))]
+        H_2h = (np.kron(-h0, I_M) + np.kron(I_M, -h0)
+                - (dr + uu) * (np.kron(P0, I_M) + np.kron(I_M, P0))
+                + uu * np.kron(P0, P0))
+        ev2 = eig(H_2h)[0]
+        E_2h = ev2[np.argmin(np.abs(ev2 - (-2.0 * Ea)))]
+        return E_1h, E_2h
+
+    lam_d = 1e-4
+    E1_d, E2_d = solve_lam(lam_d)
+    dg_bare = ((-E2_d.imag / 2.0) - Ea.imag) / lam_d
+    dg_1s1 = (-E1_d.imag - Ea.imag) / lam_d
+    dp_ch = (-E1_d - Ea) / lam_d
+    dp_neut = ((E1_d - E2_d) - Ea) / lam_d
+
+    E1_f, E2_f = solve_lam(1.0)
+    G_bare_1spin_half = -E2_f.imag / 2.0
+    G_1s1_half = -E1_f.imag
+    E_pole_ch = -E1_f
+    E_pole_neut = E1_f - E2_f
+    h0_mb = h0.copy()
+    h0_mb[0, 0] = eps0 + d_rad
+    ev_mb = eig(h0_mb)[0]
+    Ea_mb = ev_mb[np.argmin(np.abs(ev_mb - (Ea + d_rad)))]
+    h0_mh = h0.copy()
+    h0_mh[0, 0] = eps0 + d_rad + U_ee
+    ev_mh = eig(h0_mh)[0]
+    Ea_mh = ev_mh[np.argmin(np.abs(ev_mh - (Ea + d_rad + U_ee)))]
+    return {
+        "d_rad": d_rad, "U_ee": U_ee, "Ea_Re": float(Ea.real), "Ea_Im": float(Ea.imag), "s": s,
+        "O1_dG_bare_1spin_half": float(dg_bare), "O1_s_drad": float(s * d_rad),
+        "O1_dG_1s1_half": float(dg_1s1), "O1_s_drad_plus_U": float(s * (d_rad + U_ee)),
+        "O1_dPole_neut_Re": float(dp_neut.real), "O1_dPole_neut_Im": float(dp_neut.imag),
+        "O1_s_drad_minus_U": float(s * (d_rad - U_ee)),
+        "O1_identity_diff": float(abs(dp_neut.imag - (2.0 * dg_bare - dg_1s1))),
+        "finite_bare_rel_shift": float(G_bare_1spin_half / Ea.imag - 1.0),
+        "finite_1s1_rel_shift": float(G_1s1_half / Ea.imag - 1.0),
+        "finite_pole_neut_rel_shift": float(E_pole_neut.imag / Ea.imag - 1.0),
+        "matched_bare_ratio": float(G_bare_1spin_half / Ea_mb.imag),
+        "matched_1s1_ratio": float(G_1s1_half / Ea_mh.imag),
+        "matched_pole_neut_ratio": float(E_pole_neut.imag / Ea_mb.imag),
+    }
+
+
+def verify_v1s_screening(zcA, RfA, r_c, V1s_arr):
+    """Exact inward-outward Whittaker matching for real 1s Hartree screening potential V_1s(r) -> +alpha/r."""
+    cs_V1s = CubicSpline(np.log(r_c), V1s_arr)
+    V1s_0 = float(V1s_arr[0])
+    r_lo_c = float(r_c[0])
+
+    def V1s_eval(r):
+        if r <= r_lo_c:
+            return V1s_0
+        if r >= 9.0:
+            return ALPHA / r
+        return float(cs_V1s(math.log(r)))
+
+    def wronskian_scr(E_c, Z, R_nuc, eps_scr=0.0, r_match=0.25, r_far=7.5):
+        r0 = 1e-6 * R_nuc
+        aZ = ALPHA * Z
+        aZ_eff = ALPHA * (Z - eps_scr)
+        V0 = -aZ * math.sqrt(6.0 / math.pi) / R_nuc + eps_scr * V1s_0
+        y0 = [r0, (1.0 - E_c + V0) / 3.0 * r0 ** 2]
+
+        def rhs(r, y):
+            G, F = y
+            V = V_gauss(r, Z, R_nuc) + eps_scr * V1s_eval(r)
+            return [(1.0 / r) * G + (1.0 + E_c - V) * F, -(1.0 / r) * F + (1.0 - E_c + V) * G]
+
+        s_in = solve_ivp(rhs, (r0, r_match), y0, method="DOP853", rtol=1e-13, atol=1e-15)
+        Gi, Fi = s_in.y[0, -1], s_in.y[1, -1]
+        Em = mp.mpc(E_c.real, E_c.imag)
+        km = mp.sqrt(Em ** 2 - 1)
+        if km.real < 0:
+            km = -km
+        pm = -1j * km
+        nu = mp.mpf(aZ_eff) * Em / pm
+        gam = mp.sqrt(1 - mp.mpf(aZ_eff) ** 2)
+        xx = 2 * pm * mp.mpf(r_far)
+        wm = mp.whitw(nu - mp.mpf("0.5"), gam, xx)
+        wp = mp.whitw(nu + mp.mpf("0.5"), gam, xx)
+        Gf = complex((-1 + nu / Em) * wm + wp)
+        Ff = complex((pm / (1 + Em)) * ((-1 + nu / Em) * wm - wp))
+        sc = max(abs(Gf), abs(Ff))
+        s_out = solve_ivp(rhs, (r_far, r_match), [Gf / sc, Ff / sc], method="DOP853", rtol=1e-13, atol=1e-15)
+        Go, Fo = s_out.y[0, -1], s_out.y[1, -1]
+        W = Gi * Fo - Fi * Go
+        return W / (abs(Gi) * abs(Fo) + abs(Fi) * abs(Go))
+
+    def find_res_scr(Z, R_nuc, Eg, eps_scr=0.0):
+        wf = lambda ec: wronskian_scr(ec, Z, R_nuc, eps_scr=eps_scr)
+        E0 = Eg
+        f0 = wf(E0)
+        E1 = Eg + 1e-6 + 1e-7j * max(1.0, 1e-5 / max(abs(Eg.imag), 1e-18))
+        f1 = wf(E1)
+        for _ in range(40):
+            if abs(f1) < 1e-13 or abs(f1 - f0) < 1e-30:
+                break
+            E2 = E1 - f1 * (E1 - E0) / (f1 - f0)
+            E0, f0, E1, f1 = E1, f1, E2, wf(E2)
+        return E1
+
+    rows = []
+    for Z in [171.0, 171.5, 172.0, 173.0, 175.0, 180.0]:
+        R = RfA(Z)
+        dZ = Z - zcA
+        Dg = 0.062 * dZ
+        pg = math.sqrt(2 * Dg + Dg ** 2)
+        eg = ALPHA * Z * (1 + Dg) / pg
+        E0 = find_res(Z, -1, R, -1.0 - Dg + 0.5j * 50.5 * math.exp(-2 * math.pi * eg))
+        Ep = find_res(Z, -1, R, E0, extra_eps=+1e-4, extra_r0=R)
+        Em = find_res(Z, -1, R, E0, extra_eps=-1e-4, extra_r0=R)
+        s_R = float(((Ep - Em) / 2e-4).imag / ((Ep - Em) / 2e-4).real)
+        es = 1e-3
+        Esp = find_res_scr(Z, R, E0, eps_scr=+es)
+        Esm = find_res_scr(Z, R, E0, eps_scr=-es)
+        dE_V1s = (Esp - Esm) / (2 * es)
+        D = -1.0 - E0.real
+        p = math.sqrt(D * (D + 2.0))
+        v = p / (1.0 + D)
+        sigma = 2.0 * math.pi * ALPHA / v
+        rem = float((dE_V1s.imag - s_R * dE_V1s.real) / E0.imag)
+        rows.append({
+            "Z": Z, "Delta": D, "Im_E_D": E0.imag, "s_R": s_R, "sigma": sigma,
+            "V1s_Re": float(dE_V1s.real), "V1s_Im": float(dE_V1s.imag),
+            "rem_over_ImED": rem, "c_scr": rem - sigma,
+        })
+    return rows
+
+
 def main():
     t0 = time.time()
     out = {"alpha": ALPHA, "lambda_C_fm": LAMBDA_C_FM, "m_e_keV": M_E_KEV}
@@ -1313,18 +1623,25 @@ def main():
     def est_WK_2p(Z):
         return (ALPHA / math.pi) * (ALPHA * Z) ** 4 / 8.0 * math.exp(float(np.polyval(c_wk2, Z - 170.0)))
 
-    # Threshold shift delta E_rad at Z_cr = 169.398 (Model A)
+    # Threshold shift delta E_rad at Z_cr = 169.398 (Model A) and critical U_1s = alpha*(I_C + I_M)
     dE_rad_Zcr = ZAY_RE_QED_1S[165] + (zcA - 165.0) / 5.0 * (ZAY_RE_QED_1S[170] - ZAY_RE_QED_1S[165])
     beta1_A = models_out["A_zaytsev"]["beta_1_mc2"]
     dZ_cr = dE_rad_Zcr / beta1_A
     Vu_cr, _ = V_uehling_direct(r_c6, zcA, RfA(zcA))
     dE_ue_Zcr = float(np.trapezoid((G_c6 ** 2 + F_c6 ** 2) * Vu_cr, r_c6))
+    _, r_c10, G_c10, F_c10 = get_crit_1s(zcA, RfA(zcA), r_end=10.0, n_pts=6000)
+    aIC_cr, aIM_cr, U1s_cr, V1s_cr_arr = eval_pole_real_grid(r_c10, G_c10, F_c10)
+    dE_Hlike_Zcr = dE_rad_Zcr + U1s_cr
+    dZ_cr_Hlike = dE_Hlike_Zcr / beta1_A
     Delta_star_fixedZ = (math.pi * ALPHA * zcA * abs(dE_rad_Zcr) / math.sqrt(2.0)) ** (2.0 / 3.0)
+    Delta_star_fixedZ_Hlike = (math.pi * ALPHA * zcA * abs(dE_Hlike_Zcr) / math.sqrt(2.0)) ** (2.0 / 3.0)
     Delta_star_scr = 2.0 * math.pi ** 2 * ALPHA ** 2
     Delta_star_res = 2.0 * math.pi ** 2 * (ALPHA * abs(dZ_cr)) ** 2
     print(f"  At Z_cr={zcA:.4f}: dE_rad={dE_rad_Zcr:+.6f} mc^2 ({dE_rad_Zcr*M_E_KEV:+.3f} keV), "
-          f"dZ_cr={dZ_cr:+.5f}, dE_Ue={dE_ue_Zcr:+.6f}")
-    print(f"  Breakdown scales: fixed-Z Delta*={Delta_star_fixedZ:.5f} ({Delta_star_fixedZ*M_E_KEV:.2f} keV), "
+          f"dZ_cr={dZ_cr:+.5f}, dE_Ue={dE_ue_Zcr:+.6f}, U_1s={U1s_cr:+.6f} ({U1s_cr*M_E_KEV:+.3f} keV), "
+          f"dZ_cr(H-like)={dZ_cr_Hlike:+.5f}")
+    print(f"  Breakdown scales: fixed-Z(bare) Delta*={Delta_star_fixedZ:.5f} ({Delta_star_fixedZ*M_E_KEV:.2f} keV), "
+          f"fixed-Z(H-like vs bare) Delta*={Delta_star_fixedZ_Hlike:.5f} ({Delta_star_fixedZ_Hlike*M_E_KEV:.2f} keV), "
           f"screening Delta*={Delta_star_scr:.5e} ({Delta_star_scr*M_E_KEV:.3f} keV), "
           f"residual-Zcr Delta*={Delta_star_res:.5e} ({Delta_star_res*M_E_KEV*1e3:.3f} eV)")
 
@@ -1435,10 +1752,21 @@ def main():
     E185_2p = find_res(185.0, +1, RfA(185.0), -1.2436 + 9.1e-5j)
     mat_proof_1s = verify_pole_theorem_matrix(175.0, -1, E175, RfA(175.0), M=36, theta=0.35)
     mat_proof_2p = verify_pole_theorem_matrix(185.0, +1, E185_2p, RfA(185.0), M=36, theta=0.35)
+    wk_pole_matrix_175 = verify_wk_pole_matrix(175.0, E175, RfA(175.0), M=36)
+    mb_2spin_proof = verify_manybody_2spin(d_rad=-0.004, U_ee=+0.047)
+    v1s_scr_check = verify_v1s_screening(zcA, RfA, r_c10, V1s_cr_arr)
     print(f"  Matrix proof 1s(175): vac/s={mat_proof_1s['dE_vac_ImRe_over_s']:.4f}, diff/s={mat_proof_1s['dE_diff_ImRe_over_s']:.5f}, "
           f"zay/s={mat_proof_1s['dE_zay_ImRe_over_s']:.4f}, pred/Im={mat_proof_1s['pred_over_Im_zay']:.5f}")
     print(f"  Matrix proof 2p(185): vac/s={mat_proof_2p['dE_vac_ImRe_over_s']:.4f}, diff/s={mat_proof_2p['dE_diff_ImRe_over_s']:.5f}, "
           f"zay/s={mat_proof_2p['dE_zay_ImRe_over_s']:.4f}, pred/Im={mat_proof_2p['pred_over_Im_zay']:.5f}")
+    print(f"  WK pole matrix(175): th=0 rho_ch={wk_pole_matrix_175[0]['rho_WK_ch_Re']:+.6f}{wk_pole_matrix_175[0]['rho_WK_ch_Im']:+.2e}j, "
+          f"th=0.25 VP_ch/s={wk_pole_matrix_175[1]['VP_ch_ImRe_over_s']:+.4f}, "
+          f"VP_neut/s={wk_pole_matrix_175[1]['VP_neut_ImRe_over_s']:+.4f} (pred={wk_pole_matrix_175[1]['VP_neut_pred_over_s']:+.4f})")
+    print(f"  Many-body 2-spin proof: id_diff={mb_2spin_proof['O1_identity_diff']:.2e}, "
+          f"matched bare={mb_2spin_proof['matched_bare_ratio']:.6f}, 1s^1={mb_2spin_proof['matched_1s1_ratio']:.6f}, "
+          f"pole_neut={mb_2spin_proof['matched_pole_neut_ratio']:.6f}")
+    for vr in v1s_scr_check:
+        print(f"  V_1s real scr Z={vr['Z']:5.1f}: rem={vr['rem_over_ImED']:+.5f}, sig={vr['sigma']:.5f}, c_scr={vr['c_scr']:+.5f}")
 
     # Pre-solve 2p1/2 resonances at Z=184..200 so we have them for both Table 2B and the 1s kink at Z>=185!
     res_2p_map = {}
@@ -1491,6 +1819,17 @@ def main():
         u_min = E0.imag * tau_c
         half_rspc = E0.imag * B_rad * max(0.0, math.log(1.0 / u_min) + c_brem)
         im_t1 = -ZAY_TABLE1_R1S[Z] * ALPHA * E0.imag if Z in ZAY_TABLE1_R1S else None
+        # Exact WK pole identities: Delta E_WK^(neut) = Delta E_WK^(ch) - 2*alpha*I_C,
+        # with Im<2 V_1s^(BW)> = Im(alpha*I_C) + O(alpha*s*Gamma_D):
+        #   Im Delta E_WK^(ch)   = s * Re Delta E_WK^(neut) + Im(alpha*I_C)
+        #   Im Delta E_WK^(neut) = s * Re Delta E_WK^(neut) - Im(alpha*I_C)
+        U1s_re = float(aIC.real + aIM.real)
+        im_wk_ch = sl * re_wk + float(aIC.imag)
+        im_wk_neut = sl * re_wk - float(aIC.imag)
+        im_se_ch = sl * (re_se - float(dE_pole.real))
+        im_qed_neut = exact_1s_2p + float(dE_ue_cs.imag) + im_wk_neut
+        im_qed_ch = im_se_ch + float(dE_ue_cs.imag) + im_wk_ch
+        im_bare_1spin = sl * ZAY_RE_QED_1S[Z] + 0.5 * (float(aIC.imag) - 2.0 * sl * float(aIC.real))
         row = {
             "Z": Z, "E_R": E0.real, "Delta": D, "Im_E_D": E0.imag,
             "Re_Ue_CS": float(dE_ue_cs.real), "Im_Ue_CS": float(dE_ue_cs.imag),
@@ -1498,7 +1837,16 @@ def main():
             "Re_WK_est": re_wk, "Re_SE_est": re_se, "implied_SE_WK": se_wk,
             "HF_slope": sl,
             "pole_1s_Re": float(dE_pole.real), "pole_1s_Im": float(dE_pole.imag),
-            "pole_1s_IC_Re": float(aIC.real), "pole_1s_IM_Re": float(aIM.real),
+            "pole_1s_IC_Re": float(aIC.real), "pole_1s_IC_Im": float(aIC.imag),
+            "pole_1s_IM_Re": float(aIM.real), "pole_1s_IM_Im": float(aIM.imag),
+            "U_1s_Re": U1s_re,
+            "Im_SE_ch_est": im_se_ch,
+            "Im_WK_ch_est": im_wk_ch,
+            "Im_WK_neut_est": im_wk_neut,
+            "R_WK_neut_est": float(im_wk_neut / (ALPHA * E0.imag)),
+            "Im_QED_neut_est": im_qed_neut,
+            "Im_QED_ch_est": im_qed_ch,
+            "Im_bare_1spin_shift_est": im_bare_1spin,
             "pole_1s_ImRe_over_s": float((dE_pole.imag / dE_pole.real) / sl),
             "naive_s_ReSE": naive_se,
             "pred_exact_1s": exact_1s,
@@ -1601,6 +1949,54 @@ def main():
         print(f"    Z={Z:3d} ImED={E2.imag:.2e} 1sP_Im={dE_1s_pole.imag:+.2e}(Zay={ZAY_IM_SE_2P_RAD[Z]:+.2e}) "
               f"exSp={exact_sp:+.2e}(Zay={ZAY_IM_SE_2P_SPONT[Z]:+.2e}, rat={row['spont_over_exact']:.3f})")
 
+    # Complete Z=175 one-loop and physical width budget (reconciling Section 3 and Section 4)
+    imD175 = r175_row["Im_E_D"]
+    D175 = r175_row["Delta"]
+    p175_d = math.sqrt(D175 * (D175 + 2.0))
+    v175_d = p175_d / (1.0 + D175)
+    dE_rad_175 = ZAY_RE_QED_1S[175]
+    dE_Hlike_175 = dE_rad_175 + r175_row["U_1s_Re"]
+    D175_bare = D175 - dE_rad_175
+    D175_Hlike = D175 - dE_Hlike_175
+    exp_bare_shift_175 = math.exp(
+        2 * math.pi * ALPHA * 175.0 * (1 + D175) / p175_d
+        - 2 * math.pi * ALPHA * 175.0 * (1 + D175_bare) / math.sqrt(D175_bare * (D175_bare + 2.0))
+    )
+    exp_bare_scr_175 = math.exp(2 * math.pi * ALPHA * (1 + D175_bare) / math.sqrt(D175_bare * (D175_bare + 2.0)))
+    exp_Hlike_shift_175 = math.exp(
+        2 * math.pi * ALPHA * 175.0 * (1 + D175) / p175_d
+        - 2 * math.pi * ALPHA * 175.0 * (1 + D175_Hlike) / math.sqrt(D175_Hlike * (D175_Hlike + 2.0))
+    )
+    exp_Hlike_scr2_175 = math.exp(4 * math.pi * ALPHA * (1 + D175_Hlike) / math.sqrt(D175_Hlike * (D175_Hlike + 2.0)))
+    z175_budget = {
+        "Im_E_D": imD175, "Delta_D": D175, "s_005": r175_row["HF_slope"],
+        "dE_rad_neut": dE_rad_175, "U_1s": r175_row["U_1s_Re"], "dE_Hlike": dE_Hlike_175,
+        "naive_sum_without_WK_pole_Im": r175_row["Zay_Im_SE_Tab1"] + r175_row["Im_Ue_CS"] + r175_row["HF_slope"] * r175_row["Re_WK_est"],
+        "naive_sum_without_WK_pole_rel": (r175_row["Zay_Im_SE_Tab1"] + r175_row["Im_Ue_CS"] + r175_row["HF_slope"] * r175_row["Re_WK_est"]) / imD175,
+        "SE_neut_Tab1_Im": r175_row["Zay_Im_SE_Tab1"], "SE_neut_Tab1_rel": r175_row["Zay_Im_SE_Tab1"] / imD175,
+        "Ue_Im": r175_row["Im_Ue_CS"], "Ue_rel": r175_row["Im_Ue_CS"] / imD175,
+        "WK_neut_Im": r175_row["Im_WK_neut_est"], "WK_neut_rel": r175_row["Im_WK_neut_est"] / imD175,
+        "QED_neut_tot_Im": r175_row["Im_QED_neut_est"], "QED_neut_tot_rel": r175_row["Im_QED_neut_est"] / imD175,
+        "SE_ch_Im": r175_row["Im_SE_ch_est"], "SE_ch_rel": r175_row["Im_SE_ch_est"] / imD175,
+        "WK_ch_Im": r175_row["Im_WK_ch_est"], "WK_ch_rel": r175_row["Im_WK_ch_est"] / imD175,
+        "QED_ch_tot_Im": r175_row["Im_QED_ch_est"], "QED_ch_tot_rel": r175_row["Im_QED_ch_est"] / imD175,
+        "bare_1spin_lin_Im": r175_row["Im_bare_1spin_shift_est"], "bare_1spin_lin_rel": r175_row["Im_bare_1spin_shift_est"] / imD175,
+        "identity_2bare_minus_1s1_Im": 2.0 * r175_row["Im_bare_1spin_shift_est"] - r175_row["Im_QED_ch_est"],
+        "exp_bare_shift": exp_bare_shift_175, "exp_bare_scr": exp_bare_scr_175,
+        "exp_bare_tot_no_cscr": exp_bare_shift_175 * exp_bare_scr_175,
+        "exp_Hlike_shift": exp_Hlike_shift_175, "exp_Hlike_scr2": exp_Hlike_scr2_175,
+        "exp_Hlike_tot_no_cscr": exp_Hlike_shift_175 * exp_Hlike_scr2_175,
+    }
+    print(f"\n  Z=175 full budget (Im E_D = {imD175:.4e}):")
+    print(f"    Naive (missing WK pole): {z175_budget['naive_sum_without_WK_pole_Im']:+.3e} ({z175_budget['naive_sum_without_WK_pole_rel']*100:+.1f}%)")
+    print(f"    Neutral-vac 1-loop: SE={z175_budget['SE_neut_Tab1_rel']*100:+.1f}%, Ue={z175_budget['Ue_rel']*100:+.1f}%, "
+          f"WK_neut={z175_budget['WK_neut_rel']*100:+.1f}% -> TOT_neut={z175_budget['QED_neut_tot_rel']*100:+.1f}%")
+    print(f"    Charged-vac 1-loop (= H-like 1s^1): SE_ch={z175_budget['SE_ch_rel']*100:+.1f}%, Ue={z175_budget['Ue_rel']*100:+.1f}%, "
+          f"WK_ch={z175_budget['WK_ch_rel']*100:+.1f}% -> TOT_ch={z175_budget['QED_ch_tot_rel']*100:+.1f}%")
+    print(f"    Physical bare (1-spin): lin={z175_budget['bare_1spin_lin_rel']*100:+.1f}%, "
+          f"exp_shift={exp_bare_shift_175:.4f}, exp_scr={exp_bare_scr_175:.4f}, prod={exp_bare_shift_175*exp_bare_scr_175:.4f}")
+    print(f"    Physical H-like vs bare: exp_shift={exp_Hlike_shift_175:.4f}, exp_scr2={exp_Hlike_scr2_175:.4f}, prod={exp_Hlike_shift_175*exp_Hlike_scr2_175:.4f}")
+
     out["uehling_and_diagnostic"] = {
         "rho_norm_check": rho_norm,
         "V_gauss_over_V_pt_r1_Z175": float(vg_1[0] / vp_1),
@@ -1608,7 +2004,12 @@ def main():
         "threshold_shift_ModelA": {
             "dE_rad_mc2": dE_rad_Zcr, "dE_rad_keV": dE_rad_Zcr * M_E_KEV,
             "dZ_cr": dZ_cr, "dE_Ue_mc2": dE_ue_Zcr,
+            "aIC_Zcr_mc2": aIC_cr, "aIM_Zcr_mc2": aIM_cr,
+            "U_1s_Zcr_mc2": U1s_cr, "U_1s_Zcr_keV": U1s_cr * M_E_KEV,
+            "dE_Hlike_Zcr_mc2": dE_Hlike_Zcr, "dE_Hlike_Zcr_keV": dE_Hlike_Zcr * M_E_KEV,
+            "dZ_cr_Hlike": dZ_cr_Hlike,
             "Delta_star_fixedZ_mc2": Delta_star_fixedZ, "Delta_star_fixedZ_keV": Delta_star_fixedZ * M_E_KEV,
+            "Delta_star_fixedZ_Hlike_mc2": Delta_star_fixedZ_Hlike, "Delta_star_fixedZ_Hlike_keV": Delta_star_fixedZ_Hlike * M_E_KEV,
             "Delta_star_screening_mc2": Delta_star_scr, "Delta_star_screening_keV": Delta_star_scr * M_E_KEV,
             "Delta_star_residual_Zcr_mc2": Delta_star_res, "Delta_star_residual_Zcr_eV": Delta_star_res * M_E_KEV * 1e3,
         },
@@ -1620,6 +2021,10 @@ def main():
         "se01_threshold_scan": se01_threshold_scan,
         "matrix_proof_1s_175": mat_proof_1s,
         "matrix_proof_2p_185": mat_proof_2p,
+        "wk_pole_matrix_175": wk_pole_matrix_175,
+        "manybody_2spin_proof": mb_2spin_proof,
+        "v1s_screening_check": v1s_scr_check,
+        "z175_budget": z175_budget,
         "wk175_sensitivity": wk175_sens,
         "rad_2p1s_signflip": rad_2p1s_sub,
         "diag_1s": diag_1s,
@@ -1641,12 +2046,21 @@ def main():
         rspc_asymp = (4.0 * math.sqrt(2.0) / 3.0) * ALPHA * (ALPHA * zcA) * math.sqrt(D)
         scr_fac = math.exp(2 * math.pi * ALPHA * (1.0 + D) / p)
         res_fac = math.exp(-2 * math.pi * ALPHA * dZ_cr * (1.0 + D) / p)
-        # Fixed-Z shift factor (for Delta_D = D)
+        # Fixed-Z shift factor (for Delta_D = D): bare nucleus (1s^0 -> 1s^1 + e^+) and H-like (1s^1 -> 1s^2 + e^+)
         shift_exp = (2 * math.pi * ALPHA * zcA * (1.0 + D) / p) - (
             2 * math.pi * ALPHA * zcA * (1.0 + D - dE_rad_Zcr) / math.sqrt((D - dE_rad_Zcr) * (D - dE_rad_Zcr + 2.0))
         )
         shift_fac = math.exp(shift_exp) if shift_exp < 500.0 else None
         log10_shift_fac = shift_exp / math.log(10.0)
+        if D > dE_Hlike_Zcr:
+            Dh = D - dE_Hlike_Zcr
+            h_shift_exp = (2 * math.pi * ALPHA * zcA * (1.0 + D) / p) - (
+                2 * math.pi * ALPHA * zcA * (1.0 + Dh) / math.sqrt(Dh * (Dh + 2.0))
+            )
+            h_shift_fac = math.exp(h_shift_exp) if h_shift_exp > -500.0 else 0.0
+        else:
+            h_shift_exp = None
+            h_shift_fac = 0.0
         comp.append({
             "Delta": D, "Delta_keV": D * M_E_KEV, "v": v, "eta": eta, "Gamma_D": Gam_D,
             "B_rad": B_rad, "rspc_over_GamD_w_gt_GamD2": rspc_ratio, "rspc_asymp": rspc_asymp,
@@ -1654,10 +2068,12 @@ def main():
             "screening_factor": scr_fac, "residual_Zcr_factor": res_fac,
             "fixedZ_shift_exponent": shift_exp, "fixedZ_shift_log10": log10_shift_fac,
             "fixedZ_shift_factor": shift_fac,
+            "fixedZ_Hlike_shift_exponent": h_shift_exp,
+            "fixedZ_Hlike_shift_factor": h_shift_fac,
         })
         s_fz = f"{shift_fac:.3e}" if shift_fac is not None else f"10^{log10_shift_fac:.1f}"
         print(f"  D={D:7.1e} ({D*M_E_KEV:7.3f} keV): B={B_rad:.2e}, RSPC/GD={rspc_ratio:.3e}, "
-              f"scr={scr_fac:.4f}, resZ={res_fac:.4f}, fixZ={s_fz}")
+              f"scr={scr_fac:.4f}, resZ={res_fac:.4f}, fixZ_bare={s_fz}, fixZ_Hlike={h_shift_fac:.3e}")
     out["threshold_comparison"] = comp
 
     out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results_data.json")
