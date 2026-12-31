@@ -7,23 +7,28 @@ Self-contained, offline, reproducible analysis pipeline combining:
             static axisymmetric energy/L_z conservation, steady rotating bar Jacobi
             integral & resonant churning/heating benchmark, and 2.22 Myr vs 22.2 Myr
             temporal-interpolation self-calibration on FIRE-2 snaps 590..600).
-  Module 1: Real cosmological FIRE-2 DR2 non-axisymmetric harmonic torque spectra
-            and pattern kinematics across 4 MW-mass galaxies (m12m, m12b, m12i, m12f;
-            snaps 500..600, t = 11.694 -> 13.799 Gyr, dt = 2.105 Gyr).
+  Module 1: Real cosmological FIRE-2 DR2 non-axisymmetric harmonic torque spectra,
+            unaliased high-cadence (590..600) and prior-free multi-Gyr (500..590)
+            pattern speeds, and first-order Born resonant torque spectral tests
+            across 4 MW-mass galaxies (m12m, m12b, m12i, m12f; snaps 500..600,
+            t = 11.694 -> 13.799 Gyr, dt = 2.105 Gyr).
   Module 2: Causal harmonic-ablation orbit integrations (7 potential toggles x 4 galaxies
             x 6,000 stars = 168,000 cosmological orbits) isolating baryonic m=1, m=2,
             m=3+4, and dark-matter/satellite tidal torques, nonlinear resonance overlap,
             cold churning vs. hot blurring, inward/outward heating asymmetry, synthetic
-            chemical tagging observables, independent 3D vertical cross-check (m12m, m12f),
+            chemical tagging observables, pure frequency-shift counterfactual tests of
+            m=1 suppression, independent 3D vertical cross-check (m12m, m12f),
             and full convergence/sensitivity suite (dt, N_orb, cadence, interp scheme).
-  Module 3: (A) Forced-dissipative 2D gas response driven by real FIRE-2 m12m & m12i
-            harmonics proving static arm-interarm Delta[O/H] degeneracy vs velocity-
-            metallicity quadrature flux diagnostic; (B) Exact heteroscedastic hierarchical
+  Module 3: (A) Mass-conserving linearized 2D cylindrical forced-dissipative gas response
+            driven by the time-averaged amplitude and coherent radial winding phase of
+            the FIRE-2 m12m & m12i m=2 potentials (plus non-winding reference, pattern-speed
+            sensitivity, exact Reynolds-stress non-acceleration balance, and exponential-disk
+            check; zero artificial rescaling); (B) Exact heteroscedastic hierarchical
             Bayesian/profile meta-regression of all 45 VLT/MUSE spirals (Sánchez-Menguiano+20
             Table 1, arXiv:2001.03450) controlling for stellar mass and spatial resolution.
 
 Run from any working directory:
-    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-002289/run_migration_analysis.py
+    OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 run_migration_analysis.py
 """
 import csv
 import json
@@ -32,6 +37,8 @@ import time
 from pathlib import Path
 import numpy as np
 from scipy.interpolate import CubicHermiteSpline, CubicSpline, RectBivariateSpline
+from scipy.sparse import lil_matrix
+from scipy.sparse.linalg import spsolve
 from scipy.special import lpmv
 from scipy.stats import ks_2samp, norm, skew, kurtosis
 
@@ -656,6 +663,120 @@ def run_module1_torque_spectra(npz_data):
                 pdict[f"Omega_m{m}"] = round(om_m, 2)
             gal_res["high_cadence_590_600_pattern_speeds_kms_kpc"][f"R_{R[kR]:.1f}"] = pdict
 
+        # Multi-Gyr (500..590) prior-free amplitude-weighted mean pattern speeds for m=1,2
+        # (unaliased for m=1 at all R >= 3 kpc [Nyq=127.8 km/s/kpc] and for m=2 at R >= 6 kpc [Nyq=63.9])
+        # plus full 2.105 Gyr pattern-speed power spectra & first-order Born resonant dLz test!
+        dts_500_590 = np.diff(pot.times[:91])
+        dt_max_500_590 = float(np.max(dts_500_590))
+        prior_free = {
+            "nyquist_m1_kms_kpc": round((math.pi / dt_max_500_590) / KPC_PER_GYR_PER_KMS, 2),
+            "nyquist_m2_kms_kpc": round((math.pi / (2.0 * dt_max_500_590)) / KPC_PER_GYR_PER_KMS, 2),
+            "radii": {},
+        }
+        for Rt in [3.06, 4.28, 5.96, 8.25, 11.39]:
+            kR = int(np.argmin(np.abs(R - Rt)))
+            om_c_mean = float(np.mean(pot.om_grid[:, kR])) / KPC_PER_GYR_PER_KMS
+            rdict = {"R_kpc": round(float(R[kR]), 2), "Omega_c_mean": round(om_c_mean, 2)}
+            for m in [1, 2]:
+                Z = pot.bar_harm[:91, kR, 2 * m - 1] + 1j * pot.bar_harm[:91, kR, 2 * m]
+                step = Z[1:] * np.conj(Z[:-1])
+                w_st = np.abs(step)
+                om_np = float(np.sum(w_st * (np.angle(step) / (m * dts_500_590))) / max(np.sum(w_st), 1e-30)) / KPC_PER_GYR_PER_KMS
+                rdict[f"Omega_m{m}_500_590_noprior"] = round(om_np, 2)
+                rdict[f"unaliased_m{m}"] = bool(om_c_mean < (math.pi / (m * dt_max_500_590)) / KPC_PER_GYR_PER_KMS)
+            prior_free["radii"][f"R_{R[kR]:.1f}"] = rdict
+
+        # Zero-prior (raw Cartesian-interpolated) near-CR spectral power check at R=8.25 kpc
+        # for m=1, 2 (both unaliased at R=8.25 kpc since Nyq = 127.8, 63.9 > Omega_c!)
+        pot_car_chk = Fire2MidplanePotential(npz_data, gal, interp_mode="cartesian", snap_stride=1)
+        kR8 = int(np.argmin(np.abs(R - 8.25)))
+        n_t_chk = 1053
+        ts_chk = np.linspace(float(pot.times[0]), float(pot.times[-1]), n_t_chk)
+        dt_chk = ts_chk[1] - ts_chk[0]
+        freqs_chk = np.fft.fftfreq(n_t_chk, d=dt_chk) * 2.0 * np.pi
+        win_chk = np.hanning(n_t_chk)
+        H_car8 = np.array([pot_car_chk.get_harm_knots(tk, (1, 2), ())[kR8] for tk in ts_chk])
+        oc8 = float(np.mean(pot.om_grid[:, kR8])) / KPC_PER_GYR_PER_KMS
+        car_spec_8 = {"R_kpc": round(float(R[kR8]), 2), "Omega_c_mean": round(oc8, 2)}
+        for m in [1, 2]:
+            zc = H_car8[:, 2 * m - 1] + 1j * H_car8[:, 2 * m]
+            sp = np.abs(np.fft.fft(zc * win_chk)) ** 2
+            omp = (freqs_chk / m) / KPC_PER_GYR_PER_KMS
+            car_spec_8[f"cartesian_power_frac_near_CR_35pct_m{m}"] = round(
+                float(np.sum(sp[np.abs(omp - oc8) <= 0.35 * oc8]) / max(float(np.sum(sp)), 1e-30)), 4
+            )
+        prior_free["cartesian_noprior_R8p25_near_CR_power"] = car_spec_8
+
+        # Unaliased prior-free net full rotation turns at R=8.25 kpc over snaps 500..590 (2.08 Gyr)
+        net_turns = {
+            "R_kpc": round(float(R[kR8]), 2),
+            "dt_500_590_Gyr": round(float(pot.times[90] - pot.times[0]), 4),
+            "stellar_circular_orbits": round(float(np.mean(pot.om_grid[:91, kR8]) * (pot.times[90] - pot.times[0]) / (2.0 * math.pi)), 2),
+        }
+        for m in [1, 2]:
+            Zm = pot.bar_harm[:91, kR8, 2 * m - 1] + 1j * pot.bar_harm[:91, kR8, 2 * m]
+            dth_m = np.angle(Zm[1:] * np.conj(Zm[:-1]))
+            net_turns[f"prior_free_net_turns_m{m}"] = round(float(np.sum(dth_m) / (m * 2.0 * math.pi)), 2)
+        prior_free["prior_free_net_turns_500_590_at_8p25"] = net_turns
+        # Full 2.105 Gyr spectral power & first-order Born resonant torque test along circular orbits
+        n_t = 1053
+        ts_spec = np.linspace(float(pot.times[0]), float(pot.times[-1]), n_t)
+        dt_spec = ts_spec[1] - ts_spec[0]
+        H_t = np.zeros((n_t, pot.n_R, 9), dtype=np.float64)
+        for ks, tk in enumerate(ts_spec):
+            H_t[ks] = pot.get_harm_knots(tk, (0, 1, 2, 3, 4), (0,))
+        om_c_t = np.zeros((n_t, pot.n_R), dtype=np.float64)
+        for iR in range(pot.n_R):
+            om_c_t[:, iR] = np.interp(ts_spec, pot.times, pot.om_grid[:, iR])
+        phi_c = np.cumsum(om_c_t, axis=0) * dt_spec
+        om_c_avg_kms = np.mean(pot.om_grid, axis=0) / KPC_PER_GYR_PER_KMS
+        freqs = np.fft.fftfreq(n_t, d=dt_spec) * 2.0 * np.pi
+        win = np.hanning(n_t)
+
+        born_spec = {}
+        for zname, rlo, rhi in zones:
+            iRs = np.where((R >= rlo) & (R <= rhi))[0]
+            zspec = {}
+            born_vars = {}
+            for m in [1, 2, 3, 4]:
+                Zp = H_t[:, :, 2 * m - 1] + 1j * H_t[:, :, 2 * m]
+                tau_list, born_list, pcr_list, om_mean_list = [], [], [], []
+                for iR in iRs:
+                    z_sig = Zp[:, iR]
+                    tau_rms = math.sqrt(0.5) * m * math.sqrt(float(np.mean(np.abs(z_sig) ** 2)))
+                    integ = np.trapezoid(np.conj(z_sig) * np.exp(1j * m * phi_c[:, iR]), ts_spec)
+                    born_sig = math.sqrt(0.5) * m * abs(integ) * KPC_PER_GYR_PER_KMS
+                    spec = np.abs(np.fft.fft(z_sig * win)) ** 2
+                    om_p_kms = (freqs / m) / KPC_PER_GYR_PER_KMS
+                    oc = float(om_c_avg_kms[iR])
+                    tot_p = max(float(np.sum(spec)), 1e-30)
+                    p_cr = float(np.sum(spec[np.abs(om_p_kms - oc) <= 0.35 * oc]) / tot_p)
+                    mask_p = np.abs(om_p_kms) < 200.0
+                    om_m_avg = float(np.sum(spec[mask_p] * om_p_kms[mask_p]) / max(float(np.sum(spec[mask_p])), 1e-30))
+                    tau_list.append(tau_rms)
+                    born_list.append(born_sig)
+                    pcr_list.append(p_cr)
+                    om_mean_list.append(om_m_avg)
+                born_rms = math.sqrt(float(np.mean(np.array(born_list) ** 2)))
+                born_vars[m] = born_rms ** 2
+                zspec[f"m{m}"] = {
+                    "tau_rms_kms2": round(math.sqrt(float(np.mean(np.array(tau_list) ** 2))), 1),
+                    "born_sigma_dLz_kpc_kms": round(born_rms, 1),
+                    "power_frac_near_CR_35pct": round(float(np.mean(pcr_list)), 4),
+                    "power_weighted_mean_Omega_p_kms_kpc": round(float(np.mean(om_mean_list)), 2),
+                    "mean_Omega_c_kms_kpc": round(float(np.mean(om_c_avg_kms[iRs])), 2),
+                }
+            b_tot = max(sum(born_vars.values()), 1e-12)
+            zspec["born_var_shares"] = {
+                "m1": round(born_vars[1] / b_tot, 4),
+                "m2": round(born_vars[2] / b_tot, 4),
+                "m34": round((born_vars[3] + born_vars[4]) / b_tot, 4),
+            }
+            born_spec[zname] = zspec
+
+        gal_res["multi_gyr_prior_free_pattern_speeds"] = prior_free
+        gal_res["multi_gyr_born_spectral_test"] = born_spec
+
         out[gal] = gal_res
         zm = gal_res["zones"]["mid_6_10"]
         zi = gal_res["zones"]["inner_3_6"]
@@ -897,8 +1018,162 @@ def run_module2_causal_ablation(npz_data):
     # --- Independent Full 3D Cross-Check on m12m and m12f (snaps 550..600, dt=0.93 Gyr) ---
     print("  Running independent 3D full-potential cross-check (m12m & m12f, snaps 550..600)...")
     out["crosscheck_3d"] = run_3d_crosscheck(npz_data)
+
+    # --- Direct Causal Counterfactual Test of m=1 Suppression (Pure Frequency Shift) ---
+    print("  Running pure frequency-shift counterfactual test of m=1 suppression (4 galaxies, N=2000)...")
+    out["m1_frequency_shift_counterfactual"] = run_m1_frequency_shift_counterfactual(npz_data)
     print(f"  Module 2 finished in {time.time() - t_mod2:.1f}s")
     return out
+
+
+class ShiftedPotentialWrapper:
+    """Wrapper applying pure rigid pattern-speed shifts {m: delta_om_kms} to selected
+    baryonic harmonics while preserving 100% of their exact space-time amplitudes
+    and stochastic phase fluctuations."""
+
+    def __init__(self, base_pot, shifts_kms):
+        self.base = base_pot
+        self.shifts = {m: om * KPC_PER_GYR_PER_KMS for m, om in shifts_kms.items()}
+        self.t0 = float(base_pot.times[0])
+        self.u_grid = base_pot.u_grid
+        self.M_spl = base_pot.M_spl
+        self.n_R = base_pot.n_R
+
+    def eval_potential_and_accel(self, x, y, t, bar_modes, dark_modes, active_m=(0, 1, 2, 3, 4)):
+        H = self.base.get_harm_knots(t, bar_modes, dark_modes)
+        for m, d_om_rad in self.shifts.items():
+            if m in bar_modes and d_om_rad != 0.0:
+                ang = m * d_om_rad * (t - self.t0)
+                ca, sa = math.cos(ang), math.sin(ang)
+                C = H[:, 2 * m - 1].copy()
+                S = H[:, 2 * m].copy()
+                H[:, 2 * m - 1] = C * ca - S * sa
+                H[:, 2 * m] = C * sa + S * ca
+
+        C_spl = np.tensordot(self.M_spl, H, axes=([2], [0]))
+        R = np.hypot(x, y)
+        R_safe = np.maximum(R, 0.105)
+        u = np.arcsinh(R_safe)
+        seg = np.clip(np.searchsorted(self.u_grid, u, side="right") - 1, 0, self.n_R - 2)
+        du = u - self.u_grid[seg]
+        inv_sqrt = 1.0 / np.sqrt(1.0 + R_safe * R_safe)
+
+        active_cols = [0]
+        for mm in active_m:
+            if mm > 0:
+                active_cols.extend([2 * mm - 1, 2 * mm])
+        ac = np.array(active_cols, dtype=np.int32)
+        C_act = C_spl[:, :, ac]
+        c0, c1, c2, c3 = C_act[0, seg], C_act[1, seg], C_act[2, seg], C_act[3, seg]
+        du_col = du[:, None]
+        val = ((c0 * du_col + c1) * du_col + c2) * du_col + c3
+        dval_dR = ((3.0 * c0 * du_col + 2.0 * c1) * du_col + c2) * inv_sqrt[:, None]
+
+        cos1 = x / R_safe
+        sin1 = y / R_safe
+        phi_tot = val[:, 0].copy()
+        dphi_dR = dval_dR[:, 0].copy()
+        dphi_dph = np.zeros_like(R)
+        pos_m = [mm for mm in active_m if mm > 0]
+        if pos_m:
+            max_m = max(pos_m)
+            col_map = {mm: 1 + 2 * i for i, mm in enumerate(pos_m)}
+            cm_prev, sm_prev = 1.0, 0.0
+            cm, sm = cos1, sin1
+            for mm in range(1, max_m + 1):
+                if mm in col_map:
+                    kc = col_map[mm]
+                    ks = kc + 1
+                    vc, vs = val[:, kc], val[:, ks]
+                    phi_tot += vc * cm + vs * sm
+                    dphi_dR += dval_dR[:, kc] * cm + dval_dR[:, ks] * sm
+                    dphi_dph += mm * (-vc * sm + vs * cm)
+                if mm < max_m:
+                    cm_next = 2.0 * cos1 * cm - cm_prev
+                    sm_next = 2.0 * cos1 * sm - sm_prev
+                    cm_prev, sm_prev = cm, sm
+                    cm, sm = cm_next, sm_next
+        f_R = -dphi_dR
+        f_phi = -dphi_dph / R_safe
+        return phi_tot, f_R * cos1 - f_phi * sin1, f_R * sin1 + f_phi * cos1
+
+
+def run_m1_frequency_shift_counterfactual(npz_data):
+    """Direct causal test of why baryonic m=1 drives minimal migration and hot blurring
+    despite large Q_1, while m=2 and m=3+4 drive strong cold churning: preserves 100%
+    of real FIRE-2 space-time amplitude |Phi_m(R,t)| and stochastic phase fluctuations
+    while applying pure pattern-speed shifts:
+      - Only_m1 shifted up by +Omega_c(8 kpc) (from quasi-static ~0 into disk corotation),
+      - Only_m2 shifted down by -<Omega_2(8.25 kpc)>_{500..590} (from prograde down to ~0),
+      - Only_m34 shifted down by -Omega_c(8 kpc) (from prograde down near ~0).
+    Tracks both Delta L_z variance AND the cold heating-to-churning ratio H_cold!
+    """
+    out_cf = {}
+    for gal in GALAXIES:
+        pot = Fire2MidplanePotential(npz_data, gal, interp_mode="polar", snap_stride=1)
+        t0, tf = float(pot.times[0]), float(pot.times[-1])
+        x0, y0, vx0, vy0, Rg0, is_cold = initialize_disk_ensemble(pot, t0, n_orb=2000, seed=20261227)
+        _, Lz0, _, e0, _ = compute_orbit_invariants(pot, x0, y0, vx0, vy0, t0)
+        _, _, _, om8_arr, _ = pot.axi_props(np.array([8.0]), 0.5 * (t0 + tf))
+        om8 = float(om8_arr[0])
+
+        # Prior-free unaliased mean Omega_2 at R=8.25 kpc across snaps 500..590
+        i8 = int(np.argmin(np.abs(pot.R_nodes - 8.25)))
+        Z2 = pot.bar_harm[:91, i8, 3] + 1j * pot.bar_harm[:91, i8, 4]
+        dts = np.diff(pot.times[:91])
+        step2 = Z2[1:] * np.conj(Z2[:-1])
+        om2_8 = float(np.sum(np.abs(step2) * (np.angle(step2) / (2.0 * dts))) / max(np.sum(np.abs(step2)), 1e-30)) / KPC_PER_GYR_PER_KMS
+
+        p_m1_up = ShiftedPotentialWrapper(pot, {1: +om8})
+        p_m2_dn = ShiftedPotentialWrapper(pot, {2: -om2_8})
+        p_m34_dn = ShiftedPotentialWrapper(pot, {3: -om8, 4: -om8})
+
+        runs = {}
+        m_in = (Rg0 >= 3.0) & (Rg0 < 6.0)
+        m_mid = (Rg0 >= 6.0) & (Rg0 < 10.0)
+        mc_mid = m_mid & is_cold
+        for lbl, pw, bm in [
+            ("Only_m1_real", pot, (0, 1)),
+            ("Only_m1_shifted_plus_Om8", p_m1_up, (0, 1)),
+            ("Only_m2_real", pot, (0, 2)),
+            ("Only_m2_shifted_minus_Om2", p_m2_dn, (0, 2)),
+            ("Only_m34_real", pot, (0, 3, 4)),
+            ("Only_m34_shifted_minus_Om8", p_m34_dn, (0, 3, 4)),
+        ]:
+            xf, yf, vxf, vyf = integrate_2d_yoshida(pw, x0, y0, vx0, vy0, t0, tf, 0.001, bm, (0,))
+            _, Lzf, Rgf, ef, _ = compute_orbit_invariants(pot, xf, yf, vxf, vyf, tf)
+            dLz = Lzf - Lz0
+            dRg = Rgf - Rg0
+            de = ef - e0
+            h_cold = float(np.mean(de[mc_mid]) / max(np.std(dRg[mc_mid] / Rg0[mc_mid]), 1e-6))
+            runs[lbl] = {
+                "sigma_dLz_inner_3_6": round(float(np.std(dLz[m_in])), 1),
+                "sigma_dLz_mid_6_10": round(float(np.std(dLz[m_mid])), 1),
+                "sigma_dRg_mid_6_10": round(float(np.std(dRg[m_mid])), 4),
+                "heat_to_churn_cold_mid": round(h_cold, 3),
+            }
+        m1_in_rat = (runs["Only_m1_shifted_plus_Om8"]["sigma_dLz_inner_3_6"] / max(runs["Only_m1_real"]["sigma_dLz_inner_3_6"], 1e-6)) ** 2
+        m1_mid_rat = (runs["Only_m1_shifted_plus_Om8"]["sigma_dLz_mid_6_10"] / max(runs["Only_m1_real"]["sigma_dLz_mid_6_10"], 1e-6)) ** 2
+        m2_mid_rat = (runs["Only_m2_shifted_minus_Om2"]["sigma_dLz_mid_6_10"] / max(runs["Only_m2_real"]["sigma_dLz_mid_6_10"], 1e-6)) ** 2
+        m34_mid_rat = (runs["Only_m34_shifted_minus_Om8"]["sigma_dLz_mid_6_10"] / max(runs["Only_m34_real"]["sigma_dLz_mid_6_10"], 1e-6)) ** 2
+        out_cf[gal] = {
+            "n_orb": 2000,
+            "shift_m1_plus_Omc8_kms_kpc": round(om8, 2),
+            "shift_m2_minus_Om2_8kpc_kms_kpc": round(om2_8, 2),
+            "shift_m34_minus_Omc8_kms_kpc": round(om8, 2),
+            "runs": runs,
+            "var_ratio_m1_shifted_over_real_inner": round(m1_in_rat, 2),
+            "var_ratio_m1_shifted_over_real_mid": round(m1_mid_rat, 2),
+            "var_ratio_m2_shifted_over_real_mid": round(m2_mid_rat, 4),
+            "var_ratio_m34_shifted_over_real_mid": round(m34_mid_rat, 4),
+        }
+        print(f"    [{gal}] Pure shift: m1_mid {runs['Only_m1_real']['sigma_dLz_mid_6_10']}->{runs['Only_m1_shifted_plus_Om8']['sigma_dLz_mid_6_10']} "
+              f"({m1_mid_rat:.1f}x var, H {runs['Only_m1_real']['heat_to_churn_cold_mid']:.2f}->{runs['Only_m1_shifted_plus_Om8']['heat_to_churn_cold_mid']:.2f}) | "
+              f"m2_mid {runs['Only_m2_real']['sigma_dLz_mid_6_10']}->{runs['Only_m2_shifted_minus_Om2']['sigma_dLz_mid_6_10']} "
+              f"({m2_mid_rat:.3f}x, H {runs['Only_m2_real']['heat_to_churn_cold_mid']:.2f}->{runs['Only_m2_shifted_minus_Om2']['heat_to_churn_cold_mid']:.2f}) | "
+              f"m34_mid {runs['Only_m34_real']['sigma_dLz_mid_6_10']}->{runs['Only_m34_shifted_minus_Om8']['sigma_dLz_mid_6_10']} "
+              f"({m34_mid_rat:.4f}x, H {runs['Only_m34_real']['heat_to_churn_cold_mid']:.2f}->{runs['Only_m34_shifted_minus_Om8']['heat_to_churn_cold_mid']:.2f})")
+    return out_cf
 
 
 def run_3d_crosscheck(npz_data):
@@ -1125,138 +1400,455 @@ def run_3d_crosscheck(npz_data):
 # =============================================================================
 # 5. MODULE 3A: GAS REVERSIBLE STREAMING VS NET RADIAL TRANSPORT DIAGNOSTIC
 # =============================================================================
-def run_module3a_gas_quadrature(npz_data):
-    """Exact forced-dissipative 2D cylindrical gas response driven directly by the real
-    FIRE-2 m=2 potential profile Phi_2(R) and its exact radial derivative dPhi_2/dR
-    in m12m (strong barred/grand-design) and m12i (flocculent) across corotation.
+def _build_coherent_phi2_profile(pot, winding=True):
+    """Extract time-averaged RMS amplitude A2(R) and (if winding=True) coherent radial
+    phase psi2(R) from all 101 FIRE-2 snapshots via time-weighted adjacent-knot complex
+    cross-correlations:
+        Phi_2(R, phi) = Re[ Phi2(R) * exp(i * 2 * phi) ],   Phi2(R) = -A2(R) * exp(i * psi2(R)),
+    where dpsi2/dR > 0 corresponds to a trailing spiral (potential min phi_min decreases with R).
+    """
+    times = pot.times
+    dt_w = np.zeros(pot.n_snap, dtype=np.float64)
+    dt_w[0] = 0.5 * (times[1] - times[0])
+    dt_w[-1] = 0.5 * (times[-1] - times[-2])
+    dt_w[1:-1] = 0.5 * (times[2:] - times[:-2])
+    dt_w /= np.sum(dt_w)
 
-    Zero free wavenumber parameters: solves the exact linearized cylindrical momentum,
-    continuity, and metallicity advection-enrichment equations:
+    Z2 = pot.bar_harm[:, :, 3] - 1j * pot.bar_harm[:, :, 4]  # (101, 20)
+    A2_rms = np.sqrt(np.sum(dt_w[:, None] * (np.abs(Z2) ** 2), axis=0))
+    psi_nodes = np.zeros(pot.n_R, dtype=np.float64)
+    coh_nodes = np.zeros(pot.n_R - 1, dtype=np.float64)
+    if winding:
+        for i in range(pot.n_R - 1):
+            cc = np.sum(dt_w * Z2[:, i + 1] * np.conj(Z2[:, i]))
+            denom = math.sqrt(float(np.sum(dt_w * np.abs(Z2[:, i + 1]) ** 2) *
+                                    np.sum(dt_w * np.abs(Z2[:, i]) ** 2)))
+            coh_nodes[i] = abs(cc) / max(denom, 1e-30)
+            psi_nodes[i + 1] = psi_nodes[i] + float(np.angle(cc))
+    cs_A = CubicSpline(pot.u_grid, A2_rms, bc_type="not-a-knot")
+    cs_psi = CubicSpline(pot.u_grid, psi_nodes, bc_type="not-a-knot")
+    return cs_A, cs_psi, coh_nodes
+
+
+def _solve_linear_gas_case(pot, Omega_p, winding=True, n_R=1281, dlnSig0_dR=0.0):
+    """Solve mass-conserving linearized 2D cylindrical gas response with ZERO rescaling:
         (i*om_D + gamma) dv_R - 2*Omega*dv_phi = -dPhi_2/dR
         (kappa^2/(2*Omega)) dv_R + (i*om_D + gamma) dv_phi = -(i*m/R)*Phi_2
-        (i*om_D + gamma) s = -(1/R)*d(R*dv_R)/dR - (i*m/R)*dv_phi
+        i*om_D * s = -(1/R)*d(R*dv_R)/dR - dlnSig0_dR * dv_R - (i*m/R)*dv_phi
         (i*om_D + gamma_mix) dZ = -grad_Z * dv_R + Y_SF * s
-    Proves to machine precision (<1e-15) that in the dissipationless limit (alpha_shock=0):
-      - Gas density-potential lag Delta_phi = 0 deg, torque net radial velocity vR_net = 0,
-        Eulerian mass flux <s*dv_R> = 0, and eddy metal flux Q_vZ = 0 (at gamma_mix=0),
-      - YET static arm-interarm Delta[O/H] is large (~0.01-0.03 dex) and fully degenerate
-        with local star-formation enrichment Y_SF!
-    Finite shock dissipation (alpha_shock > 0) produces an observable density-potential lag
-    and torque-driven radial mass flow vR_net that flips sign across corotation R_CR
-    (inflow inside R_CR, outflow outside R_CR), unaffected by Y_SF.
+    Computes exact second-order angular momentum budget:
+        tau_g / Sigma_0 = (m/2) Im(Phi_2 * s*)
+        div_reyn = (1/R) d(R^2 <dv_R dv_phi>)/dR + dlnSig0_dR * R <dv_R dv_phi>
+        vR_tau = tau_g / (R*kappa^2/(2*Omega))
+        vR_net = (tau_g - div_reyn) / (R*kappa^2/(2*Omega))   [internal shock balance]
+        vR_net_with_drag = (tau_g + tau_drag - div_reyn) / (R*kappa^2/(2*Omega))
+    and wrap-free torque-weighted phase offset Delta_phi = phi_max(Sigma) - phi_min(Phi)
+    = angle(mean(-Phi_2 * s*)) / m in (-90, +90] deg (positive => gas leads potential min
+    => tau_g < 0 inflow inside CR; negative => gas lags potential min => tau_g > 0 outflow).
     """
-    print("\n=== MODULE 3A: GAS REVERSIBLE STREAMING VS NET RADIAL TRANSPORT DIAGNOSTIC ===")
-    out = {}
-    grad_Z = -0.05  # dex / kpc typical spiral radial oxygen gradient
     m = 2
-    gamma_mix = (1.0 / 0.15) / KPC_PER_GYR_PER_KMS  # tau_mix = 150 Myr -> km/s/kpc equivalent
+    grad_Z = -0.05  # dex / kpc
+    gamma_mix = (1.0 / 0.15) / KPC_PER_GYR_PER_KMS  # tau_mix = 150 Myr
 
-    for gal, Omega_p in [("m12m", 41.0), ("m12i", 28.0)]:
+    # Locate resonances on [1.0, 19.0] kpc so inner ILRs near 2.5-3.0 kpc are detected
+    R_res = np.linspace(1.0, 19.0, 1441)
+    _, _, _, om_res, kap_res = pot.axi_props(R_res, pot.times[-1])
+    R_CR = float(R_res[int(np.argmin(np.abs(om_res - Omega_p)))])
+    ilr_curve = om_res - 0.5 * kap_res
+    olr_curve = om_res + 0.5 * kap_res
+    R_ILR = float(R_res[int(np.argmin(np.abs(ilr_curve - Omega_p)))]) if (np.min(ilr_curve) <= Omega_p <= np.max(ilr_curve)) else None
+    R_OLR = float(R_res[int(np.argmin(np.abs(olr_curve - Omega_p)))]) if (np.min(olr_curve) <= Omega_p <= np.max(olr_curve)) else None
+
+    R_eval = np.linspace(3.0, 19.0, n_R)
+    u_ev = np.arcsinh(R_eval)
+    sR = np.sqrt(1.0 + R_eval * R_eval)
+    _, _, vc, om, kap = pot.axi_props(R_eval, pot.times[-1])
+
+    cs_A, cs_psi, coh_nodes = _build_coherent_phi2_profile(pot, winding=winding)
+    A = cs_A(u_ev)
+    dA_dR = cs_A(u_ev, 1) / sR
+    psi = cs_psi(u_ev)
+    kR = cs_psi(u_ev, 1) / sR
+    Phi2 = -A * np.exp(1j * psi)
+    dPhi2_dR = -(dA_dR + 1j * kR * A) * np.exp(1j * psi)
+
+    m411 = (R_eval >= 4.0) & (R_eval <= 11.0)
+    mean_pitch_deg = 90.0 if not winding else float(np.degrees(np.arctan2(m, np.mean(R_eval[m411] * kR[m411]))))
+
+    def eval_regime(alpha_shock, Y_SF):
+        om_D = m * (om - Omega_p)
+        gam = alpha_shock * om
+        nu = 1j * om_D + gam
+        det = nu * nu + kap * kap
+        safe = np.abs(om_D) > 0.5
+        if alpha_shock == 0.0:
+            safe = safe & (np.abs(kap - np.abs(om_D)) > 1.5)
+        det_s = np.where(safe, det, 1.0 + 0j)
+        nu_s = np.where(safe, nu, 1.0 + 0j)
+        omD_s = np.where(safe, om_D, 1.0)
+
+        rhs1 = -dPhi2_dR
+        rhs2 = -(1j * m / R_eval) * Phi2
+        dvR = (nu_s * rhs1 + 2.0 * om * rhs2) / det_s
+        dvph = (-(kap * kap / (2.0 * om)) * rhs1 + nu_s * rhs2) / det_s
+
+        # Mass-conserving continuity equation (NO gamma in continuity, NO rescaling!)
+        d_RdvR_dR = np.gradient(R_eval * dvR, R_eval, edge_order=2)
+        s = -(d_RdvR_dR / R_eval + dlnSig0_dR * dvR + (1j * m / R_eval) * dvph) / (1j * omD_s)
+
+        tau_g = 0.5 * m * np.imag(Phi2 * np.conj(s))
+        reyn = 0.5 * np.real(dvR * np.conj(dvph))
+        div_reyn = np.gradient(R_eval * R_eval * reyn, R_eval, edge_order=2) / R_eval + dlnSig0_dR * R_eval * reyn
+        tau_drag = -R_eval * gam * 0.5 * np.real(s * np.conj(dvph))
+        dLz_dR = R_eval * (kap ** 2) / (2.0 * om)
+        vR_tau = tau_g / dLz_dR
+        vR_net = (tau_g - div_reyn) / dLz_dR
+        vR_net_drag = (tau_g + tau_drag - div_reyn) / dLz_dR
+        f_eul = 0.5 * np.real(s * np.conj(dvR))
+
+        g_m = 0.0 if (alpha_shock == 0.0 and Y_SF == 0.0) else gamma_mix
+        dZ = (-grad_Z * dvR + Y_SF * s) / (1j * omD_s + g_m)
+        dOH = (4.0 / np.pi) * np.real(dZ * np.conj(s)) / np.maximum(np.abs(s), 1e-12)
+        Q_vZ = 0.5 * np.real(dvR * np.conj(dZ))
+        W = -Phi2 * np.conj(s)
+        return dict(safe=safe, s=s, dvR=dvR, vR_tau=vR_tau, vR_net=vR_net,
+                    vR_net_drag=vR_net_drag, f_eul=f_eul, dOH=dOH, Q_vZ=Q_vZ, W=W)
+
+    # First evaluate all regimes so we define ONE fixed strictly-linear radial window per case
+    # (excluding 1.5 kpc around ILR, CR, OLR AND restricting to contiguous |s| < 0.5 across all alpha)
+    regime_specs = [
+        (0.0, 0.0), (0.0, 0.025),
+        (0.05, 0.0),
+        (0.15, 0.0), (0.15, 0.025),
+        (0.30, 0.0),
+    ]
+    raw_regs = {(a, y): eval_regime(a, y) for a, y in regime_specs}
+
+    r_in_lo = 4.2 if R_ILR is None else max(4.2, R_ILR + 1.5)
+    r_in_hi = R_CR - 1.5
+    r_out_lo = R_CR + 1.5
+    r_out_hi = min(18.0, R_OLR - 1.5) if R_OLR is not None else 18.0
+    if R_CR < 9.5:
+        r_out_hi = min(r_out_hi, 12.5)
+
+    # Enforce strict linear validity |s(R)| < 0.50 across all alpha WITHOUT rescaling
+    lin_all = np.ones_like(R_eval, dtype=bool)
+    for (a, y), rd in raw_regs.items():
+        sg = rd["safe"].copy()
+        sg[1:] &= rd["safe"][:-1]
+        sg[:-1] &= rd["safe"][1:]
+        lin_all &= sg & (np.abs(rd["s"]) < 0.50)
+
+    def largest_contiguous_mask(base_mask):
+        idx = np.where(base_mask)[0]
+        if len(idx) == 0:
+            return np.zeros_like(base_mask, dtype=bool)
+        splits = np.where(np.diff(idx) > 1)[0] + 1
+        runs = np.split(idx, splits)
+        best = max(runs, key=len)
+        m_out = np.zeros_like(base_mask, dtype=bool)
+        m_out[best] = True
+        return m_out
+
+    in_cr = largest_contiguous_mask(lin_all & (R_eval >= r_in_lo) & (R_eval <= r_in_hi))
+    out_cr = largest_contiguous_mask(lin_all & (R_eval >= r_out_lo) & (R_eval <= r_out_hi))
+    assert np.any(in_cr) and np.any(out_cr), f"Empty linear window for Omega_p={Omega_p}"
+
+    scans = {}
+    for (alpha_shock, Y_SF), rd in raw_regs.items():
+        key = f"alpha_{alpha_shock:.2f}_YSF_{Y_SF:.3f}"
+        max_s_in = float(np.max(np.abs(rd["s"][in_cr])))
+        max_s_out = float(np.max(np.abs(rd["s"][out_cr])))
+        assert max_s_in < 0.50 and max_s_out < 0.50, f"Nonlinear |s| in linear window: {max_s_in}, {max_s_out}"
+        lag_in = math.degrees(np.angle(np.mean(rd["W"][in_cr]))) / m
+        lag_out = math.degrees(np.angle(np.mean(rd["W"][out_cr]))) / m
+        scans[key] = {
+            "inner_max_abs_s": round(max_s_in, 4),
+            "outer_max_abs_s": round(max_s_out, 4),
+            "inner_mean_dOH_arm_dex": round(float(np.mean(rd["dOH"][in_cr])), 5),
+            "outer_mean_dOH_arm_dex": round(float(np.mean(rd["dOH"][out_cr])), 5),
+            "inner_mean_vR_tau_only_kms": round(float(np.mean(rd["vR_tau"][in_cr])), 6),
+            "outer_mean_vR_tau_only_kms": round(float(np.mean(rd["vR_tau"][out_cr])), 6),
+            "inner_mean_vR_net_kms": round(float(np.mean(rd["vR_net"][in_cr])), 6),
+            "outer_mean_vR_net_kms": round(float(np.mean(rd["vR_net"][out_cr])), 6),
+            "inner_mean_vR_net_with_drag_kms": round(float(np.mean(rd["vR_net_drag"][in_cr])), 6),
+            "outer_mean_vR_net_with_drag_kms": round(float(np.mean(rd["vR_net_drag"][out_cr])), 6),
+            "inner_mean_F_eddy_euler_kms": round(float(np.mean(rd["f_eul"][in_cr])), 6),
+            "outer_mean_F_eddy_euler_kms": round(float(np.mean(rd["f_eul"][out_cr])), 6),
+            "inner_mean_Q_vZ_kms_dex": round(float(np.mean(rd["Q_vZ"][in_cr])), 6),
+            "outer_mean_Q_vZ_kms_dex": round(float(np.mean(rd["Q_vZ"][out_cr])), 6),
+            "inner_mean_phase_offset_deg": round(lag_in, 2),
+            "outer_mean_phase_offset_deg": round(lag_out, 2),
+            "inner_mean_vR_amp_kms": round(float(np.mean(np.abs(rd["dvR"][in_cr]))), 2),
+        }
+
+    # Exact zero-dissipation non-acceleration & zero-eddy-flux assertions!
+    r0 = scans["alpha_0.00_YSF_0.000"]
+    dR_step = 16.0 / (n_R - 1)
+    tol_vR = 1e-12 if not winding else max(2e-6, 5e-4 * (dR_step / 0.1) ** 2)
+    assert abs(r0["inner_mean_vR_net_kms"]) < tol_vR and abs(r0["outer_mean_vR_net_kms"]) < tol_vR
+    assert abs(r0["inner_mean_Q_vZ_kms_dex"]) < 1e-12 and abs(r0["outer_mean_Q_vZ_kms_dex"]) < 1e-12
+    if not winding:
+        assert abs(r0["inner_mean_vR_tau_only_kms"]) < 1e-12 and abs(r0["outer_mean_vR_tau_only_kms"]) < 1e-12
+        assert abs(r0["inner_mean_phase_offset_deg"]) < 1e-10 and abs(r0["outer_mean_phase_offset_deg"]) < 1e-10
+
+    return {
+        "Omega_p_kms_kpc": Omega_p,
+        "winding": winding,
+        "mean_pitch_4_11_kpc_deg": round(mean_pitch_deg, 1),
+        "R_ILR_kpc": None if R_ILR is None else round(R_ILR, 2),
+        "R_CR_kpc": round(R_CR, 2),
+        "R_OLR_kpc": None if R_OLR is None else round(R_OLR, 2),
+        "inner_window_kpc": [round(float(R_eval[in_cr][0]), 2), round(float(R_eval[in_cr][-1]), 2)],
+        "outer_window_kpc": [round(float(R_eval[out_cr][0]), 2), round(float(R_eval[out_cr][-1]), 2)],
+        "dlnSig0_dR": round(dlnSig0_dR, 4),
+        "regimes": scans,
+    }
+
+
+def run_module3a_gas_quadrature(npz_data):
+    """Idealized steady single-pattern-speed, mass-conserving linearized 2D cylindrical
+    gas response driven by the time-averaged amplitude and coherent radial winding phase
+    of the FIRE-2 m12m and m12i m=2 potentials (with ZERO rescaling, strict |s| < 0.5
+    resonance-buffered linear windows, non-winding reference, measured pattern-speed
+    sensitivity sweeps, grid-convergence check of the non-acceleration identity, and
+    exponential-disk Sigma_0(R) check).
+    """
+    print("\n=== MODULE 3A: MASS-CONSERVING LINEARIZED 2D GAS RESPONSE (WINDING + NON-WINDING) ===")
+    out = {"primary_winding": {}, "reference_nonwinding": {}, "pattern_speed_sensitivity": {},
+           "non_acceleration_grid_convergence": {}, "exponential_disk_check": {}}
+
+    # Primary measured pattern speeds:
+    # - m12m: 41.4 km/s/kpc (measured 590..600 bar/inner-spiral speed at 5.96 kpc; 42.1 at 4.28 kpc)
+    # - m12i: 22.7 km/s/kpc (prior-free unaliased 2.1-Gyr 500..590 mean at 8.25 kpc)
+    primary_specs = [("m12m", 41.4), ("m12i", 22.7)]
+    sweep_specs = {
+        "m12m": [("Om_41.4_bar_590_600", 41.4), ("Om_35.6_mid_590_600", 35.6), ("Om_26.9_mid_2Gyr", 26.9)],
+        "m12i": [("Om_22.7_mid_2Gyr", 22.7), ("Om_17.8_mid_590_600", 17.8), ("Om_28.0_inner_2Gyr", 28.0)],
+    }
+
+    for gal, Om_p in primary_specs:
         pot = Fire2MidplanePotential(npz_data, gal)
-        R_eval = np.linspace(3.0, 14.0, 111)  # 0.1 kpc spacing for accurate radial derivative d(R*dvR)/dR
-        _, _, vc, om, kap = pot.axi_props(R_eval, pot.times[-1])
-        # Exact smooth radial profile of RMS |Phi_2(R)| from snaps 500..600 using CubicSpline in asinh(R)
-        amp2_rms = np.sqrt(np.mean(pot.bar_harm[:, :, 3] ** 2 + pot.bar_harm[:, :, 4] ** 2, axis=0))
-        cs_phi2 = CubicSpline(pot.u_grid, -amp2_rms, bc_type="not-a-knot")  # negative => potential min at phi=0
-        u_ev = np.arcsinh(R_eval)
-        Phi2 = cs_phi2(u_ev)
-        dPhi2_dR = cs_phi2(u_ev, 1) / np.sqrt(1.0 + R_eval * R_eval)
-        R_CR = float(R_eval[int(np.argmin(np.abs(om - Omega_p)))])
+        res_w = _solve_linear_gas_case(pot, Om_p, winding=True, n_R=1281)
+        res_nw = _solve_linear_gas_case(pot, Om_p, winding=False, n_R=1281)
+        out["primary_winding"][gal] = res_w
+        out["reference_nonwinding"][gal] = res_nw
+        for tag, rcase in [("WINDING", res_w), ("NON-WINDING", res_nw)]:
+            r0 = rcase["regimes"]["alpha_0.00_YSF_0.000"]
+            r0sf = rcase["regimes"]["alpha_0.00_YSF_0.025"]
+            rd = rcase["regimes"]["alpha_0.15_YSF_0.000"]
+            rdsf = rcase["regimes"]["alpha_0.15_YSF_0.025"]
+            print(f"  [{gal} {tag}, Om_p={Om_p}, R_CR={rcase['R_CR_kpc']} kpc, pitch={rcase['mean_pitch_4_11_kpc_deg']}d, "
+                  f"In={rcase['inner_window_kpc']}, Out={rcase['outer_window_kpc']}]")
+            print(f"    a=0,Y=0:    max|s|=({r0['inner_max_abs_s']:.2f},{r0['outer_max_abs_s']:.2f}) dOH=({r0['inner_mean_dOH_arm_dex']:+.4f},{r0['outer_mean_dOH_arm_dex']:+.4f}) "
+                  f"vR_tau=({r0['inner_mean_vR_tau_only_kms']:+.4f},{r0['outer_mean_vR_tau_only_kms']:+.4f}) "
+                  f"vR_net=({r0['inner_mean_vR_net_kms']:+.6f},{r0['outer_mean_vR_net_kms']:+.6f}) "
+                  f"dphi=({r0['inner_mean_phase_offset_deg']:+.2f},{r0['outer_mean_phase_offset_deg']:+.2f})d QvZ=({r0['inner_mean_Q_vZ_kms_dex']:+.5f},{r0['outer_mean_Q_vZ_kms_dex']:+.5f})")
+            print(f"    a=0,Y=.025: dOH=({r0sf['inner_mean_dOH_arm_dex']:+.4f},{r0sf['outer_mean_dOH_arm_dex']:+.4f}) "
+                  f"vR_net=({r0sf['inner_mean_vR_net_kms']:+.6f},{r0sf['outer_mean_vR_net_kms']:+.6f}) "
+                  f"QvZ=({r0sf['inner_mean_Q_vZ_kms_dex']:+.5f},{r0sf['outer_mean_Q_vZ_kms_dex']:+.5f})")
+            print(f"    a=.15,Y=0:  max|s|=({rd['inner_max_abs_s']:.2f},{rd['outer_max_abs_s']:.2f}) dOH=({rd['inner_mean_dOH_arm_dex']:+.4f},{rd['outer_mean_dOH_arm_dex']:+.4f}) "
+                  f"vR_tau=({rd['inner_mean_vR_tau_only_kms']:+.4f},{rd['outer_mean_vR_tau_only_kms']:+.4f}) "
+                  f"vR_net=({rd['inner_mean_vR_net_kms']:+.4f},{rd['outer_mean_vR_net_kms']:+.4f}) "
+                  f"dphi=({rd['inner_mean_phase_offset_deg']:+.2f},{rd['outer_mean_phase_offset_deg']:+.2f})d QvZ=({rd['inner_mean_Q_vZ_kms_dex']:+.5f},{rd['outer_mean_Q_vZ_kms_dex']:+.5f})")
+            print(f"    a=.15,Y=.025: dOH=({rdsf['inner_mean_dOH_arm_dex']:+.4f},{rdsf['outer_mean_dOH_arm_dex']:+.4f}) "
+                  f"vR_net=({rdsf['inner_mean_vR_net_kms']:+.4f},{rdsf['outer_mean_vR_net_kms']:+.4f}) "
+                  f"dphi=({rdsf['inner_mean_phase_offset_deg']:+.2f},{rdsf['outer_mean_phase_offset_deg']:+.2f})d")
 
-        scans = {}
-        for alpha_shock in [0.0, 0.05, 0.15, 0.30]:
-            for Y_SF in [0.0, 0.025]:
-                if alpha_shock in (0.05, 0.30) and Y_SF > 0:
+        # Pattern-speed sensitivity sweep (winding)
+        out["pattern_speed_sensitivity"][gal] = {}
+        for lbl, om_s in sweep_specs[gal]:
+            out["pattern_speed_sensitivity"][gal][lbl] = _solve_linear_gas_case(pot, om_s, winding=True, n_R=1281)
+
+    # Grid-convergence proof of exact non-acceleration identity (m12m winding, Om_p=41.4, a=0)
+    pot_m = Fire2MidplanePotential(npz_data, "m12m")
+    for nR_c in [161, 321, 641, 1281, 2561]:
+        rc = _solve_linear_gas_case(pot_m, 41.4, winding=True, n_R=nR_c)
+        # Re-evaluate unrounded vR_net at alpha=0 to preserve exact O(dR^2) scaling below 1e-6
+        R_g = np.linspace(3.0, 19.0, nR_c)
+        u_g = np.arcsinh(R_g)
+        sR_g = np.sqrt(1.0 + R_g * R_g)
+        _, _, _, om_g, kap_g = pot_m.axi_props(R_g, pot_m.times[-1])
+        cs_Ag, cs_psig, _ = _build_coherent_phi2_profile(pot_m, winding=True)
+        Ag, pg = cs_Ag(u_g), cs_psig(u_g)
+        Phi2_g = -Ag * np.exp(1j * pg)
+        dPhi2_g = -(cs_Ag(u_g, 1) / sR_g + 1j * (cs_psig(u_g, 1) / sR_g) * Ag) * np.exp(1j * pg)
+        omD_g = 2.0 * (om_g - 41.4)
+        safe_g = (np.abs(omD_g) > 0.5) & (np.abs(kap_g - np.abs(omD_g)) > 1.5)
+        det_g = np.where(safe_g, kap_g ** 2 - omD_g ** 2, 1.0 + 0j)
+        omD_gs = np.where(safe_g, omD_g, 1.0)
+        dvR_g = (1j * omD_gs * (-dPhi2_g) + 2.0 * om_g * (-(2j / R_g) * Phi2_g)) / det_g
+        dvph_g = (-(kap_g ** 2 / (2.0 * om_g)) * (-dPhi2_g) + 1j * omD_gs * (-(2j / R_g) * Phi2_g)) / det_g
+        s_g = -(np.gradient(R_g * dvR_g, R_g, edge_order=2) / R_g + (2j / R_g) * dvph_g) / (1j * omD_gs)
+        tau_g0 = np.imag(Phi2_g * np.conj(s_g))
+        reyn0 = 0.5 * np.real(dvR_g * np.conj(dvph_g))
+        div_reyn0 = np.gradient(R_g * R_g * reyn0, R_g, edge_order=2) / R_g
+        vR_net0 = (tau_g0 - div_reyn0) / (R_g * kap_g ** 2 / (2.0 * om_g))
+        in_w = rc["inner_window_kpc"]
+        out_w = rc["outer_window_kpc"]
+        im_g = (R_g >= in_w[0]) & (R_g <= in_w[1])
+        om_g_m = (R_g >= out_w[0]) & (R_g <= out_w[1])
+        r0 = rc["regimes"]["alpha_0.00_YSF_0.000"]
+        out["non_acceleration_grid_convergence"][f"nR_{nR_c}"] = {
+            "dR_kpc": round(16.0 / (nR_c - 1), 5),
+            "inner_vR_net_kms": float(f"{float(np.mean(vR_net0[im_g])):.3e}"),
+            "outer_vR_net_kms": float(f"{float(np.mean(vR_net0[om_g_m])):.3e}"),
+            "inner_vR_tau_only_kms": r0["inner_mean_vR_tau_only_kms"],
+            "outer_vR_tau_only_kms": r0["outer_mean_vR_tau_only_kms"],
+        }
+
+    # Exponential background disk Sigma_0(R) ~ exp(-R / 3.5 kpc) check on m12m winding
+    out["exponential_disk_check"]["m12m_Rd_3p5_kpc"] = _solve_linear_gas_case(
+        pot_m, 41.4, winding=True, n_R=1281, dlnSig0_dR=-1.0 / 3.5
+    )
+
+    # Independent momentum-conserving isothermal (c_s = 10 km/s) + internal bulk-viscous
+    # 1D linear BVP (exact zero external drag torque: Pi_ij = (-c_s^2 Sigma + Sigma nu_bulk div v) delta_ij)
+    bvp_out = {}
+    for gal, Om_p in primary_specs:
+        pot = Fire2MidplanePotential(npz_data, gal)
+        in_w = out["primary_winding"][gal]["inner_window_kpc"]
+        out_w = out["primary_winding"][gal]["outer_window_kpc"]
+        n_R_b = 1021
+        R_b = np.linspace(2.5, 19.5, n_R_b)
+        dR_b = R_b[1] - R_b[0]
+        u_b = np.arcsinh(R_b)
+        sR_b = np.sqrt(1.0 + R_b * R_b)
+        _, _, _, om_b, kap_b = pot.axi_props(R_b, pot.times[-1])
+        cs_Ab, cs_pb, _ = _build_coherent_phi2_profile(pot, winding=True)
+        Ab, pb = cs_Ab(u_b), cs_pb(u_b)
+        Phi2_b = -Ab * np.exp(1j * pb)
+        dPhi2_b = -(cs_Ab(u_b, 1) / sR_b + 1j * (cs_pb(u_b, 1) / sR_b) * Ab) * np.exp(1j * pb)
+        omD_b = 2.0 * (om_b - Om_p)
+        sponge = 20.0 * np.maximum(0.0, (3.2 - R_b) / 0.7) ** 2 + 20.0 * np.maximum(0.0, (R_b - 18.3) / 1.2) ** 2
+        im_b = (R_b >= in_w[0]) & (R_b <= in_w[1])
+        om_bm = (R_b >= out_w[0]) & (R_b <= out_w[1])
+        c_s = 10.0
+        gamma_mix = (1.0 / 0.15) / KPC_PER_GYR_PER_KMS
+        bvp_gal = {"c_s_kms": c_s, "Omega_p_kms_kpc": Om_p, "inner_window_kpc": in_w, "outer_window_kpc": out_w, "regimes": {}}
+        for beta_v in [0.0, 0.5, 1.5, 3.0]:
+            nu_bulk = beta_v * (c_s ** 2) / np.maximum(om_b, 1.0)
+            Ce = c_s ** 2 + 1j * omD_b * nu_bulk
+            Nb = 3 * n_R_b
+            Mb = lil_matrix((Nb, Nb), dtype=np.complex128)
+            rb = np.zeros(Nb, dtype=np.complex128)
+            for i in range(n_R_b):
+                r = R_b[i]
+                iR, iP, iS = 3 * i, 3 * i + 1, 3 * i + 2
+                nsp = 1j * omD_b[i] + sponge[i]
+                if i == 0 or i == n_R_b - 1:
+                    Mb[iR, iR] = 1.0
+                    Mb[iP, iP] = 1.0
+                    Mb[iS, iS] = 1.0
                     continue
-                key = f"alpha_{alpha_shock:.2f}_YSF_{Y_SF:.3f}"
-                om_D = m * (om - Omega_p)
-                gam = alpha_shock * om
-                nu = 1j * om_D + gam
-                # Exact 2x2 algebraic solution of cylindrical momentum equations at every R:
-                #   nu * dvR - 2*om * dvph = -dPhi2_dR
-                #   (kap^2/(2*om)) * dvR + nu * dvph = -(i*m/R) * Phi2
-                det = nu * nu + kap * kap  # note: = kap^2 - om_D^2 + gam^2 + 2i*om_D*gam
-                # Avoid exact Lindblad/CR singularities when alpha_shock == 0
-                safe = np.ones_like(R_eval, dtype=bool)
-                if alpha_shock == 0.0:
-                    safe = (np.abs(om_D) > 2.5) & (np.abs(kap - np.abs(om_D)) > 4.0)
-                det_s = np.where(safe, det, 1.0 + 0j)
-                nu_s = np.where(safe, nu, 1.0 + 0j)
-                rhs1 = -dPhi2_dR
-                rhs2 = -(1j * m / R_eval) * Phi2
-                dvR = (nu_s * rhs1 + 2.0 * om * rhs2) / det_s
-                dvph = (-(kap * kap / (2.0 * om)) * rhs1 + nu_s * rhs2) / det_s
-                # Exact cylindrical continuity: (i*om_D + gam)*s = -(1/R)*d(R*dvR)/dR - (i*m/R)*dvph
-                d_RdvR_dR = np.gradient(R_eval * dvR, R_eval, edge_order=2)
-                s_pert = -(d_RdvR_dR / R_eval + (1j * m / R_eval) * dvph) / nu_s
+                Mb[iR, iR] = nsp
+                Mb[iR, iP] = -2.0 * om_b[i]
+                Mb[iR, 3 * (i + 1) + 2] = Ce[i + 1] / (2.0 * dR_b)
+                Mb[iR, 3 * (i - 1) + 2] = -Ce[i - 1] / (2.0 * dR_b)
+                rb[iR] = -dPhi2_b[i]
+                Mb[iP, iR] = kap_b[i] ** 2 / (2.0 * om_b[i])
+                Mb[iP, iP] = nsp
+                Mb[iP, iS] = (2j / r) * Ce[i]
+                rb[iP] = -(2j / r) * Phi2_b[i]
+                Mb[iS, iS] = nsp
+                Mb[iS, 3 * (i + 1)] = R_b[i + 1] / (2.0 * r * dR_b)
+                Mb[iS, 3 * (i - 1)] = -R_b[i - 1] / (2.0 * r * dR_b)
+                Mb[iS, iP] = 2j / r
+            sol_b = spsolve(Mb.tocsc(), rb)
+            dvR_b, dvph_b, s_b = sol_b[0::3], sol_b[1::3], sol_b[2::3]
+            tau_gb = np.imag(Phi2_b * np.conj(s_b))
+            reyn_b = 0.5 * np.real(dvR_b * np.conj(dvph_b))
+            div_reyn_b = np.gradient(R_b * R_b * reyn_b, R_b, edge_order=2) / R_b
+            dLz_b = R_b * (kap_b ** 2) / (2.0 * om_b)
+            vR_tau_b = tau_gb / dLz_b
+            vR_net_b = (tau_gb - div_reyn_b) / dLz_b
+            Wb = -Phi2_b * np.conj(s_b)
+            g_mb = 0.0 if beta_v == 0.0 else gamma_mix
+            dZ_b = (0.05 * dvR_b) / (1j * omD_b + g_mb + 1e-12)
+            dOH_b = (4.0 / np.pi) * np.real(dZ_b * np.conj(s_b)) / np.maximum(np.abs(s_b), 1e-12)
+            QvZ_b = 0.5 * np.real(dvR_b * np.conj(dZ_b))
+            bvp_gal["regimes"][f"beta_v_{beta_v:.1f}"] = {
+                "inner_max_abs_s": round(float(np.max(np.abs(s_b[im_b]))), 4),
+                "outer_max_abs_s": round(float(np.max(np.abs(s_b[om_bm]))), 4),
+                "inner_mean_dOH_arm_dex": round(float(np.mean(dOH_b[im_b])), 5),
+                "outer_mean_dOH_arm_dex": round(float(np.mean(dOH_b[om_bm])), 5),
+                "inner_mean_vR_tau_only_kms": round(float(np.mean(vR_tau_b[im_b])), 5),
+                "outer_mean_vR_tau_only_kms": round(float(np.mean(vR_tau_b[om_bm])), 5),
+                "inner_mean_vR_net_kms": round(float(np.mean(vR_net_b[im_b])), 6),
+                "outer_mean_vR_net_kms": round(float(np.mean(vR_net_b[om_bm])), 6),
+                "inner_mean_phase_offset_deg": round(math.degrees(np.angle(np.mean(Wb[im_b]))) / 2.0, 2),
+                "outer_mean_phase_offset_deg": round(math.degrees(np.angle(np.mean(Wb[om_bm]))) / 2.0, 2),
+                "inner_mean_Q_vZ_kms_dex": round(float(np.mean(QvZ_b[im_b])), 6),
+                "outer_mean_Q_vZ_kms_dex": round(float(np.mean(QvZ_b[om_bm])), 6),
+            }
+        bvp_out[gal] = bvp_gal
+        r0b = bvp_gal["regimes"]["beta_v_0.0"]
+        r3b = bvp_gal["regimes"]["beta_v_3.0"]
+        print(f"  [Isothermal+BulkVisc BVP {gal} cs=10] b=0 vR_net=({r0b['inner_mean_vR_net_kms']:+.2e},{r0b['outer_mean_vR_net_kms']:+.2e}) "
+              f"dOH=({r0b['inner_mean_dOH_arm_dex']:+.4f},{r0b['outer_mean_dOH_arm_dex']:+.4f}) | "
+              f"b=3 vR_net=({r3b['inner_mean_vR_net_kms']:+.5f},{r3b['outer_mean_vR_net_kms']:+.5f}) "
+              f"dphi=({r3b['inner_mean_phase_offset_deg']:+.2f},{r3b['outer_mean_phase_offset_deg']:+.2f})d")
+    out["isothermal_bulk_viscous_bvp"] = bvp_out
 
-                # Soft linear-validity cap |s| <= 0.8 (only near resonances; preserves exact phase!)
-                amp_s = np.abs(s_pert)
-                scale = np.where(amp_s > 0.8, 0.8 / np.maximum(amp_s, 1e-12), 1.0)
-                dvR_c = dvR * scale
-                s_c = s_pert * scale
-                Phi_c = Phi2 * scale
+    # Raw snapshot-by-snapshot winding ensemble check (21 snapshots 500, 505, ..., 600; zero time-averaging!)
+    snap_ens = {}
+    for gal, Om_p in primary_specs:
+        pot = Fire2MidplanePotential(npz_data, gal)
+        in_w = out["primary_winding"][gal]["inner_window_kpc"]
+        out_w = out["primary_winding"][gal]["outer_window_kpc"]
+        R_s = np.linspace(3.0, 19.0, 641)
+        u_s = np.arcsinh(R_s)
+        sR_s = np.sqrt(1.0 + R_s * R_s)
+        _, _, _, om_s, kap_s = pot.axi_props(R_s, pot.times[-1])
+        im_s = (R_s >= in_w[0]) & (R_s <= in_w[1])
+        om_sm = (R_s >= out_w[0]) & (R_s <= out_w[1])
+        v0_in, v0_out, v15_in, v15_out = [], [], [], []
+        for ks in range(0, 101, 5):
+            Z2s = pot.bar_harm[ks, :, 3] - 1j * pot.bar_harm[ks, :, 4]
+            cs_re = CubicSpline(pot.u_grid, Z2s.real, bc_type="not-a-knot")
+            cs_im = CubicSpline(pot.u_grid, Z2s.imag, bc_type="not-a-knot")
+            Phi2s = cs_re(u_s) + 1j * cs_im(u_s)
+            dPhi2s = (cs_re(u_s, 1) + 1j * cs_im(u_s, 1)) / sR_s
+            for alpha_s in [0.0, 0.15]:
+                omDs = 2.0 * (om_s - Om_p)
+                nus = 1j * omDs + alpha_s * om_s
+                safe_s = (np.abs(omDs) > 0.5) & ((alpha_s > 0.0) | (np.abs(kap_s - np.abs(omDs)) > 1.5))
+                det_ss = np.where(safe_s, nus * nus + kap_s * kap_s, 1.0 + 0j)
+                nu_ss = np.where(safe_s, nus, 1.0 + 0j)
+                omD_ss = np.where(safe_s, omDs, 1.0)
+                dvRs = (nu_ss * (-dPhi2s) + 2.0 * om_s * (-(2j / R_s) * Phi2s)) / det_ss
+                dvphs = (-(kap_s * kap_s / (2.0 * om_s)) * (-dPhi2s) + nu_ss * (-(2j / R_s) * Phi2s)) / det_ss
+                ss = -(np.gradient(R_s * dvRs, R_s, edge_order=2) / R_s + (2j / R_s) * dvphs) / (1j * omD_ss)
+                tau_gs = np.imag(Phi2s * np.conj(ss))
+                reyns = 0.5 * np.real(dvRs * np.conj(dvphs))
+                div_reyns = np.gradient(R_s * R_s * reyns, R_s, edge_order=2) / R_s
+                vR_ns = (tau_gs - div_reyns) / (R_s * kap_s ** 2 / (2.0 * om_s))
+                if alpha_s == 0.0:
+                    v0_in.append(float(np.mean(vR_ns[im_s])))
+                    v0_out.append(float(np.mean(vR_ns[om_sm])))
+                else:
+                    v15_in.append(float(np.mean(vR_ns[im_s])))
+                    v15_out.append(float(np.mean(vR_ns[om_sm])))
+        snap_ens[gal] = {
+            "n_snapshots": len(v15_in),
+            "Omega_p_kms_kpc": Om_p,
+            "alpha0_max_abs_vR_net_in_kms": float(f"{max(abs(x) for x in v0_in):.2e}"),
+            "alpha0_max_abs_vR_net_out_kms": float(f"{max(abs(x) for x in v0_out):.2e}"),
+            "alpha015_median_vR_net_in_kms": round(float(np.median(v15_in)), 4),
+            "alpha015_median_vR_net_out_kms": round(float(np.median(v15_out)), 4),
+            "alpha015_iqr_vR_net_in_kms": [round(float(np.percentile(v15_in, 25)), 4), round(float(np.percentile(v15_in, 75)), 4)],
+            "alpha015_iqr_vR_net_out_kms": [round(float(np.percentile(v15_out, 25)), 4), round(float(np.percentile(v15_out, 75)), 4)],
+            "alpha015_frac_inflow_inside_CR": round(float(np.mean(np.array(v15_in) < 0.0)), 3),
+            "alpha015_frac_outflow_outside_CR": round(float(np.mean(np.array(v15_out) > 0.0)), 3),
+        }
+        print(f"  [21-Snap Raw Winding {gal}] a=0 max|vR_net|=({snap_ens[gal]['alpha0_max_abs_vR_net_in_kms']:.1e},{snap_ens[gal]['alpha0_max_abs_vR_net_out_kms']:.1e}) | "
+              f"a=.15 med=({snap_ens[gal]['alpha015_median_vR_net_in_kms']:+.4f},{snap_ens[gal]['alpha015_median_vR_net_out_kms']:+.4f}), "
+              f"sign ok=({snap_ens[gal]['alpha015_frac_inflow_inside_CR']*100:.0f}%,{snap_ens[gal]['alpha015_frac_outflow_outside_CR']*100:.0f}%)")
+    out["raw_snapshot_winding_ensemble"] = snap_ens
 
-                # Exact gravitational torque net radial mass-flow velocity:
-                #   tau_g / Sigma_0 = -<s * dPhi'/dphi>_phi = +(m/2) * Im(Phi' * conj(s))
-                #   v_{R,net} = (tau_g / Sigma_0) / (R * kap^2 / (2 * om))
-                tau_g = 0.5 * m * np.imag(Phi_c * np.conj(s_c))
-                dLz_dR = R_eval * (kap ** 2) / (2.0 * om)
-                vR_net = tau_g / dLz_dR
-                f_eul = 0.5 * np.real(s_c * np.conj(dvR_c))
-
-                # Metallicity perturbation: advection + local spiral-arm SF enrichment
-                g_m = 0.0 if (alpha_shock == 0.0 and Y_SF == 0.0) else gamma_mix
-                dZ = (-grad_Z * dvR_c + Y_SF * s_c) / (1j * om_D + g_m + np.where(safe, 0.0, 1.0))
-                dOH_arm = (4.0 / np.pi) * np.real(dZ * np.conj(s_c)) / np.maximum(np.abs(s_c), 1e-12)
-                Q_vZ = 0.5 * np.real(dvR_c * np.conj(dZ))
-                # Torque-bearing phase offset relative to potential axis: atan(Im(s)/Re(s)) / m in [-45, +45] deg
-                # Identically 0 deg whenever Im(s)==0 (zero torque), regardless of crest/trough sign!
-                re_s = np.real(s_c)
-                im_s = np.imag(s_c)
-                ph_lag = np.degrees(np.arctan2(im_s * np.where(re_s >= 0, 1.0, -1.0), np.abs(re_s) + 1e-30)) / m
-
-                # Mask well away from boundaries & exact singularities (inner: [4.2, R_CR-1.2], outer: [R_CR+1.2, 12.5])
-                # Also exclude neighbors of masked singularity points so np.gradient is uncontaminated!
-                safe_grad = safe.copy()
-                safe_grad[1:] &= safe[:-1]
-                safe_grad[:-1] &= safe[1:]
-                in_cr = safe_grad & (R_eval >= 4.2) & (R_eval <= R_CR - 1.2)
-                out_cr = safe_grad & (R_eval >= R_CR + 1.2) & (R_eval <= 12.5)
-                scans[key] = {
-                    "inner_mean_dOH_arm_dex": round(float(np.mean(dOH_arm[in_cr])), 5) if np.any(in_cr) else None,
-                    "outer_mean_dOH_arm_dex": round(float(np.mean(dOH_arm[out_cr])), 5) if np.any(out_cr) else None,
-                    "inner_mean_vR_net_torque_kms": round(float(np.mean(vR_net[in_cr])), 6) if np.any(in_cr) else None,
-                    "outer_mean_vR_net_torque_kms": round(float(np.mean(vR_net[out_cr])), 6) if np.any(out_cr) else None,
-                    "inner_mean_F_eddy_euler_kms": round(float(np.mean(f_eul[in_cr])), 6) if np.any(in_cr) else None,
-                    "outer_mean_F_eddy_euler_kms": round(float(np.mean(f_eul[out_cr])), 6) if np.any(out_cr) else None,
-                    "inner_mean_Q_vZ_kms_dex": round(float(np.mean(Q_vZ[in_cr])), 6) if np.any(in_cr) else None,
-                    "outer_mean_Q_vZ_kms_dex": round(float(np.mean(Q_vZ[out_cr])), 6) if np.any(out_cr) else None,
-                    "inner_mean_phase_lag_deg": round(float(np.mean(ph_lag[in_cr])), 2) if np.any(in_cr) else None,
-                    "outer_mean_phase_lag_deg": round(float(np.mean(ph_lag[out_cr])), 2) if np.any(out_cr) else None,
-                    "inner_mean_vR_amp_kms": round(float(np.mean(np.abs(dvR_c[in_cr]))), 2) if np.any(in_cr) else None,
-                }
-        out[gal] = {"Omega_p_kms_kpc": Omega_p, "R_CR_kpc": round(R_CR, 2), "regimes": scans}
-        r0 = scans["alpha_0.00_YSF_0.000"]
-        r0sf = scans["alpha_0.00_YSF_0.025"]
-        rd = scans["alpha_0.15_YSF_0.000"]
-        rdsf = scans["alpha_0.15_YSF_0.025"]
-        # Exact zero-dissipation conservation assertion!
-        assert abs(r0["inner_mean_vR_net_torque_kms"]) < 1e-12 and abs(r0["outer_mean_vR_net_torque_kms"]) < 1e-12
-        assert abs(r0["inner_mean_Q_vZ_kms_dex"]) < 1e-12 and abs(r0["outer_mean_Q_vZ_kms_dex"]) < 1e-12
-        print(f"  [{gal}, R_CR={R_CR:.1f} kpc]")
-        print(f"    Reversible (a=0, Y_SF=0):   in/out dOH=({r0['inner_mean_dOH_arm_dex']:+.4f},{r0['outer_mean_dOH_arm_dex']:+.4f}) dex, "
-              f"vR_net=({r0['inner_mean_vR_net_torque_kms']:+.6f},{r0['outer_mean_vR_net_torque_kms']:+.6f}) km/s, "
-              f"Q_vZ=({r0['inner_mean_Q_vZ_kms_dex']:+.6f},{r0['outer_mean_Q_vZ_kms_dex']:+.6f}), lag=({r0['inner_mean_phase_lag_deg']:+.1f},{r0['outer_mean_phase_lag_deg']:+.1f})d")
-        print(f"    Local SF+mix (a=0, Y=.025): in/out dOH=({r0sf['inner_mean_dOH_arm_dex']:+.4f},{r0sf['outer_mean_dOH_arm_dex']:+.4f}) dex, "
-              f"vR_net=({r0sf['inner_mean_vR_net_torque_kms']:+.6f},{r0sf['outer_mean_vR_net_torque_kms']:+.6f}) km/s, "
-              f"Q_vZ=({r0sf['inner_mean_Q_vZ_kms_dex']:+.6f},{r0sf['outer_mean_Q_vZ_kms_dex']:+.6f}), lag=({r0sf['inner_mean_phase_lag_deg']:+.1f},{r0sf['outer_mean_phase_lag_deg']:+.1f})d")
-        print(f"    Shocked flow (a=.15, Y=0):  in/out dOH=({rd['inner_mean_dOH_arm_dex']:+.4f},{rd['outer_mean_dOH_arm_dex']:+.4f}) dex, "
-              f"vR_net=({rd['inner_mean_vR_net_torque_kms']:+.4f},{rd['outer_mean_vR_net_torque_kms']:+.4f}) km/s, "
-              f"Q_vZ=({rd['inner_mean_Q_vZ_kms_dex']:+.5f},{rd['outer_mean_Q_vZ_kms_dex']:+.5f}), lag=({rd['inner_mean_phase_lag_deg']:+.1f},{rd['outer_mean_phase_lag_deg']:+.1f})d")
-        print(f"    Shocked + SF (a=.15,Y=.025):in/out dOH=({rdsf['inner_mean_dOH_arm_dex']:+.4f},{rdsf['outer_mean_dOH_arm_dex']:+.4f}) dex, "
-              f"vR_net=({rdsf['inner_mean_vR_net_torque_kms']:+.4f},{rdsf['outer_mean_vR_net_torque_kms']:+.4f}) km/s, "
-              f"Q_vZ=({rdsf['inner_mean_Q_vZ_kms_dex']:+.5f},{rdsf['outer_mean_Q_vZ_kms_dex']:+.5f}), lag=({rdsf['inner_mean_phase_lag_deg']:+.1f},{rdsf['outer_mean_phase_lag_deg']:+.1f})d")
+    print(f"  [Grid conv m12m winding a=0] nR=2561 vR_net = "
+          f"({out['non_acceleration_grid_convergence']['nR_2561']['inner_vR_net_kms']:+.2e}, "
+          f"{out['non_acceleration_grid_convergence']['nR_2561']['outer_vR_net_kms']:+.2e}) km/s")
     return out
 
 
