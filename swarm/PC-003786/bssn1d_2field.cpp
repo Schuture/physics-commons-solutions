@@ -244,8 +244,9 @@ struct Params {
     double A2_phi = 0.0, d2_phi = 0.0; int m2_phi = 2;
     double A2_chi = 0.0, d2_chi = 0.0; int m2_chi = 2;
     bool enforce_zero_mean_mom = true;
-    // Hybrid criterion: require phi > phi_crit (or Nacc >= 60 with |chi| < 0.5 M_hyb)
+    // Hybrid criterion: require phi > phi_crit (and |chi| < 0.5 M_hyb when hyb_chi_gate=true)
     bool require_valley_for_hyb = true;
+    bool hyb_chi_gate = true;
     // Fast termination once all patches have settled into slow roll & are super-Hubble? (NO by default; evolve full 60!)
     bool allow_slowroll_extrap = false;
 
@@ -595,7 +596,7 @@ static bool eval_rhs(const Params& P, int N, double dx, const std::vector<double
         bool in_valley = is_acc;
         if (P.require_valley_for_hyb && (P.model == "hybrid_plat" || P.model == "hybrid_epr")) {
             double Mv = (P.model == "hybrid_plat") ? P.M_hyb : P.M_epr;
-            in_valley = is_acc && (std::fabs(phi) > P.phi_crit) && (std::fabs(chi) < 0.5 * Mv);
+            in_valley = is_acc && (std::fabs(phi) > P.phi_crit) && (!P.hyb_chi_gate || std::fabs(chi) < 0.5 * Mv);
         } else if (P.require_valley_for_hyb && (P.model == "hybrid_plat_ctrl" || P.model == "hybrid_epr_ctrl")) {
             in_valley = is_acc && (std::fabs(phi) > P.phi_crit);
         }
@@ -748,7 +749,7 @@ static Diag compute_diag(const Params& P, int N, double dx, const std::vector<do
         bool inv = (K < 0.0 && V > 2.0 * (kp + kc) + At2);
         if (P.require_valley_for_hyb && (P.model == "hybrid_plat" || P.model == "hybrid_epr")) {
             double Mv = (P.model == "hybrid_plat") ? P.M_hyb : P.M_epr;
-            inv = inv && (std::fabs(phi) > P.phi_crit) && (std::fabs(chi) < 0.5 * Mv);
+            inv = inv && (std::fabs(phi) > P.phi_crit) && (!P.hyb_chi_gate || std::fabs(chi) < 0.5 * Mv);
         } else if (P.require_valley_for_hyb && (P.model == "hybrid_plat_ctrl" || P.model == "hybrid_epr_ctrl")) {
             inv = inv && (std::fabs(phi) > P.phi_crit);
         }
@@ -1069,6 +1070,7 @@ static void parse_args(int argc, char** argv, Params& P) {
         else if (k == "--m2_chi") P.m2_chi = std::stoi(need());
         else if (k == "--enforce_zero_mean_mom") P.enforce_zero_mean_mom = (std::stoi(need()) != 0);
         else if (k == "--require_valley_for_hyb") P.require_valley_for_hyb = (std::stoi(need()) != 0);
+        else if (k == "--hyb_chi_gate") P.hyb_chi_gate = (std::stoi(need()) != 0);
         else if (k == "--trace_file") P.trace_file = need();
         else if (k == "--trace_every") P.trace_every = std::stoi(need());
         else if (k == "--final_profile_file") P.final_profile_file = need();

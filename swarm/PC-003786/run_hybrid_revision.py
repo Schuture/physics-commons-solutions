@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Revision computations for PC-003786 Class (iii) hybrid-waterfall thresholds
+"""Revision computations for PC-003786 Class (iii) hybrid pre-waterfall valley thresholds
+(N_val >= 60 while |phi| > phi_c and |chi| < 0.5 M; waterfall stage not tested)
 using the common control energy unit V(phi0, 0) in ic_mode="ratio".
 
 Runs (with at most 2 parallel single-threaded workers):
