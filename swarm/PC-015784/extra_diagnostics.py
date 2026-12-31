@@ -6,11 +6,16 @@
 4. Multipole-suppression comparison against Kollmann et al. (arXiv:2510.17956):
    m=3,4 vs m=1,3,4 vs m=1,3,4+eta across pixelized and fixed/parametric sources,
    at both the arc peak and across 20 representative arc sites.
+5. Position-dependent sensitivity and effective pivot-radius diagnostics across
+   20 brightness-ordered arc sites, all 258 HST arc sites, 400-site sensitivity
+   maps, nuisance modes, and JWST/Euclid tiers.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 extra_diagnostics.py
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 extra_diagnostics.py --kollmann-only
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 extra_diagnostics.py --deep-checks
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 extra_diagnostics.py --position-pivot
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 extra_diagnostics.py --position-robustness
 """
 
 from __future__ import annotations
@@ -606,6 +611,882 @@ def run_kollmann_fixed_src_epl_nonlinear() -> dict:
     return {"arc_peak_site": [round(xp0, 3), round(yp0, 3)], "cases": cases}
 
 
+def _select_brightness_ordered_sites(
+    lm: sf.LinearizedLensModel,
+    stride_arcsec: float = 0.09,
+    mask_bright_frac: float = 0.12,
+) -> np.ndarray:
+    """Select arc sites in descending brightness order with blue-noise spacing."""
+    iy_b, ix_b = np.where(lm.img_base >= mask_bright_frac * lm.peak)
+    order = np.argsort(-lm.img_base[iy_b, ix_b])
+    chosen = []
+    min_d2 = (stride_arcsec * 0.92) ** 2
+    for idx in order:
+        cx, cy = float(lm.grid.x[iy_b[idx], ix_b[idx]]), float(lm.grid.y[iy_b[idx], ix_b[idx]])
+        if all((cx - ox) ** 2 + (cy - oy) ** 2 >= min_d2 for ox, oy in chosen):
+            chosen.append((cx, cy))
+    return np.array(chosen, dtype=float)
+
+
+def _build_hst_p02_model(cosmo: lp.FlatLambdaCDM) -> sf.LinearizedLensModel:
+    tier = lp.get_obs_tier("HST")
+    grid = lp.ImageGrid(tier["fov_arcsec"], tier["pixel_scale"], tier["fwhm_arcsec"], n_sub=4)
+    return sf.LinearizedLensModel(
+        grid, lp.default_macro_params(True), lp.default_source_cfg(), cosmo, 0.5, 1.5,
+        snr_med=15.0, n_src=28, src_half_fov=0.32, macro_mode="sie_shear_mult", multipole_prior_sigma=0.02,
+    )
+
+
+def _pos_pivot_worker(task: tuple):
+    """Parallel worker for position-dependence and pivot-radius diagnostics."""
+    kind, payload = task
+    cosmo = lp.FlatLambdaCDM()
+
+    if kind == "hst_258_nl":
+        g = float(payload)
+        lm = _build_hst_p02_model(cosmo)
+        sites = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        pr = lp.build_profile_for_gamma(g, R_piv_kpc=0.6)
+        vals = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sites], dtype=float)
+        return kind, g, vals
+
+    if kind == "hst_258_lin":
+        g_list = [float(x) for x in payload]
+        lm = _build_hst_p02_model(cosmo)
+        sites = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        res = {}
+        for g in g_list:
+            pr = lp.build_profile_for_gamma(g, R_piv_kpc=0.6)
+            res[g] = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sites], dtype=float)
+        return kind, None, res
+
+    if kind == "hst_20_nl_extra":
+        g_list = [float(x) for x in payload]
+        lm = _build_hst_p02_model(cosmo)
+        sites = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20 = sites[np.linspace(0, len(sites) - 1, 20, dtype=int)]
+        res = {}
+        for g in g_list:
+            pr = lp.build_profile_for_gamma(g, R_piv_kpc=0.6)
+            res[g] = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sub20], dtype=float)
+        return kind, None, res
+
+    if kind == "hst_rpiv_and_modes":
+        lm = _build_hst_p02_model(cosmo)
+        sites = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20 = sites[np.linspace(0, len(sites) - 1, 20, dtype=int)]
+        # Method B: re-indexed R_piv tilt across 20 sites
+        rpiv_b = {}
+        for rp in (0.2, 0.6, 1.0, 1.2, 1.5):
+            rows_rp = []
+            for g in (-0.20, -0.60, -1.50):
+                pr = lp.build_profile_for_gamma(g, R_piv_kpc=rp)
+                a_nl = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sub20])
+                a_ln = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sub20])
+                rows_rp.append({
+                    "gamma_2d": round(pr.gamma_2d_piv, 3),
+                    "peak_nl": float(a_nl[0]),
+                    "med20_nl": float(np.median(a_nl)),
+                    "iqr20_nl": [float(np.percentile(a_nl, 25)), float(np.percentile(a_nl, 75))],
+                    "peak_lin": float(a_ln[0]),
+                    "med20_lin": float(np.median(a_ln)),
+                })
+            rpiv_b[f"{rp:.1f}kpc"] = {
+                "rows": rows_rp,
+                "ratio_m1p5_over_m0p2_peak_nl": round(rows_rp[2]["peak_nl"] / rows_rp[0]["peak_nl"], 3),
+                "ratio_m1p5_over_m0p2_med20_nl": round(rows_rp[2]["med20_nl"] / rows_rp[0]["med20_nl"], 3),
+                "ratio_m1p5_over_m0p2_med20_lin": round(rows_rp[2]["med20_lin"] / rows_rp[0]["med20_lin"], 3),
+            }
+        # Nuisance-mode dependence of 20-site linear M_2D(<0.6) and R*
+        gammas9 = (-0.15, -0.25, -0.40, -0.60, -0.85, -1.15, -1.45, -1.65, -1.75)
+        profs9 = {g: lp.build_profile_for_gamma(g, R_piv_kpc=0.6) for g in gammas9}
+        modes_out = {}
+        for mname, mm, lam_v, mp in (
+            ("fixed_all", "none", np.inf, None),
+            ("none", "none", lm.lambda_s, None),
+            ("sie_shear", "sie_shear", lm.lambda_s, None),
+            ("sie_shear_mult_p02", "sie_shear_mult", lm.lambda_s, 0.02),
+        ):
+            lm_m = sf.LinearizedLensModel(
+                lm.grid, lp.default_macro_params(mm.startswith("sie_shear_mult")), lp.default_source_cfg(), cosmo, 0.5, 1.5,
+                snr_med=15.0, n_src=28, src_half_fov=0.32, macro_mode=mm, lambda_s=lam_v, multipole_prior_sigma=mp,
+                sigma_n_override=lm.sigma_n,
+            )
+            arr9 = np.zeros((len(gammas9), len(sub20)), dtype=float)
+            for ig, g in enumerate(gammas9):
+                pr = profs9[g]
+                for j, (sx, sy) in enumerate(sub20):
+                    arr9[ig, j] = lm_m.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True)
+            modes_out[mname] = {"peak_lin_9": arr9[:, 0].tolist(), "med20_lin_9": np.median(arr9, axis=1).tolist()}
+        return kind, None, {"rpiv_method_b": rpiv_b, "nuisance_modes_lin": modes_out}
+
+    if kind == "tier_20":
+        tier_name, stride, g_list = payload
+        tier = lp.get_obs_tier(tier_name)
+        grid = lp.ImageGrid(tier["fov_arcsec"], tier["pixel_scale"], tier["fwhm_arcsec"], n_sub=tier["n_sub"])
+        lm_tmp = sf.LinearizedLensModel(
+            grid, lp.default_macro_params(True), lp.default_source_cfg(), cosmo, tier["z_l"], tier["z_s"],
+            snr_med=tier["snr_med"], n_src=tier["n_src"], src_half_fov=tier["src_half_fov"],
+            macro_mode="none", mask_frac=0.08,
+        )
+        lm = sf.LinearizedLensModel(
+            grid, lp.default_macro_params(True), lp.default_source_cfg(), cosmo, tier["z_l"], tier["z_s"],
+            snr_med=tier["snr_med"], n_src=tier["n_src"], src_half_fov=tier["src_half_fov"],
+            macro_mode="sie_shear_mult", lambda_s=lm_tmp.lambda_s, mask_frac=0.08,
+        )
+        sites = _select_brightness_ordered_sites(lm, stride_arcsec=stride, mask_bright_frac=0.12)
+        sub20 = sites[np.linspace(0, len(sites) - 1, 20, dtype=int)]
+        out_t = {"n_sites_total": int(len(sites)), "arc_peak_site": [round(float(sub20[0, 0]), 3), round(float(sub20[0, 1]), 3)], "slopes": {}}
+        for g in g_list:
+            pr = lp.build_profile_for_gamma(float(g), R_piv_kpc=0.6)
+            m_nl = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sub20], dtype=float)
+            m_ln = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sub20], dtype=float)
+            out_t["slopes"][float(g)] = {"m_nl": m_nl.tolist(), "m_lin": m_ln.tolist()}
+        return kind, tier_name, out_t
+
+    raise ValueError(f"Unknown task kind: {kind}")
+
+
+def run_position_pivot_diagnostics() -> dict:
+    """Comprehensive position-dependence and effective pivot-radius diagnostics.
+
+    Addresses Review Round 2 Point 1 by quantifying:
+      1. HST M_2D,low(<0.6 kpc) and M_tot,low across 20 brightness-ordered arc sites
+         (all 9 slopes, both nonlinear and linear Schur) and across all 258 arc sites
+         (linear all 9 slopes; nonlinear 4 key slopes), plus 400-site sensitivity_maps_hst.npz.
+      2. Effective pivot radius R*(x_p) minimizing slope spread in log10 M_2D,low(<R)
+         across positions, brightness quartiles, nuisance modes, and observational tiers,
+         plus re-indexed R_piv tilt (Method B) at arc peak vs 20-site median.
+      3. JWST and Euclid 20 brightness-ordered arc-site distributions (NL and LIN).
+    """
+    from concurrent.futures import ProcessPoolExecutor
+
+    t0 = time.time()
+    cosmo = lp.FlatLambdaCDM()
+    lm = _build_hst_p02_model(cosmo)
+    sites258 = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+    sub20_idx = np.linspace(0, len(sites258) - 1, 20, dtype=int)
+    gammas9 = [-0.15, -0.25, -0.40, -0.60, -0.85, -1.15, -1.45, -1.65, -1.75]
+    gammas4 = [-0.15, -0.60, -1.45, -1.75]
+    profs9 = {g: lp.build_profile_for_gamma(g, R_piv_kpc=0.6) for g in gammas9}
+    mtot_fac = {g: float(profs9[g].virial_mass_from_m2d(1.0)) for g in gammas9}
+
+    # Sample local brightness at each of the 258 sites
+    I_258 = np.array([
+        float(lm.img_base[int(np.argmin(np.abs(lm.grid.y[:, 0] - sy))), int(np.argmin(np.abs(lm.grid.x[0, :] - sx)))])
+        for sx, sy in sites258
+    ], dtype=float)
+
+    tasks = [
+        ("hst_258_nl", -0.15),
+        ("hst_258_nl", -0.60),
+        ("hst_258_nl", -1.45),
+        ("hst_258_nl", -1.75),
+        ("hst_258_lin", [-0.15, -0.25, -0.40, -0.60, -0.85]),
+        ("hst_258_lin", [-1.15, -1.45, -1.65, -1.75]),
+        ("hst_20_nl_extra", [-0.25, -0.40, -0.85, -1.15, -1.65]),
+        ("hst_rpiv_and_modes", None),
+        ("tier_20", ("JWST", 0.09, gammas9)),
+        ("tier_20", ("Euclid", 0.12, gammas9)),
+    ]
+
+    M258_nl = {}
+    M258_lin = {}
+    M20_nl = {}
+    rpiv_modes = None
+    tiers_raw = {}
+
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        for kind, key, val in ex.map(_pos_pivot_worker, tasks):
+            if kind == "hst_258_nl":
+                M258_nl[key] = val
+                M20_nl[key] = val[sub20_idx]
+            elif kind == "hst_258_lin":
+                M258_lin.update(val)
+            elif kind == "hst_20_nl_extra":
+                M20_nl.update(val)
+            elif kind == "hst_rpiv_and_modes":
+                rpiv_modes = val
+            elif kind == "tier_20":
+                tiers_raw[key] = val
+
+    def _quantiles(arr: np.ndarray) -> dict:
+        return {
+            "peak": float(arr[0]),
+            "min": float(np.min(arr)),
+            "p10": float(np.percentile(arr, 10)),
+            "p25": float(np.percentile(arr, 25)),
+            "median": float(np.median(arr)),
+            "p75": float(np.percentile(arr, 75)),
+            "p90": float(np.percentile(arr, 90)),
+            "max": float(np.max(arr)),
+        }
+
+    # Build HST 20-site 9-slope summary
+    hst20_rows = []
+    for g in gammas9:
+        a_nl = M20_nl[g]
+        a_ln = M258_lin[g][sub20_idx]
+        fac = mtot_fac[g]
+        hst20_rows.append({
+            "gamma_2d": g,
+            "gamma_3d": round(profs9[g].gamma_3d, 3),
+            "mtot_over_m2d": round(fac, 4),
+            "m2d_nl": _quantiles(a_nl),
+            "m2d_lin": _quantiles(a_ln),
+            "mtot_nl": _quantiles(a_nl * fac),
+            "mtot_lin": _quantiles(a_ln * fac),
+            "nl_over_lin_median": round(float(np.median(a_nl / a_ln)), 3),
+        })
+
+    # Write flat CSV table for HST 20-site and 258-site thresholds
+    csv_path = os.path.join(SCRIPT_DIR, "position_sensitivity_hst.csv")
+    with open(csv_path, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow([
+            "gamma_2d", "gamma_3d",
+            "peak_m2d_nl", "med20_m2d_nl", "p25_20_m2d_nl", "p75_20_m2d_nl", "min20_m2d_nl", "max20_m2d_nl",
+            "peak_mtot_nl", "med20_mtot_nl", "p25_20_mtot_nl", "p75_20_mtot_nl",
+            "med20_m2d_lin", "med258_m2d_lin", "p25_258_m2d_lin", "p75_258_m2d_lin", "med258_mtot_lin",
+            "med258_m2d_nl", "med258_mtot_nl",
+        ])
+        for row in hst20_rows:
+            g = row["gamma_2d"]
+            a258_ln = M258_lin[g]
+            fac = mtot_fac[g]
+            m258_nl_med = f"{np.median(M258_nl[g]):.5e}" if g in M258_nl else ""
+            mt258_nl_med = f"{np.median(M258_nl[g]) * fac:.5e}" if g in M258_nl else ""
+            w.writerow([
+                g, row["gamma_3d"],
+                f"{row['m2d_nl']['peak']:.5e}", f"{row['m2d_nl']['median']:.5e}",
+                f"{row['m2d_nl']['p25']:.5e}", f"{row['m2d_nl']['p75']:.5e}",
+                f"{row['m2d_nl']['min']:.5e}", f"{row['m2d_nl']['max']:.5e}",
+                f"{row['mtot_nl']['peak']:.5e}", f"{row['mtot_nl']['median']:.5e}",
+                f"{row['mtot_nl']['p25']:.5e}", f"{row['mtot_nl']['p75']:.5e}",
+                f"{row['m2d_lin']['median']:.5e}",
+                f"{np.median(a258_ln):.5e}", f"{np.percentile(a258_ln, 25):.5e}", f"{np.percentile(a258_ln, 75):.5e}",
+                f"{np.median(a258_ln) * fac:.5e}",
+                m258_nl_med, mt258_nl_med,
+            ])
+
+    # Build HST 258-site summary (linear 9-slope + nonlinear 4-slope)
+    hst258_lin_rows = []
+    for g in gammas9:
+        fac = mtot_fac[g]
+        hst258_lin_rows.append({
+            "gamma_2d": g, "m2d_lin": _quantiles(M258_lin[g]), "mtot_lin": _quantiles(M258_lin[g] * fac),
+        })
+    hst258_nl_rows = []
+    for g in gammas4:
+        fac = mtot_fac[g]
+        hst258_nl_rows.append({
+            "gamma_2d": g, "m2d_nl": _quantiles(M258_nl[g]), "mtot_nl": _quantiles(M258_nl[g] * fac),
+            "nl_over_lin_median": round(float(np.median(M258_nl[g] / M258_lin[g])), 3),
+        })
+
+    # Method A effective pivot radius R* minimizing std(log10 M_2D,low(<R))
+    R_grid = np.geomspace(0.10, 5.0, 180)
+    unit9 = np.array([profs9[g].m2d_unit(R_grid) for g in gammas9])
+    unit4 = np.array([profs9[g].m2d_unit(R_grid) for g in gammas4])
+
+    def _best_r(m_vec: np.ndarray, unit_mat: np.ndarray) -> dict:
+        M_R = m_vec[:, None] * unit_mat
+        stds = np.std(np.log10(M_R), axis=0)
+        spreads = np.max(M_R, axis=0) / np.min(M_R, axis=0)
+        ib = int(np.argmin(stds))
+        return {
+            "R_star_kpc": round(float(R_grid[ib]), 3),
+            "R_star_arcsec": round(float(R_grid[ib] / lm.kpc_per_arcsec), 3),
+            "std_dex_at_R_star": round(float(stds[ib]), 4),
+            "max_over_min_at_R_star": round(float(spreads[ib]), 3),
+            "std_dex_at_0p6kpc": round(float(np.std(np.log10(m_vec))), 4),
+            "max_over_min_at_0p6kpc": round(float(np.max(m_vec) / np.min(m_vec)), 3),
+        }
+
+    def _std_curve(m_vec: np.ndarray, unit_mat: np.ndarray, R_pts: np.ndarray) -> list[float]:
+        M_R = m_vec[:, None] * np.array([profs9[g].m2d_unit(R_pts) for g in (gammas9 if len(m_vec) == 9 else gammas4)])
+        return [round(float(x), 4) for x in np.std(np.log10(M_R), axis=0)]
+
+    M20_nl_mat = np.array([M20_nl[g] for g in gammas9])
+    M258_lin_mat = np.array([M258_lin[g] for g in gammas9])
+    M258_nl4_mat = np.array([M258_nl[g] for g in gammas4])
+
+    rstar_20_nl_sites = np.array([_best_r(M20_nl_mat[:, j], unit9)["R_star_kpc"] for j in range(20)])
+    rstar_258_lin_sites = np.array([_best_r(M258_lin_mat[:, j], unit9)["R_star_kpc"] for j in range(len(sites258))])
+    rstar_258_nl4_sites = np.array([_best_r(M258_nl4_mat[:, j], unit4)["R_star_kpc"] for j in range(len(sites258))])
+
+    # Brightness quartiles across all 258 sites
+    n258 = len(sites258)
+    q_slices = [("Q1_brightest", slice(0, n258 // 4)), ("Q2", slice(n258 // 4, n258 // 2)),
+                ("Q3", slice(n258 // 2, 3 * n258 // 4)), ("Q4_faintest", slice(3 * n258 // 4, n258))]
+    quartiles = []
+    for qname, sl in q_slices:
+        med_lin9 = np.median(M258_lin_mat[:, sl], axis=1)
+        med_nl4 = np.median(M258_nl4_mat[:, sl], axis=1)
+        quartiles.append({
+            "quartile": qname,
+            "I_over_peak_range": [round(float(I_258[sl].min() / lm.peak), 3), round(float(I_258[sl].max() / lm.peak), 3)],
+            "m2d_0p6_lin_4": {str(g): float(med_lin9[gammas9.index(g)]) for g in gammas4},
+            "m2d_0p6_nl_4": {str(g): float(med_nl4[i]) for i, g in enumerate(gammas4)},
+            "R_star_lin9_kpc": _best_r(med_lin9, unit9)["R_star_kpc"],
+            "R_star_nl4_kpc": _best_r(med_nl4, unit4)["R_star_kpc"],
+        })
+
+    # Aperture-radius scan of HST 20-site NL median and 258-site LIN median
+    R_eval_list = [0.2, 0.4, 0.6, 0.8, 1.0, 1.1, 1.2, 1.5, 2.0]
+    med20_nl_vec = np.median(M20_nl_mat, axis=1)
+    med258_lin_vec = np.median(M258_lin_mat, axis=1)
+    aperture_scan = []
+    for Re in R_eval_list:
+        u_re = np.array([float(profs9[g].m2d_unit(np.array([Re]))[0]) for g in gammas9])
+        v_nl = med20_nl_vec * u_re
+        v_ln = med258_lin_vec * u_re
+        aperture_scan.append({
+            "R_kpc": Re,
+            "hst_20med_nl_4": {str(g): float(v_nl[gammas9.index(g)]) for g in gammas4},
+            "hst_20med_nl_9": {str(g): float(v_nl[i]) for i, g in enumerate(gammas9)},
+            "hst_20med_nl_max_over_min": round(float(v_nl.max() / v_nl.min()), 3),
+            "hst_20med_nl_std_dex": round(float(np.std(np.log10(v_nl))), 4),
+            "hst_258med_lin_4": {str(g): float(v_ln[gammas9.index(g)]) for g in gammas4},
+            "hst_258med_lin_9": {str(g): float(v_ln[i]) for i, g in enumerate(gammas9)},
+            "hst_258med_lin_max_over_min": round(float(v_ln.max() / v_ln.min()), 3),
+            "hst_258med_lin_std_dex": round(float(np.std(np.log10(v_ln))), 4),
+        })
+
+    # 400-site sensitivity_maps_hst.npz summary
+    npz_path = os.path.join(SCRIPT_DIR, "sensitivity_maps_hst.npz")
+    npz_summary = {}
+    if os.path.exists(npz_path):
+        d_npz = np.load(npz_path)
+        med400 = []
+        for lbl, g in (("cored_-0.15", -0.15), ("nfw_-0.60", -0.60), ("coll_-1.45", -1.45), ("coll_-1.75", -1.75)):
+            arr = d_npz[lbl]
+            fac = mtot_fac[g]
+            med400.append(float(np.median(arr)))
+            npz_summary[lbl] = {
+                "gamma_2d": g, "n_sites": int(len(arr)),
+                "m2d_lin": _quantiles(arr), "mtot_lin": _quantiles(arr * fac),
+            }
+        npz_summary["R_star_400med_lin4"] = _best_r(np.array(med400), unit4)
+
+    # Nuisance-mode R* summary (HST 20-site linear 9-slope)
+    nuis_summary = {}
+    for mname, md in rpiv_modes["nuisance_modes_lin"].items():
+        pk_v = np.array(md["peak_lin_9"])
+        m20_v = np.array(md["med20_lin_9"])
+        nuis_summary[mname] = {
+            "peak_m2d_4": {str(g): float(pk_v[gammas9.index(g)]) for g in gammas4},
+            "med20_m2d_4": {str(g): float(m20_v[gammas9.index(g)]) for g in gammas4},
+            "R_star_peak_lin9": _best_r(pk_v, unit9),
+            "R_star_med20_lin9": _best_r(m20_v, unit9),
+        }
+
+    # JWST & Euclid 20-site summary + 9-slope and 4-slope R*
+    tiers_out = {}
+    for tname, td in tiers_raw.items():
+        t_rows = []
+        pk_nl9, med_nl9, pk_ln9, med_ln9 = [], [], [], []
+        pk_nl4, med_nl4, pk_ln4, med_ln4 = [], [], [], []
+        for g in gammas9:
+            sd = td["slopes"][g]
+            a_nl = np.array(sd["m_nl"])
+            a_ln = np.array(sd["m_lin"])
+            fac = mtot_fac[g]
+            t_rows.append({
+                "gamma_2d": g,
+                "m2d_nl": _quantiles(a_nl),
+                "m2d_lin": _quantiles(a_ln),
+                "mtot_nl": _quantiles(a_nl * fac),
+                "nl_over_lin_peak": round(float(a_nl[0] / a_ln[0]), 3),
+                "nl_over_lin_med20": round(float(np.median(a_nl / a_ln)), 3),
+            })
+            pk_nl9.append(float(a_nl[0])); med_nl9.append(float(np.median(a_nl)))
+            pk_ln9.append(float(a_ln[0])); med_ln9.append(float(np.median(a_ln)))
+            if g in gammas4:
+                pk_nl4.append(float(a_nl[0])); med_nl4.append(float(np.median(a_nl)))
+                pk_ln4.append(float(a_ln[0])); med_ln4.append(float(np.median(a_ln)))
+        tiers_out[tname] = {
+            "n_sites_total": td["n_sites_total"],
+            "arc_peak_site": td["arc_peak_site"],
+            "rows": t_rows,
+            "R_star_peak_nl9": _best_r(np.array(pk_nl9), unit9),
+            "R_star_med20_nl9": _best_r(np.array(med_nl9), unit9),
+            "R_star_med20_lin9": _best_r(np.array(med_ln9), unit9),
+            "R_star_peak_nl4": _best_r(np.array(pk_nl4), unit4),
+            "R_star_med20_nl4": _best_r(np.array(med_nl4), unit4),
+            "R_star_med20_lin4": _best_r(np.array(med_ln4), unit4),
+        }
+
+    # Compact curves for plotting std(log10 M_2D,low(<R)) vs R (all 9 slopes apples-to-apples!)
+    R_plot = np.geomspace(0.15, 3.0, 60)
+    jw_pk9 = np.array([r["m2d_nl"]["peak"] for r in tiers_out["JWST"]["rows"]])
+    jw_md9 = np.array([r["m2d_nl"]["median"] for r in tiers_out["JWST"]["rows"]])
+    eu_pk9 = np.array([r["m2d_nl"]["peak"] for r in tiers_out["Euclid"]["rows"]])
+    eu_md9 = np.array([r["m2d_nl"]["median"] for r in tiers_out["Euclid"]["rows"]])
+
+    # Summary ratios at HST arc peak vs 20-site median vs 258-site median
+    def _ratios_from_map(m2d_by_g: dict) -> dict:
+        mt = {g: m2d_by_g[g] * mtot_fac[g] for g in gammas4}
+        return {
+            "m2d_steep_over_cored": round(m2d_by_g[-1.75] / m2d_by_g[-0.15], 3),
+            "m2d_coll_over_cored": round(m2d_by_g[-1.45] / m2d_by_g[-0.15], 3),
+            "mtot_nfw_over_coll": round(mt[-0.60] / mt[-1.45], 3),
+            "mtot_cored_over_coll": round(mt[-0.15] / mt[-1.45], 3),
+            "mtot_cored_over_steep": round(mt[-0.15] / mt[-1.75], 3),
+            "mtot_nfw_over_steep": round(mt[-0.60] / mt[-1.75], 3),
+        }
+
+    corr_r_lin = float(np.corrcoef(np.log(rstar_258_lin_sites), np.log(I_258))[0, 1])
+    corr_rat_lin = float(np.corrcoef(np.log(M258_lin[-1.75] / M258_lin[-0.15]), np.log(I_258))[0, 1])
+    corr_r_nl = float(np.corrcoef(np.log(rstar_258_nl4_sites), np.log(I_258))[0, 1])
+    corr_rat_nl = float(np.corrcoef(np.log(M258_nl[-1.75] / M258_nl[-0.15]), np.log(I_258))[0, 1])
+    corr_steep_nl = float(np.corrcoef(np.log(M258_nl[-1.75]), np.log(I_258))[0, 1])
+    corr_core_nl = float(np.corrcoef(np.log(M258_nl[-0.15]), np.log(I_258))[0, 1])
+
+    return {
+        "arc_peak_site_hst": [round(float(sites258[0, 0]), 3), round(float(sites258[0, 1]), 3)],
+        "n_sites_hst": int(len(sites258)),
+        "sub20_indices": sub20_idx.tolist(),
+        "hst_20site_9slope": hst20_rows,
+        "hst_258site_lin_9slope": hst258_lin_rows,
+        "hst_258site_nl_4slope": hst258_nl_rows,
+        "hst_400site_npz_summary": npz_summary,
+        "hst_summary_ratios": {
+            "arc_peak_nl": _ratios_from_map({g: float(M20_nl[g][0]) for g in gammas4}),
+            "med20_nl": _ratios_from_map({g: float(np.median(M20_nl[g])) for g in gammas4}),
+            "med258_nl": _ratios_from_map({g: float(np.median(M258_nl[g])) for g in gammas4}),
+            "med258_lin": _ratios_from_map({g: float(np.median(M258_lin[g])) for g in gammas4}),
+        },
+        "hst_brightness_quartiles": quartiles,
+        "hst_258site_correlations": {
+            "r_logRstar_lin_vs_logI": round(corr_r_lin, 3),
+            "r_logRatioSteepCore_lin_vs_logI": round(corr_rat_lin, 3),
+            "r_logRstar_nl4_vs_logI": round(corr_r_nl, 3),
+            "r_logRatioSteepCore_nl4_vs_logI": round(corr_rat_nl, 3),
+            "r_logM2dSteep_nl_vs_logI": round(corr_steep_nl, 3),
+            "r_logM2dCore_nl_vs_logI": round(corr_core_nl, 3),
+        },
+        "pivot_radius_analysis": {
+            "hst_peak_nl9": _best_r(M20_nl_mat[:, 0], unit9),
+            "hst_peak_lin9": _best_r(M258_lin_mat[:, 0], unit9),
+            "hst_med20_nl9": _best_r(med20_nl_vec, unit9),
+            "hst_med20_lin9": _best_r(np.median(M258_lin_mat[:, sub20_idx], axis=1), unit9),
+            "hst_med258_lin9": _best_r(med258_lin_vec, unit9),
+            "hst_med258_nl4": _best_r(np.median(M258_nl4_mat, axis=1), unit4),
+            "site_by_site_R_star_20_nl9": _quantiles(rstar_20_nl_sites),
+            "site_by_site_R_star_258_lin9": _quantiles(rstar_258_lin_sites),
+            "site_by_site_R_star_258_nl4": _quantiles(rstar_258_nl4_sites),
+            "aperture_scan_hst": aperture_scan,
+            "nuisance_modes_lin": nuis_summary,
+            "method_b_reindexed_rpiv": rpiv_modes["rpiv_method_b"],
+            "std_dex_curves_for_plot": {
+                "R_kpc": [round(float(x), 4) for x in R_plot],
+                "hst_peak_nl9": _std_curve(M20_nl_mat[:, 0], unit9, R_plot),
+                "hst_med20_nl9": _std_curve(med20_nl_vec, unit9, R_plot),
+                "hst_med258_lin9": _std_curve(med258_lin_vec, unit9, R_plot),
+                "jwst_peak_nl9": _std_curve(jw_pk9, unit9, R_plot),
+                "jwst_med20_nl9": _std_curve(jw_md9, unit9, R_plot),
+                "euclid_peak_nl9": _std_curve(eu_pk9, unit9, R_plot),
+                "euclid_med20_nl9": _std_curve(eu_md9, unit9, R_plot),
+            },
+        },
+        "jwst_euclid_20site": tiers_out,
+        "site_arrays_hst258": {
+            "I_over_peak": [round(float(x), 4) for x in (I_258 / lm.peak)],
+            "m2d_nl_4": {str(g): [round(float(x / 1e8), 4) for x in M258_nl[g]] for g in gammas4},
+            "m2d_lin_4": {str(g): [round(float(x / 1e8), 4) for x in M258_lin[g]] for g in gammas4},
+            "r_star_lin9_kpc": [round(float(x), 3) for x in rstar_258_lin_sites],
+            "r_star_nl4_kpc": [round(float(x), 3) for x in rstar_258_nl4_sites],
+        },
+        "runtime_s": round(time.time() - t0, 2),
+    }
+
+
+def _pos_robust_worker(task: tuple):
+    """Parallel worker for smooth-source, 20-site tidal-truncation, and 5-site full-VP checks."""
+    kind, payload = task
+    cosmo = lp.FlatLambdaCDM()
+    gammas4 = (-0.15, -0.60, -1.45, -1.75)
+
+    if kind == "smooth_20":
+        tier = lp.get_obs_tier("HST")
+        grid = lp.ImageGrid(tier["fov_arcsec"], tier["pixel_scale"], tier["fwhm_arcsec"], n_sub=4)
+        smooth_src = {"components": [lp.default_source_cfg()["components"][0]]}
+        lm_sm = sf.LinearizedLensModel(
+            grid, lp.default_macro_params(True), smooth_src, cosmo, 0.5, 1.5,
+            snr_med=15.0, n_src=28, src_half_fov=0.32, macro_mode="sie_shear_mult", multipole_prior_sigma=0.02,
+        )
+        sites_sm = _select_brightness_ordered_sites(lm_sm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20_sm = sites_sm[np.linspace(0, len(sites_sm) - 1, 20, dtype=int)]
+        out = {
+            "n_sites_total": int(len(sites_sm)),
+            "arc_peak_site": [round(float(sub20_sm[0, 0]), 3), round(float(sub20_sm[0, 1]), 3)],
+            "lambda_s_opt": round(float(lm_sm.lambda_s), 4),
+            "slopes": {},
+        }
+        for g in gammas4:
+            pr = lp.build_profile_for_gamma(g, R_piv_kpc=0.6)
+            a_nl = np.array([lm_sm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sub20_sm], dtype=float)
+            a_ln = np.array([lm_sm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sub20_sm], dtype=float)
+            out["slopes"][g] = {"m_nl": a_nl.tolist(), "m_lin": a_ln.tolist()}
+        return kind, None, out
+
+    if kind == "lambda_20_lin":
+        lm0 = _build_hst_p02_model(cosmo)
+        sites258 = _select_brightness_ordered_sites(lm0, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20_h = sites258[np.linspace(0, len(sites258) - 1, 20, dtype=int)]
+        profs4 = {g: lp.build_profile_for_gamma(g, R_piv_kpc=0.6) for g in gammas4}
+        R_g = np.geomspace(0.10, 5.0, 180)
+        u4 = np.array([profs4[g].m2d_unit(R_g) for g in gammas4])
+        def _r4(v):
+            MR = v[:, None] * u4
+            ib = int(np.argmin(np.std(np.log10(MR), axis=0)))
+            return round(float(R_g[ib]), 3)
+        rows = []
+        for lbl, lam_v in (("0.1_lam_opt", 0.1 * lm0.lambda_s), ("1.0_lam_opt", lm0.lambda_s), ("10_lam_opt", 10.0 * lm0.lambda_s), ("fixed_src_inf", 1e15)):
+            lm = sf.LinearizedLensModel(
+                lm0.grid, lp.default_macro_params(True), lp.default_source_cfg(), cosmo, 0.5, 1.5,
+                snr_med=15.0, n_src=28, src_half_fov=0.32, macro_mode="sie_shear_mult", multipole_prior_sigma=0.02,
+                lambda_s=lam_v, sigma_n_override=lm0.sigma_n,
+            )
+            pk_v, md_v = [], []
+            for g in gammas4:
+                pr = profs4[g]
+                arr = np.array([lm.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sub20_h], dtype=float)
+                pk_v.append(float(arr[0])); md_v.append(float(np.median(arr)))
+            rows.append({
+                "label": lbl,
+                "n_eff_source": 0.0 if lam_v > 1e11 else round(float(lm.n_eff_source), 1),
+                "peak_m2d_lin_4": {str(g): pk_v[i] for i, g in enumerate(gammas4)},
+                "med20_m2d_lin_4": {str(g): md_v[i] for i, g in enumerate(gammas4)},
+                "ratio_steep_over_cored_med20": round(md_v[3] / md_v[0], 3),
+                "R_star_peak_lin4_kpc": _r4(np.array(pk_v)),
+                "R_star_med20_lin4_kpc": _r4(np.array(md_v)),
+            })
+        return kind, None, {"rows": rows}
+
+    if kind == "los_20":
+        lm_h = _build_hst_p02_model(cosmo)
+        sites258 = _select_brightness_ordered_sites(lm_h, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20_h = sites258[np.linspace(0, len(sites258) - 1, 20, dtype=int)]
+        prof_nfw = lp.build_profile_for_gamma(-0.60, R_piv_kpc=0.6)
+        macro_fn = lambda x, y: lp.macro_deflection(x, y, lm_h.macro_params)
+        m_test = 2.0e8
+        Ds = cosmo.angular_diameter_distance_kpc(1.5)
+        Dls = cosmo.angular_diameter_distance_kpc(0.5, 1.5)
+        rows = []
+        for zp in (0.15, 0.30, 0.50, 0.80, 1.15):
+            eff = cosmo.los_effective_mass_factor(zp, 0.5, 1.5)
+            kpc_p = cosmo.arcsec_to_kpc(zp)
+            sc_p = cosmo.sigma_crit_msun_kpc2(zp, 1.5)
+            Dp = cosmo.angular_diameter_distance_kpc(zp)
+            b12 = (cosmo.angular_diameter_distance_kpc(0.5, zp) * Ds) / (Dp * Dls) if zp > 0.5 else 0.0
+            ratios = []
+            for sx, sy in sub20_h:
+                sx, sy = float(sx), float(sy)
+                if zp > 0.5:
+                    amx, amy = macro_fn(np.array([sx]), np.array([sy]))
+                    xp_al, yp_al = sx - b12 * float(amx[0]), sy - b12 * float(amy[0])
+                else:
+                    xp_al, yp_al = sx, sy
+                dd_eff = lm_h.perturb_image(prof_nfw, sx, sy, m_test, eff_factor=eff)
+                lam_eff, _ = lm_h.project_dchi2(dd_eff)
+                pert_al = lambda x, y, xa=xp_al, ya=yp_al: prof_nfw.deflection(x, y, xa, ya, m_test, kpc_p, sc_p, eff_factor=1.0)
+                ax2, ay2 = lp.two_plane_deflection(lm_h.grid.xs, lm_h.grid.ys, macro_fn, pert_al, zp, 0.5, 1.5, cosmo)
+                img2 = lm_h.grid.render_from_sub(lp.evaluate_structured_source(lm_h.grid.xs - ax2, lm_h.grid.ys - ay2, lm_h.source_cfg))
+                lam_2p, _ = lm_h.project_dchi2(img2[lm_h.mask] - lm_h.d_true)
+                ratios.append(lam_2p / max(lam_eff, 1e-12))
+            ratios = np.array(ratios, dtype=float)
+            rows.append({
+                "z_p": zp,
+                "eff_factor": round(float(eff), 4),
+                "peak_ratio": round(float(ratios[0]), 4),
+                "med20_ratio": round(float(np.median(ratios)), 4),
+                "iqr20_ratio": [round(float(np.percentile(ratios, 25)), 4), round(float(np.percentile(ratios, 75)), 4)],
+                "minmax20_ratio": [round(float(ratios.min()), 4), round(float(ratios.max()), 4)],
+            })
+        return kind, None, {"rows": rows}
+
+    if kind == "c_scatter_20":
+        lm_h = _build_hst_p02_model(cosmo)
+        sites258 = _select_brightness_ordered_sites(lm_h, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20_h = sites258[np.linspace(0, len(sites258) - 1, 20, dtype=int)]
+        c_med = lp.mass_concentration_duffy_or_diemer(1e9, 0.5)
+        rows = []
+        for sig_c in (-3, -2, -1, 0, 1, 2, 3):
+            c_val = c_med * 10.0 ** (0.11 * sig_c)
+            rho_s, r_s = lp.m200_to_nfw_params(1e9, c_val, 0.5, cosmo)
+            pr = lp.UnifiedSIDMProfile(1.0, 1e-4, r_s, 5.0 * r_s, R_piv_kpc=0.6)
+            m2d = float(lp.tnfw_m2d_kpc(np.array([0.6]), rho_s, r_s, 5.0)[0])
+            lams, p25s = [], []
+            for sx, sy in sub20_h:
+                lam, vt = lm_h.perturb_dchi2(pr, float(sx), float(sy), m2d)
+                lams.append(lam)
+                p25s.append(lm_h.p_det_fixed_pos(lam, vt, 25.0))
+            lams = np.array(lams, dtype=float)
+            p25s = np.array(p25s, dtype=float)
+            rows.append({
+                "sigma_c": sig_c,
+                "c200": round(float(c_val), 2),
+                "gamma_2d": round(float(pr.gamma_2d_piv), 3),
+                "m2d_piv": m2d,
+                "peak_dchi2": round(float(lams[0]), 3),
+                "med20_dchi2": round(float(np.median(lams)), 3),
+                "iqr20_dchi2": [round(float(np.percentile(lams, 25)), 3), round(float(np.percentile(lams, 75)), 3)],
+                "peak_pdet25": round(float(p25s[0]), 4),
+                "mean20_pdet25": round(float(np.mean(p25s)), 4),
+            })
+        return kind, None, {
+            "rows": rows,
+            "dchi2_ratio_p3_over_m3_peak": round(rows[-1]["peak_dchi2"] / rows[0]["peak_dchi2"], 2),
+            "dchi2_ratio_p3_over_m3_med20": round(rows[-1]["med20_dchi2"] / rows[0]["med20_dchi2"], 2),
+        }
+
+    if kind == "rt_20":
+        lm_h = _build_hst_p02_model(cosmo)
+        sites258 = _select_brightness_ordered_sites(lm_h, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20_h = sites258[np.linspace(0, len(sites258) - 1, 20, dtype=int)]
+        c_med = lp.mass_concentration_duffy_or_diemer(1e9, 0.5)
+        _, r_s_0 = lp.m200_to_nfw_params(1e9, c_med, 0.5, cosmo)
+        rows = []
+        for rt_fac in (1.0, 2.0, 5.0, 10.0):
+            pr = lp.UnifiedSIDMProfile(1.0, 1e-4, r_s_0, rt_fac * r_s_0, R_piv_kpc=0.6)
+            a_nl = np.array([lm_h.solve_m_low(pr, float(sx), float(sy), 25.0, linear=False) for sx, sy in sub20_h], dtype=float)
+            a_ln = np.array([lm_h.solve_m_low(pr, float(sx), float(sy), 25.0, linear=True) for sx, sy in sub20_h], dtype=float)
+            fac = float(pr.virial_mass_from_m2d(1.0))
+            rows.append({
+                "rt_over_rs": rt_fac,
+                "r_t_kpc": round(float(rt_fac * r_s_0), 3),
+                "gamma_2d": round(float(pr.gamma_2d_piv), 3),
+                "peak_m2d_nl": float(a_nl[0]),
+                "med20_m2d_nl": float(np.median(a_nl)),
+                "iqr20_m2d_nl": [float(np.percentile(a_nl, 25)), float(np.percentile(a_nl, 75))],
+                "med20_m2d_lin": float(np.median(a_ln)),
+                "peak_mtot_nl": float(a_nl[0] * fac),
+                "med20_mtot_nl": float(np.median(a_nl) * fac),
+            })
+        return kind, None, {"r_s_kpc": round(float(r_s_0), 3), "rows": rows}
+
+    if kind == "vp_site":
+        pidx = int(payload)
+        lm = _build_hst_p02_model(cosmo)
+        sites258 = _select_brightness_ordered_sites(lm, stride_arcsec=0.09, mask_bright_frac=0.12)
+        sub20 = sites258[np.linspace(0, len(sites258) - 1, 20, dtype=int)]
+        sx, sy = float(sub20[pidx, 0]), float(sub20[pidx, 1])
+        keys = lm.macro_keys
+        m0 = dict(lm.macro_params)
+        sqrt_lam_LT = np.sqrt(lm.lambda_s) * lm._chol_R().T
+        mult_prior_idx = [j for j, k in enumerate(keys) if k in ("a3", "b3", "a4", "b4")]
+        lb, ub = [], []
+        for k in keys:
+            v = m0[k]
+            if k == "theta_E": lb.append(v - 0.15); ub.append(v + 0.15)
+            elif k == "q": lb.append(max(0.35, v - 0.25)); ub.append(min(0.99, v + 0.25))
+            elif k == "phi": lb.append(v - 0.5); ub.append(v + 0.5)
+            elif k in ("xc", "yc"): lb.append(v - 0.15); ub.append(v + 0.15)
+            elif k in ("g1", "g2"): lb.append(v - 0.12); ub.append(v + 0.12)
+            else: lb.append(v - 0.06); ub.append(v + 0.06)
+        lb, ub = np.array(lb, dtype=float), np.array(ub, dtype=float)
+        x0_null = np.array([m0[k] for k in keys], dtype=float)
+
+        def eval_dQ(pr, M):
+            d_obs = lm.d_true + lm.perturb_image(pr, sx, sy, M)
+            Q_true, _, _ = lm.eval_source_penalty_objective(d_obs, m0, profile=pr, pert_tuple=(sx, sy, M))
+            def res_null(vec):
+                p = dict(m0)
+                for k, val in zip(keys, vec):
+                    p[k] = float(val)
+                _, r_d, s_h = lm.eval_source_penalty_objective(d_obs, p)
+                pr_res = np.array([(vec[j] - m0[keys[j]]) / lm.multipole_prior_sigma for j in mult_prior_idx])
+                return np.concatenate([r_d, sqrt_lam_LT @ s_h, pr_res])
+            sol = optimize.least_squares(res_null, x0_null, bounds=(lb, ub), method="trf", ftol=1e-4, xtol=1e-4, gtol=1e-4, max_nfev=25)
+            return float(sol.fun @ sol.fun) - Q_true
+
+        def solve_vp(pr, M_init):
+            M = float(M_init)
+            hist = []
+            lo_m, hi_m = None, None
+            dq = 0.0
+            for it in range(10):
+                dq = eval_dQ(pr, M)
+                hist.append((M, dq))
+                if dq < 25.0:
+                    lo_m = M if lo_m is None else max(lo_m, M)
+                else:
+                    hi_m = M if hi_m is None else min(hi_m, M)
+                if abs(dq - 25.0) < 0.25:
+                    return M, dq, it + 1
+                if lo_m is not None and hi_m is not None and hi_m > lo_m * 1.001:
+                    # Safeguarded log-secant inside strict bracket
+                    m_prop = None
+                    if len(hist) >= 2:
+                        (m1, q1), (m2, q2) = hist[-2], hist[-1]
+                        if q1 > 0.1 and q2 > 0.1 and abs(np.log(q2 / q1)) > 1e-3 and abs(np.log(m2 / m1)) > 1e-4:
+                            slope = float(np.clip(np.log(q2 / q1) / np.log(m2 / m1), 0.5, 4.0))
+                            cand = m2 * (25.0 / q2) ** (1.0 / slope)
+                            if lo_m * 1.01 < cand < hi_m / 1.01:
+                                m_prop = cand
+                    M = float(m_prop if m_prop is not None else np.sqrt(lo_m * hi_m))
+                elif len(hist) == 1 or dq <= 0.1:
+                    M = M * float(np.clip(np.sqrt(25.0 / max(dq, 1.0)), 0.4, 2.5))
+                else:
+                    (m1, q1), (m2, q2) = hist[-2], hist[-1]
+                    if q1 > 0.1 and q2 > 0.1 and abs(np.log(q2 / q1)) > 1e-3 and abs(np.log(m2 / m1)) > 1e-4:
+                        slope = float(np.clip(np.log(q2 / q1) / np.log(m2 / m1), 0.6, 3.5))
+                        M = m2 * (25.0 / q2) ** (1.0 / slope)
+                    else:
+                        M = m2 * np.sqrt(25.0 / max(q2, 1.0))
+                M = float(np.clip(M, 1e6, 5e9))
+            return M, dq, 10
+
+        by_g = {}
+        for g in gammas4:
+            pr = lp.build_profile_for_gamma(g, R_piv_kpc=0.6)
+            m_sch = lm.solve_m_low(pr, sx, sy, 25.0, linear=False)
+            m_lin = lm.solve_m_low(pr, sx, sy, 25.0, linear=True)
+            m_vp, dq_f, nit = solve_vp(pr, max(m_sch, m_lin))
+            fac = float(pr.virial_mass_from_m2d(1.0))
+            by_g[str(g)] = {
+                "m2d_vp": float(m_vp),
+                "mtot_vp": float(m_vp * fac),
+                "m2d_schur_nl": float(m_sch),
+                "m2d_schur_lin": float(m_lin),
+                "vp_over_schur_nl": round(float(m_vp / m_sch), 3),
+                "dq_final": round(float(dq_f), 2),
+                "n_iter": int(nit),
+            }
+        return kind, pidx, {"sub20_index": pidx, "site_arcsec": [round(sx, 3), round(sy, 3)], "by_gamma": by_g}
+
+    raise ValueError(f"Unknown robustness task: {kind}")
+
+
+def run_position_robustness_checks() -> dict:
+    """Robustness checks for position-dependent sensitivity and pivot-radius shift:
+      1. Smooth single-component Sersic source control (20 HST sites, 4 slopes).
+      2. Multi-site tidal-truncation sweep r_t/r_s in {1, 2, 5, 10} (20 HST sites).
+      3. Exact noiseless variable-projection Q_null - Q_true == 25 across 5
+         brightness-ordered HST arc sites (sub20 indices 0, 5, 10, 15, 19).
+    """
+    from concurrent.futures import ProcessPoolExecutor
+
+    t0 = time.time()
+    gammas4 = [-0.15, -0.60, -1.45, -1.75]
+    profs4 = {g: lp.build_profile_for_gamma(g, R_piv_kpc=0.6) for g in gammas4}
+    R_grid = np.geomspace(0.10, 5.0, 180)
+    unit4 = np.array([profs4[g].m2d_unit(R_grid) for g in gammas4])
+
+    def _best_r4(m_vec: np.ndarray) -> dict:
+        M_R = m_vec[:, None] * unit4
+        stds = np.std(np.log10(M_R), axis=0)
+        spreads = np.max(M_R, axis=0) / np.min(M_R, axis=0)
+        ib = int(np.argmin(stds))
+        return {
+            "R_star_kpc": round(float(R_grid[ib]), 3),
+            "std_dex_at_R_star": round(float(stds[ib]), 4),
+            "max_over_min_at_R_star": round(float(spreads[ib]), 3),
+            "max_over_min_at_0p6kpc": round(float(np.max(m_vec) / np.min(m_vec)), 3),
+        }
+
+    tasks = [
+        ("smooth_20", None),
+        ("rt_20", None),
+        ("c_scatter_20", None),
+        ("los_20", None),
+        ("lambda_20_lin", None),
+        ("vp_site", 0),
+        ("vp_site", 5),
+        ("vp_site", 10),
+        ("vp_site", 15),
+        ("vp_site", 19),
+    ]
+    smooth_raw = None
+    rt_out = None
+    c_scat_out = None
+    los20_out = None
+    lam20_out = None
+    vp_by_idx = {}
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        for kind, key, val in ex.map(_pos_robust_worker, tasks):
+            if kind == "smooth_20":
+                smooth_raw = val
+            elif kind == "rt_20":
+                rt_out = val
+            elif kind == "c_scatter_20":
+                c_scat_out = val
+            elif kind == "los_20":
+                los20_out = val
+            elif kind == "lambda_20_lin":
+                lam20_out = val
+            elif kind == "vp_site":
+                vp_by_idx[key] = val
+
+    # Summarize smooth single-Sersic source control
+    sm_rows = []
+    pk_nl, md_nl, pk_ln, md_ln = [], [], [], []
+    for g in gammas4:
+        a_nl = np.array(smooth_raw["slopes"][g]["m_nl"], dtype=float)
+        a_ln = np.array(smooth_raw["slopes"][g]["m_lin"], dtype=float)
+        fac = float(profs4[g].virial_mass_from_m2d(1.0))
+        pk_nl.append(float(a_nl[0])); md_nl.append(float(np.median(a_nl)))
+        pk_ln.append(float(a_ln[0])); md_ln.append(float(np.median(a_ln)))
+        sm_rows.append({
+            "gamma_2d": g,
+            "peak_m2d_nl": float(a_nl[0]),
+            "med20_m2d_nl": float(np.median(a_nl)),
+            "iqr20_m2d_nl": [float(np.percentile(a_nl, 25)), float(np.percentile(a_nl, 75))],
+            "min20_m2d_nl": float(np.min(a_nl)),
+            "max20_m2d_nl": float(np.max(a_nl)),
+            "peak_m2d_lin": float(a_ln[0]),
+            "med20_m2d_lin": float(np.median(a_ln)),
+            "med20_mtot_nl": float(np.median(a_nl) * fac),
+        })
+    smooth_out = {
+        "n_sites_total": smooth_raw["n_sites_total"],
+        "arc_peak_site": smooth_raw["arc_peak_site"],
+        "lambda_s_opt": smooth_raw["lambda_s_opt"],
+        "rows": sm_rows,
+        "ratio_steep_over_cored_med20_nl": round(md_nl[3] / md_nl[0], 3),
+        "ratio_steep_over_cored_med20_lin": round(md_ln[3] / md_ln[0], 3),
+        "R_star_peak_nl4": _best_r4(np.array(pk_nl)),
+        "R_star_med20_nl4": _best_r4(np.array(md_nl)),
+        "R_star_peak_lin4": _best_r4(np.array(pk_ln)),
+        "R_star_med20_lin4": _best_r4(np.array(md_ln)),
+    }
+
+    # Summarize 5-site full nonlinear variable-projection check
+    vp_sites = []
+    vp_mat = []
+    sch_mat = []
+    for pidx in (0, 5, 10, 15, 19):
+        row = vp_by_idx[pidx]
+        v_vp = np.array([row["by_gamma"][str(g)]["m2d_vp"] for g in gammas4], dtype=float)
+        v_sc = np.array([row["by_gamma"][str(g)]["m2d_schur_nl"] for g in gammas4], dtype=float)
+        vp_mat.append(v_vp); sch_mat.append(v_sc)
+        row["ratio_steep_over_cored_vp"] = round(float(v_vp[3] / v_vp[0]), 3)
+        row["ratio_steep_over_nfw_vp"] = round(float(v_vp[3] / v_vp[1]), 3)
+        row["R_star_vp4"] = _best_r4(v_vp)
+        row["R_star_schur_nl4"] = _best_r4(v_sc)
+        vp_sites.append(row)
+    vp_mat = np.array(vp_mat)
+    vp_med = np.median(vp_mat, axis=0)
+    vp_out = {
+        "sites": vp_sites,
+        "median_5site_m2d_vp": {str(g): float(vp_med[i]) for i, g in enumerate(gammas4)},
+        "median_5site_R_star_vp4": _best_r4(vp_med),
+        "ratio_steep_over_cored_5site_med_vp": round(float(vp_med[3] / vp_med[0]), 3),
+    }
+
+    return {
+        "smooth_single_sersic_20site": smooth_out,
+        "tidal_truncation_20site": rt_out,
+        "c_scatter_20site": c_scat_out,
+        "los_two_plane_20site": los20_out,
+        "lambda_s_expressivity_20site_lin": lam20_out,
+        "full_vp_noiseless_5site": vp_out,
+        "runtime_s": round(time.time() - t0, 2),
+    }
+
+
 def _run_deep_task(which: str):
     if which == "nl_mult":
         return "kollmann_nonlinear_multipole_refits", run_kollmann_nonlinear_multipole_refits()
@@ -643,6 +1524,68 @@ def main():
         print(f"Deep checks done in {time.time()-t0:.1f}s")
         for k, v in results:
             print(f"  saved {k}")
+        return
+
+    if "--lambda-20" in sys.argv:
+        _, _, lam20 = _pos_robust_worker(("lambda_20_lin", None))
+        existing.setdefault("position_robustness_checks", {})["lambda_s_expressivity_20site_lin"] = lam20
+        with open(out_path, "w") as f:
+            json.dump(existing, f, indent=2)
+        print(f"20-site lambda_s expressivity check done in {time.time()-t0:.1f}s")
+        for r in lam20["rows"]:
+            print(f"  {r['label']:14s} (n_eff={r['n_eff_source']:5.1f}): ratio={r['ratio_steep_over_cored_med20']:.2f}x, R*={r['R_star_peak_lin4_kpc']}->{r['R_star_med20_lin4_kpc']} kpc")
+        return
+
+    if "--los-20" in sys.argv:
+        _, _, los20 = _pos_robust_worker(("los_20", None))
+        existing.setdefault("position_robustness_checks", {})["los_two_plane_20site"] = los20
+        with open(out_path, "w") as f:
+            json.dump(existing, f, indent=2)
+        print(f"20-site LOS two-plane check done in {time.time()-t0:.1f}s")
+        for r in los20["rows"]:
+            print(f"  z_p={r['z_p']:.2f}: peak={r['peak_ratio']:.3f}, med20={r['med20_ratio']:.3f}, iqr={r['iqr20_ratio']}")
+        return
+
+    if "--c-scatter-20" in sys.argv:
+        _, _, c_scat = _pos_robust_worker(("c_scatter_20", None))
+        existing.setdefault("position_robustness_checks", {})["c_scatter_20site"] = c_scat
+        with open(out_path, "w") as f:
+            json.dump(existing, f, indent=2)
+        print(f"20-site c-M scatter done in {time.time()-t0:.1f}s | peak ratio={c_scat['dchi2_ratio_p3_over_m3_peak']}x, med20 ratio={c_scat['dchi2_ratio_p3_over_m3_med20']}x")
+        return
+
+    if "--position-robustness" in sys.argv:
+        rob = run_position_robustness_checks()
+        existing["position_robustness_checks"] = rob
+        with open(out_path, "w") as f:
+            json.dump(existing, f, indent=2)
+        print(f"Position robustness checks done in {time.time()-t0:.1f}s")
+        sm = rob["smooth_single_sersic_20site"]
+        print("Smooth 20-site NL medians:", {r["gamma_2d"]: f"{r['med20_m2d_nl']:.3e}" for r in sm["rows"]},
+              f"| R* pk={sm['R_star_peak_nl4']['R_star_kpc']} -> med20={sm['R_star_med20_nl4']['R_star_kpc']} kpc")
+        rt = rob["tidal_truncation_20site"]
+        print("Tidal truncation 20-site NL medians:", {r["rt_over_rs"]: f"{r['med20_m2d_nl']:.3e}" for r in rt["rows"]})
+        vp = rob["full_vp_noiseless_5site"]
+        print("Full-VP 5-site medians:", {k: f"{v:.3e}" for k, v in vp["median_5site_m2d_vp"].items()},
+              f"| R*={vp['median_5site_R_star_vp4']['R_star_kpc']} kpc")
+        return
+
+    if "--position-pivot" in sys.argv:
+        pos = run_position_pivot_diagnostics()
+        existing["position_pivot_diagnostics"] = pos
+        with open(out_path, "w") as f:
+            json.dump(existing, f, indent=2)
+        print(f"Position & pivot-radius diagnostics done in {time.time()-t0:.1f}s")
+        print("HST 20-site NL medians (0.6 kpc):",
+              {r["gamma_2d"]: f"{r['m2d_nl']['median']:.3e}" for r in pos["hst_20site_9slope"] if r["gamma_2d"] in (-0.15, -0.60, -1.45, -1.75)})
+        print("HST 258-site NL medians (0.6 kpc):",
+              {r["gamma_2d"]: f"{r['m2d_nl']['median']:.3e}" for r in pos["hst_258site_nl_4slope"]})
+        print("HST 258-site LIN medians (0.6 kpc):",
+              {r["gamma_2d"]: f"{r['m2d_lin']['median']:.3e}" for r in pos["hst_258site_lin_9slope"] if r["gamma_2d"] in (-0.15, -0.60, -1.45, -1.75)})
+        print("Pivot R* summary:", {
+            k: pos["pivot_radius_analysis"][k]
+            for k in ("hst_peak_nl9", "hst_med20_nl9", "hst_med258_lin9", "hst_med258_nl4")
+        })
         return
 
     if "--kollmann-only" in sys.argv:
@@ -786,6 +1729,8 @@ def main():
         }
 
     koll = run_kollmann_multipole_comparison()
+    pos_piv = run_position_pivot_diagnostics()
+    pos_rob = run_position_robustness_checks()
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(max_workers=2) as ex:
         deep_res = dict(ex.map(_run_deep_task, ["nl_mult", "fix_epl", "sidm_sup", "girsanov"]))
@@ -803,6 +1748,8 @@ def main():
         },
         "exp3_per_profile": per_prof,
         "kollmann_multipole_comparison": koll,
+        "position_pivot_diagnostics": pos_piv,
+        "position_robustness_checks": pos_rob,
         **deep_res,
         "runtime_s": round(time.time() - t0, 2),
     })
