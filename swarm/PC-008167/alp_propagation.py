@@ -566,7 +566,7 @@ def propagate_3state_mc(z, g_GeVinv, m_a_eV, omega0_eV, B0_G=1e-9, s_Mpc=1.0,
 def propagate_broadband_mc(z, g_GeVinv, m_a_eV, omega_band_eV, B0_G=1e-9, s_Mpc=10.0,
                            n_e0_cm3=N_E_VOID_CM3, f_fill=1.0, n_mc=400, seed=55,
                            h0=H0_FID, om=OM_FID, r0_init=0.85, evolve_density=True,
-                           n_sub=1):
+                           n_sub=1, return_samples=False):
     """
     Propagate the SAME random-domain magnetic-field realizations across multiple
     frequencies in an optical bandpass (e.g. B-band: 2.5-3.1 eV) to compute the
@@ -644,15 +644,20 @@ def propagate_broadband_mc(z, g_GeVinv, m_a_eV, omega_band_eV, B0_G=1e-9, s_Mpc=
 
     I_avg = I_tot / len(omega_band_eV)
     dm = -2.5 * np.log10(np.maximum(I_avg, 1e-30))
-    Pi_band = float(np.mean(np.hypot(Q_tot, U_tot) / np.maximum(I_tot, 1e-30)))
-    return {
+    Pi_band_arr = np.hypot(Q_tot, U_tot) / np.maximum(I_tot, 1e-30)
+    Pi_band = float(np.mean(Pi_band_arr))
+    out = {
         "dm_mean": float(np.mean(dm)),
         "dm_std": float(np.std(dm, ddof=1)),
         "Pi_mono_mean": float(np.mean(Pi_mono)),
         "Pi_band_mean": Pi_band,
         "frac_zero": float(np.mean(np.abs(dm) < 1e-4)),
+        "frac_pi_le_2pct": float(np.mean(Pi_band_arr <= 0.02)),
         "n_dom": n_dom,
     }
+    if return_samples:
+        out["Pi_band_samples"] = Pi_band_arr
+    return out
 
 
 def landau_zener_exact_check(g_GeVinv, B_perp_G, omega_eV, m_a_eV, Hn_Mpc,
@@ -783,13 +788,17 @@ def P_ag_evolving_multidomain(z, g_GeVinv, m_a_eV, omega0_eV=2.5, B0_G=1e-9,
     in [0, 1] for a single coherent domain s_Mpc >= D_c(z), and capturing strong-conversion
     overshoot P_{0,d} > 2/3 faithfully).
 
-    Vectorized over paired arrays (g_GeVinv, m_a_eV). If iso_3d=True, averages P_{0,d}
+    Vectorized over paired arrays (g_GeVinv, m_a_eV, ne0_cm3). If iso_3d=True, averages P_{0,d}
     over isotropic 3D field orientations mu = cos(theta) in [0, 1] with
     B_perp = sqrt(3/2) * B0 * sqrt(1 - mu^2) via 12-point Gauss-Legendre quadrature.
     """
-    is_scalar = (np.ndim(g_GeVinv) == 0) and (np.ndim(m_a_eV) == 0)
-    ma_arr = np.atleast_1d(np.asarray(m_a_eV, dtype=float))
-    g_arr = np.broadcast_to(np.atleast_1d(np.asarray(g_GeVinv, dtype=float)), ma_arr.shape)
+    ne0_is_arr = np.ndim(ne0_cm3) > 0
+    is_scalar = (np.ndim(g_GeVinv) == 0) and (np.ndim(m_a_eV) == 0) and (not ne0_is_arr)
+    g_arr, ma_arr, ne0_arr = np.broadcast_arrays(
+        np.atleast_1d(np.asarray(g_GeVinv, dtype=float)),
+        np.atleast_1d(np.asarray(m_a_eV, dtype=float)),
+        np.atleast_1d(np.asarray(ne0_cm3, dtype=float)),
+    )
     M = len(ma_arr)
     if z <= 0.0:
         out = np.zeros(M, dtype=float)
@@ -833,13 +842,22 @@ def P_ag_evolving_multidomain(z, g_GeVinv, m_a_eV, omega0_eV=2.5, B0_G=1e-9,
         zm = np.interp(ym, dc_tab, zg_tab)
         dl = ((dy_dom / ns) / (1.0 + zm)) * MPC_TO_EV_INV
         om_s = omega0_eV * (1.0 + zm)
-        if evolve_density:
-            ne_s = ne0_cm3 * (1.0 + zm)**3
-            b_z2 = (1.0 + zm)**2
+        if ne0_is_arr:
+            if evolve_density:
+                ne_s = ((1.0 + zm)**3)[:, None] * ne0_arr[None, :]
+                b_z2 = (1.0 + zm)**2
+            else:
+                ne_s = np.broadcast_to(ne0_arr[None, :], (ns, M))
+                b_z2 = np.ones_like(zm)
+            dg_step = -omega_p_ev(ne_s)**2 / (2.0 * om_s[:, None])
         else:
-            ne_s = np.full_like(zm, ne0_cm3)
-            b_z2 = np.ones_like(zm)
-        dg_step = -omega_p_ev(ne_s)**2 / (2.0 * om_s)
+            if evolve_density:
+                ne_s = ne0_cm3 * (1.0 + zm)**3
+                b_z2 = (1.0 + zm)**2
+            else:
+                ne_s = np.full_like(zm, ne0_cm3)
+                b_z2 = np.ones_like(zm)
+            dg_step = -omega_p_ev(ne_s)**2 / (2.0 * om_s)
 
         v0 = np.zeros((n_q, M), dtype=np.complex128)
         v1 = np.ones((n_q, M), dtype=np.complex128)

@@ -45,12 +45,16 @@ Usage:
 """
 
 import argparse
+import csv
 import json
+import math
 import os
 import time
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve, expm
 from scipy.optimize import minimize, brentq
+from scipy.special import i0e, logsumexp
+from scipy.stats import spearmanr, mannwhitneyu, ks_2samp
 
 from alp_propagation import (
     ALPHA_EM, CM_TO_EV_INV, C_KM_S, GEV_INV_TO_EV_INV, G_TO_EV2,
@@ -1491,7 +1495,939 @@ def run_convergence_suite(firas, recomb_data):
         expm_rows.append({"case": lbl, "P_expm3x3": p_ex, "P_tm": p_tm, "abs_diff": float(abs(p_ex - p_tm))})
     conv["evolving_expm3x3_crosscheck"] = expm_rows
 
+    # Broadband B-band (4000-4800 A) quadrature & FORS2 b_HIGH Gaussian filter-weighting check
+    pol_quad_rows = []
+    for n_om, n_sub in [(7, 160), (11, 240), (21, 400), (41, 800)]:
+        oms = np.linspace(2.583, 3.100, n_om)
+        ps = [P_ag_evolving_multidomain(0.05, 3.6e-12, ma_pk, omega0_eV=float(om),
+                                        B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5,
+                                        n_sub_total=n_sub) for om in oms]
+        dR = float(np.mean(ps)) * (0.88 - 0.5)
+        pol_quad_rows.append({"n_omega": n_om, "n_sub_total": n_sub,
+                              "Pi_B_z005": float(abs(dR) / (1.0 + dR))})
+    conv["polarization_Bband_quadrature"] = pol_quad_rows
+
+    lam_nm = np.linspace(370.0, 510.0, 41)
+    w_bhigh = np.exp(-0.5 * ((lam_nm - 440.0) / 43.95)**2)
+    w_bhigh /= np.sum(w_bhigh)
+    om_bhigh = 1239.841984 / lam_nm
+    bhigh_rows = []
+    for zv in [0.005, 0.010, 0.040, 0.050, 0.073]:
+        ps_g = np.array([P_ag_evolving_multidomain(zv, 3.6e-12, ma_pk, omega0_eV=float(om),
+                                                   B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5,
+                                                   n_sub_total=320) for om in om_bhigh])
+        dR_g = float(np.sum(w_bhigh * ps_g)) * (0.88 - 0.5)
+        bhigh_rows.append({"z": zv, "Pi_bHIGH_gauss_pct": float(100.0 * abs(dR_g) / (1.0 + dR_g))})
+    conv["polarization_FORS2_bHIGH_filter_check"] = bhigh_rows
+
+    # 3D-isotropic orientation quadrature convergence N_t = 16, 32, 64, 128 (t = sqrt(1 - cos theta))
+    pol_cat_cv = load_sn_pol_catalog()
+    q_cv = np.array([x["q_corr"] / 100.0 for x in pol_cat_cv])
+    u_cv = np.array([x["u_corr"] / 100.0 for x in pol_cat_cv])
+    eq_cv = np.array([x["eq_corr"] / 100.0 for x in pol_cat_cv])
+    eu_cv = np.array([x["eu_corr"] / 100.0 for x in pol_cat_cv])
+    r_cv = np.hypot(q_cv, u_cv)
+    em2_cv = 0.5 * (eq_cv**2 + eu_cv**2)
+    zs_cv = np.array([x["z"] for x in pol_cat_cv])
+    def _nll0_cv(th):
+        s1, ds, lf = th
+        if s1 < 1e-5 or ds < 1e-5 or abs(lf) > 10.0:
+            return 1e12
+        s2 = s1 + ds; f = 1.0 / (1.0 + math.exp(-lf))
+        v1, v2 = em2_cv + s1**2, em2_cv + s2**2
+        return float(-np.sum(np.logaddexp(math.log(1.0 - f) - np.log(2.0 * np.pi * v1) - 0.5 * r_cv**2 / v1,
+                                          math.log(f) - np.log(2.0 * np.pi * v2) - 0.5 * r_cv**2 / v2)))
+    res_cv = minimize(_nll0_cv, [0.002, 0.012, -1.5], method="Nelder-Mead", options={"maxiter": 2000})
+    s1_cv, s2_cv = float(res_cv.x[0]), float(res_cv.x[0] + res_cv.x[1])
+    f_cv = float(1.0 / (1.0 + math.exp(-res_cv.x[2])))
+    nll0_cv = float(res_cv.fun)
+    zt_cv = np.linspace(0.003, 0.075, 25)
+    om_cv = np.linspace(2.583, 3.100, 7)
+    orient_rows = []
+    for n_t in [16, 32, 64, 128]:
+        _, w_cv, b_cv = _gl_orientation_grid(n_t)
+        P_t = np.zeros((len(zt_cv), n_t))
+        for iz, zv in enumerate(zt_cv):
+            ps = np.zeros(n_t)
+            for om in om_cv:
+                ps += P_ag_evolving_multidomain(float(zv), 3.6e-12 * b_cv, np.full(n_t, ma_pk),
+                                                omega0_eV=float(om), B0_G=1e-9, ne0_cm3=N_E_VOID_CM3,
+                                                s_Mpc=1e5, n_sub_total=160)
+            P_t[iz] = ps / len(om_cv)
+        P_sn = np.column_stack([np.interp(zs_cv, zt_cv, P_t[:, k]) for k in range(n_t)])
+        dR = P_sn * (0.88 - 0.5)
+        pi_sn = np.abs(dR) / (1.0 + dR)
+        v1, v2 = (em2_cv + s1_cv**2)[:, None], (em2_cv + s2_cv**2)[:, None]
+        lp1 = -np.log(2.0 * np.pi * v1) - (r_cv[:, None] - pi_sn)**2 / (2.0 * v1) + np.log(np.maximum(i0e(r_cv[:, None] * pi_sn / v1), 1e-300))
+        lp2 = -np.log(2.0 * np.pi * v2) - (r_cv[:, None] - pi_sn)**2 / (2.0 * v2) + np.log(np.maximum(i0e(r_cv[:, None] * pi_sn / v2), 1e-300))
+        lm = np.logaddexp(math.log(1.0 - f_cv) + lp1, math.log(f_cv) + lp2) + np.log(w_cv)[None, :]
+        d2_cv = float(2.0 * (-np.sum(logsumexp(lm, axis=1)) - nll0_cv))
+        orient_rows.append({"N_t": n_t, "d2lnL_103_corr_SSC": d2_cv})
+    conv["polarization_3D_orientation_GL_convergence"] = orient_rows
+
     return conv
+
+
+def load_sn_pol_catalog():
+    """Load the bundled 103-SN VLT/FORS B-band linear polarimetry catalog
+    (68 Chu et al. 2022 imaging-polarimetry SNe Ia + 35 Cikota et al. 2019 archival SNe Ia),
+    including published 2D Stokes parameters (q, u) and J2000 sky coordinates."""
+    path = os.path.join(DATA_DIR, "sn_ia_pol_chu2022_cikota2019.csv")
+    rows = []
+    with open(path) as f:
+        lines = [ln for ln in f if ln.strip() and not ln.startswith("#")]
+    for r in csv.DictReader(lines):
+        rows.append({
+            "name": r["name"],
+            "sample": r["sample"],
+            "z": float(r["z"]),
+            "ra_deg": float(r["ra_deg"]) if r["ra_deg"] else None,
+            "dec_deg": float(r["dec_deg"]) if r["dec_deg"] else None,
+            "host": r["host"],
+            "morph": r["morph"],
+            "q_raw": float(r["q_B_raw_pct"]),
+            "eq_raw": float(r["q_B_raw_err_pct"]),
+            "u_raw": float(r["u_B_raw_pct"]),
+            "eu_raw": float(r["u_B_raw_err_pct"]),
+            "p_raw": float(r["p_B_raw_pct"]),
+            "e_raw": float(r["p_B_raw_err_pct"]),
+            "isp_corr": r["isp_corr"],
+            "q_corr": float(r["q_B_corr_pct"]),
+            "eq_corr": float(r["q_B_corr_err_pct"]),
+            "u_corr": float(r["u_B_corr_pct"]),
+            "eu_corr": float(r["u_B_corr_err_pct"]),
+            "p_corr": float(r["p_B_corr_pct"]),
+            "e_corr": float(r["p_B_corr_err_pct"]),
+            "z_source": r["z_source"],
+        })
+    return rows
+
+
+def _gl_orientation_grid(n_t=64):
+    """Gauss-Legendre quadrature over isotropic 3D orientation mu = cos(theta) in [0, 1]
+    via smooth pole-resolving substitution u = 1 - mu = t^2, d(mu) = -2*t*dt,
+    resolving the B_perp -> 0 (cos(theta) -> 1) tail smoothly."""
+    gl_x, gl_w = np.polynomial.legendre.leggauss(n_t)
+    t_q = 0.5 * (gl_x + 1.0)
+    w_q = 2.0 * t_q * (0.5 * gl_w)
+    cos_q = 1.0 - t_q**2
+    b_q = np.sqrt(1.5 * (1.0 - cos_q**2))
+    return t_q, w_q, b_q
+
+
+def _weighted_quantile(vals, weights, qs):
+    order = np.argsort(vals)
+    v = np.asarray(vals)[order]
+    w = np.asarray(weights)[order]
+    cdf = np.cumsum(w) - 0.5 * w
+    cdf /= np.sum(w)
+    return np.interp(qs, cdf, v)
+
+
+def _prob_le_threshold_smooth(pi_vals, t_q, w_q, thr):
+    """Exact 3D-isotropic probability Prob(Pi(cos theta) <= thr) on the t = sqrt(1 - cos theta)
+    quadrature grid, with smooth linear-interpolation boundary refinement."""
+    mask = pi_vals <= thr
+    if np.all(mask):
+        return 1.0
+    if not np.any(mask):
+        # Extrapolate quadratically toward t=0 (Pi ~ c * t^2)
+        if pi_vals[0] > 0.0 and thr > 0.0:
+            t_est = t_q[0] * math.sqrt(thr / pi_vals[0])
+            return float(min(1.0, t_est**2))
+        return 0.0
+    # Find last contiguous index below thr if monotonic near t=0, else fall back to GL sum
+    p_gl = float(np.sum(w_q[mask]))
+    idx_cross = np.where(mask[:-1] & (~mask[1:]))[0]
+    if len(idx_cross) == 1 and mask[0]:
+        k = int(idx_cross[0])
+        p0, p1 = float(pi_vals[k]), float(pi_vals[k + 1])
+        frac = (thr - p0) / max(p1 - p0, 1e-30)
+        t_c = float(t_q[k] + frac * (t_q[k + 1] - t_q[k]))
+        return float(min(1.0, max(0.0, t_c**2)))
+    return p_gl
+
+
+def analyze_redshift_matched_polarization(pol_cat, cosmo=None, chi2_ae=None):
+    """
+    Redshift-matched comparison of void-resonance (and multi-domain/turbulent)
+    broadband B-band (4000-4800 A, obs frame 2.583-3.100 eV) polarization
+    predictions against the 103-SN VLT/FORS catalog (Chu et al. 2022 + Cikota et al. 2019),
+    including:
+      1. Redshift-bin observed statistics & reviewer low-z diagnostic;
+      2. Exact matched-redshift tests on z >= 0.040 (N=18) and elliptical z >= 0.025 (N=7);
+      3. Crossing-redshift scan z_* in [0.005, 0.070];
+      4. Multi-domain small-s check at fixed R_B = 1.20;
+      5. Cutoff-free full-103-SN 2D Stokes (q, u) likelihood (3D-iso Rice mixture, exact
+         anisotropic cross-check, celestial-tangent-plane uniform global B0, profiled dust
+         nuisance, and direct 95% C.L. limits g_95(z_*), dR_95(z_*) across z_* in [0.005, 0.065]);
+      6. Void sightline density-dispersion stress test (sigma_{log10 n_e} = 0..0.20 dex);
+      7. Photon-only QSO/galaxy optical linear polarization check (r0 = 0).
+    """
+    # 1. Sample & redshift-bin observed statistics
+    bin_defs = [
+        ("Cikota19_SPEC_all", [x for x in pol_cat if x["sample"] == "Cikota19_SPEC"]),
+        ("Chu22_IPOL_all", [x for x in pol_cat if x["sample"] == "Chu22_IPOL"]),
+        ("Combined_all", pol_cat),
+        ("z_lt_0p015", [x for x in pol_cat if x["z"] < 0.015]),
+        ("z_0p015_0p025", [x for x in pol_cat if 0.015 <= x["z"] < 0.025]),
+        ("z_0p025_0p040", [x for x in pol_cat if 0.025 <= x["z"] < 0.040]),
+        ("z_0p040_0p050", [x for x in pol_cat if 0.040 <= x["z"] < 0.050]),
+        ("z_ge_0p050", [x for x in pol_cat if x["z"] >= 0.050]),
+        ("z_ge_0p040", [x for x in pol_cat if x["z"] >= 0.040]),
+        ("z_ge_0p025", [x for x in pol_cat if x["z"] >= 0.025]),
+        ("Ellipticals_z_ge_0p025", [x for x in pol_cat if x["z"] >= 0.025 and x["morph"] == "E"]),
+    ]
+    bin_stats = {}
+    for lbl, sub in bin_defs:
+        zs = [x["z"] for x in sub]
+        pr = [x["p_raw"] for x in sub]
+        pc = [x["p_corr"] for x in sub]
+        bin_stats[lbl] = {
+            "N": len(sub),
+            "z_min": float(min(zs)),
+            "z_med": float(np.median(zs)),
+            "z_max": float(max(zs)),
+            "p_raw_med_pct": float(np.median(pr)),
+            "p_raw_max_pct": float(max(pr)),
+            "p_corr_med_pct": float(np.median(pc)),
+            "p_corr_max_pct": float(max(pc)),
+        }
+
+    om_B_obs = np.linspace(2.583, 3.100, 11)
+    t_q, w_q, b_q = _gl_orientation_grid(64)
+    order_b = np.argsort(b_q)
+    b_q_sorted = b_q[order_b]
+
+    def pi_B_vec_Bscale(z, g, ma, r0, b_scales, n_sub=240):
+        g_arr = g * np.asarray(b_scales, dtype=float)
+        ma_arr = np.full_like(g_arr, ma)
+        P_sum = np.zeros_like(g_arr)
+        for om in om_B_obs:
+            P_sum += P_ag_evolving_multidomain(
+                float(z), g_arr, ma_arr, omega0_eV=float(om), B0_G=1e-9,
+                ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=n_sub
+            )
+        P_avg = P_sum / len(om_B_obs)
+        dR = P_avg * (r0 - 0.5)
+        return np.abs(dR) / (1.0 + dR), 1.0 + dR
+
+    # 2. Reviewer low-z diagnostic & full z-curve for void-resonance peak (ma = 4.872e-15 eV, z* = 0.0247)
+    ma_peak = 4.872e-15
+    ma_z010 = float(omega_p_ev(N_E_VOID_CM3) * (1.01**1.5))
+    z_diag = [0.005, 0.010, 0.020, 0.025, 0.030, 0.040, 0.050, 0.060, 0.073]
+    z_curve = np.linspace(0.003, 0.075, 37)
+    benchmarks = [
+        ("SSC_r0_0p88", "Void 1 nG g=3.6e-12, z*=0.025, r0=0.88", 3.6e-12, ma_peak, 0.88),
+        ("SSC_r0_1p05", "Void 1 nG g=3.6e-12, z*=0.025, r0=1.05", 3.6e-12, ma_peak, 1.05),
+        ("Cluster_r0_7p42", "Void 1 nG g=6.3e-13, z*=0.025, r0=7.42 (56Ni)", 6.3e-13, ma_peak, 7.420800943112463),
+        ("SSC_z010_r0_1p27", "Void 1 nG g=3.6e-12, z*=0.010, r0=1.27", 3.6e-12, ma_z010, 1.2707),
+    ]
+
+    # Build sky-direction Fibonacci sphere (1000 unit vectors) for all 18 SNe at z >= 0.040
+    sub18 = [x for x in pol_cat if x["z"] >= 0.040]
+    rhats18 = np.array([
+        [math.cos(math.radians(x["dec_deg"])) * math.cos(math.radians(x["ra_deg"])),
+         math.cos(math.radians(x["dec_deg"])) * math.sin(math.radians(x["ra_deg"])),
+         math.sin(math.radians(x["dec_deg"]))]
+        for x in sub18
+    ])
+    idx_f = np.arange(1000) + 0.5
+    phi_f = np.arccos(1.0 - 2.0 * idx_f / 1000.0)
+    th_f = np.pi * (1.0 + 5.0**0.5) * idx_f
+    nhats = np.column_stack([np.sin(phi_f) * np.cos(th_f), np.sin(phi_f) * np.sin(th_f), np.cos(phi_f)])
+    sin_mat18 = np.sqrt(np.maximum(0.0, 1.0 - (rhats18 @ nhats.T)**2))
+
+    ells7 = [x for x in pol_cat if x["z"] >= 0.025 and x["morph"] == "E"]
+
+    bench_out = {}
+    for key, lbl, g_b, ma_b, r0_b in benchmarks:
+        diag = []
+        for zv in z_diag:
+            pi_f, R_f = pi_B_vec_Bscale(zv, g_b, ma_b, r0_b, [1.0], n_sub=320)
+            p25 = P_ag_evolving_multidomain(zv, g_b, ma_b, omega0_eV=2.5, B0_G=1e-9,
+                                            ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=320)
+            pi_25 = abs(p25 * (r0_b - 0.5)) / (1.0 + p25 * (r0_b - 0.5))
+            pi_3d, _ = pi_B_vec_Bscale(zv, g_b, ma_b, r0_b, b_q, n_sub=200)
+            q10, q50 = _weighted_quantile(pi_3d, w_q, [0.10, 0.50])
+            diag.append({
+                "z": float(zv),
+                "Pi_2p5_pct": float(100.0 * pi_25),
+                "Pi_B_obs_pct": float(100.0 * pi_f[0]),
+                "R_B_obs": float(R_f[0]),
+                "Pi_3D_med_pct": float(100.0 * q50),
+                "Pi_3D_p10_pct": float(100.0 * q10),
+            })
+
+        curve_fix, curve_p10, curve_med, curve_p90 = [], [], [], []
+        if key in ("SSC_r0_0p88", "Cluster_r0_7p42"):
+            for zv in z_curve:
+                pf, _ = pi_B_vec_Bscale(float(zv), g_b, ma_b, r0_b, [1.0], n_sub=200)
+                p3, _ = pi_B_vec_Bscale(float(zv), g_b, ma_b, r0_b, b_q, n_sub=160)
+                q10, q50, q90 = _weighted_quantile(p3, w_q, [0.10, 0.50, 0.90])
+                curve_fix.append(float(100.0 * pf[0]))
+                curve_p10.append(float(100.0 * q10))
+                curve_med.append(float(100.0 * q50))
+                curve_p90.append(float(100.0 * q90))
+
+        # Exact matched-redshift tests on all 18 SNe Ia at z >= 0.040
+        pi18_fix = []
+        lp18_2pct = 0.0
+        lp18_raw3 = 0.0
+        pi_mat18 = np.zeros((len(sub18), len(nhats)))
+        for i, x in enumerate(sub18):
+            pf, _ = pi_B_vec_Bscale(x["z"], g_b, ma_b, r0_b, [1.0], n_sub=240)
+            p3, _ = pi_B_vec_Bscale(x["z"], g_b, ma_b, r0_b, b_q, n_sub=200)
+            pi18_fix.append(float(100.0 * pf[0]))
+            lp18_2pct += math.log10(max(_prob_le_threshold_smooth(p3, t_q, w_q, 0.02), 1e-12))
+            thr_r = (x["p_raw"] + 3.0 * x["e_raw"]) / 100.0
+            lp18_raw3 += math.log10(max(_prob_le_threshold_smooth(p3, t_q, w_q, thr_r), 1e-12))
+            pi_mat18[i, :] = np.interp(np.sqrt(1.5) * sin_mat18[i, :], b_q_sorted, p3[order_b])
+
+        # Exact matched test on 7 dust-poor elliptical-host SNe Ia at z >= 0.025 (all p_corr <= 0.28%)
+        ell_rows = []
+        lp_ell_1pct = 0.0
+        for e in ells7:
+            pf, _ = pi_B_vec_Bscale(e["z"], g_b, ma_b, r0_b, [1.0], n_sub=240)
+            p3, _ = pi_B_vec_Bscale(e["z"], g_b, ma_b, r0_b, b_q, n_sub=200)
+            lp_ell_1pct += math.log10(max(_prob_le_threshold_smooth(p3, t_q, w_q, 0.01), 1e-12))
+            ell_rows.append({
+                "name": e["name"], "z": e["z"],
+                "p_raw_pct": e["p_raw"], "p_corr_pct": e["p_corr"],
+                "pred_Pi_B_pct": float(100.0 * pf[0]),
+            })
+
+        bench_out[key] = {
+            "label": lbl, "g_GeVinv": g_b, "m_a_eV": ma_b, "r0": r0_b,
+            "z_diagnostics": diag,
+            "matched_18_z_ge_0p04": {
+                "N": len(sub18),
+                "pred_fixed_Bperp_med_pct": float(np.median(pi18_fix)),
+                "pred_fixed_Bperp_min_pct": float(min(pi18_fix)),
+                "pred_fixed_Bperp_max_pct": float(max(pi18_fix)),
+                "log10_P_3Diso_all_le_2pct": float(lp18_2pct),
+                "log10_P_3Diso_all_le_raw3sig": float(lp18_raw3),
+                "uniform_B_worst_nhat_min_med_pct": float(100.0 * np.min(np.median(pi_mat18, axis=0))),
+                "uniform_B_worst_nhat_min_max_pct": float(100.0 * np.min(np.max(pi_mat18, axis=0))),
+                "uniform_B_worst_nhat_min_N_gt_2pct": int(np.min(np.sum(pi_mat18 > 0.02, axis=0))),
+                "uniform_B_worst_nhat_min_N_gt_5pct": int(np.min(np.sum(pi_mat18 > 0.05, axis=0))),
+            },
+            "matched_7_ellipticals_z_ge_0p025": {
+                "N": len(ells7),
+                "log10_P_3Diso_all_le_1pct": float(lp_ell_1pct),
+                "objects": ell_rows,
+            },
+            "plot_curve": {
+                "z": z_curve.tolist(),
+                "Pi_fix_pct": curve_fix,
+                "Pi_3D_p10_pct": curve_p10,
+                "Pi_3D_med_pct": curve_med,
+                "Pi_3D_p90_pct": curve_p90,
+            } if curve_fix else None,
+        }
+
+    # 3. Full crossing-redshift scan z_* in [0.005, 0.070] (vectorized!)
+    wp0 = float(omega_p_ev(N_E_VOID_CM3))
+    z_stars = np.array([0.005, 0.010, 0.015, 0.020, 0.0247, 0.030, 0.035, 0.040, 0.045, 0.050, 0.055, 0.060, 0.065, 0.070])
+    ma_stars = wp0 * (1.0 + z_stars)**1.5
+    t_s, w_s, b_s = _gl_orientation_grid(48)
+    b_all = np.concatenate([[1.0], b_s])
+    MA_g, B_g = np.meshgrid(ma_stars, b_all, indexing="ij")
+    ma_fl = MA_g.ravel()
+    g_fl_ssc = 3.6e-12 * B_g.ravel()
+    g_fl_clu = 6.3e-13 * B_g.ravel()
+    om_B_scan = np.linspace(2.583, 3.100, 7)
+    z_tab = np.linspace(0.003, 0.074, 30)
+    P_ssc = np.zeros((len(z_tab), len(z_stars), len(b_all)))
+    P_clu = np.zeros((len(z_tab), len(z_stars), len(b_all)))
+    for iz, zv in enumerate(z_tab):
+        ps = np.zeros_like(ma_fl); pc = np.zeros_like(ma_fl)
+        for om in om_B_scan:
+            ps += P_ag_evolving_multidomain(float(zv), g_fl_ssc, ma_fl, omega0_eV=float(om),
+                                            B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=160)
+            pc += P_ag_evolving_multidomain(float(zv), g_fl_clu, ma_fl, omega0_eV=float(om),
+                                            B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=160)
+        P_ssc[iz] = (ps / len(om_B_scan)).reshape(len(z_stars), len(b_all))
+        P_clu[iz] = (pc / len(om_B_scan)).reshape(len(z_stars), len(b_all))
+
+    zstar_scan = []
+    for is_, zs in enumerate(z_stars):
+        z_ref = max(float(zs) + 0.025, 0.05)
+        p_ref = float(np.mean([
+            P_ag_evolving_multidomain(z_ref, 3.6e-12, float(ma_stars[is_]), omega0_eV=float(om),
+                                      B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=240)
+            for om in om_B_scan
+        ]))
+        r0_ssc = 0.5 + 0.20 / max(p_ref, 1e-6)
+        post = [x for x in pol_cat if x["z"] > float(zs) + 0.005]
+        if not post:
+            zstar_scan.append({"z_star": float(zs), "m_a_eV": float(ma_stars[is_]), "N_post": 0})
+            continue
+        def eval_scan(P_arr, r0_v):
+            pis_f = []
+            lp2, lpr = 0.0, 0.0
+            for x in post:
+                pf = float(np.interp(x["z"], z_tab, P_arr[:, is_, 0]))
+                dRf = pf * (r0_v - 0.5)
+                pis_f.append(100.0 * abs(dRf) / (1.0 + dRf))
+                p3 = np.array([np.interp(x["z"], z_tab, P_arr[:, is_, k]) for k in range(1, len(b_all))])
+                dR3 = p3 * (r0_v - 0.5)
+                pi3 = np.abs(dR3) / (1.0 + dR3)
+                lp2 += math.log10(max(_prob_le_threshold_smooth(pi3, t_s, w_s, 0.02), 1e-12))
+                thr = (x["p_raw"] + 3.0 * x["e_raw"]) / 100.0
+                lpr += math.log10(max(_prob_le_threshold_smooth(pi3, t_s, w_s, thr), 1e-12))
+            return {
+                "r0": float(r0_v),
+                "Pi_fix_med_pct": float(np.median(pis_f)),
+                "Pi_fix_max_pct": float(max(pis_f)),
+                "log10_P_3Diso_le_2pct": float(lp2),
+                "log10_P_3Diso_le_raw3sig": float(lpr),
+            }
+        zstar_scan.append({
+            "z_star": float(zs), "m_a_eV": float(ma_stars[is_]),
+            "N_post": len(post),
+            "obs_post_raw_max_pct": float(max(x["p_raw"] for x in post)),
+            "obs_post_corr_max_pct": float(max(x["p_corr"] for x in post)),
+            "SSC_R1p20": eval_scan(P_ssc, r0_ssc),
+            "Cluster_56Ni_r0_7p42": eval_scan(P_clu, 7.420800943112463),
+        })
+
+    # 4. Multi-domain small-s void-resonance check at fixed R_B = 1.20 (z = 0.05)
+    om_B5 = np.linspace(2.583, 3.100, 5)
+    multidom_rows = []
+    for s_m in [110.0, 55.0, 22.0, 10.0, 2.0]:
+        pB = P_ag_evolving_multidomain(0.05, 3.6e-12, ma_peak, omega0_eV=2.82,
+                                       B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=s_m, n_sub_total=400)
+        r0_req = 0.5 + 0.20 / max(pB, 1e-12)
+        bb = propagate_broadband_mc(
+            0.05, 3.6e-12, ma_peak, om_B5, B0_G=1e-9, s_Mpc=s_m, n_e0_cm3=N_E_VOID_CM3,
+            f_fill=1.0, n_mc=300, seed=42, r0_init=r0_req, evolve_density=True,
+            n_sub=max(4, int(round(160.0 / (220.0 / s_m))))
+        )
+        multidom_rows.append({"s_Mpc": s_m, "P_B": float(pB), "r0_for_RB_1p20": float(r0_req), **bb})
+
+    # 5. Cutoff-free full-sample 2D Stokes (q, u) likelihood (ZERO redshift cuts, ZERO outlier drops)
+    log_wq = np.log(w_q)
+
+    def fit_null_iso_mix(r_amp, em2):
+        def nll(th):
+            s1, ds, lf = th
+            if s1 < 1e-5 or ds < 1e-5 or abs(lf) > 10.0:
+                return 1e12
+            s2 = s1 + ds
+            f = 1.0 / (1.0 + math.exp(-lf))
+            v1, v2 = em2 + s1**2, em2 + s2**2
+            lp1 = -np.log(2.0 * np.pi * v1) - 0.5 * r_amp**2 / v1
+            lp2 = -np.log(2.0 * np.pi * v2) - 0.5 * r_amp**2 / v2
+            return float(-np.sum(np.logaddexp(math.log(1.0 - f) + lp1, math.log(f) + lp2)))
+        res = minimize(nll, [0.002, 0.012, -1.5], method="Nelder-Mead", options={"maxiter": 2000})
+        s1, ds, lf = res.x
+        return float(s1), float(s1 + ds), float(1.0 / (1.0 + math.exp(-lf))), float(res.fun)
+
+    def fit_null_iso_single(r_amp, em2):
+        def nll(th):
+            s1 = th[0]
+            if s1 < 1e-5 or s1 > 0.5:
+                return 1e12
+            v1 = em2 + s1**2
+            return float(-np.sum(-np.log(2.0 * np.pi * v1) - 0.5 * r_amp**2 / v1))
+        res = minimize(nll, [0.002], method="Nelder-Mead", options={"maxiter": 1000})
+        return float(res.x[0]), float(res.fun)
+
+    def fit_null_aniso_mix(q, u, eq, eu):
+        def nll(th):
+            s1, ds, lf = th
+            if s1 < 1e-5 or ds < 1e-5 or abs(lf) > 10.0:
+                return 1e12
+            s2 = s1 + ds
+            f = 1.0 / (1.0 + math.exp(-lf))
+            vq1, vu1 = eq**2 + s1**2, eu**2 + s1**2
+            vq2, vu2 = eq**2 + s2**2, eu**2 + s2**2
+            lp1 = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq1) + np.log(vu1)) - 0.5 * (q**2 / vq1 + u**2 / vu1)
+            lp2 = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq2) + np.log(vu2)) - 0.5 * (q**2 / vq2 + u**2 / vu2)
+            return float(-np.sum(np.logaddexp(math.log(1.0 - f) + lp1, math.log(f) + lp2)))
+        res = minimize(nll, [0.002, 0.012, -1.5], method="Nelder-Mead", options={"maxiter": 2000})
+        s1, ds, lf = res.x
+        return float(s1), float(s1 + ds), float(1.0 / (1.0 + math.exp(-lf))), float(res.fun)
+
+    def fit_null_aniso_single(q, u, eq, eu):
+        def nll(th):
+            s1 = th[0]
+            if s1 < 1e-5 or s1 > 0.5:
+                return 1e12
+            vq, vu = eq**2 + s1**2, eu**2 + s1**2
+            return float(-np.sum(-np.log(2.0 * np.pi) - 0.5 * (np.log(vq) + np.log(vu)) - 0.5 * (q**2 / vq + u**2 / vu)))
+        res = minimize(nll, [0.002], method="Nelder-Mead", options={"maxiter": 1000})
+        return float(res.x[0]), float(res.fun)
+
+    def nll_rice_3d(r_amp, em2, pi_mat, s1, s2, f, single=False):
+        r = r_amp[:, None]
+        v1 = (em2 + s1**2)[:, None]
+        lp1 = -np.log(2.0 * np.pi * v1) - (r - pi_mat)**2 / (2.0 * v1) + np.log(np.maximum(i0e(r * pi_mat / v1), 1e-300))
+        if single:
+            return float(-np.sum(logsumexp(lp1 + log_wq[None, :], axis=1)))
+        v2 = (em2 + s2**2)[:, None]
+        lp2 = -np.log(2.0 * np.pi * v2) - (r - pi_mat)**2 / (2.0 * v2) + np.log(np.maximum(i0e(r * pi_mat / v2), 1e-300))
+        lm = np.logaddexp(math.log(1.0 - f) + lp1, math.log(f) + lp2) + log_wq[None, :]
+        return float(-np.sum(logsumexp(lm, axis=1)))
+
+    def nll_rice_3d_prof(r_amp, em2, pi_mat, init_th, single=False):
+        if single:
+            def obj(th):
+                if th[0] < 1e-5 or th[0] > 0.5:
+                    return 1e12
+                return nll_rice_3d(r_amp, em2, pi_mat, th[0], th[0], 0.0, single=True)
+            return float(minimize(obj, [init_th[0]], method="Nelder-Mead", options={"maxiter": 400}).fun)
+        def obj(th):
+            s1, ds, lf = th
+            if s1 < 1e-5 or ds < 1e-5 or abs(lf) > 10.0:
+                return 1e12
+            return nll_rice_3d(r_amp, em2, pi_mat, s1, s1 + ds, 1.0 / (1.0 + math.exp(-lf)), single=False)
+        return float(minimize(obj, init_th, method="Nelder-Mead", options={"maxiter": 500}).fun)
+
+    # Precompute 64-pt GL tables for SSC and Cluster benchmarks at ma_peak
+    z_tab_lk = np.linspace(0.003, 0.075, 25)
+    def build_pi_tab_64(g_val, ma_val, r0_val):
+        P_t = np.zeros((len(z_tab_lk), len(b_q)))
+        for iz, zv in enumerate(z_tab_lk):
+            ps = np.zeros_like(b_q)
+            for om in om_B_scan:
+                ps += P_ag_evolving_multidomain(float(zv), g_val * b_q, np.full_like(b_q, ma_val),
+                                                omega0_eV=float(om), B0_G=1e-9, ne0_cm3=N_E_VOID_CM3,
+                                                s_Mpc=1e5, n_sub_total=160)
+            P_t[iz] = ps / len(om_B_scan)
+        dR = P_t * (r0_val - 0.5)
+        return np.abs(dR) / (1.0 + dR)
+
+    pi_tab_ssc = build_pi_tab_64(3.6e-12, ma_peak, 0.88)
+    pi_tab_clu = build_pi_tab_64(6.3e-13, ma_peak, 7.420800943112463)
+
+    stokes_subsets = {}
+    for skey, sub, mode, single in [
+        ("all_103_corr", pol_cat, "corr", False),
+        ("all_103_raw", pol_cat, "raw", False),
+        ("chu22_68_corr", [x for x in pol_cat if x["sample"] == "Chu22_IPOL"], "corr", False),
+        ("ellipticals_13_corr", [x for x in pol_cat if x["morph"] == "E"], "corr", True),
+    ]:
+        q = np.array([x[f"q_{mode}"] / 100.0 for x in sub])
+        u = np.array([x[f"u_{mode}"] / 100.0 for x in sub])
+        eq = np.array([x[f"eq_{mode}"] / 100.0 for x in sub])
+        eu = np.array([x[f"eu_{mode}"] / 100.0 for x in sub])
+        zs_s = np.array([x["z"] for x in sub])
+        r_amp = np.hypot(q, u)
+        em2 = 0.5 * (eq**2 + eu**2)
+        ra_r = np.radians([x["ra_deg"] for x in sub])
+        dec_r = np.radians([x["dec_deg"] for x in sub])
+        eN = np.column_stack([-np.sin(dec_r) * np.cos(ra_r), -np.sin(dec_r) * np.sin(ra_r), np.cos(dec_r)])
+        eE = np.column_stack([-np.sin(ra_r), np.cos(ra_r), np.zeros_like(ra_r)])
+        nN, nE = eN @ nhats.T, eE @ nhats.T
+        nperp = np.hypot(nN, nE)
+        c2chi = np.where(nperp > 1e-12, (nN**2 - nE**2) / np.maximum(nperp**2, 1e-24), 0.0)
+        s2chi = np.where(nperp > 1e-12, 2.0 * nN * nE / np.maximum(nperp**2, 1e-24), 0.0)
+
+        if single:
+            s1i, nll0i = fit_null_iso_single(r_amp, em2)
+            s2i, fi = s1i, 0.0
+            init_i = [s1i]
+            s1a, nll0a = fit_null_aniso_single(q, u, eq, eu)
+            s2a, fa = s1a, 0.0
+            null_info = {"model": "single_gaussian", "sigma_core_iso_pct": 100.0 * s1i, "sigma_core_aniso_pct": 100.0 * s1a}
+        else:
+            s1i, s2i, fi, nll0i = fit_null_iso_mix(r_amp, em2)
+            init_i = [s1i, s2i - s1i, math.log(fi / (1.0 - fi))]
+            s1a, s2a, fa, nll0a = fit_null_aniso_mix(q, u, eq, eu)
+            null_info = {
+                "model": "2comp_mixture",
+                "sigma_core_iso_pct": 100.0 * s1i, "sigma_out_iso_pct": 100.0 * s2i, "f_out_iso": fi,
+                "sigma_core_aniso_pct": 100.0 * s1a, "sigma_out_aniso_pct": 100.0 * s2a, "f_out_aniso": fa,
+            }
+
+        bench_lk = {}
+        for bkey, ptab in [("SSC_r0_0p88", pi_tab_ssc), ("Cluster_r0_7p42", pi_tab_clu)]:
+            pi_sn = np.column_stack([np.interp(zs_s, z_tab_lk, ptab[:, k]) for k in range(len(b_q))])
+            d2_iso_fix = 2.0 * (nll_rice_3d(r_amp, em2, pi_sn, s1i, s2i, fi, single=single) - nll0i)
+            d2_iso_prf = 2.0 * (nll_rice_3d_prof(r_amp, em2, pi_sn, init_i, single=single) - nll0i)
+            # Exact celestial-tangent-plane global uniform B0 (anisotropic eq, eu; min over 1000 sky axes & both signs +-1)
+            pi_sky = np.zeros_like(nperp)
+            for i in range(len(sub)):
+                pi_sky[i] = np.interp(np.sqrt(1.5) * nperp[i], b_q_sorted, pi_sn[i, order_b])
+            best_sky_fix, best_sky_prf = 1e18, 1e18
+            for sgn in (+1.0, -1.0):
+                dq = q[:, None] - sgn * pi_sky * c2chi
+                du = u[:, None] - sgn * pi_sky * s2chi
+                if single:
+                    vq, vu = (eq**2 + s1a**2)[:, None], (eu**2 + s1a**2)[:, None]
+                    nll_s = -np.sum(-np.log(2.0 * np.pi) - 0.5 * (np.log(vq) + np.log(vu)) - 0.5 * (dq**2 / vq + du**2 / vu), axis=0)
+                    ib = int(np.argmin(nll_s))
+                    best_sky_fix = min(best_sky_fix, float(nll_s[ib]))
+                    _, npf = fit_null_aniso_single(dq[:, ib], du[:, ib], eq, eu)
+                    best_sky_prf = min(best_sky_prf, npf)
+                else:
+                    vq1, vu1 = (eq**2 + s1a**2)[:, None], (eu**2 + s1a**2)[:, None]
+                    vq2, vu2 = (eq**2 + s2a**2)[:, None], (eu**2 + s2a**2)[:, None]
+                    lp1 = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq1) + np.log(vu1)) - 0.5 * (dq**2 / vq1 + du**2 / vu1)
+                    lp2 = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq2) + np.log(vu2)) - 0.5 * (dq**2 / vq2 + du**2 / vu2)
+                    nll_s = -np.sum(np.logaddexp(math.log(1.0 - fa) + lp1, math.log(fa) + lp2), axis=0)
+                    ib = int(np.argmin(nll_s))
+                    best_sky_fix = min(best_sky_fix, float(nll_s[ib]))
+                    _, _, _, npf = fit_null_aniso_mix(dq[:, ib], du[:, ib], eq, eu)
+                    best_sky_prf = min(best_sky_prf, npf)
+            bench_lk[bkey] = {
+                "d2lnL_3Diso_fixed_nuis": float(d2_iso_fix),
+                "d2lnL_3Diso_profiled_nuis": float(d2_iso_prf),
+                "d2lnL_uniform_B0_sky_fixed_nuis": float(2.0 * (best_sky_fix - nll0a)),
+                "d2lnL_uniform_B0_sky_profiled_nuis": float(2.0 * (best_sky_prf - nll0a)),
+            }
+        stokes_subsets[skey] = {"N": len(sub), "null_dust": null_info, "benchmarks": bench_lk}
+
+    # Exact 16-angle anisotropic (eq, eu) cross-check on all 103 SNe (corr) at ma_peak
+    q_c = np.array([x["q_corr"] / 100.0 for x in pol_cat])
+    u_c = np.array([x["u_corr"] / 100.0 for x in pol_cat])
+    eq_c = np.array([x["eq_corr"] / 100.0 for x in pol_cat])
+    eu_c = np.array([x["eu_corr"] / 100.0 for x in pol_cat])
+    zs_all = np.array([x["z"] for x in pol_cat])
+    s1a_c, s2a_c, fa_c, nll0a_c = fit_null_aniso_mix(q_c, u_c, eq_c, eu_c)
+    psi2_16 = np.linspace(0.0, 2.0 * np.pi, 16, endpoint=False)
+    c2p16, s2p16 = np.cos(psi2_16), np.sin(psi2_16)
+    aniso_chk = {}
+    for bkey, ptab in [("SSC_r0_0p88", pi_tab_ssc), ("Cluster_r0_7p42", pi_tab_clu)]:
+        pi_sn = np.column_stack([np.interp(zs_all, z_tab_lk, ptab[:, k]) for k in range(len(b_q))])
+        vq1, vu1 = (eq_c**2 + s1a_c**2)[:, None, None], (eu_c**2 + s1a_c**2)[:, None, None]
+        vq2, vu2 = (eq_c**2 + s2a_c**2)[:, None, None], (eu_c**2 + s2a_c**2)[:, None, None]
+        dq = q_c[:, None, None] - pi_sn[:, :, None] * c2p16[None, None, :]
+        du = u_c[:, None, None] - pi_sn[:, :, None] * s2p16[None, None, :]
+        lp1a = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq1) + np.log(vu1)) - 0.5 * (dq**2 / vq1 + du**2 / vu1)
+        lp2a = -np.log(2.0 * np.pi) - 0.5 * (np.log(vq2) + np.log(vu2)) - 0.5 * (dq**2 / vq2 + du**2 / vu2)
+        lma = np.logaddexp(math.log(1.0 - fa_c) + lp1a, math.log(fa_c) + lp2a) + log_wq[None, :, None] - math.log(len(psi2_16))
+        aniso_chk[bkey] = float(2.0 * (-np.sum(logsumexp(lma, axis=(1, 2))) - nll0a_c))
+    stokes_subsets["anisotropic_16angle_crosscheck_103_corr"] = aniso_chk
+
+    # 6. Cutoff-free 103-SN direct 95% C.L. limits g_95(z_*) and dR_95(z_*) across z_* in [0.005, 0.065]
+    z_stars_95 = z_stars[:-1]  # [0.005, ..., 0.065]
+    ma_stars_95 = ma_stars[:-1]
+    g_ref = 1e-13
+    P_unit = np.zeros((len(z_tab_lk), len(z_stars_95)))
+    for iz, zv in enumerate(z_tab_lk):
+        ps = np.zeros_like(ma_stars_95)
+        for om in om_B_scan:
+            ps += P_ag_evolving_multidomain(float(zv), np.full_like(ma_stars_95, g_ref), ma_stars_95,
+                                            omega0_eV=float(om), B0_G=1e-9, ne0_cm3=N_E_VOID_CM3,
+                                            s_Mpc=1e5, n_sub_total=160)
+        P_unit[iz] = ps / len(om_B_scan)
+
+    r_c = np.hypot(q_c, u_c); em2_c = 0.5 * (eq_c**2 + eu_c**2)
+    s1c, s2c, fc, nll0c = fit_null_iso_mix(r_c, em2_c)
+    init_c = [s1c, s2c - s1c, math.log(fc / (1.0 - fc))]
+    q_r = np.array([x["q_raw"] / 100.0 for x in pol_cat])
+    u_r = np.array([x["u_raw"] / 100.0 for x in pol_cat])
+    eq_r = np.array([x["eq_raw"] / 100.0 for x in pol_cat])
+    eu_r = np.array([x["eu_raw"] / 100.0 for x in pol_cat])
+    r_r = np.hypot(q_r, u_r); em2_r = 0.5 * (eq_r**2 + eu_r**2)
+    s1r, s2r, fr, nll0r = fit_null_iso_mix(r_r, em2_r)
+
+    def solve_A_lim(p_sn_u, r_a, em2_a, s1, s2, f, nll0, thr_d2=2.70554, prof=False):
+        init_p = [s1, s2 - s1, math.log(f / (1.0 - f))]
+        def d2(A):
+            dR_m = (A * p_sn_u[:, None]) * (b_q[None, :]**2)
+            pi_m = dR_m / (1.0 + dR_m)
+            val = nll_rice_3d_prof(r_a, em2_a, pi_m, init_p, single=False) if prof else nll_rice_3d(r_a, em2_a, pi_m, s1, s2, f, single=False)
+            return 2.0 * (val - nll0)
+        lo, hi = 0.0, 1.0
+        while d2(hi) < thr_d2 and hi < 1e6:
+            hi *= 2.0
+        for _ in range(18):
+            mid = 0.5 * (lo + hi)
+            if d2(mid) < thr_d2:
+                lo = mid
+            else:
+                hi = mid
+        return float(hi)
+
+    limits_95 = []
+    for is_, zs in enumerate(z_stars_95):
+        p_sn_u = np.interp(zs_all, z_tab_lk, P_unit[:, is_])
+        z_ref = max(float(zs) + 0.025, 0.05)
+        p_ref_u = float(np.mean([
+            P_ag_evolving_multidomain(z_ref, g_ref, float(ma_stars_95[is_]), omega0_eV=float(om),
+                                      B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=160)
+            for om in om_B_scan
+        ]))
+        Ac = solve_A_lim(p_sn_u, r_c, em2_c, s1c, s2c, fc, nll0c, thr_d2=2.70554, prof=False)
+        Ac_p = solve_A_lim(p_sn_u, r_c, em2_c, s1c, s2c, fc, nll0c, thr_d2=2.70554, prof=True)
+        Ar = solve_A_lim(p_sn_u, r_r, em2_r, s1r, s2r, fr, nll0r, thr_d2=2.70554, prof=False)
+        Ac_2s = solve_A_lim(p_sn_u, r_c, em2_c, s1c, s2c, fc, nll0c, thr_d2=3.84146, prof=True) if abs(zs - 0.0247) < 1e-3 else None
+        g95_088 = g_ref * math.sqrt(Ac / (0.88 - 0.5))
+        g95_088_p = g_ref * math.sqrt(Ac_p / (0.88 - 0.5))
+        g95_742 = g_ref * math.sqrt(Ac / (7.420800943112463 - 0.5))
+        g95_742_p = g_ref * math.sqrt(Ac_p / (7.420800943112463 - 0.5))
+        # Exact non-linear check at g95_088_p
+        p_ref_ex = float(np.mean([
+            P_ag_evolving_multidomain(z_ref, g95_088_p, float(ma_stars_95[is_]), omega0_eV=float(om),
+                                      B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=160)
+            for om in om_B_scan
+        ]))
+        row_95 = {
+            "z_star": float(zs), "m_a_eV": float(ma_stars_95[is_]), "z_ref": float(z_ref),
+            "dR95_corr_pct": float(100.0 * Ac * p_ref_u),
+            "dR95_corr_prof_pct": float(100.0 * Ac_p * p_ref_u),
+            "dR95_raw_pct": float(100.0 * Ar * p_ref_u),
+            "dR95_exact_nonlin_prof_pct": float(100.0 * p_ref_ex * (0.88 - 0.5)),
+            "g95_r0_0p88_corr": float(g95_088),
+            "g95_r0_0p88_prof": float(g95_088_p),
+            "g95_r0_7p42_corr": float(g95_742),
+            "g95_r0_7p42_prof": float(g95_742_p),
+        }
+        if Ac_2s is not None:
+            row_95["dR95_twosided_3p84_prof_pct"] = float(100.0 * Ac_2s * p_ref_u)
+        limits_95.append(row_95)
+
+    # 7. Void sightline density-dispersion stress test (N_MC = 1000, exact vectorized ne0_cm3)
+    rng = np.random.default_rng(2026)
+    N_MC = 1000
+    cos_mc = rng.uniform(0.0, 1.0, N_MC)
+    b_mc = np.sqrt(1.5 * (1.0 - cos_mc**2))
+    z_norm = rng.standard_normal(N_MC)
+    density_disp = {}
+    for bkey, g_v, r0_v in [("SSC_r0_0p88", 3.6e-12, 0.88), ("Cluster_r0_7p42", 6.3e-13, 7.420800943112463)]:
+        drows = []
+        for sig_dex in [0.0, 0.02, 0.05, 0.10, 0.20]:
+            ne_mc = N_E_VOID_CM3 * (10.0**(sig_dex * z_norm))
+            P_mc = np.zeros(N_MC)
+            for om in om_B5:
+                P_mc += P_ag_evolving_multidomain(0.05, g_v * b_mc, np.full(N_MC, ma_peak),
+                                                  omega0_eV=float(om), B0_G=1e-9, ne0_cm3=ne_mc,
+                                                  s_Mpc=1e5, n_sub_total=160)
+            P_mc /= len(om_B5)
+            R_fix = 1.0 + P_mc * (r0_v - 0.5)
+            Pi_fix = np.abs(P_mc * (r0_v - 0.5)) / R_fix
+            dm_fix = -2.5 * np.log10(R_fix)
+            r0_sc = 0.5 + 0.20 / max(float(np.mean(P_mc)), 1e-12)
+            R_sc = 1.0 + P_mc * (r0_sc - 0.5)
+            Pi_sc = np.abs(P_mc * (r0_sc - 0.5)) / R_sc
+            dm_sc = -2.5 * np.log10(R_sc)
+            f2_sc = float(np.mean(Pi_sc <= 0.02))
+            drows.append({
+                "sigma_log10_ne_dex": sig_dex,
+                "fixed_r0_mean_R": float(np.mean(R_fix)),
+                "fixed_r0_sigma_dm_mag": float(np.std(dm_fix)),
+                "fixed_r0_mean_Pi_pct": float(100.0 * np.mean(Pi_fix)),
+                "scaled_R1p20_r0_req": float(r0_sc),
+                "scaled_R1p20_sigma_dm_mag": float(np.std(dm_sc)),
+                "scaled_R1p20_mean_Pi_pct": float(100.0 * np.mean(Pi_sc)),
+                "scaled_R1p20_frac_Pi_le_2pct": f2_sc,
+                "scaled_R1p20_log10_P18_le_2pct": float(18.0 * math.log10(max(f2_sc, 1e-4))),
+            })
+        density_disp[bkey] = drows
+
+    # 8. Photon-only QSO / galaxy optical linear polarization check (r0 = 0, ma = 4.872e-15 eV)
+    qso_rows = []
+    for g_q in [3.6e-12, 6.3e-13]:
+        for zq in [0.05, 0.10, 0.20, 0.50]:
+            nsub_q = max(240, int(zq * 2400))
+            pq = float(np.mean([
+                P_ag_evolving_multidomain(zq, g_q, ma_peak, omega0_eV=float(om), B0_G=1e-9,
+                                          ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=nsub_q)
+                for om in om_B5
+            ]))
+            pq3 = np.zeros_like(b_q)
+            for om in om_B5:
+                pq3 += P_ag_evolving_multidomain(zq, g_q * b_q, np.full_like(b_q, ma_peak),
+                                                 omega0_eV=float(om), B0_G=1e-9, ne0_cm3=N_E_VOID_CM3,
+                                                 s_Mpc=1e5, n_sub_total=max(200, int(zq * 1600)))
+            pq3 /= len(om_B5)
+            pi3 = pq3 / (2.0 - pq3)
+            qso_rows.append({
+                "g_GeVinv": g_q, "z": zq,
+                "P_B_fixed_Bperp": pq,
+                "Pi_QSO_fixed_Bperp_pct": float(100.0 * pq / (2.0 - pq)),
+                "Pi_QSO_3Diso_med_pct": float(100.0 * _weighted_quantile(pi3, w_q, [0.50])[0]),
+                "Pi_QSO_3Diso_frac_le_2pct": float(_prob_le_threshold_smooth(pi3, t_q, w_q, 0.02)),
+                "dm_QSO_dimming_mag": float(-2.5 * math.log10(1.0 - 0.5 * pq)),
+            })
+
+    # 9. Zero-parametric non-parametric redshift-trend tests (Spearman, Mann-Whitney, bootstrap)
+    rng_np = np.random.default_rng(2026)
+    nonparam = {}
+    for skey, sub, col in [
+        ("all_103_corr", pol_cat, "p_corr"),
+        ("all_103_raw", pol_cat, "p_raw"),
+        ("chu22_68_corr", [x for x in pol_cat if x["sample"] == "Chu22_IPOL"], "p_corr"),
+    ]:
+        zs_n = np.array([x["z"] for x in sub])
+        ps_n = np.array([x[col] for x in sub])
+        rho_s, p_sp = spearmanr(zs_n, ps_n)
+        lo_n, hi_n = ps_n[zs_n < 0.015], ps_n[zs_n >= 0.040]
+        boot_d = np.array([
+            np.median(rng_np.choice(hi_n, len(hi_n), replace=True))
+            - np.median(rng_np.choice(lo_n, len(lo_n), replace=True))
+            for _ in range(10000)
+        ])
+        _, p_mwu = mannwhitneyu(hi_n, lo_n, alternative="greater")
+        nonparam[skey] = {
+            "N": len(sub),
+            "spearman_rho": float(rho_s),
+            "spearman_p": float(p_sp),
+            "med_diff_ge0p04_minus_lt0p015_pct": float(np.median(hi_n) - np.median(lo_n)),
+            "boot_95pct_upper_diff_pct": float(np.percentile(boot_d, 95)),
+            "mannwhitney_hi_gt_lo_p": float(p_mwu),
+        }
+
+    # 10. Zero-parametric empirical low-z (z < 0.015, N=31) foreground vector-sum convolution test
+    lowz_sub = [x for x in pol_cat if x["z"] < 0.015]
+    r_emp_c = np.hypot([x["q_corr"] for x in lowz_sub], [x["u_corr"] for x in lowz_sub]) / 100.0
+    r_emp_r = np.hypot([x["q_raw"] for x in lowz_sub], [x["u_raw"] for x in lowz_sub]) / 100.0
+    r_hi_c = np.hypot([x["q_corr"] for x in sub18], [x["u_corr"] for x in sub18]) / 100.0
+    r_hi_r = np.hypot([x["q_raw"] for x in sub18], [x["u_raw"] for x in sub18]) / 100.0
+    zs18 = np.array([x["z"] for x in sub18])
+    emp_conv = {}
+    n_draw_ec = 5000
+    for bkey, ptab in [("SSC_r0_0p88", pi_tab_ssc), ("Cluster_r0_7p42", pi_tab_clu)]:
+        pi_18_g = np.column_stack([np.interp(zs18, z_tab_lk, ptab[:, k]) for k in range(len(b_q))])
+        ec_b = {}
+        for mode_k, r_emp, r_obs in [("corr", r_emp_c, r_hi_c), ("raw", r_emp_r, r_hi_r)]:
+            idx_b = rng_np.choice(len(b_q), size=(len(sub18), n_draw_ec), p=w_q)
+            pi_alp = pi_18_g[np.arange(len(sub18))[:, None], idx_b]
+            r_dust = rng_np.choice(r_emp, size=(len(sub18), n_draw_ec))
+            dphi = rng_np.uniform(0.0, 2.0 * np.pi, size=(len(sub18), n_draw_ec))
+            p_vec = np.sqrt(pi_alp**2 + r_dust**2 + 2.0 * pi_alp * r_dust * np.cos(dphi))
+            max_o = float(np.max(r_obs))
+            lp_2 = float(np.sum(np.log10(np.maximum(np.mean(p_vec <= 0.02, axis=1), 1.0 / n_draw_ec))))
+            lp_m = float(np.sum(np.log10(np.maximum(np.mean(p_vec <= max_o, axis=1), 1.0 / n_draw_ec))))
+            ks_st, ks_pv = ks_2samp(r_obs, p_vec.ravel())
+            ec_b[mode_k] = {
+                "pred_convolved_med_pct": float(100.0 * np.median(p_vec)),
+                "obs_18_med_pct": float(100.0 * np.median(r_obs)),
+                "obs_18_max_pct": float(100.0 * max_o),
+                "log10_P_all18_le_2pct": lp_2,
+                "log10_P_all18_le_obsmax": lp_m,
+                "ks_stat": float(ks_st),
+                "ks_p": float(ks_pv),
+            }
+        emp_conv[bkey] = ec_b
+
+    # 11. Exact 2D Stokes (q,u) MC Rice likelihood for L3 resonant sheets & filaments on 18 SNe z>=0.040
+    om_B5_l3 = np.linspace(2.50, 3.10, 5)
+    wp_fil50_l3 = float(omega_p_ev(1e-5))
+    l3_stokes_rows = []
+    q18_c = np.array([x["q_corr"] / 100.0 for x in sub18]); u18_c = np.array([x["u_corr"] / 100.0 for x in sub18])
+    eq18_c = np.array([x["eq_corr"] / 100.0 for x in sub18]); eu18_c = np.array([x["eu_corr"] / 100.0 for x in sub18])
+    r18_c = np.hypot(q18_c, u18_c); em2_18c = 0.5 * (eq18_c**2 + eu18_c**2)
+    q18_r = np.array([x["q_raw"] / 100.0 for x in sub18]); u18_r = np.array([x["u_raw"] / 100.0 for x in sub18])
+    eq18_r = np.array([x["eq_raw"] / 100.0 for x in sub18]); eu18_r = np.array([x["eu_raw"] / 100.0 for x in sub18])
+    r18_r = np.hypot(q18_r, u18_r); em2_18r = 0.5 * (eq18_r**2 + eu18_r**2)
+
+    def _l3_rice_d2(r18, em2_18, s1_d, s2_d, f_d, pi_samples):
+        v1 = (em2_18 + s1_d**2)[:, None]; v2 = (em2_18 + s2_d**2)[:, None]
+        nll0_l = float(-np.sum(np.logaddexp(math.log(1.0 - f_d) - np.log(2.0 * np.pi * v1[:, 0]) - 0.5 * r18**2 / v1[:, 0],
+                                            math.log(f_d) - np.log(2.0 * np.pi * v2[:, 0]) - 0.5 * r18**2 / v2[:, 0])))
+        pi_s = pi_samples[None, :]
+        lp1 = -np.log(2.0 * np.pi * v1) - (r18[:, None] - pi_s)**2 / (2.0 * v1) + np.log(np.maximum(i0e(r18[:, None] * pi_s / v1), 1e-300))
+        lp2 = -np.log(2.0 * np.pi * v2) - (r18[:, None] - pi_s)**2 / (2.0 * v2) + np.log(np.maximum(i0e(r18[:, None] * pi_s / v2), 1e-300))
+        lm = np.logaddexp(math.log(1.0 - f_d) + lp1, math.log(f_d) + lp2)
+        nll_l = float(-np.sum(logsumexp(lm, axis=1) - math.log(pi_s.shape[1])))
+        return float(2.0 * (nll_l - nll0_l))
+
+    for lbl_l, g_l, ma_l, B_l, ne_l, ff_l, s_l, r0_l, ev_l, nsub_l in [
+        ("Evolving sheet 10nG, g=3.6e-12, s=20 Mpc, z=0.05", 3.6e-12, 6.671e-15, 1e-8, N_E_SHEET_CM3, 0.40, 20.0, 0.85, True, 16),
+        ("Evolving sheet 10nG, g=6.3e-13, s=110 Mpc, z=0.05", 6.3e-13, 6.790e-15, 1e-8, N_E_SHEET_CM3, 0.40, 110.0, 1.20, True, 64),
+        ("Collapsed const-ne filament 50nG, g=3.6e-12, s=6.3 Mpc, z=0.05", 3.6e-12, wp_fil50_l3, 5e-8, 1e-5, 0.05, 6.28, 0.85, False, 1),
+        ("Collapsed const-ne filament 50nG, g=6.3e-13, s=36 Mpc, z=0.05", 6.3e-13, wp_fil50_l3, 5e-8, 1e-5, 0.05, 36.0, 1.20, False, 1),
+        ("Evolving filament 50nG, g=3.6e-12, s=1.0 Mpc, z=0.05", 3.6e-12, 1.240e-13, 5e-8, 1e-5, 0.05, 1.0, 3.10, True, 4),
+    ]:
+        bb_l = propagate_broadband_mc(0.05, g_l, ma_l, om_B5_l3, B0_G=B_l, s_Mpc=s_l, n_e0_cm3=ne_l,
+                                      f_fill=ff_l, n_mc=400, seed=99, r0_init=r0_l,
+                                      evolve_density=ev_l, n_sub=nsub_l, return_samples=True)
+        pi_sam = bb_l["Pi_band_samples"]
+        l3_stokes_rows.append({
+            "label": lbl_l,
+            "Pi_band_mean_pct": float(100.0 * bb_l["Pi_band_mean"]),
+            "frac_zero": float(bb_l["frac_zero"]),
+            "d2lnL_18_corr": _l3_rice_d2(r18_c, em2_18c, s1c, s2c, fc, pi_sam),
+            "d2lnL_18_raw": _l3_rice_d2(r18_r, em2_18r, s1r, s2r, fr, pi_sam),
+        })
+
+    # 12. Optical B-band (4000-4800 A) Faraday-rotation bandwidth depolarization check
+    dlam2_B = (0.48e-6)**2 - (0.40e-6)**2
+    faraday_chk = {
+        "delta_lambda2_m2": float(dlam2_B),
+        "dchi_rad_at_RM_30": float(30.0 * dlam2_B),
+        "dchi_rad_at_RM_1000": float(1000.0 * dlam2_B),
+        "RM_required_for_0p1rad": float(0.1 / dlam2_B),
+    }
+
+    # 13. Quantitative Polarimetry <-> DESI DR2 + Pantheon+ Redshift-Shape Handoff Certificate
+    # across z_* in [0.005, 0.100] (proving zero exclusion gap across the z_* = 0.055 boundary)
+    handoff_rows = []
+    if cosmo is not None:
+        if chi2_ae is None:
+            chi2_ae = cosmo.fit_alpha_eps()["chi2"]
+        z_stars_ho = np.array([0.005, 0.010, 0.020, 0.0247, 0.035, 0.050, 0.055, 0.060, 0.070, 0.085, 0.100])
+        ma_ho = wp0 * (1.0 + z_stars_ho)**1.5
+        # Vectorized rest-B and rest-V over all 11 masses simultaneously for each of the 30 Pantheon+ bins
+        PB_ho = np.zeros((len(cosmo.zHD), len(z_stars_ho)))
+        PV_ho = np.zeros((len(cosmo.zHD), len(z_stars_ho)))
+        for iz, zv in enumerate(cosmo.zHD):
+            zf = float(zv)
+            ns_h = max(300, min(1400, int(zf * 4000)))
+            PB_ho[iz] = P_ag_evolving_multidomain(zf, 3.6e-12, ma_ho, omega0_eV=2.82 / (1.0 + zf),
+                                                  B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=ns_h)
+            PV_ho[iz] = P_ag_evolving_multidomain(zf, 3.6e-12, ma_ho, omega0_eV=2.25 / (1.0 + zf),
+                                                  B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=ns_h)
+        # Vectorized 103-SN polarimetry table over (z_tab_lk, 11 masses x 64 orientations)
+        MA_h, B_h = np.meshgrid(ma_ho, b_q, indexing="ij")
+        ma_hfl, g_hfl = MA_h.ravel(), 3.6e-12 * B_h.ravel()
+        P_ho_pol = np.zeros((len(z_tab_lk), len(z_stars_ho), len(b_q)))
+        for iz, zv in enumerate(z_tab_lk):
+            ps_h = np.zeros_like(ma_hfl)
+            for om in om_B_scan:
+                ps_h += P_ag_evolving_multidomain(float(zv), g_hfl, ma_hfl, omega0_eV=float(om),
+                                                  B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=160)
+            P_ho_pol[iz] = (ps_h / len(om_B_scan)).reshape(len(z_stars_ho), len(b_q))
+        m_lowhf = (cosmo.zHD > 0.023) & (cosmo.zHD < 0.055)
+        for ih, zs_h in enumerate(z_stars_ho):
+            z_ref_h = max(float(zs_h) + 0.025, 0.05)
+            ns_r = max(400, int(z_ref_h * 4000))
+            pB_r = P_ag_evolving_multidomain(z_ref_h, 3.6e-12, float(ma_ho[ih]), omega0_eV=2.82 / (1.0 + z_ref_h),
+                                             B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=ns_r)
+            pV_r = P_ag_evolving_multidomain(z_ref_h, 3.6e-12, float(ma_ho[ih]), omega0_eV=2.25 / (1.0 + z_ref_h),
+                                             B0_G=1e-9, ne0_cm3=N_E_VOID_CM3, s_Mpc=1e5, n_sub_total=ns_r)
+            r0_h = 0.5 + 0.20 / max(pB_r, 1e-6)
+            RB_sn = 1.0 + PB_ho[:, ih] * (r0_h - 0.5)
+            RV_sn = 1.0 + PV_ho[:, ih] * (r0_h - 0.5)
+            db_h = -2.5 * np.log10(RB_sn); dv_h = -2.5 * np.log10(RV_sn)
+            c2_raw_h, _ = cosmo.chi2_with_eta_fn(lambda z: 1.0 / np.sqrt(RB_sn), use_priors=True)
+            c2_salt_h, _ = cosmo.chi2_with_eta_fn(lambda z: 10.0**((db_h - 3.1 * (db_h - dv_h)) / 5.0), use_priors=True)
+            P_sn_h = np.column_stack([np.interp(zs_all, z_tab_lk, P_ho_pol[:, ih, k]) for k in range(len(b_q))])
+            dR_h = P_sn_h * (r0_h - 0.5)
+            pi_h = np.abs(dR_h) / (1.0 + dR_h)
+            d2_pol_h = float(2.0 * (nll_rice_3d(r_c, em2_c, pi_h, s1c, s2c, fc, single=False) - nll0c))
+            dc_r = float(-2.5 * math.log10(1.0 + pB_r * (r0_h - 0.5)) + 2.5 * math.log10(1.0 + pV_r * (r0_h - 0.5)))
+            handoff_rows.append({
+                "z_star": float(zs_h), "m_a_eV": float(ma_ho[ih]),
+                "N_post": int(sum(1 for x in pol_cat if x["z"] > float(zs_h) + 0.005)),
+                "r0_for_RB_1p20": float(r0_h),
+                "mean_RB_SH0ES_0p023_0p055": float(np.mean(RB_sn[m_lowhf])),
+                "dc_BV_at_zref": dc_r,
+                "d2lnL_pol_103_corr": d2_pol_h,
+                "dchi2_DESI_Pantheon_raw": float(c2_raw_h - chi2_ae),
+                "dchi2_DESI_Pantheon_salt2": float(c2_salt_h - chi2_ae),
+            })
+
+    return {
+        "catalog_bins": bin_stats,
+        "benchmarks": bench_out,
+        "zstar_scan": zstar_scan,
+        "multidomain_fixed_RB_1p20": multidom_rows,
+        "stokes_2d_full_sample_likelihood": stokes_subsets,
+        "stokes_95cl_limits_vs_zstar": limits_95,
+        "void_density_dispersion_mc": density_disp,
+        "qso_photon_only_polarization": qso_rows,
+        "nonparametric_redshift_trend": nonparam,
+        "empirical_lowz_foreground_convolution": emp_conv,
+        "l3_resonant_stokes_2d_likelihood": l3_stokes_rows,
+        "faraday_bandwidth_depolarization_check": faraday_chk,
+        "zstar_pol_shape_handoff": handoff_rows,
+    }
 
 
 def compute_pantheon_catalog_stats(fit_ae):
@@ -1584,7 +2520,7 @@ def main():
     firas = load_firas()
     recomb_data = solve_recombination_xe()
 
-    print(f"[1/5] Fitting DESI DR2 + Pantheon+ ({cosmo.mode})...")
+    print(f"[1/6] Fitting DESI DR2 + Pantheon+ ({cosmo.mode})...")
     fit_lcdm = cosmo.fit_alpha_eps(fix_alpha=1.0, fix_eps=0.0)
     fit_alpha = cosmo.fit_alpha_eps(fix_eps=0.0)
     fit_eps = cosmo.fit_alpha_eps(fix_alpha=1.0)
@@ -1594,22 +2530,30 @@ def main():
     print(f"      LCDM: chi2={fit_lcdm['chi2']:.2f} | +alpha: {fit_alpha['chi2']:.2f} (a={fit_alpha['params'][4]:.4f}+/-{fit_alpha['se'][4]:.4f}) | "
           f"+alpha+eps: {fit_ae['chi2']:.2f} (a={fit_ae['params'][4]:.4f}+/-{fit_ae['se'][4]:.4f}, e={fit_ae['params'][5]:.4f}+/-{fit_ae['se'][5]:.4f})")
 
-    print("[2/5] Computing Case I / Case II production limits & SN Ia energy budget...")
+    print("[2/6] Computing Case I / Case II production limits & SN Ia energy budget...")
     prod = compute_production_table()
 
-    print("[3/5] Scanning (m_a, g_{a gamma}) with exact evolving-density optimal s and 43-channel COBE/FIRAS...")
+    print("[3/6] Scanning (m_a, g_{a gamma}) with exact evolving-density optimal s and 43-channel COBE/FIRAS...")
     scan = scan_parameter_space(firas, recomb_data)
     for k, v in scan["closure_certificates"].items():
         print(f"      {k:38s}: min_all={v['min_ratio_all']:6.3f} (m_a={v['ma_at_min_all']:.2e}, s={v['s_opt_at_min_Mpc']:5.1f}), "
               f"off_lo={v['min_ratio_offres_low']:6.2f}, off_hi={v['min_ratio_offres_high']:6.2f}, maxP@bnd={v['max_P_at_bound']:.4f}")
 
-    print("[4/5] Analyzing all 6 subtle loopholes...")
+    print("[4/6] Analyzing all 6 subtle loopholes...")
     loopholes = analyze_loopholes(cosmo, firas, recomb_data)
     for c in loopholes["L1_IGM_MSW_resonance"]:
         print(f"      L1 {c['label']:40s}: P_B={c['P_LZ_B']:.3e}, r0={c['r0_for_RB_1p20']:.2f}, "
               f"dc={c['delta_c_BV']:+.4f}, dchi2_SN={c['dchi2_vs_alpha_eps']:.1f}, dchi2_FIRAS={c['firas_dchi2']:.2f}")
 
-    print("[5/5] Running numerical convergence suite...")
+    print("[5/6] Running redshift-matched SN Ia polarimetry comparison (103 SNe Ia: Chu+22 + Cikota+19)...")
+    pol_cat = load_sn_pol_catalog()
+    pol_matched = analyze_redshift_matched_polarization(pol_cat, cosmo=cosmo, chi2_ae=fit_ae["chi2"])
+    b_ssc = pol_matched["benchmarks"]["SSC_r0_0p88"]["matched_18_z_ge_0p04"]
+    b_clu = pol_matched["benchmarks"]["Cluster_r0_7p42"]["matched_18_z_ge_0p04"]
+    print(f"      18 SNe z>=0.04 (obs raw<=1.11%, corr<=0.77%): SSC med={b_ssc['pred_fixed_Bperp_med_pct']:.1f}% (log10P={b_ssc['log10_P_3Diso_all_le_2pct']:.1f}), "
+          f"Cluster med={b_clu['pred_fixed_Bperp_med_pct']:.1f}% (log10P={b_clu['log10_P_3Diso_all_le_2pct']:.1f})")
+
+    print("[6/6] Running numerical convergence suite...")
     conv = run_convergence_suite(firas, recomb_data)
 
     # Also store FIRAS null & distortion validation
@@ -1657,6 +2601,7 @@ def main():
         "production": prod,
         "scan": scan,
         "loopholes": loopholes,
+        "polarization_redshift_matched": pol_matched,
         "convergence": conv,
     }
 

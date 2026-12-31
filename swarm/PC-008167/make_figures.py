@@ -20,7 +20,9 @@ from alp_propagation import (
     C_KM_S, E_lcdm, N_E_VOID_CM3, P_ag_cell_integral,
     comoving_distance_mpc, omega_p_ev,
 )
-from constraints_analysis import load_desi_dr2, load_firas, load_pantheon_compressed
+from constraints_analysis import (
+    load_desi_dr2, load_firas, load_pantheon_compressed, load_sn_pol_catalog,
+)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG_DIR = os.path.join(HERE, "figures")
@@ -326,6 +328,115 @@ def fig4_convergence(res):
     plt.close(fig)
 
 
+def fig5_polarization_redshift(res):
+    pol_cat = load_sn_pol_catalog()
+    pm = res["polarization_redshift_matched"]
+    b_ssc = pm["benchmarks"]["SSC_r0_0p88"]
+    b_clu = pm["benchmarks"]["Cluster_r0_7p42"]
+    lim95 = pm["stokes_95cl_limits_vs_zstar"]
+
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 4.6))
+
+    # (a) Observed B-band polarization vs redshift + void-resonance predictions (z* = 0.0247)
+    chu_nonE = [x for x in pol_cat if x["sample"] == "Chu22_IPOL" and x["morph"] != "E"]
+    chu_E = [x for x in pol_cat if x["sample"] == "Chu22_IPOL" and x["morph"] == "E"]
+    cik = [x for x in pol_cat if x["sample"] == "Cikota19_SPEC"]
+
+    ax1.errorbar([x["z"] for x in cik], [x["p_raw"] for x in cik],
+                 yerr=[x["e_raw"] for x in cik], fmt="^", ms=4.0, color="#777777",
+                 alpha=0.75, elinewidth=0.75, label="Cikota+19 archival specpol ($N=35$, med $z=0.010$)")
+    ax1.errorbar([x["z"] for x in chu_nonE], [x["p_corr"] for x in chu_nonE],
+                 yerr=[x["e_corr"] for x in chu_nonE], fmt="o", ms=4.0, color="#1F77B4",
+                 alpha=0.80, elinewidth=0.75, label="Chu+22 IPOL $B$-band, non-E ($N=58$, ISP-corr)")
+    ax1.errorbar([x["z"] for x in chu_E], [x["p_corr"] for x in chu_E],
+                 yerr=[x["e_corr"] for x in chu_E], fmt="s", ms=4.8, color="#0B2D6B",
+                 alpha=0.95, elinewidth=0.85, label="Chu+22 IPOL $B$-band, dust-poor E ($N=10$)")
+
+    zc = np.array(b_ssc["plot_curve"]["z"])
+    ax1.fill_between(zc, b_ssc["plot_curve"]["Pi_3D_p10_pct"], b_ssc["plot_curve"]["Pi_3D_p90_pct"],
+                     color="#D62728", alpha=0.18)
+    ax1.plot(zc, b_ssc["plot_curve"]["Pi_fix_pct"], color="#D62728", lw=1.9,
+             label="Void res. $g=3.6\\times10^{-12},\\,r_0=0.88$ (fixed $B_\\perp$ & 10–90%)")
+    ax1.fill_between(zc, b_clu["plot_curve"]["Pi_3D_p10_pct"], b_clu["plot_curve"]["Pi_3D_p90_pct"],
+                     color="#FF7F0E", alpha=0.18)
+    ax1.plot(zc, b_clu["plot_curve"]["Pi_fix_pct"], color="#FF7F0E", lw=1.9, ls="--",
+             label="Void res. $g=6.3\\times10^{-13},\\,r_0=7.42$ ($^{56}$Ni; 10–90%)")
+    ax1.axvline(0.0247, color="#444444", lw=0.9, ls=":", alpha=0.7)
+    ax1.text(0.0238, 12.6, "$z_*=0.025$\ncrossing", fontsize=7.6, color="#333333", ha="right", va="center")
+    ax1.set_xlim(0.002, 0.076)
+    ax1.set_ylim(-0.4, 28.5)
+    ax1.set_xlabel("Redshift $z$")
+    ax1.set_ylabel(r"Broadband $B$-band linear polarization $p_B$ [%]")
+    ax1.set_title("(a) Redshift-Matched $B$-Band Data ($m_a=4.87\\times10^{-15}$ eV)")
+    ax1.legend(loc="upper left", fontsize=6.5, framealpha=0.94)
+    ax1.grid(True, ls=":", alpha=0.3)
+
+    # (b) Crossing-redshift scan z_* in [0.005, 0.065]
+    sc = [r for r in pm["zstar_scan"] if r["N_post"] > 0]
+    zs = [r["z_star"] for r in sc]
+    med_ssc = [r["SSC_R1p20"]["Pi_fix_med_pct"] for r in sc]
+    med_clu = [r["Cluster_56Ni_r0_7p42"]["Pi_fix_med_pct"] for r in sc]
+    obs_raw = [r["obs_post_raw_max_pct"] for r in sc]
+    obs_cor = [r["obs_post_corr_max_pct"] for r in sc]
+    n_post = [r["N_post"] for r in sc]
+
+    ax2.plot(zs, med_ssc, "o-", color="#D62728", lw=1.9, ms=4.2,
+             label="Pred. median $\\Pi_B$ ($g=3.6\\times10^{-12},\\,R_B=1.20$)")
+    ax2.plot(zs, med_clu, "s--", color="#FF7F0E", lw=1.9, ms=4.2,
+             label="Pred. median $\\Pi_B$ ($g=6.3\\times10^{-13},\\,r_0=7.42$)")
+    ax2.plot(zs, obs_raw, "^-", color="#444444", lw=1.35, ms=4.2,
+             label="Max observed raw $p_B$ ($z > z_*+0.005$)")
+    ax2.plot(zs, obs_cor, "v:", color="#1F77B4", lw=1.35, ms=4.2,
+             label="Max observed ISP-corr $p_B$ ($z > z_*+0.005$)")
+    ax2.axvspan(0.055, 0.070, color="#CCCCCC", alpha=0.32,
+                label="$z_*>0.055$: $N_{\\rm post}\\leq 2$ (shape/colour close)")
+    for zv, mv, np_v in zip(zs[::2], med_ssc[::2], n_post[::2]):
+        if zv < 0.008:
+            ax2.annotate(f"$N={np_v}$", (zv, mv), textcoords="offset points", xytext=(-3, -13),
+                         ha="left", fontsize=6.7, color="#8B0000")
+        elif abs(zv - 0.0247) < 0.002:
+            ax2.annotate(f"$N={np_v}$", (zv, mv), textcoords="offset points", xytext=(6, 4),
+                         ha="left", fontsize=6.7, color="#8B0000")
+        else:
+            ax2.annotate(f"$N={np_v}$", (zv, mv), textcoords="offset points", xytext=(0, 6),
+                         ha="center", fontsize=6.7, color="#8B0000")
+    ax2.set_xlim(0.003, 0.068)
+    ax2.set_ylim(0.0, 26.8)
+    ax2.set_xlabel(r"Void resonance crossing redshift $z_*$")
+    ax2.set_ylabel(r"Post-crossing $B$-band polarization [%]")
+    ax2.set_title(r"(b) Post-Crossing Scan ($z > z_*+0.005$)")
+    ax2.legend(loc="upper right", fontsize=6.6, framealpha=0.94)
+    ax2.grid(True, ls=":", alpha=0.3)
+
+    # (c) Cutoff-free 103-SN 2D Stokes 95% C.L. upper bound on coherent brightening dR_95(z_*)
+    z95 = [r["z_star"] for r in lim95]
+    dR_prf = [r["dR95_corr_prof_pct"] for r in lim95]
+    dR_raw = [r["dR95_raw_pct"] for r in lim95]
+
+    ax3.axhspan(18.0, 22.0, color="#D62728", alpha=0.18, label="Target brightening ($+18$–$22\\%$)")
+    ax3.axhline(20.0, color="#D62728", lw=1.4, ls="--")
+    ax3.semilogy(z95, dR_prf, "o-", color="#0B2D6B", lw=2.0, ms=4.5,
+                 label="95% C.L. cap $\\Delta R_{95}$ (103 SNe, ISP-corr, prof. dust)")
+    ax3.semilogy(z95, dR_raw, "^--", color="#555555", lw=1.5, ms=4.2,
+                 label="95% C.L. cap $\\Delta R_{95}$ (103 SNe, raw unsubtracted)")
+    ax3.axvspan(0.055, 0.070, color="#CCCCCC", alpha=0.32, label="$z_*>0.055$ ($N_{\\rm post}\\leq 2$)")
+    ax3.annotate("$0.25\\%$ at $z_*=0.025$\n($\\sim 80\\times$ below target)",
+                 xy=(0.0247, 0.254), xytext=(0.011, 2.2),
+                 arrowprops=dict(arrowstyle="->", color="#0B2D6B", lw=1.0),
+                 fontsize=7.2, color="#0B2D6B", ha="left")
+    ax3.set_xlim(0.003, 0.068)
+    ax3.set_ylim(0.04, 40.0)
+    ax3.set_xlabel(r"Void resonance crossing redshift $z_*$")
+    ax3.set_ylabel(r"Max coherent $B$-band brightening $\Delta R_{95}$ [%]")
+    ax3.set_title(r"(c) Cutoff-Free 103-SN 2D Stokes 95% C.L. Limit")
+    ax3.legend(loc="lower right", fontsize=6.5, framealpha=0.94)
+    ax3.grid(True, which="both", ls=":", alpha=0.3)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig5_polarization_redshift.png"))
+    plt.close(fig)
+
+
 def main():
     with open(os.path.join(HERE, "results_summary.json")) as f:
         res = json.load(f)
@@ -333,7 +444,8 @@ def main():
     fig2_eta_z_and_data(res)
     fig3_diagnostics(res)
     fig4_convergence(res)
-    print("Generated 4 figures in", FIG_DIR)
+    fig5_polarization_redshift(res)
+    print("Generated 5 figures in", FIG_DIR)
 
 
 if __name__ == "__main__":
