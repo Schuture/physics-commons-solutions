@@ -410,7 +410,7 @@ def obliq_dissipation_factor_nb(th, rheo_mode, beta_q):
       rheo_mode == 0: small-angle sin^2(th) (Peale+1980 / Downey+2023)
       rheo_mode == 1: exact k=1..4 harmonic sum for Q_M(sigma) = Q_0 * (sigma/n)^(-beta_q):
         beta_q = +1.0 -> CTL / Wisdom (2008): (1 - cos th)(3 - cos th)
-        beta_q = +0.19-> GRAIL/LLR power-law (Williams & Boggs 2015)
+        beta_q = +0.19-> LLR power-law (Williams et al. 2001; revised to +0.03+/-0.09 in Williams & Boggs 2015)
         beta_q =  0.0 -> CPL (constant Q): (5 - 4 cos th - cos^4 th) / 4
         beta_q = -1.0 -> Maxwell (1/Q ~ 1/sigma)
     """

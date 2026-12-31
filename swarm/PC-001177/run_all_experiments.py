@@ -5,15 +5,16 @@ Master Reproducible Experiment & Verification Script for PC-001177:
 
 Repro command:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-001177/run_all_experiments.py
+    python3 run_all_experiments.py
 
 Outputs:
-  submission/PC-001177/results/summary.json
-  submission/PC-001177/results/convergence.json
-  submission/PC-001177/figures/fig1_benchmarks_and_precambrian.png
-  submission/PC-001177/figures/fig2_viability_maps_4channels.png
-  submission/PC-001177/figures/fig3_eccentricity_and_rheology_closure.png
-  submission/PC-001177/figures/fig4_remelting_and_golden_histories.png
+  results/summary.json
+  results/convergence.json
+  figures/fig1_benchmarks_and_precambrian.png
+  figures/fig2_viability_maps_4channels.png
+  figures/fig3_eccentricity_and_rheology_closure.png
+  figures/fig4_remelting_and_golden_histories.png
+  figures/fig5_ch3_ch4_joint_closure_scans.png
 """
 import os, sys, json, time
 import numpy as np
@@ -451,8 +452,10 @@ tau0_c3 = np.geomspace(5.0, 250.0, N_GRID)
 tlmo_c3 = np.linspace(10.0, 250.0, N_GRID)
 
 def compute_channel3_grid(tau_arr, tlmo_arr, t_dep_Myr=140.0, k2Q=K2Q_PREC_VIABLE, dt_tol=2.0):
+    """Fixed-schedule Channel 3 map (inclination-only necessary conditions under baseline schedule)."""
     nt, nl = len(tau_arr), len(tlmo_arr)
     if_map = np.zeros((nt, nl))
+    af_map = np.zeros((nt, nl))
     ef_map = np.zeros((nt, nl))
     tcst_map = np.zeros((nt, nl))
     pk_t = np.array([0.25, 0.50, 0.75, 1.00]) * t_dep_Myr
@@ -469,27 +472,197 @@ def compute_channel3_grid(tau_arr, tlmo_arr, t_dep_Myr=140.0, k2Q=K2Q_PREC_VIABL
                          P_E0=P_E0_CAL, I_E0=I_E0_CAL, i0=0.1, a_star=ast, k_th=kth, k2Q=k2Q,
                          rheo_mode=1, beta_q=0.19, pk_t=pk_t, pk_i=pk_i, pk_e=pk_e, dt_tol=dt_tol)
             if_map[it, il] = r[2]
+            af_map[it, il] = r[0]
             ef_map[it, il] = r[1]
             tcst_map[it, il] = r[15]
-    return if_map, ef_map, tcst_map
+    return if_map, af_map, ef_map, tcst_map
+
+def compute_channel3_retuned_grid(tau_arr, tlmo_arr, t_dep_Myr=140.0, k2Q=K2Q_PREC_VIABLE):
+    """Full 5-observable retuned Channel 3 map: for each (tau_0, t_LMO) with fixed 4x4 deg kicks,
+    retune post-t_dep (tau_mid, t2) for a_f=60.27 RE and minimal Precambrian chi^2, self-consistent
+    a* for J2_FF, and de_4 for e_f=0.0549."""
+    nt, nl = len(tau_arr), len(tlmo_arr)
+    if_ret = np.zeros((nt, nl))
+    af_ret = np.zeros((nt, nl))
+    ef_ret = np.zeros((nt, nl))
+    ff_ret = np.zeros((nt, nl), dtype=bool)
+    chi2_ret = np.full((nt, nl), np.nan)
+    tm_row = np.full(nt, np.nan)
+    t2_row = np.full(nt, np.nan)
+    pk_t = np.array([0.25, 0.50, 0.75, 1.00]) * t_dep_Myr
+    pk_i = np.array([4.0, 4.0, 4.0, 4.0])
+    for it, t0v in enumerate(tau_arr):
+        if t0v < 20.0:
+            continue
+        t1_G = t_dep_Myr / 1e3
+        kth_ref = k_th_for_t_lmo(30.0)
+        ast_ref = min(15.6, max(12.5, 13.8 + 0.5 * np.log10(t0v / 10.0)))
+        best = None
+        for tm in [8.0, 12.0, 16.0, 18.0, 20.0, 22.0, 25.0]:
+            def fa0(t2v):
+                return run_traj(1, (float(t0v), t1_G, tm, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                i0=0.1, a_star=ast_ref, k_th=kth_ref, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                                pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, 0.016]), dt_tol=3.5)[0] - A_NOW_RE
+            f1, f2 = fa0(3.1), fa0(4.48)
+            if f1 * f2 <= 0.0:
+                t2v = float(brentq(fa0, 3.1, 4.48, xtol=0.02))
+                r0 = run_traj(1, (float(t0v), t1_G, tm, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                              i0=0.1, a_star=ast_ref, k_th=kth_ref, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                              pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, 0.016]), dt_tol=3.5)
+                c2 = ((r0[17] - 46.45)/1.50)**2 + ((r0[18] - 50.24)/0.96)**2 + ((r0[19] - 53.27)/0.41)**2
+                if best is None or c2 < best[0]:
+                    best = (c2, tm, t2v)
+        tm_opt, t2_opt = (best[1], best[2]) if best else (20.0, 3.95)
+        tm_row[it], t2_row[it] = tm_opt, t2_opt
+        for il, tlv in enumerate(tlmo_arr):
+            if tlv > t_dep_Myr + 15.0:
+                continue
+            kth = k_th_for_t_lmo(tlv)
+            r_pre = run_traj(1, (float(t0v), t1_G, tm_opt, t2_opt, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                             i0=0.1, a_star=ast_ref, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                             pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, 0.016]), dt_tol=3.0)
+            if r_pre[2] < 3.0:
+                if_ret[it, il] = r_pre[2]
+                continue
+            ast = find_astar_self_consistent(LOVE_ARGS, 1, (float(t0v), t1_G, tm_opt, t2_opt, 180.0), kth,
+                                             P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=k2Q)
+            if not np.isfinite(ast):
+                continue
+            de4 = 0.016
+            t2v = t2_opt
+            def fe1(de):
+                return run_traj(1, (float(t0v), t1_G, tm_opt, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                i0=0.1, a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                                pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, de]), dt_tol=3.0)[1] - E_NOW
+            if fe1(0.001) * fe1(0.18) <= 0.0:
+                de4 = float(brentq(fe1, 0.001, 0.18, xtol=5e-4))
+            def fa1(t2x):
+                return run_traj(1, (float(t0v), t1_G, tm_opt, t2x, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                i0=0.1, a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                                pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, de4]), dt_tol=3.0)[0] - A_NOW_RE
+            if fa1(3.1) * fa1(4.49) <= 0.0:
+                t2v = float(brentq(fa1, 3.1, 4.49, xtol=0.01))
+            def fe2(de):
+                return run_traj(1, (float(t0v), t1_G, tm_opt, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                i0=0.1, a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                                pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, de]), dt_tol=3.0)[1] - E_NOW
+            lo_e, hi_e = max(0.0005, de4 * 0.5), min(0.22, de4 * 2.0)
+            if fe2(lo_e) * fe2(hi_e) <= 0.0:
+                de4 = float(brentq(fe2, lo_e, hi_e, xtol=3e-4))
+            r = run_traj(1, (float(t0v), t1_G, tm_opt, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                         i0=0.1, a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19,
+                         pk_t=pk_t, pk_i=pk_i, pk_e=np.array([0.005, 0.005, 0.005, de4]), dt_tol=2.0)
+            if_ret[it, il] = r[2]
+            af_ret[it, il] = r[0]
+            ef_ret[it, il] = r[1]
+            ff_ret[it, il] = (abs(r[6] - J2_FF_OBS) <= J2_FF_SIG) and (abs(r[7] - C22_FF_OBS) <= C22_FF_SIG)
+            chi2_ret[it, il] = ((r[17] - 46.45)/1.50)**2 + ((r[18] - 50.24)/0.96)**2 + ((r[19] - 53.27)/0.41)**2
+    pass5 = (if_ret >= 4.5) & (np.abs(af_ret - A_NOW_RE) <= 0.5) & (np.abs(ef_ret - E_NOW) <= 0.005) & ff_ret
+    pass5_prec = pass5 & (chi2_ret <= 9.0)
+    return if_ret, af_ret, ef_ret, ff_ret, chi2_ret, pass5, pass5_prec, tm_row, t2_row
+
+def _extract_joint_boundary(tau_arr, tlmo_arr, mask, chi2_map=None, tm_row=None, t2_row=None):
+    rows = []
+    for it, t0v in enumerate(tau_arr):
+        ok = np.where(mask[it, :])[0]
+        if len(ok) > 0:
+            entry = {
+                'tau0_s': round(float(t0v), 2),
+                't_lmo_min_Myr': round(float(tlmo_arr[ok[0]]), 1),
+                't_lmo_max_Myr': round(float(tlmo_arr[ok[-1]]), 1),
+                'n_cols': int(len(ok)),
+            }
+            if chi2_map is not None:
+                entry['chi2_prec_min'] = round(float(np.nanmin(chi2_map[it, ok])), 2)
+                entry['chi2_prec_max'] = round(float(np.nanmax(chi2_map[it, ok])), 2)
+            if tm_row is not None and np.isfinite(tm_row[it]):
+                entry['tau_mid_opt_s'] = round(float(tm_row[it]), 1)
+                entry['t2_opt_Gyr'] = round(float(t2_row[it]), 2)
+            rows.append(entry)
+    return rows
 
 c3_results = {}
 for t_dep in [80.0, 140.0, 200.0]:
-    if3, ef3, tcst3 = compute_channel3_grid(tau0_c3, tlmo_c3, t_dep_Myr=t_dep)
+    if3, af3, ef3, tcst3 = compute_channel3_grid(tau0_c3, tlmo_c3, t_dep_Myr=t_dep)
     viable_mask = (if3 >= 4.5)
     ok_rows = np.where(np.any(viable_mask, axis=1))[0]
     tau_min_num = float(tau0_c3[ok_rows[0]]) if len(ok_rows) > 0 else np.nan
     # Analytical Theorem 2 lower bound: t_CST(tau0) <= t_dep (using actual fossil-figure a_CST ~ 34.5 RE)
     tau_min_an = universal_recession_integral(34.5, P_E0_hr=P_E0_CAL) / t_dep
     max_tlmo_num = float(np.max(tlmo_c3[np.any(viable_mask, axis=0)])) if np.any(viable_mask) else np.nan
-    c3_results[int(t_dep)] = {
-        'if_map': if3, 'ef_map': ef3, 'tcst_map': tcst3,
+    jb_inc = _extract_joint_boundary(tau0_c3, tlmo_c3, viable_mask)
+
+    # Full 5-observable retuned closure across the 33x33 grid (fixed 4x4 deg kicks)
+    if3r, af3r, ef3r, ff3r, chi2_3r, pass5, pass5_prec, tm_r, t2_r = compute_channel3_retuned_grid(
+        tau0_c3, tlmo_c3, t_dep_Myr=t_dep
+    )
+    ok_r5 = np.where(np.any(pass5, axis=1))[0]
+    ok_r5p = np.where(np.any(pass5_prec, axis=1))[0]
+    jb_5obs = _extract_joint_boundary(tau0_c3, tlmo_c3, pass5, chi2_3r, tm_r, t2_r)
+    jb_5obs_prec = _extract_joint_boundary(tau0_c3, tlmo_c3, pass5_prec, chi2_3r, tm_r, t2_r)
+
+    c3_entry = {
+        'if_map': if3, 'af_map': af3, 'ef_map': ef3, 'tcst_map': tcst3,
+        'pass5_map': pass5, 'pass5_prec_map': pass5_prec, 'chi2_ret_map': chi2_3r,
+        # Fixed-schedule inclination-only necessary conditions:
         'tau0_min_num_s': round(tau_min_num, 1), 'tau0_min_an_s': round(tau_min_an, 1),
         't_lmo_max_num_Myr': round(max_tlmo_num, 1),
         'viable_frac_pct': round(100.0 * float(np.mean(viable_mask)), 2),
+        'inc_only_passing_af_range_RE': [round(float(af3[viable_mask].min()), 2), round(float(af3[viable_mask].max()), 2)],
+        'inc_only_passing_ef_range': [round(float(ef3[viable_mask].min()), 4), round(float(ef3[viable_mask].max()), 4)],
+        'joint_boundary_inc_only': jb_inc,
+        # Retuned 5-observable closed region (a_f=60.27+-0.5, e_f=0.0549+-0.005, i_f>=4.5, J2/C22 1-sigma):
+        'retuned_5obs_viable_frac_pct': round(100.0 * float(np.mean(pass5)), 2),
+        'retuned_5obs_tau0_min_s': round(float(tau0_c3[ok_r5[0]]), 1) if len(ok_r5) > 0 else None,
+        'retuned_5obs_t_lmo_max_Myr': round(float(np.max(tlmo_c3[np.any(pass5, axis=0)])), 1) if np.any(pass5) else None,
+        'joint_boundary_5obs': jb_5obs,
+        # Retuned 5-observable + Precambrian proxy region (chi2_prec <= 9.0):
+        'retuned_5obs_prec_viable_frac_pct': round(100.0 * float(np.mean(pass5_prec)), 2),
+        'retuned_5obs_prec_tau0_range_s': [round(float(tau0_c3[ok_r5p[0]]), 1), round(float(tau0_c3[ok_r5p[-1]]), 1)] if len(ok_r5p) > 0 else None,
+        'retuned_5obs_prec_t_lmo_max_Myr': round(float(np.max(tlmo_c3[np.any(pass5_prec, axis=0)])), 1) if np.any(pass5_prec) else None,
+        'joint_boundary_5obs_prec': jb_5obs_prec,
     }
-    print(f"  Channel 3 (Planetesimals, t_dep={t_dep:.0f} Myr): tau0_min num={tau_min_num:.1f}s (Thm 2 an={tau_min_an:.1f}s), "
-          f"t_LMO_max={max_tlmo_num:.1f} Myr, viable={100*np.mean(viable_mask):.1f}%")
+    if int(t_dep) == 80:
+        it31 = int(np.argmin(np.abs(tau0_c3 - 31.3)))
+        il62 = int(np.argmin(np.abs(tlmo_c3 - 62.5)))
+        c3_entry['check_extreme_pair_31p3_62p5_if_deg'] = round(float(if3[it31, il62]), 3)
+    c3_results[int(t_dep)] = c3_entry
+    print(f"  Channel 3 (t_dep={t_dep:.0f} Myr): inc-only={c3_entry['viable_frac_pct']:.2f}% (a_f={c3_entry['inc_only_passing_af_range_RE']}, e_f={c3_entry['inc_only_passing_ef_range']}); "
+          f"retuned 5-obs={c3_entry['retuned_5obs_viable_frac_pct']:.2f}% (tau0>={c3_entry['retuned_5obs_tau0_min_s']}s, t_LMO<={c3_entry['retuned_5obs_t_lmo_max_Myr']}Myr); "
+          f"5-obs+Prec(chi2<=9)={c3_entry['retuned_5obs_prec_viable_frac_pct']:.2f}% (tau0 in {c3_entry['retuned_5obs_prec_tau0_range_s']}s)")
+
+# Low-tau_0 edge checks: retuning final kick amplitude di_4 (as in Gold-C) recovers exact 5-obs closure down to inc-only floor
+ch3_low_tau0_retuned_di4 = []
+for t_dep_c, t0v_c, tlv_c in [(80.0, 31.29, 15.0), (80.0, 45.15, 15.0), (140.0, 31.29, 20.0), (200.0, 24.50, 10.0), (200.0, 31.29, 45.0)]:
+    kth_c = k_th_for_t_lmo(tlv_c)
+    t1_c = t_dep_c / 1e3
+    pkt_c = np.array([0.25, 0.50, 0.75, 1.00]) * t_dep_c
+    ast_c = find_astar_self_consistent(LOVE_ARGS, 1, (t0v_c, t1_c, 22.0, 3.95, 180.0), kth_c,
+                                       P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=K2Q_PREC_VIABLE)
+    t2_c, de4_c, di4_c = 3.95, 0.020, 6.0
+    for _ in range(2):
+        de4_c = float(brentq(lambda de: run_traj(1, (t0v_c, t1_c, 22.0, t2_c, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL, i0=0.1,
+                                                 a_star=ast_c, k_th=kth_c, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                                                 pk_t=pkt_c, pk_i=np.array([4., 4., 4., di4_c]), pk_e=np.array([.005, .005, .005, de]))[1] - E_NOW,
+                             0.0005, 0.15, xtol=2e-4))
+        di4_c = float(brentq(lambda di: run_traj(1, (t0v_c, t1_c, 22.0, t2_c, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL, i0=0.1,
+                                                 a_star=ast_c, k_th=kth_c, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                                                 pk_t=pkt_c, pk_i=np.array([4., 4., 4., di]), pk_e=np.array([.005, .005, .005, de4_c]))[2] - I_NOW_DEG,
+                             1.0, 12.0, xtol=1e-2))
+        t2_c = float(brentq(lambda t2x: run_traj(1, (t0v_c, t1_c, 22.0, t2x, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL, i0=0.1,
+                                                 a_star=ast_c, k_th=kth_c, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                                                 pk_t=pkt_c, pk_i=np.array([4., 4., 4., di4_c]), pk_e=np.array([.005, .005, .005, de4_c]))[0] - A_NOW_RE,
+                            3.0, 4.48, xtol=5e-3))
+    rc = run_traj(1, (t0v_c, t1_c, 22.0, t2_c, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL, i0=0.1,
+                  a_star=ast_c, k_th=kth_c, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                  pk_t=pkt_c, pk_i=np.array([4., 4., 4., di4_c]), pk_e=np.array([.005, .005, .005, de4_c]))
+    c2c = ((rc[17] - 46.45)/1.50)**2 + ((rc[18] - 50.24)/0.96)**2 + ((rc[19] - 53.27)/0.41)**2
+    ch3_low_tau0_retuned_di4.append({
+        't_dep_Myr': t_dep_c, 'tau0_s': round(t0v_c, 2), 't_lmo_Myr': tlv_c,
+        'di4_deg': round(di4_c, 2), 'de4': round(de4_c, 4), 't2_Gyr': round(t2_c, 3),
+        'a_f_RE': round(float(rc[0]), 2), 'i_f_deg': round(float(rc[2]), 2), 'e_f': round(float(rc[1]), 4),
+        'chi2_prec': round(float(c2c), 2),
+    })
 
 # ==============================================================================
 # EXPERIMENT 2b: GOLDEN 5-OBSERVABLE JOINT-CLOSURE TRAJECTORIES & CHANNEL 4 MAP
@@ -644,6 +817,214 @@ for name, r in [("Gold-A1 (Ch4 Comb, k2Q=4.5e-4)", r_gold_A),
     print(f"  {name:32s}: a={r[0]:5.2f} (3.2Ga:{r[17]:.1f}, 2.46Ga:{r[18]:.1f}, 1.4Ga:{r[19]:.1f}), "
           f"i={r[2]:4.2f}d, e={r[1]:.4f}, J2={r[6]:.2e}, C22={r[7]:.2e}, LOD={r[5]:.1f}h, IE={r[4]:.1f}d, E_LPT={r[20]:.2e}J")
 
+# --- CHANNEL 4 EXTENDED MULTI-REGIME SCAN ACROSS (tau_0, t_LMO, e_LPT, t_turn) ---
+print("\n=== [4b/6] Channel 4 Multi-Regime Scan Across (tau_0, t_LMO, e_LPT, t_turn) ===")
+kth_100 = k_th_for_t_lmo(100.0)
+
+# 4b.1 Regime II (t_turn < t_LPT): exact no-kick e_LPT thresholds for Escape Hatch B and Escape Hatch A
+ch4_regime2_thresholds = {}
+for lbl_r2, k2q_r2, tm_r2, tt_r2, t2_r2, il_r2 in [
+    ('escape_hatch_B', K2Q_PREC_VIABLE, TAU_MID_CAL, 0.25, t2_gA, ilpt_gA),
+    ('escape_hatch_A', 6.0e-4, 36.0, 0.55, t2_gA2, ilpt_gA2),
+]:
+    ast_r2 = find_astar_self_consistent(LOVE_ARGS, 1, (0.03, tt_r2, tm_r2, t2_r2, 180.0), kth_100,
+                                        P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=k2q_r2)
+    f_nokick_e = lambda el: run_traj(1, (0.03, tt_r2, tm_r2, t2_r2, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                     a_star=ast_r2, k_th=kth_100, k2Q=k2q_r2, rheo_mode=1, beta_q=0.19,
+                                     lpt_i=il_r2, lpt_e=el, dt_tol=2.0)[1]
+    e_amp_001 = f_nokick_e(0.001) / 0.001
+    ch4_regime2_thresholds[lbl_r2] = {
+        'linear_e_gain_Ge': round(float(e_amp_001), 2),
+        'e_LPT_for_ef_0p040': round(float(brentq(lambda el: f_nokick_e(el) - 0.040, 1e-4, 0.06, xtol=1e-4)), 4),
+        'e_LPT_for_ef_0p0549': round(float(brentq(lambda el: f_nokick_e(el) - E_NOW, 1e-4, 0.06, xtol=1e-4)), 4),
+        'e_LPT_for_ef_0p070': round(float(brentq(lambda el: f_nokick_e(el) - 0.070, 1e-4, 0.06, xtol=1e-4)), 4),
+    }
+
+# 4b.2 Regime I (t_turn > t_LPT): exact damping delay dt_damp(e_LPT) for Escape Hatch B and Escape Hatch A
+ch4_regime1_damping = {}
+for lbl_r1, k2q_r1, tm_r1, t2_r1, il_r1 in [
+    ('escape_hatch_B', K2Q_PREC_VIABLE, TAU_MID_CAL, t2_gA, ilpt_gA),
+    ('escape_hatch_A', 6.0e-4, 36.0, t2_gA2, ilpt_gA2),
+]:
+    rows_r1 = []
+    for el in [0.02, 0.05, 0.10, 0.15, 0.30]:
+        f_dt = lambda dt: run_traj(1, (0.10, (t_lpt_ref + dt)/1e3, tm_r1, t2_r1, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                   a_star=a_star_gA, k_th=1.884, k2Q=k2q_r1, rheo_mode=1, beta_q=0.19,
+                                   lpt_i=il_r1, lpt_e=el, dt_tol=2.0)[1]
+        dt_070 = 0.0 if f_dt(0.0) <= 0.070 else float(brentq(lambda dt: f_dt(dt) - 0.070, 0.0, 40.0, xtol=0.05))
+        dt_010 = 0.0 if f_dt(0.0) <= 0.010 else float(brentq(lambda dt: f_dt(dt) - 0.010, 0.0, 40.0, xtol=0.05))
+        rows_r1.append({'e_LPT': el, 'dt_damp_ef0p070_Myr': round(dt_070, 2), 'dt_damp_ef0p010_Myr': round(dt_010, 2)})
+    ch4_regime1_damping[lbl_r1] = rows_r1
+
+# 4b.3 Fine transition check at fixed t_turn=250 Myr (tau_0 in [0.064..0.070], e_LPT=0.05) & vs e_LPT at tau_0=0.03s (231-pt grid)
+tpk_21 = np.linspace(180.0, 680.0, 21)
+dep_11 = np.linspace(0.005, 0.105, 11)
+ch4_fixed250_tau0_edge = []
+for tau0_e in [0.030, 0.050, 0.065, 0.066, 0.067, 0.068, 0.069, 0.070]:
+    ast_e = find_astar_self_consistent(LOVE_ARGS, 1, (tau0_e, 0.25, TAU_MID_CAL, t2_gA, 180.0), kth_100,
+                                       P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=K2Q_PREC_VIABLE)
+    r0_e = run_traj(1, (tau0_e, 0.25, TAU_MID_CAL, t2_gA, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                    a_star=ast_e, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                    lpt_i=ilpt_gA, lpt_e=0.05, dt_tol=2.0)
+    n_ok = 0
+    if r0_e[1] <= 0.072 and r0_e[22] < 0.5:
+        for tpk in tpk_21:
+            for dep in dep_11:
+                r = run_traj(1, (tau0_e, 0.25, TAU_MID_CAL, t2_gA, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                             a_star=ast_e, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                             lpt_i=ilpt_gA, lpt_e=0.05, pk_t=np.array([tpk]), pk_i=np.array([1.0]), pk_e=np.array([dep]), dt_tol=2.0)
+                if (abs(r[1]-E_NOW)<=0.015 and abs(r[2]-I_NOW_DEG)<=1.0 and abs(r[0]-A_NOW_RE)<=2.0 and
+                    abs(r[6]-J2_FF_OBS)<=J2_FF_SIG and abs(r[7]-C22_FF_OBS)<=C22_FF_SIG):
+                    n_ok += 1
+    ch4_fixed250_tau0_edge.append({
+        'tau0_s': tau0_e, 't_lpt_Myr': round(float(r0_e[13]), 1), 'dt_turn_Myr': round(float(250.0 - r0_e[13]), 1),
+        'nokick_ef': round(float(r0_e[1]), 4), 'pass_231_pct': round(100.0 * n_ok / 231.0, 2),
+    })
+
+ast_03_100 = find_astar_self_consistent(LOVE_ARGS, 1, (0.03, 0.25, TAU_MID_CAL, t2_gA, 180.0), kth_100,
+                                        P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=K2Q_PREC_VIABLE)
+ch4_regime2_elpt_sweep = []
+for el_s in [0.001, 0.005, 0.008, 0.010, 0.012, 0.015, 0.020, 0.050]:
+    r0_s = run_traj(1, (0.03, 0.25, TAU_MID_CAL, t2_gA, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                    a_star=ast_03_100, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                    lpt_i=ilpt_gA, lpt_e=el_s, dt_tol=2.0)
+    n_tot = n_post = 0
+    if r0_s[1] <= 0.075 and r0_s[22] < 0.5:
+        for tpk in tpk_21:
+            for dep in dep_11:
+                r = run_traj(1, (0.03, 0.25, TAU_MID_CAL, t2_gA, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                             a_star=ast_03_100, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                             lpt_i=ilpt_gA, lpt_e=el_s, pk_t=np.array([tpk]), pk_i=np.array([1.0]), pk_e=np.array([dep]), dt_tol=2.0)
+                if (abs(r[1]-E_NOW)<=0.015 and abs(r[2]-I_NOW_DEG)<=1.0 and abs(r[0]-A_NOW_RE)<=2.0 and
+                    abs(r[6]-J2_FF_OBS)<=J2_FF_SIG and abs(r[7]-C22_FF_OBS)<=C22_FF_SIG):
+                    n_tot += 1
+                    if tpk >= 250.0:
+                        n_post += 1
+    ch4_regime2_elpt_sweep.append({
+        'e_LPT': el_s, 'nokick_ef': round(float(r0_s[1]), 4),
+        'pass_231_total_pct': round(100.0 * n_tot / 231.0, 2),
+        'pass_231_post_turn_pct': round(100.0 * n_post / 231.0, 2),
+    })
+
+# 4b.4 Full 2D (tau_0, t_LMO) Channel 4 scans (13x7 grid, 11x15=165-pt kick box, full 5-obs check!)
+tau0_c4_scan = np.array([0.015, 0.02, 0.03, 0.05, 0.065, 0.07, 0.08, 0.10, 0.14, 0.20, 0.35, 0.60, 1.00])
+tlmo_c4_scan = np.array([10.0, 25.0, 50.0, 100.0, 150.0, 200.0, 250.0])
+
+def eval_ch4_cell(tau0, t_lmo, e_lpt, t_turn_mode, ilpt=ilpt_gA, k2Q=K2Q_PREC_VIABLE,
+                  tau_mid=TAU_MID_CAL, t2_init=t2_gA, retune_t2=False, shift_kick_box=False, n_tpk=11, n_de=15):
+    kth = k_th_for_t_lmo(t_lmo)
+    t_lpt_p = I_can_165 / tau0
+    if t_turn_mode == 'fixed250':
+        t_turn_G = 0.25
+    elif t_turn_mode == 'fixed550':
+        t_turn_G = 0.55
+    elif t_turn_mode == 'delayed20':
+        t_turn_G = max(0.25, (t_lpt_p + 20.0) / 1e3)
+    else:
+        t_turn_G = float(t_turn_mode)
+    ast = find_astar_self_consistent(LOVE_ARGS, 1, (tau0, t_turn_G, tau_mid, t2_init, 180.0), kth,
+                                     P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=k2Q)
+    if not np.isfinite(ast):
+        return 0.0, np.nan
+    t2_use = t2_init
+    if retune_t2:
+        tpk_nom = t_turn_G * 1e3 + 70.0
+        def fa(t2v):
+            return run_traj(1, (tau0, t_turn_G, tau_mid, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                            a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19, lpt_i=ilpt, lpt_e=e_lpt,
+                            pk_t=np.array([tpk_nom]), pk_i=np.array([1.0]), pk_e=np.array([0.031]), dt_tol=2.0)[0] - A_NOW_RE
+        if fa(2.8) * fa(4.48) <= 0.0:
+            t2_use = float(brentq(fa, 2.8, 4.48, xtol=0.01))
+    r0 = run_traj(1, (tau0, t_turn_G, tau_mid, t2_use, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                  a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19, lpt_i=ilpt, lpt_e=e_lpt, dt_tol=2.0)
+    chi2_p = ((r0[17] - 46.45)/1.50)**2 + ((r0[18] - 50.24)/0.96)**2 + ((r0[19] - 53.27)/0.41)**2
+    if r0[2] < 2.5 or r0[1] > 0.072 or r0[22] > 0.5:
+        return 0.0, float(chi2_p)
+    t_lo = max(180.0, t_turn_G * 1e3 - 70.0) if shift_kick_box else 180.0
+    tpk_arr = np.linspace(t_lo, t_lo + 500.0, n_tpk)
+    dep_arr = np.linspace(0.005, 0.105, n_de)
+    n_pass = 0
+    for tpk in tpk_arr:
+        for dep in dep_arr:
+            r = run_traj(1, (tau0, t_turn_G, tau_mid, t2_use, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                         a_star=ast, k_th=kth, k2Q=k2Q, rheo_mode=1, beta_q=0.19, lpt_i=ilpt, lpt_e=e_lpt,
+                         pk_t=np.array([float(tpk)]), pk_i=np.array([1.0]), pk_e=np.array([float(dep)]), dt_tol=2.0)
+            if (abs(r[1]-E_NOW)<=0.015 and abs(r[2]-I_NOW_DEG)<=1.0 and abs(r[0]-A_NOW_RE)<=2.0 and
+                abs(r[6]-J2_FF_OBS)<=J2_FF_SIG and abs(r[7]-C22_FF_OBS)<=C22_FF_SIG):
+                n_pass += 1
+    return round(100.0 * n_pass / (n_tpk * n_de), 2), float(chi2_p)
+
+ch4_scan_4A = np.zeros((len(tau0_c4_scan), len(tlmo_c4_scan)))
+ch4_scan_4B = np.zeros((len(tau0_c4_scan), len(tlmo_c4_scan)))
+ch4_scan_4C = np.zeros((len(tau0_c4_scan), len(tlmo_c4_scan)))
+for it, t0v in enumerate(tau0_c4_scan):
+    for il, tlv in enumerate(tlmo_c4_scan):
+        ch4_scan_4A[it, il], _ = eval_ch4_cell(float(t0v), float(tlv), 0.05, 'fixed250', retune_t2=False, shift_kick_box=False)
+        ch4_scan_4B[it, il], _ = eval_ch4_cell(float(t0v), float(tlv), 0.005, 'fixed250', retune_t2=False, shift_kick_box=False)
+        ch4_scan_4C[it, il], _ = eval_ch4_cell(float(t0v), float(tlv), 0.05, 'delayed20', retune_t2=True, shift_kick_box=True)
+
+# Precambrian chi2 vs tau_0 under delayed turn-on (t_LMO = 100 Myr, e_LPT = 0.05 and 0.15)
+ch4_delayed_prec_vs_tau0 = []
+for t0v in [0.015, 0.020, 0.025, 0.030, 0.040, 0.050, 0.065, 0.080, 0.100, 0.140]:
+    t_lpt_p = I_can_165 / t0v
+    t_turn_G = max(0.25, (t_lpt_p + 20.0) / 1e3)
+    tpk_nom = t_turn_G * 1e3 + 70.0
+    ast_d = find_astar_self_consistent(LOVE_ARGS, 1, (t0v, t_turn_G, TAU_MID_CAL, 3.95, 180.0), kth_100,
+                                       P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=K2Q_PREC_VIABLE)
+    def fa30(t2v):
+        return run_traj(1, (t0v, t_turn_G, TAU_MID_CAL, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                        a_star=ast_d, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                        lpt_i=ilpt_gA, lpt_e=0.05, pk_t=np.array([tpk_nom]), pk_i=np.array([1.0]), pk_e=np.array([0.032]), dt_tol=2.0)[0] - A_NOW_RE
+    t2_30 = float(brentq(fa30, 2.5, 4.45, xtol=0.01))
+    r30 = run_traj(1, (t0v, t_turn_G, TAU_MID_CAL, t2_30, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                   a_star=ast_d, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                   lpt_i=ilpt_gA, lpt_e=0.05, pk_t=np.array([tpk_nom]), pk_i=np.array([1.0]), pk_e=np.array([0.032]), dt_tol=2.0)
+    c2_30 = ((r30[17] - 46.45)/1.50)**2 + ((r30[18] - 50.24)/0.96)**2 + ((r30[19] - 53.27)/0.41)**2
+    # Also check optimized tau_mid in [30.5, 36.0, 45.0]
+    best_opt = (c2_30, TAU_MID_CAL, t2_30, float(r30[17]))
+    for tm_try in [33.0, 36.0, 45.0]:
+        def fat(t2v):
+            return run_traj(1, (t0v, t_turn_G, tm_try, t2v, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                            a_star=ast_d, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                            lpt_i=ilpt_gA, lpt_e=0.05, pk_t=np.array([tpk_nom]), pk_i=np.array([1.0]), pk_e=np.array([0.032]), dt_tol=2.0)[0] - A_NOW_RE
+        if fat(2.5) * fat(4.45) <= 0.0:
+            t2t = float(brentq(fat, 2.5, 4.45, xtol=0.01))
+            rt = run_traj(1, (t0v, t_turn_G, tm_try, t2t, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                          a_star=ast_d, k_th=kth_100, k2Q=K2Q_PREC_VIABLE, rheo_mode=1, beta_q=0.19,
+                          lpt_i=ilpt_gA, lpt_e=0.05, pk_t=np.array([tpk_nom]), pk_i=np.array([1.0]), pk_e=np.array([0.032]), dt_tol=2.0)
+            c2t = ((rt[17] - 46.45)/1.50)**2 + ((rt[18] - 50.24)/0.96)**2 + ((rt[19] - 53.27)/0.41)**2
+            if c2t < best_opt[0]:
+                best_opt = (c2t, tm_try, t2t, float(rt[17]))
+    f_e15, _ = eval_ch4_cell(t0v, 100.0, 0.15, 'delayed20', retune_t2=True, shift_kick_box=True, n_tpk=11, n_de=21)
+    ch4_delayed_prec_vs_tau0.append({
+        'tau0_s': t0v, 't_lpt_Myr': round(float(t_lpt_p), 1), 't_turn_Myr': round(float(t_turn_G*1e3), 1),
+        'a_3p2Ga_tm30p5': round(float(r30[17]), 2), 'chi2_prec_tm30p5': round(float(c2_30), 2),
+        'best_tm_s': best_opt[1], 'chi2_prec_best_tm': round(float(best_opt[0]), 2),
+        'pass_231_e015_pct': f_e15,
+    })
+
+# Escape Hatch A (k2/Q = 6e-4, tau_mid = 36s, t_turn = 550 Myr, t_LMO = 100 Myr) across tau_0 & e_LPT (tuned i_LPT)
+ch4_escape_hatch_A_scan = []
+for t0v in [0.02, 0.03, 0.05, 0.08, 0.10, 0.14]:
+    ast_a = find_astar_self_consistent(LOVE_ARGS, 1, (t0v, 0.55, 36.0, t2_gA2, 180.0), kth_100,
+                                       P_E0_hr=P_E0_CAL, I_E0_deg=I_E0_CAL, k2Q_sol=6.0e-4)
+    for el_a in [0.005, 0.02, 0.05]:
+        il_a = float(brentq(lambda il: run_traj(1, (t0v, 0.55, 36.0, t2_gA2, 180.0), P_E0=P_E0_CAL, I_E0=I_E0_CAL,
+                                                a_star=ast_a, k_th=kth_100, k2Q=6.0e-4, rheo_mode=1, beta_q=0.19,
+                                                lpt_i=il, lpt_e=el_a, pk_t=np.array([620.0]), pk_i=np.array([1.0]), pk_e=np.array([0.025]), dt_tol=2.5)[2] - I_NOW_DEG,
+                            15.0, 42.0, xtol=0.1))
+        frac_a, c2_a = eval_ch4_cell(t0v, 100.0, el_a, 'fixed550', ilpt=il_a, k2Q=6.0e-4, tau_mid=36.0, t2_init=t2_gA2,
+                                     retune_t2=False, shift_kick_box=True, n_tpk=11, n_de=21)
+        ch4_escape_hatch_A_scan.append({
+            'tau0_s': t0v, 'e_LPT': el_a, 'i_LPT_deg': round(il_a, 1),
+            'pass_231_pct': frac_a, 'chi2_prec': round(c2_a, 2),
+        })
+
+print(f"  Ch.4 Regime II thresholds: {ch4_regime2_thresholds}")
+print(f"  Ch.4 Scan 4A (fixed 250 Myr, e=0.05): live cells={int(np.sum(ch4_scan_4A > 0))}/{ch4_scan_4A.size}, max={ch4_scan_4A.max():.1f}%")
+print(f"  Ch.4 Scan 4B (fixed 250 Myr, e=0.005): live cells={int(np.sum(ch4_scan_4B > 0))}/{ch4_scan_4B.size}, max={ch4_scan_4B.max():.1f}%")
+print(f"  Ch.4 Scan 4C (delayed turn-on, e=0.05): live cells={int(np.sum(ch4_scan_4C > 0))}/{ch4_scan_4C.size}, max={ch4_scan_4C.max():.1f}%")
+
 # Theorem 5: 4.35 Ga Tidal Remelting vs Fossil-Figure Preservation (Nimmo+2024; Zhao+2025/2026)
 d_lt_grid = np.linspace(0.5, 65.0, 130)
 k2_1km = float(LOVE_ARGS[2][np.argmin(np.abs(d_lt_grid - 1.0))])
@@ -704,11 +1085,23 @@ summary['channels'] = {
         't_lpt_ref_Myr': t_lpt_ref,
     },
     'ch3_planetesimal_only': {
-        str(k): {kk: vv for kk, vv in v.items() if not isinstance(vv, np.ndarray)}
-        for k, v in c3_results.items()
+        **{str(k): {kk: vv for kk, vv in v.items() if not isinstance(vv, np.ndarray)}
+           for k, v in c3_results.items()},
+        'low_tau0_retuned_di4_checks': ch3_low_tau0_retuned_di4,
     },
     'ch4_combined': {
         'joint_closure_fraction_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2),
+        'baseline_params': {'tau0_s': 0.10, 't_lmo_Myr': 104.2, 'e_LPT': 0.05, 't_turn_Myr': 250.0, 'k2Q': K2Q_PREC_VIABLE, 'i_LPT_deg': round(ilpt_gA, 2)},
+        'regime2_pre_LPT_turnon_thresholds': ch4_regime2_thresholds,
+        'regime1_post_LPT_damping_buffers': ch4_regime1_damping,
+        'fixed250_tau0_transition_231pt': ch4_fixed250_tau0_edge,
+        'regime2_elpt_sweep_tau0_0p03_231pt': ch4_regime2_elpt_sweep,
+        'scan_axes': {'tau0_s': [float(x) for x in tau0_c4_scan], 't_lmo_Myr': [float(x) for x in tlmo_c4_scan]},
+        'scan_4A_fixed250_e005_pct': [[float(x) for x in row] for row in ch4_scan_4A],
+        'scan_4B_fixed250_e0005_pct': [[float(x) for x in row] for row in ch4_scan_4B],
+        'scan_4C_delayed_e005_pct': [[float(x) for x in row] for row in ch4_scan_4C],
+        'delayed_precambrian_vs_tau0': ch4_delayed_prec_vs_tau0,
+        'escape_hatch_A_scan_t_lmo_100Myr': ch4_escape_hatch_A_scan,
         'gold_A1': {'a_star': a_star_gA, 'lpt_i_deg': ilpt_gA, 't_pk_Myr': 320.0, 'de_pk': de_gA, 't2_Gyr': t2_gA, 'out': [float(x) for x in r_gold_A]},
         'gold_A2': {'a_star': a_star_gA, 'lpt_i_deg': ilpt_gA2, 't_pk_Myr': 620.0, 'de_pk': de_gA2, 't2_Gyr': t2_gA2, 'out': [float(x) for x in r_gold_A2]},
         'gold_B': {'a_star': a_star_gA, 'lpt_i_deg': ilpt_gB, 't_turn_Myr': t_turn_gB*1e3, 'dt_after_lpt_Myr': float(t_turn_gB*1e3 - r_gold_B[13]), 't2_Gyr': t2_gB, 'out': [float(x) for x in r_gold_B]},
@@ -776,6 +1169,36 @@ for ng in [17, 33, 65]:
     })
 conv['grid_refinement_ch2'] = grid_conv
 
+# 3c2. Grid convergence for new Channel 3 retuned 5-observable scan (17x17 vs 33x33 at t_dep=140 Myr)
+t_g17 = np.geomspace(5.0, 250.0, 17)
+l_g17 = np.linspace(10.0, 250.0, 17)
+_, _, _, _, _, p5_17, p5p_17, _, _ = compute_channel3_retuned_grid(t_g17, l_g17, t_dep_Myr=140.0)
+ok17 = np.where(np.any(p5_17, axis=1))[0]
+conv['grid_refinement_ch3_retuned_140Myr'] = [
+    {
+        'grid_size': '17x17',
+        'viable_5obs_pct': round(100.0 * float(np.mean(p5_17)), 2),
+        'viable_5obs_prec_pct': round(100.0 * float(np.mean(p5p_17)), 2),
+        'tau0_min_s': round(float(t_g17[ok17[0]]), 1) if len(ok17) > 0 else None,
+        't_lmo_max_Myr': round(float(np.max(l_g17[np.any(p5_17, axis=0)])), 1) if np.any(p5_17) else None,
+    },
+    {
+        'grid_size': '33x33',
+        'viable_5obs_pct': c3_results[140]['retuned_5obs_viable_frac_pct'],
+        'viable_5obs_prec_pct': c3_results[140]['retuned_5obs_prec_viable_frac_pct'],
+        'tau0_min_s': c3_results[140]['retuned_5obs_tau0_min_s'],
+        't_lmo_max_Myr': c3_results[140]['retuned_5obs_t_lmo_max_Myr'],
+    },
+]
+
+# 3c3. Kick-box grid resolution convergence for Channel 4 baseline (11x15 vs 11x21 vs 33x33)
+c4_kb_conv = []
+for nt_k, nd_k in [(11, 15), (11, 21)]:
+    f_k, _ = eval_ch4_cell(0.10, 104.2, 0.05, 'fixed250', n_tpk=nt_k, n_de=nd_k)
+    c4_kb_conv.append({'grid_size': f"{nt_k}x{nd_k}", 'n_pts': nt_k * nd_k, 'closure_pct': f_k})
+c4_kb_conv.append({'grid_size': '33x33', 'n_pts': 1089, 'closure_pct': round(100.0 * float(np.mean(c4_joint_ok)), 2)})
+conv['grid_refinement_ch4_kickbox'] = c4_kb_conv
+
 # 3d. Physical sensitivity audit on Gold-A1
 sens = []
 for label, kw in [
@@ -821,7 +1244,7 @@ with open(os.path.join(RES_DIR, "convergence.json"), "w") as f:
 # ==============================================================================
 # EXPERIMENT 4: PUBLICATION-QUALITY FIGURES
 # ==============================================================================
-print("\n=== [6/6] Generating 4 publication figures ===")
+print("\n=== [6/6] Generating 5 publication figures ===")
 plt.rcParams.update({'font.size': 10, 'axes.grid': True, 'grid.alpha': 0.25})
 
 def trace_history(sched_mode, sp, P_E0, I_E0, a_star, k_th, k2Q, rheo_mode, beta_q, lpt_i, lpt_e, pk_t=EMPTY, pk_i=EMPTY, pk_e=EMPTY):
@@ -891,17 +1314,20 @@ plt.colorbar(cf, ax=ax, label='Final $i_f$ (deg), Can. LPT')
 ax = axes[1, 0]
 if3_140 = c3_results[140]['if_map']
 cf = ax.contourf(tlmo_c3, np.log10(tau0_c3), if3_140, levels=np.linspace(0, 10, 21), cmap='OrRd')
-ax.contour(tlmo_c3, np.log10(tau0_c3), if3_140, levels=[4.5], colors='k', linewidths=2.0)
-ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[80]['if_map'], levels=[4.5], colors='blue', linestyles='--', linewidths=1.8)
-ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[200]['if_map'], levels=[4.5], colors='green', linestyles='-.', linewidths=1.8)
-ax.axhline(np.log10(c3_results[140]['tau0_min_an_s']), color='k', ls=':', lw=1.6, label=f'Thm. 2 ($t_{{\\rm dep}}=140$ Myr): $\\tau_0 \\geq {c3_results[140]["tau0_min_an_s"]:.0f}$ s')
-ax.plot([], [], 'b--', lw=1.8, label='$t_{\\rm dep}=80$ Myr ($i_f=4.5^\\circ$)')
-ax.plot([], [], 'g-.', lw=1.8, label='$t_{\\rm dep}=200$ Myr ($i_f=4.5^\\circ$)')
+ax.contour(tlmo_c3, np.log10(tau0_c3), if3_140, levels=[4.5], colors='k', linestyles=':', linewidths=1.5)
+ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[140]['pass5_map'].astype(float), levels=[0.5], colors='k', linewidths=2.2)
+ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[80]['pass5_map'].astype(float), levels=[0.5], colors='blue', linestyles='--', linewidths=1.9)
+ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[200]['pass5_map'].astype(float), levels=[0.5], colors='green', linestyles='-.', linewidths=1.9)
+ax.axhline(np.log10(c3_results[140]['tau0_min_an_s']), color='gray', ls=':', lw=1.4, label=f'Thm. 2 CST floor ($140$ Myr): $\\tau_0 \\geq {c3_results[140]["tau0_min_an_s"]:.0f}$ s')
+ax.plot([], [], 'k-', lw=2.2, label='$t_{\\rm dep}=140$ Myr (5-obs closed)')
+ax.plot([], [], 'k:', lw=1.5, label='$t_{\\rm dep}=140$ Myr (inc-only)')
+ax.plot([], [], 'b--', lw=1.9, label='$t_{\\rm dep}=80$ Myr (5-obs closed)')
+ax.plot([], [], 'g-.', lw=1.9, label='$t_{\\rm dep}=200$ Myr (5-obs closed)')
 ax.set_xlabel('LMO solidification time $t_{\\rm LMO}$ (Myr)')
 ax.set_ylabel('$\\log_{10}((k_{2,E}\\Delta t)_0 / \\mathrm{s})$')
-ax.set_title('(c) Ch. 3: Planetesimal-Only Viability Wedge ($4\\times 4^\\circ$ kicks)')
-ax.legend(fontsize=8, loc='lower right')
-plt.colorbar(cf, ax=ax, label='Final $i_f$ (deg), $t_{\\rm dep}=140$ Myr')
+ax.set_title('(c) Ch. 3: Planetesimal-Only Joint Wedge ($4\\times 4^\\circ$ kicks)')
+ax.legend(fontsize=7.3, loc='lower right')
+plt.colorbar(cf, ax=ax, label='Fixed-sched. $i_f$ (deg), $140$ Myr')
 
 ax = axes[1, 1]
 cf = ax.contourf(t_pk_c4, de_pk_c4, ef_c4_map.T, levels=np.linspace(0.0, 0.14, 15), cmap='plasma', extend='max')
@@ -910,7 +1336,7 @@ ax.axvline(250.0, color='cyan', ls=':', lw=1.8, label='Ocean-tide turn-on $t_{\\
 ax.plot(320.0, de_gA, 'w*', ms=13, mec='k', label='Gold-A1 ($i_f=5.15^\\circ, e_f=0.0549$)')
 ax.set_xlabel('Late planetesimal encounter epoch $t_{\\rm pk}$ (Myr)')
 ax.set_ylabel('Eccentricity kick $\\Delta e_{\\rm pk}$')
-ax.set_title('(d) Ch. 4: Combined LPT + Planetesimal 5-Observable Closure')
+ax.set_title('(d) Ch. 4 Baseline ($\\tau_0=0.10$ s, $t_{\\rm LMO}=104$ Myr, $e_{\\rm LPT}=0.05$)')
 ax.legend(fontsize=8, loc='upper right')
 plt.colorbar(cf, ax=ax, label='Final eccentricity $e_f$')
 
@@ -935,8 +1361,9 @@ plt.colorbar(cf1, ax=ax1, label='$\\log_{10}(e_f)$')
 cf2 = ax2.contourf(ilpt_grid, beta_grid, if_rheo_map, levels=np.linspace(0, 18, 19), cmap='magma')
 ax2.contour(ilpt_grid, beta_grid, if_rheo_map, levels=[I_NOW_DEG], colors='lime', linewidths=2.3)
 ax2.contour(ilpt_grid, beta_grid, stall_rheo_map, levels=[0.5], colors='cyan', linestyles='--', linewidths=1.8)
-ax2.axhline(0.19, color='white', ls=':', lw=1.6, label='GRAIL/LLR $\\beta=+0.19$ (Williams & Boggs 2015)')
-ax2.axhline(0.0, color='silver', ls='-.', lw=1.2, label='CPL constant-$Q$ ($\\beta=0$)')
+ax2.axhline(0.19, color='white', ls=':', lw=1.6, label='LLR $\\beta=+0.19$ (Williams et al. 2001)')
+ax2.axhline(0.03, color='gold', ls=':', lw=1.3, label='Revised LLR $\\beta=+0.03$ (Williams & Boggs 2015)')
+ax2.axhline(0.0, color='silver', ls='-.', lw=1.1, label='CPL constant-$Q$ ($\\beta=0$)')
 ax2.axhline(beta_crit_5deg, color='red', ls='--', lw=1.6, label=f'Survival ceiling $\\beta_{{\\rm crit}}={beta_crit_5deg:.2f}$ ($k_2/Q=6\\times10^{{-4}}$)')
 ax2.set_xlabel('Post-LPT inclination $i_{\\rm LPT}$ (deg)')
 ax2.set_ylabel('Lunar dissipation exponent $\\beta$ ($Q_M\\propto\\sigma^{-\\beta}$)')
@@ -982,6 +1409,63 @@ ax2.legend(handles=[l1, l2, l3], fontsize=8.5, loc='upper right')
 
 fig.tight_layout()
 fig.savefig(os.path.join(FIG_DIR, "fig4_remelting_and_golden_histories.png"), dpi=180)
+plt.close(fig)
+
+# --- FIGURE 5: Dedicated Ch. 3 Joint 5-Observable/Precambrian Wedge & Ch. 4 Multi-Regime Scans ---
+fig, axes = plt.subplots(2, 2, figsize=(13.0, 9.6))
+
+# Panel (a): Ch. 3 5-observable retuned closure & Precambrian proxy cutoff
+ax = axes[0, 0]
+c3_code = np.zeros_like(c3_results[140]['pass5_map'], dtype=float)
+c3_code[c3_results[140]['if_map'] >= 4.5] = 1.0
+c3_code[c3_results[140]['pass5_map']] = 2.0
+c3_code[c3_results[140]['pass5_prec_map']] = 3.0
+from matplotlib.colors import ListedColormap
+cmap3 = ListedColormap(['#f7f7f7', '#fddbc7', '#f4a582', '#b2182b'])
+ax.pcolormesh(tlmo_c3, np.log10(tau0_c3), c3_code, cmap=cmap3, vmin=-0.5, vmax=3.5, shading='nearest')
+ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[80]['pass5_prec_map'].astype(float), levels=[0.5], colors='blue', linestyles='--', linewidths=2.0)
+ax.contour(tlmo_c3, np.log10(tau0_c3), c3_results[200]['pass5_prec_map'].astype(float), levels=[0.5], colors='darkgreen', linestyles='-.', linewidths=2.0)
+ax.plot([], [], 's', color='#b2182b', ms=7, label='140 Myr: 5-obs + Prec. ($\\chi^2\\leq 9$)')
+ax.plot([], [], 's', color='#f4a582', ms=7, label='140 Myr: 5-obs only ($\\chi^2>9$)')
+ax.plot([], [], 's', color='#fddbc7', ms=7, label='140 Myr: inc-only (fixed sched.)')
+ax.plot([], [], 'b--', lw=2.0, label='80 Myr: 5-obs + Prec. ($\\chi^2\\leq 9$)')
+ax.plot([], [], color='darkgreen', ls='-.', lw=2.0, label='200 Myr: 5-obs + Prec. ($\\chi^2\\leq 9$)')
+ax.set_xlabel('LMO solidification time $t_{\\rm LMO}$ (Myr)')
+ax.set_ylabel('$\\log_{10}((k_{2,E}\\Delta t)_0 / \\mathrm{s})$')
+ax.set_title('(a) Ch. 3 Joint $(\\tau_0, t_{\\rm LMO})$ Regions: 5-Obs & Precambrian')
+ax.legend(fontsize=7.3, loc='lower right')
+
+# Helper for Ch. 4 2D (tau_0, t_LMO) heatmaps
+t_lmo_curve = np.linspace(10.0, 250.0, 200)
+tau_thm1_curve = I_can_165 / t_lmo_curve
+
+def _plot_ch4_heatmap(ax, data_pct, title, hline_tau=None, hline_lbl=None):
+    im = ax.pcolormesh(tlmo_c4_scan, np.log10(tau0_c4_scan), data_pct, cmap='YlGnBu', vmin=0.0, vmax=20.0, shading='nearest')
+    ax.plot(t_lmo_curve, np.log10(tau_thm1_curve), 'r--', lw=2.0, label='Thm. 1: $\\mathcal{I}(16.5\\,R_E)/t_{\\rm LMO}$')
+    if hline_tau is not None:
+        ax.axhline(np.log10(hline_tau), color='darkorange', ls='-', lw=2.0, label=hline_lbl)
+    for it_p in range(len(tau0_c4_scan)):
+        for il_p in range(len(tlmo_c4_scan)):
+            v = data_pct[it_p, il_p]
+            if v > 0.0:
+                ax.text(tlmo_c4_scan[il_p], np.log10(tau0_c4_scan[it_p]), f"{v:.0f}", ha='center', va='center',
+                        fontsize=7.0, color='white' if v >= 12 else 'black', fontweight='bold')
+    ax.set_xlabel('LMO solidification time $t_{\\rm LMO}$ (Myr)')
+    ax.set_ylabel('$\\log_{10}((k_{2,E}\\Delta t)_0 / \\mathrm{s})$')
+    ax.set_ylim(np.log10(0.012), np.log10(1.25))
+    ax.set_title(title)
+    ax.legend(fontsize=7.6, loc='upper right')
+    plt.colorbar(im, ax=ax, label='5-obs kick-box pass (%)')
+
+_plot_ch4_heatmap(axes[0, 1], ch4_scan_4A, '(b) Ch. 4A: Fixed $t_{\\rm turn}=250$ Myr, $e_{\\rm LPT}=0.05$',
+                  hline_tau=0.067, hline_lbl='Regime I floor $\\tau_0\\geq 0.067$ s')
+_plot_ch4_heatmap(axes[1, 0], ch4_scan_4B, '(c) Ch. 4B: Fixed $t_{\\rm turn}=250$ Myr, small $e_{\\rm LPT}=0.005$',
+                  hline_tau=0.067, hline_lbl='Pre/post-LPT split ($0.067$ s)')
+_plot_ch4_heatmap(axes[1, 1], ch4_scan_4C, '(d) Ch. 4C: Delayed $t_{\\rm turn}=\\max(250, t_{\\rm LPT}+20)$, $e_{\\rm LPT}=0.05$',
+                  hline_tau=0.025, hline_lbl='Precambrian $\\chi^2\\leq 9$ floor ($0.025$ s)')
+
+fig.tight_layout()
+fig.savefig(os.path.join(FIG_DIR, "fig5_ch3_ch4_joint_closure_scans.png"), dpi=180)
 plt.close(fig)
 
 print(f"\nALL EXPERIMENTS & FIGURES COMPLETE in {time.time()-T0_WALL:.2f} s!")

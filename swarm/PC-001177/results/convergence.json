@@ -105,6 +105,39 @@
       "tau0_max_at_200Myr": 0.0808
     }
   ],
+  "grid_refinement_ch3_retuned_140Myr": [
+    {
+      "grid_size": "17x17",
+      "viable_5obs_pct": 17.3,
+      "viable_5obs_prec_pct": 12.11,
+      "tau0_min_s": 35.4,
+      "t_lmo_max_Myr": 115.0
+    },
+    {
+      "grid_size": "33x33",
+      "viable_5obs_pct": 16.8,
+      "viable_5obs_prec_pct": 12.86,
+      "tau0_min_s": 35.4,
+      "t_lmo_max_Myr": 122.5
+    }
+  ],
+  "grid_refinement_ch4_kickbox": [
+    {
+      "grid_size": "11x15",
+      "n_pts": 165,
+      "closure_pct": 13.94
+    },
+    {
+      "grid_size": "11x21",
+      "n_pts": 231,
+      "closure_pct": 14.72
+    },
+    {
+      "grid_size": "33x33",
+      "n_pts": 1089,
+      "closure_pct": 16.71
+    }
+  ],
   "physical_sensitivity": [
     {
       "variant": "Baseline Gold-A1 (cD=0.002, 1x, 1/tan i, 3-ep, LLR b=0.19)",
