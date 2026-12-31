@@ -1,0 +1,324 @@
+{
+  "benchmark_passed": false,
+  "conclusion": "All non-tautological offline forcing mappings fail the Beer et al. (2024) Fig. 7 constant-updraft ERF benchmark with errors of 110-656 mW m^-2. All offline global forcing estimates and forcing-sign statements are withdrawn; global INP-cirrus radiative forcing remains open for interactive 3D GCMs.",
+  "w_cms": [
+    1,
+    5,
+    10,
+    20,
+    50
+  ],
+  "beer_fig7_reference": {
+    "ERF_all_mWm2": [
+      -42.16,
+      -6.12,
+      -31.23,
+      -212.85,
+      -340.28
+    ],
+    "SW_all_mWm2": [
+      8.31,
+      43.56,
+      143.52,
+      485.88,
+      495.88
+    ],
+    "LW_all_mWm2": [
+      -50.5,
+      -49.7,
+      -174.77,
+      -698.7,
+      -836.12
+    ],
+    "SW_clr_mWm2": [
+      5.06,
+      4.5,
+      4.75,
+      0.28,
+      2.91
+    ],
+    "LW_clr_mWm2": [
+      -14.91,
+      74.61,
+      144.2,
+      132.38,
+      125.48
+    ],
+    "dClr_total_mWm2": [
+      -9.84,
+      79.11,
+      148.95,
+      132.66,
+      128.39
+    ],
+    "dCRE_cloud_only_mWm2": [
+      -32.31,
+      -85.23,
+      -180.19,
+      -345.51,
+      -468.67
+    ],
+    "cld_frq_pct": [
+      7.41,
+      3.61,
+      -7.32,
+      -16.17,
+      -4.89
+    ],
+    "f_hom": [
+      0.0017,
+      0.0847,
+      0.0932,
+      0.257,
+      0.6214
+    ]
+  },
+  "parcel_11reg_const_w_diagnostics": {
+    "f_hom_area_mean": [
+      0.0,
+      0.0003,
+      0.5023,
+      0.8721,
+      0.9862
+    ],
+    "d_cirrus_frac_pct": [
+      null,
+      37021.5,
+      27.4,
+      6.1,
+      0.5
+    ]
+  },
+  "checks": {
+    "vec_3band_on_validation_030_050_020": {
+      "pred_mWm2": [
+        -41.61,
+        -41.61,
+        1.81,
+        -103.0,
+        -309.87
+      ],
+      "err_vs_beer_mWm2": [
+        0.55,
+        -35.49,
+        33.05,
+        109.86,
+        30.42
+      ],
+      "max_abs_err_mWm2": 109.86,
+      "rmse_mWm2": 55.4
+    },
+    "vec_3band_on_validation_025_050_025": {
+      "pred_mWm2": [
+        -42.88,
+        -42.88,
+        0.54,
+        -89.92,
+        -348.5
+      ],
+      "err_vs_beer_mWm2": [
+        -0.73,
+        -36.76,
+        31.77,
+        122.94,
+        -8.22
+      ],
+      "max_abs_err_mWm2": 122.94,
+      "rmse_mWm2": 59.23
+    },
+    "vec_3band_on_validation_gauss_wts": {
+      "pred_mWm2": [
+        -42.15,
+        -42.15,
+        2.18,
+        -87.16,
+        -340.29
+      ],
+      "err_vs_beer_mWm2": [
+        0.0,
+        -36.04,
+        33.42,
+        125.7,
+        -0.01
+      ],
+      "max_abs_err_mWm2": 125.7,
+      "rmse_mWm2": 60.36
+    },
+    "vec_3band_on_11reg_const_w": {
+      "pred_mWm2": [
+        -42.88,
+        -42.0,
+        -172.83,
+        -286.44,
+        -348.5
+      ],
+      "err_vs_beer_mWm2": [
+        -0.73,
+        -35.88,
+        -141.59,
+        -73.59,
+        -8.22
+      ],
+      "max_abs_err_mWm2": 141.59,
+      "rmse_mWm2": 73.24
+    },
+    "vec_5band_on_11reg_const_w": {
+      "pred_mWm2": [
+        -42.94,
+        -42.06,
+        -186.04,
+        -290.74,
+        -348.46
+      ],
+      "err_vs_beer_mWm2": [
+        -0.79,
+        -35.94,
+        -154.81,
+        -77.89,
+        -8.17
+      ],
+      "max_abs_err_mWm2": 154.81,
+      "rmse_mWm2": 79.24
+    },
+    "vec_6band_on_11reg_const_w": {
+      "pred_mWm2": [
+        -43.47,
+        -44.13,
+        -146.41,
+        -283.21,
+        -340.93
+      ],
+      "err_vs_beer_mWm2": [
+        -1.32,
+        -38.01,
+        -115.18,
+        -70.36,
+        -0.64
+      ],
+      "max_abs_err_mWm2": 115.18,
+      "rmse_mWm2": 62.71
+    },
+    "sig95_zero_on_11reg_const_w": {
+      "pred_mWm2": [
+        -28.59,
+        -28.17,
+        -172.28,
+        -296.19,
+        -359.26
+      ],
+      "err_vs_beer_mWm2": [
+        13.57,
+        -22.06,
+        -141.04,
+        -83.34,
+        -18.98
+      ],
+      "max_abs_err_mWm2": 141.04,
+      "rmse_mWm2": 74.66
+    },
+    "fig7_global_on_11reg_const_w": {
+      "pred_mWm2": [
+        -42.16,
+        -42.06,
+        -203.74,
+        -319.32,
+        -340.28
+      ],
+      "err_vs_beer_mWm2": [
+        0.0,
+        -35.95,
+        -172.51,
+        -106.46,
+        -0.0
+      ],
+      "max_abs_err_mWm2": 172.51,
+      "rmse_mWm2": 92.07
+    },
+    "vec_3band_on_hetero_inp_ev": {
+      "pred_mWm2": [
+        -42.88,
+        -201.54,
+        -347.42,
+        -348.5,
+        -348.5
+      ],
+      "err_vs_beer_mWm2": [
+        -0.73,
+        -195.43,
+        -316.19,
+        -135.65,
+        -8.22
+      ],
+      "max_abs_err_mWm2": 316.19,
+      "rmse_mWm2": 177.0
+    },
+    "vec_3band_on_hetero_inp_nw": {
+      "pred_mWm2": [
+        -42.88,
+        -199.01,
+        -348.5,
+        -348.5,
+        -348.5
+      ],
+      "err_vs_beer_mWm2": [
+        -0.73,
+        -192.9,
+        -317.27,
+        -135.65,
+        -8.22
+      ],
+      "max_abs_err_mWm2": 317.27,
+      "rmse_mWm2": 176.83
+    },
+    "two_stream_rt_on_11reg_const_w": {
+      "pred_mWm2": [
+        0.0,
+        121.33,
+        -486.27,
+        -868.79,
+        -187.57
+      ],
+      "err_vs_beer_mWm2": [
+        42.16,
+        127.45,
+        -455.04,
+        -655.94,
+        152.72
+      ],
+      "max_abs_err_mWm2": 655.94,
+      "rmse_mWm2": 368.42,
+      "vs_cloud_only_dCRE": {
+        "pred_mWm2": [
+          0.0,
+          121.33,
+          -486.27,
+          -868.79,
+          -187.57
+        ],
+        "err_vs_beer_mWm2": [
+          32.31,
+          206.55,
+          -306.08,
+          -523.28,
+          281.11
+        ],
+        "max_abs_err_mWm2": 523.28,
+        "rmse_mWm2": 313.13
+      },
+      "SW_mWm2": [
+        0.0,
+        -38.68,
+        346.02,
+        883.19,
+        665.67
+      ],
+      "LW_mWm2": [
+        0.0,
+        160.01,
+        -832.29,
+        -1751.98,
+        -853.23
+      ]
+    }
+  }
+}

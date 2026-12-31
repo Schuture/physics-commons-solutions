@@ -24,9 +24,11 @@ Experiments:
       and Low/High GW amplitude bounds), with pure-HOM twin for every single case!
   B2: Global wave-driven cirrus occurrence experiment (weak w_bg=0.2 cm/s, Si0=1.10,
       t_max=14400 s, MTF damping) quantifying change in cirrus occurrence frequency.
-  C1: Method A (Beer 2024 GCM-calibrated zonal ERF) & Method B (independent Fu-Liou
-      two-stream radiative transfer kernel) global forcing delta + prescribed-w
-      benchmark comparison of Method B vs Beer 2024 Fig. 7!
+  C1: Global area-weighted microphysical synthesis (area-mean vs number-weighted f_hom,
+      orographic vs non-orographic decomposition, N_i, INP quenching, optical depth,
+      and 4 h cirrus occurrence). Offline radiative-forcing mappings are omitted because
+      they fail the Beer et al. (2024) constant-updraft benchmark (see
+      benchmark_forcing_failure.py); global INP-cirrus forcing is left open.
 """
 import argparse, ctypes, json, math, os, sys, time
 import numpy as np
@@ -39,7 +41,6 @@ os.environ["NUMBA_NUM_THREADS"] = "1"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from validate_model import ParcelCfg, ParcelOut, load_lib, default_cfg, run_ens, N_HET
-import radiative_forcing as rf
 
 OMEGA_E = 7.292115e-5
 
@@ -137,7 +138,7 @@ def summarize_ens(arr, n_ens):
     if n_ens >= 100 and ntot.sum() > 0:
         idx = rng.integers(0, n_ens, size=(200, n_ens))
         s_h = nhom[idx].sum(axis=1); s_t = ntot[idx].sum(axis=1)
-        fhom_se = float(np.std(np.where(s_t > 0, s_h / s_t, 0.0)))
+        fhom_se = float(np.std(np.divide(s_h, s_t, out=np.zeros_like(s_h, dtype=float), where=s_t > 0)))
         ni_se = float(np.std(ntot[idx].mean(axis=1)))
         tau_se = float(np.std(tau_m[idx].mean(axis=1)))
     else:
@@ -423,77 +424,29 @@ def main():
         print(f"  {reg['id']:10s}: occ_INP {row['ref']['INP']['cirrus_occ']:.3f}->{row['nGW_KP19']['INP']['cirrus_occ']:.3f} | occ_HOM {row['ref']['HOM']['cirrus_occ']:.3f}->{row['nGW_KP19']['HOM']['cirrus_occ']:.3f}", flush=True)
     out["B2_occurrence"] = b2
 
-    # === C1: Method A (Beer 2024 calibrated) & Method B (two-stream RT) ===
-    print("=== C1: Global Radiative Forcing Synthesis (Method A & Method B) ===", flush=True)
-    # First: Benchmark Method B directly on constant w = 1, 5, 10, 20, 50 cm/s!
-    mb_bench = {}
-    for w_cms in [1, 5, 10, 20, 50]:
-        w0 = w_cms * 0.01
-        dsw_g = dlw_g = dnet_g = 0.0
-        for reg in REGIMES:
-            c = make_base_cfg(reg["T"], reg["P"], min(0.5, 0.05 / w0), 7200.0,
-                              sim_mode=1, dz_col=1000.0, use_eq_drop=(0 if reg["T"] < 200 else eq_ut), lat_deg=reg["lat"])
-            c.w_mode = 0; c.w_bg = w0; c.sigma_w = 0.0; c.lambda_mtf = 0.0
-            si, sh = run_pair(lib, c, reg["inp_L"], 1, seed=8000)
-            S0, Tbg, al = rf.regime_radiative_props(reg["lat"], reg["ocean"])
-            sw_i, lw_i, n_i = rf.two_stream_cre(si["tau_mean"], si["r_eff_m"], reg["f_cir"] * si["cirrus_frac"], reg["T"], Tbg, S0, al)
-            sw_h, lw_h, n_h = rf.two_stream_cre(sh["tau_mean"], sh["r_eff_m"], reg["f_cir"] * sh["cirrus_frac"], reg["T"], Tbg, S0, al)
-            dsw_g += reg["area"] * (sw_i - sw_h) * 1e3
-            dlw_g += reg["area"] * (lw_i - lw_h) * 1e3
-            dnet_g += reg["area"] * (n_i - n_h) * 1e3
-        idx = list(rf.BEER_W_CMS).index(float(w_cms))
-        mb_bench[str(w_cms)] = dict(
-            methodB_SW_mWm2=float(dsw_g), methodB_LW_mWm2=float(dlw_g), methodB_net_mWm2=float(dnet_g),
-            beer_SW_mWm2=float(rf.BEER_FIG7["SW_all"][idx]),
-            beer_LW_mWm2=float(rf.BEER_FIG7["LW_all"][idx]),
-            beer_net_mWm2=float(rf.BEER_FIG7["ERF_all"][idx]),
-        )
-        print(f"  Method B bench w={w_cms:2d} cm/s: dNet={dnet_g:+7.1f} (Beer {rf.BEER_FIG7['ERF_all'][idx]:+6.1f}) | dSW={dsw_g:+6.1f} dLW={dlw_g:+7.1f} mW/m^2", flush=True)
-
-    # Global area-weighted forcing summaries for every gc in B1
-    rf_summary = {}
+    # === C1: Global Microphysical & Occurrence Synthesis (no unvalidated offline forcing) ===
+    print("=== C1: Global Microphysical & Occurrence Synthesis ===", flush=True)
+    global_summary = {}
     for gc in gw_configs:
-        w_fhom_erf = 0.0; w_rms_erf = 0.0; w_fhom_erf_fr = 0.0; w_rms_erf_fr = 0.0
-        b_sw = 0.0; b_lw = 0.0; b_net = 0.0
         gl_fhom_num = 0.0; gl_fhom_den = 0.0; gl_fhom_area = 0.0
         gl_fhom_orog = 0.0; gl_fhom_nonorog = 0.0
-        clip_lo = 0.0; clip_hi = 0.0
-        gl_ni_inp = 0.0; gl_ni_hom = 0.0; gl_tau_inp = 0.0; gl_tau_hom = 0.0
+        gl_fhom_area_var = 0.0; gl_ni_inp_var = 0.0; gl_ni_hom_var = 0.0
+        gl_ni_inp = 0.0; gl_ni_hom = 0.0; gl_ni_orog = 0.0
+        gl_tau_inp = 0.0; gl_tau_hom = 0.0
         gl_cf_inp = 0.0; gl_cf_hom = 0.0
-        band_erf_fhom = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
-        band_erf_wrms = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
-        band_mb_net   = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
-        band_area     = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
         for reg in REGIMES:
             item = b1[gc][reg["id"]]
             si, sh = item["INP"], item["HOM"]
-            ar = reg["area"]; bd = reg["band"]
-            band_area[bd] += ar
-            # Method A (traceable vec_3band from data/beer2024_fig8_digitized.json)
-            xs_fh = rf.BEER_ZONAL_FHOM[bd]
-            if si["f_hom_num_wt"] <= xs_fh[0]: clip_lo += ar
-            if si["f_hom_num_wt"] >= xs_fh[-1]: clip_hi += ar
-            e_fh = rf.interp_beer_erf_from_fhom(bd, si["f_hom_num_wt"], False)
-            e_wr = rf.interp_beer_erf(bd, item["w_rms_cms"], False)
-            w_fhom_erf += ar * e_fh
-            w_rms_erf  += ar * e_wr
-            w_fhom_erf_fr += ar * e_fh * rf.BEER_FREE_RUNNING_FACTOR
-            w_rms_erf_fr  += ar * e_wr * rf.BEER_FREE_RUNNING_FACTOR
-            band_erf_fhom[bd] += ar * e_fh
-            band_erf_wrms[bd] += ar * e_wr
-            # Method B (using cirrus occurrence weight f_cir * cirrus_frac)
-            S0, Tbg, al = rf.regime_radiative_props(reg["lat"], reg["ocean"])
-            sw_i, lw_i, n_i = rf.two_stream_cre(si["tau_mean"], si["r_eff_m"], reg["f_cir"] * si["cirrus_frac"], reg["T"], Tbg, S0, al)
-            sw_h, lw_h, n_h = rf.two_stream_cre(sh["tau_mean"], sh["r_eff_m"], reg["f_cir"] * sh["cirrus_frac"], reg["T"], Tbg, S0, al)
-            dsw = (sw_i - sw_h) * 1e3; dlw = (lw_i - lw_h) * 1e3; dn = (n_i - n_h) * 1e3
-            b_sw += ar * dsw; b_lw += ar * dlw; b_net += ar * dn
-            band_mb_net[bd] += ar * dn
-            # Global microphysical sums
+            ar = reg["area"]
             gl_fhom_num += ar * si["N_hom_L"]
             gl_fhom_den += ar * si["N_tot_L"]
             gl_fhom_area += ar * si["f_hom_num_wt"]
+            gl_fhom_area_var += (ar * si["f_hom_se"]) ** 2
+            gl_ni_inp_var += (ar * si["N_tot_se_L"]) ** 2
+            gl_ni_hom_var += (ar * sh["N_tot_se_L"]) ** 2
             if "orog" in reg["id"]:
                 gl_fhom_orog += ar * si["f_hom_num_wt"]
+                gl_ni_orog += ar * si["N_tot_L"]
             else:
                 gl_fhom_nonorog += ar * si["f_hom_num_wt"]
             gl_ni_inp += ar * si["N_tot_L"]
@@ -502,61 +455,26 @@ def main():
             gl_tau_hom += ar * sh["tau_mean"]
             gl_cf_inp += ar * si["cirrus_frac"]
             gl_cf_hom += ar * sh["cirrus_frac"]
-        for bd in ("SH", "TR", "NH"):
-            band_erf_fhom[bd] /= band_area[bd]
-            band_erf_wrms[bd] /= band_area[bd]
-            band_mb_net[bd]   /= band_area[bd]
-        # Consistent Method B in-cloud metric (both renorm over cf>0.01 mask and fixed-orog mask!)
-        ic_raw = ic_area = ic_sw_raw = ic_lw_raw = 0.0
-        ic_orog = ic_orog_area = 0.0
-        for reg in REGIMES:
-            item = b1[gc][reg["id"]]
-            si, sh = item["INP"], item["HOM"]
-            ar = reg["area"]
-            S0, Tbg, al = rf.regime_radiative_props(reg["lat"], reg["ocean"])
-            if sh["cirrus_frac"] > 0.01 and si["cirrus_frac"] > 0.01:
-                swi, lwi, ni2 = rf.two_stream_cre(si["tau_mean"]/si["cirrus_frac"], si["r_eff_m"], reg["f_cir"], reg["T"], Tbg, S0, al)
-                swh, lwh, nh2 = rf.two_stream_cre(sh["tau_mean"]/sh["cirrus_frac"], sh["r_eff_m"], reg["f_cir"], reg["T"], Tbg, S0, al)
-                ic_raw += ar * (ni2 - nh2) * 1e3
-                ic_sw_raw += ar * (swi - swh) * 1e3
-                ic_lw_raw += ar * (lwi - lwh) * 1e3
-                ic_area += ar
-                if "orog" in reg["id"]:
-                    ic_orog += ar * (ni2 - nh2) * 1e3
-                    ic_orog_area += ar
-        rf_summary[gc] = dict(
+        global_summary[gc] = dict(
             global_fhom_area=float(gl_fhom_area),
+            global_fhom_area_se=float(math.sqrt(gl_fhom_area_var)),
             global_fhom_area_orog=float(gl_fhom_orog),
             global_fhom_area_nonorog=float(gl_fhom_nonorog),
+            orog_share_of_area_fhom=float(gl_fhom_orog / gl_fhom_area) if gl_fhom_area > 0 else 0.0,
             global_fhom_numwt=float(gl_fhom_num / gl_fhom_den) if gl_fhom_den > 0 else 0.0,
             global_Ni_INP_L=float(gl_ni_inp),
+            global_Ni_INP_se_L=float(math.sqrt(gl_ni_inp_var)),
             global_Ni_HOM_L=float(gl_ni_hom),
+            global_Ni_HOM_se_L=float(math.sqrt(gl_ni_hom_var)),
             global_dNi_pct=float(100.0 * (gl_ni_inp - gl_ni_hom) / gl_ni_hom) if gl_ni_hom > 0 else 0.0,
+            orog_share_of_global_Ni=float(gl_ni_orog / gl_ni_inp) if gl_ni_inp > 0 else 0.0,
             global_tau_INP=float(gl_tau_inp),
             global_tau_HOM=float(gl_tau_hom),
             global_cf_INP=float(gl_cf_inp),
             global_cf_HOM=float(gl_cf_hom),
-            methodA_table="vec_3band",
-            methodA_fhom_ERF_mWm2=float(w_fhom_erf),
-            methodA_wrms_ERF_mWm2=float(w_rms_erf),
-            methodA_fhom_ERF_free_mWm2=float(w_fhom_erf_fr),
-            methodA_wrms_ERF_free_mWm2=float(w_rms_erf_fr),
-            methodA_fhom_bands=band_erf_fhom,
-            methodA_wrms_bands=band_erf_wrms,
-            methodA_fhom_clip_lo_area=float(clip_lo),
-            methodA_fhom_clip_hi_area=float(clip_hi),
-            methodB_SW_mWm2=float(b_sw),
-            methodB_LW_mWm2=float(b_lw),
-            methodB_net_mWm2=float(b_net),
-            methodB_bands=band_mb_net,
-            methodB_incloud_raw_mWm2=float(ic_raw),
-            methodB_incloud_area_kept=float(ic_area),
-            methodB_incloud_renorm_mWm2=float(ic_raw / ic_area) if ic_area > 0 else 0.0,
-            methodB_incloud_SW_renorm_mWm2=float(ic_sw_raw / ic_area) if ic_area > 0 else 0.0,
-            methodB_incloud_LW_renorm_mWm2=float(ic_lw_raw / ic_area) if ic_area > 0 else 0.0,
-            methodB_incloud_orog_only_mWm2=float(ic_orog / ic_orog_area) if ic_orog_area > 0 else 0.0,
         )
-        print(f"  {gc:16s}: f_hom(area/num)={gl_fhom_area:.3f}/{rf_summary[gc]['global_fhom_numwt']:.3f} | N_i={gl_ni_inp:6.1f} L^-1 | MethA(fhom/wrms)={w_fhom_erf:+6.1f}/{w_rms_erf:+6.1f} | MethB={b_net:+6.1f} mW/m^2", flush=True)
+        gs = global_summary[gc]
+        print(f"  {gc:16s}: f_hom(area/num)={gs['global_fhom_area']:.3f}+/-{gs['global_fhom_area_se']:.3f}/{gs['global_fhom_numwt']:.3f} | N_i={gs['global_Ni_INP_L']:6.1f} (HOM {gs['global_Ni_HOM_L']:6.1f}, {gs['global_dNi_pct']:+5.1f}%) L^-1 | orogNi={gs['orog_share_of_global_Ni']*100:4.1f}%", flush=True)
 
     # Also compute global occurrence delta summary from B2
     occ_summary = {}
@@ -569,8 +487,7 @@ def main():
                                   glob_frac_INP=float(fi), glob_frac_HOM=float(fh))
     print(f"  B2 occurrence global: ref INP/HOM={occ_summary['ref']['glob_occ_INP']:.3f}/{occ_summary['ref']['glob_occ_HOM']:.3f} -> nGW INP/HOM={occ_summary['nGW_KP19']['glob_occ_INP']:.3f}/{occ_summary['nGW_KP19']['glob_occ_HOM']:.3f}", flush=True)
 
-    out["C1_methodB_bench"] = mb_bench
-    out["C1_rf_summary"] = rf_summary
+    out["C1_global_summary"] = global_summary
     out["C1_occ_summary"] = occ_summary
     out["meta"]["elapsed_s"] = float(time.time() - t_start)
 

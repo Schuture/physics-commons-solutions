@@ -18,7 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from validate_model import ParcelOut, load_lib
 from run_global_study import apply_inp, make_base_cfg, summarize_ens, REGIMES
-import radiative_forcing as rf
+
+BEER_JSON_PATH = os.path.join(HERE, "data", "beer2024_fig8_digitized.json")
 
 def sample_beer_inp(rng, base_inp_L, sigma_ln=1.8, p_zero_amsu=0.45, p_zero_glpom=0.65):
     """
@@ -45,6 +46,9 @@ def main():
     args = ap.parse_args()
 
     lib = load_lib()
+    beer_data = json.load(open(BEER_JSON_PATH))
+    beer_w_cms = [float(w) for w in beer_data["w_cms"]]
+    beer_fhom_fig7 = [float(x) for x in beer_data["fig7_global"]["f_hom"]]
     rng = np.random.default_rng(2026)
 
     bands = [
@@ -80,13 +84,13 @@ def main():
                 "f_hom_numwt": float(nh_sum / nt_sum) if nt_sum > 0 else 0.0,
                 "f_hom_evmean": float(np.mean(fh_list)) if fh_list else 0.0,
             }
-        idx = list(rf.BEER_W_CMS).index(float(w_cms))
+        idx = beer_w_cms.index(float(w_cms))
         uni_gl = sum(wt * uni_b[bd] for bd, wt, *_ in bands)
         het_gl_ev = sum(wt * het_b[bd]["f_hom_evmean"] for bd, wt, *_ in bands)
         het_gl_nw = sum(wt * het_b[bd]["f_hom_numwt"] for bd, wt, *_ in bands)
-        res["const_w_uniform_inp"][str(w_cms)] = {"bands": uni_b, "global_mean": uni_gl, "beer_fig7": float(rf.BEER_FIG7["f_hom"][idx])}
-        res["const_w_hetero_inp"][str(w_cms)]  = {"bands": het_b, "global_evmean": het_gl_ev, "global_numwt": het_gl_nw, "beer_fig7": float(rf.BEER_FIG7["f_hom"][idx])}
-        print(f"  w={w_cms:2d} cm/s: uniform={uni_gl:.3f} | hetero_ev={het_gl_ev:.3f} hetero_nw={het_gl_nw:.3f} | Beer24={rf.BEER_FIG7['f_hom'][idx]:.3f} | SH/TR/NH(het_ev)={het_b['SH']['f_hom_evmean']:.2f}/{het_b['TR']['f_hom_evmean']:.2f}/{het_b['NH']['f_hom_evmean']:.2f}", flush=True)
+        res["const_w_uniform_inp"][str(w_cms)] = {"bands": uni_b, "global_mean": uni_gl, "beer_fig7": float(beer_fhom_fig7[idx])}
+        res["const_w_hetero_inp"][str(w_cms)]  = {"bands": het_b, "global_evmean": het_gl_ev, "global_numwt": het_gl_nw, "beer_fig7": float(beer_fhom_fig7[idx])}
+        print(f"  w={w_cms:2d} cm/s: uniform={uni_gl:.3f} | hetero_ev={het_gl_ev:.3f} hetero_nw={het_gl_nw:.3f} | Beer24={beer_fhom_fig7[idx]:.3f} | SH/TR/NH(het_ev)={het_b['SH']['f_hom_evmean']:.2f}/{het_b['TR']['f_hom_evmean']:.2f}/{het_b['NH']['f_hom_evmean']:.2f}", flush=True)
 
     # Storm-track stochastic GW test with heterogeneous INPs (SH_storm & NH_storm)
     print("=== Storm-track Stochastic GW with Heterogeneous INPs (n_samp draws) ===", flush=True)

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Active mixed het+hom convergence suite (const w=35 cm/s + SH_polar n_ens=100..2000)."""
+"""Active mixed het+hom convergence suite (const w=35 cm/s + SH_polar n_ens=100..2000)
+and high-sample TTL INP concentration sweep (n_ens=1000, seed=3000 -> ttl_inp_1000.json)."""
 import ctypes, json, os, sys
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -14,6 +15,7 @@ def main():
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(HERE, "data", "convergence_hom.json"))
+    ap.add_argument("--ttl_out", default=os.path.join(HERE, "data", "ttl_inp_1000.json"))
     args = ap.parse_args()
     lib = load_lib()
     mid_inp = [4.0, 20.0, 0.3, 1.5, 3.0]
@@ -52,6 +54,20 @@ def main():
     with open(args.out, "w") as f:
         json.dump(out, f, indent=2)
     print(f"Saved {args.out}")
+
+    # High-sample TTL INP sweep (192 K, 100 hPa, Strateole-2 KP19 sigma_w=12 cm/s, n_ens=1000, seed=3000)
+    ttl_base_inp = [1.5, 2.5, 0.3, 0.5, 0.3]
+    ttl_sweep = []
+    for scale in [0.0, 0.02, 0.2, 1.0, 2.0, 5.0, 10.0]:
+        c = make_base_cfg(192.0, 10000.0, 0.5, 5400.0, sim_mode=1, dz_col=1000.0, use_eq_drop=0, lat_deg=7.0)
+        c.Si0 = 1.05; c.w_mode = 2; c.w_bg = 0.010; c.sigma_w = 0.12; c.t_a = 135.0; c.N_bv = 0.0233
+        apply_inp(c, ttl_base_inp, 192.0, inp_scale=scale, het_mode=(1 if scale > 0 else -1))
+        res = summarize_ens(run_ens(lib, c, 1000, seed=3000), 1000)
+        ttl_sweep.append({"inp_total_L": sum(ttl_base_inp) * scale, "res": res})
+    os.makedirs(os.path.dirname(os.path.abspath(args.ttl_out)), exist_ok=True)
+    with open(args.ttl_out, "w") as f:
+        json.dump(ttl_sweep, f, indent=2)
+    print(f"Saved {args.ttl_out}")
 
 if __name__ == "__main__":
     main()

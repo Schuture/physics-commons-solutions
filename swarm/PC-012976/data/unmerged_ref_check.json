@@ -1,0 +1,78 @@
+{
+  "eq_drop_192K_Si150": [
+    {
+      "dt": 1.0,
+      "c_bins_cm3": 4.0023,
+      "py_unmerged_cm3": 4.0055,
+      "rel_diff_pct": 0.0803,
+      "c_mass_err": 1.402368699692339e-15,
+      "py_mass_err": 2.203722242374049e-15,
+      "n_unmerged_cohorts": 356
+    },
+    {
+      "dt": 0.5,
+      "c_bins_cm3": 3.6194,
+      "py_unmerged_cm3": 3.6247,
+      "rel_diff_pct": 0.1445,
+      "c_mass_err": 2.6043990137143433e-15,
+      "py_mass_err": 2.4040606280444175e-15,
+      "n_unmerged_cohorts": 698
+    },
+    {
+      "dt": 0.25,
+      "c_bins_cm3": 3.4388,
+      "py_unmerged_cm3": 3.4444,
+      "rel_diff_pct": 0.1632,
+      "c_mass_err": 3.40575255639568e-15,
+      "py_mass_err": 6.611166727122147e-15,
+      "n_unmerged_cohorts": 1368
+    },
+    {
+      "dt": 0.1,
+      "c_bins_cm3": 3.3327,
+      "py_unmerged_cm3": 3.3393,
+      "rel_diff_pct": 0.197,
+      "c_mass_err": 7.212181884132028e-15,
+      "py_mass_err": 7.41252026980362e-15,
+      "n_unmerged_cohorts": 3325
+    }
+  ],
+  "kin_drop_192K_Si150": [
+    {
+      "dt": 1.0,
+      "c_bins_cm3": 4.1355,
+      "py_unmerged_cm3": 4.1388,
+      "rel_diff_pct": 0.0801,
+      "c_mass_err": 1.0016919283516706e-15,
+      "py_mass_err": 1.0016919283518406e-15,
+      "n_unmerged_cohorts": 356
+    },
+    {
+      "dt": 0.5,
+      "c_bins_cm3": 3.7343,
+      "py_unmerged_cm3": 3.7398,
+      "rel_diff_pct": 0.1451,
+      "c_mass_err": 4.006767713406682e-15,
+      "py_mass_err": 4.607782870418467e-15,
+      "n_unmerged_cohorts": 698
+    },
+    {
+      "dt": 0.25,
+      "c_bins_cm3": 3.5453,
+      "py_unmerged_cm3": 3.551,
+      "rel_diff_pct": 0.1615,
+      "c_mass_err": 3.005075785055012e-15,
+      "py_mass_err": 2.8047373993851535e-15,
+      "n_unmerged_cohorts": 1367
+    },
+    {
+      "dt": 0.1,
+      "c_bins_cm3": 3.4342,
+      "py_unmerged_cm3": 3.441,
+      "rel_diff_pct": 0.1977,
+      "c_mass_err": 1.0818272826198042e-14,
+      "py_mass_err": 4.407444484748098e-15,
+      "n_unmerged_cohorts": 3323
+    }
+  ]
+}

@@ -7,12 +7,12 @@ Validation suite for cirrus_parcel.c against:
   4. Karcher (2026, ACP 26:16805) TTL Strateole-2 ensemble benchmark (T=192 K, P=100 hPa).
   5. Beer et al. (2024, ACP 24:3217) prescribed-updraft f_hom competition benchmark.
 """
-import argparse, ctypes, os, sys, json, time
+import argparse, ctypes, os, subprocess, sys, json, time
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import radiative_forcing as rf
+BEER_JSON_PATH = os.path.join(HERE, "data", "beer2024_fig8_digitized.json")
 
 os.environ["OMP_NUM_THREADS"] = "1"
 os.environ["OPENBLAS_NUM_THREADS"] = "1"
@@ -87,8 +87,16 @@ class ParcelOut(ctypes.Structure):
     ]
 
 def load_lib(path=None):
+    here = os.path.dirname(os.path.abspath(__file__))
     if path is None:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libcirrus.so")
+        path = os.path.join(here, "libcirrus.so")
+    if not os.path.isfile(path):
+        c_src = os.path.join(here, "cirrus_parcel.c")
+        subprocess.run(
+            ["gcc", "-O3", "-shared", "-fPIC", "-Wall", "-Wextra", "-Wno-unused-function",
+             "-o", path, c_src, "-lm"],
+            check=True,
+        )
     lib = ctypes.CDLL(path)
     lib.run_one_parcel.argtypes = [ctypes.POINTER(ParcelCfg), ctypes.c_uint64, ctypes.POINTER(ParcelOut)]
     lib.run_one_parcel.restype = None
@@ -228,7 +236,8 @@ def main():
         ("NH_Ext",  0.20, 220.0, 26000.0, [8.0, 25.0, 0.3, 3.0, 3.0]),  # total ~39.3 L^-1
     ]
     # Exact vector-extracted Beer 2024 Fig. 7g f_hom = 1 + rel_change/100
-    beer_fhom_ref = {int(w): float(fh) for w, fh in zip(rf.BEER_W_CMS, rf.BEER_FIG7["f_hom"])}
+    beer_data = json.load(open(BEER_JSON_PATH))
+    beer_fhom_ref = {int(w): float(fh) for w, fh in zip(beer_data["w_cms"], beer_data["fig7_global"]["f_hom"])}
     b24 = {}
     for w_cms in [1, 5, 10, 20, 50]:
         w0 = w_cms * 0.01

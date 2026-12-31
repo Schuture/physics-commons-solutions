@@ -12,8 +12,9 @@ Separates THREE distinct dynamical properties of non-orographic GW forcing:
   3. High-frequency spectral power / roughness across buoyancy frequency N:
        smooth N-filtered Laplacian vs boxcar KP19 vs SDE-rough FL21 (all Laplacian!).
 
-Also runs nGW_FL21_mid and nGW_KP19_tauMatch across all 11 global regimes
-to bracket the exact global INP-cirrus forcing delta across wave parameterizations.
+Also runs nGW_FL21_mid, nGW_KP19_2ta, nGW_FL21_lo/hi, and ref_EMAC_sig5 across all
+11 global regimes to quantify the microphysical freezing-partition and ice-number spread
+across wave parameterizations.
 """
 import ctypes, json, math, os, sys, time
 import numpy as np
@@ -27,7 +28,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from validate_model import load_lib, default_cfg
 from run_global_study import REGIMES, make_base_cfg, run_pair
-import radiative_forcing as rf
 
 def measure_tau_int(lib, w_mode, t_a, N_bv=0.013, dt=1.0, n_pts=400000):
     c = default_cfg()
@@ -57,7 +57,7 @@ def main():
 
     lib = load_lib()
     t0 = time.time()
-    out = {"tau_int_checks": {}, "midlat_matched_sweep": {}, "global_11reg_extra": {}, "global_rf_extra": {}}
+    out = {"tau_int_checks": {}, "midlat_matched_sweep": {}, "global_11reg_extra": {}, "global_summary_extra": {}}
 
     print("=== 1. Verify integral correlation time tau_int (target 150 s at midlat N=0.013) ===", flush=True)
     for nm, wm, ta, extra in [
@@ -95,15 +95,12 @@ def main():
         out["midlat_matched_sweep"][nm] = rows
         print(f"  {nm:18s}: f_hom={[round(r['INP']['f_hom_num_wt'],3) for r in rows]} | N_i={[round(r['INP']['N_tot_L'],1) for r in rows]}", flush=True)
 
-    print("=== 3. Global 11-regime: FL21_mid, KP19_tauMatch (t_a=2*ta), and ref_EMAC_sig5 ===", flush=True)
+    print("=== 3. Global 11-regime: FL21_mid, KP19_tauMatch (t_a=2*ta), FL21_lo/hi, and ref_EMAC_sig5 ===", flush=True)
     for gc in ["nGW_FL21_mid", "nGW_KP19_2ta", "nGW_FL21_lo", "nGW_FL21_hi", "ref_EMAC_sig5"]:
         out["global_11reg_extra"][gc] = {}
-        w_fh = w_wr = b_sw = b_lw = b_net = 0.0
-        gl_fh_a = gl_fh_orog = gl_fh_non = gl_nh = gl_nt = gl_ni = gl_nhom = 0.0
-        clip_hi = clip_lo = fh_clip_lo = fh_clip_hi = 0.0
-        band_erf_fhom = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
-        band_erf_wrms = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
-        band_area = {"SH": 0.0, "TR": 0.0, "NH": 0.0}
+        gl_fh_a = gl_fh_orog = gl_fh_non = gl_nh = gl_nt = gl_ni = gl_nhom = gl_ni_orog = 0.0
+        gl_fh_var = gl_ni_var = gl_nhom_var = 0.0
+        gl_tau_i = gl_tau_h = gl_cf_i = gl_cf_h = 0.0
         for reg in REGIMES:
             dt_r = 0.5 if reg["T"] < 200.0 else 1.0
             t_max_r = 5400.0 if reg["T"] < 200.0 else 7200.0
@@ -124,48 +121,41 @@ def main():
                 c.w_mode = 1; c.sigma_w = max(reg["sig_ref"], 0.05); c.t_a = 600.0
             si, sh = run_pair(lib, c, reg["inp_L"], args.n_ens, seed=6500)
             w_rms = math.hypot(w_bg_r, c.sigma_w if c.w_mode != 7 else math.hypot(c.sigma_ref, c.sigma_w)) * 100.0
-            if w_rms >= 50.0: clip_hi += reg["area"]
-            if w_rms <= 1.0: clip_lo += reg["area"]
             out["global_11reg_extra"][gc][reg["id"]] = {"INP": si, "HOM": sh, "w_rms_cms": w_rms}
-            ar = reg["area"]; bd = reg["band"]
-            band_area[bd] += ar
-            xs_fh = rf.BEER_ZONAL_FHOM[bd]
-            if si["f_hom_num_wt"] <= xs_fh[0]: fh_clip_lo += ar
-            if si["f_hom_num_wt"] >= xs_fh[-1]: fh_clip_hi += ar
-            e_fh = rf.interp_beer_erf_from_fhom(bd, si["f_hom_num_wt"])
-            e_wr = rf.interp_beer_erf(bd, w_rms)
-            w_fh += ar * e_fh
-            w_wr += ar * e_wr
-            band_erf_fhom[bd] += ar * e_fh
-            band_erf_wrms[bd] += ar * e_wr
-            S0, Tbg, al = rf.regime_radiative_props(reg["lat"], reg["ocean"])
-            swi, lwi, ni = rf.two_stream_cre(si["tau_mean"], si["r_eff_m"], reg["f_cir"] * si["cirrus_frac"], reg["T"], Tbg, S0, al)
-            swh, lwh, nh = rf.two_stream_cre(sh["tau_mean"], sh["r_eff_m"], reg["f_cir"] * sh["cirrus_frac"], reg["T"], Tbg, S0, al)
-            b_sw += ar * (swi - swh) * 1e3; b_lw += ar * (lwi - lwh) * 1e3; b_net += ar * (ni - nh) * 1e3
-            gl_fh_a += ar * si["f_hom_num_wt"]; gl_nh += ar * si["N_hom_L"]; gl_nt += ar * si["N_tot_L"]
-            if "orog" in reg["id"]: gl_fh_orog += ar * si["f_hom_num_wt"]
-            else: gl_fh_non += ar * si["f_hom_num_wt"]
+            ar = reg["area"]
+            gl_fh_a += ar * si["f_hom_num_wt"]
+            gl_fh_var += (ar * si["f_hom_se"]) ** 2
+            gl_ni_var += (ar * si["N_tot_se_L"]) ** 2
+            gl_nhom_var += (ar * sh["N_tot_se_L"]) ** 2
+            gl_nh += ar * si["N_hom_L"]; gl_nt += ar * si["N_tot_L"]
+            if "orog" in reg["id"]:
+                gl_fh_orog += ar * si["f_hom_num_wt"]
+                gl_ni_orog += ar * si["N_tot_L"]
+            else:
+                gl_fh_non += ar * si["f_hom_num_wt"]
             gl_ni += ar * si["N_tot_L"]; gl_nhom += ar * sh["N_tot_L"]
-        for bd in ("SH", "TR", "NH"):
-            band_erf_fhom[bd] /= band_area[bd]
-            band_erf_wrms[bd] /= band_area[bd]
-        out["global_rf_extra"][gc] = dict(
+            gl_tau_i += ar * si["tau_mean"]; gl_tau_h += ar * sh["tau_mean"]
+            gl_cf_i += ar * si["cirrus_frac"]; gl_cf_h += ar * sh["cirrus_frac"]
+        out["global_summary_extra"][gc] = dict(
             global_fhom_area=float(gl_fh_a),
+            global_fhom_area_se=float(math.sqrt(gl_fh_var)),
             global_fhom_area_orog=float(gl_fh_orog),
             global_fhom_area_nonorog=float(gl_fh_non),
+            orog_share_of_area_fhom=float(gl_fh_orog / gl_fh_a) if gl_fh_a > 0 else 0.0,
             global_fhom_numwt=float(gl_nh / gl_nt) if gl_nt > 0 else 0.0,
-            global_Ni_INP_L=float(gl_ni), global_Ni_HOM_L=float(gl_nhom),
-            methodA_table="vec_3band",
-            methodA_fhom_ERF_mWm2=float(w_fh), methodA_wrms_ERF_mWm2=float(w_wr),
-            methodA_fhom_ERF_free_mWm2=float(w_fh * rf.BEER_FREE_RUNNING_FACTOR),
-            methodA_wrms_ERF_free_mWm2=float(w_wr * rf.BEER_FREE_RUNNING_FACTOR),
-            methodA_fhom_bands=band_erf_fhom, methodA_wrms_bands=band_erf_wrms,
-            methodA_fhom_clip_lo_area=float(fh_clip_lo), methodA_fhom_clip_hi_area=float(fh_clip_hi),
-            methodB_SW_mWm2=float(b_sw), methodB_LW_mWm2=float(b_lw), methodB_net_mWm2=float(b_net),
-            wrms_clip_hi_area=float(clip_hi), wrms_clip_lo_area=float(clip_lo),
+            global_Ni_INP_L=float(gl_ni),
+            global_Ni_INP_se_L=float(math.sqrt(gl_ni_var)),
+            global_Ni_HOM_L=float(gl_nhom),
+            global_Ni_HOM_se_L=float(math.sqrt(gl_nhom_var)),
+            global_dNi_pct=float(100.0 * (gl_ni - gl_nhom) / gl_nhom) if gl_nhom > 0 else 0.0,
+            orog_share_of_global_Ni=float(gl_ni_orog / gl_ni) if gl_ni > 0 else 0.0,
+            global_tau_INP=float(gl_tau_i),
+            global_tau_HOM=float(gl_tau_h),
+            global_cf_INP=float(gl_cf_i),
+            global_cf_HOM=float(gl_cf_h),
         )
-        r = out["global_rf_extra"][gc]
-        print(f"  {gc:15s}: f_hom(a/nw)={r['global_fhom_area']:.3f}/{r['global_fhom_numwt']:.3f} | N_i={r['global_Ni_INP_L']:6.1f} L^-1 | MethA(fh/wr)={w_fh:+6.1f}/{w_wr:+6.1f} | MethB={b_net:+6.1f} (SW {b_sw:+5.1f} LW {b_lw:+5.1f}) mW/m^2", flush=True)
+        r = out["global_summary_extra"][gc]
+        print(f"  {gc:15s}: f_hom(a/nw)={r['global_fhom_area']:.3f}+/-{r['global_fhom_area_se']:.3f}/{r['global_fhom_numwt']:.3f} | N_i={r['global_Ni_INP_L']:6.1f} (HOM {r['global_Ni_HOM_L']:6.1f}, {r['global_dNi_pct']:+5.1f}%) L^-1 | orogNi={r['orog_share_of_global_Ni']*100:4.1f}%", flush=True)
 
     out["elapsed_s"] = float(time.time() - t0)
     with open(args.out, "w") as f:
