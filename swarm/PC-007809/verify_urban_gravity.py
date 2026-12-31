@@ -140,17 +140,55 @@ def run_exp1() -> Dict:
         "Germany": (1.17, 1.06, 1.28),
         "Europe_pooled": (1.17, 1.11, 1.22),
     }
+    europe_area = {
+        "France": (0.85, 0.75, 0.95),
+        "UK": (0.90, 0.85, 0.95),
+        "Spain": (1.09, 0.86, 1.32),
+        "Italy": (0.86, 0.68, 1.04),
+        "Germany": (0.95, 0.84, 1.06),
+        "Europe_pooled": (0.93, 0.88, 0.98),
+    }
     D_p_uk = 2.14
+    beta_cap_3d = 2.0 - 2.0 / D_p_uk
     compat = {
         "D_p_ref": D_p_uk,
-        "beta_super_max_3D_window": 2.0 - 2.0 / D_p_uk,
+        "beta_super_max_3D_window": beta_cap_3d,
         "D_p_needed_for_Paris_gamma25_beta115": 2.5 / (2.0 - 1.15),
         "nations": {},
+        "dimension_free_beta_sum_check": {},
+        "setting_i_benchmark_comparison": {
+            "note": "Theorem 1 constrains only settings (ii) and (iii) and places no universal bound on setting (i) mobility.",
+            "boucherie2025_global_gamma_i": 0.98,
+            "boucherie2025_intracity_gamma_i": [0.60, 0.20],
+            "beta_super_implied_if_gamma_iii_eq_1_Dp2": 2.0 - 1.0 / 2.0,
+            "beta_super_implied_if_gamma_iii_eq_1_Dp214": 2.0 - 1.0 / D_p_uk,
+            "beta_super_implied_if_gamma_iii_eq_060_Dp2": 2.0 - 0.60 / 2.0,
+            "beta_super_implied_if_gamma_iii_eq_060_Dp214": 2.0 - 0.60 / D_p_uk,
+            "hong2019_RoL_note": "In Hong et al. (2019) Eq. (11), surrounding population scales as s_ij ~ r_ij^alpha, so effective D_p = alpha; the three limiting OD regimes give gamma_(i) in {0, D_p, 2*D_p} (none giving empirical 1 < beta < 2 directly, while 2*D_p > 2 overlaps localized setting (ii) and intermediate OD pairs Eq. (24) continuously interpolate across (0, 2*D_p)).",
+        },
+        "contact_degree_3D_window_check": {
+            "Portugal_mobile_Schlapfer2014": {
+                "beta": 1.12,
+                "beta_ci": [1.11, 1.14],
+                "gamma_iii_Dp214": (2.0 - 1.12) * D_p_uk,
+                "gamma_iii_Dp214_ci": [(2.0 - 1.14) * D_p_uk, (2.0 - 1.11) * D_p_uk],
+                "ci_excludes_3D_window": ((2.0 - 1.11) * D_p_uk) <= 2.0,
+                "Dp_min_for_gamma_gt_2_ci_lo": 2.0 / (2.0 - 1.11),
+            },
+            "UK_landline_Schlapfer2014": {
+                "beta_range": [1.08, 1.14],
+                "beta_ci_envelope": [1.05, 1.17],
+                "gamma_iii_Dp214_ci_envelope": [(2.0 - 1.17) * D_p_uk, (2.0 - 1.05) * D_p_uk],
+                "ci_excludes_3D_window": ((2.0 - 1.05) * D_p_uk) <= 2.0,
+            },
+        },
     }
     for name, (b, lo, hi) in europe_gdp.items():
         g3_pt = (2.0 - b) * D_p_uk
         g3_hi_beta = (2.0 - hi) * D_p_uk
         g3_lo_beta = (2.0 - lo) * D_p_uk
+        ci_overlaps_3d = (g3_lo_beta > 2.0) and (g3_hi_beta < D_p_uk)
+        overlap_band = [max(2.0, g3_hi_beta), min(D_p_uk, g3_lo_beta)] if ci_overlaps_3d else None
         compat["nations"][name] = {
             "beta_gdp": b,
             "beta_gdp_ci": [lo, hi],
@@ -158,7 +196,26 @@ def run_exp1() -> Dict:
             "gamma_iii_if_Dp214": g3_pt,
             "gamma_iii_if_Dp214_ci": [g3_hi_beta, g3_lo_beta],
             "Dp_needed_for_gamma25": 2.5 / (2.0 - b),
+            "Dp_needed_for_gamma25_ci_lo": 2.5 / (2.0 - lo),
+            "Dp_min_for_gamma_gt_2_pt": 2.0 / (2.0 - b),
+            "Dp_min_for_gamma_gt_2_ci_lo": 2.0 / (2.0 - lo),
             "in_3D_window_gamma_gt_2": g3_pt > 2.0,
+            "beta_low_below_3D_cap": lo < beta_cap_3d,
+            "ci_excludes_3D_window": g3_lo_beta <= 2.0,
+            "ci_overlaps_3D_window": ci_overlaps_3d,
+            "gamma_overlap_with_3D_window": overlap_band,
+        }
+        ba, la, ha = europe_area[name]
+        s_sum = b + ba
+        hw_quad = math.hypot(0.5 * (hi - lo), 0.5 * (ha - la))
+        compat["dimension_free_beta_sum_check"][name] = {
+            "beta_A": ba,
+            "beta_A_ci": [la, ha],
+            "Dp_from_2_over_betaA": 2.0 / ba,
+            "beta_gdp_plus_beta_A": s_sum,
+            "quad_95ci": [s_sum - hw_quad, s_sum + hw_quad],
+            "worst_case_lower_sum": lo + la,
+            "point_in_3D_window_sum_lt_2": s_sum < 2.0,
         }
 
     return {"gammas": gammas, "Ls": Ls, "lattice": table, "continuum": asymp, "compatibility": compat}
@@ -1052,6 +1109,273 @@ def run_exp4() -> Dict:
         "by_N0": portugal_span,
     }
 
+    # Theorem 3b flux-conservation, measure-normalization, and kernel-independence checks
+    # (Explicitly crediting Ribeiro & Rybski 2023 Sec. 2.4.6 Eq. 72 / Sec. 2.5 Eq. 92 for gamma = D_infra
+    #  and Molinero & Thurner arXiv:1908.07470 Eq. 5 for beta_super = 2 - d_i/d_p.)
+    flux_checks = []
+    rs_flux = np.geomspace(1.0, 1000.0, 40)
+    fs_flux = np.geomspace(0.05, 5.0, 30)
+    for d_inf in [1.67, 1.84, 2.00]:
+        # 1. Flux Phi_f(r) = r^(D_infra-1) * (r*f)^(-eta) * (r*f) is r-independent iff eta = D_infra
+        f0 = 0.25
+        phi_matched = (rs_flux ** (d_inf - 1.0)) * ((rs_flux * f0) ** (-d_inf)) * (rs_flux * f0)
+        phi_eucl_eta2 = (rs_flux ** (d_inf - 1.0)) * ((rs_flux * f0) ** (-2.0)) * (rs_flux * f0)
+        # 2. Logarithmic cumulative visitors Q_f(R) = int_1^R r^(D_infra-1) * (r*f0)^(-D_infra) dr
+        R_test = 500.0
+        q_num, _ = integrate.quad(lambda r: (r ** (d_inf - 1.0)) * ((r * f0) ** (-d_inf)), 1.0, R_test, epsabs=1e-14, epsrel=1e-12)
+        q_exact = (f0 ** (-d_inf)) * math.log(R_test)
+        # 3. Measure-conversion contrast: per unit street measure q_infra ~ (r*f)^(-D_infra)
+        #    vs per unit Euclidean ring area q_eucl = q_infra * r^(D_infra-1) / (2*pi*r) ~ r^(-2) * f^(-D_infra)
+        q_infra_r = (rs_flux * f0) ** (-d_inf)
+        q_eucl_r = q_infra_r * (rs_flux ** (d_inf - 1.0)) / (2.0 * math.pi * rs_flux)
+        q_eucl_f = ((10.0 * fs_flux) ** (-d_inf)) * (10.0 ** (d_inf - 1.0)) / (2.0 * math.pi * 10.0)
+        flux_checks.append({
+            "D_infra": d_inf,
+            "flux_matched_rel_spread": float((phi_matched.max() - phi_matched.min()) / phi_matched.mean()),
+            "flux_eta2_ratio_r1000_to_r1": float(phi_eucl_eta2[-1] / phi_eucl_eta2[0]),
+            "Q_f_R500_rel_err_vs_log": float(abs(q_num - q_exact) / q_exact),
+            "q_infra_r_slope": float(-np.polyfit(np.log(rs_flux), np.log(q_infra_r), 1)[0]),
+            "q_eucl_r_slope": float(-np.polyfit(np.log(rs_flux), np.log(q_eucl_r), 1)[0]),
+            "q_eucl_f_slope": float(-np.polyfit(np.log(fs_flux), np.log(q_eucl_f), 1)[0]),
+        })
+
+    # Kernel-independence check of mobile stacked-venue co-visitation Y = sum V_x^2 = M * C_infra^2
+    # on a periodic ring of M = 100 venues with C_infra = 5 residents per venue (exact Y = 2500.0)
+    M_ring, C_ring = 100, 5.0
+    idx_ring = np.arange(M_ring)
+    d_ring = np.minimum(idx_ring, M_ring - idx_ring).astype(np.float64)
+    d_ring[0] = 1.0
+    ring_kernel_indep = []
+    for eta_t in [0.5, 1.5, 1.84, 2.0, 3.0]:
+        k_w = d_ring ** (-eta_t)
+        p_w = k_w / k_w.sum()
+        # Incoming visits to each venue x from all M venues each holding C_ring residents
+        V_x = np.array([float(np.sum(C_ring * np.roll(p_w, x))) for x in range(M_ring)])
+        ring_kernel_indep.append({"eta": eta_t, "Y_sum_Vx2": float(np.sum(V_x ** 2)), "M_Cinfra2": float(M_ring * C_ring * C_ring)})
+
+    # Fractional-D isotropic co-visitation convolution check generalizing Theorem 3a:
+    # I_D(r) = int_{|z|,|z-r e1|>=1} |z|^(-D) |z-r e1|^(-D) d mu_D(z) ~ 2 * c_D * r^(-D) * ln(r/r_eps)
+    covis_fracD = []
+    for D_val in [1.50, 1.84, 2.00]:
+        c_D = 2.0 * (math.pi ** (0.5 * D_val)) / special.gamma(0.5 * D_val)
+        c_ang = 2.0 * (math.pi ** (0.5 * (D_val - 1.0))) / special.gamma(0.5 * (D_val - 1.0))
+        rows_D = []
+        for r_v in [20.0, 80.0, 320.0]:
+            def _ang(s: float) -> float:
+                if abs(s - r_v) < 1.0:
+                    arg = max(-1.0, min(1.0, (s * s + r_v * r_v - 1.0) / (2.0 * s * r_v)))
+                    th0 = math.acos(arg)
+                else:
+                    th0 = 0.0
+                v_a, _ = integrate.quad(
+                    lambda th: (math.sin(th) ** (D_val - 2.0)) * ((s * s + r_v * r_v - 2.0 * s * r_v * math.cos(th)) ** (-0.5 * D_val)),
+                    th0, math.pi, epsabs=1e-12, epsrel=1e-9, limit=200
+                )
+                return c_ang * v_a
+            I_v, _ = integrate.quad(lambda s: _ang(s) / s, 1.0, 5000.0, points=[r_v - 1.0, r_v, r_v + 1.0],
+                                    epsabs=1e-10, epsrel=1e-6, limit=150)
+            asy_v = 2.0 * c_D * (r_v ** (-D_val)) * math.log(r_v)
+            rows_D.append({"r": r_v, "I_exact": float(I_v), "asymp_2c_lnr_over_rD": float(asy_v), "ratio": float(I_v / asy_v)})
+        covis_fracD.append({"D_infra": D_val, "c_D": float(c_D), "rows": rows_D})
+
+    # Deterministic 2D Sierpinski carpet (D_infra = ln(8)/ln(3) ~ 1.8928) discrete-fractal stress-test
+    # of Theorem 3b: (a) Level-6 periodic autocorrelation (729x729, M=262,144) verifying street-site vs
+    # Euclidean-ring density slopes, logarithmic Q_f(R) at eta=D_infra vs decay at eta=2.0, and discrete
+    # co-visitation I_carpet(r)/ln(r) ~ r^(-D_infra); (b) open-boundary (non-periodic) Sierpinski carpets
+    # k=2..5 (M=64..32,768) verifying budget-normalized stacked-venue Y/(M*C_infra^2) kernel independence!
+    D_sc = math.log(8.0) / math.log(3.0)
+    def _make_carpet(level: int) -> np.ndarray:
+        mk = np.ones((1, 1), dtype=np.float64)
+        for _ in range(level):
+            z = np.zeros_like(mk)
+            mk = np.concatenate([
+                np.concatenate([mk, mk, mk], axis=1),
+                np.concatenate([mk, z, mk], axis=1),
+                np.concatenate([mk, mk, mk], axis=1),
+            ], axis=0)
+        return mk
+
+    mask6 = _make_carpet(6)
+    L6 = mask6.shape[0]
+    M6 = float(mask6.sum())
+    mf6 = np.fft.rfft2(mask6)
+    ac6 = np.fft.irfft2(mf6 * np.conj(mf6), s=(L6, L6)) / M6
+    c6 = np.round(np.fft.fftfreq(L6) * L6)
+    XX6, YY6 = np.meshgrid(c6, c6)
+    RR6 = np.sqrt(XX6 * XX6 + YY6 * YY6)
+    edges_3 = np.array([3.0, 9.0, 27.0, 81.0, 243.0])
+    edges_3_eps = edges_3 - 1e-9
+    mids_3 = np.sqrt(edges_3[:-1] * edges_3[1:])
+    dr_3 = edges_3[1:] - edges_3[:-1]
+    eucl_3 = math.pi * (edges_3[1:] ** 2 - edges_3[:-1] ** 2)
+    sel_3 = (RR6 >= edges_3_eps[0]) & (RR6 < edges_3_eps[-1])
+    rr_3, ac_3 = RR6[sel_3], ac6[sel_3]
+    cnt_3, _ = np.histogram(rr_3, bins=edges_3_eps, weights=ac_3)
+    vis_D3, _ = np.histogram(rr_3, bins=edges_3_eps, weights=ac_3 * (rr_3 ** (-D_sc)))
+    vis_23, _ = np.histogram(rr_3, bins=edges_3_eps, weights=ac_3 * (rr_3 ** (-2.0)))
+    phi_D3 = (vis_D3 / dr_3) * mids_3
+    phi_23 = (vis_23 / dr_3) * mids_3
+
+    K6 = np.zeros_like(RR6)
+    m_k6 = RR6 >= 1.0 - 1e-9
+    K6[m_k6] = RR6[m_k6] ** (-D_sc)
+    K6_fft = np.fft.rfft2(K6)
+    rng_sc = np.random.default_rng(777)
+    occ_idx6 = np.argwhere(mask6 > 0.5)
+    picks6 = occ_idx6[rng_sc.choice(len(occ_idx6), size=25, replace=False)]
+    I_sum6 = np.zeros(len(mids_3), dtype=np.float64)
+    I_cnt6 = np.zeros(len(mids_3), dtype=np.float64)
+    idx_L6 = np.arange(L6)
+    for cy, cx in picks6:
+        dy = (idx_L6 - cy + L6 // 2) % L6 - L6 // 2
+        dx = (idx_L6 - cx + L6 // 2) % L6 - L6 // 2
+        R_c = np.sqrt(dy[:, None] ** 2 + dx[None, :] ** 2)
+        f_i = np.zeros((L6, L6), dtype=np.float64)
+        m_fi = (mask6 > 0.5) & (R_c >= 1.0 - 1e-9)
+        f_i[m_fi] = R_c[m_fi] ** (-D_sc)
+        conv6 = np.fft.irfft2(np.fft.rfft2(f_i) * K6_fft, s=(L6, L6))
+        m_occ = (mask6 > 0.5) & (R_c >= edges_3_eps[0]) & (R_c < edges_3_eps[-1])
+        ch, _ = np.histogram(R_c[m_occ], bins=edges_3_eps)
+        vh, _ = np.histogram(R_c[m_occ], bins=edges_3_eps, weights=conv6[m_occ])
+        I_cnt6 += ch
+        I_sum6 += vh
+    I_mean6 = I_sum6 / I_cnt6
+    sl_I_sc = float(-np.polyfit(np.log(mids_3), np.log(I_mean6 / np.log(mids_3)), 1)[0])
+
+    # Open-boundary (non-periodic) Sierpinski carpet stacked-venue co-visitation Y / (M * C_infra^2)
+    carpet_open_stacked = []
+    for eta_sc in [0.5, 1.5, D_sc, 2.0, 3.0]:
+        by_lvl = []
+        for k_lvl in [2, 3, 4, 5]:
+            mk_k = _make_carpet(k_lvl)
+            Lk = mk_k.shape[0]
+            Mk = float(mk_k.sum())
+            Pk = 1 << (2 * Lk - 1).bit_length()
+            ck = np.fft.fftfreq(Pk) * Pk
+            Xk, Yk = np.meshgrid(ck, ck)
+            R2k = Xk * Xk + Yk * Yk
+            Kk = np.zeros((Pk, Pk), dtype=np.float64)
+            selk = (np.abs(Xk) < Lk) & (np.abs(Yk) < Lk) & (R2k >= 1.0)
+            Kk[selk] = R2k[selk] ** (-0.5 * eta_sc)
+            Kk_fft = np.fft.rfft2(Kk)
+            mp = np.zeros((Pk, Pk), dtype=np.float64)
+            mp[:Lk, :Lk] = mk_k
+            Zk = np.fft.irfft2(np.fft.rfft2(mp) * Kk_fft, s=(Pk, Pk))[:Lk, :Lk]
+            w_orig = np.zeros((Pk, Pk), dtype=np.float64)
+            m_ok = mk_k > 0.5
+            Z_occ = Zk[m_ok]
+            w_orig[:Lk, :Lk][m_ok] = 1.0 / Z_occ
+            Vx = np.fft.irfft2(np.fft.rfft2(w_orig) * Kk_fft, s=(Pk, Pk))[:Lk, :Lk]
+            Vx_occ = Vx[m_ok]
+            ratio_Y_sc = float(np.sum(Vx_occ ** 2) / Mk)
+            z_rat_sc = float(Z_occ.max() / Z_occ.min())
+            assert 1.0 - 1e-10 <= ratio_Y_sc <= z_rat_sc + 1e-10
+            by_lvl.append({
+                "level": k_lvl,
+                "M": int(Mk),
+                "Y_over_M_Cinfra2": ratio_Y_sc,
+                "Zmax_over_Zmin": z_rat_sc,
+            })
+        lMs_sc = np.log([x["M"] for x in by_lvl[1:]])
+        lRs_sc = np.log([x["Y_over_M_Cinfra2"] for x in by_lvl[1:]])
+        carpet_open_stacked.append({
+            "eta": float(eta_sc),
+            "by_level": by_lvl,
+            "exponent_drift_k3_to_k5": float(np.polyfit(lMs_sc, lRs_sc, 1)[0]),
+        })
+
+    # Open-boundary 2D Vicsek fractal (tree-like 5-of-9 cross, D = ln(5)/ln(3) ~ 1.4650, k=5, M=3125)
+    # confirming 1 <= Y/(M*C_infra^2) <= Zmax/Zmin on a strongly branched fractal without periodic boundaries
+    D_vic = math.log(5.0) / math.log(3.0)
+    mk_v = np.ones((1, 1), dtype=np.float64)
+    for _ in range(5):
+        zv = np.zeros_like(mk_v)
+        mk_v = np.concatenate([
+            np.concatenate([zv, mk_v, zv], axis=1),
+            np.concatenate([mk_v, mk_v, mk_v], axis=1),
+            np.concatenate([zv, mk_v, zv], axis=1),
+        ], axis=0)
+    Lv = mk_v.shape[0]
+    Mv = float(mk_v.sum())
+    Pv = 512
+    cv = np.fft.fftfreq(Pv) * Pv
+    Xv, Yv = np.meshgrid(cv, cv)
+    R2v = Xv * Xv + Yv * Yv
+    m_ov = mk_v > 0.5
+    vicsek_open_stacked = []
+    for eta_v in [0.5, D_vic, 2.0, 3.0]:
+        Kv = np.zeros((Pv, Pv), dtype=np.float64)
+        selv = (np.abs(Xv) < Lv) & (np.abs(Yv) < Lv) & (R2v >= 1.0)
+        Kv[selv] = R2v[selv] ** (-0.5 * eta_v)
+        Kv_fft = np.fft.rfft2(Kv)
+        mpv = np.zeros((Pv, Pv), dtype=np.float64)
+        mpv[:Lv, :Lv] = mk_v
+        Zv = np.fft.irfft2(np.fft.rfft2(mpv) * Kv_fft, s=(Pv, Pv))[:Lv, :Lv]
+        Z_ov = Zv[m_ov]
+        wv = np.zeros((Pv, Pv), dtype=np.float64)
+        wv[:Lv, :Lv][m_ov] = 1.0 / Z_ov
+        Vv_occ = np.fft.irfft2(np.fft.rfft2(wv) * Kv_fft, s=(Pv, Pv))[:Lv, :Lv][m_ov]
+        rY_v = float(np.sum(Vv_occ ** 2) / Mv)
+        zR_v = float(Z_ov.max() / Z_ov.min())
+        assert 1.0 - 1e-10 <= rY_v <= zR_v + 1e-10
+        vicsek_open_stacked.append({"eta": float(eta_v), "M": int(Mv), "Y_over_M_Cinfra2": rY_v, "Zmax_over_Zmin": zR_v})
+
+    sierpinski_carpet_check = {
+        "D_infra_exact": float(D_sc),
+        "level6_L": int(L6),
+        "level6_M": int(M6),
+        "shells_3adic": [3.0, 9.0, 27.0, 81.0, 243.0],
+        "q_infra_slope": float(-np.polyfit(np.log(mids_3), np.log(vis_D3 / cnt_3), 1)[0]),
+        "q_eucl_slope": float(-np.polyfit(np.log(mids_3), np.log(vis_D3 / eucl_3), 1)[0]),
+        "phi_slope_eta_Dinfra": float(np.polyfit(np.log(mids_3), np.log(phi_D3), 1)[0]),
+        "phi_slope_eta_2": float(np.polyfit(np.log(mids_3), np.log(phi_23), 1)[0]),
+        "shell_Q_increments_eta_Dinfra": [float(x) for x in vis_D3],
+        "shell_Q_increments_eta_2": [float(x) for x in vis_23],
+        "discrete_covis_I_over_lnr_slope": sl_I_sc,
+        "open_boundary_stacked_venue_kernel_indep": carpet_open_stacked,
+        "vicsek_open_boundary_k5_check": {"D_exact": float(D_vic), "rows": vicsek_open_stacked},
+    }
+
+    # Molinero & Thurner (arXiv:1908.07470 Table I / Eq. 5) 5-country benchmark vs Bettencourt & Lobo (2015) GDP
+    mt_benchmarks = [
+        {"country": "UK", "d_i_over_d_p": 0.86, "beta_super_MT_eq5": 2.0 - 0.86, "beta_gdp_BL2015": 1.12, "beta_gdp_ci": [1.00, 1.25]},
+        {"country": "France", "d_i_over_d_p": 0.79, "beta_super_MT_eq5": 2.0 - 0.79, "beta_gdp_BL2015": 1.20, "beta_gdp_ci": [1.15, 1.26]},
+        {"country": "Germany", "d_i_over_d_p": 0.81, "beta_super_MT_eq5": 2.0 - 0.81, "beta_gdp_BL2015": 1.17, "beta_gdp_ci": [1.06, 1.28]},
+        {"country": "Italy", "d_i_over_d_p": 0.81, "beta_super_MT_eq5": 2.0 - 0.81, "beta_gdp_BL2015": 1.08, "beta_gdp_ci": [0.82, 1.35]},
+        {"country": "Spain", "d_i_over_d_p": 0.82, "beta_super_MT_eq5": 2.0 - 0.82, "beta_gdp_BL2015": 1.13, "beta_gdp_ci": [0.97, 1.30]},
+    ]
+
+    # Dong et al. (2020, arXiv:2002.06740, Fig. 1G-I) empirical Euclidean-ring fitted eta values (1-2 km grid)
+    # and exact pooled-OLS rf-collapse masking of q_Eucl(r,f) ~ r^(-2) f^(-D_infra) over r in [1, 40] km, f in {1,2,4,8}
+    dong2020_eta_benchmarks = [
+        {"city": "Boston", "eta_eucl_ring": 2.08, "se": 0.024, "R2": 0.990, "dr_km": 2.0},
+        {"city": "Dakar", "eta_eucl_ring": 1.94, "se": 0.034, "R2": 0.981, "dr_km": 1.0},
+        {"city": "Abidjan", "eta_eucl_ring": 2.11, "se": 0.048, "R2": 0.971, "dr_km": 1.0},
+    ]
+    rs_pool = np.geomspace(1.0, 40.0, 20)
+    fs_pool = np.array([1.0, 2.0, 4.0, 8.0])
+    vr_pool = float(np.var(np.log(rs_pool)))
+    vf_pool = float(np.var(np.log(fs_pool)))
+    wf_pool = vf_pool / (vr_pool + vf_pool)
+    RR_p, FF_p = np.meshgrid(rs_pool, fs_pool)
+    x_pool = np.log((RR_p * FF_p).ravel())
+    eucl_pooled_rf_check = []
+    for d_inf_p in [1.67, 1.84, D_sc, 2.00]:
+        y_pool = np.log((RR_p ** (-2.0)) * (FF_p ** (-d_inf_p))).ravel()
+        p_fit = np.polyfit(x_pool, y_pool, 1)
+        sl_num = float(-p_fit[0])
+        sl_ana = float(2.0 - wf_pool * (2.0 - d_inf_p))
+        r2_num = float(1.0 - np.sum((y_pool - np.polyval(p_fit, x_pool)) ** 2) / np.sum((y_pool - y_pool.mean()) ** 2))
+        r2_ana = float(((2.0 * vr_pool + d_inf_p * vf_pool) ** 2) / ((vr_pool + vf_pool) * (4.0 * vr_pool + d_inf_p * d_inf_p * vf_pool)))
+        assert abs(sl_num - sl_ana) < 1e-12 and abs(r2_num - r2_ana) < 1e-12
+        eucl_pooled_rf_check.append({
+            "D_infra": float(d_inf_p),
+            "w_f": float(wf_pool),
+            "eta_pooled_eucl": sl_ana,
+            "R2_pooled_eucl": r2_ana,
+            "f8_over_f1_offset_at_fixed_rf": float(8.0 ** (2.0 - d_inf_p)),
+        })
+
     return {
         "schlapfer_covis_integral": covis_rows,
         "generalized_schlapfer_3D": {
@@ -1060,6 +1384,15 @@ def run_exp4() -> Dict:
             "beta_pred_gen": beta_pred_gen,
             "beta_pred_Dinfra2": beta_pred_d2,
             "rows": gen_schlapfer_rows,
+        },
+        "theorem3b_flux_conservation_check": {
+            "by_D_infra": flux_checks,
+            "fractal_covisitation_convolution": covis_fracD,
+            "sierpinski_carpet_2D_fractal_check": sierpinski_carpet_check,
+            "stacked_venue_kernel_independence": ring_kernel_indep,
+            "molinero_thurner_eq5_benchmarks": mt_benchmarks,
+            "dong2020_empirical_eta_eucl_rings": dong2020_eta_benchmarks,
+            "eucl_ring_pooled_rf_ols_masking": eucl_pooled_rf_check,
         },
         "soneira_peebles_D15": {
             "D_p": D_sp,
@@ -1237,7 +1570,7 @@ def run_exp6() -> Dict:
         },
         "setting_ii_expansion": {
             "rybski2013_paris_fitted": 2.5,
-            "pa_allom_france_betaA085_M24e5": 2.35 * (1.0 + 1.0 / math.log(2.4e6)),
+            "pa_allom_france_betaA085_M24e5": (2.0 / 0.85) * (1.0 + 1.0 / math.log(2.4e6)),
             "pa_allom_france_asymp": 2.0 / 0.85,
             "pa_allom_europe_betaA093_logcorr": (2.0 / 0.93) * (1.0 + 1.0 / math.log(1.5e6)),
             "screening_1_plus_D2_denmark": 1.0 + 1.67,
