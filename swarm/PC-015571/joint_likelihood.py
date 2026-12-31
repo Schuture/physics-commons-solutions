@@ -725,6 +725,44 @@ def chi2_geochron_grid(dG_arr: np.ndarray, t_arr: np.ndarray, eta_I: float = -0.
     return best_chi2
 
 
+def chi2_geochron_3anchor_grid(dG_arr: np.ndarray, t_arr: np.ndarray,
+                               t3: float = 380.0, y3: float = 400.0, s3: float = 10.0,
+                               eta_I: float = -0.189, eta_R: float = -0.069,
+                               f_tide_sig: float = 0.50):
+    """Auxiliary 3-anchor Paleozoic geochronometry check adding a pre-250 Myr anchor (t3, y3 +/- s3)."""
+    exp_N = -(2.0 + eta_I)
+    N0 = 365.25
+    t1, y1, s1 = 70.0, 372.0, 3.0
+    t2, y2, s2 = 250.0, 395.0, 8.0
+    r_mu, r_sig = 9.6, 2.0
+    kappas = np.linspace(0.2, 2.5, 47)
+    n_t, n_g = len(t_arr), len(dG_arr)
+    ratio = (1.0 + dG_arr)[None, :] ** exp_N
+    p_tide = 5.0 + 5.0 * eta_R - 2.0 * eta_I
+    tidal_boost = (1.0 + dG_arr)[None, :] ** p_tide
+    t_col = t_arr[:, None] / 100.0
+    t1_c, t2_c, t3_c = t1 / 100.0, t2 / 100.0, t3 / 100.0
+    m1 = (t1 > t_arr)[:, None]; m2 = (t2 > t_arr)[:, None]; m3 = (t3 > t_arr)[:, None]
+    inv1, inv2, inv3, invr = 1.0 / s1**2, 1.0 / s2**2, 1.0 / s3**2, 1.0 / r_sig**2
+    best_chi2 = np.full((n_t, n_g), 1e99)
+    for kap in kappas:
+        prior_kap = ((kap - 1.0) / f_tide_sig) ** 2
+        f_pre = tidal_boost * kap
+        A1 = np.where(m1, N0 * ratio, N0); B1 = np.where(m1, t_col * ratio + f_pre * (t1_c - t_col), t1_c)
+        A2 = np.where(m2, N0 * ratio, N0); B2 = np.where(m2, t_col * ratio + f_pre * (t2_c - t_col), t2_c)
+        A3 = np.where(m3, N0 * ratio, N0); B3 = np.where(m3, t_col * ratio + f_pre * (t3_c - t_col), t3_c)
+        qA = B1**2 * inv1 + B2**2 * inv2 + B3**2 * inv3 + invr
+        qB = B1 * (y1 - A1) * inv1 + B2 * (y2 - A2) * inv2 + B3 * (y3 - A3) * inv3 + r_mu * invr
+        r_star = np.maximum(0.0, qB / qA)
+        c2 = (((y1 - (A1 + B1 * r_star)) / s1) ** 2
+              + ((y2 - (A2 + B2 * r_star)) / s2) ** 2
+              + ((y3 - (A3 + B3 * r_star)) / s3) ** 2
+              + ((r_star - r_mu) / r_sig) ** 2
+              + prior_kap)
+        best_chi2 = np.minimum(best_chi2, c2)
+    return best_chi2
+
+
 class PaleoclimateLikelihood:
     """1D diffusive Budyko-Sellers EBM + Judd et al. (2024) PhanDA GMST & CO2.
 
@@ -771,6 +809,9 @@ class PaleoclimateLikelihood:
                 Tm, icf = self._solve_ebm_sb(float(sr), float(co2), self.eps_sb, 22.0)
                 self.T_sb1d[ic, js] = Tm
                 self.ice_sb1d[ic, js] = icf
+        self._sn_tables = {}
+        self._s_sn = np.linspace(0.95, 1.35, 81)
+        self._c_sn = np.array([200.0, 300.0, 400.0, 500.0, 650.0, 800.0, 1000.0, 1300.0])
 
     def _solve_ebm_sb(self, S_ratio: float, co2_ppm: float, eps_sb: float, T_init: float):
         """1D diffusive EBM with nonlinear Stefan-Boltzmann OLR = eps_sb*sigma*T^4 - dF (zero WV feedback).
@@ -918,6 +959,117 @@ class PaleoclimateLikelihood:
             runaway_WT15[i] = S_pre > 1.21
             chi2[i] = ((dT_pred - dT_obs) / s_tot) ** 2
         return chi2, snowball_pre, runaway_L13, runaway_WT15
+
+    def _solve_ebm_sn(self, S_ratio: float, co2_ppm: float, olr_max: float, T_init: float = 25.0):
+        """Warm-branch 1D diffusive EBM with Simpson-Nakajima water-vapor-saturating OLR."""
+        N = self.N
+        dx = 1.0 / N
+        x = (np.arange(N) + 0.5) * dx
+        xe = np.linspace(0.0, 1.0, N + 1)
+        s = 1.0 - 0.241 * (3.0 * x**2 - 1.0)
+        s /= np.mean(s)
+        Q = 0.25 * self.S0
+        dF = 5.35 * math.log(co2_ppm / 280.0)
+        k = self.D * (1.0 - xe**2) / dx
+        k[0] = 0.0
+        O14 = self.A + self.B * 14.0
+        dO = olr_max - O14
+        if Q * S_ratio * (1.0 - self.aw) >= (olr_max - dF) * 0.9995:
+            return np.nan, True
+        T = np.full(N, T_init, dtype=float)
+        for _ in range(120):
+            u = np.clip((T - self.Ts) / self.dTs, -40.0, 40.0)
+            th = np.tanh(u)
+            al = 0.5 * (self.aw + self.ai) + 0.5 * (self.aw - self.ai) * th
+            dal = 0.5 * (self.aw - self.ai) * (1.0 - th * th) / self.dTs
+            hi = T >= 14.0
+            z = np.clip(self.B * (T - 14.0) / dO, -20.0, 50.0)
+            O = np.where(hi, olr_max - dO * np.exp(-z), self.A + self.B * T) - dF
+            dO_dT = np.where(hi, self.B * np.exp(-z), self.B)
+            flux = -k[1:-1] * (T[1:] - T[:-1])
+            LT = np.zeros(N); LT[0] = -flux[0] / dx; LT[-1] = flux[-1] / dx; LT[1:-1] = (flux[:-1] - flux[1:]) / dx
+            F = Q * S_ratio * s * (1.0 - al) - O + LT
+            if float(np.max(np.abs(F))) < 1e-8:
+                return float(np.mean(T)), False
+            ab = np.zeros((3, N))
+            ab[0, 1:] = -k[1:-1] / dx
+            ab[1, :] = np.maximum(1e-6, dO_dT + Q * S_ratio * s * dal) + (k[:-1] + k[1:]) / dx
+            ab[2, :-1] = -k[1:-1] / dx
+            dT = la.solve_banded((1, 1), ab, F)
+            sm = float(np.max(np.abs(dT)))
+            T = T + (min(1.0, 25.0 / sm) if sm > 25.0 else 1.0) * dT
+            if np.max(T) > 1500.0 or np.min(T) < -220.0:
+                return np.nan, True
+        return np.nan, True
+
+    def _get_sn_table(self, olr_max: float):
+        key = float(olr_max)
+        if key not in self._sn_tables:
+            s_sn, c_sn = self._s_sn, self._c_sn
+            T_tab = np.full((len(c_sn), len(s_sn)), np.nan)
+            j1 = int(np.argmin(np.abs(s_sn - 1.0)))
+            for ic, co2 in enumerate(c_sn):
+                T_prev = 25.0
+                for js in range(j1, len(s_sn)):
+                    tm, rg = self._solve_ebm_sn(float(s_sn[js]), float(co2), key, T_init=max(25.0, T_prev))
+                    if not rg and np.isfinite(tm) and tm > 0.0:
+                        T_tab[ic, js] = tm
+                        T_prev = min(tm, 150.0)
+                    else:
+                        break
+                T_prev = T_tab[ic, j1] if np.isfinite(T_tab[ic, j1]) else 25.0
+                for js in range(j1 - 1, -1, -1):
+                    tm, rg = self._solve_ebm_sn(float(s_sn[js]), float(co2), key, T_init=max(20.0, T_prev))
+                    if not rg and np.isfinite(tm):
+                        T_tab[ic, js] = tm
+                        T_prev = tm
+            self._sn_tables[key] = T_tab
+        return self._sn_tables[key]
+
+    def eval_sn_grid(self, dG_arr: np.ndarray, t_arr: np.ndarray, n_sun: float,
+                     olr_max: float = 300.0, sigma_sys_K: float = 5.0,
+                     use_fys: bool = False, dt_win: float = 6.0):
+        """Global 2D warm-branch Simpson-Nakajima OLR EBM likelihood + runaway mask."""
+        T_tab = self._get_sn_table(olr_max)
+        s_sn, c_sn = self._s_sn, self._c_sn
+        df = self.phanda.sort_values("AverageAge")
+        ages = df["AverageAge"].values; gmst = df["GMST_50"].values
+        sig = 0.5 * (df["GMST_84"].values - df["GMST_16"].values); co2 = df["CO2_50"].values
+        chi2 = np.full((len(t_arr), len(dG_arr)), 1e9)
+        rg_mask = np.zeros((len(t_arr), len(dG_arr)), dtype=bool)
+        S_fac = (1.0 + dG_arr) ** (n_sun + 2.0)
+
+        def interp_sn(sr_arr, co2_v):
+            ic = max(0, min(len(c_sn) - 2, int(np.searchsorted(c_sn, co2_v) - 1)))
+            w = (co2_v - c_sn[ic]) / (c_sn[ic + 1] - c_sn[ic])
+            out = np.full_like(sr_arr, np.nan, dtype=float)
+            for idx_k, sr in enumerate(sr_arr):
+                if sr < s_sn[0] or sr > s_sn[-1]:
+                    continue
+                j = max(0, min(len(s_sn) - 2, int(np.searchsorted(s_sn, sr) - 1)))
+                ws = (sr - s_sn[j]) / (s_sn[j + 1] - s_sn[j])
+                v00, v01 = T_tab[ic, j], T_tab[ic, j + 1]
+                v10, v11 = T_tab[ic + 1, j], T_tab[ic + 1, j + 1]
+                if np.isfinite(v00) and np.isfinite(v01) and np.isfinite(v10) and np.isfinite(v11):
+                    out[idx_k] = (1 - w) * ((1 - ws) * v00 + ws * v01) + w * ((1 - ws) * v10 + ws * v11)
+            return out
+
+        for i, t in enumerate(t_arr):
+            gm_post = float(np.interp(max(0.0, t - dt_win), ages, gmst))
+            gm_pre = float(np.interp(min(ages[-1], t + dt_win), ages, gmst))
+            sg_post = float(np.interp(max(0.0, t - dt_win), ages, sig))
+            sg_pre = float(np.interp(min(ages[-1], t + dt_win), ages, sig))
+            dT_obs = gm_post - gm_pre
+            s_tot = math.sqrt(sg_post**2 + sg_pre**2 + sigma_sys_K**2)
+            co2_t = float(np.clip(np.interp(t, ages, co2), 200.0, 1300.0))
+            s_post = (1.0 / (1.0 + 0.4 * (t / 4567.0))) if use_fys else 1.0
+            S_pre = s_post * S_fac
+            T_post = interp_sn(np.array([s_post]), co2_t)[0]
+            T_pre = interp_sn(S_pre, co2_t)
+            ok = np.isfinite(T_pre) & np.isfinite(T_post)
+            chi2[i, ok] = (((T_post - T_pre[ok]) - dT_obs) / s_tot) ** 2
+            rg_mask[i] = ~ok
+        return chi2, rg_mask
 
 
 # ==============================================================================
@@ -1327,30 +1479,58 @@ def main():
 
     # 5. Continuous beta_SN sweep (fixing B=4 and B=0, finding required dG & min joint dchi2)
     print("\n=== 4. Continuous beta_SN Sweep (min joint dchi2 inside H0<=68.4) ===")
-    bsn_grid = np.array([-2.0, -1.5, -1.0, 0.0, 0.5, 1.0, 1.46, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0])
+    bsn_grid = np.array([-2.0, -1.5, -1.0, 0.0, 0.5, 1.0, 1.46, 2.0, 3.0, 4.0, 5.0, 6.0, 6.36, 8.0])
     bsn_sweep = []
     for bcep in [4.66, 0.66]:
         for bsn in bsn_grid:
             c2_dl, H0_dl, _, vg = dl.eval_r22_grid(dG_grid, t_grid, float(bsn), bcep)
             c2_cmb, c2_lam, c2_h0 = chi2_cmb_bao_grid(dG_grid, H0_dl, vg, "P20_DESI_BBN")
+            p_c56 = {"DL": c2_dl, "RD": c2_rd_8, "Solar": c2_sol[5.6], "CMB_G": c2_lam, "H0": c2_h0}
+            p_c4 = {"DL": c2_dl, "RD": c2_rd_8, "Solar": c2_sol[4.0], "CMB_G": c2_lam, "H0": c2_h0}
+            p_f56 = {**p_c56, "Geo": c2_geo_bm3, "Clim": c2_clim[5.6][0]}
+            p_f4 = {**p_c4, "Geo": c2_geo_bm3, "Clim": c2_clim[4.0][0]}
             c2_core = c2_dl + c2_rd_8 + c2_sol[5.6] + c2_cmb
             c2_core4 = c2_dl + c2_rd_8 + c2_sol[4.0] + c2_cmb
+            c2_full56 = c2_core + c2_geo_bm3 + c2_clim[5.6][0]
             c2_full4 = c2_core4 + c2_geo_bm3 + c2_clim[4.0][0]
-            s56 = summarize_surface(f"bcep={bcep}_bsn={bsn}", dG_grid, t_grid, c2_core, H0_dl)
-            s4 = summarize_surface(f"bcep={bcep}_bsn={bsn}_n4", dG_grid, t_grid, c2_core4, H0_dl)
-            sf4 = summarize_surface(f"bcep={bcep}_bsn={bsn}_f4", dG_grid, t_grid, c2_full4, H0_dl)
+            s56 = summarize_surface(f"bcep={bcep}_bsn={bsn}", dG_grid, t_grid, c2_core, H0_dl, c2_parts=p_c56)
+            s4 = summarize_surface(f"bcep={bcep}_bsn={bsn}_n4", dG_grid, t_grid, c2_core4, H0_dl, c2_parts=p_c4)
+            sf56 = summarize_surface(f"bcep={bcep}_bsn={bsn}_f56", dG_grid, t_grid, c2_full56, H0_dl, c2_parts=p_f56)
+            sf4 = summarize_surface(f"bcep={bcep}_bsn={bsn}_f4", dG_grid, t_grid, c2_full4, H0_dl, c2_parts=p_f4)
+
+            def _annot_clim(rec, nsun):
+                if rec is None:
+                    return None
+                fys = 1.0 / (1.0 + 0.4 * (rec["t_Myr"] / 4567.0))
+                s_pre = float((1.0 + rec["dG"]) ** (nsun + 2.0))
+                s_fys = float(s_pre * fys)
+                return {
+                    **rec,
+                    "S_pre_over_S0": s_pre,
+                    "S_pre_FYS_over_S0": s_fys,
+                    "exceeds_K13_1.06": bool(s_pre > 1.06),
+                    "exceeds_L13_1.10": bool(s_pre > 1.10),
+                    "exceeds_WT15_moist_1.125": bool(s_pre > 1.125),
+                    "exceeds_WT15_runaway_1.21": bool(s_pre > 1.21),
+                }
+
             bsn_sweep.append({
                 "beta_Cep": bcep, "beta_SN": float(bsn),
                 "core_n5.6_solve": s56["full_solve_H0le68.4"],
                 "core_n4_solve": s4["full_solve_H0le68.4"],
-                "full_n4_solve": sf4["full_solve_H0le68.4"],
+                "full_n5.6_solve": _annot_clim(sf56["full_solve_H0le68.4"], 5.6),
+                "full_n4_solve": _annot_clim(sf4["full_solve_H0le68.4"], 4.0),
                 "core_n4_best": {"dG": s4["best_dG"], "t_Myr": s4["best_t_Myr"], "H0": s4["best_H0_DL"], "dchi2": s4["dchi2_min_vs_GR"]},
+                "full_n4_best": {"dG": sf4["best_dG"], "t_Myr": sf4["best_t_Myr"], "H0": sf4["best_H0_DL"], "dchi2": sf4["dchi2_min_vs_GR"]},
+                "full_n5.6_best": {"dG": sf56["best_dG"], "t_Myr": sf56["best_t_Myr"], "H0": sf56["best_H0_DL"], "dchi2": sf56["dchi2_min_vs_GR"]},
             })
             v4 = s4["full_solve_H0le68.4"]
-            v56 = s56["full_solve_H0le68.4"]
-            s_v4_txt = f"dG={v4['dG']:+.3f}@{v4['t_Myr']:.0f} dchi2={v4['dchi2_vs_GR']:+6.2f}" if v4 else "NONE"
-            s_v56_txt = f"dchi2={v56['dchi2_vs_GR']:+6.2f}" if v56 else "NONE"
-            print(f"  B_cep={bcep:.2f} b_SN={bsn:+5.2f} | Core(n4) solve: {s_v4_txt:30s} | Core(n5.6): {s_v56_txt}")
+            vf4 = sf4["full_solve_H0le68.4"]
+            vf56 = sf56["full_solve_H0le68.4"]
+            s_v4_txt = f"dG={v4['dG']:+.3f}@{v4['t_Myr']:.0f} dc={v4['dchi2_vs_GR']:+6.2f}" if v4 else "NONE"
+            s_f4_txt = f"dG={vf4['dG']:+.3f}@{vf4['t_Myr']:.1f} dc={vf4['dchi2_vs_GR']:+6.2f} ex={vf4['dchi2_excl_H0']:+6.2f}({vf4['sigma_excl_H0']:.2f}s)" if vf4 else "NONE"
+            s_f56_txt = f"dc={vf56['dchi2_vs_GR']:+6.2f} ex={vf56['dchi2_excl_H0']:+6.2f}({vf56['sigma_excl_H0']:.2f}s)" if vf56 else "NONE"
+            print(f"  B_cep={bcep:.2f} b_SN={bsn:+5.2f} | Core4: {s_v4_txt:28s} | Full4: {s_f4_txt:39s} | Full5.6: {s_f56_txt}")
 
     # 6. Check Red-Dwarf non-Wilks parametric bootstrap convergence
     print("\n=== 5. Red-Dwarf Parametric Bootstrap Convergence ===")
@@ -1595,6 +1775,503 @@ def main():
             "lnB_all_vs_GR": lnB_all, "lnB_solve_vs_GR": lnB_solve,
         }
 
+    # 8g. Dedicated High-beta_SN Full-Fit Survivor Analysis (beta_SN = 4..8, empirical 6.36 from arXiv:2408.03875)
+    print("\n=== 8. Dedicated High-beta_SN Full-Fit Survivor Analysis (beta_SN = 6.36 & PP subsets) ===")
+    c2_dl_r22_636, H0_r22_636, _, vg_r22_636 = dl.eval_r22_grid(dG_grid, t_grid, 6.36, 4.66)
+    c2_cmb_r22_636, c2_lam_r22_636, c2_h0_r22_636 = chi2_cmb_bao_grid(dG_grid, H0_r22_636, vg_r22_636, "P20_DESI_BBN")
+
+    def _annot_hb(rec, nsun):
+        if rec is None:
+            return None
+        fys = 1.0 / (1.0 + 0.4 * (rec["t_Myr"] / 4567.0))
+        s_pre = float((1.0 + rec["dG"]) ** (nsun + 2.0))
+        return {
+            **rec,
+            "S_pre_over_S0": s_pre,
+            "S_pre_FYS_over_S0": float(s_pre * fys),
+            "exceeds_K13_1.06": bool(s_pre > 1.06),
+            "exceeds_L13_1.10": bool(s_pre > 1.10),
+            "exceeds_WT15_moist_1.125": bool(s_pre > 1.125),
+            "exceeds_WT15_runaway_1.21": bool(s_pre > 1.21),
+        }
+
+    r22_b636_variants = {}
+    for lbl_hb, rd_m, sol_m, geo_m, cl_m, nsun in [
+        ("Full_R22_n4.0_5K",          c2_rd_8,    c2_sol[4.0],     c2_geo_bm3,  c2_clim[4.0][0],     4.0),
+        ("Full_R22_n5.6_5K",          c2_rd_8,    c2_sol[5.6],     c2_geo_bm3,  c2_clim[5.6][0],     5.6),
+        ("Full_R22_n4.0_10K",         c2_rd_8,    c2_sol[4.0],     c2_geo_bm3,  c2_clim_10[4.0][0],  4.0),
+        ("Full_R22_n5.6_10K",         c2_rd_8,    c2_sol[5.6],     c2_geo_bm3,  c2_clim_10[5.6][0],  5.6),
+        ("Full_R22_n4.0_nomSol0.12",  c2_rd_8,    c2_sol_nom[4.0], c2_geo_bm3,  c2_clim[4.0][0],     4.0),
+        ("Full_R22_n5.6_nomSol0.12",  c2_rd_8,    c2_sol_nom[5.6], c2_geo_bm3,  c2_clim[5.6][0],     5.6),
+        ("Full_R22_V18_noJ_m1R_soft", c2_rd_7_r1, c2_sol[4.0],     c2_geo_soft, c2_clim[4.0][0],     4.0),
+    ]:
+        p_hb = {"DL": c2_dl_r22_636, "RD": rd_m, "Solar": sol_m, "CMB_G": c2_lam_r22_636, "H0": c2_h0_r22_636, "Geo": geo_m, "Clim": cl_m}
+        s_hb = summarize_surface(lbl_hb, dG_grid, t_grid, c2_dl_r22_636 + rd_m + sol_m + c2_cmb_r22_636 + geo_m + cl_m, H0_r22_636, c2_parts=p_hb)
+        r22_b636_variants[lbl_hb] = {
+            "best": {"dG": s_hb["best_dG"], "t_Myr": s_hb["best_t_Myr"], "H0_DL": s_hb["best_H0_DL"], "dchi2_vs_GR": s_hb["dchi2_min_vs_GR"]},
+            "solve_H0le68.4": _annot_hb(s_hb["full_solve_H0le68.4"], nsun),
+        }
+
+    # Climate sensitivity at beta_SN = 6.36 (R22)
+    r22_b636_climate_sensitivity = {}
+    for cm_lbl, c4_m, c56_m in [
+        ("ebm_B1.70_5K",          c2_clim_B17[4.0][0],  c2_clim_B17[5.6][0]),
+        ("ebm_B2.09_5K",          c2_clim[4.0][0],      c2_clim[5.6][0]),
+        ("ebm_B2.09_FYS_5K",      c2_clim_fys[4.0][0],  c2_clim_fys[5.6][0]),
+        ("ebm_B2.50_5K",          c2_clim_B25[4.0][0],  c2_clim_B25[5.6][0]),
+        ("ebm_1D_SB_5K",          c2_clim_sb1d[4.0][0], c2_clim_sb1d[5.6][0]),
+        ("blackbody_0D_5K",       c2_clim_bb[4.0][0],   c2_clim_bb[5.6][0]),
+        ("ebm_dt_win_3Myr_5K",    ebm.eval_grid(dG_grid, t_grid, 4.0, 5.0, dt_win=3.0)[0],  ebm.eval_grid(dG_grid, t_grid, 5.6, 5.0, dt_win=3.0)[0]),
+        ("ebm_dt_win_10Myr_5K",   ebm.eval_grid(dG_grid, t_grid, 4.0, 5.0, dt_win=10.0)[0], ebm.eval_grid(dG_grid, t_grid, 5.6, 5.0, dt_win=10.0)[0]),
+        ("ebm_B2.09_10K",         c2_clim_10[4.0][0],   c2_clim_10[5.6][0]),
+    ]:
+        row_c6 = {}
+        for nsun, c_s, c_c in [(4.0, c2_sol[4.0], c4_m), (5.6, c2_sol[5.6], c56_m)]:
+            p_c6 = {"DL": c2_dl_r22_636, "RD": c2_rd_8, "Solar": c_s, "CMB_G": c2_lam_r22_636, "H0": c2_h0_r22_636, "Geo": c2_geo_bm3, "Clim": c_c}
+            s_c6 = summarize_surface(f"{cm_lbl}_n{nsun}", dG_grid, t_grid, c2_dl_r22_636 + c2_rd_8 + c_s + c2_cmb_r22_636 + c2_geo_bm3 + c_c, H0_r22_636, c2_parts=p_c6)
+            row_c6[f"n{nsun}"] = _annot_hb(s_c6["full_solve_H0le68.4"], nsun)
+        r22_b636_climate_sensitivity[cm_lbl] = row_c6
+
+    # Time-domain coverage checks at beta_SN = 6.36 (t_t <= 250 Myr geochronometry active; t_t <= 150 Myr near MESA RD)
+    r22_b636_t_cutoffs = {}
+    for t_cut_lbl, t_max in [("t_le_305Myr", 305.0), ("t_le_250Myr_geo_active", 250.0), ("t_le_150Myr_RD_MESA", 150.0)]:
+        m_tc = t_grid <= t_max
+        row_tc = {}
+        for nsun, c_s, c_c in [(4.0, c2_sol[4.0], c2_clim[4.0][0]), (5.6, c2_sol[5.6], c2_clim[5.6][0])]:
+            p_tc = {"DL": c2_dl_r22_636[m_tc], "RD": c2_rd_8[m_tc], "Solar": c_s[m_tc], "CMB_G": c2_lam_r22_636[m_tc],
+                    "H0": c2_h0_r22_636[m_tc], "Geo": c2_geo_bm3[m_tc], "Clim": c_c[m_tc]}
+            s_tc = summarize_surface(f"{t_cut_lbl}_n{nsun}", dG_grid, t_grid[m_tc],
+                                     c2_dl_r22_636[m_tc] + c2_rd_8[m_tc] + c_s[m_tc] + c2_cmb_r22_636[m_tc] + c2_geo_bm3[m_tc] + c_c[m_tc],
+                                     H0_r22_636[m_tc], c2_parts=p_tc)
+            row_tc[f"n{nsun}"] = _annot_hb(s_tc["full_solve_H0le68.4"], nsun)
+        r22_b636_t_cutoffs[t_cut_lbl] = row_tc
+
+    # Pantheon+ subsets (rel 1657, no62 1595, all 1701, hf 1442) at high beta_SN + explicit 277.5 Myr Hubble-flow step test
+    pp_high_beta = {}
+    it277_hb = int(np.argmin(np.abs(t_grid - 277.5)))
+    for sub_hb in ("rel", "no62", "all", "hf"):
+        pp_high_beta[sub_hb] = []
+        for bsn_hb in (1.46, 3.0, 4.0, 5.0, 6.0, 6.36, 8.0):
+            c_dl_p, H0_p, _, vg_p = dl.eval_pp_grid(sub_hb, dG_grid, t_grid, bsn_hb, 4.66, om_mode="free")
+            c_cmb_p, c_lam_p, c_h0_p = chi2_cmb_bao_grid(dG_grid, H0_p, vg_p, "P20_DESI_BBN")
+            entry_p = {"beta_SN": bsn_hb}
+            for nsun, c_s, c_c in [(4.0, c2_sol[4.0], c2_clim[4.0][0]), (5.6, c2_sol[5.6], c2_clim[5.6][0])]:
+                p_p = {"DL": c_dl_p, "RD": c2_rd_8, "Solar": c_s, "CMB_G": c_lam_p, "H0": c_h0_p, "Geo": c2_geo_bm3, "Clim": c_c}
+                tot_p = c_dl_p + c2_rd_8 + c_s + c_cmb_p + c2_geo_bm3 + c_c
+                s_p = summarize_surface(f"PP_{sub_hb}_b{bsn_hb}_n{nsun}", dG_grid, t_grid, tot_p, H0_p, c2_parts=p_p)
+                entry_p[f"full_n{nsun}"] = _annot_hb(s_p["full_solve_H0le68.4"], nsun)
+                if abs(bsn_hb - 6.36) < 1e-6:
+                    m277 = H0_p[it277_hb] <= 68.4
+                    if np.any(m277):
+                        jg277 = int(np.argmin(np.where(m277, tot_p[it277_hb], np.inf)))
+                        parts_277 = {k: float(v[it277_hb, jg277] - v[it277_hb, ig0]) for k, v in p_p.items()}
+                        ex277 = float(sum(val for k, val in parts_277.items() if k != "H0"))
+                        entry_p[f"at_277.5Myr_n{nsun}"] = {
+                            "dG": float(dG_grid[jg277]), "t_Myr": float(t_grid[it277_hb]),
+                            "H0_DL": float(H0_p[it277_hb, jg277]),
+                            "dchi2_vs_GR": float(tot_p[it277_hb, jg277] - float(np.min(tot_p[:, ig0]))),
+                            "dchi2_excl_H0": ex277, "sigma_excl_H0": float(math.sqrt(max(0.0, ex277))),
+                            "parts_dchi2_vs_GR": parts_277,
+                        }
+            pp_high_beta[sub_hb].append(entry_p)
+
+    # Fine-grid continuous optimization (ddG=0.0002, dt=0.5 Myr) and H0<=68.4/68.0/67.4 at beta_SN = 6.36 (R22)
+    dG_f6 = np.linspace(0.00, 0.06, 301)
+    t_f6 = np.linspace(25.0, 305.0, 561)
+    c_dl_f6, H0_f6, _, vg_f6 = dl.eval_r22_grid(dG_f6, t_f6, 6.36, 4.66)
+    c_rd_f6 = rd.eval_grid(dG_f6, t_f6)
+    c_s4_f6 = chi2_solar_grid(dG_f6, t_f6, 4.0, sigma_helio=0.30)[0]
+    c_s56_f6 = chi2_solar_grid(dG_f6, t_f6, 5.6, sigma_helio=0.30)[0]
+    c_geo_f6 = chi2_geochron_grid(dG_f6, t_f6, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    c_cl4_f6 = ebm.eval_grid(dG_f6, t_f6, 4.0, 5.0)[0]
+    c_cl56_f6 = ebm.eval_grid(dG_f6, t_f6, 5.6, 5.0)[0]
+    c_cmb_f6, c_lam_f6, c_h0_f6 = chi2_cmb_bao_grid(dG_f6, H0_f6, vg_f6, "P20_DESI_BBN")
+    r22_b636_fine_continuous = {}
+    for nsun, c_s, c_c in [(4.0, c_s4_f6, c_cl4_f6), (5.6, c_s56_f6, c_cl56_f6)]:
+        p_f6 = {"DL": c_dl_f6, "RD": c_rd_f6, "Solar": c_s, "CMB_G": c_lam_f6, "H0": c_h0_f6, "Geo": c_geo_f6, "Clim": c_c}
+        tot_f6 = c_dl_f6 + c_rd_f6 + c_s + c_cmb_f6 + c_geo_f6 + c_c
+        r22_b636_fine_continuous[f"n{nsun}"] = {
+            f"H0le{hth:.1f}": _annot_hb(
+                summarize_surface(f"R22_b636_fine_n{nsun}", dG_f6, t_f6, tot_f6, H0_f6, H0_solve_thresh=hth, c2_parts=p_f6)["full_solve_H0le68.4"],
+                nsun,
+            )
+            for hth in (68.4, 68.0, 67.4)
+        }
+
+    # 2D Bayesian marginalized posterior mass at beta_SN = 6.36 (R22 Full)
+    mask_684_636 = H0_r22_636 <= 68.4
+    r22_b636_bayesian = {}
+    for bnm6, btot6 in [
+        ("Full_R22_n4.0_b6.36", c2_dl_r22_636 + c2_rd_8 + c2_sol[4.0] + c2_cmb_r22_636 + c2_geo_bm3 + c2_clim[4.0][0]),
+        ("Full_R22_n5.6_b6.36", c2_dl_r22_636 + c2_rd_8 + c2_sol[5.6] + c2_cmb_r22_636 + c2_geo_bm3 + c2_clim[5.6][0]),
+        ("Full_R22_V18_b6.36",  c2_dl_r22_636 + c2_rd_7_r1 + c2_sol[4.0] + c2_cmb_r22_636 + c2_geo_soft + c2_clim[4.0][0]),
+    ]:
+        cmin6 = float(np.min(btot6)); cgr6 = float(np.min(btot6[:, ig0]))
+        L6 = np.exp(-0.5 * (btot6 - cmin6))
+        p_u6 = float(np.sum(L6 * w_unif_b * mask_684_636) / np.sum(L6 * w_unif_b))
+        p_l6 = float(np.sum(L6 * w_logt_b * mask_684_636) / np.sum(L6 * w_logt_b))
+        lnB_s6 = math.log(max(1e-300, float(np.sum(L6 * w_unif_b * mask_684_636) / np.sum(w_unif_b * mask_684_636)))) - 0.5 * (cmin6 - cgr6)
+        lnB_a6 = math.log(max(1e-300, float(np.sum(L6 * w_unif_b) / np.sum(w_unif_b)))) - 0.5 * (cmin6 - cgr6)
+        r22_b636_bayesian[bnm6] = {
+            "P_H0le68.4_unif": p_u6, "P_H0le68.4_logt": p_l6,
+            "lnB_all_vs_GR": lnB_a6, "lnB_solve_vs_GR": lnB_s6,
+        }
+    for sub_b, tag_b in [("rel", "PP1657"), ("no62", "PPno62")]:
+        c_pb, h_pb, _, v_pb = dl.eval_pp_grid(sub_b, dG_grid, t_grid, 6.36, 4.66, om_mode="free")
+        cc_pb, _, _ = chi2_cmb_bao_grid(dG_grid, h_pb, v_pb, "P20_DESI_BBN")
+        m_pb = h_pb <= 68.4
+        for nsun_b, cs_b, ccl_b in [(4.0, c2_sol[4.0], c2_clim[4.0][0]), (5.6, c2_sol[5.6], c2_clim[5.6][0])]:
+            bt_pb = c_pb + c2_rd_8 + cs_b + cc_pb + c2_geo_bm3 + ccl_b
+            cm_pb = float(np.min(bt_pb)); cg_pb = float(np.min(bt_pb[:, ig0]))
+            L_pb = np.exp(-0.5 * (bt_pb - cm_pb))
+            r22_b636_bayesian[f"Full_{tag_b}_n{nsun_b}_b6.36"] = {
+                "P_H0le68.4_unif": float(np.sum(L_pb * w_unif_b * m_pb) / np.sum(L_pb * w_unif_b)),
+                "P_H0le68.4_logt": float(np.sum(L_pb * w_logt_b * m_pb) / np.sum(L_pb * w_logt_b)),
+                "lnB_all_vs_GR": math.log(max(1e-300, float(np.sum(L_pb * w_unif_b) / np.sum(w_unif_b)))) - 0.5 * (cm_pb - cg_pb),
+                "lnB_solve_vs_GR": math.log(max(1e-300, float(np.sum(L_pb * w_unif_b * m_pb) / np.sum(w_unif_b * m_pb)))) - 0.5 * (cm_pb - cg_pb),
+            }
+
+    # Global 2D warm-branch 1D Simpson-Nakajima OLR optimization across beta_SN = 4..8 (R22) & 6.36 (PP1657)
+    dG_sn = np.linspace(0.00, 0.08, 41)  # 0.002 step matching 161x113!
+    c2_rd_sn = rd.eval_grid(dG_sn, t_grid)
+    c2_s4_sn = chi2_solar_grid(dG_sn, t_grid, 4.0, sigma_helio=0.30)[0]
+    c2_s56_sn = chi2_solar_grid(dG_sn, t_grid, 5.6, sigma_helio=0.30)[0]
+    c2_geo_sn = chi2_geochron_grid(dG_sn, t_grid, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    r22_sn_cache = {bsn_s: dl.eval_r22_grid(dG_sn, t_grid, bsn_s, 4.66) for bsn_s in (4.0, 5.0, 6.0, 6.36, 8.0)}
+    pp_sn_636 = dl.eval_pp_grid("rel", dG_sn, t_grid, 6.36, 4.66, om_mode="free")
+    global_2d_simpson_nakajima = {}
+    for om_s in (285.0, 300.0, 310.0):
+        for use_fys_s in (False, True):
+            tag_sn = f"OLR_{int(om_s)}_{'FYS' if use_fys_s else 'nom'}"
+            c_sn4, rg4_s = ebm.eval_sn_grid(dG_sn, t_grid, 4.0, olr_max=om_s, sigma_sys_K=5.0, use_fys=use_fys_s)
+            c_sn56, rg56_s = ebm.eval_sn_grid(dG_sn, t_grid, 5.6, olr_max=om_s, sigma_sys_K=5.0, use_fys=use_fys_s)
+            r22_rows_sn = {}
+            for bsn_s in (4.0, 5.0, 6.0, 6.36, 8.0):
+                c_dl_s, H0_s, _, vg_s = r22_sn_cache[bsn_s]
+                c_cmb_s, c_lam_s, c_h0_s = chi2_cmb_bao_grid(dG_sn, H0_s, vg_s, "P20_DESI_BBN")
+                row_b = {}
+                for nsun_s, cs_s, ccl_s, rg_s in [(4.0, c2_s4_sn, c_sn4, rg4_s), (5.6, c2_s56_sn, c_sn56, rg56_s)]:
+                    p_s = {"DL": c_dl_s, "RD": c2_rd_sn, "Solar": cs_s, "CMB_G": c_lam_s, "H0": c_h0_s, "Geo": c2_geo_sn, "Clim": ccl_s}
+                    tot_s = np.where(rg_s, 1e12, c_dl_s + c2_rd_sn + cs_s + c_cmb_s + c2_geo_sn + ccl_s)
+                    fs_s = summarize_surface(tag_sn, dG_sn, t_grid, tot_s, H0_s, c2_parts=p_s)["full_solve_H0le68.4"]
+                    row_b[f"n{nsun_s}"] = {"all_runaway": True} if (fs_s is None or fs_s["chi2"] > 1e11) else {**_annot_hb(fs_s, nsun_s), "all_runaway": False}
+                r22_rows_sn[f"bSN_{bsn_s}"] = row_b
+            # Also PP1657 at beta_SN = 6.36
+            c_dl_ps, H0_ps, _, vg_ps = pp_sn_636
+            c_cmb_ps, c_lam_ps, c_h0_ps = chi2_cmb_bao_grid(dG_sn, H0_ps, vg_ps, "P20_DESI_BBN")
+            pp_row_sn = {}
+            for nsun_s, cs_s, ccl_s, rg_s in [(4.0, c2_s4_sn, c_sn4, rg4_s), (5.6, c2_s56_sn, c_sn56, rg56_s)]:
+                p_ps = {"DL": c_dl_ps, "RD": c2_rd_sn, "Solar": cs_s, "CMB_G": c_lam_ps, "H0": c_h0_ps, "Geo": c2_geo_sn, "Clim": ccl_s}
+                tot_ps = np.where(rg_s, 1e12, c_dl_ps + c2_rd_sn + cs_s + c_cmb_ps + c2_geo_sn + ccl_s)
+                fs_ps = summarize_surface(f"PP_{tag_sn}", dG_sn, t_grid, tot_ps, H0_ps, c2_parts=p_ps)["full_solve_H0le68.4"]
+                pp_row_sn[f"n{nsun_s}"] = {"all_runaway": True} if (fs_ps is None or fs_ps["chi2"] > 1e11) else {**_annot_hb(fs_ps, nsun_s), "all_runaway": False}
+            global_2d_simpson_nakajima[tag_sn] = {"R22": r22_rows_sn, "PP1657_bSN_6.36": pp_row_sn}
+
+    # Auxiliary Paleozoic pre-250 Myr 3-anchor geochronometry check at beta_SN = 6.36 (Wells 1963 / Williams 2000)
+    r22_b636_paleozoic_geo = {}
+    for g3_lbl, t3_v, y3_v, s3_v in [
+        ("Devonian_380Myr_400pm10", 380.0, 400.0, 10.0),
+        ("Devonian_380Myr_400pm15", 380.0, 400.0, 15.0),
+        ("Carbonif_310Myr_385pm10", 310.0, 385.0, 10.0),
+    ]:
+        c_g3 = chi2_geochron_3anchor_grid(dG_grid, t_grid, t3=t3_v, y3=y3_v, s3=s3_v)
+        row_g3 = {}
+        for nsun_s, cs_s, ccl_s in [(4.0, c2_sol[4.0], c2_clim[4.0][0]), (5.6, c2_sol[5.6], c2_clim[5.6][0])]:
+            p_g3 = {"DL": c2_dl_r22_636, "RD": c2_rd_8, "Solar": cs_s, "CMB_G": c2_lam_r22_636, "H0": c2_h0_r22_636, "Geo": c_g3, "Clim": ccl_s}
+            s_g3 = summarize_surface(g3_lbl, dG_grid, t_grid, c2_dl_r22_636 + c2_rd_8 + cs_s + c2_cmb_r22_636 + c_g3 + ccl_s, H0_r22_636, c2_parts=p_g3)["full_solve_H0le68.4"]
+            row_g3[f"n{nsun_s}"] = _annot_hb(s_g3, nsun_s)
+        r22_b636_paleozoic_geo[g3_lbl] = row_g3
+
+    # Self-consistent arXiv:2408.03875 epoch check at mu_t = 32.0 (d_L = 25.12 Mpc, t_t = 81.24 Myr)
+    t_mu32_val = float(np.interp(10.0 ** ((32.0 - 25.0) / 5.0), dL_inv, t_tab_inv))
+    t_mu32_arr = np.array([t_mu32_val])
+    c_dl32, H0_32, _, vg32 = dl.eval_r22_grid(dG_grid, t_mu32_arr, 6.36, 4.66)
+    c_cmb32, c_lam32, c_h032 = chi2_cmb_bao_grid(dG_grid, H0_32, vg32, "P20_DESI_BBN")
+    c_rd32 = rd.eval_grid(dG_grid, t_mu32_arr)
+    c_g32 = chi2_geochron_grid(dG_grid, t_mu32_arr, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+    r22_b636_at_mu32 = {"mu_t": 32.0, "d_L_Mpc": float(10.0 ** ((32.0 - 25.0) / 5.0)), "t_Myr": t_mu32_val}
+    for nsun_s in (4.0, 5.6):
+        cs32 = chi2_solar_grid(dG_grid, t_mu32_arr, nsun_s, sigma_helio=0.30)[0]
+        cc32 = ebm.eval_grid(dG_grid, t_mu32_arr, nsun_s, 5.0)[0]
+        p32 = {"DL": c_dl32, "RD": c_rd32, "Solar": cs32, "CMB_G": c_lam32, "H0": c_h032, "Geo": c_g32, "Clim": cc32}
+        s32 = summarize_surface(f"mu32_n{nsun_s}", dG_grid, t_mu32_arr, c_dl32 + c_rd32 + cs32 + c_cmb32 + c_g32 + cc32, H0_32, c2_parts=p32)["full_solve_H0le68.4"]
+        r22_b636_at_mu32[f"n{nsun_s}"] = _annot_hb(s32, nsun_s)
+
+    # 2D Grid-resolution convergence for R22 Full beta_SN = 6.36 (41x29 -> 81x57 -> 161x113 -> 321x225)
+    r22_b636_grid_convergence = []
+    for ng_6, nt_6 in [(41, 29), (81, 57), (161, 113), (321, 225)]:
+        dg_c6 = np.linspace(-0.12, 0.20, ng_6); t_c6 = np.linspace(25.0, 305.0, nt_6)
+        c_dlc6, H0c6, _, vgc6 = dl.eval_r22_grid(dg_c6, t_c6, 6.36, 4.66)
+        c_rdc6 = rd.eval_grid(dg_c6, t_c6)
+        c_s4c6 = chi2_solar_grid(dg_c6, t_c6, 4.0, sigma_helio=0.30)[0]
+        c_s56c6 = chi2_solar_grid(dg_c6, t_c6, 5.6, sigma_helio=0.30)[0]
+        c_cmbc6, c_lamc6, c_h0c6 = chi2_cmb_bao_grid(dg_c6, H0c6, vgc6, "P20_DESI_BBN")
+        c_geoc6 = chi2_geochron_grid(dg_c6, t_c6, eta_I=-0.189, eta_R=-0.069, two_rate=True, f_tide_sig=0.50, tidal_mode="ctl")
+        c_cl4c6 = ebm.eval_grid(dg_c6, t_c6, 4.0, 5.0)[0]
+        c_cl56c6 = ebm.eval_grid(dg_c6, t_c6, 5.6, 5.0)[0]
+        s4c6 = summarize_surface("c4", dg_c6, t_c6, c_dlc6 + c_rdc6 + c_s4c6 + c_cmbc6 + c_geoc6 + c_cl4c6, H0c6,
+                                 c2_parts={"DL": c_dlc6, "RD": c_rdc6, "Solar": c_s4c6, "CMB_G": c_lamc6, "H0": c_h0c6, "Geo": c_geoc6, "Clim": c_cl4c6})["full_solve_H0le68.4"]
+        s56c6 = summarize_surface("c56", dg_c6, t_c6, c_dlc6 + c_rdc6 + c_s56c6 + c_cmbc6 + c_geoc6 + c_cl56c6, H0c6,
+                                  c2_parts={"DL": c_dlc6, "RD": c_rdc6, "Solar": c_s56c6, "CMB_G": c_lamc6, "H0": c_h0c6, "Geo": c_geoc6, "Clim": c_cl56c6})["full_solve_H0le68.4"]
+        r22_b636_grid_convergence.append({
+            "n_dG": ng_6, "n_t": nt_6,
+            "n4.0": {"dG": s4c6["dG"], "t_Myr": s4c6["t_Myr"], "dchi2_vs_GR": s4c6["dchi2_vs_GR"], "dchi2_excl_H0": s4c6["dchi2_excl_H0"], "sigma_excl_H0": s4c6["sigma_excl_H0"]},
+            "n5.6": {"dG": s56c6["dG"], "t_Myr": s56c6["t_Myr"], "dchi2_vs_GR": s56c6["dchi2_vs_GR"], "dchi2_excl_H0": s56c6["dchi2_excl_H0"], "sigma_excl_H0": s56c6["sigma_excl_H0"]},
+        })
+
+    # Smooth-transition (tanh) blur at beta_SN = 6.36 (R22 Full)
+    r22_b636_smooth_blur = {}
+    G_r22_6 = dl.r22["G_mat"]; b_r22_6 = dl.r22["b_vec"]; hg_r22_6 = dl.r22["hg_vec"]; vg_r22_6 = float(dl.r22["var_g0"])
+    lg_6 = np.log10(1.0 + dG_grid); dMW_6 = -2.5 * 4.66 * lg_6; dMB_6 = -2.5 * 6.36 * lg_6
+    for tau_6 in (0.0, 5.0, 10.0, 20.0, 40.0):
+        c_dl_6 = np.zeros((len(t_grid), len(dG_grid))); g_6 = np.zeros_like(c_dl_6)
+        for i_6, ts_6 in enumerate(t_grid):
+            w_6 = (t_cuts_sm >= ts_6).astype(float) if tau_6 <= 0 else 0.5 * (1.0 + np.tanh(np.clip((t_cuts_sm - ts_6) / tau_6, -40.0, 40.0)))
+            w_6[-1] = 1.0
+            eC6 = np.concatenate([w_6, np.zeros_like(w_6)]); eS6 = np.concatenate([np.zeros_like(w_6), w_6])
+            c_dl_6[i_6] = (float(dl.r22["chi2_0"]) - 2.0 * (dMW_6 * float(b_r22_6 @ eC6) + dMB_6 * float(b_r22_6 @ eS6))
+                           + dMW_6**2 * float(eC6 @ G_r22_6 @ eC6) + dMB_6**2 * float(eS6 @ G_r22_6 @ eS6)
+                           + 2.0 * dMW_6 * dMB_6 * float(eC6 @ G_r22_6 @ eS6))
+            g_6[i_6] = float(dl.r22["g0"]) - dMW_6 * float(hg_r22_6 @ eC6) - dMB_6 * float(hg_r22_6 @ eS6)
+        H0_6s = 10.0 ** (g_6 / 5.0)
+        c_cmb_6s, c_lam_6s, c_h0_6s = chi2_cmb_bao_grid(dG_grid, H0_6s, vg_r22_6, "P20_DESI_BBN")
+        row_b6 = {}
+        for nsun_s, cs_s, ccl_s in [(4.0, c2_sol[4.0], c2_clim[4.0][0]), (5.6, c2_sol[5.6], c2_clim[5.6][0])]:
+            p_6s = {"DL": c_dl_6, "RD": c2_rd_8, "Solar": cs_s, "CMB_G": c_lam_6s, "H0": c_h0_6s, "Geo": c2_geo_bm3, "Clim": ccl_s}
+            fs_6s = summarize_surface(f"sm6_{tau_6}", dG_grid, t_grid, c_dl_6 + c2_rd_8 + cs_s + c_cmb_6s + c2_geo_bm3 + ccl_s, H0_6s, c2_parts=p_6s)["full_solve_H0le68.4"]
+            row_b6[f"n{nsun_s}"] = {"dG": fs_6s["dG"], "t_Myr": fs_6s["t_Myr"], "H0_DL": fs_6s["H0_DL"],
+                                    "dchi2_vs_GR": fs_6s["dchi2_vs_GR"], "dchi2_excl_H0": fs_6s["dchi2_excl_H0"], "sigma_excl_H0": fs_6s["sigma_excl_H0"]}
+        r22_b636_smooth_blur[f"tau_{int(tau_6)}Myr"] = row_b6
+
+    # Double-counting-free minimax consistency: min_{(dG, t_t)} max(exclH0_R22, exclH0_PP) inside H0_R22<=68.4 & H0_PP<=68.4
+    def _minimax_pair(dg_a, t_a, ig0_a, ex_r, ex_p, hr, hp, extra_ok=None):
+        msk = (hr <= 68.4) & (hp <= 68.4)
+        if extra_ok is not None:
+            msk = msk & extra_ok
+        if not np.any(msk):
+            return {"all_excluded": True}
+        mm = np.where(msk, np.maximum(ex_r, ex_p), np.inf)
+        im, jm = np.unravel_index(int(np.argmin(mm)), mm.shape)
+        mv = float(mm[im, jm])
+        return {
+            "all_excluded": False,
+            "dG": float(dg_a[jm]), "t_Myr": float(t_a[im]),
+            "H0_R22": float(hr[im, jm]), "H0_PP": float(hp[im, jm]),
+            "minimax_excl_H0": mv, "sigma_minimax": float(math.sqrt(max(0.0, mv))),
+            "R22_excl_H0": float(ex_r[im, jm]), "PP_excl_H0": float(ex_p[im, jm]),
+        }
+
+    minimax_r22_pp = {"beta_SN_sweep_B4_free": {}, "b636_variants": {}, "b636_fine_continuous": {}, "b636_global_2d_sn": {}, "b636_prior_profile": {}}
+    common_mm4 = (c2_rd_8 - c2_rd_8[:, ig0:ig0+1]) + (c2_sol[4.0] - c2_sol[4.0][:, ig0:ig0+1]) + (c2_geo_bm3 - c2_geo_bm3[:, ig0:ig0+1]) + (c2_clim[4.0][0] - c2_clim[4.0][0][:, ig0:ig0+1])
+    common_mm56 = (c2_rd_8 - c2_rd_8[:, ig0:ig0+1]) + (c2_sol[5.6] - c2_sol[5.6][:, ig0:ig0+1]) + (c2_geo_bm3 - c2_geo_bm3[:, ig0:ig0+1]) + (c2_clim[5.6][0] - c2_clim[5.6][0][:, ig0:ig0+1])
+    for bsn_m in (4.0, 5.0, 6.0, 6.36, 8.0):
+        cr_m, hr_m, _, vr_m = dl.eval_r22_grid(dG_grid, t_grid, bsn_m, 4.66)
+        cp_m, hp_m, _, vp_m = dl.eval_pp_grid("rel", dG_grid, t_grid, bsn_m, 4.66, om_mode="free")
+        c6_m, h6_m, _, v6_m = dl.eval_pp_grid("no62", dG_grid, t_grid, bsn_m, 4.66, om_mode="free")
+        _, lr_m, _ = chi2_cmb_bao_grid(dG_grid, hr_m, vr_m, "P20_DESI_BBN")
+        _, lp_m, _ = chi2_cmb_bao_grid(dG_grid, hp_m, vp_m, "P20_DESI_BBN")
+        _, l6_m, _ = chi2_cmb_bao_grid(dG_grid, h6_m, v6_m, "P20_DESI_BBN")
+        row_mm = {}
+        for nsun_s, cm_s in [(4.0, common_mm4), (5.6, common_mm56)]:
+            exr = (cr_m - cr_m[:, ig0:ig0+1]) + (lr_m - lr_m[:, ig0:ig0+1]) + cm_s
+            exp = (cp_m - cp_m[:, ig0:ig0+1]) + (lp_m - lp_m[:, ig0:ig0+1]) + cm_s
+            ex6 = (c6_m - c6_m[:, ig0:ig0+1]) + (l6_m - l6_m[:, ig0:ig0+1]) + cm_s
+            row_mm[f"n{nsun_s}"] = {
+                "R22_vs_PP1657": _minimax_pair(dG_grid, t_grid, ig0, exr, exp, hr_m, hp_m),
+                "R22_vs_PPno62": _minimax_pair(dG_grid, t_grid, ig0, exr, ex6, hr_m, h6_m),
+            }
+        minimax_r22_pp["beta_SN_sweep_B4_free"][f"bSN_{bsn_m}"] = row_mm
+
+    # Minimax across B in {4, 0} and PP om_mode in {free, planck} at beta_SN = 6.36
+    for bc_m, bl_m in [(4.66, "B4"), (0.0, "B0")]:
+        cr_m, hr_m, _, vr_m = dl.eval_r22_grid(dG_grid, t_grid, 6.36, bc_m)
+        _, lr_m, _ = chi2_cmb_bao_grid(dG_grid, hr_m, vr_m, "P20_DESI_BBN")
+        for om_m in ("free", "planck"):
+            cp_m, hp_m, _, vp_m = dl.eval_pp_grid("rel", dG_grid, t_grid, 6.36, bc_m, om_mode=om_m)
+            c6_m, h6_m, _, v6_m = dl.eval_pp_grid("no62", dG_grid, t_grid, 6.36, bc_m, om_mode=om_m)
+            _, lp_m, _ = chi2_cmb_bao_grid(dG_grid, hp_m, vp_m, "P20_DESI_BBN")
+            _, l6_m, _ = chi2_cmb_bao_grid(dG_grid, h6_m, v6_m, "P20_DESI_BBN")
+            row_v = {}
+            for nsun_s, cm_s in [(4.0, common_mm4), (5.6, common_mm56)]:
+                exr = (cr_m - cr_m[:, ig0:ig0+1]) + (lr_m - lr_m[:, ig0:ig0+1]) + cm_s
+                exp = (cp_m - cp_m[:, ig0:ig0+1]) + (lp_m - lp_m[:, ig0:ig0+1]) + cm_s
+                ex6 = (c6_m - c6_m[:, ig0:ig0+1]) + (l6_m - l6_m[:, ig0:ig0+1]) + cm_s
+                row_v[f"n{nsun_s}"] = {
+                    "R22_vs_PP1657": _minimax_pair(dG_grid, t_grid, ig0, exr, exp, hr_m, hp_m),
+                    "R22_vs_PPno62": _minimax_pair(dG_grid, t_grid, ig0, exr, ex6, hr_m, h6_m),
+                }
+            minimax_r22_pp["b636_variants"][f"{bl_m}_om_{om_m}"] = row_v
+
+    # Permissive relaxations of minimax(R22, PP1657) at beta_SN = 6.36, n = 4.0
+    cp_636_mm, hp_636_mm, _, vp_636_mm = dl.eval_pp_grid("rel", dG_grid, t_grid, 6.36, 4.66, om_mode="free")
+    minimax_r22_pp["b636_permissive_n4"] = {}
+    for p_lbl, rd_p, geo_p, cl_p, cmb_p in [
+        ("sigma_Clim_10K",            c2_rd_8,    c2_geo_bm3,  c2_clim_10[4.0][0], "P20_DESI_BBN"),
+        ("noBBN_P20_DESI",            c2_rd_8,    c2_geo_bm3,  c2_clim[4.0][0],    "P20_DESI"),
+        ("decoupled_P18",             c2_rd_8,    c2_geo_bm3,  c2_clim[4.0][0],    "decoupled_P18"),
+        ("V18_noJ_m1R_soft_5K_BBN",   c2_rd_7_r1, c2_geo_soft, c2_clim[4.0][0],    "P20_DESI_BBN"),
+        ("V18_10K_noBBN",             c2_rd_7_r1, c2_geo_soft, c2_clim_10[4.0][0], "P20_DESI"),
+        ("V18_10K_decoupled_P18",     c2_rd_7_r1, c2_geo_soft, c2_clim_10[4.0][0], "decoupled_P18"),
+    ]:
+        _, lr_p, _ = chi2_cmb_bao_grid(dG_grid, H0_r22_636, vg_r22_636, cmb_p)
+        _, lp_p, _ = chi2_cmb_bao_grid(dG_grid, hp_636_mm, vp_636_mm, cmb_p)
+        cm_p = (rd_p - rd_p[:, ig0:ig0+1]) + (c2_sol[4.0] - c2_sol[4.0][:, ig0:ig0+1]) + (geo_p - geo_p[:, ig0:ig0+1]) + (cl_p - cl_p[:, ig0:ig0+1])
+        exr_p = (c2_dl_r22_636 - c2_dl_r22_636[:, ig0:ig0+1]) + (lr_p - lr_p[:, ig0:ig0+1]) + cm_p
+        exp_p = (cp_636_mm - cp_636_mm[:, ig0:ig0+1]) + (lp_p - lp_p[:, ig0:ig0+1]) + cm_p
+        minimax_r22_pp["b636_permissive_n4"][p_lbl] = _minimax_pair(dG_grid, t_grid, ig0, exr_p, exp_p, H0_r22_636, hp_636_mm)
+
+    # Fine continuous minimax at beta_SN = 6.36 (reusing dG_f6, t_f6)
+    c_ppf6, H0_ppf6, _, vg_ppf6 = dl.eval_pp_grid("rel", dG_f6, t_f6, 6.36, 4.66, om_mode="free")
+    c_p62f6, H0_p62f6, _, vg_p62f6 = dl.eval_pp_grid("no62", dG_f6, t_f6, 6.36, 4.66, om_mode="free")
+    _, lam_ppf6, _ = chi2_cmb_bao_grid(dG_f6, H0_ppf6, vg_ppf6, "P20_DESI_BBN")
+    _, lam_p62f6, _ = chi2_cmb_bao_grid(dG_f6, H0_p62f6, vg_p62f6, "P20_DESI_BBN")
+    for nsun_s, cs_f, cc_f in [(4.0, c_s4_f6, c_cl4_f6), (5.6, c_s56_f6, c_cl56_f6)]:
+        cm_f = (c_rd_f6 - c_rd_f6[:, 0:1]) + (cs_f - cs_f[:, 0:1]) + (c_geo_f6 - c_geo_f6[:, 0:1]) + (cc_f - cc_f[:, 0:1])
+        exr_f = (c_dl_f6 - c_dl_f6[:, 0:1]) + (c_lam_f6 - c_lam_f6[:, 0:1]) + cm_f
+        exp_f = (c_ppf6 - c_ppf6[:, 0:1]) + (lam_ppf6 - lam_ppf6[:, 0:1]) + cm_f
+        ex6_f = (c_p62f6 - c_p62f6[:, 0:1]) + (lam_p62f6 - lam_p62f6[:, 0:1]) + cm_f
+        minimax_r22_pp["b636_fine_continuous"][f"n{nsun_s}"] = {
+            "R22_vs_PP1657": _minimax_pair(dG_f6, t_f6, 0, exr_f, exp_f, H0_f6, H0_ppf6),
+            "R22_vs_PPno62": _minimax_pair(dG_f6, t_f6, 0, exr_f, ex6_f, H0_f6, H0_p62f6),
+        }
+
+    # Global 2D Simpson-Nakajima minimax at beta_SN = 6.36 (reusing dG_sn, r22_sn_cache, pp_sn_636)
+    c_dl_rsn, H0_rsn, _, vg_rsn = r22_sn_cache[6.36]
+    c_dl_psn, H0_psn, _, vg_psn = pp_sn_636
+    _, lam_rsn, _ = chi2_cmb_bao_grid(dG_sn, H0_rsn, vg_rsn, "P20_DESI_BBN")
+    _, lam_psn, _ = chi2_cmb_bao_grid(dG_sn, H0_psn, vg_psn, "P20_DESI_BBN")
+    for om_s in (285.0, 300.0, 310.0):
+        for use_fys_s in (False, True):
+            tag_sn = f"OLR_{int(om_s)}_{'FYS' if use_fys_s else 'nom'}"
+            row_msn = {}
+            for nsun_s, cs_s in [(4.0, c2_s4_sn), (5.6, c2_s56_sn)]:
+                c_sn_m, rg_sn_m = ebm.eval_sn_grid(dG_sn, t_grid, nsun_s, olr_max=om_s, sigma_sys_K=5.0, use_fys=use_fys_s)
+                cm_sn = (c2_rd_sn - c2_rd_sn[:, 0:1]) + (cs_s - cs_s[:, 0:1]) + (c2_geo_sn - c2_geo_sn[:, 0:1]) + (c_sn_m - c_sn_m[:, 0:1])
+                exr_sn = (c_dl_rsn - c_dl_rsn[:, 0:1]) + (lam_rsn - lam_rsn[:, 0:1]) + cm_sn
+                exp_sn = (c_dl_psn - c_dl_psn[:, 0:1]) + (lam_psn - lam_psn[:, 0:1]) + cm_sn
+                row_msn[f"n{nsun_s}"] = _minimax_pair(dG_sn, t_grid, 0, exr_sn, exp_sn, H0_rsn, H0_psn, extra_ok=~rg_sn_m)
+            minimax_r22_pp["b636_global_2d_sn"][tag_sn] = row_msn
+
+    # Profile over beta_SN with Gaussian prior N(6.36, 1.59^2) [arXiv:2408.03875]
+    bsn_prof_grid = np.linspace(3.0, 10.0, 36)
+    for nsun_s, cm_s in [(4.0, common_mm4), (5.6, common_mm56)]:
+        best_r22_p = {"total": float("inf")}; best_mm_p = {"total": float("inf")}
+        for b_p in bsn_prof_grid:
+            pr_p = float(((b_p - 6.36) / 1.59) ** 2)
+            cr_p, hr_p, _, vr_p = dl.eval_r22_grid(dG_grid, t_grid, float(b_p), 4.66)
+            cp_p, hp_p, _, vp_p = dl.eval_pp_grid("rel", dG_grid, t_grid, float(b_p), 4.66, om_mode="free")
+            _, lr_p, _ = chi2_cmb_bao_grid(dG_grid, hr_p, vr_p, "P20_DESI_BBN")
+            _, lp_p, _ = chi2_cmb_bao_grid(dG_grid, hp_p, vp_p, "P20_DESI_BBN")
+            exr_p = (cr_p - cr_p[:, ig0:ig0+1]) + (lr_p - lr_p[:, ig0:ig0+1]) + cm_s + pr_p
+            exp_p = (cp_p - cp_p[:, ig0:ig0+1]) + (lp_p - lp_p[:, ig0:ig0+1]) + cm_s + pr_p
+            mr_p = np.where(hr_p <= 68.4, exr_p, np.inf)
+            ir_p, jr_p = np.unravel_index(int(np.argmin(mr_p)), mr_p.shape)
+            if float(mr_p[ir_p, jr_p]) < best_r22_p["total"]:
+                best_r22_p = {"total": float(mr_p[ir_p, jr_p]), "sigma": float(math.sqrt(max(0.0, float(mr_p[ir_p, jr_p])))),
+                              "beta_SN": float(b_p), "dG": float(dG_grid[jr_p]), "t_Myr": float(t_grid[ir_p]), "prior_chi2": pr_p}
+            mm_p = np.where((hr_p <= 68.4) & (hp_p <= 68.4), np.maximum(exr_p, exp_p), np.inf)
+            im_p, jm_p = np.unravel_index(int(np.argmin(mm_p)), mm_p.shape)
+            if float(mm_p[im_p, jm_p]) < best_mm_p["total"]:
+                best_mm_p = {"total": float(mm_p[im_p, jm_p]), "sigma": float(math.sqrt(max(0.0, float(mm_p[im_p, jm_p])))),
+                             "beta_SN": float(b_p), "dG": float(dG_grid[jm_p]), "t_Myr": float(t_grid[im_p]), "prior_chi2": pr_p}
+        minimax_r22_pp["b636_prior_profile"][f"n{nsun_s}"] = {"R22_plus_prior": best_r22_p, "minimax_R22_PP_plus_prior": best_mm_p}
+
+    # Exact critical solar luminosity exponent n_sun_crit crossing 2sigma (exclH0=4) and 3sigma (exclH0=9) at beta_SN = 6.36
+    _, lam_pp636_crit, _ = chi2_cmb_bao_grid(dG_grid, hp_636_mm, vp_636_mm, "P20_DESI_BBN")
+    def _eval_ex_nsun(ns_v, mode_n):
+        if mode_n == "r22_161":
+            cs_n = chi2_solar_grid(dG_grid, t_grid, ns_v, sigma_helio=0.30)[0]
+            cc_n = ebm.eval_grid(dG_grid, t_grid, ns_v, 5.0)[0]
+            ex_n = (c2_dl_r22_636 - c2_dl_r22_636[:, ig0:ig0+1]) + (c2_rd_8 - c2_rd_8[:, ig0:ig0+1]) + (cs_n - cs_n[:, ig0:ig0+1]) + (c2_lam_r22_636 - c2_lam_r22_636[:, ig0:ig0+1]) + (c2_geo_bm3 - c2_geo_bm3[:, ig0:ig0+1]) + (cc_n - cc_n[:, ig0:ig0+1])
+            return float(np.min(np.where(H0_r22_636 <= 68.4, ex_n, np.inf)))
+        elif mode_n == "r22_fine":
+            m_tf = (t_f6 >= 265.0) & (t_f6 <= 290.0)
+            m_df = dG_f6 <= 0.04
+            dg_sub = dG_f6[m_df]; t_sub = t_f6[m_tf]
+            cs_n = chi2_solar_grid(dg_sub, t_sub, ns_v, sigma_helio=0.30)[0]
+            cc_n = ebm.eval_grid(dg_sub, t_sub, ns_v, 5.0)[0]
+            sub_dl = c_dl_f6[np.ix_(m_tf, m_df)]; sub_rd = c_rd_f6[np.ix_(m_tf, m_df)]
+            sub_lm = c_lam_f6[np.ix_(m_tf, m_df)]; sub_ge = c_geo_f6[np.ix_(m_tf, m_df)]
+            sub_h0 = H0_f6[np.ix_(m_tf, m_df)]
+            ex_n = (sub_dl - sub_dl[:, 0:1]) + (sub_rd - sub_rd[:, 0:1]) + (cs_n - cs_n[:, 0:1]) + (sub_lm - sub_lm[:, 0:1]) + (sub_ge - sub_ge[:, 0:1]) + (cc_n - cc_n[:, 0:1])
+            return float(np.min(np.where(sub_h0 <= 68.4, ex_n, np.inf)))
+        else:
+            cs_n = chi2_solar_grid(dG_grid, t_grid, ns_v, sigma_helio=0.30)[0]
+            cc_n = ebm.eval_grid(dG_grid, t_grid, ns_v, 5.0)[0]
+            ex_n = (cp_636_mm - cp_636_mm[:, ig0:ig0+1]) + (c2_rd_8 - c2_rd_8[:, ig0:ig0+1]) + (cs_n - cs_n[:, ig0:ig0+1]) + (lam_pp636_crit - lam_pp636_crit[:, ig0:ig0+1]) + (c2_geo_bm3 - c2_geo_bm3[:, ig0:ig0+1]) + (cc_n - cc_n[:, ig0:ig0+1])
+            return float(np.min(np.where(hp_636_mm <= 68.4, ex_n, np.inf)))
+
+    b636_nsun_thresholds = {}
+    for m_n in ("r22_161", "r22_fine", "pp_161"):
+        b636_nsun_thresholds[m_n] = {
+            "n_sun_2sigma": float(opt.brentq(lambda x: _eval_ex_nsun(x, m_n) - 4.0, 4.0, 6.0, xtol=1e-3)),
+            "n_sun_3sigma": float(opt.brentq(lambda x: _eval_ex_nsun(x, m_n) - 9.0, 4.0, 7.0, xtol=1e-3)),
+        }
+
+    # Slow multi-mode / power-law red-dwarf relaxation tail check past 130 Myr at beta_SN = 6.36 survivors
+    def _eval_rd_tail(dG_v, t_v, tail_m):
+        nodes_r = np.array(rd.dG_nodes)
+        j_r = int(np.searchsorted(nodes_r, dG_v))
+        w_r = (dG_v - nodes_r[j_r - 1]) / (nodes_r[j_r] - nodes_r[j_r - 1])
+        pairs_r = [(nodes_r[j_r - 1], 1.0 - w_r), (nodes_r[j_r], w_r)]
+        tot_r = 0.0
+        for star_r in rd.targets:
+            M_r, sM_r, R_r, sR_r, rho_r = rd.obs[star_r]
+            def _star_dg(dg_r):
+                best_r = 1e99
+                for fs_r in rd._fspot_common[star_r]:
+                    if (star_r, fs_r, dg_r) not in rd._node_table:
+                        continue
+                    ms_u, r0_u, dr73, dr130, in73, _ = rd._node_table[(star_r, fs_r, dg_r)]
+                    if dg_r == 0.0:
+                        best_r = min(best_r, _profile_mass_exact(ms_u, r0_u, M_r, sM_r, R_r, sR_r, rho_r))
+                        continue
+                    if in73:
+                        val_r = (dr73 * dr130 > 0.0) & (np.abs(dr73) > np.abs(dr130)) & (np.abs(dr130) > 1e-5)
+                        lam_r = np.clip(np.where(val_r, np.log(np.maximum(1.0001, np.abs(dr73) / np.maximum(1e-8, np.abs(dr130)))) / 57.0,
+                                                 1.0 / rd._tau_med[(star_r, fs_r)]), 1.0 / 350.0, 1.0 / 15.0)
+                    else:
+                        lam_r = np.full_like(dr130, 1.0 / rd._tau_med[(star_r, fs_r)])
+                    if tail_m == "exp":
+                        dr_t = dr130 * np.exp(-(t_v - 130.0) * lam_r)
+                    elif tail_m == "power_C1":
+                        dr_t = dr130 * ((t_v / 130.0) ** (-130.0 * lam_r))
+                    elif tail_m == "twomode_3x":
+                        dr_t = dr130 * (0.5 * np.exp(-(t_v - 130.0) * lam_r) + 0.5 * np.exp(-(t_v - 130.0) * lam_r / 3.0))
+                    else:
+                        dr_t = dr130.copy()
+                    best_r = min(best_r, _profile_mass_exact(ms_u, r0_u * (1.0 + dr_t), M_r, sM_r, R_r, sR_r, rho_r))
+                return best_r
+            tot_r += sum(wr * _star_dg(dr) for dr, wr in pairs_r) - _star_dg(0.0)
+        return float(tot_r)
+
+    b636_rd_tail_sensitivity = {
+        lbl_t: {m_t: _eval_rd_tail(dg_t, t_t, m_t) for m_t in ("exp", "power_C1", "twomode_3x", "frozen_130")}
+        for lbl_t, dg_t, t_t in [("PP1657_172.5Myr_p2.4pct", 0.024, 172.5), ("R22_277.5Myr_p2.2pct", 0.022, 277.5)]
+    }
+
+    high_beta_sn_analysis = {
+        "r22_b636_variants": r22_b636_variants,
+        "r22_b636_climate_sensitivity": r22_b636_climate_sensitivity,
+        "r22_b636_t_cutoffs": r22_b636_t_cutoffs,
+        "r22_b636_paleozoic_geo": r22_b636_paleozoic_geo,
+        "r22_b636_at_mu32": r22_b636_at_mu32,
+        "r22_b636_fine_continuous": r22_b636_fine_continuous,
+        "r22_b636_grid_convergence": r22_b636_grid_convergence,
+        "r22_b636_smooth_blur": r22_b636_smooth_blur,
+        "r22_b636_bayesian": r22_b636_bayesian,
+        "b636_nsun_thresholds": b636_nsun_thresholds,
+        "b636_rd_tail_sensitivity": b636_rd_tail_sensitivity,
+        "global_2d_simpson_nakajima": global_2d_simpson_nakajima,
+        "minimax_r22_pp": minimax_r22_pp,
+        "pp_high_beta_sweep": pp_high_beta,
+    }
+    print(f"  R22 bSN=6.36 Full n=4.0: dG={r22_b636_variants['Full_R22_n4.0_5K']['solve_H0le68.4']['dG']:+.4f}@{r22_b636_variants['Full_R22_n4.0_5K']['solve_H0le68.4']['t_Myr']:.1f}Myr "
+          f"dcGR={r22_b636_variants['Full_R22_n4.0_5K']['solve_H0le68.4']['dchi2_vs_GR']:+.2f} "
+          f"exH0={r22_b636_variants['Full_R22_n4.0_5K']['solve_H0le68.4']['dchi2_excl_H0']:+.2f}({r22_b636_variants['Full_R22_n4.0_5K']['solve_H0le68.4']['sigma_excl_H0']:.2f}s)")
+    print(f"  R22 bSN=6.36 Full n=5.6: dcGR={r22_b636_variants['Full_R22_n5.6_5K']['solve_H0le68.4']['dchi2_vs_GR']:+.2f} "
+          f"exH0={r22_b636_variants['Full_R22_n5.6_5K']['solve_H0le68.4']['dchi2_excl_H0']:+.2f}({r22_b636_variants['Full_R22_n5.6_5K']['solve_H0le68.4']['sigma_excl_H0']:.2f}s)")
+
     # 9. Save JSON results + compact contour CSV + NPZ for plotting
     payload = {
         "reproduction": repro,
@@ -1622,6 +2299,7 @@ def main():
         "bayesian_posterior_checks": bayesian_posterior_checks,
         "benchmarks": bench_table,
         "beta_SN_sweep": bsn_sweep,
+        "high_beta_sn_analysis": high_beta_sn_analysis,
         "rd_bootstrap_convergence": boot_results,
         "grid_convergence": conv_rows,
         "ext_10_305": s_ext,
@@ -1629,6 +2307,22 @@ def main():
         "light_travel_check": light_travel_check,
     }
     (OUT / "joint_results.json").write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n")
+
+    # 1D/2D plotting surfaces for beta_SN = 6.36, n = 4.0 (fig5_high_beta_sn.png)
+    c_p636_no62, H0_p636_no62, _, vg_p636_no62 = dl.eval_pp_grid("no62", dG_grid, t_grid, 6.36, 4.66, om_mode="free")
+    _, lam_p636_rel, _ = chi2_cmb_bao_grid(dG_grid, hp_636_mm, vp_636_mm, "P20_DESI_BBN")
+    _, lam_p636_no62, _ = chi2_cmb_bao_grid(dG_grid, H0_p636_no62, vg_p636_no62, "P20_DESI_BBN")
+    exr_636_n4 = (c2_dl_r22_636 - c2_dl_r22_636[:, ig0:ig0+1]) + (c2_lam_r22_636 - c2_lam_r22_636[:, ig0:ig0+1]) + common_mm4
+    exp_636_n4 = (cp_636_mm - cp_636_mm[:, ig0:ig0+1]) + (lam_p636_rel - lam_p636_rel[:, ig0:ig0+1]) + common_mm4
+    ex6_636_n4 = (c_p636_no62 - c_p636_no62[:, ig0:ig0+1]) + (lam_p636_no62 - lam_p636_no62[:, ig0:ig0+1]) + common_mm4
+    prof_r22_636 = np.min(np.where(H0_r22_636 <= 68.4, exr_636_n4, np.inf), axis=1)
+    prof_pp_636 = np.min(np.where(hp_636_mm <= 68.4, exp_636_n4, np.inf), axis=1)
+    prof_no62_636 = np.min(np.where(H0_p636_no62 <= 68.4, ex6_636_n4, np.inf), axis=1)
+    prof_mm_636 = np.min(np.where((H0_r22_636 <= 68.4) & (hp_636_mm <= 68.4), np.maximum(exr_636_n4, exp_636_n4), np.inf), axis=1)
+    c_sn300f_4, rg_sn300f_4 = ebm.eval_sn_grid(dG_sn, t_grid, 4.0, olr_max=300.0, sigma_sys_K=5.0, use_fys=True)
+    exr_sn300f_4 = (c_dl_rsn - c_dl_rsn[:, 0:1]) + (lam_rsn - lam_rsn[:, 0:1]) + (c2_rd_sn - c2_rd_sn[:, 0:1]) + (c2_s4_sn - c2_s4_sn[:, 0:1]) + (c2_geo_sn - c2_geo_sn[:, 0:1]) + (c_sn300f_4 - c_sn300f_4[:, 0:1])
+    prof_sn300f_636 = np.min(np.where((H0_rsn <= 68.4) & (~rg_sn300f_4), exr_sn300f_4, np.inf), axis=1)
+    tot_r22_636_n4 = c2_dl_r22_636 + c2_rd_8 + c2_sol[4.0] + c2_cmb_r22_636 + c2_geo_bm3 + c2_clim[4.0][0]
 
     # Save 2D contour surfaces for plotting (compact float32)
     np.savez_compressed(
@@ -1663,6 +2357,14 @@ def main():
         cal_step_dM=r22d["cal_step_dM"],
         cal_step_sdM=r22d["cal_step_sdM"],
         cal_step_dchi2=r22d["cal_step_dchi2"],
+        b636_R22_dchi2=(tot_r22_636_n4 - float(np.min(tot_r22_636_n4[:, ig0]))).astype(np.float32),
+        b636_R22_H0=H0_r22_636.astype(np.float32),
+        b636_PP_H0=hp_636_mm.astype(np.float32),
+        b636_prof_R22=prof_r22_636.astype(np.float32),
+        b636_prof_PP1657=prof_pp_636.astype(np.float32),
+        b636_prof_PPno62=prof_no62_636.astype(np.float32),
+        b636_prof_minimax=prof_mm_636.astype(np.float32),
+        b636_prof_SN300FYS=prof_sn300f_636.astype(np.float32),
     )
     print(f"\nSaved results to {OUT} in {time.time() - t0:.1f}s")
 

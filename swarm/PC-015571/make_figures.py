@@ -121,25 +121,40 @@ def make_fig2(jr):
 
 def make_fig3(z, jr):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 4.7))
-    # Panel (a): beta_SN sweep
+    # Panel (a): beta_SN sweep (Core and Full, B=4 and B=0)
     sw = jr["beta_SN_sweep"]
-    for bcep, style, label_base in [(4.66, "-", r"$B=4$ ($\beta_{\rm Cep}=4.66$)"), (0.66, "--", r"$B=0$ ($\beta_{\rm Cep}=0.66$)")]:
-        sub = [r for r in sw if abs(r["beta_Cep"] - bcep) < 1e-3 and r["core_n4_solve"] is not None]
-        xs = [r["beta_SN"] for r in sub]
-        y4 = [r["core_n4_solve"]["dchi2_vs_GR"] for r in sub]
-        y56 = [r["core_n5.6_solve"]["dchi2_vs_GR"] for r in sub]
-        ax1.plot(xs, y56, style, color="#e63946", lw=1.9, marker="o", ms=3.5, label=f"Core $n=5.6$, {label_base}")
-        ax1.plot(xs, y4, style, color="#1d3557", lw=1.6, marker="s", ms=3.2, label=f"Core $n=4.0$, {label_base}")
+    sub_b4 = [r for r in sw if abs(r["beta_Cep"] - 4.66) < 1e-3]
+    sub_b0 = [r for r in sw if abs(r["beta_Cep"] - 0.66) < 1e-3]
+    xs4 = [r["beta_SN"] for r in sub_b4]
+    xs0 = [r["beta_SN"] for r in sub_b0]
+    def _val(r, key):
+        return np.nan if r[key] is None else r[key]["dchi2_vs_GR"]
+    ax1.plot(xs4, [_val(r, "full_n5.6_solve") for r in sub_b4], "-", color="#d62828", lw=2.0, marker="^", ms=3.8, label=r"Full $n=5.6$, $B=4$")
+    ax1.plot(xs4, [_val(r, "full_n4_solve") for r in sub_b4], "-", color="#0077b6", lw=2.0, marker="v", ms=3.8, label=r"Full $n=4.0$, $B=4$")
+    ax1.plot(xs0, [_val(r, "full_n4_solve") for r in sub_b0], "--", color="#0077b6", lw=1.4, marker="v", ms=3.0, alpha=0.85, label=r"Full $n=4.0$, $B=0$")
+    sn_2d = jr.get("high_beta_sn_analysis", {}).get("global_2d_simpson_nakajima", {}).get("OLR_300_FYS", {}).get("R22", {})
+    if sn_2d:
+        xs_sn, ys_sn = [], []
+        for bsn_s in (4.0, 5.0, 6.0, 6.36, 8.0):
+            rec_s = sn_2d.get(f"bSN_{bsn_s}", {}).get("n4.0", {})
+            if rec_s and not rec_s.get("all_runaway", True):
+                xs_sn.append(bsn_s); ys_sn.append(rec_s["dchi2_vs_GR"])
+        if xs_sn:
+            ax1.plot(xs_sn, ys_sn, "-.", color="#e76f51", lw=1.9, marker="D", ms=3.8, label=r"Full $n=4.0$, SN300+FYS")
+    ax1.plot(xs4, [_val(r, "core_n5.6_solve") for r in sub_b4], "-", color="#e63946", lw=1.5, marker="o", ms=3.0, alpha=0.75, label=r"Core $n=5.6$, $B=4$")
+    ax1.plot(xs4, [_val(r, "core_n4_solve") for r in sub_b4], "-", color="#1d3557", lw=1.5, marker="s", ms=3.0, alpha=0.85, label=r"Core $n=4.0$, $B=4$")
+    ax1.plot(xs0, [_val(r, "core_n4_solve") for r in sub_b0], ":", color="#1d3557", lw=1.3, alpha=0.75, label=r"Core $n=4.0$, $B=0$")
     ax1.axhline(0.0, color="k", lw=0.8, ls=":")
     ax1.axvline(1.46, color="#2a9d8f", lw=1.4, ls="-.", label=r"Wright & Li (+1.46)")
-    ax1.axvline(-1.50, color="#f4a261", lw=1.4, ls=":", label=r"Chandrasekhar ($-1.50$)")
+    ax1.axvline(-1.50, color="#f4a261", lw=1.3, ls=":", label=r"Chandrasekhar ($-1.50$)")
+    ax1.axvline(6.36, color="#6a4c93", lw=1.4, ls="--", label=r"Ruchika+25 (+6.36)")
     ax1.set_ylim(-22, 115)
     ax1.set_xlim(-2.2, 8.2)
     ax1.set_xlabel(r"SN Ia luminosity scaling exponent $\beta_{\rm SN}$ ($L_{\rm SN} \propto G^{\beta_{\rm SN}}$)")
-    ax1.set_ylabel(r"Min Core $\Delta\chi^2$ vs GR inside $H_0^{\rm DL} \leq 68.4$")
-    ax1.set_title(r"(a) Sensitivity to $\beta_{\rm SN}$ and Cepheid Core $B$")
+    ax1.set_ylabel(r"Min $\Delta\chi^2$ vs GR inside $H_0^{\rm DL} \leq 68.4$")
+    ax1.set_title(r"(a) Core & Full Sensitivity to $\beta_{\rm SN}$ and Cepheid Core $B$")
     ax1.grid(alpha=0.25)
-    ax1.legend(fontsize=7.3, loc="upper right")
+    ax1.legend(fontsize=6.7, loc="upper right", ncol=2, framealpha=0.92)
 
     # Panel (b): 1D probe exclusion slice at t_t = 73 Myr (nearest grid node 72.5 Myr)
     dg = z["dG_grid"] * 100.0
@@ -223,6 +238,76 @@ def make_fig4(z, pc):
     fig.savefig(HERE / "fig4_r22_cal_step_and_earth.png")
     plt.close(fig)
 
+def make_fig5(z):
+    tt = z["t_grid"]
+    dg = z["dG_grid"] * 100.0
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.0, 5.4))
+
+    # Panel (a): 1D internal-tension profile vs t_t at beta_SN = +6.36, n_sun = 4.0
+    ax1.axvspan(251.6, 305.0, color="#adb5bd", alpha=0.22, label=r"R22 gap ($t>251.6$ Myr; Geo$=0$ past 250)")
+    ax1.plot(tt, z["b636_prof_R22"], color="#0077b6", lw=2.0, label=r"SH0ES R22 Full (lin. OLR; min $+3.08$)")
+    ax1.plot(tt, z["b636_prof_PP1657"], color="#2a9d8f", lw=1.9, label=r"Pantheon+1657 Full (lin. OLR; min $+1.12$)")
+    ax1.plot(tt, z["b636_prof_PPno62"], color="#52b788", lw=1.5, ls="--", label=r"Pantheon+ no62 Full (min $+7.10$)")
+    ax1.plot(tt, z["b636_prof_minimax"], color="#111111", lw=2.2, ls="-", label=r"Minimax $\max$(R22, PP1657) (min $+7.12$)")
+    sn_prof = np.where(np.isfinite(z["b636_prof_SN300FYS"]), z["b636_prof_SN300FYS"], np.nan)
+    ax1.plot(tt, sn_prof, color="#e76f51", lw=1.9, ls="-.", label=r"R22 Full, 1D SN300+FYS (min $+7.95$)")
+    ax1.axhline(4.0, color="gray", lw=0.9, ls=":")
+    ax1.axhline(9.0, color="gray", lw=0.9, ls="--", alpha=0.7)
+    ax1.text(28.0, 4.6, r"$2\sigma$", fontsize=7.6, color="gray")
+    ax1.text(28.0, 9.7, r"$3\sigma$", fontsize=7.6, color="gray")
+    ax1.axvline(81.24, color="#6a4c93", lw=1.2, ls=":", alpha=0.9)
+    ax1.text(83.5, 46.5, r"$\mu_t=32.0$" + "\n(81.2 Myr)", fontsize=7.2, color="#6a4c93", fontweight="bold")
+    ax1.axvline(130.0, color="#d62828", lw=1.1, ls=":", alpha=0.8)
+    ax1.text(132.5, 46.5, "MESA\n130 Myr", fontsize=7.1, color="#d62828")
+    ax1.axvline(250.0, color="#264653", lw=1.2, ls="--", alpha=0.85)
+    ax1.text(253.0, 34.5, "Geo end\n250 Myr", fontsize=7.1, color="#264653", ha="left", fontweight="bold")
+    ax1.set_xlim(25, 305)
+    ax1.set_ylim(-0.5, 54)
+    ax1.set_xlabel(r"Transition lookback time $t_t$ (Myr)")
+    ax1.set_ylabel(r"Min $\Delta\chi^2_{\rm excl\,H_0}$ inside $H_0^{\rm DL} \leq 68.4$")
+    ax1.set_title(r"(a) Internal Tension vs. $t_t$ at $\beta_{\rm SN}=+6.36$, $n_\odot=4.0$")
+    ax1.grid(alpha=0.25)
+    ax1.legend(fontsize=7.0, loc="upper center", bbox_to_anchor=(0.50, -0.15), ncol=2, frameon=True)
+
+    # Panel (b): 2D contour map for R22 Full at beta_SN = +6.36, n_sun = 4.0
+    rel = (z["b636_R22_dchi2"] - np.min(z["b636_R22_dchi2"])).T
+    levels = [2.30, 6.18, 11.83, 28.74]
+    labels_lvl = {2.30: r"1$\sigma$", 6.18: r"2$\sigma$", 11.83: r"3$\sigma$", 28.74: r"5$\sigma$"}
+    ax2.contourf(tt, dg, np.clip(rel, 0, 40), levels=np.linspace(0, 40, 21), cmap="viridis_r", alpha=0.82)
+    cs = ax2.contour(tt, dg, rel, levels=levels, colors="white", linewidths=[1.1, 1.3, 1.2, 1.0], linestyles=["-", "--", "-.", ":"])
+    ax2.clabel(cs, fmt=labels_lvl, fontsize=7.5, inline=True)
+    ax2.contour(tt, dg, z["b636_R22_H0"].T, levels=[68.4], colors=["#ff3b30"], linewidths=[1.9])
+    ax2.contour(tt, dg, z["b636_PP_H0"].T, levels=[68.4], colors=["#ff9500"], linewidths=[1.5], linestyles=["--"])
+    dg_l13 = (1.10 ** (1.0 / 6.0) - 1.0) * 100.0
+    dg_wtm = (1.125 ** (1.0 / 6.0) - 1.0) * 100.0
+    ax2.axhspan(dg_wtm, 6.0, color="#e76f51", alpha=0.18, hatch="///")
+    ax2.axhline(dg_l13, color="#f77f00", lw=1.2, ls=":")
+    ax2.axhline(dg_wtm, color="#d62828", lw=1.2, ls="-")
+    ax2.axhline(0.0, color="k", lw=0.7, ls=":", alpha=0.6)
+    ax2.axvline(81.24, color="white", lw=1.1, ls=":", alpha=0.85)
+    ax2.axvline(250.0, color="white", lw=1.1, ls="--", alpha=0.85)
+    ax2.text(83.5, 4.95, r"$\mu_t=32$", fontsize=7.2, color="white", fontweight="bold")
+    ax2.text(247.5, 4.95, "Geo end", fontsize=7.2, color="white", fontweight="bold", ha="right")
+    ax2.scatter([277.5], [2.2], marker="*", s=150, color="#ffd60a", edgecolor="k", zorder=7)
+    ax2.scatter([172.5], [2.4], marker="D", s=58, color="#2a9d8f", edgecolor="k", zorder=7)
+    ax2.set_xlim(25, 305)
+    ax2.set_ylim(-1.5, 5.4)
+    ax2.set_xlabel(r"Transition lookback time $t_t$ (Myr)")
+    ax2.set_ylabel(r"$\Delta G / G_0$ (%)")
+    ax2.set_title(r"(b) R22 Full Contours at $\beta_{\rm SN}=+6.36$, $n_\odot=4.0$")
+    leg2 = [
+        Line2D([0], [0], color="#ff3b30", lw=1.9, label=r"$H_0^{\rm R22}=68.4$"),
+        Line2D([0], [0], color="#ff9500", lw=1.5, ls="--", label=r"$H_0^{\rm PP1657}=68.4$"),
+        Line2D([0], [0], color="#f77f00", lw=1.2, ls=":", label=r"$S_{\rm pre}=1.10\,S_0$ (L13)"),
+        Line2D([0], [0], color="#d62828", lw=1.2, label=r"$S_{\rm pre}>1.125\,S_0$ (WT15 moist)"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#ffd60a", markeredgecolor="k", markersize=10, label=r"R22 surv. ($+2.2\%, 277.5$)"),
+        Line2D([0], [0], marker="D", color="w", markerfacecolor="#2a9d8f", markeredgecolor="k", markersize=6.5, label=r"PP1657 surv. ($+2.4\%, 172.5$)"),
+    ]
+    ax2.legend(handles=leg2, fontsize=7.0, loc="upper center", bbox_to_anchor=(0.50, -0.15), ncol=2, frameon=True)
+    fig.tight_layout(rect=[0, 0.04, 1, 1])
+    fig.savefig(HERE / "fig5_high_beta_sn.png", bbox_inches="tight")
+    plt.close(fig)
+
 def main():
     z = np.load(RES / "surfaces_2d.npz", allow_pickle=False)
     jr = json.loads((RES / "joint_results.json").read_text())
@@ -231,7 +316,9 @@ def main():
     make_fig2(jr)
     make_fig3(z, jr)
     make_fig4(z, pc)
-    print("Generated fig1..fig4 in", HERE)
+    if "b636_R22_dchi2" in z:
+        make_fig5(z)
+    print("Generated fig1..fig5 in", HERE)
 
 if __name__ == "__main__":
     main()

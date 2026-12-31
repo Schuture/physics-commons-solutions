@@ -20,7 +20,7 @@
 Saves results/physics_checks.json.
 """
 from __future__ import annotations
-import json, math
+import csv, json, math
 from pathlib import Path
 import numpy as np
 import scipy.integrate as integ
@@ -648,6 +648,225 @@ def ebm_check():
         "EGSM_n5.6_T_pre": tm_eg56, "EGSM_n5.6_eq_pole_K": g_eg56, "EGSM_n5.6_dT": tm_971 - tm_eg56,
     }
 
+    # 1D Simpson-Nakajima nonlinear-OLR check at the high-beta_SN (4..8, 6.36) Full-fit survivors
+    phanda_path = Path(__file__).resolve().parent / "data" / "PhanDA_GMSTandCO2_percentiles.csv"
+    ph_rows = []
+    with phanda_path.open("r", newline="") as fh:
+        for row in csv.DictReader(fh):
+            ph_rows.append((float(row["AverageAge"]), float(row["GMST_50"]),
+                            0.5 * (float(row["GMST_84"]) - float(row["GMST_16"])),
+                            float(row["CO2_50"])))
+    ph_rows.sort(key=lambda r: r[0])
+    ph_age = np.array([r[0] for r in ph_rows])
+    ph_gmst = np.array([r[1] for r in ph_rows])
+    ph_sig = np.array([r[2] for r in ph_rows])
+    ph_co2 = np.array([r[3] for r in ph_rows])
+
+    high_beta_sn_simpson_nakajima = []
+    for lbl_hb, dg_hb, t_hb, n_hb in [
+        ("R22_bSN4.0_n4.0",   0.034, 277.5, 4.0),
+        ("R22_bSN5.0_n4.0",   0.028, 277.5, 4.0),
+        ("R22_bSN6.0_n4.0",   0.024, 277.5, 4.0),
+        ("R22_bSN6.36_n4.0",  0.022, 277.5, 4.0),
+        ("R22_bSN6.36_n5.6",  0.022, 277.5, 5.6),
+        ("R22_bSN8.0_n4.0",   0.018, 277.5, 4.0),
+        ("R22_bSN8.0_n5.6",   0.018, 277.5, 5.6),
+        ("PP_bSN6.36_n4.0",   0.024, 172.5, 4.0),
+        ("PP_bSN6.36_n5.6",   0.024, 172.5, 5.6),
+    ]:
+        co2_hb = float(np.interp(t_hb, ph_age, ph_co2))
+        gm_post_hb = float(np.interp(t_hb - 6.0, ph_age, ph_gmst))
+        gm_pre_hb = float(np.interp(t_hb + 6.0, ph_age, ph_gmst))
+        sg_post_hb = float(np.interp(t_hb - 6.0, ph_age, ph_sig))
+        sg_pre_hb = float(np.interp(t_hb + 6.0, ph_age, ph_sig))
+        dT_obs_hb = gm_post_hb - gm_pre_hb
+        s_tot_hb = math.sqrt(sg_post_hb**2 + sg_pre_hb**2 + 25.0)
+        fys_hb = 1.0 / (1.0 + 0.4 * (t_hb / 4567.0))
+        sr_hb = (1.0 + dg_hb) ** (n_hb + 2.0)
+        sr_fys_hb = sr_hb * fys_hb
+        t0_lin_hb = solve_ebm_nl(1.0, co2_hb, mode="linear")["T_mean"]
+        t1_lin_hb = solve_ebm_nl(sr_hb, co2_hb, mode="linear")["T_mean"]
+        dT_lin_hb = t0_lin_hb - t1_lin_hb
+        dcl_lin_hb = ((dT_lin_hb - dT_obs_hb) / s_tot_hb)**2 - ((0.0 - dT_obs_hb) / s_tot_hb)**2
+        sn_entry = {
+            "case": lbl_hb, "dG": dg_hb, "t_Myr": t_hb, "n_sun": n_hb,
+            "co2_ppm": co2_hb, "dT_obs_K": dT_obs_hb, "sigma_tot_5K": s_tot_hb,
+            "fys_factor": fys_hb, "S_pre_over_S0": float(sr_hb), "S_pre_FYS_over_S0": float(sr_fys_hb),
+            "dT_linear_K": float(dT_lin_hb), "dchi2_Clim_linear": float(dcl_lin_hb),
+            "simpson_nakajima": {},
+        }
+        for om_hb in [285.0, 300.0, 310.0]:
+            r0_n = solve_ebm_nl(1.0, co2_hb, mode="simpson_nakajima", olr_max=om_hb, T0=25.0)
+            r1_n = solve_ebm_nl(sr_hb, co2_hb, mode="simpson_nakajima", olr_max=om_hb, T0=25.0)
+            r0_f = solve_ebm_nl(fys_hb, co2_hb, mode="simpson_nakajima", olr_max=om_hb, T0=25.0)
+            r1_f = solve_ebm_nl(sr_fys_hb, co2_hb, mode="simpson_nakajima", olr_max=om_hb, T0=25.0)
+            dT_n = None if (r1_n["runaway"] or not r1_n["converged"]) else float(r0_n["T_mean"] - r1_n["T_mean"])
+            dcl_n = None if dT_n is None else float(((dT_n - dT_obs_hb) / s_tot_hb)**2 - ((0.0 - dT_obs_hb) / s_tot_hb)**2)
+            dT_f = None if (r1_f["runaway"] or not r1_f["converged"]) else float(r0_f["T_mean"] - r1_f["T_mean"])
+            dcl_f = None if dT_f is None else float(((dT_f - dT_obs_hb) / s_tot_hb)**2 - ((0.0 - dT_obs_hb) / s_tot_hb)**2)
+            sn_entry["simpson_nakajima"][f"OLR_{int(om_hb)}"] = {
+                "runaway_nom": bool(r1_n["runaway"] or not r1_n["converged"]),
+                "dT_nom_K": dT_n, "dchi2_Clim_nom": dcl_n,
+                "runaway_fys": bool(r1_f["runaway"] or not r1_f["converged"]),
+                "dT_fys_K": dT_f, "dchi2_Clim_fys": dcl_f,
+            }
+        high_beta_sn_simpson_nakajima.append(sn_entry)
+
+    # Coupled 1D MSE + Simpson-Nakajima OLR, cloud-albedo & CO2-drawdown bounds at beta_SN = 6.36 survivors
+    D_mse_sn = 0.35
+
+    def solve_mse_sn(S_ratio, co2_ppm, olr_max, A_mse, T_init=22.0, N_m=120):
+        dx_m = 1.0 / N_m; x_m = (np.arange(N_m) + 0.5) * dx_m; xe_m = np.linspace(0.0, 1.0, N_m + 1)
+        s_m = 1.0 - 0.241 * (3.0 * x_m**2 - 1.0); s_m /= np.mean(s_m)
+        dF_m = 5.35 * math.log(co2_ppm / 280.0)
+        k_m = D_mse_sn * (1.0 - xe_m**2) / dx_m; k_m[0] = 0.0
+        O14 = A_mse + 2.09 * 14.0; dO = olr_max - O14
+        if dO <= 1.0 or Q0 * S_ratio * 0.70 >= (olr_max - dF_m) * 0.9995:
+            return None, None, True
+        T_m = np.full(N_m, T_init, dtype=float)
+        for _ in range(250):
+            u_m = np.clip((T_m + 10.0) / 2.0, -40.0, 40.0); th_m = np.tanh(u_m)
+            al_m = 0.46 - 0.16 * th_m; dal_m = -0.16 * (1.0 - th_m * th_m) / 2.0
+            Tc = np.clip(T_m, -80.0, 85.0)
+            es = 6.112 * np.exp(17.67 * Tc / (Tc + 243.5))
+            des = es * (17.67 * 243.5) / ((Tc + 243.5) ** 2)
+            den = np.maximum(200.0, 1013.25 - 0.378 * es)
+            qs = 0.622 * es / den; dqs = 0.622 * des * 1013.25 / (den ** 2)
+            h = T_m + LV_CP * RH_m * qs; dh = 1.0 + LV_CP * RH_m * dqs
+            flx = -k_m[1:-1] * (h[1:] - h[:-1])
+            Lh = np.zeros(N_m); Lh[0] = -flx[0] / dx_m; Lh[-1] = flx[-1] / dx_m; Lh[1:-1] = (flx[:-1] - flx[1:]) / dx_m
+            hi = T_m >= 14.0; z = np.clip(2.09 * (T_m - 14.0) / dO, -20.0, 50.0)
+            O = np.where(hi, olr_max - dO * np.exp(-z), A_mse + 2.09 * T_m) - dF_m
+            dO_dT = np.where(hi, 2.09 * np.exp(-z), 2.09)
+            Fm = Q0 * S_ratio * s_m * (1.0 - al_m) - O + Lh
+            if float(np.max(np.abs(Fm))) < 1e-8:
+                return float(np.mean(T_m)), float(T_m[0] - T_m[-1]), False
+            ab_m = np.zeros((3, N_m))
+            ab_m[0, 1:] = -(k_m[1:-1] / dx_m) * dh[1:]
+            ab_m[1, :] = np.maximum(1e-6, dO_dT + Q0 * S_ratio * s_m * dal_m) + ((k_m[:-1] + k_m[1:]) / dx_m) * dh
+            ab_m[2, :-1] = -(k_m[1:-1] / dx_m) * dh[:-1]
+            dTm = la.solve_banded((1, 1), ab_m, Fm)
+            sm_m = float(np.max(np.abs(dTm)))
+            T_m = T_m + (min(1.0, 12.0 / sm_m) if sm_m > 12.0 else 1.0) * dTm
+            if np.max(T_m) > 1500.0 or np.min(T_m) < -220.0:
+                return None, None, True
+        return None, None, True
+
+    A_mse_sn_cal = {
+        int(om_v): float(opt.brentq(lambda a: solve_mse_sn(1.0, 280.0, om_v, a, 14.0)[0] - 14.0, 205.0, 211.0, xtol=1e-5))
+        for om_v in (285.0, 300.0, 310.0)
+    }
+    high_beta_sn_mse_sn_and_bounds = {"D_mse": D_mse_sn, "RH": RH_m, "A_mse_cal": A_mse_sn_cal, "cases": []}
+    for lbl_m, dg_m, t_m in [("R22_bSN6.36", 0.022, 277.5), ("PP_bSN6.36", 0.024, 172.5)]:
+        co2_m = float(np.interp(t_m, ph_age, ph_co2))
+        dT_obs_m = float(np.interp(t_m - 6.0, ph_age, ph_gmst) - np.interp(t_m + 6.0, ph_age, ph_gmst))
+        s_tot_m = math.sqrt(float(np.interp(t_m - 6.0, ph_age, ph_sig))**2 + float(np.interp(t_m + 6.0, ph_age, ph_sig))**2 + 25.0)
+        fys_m = 1.0 / (1.0 + 0.4 * (t_m / 4567.0))
+        for n_m in (4.0, 5.6):
+            sr_m = (1.0 + dg_m) ** (n_m + 2.0)
+            sr_f_m = sr_m * fys_m
+            dF_nom = Q0 * 0.70 * (sr_m - 1.0); dF_fys = Q0 * 0.70 * (sr_f_m - 1.0)
+            rec_m = {
+                "case": f"{lbl_m}_n{n_m}", "dG": dg_m, "t_Myr": t_m, "n_sun": n_m, "co2_ppm": co2_m,
+                "S_pre_nom": float(sr_m), "S_pre_fys": float(sr_f_m),
+                "dF_nom_Wm2": float(dF_nom), "dF_fys_Wm2": float(dF_fys),
+                "alpha_zero_nom": float(1.0 - 0.70 / sr_m), "alpha_zero_fys": float(1.0 - 0.70 / sr_f_m),
+                "dF_at_alpha_0.38_nom_Wm2": float(Q0 * (sr_m * 0.62 - 0.70)),
+                "dF_at_alpha_0.38_fys_Wm2": float(Q0 * (sr_f_m * 0.62 - 0.70)),
+                "co2_req_nom_ppm": float(co2_m * math.exp(-dF_nom / 5.35)),
+                "co2_req_fys_ppm": float(co2_m * math.exp(-dF_fys / 5.35)),
+                "mse_simpson_nakajima": {},
+            }
+            for om_v in (285.0, 300.0, 310.0):
+                Am = A_mse_sn_cal[int(om_v)]
+                t0n, _, _ = solve_mse_sn(1.0, co2_m, om_v, Am, 22.0)
+                t0f, _, _ = solve_mse_sn(fys_m, co2_m, om_v, Am, 22.0)
+                t1n, _, rgn = solve_mse_sn(sr_m, co2_m, om_v, Am, 35.0)
+                t1f, _, rgf = solve_mse_sn(sr_f_m, co2_m, om_v, Am, 30.0)
+                dtn = None if (rgn or t1n is None) else float(t0n - t1n)
+                dtf = None if (rgf or t1f is None) else float(t0f - t1f)
+                rec_m["mse_simpson_nakajima"][f"OLR_{int(om_v)}"] = {
+                    "runaway_nom": bool(rgn or t1n is None),
+                    "dT_nom_K": dtn,
+                    "dchi2_Clim_nom": None if dtn is None else float(((dtn - dT_obs_m) / s_tot_m)**2 - ((0.0 - dT_obs_m) / s_tot_m)**2),
+                    "runaway_fys": bool(rgf or t1f is None),
+                    "dT_fys_K": dtf,
+                    "dchi2_Clim_fys": None if dtf is None else float(((dtf - dT_obs_m) / s_tot_m)**2 - ((0.0 - dT_obs_m) / s_tot_m)**2),
+                }
+            high_beta_sn_mse_sn_and_bounds["cases"].append(rec_m)
+
+    # 2D Seasonal-Cycle Latitudinal EBM (23.44 deg obliquity, 50m ocean mixed layer) + Simpson-Nakajima OLR at beta_SN = 6.36
+    N_lsn, N_dsn = 60, 72
+    dx_sn = 2.0 / N_lsn
+    x_sn = -1.0 + (np.arange(N_lsn) + 0.5) * dx_sn
+    xe_sn = np.linspace(-1.0, 1.0, N_lsn + 1)
+    phi_sn = np.arcsin(np.clip(x_sn, -1.0, 1.0))
+    th_sn = 2.0 * np.pi * (np.arange(N_dsn) + 0.5) / N_dsn
+    dec_sn = np.arcsin(math.sin(math.radians(23.44)) * np.sin(th_sn))
+    H0_sn = np.arccos(np.clip(-np.tan(phi_sn)[:, None] * np.tan(dec_sn)[None, :], -1.0, 1.0))
+    s2d_sn = (4.0 / np.pi) * (H0_sn * np.sin(phi_sn)[:, None] * np.sin(dec_sn)[None, :]
+                              + np.cos(phi_sn)[:, None] * np.cos(dec_sn)[None, :] * np.sin(H0_sn))
+    s2d_sn /= np.mean(s2d_sn)
+    dt_sn = (365.25 * 86400.0) / N_dsn
+    k_sn2 = 0.649 * (1.0 - xe_sn**2) / dx_sn; k_sn2[0] = 0.0; k_sn2[-1] = 0.0
+
+    def run_seasonal_sn(S_ratio, co2_ppm, olr_max, A_val, T_init=20.0, n_years=140, tol=1e-4):
+        dF_v = 5.35 * math.log(co2_ppm / 280.0)
+        O14_v = A_val + 2.09 * 14.0; dO_v = olr_max - O14_v
+        if Q0 * S_ratio * 0.70 >= (olr_max - dF_v) * 0.9995:
+            return None, None, True
+        T_v = np.full(N_lsn, T_init, dtype=float)
+        T_yr_v = np.zeros((N_dsn, N_lsn))
+        for yr_v in range(n_years):
+            T_prev_v = T_v.copy()
+            for d_i in range(N_dsn):
+                al_v = 0.46 - 0.16 * np.tanh(np.clip((T_v + 10.0) / 2.0, -40.0, 40.0))
+                hi_v = T_v >= 14.0
+                z_v = np.clip(2.09 * (T_v - 14.0) / dO_v, -20.0, 50.0)
+                O_v = np.where(hi_v, olr_max - dO_v * np.exp(-z_v), A_val + 2.09 * T_v) - dF_v
+                dOdT_v = np.where(hi_v, 2.09 * np.exp(-z_v), 2.09)
+                ab_v = np.zeros((3, N_lsn))
+                ab_v[0, 1:] = -k_sn2[1:-1] / dx_sn
+                ab_v[1, :] = (C_oc / dt_sn + dOdT_v) + (k_sn2[:-1] + k_sn2[1:]) / dx_sn
+                ab_v[2, :-1] = -k_sn2[1:-1] / dx_sn
+                rhs_v = (C_oc / dt_sn) * T_v + Q0 * S_ratio * s2d_sn[:, d_i] * (1.0 - al_v) - (O_v - dOdT_v * T_v)
+                T_v = la.solve_banded((1, 1), ab_v, rhs_v)
+                T_yr_v[d_i] = T_v
+                if float(np.max(T_v)) > 400.0 or not np.all(np.isfinite(T_v)):
+                    return None, None, True
+            if yr_v >= 12 and float(np.max(np.abs(T_v - T_prev_v))) < tol:
+                return float(np.mean(T_yr_v)), float(np.max(T_yr_v)), False
+        return (None, None, True) if float(np.max(T_v)) > 200.0 else (float(np.mean(T_yr_v)), float(np.max(T_yr_v)), False)
+
+    A_seas_sn_cal = {
+        int(om_v): float(opt.brentq(lambda a: run_seasonal_sn(1.0, 280.0, om_v, a, 14.0, n_years=45, tol=1e-4)[0] - 14.0, 200.0, 215.0, xtol=1e-4))
+        for om_v in (285.0, 300.0, 310.0)
+    }
+    high_beta_sn_seasonal_2d_sn = {"N_lat": N_lsn, "N_day": N_dsn, "A_seas_sn_cal": A_seas_sn_cal, "cases": []}
+    for lbl_m, dg_m, t_m in [("R22_bSN6.36", 0.022, 277.5), ("PP_bSN6.36", 0.024, 172.5)]:
+        co2_m = float(np.interp(t_m, ph_age, ph_co2))
+        dT_obs_m = float(np.interp(t_m - 6.0, ph_age, ph_gmst) - np.interp(t_m + 6.0, ph_age, ph_gmst))
+        s_tot_m = math.sqrt(float(np.interp(t_m - 6.0, ph_age, ph_sig))**2 + float(np.interp(t_m + 6.0, ph_age, ph_sig))**2 + 25.0)
+        fys_m = 1.0 / (1.0 + 0.4 * (t_m / 4567.0))
+        for n_m in (4.0, 5.6):
+            sr_m = (1.0 + dg_m) ** (n_m + 2.0); sr_f_m = sr_m * fys_m
+            rec_s = {"case": f"{lbl_m}_n{n_m}", "dG": dg_m, "t_Myr": t_m, "n_sun": n_m, "seasonal_2d_sn": {}}
+            for om_v in (285.0, 300.0, 310.0):
+                As = A_seas_sn_cal[int(om_v)]
+                t0n, _, _ = run_seasonal_sn(1.0, co2_m, om_v, As, 22.0, n_years=80, tol=1e-4)
+                t0f, _, _ = run_seasonal_sn(fys_m, co2_m, om_v, As, 22.0, n_years=80, tol=1e-4)
+                t1n, mxn, rgn = run_seasonal_sn(sr_m, co2_m, om_v, As, 35.0, n_years=160, tol=1e-4)
+                t1f, mxf, rgf = run_seasonal_sn(sr_f_m, co2_m, om_v, As, 30.0, n_years=140, tol=1e-4)
+                dtn = None if (rgn or t1n is None) else float(t0n - t1n)
+                dtf = None if (rgf or t1f is None) else float(t0f - t1f)
+                rec_s["seasonal_2d_sn"][f"OLR_{int(om_v)}"] = {
+                    "runaway_nom": bool(rgn or t1n is None), "dT_nom_K": dtn, "Tmax_summer_nom_C": mxn,
+                    "dchi2_Clim_nom": None if dtn is None else float(((dtn - dT_obs_m) / s_tot_m)**2 - ((0.0 - dT_obs_m) / s_tot_m)**2),
+                    "runaway_fys": bool(rgf or t1f is None), "dT_fys_K": dtf, "Tmax_summer_fys_C": mxf,
+                    "dchi2_Clim_fys": None if dtf is None else float(((dtf - dT_obs_m) / s_tot_m)**2 - ((0.0 - dT_obs_m) / s_tot_m)**2),
+                }
+            high_beta_sn_seasonal_2d_sn["cases"].append(rec_s)
+
     return {
         "A_cal": float(A_cal),
         "modern": solve_ebm(1.0, 280.0, N=160, A=A_cal, T0=14.0),
@@ -663,6 +882,9 @@ def ebm_check():
             "dOLR_dT_SB_at_14C_Wm2K": float(4.0 * eps_sb_cal * SIGMA_SB * (287.15 ** 3)),
             "simpson_nakajima_runaway_thresholds": sn_runaway,
             "co2_971_comparison": nl_comparison,
+            "high_beta_sn_simpson_nakajima": high_beta_sn_simpson_nakajima,
+            "high_beta_sn_mse_sn_and_bounds": high_beta_sn_mse_sn_and_bounds,
+            "high_beta_sn_seasonal_2d_sn": high_beta_sn_seasonal_2d_sn,
             "transient_pde_relaxation": transient_check,
             "seasonal_2d_check": seasonal_2d_check,
             "moist_static_energy_sb_check": moist_static_energy_sb_check,

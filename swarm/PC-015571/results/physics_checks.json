@@ -923,6 +923,714 @@
           "runaway_SN310": true
         }
       ],
+      "high_beta_sn_simpson_nakajima": [
+        {
+          "case": "R22_bSN4.0_n4.0",
+          "dG": 0.034,
+          "t_Myr": 277.5,
+          "n_sun": 4.0,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.2221463991973487,
+          "S_pre_FYS_over_S0": 1.1931472007555133,
+          "dT_linear_K": -25.316225283942007,
+          "dchi2_Clim_linear": 8.286059939394118,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": true,
+              "dT_nom_K": null,
+              "dchi2_Clim_nom": null,
+              "runaway_fys": true,
+              "dT_fys_K": null,
+              "dchi2_Clim_fys": null
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -76.97312441327477,
+              "dchi2_Clim_nom": 125.70486480080203,
+              "runaway_fys": false,
+              "dT_fys_K": -53.15984669803894,
+              "dchi2_Clim_fys": 54.81533164105875
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -54.765407294345664,
+              "dchi2_Clim_nom": 58.69359184589887,
+              "runaway_fys": false,
+              "dT_fys_K": -44.267051681035184,
+              "dchi2_Clim_fys": 35.69460167934849
+            }
+          }
+        },
+        {
+          "case": "R22_bSN5.0_n4.0",
+          "dG": 0.028,
+          "t_Myr": 277.5,
+          "n_sun": 4.0,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.1802083635840985,
+          "S_pre_FYS_over_S0": 1.1522042745807135,
+          "dT_linear_K": -20.536994837897883,
+          "dchi2_Clim_linear": 4.2407158130944005,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": true,
+              "dT_nom_K": null,
+              "dchi2_Clim_nom": null,
+              "runaway_fys": false,
+              "dT_fys_K": -49.2987614664212,
+              "dchi2_Clim_fys": 46.022365199805975
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -42.83393610918531,
+              "dchi2_Clim_nom": 32.98728034602796,
+              "runaway_fys": false,
+              "dT_fys_K": -34.50153742849232,
+              "dchi2_Clim_fys": 19.30331289700251
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -36.44500975227125,
+              "dchi2_Clim_nom": 22.18112725954433,
+              "runaway_fys": false,
+              "dT_fys_K": -31.0188249683357,
+              "dchi2_Clim_fys": 14.623959891239528
+            }
+          }
+        },
+        {
+          "case": "R22_bSN6.0_n4.0",
+          "dG": 0.024,
+          "t_Myr": 277.5,
+          "n_sun": 4.0,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.152921504606847,
+          "S_pre_FYS_over_S0": 1.1255648806198097,
+          "dT_linear_K": -17.427402666860335,
+          "dchi2_Clim_linear": 2.228727012385469,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": false,
+              "dT_nom_K": -46.586966013127,
+              "dchi2_Clim_nom": 40.297279337357374,
+              "runaway_fys": false,
+              "dT_fys_K": -33.162456229256435,
+              "dchi2_Clim_fys": 17.43156962347226
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -31.587962849731305,
+              "dchi2_Clim_nom": 15.346733250587654,
+              "runaway_fys": false,
+              "dT_fys_K": -26.45436862790538,
+              "dchi2_Clim_fys": 9.419677683720352
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -28.12344358266485,
+              "dchi2_Clim_nom": 11.200556282076878,
+              "runaway_fys": false,
+              "dT_fys_K": -24.43681330544687,
+              "dchi2_Clim_fys": 7.454995094506423
+            }
+          }
+        },
+        {
+          "case": "R22_bSN6.36_n4.0",
+          "dG": 0.022,
+          "t_Myr": 277.5,
+          "n_sun": 4.0,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.139476504875172,
+          "S_pre_FYS_over_S0": 1.11243890503739,
+          "dT_linear_K": -15.89521950292065,
+          "dchi2_Clim_linear": 1.4171442770049638,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": false,
+              "dT_nom_K": -36.93731740839998,
+              "dchi2_Clim_nom": 22.940428857349453,
+              "runaway_fys": false,
+              "dT_fys_K": -27.928771048491942,
+              "dchi2_Clim_fys": 10.985588012083443
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -27.23939253646948,
+              "dchi2_Clim_nom": 10.239743560405461,
+              "runaway_fys": false,
+              "dT_fys_K": -23.13411727908298,
+              "dchi2_Clim_fys": 6.295773620673542
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -24.634059833255986,
+              "dchi2_Clim_nom": 7.637996351781108,
+              "runaway_fys": false,
+              "dT_fys_K": -21.584799216187747,
+              "dchi2_Clim_fys": 5.028788853217062
+            }
+          }
+        },
+        {
+          "case": "R22_bSN6.36_n5.6",
+          "dG": 0.022,
+          "t_Myr": 277.5,
+          "n_sun": 5.6,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.1798500304239081,
+          "S_pre_FYS_over_S0": 1.1518544439816134,
+          "dT_linear_K": -20.496159430993583,
+          "dchi2_Clim_linear": 4.211126496640639,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": true,
+              "dT_nom_K": null,
+              "dchi2_Clim_nom": null,
+              "runaway_fys": false,
+              "dT_fys_K": -49.00012245898043,
+              "dchi2_Clim_fys": 45.37366764780186
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -42.65699717172428,
+              "dchi2_Clim_nom": 32.66022351042786,
+              "runaway_fys": false,
+              "dT_fys_K": -34.38141082878079,
+              "dchi2_Clim_fys": 19.131700654897777
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -36.322369157020375,
+              "dchi2_Clim_nom": 21.99388123717726,
+              "runaway_fys": false,
+              "dT_fys_K": -30.924145505580476,
+              "dchi2_Clim_fys": 14.505310992932841
+            }
+          }
+        },
+        {
+          "case": "R22_bSN8.0_n4.0",
+          "dG": 0.018,
+          "t_Myr": 277.5,
+          "n_sun": 4.0,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.1129782260114203,
+          "S_pre_FYS_over_S0": 1.0865693796909268,
+          "dT_linear_K": -12.875493382035028,
+          "dchi2_Clim_linear": 0.16508759940363216,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": false,
+              "dT_nom_K": -24.787496556814293,
+              "dchi2_Clim_nom": 7.781711943596252,
+              "runaway_fys": false,
+              "dT_fys_K": -20.013416690712607,
+              "dchi2_Clim_fys": 3.8677205152139758
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -20.10267925994149,
+              "dchi2_Clim_nom": 3.930330874949595,
+              "runaway_fys": false,
+              "dT_fys_K": -17.43933677343898,
+              "dchi2_Clim_fys": 2.235514214088088
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -18.607493773759355,
+              "dchi2_Clim_nom": 2.9347189784216154,
+              "runaway_fys": false,
+              "dT_fys_K": -16.526300832123205,
+              "dchi2_Clim_fys": 1.7370470363161896
+            }
+          }
+        },
+        {
+          "case": "R22_bSN8.0_n5.6",
+          "dG": 0.018,
+          "t_Myr": 277.5,
+          "n_sun": 5.6,
+          "co2_ppm": 601.1121410936526,
+          "dT_obs_K": -6.184132946364654,
+          "sigma_tot_5K": 6.289644583028578,
+          "fys_factor": 0.9762719110731081,
+          "S_pre_over_S0": 1.1452046764721042,
+          "S_pre_FYS_over_S0": 1.1180311580692817,
+          "dT_linear_K": -16.547998101483504,
+          "dchi2_Clim_linear": 1.7484036740765942,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": false,
+              "dT_nom_K": -40.59251287582836,
+              "dchi2_Clim_nom": 28.96116921691712,
+              "runaway_fys": false,
+              "dT_fys_K": -30.024926361900423,
+              "dchi2_Clim_fys": 13.401033933886563
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -29.01945377042319,
+              "dchi2_Clim_nom": 12.214684244729321,
+              "runaway_fys": false,
+              "dT_fys_K": -24.50672851967959,
+              "dchi2_Clim_fys": 7.519635949800448
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -26.07973369195248,
+              "dchi2_Clim_nom": 9.039301882808083,
+              "runaway_fys": false,
+              "dT_fys_K": -22.773122006369533,
+              "dchi2_Clim_fys": 5.989718908878725
+            }
+          }
+        },
+        {
+          "case": "PP_bSN6.36_n4.0",
+          "dG": 0.024,
+          "t_Myr": 172.5,
+          "n_sun": 4.0,
+          "co2_ppm": 1074.0157965644971,
+          "dT_obs_K": -7.980750234594414,
+          "sigma_tot_5K": 5.919893749284993,
+          "fys_factor": 0.9851164797238998,
+          "S_pre_over_S0": 1.152921504606847,
+          "S_pre_FYS_over_S0": 1.1357619740162792,
+          "dT_linear_K": -17.426961169955366,
+          "dchi2_Clim_linear": 0.7287322940879071,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": false,
+              "dT_nom_K": -60.18175381066463,
+              "dchi2_Clim_nom": 75.93784039532508,
+              "runaway_fys": false,
+              "dT_fys_K": -43.390451026409316,
+              "dchi2_Clim_fys": 33.96061387803733
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -34.58028147801831,
+              "dchi2_Clim_nom": 18.37180993619691,
+              "runaway_fys": false,
+              "dT_fys_K": -30.396886364821405,
+              "dchi2_Clim_fys": 12.520730681203586
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -30.04593507884595,
+              "dchi2_Clim_nom": 12.075283012690145,
+              "runaway_fys": false,
+              "dT_fys_K": -27.228394491052185,
+              "dchi2_Clim_fys": 8.753836268988618
+            }
+          }
+        },
+        {
+          "case": "PP_bSN6.36_n5.6",
+          "dG": 0.024,
+          "t_Myr": 172.5,
+          "n_sun": 5.6,
+          "co2_ppm": 1074.0157965644971,
+          "dT_obs_K": -7.980750234594414,
+          "sigma_tot_5K": 5.919893749284993,
+          "fys_factor": 0.9851164797238998,
+          "S_pre_over_S0": 1.1975114385610612,
+          "S_pre_FYS_over_S0": 1.1796882527843757,
+          "dT_linear_K": -22.508400174587702,
+          "dchi2_Clim_linear": 4.2048692072680325,
+          "simpson_nakajima": {
+            "OLR_285": {
+              "runaway_nom": true,
+              "dT_nom_K": null,
+              "dchi2_Clim_nom": null,
+              "runaway_fys": true,
+              "dT_fys_K": null,
+              "dchi2_Clim_fys": null
+            },
+            "OLR_300": {
+              "runaway_nom": false,
+              "dT_nom_K": -61.38466913058345,
+              "dchi2_Clim_nom": 79.56270169821961,
+              "runaway_fys": false,
+              "dT_fys_K": -49.92832484650106,
+              "dchi2_Clim_fys": 48.39206077058726
+            },
+            "OLR_310": {
+              "runaway_nom": false,
+              "dT_nom_K": -46.87824851299083,
+              "dchi2_Clim_nom": 41.35588886739575,
+              "runaway_fys": false,
+              "dT_fys_K": -41.213135534116965,
+              "dchi2_Clim_fys": 29.695957810788613
+            }
+          }
+        }
+      ],
+      "high_beta_sn_mse_sn_and_bounds": {
+        "D_mse": 0.35,
+        "RH": 0.8,
+        "A_mse_cal": {
+          "285": 209.8496777382316,
+          "300": 209.62617373511728,
+          "310": 209.5281850393961
+        },
+        "cases": [
+          {
+            "case": "R22_bSN6.36_n4.0",
+            "dG": 0.022,
+            "t_Myr": 277.5,
+            "n_sun": 4.0,
+            "co2_ppm": 601.1121410936526,
+            "S_pre_nom": 1.139476504875172,
+            "S_pre_fys": 1.11243890503739,
+            "dF_nom_Wm2": 33.2198165486441,
+            "dF_fys_Wm2": 26.78013620728035,
+            "alpha_zero_nom": 0.3856828139894961,
+            "alpha_zero_fys": 0.37075196055241133,
+            "dF_at_alpha_0.38_nom_Wm2": 2.203266085941919,
+            "dF_at_alpha_0.38_fys_Wm2": -3.5004507878373743,
+            "co2_req_nom_ppm": 1.2086088694675836,
+            "co2_req_fys_ppm": 4.027511019086247,
+            "mse_simpson_nakajima": {
+              "OLR_285": {
+                "runaway_nom": false,
+                "dT_nom_K": -32.508230461240274,
+                "dchi2_Clim_nom": 16.550069516369476,
+                "runaway_fys": false,
+                "dT_fys_K": -24.633023702542644,
+                "dchi2_Clim_fys": 7.637029912023428
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -24.846202718128023,
+                "dchi2_Clim_nom": 7.837013537668908,
+                "runaway_fys": false,
+                "dT_fys_K": -21.244526270658923,
+                "dchi2_Clim_fys": 4.766777435540609
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -22.84173897396771,
+                "dchi2_Clim_nom": 6.047385792938285,
+                "runaway_fys": false,
+                "dT_fys_K": -20.13894530543825,
+                "dchi2_Clim_fys": 3.955883604330851
+              }
+            }
+          },
+          {
+            "case": "R22_bSN6.36_n5.6",
+            "dG": 0.022,
+            "t_Myr": 277.5,
+            "n_sun": 5.6,
+            "co2_ppm": 601.1121410936526,
+            "S_pre_nom": 1.1798500304239081,
+            "S_pre_fys": 1.1518544439816134,
+            "dF_nom_Wm2": 42.83578099621432,
+            "dF_fys_Wm2": 36.16793219532077,
+            "alpha_zero_nom": 0.4067042573635421,
+            "alpha_zero_fys": 0.3922843258039522,
+            "dF_at_alpha_0.38_nom_Wm2": 10.720263168075537,
+            "dF_at_alpha_0.38_fys_Wm2": 4.814454230141288,
+            "co2_req_nom_ppm": 0.20030651137853828,
+            "co2_req_fys_ppm": 0.6965751116327498,
+            "mse_simpson_nakajima": {
+              "OLR_285": {
+                "runaway_nom": true,
+                "dT_nom_K": null,
+                "dchi2_Clim_nom": null,
+                "runaway_fys": false,
+                "dT_fys_K": -43.67063395146173,
+                "dchi2_Clim_fys": 34.5552850854485
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -39.18016510709268,
+                "dchi2_Clim_nom": 26.55471411430033,
+                "runaway_fys": false,
+                "dT_fys_K": -31.545899422398165,
+                "dchi2_Clim_fys": 15.292754610510833
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -33.786437341732935,
+                "dchi2_Clim_nom": 18.292479638448846,
+                "runaway_fys": false,
+                "dT_fys_K": -28.808731104663508,
+                "dchi2_Clim_fys": 11.97253244604016
+              }
+            }
+          },
+          {
+            "case": "PP_bSN6.36_n4.0",
+            "dG": 0.024,
+            "t_Myr": 172.5,
+            "n_sun": 4.0,
+            "co2_ppm": 1074.0157965644971,
+            "S_pre_nom": 1.152921504606847,
+            "S_pre_fys": 1.1357619740162792,
+            "dF_nom_Wm2": 36.4220793597358,
+            "dF_fys_Wm2": 32.3351081613273,
+            "alpha_zero_nom": 0.39284678340811763,
+            "alpha_zero_fys": 0.3836736780994161,
+            "dF_at_alpha_0.38_nom_Wm2": 5.039556004337447,
+            "dF_at_alpha_0.38_fys_Wm2": 1.419667228604212,
+            "co2_req_nom_ppm": 1.186840438289777,
+            "co2_req_fys_ppm": 2.547759976191236,
+            "mse_simpson_nakajima": {
+              "OLR_285": {
+                "runaway_nom": false,
+                "dT_nom_K": -54.34909952861139,
+                "dchi2_Clim_nom": 59.532686207317795,
+                "runaway_fys": false,
+                "dT_fys_K": -38.51139772073856,
+                "dchi2_Clim_fys": 24.780269446368717
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -31.65891264555977,
+                "dchi2_Clim_nom": 14.180653079192385,
+                "runaway_fys": false,
+                "dT_fys_K": -27.807877002011267,
+                "dchi2_Clim_fys": 9.399949970746247
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -27.902561513580746,
+                "dchi2_Clim_nom": 9.507343137651546,
+                "runaway_fys": false,
+                "dT_fys_K": -25.300515699399483,
+                "dchi2_Clim_fys": 6.742215552439155
+              }
+            }
+          },
+          {
+            "case": "PP_bSN6.36_n5.6",
+            "dG": 0.024,
+            "t_Myr": 172.5,
+            "n_sun": 5.6,
+            "co2_ppm": 1074.0157965644971,
+            "S_pre_nom": 1.1975114385610612,
+            "S_pre_fys": 1.1796882527843757,
+            "dF_nom_Wm2": 47.04228687928076,
+            "dF_fys_Wm2": 42.79724960691868,
+            "alpha_zero_nom": 0.4154544353738072,
+            "alpha_zero_fys": 0.40662289520319017,
+            "dF_at_alpha_0.38_nom_Wm2": 14.44602552164867,
+            "dF_at_alpha_0.38_fys_Wm2": 10.686135366128003,
+            "co2_req_nom_ppm": 0.16303492530764854,
+            "co2_req_fys_ppm": 0.36047743252069303,
+            "mse_simpson_nakajima": {
+              "OLR_285": {
+                "runaway_nom": true,
+                "dT_nom_K": null,
+                "dchi2_Clim_nom": null,
+                "runaway_fys": true,
+                "dT_fys_K": null,
+                "dchi2_Clim_fys": null
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -57.09687847725287,
+                "dchi2_Clim_nom": 67.01932265114127,
+                "runaway_fys": false,
+                "dT_fys_K": -46.121359836843524,
+                "dchi2_Clim_fys": 39.692055646746326
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -43.85372680151974,
+                "dchi2_Clim_nom": 34.90292815379791,
+                "runaway_fys": false,
+                "dT_fys_K": -38.46438394421269,
+                "dchi2_Clim_fys": 24.698417537171352
+              }
+            }
+          }
+        ]
+      },
+      "high_beta_sn_seasonal_2d_sn": {
+        "N_lat": 60,
+        "N_day": 72,
+        "A_seas_sn_cal": {
+          "285": 209.93694232257417,
+          "300": 209.65807967323408,
+          "310": 209.53579185514258
+        },
+        "cases": [
+          {
+            "case": "R22_bSN6.36_n4.0",
+            "dG": 0.022,
+            "t_Myr": 277.5,
+            "n_sun": 4.0,
+            "seasonal_2d_sn": {
+              "OLR_285": {
+                "runaway_nom": false,
+                "dT_nom_K": -36.46223239203264,
+                "Tmax_summer_nom_C": 67.7473151009993,
+                "dchi2_Clim_nom": 22.207483446555333,
+                "runaway_fys": false,
+                "dT_fys_K": -27.75822234458505,
+                "Tmax_summer_fys_C": 54.327062483150954,
+                "dchi2_Clim_fys": 10.798833155670051
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -27.06445685939146,
+                "Tmax_summer_nom_C": 56.918834923866996,
+                "dchi2_Clim_nom": 10.054301232386187,
+                "runaway_fys": false,
+                "dT_fys_K": -23.11354736087019,
+                "Tmax_summer_fys_C": 48.802992209731364,
+                "dchi2_Clim_fys": 6.278157265836985
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -24.529323679390767,
+                "Tmax_summer_nom_C": 53.84769773249898,
+                "dchi2_Clim_nom": 7.540579384033587,
+                "runaway_fys": false,
+                "dT_fys_K": -21.607241916274766,
+                "Tmax_summer_fys_C": 46.963439770226664,
+                "dchi2_Clim_fys": 5.046275588079778
+              }
+            }
+          },
+          {
+            "case": "R22_bSN6.36_n5.6",
+            "dG": 0.022,
+            "t_Myr": 277.5,
+            "n_sun": 5.6,
+            "seasonal_2d_sn": {
+              "OLR_285": {
+                "runaway_nom": true,
+                "dT_nom_K": null,
+                "Tmax_summer_nom_C": null,
+                "dchi2_Clim_nom": null,
+                "runaway_fys": false,
+                "dT_fys_K": -48.41367276791011,
+                "Tmax_summer_fys_C": 76.92426644915848,
+                "dchi2_Clim_fys": 44.112914559619185
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -42.31954408065572,
+                "Tmax_summer_nom_C": 73.72002918378658,
+                "dchi2_Clim_nom": 32.040857566193395,
+                "runaway_fys": false,
+                "dT_fys_K": -34.25912014718361,
+                "Tmax_summer_fys_C": 61.307373845490936,
+                "dchi2_Clim_fys": 18.95774620109382
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -36.128211265627684,
+                "Tmax_summer_nom_C": 66.74156676753934,
+                "dchi2_Clim_nom": 21.698998403347414,
+                "runaway_fys": false,
+                "dT_fys_K": -30.890581754102953,
+                "Tmax_summer_fys_C": 57.40395710846925,
+                "dchi2_Clim_fys": 14.46335891240226
+              }
+            }
+          },
+          {
+            "case": "PP_bSN6.36_n4.0",
+            "dG": 0.024,
+            "t_Myr": 172.5,
+            "n_sun": 4.0,
+            "seasonal_2d_sn": {
+              "OLR_285": {
+                "runaway_nom": false,
+                "dT_nom_K": -58.59101961576526,
+                "Tmax_summer_nom_C": 93.07165386038578,
+                "dchi2_Clim_nom": 71.27113345200496,
+                "runaway_fys": false,
+                "dT_fys_K": -42.769194108869286,
+                "Tmax_summer_fys_C": 74.07776080888172,
+                "dchi2_Clim_fys": 32.71618796106517
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -34.30906870428461,
+                "Tmax_summer_nom_C": 66.80169521324838,
+                "dchi2_Clim_nom": 17.962203693845336,
+                "runaway_fys": false,
+                "dT_fys_K": -30.185188894708254,
+                "Tmax_summer_fys_C": 59.951442541767356,
+                "dchi2_Clim_fys": 12.251190817522946
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -29.884543788680737,
+                "Tmax_summer_nom_C": 61.64151671122503,
+                "dchi2_Clim_nom": 11.87279531409893,
+                "runaway_fys": false,
+                "dT_fys_K": -27.101865684067004,
+                "Tmax_summer_fys_C": 56.29576525045127,
+                "dchi2_Clim_fys": 8.615307699445331
+              }
+            }
+          },
+          {
+            "case": "PP_bSN6.36_n5.6",
+            "dG": 0.024,
+            "t_Myr": 172.5,
+            "n_sun": 5.6,
+            "seasonal_2d_sn": {
+              "OLR_285": {
+                "runaway_nom": true,
+                "dT_nom_K": null,
+                "Tmax_summer_nom_C": null,
+                "dchi2_Clim_nom": null,
+                "runaway_fys": true,
+                "dT_fys_K": null,
+                "Tmax_summer_fys_C": null,
+                "dchi2_Clim_fys": null
+              },
+              "OLR_300": {
+                "runaway_nom": false,
+                "dT_nom_K": -60.77158504465201,
+                "Tmax_summer_nom_C": 95.1575791888724,
+                "dchi2_Clim_nom": 77.70491742953722,
+                "runaway_fys": false,
+                "dT_fys_K": -49.50401758417075,
+                "Tmax_summer_fys_C": 81.01234591675788,
+                "dchi2_Clim_fys": 47.381441825621074
+              },
+              "OLR_310": {
+                "runaway_nom": false,
+                "dT_nom_K": -46.584412706064064,
+                "Tmax_summer_nom_C": 79.89704266650759,
+                "dchi2_Clim_nom": 40.706080796854536,
+                "runaway_fys": false,
+                "dT_fys_K": -40.977289842800545,
+                "Tmax_summer_fys_C": 71.62009767139305,
+                "dchi2_Clim_fys": 29.25025248082454
+              }
+            }
+          }
+        ]
+      },
       "transient_pde_relaxation": {
         "scenario": "EGSM (+4%, 73 Myr, n=5.6, 971 ppm) -> S_post_FYS=0.9936",
         "T_pre_mean": 56.7615043758819,
