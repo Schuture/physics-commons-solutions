@@ -7,7 +7,7 @@ Self-contained reproducible analysis script.
 Reproduces:
   1. Single-curve calibration on Terentyev et al. (2026) Fig. 21(a) Bridgman stereo-DIC
      true stress-strain curve (0 vs 2.1 dpa, 20 C) for M3 (RSS + two-step Yuan-Erlang
-     loop-clearance softening) and six no-softening (theta > 0 everywhere) models:
+     loop-clearance softening) and seven core no-softening (theta > 0 everywhere) models:
        - M1      : strict Byun-Farrell constant-sigma_PIS strain shift
        - M1b     : partial strain shift + additive offset sigma_0(e+es) + c
        - M1c     : partial strain shift + static RSS obstacles
@@ -416,7 +416,7 @@ def build_master_dataset():
 
 
 # ==============================================================================
-# 4. EVALUATE ALL 7 MODELS (6 NO-SOFTENING + M3) ON EVERY BULK CONDITION
+# 4. EVALUATE ALL 8 CORE MODELS (7 NO-SOFTENING + M3) ON EVERY BULK CONDITION
 # ==============================================================================
 MODEL_KEYS = ["M1", "M1b", "M1c", "M2a", "M2b", "M2cA", "M2cR", "M3"]
 
@@ -880,7 +880,7 @@ def main():
     print("PC-002623: PREDICTIVE CONTINUUM MODELING & NO-SOFTENING IDENTIFIABILITY AUDIT")
     print("=" * 84)
 
-    # 1. Bridgman Fig. 21(a) Calibration for ALL models (6 no-softening + M3)
+    # 1. Bridgman Fig. 21(a) Calibration for ALL 8 core models (7 no-softening + M3)
     cal = calibrate_bridgman_fig21a(slat=250.0)
     er_fit = cal["m3_fits"]["erlang2"]
     e0_tr, fcl_tr = er_fit["e0_cl"], er_fit["f_cl"]
@@ -958,7 +958,7 @@ def main():
         ("Chakin 2025 (21 dpa, 330C, BOR-60)", df_eval[(df_eval["dataset"] == "Chakin2025") & (df_eval["Tirr"] == 330)]),
         ("High-T annealed (Tirr>=450C)", hiT),
     ]
-    print("\n[3] Head-to-Head Zero-Fit Predictive Metrics Across All 43 Bulk Conditions (6 No-Softening + M3):")
+    print("\n[3] Head-to-Head Zero-Fit Predictive Metrics Across All 43 Bulk Conditions (7 No-Softening + M3):")
     metrics_summary = {}
     for sname, sdf in strata:
         met = compute_metrics(sdf)
@@ -2295,16 +2295,17 @@ def main():
         ("M1c",  "v", "#17becf", (-76, -4),  "M1c (shift+RSS)"),
         ("M2a",  "s", "#8c564b", (-105, -14),"M2a (Add, unmod. $\\theta_0$)"),
         ("M2b",  "^", "#1f77b4", (-62, -16), "M2b (RSS, unmod. $\\theta_0$)"),
-        ("M2cR", "P", "#d62728", (8, -11),   "M2c-RSS (KM rec., no soft.)"),
-        ("M2cA", "X", "#ff7f0e", (8, 5),     "M2c-Add (KM rec., no soft.)"),
-        ("M3",   "*", "#2ca02c", (9, -3),    "M3 (RSS + Yuan–Erlang)"),
+        ("M2cR", "P", "#d62728", (8, -12),   "M2c-RSS (KM rec., no soft.)"),
+        ("M2cA", "X", "#ff7f0e", (8, 7),     "M2c-Add (KM rec., no soft.)"),
+        ("M3",   "*", "#2ca02c", (10, -2),   "M3 (RSS + Yuan–Erlang)"),
     ]
     for mk, mkr, col, offs, lbl_p in pts_cfg:
         mm = metrics_summary["Low-T hardened (Tirr<=350C)"][mk]
         sz = 150 if mk == "M3" else (90 if mk in ("M2cA", "M2cR") else 65)
         ax.scatter(mm["UE_RMSE"], mm["PIS_RMSE"], marker=mkr, s=sz, color=col, edgecolor="k", lw=0.7, zorder=6)
         ax.annotate(lbl_p, (mm["UE_RMSE"], mm["PIS_RMSE"]), xytext=offs, textcoords="offset points",
-                    fontsize=7.6, fontweight="bold" if mk in ("M3", "M2cA", "M2cR", "M1b") else "normal", color=col)
+                    fontsize=7.6, fontweight="bold" if mk in ("M3", "M2cA", "M2cR", "M1b") else "normal", color=col,
+                    bbox=dict(facecolor="white", alpha=0.80, edgecolor="none", pad=0.8), zorder=7)
     ax.set_xlabel("Low-$T$ $\\mathrm{UE}_p$ RMSE (%) [Zero-Fit Transfer from Fig. 21a]")
     ax.set_ylabel("Low-$T$ $\\sigma_{\\mathrm{PIS}}$ RMSE (MPa)")
     ax.set_title("(a) Softening (M3) vs No-Softening Models (33 Low-$T$)")
@@ -2321,7 +2322,11 @@ def main():
     ax.axhline(ue_obs_mean, color="k", ls="-", lw=1.8, label=f"Observed mean $\\mathrm{{UE}}_p$ = {ue_obs_mean:.2f}%")
     ax.axhline(ue0_mean, color="gray", ls="--", lw=1.3, label=f"Unirradiated mean $\\mathrm{{UE}}_{{p,0}}$ = {ue0_mean:.2f}%")
     for bar, v in zip(bars, vals_b):
-        ax.text(bar.get_x() + bar.get_width() / 2.0, v + 0.12, f"{v:.2f}%", ha="center", va="bottom", fontsize=7.6)
+        if 1.10 < v < ue_obs_mean - 0.10:
+            ax.text(bar.get_x() + bar.get_width() / 2.0, v - 0.08, f"{v:.2f}%", ha="center", va="top", fontsize=7.6, color="k")
+        else:
+            ax.text(bar.get_x() + bar.get_width() / 2.0, max(v, ue_obs_mean if abs(v - ue_obs_mean) < 0.12 else v) + 0.12,
+                    f"{v:.2f}%", ha="center", va="bottom", fontsize=7.6)
     ax.set_xticks(xb); ax.set_xticklabels(labels_b, fontsize=7.6)
     ax.set_ylabel("Predicted Mean $\\mathrm{UE}_p$ on 33 Low-$T$ Conditions (%)")
     ax.set_ylim(0, 5.7)
