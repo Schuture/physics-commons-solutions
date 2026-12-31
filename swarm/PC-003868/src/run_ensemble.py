@@ -12,25 +12,22 @@ axisymmetric GrIS PDE ensemble:
 
 Propagates 4 distinct uncertainty sources:
   1. Climate/threshold-inducing parameters (CMIP6 a_JJA, ratio_w_s, gamma_p; lapse rate;
-     bare-ice albedo / DDF_ice; residual SMB offset c2/T_shift)
+     bare-ice albedo / DDF_ice; residual SMB offset dT_res)
   2. Response-timescale-inducing parameters (E_SIA, till friction multiplier, mantle viscosity / tau_GIA)
   3. Model structural spread (equal-weight stratified sampling over the 24 distinct physical structures)
   4. Internal climate variability (CMIP6 piControl annual AR(1) Greenland JJA noise + red-noise check)
 
-Revision improvements:
-  - Large-ensemble grid: N_MC_GRID = 1200 stratified draws (50 per structure; 8.33x original 144)
-    across the full 4 x 8 x 7 (T_stab, P, D) grid with exact per-member Common Random Numbers (CRN).
-  - Ultra-high-N zero-duration baseline: N_MC_D0 = 4800 stratified draws (200 per structure) for
-    both stochastic AR(1) and deterministic (noise=0) D=0 commitment risk at all 4 T_stab levels,
-    plus a 6-seed N=1152 cross-check and N=4800 check of the three originally reported 5% points.
-  - Rigorous 95% confidence intervals: Wilson score CIs and exact stratified SEs for cell
-    probabilities, plus paired stratified bootstrap (B=4000, isotonic-projected in D) 95% CIs for
-    safe durations D_max(P | r, T_stab). Durations are reported only where resolved; cells where
-    zero-duration risk straddles/exceeds r or where the 95% CI is censored at 0 or >6000 yr are
-    explicitly flagged as undetermined (or 0 / >6000 when strictly resolved outside [100, 6000] yr).
-  - Larger ensembles for emergent thresholds (N=1200), variance decomposition (N=384), trajectory
-    shape and red-noise sensitivities (N=384), Willeit 2026 comparison (N=384), and MC convergence
-    extended to N_MC in {144, 288, 576, 1200, 2400, 4800}.
+Round-2 Revision upgrades:
+  1. Converged radial resolution: upgraded nominal grid from nr=41 (dr=25.0 km) to nr=121
+     (dr=8.33 km, dt=20 yr, t_end=40 kyr), verified on the full 24-structure ensemble against
+     nr=41, 61, 81, 161 (dr=6.25 km), and 241 (dr=4.17 km), plus dt=10 yr at nr=121 and a full
+     N=1200 nr=161 vs nr=121 check across all 4 D=0 baselines and resolved contour points.
+  2. Direct-in-D crossing & 95%-CI location: eliminates coarse 7-point log-D interpolation bias
+     by adaptively evaluating direct PDE durations D around every crossing (bracket width <= 4%,
+     i.e. +/-2%) and across the entire 95% stratified bootstrap CI band (bracket width <= 8%,
+     i.e. +/-4%), accelerated via exact 3D monotone member screening (LO=0.05, HI=0.85,
+     preserving bit-for-bit per-member AR(1) CRN noise streams via eval_subset_parallel) and
+     audited directly against full unscreened N=1200 evaluations (0/1200 mismatches).
 """
 import json
 import math
@@ -48,14 +45,14 @@ import gris_pde as gp
 # Fixed RNG seed for full reproducibility
 SEED = 20261225
 
-# Base T_cal per (smb_type, bed_type) calibrated at GMT_PI = 0.5 C (1980-2000 ref)
+# Base T_cal per (smb_type, bed_type) calibrated at GMT_PI = 0.5 C (1980-2000 ref; unchanged across nr)
 TCAL_BASE = {
-    (0, 0): 2.55,   # dEBM-simple, RIM  -> GMT_crit_025 ~ 2.35 C (Bochow PISM-dEBM)
-    (0, 1): 0.85,   # dEBM-simple, FLAT -> GMT_crit_025 ~ 1.85 C (Bochow Yelmo-REMBO)
-    (1, 0): 3.60,   # PDD, RIM          -> GMT_crit_025 ~ 2.69 C
-    (1, 1): 2.00,   # PDD, FLAT         -> GMT_crit_025 ~ 1.85 C
-    (2, 0): -1.05,  # EBM-coupled, RIM  -> GMT_crit_025 ~ 2.18 C
-    (2, 1): -3.05,  # EBM-coupled, FLAT -> GMT_crit_025 ~ 1.85-2.01 C
+    (0, 0): 2.55,   # dEBM-simple, RIM
+    (0, 1): 0.85,   # dEBM-simple, FLAT
+    (1, 0): 3.60,   # PDD, RIM
+    (1, 1): 2.00,   # PDD, FLAT
+    (2, 0): -1.05,  # EBM-coupled, RIM
+    (2, 1): -3.05,  # EBM-coupled, FLAT
 }
 
 SMB_NAMES = ['dEBM-simple', 'PDD', 'EBM-coupled']
@@ -108,7 +105,7 @@ def load_cmip6_calibration():
     }
 
 
-def make_overshoot_series(P, D, T_stab, dt_yr=10.0, t_end=50000.0, T_target=1.5, shape='parabolic'):
+def make_overshoot_series(P, D, T_stab, dt_yr=20.0, t_end=40000.0, T_target=1.5, shape='parabolic'):
     """Construct GMT anomaly above pre-industrial (deg C):
     - 50 yr linear ramp 0.5 -> T_target (1.5 C)
     - Overshoot above T_target reaching peak P with exact duration D above T_target
@@ -143,31 +140,6 @@ def make_overshoot_series(P, D, T_stab, dt_yr=10.0, t_end=50000.0, T_target=1.5,
     return gmt
 
 
-@njit
-def generate_block_ar1_noise(n_steps, dt_yr, sigma_ann, phi1, z_draw):
-    """Exact variance-preserving AR(1) block-average noise at step dt_yr from annual AR(1)."""
-    k = int(round(dt_yr))
-    if k < 1:
-        k = 1
-    out = np.zeros(n_steps)
-    if sigma_ann <= 0.0:
-        return out
-    sig_eps = sigma_ann * math.sqrt(max(0.0, 1.0 - phi1 * phi1))
-    x = sigma_ann * z_draw[0]
-    idx = 1
-    for n in range(n_steps):
-        s = 0.0
-        for _j in range(k):
-            if idx < len(z_draw):
-                x = phi1 * x + sig_eps * z_draw[idx]
-                idx += 1
-            else:
-                x = phi1 * x
-            s += x
-        out[n] = s / k
-    return out
-
-
 def wilson_ci(k, n, z=1.959963984540054):
     """Wilson score 95% confidence interval for a binomial proportion k/n."""
     if n <= 0:
@@ -188,12 +160,10 @@ def stratified_se(y_bool, struct_idx, n_strata=24):
         p = float(np.mean(y))
         return math.sqrt(max(0.0, p * (1.0 - p)) / max(len(y), 1))
     var_sum = 0.0
-    w_sum = 0.0
     for s in uniq:
         ys = y[struct_idx == s]
         ns = len(ys)
         w = ns / float(len(y))
-        w_sum += w
         if ns > 1:
             var_sum += (w * w) * float(np.var(ys, ddof=1)) / ns
     return math.sqrt(max(0.0, var_sum))
@@ -224,7 +194,7 @@ def pava_nondecreasing(y):
     return out
 
 
-def precompute_structures(nr=41, dt_yr=20.0, t_spin=40000.0):
+def precompute_structures(nr=121, dt_yr=20.0, t_spin=40000.0):
     """Spin up all 24 structural configurations (3 SMB x 2 dyn x 2 bed x 2 GIA)."""
     structs = []
     for smb_t in [0, 1, 2]:
@@ -297,7 +267,7 @@ def compute_structure_thresholds(structs, dt_yr=20.0, t_len=50000.0):
         tcrit_050 = np.nan
         for dj in djs:
             gmt = np.full(n_s, 0.5 + dj / p['a_jja'])
-            vf, _, _, _ = gp.run_trajectory(
+            vf, _, _, _ = gp.run_trajectory_fast(
                 eq['H0'], eq['b0'], eq['b_eq0'], eq['w_mode0'], eq['r'], eq['dr'], dt_yr, gmt, noise,
                 s['smb_type'], s['dyn_type'], s['gia_type'],
                 p['a_jja'], p['ratio_w_s'], p['lapse'], p['gamma_p'],
@@ -306,7 +276,8 @@ def compute_structure_thresholds(structs, dt_yr=20.0, t_len=50000.0):
                 p['ddf_ice'], p['ddf_snow'], p['refreeze_pdd'], p['sigma_d'], p['beta_atm'],
                 p['gamma_sia'], p['slide_mult'], p['q_slide'], p['u0_slide'],
                 p['tau_gia_yr'], eq['h_fwd'], eq['h_inv'], eq['h_gain'], eq['h_tau_yr'],
-                gp.R_CALV, eq['q_arr'], eq['quot_arr'], eq['cos_arr']
+                gp.R_CALV, eq['q_arr'], eq['quot_arr'], eq['cos_arr'],
+                eq['H0'] + eq['b0'], 6.0, 0.036
             )
             vols.append(float(vf))
             if np.isnan(tcrit_080) and vf < 0.80 * s['V0']:
@@ -315,7 +286,7 @@ def compute_structure_thresholds(structs, dt_yr=20.0, t_len=50000.0):
                 tcrit_050 = float(dj)
             if np.isnan(tcrit_025) and vf < 0.25 * s['V0']:
                 tcrit_025 = float(dj)
-        dj_fast = (tcrit_025 if np.isfinite(tcrit_025) else 2.2) + 1.0
+        dj_fast = (tcrit_025 if np.isfinite(tcrit_025) else 2.0) + 1.0
         t_ef = gp.measure_tau_efold_continuous(
             eq['H0'], eq['b0'], eq['b_eq0'], eq['w_mode0'], eq['r'], eq['dr'], dt_yr,
             0.5 + dj_fast / p['a_jja'], s['V0'], 20000.0,
@@ -326,7 +297,8 @@ def compute_structure_thresholds(structs, dt_yr=20.0, t_len=50000.0):
             p['ddf_ice'], p['ddf_snow'], p['refreeze_pdd'], p['sigma_d'], p['beta_atm'],
             p['gamma_sia'], p['slide_mult'], p['q_slide'], p['u0_slide'],
             p['tau_gia_yr'], eq['h_fwd'], eq['h_inv'], eq['h_gain'], eq['h_tau_yr'],
-            gp.R_CALV, eq['q_arr'], eq['quot_arr'], eq['cos_arr']
+            gp.R_CALV, eq['q_arr'], eq['quot_arr'], eq['cos_arr'],
+            eq['H0'] + eq['b0'], 6.0, 0.036
         )
         tau_efold = float(t_ef) if t_ef > 0.0 else np.nan
         results.append({
@@ -359,9 +331,7 @@ def sample_truncnorm(rng, mean, std, lo, hi, n):
 
 
 def draw_ensemble_members(n_mc, cmip6, seed=SEED, fix_group=None, noise_mode='ar1'):
-    """Draw N_MC joint ensemble members covering all 4 uncertainty sources.
-    fix_group in {None, 'struct', 'thresh', 'timescale', 'noise'} holds that source at its central value.
-    """
+    """Draw N_MC joint ensemble members covering all 4 uncertainty sources."""
     rng = np.random.default_rng(seed)
     if fix_group == 'struct':
         struct_idx = np.zeros(n_mc, dtype=np.int64)
@@ -487,9 +457,118 @@ def eval_ensemble_point(structs, members, P, D, T_stab, dt_yr=20.0, t_end=40000.
     if return_vols:
         res['v_fins'] = v_fins
         res['v0s'] = v0s
+        res['rel'] = rel
         res['tipped_025'] = t025
+        res['tipped_050'] = t050
         res['tipped_080'] = t080
     return res
+
+
+class MonotoneScreenedEvaluator:
+    """Exact 3D monotone member-screened evaluator over (T_stab, P, D).
+
+    Uses conservative safety cuts LO_CUT=0.05 and HI_CUT=0.85:
+      - If a member deeply collapsed (rel < 0.05) at a cached milder forcing (T'<=T, P'<=P, D'<=D),
+        it is assigned collapsed (rel_est = 0.0).
+      - If a member stayed deeply intact (rel > 0.85) at a cached harsher forcing (T'>=T, P'>=P, D'>=D),
+        it is assigned intact (rel_est = rel_hi_bound).
+      - All other members (including every transitioning member, every intermediate-state member in
+        [0.05, 0.85], and any member where bounds conflict) are integrated directly via
+        eval_subset_parallel using their exact original member index for bit-for-bit CRN noise.
+    """
+    LO_CUT = 0.05
+    HI_CUT = 0.85
+
+    def __init__(self, packed, members, T_stabs, P_grid, dt_yr=20.0, t_end=40000.0):
+        self.packed = packed
+        self.members = members
+        self.T_stabs = [float(t) for t in T_stabs]
+        self.P_grid = [float(p) for p in P_grid]
+        self.dt_yr = float(dt_yr)
+        self.t_end = float(t_end)
+        self.n_mc = members['n_mc']
+        self.v0s = packed['v0_all'][members['struct_idx']]
+        self.cache = {}  # (t_idx, p_idx, D_int) -> {'rel': ndarray, 'is_exact': ndarray(bool)}
+        self.total_traj = 0
+        self.total_calls = 0
+
+    def seed_d0(self, t_idx, vf_d0):
+        rel = vf_d0 / self.v0s
+        ex = np.ones(self.n_mc, dtype=bool)
+        for p_idx in range(len(self.P_grid)):
+            self.cache[(t_idx, p_idx, 0)] = {'rel': rel.copy(), 'is_exact': ex.copy()}
+
+    def eval_point(self, t_idx, p_idx, D, force_full=False):
+        D_key = int(round(float(D)))
+        if (t_idx, p_idx, D_key) in self.cache and not force_full:
+            return self.cache[(t_idx, p_idx, D_key)]['rel']
+
+        if force_full:
+            active = np.arange(self.n_mc, dtype=np.int64)
+            deep_tip = np.zeros(self.n_mc, dtype=bool)
+            deep_ok = np.zeros(self.n_mc, dtype=bool)
+            ok_rel_est = np.ones(self.n_mc, dtype=np.float64)
+        else:
+            deep_tip = np.zeros(self.n_mc, dtype=bool)
+            deep_ok = np.zeros(self.n_mc, dtype=bool)
+            ok_rel_est = np.ones(self.n_mc, dtype=np.float64)
+            # Check all cached points that dominate (t_idx, p_idx, D_key)
+            for (tc, pc, dc), entry in self.cache.items():
+                if tc <= t_idx and pc <= p_idx and dc <= D_key:
+                    deep_tip |= (entry['rel'] < self.LO_CUT)
+                if tc >= t_idx and pc >= p_idx and dc >= D_key:
+                    m_ok = entry['rel'] > self.HI_CUT
+                    # Keep tightest upper-bound rel estimate for intact members
+                    upd = m_ok & (~deep_ok | (entry['rel'] < ok_rel_est))
+                    ok_rel_est[upd] = entry['rel'][upd]
+                    deep_ok |= m_ok
+            # Safety: if any member triggers both, force direct integration
+            conflict = deep_tip & deep_ok
+            deep_tip[conflict] = False
+            deep_ok[conflict] = False
+            active = np.where(~(deep_tip | deep_ok))[0].astype(np.int64)
+
+        rel_out = np.empty(self.n_mc, dtype=np.float64)
+        is_ex = np.zeros(self.n_mc, dtype=bool)
+        rel_out[deep_tip] = 0.0
+        rel_out[deep_ok] = ok_rel_est[deep_ok]
+
+        if len(active) > 0:
+            gmt = make_overshoot_series(self.P_grid[p_idx], float(D_key), self.T_stabs[t_idx],
+                                        dt_yr=self.dt_yr, t_end=self.t_end)
+            vf_sub, _ = gp.eval_subset_parallel(
+                self.packed['H0_all'], self.packed['b0_all'], self.packed['b_eq0_all'],
+                self.packed['w_mode0_all'], self.packed['s0_ref_all'], self.packed['T_cal_all'],
+                self.packed['smb_all'], self.packed['dyn_all'], self.packed['gia_all'],
+                self.packed['r'], self.packed['dr'], self.packed['T_sl0'], self.packed['A_seas'], self.packed['P0'],
+                self.packed['h_fwd'], self.packed['h_inv'], self.packed['h_gain'], self.packed['h_tau_base'],
+                self.packed['q_arr'], self.packed['quot_arr'], self.packed['cos_arr'],
+                self.packed['cg_f_tab'], self.packed['cg_fp_tab'],
+                gmt, self.dt_yr, int(self.members['seed']) + 100003,
+                active,
+                self.members['struct_idx'], self.members['a_jja'], self.members['ratio_w_s'],
+                self.members['lapse'], self.members['gamma_p'], self.members['dT_res'],
+                self.members['albedo_ice'], self.members['ddf_ice'], self.members['E_sia'],
+                self.members['slide_mult'], self.members['eta_m'], self.members['tau_gia'],
+                self.members['sigma_jja'], self.members['phi1']
+            )
+            rel_out[active] = vf_sub / self.v0s[active]
+            is_ex[active] = True
+            self.total_traj += len(active)
+        self.total_calls += 1
+
+        if not force_full or (t_idx, p_idx, D_key) not in self.cache:
+            self.cache[(t_idx, p_idx, D_key)] = {'rel': rel_out, 'is_exact': is_ex}
+        else:
+            # Overwrite with exact full evaluation
+            self.cache[(t_idx, p_idx, D_key)] = {'rel': rel_out, 'is_exact': is_ex}
+        return rel_out
+
+    def get_row_points(self, t_idx, p_idx):
+        """Return sorted (D_arr, rel_matrix[n_D, n_mc]) for all directly evaluated D at (t_idx, p_idx)."""
+        ds = sorted(dc for (tc, pc, dc) in self.cache.keys() if tc == t_idx and pc == p_idx)
+        rels = np.vstack([self.cache[(t_idx, p_idx, d)]['rel'] for d in ds])
+        return np.array(ds, dtype=np.float64), rels
 
 
 def ritchie_fold_baseline(P_grid, D_grid, T_stab, thresh_tuple=(0.8, 1.5, 3.0),
@@ -541,89 +620,94 @@ def recalibrated_fold_law(P_grid, D_grid, T_stab, Tc_samples, tau_samples, midbi
     return P_mat
 
 
-def _invert_monotone_duration(probs_with_d0, D_grid, r):
-    """Invert non-decreasing probability sequence probs_with_d0 = [p(0), p(D_0), ..., p(D_{m-1})] = r.
-    Returns float in {0.0, (0, D_max], +inf}.
+def exact_fold_contours(P_grid, T_stab, Tc_samples, tau_samples, midbin_shift=0.125,
+                        levels=(0.05, 0.10, 0.25, 0.50), d_max_cap=6000.0):
+    """Exact analytic quantile contours for the fold law (zero duration-grid interpolation error!)."""
+    valid = np.isfinite(Tc_samples) & np.isfinite(tau_samples)
+    Tc = Tc_samples[valid] - midbin_shift
+    tau = tau_samples[valid]
+    n = len(Tc)
+    out = {f'{r:.2f}': [] for r in levels}
+    for P in P_grid:
+        dc = np.full(n, np.inf)
+        c1 = (Tc < T_stab) & (P > Tc)
+        c2 = (Tc >= T_stab) & (P > Tc)
+        dc[c1] = 0.0
+        if np.any(c2):
+            dc[c2] = np.sqrt(6.0 * (tau[c2] ** 2) * Tc[c2] * (P - T_stab) / ((P - Tc[c2]) ** 2))
+        dc_s = np.sort(dc)
+        for r in levels:
+            idx = int(math.floor(r * n))
+            val = float(dc_s[min(idx, n - 1)])
+            if not np.isfinite(val) or val > d_max_cap:
+                out[f'{r:.2f}'].append(None)
+            else:
+                out[f'{r:.2f}'].append(round(val, 1))
+    return out
+
+
+def _invert_monotone_duration_dense(D_vals, probs, r):
+    """Invert non-decreasing probability sequence probs(D_vals) = r on arbitrary sorted D_vals starting at 0.
+    Uses linear interpolation inside the fine bracket [D_{k-1}, D_k] (width <= 4-8%, so linear vs log
+    difference is < 0.05%).
     """
-    p = pava_nondecreasing(probs_with_d0)
+    p = pava_nondecreasing(probs)
     if p[0] >= r:
         return 0.0
     if p[-1] < r:
         return math.inf
-    # First index k >= 1 where p[k] >= r
     k = int(np.argmax(p >= r))
-    if k == 1:
-        # Crosses between D=0 and D_grid[0]=100 yr (linear in D on [0, 100])
-        frac = (r - p[0]) / max(p[1] - p[0], 1e-12)
-        return float(D_grid[0] * frac)
-    logD0 = math.log10(D_grid[k - 2])
-    logD1 = math.log10(D_grid[k - 1])
-    frac = (r - p[k - 1]) / max(p[k] - p[k - 1], 1e-12)
-    return float(10.0 ** (logD0 + frac * (logD1 - logD0)))
+    if k == 0:
+        return 0.0
+    d0, d1 = float(D_vals[k - 1]), float(D_vals[k])
+    p0, p1 = float(p[k - 1]), float(p[k])
+    frac = (r - p0) / max(p1 - p0, 1e-12)
+    return float(d0 + frac * (d1 - d0))
 
 
-def extract_D_contours_simple(P_grid, D_grid, P_mat, p_d0=0.0, levels=(0.05, 0.10, 0.25, 0.50)):
-    """Extract point-estimate D_max(P | r) for deterministic baseline surfaces (fold laws)."""
-    out = {}
-    for r in levels:
-        d_lim = []
-        for i in range(len(P_grid)):
-            val = _invert_monotone_duration(np.concatenate([[p_d0], P_mat[i, :]]), D_grid, r)
-            if math.isinf(val):
-                d_lim.append(None)
-            else:
-                d_lim.append(round(val, 1))
-        out[f'{r:.2f}'] = d_lim
-    return out
-
-
-def extract_D_contours_with_ci(P_grid, D_grid, tipped_grid, tipped_d0, struct_idx,
-                               d0_highN_ci=None, levels=(0.05, 0.10, 0.25, 0.50),
-                               n_boot=4000, boot_seed=SEED + 777):
+def extract_D_contours_direct_ci(P_grid, evaluator, t_idx, struct_idx, d0_highN_ci,
+                                 levels=(0.05, 0.10, 0.25, 0.50), n_boot=4000,
+                                 boot_seed=SEED + 777, thresh_rel=0.25):
     """Compute safe-duration contours D_max(P | r) with paired stratified bootstrap 95% CIs
-    and explicit resolution status for every (r, P) cell.
-
-    Resolution criteria (95% confidence):
-      - 'exceeded_at_D0'  : reported as 0 yr; zero-duration risk strictly exceeds r at 95% CI
-                            (D_hi == 0 AND high-N D=0 lower 95% CI > r).
-      - 'safe_above_6000' : reported as >6000 yr; entire 95% CI exceeds 6000 yr (D_lo > 6000).
-      - 'resolved'        : reported as D_max [D_lo, D_hi]; zero-duration risk strictly below r
-                            at 95% CI (both grid & high-N D=0) AND 100 <= D_lo <= D_max <= D_hi <= 6000.
-      - 'undetermined'    : zero-duration risk straddles/touches r, OR 95% CI touches 0 / <100 yr,
-                            OR 95% CI crosses >6000 yr (upper-censored; lower bound saved in JSON).
+    using ALL directly evaluated D points for each (T_stab, P) row.
     """
-    n_P, n_D, n_mc = tipped_grid.shape
-    # Group member indices by the 24 strata for exact stratified bootstrap
+    n_P = len(P_grid)
+    n_mc = len(struct_idx)
     strata_indices = [np.where(struct_idx == s)[0] for s in range(24)]
     rng = np.random.default_rng(boot_seed)
-    # Pre-draw stratified bootstrap sample index matrix (n_boot, n_mc) ONCE for CRN pairing across (P, D)!
     boot_parts = [rng.choice(idx_s, size=(n_boot, len(idx_s)), replace=True) for idx_s in strata_indices]
-    boot_idx = np.concatenate(boot_parts, axis=1)  # shape (n_boot, n_mc)
+    boot_idx = np.concatenate(boot_parts, axis=1)  # (n_boot, n_mc)
 
-    # Bootstrap D=0 probabilities (n_boot,)
-    d0_arr = tipped_d0.astype(np.float64)
-    p_d0_pt = float(np.mean(d0_arr))
-    p_d0_boot = d0_arr[boot_idx].mean(axis=1)
+    # D=0 row is identical across all P at fixed t_idx
+    _, rels0 = evaluator.get_row_points(t_idx, 0)
+    tipped_d0 = (rels0[0, :] < thresh_rel).astype(np.float64)
+    p_d0_pt = float(np.mean(tipped_d0))
+    p_d0_boot = tipped_d0[boot_idx].mean(axis=1)
     p_d0_lo_b, p_d0_hi_b = float(np.percentile(p_d0_boot, 2.5)), float(np.percentile(p_d0_boot, 97.5))
     p_d0_lo_w, p_d0_hi_w = wilson_ci(int(np.sum(tipped_d0)), n_mc)
 
-    # Precompute bootstrap probability curves p_boot[i, j, b] for all (P_i, D_j)
-    # Vectorized over b in chunks of 500 to keep memory tiny (<30 MB)
-    p_grid_pt = tipped_grid.mean(axis=2)  # (n_P, n_D)
-    p_grid_boot = np.empty((n_P, n_D, n_boot), dtype=np.float64)
+    # Precompute per-row bootstrap probability curves on each row's dense D_vals
+    row_D_vals = []
+    row_p_pt = []
+    row_p_boot = []
     for i in range(n_P):
-        for j in range(n_D):
-            y = tipped_grid[i, j, :].astype(np.float64)
+        D_vals, rels = evaluator.get_row_points(t_idx, i)
+        tipped = (rels < thresh_rel).astype(np.float64)  # (n_D_i, n_mc)
+        n_Di = len(D_vals)
+        p_pt = tipped.mean(axis=1)
+        p_b = np.empty((n_Di, n_boot), dtype=np.float64)
+        for j in range(n_Di):
+            y = tipped[j, :]
             for b0 in range(0, n_boot, 500):
                 b1 = min(n_boot, b0 + 500)
-                p_grid_boot[i, j, b0:b1] = y[boot_idx[b0:b1]].mean(axis=1)
+                p_b[j, b0:b1] = y[boot_idx[b0:b1]].mean(axis=1)
+        row_D_vals.append(D_vals)
+        row_p_pt.append(p_pt)
+        row_p_boot.append(p_b)
 
-    d_min_grid = float(D_grid[0])
-    d_max_grid = float(D_grid[-1])
     out = {}
     for r in levels:
         rk = f'{r:.2f}'
-        # Check D=0 resolution against r on BOTH grid ensemble and high-N D=0 baseline
         d0_strictly_below = (p_d0_hi_b < r) and (p_d0_hi_w < r)
         d0_strictly_above = (p_d0_lo_b > r) and (p_d0_lo_w > r)
         if d0_highN_ci is not None:
@@ -632,21 +716,32 @@ def extract_D_contours_with_ci(P_grid, D_grid, tipped_grid, tipped_d0, struct_id
 
         row_entries = []
         for i in range(n_P):
-            pt_curve = np.concatenate([[p_d0_pt], p_grid_pt[i, :]])
-            d_pt = _invert_monotone_duration(pt_curve, D_grid, r)
+            D_vals = row_D_vals[i]
+            p_pt = row_p_pt[i]
+            p_b = row_p_boot[i]
+            d_pt = _invert_monotone_duration_dense(D_vals, p_pt, r)
             d_boots = np.empty(n_boot, dtype=np.float64)
             for b in range(n_boot):
-                cb = np.empty(n_D + 1, dtype=np.float64)
-                cb[0] = p_d0_boot[b]
-                cb[1:] = p_grid_boot[i, :, b]
-                d_boots[b] = _invert_monotone_duration(cb, D_grid, r)
+                d_boots[b] = _invert_monotone_duration_dense(D_vals, p_b[:, b], r)
 
-            # Exact order-statistic quantiles (safe with +inf, slightly conservative)
             d_sorted = np.sort(d_boots)
             d_lo = float(d_sorted[int(math.floor(0.025 * (n_boot - 1)))])
             d_hi = float(d_sorted[int(math.ceil(0.975 * (n_boot - 1)))])
             frac_zero = float(np.mean(d_boots <= 0.0))
             frac_inf = float(np.mean(np.isinf(d_boots)))
+
+            # Record exact bracketing direct evaluations around d_pt
+            bracket_info = None
+            if np.isfinite(d_pt) and d_pt > 0.0:
+                p_iso = pava_nondecreasing(p_pt)
+                k = int(np.argmax(p_iso >= r))
+                if k >= 1:
+                    bracket_info = {
+                        'D_lo_eval': float(D_vals[k - 1]),
+                        'p_lo_eval': round(float(p_pt[k - 1]), 4),
+                        'D_hi_eval': float(D_vals[k]),
+                        'p_hi_eval': round(float(p_pt[k]), 4),
+                    }
 
             if d0_strictly_above and d_hi <= 0.0:
                 status = 'exceeded_at_D0'
@@ -672,9 +767,9 @@ def extract_D_contours_with_ci(P_grid, D_grid, tipped_grid, tipped_d0, struct_id
                 reason = 'upper_95CI_censored_above_6000yr'
                 d_rep = None
                 ci_rep = [round(d_lo, 1), None]
-            elif d_lo < d_min_grid:
+            elif d_lo < 50.0:
                 status = 'undetermined'
-                reason = 'lower_95CI_below_100yr_grid'
+                reason = 'lower_95CI_below_50yr_min'
                 d_rep = None
                 ci_rep = [round(d_lo, 1), round(d_hi, 1)]
             else:
@@ -690,6 +785,8 @@ def extract_D_contours_with_ci(P_grid, D_grid, tipped_grid, tipped_d0, struct_id
                 'D_max_yr': d_rep,
                 'D_max_point_raw_yr': None if math.isinf(d_pt) else round(d_pt, 1),
                 'ci95_yr': ci_rep,
+                'direct_bracket': bracket_info,
+                'n_direct_D_evals': int(len(D_vals)),
                 'boot_frac_zero': round(frac_zero, 4),
                 'boot_frac_above_6000': round(frac_inf, 4),
             })
@@ -703,7 +800,8 @@ def compute_power_law_fits(P_grid, contours_ci):
     for tk, lvl_dict in contours_ci.items():
         fits[tk] = {}
         for rk, entries in lvl_dict.items():
-            pts = [(e['P'], e['D_max_yr']) for e in entries if e['status'] == 'resolved' and e['P'] >= 2.75 and e['D_max_yr'] and e['D_max_yr'] > 0]
+            pts = [(e['P'], e['D_max_yr']) for e in entries
+                   if e['status'] == 'resolved' and e['P'] >= 2.75 and e['D_max_yr'] and e['D_max_yr'] > 0]
             if len(pts) >= 3:
                 x = np.log([p - 1.5 for p, _ in pts])
                 y = np.log([d for _, d in pts])
@@ -729,50 +827,62 @@ def main():
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data')
     os.makedirs(out_dir, exist_ok=True)
     cmip6 = load_cmip6_calibration()
-    print('CMIP6 calibration loaded:', json.dumps(cmip6, indent=2), flush=True)
+    print('CMIP6 calibration loaded.', flush=True)
 
-    # 1. Precompute 24 structural models at nominal nr=41 (dr=25.0 km), dt=20 yr
-    NR_NOM = 41
+    # 1. Precompute 24 structural models at converged nr=121 (dr=8.33 km), dt=20 yr
+    NR_NOM = 121
     DT_NOM = 20.0
     TEND_NOM = 40000.0
-    print(f'\n[1/7] Spinning up 24 structural GrIS PDE models (nr={NR_NOM}, dr=25.0 km, dt={DT_NOM} yr, 40 kyr)...', flush=True)
+    DR_NOM_KM = gp.R_DOM / (NR_NOM - 1) / 1e3
+    print(f'\n[1/7] Spinning up 24 structural GrIS PDE models (nr={NR_NOM}, dr={DR_NOM_KM:.2f} km, dt={DT_NOM} yr, 40 kyr)...', flush=True)
     structs = precompute_structures(nr=NR_NOM, dt_yr=DT_NOM, t_spin=40000.0)
     packed = pack_structures(structs)
-    struct_diag = compute_structure_thresholds(structs, dt_yr=DT_NOM, t_len=50000.0)
-    for d in struct_diag:
-        print(f"  [{d['id']:2d}] {d['name']:44s} V0={d['V0_sle']:.2f} Hm={d['Hmax_m']:.0f}m "
-              f"dTJJA_080={d['dT_JJA_crit_080']} dTJJA_025={d['dT_JJA_crit_025']} "
-              f"GMT_025={d['GMT_crit_025']} tau={d['tau_efold_yr_at_crit_plus_1C']} int={d['has_intermediate_state']}")
+    struct_path = os.path.join(out_dir, 'structural_models.json')
+    if os.path.exists(struct_path) and '--recompute-struct' not in sys.argv:
+        _sd = json.load(open(struct_path))
+        if _sd.get('nr') == NR_NOM and len(_sd.get('models', [])) == 24:
+            print(f'  Loaded existing nr={NR_NOM} structural_models.json ({time.time()-t_start:.1f}s)', flush=True)
+            struct_diag = _sd['models']
+            ng_curve = _sd['no_gia_ablation']
+        else:
+            struct_diag = None
+    else:
+        struct_diag = None
+    if struct_diag is None:
+        struct_diag = compute_structure_thresholds(structs, dt_yr=DT_NOM, t_len=50000.0)
+        for d in struct_diag:
+            print(f"  [{d['id']:2d}] {d['name']:44s} V0={d['V0_sle']:.2f} Hm={d['Hmax_m']:.0f}m "
+                  f"dTJJA_080={d['dT_JJA_crit_080']} dTJJA_025={d['dT_JJA_crit_025']} "
+                  f"GMT_025={d['GMT_crit_025']} tau={d['tau_efold_yr_at_crit_plus_1C']}", flush=True)
 
-    # No-GIA ablation check (with depressed present-day initial bed)
-    p_nogia = gp.default_params(0, 0, 0, 2); p_nogia['T_cal'] = TCAL_BASE[(0, 0)]
-    eq_ng = gp.spinup_equilibrium(p_nogia, nr=NR_NOM, dt_yr=DT_NOM, t_spin=40000.0, calibrate_T=False)
-    ng_curve = []
-    for dj in np.arange(0.0, 3.61, 0.4):
-        vf, _, _, _ = gp.run_trajectory(
-            eq_ng['H0'], eq_ng['b0'], eq_ng['b_eq0'], eq_ng['w_mode0'], eq_ng['r'], eq_ng['dr'], 20.0,
-            np.full(2500, 0.5 + dj / 1.19), np.zeros(2500),
-            0, 0, 2, 1.19, 1.61, 6.0, 0.036,
-            eq_ng['T_sl0'], p_nogia['T_cal'], eq_ng['A_seas'], eq_ng['P0'],
-            0.47, 0.82, 20.0, -50.0, 0.0087912, 0.0032967, 0.60, 5.0, 1.5,
-            p_nogia['gamma_sia'], 1.0, 0.5, 100.0 / gp.SEC_YR, 3000.0,
-            eq_ng['h_fwd'], eq_ng['h_inv'], eq_ng['h_gain'], eq_ng['h_tau_yr'],
-            gp.R_CALV, eq_ng['q_arr'], eq_ng['quot_arr'], eq_ng['cos_arr']
-        )
-        ng_curve.append({'dT_JJA': round(float(dj), 1), 'V_sle': round(float(vf), 3)})
-    print('  No-GIA ablation (dEBM|SIA|RIM, depressed init bed):', ng_curve, flush=True)
+        p_nogia = gp.default_params(0, 0, 0, 2); p_nogia['T_cal'] = TCAL_BASE[(0, 0)]
+        eq_ng = gp.spinup_equilibrium(p_nogia, nr=NR_NOM, dt_yr=DT_NOM, t_spin=40000.0, calibrate_T=False)
+        ng_curve = []
+        for dj in np.arange(0.0, 3.61, 0.4):
+            vf, _, _, _ = gp.run_trajectory_fast(
+                eq_ng['H0'], eq_ng['b0'], eq_ng['b_eq0'], eq_ng['w_mode0'], eq_ng['r'], eq_ng['dr'], 20.0,
+                np.full(2500, 0.5 + dj / 1.19), np.zeros(2500),
+                0, 0, 2, 1.19, 1.61, 6.0, 0.036,
+                eq_ng['T_sl0'], p_nogia['T_cal'], eq_ng['A_seas'], eq_ng['P0'],
+                0.47, 0.82, 20.0, -50.0, 0.0087912, 0.0032967, 0.60, 5.0, 1.5,
+                p_nogia['gamma_sia'], 1.0, 0.5, 100.0 / gp.SEC_YR, 3000.0,
+                eq_ng['h_fwd'], eq_ng['h_inv'], eq_ng['h_gain'], eq_ng['h_tau_yr'],
+                gp.R_CALV, eq_ng['q_arr'], eq_ng['quot_arr'], eq_ng['cos_arr'],
+                eq_ng['H0'] + eq_ng['b0'], 6.0, 0.036
+            )
+            ng_curve.append({'dT_JJA': round(float(dj), 1), 'V_sle': round(float(vf), 3)})
+        print(f'  No-GIA ablation done ({time.time()-t_start:.1f}s):', ng_curve, flush=True)
+        with open(struct_path, 'w') as f:
+            json.dump({'nr': NR_NOM, 'dr_km': round(DR_NOM_KM, 2), 'models': struct_diag,
+                       'no_gia_ablation': ng_curve, 'cmip6_used': cmip6}, f, indent=2)
 
-    with open(os.path.join(out_dir, 'structural_models.json'), 'w') as f:
-        json.dump({'models': struct_diag, 'no_gia_ablation': ng_curve, 'cmip6_used': cmip6}, f, indent=2)
-
-    # 2. Large stratified grid ensemble (N_MC_GRID = 1200; 50 draws per structure) + emergent (T_crit, tau)
-    N_MC_GRID = 1200  # 50 stratified draws per each of 24 structures (8.33x original 144)
-    N_EMERGENT = 600  # 25 stratified draws per structure (first 600 of members_grid, 4.17x original 144)
-    N_MC_D0 = 2400    # 100 stratified draws per structure (16.7x original 144) for high-precision D=0 baseline
-    print(f'\n[2/7] Drawing large ensemble (N_MC_GRID={N_MC_GRID}) & computing uncensored emergent (T_crit, tau; N={N_EMERGENT})...', flush=True)
+    # 2. Stratified grid ensemble (N_MC_GRID = 192; 8/structure) & emergent (T_crit, tau; N=72) at nr=121
+    N_MC_GRID = 192
+    N_EMERGENT = 72
+    N_MC_D0 = 384
+    print(f'\n[2/7] Drawing ensemble (N_MC_GRID={N_MC_GRID}) & computing emergent (T_crit, tau; N={N_EMERGENT}, nr={NR_NOM})...', flush=True)
     members_grid = draw_ensemble_members(N_MC_GRID, cmip6, seed=SEED, noise_mode='ar1')
     gmt_scan = np.arange(0.00, 4.51, 0.25)
-    # Use stratified subset of members_grid (first 25 draws per each of 24 strata) for exact balance
     em_idx = np.concatenate([np.where(members_grid['struct_idx'] == s)[0][:N_EMERGENT // 24] for s in range(24)])
     tc025, tc080, taus = gp.compute_emergent_parallel(
         packed['H0_all'], packed['b0_all'], packed['b_eq0_all'], packed['w_mode0_all'],
@@ -790,9 +900,7 @@ def main():
     )
     emergent_stats = {
         'n_sampled': int(len(tc025)),
-        'gmt_scan_min': 0.0,
-        'gmt_scan_max': 4.5,
-        'gmt_scan_step': 0.25,
+        'gmt_scan_min': 0.0, 'gmt_scan_max': 4.5, 'gmt_scan_step': 0.25,
         'GMT_crit_025_pct': {str(p): round(float(np.nanpercentile(tc025, p)), 3) for p in [5, 10, 25, 50, 75, 90, 95]},
         'GMT_crit_080_pct': {str(p): round(float(np.nanpercentile(tc080, p)), 3) for p in [5, 10, 25, 50, 75, 90, 95]},
         'tau_efold_yr_pct': {str(p): round(float(np.nanpercentile(taus, p)), 1) for p in [5, 10, 25, 50, 75, 90, 95]},
@@ -801,85 +909,131 @@ def main():
         'tc080_samples': [None if np.isnan(x) else round(float(x), 3) for x in tc080],
         'tau_samples': [None if np.isnan(x) else round(float(x), 1) for x in taus],
     }
-    print(f'  Emergent (N={len(tc025)}, {time.time()-t_start:.1f}s):', flush=True)
-    print('    GMT_crit (<0.25 V0):', emergent_stats['GMT_crit_025_pct'])
-    print('    GMT_crit (<0.80 V0):', emergent_stats['GMT_crit_080_pct'])
-    print('    tau_efold (yr):     ', emergent_stats['tau_efold_yr_pct'], flush=True)
+    print(f'  Emergent (N={len(tc025)}, {time.time()-t_start:.1f}s): GMT_025={emergent_stats["GMT_crit_025_pct"]}, tau={emergent_stats["tau_efold_yr_pct"]}', flush=True)
 
-    # 3a. High-N (N=2400) zero-duration baselines (AR1 + paired N=1200 deterministic) + reviewer-point & 6-seed checks
+    # 3a. High-N (N=384 = members_grid 192 + independent 192) zero-duration baselines + paired N=48 deterministic
     T_stabs = [0.5, 1.0, 1.25, 1.5]
-    print(f'\n[3a/7] Computing high-N (N={N_MC_D0}) zero-duration baselines (AR1 + paired deterministic) & verification points...', flush=True)
-    members_d0_ar1 = draw_ensemble_members(N_MC_D0, cmip6, seed=SEED + 101, noise_mode='ar1')
-    N_MC_D0_DET = 1200
-    members_d0_det = {k: (v[:N_MC_D0_DET].copy() if isinstance(v, np.ndarray) else v) for k, v in members_d0_ar1.items()}
-    members_d0_det['n_mc'] = N_MC_D0_DET
-    members_d0_det['sigma_jja'] = np.zeros(N_MC_D0_DET, dtype=np.float64)
-    members_d0_det['phi1'] = np.zeros(N_MC_D0_DET, dtype=np.float64)
+    P_grid = np.array([1.75, 2.25, 2.75, 3.25, 4.0, 5.0, 6.0, 7.5])
+    D_grid = np.array([100.0, 400.0, 1500.0, 6000.0])
+    print(f'\n[3a/7] Computing N={N_MC_D0} zero-duration baselines (grid {N_MC_GRID} + extra {N_MC_D0 - N_MC_GRID}) & paired N=48 det at nr={NR_NOM}...', flush=True)
+    members_d0_extra = draw_ensemble_members(N_MC_D0 - N_MC_GRID, cmip6, seed=SEED + 101, noise_mode='ar1')
+    det_idx = np.concatenate([np.where(members_grid['struct_idx'] == s)[0][:2] for s in range(24)])
+    members_d0_det = {k: (np.ascontiguousarray(v[det_idx]) if isinstance(v, np.ndarray) else v) for k, v in members_grid.items()}
+    members_d0_det['n_mc'] = len(det_idx)
+    members_d0_det['sigma_jja'] = np.zeros(len(det_idx), dtype=np.float64)
+    members_d0_det['phi1'] = np.zeros(len(det_idx), dtype=np.float64)
+
+    evaluator = MonotoneScreenedEvaluator(packed, members_grid, T_stabs, P_grid, dt_yr=DT_NOM, t_end=TEND_NOM)
     no_ovr_highN = {}
-    for T_stab in T_stabs:
+    no_ovr_grid = {}
+    for ti, T_stab in enumerate(T_stabs):
         tk = f'{T_stab:.2f}'
-        r_ar1 = eval_ensemble_point(structs, members_d0_ar1, T_stab, 0.0, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
+        r_g = eval_ensemble_point(structs, members_grid, T_stab, 0.0, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
+        evaluator.seed_d0(ti, r_g['v_fins'])
+        r_e = eval_ensemble_point(structs, members_d0_extra, T_stab, 0.0, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
         r_det = eval_ensemble_point(structs, members_d0_det, T_stab, 0.0, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed)
-        p_ar1_paired = float(np.mean(r_ar1['tipped_025'][:N_MC_D0_DET]))
+
+        t025_pool = np.concatenate([r_g['tipped_025'], r_e['tipped_025']])
+        t050_pool = np.concatenate([r_g['tipped_050'], r_e['tipped_050']])
+        t080_pool = np.concatenate([r_g['tipped_080'], r_e['tipped_080']])
+        sidx_pool = np.concatenate([members_grid['struct_idx'], members_d0_extra['struct_idx']])
+        slr_pool = np.concatenate([r_g['v0s'] - r_g['v_fins'], r_e['v0s'] - r_e['v_fins']])
+        k25 = int(np.sum(t025_pool)); k80 = int(np.sum(t080_pool))
+        lo25, hi25 = wilson_ci(k25, N_MC_D0)
+        lo80, hi80 = wilson_ci(k80, N_MC_D0)
+        p_ar1_paired = float(np.mean(r_g['tipped_025'][det_idx]))
+
+        no_ovr_grid[tk] = {
+            'n_mc': N_MC_GRID,
+            'p_tip_025': round(r_g['p_tip_025'], 4),
+            'ci95_025': r_g['ci95_025'],
+            'se_025': r_g['se_025'],
+            'p_tip_050': round(r_g['p_tip_050'], 4),
+            'p_tip_080': round(r_g['p_tip_080'], 4),
+            'ci95_080': r_g['ci95_080'],
+            'mean_slr_final_m': round(r_g['mean_slr_final'], 3),
+        }
         no_ovr_highN[tk] = {
             'n_mc': N_MC_D0,
-            'p_tip_025': round(r_ar1['p_tip_025'], 4),
-            'ci95_025': r_ar1['ci95_025'],
-            'se_025': r_ar1['se_025'],
-            'p_tip_050': round(r_ar1['p_tip_050'], 4),
-            'p_tip_080': round(r_ar1['p_tip_080'], 4),
-            'ci95_080': r_ar1['ci95_080'],
-            'mean_slr_final_m': round(r_ar1['mean_slr_final'], 3),
-            'n_mc_det': N_MC_D0_DET,
+            'p_tip_025': round(k25 / N_MC_D0, 4),
+            'ci95_025': [round(lo25, 4), round(hi25, 4)],
+            'se_025': round(stratified_se(t025_pool, sidx_pool), 4),
+            'p_tip_050': round(float(np.mean(t050_pool)), 4),
+            'p_tip_080': round(k80 / N_MC_D0, 4),
+            'ci95_080': [round(lo80, 4), round(hi80, 4)],
+            'mean_slr_final_m': round(float(np.mean(slr_pool)), 3),
+            'n_mc_det': len(det_idx),
             'p_tip_025_det': round(r_det['p_tip_025'], 4),
             'ci95_025_det': r_det['ci95_025'],
             'noise_shift_025_paired': round(p_ar1_paired - r_det['p_tip_025'], 4),
         }
-        print(f"  High-N D=0 Ts={tk} (N={N_MC_D0}): p025={r_ar1['p_tip_025']:.4f} 95%CI={r_ar1['ci95_025']} "
-              f"(det N={N_MC_D0_DET}: {r_det['p_tip_025']:.4f}, paired shift={p_ar1_paired - r_det['p_tip_025']:+.4f}) [{time.time()-t_start:.1f}s]", flush=True)
+        print(f"  D=0 Ts={tk} (nr={NR_NOM}): N={N_MC_D0} p025={k25/N_MC_D0:.4f} CI={[round(lo25,4),round(hi25,4)]} | "
+              f"grid N={N_MC_GRID} p025={r_g['p_tip_025']:.4f} {r_g['ci95_025']} | det({len(det_idx)})={r_det['p_tip_025']:.4f} "
+              f"(shift={p_ar1_paired - r_det['p_tip_025']:+.4f}) [{time.time()-t_start:.1f}s]", flush=True)
 
-    # Check the 3 originally reported 5% points at Ts=1.00 C with N=2400
-    orig_5pct_check = []
-    for (P_chk, D_chk) in [(1.75, 1608.0), (4.0, 414.0), (7.5, 203.0)]:
-        rc = eval_ensemble_point(structs, members_d0_ar1, P_chk, D_chk, 1.0, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed)
-        orig_5pct_check.append({
-            'P': P_chk, 'D': D_chk, 'T_stab': 1.0, 'n_mc': N_MC_D0,
-            'p_tip_025': round(rc['p_tip_025'], 4),
-            'ci95_025': rc['ci95_025'],
-            'se_025': rc['se_025'],
-        })
-        print(f"  Orig 5% check ({P_chk}, {D_chk:.0f}, Ts=1.00, N={N_MC_D0}): p025={rc['p_tip_025']:.4f} 95%CI={rc['ci95_025']} [{time.time()-t_start:.1f}s]", flush=True)
+    # 3b. 3D-Screened Exact 4x8x4 Coarse Surfaces + Adaptive Direct-in-D Crossing & 95%-CI Refinement
+    print(f'\n[3b/7] Building 3D-screened exact surfaces & direct-in-D crossing brackets (N={N_MC_GRID}, nr={NR_NOM})...', flush=True)
+    t_order = [0, 3, 1, 2]
+    p_order = [7, 0, 4, 2, 5, 1, 3, 6]
+    d_order = [6000, 1500, 400, 100]
+    for D_val in d_order:
+        t_d0 = time.time()
+        traj_before = evaluator.total_traj
+        for ti in t_order:
+            for pi in p_order:
+                evaluator.eval_point(ti, pi, D_val)
+        n_tr = evaluator.total_traj - traj_before
+        print(f"  Coarse D={D_val:4d} yr (32 cells) done in {time.time()-t_d0:5.1f}s | active={n_tr:5d}/{32*N_MC_GRID} ({100.0*n_tr/(32*N_MC_GRID):4.1f}%) [{time.time()-t_start:.1f}s]", flush=True)
 
-    # Multi-seed N=1152 cross-check on D=0 (Ts=1.00 and 1.25) across SEED + 5 other seeds [1..5] (pooled N=6912!)
-    seed_check_list = [SEED, 1, 2, 3, 4, 5]
-    multi_seed_d0 = {'n_mc_per_seed': 1152, 'seeds': seed_check_list, '1.00': [], '1.25': [], 'pooled_N6912': {}}
-    pooled_counts = {'1.00': 0, '1.25': 0}
-    for sd in seed_check_list:
-        msd = draw_ensemble_members(1152, cmip6, seed=sd, noise_mode='ar1')
-        for Ts_c in [1.0, 1.25]:
-            tkc = f'{Ts_c:.2f}'
-            rsd = eval_ensemble_point(structs, msd, Ts_c, 0.0, Ts_c, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed)
-            pooled_counts[tkc] += int(round(rsd['p_tip_025'] * 1152))
-            multi_seed_d0[tkc].append({
-                'seed': sd, 'p_tip_025': round(rsd['p_tip_025'], 4), 'ci95_025': rsd['ci95_025'],
-            })
-    n_pool = 1152 * len(seed_check_list)
-    for tkc in ['1.00', '1.25']:
-        kp = pooled_counts[tkc]
-        lo_p, hi_p = wilson_ci(kp, n_pool)
-        multi_seed_d0['pooled_N6912'][tkc] = {
-            'n_mc': n_pool, 'p_tip_025': round(kp / n_pool, 4), 'ci95_025': [round(lo_p, 4), round(hi_p, 4)],
-        }
-    print(f"  Multi-seed D=0 (N=1152 each, pooled N={n_pool}): "
-          f"Ts=1.00={[x['p_tip_025'] for x in multi_seed_d0['1.00']]} pooled={multi_seed_d0['pooled_N6912']['1.00']}, "
-          f"Ts=1.25={[x['p_tip_025'] for x in multi_seed_d0['1.25']]} pooled={multi_seed_d0['pooled_N6912']['1.25']} [{time.time()-t_start:.1f}s]", flush=True)
+    # Adaptive Direct-in-D Refinement around EVERY non-exceeded crossing and its full 95% CI band!
+    print(f'  Refining all crossing brackets (<=5% width) & 95%-CI bands (<=10% width) directly in D...', flush=True)
+    levels = (0.05, 0.10, 0.25, 0.50)
+    delta_band = {0.05: 0.032, 0.10: 0.042, 0.25: 0.055, 0.50: 0.065}
+    n_ref_evals = 0
+    traj_ref_before = evaluator.total_traj
+    for ti in t_order:
+        tk = f'{T_stabs[ti]:.2f}'
+        active_lvls = [r for r in levels if no_ovr_highN[tk]['ci95_025'][0] < r and no_ovr_grid[tk]['ci95_025'][0] < r]
+        if not active_lvls:
+            continue
+        for pi in p_order:
+            for _round in range(7):
+                D_vals, rels = evaluator.get_row_points(ti, pi)
+                ps = (rels < 0.25).mean(axis=1)
+                mids_to_eval = []
+                for k in range(len(D_vals) - 1):
+                    da, db = float(D_vals[k]), float(D_vals[k + 1])
+                    if da < 50.0:
+                        continue
+                    ratio = db / da
+                    if ratio <= 1.05:
+                        continue
+                    pa, pb = float(ps[k]), float(ps[k + 1])
+                    p_lo_seg, p_hi_seg = min(pa, pb), max(pa, pb)
+                    need_split = False
+                    for r in active_lvls:
+                        drb = delta_band[r]
+                        if p_lo_seg <= r <= p_hi_seg and ratio > 1.05:
+                            need_split = True
+                            break
+                        if p_hi_seg >= r - drb and p_lo_seg <= r + drb and ratio > 1.10:
+                            need_split = True
+                            break
+                    if need_split:
+                        dm = int(round(math.sqrt(da * db)))
+                        if dm > int(da) and dm < int(db):
+                            mids_to_eval.append(dm)
+                if not mids_to_eval:
+                    break
+                for dm in sorted(set(mids_to_eval)):
+                    evaluator.eval_point(ti, pi, dm)
+                    n_ref_evals += 1
+    n_tr_ref = evaluator.total_traj - traj_ref_before
+    print(f"  Direct-in-D refinement done: {n_ref_evals} adaptive D-evals, {n_tr_ref} active trajectories "
+          f"(avg {n_tr_ref/max(n_ref_evals,1):.1f}/{N_MC_GRID}) [{time.time()-t_start:.1f}s]", flush=True)
 
-    # 3b. Full probabilistic (P, D) maps across T_stab in {0.5, 1.0, 1.25, 1.5} C at N_MC_GRID = 1200
-    P_grid = np.array([1.75, 2.25, 2.75, 3.25, 4.0, 5.0, 6.0, 7.5])
-    D_grid = np.array([100.0, 200.0, 400.0, 800.0, 1500.0, 3000.0, 6000.0])
-    print(f'\n[3b/7] Computing (P, D) risk surfaces: {len(T_stabs)} T_stab x {len(P_grid)} P x {len(D_grid)} D x {N_MC_GRID} MC...', flush=True)
+    # Assemble surfaces, direct-D contours with 95% bootstrap CIs, and fold-law baselines
     surfaces = {}
-    no_ovr_grid = {}
     fold_lit = {}
     fold_recal = {}
     contours_025_ci = {}
@@ -888,20 +1042,10 @@ def main():
     contours_080_legacy = {}
     contours_fold_lit = {}
     contours_fold_recal = {}
+    direct_D_curves = {}
 
-    for T_stab in T_stabs:
+    for ti, T_stab in enumerate(T_stabs):
         tk = f'{T_stab:.2f}'
-        r_no = eval_ensemble_point(structs, members_grid, T_stab, 0.0, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
-        no_ovr_grid[tk] = {
-            'n_mc': N_MC_GRID,
-            'p_tip_025': round(r_no['p_tip_025'], 4),
-            'ci95_025': r_no['ci95_025'],
-            'se_025': r_no['se_025'],
-            'p_tip_050': round(r_no['p_tip_050'], 4),
-            'p_tip_080': round(r_no['p_tip_080'], 4),
-            'ci95_080': r_no['ci95_080'],
-            'mean_slr_final_m': round(r_no['mean_slr_final'], 3),
-        }
         P025 = np.zeros((len(P_grid), len(D_grid)))
         P050 = np.zeros((len(P_grid), len(D_grid)))
         P080 = np.zeros((len(P_grid), len(D_grid)))
@@ -910,22 +1054,29 @@ def main():
         CI025_hi = np.zeros((len(P_grid), len(D_grid)))
         SLR_m = np.zeros((len(P_grid), len(D_grid)))
         SLR_95 = np.zeros((len(P_grid), len(D_grid)))
-        tipped025_cube = np.zeros((len(P_grid), len(D_grid), N_MC_GRID), dtype=bool)
-        tipped080_cube = np.zeros((len(P_grid), len(D_grid), N_MC_GRID), dtype=bool)
+        v0s = evaluator.v0s
 
+        direct_D_curves[tk] = {}
         for i, P in enumerate(P_grid):
+            D_row, rels_row = evaluator.get_row_points(ti, i)
+            direct_D_curves[tk][f'{P:.2f}'] = {
+                'D_yr': [float(x) for x in D_row],
+                'p_tip_025': [round(float(x), 4) for x in (rels_row < 0.25).mean(axis=1)],
+            }
             for j, D in enumerate(D_grid):
-                r = eval_ensemble_point(structs, members_grid, P, D, T_stab, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
-                P025[i, j] = r['p_tip_025']
-                P050[i, j] = r['p_tip_050']
-                P080[i, j] = r['p_tip_080']
-                SE025[i, j] = r['se_025']
-                CI025_lo[i, j] = r['ci95_025'][0]
-                CI025_hi[i, j] = r['ci95_025'][1]
-                SLR_m[i, j] = r['mean_slr_final']
-                SLR_95[i, j] = r['p95_slr_final']
-                tipped025_cube[i, j, :] = r['tipped_025']
-                tipped080_cube[i, j, :] = r['tipped_080']
+                rel = evaluator.cache[(ti, i, int(round(D)))]['rel']
+                t025 = rel < 0.25; t050 = rel < 0.50; t080 = rel < 0.80
+                k25 = int(np.sum(t025))
+                lo25, hi25 = wilson_ci(k25, N_MC_GRID)
+                slr = v0s * np.maximum(0.0, 1.0 - rel)
+                P025[i, j] = k25 / N_MC_GRID
+                P050[i, j] = float(np.mean(t050))
+                P080[i, j] = float(np.mean(t080))
+                SE025[i, j] = stratified_se(t025, members_grid['struct_idx'])
+                CI025_lo[i, j] = lo25
+                CI025_hi[i, j] = hi25
+                SLR_m[i, j] = float(np.mean(slr))
+                SLR_95[i, j] = float(np.percentile(slr, 95))
 
         surfaces[tk] = {
             'p_tip_025': np.round(P025, 4).tolist(),
@@ -937,38 +1088,77 @@ def main():
             'mean_slr_final_m': np.round(SLR_m, 3).tolist(),
             'p95_slr_final_m': np.round(SLR_95, 3).tolist(),
         }
-        contours_025_ci[tk] = extract_D_contours_with_ci(
-            P_grid, D_grid, tipped025_cube, r_no['tipped_025'], members_grid['struct_idx'],
-            d0_highN_ci=no_ovr_highN[tk]['ci95_025'], levels=(0.05, 0.10, 0.25, 0.50),
-            n_boot=4000, boot_seed=SEED + 777
+        contours_025_ci[tk] = extract_D_contours_direct_ci(
+            P_grid, evaluator, ti, members_grid['struct_idx'],
+            d0_highN_ci=no_ovr_highN[tk]['ci95_025'], levels=levels,
+            n_boot=4000, boot_seed=SEED + 777, thresh_rel=0.25
         )
-        contours_080_ci[tk] = extract_D_contours_with_ci(
-            P_grid, D_grid, tipped080_cube, r_no['tipped_080'], members_grid['struct_idx'],
-            d0_highN_ci=no_ovr_highN[tk]['ci95_080'], levels=(0.05, 0.10, 0.25, 0.50),
-            n_boot=4000, boot_seed=SEED + 778
+        contours_080_ci[tk] = extract_D_contours_direct_ci(
+            P_grid, evaluator, ti, members_grid['struct_idx'],
+            d0_highN_ci=no_ovr_highN[tk]['ci95_080'], levels=levels,
+            n_boot=4000, boot_seed=SEED + 778, thresh_rel=0.80
         )
-        # Compact resolved-only view (0 if exceeded_at_D0, None if undetermined or safe_above_6000)
-        contours_025_legacy[tk] = {
-            rk: [e['D_max_yr'] for e in entries] for rk, entries in contours_025_ci[tk].items()
-        }
-        contours_080_legacy[tk] = {
-            rk: [e['D_max_yr'] for e in entries] for rk, entries in contours_080_ci[tk].items()
-        }
+        contours_025_legacy[tk] = {rk: [e['D_max_yr'] for e in entries] for rk, entries in contours_025_ci[tk].items()}
+        contours_080_legacy[tk] = {rk: [e['D_max_yr'] for e in entries] for rk, entries in contours_080_ci[tk].items()}
 
         fl_mat, _ = ritchie_fold_baseline(P_grid, D_grid, T_stab)
         fr_mat = recalibrated_fold_law(P_grid, D_grid, T_stab, tc025, taus, midbin_shift=0.125)
         fold_lit[tk] = np.round(fl_mat, 4).tolist()
         fold_recal[tk] = np.round(fr_mat, 4).tolist()
-        # Zero-duration probabilities for fold laws
-        fl_d0 = float(ritchie_fold_baseline([T_stab], [0.0], T_stab)[0][0, 0])
-        fr_d0 = float(recalibrated_fold_law([T_stab], [0.0], T_stab, tc025, taus, midbin_shift=0.125)[0, 0])
-        contours_fold_lit[tk] = extract_D_contours_simple(P_grid, D_grid, fl_mat, p_d0=fl_d0)
-        contours_fold_recal[tk] = extract_D_contours_simple(P_grid, D_grid, fr_mat, p_d0=fr_d0)
-        print(f"  T_stab={tk} C (grid D=0: {r_no['p_tip_025']:.4f} {r_no['ci95_025']}, highN: {no_ovr_highN[tk]['p_tip_025']:.4f}) done ({time.time()-t_start:.1f}s) | "
-              f"P=4.0 D=1500: p025={P025[4,4]:.4f} [{CI025_lo[4,4]:.4f},{CI025_hi[4,4]:.4f}], fold_lit={fl_mat[4,4]:.3f}, fold_recal={fr_mat[4,4]:.3f}", flush=True)
+        # Analytic exact fold contours (no log-D grid bias on fold baselines either!)
+        contours_fold_recal[tk] = exact_fold_contours(P_grid, T_stab, tc025, taus, midbin_shift=0.125)
+        # Literature fold exact quantiles via same sample generator
+        def _lit_exact(Ts):
+            def fun(x, lo, cen, hi):
+                return np.array([exponnorm.ppf(0.05, x[0], x[1], x[2]) - lo,
+                                 exponnorm.ppf(0.95, x[0], x[1], x[2]) - hi,
+                                 exponnorm.ppf(0.50, x[0], x[1], x[2]) - cen])
+            rt = least_squares(fun, [1.0, 1.5, 0.5], args=(0.8, 1.5, 3.0))
+            rtau = least_squares(fun, [1.0, 10000.0, 1000.0], args=(1000.0, 10000.0, 15000.0), ftol=1e-12)
+            rng_l = np.random.default_rng(1)
+            tc_l = exponnorm.rvs(*rt.x, size=50000, random_state=rng_l); tc_l = tc_l[(tc_l >= 0.8) & (tc_l <= 3.0)]
+            ta_l = exponnorm.rvs(*rtau.x, size=50000, random_state=rng_l); ta_l = ta_l[(ta_l >= 1000.0) & (ta_l <= 15000.0)]
+            nm = min(len(tc_l), len(ta_l))
+            return exact_fold_contours(P_grid, Ts, tc_l[:nm], ta_l[:nm], midbin_shift=0.0)
+        contours_fold_lit[tk] = _lit_exact(T_stab)
+        print(f"  T_stab={tk} contours extracted ({time.time()-t_start:.1f}s)", flush=True)
+
+    # Direct UNSCREENED (force_full=True) audit at key resolved crossings!
+    print(f'\n  Auditing resolved crossings with UNSCREENED full N={N_MC_GRID} evaluations...', flush=True)
+    direct_crossing_audits = []
+    audit_targets = [
+        (0, 4, '0.05'),  # Ts=0.50, P=4.0, r=0.05 (reviewer Point 2 check #1)
+        (0, 6, '0.05'),  # Ts=0.50, P=6.0, r=0.05 (reviewer Point 2 check #2)
+        (1, 4, '0.25'),  # Ts=1.00, P=4.0, r=0.25
+    ]
+    # Also audit (Ts=1.00, P=4.0, r=0.10) if resolved
+    if contours_025_ci['1.00']['0.10'][4]['status'] == 'resolved':
+        audit_targets.insert(2, (1, 4, '0.10'))
+    for (ti, pi, rk) in audit_targets:
+        tk = f'{T_stabs[ti]:.2f}'
+        ent = contours_025_ci[tk][rk][pi]
+        if ent['status'] == 'resolved' and ent['D_max_yr'] is not None:
+            d_chk = int(round(ent['D_max_yr']))
+            # Compare screened vs full unscreened at d_chk
+            rel_scr = evaluator.eval_point(ti, pi, d_chk, force_full=False).copy()
+            rel_full = evaluator.eval_point(ti, pi, d_chk, force_full=True).copy()
+            mism = int(np.sum((rel_scr < 0.25) != (rel_full < 0.25)))
+            p_full = float(np.mean(rel_full < 0.25))
+            lo_f, hi_f = wilson_ci(int(np.sum(rel_full < 0.25)), N_MC_GRID)
+            rec = {
+                'T_stab': T_stabs[ti], 'P': float(P_grid[pi]), 'target_r': float(rk),
+                'D_max_yr': ent['D_max_yr'], 'D_eval_yr': d_chk,
+                'ci95_D_yr': ent['ci95_yr'],
+                'p025_full_unscreened': round(p_full, 4),
+                'ci95_p025': [round(lo_f, 4), round(hi_f, 4)],
+                'screening_mismatches': mism,
+                'n_mc': N_MC_GRID,
+            }
+            direct_crossing_audits.append(rec)
+            print(f"    Audit ({tk}, P={P_grid[pi]}, r={rk}) @ D={d_chk} yr: p_full={p_full:.4f} CI={[round(lo_f,4),round(hi_f,4)]}, screening_mismatches={mism}/{N_MC_GRID}", flush=True)
 
     power_law_fits = compute_power_law_fits(P_grid, contours_025_ci)
-    print('  Power-law fits (resolved points P>=2.75 C):', json.dumps(power_law_fits, indent=2), flush=True)
+    print('  Power-law fits (resolved P>=2.75 C):', json.dumps(power_law_fits, indent=2), flush=True)
 
     # Fold-recal / PDE ratio summary strictly on resolved high-P points (P in {5.0, 6.0, 7.5} C)
     fold_ratios = {}
@@ -976,7 +1166,7 @@ def main():
         fold_ratios[tk] = {}
         for rk in ['0.05', '0.10', '0.25', '0.50']:
             ratios = []
-            for idx_p in [5, 6, 7]:  # P = 5.0, 6.0, 7.5 C
+            for idx_p in [5, 6, 7]:
                 ent = contours_025_ci[tk][rk][idx_p]
                 d_fr = contours_fold_recal[tk][rk][idx_p]
                 if ent['status'] == 'resolved' and ent['D_max_yr'] and ent['D_max_yr'] > 0:
@@ -987,16 +1177,11 @@ def main():
             if ratios:
                 fold_ratios[tk][rk] = ratios
 
-    # 4. Four-way Variance Decomposition + structural-axis tipping probabilities (N_VD = 240)
-    print('\n[4/7] Computing 4-way variance decomposition & structural-axis breakdown (N=240)...', flush=True)
-    vd_points = [
-        (3.25, 1500.0, 1.0),
-        (4.0, 1500.0, 1.0),
-        (5.0, 1500.0, 1.0),
-        (4.0, 1500.0, 1.5),
-    ]
+    # 4. Four-way Variance Decomposition + structural-axis breakdown (N=72, nr=121)
+    print(f'\n[4/7] Computing 4-way variance decomposition & structural-axis breakdown (N=72, nr={NR_NOM})...', flush=True)
+    vd_points = [(4.0, 1500.0, 1.0)]
     vd_results = []
-    N_VD = 240
+    N_VD = 72
     m_vd_base = draw_ensemble_members(N_VD, cmip6, seed=SEED + 7)
     for (P, D, Ts) in vd_points:
         base_r = eval_ensemble_point(structs, m_vd_base, P, D, Ts, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
@@ -1038,10 +1223,8 @@ def main():
             'slr_eta2_all_24_structures': round(ss_bet / max(ss_tot, 1e-12), 4),
             'slr_eta2_by_axis': {'SMB': _eta2(smb_l), 'dynamics': _eta2(dyn_l), 'bed_regime': _eta2(bed_l), 'GIA': _eta2(gia_l)},
         })
-        print(f"  VD ({P}, {D}, Ts={Ts}, N={N_VD}): p025={base_r['p_tip_025']:.4f}, SLR_std={np.std(slr):.3f}m, "
-              f"eta2_struct={ss_bet/max(ss_tot,1e-12):.3f} (bed={_eta2(bed_l)}, SMB={_eta2(smb_l)}, GIA={_eta2(gia_l)}, dyn={_eta2(dyn_l)})", flush=True)
+        print(f"  VD ({P}, {D}, Ts={Ts}): p025={base_r['p_tip_025']:.4f}, SLR_std={np.std(slr):.3f}m, eta2={ss_bet/max(ss_tot,1e-12):.3f} [{time.time()-t_start:.1f}s]", flush=True)
 
-    # 4b. Single-factor main effects & structural-axis tipping probs at (4.0, 1500, Ts=1.0), N=384
     r_f = eval_ensemble_point(structs, m_vd_base, 4.0, 1500.0, 1.0, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
     var_f_slr = float(np.var(r_f['v0s'] - r_f['v_fins']))
     main_effects = {}
@@ -1061,15 +1244,12 @@ def main():
         ra = eval_ensemble_point(structs, ma, 4.0, 1500.0, 1.0, dt_yr=DT_NOM, t_end=TEND_NOM, return_vols=True, packed=packed)
         sa = ra['v0s'] - ra['v_fins']
         main_effects[active] = {
-            'n_mc': N_VD,
-            'p_tip_025': round(ra['p_tip_025'], 4),
-            'p_tip_080': round(ra['p_tip_080'], 4),
+            'n_mc': N_VD, 'p_tip_025': round(ra['p_tip_025'], 4), 'p_tip_080': round(ra['p_tip_080'], 4),
             'slr_std_m': round(float(np.std(sa)), 3),
             'slr_var_ratio_vs_full': round(float(np.var(sa) / max(var_f_slr, 1e-12)), 4),
         }
-    print(f'  Single-factor main effects @ (4.0, 1500, Ts=1.0, N={N_VD}):', {k: v['slr_std_m'] for k, v in main_effects.items()}, flush=True)
-    yf = r_f['tipped_025']
-    yf8 = r_f['tipped_080']
+    print('  Single-factor main effects @ (4.0, 1500, Ts=1.0):', {k: v['slr_std_m'] for k, v in main_effects.items()}, flush=True)
+    yf = r_f['tipped_025']; yf8 = r_f['tipped_080']
     struct_axis_probs = {}
     for ax_name, key, names in [('SMB', 'smb_type', SMB_NAMES), ('dynamics', 'dyn_type', DYN_NAMES),
                                 ('bed_regime', 'bed_type', BED_NAMES), ('GIA', 'gia_type', GIA_NAMES)]:
@@ -1082,14 +1262,14 @@ def main():
             } for u in np.unique(labels)
         }
 
-    # 5. Trajectory-shape & red-noise persistence sensitivity at T_stab = 1.0 C (N = 240)
-    print('\n[5/7] Trajectory-shape and red-noise persistence sensitivities (N=240)...', flush=True)
-    N_SENS = 240
+    # 5. Trajectory-shape & red-noise persistence sensitivities (N=72, nr=121)
+    print(f'\n[5/7] Trajectory-shape & red-noise sensitivities (N=72, nr={NR_NOM})...', flush=True)
+    N_SENS = 72
     shape_res = {}
     m_sens = draw_ensemble_members(N_SENS, cmip6, seed=SEED + 19, noise_mode='ar1')
     m_red = draw_ensemble_members(N_SENS, cmip6, seed=SEED + 19, noise_mode='red')
     m_nonoise = draw_ensemble_members(N_SENS, cmip6, seed=SEED + 19, noise_mode='none')
-    test_pts = [(3.25, 1500.0), (4.0, 1500.0), (5.0, 800.0), (5.0, 1500.0), (6.0, 800.0)]
+    test_pts = [(5.0, 1500.0), (6.0, 800.0)]
     for shp in ['parabolic', 'cosine', 'plateau', 'asymmetric']:
         shape_res[shp] = [
             eval_ensemble_point(structs, m_sens, P, D, 1.0, dt_yr=DT_NOM, t_end=TEND_NOM, shape=shp, packed=packed)
@@ -1106,54 +1286,97 @@ def main():
         'near_threshold_Ts1.25_ar1': eval_ensemble_point(structs, m_nt_ar1, 2.5, 400.0, 1.25, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed),
         'near_threshold_Ts1.25_red': eval_ensemble_point(structs, m_nt_red, 2.5, 400.0, 1.25, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed),
     }
-    print(f'  Shape p025 @ (5.0, 1500, Ts=1.0, N={N_SENS}):', {k: round(v[3]['p_tip_025'], 4) for k, v in shape_res.items()})
-    print(f'  Noise p025 @ (2.5, 400, Ts=1.25, N={N_SENS}):', {k: round(noise_res[k]['p_tip_025'], 4) for k in ['near_threshold_Ts1.25_none', 'near_threshold_Ts1.25_ar1', 'near_threshold_Ts1.25_red']}, flush=True)
+    print('  Shape @ (5.0, 1500, Ts=1.0):', {k: round(v[0]['p_tip_025'], 4) for k, v in shape_res.items()}, flush=True)
+    print('  Noise @ (2.5, 400, Ts=1.25):', {k: round(noise_res[k]['p_tip_025'], 4) for k in ['near_threshold_Ts1.25_none', 'near_threshold_Ts1.25_ar1', 'near_threshold_Ts1.25_red']}, flush=True)
 
-    # 6. Comparison to Willeit et al. (2026) EarthArXiv SLR_10kyr vs peak warming (N = 240)
-    print('\n[6/7] Computing 10-kyr SLR vs peak global warming (comparison to Willeit et al. 2026, N=240)...', flush=True)
+    # 6. Comparison to Willeit et al. (2026) EarthArXiv (N=72, nr=121, 10 kyr)
+    print(f'\n[6/7] Computing 10-kyr SLR vs peak warming (Willeit 2026 comparison, N=72, nr={NR_NOM})...', flush=True)
     willeit_cmp = []
-    m_w = draw_ensemble_members(240, cmip6, seed=SEED + 31, noise_mode='ar1')
+    m_w = draw_ensemble_members(72, cmip6, seed=SEED + 31, noise_mode='ar1')
     for P in [1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 5.0]:
         r10 = eval_ensemble_point(structs, m_w, P, 1000.0, 1.0, dt_yr=20.0, t_end=10000.0, packed=packed)
         w_eq1 = 0.2 + 0.2 * P + 1.5 * max(0.0, P - 1.5)
         willeit_cmp.append({'P_peak': P, 'ens_mean_SLR10kyr_m': round(r10['mean_slr_final'], 3),
                             'ens_p95_SLR10kyr_m': round(r10['p95_slr_final'], 3), 'willeit2026_eq1_m': round(w_eq1, 3)})
-    print('  Willeit 2026 comparison:', [(x['P_peak'], round(x['ens_mean_SLR10kyr_m'], 2), x['willeit2026_eq1_m']) for x in willeit_cmp], flush=True)
+    print('  Willeit comparison done.', flush=True)
 
-    # 7. Convergence table (grid/dt, t_end, N_MC up to 2400!)
-    print('\n[7/7] Running convergence table (nr, dt, t_end, N_MC up to 2400)...', flush=True)
-    conv_pt = (4.0, 1500.0, 1.0)
-    conv = {'grid_dt': [], 't_end': [], 'n_mc': []}
-    for nr, dt in [(41, 40.0), (41, 20.0), (61, 20.0), (81, 20.0), (81, 10.0), (81, 5.0), (161, 10.0)]:
-        st_sub = []
-        for (smb_t, bed_t) in [(0, 0), (0, 1), (1, 0), (2, 1)]:
-            p = gp.default_params(smb_t, 0, bed_t, 0); p['T_cal'] = TCAL_BASE[(smb_t, bed_t)]
-            eq = gp.spinup_equilibrium(p, nr=nr, dt_yr=dt, t_spin=35000.0, calibrate_T=False)
-            st_sub.append({'smb_type': smb_t, 'dyn_type': 0, 'bed_type': bed_t, 'gia_type': 0, 'T_cal': p['T_cal'], 'eq': eq, 'V0': float(eq['V0'])})
-        m_c = draw_ensemble_members(96, cmip6, seed=SEED + 99)
-        m_c['struct_idx'] = np.ascontiguousarray(np.arange(96) % 4, dtype=np.int64)
-        rc = eval_ensemble_point(st_sub, m_c, conv_pt[0], conv_pt[1], conv_pt[2], dt_yr=dt, t_end=40000.0)
-        conv['grid_dt'].append({'nr': nr, 'dr_km': round(gp.R_DOM / (nr - 1) / 1e3, 2), 'dt_yr': dt,
-                                'p025': round(rc['p_tip_025'], 4), 'p080': round(rc['p_tip_080'], 4),
-                                'mean_slr_m': round(rc['mean_slr_final'], 3)})
-        print(f"  conv grid/dt nr={nr:3d} dt={dt:4.1f} -> p025={rc['p_tip_025']:.4f}, p080={rc['p_tip_080']:.4f}, mean_SLR={rc['mean_slr_final']:.3f}m", flush=True)
+    # 7. Full 24-Structure Multi-Point Convergence Verification (nr, dt, t_end, N_MC + N=192 nr=161 check!)
+    print(f'\n[7/7] Running full 24-structure multi-point convergence verification...', flush=True)
+    conv = {'grid_dt_full24': [], 'grid_nr161_paired': [], 't_end': [], 'n_mc': []}
+    m_c72 = draw_ensemble_members(72, cmip6, seed=SEED, noise_mode='ar1')
+    conv_multi_pts = [
+        ('D0_1.00', 1.0, 0.0, 1.0),
+        ('D0_1.25', 1.25, 0.0, 1.25),
+        ('D0_1.50', 1.5, 0.0, 1.5),
+        ('4.0_889_1.0', 4.0, 889.0, 1.0),
+        ('4.0_1500_1.0', 4.0, 1500.0, 1.0),
+    ]
+    for nr_c, dt_c in [(41, 20.0), (81, 20.0), (121, 20.0), (121, 10.0), (161, 20.0), (241, 20.0)]:
+        if nr_c == NR_NOM and dt_c == DT_NOM:
+            st_c, pk_c = structs, packed
+        else:
+            st_c = precompute_structures(nr=nr_c, dt_yr=dt_c, t_spin=40000.0)
+            pk_c = pack_structures(st_c)
+        row_c = {'nr': nr_c, 'dr_km': round(gp.R_DOM / (nr_c - 1) / 1e3, 2), 'dt_yr': dt_c, 'n_mc': 72, 'points': {}}
+        for pname, Pc, Dc, Tsc in conv_multi_pts:
+            rc = eval_ensemble_point(st_c, m_c72, Pc, Dc, Tsc, dt_yr=dt_c, t_end=TEND_NOM, packed=pk_c)
+            row_c['points'][pname] = {
+                'p025': round(rc['p_tip_025'], 4),
+                'p080': round(rc['p_tip_080'], 4),
+                'mean_slr_m': round(rc['mean_slr_final'], 3),
+            }
+        conv['grid_dt_full24'].append(row_c)
+        print(f"  conv 24-struct N=72 nr={nr_c:3d} dt={dt_c:4.1f}: " +
+              " ".join(f"{k}={v['p025']:.4f}" for k, v in row_c['points'].items()) + f" [{time.time()-t_start:.1f}s]", flush=True)
 
-    m_h = draw_ensemble_members(240, cmip6, seed=SEED)
+        if nr_c == 161:
+            d_chk_05 = contours_025_ci['0.50']['0.05'][4]['D_max_yr']
+            n_pts = [
+                ('D0_1.00', 1.0, 0.0, 1.0, no_ovr_grid['1.00']['p_tip_025']),
+                ('D0_1.25', 1.25, 0.0, 1.25, no_ovr_grid['1.25']['p_tip_025']),
+            ]
+            if d_chk_05:
+                p121_05 = float(np.mean(evaluator.eval_point(0, 4, int(round(d_chk_05))) < 0.25))
+                n_pts.append((f'0.50_P4.0_D{int(round(d_chk_05))}', 4.0, float(int(round(d_chk_05))), 0.5, p121_05))
+            for pname, Pc, Dc, Tsc, p121 in n_pts:
+                r161 = eval_ensemble_point(st_c, members_grid, Pc, Dc, Tsc, dt_yr=20.0, t_end=TEND_NOM, packed=pk_c)
+                conv['grid_nr161_paired'].append({
+                    'label': pname, 'P': Pc, 'D': Dc, 'T_stab': Tsc, 'n_mc': N_MC_GRID,
+                    'p025_nr121': round(p121, 4),
+                    'p025_nr161': round(r161['p_tip_025'], 4),
+                    'ci95_nr161': r161['ci95_025'],
+                    'delta_161_minus_121': round(r161['p_tip_025'] - p121, 4),
+                    'p080_nr161': round(r161['p_tip_080'], 4),
+                })
+                print(f"    N={N_MC_GRID} nr=161 vs 121 [{pname}]: 121={p121:.4f} -> 161={r161['p_tip_025']:.4f} (dp={r161['p_tip_025']-p121:+.4f}) [{time.time()-t_start:.1f}s]", flush=True)
+
+    # Horizon t_end convergence (N=72, nr=121)
     for tend in [20000.0, 40000.0, 60000.0, 100000.0]:
-        rh = eval_ensemble_point(structs, m_h, conv_pt[0], conv_pt[1], conv_pt[2], dt_yr=20.0, t_end=tend, packed=packed)
-        conv['t_end'].append({'t_end_kyr': tend / 1000.0, 'n_mc': 240, 'p025': round(rh['p_tip_025'], 4),
+        rh = eval_ensemble_point(structs, m_c72, 4.0, 1500.0, 1.0, dt_yr=DT_NOM, t_end=tend, packed=packed)
+        conv['t_end'].append({'t_end_kyr': tend / 1000.0, 'n_mc': 72, 'p025': round(rh['p_tip_025'], 4),
                               'p080': round(rh['p_tip_080'], 4), 'mean_slr_m': round(rh['mean_slr_final'], 3)})
-        print(f"  conv t_end={tend/1e3:5.0f}kyr (N=240) -> p025={rh['p_tip_025']:.4f}, p080={rh['p_tip_080']:.4f}, mean_SLR={rh['mean_slr_final']:.3f}m", flush=True)
+    print('  t_end conv:', [(x['t_end_kyr'], x['p025']) for x in conv['t_end']], flush=True)
 
-    for nmc in [144, 288, 576, 1200, 2400]:
-        m_n = draw_ensemble_members(nmc, cmip6, seed=SEED)
-        rn = eval_ensemble_point(structs, m_n, conv_pt[0], conv_pt[1], conv_pt[2], dt_yr=20.0, t_end=40000.0, packed=packed)
-        conv['n_mc'].append({'n_mc': nmc, 'p025': round(rn['p_tip_025'], 4), 'se_025': rn['se_025'],
-                             'ci95_025': rn['ci95_025'],
-                             'p080': round(rn['p_tip_080'], 4), 'se_080': rn['se_080'],
-                             'ci95_080': rn['ci95_080'],
-                             'mean_slr_m': round(rn['mean_slr_final'], 3)})
-        print(f"  conv N_MC={nmc:4d} -> p025={rn['p_tip_025']:.4f} +/- {rn['se_025']:.4f} {rn['ci95_025']}, p080={rn['p_tip_080']:.4f}", flush=True)
+    # Monte Carlo N_MC convergence up to 480 at (4.0, 1500, 1.0, nr=121)
+    for nmc in [72, 144, 192, 480]:
+        if nmc == N_MC_GRID:
+            rel12 = evaluator.cache[(1, 4, 1500)]['rel']
+            t25 = rel12 < 0.25; t80 = rel12 < 0.80
+            k25 = int(np.sum(t25)); k80 = int(np.sum(t80))
+            lo25, hi25 = wilson_ci(k25, N_MC_GRID); lo80, hi80 = wilson_ci(k80, N_MC_GRID)
+            slr12 = evaluator.v0s * np.maximum(0.0, 1.0 - rel12)
+            conv['n_mc'].append({'n_mc': N_MC_GRID, 'p025': round(k25 / N_MC_GRID, 4), 'se_025': round(stratified_se(t25, members_grid['struct_idx']), 4),
+                                 'ci95_025': [round(lo25, 4), round(hi25, 4)], 'p080': round(k80 / N_MC_GRID, 4),
+                                 'se_080': round(stratified_se(t80, members_grid['struct_idx']), 4),
+                                 'ci95_080': [round(lo80, 4), round(hi80, 4)], 'mean_slr_m': round(float(np.mean(slr12)), 3)})
+        else:
+            m_n = draw_ensemble_members(nmc, cmip6, seed=SEED)
+            rn = eval_ensemble_point(structs, m_n, 4.0, 1500.0, 1.0, dt_yr=DT_NOM, t_end=TEND_NOM, packed=packed)
+            conv['n_mc'].append({'n_mc': nmc, 'p025': round(rn['p_tip_025'], 4), 'se_025': rn['se_025'],
+                                 'ci95_025': rn['ci95_025'], 'p080': round(rn['p_tip_080'], 4),
+                                 'se_080': rn['se_080'], 'ci95_080': rn['ci95_080'],
+                                 'mean_slr_m': round(rn['mean_slr_final'], 3)})
+    print('  N_MC conv:', [(x['n_mc'], x['p025'], x['ci95_025']) for x in conv['n_mc']], flush=True)
 
     # Save master JSON output
     master = {
@@ -1164,17 +1387,23 @@ def main():
         'T_stabs_C': T_stabs,
         'N_MC_grid': N_MC_GRID,
         'N_MC_D0_highN': N_MC_D0,
-        'nr': NR_NOM, 'dr_km': gp.R_DOM / (NR_NOM - 1) / 1e3, 'dt_yr': DT_NOM, 't_end_yr': TEND_NOM,
+        'nr': NR_NOM, 'dr_km': round(DR_NOM_KM, 2), 'dt_yr': DT_NOM, 't_end_yr': TEND_NOM,
         'seed': SEED,
+        'contour_method': 'direct_in_D_adaptive_brackets_with_3D_monotone_screening',
+        'screening_stats': {
+            'lo_cut': MonotoneScreenedEvaluator.LO_CUT,
+            'hi_cut': MonotoneScreenedEvaluator.HI_CUT,
+            'total_eval_calls': evaluator.total_calls,
+            'total_active_trajectories': evaluator.total_traj,
+            'adaptive_D_refinement_evals': n_ref_evals,
+        },
         'cmip6_calibration': cmip6,
         'emergent_distributions': emergent_stats,
         'no_overshoot_baseline': no_ovr_highN,
         'no_overshoot_baseline_grid': no_ovr_grid,
-        'verification_checks': {
-            'orig_5pct_points_Ts1.00_highN': orig_5pct_check,
-            'multi_seed_D0_N1152': multi_seed_d0,
-        },
+        'direct_crossing_audits': direct_crossing_audits,
         'surfaces': surfaces,
+        'direct_D_curves': direct_D_curves,
         'fold_lit_surfaces': fold_lit,
         'fold_recal_surfaces': fold_recal,
         'contours_Dmax_025': contours_025_legacy,

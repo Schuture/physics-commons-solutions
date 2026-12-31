@@ -1868,6 +1868,58 @@ def eval_batch_parallel(
 
 
 @njit(parallel=True, fastmath=True)
+def eval_subset_parallel(
+    H0_all, b0_all, b_eq0_all, w_mode0_all, s0_ref_all, T_cal_all,
+    smb_all, dyn_all, gia_all,
+    r, dr, T_sl0, A_seas, P0,
+    h_fwd, h_inv, h_gain, h_tau_base,
+    q_arr, quot_arr, cos_arr,
+    cg_f_tab, cg_fp_tab,
+    gmt_series, dt_yr, base_seed,
+    subset_idx,
+    struct_idx, a_jja, ratio_w_s, lapse, gamma_p, dT_res,
+    albedo_ice, ddf_ice, E_sia, slide_mult, eta_m, tau_gia, sigma_jja, phi1
+):
+    """Evaluate a specified subset of ensemble members in parallel, preserving exact
+    bit-for-bit per-member AR(1) CRN noise streams via original member index i = subset_idx[k].
+    """
+    n_sub = len(subset_idx)
+    n_steps = len(gmt_series)
+    n_modes = len(h_tau_base)
+    v_fins = np.empty(n_sub, dtype=np.float64)
+    v_mins = np.empty(n_sub, dtype=np.float64)
+    sia_pref = 2.0 * A_EFF_BASE * ((RHO_I * G) ** 3) / 5.0
+    u0_s = 100.0 / SEC_YR
+
+    for k in prange(n_sub):
+        i = subset_idx[k]
+        si = struct_idx[i]
+        noise = np.empty(n_steps, dtype=np.float64)
+        fill_block_ar1_noise_member(noise, n_steps, dt_yr, sigma_jja[i], phi1[i], base_seed, i)
+        h_tau_scaled = np.empty(n_modes, dtype=np.float64)
+        eta_fac = eta_m[i] * 1.0e-21
+        for m in range(n_modes):
+            h_tau_scaled[m] = h_tau_base[m] * eta_fac
+        vf, vm = run_trajectory_opt_core(
+            H0_all[si], b0_all[si], b_eq0_all[si], w_mode0_all[si],
+            r, dr, dt_yr, gmt_series, noise,
+            smb_all[si], dyn_all[si], gia_all[si],
+            a_jja[i], ratio_w_s[i], lapse[i], gamma_p[i],
+            T_sl0, T_cal_all[si] + dT_res[i], A_seas, P0,
+            albedo_ice[i], 0.82, 20.0, -50.0,
+            ddf_ice[i], 0.0032967, 0.60, 5.0, 1.5,
+            sia_pref * E_sia[i], slide_mult[i], 0.5, u0_s,
+            tau_gia[i], h_fwd, h_inv, h_gain, h_tau_scaled,
+            R_CALV, q_arr, quot_arr, cos_arr,
+            s0_ref_all[si], 6.0, 0.036,
+            cg_f_tab, cg_fp_tab
+        )
+        v_fins[k] = vf
+        v_mins[k] = vm
+    return v_fins, v_mins
+
+
+@njit(parallel=True, fastmath=True)
 def compute_emergent_parallel(
     H0_all, b0_all, b_eq0_all, w_mode0_all, s0_ref_all, T_cal_all,
     smb_all, dyn_all, gia_all, v0_all,
