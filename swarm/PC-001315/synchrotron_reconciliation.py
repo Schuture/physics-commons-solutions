@@ -35,15 +35,20 @@ Includes:
        exp(-z / l_cool(u_s, B_2, E_gamma)).
      - Full 3D convergence tables in grid N (64^3, 128^3, 192^3, 256^3 + one size
        beyond: 320^3), LOS steps N_los (64, 128, 256, 512), and N_ens.
-     - Quantitative reconciliation phase diagram and benchmark against all 5 IXPE
-       young SNRs (Cas A, Tycho, SN 1006, RX J1713, Vela Jr; Ferrazzoli+2026 Table 1).
+     - Quantitative reconciliation phase diagram and five-remnant parameter-range
+       sensitivity test across the IXPE young SNRs (Cas A, Tycho, SN 1006 NE/SW,
+       RX J1713, Vela Jr; Ferrazzoli et al. 2026, arXiv:2606.19979, Table 1,
+       paired with cited literature shell radii and explicitly documented
+       hand-chosen turbulence, Mach-number, and stretching-profile inputs).
 """
 
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "3")
-os.environ.setdefault("NUMBA_NUM_THREADS", "3")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("NUMBA_NUM_THREADS", "2")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 import json
 import time
@@ -502,8 +507,9 @@ def run_stage3():
     print("=" * 76)
     out = {}
 
-    # Load or build fiducial SSDA lookup table (U_s = 4500 km/s, plus moderate-M_A=35 precursor table!)
-    npz_path = ".tmp/PC-001315/ssda_lookup_fid4500.npz"
+    # Load or build fiducial SSDA lookup table (U_s = 4500 km/s)
+    cache_dir = os.environ.get("TMPDIR", os.path.join(SCRIPT_DIR, ".cache"))
+    npz_path = os.path.join(cache_dir, "ssda_lookup_fid4500.npz")
     if os.path.exists(npz_path):
         d = np.load(npz_path)
         tbl_fid = {
@@ -741,18 +747,22 @@ def run_stage3():
     out["reconciliation_phase_diagram"] = phase_rows
 
     # -----------------------------------------------------------------------
-    # 5. Direct Quantitative Benchmark Against All 5 IXPE Young SNRs
-    #    (Ferrazzoli et al. 2026, arXiv:2606.19979, Table 1)
+    # 5. Five-Remnant Parameter-Range Sensitivity Test Against IXPE Young SNRs
+    #    (Ferrazzoli et al. 2026, arXiv:2606.19979, Table 1 + Cited Literature R_sh)
     # -----------------------------------------------------------------------
-    print("\n[Result 3c] Unified SSDA + 3D Spherical-Shell Polarization Benchmark vs 5 IXPE SNRs (Ferrazzoli+2026 Table 1):")
+    print("\n[Result 3c] Five-Remnant Parameter-Range Sensitivity Test (arXiv:2606.19979 Table 1 ranges + cited R_sh):")
     # Exact CGS / Parizot et al. (2006) advection-diffusion 4 keV synchrotron cooling length:
     #   E_gamma = 0.29 * (3/2) * (hbar * e * B_2 * sqrt(2/3) / (m_e c)) * gamma^2 = 4.0 keV
     #   t_syn = 6 pi m_e c / (sigma_T * B_2^2 * gamma),  l_adv = (u_s / 4) * t_syn,
     #   D_B = eta_B * c * (gamma m_e c^2) / (3 e B_2),   l_diff = sqrt(D_B * t_syn),
-    #   l_cool = 0.5 * (l_adv + sqrt(l_adv^2 + 4 * l_diff^2))  (here E_gamma = 4 keV, Bohm eta_B = 1.0).
-    # Single shared downstream RMI stretching chi_inf = 2.10 (Lambda_r = 4.13) and single shared physical
-    # RMI growth length l_RMI_pc = 0.20 pc (mapped physically to l_RMI_sh = l_RMI_pc / R_sh_pc!)
-    # across all 5 SNRs, with remnant-specific (u_s, B_2, R_sh) from Ferrazzoli+2026 Table 1 and specified (dB/B0, M_A0).
+    #   l_cool = 0.5 * (l_adv + sqrt(l_adv^2 + 4 * l_diff^2)).
+    # Input provenance:
+    #   - From arXiv:2606.19979 Table 1: v_shock, n_0, Bohm factor eta, downstream field B_low,
+    #     IXPE Rim PD and magnetic-field orientation (note Table 1 lists ranges, NOT single values,
+    #     and does NOT list R_sh, deltaB/B0, or M_A0).
+    #   - From cited primary observational papers: forward-shock radius R_sh (recorded per SNR below).
+    #   - Hand-chosen illustrative model inputs (chosen by us): deltaB/B0, M_A0, and the added
+    #     parametric downstream stretching profile (chi_inf = 2.10, l_RMI = 0.20 pc).
     e_esu = 4.80320425e-10
     me_cgs = 9.1093837015e-28
     c_cgs = 2.99792458e10
@@ -761,9 +771,8 @@ def run_stage3():
     sigma_T = 6.6524587321e-25
     pc_cm = 3.085677581491367e18
     E_gamma_keV = 4.0
-    eta_B_bohm = 1.0
 
-    def parizot_lcool_pc(us_kms, B2_uG, E_keV=E_gamma_keV, eta_B=eta_B_bohm):
+    def parizot_lcool_pc(us_kms, B2_uG, E_keV=E_gamma_keV, eta_B=1.0):
         B_G = B2_uG * 1e-6
         E_erg = E_keV * 1e3 * eV_erg
         gamma_e = np.sqrt(E_erg / (0.29 * 1.5 * hbar_cgs * e_esu * B_G * np.sqrt(2.0 / 3.0) / (me_cgs * c_cgs)))
@@ -774,79 +783,404 @@ def run_stage3():
         l_cool = 0.5 * (l_adv_pc + np.sqrt(l_adv_pc ** 2 + 4.0 * l_diff_pc ** 2))
         return float(l_adv_pc), float(l_diff_pc), float(l_cool)
 
-    ixpe_snrs = [
-        # (name, u_s_kms, B2_uG, R_sh_pc, dB_B0, MA0_eff, chi_inf, obs_Pi_pct, obs_orient)
-        ("Cas A",         5800.0, 35.0, 2.5, 4.0, 80.0, 2.10, "4.5 +/- 1.0",  "Radial"),
-        ("Tycho",         4600.0, 35.0, 3.0, 2.5, 65.0, 2.10, "12 +/- 2",     "Radial"),
-        ("SN 1006 (rim)", 5000.0, 22.0, 9.5, 1.8, 70.0, 2.10, "22.4 +/- 3.5", "Radial"),
-        ("RX J1713 (W)",  2200.0, 60.0, 9.0, 2.0, 35.0, 2.10, "13.0 +/- 3.5", "Tangential"),
-        ("Vela Jr (NW)",  3000.0, 55.0, 12., 2.0, 40.0, 2.10, "16.4 +/- 5.2", "Tangential"),
-    ]
-    ixpe_rows = []
-    l_RMI_pc = 0.20  # Shared physical RMI growth length (0.20 pc; consistent with ~0.1-0.3 pc ISM clump scale)
-    for name, us, b2, rsh, dB_a, ma0_e, chi_i, obs_pi, obs_ori in ixpe_snrs:
-        # Build exact SSDA table for this SNR's shock speed
-        tbl_snr = build_ssda_lookup_table(
-            U_s_kms=us, beta_eq=0.10, ssda_model="compression_coupled",
-            Nx_pde=160, Ny_pde=200, n_MA=28, n_mu=36
-        )
-        # Compute shell-averaged (uniform ISM B0: average over theta_0 with weight sin(theta_0)) macroscopic <eta_dsa> & <eta_rel>
+    def _compute_shell_eta(tbl_snr, ma0_e, dB_a):
         th0_nodes = np.linspace(0.05, 0.5 * np.pi - 0.05, 9)
         w_th = np.sin(th0_nodes); w_th /= np.sum(w_th)
-        eta_shell = 0.0; eta_rel_shell = 0.0; f60_shell = 0.0
+        eta_s = 0.0; eta_r = 0.0; f60 = 0.0
         for th0, wt in zip(th0_nodes, w_th):
             r_a = analytical_turbulence_average(tbl_snr, MA_0=ma0_e, theta0=th0, deltaB_over_B0=dB_a, nb=100, nmu=100)
-            eta_shell += wt * r_a["avg_eta_dsa"]
-            eta_rel_shell += wt * r_a["avg_eta_rel"]
-            f60_shell += wt * r_a["avg_eta_dsa"] * r_a["frac_qperp60"]
-        f60_shell /= max(eta_shell, 1e-300)
+            eta_s += wt * r_a["avg_eta_dsa"]
+            eta_r += wt * r_a["avg_eta_rel"]
+            f60 += wt * r_a["avg_eta_dsa"] * r_a["frac_qperp60"]
+        return float(eta_s), float(eta_r), float(f60 / max(eta_s, 1e-300))
 
-        # Exact CGS Parizot+2006 4 keV cooling length and physical shell-radius mapping
-        l_adv_pc, l_diff_pc, l_cool_pc = parizot_lcool_pc(us, b2)
-        ratio_cool = l_cool_pc / l_RMI_pc
-        l_RMI_sh = l_RMI_pc / rsh
-        l_cool_sh = l_cool_pc / rsh
-
-        # Run 3D spherical-shell synthetic X-ray & Radio Stokes maps (N=128^3, N_ens=6, xi_mix=1.0, N_los=320 to resolve thin rims!)
-        pi_xray_list, pi_radio_list = [], []
-        for s_i in range(6):
-            bx, by, bz, _ = generate_divfree_turbulence_3d(128, deltaB_rms=dB_a, seed=8200 + s_i)
-            ec = build_diffused_eta_cube(bx, by, bz, tbl_snr, ma0_e, 1, xi_mix=1.0)
-            # X-ray (alpha = 0.75, physical finite cooling l_cool_sh, N_los = 320 resolves thin rims down to 0.005 R_sh!)
+    def _eval_band_pi(cubes_ecs, tbl_snr, ma0_e, chi_i, rsh, l_RMI_pc_v, l_cool_pc_v, alpha_b=0.75, R_in=0.85, N_los=320):
+        l_RMI_sh = l_RMI_pc_v / rsh
+        l_cool_sh = l_cool_pc_v / rsh if l_cool_pc_v > 0.0 else 0.0
+        vals = []
+        for (bx, by, bz), ec in cubes_ecs:
             Im, Qrm, QBm, UBm = raytrace_spherical_snr_stokes(
                 bx, by, bz, ec, tbl_snr["logMA_grid"], tbl_snr["mu_grid"], tbl_snr["eta_dsa"],
-                ma0_e, 1, 4.0, chi_i, l_RMI_sh, l_cool_sh, 0.85, 0.75, 1, 64, 320, 2.0
+                ma0_e, 1, 4.0, chi_i, l_RMI_sh, l_cool_sh, R_in, alpha_b, 1, 64, N_los, 2.0
             )
-            pi_xray_list.append(summarize_stokes_maps(Im, Qrm, QBm, UBm, r_rim_out=0.995)["Pi_r_rim"])
-            # Radio (alpha = 0.50, uncooled)
-            Im, Qrm, QBm, UBm = raytrace_spherical_snr_stokes(
-                bx, by, bz, ec, tbl_snr["logMA_grid"], tbl_snr["mu_grid"], tbl_snr["eta_dsa"],
-                ma0_e, 1, 4.0, chi_i, l_RMI_sh, 0.0, 0.85, 0.50, 1, 64, 320, 2.0
-            )
-            pi_radio_list.append(summarize_stokes_maps(Im, Qrm, QBm, UBm, r_rim_out=0.995)["Pi_r_rim"])
+            vals.append(summarize_stokes_maps(Im, Qrm, QBm, UBm, r_rim_in=R_in, r_rim_out=0.995)["Pi_r_rim"])
+        return float(np.mean(vals)), float(np.std(vals, ddof=1) / np.sqrt(len(vals)))
 
-        pi_x = float(np.mean(pi_xray_list)); se_x = float(np.std(pi_xray_list, ddof=1) / np.sqrt(6))
-        pi_rad = float(np.mean(pi_radio_list)); se_rad = float(np.std(pi_radio_list, ddof=1) / np.sqrt(6))
-        pred_ori = "Radial" if pi_x > 0 else "Tangential"
-        print(f"  {name:14s}: <eta_dsa>={eta_shell:.2e}, <eta_rel>={eta_rel_shell:.2e} (qperp>60={f60_shell*100:4.1f}%), "
-              f"l_cool={l_cool_pc:.3f} pc (l_cool/l_RMI={ratio_cool:4.2f}, l_RMI/R={l_RMI_sh:.3f}) | "
-              f"Model X-ray Pi_r={pi_x*100:+6.1f}+/-{se_x*100:.1f}% ({pred_ori:10s}) vs IXPE {obs_pi:12s} ({obs_ori:10s}) | "
-              f"Radio Pi_r={pi_rad*100:+5.1f}%")
+    ixpe_snrs = [
+        {
+            "snr": "Cas A",
+            "u_fid": 5800.0, "u_range": (5800.0, 5800.0),
+            "B_fid": 35.0,   "B_range": (25.0, 40.0),
+            "eta_range": (1.0, 6.0), "n0_str": "0.99 +/- 0.3",
+            "R_sh_pc": 2.5,
+            "R_sh_source": "d = 3.4 kpc (Reed et al. 1995, ApJ 440, 706; Vink et al. 2022, arXiv:2206.06713), forward-shock angular radius 153 +/- 12 arcsec (~2.55', Gotthelf et al. 2001, ApJL 552, L39, astro-ph/0104161; cf. ~150'' in DeLaney & Rudnick 2003, astro-ph/0303399) -> 2.52 pc",
+            "dB_B0": 4.0, "MA0_eff": 80.0, "chi_inf": 2.10,
+            "obs_Pi": "4.5 +/- 1.0", "obs_orient": "Radial",
+        },
+        {
+            "snr": "Tycho",
+            "u_fid": 4600.0, "u_range": (4600.0, 4600.0),
+            "B_fid": 35.0,   "B_range": (30.0, 40.0),
+            "eta_range": (1.5, 2.5), "n0_str": "0.1-0.2",
+            "R_sh_pc": 3.0,
+            "R_sh_source": "theta_sh = 251'' (4.18', Warren et al. 2005, astro-ph/0507478) at d = 2.5-3.0 kpc (Tian & Leahy 2011, arXiv:1012.5673; cf. 2.8 kpc in Parizot et al. 2006) -> 3.04 pc at 2.5 kpc",
+            "dB_B0": 2.5, "MA0_eff": 65.0, "chi_inf": 2.10,
+            "obs_Pi": "12 +/- 2", "obs_orient": "Radial",
+        },
+        {
+            "snr": "SN 1006 (NE)",
+            "u_fid": 5000.0, "u_range": (5000.0, 5000.0),
+            "B_fid": 22.0,   "B_range": (18.0, 26.0),
+            "eta_range": (6.0, 18.0), "n0_str": "0.05-0.08",
+            "R_sh_pc": 9.5,
+            "R_sh_source": "d = 2.18 +/- 0.08 kpc (Winkler et al. 2003, astro-ph/0208415; Zhou et al. 2023, arXiv:2309.01879), diameter ~0.5 deg (theta_sh ~ 15') -> 9.51 pc",
+            "dB_B0": 1.8, "MA0_eff": 70.0, "chi_inf": 2.10,
+            "obs_Pi": "22.4 +/- 3.5", "obs_orient": "Radial",
+        },
+        {
+            "snr": "SN 1006 (SW)",
+            "u_fid": 5000.0, "u_range": (5000.0, 5000.0),
+            "B_fid": 22.0,   "B_range": (15.0, 30.0),
+            "eta_range": (9.0, 20.0), "n0_str": "0.05-0.16",
+            "R_sh_pc": 9.5,
+            "R_sh_source": "Same shell radius as SN 1006 (NE): d = 2.18 +/- 0.08 kpc, theta_sh ~ 15' (Winkler et al. 2003; Zhou et al. 2023; Zhou et al. 2025)",
+            "dB_B0": 1.8, "MA0_eff": 70.0, "chi_inf": 2.10,
+            "obs_Pi": "21.6 +/- 4.5", "obs_orient": "Radial",
+        },
+        {
+            "snr": "RX J1713 (W)",
+            "u_fid": 2200.0, "u_range": (1400.0, 2900.0),
+            "B_fid": 60.0,   "B_range": (30.0, 100.0),
+            "eta_range": (1.4, 8.6), "n0_str": "0.01-0.2",
+            "R_sh_pc": 9.0,
+            "R_sh_source": "d ~ 1.0 kpc (Fukui et al. 2003, PASJ 55, L61; Tsuji & Uchiyama 2016, arXiv:1609.07886; Ferrazzoli et al. 2024, arXiv:2405.07577), size 65'x55' / ~1 deg (Green 2019, arXiv:1907.02638) -> 8.7-9.5 pc",
+            "dB_B0": 2.0, "MA0_eff": 35.0, "chi_inf": 2.10,
+            "obs_Pi": "13.0 +/- 3.5", "obs_orient": "Tangential",
+        },
+        {
+            "snr": "Vela Jr (NW)",
+            "u_fid": 3000.0, "u_range": (3000.0, 3000.0),
+            "B_fid": 55.0,   "B_range": (30.0, 80.0),
+            "eta_range": (1.0, 1.0), "n0_str": "<= 0.01",
+            "R_sh_pc": 12.0,
+            "R_sh_source": "d ~ 0.75 kpc (Katsuda et al. 2008, ApJL 678, L35; Allen et al. 2015, arXiv:1410.7435: 0.5-1.0 kpc; Prokhorov et al. 2024, arXiv:2410.20582), diameter ~2 deg (theta_sh ~ 0.9-1.0 deg) -> 11.8-13.1 pc",
+            "dB_B0": 2.0, "MA0_eff": 40.0, "chi_inf": 2.10,
+            "obs_Pi": "16.4 +/- 5.2", "obs_orient": "Tangential",
+        },
+    ]
+
+    l_RMI_pc = 0.20  # Hand-chosen shared parametric stretching length scale
+    ixpe_rows = []
+    # Cache lookup tables and 6-cube ensembles keyed by (u_s, dB_B0, MA0_eff) so SN 1006 NE/SW share work
+    tbl_cache = {}
+    cubes_cache = {}
+
+    def get_tbl(us_v):
+        if us_v not in tbl_cache:
+            tbl_cache[us_v] = build_ssda_lookup_table(
+                U_s_kms=us_v, beta_eq=0.10, ssda_model="compression_coupled",
+                Nx_pde=160, Ny_pde=200, n_MA=28, n_mu=36
+            )
+        return tbl_cache[us_v]
+
+    def get_cubes(us_v, dB_a, ma0_e):
+        key = (us_v, dB_a, ma0_e)
+        if key not in cubes_cache:
+            tbl_s = get_tbl(us_v)
+            ces = []
+            for s_i in range(6):
+                bx, by, bz, _ = generate_divfree_turbulence_3d(128, deltaB_rms=dB_a, seed=8200 + s_i)
+                ec = build_diffused_eta_cube(bx, by, bz, tbl_s, ma0_e, 1, xi_mix=1.0)
+                ces.append(((bx, by, bz), ec))
+            cubes_cache[key] = ces
+        return cubes_cache[key]
+
+    for cfg in ixpe_snrs:
+        name = cfg["snr"]
+        us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+        b2 = cfg["B_fid"]; B_lo, B_hi = cfg["B_range"]
+        e_lo, e_hi = cfg["eta_range"]
+        rsh = cfg["R_sh_pc"]; dB_a = cfg["dB_B0"]; ma0_e = cfg["MA0_eff"]; chi_i = cfg["chi_inf"]
+
+        tbl_snr = get_tbl(us)
+        eta_shell, eta_rel_shell, f60_shell = _compute_shell_eta(tbl_snr, ma0_e, dB_a)
+        cubes_fid = get_cubes(us, dB_a, ma0_e)
+
+        # If u_s spans a range (RX J1713), also compute exact SSDA injection and cubes at u_lo and u_hi
+        if u_lo != u_hi:
+            tbl_lo = get_tbl(u_lo); cubes_lo = get_cubes(u_lo, dB_a, ma0_e)
+            tbl_hi = get_tbl(u_hi); cubes_hi = get_cubes(u_hi, dB_a, ma0_e)
+            eta_lo_v, eta_rel_lo_v, f60_lo_v = _compute_shell_eta(tbl_lo, ma0_e, dB_a)
+            eta_hi_v, eta_rel_hi_v, f60_hi_v = _compute_shell_eta(tbl_hi, ma0_e, dB_a)
+            eta_dsa_range = [min(eta_lo_v, eta_hi_v), max(eta_lo_v, eta_hi_v)]
+            eta_rel_range = [min(eta_rel_lo_v, eta_rel_hi_v), max(eta_rel_lo_v, eta_rel_hi_v)]
+        else:
+            tbl_lo, cubes_lo = tbl_snr, cubes_fid
+            tbl_hi, cubes_hi = tbl_snr, cubes_fid
+            eta_dsa_range = [eta_shell, eta_shell]
+            eta_rel_range = [eta_rel_shell, eta_rel_shell]
+
+        # (A) Original single-point Bohm limit (eta_B = 1.0, fiducial u_s and B_2)
+        l_adv_1, l_diff_1, l_cool_1 = parizot_lcool_pc(us, b2, E_keV=E_gamma_keV, eta_B=1.0)
+        pi_x_1, se_x_1 = _eval_band_pi(cubes_fid, tbl_snr, ma0_e, chi_i, rsh, l_RMI_pc, l_cool_1, alpha_b=0.75)
+
+        # (B) Full arXiv:2606.19979 Table 1 range: min-l_cool corner, midpoint (geom mean eta), max-l_cool corner
+        _, _, l_cool_min = parizot_lcool_pc(u_lo, B_hi, E_keV=E_gamma_keV, eta_B=e_lo)
+        u_mid = 0.5 * (u_lo + u_hi); B_mid = 0.5 * (B_lo + B_hi); e_mid = float(np.sqrt(e_lo * e_hi))
+        _, _, l_cool_mid = parizot_lcool_pc(u_mid, B_mid, E_keV=E_gamma_keV, eta_B=e_mid)
+        _, _, l_cool_max = parizot_lcool_pc(u_hi, B_lo, E_keV=E_gamma_keV, eta_B=e_hi)
+
+        pi_x_min, se_x_min = _eval_band_pi(cubes_lo, tbl_lo, ma0_e, chi_i, rsh, l_RMI_pc, l_cool_min, alpha_b=0.75)
+        pi_x_mid, se_x_mid = _eval_band_pi(cubes_fid, tbl_snr, ma0_e, chi_i, rsh, l_RMI_pc, l_cool_mid, alpha_b=0.75)
+        pi_x_max, se_x_max = _eval_band_pi(cubes_hi, tbl_hi, ma0_e, chi_i, rsh, l_RMI_pc, l_cool_max, alpha_b=0.75)
+
+        # (C) Radio (alpha = 0.50, uncooled)
+        pi_rad, se_rad = _eval_band_pi(cubes_fid, tbl_snr, ma0_e, chi_i, rsh, l_RMI_pc, 0.0, alpha_b=0.50)
+
+        if pi_x_min > 0.0 and pi_x_max > 0.0:
+            sign_span = "Radial"
+        elif pi_x_min < 0.0 and pi_x_max < 0.0:
+            sign_span = "Tangential"
+        else:
+            sign_span = "Flips (T to R)"
+
+        cons_zero_1 = bool(abs(pi_x_1) < 2.0 * se_x_1)
+        print(f"  {name:14s} (M_A0={ma0_e:4.0f}, dB/B0={dB_a:.1f}, R_sh={rsh:4.1f} pc): "
+              f"<eta_dsa>={eta_shell:.2e} (qperp>60={f60_shell*100:4.1f}%) | "
+              f"eta=1: Pi_r={pi_x_1*100:+6.2f}+/-{se_x_1*100:.2f}% | "
+              f"T1 range l_cool=[{l_cool_min:.3f},{l_cool_max:.3f}] pc -> "
+              f"Pi_r=[{pi_x_min*100:+6.2f}%, mid {pi_x_mid*100:+6.2f}%, {pi_x_max*100:+6.2f}%] ({sign_span}) | "
+              f"IXPE {cfg['obs_Pi']} ({cfg['obs_orient']})")
+
         ixpe_rows.append({
-            "snr": name, "u_s_kms": us, "B2_uG": b2, "R_sh_pc": rsh, "deltaB_B0": dB_a, "MA0_eff": ma0_e, "chi_inf": chi_i,
-            "E_gamma_keV": E_gamma_keV, "eta_B_bohm": eta_B_bohm, "l_RMI_pc": l_RMI_pc,
-            "eta_dsa_shell": eta_shell, "eta_rel_5mc_shell": eta_rel_shell, "frac_qperp60": f60_shell,
-            "l_adv_pc": l_adv_pc, "l_diff_pc": l_diff_pc, "l_cool_pc": l_cool_pc,
-            "l_RMI_over_Rsh": l_RMI_sh, "l_cool_over_Rsh": l_cool_sh, "l_cool_over_l_RMI": ratio_cool,
-            "model_Xray_Pi_r": pi_x, "model_Xray_se": se_x, "model_Xray_orient": pred_ori,
+            "snr": name,
+            "u_s_kms": us, "u_s_range_kms": [u_lo, u_hi],
+            "B2_uG": b2, "B_low_range_uG": [B_lo, B_hi],
+            "eta_B_range": [e_lo, e_hi], "n0_range_cm3": cfg["n0_str"],
+            "R_sh_pc": rsh, "R_sh_source": cfg["R_sh_source"],
+            "deltaB_B0": dB_a, "MA0_eff": ma0_e,
+            "chosen_inputs_note": "deltaB_B0, MA0_eff, chi_inf, and l_RMI_pc are hand-chosen illustrative model inputs (not from arXiv:2606.19979 Table 1).",
+            "chi_inf": chi_i, "E_gamma_keV": E_gamma_keV, "l_RMI_pc": l_RMI_pc,
+            "eta_dsa_shell": eta_shell, "eta_dsa_range": eta_dsa_range,
+            "eta_rel_5mc_shell": eta_rel_shell, "eta_rel_5mc_range": eta_rel_range,
+            "frac_qperp60": f60_shell,
+            "l_adv_eta1_pc": l_adv_1, "l_diff_eta1_pc": l_diff_1, "l_cool_eta1_pc": l_cool_1,
+            "l_RMI_over_Rsh": l_RMI_pc / rsh, "l_cool_over_l_RMI_eta1": l_cool_1 / l_RMI_pc,
+            "model_Xray_Pi_r_eta1": pi_x_1, "model_Xray_se_eta1": se_x_1,
+            "consistent_with_zero_eta1": cons_zero_1,
+            "l_cool_T1_min_pc": l_cool_min, "l_cool_T1_mid_pc": l_cool_mid, "l_cool_T1_max_pc": l_cool_max,
+            "l_cool_over_l_RMI_T1_range": [l_cool_min / l_RMI_pc, l_cool_max / l_RMI_pc],
+            "model_Xray_Pi_r_T1_min": pi_x_min, "model_Xray_se_T1_min": se_x_min,
+            "model_Xray_Pi_r_T1_mid": pi_x_mid, "model_Xray_se_T1_mid": se_x_mid,
+            "model_Xray_Pi_r_T1_max": pi_x_max, "model_Xray_se_T1_max": se_x_max,
+            "model_Xray_sign_span": sign_span,
             "model_Radio_Pi_r": pi_rad, "model_Radio_se": se_rad,
-            "IXPE_obs_PD_pct": obs_pi, "IXPE_obs_orient": obs_ori
+            "IXPE_obs_PD_pct": cfg["obs_Pi"], "IXPE_obs_orient": cfg["obs_orient"],
         })
     out["ixpe_snr_benchmark"] = ixpe_rows
 
-    with open("submission/PC-001315/stage3_synchrotron_reconciliation.json", "w") as f:
+    # -----------------------------------------------------------------------
+    # 5b. Dedicated Sensitivity Checks: 1D Table 1 Flips, Shared l_RMI Scan,
+    #     and Uniform Hand-Chosen (deltaB/B0 = 2.0, M_A0 = 40) Comparison
+    # -----------------------------------------------------------------------
+    print("\n[Result 3d] 1D Single-Parameter Sensitivity Flips & Shared l_RMI Scan:")
+    single_flips = []
+    # RX J1713 1D Bohm-factor & B_low checks at u_s = 2200 km/s
+    cubes_rxj = get_cubes(2200.0, 2.0, 35.0)
+    tbl_rxj = get_tbl(2200.0)
+    for label, B_v, eta_v in [
+        ("RX J1713 (W): B=60 uG, eta=1.0 (orig)", 60.0, 1.0),
+        ("RX J1713 (W): B=60 uG, eta=1.4 (T1 lo)", 60.0, 1.4),
+        ("RX J1713 (W): B=60 uG, eta=8.6 (T1 hi)", 60.0, 8.6),
+        ("RX J1713 (W): B=30 uG, eta=1.0 (T1 B lo)", 30.0, 1.0),
+        ("RX J1713 (W): B=100 uG, eta=1.0 (T1 B hi)", 100.0, 1.0),
+    ]:
+        _, _, lc_v = parizot_lcool_pc(2200.0, B_v, E_keV=E_gamma_keV, eta_B=eta_v)
+        px, sx = _eval_band_pi(cubes_rxj, tbl_rxj, 35.0, 2.10, 9.0, l_RMI_pc, lc_v, alpha_b=0.75)
+        print(f"  {label:44s}: l_cool={lc_v:.3f} pc -> Pi_r={px*100:+6.2f}+/-{sx*100:.2f}%")
+        single_flips.append({
+            "case": label, "snr": "RX J1713 (W)", "u_s_kms": 2200.0, "B2_uG": B_v,
+            "eta_B": eta_v, "l_cool_pc": lc_v, "model_Xray_Pi_r": px, "model_Xray_se": sx,
+            "orient": "Radial" if px > 0 else "Tangential"
+        })
+
+    # Vela Jr 1D B_low checks at u_s = 3000 km/s, eta = 1.0
+    cubes_vela = get_cubes(3000.0, 2.0, 40.0)
+    tbl_vela = get_tbl(3000.0)
+    for label, B_v in [
+        ("Vela Jr (NW): B=30 uG, eta=1.0 (T1 B lo)", 30.0),
+        ("Vela Jr (NW): B=55 uG, eta=1.0 (orig)", 55.0),
+        ("Vela Jr (NW): B=80 uG, eta=1.0 (T1 B hi)", 80.0),
+    ]:
+        _, _, lc_v = parizot_lcool_pc(3000.0, B_v, E_keV=E_gamma_keV, eta_B=1.0)
+        px, sx = _eval_band_pi(cubes_vela, tbl_vela, 40.0, 2.10, 12.0, l_RMI_pc, lc_v, alpha_b=0.75)
+        print(f"  {label:44s}: l_cool={lc_v:.3f} pc -> Pi_r={px*100:+6.2f}+/-{sx*100:.2f}%")
+        single_flips.append({
+            "case": label, "snr": "Vela Jr (NW)", "u_s_kms": 3000.0, "B2_uG": B_v,
+            "eta_B": 1.0, "l_cool_pc": lc_v, "model_Xray_Pi_r": px, "model_Xray_se": sx,
+            "orient": "Radial" if px > 0 else "Tangential"
+        })
+
+    # Shared l_RMI scan across {0.15, 0.20, 0.30, 0.40} pc for the 5 remnants (using NE for SN 1006)
+    l_rmi_scan = []
+    scan_cfgs = [c for c in ixpe_snrs if c["snr"] != "SN 1006 (SW)"]
+    for lrmi_v in [0.15, 0.20, 0.30, 0.40]:
+        entry_l = {"l_RMI_pc": lrmi_v, "chi_inf": 2.10, "remnants": []}
+        print(f"  Shared l_RMI = {lrmi_v:.2f} pc:")
+        for cfg in scan_cfgs:
+            us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+            B_lo, B_hi = cfg["B_range"]; e_lo, e_hi = cfg["eta_range"]
+            rsh = cfg["R_sh_pc"]; dB_a = cfg["dB_B0"]; ma0_e = cfg["MA0_eff"]
+            tbl_fid_c = get_tbl(us); cubes_fid_c = get_cubes(us, dB_a, ma0_e)
+            tbl_lo_c = get_tbl(u_lo); cubes_lo_c = get_cubes(u_lo, dB_a, ma0_e)
+            tbl_hi_c = get_tbl(u_hi); cubes_hi_c = get_cubes(u_hi, dB_a, ma0_e)
+            _, _, lc_min = parizot_lcool_pc(u_lo, B_hi, E_keV=E_gamma_keV, eta_B=e_lo)
+            _, _, lc_mid = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=E_gamma_keV, eta_B=float(np.sqrt(e_lo * e_hi)))
+            _, _, lc_max = parizot_lcool_pc(u_hi, B_lo, E_keV=E_gamma_keV, eta_B=e_hi)
+            p_min, _ = _eval_band_pi(cubes_lo_c, tbl_lo_c, ma0_e, 2.10, rsh, lrmi_v, lc_min, alpha_b=0.75)
+            p_mid, s_mid = _eval_band_pi(cubes_fid_c, tbl_fid_c, ma0_e, 2.10, rsh, lrmi_v, lc_mid, alpha_b=0.75)
+            p_max, _ = _eval_band_pi(cubes_hi_c, tbl_hi_c, ma0_e, 2.10, rsh, lrmi_v, lc_max, alpha_b=0.75)
+            print(f"    {cfg['snr']:14s} ({cfg['obs_orient']:10s}): [{p_min*100:+6.1f}%, mid {p_mid*100:+6.1f}+/-{s_mid*100:.1f}%, {p_max*100:+6.1f}%]")
+            entry_l["remnants"].append({
+                "snr": cfg["snr"], "obs_orient": cfg["obs_orient"],
+                "Pi_r_T1_min": p_min, "Pi_r_T1_mid": p_mid, "se_T1_mid": s_mid, "Pi_r_T1_max": p_max
+            })
+        l_rmi_scan.append(entry_l)
+
+    # Sensitivity to hand-chosen (deltaB/B0, M_A0): test a single uniform (deltaB/B0 = 2.0, M_A0 = 40) across all 5 SNRs
+    uniform_check = []
+    print("  Uniform hand-chosen (deltaB/B0 = 2.0, M_A0 = 40) sensitivity check (l_RMI = 0.20 pc, chi_inf = 2.10):")
+    for cfg in scan_cfgs:
+        us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+        B_lo, B_hi = cfg["B_range"]; e_lo, e_hi = cfg["eta_range"]
+        rsh = cfg["R_sh_pc"]
+        tbl_u = get_tbl(us)
+        eta_u, eta_rel_u, f60_u = _compute_shell_eta(tbl_u, 40.0, 2.0)
+        cubes_u = get_cubes(us, 2.0, 40.0)
+        _, _, lc_min = parizot_lcool_pc(u_lo, B_hi, E_keV=E_gamma_keV, eta_B=e_lo)
+        _, _, lc_mid = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=E_gamma_keV, eta_B=float(np.sqrt(e_lo * e_hi)))
+        _, _, lc_max = parizot_lcool_pc(u_hi, B_lo, E_keV=E_gamma_keV, eta_B=e_hi)
+        p_min, _ = _eval_band_pi(cubes_u, tbl_u, 40.0, 2.10, rsh, l_RMI_pc, lc_min, alpha_b=0.75)
+        p_mid, s_mid = _eval_band_pi(cubes_u, tbl_u, 40.0, 2.10, rsh, l_RMI_pc, lc_mid, alpha_b=0.75)
+        p_max, _ = _eval_band_pi(cubes_u, tbl_u, 40.0, 2.10, rsh, l_RMI_pc, lc_max, alpha_b=0.75)
+        print(f"    {cfg['snr']:14s}: <eta_dsa>={eta_u:.2e} | T1 Pi_r=[{p_min*100:+6.1f}%, mid {p_mid*100:+6.1f}+/-{s_mid*100:.1f}%, {p_max*100:+6.1f}%]")
+        uniform_check.append({
+            "snr": cfg["snr"], "deltaB_B0": 2.0, "MA0_eff": 40.0,
+            "eta_dsa_shell": eta_u, "eta_rel_5mc_shell": eta_rel_u, "frac_qperp60": f60_u,
+            "Pi_r_T1_min": p_min, "Pi_r_T1_mid": p_mid, "se_T1_mid": s_mid, "Pi_r_T1_max": p_max,
+        })
+
+    # Shell inner-radius / emitting-thickness sensitivity check (R_in = 0.70, 0.85, 0.93 at chi_inf=2.10, l_RMI=0.20 pc)
+    r_in_check = []
+    print("  Shell-thickness R_in sensitivity check (chi_inf = 2.10, l_RMI = 0.20 pc):")
+    for r_in_v in [0.70, 0.85, 0.93]:
+        entry_r = {"R_in": r_in_v, "remnants": []}
+        print(f"    R_in = {r_in_v:.2f}:")
+        for cfg in scan_cfgs:
+            us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+            B_lo, B_hi = cfg["B_range"]; e_lo, e_hi = cfg["eta_range"]
+            rsh = cfg["R_sh_pc"]; dB_a = cfg["dB_B0"]; ma0_e = cfg["MA0_eff"]
+            tbl_fid_c = get_tbl(us); cubes_fid_c = get_cubes(us, dB_a, ma0_e)
+            tbl_lo_c = get_tbl(u_lo); cubes_lo_c = get_cubes(u_lo, dB_a, ma0_e)
+            tbl_hi_c = get_tbl(u_hi); cubes_hi_c = get_cubes(u_hi, dB_a, ma0_e)
+            _, _, lc_min = parizot_lcool_pc(u_lo, B_hi, E_keV=E_gamma_keV, eta_B=e_lo)
+            _, _, lc_mid = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=E_gamma_keV, eta_B=float(np.sqrt(e_lo * e_hi)))
+            _, _, lc_max = parizot_lcool_pc(u_hi, B_lo, E_keV=E_gamma_keV, eta_B=e_hi)
+            p_min, _ = _eval_band_pi(cubes_lo_c, tbl_lo_c, ma0_e, 2.10, rsh, l_RMI_pc, lc_min, alpha_b=0.75, R_in=r_in_v)
+            p_mid, s_mid = _eval_band_pi(cubes_fid_c, tbl_fid_c, ma0_e, 2.10, rsh, l_RMI_pc, lc_mid, alpha_b=0.75, R_in=r_in_v)
+            p_max, _ = _eval_band_pi(cubes_hi_c, tbl_hi_c, ma0_e, 2.10, rsh, l_RMI_pc, lc_max, alpha_b=0.75, R_in=r_in_v)
+            print(f"      {cfg['snr']:14s}: [{p_min*100:+6.1f}%, mid {p_mid*100:+6.1f}+/-{s_mid*100:.1f}%, {p_max*100:+6.1f}%]")
+            entry_r["remnants"].append({
+                "snr": cfg["snr"], "obs_orient": cfg["obs_orient"],
+                "Pi_r_T1_min": p_min, "Pi_r_T1_mid": p_mid, "se_T1_mid": s_mid, "Pi_r_T1_max": p_max
+            })
+        r_in_check.append(entry_r)
+
+    # IXPE band-center photon energy check (Cas A/Tycho 3-6 keV -> 4.5 keV; SN 1006/Vela Jr 2-4 keV -> 3.0 keV; RX J1713 2-5 keV -> 3.5 keV)
+    band_E_map = {"Cas A": 4.5, "Tycho": 4.5, "SN 1006 (NE)": 3.0, "RX J1713 (W)": 3.5, "Vela Jr (NW)": 3.0}
+    band_E_check = []
+    print("  IXPE band-center photon energy check (Table 1 midpoint, vs 4.0 keV):")
+    for cfg in scan_cfgs:
+        us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+        B_lo, B_hi = cfg["B_range"]; e_lo, e_hi = cfg["eta_range"]
+        rsh = cfg["R_sh_pc"]; dB_a = cfg["dB_B0"]; ma0_e = cfg["MA0_eff"]
+        E_band = band_E_map[cfg["snr"]]
+        tbl_fid_c = get_tbl(us); cubes_fid_c = get_cubes(us, dB_a, ma0_e)
+        _, _, lc4 = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=4.0, eta_B=float(np.sqrt(e_lo * e_hi)))
+        _, _, lcE = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=E_band, eta_B=float(np.sqrt(e_lo * e_hi)))
+        p4, _ = _eval_band_pi(cubes_fid_c, tbl_fid_c, ma0_e, 2.10, rsh, l_RMI_pc, lc4, alpha_b=0.75)
+        pE, _ = _eval_band_pi(cubes_fid_c, tbl_fid_c, ma0_e, 2.10, rsh, l_RMI_pc, lcE, alpha_b=0.75)
+        print(f"    {cfg['snr']:14s}: E=4.0 keV -> {p4*100:+6.2f}% | E={E_band:.1f} keV -> {pE*100:+6.2f}% (diff={(pE-p4)*100:+.2f}%)")
+        band_E_check.append({
+            "snr": cfg["snr"], "E_band_keV": E_band, "l_cool_4keV_pc": lc4, "l_cool_Eband_pc": lcE,
+            "Pi_r_4keV": p4, "Pi_r_Eband": pE, "diff_Pi_r": pE - p4
+        })
+
+    # 2D (chi_inf, l_RMI) global feasibility check at fiducial R_in = 0.85 (4x4 = 16 pairs)
+    grid2d_rows = []
+    any_box_ok = False
+    any_mid_sign_ok = False
+    print("  2D (chi_inf, l_RMI) global feasibility check at R_in = 0.85:")
+    for chi_v in [1.5, 2.1, 2.8, 3.5]:
+        for lrmi_v in [0.10, 0.15, 0.20, 0.30]:
+            box_ok = True
+            mid_sign_ok = True
+            rem_res = {}
+            for cfg in scan_cfgs:
+                us = cfg["u_fid"]; u_lo, u_hi = cfg["u_range"]
+                B_lo, B_hi = cfg["B_range"]; e_lo, e_hi = cfg["eta_range"]
+                rsh = cfg["R_sh_pc"]; dB_a = cfg["dB_B0"]; ma0_e = cfg["MA0_eff"]
+                tbl_fid_c = get_tbl(us); cubes_fid_c = get_cubes(us, dB_a, ma0_e)
+                _, _, lc_mid = parizot_lcool_pc(0.5 * (u_lo + u_hi), 0.5 * (B_lo + B_hi), E_keV=E_gamma_keV, eta_B=float(np.sqrt(e_lo * e_hi)))
+                pm, _ = _eval_band_pi(cubes_fid_c, tbl_fid_c, ma0_e, chi_v, rsh, lrmi_v, lc_mid, alpha_b=0.75, N_los=200)
+                if cfg["obs_orient"] == "Radial":
+                    _, _, lc_w = parizot_lcool_pc(u_lo, B_hi, E_keV=E_gamma_keV, eta_B=e_lo)
+                    pw, _ = _eval_band_pi(get_cubes(u_lo, dB_a, ma0_e), get_tbl(u_lo), ma0_e, chi_v, rsh, lrmi_v, lc_w, alpha_b=0.75, N_los=200)
+                    if pw <= 0.0: box_ok = False
+                    if pm <= 0.0: mid_sign_ok = False
+                else:
+                    _, _, lc_w = parizot_lcool_pc(u_hi, B_lo, E_keV=E_gamma_keV, eta_B=e_hi)
+                    pw, _ = _eval_band_pi(get_cubes(u_hi, dB_a, ma0_e), get_tbl(u_hi), ma0_e, chi_v, rsh, lrmi_v, lc_w, alpha_b=0.75, N_los=200)
+                    if pw >= 0.0: box_ok = False
+                    if pm >= 0.0: mid_sign_ok = False
+                rem_res[cfg["snr"]] = {"Pi_r_mid": pm, "Pi_r_worst_T1": pw}
+            if box_ok: any_box_ok = True
+            if mid_sign_ok: any_mid_sign_ok = True
+            grid2d_rows.append({"chi_inf": chi_v, "l_RMI_pc": lrmi_v, "box_ok": box_ok, "mid_sign_ok": mid_sign_ok, "remnants": rem_res})
+    print(f"    2D grid (16 pairs, R_in=0.85): any_box_ok={any_box_ok}, any_mid_sign_ok={any_mid_sign_ok}")
+
+    # Physical M_A comparison implied by Table 1's (v_shock, n_0, B_low) vs hand-chosen MA0_eff
+    va_coeff = 2.1812  # km/s for B = 1 uG, n_p = 1 cm^-3
+    n0_mid_map = {"Cas A": 0.99, "Tycho": 0.15, "SN 1006 (NE)": 0.065, "RX J1713 (W)": 0.05, "Vela Jr (NW)": 0.01}
+    ma_implied = []
+    for cfg in scan_cfgs:
+        n0_m = n0_mid_map[cfg["snr"]]
+        B_m = 0.5 * (cfg["B_range"][0] + cfg["B_range"][1])
+        B1_rms = B_m / np.sqrt(11.0)
+        ma_ism3 = cfg["u_fid"] / (va_coeff * 3.0 / np.sqrt(n0_m))
+        ma_amp_rms = cfg["u_fid"] / (va_coeff * B1_rms / np.sqrt(n0_m))
+        ma_implied.append({
+            "snr": cfg["snr"], "n0_mid_cm3": n0_m, "B_low_mid_uG": B_m,
+            "chosen_MA0_eff": cfg["MA0_eff"], "ISM_3uG_MA0": float(ma_ism3),
+            "precursor_B1_rms_uG": float(B1_rms), "precursor_MA_rms": float(ma_amp_rms)
+        })
+
+    out["ixpe_table1_sensitivity_checks"] = {
+        "single_param_flips": single_flips,
+        "shared_l_RMI_scan": l_rmi_scan,
+        "uniform_dB2_MA40_check": uniform_check,
+        "shell_thickness_R_in_check": r_in_check,
+        "ixpe_band_energy_check": band_E_check,
+        "global_2d_feasibility_R_in_0p85": {
+            "any_box_ok": any_box_ok, "any_mid_sign_ok": any_mid_sign_ok, "grid": grid2d_rows
+        },
+        "table1_implied_MA_comparison": ma_implied,
+    }
+
+    out_path = os.path.join(SCRIPT_DIR, "stage3_synchrotron_reconciliation.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nStage 3 completed in {time.time()-t0:.1f}s -> submission/PC-001315/stage3_synchrotron_reconciliation.json")
+    print(f"\nStage 3 completed in {time.time()-t0:.1f}s -> {out_path}")
 
 
 if __name__ == "__main__":

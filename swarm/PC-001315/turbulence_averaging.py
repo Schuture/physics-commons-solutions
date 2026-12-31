@@ -24,10 +24,12 @@ Macroscopic SSDA Electron Injection Fraction <eta_inj>
 """
 
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "3")
-os.environ.setdefault("NUMBA_NUM_THREADS", "3")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("NUMBA_NUM_THREADS", "2")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 import json
 import time
@@ -646,14 +648,17 @@ def run_stage2():
         })
     out["parameter_sensitivity"] = sens_rows
 
+    cache_dir = os.environ.get("TMPDIR", os.path.join(SCRIPT_DIR, ".cache"))
+    os.makedirs(cache_dir, exist_ok=True)
     np.savez(
-        ".tmp/PC-001315/ssda_lookup_fid4500.npz",
+        os.path.join(cache_dir, "ssda_lookup_fid4500.npz"),
         logMA_grid=tbl_fid["logMA_grid"], mu_grid=tbl_fid["mu_grid"],
         P_surv=tbl_fid["P_surv"], eta_rel=tbl_fid["eta_rel"], eta_dsa=tbl_fid["eta_dsa"]
     )
-    with open("submission/PC-001315/stage2_turbulence_averaging.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "stage2_turbulence_averaging.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nStage 2 completed in {time.time()-t0:.1f}s -> submission/PC-001315/stage2_turbulence_averaging.json")
+    print(f"\nStage 2 completed in {time.time()-t0:.1f}s -> {out_path}")
 
 
 if __name__ == "__main__":

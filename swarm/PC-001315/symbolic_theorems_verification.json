@@ -24,5 +24,11 @@
     "chi_crit_mixed_formula": "a/sqrt(a**2 + 3)",
     "chi_crit_mixed_a2": 0.7559289460184545,
     "Lambda_r_iso_r4": 2.5198420997897464
+  },
+  "fosd_shared_stretching_certificate": {
+    "dlog_p3d_dz_decomp": "-(1/R)*(1/w + 1/(2*(w-Rin)) + 1/(2*(w+Rin))) - 1/lc, w = 1 - z/R",
+    "symbolic_residual": "0",
+    "d2_log_p3d_dz_dlc": "lc**(-2)",
+    "conclusion": "Monotone likelihood ratio in both R_sh and l_cool implies first-order stochastic dominance: any shared non-decreasing stretching profile chi(z) yields strictly larger emission-weighted radial anisotropy in the max-l_cool Table 1 corners of Vela Jr (R_sh=12 pc, l_cool=0.292 pc) and RX J1713 (9 pc, 0.722 pc) than in the min-l_cool corners of Cas A (2.5 pc, 0.237 pc) and Tycho (3.0 pc, 0.247 pc) for every R_in in [0, 1)."
   }
 }

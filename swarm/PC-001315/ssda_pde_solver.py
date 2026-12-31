@@ -21,10 +21,12 @@ Discretization:
 """
 
 import os
-os.environ.setdefault("OMP_NUM_THREADS", "3")
-os.environ.setdefault("NUMBA_NUM_THREADS", "3")
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("NUMBA_NUM_THREADS", "2")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 import json
 import numpy as np
@@ -760,9 +762,10 @@ def run_verification_and_convergence():
               f"r(75deg)={rh_rows[-2]['r']:.4f}, r(89deg)={rh_rows[-1]['r']:.4f}")
     results["rh_check"] = rh_rows
 
-    with open("submission/PC-001315/stage1_pde_verification.json", "w") as f:
+    out_path = os.path.join(SCRIPT_DIR, "stage1_pde_verification.json")
+    with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
-    print("\nSaved Stage 1 verification to submission/PC-001315/stage1_pde_verification.json")
+    print(f"\nSaved Stage 1 verification to {out_path}")
 
 
 if __name__ == "__main__":
