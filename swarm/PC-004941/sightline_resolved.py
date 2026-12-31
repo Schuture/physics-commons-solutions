@@ -11,11 +11,23 @@ for monochromatic PBHs across M_PBH in [1e-10, 100] M_sun, with:
   - Continuous two-body evaporation headline (spitzer_linear: S_ev = max(0, 1 - t0/t_ev),
     cross-checked against exponential exp(-t0/t_ev) and isolated constant-energy
     (1 - 3.5 t0/t_ev)^(2/7), with unphysical step evaporation retained only for comparison);
-  - Existing dynamical bounds on massive compact objects applied in the headline:
-    Eridanus II UFD star-cluster heating (Brandt 2016, arXiv:1605.03665, R_cl < 13 pc)
-    and Galactic halo wide binaries (Monroy-Rodriguez & Allen 2014, arXiv:1406.5169,
-    R_cl < 0.3 pc), plus sensitivities to 30 pc UFD cutoff and single-galaxy incredulity
-    turnover above 1.16e4 M_sun;
+  - Existing dynamical bounds on massive compact objects applied in the headline
+    without any unsupported high-mass flat extrapolation:
+      * Single-galaxy Eridanus II / fiducial compact UFD high-mass branch (`A_EriII_eq77`):
+        Brandt (2016, arXiv:1605.03665) Fig. 3 right-most curve (`UFdwarfs.txt`, single
+        fiducial compact UFD: r_h=30 pc, rho=1 M_sun/pc^3, sigma=10 km/s, 10 Gyr) up to
+        1e4 M_sun, joined above 1e4 M_sun to the published single-galaxy Eridanus II
+        incredulity branch f < M / 1e6 M_sun (Carr, Kohri, Sendouda & Yokoyama 2021,
+        arXiv:2002.12778 Eq. 77), plus literal Eq. (77) across all masses (`A_EriII_eq77_full`);
+      * First-principles Segue 1 direct + tidal heating ODE bound (`A_GR24_nomig` and
+        `A_GR24_mig`): Graham & Ramani (2024, arXiv:2311.07654, PRD 110, 075011, Eqs. 14-39)
+        requiring >=3 passages (b_samp) and >=3 clusters in M_UFD=1e9 M_sun (with halo-mass
+        sensitivities M_UFD in {1e7, 1e8} M_sun and UFD host-tidal clump-survival density
+        threshold rho_bar >= 25 M_sun/pc^3 from Graham & Ramani Part II, arXiv:2404.01378);
+      * Galactic halo wide binaries (Monroy-Rodriguez & Allen 2014, arXiv:1406.5169,
+        R_cl < 0.3 pc) and globular cluster tidal disruption (Moore 1993; Carr et al. 2021,
+        arXiv:2002.12778 Eq. 76, R_cl < 10 pc);
+  - Explicit encounter-counting and Poisson halo-occupancy audit (`ufd_encounter_audit.json`);
   - Explicit CMB accretion comparison columns applying published Planck CMB accretion
     bounds (Agius et al. 2024 arXiv:2403.18895 Park-Ricotti+DM halo; Serpico et al. 2020
     arXiv:2002.10771 spherical+DM halo; Ali-Haimoud & Kamionkowski 2017 arXiv:1612.05644
@@ -38,6 +50,7 @@ import math
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -88,7 +101,7 @@ from solve_pc004941 import (
 def bartolo20_isocurv_bias(fNL: float, nu_g: float, zeta_c: float = 0.59) -> float:
     """
     Exact nonlinear local-NG PBH bias b = d ln(beta) / d zeta_L on CMB scales
-    from Bartolo et al. (2020, arXiv:1909.12619, Eq. 569) / Young & Byrnes (2015,
+    from Bartolo et al. (2020, arXiv:1909.12619, Eq. 4.4) / Young & Byrnes (2015,
     arXiv:1503.01505) in the small-variance (sigma_s << zeta_c) limit for
     zeta = zeta_g + (3/5) f_NL zeta_g^2. Reduces to b = (6/5) f_NL nu_g^2 for
     small |f_NL| and grows monotonically as sqrt(f_NL) nu_g^2 for large f_NL > 0.
@@ -425,12 +438,13 @@ def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine
     logM_hi = math.log10(cfg.lya_fM_max / max(1e-4, 1e-10))
     logM_hi = min(max(logM_hi, logM_lo + 0.5), 11.0)
     M_g = 10.0**np.arange(logM_lo, logM_hi + 0.5 * dlogM, dlogM)
-    # Key cluster mass knots (Ly-alpha, OGLE-20yr == Eri II / CMB intersections, Eri II upper edge)
+    # Key cluster mass knots (Ly-alpha, OGLE-20yr == UFD / CMB intersections, 1e4-2e5 M_sun high-mass UFD ridge)
     extra_M = [cfg.lya_fM_max / f for f in (0.421, 0.263, 0.262, 0.10, 0.05, 0.02, 0.01)
                if 3.0 * M_pbh <= cfg.lya_fM_max / f <= 1e11]
     extra_M += [m for m in (10.0, 15.0, 20.0, 24.71, 27.0, 30.0, 35.13, 40.0, 100.0, 300.0,
                             318.20, 340.0, 486.11, 1000.0, 2200.0, 3000.0, 3266.65, 5400.0,
-                            10000.0, 11556.0, 14000.0, 50000.0, 1e5)
+                            10000.0, 11556.0, 15000.0, 20000.0, 25000.0, 30000.0, 35000.0,
+                            40000.0, 43000.0, 50000.0, 60000.0, 75000.0, 86000.0, 1e5, 1.2e5, 1.5e5)
                 if 3.0 * M_pbh <= m <= 10.0**logM_hi]
     M_g = np.unique(np.concatenate([M_g, np.array(extra_M)]))
 
@@ -462,10 +476,14 @@ def build_grid_with_ridges(M_pbh: float, cfg: ModelConfig, dyn: DisruptionEngine
         M_list.append(M_g)
         R_list.append(r_ev * mult)
 
-    # Dynamical cutoff ridges (Eri II / UFD edge) and CMB Bondi-radius ridge
+    # Dynamical cutoff ridges (UFD radius & tidal-survival density edge) and CMB Bondi-radius ridge
     if cfg.include_external_astro:
         M_list.append(M_g)
         R_list.append(np.full_like(M_g, cfg.ufd_rcut_pc * 1.001))
+        if cfg.ufd_rho_min > 0.0:
+            r_rho = (3.0 * M_g / (4.0 * math.pi * cfg.ufd_rho_min))**(1.0 / 3.0)
+            M_list.append(M_g)
+            R_list.append(r_rho * 1.002)
     if cfg.cmb_accretion_mode != "none":
         r_bondi = G_PC * M_g / (cfg.cmb_bondi_veff_kms**2)
         M_list.append(M_g)
@@ -533,13 +551,17 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
     # Dynamical limits on massive compact objects at z=0: constrain f_PBH * f_cl * S_tot <= f_ext
     f_ext = np.ones(len(M_v))
     if cfg.include_external_astro:
-        ufd_m = R_v < cfg.ufd_rcut_pc
+        rho_surv = 3.0 * M_lens / (4.0 * np.pi * np.maximum(R_v, 1e-30)**3)
+        ufd_m = (R_v < cfg.ufd_rcut_pc) & (rho_surv >= cfg.ufd_rho_min)
         wb_m = R_v < cfg.wb_rcut_pc
-        f_ext[ufd_m] = np.minimum(
-            f_ext[ufd_m],
-            curves.f_ufd(M_lens[ufd_m], extend_high=True, poisson_turn=cfg.ufd_poisson_turn),
-        )
-        f_ext[wb_m] = np.minimum(f_ext[wb_m], curves.f_wb(M_lens[wb_m]))
+        if np.any(ufd_m):
+            f_ext[ufd_m] = np.minimum(f_ext[ufd_m], curves.f_ufd(M_lens[ufd_m], mode=cfg.ufd_mode))
+        if np.any(wb_m):
+            f_ext[wb_m] = np.minimum(f_ext[wb_m], curves.f_wb(M_lens[wb_m]))
+        if cfg.include_gc_eq76:
+            gc_m = R_v < 10.0
+            if np.any(gc_m):
+                f_ext[gc_m] = np.minimum(f_ext[gc_m], curves.f_gc(M_lens[gc_m]))
 
     # CMB accretion limit at z~600: applies to formation mass M_v and z~600 clustered
     # fraction f_PBH * f_cl <= f_cmb(M_v) whenever R_cl < R_Bondi(M_v, z=600)
@@ -689,7 +711,9 @@ def optimize_branch_a_sr(M_pbh: float, cfg: ModelConfig, curves: ConstraintCurve
 def eval_branch_b_sr(M_pbh: float, curves: ConstraintCurves, dyn: DisruptionEngine,
                      sl: SightlineLensing, mu_max: float = 4.7e-5, y_max: float = 1.5e-5,
                      mode: str = "nonpert_tail", enforce_planck_isocurv: bool = True,
-                     include_external_astro: bool = True, cmb_accretion_mode: str = "none",
+                     include_external_astro: bool = True, ufd_mode: str = "brandt_eq77",
+                     ufd_rcut_pc: float = 13.0, ufd_rho_min: float = 0.0,
+                     include_gc_eq76: bool = True, cmb_accretion_mode: str = "none",
                      cmb_bondi_veff_kms: float = 4.4, lya_fM_max: float = 860.0,
                      nu_max: float = 7.0, allow_partial_fcl: bool = True,
                      fNL_cap: float = float("inf")) -> Dict:
@@ -815,10 +839,17 @@ def eval_branch_b_sr(M_pbh: float, curves: ConstraintCurves, dyn: DisruptionEngi
         # External astro upper bound on f_cl (at z=0: f_try * f_cl * S_tot <= f_ext)
         f_ext = np.ones(len(mc_a))
         if include_external_astro:
-            u = rc_a < 13.0
+            rho_s = 3.0 * Ml / (4.0 * np.pi * np.maximum(rc_a, 1e-30)**3)
+            u = (rc_a < ufd_rcut_pc) & (rho_s >= ufd_rho_min)
             w = rc_a < 0.3
-            f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(Ml[u], extend_high=True))
-            f_ext[w] = np.minimum(f_ext[w], curves.f_wb(Ml[w]))
+            if np.any(u):
+                f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(Ml[u], mode=ufd_mode))
+            if np.any(w):
+                f_ext[w] = np.minimum(f_ext[w], curves.f_wb(Ml[w]))
+            if include_gc_eq76:
+                g = rc_a < 10.0
+                if np.any(g):
+                    f_ext[g] = np.minimum(f_ext[g], curves.f_gc(Ml[g]))
             fcl_hi = np.minimum(fcl_hi, np.where(f_ext < 1.0, f_ext / np.maximum(f_try * S_tot, 1e-30), 1.0))
         # CMB accretion upper bound on f_cl (at z~600: f_try * f_cl <= f_cmb(M_cl))
         if cmb_accretion_mode != "none":
@@ -974,8 +1005,56 @@ def gw_and_bondi(M_cl: float, R_cl_pc: float, M_pbh: float) -> dict:
     }
 
 
+def _run_branch_b_worker(masses_B: List[float]) -> Tuple[List[str], Dict[str, Dict[str, Dict]]]:
+    """Worker running Section 5 (exact paired sightline-resolved Branch B) concurrently."""
+    curves = ConstraintCurves(DATA_DIR)
+    wide = WideClusterLensing(curves)
+    sl_rate = SightlineLensing(wide, weight_mode="rate")
+    dyn_lin = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear"))
+    dyn_step = DisruptionEngine(curves, ModelConfig(evap_mode="step"))
+    # Pre-warm GR24_nomig table once
+    curves.f_ufd(np.array([1e4]), mode="gr24_nomig")
+
+    b_cfgs = [
+        # Scale-independent local NG (exact Planck 2018 isocurvature -0.0327 < b*f_PBH < 0.0308)
+        ("B_twoscale_lin_FIRAS",         dyn_lin,  dict(mu_max=4.7e-5, mode="twoscale_linear", enforce_planck_isocurv=True,  include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_nonpert_FIRAS_isocurv",      dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_nonpert_isocurv_step_noext", dyn_step, dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=False, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+        # Scale-dependent f_NL(k_CMB)=0 (vanishing on CMB scales; continuous evap + validated UFD bracket, nu_l <= 7.0)
+        ("B_scaledep_FIRAS_eq77",        dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_FIRAS_gr24",        dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  ufd_mode="gr24_nomig",  ufd_rcut_pc=24.73, ufd_rho_min=25.0, cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_FIRAS_CMB_Agius24", dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="agius24", nu_max=7.0)),
+        ("B_scaledep_PIXIE_eq77",        dyn_lin,  dict(mu_max=3.0e-8, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+        ("B_scaledep_Voyage_eq77",       dyn_lin,  dict(mu_max=1.9e-9, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  ufd_mode="brandt_eq77", ufd_rcut_pc=13.0,  ufd_rho_min=0.0,  cmb_accretion_mode="none",    nu_max=7.0)),
+    ]
+    res_B: Dict[str, Dict[str, Dict]] = {}
+    for bname, dyn_b, kw in b_cfgs:
+        t1 = time.time()
+        res_B[bname] = {}
+        line = []
+        for m in masses_B:
+            r = eval_branch_b_sr(m, curves, dyn_b, sl_rate, **kw)
+            res_B[bname][f"{m:.2e}"] = r
+            line.append(f"{m:.1e}:{r['W_max']:.2f}")
+        print(f"  [BranchB] {bname:29s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
+    return [b[0] for b in b_cfgs], res_B
+
+
 def main():
+    from ufd_bounds import encounter_and_occupancy_audit
+
     t0 = time.time()
+    masses_A = [
+        1e-10, 3.162278e-10, 1e-9, 3.162278e-9, 1e-8, 3.162278e-8,
+        1e-7, 3.162278e-7, 1e-6, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3,
+        1e-2, 0.25, 1.0, 30.0, 100.0,
+    ]
+    masses_B = [1e-10, 1e-9, 1e-8, 1e-7, 3.162278e-7, 2e-6, 1e-5, 1e-4, 5e-3, 1.0]
+
+    # Launch Branch B on core 2 while Branch A + sensitivities + convergence run on core 1
+    pool = ProcessPoolExecutor(max_workers=1)
+    fut_B = pool.submit(_run_branch_b_worker, masses_B)
+
     curves = ConstraintCurves(DATA_DIR)
     wide = WideClusterLensing(curves)
     sl_rate = SightlineLensing(wide, weight_mode="rate")
@@ -989,32 +1068,38 @@ def main():
     dyn_dl14 = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear", evap_prefactor="dl14"))
     dyn_asm  = DisruptionEngine(curves, ModelConfig(evap_mode="spitzer_linear", coll_mode="assembly_calibrated"))
 
-    masses_A = [1e-10, 3.162278e-10, 1e-9, 3.162278e-9, 1e-8, 1e-7, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3, 1e-2, 0.25, 1.0, 30.0, 100.0]
-    masses_B = [1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-4, 5e-3, 1.0]
+    # Common base configs for the two ends of the validated high-mass UFD dynamical bracket
+    cfg_eq77 = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True,
+                           ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, include_gc_eq76=True)
+    cfg_gr24 = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True,
+                           ufd_mode="gr24_nomig", ufd_rcut_pc=24.73, ufd_rho_min=25.0, include_gc_eq76=True)
+    cfg_cmb  = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True,
+                           ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, include_gc_eq76=True,
+                           cmb_accretion_mode="agius24", cmb_bondi_veff_kms=4.4)
 
     variants_A = [
-        # --- Primary revised headline (continuous evap + Eri II + wide binaries, NO CMB accretion) ---
-        ("A_headline",              ModelConfig(evap_mode="spitzer_linear", include_external_astro=True), dyn_lin, False),
-        ("A_headline_exp",          ModelConfig(evap_mode="exp",            include_external_astro=True), dyn_exp, False),
-        ("A_headline_constE",       ModelConfig(evap_mode="spitzer_constE", include_external_astro=True), dyn_cE,  False),
-        ("A_headline_fcl1",         ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, allow_partial_fcl=False), dyn_lin, False),
-        ("A_headline_murgia60",     ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, lya_fM_max=60.0), dyn_lin, False),
+        # --- Primary validated dynamical UFD bracket (continuous evap + UFD/WB/GC, NO CMB accretion) ---
+        ("A_EriII_eq77",           cfg_eq77, dyn_lin, False),
+        ("A_EriII_eq77_full",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="eq77_full", ufd_rcut_pc=13.0, ufd_rho_min=0.0), dyn_lin, False),
+        ("A_GR24_nomig",           cfg_gr24, dyn_lin, False),
+        ("A_GR24_mig",             ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_mig",  ufd_rcut_pc=24.73, ufd_rho_min=25.0), dyn_lin, False),
+        ("A_EriII_eq77_exp",       ModelConfig(evap_mode="exp",            include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0), dyn_exp, False),
+        ("A_EriII_eq77_constE",    ModelConfig(evap_mode="spitzer_constE", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0), dyn_cE,  False),
+        ("A_EriII_eq77_murgia60",  ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, lya_fM_max=60.0), dyn_lin, False),
+        ("A_GR24_nomig_murgia60",  ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig",  ufd_rcut_pc=24.73, ufd_rho_min=25.0, lya_fM_max=60.0), dyn_lin, False),
         # --- With single-object Planck CMB accretion applied for R_cl < R_Bondi(M_cl, z=600) ---
-        ("A_CMB_Agius24",           ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24",   cmb_bondi_veff_kms=4.4), dyn_lin, False),
-        ("A_CMB_Serpico20",         ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="serpico20", cmb_bondi_veff_kms=4.4), dyn_lin, False),
-        ("A_CMB_AHK17",             ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="ahk17",     cmb_bondi_veff_kms=4.4), dyn_lin, False),
-        ("A_CMB_Agius24_v9",        ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24",   cmb_bondi_veff_kms=9.1), dyn_lin, False),
-        # --- Structural / physical sub-branches ---
-        ("A_wide_ALL",              ModelConfig(evap_mode="spitzer_linear", include_external_astro=True), dyn_lin, True),
-        ("A_RD_collapse",           ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, rd_collapse_only=True), dyn_lin, False),
-        # --- Comparison columns (legacy / unconstrained variants) ---
-        ("A_core_collapse_ext",     ModelConfig(evap_mode="core_collapse",  include_external_astro=True), dyn_cc,   False),
-        ("A_step_ext",              ModelConfig(evap_mode="step",           include_external_astro=True), dyn_step, False),
-        ("A_lin_noext",             ModelConfig(evap_mode="spitzer_linear", include_external_astro=False), dyn_lin, False),
-        ("A_step_noext",            ModelConfig(evap_mode="step",           include_external_astro=False), dyn_step, False),
+        ("A_CMB_Agius24",          cfg_cmb, dyn_lin, False),
+        ("A_CMB_Serpico20",        ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, cmb_accretion_mode="serpico20", cmb_bondi_veff_kms=4.4), dyn_lin, False),
+        ("A_CMB_AHK17",            ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, cmb_accretion_mode="ahk17",     cmb_bondi_veff_kms=4.4), dyn_lin, False),
+        ("A_CMB_Agius24_v9",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, cmb_accretion_mode="agius24",   cmb_bondi_veff_kms=9.1), dyn_lin, False),
+        # --- Structural / physical sub-branches & unconstrained reference ---
+        ("A_wide_ALL",             cfg_eq77, dyn_lin, True),
+        ("A_RD_collapse",          ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, rd_collapse_only=True), dyn_lin, False),
+        ("A_lin_noext",            ModelConfig(evap_mode="spitzer_linear", include_external_astro=False), dyn_lin, False),
+        ("A_step_noext",           ModelConfig(evap_mode="step",           include_external_astro=False), dyn_step, False),
     ]
 
-    print("=== 1. Sightline-resolved Branch A (revised headline + CMB + comparisons) ===", flush=True)
+    print("=== 1. Sightline-resolved Branch A (validated UFD bracket + CMB + comparisons) ===", flush=True)
     res_A: Dict[str, Dict[str, Dict]] = {}
     for vname, cfg, dyn, swa in variants_A:
         t1 = time.time()
@@ -1023,30 +1108,40 @@ def main():
         for m in masses_A:
             r = optimize_branch_a_sr(m, cfg, curves, dyn, sl_rate, dlogM=0.10, dlogR=0.15, strict_wide_all=swa)
             res_A[vname][f"{m:.2e}"] = r
-            if m in (1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-4, 5e-3, 1.0):
-                line.append(f"{m:.0e}:{r['W_max']:.2f}")
-        print(f"  {vname:20s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
+            if m in (1e-10, 1e-9, 1e-7, 3.162278e-7, 2e-6, 1e-5, 1e-4, 5e-3, 1.0):
+                line.append(f"{m:.1e}:{r['W_max']:.2f}")
+        print(f"  {vname:22s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
 
-    print("\n=== 2. Tau-weighted vs rate-weighted check (A_headline & A_CMB_Agius24) ===", flush=True)
-    res_tau = {"A_headline_tau": {}, "A_CMB_Agius24_tau": {}}
-    cfg_hl = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True)
-    cfg_cmb = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24", cmb_bondi_veff_kms=4.4)
+    print("\n=== 2. Tau-weighted vs rate-weighted check (A_EriII_eq77, A_GR24_nomig & A_CMB_Agius24) ===", flush=True)
+    res_tau = {"A_EriII_eq77_tau": {}, "A_GR24_nomig_tau": {}, "A_CMB_Agius24_tau": {}}
     for m in masses_B:
-        r1 = optimize_branch_a_sr(m, cfg_hl, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
-        r2 = optimize_branch_a_sr(m, cfg_cmb, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
-        res_tau["A_headline_tau"][f"{m:.2e}"] = r1
-        res_tau["A_CMB_Agius24_tau"][f"{m:.2e}"] = r2
-        print(f"  M={m:.0e}: hl rate={res_A['A_headline'][f'{m:.2e}']['W_max']:.2f} vs tau={r1['W_max']:.2f} | "
-              f"CMB rate={res_A['A_CMB_Agius24'][f'{m:.2e}']['W_max']:.2f} vs tau={r2['W_max']:.2f}", flush=True)
+        r1 = optimize_branch_a_sr(m, cfg_eq77, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
+        r2 = optimize_branch_a_sr(m, cfg_gr24, curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
+        r3 = optimize_branch_a_sr(m, cfg_cmb,  curves, dyn_lin, sl_tau, dlogM=0.10, dlogR=0.15)
+        res_tau["A_EriII_eq77_tau"][f"{m:.2e}"] = r1
+        res_tau["A_GR24_nomig_tau"][f"{m:.2e}"] = r2
+        res_tau["A_CMB_Agius24_tau"][f"{m:.2e}"] = r3
+        print(f"  M={m:.1e}: eq77 {res_A['A_EriII_eq77'][f'{m:.2e}']['W_max']:.2f}/{r1['W_max']:.2f} | "
+              f"gr24 {res_A['A_GR24_nomig'][f'{m:.2e}']['W_max']:.2f}/{r2['W_max']:.2f} | "
+              f"CMB {res_A['A_CMB_Agius24'][f'{m:.2e}']['W_max']:.2f}/{r3['W_max']:.2f}", flush=True)
 
-    print("\n=== 3. Dynamical & evaporation sensitivity checks on A_headline ===", flush=True)
+    print("\n=== 3. Dynamical, halo-mass & evaporation sensitivity checks ===", flush=True)
     sens_A_cfgs = [
-        ("ufd_rcut_30pc",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_rcut_pc=30.0), dyn_lin),
-        ("wb_rcut_10pc",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, wb_rcut_pc=10.0),  dyn_lin),
-        ("ufd_poisson_turn",   ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_poisson_turn=True), dyn_lin),
-        ("evap_dl14",          ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, evap_prefactor="dl14"), dyn_dl14),
-        ("coll_assembly",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, coll_mode="assembly_calibrated"), dyn_asm),
-        ("ogle20_strict",      ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ogle20_mode="strict"), dyn_lin),
+        ("GR24_nomig_1e8",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig_1e8", ufd_rcut_pc=24.73, ufd_rho_min=25.0), dyn_lin),
+        ("GR24_nomig_1e7",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig_1e7", ufd_rcut_pc=24.73, ufd_rho_min=25.0), dyn_lin),
+        ("GR24_nomig_no_rhocut", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig",     ufd_rcut_pc=24.73, ufd_rho_min=0.0),  dyn_lin),
+        ("GR24_nomig_CMB_Ag24",  ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig",     ufd_rcut_pc=24.73, ufd_rho_min=25.0, cmb_accretion_mode="agius24", cmb_bondi_veff_kms=4.4), dyn_lin),
+        ("GR24_nomig_exp",       ModelConfig(evap_mode="exp",            include_external_astro=True, ufd_mode="gr24_nomig",     ufd_rcut_pc=24.73, ufd_rho_min=25.0), dyn_exp),
+        ("GR24_nomig_constE",    ModelConfig(evap_mode="spitzer_constE", include_external_astro=True, ufd_mode="gr24_nomig",     ufd_rcut_pc=24.73, ufd_rho_min=25.0), dyn_cE),
+        ("eq77_fcl1",            ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, allow_partial_fcl=False), dyn_lin),
+        ("eq77_ufd_rcut_30pc",   ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=30.0,  ufd_rho_min=0.0), dyn_lin),
+        ("eq77_wb_rcut_10pc",    ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, wb_rcut_pc=10.0), dyn_lin),
+        ("eq77_no_gc",           ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, include_gc_eq76=False), dyn_lin),
+        ("eq77_evap_dl14",       ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, evap_prefactor="dl14"), dyn_dl14),
+        ("eq77_core_collapse",   ModelConfig(evap_mode="core_collapse",  include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0), dyn_cc),
+        ("eq77_coll_assembly",   ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, coll_mode="assembly_calibrated"), dyn_asm),
+        ("eq77_ogle20_strict",   ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0, ogle20_mode="strict"), dyn_lin),
+        ("eq77_step",            ModelConfig(evap_mode="step",           include_external_astro=True, ufd_mode="brandt_eq77",    ufd_rcut_pc=13.0,  ufd_rho_min=0.0), dyn_step),
     ]
     res_sens: Dict[str, Dict[str, float]] = {}
     for sname, scfg, sdyn in sens_A_cfgs:
@@ -1055,14 +1150,15 @@ def main():
         for m in masses_B:
             r = optimize_branch_a_sr(m, scfg, curves, sdyn, sl_rate, dlogM=0.10, dlogR=0.15)
             res_sens[sname][f"{m:.2e}"] = round(r["W_max"], 4)
-            line.append(f"{m:.0e}:{r['W_max']:.2f}")
-        print(f"  {sname:20s} " + " ".join(line), flush=True)
+            line.append(f"{m:.1e}:{r['W_max']:.2f}")
+        print(f"  {sname:22s} " + " ".join(line), flush=True)
 
-    print("\n=== 4. 3-level grid convergence check (A_headline & A_CMB_Agius24) ===", flush=True)
+    print("\n=== 4. 3-level grid convergence check (A_EriII_eq77, A_GR24_nomig & A_CMB_Agius24) ===", flush=True)
     conv = {}
     for label, c_conv, m_list in [
-        ("A_headline", cfg_hl, (1e-10, 1e-9, 1e-7, 2e-6, 1e-4)),
-        ("A_CMB_Agius24", cfg_cmb, (1e-9, 2e-6)),
+        ("A_EriII_eq77",  cfg_eq77, (1e-10, 1e-9, 1e-7, 3.162278e-7, 2e-6, 1e-4)),
+        ("A_GR24_nomig",  cfg_gr24, (1e-9, 1e-7, 3.162278e-7, 2e-6, 1e-4)),
+        ("A_CMB_Agius24", cfg_cmb,  (1e-9, 2e-6)),
     ]:
         conv[label] = {}
         for m in m_list:
@@ -1072,36 +1168,16 @@ def main():
                 levels.append({"dlogM": dm, "dlogR": dr, "W_max": r["W_max"], "M_cl": r["M_cl_opt"], "R_cl_pc": r["R_cl_opt_pc"]})
             rel = abs(levels[-1]["W_max"] - levels[-2]["W_max"]) / max(levels[-2]["W_max"], 1e-12)
             conv[label][f"{m:.2e}"] = {"levels": levels, "rel_change_finest": rel}
-            print(f"  {label:14s} M={m:.0e}: {[round(l['W_max'], 3) for l in levels]} (finest diff {rel*100:.3f}%)", flush=True)
+            print(f"  {label:14s} M={m:.1e}: {[round(l['W_max'], 3) for l in levels]} (finest diff {rel*100:.3f}%)", flush=True)
 
-    print("\n=== 5. Sightline-resolved exact paired Branch B (Planck 2018 isocurv + scale-dep) ===", flush=True)
-    b_cfgs = [
-        # Scale-independent local NG (exact Planck 2018 isocurvature -0.0327 < b*f_PBH < 0.0308)
-        ("B_twoscale_lin_FIRAS",         dyn_lin,  dict(mu_max=4.7e-5, mode="twoscale_linear", enforce_planck_isocurv=True,  include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
-        ("B_nonpert_FIRAS_isocurv",      dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
-        ("B_nonpert_isocurv_step_noext", dyn_step, dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=True,  include_external_astro=False, cmb_accretion_mode="none",    nu_max=7.0)),
-        # Scale-dependent f_NL(k_CMB)=0 (vanishing on CMB scales; continuous evap + ext_astro, nu_l <= 7.0)
-        ("B_scaledep_FIRAS_hl",          dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
-        ("B_scaledep_FIRAS_CMB_Agius24", dyn_lin,  dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="agius24", nu_max=7.0)),
-        ("B_scaledep_PIXIE_hl",          dyn_lin,  dict(mu_max=3.0e-8, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
-        ("B_scaledep_Voyage_hl",         dyn_lin,  dict(mu_max=1.9e-9, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=True,  cmb_accretion_mode="none",    nu_max=7.0)),
-        ("B_scaledep_FIRAS_step_noext",  dyn_step, dict(mu_max=4.7e-5, mode="nonpert_tail",    enforce_planck_isocurv=False, include_external_astro=False, cmb_accretion_mode="none",    nu_max=4.5)),
-    ]
-    res_B: Dict[str, Dict[str, Dict]] = {}
-    for bname, dyn_b, kw in b_cfgs:
-        t1 = time.time()
-        res_B[bname] = {}
-        line = []
-        for m in masses_B:
-            r = eval_branch_b_sr(m, curves, dyn_b, sl_rate, **kw)
-            res_B[bname][f"{m:.2e}"] = r
-            line.append(f"{m:.0e}:{r['W_max']:.2f}")
-        print(f"  {bname:29s} " + " ".join(line) + f"  [{time.time()-t1:.1f}s]", flush=True)
+    print("\n=== 5. Collecting concurrent Branch B results ===", flush=True)
+    b_names, res_B = fut_B.result()
+    pool.shutdown(wait=True)
 
-    print("\n=== 6. Exact Peters (1964) GW-capture & z=600 CMB Bondi diagnostics ===", flush=True)
+    print("\n=== 6. Exact Peters (1964) GW-capture, z=600 CMB Bondi & UFD encounter audit ===", flush=True)
     diag = []
-    for label in ("A_headline", "A_CMB_Agius24"):
-        for m in (1e-10, 1e-9, 1e-8, 1e-7, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3, 1.0):
+    for label in ("A_EriII_eq77", "A_GR24_nomig", "A_CMB_Agius24"):
+        for m in (1e-10, 1e-9, 1e-8, 1e-7, 3.162278e-7, 1e-6, 2e-6, 1e-5, 1e-4, 1e-3, 5e-3, 1.0):
             rec = res_A[label][f"{m:.2e}"]
             if rec["M_cl_opt"] is not None:
                 d = gw_and_bondi(rec["M_cl_opt"], rec["R_cl_opt_pc"], m)
@@ -1113,8 +1189,18 @@ def main():
                 d["t_ev_over_t0"] = rec["t_ev_over_t0"]
                 d["binding"] = rec["binding"]
                 diag.append(d)
-                print(f"  {label:14s} M={m:7.1e} W={rec['W_max']:5.2f} Mcl={d['M_cl']:.2e} Rcl={d['R_cl_pc']:.2e} pc | "
-                      f"tev/t0={rec['t_ev_over_t0']:.1f} t_gw/t0={d['t_gw_over_t0']:.1e} R_B/R_cl={d['R_Bondi_cs4p4_over_R_cl']:.1e} bind={rec['binding']}", flush=True)
+                if m in (1e-9, 1e-7, 3.162278e-7, 2e-6, 1e-5, 1e-4):
+                    print(f"  {label:14s} M={m:7.1e} W={rec['W_max']:5.2f} Mcl={d['M_cl']:.2e} Rcl={d['R_cl_pc']:.2e} pc | "
+                          f"tev/t0={rec['t_ev_over_t0']:.1f} t_gw/t0={d['t_gw_over_t0']:.1e} R_B/R_cl={d['R_Bondi_cs4p4_over_R_cl']:.1e} bind={rec['binding']}", flush=True)
+
+    # UFD encounter-counting & halo-occupancy audit at A_EriII_eq77 and A_GR24_nomig compact optima
+    eq77_compact_recs = [res_A["A_EriII_eq77"][f"{m:.2e}"] for m in (1e-10, 1e-9, 1e-8, 3.162278e-8, 1e-7, 3.162278e-7, 1e-6, 2e-6, 1e-5, 1e-4)]
+    gr24_compact_recs = [res_A["A_GR24_nomig"][f"{m:.2e}"] for m in (1e-10, 1e-9, 1e-8, 3.162278e-8, 1e-7, 3.162278e-7, 1e-6, 2e-6, 1e-5, 1e-4)]
+    ufd_audit = {
+        "A_EriII_eq77_optima": encounter_and_occupancy_audit(eq77_compact_recs),
+        "A_GR24_nomig_optima": encounter_and_occupancy_audit(gr24_compact_recs),
+    }
+    (HERE / "ufd_encounter_audit.json").write_text(json.dumps(ufd_audit, indent=2))
 
     # Save full JSON + clean CSV
     out = {
@@ -1127,23 +1213,24 @@ def main():
         "convergence_rate_weighted": conv,
         "branch_B_exact_paired_sr": res_B,
         "gw_and_bondi_diagnostics": diag,
+        "ufd_encounter_audit": ufd_audit,
     }
     (HERE / "sightline_resolved.json").write_text(json.dumps(out, indent=2))
 
     with (HERE / "sightline_resolved.csv").open("w", newline="") as f:
         w = csv.writer(f)
-        cols = ["M_pbh_Msun", "f_smooth_best"] + [v[0] for v in variants_A] + [b[0] for b in b_cfgs]
+        cols = ["M_pbh_Msun", "f_smooth_best"] + [v[0] for v in variants_A] + b_names
         w.writerow(cols)
         for m in masses_A:
             mk = f"{m:.2e}"
-            row = [f"{m:.6e}", f"{res_A['A_headline'][mk]['f_smooth_best']:.6e}"]
+            row = [f"{m:.6e}", f"{res_A['A_EriII_eq77'][mk]['f_smooth_best']:.6e}"]
             for vname, _, _, _ in variants_A:
                 row.append(f"{res_A[vname][mk]['W_max']:.4f}")
-            for bname, _, _ in b_cfgs:
+            for bname in b_names:
                 row.append(f"{res_B[bname][mk]['W_max']:.4f}" if mk in res_B[bname] else "")
             w.writerow(row)
 
-    # Write clean sightline-resolved sensitivity_table.csv around the revised A_headline
+    # Write clean sightline-resolved sensitivity_table.csv
     with (HERE / "sensitivity_table.csv").open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["variant"] + [f"W_{m:.2e}" for m in masses_B])
@@ -1151,10 +1238,10 @@ def main():
             w.writerow([vname] + [f"{res_A[vname][f'{m:.2e}']['W_max']:.4f}" for m in masses_B])
         for sname, _, _ in sens_A_cfgs:
             w.writerow([sname] + [f"{res_sens[sname][f'{m:.2e}']:.4f}" for m in masses_B])
-        for bname, _, _ in b_cfgs:
+        for bname in b_names:
             w.writerow([bname] + [f"{res_B[bname][f'{m:.2e}']['W_max']:.4f}" for m in masses_B])
 
-    print(f"\nDone in {time.time() - t0:.1f}s -> sightline_resolved.{{json,csv}}, sensitivity_table.csv", flush=True)
+    print(f"\nDone in {time.time() - t0:.1f}s -> sightline_resolved.{{json,csv}}, sensitivity_table.csv, ufd_encounter_audit.json", flush=True)
 
 
 if __name__ == "__main__":

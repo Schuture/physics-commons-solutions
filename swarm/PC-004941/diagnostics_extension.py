@@ -55,7 +55,7 @@ from sightline_resolved import (
 
 
 def compute_z600_thermodynamics(sr_ba: Dict) -> Dict:
-    """Exact z=600 collective baryonic-infall thermodynamics for compact A_headline optima."""
+    """Exact z=600 collective baryonic-infall thermodynamics for compact optima (A_EriII_eq77 & A_GR24_nomig)."""
     h, Om, Ob, z_eq, z = 0.674, 0.315, 0.0493, 3400.0, 600.0
     rho_crit0 = 2.7754e11 * h**2 * 1e-18  # M_sun / pc^3
     rho_b = Ob * rho_crit0 * (1.0 + z)**3
@@ -69,33 +69,36 @@ def compute_z600_thermodynamics(sr_ba: Dict) -> Dict:
     t_comp_yr = 2.0 * (3.0 * 9.1093837e-31 * 2.99792458e8 / (4.0 * 6.6524587e-29 * u_cmb)) / 3.15576e7
     cs_kms = 4.4
 
-    rows = {}
-    for m_str in ["1.00e-10", "3.16e-10", "1.00e-09", "3.16e-09", "1.00e-08",
-                  "1.00e-07", "2.00e-06", "1.00e-05", "1.00e-04"]:
-        rec = sr_ba["A_headline"][m_str]
-        M_pbh, M_cl, R_cl = rec["M_pbh"], rec["M_cl_opt"], rec["R_cl_opt_pc"]
-        N_cl = M_cl / M_pbh
-        R_B = G_PC * M_cl / (cs_kms**2)
-        vc = math.sqrt(G_PC * M_cl / R_cl)
-        eps_grav = (vc / C_KMS)**2
-        T_vir_K = 0.6 * 121.16 * vc**2 / 2.0
-        t_dyn_yr = math.sqrt(R_cl**3 / (G_PC * M_cl)) * YR_PER_PC_KMS
-        Mdot_B_lam01 = 4.0 * math.pi * 0.1 * (G_PC * M_cl)**2 * rho_b / (cs_kms**3) / YR_PER_PC_KMS
-        dM_over_M = Mdot_B_lam01 * t_age_yr / M_cl
-        rows[m_str] = {
-            "M_pbh": M_pbh,
-            "M_cl_opt": round(M_cl, 3),
-            "R_cl_opt_pc": R_cl,
-            "N_cl": N_cl,
-            "R_Bondi_over_R_cl": round(R_B / R_cl, 1),
-            "v_c_kms": round(vc, 2),
-            "T_vir_K": T_vir_K,
-            "eps_grav": eps_grav,
-            "t_dyn_yr": round(t_dyn_yr, 3),
-            "dM_gas_lam01_over_M_cl": dM_over_M,
-            "rBi_over_dPBH": N_cl**(-2.0 / 3.0),
-            "single_crossing_capture_frac": 1.0 / N_cl,
-        }
+    out_models = {}
+    for vtag in ("A_EriII_eq77", "A_GR24_nomig"):
+        rows = {}
+        for m_str in ["1.00e-10", "3.16e-10", "1.00e-09", "3.16e-09", "1.00e-08",
+                      "1.00e-07", "3.16e-07", "1.00e-06", "2.00e-06", "1.00e-05", "1.00e-04"]:
+            rec = sr_ba[vtag][m_str]
+            M_pbh, M_cl, R_cl = rec["M_pbh"], rec["M_cl_opt"], rec["R_cl_opt_pc"]
+            N_cl = M_cl / M_pbh
+            R_B = G_PC * M_cl / (cs_kms**2)
+            vc = math.sqrt(G_PC * M_cl / R_cl)
+            eps_grav = (vc / C_KMS)**2
+            T_vir_K = 0.6 * 121.16 * vc**2 / 2.0
+            t_dyn_yr = math.sqrt(R_cl**3 / (G_PC * M_cl)) * YR_PER_PC_KMS
+            Mdot_B_lam01 = 4.0 * math.pi * 0.1 * (G_PC * M_cl)**2 * rho_b / (cs_kms**3) / YR_PER_PC_KMS
+            dM_over_M = Mdot_B_lam01 * t_age_yr / M_cl
+            rows[m_str] = {
+                "M_pbh": M_pbh,
+                "M_cl_opt": round(M_cl, 3),
+                "R_cl_opt_pc": R_cl,
+                "N_cl": N_cl,
+                "R_Bondi_over_R_cl": round(R_B / R_cl, 1),
+                "v_c_kms": round(vc, 2),
+                "T_vir_K": T_vir_K,
+                "eps_grav": eps_grav,
+                "t_dyn_yr": round(t_dyn_yr, 3),
+                "dM_gas_lam01_over_M_cl": dM_over_M,
+                "rBi_over_dPBH": N_cl**(-2.0 / 3.0),
+                "single_crossing_capture_frac": 1.0 / N_cl,
+            }
+        out_models[vtag] = rows
     return {
         "background_z600": {
             "z": z,
@@ -106,7 +109,7 @@ def compute_z600_thermodynamics(sr_ba: Dict) -> Dict:
             "t_age_yr": t_age_yr,
             "t_Comp_ionized_yr": round(t_comp_yr, 2),
         },
-        "A_headline_compact_optima": rows,
+        "compact_optima": out_models,
     }
 
 
@@ -153,10 +156,17 @@ def local_polish_a(M_pbh: float, cfg: ModelConfig, M_center: float, R_center: fl
         rate_cos = np.maximum(rate_cos, np.where(np.isfinite(fv), fc_cos / np.maximum(fv, 1e-30), 0.0))
     f_ext = np.ones(len(M_v))
     if cfg.include_external_astro:
-        u = R_v < cfg.ufd_rcut_pc
+        rho_s = 3.0 * M_lens / (4.0 * np.pi * np.maximum(R_v, 1e-30)**3)
+        u = (R_v < cfg.ufd_rcut_pc) & (rho_s >= cfg.ufd_rho_min)
         w = R_v < cfg.wb_rcut_pc
-        f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(M_lens[u], extend_high=True, poisson_turn=cfg.ufd_poisson_turn))
-        f_ext[w] = np.minimum(f_ext[w], curves.f_wb(M_lens[w]))
+        if np.any(u):
+            f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(M_lens[u], mode=cfg.ufd_mode))
+        if np.any(w):
+            f_ext[w] = np.minimum(f_ext[w], curves.f_wb(M_lens[w]))
+        if cfg.include_gc_eq76:
+            g = R_v < 10.0
+            if np.any(g):
+                f_ext[g] = np.minimum(f_ext[g], curves.f_gc(M_lens[g]))
     f_cmb = np.ones(len(M_v))
     if cfg.cmb_accretion_mode != "none":
         Rb = G_PC * M_v / (cfg.cmb_bondi_veff_kms**2)
@@ -222,8 +232,8 @@ def local_polish_a(M_pbh: float, cfg: ModelConfig, M_center: float, R_center: fl
     return best_f / f_sm_best, best_M, best_R
 
 
-def _run_usr_worker(args: Tuple[str, List[float], List[float]]) -> Dict:
-    cmb_mode, caps, masses = args
+def _run_usr_worker(args: Tuple[str, str, float, float, List[float], List[float]]) -> Dict:
+    cmb_mode, ufd_mode, ufd_rcut, ufd_rhomin, caps, masses = args
     curves = ConstraintCurves(DATA_DIR)
     wide = WideClusterLensing(curves)
     sl = SightlineLensing(wide, weight_mode="rate")
@@ -235,6 +245,7 @@ def _run_usr_worker(args: Tuple[str, List[float], List[float]]) -> Dict:
             r = eval_branch_b_sr(
                 mp, curves, dyn_lin, sl, mu_max=4.7e-5, mode="nonpert_tail",
                 enforce_planck_isocurv=False, include_external_astro=True,
+                ufd_mode=ufd_mode, ufd_rcut_pc=ufd_rcut, ufd_rho_min=ufd_rhomin,
                 cmb_accretion_mode=cmb_mode, fNL_cap=cap,
             )
             row[f"{mp:.2e}"] = round(float(r["W_max"]), 4)
@@ -249,10 +260,12 @@ def main():
 
     print("=== 1. z=600 collective CMB accretion thermodynamics ===", flush=True)
     thermo = compute_z600_thermodynamics(sr_ba)
-    for m_str, d in thermo["A_headline_compact_optima"].items():
-        print(f"  M={m_str}: M_cl={d['M_cl_opt']:8.1f}, R_B/R={d['R_Bondi_over_R_cl']:7.1f}, "
-              f"vc={d['v_c_kms']:5.1f} km/s, T_vir={d['T_vir_K']:.1e} K, eps_g={d['eps_grav']:.2e}, "
-              f"dM(0.1)/M={d['dM_gas_lam01_over_M_cl']:.2e}", flush=True)
+    for vtag in ("A_EriII_eq77", "A_GR24_nomig"):
+        print(f"  -- {vtag} --", flush=True)
+        for m_str, d in thermo["compact_optima"][vtag].items():
+            print(f"    M={m_str}: M_cl={d['M_cl_opt']:8.1f}, R_B/R={d['R_Bondi_over_R_cl']:7.1f}, "
+                  f"vc={d['v_c_kms']:5.1f} km/s, T_vir={d['T_vir_K']:.1e} K, eps_g={d['eps_grav']:.2e}, "
+                  f"dM(0.1)/M={d['dM_gas_lam01_over_M_cl']:.2e}", flush=True)
 
     print("\n=== 2. Local 2D fine-box polish check (dlogM=0.01, dlogR=0.015) ===", flush=True)
     curves = ConstraintCurves(DATA_DIR)
@@ -260,9 +273,11 @@ def main():
     sl = SightlineLensing(wide, weight_mode="rate")
     polish_out = {}
     for tag, cfg, mlist in [
-        ("A_headline", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True),
-         ["1.00e-10", "3.16e-10", "1.00e-09", "1.00e-08", "1.00e-07", "2.00e-06", "1.00e-04"]),
-        ("A_CMB_Agius24", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, cmb_accretion_mode="agius24"),
+        ("A_EriII_eq77", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0),
+         ["1.00e-10", "3.16e-10", "1.00e-09", "1.00e-08", "1.00e-07", "3.16e-07", "1.00e-06", "2.00e-06", "1.00e-05", "1.00e-04"]),
+        ("A_GR24_nomig", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="gr24_nomig", ufd_rcut_pc=24.73, ufd_rho_min=25.0),
+         ["1.00e-09", "1.00e-07", "3.16e-07", "2.00e-06", "1.00e-05", "1.00e-04"]),
+        ("A_CMB_Agius24", ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, ufd_mode="brandt_eq77", ufd_rcut_pc=13.0, ufd_rho_min=0.0, cmb_accretion_mode="agius24"),
          ["1.00e-10", "3.16e-10", "1.00e-09", "1.00e-08", "1.00e-07", "2.00e-06"]),
     ]:
         polish_out[tag] = {}
@@ -280,17 +295,17 @@ def main():
             print(f"  {tag:14s} M={m_str}: grid={rec['W_max']:.4f} -> polish={Wp:.4f} ({dpct:+.2f}%)", flush=True)
 
     print("\n=== 3. Scale-dependent Branch B (f_NL(k_CMB)=0) USR |f_NL| cap sweep ===", flush=True)
-    masses_b = [1e-10, 1e-9, 1e-8, 1e-7, 2.0e-6, 1e-4, 5.0e-3, 1.0]
+    masses_b = [1e-10, 1e-9, 1e-8, 1e-7, 3.162278e-7, 2.0e-6, 1e-5, 1e-4, 5.0e-3, 1.0]
     caps = [2.5, 5.0, 10.0]
     with ProcessPoolExecutor(max_workers=2) as pool:
-        f_none = pool.submit(_run_usr_worker, ("none", caps, masses_b))
-        f_ag24 = pool.submit(_run_usr_worker, ("agius24", caps, masses_b))
-        usr_none = f_none.result()
+        f_eq77 = pool.submit(_run_usr_worker, ("none",    "brandt_eq77", 13.0,  0.0,  caps, masses_b))
+        f_ag24 = pool.submit(_run_usr_worker, ("agius24", "brandt_eq77", 13.0,  0.0,  caps, masses_b))
+        usr_eq77 = f_eq77.result()
         usr_ag24 = f_ag24.result()
-    usr_out = {"no_CMB_acc": usr_none, "CMB_Agius24": usr_ag24}
+    usr_out = {"no_CMB_acc_eq77": usr_eq77, "CMB_Agius24": usr_ag24}
     for mode_k, res_d in usr_out.items():
         for ck, row in res_d.items():
-            print(f"  {mode_k:11s} {ck:10s}: " + " ".join(f"{k}:{v:.2f}" for k, v in row.items()), flush=True)
+            print(f"  {mode_k:15s} {ck:10s}: " + " ".join(f"{k}:{v:.2f}" for k, v in row.items()), flush=True)
 
     out_path = HERE / "diagnostics_extension.json"
     out_path.write_text(json.dumps({

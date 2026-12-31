@@ -1,32 +1,15 @@
 #!/usr/bin/env python3
 """
-Standalone semi-analytic solver for PC-004941:
+Physics library and benchmark suite for PC-004941:
 Effect of non-Poissonian subhalo clustering on PBH lensing bounds.
 
-Computes an extremal upper bound / envelope on the microlensing weakening factor
-    W_max(M_PBH) = f_PBH^{max, clustered}(M_PBH) / f_PBH^{max, smooth}(M_PBH)
-over monochromatic PBH masses M_PBH in [1e-10, 1e2] M_sun, optimizing over
-formation cluster parameters (M_cl, R_cl, f_cl).
-
-Two primary branches:
-  Branch A (phenomenological / topological-defect / multi-field):
-    Two-body evaporation + Galactic tidal truncation + disk shocking
-    + collisional disruption (Tkachev & Pilipenko 2026, arXiv:2607.09918)
-    + compact-vs-wide lensing regime switch (OGLE-HC, OGLE-20yr, EROS-2, HSC,
-      SNe lensing, VLBI radio millilensing)
-    + Ly-alpha forest shot-noise constraint (Ivanov & Trifinopoulos 2026, arXiv:2508.04767;
-      sensitivity to Murgia et al. 2019, arXiv:1903.10509).
-    Also reports: RD-collapse sub-branch (De Luca et al. 2022, arXiv:2208.01683),
-    wide-only envelope (comparing Morales-Zapien et al. 2026, arXiv:2610.30510),
-    non-PLPS hiding sensitivity variant (Toshchenko et al. 2026, arXiv:2603.23412),
-    and external astrophysical bounds (Eridanus II UFD, wide binaries, quasar
-    microlensing, stream budget).
-  Branch B (single-field local non-Gaussian inflation):
-    Additionally enforces COBE/FIRAS CMB mu- and y-distortion limits
-    (Crescimbeni et al. 2025, arXiv:2502.01617; De Luca et al. 2021, arXiv:2103.16369)
-    for (B1) broad flat spectrum with quadratic local NG, (B2) two-scale local NG
-    spectrum (maximizing modulation at k_l), and (B3) non-perturbative rare-patch
-    tail ceiling under the FIRAS-allowed variance.
+NOTE: The authoritative solver for all headline tables is `sightline_resolved.py`
+(continuous two-body evaporation, sightline-resolved R_E(x) integration, validated
+dynamical UFD/wide-binary/GC limits, explicit Planck CMB accretion brackets, and
+Planck 2018 isocurvature + COBE/FIRAS Branch B). This module provides the shared
+physics classes (`ConstraintCurves`, `HaloModel`, `DisruptionEngine`,
+`WideClusterLensing`, compaction-function `branch_b_max_cluster_mass`) and runs
+the 5 literature benchmarks via `--benchmarks-only`.
 
 Single-core execution (OMP_NUM_THREADS=1). No external dependencies beyond numpy/scipy.
 """
@@ -126,6 +109,8 @@ class ConstraintCurves:
         self.cmb_agius_m, self.cmb_agius_f = load_two_col(data_dir / "CMB-Agius2024.txt", 1)
         self.cmb_serp_m, self.cmb_serp_f = load_two_col(data_dir / "CMB.txt", 1)
         self.cmb_ahk_m, self.cmb_ahk_f = load_two_col(data_dir / "CMB_withoutDM.txt", 1)
+        # Lazy cache for first-principles Graham & Ramani (2024, arXiv:2311.07654) Segue 1 tables
+        self._gr24_cache: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
 
         # Load Tkachev & Pilipenko (2026) universal disruption calibration
         tk = json.loads((data_dir / "tkachev2026_data.json").read_text())
@@ -178,17 +163,55 @@ class ConstraintCurves:
         f_lim = 0.01 / OMEGA_DM  # 0.03788
         return np.where((m >= 1e6) & (m <= 1e8), f_lim, np.inf)
 
-    def f_ufd(self, m, extend_high: bool = True, poisson_turn: bool = False):
+    def _get_gr24_table(self, key: str) -> Tuple[np.ndarray, np.ndarray]:
+        if key not in self._gr24_cache:
+            from ufd_bounds import compute_gr24_segue1_curve
+            params = {
+                "gr24_nomig":     (1e9, False, True),
+                "gr24_mig":       (1e9, True,  True),
+                "gr24_nomig_1e8": (1e8, False, False),
+                "gr24_nomig_1e7": (1e7, False, False),
+            }[key]
+            self._gr24_cache[key] = compute_gr24_segue1_curve(*params)
+        return self._gr24_cache[key]
+
+    def f_ufd(self, m, mode: str = "brandt_eq77"):
+        """
+        Ultra-faint dwarf (UFD) dynamical heating constraint f_max(M_cl) without any
+        unsupported flat high-mass extrapolation:
+          - "brandt_eq77": UFdwarfs.txt (Brandt 2016 arXiv:1605.03665 Fig. 3 right-most
+            curve for a single fiducial compact UFD: r_h=30 pc, rho=1 M_sun/pc^3,
+            sigma=10 km/s, 10 Gyr) for M <= 1e4 M_sun, joined above 1e4 M_sun to the
+            published single-galaxy Eridanus II incredulity branch f < M / 1e6 M_sun
+            (Carr, Kohri, Sendouda & Yokoyama 2021, arXiv:2002.12778 Eq. 77).
+          - "eq77_full": Literal Carr et al. (2021, arXiv:2002.12778) Eq. (77)
+            Eridanus II star-cluster limit across all masses.
+          - "gr24_nomig" / "gr24_mig" / "gr24_nomig_1e8" / "gr24_nomig_1e7":
+            First-principles Segue 1 direct + tidal heating ODE bound from
+            Graham & Ramani (2024, arXiv:2311.07654, PRD 110, 075011, Eqs. 14-39),
+            requiring >=3 encounters (b_samp) and >=3 clusters in M_UFD.
+          - "brandt_table_only": UFdwarfs.txt strictly within [11.8, 1.16e4] M_sun.
+        """
+        from ufd_bounds import f_carr21_eq77_full
         m = np.asarray(m, dtype=float)
-        val = self._log_interp(m, self.ufd_m, self.ufd_f)
-        if poisson_turn:
-            # Single-galaxy Eridanus II incredulity turnover above ~1e4 M_sun (Carr+21 Eq. 31, M_EriII ~ 1.2e7 M_sun)
-            f_hi = np.minimum(1.0, np.maximum(self.ufd_f[-1] * (self.ufd_m[-1] / np.maximum(m, 1.0)), 3.0 * m / 1.2e7))
-            val = np.where((m > self.ufd_m[-1]) & (m <= 1e8), f_hi, val)
-        elif extend_high:
-            # Brandt (2016) Eri II + 10 compact UFDs / Segue 1 ensemble: flat conservative floor above 1.16e4 M_sun
-            val = np.where((m > self.ufd_m[-1]) & (m <= 1e8), self.ufd_f[-1], val)
-        return val
+        if mode == "brandt_eq77":
+            val = self._log_interp(m, self.ufd_m, self.ufd_f)
+            hi = np.where((m > 1.0e4) & (m <= 1.0e6), np.minimum(1.0, m / 1.0e6), np.inf)
+            return np.where(m > 1.0e4, hi, val)
+        elif mode == "eq77_full":
+            return f_carr21_eq77_full(m)
+        elif mode == "brandt_table_only":
+            return self._log_interp(m, self.ufd_m, self.ufd_f)
+        elif mode in ("gr24_nomig", "gr24_mig", "gr24_nomig_1e8", "gr24_nomig_1e7"):
+            xm, yf = self._get_gr24_table(mode)
+            return self._log_interp(m, xm, yf)
+        else:
+            raise ValueError(f"Unknown ufd mode: {mode}")
+
+    def f_gc(self, m):
+        """Globular cluster tidal disruption (Moore 1993; Carr+21 arXiv:2002.12778 Eq. 76)."""
+        from ufd_bounds import f_gc_carr21_eq76
+        return f_gc_carr21_eq76(np.asarray(m, dtype=float))
 
     def f_wb(self, m):
         return self._log_interp(np.asarray(m, dtype=float), self.wb_m, self.wb_f)
@@ -332,10 +355,12 @@ class ModelConfig:
     non_plps_g: float = 0.0            # 2603.23412 sensitivity ONLY: 0.0 (clean), 0.60 (M1), 0.93 (M5)
     include_sne: bool = True
     include_vlbi: bool = True
-    include_external_astro: bool = False  # UFD + Wide Binaries (True in sightline-resolved headline)
-    ufd_rcut_pc: float = 13.0             # Eridanus II star cluster half-light radius (Brandt 2016)
+    include_external_astro: bool = False  # UFD + Wide Binaries + GC (True in sightline-resolved headline)
+    ufd_mode: str = "brandt_eq77"         # "brandt_eq77", "eq77_full", "gr24_nomig", "gr24_mig", "gr24_nomig_1e8", "gr24_nomig_1e7", "brandt_table_only"
+    ufd_rcut_pc: float = 13.0             # Eridanus II cluster r_h=13 pc (24.7 pc for Segue 1 GR24, 30 pc for Brandt Fig. 3 UFD)
+    ufd_rho_min: float = 25.0             # Min cluster mean density [M_sun/pc^3] to survive UFD host tides (Graham & Ramani Part II, arXiv:2404.01378)
     wb_rcut_pc: float = 0.3               # Halo wide-binary max separation ~63,000 AU (1406.5169)
-    ufd_poisson_turn: bool = False        # Sensitivity: single-galaxy Eri II incredulity turnover >1.16e4 M_sun
+    include_gc_eq76: bool = True          # Moore (1993) / Carr+21 Eq. (76) globular cluster tidal disruption (R_cl < 10 pc)
     cmb_accretion_mode: str = "none"      # "none", "agius24", "serpico20", "ahk17"
     cmb_bondi_veff_kms: float = 4.4       # Effective gas speed at z~600 for R_Bondi = G M_cl / v_eff^2
     allow_partial_fcl: bool = True     # Optimize f_cl in [0, 1] vs fix f_cl=1
@@ -1364,11 +1389,15 @@ def optimize_single_mass(
         f_cos_v[comp_cos] = np.minimum(f_cos_v[comp_cos], curves.f_vlbi_milli(M_lens[comp_cos]))
     f_ext_v = np.ones(len(M_v))
     if cfg.include_external_astro:
-        # UFD heating applies whenever R_cl << r_h(Eri II) ~ 13 pc; wide binaries for compact/small R_cl
-        ufd_mask = R_v < 13.0
-        wb_mask = R_v < 10.0
-        f_ext_v[ufd_mask] = np.minimum(f_ext_v[ufd_mask], curves.f_ufd(M_lens[ufd_mask]))
+        # UFD heating applies to compact clusters within r_h (and dense enough to survive UFD tides)
+        rho_surv = 3.0 * M_lens / (4.0 * np.pi * np.maximum(R_v, 1e-30)**3)
+        ufd_mask = (R_v < cfg.ufd_rcut_pc) & (rho_surv >= cfg.ufd_rho_min)
+        wb_mask = R_v < cfg.wb_rcut_pc
+        f_ext_v[ufd_mask] = np.minimum(f_ext_v[ufd_mask], curves.f_ufd(M_lens[ufd_mask], mode=cfg.ufd_mode))
         f_ext_v[wb_mask] = np.minimum(f_ext_v[wb_mask], curves.f_wb(M_lens[wb_mask]))
+        if cfg.include_gc_eq76:
+            gc_mask = R_v < 10.0
+            f_ext_v[gc_mask] = np.minimum(f_ext_v[gc_mask], curves.f_gc(M_lens[gc_mask]))
 
     # Fast check: for wide points, we compute exact N_eff ONLY for points whose Ly-alpha & cosmo & ext
     # caps exceed f_sm_best (otherwise they can NEVER beat W = 1!).
@@ -1694,8 +1723,11 @@ def main():
           f"OGLE20(5e-3)={b3['ogle20_5e3_weakening_pct']:+.1f}% (<=16.4%)")
     print("  B4 smooth limit:", benchmarks["benchmark_4_smooth_limit"])
     print("  B5 (2502.01617) b1:", {k: round(v["b1_calc"], 1) for k, v in benchmarks["benchmark_5_crescimbeni2025"].items()})
-    if "--benchmarks-only" in sys.argv:
+    if "--legacy-midpoint" not in sys.argv:
         print(f"\nBenchmarks done in {time.time() - t_start:.1f}s -> benchmarks.json")
+        if "--benchmarks-only" not in sys.argv:
+            print("Note: Run `sightline_resolved.py` for the authoritative continuous-evaporation, "
+                  "sightline-resolved tables (pass `--legacy-midpoint` only for historical midpoint comparison).")
         return
 
     # Primary PBH mass grid: 4 points per decade across [1e-10, 1e2] + key benchmark masses
@@ -1796,8 +1828,8 @@ def main():
               f"W[2e-6]={rows[int(np.argmin(np.abs(mass_grid-2e-6)))]['W_max']:.2f}, "
               f"W[1]={rows[int(np.argmin(np.abs(mass_grid-1.0)))]['W_max']:.2f}) [{time.time()-t0:.1f}s]")
 
-    # Write clean CSV: wmax_envelope.csv
-    csv_path = out_dir / "wmax_envelope.csv"
+    # Write legacy midpoint CSV (only when explicitly requested via --legacy-midpoint)
+    csv_path = out_dir / "legacy_midpoint_wmax.csv"
     with csv_path.open("w", newline="") as f:
         w = csv.writer(f)
         hdr = ["M_pbh_Msun", "f_smooth_best", "f_hsc", "f_ogle_hc", "f_ogle20_relC", "f_eros2"]
@@ -1880,7 +1912,7 @@ def main():
         print(f"  {sname:22s}: W(1e-8)={vals['1.00e-08']['W']:6.2f}, W(2e-6)={vals['2.00e-06']['W']:6.2f}, "
               f"W(1e-4)={vals['1.00e-04']['W']:6.2f}, W(1)={vals['1.00e+00']['W']:5.2f}")
 
-    sens_csv = out_dir / "sensitivity_table.csv"
+    sens_csv = out_dir / "legacy_midpoint_sensitivity.csv"
     with sens_csv.open("w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["variant"] + [f"W_{m:.2e}" for m in sens_masses])
@@ -1924,7 +1956,7 @@ def main():
     summary["assembly_calibration"]["f_sm_LMC_1e6"] = float(1.0 - dyn_asm.mean_survival_lmc(np.array([1e6]), np.array([24.65]), 30.0, 1.0)[0])
     summary["assembly_calibration"]["f_sm_LMC_1e7"] = float(1.0 - dyn_asm.mean_survival_lmc(np.array([1e7]), np.array([167.9]), 30.0, 1.0)[0])
 
-    (out_dir / "results_summary.json").write_text(json.dumps(summary, indent=2))
+    (out_dir / "legacy_midpoint_summary.json").write_text(json.dumps(summary, indent=2))
     print(f"\nDone in {time.time() - t_start:.1f}s. Outputs written to {out_dir}")
 
 

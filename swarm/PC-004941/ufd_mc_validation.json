@@ -1,0 +1,240 @@
+{
+  "runtime_sec": 196.79,
+  "stochastic_mc_95cl_curves": [
+    {
+      "M_cl_Msun": 30.0,
+      "GR24_ODE_1e9": 0.442746,
+      "Seg1_MC_1e9": 0.548757,
+      "MC_to_ODE_ratio": 1.239,
+      "Seg1_MC_1e8": 0.203457,
+      "Seg1_MC_1e7": 0.093924,
+      "EriII_MC_3Gyr": 0.896174,
+      "EriII_MC_10Gyr": 0.267603,
+      "Brandt5_Jeans_MC_1e7": 0.090554
+    },
+    {
+      "M_cl_Msun": 100.0,
+      "GR24_ODE_1e9": 0.15391,
+      "Seg1_MC_1e9": 0.191257,
+      "MC_to_ODE_ratio": 1.243,
+      "Seg1_MC_1e8": 0.073137,
+      "Seg1_MC_1e7": 0.034628,
+      "EriII_MC_3Gyr": 0.349999,
+      "EriII_MC_10Gyr": 0.105693,
+      "Brandt5_Jeans_MC_1e7": 0.032735
+    },
+    {
+      "M_cl_Msun": 300.0,
+      "GR24_ODE_1e9": 0.059918,
+      "Seg1_MC_1e9": 0.074485,
+      "MC_to_ODE_ratio": 1.243,
+      "Seg1_MC_1e8": 0.029752,
+      "Seg1_MC_1e7": 0.01459,
+      "EriII_MC_3Gyr": 0.159096,
+      "EriII_MC_10Gyr": 0.047307,
+      "Brandt5_Jeans_MC_1e7": 0.013316
+    },
+    {
+      "M_cl_Msun": 1000.0,
+      "GR24_ODE_1e9": 0.021981,
+      "Seg1_MC_1e9": 0.028046,
+      "MC_to_ODE_ratio": 1.276,
+      "Seg1_MC_1e8": 0.011571,
+      "Seg1_MC_1e7": 0.006503,
+      "EriII_MC_3Gyr": 0.076394,
+      "EriII_MC_10Gyr": 0.022972,
+      "Brandt5_Jeans_MC_1e7": 0.005193
+    },
+    {
+      "M_cl_Msun": 3000.0,
+      "GR24_ODE_1e9": 0.009168,
+      "Seg1_MC_1e9": 0.011867,
+      "MC_to_ODE_ratio": 1.294,
+      "Seg1_MC_1e8": 0.005326,
+      "Seg1_MC_1e7": 0.003988,
+      "EriII_MC_3Gyr": 0.049137,
+      "EriII_MC_10Gyr": 0.015176,
+      "Brandt5_Jeans_MC_1e7": 0.002318
+    },
+    {
+      "M_cl_Msun": 10000.0,
+      "GR24_ODE_1e9": 0.003778,
+      "Seg1_MC_1e9": 0.005064,
+      "MC_to_ODE_ratio": 1.34,
+      "Seg1_MC_1e8": 0.00296,
+      "Seg1_MC_1e7": 0.004113,
+      "EriII_MC_3Gyr": 0.056631,
+      "EriII_MC_10Gyr": 0.017246,
+      "Brandt5_Jeans_MC_1e7": 0.001176
+    },
+    {
+      "M_cl_Msun": 30000.0,
+      "GR24_ODE_1e9": 0.001922,
+      "Seg1_MC_1e9": 0.002826,
+      "MC_to_ODE_ratio": 1.47,
+      "Seg1_MC_1e8": 0.002694,
+      "Seg1_MC_1e7": 0.009424,
+      "EriII_MC_3Gyr": 0.090047,
+      "EriII_MC_10Gyr": 0.029877,
+      "Brandt5_Jeans_MC_1e7": 0.001936
+    },
+    {
+      "M_cl_Msun": 50000.0,
+      "GR24_ODE_1e9": 0.001688,
+      "Seg1_MC_1e9": 0.002525,
+      "MC_to_ODE_ratio": 1.496,
+      "Seg1_MC_1e8": 0.003167,
+      "Seg1_MC_1e7": 0.015112,
+      "EriII_MC_3Gyr": 0.100762,
+      "EriII_MC_10Gyr": 0.037675,
+      "Brandt5_Jeans_MC_1e7": 0.003105
+    },
+    {
+      "M_cl_Msun": 86000.0,
+      "GR24_ODE_1e9": 0.00177,
+      "Seg1_MC_1e9": 0.00249,
+      "MC_to_ODE_ratio": 1.407,
+      "Seg1_MC_1e8": 0.004027,
+      "Seg1_MC_1e7": 0.024888,
+      "EriII_MC_3Gyr": 0.116784,
+      "EriII_MC_10Gyr": 0.047042,
+      "Brandt5_Jeans_MC_1e7": 0.005274
+    },
+    {
+      "M_cl_Msun": 150000.0,
+      "GR24_ODE_1e9": 0.001889,
+      "Seg1_MC_1e9": 0.002631,
+      "MC_to_ODE_ratio": 1.393,
+      "Seg1_MC_1e8": 0.00554,
+      "Seg1_MC_1e7": 0.044596,
+      "EriII_MC_3Gyr": 0.144799,
+      "EriII_MC_10Gyr": 0.056234,
+      "Brandt5_Jeans_MC_1e7": 0.009176
+    },
+    {
+      "M_cl_Msun": 300000.0,
+      "GR24_ODE_1e9": 0.002067,
+      "Seg1_MC_1e9": 0.003149,
+      "MC_to_ODE_ratio": 1.524,
+      "Seg1_MC_1e8": 0.009747,
+      "Seg1_MC_1e7": 0.090809,
+      "EriII_MC_3Gyr": 0.182846,
+      "EriII_MC_10Gyr": 0.092874,
+      "Brandt5_Jeans_MC_1e7": 0.017863
+    },
+    {
+      "M_cl_Msun": 1000000.0,
+      "GR24_ODE_1e9": 0.003,
+      "Seg1_MC_1e9": 0.005114,
+      "MC_to_ODE_ratio": 1.705,
+      "Seg1_MC_1e8": 0.030343,
+      "Seg1_MC_1e7": 0.299025,
+      "EriII_MC_3Gyr": 0.343663,
+      "EriII_MC_10Gyr": 0.247349,
+      "Brandt5_Jeans_MC_1e7": 0.05957
+    }
+  ],
+  "wmax_sightline_resolved_under_mc": {
+    "Seg1_MC_1e9": {
+      "1.00e-10": 4.5296,
+      "1.00e-09": 12.4735,
+      "1.00e-08": 6.1226,
+      "1.00e-07": 7.0741,
+      "3.16e-07": 6.3487,
+      "2.00e-06": 4.5294,
+      "1.00e-05": 3.1752,
+      "1.00e-04": 2.4168,
+      "5.00e-03": 1.14,
+      "1.00e+00": 1.0249
+    },
+    "Brandt5_Jeans_MC_1e7": {
+      "1.00e-10": 2.8183,
+      "1.00e-09": 6.9056,
+      "1.00e-08": 2.9973,
+      "1.00e-07": 4.4501,
+      "3.16e-07": 5.7299,
+      "2.00e-06": 6.5074,
+      "1.00e-05": 5.7504,
+      "1.00e-04": 2.965,
+      "5.00e-03": 1.152,
+      "1.00e+00": 1.0249
+    }
+  },
+  "finite_size_plummer_softening_gr24": [
+    {
+      "M_cl_Msun": 300.0,
+      "R_rho25_pc": 1.42,
+      "f_point_mass": 0.059906,
+      "f_R_1pc": 0.102751,
+      "f_R_3pc": 0.15143,
+      "f_at_R_rho25": 0.114357,
+      "ratio_R_rho25_to_pt": 1.909
+    },
+    {
+      "M_cl_Msun": 3000.0,
+      "R_rho25_pc": 3.06,
+      "f_point_mass": 0.009166,
+      "f_R_1pc": 0.01076,
+      "f_R_3pc": 0.015241,
+      "f_at_R_rho25": 0.01537,
+      "ratio_R_rho25_to_pt": 1.677
+    },
+    {
+      "M_cl_Msun": 10000.0,
+      "R_rho25_pc": 4.57,
+      "f_point_mass": 0.003776,
+      "f_R_1pc": 0.003932,
+      "f_R_3pc": 0.004837,
+      "f_at_R_rho25": 0.005758,
+      "ratio_R_rho25_to_pt": 1.525
+    },
+    {
+      "M_cl_Msun": 30000.0,
+      "R_rho25_pc": 6.59,
+      "f_point_mass": 0.001921,
+      "f_R_1pc": 0.001941,
+      "f_R_3pc": 0.002093,
+      "f_at_R_rho25": 0.002663,
+      "ratio_R_rho25_to_pt": 1.386
+    },
+    {
+      "M_cl_Msun": 100000.0,
+      "R_rho25_pc": 9.85,
+      "f_point_mass": 0.001799,
+      "f_R_1pc": 0.001802,
+      "f_R_3pc": 0.001821,
+      "f_at_R_rho25": 0.002226,
+      "ratio_R_rho25_to_pt": 1.237
+    },
+    {
+      "M_cl_Msun": 200000.0,
+      "R_rho25_pc": 12.41,
+      "f_point_mass": 0.001954,
+      "f_R_1pc": 0.001955,
+      "f_R_3pc": 0.001962,
+      "f_at_R_rho25": 0.002278,
+      "ratio_R_rho25_to_pt": 1.166
+    },
+    {
+      "M_cl_Msun": 1000000.0,
+      "R_rho25_pc": 21.22,
+      "f_point_mass": 0.003,
+      "f_R_1pc": 0.003,
+      "f_R_3pc": 0.003,
+      "f_at_R_rho25": 0.003,
+      "ratio_R_rho25_to_pt": 1.0
+    }
+  ],
+  "wmax_gr24_softened_envelope_at_R_rho25": {
+    "1.00e-10": 5.1081,
+    "1.00e-09": 14.2946,
+    "1.00e-08": 7.7002,
+    "1.00e-07": 8.4571,
+    "3.16e-07": 7.0797,
+    "2.00e-06": 4.6329,
+    "1.00e-05": 3.1088,
+    "1.00e-04": 2.4164,
+    "5.00e-03": 1.14,
+    "1.00e+00": 1.0249
+  }
+}

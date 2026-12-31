@@ -199,8 +199,13 @@ def eval_exact_branch_b_midpoint(
             f_ext = np.ones(len(mc_a))
             u = rc_a < 13.0
             w = rc_a < 0.3
-            f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(M_lens[u]))
-            f_ext[w] = np.minimum(f_ext[w], curves.f_wb(M_lens[w]))
+            if np.any(u):
+                f_ext[u] = np.minimum(f_ext[u], curves.f_ufd(M_lens[u], mode="brandt_eq77"))
+            if np.any(w):
+                f_ext[w] = np.minimum(f_ext[w], curves.f_wb(M_lens[w]))
+            g = rc_a < 10.0
+            if np.any(g):
+                f_ext[g] = np.minimum(f_ext[g], curves.f_gc(M_lens[g]))
             ok_c &= (f_cl_frac * f_try) <= f_ext
         comp_lmc = rc_a < einstein_radius_pc(mc_a, LMC_D_KPC)
         comp_m31 = rc_a < einstein_radius_pc(mc_a, M31_D_KPC)
@@ -298,19 +303,24 @@ def main():
             line.append(f"{mp:.0e}:{r['W_max']:.2f}")
         print(f"  {bname:28s} " + " ".join(line), flush=True)
 
-    print("\n=== 3. Sightline-resolved finite-lens-size re_factor sensitivity on A_headline ===", flush=True)
-    re_results = {}
-    for refac in (0.5, 1.0, 2.0, 3.0, 5.0):
-        cfg = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True, re_factor=refac)
-        d_re = DisruptionEngine(curves, cfg)
-        row = {}
-        line = []
-        for mp in masses:
-            r = optimize_branch_a_sr(mp, cfg, curves, d_re, sl_rate, dlogM=0.10, dlogR=0.15)
-            row[f"{mp:.2e}"] = round(r["W_max"], 4)
-            line.append(f"{mp:.0e}:{r['W_max']:.2f}")
-        re_results[f"re_{refac}"] = row
-        print(f"  re_factor={refac:.1f}: " + " ".join(line), flush=True)
+    print("\n=== 3. Sightline-resolved finite-lens-size re_factor sensitivity (A_EriII_eq77 & A_GR24_nomig) ===", flush=True)
+    re_results = {"A_EriII_eq77": {}, "A_GR24_nomig": {}}
+    for ufd_tag, ufd_m, rcut, rhomin in [
+        ("A_EriII_eq77", "brandt_eq77", 13.0, 0.0),
+        ("A_GR24_nomig", "gr24_nomig", 24.73, 25.0),
+    ]:
+        for refac in (0.5, 1.0, 2.0, 5.0):
+            cfg = ModelConfig(evap_mode="spitzer_linear", include_external_astro=True,
+                              ufd_mode=ufd_m, ufd_rcut_pc=rcut, ufd_rho_min=rhomin, re_factor=refac)
+            d_re = DisruptionEngine(curves, cfg)
+            row = {}
+            line = []
+            for mp in masses:
+                r = optimize_branch_a_sr(mp, cfg, curves, d_re, sl_rate, dlogM=0.10, dlogR=0.15)
+                row[f"{mp:.2e}"] = round(r["W_max"], 4)
+                line.append(f"{mp:.0e}:{r['W_max']:.2f}")
+            re_results[ufd_tag][f"re_{refac}"] = row
+            print(f"  {ufd_tag} re_factor={refac:.1f}: " + " ".join(line), flush=True)
 
     # Save JSONs + CSV cleanly
     (HERE / "branch_b_exact.json").write_text(json.dumps({
