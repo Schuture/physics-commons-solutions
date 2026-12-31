@@ -3,9 +3,9 @@
 Apples-to-apples mechanism decomposition (z_cut=7 and z_cut=10, step-by-step
 from legacy B_raw -> +baryon budget -> +hardening [B_matched] -> +cohort halo
 freezing -> +Poisson feedback), exact PR fractional growth, exact F_bar vs old
-floor & ejection-probability audit, isolated parameter convergence, Peters+64
-hardening ODE check, R_L3 depletion audit, and GWTC-4.0 binned catalog summary
-for PC-002272.
+floor, q3_max (sigma=0.6 & 1.5), r_pair_cap & bilinear-VT precision audits,
+isolated parameter convergence, Peters+64 hardening ODE check, R_L3 depletion
+audit, and GWTC-4.0 binned catalog summary for PC-002272.
 """
 import json, math, time, sys
 from pathlib import Path
@@ -173,27 +173,53 @@ def main():
                 f"C7/Bm7={fC7_j/fBm7:.3f} C10/Bm10={fC10_j/fBm10:.3f} barC={dC7j['evo']['baryon_frac_used']*100:5.2f}%"
             )
 
-    # 4. Exact F_bar vs legacy floor, q3_max, and r_pair_cap audit
-    print("\n=== [4] Exact F_bar vs Legacy Floor, q3_max, and r_pair_cap Audit ===")
+    # 4. Exact F_bar vs legacy floor, q3_max (sigma=0.6 & 1.5), r_pair_cap, and bilinear-VT precision audit
+    print("\n=== [4] Exact F_bar vs Legacy Floor, q3_max, r_pair_cap & Bilinear-VT Audit ===")
+    from scipy.interpolate import RegularGridInterpolator
+    lm_tab, z_vt_tab, _, vt_z_tab, _, (lm0_t, inv_dlm_t, n_tab_t) = vt_pack
     ev_bhl1 = S.evolve_population(20.0, 0.6, 1e-4, model_mode="C", accretion="BHL", edd_cap=1.0,
                                   ad_cache=ad_cache, n_m=31, n_z=220, n_v=24, n_Mh=80, n_sig_m=5.5)
+    lm_test = np.log10(ev_bhl1["m_i"])
+    lm_test_clip = np.clip(lm_test, lm_tab[0], lm_tab[-1])
+    vt_max_rel_err = 0.0
+    for iz_t in range(len(z_vt_tab)):
+        rgi = RegularGridInterpolator((lm_tab, lm_tab), vt_z_tab[iz_t], bounds_error=False, fill_value=None)
+        pts = np.stack(np.meshgrid(lm_test_clip, lm_test_clip, indexing="ij"), axis=-1)
+        ref_v = rgi(pts)
+        got_v = S._bilinear_vt_sym(vt_z_tab[iz_t], lm_test, lm0_t, inv_dlm_t, n_tab_t)
+        vmax = float(np.max(ref_v))
+        if vmax > 0.0:
+            vt_max_rel_err = max(vt_max_rel_err, float(np.max(np.abs(got_v - ref_v)) / vmax))
+
     rt_exact = S.expected_detections(ev_bhl1, vt_pack, xi0=0.0, torque_on=True, use_Fbar=True, m_rat3_floor=0.0, q3_max=None, r_pair_cap=100.0)
     rt_q100 = S.expected_detections(ev_bhl1, vt_pack, xi0=0.0, torque_on=True, use_Fbar=True, m_rat3_floor=0.0, q3_max=100.0, r_pair_cap=100.0)
     rt_legacy05 = S.expected_detections(ev_bhl1, vt_pack, xi0=0.0, torque_on=True, use_Fbar=False, m_rat3_floor=0.5, q3_max=100.0, r_pair_cap=100.0)
+
+    ev_sig15 = S.evolve_population(20.0, 1.5, 1e-4, model_mode="A", accretion="none",
+                                   ad_cache=ad_cache, n_m=31, n_z=55, n_v=24, n_Mh=80, n_sig_m=5.5)
+    rt_s15_un = S.expected_detections(ev_sig15, vt_pack, xi0=0.0, torque_on=False, use_Fbar=True, m_rat3_floor=0.0, q3_max=None)
+    rt_s15_q100 = S.expected_detections(ev_sig15, vt_pack, xi0=0.0, torque_on=False, use_Fbar=True, m_rat3_floor=0.0, q3_max=100.0)
+    q100_s15_Re3_diff = abs(rt_s15_q100["R_e3"][0] - rt_s15_un["R_e3"][0]) / max(rt_s15_un["R_e3"][0], 1e-30)
+    q100_s15_Ne3_diff = abs(rt_s15_q100["N_exp_e3"] - rt_s15_un["N_exp_e3"]) / max(rt_s15_un["N_exp_e3"], 1e-30)
+
     r_cap_sens = []
     for cap in [10.0, 100.0, math.inf]:
         rt = S.expected_detections(ev_bhl1, vt_pack, xi0=0.0, torque_on=True, use_Fbar=True, r_pair_cap=cap)
         r_cap_sens.append({"cap": "inf" if not math.isfinite(cap) else cap, "N_exp_tot": rt["N_exp_tot"], "N_e2": rt["N_exp_e2"], "N_e3": rt["N_exp_e3"]})
         print(f"  r_pair_cap={str(cap):5s}: N_tot={rt['N_exp_tot']:.6f} (e2={rt['N_exp_e2']:.5f}, e3={rt['N_exp_e3']:.5f})")
     fbar_audit = {
+        "bilinear_vt_vs_RGI_max_rel_err": vt_max_rel_err,
         "exact_Fbar_no_qcut": {"N_exp_tot": rt_exact["N_exp_tot"], "N_e2": rt_exact["N_exp_e2"], "N_e3": rt_exact["N_exp_e3"]},
         "exact_Fbar_q100": {"N_exp_tot": rt_q100["N_exp_tot"], "N_e2": rt_q100["N_exp_e2"], "N_e3": rt_q100["N_exp_e3"]},
         "legacy_Fbar1_fl05": {"N_exp_tot": rt_legacy05["N_exp_tot"], "N_e2": rt_legacy05["N_exp_e2"], "N_e3": rt_legacy05["N_exp_e3"]},
         "e3_ratio_exact_over_legacy": rt_exact["N_exp_e3"] / max(rt_legacy05["N_exp_e3"], 1e-30),
+        "sigma15_q100_Re3_rel_diff": q100_s15_Re3_diff,
+        "sigma15_q100_Ne3_rel_diff": q100_s15_Ne3_diff,
         "r_pair_cap": r_cap_sens,
     }
+    print(f"  Bilinear VT vs RegularGridInterpolator max rel err = {vt_max_rel_err:.2e}")
     print(f"  Exact F_bar N_e3={rt_exact['N_exp_e3']:.6f} vs legacy (F_bar=1, fl=0.5) N_e3={rt_legacy05['N_exp_e3']:.6f} (ratio={fbar_audit['e3_ratio_exact_over_legacy']:.4f})")
-    print(f"  Exact F_bar q<=100 vs unclipped rel diff: {abs(rt_q100['N_exp_e3'] - rt_exact['N_exp_e3'])/rt_exact['N_exp_e3']:.2e}")
+    print(f"  Exact F_bar q<=100 vs unclipped rel diff: (20,0.6) N_e3={abs(rt_q100['N_exp_e3'] - rt_exact['N_exp_e3'])/rt_exact['N_exp_e3']:.2e}; (20,1.5) R_e3(0)={q100_s15_Re3_diff*100:.4f}%, N_e3={q100_s15_Ne3_diff*100:.6f}%")
 
     # 5. Direct Peters (1964) + mass-growth numerical verification of e2 AND e3 hardening exponents
     print("\n=== [5] Direct Peters (1964) + Mass-Growth Hardening Exponent Check (e2 & e3) ===")

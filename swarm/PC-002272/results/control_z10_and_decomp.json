@@ -742,6 +742,7 @@
     ]
   },
   "fbar_and_cap_audit": {
+    "bilinear_vt_vs_RGI_max_rel_err": 1.573101337939816e-14,
     "exact_Fbar_no_qcut": {
       "N_exp_tot": 0.010617855814868366,
       "N_e2": 0.008267603389641475,
@@ -758,6 +759,8 @@
       "N_e3": 0.15734247715599206
     },
     "e3_ratio_exact_over_legacy": 0.014936984893953675,
+    "sigma15_q100_Re3_rel_diff": 6.337375325136332e-05,
+    "sigma15_q100_Ne3_rel_diff": 9.388788974857407e-08,
     "r_pair_cap": [
       {
         "cap": 10.0,

@@ -44,7 +44,7 @@ Selection function:
   catalog (data/gwtc4_86_summary.json, 86 events).
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u submission/pbh_coupled_solver.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -u pbh_coupled_solver.py
 """
 from __future__ import annotations
 import json, math, time
