@@ -551,6 +551,7 @@ def solve_all_static_models(
     R0=0.1, kappa_dia=1.0, smooth_dia=False, compressible=False,
     ell_supp=10.0, di_scale=1.0,
     L_cs_over_di=3.0, eta_e=0.80,
+    psi0_hemisphere="auto",
     **plasma_kwargs,
 ):
     """
@@ -562,6 +563,18 @@ def solve_all_static_models(
                  + Doss asymmetric flow-shear + Huang-Liu finite-length suppression)
       - Model 3-dual: Best Northern-hemisphere + Best Southern-hemisphere streamlines
                  (captures dual-lobe reconnection under northward IMF!)
+
+    Mirror-twin handling at zero dipole tilt (psi=0, B_x_IMF=0):
+      Local MHD/gated rates are strictly R_180-symmetric ((x,y,z)->(x,-y,-z)), whereas
+      chiral Huang-Liu +J_MP end-trimming breaks R_180 weakly (0.2-1.1%) in favor of
+      the southern twin for B_y > 0 (and northern twin for B_y < 0), with an exact
+      mathematical tie at B_y = 0 (clock = 0 deg).
+        - psi0_hemisphere="auto": strict global maximization of Phi_coupled, breaking
+          exact ties (<= 1e-6 rel.) continuously toward the B_y-favored hemisphere
+          (southern for B_y >= 0, northern for B_y < 0) so no artificial N<->S flip occurs.
+        - psi0_hemisphere="south" / "north": keep the selected off-equatorial ridge
+          consistently in the requested hemisphere (via R_180 + exact re-evaluation along
+          -J_MP if needed) for direct branch comparison.
     """
     ys = np.linspace(-R_dom, R_dom, ny)
     zs = np.linspace(-R_dom, R_dom, nz)
@@ -610,6 +623,32 @@ def solve_all_static_models(
     best_M3_S = (-1.0, None, None, None)
     cand_M3 = []
 
+    is_sym_psi0 = (abs(psi_rad) < 1e-6 and abs(float(B_imf[0])) < 1e-9)
+    if psi0_hemisphere == "north":
+        pref_z_sign = +1.0
+    elif psi0_hemisphere == "south":
+        pref_z_sign = -1.0
+    elif psi0_hemisphere == "auto":
+        # Chiral Huang-Liu +J_MP trimming favors z < 0 for B_y > 0 and z > 0 for B_y < 0;
+        # resolving exact ties at B_y = 0 (clock = 0 deg) toward the same sign avoids N<->S flips.
+        pref_z_sign = -1.0 if float(B_imf[1]) >= -1e-12 else +1.0
+    else:
+        pref_z_sign = 0.0
+
+    # Strict maximization with floating-point exact-tie breaking (1e-6 rel.) toward pref_z_sign at psi=0
+    def _is_better(val_new, best_tup, z_new):
+        if best_tup[1] is None:
+            return True
+        v_old = best_tup[0]
+        tol = max(1e-12, 1e-6 * max(abs(v_old), abs(val_new)))
+        if val_new > v_old + tol:
+            return True
+        if abs(val_new - v_old) <= tol and is_sym_psi0 and pref_z_sign != 0.0:
+            z_old = float(np.mean(best_tup[1][:, 2]))
+            if z_new * pref_z_sign > z_old * pref_z_sign + 0.1:
+                return True
+        return False
+
     for (ys_0, zs_0) in seeds:
         pts = _trace_one_streamline_rk4(ys_0, zs_0, ys, zs, ty_grid, tz_grid, mp.R_MP, R_dom, ds_str, max_steps)
         if len(pts) < 4:
@@ -617,22 +656,6 @@ def solve_all_static_models(
         ev = evaluate_curve_exact(mp, pts, psi_rad, B_imf, **eval_kw)
         z_mean = float(np.mean(pts[:, 2]))
         cand_M3.append((ev["phi_coupled_kV"], z_mean, pts, (ys_0, zs_0)))
-        # Exact strict maximization (no tolerance distortion near flat equatorial peaks!);
-        # ONLY break opposite-hemisphere mirror-twin ties at psi=0 (z_mean > 0.5 vs best_z < -0.5, |z + best_z| < 0.35)
-        def _is_better(val_new, best_tup, z_new):
-            v_old = best_tup[0]
-            if best_tup[1] is None or val_new > v_old + 1e-12:
-                # Reject overwriting a northern mirror twin with its southern twin when within 0.3% numerical noise at psi=0
-                if abs(psi_rad) < 1e-6 and best_tup[1] is not None:
-                    z_old = float(np.mean(best_tup[1][:, 2]))
-                    if z_old > 0.5 and z_new < -0.5 and abs(z_new + z_old) < 0.35 and val_new <= v_old * 1.003:
-                        return False
-                return True
-            if abs(psi_rad) < 1e-6 and best_tup[1] is not None:
-                z_old = float(np.mean(best_tup[1][:, 2]))
-                if z_old < -0.5 and z_new > 0.5 and abs(z_new + z_old) < 0.35 and val_new >= v_old * 0.997:
-                    return True
-            return False
 
         if _is_better(ev["phi_static_kV"], best_M2, z_mean):
             best_M2 = (ev["phi_static_kV"], pts, ev, (ys_0, zs_0))
@@ -675,6 +698,33 @@ def solve_all_static_models(
     if ev2["phi_coupled_kV"] > ev3["phi_coupled_kV"] + 1e-12:
         pts3, ev3, seed3 = pts2, ev2, best_M2[3]
 
+    # When an explicit mirror hemisphere ("north" or "south") is requested at psi=0, B_x=0,
+    # map any off-equatorial ridge (|z_mean| > 0.5 R_E) to the requested hemisphere via R_180
+    # and re-evaluate along -J_MP so arc-length orientation and Huang-Liu trimming are exact.
+    if is_sym_psi0 and psi0_hemisphere in ("north", "south") and len(pts3) >= 4:
+        zm3 = float(np.mean(pts3[:, 2]))
+        clk_abs = float(np.rad2deg(np.arctan2(abs(float(B_imf[1])), float(B_imf[2]))))
+        need_flip = (
+            (psi0_hemisphere == "north" and zm3 < -0.5 and clk_abs < 175.0)
+            or (psi0_hemisphere == "south" and zm3 > 0.5 and clk_abs < 175.0)
+        )
+        if need_flip:
+            pts3 = pts3.copy()
+            pts3[:, 1] *= -1.0
+            pts3[:, 2] *= -1.0
+            ev3 = evaluate_curve_exact(mp, pts3, psi_rad, B_imf, **eval_hi)
+            if seed3 is not None:
+                seed3 = (-seed3[0], -seed3[1])
+    if is_sym_psi0 and psi0_hemisphere in ("north", "south") and len(pts2) >= 4:
+        zm2 = float(np.mean(pts2[:, 2]))
+        clk_abs = float(np.rad2deg(np.arctan2(abs(float(B_imf[1])), float(B_imf[2]))))
+        if ((psi0_hemisphere == "north" and zm2 < -0.5 and clk_abs < 175.0)
+                or (psi0_hemisphere == "south" and zm2 > 0.5 and clk_abs < 175.0)):
+            pts2 = pts2.copy()
+            pts2[:, 1] *= -1.0
+            pts2[:, 2] *= -1.0
+            ev2 = evaluate_curve_exact(mp, pts2, psi_rad, B_imf, **eval_hi)
+
     pts3N = best_M3_N[1] if best_M3_N[1] is not None else np.empty((0, 3))
     pts3S = best_M3_S[1] if best_M3_S[1] is not None else np.empty((0, 3))
     ev3N = evaluate_curve_exact(mp, pts3N, psi_rad, B_imf, **eval_hi)
@@ -712,6 +762,189 @@ def solve_all_static_models(
         "phi_M3_dualNS_kV": float(phi_dualNS),
         "min_sep_NS_RE": float(min_sep_NS),
         "seed_M2": best_M2[3], "seed_M3": seed3,
+    }
+
+
+def compute_theorem1_shutdown_threshold(
+    mp, psi_rad, B_imf,
+    ny=101, nz=101, R_dom=12.5,
+    n_ang=180, n_seed=101, ds_str=0.12,
+    R0=0.1, kappa_dia=1.0, smooth_dia=False, compressible=False,
+    ell_supp=10.0, verify_bisection=True,
+    di_scales_sweep=None,
+    **plasma_kwargs,
+):
+    """
+    Exact Theorem 1 finite-length shutdown threshold using ONE clearly defined,
+    streamline-independent ion inertial length:
+      - d_{i,sw}(lambda) = lambda * sqrt(m_p / (mu_0 * n_sw * e^2)) (upstream solar wind),
+      - plus the exact Theorem 1 critical-segment harmonic-mean d_i_eff = L_elig_max / Lambda_max,
+        for which (R_MP / d_i_eff)_crit = ell_supp * R_MP / L_elig_max holds identically.
+
+    Also optionally verifies di_scale_crit = Lambda_{0,max} / ell_supp by bisection of
+    the full coupled foliation evaluation (and optionally evaluates a scale sweep on
+    the exact same foliation without re-tracing streamlines).
+    """
+    n_sw = float(plasma_kwargs.get("n_sw", 5.0e6))
+    di_sw_0_RE = float(np.sqrt(M_P / (MU0 * n_sw * E_Q * E_Q)) / R_E_M)
+
+    ys = np.linspace(-R_dom, R_dom, ny)
+    zs = np.linspace(-R_dom, R_dom, nz)
+    YY, ZZ = np.meshgrid(ys, zs, indexing="ij")
+    st = mp.upstream_states_on_mp(YY, ZZ, psi_rad, B_imf, **plasma_kwargs)
+    E_opt, a_opt, _, _ = local_optimal_orientation_grid(
+        st["B1_1"], st["B1_2"], st["B2_1"], st["B2_2"],
+        st["n1"], st["n2"], st["beta1"], st["beta2"],
+        st["v1_1"], st["v1_2"], st["theta_s"],
+        n_ang=n_ang, R0=R0, use_dia=False, use_shear=False,
+        kappa_dia=kappa_dia, smooth_dia=smooth_dia, compressible=compressible
+    )
+    t3d = np.cos(a_opt)[..., None] * st["e1"] + np.sin(a_opt)[..., None] * st["e2"]
+    J_mp = np.cross(st["ev"], st["B1_vec"] - st["B2_vec"])
+    t3d[np.sum(t3d * (-J_mp), axis=-1) < 0.0] *= -1.0
+    ty_grid = np.ascontiguousarray(t3d[:, :, 1])
+    tz_grid = np.ascontiguousarray(t3d[:, :, 2])
+
+    seeds = [(0.0, z0) for z0 in np.linspace(-R_dom + 0.35, R_dom - 0.35, n_seed)]
+    n_flank = max(15, n_seed // 4)
+    for y_fl in (-5.0, 5.0):
+        z_lim = np.sqrt(max(0.0, (R_dom - 0.35) ** 2 - y_fl ** 2))
+        for z0 in np.linspace(-z_lim, z_lim, n_flank):
+            seeds.append((y_fl, z0))
+
+    max_steps = int(np.ceil(2.8 * R_dom / ds_str))
+    eval_base_kw = dict(
+        R0=R0, use_dia=True, use_shear=True, kappa_dia=kappa_dia, smooth_dia=smooth_dia,
+        compressible=compressible, ell_supp=0.0, di_scale=1.0, n_sub=2, **plasma_kwargs
+    )
+
+    # Evaluate every streamline ONCE at n_sub=2 to obtain exact base profiles (E_gated, di_0, ds)
+    curves = []
+    best_Lambda0 = 0.0
+    best_L_elig = 0.0
+    best_z_crit = 0.0
+    best_phi_M2 = 0.0
+    for (ys_0, zs_0) in seeds:
+        pts = _trace_one_streamline_rk4(ys_0, zs_0, ys, zs, ty_grid, tz_grid, mp.R_MP, R_dom, ds_str, max_steps)
+        if len(pts) < 4:
+            continue
+        ev = evaluate_curve_exact(mp, pts, psi_rad, B_imf, **eval_base_kw)
+        if ev["phi_static_kV"] > best_phi_M2:
+            best_phi_M2 = ev["phi_static_kV"]
+        Eg = ev["E_gated"]
+        di0 = ev["di_arr_RE"]
+        ds = ev["ds_RE"]
+        zm = float(np.mean(pts[:, 2]))
+        curves.append((Eg, di0, ds, zm))
+        cur_ell = 0.0
+        cur_L = 0.0
+        for k in range(len(Eg)):
+            if Eg[k] > 0.0 and di0[k] > 0.0:
+                cur_ell += ds[k] / di0[k]
+                cur_L += ds[k]
+                if cur_ell > best_Lambda0:
+                    best_Lambda0 = cur_ell
+                    best_L_elig = cur_L
+                    best_z_crit = zm
+            else:
+                cur_ell = 0.0
+                cur_L = 0.0
+
+    lam_thm1 = float(best_Lambda0 / max(ell_supp, 1e-12))
+
+    def _max_phi_at_scale(dscl):
+        best_phi = 0.0
+        best_Lact = 0.0
+        best_zm = 0.0
+        for (Eg, di0, ds, zm) in curves:
+            phi_c = 0.0
+            L_act = 0.0
+            ell_acc = 0.0
+            for k in range(len(Eg)):
+                if Eg[k] > 0.0 and di0[k] > 0.0:
+                    d_ell = ds[k] / (di0[k] * dscl)
+                    if ell_supp <= 0.0 or ell_acc >= ell_supp:
+                        fa = 1.0
+                    elif ell_acc + d_ell > ell_supp:
+                        fa = (ell_acc + d_ell - ell_supp) / d_ell
+                    else:
+                        fa = 0.0
+                    ell_acc += d_ell
+                    if fa > 0.0:
+                        phi_c += fa * Eg[k] * (ds[k] * R_E_M) * 1e-3
+                        L_act += fa * ds[k]
+                else:
+                    ell_acc = 0.0
+            if phi_c > best_phi:
+                best_phi = phi_c
+                best_Lact = L_act
+                best_zm = zm
+        return best_phi, best_Lact, best_zm
+
+    lam_bisect = lam_thm1
+    phi_below = 0.0
+    phi_above = 0.0
+    if verify_bisection and lam_thm1 > 0.0:
+        lo = 0.90 * lam_thm1
+        hi = 1.10 * lam_thm1
+        for _ in range(32):
+            mid = 0.5 * (lo + hi)
+            pm, _, _ = _max_phi_at_scale(mid)
+            if pm > 0.0:
+                lo = mid
+            else:
+                hi = mid
+        lam_bisect = 0.5 * (lo + hi)
+        # Independent cross-check directly through solve_all_static_models just below/above threshold
+        r_lo = solve_all_static_models(
+            mp, psi_rad, B_imf, ny=ny, nz=nz, R_dom=R_dom,
+            n_ang=n_ang, n_seed=n_seed, ds_str=ds_str,
+            R0=R0, kappa_dia=kappa_dia, smooth_dia=smooth_dia, compressible=compressible,
+            ell_supp=ell_supp, di_scale=0.995 * lam_bisect, **plasma_kwargs
+        )
+        r_hi = solve_all_static_models(
+            mp, psi_rad, B_imf, ny=ny, nz=nz, R_dom=R_dom,
+            n_ang=n_ang, n_seed=n_seed, ds_str=ds_str,
+            R0=R0, kappa_dia=kappa_dia, smooth_dia=smooth_dia, compressible=compressible,
+            ell_supp=ell_supp, di_scale=1.005 * lam_bisect, **plasma_kwargs
+        )
+        phi_below = float(r_lo["eval_M3"]["phi_coupled_kV"])
+        phi_above = float(r_hi["eval_M3"]["phi_coupled_kV"])
+
+    R_over_di_sw_crit = float((mp.R_MP / di_sw_0_RE) / max(lam_bisect, 1e-12))
+    R_over_di_eff_crit = float(ell_supp * mp.R_MP / max(best_L_elig, 1e-12))
+
+    sweep_out = []
+    if di_scales_sweep is not None:
+        phi1, _, _ = _max_phi_at_scale(1.0)
+        for dscl in di_scales_sweep:
+            dscl_f = float(dscl)
+            pc, la, zm = _max_phi_at_scale(dscl_f)
+            sweep_out.append({
+                "di_scale": round(dscl_f, 3),
+                "R_MP_over_di_sw": round((mp.R_MP / di_sw_0_RE) / dscl_f, 2),
+                "R_MP_over_di_eff": round((mp.R_MP / (best_L_elig / max(best_Lambda0, 1e-12))) / dscl_f, 2),
+                "Phi_M2_kV": round(best_phi_M2, 2),
+                "Phi_M3_kV": round(pc, 3),
+                "Phi_M3_over_M3_di1": round(pc / max(phi1, 1e-12), 4),
+                "L_active_RE": round(la, 2),
+                "mean_z_M3_RE": round(zm, 2),
+            })
+
+    return {
+        "di_sw_0_RE": round(float(di_sw_0_RE), 6),
+        "R_MP_over_di_sw_Earth": round(float(mp.R_MP / di_sw_0_RE), 2),
+        "Lambda0_max": round(float(best_Lambda0), 3),
+        "L_elig_max_RE": round(float(best_L_elig), 3),
+        "di_eff_0_RE": round(float(best_L_elig / max(best_Lambda0, 1e-12)), 6),
+        "di_scale_crit_thm1": round(float(lam_thm1), 4),
+        "di_scale_crit_bisect": round(float(lam_bisect), 4),
+        "R_MP_over_di_sw_crit": round(float(R_over_di_sw_crit), 2),
+        "R_MP_over_di_eff_crit": round(float(R_over_di_eff_crit), 2),
+        "Phi_at_0p995_crit_kV": round(float(phi_below), 4),
+        "Phi_at_1p005_crit_kV": round(float(phi_above), 4),
+        "mean_z_crit_RE": round(float(best_z_crit), 2),
+        "sweep": sweep_out,
     }
 
 
@@ -811,7 +1044,7 @@ def precompute_clock_table(
     ny=81, nz=81, R_dom=12.5, n_ang=120, n_seed=81, ds_str=0.15,
     R0=0.1, kappa_dia=1.0, smooth_dia=False, compressible=False,
     ell_supp=10.0, di_scale=1.0, L_cs_over_di=3.0, eta_e=0.80,
-    n_s_grid=240, **plasma_kwargs,
+    n_s_grid=240, psi0_hemisphere="auto", **plasma_kwargs,
 ):
     """Precompute exact equilibrium coupled streamlines on a clock-angle table."""
     table_data = []
@@ -823,7 +1056,8 @@ def precompute_clock_table(
             n_ang=n_ang, n_seed=n_seed, ds_str=ds_str,
             R0=R0, kappa_dia=kappa_dia, smooth_dia=smooth_dia, compressible=compressible,
             ell_supp=ell_supp, di_scale=di_scale,
-            L_cs_over_di=L_cs_over_di, eta_e=eta_e, **plasma_kwargs
+            L_cs_over_di=L_cs_over_di, eta_e=eta_e,
+            psi0_hemisphere=psi0_hemisphere, **plasma_kwargs
         )
         ev3 = res["eval_M3"]
         ev2 = res["eval_M2"]
@@ -871,6 +1105,10 @@ def run_dynamic_spreading_from_table(
     """
     nt = len(t_arr_s)
     n_s_grid = len(table_data[0]["E_g"])
+    pair_dist = [
+        curve_rms_distance(table_data[i]["xyz"], table_data[i + 1]["xyz"])
+        for i in range(len(table_data) - 1)
+    ]
 
     def get_snapshot(c_deg):
         if len(clk_table) == 1:
@@ -883,8 +1121,7 @@ def run_dynamic_spreading_from_table(
         c0, c1 = clk_table[idx - 1], clk_table[idx]
         w = (c_deg - c0) / max(c1 - c0, 1e-12)
         d0, d1 = table_data[idx - 1], table_data[idx]
-        dist01 = curve_rms_distance(d0["xyz"], d1["xyz"])
-        if dist01 > transverse_coherence_RE:
+        if pair_dist[idx - 1] > transverse_coherence_RE:
             return d0 if w < 0.5 else d1
         return {
             "clk": c_deg,
@@ -1114,7 +1351,7 @@ def precompute_2d_pde_table(
     mp, psi_rad=0.0, B_imf_mag=5.0,
     ny=51, nz=51, R_dom=12.5,
     R0=0.1, kappa_dia=1.0, ell_supp=10.0, di_scale=1.0,
-    L_cs_over_di=3.0, eta_e=0.80, **plasma_kwargs,
+    L_cs_over_di=3.0, eta_e=0.80, psi0_hemisphere="auto", **plasma_kwargs,
 ):
     """Precompute the 37-node 2D manifold spreading PDE operator table once."""
     ys = np.linspace(-R_dom, R_dom, ny)
@@ -1131,7 +1368,8 @@ def precompute_2d_pde_table(
             mp, psi_rad, B_imf, ny=ny, nz=nz, R_dom=R_dom,
             n_ang=90, n_seed=61, ds_str=0.18,
             R0=R0, kappa_dia=kappa_dia, ell_supp=ell_supp, di_scale=di_scale,
-            L_cs_over_di=L_cs_over_di, eta_e=eta_e, **plasma_kwargs
+            L_cs_over_di=L_cs_over_di, eta_e=eta_e,
+            psi0_hemisphere=psi0_hemisphere, **plasma_kwargs
         )
         st = res["state"]
         E_opt, a_opt, _, _ = local_optimal_orientation_grid(

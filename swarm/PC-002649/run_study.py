@@ -10,7 +10,7 @@ beyond the reported baseline) and publication-grade summary figures.
 
 Exact reproduction command (<= 2 CPU cores):
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \\
-        python3 submission/PC-002649/run_study.py
+        python3 run_study.py
 """
 
 import os
@@ -37,6 +37,7 @@ from magnetopause_model import (
 )
 from kinetic_coupling import (
     solve_all_static_models,
+    compute_theorem1_shutdown_threshold,
     evaluate_curve_exact,
     curve_subsolar_rms_distance,
     curve_sym_rms_distance,
@@ -419,37 +420,49 @@ def main():
     print("\n--- PART 4: Theorem 1 (Shutdown) & Theorem 2 (First-Order Path Jump) ---")
     t4 = time.time()
 
-    # 4a. Planetary kinetic-scale sweep R_MP / d_i from Earth (~800) down to Mercury (~10)
+    # 4a. Exact Theorem 1 finite-length shutdown thresholds & planetary scale sweep
+    #     using ONE clearly defined, streamline-independent ion inertial length:
+    #       d_{i,sw}(lambda) = lambda * sqrt(m_p / (mu_0 * n_sw * e^2)) (upstream solar wind),
+    #     alongside the exact Theorem 1 critical-segment effective ratio R_MP / d_i_eff = 10 * R_MP / L_elig_max.
+    thm1_thresholds_101 = []
+    thm1_thresholds_81 = []
     scale_rows = []
+    base_scales = [1.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 55.0, 60.0, 70.0, 80.0, 100.0, 140.0, 300.0]
     for clk in [180.0, 90.0, 45.0, 30.0, 15.0, 0.0]:
         th = np.deg2rad(clk)
         B_imf = np.array([0.0, 5.0 * np.sin(th), 5.0 * np.cos(th)])
-        for dscl in [1.0, 2.5, 5.0, 10.0, 15.0, 20.0, 30.0, 45.0, 60.0, 80.0]:
-            res = solve_all_static_models(mp, 0.0, B_imf, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15, di_scale=dscl)
-            e2, e3 = res["eval_M2"], res["eval_M3"]
-            di_med = float(np.median(e3["di_arr_RE"])) if len(e3["di_arr_RE"]) > 0 else np.nan
-            R_over_di = mp.R_MP / max(di_med, 1e-9)
-            scale_rows.append({
-                "clock_deg": clk, "di_scale": dscl,
-                "R_MP_over_di": round(R_over_di, 1),
-                "Phi_M2_kV": round(e2["phi_static_kV"], 2),
-                "Phi_M3_kV": round(e3["phi_coupled_kV"], 2),
-                "Phi_M3_over_M3_di1": None,  # filled below
-                "L_active_RE": round(e3["L_active_RE"], 2),
-                "mean_z_M3_RE": round(float(np.mean(res["pts_M3_coupled"][:, 2])), 2),
-                "d_M2_M3_RE": round(curve_subsolar_rms_distance(res["pts_M2_static"], res["pts_M3_coupled"]), 3),
-                "d_sym_M2_M3_RE": round(curve_sym_rms_distance(res["pts_M2_static"], res["pts_M3_coupled"], 0.0), 3),
-            })
-    # Normalize each clock angle to its di_scale=1.0 value
-    base_by_clk = {r["clock_deg"]: r["Phi_M3_kV"] for r in scale_rows if r["di_scale"] == 1.0}
-    for r in scale_rows:
-        r["Phi_M3_over_M3_di1"] = round(r["Phi_M3_kV"] / max(base_by_clk[r["clock_deg"]], 1e-9), 4)
-
-    for clk in [180.0, 90.0, 45.0, 30.0, 15.0]:
-        sub = [r for r in scale_rows if r["clock_deg"] == clk]
-        shut = [r for r in sub if r["Phi_M3_kV"] <= 0.1]
-        shut_str = f"SHUTDOWN at R/di<={shut[0]['R_MP_over_di']}" if shut else f"min Phi={sub[-1]['Phi_M3_kV']} kV at R/di={sub[-1]['R_MP_over_di']}"
-        print(f"  Scale sweep clk={clk:5.1f}: Earth(R/di~{sub[0]['R_MP_over_di']:.0f})={sub[0]['Phi_M3_kV']:5.1f} -> R/di~{sub[5]['R_MP_over_di']:.0f}={sub[5]['Phi_M3_kV']:5.1f} kV | {shut_str}")
+        t101 = compute_theorem1_shutdown_threshold(
+            mp, 0.0, B_imf, ny=101, nz=101, n_ang=180, n_seed=101, ds_str=0.12,
+            verify_bisection=True, di_scales_sweep=base_scales
+        )
+        t81 = compute_theorem1_shutdown_threshold(
+            mp, 0.0, B_imf, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15,
+            verify_bisection=True, di_scales_sweep=None
+        )
+        row101 = {"clock_deg": clk, **{k: v for k, v in t101.items() if k != "sweep"}}
+        row81 = {"clock_deg": clk, **{k: v for k, v in t81.items() if k != "sweep"}}
+        thm1_thresholds_101.append(row101)
+        thm1_thresholds_81.append(row81)
+        for sw in t101["sweep"]:
+            scale_rows.append({"clock_deg": clk, **sw})
+        # Also include exact critical zero point in scale_rows for clean curve termination
+        scale_rows.append({
+            "clock_deg": clk,
+            "di_scale": row101["di_scale_crit_bisect"],
+            "R_MP_over_di_sw": row101["R_MP_over_di_sw_crit"],
+            "R_MP_over_di_eff": row101["R_MP_over_di_eff_crit"],
+            "Phi_M2_kV": t101["sweep"][0]["Phi_M2_kV"],
+            "Phi_M3_kV": 0.0,
+            "Phi_M3_over_M3_di1": 0.0,
+            "L_active_RE": 0.0,
+            "mean_z_M3_RE": row101["mean_z_crit_RE"],
+        })
+        print(
+            f"  Thm1 clk={clk:5.1f}: lam_crit={row101['di_scale_crit_thm1']:6.2f} (bisect={row101['di_scale_crit_bisect']:6.2f}) | "
+            f"R/di_sw_crit={row101['R_MP_over_di_sw_crit']:5.2f} (81^2: {row81['R_MP_over_di_sw_crit']:5.2f}) | "
+            f"R/di_eff_crit={row101['R_MP_over_di_eff_crit']:5.2f} | L_elig_max={row101['L_elig_max_RE']:.2f} R_E | "
+            f"Phi(0.995/1.005)={row101['Phi_at_0p995_crit_kV']:.3f}/{row101['Phi_at_1p005_crit_kV']:.3f} kV"
+        )
 
     # 4b. Earth High-Beta Magnetosheath First-Order Path-Jump Sweep (baseline 101x101!)
     beta_jump_rows = []
@@ -519,6 +532,8 @@ def main():
     L_jump_inhom = (ev_sub_0["phi_gated_kV"] - ev_cusp_0["phi_gated_kV"]) / max(slope_sub_end - slope_cusp_end, 1e-12)
 
     part4 = {
+        "theorem1_shutdown_thresholds_101": thm1_thresholds_101,
+        "theorem1_shutdown_thresholds_81": thm1_thresholds_81,
         "scale_sweep": scale_rows,
         "beta_jump_sweep": beta_jump_rows,
         "thm2_two_branch_clk45_b1p2": {
@@ -545,16 +560,23 @@ def main():
     # =========================================================================
     print("\n--- PART 5: Dynamic X-Line Spreading, Flux Deficit & Hysteresis ---")
     t5 = time.time()
-    # Precompute 73-node (2.5 deg) drift clock table ONCE and slice to 37 nodes (5 deg) for baseline
-    # (the 73-node table is reused directly for L4_beyond in Part 6 C2!)
+    # Precompute 73-node (2.5 deg) drift clock table ONCE (psi0_hemisphere="auto" -> strict global
+    # max southern branch for B_y >= 0 with ZERO N<->S mirror-twin flips!) and slice to 37 nodes
+    # (5 deg) for baseline; also precompute the mirror northern twin table for direct comparison!
     clk_nodes_73 = np.linspace(0.0, 180.0, 73)
     clk_tab_73, tbl_drift_73 = precompute_clock_table(
-        mp, clk_nodes_73, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15, L_cs_over_di=3.0, eta_e=0.80, n_s_grid=480
+        mp, clk_nodes_73, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15,
+        L_cs_over_di=3.0, eta_e=0.80, n_s_grid=480, psi0_hemisphere="auto"
     )
     clk_tab, tbl_drift = resample_clock_table(clk_tab_73[::2], tbl_drift_73[::2], n_s_grid=240)
     clk_nodes = clk_tab
+    _, tbl_drift_north = precompute_clock_table(
+        mp, clk_nodes, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15,
+        L_cs_over_di=3.0, eta_e=0.80, n_s_grid=240, psi0_hemisphere="north"
+    )
     _, tbl_alfv = precompute_clock_table(
-        mp, clk_nodes, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15, L_cs_over_di=0.5, eta_e=0.80, n_s_grid=240
+        mp, clk_nodes, ny=81, nz=81, n_ang=120, n_seed=81, ds_str=0.15,
+        L_cs_over_di=0.5, eta_e=0.80, n_s_grid=240, psi0_hemisphere="auto"
     )
 
     # 5a. Cyclic IMF rotation 180 -> 0 -> 180 deg across tau_rot and spreading regimes
@@ -634,6 +656,63 @@ def main():
                 saved_periodic_15 = {"clock_deg": c_c3, "phi_dyn_kV": p_dyn3}
             print(f"  [Periodic C3 {regime:14s}] tau={tau_min:4.1f}m | start={p_dyn3[0]:5.1f} end={p_dyn3[-1]:5.1f} kV | dyn/stat={psi_d3/psi_s3:.4f} | Hyst={h_c3:+8.1f}")
 
+    # 5a-iii. Detachment-distance sensitivity, spreading-off initial-line decomposition,
+    #         inactive-start baseline, and northern-twin mirror-branch comparison
+    sens_dyn_rows = []
+    for branch_name, tbl_b in [("strict_max_south", tbl_drift), ("mirror_twin_north", tbl_drift_north)]:
+        for tau_min in [5.0, 15.0, 30.0, 60.0, 180.0]:
+            T_tot = 2.0 * tau_min * 60.0
+            dt = min(5.0, T_tot / 360.0)
+            t_arr = np.arange(0.0, T_tot + 0.5 * dt, dt)
+            clk_arr = 90.0 * (1.0 + np.cos(2.0 * np.pi * t_arr / T_tot))
+            d_map = {}
+            for dc_lbl, dc_val in [("d_1p0", 1.0), ("d_2p0", 2.0), ("d_2p5", 2.5), ("d_5p0", 5.0), ("d_off", 1e6)]:
+                dr = run_dynamic_spreading_from_table(
+                    clk_tab, tbl_b, t_arr, clk_arr, tau_onset_s=60.0,
+                    init_fully_active=True, transverse_coherence_RE=dc_val
+                )
+                d_map[dc_lbl] = round(dr["flux_ratio_dyn_stat"], 4)
+            dr_v0 = run_dynamic_spreading_from_table(
+                clk_tab, tbl_b, t_arr, clk_arr, tau_onset_s=60.0,
+                init_fully_active=True, transverse_coherence_RE=2.5, speed_scale=0.0
+            )
+            dr_inact = run_dynamic_spreading_from_table(
+                clk_tab, tbl_b, t_arr, clk_arr, tau_onset_s=60.0,
+                init_fully_active=False, transverse_coherence_RE=2.5, speed_scale=1.0
+            )
+            r_base = d_map["d_2p5"]
+            r_v0 = round(dr_v0["flux_ratio_dyn_stat"], 4)
+            row_s = {
+                "branch": branch_name,
+                "tau_rot_min": tau_min,
+                **d_map,
+                "ratio_spreading_off_v0": r_v0,
+                "spreading_added_delta": round(r_base - r_v0, 4),
+                "ratio_init_inactive": round(dr_inact["flux_ratio_dyn_stat"], 4),
+            }
+            # Periodic Cycle 3 check for tau <= 60 min (including spreading-off and inactive-start invariance)
+            if tau_min <= 60.0:
+                T_cyc = 2.0 * tau_min * 60.0
+                npc = max(360, int(round(T_cyc / 5.0)))
+                dt_c = T_cyc / npc
+                t3 = np.arange(0, 3 * npc + 1) * dt_c
+                c3 = 90.0 * (1.0 + np.cos(2.0 * np.pi * t3 / T_cyc))
+                sl3 = slice(2 * npc, 3 * npc + 1)
+                d3_T = run_dynamic_spreading_from_table(clk_tab, tbl_b, t3, c3, tau_onset_s=60.0, init_fully_active=True)
+                d3_F = run_dynamic_spreading_from_table(clk_tab, tbl_b, t3, c3, tau_onset_s=60.0, init_fully_active=False)
+                d3_0 = run_dynamic_spreading_from_table(clk_tab, tbl_b, t3, c3, tau_onset_s=60.0, init_fully_active=True, speed_scale=0.0)
+                ps3 = float(np.trapezoid(d3_T["phi_stat_kV"][sl3], t3[sl3]) * 1e-3)
+                row_s["periodic_C3_initT"] = round(float(np.trapezoid(d3_T["phi_dyn_kV"][sl3], t3[sl3]) * 1e-3) / ps3, 4)
+                row_s["periodic_C3_initF"] = round(float(np.trapezoid(d3_F["phi_dyn_kV"][sl3], t3[sl3]) * 1e-3) / ps3, 4)
+                row_s["periodic_C3_v0"] = round(float(np.trapezoid(d3_0["phi_dyn_kV"][sl3], t3[sl3]) * 1e-3) / ps3, 4)
+            sens_dyn_rows.append(row_s)
+            if branch_name == "strict_max_south" or tau_min in (5.0, 15.0):
+                print(
+                    f"  [Sens {branch_name:17s}] tau={tau_min:5.1f}m | d=1/2/2.5/5/off: "
+                    f"{d_map['d_1p0']:.3f}/{d_map['d_2p0']:.3f}/{d_map['d_2p5']:.3f}/{d_map['d_5p0']:.3f}/{d_map['d_off']:.3f} | "
+                    f"v=0:{r_v0:.3f} (+spread:{r_base - r_v0:+.3f}) | init=F:{row_s['ratio_init_inactive']:.3f}"
+                )
+
     # Quasi-static limit verification: v_spread * 200, tau_onset = 0
     T_lim = 2.0 * 30.0 * 60.0
     t_lim = np.arange(0.0, T_lim + 2.5, 5.0)
@@ -673,11 +752,12 @@ def main():
             })
 
     # 5c. Independent 2D Magnetopause-Manifold Upwind Spreading PDE Cross-Check (Model 4b)
-    pde_tbl = precompute_2d_pde_table(mp, ny=51, nz=51, L_cs_over_di=3.0)
+    pde_tbl = precompute_2d_pde_table(mp, ny=51, nz=51, L_cs_over_di=3.0, psi0_hemisphere="auto")
     pde_crosscheck = []
-    for tau_min in [15.0, 30.0]:
+    for tau_min in [5.0, 15.0, 30.0]:
         T_tot = 2.0 * tau_min * 60.0
-        t_p = np.arange(0.0, T_tot + 5.0, 10.0)
+        dt_p = min(10.0, T_tot / 180.0)
+        t_p = np.arange(0.0, T_tot + 0.5 * dt_p, dt_p)
         c_p = 90.0 * (1.0 + np.cos(2.0 * np.pi * t_p / T_tot))
         d1 = run_dynamic_spreading_from_table(clk_tab, tbl_drift, t_p, c_p, tau_onset_s=60.0, init_fully_active=True)
         d2 = run_dynamic_spreading_2d_pde_from_table(pde_tbl, t_p, c_p, tau_onset_s=60.0, init_fully_active=True)
@@ -700,6 +780,7 @@ def main():
     part5 = {
         "cyclic_rotation_sweep": cyclic_rows,
         "periodic_limit_cycle_sweep": periodic_rows,
+        "detachment_and_initial_state_sensitivity": sens_dyn_rows,
         "quasistatic_limit_check": {
             "ratio_dyn_stat": round(dyn_qslim["flux_ratio_dyn_stat"], 5),
             "hyst_area_kV_deg": round(qslim_hyst, 2),
@@ -836,12 +917,19 @@ def main():
     axes[0].legend(fontsize=8); axes[0].grid(alpha=0.3)
 
     for clk in [180.0, 90.0, 45.0, 30.0]:
-        sub = [r for r in scale_rows if r["clock_deg"] == clk]
-        axes[1].semilogx([r["R_MP_over_di"] for r in sub], [r["Phi_M3_over_M3_di1"] for r in sub], "o-", label=rf"$\theta_{{\rm IMF}}={clk:.0f}^\circ$")
-    axes[1].set_xlabel(r"Kinetic Scale Ratio $R_{\rm MP}/d_i$ (Mercury $\leftarrow$ Earth)")
+        sub = sorted([r for r in scale_rows if r["clock_deg"] == clk], key=lambda x: x["R_MP_over_di_sw"])
+        # Keep only points down to the exact shutdown threshold (avoid trailing zeros at smaller R/di_sw)
+        trow = [t for t in thm1_thresholds_101 if t["clock_deg"] == clk][0]
+        sub_vis = [r for r in sub if r["R_MP_over_di_sw"] >= trow["R_MP_over_di_sw_crit"] - 1e-6]
+        axes[1].semilogx(
+            [r["R_MP_over_di_sw"] for r in sub_vis],
+            [r["Phi_M3_over_M3_di1"] for r in sub_vis],
+            "o-", ms=4, label=rf"$\theta_{{\rm IMF}}={clk:.0f}^\circ$ (crit {trow['R_MP_over_di_sw_crit']:.2f})"
+        )
+    axes[1].set_xlabel(r"Kinetic Scale Ratio $R_{\rm MP}/d_{i,\rm sw}$ (Mercury $\leftarrow$ Earth)")
     axes[1].set_ylabel(r"Normalized Voltage $\Phi_{M3} / \Phi_{M3}({\rm Earth})$")
     axes[1].set_title(r"(b) Theorem 1: Finite-Length Shutdown ($L_{\rm supp}=10\,d_i$)")
-    axes[1].legend(fontsize=8); axes[1].grid(alpha=0.3)
+    axes[1].legend(fontsize=7.5); axes[1].grid(alpha=0.3)
 
     b45 = [r for r in beta_jump_rows if r["clock_deg"] == 45.0]
     ax2 = axes[2]
@@ -878,11 +966,16 @@ def main():
     for reg, lbl in [("drift_Lcs3di", r"Thick CS Drift ($L_{\rm cs}=3d_i$)"), ("alfven_Lcs0p5di", r"Thin CS Alfvén ($L_{\rm cs}=0.5d_i$)")]:
         sub = [r for r in cyclic_rows if r["regime"] == reg]
         axes[1].semilogx([r["Da_rot"] for r in sub], [r["ratio_dyn_stat"] for r in sub], "o-", label=lbl)
+    s_inact = [r for r in sens_dyn_rows if r["branch"] == "strict_max_south"]
+    d_drift = [r for r in cyclic_rows if r["regime"] == "drift_Lcs3di"]
+    axes[1].semilogx([r["Da_rot"] for r in d_drift], [r["ratio_init_inactive"] for r in s_inact], "s--", color="tab:red", alpha=0.85, label="Drift (Inactive start)")
+    v0_base = s_inact[0]["ratio_spreading_off_v0"]
+    axes[1].axhline(v0_base, color="tab:gray", ls="--", lw=1.1, label=rf"Spreading off ($v=0$: {v0_base:.3f})")
     axes[1].axhline(1.0, color="k", ls=":", lw=1.0)
     axes[1].set_xlabel(r"Spreading Damköhler Number $\mathrm{Da}_{\rm rot}$")
     axes[1].set_ylabel(r"Cycle Flux Ratio $\Delta\Psi_{\rm dyn}/\Delta\Psi_{\rm stat}$")
-    axes[1].set_title("(b) Dynamic Flux-Transfer Efficiency vs. Damköhler")
-    axes[1].legend(fontsize=8); axes[1].grid(alpha=0.3)
+    axes[1].set_title("(b) Dynamic Efficiency & Initial-Line Baseline")
+    axes[1].legend(fontsize=7.3); axes[1].grid(alpha=0.3)
 
     Da_line = np.logspace(-1.3, 1.1, 200)
     axes[2].semilogx(Da_line, theorem3_step_flux_ratio(Da_line, 0.10, 0.02), "k-", lw=1.8, label=r"Thm 3 Opt ($\epsilon_s=0.10$)")
