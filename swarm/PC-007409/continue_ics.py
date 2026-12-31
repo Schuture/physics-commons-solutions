@@ -1,9 +1,13 @@
 """Batch 6:
-1. Continue single_drop (+20k), slab (+20k), counter_bands (+15k), and lattice_aligned (+30k)
-   from saved phi_final/psi_final states to test asymptotic relaxation vs true multistability.
-2. Perturb lattice_aligned with 5% uniform noise (0.05) and check whether it stays a crystal!
-3. Test 5x5=25 and 7x7=49 aligned traveling lattices at D22=0.10, Dt=-0.25, L=288.
-4. Also test phi_bar = -0.42 and -0.35 at D22=0.10, Dt=-0.25, L=288 (area-fraction scaling!).
+1. Continue single_drop (+30k), slab (+30k), counter_bands (+25k), and lattice_aligned (+35k)
+   from saved phi_final/psi_final states at t=30,000 to test asymptotic relaxation vs metastability.
+2. Perturb the saved 36-droplet aligned lattice (ic_D25_lattice_aligned at t=30,000) with 10%
+   uniform noise (ic_D25_lat6_kick10) to check whether a perturbed 36-droplet lattice also
+   reorganizes into a drifting ~20-droplet ordered state.
+   (Note: direct 10% noise kicks on the reorganized ~20-droplet state ic_D25_lattice_aligned_c2
+   and extended +60k..+90k continuations are implemented in crystal_kick_test.py.)
+3. Test 5x5=25, 7x7=49, and 8x8=64 aligned traveling lattices at D22=0.10, Dt=-0.25, L=288.
+4. Also test phi_bar = -0.42 and -0.35 and D22=0.05, Dt=-0.125, L=576 sharp-interface scaling.
 """
 import sys, json
 import numpy as np
@@ -58,7 +62,8 @@ if __name__ == "__main__":
             p0, q0 = load_state(lb)
             run_steady_state(f"{lb}_c2", L, N, D22, Dt, pbar, T_burn=Tb, T_meas=Tm,
                              dt=0.4, dt_frame=40.0, ic=f"{lb}_cont", phi0_custom=p0, psi0_custom=q0)
-        # Finite-amplitude noise perturbation of the surviving 6x6 crystal!
+        # 10% uniform noise perturbation of the saved 36-droplet aligned lattice (t=30,000),
+        # NOT of the reorganized ~20-droplet state ic_D25_lattice_aligned_c2 (see crystal_kick_test.py).
         p0, q0 = load_state("ic_D25_lattice_aligned")
         rng = np.random.default_rng(77)
         p0 = p0 + 0.10 * rng.uniform(-1.0, 1.0, p0.shape)

@@ -6,7 +6,7 @@ Checks:
   3. Exact mass-conserving Smoluchowski PBE: analytical Rayleigh benchmark (K=const, B=b0*A, uniform split)
      + exact mass conservation + Gillespie finite-L MC cross-check.
   4. Consistency checks on summary_results.json (original [15k,45k] runs, extended multi-seed runs through
-     t=135,000, and corrected per-unit-time merger/breakup rates in ic_D25).
+     t=135,000, per-unit-time merger/breakup rates in ic_D25, and crystal_kick_and_long perturbation/melting runs).
 """
 import json, os, sys
 import numpy as np
@@ -99,5 +99,33 @@ rm_sp = ic["ss_D10_Dt25_p50"]["R_merge_bin"]
 rm_c2 = ic["ic_D25_lattice_aligned_c2"]["R_merge_bin"]
 rm_k10 = ic["ic_D25_lat6_kick10"]["R_merge_bin"]
 assert abs(rm_sp / rm_c2 - 6.515) < 0.05 and abs(rm_sp / rm_k10 - 8.958) < 0.05
-print(f"  IC per-unit-time merger suppression: aligned_c2={rm_sp/rm_c2:.2f}x, lat6_kick10={rm_sp/rm_k10:.2f}x")
+assert abs(ic["ic_D25_lattice_aligned_c2"]["ks_half"] - 0.199) < 0.002
+assert abs(ic["ic_D25_lat6_kick10"]["ks_half"] - 0.197) < 0.002
+print(f"  IC transient merger suppression: aligned_c2={rm_sp/rm_c2:.2f}x (KSh={ic['ic_D25_lattice_aligned_c2']['ks_half']:.3f}), "
+      f"lat6_kick10={rm_sp/rm_k10:.2f}x (KSh={ic['ic_D25_lat6_kick10']['ks_half']:.3f})")
+
+ck = sr["crystal_kick_and_long"]["trajectories"]
+c2c_late = ck["c2_cont"]["windows"]["rel_30k_60k"]
+k77_late = ck["c2_kick10_s77_cont2"]["windows"]["rel_0k_30k"]
+k78_late = ck["c2_kick10_s78"]["windows"]["rel_30k_60k"]
+l5_late = ck["lat5_cont"]["windows"]["rel_30k_60k"]
+k10_re = sr["crystal_kick_and_long"]["lat6_kick10_reordered_120k_180k"]
+assert c2c_late["gamma_alpha"] < 6.0 and k77_late["gamma_alpha"] < 5.0 and k78_late["gamma_alpha"] < 6.0 and l5_late["gamma_alpha"] < 5.0
+assert k77_late["ks_vs_spinodal_75_135k"] < 0.05 and l5_late["ks_vs_spinodal_75_135k"] < 0.07
+assert k10_re["ks_half"] < 0.08 and k10_re["ks_vs_spinodal_75_135k"] > 0.50
+print(f"  Direct c2 kicks & continuations (crystal_kick_and_long):")
+print(f"    c2_cont [95k,125k]         : alpha={c2c_late['gamma_alpha']:.2f}, RM={1e3*c2c_late['R_merge_bin']:.2f}e-3, KS_vs_spin75={c2c_late['ks_vs_spinodal_75_135k']:.3f}")
+print(f"    c2_kick10_s77 [125k,155k]  : alpha={k77_late['gamma_alpha']:.2f}, RM={1e3*k77_late['R_merge_bin']:.2f}e-3, KS_vs_spin75={k77_late['ks_vs_spinodal_75_135k']:.3f}")
+print(f"    c2_kick10_s78 [95k,125k]   : alpha={k78_late['gamma_alpha']:.2f}, RM={1e3*k78_late['R_merge_bin']:.2f}e-3, KS_vs_spin75={k78_late['ks_vs_spinodal_75_135k']:.3f}")
+print(f"    lat5_cont [60k,90k]        : alpha={l5_late['gamma_alpha']:.2f}, RM={1e3*l5_late['R_merge_bin']:.2f}e-3, KS_vs_spin75={l5_late['ks_vs_spinodal_75_135k']:.3f}")
+print(f"    lat6_kick10_cont [120,180k]: N={k10_re['N_mean']:.2f} (q25-75={k10_re['d_q25']:.1f}-{k10_re['d_q75']:.1f}), RM={1e3*k10_re['R_merge_bin']:.2f}e-3, KSh={k10_re['ks_half']:.3f}, KS_vs_spin75={k10_re['ks_vs_spinodal_75_135k']:.3f}")
+sm = sr["crystal_kick_and_long"]["smooth_and_dt22_kicks"]
+dc = sr["crystal_kick_and_long"]["damping_check_c2"]
+assert dc["uniform"]["t10"]["rms_phi"] < 0.015 and dc["smooth"]["t200"]["rms_phi"] > 0.09
+assert sm["c2_kick10_smooth_s77"]["windows"]["rel_15k_30k"]["gamma_alpha"] < 5.0
+assert sm["c2_kick10_smooth_s78"]["windows"]["rel_15k_30k"]["gamma_alpha"] < 5.0
+assert sm["dt22_s0_kick10_unif_s77"]["windows"]["rel_0k_30k"]["gamma_alpha"] > 18.0
+assert sm["dt22_s0_kick10_smooth_s77"]["windows"]["rel_0k_30k"]["gamma_alpha"] > 15.0
+print(f"  Smooth kicks & Dt22 positive control: c2_smooth a={sm['c2_kick10_smooth_s77']['windows']['rel_15k_30k']['gamma_alpha']:.2f}/{sm['c2_kick10_smooth_s78']['windows']['rel_15k_30k']['gamma_alpha']:.2f} (melted) | "
+      f"Dt22 s0 unif/smooth a={sm['dt22_s0_kick10_unif_s77']['windows']['rel_0k_30k']['gamma_alpha']:.2f}/{sm['dt22_s0_kick10_smooth_s77']['windows']['rel_0k_30k']['gamma_alpha']:.2f} (survived)")
 print("\nALL CHECKS PASSED (exit 0).")
