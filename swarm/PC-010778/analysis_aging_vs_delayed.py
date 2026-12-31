@@ -4,11 +4,10 @@
 Tests whether Mukund et al. (2025) Table 1 / Fig. 2(b,c) aging survival curves
 (Weibull k = 5.9-9.5 at Re = 600-630) can be explained by:
   (M2) delayed-memoryless decay S(t) = min(1, exp(-(t-t0)/tau_mem)),
-  (M4) Gompertz hazard h(t) = h0 * exp(alpha*t) arising from a shrinking band
-       of length L(t) = L0 - |v|*t with length-dependent hazard h(L) = 1/tau(L),
-  (PDE) full 1D Fokker-Planck advection-diffusion-decay PDE calibrated to
-        independent Xu & Song (2022) + Wu & Song (2026) h(L, Re) and
-        Mukund et al. (2025) Fig. 1 shrinkage rate g(Re),
+  (M4) phenomenological Gompertz hazard h(t) = h0 * exp(alpha*t) (compared with Weibull),
+  (PDE) full 1D Fokker-Planck advection-diffusion-decay PDE using Xu & Song (2022) +
+        Wu & Song (2026) h(L, Re) and Mukund et al. (2025) Fig. 1 ensemble-averaged
+        total-length rate g(Re) as an illustrative effective drift proxy,
   (MC-jump) piecewise-deterministic drift + Poisson tail-chipping Monte Carlo
             calibrated to Wu & Song (2026) Fig. 1(a) L(t) at Re=640,
 versus intrinsic aging (e.g., LSC spin-down / slowing tip speed v(t)).
@@ -27,7 +26,8 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
-from scipy.stats import chi2, t as t_dist
+from scipy.special import log_ndtr
+from scipy.stats import chi2, norm, t as t_dist
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -153,6 +153,26 @@ def fit_tau_L_Re():
                 "S1_L38": round(math.exp(a + b * (Re_t - 655.0) - c * math.exp(-(38.0 - 54.0) / Ls)), 3),
             }
 
+        # Free per-Re intercept check (removes cross-Re linear slope confounding in S1/S2)
+        unique_Re = sorted(set(Re.tolist()))
+        R_mat = np.column_stack([(Re == rv).astype(float) for rv in unique_Re])
+        W_all = np.diag(w)
+        best_s1_free = (1e18, None)
+        for Ls_g in np.linspace(5.0, 50.0, 181):
+            Xf = np.column_stack([R_mat, -np.exp(-(L - 54.0) / Ls_g)])
+            bf = np.linalg.solve(Xf.T @ W_all @ Xf, Xf.T @ W_all @ y)
+            c2f = float(np.sum(w * (y - Xf @ bf) ** 2))
+            if bf[-1] > 0 and c2f < best_s1_free[0]:
+                best_s1_free = (c2f, (float(Ls_g), float(bf[-1])))
+        Ls_f, c_f = best_s1_free[1]
+        best_s2_free = (1e18, None)
+        for Lc_g in np.linspace(55.0, 130.0, 151):
+            Xf = np.column_stack([R_mat, -np.maximum(0.0, Lc_g - L)])
+            bf = np.linalg.solve(Xf.T @ W_all @ Xf, Xf.T @ W_all @ y)
+            c2f = float(np.sum(w * (y - Xf @ bf) ** 2))
+            if bf[-1] > 0 and c2f < best_s2_free[0]:
+                best_s2_free = (c2f, (float(Lc_g), float(1.0 / bf[-1])))
+
         results[tag] = {
             "n_points": len(rows),
             "S1_exp_deficit": {
@@ -164,12 +184,24 @@ def fit_tau_L_Re():
                 "Ls_eff_at_L54": round(float(Ls / c), 2),
                 "slope_at_L38": round(float(c / Ls * math.exp(16.0 / Ls)), 4),
                 "Ls_eff_at_L38": round(float(Ls / (c * math.exp(16.0 / Ls))), 2),
+                "Ls_eff_by_L": {
+                    str(L_q): round(float(Ls / (c * math.exp(-(L_q - 54.0) / Ls))), 1)
+                    for L_q in [38, 54, 69, 85, 110, 120, 140, 180, 240]
+                },
             },
             "S2_hinge_linear": {
                 "a": round(float(a2), 4), "b": round(float(b2), 4),
                 "Lc": round(float(Lc), 2), "Ls": round(float(Ls2), 2),
                 "chi2": round(chi2_s2, 2), "dof": dof_s1,
                 "p_val": round(float(1.0 - chi2.cdf(chi2_s2, dof_s1)), 5),
+            },
+            "free_Re_intercept_check": {
+                "dof": len(rows) - len(unique_Re) - 2,
+                "S1_chi2": round(best_s1_free[0], 2), "S1_Ls": round(Ls_f, 2), "S1_c": round(c_f, 4),
+                "S1_Ls_eff_at_L54": round(Ls_f / c_f, 2),
+                "S1_Ls_eff_at_L110": round(Ls_f / (c_f * math.exp(-(110.0 - 54.0) / Ls_f)), 1),
+                "S2_chi2": round(best_s2_free[0], 2), "S2_Lc": round(best_s2_free[1][0], 1),
+                "S2_Ls": round(best_s2_free[1][1], 2),
             },
             "short_band_loglinear_L_le_75": {
                 "n": int(np.sum(mask_xs)),
@@ -320,6 +352,75 @@ def test_wu_song_weibull():
         "global_6dof_early_vs_late_LRT": round(sum_lrt_hl, 3),
         "global_6dof_early_vs_late_p": round(float(1.0 - chi2.cdf(sum_lrt_hl, 6)), 4),
     }
+
+    # Sensitivity check on Re670_L110 including the 26th marker at t=15043.4 (T_cut=15050, r=23)
+    pts670 = np.array(DATA["wu_song_2026_fig4a"]["curves"]["Re670_L110"], dtype=float)
+    pts670 = pts670[np.lexsort((-pts670[:, 1], pts670[:, 0]))]
+    u670_23 = pts670[(pts670[:, 0] > 2000.0) & (pts670[:, 0] <= 15050.0), 0] - 2000.0
+    r23, nc23, uc23 = len(u670_23), 96 - len(u670_23), 13050.0
+    te23 = (float(np.sum(u670_23)) + nc23 * uc23) / r23
+    def nll23(th):
+        k, lt = th
+        if k <= 0.1 or k > 10.0:
+            return 1e12
+        tv = math.exp(lt)
+        return -float(np.sum(math.log(k) - lt + (k - 1.0) * (np.log(u670_23) - lt) - (u670_23 / tv) ** k) - nc23 * (uc23 / tv) ** k)
+    rw23 = minimize(nll23, [1.0, math.log(te23)], method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-11})
+    lrt23 = max(2.0 * (nll23([1.0, math.log(te23)]) - rw23.fun), 0.0)
+    out["Re670_L110_incl_26th_marker_sensitivity"] = {
+        "T_cut": 15050.0, "Ns": 96, "r": r23, "tau_exp": round(te23, 1),
+        "k_hat": round(float(rw23.x[0]), 3), "p_val_vs_k1": round(float(1.0 - chi2.cdf(lrt23, 1)), 4),
+    }
+
+    # Exact finite-sample Type-I right-censored parametric bootstrap (k=1 null, B=4000)
+    rng_wb = np.random.default_rng(123)
+    B_wb = 4000
+    boot_checks = {}
+    for key, u_ev, r_j, nc_j, uc_j in pooled_series:
+        Ns_j = r_j + nc_j
+        tau_j = out[key]["tau_exp"]
+        lrt_obs = out[key]["LRT_vs_k1"]
+        lrts_b = []
+        khs_b = []
+        log_uc = math.log(uc_j)
+        for _ in range(B_wb):
+            u_s = rng_wb.exponential(tau_j, size=Ns_j)
+            ev_s = u_s[u_s <= uc_j]
+            rr = len(ev_s)
+            if rr < 3:
+                continue
+            nc_s = Ns_j - rr
+            te_s = (float(np.sum(ev_s)) + nc_s * uc_j) / rr
+            ll_1 = -rr * math.log(te_s) - rr
+            kv = 1.0
+            log_ev = np.log(ev_s)
+            m_log = float(np.mean(log_ev))
+            for _ in range(12):
+                ek = ev_s ** kv
+                uck = uc_j ** kv
+                s0 = float(np.sum(ek) + nc_s * uck)
+                s1 = float(np.sum(ek * log_ev) + nc_s * uck * log_uc)
+                s2 = float(np.sum(ek * (log_ev ** 2)) + nc_s * uck * (log_uc ** 2))
+                f_v = 1.0 / kv + m_log - s1 / s0
+                df_v = -1.0 / (kv * kv) - (s2 * s0 - s1 * s1) / (s0 * s0)
+                step = f_v / df_v
+                kv = max(0.15, min(6.0, kv - step))
+                if abs(step) < 1e-8:
+                    break
+            tk = (float(np.sum(ev_s ** kv)) + nc_s * (uc_j ** kv)) / rr
+            lt = math.log(tk) / kv
+            ll_w = rr * math.log(kv) - rr * kv * lt + (kv - 1.0) * float(np.sum(log_ev)) - rr
+            khs_b.append(kv)
+            lrts_b.append(max(2.0 * (ll_w - ll_1), 0.0))
+        lrts_arr = np.array(lrts_b)
+        boot_checks[key] = {
+            "B": B_wb,
+            "mean_k_hat_under_k1": round(float(np.mean(khs_b)), 3),
+            "crit95_LRT": round(float(np.quantile(lrts_arr, 0.95)), 2),
+            "p_boot_vs_k1": round(float(np.mean(lrts_arr >= lrt_obs)), 4),
+            "p_asym_vs_k1": out[key]["p_val_vs_k1"],
+        }
+    out["finite_sample_typeI_bootstrap_k1"] = boot_checks
     return out
 
 
@@ -888,14 +989,33 @@ def run_pde_and_mc_experiments(cal_L, fig1a):
                 "S_sample": {str(t_q): round(float(np.interp(t_q, ts, S)), 4) for t_q in [600, 1000, 1200, 1500, 2000, 2500]},
             }
 
-    # 4. Compare pure shrinking + S1 hinge at calibrated D in {0.0, 0.3, 1.0, 3.0} for Re=600, 620, 630
-    #    with initial L0 ~ U(120, 240) AND with pure Mukund Table 1 comparison (tau, k)
+    # 4. Compare pure shrinking + S1 hinge at calibrated D in {0.0, 0.3, 1.0, 3.0} for Re=620
+    #    and test drift-speed proxy sensitivity (0.5x..2.0x of |g(620)|)
     diff_sens = {}
     for D_val in [0.0, 0.3, 1.0, 3.0]:
         h_f = make_h_fn(620, tau_sat_override=1e5, model="hinge")
         ts, S = solve_fp_survival(30.0, 280.0, 800, 0.5, 3500.0, -0.093, D_val, h_f, "uniform_120_240")
         w = fit_weibull_to_curve(ts, S)
         diff_sens[f"D_{D_val}"] = {"k_eff": w["k"], "tau_eff": w["tau"]}
+
+    drift_sens = {}
+    for mult in [0.5, 1.0, 1.5, 2.0]:
+        v_m = -0.093 * mult
+        h_f = make_h_fn(620, tau_sat_override=1e5, model="hinge")
+        ts, S = solve_fp_survival(30.0, 280.0, 800, 0.5 / mult, 4500.0 / mult, v_m, 0.3, h_f, "uniform_120_240")
+        w = fit_weibull_to_curve(ts, S)
+        drift_sens[f"v_{mult}x"] = {"v": round(v_m, 4), "k_eff": w["k"], "tau_eff": w["tau"]}
+
+    # Sweep tau_sat across [1e3, 1e4, 1e5, 1e6] under both S1 and S2_hinge at Re=620, D=0.3
+    tau_sat_sweep = {}
+    for m_lbl, m_key in [("S1", "S1"), ("S2_hinge", "hinge")]:
+        rows_sw = {}
+        for ts_v in [1e3, 1e4, 1e5, 1e6]:
+            h_f = make_h_fn(620, tau_sat_override=ts_v, model=m_key)
+            ts, S = solve_fp_survival(30.0, 280.0, 800, 0.5, 4000.0, -0.093, 0.3, h_f, "uniform_120_240")
+            w = fit_weibull_to_curve(ts, S)
+            rows_sw[f"tau_sat_{int(ts_v)}"] = {"k_eff": w["k"], "tau_eff": w["tau"]}
+        tau_sat_sweep[m_lbl] = rows_sw
 
     # 5. Quantitative residual test on Mukund exp curves: fit (v_eff, tau_bulk) or (t_delay, Ls_eff)
     #    First test: with Mukund Fig. 1 v = g(Re) and Xu & Song Ls_eff=10..18, can shrinking + U(120,240)
@@ -994,21 +1114,68 @@ def run_pde_and_mc_experiments(cal_L, fig1a):
     assert float(np.max(S_mc0)) <= 1.0 + 1e-12, f"Mass created! max S = {np.max(S_mc0)}"
     mass_check = {"S_max": round(float(np.max(S_mc0)), 12), "S_at_500": round(float(S_mc0[-1]), 6)}
 
-    # 1. Pure h=0 absorbing-wall transit control (quantifies wall dominance vs h(L) slope)
+    # 1. Pure h=0 absorbing-wall transit control + exact analytical inverse-Gaussian benchmark
     wall_only = {}
+    ig_bench = {}
+    L0_u = np.linspace(120.0, 240.0, 2001)
     for Re_val in [600, 620, 630]:
         ts_w, S_w = solve_fp_survival(30.0, 280.0, 800, 0.5, 4500.0, g_map[Re_val], 0.3,
                                       lambda L: np.zeros_like(L), "uniform_120_240")
         ww = fit_weibull_to_curve(ts_w, S_w)
         wall_only[f"Re{Re_val}_h0_wall30"] = {"k_eff": ww["k"], "tau_eff": ww["tau"]}
+        # Exact closed-form inverse-Gaussian integral over L0 ~ U(120, 240)
+        t_col = np.maximum(ts_w, 1e-12)[:, None]
+        d_row = (L0_u - 30.0)[None, :]
+        sq = np.sqrt(2.0 * 0.3 * t_col)
+        v_v = g_map[Re_val]
+        S_ig = np.mean(np.clip(
+            norm.cdf((d_row + v_v * t_col) / sq) -
+            np.exp(np.clip((-v_v * d_row / 0.3) + log_ndtr((-d_row + v_v * t_col) / sq), -700.0, 50.0)),
+            0.0, 1.0
+        ), axis=1)
+        w_ig = fit_weibull_to_curve(ts_w, S_ig)
+        ig_bench[f"Re{Re_val}_D0.3"] = {
+            "Linf_PDE_vs_exact_IG": round(float(np.max(np.abs(S_w - S_ig))), 5),
+            "k_PDE": ww["k"], "k_exact_IG": w_ig["k"],
+            "tau_PDE": ww["tau"], "tau_exact_IG": w_ig["tau"],
+        }
+    # Exact analytical D=0 uniform transit benchmark (strictly scale-invariant in |v|)
+    # Sweep collapse threshold L_min in [0, 63.6]h under both log-log curve fit and exact continuous Weibull MLE
+    t_u0 = np.linspace(0.0, 3500.0, 7001)
+    S_u0 = np.clip((210.0 - 0.093 * t_u0) / 120.0, 0.0, 1.0)
+    w_u0 = fit_weibull_to_curve(t_u0, S_u0)
+    lmin_bounds = {}
+    for Lmin_v in [0.0, 20.0, 30.0, 40.0, 54.0, 63.6]:
+        a_u, b_u = 120.0 - Lmin_v, 240.0 - Lmin_v
+        tg_u = np.linspace(0.0, 1.5 * b_u, 10000)
+        Sg_u = np.clip((b_u - tg_u) / (b_u - a_u), 0.0, 1.0)
+        w_ll = fit_weibull_to_curve(tg_u, Sg_u)
+        E_lnT = (b_u * math.log(b_u) - a_u * math.log(a_u)) / (b_u - a_u) - 1.0 if a_u > 0 else math.log(b_u) - 1.0
+        def _neg_w_mle(kv):
+            if kv <= 0.1:
+                return 1e12
+            E_Tk = (b_u ** (kv + 1.0) - a_u ** (kv + 1.0)) / ((kv + 1.0) * (b_u - a_u))
+            return -(math.log(kv) - math.log(E_Tk) + (kv - 1.0) * E_lnT - 1.0)
+        k_mle_u = float(minimize(lambda z: _neg_w_mle(z[0]), [w_ll["k"]], method="Nelder-Mead",
+                                 options={"xatol": 1e-10}).x[0])
+        lmin_bounds[f"Lmin_{Lmin_v:g}h"] = {
+            "k_loglog": w_ll["k"], "k_weibull_MLE": round(k_mle_u, 3),
+        }
+    ig_bench["D0_exact_uniform_transit"] = {
+        "k_exact_scale_invariant": w_u0["k"],
+        "universal_Lmin_sweep_U120_240": lmin_bounds,
+    }
 
     return {
         "mass_conservation_check_h0_D3": mass_check,
         "pde_convergence": conv_out,
+        "exact_analytical_IG_benchmark_h0": ig_bench,
         "regime_A_pure_extrap": regime_A_pure_extrap,
         "regime_A_pure_shrink_high_tausat": regime_A_pure_shrink,
         "pure_h0_absorbing_wall_control": wall_only,
         "diffusion_sensitivity_Re620": diff_sens,
+        "drift_speed_proxy_sensitivity_Re620": drift_sens,
+        "tau_sat_sweep_S1_vs_S2_Re620": tau_sat_sweep,
         "accelerating_shrinkage_test": accel_test,
         "mc_capped_vs_undamped": mc_results,
         "mc_convergence_Re640_undamped": mc_conv,
@@ -1027,7 +1194,7 @@ def make_figure(cal_L, muk, pde_mc):
     for p in DATA["xu_song_2022_fig4"]["points"]:
         c = colors.get(p["Re_nom"], "gray")
         ax.errorbar(p["L"], p["tau"], yerr=[[p["tau"] - p["ci95_lo"]], [p["ci95_hi"] - p["tau"]]],
-                    fmt="s", ms=5, color=c, alpha=0.8, capsize=2, label=f"XS22 Re={p['Re_nom']}" if p["L"] in (38, 69) and p["Re_nom"] in (650, 665, 675) else None)
+                    fmt="s", ms=5, color=c, alpha=0.8, capsize=2, label=f"XS22 Re={p['Re_nom']}" if p["L"] in (38, 69) and p["Re_nom"] in (650, 665, 670, 675) else None)
     for p in DATA["wu_song_2026_fig3b"]["points"]:
         c = colors.get(p["Re"], "gray")
         ax.errorbar(p["L"], p["tau"], yerr=[[p["tau"] - p["ci95_lo"]], [p["ci95_hi"] - p["tau"]]],
@@ -1083,7 +1250,7 @@ def make_figure(cal_L, muk, pde_mc):
     ax.axhline(1.0 / 280.0, color="k", ls=":", lw=1.4, label="WS25 Re=630 $1/\\tau=1/280$")
     ax.set_xlabel("$t - t_0$ ($h/U_c$)")
     ax.set_ylabel("Hazard rate $h(t) = -\\mathrm{d}\\ln S / \\mathrm{d}t$")
-    ax.set_title("(c) Hazard grows exponentially (not constant step)")
+    ax.set_title("(c) Empirical hazard rises sharply (not constant step)")
     ax.legend(fontsize=7.5, loc="lower right")
     ax.grid(True, which="both", alpha=0.25)
 
@@ -1127,6 +1294,10 @@ def main():
     for k, v in ws_w.items():
         if k == "pooled_common_k":
             print(f"   POOLED ({v['total_r']}/{v['total_Ns']}): k_hat={v['k_hat']:.3f} CI95={v['k_ci95_profile']} p(k=1)={v['p_common_k_vs_1']:.4f} | 6-dof LRT={v['global_6dof_LRT']} p={v['global_6dof_p']:.4f}")
+        elif k == "Re670_L110_incl_26th_marker_sensitivity":
+            print(f"   Re670_L110 (incl. 26th marker, T={v['T_cut']:.0f}, r={v['r']}): tau_exp={v['tau_exp']:.1f} k_hat={v['k_hat']:.3f} p(k=1)={v['p_val_vs_k1']:.4f}")
+        elif k == "finite_sample_typeI_bootstrap_k1":
+            print("   Finite-sample Type-I bootstrap (B=4000):", {kk: (vv["p_boot_vs_k1"], vv["crit95_LRT"]) for kk, vv in v.items()})
         else:
             print(f"   {k:11s}: Ns={v['Ns_exact']:2d} r={v['r_exact']:2d} tau_exp={v['tau_exp']:7.1f} (pub={v['tau_pub_fig']:7.1f}, {v['tau_rel_err_pct']:+.2f}%) k_hat={v['k_hat']:.3f} CI95={v['k_ci95_profile']} p(k=1)={v['p_val_vs_k1']:.4f}")
 
@@ -1159,39 +1330,42 @@ def main():
     print("   MC convergence (M):", pde_mc["mc_convergence_Re640_undamped"])
     print("   MC convergence (dt):", pde_mc["mc_dt_convergence_Re640_undamped"])
 
-    # Compute zero-free-param Gompertz alpha comparison with dispersion-adjusted SEs
-    Ls_ws = cal_L["prefer_WS26"]["S1_exp_deficit"]["Ls_eff_at_L54"]
-    Ls_xs = cal_L["prefer_XS22"]["short_band_loglinear_L_le_75"]["Ls_short"]
-    gomp_cmp = {}
-    for name, Re_val, g_val, g_interp in [("Exp_Re600", 600, 0.140, 0.1395), ("Exp_Re620", 620, 0.093, 0.0892), ("Exp_Re630", 630, 0.047, 0.0467)]:
-        mg = muk[name]["models"]["M4_gompertz"]
-        ss = muk[name]["step_quantum_and_shift_sensitivity"]
-        al_fit = mg["alpha"]
-        se_al_q = mg["se_alpha_quasi"]
-        al_ns = ss["at_Ns_M4_alpha"]
-        se_al_ns_q = ss["at_Ns_M4_se_alpha_quasi"]
-        al_pred_xs = g_val / Ls_xs
-        al_pred_ws = g_val / Ls_ws
-        Ls_val = g_val / al_fit
-        Ls_se_q = Ls_val * (se_al_q / al_fit)
-        Ls_ns = g_val / al_ns
-        Ls_ns_se_q = Ls_ns * (se_al_ns_q / al_ns)
-        gomp_cmp[name] = {
-            "g_abs": g_val,
-            "g_abs_linear_interp": g_interp,
-            "alpha_fit_mukund": round(al_fit, 5),
-            "se_alpha_quasi": round(se_al_q, 5),
-            "alpha_pred_XS22_Ls_short": round(al_pred_xs, 5),
-            "alpha_pred_WS26_Ls_L54": round(al_pred_ws, 5),
-            "Ls_implied_from_g_over_alpha": round(Ls_val, 2),
-            "Ls_se_quasi_from_alpha": round(Ls_se_q, 2),
-            "Ls_implied_at_Ns": round(Ls_ns, 2),
-            "Ls_se_quasi_at_Ns": round(Ls_ns_se_q, 2),
-            "Ls_implied_linear_interp_g": round(g_interp / al_fit, 2),
-        }
-    print("\n6. Zero-free-param Gompertz alpha = |g(Re)| / L_s check:")
-    for k, v in gomp_cmp.items():
-        print(f"   {k}: {v}")
+    # Diagnostic audit showing why phenomenological Gompertz |g(Re)|/alpha CANNOT be
+    # matched to a single DNS hazard length (claim withdrawn):
+    #   (1) S1 saturating DNS model has no single hazard length: Ls_eff(L) spans ~4h (L=38)
+    #       to ~11.4-11.6h (L=54) to ~336-490h (L=110) and >600h in the 120-240h experimental start range;
+    #   (2) Different DNS parameterizations span 6.7-7.1h (S2 hinge below Lc~62-64h), 8.0-8.6h
+    #       (short-band log-linear L<=75h), and 15.0-16.5h (S1 saturation e-folding scale, not hazard length);
+    #   (3) Mukund et al. (2025) Fig. 1 growth rate g(Re) is an ensemble average of total turbulent
+    #       length including shed pieces and new fractured stripes (Methods p. 8), not a single stripe's
+    #       constant shrink velocity.
+    gomp_diag = {
+        "claim_status": "withdrawn_no_single_hazard_length_match",
+        "dns_length_scale_summary": {
+            "S1_prefer_WS26_Ls_param": cal_L["prefer_WS26"]["S1_exp_deficit"]["Ls"],
+            "S1_prefer_XS22_Ls_param": cal_L["prefer_XS22"]["S1_exp_deficit"]["Ls"],
+            "S1_prefer_WS26_Ls_eff_by_L": cal_L["prefer_WS26"]["S1_exp_deficit"]["Ls_eff_by_L"],
+            "S1_prefer_XS22_Ls_eff_by_L": cal_L["prefer_XS22"]["S1_exp_deficit"]["Ls_eff_by_L"],
+            "S2_hinge_prefer_WS26_Ls_below_Lc": cal_L["prefer_WS26"]["S2_hinge_linear"]["Ls"],
+            "S2_hinge_prefer_XS22_Ls_below_Lc": cal_L["prefer_XS22"]["S2_hinge_linear"]["Ls"],
+            "short_band_L_le_75_prefer_WS26_Ls": cal_L["prefer_WS26"]["short_band_loglinear_L_le_75"]["Ls_short"],
+            "short_band_L_le_75_prefer_XS22_Ls": cal_L["prefer_XS22"]["short_band_loglinear_L_le_75"]["Ls_short"],
+        },
+        "mukund_phenomenological_gompertz_alpha": {
+            name: {
+                "alpha_fit_Nw": round(muk[name]["models"]["M4_gompertz"]["alpha"], 5),
+                "se_alpha_quasi_Nw": round(muk[name]["models"]["M4_gompertz"]["se_alpha_quasi"], 5),
+                "alpha_fit_Ns": round(muk[name]["step_quantum_and_shift_sensitivity"]["at_Ns_M4_alpha"], 5),
+                "se_alpha_quasi_Ns": round(muk[name]["step_quantum_and_shift_sensitivity"]["at_Ns_M4_se_alpha_quasi"], 5),
+                "g_fig1_ensemble_total_length_rate": g_val,
+                "caveat": "Mukund Fig. 1 g(Re) is an ensemble-averaged total turbulent length rate including shed pieces and new stripes (Methods p. 8), not one stripe's shrink speed.",
+            }
+            for name, g_val in [("Exp_Re600", -0.140), ("Exp_Re620", -0.093), ("Exp_Re630", -0.047)]
+        },
+    }
+    print("\n6. DNS length-scale spread vs Mukund phenomenological Gompertz alpha (agreement claim withdrawn):")
+    print("   S1 Ls_eff(L) [WS26]:", gomp_diag["dns_length_scale_summary"]["S1_prefer_WS26_Ls_eff_by_L"])
+    print("   S1 Ls_eff(L) [XS22]:", gomp_diag["dns_length_scale_summary"]["S1_prefer_XS22_Ls_eff_by_L"])
 
     out = {
         "tau_L_Re_calibration": cal_L,
@@ -1199,7 +1373,7 @@ def main():
         "mukund_2025_model_comparison": muk,
         "fig1a_L_dynamics_Re640": fig1a,
         "pde_and_mc": pde_mc,
-        "gompertz_alpha_zero_param_check": gomp_cmp,
+        "dns_hazard_length_vs_gompertz_diagnostic": gomp_diag,
     }
     OUT_JSON.write_text(json.dumps(out, indent=2))
     make_figure(cal_L, muk, pde_mc)
