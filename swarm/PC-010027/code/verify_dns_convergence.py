@@ -28,7 +28,7 @@ from analyze_dns import analyze_run
 def main():
     default_data = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'data'))
     parser = argparse.ArgumentParser()
-    parser.add_argument('--dns-json', default=os.path.join(default_data, 'dns_analysis_all6.json'))
+    parser.add_argument('--dns-json', default=os.path.join(default_data, 'dns_analysis_all11.json'))
     parser.add_argument('--work-dir', default='dns_dt_check')
     parser.add_argument('--out', default=os.path.join(default_data, 'dns_solver_convergence.json'))
     parser.add_argument('--threads', type=int, default=2)

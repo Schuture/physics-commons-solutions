@@ -1,12 +1,12 @@
 """
-Driver script to regenerate any or all of the six 3D forced HIT DNS runs
+Driver script to regenerate any or all of the 3D forced HIT DNS runs
 defined in data/dns_run_configs.json using hit_dns_solver.py.
 
 Usage:
-  NUMBA_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 submission/code/run_dns_suite.py \
+  NUMBA_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 code/run_dns_suite.py \
       --out-dir dns_runs --threads 2
   # Or run specific cases:
-  NUMBA_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 submission/code/run_dns_suite.py \
+  NUMBA_NUM_THREADS=2 OMP_NUM_THREADS=2 python3 code/run_dns_suite.py \
       --out-dir dns_runs --runs Re14_N64 Re20_N64 --threads 2
 """
 

@@ -1,5 +1,5 @@
 {
-  "description": "Exact deterministic run parameters and RNG seeds for the 6 forced 3D HIT DNS runs of PC-010027.",
+  "description": "Exact deterministic run parameters and RNG seeds for the 11 forced 3D HIT DNS runs of PC-010027 (6 original runs plus 5 additional runs extending the strictly isotropic ensemble to 8 runs up to Re_lambda = 78.0 at 160^3).",
   "common": {
     "eps_inj": 0.5,
     "forcing": "deterministic_linear_shell_1_le_k_le_2",
@@ -34,6 +34,16 @@
       "seed_particles": 2020
     },
     {
+      "name": "Re25_N64",
+      "N": 64,
+      "nu": 0.045,
+      "dt": 0.0075,
+      "T_spinup": 10.5,
+      "T_prod": 21.0,
+      "seed_fluid": 1025,
+      "seed_particles": 2025
+    },
+    {
       "name": "Re32_N64",
       "N": 64,
       "nu": 0.03,
@@ -54,6 +64,16 @@
       "seed_particles": 2132
     },
     {
+      "name": "Re40_N96",
+      "N": 96,
+      "nu": 0.021,
+      "dt": 0.005,
+      "T_spinup": 9.0,
+      "T_prod": 15.0,
+      "seed_fluid": 1040,
+      "seed_particles": 2040
+    },
+    {
       "name": "Re46_N96",
       "N": 96,
       "nu": 0.015,
@@ -64,6 +84,16 @@
       "seed_particles": 2046
     },
     {
+      "name": "Re46_N96_s2",
+      "N": 96,
+      "nu": 0.015,
+      "dt": 0.0045,
+      "T_spinup": 7.2,
+      "T_prod": 10.8,
+      "seed_fluid": 1146,
+      "seed_particles": 2146
+    },
+    {
       "name": "Re58_N128",
       "N": 128,
       "nu": 0.0095,
@@ -72,6 +102,28 @@
       "T_prod": 9.0,
       "seed_fluid": 1058,
       "seed_particles": 2058
+    },
+    {
+      "name": "Re58_N128_s2",
+      "N": 128,
+      "nu": 0.0095,
+      "dt": 0.003,
+      "save_every": 3,
+      "T_spinup": 6.0,
+      "T_prod": 7.56,
+      "seed_fluid": 1158,
+      "seed_particles": 2158
+    },
+    {
+      "name": "Re75_N160",
+      "N": 160,
+      "nu": 0.0068,
+      "dt": 0.0024,
+      "save_every": 3,
+      "T_spinup": 6.48,
+      "T_prod": 7.2,
+      "seed_fluid": 1075,
+      "seed_particles": 2075
     }
   ]
 }

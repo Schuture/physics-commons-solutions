@@ -2,7 +2,7 @@
 Quantitative analysis of published moderate-Re_lambda clustering exponent data:
 - Ireland, Bragg & Collins (2016), JFM 796, 617-658 (arXiv:1507.07026, Fig. 22b vector-digitized;
   total RDF fit c_1 = 3 - D_2 on 0.75 <= r/eta <= 2.75, including slings, R_lambda = 88..597)
-- Codispoti, Meyer & Jenny (2025), Phys. Fluids 37, 013318 (arXiv:2410.14549, Table tab:corr;
+- Codispoti, Meyer & Jenny (2025), Phys. Fluids 37, 015161 (arXiv:2410.14549, Table tab:corr;
   polynomial fit on r/eta in {0.5, 1, 1.5, 2} at R_lambda = 418: St=0.2 -> alpha=0.36, St=1.0 -> alpha=0.67)
 - Also prints exact CT1, CT2, ZT, ZT+DNS comparison curves from IBC16 Fig. 22b.
 - Tests constant plateau vs log-drift vs power-law drift vs algebraic saturation, with AIC/BIC
