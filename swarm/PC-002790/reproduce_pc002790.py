@@ -6,11 +6,12 @@ Self-contained reproduction script for PC-002790:
 Reads only local data files in the same directory:
   - grb542.dat (exact N=542 spectroscopic GRB catalog from Horvath+2024/2025/2026)
   - swift_grb_2026_clean.csv (N=2044 Swift GRBs through Oct 2026, 428 clean spec-z, 52 post-Aug-2022)
+  - GRB262z04s45U262.csv & GRB280z04mr5csak280.csv (Horvath et al. 2026 quasi-cubic 3D coordinates from GRBSpherical2025)
 
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-      python3 submission/PC-002790/reproduce_pc002790.py --pillar all
-  (or --pillar 1, --pillar 2, --pillar 345 individually; saves JSON output in --outdir)
+      python3 reproduce_pc002790.py --pillar all
+  (or --pillar 1, --pillar 2, --pillar 2_exact, --pillar 2_l001, --pillar 3_diag, --pillar 345 individually; use --merge to update an existing JSON)
 """
 import argparse, csv, json, os, time
 import numpy as np
@@ -603,6 +604,445 @@ def run_pillar2():
 
 
 # ==============================================================================
+# PILLAR 2B: DIRECT REPRODUCTION OF HORVATH ET AL. (2026, arXiv:2604.13712)
+#            FROM GRBSpherical2025 + GRID-ORIGIN SENSITIVITY AUDIT
+# ==============================================================================
+def load_horvath_2604():
+    nh_pts, nh_r = [], []
+    with open(os.path.join(HERE, "GRB262z04s45U262.csv"), newline="") as f:
+        for r in csv.DictReader(f):
+            nh_pts.append([float(r["gx"]), float(r["gy"]), float(r["gz"])])
+            nh_r.append(float(r["tavU"]))
+    nh_pts = np.array(nh_pts, dtype=np.float64)
+    nh_r = np.array(nh_r, dtype=np.float64)
+    nh_u = nh_pts / nh_r[:, None]
+
+    sh_pts, sh_r, sh_z, sh_l, sh_b = [], [], [], [], []
+    with open(os.path.join(HERE, "GRB280z04mr5csak280.csv"), newline="") as f:
+        for r in csv.DictReader(f):
+            sh_pts.append([float(r["gx"]), float(r["gy"]), float(r["gz"])])
+            sh_r.append(float(r["jor"]))
+            sh_z.append(float(r["z542"]))
+            sh_l.append(float(r["gal"]))
+            sh_b.append(float(r["gab"]))
+    sh_pts = np.array(sh_pts, dtype=np.float64)
+    sh_r = np.array(sh_r, dtype=np.float64)
+    sh_u = sh_pts / sh_r[:, None]
+    return {
+        "nh_pts": nh_pts, "nh_r": nh_r, "nh_u": nh_u,
+        "sh_pts": sh_pts, "sh_r": sh_r, "sh_u": sh_u,
+        "sh_z": np.array(sh_z, dtype=np.float64),
+        "sh_l": np.array(sh_l, dtype=np.float64),
+        "sh_b": np.array(sh_b, dtype=np.float64),
+    }
+
+
+@njit
+def build_horvath_cone_grid(l_step, cone_only=True):
+    # Matches GRBSpherical2025 cul76253.csv convention: integer multiples of l_step,
+    # z >= l_step, r < 1, and (when cone_only=True) |b| > 45 deg (z > sqrt(x^2 + y^2)).
+    nmax = int(np.floor(1.0 / l_step + 1e-9))
+    cnt = 0
+    for ix in range(-nmax, nmax + 1):
+        x = ix * l_step
+        for iy in range(-nmax, nmax + 1):
+            y = iy * l_step
+            rxy2 = x * x + y * y
+            if rxy2 >= 1.0 - 1e-9: continue
+            rxy = np.sqrt(rxy2)
+            for iz in range(1, nmax + 1):
+                z = iz * l_step
+                if rxy2 + z * z >= 1.0 - 1e-9: continue
+                if cone_only and z <= rxy + 1e-9: continue
+                cnt += 1
+    out = np.empty((cnt, 3), dtype=np.float64)
+    k = 0
+    for ix in range(-nmax, nmax + 1):
+        x = ix * l_step
+        for iy in range(-nmax, nmax + 1):
+            y = iy * l_step
+            rxy2 = x * x + y * y
+            if rxy2 >= 1.0 - 1e-9: continue
+            rxy = np.sqrt(rxy2)
+            for iz in range(1, nmax + 1):
+                z = iz * l_step
+                if rxy2 + z * z >= 1.0 - 1e-9: continue
+                if cone_only and z <= rxy + 1e-9: continue
+                out[k, 0] = x; out[k, 1] = y; out[k, 2] = z; k += 1
+    return out
+
+
+@njit
+def build_hemi_grid_shifted(l_step, sign_z, ox, oy, oz):
+    coords_x = np.arange(-1.0 + ox * l_step, 1.0 + 1e-9, l_step)
+    coords_y = np.arange(-1.0 + oy * l_step, 1.0 + 1e-9, l_step)
+    if sign_z > 0:
+        coords_z = np.arange(0.0 + oz * l_step, 1.0 + 1e-9, l_step)
+    else:
+        coords_z = np.arange(-1.0 + oz * l_step, 0.0 + 1e-9, l_step)
+    cnt = 0
+    for x in coords_x:
+        for y in coords_y:
+            rxy2 = x * x + y * y
+            if rxy2 > 1.0 + 1e-9: continue
+            for z in coords_z:
+                if rxy2 + z * z <= 1.0 + 1e-9: cnt += 1
+    out = np.empty((cnt, 3), dtype=np.float64)
+    k = 0
+    for x in coords_x:
+        for y in coords_y:
+            rxy2 = x * x + y * y
+            if rxy2 > 1.0 + 1e-9: continue
+            for z in coords_z:
+                if rxy2 + z * z <= 1.0 + 1e-9:
+                    out[k, 0] = x; out[k, 1] = y; out[k, 2] = z; k += 1
+    return out
+
+
+@njit
+def compute_K_gr2(grid, pts, dgr2, nG, flip_z=False):
+    # Exact GRBSpherical2025 test: count GRBs with squared distance rig2 < gr2
+    M, N = grid.shape[0], pts.shape[0]
+    K_max = np.zeros(nG, dtype=np.int16)
+    max_gr2 = nG * dgr2
+    inv_d = 1.0 / dgr2
+    hist = np.empty(nG, dtype=np.int16)
+    for m in range(M):
+        gx, gy, gz = grid[m, 0], grid[m, 1], grid[m, 2]
+        if flip_z:
+            gz = -gz
+        for g in range(nG): hist[g] = 0
+        for i in range(N):
+            dx = pts[i, 0] - gx; dy = pts[i, 1] - gy; dz = pts[i, 2] - gz
+            d2 = dx * dx + dy * dy + dz * dz
+            if d2 < max_gr2:
+                idx = int(d2 * inv_d)
+                if idx < 0: idx = 0
+                if idx < nG: hist[idx] += 1
+        c = np.int16(0)
+        for g in range(nG):
+            c += hist[g]
+            if c > K_max[g]: K_max[g] = c
+    return K_max
+
+
+@njit(parallel=True)
+def run_mc_gr2(grid, uvec, rvals, dgr2, nG, n_mc, seed, flip_z=False):
+    N = uvec.shape[0]
+    out = np.empty((n_mc, nG), dtype=np.int16)
+    for t in prange(n_mc):
+        state = np.uint64(seed) + np.uint64(t + 1) * np.uint64(0x9E3779B97F4A7C15)
+        perm = np.arange(N, dtype=np.int32)
+        for i in range(N - 1, 0, -1):
+            state = state + np.uint64(0x9E3779B97F4A7C15)
+            z = state
+            z = (z ^ (z >> np.uint64(30))) * np.uint64(0xBF58476D1CE4E5B9)
+            z = (z ^ (z >> np.uint64(27))) * np.uint64(0x94D049BB133111EB)
+            z = z ^ (z >> np.uint64(31))
+            j = int(z % np.uint64(i + 1))
+            tmp = perm[i]; perm[i] = perm[j]; perm[j] = tmp
+        pts = np.empty((N, 3), dtype=np.float64)
+        for i in range(N):
+            rv = rvals[perm[i]]
+            pts[i, 0] = uvec[i, 0] * rv; pts[i, 1] = uvec[i, 1] * rv; pts[i, 2] = uvec[i, 2] * rv
+        K = compute_K_gr2(grid, pts, dgr2, nG, flip_z)
+        for g in range(nG): out[t, g] = K[g]
+    return out
+
+
+@njit
+def check_horvath_l001_obs(pts):
+    nmax = 100
+    nG = 500
+    K_max = np.zeros(nG, dtype=np.int16)
+    hist = np.empty(nG, dtype=np.int16)
+    N = pts.shape[0]
+    cnt_grid = 0
+    for ix in range(-70, 71):
+        x = ix * 0.01
+        for iy in range(-70, 71):
+            y = iy * 0.01
+            rxy2 = x * x + y * y
+            if rxy2 >= 0.50: continue
+            rxy = np.sqrt(rxy2)
+            for iz in range(1, nmax):
+                z = iz * 0.01
+                if z < rxy - 1e-12: continue
+                if rxy2 + z * z >= 1.0 - 1e-12: continue
+                cnt_grid += 1
+                for g in range(nG): hist[g] = 0
+                for i in range(N):
+                    dx = pts[i, 0] - x; dy = pts[i, 1] - y; dz = pts[i, 2] - z
+                    d2 = dx * dx + dy * dy + dz * dz
+                    if d2 < 0.500:
+                        idx = int(d2 * 1000.0)
+                        if idx < nG: hist[idx] += 1
+                c = np.int16(0)
+                for g in range(nG):
+                    c += hist[g]
+                    if c > K_max[g]: K_max[g] = c
+    return cnt_grid, K_max
+
+
+def eval_gr2_lee(K_obs, K_mc, G_grid, g_lo=0.001, g_hi=0.500):
+    idxs = np.flatnonzero((G_grid >= g_lo - 1e-12) & (G_grid <= g_hi + 1e-12))
+    so, sm = K_obs[idxs], K_mc[:, idxs]
+    n_mc, nV = sm.shape; denom = float(n_mc + 1)
+    min_p_mc = np.ones(n_mc); p_pw = np.ones(nV); p_pw_raw = np.ones(nV)
+    for j in range(nV):
+        col = sm[:, j]; ko = int(so[j]); mx = max(int(col.max()), ko)
+        cnts = np.bincount(col, minlength=mx + 1)
+        p_pw_raw[j] = np.cumsum(cnts[::-1])[::-1][ko] / float(n_mc)
+        cp = cnts.copy(); cp[ko] += 1
+        sp = np.cumsum(cp[::-1])[::-1] / denom
+        p_pw[j] = sp[ko]; min_p_mc = np.minimum(min_p_mc, sp[col])
+    bi = int(np.argmin(p_pw)); obs_min = float(p_pw[bi])
+    p_wy = float((1 + np.sum(min_p_mc <= obs_min + 1e-15)) / denom)
+    mu = sm.mean(0); sd = np.maximum(sm.std(0), 1e-6)
+    Zo = (so - mu) / sd; zi = int(np.argmax(Zo)); zmax = float(Zo[zi])
+    zmc = ((sm - mu[None, :]) / sd[None, :]).max(axis=1)
+    pz = float((1 + np.sum(zmc >= zmax - 1e-12)) / denom)
+    gb = float(G_grid[idxs[bi]])
+    return {
+        "n_mc": int(n_mc), "best_gr2": round(gb, 5), "best_R": round(float(np.sqrt(gb)), 5),
+        "best_V_hemi_equiv": round(float(2.0 * (gb ** 1.5)), 5),
+        "best_K": int(so[bi]), "best_MC_mean": round(float(mu[bi]), 2), "best_MC_std": round(float(sd[bi]), 2),
+        "min_p_pw": obs_min, "min_p_pw_raw": float(p_pw_raw[bi]), "p_global_wy": p_wy,
+        "eff_trials_wy": round(p_wy / max(obs_min, 1e-12), 2), "Z_max": round(zmax, 3), "p_global_Z": pz,
+        "min_p_mc": min_p_mc, "zmc": zmc,
+    }
+
+
+def run_pillar2_exact():
+    t0 = time.time()
+    hv = load_horvath_2604()
+    d542 = load_grb542()
+    sw = load_swift_clean()
+    nh542 = d542[d542[:, 3] >= 0]; nh542 = nh542[np.argsort(nh542[:, 0])]
+    u_nh, r_nh, pts_nh = hv["nh_u"], hv["nh_r"], hv["nh_pts"]
+    u_sh, r_sh, pts_sh = hv["sh_u"], hv["sh_r"], hv["sh_pts"]
+    G_main = np.arange(1, 501) * 0.001
+    G_sm = np.arange(1, 101) * 0.0001
+    res = {"horvath_2604_exact": {}, "rank_grid_origin_sensitivity": []}
+    hx = res["horvath_2604_exact"]
+
+    # 1. Exact SH Table 2 5-burst pairwise distance verification
+    pub_tab2 = np.array([
+        [0.0, 0.0562, 0.0901, 0.0503, 0.0482],
+        [0.0562, 0.0, 0.1355, 0.0818, 0.0719],
+        [0.0901, 0.1355, 0.0, 0.0679, 0.0826],
+        [0.0503, 0.0818, 0.0679, 0.0, 0.0148],
+        [0.0482, 0.0719, 0.0826, 0.0148, 0.0],
+    ])
+    t_zs = [1.1715, 1.2622, 1.3485, 1.434, 1.4436]
+    ix5 = [int(np.argmin(np.abs(hv["sh_z"] - tz))) for tz in t_zs]
+    sub5 = pts_sh[ix5]
+    dmat5 = np.sqrt(np.sum((sub5[:, None, :] - sub5[None, :, :]) ** 2, axis=2))
+    ang_050822_050318 = float(np.rad2deg(np.arccos(np.clip(np.dot(u_sh[ix5[3]], u_sh[ix5[4]]), -1.0, 1.0))))
+    tri = np.triu_indices(5, 1)
+    hx["sh_table2_pairwise_check"] = {
+        "max_abs_diff": round(float(np.max(np.abs(np.round(dmat5[tri], 4) - pub_tab2[tri]))), 5),
+        "rmse": round(float(np.sqrt(np.mean((dmat5[tri] - pub_tab2[tri]) ** 2))), 6),
+        "ang_sep_050822_050318_deg": round(ang_050822_050318, 3),
+    }
+
+    # 2. Observed NH K at l=0.01 (arXiv:2608.29687 spacing, M=612,643 in |b|>=45 cone)
+    ng01, Ko01 = check_horvath_l001_obs(pts_nh)
+    hx["l001_observed_check"] = {
+        "M_grid_cone": int(ng01),
+        "K_gr2_0268": int(Ko01[267]), "K_gr2_0269": int(Ko01[268]),
+        "K_gr2_0270": int(Ko01[269]), "K_gr2_0271": int(Ko01[270]), "K_gr2_0274": int(Ko01[273]),
+    }
+
+    # 3. Main exact reproduction on l=0.02 |b|>45 cone (M=76,189; verified max|dK|=0 vs cul76253.csv), N_MC=2000
+    g02 = build_horvath_cone_grid(0.02, True)
+    Ko_nh = compute_K_gr2(g02, pts_nh, 0.001, 500, False)
+    Ko_sh = compute_K_gr2(g02, pts_sh, 0.001, 500, True)
+    Kmc_nh = run_mc_gr2(g02, u_nh, r_nh, 0.001, 500, 2000, 202631, False)
+    Kmc_sh = run_mc_gr2(g02, u_sh, r_sh, 0.001, 500, 2000, 202632, True)
+    rn = eval_gr2_lee(Ko_nh, Kmc_nh, G_main)
+    rs = eval_gr2_lee(Ko_sh, Kmc_sh, G_main)
+    rn_band = eval_gr2_lee(Ko_nh, Kmc_nh, G_main, 0.25, 0.35); rn_band.pop("min_p_mc"); rn_band.pop("zmc")
+    p2_wy = float((1 + np.sum(np.minimum(rn["min_p_mc"], rs["min_p_mc"]) <= min(rn["min_p_pw"], rs["min_p_pw"]) + 1e-15)) / 2001.0)
+    p2_z = float((1 + np.sum(np.maximum(rn["zmc"], rs["zmc"]) >= max(rn["Z_max"], rs["Z_max"]) - 1e-12)) / 2001.0)
+    rn.pop("min_p_mc"); rn.pop("zmc"); rs.pop("min_p_mc"); rs.pop("zmc")
+    headline_nh = {}
+    for idx in [267, 268, 269, 273]:
+        col = Kmc_nh[:, idx]; ko = int(Ko_nh[idx])
+        headline_nh[f"gr2_{G_main[idx]:.3f}"] = {
+            "K": ko, "mc_mean": round(float(col.mean()), 2), "mc_std": round(float(col.std()), 2),
+            "p_gt": round(float(np.mean(col > ko)), 5), "p_ge": round(float(np.mean(col >= ko)), 5),
+            "p_pool": round(float((1 + np.sum(col >= ko)) / 2001.0), 5),
+        }
+    cnt268 = np.sum(np.sum((g02[:, None, :] - pts_nh[None, :, :]) ** 2, axis=2) < 0.268, axis=1)
+    c268_horv = g02[int(np.argmax(cnt268))]
+    # SH fine small-scale [0.0001, 0.010] (N_MC=2000) targeting Table 2 / 4-burst cluster
+    Ko_sh_sm = compute_K_gr2(g02, pts_sh, 0.0001, 100, True)
+    Kmc_sh_sm = run_mc_gr2(g02, u_sh, r_sh, 0.0001, 100, 2000, 202633, True)
+    rsm = eval_gr2_lee(Ko_sh_sm, Kmc_sh_sm, G_sm, 0.0001, 0.010); rsm.pop("min_p_mc"); rsm.pop("zmc")
+    headline_sh_sm = {}
+    for idx in [18, 19, 20, 21, 22, 23]:
+        col = Kmc_sh_sm[:, idx]; ko = int(Ko_sh_sm[idx])
+        headline_sh_sm[f"gr2_{G_sm[idx]:.4f}"] = {
+            "K": ko, "mc_mean": round(float(col.mean()), 2), "mc_std": round(float(col.std()), 2),
+            "p_ge": round(float(np.mean(col >= ko)), 5), "p_pool": round(float((1 + np.sum(col >= ko)) / 2001.0), 5),
+        }
+    hx["main_l002_cone_N2000"] = {
+        "M_grid_cone": int(len(g02)),
+        "NH": rn, "SH": rs, "Both_wy": p2_wy, "Both_Z": p2_z,
+        "NH_band_gr2_025_035": rn_band,
+        "NH_headline_gr2": headline_nh,
+        "NH_best_center_gr2_0268_horv": [round(float(x), 4) for x in c268_horv],
+        "NH_best_center_gr2_0268_gal": [round(float(c268_horv[1]), 4), round(float(c268_horv[0]), 4), round(float(c268_horv[2]), 4)],
+        "SH_small_scale_0001_0010": rsm,
+        "SH_small_scale_headline": headline_sh_sm,
+    }
+    print("  [2_exact] main l=0.02 cone N_MC=2000 done (%.1fs): NH WY=%.4f SH WY=%.4f Both WY=%.4f" % (
+        time.time() - t0, rn["p_global_wy"], rs["p_global_wy"], p2_wy), flush=True)
+
+    # 4. Polar-cone (|b|>45 deg) vs full-hemisphere sensitivity at l=0.03 (N_MC=1000)
+    cone_vs_full = {}
+    for label, cone_flag in [("cone_l003", True), ("full_l003", False)]:
+        g3 = build_horvath_cone_grid(0.03, cone_flag)
+        rn3 = eval_gr2_lee(compute_K_gr2(g3, pts_nh, 0.001, 500, False),
+                           run_mc_gr2(g3, u_nh, r_nh, 0.001, 500, 1000, 202621, False), G_main)
+        rs3 = eval_gr2_lee(compute_K_gr2(g3, pts_sh, 0.001, 500, True),
+                           run_mc_gr2(g3, u_sh, r_sh, 0.001, 500, 1000, 202622, True), G_main)
+        p2_3w = float((1 + np.sum(np.minimum(rn3["min_p_mc"], rs3["min_p_mc"]) <= min(rn3["min_p_pw"], rs3["min_p_pw"]) + 1e-15)) / 1001.0)
+        p2_3z = float((1 + np.sum(np.maximum(rn3["zmc"], rs3["zmc"]) >= max(rn3["Z_max"], rs3["Z_max"]) - 1e-12)) / 1001.0)
+        rn3.pop("min_p_mc"); rn3.pop("zmc"); rs3.pop("min_p_mc"); rs3.pop("zmc")
+        cone_vs_full[label] = {"M_grid": int(len(g3)), "NH": rn3, "SH": rs3, "Both_wy": p2_3w, "Both_Z": p2_3z}
+    hx["cone_vs_full_l003_N1000"] = cone_vs_full
+    print("  [2_exact] cone vs full l=0.03 done (%.1fs)" % (time.time() - t0), flush=True)
+
+    # 5. Lattice spacing convergence on Horvath exact NH (cone |b|>45 deg, l in {0.06, 0.04, 0.03})
+    conv_h = []
+    for ls in [0.06, 0.04, 0.03]:
+        gl = build_horvath_cone_grid(ls, True)
+        Kol = compute_K_gr2(gl, pts_nh, 0.001, 500, False)
+        Kmcl = run_mc_gr2(gl, u_nh, r_nh, 0.001, 500, 1000, 202631, False)
+        rl = eval_gr2_lee(Kol, Kmcl, G_main); rl.pop("min_p_mc"); rl.pop("zmc")
+        rl["l_step"] = ls; rl["M_grid"] = int(len(gl)); rl["K_at_gr2_0268"] = int(Kol[267])
+        conv_h.append(rl)
+    hx["convergence_grid_spacing_cone"] = conv_h
+
+    # 6. Blind post-2022 OOS test on Horvath exact gr2=0.268 sphere (K_disc=125/262)
+    mp = (~np.isnan(sw["z_spec"])) & (sw["yymmdd"] > 220831)
+    mp_nh = mp & (sw["b"] >= 0.0); mp_sh = mp & (sw["b"] < 0.0)
+    zp_nh = sw["z_spec"][mp_nh]; zp_sh = sw["z_spec"][mp_sh]
+    lr_n, br_n = np.deg2rad(sw["l"][mp_nh]), np.deg2rad(sw["b"][mp_nh])
+    u_post_nh = np.column_stack([np.cos(br_n) * np.sin(lr_n), np.cos(br_n) * np.cos(lr_n), np.sin(br_n)])
+    lr_s, br_s = np.deg2rad(sw["l"][mp_sh]), np.deg2rad(sw["b"][mp_sh])
+    u_post_sh = np.column_stack([np.cos(br_s) * np.sin(lr_s), np.cos(br_s) * np.cos(lr_s), np.sin(br_s)])
+    rng_h = np.random.default_rng(2026445)
+    in_null_h = np.empty(10000, dtype=np.int32)
+    for t in range(10000):
+        ps = u_nh * r_nh[rng_h.permutation(len(r_nh))][:, None]
+        in_null_h[t] = int(np.sum(np.sum((ps - c268_horv[None, :]) ** 2, axis=1) < 0.268))
+    f_null_h = float(in_null_h.mean() / len(r_nh))
+    f_h1_h = float(int(Ko_nh[267]) / len(r_nh))
+    r_post_nh_h = np.interp(zp_nh, nh542[:, 0], r_nh)
+    k_post_h = int(np.sum(np.sum((u_post_nh * r_post_nh_h[:, None] - c268_horv[None, :]) ** 2, axis=1) < 0.268))
+    perm_post_h = np.empty(10000, dtype=np.int32)
+    for t in range(10000):
+        ps = u_post_nh * r_post_nh_h[rng_h.permutation(len(r_post_nh_h))][:, None]
+        perm_post_h[t] = int(np.sum(np.sum((ps - c268_horv[None, :]) ** 2, axis=1) < 0.268))
+    hx["blind_oos_post2022_gr2_0268"] = {
+        "K_disc": int(Ko_nh[267]), "N_disc": int(len(r_nh)),
+        "f_H1": round(f_h1_h, 4), "f_null_542": round(f_null_h, 4),
+        "k": k_post_h, "n": int(len(zp_nh)),
+        "p_exc_vs_542null": round(float(binomtest(k_post_h, len(zp_nh), f_null_h, alternative="greater").pvalue), 4),
+        "p_le_k_H1": round(float(binom.cdf(k_post_h, len(zp_nh), f_h1_h)), 4),
+        "BF10": round(float(binom.pmf(k_post_h, len(zp_nh), f_h1_h) / max(binom.pmf(k_post_h, len(zp_nh), f_null_h), 1e-300)), 3),
+        "perm_null_mean": round(float(perm_post_h.mean()), 2),
+        "p_perm_exact": round(float((1 + np.sum(perm_post_h >= k_post_h)) / 10001.0), 4),
+    }
+
+    # 7. Updated combined N=594 scan on Horvath exact quasi-cubic mapping (l=0.02 cone, N_MC=1000)
+    r_post_sh_h = np.interp(zp_sh, hv["sh_z"], r_sh)
+    u_nh5 = np.vstack([u_nh, u_post_nh]); r_nh5 = np.concatenate([r_nh, r_post_nh_h])
+    u_sh5 = np.vstack([u_sh, u_post_sh]); r_sh5 = np.concatenate([r_sh, r_post_sh_h])
+    rn5 = eval_gr2_lee(compute_K_gr2(g02, u_nh5 * r_nh5[:, None], 0.001, 500, False),
+                       run_mc_gr2(g02, u_nh5, r_nh5, 0.001, 500, 1000, 202651, False), G_main)
+    rs5 = eval_gr2_lee(compute_K_gr2(g02, u_sh5 * r_sh5[:, None], 0.001, 500, True),
+                       run_mc_gr2(g02, u_sh5, r_sh5, 0.001, 500, 1000, 202652, True), G_main)
+    p2_5w = float((1 + np.sum(np.minimum(rn5["min_p_mc"], rs5["min_p_mc"]) <= min(rn5["min_p_pw"], rs5["min_p_pw"]) + 1e-15)) / 1001.0)
+    p2_5z = float((1 + np.sum(np.maximum(rn5["zmc"], rs5["zmc"]) >= max(rn5["Z_max"], rs5["Z_max"]) - 1e-12)) / 1001.0)
+    rn5.pop("min_p_mc"); rn5.pop("zmc"); rs5.pop("min_p_mc"); rs5.pop("zmc")
+    hx["updated_N594_l002_cone_N1000"] = {"N": int(len(r_nh5) + len(r_sh5)), "NH": rn5, "SH": rs5, "Both_wy": p2_5w, "Both_Z": p2_5z}
+    print("  [2_exact] updated N=594 done (%.1fs): NH WY=%.4f SH WY=%.4f Both WY=%.4f" % (
+        time.time() - t0, rn5["p_global_wy"], rs5["p_global_wy"], p2_5w), flush=True)
+
+    # 8. Three-way selection decomposition on Horvath exact gr2=0.268 (K_obs=125, l=0.02 cone)
+    has_z = ~np.isnan(sw["z_spec"])
+    sin_elat = np.abs(np.sin(np.deg2rad(sw["elat"])))
+    sin_b = np.abs(np.sin(np.deg2rad(sw["b"])))
+    sin_dec = np.sin(np.deg2rad(sw["dec"]))
+    c_ecl = float(minimize(lambda c: 1e12 if c[0] <= -0.99 else -np.sum(np.log((1.0 + c[0] * sin_elat) / (1.0 + 0.5 * c[0]))), [0.3], method="Nelder-Mead").x[0])
+    X_full = np.column_stack([np.ones(len(has_z)), sin_b, sin_b ** 2, sin_dec, np.abs(sin_dec), sin_elat])
+    yv = has_z.astype(float)
+    w_full = minimize(lambda w: np.sum(np.logaddexp(0.0, X_full @ w) - yv * (X_full @ w)), np.zeros(6),
+                      jac=lambda w: X_full.T @ (1.0 / (1.0 + np.exp(-np.clip(X_full @ w, -30, 30))) - yv), method="BFGS").x
+    nside = 64; npix = hp.nside2npix(nside)
+    lp, bp = hp.pix2ang(nside, np.arange(npix), nest=True, lonlat=True); mnh = bp >= 0
+    sc_nh = SkyCoord(l=lp[mnh] * u.deg, b=bp[mnh] * u.deg, frame="galactic")
+    sb_g = np.sin(np.deg2rad(bp[mnh]))
+    sel_g = np.abs(np.sin(np.deg2rad(sc_nh.barycentrictrueecliptic.lat.deg)))
+    sd_g = np.sin(np.deg2rad(sc_nh.icrs.dec.deg))
+    p_fwd = (1.0 + c_ecl * sel_g) / (1.0 + np.exp(-(w_full[0] + w_full[1] * sb_g + w_full[2] * sb_g ** 2 + w_full[3] * sd_g + w_full[4] * np.abs(sd_g) + w_full[5] * sel_g)))
+    p_fwd /= p_fwd.sum()
+    lr_p, br_p = np.deg2rad(lp[mnh]), np.deg2rad(bp[mnh])
+    hnh_horv = np.column_stack([np.cos(br_p) * np.sin(lr_p), np.cos(br_p) * np.cos(lr_p), np.sin(br_p)])
+    rng_d = np.random.default_rng(2026777)
+    K_iso_h = np.empty((300, 500), dtype=np.int16)
+    K_fwd_h = np.empty((300, 500), dtype=np.int16)
+    for ti in range(300):
+        uz = rng_d.uniform(0.0, 1.0, len(r_nh))
+        ph = rng_d.uniform(0.0, 2.0 * np.pi, len(r_nh))
+        sxy = np.sqrt(1.0 - uz * uz)
+        pts_i = np.column_stack([sxy * np.sin(ph), sxy * np.cos(ph), uz]) * r_nh[:, None]
+        K_iso_h[ti] = compute_K_gr2(g02, pts_i, 0.001, 500, False)
+        pix_i = rng_d.choice(len(hnh_horv), size=len(r_nh), replace=True, p=p_fwd)
+        pts_f = hnh_horv[pix_i] * r_nh[:, None]
+        K_fwd_h[ti] = compute_K_gr2(g02, pts_f, 0.001, 500, False)
+    r_iso_h = eval_gr2_lee(Ko_nh, K_iso_h, G_main); r_iso_h.pop("min_p_mc"); r_iso_h.pop("zmc")
+    r_fwd_h = eval_gr2_lee(Ko_nh, K_fwd_h, G_main); r_fwd_h.pop("min_p_mc"); r_fwd_h.pop("zmc")
+    mu_iso_h, sd_iso_h = float(K_iso_h[:, 267].mean()), float(K_iso_h[:, 267].std())
+    mu_fwd_h, sd_fwd_h = float(K_fwd_h[:, 267].mean()), float(K_fwd_h[:, 267].std())
+    mu_emp_h, sd_emp_h = float(Kmc_nh[:, 267].mean()), float(Kmc_nh[:, 267].std())
+    kobs_h = int(Ko_nh[267])
+    hx["selection_decomposition_gr2_0268"] = {
+        "K_obs": kobs_h,
+        "iso_mean": round(mu_iso_h, 2), "iso_std": round(sd_iso_h, 2), "iso_p_glob_wy": r_iso_h["p_global_wy"],
+        "fwd_mean": round(mu_fwd_h, 2), "fwd_std": round(sd_fwd_h, 2), "fwd_p_glob_wy": r_fwd_h["p_global_wy"],
+        "emp_mean": round(mu_emp_h, 2), "emp_std": round(sd_emp_h, 2), "emp_p_glob_wy": rn["p_global_wy"],
+        "frac_excess_from_fwd_sel_pct": round(100.0 * (mu_fwd_h - mu_iso_h) / max(kobs_h - mu_iso_h, 1e-6), 1),
+        "frac_excess_from_2d_sky_pct": round(100.0 * (mu_emp_h - mu_iso_h) / max(kobs_h - mu_iso_h, 1e-6), 1),
+        "fwd_share_of_2d_sky_shift_pct": round(100.0 * (mu_fwd_h - mu_iso_h) / max(mu_emp_h - mu_iso_h, 1e-6), 1),
+    }
+
+    # 9. Grid-origin sensitivity audit on the rank-based NH scan (l in {0.08, 0.06, 0.05, 0.04})
+    xyz_nh_rank = nh542[:, 1:4].astype(np.float64)
+    r_nh_rank = ((np.arange(len(nh542)) + 0.5) / len(nh542)) ** (1.0 / 3.0)
+    pts_nh_rank = xyz_nh_rank * r_nh_rank[:, None]
+    dv = 0.001; nV = 500; V_main = np.arange(1, nV + 1) * dv
+    for ls in [0.08, 0.06, 0.05, 0.04]:
+        for tag, (ox, oy, oz) in [("unshifted", (0.0, 0.0, 0.0)),
+                                  ("half_step", (0.5, 0.5, 0.5)),
+                                  ("quarter_step", (0.25, 0.5, 0.75))]:
+            gs = build_hemi_grid_shifted(ls, +1, ox, oy, oz)
+            Kos = compute_KV_fast(gs, pts_nh_rank, dv, nV)
+            Kmcs = run_mc_3d_fast(gs, xyz_nh_rank, r_nh_rank, dv, nV, 1000, 202677, False)
+            rs_o = eval_3d_lee(Kos, Kmcs, V_main); rs_o.pop("min_p_mc"); rs_o.pop("zmc")
+            rs_o["l_step"] = ls; rs_o["origin_tag"] = tag; rs_o["origin_frac"] = [ox, oy, oz]
+            rs_o["M_grid"] = int(len(gs)); rs_o["K_obs_at_V0286"] = int(Kos[285])
+            res["rank_grid_origin_sensitivity"].append(rs_o)
+
+    res["runtime_s"] = round(time.time() - t0, 1)
+    return res
+
+
+# ==============================================================================
 # PILLARS 3, 4, 5: SELECTION, NEP-NGP RIDGE, BLIND OOS, PLANCK 2018 LCDM
 # ==============================================================================
 H0, Om0, Ob0, ns, sigma8_target, c_km = 67.4, 0.315, 0.0493, 0.965, 0.811, 299792.458
@@ -855,7 +1295,9 @@ def run_pillars345():
             "emp_mean_286": round(mu_emp, 2), "emp_std_286": round(sd_emp, 2),
             "emp_p_pw_286": round(float((1 + np.sum(K_emp[:, 285] >= k_obs_286)) / 2001.0), 4),
             "emp_p_glob_wy": r_emp["p_global_wy"], "emp_p_glob_Z": r_emp["p_global_Z"],
+            "frac_excess_from_fwd_sel_pct": round(100.0 * (mu_fwd - mu_iso) / max(k_obs_286 - mu_iso, 1e-6), 1),
             "frac_excess_from_2d_sky_pct": round(100.0 * (mu_emp - mu_iso) / max(k_obs_286 - mu_iso, 1e-6), 1),
+            "fwd_share_of_2d_sky_shift_pct": round(100.0 * (mu_fwd - mu_iso) / max(mu_emp - mu_iso, 1e-6), 1),
         }
 
     out["pillar3_selection"] = {
@@ -1001,18 +1443,218 @@ def run_pillars345():
     return out
 
 
+def run_pillar2_l001():
+    """+1 resolution step beyond GRBSpherical2025 l=0.02: exact l=0.01 polar-cone grid (M=612,099, matching arXiv:2608.29687 spacing)."""
+    t0 = time.time()
+    hv = load_horvath_2604()
+    u_nh, r_nh, pts_nh = hv["nh_u"], hv["nh_r"], hv["nh_pts"]
+    u_sh, r_sh, pts_sh = hv["sh_u"], hv["sh_r"], hv["sh_pts"]
+    G_main = np.arange(1, 501) * 0.001
+    G_sm = np.arange(1, 101) * 0.0001
+    g01 = build_horvath_cone_grid(0.01, True)
+    Ko_nh = compute_K_gr2(g01, pts_nh, 0.001, 500, False)
+    Ko_sh = compute_K_gr2(g01, pts_sh, 0.001, 500, True)
+    Kmc_nh = run_mc_gr2(g01, u_nh, r_nh, 0.001, 500, 500, 202691, False)
+    Kmc_sh = run_mc_gr2(g01, u_sh, r_sh, 0.001, 500, 500, 202692, True)
+    rn = eval_gr2_lee(Ko_nh, Kmc_nh, G_main)
+    rs = eval_gr2_lee(Ko_sh, Kmc_sh, G_main)
+    rn_band = eval_gr2_lee(Ko_nh, Kmc_nh, G_main, 0.25, 0.35); rn_band.pop("min_p_mc"); rn_band.pop("zmc")
+    p2_wy = float((1 + np.sum(np.minimum(rn["min_p_mc"], rs["min_p_mc"]) <= min(rn["min_p_pw"], rs["min_p_pw"]) + 1e-15)) / 501.0)
+    p2_z = float((1 + np.sum(np.maximum(rn["zmc"], rs["zmc"]) >= max(rn["Z_max"], rs["Z_max"]) - 1e-12)) / 501.0)
+    rn.pop("min_p_mc"); rn.pop("zmc"); rs.pop("min_p_mc"); rs.pop("zmc")
+    headline_nh = {}
+    for idx in [267, 268, 269, 270, 273]:
+        col = Kmc_nh[:, idx]; ko = int(Ko_nh[idx])
+        headline_nh[f"gr2_{G_main[idx]:.3f}"] = {
+            "K": ko, "mc_mean": round(float(col.mean()), 2), "mc_std": round(float(col.std()), 2),
+            "p_gt": round(float(np.mean(col > ko)), 5), "p_ge": round(float(np.mean(col >= ko)), 5),
+            "p_pool": round(float((1 + np.sum(col >= ko)) / 501.0), 5),
+        }
+    Ko_sh_sm = compute_K_gr2(g01, pts_sh, 0.0001, 100, True)
+    Kmc_sh_sm = run_mc_gr2(g01, u_sh, r_sh, 0.0001, 100, 500, 202693, True)
+    rsm = eval_gr2_lee(Ko_sh_sm, Kmc_sh_sm, G_sm, 0.0001, 0.010); rsm.pop("min_p_mc"); rsm.pop("zmc")
+    headline_sh_sm = {}
+    for idx in [18, 19, 20, 21, 22, 23]:
+        col = Kmc_sh_sm[:, idx]; ko = int(Ko_sh_sm[idx])
+        headline_sh_sm[f"gr2_{G_sm[idx]:.4f}"] = {
+            "K": ko, "mc_mean": round(float(col.mean()), 2), "mc_std": round(float(col.std()), 2),
+            "p_ge": round(float(np.mean(col >= ko)), 5), "p_pool": round(float((1 + np.sum(col >= ko)) / 501.0), 5),
+        }
+    return {
+        "l_step": 0.01, "M_grid_cone": int(len(g01)),
+        "NH": rn, "SH": rs, "Both_wy": p2_wy, "Both_Z": p2_z,
+        "NH_band_gr2_025_035": rn_band,
+        "NH_headline_gr2": headline_nh,
+        "SH_small_scale_0001_0010": rsm,
+        "SH_small_scale_headline": headline_sh_sm,
+        "runtime_s": round(time.time() - t0, 1),
+    }
+
+
+def run_pillar3_2d_diag():
+    """Diagnostic decomposition of the 2D angular sky-fixed shift:
+    (1) N-vs-S ecliptic asymmetry in Swift BAT (2-param continuous BAT * |b|-extinction),
+    (2) Disjoint non-redshift Swift BAT triggers (N=855) * smooth |b|-extinction via exact
+        duplicate-free rejection sampling, and 2D cap comparison against Swift spec-z and grb542."""
+    t0 = time.time()
+    hv = load_horvath_2604()
+    sw = load_swift_clean()
+    d542 = load_grb542()
+    nh542 = d542[d542[:, 3] >= 0]; nh542 = nh542[np.argsort(nh542[:, 0])]
+    has_z = ~np.isnan(sw["z_spec"])
+    sin_b = np.abs(np.sin(np.deg2rad(sw["b"])))
+    X_b = np.column_stack([np.ones(len(has_z)), sin_b, sin_b ** 2])
+    yv = has_z.astype(float)
+    w_b = minimize(lambda w: np.sum(np.logaddexp(0.0, X_b @ w) - yv * (X_b @ w)), np.zeros(3),
+                   jac=lambda w: X_b.T @ (1.0 / (1.0 + np.exp(-np.clip(X_b @ w, -30, 30))) - yv), method="BFGS").x
+    p_opt_sw = 1.0 / (1.0 + np.exp(-(X_b @ w_b)))
+
+    # 1. N-vs-S ecliptic pole asymmetry in all N=2044 Swift BAT detections
+    nside = 64; npix = hp.nside2npix(nside)
+    lp, bp = hp.pix2ang(nside, np.arange(npix), nest=True, lonlat=True); mnh = bp >= 0
+    sc_all = SkyCoord(l=lp * u.deg, b=bp * u.deg, frame="galactic")
+    s_el_all = np.sin(np.deg2rad(sc_all.barycentrictrueecliptic.lat.deg))
+    s_el_sw = np.sin(np.deg2rad(sw["elat"]))
+    r_sym = minimize(lambda p: -np.sum(p[0] * np.abs(s_el_sw)) + len(s_el_sw) * np.log(np.mean(np.exp(p[0] * np.abs(s_el_all)))), [0.3])
+    r_asym = minimize(lambda p: -np.sum(p[0] * s_el_sw + p[1] * np.abs(s_el_sw)) + len(s_el_sw) * np.log(np.mean(np.exp(p[0] * s_el_all + p[1] * np.abs(s_el_all)))), [0.0, 0.3])
+    p0, p1 = float(r_asym.x[0]), float(r_asym.x[1])
+    lr_ns = float(2.0 * (r_sym.fun - r_asym.fun))
+    p_ns = float(chi2.sf(lr_ns, 1))
+
+    # High-latitude (b>=30) disjoint non-z NH BAT Rayleigh longitude dipole
+    m_hi_noz = (sw["b"] >= 30.0) & (~has_z)
+    l_hi = np.deg2rad(sw["l"][m_hi_noz])
+    R_hi = float(np.hypot(np.cos(l_hi).mean(), np.sin(l_hi).mean()))
+    l_hi_m = float(np.rad2deg(np.arctan2(np.sin(l_hi).mean(), np.cos(l_hi).mean())) % 360.0)
+    p_hi = float(np.exp(-len(l_hi) * R_hi ** 2))
+
+    # 2. 2D HCBGW-2024 cap (98.1, +61.2, 0.62*pi) across populations
+    l0, b0 = np.deg2rad(98.1), np.deg2rad(61.2)
+    v0 = np.array([np.cos(b0) * np.cos(l0), np.cos(b0) * np.sin(l0), np.sin(b0)])
+    ct = 1.0 - 0.62 / 2.0
+    m_noz = (sw["b"] >= 0.0) & (~has_z)
+    m_sw_z = (sw["b"] >= 0.0) & has_z
+    m_pre_z = m_sw_z & (sw["yymmdd"] <= 220831)
+    m_post_z = m_sw_z & (sw["yymmdd"] > 220831)
+    p_noz = p_opt_sw[m_noz]; p_noz /= p_noz.sum()
+    u_noz_gal = sw["xyz"][m_noz]
+    f_noz_raw = float(np.mean((u_noz_gal @ v0) >= ct))
+    f_noz_ext = float(np.sum(p_noz * ((u_noz_gal @ v0) >= ct)))
+    k_sw_z, n_sw_z = int(np.sum((sw["xyz"][m_sw_z] @ v0) >= ct)), int(m_sw_z.sum())
+    k_pre_z, n_pre_z = int(np.sum((sw["xyz"][m_pre_z] @ v0) >= ct)), int(m_pre_z.sum())
+    k_post_z, n_post_z = int(np.sum((sw["xyz"][m_post_z] @ v0) >= ct)), int(m_post_z.sum())
+    k_542, n_542 = int(np.sum((nh542[:, 1:4] @ v0) >= ct)), int(len(nh542))
+
+    # 3. 3D sphere null shifts under (a) 2-param asymmetric BAT*ext (continuous) and
+    #    (b) exact duplicate-free rejection sampling from disjoint N=855 BAT_noz * P_opt(|sin b|)
+    s_el_nh = s_el_all[mnh]; sb_nh = np.sin(np.deg2rad(bp[mnh]))
+    p_cont2 = np.exp(p0 * s_el_nh + p1 * np.abs(s_el_nh)) / (1.0 + np.exp(-(w_b[0] + w_b[1] * sb_nh + w_b[2] * sb_nh ** 2)))
+    p_cont2 /= p_cont2.sum()
+    lr_p, br_p = np.deg2rad(lp[mnh]), np.deg2rad(bp[mnh])
+    hnh_horv = np.column_stack([np.cos(br_p) * np.sin(lr_p), np.cos(br_p) * np.cos(lr_p), np.sin(br_p)])
+    hnh_gal = np.column_stack([np.cos(br_p) * np.cos(lr_p), np.cos(br_p) * np.sin(lr_p), np.sin(br_p)])
+    lr_n, br_n = np.deg2rad(sw["l"][m_noz]), np.deg2rad(sw["b"][m_noz])
+    u_noz_horv = np.column_stack([np.cos(br_n) * np.sin(lr_n), np.cos(br_n) * np.cos(lr_n), np.sin(br_n)])
+    acc_p = p_opt_sw[m_noz] / p_opt_sw[m_noz].max()
+
+    rng = np.random.default_rng(2026901)
+    g02 = build_horvath_cone_grid(0.02, True)
+    G_main = np.arange(1, 501) * 0.001
+    Ko_h = compute_K_gr2(g02, hv["nh_pts"], 0.001, 500, False)
+    K_c2_h = np.empty((500, 500), dtype=np.int16)
+    K_rj_h = np.empty((500, 500), dtype=np.int16)
+    for t in range(500):
+        pix = rng.choice(len(hnh_horv), size=len(hv["nh_r"]), replace=True, p=p_cont2)
+        K_c2_h[t] = compute_K_gr2(g02, hnh_horv[pix] * hv["nh_r"][:, None], 0.001, 500, False)
+        while True:
+            acc = np.flatnonzero(rng.random(len(acc_p)) < acc_p)
+            if len(acc) >= len(hv["nh_r"]): break
+        ix = rng.choice(acc, size=len(hv["nh_r"]), replace=False)
+        K_rj_h[t] = compute_K_gr2(g02, u_noz_horv[ix] * hv["nh_r"][:, None], 0.001, 500, False)
+    rc2_h = eval_gr2_lee(Ko_h, K_c2_h, G_main); rc2_h.pop("min_p_mc"); rc2_h.pop("zmc")
+    rrj_h = eval_gr2_lee(Ko_h, K_rj_h, G_main); rrj_h.pop("min_p_mc"); rrj_h.pop("zmc")
+
+    # Also on rank-based l=0.04 sphere (V_hemi=0.286, K_obs=126, 300 mocks)
+    g04 = build_hemi_grid(0.04, +1)
+    r_rank = ((np.arange(len(nh542)) + 0.5) / len(nh542)) ** (1.0 / 3.0)
+    V_main = np.arange(1, 501) * 0.001
+    Ko_r = compute_KV_fast(g04, nh542[:, 1:4] * r_rank[:, None], 0.001, 500)
+    K_c2_r = np.empty((300, 500), dtype=np.int16)
+    K_rj_r = np.empty((300, 500), dtype=np.int16)
+    for t in range(300):
+        pix = rng.choice(len(hnh_gal), size=len(r_rank), replace=True, p=p_cont2)
+        K_c2_r[t] = compute_KV_fast(g04, hnh_gal[pix] * r_rank[:, None], 0.001, 500)
+        while True:
+            acc = np.flatnonzero(rng.random(len(acc_p)) < acc_p)
+            if len(acc) >= len(r_rank): break
+        ix = rng.choice(acc, size=len(r_rank), replace=False)
+        K_rj_r[t] = compute_KV_fast(g04, u_noz_gal[ix] * r_rank[:, None], 0.001, 500)
+    rc2_r = eval_3d_lee(Ko_r, K_c2_r, V_main); rc2_r.pop("min_p_mc"); rc2_r.pop("zmc")
+    rrj_r = eval_3d_lee(Ko_r, K_rj_r, V_main); rrj_r.pop("min_p_mc"); rrj_r.pop("zmc")
+
+    return {
+        "bat_ecl_ns_asymmetry": {
+            "N_elat_pos": int(np.sum(sw["elat"] > 0)), "N_elat_neg": int(np.sum(sw["elat"] < 0)),
+            "NEP_over_plane": round(float(np.exp(p0 + p1)), 3), "SEP_over_plane": round(float(np.exp(-p0 + p1)), 3),
+            "LR_ns": round(lr_ns, 2), "p_ns": p_ns,
+        },
+        "bat_NH_bge30_noz_rayleigh": {"N": int(len(l_hi)), "l_deg": round(l_hi_m, 1), "R": round(R_hi, 4), "p": p_hi},
+        "cap_HCBGW24_2d_comparison": {
+            "iso_area_frac": 0.31,
+            "bat_noz_raw_frac": round(f_noz_raw, 4),
+            "bat_noz_ext_weighted_frac": round(f_noz_ext, 4),
+            "swift_NH_specz": {"k": k_sw_z, "n": n_sw_z, "frac": round(k_sw_z / n_sw_z, 4),
+                               "p_binom_2sided_vs_bat_noz_ext": round(float(binomtest(k_sw_z, n_sw_z, f_noz_ext).pvalue), 4)},
+            "swift_NH_specz_pre22": {"k": k_pre_z, "n": n_pre_z, "frac": round(k_pre_z / n_pre_z, 4)},
+            "swift_NH_specz_post22": {"k": k_post_z, "n": n_post_z, "frac": round(k_post_z / n_post_z, 4)},
+            "grb542_NH": {"k": k_542, "n": n_542, "frac": round(k_542 / n_542, 4),
+                          "p_binom_2sided_vs_bat_noz_ext": round(float(binomtest(k_542, n_542, f_noz_ext).pvalue), 4),
+                          "p_binom_greater_vs_bat_noz_ext": round(float(binomtest(k_542, n_542, f_noz_ext, alternative="greater").pvalue), 4)},
+        },
+        "horvath_gr2_0268_l002_N500": {
+            "K_obs": int(Ko_h[267]),
+            "asym_2param_mean": round(float(K_c2_h[:, 267].mean()), 2), "asym_2param_std": round(float(K_c2_h[:, 267].std()), 2),
+            "asym_2param_p_wy": rc2_h["p_global_wy"], "asym_2param_p_Z": rc2_h["p_global_Z"],
+            "disjoint_bat_noz_rej_mean": round(float(K_rj_h[:, 267].mean()), 2), "disjoint_bat_noz_rej_std": round(float(K_rj_h[:, 267].std()), 2),
+            "disjoint_bat_noz_rej_p_wy": rrj_h["p_global_wy"], "disjoint_bat_noz_rej_p_Z": rrj_h["p_global_Z"],
+            "expected_accepted_pool": round(float(acc_p.sum()), 1),
+        },
+        "rank_V0286_l004_N300": {
+            "K_obs": int(Ko_r[285]),
+            "asym_2param_mean": round(float(K_c2_r[:, 285].mean()), 2), "asym_2param_std": round(float(K_c2_r[:, 285].std()), 2),
+            "asym_2param_p_wy": rc2_r["p_global_wy"], "asym_2param_p_Z": rc2_r["p_global_Z"],
+            "disjoint_bat_noz_rej_mean": round(float(K_rj_r[:, 285].mean()), 2), "disjoint_bat_noz_rej_std": round(float(K_rj_r[:, 285].std()), 2),
+            "disjoint_bat_noz_rej_p_wy": rrj_r["p_global_wy"], "disjoint_bat_noz_rej_p_Z": rrj_r["p_global_Z"],
+        },
+        "runtime_s": round(time.time() - t0, 1),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--pillar", choices=["all", "1", "2", "345"], default="all")
+    ap.add_argument("--pillar", choices=["all", "1", "2", "2_exact", "2_l001", "3_diag", "345"], default="all")
     ap.add_argument("--out", default=os.path.join(HERE, "results_pc002790.json"))
+    ap.add_argument("--merge", action="store_true", help="Merge updated pillar(s) into existing --out JSON")
     args = ap.parse_args()
     res = {}
+    if args.merge and os.path.isfile(args.out):
+        with open(args.out) as f:
+            res = json.load(f)
     if args.pillar in ("all", "345"):
         res["pillar345"] = run_pillars345()
         print("Pillars 3-5 done in", res["pillar345"]["runtime_s"], "s", flush=True)
+    if args.pillar in ("all", "3_diag"):
+        res["pillar3_2d_diag"] = run_pillar3_2d_diag()
+        print("Pillar 3 2D angular diagnostic done in", res["pillar3_2d_diag"]["runtime_s"], "s", flush=True)
     if args.pillar in ("all", "2"):
         res["pillar2"] = run_pillar2()
-        print("Pillar 2 done in", res["pillar2"]["runtime_s"], "s", flush=True)
+        print("Pillar 2 (rank-based) done in", res["pillar2"]["runtime_s"], "s", flush=True)
+    if args.pillar in ("all", "2_exact"):
+        res["pillar2_exact"] = run_pillar2_exact()
+        print("Pillar 2 exact (arXiv:2604.13712 + origin audit) done in", res["pillar2_exact"]["runtime_s"], "s", flush=True)
+    if args.pillar in ("all", "2_l001"):
+        res["pillar2_exact_l001"] = run_pillar2_l001()
+        print("Pillar 2 exact l=0.01 (arXiv:2608.29687 spacing) done in", res["pillar2_exact_l001"]["runtime_s"], "s", flush=True)
     if args.pillar in ("all", "1"):
         res["pillar1"] = run_pillar1()
         print("Pillar 1 done in", res["pillar1"]["runtime_s"], "s", flush=True)
