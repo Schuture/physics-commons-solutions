@@ -82,6 +82,9 @@ class TransportParams:
     coupled_sound: bool = True  # True: full 4x4 (eps, n, g_perp, g_eta); False: pure m-mode
     # Pure m-mode dilution toggle (for exact 2204.00639 Eq. 53 comparison):
     include_bjorken_dilution: bool = True
+    # Control toggle: False replaces the Kawasaki critical diffusivity factor in lam_crit by D0
+    # while retaining the full static singular susceptibility c_p^{sing,+}/(1 + (Q xi)^2):
+    critical_slowing_down: bool = True
 
 
 # ---------------------------------------------------------------------------
@@ -311,7 +314,10 @@ def build_4x4_system(
         # Exact Onsager baryon conductivity lambda_B = T * sigma_B = (T^2 n^2 / w^2) * c_p * D_B  [fm^-2]
         # (since alpha = mu/T is dimensionless, L_11 = lambda_B Q^2 [fm^-4], Gamma_m = D_B Q^2 [fm^-1]).
         lam_reg = (T * T * n * n / (w * w)) * max(cp_reg + cp_s_neg, 0.0) * tp.D0_fm
-        lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x * x)) * (tp.D0_fm * xi0 / xi) * (ratio_xi ** (3.0 - tp.z_H)) * Kx_over_x2
+        if tp.critical_slowing_down:
+            lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x * x)) * (tp.D0_fm * xi0 / xi) * (ratio_xi ** (3.0 - tp.z_H)) * Kx_over_x2
+        else:
+            lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x * x)) * tp.D0_fm
         lam = lam_reg + lam_crit
         L[1, 1] = lam * Q2
         D_mat[:2, :2] = L[:2, :2] @ W_en_inv
@@ -796,7 +802,10 @@ def _build_4x4_batch(
         )
         # Exact Onsager baryon conductivity lambda_B = T * sigma_B = (T^2 n^2 / w^2) * c_p * D_B  [fm^-2]
         lam_reg = (T * T * n * n / (w * w)) * max(cp_reg + cp_s_neg, 0.0) * tp.D0_fm
-        lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x2)) * (tp.D0_fm * xi0 / xi) * (ratio_xi ** (3.0 - tp.z_H)) * Kx_over_x2
+        if tp.critical_slowing_down:
+            lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x2)) * (tp.D0_fm * xi0 / xi) * (ratio_xi ** (3.0 - tp.z_H)) * Kx_over_x2
+        else:
+            lam_crit = (T * T * n * n / (w * w)) * (cp_s_pos / (1.0 + x2)) * tp.D0_fm
         lam = lam_reg + lam_crit
         L11 = lam * Q2
         L[:, 1, 1] = L11

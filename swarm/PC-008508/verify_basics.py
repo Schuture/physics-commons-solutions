@@ -345,6 +345,15 @@ def test_radial_streamline_volume_conservation(eos):
         ru = hm.evolve_streamline_spectrum_fast(st, Qs_u, tp, tau_end=tf, n_steps=400, tau_src=tpk)
         rel_q0 = abs(float(ru["mem_coupled_crit_W"][0]) - ru["sqrt_Vsrc_over_Vf"]) / ru["sqrt_Vsrc_over_Vf"]
         assert rel_q0 < 1e-4, f"r_i={r_i} radial unequal-time Q=0 conservation err: {rel_q0}"
+        if r_i == 4.0:
+            # Cross-check batched radial propagator against scalar evolve_streamline_mode at finite Q=0.25 with nonzero vr, a_r
+            for csd in (True, False):
+                tp_chk = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=csd)
+                rb_c = hm.evolve_streamline_spectrum_fast(st, np.array([0.25]), tp_chk, tau_end=tf, n_steps=300)
+                rs_f = hm.evolve_streamline_mode(st, 0.0, 0.25, tp_chk, tau_end=tf, n_steps=300, is_noncritical=False)
+                rs_n = hm.evolve_streamline_mode(st, 0.0, 0.25, tp_chk, tau_end=tf, n_steps=300, is_noncritical=True)
+                rel_b = abs(float(rb_c["W_nn_crit"][0]) - float((rs_f["W_f"][1, 1] - rs_n["W_f"][1, 1]).real)) / abs(float((rs_f["W_f"][1, 1] - rs_n["W_f"][1, 1]).real))
+                assert rel_b < 5e-5, f"r_i=4.0 batch vs scalar mismatch (csd={csd}): {rel_b}"
         un_summary.append(f"r{r_i:.1f}:W(.25)={ru['mem_coupled_crit_W'][1]:.3f}/C(.25)={ru['mem_coupled_crit_C'][1]:.3f}/W(1)={ru['mem_coupled_crit_W'][3]:.3f}")
     print(f"[PASS] test_radial_streamline_volume_conservation (NB_12={nb_drift_12:+.4%}, {', '.join(vrats)})")
     print(f"[PASS] radial_coupled_unequal_time ({', '.join(un_summary)})")
@@ -371,7 +380,14 @@ def test_rapidity_correlator_dip():
         imin = int(np.argmin(Cy))
         assert Cy[0] > 0.0, f"CEP-{tag} C_crit(0) not positive: {Cy[0]}"
         assert Cy[imin] < 0.0, f"CEP-{tag} missing negative conservation dip: {Cy[imin]}"
-        parts.append(f"{tag}:C0={Cy[0]:+.4f}/min={Cy[imin]:+.4f}@dy={dys[imin]:.2f}")
+        ctrl_tag = ""
+        if "W_nn_crit_H_ctrl" in sp:
+            Cy_c = hm.compute_2204_rapidity_correlator(Q, np.array(sp["W_nn_crit_H_ctrl"]), np.array(sp["W_nn_eq_nc"]),
+                                                       c["tau_f"], c["T_f"], dys)
+            imin_c = int(np.argmin(Cy_c))
+            assert Cy_c[0] > Cy[0] > 0.0 and Cy_c[imin_c] < 0.0
+            ctrl_tag = f"|ctrl:{Cy_c[0]:+.4f}/{Cy_c[imin_c]:+.4f}@{dys[imin_c]:.2f}"
+        parts.append(f"{tag}:C0={Cy[0]:+.4f}/min={Cy[imin]:+.4f}@dy={dys[imin]:.2f}{ctrl_tag}")
     # Also check y_max rapidity-acceptance scaling on CEP-B (narrowing y_max probes finite-Q peak):
     cb = res["canonical"]["CEP_B_107_635"]
     spb = cb["spectra"]
@@ -387,6 +403,199 @@ def test_rapidity_correlator_dip():
     print(f"[PASS] test_rapidity_correlator_dip ({', '.join(parts)}; CEP-B crit/eq_crit y0.25={r_y025:.3f} > y2.0={r_y200:.3f})")
 
 
+def test_no_slowing_down_control(lat_eos):
+    """Verify the constant-D0 no-slowing-down control (critical_slowing_down=False):
+    1. Exact fixed-p diffusion rate D_B(Q) = D0 identically at finite xi > xi0 (scalar & batch).
+    2. Exact static FDT (M W_eq + W_eq M^dag = 2 L) and classical KMS relation.
+    3. Exact Q=0 equal- and unequal-time baryon conservation and exact invariance of is_noncritical=True.
+    4. Negligible (< 1e-3) sensitivity to zeta_crit at crossover and on CEP-B.
+    """
+    eosC = qe.build_benchmark_eos("C_w5_r1", f_xi=0.5, lat_eos=lat_eos)
+    st_u = hm._to_fm_units(eosC.state(118.0, 495.0))
+    tp_H = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=True)
+    tp_ctrl = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=False)
+    tp_ctrl_noz = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=False, include_zeta_crit=False)
+
+    # 1. Exact D_B(Q) = D0 diffusion rate check (scalar & batch)
+    T2_u = np.array([[st_u["eps_m"], st_u["eps_p"]], [st_u["n_m"], st_u["n_p"]]])
+    T2_u_inv = np.linalg.inv(T2_u)
+    max_d_err = 0.0
+    for Q_u in (0.10, 0.25, 0.80, 2.00):
+        M_u, L_u, W_u, _ = hm.build_4x4_system(1e12, 0.0, Q_u, st_u, tp_ctrl, theta_exp=0.0, u_tau=1.0)
+        x_u = Q_u * st_u["xi"]
+        cp_Q_u = st_u["cp_reg"] + min(st_u["cp_sing"], 0.0) + max(st_u["cp_sing"], 0.0) / (1.0 + x_u * x_u)
+        W_mm_u = cp_Q_u / (st_u["n"] ** 2)
+        Gamma_m_num = float((T2_u_inv @ L_u[:2, :2].real @ T2_u_inv.T)[0, 0]) / W_mm_u
+        rel_err = abs(Gamma_m_num - tp_ctrl.D0_fm * Q_u * Q_u) / (tp_ctrl.D0_fm * Q_u * Q_u)
+        max_d_err = max(max_d_err, rel_err)
+        # Batch agreement
+        _, Lb_u, _ = hm._build_4x4_batch(1e12, np.array([0.0]), np.array([Q_u]), st_u, tp_ctrl)
+        assert abs(Lb_u[0, 1, 1].real - L_u[1, 1].real) / L_u[1, 1].real < 1e-13
+        # 2. Static FDT & KMS
+        fdt = np.max(np.abs(M_u @ W_u + W_u @ M_u.conj().T - 2.0 * L_u)) / max(np.max(np.abs(2.0 * L_u)), 1e-30)
+        assert fdt < 1e-12, f"Control static FDT failed at Q={Q_u}: {fdt}"
+        I4 = np.eye(4, dtype=np.complex128)
+        om = 0.25
+        inv1 = np.linalg.inv(1j * om * I4 + M_u)
+        W_om = 2.0 * inv1 @ L_u @ inv1.conj().T
+        chiR = M_u @ np.linalg.inv(-1j * om * I4 + M_u) @ W_u
+        kms_err = abs(W_om[1, 1].real - (2.0 / om) * chiR[1, 1].imag) / max(abs(W_om[1, 1].real), 1e-30)
+        assert kms_err < 1e-11, f"Control KMS failed at Q={Q_u}: {kms_err}"
+    assert max_d_err < 1e-12, f"Control D_B(Q) != D0: {max_d_err}"
+
+    # 3. Exact invariance of is_noncritical=True and Q=0 conservation
+    tr = hm.build_bjorken_trajectory(eosC, T_i=160.0, tau_i=1.0, m_target=11.15, mu_guess_i=660.0, stop_at_T=eosC.Tc - 8.0)
+    diffs0 = np.array([T - eosC.freezeout_T(float(mu), delta_Tf=0.0) for T, mu in zip(tr["T"], tr["mu"])])
+    i0 = int(np.where((diffs0[:-1] >= 0.0) & (diffs0[1:] <= 0.0))[0][0])
+    f0 = diffs0[i0] / (diffs0[i0] - diffs0[i0 + 1])
+    tau_co = float(tr["tau"][i0] + f0 * (tr["tau"][i0 + 1] - tr["tau"][i0]))
+    T_co = float(tr["T"][i0] + f0 * (tr["T"][i0 + 1] - tr["T"][i0]))
+
+    Qs_t = np.linspace(0.0, 8.0, 161)
+    rH = hm.evolve_bjorken_spectrum_fast(tr, Qs_t, tp_H, tau_co, orientation="eta", n_steps=200, tau_sources=[1.0])
+    rC = hm.evolve_bjorken_spectrum_fast(tr, Qs_t, tp_ctrl, tau_co, orientation="eta", n_steps=200, tau_sources=[1.0])
+    rCz = hm.evolve_bjorken_spectrum_fast(tr, Qs_t, tp_ctrl_noz, tau_co, orientation="eta", n_steps=200)
+    nc_diff = float(np.max(np.abs(rH["W_nn_nc"] - rC["W_nn_nc"])))
+    assert nc_diff == 0.0, f"Non-critical baseline changed under control toggle: {nc_diff}"
+    # Q=0 equal- and unequal-time conservation
+    assert abs(rC["W_nn_crit"][0] - rH["W_nn_crit"][0]) / max(abs(rH["W_nn_crit"][0]), 1e-30) < 1e-12
+    wun0 = rC["unequal_W_nn_crit"][1.0][0]
+    rel_u0 = float(np.max(np.abs(wun0 / wun0[0] - np.sqrt(1.0 / rC["taus"]))))
+    assert rel_u0 < 1e-11, f"Control Q=0 unequal-time conservation failed: {rel_u0}"
+
+    # 4. Crossover control ratio vs zeta_crit=0 agreement
+    import run_pc008508 as rp
+    aH = rp.proton_acceptance_integrals(Qs_t, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tau_co, T_co, y_max=1.0)
+    aC = rp.proton_acceptance_integrals(Qs_t, rC["W_nn_full"], rC["W_nn_nc"], rC["W_nn_eq_full"], rC["W_nn_eq_nc"], tau_co, T_co, y_max=1.0)
+    aCz = rp.proton_acceptance_integrals(Qs_t, rCz["W_nn_full"], rCz["W_nn_nc"], rCz["W_nn_eq_full"], rCz["W_nn_eq_nc"], tau_co, T_co, y_max=1.0)
+    zeta_rel = abs(aC["R_crit_eq_crit"] - aCz["R_crit_eq_crit"]) / abs(aC["R_crit_eq_crit"])
+    assert zeta_rel < 1e-3, f"Unexpected zeta_crit effect in crossover control: {zeta_rel}"
+    assert aH["R_crit_eq_crit"] < aC["R_crit_eq_crit"] < 0.01, f"Expected H < ctrl < 0.01 at crossover: {aH['R_crit_eq_crit']} vs {aC['R_crit_eq_crit']}"
+
+    # 5. Independent scipy.linalg.expm cross-check of constant-D0 control at CEP-C crossover and CEP-B m=7.3
+    from scipy.linalg import expm
+    def _expm_ctrl_check(tr_t, tf_t, Q_chk=0.25, ns=400):
+        ke = Q_chk * tf_t
+        rf = hm.evolve_bjorken_mode(tr_t, 0.0, ke, tp_ctrl, tf_t, n_steps=ns, is_noncritical=False)
+        rnc = hm.evolve_bjorken_mode(tr_t, 0.0, ke, tp_ctrl, tf_t, n_steps=ns, is_noncritical=True)
+        wc_cay = float((rf["W_f"][1, 1] - rnc["W_f"][1, 1]).real)
+        def _expm_one(is_nc):
+            taus = np.linspace(1.0, tf_t, ns + 1)
+            _, _, W0, _ = hm.build_4x4_system(1.0, 0.0, ke, hm._interp_state_fm(tr_t, 1.0), tp_ctrl, is_noncritical=is_nc)
+            C = W0 / 1.0
+            for k in range(ns):
+                dt = float(taus[k + 1] - taus[k])
+                tm = 0.5 * float(taus[k] + taus[k + 1])
+                Mm, Lm, _, _ = hm.build_4x4_system(tm, 0.0, ke / tm, hm._interp_state_fm(tr_t, tm), tp_ctrl, is_noncritical=is_nc)
+                U = expm(-Mm * dt)
+                Uh = expm(-Mm * (0.5 * dt))
+                C = U @ C @ U.conj().T + dt * (Uh @ ((2.0 / tm) * Lm) @ Uh.conj().T)
+                C = 0.5 * (C + C.conj().T)
+            return float((tf_t * C[1, 1]).real)
+        wc_exp = _expm_one(False) - _expm_one(True)
+        return abs(wc_cay - wc_exp) / abs(wc_exp)
+
+    rel_exp_co = _expm_ctrl_check(tr, tau_co)
+    eosB = qe.build_benchmark_eos("B_w5_r1", f_xi=0.5, lat_eos=lat_eos)
+    Ti_b, mui_b = rp.solve_Ti_fixed_offset_above_co(eosB, 7.3, dT_above_co=20.0, mu_guess=635.0)
+    trB = hm.build_bjorken_trajectory(eosB, T_i=Ti_b, tau_i=1.0, m_target=7.3, mu_guess_i=mui_b, tau_max=30.0, stop_at_T=eosB.Tc - 12.0)
+    tfB, _, _ = rp.find_crossing_tau(trB, eosB, delta_Tf=6.0)
+    rel_exp_b73 = _expm_ctrl_check(trB, tfB)
+    assert rel_exp_co < 1e-5 and rel_exp_b73 < 1e-5, f"Control expm mismatch: co={rel_exp_co}, b73={rel_exp_b73}"
+    print(f"[PASS] test_no_slowing_down_control (D0_err={max_d_err:.1e}, nc_diff={nc_diff:.0e}, Q0_un_err={rel_u0:.1e}, CEP-C dT0 H={aH['R_crit_eq_crit']:.5f} vs ctrl={aC['R_crit_eq_crit']:.5f}, zeta_rel={zeta_rel:.1e}, expm_co={rel_exp_co:.1e}, expm_B73={rel_exp_b73:.1e})")
+
+
+def test_continuous_ode_and_psd(lat_eos):
+    """Independent continuous adaptive ODE (scipy.integrate.solve_ivp Radau) cross-check of
+    Cayley-midpoint equal- and unequal-time coupled critical correlators (Model H & constant-D0 control),
+    plus global PSD, Hermiticity, Onsager-symmetry, and spectral-contraction verification."""
+    from scipy.integrate import solve_ivp
+    import run_pc008508 as rp
+
+    eosC = qe.build_benchmark_eos("C_w5_r1", f_xi=0.5, lat_eos=lat_eos)
+    trC = hm.build_bjorken_trajectory(eosC, T_i=160.0, tau_i=1.0, m_target=11.15, mu_guess_i=660.0, tau_max=35.0, stop_at_T=102.0)
+    tau_co, _, _ = rp.find_crossing_tau(trC, eosC, delta_Tf=0.0)
+    tau_f6, _, _ = rp.find_crossing_tau(trC, eosC, delta_Tf=6.0)
+    tau_pk = round(float(trC["tau"][int(np.argmax([s["xi_fm"] for s in trC["states_MeV"]]))]), 3)
+
+    def _radau_equal(tr_t, ke, tp, tf_t, is_nc):
+        ti = float(tr_t["tau"][0])
+        _, _, W0, _ = hm.build_4x4_system(ti, 0.0, ke / ti, hm._interp_state_fm(tr_t, ti), tp, is_noncritical=is_nc)
+        c0 = (W0 / ti).reshape(16)
+        y0 = np.concatenate([c0.real, c0.imag])
+        def rhs(t, y):
+            C = (y[:16] + 1j * y[16:]).reshape(4, 4)
+            M, L, _, _ = hm.build_4x4_system(float(t), 0.0, ke / float(t), hm._interp_state_fm(tr_t, float(t)), tp, is_noncritical=is_nc)
+            dC = -M @ C - C @ M.conj().T + (2.0 / float(t)) * L
+            return np.concatenate([dC.reshape(16).real, dC.reshape(16).imag])
+        sol = solve_ivp(rhs, (ti, tf_t), y0, method="Radau", rtol=1e-9, atol=1e-12)
+        assert sol.success, sol.message
+        Cf = (sol.y[:16, -1] + 1j * sol.y[16:, -1]).reshape(4, 4)
+        return float((tf_t * Cf[1, 1]).real)
+
+    def _radau_unequal(tr_t, ke, tp, tf_t, ts_t, is_nc):
+        ti = float(tr_t["tau"][0])
+        _, _, W0, _ = hm.build_4x4_system(ti, 0.0, ke / ti, hm._interp_state_fm(tr_t, ti), tp, is_noncritical=is_nc)
+        c0 = (W0 / ti).reshape(16)
+        y0 = np.concatenate([c0.real, c0.imag])
+        def rhs_c(t, y):
+            C = (y[:16] + 1j * y[16:]).reshape(4, 4)
+            M, L, _, _ = hm.build_4x4_system(float(t), 0.0, ke / float(t), hm._interp_state_fm(tr_t, float(t)), tp, is_noncritical=is_nc)
+            dC = -M @ C - C @ M.conj().T + (2.0 / float(t)) * L
+            return np.concatenate([dC.reshape(16).real, dC.reshape(16).imag])
+        sol1 = solve_ivp(rhs_c, (ti, ts_t), y0, method="Radau", rtol=1e-9, atol=1e-12)
+        assert sol1.success, sol1.message
+        Cs = (sol1.y[:16, -1] + 1j * sol1.y[16:, -1]).reshape(4, 4)
+        g0 = np.eye(4, dtype=np.complex128).reshape(16)
+        def rhs_g(t, y):
+            G = (y[:16] + 1j * y[16:]).reshape(4, 4)
+            M, _, _, _ = hm.build_4x4_system(float(t), 0.0, ke / float(t), hm._interp_state_fm(tr_t, float(t)), tp, is_noncritical=is_nc)
+            dG = -M @ G
+            return np.concatenate([dG.reshape(16).real, dG.reshape(16).imag])
+        solg = solve_ivp(rhs_g, (ts_t, tf_t), np.concatenate([g0.real, g0.imag]), method="Radau", rtol=1e-9, atol=1e-12)
+        assert solg.success, solg.message
+        Gf = (solg.y[:16, -1] + 1j * solg.y[16:, -1]).reshape(4, 4)
+        return float(math.sqrt(tf_t * ts_t) * (Gf @ Cs)[1, 1].real), float(ts_t * Cs[1, 1].real)
+
+    max_rel_eq = 0.0
+    max_rel_un = 0.0
+    min_eig_C = 1e99
+    for csd in (True, False):
+        tp = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=csd)
+        # Crossover equal-time Radau vs Cayley
+        ke0 = 0.25 * tau_co
+        rf0 = hm.evolve_bjorken_mode(trC, 0.0, ke0, tp, tau_co, n_steps=800, is_noncritical=False)
+        rn0 = hm.evolve_bjorken_mode(trC, 0.0, ke0, tp, tau_co, n_steps=800, is_noncritical=True)
+        wc0_cay = float((rf0["W_f"][1, 1] - rn0["W_f"][1, 1]).real)
+        wc0_ode = _radau_equal(trC, ke0, tp, tau_co, False) - _radau_equal(trC, ke0, tp, tau_co, True)
+        max_rel_eq = max(max_rel_eq, abs(wc0_cay - wc0_ode) / abs(wc0_ode))
+        # Freeze-out unequal-time Radau vs Cayley + PSD/Hermiticity
+        ke6 = 0.25 * tau_f6
+        rf6 = hm.evolve_bjorken_mode(trC, 0.0, ke6, tp, tau_f6, n_steps=800, tau_sources=[tau_pk], is_noncritical=False)
+        rn6 = hm.evolve_bjorken_mode(trC, 0.0, ke6, tp, tau_f6, n_steps=800, tau_sources=[tau_pk], is_noncritical=True)
+        ts_act = next(iter(rf6["W_nn_unequal"].keys()))
+        idx_s = int(np.argmin(np.abs(rf6["taus"] - ts_act)))
+        rat_cay = float((rf6["W_nn_unequal"][ts_act][-1] - rn6["W_nn_unequal"][ts_act][-1]).real /
+                        (rf6["W_nn_unequal"][ts_act][idx_s] - rn6["W_nn_unequal"][ts_act][idx_s]).real)
+        wuf, wsf = _radau_unequal(trC, ke6, tp, tau_f6, ts_act, False)
+        wun, wsn = _radau_unequal(trC, ke6, tp, tau_f6, ts_act, True)
+        rat_ode = (wuf - wun) / (wsf - wsn)
+        max_rel_un = max(max_rel_un, abs(rat_cay - rat_ode) / abs(rat_ode))
+        # PSD, Hermiticity, Onsager symmetry & spectral damping
+        Cf = rf6["C_f"]
+        assert np.max(np.abs(Cf - Cf.conj().T)) / np.max(np.abs(Cf)) < 1e-14
+        min_eig_C = min(min_eig_C, float(np.min(np.linalg.eigvalsh(0.5 * (Cf + Cf.conj().T)))))
+        for tau_s in np.linspace(1.0, tau_f6, 10):
+            st_s = hm._interp_state_fm(trC, float(tau_s))
+            M_s, L_s, _, _ = hm.build_4x4_system(1e12, 0.0, 0.5, st_s, tp, theta_exp=0.0, u_tau=1.0)
+            assert np.max(np.abs(L_s - L_s.conj().T)) < 1e-14
+            assert float(np.min(np.linalg.eigvalsh(0.5 * (L_s + L_s.conj().T)))) >= -1e-14
+            assert float(np.min(np.linalg.eigvals(M_s).real)) >= -1e-14
+
+    assert max_rel_eq < 1e-5 and max_rel_un < 1e-5 and min_eig_C > 0.0
+    print(f"[PASS] test_continuous_ode_and_psd (Radau_dT0_err={max_rel_eq:.2e}, Radau_un_err={max_rel_un:.2e}, min_eig_C={min_eig_C:.2e})")
+
+
 def main():
     lat = qe.LatticeRegularEoS()
     eos = qe.build_benchmark_eos("C_w5_r1", f_xi=0.5, lat_eos=lat)
@@ -398,6 +607,8 @@ def main():
     test_expm_coupled_unequal_time(lat)
     test_radial_streamline_volume_conservation(eos)
     test_rapidity_correlator_dip()
+    test_no_slowing_down_control(lat)
+    test_continuous_ode_and_psd(lat)
     print("ALL BASIC TESTS PASSED!")
 
 

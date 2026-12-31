@@ -4,10 +4,14 @@ Real-time evolution of critical baryon correlations through freeze-out.
 Reports separated total, non-critical, and coupled critical observables:
   1. Full coupled baryon correlator W_nn^full(tau_f, Q), non-critical baseline
      W_nn^nc(tau_f, Q) (same background with c_p^sing=0, xi=xi_0, zeta_crit=0),
-     and coupled critical contribution W_nn^crit = W_nn^full - W_nn^nc, compared
+     coupled critical contribution W_nn^crit = W_nn^full - W_nn^nc, and the
+     constant-D0 no-slowing-down control (critical_slowing_down=False: replaces
+     the Kawasaki critical diffusivity factor in lambda_crit by D0 while keeping
+     the full static singular susceptibility c_p^{sing,+}/(1+(Q xi)^2)), compared
      against W_nn^{eq,full}, W_nn^{eq,nc}, and W_nn^{eq,crit} = W_nn^{eq,full} - W_nn^{eq,nc}:
        R_full/eq = I_full / I_eq_full,  R_nc/eq_nc = I_nc / I_eq_nc,
-       I_crit / I_nc,  I_crit / I_eq_nc,  I_crit / I_eq_crit,  I_eq_crit / I_eq_nc.
+       I_crit / I_nc,  I_crit / I_eq_nc,  I_crit / I_eq_crit,  I_eq_crit / I_eq_nc,
+       and the isolated critical-slowing-down ratio I_crit^H / I_crit^{ctrl}.
   2. Slow entropy-per-baryon correlator W_mm^full, W_mm^nc, W_mm^crit vs equilibrium.
   3. Secondary diagnostic: isolated strictly-positive critical-mode approximation
      (c_p^{sing,+} = max(c_p^{sing}, 0), decoupled fixed-p projection delta_n = n_m delta_m_sing),
@@ -386,11 +390,13 @@ def main():
         ]))
 
         tp_H = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, eta_over_s=0.08, zeta_over_s_reg=0.05, include_zeta_crit=True)
+        tp_H_ctrl = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, eta_over_s=0.08, zeta_over_s_reg=0.05, include_zeta_crit=True, critical_slowing_down=False)
         tp_A = hm.TransportParams(mode="A", Gamma0_fm_inv=1.0, xi0_fm=0.5, eta_over_s=0.08, zeta_over_s_reg=0.05, include_zeta_crit=False)
         tp_A8 = hm.TransportParams(mode="A", Gamma0_fm_inv=8.0, xi0_fm=0.5, eta_over_s=0.08, zeta_over_s_reg=0.05, include_zeta_crit=False)
 
-        # Primary: Full 4x4 coupled (eps, n, g_perp, g_eta) with critical & non-critical baselines
+        # Primary: Full 4x4 coupled (eps, n, g_perp, g_eta) with critical, constant-D0 no-CSD control, & non-critical baselines
         rH = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_H, tau_f, orientation="eta", n_steps=n_steps_main, tau_sources=tau_sources)
+        rH_ctrl = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_H_ctrl, tau_f, orientation="eta", n_steps=n_steps_main, tau_sources=tau_sources)
         rA = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_A, tau_f, orientation="eta", n_steps=n_steps_main, tau_sources=tau_sources)
         rA8 = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_A8, tau_f, orientation="eta", n_steps=n_steps_main)
 
@@ -412,14 +418,22 @@ def main():
         Wt_Heq_pos = smooth_hann_ift_3d(Qs_ft, cH_ft["W_nn_crit_pos_eq"], rs_fm)
         Wt_A_pos = smooth_hann_ift_3d(Qs_ft, cA_ft["W_nn_crit_pos"], rs_fm)
 
-        # Acceptance-integrated baryon fluctuation ratios (full, nc, coupled crit)
+        # Acceptance-integrated baryon fluctuation ratios (full, nc, coupled crit, and constant-D0 control)
         acc_H = proton_acceptance_integrals(
             Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tau_f, T_f,
             W_crit_pos=cH["W_nn_crit_pos"], W_crit_pos_eq=cH["W_nn_crit_pos_eq"], y_max=1.0,
         )
+        acc_H_ctrl = proton_acceptance_integrals(
+            Qs, rH_ctrl["W_nn_full"], rH_ctrl["W_nn_nc"], rH_ctrl["W_nn_eq_full"], rH_ctrl["W_nn_eq_nc"], tau_f, T_f,
+            y_max=1.0,
+        )
         acc_H_05 = proton_acceptance_integrals(
             Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tau_f, T_f,
             W_crit_pos=cH["W_nn_crit_pos"], W_crit_pos_eq=cH["W_nn_crit_pos_eq"], y_max=0.5,
+        )
+        acc_H_ctrl_05 = proton_acceptance_integrals(
+            Qs, rH_ctrl["W_nn_full"], rH_ctrl["W_nn_nc"], rH_ctrl["W_nn_eq_full"], rH_ctrl["W_nn_eq_nc"], tau_f, T_f,
+            y_max=0.5,
         )
         acc_A = proton_acceptance_integrals(
             Qs, rA["W_nn_full"], rA["W_nn_nc"], rA["W_nn_eq_full"], rA["W_nn_eq_nc"], tau_f, T_f,
@@ -430,11 +444,12 @@ def main():
             W_crit_pos=cA8["W_nn_crit_pos"], W_crit_pos_eq=cA8["W_nn_crit_pos_eq"], y_max=1.0,
         )
 
-        # Delta T_f scan (0, 2, 4, 6, 9 MeV) with full/nc/crit separation for H, A1, A8
+        # Delta T_f scan (0, 2, 4, 6, 9 MeV) with full/nc/crit separation for H, H_ctrl (D_crit=D0), A1, A8
         dTf_scan = {}
         for lbl, (tf_d, Tf_d, muf_d) in fo_info[key].items():
             st_d = hm._interp_state_fm(tr, tf_d)
             rHd = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_H, tf_d, orientation="eta", n_steps=400)
+            rHcd = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_H_ctrl, tf_d, orientation="eta", n_steps=400)
             rAd = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_A, tf_d, orientation="eta", n_steps=400)
             rA8d = hm.evolve_bjorken_spectrum_fast(tr, Qs, tp_A8, tf_d, orientation="eta", n_steps=400)
             cHd = evolve_isolated_crit_mode(tr, Qs, tp_H, tf_d, orientation="eta", n_steps=400)
@@ -442,6 +457,10 @@ def main():
             aH = proton_acceptance_integrals(
                 Qs, rHd["W_nn_full"], rHd["W_nn_nc"], rHd["W_nn_eq_full"], rHd["W_nn_eq_nc"], tf_d, Tf_d,
                 W_crit_pos=cHd["W_nn_crit_pos"], W_crit_pos_eq=cHd["W_nn_crit_pos_eq"], y_max=1.0,
+            )
+            aHc = proton_acceptance_integrals(
+                Qs, rHcd["W_nn_full"], rHcd["W_nn_nc"], rHcd["W_nn_eq_full"], rHcd["W_nn_eq_nc"], tf_d, Tf_d,
+                y_max=1.0,
             )
             aA = proton_acceptance_integrals(
                 Qs, rAd["W_nn_full"], rAd["W_nn_nc"], rAd["W_nn_eq_full"], rAd["W_nn_eq_nc"], tf_d, Tf_d,
@@ -462,6 +481,12 @@ def main():
                 "H_R_crit_nc": aH["R_crit_nc"],
                 "H_R_crit_eq_nc": aH["R_crit_eq_nc"],
                 "H_R_crit_pos_eq": aH["R_crit_pos_eq"],
+                "H_ctrl_R_full_eq": aHc["R_full_eq"],
+                "H_ctrl_R_crit_eq_crit": aHc["R_crit_eq_crit"],
+                "H_ctrl_R_crit_nc": aHc["R_crit_nc"],
+                "H_ctrl_R_crit_eq_nc": aHc["R_crit_eq_nc"],
+                "H_over_ctrl_I_crit": aH["I_crit"] / aHc["I_crit"] if abs(aHc["I_crit"]) > 1e-30 else float("nan"),
+                "H_over_ctrl_W_crit_Q": sample_ratios(Qs, rHd["W_nn_crit"], rHcd["W_nn_crit"]),
                 "A1_R_full_eq": aA["R_full_eq"],
                 "A1_R_nc_eq_nc": aA["R_nc_eq_nc"],
                 "A1_R_crit_eq_crit": aA["R_crit_eq_crit"],
@@ -490,6 +515,8 @@ def main():
 
             Wun_cc_tf = rH["unequal_W_nn_crit"][ts_key][:, -1]
             Wun_cc_ts = rH["unequal_W_nn_crit"][ts_key][:, idx_ts]
+            Wun_cc_ctrl_tf = rH_ctrl["unequal_W_nn_crit"][ts_key][:, -1]
+            Wun_cc_ctrl_ts = rH_ctrl["unequal_W_nn_crit"][ts_key][:, idx_ts]
             Wun_f_tf = rH["unequal_W_nn_full"][ts_key][:, -1]
             Wun_f_ts = rH["unequal_W_nn_full"][ts_key][:, idx_ts]
             Wun_cp_tf = cH["W_un_crit_pos"][ts_key][:, -1]
@@ -504,6 +531,8 @@ def main():
 
             w_cc_ratios = {f"Q_{q}": _ratio(Wun_cc_tf, Wun_cc_ts, q) for q in q_list}
             c_cc_ratios = {f"Q_{q}": w_cc_ratios[f"Q_{q}"] / sqrt_tf_over_ts for q in q_list}
+            w_cc_ctrl_ratios = {f"Q_{q}": _ratio(Wun_cc_ctrl_tf, Wun_cc_ctrl_ts, q) for q in q_list}
+            c_cc_ctrl_ratios = {f"Q_{q}": w_cc_ctrl_ratios[f"Q_{q}"] / sqrt_tf_over_ts for q in q_list}
             w_full_ratios = {f"Q_{q}": _ratio(Wun_f_tf, Wun_f_ts, q) for q in q_list}
             c_full_ratios = {f"Q_{q}": w_full_ratios[f"Q_{q}"] / sqrt_tf_over_ts for q in q_list}
             w_iso_ratios = {f"Q_{q}": _ratio(Wun_cp_tf, Wun_cp_ts, q) for q in q_list}
@@ -525,6 +554,8 @@ def main():
                 "GR_m_iso_tf_ts": [float(np.interp(q, Qs, gr_c)) for q in q_list],
                 "mem_coupled_crit_W": w_cc_ratios,
                 "mem_coupled_crit_C": c_cc_ratios,
+                "mem_coupled_crit_ctrl_W": w_cc_ctrl_ratios,
+                "mem_coupled_crit_ctrl_C": c_cc_ctrl_ratios,
                 "mem_full_W": w_full_ratios,
                 "mem_full_C": c_full_ratios,
                 "mem_iso_crit_pos_W": w_iso_ratios,
@@ -538,6 +569,7 @@ def main():
             "tau": taus_u[sub_idx].tolist(),
             "coupled_crit_Q0.0_H":  [float(rH["unequal_W_nn_crit"][ts_pk_act][0, j]) for j in sub_idx],
             "coupled_crit_Q0.25_H": [float(np.interp(0.25, Qs, rH["unequal_W_nn_crit"][ts_pk_act][:, j])) for j in sub_idx],
+            "coupled_crit_Q0.25_H_ctrl": [float(np.interp(0.25, Qs, rH_ctrl["unequal_W_nn_crit"][ts_pk_act][:, j])) for j in sub_idx],
             "coupled_crit_Q0.5_H":  [float(np.interp(0.5,  Qs, rH["unequal_W_nn_crit"][ts_pk_act][:, j])) for j in sub_idx],
             "coupled_crit_Q1.0_H":  [float(np.interp(1.0,  Qs, rH["unequal_W_nn_crit"][ts_pk_act][:, j])) for j in sub_idx],
             "full_Q0.0_H":  [float(rH["unequal_W_nn_full"][ts_pk_act][0, j]) for j in sub_idx],
@@ -555,6 +587,7 @@ def main():
         pk_un_key = f"{ts_pk_act:.3f}"
         print(f"  [{key}] Tf6={T_f:.1f}, muf={mu_f:.1f}, tauf={tau_f:.2f} fm, xi_max={tr['xi_max_fm']:.2f} fm:")
         print(f"    Model H (y=1): full/eq={acc_H['R_full_eq']:.3f}, nc/eq_nc={acc_H['R_nc_eq_nc']:.3f}, eq_c/eq_nc={acc_H['R_eq_crit_nc']:+.4f}, crit/nc={acc_H['R_crit_nc']:+.4f}, crit/eq_nc={acc_H['R_crit_eq_nc']:+.4f}, crit/eq_c={acc_H['R_crit_eq_crit']:+.3f}")
+        print(f"    H ctrl (D=D0): full/eq={acc_H_ctrl['R_full_eq']:.3f}, crit/nc={acc_H_ctrl['R_crit_nc']:+.4f}, crit/eq_c={acc_H_ctrl['R_crit_eq_crit']:+.3f}, H/ctrl={acc_H['I_crit']/acc_H_ctrl['I_crit']:.3f} | dT0 H={dTf_scan['dT0']['H_R_crit_eq_crit']:.4f} vs ctrl={dTf_scan['dT0']['H_ctrl_R_crit_eq_crit']:.4f}")
         print(f"    Model A1(y=1): full/eq={acc_A['R_full_eq']:.3f}, nc/eq_nc={acc_A['R_nc_eq_nc']:.3f}, crit/nc={acc_A['R_crit_nc']:+.4f}")
         print(f"    Model A8(y=1): full/eq={acc_A8['R_full_eq']:.3f}, nc/eq_nc={acc_A8['R_nc_eq_nc']:.3f}, crit/nc={acc_A8['R_crit_nc']:+.4f}")
         print(f"    Coupled unequal (tpk->tf, Q=0.25): W_ratio={un_data[pk_un_key]['mem_coupled_crit_W']['Q_0.25']:.3f}, C_ratio={un_data[pk_un_key]['mem_coupled_crit_C']['Q_0.25']:.3f} | iso_pos W_ratio={un_data[pk_un_key]['mem_iso_crit_pos_W']['Q_0.25']:.3f}")
@@ -595,13 +628,14 @@ def main():
             "cp_sing_f_fm3": float(st_f_fm["cp_sing"]),
             "all_stable": tr["all_stable"],
             "cs2_range": [tr["min_cs2"], tr["max_cs2"]],
-            "H_acc_y1": acc_H, "H_acc_y05": acc_H_05, "A1_acc_y1": acc_A, "A8_acc_y1": acc_A8,
+            "H_acc_y1": acc_H, "H_ctrl_acc_y1": acc_H_ctrl, "H_acc_y05": acc_H_05, "H_ctrl_acc_y05": acc_H_ctrl_05, "A1_acc_y1": acc_A, "A8_acc_y1": acc_A8,
             "H_coupled_crit_Q_peak": float(Qs_ft[ipk_ccH]),
             "H_iso_crit_Q_peak": float(Qs[ipk_cH]),
             "A1_iso_crit_Q_peak": float(Qs[ipk_cA]),
             "H_R_full_Q": sample_ratios(Qs, rH["W_nn_full"], rH["W_nn_eq_full"]),
             "H_R_nc_Q": sample_ratios(Qs, rH["W_nn_nc"], rH["W_nn_eq_nc"]),
             "H_W_crit_Q": sample_values(Qs, rH["W_nn_crit"]),
+            "H_ctrl_W_crit_Q": sample_values(Qs, rH_ctrl["W_nn_crit"]),
             "W_eq_crit_Q": sample_values(Qs, rH["W_nn_eq_crit"]),
             "A1_R_full_Q": sample_ratios(Qs, rA["W_nn_full"], rA["W_nn_eq_full"]),
             "A1_R_nc_Q": sample_ratios(Qs, rA["W_nn_nc"], rA["W_nn_eq_nc"]),
@@ -636,6 +670,7 @@ def main():
                 "W_nn_full_H": rH["W_nn_full"][qmask].tolist(),
                 "W_nn_nc_H": rH["W_nn_nc"][qmask].tolist(),
                 "W_nn_crit_H": rH["W_nn_crit"][qmask].tolist(),
+                "W_nn_crit_H_ctrl": rH_ctrl["W_nn_crit"][qmask].tolist(),
                 "W_nn_full_A1": rA["W_nn_full"][qmask].tolist(),
                 "W_nn_nc_A1": rA["W_nn_nc"][qmask].tolist(),
                 "W_nn_crit_A1": rA["W_nn_crit"][qmask].tolist(),
@@ -663,6 +698,7 @@ def main():
         "CEP_C_116_500": [130.0, 145.0, 160.0],
     }
     tp_H_d = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5)
+    tp_H_ctrl_d = hm.TransportParams(mode="H", D0_fm=0.5, xi0_fm=0.5, critical_slowing_down=False)
     tp_A1_d = hm.TransportParams(mode="A", Gamma0_fm_inv=1.0, xi0_fm=0.5)
     tp_A8_d = hm.TransportParams(mode="A", Gamma0_fm_inv=8.0, xi0_fm=0.5)
     results["initial_condition_scan"] = {}
@@ -772,6 +808,8 @@ def main():
             ("D0=0.50", hm.TransportParams(mode="H", D0_fm=0.50), "eta"),
             ("D0=1.00", hm.TransportParams(mode="H", D0_fm=1.00), "eta"),
             ("D0=2.00", hm.TransportParams(mode="H", D0_fm=2.00), "eta"),
+            ("no_CSD_Dcrit=D0", hm.TransportParams(mode="H", D0_fm=0.50, critical_slowing_down=False), "eta"),
+            ("no_CSD_no_zeta", hm.TransportParams(mode="H", D0_fm=0.50, critical_slowing_down=False, include_zeta_crit=False), "eta"),
             ("zH=3.048_RG", hm.TransportParams(mode="H", D0_fm=0.50, z_H=3.048, x_eta=0.068), "eta"),
             ("zeta_crit=0", hm.TransportParams(mode="H", D0_fm=0.50, include_zeta_crit=False), "eta"),
             ("zeta_crit=2", hm.TransportParams(mode="H", D0_fm=0.50, zeta_crit_coeff=2.0), "eta"),
@@ -820,9 +858,11 @@ def main():
         tr_m = hm.build_bjorken_trajectory(eosC, T_i=160.0, tau_i=1.0, m_target=m_val, mu_guess_i=mu_g, tau_max=30.0, stop_at_T=eosC.Tc - 12.0)
         tf_c, Tf_c, muf_c = find_crossing_tau(tr_m, eosC, delta_Tf=6.0)
         rH = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_d, tf_c, orientation="eta", n_steps=400)
+        rHc = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_ctrl_d, tf_c, orientation="eta", n_steps=400)
         rA1 = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_A1_d, tf_c, orientation="eta", n_steps=400)
         rA8 = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_A8_d, tf_c, orientation="eta", n_steps=400)
         acH = proton_acceptance_integrals(Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
+        acHc = proton_acceptance_integrals(Qs, rHc["W_nn_full"], rHc["W_nn_nc"], rHc["W_nn_eq_full"], rHc["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
         acA1 = proton_acceptance_integrals(Qs, rA1["W_nn_full"], rA1["W_nn_nc"], rA1["W_nn_eq_full"], rA1["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
         acA8 = proton_acceptance_integrals(Qs, rA8["W_nn_full"], rA8["W_nn_nc"], rA8["W_nn_eq_full"], rA8["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
         xi_f = float(hm._interp_state_fm(tr_m, tf_c)["xi"])
@@ -834,6 +874,9 @@ def main():
             "R_eq_full_nc": acH["R_eq_full_nc"], "R_eq_crit_nc": acH["R_eq_crit_nc"],
             "H_R_full_eq": acH["R_full_eq"], "H_R_nc_eq_nc": acH["R_nc_eq_nc"],
             "H_R_crit_nc": acH["R_crit_nc"], "H_R_crit_eq_nc": acH["R_crit_eq_nc"], "H_R_crit_eq_crit": acH["R_crit_eq_crit"],
+            "H_ctrl_R_full_eq": acHc["R_full_eq"], "H_ctrl_R_crit_nc": acHc["R_crit_nc"],
+            "H_ctrl_R_crit_eq_nc": acHc["R_crit_eq_nc"], "H_ctrl_R_crit_eq_crit": acHc["R_crit_eq_crit"],
+            "H_over_ctrl_I_crit": acH["I_crit"] / acHc["I_crit"] if abs(acHc["I_crit"]) > 1e-30 else float("nan"),
             "A1_R_full_eq": acA1["R_full_eq"], "A1_R_nc_eq_nc": acA1["R_nc_eq_nc"], "A1_R_crit_nc": acA1["R_crit_nc"],
             "A8_R_full_eq": acA8["R_full_eq"], "A8_R_nc_eq_nc": acA8["R_nc_eq_nc"], "A8_R_crit_nc": acA8["R_crit_nc"],
             "H_R_full_Q0": float(rH["W_nn_full"][0] / rH["W_nn_eq_full"][0]),
@@ -842,7 +885,7 @@ def main():
         }
         rows_C.append(row)
         print(f"  CEP_C (Ti=160) m={m_val:5.2f} muf={muf_c:5.1f} tauf={tf_c:5.2f} ximax={row['xi_max_fm']:5.2f} | "
-              f"H full={row['H_R_full_eq']:.3f} nc={row['H_R_nc_eq_nc']:.3f} c/nc={row['H_R_crit_nc']:+.4f} eq_c={row['R_eq_crit_nc']:+.4f} | "
+              f"H full={row['H_R_full_eq']:.3f} nc={row['H_R_nc_eq_nc']:.3f} c/nc={row['H_R_crit_nc']:+.4f} ctrl={row['H_ctrl_R_crit_nc']:+.4f} (H/c={row['H_over_ctrl_I_crit']:.3f}) | "
               f"A1 full={row['A1_R_full_eq']:.3f} nc={row['A1_R_nc_eq_nc']:.3f}")
     results["freezeout_scan"]["CEP_C_116_500"] = {"prescription": "fixed T_i = 160.0 MeV at tau_i = 1.0 fm", "rows": rows_C}
 
@@ -855,9 +898,11 @@ def main():
             tr_m = hm.build_bjorken_trajectory(eosB, T_i=Ti_s, tau_i=1.0, m_target=m_val, mu_guess_i=mui_s, tau_max=30.0, stop_at_T=eosB.Tc - 12.0)
             tf_c, Tf_c, muf_c = find_crossing_tau(tr_m, eosB, delta_Tf=6.0)
             rH = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_d, tf_c, orientation="eta", n_steps=400)
+            rHc = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_ctrl_d, tf_c, orientation="eta", n_steps=400)
             rA1 = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_A1_d, tf_c, orientation="eta", n_steps=400)
             rA8 = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_A8_d, tf_c, orientation="eta", n_steps=400)
             acH = proton_acceptance_integrals(Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
+            acHc = proton_acceptance_integrals(Qs, rHc["W_nn_full"], rHc["W_nn_nc"], rHc["W_nn_eq_full"], rHc["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
             acA1 = proton_acceptance_integrals(Qs, rA1["W_nn_full"], rA1["W_nn_nc"], rA1["W_nn_eq_full"], rA1["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
             acA8 = proton_acceptance_integrals(Qs, rA8["W_nn_full"], rA8["W_nn_nc"], rA8["W_nn_eq_full"], rA8["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
             xi_f = float(hm._interp_state_fm(tr_m, tf_c)["xi"])
@@ -870,6 +915,9 @@ def main():
                 "R_eq_full_nc": acH["R_eq_full_nc"], "R_eq_crit_nc": acH["R_eq_crit_nc"],
                 "H_R_full_eq": acH["R_full_eq"], "H_R_nc_eq_nc": acH["R_nc_eq_nc"],
                 "H_R_crit_nc": acH["R_crit_nc"], "H_R_crit_eq_nc": acH["R_crit_eq_nc"], "H_R_crit_eq_crit": acH["R_crit_eq_crit"],
+                "H_ctrl_R_full_eq": acHc["R_full_eq"], "H_ctrl_R_crit_nc": acHc["R_crit_nc"],
+                "H_ctrl_R_crit_eq_nc": acHc["R_crit_eq_nc"], "H_ctrl_R_crit_eq_crit": acHc["R_crit_eq_crit"],
+                "H_over_ctrl_I_crit": acH["I_crit"] / acHc["I_crit"] if abs(acHc["I_crit"]) > 1e-30 else float("nan"),
                 "A1_R_full_eq": acA1["R_full_eq"], "A1_R_nc_eq_nc": acA1["R_nc_eq_nc"], "A1_R_crit_nc": acA1["R_crit_nc"],
                 "A8_R_full_eq": acA8["R_full_eq"], "A8_R_nc_eq_nc": acA8["R_nc_eq_nc"], "A8_R_crit_nc": acA8["R_crit_nc"],
                 "H_R_full_Q0": float(rH["W_nn_full"][0] / rH["W_nn_eq_full"][0]),
@@ -878,8 +926,8 @@ def main():
             }
             rows_B.append(row)
             print(f"  {scan_key} (dTi={dT_off:.0f}) m={m_val:4.1f} Ti={Ti_s:5.1f} muf={muf_c:5.1f} tauf={tf_c:4.2f} ximax={row['xi_max_fm']:4.2f} | "
-                  f"H full={row['H_R_full_eq']:.3f} nc={row['H_R_nc_eq_nc']:.3f} c/eq_c={row['H_R_crit_eq_crit']:.3f} c/nc={row['H_R_crit_nc']:+.4f} | "
-                  f"A1 full={row['A1_R_full_eq']:.3f} nc={row['A1_R_nc_eq_nc']:.3f}")
+                  f"H c/eq_c={row['H_R_crit_eq_crit']:.3f} ctrl={row['H_ctrl_R_crit_eq_crit']:.3f} (H/c={row['H_over_ctrl_I_crit']:.3f}) | "
+                  f"H full={row['H_R_full_eq']:.3f} nc={row['H_R_nc_eq_nc']:.3f}")
         results["freezeout_scan"][scan_key] = {
             "prescription": f"fixed T_i - T_co(mu_i) = {dT_off:.1f} MeV at tau_i = 1.0 fm",
             "rows": rows_B,
@@ -900,17 +948,22 @@ def main():
         tr_m = hm.build_bjorken_trajectory(eosB, T_i=Ti_s, tau_i=1.0, m_target=m_val, mu_guess_i=mui_s, tau_max=20.0, stop_at_T=eosB.Tc - 12.0)
         tf_c, Tf_c, muf_c = find_crossing_tau(tr_m, eosB, delta_Tf=6.0)
         rH = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_d, tf_c, orientation="eta", n_steps=400)
+        rHc = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tp_H_ctrl_d, tf_c, orientation="eta", n_steps=400)
         acH = proton_acceptance_integrals(Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
+        acHc = proton_acceptance_integrals(Qs, rHc["W_nn_full"], rHc["W_nn_nc"], rHc["W_nn_eq_full"], rHc["W_nn_eq_nc"], tf_c, Tf_c, y_max=1.0)
         row2 = {
             "m": float(m_val), "T_i": Ti_s, "mu_i": mui_s,
             "tau_f": tf_c, "T_f": Tf_c, "mu_f": muf_c, "xi_max_fm": float(tr_m["xi_max_fm"]),
             "R_eq_crit_nc": acH["R_eq_crit_nc"],
             "H_R_full_eq": acH["R_full_eq"], "H_R_nc_eq_nc": acH["R_nc_eq_nc"],
             "H_R_crit_nc": acH["R_crit_nc"], "H_R_crit_eq_crit": acH["R_crit_eq_crit"],
+            "H_ctrl_R_full_eq": acHc["R_full_eq"], "H_ctrl_R_crit_nc": acHc["R_crit_nc"],
+            "H_ctrl_R_crit_eq_crit": acHc["R_crit_eq_crit"],
+            "H_over_ctrl_I_crit": acH["I_crit"] / acHc["I_crit"] if abs(acHc["I_crit"]) > 1e-30 else float("nan"),
         }
         rows_B_tau2.append(row2)
         print(f"  CEP_B_tauf2.0 m={m_val:4.1f} Ti={Ti_s:5.1f} muf={muf_c:5.1f} tauf={tf_c:4.2f} ximax={row2['xi_max_fm']:4.2f} | "
-              f"H full={row2['H_R_full_eq']:.3f} nc={row2['H_R_nc_eq_nc']:.3f} c/eq_c={row2['H_R_crit_eq_crit']:.3f} c/nc={row2['H_R_crit_nc']:+.4f}")
+              f"H c/eq_c={row2['H_R_crit_eq_crit']:.3f} ctrl={row2['H_ctrl_R_crit_eq_crit']:.3f} (H/c={row2['H_over_ctrl_I_crit']:.3f})")
     results["freezeout_scan"]["CEP_B_107_635_tauf2"] = {
         "prescription": "fixed Bjorken expansion factor tau_f / tau_i = 2.00 at tau_i = 1.0 fm",
         "rows": rows_B_tau2,
@@ -933,8 +986,10 @@ def main():
         tr_s = hm.build_bjorken_trajectory(eos_s, T_i=160.0, tau_i=1.0, m_target=11.15, mu_guess_i=660.0, tau_max=30.0, stop_at_T=102.0)
         tf, Tf, mf = find_crossing_tau(tr_s, eos_s, delta_Tf=6.0)
         rH = hm.evolve_bjorken_spectrum_fast(tr_s, Qs, tp_H_d, tf, orientation="eta", n_steps=400)
+        rHc = hm.evolve_bjorken_spectrum_fast(tr_s, Qs, tp_H_ctrl_d, tf, orientation="eta", n_steps=400)
         rA = hm.evolve_bjorken_spectrum_fast(tr_s, Qs, tp_A1_d, tf, orientation="eta", n_steps=400)
         acH = proton_acceptance_integrals(Qs, rH["W_nn_full"], rH["W_nn_nc"], rH["W_nn_eq_full"], rH["W_nn_eq_nc"], tf, Tf, y_max=1.0)
+        acHc = proton_acceptance_integrals(Qs, rHc["W_nn_full"], rHc["W_nn_nc"], rHc["W_nn_eq_full"], rHc["W_nn_eq_nc"], tf, Tf, y_max=1.0)
         acA = proton_acceptance_integrals(Qs, rA["W_nn_full"], rA["W_nn_nc"], rA["W_nn_eq_full"], rA["W_nn_eq_nc"], tf, Tf, y_max=1.0)
         mrow = {
             "name": ename, "f_xi": f_xi, "xi_cap": xi_cap, "stable": tr_s["all_stable"],
@@ -942,12 +997,14 @@ def main():
             "R_eq_crit_nc": acH["R_eq_crit_nc"],
             "H_R_full_eq": acH["R_full_eq"], "H_R_nc_eq_nc": acH["R_nc_eq_nc"],
             "H_R_crit_nc": acH["R_crit_nc"], "H_R_crit_eq_nc": acH["R_crit_eq_nc"],
+            "H_ctrl_R_crit_nc": acHc["R_crit_nc"], "H_ctrl_R_crit_eq_nc": acHc["R_crit_eq_nc"],
+            "H_over_ctrl_I_crit": acH["I_crit"] / acHc["I_crit"] if abs(acHc["I_crit"]) > 1e-30 else float("nan"),
             "A1_R_full_eq": acA["R_full_eq"], "A1_R_nc_eq_nc": acA["R_nc_eq_nc"],
             "H_R_full_Q0": float(rH["W_nn_full"][0] / rH["W_nn_eq_full"][0]),
             "H_coupled_crit_Q_peak": float(Qs[int(np.argmax(rH["W_nn_crit"]))]),
         }
         map_rows.append(mrow)
-        print(f"  {ename:14s} fxi={f_xi:.2f} cap={xi_cap:5.1f}: ximax={mrow['xi_max_fm']:5.2f} H full={mrow['H_R_full_eq']:.3f} nc={mrow['H_R_nc_eq_nc']:.3f} c/nc={mrow['H_R_crit_nc']:+.4f} eq_c={mrow['R_eq_crit_nc']:+.4f} | A1 full={mrow['A1_R_full_eq']:.3f}")
+        print(f"  {ename:14s} fxi={f_xi:.2f} cap={xi_cap:5.1f}: ximax={mrow['xi_max_fm']:5.2f} H full={mrow['H_R_full_eq']:.3f} nc={mrow['H_R_nc_eq_nc']:.3f} c/nc={mrow['H_R_crit_nc']:+.4f} ctrl={mrow['H_ctrl_R_crit_nc']:+.4f} (H/c={mrow['H_over_ctrl_I_crit']:.3f})")
     results["mapping_scan_CEP_C"] = map_rows
 
     # -----------------------------------------------------------------------
@@ -972,32 +1029,38 @@ def main():
         tr_tmp = {"tau": stream["tau"], "T": stream["T"], "mu": stream["mu"]}
         tf_s, Tf_s, muf_s = find_crossing_tau(tr_tmp, eos_rad, delta_Tf=6.0)
         rfH = hm.evolve_streamline_spectrum_fast(stream, Qs_rad, tp_H_d, tau_end=tf_s, n_steps=300)
+        rfHc = hm.evolve_streamline_spectrum_fast(stream, Qs_rad, tp_H_ctrl_d, tau_end=tf_s, n_steps=300)
         rfA = hm.evolve_streamline_spectrum_fast(stream, Qs_rad, tp_A1_d, tau_end=tf_s, n_steps=300)
         Weq_f = rfH["W_nn_eq_crit"] + rfH["W_nn_eq_nc"]
         acH = proton_acceptance_integrals(Qs_rad, rfH["W_nn_full"], rfH["W_nn_nc"], Weq_f, rfH["W_nn_eq_nc"], tf_s, Tf_s, y_max=1.0)
+        acHc = proton_acceptance_integrals(Qs_rad, rfHc["W_nn_full"], rfHc["W_nn_nc"], Weq_f, rfHc["W_nn_eq_nc"], tf_s, Tf_s, y_max=1.0)
         acA = proton_acceptance_integrals(Qs_rad, rfA["W_nn_full"], rfA["W_nn_nc"], Weq_f, rfA["W_nn_eq_nc"], tf_s, Tf_s, y_max=1.0)
         max_vr = float(np.max(stream["vr"][stream["tau"] <= tf_s]))
         r_f_fo = float(np.interp(tf_s, stream["tau"], stream["r"]))
         print(f"  r_i={r_i:.1f} (Ti={stream['T'][0]:.1f}) -> r_f={r_f_fo:.2f} fm, tauf={tf_s:.2f} fm, max_vr={max_vr:.3f} | "
-              f"H full={acH['R_full_eq']:.4f} nc={acH['R_nc_eq_nc']:.4f} c/nc={acH['R_crit_nc']:+.4f} | A1 full={acA['R_full_eq']:.4f} nc={acA['R_nc_eq_nc']:.4f}")
-        # Also check Delta T_f = 0 (crossover) and 2 MeV along each 1+1D radial streamline (Model H)
+              f"H full={acH['R_full_eq']:.4f} nc={acH['R_nc_eq_nc']:.4f} c/nc={acH['R_crit_nc']:+.4f} ctrl={acHc['R_crit_nc']:+.4f} | A1 full={acA['R_full_eq']:.4f}")
+        # Also check Delta T_f = 0 (crossover) and 2 MeV along each 1+1D radial streamline (Model H & constant-D0 control)
         rad_dTf = {}
         for dTf_r in (0.0, 2.0):
             tf_d, Tf_d, _ = find_crossing_tau(tr_tmp, eos_rad, delta_Tf=dTf_r)
             rfHd = hm.evolve_streamline_spectrum_fast(stream, Qs_rad, tp_H_d, tau_end=tf_d, n_steps=300)
+            rfHcd = hm.evolve_streamline_spectrum_fast(stream, Qs_rad, tp_H_ctrl_d, tau_end=tf_d, n_steps=300)
             Weq_fd = rfHd["W_nn_eq_crit"] + rfHd["W_nn_eq_nc"]
             acHd = proton_acceptance_integrals(Qs_rad, rfHd["W_nn_full"], rfHd["W_nn_nc"], Weq_fd, rfHd["W_nn_eq_nc"], tf_d, Tf_d, y_max=1.0)
+            acHcd = proton_acceptance_integrals(Qs_rad, rfHcd["W_nn_full"], rfHcd["W_nn_nc"], Weq_fd, rfHcd["W_nn_eq_nc"], tf_d, Tf_d, y_max=1.0)
             rad_dTf[f"dT{int(dTf_r)}"] = {
                 "tau_f": tf_d, "T_f": Tf_d,
                 "max_vr": float(np.max(stream["vr"][stream["tau"] <= tf_d])),
                 "H_R_full_eq": acHd["R_full_eq"], "H_R_nc_eq_nc": acHd["R_nc_eq_nc"],
                 "H_R_crit_eq_crit": acHd["R_crit_eq_crit"], "H_R_crit_nc": acHd["R_crit_nc"],
+                "H_ctrl_R_crit_eq_crit": acHcd["R_crit_eq_crit"], "H_ctrl_R_crit_nc": acHcd["R_crit_nc"],
+                "H_over_ctrl_I_crit": acHd["I_crit"] / acHcd["I_crit"] if abs(acHcd["I_crit"]) > 1e-30 else float("nan"),
             }
         rad_results[f"ri_{r_i:.1f}"] = {
             "r_i": r_i, "r_f": r_f_fo, "T_i": float(stream["T"][0]),
             "tau_f": tf_s, "T_f": Tf_s, "mu_f": muf_s,
             "max_vr": max_vr, "xi_max_fm": stream["xi_max_fm"],
-            "H_acc_y1": acH, "A1_acc_y1": acA,
+            "H_acc_y1": acH, "H_ctrl_acc_y1": acHc, "A1_acc_y1": acA,
             "H_R_full_Q": sample_ratios(Qs_rad, rfH["W_nn_full"], Weq_f, (0.0, 0.25, 0.5, 1.0, 2.0)),
             "H_R_nc_Q": sample_ratios(Qs_rad, rfH["W_nn_nc"], rfH["W_nn_eq_nc"], (0.0, 0.25, 0.5, 1.0, 2.0)),
             "A1_R_full_Q": sample_ratios(Qs_rad, rfA["W_nn_full"], Weq_f, (0.0, 0.25, 0.5, 1.0, 2.0)),
@@ -1062,7 +1125,163 @@ def main():
         })
         print(f"  Radial conv Nr={Nr:3d} dt={dt_r:.2f}: tauf={tfs:.4f}, rf={conv_r[-1]['r_f_ri2']:.4f}, W(0.5)={conv_r[-1]['W_nn_Q0.5']:.6e}, Wc(0.25)={conv_r[-1]['W_crit_Q0.25']:.6e}")
 
-    results["convergence"] = {"time": conv_t, "Q_grid": conv_q, "radial": conv_r}
+    # Also check time-step convergence of crossover (Delta T_f = 0) H vs constant-D0 control on CEP-C
+    tf_c0, Tf_c0, _ = fo_info["CEP_C_116_500"]["dT0"]
+    conv_t_co = []
+    for ns in [200, 400, 800, 1600]:
+        rH0 = hm.evolve_bjorken_spectrum_fast(tr_c, Qs, tp_H_d, tf_c0, orientation="eta", n_steps=ns)
+        rHc0 = hm.evolve_bjorken_spectrum_fast(tr_c, Qs, tp_H_ctrl_d, tf_c0, orientation="eta", n_steps=ns)
+        aH0 = proton_acceptance_integrals(Qs, rH0["W_nn_full"], rH0["W_nn_nc"], rH0["W_nn_eq_full"], rH0["W_nn_eq_nc"], tf_c0, Tf_c0, y_max=1.0)
+        aHc0 = proton_acceptance_integrals(Qs, rHc0["W_nn_full"], rHc0["W_nn_nc"], rHc0["W_nn_eq_full"], rHc0["W_nn_eq_nc"], tf_c0, Tf_c0, y_max=1.0)
+        conv_t_co.append({
+            "n_steps": ns, "dtau_fm": float((tf_c0 - tr_c["tau"][0]) / ns),
+            "H_R_crit_eq_crit": aH0["R_crit_eq_crit"],
+            "H_ctrl_R_crit_eq_crit": aHc0["R_crit_eq_crit"],
+            "H_over_ctrl_I_crit": aH0["I_crit"] / aHc0["I_crit"],
+        })
+        print(f"  Crossover conv n={ns:4d}: H={aH0['R_crit_eq_crit']:.7f}, ctrl={aHc0['R_crit_eq_crit']:.7f}, H/ctrl={aH0['I_crit']/aHc0['I_crit']:.6f}")
+
+    # Also check convergence on the sharpest CEP-B point (m=7.3, dTi=20 MeV) and CEP-A crossover (dTf=0)
+    Ti_b73, mui_b73 = solve_Ti_fixed_offset_above_co(eosB, 7.3, dT_above_co=20.0, mu_guess=635.0)
+    tr_b73 = hm.build_bjorken_trajectory(eosB, T_i=Ti_b73, tau_i=1.0, m_target=7.3, mu_guess_i=mui_b73, tau_max=30.0, stop_at_T=eosB.Tc - 12.0)
+    tf_b73, Tf_b73, _ = find_crossing_tau(tr_b73, eosB, delta_Tf=6.0)
+    conv_b73 = []
+    for (nQ, ns) in [(321, 400), (321, 800), (641, 400), (641, 800)]:
+        Qg = np.linspace(0.0, 8.0, nQ)
+        rHb = hm.evolve_bjorken_spectrum_fast(tr_b73, Qg, tp_H_d, tf_b73, orientation="eta", n_steps=ns)
+        rHcb = hm.evolve_bjorken_spectrum_fast(tr_b73, Qg, tp_H_ctrl_d, tf_b73, orientation="eta", n_steps=ns)
+        aHb = proton_acceptance_integrals(Qg, rHb["W_nn_full"], rHb["W_nn_nc"], rHb["W_nn_eq_full"], rHb["W_nn_eq_nc"], tf_b73, Tf_b73, y_max=1.0)
+        aHcb = proton_acceptance_integrals(Qg, rHcb["W_nn_full"], rHcb["W_nn_nc"], rHcb["W_nn_eq_full"], rHcb["W_nn_eq_nc"], tf_b73, Tf_b73, y_max=1.0)
+        conv_b73.append({
+            "N_Q": nQ, "n_steps": ns,
+            "H_R_crit_eq_crit": aHb["R_crit_eq_crit"], "H_ctrl_R_crit_eq_crit": aHcb["R_crit_eq_crit"],
+            "H_over_ctrl_I_crit": aHb["I_crit"] / aHcb["I_crit"],
+        })
+        print(f"  CEP-B m=7.3 conv NQ={nQ} n={ns}: H={aHb['R_crit_eq_crit']:.7f}, ctrl={aHcb['R_crit_eq_crit']:.7f}, H/c={aHb['I_crit']/aHcb['I_crit']:.7f}")
+
+    tr_a = trajs["CEP_A_90_600"]
+    tf_a0, Tf_a0, _ = fo_info["CEP_A_90_600"]["dT0"]
+    conv_a0 = []
+    for (nQ, ns) in [(321, 400), (321, 800), (641, 400)]:
+        Qg = np.linspace(0.0, 8.0, nQ)
+        rHa = hm.evolve_bjorken_spectrum_fast(tr_a, Qg, tp_H_d, tf_a0, orientation="eta", n_steps=ns)
+        rHca = hm.evolve_bjorken_spectrum_fast(tr_a, Qg, tp_H_ctrl_d, tf_a0, orientation="eta", n_steps=ns)
+        aHa = proton_acceptance_integrals(Qg, rHa["W_nn_full"], rHa["W_nn_nc"], rHa["W_nn_eq_full"], rHa["W_nn_eq_nc"], tf_a0, Tf_a0, y_max=1.0)
+        aHca = proton_acceptance_integrals(Qg, rHca["W_nn_full"], rHca["W_nn_nc"], rHca["W_nn_eq_full"], rHca["W_nn_eq_nc"], tf_a0, Tf_a0, y_max=1.0)
+        conv_a0.append({
+            "N_Q": nQ, "n_steps": ns,
+            "H_R_crit_eq_crit": aHa["R_crit_eq_crit"], "H_ctrl_R_crit_eq_crit": aHca["R_crit_eq_crit"],
+            "H_over_ctrl_I_crit": aHa["I_crit"] / aHca["I_crit"],
+        })
+        print(f"  CEP-A dT0 conv NQ={nQ} n={ns}: H={aHa['R_crit_eq_crit']:.7f}, ctrl={aHca['R_crit_eq_crit']:.7f}, H/c={aHa['I_crit']/aHca['I_crit']:.7f}")
+
+    # -----------------------------------------------------------------------
+    # 9. Constant-D0 Control Diagnostics (Timescales, Optical Depth, D0 Robustness)
+    # -----------------------------------------------------------------------
+    print("\n--- [9] Constant-D0 Control Diagnostics (Timescales, Optical Depth, D0 Scan) ---")
+    K1 = float(hm.kawasaki_K(1.0))
+    co_timescales = {}
+    for key in ["CEP_A_90_600", "CEP_B_107_635", "CEP_C_116_500"]:
+        tr_k = trajs[key]
+        tau_co, T_co, _ = fo_info[key]["dT0"]
+        tau_f6, _, _ = fo_info[key]["dT6"]
+        t_fine = np.linspace(float(tr_k["tau"][0]), tau_f6, 2001)
+        cp_s = np.array([max(hm._interp_state_fm(tr_k, float(t))["cp_sing"], 0.0) for t in t_fine])
+        xis = np.array([hm._interp_state_fm(tr_k, float(t))["xi"] for t in t_fine])
+        above = t_fine[cp_s >= 0.5 * np.max(cp_s)]
+        fwhm = float(above[-1] - above[0]) if len(above) > 1 else 0.0
+        xi_max = float(np.max(xis))
+        Q_acc = 1.0 / tau_co
+        Q_oz = 1.0 / xi_max
+        D0_ref, xi0_ref = 0.5, 0.5
+        tau_diff_oz = 1.0 / (2.0 * D0_ref * Q_oz ** 2)
+        tau_kaw_oz = 1.0 / (2.0 * D0_ref * xi0_ref / (xi_max ** 3) * K1)
+        tau_diff_acc = 1.0 / (2.0 * D0_ref * Q_acc ** 2)
+        tau_kaw_acc = 1.0 / (2.0 * D0_ref * xi0_ref / (xi_max ** 3) * float(hm.kawasaki_K(Q_acc * xi_max)))
+        mask_pk = (t_fine >= above[0]) & (t_fine <= min(above[-1], tau_co))
+        if np.sum(mask_pk) < 2:
+            mask_pk = t_fine <= tau_co
+        t_pk = t_fine[mask_pk]
+        Q_t = Q_acc * tau_co / t_pk
+        xi_t = xis[mask_pk]
+        opt_ctrl = float(np.trapezoid(2.0 * D0_ref * Q_t ** 2, t_pk))
+        opt_kaw = float(np.trapezoid(2.0 * D0_ref * xi0_ref / (xi_t ** 3) * hm.kawasaki_K(Q_t * xi_t), t_pk))
+        K_Q = proton_acceptance_kernel(Qs, tau_co, T_co, y_max=1.0)
+        Q_mean_K = float(np.trapezoid(Qs * K_Q, Qs) / np.trapezoid(K_Q, Qs))
+        co_timescales[key] = {
+            "tau_co_fm": tau_co, "xi_max_fm": xi_max, "inv_xi_max_fm_inv": Q_oz,
+            "Q_acc_fm_inv": Q_acc, "Q_mean_K_fm_inv": Q_mean_K, "fwhm_cp_sing_fm": fwhm,
+            "tau_diff_oz_fm": tau_diff_oz, "tau_kaw_oz_fm": tau_kaw_oz,
+            "tau_diff_acc_fm": tau_diff_acc, "tau_kaw_acc_fm": tau_kaw_acc,
+            "peak_optical_depth_ctrl_Qacc": opt_ctrl, "peak_optical_depth_kaw_Qacc": opt_kaw,
+        }
+        print(f"  {key}: FWHM={fwhm:.3f} fm, tau_diff(1/xi)={tau_diff_oz:.1f} fm, tau_diff(Q_acc)={tau_diff_acc:.1f} fm, opt_ctrl={opt_ctrl:.4f}, opt_kaw={opt_kaw:.4f}")
+
+    co_D0_scan = {}
+    for D0_v in (0.25, 0.50, 1.00, 2.00):
+        tpH_v = hm.TransportParams(mode="H", D0_fm=D0_v, xi0_fm=0.5, critical_slowing_down=True)
+        tpC_v = hm.TransportParams(mode="H", D0_fm=D0_v, xi0_fm=0.5, critical_slowing_down=False)
+        row_d = {}
+        for key in ["CEP_A_90_600", "CEP_B_107_635", "CEP_C_116_500"]:
+            tau_co, T_co, _ = fo_info[key]["dT0"]
+            rHv = hm.evolve_bjorken_spectrum_fast(trajs[key], Qs, tpH_v, tau_co, orientation="eta", n_steps=400)
+            rCv = hm.evolve_bjorken_spectrum_fast(trajs[key], Qs, tpC_v, tau_co, orientation="eta", n_steps=400)
+            aHv = proton_acceptance_integrals(Qs, rHv["W_nn_full"], rHv["W_nn_nc"], rHv["W_nn_eq_full"], rHv["W_nn_eq_nc"], tau_co, T_co, y_max=1.0)
+            aCv = proton_acceptance_integrals(Qs, rCv["W_nn_full"], rCv["W_nn_nc"], rCv["W_nn_eq_full"], rCv["W_nn_eq_nc"], tau_co, T_co, y_max=1.0)
+            row_d[key] = {
+                "H_R_crit_eq_crit": aHv["R_crit_eq_crit"],
+                "H_ctrl_R_crit_eq_crit": aCv["R_crit_eq_crit"],
+                "H_over_ctrl_I_crit": aHv["I_crit"] / aCv["I_crit"],
+            }
+        co_D0_scan[f"D0_{D0_v:.2f}"] = row_d
+        print(f"  Crossover D0={D0_v:.2f}: A={row_d['CEP_A_90_600']['H_R_crit_eq_crit']:.4f}/{row_d['CEP_A_90_600']['H_ctrl_R_crit_eq_crit']:.4f} | "
+              f"B={row_d['CEP_B_107_635']['H_R_crit_eq_crit']:.4f}/{row_d['CEP_B_107_635']['H_ctrl_R_crit_eq_crit']:.4f} | "
+              f"C={row_d['CEP_C_116_500']['H_R_crit_eq_crit']:.4f}/{row_d['CEP_C_116_500']['H_ctrl_R_crit_eq_crit']:.4f}")
+
+    # CEP-B (dTi=20 MeV) D0 robustness & FWHM diagnostic across m=10.5..7.3
+    cepB_D0_scan = {}
+    cepB_fwhm = {}
+    ms_B_diag = [10.5, 9.5, 8.6, 8.2, 7.7, 7.3]
+    tr_B_diag = {}
+    for m_val in ms_B_diag:
+        Ti_m, mui_m = solve_Ti_fixed_offset_above_co(eosB, m_val, dT_above_co=20.0, mu_guess=635.0)
+        tr_m = hm.build_bjorken_trajectory(eosB, T_i=Ti_m, tau_i=1.0, m_target=m_val, mu_guess_i=mui_m, tau_max=30.0, stop_at_T=eosB.Tc - 12.0)
+        tf_m, Tf_m, muf_m = find_crossing_tau(tr_m, eosB, delta_Tf=6.0)
+        t_f = np.linspace(1.0, tf_m, 1001)
+        cps = np.array([max(hm._interp_state_fm(tr_m, float(t))["cp_sing"], 0.0) for t in t_f])
+        ab = t_f[cps >= 0.5 * np.max(cps)]
+        cepB_fwhm[f"m_{m_val:.1f}"] = {"xi_max_fm": float(tr_m["xi_max_fm"]), "fwhm_cp_sing_fm": float(ab[-1] - ab[0]) if len(ab) > 1 else 0.0}
+        tr_B_diag[m_val] = (tr_m, tf_m, Tf_m, muf_m)
+    for D0_v in (0.25, 0.50, 1.00):
+        tpH_v = hm.TransportParams(mode="H", D0_fm=D0_v, xi0_fm=0.5, critical_slowing_down=True)
+        tpC_v = hm.TransportParams(mode="H", D0_fm=D0_v, xi0_fm=0.5, critical_slowing_down=False)
+        drows = []
+        for m_val in ms_B_diag:
+            tr_m, tf_m, Tf_m, muf_m = tr_B_diag[m_val]
+            rHv = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tpH_v, tf_m, orientation="eta", n_steps=400)
+            rCv = hm.evolve_bjorken_spectrum_fast(tr_m, Qs, tpC_v, tf_m, orientation="eta", n_steps=400)
+            aHv = proton_acceptance_integrals(Qs, rHv["W_nn_full"], rHv["W_nn_nc"], rHv["W_nn_eq_full"], rHv["W_nn_eq_nc"], tf_m, Tf_m, y_max=1.0)
+            aCv = proton_acceptance_integrals(Qs, rCv["W_nn_full"], rCv["W_nn_nc"], rCv["W_nn_eq_full"], rCv["W_nn_eq_nc"], tf_m, Tf_m, y_max=1.0)
+            drows.append({
+                "m": m_val, "mu_f": muf_m, "xi_max_fm": float(tr_m["xi_max_fm"]),
+                "H_R_crit_eq_crit": aHv["R_crit_eq_crit"], "H_ctrl_R_crit_eq_crit": aCv["R_crit_eq_crit"],
+                "H_over_ctrl_I_crit": aHv["I_crit"] / aCv["I_crit"],
+            })
+        cepB_D0_scan[f"D0_{D0_v:.2f}"] = drows
+        print(f"  CEP-B dTi=20 D0={D0_v:.2f}: m=10.5 H/c={drows[0]['H_over_ctrl_I_crit']:.3f} -> m=7.3 H/c={drows[-1]['H_over_ctrl_I_crit']:.3f} "
+              f"(H: {drows[1]['H_R_crit_eq_crit']:.3f}->{drows[-1]['H_R_crit_eq_crit']:.3f}, ctrl: {drows[1]['H_ctrl_R_crit_eq_crit']:.3f}->{drows[-1]['H_ctrl_R_crit_eq_crit']:.3f})")
+
+    results["control_diagnostics"] = {
+        "crossover_timescales": co_timescales,
+        "crossover_D0_scan": co_D0_scan,
+        "cepB_dTi20_fwhm": cepB_fwhm,
+        "cepB_dTi20_D0_scan": cepB_D0_scan,
+    }
+    results["convergence"] = {
+        "time": conv_t, "time_crossover_dT0": conv_t_co,
+        "cepB_m73": conv_b73, "cepA_crossover_dT0": conv_a0,
+        "Q_grid": conv_q, "radial": conv_r,
+    }
     results["meta"]["wall_time_s"] = round(time.time() - t0_wall, 2)
 
     out_path = os.path.join(_HERE, "results_pc008508.json")

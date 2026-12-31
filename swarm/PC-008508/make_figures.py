@@ -55,11 +55,13 @@ def main():
         if row == 0:
             ax.legend(frameon=True, loc="lower right")
 
-        # Col 1: Separated coupled critical spectrum W_nn^crit = W_full - W_nc (Model H vs Eq)
+        # Col 1: Separated coupled critical spectrum W_nn^crit = W_full - W_nc (Model H vs D_crit=D0 control vs Eq)
         ax = axes[row, 1]
         ax.plot(Q, sp["W_nn_crit_H"], "C0-", lw=2.0, label="Model H coupled $W_{nn}^{\\rm crit}$")
-        ax.plot(Q, sp["W_nn_eq_crit"], "k--", lw=1.6, label="Eq. singular $W_{nn}^{\\rm eq,crit}(T_f,\\mu_f)$")
-        ax.plot(Q, sp["W_nn_iso_crit_pos_H"], "C2:", lw=1.6, label="Isolated $c_p^{\\rm sing,+}$ mode (H)")
+        if "W_nn_crit_H_ctrl" in sp:
+            ax.plot(Q, sp["W_nn_crit_H_ctrl"], "C1-.", lw=1.7, label="Control $D_{\\rm crit}=D_0$ (no CSD)")
+        ax.plot(Q, sp["W_nn_eq_crit"], "k--", lw=1.5, label="Eq. singular $W_{nn}^{\\rm eq,crit}(T_f,\\mu_f)$")
+        ax.plot(Q, sp["W_nn_iso_crit_pos_H"], "C2:", lw=1.5, label="Isolated $c_p^{\\rm sing,+}$ mode (H)")
         ax.axhline(0.0, color="gray", lw=0.9)
         ax.set_xlim(0, 3.0)
         ax.set_xlabel(r"$Q$ [fm$^{-1}$]")
@@ -108,18 +110,24 @@ def main():
             v = np.array(up[qk])[m]
             if abs(v[0]) > 1e-30:
                 ax.plot(dt, v / v[0], color=col, ls="-", lw=2.0, label=lbl)
-        # Compare secondary isolated single-mode Q=0.25 and full Model A Q=0.25
+        # Compare constant-D0 control, secondary isolated single-mode Q=0.25, and full Model A Q=0.25
+        if "coupled_crit_Q0.25_H_ctrl" in up:
+            v_ctrl = np.array(up["coupled_crit_Q0.25_H_ctrl"])[m]
+            if abs(v_ctrl[0]) > 1e-30:
+                ax.plot(dt, v_ctrl / v_ctrl[0], "C1--", lw=1.5, label="Control $D_{\\rm crit}=D_0$: $Q=0.25$")
         v_iso = np.array(up["iso_crit_Q0.25_H"])[m]
         if abs(v_iso[0]) > 1e-30:
-            ax.plot(dt, v_iso / v_iso[0], "C0--", lw=1.3, alpha=0.8, label="H single-mode: $Q=0.25$")
+            ax.plot(dt, v_iso / v_iso[0], "C0:", lw=1.3, alpha=0.85, label="H single-mode: $Q=0.25$")
         v_af = np.array(up["full_Q0.25_A"])[m]
         if abs(v_af[0]) > 1e-30:
             ax.plot(dt, v_af / v_af[0], "C3-.", lw=1.5, label="A($\\Gamma_0=1$) full: $Q=0.25$")
         ax.axhline(0.0, color="gray", lw=0.8)
+        ax.set_ylim(-0.05, 1.06)
         ax.set_xlabel(r"$\tau - \tau_{\rm peak}$ [fm]")
         ax.set_ylabel(r"$W_{nn}(\tau, \tau_{\rm pk}; Q) / W_{nn}(\tau_{\rm pk}, \tau_{\rm pk}; Q)$")
         ax.set_title(f"{ttag}: Coupled Unequal-Time ($\\sqrt{{\\tau\\tau'}}$ norm.)")
-        ax.legend(frameon=True, fontsize=7.2, loc="best")
+        ax.legend(frameon=True, fontsize=6.4 if ax_i == 0 else 5.8,
+                  ncol=1 if ax_i == 0 else 2, loc="lower left" if ax_i == 0 else "lower right")
 
     ax = axes[2]
     sn = res["canonical"]["CEP_C_116_500"]["spatial_unequal_coupled_from_peak"]
@@ -178,23 +186,34 @@ def main():
     ax.set_title(r"CEP-B Freeze-Out Scan (fixed $T_i - T_{\rm co}(\mu_i)=20$ MeV)")
     ax.legend(frameon=True, fontsize=7.5, loc="lower left")
 
-    # Bottom-left: Separated critical contribution along CEP-B (dTi=20, dTi=15, and fixed tau_f=2.0)
+    # Bottom-left: Separated critical contribution along CEP-B (Model H vs constant-D0 no-CSD control)
     ax = axes[1, 0]
     rows_B15 = res["freezeout_scan"]["CEP_B_107_635_dTi15"]["rows"]
     muf_B15 = [r["mu_f"] for r in rows_B15]
     ax.plot(muf_B, [r["H_R_crit_eq_crit"] for r in rows_B], "C0o-", lw=2.0,
-            label=r"CEP-B Model H $I_{\rm crit}/I_{\rm eq,crit}$ ($\Delta T_i=20$ MeV)")
-    ax.plot(muf_B15, [r["H_R_crit_eq_crit"] for r in rows_B15], "C2s--", lw=1.8,
-            label=r"CEP-B Model H $I_{\rm crit}/I_{\rm eq,crit}$ ($\Delta T_i=15$ MeV)")
+            label=r"H ($\Delta T_i=20$ MeV)")
+    if "H_ctrl_R_crit_eq_crit" in rows_B[0]:
+        ax.plot(muf_B, [r["H_ctrl_R_crit_eq_crit"] for r in rows_B], "C0o--", lw=1.4, alpha=0.85,
+                label=r"Control $D_{\rm crit}=D_0$ ($\Delta T_i=20$)")
+    ax.plot(muf_B15, [r["H_R_crit_eq_crit"] for r in rows_B15], "C2s-", lw=1.8,
+            label=r"H ($\Delta T_i=15$ MeV)")
+    if "H_ctrl_R_crit_eq_crit" in rows_B15[0]:
+        ax.plot(muf_B15, [r["H_ctrl_R_crit_eq_crit"] for r in rows_B15], "C2s--", lw=1.3, alpha=0.85,
+                label=r"Control $D_{\rm crit}=D_0$ ($\Delta T_i=15$)")
     if "CEP_B_107_635_tauf2" in res["freezeout_scan"]:
         rows_Bt2 = res["freezeout_scan"]["CEP_B_107_635_tauf2"]["rows"]
-        ax.plot([r["mu_f"] for r in rows_Bt2], [r["H_R_crit_eq_crit"] for r in rows_Bt2], "C4^-.", lw=1.7,
-                label=r"CEP-B Model H $I_{\rm crit}/I_{\rm eq,crit}$ (fixed $\tau_f/\tau_i=2$)")
-    ax.axhline(1.0, color="k", ls=":", lw=1.0, label="Freeze-out critical equilibrium")
+        muf_Bt2 = [r["mu_f"] for r in rows_Bt2]
+        ax.plot(muf_Bt2, [r["H_R_crit_eq_crit"] for r in rows_Bt2], "C4^-", lw=1.7,
+                label=r"H (fixed $\tau_f/\tau_i=2$)")
+        if "H_ctrl_R_crit_eq_crit" in rows_Bt2[0]:
+            ax.plot(muf_Bt2, [r["H_ctrl_R_crit_eq_crit"] for r in rows_Bt2], "C4^--", lw=1.3, alpha=0.85,
+                    label=r"Control $D_{\rm crit}=D_0$ ($\tau_f/\tau_i=2$)")
+    ax.axhline(1.0, color="k", ls=":", lw=1.0)
+    ax.set_ylim(0.30, 1.64)
     ax.set_xlabel(r"$\mu_{B,f}$ [MeV]")
     ax.set_ylabel(r"$I_{\rm crit} / I_{\rm eq,crit}$ ($y_{\max}=1$)")
-    ax.set_title("CEP-B: Separated Critical Ratio Across Prescriptions")
-    ax.legend(frameon=True, fontsize=7.4, loc="lower left")
+    ax.set_title(r"CEP-B: Model H vs Constant-$D_0$ Control")
+    ax.legend(frameon=True, fontsize=6.6, ncol=2, loc="lower left")
 
     # Bottom-right: Benchmark against 2204.00639 Fig. 7
     ax = axes[1, 1]
