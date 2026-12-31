@@ -23,7 +23,7 @@ import numpy as np
 from scipy.integrate import quad
 from scipy.interpolate import RegularGridInterpolator
 from scipy.optimize import brentq
-from scipy.special import gamma as gamma_fn, gammaincc, hyperu
+from scipy.special import erfc, gamma as gamma_fn, gammaincc, hyp2f1, hyperu, j0
 
 # Physical constants (SI)
 G = 6.67430e-11
@@ -122,6 +122,78 @@ def S_L_hutsi(t_sec, f_pbh):
         return 1.0
     val = 0.01 * (x ** (-0.65)) * np.exp(0.03 * (np.log(x) ** 2))
     return float(min(1.0, val))
+
+
+def _N_c_cont_2404(t_sec, f_pbh):
+    """Continuous solution of 18 * t_r(N_c) = t(z) (2404.08416 Eqs. 51-52)."""
+    rhs = (t_sec / (36.0 * kyr)) * (f_pbh ** 2.5)
+    if rhs <= 0.0:
+        return 0.0
+    fn = lambda N: (N ** 1.75) / np.log(N / f_pbh) - rhs
+    if fn(2.0001) >= 0.0:
+        return 2.0
+    hi = 10.0
+    while fn(hi) < 0.0 and hi < 1e12:
+        hi *= 10.0
+    return float(brentq(fn, 2.0001, hi))
+
+
+def _N_star_2404(z, f_pbh):
+    """Characteristic PBH halo size N*(z) (2404.08416 Eqs. 58-59, using 2F1 via Pfaff)."""
+    a = 0.25 * (1.0 - np.sqrt(21.0))
+    b = 0.25 * (1.0 + np.sqrt(21.0))
+    arg = -(z_eq + 1.0) / (z + 1.0)
+    w = arg / (arg - 1.0)
+    val_2f1 = ((1.0 - arg) ** (-a)) * float(hyp2f1(a, 1.0 - b, 1.0, w))
+    delta_star = 1.69 / (f_pbh * val_2f1)
+    return 1.0 / (np.log(1.0 + delta_star) - delta_star / (1.0 + delta_star))
+
+
+def _S_L_exact_int_2404(z, f_pbh, Nc_int, include_subhalos=False):
+    """Discrete evaluation of 2404.08416 Eqs. (55)-(59) with sum_{N>=2} p_N = 1."""
+    if Nc_int < 3:
+        return 1.0
+    zc = f_pbh * z_eq / np.sqrt(Nc_int)
+    if zc <= z:
+        return 1.0
+    Nst = _N_star_2404(zc, f_pbh)
+    if not include_subhalos:
+        M = max(Nc_int, 2000)
+        Ns = np.arange(2, M + 1, dtype=np.float64)
+        w = (Ns ** (-0.5)) * np.exp(-Ns / Nst)
+        Z = float(np.sum(w)) + float(np.sqrt(np.pi * Nst) * erfc(np.sqrt((M + 0.5) / Nst)))
+        p_iso = float(np.sum(w[1:Nc_int - 1])) / Z
+        return float(max(0.0, 1.0 - p_iso))
+    N_cut = int(min(200000, max(5000, 30.0 * Nst, 5 * Nc_int)))
+    Ns = np.arange(2, N_cut + 1, dtype=np.float64)
+    w = (Ns ** (-0.5)) * np.exp(-Ns / Nst)
+    Z = float(np.sum(w))
+    tail_int = float(np.sqrt(np.pi * Nst) * erfc(np.sqrt((N_cut + 0.5) / Nst))) if N_cut < 30.0 * Nst else 0.0
+    Z_tot = Z + tail_int
+    pN = w / Z_tot
+    i1 = min(1 + (Nc_int - 2), len(pN))
+    p_iso = float(np.sum(pN[1:i1]))
+    num_sub = float(np.sum(w[1:i1]))
+    cum_w = np.cumsum(w)
+    p_sub = float(np.sum(pN[i1:] * (num_sub / cum_w[i1:])))
+    if tail_int > 0.0:
+        p_sub += (tail_int / Z_tot) * (num_sub / Z_tot)
+    return float(max(0.0, 1.0 - p_iso - p_sub))
+
+
+def S_L_exact_2404(z, t_sec, f_pbh, include_subhalos=False):
+    """Smoothly Nc-interpolated evaluation of 2404.08416 Eqs. (52), (55)-(59).
+    include_subhalos=False gives the isolated-halos-only (no-subhalo) curve of Fig. 6.
+    """
+    nc = _N_c_cont_2404(t_sec, f_pbh)
+    if nc <= 2.0:
+        return 1.0
+    lo = int(np.floor(nc))
+    hi = lo + 1
+    frac = nc - lo
+    s_lo = _S_L_exact_int_2404(z, f_pbh, lo, include_subhalos=include_subhalos)
+    s_hi = _S_L_exact_int_2404(z, f_pbh, hi, include_subhalos=include_subhalos)
+    return float((1.0 - frac) * s_lo + frac * s_hi)
 
 
 def d2R_E2_dlnm(m1, m2, t_sec, f_pbh, avg_m, avg_m2_ratio, psi1, psi2,
@@ -254,7 +326,9 @@ def _eval_Ij_empirical(jmin, lk, beta_tail):
     M, QE = jmin.shape
     B = lk["B"]
     knots = lk["knots"]
-    idx = np.sum(jmin[:, :, None] >= knots[:, None, :], axis=2)
+    idx = np.zeros((M, QE), dtype=np.int16)
+    for kk in range(knots.shape[1]):
+        idx += (jmin >= knots[:, kk:kk + 1])
     Ij = np.zeros((M, QE), dtype=np.float64)
 
     m_lo = (idx == 0) & (jmin > 0.0)
@@ -532,6 +606,8 @@ def eval_RE3_from_cache(cache, t_sec, f_pbh, include_triples=False, use_quantile
         j_tau12 = cache["j_tau12_0"] * ((t_sec / t0) ** (3.0 / 37.0)) * (f_pbh ** (16.0 / 37.0))
         base_w = np.where(2.0 * cache["mu3"] >= j_tau12, base_w, 0.0)
     if triplet_mask is not None:
+        if not np.any(triplet_mask):
+            return R_mat
         base_w = np.where(triplet_mask, base_w, 0.0)
 
     E_ref_mat = cache["E_ref0_mat"] * ((t_sec / t0) ** (-0.25))
@@ -600,6 +676,8 @@ def eval_RE3_total_from_cache(cache, t_sec, f_pbh, include_triples=False, apply_
         j_tau12 = cache["j_tau12_0"] * ((t_sec / t0) ** (3.0 / 37.0)) * (f_pbh ** (16.0 / 37.0))
         base_w = np.where(2.0 * cache["mu3"] >= j_tau12, base_w, 0.0)
     if triplet_mask is not None:
+        if not np.any(triplet_mask):
+            return 0.0
         base_w = np.where(triplet_mask, base_w, 0.0)
     E_ref_mat = cache["E_ref0_mat"] * ((t_sec / t0) ** (-0.25))
     total = 0.0
@@ -709,6 +787,7 @@ def run_benchmark_2404(out_dir, km_hier=None):
             ("ln_sig1.5_f0.1", "lognormal", 1.5, 0.0, 0.1),
             ("ln_sig2.0_f0.1", "lognormal", 2.0, 0.0, 0.1),
             ("ln_sig2.0_f0.0123", "lognormal", 2.0, 0.0, 0.0123),
+            ("ln_sig2.0_f0.1977", "lognormal", 2.0, 0.0, 0.1977),
             ("pl_m0.5_f0.1", "powerlaw", 0.0, -0.5, 0.1),
         ]:
             mg, wt, psi, avm, _ = build_mass_grid(kind, m_c=10.0, sigma=sig, gamma_pl=gpl, q_max=1e3, n_pts=28)
@@ -723,6 +802,17 @@ def run_benchmark_2404(out_dir, km_hier=None):
                 "powerlaw_clamped_any": eval_RE3_total_from_cache(cache, t0, fp, pj_mode="powerlaw", triplet_mask=cache["clamped_any"]) / r_tot_pl,
             }
 
+    sl_bench = []
+    ts0 = cosmic_time_s(0.0)
+    for fp in [0.005, 0.01, 0.01235, 0.02, 0.04329, 0.07996, 0.1, 0.11236, 0.1977, 0.3, 1.0]:
+        sl_bench.append({
+            "f_pbh": fp,
+            "S_L_eq60": S_L_hutsi(ts0, fp),
+            "S_L_exact_full": S_L_exact_2404(0.0, ts0, fp, include_subhalos=True),
+            "S_L_exact_nosub": S_L_exact_2404(0.0, ts0, fp, include_subhalos=False),
+            "N_c": _N_c_cont_2404(ts0, fp),
+        })
+
     bench = {
         "constants": {"C_RA": C_RA, "C_X4": C_X4, "C_J": C_J, "SIGMA_M": SIGMA_M, "t_eq_RD_kyr": t_eq_RD / kyr},
         "mono_f1_m1_Emin_over_Eref": E_min / E_ref,
@@ -730,6 +820,7 @@ def run_benchmark_2404(out_dir, km_hier=None):
         "mono_comparison": mono,
         "K_alpha_audit": rows_K,
         "clamped_fractions_z0": clamped_audit,
+        "SL_benchmark_z0": sl_bench,
     }
     with open(os.path.join(out_dir, "benchmark_2404.json"), "w") as f:
         json.dump(bench, f, indent=2)
@@ -798,7 +889,7 @@ def _precompute_2404_Fbar_and_base(m_grid, w_trap, psi_grid, avg_m, gam=1.0, K_v
     return mat0
 
 
-def _eval_R2_total(m_grid, w_trap, psi_grid, avg_m, m2r, t_sec, f_pbh, include_SL=True, g_q_mat=None):
+def _eval_R2_total(m_grid, w_trap, psi_grid, avg_m, m2r, t_sec, f_pbh, include_SL=True, g_q_mat=None, SL_override=None):
     M = m_grid[:, None] + m_grid[None, :]
     eta = (m_grid[:, None] * m_grid[None, :]) / (M * M)
     R0 = 1.6e6 * (f_pbh ** (53.0 / 37.0)) * ((t_sec / t0) ** (-34.0 / 37.0)) \
@@ -814,19 +905,36 @@ def _eval_R2_total(m_grid, w_trap, psi_grid, avg_m, m2r, t_sec, f_pbh, include_S
     else:
         C = (f_pbh ** 2 * m2r / SIGMA_M ** 2) / (term ** (-74.0 / 21.0) - 1.0)
         se = pref * (m2r / (Nbar + C) + SIGMA_M ** 2 / f_pbh ** 2) ** (-21.0 / 74.0) * np.exp(-Nbar)
-    sl = S_L_hutsi(t_sec, f_pbh) if include_SL else 1.0
+    if SL_override is not None:
+        sl = float(SL_override)
+    else:
+        sl = S_L_hutsi(t_sec, f_pbh) if include_SL else 1.0
     return float(np.sum(R0 * se * sl * np.outer(w_trap, w_trap)))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", required=True)
+    ap.add_argument("--sl-diag-only", action="store_true",
+                    help="Recompute sl_sensitivity.json only from stored kernels, crossover_summary.csv, and diff_rates_m1_m2.npz")
     args = ap.parse_args()
     out_dir = args.data_dir
 
     s1_json = os.path.join(out_dir, "kernels_suite1.json")
     s2_json = os.path.join(out_dir, "kernels_suite2.json")
     km_hier = Suite1KernelModel(s1_json, yt_bin="hier_1.5_4.0")
+    if args.sl_diag_only:
+        cross_rows = []
+        with open(os.path.join(out_dir, "crossover_summary.csv")) as f:
+            for r in csv.DictReader(f):
+                cross_rows.append({
+                    "sigma": float(r["sigma"]), "z": float(r["z"]), "model": r["model"],
+                    "f_crit": float(r["f_crit"]), "S_L_at_root": float(r["S_L_at_root"]),
+                })
+        diff_pack = dict(np.load(os.path.join(out_dir, "diff_rates_m1_m2.npz")))
+        run_sl_diagnostics(out_dir, km_hier, cross_rows, diff_pack, n_m=28)
+        print("Saved sl_sensitivity.json (--sl-diag-only).")
+        return
     km_all = Suite1KernelModel(s1_json, yt_bin="all_1.0_4.0")
 
     run_benchmark_2404(out_dir, km_hier=km_hier)
@@ -883,6 +991,9 @@ def main():
                 R3_2404_mf = r2404_mf0 * scale_2404
                 R2 = _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, True)
                 R2_noSL = _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False)
+                sl_eq60 = S_L_hutsi(ts, fp)
+                sl_nosub = S_L_exact_2404(z, ts, fp, include_subhalos=False)
+                R2_noSub = R2_noSL * sl_nosub
                 ln_rows.append({
                     "m_c": 10.0, "sigma": sig, "avg_m": avm, "f_pbh": fp, "z": z, "t_over_t0": ts / t0,
                     "R_E3_cal": R3_cal, "R_E3_cal_flat": R3_flat, "R_E3_cal_thermal": R3_therm,
@@ -895,14 +1006,28 @@ def main():
                     "ratio_E3pl_E2": R3_pl / R2 if R2 > 0 else np.nan,
                     "ratio_E3cal_2404": R3_cal / R3_2404_g1 if R3_2404_g1 > 0 else np.nan,
                     "ratio_E3amb_E2": R3_amb / R2 if R2 > 0 else np.nan,
+                    "S_L_eq60": sl_eq60, "S_L_nosub": sl_nosub, "R_E2_noSub": R2_noSub,
+                    "ratio_E3cal_E2_noSL": R3_cal / R2_noSL if R2_noSL > 0 else np.nan,
+                    "ratio_E3cal_E2_noSub": R3_cal / R2_noSub if R2_noSub > 0 else np.nan,
                 })
 
         # Exact brentq crossover solves for z in [0, 1, 10, 100]
+        m_strong = cache_hier["mu3"] >= 0.1
+        m_weak = ~m_strong
         for z in [0.0, 1.0, 10.0, 100.0]:
             ts = cosmic_time_s(z)
             r2_fn = lambda fp, ts=ts: _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, True)
+            r2_no_fn = lambda fp, ts=ts: _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False)
+            r2_ns_fn = lambda fp, ts=ts, z=z: _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False) * S_L_exact_2404(z, ts, fp, include_subhalos=False)
+            r2_2x_fn = lambda fp, ts=ts: _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False) * min(1.0, 2.0 * S_L_hutsi(ts, fp))
+            r2_05_fn = lambda fp, ts=ts: _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False) * (0.5 * S_L_hutsi(ts, fp))
 
-            fc_emp, st_emp, chk_emp = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="measured"), r2_fn)
+            _r3_emp_memo = {}
+            def r3_emp_fn(fp, ts=ts, _m=_r3_emp_memo):
+                if fp not in _m:
+                    _m[fp] = eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="measured")
+                return _m[fp]
+            fc_emp, st_emp, chk_emp = solve_f_crit(r3_emp_fn, r2_fn)
             fc_flat, _, _ = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="flat"), r2_fn)
             fc_therm, _, _ = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="thermal"), r2_fn)
             fc_p02, _, _ = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_p02, ts, fp, pj_mode="empirical", tail_mode="measured"), r2_fn)
@@ -916,42 +1041,49 @@ def main():
                 "f_crit_flat": fc_flat, "f_crit_thermal": fc_therm,
                 "f_crit_p02": fc_p02, "f_crit_p10": fc_p10, "f_crit_e19": fc_e19,
                 "f_crit_sys_lo": t_lo, "f_crit_sys_hi": t_hi, "ratio_at_root": chk_emp,
+                "S_L_at_root": S_L_hutsi(ts, fc_emp) if np.isfinite(fc_emp) else np.nan,
+                "ratio_at_f1": r3_emp_fn(1.0) / r2_fn(1.0),
             })
 
-            fc_pl, st_pl, chk_pl = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="powerlaw"), r2_fn)
-            cross_rows.append({
-                "sigma": sig, "z": z, "model": "cal_pl", "f_crit": fc_pl, "status": st_pl,
-                "f_crit_flat": np.nan, "f_crit_thermal": np.nan, "f_crit_p02": np.nan,
-                "f_crit_p10": np.nan, "f_crit_e19": np.nan, "f_crit_sys_lo": np.nan,
-                "f_crit_sys_hi": np.nan, "ratio_at_root": chk_pl,
-            })
+            def _add_cross(model_name, r3_f, r2_f, sl_eval_fn, n_br=25):
+                fc_v, st_v, chk_v = solve_f_crit(r3_f, r2_f, n_bracket=n_br)
+                cross_rows.append({
+                    "sigma": sig, "z": z, "model": model_name, "f_crit": fc_v, "status": st_v,
+                    "f_crit_flat": np.nan, "f_crit_thermal": np.nan, "f_crit_p02": np.nan,
+                    "f_crit_p10": np.nan, "f_crit_e19": np.nan, "f_crit_sys_lo": np.nan,
+                    "f_crit_sys_hi": np.nan, "ratio_at_root": chk_v,
+                    "S_L_at_root": sl_eval_fn(fc_v) if np.isfinite(fc_v) else np.nan,
+                    "ratio_at_f1": r3_f(1.0) / r2_f(1.0),
+                })
 
-            fc_amb, st_amb, chk_amb = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, apply_ambient_floor=True, pj_mode="empirical", tail_mode="measured"), r2_fn)
-            cross_rows.append({
-                "sigma": sig, "z": z, "model": "amb", "f_crit": fc_amb, "status": st_amb,
-                "f_crit_flat": np.nan, "f_crit_thermal": np.nan, "f_crit_p02": np.nan,
-                "f_crit_p10": np.nan, "f_crit_e19": np.nan, "f_crit_sys_lo": np.nan,
-                "f_crit_sys_hi": np.nan, "ratio_at_root": chk_amb,
-            })
-
-            fc_tri, st_tri, chk_tri = solve_f_crit(lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, include_triples=True, pj_mode="empirical", tail_mode="measured"), r2_fn)
-            cross_rows.append({
-                "sigma": sig, "z": z, "model": "incl_triples", "f_crit": fc_tri, "status": st_tri,
-                "f_crit_flat": np.nan, "f_crit_thermal": np.nan, "f_crit_p02": np.nan,
-                "f_crit_p10": np.nan, "f_crit_e19": np.nan, "f_crit_sys_lo": np.nan,
-                "f_crit_sys_hi": np.nan, "ratio_at_root": chk_tri,
-            })
-
-            fc_24, st_24, chk_24 = solve_f_crit(
+            _add_cross("cal_pl", lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="powerlaw"), r2_fn, lambda fp, ts=ts: S_L_hutsi(ts, fp))
+            _add_cross("amb", lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, apply_ambient_floor=True, pj_mode="empirical", tail_mode="measured"), r2_fn, lambda fp, ts=ts: S_L_hutsi(ts, fp))
+            _add_cross("incl_triples", lambda fp, ts=ts: eval_RE3_total_from_cache(cache_hier, ts, fp, include_triples=True, pj_mode="empirical", tail_mode="measured"), r2_fn, lambda fp, ts=ts: S_L_hutsi(ts, fp))
+            _add_cross(
+                "2404",
                 lambda fp, ts=ts, r0=r2404_0: r0 * (fp ** (144.0 / 259.0 + 47.0 / 37.0)) * ((ts / t0) ** (1.0 / 7.0 - 1.0)),
                 r2_fn,
+                lambda fp, ts=ts: S_L_hutsi(ts, fp),
             )
-            cross_rows.append({
-                "sigma": sig, "z": z, "model": "2404", "f_crit": fc_24, "status": st_24,
-                "f_crit_flat": np.nan, "f_crit_thermal": np.nan, "f_crit_p02": np.nan,
-                "f_crit_p10": np.nan, "f_crit_e19": np.nan, "f_crit_sys_lo": np.nan,
-                "f_crit_sys_hi": np.nan, "ratio_at_root": chk_24,
-            })
+            # S_L sensitivity models
+            _add_cross("cal_noSL", r3_emp_fn, r2_no_fn, lambda fp: 1.0, n_br=13)
+            _add_cross("cal_noSub", r3_emp_fn, r2_ns_fn, lambda fp, ts=ts, z=z: S_L_exact_2404(z, ts, fp, include_subhalos=False), n_br=13)
+            _add_cross("cal_2xSL", r3_emp_fn, r2_2x_fn, lambda fp, ts=ts: min(1.0, 2.0 * S_L_hutsi(ts, fp)), n_br=13)
+            _add_cross("cal_05xSL", r3_emp_fn, r2_05_fn, lambda fp, ts=ts: 0.5 * S_L_hutsi(ts, fp), n_br=13)
+            has_weak = bool(np.any(m_weak))
+            def r3_part_fn(fp, ts=ts, ms=m_strong, mw=m_weak, hw=has_weak):
+                if not hw:
+                    return r3_emp_fn(fp)
+                return (
+                    eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="measured", triplet_mask=ms)
+                    + S_L_hutsi(ts, fp) * eval_RE3_total_from_cache(cache_hier, ts, fp, pj_mode="empirical", tail_mode="measured", triplet_mask=mw)
+                )
+            _add_cross("cal_partialSL_weak", r3_part_fn, r2_fn, lambda fp, ts=ts: S_L_hutsi(ts, fp), n_br=13)
+            # Maximal strong-encounter core-collapse thermalization of (1 - S_L) halo-processed R_E3 fraction
+            def r3_halo_therm_fn(fp, ts=ts):
+                sl = S_L_hutsi(ts, fp)
+                return sl * r3_emp_fn(fp) + (1.0 - sl) * _eval_RE3_global_thermal(cache_hier, ts, fp, harden_boost=1.164)
+            _add_cross("cal_halo_therm", r3_halo_therm_fn, r2_fn, lambda fp, ts=ts: S_L_hutsi(ts, fp), n_br=13)
         print(f"Finished lognormal sigma={sig}", flush=True)
 
     with open(os.path.join(out_dir, "rates_lognormal.csv"), "w", newline="") as f:
@@ -985,6 +1117,8 @@ def main():
                     R3_amb = eval_RE3_total_from_cache(cache_pl, ts, fp, apply_ambient_floor=True, pj_mode="empirical", tail_mode="measured")
                     R3_2404 = r2404_0 * (fp ** (144.0 / 259.0 + 47.0 / 37.0)) * ((ts / t0) ** (1.0 / 7.0 - 1.0))
                     R2 = _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, True, g_q_mat=(gq_mat if use_dizon else None))
+                    R2_noSL = _eval_R2_total(mg, wt, psi, avm, m2r, ts, fp, False, g_q_mat=(gq_mat if use_dizon else None))
+                    sl_eq60 = S_L_hutsi(ts, fp)
                     pl_rows.append({
                         "gamma_pl": gpl, "dizon_gq": int(use_dizon), "q_max": 1e3, "avg_m": avm,
                         "f_pbh": fp, "z": z, "R_E3_cal": R3_cal, "R_E3_cal_flat": R3_flat,
@@ -993,6 +1127,8 @@ def main():
                         "ratio_E3cal_E2": R3_cal / R2 if R2 > 0 else np.nan,
                         "ratio_E3pl_E2": R3_pl / R2 if R2 > 0 else np.nan,
                         "ratio_E3cal_2404": R3_cal / R3_2404 if R3_2404 > 0 else np.nan,
+                        "S_L_eq60": sl_eq60, "R_E2_noSL": R2_noSL,
+                        "ratio_E3cal_E2_noSL": R3_cal / R2_noSL if R2_noSL > 0 else np.nan,
                     })
     with open(os.path.join(out_dir, "rates_powerlaw.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(pl_rows[0].keys()))
@@ -1010,14 +1146,317 @@ def main():
             R3m = eval_RE3_from_cache(cache_d, t0, fp, pj_mode="empirical", tail_mode="measured")
             R3plm = eval_RE3_from_cache(cache_d, t0, fp, pj_mode="powerlaw")
             R2m = np.array([[d2R_E2_dlnm(mg[i], mg[j], t0, fp, avm, m2r, psi[i], psi[j], True) for j in range(n_m)] for i in range(n_m)])
+            R2m_noSL = np.array([[d2R_E2_dlnm(mg[i], mg[j], t0, fp, avm, m2r, psi[i], psi[j], False) for j in range(n_m)] for i in range(n_m)])
             R2404m = np.array([[rate_E3_2404_analytic(mg[i], mg[j], t0, fp, avm, psi[i], psi[j], mg, wt, psi, gam=1.0, K_val=4.0, lam=2.0) for j in range(n_m)] for i in range(n_m)])
             fkey = str(fp).replace(".", "p")
             diff_pack[f"{tag}_f{fkey}_R3cal"] = R3m
             diff_pack[f"{tag}_f{fkey}_R3pl"] = R3plm
             diff_pack[f"{tag}_f{fkey}_R2"] = R2m
+            diff_pack[f"{tag}_f{fkey}_R2_noSL"] = R2m_noSL
             diff_pack[f"{tag}_f{fkey}_R2404"] = R2404m
     np.savez_compressed(os.path.join(out_dir, "diff_rates_m1_m2.npz"), **diff_pack)
-    print("Saved diff_rates_m1_m2.npz and crossover_summary.csv.")
+    run_sl_diagnostics(out_dir, km_hier, cross_rows, diff_pack, n_m=n_m)
+    print("Saved diff_rates_m1_m2.npz, crossover_summary.csv, and sl_sensitivity.json.")
+
+
+def _eval_RE3_global_thermal(cache, t_sec, f_pbh, harden_boost=1.0):
+    """Total R_E3 assuming global thermal angular-momentum distribution F(j) = j^2
+    (reached after strong 3D resonant binary-single halo scattering) with optional
+    energy hardening boost (median 1.164x per equal-mass encounter at v_inf=0.1)."""
+    E_min = np.exp(cache["ln_Emin0"]) * (f_pbh ** (36.0 / 37.0))
+    dn_pref = np.exp(cache["ln_dn_pref0"]) * (f_pbh ** 3)
+    base_w = cache["w_trip"] * cache["f_esc"] * dn_pref / (4.0 * t_sec) * (Gpc ** 3) * yr
+    E_ref_mat = cache["E_ref0_mat"] * ((t_sec / t0) ** (-0.25))
+    total = 0.0
+    denom = (28.0 / 9.0) - 2.0
+    for i1, i2, pch, _, rs_ch, qw, _, _ in cache["channels"]:
+        E_ref = E_ref_mat[i1, i2]
+        rs = rs_ch * harden_boost
+        rx = rs * (E_min / E_ref)[:, None]
+        valid = (rx > 0.0) & (rx < 1.0)
+        rx_s = np.where(valid, rx, 0.5)
+        jmin = rx_s ** (4.0 / 7.0)
+        Ij = (2.0 / denom) * (jmin ** (-denom) - 1.0)
+        contrib = np.where(valid, (rs ** (16.0 / 9.0)) * Ij, 0.0) @ qw
+        total += float(np.sum(base_w * pch * (E_ref ** (-16.0 / 9.0)) * contrib))
+    return total
+
+
+def _eval_RE3_j_above(cache, t_sec, f_pbh, j_cut):
+    """Total R_E3_cal restricted to final angular momentum j >= j_cut."""
+    E_min = np.exp(cache["ln_Emin0"]) * (f_pbh ** (36.0 / 37.0))
+    dn_pref = np.exp(cache["ln_dn_pref0"]) * (f_pbh ** 3)
+    base_w = cache["w_trip"] * cache["f_esc"] * dn_pref / (4.0 * t_sec) * (Gpc ** 3) * yr
+    E_ref_mat = cache["E_ref0_mat"] * ((t_sec / t0) ** (-0.25))
+    total = 0.0
+    for i1, i2, pch, _, rs_ch, qw, lk_ch, beta_ch in cache["channels"]:
+        E_ref = E_ref_mat[i1, i2]
+        rx = rs_ch * (E_min / E_ref)[:, None]
+        valid = (rx > 0.0) & (rx < 1.0)
+        jmin = np.where(valid, rx ** (4.0 / 7.0), 2.0)
+        jmin_eff = np.maximum(jmin, j_cut)
+        Ij = _eval_Ij_empirical(jmin_eff, lk_ch, beta_ch)
+        contrib = np.where(valid & (jmin_eff < 1.0), (rs_ch ** (16.0 / 9.0)) * Ij, 0.0) @ qw
+        total += float(np.sum(base_w * pch * (E_ref ** (-16.0 / 9.0)) * contrib))
+    return total
+
+
+def run_sl_diagnostics(out_dir, km_hier, cross_rows, diff_pack, n_m=28):
+    """Compute reproducible diagnostics for asymmetric S_L treatment and sensitivity."""
+    ts0 = cosmic_time_s(0.0)
+    # 1. Weakly-perturbed (mu3 < 0.1, mu3 < 0.03) and small-j fractions at baseline z=0 roots
+    weak_fracs = []
+    for r in cross_rows:
+        if r["z"] == 0.0 and r["model"] == "cal" and np.isfinite(r["f_crit"]):
+            sig = r["sigma"]
+            fc = r["f_crit"]
+            mg, wt, psi, avm, _ = build_mass_grid("lognormal", m_c=10.0, sigma=sig, n_pts=n_m)
+            c = _precompute_triplet_cache(mg, wt, psi, avm, km_hier)
+            rtot = eval_RE3_total_from_cache(c, ts0, fc)
+            weak_fracs.append({
+                "sigma": sig, "f_crit": fc, "S_L_at_root": r["S_L_at_root"],
+                "frac_mu3_lt_0p1": eval_RE3_total_from_cache(c, ts0, fc, triplet_mask=(c["mu3"] < 0.1)) / rtot,
+                "frac_mu3_lt_0p03": eval_RE3_total_from_cache(c, ts0, fc, triplet_mask=(c["mu3"] < 0.03)) / rtot,
+                "frac_j_lt_0p02": 1.0 - _eval_RE3_j_above(c, ts0, fc, 0.02) / rtot,
+                "frac_j_lt_0p05": 1.0 - _eval_RE3_j_above(c, ts0, fc, 0.05) / rtot,
+                "frac_j_lt_0p10": 1.0 - _eval_RE3_j_above(c, ts0, fc, 0.10) / rtot,
+            })
+
+    # 2. Hardness comparison at m1=m2=10 Msun, z=0 (2404.08416 Eqs. 39, 53, 54, 71)
+    m_ms = 10.0
+    M_ms = 20.0
+    mu_kg = 0.5 * m_ms * Msun
+    E_ref = E_ref_for_binary(m_ms, m_ms, ts0)
+    hardness = []
+    for fp in [0.01, 0.05, 0.1, 0.112356, 1.0]:
+        sv_kms = 1.8 * (fp ** (2.0 / 7.0)) * (m_ms ** (1.0 / 3.0))
+        E_min, _ = triplet_Emin_and_dni_prefactor(m_ms, m_ms, m_ms, m_ms, fp)
+        jmin = (E_min / E_ref) ** (4.0 / 7.0)
+        j_e2 = 1.7e-2 * (M_ms ** (5.0 / 37.0)) * (fp ** (16.0 / 37.0))
+        hardness.append({
+            "f_pbh": fp,
+            "S_L_eq60": S_L_hutsi(ts0, fp),
+            "N_c": _N_c_cont_2404(ts0, fp),
+            "sigma_v_halo_kms": sv_kms,
+            "j_E2": j_e2,
+            "v_E2_kms": float(np.sqrt((E_ref * (j_e2 ** 1.75)) / mu_kg) / 1e3),
+            "j_min_E3": jmin,
+            "v_Emin_E3_kms": float(np.sqrt(E_min / mu_kg) / 1e3),
+            "v_j0p1_kms": float(np.sqrt((E_ref * (0.1 ** 1.75)) / mu_kg) / 1e3),
+            "v_j1p0_kms": float(np.sqrt(E_ref / mu_kg) / 1e3),
+        })
+
+    # 3. Power-law z=0 crossovers with S_L (Eq. 60), S_L_nosub, and S_L=1
+    def dizon_gq(q):
+        return float(max(1e-6, q) ** (-1.2))
+    pl_cross = []
+    for gpl in [-0.5, 0.5]:
+        mg, wt, psi, avm, m2r = build_mass_grid("powerlaw", m_c=10.0, gamma_pl=gpl, q_max=1e3, n_pts=n_m)
+        q_mat = np.maximum(mg[:, None], mg[None, :]) / np.minimum(mg[:, None], mg[None, :])
+        gq_mat = np.maximum(1e-6, q_mat) ** (-1.2)
+        for use_dizon in [False, True]:
+            c = _precompute_triplet_cache(mg, wt, psi, avm, km_hier, g_q_fn=(dizon_gq if use_dizon else None))
+            r3_f = lambda fp, c=c: eval_RE3_total_from_cache(c, ts0, fp)
+            r2_no = lambda fp, ud=use_dizon: _eval_R2_total(mg, wt, psi, avm, m2r, ts0, fp, False, g_q_mat=(gq_mat if ud else None))
+            r2_sl = lambda fp, r2n=r2_no: r2n(fp) * S_L_hutsi(ts0, fp)
+            r2_ns = lambda fp, r2n=r2_no: r2n(fp) * S_L_exact_2404(0.0, ts0, fp, include_subhalos=False)
+            fc_sl, st_sl, _ = solve_f_crit(r3_f, r2_sl)
+            fc_ns, st_ns, _ = solve_f_crit(r3_f, r2_ns)
+            fc_no, st_no, _ = solve_f_crit(r3_f, r2_no)
+            pl_cross.append({
+                "gamma_pl": gpl, "dizon_gq": int(use_dizon),
+                "f_crit_SL": fc_sl if np.isfinite(fc_sl) else None, "status_SL": st_sl,
+                "S_L_at_root": S_L_hutsi(ts0, fc_sl) if np.isfinite(fc_sl) else None,
+                "f_crit_noSub": fc_ns if np.isfinite(fc_ns) else None, "status_noSub": st_ns,
+                "f_crit_noSL": fc_no if np.isfinite(fc_no) else None, "status_noSL": st_no,
+                "ratio_f1_noSL": r3_f(1.0) / r2_no(1.0),
+            })
+
+    # 4. Differential (m1, m2) equal-mass diagonal crossings (SL on vs SL=1)
+    diff_diag = []
+    for tag in ["ln06", "ln15", "plm05"]:
+        m = diff_pack[f"{tag}_m"]
+        w = diff_pack[f"{tag}_w"]
+        dw = np.outer(w, w)
+        for fp, fkey in [(0.1, "0p1"), (1.0, "1p0")]:
+            r3 = diff_pack[f"{tag}_f{fkey}_R3cal"]
+            r2 = diff_pack[f"{tag}_f{fkey}_R2"]
+            r2_no = diff_pack[f"{tag}_f{fkey}_R2_noSL"]
+            def _interp_diag(r3d, r2d):
+                lr = np.log10(np.maximum(r3d, 1e-300) / np.maximum(r2d, 1e-300))
+                for i in range(len(m) - 1):
+                    if lr[i] <= 0.0 and lr[i + 1] > 0.0:
+                        t = -lr[i] / (lr[i + 1] - lr[i])
+                        return float(np.exp(np.log(m[i]) + t * (np.log(m[i + 1]) - np.log(m[i]))))
+                return None
+            diff_diag.append({
+                "tag": tag, "f_pbh": fp,
+                "m_diag_cross_SL": _interp_diag(np.diag(r3), np.diag(r2)),
+                "m_diag_cross_noSL": _interp_diag(np.diag(r3), np.diag(r2_no)),
+                "frac_R3_in_R3_gt_R2_SL": float(np.sum(np.where(r3 > r2, r3, 0.0) * dw) / np.sum(r3 * dw)),
+                "frac_R3_in_R3_gt_R2_noSL": float(np.sum(np.where(r3 > r2_no, r3, 0.0) * dw) / np.sum(r3 * dw)),
+            })
+
+    # 5. Exact discrete S_L (Eqs. 52, 55-59 full with subhalos) vs Eq. (60) fit,
+    #    exact S_E (Eq. 43) vs Eq. (46), analytic 2404.08416 (Eq. 83/84) with S_L=1,
+    #    and halo-thermalized R_E3 without hardening boost at z=0
+    zs_F = np.concatenate([[0.0], np.logspace(-5, 2, 400)])
+    def _F_1f2_pure(z_arr):
+        z = np.asarray(z_arr, dtype=np.float64)
+        out_f = np.empty_like(z)
+        m1 = z <= 8.0
+        if np.any(m1):
+            zm = z[m1]
+            x = -9.0 * zm * zm / 16.0
+            term = np.ones_like(zm)
+            s = np.zeros_like(zm)
+            for k in range(1, 70):
+                term = term * ((-0.5 + k - 1) * x) / ((0.75 + k - 1) * (1.25 + k - 1) * k)
+                s += term
+                if np.max(np.abs(term)) < 1e-16:
+                    break
+            out_f[m1] = s
+        m2 = ~m1
+        if np.any(m2):
+            gl_x, gl_w = np.polynomial.legendre.leggauss(64)
+            ct = 0.5 * (gl_x + 1.0)
+            wt_c = 0.5 * gl_w
+            s2 = 2.0 * ct * np.sqrt(1.0 - ct * ct)
+            ux, uw = np.polynomial.legendre.leggauss(256)
+            u = 0.5 * (ux + 1.0)
+            wu = 0.5 * uw
+            zm = z[m2]
+            res = np.empty_like(zm)
+            for idx, zv in enumerate(zm):
+                a = 1.5 * zv * s2[:, None]
+                au = a * u[None, :]
+                val_u = np.where(au < 1e-4, 0.25 * (a ** 2) * (1.0 - (au ** 2) / 16.0), (1.0 - j0(au)) / (u[None, :] ** 2))
+                res[idx] = float(np.sum(wt_c[:, None] * wu[None, :] * val_u))
+            out_f[m2] = res
+        return out_f
+
+    fs_F = _F_1f2_pure(zs_F)
+    F_vec = lambda z: np.where(z > 100.0, z - 1.0, np.interp(z, zs_F, fs_F))
+    vs_se = np.logspace(-5, 3, 180)
+    dvs_se = np.gradient(vs_se)
+
+    def _eval_R2_exact_SE_z0(mg, wt, psi, avm, fp):
+        dn_n = (avm / mg) * psi * wt
+        M_mat = mg[:, None] + mg[None, :]
+        eta_mat = (mg[:, None] * mg[None, :]) / (M_mat * M_mat)
+        R0 = 1.6e6 * (fp ** (53.0 / 37.0)) * ((ts0 / t0) ** (-34.0 / 37.0)) * (M_mat ** (-32.0 / 37.0)) * (eta_mat ** (-34.0 / 37.0)) * np.outer(psi, psi)
+        SE = np.zeros_like(M_mat)
+        for i in range(len(mg)):
+            for j in range(i, len(mg)):
+                Nb = (M_mat[i, j] / avm) * fp / (fp + SIGMA_M)
+                if Nb > 50.0:
+                    val = 0.0
+                else:
+                    args = (mg[:, None] / avm) * (vs_se[None, :] / max(Nb, 1e-12))
+                    inner = Nb * np.sum(dn_n[:, None] * F_vec(args), axis=0)
+                    integ = (vs_se ** (-16.0 / 37.0)) * np.exp(-inner - 0.3 * (SIGMA_M ** 2) * (vs_se ** 2) / (fp ** 2))
+                    val = np.exp(-Nb) / gamma_fn(21.0 / 37.0) * float(np.sum(integ * dvs_se))
+                SE[i, j] = SE[j, i] = val
+        return float(np.sum(R0 * SE * S_L_hutsi(ts0, fp) * np.outer(wt, wt)))
+
+    exact_sl_cmp = []
+    exact_se_cmp = []
+    analytic_2404_nosl = []
+    halo_therm_no_harden = []
+    spitzer_sl = []
+    for sig in [0.05, 0.3, 0.6, 1.0, 1.5, 2.0]:
+        mg, wt, psi, avm, m2r = build_mass_grid("lognormal", m_c=10.0, sigma=sig, n_pts=n_m)
+        dw_mat = np.outer(wt, wt)
+        c = _precompute_triplet_cache(mg, wt, psi, avm, km_hier)
+        r3_f = lambda fp, c=c: eval_RE3_total_from_cache(c, ts0, fp)
+        r2_eq60 = lambda fp, mg=mg, wt=wt, psi=psi, avm=avm, m2r=m2r: _eval_R2_total(mg, wt, psi, avm, m2r, ts0, fp, True)
+        r2_noSL = lambda fp, mg=mg, wt=wt, psi=psi, avm=avm, m2r=m2r: _eval_R2_total(mg, wt, psi, avm, m2r, ts0, fp, False)
+        fc_eq60, _, _ = solve_f_crit(r3_f, r2_eq60, n_bracket=13)
+        if sig in (0.05, 0.6, 1.0, 1.5, 2.0):
+            fc_ex, _, _ = solve_f_crit(r3_f, lambda fp, r2n=r2_noSL: r2n(fp) * S_L_exact_2404(0.0, ts0, fp, include_subhalos=True), n_bracket=13)
+            exact_sl_cmp.append({
+                "sigma": sig, "f_crit_eq60": fc_eq60, "f_crit_exact_full": fc_ex,
+                "rel_diff": float(fc_ex / fc_eq60 - 1.0),
+            })
+            fc_se, _, _ = solve_f_crit(r3_f, lambda fp, mg=mg, wt=wt, psi=psi, avm=avm: _eval_R2_exact_SE_z0(mg, wt, psi, avm, fp), n_bracket=13)
+            r2_ap_at_root = r2_eq60(fc_eq60)
+            r2_ex_at_root = _eval_R2_exact_SE_z0(mg, wt, psi, avm, fc_eq60)
+            exact_se_cmp.append({
+                "sigma": sig, "f_crit_eq46": fc_eq60, "f_crit_eq43": fc_se,
+                "rel_diff_fc": float(fc_se / fc_eq60 - 1.0),
+                "R_E2_rel_diff_at_root": float(r2_ex_at_root / r2_ap_at_root - 1.0),
+            })
+        # Analytic 2404.08416 (Eq. 83/84, gamma=1, K=4) with S_L Eq. 60 vs S_L=1
+        r2404_0 = float(np.sum(_precompute_2404_Fbar_and_base(mg, wt, psi, avm, gam=1.0, K_val=4.0, lam=2.0) * dw_mat))
+        r2404_f = lambda fp, r0=r2404_0: r0 * (fp ** (144.0 / 259.0 + 47.0 / 37.0)) * ((ts0 / t0) ** (1.0 / 7.0 - 1.0))
+        fc_24_sl, st_24_sl, _ = solve_f_crit(r2404_f, r2_eq60, n_bracket=13)
+        fc_24_no, st_24_no, _ = solve_f_crit(r2404_f, r2_noSL, n_bracket=13)
+        analytic_2404_nosl.append({
+            "sigma": sig,
+            "f_crit_SL": fc_24_sl if np.isfinite(fc_24_sl) else None, "status_SL": st_24_sl,
+            "f_crit_noSL": fc_24_no if np.isfinite(fc_24_no) else None, "status_noSL": st_24_no,
+            "ratio_f1_noSL": float(r2404_f(1.0) / r2_noSL(1.0)),
+        })
+        # Halo-thermalized R_E3 with harden_boost=1.0 (no hardening) vs 1.164
+        r3_ht_noh = lambda fp, c=c: S_L_hutsi(ts0, fp) * eval_RE3_total_from_cache(c, ts0, fp) + (1.0 - S_L_hutsi(ts0, fp)) * _eval_RE3_global_thermal(c, ts0, fp, harden_boost=1.0)
+        r3_ht_116 = lambda fp, c=c: S_L_hutsi(ts0, fp) * eval_RE3_total_from_cache(c, ts0, fp) + (1.0 - S_L_hutsi(ts0, fp)) * _eval_RE3_global_thermal(c, ts0, fp, harden_boost=1.164)
+        fc_noh, st_noh, _ = solve_f_crit(r3_ht_noh, r2_eq60, n_bracket=13)
+        fc_116, st_116, _ = solve_f_crit(r3_ht_116, r2_eq60, n_bracket=13)
+        halo_therm_no_harden.append({
+            "sigma": sig,
+            "f_crit_harden_1p164": fc_116 if np.isfinite(fc_116) else None, "status_1p164": st_116,
+            "ratio_f1_harden_1p164": float(r3_ht_116(1.0) / r2_eq60(1.0)),
+            "f_crit_no_harden": fc_noh if np.isfinite(fc_noh) else None, "status_no_harden": st_noh,
+            "ratio_f1_no_harden": float(r3_ht_noh(1.0) / r2_eq60(1.0)),
+        })
+        # Extended-mass faster core collapse (Spitzer mass-variance relaxation acceleration kappa = <m^2>/<m>^2)
+        k_cap = float(min(10.0, m2r))
+        fc_kcap_60, _, _ = solve_f_crit(r3_f, lambda fp, k=k_cap, r2n=r2_noSL: r2n(fp) * S_L_hutsi(k * ts0, fp), n_bracket=13)
+        fc_kfull_60, _, _ = solve_f_crit(r3_f, lambda fp, k=m2r, r2n=r2_noSL: r2n(fp) * S_L_hutsi(k * ts0, fp), n_bracket=13)
+        fc_kcap_ns, _, _ = solve_f_crit(r3_f, lambda fp, k=k_cap, r2n=r2_noSL: r2n(fp) * S_L_exact_2404(0.0, k * ts0, fp, include_subhalos=False), n_bracket=13)
+        spitzer_sl.append({
+            "sigma": sig,
+            "m2_over_m_sq": float(m2r),
+            "kappa_cap": k_cap,
+            "f_crit_base_eq60": fc_eq60,
+            "f_crit_kcap_eq60": fc_kcap_60,
+            "S_L_at_kcap_root": S_L_hutsi(k_cap * ts0, fc_kcap_60),
+            "f_crit_kfull_eq60": fc_kfull_60,
+            "f_crit_kcap_noSub": fc_kcap_ns,
+        })
+
+    # 6. Peak-mass m_c in {1, 10, 30, 100} Msun sensitivity at z=0 (S_L Eq. 60 vs S_L = 1)
+    mc_sens = []
+    for mc in [1.0, 10.0, 30.0, 100.0]:
+        for sig in [0.05, 0.6, 1.5, 2.0]:
+            mg, wt, psi, avm, m2r = build_mass_grid("lognormal", m_c=mc, sigma=sig, n_pts=n_m)
+            c = _precompute_triplet_cache(mg, wt, psi, avm, km_hier)
+            r3_f = lambda fp, c=c: eval_RE3_total_from_cache(c, ts0, fp)
+            r2_sl = lambda fp: _eval_R2_total(mg, wt, psi, avm, m2r, ts0, fp, True)
+            r2_no = lambda fp: _eval_R2_total(mg, wt, psi, avm, m2r, ts0, fp, False)
+            fc_sl, st_sl, _ = solve_f_crit(r3_f, r2_sl, n_bracket=13)
+            fc_no, st_no, _ = solve_f_crit(r3_f, r2_no, n_bracket=13)
+            mc_sens.append({
+                "m_c": mc, "sigma": sig,
+                "f_crit_SL": fc_sl if np.isfinite(fc_sl) else None, "status_SL": st_sl,
+                "f_crit_noSL": fc_no if np.isfinite(fc_no) else None, "status_noSL": st_no,
+                "ratio_f1_noSL": float(r3_f(1.0) / r2_no(1.0)),
+            })
+
+    out = {
+        "weak_perturbation_fractions_z0": weak_fracs,
+        "hardness_comparison_m10_z0": hardness,
+        "powerlaw_crossovers_z0": pl_cross,
+        "diff_map_diagonal_crossings_z0": diff_diag,
+        "exact_SL_full_vs_eq60_z0": exact_sl_cmp,
+        "exact_SE_vs_eq46_z0": exact_se_cmp,
+        "analytic_2404_noSL_z0": analytic_2404_nosl,
+        "halo_therm_no_harden_z0": halo_therm_no_harden,
+        "extended_mass_spitzer_SL_z0": spitzer_sl,
+        "peak_mass_sensitivity_z0": mc_sens,
+    }
+    with open(os.path.join(out_dir, "sl_sensitivity.json"), "w") as f:
+        json.dump(out, f, indent=2)
 
 
 if __name__ == "__main__":
