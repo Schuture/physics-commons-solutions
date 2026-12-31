@@ -16,6 +16,7 @@ from sim_fastpm import Cosmology, make_kgrid
 from field_model import ForwardModel2LPT
 from run_pb_analysis import (
     build_pk_setup, build_bispectrum_setup, measure_summary, build_fastpm_tracer_k,
+    build_bstoch_templates,
 )
 
 
@@ -110,30 +111,44 @@ def run_shape_n48(shape, out_dir="."):
         diffs["gb3_poiss"][s] = vp - vc
 
     kP_c = pk_setup["k_centers"]; kB_c = b_setup["k_centers"]; tris = b_setup["tris"]
+    t_A0, t_B1 = build_bstoch_templates(mu_m, nbar, kP_c, kB_c, tris, n_tot, mode="P_det")
+    derivs8 = np.vstack([derivs, t_A0[None, :], t_B1[None, :]])
+    prior_std8 = np.append(prior_std, [1e12, 1e12])
+    prior_std_gauss8 = np.append(prior_std_gauss, [1e12, 1e12])
     out = {"shape": shape, "mock_f_nl_true": 0.0, "shared_gaussian_ic_mocks": True,
-           "primary_fnl_prior": "flat",
+           "primary_fnl_prior": "flat", "primary_bstoch_model": "8-param (flat A_shot0, B_shot)",
            "N_g": N_g, "N_pm": N_pm, "L": L, "z": z, "nbar": nbar,
-           "n_cov": n_cov, "n_mock": n_mock, "results": {}, "results_gauss_prior": {}}
-    print(f"\n=== N=48 Matched P / P+B [{shape}] (flat f_NL prior) ===")
+           "n_cov": n_cov, "n_mock": n_mock, "results": {}, "results_gauss_prior": {}, "results_no_bstoch_6p": {}}
+    print(f"\n=== N=48 Matched P / P+B [{shape}] (8-param flat f_NL, A_shot0, B_shot) ===")
     for kF in [0.06, 0.08, 0.10, 0.12, 0.14]:
         idx_P = np.array([b for b in range(nP) if kP_c[b] <= kF + 1e-6])
         idx_PB = np.array(list(idx_P) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
         idx_As = np.array(list(range(nP)) + [nP + ti for ti, (i, j, l) in enumerate(tris) if kB_c[l] <= kF + 1e-6])
-        for okey, pr in [("results", prior_std), ("results_gauss_prior", prior_std_gauss)]:
+        for okey, d_pb, pr_p, pr_pb in [
+            ("results", derivs8, prior_std, prior_std8),
+            ("results_gauss_prior", derivs8, prior_std_gauss, prior_std_gauss8),
+            ("results_no_bstoch_6p", derivs, prior_std, prior_std),
+        ]:
             rec = {}
-            for mname, idx in [("P_only", idx_P), ("PB_eq", idx_PB), ("PB_014", idx_As)]:
+            for mname, d_use, pr_use, idx in [
+                ("P_only", derivs, pr_p, idx_P),
+                ("PB_eq", d_pb, pr_pb, idx_PB),
+                ("PB_014", d_pb, pr_pb, idx_As),
+            ]:
                 hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
-                sig, _ = eval_fisher(derivs, C_emp * hf, pr, idx)
+                sig, _ = eval_fisher(d_use, C_emp * hf, pr_use, idx)
                 rm = {"sig": sig, "n_bins": int(len(idx))}
                 for mt in ["null", "grav", "gb3", "gb3_poiss"]:
-                    _, ba = eval_fisher(derivs, C_emp * hf, pr, idx, diffs[mt])
+                    _, ba = eval_fisher(d_use, C_emp * hf, pr_use, idx, diffs[mt])
                     bm = float(np.mean(ba)); bse = float(np.std(ba, ddof=1) / math.sqrt(n_mock))
                     rm[mt] = {"bias": bm, "bias_se": bse, "b_over_s": bm / sig, "b_over_s_se": bse / sig}
                 rec[mname] = rm
             out[okey][f"{kF:.2f}"] = rec
         rb, ra = out["results"][f"{kF:.2f}"]["PB_eq"], out["results"][f"{kF:.2f}"]["PB_014"]
-        print(f"  kF={kF:.2f}: PB_eq sig={rb['sig']:.1f} (gb3={rb['gb3']['b_over_s']:+.3f}, poiss={rb['gb3_poiss']['b_over_s']:+.3f}) | "
-              f"P(0.14)+B sig={ra['sig']:.1f} (gb3={ra['gb3']['b_over_s']:+.3f}, poiss={ra['gb3_poiss']['b_over_s']:+.3f})")
+        rb6 = out["results_no_bstoch_6p"][f"{kF:.2f}"]["PB_eq"]
+        print(f"  kF={kF:.2f}: PB8_eq sig={rb['sig']:.1f} (gb3={rb['gb3']['b_over_s']:+.3f}, poiss={rb['gb3_poiss']['b_over_s']:+.3f}) | "
+              f"P(0.14)+B8 sig={ra['sig']:.1f} (gb3={ra['gb3']['b_over_s']:+.3f}, poiss={ra['gb3_poiss']['b_over_s']:+.3f}) "
+              f"[6p_eq: sig={rb6['sig']:.1f}, poiss={rb6['gb3_poiss']['b_over_s']:+.3f}]")
     with open(os.path.join(out_dir, f"n48_pb_matched_{shape}.json"), "w") as f:
         json.dump(out, f, indent=2)
 

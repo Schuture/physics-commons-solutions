@@ -25,6 +25,7 @@ from sim_fastpm import Cosmology, make_kgrid
 from field_model import ForwardModel2LPT, DELTA_C, P_UNIVERSAL
 from run_pb_analysis import (
     build_pk_setup, build_bispectrum_setup, measure_summary, build_fastpm_tracer_k,
+    build_bstoch_templates,
 )
 
 
@@ -97,8 +98,11 @@ def run_nbar_and_binning_ablation():
         pfm, bfm, ocfm = measure_summary(fm_, N_g, L, pk_s, b_s, oc_k_cut=0.14)
         d_fnl50 += (np.concatenate([pfp, bfp, ocfp]) - np.concatenate([pfm, bfm, ocfm])) / (2.0 * df_t)
     d_bphi /= 12.0; d_fnl50 /= 12.0
+    t_A0_l, t_B1_l = build_bstoch_templates(arr_l["mu_model"], 3e-4, kP_c, kB_c, tris, D_l.shape[1], mode="P_det")
     D7 = np.vstack([D_l, d_bphi[None, :]])
     D7[0] = d_fnl50
+    D9 = np.vstack([D_l, t_A0_l[None, :], t_B1_l[None, :], d_bphi[None, :]])
+    D9[0] = d_fnl50
     for kpair in [(0.18, 0.10), (0.14, 0.14), (0.18, 0.18)]:
         idx = np.array([b for b in range(nP) if kP_c[b] <= kpair[0]+1e-6] + [nP+ti for ti,(i,j,l) in enumerate(tris) if kB_c[l] <= kpair[1]+1e-6])
         hf = (n_cov - 1.0) / (n_cov - len(idx) - 2.0)
@@ -106,22 +110,30 @@ def run_nbar_and_binning_ablation():
         for lbl, sig_bp in [("fixed_univ", 1e-6), ("prior_0.5", 0.5), ("prior_1.0", 1.0), ("prior_2.0", 2.0), ("flat_bphi", 1e12)]:
             p7 = np.append(prior_l, sig_bp)
             s_fnl, _ = eval_fisher(D7, C_l * hf, p7, idx)
-            # Also flat f_NL prior (primary)
             p7f = p7.copy(); p7f[0] = 1e12
-            s_fnl_flat, _ = eval_fisher(D7, C_l * hf, p7f, idx)
-            row[lbl] = {"sig": s_fnl, "sig_flat_fnl": s_fnl_flat}
+            s_fnl_flat6, _ = eval_fisher(D7, C_l * hf, p7f, idx)
+            p9f = np.array([1e12, 1e12, 3.0, 3.0, 5.0, 1e12, 1e12, 1e12, sig_bp])
+            s_fnl_flat8, _ = eval_fisher(D9, C_l * hf, p9f, idx)
+            p9g = p9f.copy(); p9g[0] = 100.0
+            s_fnl_gauss8, _ = eval_fisher(D9, C_l * hf, p9g, idx)
+            row[lbl] = {
+                "sig": s_fnl_gauss8,
+                "sig_flat_fnl": s_fnl_flat8,
+                "sig_6p_gauss": s_fnl,
+                "sig_6p_flat_fnl": s_fnl_flat6,
+            }
         out["bphi_prior_ablation"][f"{kpair[0]:.2f}_{kpair[1]:.2f}"] = row
-    print("[b_phi prior ablation @ f_NL=50, b_phi_fid=%.3f]" % b_phi_fid)
+    print("[b_phi prior ablation @ f_NL=50, b_phi_fid=%.3f (8-param with B_stoch)]" % b_phi_fid)
     for kp, row in out["bphi_prior_ablation"].items():
-        print(f"  ({kp}): " + " | ".join(f"{k}={v['sig']:.1f} (flat={v['sig_flat_fnl']:.1f})" for k, v in row.items()))
+        print(f"  ({kp}): " + " | ".join(f"{k}={v['sig_flat_fnl']:.1f} (6p={v['sig_6p_flat_fnl']:.1f})" for k, v in row.items()))
 
-    # 2. Triangle-binning convergence (Delta k_B = 0.020 vs 0.030) under PRIMARY flat f_NL prior
+    # 2. Triangle-binning convergence (Delta k_B = 0.020 vs 0.030) under PRIMARY 8-param flat model
     pk_s2 = build_pk_setup(N_g, L, k_edges_P, k_edges_OC)
     b_s20 = build_bispectrum_setup(N_g, L, k_edges_B20)
     b_s30 = build_bispectrum_setup(N_g, L, k_edges_B30)
-    p_flat = np.array([1e12, 1e12, 3.0, 3.0, 5.0, 1e12])
-    for sh, df_s, p_std in [("local", 40.0, p_flat),
-                            ("equilateral", 200.0, p_flat)]:
+    p_flat6 = np.array([1e12, 1e12, 3.0, 3.0, 5.0, 1e12])
+    p_flat8 = np.array([1e12, 1e12, 3.0, 3.0, 5.0, 1e12, 1e12, 1e12])
+    for sh, df_s in [("local", 40.0), ("equilateral", 200.0)]:
         fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=sh, k_ic=k_ic)
         nP2 = len(k_edges_P) - 1; nB30 = len(b_s30["tris"])
         ntot30 = nP2 + nB30 + 2 * (len(k_edges_OC) - 1)
@@ -146,22 +158,29 @@ def run_nbar_and_binning_ablation():
             x = np.random.default_rng(420000 + s).standard_normal((N_g, N_g, N_g))
             en = np.fft.rfftn(np.random.default_rng(430000 + s).normal(0.0, math.sqrt((1.0/3e-4)/dV), (N_g, N_g, N_g))); en[0,0,0] = 0.0
             Vc[s] = ev30(fm.combine_delta_and_coeffs(fm.forward_operators(x, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + en)
-        C30 = np.cov(Vc, rowvar=False)
+        C30 = np.cov(Vc, rowvar=False); mu30 = np.mean(Vc, axis=0)
+        tA30, tB30 = build_bstoch_templates(mu30, 3e-4, pk_s2["k_centers"], b_s30["k_centers"], b_s30["tris"], ntot30)
+        D30_8 = np.vstack([D30, tA30[None, :], tB30[None, :]])
         res_ref = json.load(open(f"pb_results_{sh}.json"))
         rec = {}
         for k in [0.10, 0.12, 0.14, 0.16, 0.18]:
             idx = np.array([b for b in range(nP2) if pk_s2["k_centers"][b] <= k+1e-6]
                            + [nP2+ti for ti,(i,j,l) in enumerate(b_s30["tris"]) if b_s30["k_centers"][l] <= k+1e-6])
             hf = (nc - 1.0) / (nc - len(idx) - 2.0)
-            s30, _ = eval_fisher(D30, C30 * hf, p_std, idx)
-            s20 = res_ref["PB_full"]["gb3"][f"{k:.2f}_{k:.2f}"]["sig_model"]
-            rec[f"{k:.2f}"] = {"sig_dkB020": s20, "sig_dkB030": s30, "n_bins_030": int(len(idx)), "ratio_030_020": s30 / s20}
+            s30_8, _ = eval_fisher(D30_8, C30 * hf, p_flat8, idx)
+            s30_6, _ = eval_fisher(D30, C30 * hf, p_flat6, idx)
+            s20_8 = res_ref["PB_full"]["gb3"][f"{k:.2f}_{k:.2f}"]["sig_model"]
+            s20_6 = res_ref["no_bstoch_ablation"]["PB_full"]["gb3"][f"{k:.2f}_{k:.2f}"]["sig_model"]
+            rec[f"{k:.2f}"] = {
+                "sig_dkB020": s20_8, "sig_dkB030": s30_8, "ratio_030_020": s30_8 / s20_8,
+                "sig_dkB020_6p": s20_6, "sig_dkB030_6p": s30_6, "ratio_030_020_6p": s30_6 / s20_6,
+                "n_bins_030": int(len(idx)),
+            }
         out["dkB_convergence"][sh] = rec
-        print(f"[dkB convergence {sh}]: " + " | ".join(f"k={k}: {v['sig_dkB020']:.1f} vs {v['sig_dkB030']:.1f} ({v['ratio_030_020']:.3f})" for k, v in rec.items()))
+        print(f"[dkB convergence 8p {sh}]: " + " | ".join(f"k={k}: {v['sig_dkB020']:.1f} vs {v['sig_dkB030']:.1f} ({v['ratio_030_020']:.3f})" for k, v in rec.items()))
 
-    # 3. Number density ablation (nbar = 1e-4, 3e-4, 1e-3) on shared f_NL=0 FastPM(64^3)+cubic+Poisson mocks (PRIMARY flat f_NL prior)
-    for sh, df_s, p_std in [("local", 40.0, p_flat),
-                            ("equilateral", 200.0, p_flat)]:
+    # 3. Number density ablation (nbar = 1e-4, 3e-4, 1e-3): compare 8-param (with B_stoch) vs 6-param (no B_stoch)
+    for sh, df_s in [("local", 40.0), ("equilateral", 200.0)]:
         fm = ForwardModel2LPT(N_g, L, cosmo, z=z, shape=sh, k_ic=k_ic)
         nP2 = len(k_edges_P) - 1; nB30 = len(b_s30["tris"]); ntot30 = nP2 + nB30 + 2*(len(k_edges_OC)-1)
         def ev30(dk):
@@ -179,7 +198,6 @@ def run_nbar_and_binning_ablation():
                 pp[ip-1] += steps[ip]; pm[ip-1] -= steps[ip]
                 D30[ip] += (ev30(fm.combine_delta_and_coeffs(o0, 0.0, *pp)) - ev30(fm.combine_delta_and_coeffs(o0, 0.0, *pm))) / (2*steps[ip])
         D30 /= 12.0
-        # Cache 12 FastPM(64^3)+cubic clean fields once per shape!
         d_clean_list = []
         x_list = []
         for s in range(12):
@@ -192,19 +210,16 @@ def run_nbar_and_binning_ablation():
         out["nbar_ablation"][sh] = {}
         for nb in [1e-4, 3e-4, 1e-3]:
             Pe = 1.0 / nb
-            Dn = D30.copy(); Dn[5, :nP2] = Pe
-            # Note: B(k1,k2,k3) has Poisson shot-noise term (P_g(k1)+P_g(k2)+P_g(k3))/nbar + 1/nbar^2,
-            # so dB/d(ln P_eps) is small and absorbed in matched Gaussian noise covariance check;
-            # here we evaluate exact Gaussian-noise baseline subtraction: subtract model P_eps and Poisson B_shot = (P1+P2+P3)*Peps + Peps^2!
-            # Actually: our control d_ctrl already contains Peps, so for diffs on Poisson we also shift by exact theoretical shot bias only if modeled;
-            # in run_pb_analysis.py, the analysis likelihood uses Gaussian noise (so B_eps = 1/nbar^2 is NOT subtracted, matching 2509.09673 Sec VII!).
+            Dn6 = D30.copy(); Dn6[5, :nP2] = Pe
             nc = 200
             Vc = np.zeros((nc, ntot30))
             for s in range(nc):
                 x = np.random.default_rng(440000 + s).standard_normal((N_g, N_g, N_g))
                 en = np.fft.rfftn(np.random.default_rng(450000 + s).normal(0.0, math.sqrt(Pe/dV), (N_g, N_g, N_g))); en[0,0,0] = 0.0
                 Vc[s] = ev30(fm.combine_delta_and_coeffs(fm.forward_operators(x, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + en)
-            Cn = np.cov(Vc, rowvar=False)
+            Cn = np.cov(Vc, rowvar=False); mun = np.mean(Vc, axis=0)
+            tAn, tBn = build_bstoch_templates(mun, nb, pk_s2["k_centers"], b_s30["k_centers"], b_s30["tris"], ntot30)
+            Dn8 = np.vstack([Dn6, tAn[None, :], tBn[None, :]])
             diffs_p = np.zeros((12, ntot30))
             for s in range(12):
                 ek = np.fft.rfftn(np.random.default_rng(60000 + s).normal(0.0, math.sqrt(Pe/dV), (N_g, N_g, N_g))); ek[0,0,0] = 0.0
@@ -224,19 +239,23 @@ def run_nbar_and_binning_ablation():
                 idx_as = np.array([b for b in range(nP2) if pk_s2["k_centers"][b] <= 0.195+1e-6]
                                   + [nP2+ti for ti,(i,j,l) in enumerate(b_s30["tris"]) if b_s30["k_centers"][l] <= k+1e-6])
                 hf_pb = (nc-1.0)/(nc-len(idx_pb)-2.0); hf_as = (nc-1.0)/(nc-len(idx_as)-2.0)
-                spb, bpb = eval_fisher(Dn, Cn*hf_pb, p_std, idx_pb, diffs_p)
-                sas, bas = eval_fisher(Dn, Cn*hf_as, p_std, idx_as, diffs_p)
+                spb8, bpb8 = eval_fisher(Dn8, Cn*hf_pb, p_flat8, idx_pb, diffs_p)
+                sas8, bas8 = eval_fisher(Dn8, Cn*hf_as, p_flat8, idx_as, diffs_p)
+                spb6, bpb6 = eval_fisher(Dn6, Cn*hf_pb, p_flat6, idx_pb, diffs_p)
+                sas6, bas6 = eval_fisher(Dn6, Cn*hf_as, p_flat6, idx_as, diffs_p)
                 row[f"{k:.2f}"] = {
-                    "pb_sig": spb, "pb_bs": float(np.mean(bpb)/spb), "pb_se": float(np.std(bpb,ddof=1)/math.sqrt(12)/spb),
-                    "as_sig": sas, "as_bs": float(np.mean(bas)/sas),
+                    "pb_sig": spb8, "pb_bs": float(np.mean(bpb8)/spb8), "pb_se": float(np.std(bpb8,ddof=1)/math.sqrt(12)/spb8),
+                    "as_sig": sas8, "as_bs": float(np.mean(bas8)/sas8),
+                    "pb_6p_sig": spb6, "pb_6p_bs": float(np.mean(bpb6)/spb6),
+                    "as_6p_sig": sas6, "as_6p_bs": float(np.mean(bas6)/sas6),
                 }
             out["nbar_ablation"][sh][f"{nb:.0e}"] = row
-            print(f"[nbar {sh} {nb:.0e}] " + " | ".join(f"k={k}: PB={v['pb_sig']:.1f}({v['pb_bs']:+.2f}) as={v['as_sig']:.1f}({v['as_bs']:+.2f})" for k, v in row.items()))
+            print(f"[nbar 8p {sh} {nb:.0e}] " + " | ".join(f"k={k}: PB8={v['pb_sig']:.1f}({v['pb_bs']:+.2f}) [6p:{v['pb_6p_bs']:+.2f}]" for k, v in row.items()))
 
-    # 4. Equilateral b_psi = 1.0 check (scale-dependent equilateral PNG bias channel, Sharma+2025 arXiv:2511.14677)
+    # 4. Equilateral b_psi = 1.0 check (8-param with B_stoch vs 6-param)
     fm_e0 = ForwardModel2LPT(N_g, L, cosmo, z=z, shape="equilateral", k_ic=k_ic, b_psi_fid=0.0)
     fm_e1 = ForwardModel2LPT(N_g, L, cosmo, z=z, shape="equilateral", k_ic=k_ic, b_psi_fid=1.0)
-    Pe = 1.0 / 3e-4; p_eq = p_flat
+    Pe = 1.0 / 3e-4
     nP2 = len(k_edges_P)-1; nB30 = len(b_s30["tris"]); ntot30 = nP2+nB30+2*(len(k_edges_OC)-1)
     def ev30(dk):
         p, b, oc = measure_summary(dk, N_g, L, pk_s2, b_s30, oc_k_cut=0.14)
@@ -261,15 +280,23 @@ def run_nbar_and_binning_ablation():
         x = np.random.default_rng(420000 + s).standard_normal((N_g, N_g, N_g))
         en = np.fft.rfftn(np.random.default_rng(430000 + s).normal(0.0, math.sqrt(Pe/dV), (N_g, N_g, N_g))); en[0,0,0] = 0.0
         Vc[s] = ev30(fm_e0.combine_delta_and_coeffs(fm_e0.forward_operators(x, 0.0), 0.0, b1L, b2L, bK2L, b_nab) + en)
-    Ceq = np.cov(Vc, rowvar=False)
+    Ceq = np.cov(Vc, rowvar=False); mueq = np.mean(Vc, axis=0)
+    tAeq, tBeq = build_bstoch_templates(mueq, 3e-4, pk_s2["k_centers"], b_s30["k_centers"], b_s30["tris"], ntot30)
+    D0_8 = np.vstack([D0, tAeq[None, :], tBeq[None, :]])
+    D1_8 = np.vstack([D1, tAeq[None, :], tBeq[None, :]])
     for k in [0.12, 0.15, 0.18]:
         idx_p = np.array([b for b in range(nP2) if pk_s2["k_centers"][b] <= k+1e-6])
         idx_pb = np.array(list(idx_p) + [nP2+ti for ti,(i,j,l) in enumerate(b_s30["tris"]) if b_s30["k_centers"][l] <= k+1e-6])
         hfp = (nc-1.0)/(nc-len(idx_p)-2.0); hfpb = (nc-1.0)/(nc-len(idx_pb)-2.0)
-        p0, _ = eval_fisher(D0, Ceq*hfp, p_eq, idx_p); p1, _ = eval_fisher(D1, Ceq*hfp, p_eq, idx_p)
-        pb0, _ = eval_fisher(D0, Ceq*hfpb, p_eq, idx_pb); pb1, _ = eval_fisher(D1, Ceq*hfpb, p_eq, idx_pb)
-        out["bpsi_ablation"][f"{k:.2f}"] = {"P_bpsi0": p0, "P_bpsi1": p1, "PB_bpsi0": pb0, "PB_bpsi1": pb1}
-    print("[equilateral b_psi=1.0] " + " | ".join(f"k={k}: P {v['P_bpsi0']:.0f}->{v['P_bpsi1']:.0f}, PB {v['PB_bpsi0']:.0f}->{v['PB_bpsi1']:.0f}" for k, v in out["bpsi_ablation"].items()))
+        p0, _ = eval_fisher(D0, Ceq*hfp, p_flat6, idx_p); p1, _ = eval_fisher(D1, Ceq*hfp, p_flat6, idx_p)
+        pb0, _ = eval_fisher(D0_8, Ceq*hfpb, p_flat8, idx_pb); pb1, _ = eval_fisher(D1_8, Ceq*hfpb, p_flat8, idx_pb)
+        pb0_6, _ = eval_fisher(D0, Ceq*hfpb, p_flat6, idx_pb); pb1_6, _ = eval_fisher(D1, Ceq*hfpb, p_flat6, idx_pb)
+        out["bpsi_ablation"][f"{k:.2f}"] = {
+            "P_bpsi0": p0, "P_bpsi1": p1,
+            "PB_bpsi0": pb0, "PB_bpsi1": pb1,
+            "PB_6p_bpsi0": pb0_6, "PB_6p_bpsi1": pb1_6,
+        }
+    print("[equilateral b_psi=1.0 (8p)] " + " | ".join(f"k={k}: P {v['P_bpsi0']:.0f}->{v['P_bpsi1']:.0f}, PB8 {v['PB_bpsi0']:.0f}->{v['PB_bpsi1']:.0f}" for k, v in out["bpsi_ablation"].items()))
 
     with open("bonus_ablations.json", "w") as f:
         json.dump(out, f, indent=2)
