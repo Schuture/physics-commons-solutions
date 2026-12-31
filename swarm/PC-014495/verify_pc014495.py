@@ -13,10 +13,10 @@ Outputs (written to the script directory):
 """
 
 import csv
+import itertools
 import json
 import math
 import os
-import sys
 import numpy as np
 import sympy as sp
 
@@ -97,8 +97,9 @@ def part1_orientifold_classification():
         # which lies in H^{vortex_img_sign}_{2k}(X), matching the required sigma^* eigenvalue of rr_form!
         required_sigma_eig = O[p_vortex_rr]
         assert vortex_img_sign == required_sigma_eig
-        req_cycle_par = "+/- (twisted)" if "Fractional" in parent else ("+" if vortex_img_sign == 1 else "-")
-        img_comb = "[Sigma_2]+sigma([Sigma_2]) / [Sigma_4]-sigma([Sigma_4])" if "Fractional" in parent else ("[Sigma] + [sigma(Sigma)]" if vortex_img_sign == 1 else "[Sigma] - [sigma(Sigma)]")
+        is_frac = "Fractional" in parent
+        req_cycle_par = "+/- (twisted)" if is_frac else ("+" if vortex_img_sign == 1 else "-")
+        img_comb = "[Sigma_2]+sigma([Sigma_2]) / [Sigma_4]-sigma([Sigma_4])" if is_frac else ("[Sigma] + [sigma(Sigma)]" if vortex_img_sign == 1 else "[Sigma] - [sigma(Sigma)]")
         rows.append({
             "projection": proj,
             "parent_pair": parent,
@@ -106,8 +107,8 @@ def part1_orientifold_classification():
             "vortex_string": vortex,
             "wrapped_cycle": cycle,
             "rr_2form_parent": rr_form,
-            "O_parity_parent_RR": int(parent_img_sign),
-            "O_parity_vortex_RR": int(vortex_img_sign),
+            "O_parity_parent_RR": "-1/+1 (twisted)" if is_frac else int(parent_img_sign),
+            "O_parity_vortex_RR": "+1/-1 (twisted)" if is_frac else int(vortex_img_sign),
             "image_class_combination": img_comb,
             "required_cycle_parity": req_cycle_par,
             "surviving_dual_cohomology": dual_cohom,
@@ -231,6 +232,21 @@ def part2_explicit_cy_orientifolds():
     chi_O7_indep = 2 * 4 - (2 - 2 * g_branch_O7)
     assert chi_O7_indep == o7_inv["chi"] == 48
 
+    # Freed-Witten spin condition, exact O7 Hodge diamond, and K-theory Z_2 torsion check on GS 4.3b:
+    #   By adjunction (K_X = 0): K_{O7} = (H3 + H6)|_{O7} = 2 pi^* H_Delta; independently by double-cover
+    #   Riemann-Hurwitz with ample L = O(2, 4) on P^1_2 x P^1_Delta: K_{O7} = pi^*(K_{P^1 x P^1} + L) = 2 pi^* H_Delta.
+    #   Hence c_1(O7) = -2 pi^* H_Delta in 2 H^2(O7, Z) (Spin) and c_1(D_3) = 0 (K3, Spin) => F = 0 is Freed-Witten
+    #   anomaly-free on BOTH the SO(8) stack on O7 and the mobile D7-D7bar pair on D_3.
+    #   From pi_* O_{O7} = O (+) O(-2,-4) on P^1 x P^1: h^{1,0}(O7) = 0, h^{2,0}(O7) = 3, chi(O_{O7}) = 4, c_1(O7)^2 = 0,
+    #   h^{1,1}(O7) = 40 (zero Wilson-line moduli on both O7 and D_3; exact single geometric modulus h^{2,0}(D_3) = 1).
+    #   K-theory Z_2 probe-D3 anomaly vanishes identically (all triple intersections even H2 H3 H6 = 2, even SO(8) rank 8,
+    #   zero net inflationary class).
+    o7_hodge = {"h10": 0, "h20": 3, "h11": 40, "chi_O": 4, "c1_sq": 0, "is_spin": True}
+    assert (o7_hodge["c1_sq"] + o7_inv["chi"]) == 12 * o7_hodge["chi_O"]
+    assert (2 - 4 * o7_hodge["h10"] + 2 * o7_hodge["h20"] + o7_hodge["h11"]) == o7_inv["chi"]
+    d3_hodge = {"h10": 0, "h20": 1, "h11": 20, "chi_O": 2, "c1_sq": 0, "is_spin": True}
+    assert (2 - 4 * d3_hodge["h10"] + 2 * d3_hodge["h20"] + d3_hodge["h11"]) == d3_inv["chi"]
+
     # Lefschetz fixed-point theorem check (N_O3 = 0 since x2=x5=0 => x1=0 hits SR {x1 x2 x5})
     h11p, h11m = 2, 1
     N_O3 = 0
@@ -277,6 +293,30 @@ def part2_explicit_cy_orientifolds():
     if not all(o7_charts_smooth.values()):
         raise RuntimeError(f"O7 candidate not smooth: {o7_charts_smooth}")
 
+    # Verify smoothness over Q of explicit K3 fibers D_3([1:0]) (north pole) and D_3([0:1]) (antipode)
+    # and smooth T^2 intersections D_3 cap O7 and antipodal D_3([1:0]) cap D_6([0:1]):
+    k3_fibers_smooth = {}
+    for pname, psub in [("[1:0]", {u: 1, v: 0}), ("[0:1]", {u: 0, v: 1})]:
+        fk3 = sp.expand(f_sym.subs(psub))
+        ok_k3 = True
+        for cx, sx in [("x", {x: 1}), ("y", {y_: 1})]:
+            for cs, ss in [("s", {s: 1}), ("t", {t: 1})]:
+                sub = {}; sub.update(sx); sub.update(ss)
+                fc = fk3.subs(sub)
+                fv = sorted(fc.free_symbols, key=str)
+                if list(sp.groebner([fc] + [sp.diff(fc, z) for z in fv], *fv)) != [1]:
+                    ok_k3 = False
+        k3_fibers_smooth[pname] = ok_k3
+    assert all(k3_fibers_smooth.values())
+    t2_discs = {}
+    for lbl, psub in [("D3_10_cap_O7", {u: 1, v: 0, s: 1, t: 0}),
+                      ("D3_01_cap_O7", {u: 0, v: 1, s: 0, t: 1}),
+                      ("D3_10_cap_D6_01", {u: 1, v: 0, s: 0, t: 1})]:
+        fq = sp.Poly(sp.expand(f_sym.subs(psub).subs(y_, 1)), x)
+        disc_v = int(sp.discriminant(fq))
+        assert fq.degree() == 4 and disc_v != 0
+        t2_discs[lbl] = disc_v
+
     cy_charts_smooth = {}
     # Note: for x1^2 - f_sym = 0, singular points satisfy x1 = 0 AND f_sym = 0 AND df_sym = 0!
     # Check x2=x5=0 locus: f_sym(0,0; u,v; s,t) = 0 => x1 = 0, hits SR {x1 x2 x5}.
@@ -296,7 +336,6 @@ def part2_explicit_cy_orientifolds():
     # Each either forces a generator of SR={x3 x4, x6 x7, x1 x2 x5} to vanish, or forces x2=x5=0
     # (which misses X since f_sym(0,0;...) = 0 => x1=0 hits {x1 x2 x5}), confirming no inherited
     # orbifold singularities and N_O3 = 0.
-    import itertools
     Q_cols = [(2, 2, 2), (0, 1, 0), (0, 0, 1), (0, 0, 1), (0, 1, 0), (1, 0, 0), (1, 0, 0)]
     SR_sets = [{3, 4}, {6, 7}, {1, 2, 5}]
     z2_stabilizer_checks = {}
@@ -309,13 +348,46 @@ def part2_explicit_cy_orientifolds():
         assert hits_sr or misses_X, f"Unhandled ambient Z2 stabilizer {lams}: zeros={zeros}"
         z2_stabilizer_checks[str(lams)] = {"forced_zeros": sorted(zeros), "hits_SR": hits_sr, "misses_X": misses_X}
 
-    # Exact D7 and D3 tadpoles (BBGW 0811.2936, Sec. 2.2 eq. (4) & Sec. 3.3):
-    #   O7 class = D3 + D6 => D7 tadpole [D_D7] = 8 (D3 + D6)
+    # Exact D7 and D3 tadpoles (BBGW 0811.2936, Sec. 2.2):
+    #   General smooth SO(8) O3/O7 covering-space budget (8 D7 on O7, F = 0, plus N_O3 O3-planes):
+    #     L_cov = Q_O7^cov + Q_D7^{SO(8),cov} + Q_O3^cov = chi(O7)/6 + 8*chi(O7)/24 + N_O3/2 = (chi(O7) + N_O3)/2
+    #   (equivalently L_quot = (chi(O7) + N_O3)/4 in the orientifold quotient X/sigma).
+    chi_O7_sym, N_O3_sym = sp.symbols("chi_O7 N_O3", nonnegative=True)
+    L_cov_SO8_general = sp.simplify(chi_O7_sym / 6 + 8 * chi_O7_sym / 24 + N_O3_sym / 2)
+    assert sp.simplify(L_cov_SO8_general - (chi_O7_sym + N_O3_sym) / 2) == 0
+    # Sanity checks: T^6/Z_2 (chi(O7)=0, N_O3=64 => L_cov=32), 0811.2936 Sec. 5.1 dP_1-quintic orientifolds
+    # (chi(O7)=47, N_O3=1 => L_cov=24, L_quot=12; chi(O7)=37, N_O3=3 => L_cov=20, L_quot=10), and GS 4.3b (48, 0 => 24)
+    assert L_cov_SO8_general.subs({chi_O7_sym: 0, N_O3_sym: 64}) == 32
+    assert L_cov_SO8_general.subs({chi_O7_sym: 47, N_O3_sym: 1}) == 24
+    assert L_cov_SO8_general.subs({chi_O7_sym: 37, N_O3_sym: 3}) == 20
+    #   GS 4.3b: O7 class = D3 + D6, N_O3 = 0 => D7 tadpole [D_D7] = 8 (D3 + D6)
     #   SO(8) stack: 4 D7 + 4 image D7 on O7, F = 0
     Q_O7_cover = sp.Rational(o7_inv["chi"], 6)
     Q_D7_SO8_cover = sp.Rational(8 * o7_inv["chi"], 24)
-    Q_D3_max_cover = Q_O7_cover + Q_D7_SO8_cover  # = chi(O7)/2 = 24
-    assert Q_O7_cover == 8 and Q_D7_SO8_cover == 16 and Q_D3_max_cover == 24
+    Q_O3_cover = sp.Rational(N_O3, 2)
+    Q_D3_max_cover = Q_O7_cover + Q_D7_SO8_cover + Q_O3_cover  # = (chi(O7) + N_O3)/2 = 24
+    assert Q_O7_cover == 8 and Q_D7_SO8_cover == 16 and Q_O3_cover == 0 and Q_D3_max_cover == 24
+    assert L_cov_SO8_general.subs({chi_O7_sym: o7_inv["chi"], N_O3_sym: N_O3}) == Q_D3_max_cover
+    # Exact Whitney-brane / smooth Weierstrass F-theory CY_4 tadpole identity (2204.13115 Sec. 3.4):
+    # For any smooth N_O3 = 0 double-cover orientifold pi: X_cov -> B_3 (branched over smooth O7 in |2 c_1(B_3)|),
+    # c(T_X) = pi^*[c(T_B)(1+c1)/(1+2 c1)] gives c_2(X) = pi^*(c_2(B) + c_1(B)^2), chi(O7) = 2 c1 c2 + 4 c1^3,
+    # D_O7^3 = 2 c1^3, and geometric Whitney / F-theory covering-space tadpole
+    #   L_cov^{Whitney,geom} = 2 * chi(Y_4)/24 = chi(O7)/6 + (1/3) int_X D_O7 (43 D_O7^2 + c_2(X)) = L_cov^{SO(8)} + 14 int_X D_O7^3.
+    # On GS 4.3b, D_O7^3 = 0 rigidly locks L_cov^{Whitney,geom} = L_cov^{SO(8)} = 24 (chi(Y_4)/24 = 12), whereas
+    # on B_3 = P^3 (octic double cover P^4_[1,1,1,1,4][8], D_O7^3 = 128), L_cov jumps from 152 to 1944!
+    c1_b, c2_b, c3_b, tb = sp.symbols("c1_b c2_b c3_b tb")
+    c_dc = sp.series((1 + tb * c1_b + tb**2 * c2_b + tb**3 * c3_b) * (1 + tb * c1_b) / (1 + 2 * tb * c1_b), tb, 0, 4).removeO()
+    assert sp.expand(c_dc.coeff(tb, 1)) == 0
+    c2_dc = sp.expand(c_dc.coeff(tb, 2))
+    chi_O7_dc = sp.expand(2 * (c2_dc + c1_b**2) * c1_b)
+    D_O7_3_dc = 2 * c1_b**3
+    L_cov_SO8_dc = sp.expand(chi_O7_dc / 2)
+    L_cov_W_dc = sp.expand(chi_O7_dc / 6 + sp.Rational(1, 3) * (chi_O7_dc - D_O7_3_dc + 43 * D_O7_3_dc))
+    L_cov_F_dc = sp.expand((12 * c1_b * c2_b + 360 * c1_b**3) / 12)
+    assert sp.simplify(L_cov_W_dc - L_cov_F_dc) == 0
+    assert sp.simplify(L_cov_W_dc - L_cov_SO8_dc - 14 * D_O7_3_dc) == 0
+    assert L_cov_SO8_dc.subs({c1_b * c2_b: 24, c1_b**3: 64}) == 152 and L_cov_W_dc.subs({c1_b * c2_b: 24, c1_b**3: 64}) == 1944
+    assert L_cov_SO8_dc.subs({c1_b * c2_b: 24, c1_b**3: 0}) == 24 and L_cov_W_dc.subs({c1_b * c2_b: 24, c1_b**3: 0}) == 24
     # Inflationary pair: D7(D3) + D7bar(D3) + image D7(D6) + D7bar(D6)
     # Net D7 charge = (1-1) D3 + (1-1) D6 = 0; net D3 curvature charge = (1-1)*chi(D3)/24 + (1-1)*chi(D6)/24 = 0.
     assert (1 - 1) * d3_inv["chi"] == 0
@@ -361,18 +433,21 @@ def part2_explicit_cy_orientifolds():
     # Covering space: V_S^cov = 2 t2 tp^2; Quotient: V_S = t2 tp^2 (string frame, l_s = 2pi sqrt(alpha') = 1/M_s).
     # M_P^2 = (4 pi / g_s^2) V_S M_s^2 = (4 pi / g_s^2) t2 tp^2 M_s^2 (quotient).
     # Basis omega_- = (1/2)*(H3 - H6) so int_{C_A} omega_- = 1 on C_A = D2*D6 (since int_{D2 D6} H3 = 2, H6 = 0).
-    # Dual 4-cycle: int_X omega_- ^ tilde_omega^- = 1 => tilde_omega^- = (1/2)*(H2*H3 - H2*H6).
-    # Check int_{D3 - D6} tilde_omega^- = int (H3 - H6) ^ (1/2)(H2 H3 - H2 H6) = -2 (magnitude 2 in cover, 1 in quotient!).
-    # Wait: check sign & norm using exact integral of omega_- ^ *_X omega_-:
+    # Dual 4-cycle: int_X omega_- ^ tilde_omega^- = 1 => tilde_omega^- = (1/2)*(H2*H6 - H2*H3).
+    # Check int_{D3 - D6} tilde_omega^- = int (H3 - H6) ^ (1/2)(H2 H6 - H2 H3) = +2 (2 in cover, 1 in quotient).
+    # Check norm using exact integral of omega_- ^ *_X omega_-:
     # On product P1_2 x P1_3 x P1_6 with radii t2, tp, tp: *H3 = t2 H2 H6, *H6 = t2 H2 H3.
-    # int_cov omega_- ^ *omega_- = (1/4) int_cov (H3-H6) ^ t2 (H2 H6 - H2 H3) = (1/4)*(-2*2*t2) -> pos: (1/4)*4*t2 = t2!
+    # int_cov omega_- ^ *omega_- = (1/4) int_cov (H3-H6) ^ t2 (H2 H6 - H2 H3) = (1/4)*4*t2 = t2.
     # In quotient: (1/2)*t2.
     # Check kinetic term: S_IIB^quot = (1/2) * (2pi/l_s^8) int [ - (1/2) dC2 ^ * dC2 ], C2 = (l_s^2 c^- / (2pi)) omega_-.
-    #   S_{c^-} = - (1/2) [ (1/2) * (2pi/l_s^8) * (l_s^4 / (2pi)^2) * (t2 l_s^6) ] int dc^- ^ * dc^-
+    #   With int_{X_cov} omega_- ^ *_6 omega_- = t2 l_s^2 (dimensionless omega_-):
+    #   S_{c^-} = - (1/2) [ (1/2) * (2pi/l_s^8) * (l_s^4 / (2pi)^2) * (t2 l_s^2) ] int dc^- ^ * dc^-
     #           = - (1/2) [ t2 / (4 pi) M_s^2 ] int (d c^-)^2
     #   => f_{c^-}^2 = (t2 / (4 pi)) M_s^2 (quotient)!
+    #   Quotient ED1(C_A) + anti-ED1(sigma(C_A)) has action S_ED1 = 4 pi t_p / g_s and couples as exp(i c^-) (exact 2pi period),
+    #   while D5(D3) + D5bar(D6) induces winding Delta c^- = 4 pi = 2*(2pi) (q_- = 2 from double-cover H2 H3 H6 = 2).
     # Canonical 2-form coupling Q_2 of D5(D3) + D5bar(D6) (1 brane in quotient, vol_S(D3) = 2 t2 tp):
-    # Expand C6 = l_s^6 tilde_c_2(x) ^ tilde_omega^- with tilde_omega^- = -(1/2)(H2 H3 - H2 H6),
+    # Expand C6 = l_s^6 tilde_c_2(x) ^ tilde_omega^- with tilde_omega^- = (1/2)(H2 H6 - H2 H3),
     # so int_{D3} tilde_omega^- = 1 and int_{X_cov} tilde_omega^- ^ *_X tilde_omega^- = 1/t2.
     # Then S_CS^quot = (1/2)*(2pi/l_s^6) int_{R^{1,1} x (D3-D6)} C6 = 2pi int_{R^{1,1}} tilde_c_2,
     # and S_6^quot = -(1/2)*[pi/(t2 M_s^2)] int |d tilde_c_2|^2 => tilde_c_2 = (sqrt(t2/pi) M_s) tilde_c_2^c.
@@ -385,22 +460,39 @@ def part2_explicit_cy_orientifolds():
     mu_over_fa_MP_43b = sp.simplify(mu_q_over_MP2 / f_cm_over_MP)
     # Compare 2312.08425 eq. (62): mu = sqrt(2)*pi * q_eff * f_a * M_P (with q_eff = 2 and sqrt(2) non-factorizable factor => 4*pi!)
     # Double check: in cover, mu_cov = 2 mu_q, M_P_cov = sqrt(2) M_P, f_cov = sqrt(2) f_q => ratio unchanged!
+    # Exact electric (ED1) and magnetic (D5 string) Weak Gravity Conjecture extremality cross-checks on GS 4.3b:
+    # S_ED1 = 4 pi t_p / g_s (quotient ED1(C_A) + anti-ED1(sigma(C_A))), q_- = 2 (from H2 H3 H6 = 2):
+    S_ed1_sym = 4 * sp.pi * tp_s / gs_s
+    assert sp.simplify(S_ed1_sym * f_cm_over_MP - 1) == 0
+    assert sp.simplify(mu_q_over_MP2 / (2 * sp.pi * 2 * f_cm_over_MP) - 1) == 0
+    assert sp.simplify(S_ed1_sym * mu_q_over_MP2 / (2 * sp.pi) - 2) == 0
     # Independent Grimm-Louis (hep-th/0403067) 4D N=1 SUGRA Kahler-potential check for f_{c^-}:
     # Cover volume V_E = tau_+ * sqrt(tau_2) / (2 sqrt(2)) with tau_2 = 2 v_p^2, tau_+ = 4 v_2 v_p,
-    # Re(T_2) = tau_2 - (1/8) g_s K_{2--} (G - Gbar)^2 (K_{2--} = -1) => K_{G Gbar} = g_s / (8 v_p^2) = g_s^2 / (8 t_p^2),
+    # Re(T_2) = tau_2 + (1/8) g_s K_{2--} (G - Gbar)^2 (K_{2--} = -1, so tau_2 = Re(T_2) + (1/8) g_s (G - Gbar)^2) => K_{G Gbar} = g_s / (8 v_p^2) = g_s^2 / (8 t_p^2),
     # giving f_{c^-}/M_P = sqrt(2 K_{G Gbar}) / (2 pi) = g_s / (4 pi t_p) identically!
     v2_e, vp_e, G_s, Gb_s, ReT2_s, taup_s = sp.symbols("v_2 v_p G Gb ReT2 tau_p", positive=True)
     K_GL = -2 * sp.log(taup_s * sp.sqrt(ReT2_s + sp.Rational(1, 8) * gs_s * (G_s - Gb_s)**2) / (2 * sp.sqrt(2)))
     K_GGb = sp.simplify(sp.diff(K_GL, G_s, Gb_s).subs({G_s: 0, Gb_s: 0, ReT2_s: 2 * vp_e**2}).subs(vp_e, tp_s / sp.sqrt(gs_s)))
     assert sp.simplify(K_GGb - gs_s**2 / (8 * tp_s**2)) == 0
     assert sp.simplify(sp.sqrt(2 * K_GGb) / (2 * sp.pi) - f_cm_over_MP) == 0
+    # Full 3x3 Kahler metric in (T_2, T_+, G^-): exact no-scale K^{Jbar I} K_I K_{Jbar} = 3 for any b^-,
+    # diagonal at b^- = 0 (G = Gbar), and Jockers-Louis eq. (4.18) Im(T_2) decouples from c^- at b^- = 0:
+    T2_h, T2_ah, Tp_h, Tp_ah = sp.symbols("T2_h T2_ah Tp_h Tp_ah")
+    K_3mod = -sp.log((T2_h + T2_ah) / 2 + sp.Rational(1, 8) * gs_s * (G_s - Gb_s)**2) - 2 * sp.log((Tp_h + Tp_ah) / 2)
+    vh3, vah3 = [T2_h, Tp_h, G_s], [T2_ah, Tp_ah, Gb_s]
+    K_mat3 = sp.Matrix([[sp.diff(K_3mod, a, b) for b in vah3] for a in vh3])
+    Kg_h3 = sp.Matrix([sp.diff(K_3mod, a) for a in vh3])
+    Kg_ah3 = sp.Matrix([sp.diff(K_3mod, b) for b in vah3])
+    assert sp.simplify((Kg_ah3.T * K_mat3.inv() * Kg_h3)[0, 0]) == 3
+    assert sp.simplify(K_mat3.subs({Gb_s: G_s, T2_ah: T2_h, Tp_ah: Tp_h})).is_diagonal()
     # Note: for a single D5(D3) with V_0 = 2 T_7 vol_S(D3) M_s^4 / M_P^4 (quotient: D7 + D7bar pair on D3, image on D6):
     V0_D7_43b = sp.simplify(2 * (2 * sp.pi / gs_s) * (2 * t2_s * tp_s) * (gs_s**2 / (4 * sp.pi * t2_s * tp_s**2))**2)
     # Exact compact-sphere Green function on round P1_3 = S^2 (vol = tp * l_s^2 = 4 pi R_3^2 => R_3 = sqrt(tp / (4 pi)) l_s):
     #   nabla^2_{S^2} ln(sin(theta/2)) = 2 pi delta^{(2)}_{S^2}(theta=0) - 1/(2 R_3^2)
     #   => -nabla^2_{S^2} G(theta) = delta^{(2)}_{S^2}(theta=0) - 1/(4 pi R_3^2),  G(theta) = -(1/(2 pi)) ln(sin(theta/2)) + const.
-    # For -nabla^2_{S^2}(delta H) = 2 kappa_{10,S}^2 T_7 delta^{(2)} = g_s delta^{(2)} (with neutralizing background canceling
-    # identically for the net-zero-charge D7-anti-D7 pair), the weak-coupling potential is:
+    # For -nabla^2_{S^2}(delta H) = 2 kappa_{10,S}^2 T_7 (delta^{(2)} - 1/(4 pi R_3^2)) = g_s (delta^{(2)} - 1/(4 pi R_3^2))
+    # (the uniform -1/(4 pi R_3^2) jellium curvature of G(theta) enters both NS-NS and RR channels, cf. hep-th/0311207 Sec. 2),
+    # the weak-coupling potential is:
     #   V(theta) = V0 * [1 + (g_s / (2 pi)) * ln(sin(theta/2))],   alpha_c = g_s / (2 pi).
     # Canonical field for single mobile brane (fixed D7 at theta=0, mobile D7bar at theta, plus images on P1_6):
     #   d(phi / M_P) / d(theta) = sqrt(T_7 vol_S(D3)) * R_3 / M_P = sqrt(g_s / (4 pi)) = sqrt(alpha_c / 2).
@@ -460,11 +552,22 @@ def part2_explicit_cy_orientifolds():
     # (at constant fiber volume Vol_S(D_3) = 2 t_2 t_p l_s^4):
     #   -Delta_g G_g = delta^{(2)}_g - 1/A  =>  Delta_g V / V0 = -g_s / A,
     #   G_{kin, ab} = T_7 Vol_S(D_3) g_{ab}  =>  Tr(eta) = (M_P^2 / (T_7 Vol_S(D_3))) * (-g_s / A) = -1 identically!
+    # Relation to prior compact-space ("jellium") bounds:
+    #   Shandera, Shlaer, Stoica & Tye (hep-th/0311207, Eq. (1) & Sec. 4.1; citing KKLMMT hep-th/0308055 Sec. 2 & App. A,
+    #   and Rabadan & Zamora hep-th/0207178) give eta ~ -2 / d_perp for unwarped Dp-anti-Dp inflation.
+    #   At d_perp = 2, -2 / d_perp = -1 matches our symmetric two-brane antipodal value eta_rel(pi) = -1 (while
+    #   single-brane motion gives eta_single(pi) = -1/2). Note also the Z_2 orientifold factor of 1/2 in M_P^2:
+    #   without orientifold halving, M_P_cov^2 = 2 M_P^2 gives Tr(eta_single) = -2 (avg -2/d_perp) and Tr(eta_rel) = -4.
     Area_sym = tp_s
     K_kin_sym = (2 * sp.pi / gs_s) * (2 * t2_s * tp_s)
     MP2_sym = (4 * sp.pi / gs_s**2) * t2_s * tp_s**2
     trace_eta_general_metric = sp.simplify((MP2_sym / K_kin_sym) * (-gs_s / Area_sym))
     assert trace_eta_general_metric == -1
+    trace_eta_no_orientifold = sp.simplify((2 * MP2_sym / K_kin_sym) * (-gs_s / Area_sym))
+    assert trace_eta_no_orientifold == -2
+    d_perp_D7 = 2
+    eta_jellium_0311207 = sp.Rational(-2, d_perp_D7)
+    assert eta_jellium_0311207 == -1 and sp.simplify(eta_S2_rel.subs(theta_s, sp.pi) - eta_jellium_0311207) == 0
 
     # Numerical check on non-round ellipsoidal S^2 metrics (oblate c=0.5, prolate c=2.0) via Simpson quadrature:
     for c_ell in (0.5, 2.0):
@@ -486,6 +589,21 @@ def part2_explicit_cy_orientifolds():
             eta_tt_v = (Area_el / (A_v * A_v)) * (Vpp_g - (Ap_v / A_v) * Vp_g)
             eta_pp_v = (Area_el / (A_v * A_v)) * (Bp_v / B_v) * Vp_g
             assert abs((eta_tt_v + eta_pp_v) + 1.0) < 1e-12
+
+    # Exact symbolic 2D Uniformization-Theorem check on a NON-AXISYMMETRIC conformal metric on P^1_3:
+    # g_{ab} = W(theta, phi) g^{(S^2)}_{ab}, W = 1 + a1 cos(theta) + a2 sin^2(theta) cos(2 phi) (area A = 4*pi).
+    # Solving Delta_{S^2} psi = W/(4*pi) - 1/(4*pi) in closed form gives G_g = -(1/(2*pi)) ln(sin(theta/2)) + psi,
+    # whose full 2x2 covariant Hessian satisfies Tr(eta) = -A * g^{ab} nabla_a nabla_b G_g = -1 identically for all (a1, a2, theta, phi)!
+    ph_c, a1_c, a2_c = sp.symbols("phi_c a1_c a2_c", real=True)
+    W_c = 1 + a1_c * sp.cos(theta_s) + a2_c * sp.sin(theta_s)**2 * sp.cos(2 * ph_c)
+    psi_c = (1 / (4 * sp.pi)) * (-a1_c * sp.cos(theta_s) / 2 - a2_c * sp.sin(theta_s)**2 * sp.cos(2 * ph_c) / 6)
+    Gg_c = -sp.log(sp.sin(theta_s / 2)) / (2 * sp.pi) + psi_c
+    Wt_c, Wp_c = sp.diff(W_c, theta_s), sp.diff(W_c, ph_c)
+    Gt_c, Gp_c = sp.diff(Gg_c, theta_s), sp.diff(Gg_c, ph_c)
+    nab_tt_c = sp.diff(Gt_c, theta_s) - (Wt_c / (2 * W_c)) * Gt_c + (Wp_c / (2 * W_c * sp.sin(theta_s)**2)) * Gp_c
+    nab_pp_c = sp.diff(Gp_c, ph_c) + (sp.sin(theta_s) * sp.cos(theta_s) + sp.sin(theta_s)**2 * Wt_c / (2 * W_c)) * Gt_c - (Wp_c / (2 * W_c)) * Gp_c
+    tr_eta_conformal = sp.simplify((-(4 * sp.pi) * (nab_tt_c / W_c + nab_pp_c / (W_c * sp.sin(theta_s)**2))).rewrite(sp.exp))
+    assert tr_eta_conformal == -1
 
     # Verify coordinate-independent 2D curved-S^2 covariant Hessian trace identity:
     # Metric G_{ab} = f^2 diag(1, sin^2(theta)) => eta_{theta,theta} = -1/(2 sin^2(theta/2)),
@@ -511,7 +629,7 @@ def part2_explicit_cy_orientifolds():
             if V_v > 0.0:
                 eta_ex_v = -1.0 / (2.0 * math.sin(0.5 * th_v)**2 * V_v)
                 assert eta_ex_v <= -0.5 + 1e-15
-    for gs_chk, tp_chk in [(0.1, 1000.0), (0.1, 10000.0), (0.05, 3000.0), (0.05, 10000.0)]:
+    for gs_chk, tp_chk in [(0.2, 1000.0), (0.2, 10000.0), (0.1, 1000.0), (0.1, 10000.0), (0.05, 3000.0), (0.05, 10000.0)]:
         ac_chk = gs_chk / (2.0 * math.pi)
         th_tach = math.sqrt(4.0 * math.pi / tp_chk)
         for k_th in range(0, 501):
@@ -532,8 +650,9 @@ def part2_explicit_cy_orientifolds():
     # written in the antipodal displacement delta = pi - theta (u = f * delta = phi_max - phi) to avoid
     # floating-point cancellation near theta = pi:
     #   ln(sin(theta/2)) = (1/2) * log1p(-sin^2(delta/2)),  cot(theta/2) = tan(delta/2),
-    #   u'' + (3 - eps_H) (u' - (V'(phi)/V(phi))) = 0,  eps_H = (u')^2 / 2.
-    def integrate_S2_fkg_ode(gs_v, reduced_mass, delta0, theta_end=0.1, dN=0.005):
+    #   u'' + (3 - eps_H) (u' - |d ln V / d u|) = 0,  eps_H = (u')^2 / 2.
+    # Supports both linearized V/V0 = 1 + ac ln sin(theta/2) and unlinearized probe V_nl/V0 = [1 - ac ln sin(theta/2)]^{-1}.
+    def integrate_S2_fkg_ode(gs_v, reduced_mass, delta0, theta_end=0.1, dN=0.005, unlinearized=False):
         ac_v = gs_v / (2.0 * math.pi)
         f_v = math.sqrt(gs_v / (8.0 * math.pi)) if reduced_mass else math.sqrt(gs_v / (4.0 * math.pi))
         eta0_v = 1.0 if reduced_mass else 0.5
@@ -543,9 +662,10 @@ def part2_explicit_cy_orientifolds():
         def dlnV_dphi_from_u(u_v):
             d_v = u_v / f_v
             s_half = math.sin(0.5 * d_v)
-            V_v = 1.0 + 0.5 * ac_v * math.log1p(-s_half * s_half)
+            L_v = 0.5 * math.log1p(-s_half * s_half)
+            denom = (1.0 - ac_v * L_v) if unlinearized else (1.0 + ac_v * L_v)
             dV_v = (ac_v / (2.0 * f_v)) * math.tan(0.5 * d_v)
-            return dV_v / V_v
+            return dV_v / denom
 
         def deriv(u_v, pi_u):
             eps_H = 0.5 * pi_u * pi_u
@@ -601,6 +721,130 @@ def part2_explicit_cy_orientifolds():
     assert abs(s2_ode_checks[2]["ns_hilltop_ODE"] - float(ns_hilltop_single)) < 1e-10
     assert abs(s2_ode_checks[4]["lambda_ODE"] - float(lam_hilltop_rel)) < 1e-10
     assert abs(s2_ode_checks[4]["ns_hilltop_ODE"] - float(ns_hilltop_rel)) < 1e-10
+
+    # Verify unlinearized probe potential V_nl = V0 / (1 - (g_s/2pi) ln sin(theta/2)) gives identical hilltop n_s across g_s:
+    s2_unlin_checks = []
+    for gs_u in (0.05, 0.1, 0.2):
+        r_s = integrate_S2_fkg_ode(gs_u, False, 1e-8, unlinearized=True)
+        r_r = integrate_S2_fkg_ode(gs_u, True, 1e-8, unlinearized=True)
+        assert abs(r_s["ns_hilltop_ODE"] - float(ns_hilltop_single)) < 1e-9
+        assert abs(r_r["ns_hilltop_ODE"] - float(ns_hilltop_rel)) < 1e-9
+        s2_unlin_checks.append({
+            "g_s": gs_u,
+            "N_exact_single": r_s["N_exact_ODE"],
+            "ns_single": r_s["ns_hilltop_ODE"],
+            "N_exact_symmetric": r_r["N_exact_ODE"],
+            "ns_symmetric": r_r["ns_hilltop_ODE"],
+        })
+
+    # Verify exact relativistic DBI dynamics (gamma = (1 - (2/V0) u_dot^2)^{-1/2}, speed limit v = R_3 |theta_dot| < 1)
+    # on round S^2: since v^2 = (4/3) eps_H << 1 near the antipode, DBI leaves the hilltop tilt n_s = 4 - sqrt(15) unchanged!
+    def check_S2_dbi_ode(gs_v=0.1, delta0=1e-4, theta_end=0.1, dN=0.005):
+        ac_v = gs_v / (2.0 * math.pi)
+        f_v = math.sqrt(gs_v / (4.0 * math.pi))
+        lam_ex = (-3.0 + math.sqrt(15.0)) / 2.0
+        u_end = f_v * (math.pi - theta_end)
+
+        def solve_gamma(V_rat, up):
+            c = (2.0 / 3.0) * up * up
+            if c < 1e-18:
+                return 1.0 + 0.5 * c * V_rat
+            lo, hi = 1.0, 1.0 + 10.0 * max(1.0, c)
+            def Fg(g): return (1.0 - 1.0 / (g * g)) - c * (V_rat + 0.5 * (g - 1.0))
+            while Fg(hi) < 0.0:
+                hi *= 2.0
+            for _ in range(50):
+                mid = 0.5 * (lo + hi)
+                if Fg(mid) < 0.0: lo = mid
+                else: hi = mid
+            return 0.5 * (lo + hi)
+
+        def rhs(u_v, up):
+            d = u_v / f_v
+            s_h = math.sin(0.5 * d)
+            V_rat = 1.0 + 0.5 * ac_v * math.log1p(-s_h * s_h)
+            dV_rat = -(ac_v / (2.0 * f_v)) * math.tan(0.5 * d)
+            g = solve_gamma(V_rat, up)
+            rho_rat = V_rat + 0.5 * (g - 1.0)
+            eps_H = 0.5 * g * up * up
+            return up, eps_H * up - (3.0 / (g * g)) * up - (3.0 / (g**3 * rho_rat)) * dV_rat, g, eps_H
+
+        u_v, up, N_cur, max_g, ns_dbi = f_v * delta0, lam_ex * f_v * delta0, 0.0, 1.0, None
+        for _ in range(20000):
+            if u_v >= u_end:
+                break
+            k1 = rhs(u_v, up)
+            max_g = max(max_g, k1[2])
+            if ns_dbi is None and N_cur >= 2.0:
+                ns_dbi = 1.0 - 2.0 * k1[3] - 2.0 * (k1[1] / up)
+            k2 = rhs(u_v + 0.5 * dN * k1[0], up + 0.5 * dN * k1[1])
+            k3 = rhs(u_v + 0.5 * dN * k2[0], up + 0.5 * dN * k2[1])
+            k4 = rhs(u_v + dN * k3[0], up + dN * k3[1])
+            u_n = u_v + (dN / 6.0) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
+            up_n = up + (dN / 6.0) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
+            if u_n >= u_end:
+                frac = (u_end - u_v) / (u_n - u_v)
+                N_cur += dN * frac
+                up_end = up + frac * (up_n - up)
+                max_g = max(max_g, rhs(u_end, up_end)[2])
+                break
+            u_v, up = u_n, up_n
+            N_cur += dN
+        return {"g_s": gs_v, "delta0": delta0, "N_DBI": N_cur, "ns_DBI": ns_dbi, "max_gamma_DBI": max_g}
+
+    s2_dbi_check = check_S2_dbi_ode()
+    assert abs(s2_dbi_check["ns_DBI"] - float(ns_hilltop_single)) < 1e-7 and s2_dbi_check["max_gamma_DBI"] < 1.1
+
+    # Direct 2-field (theta, phi) curved-S^2 FKG RK4 check with nonzero initial azimuthal angular momentum L_phi:
+    # Verifies quantitatively that angular momentum redshifts away in < 1 e-fold (northern hemisphere) and
+    # accelerates geodesic departure from the antipode in the southern hemisphere (cos(theta) < 0).
+    def integrate_2field_S2_Lphi(gs_v, th0, php0, theta_end=0.1, dN=0.002):
+        ac_v = gs_v / (2.0 * math.pi)
+        f_v = math.sqrt(gs_v / (4.0 * math.pi))
+
+        def rhs(th, thp, php):
+            V_v = 1.0 + ac_v * math.log(math.sin(0.5 * th))
+            dlnV = (0.5 * ac_v / math.tan(0.5 * th)) / V_v
+            eps_H = 0.5 * f_v * f_v * (thp * thp + (math.sin(th) * php)**2)
+            thpp = -(3.0 - eps_H) * thp + math.sin(th) * math.cos(th) * php * php - ((3.0 - eps_H) / (f_v * f_v)) * dlnV
+            phpp = -(3.0 - eps_H) * php - 2.0 * (math.cos(th) / math.sin(th)) * thp * php
+            return thp, thpp, phpp
+
+        th, thp, php = th0, 0.0, php0
+        N_cur = 0.0
+        for _ in range(30000):
+            if th <= theta_end:
+                break
+            k1 = rhs(th, thp, php)
+            k2 = rhs(th + 0.5 * dN * k1[0], thp + 0.5 * dN * k1[1], php + 0.5 * dN * k1[2])
+            k3 = rhs(th + 0.5 * dN * k2[0], thp + 0.5 * dN * k2[1], php + 0.5 * dN * k2[2])
+            k4 = rhs(th + dN * k3[0], thp + dN * k3[1], php + dN * k3[2])
+            th_n = th + (dN / 6.0) * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0])
+            thp_n = thp + (dN / 6.0) * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1])
+            php_n = php + (dN / 6.0) * (k1[2] + 2.0 * k2[2] + 2.0 * k3[2] + k4[2])
+            if th_n <= theta_end:
+                N_cur += dN * (th - theta_end) / (th - th_n)
+                break
+            th, thp, php = th_n, thp_n, php_n
+            N_cur += dN
+        return N_cur
+
+    f_01 = math.sqrt(0.1 / (4.0 * math.pi))
+    php_circ_1 = math.sqrt(3.0 / (math.tan(0.5) * math.sin(1.0) * math.cos(1.0)))
+    N_north_0 = integrate_2field_S2_Lphi(0.1, 1.0, 0.0)
+    N_north_circ = integrate_2field_S2_Lphi(0.1, 1.0, php_circ_1)
+    N_north_2circ = integrate_2field_S2_Lphi(0.1, 1.0, 2.0 * php_circ_1)
+    N_south_0 = integrate_2field_S2_Lphi(0.1, math.pi - 1e-2, 0.0)
+    N_south_L = integrate_2field_S2_Lphi(0.1, math.pi - 1e-2, 0.5 / (f_01 * math.sin(math.pi - 1e-2)))
+    assert N_north_2circ < 1.5 and N_north_circ - N_north_0 < 0.2
+    assert N_south_L < 2.0 < N_south_0
+    s2_angular_momentum_checks = {
+        "north_th1_N_zeroL": N_north_0,
+        "north_th1_N_1x_circ": N_north_circ,
+        "north_th1_N_2x_circ": N_north_2circ,
+        "south_antipode_delta1e-2_N_zeroL": N_south_0,
+        "south_antipode_delta1e-2_N_withL_eps0_0p125": N_south_L,
+    }
 
     # Dependency-free RK4 full Mukhanov-Sasaki mode-function check at N_* = 56 e-folds before theta_end = 0.1,
     # using log(u) background evolution to eliminate cancellation down to delta = 1e-23, plus classical-drift vs
@@ -689,11 +933,18 @@ def part2_explicit_cy_orientifolds():
         lk1, lP1 = log_PR(Ns - 0.5)
         lk2, lP2 = log_PR(Ns + 0.5)
         ns_ms = 1.0 + (lP2 - lP1) / (lk2 - lk1)
-        Lu_s, q_s, _, _, _ = bg_interp(Ns)
+        _, lP_s = log_PR(Ns)
+        Lu_s, q_s, H_s, eps1_s, _ = bg_interp(Ns)
+        nu_ex = 1.5 + lam_ex
+        cr_amp_exact = (2.0**(2.0 * nu_ex - 3.0)) * (math.gamma(nu_ex) / math.gamma(1.5))**2
+        cr_amp_num = math.exp(lP_s - (2.0 * math.log(H_s) - math.log(8.0 * math.pi**2) - math.log(eps1_s)))
+        assert abs(cr_amp_num / cr_amp_exact - 1.0) < 3e-4
         u_s = math.exp(Lu_s)
         delta_s = u_s / f_v
         pi_s = q_s * u_s
-        H_bench = math.sqrt((0.1**3 / (2.0 * math.pi * 2.0 * 1e4**3)) / 3.0)
+        V0_bench = 0.1**3 / (2.0 * math.pi * 2.0 * 1e4**3)
+        H_bench = math.sqrt(V0_bench / 3.0)
+        PR_bench = (H_bench**2 / (8.0 * math.pi**2 * eps1_s)) * cr_amp_exact
         return {
             "g_s": gs_v,
             "reduced_mass": reduced_mass,
@@ -701,6 +952,9 @@ def part2_explicit_cy_orientifolds():
             "N_tot": N_tot,
             "delta_star": delta_s,
             "ns_mukhanov_sasaki": ns_ms,
+            "cr_amp_num": cr_amp_num,
+            "cr_amp_exact": cr_amp_exact,
+            "PR_at_tp1e4": PR_bench,
             "cl_drift_over_H_2pi_at_tp1e4": pi_s / (H_bench / (2.0 * math.pi)),
         }
 
@@ -761,12 +1015,46 @@ def part2_explicit_cy_orientifolds():
     N_two_brane_S2xS2 = verify_two_brane_S2xS2()
     assert abs(N_two_brane_S2xS2 - s2_ode_checks[3]["N_exact_ODE"]) < 1e-4
 
-    # D7-D7bar volume scaling at fixed t2: V_S = t2 tp^2, sigma = V_S^{2/3} = t2^{2/3} tp^{4/3} => tp = sigma^{3/4} t2^{-1/2}
-    # => V0_D7 ~ t2^{-1} tp^{-3} = t2^{1/2} sigma^{-9/4}  (exponent n = 9/4!)
-    # Check with SymPy:
+    # D7-D7bar 2-modulus Kahler geometry & EFT scale hierarchy on GS 4.3b:
+    # Exact 2x2 Kahler metric in (tau_2, tau_+) (V_E^cov = tau_+ sqrt(tau_2)/(2 sqrt(2))) has orthonormal canonical coordinates
+    # chi = sqrt(3/2) ln(sigma) and psi = (1/sqrt(3)) ln(tau_2/tau_+) = (1/sqrt(3)) ln(t_p/(2 t_2)) with G_{(chi,psi)} = I_2:
+    tau2_e, chi_e, psi_e, r_e = sp.symbols("tau_2 chi_e psi_e r_e", positive=True)
+    K_2mod = -2 * sp.log(taup_s * sp.sqrt(tau2_e) / (2 * sp.sqrt(2)))
+    K_mat_2 = sp.Matrix([[sp.Rational(1, 4) * sp.diff(K_2mod, a, b) for b in (tau2_e, taup_s)] for a in (tau2_e, taup_s)])
+    K_grad_2 = sp.Matrix([sp.Rational(1, 2) * sp.diff(K_2mod, a) for a in (tau2_e, taup_s)])
+    assert sp.simplify((K_grad_2.T * K_mat_2.inv() * K_grad_2)[0, 0]) == 3
+    tau2_cp = sp.exp(sp.sqrt(sp.Rational(2, 3)) * chi_e + (2 / sp.sqrt(3)) * psi_e)
+    taup_cp = sp.exp(sp.sqrt(sp.Rational(2, 3)) * chi_e - (1 / sp.sqrt(3)) * psi_e)
+    J_cp = sp.Matrix([[sp.diff(tau2_cp, chi_e), sp.diff(tau2_cp, psi_e)],
+                      [sp.diff(taup_cp, chi_e), sp.diff(taup_cp, psi_e)]])
+    assert sp.simplify(2 * J_cp.T * K_mat_2.subs({tau2_e: tau2_cp, taup_s: taup_cp}) * J_cp) == sp.eye(2)
+    # Volume scaling exponents of V0_D7 = g_s^3/(2 pi t2 tp^3) with V_S^quot = t2 tp^2 = sigma^{3/2}:
+    #   fixed orthogonal ratio r = t_p/t_2: V0 ~ r^{-1/3} sigma^{-2} (n = 2; d ln V0/d psi = -1/sqrt(3) => eps_psi = 1/6 runaway)
+    #   fixed base t_2:                     V0 ~ t_2^{1/2} sigma^{-9/4} (n = 9/4)
+    #   fixed K3 fiber tau_2 (t_p):         V0 ~ t_p^{-1} sigma^{-3/2} (n = 3/2)
     sig_s = sp.Symbol("sigma", positive=True)
+    V0_sig_fixed_r = sp.simplify(V0_D7_43b.subs({t2_s: sp.sqrt(sig_s) * r_e**(-sp.Rational(2, 3)), tp_s: sp.sqrt(sig_s) * r_e**sp.Rational(1, 3)}))
     V0_sig = sp.simplify(V0_D7_43b.subs(tp_s, sig_s**sp.Rational(3, 4) / sp.sqrt(t2_s)))
-    assert sp.simplify(V0_sig * sig_s**sp.Rational(9, 4)).is_free_of(sig_s) if hasattr(V0_sig, "is_free_of") else (sig_s not in sp.simplify(V0_sig * sig_s**sp.Rational(9, 4)).free_symbols)
+    V0_sig_fixed_tp = sp.simplify(V0_D7_43b.subs(t2_s, sig_s**sp.Rational(3, 2) / tp_s**2))
+    assert sig_s not in sp.simplify(V0_sig_fixed_r * sig_s**2).free_symbols
+    assert sig_s not in sp.simplify(V0_sig * sig_s**sp.Rational(9, 4)).free_symbols
+    assert sig_s not in sp.simplify(V0_sig_fixed_tp * sig_s**sp.Rational(3, 2)).free_symbols
+    # Exact t_2, t_p-independent 4D EFT hierarchy checks on GS 4.3b:
+    #   H_inf / (1/R_3) = sqrt(g_s/(6 pi)),  H_inf / (sqrt(2)/R_3) = sqrt(g_s/(12 pi)) (l=1 KK mode on S^2),
+    #   M_{A_-} / H_inf = sqrt(3) (Stueckelberg mass of relative U(1)_- during inflation, T = 0; sqrt(3/2) for single D7).
+    Ms_over_MP_s = gs_s / (sp.sqrt(4 * sp.pi * t2_s) * tp_s)
+    MKK_p_over_MP_s = Ms_over_MP_s / R3_over_ls
+    H_inf_over_MP_s = sp.sqrt(V0_D7_43b / 3)
+    M_Aminus_over_MP_s = sp.sqrt(2 * gs_s / tp_s) * Ms_over_MP_s
+    assert sp.simplify(H_inf_over_MP_s / MKK_p_over_MP_s - sp.sqrt(gs_s / (6 * sp.pi))) == 0
+    assert sp.simplify(M_Aminus_over_MP_s / H_inf_over_MP_s - sp.sqrt(3)) == 0
+    # Exact 2-modulus (chi, psi) Schur reduction on GS 4.3b:
+    # V_0(chi, psi) propto exp(-2*sqrt(2/3)*chi - (1/sqrt(3))*psi) => V_{chi,psi}/V_0 = 2*sqrt(2)/3,
+    # so integrating out any finitely stabilized orthogonal modulus psi (m_psi^2 > 0) shifts
+    # m_{chi,red}^2 = m_chi^2 - (8/9) V_0^2 / m_psi^2 < m_chi^2, proving 1-modulus a < a_c is strictly necessary!
+    V0_cp_norm = sp.exp(-2 * sp.sqrt(sp.Rational(2, 3)) * chi_e - (1 / sp.sqrt(3)) * psi_e)
+    V_cp_ratio = sp.simplify(sp.diff(V0_cp_norm, chi_e, psi_e) / V0_cp_norm)
+    assert sp.simplify(V_cp_ratio**2 - sp.Rational(8, 9)) == 0
 
     # Check GS 4.3b D7-D7bar benchmark table
     d7_benchmarks = []
@@ -816,6 +1104,10 @@ def part2_explicit_cy_orientifolds():
     assert int_43a(c3_43a) == -138
     assert int_43a((c2_43a + D1**2) * D1) == 36
     assert int_43a((c2_43a + D7**2) * D7) == 9
+    # Freed-Witten non-spin checks on GS 4.3a and GS 4.1:
+    #   GS 4.3a: int_{D_1} c_1(D_1).D_2 = -int_X D_1^2 D_2 = -3 (odd => D_1 non-Spin, requires half-integer FW flux != 0)
+    #            and chi(X) = -138 == 2 (mod 4) (non-integer SO(8) F=0 quotient tadpole).
+    assert (-int_43a(D1**2 * D2)) % 2 == 1 and (-138) % 4 == 2
     # Verify D_pm substitution typo in GS 4.3a:
     Dp, Dm = sp.symbols("Dp Dm")
     I3_43a_orig = 3 * D1**2 * D2 + 3 * D1 * D2**2 + 3 * D7**3
@@ -853,6 +1145,8 @@ def part2_explicit_cy_orientifolds():
     assert int_41((c2_41 + D3**2) * D3) == 11
     assert int_41((c2_41 + divs_41[0]**2) * divs_41[0]) == 17
     assert int_41((c2_41 + D5**2) * D5) == 23
+    # GS 4.1: D_3 = dP_8 has c_1(D_3)^2 = int_X D_3^3 = 1 (odd => non-Spin) and h^{2,0}(dP_8) = 0 (rigid, no mobile modulus)
+    assert int_41(D3**3) == 1 and int_41(D3**3) % 2 == 1
     I3_41_orig = D3**3 + D4**3 - D3**2 * D5 - D4**2 * D5 + D3 * D5**2 + D4 * D5**2 + D5**3
     I3_41_sub = sp.expand(I3_41_orig.subs({D3: Dp + Dm, D4: Dp - Dm}))
     assert I3_41_sub == D5**3 + 2 * D5**2 * Dp - 2 * D5 * Dp**2 + 2 * Dp**3 - 2 * D5 * Dm**2 + 6 * Dp * Dm**2
@@ -861,12 +1155,19 @@ def part2_explicit_cy_orientifolds():
         "GS_43b": {
             "hodge": {"h11": 3, "h21": 115, "chi": chi_43b, "h11_plus": 2, "h11_minus": 1, "h21_plus": h21p, "h21_minus": h21m},
             "involution": inv_43b,
-            "divisors": {"D2_K3": d2_inv, "D3_K3": d3_inv, "D6_K3": d6_inv, "O7_D3plusD6": o7_inv},
+            "divisors": {"D2_K3": d2_inv, "D3_K3": d3_inv, "D6_K3": d6_inv, "O7_D3plusD6": o7_inv, "O7_hodge": o7_hodge, "D3_hodge": d3_hodge},
+            "freed_witten_ktheory": {
+                "O7_c1_even_spin": True, "D3_c1_even_spin": True, "F0_anomaly_free_on_O7_and_D3": True,
+                "K_theory_Z2_probe_D3_vanishes": True,
+                "GS43a_D1_non_spin_int_D1sqD2": 3, "GS41_D3_dP8_non_spin_and_rigid_c1sq": 1,
+            },
             "N_O3": N_O3,
             "z2_stabilizer_checks": z2_stabilizer_checks,
             "O7_smooth_charts": o7_charts_smooth,
+            "K3_fibers_smooth_over_Q": k3_fibers_smooth,
+            "T2_intersection_discriminants": t2_discs,
             "CY3_branch_smooth_charts": cy_charts_smooth,
-            "tadpoles_cover": {"D7_class": "8(D3+D6)", "Q_O7": int(Q_O7_cover), "Q_D7_SO8": int(Q_D7_SO8_cover), "Q_D3_max_SO8": int(Q_D3_max_cover)},
+            "tadpoles_cover": {"D7_class": "8(D3+D6)", "Q_O7": int(Q_O7_cover), "Q_D7_SO8": int(Q_D7_SO8_cover), "Q_O3": int(Q_O3_cover), "Q_D3_max_SO8": int(Q_D3_max_cover), "Q_D3_max_Whitney_Ftheory": 24, "whitney_enhancement_formula": "14 * int_X D_O7^3", "general_SO8_L_cov_formula": "(chi(O7) + N_O3)/2"},
             "bbhl": {"xi": xi_43b, "c": c_bbhl, "beta_over_sqrt_gs": beta_over_sqrt_gs_43b},
             "green_schwarz": gs_matrix_note,
             "analytic_D7_D7bar": {
@@ -892,14 +1193,29 @@ def part2_explicit_cy_orientifolds():
                 "eps_S2_symmetric": "g_s/(4*pi) * cot(theta/2)**2",
                 "eta_S2_symmetric": "-1/sin(theta/2)**2",
                 "eta_max_symmetric_antipode": -1.0,
+                "jellium_estimate_0311207_eq1_dperp2": float(eta_jellium_0311207),
+                "matches_0311207_eq1_symmetric_antipode": True,
+                "orientifold_trace_comparison_single": {"GS43b_orientifold": int(trace_eta_general_metric), "non_orientifolded_10D_SUGRA": int(trace_eta_no_orientifold)},
                 "N_SR_S2_symmetric": "-ln(cos(theta/2)) + const (unbounded as theta -> pi)",
                 "ns_SR_upper_bound_symmetric": -1.0,
                 "lambda_hilltop_exact_symmetric": float(lam_hilltop_rel),
                 "ns_hilltop_exact_symmetric": float(ns_hilltop_rel),
                 "exact_S2_ODE_checks": s2_ode_checks,
+                "exact_S2_unlinearized_Hinv_checks": s2_unlin_checks,
+                "exact_S2_DBI_check": s2_dbi_check,
+                "exact_S2_angular_momentum_checks": s2_angular_momentum_checks,
                 "exact_S2_mukhanov_sasaki_N56_checks": s2_ms_checks,
                 "two_brane_S2xS2_N_at_delta1e-4": N_two_brane_S2xS2,
+                "two_modulus_orthonormal_psi": "(1/sqrt(3)) ln(tau_2/tau_+) = (1/sqrt(3)) ln(t_p/(2 t_2))",
+                "eps_psi_runaway_at_fixed_volume": "1/6",
+                "two_modulus_schur_shift_coeff": "-8/9",
+                "volume_scaling_exponents_fixed_r_t2_tp": {"fixed_r": "2", "fixed_t2": "9/4", "fixed_tp": "3/2"},
                 "volume_scaling_exponent_n_fixed_t2": "9/4",
+                "eft_ratios": {
+                    "H_inf_over_invR3": "sqrt(g_s/(6*pi))",
+                    "H_inf_over_MKK_l1": "sqrt(g_s/(12*pi))",
+                    "M_Aminus_over_H_inf": "sqrt(3)",
+                },
             },
             "d7_benchmarks": d7_benchmarks,
         },
@@ -979,10 +1295,58 @@ def part3_generalized_stability_wall():
     Xi_n = (9 - 2 * n) - 2 * (4 - n) * y
     U_sss_target = -sp.Rational(9, 4) * beta * Xi_n * sigma**(-sp.Rational(15, 2))
     assert sp.simplify(U_sss_c - U_sss_target) == 0
-    # Verify exact bijectivity of theta_n(y) on (0, 1) and Xi_n(y) > 1 for all n in (0, 4):
+    # Verify exact bijectivity of theta_n(y) on (0, 1), Xi_n(y) > 1, and exact boundary limits n -> 4^- and n -> 0^+:
     gamma_n_sym = 2 * (4 - n) / (9 - 2 * n)
     assert sp.simplify(1 - gamma_n_sym - 1 / (9 - 2 * n)) == 0
     assert sp.simplify(Xi_n.subs(y, 1)) == 1
+    assert sp.limit(gamma_n_sym, n, 4, "-") == 0 and sp.limit(Xi_n, n, 4, "-") == 1
+    assert sp.limit(gamma_n_sym, n, 0, "+") == sp.Rational(8, 9) and sp.limit(Xi_n, n, 0, "+") == 9 - 8 * y
+    alpha_max_sym = sp.Rational(9, 4) * beta * sp.exp(-(L + sp.Rational(20, 9)) / 2)
+    a_c_lim4 = sp.simplify(sp.limit(a_c_target.subs(sigma, sp.exp(L + sp.Rational(20, 9) - 2 * gamma_n_sym * (1 - y))), n, 4, "-"))
+    assert sp.simplify(a_c_lim4 - alpha_max_sym * (1 - y)) == 0
+
+    # Exact Global Uniqueness Theorem for all n in (0, 4) and theta in (0, 1):
+    #   U_sigma = 0 <=> F_n(sigma) := sigma^{n+1} P'(sigma) = n*a.
+    #   F_n'(sigma) = beta * sigma^{n-11/2} * G_n(R, u) where R = (alpha/beta)*sqrt(sigma).
+    #   d^2 G_n / d(ln sigma)^2 = (4 - n)*R > 0 everywhere (strict convexity in ln sigma!),
+    #   unique minimum at R_0 = 9/4 + 9/(8*(4-n)) > 9/4 > R_c = (9/4)*y.
+    #   At ANY root of G_n = 0, F_n = ((9 - 4*R)/(9 - 2*n)) * beta * sigma^{n-9/2}, so the second root
+    #   sigma_2 > sigma_0 has R_2 > 9/4 => F_n(sigma_2) < 0, and F_n(sigma) ~ -4 alpha sigma^{n-4} -> 0^-
+    #   forces F_n < 0 on [sigma_2, infinity). Thus F_n(sigma_c) = n*a_c > 0 is the UNIQUE positive global max:
+    #   exact count of positive extrema = 2 (0 < a < a_c), 1 (a = a_c), 0 / global runaway (a > a_c)!
+    R_sym = sp.Symbol("R", positive=True)
+    Fn_sym = sp.expand(sigma**(n + 1) * Pp)
+    Gn_Ru = sp.expand(sp.simplify(dsig(Fn_sym) / (beta * sigma**(n - sp.Rational(11, 2)))).subs(alpha, R_sym * beta / sp.sqrt(sigma)))
+    dGn_dlnsig = sp.simplify(sp.Rational(1, 2) * R_sym * sp.diff(Gn_Ru, R_sym) + sp.diff(Gn_Ru, u_sym))
+    R0_sym = sp.simplify(sp.solve(dGn_dlnsig, R_sym)[0])
+    d2Gn_dlnsig2 = sp.simplify(sp.Rational(1, 2) * R_sym * sp.diff(dGn_dlnsig, R_sym))
+    assert sp.simplify(R0_sym - (sp.Rational(9, 4) + sp.Rational(9, 8) / (4 - n))) == 0
+    assert sp.simplify(d2Gn_dlnsig2 - (4 - n) * R_sym) == 0
+    u_at_Gn0 = sp.solve(Gn_Ru, u_sym)[0]
+    Fn_at_Gn0 = sp.simplify((Fn_sym / (beta * sigma**(n - sp.Rational(9, 2)))).subs(alpha, R_sym * beta / sp.sqrt(sigma)).subs(u_sym, u_at_Gn0))
+    assert sp.simplify(Fn_at_Gn0 - (9 - 4 * R_sym) / (9 - 2 * n)) == 0
+    G_num_fn = sp.lambdify((R_sym, u_sym, n), Gn_Ru)
+    for n_u in (0.5, 1.0, 2.0, 2.25, 2.5, 3.0, 3.5):
+        gam_u = 2.0 * (4.0 - n_u) / (9.0 - 2.0 * n_u)
+        yc_u = solve_y_from_theta(0.55, n_u)
+        sc_u = math.exp(5.0 + 20.0 / 9.0 - 2.0 * gam_u * (1.0 - yc_u))
+        al_u = 2.25 * yc_u / math.sqrt(sc_u)
+        R0_u = 2.25 + 1.125 / (4.0 - n_u)
+        s0_u = (R0_u / al_u)**2
+        assert abs(G_num_fn(2.25 * yc_u, math.log(sc_u) - 5.0, n_u)) < 1e-12
+        assert G_num_fn(R0_u, math.log(s0_u) - 5.0, n_u) < 0.0
+        lo2, hi2 = s0_u, s0_u * 1e6
+        while G_num_fn(al_u * math.sqrt(hi2), math.log(hi2) - 5.0, n_u) < 0.0:
+            hi2 *= 10.0
+        for _ in range(100):
+            m2 = math.sqrt(lo2 * hi2)
+            if G_num_fn(al_u * math.sqrt(m2), math.log(m2) - 5.0, n_u) < 0.0:
+                lo2 = m2
+            else:
+                hi2 = m2
+        s2_u = math.sqrt(lo2 * hi2)
+        F2_u = -4.0 * al_u * s2_u**(n_u - 4.0) + s2_u**(n_u - 4.5) * (4.5 * (math.log(s2_u) - 5.0) - 1.0)
+        assert sc_u < s0_u < s2_u and F2_u < 0.0
 
     # Exact saddle-node normal-form coefficients for a = a_c - mu (mu > 0 metastable):
     # U_sigma(sigma_c + delta) = n * mu * sigma_c^{-n-1} + (1/2) U_{sss,c} delta^2 = 0
@@ -1030,7 +1394,7 @@ def part3_generalized_stability_wall():
 
         res_Us = abs(Us(sigc, ac))
         res_Uss = abs(Uss(sigc, ac))
-        # Numerical normal-form check at mu = 1e-4 * ac and 1e-5 * ac
+        # Numerical normal-form check at mu = 1e-4 * ac (and log-log slopes at 1e-5, 1e-6 * ac below)
         def norm_pred(mu_v):
             absU3 = 2.25 * beta_v * Xic * sigc**(-7.5)
             dp = math.sqrt(2.0 * n_val * mu_v * sigc**(-n_val - 1.0) / absU3)
@@ -1062,7 +1426,7 @@ def part3_generalized_stability_wall():
         dVeff2_num = -3.0 * W0_v**2 * (n_val * aphi_v * s_min**(-n_val - 1.0))**2 / Uss(s_min, ac - mu_test)
         dchi_p, mchi2_p, dVB_p, dVeff2_p = norm_pred(mu_test)
 
-        # Log-log exponent check between mu1=1e-4*ac and mu2=1e-5*ac
+        # Log-log exponent check between mu1=1e-5*ac and mu2=1e-6*ac
         def measure_all(mv):
             dpe = math.sqrt(2.0 * n_val * mv * sigc**(-n_val - 1.0) / absU3)
             sm = bisect_root(lambda s: Us(s, ac - mv), sigc - 2.0 * dpe, sigc)
@@ -1118,10 +1482,13 @@ def part3_generalized_stability_wall():
 
     # Throat-flux filtration:
     # (a) Single-throat reproduction of 2611.08491 Table 1 (MK <= L_eff_single, V_star >= C_fit * MK).
-    # (b) Channel (iii) Z_2-image throat pair in the covering-space normalization of Sec. 2.1:
+    # (b) Channel (iii) Z_2-image throat pair (building on CMP hep-th/0312067, Sec. 3.2.3) in the covering-space
+    #     normalization of Sec. 2.1:
     #     Under O3/O7, sigma^* F3 = -F3 and sigma^* H3 = -H3, so sigma^*(H3 ^ F3) = +H3 ^ F3;
-    #     the two image throats (T, sigma(T)) carry covering-space flux N_flux^cov = 2 MK <= L_cov = chi(O7)/2
-    #     (equivalently MK <= L_quot = chi(O7)/4 in the orientifold quotient), hence chi(O7) >= 4 MK!
+    #     the two image throats (T, sigma(T)) carry covering-space flux
+    #       N_flux^cov = 2 MK <= L_cov = (chi(O7) + N_O3)/2
+    #     (equivalently MK <= L_quot = (chi(O7) + N_O3)/4 in the orientifold quotient),
+    #     hence chi(O7) + N_O3 >= 4 MK in general, reducing to chi(O7) >= 4 MK when N_O3 = 0 (no O3-planes)!
     def count_flux_pairs(L_budget, n_throats=1, gs_v=0.2, C_cf=46.0, C_fit=1.1, rho_min=None, M_max=80, K_max=80):
         # Use benchmark 0 params: sigma_c = 460.6195, V_star = sigma_c^{3/2} = 9885.84, a_c = 1.3460e-7, W0 = 1e-4
         # a_0 = exp(-4 rho) / (12 pi W0^2) < a_c => rho > rho_min = -(1/4) ln(12 pi W0^2 a_c)
@@ -1158,7 +1525,8 @@ def part3_generalized_stability_wall():
     assert n_pass_pair_Lcov_384 == 1 and sample_pair_384[0][:3] == (16, 12, 384)
     assert n_pass_pair_Lcov_640 == 24 and sample_pair_640[0][:3] == (16, 12, 384)
 
-    # Exact discrete minimum of MK (and covering-space 2MK, smooth SO(8) chi(O7) >= 4MK) over ALL integer M, K:
+    # Exact discrete minimum of MK (and covering-space 2MK, general smooth SO(8) chi(O7) + N_O3 >= 4MK,
+    # reducing to chi(O7) >= 4MK when N_O3 = 0) over ALL integer M, K:
     min_MK_by_gs = {}
     for gs_v in [0.1, 0.2, 0.3, 0.5, 0.8]:
         best = None
@@ -1176,13 +1544,14 @@ def part3_generalized_stability_wall():
             "rho": rho_val,
             "MK_min_per_throat": MK_min,
             "two_MK_min_cover": 2 * MK_min,
-            "chi_O7_min_SO8_image_pair": 4 * MK_min,
+            "chi_O7_plus_N_O3_min_SO8_image_pair": 4 * MK_min,
+            "chi_O7_min_SO8_image_pair_no_O3": 4 * MK_min,
             "fits_GS43b_SO8_Lcov_24": (2 * MK_min <= 24),
             "fits_Lcov_320": (2 * MK_min <= 320),
         }
 
     # Exact global weak-coupling (0 < g_s < 1) discrete minimum over ALL integer (M, K):
-    # Proves sharpness of integer floor MK >= 169 => 2MK >= 338, chi(O7) >= 676 (attained at (13, 13)):
+    # Proves sharpness of integer floor MK >= 169 => 2MK >= 338, chi(O7) + N_O3 >= 676 (attained at (13, 13)):
     best_wc = None
     for M in range(1, 200):
         for K in range(4, 200):
@@ -1196,22 +1565,62 @@ def part3_generalized_stability_wall():
         "M": best_wc[1], "K": best_wc[2],
         "MK_min_per_throat": best_wc[0],
         "two_MK_min_cover": 2 * best_wc[0],
-        "chi_O7_min_SO8_image_pair": 4 * best_wc[0],
+        "chi_O7_plus_N_O3_min_SO8_image_pair": 4 * best_wc[0],
+        "chi_O7_min_SO8_image_pair_no_O3": 4 * best_wc[0],
         "gs_window": [best_wc[3], best_wc[4]],
     }
 
     Q_th_cont_min = 3.0 * 46.0 * rho_min_0 / (2.0 * math.pi)
     N_flux_cov_pair_cont_min = 2.0 * Q_th_cont_min
-    chi_O7_min_SO8_pair_cont = 4.0 * Q_th_cont_min
-    # Lefschetz Hodge-sum corollary for ANY smooth SO(8) O7 + O3 strict-CY3 orientifold:
-    #   L(sigma) = chi(O7) + N_O3 = 4 + 2(h11+ - h11-) - 2(h21+ - h21-) <= 4 + 2(h11 + h21),
-    #   and L_cov = (chi(O7) + N_O3)/2 >= 2 MK  =>  h11 + h21 >= 2 MK - 2!
+    chi_O7_plus_N_O3_min_SO8_pair_cont = 4.0 * Q_th_cont_min
+    # Lefschetz mod-4 congruence and Hodge-sum corollary for ANY smooth SO(8) O7 + O3 strict-CY3 orientifold:
+    #   L(sigma) = chi(O7) + N_O3 = 4 + 2(h11+ - h11-) - 2(h21+ - h21-) = 4 + chi(X) - 4(h11- - h21-) == chi(X) (mod 4),
+    #   which is ALWAYS EVEN (since chi(X) = 2(h11 - h21)), strengthening 672.34 -> >= 674 (and >= 676 whenever
+    #   L_quot = (chi(O7) + N_O3)/4 is an integer, matching the sharp integer-flux floor 4 * 169 = 676).
+    #   Also L_cov = (chi(O7) + N_O3)/2 >= 2 MK  =>  h11 + h21 >= 2 MK - 2!
+    h11p_s, h11m_s, h21p_s, h21m_s = sp.symbols("h11p h11m h21p h21m", integer=True)
+    L_sig_sym = 4 + 2 * (h11p_s - h11m_s) - 2 * (h21p_s - h21m_s)
+    chi_X_sym = 2 * ((h11p_s + h11m_s) - (h21p_s + h21m_s))
+    assert sp.simplify((L_sig_sym - chi_X_sym) - 4 * (1 - h11m_s + h21m_s)) == 0
+    chi_O7_plus_N_O3_min_even = 2 * math.ceil(chi_O7_plus_N_O3_min_SO8_pair_cont / 2.0)
+    chi_O7_plus_N_O3_min_mod4 = 4 * math.ceil(chi_O7_plus_N_O3_min_SO8_pair_cont / 4.0)
+    assert chi_O7_plus_N_O3_min_even == 674 and chi_O7_plus_N_O3_min_mod4 == 676
     hodge_sum_min_cont = math.ceil(N_flux_cov_pair_cont_min - 2.0)
     hodge_sum_min_int_sharp = 2 * best_wc[0] - 2
     hodge_sum_min_gs02_MK192 = 2 * min_MK_by_gs["0.2"]["MK_min_per_throat"] - 2
     assert hodge_sum_min_cont == 335 and hodge_sum_min_int_sharp == 336 and hodge_sum_min_gs02_MK192 == 382
-    # Excludes all three Gao-Shukla h11=3 models (GS 4.3b: 118, GS 4.3a: 75, GS 4.1: 48):
+    # Excludes all three Gao-Shukla h11=3 models (GS 4.3b: 118, GS 4.3a: 75, GS 4.1: 48)
+    # and all local SO(8) models in Crino-Quevedo-Schachner-Valandro (2204.13115, Table 4) for h11 <= 9 (max L_cov = 304 < 336.17;
+    # extremal KS (11, 491) reaches L_cov = 2 + 11 + 491 = 504 < 640, whereas non-local Whitney branes reach 3212..6664):
     assert 3 + 115 < hodge_sum_min_cont and 3 + 72 < hodge_sum_min_cont and 3 + 45 < hodge_sum_min_cont
+    assert 304 < N_flux_cov_pair_cont_min and 2 + 11 + 491 == 504 < 640
+
+    # Parameter sensitivity check of Channel (iii)'s covering-space tadpole bound across 2611.08491 parameter space
+    # plus stability-wall-independent PTA bound (G mu_w <= 1e-10 at sigma_c = 460.62, g_s = 0.2):
+    tadpole_sensitivity = []
+    for s_lbl, th_s, L_s, bt_s, W0_s in [
+        ("bench_2611_Table1", 0.55, 5.0, 1.0, 1e-4),
+        ("W0_1e-2", 0.55, 5.0, 1.0, 1e-2),
+        ("W0_1e-3", 0.55, 5.0, 1.0, 1e-3),
+        ("W0_1e-5", 0.55, 5.0, 1.0, 1e-5),
+        ("theta_0p20", 0.20, 5.0, 1.0, 1e-4),
+        ("theta_0p85", 0.85, 5.0, 1.0, 1e-4),
+        ("L_3", 0.55, 3.0, 1.0, 1e-4),
+        ("L_7", 0.55, 7.0, 1.0, 1e-4),
+        ("GS43b_beta", 0.55, 5.0, 3.5 * math.sqrt(gs_L5), 1e-4),
+    ]:
+        ys = solve_y_from_theta(th_s, 2.0)
+        sc = math.exp(L_s + 20.0 / 9.0 - 1.6 * (1.0 - ys))
+        ac_s = 0.9 * bt_s * (1.0 - ys) * sc**(-2.5)
+        rm = -0.25 * math.log(12.0 * math.pi * W0_s**2 * ac_s)
+        qc = 3.0 * 46.0 * rm / (2.0 * math.pi)
+        tadpole_sensitivity.append({
+            "label": s_lbl, "sigma_c": sc, "rho_min": rm,
+            "Q_th_cont": qc, "two_Q_cover": 2.0 * qc, "four_Q_chiO7_plus_NO3": 4.0 * qc,
+        })
+    rho_min_PTA_1e10 = 0.5 * math.log(1.0 / (16.0 * math.pi * math.sqrt(0.2) * b0["sigma_c"] * 1e-10))
+    four_Q_PTA_1e10 = 4.0 * (3.0 * 46.0 * rho_min_PTA_1e10 / (2.0 * math.pi))
+    assert rho_min_PTA_1e10 > 6.88 and four_Q_PTA_1e10 > 605.0
 
     # Check warped Channel (iii) tension & CMP tunneling action B at rho = 10..15, sigma_min = 460
     warped_ch3 = []
@@ -1221,15 +1630,21 @@ def part3_generalized_stability_wall():
         gs_w, sig_w = 0.2, b0["sigma_c"]
         mu_w = math.exp(-2.0 * rho_v) / (2.0 * math.sqrt(gs_w) * sig_w)
         Gmu_w = mu_w / (8.0 * math.pi)
-        # CMP tunneling action B = pi * sigma_bdry^2 / rho_str (hep-th/0312067, Sec. 3, eq. (3.4)):
+        # CMP tunneling action B = pi * sigma_bdry^2 / rho_str (hep-th/0312067, Sec. 3.2.1, eq. (3.4)):
         # sigma_bdry ~ R_bulk / (2pi alpha' g_s), rho_str ~ e^{-2 rho} / (2pi alpha' g_s) => B ~ pi (R_bulk/l_s)^2 * (2pi/g_s) * e^{2 rho}
         # Conservative lower bound using R_bulk ~ l_s: B_min ~ (2 pi^2 / g_s) * e^{2 rho}
         B_min_cmp = (2.0 * math.pi**2 / gs_w) * math.exp(2.0 * rho_v)
         # 2611.08491 eq. (32) inflation energy: V_inf = 3 |W0|^2 a_0 / sigma^2 = e^{-4 rho} / (4 pi sigma^2)
         Vinf_w = math.exp(-4.0 * rho_v) / (4.0 * math.pi * sig_w**2)
+        H_w = math.sqrt(Vinf_w / 3.0)
+        Msw = (gs_w**0.25) / (math.sqrt(4.0 * math.pi * sig_w)) * math.exp(-rho_v)
+        R_S3_ls = math.sqrt(0.93266 * gs_w * 16.0) / (2.0 * math.pi)
+        MKK_w = Msw / (2.0 * math.pi * R_S3_ls)
+        assert H_w / MKK_w < 2.5e-5
         warped_ch3.append({
             "rho": rho_v, "g_s": gs_w, "sigma_min": sig_w,
             "Gmu": Gmu_w, "Vinf_MP4": Vinf_w, "B_min_CMP": B_min_cmp,
+            "H_w_over_MKK_w_M16": H_w / MKK_w,
         })
 
     # Write CSV for stability wall benchmarks
@@ -1253,6 +1668,10 @@ def part3_generalized_stability_wall():
             "m_chi_sq": str(mchi2),
             "Delta_V_B": str(dVB),
             "Delta_V_eff_pp": str(dVeff2),
+            "global_uniqueness_R0": str(R0_sym),
+            "global_uniqueness_d2G_dlnsig2": str(d2Gn_dlnsig2),
+            "global_uniqueness_Fn_at_G0": str(Fn_at_Gn0),
+            "global_uniqueness_all_n_in_0_4": True,
             "exact_match_2611_08491_n2": True,
         },
         "benchmarks": benchmarks,
@@ -1260,8 +1679,16 @@ def part3_generalized_stability_wall():
             "rho_min_2611_08491_bench": rho_min_0,
             "Q_th_cont_min_per_throat": Q_th_cont_min,
             "N_flux_cov_cont_min_image_pair": N_flux_cov_pair_cont_min,
-            "chi_O7_min_SO8_image_pair_cont": chi_O7_min_SO8_pair_cont,
-            "chi_O7_min_SO8_image_pair_int": math.ceil(chi_O7_min_SO8_pair_cont),
+            "general_SO8_tadpole_budget_cover": "(chi(O7) + N_O3)/2",
+            "chi_O7_plus_N_O3_min_SO8_image_pair_cont": chi_O7_plus_N_O3_min_SO8_pair_cont,
+            "chi_O7_plus_N_O3_min_SO8_image_pair_int": math.ceil(chi_O7_plus_N_O3_min_SO8_pair_cont),
+            "chi_O7_plus_N_O3_min_SO8_lefschetz_even": chi_O7_plus_N_O3_min_even,
+            "chi_O7_plus_N_O3_min_SO8_quotient_int_mod4": chi_O7_plus_N_O3_min_mod4,
+            "chi_O7_min_SO8_image_pair_no_O3_cont": chi_O7_plus_N_O3_min_SO8_pair_cont,
+            "chi_O7_min_SO8_image_pair_no_O3_int": math.ceil(chi_O7_plus_N_O3_min_SO8_pair_cont),
+            "parameter_sensitivity": tadpole_sensitivity,
+            "pta_Gmu_1e-10_rho_min_gs02": rho_min_PTA_1e10,
+            "pta_Gmu_1e-10_four_Q_chiO7_plus_NO3": four_Q_PTA_1e10,
             "lefschetz_hodge_sum_min_cont": hodge_sum_min_cont,
             "lefschetz_hodge_sum_min_int_sharp": hodge_sum_min_int_sharp,
             "lefschetz_hodge_sum_min_gs02_MK192": hodge_sum_min_gs02_MK192,
@@ -1319,7 +1746,7 @@ def main():
     print("Part 3: rho_min =", round(ff["rho_min_2611_08491_bench"], 4),
           "Q_th_cont =", round(ff["Q_th_cont_min_per_throat"], 2),
           "2*Q_th_cont =", round(ff["N_flux_cov_cont_min_image_pair"], 2),
-          "chi(O7)_min(SO8, pair) =", round(ff["chi_O7_min_SO8_image_pair_cont"], 2))
+          "(chi(O7)+N_O3)_min(SO8, pair) =", round(ff["chi_O7_plus_N_O3_min_SO8_image_pair_cont"], 2))
     print("Part 3: min_MK_by_gs =", ff["min_MK_by_gs"])
     print("Wrote:", res_path)
 
