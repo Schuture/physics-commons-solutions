@@ -307,7 +307,10 @@ def main():
         bdm_bal[tag] = {"r": r, "top": f_top, "bot": f_bot, "rad_cfl": f_rc, "rad_had": f_rh, "balance": f_top - f_bot + f_rc + f_rh}
 
     # Copy small 3D z-profiles
-    for fn in ("dbg_str_profile.csv", "dbg_bcn_profile.csv", "pin3_r0_profile.csv", "pin3_r3_profile.csv", "rel_boojum_29_profile.csv"):
+    for fn in ("dbg_str_profile.csv", "dbg_bcn_profile.csv", "pin3_r0_profile.csv",
+               "pin3_r3_profile.csv", "rel_boojum_29_profile.csv",
+               "su3_str_21_profile.csv", "su3_rel_21_profile.csv",
+               "su3_str_25_profile.csv", "su3_rel_25_profile.csv"):
         src = os.path.join(TMP, fn)
         if os.path.exists(src):
             with open(src) as fs, open(os.path.join(DATA, fn), "w") as fd:

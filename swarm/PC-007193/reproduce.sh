@@ -76,9 +76,14 @@ if [[ "${FULL:-0}" == "1" ]]; then
   for m in "23 23 19 0.9" "29 29 25 0.7" "37 37 31 0.55" "45 45 39 0.45"; do
     set -- $m
     "$WORK/gl_3d" --ic ref      --Nx $1 --Ny $2 --Nz $3 --a $4 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
-    "$WORK/gl_3d" --ic straight --Nx $1 --Ny $2 --Nz $3 --a $4 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
+    if [[ "$1" == "29" ]]; then
+      "$WORK/gl_3d" --ic straight --Nx $1 --Ny $2 --Nz $3 --a $4 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 --out "$WORK/dbg_str" >> "$WORK/gl3d_suites.jsonl"
+    else
+      "$WORK/gl_3d" --ic straight --Nx $1 --Ny $2 --Nz $3 --a $4 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
+    fi
     "$WORK/gl_3d" --ic boojum   --Nx $1 --Ny $2 --Nz $3 --a $4 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 3 --pin_r 0.0 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
   done
+  "$WORK/gl_3d" --ic straight --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 --out "$WORK/dbg_bcn" >> "$WORK/gl3d_suites.jsonl"
   for nxy in 23 29 35 41; do
     "$WORK/gl_3d" --ic ref      --Nx $nxy --Ny $nxy --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
     "$WORK/gl_3d" --ic straight --Nx $nxy --Ny $nxy --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_suites.jsonl"
@@ -115,14 +120,23 @@ if [[ "${FULL:-0}" == "1" ]]; then
   for pr in 0.0 1.5 3.0 4.5; do
     "$WORK/gl_3d" --ic boojum --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 3 --pin_r $pr --Rv 3.0 --max_iter 4000 --gtol 1e-4 >> "$WORK/gl3d_bc1.jsonl"
   done
-  "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 800 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 3 --pin_r 0.0 --Rv 3.0 --max_iter 1500 --gtol 1e-4 --out "$WORK/pin3_r0" >> "$WORK/gl3d_suites.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 0.35 --gs 1.5 --bc_had 2 --pin_waist 3 --pin_r 3.0 --Rv 3.0 --max_iter 1500 --gtol 1e-4 --out "$WORK/pin3_r3" >> "$WORK/gl3d_suites.jsonl"
+  "$WORK/gl_3d" --ic straight --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 4000 --gtol 1e-5 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum   --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 4000 --gtol 1e-5 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic straight  --Nx 21 --Ny 21 --Nz 17 --a 0.8 --w 1.0 --gs 1.5 --bc_had 2 --compact 1 --pin_waist 0 --Rv 2.5 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum    --Nx 21 --Ny 21 --Nz 17 --a 0.8 --w 1.0 --gs 1.5 --bc_had 2 --compact 1 --pin_waist 0 --Rv 2.5 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic single_c1 --Nx 29 --Ny 29 --Nz 25 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 1500 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic straight  --Nx 29 --Ny 29 --Nz 13 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d" --ic boojum    --Nx 29 --Ny 29 --Nz 13 --a 0.7 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --L_bend 3.0 --max_iter 2000 --gtol 1e-4 >> "$WORK/gl3d_released.jsonl"
+  "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 800 --out "$WORK/su3_str_21" >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 1 --Rv 2.5 --noise 0.05 --max_iter 800 >> "$WORK/su3_check.jsonl"
-  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 800 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 800 --out "$WORK/su3_rel_21" >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.0  --max_iter 800 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 0.6 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 0.6 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
-  "$WORK/gl_3d_su3" --ic straight --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
-  "$WORK/gl_3d_su3" --ic boojum   --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic straight --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 --out "$WORK/su3_str_25" >> "$WORK/su3_check.jsonl"
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 25 --Ny 25 --Nz 21 --a 0.7 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 --out "$WORK/su3_rel_25" >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.15 --max_iter 1000 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --L_bend 2.0 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 1 --kappa_H 0.01 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 1000 >> "$WORK/su3_check.jsonl"
@@ -146,5 +160,6 @@ else
   "$WORK/gl_3d" --ic straight --Nx 23 --Ny 23 --Nz 19 --a 0.9 --w 1.0 --gs 1.5 --bc_had 2 --Rv 3.0 --max_iter 1500 --gtol 1e-4
   "$WORK/gl_3d" --ic boojum   --Nx 23 --Ny 23 --Nz 19 --a 0.9 --w 1.0 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 3.0 --max_iter 1500 --gtol 1e-4
   "$WORK/gl_3d_su3" --ic straight --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.0 --max_iter 400
+  "$WORK/gl_3d_su3" --ic boojum   --Nx 21 --Ny 21 --Nz 17 --a 0.8 --gs 1.5 --bc_had 2 --pin_waist 0 --Rv 2.5 --noise 0.05 --max_iter 500
 fi
 echo "DONE."

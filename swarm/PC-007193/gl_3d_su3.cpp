@@ -9,6 +9,7 @@
 #include <vector>
 #include <string>
 #include <iostream>
+#include <fstream>
 #include <iomanip>
 #include <algorithm>
 #include <random>
@@ -156,7 +157,7 @@ int main(int argc, char** argv) {
     int Nx=25, Ny=25, Nz=21, max_iter=400, bc_had=2, pin_waist=0, grad_check=0;
     double a=0.8, w=1.0, gs=1.5, KPhi=1.0, K0=1.0, lam1=0.5, lam2=0.5, lam0=0.5, eps=0.5;
     double mPhi2_H=1.0, mPhi2_Q=-1.0, m02_Q=0.5, kappa_H=1.0, Rv=2.8, L_bend=4.5, noise=0.0;
-    std::string ic = "straight";
+    std::string ic = "straight", out_prefix = "";
     for (int k=1; k<argc; ++k) {
         std::string s = argv[k];
         if (s=="--Nx") Nx=std::stoi(argv[++k]);
@@ -175,6 +176,7 @@ int main(int argc, char** argv) {
         else if (s=="--noise") noise=std::stod(argv[++k]);
         else if (s=="--max_iter") max_iter=std::stoi(argv[++k]);
         else if (s=="--ic") ic=argv[++k];
+        else if (s=="--out") out_prefix=argv[++k];
     }
     double vPq, v0q;
     solve_bulk_min(mPhi2_Q, m02_Q, lam1, lam2, lam0, eps, vPq, v0q);
@@ -536,6 +538,61 @@ int main(int argc, char** argv) {
         E=En; Eg=Egn; Ek=Ekn; Ep=Epn; offP=oPn; offU=oUn;
     }
 
+    // Gauge-invariant vortex-position tracking:
+    //  (a) Covariant plaquette phase winding of flavor column c: Phi_{:,c}(x)^dag U_mu(x) Phi_{:,c}(x+mu)
+    //  (b) Gauge-singlet dibaryon phi_0 plaquette phase winding (mean radius of the 3 vortices)
+    auto wrap_ang = [](double th) {
+        while (th > PI) th -= 2*PI;
+        while (th < -PI) th += 2*PI;
+        return th;
+    };
+    auto col_link_phase = [&](int s, int sn, int mu, int col) {
+        cd v_next[3] = {Phi[sn](0,col), Phi[sn](1,col), Phi[sn](2,col)};
+        cd uv[3] = {{0,0},{0,0},{0,0}};
+        for (int r=0;r<3;++r) for (int k=0;k<3;++k) uv[r] += U[mu][s](r,k) * v_next[k];
+        cd dot{0,0};
+        for (int r=0;r<3;++r) dot += std::conj(Phi[s](r,col)) * uv[r];
+        return std::arg(dot);
+    };
+    auto measure_col_r = [&](int iz, int col) {
+        double wsum = 0.0, sx = 0.0, sy = 0.0;
+        for (int iy=1; iy<Ny-2; ++iy) for (int ix=1; ix<Nx-2; ++ix) {
+            int s00=idx(ix,iy,iz), s10=idx(ix+1,iy,iz), s11=idx(ix+1,iy+1,iz), s01=idx(ix,iy+1,iz);
+            double w = wrap_ang(col_link_phase(s00, s10, 0, col))
+                     + wrap_ang(col_link_phase(s10, s11, 1, col))
+                     - wrap_ang(col_link_phase(s01, s11, 0, col))
+                     - wrap_ang(col_link_phase(s00, s01, 1, col));
+            if (w > 1.3*PI) {
+                double px = 0.5*(X(ix)+X(ix+1)), py = 0.5*(Y(iy)+Y(iy+1));
+                wsum += 1.0; sx += px; sy += py;
+            }
+        }
+        return (wsum > 0.5) ? std::hypot(sx/wsum, sy/wsum) : -1.0;
+    };
+    auto measure_phi0_r = [&](int iz) {
+        double wsum = 0.0, sr = 0.0;
+        for (int iy=1; iy<Ny-2; ++iy) for (int ix=1; ix<Nx-2; ++ix) {
+            double p00=std::arg(phi0[idx(ix,iy,iz)]), p10=std::arg(phi0[idx(ix+1,iy,iz)]);
+            double p11=std::arg(phi0[idx(ix+1,iy+1,iz)]), p01=std::arg(phi0[idx(ix,iy+1,iz)]);
+            double w = wrap_ang(p10-p00) + wrap_ang(p11-p10) + wrap_ang(p01-p11) + wrap_ang(p00-p01);
+            if (w > 1.5*PI) {
+                double px = 0.5*(X(ix)+X(ix+1)), py = 0.5*(Y(iy)+Y(iy+1));
+                wsum += 1.0; sr += std::hypot(px, py);
+            }
+        }
+        return (wsum > 0.5) ? (sr / wsum) : -1.0;
+    };
+    int iz_mid = Nz/2;
+    int iz_z1 = std::min(Nz-2, iz_mid + (int)std::round(1.5/a));
+    int iz_zt = std::min(Nz-2, Nz - 3);
+    int iz_zb = std::max(1, 2);
+    double r1_mid = measure_col_r(iz_mid, 0);
+    double r1_z15 = measure_col_r(iz_z1, 0);
+    double r1_ztop = measure_col_r(iz_zt, 0);
+    double r0_mid = measure_phi0_r(iz_mid);
+    double r0_zbot = measure_phi0_r(iz_zb);
+    double r0_ztop = measure_phi0_r(iz_zt);
+
     std::cout << std::setprecision(10) << "{"
               << "\"ic\":\"" << ic << "\",\"Nx\":" << Nx << ",\"Ny\":" << Ny << ",\"Nz\":" << Nz
               << ",\"a\":" << a << ",\"gs\":" << gs << ",\"bc_had\":" << bc_had
@@ -543,6 +600,20 @@ int main(int argc, char** argv) {
               << ",\"E0\":" << E0 << ",\"E\":" << E << ",\"Eg\":" << Eg << ",\"Ek\":" << Ek << ",\"Ep\":" << Ep
               << ",\"offdiag_Phi0\":" << offP0 << ",\"offdiag_Phi\":" << offP
               << ",\"offdiag_U0\":" << offU0 << ",\"offdiag_U\":" << offU
+              << ",\"r1_mid\":" << r1_mid << ",\"r1_z15\":" << r1_z15 << ",\"r1_ztop\":" << r1_ztop
+              << ",\"r0_mid\":" << r0_mid << ",\"r0_zbot\":" << r0_zbot << ",\"r0_ztop\":" << r0_ztop
               << ",\"gnorm\":" << gnorm << ",\"iters\":" << it << "}\n";
+
+    if (!out_prefix.empty()) {
+        std::ofstream os(out_prefix + "_profile.csv");
+        os << std::setprecision(8) << "z,r1,r2,r3,r_phi0,phi0_00,Phi1_norm_00\n";
+        for (int iz=0; iz<Nz; ++iz) {
+            int s0 = idx(Nx/2, Ny/2, iz);
+            double n1 = std::sqrt(std::norm(Phi[s0](0,0)) + std::norm(Phi[s0](1,0)) + std::norm(Phi[s0](2,0)));
+            os << Z(iz) << "," << measure_col_r(iz, 0) << "," << measure_col_r(iz, 1) << ","
+               << measure_col_r(iz, 2) << "," << measure_phi0_r(iz) << ","
+               << std::abs(phi0[s0]) << "," << n1 << "\n";
+        }
+    }
     return 0;
 }

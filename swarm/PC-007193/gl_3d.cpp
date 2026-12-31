@@ -685,6 +685,29 @@ int main(int argc, char** argv) {
         if (wsum > 0.5) { cx = sx/wsum; cy = sy/wsum; r_avg = std::hypot(cx, cy); }
         else { cx=0; cy=0; r_avg=-1.0; }
     };
+    auto measure_phi0_mean_r = [&](int iz) {
+        auto wrap = [](double th) {
+            while (th > PI) th -= 2*PI;
+            while (th < -PI) th += 2*PI;
+            return th;
+        };
+        auto phase = [&](int ix, int iy) {
+            int s = S(ix, iy, iz);
+            return std::atan2(x[7*NS+s], x[6*NS+s]);
+        };
+        double wsum = 0.0, sr = 0.0;
+        for (int iy = 1; iy < Ny-2; ++iy) {
+            for (int ix = 1; ix < Nx-2; ++ix) {
+                double p00 = phase(ix,iy), p10 = phase(ix+1,iy), p11 = phase(ix+1,iy+1), p01 = phase(ix,iy+1);
+                double w = wrap(p10-p00) + wrap(p11-p10) + wrap(p01-p11) + wrap(p00-p01);
+                if (w > 1.5*PI) {
+                    double px = 0.5*(X(ix)+X(ix+1)), py = 0.5*(Y(iy)+Y(iy+1));
+                    wsum += 1.0; sr += std::hypot(px, py);
+                }
+            }
+        }
+        return (wsum > 0.5) ? (sr / wsum) : -1.0;
+    };
 
     // Total B_z^8 energy in z < 0 vs z in [0, 3] vs z > 3, plus flux B_z^8 on plane z = +Lz/2
     double Eg_had = 0.0, Eg_iface = 0.0, Eg_cfl = 0.0;
@@ -750,12 +773,13 @@ int main(int argc, char** argv) {
 
     if (!p.out_prefix.empty()) {
         std::ofstream os(p.out_prefix + "_profile.csv");
-        os << std::setprecision(8) << "z,r1,r2,r3,phi0_00,Phi1_00,Eg_z,Bz8_abs_z,Br8_abs_z\n";
+        os << std::setprecision(8) << "z,r1,r2,r3,r_phi0,phi0_00,Phi1_00,Eg_z,Bz8_abs_z,Br8_abs_z\n";
         for (int iz = 0; iz < Nz-1; ++iz) {
             double c1x,c1y,r1,c2x,c2y,r2,c3x,c3y,r3;
             measure_pos(iz, 0, v1z[iz], c1x, c1y, r1);
             measure_pos(iz, 1, v2z[iz], c2x, c2y, r2);
             measure_pos(iz, 2, v3z[iz], c3x, c3y, r3);
+            double r0m = measure_phi0_mean_r(iz);
             int s0 = S(Nx/2, Ny/2, iz);
             double p0a = std::hypot(x[6*NS+s0], x[7*NS+s0]);
             double p1a = std::hypot(x[0*NS+s0], x[1*NS+s0]);
@@ -772,7 +796,7 @@ int main(int argc, char** argv) {
                 bz8 += std::abs(Fz8) / p.gs;
                 br8 += std::hypot(Fx8, Fy8) / p.gs;
             }
-            os << Z(iz) << "," << r1 << "," << r2 << "," << r3 << "," << p0a << "," << p1a << ","
+            os << Z(iz) << "," << r1 << "," << r2 << "," << r3 << "," << r0m << "," << p0a << "," << p1a << ","
                << Egz << "," << bz8 << "," << br8 << "\n";
         }
         // Also dump slice y = 0 (x-z plane) and z = +0.5*a (interface plane)
