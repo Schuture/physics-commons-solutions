@@ -327,6 +327,26 @@ def J_kww_general(omega, Gamma_star, beta):
     return val / omega
 
 
+def J_kww_general_vec(omega_arr, G_arr, beta, N_t=96):
+    """
+    Vectorized machine-precision (~1e-13) Cauchy-rotated integral for arbitrary beta in (0, 1]
+    via y = t^4 on [0, 3.2] (smooths y^beta at y=0 and exp(-3.2^4) ~ 3e-46).
+    """
+    if abs(beta - 1.0) < 1e-12:
+        return G_arr / (G_arr**2 + omega_arr**2)
+    x, w = np.polynomial.legendre.leggauss(N_t)
+    t = 1.6 * (x + 1.0)
+    wt = 1.6 * w
+    y = t**4
+    jac_exp = 4.0 * (t**3) * np.exp(-y) * wt
+    cb = np.cos(0.5 * np.pi * beta)
+    sb = np.sin(0.5 * np.pi * beta)
+    r = (G_arr / omega_arr)[..., None]
+    ryb = (r * y)**beta
+    vals = np.exp(-ryb * cb) * np.sin(ryb * sb)
+    return np.sum(vals * jac_exp, axis=-1) / omega_arr
+
+
 def mc_verify_kww_ensemble(Gamma_star=0.05, N_traps=20000, dt=0.1, n_seg=4096, n_blocks=16, seed=42):
     """
     Independent continuous-time Markov (exact discrete transition kernel) Monte Carlo
@@ -362,11 +382,21 @@ def mc_verify_kww_ensemble(Gamma_star=0.05, N_traps=20000, dt=0.1, n_seg=4096, n
             st ^= (rng.random(i1 - i0) < p_sub).astype(np.int8)
 
     freqs, Pxx = welch(N_ts - np.mean(N_ts), fs=1.0 / dt, nperseg=n_seg, noverlap=n_seg // 2, window="hann")
+    # Exact discrete-time one-sided Markov-chain PSD integrated over Levy-Smirnov via 128-pt GL
+    x_d, w_d = np.polynomial.legendre.leggauss(128)
+    t_d = 5.0 * (x_d + 1.0)
+    wt_d = 5.0 * w_d
+    G_d = Gamma_star / (4.0 * t_d * t_d)
+    pdf_w_d = (2.0 / np.sqrt(np.pi)) * np.exp(-t_d * t_d) * wt_d
+    eG_d = np.exp(-G_d * dt)
+    num_d = 0.5 * dt * (1.0 - eG_d * eG_d)
+
     f_eval = np.array([0.005, 0.01, 0.02, 0.05, 0.1, 0.2])
     psd_comp = []
     for fe in f_eval:
         mask = (freqs >= fe * 0.75) & (freqs <= fe * 1.25)
-        f_band = float(np.mean(freqs[mask]))
+        fb = freqs[mask]
+        f_band = float(np.mean(fb))
         p_mc = float(np.mean(Pxx[mask]))
         p_an = float(4.0 * 0.25 * N_traps * J_kww_half_exact(2.0 * np.pi * f_band, Gamma_star))
         fs = 1.0 / dt
@@ -376,13 +406,21 @@ def mc_verify_kww_ensemble(Gamma_star=0.05, N_traps=20000, dt=0.1, n_seg=4096, n
                 J_kww_half_exact(2.0 * np.pi * (m * fs + f_band), Gamma_star)
             )) for m in range(1, 6)
         )
+        # Exact bin-averaged discrete-time Markov PSD (eliminates convex f^-1.5 Jensen bias & all aliases)
+        cos_fb = np.cos(2.0 * np.pi * fb[:, None] * dt)
+        p_disc_binavg = float(N_traps * np.mean(np.sum(
+            pdf_w_d[None, :] * num_d[None, :] / (1.0 - 2.0 * eG_d[None, :] * cos_fb + (eG_d * eG_d)[None, :]),
+            axis=1,
+        )))
         psd_comp.append({
             "f_Hz": f_band,
             "S_mc": p_mc,
             "S_analytic": p_an,
             "S_analytic_aliased": p_an_alias,
+            "S_disc_binavg": p_disc_binavg,
             "ratio_mc_over_an": p_mc / p_an,
             "ratio_mc_over_aliased": p_mc / p_an_alias,
+            "ratio_mc_over_disc_binavg": p_mc / p_disc_binavg,
             "n_bins_avg": int(np.sum(mask)),
         })
     return {
@@ -530,6 +568,24 @@ def finite_correlation_length_effect(xi_vals=(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.
     xi_yu_k1 = float(brentq(lambda x: corr_fft_fn(F00_dual_k1, F01_dual_k1, x) - 0.77, 0.0, 2.0))
     xi_yu_inf = float(brentq(lambda x: corr_fft_fn(F00_dual_inf, F01_dual_inf, x) - 0.77, 0.0, 2.0))
 
+    # Compare Gaussian covariance against physical 2D diffusion/Debye (1 + k^2 L_D^2)^-2 and exponential exp(-r/ell) kernels
+    def _corr_kern_fn(F0, F1, kern_fn, xi_v):
+        kn = kern_fn(xi_v)
+        cv = float(np.real(np.sum(F0 * np.conj(F1) * kn)))
+        return cv / np.sqrt(float(np.sum(np.abs(F0)**2 * kn)) * float(np.sum(np.abs(F1)**2 * kn)))
+
+    alt_kernel_bounds = {}
+    for kname, kfn in [
+        ("exponential_2d", lambda x: (1.0 + 2.0 * K2 * (x**2))**(-1.5)),
+        ("diffusion_debye_2d", lambda x: (1.0 + 2.0 * K2 * (x**2))**(-2.0)),
+    ]:
+        xb0 = float(brentq(lambda x: _corr_kern_fn(F00_b0, F01_b0, kfn, x) - 0.77, 1e-4, 5.0))
+        xinf = float(brentq(lambda x: _corr_kern_fn(F00_dual_inf, F01_dual_inf, kfn, x) - 0.77, 1e-4, 5.0))
+        alt_kernel_bounds[kname] = {
+            "xi_max_inf_to_b0": [xinf, xb0],
+            "L_max_Si5_um": [xinf * 482.0, xb0 * 482.0],
+        }
+
     # Grid convergence check on FFT correlation-length bounds (N_fft = 128, 256, 512)
     fft_conv = []
     for Nf_c in (128, 256, 512):
@@ -563,13 +619,14 @@ def finite_correlation_length_effect(xi_vals=(0.0, 0.05, 0.1, 0.15, 0.2, 0.3, 0.
         "ell_c_max_Si5_um_k1": xi_yu_k1 * 482.0,
         "xi_max_dual_inf": xi_yu_inf,
         "ell_c_max_Si5_um_inf": xi_yu_inf * 482.0,
+        "alt_physical_2d_kernels": alt_kernel_bounds,
         "fft_grid_convergence": fft_conv,
     }
     return rows, bounds
 
 
 # =============================================================================
-# PART 4: MDEV QUADRATURE & ROOM-TEMPERATURE 297 K / CRYOGENIC UNIFICATION
+# PART 4: MDEV QUADRATURE & ROOM-TEMPERATURE 297 K JOINT CONSISTENCY AUDIT
 # =============================================================================
 
 def build_mdev_quad(N_sub=48):
@@ -648,6 +705,40 @@ def run_all():
             "sw_tpa_depth_eff_nm": s_tmp["sw_tpa_depth_eff_nm"],
         })
 
+    # Exact oblique-incidence / Gaussian beam-divergence check (Si6: lam=1542 nm, w0=294 um)
+    th_air_si6 = 1542e-9 / (np.pi * 294e-6)
+    th_gaas_si6 = np.arcsin(np.sin(th_air_si6) / n_A[0])
+    ep_p = np.array([np.cos(th_gaas_si6), 0.0, -np.sin(th_gaas_si6)])
+    ep_m = np.array([np.cos(th_gaas_si6), 0.0, +np.sin(th_gaas_si6)])
+    es_v = np.array([0.0, 1.0, 0.0])
+    Pp_ob, Pm_ob = np.column_stack([ep_p, es_v]), np.column_stack([ep_m, es_v])
+    B_Ex_ob = np.array([[1.0 / n_A[0]**2, 0.0, 0.0], [0.0, 1.0 / n_A[0]**2, r41_GaAs * 1e5], [0.0, r41_GaAs * 1e5, 1.0 / n_A[0]**2]])
+    B_Ez_ob = np.array([[1.0 / n_A[0]**2, r41_GaAs * 1e5, 0.0], [r41_GaAs * 1e5, 1.0 / n_A[0]**2, 0.0], [0.0, 0.0, 1.0 / n_A[0]**2]])
+    e_Ex_1 = np.linalg.eigvalsh(Pp_ob.T @ B_Ex_ob @ Pp_ob)
+    e_Ez_1 = np.linalg.eigvalsh(Pp_ob.T @ B_Ez_ob @ Pp_ob)
+    e_Ex_sym = np.linalg.eigvalsh(0.5 * (Pp_ob.T @ B_Ex_ob @ Pp_ob + Pm_ob.T @ B_Ex_ob @ Pm_ob))
+    dn_Ez_ob = abs(e_Ez_1[1]**(-0.5) - e_Ez_1[0]**(-0.5))
+    oblique_beam_div_check = {
+        "theta_air_mrad": float(th_air_si6 * 1e3),
+        "theta_GaAs_mrad": float(th_gaas_si6 * 1e3),
+        "single_ray_biref_Ex_over_Ez": float(abs(e_Ex_1[1]**(-0.5) - e_Ex_1[0]**(-0.5)) / dn_Ez_ob),
+        "symmetric_Gaussian_avg_Ex_over_Ez": float(abs(e_Ex_sym[1]**(-0.5) - e_Ex_sym[0]**(-0.5)) / dn_Ez_ob),
+    }
+
+    # Exact 3-medium analytic Robin-BC Poisson Green's function verification of solve_multilayer_ez_fourier
+    d_3m, eps_3m = np.full(10, 200e-9), np.full(10, 11.2)
+    z_3m = np.concatenate([[0.0], np.cumsum(d_3m)])
+    L_3m, k_3m = float(z_3m[-1]), 1.0 / 10e-6
+    ez_num_3m = solve_multilayer_ez_fourier(k_3m, d_3m, eps_3m, 1.0, 11.7, z_3m[1], z_3m[6])
+    def _phi3m(zv, z0):
+        uL = lambda z: np.cosh(k_3m * z) + (1.0 / 11.2) * np.sinh(k_3m * z)
+        uR = lambda z: np.cosh(k_3m * (L_3m - z)) + (11.7 / 11.2) * np.sinh(k_3m * (L_3m - z))
+        den = 11.2 * k_3m * ((1.0 + 11.7 / 11.2**2) * np.sinh(k_3m * L_3m) + ((1.0 + 11.7) / 11.2) * np.cosh(k_3m * L_3m))
+        return uL(np.minimum(zv, z0)) * uR(np.maximum(zv, z0)) / den
+    phi_3m = _phi3m(z_3m, z_3m[1]) - _phi3m(z_3m, z_3m[6])
+    ez_an_3m = -(phi_3m[1:] - phi_3m[:-1]) / d_3m
+    poisson_3med_analytic_rel_err = float(np.max(np.abs(ez_num_3m - ez_an_3m)) / np.max(np.abs(ez_an_3m)))
+
     # Exact 3D multilayer electrostatic Green's function verification of Gauss-law point-dipole coupling
     def check_stack_electrostatics(n_lay, d_lay, n_sub_opt, lam_v, r41_lay, eps_lay, eps_sub_dc, w0_ref):
         r0_e, _, _ = transfer_matrix_2x2(1.0, n_lay, d_lay, n_sub_opt, lam_v)
@@ -674,11 +765,45 @@ def run_all():
         "stack_C_on_SiO2_w1_496um": check_stack_electrostatics(n_C, d_C, 1.45, 1542e-9, r41_C, eps_dc_C_rt, 3.9, 496e-6),
     }
 
+    # Independent Airy/Rouard reflection recursion, static birefringence & cryogenic dn/dT robustness checks
+    def _rouard_r(n_inc_v, n_lay_v, d_lay_v, n_sub_v, lam_v):
+        k0_v = 2.0 * np.pi / lam_v
+        r_ef = (n_lay_v[-1] - n_sub_v) / (n_lay_v[-1] + n_sub_v)
+        for ki in range(len(n_lay_v) - 1, -1, -1):
+            n_pr = n_inc_v if ki == 0 else n_lay_v[ki - 1]
+            r_if = (n_pr - n_lay_v[ki]) / (n_pr + n_lay_v[ki])
+            ph = np.exp(2j * k0_v * n_lay_v[ki] * d_lay_v[ki])
+            r_ef = (r_if + r_ef * ph) / (1.0 + r_if * r_ef * ph)
+        return r_ef
+
+    r0_A_abeles, _, _ = transfer_matrix_2x2(1.0, n_A, d_A, 3.48, 1542e-9)
+    r0_A_rouard = _rouard_r(1.0, n_A, d_A, 3.48, 1542e-9)
+    st_A_slow = analyze_bragg_stack("slow_dn1e-3", 1.0, n_A + 5e-4, d_A, 3.48, 1542e-9, r41_A, eps_dc_A_cryo, Nz=101)
+    st_A_fast = analyze_bragg_stack("fast_dn1e-3", 1.0, n_A - 5e-4, d_A, 3.48, 1542e-9, r41_A, eps_dc_A_cryo, Nz=101)
+    st_A_4K_deb = analyze_bragg_stack("4K_Debye", 1.0, np.array([3.3283] + [2.9005, 3.3283] * 45), d_A, 3.48, 1542e-9, r41_A, eps_dc_A_cryo, Nz=101)
+    st_A_4K_lin = analyze_bragg_stack("4K_lin_ub", 1.0, np.array([3.3173] + [2.8945, 3.3173] * 45), d_A, 3.48, 1542e-9, r41_A, eps_dc_A_cryo, Nz=101)
+    bragg_robustness_checks = {
+        "rouard_vs_abeles_r0_abs_diff": float(abs(r0_A_rouard - r0_A_abeles)),
+        "static_biref_dn1e3_common_mode_leakage": float(
+            abs(st_A_slow["C_EO_phi_rad_per_Vm"] - st_A_fast["C_EO_phi_rad_per_Vm"]) /
+            (st_A_slow["C_EO_phi_rad_per_Vm"] + st_A_fast["C_EO_phi_rad_per_Vm"])
+        ),
+        "cryo_dn_dT_4K_Debye_dd_dsigma_rel_shift": float(
+            st_A_4K_deb["dd_dsigma_uniform_m3_per_C"] / stack_A["dd_dsigma_uniform_m3_per_C"] - 1.0
+        ),
+        "cryo_dn_dT_4K_linear_ub_dd_dsigma_rel_shift": float(
+            st_A_4K_lin["dd_dsigma_uniform_m3_per_C"] / stack_A["dd_dsigma_uniform_m3_per_C"] - 1.0
+        ),
+    }
+
     out["part1_bragg_eo"] = {
         "stack_A_Si5_Si6": stack_A,
         "stack_B_Tanioka": stack_B,
         "stack_C_Ma2026": stack_C,
         "secondary_piezo_frac_unclamped": float(piezo_corr_frac),
+        "oblique_beam_div_check": oblique_beam_div_check,
+        "poisson_3med_analytic_rel_err": poisson_3med_analytic_rel_err,
+        "bragg_robustness_checks": bragg_robustness_checks,
         "convergence_Nz": conv_Nz,
         "multilayer_electrostatic_green_check": multilayer_elec_check,
     }
@@ -774,11 +899,31 @@ def run_all():
         errs = [abs(float(np.mean(np.exp(-Gc * tc))) - float(np.exp(-np.sqrt(0.05 * tc)))) for tc in t_chk]
         mc_conv.append({"N_traps": Nt, "max_abs_err_ensemble_mean": float(max(errs))})
 
+    # Verify exact single-species SRH occupancy-variance bound:
+    # For R_fill = f_d*G_d + f_c*c*I, R_empty = (1-f_d)*G_d + (1-f_c)*c*I (Gamma = G_d + c*I),
+    # delta_v = d(ln v_t)/d(ln I) <= G_d / (G_d + c*I) = 1 - gamma(I) for all f_d, f_c in [0,1].
+    rng_b = np.random.default_rng(7)
+    fd_b = rng_b.uniform(0.0, 1.0, 10000)
+    fc_b = rng_b.uniform(0.0, 1.0, 10000)
+    x_b = 10.0**rng_b.uniform(-3.0, 3.0, 10000)
+    dv_b = (fc_b * x_b) / (fd_b + fc_b * x_b) + ((1.0 - fc_b) * x_b) / ((1.0 - fd_b) + (1.0 - fc_b) * x_b) - 2.0 * x_b / (1.0 + x_b)
+    ub_b = 1.0 / (1.0 + x_b)
+    # Check asymptotic equality at f_d=0, f_c=1e-8
+    x_eq = np.array([0.01, 0.1, 1.0, 10.0, 100.0])
+    fc_eq = 1e-8
+    dv_eq = 1.0 + ((1.0 - fc_eq) * x_eq) / (1.0 + (1.0 - fc_eq) * x_eq) - 2.0 * x_eq / (1.0 + x_eq)
+    srh_delta_v_bound_check = {
+        "n_random_samples": 10000,
+        "max_excess_delta_v_minus_1_minus_gamma": float(np.max(dv_b - ub_b)),
+        "max_err_at_extremal_fd0_fc1e_8": float(np.max(np.abs(dv_eq - 1.0 / (1.0 + x_eq)))),
+    }
+
     out["part2_kww_master_eq"] = {
         "convergence_quad": conv_kww,
         "scaling_law_table": scaling_table,
         "generalized_kww_checks": gen_kww_checks,
         "gaussian_beam_scaling_scope": gauss_scaling_scope,
+        "srh_delta_v_bound_check": srh_delta_v_bound_check,
         "monte_carlo_verification": mc_res,
         "mc_trap_count_convergence": mc_conv,
     }
@@ -1003,6 +1148,33 @@ def run_all():
     # Deterministic shift in Yu 2023 Fig. 2: delta_d = 10 fm total cavity = 5 fm per mirror
     sigma_photo_cm2 = (5.0e-15 / q_factor_uniform) * 1e-4
 
+    # End-to-end numerical verification of C_hi = sqrt(2)/(5 pi^(5/2)) at deep high frequency
+    om_chi_test = 2.0 * np.pi * 1.0e5
+    I_pk_chi = 2.0 * 0.145 / (np.pi * (294e-6)**2)
+    S_cav_chi_num = 2.0 * (2.0 / (np.pi * (294e-6)**2)) * float(
+        np.sum(ws_gl * s_gl * K_amp_cryo_v025 * 0.25 * J_kww_half_exact(om_chi_test, c_cryo_est * I_pk_chi * s_gl))
+    )
+    S_cav_chi_an = pref_high * K_amp_cryo_v025 * 0.25 * np.sqrt(c_cryo_est) * np.sqrt(0.145) / ((294e-6)**3 * (1.0e5)**1.5)
+    c_hi_end_to_end_ratio = float(S_cav_chi_num / S_cav_chi_an)
+
+    # Finite-frequency full-Faddeeva check across all 7 cryogenic Table 4 points (validating omega >> Gamma* asymptote)
+    cryo_finite_freq_check = []
+    eps_ff_c = 1e-4
+    for lbl, TK, Lm, w0_c, Pc_c, fHz_c, Sd_c in cryo_points:
+        om_c = 2.0 * np.pi * fHz_c
+        I_pk_c = 2.0 * Pc_c / (np.pi * w0_c**2)
+        G_pk_c = c_cryo_est * I_pk_c
+        S_ex_c = 2.0 * (2.0 / (np.pi * w0_c**2)) * float(np.sum(ws_gl * s_gl * J_kww_half_exact(om_c, G_pk_c * s_gl)))
+        S_as_c = pref_high * np.sqrt(c_cryo_est) * np.sqrt(Pc_c) / (w0_c**3 * fHz_c**1.5)
+        Sp_c = 2.0 * (2.0 / (np.pi * w0_c**2)) * float(np.sum(ws_gl * s_gl * J_kww_half_exact(om_c * (1.0 + eps_ff_c), G_pk_c * s_gl)))
+        Sm_c = 2.0 * (2.0 / (np.pi * w0_c**2)) * float(np.sum(ws_gl * s_gl * J_kww_half_exact(om_c * (1.0 - eps_ff_c), G_pk_c * s_gl)))
+        cryo_finite_freq_check.append({
+            "dataset": lbl,
+            "omega_over_G_peak": float(om_c / G_pk_c),
+            "S_exact_over_S_asy": float(S_ex_c / S_as_c),
+            "alpha_cav_local": float(-(np.log(Sp_c) - np.log(Sm_c)) / (2.0 * eps_ff_c)),
+        })
+
     # 2PA vs 1PA LED generation rate check (Ma 2026) INCLUDING exact n_H^2 medium-intensity factor!
     hw_1542 = HBAR * 2.0 * np.pi * C0 / 1542e-9
     hw_890 = HBAR * 2.0 * np.pi * C0 / 890e-9
@@ -1022,12 +1194,33 @@ def run_all():
     G_led890_top3 = (2.9e-6 / hw_890) * (0.28 * 3.0 / 39.0)
     G_led535_rear = 3.4e-6 / hw_535
 
+    # Two-band Van Stryland / Sheik-Bahae temperature scaling of GaAs beta_TPA(1542 nm, T):
+    # F_2(x) / (n0^2 E_g^3), x = hv / E_g(T), Varshni E_g(T) = 1.519 - 5.405e-4 T^2 / (T + 204)
+    hv_eV_1542 = 1.239841984 / 1.542
+    def _f2_tpa(TK_v, n0_v):
+        Eg_v = 1.519 - 5.405e-4 * (TK_v**2) / (TK_v + 204.0)
+        x_v = hv_eV_1542 / Eg_v
+        return Eg_v, ((2.0 * x_v - 1.0)**1.5 / ((2.0 * x_v)**5)) / ((n0_v**2) * (Eg_v**3))
+    _, f2_297 = _f2_tpa(297.0, 3.374)
+    beta_tpa_T_scaling = []
+    for TK_v, n0_v in [(297.0, 3.374), (124.0, 3.3383), (4.7, 3.326)]:
+        Eg_v, f2_v = _f2_tpa(TK_v, n0_v)
+        rat_v = f2_v / f2_297
+        beta_tpa_T_scaling.append({
+            "T_K": TK_v, "Eg_eV": float(Eg_v), "two_hv_minus_Eg_eV": float(2.0 * hv_eV_1542 - Eg_v),
+            "beta_ratio_vs_297K": float(rat_v), "tau_bim_multiplier": float(1.0 / np.sqrt(rat_v)),
+        })
+
     # Quantitative bimolecular vs linear SRH recombination regime audit (Sec. 3.1)
+    # For dn/dt = G_vol - n/tau_lin - B n^2 = 0, letting tau_bim = 1/sqrt(B * G_vol),
+    # n_ss = (sqrt(1 + 4*(tau_lin/tau_bim)^2) - 1) / (2 B tau_lin) and the exact local
+    # power-law slope is d(ln n_ss)/d(ln G_vol) = 0.5 * (1 + 1 / sqrt(1 + 4*(tau_lin/tau_bim)^2)).
     d_tpa_A = stack_A["sw_tpa_depth_eff_nm"] * 1e-9
     l_eff_2pa = 300e-9  # optical 2PA concentration thickness (~top 3 GaAs layers)
     bimolecular_regime_audit = []
     for lbl_b, TK_b, Pc_b, w0_b, dtpa_b, B_cm3 in [
         ("Ma 297K P0=1 uW (plane)", 297.0, 1e-6 / T_ma, w1_ma, d_tpa_eff_C, 2.0e-10),
+        ("Ma 297K P=10 uW (plane)", 297.0, 10e-6 / T_ma, w1_ma, d_tpa_eff_C, 2.0e-10),
         ("Ma 297K P=52 uW (plane)", 297.0, 52e-6 / T_ma, w1_ma, d_tpa_eff_C, 2.0e-10),
         ("Si6 4.7K Pc=18 mW", 4.7, 0.018, 294e-6, d_tpa_A, 1.0e-8),
         ("Si6 4.7K Pc=145 mW", 4.7, 0.145, 294e-6, d_tpa_A, 1.0e-8),
@@ -1037,25 +1230,97 @@ def run_all():
         I_pk_b = 2.0 * Pc_b / (np.pi * w0_b**2)
         G_ar_b = (beta_tpa_GaAs * I_pk_b**2 / (2.0 * hw_1542)) * dtpa_b
         G_vol_cm3 = (G_ar_b / l_eff_2pa) * 1e-6
+        tau_bim = float(1.0 / np.sqrt(B_cm3 * G_vol_cm3))
+        def _pG(t_lin):
+            return float(0.5 * (1.0 + 1.0 / np.sqrt(1.0 + 4.0 * (t_lin / tau_bim)**2)))
         bimolecular_regime_audit.append({
             "case": lbl_b, "T_K": TK_b, "I_peak_W_m2": float(I_pk_b),
             "G_vol_cm3_s": float(G_vol_cm3), "B_rad_cm3_s": B_cm3,
             "n_bim_cm3": float(np.sqrt(G_vol_cm3 / B_cm3)),
-            "tau_bim_s": float(1.0 / np.sqrt(B_cm3 * G_vol_cm3)),
+            "tau_bim_s": tau_bim,
+            "tau_bim_mode_avg_s": float(np.sqrt(3.0) * tau_bim),
+            "dln_n_dln_G_at_tlin_1us": _pG(1e-6),
+            "dln_n_dln_G_at_tlin_300us": _pG(300e-6),
+            "dln_n_dln_G_at_tlin_1ms": _pG(1e-3),
+            "dln_n_dln_G_at_tlin_10ms": _pG(10e-3),
         })
 
-    # Ma 2026 297 K transient & MDEV convergence + comparison
-    def ma_transient_half(t, P_trans, c_rate):
+    # Spatial e-h separation overlap check (Sec. 3.1): if overlap zeta << 1 suppresses both
+    # B_eff = zeta * B_0 and 1/tau_lin,eff = zeta / tau_lin,0 from bulk tau_lin,0 = 1 us,
+    # reaching tau_lin,eff >= tau_bim,eff = tau_bim,0 / sqrt(zeta) forces zeta <= (tau_lin,0/tau_bim,0)^2
+    # and tau_bim,eff >= tau_bim,0^2 / tau_lin,0.
+    bimolecular_spatial_sep_check = []
+    t_lin0_bulk = 1.0e-6
+    for row_b in bimolecular_regime_audit[:4]:
+        tb0 = row_b["tau_bim_s"]
+        zeta_max = (t_lin0_bulk / tb0)**2
+        bimolecular_spatial_sep_check.append({
+            "case": row_b["case"],
+            "tau_bim0_ms": float(tb0 * 1e3),
+            "tau_lin0_us": float(t_lin0_bulk * 1e6),
+            "zeta_max_required": float(zeta_max),
+            "tau_bim_eff_min_s": float(tb0**2 / t_lin0_bulk),
+        })
+
+    # Rose trap-assisted bimolecular check (B_eff = c_n = sigma_n * v_th in [1e-8, 1e-6] cm^3/s):
+    # Even if c_n >> B_rad shortens tau_bim, n_ss = Delta N_t+ = sqrt(G_vol / c_n) drops to
+    # 2.5e9-2.5e10 cm^-3 at Ma 1 uW, requiring background ionized trap density N_t0+ << 1e10 cm^-3.
+    Gv_ma_1uW = bimolecular_regime_audit[0]["G_vol_cm3_s"]
+    rose_trap_bimolecular_check = [
+        {
+            "c_n_cm3_s": cn_v,
+            "n_ss_Ma_1uW_cm3": float(np.sqrt(Gv_ma_1uW / cn_v)),
+            "tau_bim_Ma_1uW_ms": float(1e3 / np.sqrt(cn_v * Gv_ma_1uW)),
+        }
+        for cn_v in [1.0e-8, 1.0e-7, 1.0e-6]
+    ]
+
+    # Exact cryogenic low-frequency corner f_corner (d ln S_cav / d ln P_c = 0) for Prediction #2
+    def _Scav_cryo_f(fHz_v, Pc_v, w0_v, Gd_v):
+        Ipk_v = 2.0 * Pc_v / (np.pi * w0_v**2)
+        return float(np.sum(ws_gl * s_gl * J_kww_half_exact(2.0 * np.pi * fHz_v, Gd_v + c_cryo_est * Ipk_v * s_gl)))
+
+    cryo_low_freq_corner_check = []
+    for lbl_c, w0_c, Pc_c, Psat_c in [
+        ("Si5 71 mW (Gd=0)", 482e-6, 0.071, 0.0),
+        ("Si5 287 mW (Gd=0)", 482e-6, 0.287, 0.0),
+        ("Si5 1.60 W (Gd=0)", 482e-6, 1.60, 0.0),
+        ("Si5 2.00 W (Gd=0)", 482e-6, 2.00, 0.0),
+        ("Si6 59 mW (Psat=18mW)", 294e-6, 0.059, 0.018),
+        ("Si6 145 mW (Psat=18mW)", 294e-6, 0.145, 0.018),
+    ]:
+        Gd_c = c_cryo_est * (2.0 * Psat_c / (np.pi * w0_c**2))
+        f_pk_c = c_cryo_est * (2.0 * Pc_c / (np.pi * w0_c**2)) / (2.0 * np.pi)
+        f_cor_c = float(10.0**brentq(
+            lambda lf: np.log(_Scav_cryo_f(10.0**lf, Pc_c * 1.0001, w0_c, Gd_c)) -
+                       np.log(_Scav_cryo_f(10.0**lf, Pc_c * 0.9999, w0_c, Gd_c)),
+            -7.0, 0.0
+        ))
+        cryo_low_freq_corner_check.append({
+            "case": lbl_c,
+            "f_peak_G_over_2pi_Hz": float(f_pk_c),
+            "f_corner_beta0_Hz": f_cor_c,
+            "ratio_f_corner_over_f_peak": float(f_cor_c / f_pk_c),
+        })
+
+    # Ma 2026 297 K transient & joint consistency audit against Ma 2607.01406 noise data
+    def ma_transient_half(t, P_trans, c_rate, G_dark=0.0):
         Pc = P_trans / T_ma
         I1 = 2.0 * Pc / (np.pi * w1_ma**2)
         I2 = 2.0 * Pc / (np.pi * w2_ma**2)
-        tr1 = np.sum(ws_gl * np.exp(-np.sqrt(c_rate * I1 * s_gl * t)))
-        tr2 = np.sum(ws_gl * np.exp(-np.sqrt(c_rate * I2 * s_gl * t)))
+        tr1 = np.sum(ws_gl * np.exp(-np.sqrt((G_dark + c_rate * I1 * s_gl) * t)))
+        tr2 = np.sum(ws_gl * np.exp(-np.sqrt((G_dark + c_rate * I2 * s_gl) * t)))
         return 0.5 * (tr1 + tr2)
 
-    # Convention 1 (matching Ma 2602.04724 Sec. II: P_trans = P_trans(L1) + P_trans(L2) total):
-    c_rate_297 = brentq(lambda c: ma_transient_half(1.3, 10e-6, c) - 0.5, 1e-9, 1e-4)
-    t_half_49uW = brentq(lambda t: ma_transient_half(t, 49e-6, c_rate_297) - 0.5, 1e-3, 10.0)
+    # Zero-dark-rate transient calibration (matching Ma 2602.04724 Sec. III.A: t_1/2(10 uW) = 1.3 s)
+    c_rate_297 = brentq(lambda c: ma_transient_half(1.3, 10e-6, c, 0.0) - 0.5, 1e-9, 1e-4)
+    t_half_49uW = brentq(lambda t: ma_transient_half(t, 49e-6, c_rate_297, 0.0) - 0.5, 1e-3, 10.0)
+
+    # Document exact failure of the withdrawn e_th = 1.5 s^-1 fit:
+    t_half_bound_eth1p5 = float((np.log(2.0)**2) / 1.5)
+    t_half_10uW_old_c_eth1p5 = float(brentq(lambda t: ma_transient_half(t, 10e-6, c_rate_297, 1.5) - 0.5, 1e-4, 10.0))
+    t_half_49uW_old_c_eth1p5 = float(brentq(lambda t: ma_transient_half(t, 49e-6, c_rate_297, 1.5) - 0.5, 1e-4, 10.0))
+    G_dark_max_for_1p3s = float((np.log(2.0)**2) / 1.3)
 
     ffm_exact_closed = (27.0 / 8.0) * np.log(3.0) - 4.0 * np.log(2.0)
     conv_mdev = []
@@ -1066,8 +1331,9 @@ def run_all():
         om1 = 2.0 * Ug / 1.0
         I1_52 = 2.0 * (52e-6 / T_ma) / (np.pi * w1_ma**2)
         I2_52 = 2.0 * (52e-6 / T_ma) / (np.pi * w2_ma**2)
-        S52 = S_srh_kww_mirror(om1, I1_52, w1_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5) + \
-              S_srh_kww_mirror(om1, I2_52, w2_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5)
+        # Benchmark on the transient-consistent G_d = 0, symmetric v_0 = 0.25 spectrum:
+        S52 = S_srh_kww_mirror(om1, I1_52, w1_ma, 0.5 * c_rate_297, 0.5 * c_rate_297, 0.0) + \
+              S_srh_kww_mirror(om1, I2_52, w2_ma, 0.5 * c_rate_297, 0.5 * c_rate_297, 0.0)
         md1 = float(np.sqrt(np.sum(WUg * Kg * S52)))
         conv_mdev.append({
             "N_sub": Nsub,
@@ -1077,32 +1343,186 @@ def run_all():
         })
 
     Ug, WUg, Kg = build_mdev_quad(48)
-    taus = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0]
-    I1_52 = 2.0 * (52e-6 / T_ma) / (np.pi * w1_ma**2)
-    I2_52 = 2.0 * (52e-6 / T_ma) / (np.pi * w2_ma**2)
-    om_1s = 2.0 * Ug / 1.0
-    S_u1 = S_srh_kww_mirror(om_1s, I1_52, w1_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5) + \
-           S_srh_kww_mirror(om_1s, I2_52, w2_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5)
-    mdev_u1 = float(np.sqrt(np.sum(WUg * Kg * S_u1)))
-    K_amp_297 = (0.48 * 4.38e-17 / mdev_u1)**2
 
-    mdev_297_srh = []
-    for tau in taus:
-        om = 2.0 * Ug / tau
-        vals = []
-        for Pt in [52e-6, 27e-6, 13e-6]:
-            Pc = Pt / T_ma
-            I1 = 2.0 * Pc / (np.pi * w1_ma**2)
-            I2 = 2.0 * Pc / (np.pi * w2_ma**2)
-            St = S_srh_kww_mirror(om, I1, w1_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5) + \
-                 S_srh_kww_mirror(om, I2, w2_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, 1.5)
-            vals.append(float(np.sqrt(K_amp_297 * np.sum(WUg * Kg * St) / tau) / 0.48))
-        mdev_297_srh.append({
-            "tau_s": tau,
-            "mdev_52uW": vals[0], "mdev_27uW": vals[1], "mdev_13uW": vals[2],
-            "ratio_13_over_52": vals[2] / vals[0],
-            "drop_pct_13_vs_52": (1.0 - vals[2] / vals[0]) * 100.0,
-        })
+    # Self-consistent joint 297 K audit: for each allowed G_d < (ln 2)^2 / 1.3 = 0.3696 s^-1,
+    # solve c_297(G_d) so t_1/2(10 uW) == 1.3 s EXACTLY, evaluate t_1/2(49 uW) and linear
+    # alpha(P_trans) fit across 10-49 uW (Ma 2602.04724 Fig. 4: 0.102(1)*P - 0.03(3)), and
+    # evaluate the maximal possible MDEV drop (52 -> 13 uW) achieved at R_dark_cap=0, f_cap->0+
+    # (both intrinsic and with Ma 2607.01406 Fig. 2 black technical floor added in quadrature).
+    P_fit_uW = np.array([10.0, 20.0, 28.0, 35.0, 49.0])
+    tech_floor_fig2 = {1.0: 2.2e-17, 10.0: 1.7e-17, 20.0: 1.8e-17, 50.0: 2.0e-17}
+    I1_52_ref = 2.0 * (52e-6 / T_ma) / (np.pi * w1_ma**2)
+    I2_52_ref = 2.0 * (52e-6 / T_ma) / (np.pi * w2_ma**2)
+    om_1s = 2.0 * Ug / 1.0
+    joint_297k_audit = []
+    for G_d in [0.0, 0.02, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30]:
+        c_val = float(brentq(lambda c: ma_transient_half(1.3, 10e-6, c, G_d) - 0.5, 0.0, 1e-4))
+        t_halves = np.array([brentq(lambda t: ma_transient_half(t, Pu * 1e-6, c_val, G_d) - 0.5, 1e-4, 10.0) for Pu in P_fit_uW])
+        alphas_tr = 1.3 / t_halves
+        alpha_slope, alpha_intercept = np.polyfit(P_fit_uW, alphas_tr, 1)
+        fcap_ub = 1e-5
+        S1_52_ub = S_srh_kww_mirror(om_1s, I1_52_ref, w1_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0) + \
+                   S_srh_kww_mirror(om_1s, I2_52_ref, w2_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0)
+        m1_unit_ub = float(np.sqrt(np.sum(WUg * Kg * S1_52_ub)))
+        K_anchor_ub = (0.48 * 4.38e-17 / m1_unit_ub)**2
+        row_j = {
+            "G_dark_s_inv": float(G_d),
+            "c_297_consistent_m2_per_Ws": c_val,
+            "t_half_10uW_s": float(t_halves[0]),
+            "t_half_49uW_s": float(t_halves[-1]),
+            "ratio_t10_over_t49": float(t_halves[0] / t_halves[-1]),
+            "alpha_linear_slope_per_uW": float(alpha_slope),
+            "alpha_linear_intercept": float(alpha_intercept),
+        }
+        for tau_v in [1.0, 10.0, 20.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv_ub, mv_01 = [], []
+            for Pt in [52e-6, 13e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_ub = S_srh_kww_mirror(om_v, I1_v, w1_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0) + \
+                        S_srh_kww_mirror(om_v, I2_v, w2_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0)
+                St_01 = S_srh_kww_mirror(om_v, I1_v, w1_ma, 0.1 * c_val, 0.9 * c_val, G_d, 0.0) + \
+                        S_srh_kww_mirror(om_v, I2_v, w2_ma, 0.1 * c_val, 0.9 * c_val, G_d, 0.0)
+                mv_ub.append(float(np.sqrt(K_anchor_ub * np.sum(WUg * Kg * St_ub) / tau_v) / 0.48))
+                mv_01.append(float(np.sqrt(np.sum(WUg * Kg * St_01) / tau_v)))
+            row_j[f"ub_intrinsic_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv_ub[1] / mv_ub[0]) * 100.0)
+            mt52 = float(np.hypot(mv_ub[0], tech_floor_fig2[tau_v]))
+            mt13 = float(np.hypot(mv_ub[1], tech_floor_fig2[tau_v]))
+            row_j[f"ub_with_tech_floor_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mt13 / mt52) * 100.0)
+            row_j[f"fcap0p1_intrinsic_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv_01[1] / mv_01[0]) * 100.0)
+        joint_297k_audit.append(row_j)
+
+    # Robustness checks on 297 K obstruction: (a) per-pol Fig. 2 convention (104 -> 26 uW)
+    # and (b) small-step SRH radial weighting w(s) ~ s / (G_d + c I s)^2.
+    per_pol_297k_check = []
+    for G_d in [0.0, 0.05, 0.20]:
+        c_val = float(brentq(lambda c: ma_transient_half(1.3, 10e-6, c, G_d) - 0.5, 0.0, 1e-4))
+        fcap_ub = 1e-5
+        row_p = {"G_dark_s_inv": float(G_d)}
+        for tau_v in [1.0, 10.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv = []
+            for Pt in [104e-6, 26e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_v = S_srh_kww_mirror(om_v, I1_v, w1_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0) + \
+                       S_srh_kww_mirror(om_v, I2_v, w2_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0)
+                mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
+            row_p[f"ub_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+        per_pol_297k_check.append(row_p)
+
+    def ma_tr_srh_step(t, P_trans, c_rate, G_d):
+        Pc = P_trans / T_ma
+        I1 = 2.0 * Pc / (np.pi * w1_ma**2)
+        I2 = 2.0 * Pc / (np.pi * w2_ma**2)
+        def _one(Ipk):
+            w = ws_gl * s_gl / ((G_d + c_rate * Ipk * s_gl)**2)
+            w = w / np.sum(w)
+            return np.sum(w * np.exp(-np.sqrt((G_d + c_rate * Ipk * s_gl) * t)))
+        return 0.5 * (_one(I1) + _one(I2))
+
+    srh_step_weight_297k_check = []
+    for G_d in [0.05, 0.20]:
+        c_val = float(brentq(lambda c: ma_tr_srh_step(1.3, 10e-6, c, G_d) - 0.5, 0.0, 1e-3))
+        t49_s = float(brentq(lambda t: ma_tr_srh_step(t, 49e-6, c_val, G_d) - 0.5, 1e-4, 10.0))
+        fcap_ub = 1e-5
+        row_s = {"G_dark_s_inv": float(G_d), "t_half_49uW_s": t49_s}
+        for tau_v in [1.0, 10.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv = []
+            for Pt in [52e-6, 13e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_v = S_srh_kww_mirror(om_v, I1_v, w1_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0) + \
+                       S_srh_kww_mirror(om_v, I2_v, w2_ma, fcap_ub * c_val, (1.0 - fcap_ub) * c_val, G_d, 0.0)
+                mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
+            row_s[f"ub_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+        srh_step_weight_297k_check.append(row_s)
+
+    # Robustness check (c): Nonlinear 2PA-capture (R_fill = k_2 I^2) + 1PA-detrapping (R_empty = k_1 I), G_d = 0
+    nonlinear_2pa_297k_check = []
+    for r52_pk in [0.05, 0.50]:
+        I_eq_nl = I1_52_ref / r52_pk
+        def _tr_nl(t, Pt, k1_v):
+            Pc_v = Pt / T_ma
+            I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+            I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+            G1_v = k1_v * I1_v * s_gl * (1.0 + (I1_v * s_gl) / I_eq_nl)
+            G2_v = k1_v * I2_v * s_gl * (1.0 + (I2_v * s_gl) / I_eq_nl)
+            return 0.5 * (np.sum(ws_gl * np.exp(-np.sqrt(G1_v * t))) + np.sum(ws_gl * np.exp(-np.sqrt(G2_v * t))))
+        k1_nl = float(brentq(lambda k: _tr_nl(1.3, 10e-6, k) - 0.5, 1e-10, 1e-4))
+        t_nl = np.array([brentq(lambda t: _tr_nl(t, Pu * 1e-6, k1_nl) - 0.5, 1e-4, 10.0) for Pu in P_fit_uW])
+        sl_nl, ic_nl = np.polyfit(P_fit_uW, 1.3 / t_nl, 1)
+        def _S_nl(om_a, Ipk, w0_v):
+            om_m = om_a[:, None]
+            Is_m = Ipk * s_gl[None, :]
+            r_m = Is_m / I_eq_nl
+            G_m = k1_nl * Is_m * (1.0 + r_m)
+            vt_m = r_m / ((1.0 + r_m)**2)
+            return (2.0 / (np.pi * w0_v**2)) * np.sum(ws_gl[None, :] * s_gl[None, :] * vt_m * J_kww_half_exact(om_m, G_m), axis=1)
+        S1_nl = _S_nl(om_1s, I1_52_ref, w1_ma) + _S_nl(om_1s, I2_52_ref, w2_ma)
+        K_nl = (0.48 * 4.38e-17 / float(np.sqrt(np.sum(WUg * Kg * S1_nl))))**2
+        row_nl = {
+            "r_52_peak": r52_pk, "t_half_49uW_s": float(t_nl[-1]),
+            "alpha_slope_per_uW": float(sl_nl), "alpha_intercept": float(ic_nl),
+        }
+        for tau_v in [1.0, 10.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv = []
+            for Pt in [52e-6, 13e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_v = _S_nl(om_v, I1_v, w1_ma) + _S_nl(om_v, I2_v, w2_ma)
+                mv.append(float(np.sqrt(K_nl * np.sum(WUg * Kg * St_v) / tau_v) / 0.48))
+            mt52, mt13 = float(np.hypot(mv[0], tech_floor_fig2[tau_v])), float(np.hypot(mv[1], tech_floor_fig2[tau_v]))
+            row_nl[f"intrinsic_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+            row_nl[f"with_tech_floor_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mt13 / mt52) * 100.0)
+        nonlinear_2pa_297k_check.append(row_nl)
+
+    # Robustness check (d): Generalized KWW exponents beta in {0.35, 0.510, 0.70, 1.0} at 297 K
+    # (verifying the single-population linear-rate obstruction is not an artifact of beta = 1/2)
+    Ug_g, WUg_g, Kg_g = build_mdev_quad(24)
+    nd_g, wt_g = np.polynomial.legendre.leggauss(32)
+    sg_g, wsg_g = 0.5 * (nd_g + 1.0), 0.5 * wt_g
+    gen_beta_297k_audit = []
+    for beta_g in [0.35, 0.510, 0.70, 1.0]:
+        Gd_max_g = float((np.log(2.0)**(1.0 / beta_g)) / 1.3)
+        def _tr_g(t, Pt, cv, Gd):
+            Pc_v = Pt / T_ma
+            I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+            I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+            return 0.5 * (np.sum(wsg_g * np.exp(-((Gd + cv * I1_v * sg_g) * t)**beta_g)) +
+                          np.sum(wsg_g * np.exp(-((Gd + cv * I2_v * sg_g) * t)**beta_g)))
+        beta_rows_g = []
+        for Gd_g in [0.0, 0.05, 0.15]:
+            cv_g = float(brentq(lambda c: _tr_g(1.3, 10e-6, c, Gd_g) - 0.5, 0.0, 1e-4))
+            t49_g = float(brentq(lambda t: _tr_g(t, 49e-6, cv_g, Gd_g) - 0.5, 1e-4, 10.0))
+            row_bg = {"G_dark_s_inv": Gd_g, "t_half_49uW_s": t49_g}
+            for tau_v in [1.0, 10.0, 50.0]:
+                om_v = 2.0 * Ug_g / tau_v
+                mv = []
+                for Pt in [52e-6, 13e-6]:
+                    Pc_v = Pt / T_ma
+                    I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                    I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                    def _Sm_g(Ipk, w0_v):
+                        Is_m = Ipk * sg_g[None, :]
+                        Rf_m = 1e-5 * cv_g * Is_m
+                        Re_m = Gd_g + (1.0 - 1e-5) * cv_g * Is_m
+                        Gm = Rf_m + Re_m
+                        vt_m = (Rf_m * Re_m) / (Gm * Gm)
+                        Jm = J_kww_general_vec(om_v[:, None], Gm, beta_g, N_t=96)
+                        return (2.0 / (np.pi * w0_v**2)) * np.sum(wsg_g[None, :] * sg_g[None, :] * vt_m * Jm, axis=1)
+                    St_v = _Sm_g(I1_v, w1_ma) + _Sm_g(I2_v, w2_ma)
+                    mv.append(float(np.sqrt(np.sum(WUg_g * Kg_g * St_v) / tau_v)))
+                row_bg[f"ub_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+            beta_rows_g.append(row_bg)
+        gen_beta_297k_audit.append({"beta": beta_g, "G_dark_max_s_inv": Gd_max_g, "sweep": beta_rows_g})
 
     hw_1064 = HBAR * 2.0 * np.pi * C0 / 1064e-9
     a0_wu = 1.96e-22
@@ -1127,23 +1547,6 @@ def run_all():
         "eta_Wu_ext_scaled_range": [float(eta_wu_int_lo * tanioka_ext_factor), float(eta_wu_int_hi * tanioka_ext_factor)],
         "wu_eq11_empirical_bound": [6.58e-4, 1.0],
     }
-
-    # 297 K e_th sensitivity sweep (quantifying why e_th <= 0.1 s^-1 fails to flatten tau=10-50 s)
-    mdev_297_eth_sweep = []
-    for e_th_v in [0.0, 0.1, 0.5, 1.5, 3.0]:
-        row_e = {"e_th_s_inv": float(e_th_v)}
-        for tau_v in [1.0, 10.0, 20.0, 50.0]:
-            om_v = 2.0 * Ug / tau_v
-            mv = []
-            for Pt in [52e-6, 13e-6]:
-                Pc_v = Pt / T_ma
-                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
-                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
-                St_v = S_srh_kww_mirror(om_v, I1_v, w1_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, e_th_v) + \
-                       S_srh_kww_mirror(om_v, I2_v, w2_ma, 0.1 * c_rate_297, 0.9 * c_rate_297, e_th_v)
-                mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
-            row_e[f"drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
-        mdev_297_eth_sweep.append(row_e)
 
     nabp_comp = {}
     for label_t, TK, w0 in [("Si6_4.7K", 4.7, 294e-6), ("Si6_16.7K", 16.7, 294e-6), ("Si5_124K", 124.0, 482e-6)]:
@@ -1174,43 +1577,140 @@ def run_all():
             row_ff[f"S01_S00_{str(fHz_ff).replace('.', 'p')}Hz"] = s01_ff / s00_ff
         si6_hg_finite_freq_check.append(row_ff)
 
-    # Sensitivity check: Ma et al. (2602.04724 Eq. 6) two-component relaxation (A=0.579, beta=0.51, tau1/tau2=2.92/1.65)
-    A_ma, r_ge_gs, beta_ma_fit = 0.579, 2.92 / 1.65, 0.510
-    def ma_tr_2comp(t, P_trans, c_s):
+    # Consistent two-component Ma et al. (2602.04724 Eq. 6) joint 297 K audit
+    A_ma, r_ge_gs, tau1_ma, tau2_ma = 0.579, 2.92 / 1.65, 2.92, 1.65
+    def ma_tr_2comp(t, P_trans, c_s, G_d=0.0):
         Pc = P_trans / T_ma
         I1 = 2.0 * Pc / (np.pi * w1_ma**2)
         I2 = 2.0 * Pc / (np.pi * w2_ma**2)
-        tr1 = np.sum(ws_gl * (A_ma * np.exp(-(c_s * I1 * s_gl * t)**beta_ma_fit) + (1.0 - A_ma) * np.exp(-r_ge_gs * c_s * I1 * s_gl * t)))
-        tr2 = np.sum(ws_gl * (A_ma * np.exp(-(c_s * I2 * s_gl * t)**beta_ma_fit) + (1.0 - A_ma) * np.exp(-r_ge_gs * c_s * I2 * s_gl * t)))
-        return 0.5 * (tr1 + tr2)
-    c_s_2comp = brentq(lambda c: ma_tr_2comp(1.3, 10e-6, c) - 0.5, 1e-9, 1e-4)
-    t49_2comp = brentq(lambda t: ma_tr_2comp(t, 49e-6, c_s_2comp) - 0.5, 1e-3, 10.0)
-    def S_2comp_mirror(omega_arr, I_peak, w0, k_cap, k_opt, e_th, N_s=48):
+        def _one(Ipk):
+            Gs = G_d + c_s * Ipk * s_gl
+            Ge = r_ge_gs * Gs
+            return np.sum(ws_gl * (A_ma * np.exp(-np.sqrt(Gs * t)) + (1.0 - A_ma) * np.exp(-Ge * t)))
+        return 0.5 * (_one(I1) + _one(I2))
+    Gd_max_2comp = float(brentq(lambda g: ma_tr_2comp(1.3, 10e-6, 0.0, g) - 0.5, 0.01, 2.0))
+    def S_2comp_mirror(omega_arr, I_peak, w0, k_cap, k_opt, G_d, N_s=48):
         nd, wt = np.polynomial.legendre.leggauss(N_s)
         s = 0.5 * (nd + 1.0); ws = 0.5 * wt
         om = np.asarray(omega_arr)[:, None]
         I_s = I_peak * s[None, :]
-        R_fill = k_cap * I_s; R_empty = e_th + k_opt * I_s
+        R_fill = k_cap * I_s; R_empty = G_d + k_opt * I_s
         Gs = R_fill + R_empty; Ge = r_ge_gs * Gs
         v_t = (R_fill * R_empty) / (Gs * Gs)
         J = A_ma * J_kww_half_exact(om, Gs) + (1.0 - A_ma) * (Ge / (Ge**2 + om**2))
         return (2.0 / (np.pi * w0**2)) * np.sum(ws[None, :] * s[None, :] * v_t * J, axis=1)
-    ma_2comp_drops = {}
-    for tau_v in [1.0, 10.0, 20.0, 50.0]:
+    ma_2comp_sweep = []
+    for G_d in [0.0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30]:
+        c_s_v = float(brentq(lambda c: ma_tr_2comp(1.3, 10e-6, c, G_d) - 0.5, 0.0, 1e-4))
+        t49_v = float(brentq(lambda t: ma_tr_2comp(t, 49e-6, c_s_v, G_d) - 0.5, 1e-4, 10.0))
+        row_2c = {"G_dark_s_inv": float(G_d), "c_s_consistent_m2_per_Ws": c_s_v, "t_half_49uW_s": t49_v}
+        fcap_ub = 1e-5
+        for tau_v in [1.0, 10.0, 20.0, 50.0]:
+            om_v = 2.0 * Ug / tau_v
+            mv = []
+            for Pt in [52e-6, 13e-6]:
+                Pc_v = Pt / T_ma
+                I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                St_v = S_2comp_mirror(om_v, I1_v, w1_ma, fcap_ub * c_s_v, (1.0 - fcap_ub) * c_s_v, G_d) + \
+                       S_2comp_mirror(om_v, I2_v, w2_ma, fcap_ub * c_s_v, (1.0 - fcap_ub) * c_s_v, G_d)
+                mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
+            row_2c[f"ub_intrinsic_drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+        ma_2comp_sweep.append(row_2c)
+    # Direct spatially uniform Ma Eq. (6) kernel (alpha = 0.102 * P_uW, zero dark rate, constant v_t):
+    ma_eq6_uniform_drops = {}
+    for tau_v in [0.5, 1.0, 10.0, 20.0, 50.0]:
         om_v = 2.0 * Ug / tau_v
         mv = []
+        for Pt_uW in [52.0, 13.0]:
+            G1 = 0.102 * Pt_uW / tau1_ma
+            G2 = 0.102 * Pt_uW / tau2_ma
+            S_om = A_ma * J_kww_half_exact(om_v, G1) + (1.0 - A_ma) * (G2 / (G2**2 + om_v**2))
+            mv.append(float(np.sqrt(np.sum(WUg * Kg * S_om) / tau_v)))
+        ma_eq6_uniform_drops[f"drop_pct_tau_{str(tau_v).replace('.', 'p')}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
+    ma_eq6_two_component_consistent_audit = {
+        "G_dark_max_for_1p3s_s_inv": Gd_max_2comp,
+        "uniform_Ma_eq6_zero_dark_drops": ma_eq6_uniform_drops,
+        "consistent_2d_sweep": ma_2comp_sweep,
+    }
+
+    # Robustness check (e): delta_v-free contrast ratio from beta_I(w1) - beta_I(w2) = gamma*(alpha1 - alpha2)
+    # Sweeps arbitrary frequency-independent occupancy power laws v_t(I) ~ I^(delta_v) at G_d = 0
+    c_s_2comp_gd0 = ma_2comp_sweep[0]["c_s_consistent_m2_per_Ws"]
+    delta_v_free_297k_contrast_check = {}
+    for mod_k, c_use_k in [("pure_kww_half", c_rate_297), ("ma_eq6_2comp", c_s_2comp_gd0)]:
+        rows_dv = []
+        for dv_v in [0.0, 0.25, 0.50, 0.75, 1.0]:
+            rats_dv = {}
+            for tau_v in [1.0, 10.0, 50.0]:
+                om_v = 2.0 * Ug / tau_v
+                mv_dv = []
+                for Pt in [52e-6, 13e-6]:
+                    Pc_v = Pt / T_ma
+                    I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
+                    I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
+                    def _Sm_dv(Ipk, w0_v):
+                        Is_m = Ipk * s_gl[None, :]
+                        Gs_m = c_use_k * Is_m
+                        if mod_k == "pure_kww_half":
+                            Jm = J_kww_half_exact(om_v[:, None], Gs_m)
+                        else:
+                            Ge_m = r_ge_gs * Gs_m
+                            Jm = A_ma * J_kww_half_exact(om_v[:, None], Gs_m) + (1.0 - A_ma) * (Ge_m / (Ge_m**2 + om_v[:, None]**2))
+                        return (2.0 / (np.pi * w0_v**2)) * np.sum(ws_gl[None, :] * s_gl[None, :] * (Is_m**dv_v) * Jm, axis=1)
+                    St_dv = _Sm_dv(I1_v, w1_ma) + _Sm_dv(I2_v, w2_ma)
+                    mv_dv.append(float(np.sqrt(np.sum(WUg * Kg * St_dv) / tau_v)))
+                rats_dv[tau_v] = mv_dv[1] / mv_dv[0]
+            rows_dv.append({
+                "delta_v": dv_v,
+                "drop_pct_1s": float((1.0 - rats_dv[1.0]) * 100.0),
+                "drop_pct_10s": float((1.0 - rats_dv[10.0]) * 100.0),
+                "drop_pct_50s": float((1.0 - rats_dv[50.0]) * 100.0),
+                "R_contrast_50s_over_1s": float(rats_dv[50.0] / rats_dv[1.0]),
+            })
+        delta_v_free_297k_contrast_check[mod_k] = rows_dv
+
+    # Robustness check (f): Non-scale-invariant log-uniform (Dutta-Horn/Arrhenius) dark-rate distribution
+    # e_th in [1e-4, 1e2] s^-1 + linear photo-rate c*I (breaking scale invariance of P(Gamma; I))
+    e_arr_dh = np.exp(np.linspace(np.log(1e-4), np.log(1e2), 80))
+    we_dh = np.ones_like(e_arr_dh) / len(e_arr_dh)
+    def _tr_dh(t, Pt, cv):
+        Pc_v = Pt / T_ma
+        I1_v, I2_v = 2.0 * Pc_v / (np.pi * w1_ma**2), 2.0 * Pc_v / (np.pi * w2_ma**2)
+        def _one(Ipk):
+            Is = Ipk * sg_g[None, :]
+            G = e_arr_dh[:, None] + cv * Is
+            w_t = (we_dh[:, None] * wsg_g[None, :]) * (e_arr_dh[:, None] * sg_g[None, :] / (G * G))
+            return float(np.sum(w_t * np.exp(-G * t)) / np.sum(w_t))
+        return 0.5 * (_one(I1_v) + _one(I2_v))
+    c_dh = float(brentq(lambda c: _tr_dh(1.3, 10e-6, c) - 0.5, 1e-12, 1e-2))
+    t49_dh = float(brentq(lambda t: _tr_dh(t, 49e-6, c_dh) - 0.5, 1e-4, 20.0))
+    m_dh = {}
+    for tau_v in [1.0, 10.0, 20.0, 50.0]:
+        om_v = 2.0 * Ug_g / tau_v
+        mv_dh = []
         for Pt in [52e-6, 13e-6]:
             Pc_v = Pt / T_ma
-            I1_v = 2.0 * Pc_v / (np.pi * w1_ma**2)
-            I2_v = 2.0 * Pc_v / (np.pi * w2_ma**2)
-            St_v = S_2comp_mirror(om_v, I1_v, w1_ma, 0.1 * c_s_2comp, 0.9 * c_s_2comp, 1.5) + \
-                   S_2comp_mirror(om_v, I2_v, w2_ma, 0.1 * c_s_2comp, 0.9 * c_s_2comp, 1.5)
-            mv.append(float(np.sqrt(np.sum(WUg * Kg * St_v) / tau_v)))
-        ma_2comp_drops[f"drop_pct_tau_{int(tau_v)}s"] = float((1.0 - mv[1] / mv[0]) * 100.0)
-    ma_eq6_two_component_check = {
-        "c_s_2comp_m2_per_Ws": float(c_s_2comp),
-        "t_half_49uW_s": float(t49_2comp),
-        "mdev_drops_eth_1p5": ma_2comp_drops,
+            I1_v, I2_v = 2.0 * Pc_v / (np.pi * w1_ma**2), 2.0 * Pc_v / (np.pi * w2_ma**2)
+            def _Sm_dh(Ipk, w0_v):
+                Is = Ipk * sg_g[None, :]
+                Rf = 1e-3 * c_dh * Is
+                Re = e_arr_dh[:, None] + (1.0 - 1e-3) * c_dh * Is
+                G = Rf + Re
+                vt = (Rf * Re) / (G * G)
+                Gf = G.ravel()[None, :]
+                wtf = (we_dh[:, None] * (wsg_g * sg_g)[None, :] * vt).ravel()[None, :]
+                return (2.0 / (np.pi * w0_v**2)) * np.sum(wtf * Gf / (Gf * Gf + om_v[:, None]**2), axis=1)
+            St_dh = _Sm_dh(I1_v, w1_ma) + _Sm_dh(I2_v, w2_ma)
+            mv_dh.append(float(np.sqrt(np.sum(WUg_g * Kg_g * St_dh) / tau_v)))
+        m_dh[tau_v] = mv_dh
+    sc_dh = 4.38e-17 / m_dh[1.0][0]
+    arrhenius_297k_robustness_check = {
+        "e_th_range_s_inv": [1e-4, 1e2],
+        "c_consistent_m2_per_Ws": c_dh,
+        "t_half_49uW_s": t49_dh,
+        **{f"intrinsic_drop_pct_tau_{int(t)}s": float(100.0 * (1.0 - m_dh[t][1] / m_dh[t][0])) for t in [1.0, 10.0, 20.0, 50.0]},
+        **{f"with_tech_floor_drop_pct_tau_{int(t)}s": float(100.0 * (1.0 - np.hypot(sc_dh * m_dh[t][1], tech_floor_fig2[t]) / np.hypot(sc_dh * m_dh[t][0], tech_floor_fig2[t]))) for t in [1.0, 10.0, 20.0, 50.0]},
     }
 
     # Prediction #1: Exact 2D Gaussian-averaged LED crossover for cryogenic Si6 (16 K, P_c = 0.15 W, f = 0.1 Hz)
@@ -1253,8 +1753,22 @@ def run_all():
             "unipolar_Psat18mW_fcap01_ratio": S_led_2d_unipolar(M_led, G_dark_Si6, f_cap0=0.1) / S_uni_base_01,
         })
 
+    # Prediction #1 cryogenic LED heat-load estimates (890 nm, I_0 = 2.9 uW/m^2, 8 mm mirror dia)
+    I_rms_2mir_Ma_P0 = np.sqrt(0.5 * (I_peak_plane_P0**2 + I_peak_concave_P0**2))
+    area_8mm = np.pi * (4.0e-3)**2
+    led_heat_load_M300_890nm = {
+        "plane_mirror_Ic_W_m2": float(I_peak_plane_P0),
+        "I_LED_0p1Hz_plane_W_m2": float(2.9e-6 * (300.0 * I_peak_Si6 / I_peak_plane_P0)**2),
+        "P_8mm_0p1Hz_plane_mW": float(2.9e-6 * (300.0 * I_peak_Si6 / I_peak_plane_P0)**2 * area_8mm * 1e3),
+        "two_mirror_rms_Ic_W_m2": float(I_rms_2mir_Ma_P0),
+        "I_LED_0p1Hz_2mir_rms_W_m2": float(2.9e-6 * (300.0 * I_peak_Si6 / I_rms_2mir_Ma_P0)**2),
+        "P_8mm_0p1Hz_2mir_rms_mW": float(2.9e-6 * (300.0 * I_peak_Si6 / I_rms_2mir_Ma_P0)**2 * area_8mm * 1e3),
+    }
+
     out["part4_quantitative_audit"] = {
         "pref_high_exact": float(pref_high),
+        "c_hi_end_to_end_ratio_1e5Hz": c_hi_end_to_end_ratio,
+        "cryo_finite_freq_faddeeva_check": cryo_finite_freq_check,
         "ffm_mdev_exact_closed": float(ffm_exact_closed),
         "cryo_datasets": cryo_audit,
         "spot_scaling_comparison": spot_scaling_comparison,
@@ -1267,14 +1781,12 @@ def run_all():
         "Si5_over_Si6_Kedar_w03_ratio": si5_over_si6_kedar_ratio,
         "si6_saturation_curve": si6_sat_curve,
         "c_cryo_est_m2_per_Ws": float(c_cryo_est),
-        "c_297_Ma_m2_per_Ws": float(c_rate_297),
+        "c_297_Ma_Gd0_m2_per_Ws": float(c_rate_297),
         "c_297_over_c_cryo_total_Ptrans": float(c_rate_297 / c_cryo_est),
         "c_297_over_c_cryo_per_pol_Ptrans": float(0.5 * c_rate_297 / c_cryo_est),
-        "Ma_predicted_t_half_49uW_s": float(t_half_49uW),
+        "Ma_predicted_t_half_49uW_Gd0_s": float(t_half_49uW),
         "K_amp_cryo_v009_m4": float(K_amp_cryo_v009),
         "K_amp_cryo_v025_m4": float(K_amp_cryo_v025),
-        "K_amp_297_m4": float(K_amp_297),
-        "ratio_Kamp_297_over_cryo_v009": float(K_amp_297 / K_amp_cryo_v009),
         "n_trap_uniform_v009_cm2": float(n_trap_uniform_v009_cm2),
         "n_trap_uniform_v025_cm2": float(n_trap_uniform_v025_cm2),
         "n_trap_bilayer0_v025_cm2": float(n_trap_bilayer0_v025_cm2),
@@ -1285,15 +1797,31 @@ def run_all():
         "G_led890_top3_m2s": float(G_led890_top3),
         "G_tpa_mode_avg_over_led890_ratio": float(G_tpa_mode_avg_2mir / G_led890_top3),
         "G_led535_rear_m2s": float(G_led535_rear),
+        "beta_tpa_two_band_T_scaling": beta_tpa_T_scaling,
         "bimolecular_regime_audit": bimolecular_regime_audit,
+        "bimolecular_spatial_sep_check": bimolecular_spatial_sep_check,
+        "rose_trap_bimolecular_check": rose_trap_bimolecular_check,
+        "cryo_low_freq_corner_check": cryo_low_freq_corner_check,
         "c_wu_1064_m2_per_Ws": float(c_wu_1064),
         "a0_wu_cm2": float(a0_wu * 1e4),
         "conv_mdev": conv_mdev,
-        "mdev_297_srh": mdev_297_srh,
-        "mdev_297_eth_sensitivity": mdev_297_eth_sweep,
-        "ma_eq6_two_component_check": ma_eq6_two_component_check,
+        "withdrawn_297k_eth1p5_inconsistency": {
+            "t_half_universal_upper_bound_eth1p5_s": t_half_bound_eth1p5,
+            "t_half_10uW_old_c297_eth1p5_s": t_half_10uW_old_c_eth1p5,
+            "t_half_49uW_old_c297_eth1p5_s": t_half_49uW_old_c_eth1p5,
+            "G_dark_max_for_t12_1p3s_s_inv": G_dark_max_for_1p3s,
+        },
+        "joint_297k_consistency_audit": joint_297k_audit,
+        "per_pol_297k_robustness_check": per_pol_297k_check,
+        "srh_step_weight_297k_robustness_check": srh_step_weight_297k_check,
+        "nonlinear_2pa_297k_robustness_check": nonlinear_2pa_297k_check,
+        "gen_beta_297k_robustness_check": gen_beta_297k_audit,
+        "ma_eq6_two_component_consistent_audit": ma_eq6_two_component_consistent_audit,
+        "delta_v_free_297k_contrast_check": delta_v_free_297k_contrast_check,
+        "arrhenius_297k_robustness_check": arrhenius_297k_robustness_check,
         "nabp_p63_comparison_S_d_1Hz_m2_Hz": nabp_comp,
         "led_crossover_2d_0p1Hz": led_crossover_2d,
+        "led_heat_load_M300_890nm": led_heat_load_M300_890nm,
     }
 
     out["runtime_sec"] = float(time.time() - t0)
@@ -1307,6 +1835,7 @@ def run_all():
           f"G_tpa_peak={G_tpa_peak_plane:.3e}, G_tpa_mode_avg_2mir={G_tpa_mode_avg_2mir:.3e} vs G_led890={G_led890_top3:.3e} (ratio={G_tpa_mode_avg_2mir/G_led890_top3:.2f})")
     st_row = scaling_table[4]
     print(f"[Part 2] Exact stationary root r={st_row['omega_over_Gamma_star']:.6f}, J={st_row['J_exact']:.6f}, alpha_eff={st_row['alpha_eff']:.6f}, beta_I={st_row['beta_I_exact']:.2e}")
+    print(f"[Part 2] SRH delta_v <= 1 - gamma max excess: {srh_delta_v_bound_check['max_excess_delta_v_minus_1_minus_gamma']:.3e}")
     print(f"[Part 3] Split-domain 2D HG (160^2) beta_I=0.5 rel_err: {conv_2d[3]['rel_err_01_b05']:.2e}; "
           f"S01/S00 @ 18/59/145/inf mW (Psat=18mW): "
           f"{si6_hg_rows[1]['S_01_over_S_00']:.4f}/{si6_hg_rows[3]['S_01_over_S_00']:.4f}/"
@@ -1327,7 +1856,12 @@ def run_all():
           f"unipolar(fcap0=0.5)@M=300: {led_crossover_2d[6]['unipolar_Psat18mW_fcap05_ratio']:.4f}x, "
           f"unipolar(fcap0=0.1)@M=10/300/3e4: {led_crossover_2d[3]['unipolar_Psat18mW_fcap01_ratio']:.2f}x/"
           f"{led_crossover_2d[6]['unipolar_Psat18mW_fcap01_ratio']:.2f}x/{led_crossover_2d[10]['unipolar_Psat18mW_fcap01_ratio']:.4f}x")
-    print(f"[Part 4] K_amp(297/cryo)={K_amp_297/K_amp_cryo_v009:.2f}, Gauss scope Gd=1: b_cav={gauss_scaling_scope[2]['beta_cav']:.4f} vs naive={gauss_scaling_scope[2]['naive_gamma_peak_times_alpha_minus_1']:.4f}")
+    j0 = joint_297k_audit[0]; j05 = joint_297k_audit[2]; j20 = joint_297k_audit[5]
+    print(f"[Part 4] 297K joint audit: withdrawn eth=1.5 gives t1/2(10uW)={t_half_10uW_old_c_eth1p5:.4f}s (bound {t_half_bound_eth1p5:.4f}s); "
+          f"Gd=0: drop(1/10/50s)={j0['ub_intrinsic_drop_pct_tau_1s']:+.1f}%/{j0['ub_intrinsic_drop_pct_tau_10s']:+.1f}%/{j0['ub_intrinsic_drop_pct_tau_50s']:+.1f}%; "
+          f"Gd=0.05(t49={j05['t_half_49uW_s']:.3f}s): {j05['ub_intrinsic_drop_pct_tau_1s']:+.1f}%/{j05['ub_intrinsic_drop_pct_tau_10s']:+.1f}%/{j05['ub_intrinsic_drop_pct_tau_50s']:+.1f}%; "
+          f"Gd=0.20(t49={j20['t_half_49uW_s']:.3f}s): {j20['ub_intrinsic_drop_pct_tau_1s']:+.1f}%/{j20['ub_intrinsic_drop_pct_tau_10s']:+.1f}%/{j20['ub_intrinsic_drop_pct_tau_50s']:+.1f}%")
+    print(f"[Part 4] Gauss scope Gd=1: b_cav={gauss_scaling_scope[2]['beta_cav']:.4f} vs naive={gauss_scaling_scope[2]['naive_gamma_peak_times_alpha_minus_1']:.4f}")
 
 
 if __name__ == "__main__":
