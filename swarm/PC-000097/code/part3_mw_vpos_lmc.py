@@ -1,7 +1,7 @@
 """
 Part 3 of PC-000097: Updated LVDB v1.1.3 Full 6D Milky Way VPOS Audit
-Conditioned on the 10-Galaxy LMC Group + Static vs. Coupled Live MW+LMC
-Backward Orbit Lifetimes (linking Part 2 FIRE-2 results directly to the MW).
+Conditioned on the 10-Galaxy LMC Group + Analytic Static vs. Coupled Live MW+LMC
+Backward Orbit Threshold Sensitivity & Per-Draw Observational Scatter.
 
 Uses LVDB v1.1.3 (55 confirmed 6D MW dwarfs within 350 kpc, classical-11, bright-14,
 faint-41, and NonLMC_core N=45 / NonLMC_ext N=41) and a self-contained coupled
@@ -379,25 +379,49 @@ def run_part3():
     Md_10 = 6.8; ad = 3.0; bd = 0.28; Mb_10 = 0.5; ab = 0.7
 
     def eval_curve(po, vo):
-        ca_t = np.empty(len(t_eval)); rp_t = np.empty(len(t_eval)); d7_t = np.empty(len(t_eval))
+        ca_t = np.empty(len(t_eval)); rp_t = np.empty(len(t_eval)); d7_t = np.empty(len(t_eval)); a_t = np.empty(len(t_eval))
         for k in range(len(t_eval)):
             f = plane_fit_toi(po[k], center_mode="centroid", unweighted=True)
-            ca_t[k] = f["c_over_a"]; rp_t[k] = f["r_perp_rms"]
+            ca_t[k] = f["c_over_a"]; rp_t[k] = f["r_perp_rms"]; a_t[k] = f["a"]
             d7_t[k], _, _ = pole_dispersion(orbital_poles(po[k], vo[k]), k=7)
         # Lifetime: first lookback time where c/a > 0.30 (and 0.35), or r_perp > 40 kpc
         def first_cross(arr, thresh):
             w = np.where(arr > thresh)[0]
             return round(float(t_eval[w[0]]), 2) if len(w) > 0 else float(t_eval[-1])
+        def interval_gt(arr, thresh):
+            w = np.where(arr > thresh)[0]
+            if len(w) == 0:
+                return 0.0, None
+            dt_step = float(t_eval[1] - t_eval[0])
+            return round(float(len(w) * dt_step), 2), [round(float(t_eval[w[0]]), 2), round(float(t_eval[w[-1]]), 2)]
+        i_pk_ca = int(np.argmax(ca_t))
+        i_pk_rp = int(np.argmax(rp_t))
+        i_pk_d7 = int(np.argmax(d7_t))
+        dur35, int35 = interval_gt(ca_t, 0.35)
+        dur30, int30 = interval_gt(ca_t, 0.30)
         return {
             "t_lb_gyr": [round(float(x), 2) for x in t_eval],
             "c_over_a": [round(float(x), 4) for x in ca_t],
             "r_perp_kpc": [round(float(x), 2) for x in rp_t],
             "Delta_sph_7_deg": [round(float(x), 2) for x in d7_t],
+            "peak_ca": round(float(ca_t[i_pk_ca]), 4),
+            "t_peak_ca_gyr": round(float(t_eval[i_pk_ca]), 2),
+            "duration_ca_gt_0p35_gyr": dur35,
+            "interval_ca_gt_0p35_gyr": int35,
+            "duration_ca_gt_0p30_gyr": dur30,
+            "interval_ca_gt_0p30_gyr": int30,
+            "peak_rp_kpc": round(float(rp_t[i_pk_rp]), 2),
+            "t_peak_rp_gyr": round(float(t_eval[i_pk_rp]), 2),
+            "max_d7_deg": round(float(d7_t[i_pk_d7]), 2),
+            "t_max_d7_gyr": round(float(t_eval[i_pk_d7]), 2),
             "tau_ca_0p30_gyr": first_cross(ca_t, 0.30),
             "tau_ca_0p35_gyr": first_cross(ca_t, 0.35),
+            "tau_ca_sweep_0p25_to_0p40": {str(th): first_cross(ca_t, th) for th in [0.25, 0.30, 0.32, 0.34, 0.35, 0.38, 0.40]},
+            "tau_rp_sweep_30_35_40kpc": {str(int(th)): first_cross(rp_t, th) for th in [30.0, 35.0, 40.0]},
             "tau_d7_35deg_gyr": first_cross(d7_t, 35.0),
             "ca_at_0_1_2_3_4": [round(float(ca_t[i]), 3) for i in [0, 10, 20, 30, 40]],
             "rp_at_0_1_2_3_4": [round(float(rp_t[i]), 1) for i in [0, 10, 20, 30, 40]],
+            "major_axis_a_at_0_1_2_3_4": [round(float(a_t[i]), 1) for i in [0, 10, 20, 30, 40]],
             "d7_at_0_1_2_3_4": [round(float(d7_t[i]), 1) for i in [0, 10, 20, 30, 40]],
         }
 
@@ -432,10 +456,20 @@ def run_part3():
     pmd_err = 0.5 * (df_c11["pmdec_ep"].fillna(0.02).values + df_c11["pmdec_em"].fillna(0.02).values)
 
     mc_orbits = {}
-    for label, mlmc, live in [("static_axisym_MW_MC", 0.0, False), ("live_MW_LMC15_MC", 15.0, True)]:
+    for label, nom_key, md_m, mb_m, mlmc, live in [
+        ("static_axisym_MW_MC",    "static_axisym_MW",    Md_10, Mb_10, 0.0,  False),
+        ("live_MW_LMC15_MC",       "live_MW_LMC15",       Md_10, Mb_10, 15.0, True),
+        ("static_spherical_MW_MC", "static_spherical_MW", 0.0,   0.0,   0.0,  False),
+    ]:
+        mnfw_m = (M_nfw_10 + Md_10 + Mb_10) if md_m == 0.0 else M_nfw_10
+        ca_nom = np.array(orbits_nom[nom_key]["c_over_a"])
+        rp_nom = np.array(orbits_nom[nom_key]["r_perp_kpc"])
         ca_all = np.empty((n_mc_orb, len(t_eval)))
         rp_all = np.empty((n_mc_orb, len(t_eval)))
         d7_all = np.empty((n_mc_orb, len(t_eval)))
+        tau30_mc = np.empty(n_mc_orb)
+        tau35_mc = np.empty(n_mc_orb)
+        pk_ca_mc = np.empty(n_mc_orb)
         for m in range(n_mc_orb):
             ds = df_c11["distance"].values + rng.normal(0.0, d_err)
             vls = df_c11["vlos_systemic"].values + rng.normal(0.0, vl_err)
@@ -444,7 +478,7 @@ def run_part3():
             pm, vm = icrs_to_gc_6d(df_c11["ra"].values, df_c11["dec"].values, ds, vls, pmas, pmds)
             po, vo, _ = integrate_mw_lmc_backward(
                 pm, vm, pm[idx_lmc], vm[idx_lmc], t_eval, 0.002,
-                M_nfw_10, rs_mw, c_nfw, Md_10, ad, bd, Mb_10, ab, mlmc, 17.1, live, 1.0, idx_lmc
+                mnfw_m, rs_mw, c_nfw, md_m, ad, bd, mb_m, ab, mlmc, 17.1, live, 1.0, idx_lmc
             )
             for k in range(len(t_eval)):
                 f = plane_fit_toi(po[k], center_mode="centroid", unweighted=True)
@@ -453,6 +487,9 @@ def run_part3():
                     d7_all[m, k], _, _ = pole_dispersion(orbital_poles(po[k], vo[k]), k=7)
                 else:
                     d7_all[m, k] = np.nan
+            w30 = np.where(ca_all[m] > 0.30)[0]; tau30_mc[m] = t_eval[w30[0]] if len(w30) else float(t_eval[-1])
+            w35 = np.where(ca_all[m] > 0.35)[0]; tau35_mc[m] = t_eval[w35[0]] if len(w35) else float(t_eval[-1])
+            pk_ca_mc[m] = float(np.max(ca_all[m]))
         mc_orbits[label] = {
             "n_mc": n_mc_orb,
             "ca_med_0_1_2_3_4": [round(float(np.median(ca_all[:, i])), 3) for i in [0, 10, 20, 30, 40]],
@@ -460,16 +497,159 @@ def run_part3():
             "ca_p84_0_1_2_3_4": [round(float(np.percentile(ca_all[:, i], 84)), 3) for i in [0, 10, 20, 30, 40]],
             "rp_med_0_1_2_3_4": [round(float(np.median(rp_all[:, i])), 1) for i in [0, 10, 20, 30, 40]],
             "d7_med_0_1_2_3_4": [round(float(np.median(d7_all[:, i])), 1) for i in [0, 10, 20, 30, 40]],
+            "per_draw_med_abs_dca_0_1_2_3_4": [round(float(np.median(np.abs(ca_all[:, i] - ca_nom[i]))), 4) for i in [0, 10, 20, 30, 40]],
+            "per_draw_med_abs_drp_0_1_2_3_4": [round(float(np.median(np.abs(rp_all[:, i] - rp_nom[i]))), 2) for i in [0, 10, 20, 30, 40]],
+            "per_draw_peak_ca_p16_50_84": [round(float(x), 3) for x in np.percentile(pk_ca_mc, [16, 50, 84])],
+            "frac_draws_exceed_ca_0p35": round(float(np.mean(pk_ca_mc > 0.35)), 3),
+            "frac_draws_exceed_ca_0p30": round(float(np.mean(pk_ca_mc > 0.30)), 3),
+            "per_draw_tau30_p16_50_84": [round(float(x), 2) for x in np.percentile(tau30_mc, [16, 50, 84])],
+            "per_draw_tau35_p16_50_84": [round(float(x), 2) for x in np.percentile(tau35_mc, [16, 50, 84])],
         }
         print(f"  {label:22s} | med c/a={mc_orbits[label]['ca_med_0_1_2_3_4']} | "
-              f"med rp={mc_orbits[label]['rp_med_0_1_2_3_4']} | med D7={mc_orbits[label]['d7_med_0_1_2_3_4']}")
+              f"per-draw |dca|={mc_orbits[label]['per_draw_med_abs_dca_0_1_2_3_4']} | "
+              f"frac(>0.35)={mc_orbits[label]['frac_draws_exceed_ca_0p35']} | "
+              f"tau35 p16/50/84={mc_orbits[label]['per_draw_tau35_p16_50_84']}")
+
+    # Additional robustness checks for backward orbits:
+    # (a) Classical_9_noLMCSMC (without LMC/SMC), (b) MW mass scan (0.8, 1.0, 1.3e12),
+    # (c) live_MW_LMC15 MC convergence (n_mc=500) + 0.017 mas/yr Gaia DR3 systematic floor
+    idx_c9 = np.where(~df_c11["key"].isin(["lmc", "smc"]).values)[0]
+    c9_backward = {}
+    for label, md_m, mb_m, mlmc, live in [
+        ("static_spherical_MW", 0.0, 0.0, 0.0, False),
+        ("static_axisym_MW", Md_10, Mb_10, 0.0, False),
+        ("live_MW_LMC15", Md_10, Mb_10, 15.0, True),
+    ]:
+        mnfw_m = (M_nfw_10 + Md_10 + Mb_10) if md_m == 0.0 else M_nfw_10
+        po, _, _ = integrate_mw_lmc_backward(
+            p_c11, v_c11, p_lmc0, v_lmc0, t_eval, 0.002,
+            mnfw_m, rs_mw, c_nfw, md_m, ad, bd, mb_m, ab, mlmc, 17.1, live, 1.0, idx_lmc
+        )
+        ca9 = np.array([plane_fit_toi(po[k, idx_c9], "centroid")["c_over_a"] for k in range(len(t_eval))])
+        rp9 = np.array([plane_fit_toi(po[k, idx_c9], "centroid")["r_perp_rms"] for k in range(len(t_eval))])
+        c9_backward[label] = {
+            "ca_at_0_1_2_3_4": [round(float(ca9[i]), 3) for i in [0, 10, 20, 30, 40]],
+            "peak_ca": round(float(np.max(ca9)), 3),
+            "t_peak_ca_gyr": round(float(t_eval[int(np.argmax(ca9))]), 2),
+            "rp_at_0_1_2_3_4": [round(float(rp9[i]), 1) for i in [0, 10, 20, 30, 40]],
+        }
+
+    mw_mass_sens = {}
+    for sc_m, mlbl in [(0.8, "M_MW_0p8e12"), (1.0, "M_MW_1p0e12"), (1.3, "M_MW_1p3e12")]:
+        mw_mass_sens[mlbl] = {}
+        for mode, mlmc, live in [("static_axisym_MW", 0.0, False), ("live_MW_LMC15", 15.0, True)]:
+            po, _, _ = integrate_mw_lmc_backward(
+                p_c11, v_c11, p_lmc0, v_lmc0, t_eval, 0.002,
+                M_nfw_10 * sc_m, rs_mw, c_nfw, Md_10, ad, bd, Mb_10, ab, mlmc, 17.1, live, 1.0, idx_lmc
+            )
+            ca_m = np.array([plane_fit_toi(po[k], "centroid")["c_over_a"] for k in range(len(t_eval))])
+            w30 = np.where(ca_m > 0.30)[0]; w35 = np.where(ca_m > 0.35)[0]
+            mw_mass_sens[mlbl][mode] = {
+                "peak_ca": round(float(np.max(ca_m)), 3),
+                "t_peak_ca_gyr": round(float(t_eval[int(np.argmax(ca_m))]), 2),
+                "tau_ca_0p30_gyr": round(float(t_eval[w30[0]]), 2) if len(w30) else 4.0,
+                "tau_ca_0p35_gyr": round(float(t_eval[w35[0]]), 2) if len(w35) else 4.0,
+            }
+
+    mc_sensitivity = {}
+    ca_nom_live = np.array(orbits_nom["live_MW_LMC15"]["c_over_a"])
+    for lbl_s, n_s, pm_sys in [("live_MW_LMC15_MC500_stat", 500, 0.0), ("live_MW_LMC15_MC200_sys17", 200, 0.017)]:
+        rng_s = np.random.default_rng(177)
+        pma_e = np.hypot(pma_err, pm_sys); pmd_e = np.hypot(pmd_err, pm_sys)
+        ca_s = np.empty((n_s, len(t_eval)))
+        pk_s = np.empty(n_s); t35_s = np.empty(n_s)
+        for m in range(n_s):
+            ds = df_c11["distance"].values + rng_s.normal(0.0, d_err)
+            vls = df_c11["vlos_systemic"].values + rng_s.normal(0.0, vl_err)
+            pmas = df_c11["pmra"].values + rng_s.normal(0.0, pma_e)
+            pmds = df_c11["pmdec"].values + rng_s.normal(0.0, pmd_e)
+            pm, vm = icrs_to_gc_6d(df_c11["ra"].values, df_c11["dec"].values, ds, vls, pmas, pmds)
+            po, _, _ = integrate_mw_lmc_backward(
+                pm, vm, pm[idx_lmc], vm[idx_lmc], t_eval, 0.002,
+                M_nfw_10, rs_mw, c_nfw, Md_10, ad, bd, Mb_10, ab, 15.0, 17.1, True, 1.0, idx_lmc
+            )
+            for k in range(len(t_eval)):
+                ca_s[m, k] = plane_fit_toi(po[k], "centroid")["c_over_a"]
+            pk_s[m] = float(np.max(ca_s[m]))
+            w = np.where(ca_s[m] > 0.35)[0]; t35_s[m] = float(t_eval[w[0]]) if len(w) else 4.0
+        mc_sensitivity[lbl_s] = {
+            "n_mc": n_s, "pm_sys_mas": pm_sys,
+            "per_draw_med_abs_dca_1_2_3_4": [round(float(np.median(np.abs(ca_s[:, i] - ca_nom_live[i]))), 4) for i in [10, 20, 30, 40]],
+            "per_draw_peak_ca_p16_50_84": [round(float(x), 3) for x in np.percentile(pk_s, [16, 50, 84])],
+            "frac_draws_exceed_ca_0p35": round(float(np.mean(pk_s > 0.35)), 3),
+            "per_draw_tau35_p16_50_84": [round(float(x), 2) for x in np.percentile(t35_s, [16, 50, 84])],
+        }
+
+    # (d) MC observational-error stability of Table 3A z=0 pole clustering (300 Gaia DR3+HST draws)
+    from scipy.stats import binom
+    rng_z0 = np.random.default_rng(99)
+    d_err_all = 0.5 * (df6["distance_ep"].fillna(0.05 * df6["distance"]).values + df6["distance_em"].fillna(0.05 * df6["distance"]).values)
+    vl_err_all = df6["vlos_systemic_em"].fillna(1.5).values
+    pa_err_all = 0.5 * (df6["pmra_ep"].fillna(0.05).values + df6["pmra_em"].fillna(0.05).values)
+    pd_err_all = 0.5 * (df6["pmdec_ep"].fillna(0.05).values + df6["pmdec_em"].fillna(0.05).values)
+    z0_mc_stability = {}
+    for sname, mask_s, kt_s in [
+        ("Classical_9_noLMCSMC", m_c11 & (~df6["key"].isin(["lmc", "smc"]).values), 6),
+        ("Faint_NonLMC_core_33", ((df6["M_V"] > -8.0) & (~df6["key"].isin(LMC_CORE_10))).values, 21),
+        ("Faint_NonLMC_ext_29",  ((df6["M_V"] > -8.0) & (~df6["key"].isin(LMC_EXT_14))).values, 19),
+    ]:
+        sub_s = df6[mask_s].reset_index(drop=True)
+        n_sub = len(sub_s)
+        dks_s, ncos_s, nins_s = [], [], []
+        for _ in range(300):
+            ds = np.maximum(sub_s["distance"].values + rng_z0.normal(0.0, d_err_all[mask_s]), 1.0)
+            vs = sub_s["vlos_systemic"].values + rng_z0.normal(0.0, vl_err_all[mask_s])
+            pas = sub_s["pmra"].values + rng_z0.normal(0.0, pa_err_all[mask_s])
+            pds = sub_s["pmdec"].values + rng_z0.normal(0.0, pd_err_all[mask_s])
+            pm_s, vm_s = icrs_to_gc_6d(sub_s["ra"].values, sub_s["dec"].values, ds, vs, pas, pds)
+            poles_s = orbital_poles(pm_s, vm_s)
+            dk_s, _, _ = pole_dispersion(poles_s, k=kt_s)
+            th_s = np.rad2deg(np.arccos(np.clip(poles_s @ n_vpos_ref, -1.0, 1.0)))
+            dks_s.append(dk_s)
+            ncos_s.append(int(np.sum(th_s < 36.87)))
+            nins_s.append(int(np.sum((th_s < 36.87) | (th_s > 143.13))))
+        z0_mc_stability[sname] = {
+            "n_mc": 300,
+            "Delta_sph_k_p16_50_84_deg": [round(float(x), 1) for x in np.percentile(dks_s, [16, 50, 84])],
+            "n_corot_p16_50_84": [int(round(x)) for x in np.percentile(ncos_s, [16, 50, 84])],
+            "med_p_corot_binom": round(float(np.median([binom.sf(nc - 1, n_sub, 0.10) for nc in ncos_s])), 4),
+            "med_p_inplane_binom": round(float(np.median([binom.sf(ni - 1, n_sub, 0.20) for ni in nins_s])), 4),
+        }
+
+    # (e) Leave-one-out Classical-11 backward orbit sensitivity (static_spherical_MW vs live_MW_LMC15)
+    po_sp_loo, _, _ = integrate_mw_lmc_backward(
+        p_c11, v_c11, p_lmc0, v_lmc0, t_eval, 0.002,
+        M_nfw_10 + Md_10 + Mb_10, rs_mw, c_nfw, 0.0, ad, bd, 0.0, ab, 0.0, 17.1, False, 1.0, idx_lmc
+    )
+    po_lv_loo, _, _ = integrate_mw_lmc_backward(
+        p_c11, v_c11, p_lmc0, v_lmc0, t_eval, 0.002,
+        M_nfw_10, rs_mw, c_nfw, Md_10, ad, bd, Mb_10, ab, 15.0, 17.1, True, 1.0, idx_lmc
+    )
+    loo_c11_backward = {}
+    for i_drop, k_drop in enumerate(df_c11["key"].values):
+        m_keep = np.arange(len(df_c11)) != i_drop
+        ca_sp = [plane_fit_toi(po_sp_loo[kk, m_keep], "centroid")["c_over_a"] for kk in range(len(t_eval))]
+        ca_lv = [plane_fit_toi(po_lv_loo[kk, m_keep], "centroid")["c_over_a"] for kk in range(len(t_eval))]
+        loo_c11_backward[str(k_drop)] = {
+            "static_sph_peak_ca": round(float(max(ca_sp)), 3),
+            "live_LMC15_peak_ca": round(float(max(ca_lv)), 3),
+            "static_sph_ca_4Gyr": round(float(ca_sp[-1]), 3),
+            "live_LMC15_ca_4Gyr": round(float(ca_lv[-1]), 3),
+        }
 
     out = {
         "vpos_reference_axis": {"l_deg": round(float(l_v[0]), 2), "b_deg": round(float(b_v[0]), 2),
                                 "n_gc": n_vpos_ref.tolist(), "classical11_Delta_sph_7": round(d7_c11, 2)},
         "z0_vpos_audit": z0_audit,
+        "z0_mc_error_stability": z0_mc_stability,
         "backward_orbits_nominal": orbits_nom,
         "backward_orbits_mc": mc_orbits,
+        "backward_orbits_robustness": {
+            "classical9_noLMCSMC": c9_backward,
+            "mw_mass_sensitivity": mw_mass_sens,
+            "live_mc_convergence_and_sys17": mc_sensitivity,
+            "loo_classical11_backward": loo_c11_backward,
+        },
         "runtime_s": round(time.time() - t0, 2),
     }
     out_path = os.path.join(RES_DIR, "part3_mw_vpos_lmc.json")

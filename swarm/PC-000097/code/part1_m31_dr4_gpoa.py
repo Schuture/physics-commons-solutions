@@ -288,12 +288,58 @@ def analyze_m31_pm_frames(df_m31, d_m31=776.2, d_m31_err=22.0, n_mc=20000, seed=
         n_corot_37_of8 = np.sum(theta_mc[:, idx_dwarfs8] < 36.87, axis=1)
         n_bound15_of8 = np.sum(bound15_mc[:, idx_dwarfs8], axis=1)
         n_bound20_of8 = np.sum(bound20_mc[:, idx_dwarfs8], axis=1)
-        med_v_8 = float(np.median(np.median(vrel_mc[:, idx_dwarfs8], axis=1)))
+        med_v_8_mc = np.median(vrel_mc[:, idx_dwarfs8], axis=1)
+        med_v_8 = float(np.median(med_v_8_mc))
         vrms_8_mc = np.sqrt(np.mean(vrel_mc[:, idx_dwarfs8]**2, axis=1))
         bulk_v3d_8_mc = np.linalg.norm(np.mean(vrel_vec_mc[:, idx_dwarfs8, :], axis=1), axis=1)
-        # Minimum M31 NFW halo mass (c=10) required to bind 7/8 and all 8 independent HST/VLBA dwarfs (median over MC)
-        # Exact scaling: v_esc^2(r; M) = 2|Phi(r; M)| -> compute binding ratio v^2 / v_esc^2(r; M=1.5) for each dwarf
-        # and solve iteratively on nominal+MC medians
+
+        # Mass-dependent binding scan over the published M31 M200 range (1.0 - 3.5e12 Msun, c=10)
+        # Note: for NFW c200=10 and Delta_vir=102.4 (Bryan & Norman 1998), M200/Mvir = 0.867,
+        # so Patel & Mandel (2023, arXiv:2211.15928) Mvir = 2.85-3.02e12 Msun corresponds to M200 ~ 2.5-2.6e12 (upper 1sigma ~ 3.7e12).
+        idx_m33_dr4 = [i for i, s in enumerate(sat_records) if s["key"] == "m33_dr4"][0]
+        idx_m33_vlba = [i for i, s in enumerate(sat_records) if s["key"] == "m33_vlba"][0]
+        mass_scan_c10 = {}
+        for m_val in [1.0, 1.5, 2.0, 2.5, 3.0, 3.5]:
+            ve_m = nfw_vesc_m31(rrel_mc, M200_1e12=m_val, c200=10.0)
+            b_m = vrel_mc < ve_m
+            nb_m = np.sum(b_m[:, idx_dwarfs8], axis=1)
+            mass_scan_c10[f"M200_{m_val:.1f}e12"] = {
+                "M200_1e12": m_val,
+                "mean_N_bound_of8": round(float(np.mean(nb_m)), 2),
+                "P_all8_bound": round(float(np.mean(nb_m == 8)), 4),
+                "P_M33_DR4_bound": round(float(np.mean(b_m[:, idx_m33_dr4])), 4),
+                "P_M33_VLBA_bound": round(float(np.mean(b_m[:, idx_m33_vlba])), 4),
+            }
+        # Concentration sensitivity (c200 = 7, 10, 12) at M200 = 1.5 and 3.0e12 Msun
+        conc_sens = {}
+        for c_val in [7.0, 10.0, 12.0]:
+            ve15_c = nfw_vesc_m31(rrel_mc[:n_sub, idx_dwarfs8], M200_1e12=1.5, c200=c_val)
+            ve30_c = nfw_vesc_m31(rrel_mc[:n_sub, idx_dwarfs8], M200_1e12=3.0, c200=c_val)
+            conc_sens[f"c200_{int(c_val)}"] = {
+                "mean_N_bound_M1p5": round(float(np.mean(np.sum(vrel_mc[:n_sub, idx_dwarfs8] < ve15_c, axis=1))), 2),
+                "mean_N_bound_M3p0": round(float(np.mean(np.sum(vrel_mc[:n_sub, idx_dwarfs8] < ve30_c, axis=1))), 2),
+            }
+
+        # Noise-free nominal 8-dwarf bulk velocity decomposed into M31 (East, North, LOS) sky axes
+        # (checks directly for vector-norm noise bias in bulk_v3d_8dwarfs_kms)
+        pm31_nom, vm31_nom = icrs_to_gc_6d(M31_RA, M31_DEC, d_m31, M31_VLOS, fspec["pmra"], fspec["pmdec"])
+        dv8_nom = []
+        for idx_s in idx_dwarfs8:
+            s = sat_records[idx_s]
+            _, v_s_nom = icrs_to_gc_6d(s["ra"], s["dec"], s["distance"], s["vlos_systemic"], s["pmra"], s["pmdec"])
+            dv8_nom.append(v_s_nom - vm31_nom)
+        dv8_nom = np.array(dv8_nom)
+        m_dv8_nom = np.mean(dv8_nom, axis=0)
+        from plane_metrics import R_ICRS_TO_GC
+        ra0_r, dec0_r = np.deg2rad(M31_RA), np.deg2rad(M31_DEC)
+        r_gc_m31 = R_ICRS_TO_GC @ np.array([np.cos(dec0_r)*np.cos(ra0_r), np.cos(dec0_r)*np.sin(ra0_r), np.sin(dec0_r)])
+        era_gc_m31 = R_ICRS_TO_GC @ np.array([-np.sin(ra0_r), np.cos(ra0_r), 0.0])
+        edec_gc_m31 = R_ICRS_TO_GC @ np.array([-np.sin(dec0_r)*np.cos(ra0_r), -np.sin(dec0_r)*np.sin(ra0_r), np.cos(dec0_r)])
+        nom_v8_med = round(float(np.median(np.linalg.norm(dv8_nom, axis=1))), 1)
+        nom_bulk3d = round(float(np.linalg.norm(m_dv8_nom)), 1)
+        nom_bulk_ENL = [round(float(m_dv8_nom @ era_gc_m31), 1), round(float(m_dv8_nom @ edec_gc_m31), 1), round(float(m_dv8_nom @ r_gc_m31), 1)]
+
+        # Minimum M31 NFW halo mass (c=10) required to bind 7/8 and 7.5/8 independent HST/VLBA dwarfs (mean over MC)
         m_grid = np.linspace(0.5, 8.0, 151)
         b_grid = np.empty((len(m_grid), n_sub))
         for im, mval in enumerate(m_grid):
@@ -323,14 +369,20 @@ def analyze_m31_pm_frames(df_m31, d_m31=776.2, d_m31_err=22.0, n_mc=20000, seed=
                 "P_ge2_GPoA_corot_37deg": round(atleast2_corot_37, 4),
                 "mean_N_corot37_of8": round(float(np.mean(n_corot_37_of8)), 2),
                 "median_v_M31_8dwarfs_kms": round(med_v_8, 1),
+                "median_v_M31_8dwarfs_nom_kms": nom_v8_med,
+                "median_v_M31_8dwarfs_med_16_84_kms": med_iqr(med_v_8_mc),
                 "v_rms_8dwarfs_kms": med_iqr(vrms_8_mc),
                 "bulk_v3d_8dwarfs_kms": med_iqr(bulk_v3d_8_mc),
+                "bulk_v3d_8dwarfs_nom_kms": nom_bulk3d,
+                "bulk_v3d_8dwarfs_nom_East_North_LOS_kms": nom_bulk_ENL,
                 "mean_N_bound_M1p5_of8": round(float(np.mean(n_bound15_of8)), 2),
                 "mean_N_bound_M2p0_of8": round(float(np.mean(n_bound20_of8)), 2),
                 "M200_req_mean7of8_bound_1e12": m_req_7,
                 "M200_req_mean7p5of8_bound_1e12": m_req_75,
                 "P_all8_bound_M1p5": round(float(np.mean(n_bound15_of8 == 8)), 4),
                 "P_all8_bound_M2p0": round(float(np.mean(n_bound20_of8 == 8)), 4),
+                "mass_scan_c10": mass_scan_c10,
+                "concentration_sensitivity": conc_sens,
             },
         }
     return {
@@ -368,14 +420,21 @@ def benchmark_fire2_mock_m31(fire2_npz_path, seed=101):
     all_true_d3 = []; all_obs_whz_d3 = []; all_obs_dr3_d3 = []
     all_true_p37 = []; all_obs_whz_p37 = []; all_obs_dr3_p37 = []
     all_obs_fidbias_p37 = []  # Injecting the (-17.6, -43.1) muas/yr DR4-fid offset!
-    # Empirical 8-satellite (3 on-plane + 5 off-plane) halo energetics & bulk speed scaled to M200=1.5e12 (and 2.0e12)
-    mock8_medv_m15 = []; mock8_bulk_m15 = []; mock8_nbnd_m15 = []
-    mock8_medv_m20 = []; mock8_nbnd_m20 = []
+    # Empirical 8-satellite (3 on-plane + 5 off-plane) halo energetics & bulk speed scaled across M200 = 1.0..3.5e12 Msun
+    mass_grid = [1.0, 1.5, 2.0, 2.5, 3.0, 3.5]
+    mock8_medv = {m: [] for m in mass_grid}
+    mock8_bulk = {m: [] for m in mass_grid}
+    mock8_nbnd = {m: [] for m in mass_grid}
+    mock8_medv_m200c = {m: [] for m in mass_grid}
+    mock8_bulk_m200c = {m: [] for m in mass_grid}
+    mock8_nbnd_m200c = {m: [] for m in mass_grid}
+    mock8_hosts = []
 
     for h in hosts:
         r0 = z[f"{h}__sat_r_phys"][0]  # (ns, 3)
         v0 = z[f"{h}__sat_v_phys"][0]
         mvir_h = float(z[f"{h}__host_mvir"][0])
+        m200c_h = float(z[f"{h}__host_m200c"][0])
         mstar = z[f"{h}__sat_mstar_z0"]
         rmag = np.linalg.norm(r0, axis=1)
         ok = np.isfinite(rmag) & (rmag >= 30.0) & (rmag <= 300.0)
@@ -385,9 +444,9 @@ def benchmark_fire2_mock_m31(fire2_npz_path, seed=101):
             continue
         idx = idx[:min(27, len(idx))]
         rp = r0[idx]; vp = v0[idx]
-        # Self-similar virial velocity/radius scaling to M31 masses (1.5e12 and 2.0e12 Msun)
-        sc15 = (1.5e12 / max(mvir_h, 1e11))**(1.0 / 3.0)
-        sc20 = (2.0e12 / max(mvir_h, 1e11))**(1.0 / 3.0)
+        # Self-similar virial velocity/radius scaling across M = 1.0..3.5e12 Msun (both Mvir-matched and M200c-matched)
+        sc_by_m = {m: (m * 1e12 / max(mvir_h, 1e11))**(1.0 / 3.0) for m in mass_grid}
+        sc_by_m200c = {m: (m * 1e12 / max(m200c_h, 1e11))**(1.0 / 3.0) for m in mass_grid}
         fit15, sel15 = thinnest_subset_plane(rp, k=15)
         n_pl = fit15["normal"]
         # Orient n_pl along majority orbital-pole direction of the 15 plane members
@@ -463,18 +522,25 @@ def benchmark_fire2_mock_m31(fire2_npz_path, seed=101):
             dv8_2 = rng.normal(0.0, sig_v8) + dv_m31_w[1]
             dv8_l = rng.normal(0.0, 1.5, size=8)
             dv8_vec = dv8_1[:, None] * e_sky1[None, :] + dv8_2[:, None] * e_sky2[None, :] + dv8_l[:, None] * u_los[None, :]
-            for sc_m, m_val, acc_v, acc_b, acc_nb in [
-                (sc15, 1.5, mock8_medv_m15, mock8_bulk_m15, mock8_nbnd_m15),
-                (sc20, 2.0, mock8_medv_m20, None, mock8_nbnd_m20),
-            ]:
+            mock8_hosts.append(str(h))
+            for m_val in mass_grid:
+                sc_m = sc_by_m[m_val]
                 r8s = rp[s8] * sc_m
                 v8s = vp[s8] * sc_m + dv8_vec
                 rm8 = np.linalg.norm(r8s, axis=1); vm8 = np.linalg.norm(v8s, axis=1)
-                acc_v.append(float(np.median(vm8)))
-                if acc_b is not None:
-                    acc_b.append(float(np.linalg.norm(np.mean(v8s, axis=0))))
+                mock8_medv[m_val].append(float(np.median(vm8)))
+                mock8_bulk[m_val].append(float(np.linalg.norm(np.mean(v8s, axis=0))))
                 ve8 = nfw_vesc_m31(rm8, M200_1e12=m_val, c200=10.0)
-                acc_nb.append(int(np.sum(vm8 < ve8)))
+                mock8_nbnd[m_val].append(int(np.sum(vm8 < ve8)))
+                # M200c-matched self-similar rescaling (matching FIRE-2 host M200c directly to M200)
+                sc_200 = sc_by_m200c[m_val]
+                r8s2 = rp[s8] * sc_200
+                v8s2 = vp[s8] * sc_200 + dv8_vec
+                rm82 = np.linalg.norm(r8s2, axis=1); vm82 = np.linalg.norm(v8s2, axis=1)
+                mock8_medv_m200c[m_val].append(float(np.median(vm82)))
+                mock8_bulk_m200c[m_val].append(float(np.linalg.norm(np.mean(v8s2, axis=0))))
+                ve82 = nfw_vesc_m31(rm82, M200_1e12=m_val, c200=10.0)
+                mock8_nbnd_m200c[m_val].append(int(np.sum(vm82 < ve82)))
 
         all_true_d3.extend(t_d3_h); all_obs_whz_d3.extend(whz_d3_h); all_obs_dr3_d3.extend(dr3_d3_h)
         all_true_p37.append(t_cor3 / n_trials); all_obs_whz_p37.append(whz_cor3 / n_trials)
@@ -495,9 +561,190 @@ def benchmark_fire2_mock_m31(fire2_npz_path, seed=101):
             "P_all3_corot_obs_DR4fid_bias": round(fid_cor3 / n_trials, 3),
         })
 
+    mock8_hosts_arr = np.array(mock8_hosts)
+    n_tot_draws = len(mock8_hosts)
+    uniq_hosts = [r["host"] for r in host_rows]
+    rng_boot = np.random.default_rng(seed + 500)
+    mass_dependent_mock8 = {}
+    for m_val in mass_grid:
+        va = np.array(mock8_medv[m_val])
+        ba = np.array(mock8_bulk[m_val])
+        nba = np.array(mock8_nbnd[m_val])
+        hit_v = va >= 291.7
+        hit_b = ba >= 241.0
+        hit_nb5 = nba <= 5
+        hit_nb6 = nba <= 6
+        hit_nb7 = nba <= 7
+        # 14-host cluster bootstrap (resampling independent hosts with replacement, preserving within-host correlation)
+        per_host_v = np.array([np.mean(hit_v[mock8_hosts_arr == uh]) for uh in uniq_hosts])
+        boot_v = np.mean(rng_boot.choice(per_host_v, size=(10000, len(uniq_hosts)), replace=True), axis=1)
+        ci_v = [round(float(x), 4) for x in np.percentile(boot_v, [2.5, 97.5])]
+        mass_dependent_mock8[f"M200_{m_val:.1f}e12"] = {
+            "M200_1e12": m_val,
+            "n_draws_correlated": n_tot_draws,
+            "n_hosts_independent": len(host_rows),
+            "v8_med_p50_p95_p99": [round(float(x), 1) for x in np.percentile(va, [50, 95, 99])],
+            "v8_med_max": round(float(np.max(va)), 1),
+            "n_draws_v8_ge_291p7": int(np.sum(hit_v)),
+            "frac_draws_v8_ge_291p7": round(float(np.mean(hit_v)), 4),
+            "cluster_boot95_frac_v8_ge_291p7": ci_v,
+            "host_frac_range_v8_ge_291p7": [round(float(np.min(per_host_v)), 4), round(float(np.max(per_host_v)), 4)],
+            "n_hosts_v8_ge_291p7": int(len(set(mock8_hosts_arr[hit_v]))),
+            "hosts_v8_ge_291p7": sorted(set(str(x) for x in mock8_hosts_arr[hit_v])),
+            "bulk3d_p50_p95_p99": [round(float(x), 1) for x in np.percentile(ba, [50, 95, 99])],
+            "bulk3d_max": round(float(np.max(ba)), 1),
+            "n_draws_bulk3d_ge_241p0": int(np.sum(hit_b)),
+            "frac_draws_bulk3d_ge_241p0": round(float(np.mean(hit_b)), 4),
+            "n_hosts_bulk3d_ge_241p0": int(len(set(mock8_hosts_arr[hit_b]))),
+            "mean_Nbound": round(float(np.mean(nba)), 2),
+            "n_draws_Nbound_le_5": int(np.sum(hit_nb5)),
+            "frac_draws_Nbound_le_5": round(float(np.mean(hit_nb5)), 4),
+            "n_hosts_Nbound_le_5": int(len(set(mock8_hosts_arr[hit_nb5]))),
+            "n_draws_Nbound_le_6": int(np.sum(hit_nb6)),
+            "frac_draws_Nbound_le_6": round(float(np.mean(hit_nb6)), 4),
+            "n_hosts_Nbound_le_6": int(len(set(mock8_hosts_arr[hit_nb6]))),
+            "n_draws_Nbound_le_7": int(np.sum(hit_nb7)),
+            "frac_draws_Nbound_le_7": round(float(np.mean(hit_nb7)), 4),
+        }
+
+    mass_dependent_mock8_m200c = {}
+    for m_val in mass_grid:
+        va = np.array(mock8_medv_m200c[m_val])
+        ba = np.array(mock8_bulk_m200c[m_val])
+        nba = np.array(mock8_nbnd_m200c[m_val])
+        hit_v = va >= 291.7
+        hit_b = ba >= 241.0
+        mass_dependent_mock8_m200c[f"M200_{m_val:.1f}e12"] = {
+            "M200_1e12": m_val,
+            "v8_med_p50_p95_p99": [round(float(x), 1) for x in np.percentile(va, [50, 95, 99])],
+            "n_draws_v8_ge_291p7": int(np.sum(hit_v)),
+            "frac_draws_v8_ge_291p7": round(float(np.mean(hit_v)), 4),
+            "n_hosts_v8_ge_291p7": int(len(set(mock8_hosts_arr[hit_v]))),
+            "bulk3d_p99": round(float(np.percentile(ba, 99)), 1),
+            "bulk3d_max": round(float(np.max(ba)), 1),
+            "n_draws_bulk3d_ge_241p0": int(np.sum(hit_b)),
+            "mean_Nbound": round(float(np.mean(nba)), 2),
+        }
+
+    # Sensitivity check: propagate DR4_fid's own larger asymmetric M31 PM uncertainty into the mock null
+    # (and verify within-host stability at n_trials=200 => 2800 correlated draws across the 14 hosts)
+    rng_s = np.random.default_rng(seed + 1000)
+    fspec_fid = M31_PM_FRAMES["GaiaDR4_fid_Sawala26"]
+    dr4fid_err_sens = {}
+    for mode_s, n_tr_s in [("whz_m31err_2800", 200), ("dr4fid_m31err_2800", 200)]:
+        mv_s = {m: [] for m in [1.5, 2.0, 2.5, 3.0]}
+        mb_s = {m: [] for m in [1.5, 2.0, 2.5, 3.0]}
+        mh_s = []
+        for h in hosts:
+            r0 = z[f"{h}__sat_r_phys"][0]; v0 = z[f"{h}__sat_v_phys"][0]
+            mvir_h = float(z[f"{h}__host_mvir"][0])
+            rmag = np.linalg.norm(r0, axis=1)
+            idx = np.where(np.isfinite(rmag) & (rmag >= 30.0) & (rmag <= 300.0))[0]
+            if len(idx) < 15:
+                continue
+            idx = idx[:min(27, len(idx))]
+            rp = r0[idx]; vp = v0[idx]
+            fit15, sel15 = thinnest_subset_plane(rp, k=15)
+            n_pl = fit15["normal"]
+            off_idx = np.array([k for k in range(len(idx)) if k not in set(sel15)])
+            if len(off_idx) < 5:
+                off_idx = np.arange(len(idx))
+            tmp = np.array([1.0, 0.0, 0.0]) if abs(n_pl[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
+            u_los = np.cross(n_pl, tmp); u_los /= np.linalg.norm(u_los)
+            e_sky1 = n_pl.copy(); e_sky2 = np.cross(u_los, e_sky1)
+            err8 = np.concatenate([err_pm_gpoa, err_pm_off])
+            sig_v8 = K_PM * d_m31 * err8
+            for _ in range(n_tr_s):
+                s3 = rng_s.choice(sel15, size=3, replace=False)
+                s5 = rng_s.choice(off_idx, size=min(5, len(off_idx)), replace=(len(off_idx) < 5))
+                s8 = np.concatenate([s3, s5])
+                if mode_s.startswith("whz"):
+                    dv_m31_s = rng_s.normal(0.0, K_PM * d_m31 * 0.0022, size=2)
+                else:
+                    dv_m31_s = np.array([
+                        K_PM * d_m31 * sample_split_normal(rng_s, 0.0, fspec_fid["pmra_ep"], fspec_fid["pmra_em"], 1)[0],
+                        K_PM * d_m31 * sample_split_normal(rng_s, 0.0, fspec_fid["pmdec_ep"], fspec_fid["pmdec_em"], 1)[0],
+                    ])
+                dv8_1 = rng_s.normal(0.0, sig_v8) + dv_m31_s[0]
+                dv8_2 = rng_s.normal(0.0, sig_v8) + dv_m31_s[1]
+                dv8_l = rng_s.normal(0.0, 1.5, size=8)
+                dv8_vec = dv8_1[:, None] * e_sky1[None, :] + dv8_2[:, None] * e_sky2[None, :] + dv8_l[:, None] * u_los[None, :]
+                mh_s.append(str(h))
+                for m_val in [1.5, 2.0, 2.5, 3.0]:
+                    sc_m = (m_val * 1e12 / max(mvir_h, 1e11))**(1.0 / 3.0)
+                    v8s = vp[s8] * sc_m + dv8_vec
+                    mv_s[m_val].append(float(np.median(np.linalg.norm(v8s, axis=1))))
+                    mb_s[m_val].append(float(np.linalg.norm(np.mean(v8s, axis=0))))
+        mh_arr = np.array(mh_s)
+        dr4fid_err_sens[mode_s] = {
+            f"M200_{m_val:.1f}e12": {
+                "frac_draws_v8_ge_291p7": round(float(np.mean(np.array(mv_s[m_val]) >= 291.7)), 4),
+                "n_hosts_v8_ge_291p7": int(len(set(mh_arr[np.array(mv_s[m_val]) >= 291.7]))),
+                "bulk3d_p99": round(float(np.percentile(mb_s[m_val], 99)), 1),
+                "frac_draws_bulk3d_ge_241p0": round(float(np.mean(np.array(mb_s[m_val]) >= 241.0)), 4),
+                "n_hosts_bulk3d_ge_241p0": int(len(set(mh_arr[np.array(mb_s[m_val]) >= 241.0]))),
+            }
+            for m_val in [1.5, 2.0, 2.5, 3.0]
+        }
+
+    # Radially-matched sensitivity check (selecting 8 scaled satellites matched to M31's observed 85-292 kpc radii, r_med=192 kpc)
+    rng_rm = np.random.default_rng(seed + 2000)
+    r_obs8 = np.array([85.1, 106.4, 108.9, 154.9, 229.9, 246.6, 281.4, 292.0])
+    err8_all = np.concatenate([err_pm_gpoa, err_pm_off])
+    sig_v8_all = K_PM * d_m31 * err8_all
+    rm_v = {m: [] for m in [1.5, 2.0, 2.5, 3.0]}
+    rm_b = {m: [] for m in [1.5, 2.0, 2.5, 3.0]}
+    rm_h = {m: [] for m in [1.5, 2.0, 2.5, 3.0]}
+    for h in hosts:
+        r0 = z[f"{h}__sat_r_phys"][0]; v0 = z[f"{h}__sat_v_phys"][0]
+        mvir_h = float(z[f"{h}__host_mvir"][0])
+        rmag = np.linalg.norm(r0, axis=1)
+        idx_a = np.where(np.isfinite(rmag) & (rmag >= 20.0) & (rmag <= 400.0))[0]
+        if len(idx_a) < 8:
+            continue
+        rp_a = r0[idx_a]; vp_a = v0[idx_a]; rm_a = np.linalg.norm(rp_a, axis=1)
+        fit15_a, _ = thinnest_subset_plane(rp_a[:min(27, len(rp_a))], k=min(15, len(rp_a)))
+        n_pl = fit15_a["normal"]
+        tmp = np.array([1.0, 0.0, 0.0]) if abs(n_pl[0]) < 0.8 else np.array([0.0, 1.0, 0.0])
+        u_los = np.cross(n_pl, tmp); u_los /= np.linalg.norm(u_los)
+        e_sky1 = n_pl.copy(); e_sky2 = np.cross(u_los, e_sky1)
+        for _ in range(60):
+            dv_m31_r = rng_rm.normal(0.0, K_PM * d_m31 * 0.0022, size=2)
+            dv1 = rng_rm.normal(0.0, sig_v8_all) + dv_m31_r[0]
+            dv2 = rng_rm.normal(0.0, sig_v8_all) + dv_m31_r[1]
+            dvl = rng_rm.normal(0.0, 1.5, size=8)
+            dv_vec = dv1[:, None] * e_sky1[None, :] + dv2[:, None] * e_sky2[None, :] + dvl[:, None] * u_los[None, :]
+            for m_val in [1.5, 2.0, 2.5, 3.0]:
+                sc_m = (m_val * 1e12 / max(mvir_h, 1e11))**(1.0 / 3.0)
+                rm_sc = rm_a * sc_m
+                elig_r = list(np.where((rm_sc >= 60.0) & (rm_sc <= 320.0))[0])
+                if len(elig_r) < 8:
+                    continue
+                chosen = []
+                for rtarg in rng_rm.permutation(r_obs8):
+                    bi = min(elig_r, key=lambda j: abs(rm_sc[j] - rtarg))
+                    chosen.append(bi); elig_r.remove(bi)
+                v8r = vp_a[chosen] * sc_m + dv_vec
+                rm_v[m_val].append(float(np.median(np.linalg.norm(v8r, axis=1))))
+                rm_b[m_val].append(float(np.linalg.norm(np.mean(v8r, axis=0))))
+                rm_h[m_val].append(str(h))
+    radially_matched_mock8 = {
+        f"M200_{m_val:.1f}e12": {
+            "frac_draws_v8_ge_291p7": round(float(np.mean(np.array(rm_v[m_val]) >= 291.7)), 4),
+            "n_hosts_v8_ge_291p7": int(len(set(np.array(rm_h[m_val])[np.array(rm_v[m_val]) >= 291.7]))),
+            "bulk3d_p99": round(float(np.percentile(rm_b[m_val], 99)), 1),
+            "frac_draws_bulk3d_ge_241p0": round(float(np.mean(np.array(rm_b[m_val]) >= 241.0)), 4),
+        }
+        for m_val in [1.5, 2.0, 2.5, 3.0]
+    }
+
     return {
         "n_hosts": len(host_rows),
         "hosts": host_rows,
+        "mass_dependent_mock8": mass_dependent_mock8,
+        "mass_dependent_mock8_m200c_scaled": mass_dependent_mock8_m200c,
+        "mock8_sensitivity_2800draws": dr4fid_err_sens,
+        "mock8_radially_matched_85_292kpc": radially_matched_mock8,
         "summary": {
             "med_r_perp_15_kpc": round(float(np.median([r["r_perp_15_kpc"] for r in host_rows])), 2),
             "min_r_perp_15_kpc": round(float(np.min([r["r_perp_15_kpc"] for r in host_rows])), 2),
@@ -512,14 +759,16 @@ def benchmark_fire2_mock_m31(fire2_npz_path, seed=101):
             "mean_P_all3_corot_obs_DR4fid_bias": round(float(np.mean(all_obs_fidbias_p37)), 4),
             "elvis_med_r_perp_15": round(float(np.median([r["r_perp_15_kpc"] for r in host_rows if r["paired_LG"]])), 2),
             "isolated_med_r_perp_15": round(float(np.median([r["r_perp_15_kpc"] for r in host_rows if not r["paired_LG"]])), 2),
-            "mock8_M1p5_medv_p50_p95_p99": [round(float(x), 1) for x in np.percentile(mock8_medv_m15, [50, 95, 99])],
-            "mock8_M1p5_bulk3d_p50_p95_p99": [round(float(x), 1) for x in np.percentile(mock8_bulk_m15, [50, 95, 99])],
-            "mock8_M1p5_mean_Nbound": round(float(np.mean(mock8_nbnd_m15)), 2),
-            "mock8_M1p5_P_medv_ge_291p7": round(float(np.mean(np.array(mock8_medv_m15) >= 291.7)), 4),
-            "mock8_M1p5_P_Nbound_le_5": round(float(np.mean(np.array(mock8_nbnd_m15) <= 5)), 4),
-            "mock8_M2p0_medv_p50_p95_p99": [round(float(x), 1) for x in np.percentile(mock8_medv_m20, [50, 95, 99])],
-            "mock8_M2p0_P_medv_ge_291p7": round(float(np.mean(np.array(mock8_medv_m20) >= 291.7)), 4),
-            "mock8_M2p0_P_Nbound_le_6": round(float(np.mean(np.array(mock8_nbnd_m20) <= 6)), 4),
+            "mock8_M1p5_medv_p50_p95_p99": mass_dependent_mock8["M200_1.5e12"]["v8_med_p50_p95_p99"],
+            "mock8_M1p5_bulk3d_p50_p95_p99": mass_dependent_mock8["M200_1.5e12"]["bulk3d_p50_p95_p99"],
+            "mock8_M1p5_mean_Nbound": mass_dependent_mock8["M200_1.5e12"]["mean_Nbound"],
+            "mock8_M1p5_P_medv_ge_291p7": mass_dependent_mock8["M200_1.5e12"]["frac_draws_v8_ge_291p7"],
+            "mock8_M1p5_P_Nbound_le_5": mass_dependent_mock8["M200_1.5e12"]["frac_draws_Nbound_le_5"],
+            "mock8_M2p0_medv_p50_p95_p99": mass_dependent_mock8["M200_2.0e12"]["v8_med_p50_p95_p99"],
+            "mock8_M2p0_P_medv_ge_291p7": mass_dependent_mock8["M200_2.0e12"]["frac_draws_v8_ge_291p7"],
+            "mock8_M2p0_P_Nbound_le_6": mass_dependent_mock8["M200_2.0e12"]["frac_draws_Nbound_le_6"],
+            "mock8_M2p5_P_medv_ge_291p7": mass_dependent_mock8["M200_2.5e12"]["frac_draws_v8_ge_291p7"],
+            "mock8_M3p0_P_medv_ge_291p7": mass_dependent_mock8["M200_3.0e12"]["frac_draws_v8_ge_291p7"],
         },
     }
 
@@ -575,6 +824,81 @@ def run_part1():
         print("\n--- FIRE-2 14-Host Mock-Observed M31 GPoA Benchmark ---")
         print("  Summary:", fire2_bench["summary"])
 
+    # 5. Independent parametric M31 systemic PM inference (8 dwarfs, 5 off-plane only, 8+VLBA M33)
+    #    and leave-one-out jackknife on nominal DR4_fid bulk velocity & median speed
+    from scipy.stats import chi2
+    pm_df = df_m31[(df_m31["confirmed_galaxy"] == 1) & df_m31["pmra"].notna() & df_m31["pmdec"].notna()].sort_values("key")
+    d_m31_p = 776.2
+    _, vm31_0 = icrs_to_gc_6d(M31_RA, M31_DEC, d_m31_p, M31_VLOS, 0.0, 0.0)
+    _, vm31_da = icrs_to_gc_6d(M31_RA, M31_DEC, d_m31_p, M31_VLOS, 1.0, 0.0)
+    _, vm31_dd = icrs_to_gc_6d(M31_RA, M31_DEC, d_m31_p, M31_VLOS, 0.0, 1.0)
+    ea = vm31_da - vm31_0; ed = vm31_dd - vm31_0
+    ea_hat = ea / np.linalg.norm(ea); ed_hat = ed / np.linalg.norm(ed)
+    scale_pm = float(np.linalg.norm(ea))
+
+    sat_pm_imp = []
+    for _, r in pm_df.iterrows():
+        _, vs = icrs_to_gc_6d(r["ra"], r["dec"], r["distance"], r["vlos_systemic"], r["pmra"], r["pmdec"])
+        dv0 = vs - vm31_0
+        sat_pm_imp.append({
+            "key": str(r["key"]), "in_gpoa": str(r["key"]) in IBATA13_GPOA_ALL,
+            "imp_a": float(dv0 @ ea_hat) / scale_pm * 1000.0,
+            "imp_d": float(dv0 @ ed_hat) / scale_pm * 1000.0,
+            "sig_a": 0.5 * (float(r["pmra_ep"]) + float(r["pmra_em"])) * (float(r["distance"]) / d_m31_p) * 1000.0,
+            "sig_d": 0.5 * (float(r["pmdec_ep"]) + float(r["pmdec_em"])) * (float(r["distance"]) / d_m31_p) * 1000.0,
+        })
+    _, vs_m33v = icrs_to_gc_6d(M33_VLBA_ENTRY["ra"], M33_VLBA_ENTRY["dec"], M33_VLBA_ENTRY["distance"],
+                               M33_VLBA_ENTRY["vlos_systemic"], M33_VLBA_ENTRY["pmra"], M33_VLBA_ENTRY["pmdec"])
+    dv0_m33v = vs_m33v - vm31_0
+    sat_pm_imp.append({
+        "key": "m33_vlba", "in_gpoa": False,
+        "imp_a": float(dv0_m33v @ ea_hat) / scale_pm * 1000.0,
+        "imp_d": float(dv0_m33v @ ed_hat) / scale_pm * 1000.0,
+        "sig_a": M33_VLBA_ENTRY["pmra_ep"] * (M33_VLBA_ENTRY["distance"] / d_m31_p) * 1000.0,
+        "sig_d": M33_VLBA_ENTRY["pmdec_ep"] * (M33_VLBA_ENTRY["distance"] / d_m31_p) * 1000.0,
+    })
+
+    whz_a, whz_d, whz_sa, whz_sd = 36.57, -24.93, 2.15, 2.29
+    fid_a, fid_d = 19.00, -68.00
+    fid_sa_u, fid_sd_u = float(np.hypot(2.0, 1.0)), float(np.hypot(2.0, 5.0))
+    parametric_pm = {}
+    for slbl, slist in [
+        ("all_8_dwarfs", [s for s in sat_pm_imp if s["key"] != "m33_vlba"]),
+        ("offplane_5_dwarfs", [s for s in sat_pm_imp if (s["key"] != "m33_vlba" and not s["in_gpoa"])]),
+        ("all_8_plus_M33_VLBA", sat_pm_imp),
+    ]:
+        parametric_pm[slbl] = {}
+        for m_val in [1.5, 2.0, 2.5, 3.0]:
+            sig1d = 125.0 * (m_val / 1.5)**(1.0 / 3.0)
+            sig_int = sig1d / (scale_pm / 1000.0)
+            wa = np.array([1.0 / (s["sig_a"]**2 + sig_int**2) for s in slist])
+            wd = np.array([1.0 / (s["sig_d"]**2 + sig_int**2) for s in slist])
+            mu_a = float(np.sum(wa * [s["imp_a"] for s in slist]) / np.sum(wa))
+            mu_d = float(np.sum(wd * [s["imp_d"] for s in slist]) / np.sum(wd))
+            se_a = float(np.sqrt(1.0 / np.sum(wa))); se_d = float(np.sqrt(1.0 / np.sum(wd)))
+            c2_w = (mu_a - whz_a)**2 / (se_a**2 + whz_sa**2) + (mu_d - whz_d)**2 / (se_d**2 + whz_sd**2)
+            c2_f = (mu_a - fid_a)**2 / (se_a**2 + fid_sa_u**2) + (mu_d - fid_d)**2 / (se_d**2 + fid_sd_u**2)
+            parametric_pm[slbl][f"M200_{m_val:.1f}e12"] = {
+                "sigma_1D_kms": round(sig1d, 1),
+                "mu_alpha_hat_muas": [round(mu_a, 1), round(se_a, 1)],
+                "mu_delta_hat_muas": [round(mu_d, 1), round(se_d, 1)],
+                "WHZ26_chi2_p": [round(c2_w, 2), round(float(chi2.sf(c2_w, 2)), 4)],
+                "DR4fid_chi2_p": [round(c2_f, 2), round(float(chi2.sf(c2_f, 2)), 4)],
+            }
+    # Leave-one-out jackknife on nominal DR4_fid 8-dwarf bulk speed
+    f_fid = M31_PM_FRAMES["GaiaDR4_fid_Sawala26"]
+    _, vm31_fid = icrs_to_gc_6d(M31_RA, M31_DEC, d_m31_p, M31_VLOS, f_fid["pmra"], f_fid["pmdec"])
+    dv_fid8 = np.array([icrs_to_gc_6d(r["ra"], r["dec"], r["distance"], r["vlos_systemic"], r["pmra"], r["pmdec"])[1] - vm31_fid
+                        for _, r in pm_df.iterrows()])
+    loo_bulk = [round(float(np.linalg.norm(np.mean(np.delete(dv_fid8, i, axis=0), axis=0))), 1) for i in range(len(dv_fid8))]
+    loo_vmed = [round(float(np.median(np.linalg.norm(np.delete(dv_fid8, i, axis=0), axis=1))), 1) for i in range(len(dv_fid8))]
+    loo_jackknife_dr4fid = {
+        "dropped_keys": [str(k) for k in pm_df["key"].values],
+        "nom_bulk3d_kms_range": [min(loo_bulk), max(loo_bulk)],
+        "nom_vmed_kms_range": [min(loo_vmed), max(loo_vmed)],
+        "per_drop_bulk3d_kms": loo_bulk,
+    }
+
     out = {
         "fiducial_d776": fid,
         "sensitivity_d784": {
@@ -585,6 +909,8 @@ def run_part1():
         },
         "mc_convergence": mc_conv,
         "fire2_mock_m31_benchmark": fire2_bench,
+        "parametric_m31_pm_inference": parametric_pm,
+        "loo_jackknife_dr4fid": loo_jackknife_dr4fid,
         "runtime_s": round(time.time() - t0, 2),
     }
     out_path = os.path.join(RES_DIR, "part1_m31_dr4_gpoa.json")

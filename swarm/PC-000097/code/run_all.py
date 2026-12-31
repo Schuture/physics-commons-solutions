@@ -3,7 +3,7 @@ Offline master reproduction script for PC-000097 (Kinematically Coherent Satelli
 around the Milky Way and Andromeda).
 
 Runs cleanly from ANY working directory on <= 2 CPU cores using only the bundled compact
-datasets in submission/PC-000097/data/ (no network access required):
+datasets in data/ (no network access required):
   1. plane_metrics.py       — self-tests (5 Gyr NFW energy conservation & convergence, ToI, poles)
   2. part1_m31_dr4_gpoa.py  — Dec 2026 Gaia DR4 M31 systemic PM audit + VLBA M33 + FIRE-2 mock M31
   3. part2_fire2_lifetimes.py — 14 FIRE-2 hydro + 7 matched DMO + 3 fine-cadence Kumar+25 test

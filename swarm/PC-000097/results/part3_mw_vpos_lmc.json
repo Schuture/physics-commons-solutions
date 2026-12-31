@@ -218,6 +218,53 @@
       "p_inplane_binom": 0.2097
     }
   },
+  "z0_mc_error_stability": {
+    "Classical_9_noLMCSMC": {
+      "n_mc": 300,
+      "Delta_sph_k_p16_50_84_deg": [
+        26.8,
+        28.0,
+        29.1
+      ],
+      "n_corot_p16_50_84": [
+        4,
+        4,
+        5
+      ],
+      "med_p_corot_binom": 0.0083,
+      "med_p_inplane_binom": 0.0196
+    },
+    "Faint_NonLMC_core_33": {
+      "n_mc": 300,
+      "Delta_sph_k_p16_50_84_deg": [
+        53.5,
+        56.7,
+        59.7
+      ],
+      "n_corot_p16_50_84": [
+        5,
+        6,
+        8
+      ],
+      "med_p_corot_binom": 0.1061,
+      "med_p_inplane_binom": 0.2
+    },
+    "Faint_NonLMC_ext_29": {
+      "n_mc": 300,
+      "Delta_sph_k_p16_50_84_deg": [
+        51.8,
+        55.1,
+        59.3
+      ],
+      "n_corot_p16_50_84": [
+        3,
+        5,
+        6
+      ],
+      "med_p_corot_binom": 0.1584,
+      "med_p_inplane_binom": 0.3571
+    }
+  },
   "backward_orbits_nominal": {
     "static_spherical_MW": {
       "t_lb_gyr": [
@@ -392,8 +439,38 @@
         21.42,
         21.42
       ],
+      "peak_ca": 0.3843,
+      "t_peak_ca_gyr": 0.7,
+      "duration_ca_gt_0p35_gyr": 0.6,
+      "interval_ca_gt_0p35_gyr": [
+        0.6,
+        1.1
+      ],
+      "duration_ca_gt_0p30_gyr": 1.6,
+      "interval_ca_gt_0p30_gyr": [
+        0.4,
+        1.9
+      ],
+      "peak_rp_kpc": 43.49,
+      "t_peak_rp_gyr": 0.8,
+      "max_d7_deg": 21.42,
+      "t_max_d7_gyr": 0.2,
       "tau_ca_0p30_gyr": 0.4,
       "tau_ca_0p35_gyr": 0.6,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.4,
+        "0.32": 0.5,
+        "0.34": 0.5,
+        "0.35": 0.6,
+        "0.38": 0.7,
+        "0.4": 4.0
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.5,
+        "40": 0.6
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -408,6 +485,13 @@
         34.4,
         32.4,
         42.2
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        117.6,
+        114.8,
+        136.8,
+        217.5
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -597,8 +681,38 @@
         21.37,
         21.37
       ],
+      "peak_ca": 0.386,
+      "t_peak_ca_gyr": 1.7,
+      "duration_ca_gt_0p35_gyr": 0.6,
+      "interval_ca_gt_0p35_gyr": [
+        1.4,
+        1.9
+      ],
+      "duration_ca_gt_0p30_gyr": 1.6,
+      "interval_ca_gt_0p30_gyr": [
+        0.5,
+        2.0
+      ],
+      "peak_rp_kpc": 41.28,
+      "t_peak_rp_gyr": 1.6,
+      "max_d7_deg": 21.42,
+      "t_max_d7_gyr": 0.2,
       "tau_ca_0p30_gyr": 0.5,
       "tau_ca_0p35_gyr": 1.4,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.5,
+        "0.32": 0.5,
+        "0.34": 0.7,
+        "0.35": 1.4,
+        "0.38": 1.6,
+        "0.4": 4.0
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.6,
+        "40": 1.5
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -613,6 +727,13 @@
         34.8,
         29.8,
         39.5
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        113.2,
+        106.1,
+        139.4,
+        207.8
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -802,8 +923,38 @@
         20.09,
         19.86
       ],
+      "peak_ca": 0.4222,
+      "t_peak_ca_gyr": 1.7,
+      "duration_ca_gt_0p35_gyr": 1.4,
+      "interval_ca_gt_0p35_gyr": [
+        0.8,
+        2.1
+      ],
+      "duration_ca_gt_0p30_gyr": 1.8,
+      "interval_ca_gt_0p30_gyr": [
+        0.5,
+        2.2
+      ],
+      "peak_rp_kpc": 46.09,
+      "t_peak_rp_gyr": 1.7,
+      "max_d7_deg": 21.64,
+      "t_max_d7_gyr": 1.3,
       "tau_ca_0p30_gyr": 0.5,
       "tau_ca_0p35_gyr": 0.8,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.5,
+        "0.32": 0.5,
+        "0.34": 0.7,
+        "0.35": 0.8,
+        "0.38": 1.3,
+        "0.4": 1.4
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.6,
+        "40": 1.1
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -818,6 +969,13 @@
         42.1,
         29.2,
         41.0
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        111.6,
+        110.1,
+        136.0,
+        200.0
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -1007,8 +1165,35 @@
         28.04,
         24.76
       ],
+      "peak_ca": 0.3328,
+      "t_peak_ca_gyr": 0.6,
+      "duration_ca_gt_0p35_gyr": 0.0,
+      "interval_ca_gt_0p35_gyr": null,
+      "duration_ca_gt_0p30_gyr": 0.5,
+      "interval_ca_gt_0p30_gyr": [
+        0.5,
+        0.9
+      ],
+      "peak_rp_kpc": 39.07,
+      "t_peak_rp_gyr": 1.9,
+      "max_d7_deg": 29.88,
+      "t_max_d7_gyr": 0.9,
       "tau_ca_0p30_gyr": 0.5,
       "tau_ca_0p35_gyr": 4.0,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.5,
+        "0.32": 0.5,
+        "0.34": 4.0,
+        "0.35": 4.0,
+        "0.38": 4.0,
+        "0.4": 4.0
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.6,
+        "40": 4.0
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -1023,6 +1208,13 @@
         38.0,
         30.5,
         34.7
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        114.7,
+        141.9,
+        162.4,
+        186.7
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -1212,8 +1404,35 @@
         23.39,
         24.81
       ],
+      "peak_ca": 0.3304,
+      "t_peak_ca_gyr": 0.6,
+      "duration_ca_gt_0p35_gyr": 0.0,
+      "interval_ca_gt_0p35_gyr": null,
+      "duration_ca_gt_0p30_gyr": 0.5,
+      "interval_ca_gt_0p30_gyr": [
+        0.5,
+        0.9
+      ],
+      "peak_rp_kpc": 40.24,
+      "t_peak_rp_gyr": 2.7,
+      "max_d7_deg": 30.44,
+      "t_max_d7_gyr": 0.8,
       "tau_ca_0p30_gyr": 0.5,
       "tau_ca_0p35_gyr": 4.0,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.5,
+        "0.32": 0.5,
+        "0.34": 4.0,
+        "0.35": 4.0,
+        "0.38": 4.0,
+        "0.4": 4.0
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.7,
+        "40": 2.6
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -1228,6 +1447,13 @@
         37.6,
         38.1,
         27.2
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        114.6,
+        140.3,
+        159.2,
+        179.9
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -1417,8 +1643,35 @@
         21.69,
         20.25
       ],
+      "peak_ca": 0.344,
+      "t_peak_ca_gyr": 0.7,
+      "duration_ca_gt_0p35_gyr": 0.0,
+      "interval_ca_gt_0p35_gyr": null,
+      "duration_ca_gt_0p30_gyr": 1.6,
+      "interval_ca_gt_0p30_gyr": [
+        0.5,
+        2.0
+      ],
+      "peak_rp_kpc": 43.41,
+      "t_peak_rp_gyr": 2.3,
+      "max_d7_deg": 27.9,
+      "t_max_d7_gyr": 0.9,
       "tau_ca_0p30_gyr": 0.5,
       "tau_ca_0p35_gyr": 4.0,
+      "tau_ca_sweep_0p25_to_0p40": {
+        "0.25": 0.3,
+        "0.3": 0.5,
+        "0.32": 0.5,
+        "0.34": 0.7,
+        "0.35": 4.0,
+        "0.38": 4.0,
+        "0.4": 4.0
+      },
+      "tau_rp_sweep_30_35_40kpc": {
+        "30": 0.4,
+        "35": 0.6,
+        "40": 1.5
+      },
       "tau_d7_35deg_gyr": 4.0,
       "ca_at_0_1_2_3_4": [
         0.183,
@@ -1433,6 +1686,13 @@
         43.3,
         38.7,
         34.7
+      ],
+      "major_axis_a_at_0_1_2_3_4": [
+        103.9,
+        112.6,
+        142.5,
+        167.3,
+        197.6
       ],
       "d7_at_0_1_2_3_4": [
         21.4,
@@ -1487,6 +1747,37 @@
         21.3,
         21.3,
         21.3
+      ],
+      "per_draw_med_abs_dca_0_1_2_3_4": [
+        0.0026,
+        0.0145,
+        0.0314,
+        0.0421,
+        0.0306
+      ],
+      "per_draw_med_abs_drp_0_1_2_3_4": [
+        0.17,
+        1.99,
+        2.53,
+        5.19,
+        6.57
+      ],
+      "per_draw_peak_ca_p16_50_84": [
+        0.353,
+        0.382,
+        0.413
+      ],
+      "frac_draws_exceed_ca_0p35": 0.885,
+      "frac_draws_exceed_ca_0p30": 1.0,
+      "per_draw_tau30_p16_50_84": [
+        0.4,
+        0.5,
+        0.6
+      ],
+      "per_draw_tau35_p16_50_84": [
+        0.5,
+        1.2,
+        1.5
       ]
     },
     "live_MW_LMC15_MC": {
@@ -1525,8 +1816,322 @@
         24.7,
         27.2,
         26.7
+      ],
+      "per_draw_med_abs_dca_0_1_2_3_4": [
+        0.0024,
+        0.0247,
+        0.0246,
+        0.0377,
+        0.0291
+      ],
+      "per_draw_med_abs_drp_0_1_2_3_4": [
+        0.16,
+        2.53,
+        3.62,
+        6.17,
+        4.23
+      ],
+      "per_draw_peak_ca_p16_50_84": [
+        0.315,
+        0.345,
+        0.376
+      ],
+      "frac_draws_exceed_ca_0p35": 0.435,
+      "frac_draws_exceed_ca_0p30": 0.945,
+      "per_draw_tau30_p16_50_84": [
+        0.4,
+        0.5,
+        0.52
+      ],
+      "per_draw_tau35_p16_50_84": [
+        0.6,
+        4.0,
+        4.0
+      ]
+    },
+    "static_spherical_MW_MC": {
+      "n_mc": 200,
+      "ca_med_0_1_2_3_4": [
+        0.182,
+        0.368,
+        0.311,
+        0.234,
+        0.217
+      ],
+      "ca_p16_0_1_2_3_4": [
+        0.179,
+        0.325,
+        0.279,
+        0.176,
+        0.163
+      ],
+      "ca_p84_0_1_2_3_4": [
+        0.185,
+        0.398,
+        0.359,
+        0.304,
+        0.265
+      ],
+      "rp_med_0_1_2_3_4": [
+        18.9,
+        43.0,
+        36.9,
+        33.4,
+        45.7
+      ],
+      "d7_med_0_1_2_3_4": [
+        21.4,
+        21.4,
+        21.4,
+        21.4,
+        21.4
+      ],
+      "per_draw_med_abs_dca_0_1_2_3_4": [
+        0.002,
+        0.0262,
+        0.0261,
+        0.042,
+        0.0395
+      ],
+      "per_draw_med_abs_drp_0_1_2_3_4": [
+        0.19,
+        3.25,
+        3.39,
+        5.91,
+        7.62
+      ],
+      "per_draw_peak_ca_p16_50_84": [
+        0.356,
+        0.386,
+        0.422
+      ],
+      "frac_draws_exceed_ca_0p35": 0.88,
+      "frac_draws_exceed_ca_0p30": 1.0,
+      "per_draw_tau30_p16_50_84": [
+        0.4,
+        0.4,
+        0.5
+      ],
+      "per_draw_tau35_p16_50_84": [
+        0.5,
+        0.6,
+        0.7
       ]
     }
   },
-  "runtime_s": 49.12
+  "backward_orbits_robustness": {
+    "classical9_noLMCSMC": {
+      "static_spherical_MW": {
+        "ca_at_0_1_2_3_4": [
+          0.156,
+          0.182,
+          0.377,
+          0.278,
+          0.239
+        ],
+        "peak_ca": 0.377,
+        "t_peak_ca_gyr": 1.9,
+        "rp_at_0_1_2_3_4": [
+          17.2,
+          19.4,
+          36.5,
+          33.9,
+          46.6
+        ]
+      },
+      "static_axisym_MW": {
+        "ca_at_0_1_2_3_4": [
+          0.156,
+          0.173,
+          0.422,
+          0.241,
+          0.203
+        ],
+        "peak_ca": 0.448,
+        "t_peak_ca_gyr": 1.8,
+        "rp_at_0_1_2_3_4": [
+          17.2,
+          18.1,
+          37.8,
+          31.1,
+          39.5
+        ]
+      },
+      "live_MW_LMC15": {
+        "ca_at_0_1_2_3_4": [
+          0.156,
+          0.227,
+          0.391,
+          0.221,
+          0.23
+        ],
+        "peak_ca": 0.413,
+        "t_peak_ca_gyr": 1.8,
+        "rp_at_0_1_2_3_4": [
+          17.2,
+          22.9,
+          40.4,
+          28.9,
+          35.1
+        ]
+      }
+    },
+    "mw_mass_sensitivity": {
+      "M_MW_0p8e12": {
+        "static_axisym_MW": {
+          "peak_ca": 0.368,
+          "t_peak_ca_gyr": 0.7,
+          "tau_ca_0p30_gyr": 0.4,
+          "tau_ca_0p35_gyr": 0.6
+        },
+        "live_MW_LMC15": {
+          "peak_ca": 0.365,
+          "t_peak_ca_gyr": 0.7,
+          "tau_ca_0p30_gyr": 0.4,
+          "tau_ca_0p35_gyr": 0.6
+        }
+      },
+      "M_MW_1p0e12": {
+        "static_axisym_MW": {
+          "peak_ca": 0.386,
+          "t_peak_ca_gyr": 1.7,
+          "tau_ca_0p30_gyr": 0.5,
+          "tau_ca_0p35_gyr": 1.4
+        },
+        "live_MW_LMC15": {
+          "peak_ca": 0.333,
+          "t_peak_ca_gyr": 0.6,
+          "tau_ca_0p30_gyr": 0.5,
+          "tau_ca_0p35_gyr": 4.0
+        }
+      },
+      "M_MW_1p3e12": {
+        "static_axisym_MW": {
+          "peak_ca": 0.442,
+          "t_peak_ca_gyr": 1.3,
+          "tau_ca_0p30_gyr": 0.5,
+          "tau_ca_0p35_gyr": 1.0
+        },
+        "live_MW_LMC15": {
+          "peak_ca": 0.318,
+          "t_peak_ca_gyr": 1.2,
+          "tau_ca_0p30_gyr": 0.5,
+          "tau_ca_0p35_gyr": 4.0
+        }
+      }
+    },
+    "live_mc_convergence_and_sys17": {
+      "live_MW_LMC15_MC500_stat": {
+        "n_mc": 500,
+        "pm_sys_mas": 0.0,
+        "per_draw_med_abs_dca_1_2_3_4": [
+          0.0222,
+          0.0251,
+          0.0342,
+          0.0256
+        ],
+        "per_draw_peak_ca_p16_50_84": [
+          0.312,
+          0.339,
+          0.381
+        ],
+        "frac_draws_exceed_ca_0p35": 0.39,
+        "per_draw_tau35_p16_50_84": [
+          0.6,
+          4.0,
+          4.0
+        ]
+      },
+      "live_MW_LMC15_MC200_sys17": {
+        "n_mc": 200,
+        "pm_sys_mas": 0.017,
+        "per_draw_med_abs_dca_1_2_3_4": [
+          0.0275,
+          0.0356,
+          0.0413,
+          0.0435
+        ],
+        "per_draw_peak_ca_p16_50_84": [
+          0.318,
+          0.348,
+          0.4
+        ],
+        "frac_draws_exceed_ca_0p35": 0.465,
+        "per_draw_tau35_p16_50_84": [
+          0.5,
+          4.0,
+          4.0
+        ]
+      }
+    },
+    "loo_classical11_backward": {
+      "carina_1": {
+        "static_sph_peak_ca": 0.387,
+        "live_LMC15_peak_ca": 0.347,
+        "static_sph_ca_4Gyr": 0.196,
+        "live_LMC15_ca_4Gyr": 0.191
+      },
+      "draco_1": {
+        "static_sph_peak_ca": 0.383,
+        "live_LMC15_peak_ca": 0.337,
+        "static_sph_ca_4Gyr": 0.194,
+        "live_LMC15_ca_4Gyr": 0.147
+      },
+      "fornax_1": {
+        "static_sph_peak_ca": 0.378,
+        "live_LMC15_peak_ca": 0.308,
+        "static_sph_ca_4Gyr": 0.206,
+        "live_LMC15_ca_4Gyr": 0.203
+      },
+      "leo_1": {
+        "static_sph_peak_ca": 0.391,
+        "live_LMC15_peak_ca": 0.343,
+        "static_sph_ca_4Gyr": 0.235,
+        "live_LMC15_ca_4Gyr": 0.193
+      },
+      "leo_2": {
+        "static_sph_peak_ca": 0.444,
+        "live_LMC15_peak_ca": 0.391,
+        "static_sph_ca_4Gyr": 0.09,
+        "live_LMC15_ca_4Gyr": 0.178
+      },
+      "lmc": {
+        "static_sph_peak_ca": 0.378,
+        "live_LMC15_peak_ca": 0.345,
+        "static_sph_ca_4Gyr": 0.234,
+        "live_LMC15_ca_4Gyr": 0.212
+      },
+      "sagittarius_1": {
+        "static_sph_peak_ca": 0.325,
+        "live_LMC15_peak_ca": 0.306,
+        "static_sph_ca_4Gyr": 0.19,
+        "live_LMC15_ca_4Gyr": 0.181
+      },
+      "sculptor_1": {
+        "static_sph_peak_ca": 0.392,
+        "live_LMC15_peak_ca": 0.336,
+        "static_sph_ca_4Gyr": 0.2,
+        "live_LMC15_ca_4Gyr": 0.18
+      },
+      "sextans_1": {
+        "static_sph_peak_ca": 0.322,
+        "live_LMC15_peak_ca": 0.254,
+        "static_sph_ca_4Gyr": 0.168,
+        "live_LMC15_ca_4Gyr": 0.152
+      },
+      "smc": {
+        "static_sph_peak_ca": 0.4,
+        "live_LMC15_peak_ca": 0.343,
+        "static_sph_ca_4Gyr": 0.199,
+        "live_LMC15_ca_4Gyr": 0.215
+      },
+      "ursa_minor_1": {
+        "static_sph_peak_ca": 0.394,
+        "live_LMC15_peak_ca": 0.343,
+        "static_sph_ca_4Gyr": 0.196,
+        "live_LMC15_ca_4Gyr": 0.179
+      }
+    }
+  },
+  "runtime_s": 55.15
 }
