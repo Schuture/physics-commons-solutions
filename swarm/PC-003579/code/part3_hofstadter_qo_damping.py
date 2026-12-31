@@ -2,12 +2,13 @@
 """
 Part III: Exact Peierls-substituted Hofstadter recursive Green's function (RGF)
 quantum oscillations of the reconstructed YBCO nodal diamond pocket, exact
-Lifshitz-Kosevich temperature dependence, anomalously weak damping at
-hbar*wc/Delta_PG <= 0.06 (Hsu et al. 2102.04927), direct head-to-head comparison
-with uniform d-wave SC (Brandt-Pesch-Tewordt / Maki-Stephen and anisotropic BCS),
-exact real-space finite-xi_CDW disordered Hofstadter cylinder verification of
-Gannot-Ramshaw-Kivelson Bragg-scattering Dingle damping, and end-to-end field
-onset B_on(B) combining Part I, Part II, and Part III.
+Lifshitz-Kosevich temperature dependence in both pure 2P-CDW and one-loop
+purely vestigial CDW+4e coexistence (rho_2e = 0, E_Bog = 0.282 meV),
+anomalously weak damping at hbar*wc/Delta_PG <= 0.06 (Hsu et al. 2102.04927),
+direct head-to-head comparison with uniform d-wave SC (Brandt-Pesch-Tewordt /
+Maki-Stephen and anisotropic BCS), exact real-space finite-xi_CDW disordered
+Hofstadter cylinder verification of Gannot-Ramshaw-Kivelson Bragg-scattering
+Dingle damping, and scoped end-to-end field onset B_on(B) combining Parts I-III.
 """
 import json
 import os

@@ -77,9 +77,30 @@ def main():
         for geom in ('triangular', 'flat_band'):
             for pt in sl[geom]:
                 assert not pt['phase'].startswith('pure_4e'), f"Unexpected pure_4e at B={b_key}: {pt}"
-    # Verify g4e/gcdw = 0.05 stays purely vestigial (rho_2e == 0) across 14..60 T in triangular lattice
-    for pt in cd['modelB_fixed_coupling_sweeps']['0.05']['triangular']:
+    # Verify g4e/gcdw = 0.05 stays purely vestigial (rho_2e == 0) across 14..60 T in triangular lattice (including 22 T bottleneck)
+    sw005_tri = {pt['B_T']: pt for pt in cd['modelB_fixed_coupling_sweeps']['0.05']['triangular']}
+    for pt in sw005_tri.values():
         assert pt['rho_2e'] == 0.0, f"Unexpected 2e condensation at g4e/gcdw=0.05: {pt}"
+    assert sw005_tri[22.0]['E_Bog_min_meV'] > 0.14
+    # Verify g4e/gcdw = 0.10 condenses 2e PDW across 16..35 T (sweep) / ~15.2..38.0 T (continuous) in triangular lattice
+    sw010_tri = {pt['B_T']: pt for pt in cd['modelB_fixed_coupling_sweeps']['0.1']['triangular']}
+    for b_cond in (16.0, 18.0, 20.0, 22.0, 24.0, 30.0, 35.0):
+        assert sw010_tri[b_cond]['phase'] == 'COEX_2e_cond' and sw010_tri[b_cond]['rho_2e'] > 0.0
+    for b_vest in (14.0, 40.0, 45.0):
+        assert sw010_tri[b_vest]['phase'] == 'COEX_vestigial' and sw010_tri[b_vest]['rho_2e'] == 0.0
+    for b_pure in (50.0, 60.0):
+        assert sw010_tri[b_pure]['phase'] == 'pure_CDW' and sw010_tri[b_pure]['rho_2e'] == 0.0
+    w010 = cd['modelB_g0.10_2e_window_tri']
+    assert 15.0 < w010['B_2e_lo_T'] < 15.6 and 37.5 < w010['B_2e_hi_T'] < 38.2
+    # Verify pure-CDW light-branch closing at gamma = 0 (14..50 T) and continuous melting before closing at B = 60 T
+    b_map = {r['B_T']: r for r in kb['modelB_field_bounds']}
+    assert abs(b_map[14.0]['kappa_2e_CDW_meV'] - 9.0966) < 1e-2
+    assert abs(b_map[20.0]['kappa_2e_CDW_meV'] - 5.3293) < 1e-2
+    assert abs(b_map[30.0]['kappa_2e_CDW_meV'] - 6.4715) < 1e-2
+    assert abs(b_map[50.0]['kappa_2e_CDW_meV'] - 13.0597) < 1e-2
+    assert b_map[60.0]['kappa_2e_CDW_meV'] is None
+    assert abs(b_map[60.0]['kappa_melt_CDW_meV'] - 29.4506) < 1e-2
+    assert abs(b_map[60.0]['M_minus_min_CDW_meV'] - 4.6864) < 0.05
     # Verify bidirectional coexistence beats unidirectional coexistence at B = 20 T
     for rg_s in ('0.05', '0.1'):
         bvu = cd['bidirectional_vs_unidirectional_B20T'][rg_s]
@@ -91,6 +112,8 @@ def main():
     assert ag20['closed_form_vs_quad_cdw_err'] < 1e-13 and ag20['closed_form_vs_quad_4e_err'] < 1e-13
     # Verify exact first-shell spatially inhomogeneous vortex-lattice check at B = 20 T
     inh = cd['inhomogeneous_vortex_lattice_B20T']
+    assert inh['bloch_W_verification']['hermiticity_err'] < 1e-15
+    assert inh['bloch_W_verification']['tr2_err'] < 1e-15
     assert abs(inh['stationarity_check_rg0.05']['dF_dm1']) < 1e-7
     assert abs(inh['stationarity_check_rg0.05']['dF_ds1']) < 1e-7
     assert inh['tri_vs_sq_optimized']['0.03']['F_tri_minus_F_sq'] < 0.0

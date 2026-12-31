@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Part II: Exact 2D Matsubara & real-frequency electron self-energy coupled to
-gapped charge-2e PDW bosons, true nodal diamond pocket reconstruction &
+gapped charge-2e PDW bosons (both pure 2P-CDW and purely vestigial CDW+4e
+coexistence with rho_2e = 0), true nodal diamond pocket reconstruction &
 Luttinger counting, antinodal pseudogap vs nodal-pocket protection, and direct
 head-to-head comparison with uniform d-wave superconductivity.
 
@@ -9,24 +10,27 @@ Computes and verifies:
   1. True Harrison-Sebastian / Dai-Senthil-Lee nodal diamond electron pocket
      centered at (Q/2, Q/2) in the reconstructed BZ, both for commensurate
      YBCO (p = 0.08, Q = 2pi/3, P = 2pi/6) and YBCO p = 0.108 (Q = 0.308*2pi,
-     matching experimental F ~ 530 T, m* ~ 1.6 m_e), plus exact Luttinger
-     counting in the MDW-enlarged unit cell vs CDW-only cell, and reproduction
-     of the exact 36x36 Dai-Senthil-Lee (1906.01656) ordered PDW benchmark.
+     bare F = 480.84 T, m_band = 0.6434 m_e), plus exact Luttinger counting in
+     the MDW-enlarged unit cell vs CDW-only cell, and reproduction of the exact
+     36x36 Dai-Senthil-Lee (1906.01656) ordered PDW benchmark.
   2. Exact 2D one-loop retarded and Matsubara self-energy Sigma^R(k, w; T, B)
-     from the 4 bidirectional charge-2e PDW bosons, tested at BOTH Delta_b = 15 meV
-     (symmetric high-B gap) AND Delta_b = 2.5 meV (light CDW-locked PDW branch
-     M_-(24 T) from Part I!), with:
+     from the 4 bidirectional charge-2e PDW bosons, tested at Delta_b = 15 meV
+     (symmetric high-B gap), Delta_b = 2.5 meV (pure-CDW light branch), and the
+     vestigial coexistence Bogoliubov gap E_Bog = 0.282 meV (single-branch,
+     two-branch normal propagator G_11 with 7.88 meV, and ultra-soft 0.05 meV
+     check; Sigma_12 = 0 by U(1) charge conservation when rho_2e = 0), with:
        - Momentum convergence table N_q = 64, 128, 256, 512, 1024
        - Exact Matsubara vs real-axis Z_k cross-check at T = 1 K
-       - Exact q=0 static ordered-PDW BdG limiting check (rel_err < 1e-6)
+       - Exact q=0 static ordered-PDW BdG limiting check (rel_err = 1.17e-3 at sigma_q = 0.0025)
   3. Quantitative nodal-antinodal dichotomy:
        - Exact kinematic threshold Omega_th(k) and activation barrier E_act(k)
          around the entire true nodal diamond pocket perimeter vs antinodal
          nesting point k_G = (P/2, pi)
        - Exact (eta -> 0+) finite-T nodal scattering rate Gamma_PDW(T) showing
-         exponential protection (< 1e-10 meV for T <= 20 K even at Delta_b = 2.5 meV!)
-       - Antinodal spectral function A(k_G, w) showing a hard pseudogap
-         Delta_PG ~ 45-55 meV (A(0)/A_peak < 0.05, hbar*wc/Delta_PG ~ 0.03-0.06)
+         exponential protection (< 1e-16 meV at T = 15 K even at E_Bog = 0.282 meV)
+       - Quasistatic antinodal spectral function A(k_AN, w) showing a pseudogap
+         Delta_PG = 78.25 meV (+99.5 / -57.0 meV, A_AN(0)/A_max = 0.117,
+         hbar*wc(20 T)/Delta_PG = 0.0455 <= 0.06)
   4. Direct comparison with uniform d-wave SC (P = 0) at matched Delta_max = Delta_PG
      on the EXACT same nodal diamond pocket.
 """

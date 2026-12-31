@@ -10,11 +10,20 @@ Computes and verifies:
      convergence tables against explicit finite-N_LL Landau-level sums and
      analytical B -> 0 and LLL limiting checks.
   2. Exact anisotropic charge-4e LLL eigenvalue (rank-2 separable Landau-gauge
-     proof) and exact particle-hole asymmetry kappa / Landau-damping gamma
-     phase boundary separating vestigial 2P-CDW from vestigial charge-4e SC.
-  3. Self-consistent large-N saddle-point evolution of M_0(B) = Delta_b(B),
-     xi_PDW(B), xi_CDW(B), rho_2P(B), and chi_4e(B) across B = 0..60 T for
-     underdoped YBCO parameters (with competing uniform d-wave SC and pure PDW).
+     proof) and exact all-LL particle-hole asymmetry kappa / Landau-damping
+     gamma bounds separating vestigial 2P-CDW from charge-4e SC and 2e PDW
+     condensation (including pure-CDW light-branch closing kappa_2e^CDW(B) at
+     gamma = 0 and logarithmic stabilization for gamma > 0).
+  3. Self-consistent large-N pure-2P-CDW baseline across B = 0..60 T for
+     underdoped YBCO parameters (Models A, B, C) together with exact field-
+     dependent symmetric-state and CDW-saddle linearized charge-4e bounds.
+  4. Self-consistent coupled (2P-CDW sigma, charge-4e Abrikosov vortex-lattice
+     Delta_4e) large-N free-energy minimization across Model B (B = 5..60 T,
+     g_4e/g_cdw in [0.01, 1.50]), comparing rigid triangular/square vortex
+     lattices, the flat-band (melted vortex-liquid) limit, and a first-shell
+     spatially inhomogeneous (m^2(r), sigma(r)) check at B = 20 T, mapping pure
+     2P-CDW, purely vestigial CDW+4e coexistence (rho_2e = 0), and secondary
+     2e-PDW condensation (rho_2e > 0).
 """
 import json
 import math
@@ -272,7 +281,7 @@ def solve_largeN_field_sweep():
     Physical YBCO calibration (consistent with Dai-Senthil-Lee 1906.01656):
       v_b = 1.15e5 m/s -> hbar*v_b / a0 = 197 meV (comparable to antinodal v_F).
       w_B(B) = v_b * sqrt(2*e*hbar*B) in meV:
-        at B = 1 T: w_B(1 T) = 4.197 meV; at B = 25 T: w_B = 20.99 meV.
+        at B = 1 T: w_B(1 T) = 4.172 meV; at B = 25 T: w_B = 20.86 meV.
     We work in dimensionless energy units E_0 = 20 meV and length units L_0 = hbar*v_b / E_0:
       L_0 = 3.79 nm = 9.83 a_0 (at E_0 = 20 meV, v_b = 1.15e5 m/s).
       Then in units (E_0 = 1, hbar*v_b = 1):
@@ -366,9 +375,9 @@ def solve_largeN_field_sweep():
             return 0.0
         return (wB_1T_meV * np.sqrt(B_T)) / E0_meV
 
-    # Thermodynamically stable parameters (strictly satisfying g_cdw < 2*u0 so V_4 is bounded below!):
+    # Thermodynamically stable parameters (axis-separated potential bounded below for g_cdw + g_4e < 4*u0 = 32.0):
     # In dimensionless units E0 = 20 meV, hbar*vb = 1 (vb = 1.15e5 m/s, L0 = 9.83 a0):
-    #   u0 = 8.0, g_cdw = 12.5 (< 2*u0 = 16.0: strictly stable!),
+    #   u0 = 8.0, g_cdw = 12.5 (4*u0 = 32.0, bounding g_4e < 19.5 = 1.56*g_cdw),
     #   r0 = -2.20 (bare PDW pairing scale corresponding to B_pair > 60 T once d-wave SC is quenched),
     #   lam_dP = 5.40 (competing uniform d-wave SC pushes r_eff(0) = +3.20 > 0 at B=0,
     #                  yielding short-range 2D CDW at B=0 and vestigial CDW onset at B_CDW ~ 14-15 T!),
@@ -658,32 +667,44 @@ def pi_cdw_allLL_kappa(M0, wB, kappa):
     return pi_cdw_exact(Meff, wB)
 
 
-def pi_4e_allLL_kappa(M0, wB, kappa, N_LL=200, _W_cache={}):
+def pi_4e_allLL_kappa(M0, wB, kappa, M_cut=300, _tri_cache={}):
     """
     Exact all-LL charge-4e pairing bubble with particle-hole asymmetry kappa (gamma=0):
       int (dw/2pi) Re[G_{n1}(iw) G_{n2}(-iw)] = (R1 + R2) / [2 R1 R2 ((R1 + R2)^2 - kappa^2)],
     where R_n = sqrt(M0^2 + kappa^2/4 + 2 n wB^2). Uses exact Pi_4e(M_eff, wB) plus
-    super-convergent O(n^{-5/2}) kappa difference sum over n1, n2 < N_LL.
+    the triangular-cutoff sum over n1 + n2 < M_cut (preserving exact sum_{n1+n2=m} W = 1)
+    and the closed-form Euler-Maclaurin continuum UV tail above R_cut = sqrt(M_eff^2 + (M_cut - 1/2) wB^2).
     """
     Meff = np.sqrt(M0**2 + 0.25 * kappa**2)
     if wB == 0.0:
         if abs(kappa) < 1e-12:
             return 1.0 / (8.0 * np.pi * M0)
         return float(np.arcsinh(abs(kappa) / (2.0 * M0)) / (4.0 * np.pi * abs(kappa)))
-    if N_LL not in _W_cache:
-        ns = np.arange(N_LL, dtype=np.float64)
-        n1 = ns[:, None]
-        n2 = ns[None, :]
-        logw = gammaln(n1 + n2 + 1.0) - gammaln(n1 + 1.0) - gammaln(n2 + 1.0) - (n1 + n2) * np.log(2.0)
-        _W_cache[N_LL] = (ns, np.exp(logw))
-    ns, W = _W_cache[N_LL]
-    R = np.sqrt(Meff**2 + 2.0 * ns * wB**2)
-    R1 = R[:, None]
-    R2 = R[None, :]
+    if M_cut not in _tri_cache:
+        i1 = []
+        i2 = []
+        for m in range(M_cut):
+            for n1 in range(m + 1):
+                i1.append(n1)
+                i2.append(m - n1)
+        i1 = np.array(i1, dtype=np.int32)
+        i2 = np.array(i2, dtype=np.int32)
+        ma = i1 + i2
+        W = np.exp(gammaln(ma + 1.0) - gammaln(i1 + 1.0) - gammaln(i2 + 1.0) - ma * np.log(2.0))
+        _tri_cache[M_cut] = (i1, i2, W)
+    i1, i2, W = _tri_cache[M_cut]
+    R = np.sqrt(Meff**2 + 2.0 * np.arange(M_cut, dtype=np.float64) * wB**2)
+    R1 = R[i1]
+    R2 = R[i2]
     S = R1 + R2
     K_diff = (kappa**2) / (2.0 * R1 * R2 * S * (S**2 - kappa**2))
     p_base, _ = _pi_4e_and_deriv_fast(Meff, wB)
-    return p_base + (wB**2 / (4.0 * np.pi)) * float(np.sum(W * K_diff))
+    R_cut = np.sqrt(Meff**2 + (M_cut - 0.5) * wB**2)
+    if abs(kappa) > 1e-12:
+        tail = np.log((R_cut + 0.5 * abs(kappa)) / (R_cut - 0.5 * abs(kappa))) / (8.0 * np.pi * abs(kappa)) - 1.0 / (8.0 * np.pi * R_cut)
+    else:
+        tail = 0.0
+    return p_base + (wB**2 / (4.0 * np.pi)) * float(np.sum(W * K_diff)) + tail
 
 
 def analyze_allLL_kappa_and_bounds(field_evol):
@@ -763,40 +784,72 @@ def analyze_allLL_kappa_and_bounds(field_evol):
             return pi_4e_allLL_kappa(m_k, wB, kap) - pi_cdw_allLL_kappa(m_k, wB, kap)
         kc_sc = brentq(diff_sc, 0.0, 3.0 * M0, xtol=1e-6)
         M0_at_kc, _ = solve_sym_kappa(wB, r_eff, kc_sc)
-        kap_2e_sym = brentq(lambda k: (1.0 if solve_sym_kappa(wB, r_eff, k)[1] else -1.0), 0.0, 10.0, xtol=1e-5)
+        kap_2e_sym = brentq(lambda k: -wB**2 - r_eff - 4.0 * u0 * _tad_and_fB_fast(0.5 * k, wB)[0], 1e-5, 10.0, xtol=1e-11)
 
         # CDW-ordered saddle kappa_2e (where M_-^2 = M_tilde_-^2 - kappa^2/4 hits 0 at gamma=0)
+        # Parameterize the pure-CDW trajectory by M_tilde_- in [M_{-,0}, M_crit):
+        #   kap^2/4(Mt) = Mt^2 + sig(Mt) - wB^2 - r_eff - 2*u0*[I1(Mp) + I1(Mt)]
+        #   M_-^2(Mt)   = Mt^2 - kap^2/4(Mt) = wB^2 + r_eff - sig(Mt) + 2*u0*[I1(Mp) + I1(Mt)]
+        # Distinguish genuine light-branch closing (M_- -> 0 with dF < 0) from continuous CDW melting
+        # into the gapped symmetric phase (as occurs at B = 60 T, where M_- >= 4.69 meV stays positive).
         kap_2e_cdw = None
+        kap_melt_cdw = None
+        M_minus_min_cdw = None
         if row['ordered_CDW']:
-            def cdw_Mm2_of_kap(kap):
-                r_sh = r_eff + 0.25 * kap**2
-                M_cr = brentq(lambda m: g_cdw * pi_cdw_exact(m, wB) - 1.0, 1e-4, 5.0)
-                def sig_of_Mt(Mt):
-                    I1m, _ = _tad_and_fB_fast(Mt, wB)
-                    h = lambda s: 2.0 * s / g_cdw - (I1m - _tad_and_fB_fast(np.sqrt(Mt**2 + 2.0 * s), wB)[0])
-                    s_lo = 1e-10
-                    while h(s_lo) > 0 and s_lo > 1e-15:
-                        s_lo *= 0.1
-                    s_hi = 1.0
-                    while h(s_hi) < 0:
-                        s_hi *= 2.0
-                    return brentq(h, s_lo, s_hi, xtol=1e-10)
-                def res_Mt(Mt):
-                    s = sig_of_Mt(Mt)
-                    Mp = np.sqrt(Mt**2 + 2.0 * s)
-                    return Mt**2 + s - wB**2 - r_sh - 2.0 * u0 * (_tad_and_fB_fast(Mp, wB)[0] + _tad_and_fB_fast(Mt, wB)[0])
-                gm = np.geomspace(1e-3, M_cr * 0.999, 40)
-                vr = [res_Mt(m) for m in gm]
-                for idx_g in range(len(gm) - 1):
-                    if vr[idx_g] * vr[idx_g + 1] <= 0:
-                        Mt_m = brentq(res_Mt, gm[idx_g], gm[idx_g + 1], xtol=1e-8)
-                        return Mt_m**2 - 0.25 * kap**2
-                return -1.0
-            k_hi = max(0.5, 3.0 * row['M_minus_meV'] / E0)
-            while cdw_Mm2_of_kap(k_hi) > 0 and k_hi < 10.0:
-                k_hi *= 1.5
-            if cdw_Mm2_of_kap(k_hi) <= 0:
-                kap_2e_cdw = float(brentq(cdw_Mm2_of_kap, 0.0, k_hi, xtol=1e-5) * E0)
+            M_cr = brentq(lambda m: g_cdw * pi_cdw_exact(m, wB) - 1.0, 1e-4, 5.0, xtol=1e-11)
+            def sig_of_Mt(Mt):
+                I1m, _ = _tad_and_fB_fast(Mt, wB)
+                h = lambda s: 2.0 * s / g_cdw - (I1m - _tad_and_fB_fast(np.sqrt(Mt**2 + 2.0 * s), wB)[0])
+                s_lo = 1e-10
+                while h(s_lo) > 0 and s_lo > 1e-15:
+                    s_lo *= 0.1
+                if h(s_lo) >= 0.0:
+                    return 0.0
+                s_hi = 1.0
+                while h(s_hi) < 0:
+                    s_hi *= 2.0
+                return brentq(h, s_lo, s_hi, xtol=1e-11)
+
+            def Mm2_and_k24(Mt):
+                s = sig_of_Mt(Mt)
+                Mp = np.sqrt(Mt**2 + 2.0 * s)
+                I1m, fbm = _tad_and_fB_fast(Mt, wB)
+                I1p, fbp = _tad_and_fB_fast(Mp, wB)
+                k24 = Mt**2 + s - wB**2 - r_eff - 2.0 * u0 * (I1p + I1m)
+                return Mt**2 - k24, k24, s, fbm, fbp
+
+            Mt_start = row['M_minus_meV'] / E0
+            mts = np.linspace(Mt_start, M_cr * (1.0 - 1e-4), 160)
+            mm2_arr = []
+            k24_arr = []
+            for Mt_v in mts:
+                mm2_v, k24_v, _, _, _ = Mm2_and_k24(Mt_v)
+                mm2_arr.append(mm2_v)
+                k24_arr.append(k24_v)
+            found_close = False
+            for idx_m in range(len(mts) - 1):
+                if mm2_arr[idx_m] >= 0.0 and mm2_arr[idx_m + 1] <= 0.0 and k24_arr[idx_m + 1] > 0.0:
+                    Mt_star = brentq(lambda m: Mm2_and_k24(m)[0], mts[idx_m], mts[idx_m + 1], xtol=1e-11)
+                    _, k24_s, s_s, fbm_s, fbp_s = Mm2_and_k24(Mt_star)
+                    kap_s = 2.0 * Mt_star
+                    r_sh_s = r_eff + 0.25 * kap_s**2
+                    m2_cdw_s = Mt_star**2 + s_s - wB**2
+                    F_cdw_s = 2.0 * (fbp_s + fbm_s) - (m2_cdw_s - r_sh_s)**2 / (2.0 * u0) + 2.0 * s_s**2 / g_cdw
+                    Meff_sym_s = brentq(lambda m: m**2 - wB**2 - r_sh_s - 4.0 * u0 * _tad_and_fB_fast(m, wB)[0], 1e-5, 10.0, xtol=1e-11)
+                    _, fb_sym_s = _tad_and_fB_fast(Meff_sym_s, wB)
+                    F_sym_s = 4.0 * fb_sym_s - (Meff_sym_s**2 - wB**2 - r_sh_s)**2 / (2.0 * u0)
+                    if F_cdw_s < F_sym_s:
+                        kap_2e_cdw = float(kap_s * E0)
+                        found_close = True
+                    break
+            if not found_close:
+                valid_mm2 = [mm2_arr[i] for i in range(len(mts)) if k24_arr[i] >= -1e-9]
+                if valid_mm2 and min(valid_mm2) > 0.0:
+                    M_minus_min_cdw = float(np.sqrt(min(valid_mm2)) * E0)
+                I1_cr, _ = _tad_and_fB_fast(M_cr, wB)
+                k24_melt = M_cr**2 - wB**2 - r_eff - 4.0 * u0 * I1_cr
+                if k24_melt > 0.0:
+                    kap_melt_cdw = float(2.0 * np.sqrt(k24_melt) * E0)
 
         modelB_bounds.append({
             'B_T': B,
@@ -813,6 +866,8 @@ def analyze_allLL_kappa_and_bounds(field_evol):
             'kc_sc_over_M0_at_kc_g1': float(kc_sc / M0_at_kc),
             'kappa_2e_sym_meV': float(kap_2e_sym * E0),
             'kappa_2e_CDW_meV': kap_2e_cdw,
+            'kappa_melt_CDW_meV': kap_melt_cdw,
+            'M_minus_min_CDW_meV': M_minus_min_cdw,
         })
 
     # Explicit Reviewer Point 2 counterexample at B = 12 T, g_4e = 1.5 * g_cdw, kappa = 0
@@ -1052,7 +1107,8 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
         best = (F_cdw, s_cdw, 0.0) if s_cdw > 0.0 else (F_sym, 0.0, 0.0)
         if F_4e < best[0]:
             best = (F_4e, 0.0, d_4e)
-        seeds = ([(s_cdw, 0.02), (s_cdw, 0.1), (s_cdw, 0.4), (s_cdw, 1.5)] if s_cdw > 0.0 else []) + [(5.0, 2.5), (12.0, 8.0)]
+        seeds = ([(s_cdw, 0.02), (s_cdw, 0.1), (s_cdw, 0.4), (s_cdw, 1.5), (5.0, 2.5), (12.0, 8.0)]
+                 if s_cdw > 0.0 else [(4.0, 1.5), (7.5, 6.0), (12.0, 12.0)])
         if rg > 0.8:
             seeds.append((25.0, 25.0))
         for (s0, d0) in seeds:
@@ -1063,6 +1119,15 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
             r2 = minimize(lambda x: eval_F_coupled(wB, r_eff, g_4e, max(0.0, x[0]), max(0.0, x[1]), s_arr, s_max_ex)[0],
                           [best[1], best[2]], method='Nelder-Mead', options={'xatol': xatol, 'fatol': 1e-9, 'maxiter': 250})
             sf, df = max(0.0, float(r2.x[0])), max(0.0, float(r2.x[1]))
+        elif s_cdw == 0.0 and rg >= 0.25:
+            # First-order coexistence minimum can sit in a basin not caught by raw seed evaluations; optimize directly
+            best_opt = (F_sym, 0.0, 0.0)
+            for (s0, d0) in [(4.0, 1.5), (8.5, 8.0)]:
+                r2 = minimize(lambda x: eval_F_coupled(wB, r_eff, g_4e, max(0.0, x[0]), max(0.0, x[1]), s_arr, s_max_ex)[0],
+                              [s0, d0], method='Nelder-Mead', options={'xatol': xatol, 'fatol': 1e-9, 'maxiter': 200})
+                if r2.fun < best_opt[0]:
+                    best_opt = (r2.fun, max(0.0, float(r2.x[0])), max(0.0, float(r2.x[1])))
+            sf, df = best_opt[1], best_opt[2]
         else:
             sf, df = 0.0, 0.0
         Ff, Mm, Mp, Eb, c2e, r2e = eval_F_coupled(wB, r_eff, g_4e, sf, df, s_arr, s_max_ex)
@@ -1202,7 +1267,7 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
         return 0.5 * (lo + hi)
 
     phase_boundaries = []
-    for B in [5.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 28.0, 30.0, 40.0, 50.0, 60.0]:
+    for B in [5.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 28.0, 30.0, 35.0, 40.0, 50.0, 60.0]:
         rowB = [r for r in field_evol['sweep_B_quantum_vortex_tail'] if abs(r['B_T'] - B) < 1e-6][0]
         if rowB['ordered_CDW']:
             rc = rowB['r_crit_CDW_saddle']
@@ -1226,16 +1291,20 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
 
     # 4. Representative fixed-coupling Model B field sweeps (g4e/gcdw = 0.05, 0.10, 0.50)
     fixed_coupling_sweeps = {}
-    B_sweep_coupled = [5.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 24.0, 30.0, 40.0, 45.0, 50.0, 60.0]
+    B_sweep_coupled = [5.0, 10.0, 12.0, 14.0, 16.0, 18.0, 20.0, 22.0, 24.0, 30.0, 35.0, 40.0, 45.0, 50.0, 60.0]
     for rg in [0.05, 0.10, 0.50]:
         fixed_coupling_sweeps[str(rg)] = {
             'triangular': [minimize_coupled(B, rg, s_tri_32, s_max_tri) for B in B_sweep_coupled],
             'flat_band': [minimize_coupled(B, rg, s_flat, s_max_flat) for B in B_sweep_coupled],
         }
+    # Exact continuous field boundaries for secondary 2e-PDW condensation at g4e/g_cdw = 0.10 (triangular)
+    B_2e_lo_010 = bisect_pred(lambda B: minimize_coupled(B, 0.10, s_tri_32, s_max_tri, False, 1e-4)['rho_2e'] > 0.0, 14.0, 16.0, tol=1e-2)
+    B_2e_hi_010 = bisect_pred(lambda B: minimize_coupled(B, 0.10, s_tri_32, s_max_tri, False, 1e-4)['rho_2e'] == 0.0, 35.0, 40.0, tol=1e-2)
+    g010_2e_window_tri = {'g4e_over_gcdw': 0.10, 'B_2e_lo_T': float(B_2e_lo_010), 'B_2e_hi_T': float(B_2e_hi_010)}
 
-    # 5. Detailed coupling slices at B = 12, 14, 20, 30, 60 T (including g4e/gcdw = 1.50 counterexample)
+    # 5. Detailed coupling slices across B = 5..60 T (including g4e/gcdw = 1.50 counterexample)
     slices_by_B = {}
-    for B in [12.0, 14.0, 20.0, 30.0, 60.0]:
+    for B in [5.0, 10.0, 12.0, 14.0, 20.0, 30.0, 60.0]:
         rgs = [0.01, 0.02, 0.03, 0.05, 0.10, 0.20, 0.30, 0.50, 1.00, 1.50]
         slices_by_B[str(int(B))] = {
             'triangular': [minimize_coupled(B, rg, s_tri_32, s_max_tri) for rg in rgs],
@@ -1500,8 +1569,14 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
             return _solve_inhom_sd(kind, abs(float(opt_v.x[0])), abs(float(opt_v.x[1])), g4e_v)[2] > 0.0
         r2e_inhom_20T[kind] = float(bisect_pred(_is_2e_inhom, 0.04, 0.10, tol=5e-4))
 
+    # Verify first-shell Bloch projection W trace-squared identity: mean(Tr(W^2)/2) = exp(-G1^2 / 2), G1^2 = 8*pi/sqrt(3)
+    w_tr2_mean = float(np.mean([np.trace(w @ w).real / 2.0 for w in W_tri_16]))
+    w_tr2_exact = float(np.exp(-0.5 * (8.0 * np.pi / np.sqrt(3.0))))
+    w_herm_err = float(np.max(np.abs(W_tri_16 - np.conj(np.swapaxes(W_tri_16, 1, 2)))))
+
     inhom_vortex_20T = {
         'B_T': 20.0,
+        'bloch_W_verification': {'hermiticity_err': w_herm_err, 'tr2_err': float(abs(w_tr2_mean - w_tr2_exact))},
         'stationarity_check_rg0.05': {'dF_dm1': float(dF_dm1), 'dF_ds1': float(dF_ds1)},
         'Nk_convergence_tri_rg0.05': {
             'Nk_10': {'F': float(F_st10), 'E_Bog_min_meV': float(Eb_st10), 'm1_sq': float(m1_st10), 'sigma_1': float(s1_st10)},
@@ -1527,6 +1602,7 @@ def solve_coupled_cdw_4e_phase_diagram(field_evol):
         'bidirectional_vs_unidirectional_B20T': bi_vs_uni_20T,
         'inhomogeneous_vortex_lattice_B20T': inhom_vortex_20T,
         'modelB_phase_boundaries': phase_boundaries,
+        'modelB_g0.10_2e_window_tri': g010_2e_window_tri,
         'modelB_fixed_coupling_sweeps': fixed_coupling_sweeps,
         'modelB_coupling_slices': slices_by_B,
     }
@@ -1628,30 +1704,39 @@ def main():
     out['largeN_field_evolution'] = solve_largeN_field_sweep()
 
     # Exact closed-form all-LL finite-gamma kappa_c check at Model B B = 20 T (g_4e = g_cdw)
+    # Uses exact energy-matched triangular cutoff n1 + n2 < M_cut (preserving sum_{n1+n2=m} W = 1)
+    # alongside n < M_cut/2 for Pi_CDW, eliminating square-cutoff corner bias to < 5e-5.
     row20_sym = [r for r in out['largeN_field_evolution']['sweep_B_quantum_vortex_tail'] if abs(r['B_T'] - 20.0) < 1e-6][0]
     E0_c = out['largeN_field_evolution']['calibration']['E0_meV']
     M0_20g = row20_sym['M0_sym_meV'] / E0_c
     wB_20g = row20_sym['wB_meV'] / E0_c
-    N_LL_g = 120
-    ns_g = np.arange(N_LL_g)
-    n1_g, n2_g = np.meshgrid(ns_g, ns_g, indexing='ij')
-    W_g = np.exp(gammaln(n1_g + n2_g + 1) - gammaln(n1_g + 1) - gammaln(n2_g + 1) - (n1_g + n2_g) * np.log(2.0))
-    En_g = np.sqrt(M0_20g**2 + 2.0 * ns_g * wB_20g**2)
+    M_cut_g = 320
+    i1_g, i2_g = [], []
+    for m_g in range(M_cut_g):
+        for n1_v in range(m_g + 1):
+            i1_g.append(n1_v)
+            i2_g.append(m_g - n1_v)
+    i1_g = np.array(i1_g, dtype=np.int32)
+    i2_g = np.array(i2_g, dtype=np.int32)
+    ma_g = i1_g + i2_g
+    W_g = np.exp(gammaln(ma_g + 1.0) - gammaln(i1_g + 1.0) - gammaln(i2_g + 1.0) - ma_g * np.log(2.0))
+    En_g = np.sqrt(M0_20g**2 + 2.0 * np.arange(M_cut_g, dtype=np.float64) * wB_20g**2)
 
     def _allLL_ratio_kg_20(kap, gam):
         b = gam - 1j * kap
         disc = np.sqrt(b * b - 4.0 * En_g**2 + 0j)
         ra, rb = 0.5 * (b + disc), 0.5 * (b - disc)
-        cdw_t = np.real((1.0 / ((rb - ra)**2)) * (1.0 / ra + 1.0 / rb - 2.0 * np.log(rb / ra) / (rb - ra))) / np.pi
+        ra_c, rb_c = ra[:M_cut_g // 2], rb[:M_cut_g // 2]
+        cdw_t = np.real((1.0 / ((rb_c - ra_c)**2)) * (1.0 / ra_c + 1.0 / rb_c - 2.0 * np.log(rb_c / ra_c) / (rb_c - ra_c))) / np.pi
         pi_cdw_v = (wB_20g**2 / (2.0 * np.pi)) * float(np.sum(cdw_t))
-        r1a, r1b = ra[:, None], rb[:, None]
-        r2a, r2b = np.conj(ra)[None, :], np.conj(rb)[None, :]
+        r1a, r1b = ra[i1_g], rb[i1_g]
+        r2a, r2b = np.conj(ra[i2_g]), np.conj(rb[i2_g])
         val = (-np.log(r1a) / ((r1b - r1a) * (r2a - r1a) * (r2b - r1a))
                - np.log(r1b) / ((r1a - r1b) * (r2a - r1b) * (r2b - r1b))
                - np.log(r2a) / ((r1a - r2a) * (r1b - r2a) * (r2b - r2a))
                - np.log(r2b) / ((r1a - r2b) * (r1b - r2b) * (r2a - r2b))) / np.pi
         pi_4e_v = (wB_20g**2 / (4.0 * np.pi)) * float(np.sum(W_g * np.real(val)))
-        tail_v = 1.0 / (8.0 * np.pi * np.sqrt(M0_20g**2 + 2.0 * N_LL_g * wB_20g**2))
+        tail_v = 1.0 / (8.0 * np.pi * np.sqrt(M0_20g**2 + M_cut_g * wB_20g**2))
         return (pi_4e_v + tail_v) / (pi_cdw_v + tail_v)
 
     # Verify closed-form finite-gamma kernel against quad
@@ -1736,8 +1821,13 @@ def main():
     print(f"\n7. B=12 T, g4e=1.5*g_cdw check: g_cdw*Pi_CDW={ce12['g_cdw_Pi_CDW_sym']:.4f}, g_4e*Pi_4e={ce12['g_4e_Pi_4e_sym']:.4f}")
     print("   All-LL |kappa_c|/M_0 (g4e=g_cdw) in Model B symmetric state & kappa_2e on CDW saddle:")
     for row in out['allLL_kappa_and_bounds']['modelB_field_bounds']:
-        if row['B_T'] in (5.0, 12.0, 14.0, 20.0, 30.0, 60.0):
-            kcdw = f"{row['kappa_2e_CDW_meV']:5.2f} meV" if row['kappa_2e_CDW_meV'] is not None else "   (sym)"
+        if row['B_T'] in (5.0, 12.0, 14.0, 20.0, 30.0, 50.0, 60.0):
+            if row['kappa_2e_CDW_meV'] is not None:
+                kcdw = f"{row['kappa_2e_CDW_meV']:5.2f} meV"
+            elif row['kappa_melt_CDW_meV'] is not None:
+                kcdw = f"melts({row['kappa_melt_CDW_meV']:.2f} meV, M_min={row['M_minus_min_CDW_meV']:.2f})"
+            else:
+                kcdw = "   (sym)"
             print(f"   B={row['B_T']:4.1f}T: kc/M0(fix)={row['kc_over_M0_fixedM0_g1']:.3f}, kc/M0(sc)={row['kc_sc_over_M0_k0_g1']:.3f}, kappa_2e_sym={row['kappa_2e_sym_meV']:.2f} meV, kappa_2e_CDW={kcdw}")
 
 if __name__ == '__main__':
