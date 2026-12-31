@@ -9,8 +9,16 @@ Sign convention (matching PC-003882 statement):
 
 Five integrated quantitative components (100% reproducible, 1 CPU core):
   1. Exact analytical identity & sensitivity sweep for CO2 forcing non-logarithmicity
-     (Byrne & Goldblatt 2014 fixed-profile vs He et al. 2023 base-state stratospheric-cooling
-     IRF amplification, beta_F in [0.00, 0.25] per CO2 doubling).
+     across the full ERF-to-IRF literature spectrum:
+       - Bloch-Johnson et al. (2021, GRL): 14-AOGCM Gregory-ERF mean dF/dC = +0.017 W m-2
+         on 4.01 W m-2 (beta_F = 0.0042 per doubling), plus cross-term d(lambda)/dC = dF/dT
+         = +0.0256 W m-2 K-1 and mean d(lambda)/dT = +0.029 W m-2 K-2.
+       - Byrne & Goldblatt (2014) fixed-profile fit in EA24 (beta_F = 0.0376).
+       - Mitevski et al. (2025, J. Climate): CESM1-LE prescribed-SST 20-yr step ERF rising
+         from 2.8 (1/16x) to 4.5 W m-2 (8x; 7 doublings => beta_F = 0.0701 ~ 0.070; 1D RCE
+         Konrad 3.2->5.1 W m-2 => 0.0688; abrupt nxCO2 normalized ERF 3->4 => 0.1006).
+       - He et al. (2023, Science): clear-sky TOA IRF_2x (+25%/dbl) propagated to total RF /
+         Delta-T_2x (+12% at 76.3% AMIP/PI ratio; +15-20%, midpoint beta_F = 0.175).
   2. Direct re-analysis of the CESM2 Snowball-to-Hothouse continuum (Eisenman & Armour 2024,
      793 annual points, dT = -40.9 to +17.9 K):
        - Reproduces EA24 TLS differential & constrained-polynomial effective feedbacks
@@ -68,6 +76,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from numpy.polynomial.hermite import hermgauss
+from scipy.interpolate import PchipInterpolator
+from scipy.optimize import least_squares
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
@@ -78,6 +88,68 @@ EA24_T0 = 15.0523  # deg C
 EA24_F0 = 0.0543   # W m-2
 EA24_C0 = 284.7    # ppm (fig1w year 1 = 284.73, EA24 Methods: 284.7 ppm)
 SCALE90 = 1.6448536269514722  # norm.ppf(0.95)
+
+
+# Exact literature ERF/IRF forcing-nonlinearity constants
+BETA_BJ21 = 0.0042   # Bloch-Johnson et al. (2021): 0.017 / 4.01 = 0.004239 (exp match 0.004248)
+BETA_M25 = 0.070     # Mitevski et al. (2025): (4.5 / 2.8)**(1/7) - 1 = 0.07010
+DCLAM_BJ21 = 0.0256  # Bloch-Johnson et al. (2021): 5-model mean d(lambda)/dC = d(F_2x)/dT [W m-2 K-1]
+
+
+def analyze_erf_benchmarks() -> Dict:
+    """Exact derivation of effective-forcing (ERF) and IRF beta_F benchmarks from opened primary papers."""
+    bj_ratio = 0.017 / 4.01
+    bj_exp_beta = math.exp(bj_ratio) - 1.0
+    bj_local_beta_ecs3p2 = (0.017 + DCLAM_BJ21 * 3.2) / 4.01
+    bj_fullcross_beta_ecs3p2 = (0.017 + 2.0 * DCLAM_BJ21 * 3.2) / 4.01
+    m25_step_beta = (4.5 / 2.8) ** (1.0 / 7.0) - 1.0
+    m25_abs50_beta = (1.50) ** (1.0 / 7.0) - 1.0
+    m25_konrad_beta = (5.1 / 3.2) ** (1.0 / 7.0) - 1.0
+    m25_abrupt_beta = (4.0 / 3.0) ** (1.0 / 3.0) - 1.0
+    return {
+        "BlochJohnson2021_GRL": {
+            "doi": "10.1029/2020GL089074",
+            "n_models": 14,
+            "F_pi_Wm2": 4.01,
+            "dC_F_Wm2_per_dbl": 0.017,
+            "beta_F_fixed_Tpi": round(bj_ratio, 4),
+            "beta_F_exp_match": round(bj_exp_beta, 4),
+            "beta_F_adopted": BETA_BJ21,
+            "dC_lambda_eq_dT_F_mean_Wm2K1": DCLAM_BJ21,
+            "dC_lambda_range_Wm2K1": [0.0057, 0.049],
+            "beta_F_local_with_dTF_at_ECS3p2": round(bj_local_beta_ecs3p2, 4),
+            "beta_F_full_cross_at_ECS3p2": round(bj_fullcross_beta_ecs3p2, 4),
+            "dT_lambda_mean_Wm2K2": 0.029,
+            "dT_lambda_range_Wm2K2": [-0.14, 0.109],
+            "dT_lambda_positive_fraction": "10/14",
+            "dC_F_positive_fraction": "7/14",
+            "note": "Gregory yrs 1-10 ERF across 14 coupled AOGCMs (0.5x-8xCO2). Pure-CO2 ERF nonlinearity at fixed T_pi is 0.017/4.01 = 0.0042/dbl (positive in half of models due to cloud and LW rapid adjustments); cross-term dC_lambda = dT_F = +0.0256 W m-2 K-1 (5 models) is tracked separately.",
+        },
+        "Mitevski2025_JClim": {
+            "doi": "10.1175/JCLI-D-24-0387.1",
+            "model": "CESM1-LE prescribed-SST 20-yr steps (1/16x to 16xCO2) + 1D RCE Konrad",
+            "ERF_1_16x_Wm2": 2.8,
+            "ERF_8x_Wm2": 4.5,
+            "n_doublings_span": 7,
+            "beta_F_CESM1_step_exact": round(m25_step_beta, 4),
+            "beta_F_adopted": BETA_M25,
+            "beta_F_abstract_50pct": round(m25_abs50_beta, 4),
+            "Konrad_ERF_1_16x_to_16x_Wm2": [3.2, 5.1],
+            "beta_F_Konrad_exact": round(m25_konrad_beta, 4),
+            "CESM1_abrupt_norm_ERF_1_8x_to_8x_Wm2": [3.0, 4.0],
+            "beta_F_CESM1_abrupt_exact": round(m25_abrupt_beta, 4),
+            "note": "Prescribed-PI-SST step ERF rises from 2.8 to 4.5 W m-2 across 7 doublings (beta_F = 0.0701, matching 1D RCE Konrad 0.0688). Weaker than He et al. (2023) IRF-based 0.175 because (i) stratospheric temperature adjustment decreases at high CO2 and net CRE opposes the rise, (ii) all-sky cloud masking damps clear-sky LW IRF growth, and (iii) SSTs are fixed at PI (omitting coupled tropospheric warming dT_F = dC_lambda).",
+        },
+        "He2023_Science": {
+            "doi": "10.1126/science.abq6872",
+            "IRF_2x_increase_pct_per_dbl": [24, 29],
+            "DeltaT_2x_implied_pct_per_dbl": [15, 20],
+            "AMIP_vs_PI_RF_to_IRF_ratio": round(0.29 / 0.38, 3),
+            "beta_F_prop76": 0.12,
+            "beta_F_midpoint": 0.175,
+            "note": "Clear-sky TOA IRF_2xCO2 in coupled 1pctCO2 runs; +15-20%/dbl assumes IRF ~ 2/3 of total RF with roughly constant rapid adjustments across doublings.",
+        },
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +275,9 @@ def analyze_ea24():
 
     f_variants = {
         "pure_log_b0.00": forcing_he23(co2, EA24_C0, f2x_ea24_pi, 0.0),
+        "BJ21_b0.0042": forcing_he23(co2, EA24_C0, f2x_ea24_pi, BETA_BJ21),
         "raw_BG14": F_bg14,
+        "Mitevski25_b0.070": forcing_he23(co2, EA24_C0, f2x_ea24_pi, BETA_M25),
         "He23_prop76_b0.12": forcing_he23(co2, EA24_C0, f2x_ea24_pi, 0.12),
         "He23_low_b0.15": forcing_he23(co2, EA24_C0, f2x_ea24_pi, 0.15),
         "He23_mid_b0.175": forcing_he23(co2, EA24_C0, f2x_ea24_pi, 0.175),
@@ -331,6 +405,7 @@ def analyze_ea24():
     emp_shift_sec = float(np.polyfit(xs_near, leff_log_n - leff_he_n, 1)[0])
     m_qea = (dT >= -10.0) & (dT <= 15.0) & np.isfinite(ld_variants["He23_mid_b0.175"])
     c_qea = np.polyfit(dT[m_qea], ld_variants["He23_mid_b0.175"][m_qea], 2)
+    c_qea_m25 = np.polyfit(dT[m_qea], ld_variants["Mitevski25_b0.070"][m_qea], 2)
 
     return {
         "repro_fig2_Ldiff_max_diff": repro_max_diff,
@@ -340,6 +415,7 @@ def analyze_ea24():
         "emp_nearPI_forcing_shift_sec": round(emp_shift_sec, 4),
         "emp_nearPI_sec_to_diff_ratio": round(emp_shift_sec / emp_shift_diff, 3),
         "ea24_he23_quadratic_m10_p15": {"alpha0": round(float(c_qea[2]), 4), "gamma1": round(float(c_qea[1]), 4), "gamma2": round(float(c_qea[0]), 5)},
+        "ea24_m25_quadratic_m10_p15": {"alpha0": round(float(c_qea_m25[2]), 4), "gamma1": round(float(c_qea_m25[1]), 4), "gamma2": round(float(c_qea_m25[0]), 5)},
         "fig3_sum_med_diff_c11_CLD": diff_c11,
         "fig3_sum_med_diff_c12_CLDres": diff_c12,
         "f2x_ea24_pi": round(f2x_ea24_pi, 4),
@@ -439,7 +515,7 @@ def analyze_deepmip_and_cmip():
     with open(os.path.join(DATA_DIR, "deepmip_lunt2021_gm_tas.json")) as f:
         dm_raw = json.load(f)
 
-    betas = [0.0, 0.05, 0.12, 0.15, 0.175, 0.20]
+    betas = [0.0, BETA_BJ21, 0.05, BETA_M25, 0.12, 0.15, 0.175, 0.20]
     multi_models = ["CESM1.2", "GFDL_CM2.1", "HadCM3B", "COSMOS"]
     single_trans_models = ["IPSLCM5A2", "NorESM1_F"]
     all_pair_models = multi_models + single_trans_models
@@ -880,12 +956,18 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     dm_records = dm["transitions_4mod"]
     hist = dict(mu_T=1.03, sig_T=0.20 / SCALE90, mu_F=2.20, sig_F=0.71 / SCALE90, mu_N=0.59, sig_N=0.35 / SCALE90)
     # LGM CO2 forcing anchored at -2.27 W m-2 with total GHG SD 0.26 W m-2 (LambdaBayes/Meta_Analysis.ipynb cell 41)
-    df_co2_lgm_log = float(forcing_he23(185.0, 280.0, 4.0, 0.0))          # -2.3916 W m-2
-    df_co2_lgm_he23_0175 = float(forcing_he23(185.0, 280.0, 4.0, 0.175))  # -2.2799 W m-2
-    df_co2_lgm_he23_012 = float(forcing_he23(185.0, 280.0, 4.0, 0.12))    # -2.3124 W m-2
+    df_co2_lgm_log = float(forcing_he23(185.0, 280.0, 4.0, 0.0))             # -2.3916 W m-2
+    df_co2_lgm_bj21 = float(forcing_he23(185.0, 280.0, 4.0, BETA_BJ21))      # -2.3887 W m-2
+    df_co2_lgm_m25 = float(forcing_he23(185.0, 280.0, 4.0, BETA_M25))        # -2.3446 W m-2
+    df_co2_lgm_he23_0175 = float(forcing_he23(185.0, 280.0, 4.0, 0.175))     # -2.2799 W m-2
+    df_co2_lgm_he23_012 = float(forcing_he23(185.0, 280.0, 4.0, 0.12))       # -2.3124 W m-2
+    ratio_bj21 = df_co2_lgm_bj21 / df_co2_lgm_log
+    ratio_m25 = df_co2_lgm_m25 / df_co2_lgm_log
     ratio_he23_0175 = df_co2_lgm_he23_0175 / df_co2_lgm_log
     ratio_he23_012 = df_co2_lgm_he23_012 / df_co2_lgm_log
     df_co2_wcrp20 = -2.27
+    df_co2_lgm_wcrp_bj21 = df_co2_wcrp20 * ratio_bj21            # -2.2673 W m-2
+    df_co2_lgm_wcrp_m25 = df_co2_wcrp20 * ratio_m25              # -2.2254 W m-2
     df_co2_lgm_wcrp_he23_0175 = df_co2_wcrp20 * ratio_he23_0175  # -2.1640 W m-2
     df_co2_lgm_wcrp_he23_012 = df_co2_wcrp20 * ratio_he23_012    # -2.1948 W m-2
     lgm_base = dict(mu_T=-6.0, sig_T=1.0, mu_N=0.0, sig_N=0.0)
@@ -904,70 +986,109 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     def lp_a0(a0):
         return -0.5 * ((a0 + 1.25) / 1.5) ** 2
 
+    _ll_cache: Dict = {}
+    def _ll_obs_cached(a0_arr, g_arr, mu_T, sig_T, mu_F, sig_F, mu_N, sig_N,
+                       mu_dalpha=0.0, sig_dalpha=0.0, gh_order=64, use_lambda_bayes_jac=False, lb_jac_const=1.0):
+        key = (len(a0_arr), float(a0_arr[0]), float(a0_arr[-1]), len(g_arr), float(g_arr[0]), float(g_arr[-1]),
+               mu_T, sig_T, round(mu_F, 12), round(sig_F, 12), mu_N, sig_N,
+               round(mu_dalpha, 12), round(sig_dalpha, 12), gh_order, use_lambda_bayes_jac, lb_jac_const)
+        if key not in _ll_cache:
+            AA, GG = np.meshgrid(a0_arr, g_arr, indexing="ij")
+            _ll_cache[key] = log_lik_obs_gh(
+                AA, GG, mu_T=mu_T, sig_T=sig_T, mu_F=mu_F, sig_F=sig_F, mu_N=mu_N, sig_N=sig_N,
+                mu_dalpha=mu_dalpha, sig_dalpha=sig_dalpha, gh_order=gh_order,
+                use_lambda_bayes_jac=use_lambda_bayes_jac, lb_jac_const=lb_jac_const,
+            )
+        return _ll_cache[key]
+
     def build_loglik(model_name, a0_arr, g_arr, gh_order=64, use_lb_jac=False):
         AA, GG = np.meshgrid(a0_arr, g_arr, indexing="ij")
+        h_pat = _ll_obs_cached(a0_arr, g_arr, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order,
+                               use_lambda_bayes_jac=use_lb_jac, lb_jac_const=2.0)
         if model_name == "M1_HistNoPat_LGM_log":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=0.0, sig_dalpha=0.0, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=2.0)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=1.0)
+            ll = _ll_obs_cached(a0_arr, g_arr, **hist, mu_dalpha=0.0, sig_dalpha=0.0, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=2.0)
+            ll = ll + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=1.0)
         elif model_name == "M2_HistPat_LGM_log":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=2.0)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=1.0)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order, use_lambda_bayes_jac=use_lb_jac, lb_jac_const=1.0)
         elif model_name == "M3_HistPat_LGMCooperTotal_He23":
-            # Cooper et al. (2024) total 5-AGCM/4-recon Delta-lambda = N(-0.37, 0.23^2) (pattern + T combined)
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
         elif model_name == "M3p_HistPat_LGMCooperPatOnly_He23":
-            # Cooper et al. (2024) SI Table S3 / Fig. S9 pattern-only Delta-lambda_PatternOnly = N(-0.51, 0.23^2)
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
         elif model_name == "M4_HistPat_LGMnoPat_He23_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
         elif model_name == "M4b_HistPat_LGMnoPat_He23b012_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_012, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.12, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_012, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.12, excl_x9=True)
         elif model_name == "M4c_HistPat_LGMnoPat_He23_DeepMIP_inclX9":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
         elif model_name == "M5_HistPat_LGMCooperTotal_He23_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
         elif model_name == "M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
         elif model_name == "M5c_HistPat_LGMCooperTotal_He23_DeepMIP_inclX9":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
         elif model_name == "M5pc_HistPat_LGMCooperPatOnly_He23_DeepMIP_inclX9":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=False)
         elif model_name == "M6_HistPat_LGMnoPat_log_DeepMIP_log":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.0, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_wcrp20, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.0, excl_x9=True)
         elif model_name == "M7_HistPat_LGM_TierneyT_noPat_He23_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_T=-6.1, sig_T=0.2, mu_N=0.0, sig_N=0.0, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_T=-6.1, sig_T=0.2, mu_N=0.0, sig_N=0.0, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
         elif model_name == "M8_HistPat_LGM_AnnanT_noPat_He23_DeepMIP":
-            ll = log_lik_obs_gh(AA, GG, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=gh_order)
-            ll += log_lik_obs_gh(AA, GG, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
-                                 mu_T=-5.0, sig_T=1.0, mu_N=0.0, sig_N=0.0, gh_order=gh_order)
-            ll += log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+                                        mu_T=-5.0, sig_T=1.0, mu_N=0.0, sig_N=0.0, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=0.175, excl_x9=True)
+        elif model_name == "M4_BJ21_HistPat_LGMnoPat_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_BJ21, excl_x9=True)
+        elif model_name == "M5_BJ21_HistPat_LGMCooperTotal_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_BJ21, excl_x9=True)
+        elif model_name == "M5p_BJ21_HistPat_LGMCooperPatOnly_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_BJ21, excl_x9=True)
+        elif model_name == "M5pc_BJ21_HistPat_LGMCooperPatOnly_DeepMIP_inclX9":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_BJ21, excl_x9=False)
+        elif model_name == "M4_M25_HistPat_LGMnoPat_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=True)
+        elif model_name == "M5_M25_HistPat_LGMCooperTotal_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=True)
+        elif model_name == "M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=True)
+        elif model_name == "M4c_M25_HistPat_LGMnoPat_DeepMIP_inclX9":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=False)
+        elif model_name == "M5c_M25_HistPat_LGMCooperTotal_DeepMIP_inclX9":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=False)
+        elif model_name == "M5pc_M25_HistPat_LGMCooperPatOnly_DeepMIP_inclX9":
+            ll = h_pat + _ll_obs_cached(a0_arr, g_arr, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                        mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=gh_order)
+            ll = ll + log_lik_deepmip_fe(AA, GG, dm_records, beta_f=BETA_M25, excl_x9=False)
         else:
             raise ValueError(model_name)
         return ll
@@ -996,6 +1117,16 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         "M6_HistPat_LGMnoPat_log_DeepMIP_log",
         "M7_HistPat_LGM_TierneyT_noPat_He23_DeepMIP",
         "M8_HistPat_LGM_AnnanT_noPat_He23_DeepMIP",
+        "M4_BJ21_HistPat_LGMnoPat_DeepMIP",
+        "M5_BJ21_HistPat_LGMCooperTotal_DeepMIP",
+        "M5p_BJ21_HistPat_LGMCooperPatOnly_DeepMIP",
+        "M5pc_BJ21_HistPat_LGMCooperPatOnly_DeepMIP_inclX9",
+        "M4_M25_HistPat_LGMnoPat_DeepMIP",
+        "M5_M25_HistPat_LGMCooperTotal_DeepMIP",
+        "M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP",
+        "M4c_M25_HistPat_LGMnoPat_DeepMIP_inclX9",
+        "M5c_M25_HistPat_LGMCooperTotal_DeepMIP_inclX9",
+        "M5pc_M25_HistPat_LGMCooperPatOnly_DeepMIP_inclX9",
     ]
     posteriors = {}
     for m in models:
@@ -1071,26 +1202,75 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     mc8 = mcmc_conv["steps_80000"]["gamma"]
     assert abs(g8["mean"] - mc8["mean"]) < 0.002 and abs(g8["p50"] - mc8["p50"]) < 0.002, f"grid801 vs MCMC80k mismatch: {g8} vs {mc8}"
 
-    # Piecewise-linear 3D posterior (alpha0, gamma_cold, gamma_warm) on M4, M5 (total), M5p (pattern-only)
+    # Fast grid, GH, & 4-chain 80k MCMC convergence check on ERF benchmark M5p_M25 (beta_F=0.070) + N(0,0.2^2)
+    erf_conv_m25 = {}
+    for ng in [201, 401, 801]:
+        aa = np.linspace(-3.5, 0.5, ng)
+        gg = np.linspace(-0.5, 0.5, ng)
+        erf_conv_m25[f"grid_{ng}"] = summarize_2d_posterior(
+            aa, gg, build_logpost("M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP", "N(0.0,0.2^2)_weak", aa, gg, gh_order=64)
+        )
+    for go in [32, 64, 128]:
+        erf_conv_m25[f"gh_{go}"] = summarize_2d_posterior(
+            a0_grid, g_grid, build_logpost("M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP", "N(0.0,0.2^2)_weak", a0_grid, g_grid, gh_order=go)
+        )
+    rhs_l_m25 = lgm_base["mu_N"] - (-6.15 + df_co2_lgm_wcrp_m25)
+    dm_pre_m25 = []
+    for mod in sorted({p["model"] for p in pts_m5p}):
+        mpts = [p for p in pts_m5p if p["model"] == mod]
+        if len(mpts) >= 2:
+            xs = np.array([p["T_mid_above_PI"] for p in mpts])
+            ys = np.array([p[f"alpha_b{BETA_M25}"] for p in mpts])
+            sigs = np.maximum(0.15 * np.abs(ys), 0.15)
+            S = np.diag(sigs ** 2) + 0.8 ** 2 * np.ones((len(xs), len(xs)))
+            dm_pre_m25.append((xs, ys, np.linalg.inv(S), -0.5 * (len(xs) * math.log(2.0 * math.pi) + math.log(np.linalg.det(S)))))
+
+    def scalar_lp_m5p_m25(a0, g):
+        val = -0.5 * ((a0 + 1.25) / 1.5) ** 2 - 0.5 * (g / 0.2) ** 2
+        rh = rhs_h - (a0 + 0.5 * g * T_hist_n - 0.5) * T_hist_n
+        lh = lcoef_h_n - 0.5 * (rh * rh) / var_h_n + lw_n
+        mh = float(np.max(lh))
+        val += mh + math.log(float(np.sum(np.exp(lh - mh))))
+        rl = rhs_l_m25 - (a0 + 0.5 * g * T_lgm_n + 0.51) * T_lgm_n
+        ll = lcoef_l_n - 0.5 * (rl * rl) / var_l_n + lw_n
+        ml = float(np.max(ll))
+        val += ml + math.log(float(np.sum(np.exp(ll - ml))))
+        for xs, ys, S_inv, c0 in dm_pre_m25:
+            r = ys - (a0 + g * xs)
+            val += c0 - 0.5 * float(r @ (S_inv @ r))
+        return val
+
+    v_chk_m25 = float(build_logpost("M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP", "N(0.0,0.2^2)_weak", np.array([-1.3]), np.array([0.02]), gh_order=64)[0, 0])
+    s_chk_m25 = scalar_lp_m5p_m25(-1.3, 0.02)
+    assert abs(v_chk_m25 - s_chk_m25) < 1e-12, f"M25 MCMC lp mismatch: {v_chk_m25} vs {s_chk_m25}"
+    erf_conv_m25["mcmc_80000"] = run_mcmc_check(scalar_lp_m5p_m25, inits, 80000, step_sizes=(0.30, 0.08), seed=2027)
+    g8_m25 = erf_conv_m25["grid_801"]["gamma"]
+    mc8_m25 = erf_conv_m25["mcmc_80000"]["gamma"]
+    assert abs(g8_m25["p50"] - mc8_m25["p50"]) < 0.001, f"M25 grid801 vs MCMC80k mismatch: {g8_m25} vs {mc8_m25}"
+
+    # Piecewise-linear 3D posterior (alpha0, gamma_cold, gamma_warm) on M4, M5, M5p (He23) + M25 & BJ21 ERF benchmarks
     # Wide unclipped grid (-3.5..0.5, -0.80..0.85, -0.40..0.45) to avoid tail truncation on broad gamma_cold
     pw = {}
     a_pw = np.linspace(-3.5, 0.5, 161)
     gc_pw = np.linspace(-0.80, 0.85, 331)
     gw_pw = np.linspace(-0.40, 0.45, 171)
-    for m_tag, mu_da_lgm, sig_da_lgm in [
-        ("M4_noLGMPat_He23_DeepMIP", 0.0, 0.0),
-        ("M5_CooperTotal_He23_DeepMIP", 0.37, 0.23),
-        ("M5p_CooperPatOnly_He23_DeepMIP", 0.51, 0.23),
+    for m_tag, b_pw, df_l_pw, mu_da_lgm, sig_da_lgm in [
+        ("M4_noLGMPat_He23_DeepMIP", 0.175, df_co2_lgm_wcrp_he23_0175, 0.0, 0.0),
+        ("M5_CooperTotal_He23_DeepMIP", 0.175, df_co2_lgm_wcrp_he23_0175, 0.37, 0.23),
+        ("M5p_CooperPatOnly_He23_DeepMIP", 0.175, df_co2_lgm_wcrp_he23_0175, 0.51, 0.23),
+        ("M4_M25_noLGMPat_DeepMIP", BETA_M25, df_co2_lgm_wcrp_m25, 0.0, 0.0),
+        ("M5p_M25_CooperPatOnly_DeepMIP", BETA_M25, df_co2_lgm_wcrp_m25, 0.51, 0.23),
+        ("M5p_BJ21_CooperPatOnly_DeepMIP", BETA_BJ21, df_co2_lgm_wcrp_bj21, 0.51, 0.23),
     ]:
         AA_w, GW = np.meshgrid(a_pw, gw_pw, indexing="ij")
         ll_warm = (
             log_lik_obs_gh(AA_w, GW, **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=64)
-            + log_lik_deepmip_fe(AA_w, GW, dm_records, beta_f=0.175, excl_x9=True)
+            + log_lik_deepmip_fe(AA_w, GW, dm_records, beta_f=b_pw, excl_x9=True)
             - 0.5 * (GW / 0.2) ** 2
         )
         AA_c, GC = np.meshgrid(a_pw, gc_pw, indexing="ij")
         ll_cold = (
-            log_lik_obs_gh(AA_c, GC, mu_F=-6.15 + df_co2_lgm_wcrp_he23_0175, sig_F=math.hypot(2.0, 0.26),
+            log_lik_obs_gh(AA_c, GC, mu_F=-6.15 + df_l_pw, sig_F=math.hypot(2.0, 0.26),
                            mu_dalpha=mu_da_lgm, sig_dalpha=sig_da_lgm, **lgm_base, gh_order=64)
             - 0.5 * (GC / 0.2) ** 2
         )
@@ -1159,8 +1339,19 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
             "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_pat + ll_dm),
         }
 
-    # DeepMIP variant sensitivities (6-model incl IPSL & NorESM, 3-step prose/NC GFDL, TOA-corrected) + scaled Cooper (-0.405)
+    # DeepMIP variant sensitivities (6-model incl IPSL & NorESM, 3-step prose/NC GFDL, TOA-corrected) across He23 & ERF benchmarks
     dm_vars = dm["_variants"]
+    ll_lgm_nopat_bj21 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=64)
+    ll_lgm_tot_bj21 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                     mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=64)
+    ll_lgm_pat_bj21 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                     mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=64)
+    ll_lgm_nopat_m25 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=64)
+    ll_lgm_tot_m25 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                    mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=64)
+    ll_lgm_pat_m25 = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                    mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=64)
+
     deepmip_variant_sens = {}
     for vtag, vrecs, tm, mp in [
         ("6mod_incl_IPSL_NorESM_tau0.8", dm_vars["6mod_nc"], 0.8, 1),
@@ -1172,15 +1363,30 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         ll_dm_175 = log_lik_deepmip_fe(AA_g, GG_g, vrecs, beta_f=0.175, excl_x9=True, tau_m=tm, frac_err=0.15, min_pts=mp)
         ll_dm_175_x9 = log_lik_deepmip_fe(AA_g, GG_g, vrecs, beta_f=0.175, excl_x9=False, tau_m=tm, frac_err=0.15, min_pts=mp)
         ll_dm_log = log_lik_deepmip_fe(AA_g, GG_g, vrecs, beta_f=0.0, excl_x9=True, tau_m=tm, frac_err=0.15, min_pts=mp)
+        ll_dm_m25_v = log_lik_deepmip_fe(AA_g, GG_g, vrecs, beta_f=BETA_M25, excl_x9=True, tau_m=tm, frac_err=0.15, min_pts=mp)
+        ll_dm_bj21_v = log_lik_deepmip_fe(AA_g, GG_g, vrecs, beta_f=BETA_BJ21, excl_x9=True, tau_m=tm, frac_err=0.15, min_pts=mp)
         deepmip_variant_sens[vtag] = {
             "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat + ll_dm_175),
             "M5": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_tot + ll_dm_175),
             "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_pat + ll_dm_175),
             "M6": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_log + ll_dm_log),
+            "M4_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat_m25 + ll_dm_m25_v),
+            "M5_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_tot_m25 + ll_dm_m25_v),
+            "M5p_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_m25 + ll_dm_m25_v),
+            "M4_BJ21": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat_bj21 + ll_dm_bj21_v),
+            "M5_BJ21": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_tot_bj21 + ll_dm_bj21_v),
+            "M5p_BJ21": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_bj21 + ll_dm_bj21_v),
             "M4c_inclX9": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat + ll_dm_175_x9),
             "M5c_inclX9": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_tot + ll_dm_175_x9),
             "M5pc_inclX9": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_pat + ll_dm_175_x9),
         }
+
+    # Extend tau_m / step-error sensitivity to M25 ERF benchmark
+    for tm, fe in [(0.8, 0.15), (5.0, 0.15), (5.0, 0.25)]:
+        ll_dm_m25_t = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=BETA_M25, excl_x9=True, tau_m=tm, frac_err=fe, min_pts=2)
+        tag = f"tau{tm}_err{int(round(fe * 100))}pct"
+        deepmip_tau_sens[tag]["M4_M25"] = summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat_m25 + ll_dm_m25_t)
+        deepmip_tau_sens[tag]["M5p_M25"] = summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_m25 + ll_dm_m25_t)
 
     ll_dm_base = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=0.175, excl_x9=True, tau_m=0.8, frac_err=0.15, min_pts=2)
     ll_dm_base_x9 = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=0.175, excl_x9=False, tau_m=0.8, frac_err=0.15, min_pts=2)
@@ -1224,10 +1430,15 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     for drop_mod in ["CESM1.2", "GFDL_CM2.1", "HadCM3B", "COSMOS"]:
         recs_lomo = [r for r in dm_records if r["model"] != drop_mod]
         ll_dm_lo = log_lik_deepmip_fe(AA_g, GG_g, recs_lomo, beta_f=0.175, excl_x9=True, tau_m=0.8, frac_err=0.15, min_pts=2)
+        ll_dm_lo_m25 = log_lik_deepmip_fe(AA_g, GG_g, recs_lomo, beta_f=BETA_M25, excl_x9=True, tau_m=0.8, frac_err=0.15, min_pts=2)
+        ll_dm_lo_bj21 = log_lik_deepmip_fe(AA_g, GG_g, recs_lomo, beta_f=BETA_BJ21, excl_x9=True, tau_m=0.8, frac_err=0.15, min_pts=2)
         deepmip_lomo[f"drop_{drop_mod}"] = {
             "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat + ll_dm_lo),
             "M5": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_tot + ll_dm_lo),
             "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_pat + ll_dm_lo),
+            "M4_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat_m25 + ll_dm_lo_m25),
+            "M5p_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_m25 + ll_dm_lo_m25),
+            "M5p_BJ21": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_bj21 + ll_dm_lo_bj21),
         }
 
     # Equal-within-model-dof stepwise weighting (each model contributes 1 within-model slope dof)
@@ -1282,9 +1493,12 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     for tm in [0.8, 5.0]:
         for excl, etag in [(True, "exclX9"), (False, "inclX9")]:
             ll_c = log_lik_deepmip_cumulative(0.175, excl, tm)
+            ll_c_m25 = log_lik_deepmip_cumulative(BETA_M25, excl, tm)
             deepmip_formulation_sens[f"cumulative_Helmert_tau{tm}_{etag}"] = {
                 "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat + ll_c),
                 "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_coop_pat + ll_c),
+                "M4_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_nopat_m25 + ll_c_m25),
+                "M5p_M25": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_lgm_pat_m25 + ll_c_m25),
             }
 
     # Asymmetric beta_F check (He23 b=0.175 on DeepMIP warm states only; LGM at BG14 0.0376 or pure log 0.0)
@@ -1373,7 +1587,13 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         return summarize_2d_posterior(a0_grid, g_grid, np.log(np.maximum(p_mix, 1e-300)))
 
     beta_marginalized = {}
-    for mtag, i0, i1 in [("He23_U_0.15_0.20", 15, 20), ("He23_U_0.12_0.20", 12, 20), ("BG14_to_He23_U_0.04_0.20", 4, 20)]:
+    for mtag, i0, i1 in [
+        ("ERF_U_0.00_0.07", 0, 7),
+        ("ERF_to_IRF_U_0.00_0.18", 0, 18),
+        ("BG14_to_He23_U_0.04_0.20", 4, 20),
+        ("He23_U_0.12_0.20", 12, 20),
+        ("He23_U_0.15_0.20", 15, 20),
+    ]:
         beta_marginalized[mtag] = {
             "M4": trapz_mix_posteriors(lps4_s[i0:i1 + 1]),
             "M5": trapz_mix_posteriors(lps5_s[i0:i1 + 1]),
@@ -1381,15 +1601,247 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
             "M5pc_inclX9": trapz_mix_posteriors(lps5pc_s[i0:i1 + 1]),
         }
 
+    # --- Explicit Bloch-Johnson et al. (2021) 2D energy-balance check separating d_C(lambda) = d_T(F_2x) ---
+    # Exact equation (BJ21 Eq. 8): 0 = dF_pureC + dC_lam*(u2*T2 - u1*T1) + (alpha0 + gamma*T_mid)*dT
+    # Verify recovery of pure fixed-CO2 gamma = d_T(lambda) on noiseless synthetic equilibrium data:
+    _a0_s, _g_s, _dcl_s = -1.25, 0.029, DCLAM_BJ21
+    _us = np.array([0.0, 1.0, 2.0, 3.0])
+    _Ts = []
+    for _u in _us:
+        _Fu = float(forcing_he23(280.0 * (2.0 ** _u), 280.0, 4.01, BETA_BJ21))
+        # Solve 0.5*g*T^2 + (a0 + dcl*u)*T + Fu = 0 (stable root)
+        _b_q = _a0_s + _dcl_s * _u
+        _Ts.append((-_b_q - math.sqrt(_b_q ** 2 - 2.0 * _g_s * _Fu)) / _g_s)
+    _Ts = np.array(_Ts)
+    _x_s = 0.5 * (_Ts[:-1] + _Ts[1:])
+    _y_s = np.array([
+        -(float(forcing_he23(280.0 * (2.0 ** _us[i + 1]), 280.0, 4.01, BETA_BJ21)
+                - forcing_he23(280.0 * (2.0 ** _us[i]), 280.0, 4.01, BETA_BJ21))
+          + _dcl_s * (_us[i + 1] * _Ts[i + 1] - _us[i] * _Ts[i])) / (_Ts[i + 1] - _Ts[i])
+        for i in range(len(_us) - 1)
+    ])
+    _sl_chk = float(np.polyfit(_x_s, _y_s, 1)[0])
+    assert abs(_sl_chk - _g_s) < 1e-12, f"BJ21 dC_lambda identity mismatch: {_sl_chk} vs {_g_s}"
+
+    def log_lik_deepmip_bj21_cross(beta_f, dcl, excl_x9=True, tau_m=0.8, frac_err=0.15):
+        pts = [r for r in dm_records if not (excl_x9 and r["model"] == "CESM1.2" and r["c2"] == 9.0)]
+        by_mod: Dict[str, List] = {}
+        for p in pts:
+            by_mod.setdefault(p["model"], []).append(p)
+        ll_tot = np.zeros_like(GG_g, dtype=float)
+        for mod, mpts in by_mod.items():
+            if len(mpts) < 2:
+                continue
+            xs = np.array([p["T_mid_above_PI"] for p in mpts])
+            ys = []
+            for p in mpts:
+                u1, u2 = math.log2(p["c1"]), math.log2(p["c2"])
+                t1 = p["T_mid_above_PI"] - 0.5 * p["dT_step"]
+                t2 = p["T_mid_above_PI"] + 0.5 * p["dT_step"]
+                df_c = float(forcing_he23(p["c2"] * 280.0, 280.0, 4.0, beta_f)
+                             - forcing_he23(p["c1"] * 280.0, 280.0, 4.0, beta_f))
+                ys.append(-(df_c + dcl * (u2 * t2 - u1 * t1)) / p["dT_step"])
+            ys = np.array(ys)
+            sigs = np.maximum(frac_err * np.abs(ys), 0.15)
+            S = np.diag(sigs ** 2) + tau_m ** 2 * np.ones((len(xs), len(xs)))
+            S_inv = np.linalg.inv(S)
+            logdet = math.log(np.linalg.det(S))
+            r = ys[None, None, :] - (AA_g[..., None] + GG_g[..., None] * xs[None, None, :])
+            quad = np.einsum("...i,ij,...j->...", r, S_inv, r)
+            ll_tot = ll_tot - 0.5 * (len(xs) * math.log(2.0 * math.pi) + logdet + quad)
+        return ll_tot
+
+    u_lgm = math.log2(185.0 / 280.0)
+    u_hist = math.log2(390.0 / 280.0)
+    bj21_dcl_decomp = {}
+    for cfg_tag, bf_c, df_l_c, dcl_c, excl_c in [
+        ("BJ21_b0.0042_dClam0.0000_exclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, 0.0, True),
+        ("BJ21_b0.0042_dClam0.0256_exclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, DCLAM_BJ21, True),
+        ("BJ21_b0.0042_dClam0.0057_exclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, 0.0057, True),
+        ("BJ21_b0.0042_dClam0.0490_exclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, 0.0490, True),
+        ("BJ21_b0.0042_dClam0.0256_inclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, DCLAM_BJ21, False),
+        ("M25_b0.070_dClam0.0256_exclX9", BETA_M25, df_co2_lgm_wcrp_m25, DCLAM_BJ21, True),
+        ("M25_b0.070_dClam0.0256_inclX9", BETA_M25, df_co2_lgm_wcrp_m25, DCLAM_BJ21, False),
+    ]:
+        ll_h_c = _ll_obs_cached(a0_grid, g_grid, **hist, mu_dalpha=-0.5 + dcl_c * u_hist, sig_dalpha=0.5, gh_order=64)
+        ll_l0_c = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_c, sig_F=math.hypot(2.0, 0.26),
+                                 mu_dalpha=dcl_c * u_lgm, sig_dalpha=0.0, **lgm_base, gh_order=64)
+        ll_l37_c = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_c, sig_F=math.hypot(2.0, 0.26),
+                                  mu_dalpha=+0.37 + dcl_c * u_lgm, sig_dalpha=0.23, **lgm_base, gh_order=64)
+        ll_l51_c = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_c, sig_F=math.hypot(2.0, 0.26),
+                                  mu_dalpha=+0.51 + dcl_c * u_lgm, sig_dalpha=0.23, **lgm_base, gh_order=64)
+        ll_dm_c = log_lik_deepmip_bj21_cross(bf_c, dcl_c, excl_x9=excl_c)
+        bj21_dcl_decomp[cfg_tag] = {
+            "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_h_c + ll_l0_c + ll_dm_c),
+            "M5": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_h_c + ll_l37_c + ll_dm_c),
+            "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_h_c + ll_l51_c + ll_dm_c),
+        }
+
+    # --- Exact non-exponential Mitevski et al. (2025) step-by-step ERF profile test (vector-extracted Fig. 1b & 7a) ---
+    with open(os.path.join(DATA_DIR, "mitevski2025_erf_steps.json")) as f_m25:
+        m25_vec = json.load(f_m25)
+    u_int_9 = np.array([-4.0, -3.0, -2.0, -1.0, 0.0, 1.0, 2.0, 3.0, 4.0])
+
+    def build_pchip_cum_erf(step_erfs):
+        # Exact cumulative ERF at integer doublings u = -4..+4 with F(0) = 0:
+        #   step_erfs[0..3] are halving steps ([-4,-3], [-3,-2], [-2,-1], [-1,0]);
+        #   step_erfs[4..7] are doubling steps ([0,1], [1,2], [2,3], [3,4]).
+        F_int = np.zeros(9)
+        for k in range(3, -1, -1):
+            F_int[k] = F_int[k + 1] - step_erfs[k]
+        for k in range(4, 8):
+            F_int[k + 1] = F_int[k] + step_erfs[k]
+        return PchipInterpolator(u_int_9, F_int)
+
+    def fit_step_exp_beta(us, vals):
+        b_s, a_s = np.polyfit(us, np.log(vals), 1)
+        return round(math.exp(b_s) - 1.0, 4), round(math.exp(a_s), 4)
+
+    def fit_norm_erf_beta(us, vals):
+        us_a = np.asarray(us, dtype=float)
+        vs_a = np.asarray(vals, dtype=float)
+        def _res(p):
+            F0_p, b_p = p
+            ln1b = np.log(1.0 + b_p)
+            return F0_p * ((1.0 + b_p) ** us_a - 1.0) / (us_a * ln1b) - vs_a
+        sol = least_squares(_res, [3.6, 0.07])
+        return round(float(sol.x[1]), 4), round(float(sol.x[0]), 4)
+
+    cesm_steps = m25_vec["cesm1_le_20yr_step_ERF_Wm2"]
+    konr_steps = m25_vec["konrad_1d_rce_ERF_Wm2"]
+    konr_irf = m25_vec["konrad_1d_rce_IRF_Wm2"]
+    konr_adj = m25_vec["konrad_1d_rce_sumAi_Wm2"]
+    assert max(abs(e - (i + a)) for e, i, a in zip(konr_steps, konr_irf, konr_adj)) < 1e-3
+    u_m8 = m25_vec["step_u_mid"]
+    u_1d = m25_vec["fig1d_u_levels"]
+    f1d = m25_vec["fig1d_norm_ERF_Wm2"]
+
+    mitevski_nonexp = {
+        "vector_extracted_fits": {
+            "CESM1_20yr_all8_beta": fit_step_exp_beta(u_m8, cesm_steps)[0],
+            "CESM1_20yr_cold4_beta": fit_step_exp_beta(u_m8[:4], cesm_steps[:4])[0],
+            "CESM1_20yr_warm4_2x_to_16x_beta": fit_step_exp_beta(u_m8[4:], cesm_steps[4:])[0],
+            "CESM1_20yr_warm3_2x_to_8x_beta": fit_step_exp_beta(u_m8[4:7], cesm_steps[4:7])[0],
+            "Konrad_ERF_all8_beta": fit_step_exp_beta(u_m8, konr_steps)[0],
+            "Konrad_ERF_warm4_beta": fit_step_exp_beta(u_m8[4:], konr_steps[4:])[0],
+            "Konrad_IRF_warm4_beta": fit_step_exp_beta(u_m8[4:], konr_irf[4:])[0],
+            "GISS_E2.1G_abrupt_6bar_beta": fit_norm_erf_beta(u_1d, f1d["GISS_E2.1G_abrupt_nxCO2"])[0],
+            "CESM1_abrupt_6bar_beta": fit_norm_erf_beta(u_1d, f1d["CESM1_abrupt_nxCO2"])[0],
+            "CESM1_1pctCO2_6bar_beta": fit_norm_erf_beta(u_1d, f1d["CESM1_1pctCO2"])[0],
+        }
+    }
+    u_lgm_val = math.log2(185.0 / 280.0)
+    for curve_tag, steps_use, scale_to_4 in [
+        ("CESM1_20yr_exact_scaledF2x4", cesm_steps, True),
+        ("CESM1_20yr_exact_raw", cesm_steps, False),
+        ("Konrad_1D_RCE_exact_scaledF2x4", konr_steps, True),
+    ]:
+        f_interp = build_pchip_cum_erf(steps_use)
+        sc_fac = (4.0 / float(f_interp(1.0))) if scale_to_4 else 1.0
+        # LGM multiplicative ratio relative to pure-log at same 1x->2x slope
+        f_lgm_curve = sc_fac * float(f_interp(u_lgm_val))
+        f_lgm_log_ref = (sc_fac * float(f_interp(1.0))) * u_lgm_val
+        df_l_cur = df_co2_wcrp20 * (f_lgm_curve / f_lgm_log_ref)
+        ll_l0_cur = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_cur, sig_F=math.hypot(2.0, 0.26), **lgm_base, gh_order=64)
+        ll_l37_cur = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_cur, sig_F=math.hypot(2.0, 0.26),
+                                    mu_dalpha=+0.37, sig_dalpha=0.23, **lgm_base, gh_order=64)
+        ll_l51_cur = _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_l_cur, sig_F=math.hypot(2.0, 0.26),
+                                    mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=64)
+        # Build DeepMIP records using exact non-exponential cumulative ERF
+        recs_cur = []
+        for r in dm_records:
+            df_step = sc_fac * float(f_interp(math.log2(r["c2"])) - f_interp(math.log2(r["c1"])))
+            rc = dict(r)
+            rc["alpha_bcur"] = -df_step / r["dT_step"]
+            recs_cur.append(rc)
+        ll_dm_ex9 = log_lik_deepmip_fe(AA_g, GG_g, recs_cur, beta_f="cur", excl_x9=True)
+        ll_dm_in9 = log_lik_deepmip_fe(AA_g, GG_g, recs_cur, beta_f="cur", excl_x9=False)
+        mitevski_nonexp[curve_tag] = {
+            "F_2x_1to2_Wm2": round(sc_fac * float(f_interp(1.0)), 4),
+            "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l0_cur + ll_dm_ex9),
+            "M5": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l37_cur + ll_dm_ex9),
+            "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l51_cur + ll_dm_ex9),
+            "M5pc_inclX9": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l51_cur + ll_dm_in9),
+        }
+
+    # --- Hierarchical inter-model beta_{F,m} ~ N(mu_beta, sig_beta^2) across DeepMIP models ---
+    # Motivated by Bloch-Johnson et al. (2021)'s 14-model spread in d_C(F_2x) (7/14 positive, 7/14 negative)
+    xg_b, wg_b = hermgauss(16)
+    lw_b = np.log(wg_b / math.sqrt(math.pi))
+
+    def log_lik_deepmip_hier_beta(mu_b, sig_b, excl_x9=True, tau_m=0.8, frac_err=0.15):
+        pts = [r for r in dm_records if not (excl_x9 and r["model"] == "CESM1.2" and r["c2"] == 9.0)]
+        by_mod: Dict[str, List] = {}
+        for p in pts:
+            by_mod.setdefault(p["model"], []).append(p)
+        b_nodes = np.maximum(mu_b + math.sqrt(2.0) * sig_b * xg_b, -0.25)
+        ll_tot = np.zeros_like(GG_g, dtype=float)
+        for mod, mpts in by_mod.items():
+            xs = np.array([p["T_mid_above_PI"] for p in mpts])
+            # Evaluate base uncertainty at mu_b to keep covariance well-conditioned across nodes
+            ys_ref = np.array([
+                -(float(forcing_he23(p["c2"] * 280.0, 280.0, 4.0, mu_b)
+                        - forcing_he23(p["c1"] * 280.0, 280.0, 4.0, mu_b))) / p["dT_step"]
+                for p in mpts
+            ])
+            sigs = np.maximum(frac_err * np.abs(ys_ref), 0.15)
+            S = np.diag(sigs ** 2) + tau_m ** 2 * np.ones((len(xs), len(xs)))
+            S_inv = np.linalg.inv(S)
+            c0 = -0.5 * (len(xs) * math.log(2.0 * math.pi) + math.log(np.linalg.det(S)))
+            ll_nodes = []
+            for bn in b_nodes:
+                ys_n = np.array([
+                    -(float(forcing_he23(p["c2"] * 280.0, 280.0, 4.0, float(bn))
+                            - forcing_he23(p["c1"] * 280.0, 280.0, 4.0, float(bn)))) / p["dT_step"]
+                    for p in mpts
+                ])
+                r = ys_n[None, None, :] - (AA_g[..., None] + GG_g[..., None] * xs[None, None, :])
+                ll_nodes.append(c0 - 0.5 * np.einsum("...i,ij,...j->...", r, S_inv, r))
+            arr = np.array(ll_nodes) + lw_b[:, None, None]
+            mx = np.max(arr, axis=0)
+            ll_tot += mx + np.log(np.sum(np.exp(arr - mx[None, ...]), axis=0))
+        return ll_tot
+
+    # Exact limiting-case assertion: sig_b = 0 must match fixed-beta log_lik_deepmip_fe to < 1e-11
+    _recs_unrnd = []
+    for r in dm_records:
+        rc = dict(r)
+        df_ur = float(forcing_he23(r["c2"] * 280.0, 280.0, 4.0, BETA_M25)
+                      - forcing_he23(r["c1"] * 280.0, 280.0, 4.0, BETA_M25))
+        rc["alpha_bur"] = -df_ur / r["dT_step"]
+        _recs_unrnd.append(rc)
+    _chk_hb = float(np.max(np.abs(
+        log_lik_deepmip_hier_beta(BETA_M25, 0.0, excl_x9=True)
+        - log_lik_deepmip_fe(AA_g, GG_g, _recs_unrnd, beta_f="ur", excl_x9=True)
+    )))
+    assert _chk_hb < 1e-11, f"Hier beta sig_b=0 mismatch: {_chk_hb}"
+
+    deepmip_hier_beta_sens = {}
+    for btag, mu_b, ll_l0_h, ll_l51_h in [
+        ("BJ21_mu0.0042", BETA_BJ21, ll_lgm_nopat_bj21, ll_lgm_pat_bj21),
+        ("M25_mu0.070", BETA_M25, ll_lgm_nopat_m25, ll_lgm_pat_m25),
+        ("He23_mu0.175", 0.175, ll_lgm_nopat, ll_lgm_coop_pat),
+    ]:
+        for sig_b in [0.03, 0.05]:
+            ll_hb_ex9 = log_lik_deepmip_hier_beta(mu_b, sig_b, excl_x9=True)
+            ll_hb_in9 = log_lik_deepmip_hier_beta(mu_b, sig_b, excl_x9=False)
+            deepmip_hier_beta_sens[f"{btag}_sig{sig_b:.2f}"] = {
+                "M4": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l0_h + ll_hb_ex9),
+                "M5p": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l51_h + ll_hb_ex9),
+                "M5pc_inclX9": summarize_2d_posterior(a0_grid, g_grid, lp_a0_grid + lp_g_weak + ll_hist_pat + ll_l51_h + ll_hb_in9),
+            }
+
     # Posterior Predictive Check (PPC): standardized residuals (Hist, LGM), DeepMIP within-model chi2 (6 dof),
     # and out-of-sample prediction of Cooper Table S3 dlam_T (dT_mid = 4.088 K) & Da et al. (2025) 5 K shift
     dt_mid_cooper = cooper_s3["agcm_exact_CAM456_gamma_T_diff"]["Mean_CAM4_5_6"]["dT_mid_K"]
     ppc = {}
-    for mkey, bkey, mu_da_l, sig_da_l in [
-        ("M4_HistPat_LGMnoPat_He23_DeepMIP", "0.175", 0.0, 0.0),
-        ("M5_HistPat_LGMCooperTotal_He23_DeepMIP", "0.175", 0.37, 0.23),
-        ("M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP", "0.175", 0.51, 0.23),
-        ("M6_HistPat_LGMnoPat_log_DeepMIP_log", "0.0", 0.0, 0.0),
+    for mkey, bkey, df_c, mu_da_l, sig_da_l in [
+        ("M4_HistPat_LGMnoPat_He23_DeepMIP", "0.175", df_co2_lgm_wcrp_he23_0175, 0.0, 0.0),
+        ("M5_HistPat_LGMCooperTotal_He23_DeepMIP", "0.175", df_co2_lgm_wcrp_he23_0175, 0.37, 0.23),
+        ("M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP", "0.175", df_co2_lgm_wcrp_he23_0175, 0.51, 0.23),
+        ("M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP", str(BETA_M25), df_co2_lgm_wcrp_m25, 0.51, 0.23),
+        ("M5p_BJ21_HistPat_LGMCooperPatOnly_DeepMIP", str(BETA_BJ21), df_co2_lgm_wcrp_bj21, 0.51, 0.23),
+        ("M6_HistPat_LGMnoPat_log_DeepMIP_log", "0.0", df_co2_wcrp20, 0.0, 0.0),
     ]:
         post = posteriors[mkey]["N(0.0,0.2^2)_weak"]
         a0_m, gm_m = post["alpha0"]["p50"], post["gamma"]["p50"]
@@ -1397,7 +1849,6 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         obs_h = hist["mu_N"] - hist["mu_F"]
         pred_h = (a0_m + 0.5 * gm_m * hist["mu_T"] - 0.5) * hist["mu_T"]
         sig_h = math.sqrt(hist["sig_F"] ** 2 + hist["sig_N"] ** 2 + (0.5 * hist["mu_T"]) ** 2 + ((a0_m - 0.5) * hist["sig_T"]) ** 2)
-        df_c = df_co2_wcrp20 if bkey == "0.0" else df_co2_lgm_wcrp_he23_0175
         obs_l = -(-6.15 + df_c)
         pred_l = (a0_m + 0.5 * gm_m * (-6.0) + mu_da_l) * (-6.0)
         sig_l = math.sqrt(2.0 ** 2 + 0.26 ** 2 + (sig_da_l * 6.0) ** 2 + ((a0_m + gm_m * (-6.0) + mu_da_l) * 1.0) ** 2)
@@ -1434,17 +1885,23 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         return mx + math.log(float(np.trapezoid(np.trapezoid(np.exp(lp - mx), y, axis=1), x)))
 
     bayes_factors = {}
-    for bf_tag, bval, excl, mu_da_l, sig_da_l in [
-        ("M4", 0.175, True, 0.0, 0.0),
-        ("M5", 0.175, True, 0.37, 0.23),
-        ("M5p", 0.175, True, 0.51, 0.23),
-        ("M6", 0.0, True, 0.0, 0.0),
-        ("M6p", 0.0, True, 0.51, 0.23),
-        ("M4c_inclX9", 0.175, False, 0.0, 0.0),
-        ("M5c_inclX9", 0.175, False, 0.37, 0.23),
-        ("M5pc_inclX9", 0.175, False, 0.51, 0.23),
+    for bf_tag, bval, df_c, excl, mu_da_l, sig_da_l in [
+        ("M4", 0.175, df_co2_lgm_wcrp_he23_0175, True, 0.0, 0.0),
+        ("M5", 0.175, df_co2_lgm_wcrp_he23_0175, True, 0.37, 0.23),
+        ("M5p", 0.175, df_co2_lgm_wcrp_he23_0175, True, 0.51, 0.23),
+        ("M4_M25", BETA_M25, df_co2_lgm_wcrp_m25, True, 0.0, 0.0),
+        ("M5_M25", BETA_M25, df_co2_lgm_wcrp_m25, True, 0.37, 0.23),
+        ("M5p_M25", BETA_M25, df_co2_lgm_wcrp_m25, True, 0.51, 0.23),
+        ("M5pc_M25_inclX9", BETA_M25, df_co2_lgm_wcrp_m25, False, 0.51, 0.23),
+        ("M4_BJ21", BETA_BJ21, df_co2_lgm_wcrp_bj21, True, 0.0, 0.0),
+        ("M5p_BJ21", BETA_BJ21, df_co2_lgm_wcrp_bj21, True, 0.51, 0.23),
+        ("M5pc_BJ21_inclX9", BETA_BJ21, df_co2_lgm_wcrp_bj21, False, 0.51, 0.23),
+        ("M6", 0.0, df_co2_wcrp20, True, 0.0, 0.0),
+        ("M6p", 0.0, df_co2_wcrp20, True, 0.51, 0.23),
+        ("M4c_inclX9", 0.175, df_co2_lgm_wcrp_he23_0175, False, 0.0, 0.0),
+        ("M5c_inclX9", 0.175, df_co2_lgm_wcrp_he23_0175, False, 0.37, 0.23),
+        ("M5pc_inclX9", 0.175, df_co2_lgm_wcrp_he23_0175, False, 0.51, 0.23),
     ]:
-        df_c = df_co2_wcrp20 if bval == 0.0 else df_co2_lgm_wcrp_he23_0175
         ll0 = (
             log_lik_obs_gh(a0_grid, np.zeros_like(a0_grid), **hist, mu_dalpha=-0.5, sig_dalpha=0.5, gh_order=64)
             + log_lik_obs_gh(a0_grid, np.zeros_like(a0_grid), mu_F=-6.15 + df_c, sig_F=math.hypot(2.0, 0.26),
@@ -1454,7 +1911,7 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         lz0 = log_z_1d_tr(a0_grid, lp_a0_1d_norm + ll0)
         ll1 = (
             ll_hist_pat
-            + log_lik_obs_gh(AA_g, GG_g, mu_F=-6.15 + df_c, sig_F=math.hypot(2.0, 0.26),
+            + _ll_obs_cached(a0_grid, g_grid, mu_F=-6.15 + df_c, sig_F=math.hypot(2.0, 0.26),
                              mu_dalpha=mu_da_l, sig_dalpha=sig_da_l, **lgm_base, gh_order=64)
             + log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=bval, excl_x9=excl)
         )
@@ -1473,22 +1930,27 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         bayes_factors[bf_tag] = bf_row
 
     # Smooth quadratic feedback model alpha(T) = alpha0 + gamma1*T + gamma2*T^2 (51 x 61 x 73 unclipped 3D grid)
-    pts_q = []
-    for mod in ["CESM1.2", "GFDL_CM2.1", "HadCM3B", "COSMOS"]:
-        md_q = dm_raw["models"][mod]
-        pi_q = float(md_q["piControl_tas_C"])
-        runs_q = sorted(md_q["eocene_runs"].values(), key=lambda r: r["co2_mult"])
-        for i in range(len(runs_q) - 1):
-            r1, r2 = runs_q[i], runs_q[i + 1]
-            c1, c2 = float(r1["co2_mult"]), float(r2["co2_mult"])
-            t1, t2 = float(r1["tas_C"]) - pi_q, float(r2["tas_C"]) - pi_q
-            df_q = float(forcing_he23(c2 * 280.0, 280.0, 4.0, 0.175) - forcing_he23(c1 * 280.0, 280.0, 4.0, 0.175))
-            pts_q.append({
-                "model": mod, "c2": c2,
-                "x1": 0.5 * (t1 + t2),
-                "x2": (t1 * t1 + t1 * t2 + t2 * t2) / 3.0,
-                "y": -df_q / (t2 - t1),
-            })
+    def build_pts_q(bf_q):
+        out_q = []
+        for mod in ["CESM1.2", "GFDL_CM2.1", "HadCM3B", "COSMOS"]:
+            md_q = dm_raw["models"][mod]
+            pi_q = float(md_q["piControl_tas_C"])
+            runs_q = sorted(md_q["eocene_runs"].values(), key=lambda r: r["co2_mult"])
+            for i in range(len(runs_q) - 1):
+                r1, r2 = runs_q[i], runs_q[i + 1]
+                c1, c2 = float(r1["co2_mult"]), float(r2["co2_mult"])
+                t1, t2 = float(r1["tas_C"]) - pi_q, float(r2["tas_C"]) - pi_q
+                df_q = float(forcing_he23(c2 * 280.0, 280.0, 4.0, bf_q) - forcing_he23(c1 * 280.0, 280.0, 4.0, bf_q))
+                out_q.append({
+                    "model": mod, "c2": c2,
+                    "x1": 0.5 * (t1 + t2),
+                    "x2": (t1 * t1 + t1 * t2 + t2 * t2) / 3.0,
+                    "y": -df_q / (t2 - t1),
+                })
+        return out_q
+
+    pts_q = build_pts_q(0.175)
+    pts_q_m25 = build_pts_q(BETA_M25)
     a_q = np.linspace(-3.2, 0.2, 51)
     g1_q = np.linspace(-0.30, 0.30, 61)
     g2_q = np.linspace(-0.018, 0.018, 73)
@@ -1496,8 +1958,8 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     sig_g2 = 0.005
     lp_pr3 = (
         -0.5 * ((A3 + 1.25) / 1.5) ** 2 - 0.5 * math.log(2.0 * math.pi * 1.5 ** 2)
-        - 0.5 * (G1 / 0.2) ** 2 - 0.5 * math.log(2.0 * math.pi * 0.2 ** 2)
-        - 0.5 * (G2 / sig_g2) ** 2 - 0.5 * math.log(2.0 * math.pi * sig_g2 ** 2)
+        -0.5 * (G1 / 0.2) ** 2 - 0.5 * math.log(2.0 * math.pi * 0.2 ** 2)
+        -0.5 * (G2 / sig_g2) ** 2 - 0.5 * math.log(2.0 * math.pi * sig_g2 ** 2)
     )
     xg_q, wg_q = hermgauss(32)
     lw_q = np.log(wg_q / math.sqrt(math.pi))
@@ -1515,9 +1977,11 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     ll_hq = ll_obs_quad(T_hq, hist["mu_F"], hist["sig_F"], hist["mu_N"], hist["sig_N"], -0.5, 0.5)
     ll_lq0 = ll_obs_quad(T_lq, -6.15 + df_co2_lgm_wcrp_he23_0175, math.hypot(2.0, 0.26), 0.0, 0.0, 0.0, 0.0)
     ll_lq51 = ll_obs_quad(T_lq, -6.15 + df_co2_lgm_wcrp_he23_0175, math.hypot(2.0, 0.26), 0.0, 0.0, 0.51, 0.23)
+    ll_lq0_m25 = ll_obs_quad(T_lq, -6.15 + df_co2_lgm_wcrp_m25, math.hypot(2.0, 0.26), 0.0, 0.0, 0.0, 0.0)
+    ll_lq51_m25 = ll_obs_quad(T_lq, -6.15 + df_co2_lgm_wcrp_m25, math.hypot(2.0, 0.26), 0.0, 0.0, 0.51, 0.23)
 
-    def ll_dm_quad(excl_x9):
-        pts_u = [p for p in pts_q if not (excl_x9 and p["model"] == "CESM1.2" and p["c2"] == 9.0)]
+    def ll_dm_quad(excl_x9, pts_list=pts_q):
+        pts_u = [p for p in pts_list if not (excl_x9 and p["model"] == "CESM1.2" and p["c2"] == 9.0)]
         ll_d = np.zeros_like(A3)
         for mod in ["CESM1.2", "GFDL_CM2.1", "HadCM3B", "COSMOS"]:
             mp = [p for p in pts_u if p["model"] == mod]
@@ -1533,13 +1997,16 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     quad_3d = {}
     idx_g2_0 = len(g2_q) // 2
     assert abs(g2_q[idx_g2_0]) < 1e-12
-    for qtag, excl, ll_lq in [
-        ("M4_quad_exclX9", True, ll_lq0),
-        ("M5p_quad_exclX9", True, ll_lq51),
-        ("M4c_quad_inclX9", False, ll_lq0),
-        ("M5pc_quad_inclX9", False, ll_lq51),
+    for qtag, excl, ll_lq, pq_use in [
+        ("M4_quad_exclX9", True, ll_lq0, pts_q),
+        ("M5p_quad_exclX9", True, ll_lq51, pts_q),
+        ("M4c_quad_inclX9", False, ll_lq0, pts_q),
+        ("M5pc_quad_inclX9", False, ll_lq51, pts_q),
+        ("M4_M25_quad_exclX9", True, ll_lq0_m25, pts_q_m25),
+        ("M5p_M25_quad_exclX9", True, ll_lq51_m25, pts_q_m25),
+        ("M5pc_M25_quad_inclX9", False, ll_lq51_m25, pts_q_m25),
     ]:
-        lp3 = lp_pr3 + ll_hq + ll_lq + ll_dm_quad(excl)
+        lp3 = lp_pr3 + ll_hq + ll_lq + ll_dm_quad(excl, pq_use)
         mx3 = float(np.max(lp3))
         p3 = np.exp(lp3 - mx3)
         p2_12 = np.trapezoid(p3, a_q, axis=0)
@@ -1612,6 +2079,26 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
                         "tau_g_p95": round(float(tq[1]), 4),
                         "BF_randslope_vs_fixed": round(Z_rs / Z_fe, 3),
                     }
+    # Also evaluate random-slope DeepMIP at ERF benchmarks Mitevski25 (beta=0.070) & BJ21 (beta=0.0042)
+    tg_grid_erf = np.linspace(0.0, 0.25, 51)
+    log_ptg_erf = -0.5 * (tg_grid_erf / 0.05) ** 2 + math.log(math.sqrt(2.0 / math.pi) / 0.05)
+    for btag, bval, ll_l_e in [("M25_b0.070", BETA_M25, ll_lgm_pat_m25), ("BJ21_b0.0042", BETA_BJ21, ll_lgm_pat_bj21)]:
+        for excl in [True, False]:
+            excl_lbl = "exclX9" if excl else "inclX9"
+            ll_dm_stack = np.stack([
+                log_lik_deepmip_randslope(AA_g, GG_g, dm_records, beta_f=bval, excl_x9=excl, tau_m=0.8, tau_g=float(tg))
+                + log_ptg_erf[k]
+                for k, tg in enumerate(tg_grid_erf)
+            ], axis=2)
+            base_lp = lp_a0(AA_g) + lp_g_weak + ll_hist_pat + ll_l_e
+            lp3 = base_lp[:, :, None] + ll_dm_stack
+            mx = float(np.max(lp3))
+            p3 = np.exp(lp3 - mx)
+            p2 = np.trapezoid(p3, tg_grid_erf, axis=2)
+            s2 = summarize_2d_posterior(a0_grid, g_grid, np.log(np.maximum(p2, 1e-300)))
+            deepmip_randslope_sens[f"HalfNormal_0p05_{btag}_{excl_lbl}_taum0.8"] = {
+                "M5p": {"gamma": s2["gamma"], "P_gamma_gt_0": s2["P_gamma_gt_0"]}
+            }
 
     # --- Outlier-robust heavy-tailed Student-t DeepMIP likelihood (automatically downweights x6->x9) ---
     a_st = np.linspace(-3.5, 0.5, 201)
@@ -1634,6 +2121,17 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
             deepmip_student_t_sens[lbl] = {
                 "M4": summarize_2d_posterior(a_st, g_st, lp_st_base + ll_st_lgm_m4 + ll_dm_t),
                 "M5p": summarize_2d_posterior(a_st, g_st, lp_st_base + ll_st_lgm_m5p + ll_dm_t),
+            }
+    ll_st_lgm_m25 = log_lik_obs_gh(AA_st, GG_st, mu_F=-6.15 + df_co2_lgm_wcrp_m25, sig_F=math.hypot(2.0, 0.26),
+                                   mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=64)
+    ll_st_lgm_bj21 = log_lik_obs_gh(AA_st, GG_st, mu_F=-6.15 + df_co2_lgm_wcrp_bj21, sig_F=math.hypot(2.0, 0.26),
+                                    mu_dalpha=+0.51, sig_dalpha=0.23, **lgm_base, gh_order=64)
+    for btag, bval, ll_l_st in [("M25_b0.070", BETA_M25, ll_st_lgm_m25), ("BJ21_b0.0042", BETA_BJ21, ll_st_lgm_bj21)]:
+        for excl in [True, False]:
+            lbl = f"t_nu4_{btag}_{'exclX9' if excl else 'inclX9'}"
+            ll_dm_t = log_lik_deepmip_student_t(AA_st, GG_st, dm_records, beta_f=bval, excl_x9=excl, tau_m=0.8, nu=4.0)
+            deepmip_student_t_sens[lbl] = {
+                "M5p": summarize_2d_posterior(a_st, g_st, lp_st_base + ll_l_st + ll_dm_t),
             }
 
     # --- Evidence-line information & precision decomposition (Leave-One-Evidence-Line-Out) ---
@@ -1712,12 +2210,25 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
     r_10k_grid = np.full_like(AA_g, np.nan)
     np.divide(AA_g, a_p10, out=r_10k_grid, where=((AA_g < -0.05) & (a_p10 < -0.05)))
 
+    ll_dm_bj21_no9 = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=BETA_BJ21, excl_x9=True, tau_m=0.8)
+    ll_dm_bj21_x9 = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=BETA_BJ21, excl_x9=False, tau_m=0.8)
+    ll_dm_m25_no9 = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=BETA_M25, excl_x9=True, tau_m=0.8)
+    ll_dm_m25_x9 = log_lik_deepmip_fe(AA_g, GG_g, dm_records, beta_f=BETA_M25, excl_x9=False, tau_m=0.8)
+
     ecs_forcing_vs_fb: Dict[str, Dict] = {}
     for etag, lp_m, bf in [
+        ("M6", lp_pr_2d + ll_hist_pat + ll_lgm_log + ll_dm_0_no9, 0.0),
+        ("M4_BJ21", lp_pr_2d + ll_hist_pat + ll_lgm_nopat_bj21 + ll_dm_bj21_no9, BETA_BJ21),
+        ("M5p_BJ21", lp_pr_2d + ll_hist_pat + ll_lgm_pat_bj21 + ll_dm_bj21_no9, BETA_BJ21),
+        ("M5pc_BJ21_inclX9", lp_pr_2d + ll_hist_pat + ll_lgm_pat_bj21 + ll_dm_bj21_x9, BETA_BJ21),
+        ("M4_M25", lp_pr_2d + ll_hist_pat + ll_lgm_nopat_m25 + ll_dm_m25_no9, BETA_M25),
+        ("M5_M25", lp_pr_2d + ll_hist_pat + ll_lgm_tot_m25 + ll_dm_m25_no9, BETA_M25),
+        ("M5p_M25", lp_pr_2d + ll_hist_pat + ll_lgm_pat_m25 + ll_dm_m25_no9, BETA_M25),
+        ("M5pc_M25_inclX9", lp_pr_2d + ll_hist_pat + ll_lgm_pat_m25 + ll_dm_m25_x9, BETA_M25),
+        ("M5pb_012", lp_pr_2d + ll_hist_pat + ll_lgm_coop_pat_b012 + ll_dm_b012, 0.12),
         ("M4", lp_pr_2d + ll_hist_pat + ll_lgm_nopat + ll_dm_175_no9, 0.175),
         ("M5", lp_pr_2d + ll_hist_pat + ll_lgm_coop_tot + ll_dm_175_no9, 0.175),
         ("M5p", lp_pr_2d + ll_hist_pat + ll_lgm_coop_pat + ll_dm_175_no9, 0.175),
-        ("M6", lp_pr_2d + ll_hist_pat + ll_lgm_log + ll_dm_0_no9, 0.0),
         ("M5pc_inclX9", lp_pr_2d + ll_hist_pat + ll_lgm_coop_pat + ll_dm_175_x9, 0.175),
     ]:
         _, p2d = _info_stats(lp_m)
@@ -1740,9 +2251,14 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         "df_co2_lgm_log4": round(df_co2_lgm_log, 4),
         "df_co2_lgm_he23_b0.12_raw4": round(df_co2_lgm_he23_012, 4),
         "df_co2_lgm_he23_b0.175_raw4": round(df_co2_lgm_he23_0175, 4),
+        "df_co2_lgm_wcrp_bj21": round(df_co2_lgm_wcrp_bj21, 4),
+        "df_co2_lgm_wcrp_m25": round(df_co2_lgm_wcrp_m25, 4),
         "df_co2_lgm_wcrp_he23_b0.12": round(df_co2_lgm_wcrp_he23_012, 4),
         "df_co2_lgm_wcrp_he23_b0.175": round(df_co2_lgm_wcrp_he23_0175, 4),
         "posteriors": posteriors,
+        "bj21_dClambda_decomposition": bj21_dcl_decomp,
+        "mitevski25_nonexp_erf_check": mitevski_nonexp,
+        "deepmip_hier_beta_sens": deepmip_hier_beta_sens,
         "bayes_factors_const_vs_lin": bayes_factors,
         "quadratic_3D_model": quad_3d,
         "deepmip_random_slope_sens": deepmip_randslope_sens,
@@ -1765,6 +2281,7 @@ def analyze_bayesian(dm: Dict, cooper_s3: Dict):
         "convergence_target_model": conv_model,
         "grid_convergence": grid_conv,
         "gh_convergence": gh_conv,
+        "erf_m25_convergence": erf_conv_m25,
         "mcmc_convergence": mcmc_conv,
         "_grids": {"a0": a0_grid, "g": g_grid},
     }
@@ -1780,8 +2297,8 @@ def make_figures(ea, dm, bayes):
     for k, lbl, clr, ls in [
         ("pure_log_b0.00", "CESM2 (pure log CO₂)", "#888888", ":"),
         ("raw_BG14", "CESM2 raw (BG14 fixed-prof)", "#1f77b4", "-"),
-        ("He23_low_b0.15", "CESM2 + He23 β=0.15", "#2ca02c", "--"),
-        ("He23_high_b0.20", "CESM2 + He23 β=0.20", "#d62728", "--"),
+        ("Mitevski25_b0.070", "CESM2 + Mitevski25 ERF β=0.070", "#2ca02c", "-."),
+        ("He23_mid_b0.175", "CESM2 + He23 IRF β=0.175", "#d62728", "--"),
     ]:
         y = ea["_arrays"]["ld"][k][ord_t]
         m = (dT[ord_t] >= -15) & (dT[ord_t] <= 18) & np.isfinite(y)
@@ -1829,17 +2346,18 @@ def make_figures(ea, dm, bayes):
     fig.savefig(os.path.join(HERE, "fig1_alpha_continuum_and_forcing.png"), dpi=150)
     plt.close(fig)
 
-    # Fig 2: Bayesian posterior summary across structural models (incl. Cooper total vs Table S3 pattern-only) & regimes
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.0))
+    # Fig 2: Bayesian posterior summary across structural models (incl. ERF & IRF benchmarks) & regimes
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 5.4))
     models_plot = [
         ("M1_HistNoPat_LGM_log", "M1: Hist(no pat)+LGM(log)"),
         ("M2_HistPat_LGM_log", "M2: Hist(pat)+LGM(log)"),
-        ("M3_HistPat_LGMCooperTotal_He23", "M3: +Cooper total (−0.37)+He23"),
         ("M3p_HistPat_LGMCooperPatOnly_He23", "M3p: +Cooper pat-only (−0.51)+He23"),
-        ("M4_HistPat_LGMnoPat_He23_DeepMIP", "M4: Hist+LGM+DeepMIP (He23)"),
-        ("M5_HistPat_LGMCooperTotal_He23_DeepMIP", "M5: +Cooper total (−0.37)+DeepMIP"),
-        ("M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP", "M5p: +Cooper pat-only (−0.51)+DeepMIP"),
-        ("M6_HistPat_LGMnoPat_log_DeepMIP_log", "M6: Hist+LGM+DeepMIP (log)"),
+        ("M6_HistPat_LGMnoPat_log_DeepMIP_log", "M6: +DeepMIP (pure log β=0)"),
+        ("M5p_BJ21_HistPat_LGMCooperPatOnly_DeepMIP", "M5p-BJ21: +PatOnly+DeepMIP (β=0.0042)"),
+        ("M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP", "M5p-M25: +PatOnly+DeepMIP (β=0.070)"),
+        ("M4_HistPat_LGMnoPat_He23_DeepMIP", "M4-He23: no LGM pat+DeepMIP (β=0.175)"),
+        ("M5_HistPat_LGMCooperTotal_He23_DeepMIP", "M5-He23: +Cooper total (−0.37) (β=0.175)"),
+        ("M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP", "M5p-He23: +PatOnly (−0.51) (β=0.175)"),
     ]
     yp = np.arange(len(models_plot))[::-1]
     for dx, pr, lbl, clr in [
@@ -1850,61 +2368,66 @@ def make_figures(ea, dm, bayes):
         meds = [bayes["posteriors"][m][pr]["gamma"]["p50"] for m, _ in models_plot]
         los = [m0 - bayes["posteriors"][m][pr]["gamma"]["p05"] for m0, (m, _) in zip(meds, models_plot)]
         his = [bayes["posteriors"][m][pr]["gamma"]["p95"] - m0 for m0, (m, _) in zip(meds, models_plot)]
-        ax1.errorbar(meds, yp + dx, xerr=[los, his], fmt="o", color=clr, capsize=2.8, ms=4.2, label=lbl)
+        ax1.errorbar(meds, yp + dx, xerr=[los, his], fmt="o", color=clr, capsize=2.6, ms=4.0, label=lbl)
     ax1.axvline(0, color="k", lw=0.8, ls="--")
+    ax1.axvline(0.029, color="#ff7f0e", lw=0.9, ls="-.", alpha=0.75, label="BJ21 14-GCM mean (+0.029)")
     ax1.axvline(0.1, color="#d62728", lw=0.7, ls=":", alpha=0.5)
-    ax1.set_yticks(yp); ax1.set_yticklabels([l for _, l in models_plot], fontsize=7.2)
+    ax1.set_yticks(yp); ax1.set_yticklabels([l for _, l in models_plot], fontsize=7.0)
     ax1.set_xlabel("γ = dα/dT (W m⁻² K⁻²), median & 5–95% CI")
-    ax1.set_title("Global-linear γ: structural & prior sensitivity")
-    ax1.legend(fontsize=7.2, loc="lower right")
+    ax1.set_title("Global-linear γ: forcing-regime & prior sensitivity")
+    ax1.legend(fontsize=6.8, loc="lower right")
 
     labels = [
-        "EA24 raw\n[-6,0] / [0,15]",
-        "EA24 He23 β=0.175\n[-6,0] / [0,15]",
-        "M4 piecewise\n(no LGM pat)",
-        "M5 piecewise\n(Cooper −0.37)",
-        "M5p piecewise\n(PatOnly −0.51)",
-        "Cooper24 total\nΔλ / 9 K",
+        "EA24 M25\nβ=0.070",
+        "EA24 He23\nβ=0.175",
+        "M5p-BJ21\nβ=0.0042",
+        "M5p-M25\nβ=0.070",
+        "M4-He23\nβ=0.175",
+        "M5p-He23\nβ=0.175",
+        "Cooper24\ntotal Δλ/9K",
     ]
     x = np.arange(len(labels))
     cold_vals = [
-        ea["broad_slopes"]["cold_-6_to_0"]["raw_BG14"],
+        ea["broad_slopes"]["cold_-6_to_0"]["Mitevski25_b0.070"],
         ea["broad_slopes"]["cold_-6_to_0"]["He23_mid_b0.175"],
+        bayes["piecewise_linear_3D"]["M5p_BJ21_CooperPatOnly_DeepMIP"]["gamma_cold"]["p50"],
+        bayes["piecewise_linear_3D"]["M5p_M25_CooperPatOnly_DeepMIP"]["gamma_cold"]["p50"],
         bayes["piecewise_linear_3D"]["M4_noLGMPat_He23_DeepMIP"]["gamma_cold"]["p50"],
-        bayes["piecewise_linear_3D"]["M5_CooperTotal_He23_DeepMIP"]["gamma_cold"]["p50"],
         bayes["piecewise_linear_3D"]["M5p_CooperPatOnly_He23_DeepMIP"]["gamma_cold"]["p50"],
         bayes["cooper2024_direct_total"]["implied_total_slope_Wm2K2"],
     ]
     warm_vals = [
-        ea["broad_slopes"]["warm_0_to_15"]["raw_BG14"],
+        ea["broad_slopes"]["warm_0_to_15"]["Mitevski25_b0.070"],
         ea["broad_slopes"]["warm_0_to_15"]["He23_mid_b0.175"],
+        bayes["piecewise_linear_3D"]["M5p_BJ21_CooperPatOnly_DeepMIP"]["gamma_warm"]["p50"],
+        bayes["piecewise_linear_3D"]["M5p_M25_CooperPatOnly_DeepMIP"]["gamma_warm"]["p50"],
         bayes["piecewise_linear_3D"]["M4_noLGMPat_He23_DeepMIP"]["gamma_warm"]["p50"],
-        bayes["piecewise_linear_3D"]["M5_CooperTotal_He23_DeepMIP"]["gamma_warm"]["p50"],
         bayes["piecewise_linear_3D"]["M5p_CooperPatOnly_He23_DeepMIP"]["gamma_warm"]["p50"],
         np.nan,
     ]
     ax2.bar(x - 0.18, cold_vals, 0.34, color="#1f77b4", alpha=0.85, label="Cold regime (ΔT < 0)")
-    ax2.bar(x[:5] + 0.18, warm_vals[:5], 0.34, color="#d62728", alpha=0.85, label="Warm regime (ΔT > 0)")
-    for idx, mtag in [(2, "M4_noLGMPat_He23_DeepMIP"),
-                      (3, "M5_CooperTotal_He23_DeepMIP"),
-                      (4, "M5p_CooperPatOnly_He23_DeepMIP")]:
+    ax2.bar(x[:6] + 0.18, warm_vals[:6], 0.34, color="#d62728", alpha=0.85, label="Warm regime (ΔT > 0)")
+    for idx, mtag in [(2, "M5p_BJ21_CooperPatOnly_DeepMIP"),
+                      (3, "M5p_M25_CooperPatOnly_DeepMIP"),
+                      (4, "M4_noLGMPat_He23_DeepMIP"),
+                      (5, "M5p_CooperPatOnly_He23_DeepMIP")]:
         c = bayes["piecewise_linear_3D"][mtag]["gamma_cold"]
         w = bayes["piecewise_linear_3D"][mtag]["gamma_warm"]
         ax2.errorbar([idx - 0.18], [c["p50"]], yerr=[[c["p50"] - c["p05"]], [c["p95"] - c["p50"]]], fmt="none", ecolor="k", capsize=3)
         ax2.errorbar([idx + 0.18], [w["p50"]], yerr=[[w["p50"] - w["p05"]], [w["p95"] - w["p50"]]], fmt="none", ecolor="k", capsize=3)
-    ax2.errorbar([5 - 0.18], [cold_vals[5]], yerr=[SCALE90 * bayes["cooper2024_direct_total"]["implied_total_slope_sd_Wm2K2"]],
+    ax2.errorbar([6 - 0.18], [cold_vals[6]], yerr=[SCALE90 * bayes["cooper2024_direct_total"]["implied_total_slope_sd_Wm2K2"]],
                  fmt="none", ecolor="k", capsize=3)
     ax2.axhline(0, color="k", lw=0.8)
-    ax2.set_xticks(x); ax2.set_xticklabels(labels, fontsize=6.6)
+    ax2.set_xticks(x); ax2.set_xticklabels(labels, fontsize=6.4)
     ax2.set_ylabel("γ = dα/dT (W m⁻² K⁻²)")
     ax2.set_title("Cold vs warm feedback derivative γ")
-    ax2.legend(fontsize=7.5)
+    ax2.legend(fontsize=7.3)
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig2_bayesian_posteriors_and_regimes.png"), dpi=150)
     plt.close(fig)
 
-    # Fig 3: Continuous gamma(beta_F) curve & DeepMIP/Cooper structural robustness forest plot
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.8, 5.5))
+    # Fig 3: Continuous gamma(beta_F) curve & DeepMIP/Cooper/ERF structural robustness forest plot
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.0, 5.8))
     bs = [r["beta_F"] for r in bayes["beta_sweep_curve"]]
     for key, lbl, clr, ls, fill in [
         ("M4", "M4: no LGM pat (excl. ×9)", "#1f77b4", "-", True),
@@ -1918,47 +2441,54 @@ def make_figures(ea, dm, bayes):
         ax1.plot(bs, med, color=clr, ls=ls, lw=1.8, label=lbl)
         if fill:
             ax1.fill_between(bs, lo, hi, color=clr, alpha=0.11)
-    ax1.axvspan(0.12, 0.20, color="#aaaaaa", alpha=0.16, label=r"He23 $\beta_F$ range [0.12, 0.20]")
-    ax1.axvline(0.0376, color="#666666", lw=0.9, ls=":", label="BG14 effective (0.0376)")
+    ax1.axvspan(BETA_BJ21, BETA_M25, color="#1f77b4", alpha=0.10, label=r"ERF range [BJ21 0.0042, M25 0.070]")
+    ax1.axvspan(0.12, 0.20, color="#aaaaaa", alpha=0.17, label=r"He23 IRF-based [0.12, 0.20]")
+    ax1.axvline(BETA_BJ21, color="#1f77b4", lw=0.9, ls=":")
+    ax1.axvline(BETA_M25, color="#2ca02c", lw=0.9, ls=":")
+    ax1.plot([BETA_BJ21], [0.029], marker="*", color="#e69f00", mec="k", mew=0.6, ms=10, zorder=6,
+             label="BJ21 14-GCM mean (+0.029)")
     ax1.axhline(0.0, color="k", lw=0.8, ls="--")
     ax1.set_xlim(0.0, 0.25)
     ax1.set_xlabel(r"CO$_2$ forcing amplification $\beta_F$ per doubling")
     ax1.set_ylabel("Posterior γ = dα/dT (W m⁻² K⁻²), median & 5–95% CI")
-    ax1.set_title(r"Sensitivity of $\gamma$ to non-logarithmic CO$_2$ forcing $\beta_F$")
-    ax1.legend(fontsize=6.8, loc="upper right")
+    ax1.set_title(r"Sensitivity of $\gamma$ across ERF and IRF $\beta_F$ regimes")
+    ax1.legend(fontsize=6.4, loc="upper right")
 
-    # Right panel: DeepMIP & Cooper structural robustness forest plot on M5p / M5pc (N(0,0.2^2))
+    # Right panel: ERF-vs-IRF & DeepMIP/Cooper structural robustness forest plot on M5p / M5pc (N(0,0.2^2))
     rob_rows = [
-        ("Baseline M5p (4 mod, 4-step GFDL)", bayes["posteriors"]["M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP"]["N(0.0,0.2^2)_weak"]),
-        ("+ IPSL & NorESM (6 mod, τ=0.8)", bayes["deepmip_variant_sens"]["6mod_incl_IPSL_NorESM_tau0.8"]["M5p"]),
-        ("3-step prose GFDL (×1→×3→×4→×6)", bayes["deepmip_variant_sens"]["4mod_3stepGFDL_prose"]["M5p"]),
-        ("Equal model-dof weighting", bayes["deepmip_formulation_sens"]["stepwise_eqDofWt_tau0.8_exclX9"]["M5p"]),
-        ("Cumulative Helmert (τ=5.0)", bayes["deepmip_formulation_sens"]["cumulative_Helmert_tau5.0_exclX9"]["M5p"]),
-        (r"Per-model $F_{2\times}\sim\mathcal{N}(3.93,0.45^2)$", bayes["deepmip_f2x_sens"]["hier_per_model_N3.93_0.45"]["M5p"]),
-        (r"Warm-only $\beta_F$ (LGM pure log)", bayes["asymmetric_beta_sens"]["LGM_log_0.0_DeepMIP_0.175"]["M5p"]),
-        ("Cooper 3-AGCM×4-recon (−0.511±0.268)", bayes["cooper_scaled_patonly_sens"]["M5p_3AGCM_4recon_TextS4"]),
-        (r"$\beta_F$ marginalized $U[0.12, 0.20]$", bayes["beta_marginalized_posteriors"]["He23_U_0.12_0.20"]["M5p"]),
-        ("LOMO: Drop CESM1.2", bayes["deepmip_lomo"]["drop_CESM1.2"]["M5p"]),
-        ("LOMO: Drop GFDL CM2.1", bayes["deepmip_lomo"]["drop_GFDL_CM2.1"]["M5p"]),
-        ("LOMO: Drop HadCM3B", bayes["deepmip_lomo"]["drop_HadCM3B"]["M5p"]),
-        ("LOMO: Drop COSMOS", bayes["deepmip_lomo"]["drop_COSMOS"]["M5p"]),
-        ("incl. ×9: Fixed-slope Gauss (M5pc)", bayes["posteriors"]["M5pc_HistPat_LGMCooperPatOnly_He23_DeepMIP_inclX9"]["N(0.0,0.2^2)_weak"]),
-        ("incl. ×9: Random slopes (HN 0.05)", bayes["deepmip_random_slope_sens"]["HalfNormal_0p05_inclX9_taum0.8"]["M5p"]),
-        ("incl. ×9: Student-t (ν=4) steps", bayes["deepmip_student_t_sens"]["t_nu4_inclX9"]["M5p"]),
+        ("ERF: BJ21 β=0.0042 (excl. ×9)", bayes["posteriors"]["M5p_BJ21_HistPat_LGMCooperPatOnly_DeepMIP"]["N(0.0,0.2^2)_weak"]),
+        (r"ERF: BJ21 + $\partial_C\lambda$=0.0256 (excl. ×9)", bayes["bj21_dClambda_decomposition"]["BJ21_b0.0042_dClam0.0256_exclX9"]["M5p"]),
+        ("ERF: Mitevski25 β=0.070 (excl. ×9)", bayes["posteriors"]["M5p_M25_HistPat_LGMCooperPatOnly_DeepMIP"]["N(0.0,0.2^2)_weak"]),
+        (r"ERF: M25 + $\partial_C\lambda$=0.0256 (excl. ×9)", bayes["bj21_dClambda_decomposition"]["M25_b0.070_dClam0.0256_exclX9"]["M5p"]),
+        (r"$\beta_F$ marginalized ERF-to-IRF $U[0,0.18]$", bayes["beta_marginalized_posteriors"]["ERF_to_IRF_U_0.00_0.18"]["M5p"]),
+        ("He23: β=0.175 baseline M5p (excl. ×9)", bayes["posteriors"]["M5p_HistPat_LGMCooperPatOnly_He23_DeepMIP"]["N(0.0,0.2^2)_weak"]),
+        ("He23: + IPSL & NorESM (6 mod, τ=0.8)", bayes["deepmip_variant_sens"]["6mod_incl_IPSL_NorESM_tau0.8"]["M5p"]),
+        ("He23: Cumulative Helmert (τ=5.0)", bayes["deepmip_formulation_sens"]["cumulative_Helmert_tau5.0_exclX9"]["M5p"]),
+        (r"He23: Per-model $F_{2\times}\sim\mathcal{N}(3.93,0.45^2)$", bayes["deepmip_f2x_sens"]["hier_per_model_N3.93_0.45"]["M5p"]),
+        (r"He23: Warm-only $\beta_F$ (LGM log)", bayes["asymmetric_beta_sens"]["LGM_log_0.0_DeepMIP_0.175"]["M5p"]),
+        ("He23: LOMO Drop CESM1.2", bayes["deepmip_lomo"]["drop_CESM1.2"]["M5p"]),
+        ("He23: LOMO Drop GFDL CM2.1", bayes["deepmip_lomo"]["drop_GFDL_CM2.1"]["M5p"]),
+        ("He23: LOMO Drop HadCM3B", bayes["deepmip_lomo"]["drop_HadCM3B"]["M5p"]),
+        ("He23: LOMO Drop COSMOS", bayes["deepmip_lomo"]["drop_COSMOS"]["M5p"]),
+        ("incl. ×9: M25 β=0.070 fixed-slope", bayes["posteriors"]["M5pc_M25_HistPat_LGMCooperPatOnly_DeepMIP_inclX9"]["N(0.0,0.2^2)_weak"]),
+        ("incl. ×9: He23 β=0.175 fixed-slope", bayes["posteriors"]["M5pc_HistPat_LGMCooperPatOnly_He23_DeepMIP_inclX9"]["N(0.0,0.2^2)_weak"]),
+        ("incl. ×9: He23 Random slopes (HN 0.05)", bayes["deepmip_random_slope_sens"]["HalfNormal_0p05_inclX9_taum0.8"]["M5p"]),
+        ("incl. ×9: He23 Student-t (ν=4) steps", bayes["deepmip_student_t_sens"]["t_nu4_inclX9"]["M5p"]),
     ]
     yr = np.arange(len(rob_rows))[::-1]
     meds_r = [s["gamma"]["p50"] for _, s in rob_rows]
     los_r = [m0 - s["gamma"]["p05"] for m0, (_, s) in zip(meds_r, rob_rows)]
     his_r = [s["gamma"]["p95"] - m0 for m0, (_, s) in zip(meds_r, rob_rows)]
-    clrs_r = ["#1f77b4"] + ["#2ca02c"] * 8 + ["#9467bd"] * 4 + ["#d62728"] * 3
+    clrs_r = ["#e69f00"] * 5 + ["#1f77b4"] + ["#2ca02c"] * 4 + ["#9467bd"] * 4 + ["#d62728"] * 4
     for yi, m0, lo0, hi0, c0 in zip(yr, meds_r, los_r, his_r, clrs_r):
-        ax2.errorbar([m0], [yi], xerr=[[lo0], [hi0]], fmt="o", color=c0, capsize=3, ms=4.5)
-    ax2.axhline(2.5, color="#888888", lw=0.7, ls=":")
+        ax2.errorbar([m0], [yi], xerr=[[lo0], [hi0]], fmt="o", color=c0, capsize=2.8, ms=4.3)
+    ax2.axhline(12.5, color="#888888", lw=0.7, ls=":")
+    ax2.axhline(3.5, color="#888888", lw=0.7, ls=":")
     ax2.axvline(0.0, color="k", lw=0.8, ls="--")
-    ax2.axvline(meds_r[0], color="#1f77b4", lw=0.7, ls=":", alpha=0.6)
-    ax2.set_yticks(yr); ax2.set_yticklabels([lbl for lbl, _ in rob_rows], fontsize=6.9)
+    ax2.axvline(0.029, color="#e69f00", lw=0.8, ls=":", alpha=0.7)
+    ax2.set_yticks(yr); ax2.set_yticklabels([lbl for lbl, _ in rob_rows], fontsize=6.6)
     ax2.set_xlabel("γ = dα/dT (W m⁻² K⁻²), median & 5–95% CI")
-    ax2.set_title("M5p / M5pc structural, LOMO & outlier-robustness")
+    ax2.set_title("M5p / M5pc across ERF, IRF, LOMO & outlier checks")
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "fig3_robustness_beta_and_lomo.png"), dpi=150)
     plt.close(fig)
@@ -1991,12 +2521,13 @@ def main():
 
     forcing_bias = {
         f"beta_{b}": round(forcing_bias_dalpha_dt(-1.25, 3.2, b), 4)
-        for b in [0.0, 0.0376, 0.05, 0.10, 0.12, 0.15, 0.175, 0.20, 0.25]
+        for b in [0.0, BETA_BJ21, 0.0376, 0.05, BETA_M25, 0.10, 0.12, 0.15, 0.175, 0.20, 0.25]
     }
     forcing_bias_ea24_pi = {
         f"beta_{b}": round(forcing_bias_dalpha_dt(ea["lam_pi_ea24"], ecs_ea24_pi, b), 4)
-        for b in [0.0, 0.0376, 0.05, 0.10, 0.12, 0.15, 0.175, 0.20, 0.25]
+        for b in [0.0, BETA_BJ21, 0.0376, 0.05, BETA_M25, 0.10, 0.12, 0.15, 0.175, 0.20, 0.25]
     }
+    erf_benchmarks = analyze_erf_benchmarks()
 
     print("[2/4] Analyzing DeepMIP Early Eocene (Supplement NetCDF), Cooper Table S3, CMIP5/6, and Da et al. (2025)...")
     dm = analyze_deepmip_and_cmip()
@@ -2016,6 +2547,7 @@ def main():
             "sign_convention": "alpha = dF_net/dT (negative=stable); gamma = d(alpha)/dT (positive=less stable when warmer)",
             "runtime_s": round(time.time() - t0, 2),
         },
+        "erf_forcing_benchmarks": erf_benchmarks,
         "forcing_bias_analytic_a0m1p25_ecs3p2": forcing_bias,
         "forcing_bias_analytic_ea24_pi": forcing_bias_ea24_pi,
         "ea24_cesm2": ea_clean,

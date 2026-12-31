@@ -1,0 +1,17 @@
+{
+  "source": "Mitevski, I., Polvani, L. M., He, H., Vecchi, G. A., Orbe, C., Soden, B. J., & Miller, R. L. (2025), J. Climate 38(19), 5323-5333, doi:10.1175/JCLI-D-24-0387.1. Exact bar heights extracted directly from the vector PDF drawing streams of Fig. 1b (23.95951 pt per W m-2), Fig. 1d (20.73420 pt per W m-2), and Fig. 7a (22.21265 pt per W m-2; exact closure max|ERF - (IRF + sum_Ai)| = 4.5e-5 W m-2).",
+  "step_labels": ["1/16x", "1/8x", "1/4x", "1/2x", "2x", "4x", "8x", "16x"],
+  "step_u_bounds": [[-4, -3], [-3, -2], [-2, -1], [-1, 0], [0, 1], [1, 2], [2, 3], [3, 4]],
+  "step_u_mid": [-3.5, -2.5, -1.5, -0.5, 0.5, 1.5, 2.5, 3.5],
+  "cesm1_le_20yr_step_ERF_Wm2": [2.7305, 2.8611, 3.0484, 3.3215, 3.7298, 3.9802, 3.9712, 4.3700],
+  "konrad_1d_rce_ERF_Wm2": [3.2196, 3.2561, 3.6364, 4.0036, 4.2798, 4.5978, 4.8066, 5.0868],
+  "konrad_1d_rce_IRF_Wm2": [2.2573, 1.9525, 2.0080, 2.3734, 2.6803, 3.1005, 3.4382, 3.8748],
+  "konrad_1d_rce_sumAi_Wm2": [0.9623, 1.3035, 1.6283, 1.6302, 1.5995, 1.4974, 1.3685, 1.2121],
+  "fig1d_u_levels": [-3, -2, -1, 1, 2, 3],
+  "fig1d_labels": ["1/8x", "1/4x", "1/2x", "2x", "4x", "8x"],
+  "fig1d_norm_ERF_Wm2": {
+    "CESM1_abrupt_nxCO2": [3.0739, 3.2131, 3.4712, 3.8516, 4.0025, 4.0182],
+    "CESM1_1pctCO2": [3.1563, 3.2865, 3.5281, 3.7815, 3.9960, 4.0121],
+    "GISS_E2.1G_abrupt_nxCO2": [3.0749, 3.1972, 3.4062, 3.6236, 3.6959, 3.7574]
+  }
+}
