@@ -5,11 +5,17 @@ Data sources:
   - Pantheon+ SNe Ia (1580 calibrated w/ SH0ES M_B = -19.253 +/- 0.027 matching Zhou+2026 arXiv:2606.12822;
     also unanchored 1580 and full Pantheon+SH0ES 1657 w/ 77 Cepheid calibrators):
     PantheonPlusSH0ES/DataRelease
-  - Compressed Planck CMB priors from Zhou+2026 repo (Hubble-geometric-obstruction/code/likelihoods.py):
-      * 'Plc4D'      : [100*theta_*, omega_b, omega_c] (n_s marginalized via Schur complement)
-      * 'Plc4D_EDE'  : Plc4D with EDE early-ISW compensation delta(omega_c)/omega_c = c_EDE * (1/alpha - 1)
-      * 'PlcShift3D' : [R, l_A, omega_b] (Chen+2019 Planck 2018 TT,TE,EE+lowE; omega_c FREE — most permissive!)
-      * 'Plc4D_P18'  : Standard Planck 2018 TT,TE,EE+lowE+lensing diagonal [100*theta_*, omega_b, omega_c]
+  - Compressed Planck CMB priors:
+      * 'Plc4D_P18'        : Calibrated Planck 2018 TT,TE,EE+lowE+lensing correlated [100*theta_*, omega_b, omega_c]
+                             using the exact published Planck 2018 PR3 (PLA R3.00 base_plikHM_TTTEEE_lowl_lowE_lensing)
+                             3x3 covariance matrix (std = [0.0003068, 0.0001458, 0.0011782];
+                             corr: rho(theta_*,wb)=+0.3481, rho(theta_*,wc)=-0.3287, rho(wb,wc)=-0.5260)
+      * 'Plc4D_P18_diag'   : Diagonal Planck 2018 Table 2 [100*theta_*, omega_b, omega_c] (audit baseline)
+      * 'Plc4D_P18_nolens' : Exact Planck 2018 PR3 TT,TE,EE+lowl+lowE (no lensing) correlated [100*theta_*, wb, wc]
+      * 'DESI_PR4'         : DESI DR2 Appendix A / Lemos & Lewis (2023) CamSpec PR4 late-time-independent compressed CMB
+      * 'Plc4D'            : [100*theta_*, omega_b, omega_c] (n_s marginalized via Schur complement)
+      * 'Plc4D_EDE'        : Plc4D with EDE early-ISW compensation delta(omega_c)/omega_c = c_EDE * (1/alpha - 1)
+      * 'PlcShift3D'       : [R, l_A, omega_b] (Chen+2019 Planck 2018 TT,TE,EE+lowE)
   - SDSS DR12/DR16 RSD f*sigma_8(z) check (optional diagnostic)
   - SH0ES H_0 = 73.17 +/- 0.86 km/s/Mpc (primary, matching 2606.12822) and 73.04 +/- 1.04 (Brout+2022)
 """
@@ -22,7 +28,8 @@ from scipy.stats import chi2 as chi2_dist, norm
 
 from dark_sector_models import (
     C_KM_S, OMEGA_G, OMEGA_R_REL, OMEGA_R_ALL, MNU_DEFAULT,
-    omega_nu_of_z, z_star_hu_sugiyama, rs_integral, rd_planck_calibrated,
+    omega_nu_of_z, z_star_hu_sugiyama, rs_integral, rs_star_planck_calibrated,
+    RS_PLANCK18_CAL, rd_planck_calibrated,
     eval_ide_background,
 )
 
@@ -169,9 +176,50 @@ class FastCosmoLikelihoods:
             [1664517.2916,   3671.6180, 79719182.5162],
         ])
 
-        # Standard Planck 2018 TT,TE,EE+lowE+lensing compressed [100*theta_*, wb, wc]
+        # Standard Planck 2018 TT,TE,EE+lowl+lowE+lensing compressed [100*theta_*, wb, wc]:
+        # Target mean from Planck 2018 VI Table 2 (arXiv:1807.06209); exact 3x3 covariance from
+        # official Planck Legacy Archive R3.00 chains (base_plikHM_TTTEEE_lowl_lowE_lensing):
+        #   stds = [0.00030679, 0.00014575, 0.00117822]
+        #   corr = [[1.0, +0.348108, -0.328685], [+0.348108, 1.0, -0.525992], [-0.328685, -0.525992, 1.0]]
         self.p18_obs = np.array([1.04110, 0.02237, 0.1200])
-        self.p18_inv = np.diag([1.0 / 0.00031 ** 2, 1.0 / 0.00015 ** 2, 1.0 / 0.0012 ** 2])
+        self.p18_chain_obs = np.array([1.04109894, 0.02237320, 0.11999377])
+        self.p18_cov = np.array([
+            [ 9.41205463e-08,  1.55656038e-08, -1.18808422e-07],
+            [ 1.55656038e-08,  2.12431429e-08, -9.03260957e-08],
+            [-1.18808422e-07, -9.03260957e-08,  1.38819407e-06],
+        ])
+        self.p18_inv = la.inv(self.p18_cov)
+
+        # Audit / sensitivity compressed CMB covariances:
+        # (a) Diagonal Planck 2018 Table 2 approximation (previous submission)
+        self.p18_diag_inv = np.diag([1.0 / 0.00031 ** 2, 1.0 / 0.00015 ** 2, 1.0 / 0.0012 ** 2])
+        # (b) Plc4D correlation structure rescaled to Planck 2018 Table 2 stds (reviewer cross-check)
+        _cov_plc4 = la.inv(self.plc4_inv)
+        _sd_plc4 = np.sqrt(np.diag(_cov_plc4))
+        _corr_plc4 = _cov_plc4 / np.outer(_sd_plc4, _sd_plc4)
+        _sd_tab2 = np.array([0.00031, 0.00015, 0.0012])
+        self.p18_plc4corr_cov = _corr_plc4 * np.outer(_sd_tab2, _sd_tab2)
+        self.p18_plc4corr_inv = la.inv(self.p18_plc4corr_cov)
+        # (c) Official Planck 2018 PR3 TT,TE,EE+lowl+lowE (no lensing; PLA R3.00 base_plikHM_TTTEEE_lowl_lowE)
+        self.p18_nolens_obs = np.array([1.04108750, 0.02235975, 0.12020024])
+        self.p18_nolens_cov = np.array([
+            [ 9.29928381e-08,  1.46575951e-08, -1.38258179e-07],
+            [ 1.46575951e-08,  2.21416490e-08, -1.17870345e-07],
+            [-1.38258179e-07, -1.17870345e-07,  1.86644496e-06],
+        ])
+        self.p18_nolens_inv = la.inv(self.p18_nolens_cov)
+        # (d) DESI DR2 Appendix A (arXiv:2503.14738) / Lemos & Lewis (2023, arXiv:2302.12911)
+        #     CamSpec PR4 late-time-independent prior transformed from (theta_*, wb, wbc) -> (100*theta_*, wb, wc)
+        _mu_desi = np.array([0.01041, 0.02223, 0.14208])
+        _cov_desi = 1e-9 * np.array([
+            [ 0.006621,  0.12444, -1.1929],
+            [ 0.12444,  21.344,  -94.001],
+            [-1.1929,  -94.001, 1488.4],
+        ])
+        _J_desi = np.array([[100.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 1.0]])
+        self.desi_pr4_obs = _J_desi @ _mu_desi
+        self.desi_pr4_cov = _J_desi @ _cov_desi @ _J_desi.T
+        self.desi_pr4_inv = la.inv(self.desi_pr4_cov)
 
         # --- Load SDSS DR12/DR16 f*sigma8 measurements (optional growth consistency check) ---
         self.fs8_data = None
@@ -303,7 +351,7 @@ class FastCosmoLikelihoods:
                     if I_star is None or wc_early <= 0.01 or wc_early > 0.35:
                         return (1e10, 1e10, 1e10) if not return_details else None
                 chi_star_mpc = (C_KM_S / (100.0 * h)) * I_star
-                rs_star = rs_integral(wb, wb + wc_early, z_star, n_grid=600) * alpha
+                rs_star = rs_star_planck_calibrated(wb, wb + wc_early, z_star, n_grid=600) * alpha
                 theta_100 = 100.0 * rs_star / chi_star_mpc
                 R_shift = (np.sqrt(wm_early) / h) * I_star
                 l_A = np.pi * chi_star_mpc / rs_star
@@ -320,6 +368,15 @@ class FastCosmoLikelihoods:
                 elif cmb_mode == 'Plc4D_P18':
                     rp = np.array([theta_100, wb, wc_early]) - self.p18_obs
                     chi2_cmb = float(rp @ self.p18_inv @ rp)
+                elif cmb_mode == 'Plc4D_P18_diag':
+                    rp = np.array([theta_100, wb, wc_early]) - self.p18_obs
+                    chi2_cmb = float(rp @ self.p18_diag_inv @ rp)
+                elif cmb_mode == 'Plc4D_P18_nolens':
+                    rp = np.array([theta_100, wb, wc_early]) - self.p18_nolens_obs
+                    chi2_cmb = float(rp @ self.p18_nolens_inv @ rp)
+                elif cmb_mode == 'DESI_PR4':
+                    rp = np.array([theta_100, wb, wc_early]) - self.desi_pr4_obs
+                    chi2_cmb = float(rp @ self.desi_pr4_inv @ rp)
                 elif cmb_mode == 'Plc4D_P18_EDE':
                     wc_target_shift = c_ede_wc * self.p18_obs[2] * (1.0 / alpha - 1.0)
                     rp = np.array([theta_100, wb, wc_early - wc_target_shift]) - self.p18_obs

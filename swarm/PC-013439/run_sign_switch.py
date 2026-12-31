@@ -2,21 +2,32 @@
 and frequentist (profile chi2) analysis for PC-013439.
 
 Revisions addressing review feedback:
+  Round 1:
   1. No-CMB growth fit (`DESI_PP_RSD`) treats fluctuation amplitude sigma8(0) as a free, marginalized
      parameter (flat prior sigma8 in [0.4, 1.2], matching Mitra 2026 Eq. 14; also checked against
      [0.5, 1.2] and flat ln(sigma8) / ln(A_s), plus h_fix invariance across h in [0.67, 0.73]).
-     Explicitly documents the fixed-A_s / fixed-h artifact (sigma8 ~ 1.0 on the Om ~ 0.345 branch at
-     h = 0.70, and erf dchi2 swinging from -7.94 to +0.15 as h goes from 0.67 to 0.73).
   2. All Bayesian evidences ln Z and Delta ln Z across all 5 datasets, 5 models, and 15 prior-volume
      sensitivity runs are computed by converged Direct Conditional Quadrature (piecewise Gauss-Legendre
      with exact breakpoint splitting at BAO/RSD discontinuities for abrupt Lambda_sCDM, combined with
      3D Gauss-Hermite over (wb, wc, h) for CMB and exact hrd + analytic erf sigma8 marginalization
-     for no-CMB), with per-entry coarse-vs-fine quadrature error bounds, 3-level grid + GH-order
-     convergence tests, independent full-dimensional Student-t Monte Carlo Importance Sampling
-     verification across all 5 models, and a converged slice-sampling nested sampler cross-check
-     diagnosing the bias in the original n_mcmc=9 random-walk nested sampler.
+     for no-CMB), independently verified by 3-level grid + GH-order convergence tests, full-dimensional
+     Student-t Monte Carlo Importance Sampling, and covariance-whitened slice-sampling nested sampling.
+
+  Round 2:
+  3. Compressed Planck 2018 CMB likelihood recalibrated and correlated:
+     - Calibrates r_*(z_*) via RS_PLANCK18_CAL (analogous to rd_planck_calibrated) so that at the
+       Planck 2018 Table 2 fiducial (wb=0.02237, wc=0.1200, H0=67.36) the pipeline reproduces
+       100*theta_* = 1.041100 (r_* = 144.429 Mpc vs Planck 2018 144.43 Mpc), removing the earlier
+       +0.000337 (+1.09 sigma) bias and matching official Planck 2018 CAMB chains to 0.029 sigma RMS.
+     - Replaces the diagonal CMB covariance with the exact published Planck 2018 PR3
+       (TT,TE,EE+lowl+lowE+lensing, PLA R3.00 base_plikHM_TTTEEE_lowl_lowE_lensing) 3x3 covariance
+       matrix of [100*theta_*, omega_b, omega_c].
+     - Audits all compressed-CMB variants (uncalibrated diagonal, recalibrated diagonal, recalibrated
+       correlated Planck 2018 PR3 lensing / no-lensing, Plc4D-correlation approximation, and DESI DR2
+       Appendix A / Lemos & Lewis 2023 CamSpec PR4 late-time-independent prior).
 """
 
+from concurrent.futures import ProcessPoolExecutor
 import json
 import math
 import os
@@ -29,7 +40,8 @@ from scipy.interpolate import RegularGridInterpolator
 
 from dark_sector_models import (
     C_KM_S, OMEGA_G, OMEGA_R_REL, OMEGA_R_ALL, MNU_DEFAULT,
-    omega_nu_of_z, z_star_hu_sugiyama, rs_integral, rd_planck_calibrated,
+    omega_nu_of_z, z_star_hu_sugiyama, rs_integral, rs_star_planck_calibrated,
+    RS_PLANCK18_CAL, rd_planck_calibrated,
 )
 from likelihoods import FastCosmoLikelihoods
 from sign_switch_models import (
@@ -107,13 +119,14 @@ def _interp_weights(z_target, z_grid):
     return idx, t
 
 
-def _rs_integral_batch(wb, wm_no_nu, z_end):
+def _rs_integral_batch(wb, wm_no_nu, z_end, calibrate_planck18=True):
     a_end = 1.0 / (1.0 + z_end)
     ag = 1e-10 + (a_end - 1e-10)[:, None] * _RS_T[None, :]
     Rb = (3.0 * wb[:, None]) / (4.0 * OMEGA_G) * ag
     cs = 1.0 / np.sqrt(3.0 * (1.0 + Rb))
     denom = np.sqrt(OMEGA_R_ALL + wm_no_nu[:, None] * ag)
-    return (C_KM_S / 100.0) * np.trapezoid(cs / denom, ag, axis=1)
+    rs = (C_KM_S / 100.0) * np.trapezoid(cs / denom, ag, axis=1)
+    return rs * RS_PLANCK18_CAL if calibrate_planck18 else rs
 
 
 # Precompute 1D GL grid for exact hrd marginalization in [9000, 11200]
@@ -123,9 +136,11 @@ _INV_HRD = 1.0 / _HRD_GRID
 
 
 class SignSwitchLikelihood:
-    def __init__(self, lk_u, lk_mb, z_grid_low=None):
+    def __init__(self, lk_u, lk_mb, z_grid_low=None, calibrate_rs=True, cmb_mode='Plc4D_P18'):
         self.lk_u = lk_u
         self.lk_mb = lk_mb
+        self.calibrate_rs = bool(calibrate_rs)
+        self.cmb_mode = cmb_mode
         if z_grid_low is None:
             self.z_low = np.unique(np.concatenate([
                 np.linspace(0.0, 0.1, 45),
@@ -141,8 +156,54 @@ class SignSwitchLikelihood:
         self._is_u_default, self._ts_u_default = _interp_weights(lk_u.sn_zHD, self.z_low)
         self._is_mb_default, self._ts_mb_default = _interp_weights(lk_mb.sn_zHD, self.z_low)
 
+    def _cmb_obs_inv(self, cmb_mode=None):
+        mode = self.cmb_mode if cmb_mode is None else cmb_mode
+        if mode == 'Plc4D_P18':
+            return self.lk_u.p18_obs, self.lk_u.p18_inv
+        elif mode == 'Plc4D_P18_chain':
+            return self.lk_u.p18_chain_obs, self.lk_u.p18_inv
+        elif mode == 'Plc4D_P18_diag':
+            return self.lk_u.p18_obs, self.lk_u.p18_diag_inv
+        elif mode == 'Plc4D_P18_plc4corr':
+            return self.lk_u.p18_obs, self.lk_u.p18_plc4corr_inv
+        elif mode == 'Plc4D_P18_nolens':
+            return self.lk_u.p18_nolens_obs, self.lk_u.p18_nolens_inv
+        elif mode == 'DESI_PR4':
+            return self.lk_u.desi_pr4_obs, self.lk_u.desi_pr4_inv
+        elif mode == 'Plc4D':
+            return self.lk_u.plc4_obs, self.lk_u.plc4_inv
+        else:
+            raise ValueError(f"Unknown cmb_mode: {mode}")
+
+    def eval_cmb_quantities(self, wb, wc, h, model='lcdm', z_dag=2.5, width=5.0, calibrate_rs=None):
+        """Return (100*theta_*, r_star [Mpc], chi_star [Mpc], z_star, r_d [Mpc]) at (wb, wc, h)."""
+        cal = self.calibrate_rs if calibrate_rs is None else bool(calibrate_rs)
+        DH0 = C_KM_S / (100.0 * h)
+        z_star = float(z_star_hu_sugiyama(wb, wb + wc, calibrate_planck18=True))
+        z_cut = min(max(z_dag + 0.5, 4.0), z_star)
+        if model == 'abrupt' and z_dag < z_star:
+            z1 = z_dag * _TL
+            z2 = z_dag + (z_cut - z_dag) * _TL
+            _, _, _, _, E2_1 = eval_E2(1.0 / (1.0 + z1), wb, wc, h, model=model, z_dag=z_dag, width=width)
+            _, _, _, _, E2_2 = eval_E2(1.0 / (1.0 + z2), wb, wc, h, model=model, z_dag=z_dag, width=width)
+            I_low = z_dag * float(np.sum(_WTL / np.sqrt(E2_1))) + (z_cut - z_dag) * float(np.sum(_WTL / np.sqrt(E2_2)))
+        else:
+            z1 = z_cut * _TL
+            _, _, _, _, E2_1 = eval_E2(1.0 / (1.0 + z1), wb, wc, h, model=model, z_dag=z_dag, width=width)
+            I_low = z_cut * float(np.sum(_WTL / np.sqrt(E2_1)))
+        a_min, a_cut = 1.0 / (1.0 + z_star), 1.0 / (1.0 + z_cut)
+        x_lo, x_hi = math.log(a_min), math.log(a_cut)
+        a_hi = np.exp(x_lo + (x_hi - x_lo) * _TH)
+        _, _, _, _, E2_hi = eval_E2(a_hi, wb, wc, h, model=model, z_dag=z_dag, width=width)
+        I_star = I_low + (x_hi - x_lo) * float(np.sum(_WTH / (a_hi * np.sqrt(E2_hi))))
+        chi_s_mpc = DH0 * I_star
+        rs_s = float(rs_star_planck_calibrated(wb, wb + wc, z_star, n_grid=600) if cal else rs_integral(wb, wb + wc, z_star, n_grid=600))
+        th100 = 100.0 * rs_s / chi_s_mpc
+        rd = float(rd_planck_calibrated(wb, wb + wc))
+        return th100, rs_s, chi_s_mpc, z_star, rd
+
     def chi2_bg_and_cmb(self, wb, wc, h, model='lcdm', z_dag=2.5, width=5.0,
-                        use_cmb=True, use_shoes=False, cmb_mode='Plc4D_P18',
+                        use_cmb=True, use_shoes=False, cmb_mode=None,
                         hrd_override=None, max_tot=None):
         """Return (chi2_cmb, chi2_bao, chi2_sn) for sign-switching model."""
         if wb < 0.015 or wb > 0.032 or wc < 0.03 or wc > 0.30 or h < 0.50 or h > 0.90:
@@ -206,20 +267,20 @@ class SignSwitchLikelihood:
             I_star = I_low + (x_hi - x_lo) * float(np.sum(_WTH / (a_hi * np.sqrt(E2_hi))))
 
             chi_s_mpc = DH0 * I_star
-            rs_s = rs_integral(wb, wb + wc, z_star, n_grid=600)
+            rs_s = (rs_star_planck_calibrated(wb, wb + wc, z_star, n_grid=600)
+                    if self.calibrate_rs else rs_integral(wb, wb + wc, z_star, n_grid=600))
             th100 = 100.0 * rs_s / chi_s_mpc
             wm = wb + wc + MNU_DEFAULT / 93.14
             R_sh = (np.sqrt(wm) / h) * I_star
             l_A = np.pi * chi_s_mpc / rs_s
-            if cmb_mode == 'Plc4D_P18':
-                rp = np.array([th100, wb, wc]) - self.lk_u.p18_obs
-                c_cmb = float(rp @ self.lk_u.p18_inv @ rp)
-            elif cmb_mode == 'Plc4D':
-                rp = np.array([th100, wb, wc]) - self.lk_u.plc4_obs
-                c_cmb = float(rp @ self.lk_u.plc4_inv @ rp)
-            else:
+            mode = self.cmb_mode if cmb_mode is None else cmb_mode
+            if mode == 'PlcShift3D':
                 rp = np.array([R_sh, l_A, wb]) - self.lk_u.shift_obs
                 c_cmb = float(rp @ self.lk_u.shift_inv @ rp)
+            else:
+                obs_c, inv_c = self._cmb_obs_inv(mode)
+                rp = np.array([th100, wb, wc]) - obs_c
+                c_cmb = float(rp @ inv_c @ rp)
 
         if max_tot is not None and (c_cmb + c_bao) > (max_tot - 1300.0):
             return c_cmb, c_bao, 1e10
@@ -373,10 +434,11 @@ class SignSwitchLikelihood:
         I_star = I_low + (x_hi - x_lo) * np.sum(_WTH[None, :] / (a_hi * np.sqrt(np.maximum(E2_hi, 1e-30))), axis=1)
 
         chi_s_mpc = DH0 * I_star
-        rs_s = _rs_integral_batch(wb, wb + wc, z_star)
+        rs_s = _rs_integral_batch(wb, wb + wc, z_star, calibrate_planck18=self.calibrate_rs)
         th100 = 100.0 * rs_s / chi_s_mpc
-        rp = np.column_stack([th100, wb, wc]) - self.lk_u.p18_obs[None, :]
-        c_cmb = np.einsum('ij,jk,ik->i', rp, self.lk_u.p18_inv, rp)
+        obs_c, inv_c = self._cmb_obs_inv(self.cmb_mode)
+        rp = np.column_stack([th100, wb, wc]) - obs_c[None, :]
+        c_cmb = np.einsum('ij,jk,ik->i', rp, inv_c, rp)
 
         # SN (BLAS-3 DGEMM)
         chi_s = (1.0 - ts_)[None, :] * chi_low[:, is_] + ts_[None, :] * chi_low[:, is_ + 1]
@@ -921,10 +983,12 @@ def _batch_eval_arbitrary_cmb(ss_lk, X_wb_wc_h, z_arr, w_arr, model, use_shoes=F
         if np.any(E2_hi <= 1e-6):
             ok[k] = False; continue
         I_star = I_low + (x_hi - x_lo) * float(np.sum(_WTH / (a_hi * np.sqrt(E2_hi))))
-        rs_s = rs_integral(wb, wb + wc, z_star, n_grid=600)
+        rs_s = (rs_star_planck_calibrated(wb, wb + wc, z_star, n_grid=600)
+                if ss_lk.calibrate_rs else rs_integral(wb, wb + wc, z_star, n_grid=600))
         th100 = 100.0 * rs_s / (DH0 * I_star)
-        rp = np.array([th100, wb, wc]) - ss_lk.lk_u.p18_obs
-        c_cmb[k] = float(rp @ ss_lk.lk_u.p18_inv @ rp)
+        obs_c, inv_c = ss_lk._cmb_obs_inv(ss_lk.cmb_mode)
+        rp = np.array([th100, wb, wc]) - obs_c
+        c_cmb[k] = float(rp @ inv_c @ rp)
 
         # SN residual vector
         chi_s = np.interp(lk_s.sn_zHD, z_g, chi_low)
@@ -1414,17 +1478,248 @@ def polish_best_fit(ss_lk, dataset, model, starts, z_max=6.0, width_mode='log', 
     return best_f, best_x, names, len(names), ndata
 
 
-def main():
-    t0 = time.time()
+_WORKER_LK = {}
+
+
+def _init_worker():
+    """Initialize public cosmological likelihoods once per worker process."""
     lk_u = FastCosmoLikelihoods(sn_mode='pp1580_unanch')
     lk_mb = FastCosmoLikelihoods(sn_mode='pp1580_MB')
-    ss_lk = SignSwitchLikelihood(lk_u, lk_mb)
-    print(f"Ref Planck18: D0={D0_REF:.4f}, S8={S8_REF:.4f}", flush=True)
+    _WORKER_LK['lk_u'] = lk_u
+    _WORKER_LK['lk_mb'] = lk_mb
+    _WORKER_LK['ss_lk'] = SignSwitchLikelihood(lk_u, lk_mb, calibrate_rs=True, cmb_mode='Plc4D_P18')
+
+
+def _get_worker_ss(calibrate_rs=True, cmb_mode='Plc4D_P18'):
+    if 'lk_u' not in _WORKER_LK:
+        _init_worker()
+    if calibrate_rs and cmb_mode == 'Plc4D_P18':
+        return _WORKER_LK['ss_lk']
+    return SignSwitchLikelihood(_WORKER_LK['lk_u'], _WORKER_LK['lk_mb'],
+                                calibrate_rs=calibrate_rs, cmb_mode=cmb_mode)
+
+
+def _run_matrix_entry(args):
+    """Run coarse+fine direct quadrature and multi-start best-fit polish for one (dataset, model)."""
+    ds, m, f_ref_lcdm = args
+    ss_lk = _get_worker_ss(calibrate_rs=True, cmb_mode='Plc4D_P18')
+    use_cmb = ('CMB' in ds)
+    use_shoes = ('SH0ES' in ds)
+    use_rsd = ('RSD' in ds)
+
+    if not use_cmb:
+        q_c = compute_evidence_nocmb_quad(ss_lk, m, use_rsd=use_rsd, free_sigma8=True,
+                                          z_max=6.0, width_mode='log', level='coarse')
+        q_f = compute_evidence_nocmb_quad(ss_lk, m, use_rsd=use_rsd, free_sigma8=True,
+                                          z_max=6.0, width_mode='log', level='fine')
+        quad_err = abs(q_f['logZ'] - q_c['logZ'])
+        if m == 'lcdm':
+            starts = [[0.304, 10100.0] + ([0.855] if use_rsd else [])]
+        elif m == 'abrupt':
+            starts = [
+                [0.304, 10100.0, 2.5] + ([0.855] if use_rsd else []),
+                [0.304, 10100.0, 3.8] + ([0.855] if use_rsd else []),
+                [0.304, 10100.0, 2.0] + ([0.855] if use_rsd else []),
+            ]
+        else:
+            w0_low = 0.28 if m == 'tanh' else (0.51 if m == 'erf' else 0.15)
+            starts = [
+                [0.344, 9975.0, 1.46, w0_low] + ([0.827] if use_rsd else []),
+                [0.305, 10100.0, 3.5, 0.8] + ([0.855] if use_rsd else []),
+            ]
+        chi2_min, x_best, names, k, ndata = polish_best_fit(
+            ss_lk, ds, m, starts, z_max=6.0, width_mode='log', free_sigma8=True,
+        )
+        Om_b, hrd_b = x_best[0], x_best[1]
+        zd_b = x_best[2] if m != 'lcdm' else 2.5
+        w_b = (10.0 ** x_best[3]) if m in ('tanh', 'erf', 'sscdm') else 5.0
+        s8_b = x_best[-1] if use_rsd else None
+        wb_t, h_t = 0.02237, 0.70
+        wc_t = Om_b * h_t ** 2 - wb_t - MNU_DEFAULT / 93.14
+        _, cb_b, cs_b = ss_lk.chi2_bg_and_cmb(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b,
+                                              use_cmb=False, use_shoes=False, hrd_override=hrd_b)
+        if use_rsd:
+            cr_b, sig8_b, S8_b = ss_lk.chi2_rsd(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b,
+                                                fast=False, sigma8_override=s8_b)
+        else:
+            cr_b, sig8_b, S8_b, _ = ss_lk.chi2_rsd_profile_sigma8(Om_b, model=m, z_dag=zd_b, width=w_b, fast=False)
+        entry = {
+            'logZ': float(q_f['logZ']),
+            'logZ_coarse': float(q_c['logZ']),
+            'logZ_err': float(max(quad_err, 1e-4)),
+            'chi2_min': float(chi2_min),
+            'x_best': x_best,
+            'quantiles': q_f['quantiles'],
+            'Om0_best': float(Om_b),
+            'hrd_best': float(hrd_b),
+            'sigma8_best': float(sig8_b),
+            'S8_best': float(S8_b),
+            'chi2_parts': {'cmb': 0.0, 'bao': cb_b, 'sn': cs_b, 'rsd': cr_b},
+            'names': names, 'k': k, 'n_data': ndata,
+            'free_sigma8': bool(use_rsd),
+        }
+    else:
+        q_c = compute_evidence_cmb_quad(ss_lk, m, use_shoes=use_shoes, use_rsd=use_rsd,
+                                        z_max=6.0, width_mode='log', level='coarse', n_gh=3, f_ref_lcdm=f_ref_lcdm)
+        q_f = compute_evidence_cmb_quad(ss_lk, m, use_shoes=use_shoes, use_rsd=use_rsd,
+                                        z_max=6.0, width_mode='log', level='fine', n_gh=3, f_ref_lcdm=f_ref_lcdm)
+        quad_err = abs(q_f['logZ'] - q_c['logZ'])
+        starts = [q_f['x_grid_best']]
+        if m == 'abrupt':
+            starts.append([0.02237, 0.1200, 0.690, 2.55])
+            starts.append([0.02237, 0.1200, 0.688, 2.85])
+        elif m in ('tanh', 'erf', 'sscdm'):
+            starts.append([0.02237, 0.1200, 0.692, 2.6, 0.4])
+            starts.append([0.02237, 0.1200, 0.688, 2.9, 1.3])
+        chi2_min, x_best, names, k, ndata = polish_best_fit(
+            ss_lk, ds, m, starts, z_max=6.0, width_mode='log', free_sigma8=False,
+        )
+        wb_b, wc_b, h_b = x_best[0], x_best[1], x_best[2]
+        zd_b = x_best[3] if m != 'lcdm' else 2.5
+        w_b = (10.0 ** x_best[4]) if m in ('tanh', 'erf', 'sscdm') else 5.0
+        cc_b, cb_b, cs_b = ss_lk.chi2_bg_and_cmb(wb_b, wc_b, h_b, model=m, z_dag=zd_b, width=w_b,
+                                                 use_cmb=True, use_shoes=use_shoes)
+        cr_b, sig8_b, S8_b = ss_lk.chi2_rsd(wb_b, wc_b, h_b, model=m, z_dag=zd_b, width=w_b, fast=False)
+        entry = {
+            'logZ': float(q_f['logZ']),
+            'logZ_coarse': float(q_c['logZ']),
+            'logZ_err': float(max(quad_err, 1e-4)),
+            'chi2_min': float(chi2_min),
+            'x_best': x_best,
+            'quantiles': q_f['quantiles'],
+            'H0_q': q_f['H0_q'],
+            'H0_best': float(h_b * 100.0),
+            'S8_best': float(S8_b),
+            'sigma8_best': float(sig8_b),
+            'Om0_best': float((wb_b + wc_b + MNU_DEFAULT / 93.14) / h_b ** 2),
+            'chi2_parts': {'cmb': cc_b, 'bao': cb_b, 'sn': cs_b, 'rsd': cr_b},
+            'names': names, 'k': k, 'n_data': ndata,
+        }
+
+    keep_q = q_f if ds in ('DESI_PP_RSD', 'CMB_DESI_PP_RSD', 'CMB_DESI_PP_SH0ES_RSD') else None
+    return ds, m, entry, keep_q, float(ss_lk.min_chi2_sn)
+
+
+def _run_cmb_audit_variant(args):
+    """Evaluate one compressed-CMB calibration/covariance variant on CMB_DESI_PP_RSD and CMB_DESI_PP_SH0ES_RSD."""
+    tag, cal_rs, cmb_mode, models_rsd, models_shoes = args
+    ss_v = _get_worker_ss(calibrate_rs=cal_rs, cmb_mode=cmb_mode)
+    out = {'tag': tag, 'calibrate_rs': cal_rs, 'cmb_mode': cmb_mode, 'CMB_DESI_PP_RSD': {}, 'CMB_DESI_PP_SH0ES_RSD': {}}
+    for ds, mods in [('CMB_DESI_PP_RSD', models_rsd), ('CMB_DESI_PP_SH0ES_RSD', models_shoes)]:
+        use_shoes = ('SH0ES' in ds)
+        ref_z = ref_c = None
+        for m in mods:
+            qc = compute_evidence_cmb_quad(ss_v, m, use_shoes=use_shoes, use_rsd=True,
+                                           z_max=6.0, width_mode='log', level='coarse', n_gh=3, f_ref_lcdm=ref_c)
+            qf = compute_evidence_cmb_quad(ss_v, m, use_shoes=use_shoes, use_rsd=True,
+                                           z_max=6.0, width_mode='log', level='fine', n_gh=3, f_ref_lcdm=ref_c)
+            starts = [qf['x_grid_best']]
+            if m == 'abrupt':
+                starts.append([0.02237, 0.1200, 0.690, 2.55])
+            elif m in ('tanh', 'erf', 'sscdm'):
+                starts.append([0.02237, 0.1200, 0.692, 2.6, 0.4])
+            c2, xb, _, k, ndata = polish_best_fit(ss_v, ds, m, starts, z_max=6.0, width_mode='log', free_sigma8=False)
+            if m == 'lcdm':
+                ref_z = qf['logZ']; ref_c = c2
+            dc2 = float(c2 - ref_c)
+            dk = k - 3
+            out[ds][m] = {
+                'logZ': float(qf['logZ']),
+                'logZ_err': float(max(abs(qf['logZ'] - qc['logZ']), 1e-4)),
+                'dlogZ': float(qf['logZ'] - ref_z),
+                'chi2_min': float(c2),
+                'dchi2': dc2,
+                'dAIC': float(dc2 + 2.0 * dk),
+                'dBIC': float(dc2 + math.log(ndata) * dk),
+                'H0_best': float(xb[2] * 100.0),
+                'z_dag_q': qf['quantiles'][3] if m != 'lcdm' else None,
+            }
+    return tag, out, float(ss_v.min_chi2_sn)
+
+
+def _run_prior_task(args):
+    """Run coarse+fine direct quadrature for one prior-sensitivity configuration on CMB_DESI_PP_RSD."""
+    key, m, z_max, wm, refZ, refC, refErr = args
+    ss_lk = _get_worker_ss(calibrate_rs=True, cmb_mode='Plc4D_P18')
+    qc = compute_evidence_cmb_quad(ss_lk, m, use_shoes=False, use_rsd=True,
+                                   z_max=z_max, width_mode=wm if wm != 'none' else 'log',
+                                   level='coarse', n_gh=3, f_ref_lcdm=refC)
+    qf = compute_evidence_cmb_quad(ss_lk, m, use_shoes=False, use_rsd=True,
+                                   z_max=z_max, width_mode=wm if wm != 'none' else 'log',
+                                   level='fine', n_gh=3, f_ref_lcdm=refC)
+    err = max(abs(qf['logZ'] - qc['logZ']), 1e-4)
+    names = ['wb', 'wc', 'h', 'z_dag'] if m == 'abrupt' else ['wb', 'wc', 'h', 'z_dag', 'log10_width' if wm == 'log' else 'width']
+    res = {
+        'logZ': float(qf['logZ']), 'logZ_coarse': float(qc['logZ']), 'logZ_err': float(err),
+        'dlogZ': float(qf['logZ'] - refZ), 'dlogZ_err': float(math.hypot(err, refErr)),
+        'chi2_min': float(qf['chi2_grid_min']), 'quantiles': qf['quantiles'],
+        'z_max': float(z_max), 'width_mode': wm, 'names': names,
+    }
+    return key, res, float(ss_lk.min_chi2_sn)
+
+
+def _run_is_task(args):
+    """Run one independent full-dimensional Student-t Monte Carlo IS verification."""
+    ds_is, m, q_f, n_samples, seed = args
+    ss_lk = _get_worker_ss(calibrate_rs=True, cmb_mode='Plc4D_P18')
+    if ds_is == 'DESI_PP_RSD':
+        isr = verify_is_nocmb(ss_lk, m, q_f, use_rsd=True, n_samples=n_samples, seed=seed)
+    else:
+        isr = verify_is_cmb(ss_lk, m, q_f, use_shoes=('SH0ES' in ds_is), use_rsd=True, n_samples=n_samples, seed=seed)
+    return ds_is, m, isr
+
+
+def _run_ns_task(args):
+    """Run one converged covariance-whitened slice-sampling nested sampler cross-check."""
+    m_ns, sd_ns, quad_logZ = args
+    ss_lk = _get_worker_ss(calibrate_rs=True, cmb_mode='Plc4D_P18')
+    ll_ns, bnd_ns, _, _ = make_runner(ss_lk, 'CMB_DESI_PP_RSD', m_ns, z_max=6.0, width_mode='log')
+    res_ns = nested_sample_slice(ll_ns, bnd_ns, n_live=250, tol_dlogz=0.02, n_slices=6, seed=sd_ns)
+    out = {
+        'n_live': res_ns['n_live'], 'logZ': res_ns['logZ'], 'logZ_err': res_ns['logZ_err'],
+        'chi2_min': res_ns['chi2_min'], 'n_iter': res_ns['n_iter'], 'n_evals': res_ns['n_evals'],
+        'diff_vs_quad': float(res_ns['logZ'] - quad_logZ),
+    }
+    return m_ns, out, float(ss_lk.min_chi2_sn)
+
+
+def main():
+    t0 = time.time()
+    n_workers = max(1, int(os.environ.get('PC013439_WORKERS', '2')))
+    lk_u = FastCosmoLikelihoods(sn_mode='pp1580_unanch')
+    lk_mb = FastCosmoLikelihoods(sn_mode='pp1580_MB')
+    ss_lk = SignSwitchLikelihood(lk_u, lk_mb, calibrate_rs=True, cmb_mode='Plc4D_P18')
+    min_chi2_sn_global = np.inf
+
+    # Startup self-check: verify Planck 2018 fiducial 100*theta_* calibration & scalar/batch agreement
+    th_uncal, rs_uncal, chi_fid, zs_fid, rd_fid = ss_lk.eval_cmb_quantities(0.02237, 0.1200, 0.6736, calibrate_rs=False)
+    th_cal, rs_cal, _, _, _ = ss_lk.eval_cmb_quantities(0.02237, 0.1200, 0.6736, calibrate_rs=True)
+    cc_fid, cb_fid, cs_fid = ss_lk.chi2_bg_and_cmb(0.02237, 0.1200, 0.6736, model='lcdm', use_cmb=True)
+    cr_fid, _, _ = ss_lk.chi2_rsd(0.02237, 0.1200, 0.6736, model='lcdm', fast=True)
+    c_vec_fid = float(ss_lk.batch_chi2_cmb_vec(np.array([[0.02237, 0.1200, 0.6736]]), 'lcdm', 2.5, 5.0, use_shoes=False, use_rsd=True)[0])
+    assert abs(th_cal - 1.04110) < 1e-8, f"Calibration failed: 100*theta_*={th_cal}"
+    assert abs(cc_fid) < 1e-10, f"Non-zero CMB chi2 at Planck18 fiducial: {cc_fid}"
+    assert abs((cc_fid + cb_fid + cs_fid + cr_fid) - c_vec_fid) < 1e-8, f"Scalar vs batch mismatch: {cc_fid+cb_fid+cs_fid+cr_fid} vs {c_vec_fid}"
+    print(f"Ref Planck18: D0={D0_REF:.4f}, S8={S8_REF:.4f} | workers={n_workers}", flush=True)
+    print(f"CMB fiducial (0.02237, 0.1200, 67.36): uncal 100*theta_*={th_uncal:.6f} (r_*={rs_uncal:.4f} Mpc) "
+          f"-> cal 100*theta_*={th_cal:.6f} (r_*={rs_cal:.4f} Mpc, RS_CAL={RS_PLANCK18_CAL:.8f}, chi2_cmb={cc_fid:.2e})", flush=True)
 
     results = {
         'S8_REF': S8_REF,
+        'cmb_calibration': {
+            'fiducial_params': {'wb': 0.02237, 'wc': 0.1200, 'H0': 67.36},
+            'z_star': zs_fid, 'chi_star_mpc': chi_fid, 'r_d_mpc': rd_fid,
+            'uncal_rs_star_mpc': rs_uncal, 'uncal_100theta_star': th_uncal,
+            'cal_rs_star_mpc': rs_cal, 'cal_100theta_star': th_cal,
+            'RS_PLANCK18_CAL': float(RS_PLANCK18_CAL),
+            'p18_obs': lk_u.p18_obs.tolist(),
+            'p18_cov': lk_u.p18_cov.tolist(),
+            'p18_std': np.sqrt(np.diag(lk_u.p18_cov)).tolist(),
+            'p18_corr': (lk_u.p18_cov / np.outer(np.sqrt(np.diag(lk_u.p18_cov)), np.sqrt(np.diag(lk_u.p18_cov)))).tolist(),
+        },
         'datasets': {},
         'no_cmb_amplitude_audit': {},
+        'cmb_calibration_audit': {},
         'prior_sensitivity': {},
         'fd_comparison': [],
         'profile_2d': {},
@@ -1440,476 +1735,418 @@ def main():
         'CMB_DESI_PP_SH0ES_RSD',
     ]
 
-    # Store fine-grid proposal objects for IS cross-check in Sec. 6
     saved_quad = {}
-
-    # ==========================================================================
-    # 1. Main Model Comparison Matrix (Converged Direct Conditional Quadrature)
-    # ==========================================================================
-    print("\n=== 1. Main Model Comparison Matrix (Converged Direct Quadrature, z_dag in [1, 6], log10 width) ===", flush=True)
-    for ds in datasets:
-        t_ds = time.time()
-        results['datasets'][ds] = {}
-        use_cmb = ('CMB' in ds)
-        use_shoes = ('SH0ES' in ds)
-        use_rsd = ('RSD' in ds)
-        ref_logZ = ref_chi2 = ref_quad_err = None
-        f_ref_lcdm = None
-
-        for m in models:
-            if not use_cmb:
-                q_c = compute_evidence_nocmb_quad(ss_lk, m, use_rsd=use_rsd, free_sigma8=True,
-                                                  z_max=6.0, width_mode='log', level='coarse')
-                q_f = compute_evidence_nocmb_quad(ss_lk, m, use_rsd=use_rsd, free_sigma8=True,
-                                                  z_max=6.0, width_mode='log', level='fine')
-                quad_err = abs(q_f['logZ'] - q_c['logZ'])
-                # Multi-start global best-fit polish (both low-z Om~0.345 and high-z Om~0.304 branches!)
-                if m == 'lcdm':
-                    starts = [[0.304, 10100.0] + ([0.855] if use_rsd else [])]
-                elif m == 'abrupt':
-                    starts = [
-                        [0.304, 10100.0, 2.5] + ([0.855] if use_rsd else []),
-                        [0.304, 10100.0, 3.8] + ([0.855] if use_rsd else []),
-                        [0.304, 10100.0, 2.0] + ([0.855] if use_rsd else []),
-                    ]
-                else:
-                    w0_low = 0.28 if m == 'tanh' else (0.51 if m == 'erf' else 0.15)
-                    starts = [
-                        [0.344, 9975.0, 1.46, w0_low] + ([0.827] if use_rsd else []),
-                        [0.305, 10100.0, 3.5, 0.8] + ([0.855] if use_rsd else []),
-                    ]
-                chi2_min, x_best, names, k, ndata = polish_best_fit(
-                    ss_lk, ds, m, starts, z_max=6.0, width_mode='log', free_sigma8=True,
-                )
-                Om_b, hrd_b = x_best[0], x_best[1]
-                zd_b = x_best[2] if m != 'lcdm' else 2.5
-                w_b = (10.0 ** x_best[3]) if m in ('tanh', 'erf', 'sscdm') else 5.0
-                s8_b = x_best[-1] if use_rsd else None
-                wb_t, h_t = 0.02237, 0.70
-                wc_t = Om_b * h_t ** 2 - wb_t - MNU_DEFAULT / 93.14
-                _, cb_b, cs_b = ss_lk.chi2_bg_and_cmb(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b,
-                                                      use_cmb=False, use_shoes=False, hrd_override=hrd_b)
-                if use_rsd:
-                    cr_b, sig8_b, S8_b = ss_lk.chi2_rsd(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b,
-                                                        fast=False, sigma8_override=s8_b)
-                else:
-                    # Also evaluate held-out free-sigma8 RSD and fixed-As RSD at the DESI_PP best fit
-                    cr_b, sig8_b, S8_b, _ = ss_lk.chi2_rsd_profile_sigma8(Om_b, model=m, z_dag=zd_b, width=w_b, fast=False)
-                entry = {
-                    'logZ': float(q_f['logZ']),
-                    'logZ_coarse': float(q_c['logZ']),
-                    'logZ_err': float(max(quad_err, 1e-4)),
-                    'chi2_min': float(chi2_min),
-                    'x_best': x_best,
-                    'quantiles': q_f['quantiles'],
-                    'Om0_best': float(Om_b),
-                    'hrd_best': float(hrd_b),
-                    'sigma8_best': float(sig8_b),
-                    'S8_best': float(S8_b),
-                    'chi2_parts': {'cmb': 0.0, 'bao': cb_b, 'sn': cs_b, 'rsd': cr_b},
-                    'names': names, 'k': k, 'n_data': ndata,
-                    'free_sigma8': bool(use_rsd),
-                }
-            else:
-                q_c = compute_evidence_cmb_quad(ss_lk, m, use_shoes=use_shoes, use_rsd=use_rsd,
-                                                z_max=6.0, width_mode='log', level='coarse', n_gh=3, f_ref_lcdm=f_ref_lcdm)
-                q_f = compute_evidence_cmb_quad(ss_lk, m, use_shoes=use_shoes, use_rsd=use_rsd,
-                                                z_max=6.0, width_mode='log', level='fine', n_gh=3, f_ref_lcdm=f_ref_lcdm)
-                quad_err = abs(q_f['logZ'] - q_c['logZ'])
-                starts = [q_f['x_grid_best']]
-                if m == 'abrupt':
-                    starts.append([0.02237, 0.1200, 0.690, 2.55])
-                    starts.append([0.02237, 0.1200, 0.688, 2.85])
-                elif m in ('tanh', 'erf', 'sscdm'):
-                    starts.append([0.02237, 0.1200, 0.692, 2.6, 0.4])
-                    starts.append([0.02237, 0.1200, 0.688, 2.9, 1.3])
-                chi2_min, x_best, names, k, ndata = polish_best_fit(
-                    ss_lk, ds, m, starts, z_max=6.0, width_mode='log', free_sigma8=False,
-                )
-                wb_b, wc_b, h_b = x_best[0], x_best[1], x_best[2]
-                zd_b = x_best[3] if m != 'lcdm' else 2.5
-                w_b = (10.0 ** x_best[4]) if m in ('tanh', 'erf', 'sscdm') else 5.0
-                cc_b, cb_b, cs_b = ss_lk.chi2_bg_and_cmb(wb_b, wc_b, h_b, model=m, z_dag=zd_b, width=w_b,
-                                                         use_cmb=True, use_shoes=use_shoes)
-                cr_b, sig8_b, S8_b = ss_lk.chi2_rsd(wb_b, wc_b, h_b, model=m, z_dag=zd_b, width=w_b, fast=False)
-                entry = {
-                    'logZ': float(q_f['logZ']),
-                    'logZ_coarse': float(q_c['logZ']),
-                    'logZ_err': float(max(quad_err, 1e-4)),
-                    'chi2_min': float(chi2_min),
-                    'x_best': x_best,
-                    'quantiles': q_f['quantiles'],
-                    'H0_q': q_f['H0_q'],
-                    'H0_best': float(h_b * 100.0),
-                    'S8_best': float(S8_b),
-                    'sigma8_best': float(sig8_b),
-                    'Om0_best': float((wb_b + wc_b + MNU_DEFAULT / 93.14) / h_b ** 2),
-                    'chi2_parts': {'cmb': cc_b, 'bao': cb_b, 'sn': cs_b, 'rsd': cr_b},
-                    'names': names, 'k': k, 'n_data': ndata,
-                }
-                if m == 'lcdm':
-                    f_ref_lcdm = chi2_min
-
+    pool = ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker) if n_workers > 1 else None
+    try:
+        # ==========================================================================
+        # 1. Main Model Comparison Matrix (Converged Direct Conditional Quadrature)
+        # ==========================================================================
+        print("\n=== 1. Main Model Comparison Matrix (Recalibrated Correlated Planck 2018 PR3, z_dag in [1, 6], log10 width) ===", flush=True)
+        for ds in datasets:
+            t_ds = time.time()
+            results['datasets'][ds] = {}
+            use_cmb = ('CMB' in ds)
+            use_rsd = ('RSD' in ds)
             k_base = 3 if use_cmb else (3 if use_rsd else 2)
-            if m == 'lcdm':
-                ref_logZ = entry['logZ']; ref_chi2 = entry['chi2_min']; ref_quad_err = entry['logZ_err']
-            entry['dchi2'] = float(entry['chi2_min'] - ref_chi2)
-            entry['dAIC'] = float(entry['dchi2'] + 2.0 * (entry['k'] - k_base))
-            entry['dBIC'] = float(entry['dchi2'] + math.log(entry['n_data']) * (entry['k'] - k_base))
-            entry['dlogZ'] = float(entry['logZ'] - ref_logZ)
-            entry['dlogZ_err'] = float(math.hypot(entry['logZ_err'], ref_quad_err)) if m != 'lcdm' else float(entry['logZ_err'])
-            results['datasets'][ds][m] = entry
 
-            if ds in ('DESI_PP_RSD', 'CMB_DESI_PP_RSD', 'CMB_DESI_PP_SH0ES_RSD'):
-                saved_quad[(ds, m)] = q_f
+            # Run lcdm first to obtain exact reference logZ, chi2, and cutoff
+            _, _, entry_l, q_l, msn_l = _run_matrix_entry((ds, 'lcdm', None))
+            min_chi2_sn_global = min(min_chi2_sn_global, msn_l)
+            ref_logZ = entry_l['logZ']; ref_chi2 = entry_l['chi2_min']; ref_quad_err = entry_l['logZ_err']
+            f_ref_lcdm = ref_chi2 if use_cmb else None
+            entry_l['dchi2'] = 0.0; entry_l['dAIC'] = 0.0; entry_l['dBIC'] = 0.0
+            entry_l['dlogZ'] = 0.0; entry_l['dlogZ_err'] = float(entry_l['logZ_err'])
+            results['datasets'][ds]['lcdm'] = entry_l
+            if q_l is not None:
+                saved_quad[(ds, 'lcdm')] = q_l
 
-            zd_idx = 3 if use_cmb else 2
-            zd_str = f"z_dag={entry['quantiles'][zd_idx][1]:.2f}[{entry['quantiles'][zd_idx][0]:.2f},{entry['quantiles'][zd_idx][2]:.2f}]" if m != 'lcdm' else ""
-            if use_cmb:
-                p_str = f"H0={entry['H0_best']:.2f} S8={entry['S8_best']:.3f}"
-            elif use_rsd:
-                p_str = f"Om={entry['Om0_best']:.4f} s8={entry['sigma8_best']:.3f}"
-            else:
-                p_str = f"Om={entry['Om0_best']:.4f}"
-            print(f"  {ds:22s} {m:6s}: dc2={entry['dchi2']:+6.2f} dAIC={entry['dAIC']:+6.2f} dBIC={entry['dBIC']:+6.2f} "
-                  f"dlnZ={entry['dlogZ']:+6.3f}±{entry['dlogZ_err']:.4f} {p_str} {zd_str}", flush=True)
-        print(f"  [{ds} done in {time.time() - t_ds:.1f}s]", flush=True)
+            tasks = [(ds, m, f_ref_lcdm) for m in models[1:]]
+            res_list = list(pool.map(_run_matrix_entry, tasks)) if pool is not None else [_run_matrix_entry(t) for t in tasks]
+            for _, m, entry, q_f, msn in res_list:
+                min_chi2_sn_global = min(min_chi2_sn_global, msn)
+                entry['dchi2'] = float(entry['chi2_min'] - ref_chi2)
+                entry['dAIC'] = float(entry['dchi2'] + 2.0 * (entry['k'] - k_base))
+                entry['dBIC'] = float(entry['dchi2'] + math.log(entry['n_data']) * (entry['k'] - k_base))
+                entry['dlogZ'] = float(entry['logZ'] - ref_logZ)
+                entry['dlogZ_err'] = float(math.hypot(entry['logZ_err'], ref_quad_err))
+                results['datasets'][ds][m] = entry
+                if q_f is not None:
+                    saved_quad[(ds, m)] = q_f
 
-    # ==========================================================================
-    # 2. No-CMB Amplitude & h-Sensitivity Audit (Review Point 1)
-    # ==========================================================================
-    print("\n=== 2. No-CMB Amplitude & h-Sensitivity Audit (Review Point 1) ===", flush=True)
-    # (a) Fixed-A_s (h=0.70) values at the DESI_PP best-fit points
-    fixed_as_at_bg = {}
-    for m in ['lcdm', 'tanh', 'erf', 'sscdm']:
-        ebg = results['datasets']['DESI_PP'][m]
-        Om_b = ebg['Om0_best']
-        zd_b = ebg['x_best'][2] if m != 'lcdm' else 2.5
-        w_b = (10.0 ** ebg['x_best'][3]) if m in ('tanh', 'erf', 'sscdm') else 5.0
-        wb_t, h_t = 0.02237, 0.70
-        wc_t = Om_b * h_t ** 2 - wb_t - MNU_DEFAULT / 93.14
-        cr_fix, s8_fix, S8_fix = ss_lk.chi2_rsd(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b, fast=False)
-        cr_free, s8_free, S8_free, _ = ss_lk.chi2_rsd_profile_sigma8(Om_b, model=m, z_dag=zd_b, width=w_b, fast=False)
-        fixed_as_at_bg[m] = {
-            'Om0_bg': Om_b, 'sigma8_fixed_As_h070': s8_fix, 'S8_fixed_As_h070': S8_fix,
-            'chi2_rsd_fixed_As_h070': cr_fix,
-            'sigma8_free': s8_free, 'S8_free': S8_free, 'chi2_rsd_free': cr_free,
-        }
-        print(f"  DESI_PP best-fit {m:6s} (Om={Om_b:.4f}): fixed-As(h=0.70) s8={s8_fix:.4f} c2_rsd={cr_fix:5.2f} | "
-              f"free-s8 s8={s8_free:.4f} c2_rsd={cr_free:.2f}", flush=True)
-
-    # (b) Fixed-A_s h-sweep (h = 0.67..0.73) for erf vs lcdm on DESI_PP_RSD
-    h_sweep = []
-    for h_fix in [0.67, 0.68, 0.69, 0.70, 0.71, 0.72, 0.73]:
-        def _obj_fix(x, mod):
-            Om, hrd = x[0], x[1]
-            wb = 0.02237; wc = Om * h_fix ** 2 - wb - MNU_DEFAULT / 93.14
-            zd = x[2] if mod != 'lcdm' else 2.5
-            w = (10.0 ** x[3]) if mod != 'lcdm' else 5.0
-            if Om < 0.20 or Om > 0.45 or hrd < 9000 or hrd > 11200: return 1e10
-            if mod != 'lcdm' and (zd < 1.0 or zd > 6.0 or w < 0.5 or w > 50.0): return 1e10
-            _, cb, cs = ss_lk.chi2_bg_and_cmb(wb, wc, h_fix, model=mod, z_dag=zd, width=w, use_cmb=False, hrd_override=hrd)
-            cr, _, _ = ss_lk.chi2_rsd(wb, wc, h_fix, model=mod, z_dag=zd, width=w, fast=True)
-            return cb + cs + cr
-        rl = minimize(_obj_fix, [0.304, 10100.0], args=('lcdm',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4})
-        re1 = minimize(_obj_fix, [0.335, 9990.0, 1.6, 0.45], args=('erf',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4, 'maxiter': 1500})
-        re2 = minimize(_obj_fix, [0.306, 10090.0, 3.8, 0.4], args=('erf',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4, 'maxiter': 1500})
-        re = re1 if re1.fun < re2.fun else re2
-        row = {
-            'h': h_fix, 'chi2_lcdm': float(rl.fun), 'Om_lcdm': float(rl.x[0]),
-            'chi2_erf': float(re.fun), 'Om_erf': float(re.x[0]),
-            'z_dag_erf': float(re.x[2]), 'log10_eta_erf': float(re.x[3]),
-            'dchi2_erf': float(re.fun - rl.fun),
-        }
-        h_sweep.append(row)
-        print(f"  Fixed-As h={h_fix:.2f}: lcdm={rl.fun:.3f} (Om={rl.x[0]:.4f}), erf={re.fun:.3f} (Om={re.x[0]:.4f}, zd={re.x[2]:.2f}), dchi2={re.fun - rl.fun:+.3f}", flush=True)
-
-    # (c) Free-sigma8 invariance to h_fix in [0.67, 0.73] and sigma8 prior choice (FULL integral erf vs lcdm!)
-    free_invariance = {}
-    for hf in [0.67, 0.70, 0.73]:
-        ql = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='fine', h_fix=hf)
-        qe = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='coarse', h_fix=hf)
-        free_invariance[f'h_{hf:.2f}'] = {'logZ_lcdm': ql['logZ'], 'logZ_erf': qe['logZ'], 'dlogZ_erf': qe['logZ'] - ql['logZ']}
-        print(f"  Free-s8 full integral (h={hf:.2f}): dlogZ_erf={qe['logZ'] - ql['logZ']:+.5f}", flush=True)
-    for tag, s_lo, s_hi, lp in [('flat_0.4_1.2', 0.4, 1.2, False), ('flat_0.5_1.2', 0.5, 1.2, False), ('log_0.4_1.2', 0.4, 1.2, True)]:
-        ql = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='fine', s_lo=s_lo, s_hi=s_hi, log_s8=lp)
-        qe = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='coarse', s_lo=s_lo, s_hi=s_hi, log_s8=lp)
-        free_invariance[f'prior_{tag}'] = {'logZ_lcdm': ql['logZ'], 'logZ_erf': qe['logZ'], 'dlogZ_erf': qe['logZ'] - ql['logZ']}
-        print(f"  Free-s8 prior {tag:12s}: dlogZ_erf={qe['logZ'] - ql['logZ']:+.5f}", flush=True)
-
-    # (d) CMB+RSD Planck A_s prior marginalization sanity check (sigma(ln A_s)=0.014 -> +-0.7% in sigma8)
-    cmb_as_check = {}
-    ql_as = compute_evidence_cmb_quad(ss_lk, 'lcdm', use_shoes=False, use_rsd=True, level='fine', n_gh=5, sigma_lna_s=0.014)
-    qa_as = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True, level='fine', n_gh=3,
-                                      f_ref_lcdm=ql_as['chi2_grid_min'], sigma_lna_s=0.014)
-    qe_as = compute_evidence_cmb_quad(ss_lk, 'erf', use_shoes=False, use_rsd=True, level='coarse', n_gh=3,
-                                      f_ref_lcdm=ql_as['chi2_grid_min'], sigma_lna_s=0.014)
-    cmb_as_check = {
-        'sigma_lnAs': 0.014,
-        'dlogZ_abrupt_fixedAs': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['dlogZ'],
-        'dlogZ_abrupt_margAs': qa_as['logZ'] - ql_as['logZ'],
-        'dlogZ_erf_fixedAs': results['datasets']['CMB_DESI_PP_RSD']['erf']['dlogZ'],
-        'dlogZ_erf_margAs': qe_as['logZ'] - ql_as['logZ'],
-    }
-    print(f"  CMB+RSD Planck A_s marg (0.7% s8): abrupt dlnZ {cmb_as_check['dlogZ_abrupt_fixedAs']:+.4f} -> {cmb_as_check['dlogZ_abrupt_margAs']:+.4f}, "
-          f"erf {cmb_as_check['dlogZ_erf_fixedAs']:+.4f} -> {cmb_as_check['dlogZ_erf_margAs']:+.4f}", flush=True)
-
-    results['no_cmb_amplitude_audit'] = {
-        'fixed_as_at_bg_bestfit': fixed_as_at_bg,
-        'fixed_as_h_sweep_erf': h_sweep,
-        'free_sigma8_invariance': free_invariance,
-        'cmb_rsd_planck_As_marginalization_check': cmb_as_check,
-    }
-
-    # ==========================================================================
-    # 3. Prior-Volume Sensitivity (CMB_DESI_PP_RSD, Converged Direct Quadrature)
-    # ==========================================================================
-    print("\n=== 3. Prior-Volume Sensitivity (CMB_DESI_PP_RSD, Converged Direct Quadrature) ===", flush=True)
-    refZ = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['logZ']
-    refC = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['chi2_min']
-    refErr = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['logZ_err']
-
-    for z_max in [4.0, 6.0, 12.0]:
-        key = f'abrupt_zmax{int(z_max)}'
-        if z_max == 6.0:
-            e = dict(results['datasets']['CMB_DESI_PP_RSD']['abrupt'])
-            e['z_max'] = z_max; e['width_mode'] = 'none'
-            results['prior_sensitivity'][key] = e
-        else:
-            qc = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True,
-                                           z_max=z_max, level='coarse', n_gh=3, f_ref_lcdm=refC)
-            qf = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True,
-                                           z_max=z_max, level='fine', n_gh=3, f_ref_lcdm=refC)
-            err = max(abs(qf['logZ'] - qc['logZ']), 1e-4)
-            results['prior_sensitivity'][key] = {
-                'logZ': qf['logZ'], 'logZ_coarse': qc['logZ'], 'logZ_err': err,
-                'dlogZ': qf['logZ'] - refZ, 'dlogZ_err': math.hypot(err, refErr),
-                'chi2_min': qf['chi2_grid_min'], 'quantiles': qf['quantiles'],
-                'z_max': z_max, 'width_mode': 'none', 'names': ['wb', 'wc', 'h', 'z_dag'],
-            }
-        ps = results['prior_sensitivity'][key]
-        qz = ps['quantiles'][3]
-        print(f"  {key:18s}: dlnZ={ps['dlogZ']:+6.3f}±{ps['dlogZ_err']:.4f} z_dag={qz[1]:.2f}[{qz[0]:.2f},{qz[2]:.2f}]", flush=True)
-
-    for m in ['erf', 'tanh']:
-        for z_max in [4.0, 6.0, 12.0]:
-            for wm in ['log', 'flat']:
-                key = f'{m}_zmax{int(z_max)}_{wm}'
-                if z_max == 6.0 and wm == 'log':
-                    e = dict(results['datasets']['CMB_DESI_PP_RSD'][m])
-                    e['z_max'] = z_max; e['width_mode'] = wm
-                    results['prior_sensitivity'][key] = e
+            for m in models:
+                entry = results['datasets'][ds][m]
+                zd_idx = 3 if use_cmb else 2
+                zd_str = f"z_dag={entry['quantiles'][zd_idx][1]:.2f}[{entry['quantiles'][zd_idx][0]:.2f},{entry['quantiles'][zd_idx][2]:.2f}]" if m != 'lcdm' else ""
+                if use_cmb:
+                    p_str = f"H0={entry['H0_best']:.2f} S8={entry['S8_best']:.3f}"
+                elif use_rsd:
+                    p_str = f"Om={entry['Om0_best']:.4f} s8={entry['sigma8_best']:.3f}"
                 else:
-                    qc = compute_evidence_cmb_quad(ss_lk, m, use_shoes=False, use_rsd=True,
-                                                   z_max=z_max, width_mode=wm, level='coarse', n_gh=3, f_ref_lcdm=refC)
-                    qf = compute_evidence_cmb_quad(ss_lk, m, use_shoes=False, use_rsd=True,
-                                                   z_max=z_max, width_mode=wm, level='fine', n_gh=3, f_ref_lcdm=refC)
-                    err = max(abs(qf['logZ'] - qc['logZ']), 1e-4)
-                    results['prior_sensitivity'][key] = {
-                        'logZ': qf['logZ'], 'logZ_coarse': qc['logZ'], 'logZ_err': err,
-                        'dlogZ': qf['logZ'] - refZ, 'dlogZ_err': math.hypot(err, refErr),
-                        'chi2_min': qf['chi2_grid_min'], 'quantiles': qf['quantiles'],
-                        'z_max': z_max, 'width_mode': wm,
-                        'names': ['wb', 'wc', 'h', 'z_dag', 'log10_width' if wm == 'log' else 'width'],
-                    }
-                ps = results['prior_sensitivity'][key]
-                qz = ps['quantiles'][3]; qw = ps['quantiles'][4]
-                print(f"  {key:18s}: dlnZ={ps['dlogZ']:+6.3f}±{ps['dlogZ_err']:.4f} "
-                      f"z_dag={qz[1]:.2f}[{qz[0]:.2f},{qz[2]:.2f}] w={qw[1]:.2f}[{qw[0]:.2f},{qw[2]:.2f}]", flush=True)
+                    p_str = f"Om={entry['Om0_best']:.4f}"
+                print(f"  {ds:22s} {m:6s}: dc2={entry['dchi2']:+6.2f} dAIC={entry['dAIC']:+6.2f} dBIC={entry['dBIC']:+6.2f} "
+                      f"dlnZ={entry['dlogZ']:+6.3f}±{entry['dlogZ_err']:.4f} {p_str} {zd_str}", flush=True)
+            print(f"  [{ds} done in {time.time() - t_ds:.1f}s]", flush=True)
 
-    # ==========================================================================
-    # 4. Regularized DE Perturbations (f_d-ON vs f_d-OFF)
-    # ==========================================================================
-    print("\n=== 4. f_d-ON vs f_d-OFF Sensitivity (ECDM erf & tanh, k=0.001..0.1 h/Mpc) ===", flush=True)
-    wb_f, wc_f, h_f = 0.02237, 0.1200, 0.688
-    c2_lcdm_rsd, _, _ = ss_lk.chi2_rsd(wb_f, wc_f, h_f, model='lcdm', fast=False)
-    for model_fd in ['erf', 'tanh']:
-        for zd in ([1.8, 2.5, 2.93, 4.0] if model_fd == 'erf' else [2.93]):
-            for eta in ([1.0, 3.0, 6.5, 15.0, 31.6] if model_fd == 'erf' else [6.5, 31.6]):
-                g_off = solve_growth_ss(wb_f, wc_f, h_f, model=model_fd, z_dag=zd, width=eta, use_fd=False)
-                sb_off = compute_s8_fs8(g_off, wb_f, wc_f, h_f, D0_ref=D0_REF)
-                c_off = float(ss_lk.lk_u.chi2_fs8(sb_off['fs8_z'][1:]))
-                row = {'model': model_fd, 'z_dag': zd, 'eta': eta, 'chi2_rsd_off': c_off,
-                       'S8_off': sb_off['S8'], 'sig8_off': sb_off['sigma8'], 'modes': {}}
-                for kk in [0.001, 0.003, 0.01, 0.1]:
-                    g_on = solve_growth_ss(wb_f, wc_f, h_f, model=model_fd, z_dag=zd, width=eta, use_fd=True, k_hmpc=kk)
-                    sb_on = compute_s8_fs8(g_on, wb_f, wc_f, h_f, D0_ref=D0_REF)
-                    c_on = float(ss_lk.lk_u.chi2_fs8(sb_on['fs8_z'][1:]))
-                    row['modes'][str(kk)] = {'S8_on': sb_on['S8'], 'dS8': sb_on['S8'] - sb_off['S8'],
-                                             'chi2_rsd_on': c_on, 'max_drho_ratio': g_on['drho_d_ratio_max']}
-                results['fd_comparison'].append(row)
-                if eta in (1.0, 6.5, 31.6):
-                    mstr = " ".join(f"k={kk}:{v['dS8']:+.4f}(r={v['max_drho_ratio']:.1e})" for kk, v in row['modes'].items())
-                    print(f"  {model_fd:4s} z_dag={zd:.2f} eta={eta:4.1f} OFF={sb_off['S8']:.4f} | {mstr}", flush=True)
-
-    # ==========================================================================
-    # 5. 2D Frequentist Profile Likelihood (ECDM erf, 9x8 grid -> profile_2d.npz)
-    # ==========================================================================
-    print("\n=== 5. 2D Profile chi2(z_dag, eta) & Conditional RSD-Only Check (ECDM erf) ===", flush=True)
-    zd_grid = np.array([1.2, 1.5, 1.8, 2.1, 2.5, 2.93, 3.5, 4.5, 6.0])
-    eta_grid = np.array([0.7, 1.2, 2.0, 3.5, 6.5, 12.0, 25.0, 50.0])
-    prof_dist = np.zeros((len(zd_grid), len(eta_grid)))
-    prof_dist_shoes = np.zeros((len(zd_grid), len(eta_grid)))
-    prof_rsd_cond = np.zeros((len(zd_grid), len(eta_grid)))
-    prof_s8 = np.zeros((len(zd_grid), len(eta_grid)))
-
-    _, c2_l0, xl0, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=False, use_rsd=False, n_gh=0)
-    _, c2_ls, xls, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=True, use_rsd=False, n_gh=0)
-    print(f"  LCDM ref: dist={c2_l0:.2f} (H0={xl0[2]*100:.2f}), dist+SH0ES={c2_ls:.2f} (H0={xls[2]*100:.2f}), RSD={c2_lcdm_rsd:.2f}", flush=True)
-    for i, zd in enumerate(zd_grid):
-        xp0 = xl0.copy(); xps = xls.copy()
-        for j, eta in enumerate(eta_grid):
-            _, f0, xp0, _, _ = cond_evidence_cmb(ss_lk, 'erf', float(zd), float(eta), use_shoes=False, use_rsd=False, n_gh=0, x0=xp0)
-            _, fs, xps, _, _ = cond_evidence_cmb(ss_lk, 'erf', float(zd), float(eta), use_shoes=True, use_rsd=False, n_gh=0, x0=xps)
-            cr, _, s8v = ss_lk.chi2_rsd(xp0[0], xp0[1], xp0[2], model='erf', z_dag=float(zd), width=float(eta), fast=True)
-            prof_dist[i, j] = f0 - c2_l0
-            prof_dist_shoes[i, j] = fs - c2_ls
-            prof_rsd_cond[i, j] = cr - c2_lcdm_rsd
-            prof_s8[i, j] = s8v
-    i0, j0 = np.unravel_index(np.argmin(prof_dist), prof_dist.shape)
-    is0, js0 = np.unravel_index(np.argmin(prof_dist_shoes), prof_dist_shoes.shape)
-    ir0, jr0 = np.unravel_index(np.argmin(prof_rsd_cond), prof_rsd_cond.shape)
-    print(f"  Best dist (no SH0ES) : dchi2={prof_dist[i0, j0]:+.2f} at z_dag={zd_grid[i0]}, eta={eta_grid[j0]}, S8={prof_s8[i0, j0]:.3f}", flush=True)
-    print(f"  Best dist (+SH0ES)   : dchi2={prof_dist_shoes[is0, js0]:+.2f} at z_dag={zd_grid[is0]}, eta={eta_grid[js0]}", flush=True)
-    print(f"  Best RSD (cond.)     : dchi2={prof_rsd_cond[ir0, jr0]:+.2f} at z_dag={zd_grid[ir0]}, eta={eta_grid[jr0]}, S8={prof_s8[ir0, jr0]:.3f}", flush=True)
-    results['profile_2d'] = {
-        'zd_grid': zd_grid.tolist(), 'eta_grid': eta_grid.tolist(),
-        'c2_lcdm_dist': float(c2_l0), 'c2_lcdm_dist_shoes': float(c2_ls), 'c2_lcdm_rsd': float(c2_lcdm_rsd),
-        'best_dist': {'dchi2': float(prof_dist[i0, j0]), 'z_dag': float(zd_grid[i0]), 'eta': float(eta_grid[j0]), 'S8': float(prof_s8[i0, j0])},
-        'best_dist_shoes': {'dchi2': float(prof_dist_shoes[is0, js0]), 'z_dag': float(zd_grid[is0]), 'eta': float(eta_grid[js0])},
-        'best_rsd_cond': {'dchi2': float(prof_rsd_cond[ir0, jr0]), 'z_dag': float(zd_grid[ir0]), 'eta': float(eta_grid[jr0]), 'S8': float(prof_s8[ir0, jr0])},
-    }
-    np.savez_compressed(os.path.join(OUT_DIR, 'profile_2d.npz'),
-                        zd_grid=zd_grid, eta_grid=eta_grid,
-                        prof_dist=prof_dist, prof_dist_shoes=prof_dist_shoes,
-                        prof_rsd_cond=prof_rsd_cond, prof_s8=prof_s8)
-
-    # ==========================================================================
-    # 6. Convergence & Independent Verification Suite
-    # ==========================================================================
-    print("\n=== 6. Convergence & Independent Verification Suite ===", flush=True)
-    # 6a. 3-level quadrature grid & GH-order convergence
-    conv_ev_quad = {}
-    gh_chk = {}
-    for ngh in [0, 3, 5, 7]:
-        lz_l, _, _, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=False, use_rsd=True, n_gh=ngh)
-        lz_a, _, _, _, _ = cond_evidence_cmb(ss_lk, 'abrupt', 2.6, 5.0, use_shoes=False, use_rsd=True, n_gh=ngh)
-        lz_e, _, _, _, _ = cond_evidence_cmb(ss_lk, 'erf', 2.93, 6.5, use_shoes=False, use_rsd=True, n_gh=ngh)
-        gh_chk[f'n_gh_{ngh}'] = {'lcdm': lz_l, 'abrupt_z2.6': lz_a, 'erf_z2.93_w6.5': lz_e}
-    conv_ev_quad['gh_order'] = gh_chk
-    print(f"  GH order (lcdm): Lap={gh_chk['n_gh_0']['lcdm']:.6f}, GH3={gh_chk['n_gh_3']['lcdm']:.6f}, "
-          f"GH5={gh_chk['n_gh_5']['lcdm']:.6f}, GH7={gh_chk['n_gh_7']['lcdm']:.6f}", flush=True)
-
-    # Ultra-fine grid refinement on CMB_DESI_PP_RSD (abrupt & erf) and DESI_PP_RSD (free sigma8, lcdm & erf)
-    qa_u = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True, level='ultra', n_gh=5, f_ref_lcdm=refC)
-    qe_u = compute_evidence_cmb_quad(ss_lk, 'erf', use_shoes=False, use_rsd=True, level='ultra', n_gh=3, f_ref_lcdm=refC)
-    qnl_u = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='ultra')
-    qne_u = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='ultra')
-    conv_ev_quad['grid_refinement'] = {
-        'CMB_DESI_PP_RSD_abrupt': {
-            'coarse': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['logZ_coarse'],
-            'fine': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['logZ'],
-            'ultra': qa_u['logZ'],
-        },
-        'CMB_DESI_PP_RSD_erf': {
-            'coarse': results['datasets']['CMB_DESI_PP_RSD']['erf']['logZ_coarse'],
-            'fine': results['datasets']['CMB_DESI_PP_RSD']['erf']['logZ'],
-            'ultra': qe_u['logZ'],
-        },
-        'DESI_PP_RSD_lcdm': {
-            'coarse': results['datasets']['DESI_PP_RSD']['lcdm']['logZ_coarse'],
-            'fine': results['datasets']['DESI_PP_RSD']['lcdm']['logZ'],
-            'ultra': qnl_u['logZ'],
-        },
-        'DESI_PP_RSD_erf': {
-            'coarse': results['datasets']['DESI_PP_RSD']['erf']['logZ_coarse'],
-            'fine': results['datasets']['DESI_PP_RSD']['erf']['logZ'],
-            'ultra': qne_u['logZ'],
-        },
-    }
-    for k_g, v_g in conv_ev_quad['grid_refinement'].items():
-        print(f"  Grid refine {k_g:24s}: coarse={v_g['coarse']:.5f}, fine={v_g['fine']:.5f}, ultra={v_g['ultra']:.5f} "
-              f"(|fine-ultra|={abs(v_g['fine']-v_g['ultra']):.5f})", flush=True)
-    results['convergence']['quadrature_evidence'] = conv_ev_quad
-
-    # 6b. Independent Full-Dimensional Monte Carlo Importance Sampling (no conditional Gaussian assumption!)
-    print("  Running independent full-dimensional Student-t Monte Carlo Importance Sampling...", flush=True)
-    is_verif = {}
-    for ds_is in ['DESI_PP_RSD', 'CMB_DESI_PP_RSD', 'CMB_DESI_PP_SH0ES_RSD']:
-        is_verif[ds_is] = {}
-        ref_is = None; ref_se = None
-        for idx_m, m in enumerate(models):
-            if ds_is == 'DESI_PP_RSD':
-                isr = verify_is_nocmb(ss_lk, m, saved_quad[(ds_is, m)], use_rsd=True, n_samples=4000, seed=9100 + idx_m)
-            else:
-                isr = verify_is_cmb(ss_lk, m, saved_quad[(ds_is, m)],
-                                    use_shoes=('SH0ES' in ds_is), use_rsd=True, n_samples=4000, seed=9200 + 10 * ('SH0ES' in ds_is) + idx_m)
-            if m == 'lcdm':
-                ref_is = isr['logZ_is']; ref_se = isr['se_is']
-            isr['dlogZ_is'] = float(isr['logZ_is'] - ref_is)
-            isr['dlogZ_is_se'] = float(math.hypot(isr['se_is'], ref_se)) if m != 'lcdm' else float(isr['se_is'])
-            isr['dlogZ_quad'] = results['datasets'][ds_is][m]['dlogZ']
-            is_verif[ds_is][m] = isr
-            print(f"    IS {ds_is:22s} {m:6s}: lnZ_IS={isr['logZ_is']:.4f}±{isr['se_is']:.4f} (ESS={isr['ess']:5.0f}) "
-                  f"vs quad={saved_quad[(ds_is, m)]['logZ']:.4f} (diff={isr['diff_vs_quad']:+.4f}) | "
-                  f"dlnZ_IS={isr['dlogZ_is']:+.3f}±{isr['dlogZ_is_se']:.3f} vs quad={isr['dlogZ_quad']:+.3f}", flush=True)
-    results['convergence']['importance_sampling'] = is_verif
-
-    # 6c. Fast RK4 vs DOP853, distance quadrature, and ODE rtol checks
-    conv_rk4 = []
-    for m_t, zd_t, w_t in [('lcdm', 2.5, 5.0), ('abrupt', 2.0, 5.0), ('erf', 2.93, 6.5), ('tanh', 2.5, 40.0), ('sscdm', 2.5, 30.0)]:
-        gr_d = solve_growth_ss(0.02237, 0.1200, 0.688, model=m_t, z_dag=zd_t, width=w_t, use_fd=False)
-        gr_f = fast_growth_ss(0.02237, 0.1200, 0.688, model=m_t, z_dag=zd_t, width=w_t)
-        conv_rk4.append({'model': m_t, 'z_dag': zd_t, 'width': w_t,
-                         'rel_err_D0': float(abs(gr_f['D0'] - gr_d['D0']) / gr_d['D0']),
-                         'max_err_f': float(np.max(np.abs(gr_f['f_z'] - gr_d['f_z'])))})
-    results['convergence']['fast_rk4_vs_dop853'] = conv_rk4
-
-    conv_quad = []
-    for nz_fac in [1, 2, 4]:
-        zg = np.unique(np.concatenate([
-            np.linspace(0.0, 0.1, 25 * nz_fac),
-            np.linspace(0.1, 0.5, 25 * nz_fac),
-            np.linspace(0.5, lk_u.z_low_max, 40 * nz_fac),
-        ]))
-        s2 = SignSwitchLikelihood(lk_u, lk_mb, z_grid_low=zg)
-        cc, cb, cs = s2.chi2_bg_and_cmb(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_cmb=True)
-        conv_quad.append({'n_z_low': len(zg), 'chi2_tot': cc + cb + cs, 'chi2_sn': cs, 'chi2_bao': cb})
-    results['convergence']['quadrature'] = conv_quad
-
-    conv_ode = []
-    for rtol in [1e-5, 1e-7, 1e-9]:
-        g_off = solve_growth_ss(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_fd=False, rtol=rtol, atol=rtol * 1e-2)
-        g_on = solve_growth_ss(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_fd=True, k_hmpc=0.1, rtol=rtol, atol=rtol * 1e-2)
-        conv_ode.append({'rtol': rtol, 'D0_off': g_off['D0'], 'D0_on': g_on['D0']})
-    results['convergence']['ode'] = conv_ode
-
-    # 6d. Converged Slice-Sampling Nested Sampler cross-check (optional fast flag or included by default on lcdm & abrupt)
-    if '--skip-slice-ns' not in sys.argv:
-        print("  Running converged slice-sampling nested sampler cross-check (CMB_DESI_PP_RSD: lcdm & abrupt)...", flush=True)
-        ns_chk = {}
-        for m_ns, sd_ns in [('lcdm', 777), ('abrupt', 778)]:
-            ll_ns, bnd_ns, _, _ = make_runner(ss_lk, 'CMB_DESI_PP_RSD', m_ns, z_max=6.0, width_mode='log')
-            res_ns = nested_sample_slice(ll_ns, bnd_ns, n_live=250, tol_dlogz=0.02, n_slices=6, seed=sd_ns)
-            ns_chk[m_ns] = {
-                'n_live': res_ns['n_live'], 'logZ': res_ns['logZ'], 'logZ_err': res_ns['logZ_err'],
-                'chi2_min': res_ns['chi2_min'], 'n_iter': res_ns['n_iter'], 'n_evals': res_ns['n_evals'],
-                'diff_vs_quad': float(res_ns['logZ'] - results['datasets']['CMB_DESI_PP_RSD'][m_ns]['logZ']),
+        # ==========================================================================
+        # 2. No-CMB Amplitude & h-Sensitivity Audit (Review Round 1 Point 1)
+        # ==========================================================================
+        print("\n=== 2. No-CMB Amplitude & h-Sensitivity Audit (Review Round 1 Point 1) ===", flush=True)
+        fixed_as_at_bg = {}
+        for m in ['lcdm', 'tanh', 'erf', 'sscdm']:
+            ebg = results['datasets']['DESI_PP'][m]
+            Om_b = ebg['Om0_best']
+            zd_b = ebg['x_best'][2] if m != 'lcdm' else 2.5
+            w_b = (10.0 ** ebg['x_best'][3]) if m in ('tanh', 'erf', 'sscdm') else 5.0
+            wb_t, h_t = 0.02237, 0.70
+            wc_t = Om_b * h_t ** 2 - wb_t - MNU_DEFAULT / 93.14
+            cr_fix, s8_fix, S8_fix = ss_lk.chi2_rsd(wb_t, wc_t, h_t, model=m, z_dag=zd_b, width=w_b, fast=False)
+            cr_free, s8_free, S8_free, _ = ss_lk.chi2_rsd_profile_sigma8(Om_b, model=m, z_dag=zd_b, width=w_b, fast=False)
+            fixed_as_at_bg[m] = {
+                'Om0_bg': Om_b, 'sigma8_fixed_As_h070': s8_fix, 'S8_fixed_As_h070': S8_fix,
+                'chi2_rsd_fixed_As_h070': cr_fix,
+                'sigma8_free': s8_free, 'S8_free': S8_free, 'chi2_rsd_free': cr_free,
             }
-            print(f"    rslice NS ({m_ns:6s}): lnZ={res_ns['logZ']:.4f}±{res_ns['logZ_err']:.4f} "
-                  f"vs quad={results['datasets']['CMB_DESI_PP_RSD'][m_ns]['logZ']:.4f} "
-                  f"(diff={ns_chk[m_ns]['diff_vs_quad']:+.4f})", flush=True)
-        ns_chk['dlogZ_abrupt'] = float(ns_chk['abrupt']['logZ'] - ns_chk['lcdm']['logZ'])
-        ns_chk['dlogZ_abrupt_err'] = float(math.hypot(ns_chk['abrupt']['logZ_err'], ns_chk['lcdm']['logZ_err']))
-        results['convergence']['slice_nested_sampling'] = ns_chk
+            print(f"  DESI_PP best-fit {m:6s} (Om={Om_b:.4f}): fixed-As(h=0.70) s8={s8_fix:.4f} c2_rsd={cr_fix:5.2f} | "
+                  f"free-s8 s8={s8_free:.4f} c2_rsd={cr_free:.2f}", flush=True)
 
+        h_sweep = []
+        for h_fix in [0.67, 0.68, 0.69, 0.70, 0.71, 0.72, 0.73]:
+            def _obj_fix(x, mod):
+                Om, hrd = x[0], x[1]
+                wb = 0.02237; wc = Om * h_fix ** 2 - wb - MNU_DEFAULT / 93.14
+                zd = x[2] if mod != 'lcdm' else 2.5
+                w = (10.0 ** x[3]) if mod != 'lcdm' else 5.0
+                if Om < 0.20 or Om > 0.45 or hrd < 9000 or hrd > 11200: return 1e10
+                if mod != 'lcdm' and (zd < 1.0 or zd > 6.0 or w < 0.5 or w > 50.0): return 1e10
+                _, cb, cs = ss_lk.chi2_bg_and_cmb(wb, wc, h_fix, model=mod, z_dag=zd, width=w, use_cmb=False, hrd_override=hrd)
+                cr, _, _ = ss_lk.chi2_rsd(wb, wc, h_fix, model=mod, z_dag=zd, width=w, fast=True)
+                return cb + cs + cr
+            rl = minimize(_obj_fix, [0.304, 10100.0], args=('lcdm',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4})
+            re1 = minimize(_obj_fix, [0.335, 9990.0, 1.6, 0.45], args=('erf',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4, 'maxiter': 1500})
+            re2 = minimize(_obj_fix, [0.306, 10090.0, 3.8, 0.4], args=('erf',), method='Nelder-Mead', options={'xatol': 1e-5, 'fatol': 1e-4, 'maxiter': 1500})
+            re = re1 if re1.fun < re2.fun else re2
+            row = {
+                'h': h_fix, 'chi2_lcdm': float(rl.fun), 'Om_lcdm': float(rl.x[0]),
+                'chi2_erf': float(re.fun), 'Om_erf': float(re.x[0]),
+                'z_dag_erf': float(re.x[2]), 'log10_eta_erf': float(re.x[3]),
+                'dchi2_erf': float(re.fun - rl.fun),
+            }
+            h_sweep.append(row)
+            print(f"  Fixed-As h={h_fix:.2f}: lcdm={rl.fun:.3f} (Om={rl.x[0]:.4f}), erf={re.fun:.3f} (Om={re.x[0]:.4f}, zd={re.x[2]:.2f}), dchi2={re.fun - rl.fun:+.3f}", flush=True)
+
+        free_invariance = {}
+        for hf in [0.67, 0.70, 0.73]:
+            ql = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='fine', h_fix=hf)
+            qe = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='coarse', h_fix=hf)
+            free_invariance[f'h_{hf:.2f}'] = {'logZ_lcdm': ql['logZ'], 'logZ_erf': qe['logZ'], 'dlogZ_erf': qe['logZ'] - ql['logZ']}
+            print(f"  Free-s8 full integral (h={hf:.2f}): dlogZ_erf={qe['logZ'] - ql['logZ']:+.5f}", flush=True)
+        for tag, s_lo, s_hi, lp in [('flat_0.4_1.2', 0.4, 1.2, False), ('flat_0.5_1.2', 0.5, 1.2, False), ('log_0.4_1.2', 0.4, 1.2, True)]:
+            ql = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='fine', s_lo=s_lo, s_hi=s_hi, log_s8=lp)
+            qe = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='coarse', s_lo=s_lo, s_hi=s_hi, log_s8=lp)
+            free_invariance[f'prior_{tag}'] = {'logZ_lcdm': ql['logZ'], 'logZ_erf': qe['logZ'], 'dlogZ_erf': qe['logZ'] - ql['logZ']}
+            print(f"  Free-s8 prior {tag:12s}: dlogZ_erf={qe['logZ'] - ql['logZ']:+.5f}", flush=True)
+
+        # (d) CMB+RSD Planck A_s prior marginalization sanity check (sigma(ln A_s)=0.014 -> +-0.7% in sigma8)
+        ql_as = compute_evidence_cmb_quad(ss_lk, 'lcdm', use_shoes=False, use_rsd=True, level='fine', n_gh=5, sigma_lna_s=0.014)
+        qa_as = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True, level='fine', n_gh=3,
+                                          f_ref_lcdm=ql_as['chi2_grid_min'], sigma_lna_s=0.014)
+        qe_as = compute_evidence_cmb_quad(ss_lk, 'erf', use_shoes=False, use_rsd=True, level='coarse', n_gh=3,
+                                          f_ref_lcdm=ql_as['chi2_grid_min'], sigma_lna_s=0.014)
+        cmb_as_check = {
+            'sigma_lnAs': 0.014,
+            'dlogZ_abrupt_fixedAs': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['dlogZ'],
+            'dlogZ_abrupt_margAs': qa_as['logZ'] - ql_as['logZ'],
+            'dlogZ_erf_fixedAs': results['datasets']['CMB_DESI_PP_RSD']['erf']['dlogZ'],
+            'dlogZ_erf_margAs': qe_as['logZ'] - ql_as['logZ'],
+        }
+        print(f"  CMB+RSD Planck A_s marg (0.7% s8): abrupt dlnZ {cmb_as_check['dlogZ_abrupt_fixedAs']:+.4f} -> {cmb_as_check['dlogZ_abrupt_margAs']:+.4f}, "
+              f"erf {cmb_as_check['dlogZ_erf_fixedAs']:+.4f} -> {cmb_as_check['dlogZ_erf_margAs']:+.4f}", flush=True)
+
+        results['no_cmb_amplitude_audit'] = {
+            'fixed_as_at_bg_bestfit': fixed_as_at_bg,
+            'fixed_as_h_sweep_erf': h_sweep,
+            'free_sigma8_invariance': free_invariance,
+            'cmb_rsd_planck_As_marginalization_check': cmb_as_check,
+        }
+
+        # ==========================================================================
+        # 2b. Compressed-CMB Calibration & Covariance Audit (Review Round 2 Point 1)
+        # ==========================================================================
+        print("\n=== 2b. Compressed-CMB Calibration & Covariance Audit (Review Round 2 Point 1) ===", flush=True)
+        t_aud = time.time()
+        audit_specs = [
+            ('uncal_diag',      False, 'Plc4D_P18_diag',     ['lcdm', 'abrupt', 'erf'], ['lcdm', 'abrupt']),
+            ('cal_diag',        True,  'Plc4D_P18_diag',     ['lcdm', 'abrupt', 'tanh', 'erf', 'sscdm'], ['lcdm', 'abrupt', 'erf']),
+            ('cal_plc4_corr',   True,  'Plc4D_P18_plc4corr', ['lcdm', 'abrupt', 'erf'], ['lcdm', 'abrupt']),
+            ('cal_p18_chain',   True,  'Plc4D_P18_chain',    ['lcdm', 'abrupt', 'erf'], ['lcdm', 'abrupt']),
+            ('cal_p18_nolens',  True,  'Plc4D_P18_nolens',   ['lcdm', 'abrupt', 'erf'], ['lcdm', 'abrupt']),
+            ('cal_desi_pr4',    True,  'DESI_PR4',           ['lcdm', 'abrupt', 'erf'], ['lcdm', 'abrupt']),
+        ]
+        # Store primary cal_p18_corr directly from Section 1
+        results['cmb_calibration_audit']['cal_p18_corr'] = {
+            'tag': 'cal_p18_corr', 'calibrate_rs': True, 'cmb_mode': 'Plc4D_P18',
+            'CMB_DESI_PP_RSD': {m: {k: results['datasets']['CMB_DESI_PP_RSD'][m][k]
+                                    for k in ('logZ', 'logZ_err', 'dlogZ', 'chi2_min', 'dchi2', 'dAIC', 'dBIC', 'H0_best')}
+                                for m in models},
+            'CMB_DESI_PP_SH0ES_RSD': {m: {k: results['datasets']['CMB_DESI_PP_SH0ES_RSD'][m][k]
+                                          for k in ('logZ', 'logZ_err', 'dlogZ', 'chi2_min', 'dchi2', 'dAIC', 'dBIC', 'H0_best')}
+                                      for m in models},
+        }
+        aud_res = list(pool.map(_run_cmb_audit_variant, audit_specs)) if pool is not None else [_run_cmb_audit_variant(s) for s in audit_specs]
+        for tag, out, msn in aud_res:
+            min_chi2_sn_global = min(min_chi2_sn_global, msn)
+            results['cmb_calibration_audit'][tag] = out
+            ra = out['CMB_DESI_PP_RSD']['abrupt']
+            re = out['CMB_DESI_PP_RSD']['erf']
+            sa = out['CMB_DESI_PP_SH0ES_RSD']['abrupt']
+            print(f"  {tag:16s}: abrupt dlnZ={ra['dlogZ']:+.3f} dchi2={ra['dchi2']:+.2f} dBIC={ra['dBIC']:+.2f} | "
+                  f"erf dlnZ={re['dlogZ']:+.3f} | SH0ES abrupt={sa['dlogZ']:+.3f} dBIC={sa['dBIC']:+.2f}", flush=True)
+        print(f"  [CMB audit done in {time.time() - t_aud:.1f}s]", flush=True)
+
+        # ==========================================================================
+        # 3. Prior-Volume Sensitivity (CMB_DESI_PP_RSD, Converged Direct Quadrature)
+        # ==========================================================================
+        print("\n=== 3. Prior-Volume Sensitivity (CMB_DESI_PP_RSD, Converged Direct Quadrature) ===", flush=True)
+        t_pr = time.time()
+        refZ = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['logZ']
+        refC = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['chi2_min']
+        refErr = results['datasets']['CMB_DESI_PP_RSD']['lcdm']['logZ_err']
+
+        prior_keys_order = []
+        prior_tasks = []
+        for z_max in [4.0, 6.0, 12.0]:
+            key = f'abrupt_zmax{int(z_max)}'
+            prior_keys_order.append((key, 'abrupt'))
+            if z_max == 6.0:
+                e = dict(results['datasets']['CMB_DESI_PP_RSD']['abrupt'])
+                e['z_max'] = z_max; e['width_mode'] = 'none'
+                results['prior_sensitivity'][key] = e
+            else:
+                prior_tasks.append((key, 'abrupt', z_max, 'none', refZ, refC, refErr))
+
+        for m in ['erf', 'tanh']:
+            for z_max in [4.0, 6.0, 12.0]:
+                for wm in ['log', 'flat']:
+                    key = f'{m}_zmax{int(z_max)}_{wm}'
+                    prior_keys_order.append((key, m))
+                    if z_max == 6.0 and wm == 'log':
+                        e = dict(results['datasets']['CMB_DESI_PP_RSD'][m])
+                        e['z_max'] = z_max; e['width_mode'] = wm
+                        results['prior_sensitivity'][key] = e
+                    else:
+                        prior_tasks.append((key, m, z_max, wm, refZ, refC, refErr))
+
+        pr_res = list(pool.map(_run_prior_task, prior_tasks)) if pool is not None else [_run_prior_task(t) for t in prior_tasks]
+        for key, res, msn in pr_res:
+            min_chi2_sn_global = min(min_chi2_sn_global, msn)
+            results['prior_sensitivity'][key] = res
+
+        for key, m in prior_keys_order:
+            ps = results['prior_sensitivity'][key]
+            qz = ps['quantiles'][3]
+            w_str = f" w={ps['quantiles'][4][1]:.2f}[{ps['quantiles'][4][0]:.2f},{ps['quantiles'][4][2]:.2f}]" if m != 'abrupt' else ""
+            print(f"  {key:18s}: dlnZ={ps['dlogZ']:+6.3f}±{ps['dlogZ_err']:.4f} z_dag={qz[1]:.2f}[{qz[0]:.2f},{qz[2]:.2f}]{w_str}", flush=True)
+        print(f"  [Prior sensitivity done in {time.time() - t_pr:.1f}s]", flush=True)
+
+        # ==========================================================================
+        # 4. Regularized DE Perturbations (f_d-ON vs f_d-OFF)
+        # ==========================================================================
+        print("\n=== 4. f_d-ON vs f_d-OFF Sensitivity (ECDM erf & tanh, k=0.001..0.1 h/Mpc) ===", flush=True)
+        wb_f, wc_f, h_f = 0.02237, 0.1200, 0.688
+        c2_lcdm_rsd, _, _ = ss_lk.chi2_rsd(wb_f, wc_f, h_f, model='lcdm', fast=False)
+        for model_fd in ['erf', 'tanh']:
+            for zd in ([1.8, 2.5, 2.93, 4.0] if model_fd == 'erf' else [2.93]):
+                for eta in ([1.0, 3.0, 6.5, 15.0, 31.6] if model_fd == 'erf' else [6.5, 31.6]):
+                    g_off = solve_growth_ss(wb_f, wc_f, h_f, model=model_fd, z_dag=zd, width=eta, use_fd=False)
+                    sb_off = compute_s8_fs8(g_off, wb_f, wc_f, h_f, D0_ref=D0_REF)
+                    c_off = float(ss_lk.lk_u.chi2_fs8(sb_off['fs8_z'][1:]))
+                    row = {'model': model_fd, 'z_dag': zd, 'eta': eta, 'chi2_rsd_off': c_off,
+                           'S8_off': sb_off['S8'], 'sig8_off': sb_off['sigma8'], 'modes': {}}
+                    for kk in [0.001, 0.003, 0.01, 0.1]:
+                        g_on = solve_growth_ss(wb_f, wc_f, h_f, model=model_fd, z_dag=zd, width=eta, use_fd=True, k_hmpc=kk)
+                        sb_on = compute_s8_fs8(g_on, wb_f, wc_f, h_f, D0_ref=D0_REF)
+                        c_on = float(ss_lk.lk_u.chi2_fs8(sb_on['fs8_z'][1:]))
+                        row['modes'][str(kk)] = {'S8_on': sb_on['S8'], 'dS8': sb_on['S8'] - sb_off['S8'],
+                                                 'chi2_rsd_on': c_on, 'max_drho_ratio': g_on['drho_d_ratio_max']}
+                    results['fd_comparison'].append(row)
+                    if eta in (1.0, 6.5, 31.6):
+                        mstr = " ".join(f"k={kk}:{v['dS8']:+.4f}(r={v['max_drho_ratio']:.1e})" for kk, v in row['modes'].items())
+                        print(f"  {model_fd:4s} z_dag={zd:.2f} eta={eta:4.1f} OFF={sb_off['S8']:.4f} | {mstr}", flush=True)
+
+        # ==========================================================================
+        # 5. 2D Frequentist Profile Likelihood (ECDM erf, 9x8 grid -> profile_2d.npz)
+        # ==========================================================================
+        print("\n=== 5. 2D Profile chi2(z_dag, eta) & Conditional RSD-Only Check (ECDM erf) ===", flush=True)
+        zd_grid = np.array([1.2, 1.5, 1.8, 2.1, 2.5, 2.93, 3.5, 4.5, 6.0])
+        eta_grid = np.array([0.7, 1.2, 2.0, 3.5, 6.5, 12.0, 25.0, 50.0])
+        prof_dist = np.zeros((len(zd_grid), len(eta_grid)))
+        prof_dist_shoes = np.zeros((len(zd_grid), len(eta_grid)))
+        prof_rsd_cond = np.zeros((len(zd_grid), len(eta_grid)))
+        prof_s8 = np.zeros((len(zd_grid), len(eta_grid)))
+
+        _, c2_l0, xl0, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=False, use_rsd=False, n_gh=0)
+        _, c2_ls, xls, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=True, use_rsd=False, n_gh=0)
+        print(f"  LCDM ref: dist={c2_l0:.2f} (H0={xl0[2]*100:.2f}), dist+SH0ES={c2_ls:.2f} (H0={xls[2]*100:.2f}), RSD={c2_lcdm_rsd:.2f}", flush=True)
+        for i, zd in enumerate(zd_grid):
+            xp0 = xl0.copy(); xps = xls.copy()
+            for j, eta in enumerate(eta_grid):
+                _, f0, xp0, _, _ = cond_evidence_cmb(ss_lk, 'erf', float(zd), float(eta), use_shoes=False, use_rsd=False, n_gh=0, x0=xp0)
+                _, fs, xps, _, _ = cond_evidence_cmb(ss_lk, 'erf', float(zd), float(eta), use_shoes=True, use_rsd=False, n_gh=0, x0=xps)
+                cr, _, s8v = ss_lk.chi2_rsd(xp0[0], xp0[1], xp0[2], model='erf', z_dag=float(zd), width=float(eta), fast=True)
+                prof_dist[i, j] = f0 - c2_l0
+                prof_dist_shoes[i, j] = fs - c2_ls
+                prof_rsd_cond[i, j] = cr - c2_lcdm_rsd
+                prof_s8[i, j] = s8v
+        i0, j0 = np.unravel_index(np.argmin(prof_dist), prof_dist.shape)
+        is0, js0 = np.unravel_index(np.argmin(prof_dist_shoes), prof_dist_shoes.shape)
+        ir0, jr0 = np.unravel_index(np.argmin(prof_rsd_cond), prof_rsd_cond.shape)
+        print(f"  Best dist (no SH0ES) : dchi2={prof_dist[i0, j0]:+.2f} at z_dag={zd_grid[i0]}, eta={eta_grid[j0]}, S8={prof_s8[i0, j0]:.3f}", flush=True)
+        print(f"  Best dist (+SH0ES)   : dchi2={prof_dist_shoes[is0, js0]:+.2f} at z_dag={zd_grid[is0]}, eta={eta_grid[js0]}", flush=True)
+        print(f"  Best RSD (cond.)     : dchi2={prof_rsd_cond[ir0, jr0]:+.2f} at z_dag={zd_grid[ir0]}, eta={eta_grid[jr0]}, S8={prof_s8[ir0, jr0]:.3f}", flush=True)
+        results['profile_2d'] = {
+            'zd_grid': zd_grid.tolist(), 'eta_grid': eta_grid.tolist(),
+            'c2_lcdm_dist': float(c2_l0), 'c2_lcdm_dist_shoes': float(c2_ls), 'c2_lcdm_rsd': float(c2_lcdm_rsd),
+            'best_dist': {'dchi2': float(prof_dist[i0, j0]), 'z_dag': float(zd_grid[i0]), 'eta': float(eta_grid[j0]), 'S8': float(prof_s8[i0, j0])},
+            'best_dist_shoes': {'dchi2': float(prof_dist_shoes[is0, js0]), 'z_dag': float(zd_grid[is0]), 'eta': float(eta_grid[js0])},
+            'best_rsd_cond': {'dchi2': float(prof_rsd_cond[ir0, jr0]), 'z_dag': float(zd_grid[ir0]), 'eta': float(eta_grid[jr0]), 'S8': float(prof_s8[ir0, jr0])},
+        }
+        np.savez_compressed(os.path.join(OUT_DIR, 'profile_2d.npz'),
+                            zd_grid=zd_grid, eta_grid=eta_grid,
+                            prof_dist=prof_dist, prof_dist_shoes=prof_dist_shoes,
+                            prof_rsd_cond=prof_rsd_cond, prof_s8=prof_s8)
+
+        # ==========================================================================
+        # 6. Convergence & Independent Verification Suite
+        # ==========================================================================
+        print("\n=== 6. Convergence & Independent Verification Suite ===", flush=True)
+        t_conv = time.time()
+        conv_ev_quad = {}
+        gh_chk = {}
+        for ngh in [0, 3, 5, 7]:
+            lz_l, _, _, _, _ = cond_evidence_cmb(ss_lk, 'lcdm', 2.5, 5.0, use_shoes=False, use_rsd=True, n_gh=ngh)
+            lz_a, _, _, _, _ = cond_evidence_cmb(ss_lk, 'abrupt', 2.6, 5.0, use_shoes=False, use_rsd=True, n_gh=ngh)
+            lz_e, _, _, _, _ = cond_evidence_cmb(ss_lk, 'erf', 2.93, 6.5, use_shoes=False, use_rsd=True, n_gh=ngh)
+            gh_chk[f'n_gh_{ngh}'] = {'lcdm': lz_l, 'abrupt_z2.6': lz_a, 'erf_z2.93_w6.5': lz_e}
+        conv_ev_quad['gh_order'] = gh_chk
+        print(f"  GH order (lcdm): Lap={gh_chk['n_gh_0']['lcdm']:.6f}, GH3={gh_chk['n_gh_3']['lcdm']:.6f}, "
+              f"GH5={gh_chk['n_gh_5']['lcdm']:.6f}, GH7={gh_chk['n_gh_7']['lcdm']:.6f}", flush=True)
+
+        qa_u = compute_evidence_cmb_quad(ss_lk, 'abrupt', use_shoes=False, use_rsd=True, level='ultra', n_gh=5, f_ref_lcdm=refC)
+        qe_u = compute_evidence_cmb_quad(ss_lk, 'erf', use_shoes=False, use_rsd=True, level='ultra', n_gh=3, f_ref_lcdm=refC)
+        qnl_u = compute_evidence_nocmb_quad(ss_lk, 'lcdm', use_rsd=True, free_sigma8=True, level='ultra')
+        qne_u = compute_evidence_nocmb_quad(ss_lk, 'erf', use_rsd=True, free_sigma8=True, level='ultra')
+        conv_ev_quad['grid_refinement'] = {
+            'CMB_DESI_PP_RSD_abrupt': {
+                'coarse': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['logZ_coarse'],
+                'fine': results['datasets']['CMB_DESI_PP_RSD']['abrupt']['logZ'],
+                'ultra': qa_u['logZ'],
+            },
+            'CMB_DESI_PP_RSD_erf': {
+                'coarse': results['datasets']['CMB_DESI_PP_RSD']['erf']['logZ_coarse'],
+                'fine': results['datasets']['CMB_DESI_PP_RSD']['erf']['logZ'],
+                'ultra': qe_u['logZ'],
+            },
+            'DESI_PP_RSD_lcdm': {
+                'coarse': results['datasets']['DESI_PP_RSD']['lcdm']['logZ_coarse'],
+                'fine': results['datasets']['DESI_PP_RSD']['lcdm']['logZ'],
+                'ultra': qnl_u['logZ'],
+            },
+            'DESI_PP_RSD_erf': {
+                'coarse': results['datasets']['DESI_PP_RSD']['erf']['logZ_coarse'],
+                'fine': results['datasets']['DESI_PP_RSD']['erf']['logZ'],
+                'ultra': qne_u['logZ'],
+            },
+        }
+        for k_g, v_g in conv_ev_quad['grid_refinement'].items():
+            print(f"  Grid refine {k_g:24s}: coarse={v_g['coarse']:.5f}, fine={v_g['fine']:.5f}, ultra={v_g['ultra']:.5f} "
+                  f"(|fine-ultra|={abs(v_g['fine']-v_g['ultra']):.5f})", flush=True)
+        results['convergence']['quadrature_evidence'] = conv_ev_quad
+
+        # 6b. Independent Full-Dimensional Monte Carlo Importance Sampling (parallelized across 2 workers)
+        print("  Running independent full-dimensional Student-t Monte Carlo Importance Sampling...", flush=True)
+        is_tasks = []
+        for ds_is in ['DESI_PP_RSD', 'CMB_DESI_PP_RSD', 'CMB_DESI_PP_SH0ES_RSD']:
+            for idx_m, m in enumerate(models):
+                seed = (9100 + idx_m) if ds_is == 'DESI_PP_RSD' else (9200 + 10 * ('SH0ES' in ds_is) + idx_m)
+                is_tasks.append((ds_is, m, saved_quad[(ds_is, m)], 4000, seed))
+        is_raw = list(pool.map(_run_is_task, is_tasks)) if pool is not None else [_run_is_task(t) for t in is_tasks]
+        is_map = {(ds_is, m): isr for ds_is, m, isr in is_raw}
+        is_verif = {}
+        for ds_is in ['DESI_PP_RSD', 'CMB_DESI_PP_RSD', 'CMB_DESI_PP_SH0ES_RSD']:
+            is_verif[ds_is] = {}
+            ref_is = is_map[(ds_is, 'lcdm')]['logZ_is']
+            ref_se = is_map[(ds_is, 'lcdm')]['se_is']
+            for m in models:
+                isr = is_map[(ds_is, m)]
+                isr['dlogZ_is'] = float(isr['logZ_is'] - ref_is)
+                isr['dlogZ_is_se'] = float(math.hypot(isr['se_is'], ref_se)) if m != 'lcdm' else float(isr['se_is'])
+                isr['dlogZ_quad'] = results['datasets'][ds_is][m]['dlogZ']
+                is_verif[ds_is][m] = isr
+                print(f"    IS {ds_is:22s} {m:6s}: lnZ_IS={isr['logZ_is']:.4f}±{isr['se_is']:.4f} (ESS={isr['ess']:5.0f}) "
+                      f"vs quad={saved_quad[(ds_is, m)]['logZ']:.4f} (diff={isr['diff_vs_quad']:+.4f}) | "
+                      f"dlnZ_IS={isr['dlogZ_is']:+.3f}±{isr['dlogZ_is_se']:.3f} vs quad={isr['dlogZ_quad']:+.3f}", flush=True)
+        results['convergence']['importance_sampling'] = is_verif
+
+        # 6c. Fast RK4 vs DOP853, distance quadrature, and ODE rtol checks
+        conv_rk4 = []
+        for m_t, zd_t, w_t in [('lcdm', 2.5, 5.0), ('abrupt', 2.0, 5.0), ('erf', 2.93, 6.5), ('tanh', 2.5, 40.0), ('sscdm', 2.5, 30.0)]:
+            gr_d = solve_growth_ss(0.02237, 0.1200, 0.688, model=m_t, z_dag=zd_t, width=w_t, use_fd=False)
+            gr_f = fast_growth_ss(0.02237, 0.1200, 0.688, model=m_t, z_dag=zd_t, width=w_t)
+            conv_rk4.append({'model': m_t, 'z_dag': zd_t, 'width': w_t,
+                             'rel_err_D0': float(abs(gr_f['D0'] - gr_d['D0']) / gr_d['D0']),
+                             'max_err_f': float(np.max(np.abs(gr_f['f_z'] - gr_d['f_z'])))})
+        results['convergence']['fast_rk4_vs_dop853'] = conv_rk4
+
+        conv_quad = []
+        for nz_fac in [1, 2, 4]:
+            zg = np.unique(np.concatenate([
+                np.linspace(0.0, 0.1, 25 * nz_fac),
+                np.linspace(0.1, 0.5, 25 * nz_fac),
+                np.linspace(0.5, lk_u.z_low_max, 40 * nz_fac),
+            ]))
+            s2 = SignSwitchLikelihood(lk_u, lk_mb, z_grid_low=zg, calibrate_rs=True, cmb_mode='Plc4D_P18')
+            cc, cb, cs = s2.chi2_bg_and_cmb(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_cmb=True)
+            conv_quad.append({'n_z_low': len(zg), 'chi2_tot': cc + cb + cs, 'chi2_sn': cs, 'chi2_bao': cb})
+        results['convergence']['quadrature'] = conv_quad
+
+        conv_ode = []
+        for rtol in [1e-5, 1e-7, 1e-9]:
+            g_off = solve_growth_ss(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_fd=False, rtol=rtol, atol=rtol * 1e-2)
+            g_on = solve_growth_ss(0.02237, 0.120, 0.688, model='erf', z_dag=2.5, width=6.5, use_fd=True, k_hmpc=0.1, rtol=rtol, atol=rtol * 1e-2)
+            conv_ode.append({'rtol': rtol, 'D0_off': g_off['D0'], 'D0_on': g_on['D0']})
+        results['convergence']['ode'] = conv_ode
+
+        # 6d. Converged Slice-Sampling Nested Sampler cross-check (parallelized across 2 workers)
+        if '--skip-slice-ns' not in sys.argv:
+            print("  Running converged slice-sampling nested sampler cross-check (CMB_DESI_PP_RSD: lcdm & abrupt)...", flush=True)
+            ns_tasks = [
+                ('lcdm', 777, results['datasets']['CMB_DESI_PP_RSD']['lcdm']['logZ']),
+                ('abrupt', 778, results['datasets']['CMB_DESI_PP_RSD']['abrupt']['logZ']),
+            ]
+            ns_raw = list(pool.map(_run_ns_task, ns_tasks)) if pool is not None else [_run_ns_task(t) for t in ns_tasks]
+            ns_chk = {}
+            for m_ns, out_ns, msn in ns_raw:
+                min_chi2_sn_global = min(min_chi2_sn_global, msn)
+                ns_chk[m_ns] = out_ns
+                print(f"    rslice NS ({m_ns:6s}): lnZ={out_ns['logZ']:.4f}±{out_ns['logZ_err']:.4f} "
+                      f"vs quad={results['datasets']['CMB_DESI_PP_RSD'][m_ns]['logZ']:.4f} "
+                      f"(diff={out_ns['diff_vs_quad']:+.4f})", flush=True)
+            ns_chk['dlogZ_abrupt'] = float(ns_chk['abrupt']['logZ'] - ns_chk['lcdm']['logZ'])
+            ns_chk['dlogZ_abrupt_err'] = float(math.hypot(ns_chk['abrupt']['logZ_err'], ns_chk['lcdm']['logZ_err']))
+            results['convergence']['slice_nested_sampling'] = ns_chk
+        print(f"  [Convergence suite done in {time.time() - t_conv:.1f}s]", flush=True)
+    finally:
+        if pool is not None:
+            pool.shutdown(wait=True)
+
+    min_chi2_sn_global = min(min_chi2_sn_global, float(ss_lk.min_chi2_sn))
     dt = time.time() - t0
     results['runtime_sec'] = dt
-    results['min_chi2_sn_seen'] = float(ss_lk.min_chi2_sn)
-    assert ss_lk.min_chi2_sn > 1300.0, f"chi2_sn dropped below floor: {ss_lk.min_chi2_sn}"
+    results['min_chi2_sn_seen'] = float(min_chi2_sn_global)
+    assert min_chi2_sn_global > 1300.0, f"chi2_sn dropped below floor: {min_chi2_sn_global}"
     with open(os.path.join(OUT_DIR, 'results_pc013439.json'), 'w') as f:
         json.dump(results, f, indent=2)
-    print(f"\nDONE in {dt:.1f}s (min_chi2_sn_seen={ss_lk.min_chi2_sn:.2f} > 1300 floor). Saved results_pc013439.json and profile_2d.npz.", flush=True)
+    print(f"\nDONE in {dt:.1f}s (min_chi2_sn_seen={min_chi2_sn_global:.2f} > 1300 floor). Saved results_pc013439.json and profile_2d.npz.", flush=True)
 
 
 if __name__ == '__main__':
