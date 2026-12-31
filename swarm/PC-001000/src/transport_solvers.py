@@ -497,250 +497,240 @@ def solve_two_zone_1d(
 # 2. Full coupled nonlinear self-generated wave + advected turbulence 1D solver
 #    Evoli, Blasi, Morlino & Aloisio (2018, PRL 121, 021102, arXiv:1806.04153)
 # ---------------------------------------------------------------------------
+def _build_1d_z_grid(H_box_kpc=70.0, Nz_inner=72, z_inner_kpc=25.0):
+    """Stretched inner z-grid on [0, min(H_box, z_inner)] plus log-spaced outer extension.
+    Keeps inner disk/halo nodes invariant when H_box_kpc is increased."""
+    s_u = np.linspace(0.0, 1.0, Nz_inner)
+    z_cap = min(float(H_box_kpc), float(z_inner_kpc))
+    z_in = z_cap * (0.04 * s_u + 0.96 * s_u**2.4)
+    if H_box_kpc <= z_inner_kpc + 1e-9:
+        return z_in
+    dz_last = z_in[-1] - z_in[-2]
+    n_ext = max(int(math.ceil(math.log(H_box_kpc / z_inner_kpc) / math.log(1.0 + dz_last / z_inner_kpc))), 4)
+    z_ext = np.geomspace(z_inner_kpc, H_box_kpc, n_ext + 1)[1:]
+    return np.concatenate([z_in, z_ext])
+
+
+def _flux_tube_geom(z_kpc, R_d_kpc=10.0):
+    """Flux-tube cross-sectional area A(z) = 1 + (z/R_d)^2 (or planar A=1 if R_d_kpc is None)
+    and exact finite-volume cell volumes vol_kpc[i] = int_{z_{i-1/2}}^{z_{i+1/2}} A(z) dz."""
+    Nz = len(z_kpc)
+    z_face = 0.5 * (z_kpc[:-1] + z_kpc[1:])
+    z_lo = np.empty(Nz - 1)
+    z_lo[0] = 0.0
+    z_lo[1:] = z_face[:-1]
+    z_hi = z_face
+    if R_d_kpc is None:
+        A_node = np.ones(Nz)
+        A_face = np.ones(Nz - 1)
+        vol_kpc = z_hi - z_lo
+    else:
+        inv_Rd2 = 1.0 / (float(R_d_kpc) ** 2)
+        A_node = 1.0 + (z_kpc ** 2) * inv_Rd2
+        A_face = 1.0 + (z_face ** 2) * inv_Rd2
+        vol_kpc = (z_hi - z_lo) + (z_hi ** 3 - z_lo ** 3) * (inv_Rd2 / 3.0)
+    return A_node, A_face, vol_kpc
+
+
 def solve_selfgen_profile(
-    B0_uG=1.0,           # regular halo magnetic field [uG] (Evoli+2018 uses ~1 uG in halo)
+    B0_uG=1.0,           # regular halo magnetic field [uG]
     n0_cm3=0.02,         # warm ionized halo base density [cm^-3]
-    z_gas_kpc=1.5,       # halo gas exponential scale height [kpc] (v_A(z) = v_A0 * exp(z/(2*z_gas)) capped)
-    vA_max_kms=150.0,    # cap on Alfven speed [km/s] (keeps v_A physical in distant halo)
-    l0_pc=50.0,          # turbulence injection scale [pc] (k0 = 1/l0)
+    z_gas_kpc=1.5,       # halo gas exponential scale height [kpc]
+    vA_max_kms=150.0,    # cap on Alfven speed [km/s]
+    l0_pc=10.0,          # turbulence injection scale [pc] (k0 = 1/l0; Evoli+2018 uses 10 pc)
     xi_W=1.0e-4,         # fraction of SNR power converted to large-scale waves
     eps_CR=0.05,         # fraction of SNR power converted to CR protons
     alpha_inj=4.2,       # proton injection f(p) ~ p^(-alpha_inj) (p^2 f ~ p^-2.2)
     ck=0.052,            # Kolmogorov cascade constant (Miller & Roberts 1995 / Evoli+2018)
-    H_box_kpc=25.0,      # numerical outer box boundary [kpc]
-    Nz=72,               # spatial grid points on stretched grid [0, H_box]
-    Nk=72,               # wavenumber grid points (log-spaced)
-    max_iter=80,
-    tol=1e-5,
+    H_box_kpc=70.0,      # numerical outer box boundary [kpc]
+    Nz=72,               # inner spatial grid points on [0, min(H_box, 25 kpc)]
+    Nk=96,               # wavenumber grid points (log-spaced)
+    max_iter=120,
+    tol=1e-6,
     under_relax=0.45,
+    R_d_kpc=10.0,        # 1D flux-tube expansion radius [kpc] (Evoli+2018 disk radius; None = strictly planar)
+    z_inner_kpc=25.0,    # fixed inner grid span [kpc] invariant under H_box increases
+    D_max_H_kpc=20.0,    # fixed physical free-streaming ceiling D_max = (1/3) c D_max_H_kpc (Evoli+2018)
 ):
     """
-    Solve the coupled steady-state Evoli+2018 Eqs. (1)-(2) numerically in CGS units:
-      CR eq (1):  -d/dz[D_zz df/dz] + v_A df/dz - (dv_A/dz)(p/3) df/dp = Q_CR(z,p)
-      Wave eq (2): d/dk[D_kk dW/dk] + d/dz[v_A W] = Gamma_CR(k,z) W + Q_W(k,z)/U_B0
-    where:
-      D_zz = (beta c r_L) / (3 k_res W(k_res)),  k_res = 1 / r_L(p)
-      D_kk = ck * |v_A| * k^(7/2) * W^(1/2)
-      Gamma_CR * W = (16 pi^2 v_A) / (3 k B0^2) * [p^4 v |df/dz|]_{p_res}
-    Note: solve wave equation using implicit operator-split / marching in z away from
-    the disk (exact upwind in +z, implicit tridiagonal in k!), which converges rapidly
-    and preserves strict positivity W(k,z) > 0!
-    Returns dict with z_grid [kpc], R_grid [GV], D_zz [kpc^2/Myr], v_A [kpc/Myr], W,
-    and emergent halo metrics (z_c(R), alpha(R)).
+    Solve the coupled steady-state Evoli+2018 Eqs. (1)-(2) numerically in CGS units using:
+      - Conservative finite-volume discretization in z with 1D flux-tube area expansion
+        A(z) = 1 + (z/R_d)^2 (R_d = 10 kpc = Evoli+2018 disk radius; planar limit when R_d=None)
+      - Variable-step 2nd-order BDF2 in ln(p) for proton adiabatic cooling
+      - Nk-independent Gaussian wave injection kernel centered at exact ln(k0) (width 0.25)
+      - Wave PDE marched with positivity floor 1e-18 (no H_box-dependent floor injection);
+        fixed ceiling D_max = (1/3) c (20 kpc) applied solely when evaluating D_zz.
+    Returns dict with z_kpc, R_GV, D_kpc2_Myr, D_cms2, vA_kpc_Myr, vA_kms, F_wave,
+    z_c_kpc, alpha_eff, alpha_outer, R_d_kpc, n_iter, final_rel_chg, H_box_kpc.
     """
-    # Constants in CGS
+    from scipy.linalg import solve_banded
+
     e_esu = 4.8032047e-10
     GeV_erg = 1.602176634e-3
     pc_cm = KPC_CM / 1000.0
     B0 = B0_uG * 1.0e-6
     U_B0 = B0 * B0 / (8.0 * math.pi)
-    mu_ion = 1.0  # ionized H halo
+    h_d_kpc = 0.10
+    sigma_d_cm = h_d_kpc * KPC_CM
 
-    # Stretched z-grid concentrating resolution in disk (sigma = 0.1 kpc) and inner halo
-    s_u = np.linspace(0.0, 1.0, Nz)
-    z_kpc = H_box_kpc * (0.04 * s_u + 0.96 * s_u**2.4)
+    # Inner-invariant stretched z-grid + conservative flux-tube cell geometry
+    z_kpc = _build_1d_z_grid(H_box_kpc=H_box_kpc, Nz_inner=Nz, z_inner_kpc=z_inner_kpc)
+    Nz_tot = len(z_kpc)
     z_cm = z_kpc * KPC_CM
-    sigma_d_cm = 0.1 * KPC_CM
+    dz_cm = np.diff(z_cm)
+    A_node, A_face, vol_kpc = _flux_tube_geom(z_kpc, R_d_kpc=R_d_kpc)
+    vol_cm = vol_kpc * KPC_CM
 
-    # Alfven speed profile v_A(z) = B0 / sqrt(4 pi m_p n(z)), capped smoothly at vA_max
+    # Alfven speed profile: positive magnitude for wave propagation, odd smooth profile for CR transport
     n_z = n0_cm3 * np.exp(-z_kpc / z_gas_kpc)
-    vA_raw = B0 / np.sqrt(4.0 * math.pi * M_P_G * mu_ion * np.maximum(n_z, 1e-8))
+    vA_raw = B0 / np.sqrt(4.0 * math.pi * M_P_G * np.maximum(n_z, 1e-8))
     vA_max = vA_max_kms * 1.0e5
-    vA_cms = vA_raw * vA_max / np.sqrt(vA_raw**2 + vA_max**2)  # smooth cap!
-    dvA_dz = np.gradient(vA_cms, z_cm)
+    vA_mag = vA_raw * vA_max / np.sqrt(vA_raw**2 + vA_max**2)
+    vA_cms = vA_mag * np.tanh(z_kpc / h_d_kpc)
+    vA_face_cm = 0.5 * (vA_cms[:-1] + vA_cms[1:])
+    AvA_face_cm = A_face * vA_face_cm
+    div_vA_cm = np.empty(Nz_tot - 1)
+    div_vA_cm[0] = AvA_face_cm[0] / vol_cm[0]
+    div_vA_cm[1:] = (AvA_face_cm[1:] - AvA_face_cm[:-1]) / vol_cm[1:]
 
     # Wavenumber grid k [cm^-1]: covers resonant R from 0.2 GV to 5e4 GV
-    # r_L = p c / (e B0) = R_GV * (1e9 * GeV_erg / 1e9) / (e B0) -> 3.336e12 * (R_GV / B0_uG) cm
     R_min_GV, R_max_GV = 0.2, 5.0e4
     rL_min = (R_min_GV * GeV_erg) / (e_esu * B0)
     rL_max = (R_max_GV * GeV_erg) / (e_esu * B0)
     k0 = 1.0 / (l0_pc * pc_cm)
-    k_min = min(k0 * 0.5, 1.0 / rL_max)
+    k_min = min(k0 * 0.25, 1.0 / rL_max)
     k_max = 1.0 / rL_min
     logk = np.linspace(math.log(k_min), math.log(k_max), Nk)
     k_grid = np.exp(logk)
     dlogk = logk[1] - logk[0]
-    # Corresponding resonant rigidity R_res(k) [GV] and proton momentum p [erg s/cm]
+
     R_res_GV = (e_esu * B0 / k_grid) / GeV_erg
-    p_res = (e_esu * B0 / (k_grid * C_CMS))  # p = e B0 / (k c) [g cm/s]
+    p_res = e_esu * B0 / (k_grid * C_CMS)
     beta_res = R_res_GV / np.sqrt(R_res_GV**2 + M_P_GEV**2)
     v_res = beta_res * C_CMS
     rL_res = 1.0 / k_grid
 
-    # SNR energy injection per unit disk area: R_SN = 1/(30 yr) / (pi * Rd^2), Rd = 10 kpc, E_SN = 1e51 erg
+    # SNR surface power: R_SN = 1/(30 yr) / (pi * (10 kpc)^2), E_SN = 1e51 erg
     R_SN = 1.0 / (30.0 * 3.15576e7)
     A_disk = math.pi * (10.0 * KPC_CM) ** 2
-    Q0_surf = (R_SN * 1.0e51) / A_disk  # erg / (cm^2 s)
-    # Distribute half in +z, half in -z (symmetry at z=0 -> 2*int_0^inf = Q0_surf)
-    prof_z = np.exp(-0.5 * (z_cm / sigma_d_cm) ** 2) / (math.sqrt(2.0 * math.pi) * sigma_d_cm)
+    Q0_surf = (R_SN * 1.0e51) / A_disk
+    raw_prof = np.exp(-0.5 * (z_cm / sigma_d_cm) ** 2)
+    prof_z = raw_prof / (2.0 * float(np.sum(vol_cm * raw_prof[:-1])))  # exact FV normalization
 
-    # Wave injection source Q_W(z, k) / U_B0 normalized so int Q_W dk dz = xi_W * Q0_surf (both sides)
-    # In logk: int (Q_W * k) dlogk = xi_W * Q0_surf * prof_z
-    ik0 = int(np.argmin(np.abs(k_grid - k0)))
-    g_k = np.exp(-0.5 * ((logk - logk[ik0]) / (1.5 * dlogk)) ** 2)
-    g_k /= np.sum(g_k * dlogk)  # integral over dlogk = 1
-    # S_W[iz, ik] = k * Q_W / U_B0 in units [s^-1]
+    # Nk-independent Gaussian wave injection kernel centered at exact ln(k0)
+    sig_lk = 0.25
+    g_k = np.exp(-0.5 * ((logk - math.log(k0)) / sig_lk) ** 2)
+    g_k /= float(np.sum(g_k * dlogk))
     S_W = (xi_W * Q0_surf / U_B0) * prof_z[:, None] * g_k[None, :]
 
-    # Proton CR injection Q_CR(z, p) normalized so int 4 pi p^2 T(p) Q_CR dp dz = eps_CR * Q0_surf
-    # f_inj(p) = C_inj * p^(-alpha_inj)
+    # Proton CR injection Q_CR(z, p)
     T_res = np.sqrt((p_res * C_CMS) ** 2 + (M_P_GEV * GeV_erg) ** 2) - M_P_GEV * GeV_erg
-    # Integrate over log p (note k ~ 1/p so |dlogp| = dlogk):
     integ_cr = float(np.sum(4.0 * math.pi * (p_res**3) * T_res * (p_res ** (-alpha_inj)) * dlogk))
     C_inj = (eps_CR * Q0_surf) / integ_cr
-    Q_CR_p = C_inj * (p_res ** (-alpha_inj))  # [cm^-3 s^-1 (g cm/s)^-3] * cm (times prof_z)
-    # Actually multiply by prof_z[iz] -> cm^-3 s^-1 (g cm/s)^-3
+    Q_CR_p = C_inj * (p_res ** (-alpha_inj))
 
-    # Background floor F_floor = k*W_b corresponding to D_max = (1/3) c H_box (as in Evoli+2018!)
-    D_max = (1.0 / 3.0) * C_CMS * (H_box_kpc * KPC_CM)
-    W_floor_k = (beta_res * C_CMS * rL_res) / (3.0 * D_max)  # dimensionless F = k*W!
-    # We evolve F(z, k) = k * W(k, z) (dimensionless wave energy per dlogk!)
-    # Check wave PDE in F = k*W and y = log(k):
-    #   d/dz(v_A F) - d/dy[ ck |v_A| k^(3/2) F^(1/2) (dF/dy - F) ]?
-    #   CHECK Evoli Eq. (2): d/dk(D_kk dW/dk) + d/dz(v_A W) = Gamma_CR * W + Q_W/U_B0,
-    #     with D_kk = ck |v_A| k^(7/2) W^(1/2) = ck |v_A| k^3 F^(1/2).
-    #   Multiply by k and note d/dk = (1/k) d/dy, W = F/k, dW/dk = (1/k^2)(dF/dy - F):
-    #     k * d/dk(D_kk dW/dk) = d/dy[ ck |v_A| k F^(1/2) (dF/dy - F) ]  (wait: check scaling!)
-    #   Wait: ck |v_A| k^(7/2) (F/k)^(1/2) * (1/k^2)(dF/dy - F) = ck |v_A| k^(7/2 - 1/2 - 2) F^(1/2) (dF/dy - F)
-    #     = ck |v_A| k F^(1/2) (dF/dy - F)!
-    #   CHECK Kolmogorov steady-state (flux = const): W ~ k^(-5/3) => F = k*W ~ k^(-2/3) => dF/dy = -(2/3)F!
-    #     Plug in: k * F^(1/2) * F ~ k * k^(-1/3) * k^(-2/3) = k^0 = CONST!!
-    #   CHECK sign in Eq. (2): in Evoli Eq. (2) it's written "+d/dk(D_kk dW/dk)" which is a classic sign typo for "-d/dk(D_kk dW/dk)" (diffusion smooths/cascades!).
-    #     Because for F ~ k^(-2/3), dF/dy - F = -(5/3) F < 0, so -d/dy[ ... ] is the positive cascade flux toward large k!
-    #   Exact PDE in F(z, y) = k W(k, z):
-    #     d/dz(v_A F) - d/dy[ ck |v_A| k F^(1/2) (dF/dy - F) ] = Gamma_eff(z, y) + S_W(z, y)
-    #   where Gamma_eff = k * Gamma_CR * W = (16 pi^2 v_A) / (3 B0^2) * [p^4 v |df/dz|]_{p_res}!
-    #   WAIT: check units of Gamma_eff!
-    #     [v_A] = cm/s, [B0^2] = erg/cm^3, [p^4 v df/dz]: p*f is phase-space, p^3*f is cm^-3, so p^4*f is erg*s/cm^4; *v/cm -> erg/(cm^4 s) * s?
-    #     Wait: v*p is erg -> p^4*v*df/dz = [p^3 f] * [p v] / [cm] = (cm^-3)*(erg)/(cm) = erg/cm^4.
-    #     Multiply by v_A / B0^2 -> (cm/s)/(erg/cm^3) * (erg/cm^4) = s^-1!! EXACT!
+    # Fixed physical ceiling D_max (applied ONLY when forming D_zz) & tiny wave floor
+    D_max = (1.0 / 3.0) * C_CMS * (D_max_H_kpc * KPC_CM)
+    F_tiny = 1.0e-18
+    F = np.tile(np.maximum(F_tiny, 1e-5 * (k_grid / k0) ** (-2.0 / 3.0)), (Nz_tot, 1))
+    D_zz = np.minimum((beta_res[None, :] * C_CMS * rL_res[None, :]) / (3.0 * F), D_max)
 
-    # Initial guess for F(z, k): floor + small Kolmogorov spectrum
-    F = np.tile(np.maximum(W_floor_k, 1e-5 * (k_grid / k0) ** (-2.0 / 3.0)), (Nz, 1))
-    D_zz = (beta_res[None, :] * C_CMS * rL_res[None, :]) / (3.0 * F)
-    D_zz = np.minimum(D_zz, D_max)
-
-    # Note: p_res is DECREASING with k (since k ~ 1/p), so reverse index for p-ordered CR sweep!
-    ord_p = np.argsort(p_res)  # ascending p
-    p_asc = p_res[ord_p]
-    logp = np.log(p_asc)
+    ord_p = np.argsort(p_res)
+    logp = np.log(p_res[ord_p])
     inv_ord_p = np.argsort(ord_p)
+    inv_dz_cm = 1.0 / dz_cm
+    inv_vol_cm = 1.0 / vol_cm
+    adv_cr = np.maximum(div_vA_cm, 0.0) / 3.0
+    g_hi_f = alpha_inj + 0.33
 
-    # Helper: solve 1D steady CR advection-diffusion for f_p(z, p) given D_zz(z, k)
-    def solve_cr_f(D_zk):
-        D_zp = D_zk[:, ord_p]
-        f = np.zeros((Nz, Nk))
-        # Backward Euler from high p (Nk-1) to low p (0)
+    k_hat = k_grid / k0
+    kh_f = np.sqrt(k_hat[:-1] * k_hat[1:])
+    k0_kpc = k0 * KPC_CM
+    vol_w = np.empty(Nz_tot)
+    vol_w[:-1] = vol_kpc
+    vol_w[-1] = 0.5 * (z_kpc[-1] - z_kpc[-2]) * A_node[-1]
+    vA_wave = np.maximum(vA_mag, 1.0e5)
+
+    ab_z = np.zeros((3, Nz_tot))
+    ab_k = np.zeros((3, Nk))
+    rhs_full = np.empty(Nz_tot)
+
+    hist = []
+    for it in range(max_iter):
+        # 1. Conservative FV + BDF2 solve for proton phase-space f(z, p)
+        D_zp = D_zz[:, ord_p]
+        f = np.zeros((Nz_tot, Nk))
         for ip in range(Nk - 1, -1, -1):
-            dlogp = (logp[ip + 1] - logp[ip]) if ip < Nk - 1 else 0.0
-            # Build tridiagonal matrix for -d/dz[D df/dz] + v_A df/dz + c_ad f = Q + c_ad*f_{ip+1}
-            # where c_ad = (dv_A/dz) / 3 * (-df/dlogp) -> finite diff (f_ip - f_{ip+1}) / dlogp!
-            # Check sign: -(dv_A/dz)/3 * df/dlogp = +(dv_A/dz)/(3*dlogp)*(f_{ip+1} - f_ip) -> wait:
-            # Since dv_A/dz > 0, adiabatic cooling shifts f downward from p+dp to p:
-            #   in steady eq: -(dv_A/dz)/3 * (f_{ip+1} - f_ip)/dlogp = +(dv_A/dz)/(3*dlogp)*f_ip - (dv_A/dz)/(3*dlogp)*f_{ip+1}
-            #   Positive diagonal term! Stable!
-            sub = np.zeros(Nz - 1)
-            diag = np.zeros(Nz)
-            sup = np.zeros(Nz - 1)
-            rhs = Q_CR_p[ord_p[ip]] * prof_z
-            for iz in range(Nz - 1):
-                if iz == 0:
-                    # Reflecting BC at z=0: flux = 0 -> use half cell [0, dz_0/2]
-                    dz_p = z_cm[1] - z_cm[0]
-                    D_p = 0.5 * (D_zp[0, ip] + D_zp[1, ip])
-                    diag[0] = D_p / (0.5 * dz_p * dz_p)
-                    sup[0] = -D_p / (0.5 * dz_p * dz_p)
-                    # Note: v_A -> 0 at z=0 by symmetry (odd function across disk) -> small advective term
-                    rhs[0] = Q_CR_p[ord_p[ip]] * prof_z[0]
-                else:
-                    dz_m = z_cm[iz] - z_cm[iz - 1]
-                    dz_p = z_cm[iz + 1] - z_cm[iz]
-                    dz_c = 0.5 * (dz_m + dz_p)
-                    D_m = 0.5 * (D_zp[iz - 1, ip] + D_zp[iz, ip])
-                    D_p = 0.5 * (D_zp[iz, ip] + D_zp[iz + 1, ip])
-                    # Diffusion: -(D_p*(f_{i+1}-f_i)/dz_p - D_m*(f_i-f_{i-1})/dz_m)/dz_c
-                    sub[iz - 1] = -D_m / (dz_m * dz_c)
-                    sup[iz] = -D_p / (dz_p * dz_c)
-                    diag[iz] = (D_m / dz_m + D_p / dz_p) / dz_c
-                    # Upwind advection +v_A * (f_i - f_{i-1})/dz_m (since v_A > 0)
-                    diag[iz] += vA_cms[iz] / dz_m
-                    sub[iz - 1] -= vA_cms[iz] / dz_m
-                # Adiabatic cooling term
-                if ip < Nk - 1:
-                    c_ad = max(dvA_dz[iz], 0.0) / (3.0 * dlogp)
-                    diag[iz] += c_ad
-                    rhs[iz] += c_ad * f[iz, ip + 1]
-                else:
-                    # High-p power law f ~ p^(-alpha_inj - 0.33)
-                    c_ad = max(dvA_dz[iz], 0.0) / 3.0 * (alpha_inj + 0.33)
-                    diag[iz] += c_ad
-            # Absorbing BC f(H_box) = 0
-            diag[Nz - 1] = 1.0
-            sub[Nz - 2] = 0.0
-            rhs[Nz - 1] = 0.0
-            # Solve tridiagonal via scipy.linalg.solve_banded
-            from scipy.linalg import solve_banded
-            ab = np.zeros((3, Nz))
-            ab[0, 1:] = sup
-            ab[1, :] = diag
-            ab[2, :-1] = sub
-            f[:, ip] = np.maximum(solve_banded((1, 1), ab, rhs), 0.0)
-        return f[:, inv_ord_p]  # back to k-order
+            D_f = 0.5 * (D_zp[:-1, ip] + D_zp[1:, ip]) * A_face
+            c_p = D_f * inv_dz_cm * inv_vol_cm
+            c_m = np.zeros(Nz_tot - 1)
+            c_m[1:] = D_f[:-1] * inv_dz_cm[:-1] * inv_vol_cm[1:]
+            diag = c_p + c_m + AvA_face_cm * inv_vol_cm
+            sub = np.zeros(Nz_tot - 1)
+            sub[:-1] = -c_m[1:] - AvA_face_cm[:-1] * inv_vol_cm[1:]
+            sup = -c_p
+            rhs = Q_CR_p[ord_p[ip]] * prof_z[:-1]
+            # Conservative -(div vA)/3 * (p df/dp + 3 f) = -(div vA)/3 * (df/dlnp + 3 f)
+            if ip == Nk - 1:
+                diag = diag + adv_cr * (g_hi_f - 3.0)
+            elif ip == Nk - 2:
+                dl = logp[ip + 1] - logp[ip]
+                diag = diag + adv_cr * (1.0 / dl - 3.0)
+                rhs = rhs + (adv_cr / dl) * f[:-1, ip + 1]
+            else:
+                lh1 = logp[ip + 1] - logp[ip]
+                lh2 = logp[ip + 2] - logp[ip + 1]
+                rl = lh1 / lh2
+                la0 = (2.0 * rl + 1.0) / (lh1 * (rl + 1.0))
+                la1 = (rl + 1.0) / lh1
+                la2 = (rl * rl) / (lh1 * (rl + 1.0))
+                diag = diag + adv_cr * (la0 - 3.0)
+                rhs = rhs + adv_cr * (la1 * f[:-1, ip + 1] - la2 * f[:-1, ip + 2])
+            ab_z[0, 1:] = sup
+            ab_z[1, :-1] = diag
+            ab_z[1, -1] = 1.0
+            ab_z[2, :-1] = sub
+            ab_z[2, -2] = 0.0
+            rhs_full[:-1] = rhs
+            rhs_full[-1] = 0.0
+            f[:, ip] = np.maximum(solve_banded((1, 1), ab_z, rhs_full), 0.0)
 
-    # Helper: march wave eq d/dz(v_A F) - d/dln k [ ck v_A k^2 F^(1/2) d(F/k)/dln k ] = Gamma_eff + S_W
-    # Dimensionless form (verified to 3.65e-15 vs exact Kolmogorov cascade!):
-    #   k_hat = k/k0, x = k0*W = F/k_hat, z_hat = z/kpc, k0_kpc = k0 * KPC_CM
-    #   (vA_i * k_hat_j / dz_kpc) x_j + (J_{j+1/2} - J_{j-1/2})/dlogk = (vA_prev * F_cur_j / dz_kpc) + (Gamma_eff + S_W)*KPC_CM
-    #   with J_{j+1/2} = -ck * vA_i * k0_kpc * k_hat_face^2 * F_face^(1/2) * (x_{j+1} - x_j) / dlogk
-    #   and Kolmogorov outflow BC at j=Nk-1: -dx/dy = (5/3) x (eliminates boundary pile-up!).
-    def solve_wave_F(F_prev, df_dz_abs):
-        from scipy.linalg import solve_banded
-        k_hat = k_grid / k0
-        kh_f = np.sqrt(k_hat[:-1] * k_hat[1:])
-        k0_kpc = k0 * KPC_CM
-        Gamma_eff = (16.0 * math.pi**2 * vA_cms[:, None]) / (3.0 * B0**2) * (
+        f_zk = f[:, inv_ord_p]
+        df_dz_abs = np.abs(np.gradient(f_zk, z_cm, axis=0))
+
+        # 2. Conservative flux-tube wave march: (1/A) d(A vA F)/dz + cascade = Gamma_eff + S_W
+        Gamma_eff = (16.0 * math.pi**2 * vA_wave[:, None]) / (3.0 * B0**2) * (
             (p_res[None, :] ** 4) * v_res[None, :] * df_dz_abs
         )
-        F_new = np.zeros_like(F_prev)
-        F_cur = W_floor_k.copy()
-        for iz in range(Nz):
-            dz_kpc = (z_kpc[1] - z_kpc[0]) if iz == 0 else (z_kpc[iz] - z_kpc[iz - 1])
-            vA_i = max(vA_cms[iz], 1.0e5)
-            vA_prev = max(vA_cms[iz - 1], 1.0e5) if iz > 0 else 0.0
-            # Note: divide entire equation by vA_i so diagonal scales are O(k_hat/dz_kpc) and O(ck*k0_kpc*k_hat^2*F^0.5)!
-            F_safe = np.maximum(F_prev[iz], W_floor_k)
+        F_new = np.zeros_like(F)
+        F_cur = np.full(Nk, F_tiny)
+        for iz in range(Nz_tot):
+            Ai = A_node[iz]
+            Ap = A_node[iz - 1] if iz > 0 else 0.0
+            vAi = vA_wave[iz]
+            vAp = vA_wave[iz - 1] if iz > 0 else 0.0
+            dz_eff = vol_w[iz] / Ai
+            F_safe = np.maximum(F[iz], F_tiny)
             F_f = np.sqrt(F_safe[:-1] * F_safe[1:])
             c_face = (ck * k0_kpc / (dlogk * dlogk)) * (kh_f**2) * np.sqrt(F_f)
             c_top = (ck * k0_kpc / dlogk) * (k_hat[-1] ** 2) * math.sqrt(F_safe[-1]) * (5.0 / 3.0)
-            diag = (k_hat / dz_kpc).copy()
-            diag[:-1] += c_face
-            diag[1:] += c_face
-            diag[-1] += c_top
-            sub = -c_face
-            sup = -c_face
-            rhs = (vA_prev / vA_i) * F_cur / dz_kpc + (Gamma_eff[iz] + S_W[iz]) * (KPC_CM / vA_i)
-            # Symmetric Jacobi scaling for exact condition number O(1) across 8+ decades in k!
-            d_sc = np.sqrt(np.maximum(diag, 1e-300))
-            ab = np.zeros((3, Nk))
-            ab[1, :] = 1.0
-            ab[0, 1:] = sup / (d_sc[:-1] * d_sc[1:])
-            ab[2, :-1] = sub / (d_sc[:-1] * d_sc[1:])
-            x_sol = solve_banded((1, 1), ab, rhs / d_sc) / d_sc
-            F_cur = np.maximum(x_sol * k_hat, W_floor_k)
+            diag_k = (k_hat / dz_eff).copy()
+            diag_k[:-1] += c_face
+            diag_k[1:] += c_face
+            diag_k[-1] += c_top
+            rhs_k = ((Ap * vAp) / (Ai * vAi)) * F_cur / dz_eff + (Gamma_eff[iz] + S_W[iz]) * (KPC_CM / vAi)
+            d_sc = np.sqrt(np.maximum(diag_k, 1e-300))
+            ab_k[1, :] = 1.0
+            ab_k[0, 1:] = -c_face / (d_sc[:-1] * d_sc[1:])
+            ab_k[2, :-1] = -c_face / (d_sc[:-1] * d_sc[1:])
+            x_sol = solve_banded((1, 1), ab_k, rhs_k / d_sc) / d_sc
+            F_cur = np.maximum(x_sol * k_hat, F_tiny)
             F_new[iz] = F_cur
-        return F_new
 
-    # Picard fixed-point iteration
-    hist = []
-    for it in range(max_iter):
-        f_zk = solve_cr_f(D_zz)
-        df_dz_abs = np.abs(np.gradient(f_zk, z_cm, axis=0))
-        F_trial = solve_wave_F(F, df_dz_abs)
-        # Under-relax in log-space for stability of strongly nonlinear coupling
-        F_next = np.exp((1.0 - under_relax) * np.log(np.maximum(F, 1e-30)) + under_relax * np.log(np.maximum(F_trial, 1e-30)))
-        F_next = np.maximum(F_next, W_floor_k[None, :])
+        # Log-space under-relaxation
+        F_next = np.exp((1.0 - under_relax) * np.log(np.maximum(F, F_tiny)) + under_relax * np.log(np.maximum(F_new, F_tiny)))
+        F_next = np.maximum(F_next, F_tiny)
         D_next = np.minimum((beta_res[None, :] * C_CMS * rL_res[None, :]) / (3.0 * F_next), D_max)
-        # Relative change in D_zz across scientifically relevant 1-2000 GV
         mask_R = (R_res_GV >= 1.0) & (R_res_GV <= 2000.0)
         rel_chg = float(np.max(np.abs(np.log(D_next[:, mask_R] / D_zz[:, mask_R]))))
         hist.append(rel_chg)
@@ -749,19 +739,17 @@ def solve_selfgen_profile(
         if rel_chg < tol:
             break
 
-    # Convert outputs to (kpc, Myr, GV) and extract emergent z_c(R) and outer slope alpha(R)
     D_kpc2_Myr = D_zz * CMS2_TO_KPC2_MYR
     vA_kpc_Myr = vA_cms * CMS_TO_KPC_MYR
-    # Sort ascending R for easy interpolation
     ord_R = np.argsort(R_res_GV)
     R_asc = R_res_GV[ord_R]
     D_asc = D_kpc2_Myr[:, ord_R]
 
-    # Measure effective z_c(R) from bottleneck z_min where D(z,R) = 2 * D_min(R),
-    # and alpha(R) = d ln D / d ln z on [3, 12] kpc
     z_c = np.zeros(len(R_asc))
     alpha_eff = np.zeros(len(R_asc))
+    alpha_outer = np.zeros(len(R_asc))
     m_fit = (z_kpc >= 3.0) & (z_kpc <= 12.0)
+    m_out = (z_kpc >= 10.0) & (z_kpc <= min(40.0, H_box_kpc * 0.9))
     for j in range(len(R_asc)):
         dj = D_asc[:, j]
         i_min = int(np.argmin(dj[:max(Nz // 2, 10)]))
@@ -773,6 +761,8 @@ def solve_selfgen_profile(
         else:
             z_c[j] = float(H_box_kpc)
         alpha_eff[j] = float(np.polyfit(np.log(z_kpc[m_fit]), np.log(np.maximum(dj[m_fit], 1e-30)), 1)[0])
+        if np.sum(m_out) >= 3:
+            alpha_outer[j] = float(np.polyfit(np.log(z_kpc[m_out]), np.log(np.maximum(dj[m_out], 1e-30)), 1)[0])
 
     return {
         "z_kpc": z_kpc,
@@ -784,6 +774,8 @@ def solve_selfgen_profile(
         "F_wave": F[:, ord_R],
         "z_c_kpc": z_c,
         "alpha_eff": alpha_eff,
+        "alpha_outer": alpha_outer,
+        "R_d_kpc": R_d_kpc,
         "n_iter": len(hist),
         "final_rel_chg": hist[-1],
         "conv_hist": hist,
@@ -797,8 +789,8 @@ def solve_nuclei_on_1d_profile(
     R_prof_GV,
     D_prof_kpc2_Myr,
     vA_prof_kpc_Myr,
-    D_norm_scale=1.0,    # optional overall calibration multiplier on emergent D_zz(z,R)
-    delta_tilt=0.0,      # optional slight rigidity tilt (R/10)^delta_tilt for nuisance test
+    D_norm_scale=1.0,
+    delta_tilt=0.0,
     gamma_inj=2.25,
     Sigma_H_Msun_pc2=11.0,
     f_He=0.10,
@@ -808,20 +800,24 @@ def solve_nuclei_on_1d_profile(
     include_heavy=True,
     include_losses=True,
     include_advection=True,
+    R_d_kpc=None,        # Flux-tube expansion radius [kpc] (pass sg["R_d_kpc"] for Model A; None = planar 1D)
+    h_d_kpc=0.10,        # Gaussian gas/source disk half-thickness [kpc]
 ):
     """
     Propagate all 14 isotopes (with ionization/adiabatic loss, spallation, radioactive
-    decay 10Be->10B) on an arbitrary 1D vertical profile (z_kpc, D(z,R), vA(z)) — used
-    for Model (A) self-generated wave halo!
-    Uses sparse/banded implicit tridiagonal solve in z, backward-Euler from high T -> low T.
+    decay 10Be->10B) on an arbitrary 1D vertical profile (z_kpc, D(z,R), vA(z)).
+    Uses vectorized conservative finite-volume discretization (including flux-tube area
+    A(z) = 1 + (z/R_d)^2 when R_d_kpc is set) and variable-step 2nd-order BDF2 in
+    momentum p (ionization) and ln(p) (adiabatic cooling).
     """
     from scipy.linalg import solve_banded
+
     if xs_kwargs is None:
         xs_kwargs = {}
     if source_abund is None:
         source_abund = DEFAULT_SOURCE_ABUND
     if T_grid is None:
-        T_grid = np.geomspace(0.015, 5000.0, 120)
+        T_grid = np.geomspace(0.015, 5000.0, 240)
     else:
         T_grid = np.asarray(T_grid, dtype=float)
     NT = len(T_grid)
@@ -832,23 +828,30 @@ def solve_nuclei_on_1d_profile(
     m_eff = (1.0 + 4.0 * f_He) * M_P_G
     mu_ISM_gcm2 = N_H_cm2 * m_eff
 
-    # Gas profile: thin Gaussian disk with half-thickness h = 0.1 kpc normalized so 2*int_0^inf n_H dz = N_H
-    h_d = 0.10  # kpc
-    gas_shape = np.exp(-0.5 * (z_kpc / h_d) ** 2)
-    gas_norm = float(np.trapezoid(gas_shape, z_kpc))  # kpc
-    # 2 * int n_H dz = N_H_cm2 -> n_H(z) [cm^-3] = (N_H_cm2 / (2 * gas_norm * KPC_CM)) * gas_shape
-    nH_z_cm3 = (N_H_cm2 / (2.0 * gas_norm * KPC_CM)) * gas_shape
-    # Source shape matches gas disk
-    src_z = gas_shape / (2.0 * gas_norm)  # integral over [-inf, inf] = 1 [kpc^-1]
+    dz_all = np.diff(z_kpc)
+    _, A_face, vol_kpc = _flux_tube_geom(z_kpc, R_d_kpc=R_d_kpc)
+    inv_dz = 1.0 / dz_all
+    inv_vol = 1.0 / vol_kpc
 
-    vA = vA_prof_kpc_Myr if include_advection else np.zeros(Nz)
-    dvA_dz = np.gradient(vA, z_kpc)
+    gas_shape = np.exp(-0.5 * (z_kpc / h_d_kpc) ** 2)
+    gas_norm = float(np.sum(vol_kpc * gas_shape[:-1]))  # exact FV normalization
+    nH_z_cm3 = (N_H_cm2 / (2.0 * gas_norm * KPC_CM)) * gas_shape
+    src_z = gas_shape / (2.0 * gas_norm)
+
+    vA = np.asarray(vA_prof_kpc_Myr, dtype=float) if include_advection else np.zeros(Nz)
+    vA_face = 0.5 * (vA[:-1] + vA[1:])
+    AvA_face = A_face * vA_face
+    div_vA = np.empty(Nz - 1)
+    div_vA[0] = AvA_face[0] / vol_kpc[0]
+    div_vA[1:] = (AvA_face[1:] - AvA_face[:-1]) / vol_kpc[1:]
+    adv_c = (np.maximum(div_vA, 0.0) / 3.0) if (include_advection and include_losses) else np.zeros(Nz - 1)
+
     beta, gamma = beta_gamma_from_T(T_grid)
     v_cms = beta * C_CMS
     v_kpc_myr = v_cms * CMS_TO_KPC_MYR
     pdTdp = _dTdP_times_p(T_grid)
     p_per_n = np.sqrt(T_grid * (T_grid + 2.0 * M_U_GEV))
-    # Volume spallation rate [Myr^-1] per mb: nH(z) * v_cms * MB_CM2 * MYR_S
+    logp = np.log(p_per_n)
     spall_fac_zT = (nH_z_cm3[:, None] * v_cms[None, :]) * (MB_CM2 * MYR_S)
 
     logR_prof = np.log(R_prof_GV)
@@ -857,6 +860,9 @@ def solve_nuclei_on_1d_profile(
     iso_list = ISOTOPES if include_heavy else ISOTOPES[4:]
     I_z_dict = {}
     I0_dict = {}
+    ab = np.zeros((3, Nz))
+    rhs_full = np.empty(Nz)
+    g_hi = gamma_inj + 0.5
 
     for key, _, Z, A, is_prim, tau_d, _ in iso_list:
         R = R_from_T(T_grid, Z, A)
@@ -865,87 +871,76 @@ def solve_nuclei_on_1d_profile(
         tilt = (R / 10.0) ** delta_tilt
         for iz in range(Nz):
             D_zT[iz] = np.exp(np.interp(logR, logR_prof, logD_prof[iz])) * D_norm_scale * tilt
+        D_face = 0.5 * (D_zT[:-1] + D_zT[1:]) * A_face[:, None]
 
         sig_a = xs_table.sigma_inel_mb(key, T_grid, inel_scale=xs_kwargs.get("inel_scale", 1.0))
-        spall_zT = spall_fac_zT * sig_a[None, :]
+        spall_zT = spall_fac_zT[:-1] * sig_a[None, :]
         inv_tau = (1.0 / (gamma * tau_d)) if tau_d is not None else np.zeros(NT)
 
         if include_losses:
-            # Ionization loss distributed with gas density: |dp/dt|(z,T) [GeV/n/c / Myr]
             b_ion_disk = dedx_ion_GeVn_per_gcm2(Z, A, T_grid, f_He=f_He) * (mu_ISM_gcm2 * v_kpc_myr)
             pdot_disk = b_ion_disk / (pdTdp / p_per_n)
-            pdot_zT = src_z[:, None] * pdot_disk[None, :]  # [Myr^-1 * GeV/n/c]
+            pdot_zT = src_z[:-1, None] * pdot_disk[None, :]
         else:
-            pdot_zT = np.zeros((Nz, NT))
+            pdot_zT = np.zeros((Nz - 1, NT))
 
-        # Source + spallation + radioactive decay RHS [z, T]
-        S_zT = np.zeros((Nz, NT))
+        S_zT = np.zeros((Nz - 1, NT))
         if is_prim and key in source_abund:
-            S_zT += src_z[:, None] * (source_abund[key] * (A / Z) * ((R / 10.0) ** (-gamma_inj)))[None, :]
+            S_zT += src_z[:-1, None] * (source_abund[key] * (A / Z) * ((R / 10.0) ** (-gamma_inj)))[None, :]
         for pkey, _, _, _, _, _, _ in iso_list:
             if pkey not in I_z_dict:
                 continue
             sig_pd = xs_table.sigma_frag_mb(pkey, key, T_grid, **xs_kwargs)
             if np.any(sig_pd > 0):
-                S_zT += spall_fac_zT * sig_pd[None, :] * I_z_dict[pkey]
+                S_zT += spall_fac_zT[:-1] * sig_pd[None, :] * I_z_dict[pkey][:-1]
         for pkey, _, _, _, _, p_tau, p_dau in iso_list:
             if p_dau == key and pkey in I_z_dict:
-                S_zT += I_z_dict[pkey] / (gamma[None, :] * p_tau)
+                S_zT += I_z_dict[pkey][:-1] / (gamma[None, :] * p_tau)
 
-        # Solve tridiagonal in z from high T -> low T
         I_sol = np.zeros((Nz, NT))
-        g_hi = gamma_inj + 0.5
-        dz_all = np.diff(z_kpc)
         for k in range(NT - 1, -1, -1):
+            c_p = D_face[:, k] * inv_dz * inv_vol
+            c_m = np.zeros(Nz - 1)
+            c_m[1:] = D_face[:-1, k] * inv_dz[:-1] * inv_vol[1:]
+            diag = c_p + c_m + AvA_face * inv_vol + spall_zT[:, k] + inv_tau[k]
             sub = np.zeros(Nz - 1)
-            diag = np.zeros(Nz)
-            sup = np.zeros(Nz - 1)
+            sub[:-1] = -c_m[1:] - AvA_face[:-1] * inv_vol[1:]
+            sup = -c_p
             rhs = S_zT[:, k].copy()
-            if k < NT - 1:
+
+            if k == NT - 1:
+                diag = diag + adv_c * (g_hi - 1.0)
+            elif k == NT - 2:
                 dp = p_per_n[k + 1] - p_per_n[k]
-                dlogp = math.log(p_per_n[k + 1] / p_per_n[k])
+                dlp = logp[k + 1] - logp[k]
+                diag = diag + adv_c * (1.0 / dlp - 1.0) + pdot_zT[:, k] / dp
+                rhs = rhs + (adv_c / dlp + pdot_zT[:, k + 1] / dp) * I_sol[:-1, k + 1]
             else:
-                dp = 1.0
-                dlogp = 1.0
-            for iz in range(Nz - 1):
-                if iz == 0:
-                    dz_p = dz_all[0]
-                    D_p = 0.5 * (D_zT[0, k] + D_zT[1, k])
-                    diag[0] = D_p / (0.5 * dz_p * dz_p)
-                    sup[0] = -D_p / (0.5 * dz_p * dz_p)
-                else:
-                    dz_m = dz_all[iz - 1]
-                    dz_p = dz_all[iz]
-                    dz_c = 0.5 * (dz_m + dz_p)
-                    D_m = 0.5 * (D_zT[iz - 1, k] + D_zT[iz, k])
-                    D_p = 0.5 * (D_zT[iz, k] + D_zT[iz + 1, k])
-                    sub[iz - 1] = -D_m / (dz_m * dz_c)
-                    sup[iz] = -D_p / (dz_p * dz_c)
-                    diag[iz] = (D_m / dz_m + D_p / dz_p) / dz_c
-                    # Conservative +d/dz(v_A I) = (vA_{i} I_i - vA_{i-1} I_{i-1}) / dz_m (upwind for vA >= 0)
-                    diag[iz] += vA[iz] / dz_m
-                    sub[iz - 1] -= vA[iz - 1] / dz_m
-                diag[iz] += spall_zT[iz, k] + inv_tau[k]
-                # Adiabatic cooling: -(dvA/dz)/3 * d(I p)/dp = -(dvA/dz)/3 * (I + dI/dlogp)
-                if include_advection and include_losses:
-                    adv_c = max(dvA_dz[iz], 0.0) / 3.0
-                    if k < NT - 1:
-                        diag[iz] += adv_c * (1.0 / dlogp - 1.0)
-                        rhs[iz] += (adv_c / dlogp) * I_sol[iz, k + 1]
-                    else:
-                        diag[iz] += adv_c * (g_hi - 1.0)
-                if include_losses and k < NT - 1:
-                    diag[iz] += pdot_zT[iz, k] / dp
-                    rhs[iz] += (pdot_zT[iz, k + 1] / dp) * I_sol[iz, k + 1]
-            # Absorbing BC at outer box boundary
-            diag[Nz - 1] = 1.0
-            sub[Nz - 2] = 0.0
-            rhs[Nz - 1] = 0.0
-            ab = np.zeros((3, Nz))
+                # Variable-step BDF2 in p (ionization) and ln(p) (adiabatic)
+                h1 = p_per_n[k + 1] - p_per_n[k]
+                h2 = p_per_n[k + 2] - p_per_n[k + 1]
+                rp = h1 / h2
+                a0 = (2.0 * rp + 1.0) / (h1 * (rp + 1.0))
+                a1 = (rp + 1.0) / h1
+                a2 = (rp * rp) / (h1 * (rp + 1.0))
+                lh1 = logp[k + 1] - logp[k]
+                lh2 = logp[k + 2] - logp[k + 1]
+                rl = lh1 / lh2
+                la0 = (2.0 * rl + 1.0) / (lh1 * (rl + 1.0))
+                la1 = (rl + 1.0) / lh1
+                la2 = (rl * rl) / (lh1 * (rl + 1.0))
+                diag = diag + a0 * pdot_zT[:, k] + adv_c * (la0 - 1.0)
+                rhs = rhs + a1 * pdot_zT[:, k + 1] * I_sol[:-1, k + 1] - a2 * pdot_zT[:, k + 2] * I_sol[:-1, k + 2] \
+                          + adv_c * (la1 * I_sol[:-1, k + 1] - la2 * I_sol[:-1, k + 2])
+
             ab[0, 1:] = sup
-            ab[1, :] = diag
+            ab[1, :-1] = diag
+            ab[1, -1] = 1.0
             ab[2, :-1] = sub
-            I_sol[:, k] = np.maximum(solve_banded((1, 1), ab, rhs), 0.0)
+            ab[2, -2] = 0.0
+            rhs_full[:-1] = rhs
+            rhs_full[-1] = 0.0
+            I_sol[:, k] = np.maximum(solve_banded((1, 1), ab, rhs_full), 0.0)
 
         I_z_dict[key] = I_sol
         I0_dict[key] = I_sol[0]

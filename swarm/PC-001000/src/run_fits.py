@@ -309,25 +309,29 @@ def fit_1d_model(name, xs, ds, cov_invs, mode, Sigma_H=SIGMA_H_FERRIERE,
 
 
 def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwargs=None,
-                      phi_override=None, free_n0=False, keys=FIT_KEYS, transport_keys=TRANSPORT_KEYS):
+                      phi_override=None, free_n0=False, keys=FIT_KEYS, transport_keys=TRANSPORT_KEYS,
+                      R_d_kpc=10.0, H_box_prod=70.0):
     """
-    Fit Model (A): FULL Evoli+2018 coupled nonlinear CR + Alfven-wave PDEs!
+    Fit Model (A): coupled nonlinear Evoli+2018 CR + Alfven-wave PDEs using the
+    converged conservative-FV + BDF2 + 1D flux-tube (R_d_kpc) solver.
     NO ad-hoc diffusion break and NO free halo height H!
     """
     if xs_kwargs is None:
         xs_kwargs = {}
     chol_invs = _ensure_chol(cov_invs)
-    T_grid = np.geomspace(0.015, 5000.0, 90)
+    T_coarse = np.geomspace(0.015, 5000.0, 120)
+    T_opt = np.geomspace(0.015, 5000.0, 180)
+    T_prod = np.geomspace(0.015, 5000.0, 240)
     if free_n0:
-        bnds = [(0.8, 8.0), (0.6, 5.0), (-5.5, -2.5), (0.01, 0.25), (30.0, 300.0), (-2.7, -0.7), (0.4, 1.3), (0.01, 0.25)]
+        bnds = [(0.5, 8.0), (0.3, 5.0), (-5.5, -1.5), (0.005, 0.35), (5.0, 300.0), (-2.5, 0.5), (0.4, 1.3), (0.01, 0.25)]
         pnames = ["B0_uG", "z_gas_kpc", "log10_xi_W", "eps_CR", "vA_max_kms", "log10_n0_cm3", "qC", "qN"]
     else:
-        bnds = [(0.8, 8.0), (0.6, 5.0), (-5.5, -2.5), (0.01, 0.25), (30.0, 300.0), (0.4, 1.3), (0.01, 0.25)]
+        bnds = [(0.5, 8.0), (0.3, 5.0), (-5.5, -1.5), (0.005, 0.35), (5.0, 300.0), (0.4, 1.3), (0.01, 0.25)]
         pnames = ["B0_uG", "z_gas_kpc", "log10_xi_W", "eps_CR", "vA_max_kms", "qC", "qN"]
     lo_b = np.array([b[0] for b in bnds])
     hi_b = np.array([b[1] for b in bnds])
 
-    def eval_one(theta, Nz=64, Nk=64, H_box=25.0, max_iter=60, tol=1e-4, include_adv=True):
+    def eval_one(theta, Nz=64, Nk=84, H_box=50.0, max_iter=100, tol=1e-5, T_grid=T_opt, include_adv=True):
         if free_n0:
             B0, zg, lxi, eps, vAm, ln0, qC, qN = theta
             n0 = 10 ** ln0
@@ -338,44 +342,55 @@ def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwarg
             B0_uG=B0, n0_cm3=n0, z_gas_kpc=zg, vA_max_kms=vAm,
             l0_pc=10.0, xi_W=10**lxi, eps_CR=eps, alpha_inj=4.2,
             H_box_kpc=H_box, Nz=Nz, Nk=Nk, max_iter=max_iter, tol=tol,
+            R_d_kpc=R_d_kpc,
         )
         res = solve_nuclei_on_1d_profile(
             xs, sg["z_kpc"], sg["R_GV"], sg["D_kpc2_Myr"], sg["vA_kpc_Myr"],
             Sigma_H_Msun_pc2=Sigma_H, xs_kwargs=xs_kwargs,
             source_abund=make_src_abund(qC, qN), T_grid=T_grid,
-            include_advection=include_adv,
+            include_advection=include_adv, R_d_kpc=sg["R_d_kpc"],
         )
         return sg, res
 
-    # Multi-start coarse scan covering moderate and strong B0 / wave-injection regimes
+    # Multi-start coarse scan covering low/moderate/high B0, vA_max, wave-injection regimes
     best_x, best_f = None, 1e18
     cands = []
-    for B0 in [2.5, 5.5, 7.0]:
-        for zg in [0.60, 1.5]:
-            for lxi in [-3.8, -2.50]:
-                for eps in [0.04, 0.08]:
-                    if free_n0:
-                        cands.append([B0, zg, lxi, eps, 85.0, math.log10(0.06), 0.80, 0.065])
-                    else:
-                        cands.append([B0, zg, lxi, eps, 95.0, 0.80, 0.065])
+    for B0 in [2.5, 5.5, 7.5]:
+        for vAm in [18.0, 55.0]:
+            for lxi, eps in [(-3.3, 0.05), (-2.9, 0.22)]:
+                if free_n0:
+                    cands.append([B0, 0.50, lxi, eps, vAm, -1.7, 0.80, 0.066])
+                else:
+                    cands.append([B0, 0.50, lxi, eps, vAm, 0.80, 0.066])
     for x in cands:
-        _, res = eval_one(x, Nz=48, Nk=48, max_iter=35, tol=5e-4)
+        _, res = eval_one(x, Nz=48, Nk=64, H_box=50.0, max_iter=60, tol=2e-4, T_grid=T_coarse)
         preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
         tot, _ = eval_chi2(preds, ds, cov_invs, keys)
         if tot < best_f:
             best_f, best_x = tot, x
 
-    def res_fn(theta):
-        _, res = eval_one(theta, Nz=64, Nk=64, max_iter=55, tol=1e-4)
+    def res_fn_opt(theta):
+        _, res = eval_one(theta, Nz=64, Nk=84, H_box=50.0, max_iter=100, tol=1e-5, T_grid=T_opt)
         preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
         return _whitened_vec(preds, ds, chol_invs, keys)
 
-    r_trf = least_squares(res_fn, np.clip(best_x, lo_b + 1e-4, hi_b - 1e-4),
+    r_trf = least_squares(res_fn_opt, np.clip(best_x, lo_b + 1e-4, hi_b - 1e-4),
                           bounds=(lo_b, hi_b), method="trf", x_scale="jac",
-                          diff_step=0.012, max_nfev=80, ftol=1e-5, xtol=1e-4)
+                          diff_step=6e-3, max_nfev=45, ftol=1e-5, xtol=1e-4)
     best_x = np.clip(r_trf.x, lo_b, hi_b)
 
-    sg_full, res_full = eval_one(best_x, Nz=72, Nk=72, H_box=25.0, max_iter=80, tol=1e-5)
+    # Native polish on exact production grid (Nz_in=72, Nk=96, NE=240, H_box=70, tol=1e-6)
+    def res_fn_prod(theta):
+        _, res = eval_one(theta, Nz=72, Nk=96, H_box=H_box_prod, max_iter=120, tol=1e-6, T_grid=T_prod)
+        preds = model_observables(res, {k: ds[k] for k in keys}, phi_override_MV=phi_override)
+        return _whitened_vec(preds, ds, chol_invs, keys)
+
+    r_pol = least_squares(res_fn_prod, np.clip(best_x, lo_b + 1e-5, hi_b - 1e-5),
+                          bounds=(lo_b, hi_b), method="trf", x_scale="jac",
+                          diff_step=4e-3, max_nfev=18, ftol=1e-6, xtol=1e-4)
+    best_x = np.clip(r_pol.x, lo_b, hi_b)
+
+    sg_full, res_full = eval_one(best_x, Nz=72, Nk=96, H_box=H_box_prod, max_iter=120, tol=1e-6, T_grid=T_prod)
     preds_all = model_observables(res_full, ds, phi_override_MV=phi_override)
     chi2_fit, per_fit = eval_chi2(preds_all, ds, cov_invs, keys)
     chi2_tr, _ = eval_chi2(preds_all, ds, cov_invs, transport_keys)
@@ -392,10 +407,13 @@ def fit_selfgen_model(name, xs, ds, cov_invs, Sigma_H=SIGMA_H_FERRIERE, xs_kwarg
             "D_min_cms2": float(np.min(sg_full["D_cms2"][:36, j])),
             "z_c_kpc": float(sg_full["z_c_kpc"][j]),
             "alpha_eff": float(sg_full["alpha_eff"][j]),
+            "alpha_outer": float(sg_full["alpha_outer"][j]),
         }
     return {
         "name": name,
-        "mode": "A_selfgen_freen0" if free_n0 else "A_selfgen",
+        "mode": "A_selfgen_freen0" if free_n0 else f"A_selfgen_Rd{int(R_d_kpc)}",
+        "R_d_kpc": float(R_d_kpc),
+        "H_box_kpc": float(H_box_prod),
         "k_params": k_par,
         "n_fit": n_fit,
         "dof": n_fit - k_par,
@@ -702,9 +720,9 @@ def run_part_1d_and_a(xs, ds):
     out["B_schroer2026_published_fixed"] = {"chi2_total": c_pub, "per_dataset": per_pub, "derived_checks": der_pub}
     print(f"  {'B_pub_fixed':24s}: chi2={c_pub:6.1f}/283, 10Be={per_pub['ALL_10Be9Be']['chi2']:.1f} | der(BC={der_pub['AMS_BC']['chi2']:.1f}, BeB={der_pub['AMS_BeB']['chi2']:.1f})")
 
-    print("\n  Fitting Model (A) Evoli+2018 coupled nonlinear self-generated PDE...")
-    for nm, fn0 in [("A_selfgen", False), ("A_selfgen_freen0", True)]:
-        mA = fit_selfgen_model(nm, xs, ds, cov_diag, free_n0=fn0)
+    print("\n  Fitting Model (A) converged Evoli+2018 coupled nonlinear self-generated PDE (flux-tube Rd=10 kpc + Rd=20 kpc check)...")
+    for nm, fn0, rdk in [("A_selfgen", False, 10.0), ("A_selfgen_freen0", True, 10.0), ("A_selfgen_Rd20", False, 20.0)]:
+        mA = fit_selfgen_model(nm, xs, ds, cov_diag, free_n0=fn0, R_d_kpc=rdk, H_box_prod=70.0)
         models[nm] = mA
         print(f"  {nm:24s}: chi2={mA['chi2_total']:6.1f}/{mA['dof']} (red={mA['chi2_per_dof']:.2f}), tr={mA['chi2_transport']:5.1f}, AIC={mA['AIC']:6.1f}, 10Be={mA['per_dataset']['ALL_10Be9Be']['chi2']:.1f} | der(BC={mA['derived_checks']['AMS_BC']['chi2']:.1f}, BeB={mA['derived_checks']['AMS_BeB']['chi2']:.1f})")
 
@@ -795,40 +813,53 @@ def run_part_1d_and_a(xs, ds):
     print("  1D B_H2_30:", b_list)
 
     thA = models["A_selfgen"]["theta"]
-    def run_A_conv(Nz, Nk, Hb, tol, NE=90):
+    def run_A_conv(Nz, Nk, Hb, tol, NE=240, R_d=10.0):
         sg = solve_selfgen_profile(B0_uG=thA[0], n0_cm3=0.02, z_gas_kpc=thA[1], vA_max_kms=thA[4],
                                    l0_pc=10.0, xi_W=10**thA[2], eps_CR=thA[3], alpha_inj=4.2,
-                                   H_box_kpc=Hb, Nz=Nz, Nk=Nk, max_iter=120, tol=tol)
+                                   H_box_kpc=Hb, Nz=Nz, Nk=Nk, max_iter=150, tol=tol, R_d_kpc=R_d)
         r = solve_nuclei_on_1d_profile(xs, sg["z_kpc"], sg["R_GV"], sg["D_kpc2_Myr"], sg["vA_kpc_Myr"],
                                        Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src_abund(thA[5], thA[6]),
-                                       T_grid=np.geomspace(0.015, 5000.0, NE))
-        p = model_observables(r, {k: ds[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]})
-        return p, sg["n_iter"], sg["final_rel_chg"]
+                                       T_grid=np.geomspace(0.015, 5000.0, NE), R_d_kpc=sg["R_d_kpc"])
+        p_all = model_observables(r, ds)
+        chi2_a, _ = eval_chi2(p_all, ds, cov_diag, FIT_KEYS)
+        cv_a = eval_model_curves(r)
+        r_shape = float(np.interp(10.0, cv_a["E_grid"], cv_a["10Be9Be_TOA"]) / np.interp(0.5, cv_a["E_grid"], cv_a["10Be9Be_TOA"]))
+        p = {k: p_all[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]}
+        return p, sg["n_iter"], sg["final_rel_chg"], chi2_a, r_shape
 
-    refAg, _, _ = run_A_conv(108, 108, 25.0, 1e-6, NE=140)
+    refAg, _, _, _, _ = run_A_conv(108, 144, 70.0, 1e-7, NE=480, R_d=10.0)
     a_grid = []
-    for Nz, Nk, tol, NE in [(108, 108, 1e-6, 140), (72, 72, 1e-5, 90), (48, 48, 1e-4, 90)]:
-        p, it, rc = run_A_conv(Nz, Nk, 25.0, tol, NE=NE)
-        a_grid.append({"Nz": Nz, "Nk": Nk, "NE": NE, "H_box_kpc": 25.0, "iters": it, "final_rel_chg": rc,
+    for Nz, Nk, tol, NE in [(108, 144, 1e-7, 480), (72, 96, 1e-6, 240), (48, 64, 1e-4, 120)]:
+        p, it, rc, c2, rsh = run_A_conv(Nz, Nk, 70.0, tol, NE=NE, R_d=10.0)
+        a_grid.append({"Nz_inner": Nz, "Nk": Nk, "NE": NE, "H_box_kpc": 70.0, "tol": tol, "iters": it, "final_rel_chg": rc,
+                       "chi2_total": c2, "r_10_over_0p5": rsh,
                        "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAg["AMS_BO"])/refAg["AMS_BO"])),
                        "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"]-refAg["AMS_BeC"])/refAg["AMS_BeC"])),
                        "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAg["AMS_BC"])/refAg["AMS_BC"])),
                        "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAg["AMS_BeB"])/refAg["AMS_BeB"])),
                        "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAg["ALL_10Be9Be"])/refAg["ALL_10Be9Be"]))})
-    refAb, _, _ = run_A_conv(72, 72, 70.0, 1e-5, NE=90)
+    refAb, _, _, _, _ = run_A_conv(72, 96, 120.0, 1e-6, NE=240, R_d=10.0)
     a_box = []
-    for Hb in [70.0, 45.0, 25.0]:
-        p, it, rc = run_A_conv(72, 72, Hb, 1e-5, NE=90)
-        a_box.append({"Nz": 72, "Nk": 72, "H_box_kpc": Hb, "iters": it, "final_rel_chg": rc,
+    for Hb in [120.0, 70.0, 45.0, 25.0]:
+        p, it, rc, c2, rsh = run_A_conv(72, 96, Hb, 1e-6, NE=240, R_d=10.0)
+        a_box.append({"Nz_inner": 72, "Nk": 96, "NE": 240, "H_box_kpc": Hb, "iters": it, "final_rel_chg": rc,
+                      "chi2_total": c2, "r_10_over_0p5": rsh,
                       "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAb["AMS_BO"])/refAb["AMS_BO"])),
+                      "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"]-refAb["AMS_BeC"])/refAb["AMS_BeC"])),
                       "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAb["AMS_BC"])/refAb["AMS_BC"])),
                       "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAb["AMS_BeB"])/refAb["AMS_BeB"])),
                       "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAb["ALL_10Be9Be"])/refAb["ALL_10Be9Be"]))})
-    out["stage5_1d_a"] = {"model_B_1D": b_list, "model_A_grid_H25": a_grid, "model_A_box_N72": a_box}
+    refAp, _, _, _, _ = run_A_conv(72, 96, 120.0, 1e-6, NE=240, R_d=None)
+    a_planar = []
+    for Hb in [120.0, 70.0, 45.0, 25.0]:
+        p, it, rc, c2, rsh = run_A_conv(72, 96, Hb, 1e-6, NE=240, R_d=None)
+        a_planar.append({"H_box_kpc": Hb, "chi2_total": c2, "r_10_over_0p5": rsh,
+                         "max_rel_BO_vs_120": float(np.max(np.abs(p["AMS_BO"]-refAp["AMS_BO"])/refAp["AMS_BO"]))})
+    out["stage5_1d_a"] = {"model_B_1D": b_list, "model_A_grid_H70": a_grid, "model_A_box_N72": a_box, "model_A_planar_box_diagnostic": a_planar}
 
     # Curves for 1D + Model A
     curves = {}
-    for nm in ["S1_break", "B_eROSITA_H2_30", "B_eROSITA_H2_14", "A_selfgen"]:
+    for nm in ["S1_break", "B_eROSITA_H2_30", "B_eROSITA_H2_14", "A_selfgen", "A_selfgen_Rd20"]:
         c = eval_model_curves(models[nm]["res"])
         curves["E_grid"] = c["E_grid"]
         curves["R_grid"] = c["R_grid"]
@@ -972,9 +1003,102 @@ def merge_parts(p1_dict, p1_curves, p2_dict, p2_curves):
         print(f"  Stage4 {nm:16s}: 10Be/9Be(0.5,2,10,40)=({sr['val_0p5']:.3f},{sr['val_2']:.3f},{sr['val_10']:.3f},{sr['val_40']:.3f}), r(10/0.5)={sr['slope_10_over_0p5']:.3f}")
 
 
+def update_model_a_inplace(xs, ds):
+    """Targeted recomputation of all Model A entries in fit_results.json and model_curves.npz."""
+    t0 = time.time()
+    fr_path = os.path.join(DATA_DIR, "fit_results.json")
+    npz_path = os.path.join(DATA_DIR, "model_curves.npz")
+    fr = json.load(open(fr_path))
+    cv = dict(np.load(npz_path))
+    cov_diag = build_cov_inv(ds, FIT_KEYS, corr_len_dec=None)
+
+    models_a = {}
+    print("=== Updating Model A (converged flux-tube FV+BDF2 solver) in fit_results.json ===")
+    for nm, fn0, rdk in [("A_selfgen", False, 10.0), ("A_selfgen_freen0", True, 10.0), ("A_selfgen_Rd20", False, 20.0)]:
+        mA = fit_selfgen_model(nm, xs, ds, cov_diag, free_n0=fn0, R_d_kpc=rdk, H_box_prod=70.0)
+        models_a[nm] = mA
+        fr["stage1_baseline_fits"][nm] = summarize_model(mA)
+        print(f"  {nm:20s}: chi2={mA['chi2_total']:6.1f}/{mA['dof']} (red={mA['chi2_per_dof']:.2f}), tr={mA['chi2_transport']:5.1f}, AIC={mA['AIC']:6.1f}, 10Be={mA['per_dataset']['ALL_10Be9Be']['chi2']:.1f}, params={ {k:round(v,4) for k,v in mA['params'].items()} }")
+
+    for ell in [0.5, 1.0, 2.0]:
+        cov_c = build_cov_inv(ds, FIT_KEYS, corr_len_dec=ell)
+        ctA, ptA = eval_chi2(models_a["A_selfgen"]["preds"], ds, cov_c, FIT_KEYS)
+        fr["stage2_correlated_cov"][f"ell_{ell}_dec"]["A_selfgen_eval"] = {
+            "chi2_total": ctA, "AIC": ctA + 2 * models_a["A_selfgen"]["k_params"],
+            "per_BeC": ptA["AMS_BeC"]["chi2"], "per_BO": ptA["AMS_BO"]["chi2"],
+            "per_10Be9Be": ptA["ALL_10Be9Be"]["chi2"],
+        }
+        print(f"  Stage 2 eval ell={ell}: A_selfgen_eval={ctA:.1f}")
+
+    # Stage 5 Model A convergence (grid refinement + box height + planar saturation diagnostic)
+    thA = models_a["A_selfgen"]["theta"]
+    def run_A_conv(Nz, Nk, Hb, tol, NE=240, R_d=10.0):
+        sg = solve_selfgen_profile(B0_uG=thA[0], n0_cm3=0.02, z_gas_kpc=thA[1], vA_max_kms=thA[4],
+                                   l0_pc=10.0, xi_W=10**thA[2], eps_CR=thA[3], alpha_inj=4.2,
+                                   H_box_kpc=Hb, Nz=Nz, Nk=Nk, max_iter=150, tol=tol, R_d_kpc=R_d)
+        r = solve_nuclei_on_1d_profile(xs, sg["z_kpc"], sg["R_GV"], sg["D_kpc2_Myr"], sg["vA_kpc_Myr"],
+                                       Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src_abund(thA[5], thA[6]),
+                                       T_grid=np.geomspace(0.015, 5000.0, NE), R_d_kpc=sg["R_d_kpc"])
+        p_all = model_observables(r, ds)
+        chi2_a, _ = eval_chi2(p_all, ds, cov_diag, FIT_KEYS)
+        cv_a = eval_model_curves(r)
+        r_shape = float(np.interp(10.0, cv_a["E_grid"], cv_a["10Be9Be_TOA"]) / np.interp(0.5, cv_a["E_grid"], cv_a["10Be9Be_TOA"]))
+        p = {k: p_all[k] for k in ["AMS_BO", "AMS_BeC", "AMS_BC", "AMS_BeB", "ALL_10Be9Be"]}
+        return p, sg["n_iter"], sg["final_rel_chg"], chi2_a, r_shape
+
+    refAg, _, _, _, _ = run_A_conv(108, 144, 70.0, 1e-7, NE=480, R_d=10.0)
+    a_grid = []
+    for Nz, Nk, tol, NE in [(108, 144, 1e-7, 480), (72, 96, 1e-6, 240), (48, 64, 1e-4, 120)]:
+        p, it, rc, c2, rsh = run_A_conv(Nz, Nk, 70.0, tol, NE=NE, R_d=10.0)
+        a_grid.append({"Nz_inner": Nz, "Nk": Nk, "NE": NE, "H_box_kpc": 70.0, "tol": tol, "iters": it, "final_rel_chg": rc,
+                       "chi2_total": c2, "r_10_over_0p5": rsh,
+                       "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAg["AMS_BO"])/refAg["AMS_BO"])),
+                       "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"]-refAg["AMS_BeC"])/refAg["AMS_BeC"])),
+                       "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAg["AMS_BC"])/refAg["AMS_BC"])),
+                       "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAg["AMS_BeB"])/refAg["AMS_BeB"])),
+                       "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAg["ALL_10Be9Be"])/refAg["ALL_10Be9Be"]))})
+        print(f"  A grid ({Nz},{Nk},NE={NE},tol={tol:.0e}): chi2={c2:.2f}, r={rsh:.4f}, max_rel(BO={100*a_grid[-1]['max_rel_BO']:.2f}%, BeC={100*a_grid[-1]['max_rel_BeC']:.2f}%, 10Be={100*a_grid[-1]['max_rel_10Be9Be']:.2f}%)")
+    refAb, _, _, _, _ = run_A_conv(72, 96, 120.0, 1e-6, NE=240, R_d=10.0)
+    a_box = []
+    for Hb in [120.0, 70.0, 45.0, 25.0]:
+        p, it, rc, c2, rsh = run_A_conv(72, 96, Hb, 1e-6, NE=240, R_d=10.0)
+        a_box.append({"Nz_inner": 72, "Nk": 96, "NE": 240, "H_box_kpc": Hb, "iters": it, "final_rel_chg": rc,
+                      "chi2_total": c2, "r_10_over_0p5": rsh,
+                      "max_rel_BO": float(np.max(np.abs(p["AMS_BO"]-refAb["AMS_BO"])/refAb["AMS_BO"])),
+                      "max_rel_BeC": float(np.max(np.abs(p["AMS_BeC"]-refAb["AMS_BeC"])/refAb["AMS_BeC"])),
+                      "max_rel_BC": float(np.max(np.abs(p["AMS_BC"]-refAb["AMS_BC"])/refAb["AMS_BC"])),
+                      "max_rel_BeB": float(np.max(np.abs(p["AMS_BeB"]-refAb["AMS_BeB"])/refAb["AMS_BeB"])),
+                      "max_rel_10Be9Be": float(np.max(np.abs(p["ALL_10Be9Be"]-refAb["ALL_10Be9Be"])/refAb["ALL_10Be9Be"]))})
+        print(f"  A box (H={Hb:5.1f} kpc): chi2={c2:.2f}, r={rsh:.4f}, max_rel(BO={100*a_box[-1]['max_rel_BO']:.3f}%, BeC={100*a_box[-1]['max_rel_BeC']:.3f}%, 10Be={100*a_box[-1]['max_rel_10Be9Be']:.3f}%)")
+    refAp, _, _, _, _ = run_A_conv(72, 96, 120.0, 1e-6, NE=240, R_d=None)
+    a_planar = []
+    for Hb in [120.0, 70.0, 45.0, 25.0]:
+        p, it, rc, c2, rsh = run_A_conv(72, 96, Hb, 1e-6, NE=240, R_d=None)
+        a_planar.append({"H_box_kpc": Hb, "chi2_total": c2, "r_10_over_0p5": rsh,
+                         "max_rel_BO_vs_120": float(np.max(np.abs(p["AMS_BO"]-refAp["AMS_BO"])/refAp["AMS_BO"]))})
+    print("  A planar diagnostic (R_d=None):", [(d["H_box_kpc"], round(d["chi2_total"],1)) for d in a_planar])
+
+    fr["stage5_convergence"].pop("model_A_grid_H25", None)
+    fr["stage5_convergence"]["model_A_grid_H70"] = a_grid
+    fr["stage5_convergence"]["model_A_box_N72"] = a_box
+    fr["stage5_convergence"]["model_A_planar_box_diagnostic"] = a_planar
+
+    for nm in ["A_selfgen", "A_selfgen_Rd20"]:
+        c = eval_model_curves(models_a[nm]["res"])
+        for ck in ("10Be9Be_LIS", "10Be9Be_TOA", "10Be7Be_TOA", "10B11B_TOA", "BeB_R"):
+            cv[f"{nm}__{ck}"] = c[ck]
+    np.savez(npz_path, **cv)
+    fr["stage4_forecast"] = compute_stage4_from_npz(npz_path)
+    with open(fr_path, "w") as f:
+        json.dump(fr, f, indent=2)
+    print(f"UPDATED Model A in {fr_path} & {npz_path} in {time.time()-t0:.1f}s")
+    for nm, sr in fr["stage4_forecast"]["shape_ratios"].items():
+        print(f"  Stage4 {nm:16s}: 10Be/9Be(0.5,2,10,40)=({sr['val_0p5']:.3f},{sr['val_2']:.3f},{sr['val_10']:.3f},{sr['val_40']:.3f}), r(10/0.5)={sr['slope_10_over_0p5']:.3f}")
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--part", choices=["all", "1d_and_a", "2d", "merge"], default="all")
+    parser.add_argument("--part", choices=["all", "1d_and_a", "2d", "merge", "a_only"], default="all")
     parser.add_argument("--tmp-dir", default=DATA_DIR)
     args = parser.parse_args()
 
@@ -989,6 +1113,8 @@ def main():
         d1, c1 = run_part_1d_and_a(xs, ds)
         d2, c2 = run_part_2d(xs, ds)
         merge_parts(d1, c1, d2, c2)
+    elif args.part == "a_only":
+        update_model_a_inplace(xs, ds)
     elif args.part == "1d_and_a":
         d1, c1 = run_part_1d_and_a(xs, ds)
         with open(p1_j, "w") as f:

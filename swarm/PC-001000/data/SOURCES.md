@@ -5,7 +5,7 @@
 
 ## 1. Cosmic-Ray Data (`lpsc.in2p3.fr/crdb/rest.php`)
 
-Note: Official peer-reviewed AMS-02 $^{10}\text{Be}/^9\text{Be}$ (and $^{10}\text{Be}/\text{Be}$, $^7\text{Be}/\text{Be}$, $^9\text{Be}/\text{Be}$) measurements are **not present** in CRDB v4.2 (0 rows returned for both `energy_type=R` and `energy_type=EKN`). Preliminary AMS-02 Be isotope conference slides (e.g., used in Zhao et al. 2024, `arXiv:2402.04659`) are deliberately **excluded** from fitting; AMS-02 $^{10}\text{Be}/^9\text{Be}$ is treated strictly as a prospective forecast.
+Note: Official peer-reviewed AMS-02 $^{10}\text{Be}/^9\text{Be}$ (and $^{10}\text{Be}/\text{Be}$, $^7\text{Be}/\text{Be}$, $^9\text{Be}/\text{Be}$) measurements are **not yet present** in CRDB v4.2 (0 rows returned for both `energy_type=R` and `energy_type=EKN`). A **provisional** 14.5-year AMS-02 $^{10}\text{Be}/^9\text{Be}$ and $^{10}\text{Be}/^7\text{Be}$ conference measurement covering `0.34–18.2 GeV/n` was reported by J. Ocampo-Peleteiro (for the AMS Collaboration) at the 29th ECRS (`PoS(ECRS2026)015`, `doi:10.22323/1.528.0015`, online 2026-11-13). Because it is provisional and lacks released numerical tables and systematic covariance matrices, it is **excluded from primary fitting** and bundled separately (`provisional_AMS02_ECRS2026_Be_ratios.csv`, digitized from lossless embedded Fig. 8a/8b images) solely for an explicitly labelled unfitted provisional comparison.
 
 **Primary non-redundant fit dataset (283 points):** To avoid double-counting algebraically redundant ratios among the 5 elements `{Be, B, C, N, O}` (where `B/C ≈ (B/O)/(C/O)` and `Be/B ≈ (Be/C)/(B/C)`), the primary fit uses the homogeneous 7-year AMS-02 spanning tree (`Be/C`, `B/O`, `C/O`, `N/O`, all `2011/05-2018/05`, $\phi=636.6\text{ MV}$, 266 pts) plus all 17 published pre-AMS $^{10}\text{Be}/^9\text{Be}$ points. `B/C` and `Be/B` are evaluated as derived checks (not fitted), and alternative non-redundant spanning trees (`{B/C, Be/B, C/O, N/O}` and `{Be/O, B/O, C/O, N/O}`) plus shared-species statistical covariance (from individual AMS-02 `C` and `O` fluxes) are tested in `src/extra_diagnostics.py`.
 
@@ -22,6 +22,7 @@ Note: Official peer-reviewed AMS-02 $^{10}\text{Be}/^9\text{Be}$ (and $^{10}\tex
 | `crdb_AMS02_{C,O}_R.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num={C,O}&energy_type=R&exp_dates=AMS02&combo_level=0` | `AMS02 (2011/05-2018/05)` (`2021PhR...894....1A`) | Shared-species stat cov | 68 / 67 | 2.03–3300 GV | 636.6 |
 | `crdb_DAMPE_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&exp_dates=DAMPE&combo_level=0` | `DAMPE (2016/01-2021/12)` (`2022SciBu..67.2162D`) | OOS check | 13 | 12.5–4160 GeV/n | 509.3 |
 | `crdb_Voyager_BC_EKN.csv` | `https://lpsc.in2p3.fr/crdb/rest.php?num=B&den=C&energy_type=EKN&combo_level=0` | `Voyager1-HET-Aend` ($\phi=0$ LIS) & `CALET` | OOS check | 5 / 20 | 0.024–0.085 / 9.2–2200 GeV/n | 0 / 517.0 |
+| `provisional_AMS02_ECRS2026_Be_ratios.csv` | Digitized from Fig. 8a/8b of `https://pos.sissa.it/528/015/pdf` (`doi:10.22323/1.528.0015`) | `AMS02 (2011/05-2025/11)` provisional (`PoS(ECRS2026)015`) | Provisional unfitted comparison only | 17 | 0.42–16.9 GeV/n (bin centers; 0.34–18.2 range) | ~600 (provisional) |
 
 Additional CRDB archival snapshots in `data/` (not used in primary $\chi^2$): `crdb_AMS02_LiC_R.csv`, `crdb_AMS02_p_R.csv`, `crdb_AMS02_B_R.csv`, `crdb_AMS02_Be_R.csv`, `crdb_ALL_10BeBe_EKN.csv`, `crdb_ALL_7BeBe_EKN.csv`, `crdb_ALL_9BeBe_EKN.csv`, `crdb_ALL_BC_EKN.csv`, `crdb_ALL_BeB_EKN.csv`, `crdb_DAMPE_BO_EKN.csv`.
 
@@ -50,3 +51,4 @@ Total inelastic cross-sections: Letaw, Silberberg & Tsao (1983, *ApJS* 51, 271) 
 - Chernyshov, Ivlev & Dogiel (2024), *A&A* 686, A165 (`https://arxiv.org/abs/2309.04772`)
 - Di Mauro, Korsmeier & Cuoco (2024), *PRD* 109, 123003 (`https://arxiv.org/abs/2311.17150`)
 - Zhao, Bi, Fang & Yin (2024), *PRD* 109, 083036 (`https://arxiv.org/abs/2402.04659`)
+- Ocampo-Peleteiro, J. (for the AMS Collaboration) (2026), *29th European Cosmic Ray Symposium (ECRS2026)*, `PoS(ECRS2026)015`, `doi:10.22323/1.528.0015` (`https://pos.sissa.it/528/015/pdf`) — provisional AMS-02 $^{10}\text{Be}/^9\text{Be}$ and $^{10}\text{Be}/^7\text{Be}$ over `0.34–18.2 GeV/n`

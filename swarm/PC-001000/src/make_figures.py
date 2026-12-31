@@ -99,10 +99,11 @@ def main():
                               Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(b14p["qC"], b14p["qN"]),
                               T_grid=np.geomspace(0.015, 5000.0, 480), n_z_quad=32)
     sg_a = solve_selfgen_profile(B0_uG=ap["B0_uG"], n0_cm3=0.02, z_gas_kpc=ap["z_gas_kpc"], vA_max_kms=ap["vA_max_kms"],
-                                 l0_pc=10.0, xi_W=10**ap["log10_xi_W"], eps_CR=ap["eps_CR"], Nz=72, Nk=72, max_iter=80, tol=1e-5)
+                                 l0_pc=10.0, xi_W=10**ap["log10_xi_W"], eps_CR=ap["eps_CR"],
+                                 H_box_kpc=70.0, Nz=72, Nk=96, max_iter=120, tol=1e-6, R_d_kpc=10.0)
     r_a = solve_nuclei_on_1d_profile(xs, sg_a["z_kpc"], sg_a["R_GV"], sg_a["D_kpc2_Myr"], sg_a["vA_kpc_Myr"],
                                      Sigma_H_Msun_pc2=SIGMA_H_FERRIERE, source_abund=make_src(ap["qC"], ap["qN"]),
-                                     T_grid=np.geomspace(0.015, 5000.0, 90))
+                                     T_grid=np.geomspace(0.015, 5000.0, 240), R_d_kpc=sg_a["R_d_kpc"])
     r_c = solve_giant_halo_2d(xs, D0_1e28=10**cp["log10_D0_1GV"], delta=cp["delta"], R_ref_GV=1.0, R_d_kpc=cp["R_d_kpc"],
                               R_break_GV=10**cp["log10_Rb_GV"], delta_hi=cp["delta_hi"], gas_template="mcmillan",
                               cgm_mode="maller_bullock", NR=38, Nz=38, T_grid=np.geomspace(0.015, 5000.0, 58),
@@ -152,17 +153,22 @@ def main():
     fig.savefig(os.path.join(OUT_DIR, "fig2_model_fits.png"), dpi=160)
     plt.close(fig)
 
-    # --- Fig 3: 10Be/9Be predictions + published CRDB data + AMS-02/HELIX bands ---
+    # Load digitized PROVISIONAL AMS-02 Be ratios (PoS(ECRS2026)015, unfitted)
+    prov_csv = os.path.join(DATA_DIR, "provisional_AMS02_ECRS2026_Be_ratios.csv")
+    prov = np.loadtxt(prov_csv, delimiter=",", comments="#", skiprows=5)
+
+    # --- Fig 3: 10Be/9Be predictions + published CRDB data + provisional AMS-02 overlay ---
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.4))
     Eg = cv["E_grid"]
     d10 = ds["ALL_10Be9Be"]
     ax = axes[0]
     ax.axvspan(0.2, 3.0, color="#cfe2f3", alpha=0.35, label="HELIX band (0.2–3 GeV/n)")
-    ax.axvspan(0.4, 12.0, color="#fce5cd", alpha=0.35, label="AMS-02 future (0.4–12 GeV/n)")
-    ax.errorbar(d10["E"], d10["val"], yerr=d10["err_tot"], fmt="o", ms=4.0, color="k", elinewidth=1.0, capsize=2, label="CRDB v4.2 pub. (17 pts)", zorder=5)
+    ax.axvspan(0.4, 12.0, color="#fce5cd", alpha=0.35, label="AMS-02 band (0.4–12 GeV/n)")
+    ax.errorbar(d10["E"], d10["val"], yerr=d10["err_tot"], fmt="o", ms=3.8, color="k", elinewidth=0.9, capsize=2, label="CRDB v4.2 pub. (17 pts, fitted)", zorder=5)
+    ax.errorbar(prov[:, 0], prov[:, 1], yerr=prov[:, 2], fmt="D", ms=3.6, color="#0097a7", mfc="none", mew=1.2, elinewidth=0.9, capsize=1.5, label="AMS-02 prov. (PoS(ECRS2026)015, unfitted)", zorder=6)
     for nm, lbl, ls in [
         ("S1_break", "S1 break", "-"),
-        ("A_selfgen", "A self-gen", "-"),
+        ("A_selfgen", r"A self-gen ($R_d=10$)", "-"),
         ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
         ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
         ("C_McM_CGM_br", "C giant CGM+br", "-"),
@@ -174,8 +180,8 @@ def main():
     ax.set_ylim(0.0, 0.72)
     ax.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
     ax.set_ylabel(r"$^{10}\mathrm{Be}/^9\mathrm{Be}$ ($\phi = 600$ MV)")
-    ax.set_title(r"$^{10}\mathrm{Be}/^9\mathrm{Be}$ Clock Predictions vs CRDB Data")
-    ax.legend(fontsize=7.0, loc="upper left")
+    ax.set_title(r"$^{10}\mathrm{Be}/^9\mathrm{Be}$ Predictions vs CRDB & Prov. AMS-02")
+    ax.legend(fontsize=6.5, loc="upper left")
 
     ax2 = axes[1]
     ax2.axvspan(0.2, 3.0, color="#cfe2f3", alpha=0.35)
@@ -183,7 +189,7 @@ def main():
     ref = cv["B_eROSITA_H2_30__10Be9Be_TOA"]
     for nm, lbl, ls in [
         ("S1_break", "S1 break", "-"),
-        ("A_selfgen", "A self-gen", "-"),
+        ("A_selfgen", r"A self-gen ($R_d=10$)", "-"),
         ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
         ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
         ("C_McM_CGM_br", "C giant CGM+br", "-"),
@@ -192,12 +198,19 @@ def main():
         rr = cv[f"{nm}__10Be9Be_TOA"] / ref
         rr0 = np.interp(0.5, Eg, rr)
         ax2.plot(Eg, rr / rr0, color=colors[nm], lw=1.8, ls=ls, label=lbl)
+    # Also overlay provisional AMS-02 normalized at 0.5 GeV/n
+    prov_ref = np.interp(prov[:, 0], Eg, ref)
+    prov_r = prov[:, 1] / prov_ref
+    prov_r0 = np.interp(0.5, prov[:, 0], prov_r)
+    ax2.errorbar(prov[:, 0], prov_r / prov_r0, yerr=(prov[:, 2] / prov_ref) / prov_r0,
+                 fmt="D", ms=3.4, color="#0097a7", mfc="none", mew=1.1, elinewidth=0.8, alpha=0.85,
+                 label="AMS-02 prov. (unfitted)", zorder=6)
     ax2.set_xscale("log")
     ax2.set_xlim(0.1, 60.0)
     ax2.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
     ax2.set_ylabel(r"Shape ratio relative to B ($H_2=30$, norm. at 0.5 GeV/n)")
     ax2.set_title(r"Normalization-Free $^{10}\mathrm{Be}/^9\mathrm{Be}$ Shape Diagnostic")
-    ax2.legend(fontsize=7.2, loc="best")
+    ax2.legend(fontsize=6.6, loc="best")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig3_10be9be_forecast.png"), dpi=160)
     plt.close(fig)
@@ -210,13 +223,15 @@ def main():
         ax.loglog(sg_a["z_kpc"][1:], sg_a["D_cms2"][1:, j], color=col, lw=1.8, label=f"R = {sg_a['R_GV'][j]:.0f} GV")
     ax.set_xlabel("Height above disk $z$ [kpc]")
     ax.set_ylabel(r"$D_{zz}(z, R)$ [cm$^2$ s$^{-1}$]")
-    ax.set_title("Model (A) Emergent Self-Generated $D_{zz}(z, R)$")
+    ax.set_title(r"Model (A) Converged $D_{zz}(z, R)$ ($R_d=10$, $H_{\rm box}=70$ kpc)")
     ax.legend(fontsize=7.8)
 
     ax2 = axes[1]
+    ax2.errorbar(prov[:, 0], prov[:, 3], yerr=prov[:, 4], fmt="D", ms=3.4, color="#0097a7", mfc="none", mew=1.1, elinewidth=0.8,
+                 label="AMS-02 prov. (PoS(ECRS2026)015, unfitted)", zorder=6)
     for nm, lbl, ls in [
         ("S1_break", "S1 break", "-"),
-        ("A_selfgen", "A self-gen", "-"),
+        ("A_selfgen", r"A self-gen ($R_d=10$)", "-"),
         ("B_eROSITA_H2_30", r"B ($H_2=30$, matched)", "-"),
         ("B_eROSITA_H2_14", r"B ($H_2=14$, geom-lim)", ":"),
         ("C_McM_CGM_br", "C giant CGM+br", "-"),
@@ -227,8 +242,8 @@ def main():
     ax2.set_xlim(0.1, 60.0)
     ax2.set_xlabel("Kinetic Energy per Nucleon $T$ [GeV/n]")
     ax2.set_ylabel(r"$^{10}\mathrm{Be}/^7\mathrm{Be}$ ($\phi=600$ MV)")
-    ax2.set_title(r"$^{10}\mathrm{Be}/^7\mathrm{Be}$ Diagnostic")
-    ax2.legend(fontsize=7.2)
+    ax2.set_title(r"$^{10}\mathrm{Be}/^7\mathrm{Be}$ Diagnostic vs Prov. AMS-02")
+    ax2.legend(fontsize=6.6, loc="upper left")
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, "fig4_selfgen_and_10be7be.png"), dpi=160)
     plt.close(fig)

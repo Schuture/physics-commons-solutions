@@ -377,6 +377,24 @@ def main():
         k: {"max_rel": float(np.max(np.abs(p1[k] - pA[k]) / p1[k])), "med_rel": float(np.median(np.abs(p1[k] - pA[k]) / p1[k]))}
         for k in ["AMS_BC", "AMS_BeB", "AMS_BeC", "AMS_BO", "ALL_10Be9Be"]
     }
+    # 5b. Cross-code 1D-analytic vs conservative FV+BDF2 1D-profile WITH u1 = 20 km/s advection + full losses
+    r1_adv = solve_two_zone_1d(xs, D0_1e28=D0, delta1=dl, R_ref_GV=10.0, H1_kpc=H, u1_kms=20.0,
+                               D2_ratio=1.0, H2_kpc=H, u2_kms=20.0, gamma_inj=2.25, Sigma_H_Msun_pc2=SIGMA_H_FERRIERE,
+                               include_losses=True, T_grid=np.geomspace(0.015, 5000.0, 480))
+    p1_adv = model_observables(r1_adv, ds)
+    adv_cc = {}
+    for hd_test in (0.02, 0.10):
+        vA_test = (20.0 * ad.KMS_TO_KPC_MYR) * np.tanh(z_kpc / hd_test)
+        rA_adv = solve_nuclei_on_1d_profile(xs, z_kpc, R_prof, D_prof, vA_test,
+                                            gamma_inj=2.25, Sigma_H_Msun_pc2=SIGMA_H_FERRIERE,
+                                            include_losses=True, include_advection=True,
+                                            T_grid=np.geomspace(0.015, 5000.0, 240), R_d_kpc=None, h_d_kpc=hd_test)
+        pA_adv = model_observables(rA_adv, ds)
+        adv_cc[f"h_d_{hd_test:.2f}"] = {
+            k: {"max_rel": float(np.max(np.abs(p1_adv[k] - pA_adv[k]) / p1_adv[k])), "med_rel": float(np.median(np.abs(p1_adv[k] - pA_adv[k]) / p1_adv[k]))}
+            for k in ["AMS_BC", "AMS_BeB", "AMS_BeC", "AMS_BO", "ALL_10Be9Be"]
+        }
+    out["cross_code_1d_vs_1dprofile_adv20_losses"] = adv_cc
     T0 = 0.103; bet0, gam0 = beta_gamma_from_T(T0)
     R10 = float(R_from_T(T0, 4, 10))
     D10 = 6.6e28 * bet0 * (R10 / 10.0) ** 0.55 * ad.CMS2_TO_KPC2_MYR
