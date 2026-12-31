@@ -197,6 +197,22 @@ def symbolic_proofs_and_variational_law():
                           f"dlnH0/dD={dlnh_ana:+.4f} (num {dlnh_num:+.4f}, sec {dlnh_sec:+.3f}), "
                           f"dOm/dlnH0={dOm_ana/dlnh_ana:+.3f} [err={row['max_abs_err']:.1e}]")
 
+        # Exact instantaneous-step (narrow two-stage burst) response S_Q(z_s) across z_s
+        step_rows = []
+        for zs in [1090.0, 300.0, 100.0, 30.0, 20.0, 15.0, 10.0, 5.0, 3.0, 2.0, 1.0, 0.2]:
+            as_ = min(1.0, max(a_min, 1.0 / (1.0 + zs)))
+            dE2_step = np.where(aa < as_, aa ** (-3) - as_ ** (-3), 0.0)
+            S_Q_s = -0.5 / I_chk * float(np.sum(wa_gl * dE2_step / (aa * E_b ** 3)))
+            dlnh_s = (S_Q_s - S_val) / denom
+            dOm_s = -1.0 - 2.0 * Om0_ref * dlnh_s
+            fde_ratio = float((1.0 + zs) ** 3 / float(E2_b[0]))
+            step_rows.append({
+                'z_s': float(zs), 'S_Q': float(S_Q_s),
+                'dOm0_dDelta': float(dOm_s), 'dlnH0_dDelta': float(dlnh_s),
+                'dOm0_dlnH0': float(dOm_s / dlnh_s) if abs(dlnh_s) > 1e-12 else float('nan'),
+                'fde_zstar_per_absDelta': fde_ratio,
+            })
+
         baselines_out[bname] = {
             'Om0': float(Om0_ref), 'h0': float(h0), 'I_star': float(I_chk),
             'S': float(S_val), 'S_rad': float(S_rad), 'denom': float(denom),
@@ -209,6 +225,7 @@ def symbolic_proofs_and_variational_law():
             'dlnH0_dlnalpha': float(-1.0 / denom),
             'dOm0_dlnalpha': float(2.0 * Om0_ref / denom),
             'table': rows,
+            'instantaneous_step_table': step_rows,
         }
 
     return {'xi_min_M2_w_m1': float(xi_min_M2), 'variational_law': baselines_out}

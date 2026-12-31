@@ -90,9 +90,32 @@ def main():
         qc0_rows.append(row)
         print(f"  Qc(a_on=0) rtol={rtol:.0e} a_init={a_init:.5f}: sig8={sb['sigma8']:.6f} S8={sb['S8']:.6f} chi2_fs8={c2f:.4f}")
 
+    print("\n=== Convergence Check 6: Two-stage burst (Qc, z_on=30, z_t=17.87) convergence ===")
+    burst_rows = []
+    for ngl_lo, ngl_hi in [(64, 96), (128, 192)]:
+        lk_b = FastCosmoLikelihoods(sn_mode='pp1580_MB', z_gl_low=ngl_lo, z_gl_high=ngl_hi)
+        db = lk_b.evaluate(0.02232, 0.1422, 0.7286, alpha=0.94156, kernel='Qc', xi=-0.00003, xi1=-0.32727,
+                           z_t=17.87, w=-1.0, a_on=1.0 / 31.0, cmb_mode='Plc4D', return_details=True)
+        burst_rows.append({'kind': 'quadrature', 'gl_low': ngl_lo, 'gl_high': ngl_hi,
+                           'chi2_tot': db['chi2_tot'], 'I_star': db['I_star']})
+        print(f"  Burst quad GL=({ngl_lo:3d},{ngl_hi:3d}): c_tot={db['chi2_tot']:.6f}, I*={db['I_star']:.8f}")
+    for rtol, a_init in [(1e-7, 1e-3), (1e-9, 1e-3), (1e-9, 1.0 / 1091.0)]:
+        g_ref_i = solve_growth_ide(0.02237, 0.1200, 0.6736, xi=0.0, w=-1.0,
+                                   a_init=a_init, rtol=rtol, atol=rtol * 1e-2,
+                                   z_eval=(0.0, 0.38, 0.5, 0.51, 0.698, 1.48))
+        g = solve_growth_ide(0.02232, 0.1422, 0.7286, kernel='Qc', xi=-0.00003, xi1=-0.32727,
+                             z_t=17.87, w=-1.0, a_on=1.0 / 31.0, prescription='geodesic',
+                             a_init=a_init, rtol=rtol, atol=rtol * 1e-2,
+                             z_eval=(0.0, 0.38, 0.5, 0.51, 0.698, 1.48))
+        sb = compute_sigma8_and_S8(g, 0.02232, 0.1208, 0.7286, D0_ref=g_ref_i['D0'], z_lens=0.5)
+        c2f = lk_ref.chi2_fs8(sb['fs8_z'][[1, 3, 4, 5]])
+        burst_rows.append({'kind': 'growth_ode', 'rtol': rtol, 'a_init': float(a_init),
+                           'sigma8': sb['sigma8'], 'S8': sb['S8'], 'chi2_fs8': c2f})
+        print(f"  Burst ODE rtol={rtol:.0e} a_init={a_init:.5f}: sig8={sb['sigma8']:.6f} S8={sb['S8']:.6f} chi2_fs8={c2f:.4f}")
+
     with open(os.path.join(OUT_DIR, 'convergence_results.json'), 'w') as f:
         json.dump({'quadrature': quad_rows, 'growth_ode': ode_rows, 'multistart': opt_rows,
-                   'rk4_cpl': rk_rows, 'qc_aon0_growth': qc0_rows}, f, indent=2)
+                   'rk4_cpl': rk_rows, 'qc_aon0_growth': qc0_rows, 'two_stage_burst': burst_rows}, f, indent=2)
     print("\nSaved convergence_results.json")
 
 

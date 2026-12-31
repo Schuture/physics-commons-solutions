@@ -304,7 +304,16 @@ def check_physical_validity(wb, wc, h, kernel='Qc', xi=0.0, w=-1.0, wa=0.0,
     Returns dict with bool flags and diagnostic extrema.
     """
     a_star = 1.0 / (1.0 + z_star)
+    extra_a = []
+    if a_on is not None and a_star < a_on < 1.0:
+        extra_a.append(a_on)
+    if xi1 is not None and z_t is not None:
+        a_t = 1.0 / (1.0 + z_t)
+        if a_star < a_t < 1.0:
+            extra_a.append(a_t)
     ag = np.geomspace(a_star, 1.0, n_check)
+    if extra_a:
+        ag = np.unique(np.concatenate([ag, np.array(extra_a, dtype=float)]))
     Ob, Oc, Ode, Or_nu, E2 = eval_ide_background(
         ag, wb, wc, h, kernel=kernel, xi=xi, w=w, wa=wa,
         a_on=a_on, xi1=xi1, z_t=z_t, n_rk=max(n_check, 600)
@@ -346,7 +355,16 @@ def check_physical_validity(wb, wc, h, kernel='Qc', xi=0.0, w=-1.0, wa=0.0,
     omega_c_early = h ** 2 * a_s ** 3 * Oc[0]
     omega_m_early = wb + omega_c_early + OMEGA_NU_DEFAULT
     dOm_Q = a_s ** 3 * Oc[0] - wc / h ** 2
-    f_de_early = float(Ode[0] / E2[0])
+    f_de_all = Ode / np.maximum(E2, 1e-30)
+    f_de_early = float(f_de_all[0])
+    m_hi = (1.0 / ag - 1.0) >= 3.0
+    if np.any(m_hi):
+        idx_pk = int(np.argmax(f_de_all[m_hi]))
+        f_de_peak_hi = float(f_de_all[m_hi][idx_pk])
+        z_de_peak_hi = float(1.0 / ag[m_hi][idx_pk] - 1.0)
+    else:
+        f_de_peak_hi = f_de_early
+        z_de_peak_hi = float(z_star)
 
     return {
         'pos_ok': pos_ok,
@@ -359,6 +377,8 @@ def check_physical_validity(wb, wc, h, kernel='Qc', xi=0.0, w=-1.0, wa=0.0,
         'omega_m_early': float(omega_m_early),
         'dOm_Q': float(dOm_Q),
         'f_de_early': f_de_early,
+        'f_de_peak_hi': f_de_peak_hi,
+        'z_de_peak_hi': z_de_peak_hi,
     }
 
 

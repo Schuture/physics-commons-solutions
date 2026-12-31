@@ -80,6 +80,9 @@ class FastCosmoLikelihoods:
         xh, wh = np.polynomial.legendre.leggauss(z_gl_high)
         self.gl_t_high = 0.5 * (xh + 1.0)
         self.gl_w_high = 0.5 * wh
+        xs_seg, ws_seg = np.polynomial.legendre.leggauss(max(32, z_gl_high // 3))
+        self.gl_t_seg = 0.5 * (xs_seg + 1.0)
+        self.gl_w_seg = 0.5 * ws_seg
 
         # --- Load DESI DR2 BAO ---
         rows = []
@@ -207,12 +210,30 @@ class FastCosmoLikelihoods:
         # Segment 1: z in [0, z_sp]
         z1 = z_sp * self.gl_t_low
         a1 = 1.0 / (1.0 + z1)
-        # Segment 2: a in [1/(1+z_star), 1/(1+z_sp)] using ln(a)
+        # Segment 2: a in [1/(1+z_star), 1/(1+z_sp)] using ln(a), split at (a_on, a_t) if present
         a_min = 1.0 / (1.0 + z_star)
         a_sp = 1.0 / (1.0 + z_sp)
-        x_lo, x_hi = np.log(a_min), np.log(a_sp)
-        x2 = x_lo + (x_hi - x_lo) * self.gl_t_high
-        a2 = np.exp(x2)
+        breaks = [a_min, a_sp]
+        if a_on is not None and a_min < a_on < a_sp:
+            breaks.append(a_on)
+        if xi1 is not None and z_t is not None:
+            a_t = 1.0 / (1.0 + z_t)
+            if a_min < a_t < a_sp:
+                breaks.append(a_t)
+        breaks = sorted(set(breaks))
+        use_seg = (len(breaks) > 2)
+        gl_t_use = self.gl_t_seg if use_seg else self.gl_t_high
+        gl_w_use = self.gl_w_seg if use_seg else self.gl_w_high
+        a2_list = []
+        seg_meta = []
+        for a_lo, a_hi in zip(breaks[:-1], breaks[1:]):
+            x_lo, x_hi = np.log(a_lo), np.log(a_hi)
+            if x_hi - x_lo < 1e-12:
+                continue
+            a_seg = np.exp(x_lo + (x_hi - x_lo) * gl_t_use)
+            a2_list.append(a_seg)
+            seg_meta.append((len(a_seg), x_hi - x_lo))
+        a2 = np.concatenate(a2_list)
 
         a_all = np.concatenate([a1, a2])
         _, Oc_all, Ode_all, _, E2_all = eval_ide_background(
@@ -224,7 +245,13 @@ class FastCosmoLikelihoods:
         n1 = len(a1)
         I1 = z_sp * float(np.sum(self.gl_w_low / np.sqrt(E2_all[:n1])))
         # dz / E(z) = -da / (a^2 E) = -d(ln a) / (a E)
-        I2 = (x_hi - x_lo) * float(np.sum(self.gl_w_high / (a2 * np.sqrt(E2_all[n1:]))))
+        I2 = 0.0
+        pos = n1
+        for n_seg, dx_seg in seg_meta:
+            a_seg = a_all[pos:pos + n_seg]
+            E2_seg = E2_all[pos:pos + n_seg]
+            I2 += dx_seg * float(np.sum(gl_w_use / (a_seg * np.sqrt(E2_seg))))
+            pos += n_seg
         # Early-time effective omega_c at a_star = a2[0] (actually evaluate directly at a_min)
         _, Oc_s, Ode_s, _, E2_s = eval_ide_background(
             np.array([a_min]), wb, wc, h, kernel=kernel, xi=xi, w=w, wa=wa,
@@ -255,9 +282,18 @@ class FastCosmoLikelihoods:
         if 1.0 - Ob0 - Oc0 - Onu0 - Or0 <= 0.01:
             return (1e10, 1e10, 1e10) if not return_details else None
 
-        # Pre-check positivity at a few key points + z_star ~ 1090
+        # Pre-check positivity at a few key points + exact transition cusps (a_on, a_t) + z_star ~ 1090
         if check_positivity and abs(xi) + (abs(xi1) if xi1 is not None else 0.0) > 1e-12:
+            extra_a = []
+            if a_on is not None and 1.0 / 1095.0 < a_on < 1.0:
+                extra_a.append(a_on)
+            if xi1 is not None and z_t is not None:
+                a_t = 1.0 / (1.0 + z_t)
+                if 1.0 / 1095.0 < a_t < 1.0:
+                    extra_a.append(a_t)
             a_chk = np.geomspace(1.0 / 1095.0, 1.0, 80)
+            if extra_a:
+                a_chk = np.sort(np.concatenate([a_chk, np.array(extra_a, dtype=float)]))
             _, Oc_c, Ode_c, _, E2_c = eval_ide_background(
                 a_chk, wb, wc, h, kernel=kernel, xi=xi, w=w, wa=wa,
                 a_on=a_on, xi1=xi1, z_t=z_t, n_rk=600

@@ -276,11 +276,12 @@ def refresh_results_final_fs8():
 
 def main():
     t0 = time.time()
-    s1_path = os.path.join(OUT_DIR, '..', '.tmp', 'stage1_minimax.json')
+    out_path = os.path.join(OUT_DIR, 'results_continuous_minimax.json')
     merged = {}
-    if os.path.exists(s1_path):
-        merged['stage1_wm1_and_baselines'] = json.load(open(s1_path))
-        # Fix alpha1_Qtot_10 and zon10 pos entries cleanly after running extra jobs!
+    if os.path.exists(out_path):
+        prev = json.load(open(out_path))
+        if 'stage1_wm1_and_baselines' in prev:
+            merged['stage1_wm1_and_baselines'] = prev['stage1_wm1_and_baselines']
     extra_jobs = [
         ('frontiers_and_fixes',),
         ('mom_checks',),
