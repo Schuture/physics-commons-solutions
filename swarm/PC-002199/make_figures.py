@@ -29,7 +29,7 @@ def load_json(name):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
-def plot_snapshot(ax, snap_name, title, show_comp=True, vmin=-0.6, vmax=0.5):
+def plot_snapshot(ax, snap_name, title, show_comp=True, vmin=-0.6, vmax=0.5, z_step_line=1000):
     p = os.path.join(SNAP, f'{snap_name}.npz')
     if not os.path.exists(p):
         ax.text(0.5, 0.5, f'Missing {snap_name}', ha='center', va='center')
@@ -43,7 +43,7 @@ def plot_snapshot(ax, snap_name, title, show_comp=True, vmin=-0.6, vmax=0.5):
     norm = TwoSlopeNorm(vmin=vmin, vcenter=0.0, vmax=vmax)
     im = ax.pcolormesh(x, z, T, cmap='RdBu_r', norm=norm, shading='auto')
     ax.axhline(660, color='k', ls='--', lw=0.9, alpha=0.8)
-    ax.axhline(1000, color='k', ls=':', lw=1.1, alpha=0.9)
+    ax.axhline(z_step_line, color='k', ls=':', lw=1.1, alpha=0.9)
     if show_comp and 'C_LM' in d and np.ptp(d['C_LM']) > 0.1:
         ax.contour(x, z, d['C_LM'].T, levels=[0.5], colors=['#1b7837'], linewidths=1.3)
     # Velocity quiver (subsampled)
@@ -61,7 +61,6 @@ def plot_snapshot(ax, snap_name, title, show_comp=True, vmin=-0.6, vmax=0.5):
 def make_fig1():
     th = load_json('analytical_theory.json')
     s1 = load_json('suite1_viscosity.json')
-    s2 = load_json('suite2_wind_coupled.json')
     if not (th and s1):
         return
     fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.6))
@@ -81,13 +80,13 @@ def make_fig1():
     ax.loglog(rs, w_norm, 'ro', ms=6.5, label=r'2D Stokes plume $(w_U/w_L)/(w_U/w_L)_1$')
     ax.loglog(rs, a_norm, 'bs', ms=6.0, label=r'2D Stokes plume $(a_U/a_L)/(a_U/a_L)_1$')
     ax.axhline(1.0, color='gray', lw=0.7)
-    ax.set_xlabel(r'1,000-km viscosity jump $r_\eta = \eta_L/\eta_U$')
+    ax.set_xlabel(r'Imposed 1,000-km viscosity jump $r_\eta = \eta_L/\eta_U$')
     ax.set_ylabel('Normalized ratio across 1,000 km')
     ax.set_title('(a) Plume Acceleration & Thinning Across 1D Viscosity Step')
     ax.legend(loc='best', frameon=True, framealpha=0.85)
     ax.grid(True, which='both', alpha=0.25)
 
-    # (b) Analytical Law 2: Free-Slip Lubrication Delay & Wind Refraction
+    # (b) Analytical Law 2: Free-Slip Lubrication Delay (linear background flow + Law 1 scaling)
     ax = axes[0, 1]
     pt = th['propagator_2d']['plate_driven']
     colors = {'4000': '#1b9e77', '6000': '#d95f02', '9000': '#7570b3', '18000': '#e7298a'}
@@ -98,24 +97,13 @@ def make_fig1():
             r3d = [d['Refr_3D'] for d in pt[Lx]]
             ax.loglog(r_v, r2d, '-', color=col, lw=1.6, label=f'2D $L_x$={int(Lx)//1000} Mm')
             ax.loglog(r_v, r3d, ':', color=col, lw=1.2)
-    if s2 and s2.get('plate_wind_fixed_U2'):
-        pairs = []
-        for d in s2['plate_wind_fixed_U2']:
-            w_rat = d['plume'].get('vel_ratio_wU_over_wL')
-            u_rat = d['plume'].get('u_ETZ_over_u_LM')
-            if w_rat is not None and u_rat is not None and w_rat > 0.0:
-                pairs.append((d['r_eta'], u_rat / w_rat))
-        if pairs:
-            r0, v0 = pairs[0]
-            ax.loglog([p[0] for p in pairs], [p[1] / v0 for p in pairs], 'ko-', ms=5.5, lw=1.2,
-                      label='2D Stokes $(u_{\\rm ETZ}/u_{\\rm LM})/(w_U/w_L)$ norm.')
     ax.axhline(1.0, color='k', ls='--', lw=1.0)
     ax.axvspan(10, 100, color='gold', alpha=0.18, label='Earth geoid $r_\\eta \\in [10, 100]$')
-    ax.set_xlabel(r'1,000-km viscosity jump $r_\eta$')
-    ax.set_ylabel(r'Conduit tilt refraction $\mathcal{R}_\theta = \tan\theta_U/\tan\theta_L$')
-    ax.set_title('(b) Free-Slip Lubrication Delay (solid: 2D, dotted: 3D)')
+    ax.set_xlabel(r'Imposed 1,000-km viscosity jump $r_\eta$')
+    ax.set_ylabel(r'Linearized index $\mathcal{R}_{\rm lin} = (u_{\rm ETZ}/u_{\rm LM})\,r_\eta^{-\beta}$')
+    ax.set_title('(b) Linear Free-Slip Lubrication Delay (2D solid, 3D dotted)')
     ax.set_ylim(0.04, 15)
-    ax.legend(loc='lower right', ncol=2, fontsize=7.3)
+    ax.legend(loc='lower right', ncol=2, fontsize=7.5)
     ax.grid(True, which='both', alpha=0.25)
 
     # (c)-(d) Snapshots: Pure 1D Step (r=30) plume vs slab
@@ -165,10 +153,10 @@ def make_fig2():
     ax.set_yticks(range(len(gams))); ax.set_yticklabels([f'{g:.1f}' for g in gams])
     ax.set_xlabel(r'Lower-mantle compositional density step $\Delta\rho_{\rm LM}$ (kg m$^{-3}$)')
     ax.set_ylabel(r'660-km Clapeyron slope $\gamma_{660}$ (MPa K$^{-1}$)')
-    ax.set_title('(a) Joint Slab–Plume Regime Map ($r_\\eta=30$; green = Co-Deflection at ~1,000 km)')
+    ax.set_title('(a) Joint Regime Map (imposed steps at 1,000 km, $r_\\eta=30$; green = Co-Deflection)')
 
     # (b)-(d) Coupled Simultaneous Slab+Plume 8700 x 2900 km Box Snapshots!
-    plot_snapshot(axes[0, 1], 's2_coupled_r30_thermal', '(b) Coupled Box: Pure 1D Step ($r_\\eta=30$, $\\Delta\\rho_{\\rm LM}=0$)', show_comp=False)
+    plot_snapshot(axes[0, 1], 's2_coupled_r30_thermal', '(b) Coupled Box: Step Only ($r_\\eta=30$, $\\Delta\\rho_{\\rm LM}=0$, $\\gamma_{660}=0$; $\\theta_U=26.1^\\circ$)', show_comp=False)
     plot_snapshot(axes[1, 0], 's2_coupled_r30_TC_LMPZ', '(c) Coupled Box: Co-Deflection ($r_\\eta=30$, $\\Delta\\rho_{\\rm LM}=50$, $\\gamma_{660}=-2$)', show_comp=True)
     plot_snapshot(axes[1, 1], 's3_long_LMPZ_secondary_plumes', '(d) Long-Duration LMPZ (450 Myr): Offset Secondary Thermal Plumes', show_comp=True)
 
@@ -259,9 +247,65 @@ def make_fig4():
     plt.close(fig)
 
 
+def make_fig5():
+    rc = load_json('revision_checks.json')
+    s2 = load_json('suite2_wind_coupled.json')
+    if not (rc and s2):
+        return
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.8))
+
+    # (a)-(b) Prescribed-depth control (z_v = z_c = 1,500 km, 192x96)
+    plot_snapshot(axes[0, 0], 's_rev_slab_1500_drho35',
+                  '(a) Steps at 1,500 km: Slab Settles at $z_{\\rm cm}=1{,}442$ km',
+                  show_comp=True, z_step_line=1500)
+    plot_snapshot(axes[0, 1], 's_rev_plume_1500_drho50',
+                  '(b) Steps at 1,500 km: Plume Ponds ($z_{\\rm top}=1{,}314$, $W=2{,}589$ km)',
+                  show_comp=True, z_step_line=1500)
+
+    # (c) Linearized Law 2 index vs. directly measured nonlinear fixed-wind tan(theta_U)/tan(theta_L)
+    ax = axes[1, 0]
+    lw = rc['linear_plate_wind_verification']
+    r_lw = [d['r_eta'] for d in lw]
+    ax.loglog(r_lw, [d['analytical_Refr_2D'] for d in lw], 'b-', lw=1.8,
+              label=r'Analytical $\mathcal{R}_{\rm lin,2D}$ ($L_x=5.8$ Mm)')
+    ax.loglog(r_lw, [d['stokes_sharp_Refr_2D'] for d in lw], 'c^', ms=5.5,
+              label=r'Plume-free Stokes $(u_{\rm ETZ}/u_{\rm LM})r_\eta^{-1/3}$')
+
+    fw = s2['plate_wind_fixed_U2']
+    ax.loglog([d['r_eta'] for d in fw], [d['plume']['refraction_tanU_over_tanL'] for d in fw],
+              'ro-', ms=6.0, lw=1.4, label=r'Nonlinear fixed-wind $\tan\theta_U/\tan\theta_L$ (Table 4)')
+    wt = rc['fixed_wind_time_sensitivity']
+    wt_early = [d for d in wt if d.get('stage') == 'early']
+    wt_late = [d for d in wt if d.get('stage') != 'early']
+    if wt_early:
+        ax.loglog([d['r_eta'] for d in wt_early], [d['tan_ETZ_600_950_over_tanL'] for d in wt_early],
+                  'gD:', ms=5.0, lw=1.1, label=r'Early arrival ETZ (600–950 km)')
+    if wt_late:
+        ax.loglog([d['r_eta'] for d in wt_late], [d['plume']['refraction_tanU_over_tanL'] for d in wt_late],
+                  'ms--', ms=5.2, lw=1.1, label=r'Nonlinear fixed-wind (late/alt. times)')
+    ax.axhline(1.0, color='k', ls='--', lw=1.0)
+    ax.axvspan(10, 100, color='gold', alpha=0.18, label=r'Earth geoid $r_\eta \in [10, 100]$')
+    ax.set_xlabel(r'Imposed 1,000-km viscosity jump $r_\eta$')
+    ax.set_ylabel(r'Refraction ratio ($\mathcal{R}_{\rm lin}$ vs. $\tan\theta_U/\tan\theta_L$)')
+    ax.set_title('(c) Linear Index vs. Nonlinear Fixed-Wind $\\tan\\theta_U/\\tan\\theta_L$')
+    ax.set_ylim(0.18, 2200)
+    ax.legend(loc='upper center', ncol=2, fontsize=6.6, frameon=True, framealpha=0.92)
+    ax.grid(True, which='both', alpha=0.25)
+
+    # (d) Coupled box with gamma_660 = -2.5 MPa/K (theta_U = 40.9 deg, contrasting Fig. 2b's 26.1 deg)
+    plot_snapshot(axes[1, 1], 's2_coupled_r30_g660',
+                  '(d) Coupled Box: Step + 660 ($r_\\eta=30$, $\\Delta\\rho_{\\rm LM}=0$, $\\gamma_{660}=-2.5$; $\\theta_U=40.9^\\circ$)',
+                  show_comp=False, z_step_line=1000)
+
+    plt.tight_layout(pad=1.2)
+    plt.savefig(os.path.join(FIGS, 'fig5_revision_controls.png'))
+    plt.close(fig)
+
+
 if __name__ == '__main__':
     make_fig1()
     make_fig2()
     make_fig3()
     make_fig4()
+    make_fig5()
     print("Generated all figures in", FIGS)

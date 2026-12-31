@@ -1,0 +1,127 @@
+{
+  "plate_centerline_ray_and_zero_crossing": [
+    {
+      "r_eta": 1.0,
+      "z0_zero_crossing_km": 1130.5809359113018,
+      "ray_tanU_over_tanL_450_950": 1.146957202500883,
+      "ray_tanU_over_tanL_600_950": 0.9097981946347341,
+      "u_min_600_950": 0.11977819270186853,
+      "u_max_600_950": 0.3370418669884664,
+      "u_mean_LM": -0.24144083129939586
+    },
+    {
+      "r_eta": 3.0,
+      "z0_zero_crossing_km": 901.4038582523312,
+      "ray_tanU_over_tanL_450_950": 0.5519483735898264,
+      "ray_tanU_over_tanL_600_950": 0.3306208424230895,
+      "u_min_600_950": -0.012772051607291893,
+      "u_max_600_950": 0.21803949070558204,
+      "u_mean_LM": -0.1967724775664681
+    },
+    {
+      "r_eta": 10.0,
+      "z0_zero_crossing_km": 740.9712248597913,
+      "ray_tanU_over_tanL_450_950": 0.12838150669741788,
+      "ray_tanU_over_tanL_600_950": 0.03894528188631733,
+      "u_min_600_950": -0.08374189288068201,
+      "u_max_600_950": 0.08957460043690593,
+      "u_mean_LM": -0.14946890368287802
+    },
+    {
+      "r_eta": 30.0,
+      "z0_zero_crossing_km": 548.4375220759533,
+      "ray_tanU_over_tanL_450_950": 0.2587462506121456,
+      "ray_tanU_over_tanL_600_950": 0.367662111444135,
+      "u_min_600_950": -0.12489470333813903,
+      "u_max_600_950": -0.05551472703896104,
+      "u_mean_LM": -0.09671303033797647
+    },
+    {
+      "r_eta": 100.0,
+      "z0_zero_crossing_km": 407.44808168360987,
+      "ray_tanU_over_tanL_450_950": 0.9472324631683376,
+      "ray_tanU_over_tanL_600_950": 0.9893520099741324,
+      "u_min_600_950": -0.22246610035561803,
+      "u_max_600_950": -0.12484632977353077,
+      "u_mean_LM": -0.04410635723230537
+    },
+    {
+      "r_eta": 300.0,
+      "z0_zero_crossing_km": 357.98379106875745,
+      "ray_tanU_over_tanL_450_950": 2.1812225871355553,
+      "ray_tanU_over_tanL_600_950": 2.146335218979022,
+      "u_min_600_950": -0.2852508025087225,
+      "u_max_600_950": -0.13001026871038696,
+      "u_mean_LM": -0.017310023549467927
+    }
+  ],
+  "linear_slab_wind_verification": [
+    {
+      "r_eta": 1.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 1.2254687293840199,
+      "stokes_sharp_uETZ_over_uLM": 1.205362518719107,
+      "rel_diff_pct": -1.6406955300294905
+    },
+    {
+      "r_eta": 3.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 1.1670917698601164,
+      "stokes_sharp_uETZ_over_uLM": 1.1347541426819376,
+      "rel_diff_pct": -2.770787012066297
+    },
+    {
+      "r_eta": 10.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 1.1264396941880555,
+      "stokes_sharp_uETZ_over_uLM": 1.0837931620240218,
+      "rel_diff_pct": -3.785957862109393
+    },
+    {
+      "r_eta": 30.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 1.0823816644661266,
+      "stokes_sharp_uETZ_over_uLM": 1.0306628789793641,
+      "rel_diff_pct": -4.778239246344976
+    },
+    {
+      "r_eta": 100.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 1.3778030695522976,
+      "stokes_sharp_uETZ_over_uLM": 1.322707163350099,
+      "rel_diff_pct": -3.998823011774922
+    },
+    {
+      "r_eta": 300.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 3.6506426332748245,
+      "stokes_sharp_uETZ_over_uLM": 3.6100887934066197,
+      "rel_diff_pct": -1.1108685221217018
+    },
+    {
+      "r_eta": 1000.0,
+      "Lx_km": 5800.0,
+      "analytical_uETZ_over_uLM": 12.752600015450449,
+      "stokes_sharp_uETZ_over_uLM": 12.703754686264812,
+      "rel_diff_pct": -0.3830225140477887
+    }
+  ],
+  "coupled_centerline_velocity_budget": [
+    {
+      "snapshot": "s2_coupled_r30_thermal",
+      "label": "r30_gamma0_t150",
+      "mean_abs_u_cm_yr": 1.108420627910063,
+      "mean_w_up_cm_yr": 2.2567705424165396,
+      "ratio_mean_u_over_w": 0.4911534456326124,
+      "atan_ratio_deg": 26.15812184334322
+    },
+    {
+      "snapshot": "s2_coupled_r30_g660",
+      "label": "r30_gamma-2.5_t160",
+      "mean_abs_u_cm_yr": 1.0943272614269837,
+      "mean_w_up_cm_yr": 1.4085700858558972,
+      "ratio_mean_u_over_w": 0.7769065042738229,
+      "atan_ratio_deg": 37.8438663318666
+    }
+  ]
+}
