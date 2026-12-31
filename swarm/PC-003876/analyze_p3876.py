@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 analyze_p3876.py - Aggregate all PC-003876 CSV runs in data/ into a unified regime table
-and compute key transition metrics relative to matched-grid unpulsed controls.
+and compute key transition and true post-pulse sag-minimum metrics relative to
+matched-grid unpulsed controls.
 """
 import glob
 import os
@@ -34,6 +35,7 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
         return None
     post_idx = post.index
     ip_dip_max = post_idx[np.argmax(dip_ratio.loc[post_idx].values)]
+    ip_g10_min = post_idx[np.argmin(dip_ratio.loc[post_idx].values)]
     ip_dip_min = post_idx[np.argmin(df.loc[post_idx, "fdip_l12"].values)]
     ip_em_max = post_idx[np.argmax(em_ratio.loc[post_idx].values)]
     ip_ek_max = post_idx[np.argmax(df.loc[post_idx, "Ekin"].values)]
@@ -50,12 +52,21 @@ def summarize_run(csv_path, ctrl_df=None, t0=0.05):
     t_Mlt1 = float(np.sum(dt_arr[(df["t"] >= t0) & (df["M_ratio"] < 1.0)]))
     tail = df[df["t"] >= df["t"].max() - min(0.2, 0.3 * df["t"].max())]
 
+    t_end = float(df["t"].max())
+    t_g10_min = float(df.loc[ip_g10_min, "t"])
+    g10_min = float(dip_ratio.loc[ip_g10_min])
+    g10_last = float(dip_ratio.iloc[-1])
+    sag_interior = int((t_g10_min < t_end - 1e-6) and (g10_last > g10_min))
+
     return {
         "name": name,
-        "t_end": round(float(df["t"].max()), 4),
+        "t_end": round(t_end, 4),
         "g10_0": round(g10_0, 5),
         "g10_amp_max": round(float(dip_ratio.loc[post_idx].max()), 4),
-        "g10_amp_min": round(float(dip_ratio.loc[post_idx].min()), 4),
+        "g10_amp_min": round(g10_min, 4),
+        "t_g10_min": round(t_g10_min, 4),
+        "g10_last_ratio": round(g10_last, 4),
+        "sag_interior": sag_interior,
         "t_g10_max": round(float(df.loc[ip_dip_max, "t"] - t0), 4),
         "Em_amp_max": round(float(em_ratio.loc[post_idx].max()), 4),
         "Ek_max": round(float(df.loc[ip_ek_max, "Ekin"]), 2),
@@ -87,12 +98,8 @@ def main():
 
     ctrl24_p = os.path.join(data_dir, "ctrl_Ra150_A0.csv")
     ctrl31_p = os.path.join(data_dir, "conv_L31_ctrl.csv")
-    ctrl42_p = os.path.join(data_dir, "conv_L42_ctrl.csv")
-    ctrl220_p = os.path.join(data_dir, "r220_A0_tp1p0.csv")
     ctrl24 = pd.read_csv(ctrl24_p) if os.path.exists(ctrl24_p) else None
     ctrl31 = pd.read_csv(ctrl31_p) if os.path.exists(ctrl31_p) else None
-    ctrl42 = pd.read_csv(ctrl42_p) if os.path.exists(ctrl42_p) else None
-    ctrl220 = pd.read_csv(ctrl220_p) if os.path.exists(ctrl220_p) else None
 
     rows = []
     for p in sorted(glob.glob(os.path.join(data_dir, "*.csv"))):
@@ -101,11 +108,7 @@ def main():
             continue
         if bn.startswith("conv_L31_") and "ctrl" not in bn:
             use_ctrl = ctrl31
-        elif bn.startswith("conv_L42_") and "ctrl" not in bn:
-            use_ctrl = ctrl42
-        elif bn.startswith("r220_A12"):
-            use_ctrl = ctrl220
-        elif bn.startswith(("p_", "comp_", "bc_", "conv_L24_")):
+        elif bn.startswith("p_"):
             use_ctrl = ctrl24
         else:
             use_ctrl = None
@@ -116,8 +119,8 @@ def main():
     out = pd.DataFrame(rows)
     out_path = os.path.join(data_dir, "all_runs_summary.csv")
     out.to_csv(out_path, index=False)
-    cols = ["name", "t_end", "g10_amp_max", "g10_amp_min", "Ek_amp_max", "Rol_max",
-            "M_min", "fdip_l12_min", "fdip_surf_min", "t_multi", "reversed"]
+    cols = ["name", "t_end", "g10_amp_max", "g10_amp_min", "t_g10_min", "g10_last_ratio",
+            "sag_interior", "Ek_amp_max", "Rol_max", "M_min", "fdip_l12_min", "t_multi", "reversed"]
     print(out[cols].to_string(index=False))
     print(f"Wrote {out_path} ({len(out)} runs)")
 

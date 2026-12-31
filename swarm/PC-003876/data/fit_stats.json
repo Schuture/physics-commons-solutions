@@ -1,6 +1,12 @@
 {
   "n_pulses": 15,
   "tau_adv": 0.082,
+  "n_sag_interior": 14,
+  "non_interior_runs": [
+    "p_A12_tp8p0"
+  ],
+  "l31_I12_sag_interior": true,
+  "l31_I6_sag_interior_090": false,
   "c0": 0.79241,
   "exponent_I": -0.1905,
   "Ic_fit": 11.214,
@@ -14,7 +20,7 @@
   "r2_logA_lin": 0.4381,
   "r2_logtp_lin": 0.4566,
   "r2_logRol_lin": 0.6603,
-  "r2_logM_lin": 0.6174,
+  "r2_logM_lin": 0.6496,
   "two_var_c0": 0.7872,
   "two_var_aA": -0.1875,
   "two_var_atp": -0.1929,
@@ -35,9 +41,9 @@
     0.9339
   ],
   "M_min_fit": [
-    12.7786,
-    -0.8397,
-    0.884
+    12.6609,
+    -0.8446,
+    0.816
   ],
   "g10_pk_range": [
     1.0335,
@@ -47,9 +53,27 @@
     1.5296,
     5.1015
   ],
-  "g10_sag_min": 0.211,
+  "g10_sag_min": 0.1722,
+  "g10_sag_min_run": "p_A12_tp8p0",
+  "g10_sag_min_t": 1.7,
   "fdip_surf_min_all": 0.8954,
   "dfdip_L31_minus_L24_I6": -0.0265,
   "dfdip_L31_minus_L24_I12": 0.0283,
-  "Ic_shifted_by_I12_offset": 15.22
+  "Ic_shifted_by_I12_offset": 15.22,
+  "I6_sag_L24": [
+    0.7149,
+    0.656
+  ],
+  "I6_sag_L31": [
+    0.7106,
+    0.9
+  ],
+  "I12_sag_L24": [
+    0.3839,
+    0.719
+  ],
+  "I12_sag_L31": [
+    0.4808,
+    0.642
+  ]
 }

@@ -62,7 +62,7 @@
     ]
   },
   "ctrl_Ra150_A0": {
-    "description": "Matched unpulsed L=24 control from data/base_E3_Ra150.bin",
+    "description": "Matched unpulsed L=24 control from data/base_E3_Ra150.bin (extended through t=1.80)",
     "commands": [
       [
         "./dynamo",
@@ -93,7 +93,7 @@
         "--dt",
         "7e-5",
         "--tmax",
-        "1.20",
+        "1.80",
         "--diag-every",
         "50",
         "--out-csv",
@@ -184,13 +184,52 @@
         "--dt",
         "7e-05",
         "--tmax",
-        "0.52",
+        "0.14",
         "--diag-every",
         "50",
+        "--save-file",
+        "tmp/_p_A3_tp0p5_stage1.bin",
         "--out-csv",
-        "data/p_A3_tp0p5.csv"
+        "tmp/_p_A3_tp0p5_s1.csv"
+      ],
+      [
+        "./dynamo",
+        "--Lmax",
+        "24",
+        "--Mmax",
+        "24",
+        "--Nr",
+        "25",
+        "--Ntheta",
+        "36",
+        "--Nphi",
+        "64",
+        "--eta",
+        "0.35",
+        "--E",
+        "1e-3",
+        "--Ra",
+        "150",
+        "--Pr",
+        "1",
+        "--Pm",
+        "5",
+        "--dt",
+        "7e-05",
+        "--tmax",
+        "0.81",
+        "--diag-every",
+        "40",
+        "--init",
+        "restart",
+        "--init-file",
+        "tmp/_p_A3_tp0p5_stage1.bin",
+        "--out-csv",
+        "tmp/_p_A3_tp0p5_s2.csv"
       ]
-    ]
+    ],
+    "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
+    "t_split": 0.14
   },
   "p_A3_tp1p0": {
     "commands": [
@@ -235,13 +274,52 @@
         "--dt",
         "4.2e-05",
         "--tmax",
-        "0.56",
+        "0.18",
         "--diag-every",
         "50",
+        "--save-file",
+        "tmp/_p_A3_tp1p0_stage1.bin",
         "--out-csv",
-        "data/p_A3_tp1p0.csv"
+        "tmp/_p_A3_tp1p0_s1.csv"
+      ],
+      [
+        "./dynamo",
+        "--Lmax",
+        "24",
+        "--Mmax",
+        "24",
+        "--Nr",
+        "25",
+        "--Ntheta",
+        "36",
+        "--Nphi",
+        "64",
+        "--eta",
+        "0.35",
+        "--E",
+        "1e-3",
+        "--Ra",
+        "150",
+        "--Pr",
+        "1",
+        "--Pm",
+        "5",
+        "--dt",
+        "7e-05",
+        "--tmax",
+        "0.77",
+        "--diag-every",
+        "40",
+        "--init",
+        "restart",
+        "--init-file",
+        "tmp/_p_A3_tp1p0_stage1.bin",
+        "--out-csv",
+        "tmp/_p_A3_tp1p0_s2.csv"
       ]
-    ]
+    ],
+    "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
+    "t_split": 0.180012
   },
   "p_A6_tp0p5": {
     "commands": [
@@ -286,7 +364,7 @@
         "--dt",
         "4e-05",
         "--tmax",
-        "0.125",
+        "0.15",
         "--diag-every",
         "100",
         "--save-file",
@@ -317,11 +395,11 @@
         "--Pm",
         "5",
         "--dt",
-        "4.5e-05",
+        "7e-05",
         "--tmax",
-        "0.395",
+        "0.8",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -331,7 +409,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.125
+    "t_split": 0.15
   },
   "p_A6_tp1p0": {
     "commands": [
@@ -409,7 +487,7 @@
         "--dt",
         "7e-05",
         "--tmax",
-        "0.46",
+        "1.02",
         "--diag-every",
         "50",
         "--init",
@@ -466,7 +544,7 @@
         "--dt",
         "4e-05",
         "--tmax",
-        "0.245",
+        "0.26",
         "--diag-every",
         "100",
         "--save-file",
@@ -497,11 +575,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7.5e-05",
+        "7e-05",
         "--tmax",
-        "0.395",
+        "0.74",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -511,7 +589,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.245
+    "t_split": 0.26
   },
   "p_A6_tp4p0": {
     "commands": [
@@ -556,7 +634,7 @@
         "--dt",
         "4e-05",
         "--tmax",
-        "0.405",
+        "0.41",
         "--diag-every",
         "100",
         "--save-file",
@@ -587,11 +665,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7.5e-05",
+        "0.0001",
         "--tmax",
-        "0.395",
+        "0.74",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -601,7 +679,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.405
+    "t_split": 0.41
   },
   "p_A12_tp0p5": {
     "commands": [
@@ -646,7 +724,7 @@
         "--dt",
         "3e-05",
         "--tmax",
-        "0.125",
+        "0.15",
         "--diag-every",
         "100",
         "--save-file",
@@ -677,11 +755,11 @@
         "--Pm",
         "5",
         "--dt",
-        "4.5e-05",
+        "7e-05",
         "--tmax",
-        "0.375",
+        "0.8",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -691,7 +769,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.12501
+    "t_split": 0.15
   },
   "p_A12_tp1p0": {
     "commands": [
@@ -769,7 +847,7 @@
         "--dt",
         "7e-05",
         "--tmax",
-        "0.46",
+        "1.02",
         "--diag-every",
         "50",
         "--init",
@@ -826,7 +904,7 @@
         "--dt",
         "3e-05",
         "--tmax",
-        "0.245",
+        "0.27",
         "--diag-every",
         "100",
         "--save-file",
@@ -857,11 +935,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7.5e-05",
+        "0.0001",
         "--tmax",
-        "0.375",
+        "0.83",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -871,7 +949,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.24501
+    "t_split": 0.27
   },
   "p_A12_tp4p0": {
     "commands": [
@@ -916,7 +994,7 @@
         "--dt",
         "3e-05",
         "--tmax",
-        "0.405",
+        "0.44",
         "--diag-every",
         "100",
         "--save-file",
@@ -947,11 +1025,11 @@
         "--Pm",
         "5",
         "--dt",
-        "4.5e-05",
+        "7e-05",
         "--tmax",
-        "0.375",
+        "0.91",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -961,7 +1039,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.405
+    "t_split": 0.44001
   },
   "p_A12_tp8p0": {
     "commands": [
@@ -1037,11 +1115,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7e-05",
+        "0.0001",
         "--tmax",
-        "0.44",
+        "0.96",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -1096,7 +1174,7 @@
         "--dt",
         "2e-05",
         "--tmax",
-        "0.125",
+        "0.15",
         "--diag-every",
         "150",
         "--save-file",
@@ -1127,11 +1205,11 @@
         "--Pm",
         "5",
         "--dt",
-        "4.5e-05",
+        "4.9e-05",
         "--tmax",
-        "0.375",
+        "0.85",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -1141,7 +1219,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.125
+    "t_split": 0.15
   },
   "p_A24_tp1p0": {
     "commands": [
@@ -1186,7 +1264,7 @@
         "--dt",
         "2e-05",
         "--tmax",
-        "0.165",
+        "0.19",
         "--diag-every",
         "150",
         "--save-file",
@@ -1217,11 +1295,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7.5e-05",
+        "7e-05",
         "--tmax",
-        "0.395",
+        "0.86",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -1231,7 +1309,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.165
+    "t_split": 0.19
   },
   "p_A24_tp2p0": {
     "commands": [
@@ -1276,7 +1354,7 @@
         "--dt",
         "2e-05",
         "--tmax",
-        "0.245",
+        "0.27",
         "--diag-every",
         "150",
         "--save-file",
@@ -1307,11 +1385,11 @@
         "--Pm",
         "5",
         "--dt",
-        "7.5e-05",
+        "7e-05",
         "--tmax",
-        "0.375",
+        "0.88",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -1321,7 +1399,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.245
+    "t_split": 0.27
   },
   "p_A48_tp0p5": {
     "commands": [
@@ -1366,7 +1444,7 @@
         "--dt",
         "1.5e-05",
         "--tmax",
-        "0.115",
+        "0.15",
         "--diag-every",
         "200",
         "--save-file",
@@ -1397,11 +1475,11 @@
         "--Pm",
         "5",
         "--dt",
-        "8e-05",
+        "7e-05",
         "--tmax",
-        "0.38",
+        "0.85",
         "--diag-every",
-        "50",
+        "40",
         "--init",
         "restart",
         "--init-file",
@@ -1411,7 +1489,7 @@
       ]
     ],
     "note": "Two-stage dt continuation (smaller dt during pulse peak, larger dt post-pulse after env=0); merge stage-1 and stage-2 CSVs shifting stage-2 t by +t_split.",
-    "t_split": 0.115005
+    "t_split": 0.15
   },
   "conv_L31_A6_tp1p0": {
     "commands": [
@@ -1489,7 +1567,7 @@
         "--dt",
         "6e-05",
         "--tmax",
-        "0.42",
+        "0.72",
         "--diag-every",
         "50",
         "--init",
@@ -1579,7 +1657,7 @@
         "--dt",
         "6e-05",
         "--tmax",
-        "0.42",
+        "0.72",
         "--diag-every",
         "50",
         "--init",
