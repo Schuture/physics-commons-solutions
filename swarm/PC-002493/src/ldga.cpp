@@ -1140,7 +1140,8 @@ struct LDGAResult {
 };
 
 static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
-                           int L, int Nb, int N_nu, int M_bose, bool inf_d_test = false) {
+                           int L, int Nb, int N_nu, int M_bose, bool inf_d_test = false,
+                           bool use_schur_asym = true) {
     double beta = 1.0 / T;
     double n_target = 1.0 - p;
     int N = L * L;
@@ -1359,9 +1360,19 @@ static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
         const cd* cc_loc = &chi_c_loc[(size_t)m * Nbox * Nbox];
         const cd* c0_loc = &chi0_loc_box[(size_t)m * Nbox];
 
+        // Exact K0 Schur-complement asymptotic shell integration for |nu| >= N_nu:
+        // Since chi_{r,loc}^{BB} is the inner-box subblock of the full infinite-frequency local
+        // susceptibility whose irreducible vertex approaches bare -/+ U outside B, integrating out
+        // |nu| >= N_nu renormalizes the bare subtraction in the Hedin BSE to:
+        //   U_{s,eff}(m) = (+U) / (1 - U * delta_chi0_loc[m]),
+        //   U_{c,eff}(m) = (-U) / (1 + U * delta_chi0_loc[m]),
+        // eliminating O(1/N_nu) box-truncation drift while preserving exact U=0, d=inf, and N_nu->inf limits.
+        double Us_eff = use_schur_asym ? ((+U) / (1.0 - (+U) * delta_chi0_loc[m])) : (+U);
+        double Uc_eff = use_schur_asym ? ((-U) / (1.0 - (-U) * delta_chi0_loc[m])) : (-U);
+
         // Local Hedin solve (D_q = 0) + EXACT high-frequency bubble tail delta_chi0_loc!
-        solve_hedin(cs_loc, c0_loc, c0_loc, +U, &gam_s_loc[(size_t)m * Nbox], Pi_s_loc[m]);
-        solve_hedin(cc_loc, c0_loc, c0_loc, -U, &gam_c_loc[(size_t)m * Nbox], Pi_c_loc[m]);
+        solve_hedin(cs_loc, c0_loc, c0_loc, Us_eff, &gam_s_loc[(size_t)m * Nbox], Pi_s_loc[m]);
+        solve_hedin(cc_loc, c0_loc, c0_loc, Uc_eff, &gam_c_loc[(size_t)m * Nbox], Pi_c_loc[m]);
         Pi_s_loc[m] += delta_chi0_loc[m];
         Pi_c_loc[m] += delta_chi0_loc[m];
         tchi_s_loc_box[m] = Pi_s_loc[m] / (1.0 - U * Pi_s_loc[m]);
@@ -1376,8 +1387,8 @@ static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
                 memcpy(&gam_c_q[((size_t)m * Nq + iq) * Nbox], &gam_c_loc[(size_t)m * Nbox], Nbox * sizeof(cd));
             } else {
                 const cd* c0_q = &chi0_q_box[((size_t)m * Nq + iq) * Nbox];
-                solve_hedin(cs_loc, c0_loc, c0_q, +U, &gam_s_q[((size_t)m * Nq + iq) * Nbox], Pi_s_q[(size_t)m * Nq + iq]);
-                solve_hedin(cc_loc, c0_loc, c0_q, -U, &gam_c_q[((size_t)m * Nq + iq) * Nbox], Pi_c_q[(size_t)m * Nq + iq]);
+                solve_hedin(cs_loc, c0_loc, c0_q, Us_eff, &gam_s_q[((size_t)m * Nq + iq) * Nbox], Pi_s_q[(size_t)m * Nq + iq]);
+                solve_hedin(cc_loc, c0_loc, c0_q, Uc_eff, &gam_c_q[((size_t)m * Nq + iq) * Nbox], Pi_c_q[(size_t)m * Nq + iq]);
                 Pi_s_q[(size_t)m * Nq + iq] += delta_chi0_q[(size_t)m * Nq + iq];
                 Pi_c_q[(size_t)m * Nq + iq] += delta_chi0_q[(size_t)m * Nq + iq];
             }
@@ -1453,19 +1464,34 @@ static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
         target_s += wt_m * T * ts_ex;
         target_c += wt_m * T * tc_ex;
 
-        double inv_Pi_s_loc = 1.0 / Pi_s_loc[m];
-        double inv_Pi_c_loc = 1.0 / Pi_c_loc[m];
+        double delta_s_loc = 1.0 / ts_ex - 1.0 / Pi_s_loc[m];
+        double delta_c_loc = 1.0 / tc_ex - 1.0 / Pi_c_loc[m];
+        auto calc_inv_base = [](double Pi_q, double delta_loc) -> double {
+            // Exact non-singular classification of chi_base = Pi_q / (1 + delta_loc * Pi_q):
+            //   (Pi_q > 0, denom > 0)  -> normal positive chi_base > 0
+            //   (Pi_q > 0, denom <= 0) -> physical spin Stoner/Neel instability (inv_base <= 0)
+            //   (Pi_q < 0, denom < 0)  -> physical U*chi_c > 1 branch (inv_base > 0, chi_base > 0)
+            //   (Pi_q <= 0, denom >= 0)-> unphysical Pi_q -> 0- roundoff near conserved q->0, m>=1 zero: chi=0
+            double denom = 1.0 + delta_loc * Pi_q;
+            if (Pi_q <= 0.0 && denom >= 0.0) return 1e30;
+            return denom / Pi_q;
+        };
         for (int iq = 0; iq < Nq; iq++) {
-            // Exact cancellation of -/+ U: chi_q^{-1} = (Pi_q^{-1} - Pi_loc^{-1}) + (chi_loc^{exact})^{-1}
-            inv_s_base[(size_t)m * Nq + iq] = (1.0 / Pi_s_q[(size_t)m * Nq + iq] - inv_Pi_s_loc) + 1.0 / ts_ex;
-            inv_c_base[(size_t)m * Nq + iq] = (1.0 / Pi_c_q[(size_t)m * Nq + iq] - inv_Pi_c_loc) + 1.0 / tc_ex;
+            if (!inf_d_test && m >= 1 && iq == 0) {
+                // Exact total particle-number & spin conservation: chi_{s,c}(q=0, i*omega_m != 0) == 0
+                inv_s_base[(size_t)m * Nq + iq] = 1e30;
+                inv_c_base[(size_t)m * Nq + iq] = 1e30;
+            } else {
+                inv_s_base[(size_t)m * Nq + iq] = calc_inv_base(Pi_s_q[(size_t)m * Nq + iq], delta_s_loc);
+                inv_c_base[(size_t)m * Nq + iq] = calc_inv_base(Pi_c_q[(size_t)m * Nq + iq], delta_c_loc);
+            }
         }
     }
 
     // Solve 1D monotonic root for lambda_s and lambda_c!
     auto solve_lambda = [&](const vector<double>& inv_base, double target) -> double {
         double min_inv = 1e30;
-        for (double v : inv_base) min_inv = min(min_inv, v);
+        for (double v : inv_base) if (v < 1e29) min_inv = min(min_inv, v);
         double lam_min = -min_inv; // strict pole boundary: inv_base + lam > 0 everywhere!
         auto eval_sum = [&](double lam) {
             double s = 0.0;
@@ -1473,7 +1499,9 @@ static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
                 double wt_m = (m == 0) ? 1.0 : 2.0;
                 double sm = 0.0;
                 for (int iq = 0; iq < Nq; iq++) {
-                    double d = inv_base[(size_t)m * Nq + iq] + lam;
+                    double ib = inv_base[(size_t)m * Nq + iq];
+                    if (ib > 1e29) continue;
+                    double d = ib + lam;
                     if (d <= 0.0) return 1e30;
                     sm += q_mult[iq] / d;
                 }
@@ -1505,8 +1533,10 @@ static LDGAResult run_ldga(double U, double tp, double tpp, double p, double T,
     for (int m = 0; m < M_bose; m++) {
         double wt_m = (m == 0) ? 1.0 : 2.0;
         for (int iq = 0; iq < Nq; iq++) {
-            double cs = 1.0 / (inv_s_base[(size_t)m * Nq + iq] + lam_s);
-            double cc = 1.0 / (inv_c_base[(size_t)m * Nq + iq] + lam_c);
+            double ibs = inv_s_base[(size_t)m * Nq + iq];
+            double ibc = inv_c_base[(size_t)m * Nq + iq];
+            double cs = (ibs > 1e29) ? 0.0 : (1.0 / (ibs + lam_s));
+            double cc = (ibc > 1e29) ? 0.0 : (1.0 / (ibc + lam_c));
             tchi_s_lam[(size_t)m * Nq + iq] = cs;
             tchi_c_lam[(size_t)m * Nq + iq] = cc;
             sum_s_chk += wt_m * (T / N) * q_mult[iq] * cs;
@@ -1755,7 +1785,7 @@ int main(int argc, char** argv) {
         run_unit_tests();
         return 0;
     }
-    // CLI: ./ldga U tp tpp p T L Nb N_nu M_bose [dump_prefix]
+    // CLI: ./ldga U tp tpp p T L Nb N_nu M_bose [dump_prefix] [bare]
     double U = (argc > 1) ? atof(argv[1]) : 7.0;
     double tp = (argc > 2) ? atof(argv[2]) : -0.15;
     double tpp = (argc > 3) ? atof(argv[3]) : 0.0;
@@ -1766,8 +1796,10 @@ int main(int argc, char** argv) {
     int N_nu = (argc > 8) ? atoi(argv[8]) : 16;
     int M_bose = (argc > 9) ? atoi(argv[9]) : 12;
     string dump_prefix = (argc > 10) ? string(argv[10]) : "";
+    if (dump_prefix == "-") dump_prefix = "";
+    bool use_schur = !(argc > 11 && string(argv[11]) == "bare");
 
-    auto r = run_ldga(U, tp, tpp, p, T, L, Nb, N_nu, M_bose, false);
+    auto r = run_ldga(U, tp, tpp, p, T, L, Nb, N_nu, M_bose, false, use_schur);
     printf("LDGA U=%.4f tp=%.4f tpp=%.4f p=%.4f T=%.4f L=%d Nb=%d Nnu=%d Mb=%d "
            "mu_dmft=%.5f mu_dga=%.5f D=%.5f bath_err=%.2e lam_s=%.5f lam_c=%.5f "
            "chi_max=%.4f Q=(%.4f,%.4f) xi=%.4f "
