@@ -6,7 +6,9 @@
       "cp_odd_elimination_identity": true,
       "exact_mz2_half_identity": true,
       "mh2_higgs_basis_exact_match": true,
-      "alignment_lam0_exact_4mu2_over_MA2": true
+      "alignment_lam0_exact_4mu2_over_MA2": true,
+      "dlnmu2_dmS2_equals_minus2_MH2inv_SS": true,
+      "schur_complement_inv_SS_identity": true
     },
     "dlnv2_dlns_mssm_limit": "-(M_A2**2*s_2**2 + M_A2*g**2*s_2**2*v**2 + 2*M_A2*mu**2*s_2*x - 4*M_A2*mu**2 - 4*g**2*mu**2*s_2**2*v**2 + 2*g**2*mu**2*s_2*v**2*x)/(M_A2*g**2*v**2*(s_2 - 1)*(s_2 + 1))",
     "dlnv2_dlns_exact_alignment": "4*c_2**2*mu**2*(g - lambda)*(g + lambda)/(M_A2*c_2**2*g**2 + M_A2*lambda**2*s_2**2 + c_2**2*g**2*lambda**2*s_2**2*v**2 - c_2**2*lambda**4*s_2**2*v**2 + g**2*lambda**2*s_2**4*v**2 - lambda**4*s_2**4*v**2)",
@@ -284,7 +286,26 @@
     "violations_upper_mS2_bound": 0,
     "violations_lower_mS2_bound": 0,
     "violations_MSS_upper_bound": 0,
+    "violations_sens_vs_MSS_diag": 0,
+    "violations_sens_vs_qmax2_bound": 0,
     "max_observed_ratio_pos_mS2_to_bound": 0.9869160619941781,
-    "max_observed_ratio_neg_mS2_to_bound": 0.9991561321338017
+    "max_observed_ratio_neg_mS2_to_bound": 0.9991561321338017,
+    "min_observed_ratio_sens_to_2_over_qmax2": 1.0004820341514458
+  },
+  "small_kappa_corner_bound_verification": {
+    "n_trials": 50000,
+    "n_locally_stable_found": 1707,
+    "violations_eq_1_6": 0,
+    "violations_eq_1_7": 0,
+    "violations_eq_1_8": 0,
+    "violations_eq_1_12a": 0,
+    "min_observed_ratio_sens_to_2_over_qmax2": 1.000965595872847
+  },
+  "z5r_nmssm_xiS0_bound_verification": {
+    "n_trials": 50000,
+    "n_locally_stable_found": 1363,
+    "violations_exact_quadratic_bound": 0,
+    "max_observed_ratio_to_bound": 0.9841303898414195,
+    "benchmark_lam065_mu200_mhh125_mS_max_GeV": 68.38168679823363
   }
 }

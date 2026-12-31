@@ -138,6 +138,19 @@ def symbolic_z3_nmssm():
     dlnv2_dlns_align_lam0 = sp.factor(sp.simplify(dlnv2_dlns_align.subs(lam, 0).subs(c2**2, 1 - s2**2)))
     assert sp.simplify(dlnv2_dlns_align_lam0 - 4 * mu**2 / MA2) == 0
 
+    # Identity 7: Exact Schur-complement / weak-scale singlet sensitivity identity (Eq. 1.12a)
+    # (a) dE/dm_S^2 = (0, 0, s)^T is invariant under R, so d ln(mu^2)/dm_S^2 = -2 [(M_S^2)^{-1}]_{SS} = -2 [(M_H^2)^{-1}]_{SS}
+    dE_dmS2 = sp.Matrix([sp.diff(Eu, mS2), sp.diff(Ed, mS2), sp.diff(Es, mS2)])
+    assert dE_dmS2 == sp.Matrix([0, 0, s])
+    assert sp.simplify(R * dE_dmS2 - dE_dmS2) == sp.zeros(3, 1)
+    # (b) For any symmetric 3x3 matrix M = [[A, b], [b^T, c]], (M^{-1})_{33} = 1 / (c - b^T A^{-1} b)
+    a11, a12, a22, b1, b2, c33 = sp.symbols("a11 a12 a22 b1 b2 c33", real=True)
+    A_sym = sp.Matrix([[a11, a12], [a12, a22]])
+    b_sym = sp.Matrix([b1, b2])
+    M_sym = sp.Matrix([[a11, a12, b1], [a12, a22, b2], [b1, b2, c33]])
+    schur_c = sp.simplify(c33 - (b_sym.T * A_sym.inv() * b_sym)[0, 0])
+    assert sp.simplify(M_sym.inv()[2, 2] - 1 / schur_c) == 0
+
     return {
         "identities_verified": {
             "singlet_mixing_identity": str(id_singlet_mix) == "0",
@@ -146,6 +159,8 @@ def symbolic_z3_nmssm():
             "exact_mz2_half_identity": str(id_mz2) == "0",
             "mh2_higgs_basis_exact_match": True,
             "alignment_lam0_exact_4mu2_over_MA2": True,
+            "dlnmu2_dmS2_equals_minus2_MH2inv_SS": True,
+            "schur_complement_inv_SS_identity": True,
         },
         "dlnv2_dlns_mssm_limit": str(dlnv2_dlns_mssm),
         "dlnv2_dlns_exact_alignment": str(dlnv2_dlns_align),
@@ -725,8 +740,11 @@ def verify_two_sided_singlet_bounds_monte_carlo(n_samples=20000, seed=42):
     viol_upper_local = 0
     viol_lower_local = 0
     viol_Mss_upper = 0
+    viol_sens_vs_diag = 0
+    viol_sens_vs_qmax = 0
     max_ratio_upper_local = 0.0
     max_ratio_lower_local = 0.0
+    min_ratio_sens_to_qmax = float("inf")
 
     for _ in range(n_samples):
         tb = 10 ** rng.uniform(np.log10(1.5), np.log10(40.0))
@@ -811,17 +829,157 @@ def verify_two_sided_singlet_bounds_monte_carlo(n_samples=20000, seed=42):
         if mS2 < 0 and rhs_lower > 0:
             max_ratio_lower_local = max(max_ratio_lower_local, (-mS2) / rhs_lower)
 
+        # Exact Theorem Bound 3 (Eq. 1.12a): |d ln(mu^2) / d m_S^2| = 2 [M_H^{-2}]_{SS} >= 2 / MSS > 2 / q_max^2
+        inv_SS = float(np.linalg.inv(MH2)[2, 2])
+        if inv_SS < (1.0 / MSS) * (1 - 1e-12):
+            viol_sens_vs_diag += 1
+        if inv_SS <= (1.0 / MSS_upper) * (1 - 1e-12):
+            viol_sens_vs_qmax += 1
+        min_ratio_sens_to_qmax = min(min_ratio_sens_to_qmax, inv_SS * MSS_upper)
+
     assert viol_upper_local == 0
     assert viol_lower_local == 0
     assert viol_Mss_upper == 0
+    assert viol_sens_vs_diag == 0
+    assert viol_sens_vs_qmax == 0
     return {
         "n_trials": n_samples,
         "n_locally_stable_found": n_local_stable,
         "violations_upper_mS2_bound": viol_upper_local,
         "violations_lower_mS2_bound": viol_lower_local,
         "violations_MSS_upper_bound": viol_Mss_upper,
+        "violations_sens_vs_MSS_diag": viol_sens_vs_diag,
+        "violations_sens_vs_qmax2_bound": viol_sens_vs_qmax,
         "max_observed_ratio_pos_mS2_to_bound": max_ratio_upper_local,
         "max_observed_ratio_neg_mS2_to_bound": max_ratio_lower_local,
+        "min_observed_ratio_sens_to_2_over_qmax2": min_ratio_sens_to_qmax,
+    }
+
+
+def verify_small_kappa_corner_bounds(n_samples=50000, seed=7):
+    """Extreme small-kappa corner stress test (|kappa| in [1e-6, 0.8], tanb in [1.2, 60],
+    |mu| in [80, 500] GeV) verifying Eqs. (1.6)-(1.8) and (1.12a) where 4 x^2 mu^2 << lambda^2 v^2."""
+    rng = np.random.default_rng(seed)
+    g = 0.5236
+    v = 174.104
+    MZ2 = g**2 * v**2
+
+    n_stable = 0
+    v_16 = v_17 = v_18 = v_112a = 0
+    min_ratio_112a = float("inf")
+
+    for _ in range(n_samples):
+        tb = 10.0 ** rng.uniform(math.log10(1.2), math.log10(60.0))
+        mu_r = rng.uniform(80.0, 500.0) * rng.choice([-1.0, 1.0])
+        lam_r = rng.uniform(0.001, 0.80)
+        kap_r = (10.0 ** rng.uniform(-6.0, -0.1)) * rng.choice([-1.0, 1.0])
+        x = kap_r / lam_r
+        beta = math.atan(tb)
+        s2, c2 = math.sin(2.0 * beta), math.cos(2.0 * beta)
+        Alam_al = 2.0 * mu_r / s2 - 2.0 * x * mu_r
+        Alam_r = Alam_al + rng.uniform(-1500.0, 1500.0)
+        Akap_r = rng.uniform(-5000.0, 5000.0)
+        MA2 = 2.0 * mu_r * (Alam_r + x * mu_r) / s2
+        if MA2 <= 0.0:
+            continue
+        Mhh_r = MZ2 * c2**2 + lam_r**2 * v**2 * s2**2 + rng.uniform(0.0, 12000.0)
+        MhH_r = (g**2 - lam_r**2) * v**2 * s2 * c2
+        MHH_r = MA2 + (g**2 - lam_r**2) * v**2 * s2**2
+        MhS = lam_r * v * (2.0 * mu_r - (Alam_r + 2.0 * x * mu_r) * s2)
+        MHS = lam_r * v * (Alam_r + 2.0 * x * mu_r) * c2
+        MSS = 4.0 * x**2 * mu_r**2 + x * Akap_r * mu_r + lam_r**2 * v**2 * Alam_r * s2 / (2.0 * mu_r)
+        MH2 = np.array([[Mhh_r, MhH_r, MhS], [MhH_r, MHH_r, MHS], [MhS, MHS, MSS]])
+        if np.linalg.eigvalsh(MH2)[0] <= 0.0:
+            continue
+        MP22 = lam_r**2 * v**2 * (Alam_r + 4.0 * x * mu_r) * s2 / (2.0 * mu_r) - 3.0 * x * Akap_r * mu_r
+        MP12 = lam_r * (Alam_r - 2.0 * x * mu_r) * v
+        if np.linalg.eigvalsh(np.array([[MA2, MP12], [MP12, MP22]]))[0] <= 0.0:
+            continue
+        n_stable += 1
+        u = x * mu_r
+        mS2_r = -2.0 * u**2 - Akap_r * u - (lam_r * v / (2.0 * mu_r)) * MhS
+        B = lam_r * v * math.sqrt(Mhh_r) / abs(mu_r)
+        R0 = 12.0 * u**2 + 2.0 * lam_r**2 * v**2 * (2.0 - x * s2)
+        q_max = (B + math.sqrt(B**2 + 3.0 * max(R0, 0.0))) / 3.0
+        rhs16 = 2.0 * u**2 + lam_r**2 * v**2 * (1.0 - x * s2) + lam_r**2 * v**2 * Mhh_r / (4.0 * mu_r**2)
+        rhs18 = 2.0 * u**2 + (1.0 / 3.0) * lam_r**2 * v**2 * (1.0 + x * s2) + (1.0 / 3.0) * B * q_max
+        if mS2_r >= rhs16 * (1.0 + 1e-11):
+            v_16 += 1
+        if MSS >= q_max**2 * (1.0 + 1e-11):
+            v_17 += 1
+        if -mS2_r >= rhs18 * (1.0 + 1e-11):
+            v_18 += 1
+        inv_SS = float(np.linalg.inv(MH2)[2, 2])
+        if inv_SS <= (1.0 / q_max**2) * (1.0 - 1e-11):
+            v_112a += 1
+        min_ratio_112a = min(min_ratio_112a, inv_SS * q_max**2)
+
+    assert v_16 == 0 and v_17 == 0 and v_18 == 0 and v_112a == 0
+    return {
+        "n_trials": n_samples,
+        "n_locally_stable_found": n_stable,
+        "violations_eq_1_6": v_16,
+        "violations_eq_1_7": v_17,
+        "violations_eq_1_8": v_18,
+        "violations_eq_1_12a": v_112a,
+        "min_observed_ratio_sens_to_2_over_qmax2": min_ratio_112a,
+    }
+
+
+def verify_z5r_nmssm_xiS0_bound(n_samples=50000, seed=13):
+    """Verify exact Z_5^R-nMSSM (xi_S = 0) quadratic upper bound
+    m_S^2 < (A + sqrt(A^2 + 4 A lam^2 v^2)) / 2, A = lam^2 v^2 (M_H^2)_{hh} / (4 mu^2),
+    from Eq. (1.14) and Sylvester positivity on (h, S) minor."""
+    rng = np.random.default_rng(seed)
+    g = 0.5236
+    v = 174.104
+    MZ2 = g**2 * v**2
+
+    n_stable = 0
+    viol_exact = 0
+    max_ratio = 0.0
+    for _ in range(n_samples):
+        tb = 10.0 ** rng.uniform(math.log10(1.5), math.log10(40.0))
+        mu_r = rng.uniform(100.0, 350.0)
+        lam_r = rng.uniform(0.05, 0.75)
+        beta = math.atan(tb)
+        s2, c2 = math.sin(2.0 * beta), math.cos(2.0 * beta)
+        Alam_r = rng.uniform(-3000.0, 3000.0)
+        xiF_r = rng.uniform(-1e6, 5e6)
+        MA2 = 2.0 * (mu_r * Alam_r + lam_r * xiF_r) / s2
+        if MA2 <= 0.0:
+            continue
+        MhS = lam_r * v * (2.0 * mu_r - Alam_r * s2)
+        mS2_r = -(lam_r * v / (2.0 * mu_r)) * MhS
+        if mS2_r <= 0.0:
+            continue
+        Mhh_r = MZ2 * c2**2 + lam_r**2 * v**2 * s2**2 + rng.uniform(0.0, 11000.0)
+        MhH_r = (g**2 - lam_r**2) * v**2 * s2 * c2
+        MHH_r = MA2 + (g**2 - lam_r**2) * v**2 * s2**2
+        MHS_r = lam_r * v * Alam_r * c2
+        MSS_r = mS2_r + lam_r**2 * v**2
+        MH2 = np.array([[Mhh_r, MhH_r, MhS], [MhH_r, MHH_r, MHS_r], [MhS, MHS_r, MSS_r]])
+        if np.linalg.eigvalsh(MH2)[0] <= 0.0:
+            continue
+        MP = np.array([[MA2, lam_r * Alam_r * v], [lam_r * Alam_r * v, MSS_r]])
+        if np.linalg.eigvalsh(MP)[0] <= 0.0:
+            continue
+        n_stable += 1
+        A_r = (lam_r**2 * v**2 * Mhh_r) / (4.0 * mu_r**2)
+        rhs = 0.5 * (A_r + math.sqrt(A_r**2 + 4.0 * A_r * lam_r**2 * v**2))
+        if mS2_r >= rhs * (1.0 + 1e-12):
+            viol_exact += 1
+        max_ratio = max(max_ratio, mS2_r / rhs)
+
+    assert viol_exact == 0
+    A_bm = (0.65**2 * v**2 * 125.0**2) / (4.0 * 200.0**2)
+    mS_max_bm = math.sqrt(0.5 * (A_bm + math.sqrt(A_bm**2 + 4.0 * A_bm * 0.65**2 * v**2)))
+    return {
+        "n_trials": n_samples,
+        "n_locally_stable_found": n_stable,
+        "violations_exact_quadratic_bound": viol_exact,
+        "max_observed_ratio_to_bound": max_ratio,
+        "benchmark_lam065_mu200_mhh125_mS_max_GeV": mS_max_bm,
     }
 
 
@@ -839,6 +997,8 @@ def main():
         "numerical_certification_z5r_nmssm": certify_z5r_nmssm_jacobian(),
         "numerical_certification_radiative_pq": certify_radiative_pq_jacobian(),
         "monte_carlo_bound_verification": verify_two_sided_singlet_bounds_monte_carlo(),
+        "small_kappa_corner_bound_verification": verify_small_kappa_corner_bounds(),
+        "z5r_nmssm_xiS0_bound_verification": verify_z5r_nmssm_xiS0_bound(),
     }
 
     out_path = out_dir / "analytical_theorem.json"
@@ -853,8 +1013,15 @@ def main():
     print(f"  [PASS] Z5^R-nMSSM Jacobian max rel err: complex-step={res['numerical_certification_z5r_nmssm']['max_rel_err_complex_step']:.3e}")
     print(f"  [PASS] Radiative PQ / Z24^R Jacobian max rel err: complex-step={res['numerical_certification_radiative_pq']['max_rel_err_complex_step']:.3e}")
     mc = res["monte_carlo_bound_verification"]
-    print(f"  [PASS] Two-sided Singlet Soft-Mass Theorem: {mc['n_locally_stable_found']} stable vacua checked, 0 violations "
-          f"(max pos ratio={mc['max_observed_ratio_pos_mS2_to_bound']:.4f}, max neg ratio={mc['max_observed_ratio_neg_mS2_to_bound']:.4f})")
+    print(f"  [PASS] Two-sided Singlet Soft-Mass & Sensitivity Theorem: {mc['n_locally_stable_found']} stable vacua checked, 0 violations "
+          f"(max pos ratio={mc['max_observed_ratio_pos_mS2_to_bound']:.4f}, max neg ratio={mc['max_observed_ratio_neg_mS2_to_bound']:.4f}, "
+          f"min sens/(2/q_max^2)={mc['min_observed_ratio_sens_to_2_over_qmax2']:.4f})")
+    sk = res["small_kappa_corner_bound_verification"]
+    print(f"  [PASS] Small-kappa corner stress test: {sk['n_locally_stable_found']} stable vacua checked, 0 violations "
+          f"(min sens/(2/q_max^2)={sk['min_observed_ratio_sens_to_2_over_qmax2']:.4f})")
+    nm = res["z5r_nmssm_xiS0_bound_verification"]
+    print(f"  [PASS] Z5^R-nMSSM xi_S=0 exact quadratic bound: {nm['n_locally_stable_found']} stable vacua checked, 0 violations "
+          f"(max ratio={nm['max_observed_ratio_to_bound']:.4f}, mS_max(lam=0.65,mu=200)={nm['benchmark_lam065_mu200_mhh125_mS_max_GeV']:.2f} GeV)")
     print(f"Saved -> {out_path}")
 
 

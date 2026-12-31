@@ -1151,10 +1151,12 @@ def solve_sequestered_singlet_scan(
     mh_band=(123.0, 127.0), sin2_max=0.10
 ):
     """For sequestered singlet UV boundary conditions m_S^2(Lambda_UV) = 0 and
-    A_kappa(Lambda_UV) = 0 (with universal m_0 = m_soft, M_3(Q_EW) = m_soft),
-    find the largest viable lambda and lowest Delta_EW^(3) and Delta_BG^UV(M_Z^2)
-    on explicit fine grids of (lambda, tanb, A_lam(UV)/m_soft, A_0(UV)/m_soft),
-    solving the coupled EWSB+RGE fixed point via bracketed brentq root-finding."""
+    A_kappa(Lambda_UV) = 0 — with common sfermion and down-type Higgs soft mass
+    m_0 = m_Hd(Lambda_UV) = m_soft, unified gaugino mass M_{1/2} fixed by
+    M_3(Q_EW) = m_soft, and m_Hu^2(Lambda_UV) solved self-consistently from EWSB
+    together with kappa from the singlet tadpole — find the largest viable lambda
+    and lowest Delta_EW^(3) and Delta_BG^UV(M_Z^2) on explicit fine grids of
+    (lambda, tanb, A_lam(UV)/m_soft, A_0(UV)/m_soft) via bracketed brentq."""
     Q_susy = m_soft
     mt1_min = 900.0 if m_soft >= 1800.0 else 550.0
 
@@ -1687,6 +1689,118 @@ def certify_global_minimum_z3_nmssm(
         return best
 
 
+def verify_direct_singlet_bound_on_optima(dichotomy_curve, msoft_scan):
+    """Audit the exact weak-scale singlet sensitivity bound (Eq. 1.12a) and direct-RG
+    bound (Eq. 1.12b) across all 48 certified 2-loop optima from Sections A and C,
+    comparing against the full 2-loop Delta_BG^UV(mu^2) and quantifying indirect RG
+    feedback from m_S^2(UV) -> m_{Hu,Hd}^2(EW)."""
+    entries = []
+    for row in dichotomy_curve:
+        b = row["lambda_bin"]
+        for key in ("min_EW_opt", "min_UV_opt"):
+            if row.get(key) is not None:
+                entries.append((f"dichotomy_3TeV_[{b[0]:.2f},{b[1]:.2f}]_{key}", row[key], key == "min_UV_opt"))
+    for row in msoft_scan:
+        ms_i = int(round(row["m_soft_GeV"]))
+        for key in ("small_lam_lt050_min_EW", "small_lam_lt050_min_UV",
+                    "unrestricted_min_EW", "unrestricted_min_UV",
+                    "large_lam_ge050_min_EW", "large_lam_ge050_min_UV"):
+            if row.get(key) is not None:
+                entries.append((f"msoft_{ms_i}GeV_{key}", row[key], key == "large_lam_ge050_min_UV"))
+
+    viol_ew_1_12a = 0
+    viol_dir_1_12b = 0
+    viol_full_vs_1_12b = 0
+    max_indir_rel_all = 0.0
+    max_indir_rel_uv_opt = 0.0
+    min_ratio_full_to_1_12b = float("inf")
+    key_uv_rows = []
+
+    for label, u, is_key_uv in entries:
+        ms = u["m_soft_GeV"]
+        mu = u["mu_GeV"]
+        lam, kap, tanb = u["lam"], u["kap"], u["tanb"]
+        Alam, Akap, At = u["Alam_GeV"], u["Akap_GeV"], u["At_GeV"]
+        M3_ew = ms
+        M2_ew = ms * (1.86 / 5.29)
+        M1_ew = ms / 5.29
+        spec = evaluate_nmssm_spectrum_and_tadpoles(
+            lam, kap, tanb, mu, Alam, Akap, ms, ms, ms, At, At, M1_ew, M2_ew, M3_ew, Q_susy=ms
+        )
+        x = kap / lam
+        beta = math.atan(tanb)
+        s2 = math.sin(2.0 * beta)
+        mh0_sq = eft_resummed_mh0_sq(ms, tanb, lam, (At - mu / tanb) / ms, ms, ms)
+        B = lam * V_EW * math.sqrt(mh0_sq) / abs(mu)
+        R0 = 12.0 * x**2 * mu**2 + 2.0 * lam**2 * V_EW**2 * (2.0 - x * s2)
+        q_max = (B + math.sqrt(B**2 + 3.0 * max(R0, 0.0))) / 3.0
+        q_max2 = q_max**2
+        mS_lower2 = 2.0 * x**2 * mu**2 + (1.0 / 3.0) * lam**2 * V_EW**2 * (1.0 + x * s2) + (1.0 / 3.0) * B * q_max
+
+        dlnmu2_dmS2 = abs(float(spec["dlnmu2_dp_ew"][2]))
+        if dlnmu2_dmS2 <= (2.0 / q_max2) * (1.0 - 1e-12):
+            viol_ew_1_12a += 1
+
+        ok, c_uv, _ = rge.check_perturbativity(lam, kap, tanb, ms, u["Lambda_UV_GeV"], loops=2, rtol=1e-9)
+        assert ok
+        e_S = np.zeros(21)
+        e_S[20] = 1.0
+        _, col_S = rge.run_uv_to_ew_batch(c_uv, e_S[:, None], ms, u["Lambda_UV_GeV"], loops=2, rtol=1e-9, atol=1e-11)
+        T_SS = float(col_S[20, 0])
+        mS2_UV = float(u["mS2_UV_GeV2"])
+        mS2_EW = float(u["mS2_EW_GeV2"])
+        d_mS2_rad = T_SS * mS2_UV - mS2_EW
+
+        direct_sens = dlnmu2_dmS2 * abs(T_SS * mS2_UV)
+        full_sens_mS = abs(float(u["sens_mu2_UV"]["mS_UV2"]))
+        full_Delta_mu2 = float(u["Delta_BG_UV_mu2"])
+        bound_mSUV = 2.0 * abs(T_SS * mS2_UV) / q_max2
+        bound_rad = 2.0 * max(d_mS2_rad - mS_lower2, 0.0) / q_max2
+
+        if direct_sens <= bound_mSUV * (1.0 - 1e-12):
+            viol_dir_1_12b += 1
+        if full_Delta_mu2 <= bound_mSUV * (1.0 - 1e-12):
+            viol_full_vs_1_12b += 1
+
+        indir_rel = abs(full_sens_mS - direct_sens) / max(direct_sens, 1e-12)
+        max_indir_rel_all = max(max_indir_rel_all, indir_rel)
+        if is_key_uv:
+            max_indir_rel_uv_opt = max(max_indir_rel_uv_opt, indir_rel)
+        if bound_mSUV > 1.0:
+            min_ratio_full_to_1_12b = min(min_ratio_full_to_1_12b, full_Delta_mu2 / bound_mSUV)
+
+        if is_key_uv:
+            key_uv_rows.append({
+                "label": label,
+                "m_soft_GeV": ms, "mu_GeV": mu,
+                "lam": lam, "kap": kap, "x": x, "tanb": tanb,
+                "T_SS": T_SS, "c_rad_actual": float(d_mS2_rad / (lam**2 * ms**2)),
+                "q_max_GeV": float(q_max), "q_max2_GeV2": float(q_max2),
+                "four_x2_mu2_GeV2": float(4.0 * x**2 * mu**2),
+                "bound_1_12b_from_mSUV": float(bound_mSUV),
+                "bound_1_12b_from_rad": float(bound_rad),
+                "direct_sens_mS_UV2": float(direct_sens),
+                "full_sens_mS_UV2": float(full_sens_mS),
+                "indirect_rg_rel_shift": float(indir_rel),
+                "Delta_BG_UV_mu2": full_Delta_mu2,
+                "ratio_full_to_bound_1_12b": float(full_Delta_mu2 / max(bound_mSUV, 1e-12)),
+            })
+
+    assert viol_ew_1_12a == 0
+    assert viol_dir_1_12b == 0
+    assert viol_full_vs_1_12b == 0
+    return {
+        "n_optima_checked": len(entries),
+        "violations_eq_1_12a_weak_scale": viol_ew_1_12a,
+        "violations_eq_1_12b_direct_rg": viol_dir_1_12b,
+        "violations_full_Delta_mu2_vs_eq_1_12b": viol_full_vs_1_12b,
+        "max_indirect_rg_rel_shift_all_optima": float(max_indir_rel_all),
+        "max_indirect_rg_rel_shift_uv_optima": float(max_indir_rel_uv_opt),
+        "min_ratio_Delta_mu2_to_bound_1_12b": float(min_ratio_full_to_1_12b),
+        "key_uv_optima_table": key_uv_rows,
+    }
+
+
 # =============================================================================
 # MAIN DRIVER: BENCHMARK CHECKS + FULL CERTIFIED TABLES + CONVERGENCE SUITE
 # =============================================================================
@@ -1902,6 +2016,14 @@ def main():
         if r_ew and r_uv:
             print(f"    mu={mu_v:5.1f} GeV: EW3={r_ew['Delta_EW_3field']:6.1f}, UV_Mz2={r_uv['Delta_BG_UV_Mz2']:7.1f}, UV_mu2={r_uv['Delta_BG_UV_mu2']:6.1f}")
 
+    # G. Audit exact Eq. (1.12a/b) bounds across all 48 certified 2-loop optima
+    print("\n  [G] Auditing Eq. (1.12a/b) singlet sensitivity bounds across all certified 2-loop optima...")
+    bound_audit = verify_direct_singlet_bound_on_optima(dichotomy_curve, msoft_scan)
+    print(f"    [PASS] {bound_audit['n_optima_checked']} certified optima checked, 0 violations "
+          f"(min ratio Delta_BG^UV(mu^2)/bound_1.12b = {bound_audit['min_ratio_Delta_mu2_to_bound_1_12b']:.2f}, "
+          f"max indirect RG shift = {100*bound_audit['max_indirect_rg_rel_shift_all_optima']:.2f}% all / "
+          f"{100*bound_audit['max_indirect_rg_rel_shift_uv_optima']:.2f}% UV optima)")
+
     out_data = {
         "mssm_benchmark_check": {
             "mh_GeV": float(bm_mssm["mh_sm"]),
@@ -1913,6 +2035,7 @@ def main():
         "optimization_convergence_doubling": opt_conv,
         "robustness_sweeps": robustness,
         "mu_dependence_3TeV": mu_scan,
+        "direct_singlet_bound_1_12_audit": bound_audit,
     }
     out_path = out_dir / "global_certification.json"
     out_path.write_text(json.dumps(out_data, indent=2))
