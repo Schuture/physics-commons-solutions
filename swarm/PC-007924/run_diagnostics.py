@@ -1,24 +1,24 @@
 """
-Self-contained diagnostics script for PC-007924 (reproduces in ~1-2 min):
+Self-contained diagnostics script for PC-007924 (reproduces in ~2 min):
   1. Generates soliton_snapshot_noperc.npz and soliton_snapshot_perc.npz (Nx=96, Nr=16, Lw_R=20).
   2. Feeds the exact 2D viscosity field eta(x,r) = tau_eff/gdot into the independent full 2D
      axisymmetric MAC Stokes solver (quantifies 1.5D vs 2D agreement, Uc_min/U, dP_rad, and
      u(r=0.98)/U up/FS/down ratios).
-  3. Runs controlled spontaneous outlet-lip nucleation (km=30, tw=1.30, ZERO soliton seed,
-     exit_lip_amp=0.8 vs control exit_lip_amp=0.0).
-  4. Runs Navier wall-slip sensitivity (b/R = 0.0, 0.01, 0.03, 0.10, 0.30).
+  3. Runs controlled full-pipe (Lw = L/R = 38.835) spontaneous outlet-lip nucleation at
+     km=30, <tau_w>/tau_c = 2.00 (ZERO soliton seed, exit_lip_amp=0.8 vs control 0.0)
+     for both noPerc and PERC.
 Writes diagnostics_summary.json next to this script.
 """
 import json, os, sys
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
-from scipy.sparse import csc_matrix, bmat, diags
-from scipy.sparse.linalg import spsolve
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 import sim_soliton as m
 import stokes_2d_check as s2d
+
 
 def analyze_snapshot(use_perc, tw_bar=2.0, Nx=96, Nr=16, Lw_R=20.0, t_end=10.0, save_npz=None):
     res = m.run_1p5d(tw_bar_ratio=tw_bar, L_pipe=0.2, kap_mult=100.0, gf=0.5, g0=0.5,
@@ -91,27 +91,47 @@ def analyze_snapshot(use_perc, tw_bar=2.0, Nx=96, Nr=16, Lw_R=20.0, t_end=10.0, 
         stokes2d_dn_over_up=round(u2_dn / u2_up, 3),
     )
 
-def run_nucleation_pair():
+
+def run_fullpipe_nucleation_pairs():
+    L_pipe = 0.2
+    R = 5.15e-3
+    L_full = L_pipe / R  # 38.83495 R (full pipe length; zero truncation)
+    Nx = int(round(L_full * 4))  # 155 (dx = 0.251 R)
     out = {}
-    for label, amp in [("exit_lip_0.8", 0.8), ("control_0.0", 0.0)]:
-        r = m.run_1p5d(tw_bar_ratio=1.30, L_pipe=0.2, kap_mult=30.0, gf=0.5, g0=0.5,
-                       Nx=64, Nr=10, Lw_R=16.0, t_end=10.0, dt_max=0.04,
-                       use_perc=False, eps_mu=1e-2, seed_mode="none",
-                       exit_lip_amp=amp, exit_lip_len=0.5, exit_lip_r=0.08, verbose=False)
-        h = r["hist"]
-        # First time tw_max >= 5.0 (nucleation onset!)
-        idx_n = np.where(h[:, 4] >= 5.0)[0]
-        nuc_t = float(h[idx_n[0], 0]) if len(idx_n) else None
-        nuc_x = float(h[idx_n[0], 2]) if len(idx_n) else None
-        out[label] = dict(
-            t_final=round(float(h[-1, 0]), 2), x_final=round(float(h[-1, 2]), 2),
-            u_final=round(float(h[-1, 3]), 3), tw_max_final=round(float(h[-1, 4]), 1),
-            w50_final=round(float(h[-1, 5]), 2), nuc_t=None if nuc_t is None else round(nuc_t, 2),
-            nuc_x=None if nuc_x is None else round(nuc_x, 2),
-            f_exit_final=round(float(r["f_st"][-1, -1]), 4), f_in_final=round(float(r["f_st"][0, -1]), 4),
-        )
-        print(f"Nucleation [{label}]: nuc_t={out[label]['nuc_t']} @ x={out[label]['nuc_x']}, end t={out[label]['t_final']} x={out[label]['x_final']} u={out[label]['u_final']} tw={out[label]['tw_max_final']} w50={out[label]['w50_final']} f_exit={out[label]['f_exit_final']} f_in={out[label]['f_in_final']}")
+    for variant, use_perc in [("noperc", False), ("perc", True)]:
+        sub = {}
+        for label, amp in [("exit_lip_0.8", 0.8), ("control_0.0", 0.0)]:
+            r = m.run_1p5d(
+                tw_bar_ratio=2.00, L_pipe=L_pipe, R=R, kap_mult=30.0, gf=0.5, g0=0.5,
+                Nx=Nx, Nr=10, Lw_R=L_full, t_end=12.0, dt_max=0.04,
+                use_perc=use_perc, eps_mu=1e-2, seed_mode="none",
+                exit_lip_amp=amp, exit_lip_len=0.5, exit_lip_r=0.08, verbose=False,
+            )
+            h = r["hist"]
+            idx_n = np.where(h[:, 4] >= 5.0)[0]
+            nuc_t = float(h[idx_n[0], 0]) if len(idx_n) else None
+            nuc_x = float(h[idx_n[0], 2]) if len(idx_n) else None
+            sub[label] = dict(
+                Lw_R=round(L_full, 3), Nx=Nx, Nr=10, dt_max=0.04,
+                t_final=round(float(h[-1, 0]), 2), x_final=round(float(h[-1, 2]), 2),
+                xc_final=round(float(h[-1, 1]), 2), u_final=round(float(h[-1, 3]), 3),
+                tw_max_peak=round(float(h[:, 4].max()), 1),
+                tw_max_final=round(float(h[-1, 4]), 1), w50_final=round(float(h[-1, 5]), 2),
+                nuc_t=None if nuc_t is None else round(nuc_t, 2),
+                nuc_x=None if nuc_x is None else round(nuc_x, 2),
+                f_exit_final=round(float(r["f_st"][-1, -1]), 4),
+                f_in_final=round(float(r["f_st"][0, -1]), 4),
+                stopped_early=bool(r["stopped_early"]),
+            )
+            print(
+                f"Full-pipe nucleation [{variant} {label}]: nuc_t={sub[label]['nuc_t']} @ x={sub[label]['nuc_x']}, "
+                f"end t={sub[label]['t_final']} x={sub[label]['x_final']} u={sub[label]['u_final']} "
+                f"tw={sub[label]['tw_max_final']} (pk={sub[label]['tw_max_peak']}) w50={sub[label]['w50_final']} "
+                f"f_exit={sub[label]['f_exit_final']} f_in={sub[label]['f_in_final']}"
+            )
+        out[variant] = sub
     return out
+
 
 def main():
     snaps = {
@@ -119,11 +139,12 @@ def main():
         "perc":   analyze_snapshot(True,  t_end=6.0,  save_npz=os.path.join(HERE, "soliton_snapshot_perc.npz")),
     }
     print("Snapshots:", json.dumps(snaps, indent=2))
-    nuc = run_nucleation_pair()
-    out = dict(snapshots_and_2d_stokes=snaps, nucleation_km30_tw130=nuc)
+    nuc = run_fullpipe_nucleation_pairs()
+    out = dict(snapshots_and_2d_stokes=snaps, nucleation_fullpipe_km30_tw200=nuc)
     with open(os.path.join(HERE, "diagnostics_summary.json"), "w") as f:
         json.dump(out, f, indent=2)
     print(f"Wrote {os.path.join(HERE, 'diagnostics_summary.json')}")
+
 
 if __name__ == "__main__":
     main()

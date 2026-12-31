@@ -198,9 +198,113 @@ def fig_length_scaling_and_ablations():
     plt.close(fig)
 
 
+def fig_nucleation():
+    nuc_rows = list(csv.DictReader(open(os.path.join(HERE, "nucleation_table.csv"))))
+    nuc_json = json.load(open(os.path.join(HERE, "nucleation_summary.json")))
+    trajs = nuc_json["trajectories"]
+
+    fig, axes = plt.subplots(1, 3, figsize=(13.2, 4.2), constrained_layout=True)
+
+    # Panel A: Window-length artifact at km=30, <tau_w>/tau_c = 1.30 (noPerc)
+    ax = axes[0]
+    art_lip = [r for r in nuc_rows if r["group"] == "lw_artifact_tw130" and r["label"].startswith("np_tw130_Lw") and r["label"].endswith("lip0.8")]
+    lws = [float(r["Lw_R"]) for r in art_lip]
+    tw_wins = [float(r["tw_win_pre"]) for r in art_lip]
+    nuc_xs = [float(r["nuc_x"]) for r in art_lip]
+    sites = [r["nuc_site"] for r in art_lip]
+    colors = ["#2ca02c" if s == "outlet" else "#d62728" for s in sites]
+    ax.plot(lws, tw_wins, "-", color="#1f5aa6", lw=1.8, zorder=2, label=r"Pre-nuc. $\langle\tilde\tau_w\rangle_{\mathrm{win}}$")
+    ax.scatter(lws, tw_wins, c=colors, s=55, zorder=4)
+    ax.axhline(1.45, color="k", ls="--", lw=1.0, alpha=0.65, label=r"Full-pipe exit threshold ($\approx 1.45$)")
+    ax.axhline(1.30, color="#7f7f7f", ls=":", lw=1.0, alpha=0.8, label=r"Nominal $\langle\tau_w\rangle/\tau_c = 1.30$")
+    for lw, tw_w, s, nx in zip(lws, tw_wins, sites, nuc_xs):
+        off_y = 0.03 if s == "outlet" else 0.035
+        lbl = "outlet" if s == "outlet" else "inlet"
+        ax.annotate(lbl, (lw, tw_w), xytext=(0, 7), textcoords="offset points",
+                    ha="center", fontsize=7.5, color="#1a7a1a" if s == "outlet" else "#b01e1e", fontweight="bold")
+    ax.set_xlabel(r"Computational window $L_w / R$ (full pipe $= 38.83$)")
+    ax.set_ylabel(r"Pre-nucleation window stress $\langle\tilde\tau_w\rangle_{\mathrm{win}}$")
+    ax.set_ylim(1.22, 1.84)
+    ax.set_xlim(14.0, 41.5)
+    ax.set_title(r"(A) Window artifact at $k_m{=}30, \langle\tau_w\rangle/\tau_c{=}1.30$")
+    ax.legend(fontsize=7.0, loc="upper right")
+    ax.grid(True, alpha=0.3)
+
+    # Panel B: Full-pipe (Lw = 38.835 R) nucleation time vs driving stress (km = 30)
+    ax = axes[1]
+    def collect_tw(variant, amp):
+        pts = []
+        for r in nuc_rows:
+            if abs(float(r["Lw_R"]) - 38.835) < 0.05 and float(r["km"]) == 30.0 and int(r["Nx"]) == 155 and float(r["dt_max"]) == 0.04:
+                if r["variant"] == variant and abs(float(r["lip_amp"]) - amp) < 1e-6 and float(r["lip_len"]) == 0.5:
+                    if r["nuc_t"] not in ("", "None", None):
+                        pts.append((float(r["tw_bar"]), float(r["nuc_t"]), r["nuc_site"]))
+        pts.sort(key=lambda z: z[0])
+        # Deduplicate by tw_bar
+        out, seen = [], set()
+        for p in pts:
+            if p[0] not in seen:
+                seen.add(p[0]); out.append(p)
+        return out
+
+    for variant, col, mk, lbl_base in [("noPerc", "#1f5aa6", "o", "noPerc"), ("PERC", "#d62728", "s", "PERC")]:
+        p_lip = collect_tw(variant, 0.8)
+        p_ctl = collect_tw(variant, 0.0)
+        xs = [p[0] for p in p_lip]; ys = [p[1] for p in p_lip]
+        ax.plot(xs, ys, "-", color=col, lw=1.6, alpha=0.8)
+        for x0, y0, s0 in p_lip:
+            fc = col if s0 == "outlet" else "white"
+            ax.scatter([x0], [y0], marker=mk, s=52, facecolor=fc, edgecolor=col, lw=1.6, zorder=4)
+        ax.plot([p[0] for p in p_ctl], [p[1] for p in p_ctl], "--", color=col, lw=1.2, alpha=0.65)
+        ax.scatter([p[0] for p in p_ctl], [p[1] for p in p_ctl], marker="x", s=45, color=col, zorder=3)
+    # Custom legend proxies
+    ax.scatter([], [], marker="o", s=48, facecolor="#1f5aa6", edgecolor="#1f5aa6", label="noPerc lip (filled: outlet, open: inlet)")
+    ax.scatter([], [], marker="s", s=48, facecolor="#d62728", edgecolor="#d62728", label="PERC lip (filled: outlet, open: inlet)")
+    ax.plot([], [], "k--x", ms=5, lw=1.1, label="No-lip control (inlet/bulk)")
+    ax.axvline(1.45, color="k", ls=":", lw=1.0, alpha=0.6)
+    ax.set_xlabel(r"Driving stress $\langle\tau_w\rangle / \tau_c$ (full pipe $L_w{=}38.83 R$)")
+    ax.set_ylabel(r"Nucleation time $t_{\mathrm{nuc}}$ ($\tau_w^{\max} \geq 5\tau_c$)")
+    ax.set_title(r"(B) Full-pipe nucleation threshold ($k_m{=}30$)")
+    ax.set_xlim(1.24, 2.08); ax.set_ylim(0.0, 9.6)
+    ax.legend(fontsize=6.8, loc="upper right")
+    ax.grid(True, alpha=0.3)
+
+    # Panel C: Full-pipe soliton peak trajectory x_pk(t) at km=30, <tau_w>/tau_c = 2.00
+    ax = axes[2]
+    for key, col, ls, lbl in [
+        ("p_tw200_km30_base_t20", "#d62728", "-", "PERC lip ($t_{\\mathrm{nuc}}{=}1.26$, $x{=}-0.88R$)"),
+        ("np_tw200_km30_base_t20", "#1f5aa6", "-", "noPerc lip ($t_{\\mathrm{nuc}}{=}1.12$, $x{=}-0.88R$)"),
+        ("p_tw200_km30_ctrl0.0", "#d62728", "--", "PERC ctrl ($t_{\\mathrm{nuc}}{=}4.41$, $x{=}-30.9R$)"),
+        ("np_tw200_km30_ctrl0.0", "#1f5aa6", "--", "noPerc ctrl ($t_{\\mathrm{nuc}}{=}4.65$, $x{=}-30.2R$)"),
+    ]:
+        if key not in trajs:
+            continue
+        tr = trajs[key]
+        t_arr = np.array(tr["t"]); tw_arr = np.array(tr["tw_max"]); xpk_arr = np.array(tr["x_pk"])
+        mk = tw_arr >= 5.0
+        if np.any(mk):
+            ax.plot(t_arr[mk], xpk_arr[mk], ls, color=col, lw=1.9, label=lbl)
+            ax.scatter([t_arr[mk][0]], [xpk_arr[mk][0]], color=col, s=38, zorder=5)
+    ax.axhline(0.0, color="k", lw=0.8, alpha=0.5)
+    ax.axhline(-38.835, color="k", ls=":", lw=0.8, alpha=0.5)
+    ax.text(14.0, -2.5, "Outlet ($x=0$)", fontsize=7.5, color="#333333")
+    ax.text(13.2, -37.2, "Inlet ($x=-38.8R$)", fontsize=7.5, color="#333333")
+    ax.set_xlabel(r"Dimensionless time $t$ [$R / U_c$]")
+    ax.set_ylabel(r"Soliton peak position $x_{\mathrm{pk}} / R$")
+    ax.set_title(r"(C) Full-pipe propagation ($k_m{=}30, \langle\tau_w\rangle/\tau_c{=}2.0$)")
+    ax.set_xlim(0.0, 20.5); ax.set_ylim(-40.0, 1.5)
+    ax.legend(fontsize=6.5, loc="lower right", bbox_to_anchor=(0.99, 0.12), framealpha=0.95)
+    ax.grid(True, alpha=0.3)
+
+    fig.savefig(os.path.join(HERE, "fig_nucleation.png"), dpi=140)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig_soliton_structure()
     fig_scaling_and_convergence()
     if os.path.isfile(os.path.join(HERE, "ablation_summary.json")):
         fig_length_scaling_and_ablations()
+    if os.path.isfile(os.path.join(HERE, "nucleation_table.csv")) and os.path.isfile(os.path.join(HERE, "nucleation_summary.json")):
+        fig_nucleation()
     print("Generated figures successfully.")

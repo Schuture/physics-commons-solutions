@@ -75,28 +75,82 @@
       "stokes2d_dn_over_up": 2.471
     }
   },
-  "nucleation_km30_tw130": {
-    "exit_lip_0.8": {
-      "t_final": 9.98,
-      "x_final": -3.88,
-      "u_final": 0.358,
-      "tw_max_final": 23.2,
-      "w50_final": 1.5,
-      "nuc_t": 1.47,
-      "nuc_x": -0.62,
-      "f_exit_final": 0.004,
-      "f_in_final": 0.0004
+  "nucleation_fullpipe_km30_tw200": {
+    "noperc": {
+      "exit_lip_0.8": {
+        "Lw_R": 38.835,
+        "Nx": 155,
+        "Nr": 10,
+        "dt_max": 0.04,
+        "t_final": 12.0,
+        "x_final": -5.64,
+        "xc_final": -5.02,
+        "u_final": 0.268,
+        "tw_max_peak": 43.9,
+        "tw_max_final": 29.7,
+        "w50_final": 2.51,
+        "nuc_t": 1.12,
+        "nuc_x": -0.88,
+        "f_exit_final": 0.0004,
+        "f_in_final": 0.0,
+        "stopped_early": false
+      },
+      "control_0.0": {
+        "Lw_R": 38.835,
+        "Nx": 155,
+        "Nr": 10,
+        "dt_max": 0.04,
+        "t_final": 11.97,
+        "x_final": -23.68,
+        "xc_final": -24.2,
+        "u_final": 0.313,
+        "tw_max_peak": 35.1,
+        "tw_max_final": 34.2,
+        "w50_final": 2.0,
+        "nuc_t": 4.65,
+        "nuc_x": -30.19,
+        "f_exit_final": 0.0,
+        "f_in_final": 0.0001,
+        "stopped_early": false
+      }
     },
-    "control_0.0": {
-      "t_final": 3.65,
-      "x_final": -11.38,
-      "u_final": 0.285,
-      "tw_max_final": 24.1,
-      "w50_final": 1.75,
-      "nuc_t": 2.83,
-      "nuc_x": -12.12,
-      "f_exit_final": 0.0058,
-      "f_in_final": 0.0051
+    "perc": {
+      "exit_lip_0.8": {
+        "Lw_R": 38.835,
+        "Nx": 155,
+        "Nr": 10,
+        "dt_max": 0.04,
+        "t_final": 11.98,
+        "x_final": -9.4,
+        "xc_final": -9.25,
+        "u_final": 0.266,
+        "tw_max_peak": 46.5,
+        "tw_max_final": 43.4,
+        "w50_final": 1.5,
+        "nuc_t": 1.26,
+        "nuc_x": -0.88,
+        "f_exit_final": 0.0,
+        "f_in_final": 0.0,
+        "stopped_early": false
+      },
+      "control_0.0": {
+        "Lw_R": 38.835,
+        "Nx": 155,
+        "Nr": 10,
+        "dt_max": 0.04,
+        "t_final": 11.97,
+        "x_final": -35.95,
+        "xc_final": -35.65,
+        "u_final": 0.335,
+        "tw_max_peak": 45.8,
+        "tw_max_final": 44.5,
+        "w50_final": 1.25,
+        "nuc_t": 4.41,
+        "nuc_x": -30.94,
+        "f_exit_final": 0.0,
+        "f_in_final": 0.0002,
+        "stopped_early": false
+      }
     }
   }
 }
