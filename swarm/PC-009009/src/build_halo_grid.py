@@ -65,11 +65,15 @@ if __name__ == "__main__":
     write_halo_grid(os.path.join(args.out_dir, "halo_ad_z12_ST.txt"), z_start=12.0, n_t=32, n_h=18, n_sh=10, M_min=1e4, M_max=1e15, hmf_model="ST", include_iso=False)
     # Refined grid for convergence check (20 shells, 24 halos, 48 timesteps)
     write_halo_grid(os.path.join(args.out_dir, "halo_ad_z12_PS_fine.txt"), z_start=12.0, n_t=48, n_h=24, n_sh=20, M_min=1e4, M_max=1e15, hmf_model="PS", include_iso=False)
-    # 2. Extended z=30->0 with PBH isocurvature minihalos for f_PBH=1, 0.1, 0.01 (Poisson & xi_c=1.0)
+    # 2. Extended z=30->0 with PBH isocurvature minihalos for Poisson (xi_c=0), weak clustering (xi_c=1e-5), and xi_c=1.0
     for f, xi_c, tag in [
         (1.0, 0.0, "f1_xi0"),
         (0.1, 0.0, "f01_xi0"),
         (0.01, 0.0, "f001_xi0"),
+        (0.001, 0.0, "f0001_xi0"),
+        (0.1, 1e-5, "f01_xi1e-5"),
+        (0.01, 1e-5, "f001_xi1e-5"),
+        (0.001, 1e-5, "f0001_xi1e-5"),
         (0.1, 1.0, "f01_xi1"),
         (0.01, 1.0, "f001_xi1"),
     ]:

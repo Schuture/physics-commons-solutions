@@ -412,9 +412,10 @@ def run_all(out_dir):
           f"2404 Eq.84(K=4,gam=1)={bench['mono_comparison']['gamma_1.0']['R_2404_eq84_K4']:.3e} | "
           f"exact_expGamma_dth={s1b['R_exact_expGamma_dth_hier']:.3e} (Gamma_ydec={s1b['Gamma_ydec']:.2f})")
 
-    # 2. Redshift grid z in [0, 1000] for mono (m=30, sigma=0) & lognormal (m_c=30, sigma=0.6)
+    # 2. Redshift grid z in [0, 1000] for mono (m=30, sigma=0) & lognormal (m_c=30, sigma=0.6),
+    # including controlled weak clustering xi_c = 1e-6 and 1e-5 (with Kirkwood 3-point envelope recorded)
     z_grid = np.array([0.0, 0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0, 50.0, 100.0, 300.0, 1000.0])
-    xi_list = [0.0, 1e-2, 1.0, 1e2]
+    xi_list = [0.0, 1e-6, 1e-5, 1e-2, 1.0, 1e2]
     f_list = [1e-3, 1e-2, 1e-1, 1.0]
     rows = []
     for xi_c in xi_list:
@@ -425,6 +426,15 @@ def run_all(out_dir):
                     np.array([30.0]), np.array([1.0]), np.array([1.0]), 30.0, t_sec, f, kmodel_hier,
                     xi_c=xi_c, alpha=1.5, use_clustering_mode="factorized", return_diag=True,
                 )
+                if xi_c == 0.0:
+                    r_e3_kw = r_e3
+                elif xi_c in (1e-6, 1e-5):
+                    r_e3_kw, _ = compute_RE3_clustered(
+                        np.array([30.0]), np.array([1.0]), np.array([1.0]), 30.0, t_sec, f, kmodel_hier,
+                        xi_c=xi_c, alpha=1.5, use_clustering_mode="kirkwood",
+                    )
+                else:
+                    r_e3_kw = np.nan
                 r_e3_all, _ = compute_RE3_clustered(
                     np.array([30.0]), np.array([1.0]), np.array([1.0]), 30.0, t_sec, f, kmodel_all,
                     xi_c=xi_c, alpha=1.5, use_clustering_mode="factorized",
@@ -433,7 +443,7 @@ def run_all(out_dir):
                 e3_valid = int((fc == 0.0) and (xiy <= 1.0))
                 rows.append({
                     "m_c": 30.0, "sigma": 0.0, "xi_c": xi_c, "alpha": 1.5, "f_pbh": f, "z": z,
-                    "t_Gyr": t_sec / Gyr, "R_E3": r_e3, "R_E3_ytAll": r_e3_all,
+                    "t_Gyr": t_sec / Gyr, "R_E3": r_e3, "R_E3_kirkwood": r_e3_kw, "R_E3_ytAll": r_e3_all,
                     "R_E3_2404_K4_gam1": r_e3_2404, "f_crowd": fc,
                     "Gamma_ydec": gy, "xi_ydec": xiy, "e3_controlled": e3_valid,
                 })
@@ -447,10 +457,16 @@ def run_all(out_dir):
                     ms, w, psi, avg_m, t_sec, f, kmodel_hier,
                     xi_c=xi_c, alpha=1.5, use_clustering_mode="factorized", n_E=28, return_diag=True,
                 )
+                r_ln_kw = r_ln if xi_c == 0.0 else (
+                    compute_RE3_clustered(
+                        ms, w, psi, avg_m, t_sec, f, kmodel_hier,
+                        xi_c=xi_c, alpha=1.5, use_clustering_mode="kirkwood", n_E=28,
+                    )[0] if (xi_c in (1e-6, 1e-5) and z in (0.0, 2.0, 10.0)) else np.nan
+                )
                 e3_valid = int((fc_ln == 0.0) and (xiy_ln <= 1.0))
                 rows.append({
                     "m_c": 30.0, "sigma": 0.6, "xi_c": xi_c, "alpha": 1.5, "f_pbh": f, "z": z,
-                    "t_Gyr": t_sec / Gyr, "R_E3": r_ln, "R_E3_ytAll": np.nan,
+                    "t_Gyr": t_sec / Gyr, "R_E3": r_ln, "R_E3_kirkwood": r_ln_kw, "R_E3_ytAll": np.nan,
                     "R_E3_2404_K4_gam1": np.nan, "f_crowd": fc_ln,
                     "Gamma_ydec": gy_ln, "xi_ydec": xiy_ln, "e3_controlled": e3_valid,
                 })
@@ -459,9 +475,9 @@ def run_all(out_dir):
         wr.writeheader(); wr.writerows(rows)
     print("[E3] Wrote e3_redshift_grid.csv")
 
-    # 3. Domain-of-validity & Kirkwood 3-point check across xi_c (including weak clustering 1e-5, 1e-4) and f_PBH
+    # 3. Domain-of-validity & Kirkwood 3-point check across xi_c (including weak clustering 1e-6, 1e-5, 1e-4) and f_PBH
     kw_rows = []
-    for xi_c in [0.0, 1e-5, 1e-4, 1e-2, 1.0, 1e2]:
+    for xi_c in [0.0, 1e-6, 1e-5, 1e-4, 1e-2, 1.0, 1e2]:
         for f in [1e-8, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1.0]:
             rf, fc, gy, xiy = compute_RE3_clustered(
                 np.array([30.0]), np.array([1.0]), np.array([1.0]), 30.0, t0, f, kmodel_hier,

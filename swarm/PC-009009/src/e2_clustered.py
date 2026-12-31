@@ -23,16 +23,34 @@ import sys
 import mpmath as mp
 import numpy as np
 from scipy.interpolate import interp1d
-from scipy.special import j0, jn_zeros
+from scipy.special import j0, j1, y0, jn_zeros
 
-# Precompute Bessel-zero quadrature nodes & weights once (50x speedup for oscillatory Hankel integral)
-_J0_ZEROS = np.concatenate([[0.0], jn_zeros(0, 80)])
-_GLZ, _WLZ = np.polynomial.legendre.leggauss(16)
-_A0 = _J0_ZEROS[:-1, None]
-_B0 = _J0_ZEROS[1:, None]
-_UK_MAT = 0.5 * (_B0 - _A0) * _GLZ[None, :] + 0.5 * (_B0 + _A0)
-_WUK_MAT = 0.5 * (_B0 - _A0) * _WLZ[None, :] * _UK_MAT * j0(_UK_MAT)  # shape (80, 16)
-_UK_FLAT = _UK_MAT.ravel()
+# Precompute Ogata (2005) double-exponential Hankel quadrature nodes & weights for int_0^inf u J_0(u) f(u) du.
+# Choosing t_max = h * r_N >= 4.5 drives J_0(u_k) -> 0 double-exponentially regardless of slow decay of f(u).
+def _make_ogata_J0(h):
+    n_nodes = int(np.ceil(4.5 / h)) + 10
+    rk = jn_zeros(0, n_nodes) / np.pi
+    wk = y0(np.pi * rk) / j1(np.pi * rk)
+    t = h * rk
+    sh = np.sinh(t)
+    ch = np.cosh(t)
+    arg = 0.5 * np.pi * sh
+    m = arg < 300.0
+    t, sh, ch, arg, wk = t[m], sh[m], ch[m], arg[m], wk[m]
+    th = np.tanh(arg)
+    sech2 = 1.0 / (np.cosh(arg) ** 2)
+    psi = t * th
+    dpsi = th + t * (0.5 * np.pi * ch) * sech2
+    u = (np.pi / h) * psi
+    w = np.pi * wk * u * j0(u) * dpsi
+    return u, w
+
+_OGATA_CACHE = {
+    240: _make_ogata_J0(0.02),
+    480: _make_ogata_J0(0.01),
+    960: _make_ogata_J0(0.005),
+}
+_GL128, _WL128 = np.polynomial.legendre.leggauss(128)
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cosmology_hmf import (
@@ -212,11 +230,23 @@ def d2R_E2_pair_2604(
     y = (3.0 * Nbar_y / (4.0 * np.pi * n_bar)) ** (1.0 / 3.0)
     x_hi = x_in_max_2604(M, f_pbh, y, use_binary_cut=use_binary_cut)
 
-    # Lower bound x_lo: where j(x_lo, t) = 1 (circular orbit merges in time t)!
-    # r_a(x_lo) = (85 G^3 mu M^2 t / (3 c^5))^(1/4)
+    # Exact lower bound x_lo where j_req(x_lo, t) = 1 (circular orbit merges in time t),
+    # found via root-finding to avoid a discontinuity inside the Gauss-Legendre ln(x) grid.
+    from scipy.optimize import brentq
     ra_circ = (85.0 * (G ** 3) * mu * (M ** 2) * t_sec / (3.0 * (c ** 5))) ** 0.25
-    x_lo = (ra_circ * M / ((0.8 * np.pi / 3.0) * rho_R0)) ** 0.25
-    x_lo = max(x_lo * 0.98, 1e-30)
+    x_lo_est = max((ra_circ * M / ((0.8 * np.pi / 3.0) * rho_R0)) ** 0.25 * 0.90, 1e-30)
+    def _j_req_minus_1(xv):
+        rav = r_a_2604(xv, M, f_pbh, use_exact_fit=use_exact_ra)
+        return float((85.0 * (G ** 3) * mu * (M ** 2) * t_sec / (3.0 * (c ** 5) * (rav ** 4))) ** (1.0 / 7.0) - 1.0)
+    if _j_req_minus_1(x_hi) >= 0.0:
+        return 0.0
+    x_lo_br = min(x_lo_est, 0.5 * x_hi)
+    while _j_req_minus_1(x_lo_br) < 0.0 and x_lo_br > 1e-40:
+        x_lo_br *= 0.5
+    if _j_req_minus_1(x_lo_br) < 0.0:
+        x_lo = x_lo_br
+    else:
+        x_lo = brentq(_j_req_minus_1, x_lo_br, x_hi, rtol=1e-10)
     if x_lo >= x_hi:
         return 0.0
 
@@ -261,51 +291,56 @@ def d2R_E2_pair_2604(
     # We know the exact analytic limit when B1=B2=0: int u J_0(u) exp(-A u^2) du = exp(-1/(4A)) / (2A)!
     # When B1, B2 > 0, f(u) decays at u_dec: solve exponent(u_dec) - exponent(0) = -30.
     I_u = np.zeros_like(rat)
-    # Build standard GL panels once
-    gl_u, gl_wu = np.polynomial.legendre.leggauss(n_u)
+    c_lead_g2, c_const_g2 = hyp.c2[f"{alpha:.2f}"] if B2 > 0.0 else (0.0, 0.0)
+    p_g2 = 1.0 - alpha / 3.0
+    if n_u <= 260:
+        u_og, w_og = _OGATA_CACHE[240]
+    elif n_u <= 640:
+        u_og, w_og = _OGATA_CACHE[480]
+    else:
+        u_og, w_og = _OGATA_CACHE[960]
+
     for idx in range(len(rat)):
         A = A_arr[idx]
         s = s_arr[idx]
         exp0 = B1 + B2
-        # Quick check: when exp0 > 200 AND z=u*s doesn't drop exponent? Wait: G1 >= 1, G2 >= 1 so
-        # exponent is ALWAYS <= -exp0! If exp0 > 700, underflows cleanly to 0.
         if exp0 > 700.0:
             I_u[idx] = 0.0
             continue
-        # Estimate decay scale u_dec where A u^2 + B1 (G1(us)-1) + B2 (G2(us)-1) ~ 28
-        # Small-u: A u^2 + (0.3 B1 + 0.3*(1-a/3)/(1+a/3) B2) s^2 u^2
-        c_quad = A + (0.3 * B1 + 0.3 * (1.0 - alpha / 3.0) / (1.0 + alpha / 3.0) * B2) * s * s
-        u_q = np.sqrt(32.0 / max(c_quad, 1e-30))
-        u_lin = 32.0 / max(B1 * s, 1e-30)
-        u_dec = min(u_q, u_lin)
+        def _excess(uv):
+            zv = uv * s
+            val = A * uv * uv + B1 * (float(hyp.eval_G1(zv)) - 1.0)
+            if B2 > 0.0:
+                val += B2 * (float(hyp.eval_G2(zv, alpha)) - 1.0)
+            return val
+        # Global asymptotic upper bounds on u_dec where excess(u) >= 36
+        u_A = np.sqrt(36.0 / max(A, 1e-40))
+        u_1 = (36.0 / max(B1, 1e-40) + 1.0) / max(s, 1e-40)
+        u_est = min(u_A, u_1)
+        if B2 > 0.0 and c_lead_g2 > 0.0:
+            u_2 = (max(1.0, (36.0 / B2 + 1.0 - c_const_g2) / c_lead_g2) ** (1.0 / p_g2)) / max(s, 1e-40)
+            u_est = min(u_est, u_2)
+        if u_est < 12.0:
+            uh = max(u_est, 1e-6)
+            while _excess(uh) < 35.0 and uh < 40.0:
+                uh *= 1.5
+            while uh > 1e-6 and _excess(0.5 * uh) > 40.0:
+                uh *= 0.5
+            if uh <= 24.0:
+                u_pts = 0.5 * uh * (_GL128 + 1.0)
+                wu_pts = 0.5 * uh * _WL128
+                z_pts = u_pts * s
+                arg = -A * u_pts * u_pts - B1 * hyp.eval_G1(z_pts)
+                if B2 > 0.0:
+                    arg = arg - B2 * hyp.eval_G2(z_pts, alpha)
+                I_u[idx] = max(0.0, float(np.sum(wu_pts * u_pts * j0(u_pts) * np.exp(np.maximum(arg, -740.0)))))
+                continue
+        # Ogata (2005) double-exponential Hankel transform handles arbitrarily large u_dec cleanly
+        z_og = u_og * s
+        arg = -A * (u_og * u_og) - B1 * hyp.eval_G1(z_og)
         if B2 > 0.0:
-            p = 1.0 - alpha / 3.0
-            u_c = (32.0 / max(B2 * p * 1.5, 1e-30)) ** (1.0 / p) / max(s, 1e-30)
-            u_dec = min(u_dec, u_c)
-        # Ensure we cover the oscillation scale (~30) or u_dec cleanly; if u_dec > 100, Hankel oscillations
-        # can cancel to machine precision! Use exact Gaussian-subtraction trick or dense u grid.
-        if u_dec > 150.0:
-            # Alternating series between precomputed zeros of J_0, summed with Euler acceleration
-            zk = _UK_FLAT * s
-            ak = -A * (_UK_FLAT * _UK_FLAT) - B1 * hyp.eval_G1(zk) - B2 * hyp.eval_G2(zk, alpha)
-            terms = np.sum(_WUK_MAT * np.exp(np.maximum(ak, -740.0)).reshape(_WUK_MAT.shape), axis=1)
-            head = np.sum(terms[:40])
-            diffs = terms[40:].copy()
-            s_eu = 0.0
-            p2 = 0.5
-            for m in range(min(30, len(diffs))):
-                s_eu += p2 * diffs[0]
-                diffs = np.diff(diffs)
-                p2 *= 0.5
-            I_u[idx] = max(0.0, head + s_eu)
-            continue
-        else:
-            u_hi = max(u_dec, 1e-6)
-            u_pts = 0.5 * u_hi * (gl_u + 1.0)
-            wu_pts = 0.5 * u_hi * gl_wu
-            z_pts = u_pts * s
-            arg = -A * u_pts * u_pts - B1 * hyp.eval_G1(z_pts) - B2 * hyp.eval_G2(z_pts, alpha)
-            I_u[idx] = max(0.0, float(np.sum(wu_pts * u_pts * j0(u_pts) * np.exp(np.maximum(arg, -740.0)))))
+            arg = arg - B2 * hyp.eval_G2(z_og, alpha)
+        I_u[idx] = max(0.0, float(np.sum(w_og * np.exp(np.maximum(arg, -740.0)))))
 
     xi_x = xi_c * ((x_arr / x_star_m) ** (-alpha)) if xi_c > 0.0 else 0.0
     # Wait: check double-counting & volume element:
@@ -396,9 +431,9 @@ def run_all(out_dir):
     print("[E2] Pre-building hypergeometric cache...")
     get_hyp()
 
-    # 1. Strict benchmark vs 2604.19316 Fig. 5 (z=0, m=30 Msun, alpha=1.5)
+    # 1. Strict benchmark vs 2604.19316 Fig. 5 (z=0, m=30 Msun, alpha=1.5), including weak clustering xi_c=1e-6, 1e-5
     f_grid_fig5 = np.geomspace(1e-8, 1.0, 33)
-    xi_list = [0.0, 1e-2, 1.0, 1e2]
+    xi_list = [0.0, 1e-6, 1e-5, 1e-2, 1.0, 1e2]
     rows_fig5 = []
     for xi_c in xi_list:
         for f in f_grid_fig5:
@@ -437,7 +472,7 @@ def run_all(out_dir):
                     "R_E2_hutsiSL": r_h, "R_E2_2404_noSL": r_24,
                 })
     # Also lognormal sigma=0.6 (m_c=30 Msun, alpha=1.5)
-    for xi_c in [0.0, 1e-2, 1.0, 1e2]:
+    for xi_c in [0.0, 1e-6, 1e-5, 1e-2, 1.0, 1e2]:
         for f in [1e-3, 1e-2, 1e-1, 1.0]:
             for z in [0.0, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0]:
                 r_ln, sl_ln, avg_m = R_E2_lognormal_2604(30.0, 0.6, z, f, xi_c=xi_c, alpha=1.5, sl_mode="2604", n_m=8, n_x=32, n_u=200)
@@ -455,7 +490,7 @@ def run_all(out_dir):
     # 3. Convergence test in (n_x, n_u)
     conv_rows = []
     for nx, nu in [(32, 240), (64, 480), (128, 960)]:
-        for xi_c, f in [(0.0, 1e-3), (0.0, 1e-1), (1e-2, 1e-3), (1.0, 1e-3), (1e2, 1e-3)]:
+        for xi_c, f in [(0.0, 1e-3), (0.0, 1e-2), (0.0, 1e-1), (1e-5, 1e-2), (1e-2, 1e-3), (1.0, 1e-3), (1e2, 1e-3)]:
             r_val, _ = R_E2_mono_2604(30.0, 0.0, f, xi_c=xi_c, alpha=1.5, sl_mode="none", n_x=nx, n_u=nu)
             conv_rows.append({"n_x": nx, "n_u": nu, "xi_c": xi_c, "f_pbh": f, "R_E2_noSL": r_val})
     with open(os.path.join(out_dir, "convergence_e2.csv"), "w", newline="") as fp:

@@ -177,7 +177,7 @@ def compute_zf_concentration_boost(out_dir, m_pbh_Msun=30.0, alpha=1.5, n_M=44, 
     c_iso(M) = min(10^3, max(c_DM14(M, 0), 3.5 * (1 + z_f(M)))), writing late_captures_zf_boost.csv.
     """
     rows = []
-    for xi_c in [0.0, 1e-2, 1.0, 1e2]:
+    for xi_c in [0.0, 1e-6, 1e-5, 1e-2, 1.0, 1e2]:
         for f_pbh in [1e-3, 1e-2, 1e-1, 1.0]:
             f_eff = f_pbh * f_DM_frac
             M_min = 2.0 * m_pbh_Msun / f_eff
@@ -231,7 +231,7 @@ def run_all(out_dir):
     z_grid = np.array([0.0, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 10.0, 12.0, 15.0, 20.0, 25.0, 30.0])
     rows = []
     configs = []
-    for xi_c in [0.0, 1e-2, 1.0, 1e2]:
+    for xi_c in [0.0, 1e-6, 1e-5, 1e-2, 1.0, 1e2]:
         for f in [1e-3, 1e-2, 1e-1, 1.0]:
             configs.append((xi_c, f, "PS", True))
     for f in [1e-3, 1e-2, 1e-1, 1.0]:
