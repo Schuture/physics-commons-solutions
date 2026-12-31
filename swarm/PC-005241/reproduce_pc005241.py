@@ -13,6 +13,7 @@ Outputs (in the same directory as this script):
   - fig1_3wave_dispersion_damping.png
   - fig2_reflectivity_comparison.png
   - fig3_shg_diagnostics.png
+  - fig4_von_hoegen_comparison.png
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -352,6 +353,9 @@ def floquet_fresnel_bilayer(f_s, f_drive, channel_type, drive_amp,
       - 'S3a_slab2_jacobi': exact Jacobi-Anger slab-2 Josephson cos(Phi_0 cos(w_L* t))
             w_p2^2(t) = w_p2^2*[J0(Phi_0) + 2*sum_{k>=1} (-1)^k J_{2k}(Phi_0) cos(2k w_L* t)],
             with drive_amp = Phi_0 and f_drive = 2*f_L*
+      - 'S3a_sw_slab2_cos': exact spatially-averaged standing-wave Josephson cosine (von Hoegen et al. Fig. 6a-b)
+            <cos(theta_0 cos(q_JP y) sin(Omega_JP t))>_y = J_0(theta_0/2)^2 + 2*sum_{k>=1} J_k(theta_0/2)^2 cos(2k Omega_JP t),
+            with drive_amp = theta_0 and f_drive = 2*Omega_JP ('S3a_sw_slab2_cos_nodc' sets DC=1 to isolate amplitude ceiling)
       - 'S3b_slab2_kerr': symmetry-allowed slab-2 Kerr dielectric modulation
             eps_2(t) = eps_2(w) + eps_inf*(dc_shift + 2*drive_amp*cos(w_d t))
       - 'S3c_slab2_mass': phenomenological slab-2 mass-term modulation (2110.03704 App. C)
@@ -381,6 +385,17 @@ def floquet_fresnel_bilayer(f_s, f_drive, channel_type, drive_amp,
         L2 = np.diag(-w_m**2 - 1j * g2 * w_m + w2_2 * jv(0, Phi0)).astype(complex)
         for k in range(1, min(7, M)):
             coeff = ((-1)**k) * jv(2 * k, Phi0) * w2_2
+            for i in range(M - k):
+                L2[i, i + k] += coeff
+                L2[i + k, i] += coeff
+        K2_mat = -(1.0 / ct2) * np.linalg.inv(d1_frac * np.linalg.inv(L1) + d2_frac * np.linalg.inv(L2))
+    elif channel_type in ("S3a_sw_slab2_cos", "S3a_sw_slab2_cos_nodc"):
+        theta0 = drive_amp
+        dc_coeff = 1.0 if channel_type == "S3a_sw_slab2_cos_nodc" else float(jv(0, 0.5 * theta0)**2)
+        L1 = np.diag(-w_m**2 - 1j * g1 * w_m + w1_2).astype(complex)
+        L2 = np.diag(-w_m**2 - 1j * g2 * w_m + w2_2 * dc_coeff).astype(complex)
+        for k in range(1, min(8, M)):
+            coeff = float(jv(k, 0.5 * theta0)**2) * w2_2
             for i in range(M - k):
                 L2[i, i + k] += coeff
                 L2[i + k, i] += coeff
@@ -445,12 +460,13 @@ def finite_Q_3plasmon_dw2(f_s, fU_s, fL_s, gL_pi, M_3p_THz2):
 
 def fdtd_1d_bilayer(f_drive, drive_amp, f_p1, f_p2, gamma1_f, gamma2_f, eps_inf, d1_frac,
                     pulse_sigma_ps=None, dx_um=0.5, dt_ps=0.001, T_total_ps=16.0,
-                    L_vac_um=120.0, L_mat_um=320.0, mod_mode="cos_4w"):
+                    L_vac_um=120.0, L_mat_um=320.0, mod_mode="cos_4w", phase_offset=0.0):
     """Independent 1+1D Yee-leapfrog FDTD solver for vacuum | driven bilayer YBCO interface.
     mod_mode:
       - 'cos_4w': slab-1 w_p1^2(t) = w_p1^2*(1 + 2*drive_amp*env*cos(w_d t))
       - 'Q2_single_phonon': slab-1 w_p1^2(t) = w_p1^2*(1 + 2*drive_amp*(env*cos(w_d t))^2)
       - 'slab2_mass': slab-2 w_p2^2(t) = w_p2^2 + (2pi)^2*2*drive_amp*env*cos(w_d t) (drive_amp = A2 [THz^2])
+      - 'slab2_sw_cos': exact standing-wave cosine w_p2^2(t) = w_p2^2*J_0(drive_amp*sin(0.5*w_d*t + phase_offset))
     """
     d2_frac = 1.0 - d1_frac
     w1_2, w2_2 = (TWOPI * f_p1)**2, (TWOPI * f_p2)**2
@@ -504,6 +520,10 @@ def fdtd_1d_bilayer(f_drive, drive_amp, f_p1, f_p2, gamma1_f, gamma2_f, eps_inf,
                     J2[sl] += dt_ps * eps_inf * w2_2 * E2[sl]
                 elif mod_mode == "slab2_mass":
                     w2_t = w2_2 + (TWOPI**2) * 2.0 * amp * env * np.cos(w_d * (t_n - t_hit))
+                    J1[sl] += dt_ps * eps_inf * w1_2 * E1[sl]
+                    J2[sl] += dt_ps * eps_inf * w2_t * E2[sl]
+                elif mod_mode == "slab2_sw_cos":
+                    w2_t = w2_2 if amp == 0.0 else w2_2 * float(jv(0, amp * env * np.sin(0.5 * w_d * (t_n - t_hit) + phase_offset)))
                     J1[sl] += dt_ps * eps_inf * w1_2 * E1[sl]
                     J2[sl] += dt_ps * eps_inf * w2_t * E2[sl]
                 else:
@@ -1177,6 +1197,63 @@ def run_1d_bilayer_pde_strang(f_ph, eta0, f_p2, g1_f, g2_f, g_pi_f, qx_star, p,
         v2_0 = np.fft.irfft(P30 * k1 + P31 * ku1 + P32 * k2 + P33 * ku2, n=Nx)
         p1_p += 0.5 * dt * v1_p; p2_p += 0.5 * dt * v2_p
     return np.arange(n_steps) * dt, v2_0_mean, cos2_mean, p2_rms
+
+
+@njit
+def _rk4_action_fundamental_4x4(et_arr, dt, w1_2, w2_2, Q2, b1, b2, wU0, wL0, gU, gL):
+    """Exact RK4 propagation of the 4x4 Manley-Rowe action-normalized fundamental matrix
+    y = [sqrt(wU0)*q1, dq1/sqrt(wU0), sqrt(wL0)*q2, dq2/sqrt(wL0)] using exact K(eta)^(-1)
+    at q_z = pi/D. Returns max Bogoliubov singular value and max L-mode seed RMS gain.
+    """
+    n_steps = len(et_arr) - 1
+    sb1 = np.sqrt(b1); sb2 = np.sqrt(b2)
+    swUL = np.sqrt(wU0 * wL0)
+    Phi = np.eye(4)
+    A0 = np.zeros((4, 4)); Am = np.zeros((4, 4)); A1 = np.zeros((4, 4))
+    A0[0, 1] = wU0; A0[1, 1] = -2.0 * gU; A0[2, 3] = wL0; A0[3, 3] = -2.0 * gL
+    Am[0, 1] = wU0; Am[1, 1] = -2.0 * gU; Am[2, 3] = wL0; Am[3, 3] = -2.0 * gL
+    A1[0, 1] = wU0; A1[1, 1] = -2.0 * gU; A1[2, 3] = wL0; A1[3, 3] = -2.0 * gL
+    max_sv = 1.0
+    max_L_gain = 1.0
+    for n in range(n_steps):
+        e0 = et_arr[n]; e1 = et_arr[n + 1]; em = 0.5 * (e0 + e1)
+        d0 = (1.0 + b1) * (1.0 + b2) - b1 * b2 * e0 * e0
+        m11_0 = w1_2 + Q2 * b1 * (1.0 + b2 * (1.0 - e0 * e0)) / d0
+        m22_0 = w2_2 + Q2 * b2 * (1.0 + b1 * (1.0 - e0 * e0)) / d0
+        m12_0 = -Q2 * sb1 * sb2 * e0 / d0
+        A0[1, 0] = -m11_0 / wU0; A0[1, 2] = -m12_0 / swUL
+        A0[3, 0] = -m12_0 / swUL; A0[3, 2] = -m22_0 / wL0
+
+        dm = (1.0 + b1) * (1.0 + b2) - b1 * b2 * em * em
+        m11_m = w1_2 + Q2 * b1 * (1.0 + b2 * (1.0 - em * em)) / dm
+        m22_m = w2_2 + Q2 * b2 * (1.0 + b1 * (1.0 - em * em)) / dm
+        m12_m = -Q2 * sb1 * sb2 * em / dm
+        Am[1, 0] = -m11_m / wU0; Am[1, 2] = -m12_m / swUL
+        Am[3, 0] = -m12_m / swUL; Am[3, 2] = -m22_m / wL0
+
+        d1 = (1.0 + b1) * (1.0 + b2) - b1 * b2 * e1 * e1
+        m11_1 = w1_2 + Q2 * b1 * (1.0 + b2 * (1.0 - e1 * e1)) / d1
+        m22_1 = w2_2 + Q2 * b2 * (1.0 + b1 * (1.0 - e1 * e1)) / d1
+        m12_1 = -Q2 * sb1 * sb2 * e1 / d1
+        A1[1, 0] = -m11_1 / wU0; A1[1, 2] = -m12_1 / swUL
+        A1[3, 0] = -m12_1 / swUL; A1[3, 2] = -m22_1 / wL0
+
+        k1 = A0 @ Phi
+        k2 = Am @ (Phi + 0.5 * dt * k1)
+        k3 = Am @ (Phi + 0.5 * dt * k2)
+        k4 = A1 @ (Phi + dt * k3)
+        Phi = Phi + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        if n % 20 == 0 or n == n_steps - 1:
+            # Largest singular value = sqrt(max eigenvalue of symmetric 4x4 Phi^T Phi)
+            G = Phi.T @ Phi
+            ev = np.linalg.eigvalsh(G)
+            sv = np.sqrt(max(ev[3], 0.0))
+            if sv > max_sv:
+                max_sv = sv
+            gL_s = np.sqrt(0.5 * (Phi[2, 2]**2 + Phi[2, 3]**2 + Phi[3, 2]**2 + Phi[3, 3]**2))
+            if gL_s > max_L_gain:
+                max_L_gain = gL_s
+    return max_sv, max_L_gain
 
 
 def main():
@@ -2182,6 +2259,512 @@ def main():
         "4w_beat_vs_Ep": float(2.0 * np.polyfit(np.log(al_sc), np.log(bt4), 1)[0]),
     }
 
+    # --- D: Direct Quantitative Comparison with von Hoegen et al. (arXiv:1911.08284, PRX 12, 031008) ---
+    # D1: 400 nm optical light cone (k_400 = 15.708 um^-1), off-specular q_y^rad cascade, and sigma_h suppression
+    k400_um = TWOPI / 0.4  # 400 nm vacuum wavenumber = 15.708 rad/um (25,000 cm^-1 spectroscopic)
+    vh_light_cone = []
+    for f_ph_v in [16.4, 17.0, 17.5, 19.2]:
+        for fp2_v in [0.9, 0.0]:
+            qx_pi, fL_pi, fU_pi = find_resonant_qx_at_qz(f_ph_v, np.pi / D, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])
+            g_pi = mode_3wave_coupling(qx_pi, np.pi / D, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])["g_UL_THz_per_eta"]
+            qx_lc, fL_lc, fU_lc = find_resonant_qx_at_qz(f_ph_v, k400_um, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])
+            g_lc = mode_3wave_coupling(qx_lc, k400_um, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])["g_UL_THz_per_eta"]
+            qx_sl, fL_sl, _ = find_resonant_qx_at_qz(f_ph_v, 1.5, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])
+            g_sl = mode_3wave_coupling(qx_sl, 1.5, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])["g_UL_THz_per_eta"]
+            # Secondary 4-plasmon cascade L_pi(+Q*) + L_pi(-Q*) -> L_0(+q_y^rad, q_z=0) + L_0(-q_y^rad, q_z=0)
+            def _eq_casc(qxv, eps_i):
+                return dispersion_thinslab_lossless(qxv, 0.0, p["f_p1"], fp2_v, eps_i, p["d1_um"], p["d2_um"], p["beta1"])[0] - fL_pi
+            qy_c20 = float(brentq(_eq_casc, 0.0, 10.0, args=(20.25,)))
+            qy_c5 = float(brentq(_eq_casc, 0.0, 10.0, args=(5.0,)))
+            vh_light_cone.append({
+                "f_ph": f_ph_v, "f_p2": fp2_v,
+                "fL_pi_THz": float(fL_pi), "fU_pi_THz": float(fU_pi),
+                "qx_pi_um_inv": float(qx_pi), "qx_pi_spec_cm_inv": float(qx_pi / TWOPI * 1e4),
+                "g_pi_THz_per_eta": float(g_pi),
+                "qx_k400_um_inv": float(qx_lc), "qx_k400_spec_cm_inv": float(qx_lc / TWOPI * 1e4),
+                "g_k400_THz_per_eta": float(g_lc), "suppression_k400": float(g_pi / g_lc),
+                "eta_crit_k400_5K_g0.1": float(0.1 / g_lc),
+                "qx_slit1.5_spec_cm_inv": float(qx_sl / TWOPI * 1e4),
+                "g_slit1.5_THz_per_eta": float(g_sl), "suppression_slit1.5": float(g_pi / g_sl),
+                "eta_crit_slit1.5_5K_g0.1": float(0.1 / g_sl),
+                "cascade_qy_eps20.25_spec_cm_inv": float(qy_c20 / TWOPI * 1e4),
+                "cascade_qy_eps5.0_spec_cm_inv": float(qy_c5 / TWOPI * 1e4),
+            })
+
+    # D2: Exact 6-state dissipative Drude Floquet stability at 100 K (Gp=4.5) and 300 K (Gp=10.0)
+    # and maximum local in-plane scattering Gamma_par,max compatible with q_z=pi/D lasing at strong drive (7 MV/cm -> eta0=0.80-0.95)
+    vh_drude_300K = []
+    for f_ph_v in [16.4, 17.0, 17.5, 19.2]:
+        for fp2_v in [0.0, 0.9]:
+            qx_pi, _, _ = find_resonant_qx_at_qz(f_ph_v, np.pi / D, p["f_p1"], fp2_v, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])
+            def _mu_d(qx_t, et_t, g1_t, g2_t, Gp_t):
+                return floquet_dissipative_drude_stability_at_pi(qx_t, f_ph_v, et_t, g1_t, g2_t, Gp_t, p, f_p2=fp2_v, N_harm=3)[0]
+            mu_100_q = _mu_d(qx_pi, 0.95, 0.5, 1.5, 4.5)
+            mu_300_q = _mu_d(qx_pi, 0.95, 0.5, 1.5, 10.0)
+            qxs_sc = qx_pi * np.linspace(0.5, 2.5, 11)
+            mu_100_scan = float(max(_mu_d(qxt, 0.95, 0.5, 1.5, 4.5) for qxt in qxs_sc))
+            mu_300_scan = float(max(_mu_d(qxt, 0.95, 0.5, 1.5, 10.0) for qxt in qxs_sc))
+            def _find_Gp_max(et_t, g1_t, g2_t):
+                if _mu_d(qx_pi, et_t, g1_t, g2_t, 0.0) <= 0.0:
+                    return 0.0
+                return float(brentq(lambda Gp: _mu_d(qx_pi, et_t, g1_t, g2_t, Gp), 0.0, 10.0, xtol=1e-4))
+            vh_drude_300K.append({
+                "f_ph": f_ph_v, "f_p2": fp2_v,
+                "mu_100K_eta0.95_at_qxstar": float(mu_100_q),
+                "mu_300K_eta0.95_at_qxstar": float(mu_300_q),
+                "mu_100K_eta0.95_max_qx_scan": mu_100_scan,
+                "mu_300K_eta0.95_max_qx_scan": mu_300_scan,
+                "Gp_max_g0.1_eta0.95": _find_Gp_max(0.95, 0.1, 0.1),
+                "Gp_max_g0.2_eta0.80": _find_Gp_max(0.80, 0.2, 0.2),
+                "Gp_max_g0.2_eta0.95": _find_Gp_max(0.95, 0.2, 0.2),
+                "Gp_max_g0.5_1.0_eta0.95": _find_Gp_max(0.95, 0.5, 1.0),
+            })
+
+    # D3: Exact standing-wave Josephson cosine S3a_sw vs phenomenological DC-free S3c on Kaiser et al. (PRB 89, 184516)
+    # Verify Bessel identity <cos(theta_0 cos u sin tau)>_u = J_0(theta_0/2)^2 + 2 sum_{k>=1} J_k(theta_0/2)^2 cos(2k tau)
+    t_id = np.linspace(0.0, TWOPI, 2048, endpoint=False)
+    ft_id = jv(0, 3.682 * np.sin(t_id))
+    sw_id_err = float(max(abs(np.mean(ft_id * np.cos(2 * k * t_id)) - jv(k, 0.5 * 3.682)**2) for k in range(6)))
+    ths_d = np.linspace(0.01, 50.0, 50000)
+    idx_sw_pk = int(np.argmax(jv(1, 0.5 * ths_d)**2))
+    th_sw_pk = float(ths_d[idx_sw_pk])
+    A2_sw_max = float((0.9**2) * (jv(1, 0.5 * th_sw_pk)**2))
+    sw_net_44 = float(np.max(jv(0, 0.5 * ths_d)**2 + (2.0 * 0.81 / (4.4**2 + 1.2**2)) * (jv(1, 0.5 * ths_d)**4)))
+    sw_net_50 = float(np.max(jv(0, 0.5 * ths_d)**2 + (2.0 * 0.81 / (5.0**2 + 1.2**2)) * (jv(1, 0.5 * ths_d)**4)))
+    sw_net_94 = float(np.max(jv(0, 0.5 * ths_d)**2 + (2.0 * 0.81 / (9.415**2 + 1.2**2)) * (jv(1, 0.5 * ths_d)**4)))
+
+    f_kaiser = np.linspace(0.4, 2.8, 121)
+    low_k = (f_kaiser >= 0.4) & (f_kaiser <= 1.0)
+    vh_kaiser_cases = {}
+    vh_kaiser_curves = {}
+    for reg_k, fp2_k, g2_k in [
+        ("belowTc_fp2_0.9_g2_0.15", 0.9, 0.15),
+        ("aboveTc_OD_fp2_0.9_g2_1.2", 0.9, 1.2),
+        ("aboveTc_PG_fp2_0.0_g2_1.2", 0.0, 1.2),
+    ]:
+        r_eq_k, R_eq_k, _, sig_eq_k = fresnel_eq_reflectivity(f_kaiser, p["f_p1"], fp2_k, g1p, g2_k, p["eps_inf"], d1_frac)
+        reg_dict = {}
+        # Stability threshold at resonant finite-qx mode f0 = Omega_d / 2
+        for fd_k in [4.4, 5.0]:
+            A_rwa_k = g2_k * (0.5 * fd_k)
+            lo_k, hi_k = 0.5 * A_rwa_k, 1.5 * A_rwa_k
+            for _ in range(36):
+                mid_k = 0.5 * (lo_k + hi_k)
+                if slab2_mass_floquet_stability(0.5 * fd_k, fd_k, g2_k, mid_k) < 0.0:
+                    lo_k = mid_k
+                else:
+                    hi_k = mid_k
+            reg_dict[f"A2_crit_Od{fd_k}_THz2"] = float(0.5 * (lo_k + hi_k))
+        case_list = []
+        if fp2_k > 0.0:
+            case_list += [
+                ("S3a_sw_Od4.4_th1.0",        "S3a_sw_slab2_cos",      4.4, 1.0),
+                ("S3a_sw_Od4.4_th2.0",        "S3a_sw_slab2_cos",      4.4, 2.0),
+                ("S3a_sw_Od4.4_th3.68",       "S3a_sw_slab2_cos",      4.4, th_sw_pk),
+                ("S3a_sw_Od4.4_th3.68_nodc",  "S3a_sw_slab2_cos_nodc", 4.4, th_sw_pk),
+                ("S3a_sw_Od5.0_th3.68",       "S3a_sw_slab2_cos",      5.0, th_sw_pk),
+                ("S3a_sw_Od5.0_th3.68_nodc",  "S3a_sw_slab2_cos_nodc", 5.0, th_sw_pk),
+            ]
+        case_list += [
+            ("S3c_Od4.4_A0.274", "S3c_slab2_mass", 4.4, A2_sw_max),
+            ("S3c_Od4.4_A2.0",   "S3c_slab2_mass", 4.4, 2.0),
+            ("S3c_Od4.4_A2.5",   "S3c_slab2_mass", 4.4, 2.5),
+            ("S3c_Od5.0_A2.5",   "S3c_slab2_mass", 5.0, 2.5),
+            ("S1_slab1_Od4.4_a0.35", "S1_slab1_wp1", 4.4, 0.35),
+        ]
+        for cname_k, ctype_k, fd_k, amp_k in case_list:
+            r_k = np.array([floquet_fresnel_bilayer(fv, fd_k, ctype_k, amp_k, p["f_p1"], fp2_k, g1p, g2_k, p["eps_inf"], d1_frac, N_harm=8)[0] for fv in f_kaiser])
+            R_k = np.abs(r_k)**2
+            dR_R0_k = (R_k - R_eq_k) / R_eq_k
+            _, _, s2_k = invert_reflectivity_to_sigma(f_kaiser, r_k, p["eps_inf"])
+            ds2_k = s2_k - sig_eq_k.imag
+            reg_dict[cname_k] = {
+                "max_R_driven": float(np.max(R_k)),
+                "max_dR_over_R0": float(np.max(dR_R0_k)),
+                "f_max_THz": float(f_kaiser[np.argmax(dR_R0_k)]),
+                "min_dR_over_R0": float(np.min(dR_R0_k)),
+                "f_min_THz": float(f_kaiser[np.argmin(dR_R0_k)]),
+                "low_f_fsigma2_delta": float(np.mean(f_kaiser[low_k] * ds2_k[low_k])),
+            }
+            if reg_k == "aboveTc_OD_fp2_0.9_g2_1.2":
+                vh_kaiser_curves[cname_k] = dR_R0_k
+        vh_kaiser_cases[reg_k] = reg_dict
+
+    # Exact q_z=0 in-plane superfluid density shift check at overdamped fp2=0.9, g2=1.2 (literal reading of von Hoegen p. 9)
+    s2_inplane_od = []
+    for fv_d in [0.4, 1.0, 2.0]:
+        e1_d = p["eps_inf"] * (1.0 - (p["f_p1"] / fv_d)**2 + 1j * g1p / fv_d)
+        e2_d = p["eps_inf"] * (1.0 - (0.9 / fv_d)**2 + 1j * g2p / fv_d)
+        def _n_eff_od(b1_e):
+            b2_e = (p["d2_um"] / p["d1_um"]) * b1_e
+            A_q = b1_e * b2_e / (e1_d * e2_d)
+            B_q = -(b1_e / e1_d + b2_e / e2_d + b1_e * b2_e * (1.0 / e1_d + 1.0 / e2_d))
+            C_q = b1_e + b2_e + b1_e * b2_e
+            u_q = (-B_q - np.sqrt(B_q * B_q - 4.0 * A_q * C_q)) / (2.0 * A_q)
+            n_q = np.sqrt(u_q)
+            return -n_q if n_q.imag < 0 else n_q
+        n0_o = _n_eff_od(beta1); n50_o = _n_eff_od(0.5 * beta1)
+        R0_o = abs((1.0 - n0_o) / (1.0 + n0_o))**2; R50_o = abs((1.0 - n50_o) / (1.0 + n50_o))**2
+        s2_inplane_od.append({"f_THz": fv_d, "dR_over_R0_50pct_inplane": float((R50_o - R0_o) / R0_o)})
+
+    # D4: Direct real-time 1+1D Yee FDTD validation of exact standing-wave S3a_sw (zero Floquet/Bessel truncation!)
+    # 4-phase average over phi0 in {0, pi/4, pi/2, 3*pi/4} cancels k=1,2,3 sidebands cleanly.
+    r_sw_phases = []
+    f_sw_td, r_eq_sw_td = None, None
+    for ph_sw in [0.0, 0.25 * np.pi, 0.5 * np.pi, 0.75 * np.pi]:
+        f_sw_td, r_eq_sw_td, r_dr_ph = fdtd_1d_bilayer(
+            4.4, 2.0, p["f_p1"], 0.9, g1p, g2p, p["eps_inf"], d1_frac,
+            pulse_sigma_ps=None, dx_um=0.5, dt_ps=0.001, T_total_ps=16.0,
+            mod_mode="slab2_sw_cos", phase_offset=ph_sw
+        )
+        r_sw_phases.append(r_dr_ph)
+    r_sw_diag = sum(r_sw_phases) / 4.0
+    sel_sw = (f_sw_td >= 0.4) & (f_sw_td <= 2.6)
+    f_sw_sub = f_sw_td[sel_sw]
+    R_eq_sw_td = np.abs(r_eq_sw_td[sel_sw])**2
+    R_dr_sw_td = np.abs(r_sw_diag[sel_sw])**2
+    dR_R0_sw_td = (R_dr_sw_td - R_eq_sw_td) / R_eq_sw_td
+    _, R_eq_sw_fl, _, _ = fresnel_eq_reflectivity(f_sw_sub, p["f_p1"], 0.9, g1p, g2p, p["eps_inf"], d1_frac)
+    R_dr_sw_fl = np.array([floquet_fresnel_bilayer(fv, 4.4, "S3a_sw_slab2_cos", 2.0, p["f_p1"], 0.9, g1p, g2p, p["eps_inf"], d1_frac, N_harm=8)[1] for fv in f_sw_sub])
+    dR_R0_sw_fl = (R_dr_sw_fl - R_eq_sw_fl) / R_eq_sw_fl
+    i_min_sw = int(np.argmin(dR_R0_sw_fl))
+    fdtd_sw_validation = {
+        "theta0": 2.0, "Omega_d_THz": 4.4, "dx_um": 0.5, "dt_ps": 0.001,
+        "max_dR_over_R0_err_0.4_2.6": float(np.max(np.abs(dR_R0_sw_td - dR_R0_sw_fl))),
+        "f_min_THz": float(f_sw_sub[i_min_sw]),
+        "dR_over_R0_min_fdtd": float(dR_R0_sw_td[i_min_sw]),
+        "dR_over_R0_min_floquet": float(dR_R0_sw_fl[i_min_sw]),
+    }
+    # Causal finite-pulse (sigma_p=0.50 ps) 1+1D Yee FDTD check for below-Tc super-radiant S3c (A2=2.0 > A2_crit=0.330)
+    f_bt, r_eq_bt, r_p_bt = fdtd_1d_bilayer(4.4, +2.0, p["f_p1"], 0.9, g1p, 0.15, p["eps_inf"], d1_frac, pulse_sigma_ps=0.50, dx_um=0.5, dt_ps=0.001, T_total_ps=14.0, mod_mode="slab2_mass")
+    _, _, r_m_bt = fdtd_1d_bilayer(4.4, -2.0, p["f_p1"], 0.9, g1p, 0.15, p["eps_inf"], d1_frac, pulse_sigma_ps=0.50, dx_um=0.5, dt_ps=0.001, T_total_ps=14.0, mod_mode="slab2_mass")
+    sel_bt = (f_bt >= 0.4) & (f_bt <= 2.8)
+    Req_bt = np.abs(r_eq_bt[sel_bt])**2; Rdr_bt = np.abs(0.5 * (r_p_bt[sel_bt] + r_m_bt[sel_bt]))**2
+    dRR_bt = (Rdr_bt - Req_bt) / Req_bt
+    fdtd_sw_validation["belowTc_S3c_superradiant_check"] = {
+        "mu_CW_A2.0_ps_inv": float(slab2_mass_floquet_stability(2.2, 4.4, 0.15, 2.0, N_harm=6)),
+        "mu_CW_A2.5_ps_inv": float(slab2_mass_floquet_stability(2.2, 4.4, 0.15, 2.5, N_harm=6)),
+        "causal_pulsed_FDTD_sig0.5ps_max_R": float(np.max(Rdr_bt)),
+        "causal_pulsed_FDTD_sig0.5ps_max_dR_over_R0": float(np.max(dRR_bt)),
+        "causal_pulsed_FDTD_sig0.5ps_f_max_THz": float(f_bt[sel_bt][np.argmax(dRR_bt)]),
+    }
+    fdtd_sw_curve = (f_sw_sub, dR_R0_sw_td)
+
+    # D5: Secondary four-plasmon cascade threshold A2_crit(f_L, gamma_2) vs microscopic S3a_sw ceiling (0.2742 THz^2)
+    cascade_thresh = []
+    for f0_c in [2.2, 2.5]:
+        for g2_c in [0.05, 0.10, 0.15, 0.30, 1.20]:
+            A_rwa_c = f0_c * g2_c
+            lo_c, hi_c = 0.5 * A_rwa_c, 1.5 * A_rwa_c
+            for _ in range(36):
+                mid_c = 0.5 * (lo_c + hi_c)
+                if slab2_mass_floquet_stability(f0_c, 2.0 * f0_c, g2_c, mid_c) < 0.0:
+                    lo_c = mid_c
+                else:
+                    hi_c = mid_c
+            Ac_c = float(0.5 * (lo_c + hi_c))
+            mu_sw_c = float(slab2_mass_floquet_stability(f0_c, 2.0 * f0_c, g2_c, A2_sw_max, N_harm=6))
+            cascade_thresh.append({
+                "f0_THz": f0_c, "gamma2_THz": g2_c, "A2_crit_THz2": Ac_c,
+                "S3a_sw_max_over_A2_crit": float(A2_sw_max / Ac_c),
+                "cascade_allowed_by_S3a_sw": bool(A2_sw_max > Ac_c),
+                "mu_at_S3a_sw_max_ps_inv": mu_sw_c,
+                "gain_2ps_at_S3a_sw_max": float(np.exp(max(0.0, mu_sw_c) * 2.0)),
+                "tau_for_1000x_ps": None if mu_sw_c <= 0.0 else float(np.log(1000.0) / mu_sw_c),
+            })
+
+    # D6: Static sigma_h mirror-symmetry breaking check at q_z = 0 (in-plane asymmetry delta_s vs c-axis slab-1 linear coupling)
+    from scipy.linalg import eigh as _eigh
+    qx0_17, _, _ = find_resonant_qx_at_qz(17.0, 0.0, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], beta1)
+    Q2_0_17 = (C0**2 / p["eps_inf"]) * qx0_17**2
+    W2_0_17 = np.diag([(TWOPI * p["f_p1"])**2, (TWOPI * 0.9)**2])
+    Db_0 = np.diag([beta1, beta2]); Db_s0 = np.diag([np.sqrt(beta1), np.sqrt(beta2)])
+    sigma_h_break_qz0 = {"f_ph": 17.0, "qx_qz0_um_inv": float(qx0_17), "inplane_static_asym": []}
+    for ds_v in [0.01, 0.10, 0.20, 0.50]:
+        def _M_as(ev):
+            et = ds_v + ev
+            K = Db_0 + (1.0 / (1.0 - et * et)) * np.array([[1.0, -1.0], [-1.0, 1.0]])
+            return W2_0_17 + Q2_0_17 * (Db_s0 @ np.linalg.inv(K) @ Db_s0)
+        M0_a = _M_as(0.0); dM_a = (_M_as(1e-6) - _M_as(-1e-6)) / 2e-6
+        ev_a, ec_a = _eigh(M0_a)
+        g_as = float(abs(ec_a[:, 0].conj() @ dM_a @ ec_a[:, 1]) / (4.0 * np.sqrt(np.sqrt(ev_a[0]) * np.sqrt(ev_a[1]))) / TWOPI)
+        sigma_h_break_qz0["inplane_static_asym"].append({"delta_s": ds_v, "g_UL_THz_per_eta": g_as})
+    M0_c0 = W2_0_17 + Q2_0_17 * (Db_s0 @ np.linalg.inv(Db_0 + np.array([[1.0, -1.0], [-1.0, 1.0]])) @ Db_s0)
+    ev_c0, ec_c0 = _eigh(M0_c0)
+    wL_c0, wU_c0 = np.sqrt(ev_c0[0]), np.sqrt(ev_c0[1])
+    g_c1 = float(abs(ec_c0[:, 0].conj() @ np.diag([(TWOPI * p["f_p1"])**2, 0.0]) @ ec_c0[:, 1]) / (4.0 * np.sqrt(wL_c0 * wU_c0)) / TWOPI)
+    g_c2 = float(abs(ec_c0[:, 0].conj() @ np.diag([0.0, (TWOPI * 0.9)**2]) @ ec_c0[:, 1]) / (4.0 * np.sqrt(wL_c0 * wU_c0)) / TWOPI)
+    sigma_h_break_qz0["c_axis_linear_slab1_g_per_chi1_THz"] = g_c1
+    sigma_h_break_qz0["c_axis_linear_slab2_g_per_chi2_THz"] = g_c2
+
+    # D7: Exact non-perturbative K(eta)^(-1) theorem at q_z=pi/D & 150 fs pulsed amplitude gain budget
+    max_Kinv_err = 0.0
+    for et_k in [0.0, 0.35, 0.70, 0.90, 0.95, 0.98, 0.99]:
+        inv1_k = 1.0 / (1.0 - et_k * et_k)
+        Kk = np.array([[beta1 + inv1_k, -1j * et_k * inv1_k], [1j * et_k * inv1_k, beta2 + inv1_k]], dtype=complex)
+        den_k = (1.0 + beta1) * (1.0 + beta2) - beta1 * beta2 * et_k * et_k
+        Kinv_ex = (1.0 / den_k) * np.array([
+            [1.0 + beta2 * (1.0 - et_k * et_k), 1j * et_k],
+            [-1j * et_k, 1.0 + beta1 * (1.0 - et_k * et_k)],
+        ], dtype=complex)
+        max_Kinv_err = max(max_Kinv_err, float(np.linalg.norm(np.linalg.inv(Kk) - Kinv_ex)))
+    nl_ceiling_Kinv = float((beta1 * beta2) / ((1.0 + beta1) * (1.0 + beta2)))
+    strong_floquet_check = []
+    for fph_sf in [16.4, 16.8, 17.0, 17.5, 19.2]:
+        qx_sf, fL_sf, fU_sf = find_resonant_qx_at_qz(fph_sf, np.pi / D, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], beta1)
+        gpe_sf = mode_3wave_coupling(qx_sf, np.pi / D, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], beta1)["g_UL_THz_per_eta"]
+        mu95_fl, _ = floquet_stability_multiharmonic(qx_sf, np.pi / D, fph_sf, 0.95, 0.0, 0.0, p, 0.9, N_harm=5, include_4wave_exact=True)
+        mu98_fl, _ = floquet_stability_multiharmonic(qx_sf, np.pi / D, fph_sf, 0.98, 0.0, 0.0, p, 0.9, N_harm=5, include_4wave_exact=True)
+        rwa95_sf = float(TWOPI * 0.95 * gpe_sf); rwa98_sf = float(TWOPI * 0.98 * gpe_sf)
+        strong_floquet_check.append({
+            "f_ph": fph_sf, "fL_star_THz": float(fL_sf), "g_UL_per_eta_THz": float(gpe_sf),
+            "mu_rwa_eta0.95_ps_inv": rwa95_sf, "mu_floquet_eta0.95_ps_inv": float(mu95_fl),
+            "rel_diff_eta0.95": float(abs(mu95_fl - rwa95_sf) / rwa95_sf),
+            "mu_rwa_eta0.98_ps_inv": rwa98_sf, "mu_floquet_eta0.98_ps_inv": float(mu98_fl),
+            "rel_diff_eta0.98": float(abs(mu98_fl - rwa98_sf) / rwa98_sf),
+        })
+
+    def _phonon_env_150fs(ts_e, tau_ph_e, fwhm_I_e=0.150):
+        sig_E_e = np.sqrt(2.0) * fwhm_I_e / (2.0 * np.sqrt(2.0 * np.log(2.0)))
+        dt_e = ts_e[1] - ts_e[0]
+        F_e = np.exp(-0.5 * ((ts_e - 0.6) / sig_E_e)**2)
+        env_e = np.zeros_like(ts_e)
+        dec_e = np.exp(-dt_e / tau_ph_e)
+        for i_e in range(1, len(ts_e)):
+            env_e[i_e] = env_e[i_e - 1] * dec_e + 0.5 * dt_e * (F_e[i_e - 1] * dec_e + F_e[i_e])
+        return env_e / np.max(env_e)
+
+    qx168_sc, fL168_sc, fU168_sc = find_resonant_qx_at_qz(16.8, np.pi / D, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], beta1)
+    gpe168_sc = mode_3wave_coupling(qx168_sc, np.pi / D, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], beta1)["g_UL_THz_per_eta"]
+    Q2_168 = (C0**2 / p["eps_inf"]) * qx168_sc**2
+    w1_2_pg = (TWOPI * p["f_p1"])**2; w2_2_sc = (TWOPI * 0.9)**2
+    wU_168 = TWOPI * fU168_sc; wL_168 = TWOPI * fL168_sc
+    pulsed_gain_168 = []
+    for tau_ph_v in [0.5, 1.0, 2.0]:
+        dt_pg = 0.001; T_pg = 0.6 + 6.0 * tau_ph_v + 0.5
+        ts_pg = np.arange(int(round(T_pg / dt_pg)) + 1) * dt_pg
+        env_pg = _phonon_env_150fs(ts_pg, tau_ph_v)
+        int_env_pg = float(np.trapezoid(env_pg, ts_pg))
+        et_pg = 0.95 * env_pg * np.cos(TWOPI * 16.8 * ts_pg)
+        for gv_pg in [0.0, 0.05, 0.10]:
+            sv_pg, gLs_pg = _rk4_action_fundamental_4x4(et_pg, dt_pg, w1_2_pg, w2_2_sc, Q2_168, beta1, beta2, wU_168, wL_168, TWOPI * gv_pg, TWOPI * gv_pg)
+            mu_t_pg = TWOPI * (gpe168_sc * 0.95 * env_pg - gv_pg)
+            cum_pg = np.cumsum(0.5 * (mu_t_pg[:-1] + mu_t_pg[1:]) * dt_pg)
+            rwa_pg = float(np.exp(max(0.0, float(np.max(cum_pg)))))
+            pulsed_gain_168.append({
+                "tau_ph_ps": tau_ph_v, "gamma_THz": gv_pg, "int_env_ps": int_env_pg,
+                "exact_max_bogoliubov_gain": float(sv_pg), "rwa_max_gain": rwa_pg,
+                "L_seed_rms_gain": float(gLs_pg),
+            })
+    ts_2ph = np.arange(int(round(7.1 / 0.001)) + 1) * 0.001
+    env_2ph = _phonon_env_150fs(ts_2ph, 1.0)
+    sv_1ph, gL_1ph = _rk4_action_fundamental_4x4(0.475 * env_2ph * np.cos(TWOPI * 16.8 * ts_2ph), 0.001, w1_2_pg, w2_2_sc, Q2_168, beta1, beta2, wU_168, wL_168, 0.0, 0.0)
+    sv_2ph, gL_2ph = _rk4_action_fundamental_4x4(0.475 * env_2ph * (np.cos(TWOPI * 16.8 * ts_2ph) + np.cos(TWOPI * 19.5 * ts_2ph)), 0.001, w1_2_pg, w2_2_sc, Q2_168, beta1, beta2, wU_168, wL_168, 0.0, 0.0)
+    mu0_168 = TWOPI * 0.95 * gpe168_sc
+    nonpert_and_pulsed = {
+        "max_Kinv_identity_err_to_eta0.99": max_Kinv_err,
+        "exact_fractional_nl_ceiling": nl_ceiling_Kinv,
+        "strong_drive_floquet_vs_rwa": strong_floquet_check,
+        "f_ph_16.8_fL_2.523_eta0.95_pulsed_150fs": pulsed_gain_168,
+        "tau_eff_for_1000x_g0_ps": float(np.log(1000.0) / mu0_168),
+        "tau_eff_for_1000x_g0.05_ps": float(np.log(1000.0) / (mu0_168 - TWOPI * 0.05)),
+        "tau_eff_for_1000x_g0.10_ps": float(np.log(1000.0) / (mu0_168 - TWOPI * 0.10)),
+        "max_damping_for_any_gain_16.8_eta0.95_THz": float(0.95 * gpe168_sc),
+        "broadband_2phonon_check_tau1_g0": {
+            "single_16.8_eta0.475_gain": float(sv_1ph),
+            "dual_16.8_19.5_eta0.475each_gain": float(sv_2ph),
+        },
+    }
+
+    # D8: Broadband 2-phonon q_z=0 four-wave parametric gain (slab 1 vs slab 2) at Omega_d = 2.5, 3.0, 4.4, 5.0 THz
+    broadband_4w_qz0 = []
+    K0_4w = np.diag([beta1, beta2]) + np.array([[1.0, -1.0], [-1.0, 1.0]])
+    K0_4w_inv = np.linalg.inv(K0_4w)
+    for Od_4w in [2.5, 3.0, 4.4, 5.0]:
+        f0_4w = 0.5 * Od_4w
+        for fp2_4w in [0.0, 0.9]:
+            if f0_4w <= fp2_4w:
+                continue
+            qx_4w_20 = float(brentq(lambda q: dispersion_thinslab_lossless(q, 0.0, p["f_p1"], fp2_4w, 20.25, p["d1_um"], p["d2_um"], beta1)[0] - f0_4w, 0.0, 10.0))
+            qx_4w_5 = float(brentq(lambda q: dispersion_thinslab_lossless(q, 0.0, p["f_p1"], fp2_4w, 5.0, p["d1_um"], p["d2_um"], beta1)[0] - f0_4w, 0.0, 10.0))
+            Q2_4w = (C0**2 / p["eps_inf"]) * qx_4w_20**2
+            M0_4w = np.diag([(TWOPI * p["f_p1"])**2, (TWOPI * fp2_4w)**2]) + Q2_4w * (Db_s0 @ K0_4w_inv @ Db_s0)
+            ev_4w, ec_4w = _eigh(M0_4w)
+            vL_4w = ec_4w[:, 0]; wL_4w = np.sqrt(ev_4w[0])
+            g4_s1 = float(((TWOPI * p["f_p1"])**2 * (vL_4w[0]**2)) / (4.0 * wL_4w * TWOPI))
+            g4_s2 = float(((TWOPI * fp2_4w)**2 * (vL_4w[1]**2)) / (4.0 * wL_4w * TWOPI))
+            broadband_4w_qz0.append({
+                "Omega_d_THz": Od_4w, "fL_res_THz": f0_4w, "f_p2": fp2_4w,
+                "qy_eps20.25_spec_cm_inv": float(qx_4w_20 / TWOPI * 1e4),
+                "qy_eps5.0_spec_cm_inv": float(qx_4w_5 / TWOPI * 1e4),
+                "slab1_g4w_per_alpha1_THz": g4_s1, "slab1_g4w_at_0.35_THz": 0.35 * g4_s1,
+                "slab2_g4w_per_alpha2_THz": g4_s2, "slab2_g4w_at_0.35_THz": 0.35 * g4_s2,
+            })
+
+    # D9: Zero-truncation (1+1)D real-space coupled multi-mode bilayer sine-Gordon PDE on Kaiser et al. 16.8 THz (f_L*=2.52 THz)
+    pde_kaiser_168 = {}
+    dt_pk = 0.00125; t_pr_pk = 8.0; f_pts_pk = [0.6, 1.0, 1.6, 2.0]
+    for lbl_pk, g2_pk, n_st_pk in [
+        ("belowTc_g2_0.15", 0.15, 12400),
+        ("aboveTc_g2_1.20", 1.20, 9600),
+    ]:
+        _, veq_pk, _, _ = run_1d_bilayer_pde_strang(16.8, 0.0, 0.9, 0.5, g2_pk, 0.05, qx168_sc, p, dt=dt_pk, n_steps=n_st_pk, t_probe=t_pr_pk, amp_probe=1e-4, seed_mode="none")
+        for sm_pk in ["single", "multimode"]:
+            ts_pk, vn_pk, c2_pk, prm_pk = run_1d_bilayer_pde_strang(16.8, 0.95, 0.9, 0.5, g2_pk, 0.05, qx168_sc, p, dt=dt_pk, n_steps=n_st_pk, t_probe=t_pr_pk, amp_probe=0.0, seed_mode=sm_pk)
+            _, va_pk, _, _ = run_1d_bilayer_pde_strang(16.8, 0.95, 0.9, 0.5, g2_pk, 0.05, qx168_sc, p, dt=dt_pk, n_steps=n_st_pk, t_probe=t_pr_pk, amp_probe=1e-4, seed_mode=sm_pk)
+            dv_pk = (va_pk - vn_pk) / 1e-4
+            fpr_pk = np.exp(-0.5 * ((ts_pk - t_pr_pk) / 0.08)**2)
+            m_pk = ts_pk >= (t_pr_pk - 0.5)
+            F_dv_pk = np.fft.rfft(dv_pk[m_pk]); F_eq_pk = np.fft.rfft((veq_pk / 1e-4)[m_pk]); F_in_pk = np.fft.rfft(fpr_pk[m_pk])
+            fq_pk = np.fft.rfftfreq(int(np.sum(m_pk)), d=dt_pk); w_pk = TWOPI * fq_pk
+            chi_dr_pk = (+1j * w_pk) * (F_in_pk / np.where(np.abs(F_dv_pk) > 1e-20, F_dv_pk, 1e-20))
+            chi_eq_pk = (+1j * w_pk) * (F_in_pk / np.where(np.abs(F_eq_pk) > 1e-20, F_eq_pk, 1e-20))
+            fp2_dr_pk = np.real(chi_dr_pk + w_pk**2) / (TWOPI**2)
+            fp2_eq_pk = np.real(chi_eq_pk + w_pk**2) / (TWOPI**2)
+            dfp2_pk = np.real(chi_dr_pk - chi_eq_pk) / (TWOPI**2)
+            pr_w_pk = (ts_pk >= t_pr_pk - 0.2) & (ts_pk <= t_pr_pk + 1.5)
+            pde_kaiser_168[f"{lbl_pk}_{sm_pk}"] = {
+                "rms_phi2_pi": float(np.mean(prm_pk[pr_w_pk])),
+                "mean_cos_phi2_pi": float(np.mean(c2_pk[pr_w_pk])),
+                "equil_fp2_sq_check": [float(fp2_eq_pk[np.argmin(np.abs(fq_pk - fv))]) for fv in f_pts_pk],
+                "dressed_fp2_eff_sq": [float(fp2_dr_pk[np.argmin(np.abs(fq_pk - fv))]) for fv in f_pts_pk],
+                "delta_fp2_eff_sq": [float(dfp2_pk[np.argmin(np.abs(fq_pk - fv))]) for fv in f_pts_pk],
+            }
+
+    # D10: Exact parameter-invariance check at von Hoegen et al.'s eps_inf=5.0 & 10x larger beta_1=3e-4
+    inv_check = {"three_wave_16.8THz": [], "kaiser_eps5_aboveTc": {}}
+    for eps_iv, b1_iv in [(20.25, 3e-5), (5.0, 3e-5), (20.25, 3e-4)]:
+        qx_iv, fL_iv, _ = find_resonant_qx_at_qz(16.8, np.pi / D, p["f_p1"], 0.9, eps_iv, p["d1_um"], p["d2_um"], b1_iv)
+        g_iv = mode_3wave_coupling(qx_iv, np.pi / D, p["f_p1"], 0.9, eps_iv, p["d1_um"], p["d2_um"], b1_iv)["g_UL_THz_per_eta"]
+        qx_lc_iv, _, _ = find_resonant_qx_at_qz(16.8, k400_um, p["f_p1"], 0.9, eps_iv, p["d1_um"], p["d2_um"], b1_iv)
+        g_lc_iv = mode_3wave_coupling(qx_lc_iv, k400_um, p["f_p1"], 0.9, eps_iv, p["d1_um"], p["d2_um"], b1_iv)["g_UL_THz_per_eta"]
+        p_iv = dict(p); p_iv["eps_inf"] = eps_iv; p_iv["beta1"] = b1_iv
+        mu300_iv, _ = floquet_dissipative_drude_stability_at_pi(qx_iv, 16.8, 0.95, 0.5, 1.5, 10.0, p_iv, f_p2=0.9, N_harm=3)
+        inv_check["three_wave_16.8THz"].append({
+            "eps_inf": eps_iv, "beta1": b1_iv, "fL_star_THz": float(fL_iv),
+            "g_pi_THz_per_eta": float(g_iv), "qx_pi_spec_cm_inv": float(qx_iv / TWOPI * 1e4),
+            "g_k400_THz_per_eta": float(g_lc_iv), "suppression_k400": float(g_iv / g_lc_iv),
+            "mu_300K_eta0.95_ps_inv": float(mu300_iv),
+        })
+    _, Req_e5, _, _ = fresnel_eq_reflectivity(f_kaiser, p["f_p1"], 0.9, g1p, 1.2, 5.0, d1_frac)
+    for nm_e5, ct_e5, amp_e5 in [
+        ("S3c_Od4.4_A2.0", "S3c_slab2_mass", 2.0),
+        ("S3a_sw_Od4.4_th2.0", "S3a_sw_slab2_cos", 2.0),
+        ("S3a_sw_Od4.4_th3.68", "S3a_sw_slab2_cos", th_sw_pk),
+        ("S3a_sw_Od4.4_th3.68_nodc", "S3a_sw_slab2_cos_nodc", th_sw_pk),
+    ]:
+        r_e5 = np.array([floquet_fresnel_bilayer(fv, 4.4, ct_e5, amp_e5, p["f_p1"], 0.9, g1p, 1.2, 5.0, d1_frac, N_harm=8)[0] for fv in f_kaiser])
+        dRR_e5 = (np.abs(r_e5)**2 - Req_e5) / Req_e5
+        inv_check["kaiser_eps5_aboveTc"][nm_e5] = {
+            "max_dR_over_R0": float(np.max(dRR_e5)), "f_max_THz": float(f_kaiser[np.argmax(dRR_e5)]),
+            "min_dR_over_R0": float(np.min(dRR_e5)), "f_min_THz": float(f_kaiser[np.argmin(dRR_e5)]),
+        }
+
+    # D11: Exact 2*N_z x 2*N_z c-axis disordered bilayer stack & Ampere-law protection theorem ((d_eta K) * 1 = 0)
+    def _eval_caxis_stack(Nz_s, qx_s, eps_s, wp1_s, wp2_s, lamA_s, lamB_s, bc_mode="periodic"):
+        M_s = 2 * Nz_s
+        bs_s = np.empty(M_s); bs_s[0::2] = beta1; bs_s[1::2] = beta2
+        K0_s = np.diag(bs_s); dK_s = np.zeros((M_s, M_s))
+        for n_s in range(Nz_s):
+            wA_s = 0.5 / lamA_s[n_s]; dwA_s = -0.5 / (lamA_s[n_s]**2)
+            i1_s = 2 * n_s
+            if bc_mode == "dirichlet" and n_s == 0:
+                K0_s[i1_s, i1_s] += wA_s; dK_s[i1_s, i1_s] += dwA_s
+            elif not (bc_mode == "open" and n_s == 0):
+                i0_s = (2 * n_s - 1) % M_s
+                K0_s[i1_s, i1_s] += wA_s; K0_s[i0_s, i0_s] += wA_s
+                K0_s[i1_s, i0_s] -= wA_s; K0_s[i0_s, i1_s] -= wA_s
+                dK_s[i1_s, i1_s] += dwA_s; dK_s[i0_s, i0_s] += dwA_s
+                dK_s[i1_s, i0_s] -= dwA_s; dK_s[i0_s, i1_s] -= dwA_s
+            wB_s = 0.5 / lamB_s[n_s]; dwB_s = +0.5 / (lamB_s[n_s]**2)
+            j0_s = 2 * n_s; j1_s = 2 * n_s + 1
+            K0_s[j0_s, j0_s] += wB_s; K0_s[j1_s, j1_s] += wB_s
+            K0_s[j0_s, j1_s] -= wB_s; K0_s[j1_s, j0_s] -= wB_s
+            dK_s[j0_s, j0_s] += dwB_s; dK_s[j1_s, j1_s] += dwB_s
+            dK_s[j0_s, j1_s] -= dwB_s; dK_s[j1_s, j0_s] -= dwB_s
+        if bc_mode == "dirichlet":
+            K0_s[M_s - 1, M_s - 1] += 0.5; dK_s[M_s - 1, M_s - 1] -= 0.5
+        amp_err_s = float(np.linalg.norm(dK_s @ np.ones(M_s)))
+        Ki_s = np.linalg.inv(K0_s); dKi_s = -Ki_s @ dK_s @ Ki_s
+        sb_s = np.sqrt(bs_s); ct2_s = C0**2 / eps_s
+        W2_s = np.empty(M_s); W2_s[0::2] = (TWOPI * wp1_s)**2; W2_s[1::2] = (TWOPI * wp2_s)**2
+        M0_s = np.diag(W2_s) + (ct2_s * qx_s**2) * (sb_s[:, None] * Ki_s * sb_s[None, :])
+        dM_s = (ct2_s * qx_s**2) * (sb_s[:, None] * dKi_s * sb_s[None, :])
+        ev_s, ec_s = _eigh(M0_s)
+        fr_s = np.sqrt(np.maximum(ev_s, 1e-12)) / TWOPI
+        Gm_s = np.abs(ec_s.T @ dM_s @ ec_s) / (4.0 * np.sqrt(np.outer(np.sqrt(np.maximum(ev_s, 1e-12)), np.sqrt(np.maximum(ev_s, 1e-12))))) / TWOPI
+        w0_s = (np.abs(np.sum(ec_s[1::2, :], axis=0))**2) / Nz_s
+        iL_s = np.where(fr_s < 10.0)[0]; iU_s = np.where(fr_s > 10.0)[0]
+        ir_s = iL_s[np.argmax(w0_s[iL_s])]
+        return {
+            "ampere_dK_ones_norm": amp_err_s, "f_rad_THz": float(fr_s[ir_s]), "w0_rad": float(w0_s[ir_s]),
+            "g_rad_max_THz": float(np.max(Gm_s[ir_s, iU_s])),
+            "g_all_LU_max_THz": float(np.max(Gm_s[np.ix_(iL_s, iU_s)])),
+            "g_res_16.8_max_THz": float(np.max(Gm_s[np.ix_(iL_s, iU_s)][np.abs(fr_s[iL_s, None] + fr_s[None, iU_s] - 16.8) < 0.02])) if np.any(np.abs(fr_s[iL_s, None] + fr_s[None, iU_s] - 16.8) < 0.02) else 0.0,
+        }
+
+    caxis_dis_audit = {}
+    # Exact clean benchmark at Nz=64, qx_pi (16.8 THz SC)
+    bm_dis = _eval_caxis_stack(64, qx168_sc, p["eps_inf"], np.full(64, p["f_p1"]), np.full(64, 0.9), np.ones(64), np.ones(64), bc_mode="periodic")
+    caxis_dis_audit["clean_benchmark_Nz64_qxpi_err"] = float(abs(bm_dis["g_res_16.8_max_THz"] - gpe168_sc))
+    rng_dis = np.random.default_rng(2026)
+    dis_cases = []
+    for eps_d in [20.25, 5.0]:
+        qx_rd = float(brentq(lambda q: dispersion_thinslab_lossless(q, 0.0, p["f_p1"], 0.9, eps_d, p["d1_um"], p["d2_um"], beta1)[0] - fL168_sc, 0.0, 10.0))
+        for Nz_d in [32, 64, 86]:
+            w1_0d = np.full(Nz_d, p["f_p1"]); w2_0d = np.full(Nz_d, 0.9); l_0d = np.ones(Nz_d)
+            r_op = _eval_caxis_stack(Nz_d, qx_rd, eps_d, w1_0d, w2_0d, l_0d, l_0d, bc_mode="open")
+            r_di = _eval_caxis_stack(Nz_d, qx_rd, eps_d, w1_0d, w2_0d, l_0d, l_0d, bc_mode="dirichlet")
+            gr_l, ga_l, w0_l, am_l = [], [], [], []
+            for _ in range(12):
+                w1_r = p["f_p1"] * np.sqrt(np.clip(1.0 + 0.15 * rng_dis.standard_normal(Nz_d), 0.5, 1.5))
+                w2_r = 0.9 * np.sqrt(2.0 * rng_dis.integers(0, 2, Nz_d))
+                lA_r = np.clip(1.0 + 0.30 * rng_dis.standard_normal(Nz_d), 0.3, 2.5)
+                lB_r = np.clip(1.0 + 0.30 * rng_dis.standard_normal(Nz_d), 0.3, 2.5)
+                rr = _eval_caxis_stack(Nz_d, qx_rd, eps_d, w1_r, w2_r, lA_r, lB_r, bc_mode="open")
+                gr_l.append(rr["g_rad_max_THz"]); ga_l.append(rr["g_all_LU_max_THz"])
+                w0_l.append(rr["w0_rad"]); am_l.append(rr["ampere_dK_ones_norm"])
+            n_bk = Nz_d // 4 + 1
+            blk_d = np.repeat(rng_dis.integers(0, 2, n_bk), 4)[:Nz_d]
+            r_dm = _eval_caxis_stack(Nz_d, qx_rd, eps_d, w1_0d, 0.9 * np.sqrt(2.0 * blk_d), np.clip(1.0 + 0.30 * rng_dis.standard_normal(Nz_d), 0.3, 2.5), np.clip(1.0 + 0.30 * rng_dis.standard_normal(Nz_d), 0.3, 2.5), bc_mode="open")
+            dis_cases.append({
+                "eps_inf": eps_d, "Nz": Nz_d, "Lz_nm": float(Nz_d * D * 1000.0),
+                "qy_rad_spec_cm_inv": float(qx_rd / TWOPI * 1e4),
+                "open_bc_g_rad_THz": r_op["g_rad_max_THz"],
+                "dirichlet_bc_g_rad_THz": r_di["g_rad_max_THz"],
+                "strong_dis_12real_median_g_rad_THz": float(np.median(gr_l)),
+                "strong_dis_12real_max_g_rad_THz": float(np.max(gr_l)),
+                "strong_dis_12real_max_all_LU_THz": float(np.max(ga_l)),
+                "strong_dis_mean_w0_rad": float(np.mean(w0_l)),
+                "max_ampere_dK_ones_norm": float(max(am_l)),
+                "domain_xic4D_g_rad_THz": r_dm["g_rad_max_THz"],
+            })
+    caxis_dis_audit["cases"] = dis_cases
+
+    out["von_hoegen_comparison"] = {
+        "k400_um_inv": float(k400_um),
+        "light_cone_and_cascade": vh_light_cone,
+        "drude_300K_and_Gamma_max": vh_drude_300K,
+        "standing_wave_bessel_bounds": {
+            "bessel_identity_max_err": sw_id_err,
+            "theta0_at_max_A2_rad": th_sw_pk,
+            "max_A2_sw_THz2": A2_sw_max,
+            "max_net_ratio_Od4.4": sw_net_44,
+            "max_net_ratio_Od5.0": sw_net_50,
+            "max_net_ratio_Od9.415": sw_net_94,
+        },
+        "kaiser_reflectivity_comparison": vh_kaiser_cases,
+        "fdtd_sw_s3a_validation": fdtd_sw_validation,
+        "cascade_threshold_audit": cascade_thresh,
+        "sigma_h_breaking_qz0_check": sigma_h_break_qz0,
+        "S2_inplane_od_fp2_0.9_50pct": s2_inplane_od,
+        "nonperturbative_K_inv_and_pulsed_gain": nonpert_and_pulsed,
+        "broadband_4wave_qz0_rate": broadband_4w_qz0,
+        "pde_1d_kaiser_16.8THz": pde_kaiser_168,
+        "eps5_beta1_invariance_check": inv_check,
+        "caxis_disorder_ampere_audit": caxis_dis_audit,
+    }
+
     # --- Save JSON ---
     with open(OUT_DIR / "results_summary.json", "w") as f:
         json.dump(out, f, indent=2)
@@ -2317,11 +2900,55 @@ def main():
     fig.savefig(OUT_DIR / "fig3_shg_diagnostics.png")
     plt.close(fig)
 
+    # --- Fig 4: Direct Comparison with von Hoegen et al. (arXiv:1911.08284, PRX 12, 031008) ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.4), dpi=160)
+    qz_fracs_p = np.geomspace(1e-4, 1.0, 90)
+    for fph_p, col_p, lbl_p in [
+        (16.4, "green",  r"$f_{\mathrm{ph}}=16.4$ THz ($\omega_{p2}=0.9$ THz)"),
+        (17.0, "blue",   r"$f_{\mathrm{ph}}=17.0$ THz ($\omega_{p2}=0.9$ THz)"),
+        (19.2, "purple", r"$f_{\mathrm{ph}}=19.2$ THz ($\omega_{p2}=0.9$ THz)"),
+    ]:
+        gs_p = []
+        for qf in qz_fracs_p:
+            qz_p = qf * np.pi / D
+            sol_p = find_resonant_qx_at_qz(fph_p, qz_p, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])
+            gs_p.append(mode_3wave_coupling(sol_p[0], qz_p, p["f_p1"], 0.9, p["eps_inf"], p["d1_um"], p["d2_um"], p["beta1"])["g_UL_THz_per_eta"])
+        ax1.loglog(qz_fracs_p, gs_p, color=col_p, lw=2.0, label=lbl_p)
+    k400_frac = k400_um / (np.pi / D)
+    slit_frac = 1.5 / (np.pi / D)
+    ax1.axvspan(1e-4, k400_frac, color="#d9edf7", alpha=0.55, label=r"$400$ nm light cone ($q_z < k_{400}$)")
+    ax1.axvline(k400_frac, color="navy", ls="--", lw=1.2)
+    ax1.axvline(slit_frac, color="teal", ls=":", lw=1.2, label=r"In-plane slit ($q_z \leq 1.5\,\mu\mathrm{m}^{-1}$)")
+    ax1.axhline(0.10, color="k", ls="--", lw=1.1, label=r"$5$ K threshold $\sqrt{\gamma_L\gamma_U}=0.10$ THz ($\eta_0=1$)")
+    ax1.axhline(0.90, color="orange", ls="-.", lw=1.2, label=r"$100$ K Drude threshold ($\approx 0.90$ THz)")
+    ax1.set_xlim(1e-4, 1.15); ax1.set_ylim(1e-5, 2.0)
+    ax1.set_xlabel(r"Out-of-plane wavevector $q_z / (\pi/D)$")
+    ax1.set_ylabel(r"Linear 3-wave coupling $g_{UL}/\eta_0$ (THz)")
+    ax1.set_title(r"A. $\sigma_h$ Suppression Inside 400 nm Optical Light Cone", fontsize=10.5)
+    ax1.legend(fontsize=6.8, loc="lower right", framealpha=0.92)
+
+    ax2.plot(f_kaiser, vh_kaiser_curves["S3c_Od4.4_A2.0"], "m-", lw=2.0, label=r"Phenom. DC-free S3c ($A_2=2.0$ THz$^2$, von Hoegen Fig. 6)")
+    ax2.plot(f_kaiser, vh_kaiser_curves["S3c_Od4.4_A2.5"], "m--", lw=1.6, label=r"Phenom. DC-free S3c ($A_2=2.5$ THz$^2$)")
+    ax2.plot(f_kaiser, vh_kaiser_curves["S3a_sw_Od4.4_th2.0"], "r-", lw=1.8, label=r"Exact SW $\cos\theta(y,t)$ S3a ($\theta_0=2.0$, net $<0$)")
+    ax2.plot(fdtd_sw_curve[0][::3], fdtd_sw_curve[1][::3], "ko", ms=3.0, mfc="none", lw=0.9, label=r"1+1D Yee FDTD check ($\theta_0=2.0$, err $5.1\times 10^{-5}$)")
+    ax2.plot(f_kaiser, vh_kaiser_curves["S3a_sw_Od4.4_th3.68"], "r-.", lw=1.7, label=r"Exact SW $\cos\theta(y,t)$ S3a ($\theta_0=3.68$, max $A_2=0.274$)")
+    ax2.plot(f_kaiser, vh_kaiser_curves["S3a_sw_Od4.4_th3.68_nodc"], "k:", lw=1.8, label=r"SW S3a DC-dropped ($A_2=0.274$: $|\Delta R/R_0|\leq 0.0038$)")
+    ax2.axhline(0, color="gray", lw=0.7)
+    ax2.set_xlim(0.4, 2.7); ax2.set_ylim(-0.46, 0.27)
+    ax2.set_xlabel("Probe frequency $f$ (THz)")
+    ax2.set_ylabel(r"Normalized change $\Delta R(f)/R_0$")
+    ax2.set_title(r"B. Above-$T_c$ ($\omega_{p2}=0.9, \Omega_d=4.4$ THz): Kaiser vs S3a", fontsize=10.5)
+    ax2.legend(fontsize=6.5, loc="lower left", framealpha=0.94)
+    fig.tight_layout()
+    fig.savefig(OUT_DIR / "fig4_von_hoegen_comparison.png")
+    plt.close(fig)
+
     print(f"Completed revised PC-005241 verification suite in {time.time() - t_start:.1f} s.")
     print(f"  FDTD 4w dx=0.25um max|dR_err| = {fdtd_conv_4w[-1]['max_dR_err']:.2e}")
     print(f"  FDTD Kapitza dx=0.25um max|dR_err| = {fdtd_conv_kapitza[-1]['max_dR_err_0.4_3.0']:.2e}")
     print(f"  S3c 19.2 (g2=2.67, A2=6.22): s2(0.4,1.0,2.0) = {sec_summary['S3c_mass_19.2_A6.22_g2.67']['s2_at_0.4_1.0_2.0']}")
     print(f"  S3a Jacobi 19.2 (Phi0=1.0/3.05): <f*ds2> = {sec_summary['S3a_jacobi_19.2_Phi1.0']['low_f_fsigma2_delta']:+.2f} / {sec_summary['S3a_jacobi_19.2_Phi3.05']['low_f_fsigma2_delta']:+.2f} THz^2")
+    print(f"  von Hoegen SW S3a max A2 = {A2_sw_max:.4f} THz^2 (id err={sw_id_err:.1e}, FDTD err={fdtd_sw_validation['max_dR_over_R0_err_0.4_2.6']:.2e}) | OD above-Tc S3a(th=3.68) min dR/R0 = {vh_kaiser_cases['aboveTc_OD_fp2_0.9_g2_1.2']['S3a_sw_Od4.4_th3.68']['min_dR_over_R0']:+.4f} vs S3c(A2=2.0) max dR/R0 = {vh_kaiser_cases['aboveTc_OD_fp2_0.9_g2_1.2']['S3c_Od4.4_A2.0']['max_dR_over_R0']:+.4f}")
     print(f"  3D SHG pair/phonon 100K Drude (eta=0.35): 16.4 R_micro={shg_3d_ratios['16.4_100K_Drude_eta0.35']['R_micro_full']:.2e} | 19.2 R_micro={shg_3d_ratios['19.2_100K_Drude_eta0.35']['R_micro_full']:.2e}")
 
 
