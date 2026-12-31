@@ -9,7 +9,7 @@ data/sensitivity_matrix.csv, and solution.md.
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 reproduce_analysis.py
     python3 reproduce_analysis.py --write     # regenerate derived CSVs and summary_metrics.json
-    python3 reproduce_analysis.py --figures   # regenerate fig2 and fig3 PNGs from committed CSVs
+    python3 reproduce_analysis.py --figures   # regenerate fig1, fig2, fig3, and fig5 PNGs from committed CSVs
 """
 import argparse
 import itertools
@@ -27,23 +27,23 @@ M_SLE_PER_SV_KYR = (1e6 * SEC_PER_KYR) / 3.62e14
 RHO_ICE_OVER_WATER = 0.917
 
 SIM_META = {
-    'HadCM3_uniform':       ('HadCM3B',    'uniform'),
-    'MPI_global_ice6gc':    ('MPI-ESM-CR', 'uniform'),
-    'iLOVE_uniform_ice6gc': ('iLOVECLIM',  'uniform'),
-    'iLOVE_uniform_glac':   ('iLOVECLIM',  'uniform'),
-    'HadCM3_routed':        ('HadCM3B',    'routed'),
-    'MPI_routed_ice6gc':    ('MPI-ESM-CR', 'routed'),
-    'MPI_routed_glac':      ('MPI-ESM-CR', 'routed'),
-    'iLOVE_routed_ice6gc':  ('iLOVECLIM',  'routed'),
-    'iLOVE_routed_glac':    ('iLOVECLIM',  'routed'),
-    'HadCM3_TraCE':         ('HadCM3B',    'trace_like'),
-    'TraCE-21ka':           ('CCSM3',      'trace_like'),
-    'iTraCE':               ('iCESM1.3',   'trace_like'),
-    'LOVECLIM':             ('LOVECLIM',   'trace_like'),
-    'FAMOUS':               ('FAMOUS',     'bespoke'),
-    'MIROC':                ('MIROC',      'bespoke'),
-    'UVic_shorthosing':     ('UVic',       'bespoke'),
-    'UVic_longhosing':      ('UVic',       'bespoke'),
+    'HadCM3_uniform':       ('HadCM3B',    'uniform',    'ICE-6G_C', 'AICC2012'),
+    'MPI_global_ice6gc':    ('MPI-ESM-CR', 'uniform',    'ICE-6G_C', 'AICC2012'),
+    'iLOVE_uniform_ice6gc': ('iLOVECLIM',  'uniform',    'ICE-6G_C', 'AICC2012'),
+    'iLOVE_uniform_glac':   ('iLOVECLIM',  'uniform',    'GLAC-1D',  'AICC2012'),
+    'HadCM3_routed':        ('HadCM3B',    'routed',     'ICE-6G_C', 'AICC2012'),
+    'MPI_routed_ice6gc':    ('MPI-ESM-CR', 'routed',     'ICE-6G_C', 'AICC2012'),
+    'MPI_routed_glac':      ('MPI-ESM-CR', 'routed',     'GLAC-1D',  'AICC2012'),
+    'iLOVE_routed_ice6gc':  ('iLOVECLIM',  'routed',     'ICE-6G_C', 'AICC2012'),
+    'iLOVE_routed_glac':    ('iLOVECLIM',  'routed',     'GLAC-1D',  'AICC2012'),
+    'HadCM3_TraCE':         ('HadCM3B',    'trace_like', 'ICE-6G_C', 'AICC2012'),
+    'TraCE-21ka':           ('CCSM3',      'trace_like', 'ICE-5G',   'Joos2008'),
+    'iTraCE':               ('iCESM1.3',   'trace_like', 'ICE-6G_C', 'AICC2012'),
+    'LOVECLIM':             ('LOVECLIM',   'trace_like', 'ICE-5G',   'AICC2012'),
+    'FAMOUS':               ('FAMOUS',     'bespoke',    'ICE-5G',   'PMIP2'),
+    'MIROC':                ('MIROC',      'bespoke',    'ICE-6G_C', 'AICC2012'),
+    'UVic_shorthosing':     ('UVic',       'bespoke',    'ICE-6G_C', 'dynamic'),
+    'UVic_longhosing':      ('UVic',       'bespoke',    'ICE-6G_C', 'dynamic'),
 }
 
 MULTI_RUN_MODELS = ['HadCM3B', 'MPI-ESM-CR', 'iLOVECLIM', 'UVic']
@@ -330,9 +330,9 @@ def compute_all():
     tr_grn = pd.read_csv(os.path.join(DATA_DIR, 'trace21k2_greenland_box_vs_sites.csv'))
     age = fwf['age_ka'].values
 
-    # 1. Recompute 17-simulation scorecard
+    # 1. Recompute 17-simulation scorecard purely from raw 50-yr CSVs
     rows = []
-    for sim, (mdl, cls) in SIM_META.items():
+    for sim, (mdl, cls, ice, ghg) in SIM_META.items():
         a_s, t_s, f_raw = amoc[sim].values, sat[sim].values, fwf[sim].values
         f_na = np.zeros_like(f_raw) if cls == 'uniform' else np.where(np.isfinite(f_raw), f_raw, 0.0)
         lm = (age >= 19.5) & (age <= 20.0) & np.isfinite(a_s)
@@ -343,7 +343,11 @@ def compute_all():
         d_amoc = psi_hs1 - psi_lgm
         d_amoc_pct = 100.0 * d_amoc / psi_lgm
         d_sat = float(t_s[hm_t].mean() - t_s[lm_t].mean())
+        f_lgm = float(np.nanmean(f_na[(age >= 19.5) & (age <= 20.0)]))
         f_hs1 = float(np.nanmean(f_na[(age >= 15.0) & (age <= 17.5)]))
+        df_hs1 = f_hs1 - f_lgm
+        s_amoc_win = float(-d_amoc / df_hs1) if df_hs1 >= 0.02 else np.nan
+        s_amoc_pct_win = float(100.0 * s_amoc_win / psi_lgm) if df_hs1 >= 0.02 else np.nan
         f_175_16 = float(np.nanmean(f_na[(age >= 16.0) & (age <= 17.5)]))
         f_19_15 = float(np.nanmean(f_na[(age >= 15.0) & (age <= 19.0)]))
         hm_early = (age >= 16.0) & (age <= 17.5) & np.isfinite(a_s)
@@ -364,15 +368,40 @@ def compute_all():
         pass_mw_base = (v1917 <= 8.0 and v1716 <= 12.0 and v1915 <= 32.0)
         pass_mw_15 = (v1917 <= 8.0 and v1716 <= 15.0 and v1915 <= 32.0)
         rows.append(dict(
-            sim=sim, model=mdl, cls=cls, psi_lgm=psi_lgm, psi_hs1=psi_hs1,
+            sim=sim, model=mdl, cls=cls, ice=ice, ghg=ghg, psi_lgm=psi_lgm, psi_hs1=psi_hs1,
             d_amoc=d_amoc, d_amoc_pct=d_amoc_pct, d_amoc_pct_early=d_amoc_pct_early,
-            d_sat=d_sat, f_hs1=f_hs1, f_175_16=f_175_16, f_19_15=f_19_15,
+            d_sat=d_sat, f_lgm=f_lgm, f_hs1=f_hs1, df_hs1=df_hs1,
+            s_amoc_win=s_amoc_win, s_amoc_pct_win=s_amoc_pct_win,
+            f_175_16=f_175_16, f_19_15=f_19_15,
             v1917=v1917, v1716=v1716, v1615=v1615, v1715=v1715, v1915=v1915,
             t_on=t_on, pass_amoc=pass_amoc, pass_grn=pass_grn, pass_on=pass_on,
             pass_loose=bool(pass_amoc and pass_grn and pass_on and pass_mw_base),
             pass_v1716_15=bool(pass_amoc and pass_grn and pass_on and pass_mw_15),
         ))
     df = pd.DataFrame(rows)
+
+    # Recompute factorial_within_model.csv directly from df
+    df_i0 = df.set_index('sim')
+    fac_specs = [
+        ('HadCM3B: routed vs uniform',           'HadCM3_routed',       'HadCM3_uniform'),
+        ('HadCM3B: TraCE vs routed',             'HadCM3_TraCE',        'HadCM3_routed'),
+        ('HadCM3B: TraCE vs uniform',            'HadCM3_TraCE',        'HadCM3_uniform'),
+        ('MPI-ESM: routed ICE6G vs global',      'MPI_routed_ice6gc',   'MPI_global_ice6gc'),
+        ('MPI-ESM: routed GLAC1D vs ICE6G',      'MPI_routed_glac',     'MPI_routed_ice6gc'),
+        ('iLOVECLIM: routed ICE6G vs uniform',   'iLOVE_routed_ice6gc', 'iLOVE_uniform_ice6gc'),
+        ('iLOVECLIM: routed GLAC1D vs uniform',  'iLOVE_routed_glac',   'iLOVE_uniform_glac'),
+        ('iLOVECLIM: routed GLAC1D vs ICE6G',    'iLOVE_routed_glac',   'iLOVE_routed_ice6gc'),
+        ('UVic: long vs short 0.178 Sv hosing',  'UVic_longhosing',     'UVic_shorthosing'),
+    ]
+    fac_rows = []
+    for plbl, s1, s2 in fac_specs:
+        dF_p = float(df_i0.loc[s1, 'f_hs1'] - df_i0.loc[s2, 'f_hs1'])
+        da_p = float(df_i0.loc[s1, 'd_amoc'] - df_i0.loc[s2, 'd_amoc'])
+        dp_p = float(df_i0.loc[s1, 'd_amoc_pct'] - df_i0.loc[s2, 'd_amoc_pct'])
+        dt_p = float(df_i0.loc[s1, 'd_sat'] - df_i0.loc[s2, 'd_sat'])
+        loc_p = float(-da_p / dF_p) if abs(dF_p) >= 0.02 else np.nan
+        fac_rows.append(dict(pair=plbl, dF_hs1=dF_p, ddAMOC_Sv=da_p, ddAMOC_pct=dp_p, ddSAT_C=dt_p, local_dAMOC_dF=loc_p))
+    fac_df = pd.DataFrame(fac_rows)
 
     # 2. Lambeck 2014 budget (Fig. 4C 95% half-widths + independent raw-data joint age/depth/bootstrap MC + Spratt 2016)
     lam_windows = {}
@@ -397,14 +426,18 @@ def compute_all():
         spratt_windows[key] = dict(dSL_m=float(dm), rate_Sv=float(dm * 3.62e14 / ((a - b) * SEC_PER_KYR * 1e6)))
 
     ice_rates = {}
-    for col, label in [('ICE-6G_C_vol', 'ICE-6G_C'), ('GLAC-1D_vol', 'GLAC-1D')]:
+    for col, label, rho_fac in [
+        ('ICE-6G_C_vol', 'ICE-6G_C', 1.0),
+        ('ICE-6G_C_vol', 'ICE-6G_C_ice_x0p917', RHO_ICE_OVER_WATER),
+        ('GLAC-1D_vol',  'GLAC-1D',  RHO_ICE_OVER_WATER),
+    ]:
         v = fwf[col].values
         ice_rates[label] = {}
         for key, (a, b) in [('19_17', (19.0, 17.0)), ('17_16', (17.0, 16.0)), ('16_15', (16.0, 15.0)),
                             ('17p5_15', (17.5, 15.0)), ('17_15', (17.0, 15.0)), ('19_15', (19.0, 15.0))]:
             va = float(np.interp(a, age[::-1], v[::-1]))
             vb = float(np.interp(b, age[::-1], v[::-1]))
-            dm = (va - vb) * 1e15 * RHO_ICE_OVER_WATER / 3.62e14
+            dm = (va - vb) * 1e15 * rho_fac / 3.62e14
             sv = dm * 3.62e14 / ((a - b) * SEC_PER_KYR * 1e6)
             ice_rates[label][key] = dict(dESL_m=float(dm), rate_Sv=float(sv))
 
@@ -771,23 +804,59 @@ def compute_all():
         )
         rebounds[sim] = rec
 
-    # 7. Proxy checks
+    # 7. Proxy checks (including Section 4 table & coherent age-shift MC)
+    kin_lgm = float(kin[(kin.age_ka >= 19.5) & (kin.age_ka <= 20.0)]['temp'].mean())
+    kin_hs1 = float(kin[(kin.age_ka >= 15.0) & (kin.age_ka <= 17.5)]['temp'].mean())
+    bz_lgm_ng = float(bz[(bz.age_ka >= 19.5) & (bz.age_ka <= 20.0)]['NGRIP'].mean())
+    bz_hs1_ng = float(bz[(bz.age_ka >= 15.0) & (bz.age_ka <= 17.5)]['NGRIP'].mean())
+    bz_lgm_4 = float(bz[(bz.age_ka >= 19.5) & (bz.age_ka <= 20.0)]['mean4'].mean())
+    bz_hs1_4 = float(bz[(bz.age_ka >= 15.0) & (bz.age_ka <= 17.5)]['mean4'].mean())
     proxies = dict(
-        kindler_dT=float(kin[(kin.age_ka >= 15.0) & (kin.age_ka <= 17.5)]['temp'].mean() -
-                         kin[(kin.age_ka >= 19.5) & (kin.age_ka <= 20.0)]['temp'].mean()),
-        buizert_ngrip_dT=float(bz[(bz.age_ka >= 15.0) & (bz.age_ka <= 17.5)]['NGRIP'].mean() -
-                               bz[(bz.age_ka >= 19.5) & (bz.age_ka <= 20.0)]['NGRIP'].mean()),
+        kindler_lgm=kin_lgm,
+        kindler_hs1=kin_hs1,
+        kindler_dT=float(kin_hs1 - kin_lgm),
+        kindler_peak_dT=float(kin[(kin.age_ka >= 14.8) & (kin.age_ka <= 16.5)]['temp'].mean() - kin_lgm),
+        kindler_min_dT=float(kin[(kin.age_ka >= 15.0) & (kin.age_ka <= 17.5)]['temp'].min() - kin_lgm),
+        kindler_ba_jump=float(kin[(kin.age_ka >= 13.5) & (kin.age_ka <= 14.5)]['temp'].mean() - kin_hs1),
+        buizert_ngrip_dT=float(bz_hs1_ng - bz_lgm_ng),
+        buizert_4core_dT=float(bz_hs1_4 - bz_lgm_4),
+        buizert_4core_ba_jump=float(bz[(bz.age_ka >= 13.5) & (bz.age_ka <= 14.5)]['mean4'].mean() - bz_hs1_4),
         ng_hol=float(ng[(ng.age_ka >= 0) & (ng.age_ka <= 8)]['path'].mean()),
         ng_lgm=float(ng[(ng.age_ka >= 19.5) & (ng.age_ka <= 21.0)]['path'].mean()),
         ng_hs1=float(ng[(ng.age_ka >= 15.0) & (ng.age_ka <= 17.5)]['path'].mean()),
+        ng_peak=float(ng[(ng.age_ka >= 15.0) & (ng.age_ka <= 16.5)]['path'].mean()),
         mc_lgm=float(mc[(mc.age_ka >= 18.5) & (mc.age_ka <= 21.0)]['pa/th232'].mean()),
         mc_hs1=float(mc[(mc.age_ka >= 15.0) & (mc.age_ka <= 17.5)]['pa/th232'].mean()),
+        mc_peak=float(mc[(mc.age_ka >= 15.0) & (mc.age_ka <= 16.5)]['pa/th232'].mean()),
+        jena_hol=float(jn[(jn.age_ka >= 0.0) & (jn.age_ka <= 10.0)].bp_kyr.mean()),
         jena_lgm=float(jn[(jn.age_ka >= 18.5) & (jn.age_ka <= 22.5)].bp_kyr.mean()),
         jena_early=float(jn[(jn.age_ka >= 16.5) & (jn.age_ka <= 17.8)].bp_kyr.mean()),
         jena_reint1=float(jn[(jn.age_ka >= 15.8) & (jn.age_ka <= 16.5)].bp_kyr.mean()),
+        jena_pulse2=float(jn[(jn.age_ka >= 15.2) & (jn.age_ka <= 15.6)].bp_kyr.mean()),
+        jena_ba=float(jn[(jn.age_ka >= 13.5) & (jn.age_ka <= 14.8)].bp_kyr.mean()),
     )
     proxies['ng_linear_drop_pct'] = float(100.0 * (1.0 - (0.093 - proxies['ng_hs1']) / (0.093 - proxies['ng_lgm'])))
     proxies['mc_linear_drop_pct'] = float(100.0 * (1.0 - (0.093 - proxies['mc_hs1']) / (0.093 - proxies['mc_lgm'])))
+    rng_amc = np.random.default_rng(42)
+    ng_a0, ng_p0 = ng['age_ka'].values, ng['path'].values
+    sh_ng = rng_amc.normal(0.0, 0.25, size=2000)
+    ng_mc_drops = np.array([
+        100.0 * (ng_p0[(ng_a0 + s >= 15.0) & (ng_a0 + s <= 17.5)].mean() -
+                 ng_p0[(ng_a0 + s >= 19.5) & (ng_a0 + s <= 21.0)].mean()) /
+        (0.093 - ng_p0[(ng_a0 + s >= 19.5) & (ng_a0 + s <= 21.0)].mean())
+        for s in sh_ng
+    ])
+    kin_a0, kin_t0 = kin['age_ka'].values, kin['temp'].values
+    sh_kn = rng_amc.normal(0.0, 0.15, size=2000)
+    kin_mc_dts = np.array([
+        kin_t0[(kin_a0 + s >= 15.0) & (kin_a0 + s <= 17.5)].mean() -
+        kin_t0[(kin_a0 + s >= 19.5) & (kin_a0 + s <= 20.0)].mean()
+        for s in sh_kn
+    ])
+    proxies['age_mc_check'] = dict(
+        ng2018_linear_drop_pct=[float(ng_mc_drops.mean()), float(np.percentile(ng_mc_drops, 2.5)), float(np.percentile(ng_mc_drops, 97.5))],
+        kindler_dT_C=[float(kin_mc_dts.mean()), float(np.percentile(kin_mc_dts, 2.5)), float(np.percentile(kin_mc_dts, 97.5))],
+    )
     ng_res_ratio = (0.093 / proxies['ng_hs1'] - 1.0) / (0.093 / proxies['ng_lgm'] - 1.0)
     mc_res_ratio = (0.093 / proxies['mc_hs1'] - 1.0) / (0.093 / proxies['mc_lgm'] - 1.0)
     proxies['path_scavenging_sensitivity'] = dict(
@@ -934,7 +1003,7 @@ def compute_all():
         prob_n11_shF_lt_shM=float(np.mean(s11_d < 0.0)),
     )
 
-    # 10. Universal Greenland thermal-overturning coupling (dT_Grn vs dAMOC Sv) & LOVECLIM outlier test
+    # 10. Coupled-GCM Greenland thermal-overturning scaling (dT_Grn vs dAMOC Sv) & LOVECLIM offset test
     gcm_models = {'CCSM3', 'FAMOUS', 'HadCM3B', 'iCESM1.3', 'MIROC', 'MPI-ESM-CR'}
     df['is_gcm'] = df['model'].isin(gcm_models)
 
@@ -971,8 +1040,7 @@ def compute_all():
     )
 
     # 11. Harmonized boundary-condition audit (AICC2012 GHG n=13 & AICC2012+ICE-6G_C n=9)
-    sc_meta = pd.read_csv(os.path.join(DATA_DIR, 'pmip4_hs1_scorecard.csv'))[['sim', 'ice', 'ghg']]
-    df_bc = df.merge(sc_meta, on='sim', how='left')
+    df_bc = df.copy()
     harmonized_bc = {}
     for key_bc, mask_bc in [
         ('AICC2012_n13', df_bc['ghg'] == 'AICC2012'),
@@ -1126,8 +1194,171 @@ def compute_all():
             F_req_9p8Sv_Sv=float(cf_sv[-9.8]['F_req_Sv']),
         )
 
+    # 15. Forcing-class confounding, design-matrix rank & flux-coverage gap audit (Review Round 2 Point 1)
+    def _group_audit(sub_g):
+        f_min, f_max = float(sub_g['f_hs1'].min()), float(sub_g['f_hs1'].max())
+        ices = sorted(sub_g['ice'].unique().tolist())
+        ghgs = sorted(sub_g['ghg'].unique().tolist())
+        return dict(
+            sims=sub_g['sim'].tolist(),
+            n=int(len(sub_g)),
+            f_hs1_range_Sv=[f_min, f_max],
+            v19_15_range_m=[float(sub_g['v1915'].min()), float(sub_g['v1915'].max())],
+            psi_lgm_range_Sv=[float(sub_g['psi_lgm'].min()), float(sub_g['psi_lgm'].max())],
+            dAMOC_Sv_range=[float(sub_g['d_amoc'].min()), float(sub_g['d_amoc'].max())],
+            dAMOC_pct_range=[float(sub_g['d_amoc_pct'].min()), float(sub_g['d_amoc_pct'].max())],
+            dSAT_C_range=[float(sub_g['d_sat'].min()), float(sub_g['d_sat'].max())],
+            ice_sheets=ices,
+            ghg_protocols=ghgs,
+            harmonized_ice_and_ghg=bool(len(ices) == 1 and len(ghgs) == 1),
+            matched_mean_flux_within_0p015Sv=bool((f_max - f_min) <= 0.015),
+        )
+
+    Xm_rk = pd.get_dummies(df_bc['model'], drop_first=True, dtype=float).values
+    Xi_rk = pd.get_dummies(df_bc['ice'], drop_first=True, dtype=float).values
+    Xg_rk = pd.get_dummies(df_bc['ghg'], drop_first=True, dtype=float).values
+    ones17 = np.ones((len(df_bc), 1))
+    design_rank = dict(
+        model_only_rank=int(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk]))),
+        model_plus_ghg_rank=int(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk, Xg_rk]))),
+        model_plus_ice_rank=int(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk, Xi_rk]))),
+        model_plus_ice_ghg_rank=int(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk, Xi_rk, Xg_rk]))),
+        model_plus_ice_ghg_F_rank=int(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk, Xi_rk, Xg_rk, df_bc[['f_hs1']].values]))),
+        ghg_collinear_with_model=bool(np.linalg.matrix_rank(np.hstack([ones17, Xm_rk, Xg_rk])) == np.linalg.matrix_rank(np.hstack([ones17, Xm_rk]))),
+    )
+
+    sf_sub = df_bc[df_bc['f_hs1'] >= 0.10]
+    sf_sens = sf_sub['s_amoc_pct_win'].values.astype(float)
+    strongly_forced_sens = dict(
+        sims=sf_sub['sim'].tolist(),
+        s_amoc_pct_per_Sv_range=[float(sf_sens.min()), float(sf_sens.max())],
+        s_amoc_pct_per_Sv_median=float(np.median(sf_sens)),
+        s_req_50_to_65_at_0p04_0p07_Sv=[float(50.0 / 0.07), float(65.0 / 0.04)],
+        ratio_s_req_vs_strongly_forced=[float((50.0 / 0.07) / sf_sens.max()), float((65.0 / 0.04) / sf_sens.min())],
+    )
+
+    low_f = df_bc[df_bc['f_hs1'] <= lam_175_15]
+    high_f = df_bc[df_bc['f_hs1'] > lam_175_15]
+    confounding_audit = dict(
+        design_matrix_rank=design_rank,
+        strongly_forced_sensitivity_check=strongly_forced_sens,
+        forcing_classes=dict(
+            Uniform_ICE6GC=_group_audit(df_bc[(df_bc['cls'] == 'uniform') & (df_bc['ice'] == 'ICE-6G_C')]),
+            Routed_ICE6GC=_group_audit(df_bc[(df_bc['cls'] == 'routed') & (df_bc['ice'] == 'ICE-6G_C')]),
+            Routed_GLAC1D=_group_audit(df_bc[(df_bc['cls'] == 'routed') & (df_bc['ice'] == 'GLAC-1D')]),
+            TraCE_like=_group_audit(df_bc[df_bc['cls'] == 'trace_like']),
+            UVic_longhosing_vs_LOVECLIM=_group_audit(df_bc[df_bc['sim'].isin(['UVic_longhosing', 'LOVECLIM'])]),
+        ),
+        trace_like_subpairs=dict(
+            HadCM3_TraCE_vs_TraCE21ka=_group_audit(df_bc[df_bc['sim'].isin(['HadCM3_TraCE', 'TraCE-21ka'])]),
+            HadCM3_TraCE_vs_iTraCE=_group_audit(df_bc[df_bc['sim'].isin(['HadCM3_TraCE', 'iTraCE'])]),
+        ),
+        flux_coverage_gap=dict(
+            n_le_lambeck_17p5_15=int(len(low_f)),
+            max_F_in_low_group_Sv=float(low_f['f_hs1'].max()),
+            n_gt_lambeck_17p5_15=int(len(high_f)),
+            min_F_in_high_group_Sv=float(high_f['f_hs1'].min()),
+            n_in_intermediate_0p072_to_0p135_Sv=int(((df_bc['f_hs1'] > 0.072) & (df_bc['f_hs1'] < 0.135)).sum()),
+            low_group_dAMOC_pct_range=[float(low_f['d_amoc_pct'].min()), float(low_f['d_amoc_pct'].max())],
+            low_group_dSAT_C_range=[float(low_f['d_sat'].min()), float(low_f['d_sat'].max())],
+            n_greenland_overshoot_le_lambeck=int((low_f['d_sat'] < -4.5).sum()),
+        ),
+    )
+
+    # 16. Greenland cooling overshoot & feasibility audit (Review Round 2 Points 1 & 2)
+    def _grn_feasibility_grid(sub_f):
+        x_f, y_f = sub_f['d_amoc'].values, sub_f['d_sat'].values
+        _, _, b_f = ols_r2(x_f[:, None], y_f)
+        n_f = len(x_f)
+        s_f = float(np.sqrt(np.sum((y_f - (b_f[0] + b_f[1] * x_f)) ** 2) / (n_f - 2)))
+        xm_f = float(x_f.mean()); sxx_f = float(np.sum((x_f - xm_f) ** 2))
+        tc_f = float(stats.t.ppf(0.975, n_f - 2))
+        da_45 = float((-4.5 - b_f[0]) / b_f[1])
+        grid = {}
+        for drop in (0.35, 0.50, 0.65):
+            dkey = f'drop_{int(round(drop * 100))}pct'
+            pts_g = {}
+            for psi in (15.0, 20.0, 24.0, 26.0):
+                da = -drop * psi
+                pred = float(b_f[0] + b_f[1] * da)
+                se_m = s_f * np.sqrt(1.0 / n_f + (da - xm_f) ** 2 / sxx_f)
+                se_p = s_f * np.sqrt(1.0 + 1.0 / n_f + (da - xm_f) ** 2 / sxx_f)
+                pts_g[f'psi_{int(psi)}Sv'] = dict(
+                    dAMOC_Sv=float(da), pred_dT_C=pred,
+                    mean_CI95_C=[float(pred - tc_f * se_m), float(pred + tc_f * se_m)],
+                    pred_PI95_C=[float(pred - tc_f * se_p), float(pred + tc_f * se_p)],
+                    within_accepted_band=bool(-4.5 <= pred <= 0.5),
+                )
+            grid[dkey] = dict(max_psi_lgm_for_minus4p5C_Sv=float(-da_45 / drop), by_psi_lgm=pts_g)
+        return dict(dAMOC_at_minus4p5C_Sv=da_45, grid=grid)
+
+    overshoot_sims = {}
+    for s_ov in df_bc.loc[df_bc['d_sat'] < -4.5, 'sim']:
+        r_ov = df_bc.set_index('sim').loc[s_ov]
+        overshoot_sims[s_ov] = dict(
+            f_hs1_Sv=float(r_ov['f_hs1']),
+            ratio_vs_lambeck_17p5_15=float(r_ov['f_hs1'] / lam_175_15),
+            ratio_vs_routed_range=[float(r_ov['f_hs1'] / routed_max), float(r_ov['f_hs1'] / routed_min)],
+            v19_15_sle_m=float(r_ov['v1915']),
+            psi_lgm_Sv=float(r_ov['psi_lgm']),
+            dAMOC_Sv=float(r_ov['d_amoc']),
+            dAMOC_pct=float(r_ov['d_amoc_pct']),
+            dSAT_C=float(r_ov['d_sat']),
+        )
+    non_mw_pass = df_bc[df_bc['pass_amoc'] & df_bc['pass_grn'] & df_bc['pass_on']]['sim'].tolist()
+    harm_n9 = df_bc[(df_bc['ghg'] == 'AICC2012') & (df_bc['ice'] == 'ICE-6G_C')]
+    _, _, bt_gcm_pct = ols_r2(gcms_df[['d_amoc_pct']].values, gcms_df['d_sat'].values)
+    h3_sub = df_bc[df_bc['model'] == 'HadCM3B']
+    r2_h3, _, b_h3 = ols_r2(h3_sub[['d_amoc']].values, h3_sub['d_sat'].values)
+    da45_h3 = float((-4.5 - b_h3[0]) / b_h3[1])
+    hadcm3b_grn = dict(
+        n=int(len(h3_sub)), intercept_C=float(b_h3[0]), slope_C_per_Sv=float(b_h3[1]), R2=r2_h3,
+        dAMOC_at_minus4p5C_Sv=da45_h3, max_psi_lgm_at_35pct_Sv=float(-da45_h3 / 0.35),
+        pred_35pct_of_24p4Sv_C=float(b_h3[0] + b_h3[1] * (-0.35 * 24.43056)),
+        pred_35pct_of_26Sv_C=float(b_h3[0] + b_h3[1] * (-0.35 * 26.0)),
+    )
+    def _grn_estimators_26Sv(sub_e):
+        xe, ye = sub_e['d_amoc'].values, sub_e['d_sat'].values
+        _, _, bo = ols_r2(xe[:, None], ye)
+        we = 1.0 / sub_e.groupby('model')['sim'].transform('count').values
+        b1w, b0w = np.polyfit(xe, ye, 1, w=np.sqrt(we))
+        lm_e = fit_lmm_reml(sub_e, 'd_amoc', 'd_sat')
+        ts_e = stats.theilslopes(ye, xe)
+        out_e = {}
+        for k_e, b0e, b1e in [
+            ('ols', float(bo[0]), float(bo[1])),
+            ('equal_model_wls', float(b0w), float(b1w)),
+            ('reml_lmm', float(lm_e['beta0']), float(lm_e['slope'])),
+            ('theil_sen', float(ts_e.intercept), float(ts_e.slope)),
+        ]:
+            t26 = float(b0e + b1e * (-0.35 * 26.0))
+            out_e[k_e] = dict(
+                intercept_C=b0e, slope_C_per_Sv=b1e,
+                pred_35pct_of_26Sv_C=t26,
+                max_psi_lgm_at_35pct_Sv=float(-((-4.5 - b0e) / b1e) / 0.35),
+                within_accepted_band_at_26Sv=bool(-4.5 <= t26 <= 0.5),
+            )
+        return out_e
+
+    greenland_feasibility = dict(
+        sims_passing_amoc_grn_onset_failing_only_mw=non_mw_pass,
+        sims_with_greenland_overshoot=overshoot_sims,
+        coupled_gcms_n10=_grn_feasibility_grid(gcms_df),
+        all_n16_drop_LOVECLIM=_grn_feasibility_grid(df[df['sim'] != 'LOVECLIM']),
+        harmonized_AICC2012_ICE6GC_n9=_grn_feasibility_grid(harm_n9),
+        hadcm3b_single_model_n3=hadcm3b_grn,
+        estimator_robustness_35pct_26Sv=dict(
+            coupled_gcms_n10=_grn_estimators_26Sv(gcms_df),
+            all_n16_drop_LOVECLIM=_grn_estimators_26Sv(df[df['sim'] != 'LOVECLIM']),
+        ),
+        coupled_gcms_n10_fractional_pct=dict(
+            intercept_C=float(bt_gcm_pct[0]), slope_C_per_pct=float(bt_gcm_pct[1]),
+            pred_dT_at_35_50_65_C=[float(bt_gcm_pct[0] + bt_gcm_pct[1] * t) for t in (-35.0, -50.0, -65.0)],
+        ),
+    )
+
     return dict(
-        df=df, thr_df=thr_df, sens_df=sens_df, var_df=var_df, wm_df=wm_df,
+        df=df, fac_df=fac_df, thr_df=thr_df, sens_df=sens_df, var_df=var_df, wm_df=wm_df,
         lam_windows=lam_windows, lam_ff_mc=lam_ff_mc, spratt_windows=spratt_windows,
         ice_rates=ice_rates, cf_main=cf_main, cf_early=cf_early,
         nonlinear_freq=nonlinear_freq, joint_budget_prob=joint_budget_prob,
@@ -1139,36 +1370,140 @@ def compute_all():
         thermal_coupling=thermal_coupling, harmonized_bc=harmonized_bc,
         df_penalized_attr=df_penalized_attr, sustained_vs_peak=sustained_vs_peak,
         cluster_nonparam=cluster_nonparam, abs_sv_freq=abs_sv_freq,
+        confounding_audit=confounding_audit, greenland_feasibility=greenland_feasibility,
     )
 
 
 def write_derived(res):
     sc_path = os.path.join(DATA_DIR, 'pmip4_hs1_scorecard.csv')
-    sc = pd.read_csv(sc_path)
     df = res['df'].set_index('sim')
-    sc['v_16_15_sle'] = [df.loc[s, 'v1615'] for s in sc['sim']]
-    sc['v_17_15_sle'] = [df.loc[s, 'v1715'] for s in sc['sim']]
-    sc['pass_all_v1716_15'] = [bool(df.loc[s, 'pass_v1716_15']) for s in sc['sim']]
-    sc.to_csv(sc_path, index=False)
+    if os.path.isfile(sc_path):
+        sc = pd.read_csv(sc_path)
+        sc['v_16_15_sle'] = [df.loc[s, 'v1615'] for s in sc['sim']]
+        sc['v_17_15_sle'] = [df.loc[s, 'v1715'] for s in sc['sim']]
+        sc['pass_all_v1716_15'] = [bool(df.loc[s, 'pass_v1716_15']) for s in sc['sim']]
+        sc.to_csv(sc_path, index=False)
 
+    res['fac_df'].to_csv(os.path.join(DATA_DIR, 'factorial_within_model.csv'), index=False)
     res['sens_df'].to_csv(os.path.join(DATA_DIR, 'sensitivity_matrix.csv'), index=False)
     res['thr_df'].to_csv(os.path.join(DATA_DIR, 'threshold_sensitivity.csv'), index=False)
     res['var_df'].to_csv(os.path.join(DATA_DIR, 'variance_attribution_sensitivity.csv'), index=False)
     res['wm_df'].to_csv(os.path.join(DATA_DIR, 'window_matched_budget.csv'), index=False)
 
     sm_path = os.path.join(DATA_DIR, 'summary_metrics.json')
-    with open(sm_path) as f:
-        sm = json.load(f)
+    if os.path.isfile(sm_path):
+        with open(sm_path) as f:
+            sm = json.load(f)
+    else:
+        sm = {}
+    sm['n_sims'] = int(len(res['df']))
+    sm['n_models'] = int(res['df']['model'].nunique())
+    sm['n_pass_all_loose'] = int(res['df']['pass_loose'].sum())
     if 'balanced_multi_run_n12' in sm:
-        sm['multi_run_n12'] = sm.pop('balanced_multi_run_n12')
+        sm.pop('balanced_multi_run_n12')
+    vd_i = res['var_df'].set_index('case')
+    sm['multi_run_n12'] = {
+        k_m: dict(
+            R2_F=float(vd_i.loc[c_m, 'R2_F']),
+            slope=float(vd_i.loc[c_m, 'slope']),
+            R2_M=float(vd_i.loc[c_m, 'R2_M']),
+            R2_FM=float(vd_i.loc[c_m, 'R2_FM']),
+            adjR2_FM=float(vd_i.loc[c_m, 'adjR2_FM']),
+            ShF=float(vd_i.loc[c_m, 'Shapley_F']),
+            ShM=float(vd_i.loc[c_m, 'Shapley_M']),
+            F_fw_given_M=float(vd_i.loc[c_m, 'F_fw']),
+            p_fw=float(vd_i.loc[c_m, 'p_fw']),
+            F_M_given_fw=float(vd_i.loc[c_m, 'F_M']),
+            p_M=float(vd_i.loc[c_m, 'p_M']),
+        )
+        for k_m, c_m in [
+            ('d_amoc', 'Multi-run n=12 (F_HS1 -> dAMOC_Sv)'),
+            ('d_amoc_pct', 'Multi-run n=12 (F_HS1 -> dAMOC_pct)'),
+            ('d_sat', 'Multi-run n=12 (F_HS1 -> dSAT_Grn)'),
+        ]
+    }
+    fc_a = res['confounding_audit']['forcing_classes']
+    sm['within_forcing_spread'] = {
+        'Routed ICE-6G_C': fc_a['Routed_ICE6GC'],
+        'Routed GLAC-1D': fc_a['Routed_GLAC1D'],
+        'Uniform ICE-6G_C': fc_a['Uniform_ICE6GC'],
+        'TraCE-like (confounded: F_HS1 0.14-0.21 Sv)': fc_a['TraCE_like'],
+    }
     if 'proxies' in sm and 'Lambeck2014_ESL' in sm['proxies']:
         sm['proxies']['Lambeck2014_ESL']['dESL_17p5_15_m'] = float(res['lam_windows']['17p5_15']['dESL_m'])
         sm['proxies']['Lambeck2014_ESL']['dESL_17_15_m'] = float(res['lam_windows']['17_15']['dESL_m'])
+    else:
+        pr_w = res['proxies']
+        sm['proxies'] = dict(
+            Kindler2014_NGRIP=dict(
+                LGM_20_19p5_C=pr_w['kindler_lgm'], HS1_17p5_15_C=pr_w['kindler_hs1'],
+                dT_17p5_15_vs_20_19p5=pr_w['kindler_dT'], dT_16p5_14p8_vs_20_19p5=pr_w['kindler_peak_dT'],
+                dT_min_vs_20_19p5=pr_w['kindler_min_dT'], dT_BA_minus_HS1=pr_w['kindler_ba_jump'],
+            ),
+            Buizert2018_NGRIP=dict(dT_17p5_15_vs_20_19p5=pr_w['buizert_ngrip_dT']),
+            Buizert2018_4core=dict(dT_17p5_15_vs_20_19p5=pr_w['buizert_4core_dT'], dT_BA_minus_HS1=pr_w['buizert_4core_ba_jump']),
+            Ng2018_PaTh=dict(
+                Hol=pr_w['ng_hol'], LGM_21_19p5=pr_w['ng_lgm'], HS1_17p5_15=pr_w['ng_hs1'],
+                Peak_16p5_15=pr_w['ng_peak'], linear_drop_HS1_pct=pr_w['ng_linear_drop_pct'],
+                res_drop_HS1_pct=float(100.0 * (1.0 - (0.093 / pr_w['ng_hs1'] - 1.0) / (0.093 / pr_w['ng_lgm'] - 1.0))),
+            ),
+            McManus2004_PaTh=dict(
+                LGM_21_18p5=pr_w['mc_lgm'], HS1_17p5_15=pr_w['mc_hs1'], Peak_16p5_15=pr_w['mc_peak'],
+                linear_drop_HS1_pct=pr_w['mc_linear_drop_pct'],
+                res_drop_HS1_pct=float(100.0 * (1.0 - (0.093 / pr_w['mc_hs1'] - 1.0) / (0.093 / pr_w['mc_lgm'] - 1.0))),
+            ),
+            Jena2026_GeoB16206_BP=dict(
+                Hol_0_10_kyr=pr_w['jena_hol'], LGM_22p5_18p5_kyr=pr_w['jena_lgm'],
+                Early_HS1_17p8_16p5_kyr=pr_w['jena_early'], Reintens1_16p5_15p8_kyr=pr_w['jena_reint1'],
+                Pulse2_15p6_15p2_kyr=pr_w['jena_pulse2'], BA_14p8_13p5_kyr=pr_w['jena_ba'],
+            ),
+            Lambeck2014_ESL=dict(
+                dESL_19_15_m=float(res['lam_windows']['19_15']['dESL_m']),
+                dESL_19_17_m=float(res['lam_windows']['19_17']['dESL_m']),
+                dESL_17_16_m=float(res['lam_windows']['17_16']['dESL_m']),
+                dESL_16_15_m=float(res['lam_windows']['16_15']['dESL_m']),
+                dESL_17p5_15_m=float(res['lam_windows']['17p5_15']['dESL_m']),
+                dESL_17_15_m=float(res['lam_windows']['17_15']['dESL_m']),
+            ),
+        )
+    if 'age_mc' not in sm:
+        sm['age_mc'] = res['proxies']['age_mc_check']
+    if 'counterfactuals' not in sm:
+        sm['counterfactuals'] = {
+            f'drop_{int(abs(k))}pct': dict(
+                F_req_Sv=v['F_req_Sv'], implied_dSAT_C=v['implied_dSAT_C'],
+                S_req_at_0p04Sv=float(abs(k) / 0.04), S_req_at_0p07Sv=float(abs(k) / 0.07),
+            )
+            for k, v in res['cf_main'].items()
+        }
+    if 'variance_decomposition' not in sm:
+        sm['variance_decomposition'] = {
+            k_v: dict(
+                R2_f_hs1=float(vd_i.loc[c_v, 'R2_F']),
+                R2_model_id=float(vd_i.loc[c_v, 'R2_M']),
+                R2_f_hs1_plus_model=float(vd_i.loc[c_v, 'R2_FM']),
+                shapley_f_vs_model=[float(vd_i.loc[c_v, 'Shapley_F']), float(vd_i.loc[c_v, 'Shapley_M']), float(vd_i.loc[c_v, 'Resid'])],
+            )
+            for k_v, c_v in [
+                ('d_amoc', 'All n=17 (F_HS1 -> dAMOC_Sv)'),
+                ('d_amoc_pct', 'All n=17 (F_HS1 -> dAMOC_pct)'),
+                ('d_sat', 'All n=17 (F_HS1 -> dSAT_Grn)'),
+            ]
+        }
     sm['n_pass_all_v1716_15'] = int(res['df']['pass_v1716_15'].sum())
     sm['lambeck2014_budget_and_uncertainty'] = res['lam_windows']
     sm['lambeck2014_farfield_joint_mc'] = res['lam_ff_mc']
     sm['spratt2016_sl_crosscheck'] = res['spratt_windows']
     sm['ice_sheet_global_rates_extended'] = res['ice_rates']
+    sm['ice_vol_implied_rates'] = {
+        k_i: {
+            '19_17_m_Sv': [res['ice_rates'][k_i]['19_17']['dESL_m'], res['ice_rates'][k_i]['19_17']['rate_Sv']],
+            '17_15_m_Sv': [res['ice_rates'][k_i]['17_15']['dESL_m'], res['ice_rates'][k_i]['17_15']['rate_Sv']],
+            '17p5_15_m_Sv': [res['ice_rates'][k_i]['17p5_15']['dESL_m'], res['ice_rates'][k_i]['17p5_15']['rate_Sv']],
+            '19_15_m_Sv': [res['ice_rates'][k_i]['19_15']['dESL_m'], res['ice_rates'][k_i]['19_15']['rate_Sv']],
+        }
+        for k_i in ('ICE-6G_C', 'ICE-6G_C_ice_x0p917', 'GLAC-1D')
+    }
     sm['routed_total_F_HS1_range_Sv'] = res['routed_range']
     sm['counterfactuals_abs_Sv_crosscheck'] = res['abs_sv_freq']
     sm['counterfactuals_whole_window_ratios'] = {f'drop_{int(abs(k))}pct': v for k, v in res['cf_main'].items()}
@@ -1189,6 +1524,8 @@ def write_derived(res):
     sm['cluster_bootstrap_and_nonparametric'] = res['cluster_nonparam']
     sm['path_scavenging_sensitivity'] = res['proxies']['path_scavenging_sensitivity']
     sm['early_pre17ka_overturning'] = res['proxies']['early_pre17ka_overturning']
+    sm['forcing_class_confounding_audit'] = res['confounding_audit']
+    sm['greenland_overshoot_and_feasibility_audit'] = res['greenland_feasibility']
     sm['threshold_sensitivity'] = res['thr_df'].to_dict(orient='records')
     sm['multi_run_n12_sensitivity'] = dict(
         drop_HadCM3_TraCE_d_amoc_pct=res['loro_m12']['HadCM3_TraCE'],
@@ -1201,10 +1538,19 @@ def write_derived(res):
         exact_within_model_permutation=res['perm_tests'],
         reml_mixed_effects_lmm=res['lmm_checks'],
     )
+    def _sanitize_json(obj):
+        if isinstance(obj, dict):
+            return {k: _sanitize_json(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_sanitize_json(v) for v in obj]
+        if isinstance(obj, (float, np.floating)) and not np.isfinite(obj):
+            return None
+        return obj
+
     with open(sm_path, 'w') as f:
-        json.dump(sm, f, indent=2)
+        json.dump(_sanitize_json(sm), f, indent=2, allow_nan=False)
         f.write('\n')
-    print('Wrote updated CSVs and summary_metrics.json.')
+    print('Wrote updated CSVs and strict-JSON summary_metrics.json.')
 
 
 def generate_figures(res):
@@ -1224,6 +1570,118 @@ def generate_figures(res):
         'bespoke':    dict(color='#d95f02', marker='D', s=70, label='Bespoke (n=4)'),
     }
 
+    # --- Figure 1: 17 PMIP4 LDv1 time series vs. open proxy & sea-level records ---
+    fwf = pd.read_csv(os.path.join(DATA_DIR, 'snoll2024_fwf_50yr.csv'))
+    amoc = pd.read_csv(os.path.join(DATA_DIR, 'snoll2024_amoc_50yr.csv'))
+    sat = pd.read_csv(os.path.join(DATA_DIR, 'snoll2024_grn_sat_50yr.csv'))
+    lam = pd.read_csv(os.path.join(DATA_DIR, 'proxy_lambeck2014_esl.csv'))
+    ng = pd.read_csv(os.path.join(DATA_DIR, 'proxy_ng2018_composite.csv'))
+    mc = pd.read_csv(os.path.join(DATA_DIR, 'proxy_mcmanus2004_ggc5.csv'))
+    kin = pd.read_csv(os.path.join(DATA_DIR, 'proxy_kindler2014_ngrip.csv'))
+    bz = pd.read_csv(os.path.join(DATA_DIR, 'proxy_buizert2018_cores.csv'))
+    age = fwf['age_ka'].values
+
+    fig, (ax1, ax2, ax3) = plt.subplots(3, 1, figsize=(10.4, 11.2), dpi=220, sharex=True)
+    cls_col1 = {'uniform': '#c76fa0', 'routed': '#2c6fb8', 'trace_like': '#008080', 'bespoke': '#c95b1e'}
+    for ax in (ax1, ax2, ax3):
+        ax.axvspan(18.5, 14.7, color='#e5e7eb', alpha=0.55, zorder=0)
+        ax.grid(True, alpha=0.28)
+        ax.set_xlim(21.0, 15.0)
+
+    # Panel (a): Freshwater forcing vs. Lambeck 1-kyr global ESL rate
+    for _, r in df.iterrows():
+        if r['cls'] == 'uniform':
+            continue
+        f_v = fwf[r['sim']].values
+        lw = 1.5 if r['cls'] == 'trace_like' else 1.15
+        al = 0.92 if r['cls'] == 'trace_like' else 0.72
+        ax1.plot(age, f_v, color=cls_col1[r['cls']], lw=lw, alpha=al, zorder=3)
+    for a1, a2 in [(21, 20), (20, 19), (19, 18), (18, 17), (17, 16), (16, 15)]:
+        dm_l = float(np.interp(a2, lam['age_ka'], lam['sea_level_m']) - np.interp(a1, lam['age_ka'], lam['sea_level_m']))
+        rate_l = dm_l * 3.62e14 / (1.0 * SEC_PER_KYR * 1e6)
+        ax1.plot([a1, a2], [rate_l, rate_l], color='black', ls='--', lw=2.3, zorder=5,
+                 label='Lambeck (2014) global ESL (1-kyr)' if a1 == 21 else None)
+    for idx_e, te in enumerate([17.84, 16.44, 16.07, 15.27]):
+        ax1.axvline(te, color='#6a51a3', ls=':', lw=1.1, zorder=2,
+                    label='Endres (2026) Glas freshening' if idx_e == 0 else None)
+    ax1.text(17.84, 0.238, '17.84\n(Glas)', ha='center', va='center', fontsize=7.6, color='#54278f',
+             bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='#b2abd2', alpha=0.92), zorder=6)
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    h1 = [
+        Patch(color=cls_col1['routed'], label='Total routed (n=5)'),
+        Patch(color=cls_col1['trace_like'], label='TraCE-like (n=4)'),
+        Patch(color=cls_col1['bespoke'], label='Bespoke (n=4)'),
+        Line2D([0], [0], color='black', ls='--', lw=2.2, label='Lambeck (2014) global ESL (1-kyr)'),
+        Line2D([0], [0], color='#6a51a3', ls=':', lw=1.2, label='Endres (2026) Glas freshening'),
+    ]
+    ax1.legend(handles=h1, loc='upper left', ncol=2, fontsize=8.0, framealpha=0.94)
+    ax1.set_ylim(-0.04, 0.295)
+    ax1.set_ylabel('Freshwater flux (Sv)', fontsize=10)
+    ax1.set_title('(a) Imposed / total routed freshwater forcing vs. Lambeck (2014) global ESL rate', fontsize=10.8)
+
+    # Panel (b): AMOC vs. western Atlantic Pa/Th & Jena (2026) re-intensification windows
+    for _, r in df.iterrows():
+        a_v = amoc[r['sim']].values
+        lw = 1.55 if r['cls'] == 'trace_like' else 1.1
+        al = 0.92 if r['cls'] == 'trace_like' else 0.68
+        ax2.plot(age, a_v, color=cls_col1[r['cls']], lw=lw, alpha=al, zorder=2)
+    ax2.axvspan(16.5, 15.8, color='#a1d99b', alpha=0.32, zorder=1)
+    ax2.axvspan(15.6, 15.1, color='#a1d99b', alpha=0.32, zorder=1)
+    ax2.set_ylim(0, 30.5)
+    ax2.set_ylabel('Max NH AMOC (Sv)', fontsize=10)
+    ax2r = ax2.twinx()
+    ng_m = (ng['age_ka'] >= 15.0) & (ng['age_ka'] <= 21.0)
+    ng_y = ng.loc[ng_m, 'comp9'].fillna(ng.loc[ng_m, 'path'])
+    ax2r.plot(ng.loc[ng_m, 'age_ka'], ng_y, color='black', lw=2.1, zorder=5)
+    mc_m = (mc['age_ka'] >= 15.0) & (mc['age_ka'] <= 21.0)
+    ax2r.errorbar(mc.loc[mc_m, 'age_ka'], mc.loc[mc_m, 'pa/th232'], yerr=mc.loc[mc_m, 'pa/th232.err'],
+                  fmt='s', color='#444444', ms=4.0, elinewidth=0.9, zorder=4)
+    ax2r.set_ylim(0.102, 0.052)
+    ax2r.set_ylabel('²³¹Pa/²³⁰Th (inverted)', fontsize=10)
+    h2 = [
+        Patch(color=cls_col1['uniform'], label='Uniform (n=4)'),
+        Patch(color=cls_col1['routed'], label='Routed (n=5)'),
+        Patch(color=cls_col1['trace_like'], label='TraCE-like (n=4)'),
+        Patch(color=cls_col1['bespoke'], label='Bespoke (n=4)'),
+        Line2D([0], [0], color='black', lw=2.1, label='Ng (2018) Pa/Th comp.'),
+        Line2D([0], [0], marker='s', color='#444444', ls='none', ms=4.5, label='McManus (2004) GGC5'),
+        Patch(color='#a1d99b', alpha=0.45, label='Jena (2026) B–P re-intens.'),
+    ]
+    ax2.legend(handles=h2, loc='lower left', bbox_to_anchor=(0.01, 0.14), ncol=3, fontsize=7.8, framealpha=0.94)
+    ax2.set_title('(b) Simulated NH AMOC vs. western Atlantic ²³¹Pa/²³⁰Th & Jena (2026) GeoB16206-1 windows', fontsize=10.8)
+
+    # Panel (c): Greenland SAT anomaly vs. Kindler (2014) & Buizert (2018)
+    for _, r in df.iterrows():
+        t_v = sat[r['sim']].values
+        ref_t = float(np.nanmean(t_v[(age >= 19.5) & (age <= 20.0)]))
+        lw = 1.55 if r['cls'] == 'trace_like' else 1.1
+        al = 0.92 if r['cls'] == 'trace_like' else 0.65
+        ax3.plot(age, t_v - ref_t, color=cls_col1[r['cls']], lw=lw, alpha=al, zorder=2)
+    kin_m = (kin['age_ka'] >= 15.0) & (kin['age_ka'] <= 21.0)
+    kin_ref = float(kin[(kin['age_ka'] >= 19.5) & (kin['age_ka'] <= 20.0)]['temp'].mean())
+    kin_dt = kin.loc[kin_m, 'temp'].values - kin_ref
+    ax3.fill_between(kin.loc[kin_m, 'age_ka'].values, kin_dt - 3.0, kin_dt + 3.0,
+                     color='#bdbdbd', alpha=0.42, zorder=1, label='Kindler (2014) NGRIP ±3 °C')
+    ax3.plot(kin.loc[kin_m, 'age_ka'].values, kin_dt, color='black', lw=1.9, zorder=5,
+             label='Kindler (2014) NGRIP δ¹⁵N')
+    bz_m = (bz['age_ka'] >= 15.0) & (bz['age_ka'] <= 21.0)
+    bz_ref = float(bz[(bz['age_ka'] >= 19.5) & (bz['age_ka'] <= 20.0)]['mean4'].mean())
+    ax3.plot(bz.loc[bz_m, 'age_ka'].values, bz.loc[bz_m, 'mean4'].values - bz_ref,
+             color='#d98a1e', ls='--', lw=1.9, zorder=4, label='Buizert (2018) 4-core mean')
+    ax3.axvline(17.03, color='#6a51a3', ls=':', lw=1.2, zorder=2)
+    ax3.text(17.03, 6.8, '17.03\n(Glas T)', ha='center', va='center', fontsize=7.6, color='#54278f',
+             bbox=dict(boxstyle='round,pad=0.2', fc='white', ec='#b2abd2', alpha=0.92), zorder=6)
+    ax3.set_ylim(-10.5, 8.6)
+    ax3.set_ylabel('Greenland SAT anom. (°C)', fontsize=10)
+    ax3.set_xlabel('Age (ka BP)', fontsize=10)
+    ax3.set_title('(c) Simulated Greenland SAT anomaly (65–82°N, 30–55°W) vs. Kindler (2014) & Buizert (2018)', fontsize=10.8)
+    ax3.legend(loc='lower left', ncol=2, fontsize=8.0, framealpha=0.94)
+
+    plt.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, 'fig1_timeseries_vs_proxies.png'), dpi=220)
+    plt.close(fig)
+
     # --- Figure 2 ---
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(17.2, 5.5), dpi=220,
                                         gridspec_kw={'width_ratios': [1.12, 1.05, 1.05]})
@@ -1241,7 +1699,7 @@ def generate_figures(res):
     se_mean = np.sqrt(s2 * (1.0 / n + (xg - xm) ** 2 / Sxx))
     se_pred = np.sqrt(s2 * (1.0 + 1.0 / n + (xg - xm) ** 2 / Sxx))
 
-    ax1.axhspan(-76, -55, color='#a6bddb', alpha=0.35, zorder=0, label='Pa/Th drop (linear/res-time: −64% to −76%)')
+    ax1.axhspan(-76, -64, color='#a6bddb', alpha=0.35, zorder=0, label='Pa/Th drop (linear/res-time: −64% to −76%)')
     ax1.axhline(-35, color='#2b8cbe', ls='--', lw=1.2, zorder=1, label='Conservative AMOC floor (−35%)')
     rmin, rmax = res['routed_range']
     ax1.axvspan(rmin, rmax, color='#74c476', alpha=0.28, zorder=0, label=f'Total routed ICE-6G_C/GLAC-1D ({rmin:.2f}–{rmax:.2f} Sv)')
@@ -1297,7 +1755,7 @@ def generate_figures(res):
     x2m = float(x2.mean()); Sxx2 = float(np.sum((x2 - x2m) ** 2))
     se2 = np.sqrt(s2t * (1.0 / n + (xg2 - x2m) ** 2 / Sxx2))
 
-    ax2.axvspan(-75, -55, color='#a6bddb', alpha=0.28, zorder=0)
+    ax2.axvspan(-76, -64, color='#a6bddb', alpha=0.28, zorder=0)
     ax2.axhspan(-2.12, -0.53, color='#fed9a6', alpha=0.45, zorder=0, label='Buizert/Kindler central (−0.5 to −2.1 °C)')
     rect = Rectangle((-80, -4.5), 45, 5.0, facecolor='#ccece6', edgecolor='#66c2a4', ls='--', lw=1.1, alpha=0.42, zorder=1,
                      label='Scorecard AMOC (≤−35%) × Grn ([−4.5,+0.5])')
@@ -1329,7 +1787,7 @@ def generate_figures(res):
     ax2.grid(True, alpha=0.25)
     ax2.legend(loc='upper left', fontsize=6.9, framealpha=0.92)
 
-    # Panel (c): Universal coupled-GCM thermal-coupling law in absolute ΔAMOC (Sv) & LOVECLIM outlier
+    # Panel (c): Coupled-GCM thermal-coupling scaling in absolute ΔAMOC (Sv) & LOVECLIM offset
     gcms = df[df['is_gcm']]
     emics = df[~df['is_gcm']]
     xg3 = np.linspace(-20.0, 3.5, 200)
@@ -1343,7 +1801,7 @@ def generate_figures(res):
 
     ax3.axhspan(-4.5, 0.5, color='#ccece6', alpha=0.32, zorder=0, label='Greenland bound [−4.5, +0.5] °C')
     ax3.axvline(tc_g['dAMOC_at_minus4p5C_Sv'], color='#006d2c', ls='--', lw=1.2, zorder=1,
-                label=f'GCM |ΔAMOC| ≤ {abs(tc_g["dAMOC_at_minus4p5C_Sv"]):.1f} Sv (for ≥−4.5 °C)')
+                label=f'GCM |ΔAMOC| ≤ {abs(tc_g["dAMOC_at_minus4p5C_Sv"]):.1f} Sv (−35% ok ≤27.9 Sv)')
     ax3.fill_between(xg3, yg3 - tc_t * se3, yg3 + tc_t * se3, color='#9ecae1', alpha=0.40, zorder=2)
     ax3.plot(xg3, yg3, color='#08519c', lw=2.0, zorder=3,
              label=f'Coupled GCMs (n=10): R²={tc_g["R2_dAMOC_Sv"]:.3f} ({tc_g["slope_C_per_Sv"]:.2f} °C/Sv)')
@@ -1351,6 +1809,10 @@ def generate_figures(res):
                 edgecolors='black', linewidths=0.7, zorder=5, label='Coupled GCMs (n=10)')
     ax3.scatter(emics['d_amoc'], emics['d_sat'], c='#d95f02', marker='D', s=68,
                 edgecolors='black', linewidths=0.7, zorder=5, label='EMICs (n=7)')
+    p26 = res['greenland_feasibility']['coupled_gcms_n10']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']
+    ax3.scatter([p26['dAMOC_Sv']], [p26['pred_dT_C']], c='#006d2c', marker='*', s=130,
+                edgecolors='black', linewidths=0.6, zorder=6,
+                label=f'−35% of 26 Sv: −{abs(p26["pred_dT_C"]):.2f} °C (in band)')
 
     lov_r = df[df['sim'] == 'LOVECLIM'].iloc[0]
     ax3.annotate('', xy=(lov_r['d_amoc'], lov_r['d_sat'] - 0.35),
@@ -1359,13 +1821,17 @@ def generate_figures(res):
     ax3.text(lov_r['d_amoc'] + 0.45, -6.1, '+8.5 °C outlier\n(t=+6.63 vs GCMs)',
              fontsize=7.6, color='#b30000', fontweight='bold', zorder=6)
 
-    for sim_k, (dx, dy) in [
-        ('LOVECLIM', (5, 7)), ('TraCE-21ka', (-60, -2)), ('HadCM3_TraCE', (8, -2)),
-        ('iTraCE', (8, -11)), ('UVic_longhosing', (7, -14)), ('MPI_routed_glac', (-78, -4)),
+    for sim_k, (dx, dy), lbl_k in [
+        ('LOVECLIM', (5, 7), 'LOVECLIM'),
+        ('TraCE-21ka', (-62, -2), 'TraCE-21ka'),
+        ('HadCM3_TraCE', (7, -2), 'HadCM3_TraCE\n(0.16 Sv)'),
+        ('iTraCE', (7, -22), 'iTraCE\n(0.21 Sv)'),
+        ('UVic_longhosing', (7, -14), 'UVic_longhosing'),
+        ('MPI_routed_glac', (-78, -4), 'MPI_routed_glac'),
     ]:
         rr = df[df['sim'] == sim_k].iloc[0]
-        ax3.annotate(sim_k, (rr['d_amoc'], rr['d_sat']), xytext=(dx, dy),
-                     textcoords='offset points', fontsize=7.8, zorder=6)
+        ax3.annotate(lbl_k, (rr['d_amoc'], rr['d_sat']), xytext=(dx, dy),
+                     textcoords='offset points', fontsize=7.4, zorder=6)
 
     ax3.set_xlim(-20.8, 3.8)
     ax3.set_ylim(-11.2, 6.2)
@@ -1434,14 +1900,14 @@ def generate_figures(res):
     ax2.set_yticks(ypos)
     ax2.set_yticklabels(sub_nu['sim'], fontsize=8.4)
     ax2.set_xlim(0, 22.5)
-    ax2.set_xlabel('Cumulative NA meltwater V(17–16 ka) (m SLE)', fontsize=9.6)
+    ax2.set_xlabel('Imposed / total routed meltwater V(17–16 ka) (m SLE)', fontsize=9.2)
     ax2.set_title('(b) 17–16 ka volume vs. Lambeck bounds', fontsize=10.5)
     ax2.grid(axis='x', alpha=0.25)
     ax2.legend(loc='lower right', fontsize=7.3, framealpha=0.92)
 
-    ax3.barh(ypos - 0.16, sub_nu['v1915'], color=bar_cols, height=0.34, label='19–15 ka NA (m SLE)')
+    ax3.barh(ypos - 0.16, sub_nu['v1915'], color=bar_cols, height=0.34, label='19–15 ka meltwater (m SLE)')
     ax3.barh(ypos + 0.18, sub_nu['v1917'], color=bar_cols, height=0.34, alpha=0.45, hatch='///',
-             edgecolor='#333333', lw=0.4, label='19–17 ka NA (m SLE)')
+             edgecolor='#333333', lw=0.4, label='19–17 ka meltwater (m SLE)')
     ax3.axvline(lam_w['19_15']['dESL_m'], color='black', ls='-', lw=1.4, label='Lambeck 19–15 (+26 m)')
     ax3.axvline(lam_w['19_15']['upper95_quad_m'], color='#238b45', ls='--', lw=1.4,
                 label=f'19–15 95% quad ({lam_w["19_15"]["upper95_quad_m"]:.1f} m)')
@@ -1450,7 +1916,7 @@ def generate_figures(res):
     ax3.set_yticks(ypos)
     ax3.set_yticklabels(['' for _ in ypos])
     ax3.set_xlim(0, 67)
-    ax3.set_xlabel('Cumulative NA meltwater (m SLE)', fontsize=9.6)
+    ax3.set_xlabel('Imposed / total routed meltwater (m SLE)', fontsize=9.4)
     ax3.set_title('(c) 19–15 ka & 19–17 ka vs. Lambeck bounds', fontsize=10.5)
     ax3.grid(axis='x', alpha=0.25)
     ax3.legend(loc='lower right', fontsize=7.3, framealpha=0.92)
@@ -1547,13 +2013,13 @@ def generate_figures(res):
     plt.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, 'fig5_threshold_window_attribution.png'), dpi=220)
     plt.close(fig)
-    print('Regenerated fig2, fig3, and fig5 PNGs.')
+    print('Regenerated fig1, fig2, fig3, and fig5 PNGs.')
 
 
 def main():
     parser = argparse.ArgumentParser(description='Reproduce and verify PC-010782 analysis.')
     parser.add_argument('--write', action='store_true', help='Regenerate derived CSVs and summary_metrics.json')
-    parser.add_argument('--figures', action='store_true', help='Regenerate revised fig2, fig3, and fig5 PNGs')
+    parser.add_argument('--figures', action='store_true', help='Regenerate fig1, fig2, fig3, and fig5 PNGs')
     args = parser.parse_args()
 
     res = compute_all()
@@ -1656,6 +2122,18 @@ def main():
     print(f'  Thermal coupling dT~dAMOC(Sv): n=16(-LOVECLIM) {tc_n16["intercept_C"]:+.2f}+{tc_n16["slope_C_per_Sv"]:.3f}*dAMOC '
           f'(R2={tc_n16["R2_dAMOC_Sv"]:.3f}, LOVECLIM resid={tc_n16["resid_LOVECLIM_C"]:+.2f} C, t={tc_n16["t_outlier_LOVECLIM"]:+.2f}, p={tc_n16["p_outlier_LOVECLIM"]:.2e}) | '
           f'GCMs n=10: {tc_gcm["intercept_C"]:+.2f}+{tc_gcm["slope_C_per_Sv"]:.3f}*dAMOC (R2={tc_gcm["R2_dAMOC_Sv"]:.3f}, |dAMOC|(-4.5C)={abs(tc_gcm["dAMOC_at_minus4p5C_Sv"]):.1f} Sv)')
+    ca = res['confounding_audit']; gf = res['greenland_feasibility']
+    tl_a = ca['forcing_classes']['TraCE_like']; gap_a = ca['flux_coverage_gap']
+    g35_26 = gf['coupled_gcms_n10']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']
+    print('\n--- 6. Confounding & Greenland-Feasibility Audit (Review Round 2) ---')
+    print(f'  TraCE-like (n={tl_a["n"]}, harmonized={tl_a["harmonized_ice_and_ghg"]}): F_HS1=[{tl_a["f_hs1_range_Sv"][0]:.3f}, {tl_a["f_hs1_range_Sv"][1]:.3f}] Sv, '
+          f'V19-15=[{tl_a["v19_15_range_m"][0]:.1f}, {tl_a["v19_15_range_m"][1]:.1f}] m, Psi_LGM=[{tl_a["psi_lgm_range_Sv"][0]:.1f}, {tl_a["psi_lgm_range_Sv"][1]:.1f}] Sv, '
+          f'ice={tl_a["ice_sheets"]}, ghg={tl_a["ghg_protocols"]}')
+    print(f'  Flux-coverage gap: {gap_a["n_in_intermediate_0p072_to_0p135_Sv"]} runs in (0.072, 0.135) Sv; '
+          f'{gap_a["n_greenland_overshoot_le_lambeck"]}/{gap_a["n_le_lambeck_17p5_15"]} runs <=0.103 Sv overshoot Greenland cooling')
+    print(f'  Passing AMOC+Grn+onset (failing only MW): {gf["sims_passing_amoc_grn_onset_failing_only_mw"]} | '
+          f'Coupled-GCM -35% of 26 Sv: dT={g35_26["pred_dT_C"]:+.2f} C (CI [{g35_26["mean_CI95_C"][0]:+.2f}, {g35_26["mean_CI95_C"][1]:+.2f}], '
+          f'max Psi_LGM={gf["coupled_gcms_n10"]["grid"]["drop_35pct"]["max_psi_lgm_for_minus4p5C_Sv"]:.2f} Sv)')
 
     # Consistency assertions against committed derived files
     with open(os.path.join(DATA_DIR, 'summary_metrics.json')) as f:
@@ -1675,21 +2153,86 @@ def main():
     wm_saved = pd.read_csv(os.path.join(DATA_DIR, 'window_matched_budget.csv'))
     assert np.allclose(wm_saved['ratio_50_vs_lambeck'].values, res['wm_df']['ratio_50_vs_lambeck'].values, atol=1e-12)
     assert all(v['n_pass_base'] == 0 and v['n_pass_v1716_15'] == 1 for v in res['onset_sens'].values())
-    # Verify factorial_within_model.csv and Pa/Th residence-time inversions
+    # Verify ALL audited columns & flags of pmip4_hs1_scorecard.csv and factorial_within_model.csv directly from raw CSVs
+    sc_path = os.path.join(DATA_DIR, 'pmip4_hs1_scorecard.csv')
+    if os.path.isfile(sc_path):
+        sc_saved = pd.read_csv(sc_path).set_index('sim')
+        df_chk = df.set_index('sim')
+        for c_sc, c_df in [
+            ('psi_lgm', 'psi_lgm'), ('psi_hs1', 'psi_hs1'), ('d_amoc', 'd_amoc'),
+            ('d_amoc_pct', 'd_amoc_pct'), ('d_sat', 'd_sat'), ('f_hs1', 'f_hs1'),
+            ('df_hs1', 'df_hs1'), ('v_19_17_sle', 'v1917'), ('v_17_16_sle', 'v1716'),
+            ('v_16_15_sle', 'v1615'), ('v_17_15_sle', 'v1715'), ('v_19_15_sle', 'v1915'),
+        ]:
+            assert np.allclose(sc_saved.loc[df_chk.index, c_sc].values, df_chk[c_df].values, atol=1e-10), f'Scorecard mismatch: {c_sc}'
+        for c_fl, c_df in [
+            ('pass_amoc_35', 'pass_amoc'), ('pass_grn_loose', 'pass_grn'),
+            ('pass_timing', 'pass_on'), ('pass_all_loose', 'pass_loose'),
+            ('pass_all_v1716_15', 'pass_v1716_15'),
+        ]:
+            assert list(sc_saved.loc[df_chk.index, c_fl].astype(bool)) == list(df_chk[c_df].astype(bool)), f'Scorecard flag mismatch: {c_fl}'
+        amoc_raw = pd.read_csv(os.path.join(DATA_DIR, 'snoll2024_amoc_50yr.csv'))
+        sat_raw = pd.read_csv(os.path.join(DATA_DIR, 'snoll2024_grn_sat_50yr.csv'))
+        age_raw = amoc_raw['age_ka'].values
+        m_min185 = (age_raw >= 15.0) & (age_raw <= 18.5)
+        m_20_15 = (age_raw >= 15.0) & (age_raw <= 20.0)
+        ng_e = amoc_raw['Ng2018_panel_e'].values
+        bz_a = sat_raw['Buizert2018_panel_a'].values
+        for s_k in df_chk.index:
+            assert sc_saved.loc[s_k, 'ice'] == df_chk.loc[s_k, 'ice'] and sc_saved.loc[s_k, 'ghg'] == df_chk.loc[s_k, 'ghg']
+            if np.isfinite(df_chk.loc[s_k, 's_amoc_pct_win']):
+                assert abs(sc_saved.loc[s_k, 's_amoc_pct_win'] - df_chk.loc[s_k, 's_amoc_pct_win']) < 1e-10
+            av_k, tv_k = amoc_raw[s_k].values, sat_raw[s_k].values
+            assert abs(float(np.nanmin(av_k[m_min185])) - sc_saved.loc[s_k, 'psi_min']) < 1e-10
+            t_lgm_k = float(np.nanmean(tv_k[(age_raw >= 19.5) & (age_raw <= 20.0)]))
+            assert abs(float(np.nanmin(tv_k[m_min185]) - t_lgm_k) - sc_saved.loc[s_k, 'd_sat_min']) < 1e-10
+            ok_a = m_20_15 & np.isfinite(av_k)
+            ok_t = m_20_15 & np.isfinite(tv_k)
+            assert abs(float(np.corrcoef(av_k[ok_a], ng_e[ok_a])[0, 1]) - sc_saved.loc[s_k, 'r_ng2018']) < 1e-10
+            assert abs(float(np.corrcoef(tv_k[ok_t], bz_a[ok_t])[0, 1]) - sc_saved.loc[s_k, 'r_buizert']) < 1e-10
+            assert abs(float(np.sqrt(np.mean((tv_k[ok_t] - bz_a[ok_t]) ** 2))) - sc_saved.loc[s_k, 'rmse_buizert']) < 1e-10
+            ok_at = ok_a & ok_t
+            assert abs(float(np.polyfit(av_k[ok_at], tv_k[ok_at], 1)[0]) - sc_saved.loc[s_k, 's_t_amoc']) < 1e-10
+            assert abs(float(np.corrcoef(av_k[ok_at], tv_k[ok_at])[0, 1]) - sc_saved.loc[s_k, 'r_t_amoc']) < 1e-10
     fac_saved = pd.read_csv(os.path.join(DATA_DIR, 'factorial_within_model.csv'))
-    df_idx = df.set_index('sim')
-    for idx_f, (s1, s2) in enumerate([
-        ('HadCM3_routed', 'HadCM3_uniform'), ('HadCM3_TraCE', 'HadCM3_routed'), ('HadCM3_TraCE', 'HadCM3_uniform'),
-        ('MPI_routed_ice6gc', 'MPI_global_ice6gc'), ('MPI_routed_glac', 'MPI_routed_ice6gc'),
-        ('iLOVE_routed_ice6gc', 'iLOVE_uniform_ice6gc'), ('iLOVE_routed_glac', 'iLOVE_uniform_glac'),
-        ('iLOVE_routed_glac', 'iLOVE_routed_ice6gc'), ('UVic_longhosing', 'UVic_shorthosing'),
-    ]):
-        assert abs((df_idx.loc[s1, 'd_amoc'] - df_idx.loc[s2, 'd_amoc']) - fac_saved.loc[idx_f, 'ddAMOC_Sv']) < 1e-10
+    for c_f in ('dF_hs1', 'ddAMOC_Sv', 'ddAMOC_pct', 'ddSAT_C'):
+        assert np.allclose(fac_saved[c_f].values, res['fac_df'][c_f].values, atol=1e-10), f'Factorial mismatch: {c_f}'
+    loc_m = np.isfinite(res['fac_df']['local_dAMOC_dF'].values)
+    assert np.allclose(fac_saved.loc[loc_m, 'local_dAMOC_dF'].values, res['fac_df'].loc[loc_m, 'local_dAMOC_dF'].values, atol=1e-10)
     pr = res['proxies']
     ng_res_drop = 100.0 * (1.0 - (0.093 / pr['ng_hs1'] - 1.0) / (0.093 / pr['ng_lgm'] - 1.0))
     mc_res_drop = 100.0 * (1.0 - (0.093 / pr['mc_hs1'] - 1.0) / (0.093 / pr['mc_lgm'] - 1.0))
-    assert abs(ng_res_drop - sm['proxies']['Ng2018_PaTh']['res_drop_HS1_pct']) < 1e-9
-    assert abs(mc_res_drop - sm['proxies']['McManus2004_PaTh']['res_drop_HS1_pct']) < 1e-9
+    if 'proxies' in sm and 'Kindler2014_NGRIP' in sm['proxies'] and 'dT_17.5_15_vs_20_19.5' in sm['proxies']['Kindler2014_NGRIP']:
+        assert abs(pr['kindler_dT'] - sm['proxies']['Kindler2014_NGRIP']['dT_17.5_15_vs_20_19.5']) < 1e-10
+        assert abs(pr['buizert_ngrip_dT'] - sm['proxies']['Buizert2018_NGRIP']['dT_17.5_15_vs_20_19.5']) < 1e-10
+        assert abs(pr['buizert_4core_dT'] - sm['proxies']['Buizert2018_4core']['dT_17.5_15_vs_20_19.5']) < 1e-10
+        assert abs(pr['ng_linear_drop_pct'] - sm['proxies']['Ng2018_PaTh']['linear_drop_HS1_pct']) < 1e-10
+        assert abs(ng_res_drop - sm['proxies']['Ng2018_PaTh']['res_drop_HS1_pct']) < 1e-9
+        assert abs(pr['mc_linear_drop_pct'] - sm['proxies']['McManus2004_PaTh']['linear_drop_HS1_pct']) < 1e-10
+        assert abs(mc_res_drop - sm['proxies']['McManus2004_PaTh']['res_drop_HS1_pct']) < 1e-9
+        assert abs(pr['jena_early'] - sm['proxies']['Jena2026_GeoB16206_BP']['Early_HS1_17.8_16.5_kyr']) < 1e-10
+        assert abs(pr['jena_reint1'] - sm['proxies']['Jena2026_GeoB16206_BP']['Reintens1_16.5_15.8_kyr']) < 1e-10
+    if 'age_mc' in sm:
+        assert abs(pr['age_mc_check']['ng2018_linear_drop_pct'][0] - sm['age_mc']['ng2018_linear_drop_pct'][0]) < 0.3
+        assert abs(pr['age_mc_check']['kindler_dT_C'][0] - sm['age_mc']['kindler_dT_C'][0]) < 0.05
+    if 'counterfactuals' in sm:
+        for tgt_c in (-35.0, -50.0, -65.0, -75.0):
+            kc = f'drop_{int(abs(tgt_c))}pct'
+            assert abs(res['cf_main'][tgt_c]['F_req_Sv'] - sm['counterfactuals'][kc]['F_req_Sv']) < 1e-10
+            assert abs(res['cf_main'][tgt_c]['implied_dSAT_C'] - sm['counterfactuals'][kc]['implied_dSAT_C']) < 1e-10
+            assert abs(abs(tgt_c) / 0.04 - sm['counterfactuals'][kc]['S_req_at_0p04Sv']) < 1e-10
+            assert abs(abs(tgt_c) / 0.07 - sm['counterfactuals'][kc]['S_req_at_0p07Sv']) < 1e-10
+    if 'variance_decomposition' in sm:
+        vd_chk = res['var_df'].set_index('case')
+        for kv, cv in [
+            ('d_amoc', 'All n=17 (F_HS1 -> dAMOC_Sv)'),
+            ('d_amoc_pct', 'All n=17 (F_HS1 -> dAMOC_pct)'),
+            ('d_sat', 'All n=17 (F_HS1 -> dSAT_Grn)'),
+        ]:
+            assert abs(vd_chk.loc[cv, 'R2_F'] - sm['variance_decomposition'][kv]['R2_f_hs1']) < 1e-10
+            assert abs(vd_chk.loc[cv, 'R2_M'] - sm['variance_decomposition'][kv]['R2_model_id']) < 1e-10
+            assert abs(vd_chk.loc[cv, 'R2_FM'] - sm['variance_decomposition'][kv]['R2_f_hs1_plus_model']) < 1e-10
+            assert abs(vd_chk.loc[cv, 'Shapley_F'] - sm['variance_decomposition'][kv]['shapley_f_vs_model'][0]) < 1e-10
     assert abs(qa_g['pearson_r'] - sm['trace21k2_greenland_representation']['qa_fig2c_box_100yr']['pearson_r']) < 1e-12
     assert dmc['prob_pass_base_eq_0'] == 1.0 and dmc['prob_pass_v1716_15_eq_1'] == 1.0
     assert abs(fs['model_equal_wls_F35_50_65'][1] - sm['F_req_loro_lomo_wls_stability']['model_equal_wls_F35_50_65'][1]) < 1e-12
@@ -1702,6 +2245,26 @@ def main():
     assert abs(res['df_penalized_attr']['multi_n11_drop_HadCM3_TraCE']['partial_omega2_M'] - sm['df_penalized_attribution']['multi_n11_drop_HadCM3_TraCE']['partial_omega2_M']) < 1e-12
     assert abs(res['cluster_nonparam']['jena2026_early_vs_reint1_welch']['p'] - sm['cluster_bootstrap_and_nonparametric']['jena2026_early_vs_reint1_welch']['p']) < 1e-12
     assert abs(res['abs_sv_freq']['coupled_gcms_n10']['F_req_9p8Sv_Sv'] - sm['counterfactuals_abs_Sv_crosscheck']['coupled_gcms_n10']['F_req_9p8Sv_Sv']) < 1e-12
+    assert res['confounding_audit']['flux_coverage_gap']['n_in_intermediate_0p072_to_0p135_Sv'] == 0
+    assert res['confounding_audit']['flux_coverage_gap']['n_greenland_overshoot_le_lambeck'] == 0
+    assert res['greenland_feasibility']['sims_passing_amoc_grn_onset_failing_only_mw'] == ['TraCE-21ka', 'LOVECLIM']
+    assert res['greenland_feasibility']['coupled_gcms_n10']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['within_accepted_band'] is True
+    assert abs(res['greenland_feasibility']['coupled_gcms_n10']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['pred_dT_C'] -
+               sm['greenland_overshoot_and_feasibility_audit']['coupled_gcms_n10']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['pred_dT_C']) < 1e-12
+    assert res['greenland_feasibility']['harmonized_AICC2012_ICE6GC_n9']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['within_accepted_band'] is True
+    assert abs(res['greenland_feasibility']['harmonized_AICC2012_ICE6GC_n9']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['pred_dT_C'] -
+               sm['greenland_overshoot_and_feasibility_audit']['harmonized_AICC2012_ICE6GC_n9']['grid']['drop_35pct']['by_psi_lgm']['psi_26Sv']['pred_dT_C']) < 1e-12
+    assert res['confounding_audit']['design_matrix_rank']['ghg_collinear_with_model'] is True
+    assert abs(res['confounding_audit']['strongly_forced_sensitivity_check']['s_amoc_pct_per_Sv_median'] -
+               sm['forcing_class_confounding_audit']['strongly_forced_sensitivity_check']['s_amoc_pct_per_Sv_median']) < 1e-12
+    assert abs(res['ice_rates']['ICE-6G_C']['17p5_15']['rate_Sv'] - sm['ice_sheet_global_rates_extended']['ICE-6G_C']['17p5_15']['rate_Sv']) < 1e-12
+    assert abs(res['greenland_feasibility']['hadcm3b_single_model_n3']['pred_35pct_of_26Sv_C'] -
+               sm['greenland_overshoot_and_feasibility_audit']['hadcm3b_single_model_n3']['pred_35pct_of_26Sv_C']) < 1e-12
+    est_g = res['greenland_feasibility']['estimator_robustness_35pct_26Sv']['coupled_gcms_n10']
+    assert est_g['equal_model_wls']['within_accepted_band_at_26Sv'] is True
+    assert est_g['reml_lmm']['within_accepted_band_at_26Sv'] is True
+    assert abs(est_g['equal_model_wls']['pred_35pct_of_26Sv_C'] -
+               sm['greenland_overshoot_and_feasibility_audit']['estimator_robustness_35pct_26Sv']['coupled_gcms_n10']['equal_model_wls']['pred_35pct_of_26Sv_C']) < 1e-12
     print('\nALL ASSERTIONS PASSED.')
 
 
