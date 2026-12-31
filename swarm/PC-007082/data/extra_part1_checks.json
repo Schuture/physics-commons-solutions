@@ -1,72 +1,77 @@
 {
+  "div_point": {
+    "R_rg": 12000.0,
+    "Gamma": 0.35,
+    "Z_rel": 3.0
+  },
   "frado_div_point": {
-    "status": "failed_wind",
-    "Gamma_eff0": 8.649223312865939,
-    "T_d0": 940.4596035225184,
-    "z_max_R0": 0.1591452420614531,
-    "R_end_R0": 1.1624257385887269,
-    "t_flight_orb": 0.7240774916206482,
-    "v_imp_kms": 789.7541050362389,
-    "v_inf_kms": 0.0,
-    "E_over_Ek0": -0.9387336813093493,
-    "theta_end_deg": 0.6284202690263008
+    "status": "escape",
+    "Gamma_eff0": 4.918420806456335,
+    "T_d0": 609.2480489240631,
+    "z_max_R0": 0.9639130227272122,
+    "R_end_R0": 11.961223670035475,
+    "t_flight_orb": 0.6620263320385391,
+    "v_imp_kms": 10997.95088359563,
+    "v_inf_kms": 10943.445601011501,
+    "E_over_Ek0": 15.989983184157028,
+    "theta_end_deg": 4.607309364561031
   },
   "tau_sub_div_point": [
     {
       "tau_sub_yr": 0.0,
       "status": "failed_wind",
-      "z_max_R0": 0.49595591845519676,
+      "z_max_R0": 0.08619900546162411,
       "v_inf_kms": 0.0,
-      "T_d0": 940.4596035225184
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 0.1,
       "status": "failed_wind",
-      "z_max_R0": 0.4897134236036658,
+      "z_max_R0": 0.09000049551221702,
       "v_inf_kms": 0.0,
-      "T_d0": 940.4596035225184
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 0.5,
-      "status": "failed_wind",
-      "z_max_R0": 0.5010910952498603,
-      "v_inf_kms": 0.0,
-      "T_d0": 940.4596035225184
+      "status": "escape",
+      "z_max_R0": 0.654908124056607,
+      "v_inf_kms": 6209.701785668898,
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 1.0,
-      "status": "failed_wind",
-      "z_max_R0": 0.4406287873133161,
-      "v_inf_kms": 0.0,
-      "T_d0": 940.4596035225184
+      "status": "escape",
+      "z_max_R0": 0.8926162842964335,
+      "v_inf_kms": 6783.4073073759755,
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 5.0,
       "status": "escape",
-      "z_max_R0": 2.2514668636347066,
-      "v_inf_kms": 349.3932255564822,
-      "T_d0": 940.4596035225184
+      "z_max_R0": 1.0077550832810338,
+      "v_inf_kms": 7672.415611100014,
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 20.0,
       "status": "escape",
-      "z_max_R0": 2.345294356672369,
-      "v_inf_kms": 2166.575834420479,
-      "T_d0": 940.4596035225184
+      "z_max_R0": 0.9758961179462136,
+      "v_inf_kms": 9233.812731882625,
+      "T_d0": 609.2480489240631
     },
     {
       "tau_sub_yr": 100.0,
       "status": "escape",
-      "z_max_R0": 2.3735608410669333,
-      "v_inf_kms": 2585.4996546835473,
-      "T_d0": 940.4596035225184
+      "z_max_R0": 0.9646647406866807,
+      "v_inf_kms": 10423.888740197233,
+      "T_d0": 609.2480489240631
     }
   ],
   "frado_limit_check": {
-    "frado_zmax": 0.1591452420614531,
-    "frado_vinf": 0.0,
-    "ol25_lim_zmax": 0.16610038743214853,
-    "ol25_lim_vinf": 0.0
+    "frado_zmax": 0.9639130227272122,
+    "frado_vinf": 10943.445601011501,
+    "ol25_lim_zmax": 0.9643695969933507,
+    "ol25_lim_vinf": 10935.68637228354
   },
   "z0_sensitivity": [
     {
@@ -74,140 +79,177 @@
       "frado_status": "failed_wind",
       "frado_vinf": 0.0,
       "ol25_status": "failed_wind",
-      "ol25_zmax": 0.44836146970492463,
+      "ol25_zmax": 0.09667668826089705,
       "ol25_vinf": 0.0
     },
     {
       "z0_over_R0": 0.015,
-      "frado_status": "failed_wind",
-      "frado_vinf": 0.0,
+      "frado_status": "escape",
+      "frado_vinf": 10943.445601011501,
       "ol25_status": "failed_wind",
-      "ol25_zmax": 0.49595591845519676,
+      "ol25_zmax": 0.08619900546162411,
       "ol25_vinf": 0.0
     },
     {
       "z0_over_R0": 0.03,
       "frado_status": "escape",
-      "frado_vinf": 2070.7872826605044,
-      "ol25_status": "failed_wind",
-      "ol25_zmax": 0.6264248577572841,
-      "ol25_vinf": 0.0
+      "frado_vinf": 10512.61013977689,
+      "ol25_status": "escape",
+      "ol25_zmax": 0.7296257844240558,
+      "ol25_vinf": 6550.433041281361
     },
     {
       "z0_over_R0": 0.05,
       "frado_status": "escape",
-      "frado_vinf": 0.0,
-      "ol25_status": "failed_wind",
-      "ol25_zmax": 0.5371951055401404,
-      "ol25_vinf": 0.0
+      "frado_vinf": 9776.928027124159,
+      "ol25_status": "escape",
+      "ol25_zmax": 0.6753278737864578,
+      "ol25_vinf": 6032.373887059208
     }
   ],
   "rho_surface_sensitivity": [
     {
       "rho_surface": 1e-15,
       "status": "failed_wind",
-      "z_max_R0": 0.11435482143417877,
+      "z_max_R0": 0.08290410146255721,
       "v_inf_kms": 0.0,
       "Tevap_init": 1096.3442026074538
     },
     {
       "rho_surface": 1e-13,
       "status": "failed_wind",
-      "z_max_R0": 0.49595591845519676,
+      "z_max_R0": 0.08619900546162411,
       "v_inf_kms": 0.0,
       "Tevap_init": 1199.3295784716572
     },
     {
       "rho_surface": 1e-11,
-      "status": "failed_wind",
-      "z_max_R0": 1.0614709437417353,
-      "v_inf_kms": 0.0,
+      "status": "escape",
+      "z_max_R0": 0.6536060264800484,
+      "v_inf_kms": 7222.150147052552,
       "Tevap_init": 1312.0139743444531
     }
   ],
-  "scan_R6000_Z3": [
+  "scan_R12000_Z3": [
     {
       "Gamma": 0.1,
-      "T_d0": 747.9199942693243,
+      "T_d0": 445.4276125962256,
       "frado": "failed_wind",
-      "frado_zmax": 0.12130131797479303,
+      "frado_zmax": 0.028598310281008937,
+      "frado_vinf": 0.0,
       "ol25": "failed_wind",
-      "ol25_zmax": 0.1129229504239229
+      "ol25_zmax": 0.028349502690036395,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.028349502690036395,
+      "ol25_irrev_vinf": 0.0
     },
     {
       "Gamma": 0.15,
-      "T_d0": 827.7095350402292,
+      "T_d0": 492.9466853955221,
       "frado": "failed_wind",
-      "frado_zmax": 0.6799074669025792,
+      "frado_zmax": 0.04637174027114945,
+      "frado_vinf": 0.0,
       "ol25": "failed_wind",
-      "ol25_zmax": 0.15365103547673
+      "ol25_zmax": 0.045708857075980165,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.045708857075980165,
+      "ol25_irrev_vinf": 0.0
     },
     {
       "Gamma": 0.2,
-      "T_d0": 889.4317786378748,
+      "T_d0": 529.7056861181071,
       "frado": "escape",
-      "frado_zmax": 2.213140678396365,
+      "frado_zmax": 0.8015232311069611,
+      "frado_vinf": 7156.190565731681,
       "ol25": "failed_wind",
-      "ol25_zmax": 0.3380626291838361
-    },
-    {
-      "Gamma": 0.22,
-      "T_d0": 910.8792600097736,
-      "frado": "escape",
-      "frado_zmax": 2.3049267783696,
-      "ol25": "failed_wind",
-      "ol25_zmax": 0.40844936751603805
+      "ol25_zmax": 0.06842764775091739,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06842764775091739,
+      "ol25_irrev_vinf": 0.0
     },
     {
       "Gamma": 0.25,
-      "T_d0": 940.4596035225184,
-      "frado": "failed_wind",
-      "frado_zmax": 0.1591452420614531,
+      "T_d0": 560.0955705823536,
+      "frado": "escape",
+      "frado_zmax": 0.8860950157154731,
+      "frado_vinf": 8607.786341209106,
       "ol25": "failed_wind",
-      "ol25_zmax": 0.49595591845519676
+      "ol25_zmax": 0.06966333922740321,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06395769620701346,
+      "ol25_irrev_vinf": 0.0
     },
     {
-      "Gamma": 0.3,
-      "T_d0": 984.3180682254346,
-      "frado": "failed_wind",
-      "frado_zmax": 0.1636442436682263,
+      "Gamma": 0.35,
+      "T_d0": 609.2480489240631,
+      "frado": "escape",
+      "frado_zmax": 0.9639130227272122,
+      "frado_vinf": 10943.445601011501,
       "ol25": "failed_wind",
-      "ol25_zmax": 0.9172179333895619
+      "ol25_zmax": 0.08619900546162411,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.07632560767479815,
+      "ol25_irrev_vinf": 0.0
     },
     {
-      "Gamma": 0.4,
-      "T_d0": 1057.7185994656859,
+      "Gamma": 0.5,
+      "T_d0": 666.0696376180437,
       "frado": "failed_wind",
-      "frado_zmax": 0.16681209705251157,
+      "frado_zmax": 0.09426952367777228,
+      "frado_vinf": 0.0,
+      "ol25": "failed_wind",
+      "ol25_zmax": 0.11265818912709642,
+      "ol25_vinf": 0.0,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.09278188749464228,
+      "ol25_irrev_vinf": 0.0
+    },
+    {
+      "Gamma": 0.65,
+      "T_d0": 711.2224799502927,
+      "frado": "failed_wind",
+      "frado_zmax": 0.1091845904679574,
+      "frado_vinf": 0.0,
       "ol25": "escape",
-      "ol25_zmax": 3.398476069098027
+      "ol25_zmax": 0.4637618524090378,
+      "ol25_vinf": 3607.913932088647,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.1072875930618889,
+      "ol25_irrev_vinf": 0.0
     },
     {
-      "Gamma": 0.55,
-      "T_d0": 1145.3700319411437,
+      "Gamma": 0.8,
+      "T_d0": 749.1169653743727,
       "frado": "failed_wind",
-      "frado_zmax": 0.19529314951545695,
-      "ol25": "failed_wind",
-      "ol25_zmax": 0.22840207778201266
+      "frado_zmax": 0.12259085321033718,
+      "frado_vinf": 0.0,
+      "ol25": "escape",
+      "ol25_zmax": 0.7456947096210093,
+      "ol25_vinf": 7670.714829275557,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.12081081954469779,
+      "ol25_irrev_vinf": 0.0
     },
     {
-      "Gamma": 0.7,
-      "T_d0": 1216.5491327036245,
+      "Gamma": 0.95,
+      "T_d0": 782.0023124244259,
       "frado": "failed_wind",
-      "frado_zmax": 0.19949094695286787,
-      "ol25": "failed_wind",
-      "ol25_zmax": 0.14055879096977777
-    },
-    {
-      "Gamma": 0.9,
-      "T_d0": 1295.4354300710927,
-      "frado": "failed_wind",
-      "frado_zmax": 0.22255731191422345,
-      "ol25": "failed_wind",
-      "ol25_zmax": 0.05906995463826638
+      "frado_zmax": 0.1354574749012017,
+      "frado_vinf": 0.0,
+      "ol25": "escape",
+      "ol25_zmax": 1.0046373648196214,
+      "ol25_vinf": 8347.450410261594,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.1331731164213792,
+      "ol25_irrev_vinf": 0.0
     }
   ],
-  "gamma_uv_nonmonotonic_R12000": [
+  "gamma_uv_R12000_Z1": [
     {
       "gamma_uv": 1.0,
       "T_d0": 724.5221145820217,
@@ -215,7 +257,9 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.11204787505613026
+      "ol25_zmax": 0.06698312349116113,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06524477217049303
     },
     {
       "gamma_uv": 2.0,
@@ -224,7 +268,9 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.11653946907164606
+      "ol25_zmax": 0.06774095714716102,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06541351863396289
     },
     {
       "gamma_uv": 3.0,
@@ -233,16 +279,20 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.12083433580859607
+      "ol25_zmax": 0.0685781816893338,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06548271453057902
     },
     {
       "gamma_uv": 5.0,
       "T_d0": 724.5221145820217,
-      "frado": "escape",
+      "frado": "failed_wind",
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.1333474935126588
+      "ol25_zmax": 0.07028171759130508,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06554761283408635
     },
     {
       "gamma_uv": 7.0,
@@ -251,7 +301,9 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.14290218161119783
+      "ol25_zmax": 0.07214250960507004,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06549936562149726
     },
     {
       "gamma_uv": 10.0,
@@ -260,7 +312,9 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.15552830310771945
+      "ol25_zmax": 0.07574619468618782,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.0655550243248325
     },
     {
       "gamma_uv": 20.0,
@@ -269,16 +323,20 @@
       "frado_vinf": 0.0,
       "ol25": "failed_wind",
       "ol25_vinf": 0.0,
-      "ol25_zmax": 0.22155431607903464
+      "ol25_zmax": 0.13945598145311008,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06518249106034121
     },
     {
       "gamma_uv": 30.0,
       "T_d0": 724.5221145820217,
       "frado": "failed_wind",
       "frado_vinf": 0.0,
-      "ol25": "failed_wind",
-      "ol25_vinf": 0.0,
-      "ol25_zmax": 0.2769834769451717
+      "ol25": "escape",
+      "ol25_vinf": 1697.4842376037307,
+      "ol25_zmax": 0.46731706139344964,
+      "ol25_irrev": "failed_wind",
+      "ol25_irrev_zmax": 0.06402983108060528
     }
   ]
 }

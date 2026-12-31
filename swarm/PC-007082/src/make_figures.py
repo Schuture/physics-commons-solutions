@@ -24,10 +24,10 @@ os.makedirs(FIGS, exist_ok=True)
 def fig1_dust_phase():
     d = json.load(open(f"{DATA}/part1_dust_results.json"))
     st = np.load(f"{DATA}/ol25_static_nom.npz")
-    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.3))
+    fig, axes = plt.subplots(2, 2, figsize=(11.4, 8.2))
 
     # Panel A: Owen & Lin (2025) static 1D vertical atmosphere
-    ax = axes[0]
+    ax = axes[0, 0]
     ax.semilogx(st["rho"], st["z_H"], "b-", lw=2, label=r"Density $\rho$ (z/H)")
     ax.set_xlabel(r"Gas density $\rho$ [$\mathrm{g\,cm^{-3}}$]", color="b")
     ax.set_ylabel(r"Altitude $z / H_{\rm gas}$")
@@ -37,29 +37,31 @@ def fig1_dust_phase():
     ax.set_title(r"(a) Extended dusty atm. ($\mu=0.00315, Z=3Z_\odot$)")
     ax.grid(alpha=0.25)
 
-    # Panels B & C: FRADO fixed-1500 K vs Owen & Lin density-dependent phase maps (Z=3 Z_sun)
+    # Panels B, C, D: FRADO fixed-1500 K vs irreversible & reversible Owen & Lin (Z=3 Z_sun)
     cmap = ListedColormap(["#cbd5e1", "#2563eb", "#dc2626"])  # no_launch, failed, escape
     for ax, key, title in [
-        (axes[1], "frado_Z3_sh005", r"(b) Fixed $T_{\rm sub}=1500$ K FRADO ($Z=3Z_\odot$)"),
-        (axes[2], "ol25_Z3_sh005", r"(c) Density-dep. Owen & Lin ($Z=3Z_\odot$)"),
+        (axes[0, 1], "frado_Z3_sh005", r"(b) Fixed $T_{\rm sub}=1500$ K FRADO ($Z=3Z_\odot$)"),
+        (axes[1, 0], "ol25_irrev_Z3_sh005", r"(c) Irreversible Owen & Lin ($Z=3Z_\odot$)"),
+        (axes[1, 1], "ol25_Z3_sh005", r"(d) Reversible Owen & Lin ($Z=3Z_\odot$)"),
     ]:
         pm = d["phase_maps"][key]
         Rs = np.array(pm["R_rg"])
         Gs = np.array(pm["Gamma"])
         Zmat = np.array([[c["code"] for c in row] for row in pm["grid"]])
+        cnt = pm["counts"]
         ax.pcolormesh(Rs, Gs, Zmat.T, cmap=cmap, vmin=-0.5, vmax=2.5, shading="nearest", alpha=0.85)
         ax.set_xscale("log")
         ax.set_xlabel(r"Launch radius $R_0 / r_g$ ($M_\bullet=10^8\,M_\odot$)")
         ax.set_ylabel(r"Eddington ratio $\Gamma = L/L_{\rm Edd}$")
-        ax.set_title(title)
+        ax.set_title(f"{title}\n[no={cnt['no_launch']}, fail={cnt['failed']}, esc={cnt['escape']}]")
 
     handles = [
         Patch(color="#cbd5e1", label="No launch"),
         Patch(color="#2563eb", label="Failed wind (bound)"),
         Patch(color="#dc2626", label="Escaping wind"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=True, bbox_to_anchor=(0.66, -0.06), fontsize=8.8)
-    fig.tight_layout()
+    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=True, bbox_to_anchor=(0.5, -0.02), fontsize=8.8)
+    fig.tight_layout(rect=[0, 0.03, 1, 1])
     fig.savefig(f"{FIGS}/fig1_dust_phase.png")
     plt.close(fig)
 
