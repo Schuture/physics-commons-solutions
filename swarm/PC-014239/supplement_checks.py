@@ -11,8 +11,9 @@ Covers:
   7. HL-2A #37075 smoothed-profile wiggle check (exact run_hl2a_gaspuff settings).
   8. EAST #75609 density-reconstruction audit (FTC check, 4 reconstructions x QLKNN10D p=25/60 & FluidITGTEM,
      ablations, Hermite +/-1.0-1.5% knot perturbation, and 48-sample LHS under monotone Fig. 3 a/Ln).
-  9. ADITYA-U #36136 assumed time-dependence sensitivity & ablations (edge Te drop, decay time,
-     linear vs exponential ramp, no-pulse ablation, enthalpy vs no-dn/dt).
+  9. ADITYA-U #36136 assumed time-dependence sensitivity & ablations under BOTH fixed-P
+     and physical frozen-j0 Spitzer Ohmic heating (edge Te drop, decay time, linear vs
+     exponential ramp, no-pulse ablation, enthalpy vs no-dn/dt, plus chord-averaged <Te> check).
  10. Generates figures/fig1_east_smbi.png, fig2_aditya_hl2a.png, fig3_convergence_lhs.png,
      and fig4_east_reconstructions.png.
 """
@@ -523,6 +524,78 @@ def main():
     pd.DataFrame(ad_sens_rows).to_csv(os.path.join(OUT, "aditya_time_sensitivity.csv"), index=False)
     supp["aditya_time_sensitivity"] = ad_sens_rows
 
+    # 9b. Symmetric ADITYA-U #36136 assumed-waveform scan under physical frozen-j0 Spitzer heating
+    print("\n=== 9b. ADITYA-U #36136 Assumed-Waveform Sensitivity under Frozen-j0 Spitzer Heating ===")
+    ad_fj_rows = []
+    ad_fj_specs = [sp for sp in ad_specs if sp[0] != "dilution_cold_src"]
+    ad_chord = {}
+    for uf, mtag in [(False, "QLKNN10D"), (True, "FluidITGTEM")]:
+        for lbl, tr_ms, td_ms, dT_edge, etd_ms, lin_ramp, use_p, dm in ad_fj_specs:
+            def make_ne_ad_fj(tr_ms=tr_ms, td_ms=td_ms, lin_ramp=lin_ramp, use_p=use_p):
+                def fn(rho, t_ms):
+                    if not use_p or t_ms <= 0:
+                        return neb_a(rho)
+                    if lin_ramp:
+                        f = min(t_ms / tr_ms, 1.0) * np.exp(-max(t_ms - tr_ms, 0.0) / td_ms)
+                    else:
+                        f = (1.0 - np.exp(-t_ms / tr_ms)) * np.exp(-max(t_ms - 1.0, 0.0) / td_ms)
+                    return (1.0 - f) * neb_a(rho) + f * nea_a(rho)
+                return fn
+            def make_tbc_ad_fj(dT_edge=dT_edge, etd_ms=etd_ms):
+                def fn(t_ms):
+                    if t_ms <= 0 or dT_edge == 0.0:
+                        return float(Te0_a(0.85))
+                    return float(Te0_a(0.85)) * (1.0 - dT_edge * (1.0 - np.exp(-t_ms / 0.5)) * np.exp(-t_ms / etd_ms))
+                return fn
+            ne_fn_fj = make_ne_ad_fj()
+            tbc_fn_fj = make_tbc_ad_fj()
+            s_fj = sim_frozen_j(
+                0.25, 0.75, 1.2, 0.85, Te0_a, ne_fn_fj, lambda r: Te0_a(r) / 3.0,
+                1.0, 4.0, 2.0, 1.0, 14.0, 0.1, 45, tbc_fn_fj, 0.5,
+                qlk=qlk, fluid=(fluid_cal if uf else None), use_fluid=uf, dndt_mode=dm,
+            )
+            d0 = (s_fj["Te"][:, 0] / s_fj["Te"][0, 0] - 1.0) * 100.0
+            im = int(np.argmax(d0))
+            row = {
+                "model": mtag, "case": lbl, "ohmic_mode": "frozen_j0",
+                "tau_rise_ms": tr_ms, "tau_decay_ms": td_ms, "edge_dTe_frac": dT_edge,
+                "dndt_mode": dm, "use_ne_pulse": use_p,
+                "max_dTe0_pct": float(d0[im]),
+                "max_dTe0_eV": float(s_fj["Te"][im, 0] - s_fj["Te"][0, 0]),
+                "t_peak_ms": float(s_fj["t_ms"][im]),
+                "min_dTe0_pct": float(d0.min()),
+            }
+            ad_fj_rows.append(row)
+            print(f"  [frozen_j0 {mtag:11s} {lbl:25s}] dTe0={row['max_dTe0_pct']:+5.2f}% ({row['max_dTe0_eV']:+4.1f}eV)@{row['t_peak_ms']:4.2f}ms, min={row['min_dTe0_pct']:+5.2f}%")
+
+            if lbl == "baseline_tr0.5_td8_dT25":
+                # Chord-averaged core <Te> (rho<=0.35 SXR chord region & SXR-emissivity proxy) vs on-axis Te(0)
+                s_fx = sc.simulate_1d_transport(
+                    0.25, 0.75, 1.2, 1.5e5, 0.85, Te0_a, ne_fn_fj, Ti_Te_0=1.0 / 3.0,
+                    q0=1.0, q95=4.0, Zeff=2.0, A_i=1.0, t_end_ms=12.0, dt_ms=0.1, N_r=45,
+                    Te_bc_fn=tbc_fn_fj, chi_bg_const=0.5, qlk=qlk,
+                    fluid=(fluid_cal if uf else None), use_fluid=uf, ohmic_mode="fixed", dndt_mode="enthalpy",
+                )
+                for om_lbl, s_obj in [("fixed_P", s_fx), ("frozen_j0", s_fj)]:
+                    rho_c = s_obj["rho"]; m35 = rho_c <= 0.35; T_h = s_obj["Te"]; tm_c = s_obj["t_ms"]
+                    d_ax = (T_h[:, 0] / T_h[0, 0] - 1.0) * 100.0
+                    d_35 = (T_h[:, m35].mean(axis=1) / T_h[0, m35].mean() - 1.0) * 100.0
+                    ne_h = np.vstack([ne_fn_fj(rho_c, tv) for tv in tm_c])
+                    wt = (ne_h ** 2) * np.sqrt(T_h) * np.exp(-500.0 / T_h)
+                    T_sxr = np.sum(wt * T_h, axis=1) / np.sum(wt, axis=1)
+                    d_sxr = (T_sxr / T_sxr[0] - 1.0) * 100.0
+                    ad_chord[f"{mtag}_{om_lbl}"] = {
+                        "axis_max_pct": float(d_ax.max()), "axis_t_peak_ms": float(tm_c[np.argmax(d_ax)]),
+                        "chord_035_max_pct": float(d_35.max()), "chord_035_t_peak_ms": float(tm_c[np.argmax(d_35)]),
+                        "sxr_weighted_max_pct": float(d_sxr.max()), "sxr_weighted_t_peak_ms": float(tm_c[np.argmax(d_sxr)]),
+                    }
+                    print(f"    Chord check [{mtag}_{om_lbl}]: Te(0)={d_ax.max():+.2f}%@{tm_c[np.argmax(d_ax)]:.2f}ms, "
+                          f"<Te>_[0,0.35]={d_35.max():+.2f}%@{tm_c[np.argmax(d_35)]:.2f}ms, "
+                          f"<Te>_SXRw={d_sxr.max():+.2f}%@{tm_c[np.argmax(d_sxr)]:.2f}ms")
+    pd.DataFrame(ad_fj_rows).to_csv(os.path.join(OUT, "aditya_frozenj_waveforms.csv"), index=False)
+    supp["aditya_frozenj_waveforms"] = ad_fj_rows
+    supp["aditya_chord_average"] = ad_chord
+
     with open(os.path.join(OUT, "supplement.json"), "w") as f:
         json.dump(supp, f, indent=2)
 
@@ -602,19 +675,28 @@ def make_figures(summ, supp, ad_tb, ad_ta, ad_rf):
     df_ad = pd.DataFrame(supp["aditya_time_sensitivity"])
     ad_q = df_ad[(df_ad.model == "QLKNN10D") & (df_ad.use_ne_pulse) & (df_ad.dndt_mode == "enthalpy")]
     ad_f = df_ad[(df_ad.model == "FluidITGTEM") & (df_ad.use_ne_pulse) & (df_ad.dndt_mode == "enthalpy")]
+    df_afj = pd.DataFrame(supp["aditya_frozenj_waveforms"])
+    afj_q = df_afj[(df_afj.model == "QLKNN10D") & (df_afj.use_ne_pulse) & (df_afj.dndt_mode == "enthalpy")]
+    afj_f = df_afj[(df_afj.model == "FluidITGTEM") & (df_afj.use_ne_pulse) & (df_afj.dndt_mode == "enthalpy")]
     axs[1].axvspan(3.0, 4.0, color="gray", alpha=0.20, label="Measured peak window (3–4 ms)")
-    axs[1].scatter(ad_q.t_peak_ms, ad_q.max_dTe0_pct, c="C0", s=55, marker="o", zorder=4,
-                   label="QLKNN10D (clamped $\\nu^*$, 7 assumed waveforms)")
-    axs[1].scatter(ad_f.t_peak_ms, ad_f.max_dTe0_pct, c="C1", s=55, marker="^", zorder=4,
-                   label="FluidITGTEM (full $\\nu^*$, 7 assumed waveforms)")
+    axs[1].scatter(ad_q.t_peak_ms, ad_q.max_dTe0_pct, c="C0", s=48, marker="o", zorder=4,
+                   label="QLKNN10D fixed-$P$ (3.60–3.90 ms)")
+    axs[1].scatter(ad_f.t_peak_ms, ad_f.max_dTe0_pct, c="C1", s=48, marker="^", zorder=4,
+                   label="FluidITGTEM fixed-$P$ (3.30–3.70 ms)")
+    axs[1].scatter(afj_q.t_peak_ms, afj_q.max_dTe0_pct, facecolors="none", edgecolors="C0", lw=1.6, s=55, marker="o", zorder=5,
+                   label="QLKNN10D frozen-$j_0$ (4.10–5.80 ms; base 4.90)")
+    axs[1].scatter(afj_f.t_peak_ms, afj_f.max_dTe0_pct, facecolors="none", edgecolors="C1", lw=1.6, s=55, marker="^", zorder=5,
+                   label="FluidITGTEM frozen-$j_0$ (4.70–8.20 ms; base 6.20)")
     q_np = df_ad[(df_ad.model == "QLKNN10D") & (~df_ad.use_ne_pulse)].iloc[0]
-    axs[1].scatter([q_np.t_peak_ms], [q_np.max_dTe0_pct], c="C3", s=65, marker="x", lw=2.0, zorder=5,
+    axs[1].scatter([q_np.t_peak_ms], [q_np.max_dTe0_pct], c="C3", s=60, marker="x", lw=2.0, zorder=5,
                    label="Ablation: no $\\Delta n_e$ pulse (+0.00%)")
-    axs[1].set_xlim(-0.2, 5.2); axs[1].set_ylim(-0.3, 4.0)
+    axs[1].text(4.25, 3.62, "Exp. Fig. 1(b): ~10–13% $\\langle T_e\\rangle$\n(4–6$\\times$ above modelled 1.9–2.9%)",
+                fontsize=6.8, color="k", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="gray", alpha=0.85))
+    axs[1].set_xlim(-0.3, 8.8); axs[1].set_ylim(-0.3, 4.35)
     axs[1].set_xlabel("Core $T_e(0)$ peak time $t_{\\rm peak}$ (ms)")
     axs[1].set_ylabel("Peak $\\Delta T_e(0)/T_{e0}$ (%)")
-    axs[1].set_title("(b) ADITYA-U sensitivity to assumed time waveforms")
-    axs[1].legend(fontsize=6.8, loc="upper left")
+    axs[1].set_title("(b) ADITYA-U: fixed-$P$ vs. frozen-$j_0$ (7 waveforms)")
+    axs[1].legend(fontsize=6.0, loc="lower right")
 
     df_hl = pd.read_csv(os.path.join(OUT, "hl2a_pulse_scan.csv"))
     for (nc, af), grp in df_hl.groupby(["ne_case", "ati_fac"]):

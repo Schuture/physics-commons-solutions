@@ -11,7 +11,10 @@ Covers:
      diffusive particle-transport gas puffs (D_n = 0.8, 1.5, 3.0 m^2/s) in QLKNN10D & FluidITGTEM.
   4. EAST #75609 multi-channel interior ECE validation at rho=0.21 (comparing all stored
      reconstructions against data/east_fig3_Te_rho0.21.csv) and time-resolved FTC audit on [0.28, 0.49].
-  5. Generates figures/fig5_pareto_and_causal.png and results/extended_checks.json (+ CSVs).
+  5. ADITYA-U #36136 Ohmic-heating audit: frozen-j0 causal fronts, fine-grid (N_r=90, dt=0.05 ms,
+     p=25) convergence, and coupled 1D Spitzer resistive current-diffusion PDE (mu_0 d(sigma E)/dt =
+     (1/r) d(r dE/dr)/dr) verified in the high-sigma limit and on EAST #75609 (tau_J01 = 580 ms).
+  6. Generates figures/fig5_pareto_and_causal.png and results/extended_checks.json (+ CSVs).
 """
 import json
 import os
@@ -456,11 +459,302 @@ def run_east_rho021_and_time_ftc():
             "rho021_reconstructions": ch_rows, "time_resolved_ftc_028_049": ftc_rows}
 
 
-def make_fig5(hom_rows, ad_rows):
+def sim_ohmic_current_diffusion(
+    a_m, R_m, B0_T, r_bc_frac, Te0_fn, ne_fn, Ti0_fn, q0, q95, Zeff, A_i,
+    t_end_ms, dt_ms, N_r, Te_bc_fn, chi_bg, qlk, fluid=None, use_fluid=False,
+    dndt_mode="enthalpy", ohmic_mode="diff_constIp", n_picard=25, relax=0.25,
+    sigma_scale=1.0,
+):
+    """Coupled 1D (Te, Ti) + cylindrical Spitzer resistive current-diffusion solver.
+
+    Solves mu_0 * d(sigma_par * E_phi)/dt = (1/r) d/dr (r dE_phi/dr) self-consistently
+    with energy transport, where P_ohm(r,t)/P_ohm0(r) = (sigma(r,t)/sigma0(r)) * (E_phi/E0)^2.
+      - 'fixed':           P_ohm(r,t) = P_ohm0(r)
+      - 'frozen_j0':       P_ohm(r,t)/P_ohm0(r) = (Te/Te0)^(-3/2)
+      - 'diff_constIp':    conservative Neumann BC dE_phi/dr|_{r_bc} = 0 (conserves total Ip)
+      - 'diff_constVloop': Dirichlet BC E_phi(r_bc, t) = E0
+    """
+    r_bc = r_bc_frac * a_m
+    r = np.linspace(0.0, r_bc, N_r)
+    dr = r[1] - r[0]
+    r_f = 0.5 * (r[:-1] + r[1:])
+    rho = r / a_m; rho_f = r_f / a_m
+    q = q0 + (q95 - q0) * (rho / 0.95) ** 2
+    smag = np.gradient(np.log(q), np.maximum(rho, 1e-3)) * np.maximum(rho, 1e-3); smag[0] = 0.0
+    Te0 = np.maximum(Te0_fn(rho), 10.0)
+    Ti0 = np.maximum(Ti0_fn(rho), 10.0)
+    ne0 = np.maximum(ne_fn(rho, 0.0), 1e16)
+    tr0 = sc.compute_qlk_transport(r, a_m, R_m, B0_T, ne0, Te0, Ti0, q, smag, Zeff=Zeff, A_i=A_i,
+                                   qlk=qlk, fluid=fluid, use_fluid=use_fluid)
+    chi_e_bg = chi_bg + tr0["chi_e_neo"]
+    chi_i_bg = chi_bg + tr0["chi_i_neo"]
+
+    def flux_div(np_, cf, Tp):
+        nf = 0.5 * (np_[:-1] + np_[1:])
+        qf = -nf * cf * (Tp[1:] - Tp[:-1]) / dr
+        d = np.zeros_like(Tp)
+        d[0] = (r_f[0] * qf[0]) / (0.125 * dr * dr)
+        d[1:-1] = (r_f[1:] * qf[1:] - r_f[:-1] * qf[:-1]) / (r[1:-1] * dr)
+        return d
+
+    chi_e0 = tr0["chi_e_turb"] + chi_e_bg
+    chi_i0 = tr0["chi_i_turb"] + chi_i_bg
+    _, nu_ei0 = qm.calc_nu_star(ne0, Te0, q, R_m, np.maximum(r, 1e-3), Zeff=Zeff)
+    nu_eq0 = 1.5 * ne0 * (2.0 * qm.M_E / (A_i * qm.M_PROTON)) * nu_ei0
+    S_e0 = flux_div(ne0, chi_e0, Te0) + nu_eq0 * (Te0 - Ti0)
+    S_i0 = flux_div(ne0, chi_i0, Ti0) - nu_eq0 * (Te0 - Ti0)
+    S_e_pos = np.maximum(S_e0, 0.0)
+    S_e_res = S_e0 - S_e_pos
+
+    mu0 = 4.0e-7 * np.pi
+    calc_sigma = lambda T: sigma_scale * (np.maximum(T, 5.0) ** 1.5) / (5.2e-5 * Zeff * 15.0)
+    sig0 = calc_sigma(Te0)
+    E_rel = np.ones(N_r, dtype=np.float64)
+    j_rel = sig0 * E_rel
+
+    dt = dt_ms * 1e-3
+    n_steps = int(round(t_end_ms / dt_ms))
+    t_arr = np.arange(n_steps + 1) * dt_ms
+    Te = Te0.copy(); Ti = Ti0.copy(); ne_prev = ne0.copy()
+    chi_e_cur = chi_e0.copy(); chi_i_cur = chi_i0.copy()
+    Te_h = np.zeros((n_steps + 1, N_r)); Te_h[0] = Te0
+    E_h = np.zeros((n_steps + 1, N_r)); E_h[0] = 1.0
+    j_h = np.zeros((n_steps + 1, N_r)); j_h[0] = 1.0
+    max_res = 0.0
+
+    def solve_E_diff(j_prev, sig_new, bc_type):
+        lo = np.zeros(N_r - 1); dg = np.zeros(N_r); up = np.zeros(N_r - 1); rh = np.zeros(N_r)
+        cap = mu0 * sig_new / dt
+        c0 = r_f[0] / (0.125 * dr * dr * dr)
+        dg[0] = cap[0] + c0; up[0] = -c0; rh[0] = mu0 * j_prev[0] / dt
+        ri = r[1:-1]
+        cl = r_f[:-1] / (ri * dr * dr); cr = r_f[1:] / (ri * dr * dr)
+        lo[:-1] = -cl; up[1:] = -cr
+        dg[1:-1] = cap[1:-1] + cl + cr
+        rh[1:-1] = mu0 * j_prev[1:-1] / dt
+        if bc_type == "constIp":
+            V_end = 0.5 * (r[-1] ** 2 - r_f[-1] ** 2)
+            cend = r_f[-1] / (V_end * dr)
+            lo[-1] = -cend; dg[-1] = cap[-1] + cend; rh[-1] = mu0 * j_prev[-1] / dt
+        else:
+            lo[-1] = 0.0; dg[-1] = 1.0; rh[-1] = 1.0
+        return sc.tridiag_solve(lo, dg, up, rh)
+
+    for k in range(1, n_steps + 1):
+        t_ms = t_arr[k]
+        ne_new = np.maximum(ne_fn(rho, t_ms), 1e16)
+        Tbc_e = float(Te_bc_fn(t_ms))
+        Tbc_i = float(Ti0[-1] * (Tbc_e / Te0[-1]))
+        Te_old = Te.copy(); Ti_old = Ti.copy()
+        Te_g = Te_old.copy(); Ti_g = Ti_old.copy()
+        ce_p = chi_e_cur.copy(); ci_p = chi_i_cur.copy()
+        j_old = j_rel.copy()
+        dndt = (ne_new - ne_prev) / dt
+        if dndt_mode == "enthalpy":
+            diag_dn = -dndt
+            int_r = np.zeros(N_r - 1); int_r[0] = -0.125 * dr * dr * dndt[0]
+            int_r[1:] = int_r[0] - np.cumsum(r[1:-1] * dr * dndt[1:-1])
+            Gn = np.interp(r, r_f, int_r / r_f)
+            adv_e = np.zeros(N_r); adv_e[1:-1] = -2.5 * Gn[1:-1] * np.gradient(Te_old, dr)[1:-1]
+            adv_i = np.zeros(N_r); adv_i[1:-1] = -2.5 * Gn[1:-1] * np.gradient(Ti_old, dr)[1:-1]
+        else:
+            diag_dn = np.zeros(N_r); adv_e = np.zeros(N_r); adv_i = np.zeros(N_r)
+        for _ in range(n_picard):
+            tr = sc.compute_qlk_transport(r, a_m, R_m, B0_T, ne_new, Te_g, Ti_g, q, smag, Zeff=Zeff, A_i=A_i,
+                                          qlk=qlk, fluid=fluid, use_fluid=use_fluid)
+            chi_e_cur = relax * (tr["chi_e_turb"] + chi_e_bg) + (1.0 - relax) * ce_p
+            chi_i_cur = relax * (tr["chi_i_turb"] + chi_i_bg) + (1.0 - relax) * ci_p
+            _, nu_ei = qm.calc_nu_star(ne_new, Te_g, q, R_m, np.maximum(r, 1e-3), Zeff=Zeff)
+            nu_eq = 1.5 * ne_new * (2.0 * qm.M_E / (A_i * qm.M_PROTON)) * nu_ei
+            sig_g = calc_sigma(Te_g)
+            if ohmic_mode == "fixed":
+                P_fac = np.ones(N_r); E_new = np.ones(N_r)
+            elif ohmic_mode == "frozen_j0":
+                P_fac = np.clip((Te_g / Te0) ** -1.5, 0.2, 5.0); E_new = (Te_g / Te0) ** -1.5
+            elif ohmic_mode == "diff_constIp":
+                E_new = solve_E_diff(j_old, sig_g, "constIp")
+                P_fac = np.clip((sig_g / sig0) * (E_new ** 2), 0.1, 10.0)
+            elif ohmic_mode == "diff_constVloop":
+                E_new = solve_E_diff(j_old, sig_g, "constVloop")
+                P_fac = np.clip((sig_g / sig0) * (E_new ** 2), 0.1, 10.0)
+            else:
+                raise ValueError(ohmic_mode)
+            S_e = S_e_pos * P_fac + S_e_res
+
+            def step_one(T_o, cf, S_, To, Tbc, adv):
+                nf = 0.5 * (ne_new[:-1] + ne_new[1:])
+                cf_ = nf * cf / dr
+                lo = np.zeros(N_r - 1); dg = np.zeros(N_r); up = np.zeros(N_r - 1); rh = np.zeros(N_r)
+                cap = 1.5 * ne_new / dt
+                c0 = r_f[0] * cf_[0] / (0.125 * dr * dr)
+                dg[0] = cap[0] + c0 + nu_eq[0] + diag_dn[0]; up[0] = -c0
+                rh[0] = cap[0] * T_o[0] + S_[0] + nu_eq[0] * To[0] + adv[0]
+                ri = r[1:-1]; cl = r_f[:-1] * cf_[:-1] / (ri * dr); cr = r_f[1:] * cf_[1:] / (ri * dr)
+                lo[:-1] = -cl; up[1:] = -cr
+                dg[1:-1] = cap[1:-1] + cl + cr + nu_eq[1:-1] + diag_dn[1:-1]
+                rh[1:-1] = cap[1:-1] * T_o[1:-1] + S_[1:-1] + nu_eq[1:-1] * To[1:-1] + adv[1:-1]
+                dg[-1] = 1.0; rh[-1] = Tbc
+                return np.clip(sc.tridiag_solve(lo, dg, up, rh), 5.0, 2e4)
+
+            Tn_e = step_one(Te_old, chi_e_cur, S_e, Ti_g, Tbc_e, adv_e)
+            Tn_i = step_one(Ti_old, chi_i_cur, S_i0, Tn_e, Tbc_i, adv_i)
+            res = float(np.max(np.abs(Tn_e - Te_g) / np.maximum(Te_g, 50.0)))
+            Te_g = Tn_e; Ti_g = Tn_i; ce_p = chi_e_cur; ci_p = chi_i_cur
+            if res < 1e-4:
+                break
+        max_res = max(max_res, res)
+        Te = Te_g; Ti = Ti_g; ne_prev = ne_new
+        if ohmic_mode in ("diff_constIp", "diff_constVloop"):
+            E_rel = E_new; j_rel = calc_sigma(Te) * E_rel
+        Te_h[k] = Te; E_h[k] = E_rel; j_h[k] = j_rel / sig0
+
+    w_I = np.zeros(N_r); w_I[0] = 0.125 * dr ** 2; w_I[1:-1] = r[1:-1] * dr; w_I[-1] = 0.5 * (r[-1] ** 2 - r_f[-1] ** 2)
+    Ip_rel = np.sum((j_h * sig0) * w_I[None, :], axis=1) / np.sum(sig0 * w_I)
+    return {"t_ms": t_arr, "rho": rho, "Te": Te_h, "E_rel": E_h, "j_rel": j_h, "Ip_rel": Ip_rel, "max_res": max_res}
+
+
+def run_aditya_ohmic_audit(qlk, fluid_cal):
+    """Audit ADITYA-U Ohmic heating: frozen-j0 causal fronts, fine-grid check & 1D resistive current diffusion."""
+    print("\n=== 6. ADITYA-U #36136 Ohmic-Heating Audit & 1D Resistive Current Diffusion ===")
+    dfa = pd.read_csv(os.path.join(DATA, "aditya_fig1_profiles.csv"))
+    R_a, a_a, B_a = 0.75, 0.25, 1.2
+    Te0_a = PchipInterpolator(dfa.rho.values, dfa.Te_before_eV.values, extrapolate=True)
+    neb_a = PchipInterpolator(dfa.rho.values, dfa.ne_before_1e19.values * 1e19, extrapolate=True)
+    nea_a = PchipInterpolator(dfa.rho.values, dfa.ne_after_1e19.values * 1e19, extrapolate=True)
+    def ne_a(rho, t_ms):
+        if t_ms <= 0:
+            return neb_a(rho)
+        f = (1.0 - np.exp(-t_ms / 0.5)) * np.exp(-max(t_ms - 1.0, 0.0) / 8.0)
+        return (1.0 - f) * neb_a(rho) + f * nea_a(rho)
+    Tbc_a = lambda t: float(Te0_a(0.85)) * (1.0 - 0.25 * (1.0 - np.exp(-max(t, 0.0) / 0.5)) * np.exp(-max(t, 0.0) / 6.0))
+
+    # (a) ADITYA-U Ohmic-mode comparison (fixed vs frozen_j0 vs 1D current diffusion, n_picard=25)
+    ohmic_rows = []
+    for uf, mtag in [(False, "QLKNN10D"), (True, "FluidITGTEM")]:
+        specs = [
+            ("fixed",           True,  "enthalpy"),
+            ("frozen_j0",       True,  "enthalpy"),
+            ("diff_constIp",    True,  "enthalpy"),
+            ("diff_constVloop", True,  "enthalpy"),
+        ]
+        if not uf:
+            specs.append(("diff_constIp", False, "none"))
+        for om, use_p, dm in specs:
+            nef = ne_a if use_p else (lambda r, t: neb_a(r))
+            sim = sim_ohmic_current_diffusion(
+                a_a, R_a, B_a, 0.85, Te0_a, nef, lambda r: Te0_a(r) / 3.0,
+                1.0, 4.0, 2.0, 1.0, 14.0, 0.1, 45, Tbc_a, 0.5,
+                qlk=qlk, fluid=(fluid_cal if uf else None), use_fluid=uf,
+                dndt_mode=dm, ohmic_mode=om, n_picard=25, relax=0.25,
+            )
+            t = sim["t_ms"]; d0 = (sim["Te"][:, 0] / sim["Te"][0, 0] - 1.0) * 100.0
+            im = int(np.argmax(d0)); i1 = int(round(1.0 / 0.1)); i4 = int(round(4.0 / 0.1))
+            lbl = om if use_p else f"{om}_nopulse"
+            row = {
+                "model": mtag, "ohmic_mode": lbl, "N_r": 45, "dt_ms": 0.1, "n_picard": 25,
+                "max_dTe0_pct": float(d0[im]), "max_dTe0_eV": float(sim["Te"][im, 0] - sim["Te"][0, 0]),
+                "t_peak_ms": float(t[im]), "min_dTe0_pct": float(d0.min()),
+                "dTe0_4ms_pct": float(d0[i4]), "dTe0_14ms_pct": float(d0[-1]),
+                "E_bc_1ms": float(sim["E_rel"][i1, -1]), "E_bc_4ms": float(sim["E_rel"][i4, -1]),
+                "Ip_rel_end": float(sim["Ip_rel"][-1]), "max_res": sim["max_res"],
+            }
+            ohmic_rows.append(row)
+            print(f"  [{mtag:11s} {lbl:20s}] max={row['max_dTe0_pct']:+6.2f}%@{row['t_peak_ms']:5.2f}ms | "
+                  f"min={row['min_dTe0_pct']:+5.2f}% | Ebc(1ms)={row['E_bc_1ms']:.2f}, Ip_end={row['Ip_rel_end']:.4f}")
+
+    # (b) Fine-grid convergence (N_r=90, dt=0.05 ms, p=25) & asymptotic high-sigma check
+    fg_conv = []
+    for om in ("fixed", "frozen_j0"):
+        s_fg = sim_ohmic_current_diffusion(
+            a_a, R_a, B_a, 0.85, Te0_a, ne_a, lambda r: Te0_a(r) / 3.0,
+            1.0, 4.0, 2.0, 1.0, 12.0, 0.05, 90, Tbc_a, 0.5,
+            qlk=qlk, ohmic_mode=om, n_picard=25, relax=0.25,
+        )
+        d0 = (s_fg["Te"][:, 0] / s_fg["Te"][0, 0] - 1.0) * 100.0
+        im = int(np.argmax(d0))
+        fg_conv.append({
+            "model": "QLKNN10D", "ohmic_mode": om, "N_r": 90, "dt_ms": 0.05, "n_picard": 25,
+            "max_dTe0_pct": float(d0[im]), "t_peak_ms": float(s_fg["t_ms"][im]),
+            "min_dTe0_pct": float(d0.min()), "max_res": s_fg["max_res"],
+        })
+        print(f"  [ADITYA fine-grid N90 dt0.05 {om:9s}] max={d0[im]:+6.3f}%@{s_fg['t_ms'][im]:5.2f}ms")
+
+    # Solver verification: sigma x 1e4 -> frozen_j0, and EAST #75609 PCHIP (tau_J01 = 580 ms)
+    s_fj15 = sim_ohmic_current_diffusion(
+        a_a, R_a, B_a, 0.85, Te0_a, ne_a, lambda r: Te0_a(r) / 3.0,
+        1.0, 4.0, 2.0, 1.0, 12.0, 0.1, 45, Tbc_a, 0.5,
+        qlk=qlk, ohmic_mode="frozen_j0", n_picard=15, relax=0.25,
+    )
+    s_hi15 = sim_ohmic_current_diffusion(
+        a_a, R_a, B_a, 0.85, Te0_a, ne_a, lambda r: Te0_a(r) / 3.0,
+        1.0, 4.0, 2.0, 1.0, 12.0, 0.1, 45, Tbc_a, 0.5,
+        qlk=qlk, ohmic_mode="diff_constIp", n_picard=15, relax=0.25, sigma_scale=1e4,
+    )
+    asymp_err_eV = float(np.max(np.abs(s_hi15["Te"] - s_fj15["Te"])))
+    Te0_e, make_Ti0_e, ne_fac_e, _, _, Tbc59_e, _, _, _ = sc.make_smooth_east_profiles()
+    east_ver = {}
+    for om in ("frozen_j0", "diff_constIp"):
+        se = sim_ohmic_current_diffusion(
+            0.45, 1.87, 2.24, 0.59, Te0_e, ne_fac_e(1.0, True), make_Ti0_e(0.50, 0.45),
+            1.0, 5.55, 1.8, 2.0, 65.0, 0.25, 45, Tbc59_e, 0.35,
+            qlk=qlk, ohmic_mode=om, n_picard=15, relax=0.25,
+        )
+        i08 = int(np.argmin(np.abs(se["rho"] - 0.08)))
+        d08 = (se["Te"][:, i08] / se["Te"][0, i08] - 1.0) * 100.0
+        m28 = (se["t_ms"] >= 28.0) & (se["t_ms"] <= 35.0)
+        east_ver[om] = {
+            "max_dTe_pct": float(d08.max()), "t_peak_ms": float(se["t_ms"][np.argmax(d08)]),
+            "mean_28_35_pct": float(d08[m28].mean()), "Ip_rel_end": float(se["Ip_rel"][-1]),
+        }
+    print(f"  Verification: high-sigma vs frozen_j0 max|dT|={asymp_err_eV:.4f} eV | "
+          f"EAST frozen_j0={east_ver['frozen_j0']['max_dTe_pct']:+.2f}% vs diff_constIp={east_ver['diff_constIp']['max_dTe_pct']:+.2f}%")
+
+    # (c) Causal finite-speed fronts under physical frozen-j0 Spitzer heating
+    causal_fj = []
+    for uf, mtag in [(False, "QLKNN10D"), (True, "FluidITGTEM")]:
+        for vn in [50.0, 100.0, 200.0]:
+            def make_c_fj(vn=vn):
+                def fn(rho, t_ms):
+                    if t_ms <= 0:
+                        return neb_a(rho)
+                    delay = np.maximum(0.85 - rho, 0.0) * a_a / vn * 1e3
+                    tl = np.maximum(t_ms - delay, 0.0)
+                    f = (1.0 - np.exp(-tl / 0.5)) * np.exp(-np.maximum(tl - 1.0, 0.0) / 8.0)
+                    return (1.0 - f) * neb_a(rho) + f * nea_a(rho)
+                return fn
+            s = sup.sim_frozen_j(
+                a_a, R_a, B_a, 0.85, Te0_a, make_c_fj(), lambda r: Te0_a(r) / 3.0,
+                1.0, 4.0, 2.0, 1.0, 14.0, 0.1, 45, Tbc_a, 0.5,
+                qlk=qlk, fluid=(fluid_cal if uf else None), use_fluid=uf, dndt_mode="enthalpy",
+            )
+            d0 = (s["Te"][:, 0] / s["Te"][0, 0] - 1.0) * 100.0
+            im = int(np.argmax(d0))
+            row = {
+                "model": mtag, "v_n_ms": float(vn), "ohmic_mode": "frozen_j0",
+                "max_dTe0_pct": float(d0[im]), "max_dTe0_eV": float(s["Te"][im, 0] - s["Te"][0, 0]),
+                "t_peak_ms": float(s["t_ms"][im]), "min_dTe0_pct": float(d0.min()),
+            }
+            causal_fj.append(row)
+            print(f"  [frozen_j0 causal {mtag:11s} v_n={vn:5.1f}] dTe0={row['max_dTe0_pct']:+5.2f}%@{row['t_peak_ms']:4.2f}ms")
+
+    pd.DataFrame(ohmic_rows).to_csv(os.path.join(OUT, "aditya_ohmic_audit.csv"), index=False)
+    pd.DataFrame(causal_fj).to_csv(os.path.join(OUT, "aditya_causal_frozenj.csv"), index=False)
+    return {
+        "ohmic_modes": ohmic_rows,
+        "fine_grid_convergence": fg_conv,
+        "verification": {"aditya_high_sigma_max_dT_eV": asymp_err_eV, "east_pchip_check": east_ver},
+        "causal_frozenj": causal_fj,
+    }
+
+
+def make_fig5(hom_rows, ad_rows, ad_fj_diff, ad_ohmic):
     dfh = pd.DataFrame(hom_rows)
     dfa = pd.DataFrame(ad_rows)
+    df_fj_d = pd.DataFrame(ad_fj_diff)
+    df_fj_c = pd.DataFrame(ad_ohmic["causal_frozenj"])
+    df_ohm = pd.DataFrame(ad_ohmic["ohmic_modes"])
 
-    fig, axs = plt.subplots(1, 2, figsize=(12.2, 4.5))
+    fig, axs = plt.subplots(1, 2, figsize=(12.6, 4.6))
 
     # Panel (a): EAST continuous Pareto frontier (max ne error vs [28, 35] ms mean dTe)
     axs[0].axhspan(2.37, 3.47, color="gray", alpha=0.18, label="EAST Fig. 3 [28, 35] ms range (+2.87% mean)")
@@ -494,36 +788,40 @@ def make_fig5(hom_rows, ad_rows):
     axs[0].set_title("(a) EAST #75609 continuous reconstruction Pareto frontier")
     axs[0].legend(fontsize=6.9, loc="lower left")
 
-    # Panel (b): ADITYA-U peak amplitude vs peak time across spatiotemporal propagation models
-    axs[1].axvspan(3.0, 4.0, color="gray", alpha=0.20, label="Measured peak window (3-4 ms)")
+    # Panel (b): ADITYA-U peak amplitude vs peak time across propagation AND Ohmic-heating models
+    axs[1].axvspan(3.0, 4.0, color="gray", alpha=0.20, label="Measured peak window (3–4 ms)")
     for mdl, mk, col in [("QLKNN10D", "o", "C0"), ("FluidITGTEM", "^", "C1")]:
         sub_s = dfa[(dfa.model == mdl) & (dfa.family == "synchronous")]
         sub_c = dfa[(dfa.model == mdl) & (dfa.family == "causal_front")]
         sub_d = dfa[(dfa.model == mdl) & (dfa.family == "diffusive_puff")]
-        axs[1].scatter(sub_s.t_peak_ms, sub_s.max_dTe0_pct, marker="*", s=130, c=col, edgecolors="k", lw=0.6, zorder=6,
-                       label=f"{mdl}: synchronous $f(t)$")
-        # Plot causal fronts with nonzero reversal (t_peak > 0.5 ms)
+        sub_fj_s = df_ohm[(df_ohm.model == mdl) & (df_ohm.ohmic_mode == "frozen_j0")]
+        sub_fj_c = df_fj_c[df_fj_c.model == mdl].sort_values("t_peak_ms")
+        sub_fj_d = df_fj_d[df_fj_d.model == mdl].sort_values("t_peak_ms")
+
+        axs[1].scatter(sub_s.t_peak_ms, sub_s.max_dTe0_pct, marker="*", s=135, c=col, edgecolors="k", lw=0.6, zorder=6,
+                       label=f"{mdl}: sync fixed-$P$ ({sub_s.t_peak_ms.iloc[0]:.1f} ms)")
+        axs[1].scatter(sub_fj_s.t_peak_ms, sub_fj_s.max_dTe0_pct, marker="*", s=145, facecolors="none", edgecolors=col, lw=1.6, zorder=7,
+                       label=f"{mdl}: sync frozen-$j_0$ ({sub_fj_s.t_peak_ms.iloc[0]:.1f} ms)")
         sc_pos = sub_c[sub_c.t_peak_ms > 0.5]
-        axs[1].plot(sc_pos.t_peak_ms, sc_pos.max_dTe0_pct, f"{col}--{mk}", ms=5.5, lw=1.5,
-                    label=f"{mdl}: causal front (finite $v_n$)")
-        axs[1].plot(sub_d.t_peak_ms, sub_d.max_dTe0_pct, f"{col}-{mk}", ms=6.0, lw=1.8, alpha=0.85,
-                    label=f"{mdl}: 1D diffusive puff ($D_n = 0.8$ to $3.0$)")
-    # Annotate key points on QLKNN curves
-    q_c = dfa[(dfa.model == "QLKNN10D") & (dfa.family == "causal_front")]
-    for vn_lbl, xoff, yoff in [(50.0, 0.10, 0.15), (100.0, 0.12, 0.05), (200.0, 0.12, 0.05)]:
-        rr = q_c[q_c.param_val == vn_lbl].iloc[0]
-        axs[1].annotate(f"{int(vn_lbl)} m/s", (rr.t_peak_ms, rr.max_dTe0_pct),
-                        xytext=(rr.t_peak_ms + xoff, rr.max_dTe0_pct + yoff), fontsize=6.8, color="C0")
+        axs[1].plot(sc_pos.t_peak_ms, sc_pos.max_dTe0_pct, f"{col}--{mk}", ms=4.8, lw=1.4,
+                    label=f"{mdl}: causal front fixed-$P$")
+        axs[1].plot(sub_fj_c.t_peak_ms, sub_fj_c.max_dTe0_pct, f"{col}:{mk}", ms=4.8, mfc="none", lw=1.4,
+                    label=f"{mdl}: causal front frozen-$j_0$")
+        axs[1].plot(sub_d.t_peak_ms, sub_d.max_dTe0_pct, f"{col}-{mk}", ms=5.2, lw=1.6, alpha=0.85,
+                    label=f"{mdl}: 1D diffusive ($D_n=0.8$–$3.0$)")
+    # Annotate key points
     q_d = dfa[(dfa.model == "QLKNN10D") & (dfa.family == "diffusive_puff")]
-    for dn_lbl, xoff, yoff in [(0.8, -0.58, 0.15), (1.5, 0.12, 0.04), (3.0, 0.12, -0.05)]:
+    for dn_lbl, xoff, yoff in [(0.8, -0.78, 0.14), (1.5, 0.14, 0.04), (3.0, 0.14, -0.05)]:
         rr = q_d[q_d.param_val == dn_lbl].iloc[0]
         axs[1].annotate(f"$D_n={dn_lbl}$", (rr.t_peak_ms, rr.max_dTe0_pct),
-                        xytext=(rr.t_peak_ms + xoff, rr.max_dTe0_pct + yoff), fontsize=6.8, color="C0")
-    axs[1].set_xlim(0.5, 6.8); axs[1].set_ylim(-0.25, 4.7)
+                        xytext=(rr.t_peak_ms + xoff, rr.max_dTe0_pct + yoff), fontsize=6.5, color="C0")
+    axs[1].text(6.15, 0.35, "Exp. Fig. 1(b): ~10–13% $\\langle T_e\\rangle$\n(1D current diff.: no 3–4 ms peak)",
+                fontsize=6.6, color="k", bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="gray", alpha=0.88))
+    axs[1].set_xlim(0.5, 9.4); axs[1].set_ylim(-0.25, 5.45)
     axs[1].set_xlabel("Core $T_e(0)$ peak time $t_{\\rm peak}$ (ms)")
     axs[1].set_ylabel("Peak $\\Delta T_e(0)/T_{e0}$ (%)")
-    axs[1].set_title("(b) ADITYA-U #36136: synchronous vs. causal front vs. diffusive puff")
-    axs[1].legend(fontsize=6.5, loc="upper right")
+    axs[1].set_title("(b) ADITYA-U #36136: propagation & Ohmic-heating dependence")
+    axs[1].legend(fontsize=5.8, loc="upper right", ncol=2)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIGS, "fig5_pareto_and_causal.png"), dpi=160, bbox_inches="tight")
@@ -542,7 +840,8 @@ def main():
     ad = run_aditya_spatiotemporal(qlk, fluid_cal)
     r21_ftc = run_east_rho021_and_time_ftc()
     ad_fj = run_aditya_diffusive_frozenj(qlk, fluid_cal)
-    make_fig5(hom, ad)
+    ad_ohmic = run_aditya_ohmic_audit(qlk, fluid_cal)
+    make_fig5(hom, ad, ad_fj, ad_ohmic)
 
     with open(os.path.join(OUT, "extended_checks.json"), "w") as f:
         json.dump({
@@ -552,6 +851,7 @@ def main():
             "aditya_spatiotemporal": ad,
             "east_rho021_and_time_ftc": r21_ftc,
             "aditya_diffusive_frozenj": ad_fj,
+            "aditya_ohmic_audit": ad_ohmic,
         }, f, indent=2)
     print(f"\nDONE extended_checks + fig5 in {time.time() - t0:.1f} s.")
 
