@@ -95,7 +95,7 @@ typedef struct {
 
     /* Fourier buffers */
     fftw_complex *s1p_h, *s2p_h, *sap_h;
-    fftw_complex *Sig_tot, *Sig_act, *Sig_pass;
+    fftw_complex *Sig_tot, *Sig_act, *Sig_pass, *Sig_par;
     fftw_complex *u_perp;
     fftw_complex *c_work;
 
@@ -178,6 +178,7 @@ static void init_work(Work *w, const Params *p) {
     w->Sig_tot = (fftw_complex*)fftw_malloc(csz);
     w->Sig_act = (fftw_complex*)fftw_malloc(csz);
     w->Sig_pass = (fftw_complex*)fftw_malloc(csz);
+    w->Sig_par = (fftw_complex*)fftw_malloc(csz);
     w->u_perp = (fftw_complex*)fftw_malloc(csz);
     w->c_work = (fftw_complex*)fftw_malloc(csz);
 
@@ -202,7 +203,7 @@ static void free_work(Work *w) {
     fftw_free(w->ux); fftw_free(w->uy); fftw_free(w->om); fftw_free(w->D1); fftw_free(w->D2);
     fftw_free(w->N1); fftw_free(w->N2r);
     fftw_free(w->s1p_h); fftw_free(w->s2p_h); fftw_free(w->sap_h);
-    fftw_free(w->Sig_tot); fftw_free(w->Sig_act); fftw_free(w->Sig_pass);
+    fftw_free(w->Sig_tot); fftw_free(w->Sig_act); fftw_free(w->Sig_pass); fftw_free(w->Sig_par);
     fftw_free(w->u_perp); fftw_free(w->c_work);
     fftw_free(w->th); fftw_free(w->dthx); fftw_free(w->dthy); fftw_free(w->lapth);
     fftw_free(w->s1a_h); fftw_free(w->s2a_h);
@@ -310,6 +311,7 @@ static void compute_rhs_q(Work *w, const Params *p,
     w->Sig_act[0][0] = w->Sig_act[0][1] = 0.0;
     w->Sig_pass[0][0] = w->Sig_pass[0][1] = 0.0;
     w->Sig_tot[0][0] = w->Sig_tot[0][1] = 0.0;
+    w->Sig_par[0][0] = w->Sig_par[0][1] = 0.0;
     w->u_perp[0][0] = w->u_perp[0][1] = 0.0;
 
     for (int k = 1; k < Nk; k++) {
@@ -317,6 +319,7 @@ static void compute_rhs_q(Work *w, const Params *p,
             w->Sig_act[k][0] = w->Sig_act[k][1] = 0.0;
             w->Sig_pass[k][0] = w->Sig_pass[k][1] = 0.0;
             w->Sig_tot[k][0] = w->Sig_tot[k][1] = 0.0;
+            w->Sig_par[k][0] = w->Sig_par[k][1] = 0.0;
             w->u_perp[k][0] = w->u_perp[k][1] = 0.0;
             continue;
         }
@@ -329,6 +332,9 @@ static void compute_rhs_q(Work *w, const Params *p,
         double s2a_r = mzeta * Q2h[k][0], s2a_i = mzeta * Q2h[k][1];
         double siga_r = c1 * s1a_r + c2 * s2a_r;
         double siga_i = c1 * s1a_i + c2 * s2a_i;
+        /* Longitudinal (pressure-absorbed / splay-like) active stress component */
+        double spar_r = c2 * s1a_r - c1 * s2a_r;
+        double spar_i = c2 * s1a_i - c1 * s2a_i;
 
         double sigp_r = c1 * w->s1p_h[k][0] + c2 * w->s2p_h[k][0] + w->sap_h[k][0];
         double sigp_i = c1 * w->s1p_h[k][1] + c2 * w->s2p_h[k][1] + w->sap_h[k][1];
@@ -339,6 +345,7 @@ static void compute_rhs_q(Work *w, const Params *p,
         w->Sig_act[k][0] = siga_r;   w->Sig_act[k][1] = siga_i;
         w->Sig_pass[k][0] = sigp_r;  w->Sig_pass[k][1] = sigp_i;
         w->Sig_tot[k][0] = sigt_r;   w->Sig_tot[k][1] = sigt_i;
+        w->Sig_par[k][0] = spar_r;   w->Sig_par[k][1] = spar_i;
 
         double prop = km / (eta * kk + xi);
         /* u_perp = i * prop * Sig_tot */
@@ -464,6 +471,7 @@ static void compute_rhs_angle(Work *w, const Params *p,
     w->Sig_act[0][0] = w->Sig_act[0][1] = 0.0;
     w->Sig_pass[0][0] = w->Sig_pass[0][1] = 0.0;
     w->Sig_tot[0][0] = w->Sig_tot[0][1] = 0.0;
+    w->Sig_par[0][0] = w->Sig_par[0][1] = 0.0;
     w->u_perp[0][0] = w->u_perp[0][1] = 0.0;
 
     for (int k = 1; k < Nk; k++) {
@@ -471,6 +479,7 @@ static void compute_rhs_angle(Work *w, const Params *p,
             w->Sig_act[k][0] = w->Sig_act[k][1] = 0.0;
             w->Sig_pass[k][0] = w->Sig_pass[k][1] = 0.0;
             w->Sig_tot[k][0] = w->Sig_tot[k][1] = 0.0;
+            w->Sig_par[k][0] = w->Sig_par[k][1] = 0.0;
             w->u_perp[k][0] = w->u_perp[k][1] = 0.0;
             continue;
         }
@@ -481,6 +490,8 @@ static void compute_rhs_angle(Work *w, const Params *p,
 
         double siga_r = c1 * w->s1a_h[k][0] + c2 * w->s2a_h[k][0];
         double siga_i = c1 * w->s1a_h[k][1] + c2 * w->s2a_h[k][1];
+        double spar_r = c2 * w->s1a_h[k][0] - c1 * w->s2a_h[k][0];
+        double spar_i = c2 * w->s1a_h[k][1] - c1 * w->s2a_h[k][1];
         double sigp_r = c1 * w->s1p_h[k][0] + c2 * w->s2p_h[k][0] + w->sap_h[k][0];
         double sigp_i = c1 * w->s1p_h[k][1] + c2 * w->s2p_h[k][1] + w->sap_h[k][1];
         double sigt_r = siga_r + sigp_r;
@@ -489,6 +500,7 @@ static void compute_rhs_angle(Work *w, const Params *p,
         w->Sig_act[k][0] = siga_r;   w->Sig_act[k][1] = siga_i;
         w->Sig_pass[k][0] = sigp_r;  w->Sig_pass[k][1] = sigp_i;
         w->Sig_tot[k][0] = sigt_r;   w->Sig_tot[k][1] = sigt_i;
+        w->Sig_par[k][0] = spar_r;   w->Sig_par[k][1] = spar_i;
 
         double prop = km / (eta * kk + xi);
         w->u_perp[k][0] = -prop * sigt_i;
@@ -581,6 +593,9 @@ typedef struct {
     double *S_E;
     double *S_a;
     double *S_nu;
+    double *S_par;
+    double *P_act_q;
+    double *P_pass_q;
     double *n_modes;
     double *q_sum;
     int *block_counts;
@@ -610,6 +625,9 @@ static void init_accum(SpecAccum *a, int N, double L, int nblocks) {
     a->S_E      = (double*)calloc(nblocks * kmax_bin, sizeof(double));
     a->S_a      = (double*)calloc(nblocks * kmax_bin, sizeof(double));
     a->S_nu     = (double*)calloc(nblocks * kmax_bin, sizeof(double));
+    a->S_par    = (double*)calloc(nblocks * kmax_bin, sizeof(double));
+    a->P_act_q  = (double*)calloc(nblocks * kmax_bin, sizeof(double));
+    a->P_pass_q = (double*)calloc(nblocks * kmax_bin, sizeof(double));
     a->n_modes  = (double*)calloc(kmax_bin, sizeof(double));
     a->q_sum    = (double*)calloc(kmax_bin, sizeof(double));
     a->block_counts = (int*)calloc(nblocks, sizeof(int));
@@ -623,7 +641,9 @@ static void init_accum(SpecAccum *a, int N, double L, int nblocks) {
 static void free_accum(SpecAccum *a) {
     free(a->E_q); free(a->E_id); free(a->S_tot); free(a->S_act); free(a->S_pass);
     free(a->C_ap); free(a->S_dir); free(a->S_dS); free(a->C_dir_dS);
-    free(a->S_E); free(a->S_a); free(a->S_nu); free(a->n_modes); free(a->q_sum); free(a->block_counts);
+    free(a->S_E); free(a->S_a); free(a->S_nu);
+    free(a->S_par); free(a->P_act_q); free(a->P_pass_q);
+    free(a->n_modes); free(a->q_sum); free(a->block_counts);
 }
 
 /* Sample spectra and exact stress decompositions at current state (after compute_rhs) */
@@ -763,6 +783,12 @@ static void sample_state(Work *w, const Params *p, SpecAccum *a, int blk) {
         a->S_act[off + b]  += sw * siga2;
         a->S_pass[off + b] += sw * sigp2;
         a->C_ap[off + b]   += sw * (2.0 * cap);
+        double spar2 = w->Sig_par[k][0] * w->Sig_par[k][0] + w->Sig_par[k][1] * w->Sig_par[k][1];
+        a->S_par[off + b]  += sw * spar2;
+        double pa_k = km * (-w->u_perp[k][0] * w->Sig_act[k][1]  + w->u_perp[k][1] * w->Sig_act[k][0]);
+        double pp_k = km * (-w->u_perp[k][0] * w->Sig_pass[k][1] + w->u_perp[k][1] * w->Sig_pass[k][0]);
+        a->P_act_q[off + b]  += m * pa_k * invdq;
+        a->P_pass_q[off + b] += m * pp_k * invdq;
 
         if (p->model == 0) {
             double kx = w->qx[k], ky = w->qy[k], invk2 = 1.0 / kk;
@@ -858,7 +884,7 @@ static void write_outputs(const Params *p, const SpecAccum *a) {
     /* 2. Mean spectrum + block standard errors CSV */
     snprintf(fname, sizeof(fname), "%s_spectra.csv", p->out_prefix);
     FILE *fc = fopen(fname, "w");
-    fprintf(fc, "q,q_mean,n_modes,E,E_se,E_id,S_tot,S_tot_se,S_act,S_act_se,S_pass,S_pass_se,C_ap,C_ap_se,S_dir,S_dS,C_dir_dS,S_E,S_a,S_nu\n");
+    fprintf(fc, "q,q_mean,n_modes,E,E_se,E_id,S_tot,S_tot_se,S_act,S_act_se,S_pass,S_pass_se,C_ap,C_ap_se,S_dir,S_dS,C_dir_dS,S_E,S_a,S_nu,S_par,P_act_q,P_pass_q\n");
 
     int valid_blks = 0;
     for (int bl = 0; bl < nblk; bl++) if (a->block_counts[bl] > 0) valid_blks++;
@@ -869,6 +895,7 @@ static void write_outputs(const Params *p, const SpecAccum *a) {
         /* Compute block means and standard errors across valid blocks */
         double mE = 0, mEid = 0, mSt = 0, mSa = 0, mSp = 0, mCap = 0;
         double mSdir = 0, mSdS = 0, mCds = 0, mSE = 0, mSan = 0, mSnu = 0;
+        double mSpar = 0, mPa = 0, mPp = 0;
         for (int bl = 0; bl < nblk; bl++) {
             int cnt = a->block_counts[bl];
             if (cnt == 0) continue;
@@ -885,10 +912,14 @@ static void write_outputs(const Params *p, const SpecAccum *a) {
             mSE   += a->S_E[idx] / cnt;
             mSan  += a->S_a[idx] / cnt;
             mSnu  += a->S_nu[idx] / cnt;
+            mSpar += a->S_par[idx] / cnt;
+            mPa   += a->P_act_q[idx] / cnt;
+            mPp   += a->P_pass_q[idx] / cnt;
         }
         double invB = 1.0 / (double)(valid_blks > 0 ? valid_blks : 1);
         mE *= invB; mEid *= invB; mSt *= invB; mSa *= invB; mSp *= invB; mCap *= invB;
         mSdir *= invB; mSdS *= invB; mCds *= invB; mSE *= invB; mSan *= invB; mSnu *= invB;
+        mSpar *= invB; mPa *= invB; mPp *= invB;
 
         double vE = 0, vSt = 0, vSa = 0, vSp = 0, vCap = 0;
         if (valid_blks > 1) {
@@ -908,25 +939,26 @@ static void write_outputs(const Params *p, const SpecAccum *a) {
             vSp = sqrt(vSp * fse); vCap = sqrt(vCap * fse);
         }
         double qmean = a->q_sum[b] / a->n_modes[b];
-        fprintf(fc, "%.10e,%.10e,%.0f,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
+        fprintf(fc, "%.10e,%.10e,%.0f,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
                 q, qmean, a->n_modes[b], mE, vE, mEid, mSt, vSt, mSa, vSa, mSp, vSp, mCap, vCap,
-                mSdir, mSdS, mCds, mSE, mSan, mSnu);
+                mSdir, mSdS, mCds, mSE, mSan, mSnu, mSpar, mPa, mPp);
     }
     fclose(fc);
 
-    /* 3. Per-block E(q) and S_tot(q) for exact bootstrap / block slope uncertainties */
+    /* 3. Per-block E(q) and stress spectra for exact bootstrap / block slope uncertainties */
     snprintf(fname, sizeof(fname), "%s_blocks.csv", p->out_prefix);
     FILE *fb = fopen(fname, "w");
-    fprintf(fb, "block,q,E,S_tot,S_act,S_pass,C_ap\n");
+    fprintf(fb, "block,q,E,S_tot,S_act,S_pass,C_ap,S_par\n");
     for (int bl = 0; bl < nblk; bl++) {
         int cnt = a->block_counts[bl];
         if (cnt == 0) continue;
         for (int b = 1; b < nb; b++) {
             if (a->n_modes[b] <= 0.0) continue;
             int idx = bl * nb + b;
-            fprintf(fb, "%d,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
+            fprintf(fb, "%d,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e,%.10e\n",
                     bl, b * a->dq, a->E_q[idx] / cnt, a->S_tot[idx] / cnt,
-                    a->S_act[idx] / cnt, a->S_pass[idx] / cnt, a->C_ap[idx] / cnt);
+                    a->S_act[idx] / cnt, a->S_pass[idx] / cnt, a->C_ap[idx] / cnt,
+                    a->S_par[idx] / cnt);
         }
     }
     fclose(fb);

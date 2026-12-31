@@ -28,7 +28,7 @@ def load_run_iso(prefix):
     out["corr"] = corr
     for col in ["E", "E_se", "E_id", "S_tot", "S_tot_se", "S_act", "S_act_se",
                 "S_pass", "S_pass_se", "C_ap", "C_ap_se", "S_dir", "S_dS",
-                "C_dir_dS", "S_E", "S_a", "S_nu"]:
+                "C_dir_dS", "S_E", "S_a", "S_nu", "S_par", "P_act_q", "P_pass_q"]:
         if col in out.columns:
             out[col + "_iso"] = out[col].values * corr
 
@@ -36,8 +36,10 @@ def load_run_iso(prefix):
     cmap = dict(zip(np.round(q, 8), corr))
     blks["qm"] = np.round(blks["q"], 8).map(qmap)
     blks["corr"] = np.round(blks["q"], 8).map(cmap)
-    for col in ["E", "S_tot", "S_act", "S_pass", "C_ap"]:
-        blks[col + "_iso"] = blks[col] * blks["corr"]
+    for col in ["E", "S_tot", "S_act", "S_pass", "C_ap", "S_par"]:
+        if col in blks.columns:
+            blks[col + "_iso"] = blks[col] * blks["corr"]
+    blks["R_ap"] = blks["S_tot_iso"] / np.maximum(blks["S_act_iso"], 1e-300)
 
     return summ, out, blks, ts
 
@@ -138,11 +140,13 @@ def summarize_run(prefix, verbose=True):
         mE, sE, nb = block_power_fit(blks, "E_iso", lo, hi)
         mS, sS, _  = block_power_fit(blks, "S_tot_iso", lo, hi)
         mSa, sSa, _ = block_power_fit(blks, "S_act_iso", lo, hi)
+        mR, sR, _ = block_power_fit(blks, "R_ap", lo, hi)
         ap = block_prop_mean(spec, lam, lo, hi)
         rec[f"aE_{tag}"] = mE; rec[f"sE_{tag}"] = sE
         rec[f"ap_{tag}"] = ap
         rec[f"aS_{tag}"] = mS; rec[f"sS_{tag}"] = sS
-        rec[f"aSa_{tag}"] = mSa
+        rec[f"aSa_{tag}"] = mSa; rec[f"sSa_{tag}"] = sSa
+        rec[f"dap_{tag}"] = mR; rec[f"sdap_{tag}"] = sR
 
     # Low-q plateau S0 (average over lowest valid shells m=2..5)
     low_slice = spec[(spec["qm"] >= q2) & (spec["qm"] <= max(4.5 * dq, 0.25 * qp))]
@@ -166,8 +170,8 @@ def summarize_run(prefix, verbose=True):
         for tag in bands:
             if not np.isnan(rec[f"aE_{tag}"]):
                 print(f"    {tag:10s}: aE={rec[f'aE_{tag}']:+.3f}±{rec[f'sE_{tag}']:.3f} = "
-                      f"ap({rec[f'ap_{tag}']:+.3f}) + aS({rec[f'aS_{tag}']:+.3f}±{rec[f'sS_{tag}']:.3f}) "
-                      f"[aSact={rec[f'aSa_{tag}']:+.3f}]")
+                      f"ap({rec[f'ap_{tag}']:+.3f}) + aSact({rec[f'aSa_{tag}']:+.3f}±{rec[f'sSa_{tag}']:.3f}) "
+                      f"+ dap({rec[f'dap_{tag}']:+.3f}±{rec[f'sdap_{tag}']:.3f}) [aS={rec[f'aS_{tag}']:+.3f}±{rec[f'sS_{tag}']:.3f}]")
         print(f"    Low-q S0={rec['S0_low']:.3f} (act={rec['Sa_frac_low']:.2f}, cross={rec['Cap_frac_low']:+.2f}) | "
               f"High-q (q={rec['q_hi_ref']:.2f}): act={rec['Sa_frac_hi']:.2f}, pass={rec['Sp_frac_hi']:.2f}, cross={rec['Cap_frac_hi']:+.2f}")
     return rec
