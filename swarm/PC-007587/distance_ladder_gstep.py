@@ -24,7 +24,8 @@ import urllib.request
 from pathlib import Path
 
 import numpy as np
-from scipy.optimize import minimize_scalar
+from scipy.linalg import cho_solve
+from scipy.optimize import brentq, minimize_scalar
 
 HERE = Path(__file__).resolve().parent
 DATA_DIR = HERE / "data"
@@ -382,6 +383,113 @@ class DistanceLadderModel:
             "quad_mean": float(np.mean(quad_all)),
             "quad_std": float(np.std(quad_all)),
         }
+
+
+class FastHostMaskEvaluator:
+    """Exact precomputed evaluator for a fixed out_host mask and ceph_mode.
+    Because Delta(dG, gamma_SN) = log10(1+dG) * (u_C + gamma_SN * u_S) + (-dmu_T(dG)) * u_T
+    and D_vec(dG) = log10(1+dG) * d_C, precomputing P @ (y, u_C, u_S, u_T) once per host mask
+    reproduces DistanceLadderModel.evaluate() (including Ising marginalization) to <1e-9."""
+
+    def __init__(self, mod: DistanceLadderModel, d_T_Mpc: float, ceph_mode: str = "mean",
+                 out_host_override: np.ndarray | None = None):
+        self.mod = mod
+        self.d_T_Mpc = float(d_T_Mpc)
+        self.ceph_mode = ceph_mode
+        mod._ensure_P_diag()
+        out_host = (mod.host_d_Mpc > d_T_Mpc) if out_host_override is None else np.asarray(out_host_override, dtype=bool)
+        n4258_out = 10.0**((mod.q0[mod.q_names.index("mu_N4258")] - 25.0) / 5.0) > d_T_Mpc
+        ceph_out = np.zeros(3130, dtype=bool)
+        valid_h = mod.ceph_host_idx >= 0
+        ceph_out[valid_h] = out_host[mod.ceph_host_idx[valid_h]]
+        if n4258_out:
+            ceph_out[mod.L[:3130, mod.q_names.index("mu_N4258")] != 0] = True
+
+        B_sel = {"mean": mod.B_mean, "2nd": mod.B2, "3rd": mod.B3, "fixed_4.0": np.full(3130, 4.0)}[ceph_mode]
+        uC = np.zeros_like(mod.y)
+        dC = np.zeros_like(mod.y)
+        uC[:3130][ceph_out] = -2.5 * (0.5 * A_CEPH + B_sel[ceph_out])
+        if ceph_mode == "mean":
+            dC[:3130][ceph_out] = 2.5 * mod.B_diff[ceph_out]
+
+        uS = np.zeros_like(mod.y)
+        uS[3130:3207][out_host[mod.cal_sn_host_idx]] = -2.5
+        if d_T_Mpc < 95.0:
+            uS[3207:3484] = -2.5
+
+        uT = np.zeros_like(mod.y)
+        if mod.ntrgb > 0:
+            for k, gal in enumerate(mod.trgb_hosts):
+                if out_host[mod.host_names.index(gal)]:
+                    uT[mod.ny_base + k] = 1.0
+
+        self.Py0 = mod._P_mv(mod.y)
+        self.PuC = mod._P_mv(uC)
+        self.PuS = mod._P_mv(uS)
+        self.PuT = mod._P_mv(uT) if np.any(uT != 0.0) else np.zeros_like(mod.y)
+
+        self.yPuC = float(mod.y @ self.PuC)
+        self.yPuS = float(mod.y @ self.PuS)
+        self.yPuT = float(mod.y @ self.PuT)
+        self.CC = float(uC @ self.PuC)
+        self.CS = float(uC @ self.PuS)
+        self.CT = float(uC @ self.PuT)
+        self.SS = float(uS @ self.PuS)
+        self.ST = float(uS @ self.PuT)
+        self.TT = float(uT @ self.PuT)
+
+        wH = mod.W[mod.iH]
+        self.qH0 = float(mod.q0[mod.iH])
+        self.wC = float(wH @ uC)
+        self.wS = float(wH @ uS)
+        self.wT = float(wH @ uT)
+
+        idx = np.where(dC != 0.0)[0]
+        self.idx = idx
+        self.dC_a = dC[idx]
+        self.dC2_Pdiag_sum = float(np.sum((self.dC_a**2) * mod.P_diag[idx]))
+        self.Py0_a = self.Py0[idx]
+        self.PuC_a = self.PuC[idx]
+        self.PuS_a = self.PuS[idx]
+        self.PuT_a = self.PuT[idx]
+
+    def eval_fast(self, delta_G: float, gamma_SN: float, use_ising: bool = True) -> tuple[float, float]:
+        if delta_G <= -1.0:
+            return np.inf, np.nan
+        lf = math.log10(1.0 + delta_G)
+        if self.mod.ntrgb > 0:
+            dmu_t = delta_mu_trgb_true_minus_inf(delta_G)
+            if not math.isfinite(dmu_t):
+                return np.inf, np.nan
+            c = -dmu_t
+        else:
+            c = 0.0
+        a = lf
+        b = lf * gamma_SN
+        dchi2_det = (
+            -2.0 * (a * self.yPuC + b * self.yPuS + c * self.yPuT)
+            + a * a * self.CC + b * b * self.SS + c * c * self.TT
+            + 2.0 * (a * b * self.CS + a * c * self.CT + b * c * self.ST)
+        )
+        ising_corr = 0.0
+        if use_ising and len(self.idx) > 0 and lf != 0.0:
+            h = -(lf * self.dC_a) * (self.Py0_a - a * self.PuC_a - b * self.PuS_a - c * self.PuT_a)
+            trJ = -(lf * lf) * self.dC2_Pdiag_sum
+            abs_h = np.abs(h)
+            log_cosh = np.where(abs_h > 20.0, abs_h - math.log(2.0), np.log(np.cosh(h)))
+            ising_corr = float(-trJ - 2.0 * np.sum(log_cosh))
+        qH = self.qH0 - a * self.wC - b * self.wS - c * self.wT
+        return float(dchi2_det + ising_corr), float(10.0**(qH / 5.0))
+
+    def solve_dG_for_H0(self, gamma_SN: float, target_H0: float = 67.4) -> float | None:
+        """Exact closed-form root for H0_true(delta_G) = target_H0 in SH0ES (wT = 0)."""
+        slope = -(self.wC + gamma_SN * self.wS)
+        if abs(slope) < 1e-12:
+            return None
+        lf = (5.0 * math.log10(target_H0) - self.qH0) / slope
+        if lf < -2.0 or lf > 2.0:
+            return None
+        return float(10.0**lf - 1.0)
 
 
 def compute_mira_sbf_predictions() -> dict:
@@ -925,6 +1033,767 @@ def main() -> None:
             "max_dchi2": _vals[-1][0],
         })
 
+    # === Supernova exponent gamma_SN dependence analysis (L_std ~ G^gamma_SN ~ M_Ch^(-2*gamma_SN/3)) ===
+    # Cross-check FastHostMaskEvaluator against direct DistanceLadderModel.evaluate()
+    max_fe_err_chi2 = 0.0
+    max_fe_err_H0 = 0.0
+    for dT_chk in [22.4, 24.0, 35.0, 44.0]:
+        for mod_chk in [shoes, joint_freezp["L24"], joint_freezp["A22"]]:
+            fe_chk = FastHostMaskEvaluator(mod_chk, dT_chk, "mean")
+            for dG_chk, g_chk in [(0.04, 1.46), (0.06, 2.52), (-0.10, -1.50), (0.036, 4.61)]:
+                dc_f, h0_f = fe_chk.eval_fast(dG_chk, g_chk, True)
+                ev_ex = mod_chk.evaluate(dG_chk, dT_chk, g_chk, "mean", True)
+                max_fe_err_chi2 = max(max_fe_err_chi2, abs(dc_f - ev_ex["dchi2"]))
+                max_fe_err_H0 = max(max_fe_err_H0, abs(h0_f - ev_ex["H0"]))
+    assert max_fe_err_chi2 < 1e-8 and max_fe_err_H0 < 1e-10, (
+        f"FastHostMaskEvaluator mismatch: dchi2={max_fe_err_chi2}, H0={max_fe_err_H0}"
+    )
+
+    # Precompute fast evaluators for all 22 distinct host-count intervals in (23.61, 51.14) Mpc
+    # and for the 13 Table 5 thresholds in [10, 50] Mpc
+    intervals_22 = []
+    for i in range(len(ds_sorted) - 1):
+        lo_i, hi_i = float(ds_sorted[i]), float(ds_sorted[i + 1])
+        mid_i = 0.5 * (lo_i + hi_i)
+        if 23.61 < mid_i < 51.14:
+            intervals_22.append((lo_i, hi_i, mid_i, int(np.sum(shoes.host_d_Mpc > mid_i))))
+
+    fe_22 = {}
+    for lo_i, hi_i, mid_i, nout_i in intervals_22:
+        fe_22[mid_i] = {
+            "SH0ES": FastHostMaskEvaluator(shoes, mid_i, "mean"),
+            "SH0ES_2nd": FastHostMaskEvaluator(shoes, mid_i, "2nd"),
+            "SH0ES_3rd": FastHostMaskEvaluator(shoes, mid_i, "3rd"),
+            "SH0ES_fix4": FastHostMaskEvaluator(shoes, mid_i, "fixed_4.0"),
+            "L24": FastHostMaskEvaluator(joint_freezp["L24"], mid_i, "mean"),
+            "F19": FastHostMaskEvaluator(joint_freezp["F19"], mid_i, "mean"),
+            "F25": FastHostMaskEvaluator(joint_freezp["F25"], mid_i, "mean"),
+            "A22": FastHostMaskEvaluator(joint_freezp["A22"], mid_i, "mean"),
+            "L24_fix": FastHostMaskEvaluator(joint_models["L24"], mid_i, "mean"),
+            "F19_fix": FastHostMaskEvaluator(joint_models["F19"], mid_i, "mean"),
+            "F25_fix": FastHostMaskEvaluator(joint_models["F25"], mid_i, "mean"),
+            "A22_fix": FastHostMaskEvaluator(joint_models["A22"], mid_i, "mean"),
+        }
+
+    dT_grid_gamma = [10.0, 15.0, 20.0, 22.4, 23.2, 24.0, 25.0, 28.0, 32.0, 35.0, 40.0, 44.0, 50.0]
+    dT_24_50 = [24.0, 25.0, 28.0, 32.0, 35.0, 40.0, 44.0, 50.0]
+    fe_grid = {
+        dT: {
+            "SH0ES": FastHostMaskEvaluator(shoes, dT, "mean"),
+            "L24": FastHostMaskEvaluator(joint_freezp["L24"], dT, "mean"),
+            "F19": FastHostMaskEvaluator(joint_freezp["F19"], dT, "mean"),
+            "F25": FastHostMaskEvaluator(joint_freezp["F25"], dT, "mean"),
+            "A22": FastHostMaskEvaluator(joint_freezp["A22"], dT, "mean"),
+        }
+        for dT in dT_grid_gamma
+    }
+
+    gamma_scan_values = [-1.50, 0.00, 1.00, 1.46, 1.50, 1.80, 2.00, 2.50, 2.52, 3.00, 3.54, 4.00, 4.61]
+    gamma_sn_table5b = []
+    for gsn in gamma_scan_values:
+        per_dT = []
+        for dT in dT_grid_gamma:
+            fe_s = fe_grid[dT]["SH0ES"]
+            dG_p = fe_s.solve_dG_for_H0(gsn, 67.4)
+            if dG_p is None or dG_p <= -0.99 or dG_p > 5.0:
+                per_dT.append({
+                    "d_T_Mpc": dT,
+                    "dG_for_H0_67p4": None,
+                    "dchi2_SH0ES": None,
+                    "net_L24": None, "net_F19": None, "net_F25": None, "net_A22": None,
+                    "min_net": None, "min_cat": None,
+                })
+                continue
+            dc_s, _ = fe_s.eval_fast(dG_p, gsn, True)
+            nets_g = {}
+            for tn in ["L24", "F19", "F25", "A22"]:
+                dc_t, _ = fe_grid[dT][tn].eval_fast(dG_p, gsn, True)
+                nets_g[tn] = float(dc_t) if math.isfinite(dc_t) else None
+            fin_nets = {k: v for k, v in nets_g.items() if v is not None}
+            mc = min(fin_nets, key=fin_nets.get) if fin_nets else None
+            per_dT.append({
+                "d_T_Mpc": dT,
+                "dG_for_H0_67p4": float(dG_p),
+                "dchi2_SH0ES": float(dc_s),
+                "net_L24": nets_g["L24"],
+                "net_F19": nets_g["F19"],
+                "net_F25": nets_g["F25"],
+                "net_A22": nets_g["A22"],
+                "min_net": float(fin_nets[mc]) if mc else None,
+                "min_cat": mc,
+            })
+
+        # Summary across ALL 22 distinct host-count intervals in (23.61, 51.14) Mpc
+        sh22, n422, dg22 = [], [], []
+        n_ge9, n_ge6, n_ge4 = 0, 0, 0
+        for lo_i, hi_i, mid_i, nout_i in intervals_22:
+            dG_i = fe_22[mid_i]["SH0ES"].solve_dG_for_H0(gsn, 67.4)
+            if dG_i is None or dG_i <= -0.99 or dG_i > 5.0:
+                n_ge9 += 1; n_ge6 += 1; n_ge4 += 1
+                continue
+            dc_s, _ = fe_22[mid_i]["SH0ES"].eval_fast(dG_i, gsn, True)
+            sh22.append((dc_s, lo_i, hi_i, nout_i))
+            dg22.append(dG_i)
+            if dc_s >= 9.0:
+                n_ge9 += 1
+            if dc_s >= 6.0:
+                n_ge6 += 1
+            if dc_s >= 4.0:
+                n_ge4 += 1
+            if dG_i < 0.435:
+                nets_i = {tn: fe_22[mid_i][tn].eval_fast(dG_i, gsn, True)[0] for tn in ["L24", "F19", "F25", "A22"]}
+                mc_i = min(nets_i, key=nets_i.get)
+                n422.append((nets_i[mc_i], mc_i, lo_i, hi_i, nout_i))
+        mn_sh = min(sh22, key=lambda x: x[0])
+        mx_sh = max(sh22, key=lambda x: x[0])
+        mn_n4 = min(n422, key=lambda x: x[0]) if n422 else (None, None, None, None, None)
+        mx_n4 = max(n422, key=lambda x: x[0]) if n422 else (None, None, None, None, None)
+        gamma_sn_table5b.append({
+            "gamma_SN": float(gsn),
+            "n_Mch": float(-2.0 * gsn / 3.0),
+            "per_dT": per_dT,
+            "summary_22_intervals_23p6_51p1": {
+                "min_dchi2_SH0ES": float(mn_sh[0]),
+                "min_SH0ES_interval_Mpc": [mn_sh[1], mn_sh[2]],
+                "min_SH0ES_n_out": mn_sh[3],
+                "max_dchi2_SH0ES": float(mx_sh[0]),
+                "min_net_4cat": float(mn_n4[0]) if mn_n4[0] is not None else None,
+                "min_net_4cat_catalog": mn_n4[1],
+                "min_net_4cat_interval_Mpc": [mn_n4[2], mn_n4[3]] if mn_n4[2] is not None else None,
+                "max_net_4cat": float(mx_n4[0]) if mx_n4[0] is not None else None,
+                "n_intervals_SH0ES_ge9": int(n_ge9),
+                "n_intervals_SH0ES_ge6": int(n_ge6),
+                "n_intervals_SH0ES_ge4": int(n_ge4),
+                "dG_min_22": float(min(dg22)),
+                "dG_max_22": float(max(dg22)),
+            },
+        })
+
+    # Exact root-solved gamma_SN exclusion boundaries across ALL 22 intervals in (23.61, 51.14) Mpc
+    def _min_22_sh(gsn: float, key: str = "SH0ES", use_is: bool = True) -> float:
+        best = 1e12
+        for lo_i, hi_i, mid_i, _ in intervals_22:
+            fe_k = fe_22[mid_i][key]
+            dG_i = fe_k.solve_dG_for_H0(gsn, 67.4)
+            if dG_i is None or dG_i <= -0.99 or dG_i > 10.0:
+                continue
+            v, _ = fe_k.eval_fast(dG_i, gsn, use_is)
+            if v < best:
+                best = v
+        return best
+
+    def _min_22_trgb(gsn: float, fixed_zp: bool = False) -> float:
+        best = 1e12
+        suffix = "_fix" if fixed_zp else ""
+        for lo_i, hi_i, mid_i, _ in intervals_22:
+            dG_i = fe_22[mid_i]["SH0ES"].solve_dG_for_H0(gsn, 67.4)
+            if dG_i is None or dG_i <= -0.99 or dG_i > 0.435:
+                continue
+            v = min(fe_22[mid_i][tn + suffix].eval_fast(dG_i, gsn, True)[0] for tn in ["L24", "F19", "F25", "A22"])
+            if v < best:
+                best = v
+        return best
+
+    def _max_22_sh(gsn: float) -> float:
+        return max(
+            fe_22[mid_i]["SH0ES"].eval_fast(fe_22[mid_i]["SH0ES"].solve_dG_for_H0(gsn, 67.4), gsn, True)[0]
+            for _, _, mid_i, _ in intervals_22
+        )
+
+    def _max_22_trgb(gsn: float) -> float:
+        return max(
+            min(fe_22[mid_i][tn].eval_fast(fe_22[mid_i]["SH0ES"].solve_dG_for_H0(gsn, 67.4), gsn, True)[0]
+                for tn in ["L24", "F19", "F25", "A22"])
+            for _, _, mid_i, _ in intervals_22
+        )
+
+    def _min_22_trgb_ownH0(gsn: float) -> float:
+        best = 1e12
+        for lo_i, hi_i, mid_i, _ in intervals_22:
+            for tn in ["L24", "F19", "F25", "A22"]:
+                fe_t = fe_22[mid_i][tn]
+                f_lo = fe_t.eval_fast(-0.35, gsn, False)[1] - 67.4
+                f_hi = fe_t.eval_fast(+0.35, gsn, False)[1] - 67.4
+                if not (math.isfinite(f_lo) and math.isfinite(f_hi)) or f_lo * f_hi > 0.0:
+                    continue
+                dG_own = float(brentq(lambda x: fe_t.eval_fast(x, gsn, False)[1] - 67.4, -0.35, 0.35, xtol=1e-6))
+                v, _ = fe_t.eval_fast(dG_own, gsn, True)
+                if v < best:
+                    best = v
+        return best
+
+    all22_bounds = {}
+    for thresh in [9.0, 6.0, 4.0, 0.0]:
+        key_t = f"dchi2_ge_{int(thresh)}"
+        lo_sh = float(brentq(lambda g: _min_22_sh(g, "SH0ES", True) - thresh, -50.0, -0.5, xtol=1e-7))
+        hi_sh = float(brentq(lambda g: _min_22_sh(g, "SH0ES", True) - thresh, 0.5, 4.5, xtol=1e-7))
+        lo_f4 = float(brentq(lambda g: _min_22_trgb(g, False) - thresh, -50.0, -0.5, xtol=1e-7))
+        hi_f4 = float(brentq(lambda g: _min_22_trgb(g, False) - thresh, 0.5, 4.5, xtol=1e-7))
+        lo_x4 = float(brentq(lambda g: _min_22_trgb(g, True) - thresh, -50.0, -0.5, xtol=1e-7))
+        hi_x4 = float(brentq(lambda g: _min_22_trgb(g, True) - thresh, 0.5, 4.5, xtol=1e-7))
+        all22_bounds[key_t] = {
+            "SH0ES_Ising": [lo_sh, hi_sh],
+            "SH0ES_Ising_n_Mch": [-2.0 * hi_sh / 3.0, -2.0 * lo_sh / 3.0],
+            "min4_TRGB_freeZP": [lo_f4, hi_f4],
+            "min4_TRGB_fixedZP": [lo_x4, hi_x4],
+            "min4_TRGB_freeZP_ownH0_upper": float(brentq(lambda g: _min_22_trgb_ownH0(g) - thresh, 0.5, 4.5, xtol=1e-5)),
+            "SH0ES_mean_upper": float(brentq(lambda g: _min_22_sh(g, "SH0ES", False) - thresh, 0.5, 4.5, xtol=1e-7)),
+            "SH0ES_2nd_upper": float(brentq(lambda g: _min_22_sh(g, "SH0ES_2nd", False) - thresh, 0.5, 4.5, xtol=1e-7)),
+            "SH0ES_3rd_upper": float(brentq(lambda g: _min_22_sh(g, "SH0ES_3rd", False) - thresh, 0.5, 4.5, xtol=1e-7)),
+            "SH0ES_fixed4p0_upper": float(brentq(lambda g: _min_22_sh(g, "SH0ES_fix4", False) - thresh, 0.5, 4.5, xtol=1e-7)),
+        }
+
+    # Convergence check for brentq xtol=1e-4 vs 1e-7 on the dchi2 >= 9.0 SH0ES upper root
+    hi_sh_9_1e4 = float(brentq(lambda g: _min_22_sh(g, "SH0ES", True) - 9.0, 0.5, 4.5, xtol=1e-4))
+    brentq_err = abs(hi_sh_9_1e4 - all22_bounds["dchi2_ge_9"]["SH0ES_Ising"][1])
+
+    no_interval_reaches = {}
+    for thresh in [9.0, 6.0, 4.0]:
+        lo_sh = float(brentq(lambda g: _max_22_sh(g) - thresh, 1.5, 4.5, xtol=1e-7))
+        hi_sh = float(brentq(lambda g: _max_22_sh(g) - thresh, 4.5, 20.0, xtol=1e-7))
+        lo_m4 = float(brentq(lambda g: _max_22_trgb(g) - thresh, 1.5, 4.5, xtol=1e-7))
+        hi_m4 = float(brentq(lambda g: _max_22_trgb(g) - thresh, 4.5, 20.0, xtol=1e-7))
+        no_interval_reaches[f"all_22_lt_{int(thresh)}"] = {
+            "SH0ES_Ising_gamma_gt": lo_sh,
+            "SH0ES_Ising_gamma_window": [lo_sh, hi_sh],
+            "min4_TRGB_freeZP_gamma_gt": lo_m4,
+            "min4_TRGB_freeZP_gamma_window": [lo_m4, hi_m4],
+        }
+
+    # Exact gamma_SN crossings for inner thresholds 22.4 and 23.2 Mpc (SH0ES alone)
+    inner_22p4_23p2_crossings = {}
+    for dT_in in [22.4, 23.2]:
+        fe_in = fe_grid[dT_in]["SH0ES"]
+        inner_22p4_23p2_crossings[f"dT_{dT_in:.1f}"] = {
+            f"dchi2_eq_{int(th)}": float(brentq(
+                lambda g: fe_in.eval_fast(fe_in.solve_dG_for_H0(g, 67.4), g, True)[0] - th,
+                -1.0, 1.5, xtol=1e-6
+            )) for th in [9.0, 4.0, 0.0]
+        }
+
+    per_dT_gamma_bounds = []
+    analytic_cancellation = []
+    for dT in dT_24_50:
+        fe_s = fe_grid[dT]["SH0ES"]
+        w_out_eff = 1.0 - fe_s.wS / 2.5
+        g_ceph_eff = fe_s.wC / (2.5 * w_out_eff)
+        g_quad_cancel = -fe_s.CS / fe_s.SS
+        analytic_cancellation.append({
+            "d_T_Mpc": dT,
+            "w_out_eff": float(w_out_eff),
+            "gamma_Ceph_eff": float(g_ceph_eff),
+            "gamma_quad_cancel": float(g_quad_cancel),
+        })
+        row_b = {"d_T_Mpc": dT}
+        for thresh in [9.0, 6.0, 4.0]:
+            gs_hi = float(brentq(lambda g: fe_s.eval_fast(fe_s.solve_dG_for_H0(g, 67.4), g, True)[0] - thresh, 0.5, 4.5, xtol=1e-6))
+            gn_hi = float(brentq(
+                lambda g: min(fe_grid[dT][tn].eval_fast(fe_s.solve_dG_for_H0(g, 67.4), g, True)[0] for tn in ["L24", "F19", "F25", "A22"]) - thresh,
+                0.5, 4.5, xtol=1e-6
+            ))
+            row_b[f"ge_{int(thresh)}_SH0ES"] = gs_hi
+            row_b[f"ge_{int(thresh)}_min4"] = gn_hi
+        per_dT_gamma_bounds.append(row_b)
+
+    # Asymptotic pure-SN-step limit |gamma_SN| -> infinity across 22 intervals,
+    # plus fine connectedness check on [-10, +10] and extreme-pole diagnostics (gamma=0 at 50 Mpc, gamma=-1.5 near 33.1 Mpc)
+    asymp_neg = min(fe_22[mid_i]["SH0ES"].eval_fast(fe_22[mid_i]["SH0ES"].solve_dG_for_H0(-1000.0, 67.4), -1000.0, True)[0]
+                    for _, _, mid_i, _ in intervals_22)
+    asymp_pos = min(fe_22[mid_i]["SH0ES"].eval_fast(fe_22[mid_i]["SH0ES"].solve_dG_for_H0(+1000.0, 67.4), +1000.0, True)[0]
+                    for _, _, mid_i, _ in intervals_22)
+    gs_conn = np.round(np.arange(-10.0, 10.05, 0.05), 3)
+    mins_conn = np.array([_min_22_sh(float(g), "SH0ES", True) for g in gs_conn])
+    conn_runs = {}
+    for thresh in [9.0, 6.0, 4.0, 0.0]:
+        msk = mins_conn >= thresh
+        ch = np.diff(msk.astype(int))
+        st = list(np.where(ch == 1)[0] + 1)
+        en = list(np.where(ch == -1)[0])
+        if msk[0]: st = [0] + st
+        if msk[-1]: en = en + [len(msk) - 1]
+        conn_runs[f"dchi2_ge_{int(thresh)}"] = [[float(gs_conn[a]), float(gs_conn[b])] for a, b in zip(st, en)]
+        assert len(st) == 1, f"Non-connected region at thresh {thresh}: {conn_runs}"
+    dG_g0_50 = fe_grid[50.0]["SH0ES"].solve_dG_for_H0(0.0, 67.4)
+    dc_g0_50 = fe_grid[50.0]["SH0ES"].eval_fast(dG_g0_50, 0.0, True)[0]
+    pole_mid = [mid_i for lo_i, hi_i, mid_i, _ in intervals_22 if 32.8 < mid_i < 33.4][0]
+    dG_gm15_pole = fe_22[pole_mid]["SH0ES"].solve_dG_for_H0(-1.5, 67.4)
+    dc_gm15_pole = fe_22[pole_mid]["SH0ES"].eval_fast(dG_gm15_pole, -1.5, True)[0]
+
+    gamma_sn_exclusion_boundaries = {
+        "all_22_intervals_23p6_51p1": all22_bounds,
+        "no_interval_reaches": no_interval_reaches,
+        "inner_22p4_23p2_crossings": inner_22p4_23p2_crossings,
+        "per_dT_upper_bounds_24_50": per_dT_gamma_bounds,
+        "analytic_cancellation_24_50": analytic_cancellation,
+        "asymptotic_pure_SN_step_min_SH0ES": {"gamma_neg1000": float(asymp_neg), "gamma_pos1000": float(asymp_pos)},
+        "connectedness_check_neg10_pos10_step0p05": conn_runs,
+        "extreme_pole_diagnostics": {
+            "gamma0_dT50": {"dG": float(dG_g0_50), "dchi2_SH0ES": float(dc_g0_50)},
+            "gamma_neg1p5_32p8_33p4": {"dG": float(dG_gm15_pole), "dchi2_SH0ES": float(dc_gm15_pole)},
+        },
+    }
+
+    # Planck-prior-profiled (67.4 +/- 0.5) scan across gamma_SN for d_T in [24, 50] Mpc
+    gamma_sn_planck_profiled = []
+    for gsn in [1.46, 1.80, 2.00, 2.50, 2.52, 3.00, 3.54, 4.61]:
+        per_dT_p = []
+        for dT in dT_24_50:
+            res_p = {}
+            for nm, mod in [("SH0ES", shoes), ("L24", joint_freezp["L24"]), ("F19", joint_freezp["F19"]),
+                            ("F25", joint_freezp["F25"]), ("A22", joint_freezp["A22"])]:
+                fe_m = fe_grid[dT][nm]
+                var_tot = mod.Sig[mod.iH, mod.iH] + sig_P**2
+                def _obj_gp(dg):
+                    dc, h0 = fe_m.eval_fast(dg, gsn, True)
+                    if not math.isfinite(dc) or h0 <= 0.0:
+                        return 1e9
+                    return dc + (5.0 * math.log10(h0) - y_P)**2 / var_tot
+                opt = minimize_scalar(_obj_gp, bounds=(-0.15, 0.30), method="bounded")
+                res_p[nm] = float(opt.fun)
+            min4_p = min(res_p[tn] for tn in ["L24", "F19", "F25", "A22"])
+            per_dT_p.append({
+                "d_T_Mpc": dT,
+                "SH0ES": res_p["SH0ES"],
+                "L24": res_p["L24"], "F19": res_p["F19"], "F25": res_p["F25"], "A22": res_p["A22"],
+                "min4": float(min4_p),
+            })
+        gamma_sn_planck_profiled.append({
+            "gamma_SN": float(gsn),
+            "per_dT": per_dT_p,
+            "SH0ES_min_24_50": float(min(r["SH0ES"] for r in per_dT_p)),
+            "SH0ES_max_24_50": float(max(r["SH0ES"] for r in per_dT_p)),
+            "min4_min_24_50": float(min(r["min4"] for r in per_dT_p)),
+            "min4_max_24_50": float(max(r["min4"] for r in per_dT_p)),
+        })
+
+    # Exact Planck-prior-profiled (67.4 +/- 0.5) gamma_SN exclusion bounds across all 22 intervals
+    _var_tot_map = {"SH0ES": shoes.Sig[shoes.iH, shoes.iH] + sig_P**2}
+    for _tn in ["L24", "F19", "F25", "A22"]:
+        _var_tot_map[_tn] = joint_freezp[_tn].Sig[joint_freezp[_tn].iH, joint_freezp[_tn].iH] + sig_P**2
+
+    def _planck_prof_int(mid_i: float, nm: str, gsn: float) -> float:
+        fe_m = fe_22[mid_i][nm]
+        vt = _var_tot_map[nm]
+        def _obj(dg):
+            dc, h0 = fe_m.eval_fast(dg, gsn, True)
+            if not math.isfinite(dc) or h0 <= 0.0:
+                return 1e9
+            return dc + (5.0 * math.log10(h0) - y_P)**2 / vt
+        return float(minimize_scalar(_obj, bounds=(-0.15, 0.35), method="bounded").fun)
+
+    def _min22_pl_sh(gsn: float) -> float:
+        return min(_planck_prof_int(mid_i, "SH0ES", gsn) for _, _, mid_i, _ in intervals_22)
+
+    def _min22_pl_m4(gsn: float) -> float:
+        return min(min(_planck_prof_int(mid_i, tn, gsn) for tn in ["L24", "F19", "F25", "A22"])
+                   for _, _, mid_i, _ in intervals_22)
+
+    def _max22_pl_sh(gsn: float) -> float:
+        return max(_planck_prof_int(mid_i, "SH0ES", gsn) for _, _, mid_i, _ in intervals_22)
+
+    def _max22_pl_m4(gsn: float) -> float:
+        return max(min(_planck_prof_int(mid_i, tn, gsn) for tn in ["L24", "F19", "F25", "A22"])
+                   for _, _, mid_i, _ in intervals_22)
+
+    planck_prof_all22 = {}
+    for thresh in [9.0, 6.0, 4.0, 0.0]:
+        planck_prof_all22[f"dchi2_ge_{int(thresh)}"] = {
+            "SH0ES_Ising": [
+                float(brentq(lambda g: _min22_pl_sh(g) - thresh, -6.0, 0.0, xtol=1e-4)),
+                float(brentq(lambda g: _min22_pl_sh(g) - thresh, -0.5, 4.0, xtol=1e-4)),
+            ],
+            "min4_TRGB_freeZP": [
+                float(brentq(lambda g: _min22_pl_m4(g) - thresh, -6.0, 0.0, xtol=1e-4)),
+                float(brentq(lambda g: _min22_pl_m4(g) - thresh, -0.5, 4.0, xtol=1e-4)),
+            ],
+        }
+    planck_prof_no_int = {}
+    for thresh in [9.0, 6.0, 4.0]:
+        planck_prof_no_int[f"all_22_lt_{int(thresh)}"] = {
+            "SH0ES_Ising_gamma_window": [
+                float(brentq(lambda g: _max22_pl_sh(g) - thresh, 1.5, 4.5, xtol=1e-4)),
+                float(brentq(lambda g: _max22_pl_sh(g) - thresh, 4.5, 18.0, xtol=1e-4)),
+            ],
+            "min4_TRGB_freeZP_gamma_window": [
+                float(brentq(lambda g: _max22_pl_m4(g) - thresh, 1.5, 4.5, xtol=1e-4)),
+                float(brentq(lambda g: _max22_pl_m4(g) - thresh, 4.5, 18.0, xtol=1e-4)),
+            ],
+        }
+    gamma_sn_planck_profiled_boundaries = {
+        "all_22_intervals_23p6_51p1": planck_prof_all22,
+        "no_interval_reaches": planck_prof_no_int,
+    }
+
+    # High-gamma_SN robustness checks (Ising MC, smooth finite width, bistable max-FP, jackknife)
+    # and Class I.c DEF white-dwarf self-screening confrontation across gamma_SN
+    ising_mc_high_gamma = []
+    for dT_mc in [24.0, 35.0, 40.0, 44.0]:
+        fe_mc = fe_grid[dT_mc]["SH0ES"]
+        for gsn_mc in [2.50, 3.00]:
+            dG_mc = fe_mc.solve_dG_for_H0(gsn_mc, 67.4)
+            mc_r = shoes.mc_ising_check(dG_mc, dT_mc, gsn_mc, n_mc=20000, seed=42)
+            ising_mc_high_gamma.append({
+                "d_T_Mpc": dT_mc,
+                "gamma_SN": gsn_mc,
+                "dG_for_H0_67p4": float(dG_mc),
+                **mc_r,
+            })
+
+    def _eval_smooth_at_67p4(dT_sm: float, w_sm: float, gsn_sm: float) -> float:
+        h0_0_sm = eval_smooth_step(shoes, 0.0, dT_sm, w_sm, gsn_sm)["H0"]
+        dG_r = 10.0**0.01 - 1.0
+        h0_1_sm = eval_smooth_step(shoes, dG_r, dT_sm, w_sm, gsn_sm)["H0"]
+        sl_sm = (5.0 * math.log10(h0_1_sm) - 5.0 * math.log10(h0_0_sm)) / 0.01
+        dG_p = 10.0**((5.0 * math.log10(67.4) - 5.0 * math.log10(h0_0_sm)) / sl_sm) - 1.0
+        return float(eval_smooth_step(shoes, dG_p, dT_sm, w_sm, gsn_sm)["dchi2"])
+
+    smooth_width_vs_gamma = []
+    for w_sm in [1.5, 4.6]:
+        grid_sm = []
+        for gsn_sm in [1.46, 1.80, 2.00, 2.50, 3.00]:
+            by_dT_sm = {str(dT_sm): _eval_smooth_at_67p4(dT_sm, w_sm, gsn_sm)
+                        for dT_sm in [24.0, 25.0, 28.0, 35.0, 40.0, 44.0, 50.0]}
+            grid_sm.append({
+                "gamma_SN": gsn_sm,
+                "dchi2_SH0ES_by_dT": by_dT_sm,
+                "min_25_50": float(min(by_dT_sm[str(x)] for x in [25.0, 28.0, 35.0, 40.0, 44.0, 50.0])),
+            })
+        u4 = float(brentq(lambda g: min(_eval_smooth_at_67p4(x, w_sm, g) for x in [25.0, 28.0, 35.0, 40.0, 44.0, 50.0]) - 4.0,
+                          0.0, 3.0, xtol=1e-4))
+        u6 = float(brentq(lambda g: min(_eval_smooth_at_67p4(x, w_sm, g) for x in [25.0, 28.0, 35.0, 40.0, 44.0, 50.0]) - 6.0,
+                          0.0, 3.0, xtol=1e-4))
+        smooth_width_vs_gamma.append({
+            "w_Mpc": w_sm,
+            "upper_gamma_min_25_50_ge_4": u4,
+            "upper_gamma_min_25_50_ge_6": u6,
+            "scan": grid_sm,
+        })
+
+    bistable_vs_gamma = []
+    for gsn_b in [1.46, 1.80, 2.00, 2.50, 2.52, 3.00]:
+        by_dT_b = []
+        for dT_b in [24.0, 25.0, 26.0, 28.0, 35.0, 40.0, 44.0, 50.0]:
+            mask_b = np.ones(37, dtype=bool)
+            dG_b = 0.05
+            for _ in range(15):
+                D_r, _ = shoes.build_shift(10.0**0.01 - 1.0, dT_b, gsn_b, "mean", out_host_override=mask_b)
+                q1_b, _ = shoes._gls(shoes.y - D_r)
+                sl_b = (q1_b[shoes.iH] - shoes.q0[shoes.iH]) / 0.01
+                dG_b = 10.0**((5.0 * math.log10(67.4) - shoes.q0[shoes.iH]) / sl_b) - 1.0
+                D_s, _ = shoes.build_shift(dG_b, dT_b, gsn_b, "mean", out_host_override=mask_b)
+                q_s, _ = shoes._gls(shoes.y - D_s)
+                d_tr = np.array([10.0**((q_s[i] - 25.0) / 5.0) for i in range(37)])
+                new_m = d_tr > dT_b
+                if np.array_equal(new_m, mask_b):
+                    break
+                mask_b = new_m
+            ev_b = shoes.evaluate(dG_b, dT_b, gsn_b, "mean", True, out_host_override=mask_b)
+            by_dT_b.append({
+                "d_T_Mpc": dT_b,
+                "n_out_base": int(np.sum(shoes.host_d_Mpc > dT_b)),
+                "n_out_maxFP": int(np.sum(mask_b)),
+                "dG_for_H0_67p4": float(dG_b),
+                "dchi2_SH0ES_maxFP": float(ev_b["dchi2"]),
+            })
+        bistable_vs_gamma.append({"gamma_SN": gsn_b, "by_dT": by_dT_b})
+
+    # Fast 37-host jackknife vs gamma_SN (reusing augmented GLS matrices across thresholds & gamma_SN)
+    _jk_pre = []
+    for k_drop in range(37):
+        _col = np.zeros((len(_y_base), 1))
+        _col[3130:3207, 0] = (shoes.cal_sn_host_idx == k_drop).astype(float)
+        _La = np.hstack([_L_base, _col])
+        _Cinv_La = np.hstack([_Cinv_Lb, shoes.Cinv_base @ _col])
+        _Siga = np.linalg.inv(_La.T @ _Cinv_La)
+        _Wa = _Siga @ _Cinv_La.T
+        _qa0 = _Wa @ _y_base
+        _r0 = _y_base - _La @ _qa0
+        _c0 = float(_r0 @ (shoes.Cinv_base @ _r0))
+        _jk_pre.append((_La, _Wa, _qa0, _c0))
+
+    jackknife_vs_gamma = []
+    for gsn_j in [1.80, 2.00, 2.50]:
+        per_dT_j = []
+        for dT_j in [24.0, 28.0, 35.0, 40.0, 44.0, 50.0]:
+            D_ref_j, _ = shoes.build_shift(10.0**0.01 - 1.0, dT_j, gsn_j, "mean")
+            u_j = D_ref_j / 0.01
+            vals_j = []
+            for k_drop, (_La, _Wa, _qa0, _c0) in enumerate(_jk_pre):
+                du_q = _Wa @ u_j
+                lf_j = (5.0 * math.log10(67.4) - _qa0[shoes.iH]) / (-du_q[shoes.iH])
+                ra_j = (_y_base - lf_j * u_j) - _La @ (_qa0 - lf_j * du_q)
+                dc_j = float(ra_j @ (shoes.Cinv_base @ ra_j)) - _c0
+                vals_j.append((dc_j, shoes.host_names[k_drop]))
+            vals_j.sort()
+            per_dT_j.append({
+                "d_T_Mpc": dT_j,
+                "min_dchi2": float(vals_j[0][0]),
+                "min_dropped_host": vals_j[0][1],
+                "second_min_dchi2": float(vals_j[1][0]),
+                "second_dropped_host": vals_j[1][1],
+                "median_dchi2": float(vals_j[18][0]),
+            })
+        jackknife_vs_gamma.append({"gamma_SN": gsn_j, "per_dT": per_dT_j})
+
+    # Class I.c DEF white-dwarf self-screening vs high gamma_SN (exact nonlinear log10(1 + r_WD * dG))
+    _def_ratios_default = {
+        ("WD_3000km", 100): 0.4857977678500658,
+        ("WD_3000km", 300): 0.1908155650656329,
+        ("WD_3000km", 1000): 0.037600018803207735,
+        ("WD_5000km", 1000): 0.07979041880263882,
+    }
+    _mr_path = Path(__file__).resolve().parent / "model_results.json"
+    if _mr_path.exists():
+        _mr_data = json.loads(_mr_path.read_text())
+        for _rec in _mr_data.get("part2_hidden_def", {}).get("coupled_nonlinear_def_wd", []):
+            _key = (_rec["wd_model"], int(_rec["beta_2"]))
+            if _key in _def_ratios_default:
+                _def_ratios_default[_key] = float(_rec["suppression_dG_WD_over_dG_ext"])
+    _h0_base = float(10.0**(shoes.q0[shoes.iH] / 5.0))
+
+    def _def_eval_fe(fe_d: FastHostMaskEvaluator, r_wd: float, g_micro: float) -> tuple[float, float, float]:
+        def _h0_err(dg: float) -> float:
+            if abs(dg) < 1e-12:
+                return _h0_base - 67.4
+            ge = g_micro * math.log10(1.0 + r_wd * dg) / math.log10(1.0 + dg)
+            return fe_d.eval_fast(dg, ge, False)[1] - 67.4
+        hi_dg = 0.5
+        while _h0_err(hi_dg) > 0.0 and hi_dg < 100.0:
+            hi_dg *= 2.0
+        dg_sol = float(brentq(_h0_err, 0.0, hi_dg, xtol=1e-9))
+        ge_sol = g_micro * math.log10(1.0 + r_wd * dg_sol) / math.log10(1.0 + dg_sol)
+        dc_sol, _ = fe_d.eval_fast(dg_sol, ge_sol, True)
+        return float(dc_sol), dg_sol, float(ge_sol)
+
+    def_wd_vs_gamma = []
+    for (wd_lbl, b2_val), r_wd in sorted(_def_ratios_default.items()):
+        def _min22_def(gm: float) -> float:
+            return min(_def_eval_fe(fe_22[mid_i]["SH0ES"], r_wd, gm)[0] for _, _, mid_i, _ in intervals_22)
+        g_max_9 = float(brentq(lambda g: _min22_def(g) - 9.0, 1.0, 60.0, xtol=1e-4))
+        g_max_4 = float(brentq(lambda g: _min22_def(g) - 4.0, 1.0, 80.0, xtol=1e-4))
+        bench_d = []
+        for gm in [1.46, 2.52, 3.00, 3.54]:
+            all22_d = [_def_eval_fe(fe_22[mid_i]["SH0ES"], r_wd, gm) for _, _, mid_i, _ in intervals_22]
+            m22_dc, m22_dg, m22_ge = min(all22_d, key=lambda t: t[0])
+            dc_224, _, _ = _def_eval_fe(fe_grid[22.4]["SH0ES"], r_wd, gm)
+            dc_232, _, _ = _def_eval_fe(fe_grid[23.2]["SH0ES"], r_wd, gm)
+            bench_d.append({
+                "gamma_SN_micro": gm,
+                "min22_dchi2_SH0ES": m22_dc,
+                "min22_dG": m22_dg,
+                "min22_gamma_SN_eff": m22_ge,
+                "dT_22p4_dchi2_SH0ES": dc_224,
+                "dT_23p2_dchi2_SH0ES": dc_232,
+            })
+        def_wd_vs_gamma.append({
+            "wd_model": wd_lbl,
+            "beta_2": b2_val,
+            "suppression_r_WD": r_wd,
+            "max_gamma_SN_micro_all22_ge_9": g_max_9,
+            "max_gamma_SN_micro_all22_ge_4": g_max_4,
+            "benchmarks": bench_d,
+        })
+
+    gamma_sn_robustness_and_def_checks = {
+        "ising_mc_high_gamma": ising_mc_high_gamma,
+        "smooth_width_vs_gamma_sn": smooth_width_vs_gamma,
+        "bistable_maxFP_vs_gamma_sn": bistable_vs_gamma,
+        "jackknife_vs_gamma_sn": jackknife_vs_gamma,
+        "def_self_screened_wd_vs_gamma_sn": def_wd_vs_gamma,
+    }
+
+    # Profile over BOTH delta_G (at H0_true = 67.4) and gamma_SN (free, and with Ruchika prior 2.52 +/- 1.02)
+    gamma_sn_profiled_both = []
+    for dT in [22.4] + dT_24_50:
+        fe_s = fe_grid[dT]["SH0ES"]
+        def _sh_of_g(g):
+            dG_g = fe_s.solve_dG_for_H0(g, 67.4)
+            if dG_g is None or dG_g <= -0.9 or dG_g > 0.43:
+                return 1e9
+            return fe_s.eval_fast(dG_g, g, True)[0]
+        opt_u = minimize_scalar(_sh_of_g, bounds=(0.5, 8.0), method="bounded")
+        opt_r = minimize_scalar(lambda g: _sh_of_g(g) + ((g - 2.52) / 1.02)**2, bounds=(0.5, 8.0), method="bounded")
+        gu = float(opt_u.x)
+        dgu = fe_s.solve_dG_for_H0(gu, 67.4)
+        gr = float(opt_r.x)
+        dgr = fe_s.solve_dG_for_H0(gr, 67.4)
+        gamma_sn_profiled_both.append({
+            "d_T_Mpc": dT,
+            "free_best_gamma_SN": gu,
+            "free_dG": dgu,
+            "free_dchi2_SH0ES": float(opt_u.fun),
+            "free_nets": {tn: float(fe_grid[dT][tn].eval_fast(dgu, gu, True)[0]) for tn in ["L24", "F19", "F25", "A22"]},
+            "ruchika_prior_gamma_SN": gr,
+            "ruchika_prior_dG": dgr,
+            "ruchika_prior_dchi2_tot": float(opt_r.fun),
+        })
+
+    # EGSM fixed delta_G = +0.04 across gamma_SN, and non-ladder observables at higher gamma_SN
+    egsm_gamma_sn = []
+    for gsn in [1.46, 2.071, 2.50, 2.52, 3.00, 3.54, 4.61]:
+        dc_s, h0_s = fe_grid[22.4]["SH0ES"].eval_fast(0.04, gsn, True)
+        nets_e = {tn: float(fe_grid[22.4][tn].eval_fast(0.04, gsn, True)[0]) for tn in ["L24", "F19", "F25", "A22"]}
+        egsm_gamma_sn.append({
+            "gamma_SN": float(gsn),
+            "H0_true": float(h0_s),
+            "dchi2_SH0ES": float(dc_s),
+            **{f"net_{tn}": nets_e[tn] for tn in ["L24", "F19", "F25", "A22"]},
+        })
+
+    non_ladder_at_higher_gamma = []
+    for dT in [24.0, 35.0, 40.0, 44.0, 50.0]:
+        fe_s = fe_grid[dT]["SH0ES"]
+        for gsn in [1.46, 2.52, 3.00, 4.61]:
+            dG_p = fe_s.solve_dG_for_H0(gsn, 67.4)
+            dF4 = 238.0 * ((1.0 + dG_p)**(-6.0) - 1.0)
+            dF56 = 238.0 * ((1.0 + dG_p)**(-7.6) - 1.0)
+            dP_pct = ((1.0 + dG_p)**2 - 1.0) * 100.0
+            z_gcos = ((1.0 + dG_p) - 1.011) / 0.018
+            mira_fac = 10.0**(-0.5 * gsn * math.log10(1.0 + dG_p))
+            H0_mira = 73.06 * mira_fac
+            z_mira = (H0_mira - 67.4) / math.hypot(2.67 * mira_fac, 0.5)
+            g_sbf_need = -2.0 * math.log10(67.4 / 73.8) / math.log10(1.0 + dG_p)
+            non_ladder_at_higher_gamma.append({
+                "d_T_Mpc": dT,
+                "gamma_SN": float(gsn),
+                "dG_for_H0_67p4": float(dG_p),
+                "solar_dF_gamma4_Wm2": float(dF4),
+                "solar_dF_gamma5p6_Wm2": float(dF56),
+                "kepler_dP_pct": float(dP_pct),
+                "G_cosmo_sigma": float(z_gcos),
+                "H0_Mira_true": float(H0_mira),
+                "Mira_sigma_vs_Planck": float(z_mira),
+                "gamma_SBF_needed_for_Planck": float(g_sbf_need),
+            })
+
+    # Direct cho_solve cross-check of FastHostMaskEvaluator across negative, intermediate, and high gamma_SN
+    # (completely independent of Cinv_base) plus SH0ES nuisance-parameter shift audit across gamma_SN
+    _Cinv_L_cho = cho_solve((cf_base, True), L)
+    _F_cho = L.T @ _Cinv_L_cho
+    _q0_cho = np.linalg.solve(_F_cho, L.T @ cho_solve((cf_base, True), y))
+    _r0_cho = y - L @ _q0_cho
+    _chi2_0_cho = float(_r0_cho @ cho_solve((cf_base, True), _r0_cho))
+    _max_cho_err_chi2 = 0.0
+    _max_cho_err_h0 = 0.0
+    for _dT_c in [22.4, 24.0, 40.0, 50.0]:
+        _fe_c = fe_grid[_dT_c]["SH0ES"]
+        for _g_c in [-1.50, 1.46, 2.50, 3.00, 4.61]:
+            _dG_c = _fe_c.solve_dG_for_H0(_g_c, 67.4)
+            _dc_fe, _h0_fe = _fe_c.eval_fast(_dG_c, _g_c, False)
+            _Dv_c, _ = shoes.build_shift(_dG_c, _dT_c, _g_c, "mean")
+            _yt_c = y - _Dv_c
+            _q_c = np.linalg.solve(_F_cho, L.T @ cho_solve((cf_base, True), _yt_c))
+            _r_c = _yt_c - L @ _q_c
+            _dc_c = float(_r_c @ cho_solve((cf_base, True), _r_c)) - _chi2_0_cho
+            _h0_c = float(10.0**(_q_c[shoes.iH] / 5.0))
+            _max_cho_err_chi2 = max(_max_cho_err_chi2, abs(_dc_fe - _dc_c))
+            _max_cho_err_h0 = max(_max_cho_err_h0, abs(_h0_fe - _h0_c))
+    assert _max_cho_err_chi2 < 1e-8 and _max_cho_err_h0 < 1e-8, (
+        f"Direct cho_solve mismatch: dchi2={_max_cho_err_chi2:.2e}, H0={_max_cho_err_h0:.2e}"
+    )
+
+    _nuis_names = ["MHW1", "bW", "ZW", "Delta_zp", "MB"]
+    _nuis_sig0 = {nm: math.sqrt(shoes.Sig[q_names.index(nm), q_names.index(nm)]) for nm in _nuis_names}
+    nuisance_shifts_vs_gamma = []
+    for _dT_n in [24.0, 35.0, 40.0, 50.0]:
+        _fe_n = fe_grid[_dT_n]["SH0ES"]
+        for _g_n in [1.46, 2.50, 3.00, 4.61]:
+            _dG_n = _fe_n.solve_dG_for_H0(_g_n, 67.4)
+            _Dv_n, _ = shoes.build_shift(_dG_n, _dT_n, _g_n, "mean")
+            _q_n, _ = shoes._gls(y - _Dv_n)
+            _sh_n = {nm: float((_q_n[q_names.index(nm)] - shoes.q0[q_names.index(nm)]) / _nuis_sig0[nm])
+                     for nm in _nuis_names}
+            nuisance_shifts_vs_gamma.append({
+                "d_T_Mpc": _dT_n,
+                "gamma_SN": _g_n,
+                "dG_for_H0_67p4": float(_dG_n),
+                "shifts_sigma": _sh_n,
+            })
+    gamma_sn_robustness_and_def_checks["nuisance_shifts_vs_gamma_sn"] = {
+        "max_abs_ceph_nuis_sigma_gamma_ge_2p5": float(max(
+            abs(r["shifts_sigma"][nm])
+            for r in nuisance_shifts_vs_gamma if r["gamma_SN"] >= 2.5
+            for nm in ["MHW1", "bW", "ZW", "Delta_zp"]
+        )),
+        "rows": nuisance_shifts_vs_gamma,
+    }
+
+    # TRGB G-scaling sensitivity (zero TRGB shift vs Sakstein+19 eq. 7) & L24+sigma_sys at higher gamma_SN
+    trgb_sens_high_gamma = []
+    for _dT_t in [22.4, 24.0, 25.0, 28.0]:
+        _fe_t = fe_grid[_dT_t]["SH0ES"]
+        for _g_t in [1.46, 2.50, 3.00, 4.61]:
+            _dG_t = _fe_t.solve_dG_for_H0(_g_t, 67.4)
+            _row_t = {"d_T_Mpc": _dT_t, "gamma_SN": _g_t, "dG_for_H0_67p4": float(_dG_t)}
+            for _lbl_t, _m_t in [("L24", joint_freezp["L24"]), ("L24_sys", jf_l24_sys), ("F19", joint_freezp["F19"])]:
+                _ev_full = float(_m_t.evaluate(_dG_t, _dT_t, _g_t, "mean", True)["dchi2"])
+                _D_t, _Dv_t = _m_t.build_shift(_dG_t, _dT_t, _g_t, "mean")
+                _D_t[_m_t.ny_base:] = 0.0
+                _q_t, _cd_t = _m_t._gls(_m_t.y - _D_t)
+                _m_t._ensure_P_diag()
+                _rv_t = (_m_t.y - _D_t) - _m_t.L @ _q_t
+                _hv_t = _Dv_t * _m_t._Cinv_mv(_rv_t)
+                _dt_t = 0.5 * (_Dv_t**2) * _m_t.P_diag
+                _mk_t = np.abs(_Dv_t) > 0
+                _ic_t = float(-2.0 * np.sum(np.log(np.cosh(_hv_t[_mk_t])) - _dt_t[_mk_t]))
+                _row_t[f"{_lbl_t}_full"] = _ev_full
+                _row_t[f"{_lbl_t}_noTRGBshift"] = float(_cd_t + _ic_t - _m_t.chi2_0)
+            trgb_sens_high_gamma.append(_row_t)
+    gamma_sn_robustness_and_def_checks["trgb_gscaling_and_l24sys_high_gamma"] = trgb_sens_high_gamma
+
+    # Individual per-catalog all-22-interval upper gamma_SN bounds & alternative H0_true targets
+    per_cat_all22 = {}
+    for _nm_c in ["SH0ES", "L24", "F19", "F25", "A22"]:
+        def _min22_c(g, nm=_nm_c):
+            best = 1e12
+            for _, _, mid_i, _ in intervals_22:
+                dG_i = fe_22[mid_i]["SH0ES"].solve_dG_for_H0(g, 67.4)
+                if dG_i is None or dG_i <= -0.99 or dG_i > 0.435:
+                    continue
+                v = fe_22[mid_i][nm].eval_fast(dG_i, g, True)[0]
+                if v < best:
+                    best = v
+            return best
+        per_cat_all22[_nm_c] = {
+            f"dchi2_ge_{int(th)}": float(brentq(lambda g: _min22_c(g) - th, 0.5, 4.0, xtol=1e-6))
+            for th in [9.0, 6.0, 4.0, 0.0]
+        }
+    alt_h0_bounds = []
+    for _h0_t in [66.9, 67.4, 67.9, 68.5]:
+        def _min22_h(g, h0t=_h0_t):
+            best = 1e12
+            for _, _, mid_i, _ in intervals_22:
+                dG_i = fe_22[mid_i]["SH0ES"].solve_dG_for_H0(g, h0t)
+                if dG_i is None or dG_i <= -0.99 or dG_i > 10.0:
+                    continue
+                v = fe_22[mid_i]["SH0ES"].eval_fast(dG_i, g, True)[0]
+                if v < best:
+                    best = v
+            return best
+        alt_h0_bounds.append({
+            "H0_target": _h0_t,
+            "dchi2_ge_9": [
+                float(brentq(lambda g: _min22_h(g) - 9.0, -5.0, 0.0, xtol=1e-5)),
+                float(brentq(lambda g: _min22_h(g) - 9.0, 0.0, 4.0, xtol=1e-5)),
+            ],
+            "dchi2_ge_4": [
+                float(brentq(lambda g: _min22_h(g) - 4.0, -5.0, 0.0, xtol=1e-5)),
+                float(brentq(lambda g: _min22_h(g) - 4.0, 0.0, 4.0, xtol=1e-5)),
+            ],
+            "min22_at_gamma2p50": float(_min22_h(2.50)),
+        })
+    gamma_sn_exclusion_boundaries["per_catalog_all22_upper_bounds"] = per_cat_all22
+    gamma_sn_exclusion_boundaries["alt_H0_target_all22_bounds"] = alt_h0_bounds
+
+    fast_evaluator_crosscheck = {
+        "max_abs_err_dchi2_vs_evaluate": float(max_fe_err_chi2),
+        "max_abs_err_H0_vs_evaluate": float(max_fe_err_H0),
+        "max_abs_err_dchi2_vs_cho_solve": float(_max_cho_err_chi2),
+        "max_abs_err_H0_vs_cho_solve": float(_max_cho_err_h0),
+        "fisher_condition_number": float(np.linalg.cond(_F_cho)),
+        "brentq_xtol_1e-4_vs_1e-7_err": float(brentq_err),
+    }
+
     out = {
         "baseline_SH0ES": {
             "H0": float(10.0**(shoes.q0[shoes.iH] / 5.0)),
@@ -950,6 +1819,17 @@ def main() -> None:
         "planck_prior_profiled_scan": planck_profiled_scan,
         "n5584_boundary_diagnostic": n5584_diag,
         "ruchika_2306_check": ruchika_check,
+        "gamma_sn_table5b_scan": gamma_sn_table5b,
+        "gamma_sn_exclusion_boundaries": gamma_sn_exclusion_boundaries,
+        "gamma_sn_planck_profiled_scan": gamma_sn_planck_profiled,
+        "gamma_sn_planck_profiled_boundaries": gamma_sn_planck_profiled_boundaries,
+        "gamma_sn_profiled_both": gamma_sn_profiled_both,
+        "gamma_sn_robustness_and_def_checks": gamma_sn_robustness_and_def_checks,
+        "gamma_sn_egsm_and_astrophysics": {
+            "egsm_fixed_dG_0p04": egsm_gamma_sn,
+            "non_ladder_at_higher_gamma": non_ladder_at_higher_gamma,
+        },
+        "fast_evaluator_crosscheck": fast_evaluator_crosscheck,
         "ising_mc_checks": {
             "EGSM_SH0ES_20k": ising_mc_egsm,
             "EGSM_SH0ES_40k": ising_mc_egsm_40k,
@@ -1026,6 +1906,32 @@ def main() -> None:
     for r in mp21_scan:
         print(f"  dT={r['d_T_Mpc']:4.1f}: dG={r['best_dG_in_neg045_0']:+.4f} H0={r['H0_achieved']:5.2f} "
               f"SH0ES={r['dchi2_SH0ES']:+7.2f} (reaches={r['reaches_H0_67p4']})")
+
+    print("\n=== GAMMA_SN DEPENDENCE ACROSS ALL 22 INTERVALS IN (23.61, 51.14) Mpc (H0=67.4) ===")
+    print(f"  FastHostMaskEvaluator cross-check: max|err dchi2|={max_fe_err_chi2:.2e}, max|err H0|={max_fe_err_H0:.2e}")
+    for r in gamma_sn_table5b:
+        s22 = r["summary_22_intervals_23p6_51p1"]
+        vals_8 = [x["dchi2_SH0ES"] for x in r["per_dT"] if x["d_T_Mpc"] >= 24.0]
+        v_str = " ".join(f"{v:+6.2f}" if v is not None else "   N/A" for v in vals_8)
+        mn4 = f"{s22['min_net_4cat']:+6.2f}({s22['min_net_4cat_catalog']})" if s22["min_net_4cat"] is not None else "   N/A"
+        print(f"  g={r['gamma_SN']:+5.2f} (n={r['n_Mch']:+5.2f}): 24..50=[{v_str}] | min22_SH0ES={s22['min_dchi2_SH0ES']:+6.2f}, min22_4cat={mn4} (>=9:{s22['n_intervals_SH0ES_ge9']:2d}/22, >=4:{s22['n_intervals_SH0ES_ge4']:2d}/22)")
+    print("  Exact gamma_SN bounds for ALL 22 intervals:")
+    for k, v in all22_bounds.items():
+        print(f"    {k}: SH0ES=[{v['SH0ES_Ising'][0]:+.3f}, {v['SH0ES_Ising'][1]:+.3f}] | min4_freeZP=[{v['min4_TRGB_freeZP'][0]:+.3f}, {v['min4_TRGB_freeZP'][1]:+.3f}] | min4_fixZP=[{v['min4_TRGB_fixedZP'][0]:+.3f}, {v['min4_TRGB_fixedZP'][1]:+.3f}]")
+    print("  No interval in (23.61, 51.14) Mpc reaches threshold inside window:")
+    for k, v in no_interval_reaches.items():
+        ws = v["SH0ES_Ising_gamma_window"]
+        wm = v["min4_TRGB_freeZP_gamma_window"]
+        print(f"    {k}: SH0ES ({ws[0]:.3f}, {ws[1]:.3f}) | min4 ({wm[0]:.3f}, {wm[1]:.3f})")
+    print("  Planck-prior-profiled (67.4+/-0.5) gamma_SN bounds across ALL 22 intervals:")
+    for k, v in planck_prof_all22.items():
+        print(f"    {k}: SH0ES=[{v['SH0ES_Ising'][0]:+.3f}, {v['SH0ES_Ising'][1]:+.3f}] | min4=[{v['min4_TRGB_freeZP'][0]:+.3f}, {v['min4_TRGB_freeZP'][1]:+.3f}]")
+    print("  Class I.c DEF self-screened WD vs gamma_SN:")
+    for rec in def_wd_vs_gamma:
+        b252 = [b for b in rec["benchmarks"] if abs(b["gamma_SN_micro"] - 2.52) < 1e-6][0]
+        print(f"    {rec['wd_model']} b2={rec['beta_2']:4d} (r={rec['suppression_r_WD']:.4f}): "
+              f">=9 up to g<={rec['max_gamma_SN_micro_all22_ge_9']:.2f} | "
+              f"at g=2.52: min22={b252['min22_dchi2_SH0ES']:+.2f}, 22.4={b252['dT_22p4_dchi2_SH0ES']:+.2f}")
 
 
 if __name__ == "__main__":
