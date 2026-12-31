@@ -17,11 +17,47 @@
       "name": "Betrisey et al. (2024) BiSON/GOLF",
       "age_min_Gyr": 4.72,
       "age_max_Gyr": 5.06,
+      "age_mid_Gyr": 4.89,
       "cycle_variation_Myr_range": [168, 319],
       "cycle_variation_pct_range": [3.5, 6.5],
       "surface_bias_Gyr": 0.30,
       "source": "Betrisey et al. (2024), A&A 688, L17 (arXiv:2407.15655)",
-      "note": "26.5 yr of BiSON/GOLF observations across cycles 23-24; constant ~0.30 Gyr offset attributed mainly to surface-effect prescription; all snapshots < 5.12 Gyr."
+      "note": "26.5 yr of BiSON/GOLF observations across cycles 23-24; constant ~0.30 Gyr upward bias attributed mainly to surface-effect prescription in individual-frequency fitting; snapshots span ~4.72-5.06 Gyr (all < 5.12 Gyr)."
+    }
+  ],
+  "bison_quiet_sun_frequencies": {
+    "source": "Broomhall et al. (2009), MNRAS 396, L100-L104 (arXiv:0903.5219), Table 3 (quiet Sun, F10.7=64) and Table 2 (intermediate activity, F10.7=118)",
+    "data_file": "data/bison_broomhall2009_table3.csv",
+    "window_uHz": [2200.0, 3600.0],
+    "n_pairs": 11,
+    "n_range_l0": [15, 25],
+    "Delta_nu_median_uHz": 134.798,
+    "Delta_nu_linfit_uHz": 134.5915,
+    "mean_delta_nu_02_uHz": 9.4200,
+    "sigma_mean_delta_nu_02_uHz": 0.0099,
+    "r_02_median_Dnu": 0.069882,
+    "r_02_linfit_Dnu": 0.069990,
+    "r_02_RV_mean": 0.069872,
+    "sigma_r_02_lin_stat": 0.000074,
+    "sigma_r_02_med_stat": 0.000073,
+    "r_02_interm_activity_linfit_Dnu": 0.069680,
+    "r_02_interm_activity_median_Dnu": 0.069572,
+    "delta_r_02_activity_Table2_minus_Table3": -0.000310
+  },
+  "additional_helioseismic_ages_context": [
+    {
+      "name": "Houdek & Gough (2011)",
+      "age_Gyr": 4.60,
+      "sigma_Gyr": 0.04,
+      "source": "Houdek & Gough (2011), MNRAS 418, 1217-1230",
+      "method": "BiSON low-degree acoustic glitches + linear calibration"
+    },
+    {
+      "name": "Bonanno & Frohlich (2015)",
+      "age_Gyr": 4.587,
+      "sigma_Gyr": 0.007,
+      "source": "Bonanno & Frohlich (2015), A&A 580, A130",
+      "method": "Bayesian fit to BiSON small-separation ratios r_02 (EOS/nuclear-rate range ~4.57-4.61 Gyr)"
     }
   ],
   "solar_reference": {
