@@ -73,6 +73,29 @@ def load_3d_runs():
         # Early mean vw_eff over first 3 snapshots (pre-percolation)
         early_w = [float(r["vw_eff"]) for r in ts[:3] if float(r["vw_eff"]) > 0]
         s["vw_early_3d"] = float(np.mean(early_w)) if early_w else None
+        # Interval-midpoint wall speed: -(f_sym[i]-f_sym[i-1]) / ((t[i]-t[i-1]) * 0.5*(A_wall[i]+A_wall[i-1]))
+        # Avoids end-of-interval A_wall bias when A_wall shrinks rapidly near completion.
+        vw_mid_series = []
+        vw_raw_bulk = []
+        prev_t, prev_f, prev_A = 0.0, s.get("f_sym_0", 1.0), None
+        for r in ts:
+            t_cur = float(r["t"])
+            f_cur = float(r["f_sym"])
+            A_cur = float(r["A_wall"])
+            vw_raw = float(r["vw_eff"])
+            if f_cur >= 0.10 and vw_raw > 0:
+                vw_raw_bulk.append(vw_raw)
+            if prev_A is not None and (prev_f >= 0.02 or f_cur >= 0.02):
+                A_mid = 0.5 * (prev_A + A_cur)
+                if A_mid > 1e-6 and t_cur > prev_t:
+                    vw_m = -(f_cur - prev_f) / ((t_cur - prev_t) * A_mid)
+                    if vw_m > 0:
+                        vw_mid_series.append((0.5 * (prev_t + t_cur), 0.5 * (prev_f + f_cur), vw_m))
+            prev_t, prev_f, prev_A = t_cur, f_cur, A_cur
+        s["vw_mid_series"] = vw_mid_series
+        s["vw_mid_max"] = float(max(x[2] for x in vw_mid_series)) if vw_mid_series else None
+        s["vw_mid_min"] = float(min(x[2] for x in vw_mid_series)) if vw_mid_series else None
+        s["vw_raw_bulk_max"] = float(max(vw_raw_bulk)) if vw_raw_bulk else None
         runs[name] = s
     return runs
 
@@ -150,16 +173,29 @@ def main():
             vp_rat = (cur["v_perp2_max"] / base["v_perp2_max"]) if base["v_perp2_max"] > 0 else float("nan")
             within_2x = (0.5 <= s_rat <= 2.0)
             L_val = round(N * dx, 1)
-            # Exclude (vw=0.44, alpha=0.05) small-box L=96 pair from headline result:
-            # starts with 21% of box in bubbles (f_sym(0)=0.788) and early vw_eff=0.78/0.56 != 0.44
-            is_headline = not (vw == 0.44 and alpha == 0.05 and L_val <= 100.0)
+            # Exclude small-box L=96 pairs where walls exceed c_s or fail to match v_w=0.44:
+            # - (vw=0.44, alpha=0.05, L=96): 21.2% initial bubble volume, mismatched vw_eff=0.78/0.56
+            # - (vw=0.44, alpha=0.16, L=96): 21.2% initial bubble volume, supersonic vw_eff=0.62-0.72 > c_s=0.577
+            #   (superseded in the headline by the subsonic N=96, L=144 pair r96_vw044_a016)
+            # Keep alternate-seed checks (seed != 42) separately tagged as seed_check.
+            if seed != 42:
+                role = "seed_check"
+                is_headline = False
+            elif vw == 0.44 and alpha in (0.05, 0.16) and L_val <= 100.0:
+                role = "excluded_small_box"
+                is_headline = False
+            else:
+                role = "headline"
+                is_headline = True
             row = {
                 "vw": vw, "alpha": alpha, "da_over_a": da, "N": N, "dx": dx, "L": L_val,
                 "R_star": round(base["R_star"], 2), "t_fin": tfin, "seed": seed, "tag_2603": t2603,
                 "gw_source": base.get("gw_source", "unknown"),
                 "headline": is_headline,
+                "role": role,
                 "f_sym_0_base": base.get("f_sym_0"), "f_sym_0_cur": cur.get("f_sym_0"),
                 "vw_early_base": base.get("vw_early_3d"), "vw_early_cur": cur.get("vw_early_3d"),
+                "vw_mid_max_base": base.get("vw_mid_max"), "vw_mid_max_cur": cur.get("vw_mid_max"),
                 "eta_base": base["eta"], "eta_cur": cur["eta"],
                 "f_sym_end_base": base["t_last_fsym"], "f_sym_end_cur": cur["t_last_fsym"],
                 "Uf_base": base["U_f_max"], "Uf_cur": cur["U_f_max"], "Uf_ratio": u_rat,
@@ -173,11 +209,12 @@ def main():
                 "dE_max_base": base["dE_rel_max"], "dE_max_cur": cur["dE_rel_max"],
             }
             pair_rows.append(row)
-            tag = "HEADLINE" if is_headline else "EXCLUDED-DIAG"
-            print(f"[{tag:13s}] vw={vw:.2f} a={alpha:.2f} da={da:.4f} N={N}(L={L_val:.0f}) src={row['gw_source']} | "
+            tag = "HEADLINE" if is_headline else ("SEED-CHECK" if role == "seed_check" else "EXCLUDED-DIAG")
+            print(f"[{tag:13s}] vw={vw:.2f} a={alpha:.2f} da={da:.4f} N={N}(L={L_val:.0f}) s={seed} src={row['gw_source']} | "
                   f"Uf {u_rat:.3f}x K {k_rat:.3f}x vperp2 {vp_rat:.3f}x | "
                   f"S_late={s_rat:.3f}x S_last={sl_rat:.3f}x S_peak={sp_rat:.3f}x | "
-                  f"within2x={within_2x} | dE={max(base['dE_rel_max'], cur['dE_rel_max']):.2e}")
+                  f"vw_mid_max={base.get('vw_mid_max', 0):.3f}/{cur.get('vw_mid_max', 0):.3f} | "
+                  f"dE={max(base['dE_rel_max'], cur['dE_rel_max']):.2e}")
 
     print("\n=== COMPARISON WITH 1906.00480 TABLE 1 (BASELINE da/a=0.0059, FLUID-ONLY) ===")
     for name, s in sorted(runs.items()):
@@ -199,7 +236,7 @@ def main():
 
     all_runs_summary = []
     for name, s in sorted(runs.items()):
-        c = {k: v for k, v in s.items() if k != "ts"}
+        c = {k: v for k, v in s.items() if k not in ("ts", "vw_mid_series")}
         all_runs_summary.append(c)
     # Print dx=1.5 -> 1.0 convergence check if present
     c1 = runs.get("pilot64_vw044_a016_da0059")
@@ -289,13 +326,14 @@ def main():
     plt.close(fig)
 
     # --- Fig 2: Headline 3D fluid-only S(da/a) / S(0.0059) vs factor-of-2 band! ---
-    fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.6))
+    fig, axes = plt.subplots(1, 2, figsize=(12.2, 4.7))
     ax = axes[0]
     ax.axhspan(0.5, 2.0, color="#2ca02c", alpha=0.12, label="Factor-of-2 band $[0.5, 2.0]$")
     ax.axhline(1.0, color="k", lw=1.0, ls="--")
-    # Plot S_ratio_late for headline pairs (and show excluded small-box diag separately as grey 'x')
-    std_pairs = [r for r in pair_rows if not r["tag_2603"] and r["headline"]]
-    excl_pairs = [r for r in pair_rows if not r["tag_2603"] and not r["headline"]]
+    # Plot S_ratio_late for headline pairs, seed checks, and excluded small-box diagnostics
+    std_pairs = [r for r in pair_rows if not r["tag_2603"] and r["role"] == "headline"]
+    seed_pairs = [r for r in pair_rows if not r["tag_2603"] and r["role"] == "seed_check"]
+    excl_pairs = [r for r in pair_rows if not r["tag_2603"] and r["role"] == "excluded_small_box"]
     for vw, col, mk in [(0.24, "#d62728", "s"), (0.44, "#1f77b4", "o"), (0.56, "#9467bd", "^")]:
         p059 = sorted([(r["alpha"], r["S_ratio_late"], r["N"]) for r in std_pairs if r["vw"] == vw and abs(r["da_over_a"] - 0.059) < 0.002])
         if p059:
@@ -305,17 +343,21 @@ def main():
         if p100:
             ax.plot([p[0] for p in p100], [p[1] for p in p100], f"--{mk}", color=col, mfc="none", lw=1.6, ms=9, mew=1.6,
                     label=rf"$v_w={vw:.2f}$, $\delta a/a=0.100$ (headline)")
+    if seed_pairs:
+        ax.plot([r["alpha"] for r in seed_pairs], [r["S_ratio_late"] for r in seed_pairs],
+                "D", color="#1f77b4", mfc="none", ms=8.5, mew=1.7, linestyle="none",
+                label=r"$v_w=0.44$, $L=144$ seed 101 check")
     if excl_pairs:
         ax.plot([r["alpha"] for r in excl_pairs], [r["S_ratio_late"] for r in excl_pairs],
                 "x", color="#7f7f7f", ms=8.5, mew=1.8, linestyle="none",
-                label=r"Excluded $L=96$ diag. ($\alpha=0.05$)")
+                label=r"Excluded $L=96$ diag. ($\alpha=0.05, 0.16$)")
     ax.set_xlabel(r"Transition strength $\alpha_N$")
     ax.set_ylabel(r"$S(\delta a/a)\ /\ S(0.0059)$")
     ax.set_title(r"(a) 3D fluid-only GW suppression ratio (fixed $M^2, \ell_w$)")
     ax.set_yscale("log")
     ax.set_ylim(0.35, 3.0)
     ax.set_xlim(0.02, 0.54)
-    ax.legend(fontsize=8.2, loc="best")
+    ax.legend(fontsize=7.8, loc="best")
 
     # (b) U_f,max / U_f,base and K_max / K_base
     ax = axes[1]
@@ -328,29 +370,32 @@ def main():
     if excl_pairs:
         ax.plot([r["alpha"] for r in excl_pairs], [r["K_ratio"] for r in excl_pairs],
                 "x", color="#7f7f7f", ms=8.0, mew=1.8, linestyle="none",
-                label=r"Excluded $L=96$ diag. $K_{\max}$ ($\alpha=0.05$)")
+                label=r"Excluded $L=96$ diag. $K_{\max}$ ($\alpha=0.05, 0.16$)")
         ax.plot([r["alpha"] for r in excl_pairs], [r["Uf_ratio"] for r in excl_pairs],
                 "+", color="#7f7f7f", ms=8.5, mew=1.8, linestyle="none",
-                label=r"Excluded $L=96$ diag. $U_{f,\max}$ ($\alpha=0.05$)")
+                label=r"Excluded $L=96$ diag. $U_{f,\max}$ ($\alpha=0.05, 0.16$)")
     ax.set_xlabel(r"Transition strength $\alpha_N$")
     ax.set_ylabel(r"Ratio $(\delta a/a = 0.059)\ /\ (0.0059)$")
     ax.set_title(r"(b) Kinetic fraction $K_{\max}$ & RMS fluid velocity $U_{f,\max}$ ratios")
     ax.set_ylim(0.65, 1.45)
     ax.set_xlim(0.02, 0.54)
-    ax.legend(fontsize=7.8, loc="best")
+    ax.legend(fontsize=7.6, loc="best")
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_3d_matched_pairs.png"), dpi=160)
     plt.close(fig)
 
-    # --- Fig 3: Flagship 3D time evolution (f_sym, U_f, Q_gw) ---
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
+    # --- Fig 3: Flagship 3D time evolution (f_sym, U_f, Q_gw, and wall speed vs c_s) ---
+    fig, axes = plt.subplots(2, 2, figsize=(13.0, 8.2))
+    ax_f, ax_u, ax_q, ax_v = axes[0, 0], axes[0, 1], axes[1, 0], axes[1, 1]
     plot_specs = [
-        ("r96_vw024_a034_da0059", r"$v_w=0.24,\alpha=0.34,0.0059$", "#d62728", "-"),
-        ("r96_vw024_a034_da059",  r"$v_w=0.24,\alpha=0.34,0.059$",  "#d62728", "--"),
-        ("r96_vw044_a034_da0059", r"$v_w=0.44,\alpha=0.34,0.0059$", "#1f77b4", "-"),
-        ("r96_vw044_a034_da059",  r"$v_w=0.44,\alpha=0.34,0.059$",  "#1f77b4", "--"),
-        ("r64_vw044_a050_da0059", r"$v_w=0.44,\alpha=0.50,0.0059$", "#2ca02c", "-"),
-        ("r64_vw044_a050_da059",  r"$v_w=0.44,\alpha=0.50,0.059$",  "#2ca02c", "--"),
+        ("r96_vw024_a034_da0059", r"$v_w=0.24,\alpha=0.34,0.0059$ ($L=144$)", "#d62728", "-"),
+        ("r96_vw024_a034_da059",  r"$v_w=0.24,\alpha=0.34,0.059$ ($L=144$)",  "#d62728", "--"),
+        ("r96_vw044_a016_da0059", r"$v_w=0.44,\alpha=0.16,0.0059$ ($L=144$)", "#ff7f0e", "-"),
+        ("r96_vw044_a016_da059",  r"$v_w=0.44,\alpha=0.16,0.059$ ($L=144$)",  "#ff7f0e", "--"),
+        ("r96_vw044_a034_da0059", r"$v_w=0.44,\alpha=0.34,0.0059$ ($L=144$)", "#1f77b4", "-"),
+        ("r96_vw044_a034_da059",  r"$v_w=0.44,\alpha=0.34,0.059$ ($L=144$)",  "#1f77b4", "--"),
+        ("r64_vw044_a050_da0059", r"$v_w=0.44,\alpha=0.50,0.0059$ ($L=96$)",  "#2ca02c", "-"),
+        ("r64_vw044_a050_da059",  r"$v_w=0.44,\alpha=0.50,0.059$ ($L=96$)",   "#2ca02c", "--"),
     ]
     for name, lbl, col, ls in plot_specs:
         if name not in runs:
@@ -361,18 +406,36 @@ def main():
         fs = np.array([float(r["f_sym"]) for r in ts])
         uf = np.array([float(r["U_f"]) for r in ts])
         qg = np.array([float(r["Q_gw"]) for r in ts])
-        axes[0].plot(t, fs, linestyle=ls, color=col, lw=1.7, label=lbl)
-        axes[1].plot(t, uf, linestyle=ls, color=col, lw=1.7, label=lbl)
+        ax_f.plot(t, fs, linestyle=ls, color=col, lw=1.7, label=lbl)
+        ax_u.plot(t, uf, linestyle=ls, color=col, lw=1.7, label=lbl)
         m = qg > 0
-        axes[2].plot(t[m], qg[m], linestyle=ls, marker="o", ms=3.5, color=col, lw=1.6, label=lbl)
-    axes[0].set_xlabel(r"$t / R_*$"); axes[0].set_ylabel(r"False-vacuum fraction $f_{\rm sym}(t)$")
-    axes[0].set_title("(a) Phase transition completion & droplets")
-    axes[0].legend(fontsize=7.0, loc="upper right")
-    axes[1].set_xlabel(r"$t / R_*$"); axes[1].set_ylabel(r"RMS fluid velocity $\overline{U}_f(t)$")
-    axes[1].set_title("(b) Fluid kinetic evolution")
-    axes[2].set_xlabel(r"$t / R_*$"); axes[2].set_ylabel(r"$Q_{\rm gw} = [\Omega_{\rm gw}/(H_n t)]/(H_n R_*)$")
-    axes[2].set_yscale("log")
-    axes[2].set_title("(c) Fluid-only acoustic GW power")
+        ax_q.plot(t[m], qg[m], linestyle=ls, marker="o", ms=3.2, color=col, lw=1.5, label=lbl)
+        vwm = runs[name].get("vw_mid_series", [])
+        if vwm:
+            ax_v.plot([x[0] / Rstar for x in vwm], [x[2] for x in vwm], linestyle=ls, color=col, lw=1.7, label=lbl)
+    # Also show excluded L=96 (0.44, 0.16) wall speed in panel (d) for direct comparison with c_s
+    for name, lbl, ls in [
+        ("pilot64_vw044_a016_da0059", r"Excl. $L=96$: $\alpha=0.16, 0.0059$", "-"),
+        ("pilot64_vw044_a016_da059",  r"Excl. $L=96$: $\alpha=0.16, 0.059$",  "--"),
+    ]:
+        if name in runs and runs[name].get("vw_mid_series"):
+            Rstar = runs[name]["R_star"]
+            vwm = runs[name]["vw_mid_series"]
+            ax_v.plot([x[0] / Rstar for x in vwm], [x[2] for x in vwm], linestyle=ls, color="#7f7f7f", lw=1.4, alpha=0.85, label=lbl)
+    ax_v.axhline(1.0 / math.sqrt(3.0), color="k", lw=1.2, ls=":", label=r"Sound speed $c_s = 0.577$")
+    ax_v.axhline(0.44, color="#ff7f0e", lw=0.9, ls="-.", alpha=0.55)
+    ax_f.set_xlabel(r"$t / R_*$"); ax_f.set_ylabel(r"False-vacuum fraction $f_{\rm sym}(t)$")
+    ax_f.set_title("(a) Phase transition completion & droplets")
+    ax_f.legend(fontsize=7.0, loc="upper right")
+    ax_u.set_xlabel(r"$t / R_*$"); ax_u.set_ylabel(r"RMS fluid velocity $\overline{U}_f(t)$")
+    ax_u.set_title("(b) Fluid kinetic evolution")
+    ax_q.set_xlabel(r"$t / R_*$"); ax_q.set_ylabel(r"$Q_{\rm gw} = [\Omega_{\rm gw}/(H_n t)]/(H_n R_*)$")
+    ax_q.set_yscale("log")
+    ax_q.set_title("(c) Fluid-only acoustic GW power")
+    ax_v.set_xlabel(r"$t / R_*$"); ax_v.set_ylabel(r"Midpoint wall speed $v_{w,\rm mid}(t)$ ($f_{\rm sym} \geq 0.02$)")
+    ax_v.set_title(r"(d) Subsonic wall-speed verification vs $c_s = 1/\sqrt{3}$")
+    ax_v.set_ylim(0.0, 0.78)
+    ax_v.legend(fontsize=6.8, loc="upper right", ncol=2)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig3_3d_timeseries.png"), dpi=160)
     plt.close(fig)

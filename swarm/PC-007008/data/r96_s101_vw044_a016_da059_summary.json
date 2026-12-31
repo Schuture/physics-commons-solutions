@@ -1,0 +1,13 @@
+{
+  "N": 96, "dx": 1.5000, "dt": 0.3000, "L": 144.00, "R_star": 72.0000,
+  "t_fin": 360.00, "steps": 1200, "threads": 1, "use_gw": 1, "gw_source": "fluid",
+  "mem_bytes": 240648192, "mem_bytes_per_site": 272.00,
+  "da_over_a": 0.059000, "alpha": 0.16000, "Tn": 0.59211, "eta": 0.80470,
+  "phi_b": 6.32655, "mu": 0.052979, "lam": 0.007307, "lw": 5.2300,
+  "N_bub": 8, "seed": 101, "min_sep": 0.350, "f_sym_0": 0.955018,
+  "U_f_max": 0.146054, "K_max": 2.763198e-02, "K_late": 2.020643e-02,
+  "v2_max": 1.936206e-02, "v2_late": 1.507487e-02, "v_perp2_max": 2.537553e-04, "v_perp2_late": 1.796862e-04,
+  "Q_gw_late": 2.206791e-05, "Q_gw_last": 3.007823e-05, "n_late_samples": 10,
+  "t_perc_90": 15.00, "t_perc_50": 72.00, "t_perc_10": 114.00, "t_perc_02": 138.00,
+  "dE_rel_max": 7.9745e-05, "wall_sec_total": 1066.179, "step_sec": 985.281, "ns_per_site_step": 928.04
+}
