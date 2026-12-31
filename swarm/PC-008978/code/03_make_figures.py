@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Generate 5 publication-quality figures for PC-008978 from saved CSV/NPZ outputs.
+Generate 5 publication-quality figures for PC-008978 from saved CSV/NPZ outputs,
+reflecting the active-region-excluded (Phi <= 4.2e20 Mx) Jin et al. (2026) HMI comparison
+and full flux-cut sensitivity ladder.
 """
 import os
 import numpy as np
@@ -14,13 +16,14 @@ DATA_DIR = os.path.join(BASE_DIR, "data")
 FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
-plt.rcParams.update({"font.size": 9.2, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})
+plt.rcParams.update({"font.size": 9.0, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})
 
 
 def main():
     sm = np.load(os.path.join(DATA_DIR, "smoluchowski_profiles.npz"))
     pl = np.load(os.path.join(DATA_DIR, "powerlaw_ar_profile.npz"))
     hmi_g = pd.read_csv(os.path.join(DATA_DIR, "smoluchowski_hmi_comparison.csv"))
+    ar_cut = pd.read_csv(os.path.join(DATA_DIR, "smoluchowski_ar_cut_sensitivity.csv"))
     sens = pd.read_csv(os.path.join(DATA_DIR, "smoluchowski_sensitivity_q0.csv"))
     sg_prof = pd.read_csv(os.path.join(DATA_DIR, "sg2d_profiles.csv"))
     smaps = np.load(os.path.join(DATA_DIR, "sg2d_sample_maps.npz"))
@@ -33,27 +36,30 @@ def main():
     acts = sm["acts"]
 
     # ------------------------------------------------------------------
-    # Fig 1: SILSO Cycles 23-25 total QS flux & K0*S crossover sensitivity
+    # Fig 1: SILSO Cycles 23-25 AR-excluded QS flux & K0*S crossover sensitivity
     # ------------------------------------------------------------------
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.2, 6.7))
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(10.2, 6.8))
     ax1.fill_between(yr, 0, acts * 180.0, color="gray", alpha=0.20, label="SILSO 13-mo SSN (V2.0)")
     ax1.set_ylabel("Smoothed SSN $R_z$")
     ax1.set_xlabel("Year")
-    ax1.set_title("(a) Coupled Smoluchowski PDE: quiet-Sun total unsigned flux (Cycles 23–25, full Sun = 2× visible disk)")
+    ax1.set_title(r"(a) Coupled Smoluchowski PDE: AR-excluded quiet-Sun flux ($\Phi \leq 4.2\times10^{20}$ Mx, full Sun = 2× visible disk)")
     ax1_r = ax1.twinx()
-    ax1_r.plot(yr, sm["tot_flux_raw_q0"] / 1e23, color="#66c2a5", lw=0.85, alpha=0.72, label="Raw monthly SILSO ($q=0$)")
-    ax1_r.plot(yr, sm["tot_flux_q0"] / 1e23, color="#1b9e77", lw=2.1, label="13-mo smoothed ($q=0$)")
-    ax1_r.plot(yr, sm["tot_flux_q3"] / 1e23, color="#d95f02", lw=1.8, ls="--", label="13-mo smoothed ($q=0.30$)")
+    ax1_r.plot(yr, sm["tot_flux_raw_far1_q0"] / 1e23, color="#66c2a5", lw=0.85, alpha=0.78,
+               label=r"Raw monthly ($F_{\rm AR}/F_{\rm SSD}=1.0$, $q=0$)")
+    ax1_r.plot(yr, sm["tot_flux_q0"] / 1e23, color="#1b9e77", lw=2.1,
+               label=r"13-mo smoothed (base $0.875$, $q=0$)")
+    ax1_r.plot(yr, sm["tot_flux_q3"] / 1e23, color="#d95f02", lw=1.8, ls="--",
+               label=r"13-mo smoothed (base $0.875$, $q=0.30$)")
     # Jin+2026 Table 1 HMI monthly ranges (x2 for full Sun): C24 [0.89, 2.13]e23, C25 [0.87, 2.53]e23
     ax1_r.fill_between([2010.25, 2019.95], 0.89, 2.13, color="#377eb8", alpha=0.11,
                        label=r"HMI C24 2×Table 1 [0.89, 2.13]$\times10^{23}$ (2.40×)")
     ax1_r.fill_between([2019.95, 2025.45], 0.87, 2.53, color="#984ea3", alpha=0.11,
                        label=r"HMI C25 2×Table 1 [0.87, 2.53]$\times10^{23}$ (2.91×)")
-    ax1_r.set_ylabel(r"Total QS flux [$10^{23}$ Mx, full Sun]")
-    ax1_r.set_ylim(0.55, 3.05)
+    ax1_r.set_ylabel(r"QR flux ($\Phi\leq4.2\times10^{20}$ Mx) [$10^{23}$ Mx]")
+    ax1_r.set_ylim(0.55, 2.95)
     l1, lb1 = ax1.get_legend_handles_labels()
     l2, lb2 = ax1_r.get_legend_handles_labels()
-    ax1_r.legend(l1 + l2, lb1 + lb2, fontsize=7.3, loc="upper left", ncol=2, framealpha=0.93)
+    ax1_r.legend(l1 + l2, lb1 + lb2, fontsize=7.2, loc="upper left", ncol=2, framealpha=0.93)
 
     ax2.plot(phi, sm["corr_q0"], color="#1b9e77", lw=2.2,
              label=r"Baseline $q=0$ (calibrated $\Phi_c=9.92\times10^{18}$ Mx)")
@@ -68,11 +74,12 @@ def main():
     ax2.axhline(0, color="k", ls=":", lw=1.0)
     ax2.axvline(1.1e19, color="#377eb8", ls="--", lw=1.1, label=r"HMI $\Phi_c \approx 1.1\times10^{19}$ Mx (Jin+2026)")
     ax2.axvline(3.2e19, color="#e41a1c", ls="-.", lw=1.1, label=r"MDI $\Phi_c \approx 3.2\times10^{19}$ Mx (Jin+2011)")
+    ax2.axvline(4.2e20, color="#555555", ls=":", lw=1.3, label=r"QR AR-exclusion cut $4.2\times10^{20}$ Mx (Jin+2026 max)")
     ax2.set_xscale("log"); ax2.set_xlim(2e17, 2e21); ax2.set_ylim(-1.08, 1.08)
     ax2.set_xlabel(r"Element unsigned magnetic flux $\Phi$ [Mx]")
     ax2.set_ylabel(r"Cycle correlation $r(\Phi, R_z)$")
     ax2.set_title(r"(b) Opposite-phase sign reversal persists across $3\times$ $K_0$ or source-rate shifts (calibrated $\Phi_c$)")
-    ax2.legend(fontsize=7.3, loc="lower right", framealpha=0.92)
+    ax2.legend(fontsize=7.1, loc="lower right", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig1_cycle23_25_and_phase.png"))
     plt.close(fig)
@@ -93,10 +100,11 @@ def main():
     pr2 = np.geomspace(5e19, 8e20, 20)
     i2 = int(np.argmin(np.abs(pl["phi"] - 1.5e20)))
     ax1.loglog(pr2, pl_max[i2] * (pr2 / pl["phi"][i2]) ** (-2.5), color="#555555", ls=(0, (3, 1, 1, 1)), lw=1.3, label=r"Slope $-2.5$ (high-flux guide)")
+    ax1.axvline(4.2e20, color="#666666", ls=":", lw=1.2, label=r"QR cut $4.2\times10^{20}$ Mx")
     ax1.set_xlim(2e17, 3e21); ax1.set_ylim(1e-22, max(p_min.max(), p_max.max()) * 3)
     ax1.set_xlabel(r"Unsigned flux $\Phi$ [Mx]"); ax1.set_ylabel(r"$dN/d\Phi$ [Mx$^{-1}$, full Sun]")
     ax1.set_title("(a) Flux PDF: Gauss vs power-law AR tail ($q=0$)")
-    ax1.legend(fontsize=7.3, loc="lower left", framealpha=0.92)
+    ax1.legend(fontsize=7.1, loc="lower left", framealpha=0.92)
 
     order_tags = ["base_q0", "K0/3", "3*K0", "can_ratio=0.0", "can_ratio=0.3", "can_ratio=2.0",
                   "kernel_p=0.0", "kernel_p=1.0", "nu_f0=0.15", "nu_f0=0.80",
@@ -106,7 +114,6 @@ def main():
     cols = ["#1b9e77" if t == "base_q0" else ("#7570b3" if t == "can_ratio=0.0" else ("#377eb8" if t in ("K0/3", "3*K0") else "#d95f02"))
             for t in ss["tag"]]
     ax2.barh(y, ss["anti_chg_pct"], color=cols, alpha=0.88)
-    # Corrected Jin+2026 Sec. 5 target relative to solar min: -20.6% (C24) to -23.5% (C25); exact r_Jin=30% => -23.1%
     ax2.axvspan(-23.53, -20.59, color="#4daf4a", alpha=0.22, label=r"Jin+2026 C24–25 ($-20.6\%$ to $-23.5\%$ vs min)")
     ax2.axvline(-23.08, color="k", ls="--", lw=1.2, label=r"$r_{\rm Jin}=30\%$ vs max ($\equiv -23.1\%$ vs min)")
     ax2.axvline(0.0, color="gray", lw=0.9)
@@ -179,77 +186,126 @@ def main():
     plt.close(fig)
 
     # ------------------------------------------------------------------
-    # Fig 4: HMI-Consistent Attribution Phase Diagram (Points 2 & 3)
+    # Fig 4: AR-Excluded HMI Attribution Phase Diagram & Cut Sensitivity
     # ------------------------------------------------------------------
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.7))
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.4, 4.7))
 
-    # Panel (a): Raw monthly SILSO (exact apples-to-apples cadence with Jin+2026 Table 1 monthly ranges)
+    # Lookup exact matched points from smoluchowski_ar_cut_sensitivity.csv
+    r_raw42 = ar_cut[(ar_cut["forcing"] == "raw_monthly") & (ar_cut["ar_rule"] == "cut_4.2e20")].iloc[0]
+    r_sm42 = ar_cut[(ar_cut["forcing"] == "smoothed_13mo") & (ar_cut["ar_rule"] == "cut_4.2e20")].iloc[0]
+
+    # Panel (a): Raw monthly SILSO with Phi <= 4.2e20 Mx AR exclusion (plus uncut dashed reference)
     g_raw = hmi_g[hmi_g["forcing"] == "raw_monthly"]
     p_c25_rj = g_raw.pivot(index="q", columns="far_ratio", values="c25_ext_rjin_pct")
     p_c24_rj = g_raw.pivot(index="q", columns="far_ratio", values="c24_ext_rjin_pct")
     p_c25_rat = g_raw.pivot(index="q", columns="far_ratio", values="c25_ext_rat")
     p_c24_rat = g_raw.pivot(index="q", columns="far_ratio", values="c24_ext_rat")
+    p_c25_rat_u = g_raw.pivot(index="q", columns="far_ratio", values="c25_ext_rat_uncut")
     Xr, Yr = np.meshgrid(p_c25_rj.columns.to_numpy(), p_c25_rj.index.to_numpy())
 
     im1 = ax1.contourf(Xr, Yr, p_c25_rj.to_numpy(), levels=np.linspace(12, 64, 14), cmap="YlOrRd", extend="both")
-    ax1.contour(Xr, Yr, p_c25_rj.to_numpy(), levels=[30.77], colors=["k"], linewidths=2.2)
-    ax1.contour(Xr, Yr, p_c24_rj.to_numpy(), levels=[25.93], colors=["#1f78b4"], linewidths=2.0, linestyles="--")
-    ax1.contour(Xr, Yr, p_c25_rj.to_numpy(), levels=[42.86], colors=["#444444"], linewidths=1.3, linestyles=":")
-    cs_r24 = ax1.contour(Xr, Yr, p_c24_rat.to_numpy(), levels=[2.40], colors=["#00e5ff"], linewidths=2.0)
-    cs_r25 = ax1.contour(Xr, Yr, p_c25_rat.to_numpy(), levels=[2.91], colors=["#00ff88"], linewidths=2.0, linestyles="-.")
-    ax1.annotate("C24 2.40× &\nC25 2.91×", xy=(0.86, 0.52), xytext=(0.43, 0.61),
-                 arrowprops=dict(arrowstyle="->", color="white", lw=1.2), fontsize=7.2,
-                 bbox=dict(boxstyle="round,pad=0.22", fc="white", alpha=0.90))
-    ax1.scatter([0.875, 0.80], [0.121, 0.219], c=["#00ff88", "#00e5ff"], edgecolors="k", s=58, zorder=6)
-    ax1.annotate(r"C24 (0.80, $q=0.22$)", xy=(0.80, 0.219), xytext=(1.10, 0.26),
-                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.2,
-                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.88))
-    ax1.annotate(r"C25 (0.875, $q=0.12$)", xy=(0.875, 0.121), xytext=(1.22, 0.11),
-                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.2,
-                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.88))
-    ax1.plot([], [], color="k", lw=2.2, label=r"C25 $r_{\rm Jin}=30.8\%$ ($d_{\min}=-23.5\%$)")
-    ax1.plot([], [], color="#1f78b4", ls="--", lw=2.0, label=r"C24 $r_{\rm Jin}=25.9\%$ ($d_{\min}=-20.6\%$)")
-    ax1.plot([], [], color="#444444", ls=":", lw=1.4, label=r"Old $d_{\min}=-30\%$ ($\equiv r_{\rm Jin}=42.9\%$)")
-    ax1.plot([], [], color="#009eb3", lw=2.0, label=r"HMI Table 1: C24 $2.40\times$ (solid)")
-    ax1.plot([], [], color="#009e55", ls="-.", lw=2.0, label=r"HMI Table 1: C25 $2.91\times$ (dash-dot)")
-    fig.colorbar(im1, ax=ax1, label=r"C25 extreme-month $r_{\rm Jin}=(\min-\max)/\max$ [%]")
-    ax1.set_xlabel(r"AR dispersal / SSD source ratio $F_{\rm AR}/F_{\rm SSD}$")
+    ax1.contour(Xr, Yr, p_c25_rj.to_numpy(), levels=[30.77], colors=["k"], linewidths=2.1)
+    ax1.contour(Xr, Yr, p_c24_rj.to_numpy(), levels=[25.93], colors=["#1f78b4"], linewidths=1.9, linestyles="--")
+    ax1.contour(Xr, Yr, p_c25_rat_u.to_numpy(), levels=[2.91], colors=["white"], linewidths=1.3, linestyles=":")
+    ax1.contour(Xr, Yr, p_c24_rat.to_numpy(), levels=[2.40], colors=["#00e5ff"], linewidths=2.0)
+    ax1.contour(Xr, Yr, p_c25_rat.to_numpy(), levels=[2.91], colors=["#00ff88"], linewidths=2.0, linestyles="-.")
+    ax1.scatter([r_raw42["c24_far_match"], r_raw42["c25_far_match"]],
+                [r_raw42["c24_q_req"], r_raw42["c25_q_req"]],
+                c=["#00e5ff", "#00ff88"], edgecolors="k", s=58, zorder=6)
+    ax1.annotate(rf"C24 ({r_raw42['c24_far_match']:.2f}, $q={r_raw42['c24_q_req']:.2f}$)",
+                 xy=(r_raw42["c24_far_match"], r_raw42["c24_q_req"]), xytext=(1.25, 0.25),
+                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.1,
+                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.90))
+    ax1.annotate(rf"C25 ({r_raw42['c25_far_match']:.2f}, $q={r_raw42['c25_q_req']:.2f}$)",
+                 xy=(r_raw42["c25_far_match"], r_raw42["c25_q_req"]), xytext=(1.35, 0.08),
+                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.1,
+                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.90))
+    ax1.plot([], [], color="k", lw=2.1, label=r"C25 $r_{\rm Jin}=30.8\%$ ($-23.5\%$)")
+    ax1.plot([], [], color="#1f78b4", ls="--", lw=1.9, label=r"C24 $r_{\rm Jin}=25.9\%$ ($-20.6\%$)")
+    ax1.plot([], [], color="#009eb3", lw=2.0, label=r"C24 $2.40\times$ ($\Phi\leq4.2\times10^{20}$)")
+    ax1.plot([], [], color="#009e55", ls="-.", lw=2.0, label=r"C25 $2.91\times$ ($\Phi\leq4.2\times10^{20}$)")
+    ax1.plot([], [], color="#777777", ls=":", lw=1.4, label=r"Uncut $2.91\times$ ($\Phi\leq10^{22}$)")
+    fig.colorbar(im1, ax=ax1, label=r"C25 $r_{\rm Jin}$ [%]")
+    ax1.set_xlabel(r"$F_{\rm AR}/F_{\rm SSD}$")
     ax1.set_ylabel(r"Dynamical SSD quenching $q$")
-    ax1.set_title("(a) Raw monthly SILSO vs HMI Table 1 & Sec. 5 (C24/C25)")
-    ax1.legend(fontsize=6.7, loc="upper right", framealpha=0.93, facecolor="white")
+    ax1.set_title(r"(a) Raw monthly SILSO ($\Phi\leq4.2\times10^{20}$ Mx)")
+    ax1.legend(fontsize=6.5, loc="upper right", framealpha=0.93, facecolor="white")
 
-    # Panel (b): 13-mo smoothed SILSO (full 371-mo 15%-quantile + C24/C25 extreme-month ratio contours)
+    # Panel (b): 13-mo smoothed SILSO with Phi <= 4.2e20 Mx AR exclusion
     g_sm = hmi_g[hmi_g["forcing"] == "smoothed_13mo"]
-    p_f_rj = g_sm.pivot(index="q", columns="far_ratio", values="full_q_rjin_pct")
+    p_s25_rj = g_sm.pivot(index="q", columns="far_ratio", values="c25_ext_rjin_pct")
+    p_s24_rj = g_sm.pivot(index="q", columns="far_ratio", values="c24_ext_rjin_pct")
     p_s24_rat = g_sm.pivot(index="q", columns="far_ratio", values="c24_ext_rat")
     p_s25_rat = g_sm.pivot(index="q", columns="far_ratio", values="c25_ext_rat")
-    Xs, Ys = np.meshgrid(p_f_rj.columns.to_numpy(), p_f_rj.index.to_numpy())
+    p_s25_rat_u = g_sm.pivot(index="q", columns="far_ratio", values="c25_ext_rat_uncut")
+    Xs, Ys = np.meshgrid(p_s25_rj.columns.to_numpy(), p_s25_rj.index.to_numpy())
 
-    im2 = ax2.contourf(Xs, Ys, p_f_rj.to_numpy(), levels=np.linspace(10, 62, 14), cmap="YlOrRd", extend="both")
-    ax2.contour(Xs, Ys, p_f_rj.to_numpy(), levels=[30.0], colors=["k"], linewidths=2.2)
-    ax2.contour(Xs, Ys, p_f_rj.to_numpy(), levels=[25.93], colors=["#1f78b4"], linewidths=1.8, linestyles="--")
-    ax2.contour(Xs, Ys, p_f_rj.to_numpy(), levels=[42.86], colors=["#444444"], linewidths=1.3, linestyles=":")
-    cs_sr24 = ax2.contour(Xs, Ys, p_s24_rat.to_numpy(), levels=[2.40], colors=["#00e5ff"], linewidths=2.0)
-    cs_sr25 = ax2.contour(Xs, Ys, p_s25_rat.to_numpy(), levels=[2.91], colors=["#00ff88"], linewidths=2.0, linestyles="-.")
-    ax2.clabel(cs_sr24, fmt="C24 2.40×", fontsize=7.4, inline=True, manual=[(1.15, 0.44)])
-    ax2.clabel(cs_sr25, fmt="C25 2.91×", fontsize=7.4, inline=True, manual=[(1.28, 0.28)])
-    ax2.scatter([0.875, 1.20], [0.293, 0.173], c=["#00ff88", "#ffdd00"], edgecolors="k", s=58, zorder=6)
-    ax2.annotate(r"base (0.875, $q=0.29$)", xy=(0.875, 0.293), xytext=(0.43, 0.10),
-                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.2,
-                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.88))
-    ax2.annotate(r"HMI-ext (1.20, $q=0.17$)", xy=(1.20, 0.173), xytext=(1.50, 0.25),
-                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.2,
-                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.88))
-    ax2.plot([], [], color="k", lw=2.2, label=r"Target $r_{\rm Jin}=30.0\%$ ($d_{\min}=-23.1\%$)")
-    ax2.plot([], [], color="#1f78b4", ls="--", lw=1.8, label=r"C24 $r_{\rm Jin}=25.9\%$ ($d_{\min}=-20.6\%$)")
-    ax2.plot([], [], color="#444444", ls=":", lw=1.4, label=r"Old $d_{\min}=-30\%$ ($\equiv r_{\rm Jin}=42.9\%$)")
-    ax2.plot([], [], color="#009eb3", lw=2.0, label=r"Smoothed C24 $2.40\times$ (solid)")
-    ax2.plot([], [], color="#009e55", ls="-.", lw=2.0, label=r"Smoothed C25 $2.91\times$ (dash-dot)")
-    fig.colorbar(im2, ax=ax2, label=r"Full 371-mo 15%-quantile $r_{\rm Jin}$ [%]")
-    ax2.set_xlabel(r"AR dispersal / SSD source ratio $F_{\rm AR}/F_{\rm SSD}$")
+    im2 = ax2.contourf(Xs, Ys, p_s25_rj.to_numpy(), levels=np.linspace(10, 62, 14), cmap="YlOrRd", extend="both")
+    ax2.contour(Xs, Ys, p_s25_rj.to_numpy(), levels=[30.77], colors=["k"], linewidths=2.1)
+    ax2.contour(Xs, Ys, p_s24_rj.to_numpy(), levels=[25.93], colors=["#1f78b4"], linewidths=1.9, linestyles="--")
+    ax2.contour(Xs, Ys, p_s25_rat_u.to_numpy(), levels=[2.91], colors=["white"], linewidths=1.3, linestyles=":")
+    ax2.contour(Xs, Ys, p_s24_rat.to_numpy(), levels=[2.40], colors=["#00e5ff"], linewidths=2.0)
+    ax2.contour(Xs, Ys, p_s25_rat.to_numpy(), levels=[2.91], colors=["#00ff88"], linewidths=2.0, linestyles="-.")
+    ax2.scatter([r_sm42["c24_far_match"], r_sm42["c25_far_match"]],
+                [r_sm42["c24_q_req"], r_sm42["c25_q_req"]],
+                c=["#00e5ff", "#00ff88"], edgecolors="k", s=58, zorder=6)
+    ax2.annotate(rf"C24 ({r_sm42['c24_far_match']:.2f}, $q={r_sm42['c24_q_req']:.2f}$)",
+                 xy=(r_sm42["c24_far_match"], r_sm42["c24_q_req"]), xytext=(0.45, 0.08),
+                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.1,
+                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.90))
+    ax2.annotate(rf"C25 ({r_sm42['c25_far_match']:.2f}, $q={r_sm42['c25_q_req']:.2f}$)",
+                 xy=(r_sm42["c25_far_match"], r_sm42["c25_q_req"]), xytext=(1.70, 0.16),
+                 arrowprops=dict(arrowstyle="->", color="k", lw=1.0), fontsize=7.1,
+                 bbox=dict(boxstyle="round,pad=0.2", fc="white", alpha=0.90))
+    ax2.plot([], [], color="k", lw=2.1, label=r"C25 $r_{\rm Jin}=30.8\%$ ($-23.5\%$)")
+    ax2.plot([], [], color="#1f78b4", ls="--", lw=1.9, label=r"C24 $r_{\rm Jin}=25.9\%$ ($-20.6\%$)")
+    ax2.plot([], [], color="#009eb3", lw=2.0, label=r"C24 $2.40\times$ ($\Phi\leq4.2\times10^{20}$)")
+    ax2.plot([], [], color="#009e55", ls="-.", lw=2.0, label=r"C25 $2.91\times$ ($\Phi\leq4.2\times10^{20}$)")
+    ax2.plot([], [], color="#777777", ls=":", lw=1.4, label=r"Uncut $2.91\times$ ($\Phi\leq10^{22}$)")
+    fig.colorbar(im2, ax=ax2, label=r"C25 $r_{\rm Jin}$ [%]")
+    ax2.set_xlabel(r"$F_{\rm AR}/F_{\rm SSD}$")
     ax2.set_ylabel(r"Dynamical SSD quenching $q$")
-    ax2.set_title("(b) 13-mo smoothed SILSO: corrected target lowers $q$ by ~2×")
-    ax2.legend(fontsize=6.7, loc="upper right", framealpha=0.93, facecolor="white")
+    ax2.set_title(r"(b) 13-mo smoothed SILSO ($\Phi\leq4.2\times10^{20}$ Mx)")
+    ax2.legend(fontsize=6.5, loc="upper right", framealpha=0.93, facecolor="white")
+
+    # Panel (c): Sensitivity of matched q_req to AR exclusion cutoff Phi_cut
+    sharp_map = [("cut_2.0e20", 2.0e20), ("cut_3.0e20", 3.0e20), ("cut_4.2e20", 4.2e20),
+                 ("cut_6.0e20", 6.0e20), ("cut_1.0e21", 1.0e21), ("uncut_1.0e22", 1.0e22)]
+    for fn, col_c24, col_c25, ls_use, lbl_pfx in [
+        ("raw_monthly",   "#1f78b4", "#1b9e77", "-",  "Raw mo."),
+        ("smoothed_13mo", "#7570b3", "#d95f02", "--", "13-mo sm."),
+    ]:
+        sub = ar_cut[ar_cut["forcing"] == fn].set_index("ar_rule")
+        x24, y24, x25, y25 = [], [], [], []
+        for rname, val in sharp_map:
+            row = sub.loc[rname]
+            if bool(row["c24_reached"]):
+                x24.append(val); y24.append(float(row["c24_q_req"]))
+            if bool(row["c25_reached"]):
+                x25.append(val); y25.append(float(row["c25_q_req"]))
+        ax3.plot(x24, y24, ls_use + "o", color=col_c24, lw=1.8, ms=5.0, label=f"{lbl_pfx} C24")
+        ax3.plot(x25, y25, ls_use + "s", color=col_c25, lw=1.8, ms=5.0, label=f"{lbl_pfx} C25")
+
+    # Overlay dynamical truncation & smooth logistic mask markers for raw monthly
+    sub_r = ar_cut[ar_cut["forcing"] == "raw_monthly"].set_index("ar_rule")
+    ax3.scatter([4.2e20, 4.2e20], [sub_r.loc["dyn_trunc_S_AR_4.2e20", "c24_q_req"],
+                                  sub_r.loc["dyn_trunc_S_AR_4.2e20", "c25_q_req"]],
+                marker="*", s=110, c=["#1f78b4", "#1b9e77"], edgecolors="k", zorder=7,
+                label=r"Dyn. trunc. $S_{\rm AR}\leq4.2\times10^{20}$")
+    ax3.scatter([2.5e20, 2.5e20], [sub_r.loc["smooth_logistic_2.5e20", "c24_q_req"],
+                                  sub_r.loc["smooth_logistic_2.5e20", "c25_q_req"]],
+                marker="D", s=45, c=["#1f78b4", "#1b9e77"], edgecolors="k", zorder=7,
+                label=r"Smooth logistic ($2.5\times10^{20}$)")
+
+    ax3.axvspan(6.0e19, 1.20e20, color="#e41a1c", alpha=0.14)
+    ax3.text(8.5e19, 0.16, "Table 1\nnot\nreached\n($\\leq10^{20}$)", fontsize=6.5, color="#a50f15", ha="center", va="center")
+    ax3.axvline(4.2e20, color="k", ls="--", lw=1.3, label=r"Jin+2026 max QR ($4.2\times10^{20}$)")
+    ax3.set_xscale("log"); ax3.set_xlim(6.0e19, 1.4e22); ax3.set_ylim(-0.015, 0.26)
+    ax3.set_xlabel(r"Active-region upper flux cut $\Phi_{\rm cut}$ [Mx]")
+    ax3.set_ylabel(r"HMI-matched required quenching $q_{\rm req}$")
+    ax3.set_title(r"(c) Sensitivity to AR exclusion proxy ($p=0.5$)")
+    ax3.legend(fontsize=6.3, loc="lower right", framealpha=0.93, ncol=1)
+
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig4_quenching_vs_cancellation.png"))
     plt.close(fig)

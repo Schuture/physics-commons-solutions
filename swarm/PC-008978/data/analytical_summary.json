@@ -74,7 +74,7 @@
       "F1_1e23": 0.676330400958271
     }
   ],
-  "runtime_s": 66.80326771736145,
+  "runtime_s": 67.53356218338013,
   "jacobian_interior_fd_check": {
     "tested_bins": 55,
     "total_bins": 80,

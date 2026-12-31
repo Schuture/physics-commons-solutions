@@ -127,6 +127,9 @@ def run_powerlaw_case(name, base_kw, F_ssd, ssd_cfg, F_ar, ar_cfg, phi_lo_fit=1e
     f_max = 2.0 * n_max * m.phi
     tot_min = float(np.sum(f_min) / 1e23)
     tot_max = float(np.sum(f_max) / 1e23)
+    w42 = m.phi <= 4.2e20
+    tot_min_qr42 = float(np.sum(f_min[w42]) / 1e23)
+    tot_max_qr42 = float(np.sum(f_max[w42]) / 1e23)
     rel = (f_max - f_min) / np.maximum(f_min, 1e-30)
 
     # Crossover Phi_c above 1e18 Mx
@@ -157,6 +160,8 @@ def run_powerlaw_case(name, base_kw, F_ssd, ssd_cfg, F_ar, ar_cfg, phi_lo_fit=1e
     return {
         "case": name, "res_min": r0, "res_max": r1,
         "tot_min_1e23": tot_min, "tot_max_1e23": tot_max, "tot_ratio": tot_max / tot_min,
+        "tot_min_qr42_1e23": tot_min_qr42, "tot_max_qr42_1e23": tot_max_qr42,
+        "tot_ratio_qr42": tot_max_qr42 / max(tot_min_qr42, 1e-30),
         "phi_c_Mx": phi_c, "anti_chg_pct": anti_chg, "anti_r_jin_pct": anti_r_jin, "inph_chg_pct": inph_chg,
         "alpha_min": dpl_min["alpha"], "alpha_max": dpl_max["alpha"],
         "beta_min": dpl_min["beta"], "beta_max": dpl_max["beta"],
@@ -309,7 +314,7 @@ def main():
         saved_pl[args[0]] = res
         row = {k: v for k, v in res.items() if np.isscalar(v) or isinstance(v, (str, float, int))}
         pl_rows.append(row)
-        print(f"  {res['case']:20s}: F=[{res['tot_min_1e23']:.2f},{res['tot_max_1e23']:.2f}]e23 ({res['tot_ratio']:.2f}x) | "
+        print(f"  {res['case']:20s}: F=[{res['tot_min_1e23']:.2f},{res['tot_max_1e23']:.2f}]e23 ({res['tot_ratio']:.2f}x; qr42 {res['tot_ratio_qr42']:.2f}x) | "
               f"Phi_c={res['phi_c_Mx']:.2e} | anti={res['anti_chg_pct']:+6.1f}% | "
               f"alpha=[{res['alpha_min']:.2f}->{res['alpha_max']:.2f}] beta=[{res['beta_min']:.2f}->{res['beta_max']:.2f}] "
               f"loc3e20=[{res['loc_3e20_min']:.2f}->{res['loc_3e20_max']:.2f}]")
@@ -376,7 +381,13 @@ def main():
         "k0s_scaling_check": k0s_scaling,
         "runtime_s": float(time.time() - t0),
     }
-    with open(os.path.join(DATA_DIR, "analytical_summary.json"), "w") as f:
+    # Preserve interior FD check if already written by 05_resolution_shift_test.py
+    asum_path = os.path.join(DATA_DIR, "analytical_summary.json")
+    if os.path.exists(asum_path):
+        prev = json.load(open(asum_path))
+        if "jacobian_interior_fd_check" in prev:
+            summary["jacobian_interior_fd_check"] = prev["jacobian_interior_fd_check"]
+    with open(asum_path, "w") as f:
         json.dump(summary, f, indent=2)
 
     # Save pl_ar_m2.0_F7e22 profile for optional plotting

@@ -3,5 +3,31 @@
   "K_diff_lane_f018_per_day": 9.909410045822905e-05,
   "K_bal_lane_f018_per_day": 0.00010010263680492472,
   "calibrated_K0_per_day": 0.00012,
-  "runtime_s": 452.9999988079071
+  "primary_ar_cut_Mx": 4.2e+20,
+  "scavenging_above_cut_c25_far1": {
+    "gt_4.2e+20": {
+      "scav_frac_pct": 3.9331546222111697,
+      "flux_frac_pct": 10.715962935741898
+    },
+    "gt_3.0e+20": {
+      "scav_frac_pct": 6.522432560547465,
+      "flux_frac_pct": 15.66319082255935
+    },
+    "gt_1.0e+20": {
+      "scav_frac_pct": 28.582386509969155,
+      "flux_frac_pct": 43.26656720907726
+    }
+  },
+  "sg2d_ar_mask_check": {
+    "min_HMI": {
+      "max_contig_120G_px": 22,
+      "masked_ar_count": 0
+    },
+    "max_HMI": {
+      "max_contig_120G_px": 28,
+      "masked_ar_count": 0
+    },
+    "max_populated_hmi_bin_Mx": 2.8631697140941174e+20
+  },
+  "runtime_s": 770.2866973876953
 }
