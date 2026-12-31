@@ -6,12 +6,18 @@ of four leading perturbation vacuum proposals on one fixed effective LQC backgro
 
 Proposals audited (hybrid & dressed-metric tensor and scalar modes):
   1. 4th-order adiabatic vacuum imposed at instant eta_0 (rho(eta_0)/rho_c in [1e-3, 1]):
-     exact continuous admissible set A_4(k) under strict linear-truncation Parker-Fulling
-     positivity (omega_k^2 > 0, (W_k^(2))^2 > 0, W_{4,sq} > 0, W_k^(4) > 0), exact root
-     locations and binding constraints, continuous inf/sup of P_avg over A_4(k) (including
-     exact unboundedness at dressed k/k_B = 2.00 where W_k^(4) -> 0+ while W_{4,sq} > 0),
-     criterion-robustness check (dropping vs keeping (W_k^(2))^2 > 0), cutoff sensitivity
-     (rho_cut/rho_c in {1e-2, 1e-3, 1e-4}), and uniform-grid convergence (41 -> 401 -> sup).
+     exact continuous admissible set A_4(k) under the natural linear-truncation
+     Parker-Fulling positivity conditions (omega_k^2 > 0, (W_k^(2))^2 > 0, W_k^(4) > 0,
+     where W_k^(4) = omega_k(1 + eps_2/2 + eps_4/2 - eps_2^2/8) enters the initial data),
+     plus direct comparison with (i) the minimal set A_4^min(k) (dropping (W_k^(2))^2 > 0),
+     (ii) the restricted set A_4^rest(k) = A_4(k) cap {W_{4,sq} > 0} adding the extra
+     squared-frequency cut W_{4,sq} = omega_k^2(1 + eps_2 + eps_4) > 0 that does not enter
+     the linear-truncation initial data, and (iii) the square-root convention sqrt(W_{4,sq}).
+     Computes exact root locations, binding constraints, continuous inf/sup of P_avg over
+     both A_4(k) (unbounded +inf for hybrid k/k_B <= 1.00 and dressed k/k_B <= 3.00) and
+     A_4^rest(k), exact Delta t^(-3) blow-up scaling at k/k_B = 0.20 and dressed 2.00,
+     critical wavenumbers, cutoff sensitivity (rho_cut/rho_c in {1e-2, 1e-3, 1e-4}), and
+     uniform-grid convergence on both A_4(k) and A_4^rest(k).
   2. Agullo-Nelson-Ashtekar (ANA, arXiv:1412.3524) instantaneous zero-renormalized-T_munu
      vacuum for massless minimally coupled scalar (exact tensor mode on dressed metric):
      exact closed-form bounce no-go theorem (mu -> 0), covariant conservation check, and
@@ -240,6 +246,7 @@ def fast_adiabatic_W4(k, s_jet):
     om2 = [k * k + s_jet[0]] + s_jet[1:7]
     if om2[0] <= 0.0:
         return {"exists_0": False, "exists_2": False, "exists_4": False,
+                "exists_4_lin": False, "exists_4_sq": False, "exists_4_rest": False,
                 "omega2": om2[0], "W2_sq": None, "W4_sq": None,
                 "W4_trunc": None, "W4": None, "W4p": None, "W4p_raw": None}
     def d1(g):
@@ -269,12 +276,15 @@ def fast_adiabatic_W4(k, s_jet):
         0.5 * eps2[i] + 0.5 * eps4[i] - 0.125 * eps2_sq[i] for i in range(1, 7)
     ]
     W4_jet = _f_mul(W0, W4_lin)
-    ex4 = (W4_sq_jet[0] > 0.0) and (W4_jet[0] > 0.0)
+    ex4_lin = (W4_jet[0] > 0.0)
+    ex4_sq = (W4_sq_jet[0] > 0.0)
+    ex4_rest = ex4_lin and ex4_sq
     return {
-        "exists_0": True, "exists_2": ex2, "exists_4": ex4,
+        "exists_0": True, "exists_2": ex2,
+        "exists_4": ex4_lin, "exists_4_lin": ex4_lin, "exists_4_sq": ex4_sq, "exists_4_rest": ex4_rest,
         "omega2": om2[0], "W2_sq": W2_sq[0], "W4_sq": W4_sq_jet[0],
-        "W4_trunc": W4_jet[0], "W4": W4_jet[0] if ex4 else None,
-        "W4p": W4_jet[1] if ex4 else None, "W4p_raw": W4_jet[1],
+        "W4_trunc": W4_jet[0], "W4": W4_jet[0] if ex4_lin else None,
+        "W4p": W4_jet[1] if ex4_lin else None, "W4p_raw": W4_jet[1],
     }
 
 
@@ -404,11 +414,15 @@ def adiabatic_W4_from_s_jet(k, s_jet):
     """
     Exact 50-digit 0th, 2nd, and 4th order adiabatic W_k(eta0) and W_k'(eta0) for
     mu'' + (k^2 + s) mu = 0 using strict Parker-Fulling adiabatic-order truncation.
+    Returns both linear-truncation positivity (exists_4_lin: W_k^(4) > 0, which enters
+    initial data) and the extra squared-frequency cut (exists_4_sq: W_{4,sq} > 0;
+    exists_4_rest = exists_4_lin and exists_4_sq).
     """
     k2 = mp.mpf(k) ** 2
     om2 = [k2 + s_jet[0]] + s_jet[1:7]
     if om2[0] <= 0:
         return {"exists_0": False, "exists_2": False, "exists_4": False,
+                "exists_4_lin": False, "exists_4_sq": False, "exists_4_rest": False,
                 "omega2": float(om2[0]), "W2_sq": None, "W4_sq": None,
                 "W4_trunc": None, "W4": None, "W4p": None, "W4p_raw": None}
     def d1(g):
@@ -437,11 +451,14 @@ def adiabatic_W4_from_s_jet(k, s_jet):
         jet_sub(jet_scale(eps4, mp.mpf("0.5")), jet_scale(jet_mul(eps2, eps2), mp.mpf("0.125")))
     )
     W4_jet = jet_mul(W0, W4_lin)
-    ex4 = (W4_sq_jet[0] > 0) and (W4_jet[0] > 0)
-    W4_val = float(W4_jet[0]) if ex4 else None
-    W4p_val = float(W4_jet[1]) if ex4 else None
+    ex4_lin = bool(W4_jet[0] > 0)
+    ex4_sq = bool(W4_sq_jet[0] > 0)
+    ex4_rest = ex4_lin and ex4_sq
+    W4_val = float(W4_jet[0]) if ex4_lin else None
+    W4p_val = float(W4_jet[1]) if ex4_lin else None
     return {
-        "exists_0": True, "exists_2": bool(ex2), "exists_4": bool(ex4),
+        "exists_0": True, "exists_2": bool(ex2),
+        "exists_4": ex4_lin, "exists_4_lin": ex4_lin, "exists_4_sq": ex4_sq, "exists_4_rest": ex4_rest,
         "omega2": float(om2[0]), "W2_sq": float(W2_sq[0]), "W4_sq": float(W4_sq_jet[0]),
         "W4_trunc": float(W4_jet[0]), "W4": W4_val, "W4p": W4p_val,
         "W4p_raw": float(W4_jet[1]),
@@ -1040,8 +1057,8 @@ def main():
     assert max_fast_jet_rel_err < 1e-12, f"Fast jet mismatch: {max_fast_jet_rel_err}"
     print(f"  Fast float64 vs 50-dps mpmath jet max rel err: {max_fast_jet_rel_err:.2e}")
 
-    # --- PART 1: 4th-order adiabatic vacuum — exact continuous admissible set A_4(k) & suprema ---
-    print("Part 1: 4th-order adiabatic vacuum exact continuous admissible-set supremum audit...")
+    # --- PART 1: 4th-order adiabatic vacuum — natural A_4(k) & restricted A_4^rest(k) audit ---
+    print("Part 1: 4th-order adiabatic vacuum natural A_4(k) vs restricted A_4^rest(k) (+W_{4,sq}>0) audit...")
     u_br_max = math.asinh(t_planck_3 / 0.005)
     t_bracket_pos = 0.005 * np.sinh(np.linspace(0.0, u_br_max, 10001))
     s_jets_bracket = {
@@ -1051,8 +1068,305 @@ def main():
 
     ad4_rows = []
     ad4_edge_details = []
+    ad4_divergence_checks = []
     ad4_dressed_k2_divergence = None
-    ad4_criterion_diffs = []
+    ad4_criterion_diffs_nat = []
+    ad4_criterion_diffs_rest = []
+
+    def analyze_ad4_domain(app, kr, k, require_W4_sq, T_ref0, u_bd_cache, collect_div_scaling=False):
+        def pred(w):
+            if require_W4_sq:
+                return w["exists_0"] and w["exists_2"] and w["exists_4_rest"]
+            return w["exists_0"] and w["exists_2"] and w["exists_4_lin"]
+
+        def pred_no2(w):
+            if require_W4_sq:
+                return w["exists_0"] and w["exists_4_rest"]
+            return w["exists_0"] and w["exists_4_lin"]
+
+        adms = []
+        no2_diff_ts = []
+        for tv_b, sj in zip(t_bracket_pos, s_jets_bracket[app]):
+            w = fast_adiabatic_W4(k, sj)
+            ok_full = pred(w)
+            ok_no2 = pred_no2(w)
+            adms.append(ok_full)
+            if ok_full != ok_no2:
+                no2_diff_ts.append(float(tv_b))
+
+        def is_adm_mp(t_mp):
+            _, sh, sd = kinetic_a_s_jets_eta(t_mp, order=8)
+            w = adiabatic_W4_from_s_jet(k, sh if app == "hybrid" else sd)
+            return pred(w), w
+
+        def refine_edge_mp(t_a, t_b, a_is_in):
+            lo, hi = mp.mpf(t_a), mp.mpf(t_b)
+            for _ in range(52):
+                mid = mp.mpf("0.5") * (lo + hi)
+                ok, _ = is_adm_mp(mid)
+                if ok == a_is_in:
+                    lo = mid
+                else:
+                    hi = mid
+            t_in = lo if a_is_in else hi
+            t_out = hi if a_is_in else lo
+            _, w_out = is_adm_mp(t_out)
+            _, w_in = is_adm_mp(t_in)
+            if not w_out["exists_0"]:
+                binding = "omega2"
+            elif not w_out["exists_2"]:
+                binding = "W2_sq"
+            elif not require_W4_sq:
+                binding = "W4_trunc"
+            elif w_out["W4_sq"] <= 0.0 and w_out["W4_trunc"] > 0.0:
+                binding = "W4_sq"
+            elif w_out["W4_trunc"] <= 0.0 and w_out["W4_sq"] > 0.0:
+                binding = "W4_trunc"
+            else:
+                binding = "W4_sq" if abs(w_in["W4_sq"]) < abs(w_in["W4_trunc"]) else "W4_trunc"
+            return float(mp.mpf("0.5") * (lo + hi)), binding, w_in
+
+        intervals_pos = []
+        in_seg = False
+        seg_a = seg_bind_a = seg_w_a = None
+        seg_a_open = False
+        for i, ok in enumerate(adms):
+            if ok and not in_seg:
+                in_seg = True
+                if i == 0:
+                    seg_a, seg_a_open, seg_bind_a, seg_w_a = 0.0, False, "bounce", None
+                else:
+                    te, bnd, win = refine_edge_mp(t_bracket_pos[i - 1], t_bracket_pos[i], False)
+                    seg_a, seg_a_open, seg_bind_a, seg_w_a = te, True, bnd, win
+            elif not ok and in_seg:
+                in_seg = False
+                te, bnd, win = refine_edge_mp(t_bracket_pos[i - 1], t_bracket_pos[i], True)
+                intervals_pos.append((seg_a, te, seg_a_open, True, seg_bind_a, bnd, seg_w_a, win))
+        if in_seg:
+            intervals_pos.append((seg_a, t_planck_3, seg_a_open, False, seg_bind_a, "cutoff", seg_w_a, None))
+
+        full_intervals = []
+        for a, b, ao, bo, ba, bb, _, _ in reversed(intervals_pos):
+            if a == 0.0:
+                full_intervals.append((-b, b, bo, bo, bb, bb))
+            else:
+                full_intervals.append((-b, -a, bo, ao, bb, ba))
+        for a, b, ao, bo, ba, bb, _, _ in intervals_pos:
+            if a > 0.0:
+                full_intervals.append((a, b, ao, bo, ba, bb))
+
+        adm_frac = sum(b - a for a, b, _, _, _, _ in full_intervals) / (2.0 * t_planck_3)
+
+        is_unbounded = False
+        unbounded_edges = []
+        for a, b, ao, bo, ba, bb, wa, wb in intervals_pos:
+            if ao and ba == "W4_trunc":
+                is_unbounded = True
+                unbounded_edges.append((a, +1.0, wa))
+            if bo and bb == "W4_trunc":
+                is_unbounded = True
+                unbounded_edges.append((b, -1.0, wb))
+
+        def eval_P_single(t0, use_mp=False, allow_boundary_W4=False):
+            if use_mp:
+                _, sh, sd = kinetic_a_s_jets_eta(t0, order=8)
+                w = adiabatic_W4_from_s_jet(k, sh if app == "hybrid" else sd)
+            else:
+                w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(t0, app, order=8))
+            if allow_boundary_W4:
+                if not w["exists_0"] or w["W4_trunc"] is None or w["W4_trunc"] <= 0.0:
+                    return None
+                W4v, W4pv = w["W4_trunc"], w["W4p_raw"]
+            else:
+                if not pred(w):
+                    return None
+                W4v, W4pv = w["W4"], w["W4p"]
+            mu0 = 1.0 / math.sqrt(2.0 * W4v)
+            mup0 = (-1j * W4v - 0.5 * W4pv / W4v) * mu0
+            T0, _ = propagate_fundamental_t(k, float(t0), 0.0, app)
+            return power_ratio_from_init(mu0, mup0, T_ref0 @ T0, k, t_ref, app, u_bd_cache)["P_avg"]
+
+        sample_ts = []
+        for a, b, ao, bo, ba, bb in full_intervals:
+            span = b - a
+            n_pts = max(81, int(80 * span))
+            if span < 0.5:
+                n_pts = 161
+            eps_a = 1e-7 if (ao and ba == "W4_trunc") else (1e-9 if ao else 0.0)
+            eps_b = 1e-7 if (bo and bb == "W4_trunc") else (1e-9 if bo else 0.0)
+            if a + eps_a < b - eps_b:
+                pts = np.linspace(a + eps_a, b - eps_b, n_pts)
+                sample_ts.extend(float(x) for x in pts)
+            for eps in (1e-3, 1e-5, 1e-7):
+                if ao and a + eps < b - eps_b:
+                    sample_ts.append(a + eps)
+                if bo and b - eps > a + eps_a:
+                    sample_ts.append(b - eps)
+
+        sample_ts = sorted(set(sample_ts))
+        T_map = propagate_batch_to_zero(k, sample_ts, app)
+
+        P_grid = []
+        t_grid_valid = []
+        for tv in sample_ts:
+            w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(tv, app, order=8))
+            if not pred(w):
+                continue
+            mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
+            mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
+            p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map[tv], k, t_ref, app, u_bd_cache)["P_avg"]
+            P_grid.append(p)
+            t_grid_valid.append(tv)
+
+        P_arr = np.array(P_grid)
+        t_arr = np.array(t_grid_valid)
+
+        idx_min = int(np.argmin(P_arr))
+        t_min_c = float(t_arr[idx_min])
+        p_inf = float(P_arr[idx_min])
+        t_at_inf = t_min_c
+        for a, b, ao, bo, ba, bb in full_intervals:
+            if a <= t_min_c <= b:
+                lo = max(a + (1e-8 if ao else 0.0), t_arr[max(0, idx_min - 2)])
+                hi = min(b - (1e-8 if bo else 0.0), t_arr[min(len(t_arr) - 1, idx_min + 2)])
+                if hi > lo + 1e-10:
+                    res_min = optimize.minimize_scalar(
+                        lambda x: eval_P_single(x) or 1e99, bounds=(lo, hi), method="bounded",
+                        options={"xatol": 1e-10}
+                    )
+                    if res_min.fun < p_inf:
+                        p_inf = float(res_min.fun)
+                        t_at_inf = float(res_min.x)
+                break
+
+        cand_max = []
+        idx_max = int(np.argmax(P_arr))
+        t_max_g = float(t_arr[idx_max])
+        cand_max.append((float(P_arr[idx_max]), t_max_g, "interior"))
+        for a, b, ao, bo, ba, bb in full_intervals:
+            if a <= t_max_g <= b:
+                lo = max(a + (1e-7 if ao else 0.0), t_arr[max(0, idx_max - 2)])
+                hi = min(b - (1e-7 if bo else 0.0), t_arr[min(len(t_arr) - 1, idx_max + 2)])
+                if hi > lo + 1e-10:
+                    res_max = optimize.minimize_scalar(
+                        lambda x: -(eval_P_single(x) or -1e99), bounds=(lo, hi), method="bounded",
+                        options={"xatol": 1e-10}
+                    )
+                    if -res_max.fun > cand_max[-1][0]:
+                        cand_max.append((float(-res_max.fun), float(res_max.x), "interior"))
+                break
+
+        edge_records_k = []
+        for a, b, ao, bo, ba, bb in full_intervals:
+            for side, te, is_open, bnd, sgn_in in (("L", a, ao, ba, +1.0), ("R", b, bo, bb, -1.0)):
+                if not is_open:
+                    continue
+                if bnd == "W4_trunc":
+                    edge_records_k.append({
+                        "t_edge": te, "binding": bnd, "P_avg_limit": "inf",
+                        "note": "W_k^(4) -> 0+ transversely with W_k^(4)' != 0"
+                    })
+                    continue
+                p_lim = eval_P_single(te, use_mp=True, allow_boundary_W4=True)
+                p_near = eval_P_single(te + sgn_in * 1e-8, use_mp=True, allow_boundary_W4=False)
+                assert p_lim is not None and p_near is not None
+                rel_edge_conv = abs(p_lim - p_near) / p_lim
+                assert rel_edge_conv < 1e-5
+                edge_records_k.append({
+                    "t_edge": te, "binding": bnd, "P_avg_limit": p_lim,
+                    "P_avg_at_1e-8": p_near, "rel_diff_1e-8": rel_edge_conv,
+                })
+                cand_max.append((p_lim, te, f"edge_{bnd}"))
+
+        div_scaling_records = []
+        if is_unbounded:
+            outer_a = intervals_pos[-1][0]
+            outer_open_div = (intervals_pos[-1][2] and intervals_pos[-1][4] == "W4_trunc")
+            if outer_open_div:
+                outer_sup_ratio = "inf"
+            else:
+                p_outer_vals = [float(pv) for tv, pv in zip(t_arr, P_arr) if abs(tv) >= outer_a]
+                for er in edge_records_k:
+                    if abs(abs(er["t_edge"]) - outer_a) < 1e-9 and er["P_avg_limit"] != "inf":
+                        p_outer_vals.append(float(er["P_avg_limit"]))
+                outer_sup_ratio = float(max(p_outer_vals) / p_inf)
+
+            if collect_div_scaling:
+                for t_div, sgn_in_pos, _ in unbounded_edges:
+                    for sign_branch in (+1.0, -1.0):
+                        pts_div = []
+                        for dt_eps in (1e-4, 1e-5, 1e-6, 1e-7, 1e-8):
+                            t_test = sign_branch * (t_div + sgn_in_pos * dt_eps)
+                            _, sh, sd = kinetic_a_s_jets_eta(t_test, order=8)
+                            w_t = adiabatic_W4_from_s_jet(k, sh if app == "hybrid" else sd)
+                            p_t = eval_P_single(t_test, use_mp=True)
+                            pts_div.append({
+                                "t0": t_test, "delta_t": dt_eps, "W4": w_t["W4"],
+                                "W4p": w_t["W4p"], "W4_sq": w_t["W4_sq"], "W2_sq": w_t["W2_sq"],
+                                "P_avg": p_t, "P_avg_times_dt3": p_t * (dt_eps ** 3),
+                            })
+                        div_scaling_records.append({
+                            "approach": app, "k_over_kB": kr,
+                            "criterion": "restricted_W4sq" if require_W4_sq else "natural",
+                            "t_edge_signed": sign_branch * t_div,
+                            "t_edge_abs": t_div,
+                            "approach_from_pos_side": bool(sgn_in_pos > 0),
+                            "scaling_check": pts_div,
+                        })
+            p_sup_out = "inf"
+            sup_over_inf_out = "inf"
+            t_at_sup = unbounded_edges[0][0] if app == "hybrid" else -unbounded_edges[0][0]
+            binding_at_sup = "W4_trunc"
+            max_slope_out = "inf"
+        else:
+            p_sup_val, t_at_sup, binding_at_sup = max(cand_max, key=lambda x: x[0])
+            p_sup_out = float(p_sup_val)
+            sup_over_inf_out = float(p_sup_val / p_inf)
+            outer_sup_ratio = sup_over_inf_out
+            max_slope_val = 0.0
+            for a, b, ao, bo, ba, bb in full_intervals:
+                mask = (t_arr >= a) & (t_arr <= b)
+                ts_seg = t_arr[mask]
+                ps_seg = P_arr[mask]
+                if len(ts_seg) >= 2:
+                    a_mid = np.array([kinetic_masses_at_t(0.5 * (ts_seg[j] + ts_seg[j + 1]), app)[0]
+                                      for j in range(len(ts_seg) - 1)])
+                    d_eta = np.diff(ts_seg) / a_mid
+                    slopes = np.abs(np.diff(np.log(ps_seg)) / (d_eta / eta_half))
+                    max_slope_val = max(max_slope_val, float(np.max(slopes)))
+            if binding_at_sup.startswith("edge_"):
+                sgn_in = +1.0 if any(abs(t_at_sup - a) < 1e-9 for a, _, _, _, _, _ in full_intervals) else -1.0
+                dt_s = 1e-6
+                p1 = eval_P_single(t_at_sup + sgn_in * dt_s)
+                p2 = eval_P_single(t_at_sup + sgn_in * 2.0 * dt_s)
+                if p1 and p2:
+                    a_m = kinetic_masses_at_t(t_at_sup + sgn_in * 1.5 * dt_s, app)[0]
+                    sl_e = abs(math.log(p2) - math.log(p1)) / ((dt_s / a_m) / eta_half)
+                    max_slope_val = max(max_slope_val, sl_e)
+            max_slope_out = float(max_slope_val)
+
+        intervals_str = "; ".join(f"[{a:.6f}, {b:.6f}]" for a, b, *_ in intervals_pos)
+        div_edges_str = "; ".join(f"{e[0]:.6f}" for e in unbounded_edges)
+        return {
+            "adm_frac": float(adm_frac),
+            "n_intervals_pos": len(intervals_pos),
+            "intervals_pos": intervals_str,
+            "intervals_pos_raw": [[float(a), float(b)] for a, b, *_ in intervals_pos],
+            "divergence_edges_pos": div_edges_str,
+            "divergence_edges_raw": [float(e[0]) for e in unbounded_edges],
+            "binding_at_sup": binding_at_sup,
+            "is_unbounded": bool(is_unbounded),
+            "P_avg_inf": float(p_inf),
+            "t_at_inf": float(t_at_inf),
+            "P_avg_sup": p_sup_out,
+            "t_at_sup": float(t_at_sup),
+            "sup_over_inf": sup_over_inf_out,
+            "outer_branch_sup_over_inf": outer_sup_ratio,
+            "max_dlnP_d_eta_over_etahalf": max_slope_out,
+            "edges": edge_records_k,
+            "no2_diff_ts": no2_diff_ts,
+            "div_scaling": div_scaling_records,
+        }
 
     for app in ("hybrid", "dressed"):
         for kr, k in zip(k_ratios, ks):
@@ -1063,290 +1377,139 @@ def main():
             u_bd_cache = (u_bd_r, up_bd_r)
             T_ref0, _ = propagate_fundamental_t(k, 0.0, t_ref, app)
 
-            adms = []
-            no2_diff_ts = []
-            for tv_b, sj in zip(t_bracket_pos, s_jets_bracket[app]):
-                w = fast_adiabatic_W4(k, sj)
-                ok_full = w["exists_0"] and w["exists_2"] and w["exists_4"]
-                ok_no2 = w["exists_0"] and w["exists_4"]
-                adms.append(ok_full)
-                if ok_full != ok_no2:
-                    no2_diff_ts.append(float(tv_b))
-            if no2_diff_ts:
-                ad4_criterion_diffs.append({
-                    "approach": app, "k_over_kB": kr, "n_diff_pts": len(no2_diff_ts),
-                    "t_range_pos": [min(no2_diff_ts), max(no2_diff_ts)],
+            want_div_nat = (kr == 0.2) or (app == "dressed" and kr == 2.0)
+            nat = analyze_ad4_domain(app, kr, k, require_W4_sq=False, T_ref0=T_ref0,
+                                     u_bd_cache=u_bd_cache, collect_div_scaling=want_div_nat)
+            if nat["no2_diff_ts"]:
+                ad4_criterion_diffs_nat.append({
+                    "approach": app, "k_over_kB": kr, "n_diff_pts": len(nat["no2_diff_ts"]),
+                    "t_range_pos": [min(nat["no2_diff_ts"]), max(nat["no2_diff_ts"])],
                 })
+            ad4_divergence_checks.extend(nat["div_scaling"])
 
-            def is_adm_mp(t_mp):
-                _, sh, sd = kinetic_a_s_jets_eta(t_mp, order=8)
-                w = adiabatic_W4_from_s_jet(k, sh if app == "hybrid" else sd)
-                return (w["exists_0"] and w["exists_2"] and w["exists_4"]), w
-
-            def refine_edge_mp(t_a, t_b, a_is_in):
-                lo, hi = mp.mpf(t_a), mp.mpf(t_b)
-                for _ in range(52):
-                    mid = mp.mpf("0.5") * (lo + hi)
-                    ok, _ = is_adm_mp(mid)
-                    if ok == a_is_in:
-                        lo = mid
-                    else:
-                        hi = mid
-                t_in = lo if a_is_in else hi
-                t_out = hi if a_is_in else lo
-                _, w_out = is_adm_mp(t_out)
-                _, w_in = is_adm_mp(t_in)
-                if not w_out["exists_0"]:
-                    binding = "omega2"
-                elif not w_out["exists_2"]:
-                    binding = "W2_sq"
-                elif w_out["W4_sq"] <= 0.0 and w_out["W4_trunc"] > 0.0:
-                    binding = "W4_sq"
-                elif w_out["W4_trunc"] <= 0.0 and w_out["W4_sq"] > 0.0:
-                    binding = "W4_trunc"
-                else:
-                    binding = "W4_sq" if abs(w_in["W4_sq"]) < abs(w_in["W4_trunc"]) else "W4_trunc"
-                return float(mp.mpf("0.5") * (lo + hi)), binding, w_in
-
-            intervals_pos = []
-            in_seg = False
-            seg_a = seg_bind_a = seg_w_a = None
-            seg_a_open = False
-            for i, ok in enumerate(adms):
-                if ok and not in_seg:
-                    in_seg = True
-                    if i == 0:
-                        seg_a, seg_a_open, seg_bind_a, seg_w_a = 0.0, False, "bounce", None
-                    else:
-                        te, bnd, win = refine_edge_mp(t_bracket_pos[i - 1], t_bracket_pos[i], False)
-                        seg_a, seg_a_open, seg_bind_a, seg_w_a = te, True, bnd, win
-                elif not ok and in_seg:
-                    in_seg = False
-                    te, bnd, win = refine_edge_mp(t_bracket_pos[i - 1], t_bracket_pos[i], True)
-                    intervals_pos.append((seg_a, te, seg_a_open, True, seg_bind_a, bnd, seg_w_a, win))
-            if in_seg:
-                intervals_pos.append((seg_a, t_planck_3, seg_a_open, False, seg_bind_a, "cutoff", seg_w_a, None))
-
-            full_intervals = []
-            for a, b, ao, bo, ba, bb, _, _ in reversed(intervals_pos):
-                if a == 0.0:
-                    full_intervals.append((-b, b, bo, bo, bb, bb))
-                else:
-                    full_intervals.append((-b, -a, bo, ao, bb, ba))
-            for a, b, ao, bo, ba, bb, _, _ in intervals_pos:
-                if a > 0.0:
-                    full_intervals.append((a, b, ao, bo, ba, bb))
-
-            adm_frac = sum(b - a for a, b, _, _, _, _ in full_intervals) / (2.0 * t_planck_3)
-
-            is_unbounded = False
-            unbounded_edges = []
-            for a, b, ao, bo, ba, bb, wa, wb in intervals_pos:
-                if ao and ba == "W4_trunc":
-                    is_unbounded = True
-                    unbounded_edges.append((a, wa))
-                if bo and bb == "W4_trunc":
-                    is_unbounded = True
-                    unbounded_edges.append((b, wb))
-
-            def eval_P_single(t0, use_mp=False, allow_boundary_W4=False):
-                if use_mp:
-                    _, sh, sd = kinetic_a_s_jets_eta(t0, order=8)
-                    w = adiabatic_W4_from_s_jet(k, sh if app == "hybrid" else sd)
-                else:
-                    w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(t0, app, order=8))
-                if allow_boundary_W4:
-                    if not w["exists_0"] or w["W4_trunc"] is None or w["W4_trunc"] <= 0.0:
-                        return None
-                    W4v, W4pv = w["W4_trunc"], w["W4p_raw"]
-                else:
-                    if not (w["exists_0"] and w["exists_2"] and w["exists_4"]):
-                        return None
-                    W4v, W4pv = w["W4"], w["W4p"]
-                mu0 = 1.0 / math.sqrt(2.0 * W4v)
-                mup0 = (-1j * W4v - 0.5 * W4pv / W4v) * mu0
-                T0, _ = propagate_fundamental_t(k, float(t0), 0.0, app)
-                return power_ratio_from_init(mu0, mup0, T_ref0 @ T0, k, t_ref, app, u_bd_cache)["P_avg"]
-
-            sample_ts = []
-            for a, b, ao, bo, ba, bb in full_intervals:
-                span = b - a
-                n_pts = max(81, int(80 * span))
-                if span < 0.5:
-                    n_pts = 161
-                eps_a = 1e-7 if (ao and ba == "W4_trunc") else (1e-9 if ao else 0.0)
-                eps_b = 1e-7 if (bo and bb == "W4_trunc") else (1e-9 if bo else 0.0)
-                if a + eps_a < b - eps_b:
-                    pts = np.linspace(a + eps_a, b - eps_b, n_pts)
-                    sample_ts.extend(float(x) for x in pts)
-                for eps in (1e-3, 1e-5, 1e-7):
-                    if ao and a + eps < b - eps_b:
-                        sample_ts.append(a + eps)
-                    if bo and b - eps > a + eps_a:
-                        sample_ts.append(b - eps)
-
-            sample_ts = sorted(set(sample_ts))
-            T_map = propagate_batch_to_zero(k, sample_ts, app)
-
-            P_grid = []
-            t_grid_valid = []
-            for tv in sample_ts:
-                w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(tv, app, order=8))
-                if not (w["exists_0"] and w["exists_2"] and w["exists_4"]):
-                    continue
-                mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
-                mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
-                p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map[tv], k, t_ref, app, u_bd_cache)["P_avg"]
-                P_grid.append(p)
-                t_grid_valid.append(tv)
-
-            P_arr = np.array(P_grid)
-            t_arr = np.array(t_grid_valid)
-
-            idx_min = int(np.argmin(P_arr))
-            t_min_c = float(t_arr[idx_min])
-            p_inf = float(P_arr[idx_min])
-            t_at_inf = t_min_c
-            for a, b, ao, bo, ba, bb in full_intervals:
-                if a <= t_min_c <= b:
-                    lo = max(a + (1e-8 if ao else 0.0), t_arr[max(0, idx_min - 2)])
-                    hi = min(b - (1e-8 if bo else 0.0), t_arr[min(len(t_arr) - 1, idx_min + 2)])
-                    if hi > lo + 1e-10:
-                        res_min = optimize.minimize_scalar(
-                            lambda x: eval_P_single(x) or 1e99, bounds=(lo, hi), method="bounded",
-                            options={"xatol": 1e-10}
-                        )
-                        if res_min.fun < p_inf:
-                            p_inf = float(res_min.fun)
-                            t_at_inf = float(res_min.x)
-                    break
-
-            cand_max = []
-            idx_max = int(np.argmax(P_arr))
-            t_max_g = float(t_arr[idx_max])
-            cand_max.append((float(P_arr[idx_max]), t_max_g, "interior"))
-            for a, b, ao, bo, ba, bb in full_intervals:
-                if a <= t_max_g <= b:
-                    lo = max(a + (1e-7 if ao else 0.0), t_arr[max(0, idx_max - 2)])
-                    hi = min(b - (1e-7 if bo else 0.0), t_arr[min(len(t_arr) - 1, idx_max + 2)])
-                    if hi > lo + 1e-10:
-                        res_max = optimize.minimize_scalar(
-                            lambda x: -(eval_P_single(x) or -1e99), bounds=(lo, hi), method="bounded",
-                            options={"xatol": 1e-10}
-                        )
-                        if -res_max.fun > cand_max[-1][0]:
-                            cand_max.append((float(-res_max.fun), float(res_max.x), "interior"))
-                    break
-
-            edge_records_k = []
-            for a, b, ao, bo, ba, bb in full_intervals:
-                for side, te, is_open, bnd, sgn_in in (("L", a, ao, ba, +1.0), ("R", b, bo, bb, -1.0)):
-                    if not is_open:
-                        continue
-                    if bnd == "W4_trunc":
-                        edge_records_k.append({
-                            "t_edge": te, "binding": bnd, "P_avg_limit": "inf",
-                            "note": "W_k^(4) -> 0+ with W_k^(4)' != 0 while W_{4,sq} > 0"
-                        })
-                        continue
-                    p_lim = eval_P_single(te, use_mp=True, allow_boundary_W4=True)
-                    p_near = eval_P_single(te + sgn_in * 1e-8, use_mp=True, allow_boundary_W4=False)
-                    assert p_lim is not None and p_near is not None
-                    rel_edge_conv = abs(p_lim - p_near) / p_lim
-                    assert rel_edge_conv < 1e-5
-                    edge_records_k.append({
-                        "t_edge": te, "binding": bnd, "P_avg_limit": p_lim,
-                        "P_avg_at_1e-8": p_near, "rel_diff_1e-8": rel_edge_conv,
+            # Check if restricted set (+W_{4,sq} > 0) differs anywhere on the bracket grid
+            rest_differs = any(
+                (w["exists_0"] and w["exists_2"] and w["exists_4_lin"]) !=
+                (w["exists_0"] and w["exists_2"] and w["exists_4_rest"])
+                for w in (fast_adiabatic_W4(k, sj) for sj in s_jets_bracket[app])
+            )
+            if rest_differs:
+                want_div_rest = (app == "dressed" and kr == 2.0)
+                rest = analyze_ad4_domain(app, kr, k, require_W4_sq=True, T_ref0=T_ref0,
+                                          u_bd_cache=u_bd_cache, collect_div_scaling=want_div_rest)
+                if rest["no2_diff_ts"]:
+                    ad4_criterion_diffs_rest.append({
+                        "approach": app, "k_over_kB": kr, "n_diff_pts": len(rest["no2_diff_ts"]),
+                        "t_range_pos": [min(rest["no2_diff_ts"]), max(rest["no2_diff_ts"])],
                     })
-                    cand_max.append((p_lim, te, f"edge_{bnd}"))
-
-            if is_unbounded:
-                outer_a = intervals_pos[-1][0]
-                p_outer_vals = [float(pv) for tv, pv in zip(t_arr, P_arr) if abs(tv) >= outer_a]
-                for er in edge_records_k:
-                    if abs(abs(er["t_edge"]) - outer_a) < 1e-9 and er["P_avg_limit"] != "inf":
-                        p_outer_vals.append(float(er["P_avg_limit"]))
-                outer_sup_ratio = max(p_outer_vals) / p_inf
-
-                t_div = unbounded_edges[0][0]
-                div_pts = []
-                for dt_eps in (1e-4, 1e-5, 1e-6, 1e-7, 1e-8):
-                    t_test = -(t_div - dt_eps)
-                    _, sh, sd = kinetic_a_s_jets_eta(t_test, order=8)
-                    w_t = adiabatic_W4_from_s_jet(k, sd)
-                    p_t = eval_P_single(t_test, use_mp=True)
-                    div_pts.append({
-                        "t0": t_test, "delta_t": dt_eps, "W4": w_t["W4"],
-                        "W4p": w_t["W4p"], "W4_sq": w_t["W4_sq"], "W2_sq": w_t["W2_sq"],
-                        "P_avg": p_t, "P_avg_times_dt3": p_t * (dt_eps ** 3),
-                    })
-                ad4_dressed_k2_divergence = {
-                    "approach": app, "k_over_kB": kr, "t_edge_abs": t_div,
-                    "inner_island_pos": [intervals_pos[0][0], intervals_pos[0][1]],
-                    "outer_branch_pos": [intervals_pos[-1][0], intervals_pos[-1][1]],
-                    "scaling_check": div_pts,
-                }
-                p_sup_out = "inf"
-                sup_over_inf_out = "inf"
-                t_at_sup = -t_div
-                binding_at_sup = "W4_trunc"
-                max_slope_out = "inf"
+                if app == "dressed" and kr == 2.0 and rest["div_scaling"]:
+                    # Keep the pre-bounce (-t_edge) scaling check for backward-compatible key
+                    pre_rec = [x for x in rest["div_scaling"] if x["t_edge_signed"] < 0][0]
+                    ad4_dressed_k2_divergence = {
+                        "approach": app, "k_over_kB": kr, "t_edge_abs": pre_rec["t_edge_abs"],
+                        "inner_island_pos": rest["intervals_pos_raw"][0],
+                        "outer_branch_pos": rest["intervals_pos_raw"][-1],
+                        "scaling_check": pre_rec["scaling_check"],
+                    }
             else:
-                p_sup_val, t_at_sup, binding_at_sup = max(cand_max, key=lambda x: x[0])
-                p_sup_out = float(p_sup_val)
-                sup_over_inf_out = float(p_sup_val / p_inf)
-                outer_sup_ratio = sup_over_inf_out
-                max_slope_val = 0.0
-                for a, b, ao, bo, ba, bb in full_intervals:
-                    mask = (t_arr >= a) & (t_arr <= b)
-                    ts_seg = t_arr[mask]
-                    ps_seg = P_arr[mask]
-                    if len(ts_seg) >= 2:
-                        a_mid = np.array([kinetic_masses_at_t(0.5 * (ts_seg[j] + ts_seg[j + 1]), app)[0]
-                                          for j in range(len(ts_seg) - 1)])
-                        d_eta = np.diff(ts_seg) / a_mid
-                        slopes = np.abs(np.diff(np.log(ps_seg)) / (d_eta / eta_half))
-                        max_slope_val = max(max_slope_val, float(np.max(slopes)))
-                if binding_at_sup.startswith("edge_"):
-                    sgn_in = +1.0 if any(abs(t_at_sup - a) < 1e-9 for a, _, _, _, _, _ in full_intervals) else -1.0
-                    dt_s = 1e-6
-                    p1 = eval_P_single(t_at_sup + sgn_in * dt_s)
-                    p2 = eval_P_single(t_at_sup + sgn_in * 2.0 * dt_s)
-                    if p1 and p2:
-                        a_m = kinetic_masses_at_t(t_at_sup + sgn_in * 1.5 * dt_s, app)[0]
-                        sl_e = abs(math.log(p2) - math.log(p1)) / ((dt_s / a_m) / eta_half)
-                        max_slope_val = max(max_slope_val, sl_e)
-                max_slope_out = float(max_slope_val)
+                rest = nat
 
-            intervals_str = "; ".join(f"[{a:.6f}, {b:.6f}]" for a, b, *_ in intervals_pos)
             ad4_rows.append({
                 "approach": app, "k_over_kB": kr,
-                "adm_frac": float(adm_frac),
-                "n_intervals_pos": len(intervals_pos),
-                "intervals_pos": intervals_str,
-                "binding_at_sup": binding_at_sup,
-                "is_unbounded": bool(is_unbounded),
-                "P_avg_inf": float(p_inf),
-                "t_at_inf": float(t_at_inf),
-                "P_avg_sup": p_sup_out,
-                "t_at_sup": float(t_at_sup),
-                "sup_over_inf": sup_over_inf_out,
-                "outer_branch_sup_over_inf": float(outer_sup_ratio),
-                "max_dlnP_d_eta_over_etahalf": max_slope_out,
+                "adm_frac": nat["adm_frac"],
+                "n_intervals_pos": nat["n_intervals_pos"],
+                "intervals_pos": nat["intervals_pos"],
+                "divergence_edges_pos": nat["divergence_edges_pos"],
+                "binding_at_sup": nat["binding_at_sup"],
+                "is_unbounded": nat["is_unbounded"],
+                "P_avg_inf": nat["P_avg_inf"],
+                "t_at_inf": nat["t_at_inf"],
+                "P_avg_sup": nat["P_avg_sup"],
+                "t_at_sup": nat["t_at_sup"],
+                "sup_over_inf": nat["sup_over_inf"],
+                "max_dlnP_d_eta_over_etahalf": nat["max_dlnP_d_eta_over_etahalf"],
+                "rest_adm_frac": rest["adm_frac"],
+                "rest_intervals_pos": rest["intervals_pos"],
+                "rest_binding_at_sup": rest["binding_at_sup"],
+                "rest_is_unbounded": rest["is_unbounded"],
+                "rest_P_avg_inf": rest["P_avg_inf"],
+                "rest_P_avg_sup": rest["P_avg_sup"],
+                "rest_t_at_sup": rest["t_at_sup"],
+                "rest_sup_over_inf": rest["sup_over_inf"],
+                "rest_outer_branch_sup_over_inf": rest["outer_branch_sup_over_inf"],
             })
             ad4_edge_details.append({
                 "approach": app, "k_over_kB": kr,
-                "intervals_pos": [[float(a), float(b)] for a, b, *_ in intervals_pos],
-                "edges": edge_records_k,
+                "natural_intervals_pos": nat["intervals_pos_raw"],
+                "natural_divergence_edges_pos": nat["divergence_edges_raw"],
+                "natural_edges": nat["edges"],
+                "restricted_intervals_pos": rest["intervals_pos_raw"],
+                "restricted_edges": rest["edges"],
             })
-            if is_unbounded:
-                print(f"  Ad4 [{app:7s}] k/kB={kr:4.2f}: adm_frac={adm_frac:.4f} | UNBOUNDED (+inf at t={t_at_sup:.6f}; outer={outer_sup_ratio:.4f})")
+            if nat["is_unbounded"]:
+                rest_tag = "+inf (outer=" + f"{rest['outer_branch_sup_over_inf']:.2f})" if rest["is_unbounded"] else f"{rest['sup_over_inf']:.2f} at t={rest['t_at_sup']:+.6f}"
+                print(f"  Ad4 [{app:7s}] k/kB={kr:4.2f}: NAT adm={nat['adm_frac']:.4f} UNBOUNDED (W4=0 at {nat['divergence_edges_pos']}) | REST(+W4sq)={rest_tag}")
             else:
-                print(f"  Ad4 [{app:7s}] k/kB={kr:4.2f}: adm_frac={adm_frac:.4f} | P_avg=[{p_inf:.5f}, {p_sup_out:.4f}] sup/inf={sup_over_inf_out:.4f}")
+                print(f"  Ad4 [{app:7s}] k/kB={kr:4.2f}: NAT=REST adm={nat['adm_frac']:.4f} | P_avg=[{nat['P_avg_inf']:.5f}, {nat['P_avg_sup']:.4f}] sup/inf={nat['sup_over_inf']:.4f}")
 
-    print(f"  Part 1 criterion robustness (dropping (W_k^(2))^2>0): differs on {len(ad4_criterion_diffs)}/18 pairs: {ad4_criterion_diffs}")
+    print(f"  Part 1 criterion robustness (dropping (W_k^(2))^2>0): NAT differs on {len(ad4_criterion_diffs_nat)}/18 pairs, REST on {len(ad4_criterion_diffs_rest)}/18 pairs")
 
-    # Uniform-grid convergence (k/k_B = 0.20) & window cutoff sensitivity (rho_cut in {1e-2, 1e-3, 1e-4})
+    # Critical wavenumbers separating unbounded vs fully-admissible finite regimes (continuous in t)
+    t_crit_scan = 0.005 * np.sinh(np.linspace(0.0, u_br_max, 2001))
+    ad4_crit_k = {}
+    for app in ("hybrid", "dressed"):
+        sj_c = [fast_kinetic_s_jet_eta(float(t), app, order=8) for t in t_crit_scan]
+        for key, label in (("W4_trunc", "lin"), ("W4_sq", "sqrt")):
+            lo_k = 0.5 if app == "hybrid" else 2.5
+            hi_k = 2.0 if app == "hybrid" else 5.0
+            def min_k_cont(kr_v):
+                kk = kr_v * K_B
+                vals_k = []
+                for sj_i in sj_c:
+                    w_i = fast_adiabatic_W4(kk, sj_i)
+                    if not w_i["exists_0"]:
+                        return -1e9, 0.0
+                    vals_k.append(w_i[key])
+                idx_m = int(np.argmin(vals_k))
+                if idx_m == 0:
+                    return float(vals_k[0]), 0.0
+                t_lo_b = float(t_crit_scan[max(0, idx_m - 2)])
+                t_hi_b = float(t_crit_scan[min(len(t_crit_scan) - 1, idx_m + 2)])
+                res_m = optimize.minimize_scalar(
+                    lambda tv: fast_adiabatic_W4(kk, fast_kinetic_s_jet_eta(tv, app, order=8))[key],
+                    bounds=(t_lo_b, t_hi_b), method="bounded", options={"xatol": 1e-13}
+                )
+                return float(res_m.fun), float(res_m.x)
+            kr_c = float(optimize.brentq(lambda kr_v: min_k_cont(kr_v)[0], lo_k, hi_k, xtol=1e-12))
+            _, t_min_c = min_k_cont(kr_c)
+            ad4_crit_k[f"{app}_{label}_k_crit_over_kB"] = kr_c
+            ad4_crit_k[f"{app}_{label}_t_min"] = t_min_c
+    # Narrow dressed off-grid band where (W_k^(2))^2 > 0 temporarily masks inner W_k^(4)=0 on A_4
+    mask_dip = (t_crit_scan >= 0.1) & (t_crit_scan <= 0.3)
+    ts_dr_dip = t_crit_scan[mask_dip]
+    sj_dr_dip = [fast_kinetic_s_jet_eta(float(t), "dressed", order=8) for t in ts_dr_dip]
+    def min_dip_cont(kr_v):
+        kk = kr_v * K_B
+        vals_d = [fast_adiabatic_W4(kk, sj_i)["W4_trunc"] for sj_i in sj_dr_dip]
+        idx_d = int(np.argmin(vals_d))
+        t_lo_d = float(ts_dr_dip[max(0, idx_d - 2)])
+        t_hi_d = float(ts_dr_dip[min(len(ts_dr_dip) - 1, idx_d + 2)])
+        res_d = optimize.minimize_scalar(
+            lambda tv: fast_adiabatic_W4(kk, fast_kinetic_s_jet_eta(tv, "dressed", order=8))["W4_trunc"],
+            bounds=(t_lo_d, t_hi_d), method="bounded", options={"xatol": 1e-13}
+        )
+        return float(res_d.fun)
+    k_gap_lo = float(optimize.brentq(min_dip_cont, 2.15, 2.20, xtol=1e-12))
+    def _w4_at_w2_root(kr_v):
+        kk = kr_v * K_B
+        t_w2 = optimize.brentq(lambda tv: fast_adiabatic_W4(kk, fast_kinetic_s_jet_eta(tv, "dressed", order=8))["W2_sq"], 0.01, 0.06, xtol=1e-13)
+        return fast_adiabatic_W4(kk, fast_kinetic_s_jet_eta(t_w2, "dressed", order=8))["W4_trunc"]
+    k_gap_hi = float(optimize.brentq(_w4_at_w2_root, 2.55, 2.70, xtol=1e-12))
+    ad4_crit_k["dressed_nat_W2sq_masked_gap_over_kB"] = [k_gap_lo, k_gap_hi]
+    print(f"  Part 1 critical k/k_B: hyb(lin={ad4_crit_k['hybrid_lin_k_crit_over_kB']:.6f}, sqrt={ad4_crit_k['hybrid_sqrt_k_crit_over_kB']:.6f}), "
+          f"dr(lin={ad4_crit_k['dressed_lin_k_crit_over_kB']:.6f}, sqrt={ad4_crit_k['dressed_sqrt_k_crit_over_kB']:.6f}; NAT W2_sq-masked gap=[{k_gap_lo:.4f}, {k_gap_hi:.4f}])")
+
+    # Uniform-grid convergence (k/k_B = 0.20) on BOTH natural A_4 and restricted A_4^rest, plus cutoff sensitivity
     ad4_grid_conv = []
     ad4_cutoff_sens = []
     for app in ("hybrid", "dressed"):
@@ -1356,51 +1519,68 @@ def main():
         w4_r = adiabatic_W4_from_s_jet(k, sh_r if app == "hybrid" else sd_r)
         u_bd_cache = (1.0 / math.sqrt(2.0 * w4_r["W4"]),
                       (-1j * w4_r["W4"] - 0.5 * w4_r["W4p"] / w4_r["W4"]) / math.sqrt(2.0 * w4_r["W4"]))
-        for N in (41, 81, 161, 401):
-            ts_u = np.linspace(-t_planck_3, t_planck_3, N)
-            T_map_u = propagate_batch_to_zero(k, ts_u, app)
-            Ps_u = []
-            for tv in ts_u:
-                w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(float(tv), app, order=8))
-                if w["exists_0"] and w["exists_2"] and w["exists_4"]:
-                    mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
-                    mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
-                    p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map_u[float(tv)], k, t_ref, app, u_bd_cache)["P_avg"]
-                    Ps_u.append((p, float(tv)))
-            pmin_u, _ = min(Ps_u)
-            pmax_u, tmax_u = max(Ps_u)
-            ad4_grid_conv.append({
-                "approach": app, "k_over_kB": 0.2, "n_grid": N, "n_adm": len(Ps_u),
-                "P_avg_min": pmin_u, "P_avg_max": pmax_u,
-                "max_over_min": pmax_u / pmin_u, "t_at_max": tmax_u,
-            })
-        # Cutoff sensitivity at k/k_B = 0.20 (using known exact sup P_avg_sup from row)
+        for crit_name, ns_list, use_rest in (("natural", (41, 81, 161, 401, 801), False),
+                                             ("restricted_W4sq", (41, 81, 161, 401), True)):
+            for N in ns_list:
+                ts_u = np.linspace(-t_planck_3, t_planck_3, N)
+                T_map_u = propagate_batch_to_zero(k, ts_u, app)
+                Ps_u = []
+                for tv in ts_u:
+                    w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(float(tv), app, order=8))
+                    ok = w["exists_0"] and w["exists_2"] and (w["exists_4_rest"] if use_rest else w["exists_4_lin"])
+                    if ok:
+                        mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
+                        mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
+                        p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map_u[float(tv)], k, t_ref, app, u_bd_cache)["P_avg"]
+                        Ps_u.append((p, float(tv)))
+                pmin_u, _ = min(Ps_u)
+                pmax_u, tmax_u = max(Ps_u)
+                ad4_grid_conv.append({
+                    "criterion": crit_name, "approach": app, "k_over_kB": 0.2,
+                    "n_grid": N, "n_adm": len(Ps_u),
+                    "P_avg_min": pmin_u, "P_avg_max": pmax_u,
+                    "max_over_min": pmax_u / pmin_u, "t_at_max": tmax_u,
+                })
+
+        # Cutoff sensitivity at k/k_B = 0.20 for BOTH natural A_4 and restricted A_4^rest
         r02 = [r for r in ad4_rows if r["approach"] == app and r["k_over_kB"] == 0.2][0]
-        for rcut, tc in ((1e-2, t_planck_2), (1e-3, t_planck_3), (1e-4, t_planck_4)):
-            if app == "dressed" and rcut == 1e-2:
-                ad4_cutoff_sens.append({"approach": app, "k_over_kB": 0.2, "rho_cut": rcut, "t_cut": tc,
-                                        "has_admissible": False, "P_avg_inf": None, "P_avg_sup": None, "sup_over_inf": None})
-                continue
-            if rcut == 1e-3:
-                ad4_cutoff_sens.append({"approach": app, "k_over_kB": 0.2, "rho_cut": rcut, "t_cut": tc,
-                                        "has_admissible": True, "P_avg_inf": r02["P_avg_inf"],
-                                        "P_avg_sup": r02["P_avg_sup"], "sup_over_inf": r02["sup_over_inf"]})
-                continue
-            ts_c = np.linspace(-tc, tc, 801)
-            T_map_c = propagate_batch_to_zero(k, ts_c, app)
-            ps_c = []
-            for tv in ts_c:
-                w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(float(tv), app, order=8))
-                if w["exists_0"] and w["exists_2"] and w["exists_4"]:
-                    mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
-                    mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
-                    p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map_c[float(tv)], k, t_ref, app, u_bd_cache)["P_avg"]
-                    ps_c.append(p)
-            p_inf_c = min(ps_c)
-            p_sup_c = r02["P_avg_sup"]
-            ad4_cutoff_sens.append({"approach": app, "k_over_kB": 0.2, "rho_cut": rcut, "t_cut": tc,
-                                    "has_admissible": True, "P_avg_inf": float(p_inf_c),
-                                    "P_avg_sup": float(p_sup_c), "sup_over_inf": float(p_sup_c / p_inf_c)})
+        for crit_name, use_rest in (("natural", False), ("restricted_W4sq", True)):
+            for rcut, tc in ((1e-2, t_planck_2), (1e-3, t_planck_3), (1e-4, t_planck_4)):
+                if app == "dressed" and rcut == 1e-2:
+                    ad4_cutoff_sens.append({"criterion": crit_name, "approach": app, "k_over_kB": 0.2,
+                                            "rho_cut": rcut, "t_cut": tc, "has_admissible": False,
+                                            "P_avg_inf": None, "P_avg_sup": None, "sup_over_inf": None})
+                    continue
+                if rcut == 1e-3:
+                    ad4_cutoff_sens.append({
+                        "criterion": crit_name, "approach": app, "k_over_kB": 0.2,
+                        "rho_cut": rcut, "t_cut": tc, "has_admissible": True,
+                        "P_avg_inf": r02["rest_P_avg_inf"] if use_rest else r02["P_avg_inf"],
+                        "P_avg_sup": r02["rest_P_avg_sup"] if use_rest else r02["P_avg_sup"],
+                        "sup_over_inf": r02["rest_sup_over_inf"] if use_rest else r02["sup_over_inf"],
+                    })
+                    continue
+                ts_c = np.linspace(-tc, tc, 801)
+                T_map_c = propagate_batch_to_zero(k, ts_c, app)
+                ps_c = []
+                for tv in ts_c:
+                    w = fast_adiabatic_W4(k, fast_kinetic_s_jet_eta(float(tv), app, order=8))
+                    ok = w["exists_0"] and w["exists_2"] and (w["exists_4_rest"] if use_rest else w["exists_4_lin"])
+                    if ok:
+                        mu0 = 1.0 / math.sqrt(2.0 * w["W4"])
+                        mup0 = (-1j * w["W4"] - 0.5 * w["W4p"] / w["W4"]) * mu0
+                        p = power_ratio_from_init(mu0, mup0, T_ref0 @ T_map_c[float(tv)], k, t_ref, app, u_bd_cache)["P_avg"]
+                        ps_c.append(p)
+                p_inf_c = float(min(ps_c))
+                if not use_rest:
+                    p_sup_c = "inf"
+                    sup_inf_c = "inf"
+                else:
+                    p_sup_c = float(r02["rest_P_avg_sup"])
+                    sup_inf_c = float(p_sup_c / p_inf_c)
+                ad4_cutoff_sens.append({"criterion": crit_name, "approach": app, "k_over_kB": 0.2,
+                                        "rho_cut": rcut, "t_cut": tc, "has_admissible": True,
+                                        "P_avg_inf": p_inf_c, "P_avg_sup": p_sup_c, "sup_over_inf": sup_inf_c})
 
     # --- PART 2: ANA (1412.3524) — 41-point scan + exact continuous admissible-set suprema ---
     print("Part 2: ANA (1412.3524) massless instantaneous vacuum audit (41-pt + continuous suprema)...")
@@ -2139,13 +2319,20 @@ def main():
             for pot, d in inf_phases_scalar.items()
         },
         "part1_adiabatic4_criterion": (
-            "Strict Parker-Fulling linear-truncation 4th-order adiabatic vacuum: "
-            "omega_k^2 > 0, (W_k^(2))^2 > 0, W_{4,sq} = omega_k^2(1 + eps_2 + eps_4) > 0, "
-            "and W_k^(4) = omega_k(1 + eps_2/2 + eps_4/2 - eps_2^2/8) > 0 on t_0 in [-t(1e-3), +t(1e-3)]."
+            "Natural linear-truncation Parker-Fulling 4th-order adiabatic admissible set A_4(k): "
+            "omega_k^2 > 0, (W_k^(2))^2 > 0, and W_k^(4) = omega_k(1 + eps_2/2 + eps_4/2 - eps_2^2/8) > 0 "
+            "on t_0 in [-t(1e-3), +t(1e-3)]. Restricted set A_4^rest(k) = A_4(k) cap {W_{4,sq} > 0} adds "
+            "the extra squared-frequency cut W_{4,sq} = omega_k^2(1 + eps_2 + eps_4) > 0 that does not enter "
+            "the linear-truncation initial data."
         ),
-        "part1_adiabatic4_criterion_robustness_no_W2sq": ad4_criterion_diffs,
+        "part1_adiabatic4_criterion_robustness_no_W2sq": {
+            "natural": ad4_criterion_diffs_nat,
+            "restricted_W4sq": ad4_criterion_diffs_rest,
+        },
+        "part1_adiabatic4_critical_wavenumbers": ad4_crit_k,
         "part1_adiabatic4_summary": ad4_rows,
         "part1_adiabatic4_edge_details": ad4_edge_details,
+        "part1_adiabatic4_divergence_checks": ad4_divergence_checks,
         "part1_adiabatic4_dressed_k2_divergence": ad4_dressed_k2_divergence,
         "part1_adiabatic4_grid_convergence_k02": ad4_grid_conv,
         "part1_adiabatic4_cutoff_sensitivity_k02": ad4_cutoff_sens,
