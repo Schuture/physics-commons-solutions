@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-Standalone reproducible sensitivity suite for PC-001250 addressing @ver-carbon
-review items without modifying run_aerosol_nz.py or analysis_outputs.json:
+Standalone reproducible sensitivity suite for PC-001250:
   1. Exact 2025->2026 natural-forcing step-drop (-0.25214 W m^-2: solar
      +0.10487->+0.01, volcanic +0.15727->0.0) test on P0_zero_all, P1_nz_co2_only,
      P2/P3/P4/P4b/P5/P6/P7a/P7b (coupled post-2025 + exact linear EBM step),
@@ -13,8 +12,7 @@ review items without modifying run_aerosol_nz.py or analysis_outputs.json:
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        PYTHONUSERBASE=.local \
-        python3 -u submission/PC-001250/run_sensitivities.py
+        python3 -u run_sensitivities.py
 """
 import json
 import os
@@ -183,14 +181,17 @@ def main():
     # Coupled P0 & P1 holding 2025 sol+volc constant (eliminating the -0.25214 W m^-2 drop)
     res_p0_hold = run_post2025_coupled(years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, hc, sol_fut=sol_25, vol_fut=vol_25)
     sp_p0_hold = rz.summarize_pathway(res_p0_hold, w_c2, years_fut, start_yr=2025)
+    del res_p0_hold
 
     em_p1, hal_p1, lu_p1, con_p1 = rz.make_pathway_emissions(years, base_em, inp, "P1_nz_co2_only")
     res_p1_drop = run_post2025_coupled(years, em_p1, hal_p1, lu_p1, con_p1, inp, prior, hc, sol_fut=0.01, vol_fut=0.0)
     res_p1_hold = run_post2025_coupled(years, em_p1, hal_p1, lu_p1, con_p1, inp, prior, hc, sol_fut=sol_25, vol_fut=vol_25)
     sp_p1_hold = rz.summarize_pathway(res_p1_hold, w_c2, years_fut, start_yr=2025)
+    del res_p1_hold
 
     # Pure paired difference P0 - P1 (cancels -0.252 drop and CO2 tail; also subtracts P1's CH4/N2O)
     diff_01 = res_p0["dT_fut"] - res_p1_drop["dT_fut"]
+    del res_p1_drop, res_p0
     diff_01_pk = np.max(diff_01[:, :50], axis=1)
     p0_minus_p1 = {
         "dT_1": rz.w_quantiles(diff_01[:, 0], w_c2),
@@ -202,6 +203,7 @@ def main():
         "dT_peak_50": rz.w_quantiles(diff_01_pk, w_c2),
         "t_peak_50": rz.w_quantiles((np.argmax(diff_01[:, :50], axis=1) + 1).astype(float), w_c2),
     }
+    del diff_01, diff_01_pk
 
     # Additional hold-nat checks on key aerosol/SLCP pathways (P2, P3, P4, P4b, P5, P6, P7a, P7b)
     hold_nat_pathways = {"P0_zero_all": sp_p0_hold, "P1_nz_co2_only": sp_p1_hold}
@@ -211,6 +213,7 @@ def main():
         em_p, hal_p, lu_p, con_p = rz.make_pathway_emissions(years, base_em, inp, pname)
         res_ph = run_post2025_coupled(years, em_p, hal_p, lu_p, con_p, inp, prior, hc, sol_fut=sol_25, vol_fut=vol_25)
         hold_nat_pathways[pname] = rz.summarize_pathway(res_ph, w_c2, years_fut, start_yr=2025)
+        del res_ph
 
     print("\n=== HOLD-2025-SOL+VOLC (NO -0.252 W m^-2 DROP) ===")
     for k, sp in hold_nat_pathways.items():
@@ -231,22 +234,27 @@ def main():
     # Exact extra forcing step if full 2015-2024 climate-mean mask is removed at 2026 (member-wise difference!)
     extra_bb_member = -(full_bb_aer_prior - actual_2025_aer_in_bb)  # positive (~+0.104 W m^-2)
     # Also report fixed +0.10345 W m^-2 offset to compare directly to verifier diagnostic
+    sp_bb_orig = rz.summarize_pathway(res_bb, w_bb, years_fut, start_yr=2025)
+    hc_bb = res_bb["hist_cache"]
+    del res_bb
     res_bb_full_drop = run_post2025_coupled(
-        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, res_bb["hist_cache"],
+        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, hc_bb,
         sol_fut=0.01, vol_fut=0.0, aer_baseline="2015_2024", extra_aer_fut_Wm2=extra_bb_member
     )
+    sp_bb_full_drop = rz.summarize_pathway(res_bb_full_drop, w_bb, years_fut, start_yr=2025)
+    del res_bb_full_drop
     res_bb_full_hold = run_post2025_coupled(
-        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, res_bb["hist_cache"],
+        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, hc_bb,
         sol_fut=sol_25, vol_fut=vol_25, aer_baseline="2015_2024", extra_aer_fut_Wm2=extra_bb_member
     )
+    sp_bb_full_hold = rz.summarize_pathway(res_bb_full_hold, w_bb, years_fut, start_yr=2025)
+    del res_bb_full_hold
     res_bb_fixed_drop = run_post2025_coupled(
-        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, res_bb["hist_cache"],
+        years, em_p0, hal_p0, lu_p0, con_p0, inp, prior, hc_bb,
         sol_fut=0.01, vol_fut=0.0, aer_baseline="2015_2024", extra_aer_fut_Wm2=bb_offset
     )
-    sp_bb_orig = rz.summarize_pathway(res_bb, w_bb, years_fut, start_yr=2025)
-    sp_bb_full_drop = rz.summarize_pathway(res_bb_full_drop, w_bb, years_fut, start_yr=2025)
-    sp_bb_full_hold = rz.summarize_pathway(res_bb_full_hold, w_bb, years_fut, start_yr=2025)
     sp_bb_fixed_drop = rz.summarize_pathway(res_bb_fixed_drop, w_bb, years_fut, start_yr=2025)
+    del res_bb_fixed_drop, hc_bb
     print("\n=== 2015-2024 CLIMATE-MEAN AEROSOL MASK CHECK (ESS={:.1f}) ===".format(ess_bb))
     print("  prior 2015-2024 mean ERF_aer:", rz.w_quantiles(full_bb_aer_prior, w_bb)["p50"])
     print("  actual 2025.5 ERF_aer removed in orig run:", rz.w_quantiles(actual_2025_aer_in_bb, w_bb)["p50"])

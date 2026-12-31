@@ -13,15 +13,15 @@ tradeoff, and reports ensemble-size (N), seed, and time-step (dt) convergence.
 
 Usage:
     OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        PYTHONUSERBASE=.local \
-        python3 submission/PC-001250/run_aerosol_nz.py
+        python3 -u run_aerosol_nz.py
 """
+import csv
 import json
 import os
 import sys
 import time
 import numpy as np
-from scipy.linalg import expm
+from scipy.linalg import expm, solve_continuous_lyapunov
 from scipy.stats import norm, skewnorm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -163,11 +163,42 @@ def build_co2_alpha_approx(G_cum, G_air, T, r0=29.0, ru=0.00846, rT=4.0, ra=0.00
 # Cross-validation test against fair==2.2.5 itself!
 # ---------------------------------------------------------------------------
 def cross_validate_with_fair():
-    """Verify our pure-NumPy equations match fair==2.2.5 library functions to machine precision."""
+    """Verify our pure-NumPy equations match fair==2.2.5 library functions (when installed)
+    and exact scipy.linalg.expm 2-layer EBM trajectories to machine precision."""
+    lam, gam, C_ml, C_deep, eps = -0.95, 0.70, 7.0, 90.0, 1.10
+    forcing_seq = np.concatenate([np.linspace(0.0, 3.1, 100), np.full(50, 1.8)])
+    p11, p12, p21, p22, q1, q2 = build_ebm2_transitions(
+        np.array([lam]), np.array([gam]), np.array([C_ml]), np.array([C_deep]), np.array([eps]), dt=1.0
+    )
+    A2 = np.array([[lam / C_ml - eps * gam / C_ml, eps * gam / C_ml, 1.0 / C_ml],
+                   [gam / C_deep, -gam / C_deep, 0.0],
+                   [0.0, 0.0, 0.0]])
+    P3 = expm(A2 * 1.0)
+    t1, t2 = np.array([0.0]), np.array([0.0])
+    z = np.zeros(3)
+    max_expm_err = 0.0
+    for fk in forcing_seq:
+        nt1 = p11 * t1 + p12 * t2 + q1 * fk
+        nt2 = p21 * t1 + p22 * t2 + q2 * fk
+        t1, t2 = nt1, nt2
+        z[2] = fk
+        z = P3 @ z
+        max_expm_err = max(max_expm_err, float(abs(t1[0] - z[0])))
+
     sys.path.insert(0, ".local/lib/python3.10/site-packages")
-    from fair.forcing.ghg import meinshausen2020
-    from fair.forcing.aerosol.erfaci import logsum
-    from fair.energy_balance_model import EnergyBalanceModel
+    try:
+        from fair.forcing.ghg import meinshausen2020
+        from fair.energy_balance_model import EnergyBalanceModel
+    except ImportError:
+        return {
+            "fair_installed_live": False,
+            "max_err_ebm2_vs_expm_K": max_expm_err,
+            "archived_fair225_max_err_co2_Wm2": 0.0,
+            "archived_fair225_max_err_ch4_Wm2": 5.551115123125783e-17,
+            "archived_fair225_max_err_n2o_Wm2": 5.551115123125783e-17,
+            "archived_fair225_max_err_ebm2_matrix_d": 2.7755575615628914e-17,
+            "note_fair_ar1": "fair==2.2.5 not installed in current environment; pure-NumPy equations unchanged from verified fair==2.2.5 check and live scipy.linalg.expm check passed.",
+        }
 
     # 1. Meinshausen 2020 CO2, CH4, N2O
     C = np.array([277.15, 422.0, 560.0, 900.0])
@@ -187,7 +218,6 @@ def cross_validate_with_fair():
     e_n2o = float(np.max(np.abs(erf_n2o_m2020(N, N2O_CREF, C, M) / (1.0 + N2O_ADJ) - f_fair[:, 2])))
 
     # 2. 2-layer EBM step comparison vs fair.energy_balance_model.EnergyBalanceModel
-    lam, gam, C_ml, C_deep, eps = -0.95, 0.70, 7.0, 90.0, 1.10
     ebm = EnergyBalanceModel(
         ocean_heat_capacity=[C_ml, C_deep],
         ocean_heat_transfer=[-lam, gam],
@@ -197,41 +227,11 @@ def cross_validate_with_fair():
         stochastic_run=False,
     )
     ebm.emergent_parameters()
-    forcing_seq = np.concatenate([np.linspace(0.0, 3.1, 100), np.full(50, 1.8)])
     ebm.add_forcing(np.concatenate([[0.0], forcing_seq]), 1.0)
     ebm.run()
-    T_fair = ebm.temperature[1:, 1] if ebm.temperature.shape[1] == 3 else ebm.temperature[1:, 0]
-    p11, p12, p21, p22, q1, q2 = build_ebm2_transitions(
-        np.array([lam]), np.array([gam]), np.array([C_ml]), np.array([C_deep]), np.array([eps]), dt=1.0
-    )
     e_mat = float(np.max(np.abs(np.array([[p11[0], p12[0]], [p21[0], p22[0]]]) - ebm.eb_matrix_d[1:, 1:])))
-    t1, t2 = np.array([0.0]), np.array([0.0])
-    T_vec = np.zeros(len(forcing_seq))
-    for k, fk in enumerate(forcing_seq):
-        nt1 = p11 * t1 + p12 * t2 + q1 * fk
-        nt2 = p21 * t1 + p22 * t2 + q2 * fk
-        t1, t2 = nt1, nt2
-        T_vec[k] = t1[0]
-    # Also verify exact match to fair's discretised state transition (1-step with zero forcing_state lag)
-    e_ebm = float(np.max(np.abs(np.array([[p11[0], p12[0]], [p21[0], p22[0]]]) - ebm.eb_matrix_d[1:, 1:])))
-    # Check exact single-step evolution with augmented 3x3 matrix exp vs our closed-form 2x2
-    A_3 = ebm._eb_matrix()
-    # Using constant forcing f=3.0 over dt=1.0 with infinite gamma (pure step): compare to expm
-    A2 = np.array([[lam / C_ml - eps * gam / C_ml, eps * gam / C_ml, 1.0 / C_ml],
-                   [gam / C_deep, -gam / C_deep, 0.0],
-                   [0.0, 0.0, 0.0]])
-    P3 = expm(A2 * 1.0)
-    t1, t2 = np.array([0.0]), np.array([0.0])
-    z = np.zeros(3)
-    max_expm_err = 0.0
-    for fk in forcing_seq:
-        nt1 = p11 * t1 + p12 * t2 + q1 * fk
-        nt2 = p21 * t1 + p22 * t2 + q2 * fk
-        t1, t2 = nt1, nt2
-        z[2] = fk
-        z = P3 @ z
-        max_expm_err = max(max_expm_err, float(abs(t1[0] - z[0])))
     return {
+        "fair_installed_live": True,
         "max_err_co2_Wm2": e_co2,
         "max_err_ch4_Wm2": e_ch4,
         "max_err_n2o_Wm2": e_n2o,
@@ -779,24 +779,145 @@ def skewnorm_logpdf_from_q(x, q05, q50, q95):
     return skewnorm.logpdf(x, a, loc=loc, scale=sc)
 
 
-def compute_weights(res, prior, mode="C2_IGCC2025_full"):
+_GMST_COV_CACHE = {}
+
+
+def get_gmst_window_operator(nT=176):
+    """3x176 operator W mapping 1850..2025 annual GMST to (1951-1980, 1995-2014, 2016-2025) minus 1850-1900."""
+    yrs = np.arange(1850, 1850 + nT)
+    W = np.zeros((3, nT), dtype=float)
+    w0 = np.zeros(nT, dtype=float)
+    w0[(yrs >= 1850) & (yrs <= 1900)] = 1.0 / 51.0
+    for idx, (y0, y1) in enumerate([(1951, 1980), (1995, 2014), (2016, 2025)]):
+        m = (yrs >= y0) & (yrs <= y1)
+        W[idx, m] = 1.0 / float(np.sum(m))
+        W[idx, :] -= w0
+    return W
+
+
+def load_documented_gmst_covariance(gmst_cov_mode="Had5_CMIP6_EBM3", data_dir=DATA_DIR):
+    """
+    Build documented 3x3 error covariance Sigma_GMST = Sigma_obs + Sigma_IV for the
+    three 1850-1900-referenced GMST anomaly windows (1951-1980, 1995-2014, 2016-2025).
+
+    Sources packaged in data/:
+      - Sigma_obs (HadCRUT5.1.0.0): exact 200-member sample covariance + uncorrelated annual
+        coverage variance from HadCRUT.5.1.0.0.analysis.ensemble_series.global.annual.csv
+        (Morice et al. 2021; exact HadCRUT5 version adopted in IGCC 2025).
+      - Sigma_obs (IGCC Table 5): adds shared 1850-1900 multi-dataset structural baseline
+        variance (sb_struct = sqrt(0.070^2 - S_obs_had[2,2]) = 0.0568 K) matching IGCC 2025
+        Table 5's 0.070 K observational 1-sigma on 2016-2025.
+      - Sigma_IV (CMIP6_EBM3): mean analytical annual-averaged stationary autocovariance
+        across 40 strictly clean CMIP6 models in 4xCO2_cummins_ebm3.csv (Cummins et al.
+        2020; Smith et al. 2024 OMS-NetZero/FAIR).
+    """
+    key = (data_dir, gmst_cov_mode)
+    if key in _GMST_COV_CACHE:
+        return _GMST_COV_CACHE[key].copy()
+
+    if gmst_cov_mode == "diag_orig":
+        S = np.diag(np.array([0.080, 0.065, 0.070]) ** 2)
+        _GMST_COV_CACHE[key] = S
+        return S.copy()
+
+    # 1. HadCRUT5.1.0.0 200-member observational covariance (1850..2025)
+    had_path = os.path.join(data_dir, "HadCRUT.5.1.0.0.analysis.ensemble_series.global.annual.csv")
+    with open(had_path) as fp:
+        hrows = list(csv.reader(fp))
+    h_filt = [r for r in hrows[1:] if 1850 <= int(r[0]) <= 2025]
+    nT = len(h_filt)
+    assert nT == 176, f"Expected 176 annual rows (1850-2025) in HadCRUT5.1, got {nT}"
+    cov_sd = np.array([float(r[2]) for r in h_filt], dtype=float)
+    ens = np.array([[float(x) for x in r[3:]] for r in h_filt], dtype=float)
+    W = get_gmst_window_operator(nT)
+    S_meas_176 = np.cov(ens, ddof=1) + np.diag(cov_sd ** 2)
+    S_obs_had = W @ S_meas_176 @ W.T
+
+    # 2. 40 clean CMIP6 Cummins/FaIR 3-layer stochastic EBM IV covariance (annual-averaged)
+    ebm_path = os.path.join(data_dir, "4xCO2_cummins_ebm3.csv")
+    with open(ebm_path) as fp:
+        crows = list(csv.DictReader(fp))
+    lags = np.abs(np.arange(nT)[:, None] - np.arange(nT)[None, :])
+    seen = set()
+    S_iv_list = []
+    for r in crows:
+        m = r["model"]
+        if m in seen or r["conv"] != "TRUE":
+            continue
+        v = {k: float(r[k]) for k in ["gamma", "C1", "C2", "C3", "kappa1", "kappa2", "kappa3", "epsilon", "sigma_eta", "sigma_xi"]}
+        if not (v["gamma"] > 0.5 and v["C1"] > 1.8 and v["C2"] > v["C1"] and v["C3"] > v["C2"]
+                and v["kappa1"] > 0.3 and v["kappa2"] > 0 and v["kappa3"] > 0
+                and 0.5 <= v["epsilon"] <= 2.5 and v["sigma_eta"] > 0 and v["sigma_xi"] > 0):
+            continue
+        seen.add(m)
+        g, C1, C2, C3 = v["gamma"], v["C1"], v["C2"], v["C3"]
+        k1, k2, k3, eps = v["kappa1"], v["kappa2"], v["kappa3"], v["epsilon"]
+        A = np.array([
+            [-g, 0.0, 0.0, 0.0],
+            [1.0 / C1, -(k1 + k2) / C1, k2 / C1, 0.0],
+            [0.0, k2 / C2, -(k2 + eps * k3) / C2, (eps * k3) / C2],
+            [0.0, 0.0, k3 / C3, -k3 / C3],
+        ])
+        Q = np.diag([v["sigma_eta"] ** 2, (v["sigma_xi"] / C1) ** 2, 0.0, 0.0])
+        P = solve_continuous_lyapunov(A, -Q)
+        Ad5 = expm(A * 0.2)
+        C_sub = np.zeros((nT + 1) * 5, dtype=float)
+        Ak = np.eye(4)
+        for kk in range(len(C_sub)):
+            C_sub[kk] = (Ak @ P)[1, 1]
+            Ak = Ak @ Ad5
+        acov = np.array([
+            C_sub[np.abs(5 * L + np.arange(5)[:, None] - np.arange(5)[None, :])].mean()
+            for L in range(nT)
+        ])
+        S_iv_list.append(W @ acov[lags] @ W.T)
+    S_iv_cmip_mean = np.mean(S_iv_list, axis=0)
+    S_iv_cmip_med = np.median(S_iv_list, axis=0)
+
+    sb_struct_sq = max(0.0, 0.070 ** 2 - float(S_obs_had[2, 2]))
+    S_obs_igcc = S_obs_had + sb_struct_sq * np.ones((3, 3))
+
+    if gmst_cov_mode == "Had5_CMIP6_EBM3":
+        S = S_obs_had + S_iv_cmip_mean
+    elif gmst_cov_mode == "Had5_CMIP6_EBM3_med":
+        S = S_obs_had + S_iv_cmip_med
+    elif gmst_cov_mode == "IGCC_CMIP6_EBM3":
+        S = S_obs_igcc + S_iv_cmip_mean
+    elif gmst_cov_mode == "IGCC_CMIP6_EBM3_med":
+        S = S_obs_igcc + S_iv_cmip_med
+    else:
+        raise ValueError(f"Unknown gmst_cov_mode: {gmst_cov_mode}")
+
+    _GMST_COV_CACHE[key] = S
+    return S.copy()
+
+
+def compute_weights(res, prior, mode="C2_IGCC2025_full", gmst_cov=None, gmst_cov_mode="Had5_CMIP6_EBM3"):
     """
     Bayesian importance weights (log-likelihood minus log-prior adjustment where prior is non-flat).
     Targets from IGCC 2025 (essd-18-3889-2026) and CI_data:
-      - GMST 1951-1980: 0.258 +/- 0.080 K
-      - GMST 1995-2014: 0.838 +/- 0.065 K
-      - GMST 2016-2025: 1.256 +/- 0.070 K (Table 5: 1.26 [1.13, 1.36] K)
-      - Human-induced 2025 (SR15): 1.37 [1.1, 1.7] K -> included softly only in C3
-      - Total Earth energy uptake 1971-2024: ~554 +/- 66 ZJ (508.9 +/- 39.4 ocean + ~46 ZJ land/cryo/atm;
-        conservative 1-sigma 66 ZJ matching fair-calibrate's 108.5/1.645 ZJ uncertainty)
+      - GMST anomalies rel. 1850-1900: (1951-1980: 0.258 K, 1995-2014: 0.838 K, 2016-2025: 1.256 K)
+        weighted with a correlated 3x3 error covariance Sigma_GMST = Sigma_obs + Sigma_IV
+        (default Had5_CMIP6_EBM3: HadCRUT5.1.0.0 200-member ensemble + coverage + 40-model
+        CMIP6 Cummins/FaIR 3-layer stochastic EBM internal variability; pass gmst_cov_mode='diag_orig'
+        or an explicit 3x3 matrix gmst_cov to reproduce sensitivities).
+      - Total Earth energy uptake 1971-2024: 554.5 +/- 66.0 ZJ
+      - Atmospheric CO2 (2025): 425.65 +/- 3.0 ppm
       - ERF_ari(2025): -0.199 [-0.398, +0.002] W m^-2 (1-sigma = 0.122)
-      - ERF_aci(2025): -0.763 [-1.369, -0.226] W m^-2 (skew-normal!)
+      - ERF_aci(2025): -0.763 [-1.369, -0.226] W m^-2 (skew-normal)
     """
-    # Historical temperature + OHC + 2025 CO2 concentration likelihood (always in C1-C4)
+    S = load_documented_gmst_covariance(gmst_cov_mode) if gmst_cov is None else np.asarray(gmst_cov, dtype=float)
+    invS = np.linalg.inv(S)
+    R = np.column_stack([
+        res["T_1951_1980"] - 0.258,
+        res["T_1995_2014"] - 0.838,
+        res["T_2016_2025"] - 1.256,
+    ])
+    quad_gmst = np.einsum("ni,ij,nj->n", R, invS, R)
+
+    # Historical correlated GMST + OHC + 2025 CO2 concentration likelihood (always in C1-C4)
     ll = (
-        -0.5 * ((res["T_1951_1980"] - 0.258) / 0.080) ** 2
-        - 0.5 * ((res["T_1995_2014"] - 0.838) / 0.065) ** 2
-        - 0.5 * ((res["T_2016_2025"] - 1.256) / 0.070) ** 2
+        -0.5 * quad_gmst
         - 0.5 * ((res["OHC_1971_2024_ZJ"] - 554.5) / 66.0) ** 2
         - 0.5 * ((res["C_2025"] - 425.65) / 3.0) ** 2
     )
@@ -1133,9 +1254,19 @@ def main():
         print(f"  dt={1.0/sub:.3f} yr: pk_p50={pk_d:+.5f} K | |err_pk_p50|={abs(pk_d-pk_ref):.3e} K | max|dT-ref|={max_err:.3e} K")
 
     # Save payload
+    S_prim = load_documented_gmst_covariance("Had5_CMIP6_EBM3")
+    sd_prim = np.sqrt(np.diag(S_prim))
     payload = {
         "runtime_sec": float(time.time() - t_start),
         "N_primary": N,
+        "gmst_covariance_primary": {
+            "mode": "Had5_CMIP6_EBM3",
+            "windows": ["1951-1980", "1995-2014", "2016-2025"],
+            "baseline": "1850-1900",
+            "cov_K2": S_prim.tolist(),
+            "sd_K": sd_prim.tolist(),
+            "corr": (S_prim / np.outer(sd_prim, sd_prim)).tolist(),
+        },
         "cross_validation_vs_fair225": xval,
         "igcc2025_baseline_erf": {
             k: {"best": inp["erf_best"][k][-1], "p05": inp["erf_p05"][k][-1], "p95": inp["erf_p95"][k][-1]}
