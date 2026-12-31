@@ -41,6 +41,7 @@ import run_suite as rs
 
 FINE_KW = dict(n_corridor=161, n_outer=80, nz=73, mpx=4, mpz=4)
 FINEST_KW = dict(n_corridor=201, n_outer=100, nz=89, mpx=4, mpz=4)
+ULTRA_KW = dict(n_corridor=251, n_outer=125, nz=113, mpx=4, mpz=4)
 
 
 def run_bisect_fine(fams, workers: int, target_width: float = 0.065):
@@ -69,6 +70,48 @@ def run_bisect_fine(fams, workers: int, target_width: float = 0.065):
         "p5_conv", fams, FINE_KW,
         target_width=target_width, workers=workers,
         seed_dirs=[], prefix="fine_", extra_gammas=extra,
+    )
+
+
+def run_bisect_finest(fams, workers: int, target_width: float = 0.065):
+    """Bisect 201x89 (finest) phase boundaries to <= target_width MPa/K in data/p5_conv/."""
+    p5_dir = os.path.join(DATA_ROOT, "p5_conv")
+    os.makedirs(p5_dir, exist_ok=True)
+    # Smart initial seed brackets informed by 161x73 + 201x89 gamma=-2.5 and -2.25 diagnostics
+    default_seeds = {
+        "R_free": [-2.3125, -2.25],
+        "R_pin":  [-3.15, -2.95],
+        "R_fix":  [-3.60, -3.40],
+        "G_free": [-2.25, -2.00],
+        "G_pin":  [-2.95, -2.75],
+    }
+    extra = {}
+    for fam in fams:
+        existing = rs.load_family_curve(fam, [p5_dir], 201)
+        if rs.find_bracket(existing, 0.35) is not None:
+            continue
+        if fam in default_seeds:
+            extra[fam] = default_seeds[fam]
+    rs.run_bisect_phase(
+        "p5_conv", fams, FINEST_KW,
+        target_width=target_width, workers=workers,
+        seed_dirs=[], prefix="finest_", extra_gammas=extra,
+    )
+
+
+def run_bisect_ultra_box(workers: int, target_width: float = 0.10):
+    """5th-level (251x113) regional-box bisection to quantify mesh drift beyond 201x89."""
+    p5_dir = os.path.join(DATA_ROOT, "p5_conv")
+    os.makedirs(p5_dir, exist_ok=True)
+    extra = {
+        "R_free": [-2.20, -2.00],
+        "R_pin":  [-3.05, -2.85],
+        "R_fix":  [-3.85, -3.65],
+    }
+    rs.run_bisect_phase(
+        "p5_conv", ["R_free", "R_pin", "R_fix"], ULTRA_KW,
+        target_width=target_width, workers=workers,
+        seed_dirs=[], prefix="ultra_", extra_gammas=extra,
     )
 
 
@@ -416,9 +459,86 @@ def run_confirm_surgical(workers: int):
     rs.run_batch(tasks, out_dir, workers)
 
 
+def run_confirm_finest_surgical(workers: int):
+    """Surgical 201x89 (finest-mesh) confirmation of key mechanistic checks (data/p6_fine_confirm/):
+      1. Exact R_driven(v_OP(t)) equivalence (4 box runs reusing 201x89 G_free(-2.0, -2.5) and G_pin(-2.5))
+      2. Pure 2-plate globe G_2pl thickness sweep (h_OP = 50, 260 km at -2.5 MPa/K)
+      3. Rigid unyielding craton (G_pin_rig vs R_pin_rig at -3.5 MPa/K)
+    """
+    p5_dir = os.path.join(DATA_ROOT, "p5_conv")
+    out_dir = os.path.join(DATA_ROOT, "p6_fine_confirm")
+    os.makedirs(out_dir, exist_ok=True)
+    tasks = []
+
+    src_map = {
+        ("G_free", -2.0): os.path.join(p5_dir, "finest_G_free_gm2p0.json"),
+        ("G_free", -2.5): os.path.join(p5_dir, "grid_finest_G_free_gm2p5.json"),
+        ("G_pin",  -2.5): os.path.join(p5_dir, "grid_finest_G_pin_gm2p5.json"),
+    }
+    for (fam, g), sp in src_map.items():
+        if not os.path.isfile(sp):
+            continue
+        frames = [("nnr", "NNR"), ("lm", "LM")] if (fam == "G_pin" and g == -2.5) else [("nnr", "NNR")]
+        for frame, ftag in frames:
+            vhist = _load_history_vop(sp, frame)
+            cid = f"finest_eq_Rdrv{ftag}_{fam}_{rs.g_tag(g)}"
+            cfg = sim.SimConfig(case_id=cid, geom="box", op_bc="driven", eta_trail=4e23,
+                                gamma_660_MPaK=g, driven_hist=vhist,
+                                tag=f"finest_equiv_{frame}", **FINEST_KW)
+            tasks.append((cfg, os.path.join(out_dir, f"{cid}.json"), None))
+
+    for hop in (50.0, 260.0):
+        cid = f"finest_G2pl_h{int(hop)}_gm2p5"
+        cfg = sim.SimConfig(case_id=cid, geom="annulus", topology="two_plate",
+                            gamma_660_MPaK=-2.5, h_op_km=hop, tag="finest_2pl_hop", **FINEST_KW)
+        tasks.append((cfg, os.path.join(out_dir, f"{cid}.json"), None))
+
+    for fam, et in [("G_pin", 4e24), ("R_pin", 4e24)]:
+        geom = "annulus" if fam.startswith("G") else "box"
+        cid = f"finest_{fam}_rig_gm3p5"
+        cfg = sim.SimConfig(case_id=cid, geom=geom, op_bc="none", eta_trail=et,
+                            gamma_660_MPaK=-3.5, f_op_visc=10.0, eta_max=4e24,
+                            sy_op_MPa=1e6, tag="finest_rigid_op", **FINEST_KW)
+        tasks.append((cfg, os.path.join(out_dir, f"{cid}.json"), None))
+
+    for u_op, utag in [(-3.0, "m3"), (1.0, "p1"), (2.0, "p2")]:
+        cid = f"finest_R_drv{utag}_gm3p5"
+        cfg = sim.SimConfig(case_id=cid, geom="box", op_bc="driven", op_bc_vel_cmyr=u_op,
+                            eta_trail=4e23, gamma_660_MPaK=-3.5, tag="finest_driven", **FINEST_KW)
+        tasks.append((cfg, os.path.join(out_dir, f"{cid}.json"), None))
+
+    print(f"=== Running p6_fine_confirm FINEST-SURGICAL ({len(tasks)} runs on 201x89) ===", flush=True)
+    rs.run_batch(tasks, out_dir, workers)
+
+
+def run_drift_control_hc50(workers: int):
+    """Controlled mesh-drift diagnostic: double-thickness crust h_crust=50 km for R_free at gamma=-2.0
+    across 121x57, 161x73, 201x89 (tests whether resolving h_crust eliminates |v_OP| mesh drift)."""
+    p5_dir = os.path.join(DATA_ROOT, "p5_conv")
+    os.makedirs(p5_dir, exist_ok=True)
+    grids = [
+        ("base",   dict(n_corridor=121, n_outer=60,  nz=57, mpx=3, mpz=3)),
+        ("fine",   dict(n_corridor=161, n_outer=80,  nz=73, mpx=4, mpz=4)),
+        ("finest", dict(n_corridor=201, n_outer=100, nz=89, mpx=4, mpz=4)),
+    ]
+    tasks = []
+    for gname, gkw in grids:
+        cid = f"ctrl_hc50_{gname}_R_free_gm2p0"
+        cfg = sim.SimConfig(case_id=cid, geom="box", op_bc="none", eta_trail=4e19,
+                            gamma_660_MPaK=-2.0, h_crust_km=50.0, tag="ctrl_hc50", **gkw)
+        tasks.append((cfg, os.path.join(p5_dir, f"{cid}.json"), None))
+    print(f"=== Running h_crust=50 km mesh-drift control ({len(tasks)} runs) ===", flush=True)
+    rs.run_batch(tasks, p5_dir, workers)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["bisect_fine_5", "bisect_fine_P", "finest", "confirm_surgical", "confirm_fast", "confirm_fast2", "confirm_core", "confirm_extra", "all"])
+    ap.add_argument("stage", choices=[
+        "bisect_fine_5", "bisect_fine_P", "finest",
+        "bisect_finest_box", "bisect_finest_global", "bisect_finest_5",
+        "bisect_ultra_box",
+        "confirm_surgical", "confirm_finest_surgical", "drift_control_hc50", "confirm_fast", "confirm_fast2", "confirm_core", "confirm_extra", "all"
+    ])
     ap.add_argument("--workers", type=int, default=2)
     args = ap.parse_args()
     if args.stage == "bisect_fine_5":
@@ -427,8 +547,20 @@ def main():
         run_bisect_fine(["P_free", "P_pin"], args.workers, target_width=0.10)
     elif args.stage == "finest":
         run_finest(args.workers)
+    elif args.stage == "bisect_finest_box":
+        run_bisect_finest(["R_free", "R_pin", "R_fix"], args.workers, target_width=0.065)
+    elif args.stage == "bisect_finest_global":
+        run_bisect_finest(["G_free", "G_pin"], args.workers, target_width=0.065)
+    elif args.stage == "bisect_finest_5":
+        run_bisect_finest(["R_free", "R_pin", "R_fix", "G_free", "G_pin"], args.workers, target_width=0.065)
+    elif args.stage == "bisect_ultra_box":
+        run_bisect_ultra_box(args.workers, target_width=0.10)
     elif args.stage == "confirm_surgical":
         run_confirm_surgical(args.workers)
+    elif args.stage == "confirm_finest_surgical":
+        run_confirm_finest_surgical(args.workers)
+    elif args.stage == "drift_control_hc50":
+        run_drift_control_hc50(args.workers)
     elif args.stage == "confirm_fast":
         run_confirm_fast(args.workers)
     elif args.stage == "confirm_fast2":
@@ -440,7 +572,11 @@ def main():
     elif args.stage == "all":
         run_bisect_fine(["R_free", "G_free", "R_pin", "G_pin", "R_fix"], args.workers, target_width=0.065)
         run_finest(args.workers)
+        run_bisect_finest(["R_free", "R_pin", "R_fix", "G_free", "G_pin"], args.workers, target_width=0.065)
+        run_bisect_ultra_box(args.workers, target_width=0.10)
         run_confirm_surgical(args.workers)
+        run_confirm_finest_surgical(args.workers)
+        run_drift_control_hc50(args.workers)
 
 
 if __name__ == "__main__":

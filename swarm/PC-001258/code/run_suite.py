@@ -117,7 +117,15 @@ def load_family_curve(fam: str, dirs: List[str], n_corr: int) -> List[Tuple[floa
         for fn in os.listdir(d):
             if not fn.endswith(".json"):
                 continue
-            if not (fn.startswith(f"{fam}_g") or fn.startswith(f"fine_{fam}_g") or fn.startswith(f"grid_fine_{fam}_g")):
+            if not (
+                fn.startswith(f"{fam}_g")
+                or fn.startswith(f"fine_{fam}_g")
+                or fn.startswith(f"grid_fine_{fam}_g")
+                or fn.startswith(f"finest_{fam}_g")
+                or fn.startswith(f"grid_finest_{fam}_g")
+                or fn.startswith(f"ultra_{fam}_g")
+                or fn.startswith(f"grid_ultra_{fam}_g")
+            ):
                 continue
             obj = json.load(open(os.path.join(d, fn)))
             if obj["meta"]["n_corridor"] != n_corr:
@@ -169,9 +177,9 @@ def run_bisect_phase(phase_name: str, families: List[str], grid_kw: dict,
                 if not pts:
                     gs = [-2.0, -3.0, -4.0]
                 elif pts[0][1] >= 0.35:
-                    gs = [round(pts[0][0] - 0.5, 4)]
+                    gs = [round(pts[0][0] - 0.25, 4)]
                 elif pts[-1][1] < 0.35:
-                    gs = [round(pts[-1][0] + 0.5, 4)]
+                    gs = [round(pts[-1][0] + 0.25, 4)]
                 else:
                     continue
                 for g in gs:
