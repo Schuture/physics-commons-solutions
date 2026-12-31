@@ -6,10 +6,12 @@ Exp 5b: Quantitative study of:
      showing uniform-field collisionless QL has no finite solution for k_max*rho_e <= 40
      (below 2*sqrt(beta_e/alpha_w) = 41.7) while mirrored QL/SE ~ 2.30 (R=2.57) and 2.28 (R=2.87)
      are cutoff-insensitive;
-  3. Self-consistent HWI marginal-stability amplitude c_B^sat in mirrored fields
-     (flux-tube-averaged and local-trough threshold variants, plus all 90 unique parameter
-     combinations of Exp 5 and an extended HWI-active transition slice), alongside the
-     fit-free self-consistent closure S_sat = min(S_imp(w_nonHWI), S_crit);
+  3. Self-consistent HWI marginal-stability amplitude c_B^sat in mirrored fields:
+     headline local-trough flux threshold beta_{e,min} q_{||,min}/q_fs <= q_crit*
+     (= 2.1215, corresponding to beta_e <q_||>_V/q_fs <= q_crit*/<1/b>_s), with
+     flux-tube-averaged threshold kept alongside for comparison; across all 90 unique
+     parameter combinations of Exp 5 and an extended transition slice, plus the updated
+     fit-free self-consistent closure S_sat = min(S_imp(w_nonHWI), S_crit^trough);
   4. Angular convergence, n=0 denominator floor audit, imposed-amplitude S_imp closure
      summary across all 180 Exp 5 runs, and operator H-theorem / dissipativity check.
 """
@@ -102,15 +104,26 @@ def run_gl_quadrature_verification(kmax_audit, cold_audit, sc_sweep, Ny=96, Nxi=
                 "GL_bq_SE": q_se, "PDE_bq_SE": ref["bq_SE"],
             }
             if tag == "kmax15":
-                sc_ref = sc_map[("flux_avg", shape, R)]
-                cB_se = qd_se / (q_ref_gl - qa_se)
-                cB_ql = qd_ql / (q_ref_gl - qa_ql)
-                row["GL_cB_sat_SE"] = cB_se
-                row["PDE_cB_sat_SE"] = sc_ref["cB_sat_SE"]
-                row["rel_diff_cB_SE"] = (cB_se - sc_ref["cB_sat_SE"]) / sc_ref["cB_sat_SE"]
-                row["GL_cB_sat_QL"] = cB_ql
-                row["PDE_cB_sat_QL"] = sc_ref["cB_sat_QL_kmax15"]
-                row["rel_diff_cB_QL"] = (cB_ql - sc_ref["cB_sat_QL_kmax15"]) / sc_ref["cB_sat_QL_kmax15"]
+                sc_tr = sc_map[("trough", shape, R)]
+                sc_fa = sc_map[("flux_avg", shape, R)]
+                inv_b_gl = float(np.mean(1.0 / mirror_profile((np.arange(Ns) + 0.5) / Ns, R, shape)))
+                q_tgt_tr = q_ref_gl / inv_b_gl
+                cB_se_tr = qd_se / (q_tgt_tr - qa_se)
+                cB_ql_tr = qd_ql / (q_tgt_tr - qa_ql)
+                cB_se_fa = qd_se / (q_ref_gl - qa_se)
+                cB_ql_fa = qd_ql / (q_ref_gl - qa_ql)
+                row["GL_cB_sat_SE_trough"] = cB_se_tr
+                row["PDE_cB_sat_SE_trough"] = sc_tr["cB_sat_SE"]
+                row["rel_diff_cB_SE_trough"] = (cB_se_tr - sc_tr["cB_sat_SE"]) / sc_tr["cB_sat_SE"]
+                row["GL_cB_sat_QL_trough"] = cB_ql_tr
+                row["PDE_cB_sat_QL_trough"] = sc_tr["cB_sat_QL_kmax15"]
+                row["rel_diff_cB_QL_trough"] = (cB_ql_tr - sc_tr["cB_sat_QL_kmax15"]) / sc_tr["cB_sat_QL_kmax15"]
+                row["GL_cB_sat_SE_fluxavg"] = cB_se_fa
+                row["PDE_cB_sat_SE_fluxavg"] = sc_fa["cB_sat_SE"]
+                row["rel_diff_cB_SE_fluxavg"] = (cB_se_fa - sc_fa["cB_sat_SE"]) / sc_fa["cB_sat_SE"]
+                row["GL_cB_sat_QL_fluxavg"] = cB_ql_fa
+                row["PDE_cB_sat_QL_fluxavg"] = sc_fa["cB_sat_QL_kmax15"]
+                row["rel_diff_cB_QL_fluxavg"] = (cB_ql_fa - sc_fa["cB_sat_QL_kmax15"]) / sc_fa["cB_sat_QL_kmax15"]
             rows.append(row)
     return {"GL_q_crit_beta": q_ref_gl, "rows": rows}
 
@@ -279,7 +292,7 @@ def main():
     q_crit_beta = float(r_ref_unif["beta_q_over_qfs"])
     print(f"  Uniform-field SE marginal reference: q_crit* = beta_e * q / q_fs = {q_crit_beta:.5f}")
 
-    # Direct check of scaling c_B = 0.27 (R=2.57) and 0.135 (R=2.87)
+    # Direct check of scaling c_B = 0.27/0.135 (flux_avg) and 0.167/0.092 (local-trough)
     r_chk_257 = solve_ce_2d(OperatorConfig(
         Ny=64, Nxi_half=64, Ns=96, R_mirror=2.57, mirror_shape="sin2",
         beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", c_B=0.27, include_Coulomb=False,
@@ -288,28 +301,38 @@ def main():
         Ny=64, Nxi_half=64, Ns=96, R_mirror=2.87, mirror_shape="secular_trough",
         beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", c_B=0.135, include_Coulomb=False,
     ))
+    r_chk_257_tr = solve_ce_2d(OperatorConfig(
+        Ny=64, Nxi_half=64, Ns=96, R_mirror=2.57, mirror_shape="sin2",
+        beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", c_B=0.167, include_Coulomb=False,
+    ))
+    r_chk_287_tr = solve_ce_2d(OperatorConfig(
+        Ny=64, Nxi_half=64, Ns=96, R_mirror=2.87, mirror_shape="secular_trough",
+        beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", c_B=0.092, include_Coulomb=False,
+    ))
     out["reviewer_scaling_check"] = {
         "q_crit_beta_ref": q_crit_beta,
         "sin2_R2.57_cB_0.27_bq": r_chk_257["beta_q_over_qfs"],
+        "sin2_R2.57_cB_0.27_bq_trough": r_chk_257["beta_min_q_min_over_qfs"],
         "sin4_R2.87_cB_0.135_bq": r_chk_287["beta_q_over_qfs"],
+        "sin4_R2.87_cB_0.135_bq_trough": r_chk_287["beta_min_q_min_over_qfs"],
+        "sin2_R2.57_cB_0.167_bq": r_chk_257_tr["beta_q_over_qfs"],
+        "sin2_R2.57_cB_0.167_bq_trough": r_chk_257_tr["beta_min_q_min_over_qfs"],
+        "sin4_R2.87_cB_0.092_bq": r_chk_287_tr["beta_q_over_qfs"],
+        "sin4_R2.87_cB_0.092_bq_trough": r_chk_287_tr["beta_min_q_min_over_qfs"],
     }
-    print(f"  Direct check: sin2 R=2.57 cB=0.27 -> bq={r_chk_257['beta_q_over_qfs']:.4f}; "
-          f"sin4 R=2.87 cB=0.135 -> bq={r_chk_287['beta_q_over_qfs']:.4f}")
+    print(f"  Direct check (trough): sin2 cB=0.167 -> bq_tr={r_chk_257_tr['beta_min_q_min_over_qfs']:.4f} (bq_V={r_chk_257_tr['beta_q_over_qfs']:.3f}); "
+          f"sin4 cB=0.092 -> bq_tr={r_chk_287_tr['beta_min_q_min_over_qfs']:.4f} (bq_V={r_chk_287_tr['beta_q_over_qfs']:.3f})")
 
     sc_mirror_rows = []
-    for tmode in ["flux_avg", "trough"]:
+    for tmode in ["trough", "flux_avg"]:
         for shape, R in [("sin2", 1.0), ("sin2", 1.05), ("sin2", 1.1), ("sin2", 1.2),
                          ("sin2", 1.5), ("sin2", 2.0), ("sin2", 2.57), ("sin2", 3.5),
                          ("secular_trough", 2.87)]:
-            if tmode == "trough" and R not in (1.5, 2.0, 2.57, 2.87, 3.5):
-                continue
             st = mirror_geometry_stats(R, shape, Ns=1024)
-            # SE (insensitive to kmax_hwi)
             sc_se = solve_self_consistent_hwi(OperatorConfig(
                 Ny=64, Nxi_half=64, Ns=96 if R > 1 else 1, R_mirror=R, mirror_shape=shape,
                 beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", include_Coulomb=False, kmax_hwi=15.0,
             ), q_crit_beta=q_crit_beta, threshold_mode=tmode)
-            # QL at kmax=15 and kmax=inf
             sc_ql15 = solve_self_consistent_hwi(OperatorConfig(
                 Ny=64, Nxi_half=64, Ns=96 if R > 1 else 1, R_mirror=R, mirror_shape=shape,
                 beta_e=100.0, Lambda_c=100.0, hwi_mode="QL", include_Coulomb=False, kmax_hwi=15.0,
@@ -318,9 +341,8 @@ def main():
                 Ny=64, Nxi_half=64, Ns=96 if R > 1 else 1, R_mirror=R, mirror_shape=shape,
                 beta_e=100.0, Lambda_c=100.0, hwi_mode="QL", include_Coulomb=False, kmax_hwi=None,
             ), q_crit_beta=q_crit_beta, threshold_mode=tmode)
-            # Also trace-Coulomb (Lambda_c=100, beta_e*Lambda_c=1e4) QL at kmax=15 for all R >= 1.05
             sc_ql15_tc = None
-            if tmode == "flux_avg" and R > 1.0:
+            if R > 1.0:
                 sc_ql15_tc = solve_self_consistent_hwi(OperatorConfig(
                     Ny=64, Nxi_half=64, Ns=96, R_mirror=R, mirror_shape=shape,
                     beta_e=100.0, Lambda_c=100.0, hwi_mode="QL", include_Coulomb=True, kmax_hwi=15.0,
@@ -331,6 +353,7 @@ def main():
                 "target_bq": sc_se["target_bq"],
                 "cB_sat_SE": sc_se["c_B_sat"],
                 "bq_sat_SE": sc_se["bq_sat"],
+                "bq_trough_sat_SE": st["inv_b_avg"] * sc_se["bq_sat"],
                 "cB_sat_QL_kmax15": None if not sc_ql15["converged"] else sc_ql15["c_B_sat"],
                 "cB_sat_QL_kmax15_traceC": None if (sc_ql15_tc is None or not sc_ql15_tc["converged"]) else sc_ql15_tc["c_B_sat"],
                 "cB_sat_QL_unbounded": None if not sc_qlinf["converged"] else sc_qlinf["c_B_sat"],
@@ -339,7 +362,7 @@ def main():
             sc_mirror_rows.append(row)
             q15s = "NO_SOL" if row["cB_sat_QL_kmax15"] is None else f"{row['cB_sat_QL_kmax15']:.4f}"
             qtc = "" if row["cB_sat_QL_kmax15_traceC"] is None else f" (traceC={row['cB_sat_QL_kmax15_traceC']:.4f})"
-            print(f"  [{tmode:8s}] {shape:14s} R={R:4.2f} (target={row['target_bq']:.3f}): "
+            print(f"  [{tmode:8s}] {shape:14s} R={R:4.2f} (target_bqV={row['target_bq']:.3f}): "
                   f"cB_SE={row['cB_sat_SE']:.4f} | cB_QL(kmax15)={q15s}{qtc}")
     out["self_consistent_mirror_sweep"] = sc_mirror_rows
 
@@ -354,6 +377,8 @@ def main():
         ))
         qc_b = float(r_ref_b["beta_q_over_qfs"])
         for shape, R in [("sin2", 2.57), ("secular_trough", 2.87)]:
+            inv_b_s = mirror_geometry_stats(R, shape, Ns=1024)["inv_b_avg"]
+            qc_tr_b = qc_b / inv_b_s
             for km_lab, km in [("sqrt_beta", sqb), ("inf", None)]:
                 rs = solve_ce_2d(OperatorConfig(
                     Ny=64, Nxi_half=64, Ns=96, R_mirror=R, mirror_shape=shape,
@@ -363,139 +388,161 @@ def main():
                     Ny=64, Nxi_half=64, Ns=96, R_mirror=R, mirror_shape=shape,
                     beta_e=beta, Lambda_c=100.0, hwi_mode="QL", include_Coulomb=False, kmax_hwi=km,
                 ))
-                cB_se = float(rs["beta_q_diff_over_qfs"] / (qc_b - rs["beta_q_adv_over_qfs"]))
-                cB_ql = float(rq["beta_q_diff_over_qfs"] / (qc_b - rq["beta_q_adv_over_qfs"]))
+                cB_se_tr = float(rs["beta_q_diff_over_qfs"] / (qc_tr_b - rs["beta_q_adv_over_qfs"]))
+                cB_ql_tr = float(rq["beta_q_diff_over_qfs"] / (qc_tr_b - rq["beta_q_adv_over_qfs"]))
+                cB_se_fa = float(rs["beta_q_diff_over_qfs"] / (qc_b - rs["beta_q_adv_over_qfs"]))
+                cB_ql_fa = float(rq["beta_q_diff_over_qfs"] / (qc_b - rq["beta_q_adv_over_qfs"]))
                 beta_rows.append({
                     "beta_e": beta, "sqrt_beta": sqb, "q_crit_beta": qc_b,
                     "shape": shape, "R": R, "kmax_label": km_lab, "kmax_hwi": km,
                     "QL_over_SE": float(rq["beta_q_over_qfs"] / rs["beta_q_over_qfs"]),
-                    "cB_sat_SE": cB_se, "cB_sat_QL": cB_ql,
+                    "cB_sat_SE_trough": cB_se_tr, "cB_sat_QL_trough": cB_ql_tr,
+                    "cB_sat_SE_fluxavg": cB_se_fa, "cB_sat_QL_fluxavg": cB_ql_fa,
                 })
         s4 = [r for r in beta_rows if r["beta_e"] == beta and r["kmax_label"] == "sqrt_beta"]
         print(f"  beta_e={beta:5.1f} (kmax=sqrt(b)={sqb:5.2f}): "
-              f"sin2 QL/SE={s4[0]['QL_over_SE']:.3f} cB={s4[0]['cB_sat_SE']:.4f}/{s4[0]['cB_sat_QL']:.4f} | "
-              f"sin4 QL/SE={s4[1]['QL_over_SE']:.3f} cB={s4[1]['cB_sat_SE']:.4f}/{s4[1]['cB_sat_QL']:.4f}")
+              f"sin2 QL/SE={s4[0]['QL_over_SE']:.3f} cB_tr={s4[0]['cB_sat_SE_trough']:.4f}/{s4[0]['cB_sat_QL_trough']:.4f} | "
+              f"sin4 QL/SE={s4[1]['QL_over_SE']:.3f} cB_tr={s4[1]['cB_sat_SE_trough']:.4f}/{s4[1]['cB_sat_QL_trough']:.4f}")
     out["beta_scaling_audit"] = beta_rows
 
     # Self-consistent 5-mechanism study across ALL 90 unique Exp 5 parameter points + extended transition slice
-    print("\n=== Exp 5b-3b: Self-consistent HWI saturation across all 90 Exp 5 configs + transition slice ===")
+    # Headline: local-trough flux threshold; flux-tube-averaged stored alongside for comparison.
+    print("\n=== Exp 5b-3b: Self-consistent HWI saturation across all 90 Exp 5 configs (headline: local-trough) ===")
     e5 = json.load(open(os.path.join(OUT_DIR, "exp5_joint_nonsep.json")))
     SD_map = {"secular": mirror_geometry_stats(2.87, "secular_trough")["S_D"],
               "saturated": mirror_geometry_stats(2.57, "sin2")["S_D"]}
+    invb_map = {"secular": mirror_geometry_stats(2.87, "secular_trough")["inv_b_avg"],
+                "saturated": mirror_geometry_stats(2.57, "sin2")["inv_b_avg"]}
     shape_map = {"secular": ("secular_trough", 2.87), "saturated": ("sin2", 2.57)}
-    # Extract the 90 SE rows (unique mirror, lc, Q, alpha_LR) from exp5_joint_nonsep.json
     se_e5_rows = [r for r in e5["rows"] if r["hwi_mode"] == "SE"]
-    sc_e5_rows = []
-    n_active = 0
-    for x in se_e5_rows:
-        shape, R = shape_map[x["mirror"]]
-        S_mir, S_D = x["S_mir"], SD_map[x["mirror"]]
-        cfg_se = OperatorConfig(
-            Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
-            Z=1.0, beta_e=100.0, Lambda_c=x["Lambda_c"], hwi_mode="SE",
-            Q_firehose=x["Q"], fh_mode="oblique_resonant", alpha_LR=x["alpha_LR"], b_crit_frac=0.35,
-            kmax_hwi=15.0,
-        )
-        sc_se = solve_self_consistent_hwi(cfg_se, q_crit_beta=q_crit_beta, threshold_mode="flux_avg")
-        if sc_se["hwi_active"]:
-            n_active += 1
-            cfg_ql = OperatorConfig(
-                Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
-                Z=1.0, beta_e=100.0, Lambda_c=x["Lambda_c"], hwi_mode="QL",
-                Q_firehose=x["Q"], fh_mode="oblique_resonant", alpha_LR=x["alpha_LR"], b_crit_frac=0.35,
-                kmax_hwi=15.0,
-            )
-            sc_ql = solve_self_consistent_hwi(cfg_ql, q_crit_beta=q_crit_beta, threshold_mode="flux_avg")
-            cB_ql = sc_ql["c_B_sat"]
-        else:
-            cB_ql = 0.0
-
-        # Fit-free self-consistent macroscale closure: S_sat_pred = min(S_imp(w_nonHWI), S_crit)
-        w_non = (1.0 / x["S_FH"] - 1.0) + (1.0 / x["S_LR_rel"] - 1.0) * (S_D / S_mir)
-        S0_imp = (S_mir + w_non * S_D) / (1.0 + w_non)**2
-        S_crit = (2.0 * q_crit_beta) / (3.2028 * 100.0 * x["Lambda_c"])
-        if S0_imp <= S_crit:
-            S_sat_pred = S0_imp
-            cB_pred = 0.0
-        else:
-            S_sat_pred = S_crit
-            Bq = 2.0 * S_crit - S_D
-            Cq = S_crit - S_mir
-            w_req = (-Bq + np.sqrt(max(Bq * Bq - 4.0 * S_crit * Cq, 0.0))) / (2.0 * S_crit)
-            cB_pred = max(0.0, (w_req - w_non) / (1.0 / x["S_HWI"] - 1.0))
-
-        sc_e5_rows.append({
-            "mirror": x["mirror"], "R": R, "Lambda_c": x["Lambda_c"],
-            "Q": x["Q"], "alpha_LR": x["alpha_LR"],
-            "hwi_active": sc_se["hwi_active"],
-            "bq_no_hwi": sc_se["bq_no_hwi"],
-            "bq_sat": sc_se["bq_sat"],
-            "S_sat": sc_se["S_kappa_sat"],
-            "S_sat_pred": S_sat_pred,
-            "ratio_S_sat_to_pred": sc_se["S_kappa_sat"] / S_sat_pred,
-            "cB_sat_SE": sc_se["c_B_sat"],
-            "cB_sat_QL_kmax15": cB_ql,
-            "cB_pred_imp": cB_pred,
-            "bq_imposed_SE_cB1": x["bq_joint"],
-        })
 
     def rms_log(vals):
         return float(np.exp(np.sqrt(np.mean(np.log(vals)**2))))
 
+    def _run_5mech_for_mode(tmode: str):
+        rows_m = []
+        n_act = 0
+        for x in se_e5_rows:
+            shape, R = shape_map[x["mirror"]]
+            S_mir, S_D, invb = x["S_mir"], SD_map[x["mirror"]], invb_map[x["mirror"]]
+            cfg_se = OperatorConfig(
+                Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
+                Z=1.0, beta_e=100.0, Lambda_c=x["Lambda_c"], hwi_mode="SE",
+                Q_firehose=x["Q"], fh_mode="oblique_resonant", alpha_LR=x["alpha_LR"], b_crit_frac=0.35,
+                kmax_hwi=15.0,
+            )
+            sc_se = solve_self_consistent_hwi(cfg_se, q_crit_beta=q_crit_beta, threshold_mode=tmode)
+            if sc_se["hwi_active"]:
+                n_act += 1
+                cfg_ql = OperatorConfig(
+                    Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
+                    Z=1.0, beta_e=100.0, Lambda_c=x["Lambda_c"], hwi_mode="QL",
+                    Q_firehose=x["Q"], fh_mode="oblique_resonant", alpha_LR=x["alpha_LR"], b_crit_frac=0.35,
+                    kmax_hwi=15.0,
+                )
+                cB_ql = solve_self_consistent_hwi(cfg_ql, q_crit_beta=q_crit_beta, threshold_mode=tmode)["c_B_sat"]
+            else:
+                cB_ql = 0.0
+
+            w_non = (1.0 / x["S_FH"] - 1.0) + (1.0 / x["S_LR_rel"] - 1.0) * (S_D / S_mir)
+            S0_imp = (S_mir + w_non * S_D) / (1.0 + w_non)**2
+            q_eff = (q_crit_beta / invb) if tmode == "trough" else q_crit_beta
+            S_crit = (2.0 * q_eff) / (3.2028 * 100.0 * x["Lambda_c"])
+            if S0_imp <= S_crit:
+                S_sat_pred = S0_imp
+                cB_pred = 0.0
+            else:
+                S_sat_pred = S_crit
+                Bq = 2.0 * S_crit - S_D
+                Cq = S_crit - S_mir
+                w_req = (-Bq + np.sqrt(max(Bq * Bq - 4.0 * S_crit * Cq, 0.0))) / (2.0 * S_crit)
+                cB_pred = max(0.0, (w_req - w_non) / (1.0 / x["S_HWI"] - 1.0))
+
+            rows_m.append({
+                "mirror": x["mirror"], "R": R, "Lambda_c": x["Lambda_c"],
+                "Q": x["Q"], "alpha_LR": x["alpha_LR"],
+                "hwi_active": sc_se["hwi_active"],
+                "bq_no_hwi": sc_se["bq_no_hwi"],
+                "bq_trough_no_hwi": invb * sc_se["bq_no_hwi"],
+                "bq_sat": sc_se["bq_sat"],
+                "bq_trough_sat": invb * sc_se["bq_sat"],
+                "S_sat": sc_se["S_kappa_sat"],
+                "S_sat_pred": S_sat_pred,
+                "ratio_S_sat_to_pred": sc_se["S_kappa_sat"] / S_sat_pred,
+                "cB_sat_SE": sc_se["c_B_sat"],
+                "cB_sat_QL_kmax15": cB_ql,
+                "cB_pred_imp": cB_pred,
+                "bq_imposed_SE_cB1": x["bq_joint"],
+            })
+        return rows_m, n_act
+
+    sc_e5_rows, n_active = _run_5mech_for_mode("trough")
+    sc_e5_fa, n_active_fa = _run_5mech_for_mode("flux_avg")
+
     sc_ratios = [r["ratio_S_sat_to_pred"] for r in sc_e5_rows]
     quenched_ratios = [r["ratio_S_sat_to_pred"] for r in sc_e5_rows if not r["hwi_active"]]
     active_rows = [r for r in sc_e5_rows if r["hwi_active"]]
-    print(f"  Exp 5 90 unique configs: HWI active in {n_active}/90, quenched (c_B=0) in {90-n_active}/90")
-    print(f"  Self-consistent closure S_sat_pred RMS factor (all 90): {rms_log(sc_ratios):.4f} "
+    print(f"  [TROUGH] Exp 5 90 unique configs: HWI active in {n_active}/90, quenched (c_B=0) in {90-n_active}/90")
+    print(f"  [TROUGH] Self-consistent closure S_sat_pred RMS factor (all 90): {rms_log(sc_ratios):.4f} "
           f"(range [{min(sc_ratios):.3f}, {max(sc_ratios):.3f}], median {np.median(sc_ratios):.3f})")
-    print(f"  Self-consistent closure RMS factor (82 quenched): {rms_log(quenched_ratios):.4f} "
+    print(f"  [TROUGH] Self-consistent closure RMS factor (82 quenched): {rms_log(quenched_ratios):.4f} "
           f"(range [{min(quenched_ratios):.3f}, {max(quenched_ratios):.3f}])")
     for ar in active_rows:
         print(f"    ACTIVE {ar['mirror']:9s} L={ar['Lambda_c']:4.2f}: bq0={ar['bq_no_hwi']:6.2f} -> "
-              f"bq_sat={ar['bq_sat']:.3f}, cB_SE={ar['cB_sat_SE']:.4f} (pred={ar['cB_pred_imp']:.4f}), "
+              f"bq_sat={ar['bq_sat']:.3f} (tr={ar['bq_trough_sat']:.3f}), cB_SE={ar['cB_sat_SE']:.4f} (pred={ar['cB_pred_imp']:.4f}), "
               f"cB_QL={ar['cB_sat_QL_kmax15']:.4f} [imposed cB=1 gave bq={ar['bq_imposed_SE_cB1']:.3f}]")
 
-    # Extended weak-Q / weak-alpha_LR transition slice at Lambda_c = 1.0
+    # Extended weak-Q / weak-alpha_LR transition slice at Lambda_c = 1.0 (trough headline)
     sc_trans = []
     for label in ["saturated", "secular"]:
         shape, R = shape_map[label]
-        for Q, alr in [(0.0, 0.0), (0.05, 0.0), (0.10, 0.0), (0.20, 0.0), (0.30, 0.0),
-                       (0.0, 0.05), (0.0, 0.10), (0.0, 0.20), (0.0, 0.50)]:
+        invb = invb_map[label]
+        for Q, alr in [(0.0, 0.0), (0.05, 0.0), (0.10, 0.0), (0.15, 0.0), (0.20, 0.0), (0.30, 0.0),
+                       (0.0, 0.02), (0.0, 0.05), (0.0, 0.10), (0.0, 0.20), (0.0, 0.50)]:
             cfg_se = OperatorConfig(
                 Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
                 Z=1.0, beta_e=100.0, Lambda_c=1.0, hwi_mode="SE",
                 Q_firehose=Q, fh_mode="oblique_resonant", alpha_LR=alr, b_crit_frac=0.35, kmax_hwi=15.0,
             )
-            sc_se = solve_self_consistent_hwi(cfg_se, q_crit_beta=q_crit_beta, threshold_mode="flux_avg")
+            sc_se = solve_self_consistent_hwi(cfg_se, q_crit_beta=q_crit_beta, threshold_mode="trough")
             if sc_se["hwi_active"]:
                 cfg_ql = OperatorConfig(
                     Ny=64, Nxi_half=48, Ns=64, R_mirror=R, mirror_shape=shape,
                     Z=1.0, beta_e=100.0, Lambda_c=1.0, hwi_mode="QL",
                     Q_firehose=Q, fh_mode="oblique_resonant", alpha_LR=alr, b_crit_frac=0.35, kmax_hwi=15.0,
                 )
-                cB_ql = solve_self_consistent_hwi(cfg_ql, q_crit_beta=q_crit_beta, threshold_mode="flux_avg")["c_B_sat"]
+                cB_ql = solve_self_consistent_hwi(cfg_ql, q_crit_beta=q_crit_beta, threshold_mode="trough")["c_B_sat"]
             else:
                 cB_ql = 0.0
             sc_trans.append({
                 "mirror": label, "R": R, "Lambda_c": 1.0, "Q": Q, "alpha_LR": alr,
-                "hwi_active": sc_se["hwi_active"], "bq_no_hwi": sc_se["bq_no_hwi"],
-                "bq_sat": sc_se["bq_sat"], "cB_sat_SE": sc_se["c_B_sat"], "cB_sat_QL_kmax15": cB_ql,
+                "hwi_active": sc_se["hwi_active"],
+                "bq_no_hwi": sc_se["bq_no_hwi"], "bq_trough_no_hwi": invb * sc_se["bq_no_hwi"],
+                "bq_sat": sc_se["bq_sat"], "bq_trough_sat": invb * sc_se["bq_sat"],
+                "cB_sat_SE": sc_se["c_B_sat"], "cB_sat_QL_kmax15": cB_ql,
             })
-    # Exact HWI onset collisionality (Q=0, alpha_LR=0, pure Coulomb + mirror)
+
     S_mir_map = {
         "uniform": 1.0,
         "saturated": next(r["S_mir"] for r in se_e5_rows if r["mirror"] == "saturated"),
         "secular": next(r["S_mir"] for r in se_e5_rows if r["mirror"] == "secular"),
     }
-    onset_bL = {k: float((2.0 * q_crit_beta) / (3.2028 * v)) for k, v in S_mir_map.items()}
-    print("  HWI onset threshold beta_e * Lambda_c (Q=0, alpha_LR=0):", {k: round(v, 3) for k, v in onset_bL.items()})
+    invb_all = {"uniform": 1.0, "saturated": invb_map["saturated"], "secular": invb_map["secular"]}
+    onset_bL_trough = {k: float((2.0 * q_crit_beta / invb_all[k]) / (3.2028 * S_mir_map[k])) for k in S_mir_map}
+    onset_bL_fluxavg = {k: float((2.0 * q_crit_beta) / (3.2028 * S_mir_map[k])) for k in S_mir_map}
+    print("  HWI onset beta_e * Lambda_c (Q=0, aLR=0) [TROUGH]:", {k: round(v, 3) for k, v in onset_bL_trough.items()})
+    print("  HWI onset beta_e * Lambda_c (Q=0, aLR=0) [FLUX_AVG]:", {k: round(v, 3) for k, v in onset_bL_fluxavg.items()})
 
+    fa_ratios = [r["ratio_S_sat_to_pred"] for r in sc_e5_fa]
     out["self_consistent_5mech"] = {
+        "threshold_mode": "trough",
         "q_crit_beta": q_crit_beta,
+        "inv_b_avg": invb_map,
         "n_unique_configs": len(sc_e5_rows),
         "n_hwi_active": n_active,
         "n_hwi_quenched": len(sc_e5_rows) - n_active,
-        "onset_beta_Lambda_c": onset_bL,
+        "onset_beta_Lambda_c": onset_bL_trough,
+        "onset_beta_Lambda_c_fluxavg": onset_bL_fluxavg,
         "sc_closure_rms_factor_all90": rms_log(sc_ratios),
         "sc_closure_range_all90": [min(sc_ratios), max(sc_ratios)],
         "sc_closure_median_all90": float(np.median(sc_ratios)),
@@ -504,6 +551,12 @@ def main():
         "active_rows": active_rows,
         "all90_rows": sc_e5_rows,
         "transition_slice_L1": sc_trans,
+        "flux_avg_comparison": {
+            "n_hwi_active": n_active_fa,
+            "n_hwi_quenched": len(sc_e5_fa) - n_active_fa,
+            "sc_closure_rms_factor_all90": rms_log(fa_ratios),
+            "active_rows": [r for r in sc_e5_fa if r["hwi_active"]],
+        },
     }
 
     # Exp 5b-3c: HWI spatial-profile ablation along mirror (trough-only vs 1/b^2 vs const dB/B)
@@ -512,6 +565,8 @@ def main():
     spatial_rows = []
     for shape, R in [("sin2", 2.57), ("secular_trough", 2.87)]:
         b_crit = 1.0 + 0.35 * (R - 1.0)
+        inv_b_s = mirror_geometry_stats(R, shape, Ns=1024)["inv_b_avg"]
+        q_tgt_tr = q_crit_beta / inv_b_s
         for prof_name in ["trough_only", "const_dB_over_B"]:
             def _make_prof(pname, b0=100.0, bc=b_crit):
                 def _fn(y, xi, beta_loc, mode="QL", alpha_w=0.23, eta_HWI=0.16, c_B=1.0, broad_factor=1.0, kmax_hwi=None, cold_dispersion=False):
@@ -541,38 +596,50 @@ def main():
                     Ny=64, Nxi_half=64, Ns=96, R_mirror=R, mirror_shape=shape,
                     beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", include_Coulomb=True, kmax_hwi=km,
                 ))
-                cB_se = float(rs["beta_q_diff_over_qfs"] / (q_crit_beta - rs["beta_q_adv_over_qfs"]))
-                cB_ql = None if rq is None else float(rq["beta_q_diff_over_qfs"] / (q_crit_beta - rq["beta_q_adv_over_qfs"]))
+                cB_se_tr = float(rs["beta_q_diff_over_qfs"] / (q_tgt_tr - rs["beta_q_adv_over_qfs"]))
+                cB_ql_tr = None if rq is None else float(rq["beta_q_diff_over_qfs"] / (q_tgt_tr - rq["beta_q_adv_over_qfs"]))
+                cB_se_fa = float(rs["beta_q_diff_over_qfs"] / (q_crit_beta - rs["beta_q_adv_over_qfs"]))
+                cB_ql_fa = None if rq is None else float(rq["beta_q_diff_over_qfs"] / (q_crit_beta - rq["beta_q_adv_over_qfs"]))
                 spatial_rows.append({
                     "shape": shape, "R": R, "profile": prof_name, "kmax_hwi": km,
                     "finite_QL_noC": rq is not None,
                     "bq_SE_noC": rs["beta_q_over_qfs"],
                     "QL_over_SE_noC": None if rq is None else float(rq["beta_q_over_qfs"] / rs["beta_q_over_qfs"]),
                     "QL_over_SE_traceC": float(rq_tc["beta_q_over_qfs"] / rs_tc["beta_q_over_qfs"]),
-                    "cB_sat_SE": cB_se, "cB_sat_QL": cB_ql,
+                    "cB_sat_SE_trough": cB_se_tr, "cB_sat_QL_trough": cB_ql_tr,
+                    "cB_sat_SE_fluxavg": cB_se_fa, "cB_sat_QL_fluxavg": cB_ql_fa,
                 })
                 if km in (15.0, 40.0):
                     qns = "low-y" if rq is None else f"{spatial_rows[-1]['QL_over_SE_noC']:.3f}"
-                    print(f"  {shape:14s} {prof_name:15s} km={int(km):2d}: QL/SE(noC)={qns:>5s}, (traceC)={spatial_rows[-1]['QL_over_SE_traceC']:.3f}, cB_SE={cB_se:.4f}")
+                    print(f"  {shape:14s} {prof_name:15s} km={int(km):2d}: QL/SE(noC)={qns:>5s}, (traceC)={spatial_rows[-1]['QL_over_SE_traceC']:.3f}, cB_SE(tr)={cB_se_tr:.4f}")
     cos.nu_hat_hwi = orig_hwi_sp
     out["hwi_spatial_ablation"] = spatial_rows
 
     # Exp 5b-3d: Sensitivity to marginal-stability threshold q_crit* in {1.5, 2.1215, 3.0}
-    print("\n=== Exp 5b-3d: Threshold-value sensitivity q_crit* in {1.5, 2.1215, 3.0} ===")
+    print("\n=== Exp 5b-3d: Threshold-value sensitivity q_crit* in {1.5, 2.1215, 3.0} (trough & flux_avg) ===")
     r_se_257 = solve_ce_2d(OperatorConfig(Ny=64, Nxi_half=64, Ns=96, R_mirror=2.57, mirror_shape="sin2", beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", include_Coulomb=False))
     r_se_287 = solve_ce_2d(OperatorConfig(Ny=64, Nxi_half=64, Ns=96, R_mirror=2.87, mirror_shape="secular_trough", beta_e=100.0, Lambda_c=100.0, hwi_mode="SE", include_Coulomb=False))
+    invb_257 = invb_map["saturated"]; invb_287 = invb_map["secular"]
     thresh_rows = []
     for qc in [1.5, q_crit_beta, 3.0]:
-        n_act_q = sum(1 for r in sc_e5_rows if r["bq_no_hwi"] > qc)
+        n_act_tr = sum(1 for r in sc_e5_rows if r["bq_trough_no_hwi"] > qc)
+        n_act_fa = sum(1 for r in sc_e5_rows if r["bq_no_hwi"] > qc)
         c1 = r_ref_unif["beta_q_diff_over_qfs"] / (qc - r_ref_unif["beta_q_adv_over_qfs"])
-        c257 = r_se_257["beta_q_diff_over_qfs"] / (qc - r_se_257["beta_q_adv_over_qfs"])
-        c287 = r_se_287["beta_q_diff_over_qfs"] / (qc - r_se_287["beta_q_adv_over_qfs"])
+        c257_tr = r_se_257["beta_q_diff_over_qfs"] / (qc / invb_257 - r_se_257["beta_q_adv_over_qfs"])
+        c287_tr = r_se_287["beta_q_diff_over_qfs"] / (qc / invb_287 - r_se_287["beta_q_adv_over_qfs"])
+        c257_fa = r_se_257["beta_q_diff_over_qfs"] / (qc - r_se_257["beta_q_adv_over_qfs"])
+        c287_fa = r_se_287["beta_q_diff_over_qfs"] / (qc - r_se_287["beta_q_adv_over_qfs"])
         thresh_rows.append({
-            "q_crit_beta": float(qc), "n_hwi_active_90": n_act_q, "n_hwi_quenched_90": 90 - n_act_q,
-            "cB_ratio_sin2_R2.57_to_unif": float(c257 / c1),
-            "cB_ratio_sin4_R2.87_to_unif": float(c287 / c1),
+            "q_crit_beta": float(qc),
+            "n_hwi_active_90_trough": n_act_tr, "n_hwi_quenched_90_trough": 90 - n_act_tr,
+            "n_hwi_active_90_fluxavg": n_act_fa, "n_hwi_quenched_90_fluxavg": 90 - n_act_fa,
+            "cB_ratio_sin2_R2.57_to_unif_trough": float(c257_tr / c1),
+            "cB_ratio_sin4_R2.87_to_unif_trough": float(c287_tr / c1),
+            "cB_ratio_sin2_R2.57_to_unif_fluxavg": float(c257_fa / c1),
+            "cB_ratio_sin4_R2.87_to_unif_fluxavg": float(c287_fa / c1),
         })
-        print(f"  q_crit*={qc:.3f}: active={n_act_q}/90 (quenched {90-n_act_q}/90) | cB(2.57)/cB(1)={c257/c1:.4f}, cB(2.87)/cB(1)={c287/c1:.4f}")
+        print(f"  q_crit*={qc:.3f}: [trough] active={n_act_tr}/90 (quenched {90-n_act_tr}/90) cB_rat={c257_tr/c1:.4f}/{c287_tr/c1:.4f} | "
+              f"[flux_avg] active={n_act_fa}/90 cB_rat={c257_fa/c1:.4f}/{c287_fa/c1:.4f}")
     out["threshold_sensitivity"] = thresh_rows
 
     # ------------------------------------------------------------------
@@ -715,8 +782,9 @@ def main():
     )
     for r in out["gl_quadrature_verification"]["rows"]:
         extra = ""
-        if "GL_cB_sat_SE" in r:
-            extra = f" | cB_SE diff={r['rel_diff_cB_SE']:+.2e}, cB_QL diff={r['rel_diff_cB_QL']:+.2e}"
+        if "GL_cB_sat_SE_trough" in r:
+            extra = (f" | cB_SE(tr) diff={r['rel_diff_cB_SE_trough']:+.2e}, "
+                     f"cB_QL(tr) diff={r['rel_diff_cB_QL_trough']:+.2e}")
         print(f"  {r['shape']:14s} R={r['R']:.2f} {r['tag']:9s}: QL/SE GL={r['GL_QL_over_SE']:.4f} vs PDE={r['PDE_QL_over_SE']:.4f} ({r['rel_diff_QL_over_SE']:+.2e}){extra}")
 
     cos.nu_hat_firehose_shape = _orig_fh

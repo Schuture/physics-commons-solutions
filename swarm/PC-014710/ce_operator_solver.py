@@ -1038,6 +1038,7 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
         "S_kappa_SH": S_kappa_SH,
         "S_kappa_diff": S_kappa_diff,
         "beta_q_over_qfs": cfg.beta_e * q_tot_over_qfs,
+        "beta_min_q_min_over_qfs": inv_b_avg * cfg.beta_e * q_tot_over_qfs,
         "beta_q_diff_over_qfs": cfg.beta_e * q_diff_over_qfs,
         "beta_q_adv_over_qfs": cfg.beta_e * q_adv_over_qfs,
         "eps_E_T": eps_E_T,
@@ -1060,15 +1061,18 @@ def solve_ce_2d(cfg: OperatorConfig, return_fields: bool = False) -> Dict:
 def solve_self_consistent_hwi(
     cfg: OperatorConfig,
     q_crit_beta: Optional[float] = None,
-    threshold_mode: Literal["flux_avg", "trough"] = "flux_avg",
+    threshold_mode: Literal["trough", "flux_avg"] = "trough",
     rtol: float = 1e-4,
     max_cB: float = 1e3,
 ) -> Dict:
     """
     Solve for the self-consistent HWI wave amplitude c_B >= 0 satisfying a heat-flux
-    marginal-stability threshold (Yerger et al. 2025 Sec. 6.5):
-      - threshold_mode == 'flux_avg': beta_e * <q_||>_V / q_fs <= q_crit_beta
-      - threshold_mode == 'trough':   beta_{e,min} * q_{||,min} / q_fs = <1/b>_s * beta_e * <q_||>_V / q_fs <= q_crit_beta
+    marginal-stability threshold (Yerger et al. 2025 Sec. 6.5). Along a mirror flux tube
+    with q_||(s) = b(s) <1/b>_s <q_||>_V and beta_{e,loc}(s) = beta_e / b(s)^2, the local
+    dimensionless flux beta_{e,loc}(s) q_||(s) / q_fs = (<1/b>_s / b(s)) beta_e <q_||>_V / q_fs
+    peaks at the trough b = 1:
+      - threshold_mode == 'trough' (default): beta_{e,min} q_{||,min} / q_fs = <1/b>_s beta_e <q_||>_V / q_fs <= q_crit_beta
+      - threshold_mode == 'flux_avg':         beta_e <q_||>_V / q_fs <= q_crit_beta
     If the HWI-free heat flux (c_B = 0) is already at or below threshold, HWI is
     quenched (c_B_sat = 0) and the HWI-free solution is returned. Otherwise, c_B_sat > 0
     is found so that the threshold holds with equality.

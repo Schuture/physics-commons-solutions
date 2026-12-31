@@ -168,31 +168,33 @@ def fig4_mirror_gap_and_eta():
     ax1.set_title(r"(a) Cutoff invariance in mirrors vs uniform-$B$ tail artifact")
     ax1.legend(fontsize=6.8, loc="upper right", framealpha=0.92)
 
-    # Panel (b): Self-consistent HWI wave amplitude c_B^sat(R) (Point 1)
+    # Panel (b): Self-consistent HWI wave amplitude c_B^sat(R) (headline: local-trough flux threshold)
     scm = e5b["self_consistent_mirror_sweep"]
-    sc_sin2 = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == "sin2"]
-    ax2.plot([r["R"] for r in sc_sin2], [r["cB_sat_SE"] for r in sc_sin2], "o-", color="tab:blue", ms=4.5,
-             label=r"SE ($\beta_e\langle q_\parallel\rangle_V/q_{\rm fs}=2.12$)")
-    sc_ql = [r for r in sc_sin2 if r["cB_sat_QL_kmax15"] is not None]
-    ax2.plot([r["R"] for r in sc_ql], [r["cB_sat_QL_kmax15"] for r in sc_ql], "s-", color="tab:red", ms=4.5,
-             label=r"QL, $k_{\max}\rho_e=15$ (no C, $R\geq 2$)")
-    sc_qltc = [r for r in sc_sin2 if r["cB_sat_QL_kmax15_traceC"] is not None and r["R"] >= 1.2]
-    ax2.plot([r["R"] for r in sc_qltc], [r["cB_sat_QL_kmax15_traceC"] for r in sc_qltc], "^--", color="tab:orange", ms=4,
-             label=r"QL, $k_{\max}\rho_e=15$, trace C ($\Lambda_c=100$)")
-    sc_tr = [r for r in scm if r["threshold_mode"] == "trough" and r["shape"] == "sin2"]
-    ax2.plot([r["R"] for r in sc_tr], [r["cB_sat_SE"] for r in sc_tr], "d:", color="tab:purple", ms=4,
-             label=r"SE (local-trough threshold)")
-    # Mark secular sin4 R=2.87
-    sc_sec = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == "secular_trough"][0]
-    ax2.plot([2.87], [sc_sec["cB_sat_SE"]], "*", color="tab:blue", ms=10, label=rf"$\sin^4$ $R=2.87$ SE ($c_B={sc_sec['cB_sat_SE']:.3f}$)")
-    ax2.plot([2.87], [sc_sec["cB_sat_QL_kmax15"]], "*", color="tab:red", ms=10, label=rf"$\sin^4$ $R=2.87$ QL ($c_B={sc_sec['cB_sat_QL_kmax15']:.3f}$)")
+    sc_sin2_tr = [r for r in scm if r["threshold_mode"] == "trough" and r["shape"] == "sin2"]
+    ax2.plot([r["R"] for r in sc_sin2_tr], [r["cB_sat_SE"] for r in sc_sin2_tr], "o-", color="tab:blue", ms=4.5,
+             label=r"SE (local-trough $\beta_{e,\min}q_{\parallel,\min}/q_{\rm fs}=2.12$)")
+    sc_ql_tr = [r for r in sc_sin2_tr if r["cB_sat_QL_kmax15"] is not None]
+    ax2.plot([r["R"] for r in sc_ql_tr], [r["cB_sat_QL_kmax15"] for r in sc_ql_tr], "s-", color="tab:red", ms=4.5,
+             label=r"QL, $k_{\max}\rho_e=15$ (trough, no C, $R\geq 2$)")
+    sc_qltc_tr = [r for r in sc_sin2_tr if r["cB_sat_QL_kmax15_traceC"] is not None and r["R"] >= 1.2]
+    ax2.plot([r["R"] for r in sc_qltc_tr], [r["cB_sat_QL_kmax15_traceC"] for r in sc_qltc_tr], "^--", color="tab:orange", ms=4,
+             label=r"QL, $k_{\max}\rho_e=15$, trace C (trough)")
+    sc_sin2_fa = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == "sin2"]
+    ax2.plot([r["R"] for r in sc_sin2_fa], [r["cB_sat_SE"] for r in sc_sin2_fa], "d:", color="tab:purple", ms=3.8, alpha=0.85,
+             label=r"SE (flux-avg $\beta_e\langle q_\parallel\rangle_V/q_{\rm fs}=2.12$)")
+    # Mark secular sin4 R=2.87 (local-trough headline)
+    sc_sec_tr = [r for r in scm if r["threshold_mode"] == "trough" and r["shape"] == "secular_trough"][0]
+    ax2.plot([2.87], [sc_sec_tr["cB_sat_SE"]], "*", color="tab:blue", ms=10,
+             label=rf"$\sin^4$ $R=2.87$ SE trough ($c_B={sc_sec_tr['cB_sat_SE']:.3f}$)")
+    ax2.plot([2.87], [sc_sec_tr["cB_sat_QL_kmax15"]], "*", color="tab:red", ms=10,
+             label=rf"$\sin^4$ $R=2.87$ QL trough ($c_B={sc_sec_tr['cB_sat_QL_kmax15']:.3f}$)")
     ax2.set_yscale("log")
     ax2.set_xlim(0.95, 3.65)
-    ax2.set_ylim(0.08, 4.0)
+    ax2.set_ylim(0.06, 2.5)
     ax2.set_xlabel(r"Mirror ratio $R = B_{\max}/B_{\min}$")
     ax2.set_ylabel(r"Self-consistent HWI amplitude $c_B^{\rm sat}$")
-    ax2.set_title(r"(b) Self-consistent HWI amplitude ($\beta_e q_{\rm sat}/q_{\rm fs}=2.12$)")
-    ax2.legend(fontsize=6.9, loc="upper right")
+    ax2.set_title(r"(b) Self-consistent HWI amplitude (local-trough headline)")
+    ax2.legend(fontsize=6.5, loc="upper right")
 
     # Panel (c): Imposed-amplitude (c_B=1) fluxes vs R (NO unphysical collisionless R=1 point!)
     mgc = e5b["mirror_gap_closure"]
@@ -230,9 +232,77 @@ def fig4_mirror_gap_and_eta():
     plt.close(fig)
 
 
+def fig5_linear_hwi_mirror():
+    e5b = json.load(open(os.path.join(DATA, "exp5b_mirror_gap.json")))
+    e5c = json.load(open(os.path.join(DATA, "exp5c_linear_hwi.json")))
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.4))
+
+    # Panel (a): Spatial profile of exact full-3x3 oblique (theta = 45 deg, kpar = 0.45) linear growth rate along b(s)
+    sp = e5c["spatial_profile"]
+    for mlab, col, lab in [("sin2_R2.57", "tab:blue", r"$\sin^2$ ($R=2.57$)"),
+                           ("sin4_R2.87", "tab:red", r"$\sin^4$ ($R=2.87$)")]:
+        rows = [r for r in sp if r["mirror"] == mlab]
+        bs = [r["b_loc"] for r in rows]
+        ax1.plot(bs, [1e3 * r["trough_crit_full3x3_th45"] for r in rows], "o-", color=col, ms=4.5,
+                 label=f"{lab}: trough crit. ($\\beta_{{e,\\min}}q_{{\\parallel,\\min}}/q_{{\\rm fs}}=2.12$)")
+        ax1.plot(bs, [1e3 * r["fluxavg_crit_full3x3_th45"] for r in rows], "s--", color=col, ms=4, alpha=0.75,
+                 label=f"{lab}: flux-avg crit. ($\\beta_e\\langle q_\\parallel\\rangle_V/q_{{\\rm fs}}=2.12$)")
+    ax1.axhline(0.0, color="k", lw=1.0, ls=":")
+    ax1.axhspan(-6.2, 0.0, color="gray", alpha=0.10)
+    ax1.set_xlabel(r"Local mirror field ratio $b(s) = B(s)/B_{\min}$")
+    ax1.set_ylabel(r"Full $3\times 3$ oblique ($\theta=45^\circ$) growth rate $10^3\,\gamma/\Omega_{e,\rm loc}$")
+    ax1.set_title(r"(a) Exact full-$3\times 3$ oblique HWI drive peaks in mirror troughs")
+    ax1.legend(fontsize=7.1, loc="lower left")
+    ax1.set_ylim(-6.15, 0.75)
+
+    # Panel (b): Comparison of self-consistent c_B^sat across all 3 criteria (using exact full 3x3 marginality!)
+    scm = e5b["self_consistent_mirror_sweep"]
+    f3 = e5c["collisionless_full3x3_marginality"]
+    labels = [r"$\sin^2$ $R=2.57$" + "\nSE", r"$\sin^2$ $R=2.57$" + "\nQL ($k_{\\max}=15$)",
+              r"$\sin^4$ $R=2.87$" + "\nSE", r"$\sin^4$ $R=2.87$" + "\nQL ($k_{\\max}=15$)"]
+    specs = [("sin2", 2.57, "SE", "sin2_R2.57_SE"),
+             ("sin2", 2.57, "QL", "sin2_R2.57_QL"),
+             ("secular_trough", 2.87, "SE", "sin4_R2.87_SE"),
+             ("secular_trough", 2.87, "QL", "sin4_R2.87_QL")]
+    x = np.arange(len(specs))
+    c_tr, c_fa, c_lin_lo, c_lin_hi, c_lin_mid = [], [], [], [], []
+    for sh, R, hm, cname in specs:
+        r_tr = [r for r in scm if r["threshold_mode"] == "trough" and r["shape"] == sh and r["R"] == R][0]
+        r_fa = [r for r in scm if r["threshold_mode"] == "flux_avg" and r["shape"] == sh and r["R"] == R][0]
+        key = "cB_sat_SE" if hm == "SE" else "cB_sat_QL_kmax15"
+        c_tr.append(r_tr[key])
+        c_fa.append(r_fa[key])
+        frows = [r for r in f3 if r["case"] == cname and r["theta_deg"] in (40.0, 45.0)]
+        c40 = [r["cB_full3x3"] for r in frows if r["theta_deg"] == 40.0][0]
+        c45 = [r["cB_full3x3"] for r in frows if r["theta_deg"] == 45.0][0]
+        c_lin_lo.append(min(c40, c45))
+        c_lin_hi.append(max(c40, c45))
+        c_lin_mid.append(0.5 * (c40 + c45))
+
+    w = 0.24
+    ax2.bar(x - w, c_tr, width=w, color="tab:blue", label="Local-trough flux (headline)")
+    ax2.bar(x, c_fa, width=w, color="tab:purple", alpha=0.85, label="Flux-tube-averaged")
+    ax2.bar(x + w, c_lin_mid, width=w, color="tab:green", alpha=0.85, label=r"Full $3\times 3$ linear ($\theta=40^\circ$–$45^\circ$)")
+    yerr = [np.array(c_lin_mid) - np.array(c_lin_lo), np.array(c_lin_hi) - np.array(c_lin_mid)]
+    ax2.errorbar(x + w, c_lin_mid, yerr=yerr, fmt="none", ecolor="k", elinewidth=1.3, capsize=3.5)
+    ax2.axhline(1.0, color="k", ls="--", lw=1.0, alpha=0.6, label=r"Uniform-$B$ SE ($c_B = 1$)")
+    ax2.set_xticks(x)
+    ax2.set_xticklabels(labels, fontsize=8.5)
+    ax2.set_ylabel(r"Self-consistent collisionless $c_B^{\rm sat}$")
+    ax2.set_title(r"(b) Self-consistent $c_B^{\rm sat}$ across threshold criteria ($\beta_e=100$)")
+    ax2.set_ylim(0, 1.08)
+    ax2.legend(fontsize=7.1, loc="upper right")
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIGS, "fig5_linear_hwi_mirror.png"), dpi=150)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     fig1_mirror_and_mc()
     fig2_hwi_gap_and_cb26()
     fig3_nonsep_and_gk()
     fig4_mirror_gap_and_eta()
-    print("Saved 4 figures to", FIGS)
+    fig5_linear_hwi_mirror()
+    print("Saved 5 figures to", FIGS)
