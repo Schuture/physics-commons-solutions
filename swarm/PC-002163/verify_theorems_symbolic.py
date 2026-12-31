@@ -7,9 +7,13 @@ Verifies:
        (c) -n_L''(x) < 0 (exact 26-monomial positive polynomial in (s, w)) ==> dI_q/dsigma < 0
        (d) dg(E)/dL = 1 / (2 cosh(E) + 3L - 1) and 4-line IBP + positive Maclaurin series
            c_{2n+1} = 2/((2n+1)!) * [(2n+3)*2^(2n) - 4n] > 0  ==>  dI_q/dL > 0 universally!
-  2. Exact 2x2 coupled chiral-Polyakov Hessian inversion, No-Go corollaries, and
-     closed-form critical thresholds Lambda_d < Lambda_chi with strictly positive
-     split-response gap Lambda_chi - Lambda_d = (det M / (M_ss M_sL)) * |dI_q/dsigma| > 0.
+  2. Exact 2x2 coupled chiral-Polyakov Hessian inversion, restricted No-Go corollary
+     (for Omega-independent quark/meson parameters), closed-form critical thresholds
+     Lambda_d < Lambda_chi with strictly positive split-response gap
+     Lambda_chi - Lambda_d = (det M / (M_ss M_sL)) * |dI_q/dsigma| > 0, plus exact
+     generalization with an Omega-dependent quark/meson parameter term d_sigma I_param
+     (accounting for Nunes et al., arXiv:2412.14541) and exact O(omega^2) inertia
+     derivative of Sun et al.'s polarized Polyakov potential (arXiv:2402.16595).
   3. Exact Takada bosonic 2*pi-periodicity of Omega_eff^2 = 4 T^2 sinh^2(Omega/(2T)).
 """
 
@@ -78,11 +82,12 @@ def verify_all():
     print("[PASS] 1e. d/dE[h_L'(E)/E] > 0 strictly for ALL E > 0, L in [0,1] via min at L=1 and "
           "c_{2n+1} = 2/((2n+1)!) * [(2n+3)*2^(2n) - 4n] > 0 for all n >= 1!")
 
-    # 2. Theorem 2: Exact 2x2 coupled Hessian inversion and gap identity
+    # 2. Theorem 2: Exact 2x2 coupled Hessian inversion, restricted No-Go, and gap identity
     Mss, MsL, MLL = sp.symbols("M_ss M_sL M_LL", positive=True)
     Iq_s = sp.symbols("I_q_s", negative=True)
     Iq_L = sp.symbols("I_q_L", positive=True)
     Ig_L = sp.symbols("I_g_L", real=True)
+    Iparam_s = sp.symbols("I_param_s", real=True)
     M_mat = sp.Matrix([[Mss, MsL], [MsL, MLL]])
     rhs = sp.Rational(1, 2) * sp.Matrix([Iq_s, Iq_L + Ig_L])
     sol = M_mat.LUsolve(rhs)
@@ -95,7 +100,38 @@ def verify_all():
     gap = sp.simplify(Lam_chi - Lam_d)
     expected_gap = -Iq_s * detM / (Mss * MsL)
     assert sp.simplify(gap - expected_gap) == 0
-    print("[PASS] 2.  Theorem 2 exact gap: Lambda_chi - Lambda_d =", sp.factor(gap), "> 0 strictly")
+    print("[PASS] 2a. Theorem 2 exact gap (Omega-independent quark/meson params): Lambda_chi - Lambda_d =",
+          sp.factor(gap), "> 0 strictly")
+
+    # 2b. Generalized linear response with Omega-dependent quark/meson parameter term I_param_s:
+    #     - When I_param_s = 0 and Ig_L >= 0: dsig/dw < 0 (restricted Corollary 2.1).
+    #     - When Ig_L = 0 (no gluonic term) and I_param_s > 0: catalysis occurs above
+    #       I_param_s^{crit} = |Iq_s| + (MsL/MLL) * Iq_L (or |Iq_s| in pure NJL/LSM_q).
+    rhs_gen = sp.Rational(1, 2) * sp.Matrix([Iq_s + Iparam_s, Iq_L + Ig_L])
+    sol_gen = M_mat.LUsolve(rhs_gen)
+    Iparam_crit_no_gluon = sp.simplify(sp.solve(sp.Eq(sol_gen[0].subs(Ig_L, 0), 0), Iparam_s)[0])
+    expected_Iparam_crit = -Iq_s + (MsL / MLL) * Iq_L
+    assert sp.simplify(Iparam_crit_no_gluon - expected_Iparam_crit) == 0
+    # Verify exact NJL Omega-dependent coupling term (Nunes et al., arXiv:2412.14541):
+    # Omega_NJL^{tree} = (M - m)^2 / (4 G(w)) => -2 d^2 Omega_NJL^{tree} / (dM dw)|_0 = +(M - m) G'(0) / G(0)^2 > 0
+    M_q, m_q, w_var = sp.symbols("M_q m_q w_var", real=True)
+    G_fn = sp.Function("G")(w_var)
+    V_njl = (M_q - m_q) ** 2 / (4 * G_fn)
+    Iparam_njl = sp.simplify(-2 * sp.diff(V_njl, M_q, w_var))
+    assert sp.simplify(Iparam_njl - (M_q - m_q) * sp.diff(G_fn, w_var) / G_fn**2) == 0
+    print("[PASS] 2b. Generalized response with Omega-dependent quark/meson params: I_param_s^{crit}(Ig=0) =",
+          Iparam_crit_no_gluon, "> 0; NJL G(w) term =", Iparam_njl)
+
+    # 2c. Exact O(omega^2) inertia derivative of Sun et al.'s polarized Polyakov-loop potential
+    #     (arXiv:2402.16595, PRD 109, 116017, Eq. 5): U/T^4 = -A(w) L^2 - (2/3) L^3 + L^4 / A(w)
+    T_sym = sp.Symbol("T_sym", positive=True)
+    A_fn = sp.Function("A")(w_var)
+    U_sun = T_sym**4 * (-A_fn * L**2 - sp.Rational(2, 3) * L**3 + L**4 / A_fn)
+    Ig_sun = sp.simplify(-2 * sp.diff(U_sun, w_var))
+    dL_Ig_sun = sp.simplify(sp.diff(Ig_sun, L))
+    assert sp.simplify(Ig_sun - 2 * T_sym**4 * sp.diff(A_fn, w_var) * (L**2 + L**4 / A_fn**2)) == 0
+    assert sp.simplify(dL_Ig_sun - 4 * T_sym**4 * sp.diff(A_fn, w_var) * (L + 2 * L**3 / A_fn**2)) == 0
+    print("[PASS] 2c. Sun et al. (arXiv:2402.16595 Eq. 5): d_L I_g = 4 T^4 A'(0) (L + 2 L^3 / A^2) < 0 whenever A'(0) < 0!")
 
     # 3. Exact Takada bosonic 2*pi-periodicity
     T, Ot = sp.symbols("T Otilde", real=True, positive=True)

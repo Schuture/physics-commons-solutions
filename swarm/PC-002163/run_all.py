@@ -751,6 +751,268 @@ def main():
                   f"P22 dT_half=({ehp['dT_025']:+.2f}[{ehp['rel_err_025']*100:4.1f}%], {ehp['dT_050']:+.2f}[{ehp['rel_err_050']*100:4.1f}%])")
         tc_cont[name] = entry_tc
     th2["Tc_continuation_R2"] = tc_cont
+
+    # 5e. Literature comparison diagnostics (Sun et al. arXiv:2402.16595 & Nunes et al. arXiv:2412.14541)
+    print("\n[5e] Literature comparison checks (Sun et al. 2402.16595 PPNJL & Nunes et al. 2412.14541 NJL):")
+    # (i-a) Sun et al. (PRD 109, 116017, arXiv:2402.16595, Table I & Eq. 5) pure-glue sign check:
+    #       U/T^4 = -A(T,w) L^2 - (2/3) L^3 + L^4 / A(T,w), A = C * f(T,w) * (T/T0)^2, C = 4
+    a0_s, a2_s = 0.0454431, -1.27942e-5
+    b0_s, b2_s = 46.8263, -0.0210165
+    c0_s, c2_s = 1.00298, 1.55157e-4
+    d0_s, d2_s = 0.0600157, -5.74388e-6
+    C_s = 4.0
+    sun_rows = []
+    for t_rat in [0.95, 0.98, 1.00, 1.003, 1.02, 1.05, 1.10]:
+        arg_s = b0_s * (t_rat - c0_s)
+        th_s = np.tanh(arg_s)
+        sech2_s = 1.0 / (np.cosh(arg_s) ** 2)
+        f0_s = a0_s * th_s + d0_s
+        df_dw2_MeV2 = a2_s * th_s + a0_s * sech2_s * (b2_s * (t_rat - c0_s) - b0_s * c2_s) + d2_s
+        A0_s = C_s * f0_s * (t_rat**2)
+        Lmin_s = A0_s  # exact positive minimum of -A L^2 - (2/3) L^3 + L^4/A
+        dA_dw2_GeV2 = C_s * (df_dw2_MeV2 * 1e6) * (t_rat**2)
+        Ig_T4 = float(2.0 * dA_dw2_GeV2 * (Lmin_s**2 + (Lmin_s**4) / (A0_s**2)))
+        dL_Ig_T4 = float(4.0 * dA_dw2_GeV2 * (Lmin_s + 2.0 * (Lmin_s**3) / (A0_s**2)))
+        assert Ig_T4 < 0.0 and dL_Ig_T4 < 0.0
+        sun_rows.append({
+            "T_over_T0": float(t_rat), "f0": float(f0_s), "L_min": float(Lmin_s),
+            "df_dw2_MeV2": float(df_dw2_MeV2),
+            "Ig_over_T4_GeV2": Ig_T4, "dL_Ig_over_T4_GeV2": dL_Ig_T4,
+        })
+        print(f"  Sun et al. (2402.16595) pure-glue T/T0={t_rat:5.3f}: L_min={Lmin_s:.4f}, df/dw2={df_dw2_MeV2:+.3e} MeV^-2, "
+              f"I_g/T^4={Ig_T4:+7.2f} GeV^-2, d_L I_g/T^4={dL_Ig_T4:+8.2f} GeV^-2 (< 0)")
+
+    # (i-b) Direct coupled 2-flavor PPNJL solution of Sun et al. (arXiv:2402.16595 Eqs. 5, 11, 13-15):
+    #       m = 5 MeV, Lam = 650 MeV, G = 4.93 GeV^-2, T0 = 220 MeV, r = 0.1 GeV^-1 (plus r = 5, 10 GeV^-1).
+    m0_s, Lam_s, G_s, T0_s = 0.005, 0.65, 4.93, 0.22
+    xv_s, wv_s = np.polynomial.legendre.leggauss(80)
+    pv_s = 0.5 * Lam_s * (xv_s + 1.0)
+    wtv_s = 0.5 * Lam_s * wv_s
+    xsp_s, wsp_s = np.polynomial.legendre.leggauss(60)
+    thsp_s = 0.25 * np.pi * (xsp_s + 1.0)
+    wtsp_s = 0.25 * np.pi * wsp_s
+    psp_s = 0.3 * np.tan(thsp_s)
+    dpsp_s = 0.3 / (np.cos(thsp_s) ** 2)
+
+    def _A_sun_fn(Tv):
+        t = Tv / T0_s
+        return C_s * (a0_s * np.tanh(b0_s * (t - c0_s)) + d0_s) * (t**2)
+
+    def _dA_dw2_sun_fn(Tv):
+        t = Tv / T0_s
+        arg = b0_s * (t - c0_s)
+        df_m = a2_s * np.tanh(arg) + (a0_s / (np.cosh(arg) ** 2)) * (b2_s * (t - c0_s) - b0_s * c2_s) + d2_s
+        return C_s * (df_m * 1e6) * (t**2)
+
+    def _sun_om_grad_hess(Mv, Lv, Tv):
+        A0 = _A_sun_fn(Tv)
+        Ev = np.sqrt(pv_s**2 + Mv**2)
+        E = np.sqrt(psp_s**2 + Mv**2)
+        u = np.exp(-E / Tv)
+        D = 1.0 + 3.0 * Lv * u + 3.0 * Lv * u * u + u**3
+        nL = (Lv * u + 2.0 * Lv * u * u + u**3) / D
+        dnL_dL = u * (1.0 - u) * ((1.0 + u) ** 3) / (D**2)
+        m_nLp = u * (Lv + 4.0 * Lv * u + (3.0 + 3.0 * Lv * Lv) * u * u + 4.0 * Lv * u**3 + Lv * u**4) / (D**2)
+        om = ((Mv - m0_s) ** 2) / (4.0 * G_s) - (6.0 / (np.pi**2)) * np.sum(wtv_s * pv_s**2 * Ev) \
+             - (4.0 * Tv / (np.pi**2)) * np.sum(wtsp_s * dpsp_s * psp_s**2 * np.log(D)) \
+             + (Tv**4) * (-A0 * Lv**2 - (2.0 / 3.0) * Lv**3 + (Lv**4) / A0)
+        gM = (Mv - m0_s) / (2.0 * G_s) - (6.0 / (np.pi**2)) * Mv * np.sum(wtv_s * pv_s**2 / Ev) \
+             + (12.0 / (np.pi**2)) * Mv * np.sum(wtsp_s * dpsp_s * psp_s**2 * nL / E)
+        gL = (Tv**4) * (-2.0 * A0 * Lv - 2.0 * Lv**2 + 4.0 * (Lv**3) / A0) \
+             - (12.0 * Tv / (np.pi**2)) * np.sum(wtsp_s * dpsp_s * psp_s**2 * (u + u * u) / D)
+        M_MM = 1.0 / (2.0 * G_s) - (6.0 / (np.pi**2)) * np.sum(wtv_s * (pv_s**4) / (Ev**3)) \
+               + (12.0 / (np.pi**2)) * np.sum(wtsp_s * dpsp_s * psp_s**2 * ((psp_s**2 / E**3) * nL - (Mv**2 / (Tv * E**2)) * m_nLp))
+        M_ML = (12.0 / (np.pi**2)) * Mv * np.sum(wtsp_s * dpsp_s * (psp_s**2 / E) * dnL_dL)
+        M_LL = (Tv**4) * (-2.0 * A0 - 4.0 * Lv + 12.0 * (Lv**2) / A0) \
+               + (12.0 * Tv / (np.pi**2)) * np.sum(wtsp_s * dpsp_s * psp_s**2 * (3.0 * (u + u * u) ** 2) / (D**2))
+        return float(om), np.array([gM, gL]), np.array([[M_MM, M_ML], [M_ML, M_LL]])
+
+    def _solve_sun_static(Tv):
+        A0 = _A_sun_fn(Tv)
+        best = None
+        for y0 in [(0.28, max(0.05, A0)), (0.12, max(0.25, A0)), (0.02, max(0.5, A0))]:
+            res = minimize(lambda y: _sun_om_grad_hess(y[0], y[1], Tv)[:2], y0, jac=True,
+                           bounds=[(1e-4, 0.5), (1e-4, 1.5)], method="L-BFGS-B", options={"ftol": 1e-15, "gtol": 1e-12})
+            Mv, Lv = float(res.x[0]), float(res.x[1])
+            for _ in range(8):
+                _, g_v, H_v = _sun_om_grad_hess(Mv, Lv, Tv)
+                if np.linalg.norm(g_v) < 1e-14:
+                    break
+                step = np.linalg.solve(H_v, -g_v)
+                Mv = max(1e-5, Mv + float(step[0]))
+                Lv = max(1e-5, Lv + float(step[1]))
+            om_v, g_v, _ = _sun_om_grad_hess(Mv, Lv, Tv)
+            if np.linalg.norm(g_v) < 1e-12 and (best is None or om_v < best[0]):
+                best = (om_v, Mv, Lv)
+        return best[1], best[2]
+
+    M_vac_sun = float(brentq(lambda Mv: (Mv - m0_s) / (2.0 * G_s) - (6.0 / (np.pi**2)) * Mv * np.sum(wtv_s * pv_s**2 / np.sqrt(pv_s**2 + Mv**2)), 0.01, 0.6, xtol=1e-13))
+    Ts_sun = np.linspace(0.19, 0.24, 201)
+    sols_sun = np.array([_solve_sun_static(Tv) for Tv in Ts_sun])
+    i_chi_s = int(np.argmin(np.gradient(sols_sun[:, 0], Ts_sun)))
+    i_d_s = int(np.argmax(np.gradient(sols_sun[:, 1], Ts_sun)))
+    Tchi_s, Td_s = float(Ts_sun[i_chi_s]), float(Ts_sun[i_d_s])
+    Meq_s, Leq_s = float(sols_sun[i_chi_s, 0]), float(sols_sun[i_chi_s, 1])
+    _, _, H_s = _sun_om_grad_hess(Meq_s, Leq_s, Tchi_s)
+    M_MM_s, M_ML_s, M_LL_s = float(H_s[0, 0]), float(H_s[0, 1]), float(H_s[1, 1])
+    detM_s = M_MM_s * M_LL_s - M_ML_s**2
+    A0_sc = _A_sun_fn(Tchi_s)
+    dA_sc = _dA_dw2_sun_fn(Tchi_s)
+    Ig_sc = float(2.0 * (Tchi_s**4) * dA_sc * (Leq_s**2 + (Leq_s**4) / (A0_sc**2)))
+    dL_Ig_sc = float(4.0 * (Tchi_s**4) * dA_sc * (Leq_s + 2.0 * (Leq_s**3) / (A0_sc**2)))
+
+    x1_l, w1_l = np.polynomial.legendre.leggauss(60)
+    th1_l = 0.25 * np.pi * (x1_l + 1.0); wt1_l = 0.25 * np.pi * w1_l
+    pt_l = 0.3 * np.tan(th1_l); dpt_l = 0.3 / (np.cos(th1_l) ** 2)
+    x2_l, w2_l = np.polynomial.legendre.leggauss(40)
+    th2_l = 0.25 * np.pi * (x2_l + 1.0); wt2_l = 0.25 * np.pi * w2_l
+    pz_l = 0.3 * np.tan(th2_l); dpz_l = 0.3 / (np.cos(th2_l) ** 2)
+    PT_l = pt_l[None, :, None]; PZ_l = pz_l[None, None, :]
+    Wpt_l = (wt1_l * dpt_l * pt_l)[None, :, None]; Wpz_l = (wt2_l * dpz_l)[None, None, :]
+
+    sun_coupled_radii = []
+    for r_val, n_max_s in [(0.1, 20), (5.0, 50), (10.0, 60)]:
+        n_arr_s = np.arange(0, n_max_s)
+        Jn_s = np.array([jv(n, pt_l * r_val) ** 2 + jv(n + 1, pt_l * r_val) ** 2 for n in n_arr_s])[:, :, None]
+        m_ang_s = (n_arr_s + 0.5)[:, None, None]
+        def _cIq_sun(Mv, Lv):
+            Ee = np.sqrt(PT_l**2 + PZ_l**2 + Mv**2)
+            ue = np.exp(-Ee / Tchi_s)
+            De = 1.0 + 3.0 * Lv * ue + 3.0 * Lv * ue * ue + ue**3
+            mn = ue * (Lv + 4.0 * Lv * ue + (3.0 + 3.0 * Lv * Lv) * ue * ue + 4.0 * Lv * ue**3 + Lv * ue**4) / (De**2)
+            return float((12.0 / (np.pi**2 * Tchi_s)) * np.sum(Wpt_l * Wpz_l * Jn_s * (m_ang_s**2) * mn))
+        Iq_s = _cIq_sun(Meq_s, Leq_s)
+        eps_s = 1e-5
+        dM_Iq_s = (_cIq_sun(Meq_s + eps_s, Leq_s) - _cIq_sun(Meq_s - eps_s, Leq_s)) / (2.0 * eps_s)
+        dL_Iq_s = (_cIq_sun(Meq_s, Leq_s + eps_s) - _cIq_sun(Meq_s, Leq_s - eps_s)) / (2.0 * eps_s)
+        Lam_d_s = float(dL_Iq_s + (M_ML_s / M_MM_s) * abs(dM_Iq_s))
+        Lam_chi_s = float(dL_Iq_s + (M_LL_s / M_ML_s) * abs(dM_Iq_s))
+        dM_dw2_s = float(0.5 * (M_LL_s * dM_Iq_s - M_ML_s * (dL_Iq_s + dL_Ig_sc)) / detM_s)
+        dL_dw2_s = float(0.5 * (-M_ML_s * dM_Iq_s + M_MM_s * (dL_Iq_s + dL_Ig_sc)) / detM_s)
+        assert (-dL_Ig_sc) > Lam_chi_s and dM_dw2_s > 0.0 and dL_dw2_s < 0.0
+        sun_coupled_radii.append({
+            "r_GeV_inv": float(r_val), "Iq_GeV2": Iq_s,
+            "dM_Iq_GeV": float(dM_Iq_s), "dL_Iq_GeV2": float(dL_Iq_s),
+            "Lambda_d_GeV2": Lam_d_s, "Lambda_chi_GeV2": Lam_chi_s,
+            "neg_dL_Ig_over_Lambda_chi": float((-dL_Ig_sc) / Lam_chi_s),
+            "dM_dw2_GeV_inv": dM_dw2_s, "dL_dw2_GeV_m2": dL_dw2_s,
+        })
+        print(f"  Sun et al. coupled PPNJL (T_chi={Tchi_s*1000:.2f} MeV, r={r_val:4.1f} GeV^-1): "
+              f"Lam_d={Lam_d_s:.4f}, Lam_chi={Lam_chi_s:.4f} vs -d_L I_g={-dL_Ig_sc:.2f} GeV^2 ({(-dL_Ig_sc)/Lam_chi_s:.1f}x) "
+              f"=> dM/dw^2={dM_dw2_s:+.1f}, dL/dw^2={dL_dw2_s:+.1f}")
+
+    # (ii-a) Direct rotating-cylinder 2-flavor NJL solution of Nunes et al. (PRD 111, 056026, arXiv:2412.14541 Eq. 8 & 11):
+    #        Lam = 651 MeV, m = 5.5 MeV, G = 5.04 GeV^-2, r = 5 GeV^-1, G(w) = G_a + G_b exp(w/Om_0).
+    Lam_n, m0_n, G_c_n, r_n = 0.651, 0.0055, 5.04, 5.0
+    G_a_n, G_b_n, Om0_n = 4.97667, 0.05840, 0.02457
+    def _vac_int_n(Mv):
+        sq = np.sqrt(Lam_n**2 + Mv**2)
+        return 0.5 * (Lam_n * sq - (Mv**2) * np.log((Lam_n + sq) / Mv))
+    M_vac_n = float(brentq(lambda Mv: (Mv - m0_n) / (2.0 * G_c_n) - (6.0 / (np.pi**2)) * Mv * _vac_int_n(Mv), 0.01, 0.6, xtol=1e-13))
+    qq13_n = float(((M_vac_n - m0_n) / (4.0 * G_c_n)) ** (1.0 / 3.0))
+    n_arr_n = np.arange(0, 30)
+    Jn_n = np.array([jv(n, pt_l * r_n) ** 2 + jv(n + 1, pt_l * r_n) ** 2 for n in n_arr_n])[:, :, None]
+    m_ang_n = (n_arr_n + 0.5)[:, None, None]
+
+    def _solve_nunes(Tv, om_v, G_v):
+        def _gap_n(Mv):
+            E = np.sqrt(PT_l**2 + PZ_l**2 + Mv**2)
+            ep = np.clip((E - m_ang_n * om_v) / Tv, -50.0, 50.0)
+            em = np.clip((E + m_ang_n * om_v) / Tv, -50.0, 50.0)
+            occ = 1.0 / (np.exp(ep) + 1.0) + 1.0 / (np.exp(em) + 1.0)
+            return (Mv - m0_n) / (2.0 * G_v) - (6.0 / (np.pi**2)) * Mv * _vac_int_n(Mv) \
+                   + (6.0 / (np.pi**2)) * Mv * np.sum(Wpt_l * Wpz_l * Jn_n * occ / E)
+        return float(brentq(_gap_n, 0.006, 0.55, xtol=1e-12))
+
+    T_n_ev = 0.180
+    M0_n = _solve_nunes(T_n_ev, 0.0, G_c_n)
+    M30_fix_n = _solve_nunes(T_n_ev, 0.03, G_c_n)
+    M60_fix_n = _solve_nunes(T_n_ev, 0.06, G_c_n)
+    M30_run_n = _solve_nunes(T_n_ev, 0.03, G_a_n + G_b_n * np.exp(0.03 / Om0_n))
+    M60_run_n = _solve_nunes(T_n_ev, 0.06, G_a_n + G_b_n * np.exp(0.06 / Om0_n))
+    assert M60_fix_n < M30_fix_n < M0_n < M30_run_n < M60_run_n
+    # Exact O(Omega^2) threshold check in Nunes et al. NJL with even coupling G(Omega^2) = G_0 (1 + gamma_G (r Omega)^2):
+    E0_n = np.sqrt(PT_l**2 + PZ_l**2 + M0_n**2)
+    u0_n = np.exp(-E0_n / T_n_ev)
+    fpp_n = u0_n * (1.0 - u0_n) / ((1.0 + u0_n) ** 3)
+    dM_Iq_n = float(-2.0 * (6.0 / (np.pi**2)) * M0_n * np.sum(Wpt_l * Wpz_l * Jn_n * ((m_ang_n / T_n_ev) ** 2) * fpp_n / E0_n))
+    gamma_G_crit_n = float(abs(dM_Iq_n) / (((M0_n - m0_n) / G_c_n) * (r_n**2)))
+    nunes_even_cases = []
+    for mult_g in [0.0, 0.5, 1.0, 2.0]:
+        gG = mult_g * gamma_G_crit_n
+        om_tiny_n = 0.005
+        M_t_n = _solve_nunes(T_n_ev, om_tiny_n, G_c_n * (1.0 + gG * ((r_n * om_tiny_n) ** 2)))
+        M_30_n = _solve_nunes(T_n_ev, 0.03, G_c_n * (1.0 + gG * ((r_n * 0.03) ** 2)))
+        nunes_even_cases.append({
+            "gamma_G": float(gG), "gamma_G_over_crit": float(mult_g),
+            "dM_dw2_fd_GeV_inv": float((M_t_n - M0_n) / (om_tiny_n**2)),
+            "dM_30MeV_MeV": float((M_30_n - M0_n) * 1000.0),
+        })
+    assert nunes_even_cases[0]["dM_dw2_fd_GeV_inv"] < 0.0 and nunes_even_cases[-1]["dM_dw2_fd_GeV_inv"] > 0.0
+    print(f"  Nunes et al. (2412.14541) NJL: -<uu>^(1/3)={qq13_n*1000:.3f} MeV (paper 251.322), "
+          f"T=180 MeV M(0)={M0_n*1000:.2f} | fixed G: {M30_fix_n*1000:.2f}/{M60_fix_n*1000:.2f} | "
+          f"G(w): {M30_run_n*1000:.2f}/{M60_run_n*1000:.2f} MeV | even G(w^2) gamma_G_crit={gamma_G_crit_n:.4f}")
+
+    # (ii-b) Omega-dependent quark/meson parameter evasion check inside pure bounded-cylinder LSM_q
+    #        (no Polyakov loop, I_g = 0) at R = 2 fm, T = 165 MeV:
+    #        v^2(Omega^2) = v0^2 * (1 + gamma_v * R^2 * Omega^2) flips d(sigma)/d(Omega^2)|_0 > 0
+    #        above gamma_v^{crit} = |d_sigma I_q| / (2 * lam * sig * v0^2 * R^2) with zero gluonic term.
+    T_lsm_ev = 0.165
+    lr_lsm = m2.linear_response_zero_omega(T_lsm_ev, False, 0.0)
+    s0_ev = lr_lsm["sig"]
+    lam_ev, v2_ev = m2.p["lam"], m2.p["v2"]
+    gamma_v_crit = float(abs(lr_lsm["dIq_ds"]) / (2.0 * lam_ev * s0_ev * v2_ev * (m2.R_GeV**2)))
+    ev_cases = []
+    for gv in [0.0, 0.5 * gamma_v_crit, 2.0 * gamma_v_crit]:
+        dI_param = 2.0 * lam_ev * s0_ev * v2_ev * gv * (m2.R_GeV**2)
+        dsig_dw_exact = float(0.5 * (lr_lsm["dIq_ds"] + dI_param) / lr_lsm["M_ss"])
+        Om_sm = 0.05 / m2.R_GeV
+        Om_40 = 0.40 / m2.R_GeV
+        def _solve_lsm_v2(Om_val):
+            dv2 = v2_ev * gv * ((m2.R_GeV * Om_val) ** 2)
+            def _gap(sig_v):
+                _, g_s, _ = m2.potential_real(sig_v, 1.0, T_lsm_ev, Om_val, False, 0.0, "static")
+                return g_s - lam_ev * sig_v * dv2
+            return float(brentq(_gap, 1e-7, 0.13, xtol=1e-13))
+        s_sm = _solve_lsm_v2(Om_sm)
+        s_40 = _solve_lsm_v2(Om_40)
+        dsig_dw_fd = float((s_sm - s0_ev) / (Om_sm**2))
+        ev_cases.append({
+            "gamma_v": float(gv), "gamma_v_over_crit": float(gv / gamma_v_crit),
+            "dsig_dw_exact": dsig_dw_exact, "dsig_dw_fd_005": dsig_dw_fd,
+            "d_sig_over_fpi_OmR040": float((s_40 - s0_ev) / m2.p["f_pi"]),
+        })
+        print(f"  LSM_q Omega-dep v^2(Omega^2) (I_g=0, R=2 fm, T=165 MeV) gamma_v={gv:.4f} ({gv/gamma_v_crit:.1f}x crit): "
+              f"dsig/dw exact={dsig_dw_exact:+.4f}, fd={dsig_dw_fd:+.4f}, Delta(sig/f_pi)|_0.4={ev_cases[-1]['d_sig_over_fpi_OmR040']:+.4f}")
+    assert ev_cases[0]["dsig_dw_exact"] < 0.0 and ev_cases[2]["dsig_dw_exact"] > 0.0
+    assert ev_cases[0]["d_sig_over_fpi_OmR040"] < 0.0 and ev_cases[2]["d_sig_over_fpi_OmR040"] > 0.0
+
+    th2["literature_comparison"] = {
+        "sun_2402_16595_ppnjl": sun_rows,
+        "sun_2402_16595_coupled_ppnjl": {
+            "M_vac_MeV": M_vac_sun * 1000.0,
+            "T_chi_MeV": Tchi_s * 1000.0, "T_d_MeV": Td_s * 1000.0,
+            "M_at_Tchi_MeV": Meq_s * 1000.0, "L_at_Tchi": Leq_s,
+            "Ig_PPNJL_GeV2": Ig_sc, "dL_Ig_PPNJL_GeV2": dL_Ig_sc,
+            "radii": sun_coupled_radii,
+        },
+        "nunes_2412_14541_njl": {
+            "M_vac_MeV": M_vac_n * 1000.0,
+            "neg_qq_13_MeV": qq13_n * 1000.0,
+            "G_0_GeV_m2": float(G_a_n + G_b_n),
+            "dG_domega_0_GeV_m3": float(G_b_n / Om0_n),
+            "T_eval_MeV": T_n_ev * 1000.0,
+            "M0_MeV": M0_n * 1000.0,
+            "fixed_G_M_30_60_MeV": [M30_fix_n * 1000.0, M60_fix_n * 1000.0],
+            "running_G_M_30_60_MeV": [M30_run_n * 1000.0, M60_run_n * 1000.0],
+            "even_G_gamma_crit": gamma_G_crit_n,
+            "even_G_cases": nunes_even_cases,
+        },
+        "lsmq_omega_dep_v2_evasion": {
+            "R_fm": 2.0, "T_MeV": T_lsm_ev * 1000.0, "s0_over_fpi": float(s0_ev / m2.p["f_pi"]),
+            "gamma_v_crit": gamma_v_crit, "cases": ev_cases,
+        },
+    }
     out["theorem2"] = th2
 
     # =========================================================================

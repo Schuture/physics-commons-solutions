@@ -1114,7 +1114,6 @@ class RotatingPLSMq:
             "K2g_at_kappa_g": K2g_cur, "K2_total_at_kappa_g": K2_total_cur,
             "Ig_over_R2T4_crit_chi": kappa_g_crit_chi * (L**2),
             "Iq_over_R2T4": Iq / (self.R_GeV**2 * T4),
-            "K2_crit_d": K2g_crit_d, "K2_crit_chi": K2g_crit_chi,
         }
 
     def complex_grad_hess(self, sig, L, T, w, with_L=True, kappa_g=0.0, gluon_mode="static"):
