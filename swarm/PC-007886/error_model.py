@@ -3,10 +3,14 @@ error_model.py — Count- and correlated-systematics covariance model for ALICE 
 and consistent covariance propagation across all 1D and 2D dilepton observables.
 
 Calibrated directly to:
-  - ALICE 3 Letter of Intent (CERN-LHCC-2022-009, arXiv:2211.02491), Tables 2-3 &
-    Sec. 3.3.3 (Figs. 53-57 & 60):
-      * 1-year midrapidity benchmark: L_int = 5.6 nb^-1, |eta_e| < 0.8 (Figs. 54-57)
-      * 6-year multi-differential benchmark: L_int = 35 nb^-1, |eta_e| < 1.75 (Sec. 3.3.3.2)
+  - ALICE 3 Letter of Intent (CERN-LHCC-2022-009, arXiv:2211.02491), Tables 2-4 &
+    Sec. 3.3.3 (Figs. 53-60):
+      * 1-year central (0-10%) benchmark: L_int = 5.6 nb^-1, |eta_e| < 0.8 (Sec. 3.3.3.1, Figs. 53-57)
+      * 6-year central (0-10%) midrapidity benchmark: L_int = 35 nb^-1 (Table 2: 33.6 nb^-1),
+        keeping the published Sec. 3.3.3.1 central |eta_e| < 0.8 acceptance & simulated S/B(M)
+      * Author full-barrel extrapolation: |eta_e| < 1.75 (ALICE 3 barrel outer TOF+RICH
+        coverage from Table 4 & Sec. 3.3.3.3; simulated in Sec. 3.3.3.2 Figs. 58-59 only for
+        semi-central 30-50% v2), tested with both constant LoI S/B and MC-scaled S/B(M)
       * DCA_ee <= 1.2 sigma (76% prompt eff, 95% cc / 98% bb rejection), TOF+RICH PF1
       * 5% correlated pair tracking/matching/PID efficiency (+ 2.5% local bin residual)
       * 0.02% combinatorial R-factor bias (b * B / N_exc)
@@ -40,7 +44,8 @@ LOI_SB_1D_PF1  = np.array([1.3e-2, 9.0e-3, 7.0e-3, 6.8e-3, 8.2e-3, 2.2e-2, 5.2e-
 
 def compute_acceptance_grids(Ms: np.ndarray, pTs: np.ndarray, l0: np.ndarray,
                              eta_e_max: float, pT_e_min: float = 0.2,
-                             n_y: int = 6, n_c: int = 48, n_p: int = 24) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+                             n_y: int = 6, n_c: int = 48, n_p: int = 24,
+                             deta_max: float | None = None) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Compute (acc_yint, K_pol, rho_yl) matrices over the (Ms, pTs) grid."""
     nM, npT = len(Ms), len(pTs)
     acc_yint = np.zeros((nM, npT))
@@ -50,7 +55,8 @@ def compute_acceptance_grids(Ms: np.ndarray, pTs: np.ndarray, l0: np.ndarray,
         for j, pT in enumerate(pTs):
             acc_yint[i, j], K_pol[i, j], rho_yl[i, j] = fp.acceptance_profile_and_Kpol(
                 float(M), float(pT), float(l0[i, j]),
-                eta_e_max=eta_e_max, pT_e_min=pT_e_min, n_y=n_y, n_c=n_c, n_p=n_p
+                eta_e_max=eta_e_max, pT_e_min=pT_e_min, n_y=n_y, n_c=n_c, n_p=n_p,
+                deta_max=deta_max,
             )
     return acc_yint, K_pol, rho_yl
 
@@ -113,6 +119,10 @@ def build_alice3_covariance(
     corr_regime: str = "nominal",
     stat_scale: float = 1.0,
     syst_scale: float = 1.0,
+    sb_scale: np.ndarray | float = 1.0,
+    hf_rat_1d: np.ndarray | None = None,
+    lf_scale: np.ndarray | float = 1.0,
+    cent_frac: float = 0.10,
 ) -> dict:
     """
     Build the unified 2n x 2n (144 x 144) covariance matrix Sigma_2D = Sigma_stat + Sigma_syst
@@ -123,8 +133,8 @@ def build_alice3_covariance(
     n = nM * npT
     assert nM == len(LOI_SB_1D_PF1), "ALICE 3 LoI lookup assumes standard 12-point Ms grid."
 
-    # 0-10% Pb-Pb inelastic cross section = 0.10 * 7.7 b = 0.77 b = 7.7e8 nb
-    N_ev = L_int_nb * (0.10 * 7.7e9)
+    # Pb-Pb inelastic cross section = 7.7 b = 7.7e9 nb; default 0-10% centrality => cent_frac = 0.10
+    N_ev = L_int_nb * (cent_frac * 7.7e9)
     acc_yint, K_pol, rho_yl = acc_grids
 
     # Expected reconstructed thermal excess counts per (M, pT) bin
@@ -138,6 +148,10 @@ def build_alice3_covariance(
     N_hf     = np.zeros((nM, npT))
     B_comb   = np.zeros((nM, npT))
 
+    sb_1d_eff = LOI_SB_1D_PF1 * np.asarray(sb_scale, dtype=float)
+    hf_1d_eff = LOI_HF_RAT_1D if hf_rat_1d is None else np.asarray(hf_rat_1d, dtype=float)
+    lf_sc = np.broadcast_to(np.asarray(lf_scale, dtype=float), (nM,))
+
     for i, M in enumerate(Ms):
         N_exc_1d = float(np.sum(N_exc[i]))
         def _pT_w(Teff_p):
@@ -146,12 +160,12 @@ def build_alice3_covariance(
         w_lf = _pT_w(0.26)
         w_hf = _pT_w(0.50)
         w_bg = _pT_w(T_comb)
-        N_lf_eta[i] = LOI_LF_ETA_RAT[i] * N_exc_1d * w_lf
-        N_lf_om[i]  = LOI_LF_OM_RAT[i]  * N_exc_1d * w_lf
-        N_lf_phi[i] = LOI_LF_PHI_RAT[i] * N_exc_1d * w_lf
-        N_hf[i]     = LOI_HF_RAT_1D[i]  * N_exc_1d * w_hf
+        N_lf_eta[i] = LOI_LF_ETA_RAT[i] * lf_sc[i] * N_exc_1d * w_lf
+        N_lf_om[i]  = LOI_LF_OM_RAT[i]  * lf_sc[i] * N_exc_1d * w_lf
+        N_lf_phi[i] = LOI_LF_PHI_RAT[i] * lf_sc[i] * N_exc_1d * w_lf
+        N_hf[i]     = hf_1d_eff[i]      * N_exc_1d * w_hf
         S_1d_i = N_exc_1d + float(np.sum(N_lf_eta[i] + N_lf_om[i] + N_lf_phi[i] + N_hf[i]))
-        B_comb[i] = (S_1d_i / LOI_SB_1D_PF1[i]) * w_bg
+        B_comb[i] = (S_1d_i / sb_1d_eff[i]) * w_bg
 
     N_lf = N_lf_eta + N_lf_om + N_lf_phi
     S_raw = N_exc + N_lf + N_hf
@@ -555,8 +569,9 @@ def fisher_and_profile_cov(
 
 def simulate_mc_combinatorial_bkg(
     Ms: np.ndarray, pTs: np.ndarray, l0: np.ndarray,
-    eta_e_max: float = 1.75, pT_e_min: float = 0.20,
+    eta_e_max: float = 0.80, pT_e_min: float = 0.20,
     n_pairs: int = 3000000, n_cbins: int = 16, seed: int = 7886,
+    deta_max: float | None = None,
 ) -> dict:
     """
     Generate uncorrelated e+e- pairs from a realistic central Pb-Pb single-electron
@@ -587,6 +602,8 @@ def simulate_mc_combinatorial_bkg(
     M_p = np.sqrt(np.maximum(E**2 - pm**2, 0.0))
 
     ok = (M_p > 0.25) & (M_p < 1.575) & (pT_p > 0.15) & (pT_p < 3.00) & (pm > 1e-9)
+    if deta_max is not None:
+        ok = ok & (np.abs(eta1 - eta2) < deta_max)
     M_ok = M_p[ok]; pT_ok = pT_p[ok]
     p1p = px1[ok]*px[ok] + py1[ok]*py[ok] + pz1[ok]*pz[ok]
     c = np.clip(-(2.0 / M_ok**2) * (E1[ok]*pm[ok] - (E[ok]/pm[ok])*p1p), -1.0, 1.0)
@@ -626,15 +643,19 @@ def simulate_mc_combinatorial_bkg(
             for yv, wyv in zip(ys, wys):
                 pL = mT*np.sinh(yv); E0 = mT*np.cosh(yv); pm0 = np.sqrt(pT**2 + pL**2)
                 ez = np.array([pT/pm0, 0.0, pL/pm0]); ey = np.array([0.0, 1.0, 0.0]); ex = np.array([pL/pm0, 0.0, -pT/pm0])
-                def _bp(sgn):
+                def _bk(sgn):
                     ppar = (pm0*E_s + sgn*kz*E0)/M
                     px0 = sgn*(kx*ex[0]+ky*ey[0])+ppar*ez[0]
                     py0 = sgn*(kx*ex[1]+ky*ey[1])+ppar*ez[1]
                     pz0 = sgn*(kx*ex[2]+ky*ey[2])+ppar*ez[2]
                     pTe = np.sqrt(px0**2+py0**2); pe = np.sqrt(px0**2+py0**2+pz0**2)
                     etae = 0.5*np.log(np.maximum(pe+pz0, 1e-15)/np.maximum(pe-pz0, 1e-15))
-                    return (pTe > pT_e_min) & (np.abs(etae) < eta_e_max)
-                a_c += 2.0 * wyv * ((_bp(+1.0) & _bp(-1.0)) @ wphi)
+                    return pTe, etae
+                pT1, e1 = _bk(+1.0); pT2, e2 = _bk(-1.0)
+                ok_ab = (pT1 > pT_e_min) & (pT2 > pT_e_min) & (np.abs(e1) < eta_e_max) & (np.abs(e2) < eta_e_max)
+                if deta_max is not None:
+                    ok_ab = ok_ab & (np.abs(e1 - e2) < deta_max)
+                a_c += 2.0 * wyv * (ok_ab @ wphi)
             lam = float(l0[i, j])
             g_c = (1.0 + lam * c_mids**2) / (2.0 * (1.0 + lam / 3.0))
             acc_tot = float(2.0 * np.sum(g_c * a_c * dc_half))
@@ -663,7 +684,7 @@ def simulate_mc_combinatorial_bkg(
 
 
 def single_e_efficiency_modes(Ms: np.ndarray, pTs: np.ndarray, l0: np.ndarray,
-                              eta_e_max: float = 1.75, pT_e_min: float = 0.20) -> tuple[np.ndarray, np.ndarray]:
+                              eta_e_max: float = 0.80, pT_e_min: float = 0.20) -> tuple[np.ndarray, np.ndarray]:
     """
     Propagate 4 independent single-electron efficiency systematic modes:
       0: global normalization (2.5% per e -> 5% per pair)
@@ -808,26 +829,19 @@ def build_its3_covariance(
     acc_grids_08: tuple[np.ndarray, np.ndarray, np.ndarray],
 ) -> dict:
     """
-    ALICE Run 4 (ITS3) benchmark calibrated to ALICE 3 LoI Sec. 3.3.3.1 & Fig. 60:
+    ALICE Run 4 (ITS3) benchmark calibrated to ALICE 3 LoI Sec. 3.3.3.1, Sec. 3.3.3.3,
+    Fig. 60, and Fig. 40 (L_int = 10 nb^-1):
     L_int = 10 nb^-1, |eta_e| < 0.8, 30% prompt DCA efficiency (eps_pair = 0.22),
     ITS3 residual heavy-flavor uncertainty from Fig. 60 right (up to 18% at M=1.5 GeV),
     and 2x lower S/B from larger inner-layer material budget.
     """
-    global LOI_HF_RAT_1D, LOI_SB_1D_PF1
-    orig_hf = LOI_HF_RAT_1D.copy()
-    orig_sb = LOI_SB_1D_PF1.copy()
-    try:
-        LOI_HF_RAT_1D = np.array([0.03, 0.05, 0.07, 0.09, 0.11, 0.12, 0.17, 0.30, 0.43, 0.70, 0.97, 1.20])
-        LOI_SB_1D_PF1 = orig_sb * 0.50
-        return build_alice3_covariance(
-            yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_08,
-            L_int_nb=10.0, eps_pair=0.22,
-            sig_eff_corr=0.06, sig_eff_loc=0.03, b_bkg=3e-4, sig_pol_acc=0.04,
-            corr_regime="nominal",
-        )
-    finally:
-        LOI_HF_RAT_1D = orig_hf
-        LOI_SB_1D_PF1 = orig_sb
+    its3_hf = np.array([0.03, 0.05, 0.07, 0.09, 0.11, 0.12, 0.17, 0.30, 0.43, 0.70, 0.97, 1.20])
+    return build_alice3_covariance(
+        yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_08,
+        L_int_nb=10.0, eps_pair=0.22,
+        sig_eff_corr=0.06, sig_eff_loc=0.03, b_bkg=3e-4, sig_pol_acc=0.04,
+        corr_regime="nominal", sb_scale=0.50, hf_rat_1d=its3_hf,
+    )
 
 
 def evaluate_rebinning_ladder(

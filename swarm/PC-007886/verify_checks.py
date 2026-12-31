@@ -39,7 +39,7 @@ import error_model as emod
 
 
 def _eval_acceptance_c_bins(M: float, pT: float, c_mids: np.ndarray,
-                            eta_e_max: float = 1.75, pT_e_min: float = 0.2,
+                            eta_e_max: float = 0.80, pT_e_min: float = 0.2,
                             n_y: int = 6, n_p: int = 24) -> np.ndarray:
     """Compute y-integrated acceptance a(|cos theta*|) at bin centers c_mids in [0, 1]."""
     uy, wy = np.polynomial.legendre.leggauss(n_y)
@@ -75,7 +75,7 @@ def _eval_acceptance_c_bins(M: float, pT: float, c_mids: np.ndarray,
 
 
 def acceptance_profile_and_Kpol_CS(M: float, pT: float, lam_cs: float,
-                                   eta_e_max: float = 1.75, pT_e_min: float = 0.2,
+                                   eta_e_max: float = 0.80, pT_e_min: float = 0.2,
                                    n_y: int = 6, n_c: int = 64, n_p: int = 65) -> tuple[float, float, float]:
     """Exact acceptance & Cramér-Rao K_pol in the Collins-Soper (CS) frame via covariant 4-vectors."""
     if M <= 2.0 * sm.M_E:
@@ -218,8 +218,8 @@ def check_576bin_and_extended_tests(res: dict) -> dict:
     yt0, yt1, l0, l1 = hx["y0"], hx["y1"], hx["l0"], hx["li"]
     J_nuis_2d = hx["J_nuis"]
 
-    ag175 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.2)
-    em6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag175, L_int_nb=35.0, corr_regime="nominal")
+    ag08 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=0.80, pT_e_min=0.2)
+    em6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag08, L_int_nb=35.0, corr_regime="nominal")
 
     # ------------------------------------------------------------------
     # PART 1: Direct 576-bin 3D (M, pT, |cos theta*|) raw-count sufficiency test
@@ -236,7 +236,7 @@ def check_576bin_and_extended_tests(res: dict) -> dict:
     for i, M in enumerate(Ms):
         for j, pT in enumerate(pTs):
             k_cell = i * npT + j
-            a_c = _eval_acceptance_c_bins(float(M), float(pT), c_mids, eta_e_max=1.75, pT_e_min=0.2)
+            a_c = _eval_acceptance_c_bins(float(M), float(pT), c_mids, eta_e_max=0.80, pT_e_min=0.2)
             g0 = (1.0 + l0[i, j] * c_mids**2) / (2.0 * (1.0 + l0[i, j] / 3.0))
             g1 = (1.0 + l1[i, j] * c_mids**2) / (2.0 * (1.0 + l1[i, j] / 3.0))
             dg0_dl = (c_mids**2 / (1.0 + l0[i, j] * c_mids**2) - (1.0 / 3.0) / (1.0 + l0[i, j] / 3.0)) * g0
@@ -367,18 +367,18 @@ def check_576bin_and_extended_tests(res: dict) -> dict:
     # PART 5: Collins-Soper (CS) vs Helicity (HX) Frame Polarization Comparison
     # ------------------------------------------------------------------
     cs = _compute_frame_bundle(fb, Ms, pTs, frame="CS")
-    a_hx0, k_hx0, _ = fp.acceptance_profile_and_Kpol(0.775, 1e-4, 0.15, eta_e_max=1.75, n_c=48, n_p=24)
-    a_cs0, k_cs0, _ = acceptance_profile_and_Kpol_CS(0.775, 1e-4, 0.15, eta_e_max=1.75, n_c=48, n_p=24)
+    a_hx0, k_hx0, _ = fp.acceptance_profile_and_Kpol(0.775, 1e-4, 0.15, eta_e_max=0.80, n_c=48, n_p=24)
+    a_cs0, k_cs0, _ = acceptance_profile_and_Kpol_CS(0.775, 1e-4, 0.15, eta_e_max=0.80, n_c=48, n_p=24)
     assert abs(a_cs0 - a_hx0) / a_hx0 < 1e-6 and abs(k_cs0 - k_hx0) / k_hx0 < 1e-6
 
     acc_c = np.zeros((nM, npT)); K_c = np.zeros((nM, npT)); r_c = np.zeros((nM, npT))
     for i, M in enumerate(Ms):
         for j, pT in enumerate(pTs):
-            acc_c[i, j], K_c[i, j], r_c[i, j] = acceptance_profile_and_Kpol_CS(float(M), float(pT), float(cs["l0"][i, j]), eta_e_max=1.75)
+            acc_c[i, j], K_c[i, j], r_c[i, j] = acceptance_profile_and_Kpol_CS(float(M), float(pT), float(cs["l0"][i, j]), eta_e_max=0.80)
     em6_cs = emod.build_alice3_covariance(cs["y0"], cs["l0"], Ms, dMs, pTs, dpTs, (acc_c, K_c, r_c), L_int_nb=35.0, corr_regime="nominal")
 
     frame_cmp = {
-        "med_K_HX": float(np.median(ag175[1])), "med_K_CS": float(np.median(K_c)),
+        "med_K_HX": float(np.median(ag08[1])), "med_K_CS": float(np.median(K_c)),
         "med_sigl_HX": float(np.median(em6["sig_l_tot"])), "med_sigl_CS": float(np.median(em6_cs["sig_l_tot"])),
         "modes": {},
     }
@@ -404,8 +404,8 @@ def check_576bin_and_extended_tests(res: dict) -> dict:
     }
 
 
-def verify_kpol_toy_mc(M=0.70, pT=1.50, lam_true=0.15, eta_e_max=1.75, pT_e_min=0.2,
-                       S_tot=200000.0, SB=0.01, n_toys=4000, n_bins=24, seed=12345):
+def verify_kpol_toy_mc(M=0.70, pT=1.50, lam_true=0.15, eta_e_max=0.80, pT_e_min=0.2,
+                       S_tot=200000.0, SB=0.01, n_toys=4000, n_bins=48, seed=12345):
     """Verify acceptance_profile_and_Kpol against 4,000 binned Poisson cos(theta*) toys."""
     _, K_analytic, rho_analytic = fp.acceptance_profile_and_Kpol(
         M, pT, lam_true, eta_e_max=eta_e_max, pT_e_min=pT_e_min, n_y=6, n_c=48, n_p=24
@@ -470,7 +470,7 @@ def check_dynamics_and_confounders(res: dict) -> None:
         J[:, 2] = (_vec(g01, ah=1.01)[2] - _vec(g01, ah=0.99)[2]) / 0.02
         J[:, 3] = (_vec(g_gp)[2] - _vec(g_gm)[2]) / 0.50
         J[:, 4] = (_vec(g01, af=1.01)[2] - _vec(g01, af=0.99)[2]) / 0.02
-        ag = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.2)
+        ag = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=0.80, pT_e_min=0.2)
         em = emod.build_alice3_covariance(y0, l0, Ms, dMs, pTs, dpTs, ag, L_int_nb=35.0, corr_regime="nominal")
         out = {"fb": fb, "em": em, "x0": x0, "x1": x1, "J": J}
         for obs in ["dNdM", "d2N_dMdpT", "lambda_HX", "combined_yield_pol"]:
@@ -493,7 +493,7 @@ def check_dynamics_and_confounders(res: dict) -> None:
               f"comb={out['combined_yield_pol']['F']:5.2f} ({out['combined_yield_pol']['F']/out['dNdM']['F']:.2f}x)")
         return out
 
-    print("\n[8a] Fireball-Dynamics & Chiral-Spin Envelope Sensitivity (ALICE3_6yr, isotropic_vec):")
+    print("\n[8a] Fireball-Dynamics & Chiral-Spin Envelope Sensitivity (ALICE3_6yr |eta_e|<0.8, isotropic_vec):")
     nom = _eval_cfg(fp.FIREBALL_ALICE_502, "smooth", "Nominal (a=0.088,t0=0.40)")
     _eval_cfg(replace(fp.FIREBALL_ALICE_502, a_perp=0.065), "smooth", "Weak flow (a=0.065)")
     _eval_cfg(replace(fp.FIREBALL_ALICE_502, a_perp=0.115), "smooth", "Strong flow (a=0.115)")
@@ -589,8 +589,8 @@ def main():
     Ms = np.array(res["grid_axes"]["Ms_GeV"]); dMs = np.array(res["grid_axes"]["dMs_GeV"])
     pTs = np.array(res["grid_axes"]["pTs_GeV"]); dpTs = np.array(res["grid_axes"]["dpTs_GeV"])
     yt0 = np.array(res["fiducial_maps_ALICE_5020"]["y_H0"]); l0 = np.array(res["fiducial_maps_ALICE_5020"]["lam_H0"])
-    ag175 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.2)
-    em6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag175, L_int_nb=35.0)
+    ag08 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=0.80, pT_e_min=0.2)
+    em6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag08, L_int_nb=35.0)
     P_1d = np.zeros((len(Ms), yt0.size))
     for i in range(len(Ms)):
         P_1d[i, i*len(pTs):(i+1)*len(pTs)] = dpTs
@@ -601,7 +601,7 @@ def main():
     print(f"    Analytic P_1d vs FD Jacobian max rel diff = {rel_c1d:.2e}; min eig(Sigma_2D) = {eig_min:.3e}")
     assert rel_c1d < 1e-10 and eig_min > 0.0
 
-    for btag in ("ALICE3_6yr", "ALICE3_1yr"):
+    for btag in ("ALICE3_6yr", "ALICE3_6yr_33p6nb", "ALICE3_1yr", "ALICE3_6yr_barrel_extrap_constSB", "ALICE3_6yr_barrel_extrap_deta1p6", "ALICE3_6yr_barrel_extrap_mcSB"):
         for pm in ("isotropic_vec", "pwave_pipi", "inmed_split_L"):
             ex = res["observable_comparison"][btag][pm]["excess"]
             assert ex["dNdM"]["fisher_dchi2"] <= ex["d2N_dMdpT"]["fisher_dchi2"] + 1e-6

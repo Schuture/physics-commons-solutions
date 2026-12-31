@@ -4,9 +4,15 @@ run_analysis.py — Complete reproducible statistical distinguishability analysi
 for PC-007886: "Dilepton test for a broad rho-like excitation above the chiral crossover".
 
 Uses a unified count- and correlated-systematics covariance model (error_model.py)
-calibrated to the ALICE 3 Letter of Intent (arXiv:2211.02491, Sec. 3.3.3, Figs. 53-57 & 60)
-and ALICE Run 2 (arXiv:2308.16704, Sec. 3.3 & Fig. 5), propagated consistently via
-C_obs = G Sigma_2D G^T to every 1D and 2D observable.
+calibrated to the ALICE 3 Letter of Intent (arXiv:2211.02491, Tables 2-4 & Sec. 3.3.3,
+Figs. 53-60) and ALICE Run 2 (arXiv:2308.16704, Sec. 3.3 & Fig. 5), propagated
+consistently via C_obs = G Sigma_2D G^T to every 1D and 2D observable.
+
+Primary 6-year central (0-10%) benchmark keeps the published LoI Sec. 3.3.3.1 acceptance
+(|eta_e| < 0.8) and simulated S/B(M) scaled to 6-year Run 5+6 Pb-Pb luminosity
+(35 nb^-1, Table 2: 33.6 nb^-1); full-barrel |eta_e| < 1.75 central configurations are
+evaluated separately and explicitly labeled as author extrapolations (LoI Sec. 3.3.3.2
+uses |eta_e| <= 1.75 and 35 nb^-1 for semi-central 30-50% v2).
 
 Runs strictly on 1 CPU core:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/run_analysis.py
@@ -218,6 +224,9 @@ def main():
     acc_u, kpol_u, rhoyl_u = fp.acceptance_profile_and_Kpol(0.775, 1.5, 0.0, eta_e_max=50.0, pT_e_min=0.0, n_y=4, n_c=32, n_p=16)
     kpol_exact = float(np.sqrt(45.0 / 4.0))
     assert abs(kpol_u - kpol_exact) < 1e-12 and abs(rhoyl_u) < 1e-12, f"K_pol uniform limit failed: {kpol_u} vs {kpol_exact}, rho={rhoyl_u}"
+    # Exact analytical bound on max single-electron pT_e across the entire (M<=1.50, pT<=2.60) grid
+    max_pTe_grid = float(0.5 * (2.60 + np.sqrt(1.50**2 + 2.60**2)))
+    assert max_pTe_grid < 4.0, f"Single-electron pT_e exceeds ALICE 3 LoI 4 GeV/c upper PID cut: {max_pTe_grid}"
 
     twin_table = []
     for T in [0.18, 0.22, 0.27, 0.35, 0.45]:
@@ -377,14 +386,43 @@ def main():
             A_rho_frac=0.5, T_max=0.465, pol_mode=pmode, c_L=1.0
         )
 
-    # Exact acceptance & Cramér-Rao K_pol grids for ALICE 3 1-yr (|eta_e|<0.8) & 6-yr (|eta_e|<1.75)
+    # Exact acceptance & Cramér-Rao K_pol grids for published central |eta_e|<0.8
+    # (LoI Sec. 3.3.3.1) and author full-barrel extrapolations |eta_e|<1.75 (uncut & matched |deta_ee|<1.6)
     acc_grids_08 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=0.8, pT_e_min=0.2, n_y=6, n_c=48, n_p=24)
     acc_grids_175 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.2, n_y=6, n_c=48, n_p=24)
+    acc_grids_175_d16 = emod.compute_acceptance_grids(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.2, n_y=6, n_c=48, n_p=24, deta_max=1.6)
 
+    # First-principles 3M-pair MC combinatorial pairing at |eta_e|<0.8, |eta_e|<1.75 (uncut),
+    # and |eta_e|<1.75 with matched pair gap |Delta eta_ee|<1.6 (same max separation as |eta_e|<0.8)
+    mc_bkg_08 = emod.simulate_mc_combinatorial_bkg(Ms, pTs, l0, eta_e_max=0.80, pT_e_min=0.20, n_pairs=3000000, seed=7886)
+    mc_bkg_175 = emod.simulate_mc_combinatorial_bkg(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.20, n_pairs=3000000, seed=7886)
+    mc_bkg_175_d16 = emod.simulate_mc_combinatorial_bkg(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.20, n_pairs=3000000, seed=7886, deta_max=1.6)
+    S08_mc = np.sum(yt0 * dpTs[None, :] * acc_grids_08[0], axis=1)
+    S175_mc = np.sum(yt0 * dpTs[None, :] * acc_grids_175[0], axis=1)
+    S175_d16_mc = np.sum(yt0 * dpTs[None, :] * acc_grids_175_d16[0], axis=1)
+    B08_mc = np.sum(mc_bkg_08["counts"], axis=1)
+    B175_mc = np.sum(mc_bkg_175["counts"], axis=1) * (1.75 / 0.80)**2
+    B175_d16_mc = np.sum(mc_bkg_175_d16["counts"], axis=1) * (1.75 / 0.80)**2
+    S175_over_S08_mc = S175_mc / np.maximum(S08_mc, 1e-30)
+    B175_over_B08_mc = B175_mc / np.maximum(B08_mc, 1e-30)
+    sb_ratio_mc_175_over_08 = S175_over_S08_mc / np.maximum(B175_over_B08_mc, 1e-30)
+    sb_ratio_mc_175_d16_over_08 = (S175_d16_mc / np.maximum(S08_mc, 1e-30)) / (B175_d16_mc / np.maximum(B08_mc, 1e-30))
+    print(f"  MC wide-eta scaling (|eta|<1.75 uncut vs <0.8): S_rat={np.round(S175_over_S08_mc[[4,6,9]],2)}, "
+          f"B_rat={np.round(B175_over_B08_mc[[4,6,9]],2)}, (S/B)_rat={np.round(sb_ratio_mc_175_over_08[[4,6,9]],3)} at M=0.70,0.85,1.20")
+    print(f"  MC wide-eta scaling (|eta|<1.75, |deta|<1.6):   (S/B)_rat={np.round(sb_ratio_mc_175_d16_over_08[[4,6,9]],3)} at M=0.70,0.85,1.20")
+
+    # Published LoI Sec. 3.3.3.1 central 0-10% (|eta_e|<0.8, 5.6 nb^-1) and primary 6-year
+    # central midrapidity benchmark (|eta_e|<0.8, 35 nb^-1; Table 2 exact 33.6 nb^-1)
     em_1yr = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_08, L_int_nb=5.6, corr_regime="nominal")
-    em_6yr = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_175, L_int_nb=35.0, corr_regime="nominal")
+    em_6yr = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_08, L_int_nb=35.0, corr_regime="nominal")
+    em_6yr_33p6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_08, L_int_nb=33.6, corr_regime="nominal")
 
-    # Inclusive (ALICE Run 2-like unsubtracted cocktail, no DCA cut) covariance on A3_6yr
+    # Author full-barrel extrapolations (|eta_e|<1.75, 35 nb^-1): constant-S/B, matched |deta|<1.6, & uncut MC S/B
+    em_6yr_extrap_constSB = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_175, L_int_nb=35.0, corr_regime="nominal")
+    em_6yr_extrap_deta1p6 = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_175_d16, L_int_nb=35.0, corr_regime="nominal", sb_scale=sb_ratio_mc_175_d16_over_08)
+    em_6yr_extrap_mcSB = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, acc_grids_175, L_int_nb=35.0, corr_regime="nominal", sb_scale=sb_ratio_mc_175_over_08)
+
+    # Inclusive (ALICE Run 2-like unsubtracted cocktail, no DCA cut) covariance on primary A3_6yr (|eta_e|<0.8)
     yt0_inc, l0_inc, _ = combine_components(g_H0_nom, use_H1=False, cock_2d=cock_2d)
     Sig_6yr_inc = emod.build_inclusive_covariance(yt0_inc, l0_inc, yt0, em_6yr, Ms, pTs, corr_regime="nominal")
 
@@ -420,9 +458,23 @@ def main():
 
     obs_list = ["dNdM", "dNdM_pol1d", "Teff", "slope_M", "ln_d2N_dMdpT", "d2N_dMdpT", "lambda_HX", "combined_yield_pol"]
 
-    obs_comparison = {"ALICE3_6yr": {}, "ALICE3_1yr": {}}
+    obs_comparison = {
+        "ALICE3_6yr": {},
+        "ALICE3_6yr_33p6nb": {},
+        "ALICE3_1yr": {},
+        "ALICE3_6yr_barrel_extrap_constSB": {},
+        "ALICE3_6yr_barrel_extrap_deta1p6": {},
+        "ALICE3_6yr_barrel_extrap_mcSB": {},
+    }
     rel_1d_summary = {}
-    for btag, em_cur, sig_inc_cur in [("ALICE3_6yr", em_6yr, Sig_6yr_inc), ("ALICE3_1yr", em_1yr, None)]:
+    for btag, em_cur, sig_inc_cur in [
+        ("ALICE3_6yr", em_6yr, Sig_6yr_inc),
+        ("ALICE3_6yr_33p6nb", em_6yr_33p6, None),
+        ("ALICE3_1yr", em_1yr, None),
+        ("ALICE3_6yr_barrel_extrap_constSB", em_6yr_extrap_constSB, None),
+        ("ALICE3_6yr_barrel_extrap_deta1p6", em_6yr_extrap_deta1p6, None),
+        ("ALICE3_6yr_barrel_extrap_mcSB", em_6yr_extrap_mcSB, None),
+    ]:
         for pmode in ["isotropic_vec", "pwave_pipi", "inmed_split_L"]:
             g1 = g_H1_modes[pmode]
             obs_comparison[btag][pmode] = {}
@@ -466,23 +518,34 @@ def main():
     g1_iso = g_H1_modes["isotropic_vec"]
     corr_sensitivity = {}
     for cname, eta_m, L_i, kw in [
-        ("A3_6yr_nominal",            1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.03)),
-        ("A3_6yr_conservative_corr",  1.75, 35.0, dict(corr_regime="conservative", sig_pol_acc=0.03)),
-        ("A3_6yr_long_range_corr",    1.75, 35.0, dict(corr_regime="long_range",   sig_pol_acc=0.03)),
-        ("A3_6yr_blockM_corrpT",      1.75, 35.0, dict(corr_regime="blockM_corrpT",sig_pol_acc=0.03)),
-        ("A3_6yr_uncorrelated_syst",  1.75, 35.0, dict(corr_regime="uncorrelated", sig_pol_acc=0.03)),
-        ("A3_6yr_pol_acc_0.015",      1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.015)),
-        ("A3_6yr_pol_acc_0.050",      1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.05)),
-        ("A3_6yr_b_bkg_5e-4",         1.75, 35.0, dict(corr_regime="nominal",      b_bkg=5e-4)),
-        ("A3_6yr_sig_eff_loc_0.04",   1.75, 35.0, dict(corr_regime="nominal",      sig_eff_loc=0.04)),
-        ("A3_6yr_syst_scale_0.70",    1.75, 35.0, dict(corr_regime="nominal",      syst_scale=0.70)),
-        ("A3_6yr_Lint_100nb",         1.75, 100.0,dict(corr_regime="nominal",      sig_pol_acc=0.03)),
-        ("A3_1yr_nominal",            0.80, 5.6,  dict(corr_regime="nominal",      sig_pol_acc=0.03)),
-        ("A3_1yr_conservative_corr",  0.80, 5.6,  dict(corr_regime="conservative", sig_pol_acc=0.03)),
-        ("A3_1yr_blockM_corrpT",      0.80, 5.6,  dict(corr_regime="blockM_corrpT",sig_pol_acc=0.03)),
-        ("A3_1yr_uncorrelated_syst",  0.80, 5.6,  dict(corr_regime="uncorrelated", sig_pol_acc=0.03)),
+        ("A3_6yr_nominal",                 0.80, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.03)),
+        ("A3_6yr_33p6nb_table2",           0.80, 33.6, dict(corr_regime="nominal",      sig_pol_acc=0.03)),
+        ("A3_6yr_conservative_corr",       0.80, 35.0, dict(corr_regime="conservative", sig_pol_acc=0.03)),
+        ("A3_6yr_long_range_corr",         0.80, 35.0, dict(corr_regime="long_range",   sig_pol_acc=0.03)),
+        ("A3_6yr_blockM_corrpT",           0.80, 35.0, dict(corr_regime="blockM_corrpT",sig_pol_acc=0.03)),
+        ("A3_6yr_uncorrelated_syst",       0.80, 35.0, dict(corr_regime="uncorrelated", sig_pol_acc=0.03)),
+        ("A3_6yr_pol_acc_0.015",           0.80, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.015)),
+        ("A3_6yr_pol_acc_0.050",           0.80, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.05)),
+        ("A3_6yr_b_bkg_5e-4",              0.80, 35.0, dict(corr_regime="nominal",      b_bkg=5e-4)),
+        ("A3_6yr_sig_eff_loc_0.04",        0.80, 35.0, dict(corr_regime="nominal",      sig_eff_loc=0.04)),
+        ("A3_6yr_Tcomb_0.16",              0.80, 35.0, dict(corr_regime="nominal",      T_comb=0.16)),
+        ("A3_6yr_Tcomb_0.25",              0.80, 35.0, dict(corr_regime="nominal",      T_comb=0.25)),
+        ("A3_6yr_dlam_bs_0.0",             0.80, 35.0, dict(corr_regime="nominal",      dlam_bs=0.0)),
+        ("A3_6yr_dlam_bs_0.6",             0.80, 35.0, dict(corr_regime="nominal",      dlam_bs=0.60)),
+        ("A3_6yr_syst_scale_0.70",         0.80, 35.0, dict(corr_regime="nominal",      syst_scale=0.70)),
+        ("A3_6yr_Lint_100nb",              0.80, 100.0,dict(corr_regime="nominal",      sig_pol_acc=0.03)),
+        ("A3_6yr_barrel_extrap_constSB",   1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.03)),
+        ("A3_6yr_barrel_extrap_deta1p6",   1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.03, sb_scale=sb_ratio_mc_175_d16_over_08)),
+        ("A3_6yr_barrel_extrap_mcSB",      1.75, 35.0, dict(corr_regime="nominal",      sig_pol_acc=0.03, sb_scale=sb_ratio_mc_175_over_08)),
+        ("A3_1yr_nominal",                 0.80, 5.6,  dict(corr_regime="nominal",      sig_pol_acc=0.03)),
+        ("A3_1yr_conservative_corr",       0.80, 5.6,  dict(corr_regime="conservative", sig_pol_acc=0.03)),
+        ("A3_1yr_blockM_corrpT",           0.80, 5.6,  dict(corr_regime="blockM_corrpT",sig_pol_acc=0.03)),
+        ("A3_1yr_uncorrelated_syst",       0.80, 5.6,  dict(corr_regime="uncorrelated", sig_pol_acc=0.03)),
     ]:
-        ag = acc_grids_175 if eta_m > 1.0 else acc_grids_08
+        if cname == "A3_6yr_barrel_extrap_deta1p6":
+            ag = acc_grids_175_d16
+        else:
+            ag = acc_grids_175 if eta_m > 1.0 else acc_grids_08
         em_s = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag, L_int_nb=L_i, **kw)
         rs, r1d = eval_obs_suite(em_s["Sigma_tot"], g_H0_nom, g1_iso, get_H0_map, Ms, pTs, dpTs,
                                  obs_short, th0_exc, pr_exc, b_exc, n_restarts=1, compute_kappa_req=False)
@@ -500,6 +563,61 @@ def main():
         }
         cs = corr_sensitivity[cname]
         print(f"  {cname:28s}: 1D(0.7)={100*cs['rel_1d_070']:4.2f}% | dNdM={cs['dNdM_prof']:5.2f} | y2d={cs['y2d_prof']:5.2f} | lam={cs['lam_prof']:4.2f} | comb={cs['comb_prof']:5.2f} ({np.sqrt(cs['comb_prof']):.2f}s) | ratio={cs['comb_over_dNdM']:.2f}x")
+
+    # Published LoI Sec. 3.3.3.2 semi-central 30-50% Pb-Pb configuration (|eta_e|<1.75, 35 nb^-1, 20% width)
+    fb_alice_3050 = fp.FireballCalculator(fp.FIREBALL_ALICE_502_30_50, qgp, twin, n_tau=36, n_r=5, n_phi=10, n_eta=12)
+    gm_3050, _ = make_Tsw_interpolator(fb_alice_3050, Ms, pTs, Tsw_grid)
+    g0_3050 = gm_3050(0.160, 1.0)
+    g1_3050 = fb_alice_3050.compute_grid(Ms, pTs, T_sw=0.160, include_H1=True, m_star=0.775, Gamma=0.35, A_rho_frac=0.5, T_max=0.465, pol_mode="isotropic_vec", c_L=1.0)
+    y0_3050, l0_3050, _ = combine_components(g0_3050, use_H1=False)
+    ag175_3050 = emod.compute_acceptance_grids(Ms, pTs, l0_3050, eta_e_max=1.75, pT_e_min=0.2)
+    th_rat_30 = np.sum(y0_3050 * dpTs[None, :] * acc_grids_08[0], axis=1) / np.maximum(S08_mc, 1e-30)
+    lf_mult_30 = (426.0 / 1943.0) / np.maximum(th_rat_30, 1e-30)
+    hf_mult_30 = (263.0 / 1501.0) / np.maximum(th_rat_30, 1e-30)
+    lf0_sum = emod.LOI_LF_ETA_RAT + emod.LOI_LF_OM_RAT + emod.LOI_LF_PHI_RAT
+    Sraw_rat_30 = (th_rat_30 * (1.0 + lf0_sum * lf_mult_30 + emod.LOI_HF_RAT_1D * hf_mult_30)) / (1.0 + lf0_sum + emod.LOI_HF_RAT_1D) * S175_over_S08_mc
+    sb_mult_30 = Sraw_rat_30 / np.maximum((426.0 / 1943.0)**2 * B175_over_B08_mc, 1e-30)
+    em_3050 = emod.build_alice3_covariance(
+        y0_3050, l0_3050, Ms, dMs, pTs, dpTs, ag175_3050,
+        L_int_nb=35.0, cent_frac=0.20, corr_regime="nominal",
+        sb_scale=sb_mult_30, hf_rat_1d=emod.LOI_HF_RAT_1D * hf_mult_30, lf_scale=lf_mult_30,
+    )
+    rs_3050, r1d_3050 = eval_obs_suite(em_3050["Sigma_tot"], g0_3050, g1_3050, gm_3050, Ms, pTs, dpTs,
+                                       obs_short, th0_exc, pr_exc, b_exc, n_restarts=1, compute_kappa_req=False)
+    mm_q30 = (Ms >= 0.6) & (Ms <= 1.0)
+    qfrac_3050 = float(np.sum(g0_3050["y_q0"][mm_q30, :] * dpTs[None, :]) / np.sum((g0_3050["y_q0"] + g0_3050["y_had"] + g0_3050["y_fo"])[mm_q30, :] * dpTs[None, :]))
+    corr_sensitivity["A3_6yr_semicentral_30_50"] = {
+        "T0_MeV": fb_alice_3050.traj["T0"] * 1000.0,
+        "tau_fo_fm": fb_alice_3050.traj["tau_fo"],
+        "QGP_frac_0.6_1.0": qfrac_3050,
+        "rel_1d_070": float(r1d_3050[4]),
+        "rel_1d_med_04_13": float(np.median(r1d_3050[[1, 2, 3, 4, 6, 7, 9]])),
+        "med_pol_err": float(np.median(em_3050["sig_l_tot"])),
+        "dNdM_prof": rs_3050["dNdM"]["prof_dchi2"],
+        "dNdM_fish": rs_3050["dNdM"]["fisher_dchi2"],
+        "dNdM_pol1d_prof": rs_3050["dNdM_pol1d"]["prof_dchi2"],
+        "y2d_prof": rs_3050["d2N_dMdpT"]["prof_dchi2"],
+        "lam_prof": rs_3050["lambda_HX"]["prof_dchi2"],
+        "comb_prof": rs_3050["combined_yield_pol"]["prof_dchi2"],
+        "comb_fish": rs_3050["combined_yield_pol"]["fisher_dchi2"],
+        "comb_over_dNdM": rs_3050["combined_yield_pol"]["prof_dchi2"] / max(rs_3050["dNdM"]["prof_dchi2"], 1e-30),
+    }
+    cs30 = corr_sensitivity["A3_6yr_semicentral_30_50"]
+    print(f"  A3_6yr_semicentral_30_50    : T0={cs30['T0_MeV']:.1f} MeV, QGP={qfrac_3050:.2f}, 1D(0.7)={100*cs30['rel_1d_070']:4.2f}% | dNdM={cs30['dNdM_prof']:5.2f} | y2d={cs30['y2d_prof']:5.2f} | lam={cs30['lam_prof']:4.2f} | comb={cs30['comb_prof']:5.2f} ({np.sqrt(cs30['comb_prof']):.2f}s) | ratio={cs30['comb_over_dNdM']:.2f}x")
+
+    # Drop low-acceptance (M=0.30, pT=0.30) polarization bin stability check
+    keep_no00 = np.ones(2 * len(Ms) * len(pTs), dtype=bool)
+    keep_no00[len(Ms) * len(pTs)] = False
+    Sig_no00 = em_6yr["Sigma_tot"][np.ix_(keep_no00, keep_no00)]
+    yt1_i, l1_i, _ = combine_components(g1_iso, use_H1=True)
+    x1_no00 = np.concatenate([yt1_i.ravel(), l1_i.ravel()])[keep_no00]
+    def _ef_no00(th):
+        mp = get_H0_map(th[0], th[3])
+        y, l, _ = combine_components(mp, th[1], th[2], th[4], use_H1=False)
+        return np.concatenate([y.ravel(), l.ravel()])[keep_no00]
+    r_no00 = emod.fisher_and_profile_cov(_ef_no00, th0_exc, pr_exc, x1_no00, Sig_no00, True, b_exc, n_restarts=1)
+    drop_pol00_diff = float(r_no00["prof_dchi2"] - obs_comparison["ALICE3_6yr"]["isotropic_vec"]["excess"]["combined_yield_pol"]["prof_dchi2"])
+    print(f"  Drop (M=0.30, pT=0.30) pol bin check: prof={r_no00['prof_dchi2']:.6f} (diff={drop_pol00_diff:+.6f})")
 
     # Explicit Reviewer Reconciliation Benchmarks (diagonal 8%/0.05 propagated vs 1D-8% pT-sharing)
     y1d_0 = np.sum(yt0 * dpTs[None, :], axis=1)
@@ -530,23 +648,22 @@ def main():
     # D3: First-principles kinematic combinatorial pairing, single-e efficiency-tilt
     #     Physical Factor model, ALICE Run 4 (ITS3), pT-rebinning ladder, & paired Toy MC
     print("\n[Step D3] First-principles kinematic bkg, physical factor model, ITS3, rebinning ladder, & paired Toy MC...")
-    mc_bkg = emod.simulate_mc_combinatorial_bkg(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.20, n_pairs=3000000, seed=7886)
-    dY_eff_m, dL_eff_m = emod.single_e_efficiency_modes(Ms, pTs, l0, eta_e_max=1.75, pT_e_min=0.20)
+    dY_eff_m, dL_eff_m = emod.single_e_efficiency_modes(Ms, pTs, l0, eta_e_max=0.80, pT_e_min=0.20)
     quad_dL_eff = np.sqrt(np.sum(dL_eff_m**2, axis=0))
     med_dL_eff = float(np.median(quad_dL_eff[1:]))
     p90_dL_eff = float(np.percentile(quad_dL_eff[1:], 90))
-    print(f"  Single-e efficiency tilt -> induced dlam_eff (M>=0.40): median={med_dL_eff:.4f}, p90={p90_dL_eff:.4f} (justifies nominal 0.03!)")
+    print(f"  Single-e efficiency tilt (|eta|<0.8) -> induced dlam_eff (M>=0.40): median={med_dL_eff:.4f}, p90={p90_dL_eff:.4f} (justifies nominal 0.03!)")
 
-    # Test ALICE3_6yr OU model with MC-derived Kpol_MC & median |dlam/deps|
-    ag175_mc = (acc_grids_175[0], mc_bkg["Kpol_MC"], acc_grids_175[2])
-    med_dlam_deps = float(np.median(np.abs(mc_bkg["dlam_deps"][1:])))
-    em_6yr_mcbkg = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag175_mc, L_int_nb=35.0, corr_regime="nominal", dlam_bs=med_dlam_deps)
+    # Test primary ALICE3_6yr (|eta|<0.8) OU model with MC-derived Kpol_MC & median |dlam/deps|
+    ag08_mc = (acc_grids_08[0], mc_bkg_08["Kpol_MC"], acc_grids_08[2])
+    med_dlam_deps = float(np.median(np.abs(mc_bkg_08["dlam_deps"][1:])))
+    em_6yr_mcbkg = emod.build_alice3_covariance(yt0, l0, Ms, dMs, pTs, dpTs, ag08_mc, L_int_nb=35.0, corr_regime="nominal", dlam_bs=med_dlam_deps)
     r_mcbkg, _ = eval_obs_suite(em_6yr_mcbkg["Sigma_tot"], g_H0_nom, g1_iso, get_H0_map, Ms, pTs, dpTs,
                                 obs_short, th0_exc, pr_exc, b_exc, n_restarts=1, compute_kappa_req=False)
-    print(f"  ALICE3_6yr w/ MC Kpol_MC & |dlam/deps|={med_dlam_deps:.2f}: dNdM={r_mcbkg['dNdM']['prof_dchi2']:.2f}, y2d={r_mcbkg['d2N_dMdpT']['prof_dchi2']:.2f}, lam={r_mcbkg['lambda_HX']['prof_dchi2']:.2f}, comb={r_mcbkg['combined_yield_pol']['prof_dchi2']:.2f}")
+    print(f"  ALICE3_6yr (|eta|<0.8) w/ MC Kpol_MC & |dlam/deps|={med_dlam_deps:.2f}: dNdM={r_mcbkg['dNdM']['prof_dchi2']:.2f}, y2d={r_mcbkg['d2N_dMdpT']['prof_dchi2']:.2f}, lam={r_mcbkg['lambda_HX']['prof_dchi2']:.2f}, comb={r_mcbkg['combined_yield_pol']['prof_dchi2']:.2f}")
 
-    # Zero-kernel Physical Factor covariance model
-    Sig_factor = emod.build_physical_factor_covariance(em_6yr, yt0, l0, Ms, pTs, dpTs, mc_bkg, dY_eff_m, dL_eff_m)
+    # Zero-kernel Physical Factor covariance model (|eta|<0.8, 35 nb^-1)
+    Sig_factor = emod.build_physical_factor_covariance(em_6yr, yt0, l0, Ms, pTs, dpTs, mc_bkg_08, dY_eff_m, dL_eff_m)
     r_factor, r1d_factor = eval_obs_suite(Sig_factor, g_H0_nom, g1_iso, get_H0_map, Ms, pTs, dpTs,
                                           obs_list, th0_exc, pr_exc, b_exc, n_restarts=2, compute_kappa_req=True)
     print(f"  Physical Factor model (zero corr-length params): 1D(0.7)={100*r1d_factor[4]:.2f}% | dNdM={r_factor['dNdM']['prof_dchi2']:.2f}, y2d={r_factor['d2N_dMdpT']['prof_dchi2']:.2f}, lam={r_factor['lambda_HX']['prof_dchi2']:.2f}, comb={r_factor['combined_yield_pol']['prof_dchi2']:.2f} ({np.sqrt(r_factor['combined_yield_pol']['prof_dchi2']):.2f}s), ratio={r_factor['combined_yield_pol']['prof_dchi2']/r_factor['dNdM']['prof_dchi2']:.2f}x")
@@ -795,14 +912,14 @@ def main():
 
     conv_acc = []
     for ny, nc, np_ in [(4, 24, 12), (6, 48, 24), (10, 80, 40)]:
-        a1, k1, r1 = fp.acceptance_profile_and_Kpol(0.70, 1.50, float(l0[4, 3]), eta_e_max=1.75, pT_e_min=0.2, n_y=ny, n_c=nc, n_p=np_)
-        a2, k2, r2 = fp.acceptance_profile_and_Kpol(0.85, 2.60, float(l0[6, 5]), eta_e_max=1.75, pT_e_min=0.2, n_y=ny, n_c=nc, n_p=np_)
+        a1, k1, r1 = fp.acceptance_profile_and_Kpol(0.70, 1.50, float(l0[4, 3]), eta_e_max=0.80, pT_e_min=0.2, n_y=ny, n_c=nc, n_p=np_)
+        a2, k2, r2 = fp.acceptance_profile_and_Kpol(0.85, 2.60, float(l0[6, 5]), eta_e_max=0.80, pT_e_min=0.2, n_y=ny, n_c=nc, n_p=np_)
         conv_acc.append({
             "grid": f"{ny},{nc},{np_}",
             "acc_070_150": a1, "Kpol_070_150": k1, "rho_070_150": r1,
             "acc_085_260": a2, "Kpol_085_260": k2, "rho_085_260": r2,
         })
-        print(f"  Acc/Kpol ({ny:2d},{nc:2d},{np_:2d}): (0.70,1.50) acc={a1:.5f} Kpol={k1:.4f} | (0.85,2.60) acc={a2:.5f} Kpol={k2:.4f}")
+        print(f"  Acc/Kpol |eta|<0.8 ({ny:2d},{nc:2d},{np_:2d}): (0.70,1.50) acc={a1:.5f} Kpol={k1:.4f} | (0.85,2.60) acc={a2:.5f} Kpol={k2:.4f}")
 
     conv_nuis = []
     for n_rst in [1, 3, 6]:
@@ -827,6 +944,7 @@ def main():
             "Kpol_uniform_4pi": kpol_u,
             "Kpol_uniform_exact": kpol_exact,
             "rho_yl_uniform_4pi": rhoyl_u,
+            "max_single_e_pT_grid_GeV": max_pTe_grid,
             "mean_excess_frac_cock2d": float(np.mean(yt0 / (yt0 + cock_2d))),
             "straw_man_max_NLO_vs_Born_ratio": straw_max_rel,
         },
@@ -847,9 +965,18 @@ def main():
         },
         "grid_axes": {"Ms_GeV": Ms.tolist(), "dMs_GeV": dMs.tolist(), "pTs_GeV": pTs.tolist(), "dpTs_GeV": dpTs.tolist()},
         "alice3_error_model": {
+            "primary_6yr_config": "central 0-10% Pb-Pb, |eta_e|<0.8 (LoI Sec. 3.3.3.1 acceptance), L_int=35 nb^-1 (Table 2: 33.6 nb^-1)",
             "LoI_validation": loi_validation,
             "rel_1d_dNdM_6yr": rel_1d_summary["ALICE3_6yr"],
+            "rel_1d_dNdM_6yr_33p6nb": rel_1d_summary["ALICE3_6yr_33p6nb"],
             "rel_1d_dNdM_1yr": rel_1d_summary["ALICE3_1yr"],
+            "rel_1d_dNdM_6yr_barrel_extrap_constSB": rel_1d_summary["ALICE3_6yr_barrel_extrap_constSB"],
+            "rel_1d_dNdM_6yr_barrel_extrap_deta1p6": rel_1d_summary["ALICE3_6yr_barrel_extrap_deta1p6"],
+            "rel_1d_dNdM_6yr_barrel_extrap_mcSB": rel_1d_summary["ALICE3_6yr_barrel_extrap_mcSB"],
+            "mc_wide_eta_S175_over_S08": S175_over_S08_mc.tolist(),
+            "mc_wide_eta_B175_over_B08": B175_over_B08_mc.tolist(),
+            "mc_wide_eta_SB_ratio_175_over_08": sb_ratio_mc_175_over_08.tolist(),
+            "mc_wide_eta_SB_ratio_175_deta1p6_over_08": sb_ratio_mc_175_d16_over_08.tolist(),
             "A3_6yr_N_ev": em_6yr["N_ev"],
             "A3_1yr_N_ev": em_1yr["N_ev"],
             "A3_6yr_N_exc": em_6yr["N_exc"].tolist(),
@@ -875,6 +1002,7 @@ def main():
         },
         "observable_comparison": obs_comparison,
         "correlation_sensitivity": corr_sensitivity,
+        "drop_pol00_bin_check": {"prof_dchi2": r_no00["prof_dchi2"], "diff_vs_full": drop_pol00_diff},
         "reviewer_reconciliation": reconcil,
         "extended_validation": {
             "single_e_eff_dlam_median_Mge04": med_dL_eff,
@@ -1003,7 +1131,7 @@ def main():
     # ---------------- FIGURE 4: Full-Covariance Fisher Info & Unified Required Precision ----------------
     fig, axes = plt.subplots(1, 2, figsize=(11.8, 4.4))
     im = axes[0].pcolormesh(Ms, pTs, I_loo_map.T, shading="nearest", cmap="viridis")
-    plt.colorbar(im, ax=axes[0], label=r"Leave-one-bin-out $\Delta I_{\rm eff}$ (ALICE 3 6-yr)")
+    plt.colorbar(im, ax=axes[0], label=r"Leave-one-bin-out $\Delta I_{\rm eff}$ (ALICE 3 6-yr, $|\eta_e|<0.8$)")
     axes[0].set_xlabel(r"$M$ [GeV]"); axes[0].set_ylabel(r"$p_T$ [GeV]")
     axes[0].set_title(r"(a) Optimal $(M, p_T)$ Information Map ($I_{\rm eff}=%.2f$)" % I_eff_full)
 
@@ -1015,54 +1143,62 @@ def main():
     sub_1d = [r for r in scan_results if r["Gamma_GeV"] == 0.35 and r["sig1D_070_req_3sig_dNdM"] is not None]
     axes[1].plot([r["A_rho_frac"] for r in sub_1d], [100 * r["sig1D_070_req_3sig_dNdM"] for r in sub_1d], "--s", color="tab:red", alpha=0.65, lw=1.5, label=r"1D $dN/dM$ ($\Gamma_\rho = 0.35$ GeV)")
     e1d_070_pct = 100.0 * rel_1d_summary["ALICE3_6yr"][4]
-    axes[1].axhline(e1d_070_pct, color="k", ls="--", lw=1.5, label=r"ALICE 3 6-yr ($M=0.70$ GeV: %.1f%%)" % e1d_070_pct)
+    axes[1].axhline(e1d_070_pct, color="k", ls="--", lw=1.5, label=r"ALICE 3 6-yr $|\eta_e|<0.8$ ($M=0.70$: %.1f%%)" % e1d_070_pct)
     axes[1].axhspan(6.0, 8.0, color="gray", alpha=0.14, label=r"ALICE 3 LoI 1D band (6–8%)")
     axes[1].set_xlabel(r"Broad $\rho/\omega$ Peak Strength $A_\rho / \rho_{H_0}(m_\rho^*)$")
     axes[1].set_ylabel(r"Required 1D-Equivalent $\sigma_{\rm tot}(M=0.70)$ for $3\sigma$ [%]")
     axes[1].set_title(r"(b) Unified Precision Threshold vs Peak Strength")
-    axes[1].set_ylim(0, 26); axes[1].legend(fontsize=7.6); axes[1].grid(alpha=0.3)
+    axes[1].set_ylim(0, 26); axes[1].legend(fontsize=7.5); axes[1].grid(alpha=0.3)
     plt.tight_layout()
     plt.savefig(os.path.join(HERE, "fig4_fisher_and_precision.png"), dpi=160)
     plt.close()
 
     # ---------------- FIGURE 5: ALICE 3 Error Model & Correlation Sensitivity ----------------
-    fig, axes = plt.subplots(1, 3, figsize=(14.2, 4.3))
+    fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.3))
     # Panel (a): Propagated 1D dN/dM total uncertainty vs ALICE 3 LoI 6-8% band + 2D median
     e1d_6 = 100.0 * np.array(rel_1d_summary["ALICE3_6yr"])
     e1d_1 = 100.0 * np.array(rel_1d_summary["ALICE3_1yr"])
     e2d_6_med = 100.0 * np.median(em_6yr["sig_y_tot_rel"], axis=1)
     axes[0].axhspan(6.0, 8.0, color="tab:green", alpha=0.18, label=r"ALICE 3 LoI 1D band (6–8%)")
-    axes[0].plot(Ms, e1d_6, "b-o", lw=1.9, ms=4.5, label=r"Propagated 1D $dN/dM$ (6-yr)")
-    axes[0].plot(Ms, e1d_1, "c--^", lw=1.5, ms=4.0, label=r"Propagated 1D $dN/dM$ (1-yr)")
+    axes[0].plot(Ms, e1d_6, "b-o", lw=1.9, ms=4.5, label=r"Propagated 1D $dN/dM$ (6-yr, $|\eta_e|<0.8$)")
+    axes[0].plot(Ms, e1d_1, "c--^", lw=1.5, ms=4.0, label=r"Propagated 1D $dN/dM$ (1-yr, $|\eta_e|<0.8$)")
     axes[0].plot(Ms, e2d_6_med, "r:s", lw=1.7, ms=4.0, label=r"2D bin median $\sigma_Y/Y$ (6-yr)")
     axes[0].set_xlabel(r"$M$ [GeV]"); axes[0].set_ylabel(r"Total Relative Yield Uncertainty [%]")
-    axes[0].set_title(r"(a) Propagated 1D vs 2D Yield Errors")
-    axes[0].set_ylim(0, 22); axes[0].legend(fontsize=7.6); axes[0].grid(alpha=0.3)
+    axes[0].set_title(r"(a) Propagated 1D vs 2D Yield Errors ($|\eta_e|<0.8$)")
+    axes[0].set_ylim(0, 22); axes[0].legend(fontsize=7.3); axes[0].grid(alpha=0.3)
 
-    # Panel (b): Polarization per-bin total uncertainty across pT at M=0.70 and 0.85 GeV (1-yr vs 6-yr)
-    axes[1].plot(pTs, em_6yr["sig_l_tot"][4], "b-o", lw=1.9, label=r"6-yr $M=0.70$ GeV (tot)")
-    axes[1].plot(pTs, em_6yr["sig_l_stat"][4], "b:", lw=1.3, label=r"6-yr $M=0.70$ GeV (stat only)")
-    axes[1].plot(pTs, em_6yr["sig_l_tot"][6], "r-s", lw=1.9, label=r"6-yr $M=0.85$ GeV (tot)")
-    axes[1].plot(pTs, em_1yr["sig_l_tot"][4], "c--^", lw=1.6, label=r"1-yr $M=0.70$ GeV (tot)")
-    axes[1].plot(pTs, em_1yr["sig_l_tot"][6], "m--d", lw=1.6, label=r"1-yr $M=0.85$ GeV (tot)")
+    # Panel (b): Polarization per-bin total uncertainty across pT at M=0.70 and 0.85 GeV (1-yr vs 6-yr, |eta|<0.8)
+    axes[1].plot(pTs, em_6yr["sig_l_tot"][4], "b-o", lw=1.9, label=r"6-yr $|\eta_e|<0.8$, $M=0.70$ (tot)")
+    axes[1].plot(pTs, em_6yr["sig_l_stat"][4], "b:", lw=1.3, label=r"6-yr $|\eta_e|<0.8$, $M=0.70$ (stat)")
+    axes[1].plot(pTs, em_6yr["sig_l_tot"][6], "r-s", lw=1.9, label=r"6-yr $|\eta_e|<0.8$, $M=0.85$ (tot)")
+    axes[1].plot(pTs, em_1yr["sig_l_tot"][4], "c--^", lw=1.6, label=r"1-yr $|\eta_e|<0.8$, $M=0.70$ (tot)")
+    axes[1].plot(pTs, em_1yr["sig_l_tot"][6], "m--d", lw=1.6, label=r"1-yr $|\eta_e|<0.8$, $M=0.85$ (tot)")
     axes[1].axhline(0.05, color="k", ls=":", lw=1.2, label=r"Prior assumed 0.05")
     axes[1].set_xlabel(r"$p_T$ [GeV]"); axes[1].set_ylabel(r"$\sigma(\lambda_\theta^{\rm HX})$ per $(M, p_T)$ bin")
     axes[1].set_title(r"(b) Count+Syst Polarization Precision")
-    axes[1].set_ylim(0, 0.22); axes[1].legend(fontsize=7.3, ncol=1); axes[1].grid(alpha=0.3)
+    axes[1].set_ylim(0, 0.22); axes[1].legend(fontsize=7.1, ncol=1); axes[1].grid(alpha=0.3)
 
-    # Panel (c): Consistent 1D vs 2D Delta chi^2_prof across correlation regimes (A3_6yr & A3_1yr)
-    reg_keys = ["A3_1yr_nominal", "A3_6yr_conservative_corr", "A3_6yr_blockM_corrpT", "A3_6yr_nominal", "A3_6yr_uncorrelated_syst", "A3_6yr_long_range_corr"]
-    reg_lbls = ["1-yr\nnom.", "6-yr\ncons.", "6-yr\nblk-M", "6-yr\nnom.", "6-yr\nuncorr.", "6-yr\nlong-r."]
+    # Panel (c): Consistent 1D vs 2D Delta chi^2_prof across LoI configs, corr. regimes & barrel extrap.
+    reg_keys = [
+        "A3_6yr_semicentral_30_50", "A3_1yr_nominal", "A3_6yr_conservative_corr",
+        "A3_6yr_nominal", "A3_6yr_barrel_extrap_mcSB", "A3_6yr_barrel_extrap_deta1p6",
+        "A3_6yr_barrel_extrap_constSB", "A3_6yr_long_range_corr",
+    ]
+    reg_lbls = [
+        "30–50%\nLoI", "1-yr\n0–10%", "6-yr\ncons.",
+        "6-yr\nnom.", "extrap\nuncut", "extrap\n|Δη|<1.6",
+        "extrap\nfix S/B", "6-yr\nlong-r.",
+    ]
     x_pos = np.arange(len(reg_keys))
     w_bar = 0.26
     axes[2].bar(x_pos - w_bar, [corr_sensitivity[k]["dNdM_prof"] for k in reg_keys], width=w_bar, color="tab:blue", label=r"1D $dN/dM$")
     axes[2].bar(x_pos,         [corr_sensitivity[k]["y2d_prof"]  for k in reg_keys], width=w_bar, color="tab:orange", label=r"2D $d^2N/dMdp_T$")
     axes[2].bar(x_pos + w_bar, [corr_sensitivity[k]["comb_prof"] for k in reg_keys], width=w_bar, color="tab:red", label=r"2D yield+$\lambda_\theta^{\rm HX}$")
     axes[2].axhline(9.0, color="k", ls="--", lw=1.2, label=r"$3\sigma$ ($\Delta\chi^2=9$)")
-    axes[2].set_xticks(x_pos); axes[2].set_xticklabels(reg_lbls, fontsize=8.0)
+    axes[2].set_xticks(x_pos); axes[2].set_xticklabels(reg_lbls, fontsize=7.0)
     axes[2].set_ylabel(r"Profile $\Delta\chi^2_{\rm prof}$ (isotropic $\rho/\omega$)")
-    axes[2].set_title(r"(c) Consistent 1D vs 2D Across Corr. Regimes")
-    axes[2].legend(fontsize=7.5); axes[2].grid(axis="y", alpha=0.3)
+    axes[2].set_title(r"(c) Centrality, Corr. & Barrel Extrap.")
+    axes[2].legend(fontsize=7.0); axes[2].grid(axis="y", alpha=0.3)
 
     plt.tight_layout()
     plt.savefig(os.path.join(HERE, "fig5_error_model_and_corr.png"), dpi=160)
@@ -1070,7 +1206,7 @@ def main():
 
     # ---------------- FIGURE 6: Experimental Roadmap, Rebinning Ladder & Paired Toy MC ----------------
     fig, axes = plt.subplots(1, 3, figsize=(14.4, 4.3))
-    # Panel (a): LHC experimental progression (Run 2 -> ITS3 -> ALICE 3 1-yr -> 6-yr OU -> 6-yr Factor)
+    # Panel (a): LHC experimental progression (Run 2 -> ITS3 -> ALICE 3 1-yr -> 6-yr |eta|<0.8 OU -> Factor)
     rm_lbls = ["Run 2-like\n(y2d)", "Run 4\nITS3", "ALICE 3\n1-yr", "ALICE 3\n6-yr (OU)", "ALICE 3\n6-yr (Fac)"]
     x_rm = np.arange(len(rm_lbls))
     w_b = 0.26
@@ -1086,34 +1222,35 @@ def main():
     axes[0].axhline(9.0, color="k", ls="--", lw=1.2, label=r"$3\sigma$ ($\Delta\chi^2=9$)")
     axes[0].set_xticks(x_rm); axes[0].set_xticklabels(rm_lbls, fontsize=7.8)
     axes[0].set_ylabel(r"Profile $\Delta\chi^2_{\rm prof}$ (isotropic $\rho/\omega$)")
-    axes[0].set_title(r"(a) LHC Dilepton Roadmap")
+    axes[0].set_title(r"(a) LHC Roadmap ($|\eta_e|<0.8$)")
     axes[0].legend(fontsize=7.3); axes[0].grid(axis="y", alpha=0.3)
 
-    # Panel (b): Consistent pT-rebinning ladder (12x1 -> 12x2 -> 12x3 -> 12x6) under ALICE3_6yr OU
+    # Panel (b): Consistent pT-rebinning ladder (12x1 -> 12x2 -> 12x3 -> 12x6) under ALICE3_6yr OU (|eta|<0.8)
     rb_x = np.arange(len(rebin_ou))
     rb_lbls = ["12x1\n(1D)", "12x2\n(24 bins)", "12x3\n(36 bins)", "12x6\n(72 bins)"]
     axes[1].plot(rb_x, [r["comb_prof"] for r in rebin_ou], "r-o", lw=2.0, ms=6, label=r"2D yield+$\lambda_\theta^{\rm HX}$ (OU)")
     axes[1].plot(rb_x, [r["yield_prof"] for r in rebin_ou], "b--s", lw=1.8, ms=5.5, label=r"Yield only (OU)")
     axes[1].axhline(9.0, color="k", ls=":", lw=1.2, label=r"$3\sigma$ threshold")
     for idx_r, r in enumerate(rebin_ou):
-        axes[1].annotate(f"{r['comb_prof']:.2f}", (rb_x[idx_r], r["comb_prof"] + 0.25), ha="center", fontsize=8.0, color="darkred")
+        dy_off = -0.52 if idx_r == len(rebin_ou) - 1 else 0.25
+        axes[1].annotate(f"{r['comb_prof']:.2f}", (rb_x[idx_r], r["comb_prof"] + dy_off), ha="center", fontsize=8.0, color="darkred")
     axes[1].set_xticks(rb_x); axes[1].set_xticklabels(rb_lbls, fontsize=8.2)
-    axes[1].set_ylim(4.0, 10.5); axes[1].set_ylabel(r"Profile $\Delta\chi^2_{\rm prof}$ (ALICE 3 6-yr)")
+    axes[1].set_ylim(4.0, 10.5); axes[1].set_ylabel(r"Profile $\Delta\chi^2_{\rm prof}$ (6-yr, $|\eta_e|<0.8$)")
     axes[1].set_title(r"(b) Consistent $p_T$-Rebinning Ladder (DPI)")
     axes[1].legend(fontsize=7.8, loc="lower right"); axes[1].grid(alpha=0.3)
 
-    # Panel (c): Paired correlated Toy-MC (N=400) q_0 distributions under H0 and H1*
+    # Panel (c): Paired correlated Toy-MC (N=400) q_0 distributions under H0 and H1* (|eta|<0.8)
     q_h0_c = np.array(toy_mc_val["observables"]["combined_yield_pol"]["q0_H0_samples"])
     q_h1_c = np.array(toy_mc_val["observables"]["combined_yield_pol"]["q0_H1_samples"])
     q_h1_1 = np.array(toy_mc_val["observables"]["dNdM"]["q0_H1_samples"])
     bins_q = np.linspace(0, 24, 25)
     axes[2].hist(q_h0_c, bins=bins_q, density=True, alpha=0.35, color="gray", edgecolor="k", label=r"$H_0$ toys (comb., $q_{95}=%.2f$)" % toy_mc_val["observables"]["combined_yield_pol"]["H0_q95"])
-    axes[2].hist(q_h1_1, bins=bins_q, density=True, alpha=0.45, color="tab:blue", label=r"$H_1^*$ 1D $dN/dM$ ($P_{3\sigma}=%.0f\%%$)" % (100*toy_mc_val["observables"]["dNdM"]["H1_power_3sig"]))
-    axes[2].hist(q_h1_c, bins=bins_q, density=True, alpha=0.45, color="tab:red", label=r"$H_1^*$ 2D comb. ($P_{3\sigma}=%.0f\%%$)" % (100*toy_mc_val["observables"]["combined_yield_pol"]["H1_power_3sig"]))
+    axes[2].hist(q_h1_1, bins=bins_q, density=True, alpha=0.45, color="tab:blue", label=r"$H_1^*$ 1D $dN/dM$ ($P_{3\sigma}=%.1f\%%$)" % (100*toy_mc_val["observables"]["dNdM"]["H1_power_3sig"]))
+    axes[2].hist(q_h1_c, bins=bins_q, density=True, alpha=0.45, color="tab:red", label=r"$H_1^*$ 2D comb. ($P_{3\sigma}=%.1f\%%$)" % (100*toy_mc_val["observables"]["combined_yield_pol"]["H1_power_3sig"]))
     axes[2].axvline(9.0, color="k", ls="--", lw=1.3, label=r"$q_0 = 9$ ($3\sigma$)")
     axes[2].set_xlabel(r"Profile-Likelihood Test Statistic $q_0$ ($N_{\rm toy}=400$)")
     axes[2].set_ylabel(r"Probability Density")
-    axes[2].set_title(r"(c) Paired Toy-MC Calibration (win=%.0f%%)" % (100*toy_mc_val["paired_win_comb_over_dNdM"]))
+    axes[2].set_title(r"(c) Paired Toy-MC ($|\eta_e|<0.8$, win=%.1f%%)" % (100*toy_mc_val["paired_win_comb_over_dNdM"]))
     axes[2].legend(fontsize=7.2); axes[2].grid(alpha=0.3)
 
     plt.tight_layout()

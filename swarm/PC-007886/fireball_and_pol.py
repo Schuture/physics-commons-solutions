@@ -70,6 +70,12 @@ FIREBALL_ALICE_502 = FireballConfig(
     dNch_deta=1943.0, s_per_Nch=7.5,
     R0=6.6, tau0=0.40, a_perp=0.088, T_fo=0.110, muB=0.000, eta_s_max=2.5,
 )
+FIREBALL_ALICE_502_30_50 = FireballConfig(
+    name="ALICE_PbPb_5020_30-50",
+    # Semi-central 30-50% Pb-Pb 5.02 TeV (ALICE PRL 116, 222302: dNch/deta ~ 426; LoI Sec. 3.3.3.2)
+    dNch_deta=426.0, s_per_Nch=7.5,
+    R0=4.4, tau0=0.45, a_perp=0.088, T_fo=0.115, muB=0.000, eta_s_max=2.5,
+)
 FIREBALL_STAR_54 = FireballConfig(
     name="STAR_AuAu_54p4_0-80_eff",
     # Yield-weighted average centrality in 0-80% Au+Au scales as ~N_part^{4/3} -> ~0-30%
@@ -323,7 +329,8 @@ def y_integrated_acceptance_ALICE(M: float, pT: float, lam_hx: float,
 
 def acceptance_profile_and_Kpol(M: float, pT: float, lam_hx: float,
                                 eta_e_max: float = 0.8, pT_e_min: float = 0.2,
-                                n_y: int = 6, n_c: int = 48, n_p: int = 24) -> tuple[float, float, float]:
+                                n_y: int = 6, n_c: int = 48, n_p: int = 24,
+                                deta_max: float | None = None) -> tuple[float, float, float]:
     """
     Compute exact rapidity-integrated pair acceptance and Cramér-Rao polarization
     statistical leverage factor under single-electron cuts |eta_e| < eta_e_max and
@@ -371,7 +378,7 @@ def acceptance_profile_and_Kpol(M: float, pT: float, lam_hx: float,
             ey = np.array([0.0, 1.0, 0.0])
             ex = np.array([pL / pm, 0.0, -pT / pm])
 
-        def _bpass(sgn):
+        def _bkin(sgn):
             ppar = (pm * E_s + sgn * kz * E) / M
             px = sgn * (kx * ex[0] + ky * ey[0]) + ppar * ez[0]
             py = sgn * (kx * ex[1] + ky * ey[1]) + ppar * ez[1]
@@ -379,9 +386,13 @@ def acceptance_profile_and_Kpol(M: float, pT: float, lam_hx: float,
             pTe = np.sqrt(px**2 + py**2)
             pe = np.sqrt(px**2 + py**2 + pz**2)
             etae = 0.5 * np.log(np.maximum(pe + pz, 1e-15) / np.maximum(pe - pz, 1e-15))
-            return (pTe > pT_e_min) & (np.abs(etae) < eta_e_max)
+            return pTe, etae
 
-        ok = _bpass(+1.0) & _bpass(-1.0)
+        pT1, e1 = _bkin(+1.0)
+        pT2, e2 = _bkin(-1.0)
+        ok = (pT1 > pT_e_min) & (pT2 > pT_e_min) & (np.abs(e1) < eta_e_max) & (np.abs(e2) < eta_e_max)
+        if deta_max is not None:
+            ok = ok & (np.abs(e1 - e2) < deta_max)
         a_c += 2.0 * wyv * (ok @ wphi)
 
     g_c = (1.0 + lam_hx * cs**2) / (2.0 * (1.0 + lam_hx / 3.0))
