@@ -19,9 +19,10 @@ from PIL import Image, ImageDraw
 from shapely.geometry import shape, Polygon, MultiPolygon
 from shapely import STRtree
 
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = "./.tmp/urban/raw"
 PROC = "./.tmp/urban/proc"
-OUT = "./submission/PC-003864/data"
+OUT = os.path.join(BASE_DIR, "data")
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -652,6 +653,114 @@ def build_us_county():
     print(f"[US] Saved {OUT}/us_county.npz ({os.path.getsize(f'{OUT}/us_county.npz')/1e6:.2f} MB)")
 
 
+def build_bottom_up_benchmarks():
+    """Build compact bottom-up locally resolved 2021 CO2 benchmark tables:
+    1. UK DESNZ Local Authority 2021 CO2 (331 England & Wales LTLAs, in metric tonnes C/yr)
+    2. US Vulcan v4.0 County 2021 CO2 (3,108 Contiguous US Counties, in metric tonnes C/yr)
+    """
+    print("\n================ BUILDING BOTTOM-UP 2021 BENCHMARK TABLES ================")
+    # 1. UK DESNZ 2005-2021 CSV -> 331 England & Wales LTLAs matching uk_msoa.npz group_coarse
+    uk_z = np.load(f"{OUT}/uk_msoa.npz", allow_pickle=True)
+    la_names = sorted(np.unique(uk_z["group_coarse"]).tolist())
+    df_desnz = pd.read_csv(f"{RAW}/uk_desnz/desnz_la_ghg_2005_2021.csv", low_memory=False)
+    d21 = df_desnz[(df_desnz["Calendar Year"] == 2021) & (df_desnz["Greenhouse gas"] == "CO2")].copy()
+    name_fix = {
+        "Bristol, City of": "Bristol",
+        "Herefordshire, County of": "Herefordshire",
+        "Kingston upon Hull, City of": "Kingston upon Hull",
+    }
+    d21["LA_norm"] = d21["Local Authority"].replace(name_fix)
+    val_col = "Territorial emissions (kt CO2e)"
+    scope_col = "CO2 emissions within the scope of influence of LAs (kt CO2e)"
+    ktCO2_to_tC = 1000.0 * 12.0 / 44.0
+    assert all(c in set(d21["LA_norm"]) for c in la_names), "Missing UK LTLA in DESNZ!"
+
+    def agg_desnz(mask, col=val_col):
+        s = d21[mask].groupby("LA_norm")[col].sum()
+        return [max(float(s.get(c, 0.0)), 0.0) * ktCO2_to_tC for c in la_names]
+
+    ex_lu = d21["LA GHG Sector"] != "LULUCF"
+    is_elec = d21["LA GHG Sub-sector"].str.contains("Electricity", case=False, na=False)
+    out_uk = pd.DataFrame({
+        "ltla_name": la_names,
+        "desnz_Total_exLULUCF": agg_desnz(ex_lu),
+        "desnz_DirectFuel": agg_desnz(ex_lu & (~is_elec)),
+        "desnz_ScopeLA": agg_desnz(ex_lu, col=scope_col),
+        "desnz_Domestic_Total": agg_desnz(d21["LA GHG Sector"] == "Domestic"),
+        "desnz_Domestic_Direct": agg_desnz((d21["LA GHG Sector"] == "Domestic") & (~is_elec)),
+        "desnz_Buildings_Direct": agg_desnz(d21["LA GHG Sector"].isin(["Domestic", "Commercial", "Public Sector"]) & (~is_elec)),
+        "desnz_Buildings_Total": agg_desnz(d21["LA GHG Sector"].isin(["Domestic", "Commercial", "Public Sector"])),
+        "desnz_RoadTransport": agg_desnz(d21["LA GHG Sub-sector"].str.startswith("Road Transport")),
+        "desnz_Transport_All": agg_desnz(d21["LA GHG Sector"] == "Transport"),
+        "desnz_Industry_Direct": agg_desnz((d21["LA GHG Sector"] == "Industry") & (~is_elec)),
+        "desnz_Industry_Total": agg_desnz(d21["LA GHG Sector"] == "Industry"),
+    })
+    out_uk.to_csv(f"{OUT}/uk_ltla_desnz_2021.csv", index=False)
+    print(f"[UK DESNZ LA] Saved {OUT}/uk_ltla_desnz_2021.csv ({len(out_uk)} LTLAs, "
+          f"Total_exLULUCF={out_uk['desnz_Total_exLULUCF'].sum()*44/12/1e6:.1f} Mt CO2, "
+          f"DirectFuel={out_uk['desnz_DirectFuel'].sum()*44/12/1e6:.1f} Mt CO2)")
+
+    # 1b. UK DESNZ 2021 MSOA-level Metered Gas & Electricity -> 7,264 England & Wales MSOAs
+    msoa_codes = list(uk_z["codes"])
+    def load_msoa_2021(fn):
+        df = pd.read_csv(f"{RAW}/uk_msoa_energy/{fn}.csv", encoding="latin1", low_memory=False)
+        d21 = df[df["Year"] == 2021].copy()
+        d21["MSOA_code"] = d21["MSOA_code"].astype(str).str.strip()
+        d21["Consumption_kWh"] = pd.to_numeric(d21["Consumption_kWh"], errors="coerce").fillna(0.0)
+        s = d21.groupby("MSOA_code")["Consumption_kWh"].sum()
+        return np.array([max(float(s.get(c, 0.0)), 0.0) for c in msoa_codes], dtype=np.float64)
+
+    # Official UK DESNZ 2021 GHG Conversion Factors: natural gas 0.18316 kg CO2/kWh; UK electricity 0.21233 kg CO2/kWh
+    gas_to_tC = 0.18316 * 12.0 / (44.0 * 1000.0)
+    elec_to_tC = 0.21233 * 12.0 / (44.0 * 1000.0)
+    g_dom = load_msoa_2021("gas_dom")
+    e_dom = load_msoa_2021("elec_dom")
+    g_nd = load_msoa_2021("gas_nondom")
+    out_msoa = pd.DataFrame({
+        "msoa_code": msoa_codes,
+        "desnz_msoa_DomGas": g_dom * gas_to_tC,
+        "desnz_msoa_DomElec": e_dom * elec_to_tC,
+        "desnz_msoa_DomGasElec": g_dom * gas_to_tC + e_dom * elec_to_tC,
+        "desnz_msoa_AllGas": (g_dom + g_nd) * gas_to_tC,
+    })
+    out_msoa.to_csv(f"{OUT}/uk_msoa_desnz_energy_2021.csv", index=False)
+    print(f"[UK DESNZ MSOA] Saved {OUT}/uk_msoa_desnz_energy_2021.csv ({len(out_msoa)} MSOAs, "
+          f"DomGas={out_msoa['desnz_msoa_DomGas'].sum()*44/12/1e6:.2f} Mt CO2, "
+          f"DomGasElec={out_msoa['desnz_msoa_DomGasElec'].sum()*44/12/1e6:.2f} Mt CO2)")
+
+    # 2. US Vulcan v4.0 County Excel (sheet 2021) -> 3,108 contiguous US counties matching us_county.npz
+    us_z = np.load(f"{OUT}/us_county.npz", allow_pickle=True)
+    us_codes = list(us_z["codes"])
+    df_v = pd.read_excel(f"{RAW}/us_vulcan/v4.all.co2.county.mn.allyrs.xlsx", sheet_name="2021")
+    df_v = df_v[df_v["FIPS"].notna()].copy()
+    df_v["GEOID"] = df_v["FIPS"].astype(int).astype(str).str.zfill(5)
+    df_v = df_v.set_index("GEOID")
+    assert all(c in df_v.index for c in us_codes), "Missing US FIPS in Vulcan v4.0!"
+
+    v_onr = np.maximum(df_v.loc[us_codes, "ONR Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_res = np.maximum(df_v.loc[us_codes, "RES Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_com = np.maximum(df_v.loc[us_codes, "COM Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_ind = np.maximum(df_v.loc[us_codes, "IND Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_cmt = np.maximum(df_v.loc[us_codes, "CMT Total CO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_elc = np.maximum(df_v.loc[us_codes, "ELC Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+    v_tot = np.maximum(df_v.loc[us_codes, "Total FFCO2 (tC)"].to_numpy(dtype=np.float64), 0.0)
+
+    out_us = pd.DataFrame({
+        "geoid": us_codes,
+        "vulcan_Total": v_tot,
+        "vulcan_Total4": v_onr + v_res + v_com + v_ind + v_cmt + v_elc,
+        "vulcan_Onroad": v_onr,
+        "vulcan_Res": v_res,
+        "vulcan_ResCom": v_res + v_com,
+        "vulcan_IndCmt": v_ind + v_cmt,
+        "vulcan_Elec": v_elc,
+    })
+    out_us.to_csv(f"{OUT}/us_county_vulcan_2021.csv", index=False)
+    print(f"[US Vulcan] Saved {OUT}/us_county_vulcan_2021.csv ({len(out_us)} counties, "
+          f"Total={out_us['vulcan_Total'].sum()*44/12/1e6:.1f} Mt CO2, "
+          f"Total4={out_us['vulcan_Total4'].sum()*44/12/1e6:.1f} Mt CO2)")
+
+
 if __name__ == "__main__":
     which = sys.argv[1] if len(sys.argv) > 1 else "all"
     if which in ("all", "uk"):
@@ -660,3 +769,5 @@ if __name__ == "__main__":
         build_fr_commune()
     if which in ("all", "us"):
         build_us_county()
+    if which in ("all", "benchmarks"):
+        build_bottom_up_benchmarks()

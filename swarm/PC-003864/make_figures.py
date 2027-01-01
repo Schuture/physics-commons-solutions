@@ -315,9 +315,184 @@ def fig4_cross_system_prediction():
         print(f"  {w[0]:22s} {w[1]:15s} {w[2]:10s}: r={w[3]:.3f}, R2_within={w[4]:+.3f}, RMSE={w[5]:.3f}")
 
 
+def fig5_bottom_up_validation():
+    """2x2 benchmark comparing proxy-based gridded products (ODIAC, GRACED) against
+    bottom-up locally resolved 2021 inventories: UK DESNZ (331 LTLAs & 7,264 MSOAs)
+    and US Vulcan v4.0 (3,108 Counties).
+    """
+    audit_path = f"{RES}/bottom_up_unit_audit.csv"
+    uk_path = f"{RES}/cube_uk_ltla_desnz.csv.gz"
+    uk_m_path = f"{RES}/cube_uk_msoa_desnz_energy.csv.gz"
+    us_v_path = f"{RES}/cube_us_county_vulcan.csv.gz"
+    us_p_path = f"{RES}/cube_us_county.csv.gz"
+    if not (os.path.exists(audit_path) and os.path.exists(uk_path) and os.path.exists(us_v_path) and os.path.exists(uk_m_path)):
+        print("Skipping fig5 (bottom-up validation results not yet generated)")
+        return
+
+    df_au = pd.read_csv(audit_path)
+    df_uk = pd.read_csv(uk_path)
+    df_uk_m = pd.concat([
+        pd.read_csv(f"{RES}/cube_uk_msoa.csv.gz").query("y_key == 'graced_Residential'"),
+        pd.read_csv(uk_m_path),
+    ], ignore_index=True)
+    df_us = pd.concat([pd.read_csv(us_p_path), pd.read_csv(us_v_path)], ignore_index=True)
+
+    fig, axes = plt.subplots(2, 2, figsize=(13.6, 8.8), constrained_layout=True)
+
+    # Panel A: Unit-level log(per-capita CO2) correlation r(ln e_proxy, ln e_bottomup)
+    ax = axes[0, 0]
+    selected = [
+        ("UK_LTLA", "odiac_annual", "desnz_DirectFuel", "UK LTLA ODIAC vs DESNZ Direct"),
+        ("UK_LTLA", "graced_Total4", "desnz_DirectFuel", "UK LTLA GRACED Tot vs DESNZ Direct"),
+        ("UK_LTLA", "graced_GroundTransport", "desnz_RoadTransport", "UK LTLA GRACED Trn vs DESNZ Road"),
+        ("UK_LTLA", "graced_Industry", "desnz_Industry_Direct", "UK LTLA GRACED Ind vs DESNZ Ind"),
+        ("UK_LTLA", "graced_Residential", "desnz_Domestic_Direct", "UK LTLA GRACED Res vs DESNZ Dom"),
+        ("UK_MSOA", "graced_Residential", "desnz_msoa_DomGasElec", "UK MSOA GRACED Res vs DESNZ Gas+El"),
+        ("UK_MSOA", "graced_Residential", "desnz_msoa_DomGas", "UK MSOA GRACED Res vs DESNZ DomGas"),
+        ("US_County", "odiac_annual", "vulcan_Total", "US ODIAC vs Vulcan Total"),
+        ("US_County", "graced_Total4", "vulcan_Total", "US GRACED Tot vs Vulcan Total"),
+        ("US_County", "graced_GroundTransport", "vulcan_Onroad", "US GRACED Trn vs Vulcan Onroad"),
+        ("US_County", "graced_Power", "vulcan_Elec", "US GRACED Pwr vs Vulcan Elec"),
+        ("US_County", "graced_Industry", "vulcan_IndCmt", "US GRACED Ind vs Vulcan Ind"),
+        ("US_County", "graced_Residential", "vulcan_ResCom", "US GRACED Res vs Vulcan ResCom"),
+    ]
+    labels_a, vals_a, cols_a = [], [], []
+    for sys_n, kp, kb, lbl in selected[::-1]:
+        row = df_au[(df_au["system"] == sys_n) & (df_au["proxy_key"] == kp) & (df_au["bottomup_key"] == kb)]
+        v = float(row["r_lne"].iloc[0])
+        labels_a.append(lbl)
+        vals_a.append(v)
+        if "Res" in lbl:
+            cols_a.append("#d62728")
+        elif "Ind" in lbl:
+            cols_a.append("#ff7f0e")
+        else:
+            cols_a.append("#1f77b4" if sys_n.startswith("UK") else "#2ca02c")
+    y_pos = np.arange(len(labels_a))
+    ax.barh(y_pos, vals_a, color=cols_a, alpha=0.85, edgecolor="black", lw=0.5)
+    ax.axvline(0.0, color="black", lw=0.9)
+    for yp, v in zip(y_pos, vals_a):
+        ax.text(v + (0.02 if v >= 0 else -0.02), yp, f"{v:+.2f}",
+                va="center", ha="left" if v >= 0 else "right", fontsize=7.6)
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels(labels_a, fontsize=7.8)
+    ax.set_xlim(-0.28, 1.00)
+    ax.set_xlabel("Unit-level correlation $r(\\ln e_{\\mathrm{proxy}}, \\ln e_{\\mathrm{bottom\\text{-}up}})$")
+    ax.set_title("(A) Unit-Level Proxy Fidelity\n(UK 7,264 MSOAs, 331 LTLAs & US 3,108 Counties)", fontweight="bold")
+    ax.grid(axis="x", alpha=0.25)
+
+    # Panel B: UK_LTLA Z2 exponents (Proxy vs DESNZ)
+    ax = axes[0, 1]
+    z2_uk = df_uk[(df_uk["d_min"] >= 125) & (df_uk["c_min"].between(0.05, 0.30)) & (df_uk["N_min"] >= 50000)]
+    uk_groups = [
+        ("Total\n(ODIAC)", "odiac_annual", True),
+        ("Total\n(GRACED)", "graced_Total4", True),
+        ("Total\n(DESNZ)", "desnz_DirectFuel", False),
+        ("Transp.\n(GRACED)", "graced_GroundTransport", True),
+        ("Road\n(DESNZ)", "desnz_RoadTransport", False),
+        ("Resid.\n(GRACED)", "graced_Residential", True),
+        ("Dom.\n(DESNZ)", "desnz_Domestic_Direct", False),
+    ]
+    x_uk = np.arange(len(uk_groups))
+    ax.axhline(1.0, color="black", ls="--", lw=1.0, alpha=0.8)
+    for m, mlbl, col, mk, off in [
+        ("LN_OLS", "LN_OLS", "#d62728", "o", -0.18),
+        ("LN_free", "LN_free", "#1f77b4", "D", 0.0),
+        ("Person_QPM", "Person_QPM", "#2ca02c", "v", +0.18),
+    ]:
+        meds, lo, hi = [], [], []
+        for _, yk, _ in uk_groups:
+            vals = z2_uk[z2_uk["y_key"] == yk][f"beta_{m}"]
+            med = vals.median()
+            meds.append(med); lo.append(med - vals.quantile(0.25)); hi.append(vals.quantile(0.75) - med)
+        ax.errorbar(x_uk + off, meds, yerr=[lo, hi], fmt=mk, color=col, ms=5.2, elinewidth=1.3, capsize=2.3, label=mlbl)
+    for i, (_, _, is_proxy) in enumerate(uk_groups):
+        if not is_proxy:
+            ax.axvspan(i - 0.42, i + 0.42, color="#e8f5e9", alpha=0.6, zorder=0)
+    ax.set_xticks(x_uk)
+    ax.set_xticklabels([g[0] for g in uk_groups], fontsize=8.0)
+    ax.set_ylim(0.76, 1.48)
+    ax.set_ylabel("Scaling exponent $\\hat{\\beta}$ in $Z_2$ (median & IQR)")
+    ax.set_title("(B) UK LTLAs ($Z_2$): Gridded vs. DESNZ\n(shaded = bottom-up DESNZ)", fontweight="bold")
+    ax.legend(loc="lower left", fontsize=8.0, frameon=True)
+    ax.grid(axis="y", alpha=0.25)
+
+    # Panel C: US_County Z2 exponents (Proxy vs Vulcan v4.0)
+    ax = axes[1, 0]
+    z2_us = df_us[(df_us["d_min"] >= 35) & (df_us["c_min"].between(0.05, 0.30)) & (df_us["N_min"] >= 50000)]
+    us_groups = [
+        ("Total\nODIAC", "odiac_annual", True),
+        ("Total\nGRACED", "graced_Total4", True),
+        ("Total\nVulcan", "vulcan_Total", False),
+        ("Transp.\nGRACED", "graced_GroundTransport", True),
+        ("Onroad\nVulcan", "vulcan_Onroad", False),
+        ("Resid.\nGRACED", "graced_Residential", True),
+        ("Res+Com\nVulcan", "vulcan_ResCom", False),
+        ("Ind.\nGRACED", "graced_Industry", True),
+        ("Ind+Cmt\nVulcan", "vulcan_IndCmt", False),
+    ]
+    x_us = np.arange(len(us_groups))
+    ax.axhline(1.0, color="black", ls="--", lw=1.0, alpha=0.8)
+    for m, mlbl, col, mk, off in [
+        ("LN_OLS", "LN_OLS", "#d62728", "o", -0.18),
+        ("LN_free", "LN_free", "#1f77b4", "D", 0.0),
+        ("Person_QPM", "Person_QPM", "#2ca02c", "v", +0.18),
+    ]:
+        meds, lo, hi = [], [], []
+        for _, yk, _ in us_groups:
+            vals = z2_us[z2_us["y_key"] == yk][f"beta_{m}"]
+            med = vals.median()
+            meds.append(med); lo.append(med - vals.quantile(0.25)); hi.append(vals.quantile(0.75) - med)
+        ax.errorbar(x_us + off, meds, yerr=[lo, hi], fmt=mk, color=col, ms=5.0, elinewidth=1.2, capsize=2.1, label=mlbl)
+    for i, (_, _, is_proxy) in enumerate(us_groups):
+        if not is_proxy:
+            ax.axvspan(i - 0.42, i + 0.42, color="#e8f5e9", alpha=0.6, zorder=0)
+    ax.set_xticks(x_us)
+    ax.set_xticklabels([g[0] for g in us_groups], fontsize=7.6)
+    ax.set_ylim(0.62, 1.20)
+    ax.set_ylabel("Scaling exponent $\\hat{\\beta}$ in $Z_2$ (median & IQR)")
+    ax.set_title("(C) US Counties ($Z_2$): Gridded vs. Vulcan v4.0\n(shaded = bottom-up Vulcan v4.0)", fontweight="bold")
+    ax.grid(axis="y", alpha=0.25)
+
+    # Panel D: Fine-scale UK 7,264 MSOAs across boundary zones: GRACED Residential vs DESNZ Metered Energy
+    ax = axes[1, 1]
+    zones_d = [
+        ("$Z_2$ Functional\n($n=163$)", (df_uk_m["d_min"] >= 125) & df_uk_m["c_min"].between(0.05, 0.30) & (df_uk_m["N_min"] >= 50000)),
+        ("$Z_{3a}$ MorphCore\n($n=90$)", (df_uk_m["d_min"] >= 125) & (df_uk_m["c_min"] >= 0.50) & (df_uk_m["N_min"] >= 50000)),
+        ("$Z_{3b}$ Low $N_{\\min}$\n($n=363$)", (df_uk_m["d_min"] >= 125) & (df_uk_m["N_min"] <= 10000)),
+    ]
+    series_d = [
+        ("graced_Residential", "GRACED Resid. ($0.1^\\circ$ proxy)", "#d62728", "o", -0.24),
+        ("desnz_msoa_DomGasElec", "DESNZ Metered Gas+Elec", "#2ca02c", "D", -0.08),
+        ("desnz_msoa_DomGas", "DESNZ Metered Dom. Gas", "#1f77b4", "s", +0.08),
+        ("desnz_msoa_DomElec", "DESNZ Metered Dom. Elec", "#9467bd", "^", +0.24),
+    ]
+    x_d = np.arange(len(zones_d))
+    ax.axhline(1.0, color="black", ls="--", lw=1.0, alpha=0.8)
+    for yk, lbl, col, mk, off in series_d:
+        meds, lo, hi = [], [], []
+        for _, zm in zones_d:
+            vals = df_uk_m[zm & (df_uk_m["y_key"] == yk)]["beta_LN_free"]
+            med = vals.median()
+            meds.append(med); lo.append(med - vals.quantile(0.25)); hi.append(vals.quantile(0.75) - med)
+        ax.errorbar(x_d + off, meds, yerr=[lo, hi], fmt=mk, color=col, ms=6.0, elinewidth=1.5, capsize=2.8, label=lbl)
+    ax.set_xticks(x_d)
+    ax.set_xticklabels([z[0] for z in zones_d], fontsize=8.4)
+    ax.set_ylim(0.93, 1.24)
+    ax.set_ylabel("Heteroskedastic LN_free $\\hat{\\beta}$ (median & IQR)")
+    ax.set_title("(D) Fine-Scale UK 7,264 MSOAs Across Zones:\nGRACED 0.1° Spillover vs. Metered DESNZ Energy", fontweight="bold")
+    ax.legend(loc="upper left", fontsize=7.8, frameon=True)
+    ax.grid(axis="y", alpha=0.25)
+
+    fig.savefig(f"{FIG}/fig5_bottom_up_validation.png", bbox_inches="tight")
+    plt.close(fig)
+    print("Saved fig5_bottom_up_validation.png")
+
+
 if __name__ == "__main__":
     df = load_all()
     fig1_boundary_phase_maps(df)
     fig2_jensen_and_inverted_u(df)
     fig3_sectoral_and_estimators(df)
     fig4_cross_system_prediction()
+    fig5_bottom_up_validation()
