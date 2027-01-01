@@ -7,9 +7,12 @@ Symbolically proves (SymPy) and numerically verifies (<1e-14 on synthetic consta
 switchbacks) Theorems 1-4:
   1. Exact radial Poynting flux S_R(z), mass-flux-referenced kinetic-jet flux excess,
      and exact z^2 cancellation at alpha=1 (vs non-cancellation for alpha<1).
-  2. Exact mean-flow-referenced specific wave energy E_w^exact vs linearized WKB
-     wave energy E_w^WKB (used by Halekas 2023; Rivera 2024, 2025), deriving the exact
-     closed-form bias ratio R_E(<z>, <z^2>, alpha, M_A).
+  2. Exact mean-flow-referenced wave energy flux F_w^exact vs linearized WKB:
+     proves that at unit Alfvenicity (alpha=1), F_w^exact is IDENTICAL to linearized
+     WKB evaluated with the mean-field Alfven speed V_{A,Bbar} = <B_R>/sqrt(mu0*rho0)
+     = V_{A,|B|}*(1 - 2*zbar) to ALL deflection amplitudes; separates the choice of
+     Alfven speed (R_VA = F_w^{WKB,Bbar}/F_w^{WKB,|B|}) from sub-unity Alfvenicity
+     (R_alpha = F_w^exact/F_w^{WKB,Bbar} = R_{alpha,lin} + R_{alpha,varz}).
   3. Exact radial Maxwell + Reynolds wave stress T_RR^wave at conserved radial magnetic
      flux B_bar_R = <B_R>: proves T_RR^wave = P_w^WKB - 4*rho0*VA^2*(1-alpha^2)*Var(z)
      (exact identity to ALL orders in z at alpha=1; WKB overestimates radial wave pressure
@@ -21,7 +24,7 @@ import os
 import numpy as np
 import sympy as sp
 
-os.makedirs("submission/PC-004218", exist_ok=True)
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def prove_theorems_symbolically():
@@ -88,21 +91,58 @@ def prove_theorems_symbolically():
 
     # True linearized WKB wave energy flux (Jacques 1977; Hollweg 1974):
     # Total Alfven wave energy density E_w = (1/2)rho<dv^2> + <|dB|^2>/(2*mu0) = <|dB|^2>/mu0 (for alpha=1),
-    # wave pressure P_w = (1/2)*E_w = <|dB|^2>/(2*mu0),
-    # so F_w^WKB = (vb + VA)*E_w + vb*P_w = (3/2*vb + VA)*<|dB|^2>/mu0 = (3*vb + 2*VA)*<|dB|^2>/(2*mu0).
-    # With <|dB|^2> = 4*B0^2*zbar*(1-zbar) and B0^2/mu0 = rho0*VA^2:
-    # F_w^WKB = 2*(3*vb + 2*VA)*rho0*VA^2*zbar*(1-zbar)
-    # Note: Rivera et al. (2025, arXiv:2501.02163 Eq. 5) writes (3/2 + VA/u)*dB^2/(2*mu0) = (1/2)*F_w^WKB in text
-    # (we check empirically on Feb 25, 2022 whether their numerical value 3.9 W/m^2 used dB^2/mu0 or dB^2/(2*mu0)!).
-    F_w_WKB = 2 * (3 * vb + 2 * VA) * rho0 * VA**2 * zbar * (1 - zbar)
+    # wave pressure P_w = (1/2)*E_w = <|dB|^2>/(2*mu0), with <|dB|^2>/mu0 = 4*rho0*VA^2*zbar*(1-zbar).
+    # Two Alfven-speed conventions in F_w^WKB = (3/2*vb + V_A_eff)*<|dB|^2>/mu0:
+    #   (A) Mean-field WKB (linear theory about the mean background <B> = B0*(1-2*zbar)*r_hat):
+    #       V_A_bar = <B_R>/sqrt(mu0*rho0) = VA*(1 - 2*zbar)
+    #       F_w^{WKB,Bbar} = (3/2*vb + V_A_bar)*<|dB|^2>/mu0 = 2*rho0*VA^2*zbar*(1-zbar)*(3*vb + 2*VA*(1-2*zbar))
+    #   (B) Field-magnitude WKB (plugging V_{A,|B|} = <|B|>/sqrt(mu0*rho0) = VA into the WKB formula):
+    #       F_w^{WKB,|B|} = (3/2*vb + VA)*<|dB|^2>/mu0 = 2*rho0*VA^2*zbar*(1-zbar)*(3*vb + 2*VA)
+    # Note: Rivera et al. (2025, arXiv:2501.02163 Eq. 5) writes (3/2 + VA/u)*dB^2/(2*mu0) = (1/2)*F_w^WKB in text.
+    VA_bar = VA * (1 - 2 * zbar)
+    dB2_over_mu0 = 4 * rho0 * VA**2 * zbar * (1 - zbar)
+    F_w_WKB_Bbar = sp.expand((sp.Rational(3, 2) * vb + VA_bar) * dB2_over_mu0)
+    F_w_WKB_Bmag = sp.expand((sp.Rational(3, 2) * vb + VA) * dB2_over_mu0)
 
-    # Check exact difference F_w_exact - F_w_WKB at alpha = 1!
-    diff_a1 = sp.factor(sp.simplify(F_w_exact_vb.subs(alpha, 1) - F_w_WKB))
-    # Verify F_w_exact(alpha=1) = 2*rho0*VA^2*zbar*(1-zbar)*(3*vb + 2*VA*(1 - 2*zbar))!
-    F_w_exact_a1_closed = 2 * rho0 * VA**2 * zbar * (1 - zbar) * (3 * vb + 2 * VA * (1 - 2 * zbar))
-    assert sp.simplify(F_w_exact_vb.subs(alpha, 1) - F_w_exact_a1_closed) == 0
-    assert sp.simplify(diff_a1 - (-8 * rho0 * VA**3 * zbar**2 * (1 - zbar))) == 0
+    # Exact identity at alpha = 1: F_w^exact(alpha=1) == F_w^{WKB,Bbar} identically to ALL orders in zbar!
+    diff_Bbar_a1 = sp.simplify(F_w_exact_vb.subs(alpha, 1) - F_w_WKB_Bbar)
+    assert diff_Bbar_a1 == 0
+    # The difference vs F_w^{WKB,|B|} at alpha = 1 comes SOLELY from using VA = V_{A,|B|} instead of VA_bar:
+    diff_Bbar_minus_Bmag = sp.factor(sp.simplify(F_w_WKB_Bbar - F_w_WKB_Bmag))
+    assert sp.simplify(diff_Bbar_minus_Bmag - (-8 * rho0 * VA**3 * zbar**2 * (1 - zbar))) == 0
     F_w_exact_a1_factored = sp.factor(F_w_exact_vb.subs(alpha, 1))
+
+    # Exact separation for arbitrary alpha <= 1:
+    #   F_w^exact / F_w^{WKB,|B|} = R_VA * R_alpha
+    # where:
+    #   R_VA = F_w^{WKB,Bbar} / F_w^{WKB,|B|} = (3*vb + 2*VA_bar) / (3*vb + 2*VA)   [Alfven-speed choice only]
+    #   R_alpha = F_w^exact / F_w^{WKB,Bbar} = R_alpha_lin + R_alpha_varz           [sub-unity alpha < 1 only; = 1 at alpha=1]
+    F_w_lin_Bbar = sp.expand((sp.Rational(1, 2) * (2 + alpha**2) * vb + alpha * VA_bar) * dB2_over_mu0)
+    diff_exact_minus_lin_Bbar = sp.factor(sp.simplify(F_w_exact_vb - F_w_lin_Bbar))
+    assert sp.simplify(diff_exact_minus_lin_Bbar - (-4 * rho0 * VA**2 * (1 - alpha**2) * (vb + alpha * VA_bar) * varz)) == 0
+    R_VA_sym = sp.simplify(F_w_WKB_Bbar / F_w_WKB_Bmag)
+    R_alpha_lin_sym = sp.simplify(F_w_lin_Bbar / F_w_WKB_Bbar)
+    R_alpha_varz_sym = sp.simplify(diff_exact_minus_lin_Bbar / F_w_WKB_Bbar)
+    R_alpha_sym = sp.simplify(F_w_exact_vb / F_w_WKB_Bbar)
+    assert sp.simplify(R_alpha_sym - (R_alpha_lin_sym + R_alpha_varz_sym)) == 0
+    assert sp.simplify(R_alpha_sym.subs(alpha, 1) - 1) == 0
+    assert sp.simplify(F_w_exact_vb / F_w_WKB_Bmag - R_VA_sym * R_alpha_sym) == 0
+
+    # Conservation-law consistency check (spherical MHD wave-action conservation at alpha = 1):
+    # With conserved mass flux Mdot = r^2*rho*u and mean radial magnetic flux PhiB = r^2*B_bar_R,
+    # undamped wave-action flux S_act = r^2*(u + VA_R)^2 * Pw / VA_R = const implies
+    #   -(1/r^2) d(r^2 * F_w^{WKB,BR}) / dr == u * (-dPw/dr)  (zero dissipation!)
+    # identically when WKB uses mean-field VA_R = PhiB/(r^2*sqrt(mu0*rho)), whereas using VA_|B|
+    # = VA_R/(1-2*zbar(r)) introduces spurious non-zero apparent dissipation.
+    r_s = sp.Symbol("r_s", positive=True)
+    rho_fn = sp.Function("rho_fn")(r_s)
+    Mdot_s, PhiB_s, mu0_s, S0_s = sp.symbols("Mdot_s PhiB_s mu0_s S0_s", positive=True)
+    u_fn = Mdot_s / (r_s**2 * rho_fn)
+    VAR_fn = PhiB_s / (r_s**2 * sp.sqrt(mu0_s * rho_fn))
+    Pw_fn = S0_s * VAR_fn / (r_s**2 * (u_fn + VAR_fn)**2)
+    Fw_BR_fn = (3 * u_fn + 2 * VAR_fn) * Pw_fn
+    wave_action_residual = sp.simplify(-sp.diff(r_s**2 * Fw_BR_fn, r_s) / r_s**2 - u_fn * (-sp.diff(Pw_fn, r_s)))
+    assert wave_action_residual == 0
 
     # ==================================================================
     # THEOREM 3: Exact radial Maxwell + Reynolds wave stress at fixed <B_R>
@@ -201,14 +241,98 @@ def prove_theorems_symbolically():
     S_R_P_bg = sp.simplify(S_R_P_z.subs(z, 0))
     dS_R_P_z = sp.factor(sp.simplify(S_R_P_z - S_R_P_bg))
 
+    # Also prove that at unit Alfvenicity (alpha = 1), exact finite-amplitude wave energy flux
+    # and radial wave stress equal mean-field radial WKB identically for ARBITRARY Parker spiral angle Phi_P!
+    def _avg_psi_z(expr):
+        res = sp.simplify(sp.integrate(sp.expand(expr), (psi, 0, 2 * sp.pi)) / (2 * sp.pi))
+        return sp.expand(sp.trigsimp(res).subs(sp.sin(th)**2, 4 * z * (1 - z)).subs(sp.cos(th), 1 - 2 * z))
+
+    v_P_a1 = v_P.subs(alpha, 1)
+    v_P_bar_a1 = sp.Matrix([_avg_psi_z(v_P_a1[i]).subs(z, zbar) for i in range(3)])
+    B_P_bar = sp.Matrix([_avg_psi_z(B_P[i]).subs(z, zbar) for i in range(3)])
+    F_tot_P_a1_z = _avg_psi_z(sp.Rational(1, 2) * rho0 * v_P_a1.dot(v_P_a1) * v_P_a1[0] + S_R_P.subs(alpha, 1))
+    poly_F_P = sp.Poly(F_tot_P_a1_z, z)
+    assert poly_F_P.degree() == 1  # exact z^2 cancellation at alpha = 1 holds for ALL Phi_P!
+    F_tot_P_a1_avg = sum(c * {0: 1, 1: zbar}[d[0]] for d, c in poly_F_P.terms())
+    F_bg_P_a1 = (
+        sp.Rational(1, 2) * rho0 * v_P_bar_a1.dot(v_P_bar_a1) * v_P_bar_a1[0]
+        + v_P_bar_a1[0] * B_P_bar.dot(B_P_bar) - B_P_bar[0] * v_P_bar_a1.dot(B_P_bar)
+    )
+    F_w_P_a1_vb = sp.simplify(sp.expand(F_tot_P_a1_avg - F_bg_P_a1).subs(v0, vb - 2 * VA * zbar * cP))
+    VA_bar_R_P = VA * (1 - 2 * zbar) * cP  # = <B_R> / sqrt(mu0*rho0)
+    F_w_WKB_BR_P = sp.expand((sp.Rational(3, 2) * vb + VA_bar_R_P) * dB2_over_mu0)
+    diff_F_P_a1 = sp.simplify(F_w_P_a1_vb - F_w_WKB_BR_P)
+    assert diff_F_P_a1 == 0
+
+    dB_P = B_P - B_P_bar
+    dv_P_a1 = v_P_a1 - v_P_bar_a1
+    T_RR_P_a1_z = _avg_psi_z(sp.Rational(1, 2) * (dB_P[1]**2 + dB_P[2]**2 - dB_P[0]**2) + rho0 * dv_P_a1[0]**2)
+    poly_T_P = sp.Poly(T_RR_P_a1_z, z)
+    T_RR_P_a1 = sp.simplify(sum(c * {0: 1, 1: zbar, 2: z2bar}[d[0]] for d, c in poly_T_P.terms()))
+    diff_T_P_a1 = sp.simplify(T_RR_P_a1 - P_w_WKB)
+    assert diff_T_P_a1 == 0
+
+    # General-alpha oblique-Phi_P wave stress tensor T_RR(Phi_P), T_TT(Phi_P), T_NN(Phi_P), and A_sph(Phi_P):
+    v_P_bar = sp.Matrix([_avg_psi_z(v_P[i]).subs(z, zbar) for i in range(3)])
+    dv_P = v_P - v_P_bar
+    def _ens_P(expr):
+        poly_e = sp.Poly(_avg_psi_z(expr), z)
+        return sp.simplify(sum(c * {0: 1, 1: zbar, 2: varz + zbar**2}[d[0]] for d, c in poly_e.terms()))
+    T_RR_P = _ens_P(sp.Rational(1, 2) * (dB_P[1]**2 + dB_P[2]**2 - dB_P[0]**2) + rho0 * dv_P[0]**2)
+    T_TT_P = _ens_P(sp.Rational(1, 2) * (dB_P[0]**2 + dB_P[2]**2 - dB_P[1]**2) + rho0 * dv_P[1]**2)
+    T_NN_P = _ens_P(sp.Rational(1, 2) * (dB_P[0]**2 + dB_P[1]**2 - dB_P[2]**2) + rho0 * dv_P[2]**2)
+    A_sph_P = sp.factor(sp.simplify(2 * T_RR_P - (T_TT_P + T_NN_P)))
+    T_RR_P_minus_Pw = sp.factor(sp.simplify(T_RR_P - P_w_WKB))
+    T_RR_P_expected_diff = -2 * rho0 * VA**2 * (1 - alpha**2) * (2 * varz * cP**2 + (zbar * (1 - zbar) - varz) * sP**2)
+    A_sph_P_expected = 2 * rho0 * VA**2 * (1 - alpha**2) * (3 * cP**2 - 1) * (zbar * (1 - zbar) - 3 * varz)
+    assert sp.simplify(T_RR_P_minus_Pw - T_RR_P_expected_diff) == 0
+    assert sp.simplify(A_sph_P - A_sph_P_expected) == 0
+    # Full 3x3 stress-tensor isotropy at unit Alfvenicity (alpha = 1) holds for ARBITRARY Phi_P:
+    diff_T_TT_P_a1 = sp.simplify(T_TT_P.subs(alpha, 1) - P_w_WKB)
+    diff_T_NN_P_a1 = sp.simplify(T_NN_P.subs(alpha, 1) - P_w_WKB)
+    A_sph_P_a1 = sp.simplify(A_sph_P.subs(alpha, 1))
+    T_RT_P_a1 = _ens_P((-dB_P[0] * dB_P[1] + rho0 * dv_P[0] * dv_P[1]).subs(alpha, 1))
+    T_RN_P_a1 = _ens_P((-dB_P[0] * dB_P[2] + rho0 * dv_P[0] * dv_P[2]).subs(alpha, 1))
+    T_TN_P_a1 = _ens_P((-dB_P[1] * dB_P[2] + rho0 * dv_P[1] * dv_P[2]).subs(alpha, 1))
+    assert diff_T_TT_P_a1 == 0 and diff_T_NN_P_a1 == 0 and A_sph_P_a1 == 0
+    assert T_RT_P_a1 == 0 and T_RN_P_a1 == 0 and T_TN_P_a1 == 0
+
+    # General-alpha arbitrary-Phi_P exact wave energy flux F_w^exact(Phi_P, alpha) minus F_w^{WKB,Bbar_R}:
+    F_tot_P_gen = _ens_P(sp.Rational(1, 2) * rho0 * v_P.dot(v_P) * v_P[0] + S_R_P)
+    F_bg_P_gen = (
+        sp.Rational(1, 2) * rho0 * v_P_bar.dot(v_P_bar) * v_P_bar[0]
+        + v_P_bar[0] * B_P_bar.dot(B_P_bar) - B_P_bar[0] * v_P_bar.dot(B_P_bar)
+    )
+    F_w_P_gen_vb = sp.simplify(sp.expand(F_tot_P_gen - F_bg_P_gen).subs(v0, vb - 2 * alpha * VA * zbar * cP))
+    diff_F_P_gen = sp.factor(sp.simplify(F_w_P_gen_vb - F_w_WKB_BR_P))
+    diff_F_P_expected = -2 * VA**2 * rho0 * (alpha - 1) * (
+        6 * VA * alpha**2 * varz * zbar * cP**3 - 2 * VA * alpha**2 * varz * zbar * cP - 2 * VA * alpha**2 * varz * cP
+        + 2 * VA * alpha**2 * zbar**3 * cP**3 - 2 * VA * alpha**2 * zbar**3 * cP - 2 * VA * alpha**2 * zbar**2 * cP**3 + 2 * VA * alpha**2 * zbar**2 * cP
+        + 6 * VA * alpha * varz * zbar * cP**3 - 2 * VA * alpha * varz * zbar * cP - 2 * VA * alpha * varz * cP
+        + 2 * VA * alpha * zbar**3 * cP**3 - 2 * VA * alpha * zbar**3 * cP - 2 * VA * alpha * zbar**2 * cP**3 + 2 * VA * alpha * zbar**2 * cP
+        - 4 * VA * zbar**3 * cP + 6 * VA * zbar**2 * cP - 2 * VA * zbar * cP
+        - 3 * alpha * varz * vb * cP**2 + alpha * varz * vb - alpha * vb * zbar**2 * cP**2 + 2 * alpha * vb * zbar**2 + alpha * vb * zbar * cP**2 - 2 * alpha * vb * zbar
+        - 3 * varz * vb * cP**2 + varz * vb - vb * zbar**2 * cP**2 + 2 * vb * zbar**2 + vb * zbar * cP**2 - 2 * vb * zbar
+    )
+    assert sp.simplify(diff_F_P_gen - diff_F_P_expected) == 0
+    assert sp.simplify(diff_F_P_gen.subs(alpha, 1)) == 0
+    assert sp.simplify(F_w_P_gen_vb.subs(PhiP, 0) - F_w_exact_vb) == 0
+
     return dict(
         theorem_1_S_R=str(S_R_expected),
         theorem_1_F_excess=str(F_excess_expected),
         theorem_1_F_excess_alpha1=str(F_excess_a1),
         theorem_2_F_w_exact_vb=str(F_w_exact_vb),
         theorem_2_F_w_exact_alpha1=str(F_w_exact_a1_factored),
-        theorem_2_F_w_WKB=str(F_w_WKB),
-        theorem_2_diff_exact_minus_WKB_alpha1=str(diff_a1),
+        theorem_2_F_w_WKB_Bbar=str(sp.factor(F_w_WKB_Bbar)),
+        theorem_2_F_w_WKB_Bmag=str(sp.factor(F_w_WKB_Bmag)),
+        theorem_2_diff_exact_minus_WKB_Bbar_alpha1=str(diff_Bbar_a1),
+        theorem_2_diff_WKB_Bbar_minus_WKB_Bmag=str(diff_Bbar_minus_Bmag),
+        theorem_2_diff_exact_minus_lin_Bbar=str(diff_exact_minus_lin_Bbar),
+        theorem_2_R_VA_Bbar_over_Bmag=str(R_VA_sym),
+        theorem_2_R_alpha_lin=str(R_alpha_lin_sym),
+        theorem_2_R_alpha_varz=str(R_alpha_varz_sym),
+        theorem_2_wave_action_work_residual_alpha1=str(wave_action_residual),
         theorem_3_T_RR_exact=str(T_RR_exact),
         theorem_3_T_RR_minus_PwWKB=str(T_RR_diff),
         theorem_3_T_trans_sum_exact=str(T_trans_sum_exact),
@@ -216,6 +340,15 @@ def prove_theorems_symbolically():
         theorem_3_spherical_anisotropy_alpha1=str(A_sph_a1),
         theorem_4_S_R_Parker_bg=str(S_R_P_bg),
         theorem_4_dS_R_Parker_z=str(dS_R_P_z),
+        theorem_4_diff_F_exact_minus_WKB_BR_alpha1_any_PhiP=str(diff_F_P_a1),
+        theorem_4_diff_F_exact_minus_WKB_BR_any_PhiP_alpha=str(diff_F_P_gen),
+        theorem_4_diff_T_RR_minus_PwWKB_alpha1_any_PhiP=str(diff_T_P_a1),
+        theorem_4_diff_T_TT_minus_PwWKB_alpha1_any_PhiP=str(diff_T_TT_P_a1),
+        theorem_4_diff_T_NN_minus_PwWKB_alpha1_any_PhiP=str(diff_T_NN_P_a1),
+        theorem_4_T_offdiag_alpha1_any_PhiP="0",
+        theorem_4_A_sph_alpha1_any_PhiP=str(A_sph_P_a1),
+        theorem_4_T_RR_minus_PwWKB_any_PhiP=str(T_RR_P_minus_Pw),
+        theorem_4_A_sph_any_PhiP=str(A_sph_P),
     )
 
 
@@ -252,6 +385,8 @@ def verify_numerically():
         ])
         vb = float(np.mean(V[:, 0]))
         B_bar = np.mean(B, axis=0)
+        VA_bar = float(np.linalg.norm(B_bar))  # mean-field Alfven speed |<B>|/sqrt(mu0*rho0) = VA*(1-2*zbar)
+        assert abs(VA_bar - VA * (1.0 - 2.0 * zbar)) / VA < 1e-14
         dB = B - B_bar[None, :]
         dB2_mean = float(np.mean(np.sum(dB**2, axis=1)))
 
@@ -259,7 +394,10 @@ def verify_numerically():
         S_R = V[:, 0] * np.sum(B**2, axis=1) - B[:, 0] * np.sum(V * B, axis=1)
         F_K = 0.5 * rho0 * np.sum(V**2, axis=1) * V[:, 0]
         F_w_exact_num = float(np.mean(F_K + S_R) - 0.5 * rho0 * vb**3)
-        F_w_WKB_num = float((1.5 * vb + VA) * dB2_mean)  # true WKB: (3/2*vb + VA)*<|dB|^2>/mu0 (mu0=1)
+        # Mean-field WKB (linear theory about mean background <B>) vs field-magnitude |B| WKB:
+        F_w_WKB_Bbar_num = float((1.5 * vb + VA_bar) * dB2_mean)
+        F_w_WKB_Bmag_num = float((1.5 * vb + VA) * dB2_mean)
+        F_w_lin_Bbar_num = float((0.5 * (2.0 + alpha**2) * vb + alpha * VA_bar) * dB2_mean)
 
         # Analytical Theorem 2 evaluation
         F_w_exact_ana = float(
@@ -268,6 +406,16 @@ def verify_numerically():
             - 0.5 * rho0 * vb**3
         )
         assert abs(F_w_exact_num - F_w_exact_ana) / abs(F_w_exact_ana) < 1e-13
+        if alpha == 1.0:
+            assert abs(F_w_exact_num - F_w_WKB_Bbar_num) / abs(F_w_WKB_Bbar_num) < 1e-13
+
+        # Separated Theorem 2 ratios:
+        R_VA = F_w_WKB_Bbar_num / F_w_WKB_Bmag_num
+        R_alpha = F_w_exact_num / F_w_WKB_Bbar_num
+        R_alpha_lin = F_w_lin_Bbar_num / F_w_WKB_Bbar_num
+        R_alpha_varz = (F_w_exact_num - F_w_lin_Bbar_num) / F_w_WKB_Bbar_num
+        assert abs(R_alpha - (R_alpha_lin + R_alpha_varz)) < 1e-14
+        assert abs(F_w_exact_num / F_w_WKB_Bmag_num - R_VA * R_alpha) < 1e-14
 
         # Exact radial wave stress T_RR at conserved B_bar_R
         T_RR_num = float(
@@ -297,8 +445,15 @@ def verify_numerically():
 
         results["cases"][f"alpha_{alpha:.2f}"] = dict(
             F_w_exact=F_w_exact_num,
-            F_w_WKB=F_w_WKB_num,
-            ratio_F_exact_over_WKB=F_w_exact_num / F_w_WKB_num,
+            F_w_WKB_Bbar=F_w_WKB_Bbar_num,
+            F_w_WKB_Bmag=F_w_WKB_Bmag_num,
+            F_w_lin_Bbar=F_w_lin_Bbar_num,
+            ratio_F_exact_over_WKB_Bbar=R_alpha,
+            ratio_WKB_Bbar_over_WKB_Bmag=R_VA,
+            ratio_F_exact_over_WKB_Bmag=F_w_exact_num / F_w_WKB_Bmag_num,
+            R_alpha_lin=R_alpha_lin,
+            R_alpha_varz=R_alpha_varz,
+            F_exact_formula_err=abs(F_w_exact_num - F_w_exact_ana) / abs(F_w_exact_ana),
             T_RR_exact=T_RR_num,
             P_w_WKB=P_w_WKB_num,
             ratio_TRR_over_PwWKB=T_RR_num / P_w_WKB_num,
@@ -308,6 +463,91 @@ def verify_numerically():
             sb_share_F_exact=sb_share_exact,
             sb_share_WKB=sb_share_WKB,
         )
+    # Oblique Parker-spiral numerical verification at Phi_P = 30 deg (using 4-fold antithetic azimuths
+    # phi, phi+pi/2, phi+pi, phi+3*pi/2 so <cos^2(phi)> = <sin^2(phi)> = 1/2 and <cos*sin> = 0 to 1e-16
+    # while preserving the exact same zbar and varz):
+    PhiP_rad = np.radians(30.0)
+    cP_n, sP_n = np.cos(PhiP_rad), np.sin(PhiP_rad)
+    e1_n = np.array([cP_n, -sP_n, 0.0])
+    e2_n = np.array([sP_n, cP_n, 0.0])
+    e3_n = np.array([0.0, 0.0, 1.0])
+    cos_th_4 = np.concatenate([cos_th, cos_th])
+    sin_th_4 = np.concatenate([sin_th, sin_th])
+    phi_4 = np.concatenate([phi, phi + 0.5 * np.pi])
+    b_hat_ob = cos_th_4[:, None] * e1_n[None, :] + sin_th_4[:, None] * (np.cos(phi_4)[:, None] * e2_n[None, :] + np.sin(phi_4)[:, None] * e3_n[None, :])
+    B_ob = VA * b_hat_ob
+    V_ob = np.array([v0, 0.0, 0.0])[None, :] + VA * (e1_n[None, :] - b_hat_ob)
+    B_ob_bar = np.mean(B_ob, axis=0)
+    V_ob_bar = np.mean(V_ob, axis=0)
+    dB_ob = B_ob - B_ob_bar[None, :]
+    dV_ob = V_ob - V_ob_bar[None, :]
+    S_R_ob = V_ob[:, 0] * np.sum(B_ob**2, axis=1) - B_ob[:, 0] * np.sum(V_ob * B_ob, axis=1)
+    S_R_ob_bg = float(V_ob_bar[0] * np.dot(B_ob_bar, B_ob_bar) - B_ob_bar[0] * np.dot(V_ob_bar, B_ob_bar))
+    F_w_ob_num = float(np.mean(0.5 * rho0 * np.sum(dV_ob * (V_ob + V_ob_bar[None, :]), axis=1) * V_ob[:, 0] + (S_R_ob - S_R_ob_bg)))
+    F_w_WKB_BR_ob = float((1.5 * V_ob_bar[0] + B_ob_bar[0]) * np.mean(np.sum(dB_ob**2, axis=1)))
+    T_RR_ob_num = float(np.mean(0.5 * (dB_ob[:, 1]**2 + dB_ob[:, 2]**2 - dB_ob[:, 0]**2) + rho0 * dV_ob[:, 0]**2))
+    T_TT_ob_num = float(np.mean(0.5 * (dB_ob[:, 0]**2 + dB_ob[:, 2]**2 - dB_ob[:, 1]**2) + rho0 * dV_ob[:, 1]**2))
+    T_NN_ob_num = float(np.mean(0.5 * (dB_ob[:, 0]**2 + dB_ob[:, 1]**2 - dB_ob[:, 2]**2) + rho0 * dV_ob[:, 2]**2))
+    A_sph_ob_num = 2.0 * T_RR_ob_num - (T_TT_ob_num + T_NN_ob_num)
+    Pw_ob_num = float(np.mean(0.5 * np.sum(dB_ob**2, axis=1)))
+    err_F_ob = abs(F_w_ob_num - F_w_WKB_BR_ob) / abs(F_w_WKB_BR_ob)
+    err_T_ob = abs(T_RR_ob_num - Pw_ob_num) / abs(Pw_ob_num)
+    err_A_ob = abs(A_sph_ob_num) / (2.0 * Pw_ob_num)
+    assert err_F_ob < 1e-12 and err_T_ob < 1e-13 and err_A_ob < 1e-13
+    results["oblique_PhiP_30deg_alpha1"] = dict(
+        Phi_P_deg=30.0,
+        F_w_exact=F_w_ob_num,
+        F_w_WKB_BR=F_w_WKB_BR_ob,
+        rel_err_F_vs_WKB_BR=err_F_ob,
+        T_RR_exact=T_RR_ob_num,
+        P_w_WKB=Pw_ob_num,
+        rel_err_TRR_vs_PwWKB=err_T_ob,
+        A_sph_over_2Pw=A_sph_ob_num / (2.0 * Pw_ob_num),
+    )
+    # Also verify general-alpha oblique-Phi_P flux, stress & anisotropy formulas at Phi_P = 30 deg, alpha = 0.70:
+    al_ob = 0.70
+    V_ob7 = np.array([v0, 0.0, 0.0])[None, :] + al_ob * VA * (e1_n[None, :] - b_hat_ob)
+    V_ob7_bar = np.mean(V_ob7, axis=0)
+    dV_ob7 = V_ob7 - V_ob7_bar[None, :]
+    S_R_ob7 = V_ob7[:, 0] * np.sum(B_ob**2, axis=1) - B_ob[:, 0] * np.sum(V_ob7 * B_ob, axis=1)
+    S_R_ob7_bg = float(V_ob7_bar[0] * np.dot(B_ob_bar, B_ob_bar) - B_ob_bar[0] * np.dot(V_ob7_bar, B_ob_bar))
+    F_w_ob7_num = float(np.mean(0.5 * rho0 * np.sum(dV_ob7 * (V_ob7 + V_ob7_bar[None, :]), axis=1) * V_ob7[:, 0] + (S_R_ob7 - S_R_ob7_bg)))
+    vb7 = float(V_ob7_bar[0])
+    F_w_WKB_BR_ob7 = float((1.5 * vb7 + B_ob_bar[0]) * np.mean(np.sum(dB_ob**2, axis=1)))
+    diff_F_ob7_ana = float(-2.0 * VA**2 * rho0 * (al_ob - 1.0) * (
+        6 * VA * al_ob**2 * varz * zbar * cP_n**3 - 2 * VA * al_ob**2 * varz * zbar * cP_n - 2 * VA * al_ob**2 * varz * cP_n
+        + 2 * VA * al_ob**2 * zbar**3 * cP_n**3 - 2 * VA * al_ob**2 * zbar**3 * cP_n - 2 * VA * al_ob**2 * zbar**2 * cP_n**3 + 2 * VA * al_ob**2 * zbar**2 * cP_n
+        + 6 * VA * al_ob * varz * zbar * cP_n**3 - 2 * VA * al_ob * varz * zbar * cP_n - 2 * VA * al_ob * varz * cP_n
+        + 2 * VA * al_ob * zbar**3 * cP_n**3 - 2 * VA * al_ob * zbar**3 * cP_n - 2 * VA * al_ob * zbar**2 * cP_n**3 + 2 * VA * al_ob * zbar**2 * cP_n
+        - 4 * VA * zbar**3 * cP_n + 6 * VA * zbar**2 * cP_n - 2 * VA * zbar * cP_n
+        - 3 * al_ob * varz * vb7 * cP_n**2 + al_ob * varz * vb7 - al_ob * vb7 * zbar**2 * cP_n**2 + 2 * al_ob * vb7 * zbar**2 + al_ob * vb7 * zbar * cP_n**2 - 2 * al_ob * vb7 * zbar
+        - 3 * varz * vb7 * cP_n**2 + varz * vb7 - vb7 * zbar**2 * cP_n**2 + 2 * vb7 * zbar**2 + vb7 * zbar * cP_n**2 - 2 * vb7 * zbar
+    ))
+    F_w_ob7_ana = F_w_WKB_BR_ob7 + diff_F_ob7_ana
+    err_F_ob7 = abs(F_w_ob7_num - F_w_ob7_ana) / abs(F_w_ob7_ana)
+    T_RR_ob7 = float(np.mean(0.5 * (dB_ob[:, 1]**2 + dB_ob[:, 2]**2 - dB_ob[:, 0]**2) + rho0 * dV_ob7[:, 0]**2))
+    T_TT_ob7 = float(np.mean(0.5 * (dB_ob[:, 0]**2 + dB_ob[:, 2]**2 - dB_ob[:, 1]**2) + rho0 * dV_ob7[:, 1]**2))
+    T_NN_ob7 = float(np.mean(0.5 * (dB_ob[:, 0]**2 + dB_ob[:, 1]**2 - dB_ob[:, 2]**2) + rho0 * dV_ob7[:, 2]**2))
+    A_sph_ob7 = 2.0 * T_RR_ob7 - (T_TT_ob7 + T_NN_ob7)
+    T_RR_ob7_ana = float(Pw_ob_num - 2.0 * rho0 * VA**2 * (1.0 - al_ob**2) * (2.0 * varz * cP_n**2 + (zbar * (1.0 - zbar) - varz) * sP_n**2))
+    A_sph_ob7_ana = float(2.0 * rho0 * VA**2 * (1.0 - al_ob**2) * (3.0 * cP_n**2 - 1.0) * (zbar * (1.0 - zbar) - 3.0 * varz))
+    err_T_ob7 = abs(T_RR_ob7 - T_RR_ob7_ana) / abs(T_RR_ob7_ana)
+    err_A_ob7 = abs(A_sph_ob7 - A_sph_ob7_ana) / abs(2.0 * T_RR_ob7)
+    assert err_F_ob7 < 1e-12 and err_T_ob7 < 1e-13 and err_A_ob7 < 1e-13
+    results["oblique_PhiP_30deg_alpha070"] = dict(
+        Phi_P_deg=30.0,
+        alpha=al_ob,
+        F_w_exact=F_w_ob7_num,
+        F_w_formula=F_w_ob7_ana,
+        R_alpha_PhiP=F_w_ob7_num / F_w_WKB_BR_ob7,
+        rel_err_F=err_F_ob7,
+        T_RR_exact=T_RR_ob7,
+        T_RR_formula=T_RR_ob7_ana,
+        rel_err_TRR=err_T_ob7,
+        A_sph_exact=A_sph_ob7,
+        A_sph_formula=A_sph_ob7_ana,
+        rel_err_Asph_over_2TRR=err_A_ob7,
+    )
     return results
 
 
@@ -315,12 +555,12 @@ if __name__ == "__main__":
     sym = prove_theorems_symbolically()
     num = verify_numerically()
     out = {"symbolic_theorems": sym, "numerical_verifications": num}
-    with open("submission/PC-004218/analytical_flux_theorems.json", "w") as f:
+    with open(os.path.join(OUT_DIR, "analytical_flux_theorems.json"), "w") as f:
         json.dump(out, f, indent=2)
     print("ALL PC-004218 SYMBOLIC & NUMERICAL THEOREMS PASSED!")
     print(json.dumps(sym, indent=2))
     print(f"\nNumerical verification (M_A=3.5, 25% SBs, <z>={num['ensemble_zbar']:.3f}, Var(z)={num['ensemble_varz']:.4f}):")
     for k, v in num["cases"].items():
-        print(f"  {k}: F_exact/WKB={v['ratio_F_exact_over_WKB']:.4f}, T_RR/PwWKB={v['ratio_TRR_over_PwWKB']:.4f}, "
-              f"A_sph/2TRR={v['A_sph_over_2TRR']:+.4f} (err={v['A_sph_formula_err']:.1e}), "
-              f"SB share: exact={v['sb_share_F_exact']*100:.1f}% vs WKB={v['sb_share_WKB']*100:.1f}%")
+        print(f"  {k}: F_ex/WKB_Bbar={v['ratio_F_exact_over_WKB_Bbar']:.4f} (lin={v['R_alpha_lin']:.4f}, varz={v['R_alpha_varz']:+.4f}), "
+              f"R_VA={v['ratio_WKB_Bbar_over_WKB_Bmag']:.4f}, F_ex/WKB_|B|={v['ratio_F_exact_over_WKB_Bmag']:.4f}, "
+              f"T_RR/PwWKB={v['ratio_TRR_over_PwWKB']:.4f}, A_sph/2TRR={v['A_sph_over_2TRR']:+.4f} (err={v['A_sph_formula_err']:.1e})")
