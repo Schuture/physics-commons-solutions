@@ -5,8 +5,8 @@ Master Reproducible Analysis Pipeline for PC-004207:
    Multi-Angle Wind/PSP Wavevector Deconvolution, Flux-Tube Mirroring VFP,
    Virtual-Spacecraft De-Biased Curvature Scattering, and 3D Boris Cross-Validation."
 
-Usage (offline from cached NASA CDAWeb summaries, ~2 min on 1 CPU core):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004207/run_all.py
+Usage (offline from cached NASA CDAWeb summaries, ~16 min on 1 CPU core):
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 
 Optional flags:
   --fetch      Download raw Wind & PSP CSVs from NASA CDAWeb and rebuild data_cache/ first.
@@ -19,6 +19,7 @@ import json
 import time
 import argparse
 import numpy as np
+from scipy.optimize import brentq
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
@@ -107,6 +108,115 @@ def solve_coupled_vfp_or_asymp(s_prof, B_prof, D_mu_fn, v_cgs,
         "flux_cons_err": float(sol["flux_cons_err"]),
         "M_periods": M_fixed,
         "N_s": n_s,
+    }
+
+
+def solve_scale_for_target_vfp(s_prof, B_prof, D_unit_fn, v_cgs, lam_target_cm,
+                               lam_unit_asymp_cm=None, rtol=1e-3, alpha_max=50.0):
+    """
+    Find the positive multiplier alpha such that
+        solve_coupled_vfp_or_asymp(s_prof, B_prof, alpha * D_unit_fn, v_cgs)["lambda_cm"] == lam_target_cm.
+    - When lam_target_cm > 1.2 * L_track, solve_coupled_vfp_or_asymp is in its exact
+      weak-scattering bounce-averaged regime, so alpha_crit = lam_unit_asymp_cm / lam_target_cm.
+    - When lam_target_cm <= 1.2 * L_track (finite-collisionality regime, e.g. PSP intervals),
+      solves smoothly inside the vfp_1d_centered branch via log-space brentq, also reporting
+      the mean free path produced when feeding the weak-scattering alpha_asymp back into
+      solve_coupled_vfp_or_asymp.
+    """
+    L_track = float(s_prof[-1] - s_prof[0])
+    if lam_unit_asymp_cm is None:
+        lam_unit_asymp_cm, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_unit_fn, v_cgs)
+    alpha_asymp = float(lam_unit_asymp_cm / max(lam_target_cm, 1e-30))
+
+    if lam_target_cm > 1.2 * L_track:
+        return {
+            "alpha_crit": alpha_asymp,
+            "alpha_asymp": alpha_asymp,
+            "lam_at_asymp_alpha_cm": float(lam_target_cm),
+            "method": "bounce_averaged_asymp",
+            "flux_cons_err": 0.0,
+        }
+
+    cache = {}
+    def eval_vfp(alpha):
+        key = float(alpha)
+        if key not in cache:
+            cache[key] = solve_coupled_vfp_or_asymp(
+                s_prof, B_prof, lambda m, a=key: a * D_unit_fn(m), v_cgs
+            )
+        return cache[key]
+
+    res_a = eval_vfp(alpha_asymp)
+    lam_a = float(res_a["lambda_cm"])
+    if abs(lam_a - lam_target_cm) <= rtol * lam_target_cm:
+        return {
+            "alpha_crit": alpha_asymp,
+            "alpha_asymp": alpha_asymp,
+            "lam_at_asymp_alpha_cm": lam_a,
+            "method": res_a["method"],
+            "flux_cons_err": float(res_a["flux_cons_err"]),
+        }
+
+    if lam_a > lam_target_cm:
+        a_lo, l_lo = alpha_asymp, lam_a
+        a_hi = min(alpha_max, max(alpha_asymp * (lam_a / lam_target_cm) ** 1.4, alpha_asymp * 1.5))
+        l_hi = float(eval_vfp(a_hi)["lambda_cm"])
+        while l_hi > lam_target_cm and a_hi < alpha_max:
+            a_lo, l_lo = a_hi, l_hi
+            a_hi = min(alpha_max, a_hi * 2.0)
+            l_hi = float(eval_vfp(a_hi)["lambda_cm"])
+        if l_hi > lam_target_cm:
+            return {
+                "alpha_crit": float(a_hi),
+                "alpha_asymp": alpha_asymp,
+                "lam_at_asymp_alpha_cm": lam_a,
+                "method": "vfp_1d_centered_upper_cap",
+                "flux_cons_err": float(eval_vfp(a_hi)["flux_cons_err"]),
+            }
+    else:
+        # Stay strictly inside vfp_1d_centered branch: alpha >= alpha_switch
+        a_switch = float(lam_unit_asymp_cm / (1.2 * L_track)) * (1.0 + 1e-3)
+        a_lo = min(alpha_asymp, a_switch)
+        res_lo = eval_vfp(a_lo)
+        l_lo = float(res_lo["lambda_cm"])
+        if res_lo["method"] != "vfp_1d_centered" or l_lo < lam_target_cm:
+            # Target exceeds the finite-grid collisionless ceiling of Ns=1024 on sharp mirrors
+            return {
+                "alpha_crit": alpha_asymp,
+                "alpha_asymp": alpha_asymp,
+                "lam_at_asymp_alpha_cm": lam_a,
+                "lam_at_vfp_switch_cm": l_lo,
+                "method": "bounce_averaged_asymp_vfp_ceiling",
+                "flux_cons_err": float(res_a["flux_cons_err"]),
+            }
+        a_hi, l_hi = alpha_asymp, lam_a
+
+    log_lo, log_hi = np.log(a_lo), np.log(a_hi)
+    f_lo, f_hi = np.log(l_lo / lam_target_cm), np.log(l_hi / lam_target_cm)
+    def resid(log_a):
+        if abs(log_a - log_lo) < 1e-14:
+            return f_lo
+        if abs(log_a - log_hi) < 1e-14:
+            return f_hi
+        return float(np.log(eval_vfp(float(np.exp(log_a)))["lambda_cm"] / lam_target_cm))
+
+    log_root = brentq(resid, log_lo, log_hi, xtol=rtol, rtol=rtol, maxiter=30)
+    a_root = float(np.exp(log_root))
+    res_root = eval_vfp(a_root)
+    if abs(res_root["lambda_cm"] - lam_target_cm) > max(0.02, 10.0 * rtol) * lam_target_cm:
+        return {
+            "alpha_crit": alpha_asymp,
+            "alpha_asymp": alpha_asymp,
+            "lam_at_asymp_alpha_cm": lam_a,
+            "method": "bounce_averaged_asymp_vfp_ceiling",
+            "flux_cons_err": float(res_a["flux_cons_err"]),
+        }
+    return {
+        "alpha_crit": a_root,
+        "alpha_asymp": alpha_asymp,
+        "lam_at_asymp_alpha_cm": lam_a,
+        "method": res_root["method"],
+        "flux_cons_err": float(res_root["flux_cons_err"]),
     }
 
 
@@ -229,8 +339,8 @@ def interp_par_upper_bound_mfp(d, E_keV, B_prof, s_prof):
             D += wj * (np.pi / 2.0) * (Omega**2) * (1.0 - mu_v**2) * efac * (Pk / (B0**2)) / np.where(safe, denom, 1.0)
         return D
 
-    lam_ub, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_par_ub, v)
-    return float(lam_ub)
+    res_ub = solve_coupled_vfp_or_asymp(s_prof, B_prof, D_par_ub, v)
+    return float(res_ub["lambda_cm"])
 
 
 def interp_curvature_P(curv_table, r_g_cm, C_debias=1.0, key="P_birm_b1"):
@@ -532,6 +642,32 @@ def run_convergence_and_boris_suite(summaries, profiles):
                            "lam_int_AU": float(sol["lambda_interior"] / AU_CM),
                            "lam_ft_AU": float(sol["lambda_fluxtube"] / AU_CM)})
     lam_as_w, fc_w = lambda_bounce_averaged_exact(s_w, B_w, D_tot_w_fn, kin_w["v"])
+
+    # Additional beyond-reliance VFP grid convergence check for finite-collisionality PSP slab+mirroring
+    psp_slab_conv = []
+    for ptag, pE, pfs in [("psp_E08_008au", 1e2, 0.7336), ("psp_E05_013au", 1e2, 1.0)]:
+        dp = summaries[ptag]
+        sp_p, Bp_p = profiles[f"{ptag}_s"], profiles[f"{ptag}_B"]
+        sl_p, Bl_p = mirror_concat_profile(sp_p, Bp_p, 6)
+        kin_p = proton_kinematics(pE, dp["B0_mean_nT"])
+        k_min_p = 1.0 / dp["acf"]["L_c_e_cm"]
+        k_d_p = 0.3 / (dp["d_i_km"] * 1e5)
+        rows_p = []
+        for Ns_p, Nmu_p in [(512, 96), (1024, 96), (2048, 192)]:
+            se_p, Be_p = resample_profile(sl_p, Bl_p, Ns_p)
+            mf_p = np.linspace(-1.0, 1.0, Nmu_p + 1)
+            D1_p = pfs * D_mumu_slab_exact(
+                mf_p, pE, dp["B0_mean_nT"], dp["dB_tot2_nT2"], k_min_p, s=5.0/3.0,
+                k_d_cgs=k_d_p, p=2.8, v_A_cgs=dp["v_A_kms"] * 1e5, sigma_c=dp["sigma_c"]
+            )
+            D1_p[0] = 0.0; D1_p[-1] = 0.0
+            sol_p = solve_vfp_1d(se_p, Be_p, D1_p, kin_p["v"], n_mu=Nmu_p, mu_scheme="centered")
+            rows_p.append({"Ns": Ns_p, "Nmu": Nmu_p,
+                           "lam_int_AU": float(sol_p["lambda_interior"] / AU_CM),
+                           "lam_ft_AU": float(sol_p["lambda_fluxtube"] / AU_CM),
+                           "flux_cons_err": float(sol_p["flux_cons_err"])})
+        psp_slab_conv.append({"tag": ptag, "E_keV": pE, "f_slab": pfs, "scan": rows_p})
+
     out["conv_vfp"] = {
         "test_case": "wind_20110809_10MeV_Dgs_plus_Dcurv",
         "C_debias_used": float(C_deb_w),
@@ -541,6 +677,7 @@ def run_convergence_and_boris_suite(summaries, profiles):
         "f_c_mirror": float(fc_w),
         "grid_scan": vfp_grid_scan,
         "M_period_scan": vfp_M_scan,
+        "psp_slab_grid_scan": psp_slab_conv,
     }
 
     # 4. 3D Boris test-particle experiments & convergence (reliance: N=128, dt_omega=0.02, n_part=1500; beyond: N=192, dt=0.01, n_part=3000)
@@ -569,9 +706,9 @@ def run_convergence_and_boris_suite(summaries, profiles):
         c3 = compute_exact_3d_curvature_stats(B_ad_128, Lbox, L0, [rg_r])[rg_r]
         rg = rg_r * L0
         s_line = np.linspace(0.0, L_line, n_pts)
-        vfp_b1_lams, vfp_b05_lams = [], []
+        vfp_b1_lams, vfp_b05_lams, vfp_step_lams = [], [], []
         for l_i in range(n_lines):
-            for key_c, bucket in [("Pbirm_b1", vfp_b1_lams), ("Pbirm_b05", vfp_b05_lams)]:
+            for key_c, bucket in [("Pbirm_b1", vfp_b1_lams), ("Pbirm_b05", vfp_b05_lams), ("Pgt1", vfp_step_lams)]:
                 nu_c = c3[key_c] / rg
                 mf = np.linspace(-1.0, 1.0, 97)
                 D_1d = 0.5 * nu_c * (1.0 - mf**2); D_1d[0] = 0.0; D_1d[-1] = 0.0
@@ -587,7 +724,10 @@ def run_convergence_and_boris_suite(summaries, profiles):
             "vfp_on_same_field_birm1_std": float(np.std(vfp_b1_lams)),
             "vfp_on_same_field_birm05_mean": float(np.mean(vfp_b05_lams)),
             "vfp_on_same_field_birm05_std": float(np.std(vfp_b05_lams)),
+            "vfp_on_same_field_step_mean": float(np.mean(vfp_step_lams)),
+            "vfp_on_same_field_step_std": float(np.std(vfp_step_lams)),
             "lam_curv_only_birm1_over_L0": float((rg / max(c3["Pbirm_b1"], 1e-12)) / L0),
+            "lam_curv_only_step_over_L0": float((rg / max(c3["Pgt1"], 1e-12)) / L0),
         })
 
     # Explicit field-line VFP grid convergence check at rg/L0 = 0.15 (including beyond reliance ds=0.025*L0 & L=160*L0!)
@@ -742,7 +882,8 @@ def main():
     for row in conv_and_boris["boris_experiments"]["comparison"]:
         print(f"    r_g/L0={row['rg_over_L0']:.2f} | Pure GS95={row['pure_gs95']['lam_s_over_L0']:.2f} L0 "
               f"| +Bends={row['gs95_plus_bends']['lam_s_over_L0']:.2f} L0 (red={row['reduction_factor']:.2f}x) "
-              f"| VFP[b1,b05]=[{row['vfp_on_same_field_birm1_mean']:.1f}, {row['vfp_on_same_field_birm05_mean']:.1f}] L0")
+              f"| VFP[b1,b05,step]=[{row['vfp_on_same_field_birm1_mean']:.1f}, "
+              f"{row['vfp_on_same_field_birm05_mean']:.1f}, {row['vfp_on_same_field_step_mean']:.1f}] L0")
 
     # --- SECTION 4: GS95 Model-Sensitivity Suite ---
     print("\n[4/5] Running GS95 Envelope / Boldyrev Alignment / Broadening Sensitivity Suite...")
@@ -848,29 +989,59 @@ def main():
                 lambda mu_arr, nu=nu_deb_step: D_gs_fn(mu_arr) + 0.5 * nu * (1.0 - mu_arr**2), v
             )
 
-            # (E) Composite GS95 + near-parallel slab at f_slab = f_u95 (with measured B(s) mirroring!)
+            # (E) Composite GS95 + near-parallel slab (with measured B(s) mirroring via finite-collisionality VFP!)
             # Full two-hemisphere wave-dispersive slab QLT on mu in [-1, 1]
             k_min_sl = 1.0 / Lc
             k_d_sl = 0.3 / (d["d_i_km"] * 1e5)
             def D_slab_unit_fn(mu_arr):
                 return D_mumu_slab_exact(mu_arr, E_keV, B0, dB_tot2, k_min_sl, s=5.0/3.0,
                                          k_d_cgs=k_d_sl, p=2.8, v_A_cgs=v_A_cm, sigma_c=sig_c)
-            lam_slab100_mir_cm, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_slab_unit_fn, v)
-            lam_slab100_mir_AU = lam_slab100_mir_cm / AU_CM
-            # Since D_slab scales linearly with f_slab (and D_gs95 is negligible compared to f_slab * D_slab):
-            f_slab_crit = float(lam_slab100_mir_AU / max(lam_target_AU, 1e-30))
-            # Composite at f_u95:
-            lam_comp_u95_AU = float(lam_slab100_mir_AU / max(f_u95, 1e-6)) if f_u95 > 0 else lam_gs_mir_AU
-            # Model-independent near-radial upper bound on gyroresonance (lower bound on lambda):
+            lam_slab100_asymp_cm, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_slab_unit_fn, v)
+            lam_slab100_mir_AU = lam_slab100_asymp_cm / AU_CM
+            res_slab100_vfp = solve_coupled_vfp_or_asymp(s_prof, B_prof, D_slab_unit_fn, v)
+            lam_slab100_vfp_AU = float(res_slab100_vfp["lambda_cm"] / AU_CM)
+
+            # Solve for exact f_slab_crit using solve_coupled_vfp_or_asymp (finite-collisionality when lam_target <= 1.2*L_track)
+            res_fslab = solve_scale_for_target_vfp(
+                s_prof, B_prof, D_slab_unit_fn, v, lam_target_AU * AU_CM,
+                lam_unit_asymp_cm=lam_slab100_asymp_cm, rtol=1e-3, alpha_max=10.0
+            )
+            f_slab_crit = float(res_fslab["alpha_crit"])
+            f_slab_crit_asymp = float(res_fslab["alpha_asymp"])
+            lam_slab_at_asymp_fcrit_AU = float(res_fslab["lam_at_asymp_alpha_cm"] / AU_CM)
+            f_slab_crit_method = res_fslab["method"]
+
+            # Composite at f_u95 using solve_coupled_vfp_or_asymp:
+            if f_u95 > 0.0:
+                res_comp_u95 = solve_coupled_vfp_or_asymp(
+                    s_prof, B_prof,
+                    lambda mu_arr, fu=f_u95: (1.0 - fu) * D_gs_fn(mu_arr) + fu * D_slab_unit_fn(mu_arr),
+                    v
+                )
+                lam_comp_u95_AU = float(res_comp_u95["lambda_cm"] / AU_CM)
+            else:
+                lam_comp_u95_AU = float(lam_gs_mir_AU)
+
+            # Model-independent near-radial upper bound on gyroresonance (finite-collisionality VFP lower bound on lambda):
             lam_par_ub_cm = interp_par_upper_bound_mfp(d, E_keV, B_prof, s_prof)
             lam_par_ub_AU = float(lam_par_ub_cm / AU_CM) if np.isfinite(lam_par_ub_cm) else np.nan
 
-            # (F) Exact required additional non-resonant isotropic pitch-angle scattering rate nu_add_req
-            # (and equivalent P_birm_req = r_g * nu_add_req / v) to reach lam_target_AU given measured mirroring f_c:
-            # In mirrored flux tube, lam_eff ~ f_c * v / nu_tot => nu_tot_req = f_c * v / lam_target_cm.
-            nu_tot_req = f_c_mir * v / (lam_target_AU * AU_CM)
+            # (F) Required additional non-resonant isotropic pitch-angle scattering rate nu_tot_req
+            # (and equivalent P_curv_req_total = r_g * nu_tot_req / v) via solve_coupled_vfp_or_asymp
+            # so P_curv_deb / P_req is finite-collisionality consistent with lam_mir_curv_deb vs lam_target!
+            def D_iso_unit_fn(mu_arr):
+                return 0.5 * (1.0 - mu_arr**2)
+            lam_iso_unit_cm, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_iso_unit_fn, v)
+            nu_tot_req_asymp = lam_iso_unit_cm / (lam_target_AU * AU_CM)
+            res_nu_req = solve_scale_for_target_vfp(
+                s_prof, B_prof, D_iso_unit_fn, v,
+                lam_target_AU * AU_CM, lam_unit_asymp_cm=lam_iso_unit_cm, rtol=1e-3,
+                alpha_max=1e4 * nu_tot_req_asymp
+            )
+            nu_tot_req = float(res_nu_req["alpha_crit"])
             nu_add_beyond_curv = max(0.0, nu_tot_req - nu_deb_b1)
             P_curv_req_total = float(r_g * nu_tot_req / v)
+            P_curv_req_asymp = float(r_g * nu_tot_req_asymp / v)
             P_curv_deficit = float(r_g * nu_add_beyond_curv / v)
 
             energy_rows.append({
@@ -892,6 +1063,8 @@ def main():
                 "C_debias": float(C_deb),
                 "P_curv_raw_b1": float(P_raw_b1),
                 "P_curv_deb_b1": float(P_deb_b1),
+                "P_curv_deb_b05": float(P_deb_b05),
+                "P_curv_deb_step": float(P_deb_step),
                 "lam_mir_curv_raw_AU": float(res_mc_raw["lambda_cm"] / AU_CM),
                 "lam_mir_curv_deb_AU": float(res_mc_deb["lambda_cm"] / AU_CM),
                 "lam_mir_curv_b05_AU": float(res_mc_b05["lambda_cm"] / AU_CM),
@@ -899,13 +1072,18 @@ def main():
                 "vfp_method_deb": res_mc_deb["method"],
                 "vfp_flux_err_deb": float(res_mc_deb["flux_cons_err"]),
                 "lam_slab100_mir_AU": float(lam_slab100_mir_AU),
+                "lam_slab100_mir_vfp_AU": lam_slab100_vfp_AU,
                 "f_slab_u95_used": float(f_u95),
                 "lam_comp_u95_AU": float(lam_comp_u95_AU),
                 "lam_par_upper_bound_AU": lam_par_ub_AU,
                 "f_slab_crit_for_target": f_slab_crit,
+                "f_slab_crit_asymp": f_slab_crit_asymp,
+                "f_slab_crit_method": f_slab_crit_method,
+                "lam_slab_at_asymp_fcrit_AU": lam_slab_at_asymp_fcrit_AU,
                 "nu_tot_req_sinv": float(nu_tot_req),
                 "nu_add_beyond_curv_sinv": float(nu_add_beyond_curv),
                 "P_curv_req_total": P_curv_req_total,
+                "P_curv_req_asymp": P_curv_req_asymp,
                 "P_curv_deficit": P_curv_deficit,
             })
 
@@ -928,8 +1106,8 @@ def main():
         r10 = [r for r in energy_rows if r["E_keV"] == 1e4][0]
         print(f"  {tag:14s} (10 MeV, r={d['r_au']:.3f} AU, dB/B0={d['dB_rms_over_B0']:.2f}, fc={r10['f_c_mirror']:.2f}): "
               f"target={r10['lam_target_AU']:.2e} | GS95+mir={r10['lam_gs95_mirror_AU']:.2e} ({r10['gs95_shortfall_factor']:.1e}x) "
-              f"| mir+curv[raw,deb]=[{r10['lam_mir_curv_raw_AU']:.2e}, {r10['lam_mir_curv_deb_AU']:.2e}] "
-              f"| f_slab_crit={r10['f_slab_crit_for_target']:.3f}")
+              f"| mir+curv[b1,b05,step]=[{r10['lam_mir_curv_deb_AU']:.2e}, {r10['lam_mir_curv_b05_AU']:.2e}, {r10['lam_mir_curv_step_AU']:.2e}] "
+              f"| f_crit={r10['f_slab_crit_for_target']:.3f} (asymp={r10['f_slab_crit_asymp']:.3f})")
 
     # Save complete results JSON
     all_results = {

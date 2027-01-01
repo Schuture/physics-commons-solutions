@@ -3,8 +3,8 @@ In-Situ Solar-Wind Turbulence, Wavevector Anisotropy, Mirror-Ratio, and
 Coarse-Grained Field-Line Curvature Extractor for Real NASA Wind & PSP Intervals.
 
 Reads raw CDAWeb CSVs (Wind MFI+3DP, PSP FIELDS+SWEAP) from raw_dir and outputs:
-  - submission/PC-004207/data_cache/intervals_summary.json
-  - submission/PC-004207/data_cache/intervals_profiles.npz
+  - data_cache/intervals_summary.json
+  - data_cache/intervals_profiles.npz
 containing compact, deterministic observational summaries so all downstream QLT, VFP,
 and comparison calculations can be reproduced offline in seconds.
 """
@@ -667,7 +667,9 @@ def analyze_one_interval(tag, spacecraft, mag_path, plas_path, plas_type, desc, 
     return summary, s_prof, B_prof
 
 
-def run_all_intervals(raw_dir="./.tmp/PC-004207/data", cache_dir="submission/PC-004207/data_cache"):
+def run_all_intervals(raw_dir="./.tmp/PC-004207/data", cache_dir=None):
+    if cache_dir is None:
+        cache_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data_cache")
     os.makedirs(cache_dir, exist_ok=True)
     summaries = {}
     profiles = {}
