@@ -11,7 +11,7 @@ Tests every relied-on numerical parameter ONE order/resolution beyond production
   7. Azimuthal Doppler projection (c_az = 0.25, 2/pi, 1.0), density (+-15%), Te (+-30%),
      and SPAN-I FOV cutoff (phi_max = 160 deg vs 170 deg on E8_Bowen25).
 
-Saves compact JSON to .tmp/work_PC-004226/convergence_results.json.
+Saves compact JSON to <cache_dir>/convergence_results.json.
 """
 import sys, os, glob, json, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -28,7 +28,7 @@ MP = 1.67262192369e-27
 MU0 = 4.0e-7 * np.pi
 
 
-def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004226"):
+def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base="psp_cache"):
     c3 = cdflib.CDF(f"{base}/cdf_l3/psp_swp_spi_sf00_l3_mom_{dt}_v04.cdf")
     c2 = cdflib.CDF(f"{base}/cdf_vdf/psp_swp_spi_sf00_l2_8dx32ex8a_{dt}_v04.cdf")
     t3 = fast_tt2000_to_unix(c3.varget("Epoch"))
@@ -52,6 +52,8 @@ def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004
     t3w = t3[i3_0:i3_1+1]
     dens = np.array(c3.varget("DENS", startrec=i3_0, endrec=i3_1), dtype=float)
     vel_rtn = np.array(c3.varget("VEL_RTN_SUN", startrec=i3_0, endrec=i3_1), dtype=float)
+    sc_vel = np.array(c3.varget("SC_VEL_RTN_SUN", startrec=i3_0, endrec=i3_1), dtype=float)
+    vel_rel = vel_rtn - sc_vel
     vel_inst = np.array(c3.varget("VEL_INST", startrec=i3_0, endrec=i3_1), dtype=float)
     b_inst = np.array(c3.varget("MAGF_INST", startrec=i3_0, endrec=i3_1), dtype=float)
     tt = np.array(c3.varget("T_TENSOR_INST", startrec=i3_0, endrec=i3_1), dtype=float)
@@ -76,10 +78,17 @@ def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004
 
     B0_nT = float(np.linalg.norm(B.mean(axis=0)))
     vA_ms = (B0_nT * 1e-9) / np.sqrt(MU0 * (n0_cm3 * 1e6) * MP)
-    Vsw_ms = float(np.linalg.norm(np.nanmedian(vel_rtn, axis=0) * 1e3))
+    # Spacecraft-frame flow speed & field-flow angle (VEL_RTN_SUN - SC_VEL_RTN_SUN)
+    Vsw_ms = float(np.linalg.norm(np.nanmedian(vel_rel, axis=0) * 1e3))
+    Vsw_mag_med_ms = float(np.nanmedian(np.linalg.norm(vel_rel, axis=1)) * 1e3)
     B_spi = np.column_stack([np.interp(t3w, tB, B[:,i]) for i in range(3)])
-    cos_i = np.clip(np.abs(np.sum(B_spi*vel_rtn, axis=1)/np.maximum(np.linalg.norm(B_spi,axis=1)*np.linalg.norm(vel_rtn,axis=1),1e-9)), 0, 1)
-    thVB = float(np.nanmean(np.degrees(np.arccos(cos_i))))
+    cos_i = np.clip(np.abs(np.sum(B_spi*vel_rel, axis=1)/np.maximum(np.linalg.norm(B_spi,axis=1)*np.linalg.norm(vel_rel,axis=1),1e-9)), 0, 1)
+    th_arr = np.degrees(np.arccos(cos_i))
+    thVB = float(np.nanmean(th_arr))
+    thVB_med = float(np.nanmedian(th_arr))
+    Vsw_inst_ms = float(np.linalg.norm(np.nanmedian(vel_inst, axis=0) * 1e3))
+    cos_in = np.clip(np.abs(np.sum(b_inst*vel_inst, axis=1)/np.maximum(np.linalg.norm(b_inst,axis=1)*np.linalg.norm(vel_inst,axis=1),1e-9)), 0, 1)
+    thVB_inst = float(np.nanmean(np.degrees(np.arccos(cos_in))))
 
     bm = np.linalg.norm(b_inst, axis=1); bh = b_inst/np.maximum(bm[:,None], 1e-12)
     Tpar_l3 = (bh[:,0]**2*tt[:,0]+bh[:,1]**2*tt[:,1]+bh[:,2]**2*tt[:,2]+2*(bh[:,0]*bh[:,1]*tt[:,3]+bh[:,0]*bh[:,2]*tt[:,4]+bh[:,1]*bh[:,2]*tt[:,5]))
@@ -90,10 +99,10 @@ def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004
     idx2 = np.where((t2 >= ts) & (t2 < te))[0]
     i2_0, i2_1 = int(idx2[0]), int(idx2[-1])
     t2w = t2[i2_0:i2_1+1]
-    ef_blk = np.array(c2.varget("EFLUX", startrec=i2_0, endrec=i2_1), dtype=float)
-    en_blk = np.array(c2.varget("ENERGY", startrec=i2_0, endrec=i2_1), dtype=float)
-    th_blk = np.array(c2.varget("THETA", startrec=i2_0, endrec=i2_1), dtype=float)
-    ph_blk = np.array(c2.varget("PHI", startrec=i2_0, endrec=i2_1), dtype=float)
+    ef_blk = np.asarray(c2.varget("EFLUX", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    en_blk = np.asarray(c2.varget("ENERGY", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    th_blk = np.asarray(c2.varget("THETA", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    ph_blk = np.asarray(c2.varget("PHI", startrec=i2_0, endrec=i2_1), dtype=np.float32)
 
     fit_1c, fit_bm, rbf_data, _ = viq.fit_3d_vdf_ensemble(
         ef_blk, en_blk, th_blk, ph_blk, t2w, t3w, vel_inst, b_inst, peak_phi,
@@ -122,6 +131,8 @@ def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004
                 P_tot_a = P_tot_a + (sp_["P_perp_tot"] + sp_["P_par_tot"]) / len(starts)
 
     return dict(B0_nT=B0_nT, n0_cm3=n0_cm3, Te_eV=Te_eV, vA_ms=vA_ms, Vsw_ms=Vsw_ms, thVB=thVB,
+                Vsw_mag_med_ms=Vsw_mag_med_ms, thVB_med=thVB_med,
+                Vsw_inst_ms=Vsw_inst_ms, thVB_inst=thVB_inst,
                 fit_bm=fit_bm, rbf_data=rbf_data, fw=fw, k_par=spec_ref["k_par"], df_dk=spec_ref["df_dk"],
                 P_lh_d=P_lh_d, P_rh_d=P_rh_d, P_tot=P_tot_a,
                 raw_vdf=(ef_blk, en_blk, th_blk, ph_blk, t2w, t3w, vel_inst, b_inst, peak_phi, wp_l3, wa_l3))
@@ -130,7 +141,7 @@ def load_case(dt, mag_hrs, t_start, t_end, phi_max=160.0, base=".tmp/work_PC-004
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache-dir", default=".tmp/work_PC-004226")
+    ap.add_argument("--cache-dir", default="psp_cache")
     args = ap.parse_args()
     t0 = time.time()
     out = {}
@@ -250,6 +261,25 @@ def main():
         print(f"  7. Azim Doppler LH30 (0.25/avg/1.0): {az_res['min_0.25']:+.3e} / {az_res['avg_2pi']:+.3e} / {az_res['max_1.0']:+.3e}", flush=True)
         print(f"     Density +-15% LH30: {dens_res['n_-15pct']:+.3e} / {dens_res['n_nom']:+.3e} / {dens_res['n_+15pct']:+.3e}", flush=True)
         print(f"     Te +-30% LH30     : {te_res['Te_-30pct']:+.3e} / {te_res['Te_nom']:+.3e} / {te_res['Te_+30pct']:+.3e}", flush=True)
+
+        # Frame-equivalence check: (VEL_RTN_SUN - SC_VEL_RTN_SUN, B_RTN) vs (VEL_INST, MAGF_INST)
+        r_inst30 = ob.integrate_oblique_heating_from_psd(
+            br30, d["fw"], P_lh_ex_07, d["Vsw_inst_ms"], np.radians(d["thVB_inst"]), 30.0,
+            azim_sign=0.0, f_min_hz=max(0.3*f_cp,0.8), f_max_hz=min(4*f_cp,60)
+        )
+        r_med30 = ob.integrate_oblique_heating_from_psd(
+            br30, d["fw"], P_lh_ex_07, d["Vsw_mag_med_ms"], np.radians(d["thVB_med"]), 30.0,
+            azim_sign=0.0, f_min_hz=max(0.3*f_cp,0.8), f_max_hz=min(4*f_cp,60)
+        )
+        c_rec["frame_equiv_LH30"] = dict(
+            Vsw_rel_kms=d["Vsw_ms"]/1e3, thVB_rel_deg=d["thVB"],
+            Vsw_inst_kms=d["Vsw_inst_ms"]/1e3, thVB_inst_deg=d["thVB_inst"],
+            Vsw_mag_med_kms=d["Vsw_mag_med_ms"]/1e3, thVB_med_deg=d["thVB_med"],
+            Q_rel_LH30=az_res["avg_2pi"],
+            Q_inst_LH30=r_inst30["Q_p_pos1"] + r_inst30["Q_p_neg1"],
+            Q_med_est_LH30=r_med30["Q_p_pos1"] + r_med30["Q_p_neg1"],
+        )
+        print(f"     Frame equiv LH30  : RTN_rel={az_res['avg_2pi']:+.4e} vs INST={r_inst30['Q_p_pos1']+r_inst30['Q_p_neg1']:+.4e} vs med_est={r_med30['Q_p_pos1']+r_med30['Q_p_neg1']:+.4e}", flush=True)
 
         # On E8, also test strict FOV phi_max=160 vs 170!
         if cname == "E8_Ervin26":

@@ -7,8 +7,30 @@ Usage:
   python3 download_psp_data.py --dest /path/to/data_dir
 """
 import argparse, os, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 BASE = "https://cdaweb.gsfc.nasa.gov/pub/data/psp"
+BASE_SSL = "https://research.ssl.berkeley.edu/data/psp/data/sci"
+BASE_CFA = "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi"
+
+def mirror_url(rel):
+    """Official instrument SOC mirror URL (Berkeley SSL FIELDS / Harvard CFA SWEAP)
+    corresponding to a NASA SPDF CDAWeb relative path."""
+    fn = os.path.basename(rel)
+    if rel.startswith("sweap/spi/l3/spi_sf00_l3_mom/"):
+        dt = fn.split("_")[-2]
+        return f"{BASE_CFA}/L3/spi_sf00/{dt[:4]}/{dt[4:6]}/psp_swp_spi_sf00_L3_mom_{dt}_v04.cdf"
+    if rel.startswith("sweap/spi/l2/spi_sf00_8dx32ex8a/"):
+        dt = fn.split("_")[-2]
+        return f"{BASE_CFA}/L2/spi_sf00/{dt[:4]}/{dt[4:6]}/psp_swp_spi_sf00_L2_8Dx32Ex8A_{dt}_v04.cdf"
+    if rel.startswith("fields/l3/sqtn_rfs_v1v2/"):
+        parts = fn.split("_")
+        dt, ver = parts[-2], parts[-1]
+        return f"{BASE_SSL}/fields/l3/sqtn_rfs_V1V2/{dt[:4]}/{dt[4:6]}/psp_fld_l3_sqtn_rfs_V1V2_{dt}_{ver}"
+    if rel.startswith("fields/l2/mag_rtn/"):
+        dh = fn.split("_")[-2]
+        return f"{BASE_SSL}/fields/l2/mag_RTN/{dh[:4]}/{dh[4:6]}/psp_fld_l2_mag_RTN_{dh}_v02.cdf"
+    return None
 
 MANIFEST = {
     "cdf_l3": [
@@ -58,25 +80,66 @@ MANIFEST = {
 
 def download_all(dest_dir):
     t0 = time.time()
-    tot = 0
+    # Probe CDAWeb once so we don't repeatedly wait for timeouts if CDAWeb is unreachable
+    cdaweb_ok = True
+    try:
+        req = urllib.request.Request(f"{BASE}/sweap/spi/l3/spi_sf00_l3_mom/2021/psp_swp_spi_sf00_l3_mom_20210428_v04.cdf", method="HEAD")
+        with urllib.request.urlopen(req, timeout=5):
+            pass
+    except Exception:
+        cdaweb_ok = False
+        print("Note: NASA SPDF CDAWeb unreachable; using official Berkeley SSL FIELDS / Harvard CFA SWEAP SOC mirrors.", flush=True)
+
+    tasks = []
     for sub, rels in MANIFEST.items():
         d = os.path.join(dest_dir, sub)
         os.makedirs(d, exist_ok=True)
         for rel in rels:
             fn = os.path.basename(rel)
-            dst = os.path.join(d, fn)
-            if not os.path.exists(dst):
-                url = f"{BASE}/{rel}"
-                print(f"Downloading {url} ...", flush=True)
-                urllib.request.urlretrieve(url, dst)
-            sz = os.path.getsize(dst)
-            tot += sz
-            print(f"  OK {sub}/{fn} ({sz/1e6:.1f} MB)", flush=True)
+            tasks.append((sub, rel, os.path.join(d, fn)))
+
+    def _fetch(item):
+        sub, rel, dst = item
+        fn = os.path.basename(rel)
+        if not os.path.exists(dst):
+            urls = []
+            if cdaweb_ok:
+                urls.append(f"{BASE}/{rel}")
+            murl = mirror_url(rel)
+            if murl:
+                urls.append(murl)
+            if not cdaweb_ok:
+                urls.append(f"{BASE}/{rel}")
+            last_err = None
+            for url in urls:
+                try:
+                    print(f"Downloading {url} ...", flush=True)
+                    with urllib.request.urlopen(url, timeout=30) as resp, open(dst + ".part", "wb") as out:
+                        while True:
+                            chunk = resp.read(1 << 20)
+                            if not chunk:
+                                break
+                            out.write(chunk)
+                    os.replace(dst + ".part", dst)
+                    last_err = None
+                    break
+                except Exception as e:
+                    last_err = e
+                    if os.path.exists(dst + ".part"):
+                        os.remove(dst + ".part")
+            if last_err is not None:
+                raise last_err
+        sz = os.path.getsize(dst)
+        print(f"  OK {sub}/{fn} ({sz/1e6:.1f} MB)", flush=True)
+        return sz
+
+    with ThreadPoolExecutor(max_workers=2) as ex:
+        tot = sum(ex.map(_fetch, tasks))
     print(f"All files ready: {tot/1e9:.2f} GB in {time.time()-t0:.1f}s")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dest", default=".tmp/work_PC-004226", help="Directory for CDF caches")
+    ap.add_argument("--dest", default="psp_cache", help="Directory for CDF caches")
     args = ap.parse_args()
     download_all(args.dest)

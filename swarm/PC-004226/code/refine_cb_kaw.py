@@ -26,8 +26,8 @@ MP = ob.MP
 def eval_exact_cb_kaw(rec, n_max=8):
     B0_nT = rec["B0_nT"]
     vA_ms = rec["vA_kms"] * 1e3
-    Vsw_ms = rec["Vsw_kms"] * 1e3
-    thVB = np.radians(rec["theta_VB_mean"])
+    Vsw_ms = rec.get("Vsw_sc_kms", rec["Vsw_kms"]) * 1e3
+    thVB = np.radians(rec.get("theta_VB_sc_mean", rec["theta_VB_mean"]))
     f_cp = rec["f_cp_Hz"]
     Op = 2.0 * np.pi * f_cp
     di_m = vA_ms / Op
@@ -74,7 +74,7 @@ def eval_exact_cb_kaw(rec, n_max=8):
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache-dir", default=".tmp/work_PC-004226")
+    ap.add_argument("--cache-dir", default="psp_cache")
     args = ap.parse_args()
     t0 = time.time()
     path = os.path.join(args.cache_dir, "survey_results.json")

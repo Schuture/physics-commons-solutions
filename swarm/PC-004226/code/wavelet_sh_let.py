@@ -100,7 +100,9 @@ def extract_lh_icw_spectrum(freqs, W, sigma_B, B0_nT, vA_ms, Vsw_ms, theta_VB_ra
         contribution to total variance <dB_LH^2> = int P_LH(f) df!)
       - Map spacecraft frequency f -> parallel wavenumber k_par via exact cold-plasma
         ICW dispersion + Doppler shift (modified Taylor hypothesis, outward propagation):
-          2 pi f = omega(k_par) + k_par * Vsw * cos(theta_VB)
+          2 pi f = omega(k_par) + k_par * Vsw_sc * cos(theta_VB_sc)
+        where Vsw_ms = |V_p,RTN,Sun - V_sc,RTN,Sun| and theta_VB_rad are the proton flow
+        speed and field-flow angle in the SPACECRAFT frame,
         with omega^2 / (k_par^2 vA^2) = 1 - omega / Omega_p.
       - Convert P_LH(f) -> I(k_par) = (P_LH(f) / B0^2) * (df / dk_par) [units: m].
 
@@ -308,23 +310,32 @@ def stochastic_heating_5pt(B_rtn, fs, B0_nT, n0_cm3, Vsw_ms, vA_ms, theta_VB_rad
     }
 
 
-def cascade_rate_pp_let(t_spi, vel_rtn, B_spi_rtn, n0_cm3, Vsw_ms, lags_s=(10.0, 30.0, 60.0, 120.0)):
+def cascade_rate_pp_let(t_spi, vel_rtn, B_spi_rtn, n0_cm3, Vsw_ms, lags_s=(10.0, 30.0, 60.0, 120.0),
+                        vel_rel_rtn=None):
     """
     Compute inertial-range MHD turbulent energy cascade rate epsilon_T [W / m^3]
     via BOTH:
       (1) Politano-Pouquet (1998) signed 3rd-order mixed Elsasser structure function:
-            eps_PP^+- = -(3/4) * <|dz^+-|^2 * dz_L^-+> / (Vsw * tau)   (W/kg)
+            eps_PP^+- = -(3/4) * <|dz^+-|^2 * dz_L^-+> / (Vsw_sc * tau)   (W/kg)
           converted to volumetric rate [W/m^3] by multiplying by rho0 = n0 * m_p.
-          Note: uses full 3D vector increment |dz^+-|^2 and longitudinal component dz_L^-+
-          projected along the sampling direction (-V_sw / |V_sw|, outward advection!).
+          Uses inertial Sun-frame vel_rtn for Elsasser increments dz^+- = dv +- db
+          (avoiding spacecraft orbital acceleration) and the SPACECRAFT-frame proton
+          velocity vel_rel_rtn = VEL_RTN_SUN - SC_VEL_RTN_SUN (speed Vsw_ms and
+          unit vector vhat = V_rel / |V_rel|) for the Taylor spatial lag
+          l = -V_rel * tau and longitudinal projection dz_L = -dz . vhat.
       (2) Local Energy Transfer (LET, Sorriso-Valvo+2018 / Bowen+2025 Eq. 12):
           median of |eps_LET(t, tau)| over the inertial lags.
       (3) von Karman / Alfvénic cascade estimate (Bowen+2024a Eq. 14):
-            eps_vK = rho0 * alpha * (z+^2 z- + z-^2 z+) / (2 L_c)
+            eps_vK = rho0 * alpha * (z+^2 z- + z-^2 z+) / (2 L_c), L_c = Vsw_sc * tau_c.
     """
-    ok = np.all(np.isfinite(vel_rtn), axis=1) & np.all(np.isfinite(B_spi_rtn), axis=1)
+    if vel_rel_rtn is None:
+        vel_rel_rtn = vel_rtn
+    ok = (np.all(np.isfinite(vel_rtn), axis=1) &
+          np.all(np.isfinite(vel_rel_rtn), axis=1) &
+          np.all(np.isfinite(B_spi_rtn), axis=1))
     t = t_spi[ok]
-    v = vel_rtn[ok] * 1e3  # m/s
+    v = vel_rtn[ok] * 1e3  # m/s (inertial Sun frame for Elsasser fluctuations)
+    v_rel = vel_rel_rtn[ok] * 1e3  # m/s (spacecraft frame for Taylor spatial lag)
     rho0 = (n0_cm3 * 1e6) * MP  # kg/m^3
     b = (B_spi_rtn[ok] * 1e-9) / np.sqrt(MU0 * rho0)  # m/s (Alfvén units)
 
@@ -332,9 +343,9 @@ def cascade_rate_pp_let(t_spi, vel_rtn, B_spi_rtn, n0_cm3, Vsw_ms, lags_s=(10.0,
     z_plus = v + b
     z_minus = v - b
 
-    # Longitudinal unit vector along radial sampling direction (+R)
-    V0 = np.median(v, axis=0)
-    vhat = V0 / max(np.linalg.norm(V0), 1.0)
+    # Longitudinal unit vector along spacecraft-frame flow direction (spatial lag l = -V_rel * tau)
+    V0_rel = np.median(v_rel, axis=0)
+    vhat = V0_rel / max(np.linalg.norm(V0_rel), 1.0)
 
     eps_pp_list = []
     eps_let_med_list = []

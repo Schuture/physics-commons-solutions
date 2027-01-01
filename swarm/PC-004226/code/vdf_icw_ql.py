@@ -19,6 +19,7 @@ Key methodological safeguards (verified against SWEAP L3 moments & E8 benchmark)
 import numpy as np
 from scipy.optimize import least_squares
 from scipy.interpolate import RBFInterpolator
+from scipy.spatial import cKDTree
 
 QE = 1.602176634e-19
 MP = 1.67262192369e-27
@@ -64,10 +65,11 @@ def fit_3d_vdf_ensemble(ef_blk, en_blk, th_blk, ph_blk, t2w,
         if not (100.0 < peak_phi[i3_r] < phi_max):
             continue
 
-        ef = np.where(np.isfinite(ef_blk[j]) & (ef_blk[j] >= 0.0), ef_blk[j], 0.0)
-        en = en_blk[j]
-        th = np.radians(th_blk[j])
-        ph = np.radians(ph_blk[j])
+        ef_raw = np.asarray(ef_blk[j], dtype=np.float64)
+        ef = np.where(np.isfinite(ef_raw) & (ef_raw >= 0.0), ef_raw, 0.0)
+        en = np.asarray(en_blk[j], dtype=np.float64)
+        th = np.radians(np.asarray(th_blk[j], dtype=np.float64))
+        ph = np.radians(np.asarray(ph_blk[j], dtype=np.float64))
         vm = np.sqrt(2.0 * QE * np.maximum(en, 1.0) / MP)
         fsi = (MP**2 / (2.0 * (QE * np.maximum(en, 1.0))**2)) * (ef * 1e4)
         vvec = np.column_stack([vm * np.cos(th) * np.cos(ph),
@@ -277,9 +279,9 @@ def reconstruct_rbf_vdf_from_binned(rbf_data, fit_ref, vp_1d, vpa_1d, smoothing=
     d_sq = rbf(XY_q).reshape(VP.shape)
 
     # Smoothly damp residual outside observed data hull (> 50 km/s away from observed cells)
-    # Compute distance on coarse subset for speed
-    d2_min = np.min((VP.ravel()[:, None] / 1e5 - (pts_p[None, :] / 1e5))**2 +
-                    (VPA.ravel()[:, None] / 1e5 - (pts_a[None, :] / 1e5))**2, axis=1).reshape(VP.shape)
+    tree = cKDTree(np.column_stack([pts_p / 1e5, pts_a / 1e5]))
+    d_min, _ = tree.query(XY_q, k=1)
+    d2_min = (d_min**2).reshape(VP.shape)
     damp = np.exp(-d2_min / (0.65**2))
     # Also smoothly damp outside 3.5 thermal speeds where Poisson noise dominates
     w_scale = max(fit_ref["w_c_perp"], fit_ref["w_c_par"])

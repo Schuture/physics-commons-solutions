@@ -2,9 +2,9 @@
 Full Multi-Encounter Sub-Alfvénic PSP Ion-Cyclotron Heating & Oblique Quasilinear
 Budget Analysis (PC-004226).
 
-Analyzes 12 independent sub-Alfvénic (M_A < 1), open-field (uni-polar B_R) PSP intervals
+Analyzes 13 sub-Alfvénic (M_A < 1), open-field (uni-polar B_R) PSP intervals
 spanning 7 solar encounters (E8, E10, E12, E14, E17, E21, E22; R = 10.1 - 19.1 R_sun;
-M_A = 0.37 - 0.86; beta_p = 0.032 - 0.11; A_core = T_perp/T_par from ~0.95 to ~3.7;
+M_A = 0.37 - 0.94; beta_p = 0.027 - 0.106; A_core = T_perp/T_par from 0.82 to 7.15;
 both positive & negative magnetic polarities; both ICW-active & ICW-quiet streams):
   1. E8_Bowen25    (2021-04-28 10:00-14:00 UT) - Bowen+2025 benchmark
   2. E8_Ervin26    (2021-04-28 11:00-13:00 UT) - Ervin+2026 benchmark
@@ -36,9 +36,9 @@ For EVERY interval:
           high-obliquity KAW angles 75-86 deg AND critical-balance / intermittent-CB angles!)
   - Intermittent & RMS scale-dependent stochastic heating Q_SH_int, Q_SH_rms (Bowen+2025/Ervin+2026)
   - Politano-Pouquet, LET, and von Karman turbulent cascade rates eps_T
-  - Saves compact JSON & NPZ results to .tmp/work_PC-004226/survey_results.json!
+  - Saves compact JSON results to <cache_dir>/survey_results.json!
 """
-import sys, os, glob, json, time
+import sys, os, glob, json, time, gc
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cdflib
 import numpy as np
@@ -90,12 +90,69 @@ def bootstrap_ci(arr, stat=np.mean, n_boot=2000, seed=42):
     return float(stat(arr)), float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
 
 
+def hall_mhd_fast_w_over_Op(kdi, th_rad):
+    """Exact cold quasi-neutral Hall-MHD fast/whistler dispersion omega/Omega_p >= k*vA/Omega_p."""
+    c2 = np.cos(th_rad)**2
+    b = 1.0 + c2 + (kdi**2) * c2
+    disc = np.maximum(b**2 - 4.0 * c2, 0.0)
+    y_fast = 0.5 * (b + np.sqrt(disc))
+    return kdi * np.sqrt(y_fast)
+
+
+def compute_sunward_kinematic_bounds(V_sc_ms, vA_ms, theta_VB_sc_rad, p95_Vsc_over_vA):
+    """
+    Compute exact cold-plasma spacecraft-frame kinematic upper bounds on |f_sc|/f_cp
+    for sunward-propagating waves appearing left-handed (sigma_B_sc^LH > 0) in the
+    spacecraft frame:
+      1. Parallel sunward LH ICW staying LH (w_sc = w - k_par * V_par_sc > 0).
+      2. Parallel sunward RH fast/whistler Doppler-flipped to LH (w_sc < 0).
+      3. Oblique sunward RH fast/whistler Doppler-flipped to LH, maximized over all
+         propagation angles theta_kB in [0, 89 deg] with worst-case co-planar
+         anti-alignment k_hat . V_rel = -V_sc * cos(theta_kB - theta_VB_sc),
+         evaluated at BOTH interval-median V_sc/vA and 95th-percentile V_sc(t)/vA(t).
+    """
+    a_tot = V_sc_ms / vA_ms
+    a_par = (V_sc_ms * np.cos(theta_VB_sc_rad)) / vA_ms
+    a_perp = (V_sc_ms * np.sin(theta_VB_sc_rad)) / vA_ms
+
+    x_lh = np.linspace(1e-5, 1.0 - 1e-5, 25000)
+    kdi_lh = x_lh / np.sqrt(1.0 - x_lh)
+    f_sun_lh_par = float(np.max(np.maximum(x_lh - a_par * kdi_lh, 0.0)))
+
+    kdi_wh = np.geomspace(1e-4, 40.0, 20000)
+    w_wh_par = hall_mhd_fast_w_over_Op(kdi_wh, 0.0)
+    f_sun_wh_par = float(np.max(np.maximum(a_par * kdi_wh - w_wh_par, 0.0)))
+
+    f_sun_wh_copl = 0.0
+    f_sun_wh_p95 = 0.0
+    for th_deg in np.linspace(0.0, 89.0, 90):
+        th_r = np.radians(th_deg)
+        w_wh = hall_mhd_fast_w_over_Op(kdi_wh, th_r)
+        v_med = a_tot * np.cos(th_r - theta_VB_sc_rad)
+        v_p95 = p95_Vsc_over_vA * np.cos(th_r - theta_VB_sc_rad)
+        f_sun_wh_copl = max(f_sun_wh_copl, float(np.max(np.maximum(v_med * kdi_wh - w_wh, 0.0))))
+        f_sun_wh_p95 = max(f_sun_wh_p95, float(np.max(np.maximum(v_p95 * kdi_wh - w_wh, 0.0))))
+
+    return dict(
+        Vsc_over_vA=float(a_tot),
+        Vpar_sc_over_vA=float(a_par),
+        Vperp_sc_over_vA=float(a_perp),
+        p95_Vsc_over_vA=float(p95_Vsc_over_vA),
+        f_sun_lh_par_max_over_fcp=f_sun_lh_par,
+        f_sun_wh_par_max_over_fcp=f_sun_wh_par,
+        f_sun_wh_copl_max_over_fcp=f_sun_wh_copl,
+        f_sun_wh_p95_max_over_fcp=f_sun_wh_p95,
+    )
+
+
 def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
-                     cache_cdf, dv_kms=2.0, n_max_bessel=8, base_dir=".tmp/work_PC-004226"):
+                     cache_cdf, dv_kms=2.0, n_max_bessel=8, base_dir="psp_cache"):
     t0 = time.time()
 
-    # Cache open CDF time arrays per day so repeated windows on same day are instant!
+    # Cache open CDF time arrays for the current day only (evict previous days to stay <2 GB RAM)
     if dt not in cache_cdf:
+        cache_cdf.clear()
+        gc.collect()
         c3 = cdflib.CDF(f"{base_dir}/cdf_l3/psp_swp_spi_sf00_l3_mom_{dt}_v04.cdf")
         c2 = cdflib.CDF(f"{base_dir}/cdf_vdf/psp_swp_spi_sf00_l2_8dx32ex8a_{dt}_v04.cdf")
         t3 = fast_tt2000_to_unix(c3.varget("Epoch"))
@@ -135,6 +192,8 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     c3 = day["c3"]
     dens = np.array(c3.varget("DENS", startrec=i3_0, endrec=i3_1), dtype=float)
     vel_rtn = np.array(c3.varget("VEL_RTN_SUN", startrec=i3_0, endrec=i3_1), dtype=float)
+    sc_vel = np.array(c3.varget("SC_VEL_RTN_SUN", startrec=i3_0, endrec=i3_1), dtype=float)
+    vel_rel = vel_rtn - sc_vel  # proton velocity relative to spacecraft [km/s, RTN]
     vel_inst = np.array(c3.varget("VEL_INST", startrec=i3_0, endrec=i3_1), dtype=float)
     b_inst = np.array(c3.varget("MAGF_INST", startrec=i3_0, endrec=i3_1), dtype=float)
     tt = np.array(c3.varget("T_TENSOR_INST", startrec=i3_0, endrec=i3_1), dtype=float)
@@ -181,14 +240,50 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     f_cp = Omega_p / (2.0 * np.pi)
     di_km = (vA_ms / Omega_p) / 1e3
 
-    V0_vec = np.nanmedian(vel_rtn, axis=0) * 1e3
-    Vsw_ms = float(np.linalg.norm(V0_vec))
+    # Sun-frame velocity (used strictly for heliocentric Alfvén Mach number M_A and inertial fluctuations)
+    V_sun_vec = np.nanmedian(vel_rtn, axis=0) * 1e3
+    V_sun_ms = float(np.linalg.norm(V_sun_vec))
+    Vsc_orb_ms = float(np.linalg.norm(np.nanmedian(sc_vel, axis=0) * 1e3))
     Vr_kms = float(np.nanmedian(vel_rtn[:, 0]))
     M_A = Vr_kms / (vA_ms / 1e3)
     B_spi = np.column_stack([np.interp(t3w, tB, B[:,i]) for i in range(3)])
-    cos_inst = np.clip(np.abs(np.sum(B_spi * vel_rtn, axis=1) /
-                              np.maximum(np.linalg.norm(B_spi,axis=1)*np.linalg.norm(vel_rtn,axis=1), 1e-9)), 0, 1)
-    theta_VB_mean = float(np.nanmean(np.degrees(np.arccos(cos_inst))))
+    B_spi_mag = np.linalg.norm(B_spi, axis=1)
+    vA_inst_kms = (B_spi_mag * 1e-9) / np.sqrt(MU0 * (n0_cm3 * 1e6) * MP) / 1e3
+    frac_MA_lt1 = float(np.nanmean((vel_rtn[:, 0] / np.maximum(vA_inst_kms, 1e-3)) < 1.0))
+
+    # Spacecraft-frame proton velocity V_rel = VEL_RTN_SUN - SC_VEL_RTN_SUN
+    # (used for all spacecraft-frame Doppler mapping, stochastic heating, and Taylor cascade lags)
+    V_rel_vec = np.nanmedian(vel_rel, axis=0) * 1e3
+    Vsw_sc_ms = float(np.linalg.norm(V_rel_vec))
+    Vsw_sc_mag_med_ms = float(np.nanmedian(np.linalg.norm(vel_rel, axis=1)) * 1e3)
+    Vsw_inst_ms = float(np.linalg.norm(np.nanmedian(vel_inst, axis=0) * 1e3))
+
+    cos_sun = np.clip(np.abs(np.sum(B_spi * vel_rtn, axis=1) /
+                             np.maximum(B_spi_mag * np.linalg.norm(vel_rtn, axis=1), 1e-9)), 0, 1)
+    theta_VB_sun_mean = float(np.nanmean(np.degrees(np.arccos(cos_sun))))
+
+    cos_sc = np.clip(np.abs(np.sum(B_spi * vel_rel, axis=1) /
+                            np.maximum(B_spi_mag * np.linalg.norm(vel_rel, axis=1), 1e-9)), 0, 1)
+    th_sc_arr = np.degrees(np.arccos(cos_sc))
+    theta_VB_sc_mean = float(np.nanmean(th_sc_arr))
+    theta_VB_sc_med = float(np.nanmedian(th_sc_arr))
+
+    cos_inst = np.clip(np.abs(np.sum(b_inst * vel_inst, axis=1) /
+                              np.maximum(np.linalg.norm(b_inst, axis=1) * np.linalg.norm(vel_inst, axis=1), 1e-9)), 0, 1)
+    theta_VB_inst_mean = float(np.nanmean(np.degrees(np.arccos(cos_inst))))
+
+    # Instantaneous spacecraft-frame speed / local vA and exact sunward-wave kinematic bounds
+    vrel_over_vA_inst = np.linalg.norm(vel_rel, axis=1) / np.maximum(vA_inst_kms, 1e-3)
+    frac_Vsc_gt_vA = float(np.nanmean(vrel_over_vA_inst > 1.0))
+    p95_Vsc_over_vA = float(np.nanpercentile(vrel_over_vA_inst, 95))
+    sunward_bounds = compute_sunward_kinematic_bounds(
+        Vsw_sc_ms, vA_ms, np.radians(theta_VB_sc_mean), p95_Vsc_over_vA
+    )
+    sunward_bounds["frac_Vsc_gt_vA"] = frac_Vsc_gt_vA
+
+    # Use spacecraft-frame flow speed & field-flow angle for all Doppler/SH/cascade steps below
+    Vsw_ms = Vsw_sc_ms
+    theta_VB_mean = theta_VB_sc_mean
 
     # Cross helicity sigma_c (Gautam+2026 convention)
     dv = vel_rtn - np.nanmean(vel_rtn, axis=0)
@@ -202,15 +297,15 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     fov170 = float(((peak_phi < 170.0) & (peak_phi > 100.0)).mean())
     n_spi_over_qtn = float(np.nanmedian(dens / ne_qtn)) if np.isfinite(ne_qtn).sum() > 10 else np.nan
 
-    # Bulk contiguous L2 3D VDF read!
+    # Bulk contiguous L2 3D VDF read (keep float32 in memory; single slices cast inside fitter)
     idx2 = np.where((day["t2"] >= ts) & (day["t2"] < te))[0]
     i2_0, i2_1 = int(idx2[0]), int(idx2[-1])
     t2w = day["t2"][i2_0:i2_1+1]
     c2 = day["c2"]
-    ef_blk = np.array(c2.varget("EFLUX", startrec=i2_0, endrec=i2_1), dtype=float)
-    en_blk = np.array(c2.varget("ENERGY", startrec=i2_0, endrec=i2_1), dtype=float)
-    th_blk = np.array(c2.varget("THETA", startrec=i2_0, endrec=i2_1), dtype=float)
-    ph_blk = np.array(c2.varget("PHI", startrec=i2_0, endrec=i2_1), dtype=float)
+    ef_blk = np.asarray(c2.varget("EFLUX", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    en_blk = np.asarray(c2.varget("ENERGY", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    th_blk = np.asarray(c2.varget("THETA", startrec=i2_0, endrec=i2_1), dtype=np.float32)
+    ph_blk = np.asarray(c2.varget("PHI", startrec=i2_0, endrec=i2_1), dtype=np.float32)
 
     # Direct per-slice 3D VDF core(+separated beam) fitting + unbiased zero-inclusive 2D gyrotropic RBF
     wp_l3_m = float(np.sqrt(2.0 * np.nanmedian(Tperp_l3) * QE / MP))
@@ -221,6 +316,8 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         wp_l3_m, wa_l3_m, n0_cm3 * 1e6, vA_ms,
         phi_max=phi_max, n_slices_fit=40, n_slices_rbf=120,
     )
+    del ef_blk, en_blk, th_blk, ph_blk
+    gc.collect()
     n_vdf_used = vdf_stats["n_slices_rbf"]
     T_cp_eV = 0.5 * MP * fit_bm["w_c_perp"]**2 / QE
     T_ca_eV = 0.5 * MP * fit_bm["w_c_par"]**2 / QE
@@ -246,6 +343,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
 
     qbm_blk, qbm_ex_blk, qrbf_blk, qrbf_ex_blk, qpos_blk, qneg_blk = [], [], [], [], [], []
     qsh_int_blk, qsh_rms_blk, qsh_u_int_blk, qsh_u_rms_blk, qsh_rho_blk, vpk_blk, vpk_u_blk = [], [], [], [], [], [], []
+    P_lh_blk_list, P_rh_blk_list = [], []
     P_tot_acc = P_lh_acc = P_rh_acc = P_par_acc = sig_acc = None
     f_wav = None
     du_rms_acc = None
@@ -263,6 +361,8 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         # Background-subtracted excess LH spectrum (removes random unpolarized turbulent fluctuations)
         P_lh_ex = np.maximum(spec["P_LH_f"] - spec["P_RH_f"], 0.0)
         I_k_LH_ex = (P_lh_ex / (b0cn**2)) * spec["df_dk"]
+        P_lh_blk_list.append(spec["P_LH_f"].copy())
+        P_rh_blk_list.append(spec["P_RH_f"].copy())
 
         r_bm = viq.compute_parallel_q_icw(spec["k_par"], spec["I_k_LH"], b0cn, vA_ms, vp_1d, vpa_1d, df_dvp_bm, df_dvpa_bm, kdi_min=0.3, kdi_max=5.0)
         r_bm_ex = viq.compute_parallel_q_icw(spec["k_par"], I_k_LH_ex, b0cn, vA_ms, vp_1d, vpa_1d, df_dvp_bm, df_dvpa_bm, kdi_min=0.3, kdi_max=5.0)
@@ -340,8 +440,9 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     sigma_m_peak = float(sm_rtn_f[mb_r][np.argmax(np.abs(sm_rtn_f[mb_r]))])
     sigma_m_avg = float(np.average(sm_rtn_f[mb_r], weights=(PR+PT+PN)[mb_r]))
 
-    # Turbulent cascade rate (LET, Politano-Pouquet, von Karman)
-    casc = wsl.cascade_rate_pp_let(t3w, vel_rtn, B_spi, n0_cm3, Vsw_ms, lags_s=(10.0, 49.0, 120.0))
+    # Turbulent cascade rate (LET, Politano-Pouquet, von Karman) using spacecraft-frame Taylor lag
+    casc = wsl.cascade_rate_pp_let(t3w, vel_rtn, B_spi, n0_cm3, Vsw_ms, lags_s=(10.0, 49.0, 120.0),
+                                   vel_rel_rtn=vel_rel)
 
     # === EXACT HOT-PLASMA OBLIQUE CYCLOTRON & KAW QUASILINEAR ANALYSIS ===
     sp_list = ob.build_species_list(fit_bm, B0_nT, Te_eV=Te_eV)
@@ -355,6 +456,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     thetas_all = [0.1, 15.0, 30.0, 45.0, 60.0, 75.0, 82.0, 86.0]
     oblique_lh = {}
     oblique_turb = {}
+    br_by_th = {}
     f_lo_int = max(0.30 * f_cp, 0.8)
     f_hi_int = min(4.0 * f_cp, 60.0)
 
@@ -363,6 +465,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         kpdi_grid = np.geomspace(min(0.04, 0.04 * kp_max), kp_max, 42)
         kdi_grid = kpdi_grid / np.cos(np.radians(th))
         br = ob.trace_alfven_icw_branch(th, kdi_grid, sp_list, B0_nT, vA_ms, n_max=n_max_bessel)
+        br_by_th[th] = br
 
         if th <= 60.0:
             res_lh = ob.integrate_oblique_heating_from_psd(
@@ -415,14 +518,104 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     Q_landau_p_cb = oblique_turb[str(th_kaw_rms)]["Q_p_0"] + oblique_lh[str(best_th_lh)]["Q_p_0"]
     Q_landau_e_cb = oblique_turb[str(th_kaw_rms)]["Q_e_tot"] + oblique_lh[str(best_th_lh)]["Q_e_tot"]
 
+    # Block-bootstrap 95% CI on hot-plasma oblique LH heating Q_obl_LH(theta_kB*)
+    # Resamples the N_blk independent 56-s block spectra (P_LH_b, P_RH_b) and forms
+    # P_LH_ex_boot = max(mean(P_LH) - mean(P_RH), 0), exactly matching the point estimator!
+    br_best = br_by_th[best_th_lh]
+    th_vb_rad = np.radians(theta_VB_mean)
+    P_lh_arr = np.asarray(P_lh_blk_list, dtype=float)
+    P_rh_arr = np.asarray(P_rh_blk_list, dtype=float)
+    qobl_blk = []
+    for ib in range(len(P_lh_arr)):
+        p_ex_b = np.maximum(P_lh_arr[ib] - P_rh_arr[ib], 0.0)
+        rb = ob.integrate_oblique_heating_from_psd(
+            br_best, f_wav, p_ex_b, Vsw_ms, th_vb_rad, best_th_lh,
+            azim_sign=0.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
+        )
+        qobl_blk.append(rb["Q_p_pos1"] + rb["Q_p_neg1"])
+    qobl_frac_pos = float(np.mean(np.array(qobl_blk) > 0))
+    rng_ob = np.random.default_rng(42)
+    n_b_ob = len(P_lh_arr)
+    if n_b_ob >= 2:
+        idx_ob = rng_ob.integers(0, n_b_ob, size=(2000, n_b_ob))
+        qobl_boot = np.empty(2000, dtype=float)
+        for ib in range(2000):
+            p_ex_bt = np.maximum(P_lh_arr[idx_ob[ib]].mean(axis=0) - P_rh_arr[idx_ob[ib]].mean(axis=0), 0.0)
+            rbt = ob.integrate_oblique_heating_from_psd(
+                br_best, f_wav, p_ex_bt, Vsw_ms, th_vb_rad, best_th_lh,
+                azim_sign=0.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
+            )
+            qobl_boot[ib] = rbt["Q_p_pos1"] + rbt["Q_p_neg1"]
+        qobl_ci_lo = float(np.percentile(qobl_boot, 2.5))
+        qobl_ci_hi = float(np.percentile(qobl_boot, 97.5))
+    else:
+        qobl_ci_lo = qobl_ci_hi = float(Q_obl_LH_best)
+
+    # Azimuthal Doppler bracket (c_az = 0.25, 1.0) & power-weighted gyrotropic integral (alpha=3.5) at theta_kB*
+    r_c025 = ob.integrate_oblique_heating_from_psd(
+        br_best, f_wav, P_lh_ex_mean, Vsw_ms, th_vb_rad, best_th_lh,
+        azim_sign=-1.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
+    )
+    r_c100 = ob.integrate_oblique_heating_from_psd(
+        br_best, f_wav, P_lh_ex_mean, Vsw_ms, th_vb_rad, best_th_lh,
+        azim_sign=+1.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
+    )
+    Q_obl_LH_c025 = float(r_c025["Q_p_pos1"] + r_c025["Q_p_neg1"])
+    Q_obl_LH_c100 = float(r_c100["Q_p_pos1"] + r_c100["Q_p_neg1"])
+
+    # Exact gyrotropic (phi in [0, 2*pi)) forward-model outward integral (alpha=3.5) & sunward oblique check at theta_kB*
+    ok_b = (br_best["ok"] > 0.5) & np.isfinite(br_best["omega_r"]) & (np.abs(br_best["gamma"]) < 0.35 * br_best["omega_r"])
+    kp_b = br_best["k_par"][ok_b]; kperp_b = br_best["k_perp"][ok_b]; ktot_b = br_best["k_tot"][ok_b]
+    wr_b = br_best["omega_r"][ok_b]; qcyc_b = br_best["q_p_pos1"][ok_b] + br_best["q_p_neg1"][ok_b]
+    Vpar_b = Vsw_ms * np.cos(th_vb_rad); Vperp_b = Vsw_ms * np.sin(th_vb_rad)
+    phis_g = np.linspace(0.0, 2.0 * np.pi, 72, endpoint=False)
+    mf_g = (f_wav >= f_lo_int) & (f_wav <= f_hi_int) & (P_lh_ex_mean > 0)
+    f_ev_g = f_wav[mf_g]; P_ev_g = P_lh_ex_mean[mf_g] * 1e-18
+    num_g = np.zeros_like(f_ev_g); den_g = np.zeros_like(f_ev_g)
+    sun_lh_az = 0; sun_rh_az = 0; sun_max_lh = 0.0; sun_max_rh = 0.0
+    for phi in phis_g:
+        fm_out = (wr_b + kp_b * Vpar_b + kperp_b * Vperp_b * np.cos(phi)) / (2.0 * np.pi)
+        ord_o = np.argsort(fm_out); fm_s = fm_out[ord_o]; k_s = ktot_b[ord_o]; q_s = qcyc_b[ord_o]
+        keep_o = np.concatenate([[True], np.diff(fm_s) > 0])
+        fm_s, k_s, q_s = fm_s[keep_o], k_s[keep_o], q_s[keep_o]
+        if len(fm_s) >= 2 and len(f_ev_g) >= 2:
+            df_dk_s = np.gradient(fm_s, k_s)
+            in_b = (f_ev_g >= fm_s[0]) & (f_ev_g <= fm_s[-1])
+            if np.any(in_b):
+                k_q = np.interp(f_ev_g[in_b], fm_s, k_s)
+                q_q = np.interp(f_ev_g[in_b], fm_s, q_s)
+                jac_q = np.maximum(np.interp(f_ev_g[in_b], fm_s, np.abs(df_dk_s)), 1e-30)
+                w_q = (k_q**(-3.5)) / jac_q
+                num_g[in_b] += q_q * w_q; den_g[in_b] += w_q
+        fs_sun = (wr_b - kp_b * Vpar_b + kperp_b * Vperp_b * np.cos(phi)) / (2.0 * np.pi)
+        sun_max_lh = max(sun_max_lh, float(np.max(fs_sun)) / f_cp)
+        sun_max_rh = max(sun_max_rh, float(np.max(-fs_sun)) / f_cp)
+        if np.any((fs_sun >= 0.75 * f_lh_pk) & (fs_sun <= 1.25 * f_lh_pk)):
+            sun_lh_az += 1
+        if np.any((-fs_sun >= 0.75 * f_lh_pk) & (-fs_sun <= 1.25 * f_lh_pk)):
+            sun_rh_az += 1
+    q_eff_g = np.where(den_g > 0, num_g / np.maximum(den_g, 1e-40), 0.0)
+    Q_obl_LH_gyro_a35 = float(np.trapezoid(q_eff_g * P_ev_g, f_ev_g)) if len(f_ev_g) >= 2 else 0.0
+    sunward_bounds["sunward_obl_lh_az_frac"] = float(sun_lh_az / len(phis_g))
+    sunward_bounds["sunward_obl_rh_az_frac"] = float(sun_rh_az / len(phis_g))
+    sunward_bounds["sunward_obl_max_lh_over_fcp"] = float(sun_max_lh)
+    sunward_bounds["sunward_obl_max_rh_over_fcp"] = float(sun_max_rh)
+
     # Clean summary record
     rec = dict(
         name=name, date=dt, start=t_start, end=t_end,
         R_Rsun=float(np.nanmedian(sun_d)),
         pol_sign=pol_sign, pol_frac=pol_frac,
         B0_nT=B0_nT, n0_cm3=n0_cm3, n_src=n_src, Te_eV=Te_eV,
-        vA_kms=vA_ms/1e3, Vsw_kms=Vsw_ms/1e3, Vr_kms=Vr_kms, M_A=M_A,
-        f_cp_Hz=f_cp, di_km=di_km, theta_VB_mean=theta_VB_mean,
+        vA_kms=vA_ms/1e3, Vsw_kms=Vsw_sc_ms/1e3, Vsw_sc_kms=Vsw_sc_ms/1e3,
+        Vsw_sc_mag_med_kms=Vsw_sc_mag_med_ms/1e3,
+        Vsw_inst_kms=Vsw_inst_ms/1e3, Vsw_sun_kms=V_sun_ms/1e3, Vsc_orbital_kms=Vsc_orb_ms/1e3,
+        Vr_kms=Vr_kms, M_A=M_A, frac_MA_lt1=frac_MA_lt1,
+        f_cp_Hz=f_cp, di_km=di_km,
+        theta_VB_mean=theta_VB_sc_mean, theta_VB_sc_mean=theta_VB_sc_mean,
+        theta_VB_sc_med=theta_VB_sc_med,
+        theta_VB_inst_mean=theta_VB_inst_mean, theta_VB_sun_mean=theta_VB_sun_mean,
+        sunward_bounds=sunward_bounds,
         sigma_c=sigma_c, sigma_m_peak=sigma_m_peak, sigma_m_avg=sigma_m_avg,
         fov160=fov160, fov170=fov170, phi_max_used=phi_max, n_spi_over_qtn=n_spi_over_qtn,
         n_vdf_used=n_vdf_used, A_l3_med=A_l3_med,
@@ -450,6 +643,11 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         cascade=casc,
         best_th_lh_deg=best_th_lh, theta_CB_rms_deg=theta_CB_rms, th_kaw_rms_deg=th_kaw_rms,
         Q_obl_LH_best=float(Q_obl_LH_best),
+        Q_obl_LH_best_ci95=[qobl_ci_lo, qobl_ci_hi],
+        Q_obl_LH_frac_pos_blocks=qobl_frac_pos,
+        Q_obl_LH_best_c025=Q_obl_LH_c025,
+        Q_obl_LH_best_c100=Q_obl_LH_c100,
+        Q_obl_LH_best_gyro_a35=Q_obl_LH_gyro_a35,
         Q_obl_LH_min=float(np.nanmin(Q_obl_LH_range)),
         Q_obl_LH_max=float(np.nanmax(Q_obl_LH_range)),
         Q_obl_KAW_cb=float(Q_obl_KAW_cb),
@@ -478,7 +676,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
 def main():
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cache-dir", default=".tmp/work_PC-004226")
+    ap.add_argument("--cache-dir", default="psp_cache")
     args = ap.parse_args()
     t_all = time.time()
     cache_cdf = {}

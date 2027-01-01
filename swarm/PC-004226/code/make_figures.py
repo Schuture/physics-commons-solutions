@@ -1,7 +1,7 @@
 """
 Publication-Quality Figure Generator for PC-004226.
 Reads compact processed JSONs (`survey_results.json`, `convergence_results.json`)
-and generates 4 multi-panel figures in `submission/PC-004226/figures/`.
+and generates 4 multi-panel figures in `figures/`.
 """
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,18 +67,18 @@ def make_fig1(survey, out_dir):
 
     # Clean non-overlapping labels for key intervals
     offsets_a = {
-        "E8_Bowen25": (-58, -16), "E8_Ervin26": (-56, 10), "E10_IsoQuiet": (-16, -24),
-        "E12_Gautam26": (8, -10), "E12_LateClean": (8, 4), "E14_PeriAniso": (8, 2),
-        "E14_ModAniso": (-55, -4), "E17_HighBeta": (8, 6), "E21_NearIsoA": (8, 6),
-        "E21_NearIsoB": (-10, 14), "E22_PeriIso": (8, 6), "E22_PeriAniso": (-44, -18),
-        "E22_PostIso": (8, -14),
+        "E8_Bowen25": (10, 14), "E8_Ervin26": (-56, -8), "E10_IsoQuiet": (-16, -24),
+        "E12_Gautam26": (10, -6), "E12_LateClean": (8, 4), "E14_PeriAniso": (8, 2),
+        "E14_ModAniso": (-55, -6), "E17_HighBeta": (8, 4), "E21_NearIsoA": (10, -14),
+        "E21_NearIsoB": (-46, 14), "E22_PeriIso": (8, 6), "E22_PeriAniso": (-48, -16),
+        "E22_PostIso": (10, -18),
     }
     offsets_b = {
-        "E8_Bowen25": (-50, -14), "E8_Ervin26": (8, -8), "E10_IsoQuiet": (-12, 12),
-        "E12_Gautam26": (8, 2), "E12_LateClean": (8, 4), "E14_PeriAniso": (8, 4),
-        "E14_ModAniso": (-52, 4), "E17_HighBeta": (8, 4), "E21_NearIsoA": (8, 4),
-        "E21_NearIsoB": (8, -8), "E22_PeriIso": (8, 4), "E22_PeriAniso": (-48, 10),
-        "E22_PostIso": (8, -12),
+        "E8_Bowen25": (-56, 14), "E8_Ervin26": (10, 6), "E10_IsoQuiet": (-10, -20),
+        "E12_Gautam26": (10, -6), "E12_LateClean": (8, 4), "E14_PeriAniso": (8, 4),
+        "E14_ModAniso": (-54, 4), "E17_HighBeta": (8, 4), "E21_NearIsoA": (8, 4),
+        "E21_NearIsoB": (8, -10), "E22_PeriIso": (8, 4), "E22_PeriAniso": (-50, 10),
+        "E22_PostIso": (10, -12),
     }
     for i, nm in enumerate(names):
         dx, dy = offsets_a.get(nm, (5, 5))
@@ -119,7 +119,7 @@ def make_fig1(survey, out_dir):
                      arrowprops=dict(arrowstyle="-", color="0.6", lw=0.45))
 
     ax2.set_xlim(0.4, 7.8)
-    ax2.set_ylim(-14, 10)
+    ax2.set_ylim(-18, 10)
 
     cb = plt.colorbar(sc2, ax=ax2, pad=0.02)
     cb.set_label(r"Peak LH Circular Polarization $\sigma_{B,\rm pk}^{\rm LH}$")
@@ -127,7 +127,7 @@ def make_fig1(survey, out_dir):
     ax2.set_ylabel(r"Oblique Cyclotron Heating Ratio $Q_{\rm obl,ICW} / \varepsilon_{\rm LET}$")
     ax2.set_title(r"(b) Hot-Plasma Oblique Cyclotron Budget ($n=\pm 1$)")
     ax2.grid(True, alpha=0.25)
-    ax2.legend(loc="lower left", frameon=True, framealpha=0.92)
+    ax2.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.6)
 
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "fig1_regime_map_cyclotron.png"))
@@ -217,14 +217,15 @@ def make_fig3(survey, out_dir):
 
     # Panel A: Observed (C_par, sigma_B_pk) vs Vlasov-Maxwell model across theta_kB!
     thetas_m = [0.1, 15.0, 30.0, 45.0, 60.0]
-    for rec, col, lbl in [(r_e21, "#d62728", "Model E21 ($A_c\\approx 1.3$)"),
-                          (r_e8,  "#1f77b4", "Model E8 ($A_c\\approx 4.9$)")]:
+    for rec, col, lbl in [(r_e21, "#d62728", f"Model E21 ($A_c={r_e21['vdf_fit']['A_core']:.2f}$)"),
+                          (r_e8,  "#1f77b4", f"Model E8 ($A_c={r_e8['vdf_fit']['A_core']:.2f}$)")]:
         cs = [rec["oblique_lh"][str(t)]["C_par_w"] for t in thetas_m]
         ss = [rec["oblique_lh"][str(t)]["sigma_B_w"] for t in thetas_m]
         ax1.plot(cs, ss, "-o", color=col, lw=1.8, ms=6, label=lbl)
         for t, c_, s_ in zip(thetas_m, cs, ss):
             if rec is r_e21:
-                ax1.annotate(f"{int(round(t))}°", (c_, s_), xytext=(4, 3), textcoords="offset points", fontsize=7.5, color=col)
+                off = {0.1: (4, 4), 15.0: (-16, -12), 30.0: (-18, -4), 45.0: (6, -6), 60.0: (6, -10)}.get(t, (4, 3))
+                ax1.annotate(f"{int(round(t))}°", (c_, s_), xytext=off, textcoords="offset points", fontsize=7.5, color=col)
 
     # Overlay all 13 PSP intervals!
     for r in survey:
@@ -281,11 +282,12 @@ def make_fig3(survey, out_dir):
         ax3.plot(ths_lh, qlh, "-o", color=col, lw=2.0, ms=6, label=f"{lbl}: LH band ($n=\\pm 1$)")
         ax3.plot(ths_tb, qtb, "--s", color=col, lw=1.5, ms=5, alpha=0.8, label=f"{lbl}: Turb. KAW ($n=\\pm 1$)")
     ax3.set_yscale("symlog", linthresh=0.05)
+    ax3.set_ylim(-16, 55)
     ax3.set_xlabel(r"Wavevector Obliquity $\theta_{kB}$ [deg]")
     ax3.set_ylabel(r"Normalized Heating Rate $Q / \varepsilon_{\rm LET}$")
     ax3.set_title(r"(c) Oblique Cyclotron Heating vs. $\theta_{kB}$ (Real PSP Spectra)")
     ax3.grid(True, alpha=0.25)
-    ax3.legend(loc="lower left", fontsize=7.2)
+    ax3.legend(loc="upper left", fontsize=7.0, framealpha=0.92)
 
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "fig3_oblique_vlasov_physics.png"))
@@ -299,10 +301,10 @@ def make_fig4(survey, out_dir):
 
     # Panel A: Normalized sigma_B_LH(f / f_cp) for 4 archetype intervals!
     archetypes = [
-        ("E12_Gautam26", "#1f77b4", "-",  "E12 Gautam+26 ($A_c$ high, $Q_{\\parallel}<0$)"),
-        ("E8_Ervin26",   "#2b8cbe", "--", "E8 Bowen+25/Ervin+26 ($A_c$ high, $Q_{\\parallel}<0$)"),
-        ("E21_NearIsoA", "#d62728", "-",  "E21 NearIsoA ($A_c\\approx 1.3$, $Q_{\\parallel}>0$)"),
-        ("E22_PostIso",  "#ff7f0e", "-.", "E22 PostIso ($A_c$ low, $Q_{\\parallel}>0$)"),
+        ("E12_Gautam26", "#1f77b4", "-",  f"E12 Gautam+26 ($A_c={by_name['E12_Gautam26']['vdf_fit']['A_core']:.2f}$, $Q_{{\\parallel}}<0$)"),
+        ("E8_Ervin26",   "#2b8cbe", "--", f"E8 Bowen+25/Ervin+26 ($A_c={by_name['E8_Ervin26']['vdf_fit']['A_core']:.2f}$, $Q_{{\\parallel}}<0$)"),
+        ("E21_NearIsoA", "#d62728", "-",  f"E21 NearIsoA ($A_c={by_name['E21_NearIsoA']['vdf_fit']['A_core']:.2f}$, $Q_{{\\parallel}}>0$)"),
+        ("E22_PostIso",  "#ff7f0e", "-.", f"E22 PostIso ($A_c={by_name['E22_PostIso']['vdf_fit']['A_core']:.2f}$, $Q_{{\\parallel}}>0$)"),
         ("E10_IsoQuiet", "0.45",    ":",  "E10 IsoQuiet (ICW-quiet control)"),
     ]
     ax1.axhline(0, color="k", lw=0.8, ls="--")
@@ -340,8 +342,8 @@ def make_fig4(survey, out_dir):
              label=rf"This survey (13 intervals): $\sigma_c = {slope_pk:.2f}\,\sigma_{{m,\rm pk}}$")
 
     ann_b = {
-        "E8_Ervin26": (-68, 6), "E12_Gautam26": (-56, 12), "E21_NearIsoA": (8, -14),
-        "E17_HighBeta": (-72, -4), "E10_IsoQuiet": (8, -6), "E22_PeriIso": (-52, -16),
+        "E8_Ervin26": (-62, -16), "E12_Gautam26": (-56, 12), "E21_NearIsoA": (12, -22),
+        "E17_HighBeta": (-72, -4), "E10_IsoQuiet": (8, -6), "E22_PeriIso": (-52, -18),
     }
     for i, r in enumerate(survey):
         if r["name"] == "E10_IsoQuiet":
