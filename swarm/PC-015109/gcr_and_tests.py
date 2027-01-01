@@ -4,9 +4,12 @@ direct pixel-space two-point angular correlation functions C^{XY}(theta),
 and unit tests verifying conditional mean/covariance and S_{1/2}^{QQ,UU}.
 """
 import math
+import os
+import sys
 import numpy as np
 import scipy.linalg as la
 from scipy.special import lpmv
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmb_core as cc
 
 
@@ -255,3 +258,205 @@ def s12_from_ctheta(centers, ctheta, x1=-1.0, x2=0.5):
     """Integrate [C(theta)]^2 d(cos theta) on [x1, x2] using trapezoidal rule on bin centers."""
     ok = (centers >= x1) & (centers <= x2)
     return float(np.trapezoid(ctheta[ok] ** 2, centers[ok]))
+
+
+def run_unit_tests():
+    """Run all numerical unit tests summarized in Section 5.1 of solution.md."""
+    import healpy as hp
+    from scipy import integrate
+    from scipy.special import eval_legendre
+
+    print("=== PC-015109 Numerical Unit Tests ===")
+
+    # 1. Legendre & associated-Legendre S_{1/2} matrices
+    I256 = cc.I_matrix_legendre(32, ng=256)
+    I512 = cc.I_matrix_legendre(32, ng=512)
+    exact_I22 = ((9 * 0.5**5 / 5 - 2 * 0.5**3 + 0.5) - (9 * (-1.0)**5 / 5 - 2 * (-1.0)**3 - 1.0)) / 4.0
+    max_q = 0.0
+    for l1 in (2, 5, 10, 20):
+        for l2 in (2, 5, 10, 20):
+            v, _ = integrate.quad(lambda x: eval_legendre(l1, x) * eval_legendre(l2, x),
+                                  -1.0, 0.5, epsabs=1e-13, epsrel=1e-13)
+            max_q = max(max_q, abs(v - I512[l1, l2]))
+    err_I = float(np.max(np.abs(I256 - I512)))
+    err_I22 = abs(float(I512[2, 2]) - exact_I22)
+    print(f"[1] I_matrix_legendre: |I256-I512|={err_I:.2e}, I22_err={err_I22:.2e}, vs_quad={max_q:.2e}")
+    assert err_I < 1e-13 and err_I22 < 1e-13 and max_q < 1e-12
+
+    ITQ256 = cc.I_TQ_matrix(32, ng=256)
+    ITQ512 = cc.I_TQ_matrix(32, ng=512)
+    err_ITQ = float(np.max(np.abs(ITQ256 - ITQ512)))
+    print(f"[2] I_TQ_matrix: |ITQ256-ITQ512|={err_ITQ:.2e}")
+    assert err_ITQ < 1e-9
+
+    # 3. G+/G- Q/U matrices vs exact l=2 Wigner d^2_{2,+-2}
+    qum = s12_qu_matrices(2, 2)
+    v_qq, _ = integrate.quad(lambda x: (5.0 / (8 * math.pi) * 0.5 * (1 + x * x))**2, -1.0, 0.5, epsabs=1e-14, epsrel=1e-14)
+    v_uu, _ = integrate.quad(lambda x: (5.0 / (8 * math.pi) * x)**2, -1.0, 0.5, epsabs=1e-14, epsrel=1e-14)
+    v_eb, _ = integrate.quad(lambda x: (5.0 / (8 * math.pi))**2 * 0.5 * (1 + x * x) * x, -1.0, 0.5, epsabs=1e-14, epsrel=1e-14)
+    e_ee = abs(float(qum["EE_QQ"][0, 0]) - v_qq)
+    e_bb = abs(float(qum["BB_QQ"][0, 0]) - v_uu)
+    e_eb = abs(abs(float(qum["EB_QQ"][0, 0])) - abs(v_eb))
+    norm_chk = verify_qu_normalization()
+    max_norm_err = max(max(abs(a - 1.0), abs(b - 1.0)) for _, a, b in norm_chk)
+    print(f"[3] s12_qu_matrices (l=2): EE={e_ee:.2e}, BB={e_bb:.2e}, EB={e_eb:.2e}, x->1 norm_err={max_norm_err:.2e}")
+    assert max(e_ee, e_bb, e_eb) < 1e-14 and max_norm_err < 1e-6
+
+    # 4. Spin-0 / Spin-2 real harmonic basis vs healpy.alm2map
+    rng = np.random.default_rng(123)
+    allp16 = np.arange(hp.nside2npix(16))
+    bas16 = cc.build_real_harmonic_basis(16, 12, allp16, allp16)
+    sT = rng.standard_normal(bas16["n_modes"])
+    sE = rng.standard_normal(bas16["n_modes"])
+    sB = rng.standard_normal(bas16["n_modes"])
+    t_hp, q_hp, u_hp = hp.alm2map([cc.real_vec_to_alm(sT, 12), cc.real_vec_to_alm(sE, 12), cc.real_vec_to_alm(sB, 12)],
+                                  nside=16, lmax=12, pol=True)
+    bt = float(np.max(np.abs(t_hp - bas16["YT"] @ sT)))
+    bq = float(np.max(np.abs(q_hp - (bas16["YQE"] @ sE + bas16["YQB"] @ sB))))
+    bu = float(np.max(np.abs(u_hp - (bas16["YUE"] @ sE + bas16["YUB"] @ sB))))
+    print(f"[4] build_real_harmonic_basis vs healpy: T={bt:.2e}, Q={bq:.2e}, U={bu:.2e}")
+    assert max(bt, bq, bu) < 1e-11
+
+    # 5. Wigner 3j (Schulten-Gordon) vs exact Racah formula (j <= 11)
+    def racah_3j(j1, j2, j3, m1, m2, m3):
+        if m1 + m2 + m3 != 0 or j3 < abs(j1 - j2) or j3 > j1 + j2:
+            return 0.0
+        if abs(m1) > j1 or abs(m2) > j2 or abs(m3) > j3:
+            return 0.0
+        t1 = (math.factorial(j1 + j2 - j3) * math.factorial(j1 - j2 + j3) * math.factorial(-j1 + j2 + j3)
+              / math.factorial(j1 + j2 + j3 + 1))
+        t2 = (math.factorial(j1 + m1) * math.factorial(j1 - m1) * math.factorial(j2 + m2)
+              * math.factorial(j2 - m2) * math.factorial(j3 + m3) * math.factorial(j3 - m3))
+        kmin = max(0, j2 - j3 - m1, j1 - j3 + m2)
+        kmax = min(j1 + j2 - j3, j1 - m1, j2 + m2)
+        s = 0.0
+        for k in range(kmin, kmax + 1):
+            den = (math.factorial(k) * math.factorial(j1 + j2 - j3 - k) * math.factorial(j1 - m1 - k)
+                   * math.factorial(j2 + m2 - k) * math.factorial(j3 - j2 + m1 + k) * math.factorial(j3 - j1 - m2 + k))
+            s += ((-1) ** k) / den
+        return ((-1) ** (j1 - j2 - m3)) * math.sqrt(t1 * t2) * s
+
+    max_w3j = 0.0
+    for l1 in range(2, 12):
+        for l2 in range(2, 12):
+            for (m1, m2) in [(0, 0), (2, -2)]:
+                l3m, vals = cc.wigner3j_all_l(l1, l2, m1, m2)
+                s0 = 1.0 if ((l1 - l2) % 2 == 0) else -1.0
+                if vals[-1] * s0 < 0:
+                    vals = -vals
+                for i, l3 in enumerate(range(l3m, l1 + l2 + 1)):
+                    max_w3j = max(max_w3j, abs(vals[i] - racah_3j(l1, l2, l3, m1, m2, -(m1 + m2))))
+    print(f"[5] wigner3j_all_l vs Racah (j<=11): max_err={max_w3j:.2e}")
+    assert max_w3j < 1e-14
+
+    # 6. XQML block-diagonal TE_fid=0 + asymmetric N_a != N_b + MD marginalization unbiasedness
+    ns, lm = 8, 16
+    theta, _ = hp.pix2ang(ns, np.arange(hp.nside2npix(ns)))
+    mask8 = (np.abs(90.0 - np.rad2deg(theta)) >= 20.0).astype(np.uint8)
+    pt = np.where(mask8 > 0)[0]
+    cl_th = cc.load_planck_theory(lmax=32)
+    bas8 = cc.build_real_harmonic_basis(ns, lm, pt, pt)
+    cl_fid0 = {k: cl_th[k].copy() for k in cl_th}
+    cl_fid0["TE"][:] = 0.0
+    vecs = np.column_stack(hp.pix2vec(ns, pt))
+    M01 = np.column_stack([np.ones(len(pt)), vecs])
+    Na = np.diag(np.concatenate([np.full(len(pt), 2.0), np.full(2 * len(pt), 0.1)]))
+    Nb = np.diag(np.concatenate([np.full(len(pt), 5.0), np.full(2 * len(pt), 0.25)]))
+    Na[:len(pt), :len(pt)] += 1e5 * (M01 @ M01.T)
+    Nb[:len(pt), :len(pt)] += 1e5 * (M01 @ M01.T)
+    xq8 = cc.XQML(bas8, cl_fid0, Na, N_b=Nb, lmax_est=12, spectra=("TT", "EE", "BB", "TE"))
+    nsim_u = 400
+    m8, mo8 = bas8["n_modes"], bas8["mode_offsets"]
+    dtt, dte, dee = np.zeros(m8), np.zeros(m8), np.zeros(m8)
+    for l in range(2, lm + 1):
+        a, b = mo8[l]
+        dtt[a:b], dte[a:b], dee[a:b] = cl_th["TT"][l], cl_th["TE"][l], cl_th["EE"][l]
+    z1 = rng.standard_normal((nsim_u, m8))
+    z2 = rng.standard_normal((nsim_u, m8))
+    sT8 = z1 * np.sqrt(dtt)
+    rho8 = dte / np.sqrt(dtt)
+    sE8 = z1 * rho8 + z2 * np.sqrt(np.maximum(dee - rho8**2, 0.0))
+    sig = np.hstack([sT8 @ bas8["YT"].T, sE8 @ bas8["YQE"].T, sE8 @ bas8["YUE"].T])
+    md_a = (rng.standard_normal((nsim_u, 4)) * 50.0) @ M01.T
+    md_b = (rng.standard_normal((nsim_u, 4)) * 50.0) @ M01.T
+    na = np.hstack([rng.standard_normal((nsim_u, len(pt))) * math.sqrt(2.0) + md_a,
+                    rng.standard_normal((nsim_u, 2 * len(pt))) * math.sqrt(0.1)])
+    nb = np.hstack([rng.standard_normal((nsim_u, len(pt))) * math.sqrt(5.0) + md_b,
+                    rng.standard_normal((nsim_u, 2 * len(pt))) * math.sqrt(0.25)])
+    est = xq8.estimate(sig + na, sig + nb)
+    xq_msgs = []
+    for sp in ("TT", "EE", "TE", "BB"):
+        mu = est[sp][:, 2:13].mean(axis=0)
+        se = est[sp][:, 2:13].std(axis=0) / math.sqrt(nsim_u)
+        z = (mu - cl_th[sp][2:13]) / se
+        xq_msgs.append(f"{sp}: mean_z={z.mean():+.2f} max|z|={np.max(np.abs(z)):.2f}")
+        assert abs(z.mean()) < 1.0 and np.max(np.abs(z)) < 4.0
+    print("[6] XQML asym+MD unbiased:", ", ".join(xq_msgs))
+
+    # 7. MASTER pseudo-C_l unbiasedness (Nside=16, lmax=16)
+    lm_m = 16
+    theta16, _ = hp.pix2ang(16, allp16)
+    m16 = (np.abs(90.0 - np.rad2deg(theta16)) >= 20.0).astype(np.float64)
+    MM = cc.build_master_matrices(m16, m16, lmax_out=lm_m, lmax_mask=2 * lm_m)
+    Minv_tt = np.linalg.inv(MM["M_tt"][2:, 2:])
+    Minv_te = np.linalg.inv(MM["M_te"][2:, 2:])
+    Minv_p = np.linalg.inv(np.block([[MM["M_eep"][2:, 2:], MM["M_eem"][2:, 2:]],
+                                     [MM["M_eem"][2:, 2:], MM["M_eep"][2:, 2:]]]))
+    nsim_m = 200
+    n_l = lm_m - 1
+    out_m = {sp: np.zeros((nsim_m, n_l)) for sp in ("TT", "EE", "BB", "TE")}
+    cl_syn = [cl_th["TT"][:lm_m + 1], cl_th["EE"][:lm_m + 1], cl_th["BB"][:lm_m + 1], cl_th["TE"][:lm_m + 1]]
+    np.random.seed(1234)
+    for i in range(nsim_m):
+        tm, qm, um = hp.synfast(cl_syn, nside=16, lmax=lm_m, pol=True, new=True)
+        ht, he, hb = hp.map2alm([tm * m16, qm * m16, um * m16], lmax=lm_m, iter=1, pol=True)
+        out_m["TT"][i] = Minv_tt @ hp.alm2cl(ht)[2:]
+        out_m["TE"][i] = Minv_te @ hp.alm2cl(ht, he)[2:]
+        eb = Minv_p @ np.concatenate([hp.alm2cl(he)[2:], hp.alm2cl(hb)[2:]])
+        out_m["EE"][i], out_m["BB"][i] = eb[:n_l], eb[n_l:]
+    m_msgs = []
+    for sp in ("TT", "EE", "BB", "TE"):
+        mu = out_m[sp].mean(axis=0)
+        se = out_m[sp].std(axis=0) / math.sqrt(nsim_m)
+        z = (mu - cl_th[sp][2:lm_m + 1]) / se
+        m_msgs.append(f"{sp}: mean_z={z.mean():+.2f} max|z|={np.max(np.abs(z)):.2f}")
+        assert abs(z.mean()) < 1.5 and np.max(np.abs(z)) < 4.0
+    print("[7] MASTER unbiased:", ", ".join(m_msgs))
+
+    # 8. HarmonicGCR vs exact analytical Schur complement (Nside=8, N=4000)
+    gcr8 = HarmonicGCR(bas8, cl_th, np.full(len(pt), 10.0))
+    t_obs = rng.standard_normal(len(pt)) * 30.0
+    mu_an, cov_an = gcr8.analytical_mean_and_cov_E(t_obs)
+    dr = gcr8.sample(t_obs, 4000, rng)["E"]
+    mu_mc = dr.mean(axis=0)
+    cov_mc = np.cov(dr, rowvar=False)
+    rel_mu = float(np.linalg.norm(mu_mc - mu_an) / np.linalg.norm(mu_an))
+    rel_var = float(np.linalg.norm(np.diag(cov_mc) - np.diag(cov_an)) / np.linalg.norm(np.diag(cov_an)))
+    off = ~np.eye(cov_an.shape[0], dtype=bool)
+    rel_off = float(np.linalg.norm(cov_mc[off] - cov_an[off]) / np.linalg.norm(cov_an))
+    print(f"[8] HarmonicGCR vs Schur (N=4000): mean={rel_mu:.4f}, var={rel_var:.4f}, offdiag={rel_off:.4f}")
+    assert rel_mu < 0.1 and rel_var < 0.1 and rel_off < 0.15
+
+    # 9. pixel_space_c_theta pure l=2 EE isotropic sum vs analytic 5/(8pi)
+    full_m = np.ones(hp.nside2npix(16), dtype=np.uint8)
+    sum_qq, sum_uu = 0.0, 0.0
+    for m_idx in range(5):
+        sE2 = np.zeros(5)
+        sE2[m_idx] = 1.0
+        ae2 = cc.real_vec_to_alm(sE2, 2)
+        z0 = np.zeros_like(ae2)
+        t_, q_, u_ = hp.alm2map([z0, ae2, z0], nside=16, lmax=2, pol=True)
+        cen, cxy = pixel_space_c_theta(t_, q_, u_, full_m, full_m, 16, nbins=18)
+        sum_qq = sum_qq + cxy["QQ"]
+        sum_uu = sum_uu + cxy["UU"]
+    xv = float(cen[0])  # x = -0.9444
+    th_qq = 5.0 / (8 * math.pi) * 0.5 * (1 + xv * xv)
+    th_uu = 5.0 / (8 * math.pi) * xv
+    print(f"[9] pixel_space_c_theta pure l=2 EE (x={xv:.4f}): QQ={sum_qq[0]:+.4f} (th {th_qq:+.4f}), "
+          f"UU={sum_uu[0]:+.4f} (th {th_uu:+.4f})")
+    assert abs(sum_qq[0] - th_qq) < 0.005 and abs(sum_uu[0] - th_uu) < 0.005
+    print("ALL 9 UNIT TESTS PASSED.")
+
+
+if __name__ == "__main__":
+    run_unit_tests()

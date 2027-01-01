@@ -8,10 +8,13 @@
 - Exact MASTER pseudo-C_l estimator (spin-0 and spin-2) using Wigner-3j coupling matrices
 """
 import math
+import os
 import numpy as np
 import scipy.linalg as la
 from scipy.special import lpmv
 import healpy as hp
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 # ---------------------------------------------------------------------------
@@ -145,8 +148,10 @@ def eval_s12(cl, M, lmin, lmax):
     return np.einsum("ij,jk,ik->i", v, M, v)
 
 
-def load_planck_theory(path="submission/PC-015109/data/planck2018_theory.txt", lmax=96):
+def load_planck_theory(path=None, lmax=96):
     """Load Planck 2018 theory D_l and convert to C_l [uK^2] indexed by l=0..lmax."""
+    if path is None:
+        path = os.path.join(BASE_DIR, "data", "planck2018_theory.txt")
     d = np.loadtxt(path)
     out = {k: np.zeros(lmax + 1, dtype=np.float64) for k in ("TT", "TE", "EE", "BB")}
     for r in d:
@@ -452,17 +457,17 @@ class XQML:
             C_a[np.diag_indices(self.n)] += N_a
         else:
             C_a += N_a
-        self.cho_a = la.cho_factor(C_a, lower=True, check_finite=False)
+        cho_a = la.cho_factor(C_a, lower=True, check_finite=False)
         del C_a
         if self.sym_noise:
-            self.cho_b = self.cho_a
+            cho_b = cho_a
         else:
             C_b = S.copy()
             if N_b.ndim == 1:
                 C_b[np.diag_indices(self.n)] += N_b
             else:
                 C_b += N_b
-            self.cho_b = la.cho_factor(C_b, lower=True, check_finite=False)
+            cho_b = la.cho_factor(C_b, lower=True, check_finite=False)
             del C_b
         del S
 
@@ -475,14 +480,14 @@ class XQML:
         self.m_est = m_est
         self.est_offsets = {l: mo[l] for l in range(2, lmax_est + 1)}
 
-        self.YT_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        self.YE_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        self.YB_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        self.YT_pad[:self.n_t, :] = basis["YT"][:, :m_est]
-        self.YE_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQE"][:, :m_est]
-        self.YE_pad[self.n_t + self.n_p:, :] = basis["YUE"][:, :m_est]
-        self.YB_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQB"][:, :m_est]
-        self.YB_pad[self.n_t + self.n_p:, :] = basis["YUB"][:, :m_est]
+        YT_pad = np.zeros((self.n, m_est), dtype=np.float64)
+        YE_pad = np.zeros((self.n, m_est), dtype=np.float64)
+        YB_pad = np.zeros((self.n, m_est), dtype=np.float64)
+        YT_pad[:self.n_t, :] = basis["YT"][:, :m_est]
+        YE_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQE"][:, :m_est]
+        YE_pad[self.n_t + self.n_p:, :] = basis["YUE"][:, :m_est]
+        YB_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQB"][:, :m_est]
+        YB_pad[self.n_t + self.n_p:, :] = basis["YUB"][:, :m_est]
 
         # Build Fisher matrix via exact block projections:
         #   Let U_{a,X} = L_a^{-1} Y_X, U_{b,X} = L_b^{-1} Y_X  (where C = L L^T)
@@ -492,9 +497,9 @@ class XQML:
         #   Wait: even simpler, solve C_a^{-1} Y_X once for X in {T, E, B} (only 3 solves!)
         #   Then A_{XY} = Y_X^T (C_a^{-1} Y_Y) has shape (m_est, m_est)!
         #   And every trace is a Frobenius inner product of (2l+1)x(2l'+1) blocks of A and B!!
-        invA_T = la.cho_solve(self.cho_a, self.YT_pad, check_finite=False)
-        invA_E = la.cho_solve(self.cho_a, self.YE_pad, check_finite=False)
-        invA_B = la.cho_solve(self.cho_a, self.YB_pad, check_finite=False)
+        invA_T = la.cho_solve(cho_a, YT_pad, check_finite=False)
+        invA_E = la.cho_solve(cho_a, YE_pad, check_finite=False)
+        invA_B = la.cho_solve(cho_a, YB_pad, check_finite=False)
         # Store these for ultra-fast simulation evaluation:
         # u_a^T Y_X = x_a^T (C_a^{-1} Y_X) = x_a^T invA_X !! (ONE dgemm, no cho_solve per sim!!)
         self.invA = {"T": invA_T, "E": invA_E, "B": invA_B}
@@ -503,12 +508,13 @@ class XQML:
             self.invB = self.invA
         else:
             self.invB = {
-                "T": la.cho_solve(self.cho_b, self.YT_pad, check_finite=False),
-                "E": la.cho_solve(self.cho_b, self.YE_pad, check_finite=False),
-                "B": la.cho_solve(self.cho_b, self.YB_pad, check_finite=False),
+                "T": la.cho_solve(cho_b, YT_pad, check_finite=False),
+                "E": la.cho_solve(cho_b, YE_pad, check_finite=False),
+                "B": la.cho_solve(cho_b, YB_pad, check_finite=False),
             }
+        del cho_a, cho_b
 
-        Y_map = {"T": self.YT_pad, "E": self.YE_pad, "B": self.YB_pad}
+        Y_map = {"T": YT_pad, "E": YE_pad, "B": YB_pad}
         # Compute A_{XY} = Y_X^T C_a^{-1} Y_Y and B_{XY} = Y_X^T C_b^{-1} Y_Y
         keys = ["T", "E"]
         if any("B" in s for s in self.spectra):

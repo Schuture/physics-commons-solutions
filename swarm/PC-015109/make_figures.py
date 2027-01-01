@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generate publication-quality figures from submission/PC-015109/data/results_summary.json,
-extra_checks.json, and results_arrays.npz into submission/PC-015109/figures/.
+"""Generate publication-quality figures from data/results_summary.json,
+extra_checks.json, and results_arrays.npz into figures/.
 """
 import json
 import math
@@ -15,8 +15,9 @@ from scipy.special import eval_legendre, lpmv
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cmb_core as cc
 
-DATA_DIR = "submission/PC-015109/data"
-FIG_DIR = "submission/PC-015109/figures"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+FIG_DIR = os.path.join(BASE_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 

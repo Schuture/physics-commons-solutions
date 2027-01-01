@@ -6,8 +6,9 @@ import os
 import numpy as np
 import healpy as hp
 
-RAW_DIR = os.environ.get("RAW_DIR", ".tmp/PC-015109/data")
-OUT_DIR = "submission/PC-015109/data"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RAW_DIR = os.environ.get("RAW_DIR", os.path.join(BASE_DIR, ".tmp_raw"))
+OUT_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 

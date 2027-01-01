@@ -29,6 +29,7 @@ Performs:
    - MC count: 1000, 5000, 20000, 50000, 100000 (with binomial SE)
    - Window / smoothing: cosine window f(l) vs Gaussian FWHM=640', 440', 320', 160'
 """
+import gc
 import json
 import math
 import os
@@ -42,7 +43,8 @@ import cmb_core as cc
 import gcr_and_tests as gt
 import foreground_clean as fc
 
-DATA_DIR = "submission/PC-015109/data"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 MAPS_DIR = os.path.join(DATA_DIR, "maps")
 OUT_JSON = os.path.join(DATA_DIR, "results_summary.json")
 OUT_NPZ = os.path.join(DATA_DIR, "results_arrays.npz")
@@ -702,6 +704,10 @@ def main():
                 saved_arrays[f"smica_unc_{k}"] = mc_unc[k]
                 saved_arrays[f"smica_gcr_{k}"] = mc_gcr[k]
                 saved_arrays[f"smica_alm_{k}"] = mc_alm[k]
+        else:
+            del xq, gcr, pipe_cache, mc_unc, mc_gcr, mc_alm
+        del N_md_xq
+        gc.collect()
 
     # ------------------------------------------------------------------
     # PART 2: PR4 NPIPE HFI 100x143 (template-cleaned with 353 + 030!)
@@ -844,6 +850,8 @@ def main():
             for sk in ("TT_30", "EE_scal_32", "EE_scal_3_32", "EE_loc_3_10", "TE_32", "TE_62_105", "TQ_32"):
                 p = results["pipelines"][mtag]
                 print(f"    PTE(>obs) {sk:12s}: unc={p['unconstrained'][sk]['pte_gt_pct']:5.2f}%  gcr={p['cond_gcr_masked'][sk]['pte_gt_pct']:5.2f}%", flush=True)
+            del bas4, xq4, gcr4, pr4_cache, Na_d, Nb_d, mc_u4, mc_g4
+            gc.collect()
 
     # ------------------------------------------------------------------
     # PART 3: SMICA sensitivity sweeps (masks, noise models, CV ideal, tau)
@@ -900,6 +908,8 @@ def main():
             print(f"  {sk:12s}: CV unc_log10_med={results['cv_ideal_common'][sk]['unc_log10_med']:+.3f} "
                   f"cond={results['cv_ideal_common'][sk]['cond_log10_med']:+.3f}  "
                   f"99%-fluke-rej: CV={fluke_rej_99:5.1f}%  Planck_SMICA={fluke_rej_planck:5.1f}%", flush=True)
+        del bas_cv, N_cv, xq_cv, gcr_cv, cv_cache, mu_cv, mg_cv
+        gc.collect()
 
         print("\n--- Sky-coverage sweep on PR3 SMICA HM ---", flush=True)
         (ata, aea, aba), (atb, aeb, abb) = load_pair("pr3_smica_hm1", "pr3_smica_hm2")
@@ -945,6 +955,8 @@ def main():
                   {sk: (round(results["masks_sweep"][mname]["unconstrained"][sk]["pte_gt_pct"], 2),
                         round(results["masks_sweep"][mname]["cond_gcr_masked"][sk]["pte_gt_pct"], 2))
                    for sk in ("EE_scal_32", "EE_loc_3_10", "TE_32", "TQ_32")}, flush=True)
+            del bas_m, Nm, xq_m, gcr_m, mc_cache, mu_m, mg_m
+            gc.collect()
 
         print("\n--- Optical depth tau sensitivity sweep on PR3 SMICA HM ---", flush=True)
         for tau_v in (0.045, 0.050, 0.0544, 0.058, 0.062):
@@ -977,6 +989,8 @@ def main():
                 "cond_gcr_masked": {k: summarize_dist(stats_obs[k], mc_gcr[k][:nmc]) for k in ("TT_30", "EE_scal_32", "EE_scal_3_32", "EE_loc_3_10", "TE_32", "TQ_32")},
             }
         results["convergence"]["mc_count"] = mc_conv
+        del smica_ref, bas, xq, gcr, smica_cache, mc_unc, mc_gcr
+        gc.collect()
 
         print("\n--- Convergence 2: Nside=8 vs 16 (xQML) and Nside=16 vs 32 vs 64 (MASTER) ---", flush=True)
         # 2a. Nside=8 xQML (lmax_est=20)
@@ -1072,6 +1086,8 @@ def main():
             sw = compute_all_stats_from_cl(cl_w["TT"], cl_w["EE"], cl_w["TE"], mats)
             results["window_sweep"][wname] = {k: float(sw[k]) for k in ("TT_30", "EE_scal_32", "EE_loc_3_10", "TE_32", "TQ_32")}
             print(f"  win={wname:10s}: TT={sw['TT_30']:.1f}  EE_scal={sw['EE_scal_32']:.3e}  EE_loc={sw['EE_loc_3_10']:.2f}  TE={sw['TE_32']:.4f}", flush=True)
+            del bas_w, Nw, xq_w
+            gc.collect()
 
         # 2d. Pixel-space C^{XY}(theta) sanity check vs Planck 2018 VII Table 11 (Nside=16 and 32)
         if os.path.exists(os.path.join(MAPS_DIR, "pr3_smica_full.npz")):
@@ -1122,6 +1138,8 @@ def main():
         ("EE_scal_32", 2, 32, "EE_scalar"),
         ("EE_scal_20", 2, 20, "EE_scalar"),
         ("EE_scal_10", 2, 10, "EE_scalar"),
+        ("EE_scal_3_32", 3, 32, "EE_scalar"),
+        ("EE_scal_3_20", 3, 20, "EE_scalar"),
         ("EE_loc_3_10", 3, 10, "EE_local"),
         ("EE_loc_2_10", 2, 10, "EE_local"),
     ]:

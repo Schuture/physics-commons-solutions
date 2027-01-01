@@ -13,10 +13,10 @@ import numpy as np
 import healpy as hp
 from astropy.io import fits
 
-RAW_DIR = os.environ.get("RAW_DIR", ".tmp/PC-015109/raw")
-OUT_DIR = "submission/PC-015109/data/maps"
-MANIFEST_PATH = "submission/PC-015109/data/maps_manifest.json"
-os.makedirs(RAW_DIR, exist_ok=True)
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+RAW_DIR = os.environ.get("RAW_DIR", os.path.join(BASE_DIR, ".tmp_raw"))
+OUT_DIR = os.path.join(BASE_DIR, "data", "maps")
+MANIFEST_PATH = os.path.join(BASE_DIR, "data", "maps_manifest.json")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 LMAX_SAVE = 96
@@ -101,6 +101,7 @@ def process_map(name, url, fwhm_in_arcmin, default_scale, is_iqu, keep_raw=False
         print(f"[skip] {name} already processed at {out_path}", flush=True)
         return None
 
+    os.makedirs(RAW_DIR, exist_ok=True)
     tmp_fits = os.path.join(RAW_DIR, f"{name}.fits")
     if os.path.exists(tmp_fits) and os.path.getsize(tmp_fits) >= 1_000_000:
         fsize = os.path.getsize(tmp_fits)
@@ -289,7 +290,7 @@ def main():
         # e.g. ffp10_smica_0_10
         _, comp, i0, i1 = group.split("_")
         i0, i1 = int(i0), int(i1)
-        out_dir = os.path.join(".tmp/PC-015109/ffp10", comp)
+        out_dir = os.path.join(RAW_DIR, "ffp10", comp)
         os.makedirs(out_dir, exist_ok=True)
         for i in range(i0, i1):
             for hm in ("hm1", "hm2"):

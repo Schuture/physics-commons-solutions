@@ -6,9 +6,9 @@
 
 **Short answer.** Across public Planck PR3 component-separated half-mission (HM) cross-spectra (`SMICA`, `Commander`, `NILC`) and foreground-cleaned Planck PR4/NPIPE HFI `100×143` ringhalf cross-spectra (plus an independent cross-check against the official PR4 Lollipop $EE$ spectrum and covariance), **neither $S_{1/2}^{EE}(2\ldots 32)$ nor $S_{1/2}^{TE}(2\ldots 32)$ exhibits a statistically significant lack-of-correlation anomaly once conditioned on the observed Planck $T$ map** — in contrast to $S_{1/2}^{TT}(2\ldots 30)$, which lies at `97.9–99.1%` PTE unconstrained (`PTE` $\equiv P(S_{1/2}^{\rm sim} > S_{1/2}^{\rm obs})$, so **high PTE = suppressed correlation**):
 
-1. **Scalar $E$-mode statistic $S_{1/2}^{EE}(2\ldots 32)$:** On PR3 HM maps, $S_{1/2}^{EE}$ actually shows **excess** power (`0.00–3.55%` unconstrained; `0.00–1.28%` $T$-conditioned GCR), driven by the well-known PR3 residual $\ell=2$ polarization systematic ($C_2^{EE} = 0.076\text{–}0.220\ \mu\mathrm{K}^2$ vs. Planck 2018 R3.01 $\Lambda$CDM $0.0309 \times 2\pi/6 \approx 0.0323\ \mu\mathrm{K}^2$; `D_l^BB` is also systematically positive across $\ell=2\ldots 8$ on all three PR3 maps). On cleaner **PR4 `100×143`** (`353` dust + `030` synchrotron template-cleaned), that $\ell=2$ excess vanishes and $S_{1/2}^{EE}(2\ldots 32)$ is consistent with $\Lambda$CDM: `68.0%` unc / `58.8%` GCR (`common`, $f_{\rm sky,P}=0.636$) and `36.4%` unc / `28.2%` GCR (`lollipop`, $f_{\rm sky,P}=0.414$). The official **PR4 Lollipop $EE$ spectrum** confirms this (`70.6%` Gaussian cov; `60.0%` approx. $\chi^2$+noise).
+1. **Scalar $E$-mode statistic $S_{1/2}^{EE}(2\ldots 32)$:** On PR3 HM maps, $S_{1/2}^{EE}$ actually shows **excess** power (`0.00–3.55%` unconstrained; `0.00–1.28%` $T$-conditioned GCR), driven by the well-known PR3 residual $\ell=2$ polarization systematic ($C_2^{EE} = 0.076\text{–}0.220\ \mu\mathrm{K}^2$ vs. Planck 2018 R3.01 $\Lambda$CDM $0.0309 \times 2\pi/6 \approx 0.0323\ \mu\mathrm{K}^2$; `D_l^BB` is also systematically positive across $\ell=2\ldots 8$ on all three PR3 maps). On cleaner **PR4 `100×143`** (`353` dust + `030` synchrotron template-cleaned), that $\ell=2$ excess vanishes and $S_{1/2}^{EE}(2\ldots 32)$ is consistent with $\Lambda$CDM: `68.0%` unc / `58.8%` GCR (`common`, $f_{\rm sky,P}=0.636$) and `36.4%` unc / `28.2%` GCR (`lollipop`, $f_{\rm sky,P}=0.414$). The official **PR4 Lollipop $EE$ spectrum** confirms this (`70.6%` Gaussian cov; `59.95%` approx. $\chi^2$+noise).
    - **Notable quadrupole caveat ($S_{1/2}^{EE}(3\ldots 32)$):** Removing the $\ell=2$ reionization quadrupole shifts PR3 to ordinary values (`26.8–41.5%` GCR), **but reveals a mild suppression on PR4 `100×143`**: `94.6%` unc / `94.0%` GCR (`common`, $S_{1/2}=2.97\times 10^{-6}\ \mu\mathrm{K}^4$) and `98.0%` unc / `97.4%` GCR (`lollipop`, $S_{1/2}=2.56\times 10^{-6}\ \mu\mathrm{K}^4$), echoed by the official PR4 Lollipop $EE$ spectrum (`95.5%` Gaussian cov; `92.6%` approx. $\chi^2$+noise, $S_{1/2}=5.57\times 10^{-6}\ \mu\mathrm{K}^4$).
-   - **Local $\hat{E}$-mode convention $S_{1/2}^{\hat{E}\hat{E}}(3\ldots 10)$** (`2012.00024`, `2206.05920`): On PR4 `100×143`, there is no suppression (`12.53 uK^4`, `27.4%` GCR on `common`; `11.31 uK^4`, `67.5%` GCR on `lollipop`; official Lollipop `10.184 uK^4`, `63.4%` Gaussian / `62.9%` approx. $\chi^2$+noise). Contrast with SRoll2 (`2012.00024` Table 1), which reports `1.25 uK^4` (`99.5%` constrained, `99.6%` unc) on HFI `100×143` ($f_{\rm sky}=0.50$): the local estimator heavily weights $\ell=7\ldots 10$, where Lollipop's published covariance variance is `7.4–30.9×` full-sky CV (`~3.0–12.8×` cut-sky CV at $f_{\rm sky}=0.4144$), making $S_{1/2}^{\hat{E}\hat{E}}(3\ldots 10)$ strongly sensitive to mapmaking, noise, and residual systematics between SRoll2 and PR4. On PR3, split-map noise alone underestimates correlated FFP10 systematic variance, producing apparent excesses (`0.07–8.85%` GCR vs. `2206.05920`'s `24.0%` unc / `19.6%` constrained on `SMICA`).
+   - **Local $\hat{E}$-mode convention $S_{1/2}^{\hat{E}\hat{E}}(3\ldots 10)$** (`2012.00024`, `2206.05920`): On PR4 `100×143`, there is no suppression (`12.53 uK^4`, `27.4%` GCR on `common`; `11.31 uK^4`, `67.5%` GCR on `lollipop`; official Lollipop `10.184 uK^4`, `63.4%` Gaussian / `62.9%` approx. $\chi^2$+noise). Contrast with SRoll2 (`2012.00024` Table 1), which reports `1.25 uK^4` (`99.5%` constrained, `99.6%` unc) on HFI `100×143` ($f_{\rm sky}=0.50$): the local estimator heavily weights $\ell=7\ldots 10$, where Lollipop's published covariance variance is `7.4–30.9×` full-sky CV (`3.05–12.8×` continuous cut-sky CV, or `2.94–13.23×` rounded-mode cut-sky CV, at $f_{\rm sky}=0.4144$), making $S_{1/2}^{\hat{E}\hat{E}}(3\ldots 10)$ strongly sensitive to mapmaking, noise, and residual systematics between SRoll2 and PR4. On PR3, split-map noise alone underestimates correlated FFP10 systematic variance, producing apparent excesses (`0.07–8.85%` GCR vs. `2206.05920`'s `24.0%` unc / `19.6%` constrained on `SMICA`).
 2. **Temperature–polarization statistic $S_{1/2}^{TE}(2\ldots 32)$:** Relative to **unconstrained** $\Lambda$CDM, four of five analyses sit in the mild-suppression tail (`94.3–97.9%`; `Commander` sits at `75.3%`). **Conditioning on the quiet observed Planck $T$ map lowers the expected median $\log_{10} S_{1/2}^{TE}$ by $0.45\text{–}0.54\text{ dex}$** (`SMICA 0.465`, `Comm 0.451`, `NILC 0.463`, `PR4 common 0.540`, `PR4 lollipop 0.520`; because $\rho(\log_{10} S_{1/2}^{TT}, \log_{10} S_{1/2}^{TE}) = 0.50\text{–}0.53$), pulling every single pipeline into the normal range of $T$-conditioned $\Lambda$CDM: **`80.9–89.3%`** GCR on `SMICA` (`82.5%`), `NILC` (`89.0%`), `PR4 common` (`80.9%`), and `PR4 lollipop` (`89.3%`), and **`38.0%`** on `Commander`.
    - On the **pre-specified LiteBIRD window** $(62^\circ, 105^\circ)$ from `2508.16451` Table 1, all five analyses are fully typical: **`25.4–66.3%`** GCR (`SMICA` `51.8%`, `Commander` `25.4%`, `NILC` `66.3%`, `PR4 common` `52.3%`, `PR4 lollipop` `61.7%`).
    - $S_{1/2}^{TQ}(2\ldots 32)$ tracks $S_{1/2}^{TE}(2\ldots 32)$ closely (`81.5–88.7%` GCR on `SMICA`, `NILC`, `PR4`; `36.7%` `Commander`).
@@ -39,17 +39,17 @@ All spectra are in **$\mu\mathrm{K}_{\rm CMB}^2$**, so all $S_{1/2}^{XY}$ values
 
 **PTE sign convention:** Throughout this work, $\mathrm{PTE} \equiv 100\% \times P(S_{1/2}^{\rm sim} > S_{1/2}^{\rm obs})$, matching `2206.05920`, `2012.00024`, and `1906.02552` Table 12. High PTE ($\to 100\%$) means **suppressed / unusually small** large-angle correlation; low PTE ($\to 0\%$) means **excess** large-angle correlation. Uncertainties quoted as `± SE` are binomial MC standard errors $\sqrt{p(1-p)/N_{\rm sim}}$ (or $100\%/N_{\rm sim}$ when $p\in\{0,1\}$).
 
-**Note on `2012.00024` Eq. 20a:** In implementing the $Q/U$ angular-correlation matrices `s12_qu_matrices` in [gcr_and_tests.py](file://gcr_and_tests.py#L91-L120), we identified a typographical error in `2012.00024` Eq. (20a) (`paper_2012.00024.txt` line 198), which prints $\frac{\ell(\ell+1)}{2} \mathcal{P}_\ell^m(\cos\theta)$ inside $G^+_{\ell m}$; the exact Zaldarriaga–Seljak / Kamionkowski formula requires $\frac{\ell(\ell-1)}{2}\mathcal{P}_\ell^m(\cos\theta)$, verified to $1.0\times 10^{-17}$ against Wigner $d^2_{2,\pm 2}(\theta)$ (Section 5).
+**Note on `2012.00024` Eq. 20a:** In implementing the $Q/U$ angular-correlation matrices `s12_qu_matrices` in [gcr_and_tests.py](file://gcr_and_tests.py#L91-L120), we identified a typographical error in `2012.00024` Eq. (20a), which prints $\frac{\ell(\ell+1)}{2} \mathcal{P}_\ell^m(\cos\theta)$ inside $G^+_{\ell m}$; the exact Zaldarriaga–Seljak / Kamionkowski formula requires $\frac{\ell(\ell-1)}{2}\mathcal{P}_\ell^m(\cos\theta)$, verified to $1.0\times 10^{-17}$ against Wigner $d^2_{2,\pm 2}(\theta)$ (Section 5).
 
 ---
 
 ## 3. Data Provenance, Preprocessing, and Foreground Cleaning
 
-No huge raw Planck FITS files are bundled in `submission/PC-015109/` (total folder size: `25 MB`). Instead, [download_maps.py](file://download_maps.py) verifies FITS headers (`K_CMB` $\to 10^6\,\mu\mathrm{K}_{\rm CMB}$, `NESTED` $\to$ `RING`, `n_bad_t = n_bad_p = 0`), deconvolves each map's beam up to $\ell_{\max}=96$, and stores compact `.npz` $a_{\ell m}$ archives (~0.77–1.68 MB each) in [data/maps/](file://data/maps/). Complete URLs, byte sizes, and SHA-256 checksums are recorded in [maps_pr3_manifest.json](file://data/maps_pr3_manifest.json), [maps_pr4_manifest.json](file://data/maps_pr4_manifest.json), and [masks_manifest.json](file://data/masks_manifest.json).
+No huge raw Planck FITS files are bundled in this submission directory (total folder size: `25 MB`). Instead, [download_maps.py](file://download_maps.py) verifies FITS headers (`K_CMB` $\to 10^6\,\mu\mathrm{K}_{\rm CMB}$, `NESTED` $\to$ `RING`, `n_bad_t = n_bad_p = 0`), deconvolves each map's beam up to $\ell_{\max}=96$, and stores compact `.npz` $a_{\ell m}$ archives (~0.77–1.68 MB each) in [data/maps/](file://data/maps/). Complete URLs, byte sizes, and SHA-256 checksums are recorded in [maps_pr3_manifest.json](file://data/maps_pr3_manifest.json), [maps_pr4_manifest.json](file://data/maps_pr4_manifest.json), and [masks_manifest.json](file://data/masks_manifest.json).
 
 ### 3.1 Downloaded maps (17 compact `.npz` archives)
 
-| Group | Map IDs | Source archive | Raw bytes (each) | Input $N_{\rm side}$ / FWHM | SHA-256 (first 16 hex) |
+| Group | Map IDs | Source archive | Raw bytes (each) | Input $N_{\rm side}$ / FWHM | SHA-256 (first 8 hex) |
 | :--- | :--- | :--- | ---: | :--- | :--- |
 | PR3 SMICA | `full`, `hm1`, `hm2` | IRSA `release_3/.../cmb/` | `2,013,312,960` / `603,990,720` | `2048` / `5.0'` | `60952c64...`, `73633820...`, `0a4dc860...` |
 | PR3 Commander | `full`, `hm1`, `hm2` | IRSA `release_3/.../cmb/` | `1,610,660,160` / `603,990,720` | `2048` / `5.0'` | `fe0332e6...`, `060dac34...`, `712022ff...` |
@@ -59,7 +59,7 @@ No huge raw Planck FITS files are bundled in `submission/PC-015109/` (total fold
 | PR4 HFI 353 | `rh1`, `rh2` | NERSC `planck2020/.../Single-frequency/` | `2,013,275,520` | `2048` / `4.94'` | `e02064e3...`, `d8ec8a16...` |
 | PR4 LFI 030 | `rh1`, `rh2` | NERSC `planck2020/.../Single-frequency/` | `503,326,080` | `1024` / `32.29'` | `339b0412...`, `b94e8354...` |
 
-*Unavailable products / exclusions:* `pr3_sevem_full` returned a 102-byte PLA proprietary-rights error and was excluded. `sroll20.ias.u-psud.fr` timed out, `lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/raw/` returned HTTP 403, and `beyondplanck.science/products/release2/` returned HTTP 404. **Shared disk-quota constraint:** Raw FFP10 noise simulation maps (`96 GB`) and `raw_irsa` (`6 GB`) were deleted by run operators ([RAW_DATA_DELETED.txt](file://.tmp/PC-015109/RAW_DATA_DELETED.txt)) with instructions not to re-download raw simulations and to keep total problem storage `< 2 GB`; our final footprint is `25 MB` (`submission/`) + `67 MB` (`.tmp/`). The unused `digest_ffp10.py` script has been removed.
+*Unavailable products / exclusions:* `pr3_sevem_full` returned a 102-byte PLA proprietary-rights error and was excluded. `sroll20.ias.u-psud.fr` timed out, `lambda.gsfc.nasa.gov/data/map/dr5/skymaps/9yr/raw/` returned HTTP 403, and `beyondplanck.science/products/release2/` returned HTTP 404. **Storage constraint:** Full raw FFP10 noise simulation maps (`~96 GB`) were not retained under storage limits (`< 2 GB`); this self-contained submission has a total footprint of `25 MB`.
 
 ### 3.2 Masks and official reference products
 
@@ -216,7 +216,7 @@ Reference theory (`R3.01`, $\tau=0.0544$) vs. official `R3.01` spectra: `TT_30`:
 | | `TQ_32` | `0.06568` (`-1.183`) | `-0.183 [-0.694, +0.324]` | `97.73 ± 0.19` | `-0.737 [-1.101, -0.418]` | `88.72 ± 0.41` | — |
 | | `TQ(68,126)` | `0.03734` (`-1.428`) | `-0.367 [-0.945, +0.194]` | `96.40 ± 0.24` | `-0.953 [-1.405, -0.568]` | `85.37 ± 0.46` | — |
 
-Low-$\ell$ quadrupoles driving the PR3 vs. PR4 difference: $C_2^{EE} = 0.1503$ (`SMICA`), `0.0764` (`Comm`), `0.2196` (`NILC`) vs. **`0.0243`** (`PR4 common`), **`0.0413`** (`PR4 lollipop`), and **`0.0420`** (official Lollipop). Note also `Commander` $C_2^{TE} = +1.847$ vs. $-0.224$ (`SMICA`), $-0.756$ (`NILC`), $-0.010$ (`PR4 common`), $-0.211$ (`PR4 lollipop`), explaining why `Commander` yields the highest $S_{1/2}^{TE}$ (`0.2100`, GCR `38.0%`). Cross-$T$ checks on `PR4 100×143` confirm insensitivity to the choice of cleaned $T$ map: `TE_32` = `0.0608` (`SMICA T`), `0.0631` (`Comm T`), `0.0615` (`NILC T`) on `common` (vs. `0.4782` uncleaned native `100×143` $T$); and `0.0599` (`SMICA T`), `0.0574` (`Comm T`), `0.0614` (`NILC T`), `0.0781` (native $T$) on `lollipop`.
+Low-$\ell$ quadrupoles driving the PR3 vs. PR4 difference: $C_2^{EE} = 0.1503$ (`SMICA`), `0.0764` (`Comm`), `0.2196` (`NILC`) vs. **`0.0243`** (`PR4 common`), **`0.0413`** (`PR4 lollipop`), and **`0.0420`** (official Lollipop). Note also `Commander` $C_2^{TE} = +1.847$ vs. $-0.224$ (`SMICA`), $-0.756$ (`NILC`), $-0.010$ (`PR4 common`), $-0.211$ (`PR4 lollipop`), explaining why `Commander` yields the highest $S_{1/2}^{TE}$ (`0.2100`, GCR `38.0%`). Cross-$T$ checks on `PR4 100×143` confirm insensitivity to the choice of cleaned $T$ map: `TE_32` = `0.0608` (`SMICA T`), `0.0631` (`Comm T`), `0.0615` (`NILC T`) on `common` (vs. `0.4781` uncleaned native `100×143` $T$); and `0.0599` (`SMICA T`), `0.0574` (`Comm T`), `0.0614` (`NILC T`), `0.0781` (native $T$) on `lollipop`.
 
 `EE_loc_2_10` matches `EE_loc_3_10` to within `0.3%` in PTE across all five pipelines (e.g., `PR4 common`: `12.51`, `27.32%` GCR; `PR4 lollipop`: `11.30`, `67.42%` GCR).
 
@@ -231,7 +231,7 @@ Using the published `cl_lolEB_NPIPE.dat` spectrum and $\ell=2\ldots 64$ covarian
 | `EE_scal_2_32` | `6.620e-5` | `1.208e-4` | `70.63 ± 0.14` | `8.901e-5` | `59.95 ± 0.15` |
 | `EE_scal_2_20` | `6.606e-5` | `1.207e-4` | `70.64 ± 0.14` | `8.887e-5` | `59.96 ± 0.15` |
 | `EE_scal_3_32` | `5.568e-6` | `4.308e-5` | **`95.50 ± 0.07`** | `3.857e-5` | **`92.61 ± 0.08`** |
-| `EE_scal_3_20` | `5.403e-6` | `4.295e-5` | **`95.55 ± 0.07`** | `3.846e-5` | **`92.72 ± 0.08`** |
+| `EE_scal_3_20` | `5.403e-6` | `4.294e-5` | **`95.55 ± 0.07`** | `3.846e-5` | **`92.72 ± 0.08`** |
 | `EE_loc_3_10` | `10.184` | `12.811` | `63.38 ± 0.15` | `12.784` | `62.87 ± 0.15` |
 | `EE_loc_2_10` | `10.097` | `12.744` | `63.52 ± 0.15` | `12.705` | `63.01 ± 0.15` |
 
@@ -336,18 +336,16 @@ Scalar $S_{1/2}^{EE}$ converges to `< 1%` by $\ell_{\max}=10\text{–}15$ and $S
 2. Whether the mild quadrupole-excluded scalar suppression $S_{1/2}^{EE}(3\ldots 32)$ seen on PR4 (`94.0–97.4%` GCR; official Lollipop `95.5%` Gaussian / `92.6%` approx. $\chi^2$+noise) persists or tightens in future low-noise, large-$f_{\rm sky}$ polarization data (LiteBIRD, CLASS, AliCPT+SO).
 3. Resolving the primordial fluke hypothesis for $S_{1/2}^{TE}$ and $S_{1/2}^{EE}$, which requires substantially lower noise than Planck (and remains bounded by cosmic variance of the $T$-uncorrelated $E$ component; `2508.16451`).
 
-**Exact 1-core reproduction command** (using compact data already stored in `submission/PC-015109/data/`, dependencies listed in [requirements.txt](file://requirements.txt), `healpy`/`astropy` installed into `.tmp/PC-015109/pydeps`; runtime ~21 min on 1 core, `< 3.5 GB` RAM):
+**Exact 1-core reproduction command** (using compact data stored in `data/`, dependencies listed in [requirements.txt](file://requirements.txt); runtime ~20.5 min total on 1 CPU core — `19m07s` for `analyze_s12.py`, `1m21s` for `extra_checks.py`, `5s` for `make_figures.py`; peak RSS `3.44 GB`):
 
 ```bash
-export TMPDIR=$PWD/.tmp/PC-015109
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-NSIM_MAIN=20000 NSIM_SENS=6000 PYTHONPATH=$PWD/.tmp/PC-015109/pydeps \
-  python3 -u submission/PC-015109/analyze_s12.py && \
-PYTHONPATH=$PWD/.tmp/PC-015109/pydeps \
-  python3 -u submission/PC-015109/extra_checks.py && \
-PYTHONPATH=$PWD/.tmp/PC-015109/pydeps \
-  python3 -u submission/PC-015109/make_figures.py
+NSIM_MAIN=20000 NSIM_SENS=6000 python3 -u analyze_s12.py && \
+python3 -u extra_checks.py && \
+python3 -u make_figures.py
 ```
+
+*(All scripts resolve `data/` and `figures/` relative to their own file location, so the commands work identically whether run from inside the submission directory or from a parent directory. To re-run the Section 5.1 numerical unit tests independently, execute `python3 -u gcr_and_tests.py` (~15 s).)*
 
 ---
 

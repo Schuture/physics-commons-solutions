@@ -19,7 +19,8 @@ import cmb_core as cc
 import foreground_clean as fc
 import analyze_s12 as an
 
-DATA_DIR = "submission/PC-015109/data"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 MAPS_DIR = os.path.join(DATA_DIR, "maps")
 OUT_JSON = os.path.join(DATA_DIR, "extra_checks.json")
 
