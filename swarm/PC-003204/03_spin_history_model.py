@@ -23,7 +23,11 @@ Physics components:
      binary marginalization (q in [0.2, 1.0]), spectroscopic systematic floor (sig_v_sys = 15 km/s),
      exact Tobit-scaled 1% uniform outlier slab (30.0 * out_dens for left-censored v <= 30 km/s;
      also tested at 0% in systematics), and fitted colour-shift scaling alpha_struct.
-  5. Simultaneous multi-mass disk-locking test across 18 < F438W < 22 (and strictly radiative
+  5. Joint 2D (vsini, Delta_UB) hypothesis tests comparing pre-MS disk-locking (H1, H2a, H2b, H3),
+     two-Gaussian spin distributions (narrow H4a, moderately broad H4b, and relaxed-width H4c
+     with sig_om1 <= 1.5, sig_om2 <= 0.6), and tidal binary braking (H5a, H5b, plus relaxed-width
+     H5a), with 11-variant physics sensitivity sweeps on both NGC 1866 and NGC 1856.
+  6. Simultaneous multi-mass disk-locking test across 18 < F438W < 22 (and strictly radiative
      stars M >= 2.0 Msun above the Kraft break) using Part-1-consistent Be-star right-censoring
      (V_eq / V_crit_roche >= 0.80, omega >= 0.944) plus Clean-MS-only (no Be) sensitivity,
      global coarse-grid + multi-start Powell/Nelder-Mead optimization, unclipped profile CIs,
@@ -518,7 +522,7 @@ def fit_joint_2d_hypotheses(
     n_u=64, n_omega=120, n_tau=240,
     fixed_alpha_struct=None, use_von_zeipel=False, use_const_k2=False,
     f_bin=0.08, sig_lnP=0.25, P_lock_fixed=3.5, sig_v_sys=15.0, p_out=0.01,
-    run_ppc=True
+    run_ppc=True, skip_models=None, include_h5a_relaxed=False
 ):
     col_width = fid_col_red - fid_col_blue
     v_floor = 30.0
@@ -694,49 +698,78 @@ def fit_joint_2d_hypotheses(
             return f_tidal * p1 + (1.0 - f_tidal) * p2
         return _fn
 
-    models = {
-        "H1_UnimodalExpDisk": alternating_opt(
+    skip = set(skip_models) if skip_models is not None else set()
+    models = {}
+    if "H1_UnimodalExpDisk" not in skip:
+        models["H1_UnimodalExpDisk"] = alternating_opt(
             pw_H1_soft, [[1.5, 0.90, 0.05], [2.5, 0.93, 0.08]],
             lambda th: 0.15 <= th[0] <= 15.0 and 0.72 <= th[1] <= 0.985 and 0.005 <= th[2] <= 0.25,
             3, ["tau_bar_Myr", "w_cap", "sig_cap"]
-        ),
-        "H2a_UnimodalLNDisk_HardCap": alternating_opt(
+        )
+    if "H2a_UnimodalLNDisk_HardCap" not in skip:
+        models["H2a_UnimodalLNDisk_HardCap"] = alternating_opt(
             pw_H2_hard, [[0.3, 0.8, 0.91], [0.8, 1.0, 0.94], [-0.2, 1.2, 0.96]],
             lambda th: -2.0 <= th[0] <= 2.5 and 0.10 <= th[1] <= 2.2 and 0.72 <= th[2] <= 0.985,
             3, ["mu_ln_tau", "sig_ln_tau", "w_cap"]
-        ),
-        "H2b_UnimodalLNDisk_SoftCap": alternating_opt(
+        )
+    if "H2b_UnimodalLNDisk_SoftCap" not in skip:
+        models["H2b_UnimodalLNDisk_SoftCap"] = alternating_opt(
             pw_H2_soft, [[0.3, 0.8, 0.90, 0.05], [0.8, 1.0, 0.94, 0.08], [-0.1, 1.2, 0.96, 0.10]],
             lambda th: -2.0 <= th[0] <= 2.5 and 0.10 <= th[1] <= 2.2 and 0.72 <= th[2] <= 0.985 and 0.005 <= th[3] <= 0.25,
             4, ["mu_ln_tau", "sig_ln_tau", "w_cap", "sig_cap"]
-        ),
-        "H3_BimodalLNDisk_SoftCap": alternating_opt(
+        )
+    if "H3_BimodalLNDisk_SoftCap" not in skip:
+        models["H3_BimodalLNDisk_SoftCap"] = alternating_opt(
             pw_H3_soft,
             [[0.15, 0.0, 1.6, 0.45, 0.90, 0.05], [0.25, -0.3, 1.4, 0.40, 0.94, 0.08], [0.12, 0.3, 1.8, 0.35, 0.93, 0.06]],
             lambda th: 0.02 <= th[0] <= 0.85 and -2.0 <= th[1] < th[2] <= 2.6 and 0.15 <= th[3] <= 1.2 and 0.72 <= th[4] <= 0.985 and 0.005 <= th[5] <= 0.25,
             6, ["f_long", "mu_ln_tau_short", "mu_ln_tau_long", "sig_ln_tau", "w_cap", "sig_cap"]
-        ),
-        "H4a_DiscreteNarrowBimodal": alternating_opt(
+        )
+    if "H4a_DiscreteNarrowBimodal" not in skip:
+        models["H4a_DiscreteNarrowBimodal"] = alternating_opt(
             pw_H4, [[0.20, 0.12, 0.05, 0.89, 0.06], [0.30, 0.20, 0.07, 0.93, 0.08]],
             lambda th: 0.02 <= th[0] <= 0.85 and 0.02 <= th[1] < th[3] <= 0.985 and 0.015 <= th[2] <= 0.08 and 0.015 <= th[4] <= 0.25,
             5, ["f_slow", "om1", "sig_om1", "om2", "sig_om2"]
-        ),
-        "H4b_BroadPlusFastBimodal": alternating_opt(
+        )
+    if "H4b_BroadPlusFastBimodal" not in skip:
+        models["H4b_BroadPlusFastBimodal"] = alternating_opt(
             pw_H4, [[0.22, 0.20, 0.18, 0.89, 0.06], [0.35, 0.35, 0.25, 0.93, 0.07], [0.25, 0.15, 0.12, 0.92, 0.08]],
             lambda th: 0.02 <= th[0] <= 0.85 and 0.02 <= th[1] < th[3] <= 0.985 and 0.015 <= th[2] <= 0.35 and 0.015 <= th[4] <= 0.25,
             5, ["f_slow", "om1", "sig_om1", "om2", "sig_om2"]
-        ),
-        "H5a_TidalBinaries_5pct": alternating_opt(
+        )
+    if "H5a_TidalBinaries_5pct" not in skip:
+        models["H5a_TidalBinaries_5pct"] = alternating_opt(
             make_pw_H5(0.05), [[0.15, 0.10, 0.89, 0.08], [0.25, 0.15, 0.92, 0.12]],
             lambda th: 0.02 <= th[0] < th[2] <= 0.985 and 0.02 <= th[1] <= 0.25 and 0.015 <= th[3] <= 0.25,
             4, ["om1", "sig_om1", "om2", "sig_om2"]
-        ),
-        "H5b_TidalBinaries_15pct": alternating_opt(
+        )
+    if "H5b_TidalBinaries_15pct" not in skip:
+        models["H5b_TidalBinaries_15pct"] = alternating_opt(
             make_pw_H5(0.15), [[0.15, 0.10, 0.89, 0.08], [0.25, 0.15, 0.92, 0.12]],
             lambda th: 0.02 <= th[0] < th[2] <= 0.985 and 0.02 <= th[1] <= 0.25 and 0.015 <= th[3] <= 0.25,
             4, ["om1", "sig_om1", "om2", "sig_om2"]
-        ),
-    }
+        )
+    if "H4c_RelaxedTwoGauss" not in skip:
+        h4c_inits = [
+            [0.20, 0.12, 0.05, 0.89, 0.06], [0.30, 0.20, 0.07, 0.93, 0.08],
+            [0.22, 0.20, 0.18, 0.89, 0.06], [0.35, 0.35, 0.25, 0.93, 0.07],
+            [0.25, 0.15, 0.12, 0.92, 0.08],
+            [0.30, 0.50, 0.60, 0.91, 0.04], [0.40, 0.30, 0.80, 0.95, 0.06],
+        ]
+        if "H4b_BroadPlusFastBimodal" in models:
+            h4c_inits.append(models["H4b_BroadPlusFastBimodal"]["params"][:5])
+        models["H4c_RelaxedTwoGauss"] = alternating_opt(
+            pw_H4, h4c_inits,
+            lambda th: 0.02 <= th[0] <= 0.85 and 0.02 <= th[1] < th[3] <= 0.985 and 0.015 <= th[2] <= 1.5 and 0.015 <= th[4] <= 0.6,
+            5, ["f_slow", "om1", "sig_om1", "om2", "sig_om2"]
+        )
+    if include_h5a_relaxed and "H5a_TidalBinaries_5pct_Relaxed" not in skip:
+        models["H5a_TidalBinaries_5pct_Relaxed"] = alternating_opt(
+            make_pw_H5(0.05),
+            [[0.15, 0.10, 0.89, 0.08], [0.25, 0.50, 0.92, 0.05], [0.80, 1.00, 0.92, 0.04], [0.05, 0.04, 0.95, 0.15]],
+            lambda th: 0.02 <= th[0] < th[2] <= 0.985 and 0.015 <= th[1] <= 1.5 and 0.015 <= th[3] <= 0.6,
+            4, ["om1", "sig_om1", "om2", "sig_om2"]
+        )
 
     rng_p = np.random.default_rng(909)
     delta_phot = df_phot_sub["Delta_UB"].values.astype(np.float64)
@@ -1271,7 +1304,8 @@ def main():
             logt_g, logg_g, bcu_g, bcb_g,
             n_u=64, n_omega=120, n_tau=240,
             fixed_alpha_struct=None, use_von_zeipel=False, use_const_k2=False,
-            f_bin=0.08, sig_lnP=0.25, P_lock_fixed=3.5, sig_v_sys=15.0, p_out=0.01
+            f_bin=0.08, sig_lnP=0.25, P_lock_fixed=3.5, sig_v_sys=15.0, p_out=0.01,
+            include_h5a_relaxed=True
         )
         joint_res["N_excluded_supercritical_gt420"] = n_super
 
@@ -1333,11 +1367,15 @@ def main():
 
     grid_conv = []
     for nu_c, nw_c in [(32, 60), (64, 120), (128, 240)]:
-        r_c = fit_joint_2d_hypotheses(
-            "ngc1866", sub19_866, phot19_866, fid_cb, fid_cr, s_ms_866, tracks[M_tr], sp, bin_dmag, bin_w, 200.0, 18.30,
-            logt_g, logg_g, bcu_g, bcb_g, n_u=nu_c, n_omega=nw_c, n_tau=240, run_ppc=False
-        )
-        ms = r_c["models"]
+        if (nu_c, nw_c) == (64, 120):
+            ms = results["clusters"]["ngc1866"]["joint_2d_19_20"]["models"]
+        else:
+            r_c = fit_joint_2d_hypotheses(
+                "ngc1866", sub19_866, phot19_866, fid_cb, fid_cr, s_ms_866, tracks[M_tr], sp, bin_dmag, bin_w, 200.0, 18.30,
+                logt_g, logg_g, bcu_g, bcb_g, n_u=nu_c, n_omega=nw_c, n_tau=240, run_ppc=False,
+                skip_models={"H1_UnimodalExpDisk", "H5a_TidalBinaries_5pct", "H5b_TidalBinaries_15pct"}
+            )
+            ms = r_c["models"]
         grid_conv.append({
             "N_u": nu_c, "N_omega": nw_c,
             "ll_H2a": ms["H2a_UnimodalLNDisk_HardCap"]["ll"],
@@ -1345,11 +1383,13 @@ def main():
             "ll_H3": ms["H3_BimodalLNDisk_SoftCap"]["ll"],
             "ll_H4a": ms["H4a_DiscreteNarrowBimodal"]["ll"],
             "ll_H4b": ms["H4b_BroadPlusFastBimodal"]["ll"],
+            "ll_H4c": ms["H4c_RelaxedTwoGauss"]["ll"],
             "dBIC_H2b_H3": ms["H2b_UnimodalLNDisk_SoftCap"]["bic"] - ms["H3_BimodalLNDisk_SoftCap"]["bic"],
             "dBIC_H4a_H4b": ms["H4a_DiscreteNarrowBimodal"]["bic"] - ms["H4b_BroadPlusFastBimodal"]["bic"],
+            "dBIC_H4c_H2b": ms["H4c_RelaxedTwoGauss"]["bic"] - ms["H2b_UnimodalLNDisk_SoftCap"]["bic"],
+            "dBIC_H4c_H3": ms["H4c_RelaxedTwoGauss"]["bic"] - ms["H3_BimodalLNDisk_SoftCap"]["bic"],
         })
 
-    sys_runs = []
     configs = [
         ("Baseline_FreeAlpha_ELR11_fbin08", None, False, False, 0.08, 0.25, 3.5, 15.0, 0.01),
         ("FixedAlpha_0.65_SYCLISTscale", 0.65, False, False, 0.08, 0.25, 3.5, 15.0, 0.01),
@@ -1363,29 +1403,69 @@ def main():
         ("sig_v_sys_0.0_FormalErrorsOnly", None, False, False, 0.08, 0.25, 3.5, 0.0, 0.01),
         ("p_out_0.00_NoOutlierSlab", None, False, False, 0.08, 0.25, 3.5, 15.0, 0.00),
     ]
-    for label, a_st, vz, ck2, fb, slp, plk, svs, po in configs:
-        r_s = fit_joint_2d_hypotheses(
-            "ngc1866", sub19_866, phot19_866, fid_cb, fid_cr, s_ms_866, tracks[M_tr], sp, bin_dmag, bin_w, 200.0, 18.30,
-            logt_g, logg_g, bcu_g, bcb_g, n_u=64, n_omega=120, n_tau=240,
-            fixed_alpha_struct=a_st, use_von_zeipel=vz, use_const_k2=ck2,
-            f_bin=fb, sig_lnP=slp, P_lock_fixed=plk, sig_v_sys=svs, p_out=po, run_ppc=False
-        )
-        ms = r_s["models"]
-        sys_runs.append({
-            "variant": label,
-            "BIC_H1_Exp": ms["H1_UnimodalExpDisk"]["bic"],
-            "BIC_H2a_Hard": ms["H2a_UnimodalLNDisk_HardCap"]["bic"],
-            "BIC_H2b_Soft": ms["H2b_UnimodalLNDisk_SoftCap"]["bic"],
-            "BIC_H3_BimSoft": ms["H3_BimodalLNDisk_SoftCap"]["bic"],
-            "BIC_H4a_DiscBim": ms["H4a_DiscreteNarrowBimodal"]["bic"],
-            "BIC_H4b_BroadFast": ms["H4b_BroadPlusFastBimodal"]["bic"],
-            "BIC_H5a_Tidal5": ms["H5a_TidalBinaries_5pct"]["bic"],
-            "dBIC_H2b_minus_H3": ms["H2b_UnimodalLNDisk_SoftCap"]["bic"] - ms["H3_BimodalLNDisk_SoftCap"]["bic"],
-            "dBIC_H4a_minus_H4b": ms["H4a_DiscreteNarrowBimodal"]["bic"] - ms["H4b_BroadPlusFastBimodal"]["bic"],
-            "dBIC_H5a_minus_H4b": ms["H5a_TidalBinaries_5pct"]["bic"] - ms["H4b_BroadPlusFastBimodal"]["bic"],
-            "H2b_alpha_struct": ms["H2b_UnimodalLNDisk_SoftCap"]["alpha_struct"],
-            "H4b_alpha_struct": ms["H4b_BroadPlusFastBimodal"]["alpha_struct"],
-        })
+
+    def run_sensitivity_sweep(cl_s, t_s, av_s):
+        lt_s, lg_s, bu_s, bb_s = bcs[av_s]
+        df_s = pd.read_csv(os.path.join(DATA_DIR, f"{cl_s}_spec_phot_joined.csv"))
+        ph_s = pd.read_csv(os.path.join(DATA_DIR, f"{cl_s}_phot_ms.csv"))
+        fi_s = pd.read_csv(os.path.join(DATA_DIR, f"{cl_s}_fiducials.csv"))
+        cb_s = float(np.interp(19.5, fi_s["F438W"], fi_s["col_blue_p5"]))
+        cr_s = float(np.interp(19.5, fi_s["F438W"], fi_s["col_red_p85"]))
+        sl_s = float(np.polyfit(fi_s.loc[(fi_s["F438W"] >= 18.5) & (fi_s["F438W"] <= 20.5), "F438W"], fi_s.loc[(fi_s["F438W"] >= 18.5) & (fi_s["F438W"] <= 20.5), "col_blue_p5"], 1)[0])
+        sub_s = df_s[df_s["is_clean_ms"] & (df_s["F438W_corr"] >= 19.0) & (df_s["F438W_corr"] <= 20.0) & (df_s["vsini"] <= 420.0)].copy()
+        p19_s = ph_s[(ph_s["F438W_corr"] >= 19.0) & (ph_s["F438W_corr"] <= 20.0)].copy()
+        sp_s = structs[cl_s]
+        bd_s, bw_s = bins[cl_s]
+        avail_ms = np.array(sorted(tracks.keys()))
+        m_tr_s = float(avail_ms[np.argmin(np.abs(avail_ms - sp_s["M0"]))])
+        base_ms = results["clusters"][cl_s]["joint_2d_19_20"]["models"]
+        rows = []
+        for label, a_st, vz, ck2, fb, slp, plk, svs, po in configs:
+            if label == "Baseline_FreeAlpha_ELR11_fbin08":
+                ms = base_ms
+            else:
+                # Non-disk models (H4a/H4b/H4c/H5a) are independent of k^2, sig_lnP, and P_lock
+                same_nondisk = (a_st is None and not vz and fb == 0.08 and svs == 15.0 and po == 0.01)
+                sk = {"H5b_TidalBinaries_15pct"}
+                if same_nondisk:
+                    sk.update({"H4a_DiscreteNarrowBimodal", "H4b_BroadPlusFastBimodal", "H4c_RelaxedTwoGauss", "H5a_TidalBinaries_5pct"})
+                r_s = fit_joint_2d_hypotheses(
+                    cl_s, sub_s, p19_s, cb_s, cr_s, sl_s, tracks[m_tr_s], sp_s, bd_s, bw_s, t_s, 18.30,
+                    lt_s, lg_s, bu_s, bb_s, n_u=64, n_omega=120, n_tau=240,
+                    fixed_alpha_struct=a_st, use_von_zeipel=vz, use_const_k2=ck2,
+                    f_bin=fb, sig_lnP=slp, P_lock_fixed=plk, sig_v_sys=svs, p_out=po,
+                    run_ppc=False, skip_models=sk
+                )
+                ms = r_s["models"]
+                if same_nondisk:
+                    for k_nd in ("H4a_DiscreteNarrowBimodal", "H4b_BroadPlusFastBimodal", "H4c_RelaxedTwoGauss", "H5a_TidalBinaries_5pct"):
+                        ms[k_nd] = base_ms[k_nd]
+            rows.append({
+                "variant": label,
+                "BIC_H1_Exp": ms["H1_UnimodalExpDisk"]["bic"],
+                "BIC_H2a_Hard": ms["H2a_UnimodalLNDisk_HardCap"]["bic"],
+                "BIC_H2b_Soft": ms["H2b_UnimodalLNDisk_SoftCap"]["bic"],
+                "BIC_H3_BimSoft": ms["H3_BimodalLNDisk_SoftCap"]["bic"],
+                "BIC_H4a_DiscBim": ms["H4a_DiscreteNarrowBimodal"]["bic"],
+                "BIC_H4b_BroadFast": ms["H4b_BroadPlusFastBimodal"]["bic"],
+                "BIC_H4c_RelaxedTwoG": ms["H4c_RelaxedTwoGauss"]["bic"],
+                "BIC_H5a_Tidal5": ms["H5a_TidalBinaries_5pct"]["bic"],
+                "dBIC_H2b_minus_H3": ms["H2b_UnimodalLNDisk_SoftCap"]["bic"] - ms["H3_BimodalLNDisk_SoftCap"]["bic"],
+                "dBIC_H4a_minus_H4b": ms["H4a_DiscreteNarrowBimodal"]["bic"] - ms["H4b_BroadPlusFastBimodal"]["bic"],
+                "dBIC_H4c_minus_H2b": ms["H4c_RelaxedTwoGauss"]["bic"] - ms["H2b_UnimodalLNDisk_SoftCap"]["bic"],
+                "dBIC_H4c_minus_H3": ms["H4c_RelaxedTwoGauss"]["bic"] - ms["H3_BimodalLNDisk_SoftCap"]["bic"],
+                "dBIC_H5a_minus_H4b": ms["H5a_TidalBinaries_5pct"]["bic"] - ms["H4b_BroadPlusFastBimodal"]["bic"],
+                "H2b_alpha_struct": ms["H2b_UnimodalLNDisk_SoftCap"]["alpha_struct"],
+                "H3_alpha_struct": ms["H3_BimodalLNDisk_SoftCap"]["alpha_struct"],
+                "H4b_alpha_struct": ms["H4b_BroadPlusFastBimodal"]["alpha_struct"],
+                "H4c_alpha_struct": ms["H4c_RelaxedTwoGauss"]["alpha_struct"],
+            })
+        return rows
+
+    print("  Running 11-variant physics sensitivity sweep on NGC 1866...", flush=True)
+    sys_runs = run_sensitivity_sweep("ngc1866", 200.0, 0.37)
+    print("  Running 11-variant physics sensitivity sweep on NGC 1856...", flush=True)
+    sys_runs_856 = run_sensitivity_sweep("ngc1856", 320.0, 0.59)
 
     mm_ck2_out = {}
     for cl_k, t_k in [("ngc1866", 200.0), ("ngc1856", 320.0)]:
@@ -1410,6 +1490,7 @@ def main():
         "elr11_surface_convergence": elr_conv,
         "joint_grid_convergence": grid_conv,
         "physics_sensitivity_ngc1866": sys_runs,
+        "physics_sensitivity_ngc1856": sys_runs_856,
         "multimass_const_k2_Plock1.3d": mm_ck2_out,
         "part1_supercritical_audit": p1_super,
     }
@@ -1427,7 +1508,7 @@ def main():
         ms = c["joint_2d_19_20"]["models"]
         best_bic = min(v["bic"] for v in ms.values())
         for mn, mv in ms.items():
-            print(f"    {mn:28s}: k={mv['k']} ll={mv['ll']:8.2f} BIC={mv['bic']:8.2f} (dBIC={mv['bic']-best_bic:+6.1f}) a_st={mv['alpha_struct']:.2f} | KSv={mv['ppc_vsini_p']:.3f} KSd={mv['ppc_delta_spec_p']:.3f} | f(s,i,f)=({mv['f_slow_lt100']:.2f},{mv['f_inter_100_220']:.2f},{mv['f_fast_gt220']:.2f})")
+            print(f"    {mn:30s}: k={mv['k']} ll={mv['ll']:8.2f} BIC={mv['bic']:8.2f} (dBIC={mv['bic']-best_bic:+6.1f}) a_st={mv['alpha_struct']:.2f} | KSv={mv['ppc_vsini_p']:.3f} KSds={mv['ppc_delta_spec_p']:.3f} KSdp={mv['ppc_delta_phot_p']:.4f} | f(s,i,f)=({mv['f_slow_lt100']:.2f},{mv['f_inter_100_220']:.2f},{mv['f_fast_gt220']:.2f})")
         print("  Multi-Mass Disk-Locking Test (Be V/Vc >= 0.80):")
         for sname in ["all_4_mass_bins", "radiative_only_above_Kraft"]:
             mm = c["multimass_disk_locking"][sname]["models"]
