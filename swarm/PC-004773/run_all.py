@@ -2,14 +2,14 @@
 Master Reproducible Pipeline for PC-004773:
 Physical Processes Limiting Maximum Accelerated Particle Energies Across Astrophysical Jet Classes.
 
-Runs 100% offline & deterministically on 1 CPU core (~30-60 s), producing:
-  - submission/PC-004773/results_summary.json
-  - submission/PC-004773/fig1_unified_14site_limits.png
-  - submission/PC-004773/fig2_0p3c_shock_paradox.png
-  - submission/PC-004773/fig3_microquasar_grb_deconvolution.png
+Runs 100% offline & deterministically on 1 CPU core (~1-2 min), producing:
+  - results_summary.json
+  - fig1_unified_14site_limits.png
+  - fig2_0p3c_shock_paradox.png
+  - fig3_microquasar_grb_deconvolution.png
 
-Exact command:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004773/run_all.py
+Exact command (from the submission directory):
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 """
 
 import os
@@ -37,8 +37,8 @@ from stage1_limits_engine import (
     invert_required_qlt_dB_B0, decompose_oka24_cygnus_a, araudo_Bmax_s_uG
 )
 from stage2_spectral_deconvolution import (
-    solve_hotspot_1d_pde, tau_gg_isotropic_bb, kn_ic_spectrum_bb,
-    deconvolve_microquasars, compute_grb_ssc_masking
+    za07_synchrotron_cutoff_exponents, solve_za07_2d_shock_pde, solve_hotspot_1d_pde,
+    tau_gg_isotropic_bb, kn_ic_spectrum_bb, deconvolve_microquasars, compute_grb_ssc_masking
 )
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -99,6 +99,7 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
         dB_out_mc = 0.5 * ((E_obs_mc / E_qlt_mc) ** (2.0 / 3.0))
 
         res["class"] = "FR-II hotspot"
+        res["nu_c_is_ul"] = h["nu_c_is_ul"]
         res["E_e_obs_TeV"] = h["E_e_obs_TeV"]
         res["E_e_obs_68_TeV"] = [float(np.percentile(E_obs_mc, 16)), float(np.percentile(E_obs_mc, 84))]
         res["E_e_bohm_68_TeV"] = [float(np.percentile(E_bohm_mc, 16)), float(np.percentile(E_bohm_mc, 84))]
@@ -107,11 +108,12 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
         res["qlt_krai_inversion"] = qlt_kra
         res["qlt_kolm_dB_Lout_68"] = [float(np.percentile(dB_out_mc, 16)), float(np.percentile(dB_out_mc, 84))]
         res["araudo_Bmax_s_uG"] = araudo_Bmax_s_uG(h["nu_c_Hz"], h["v_sh_c"], 1.0e-4, r_comp=7.0)
-        res["active_limit_electron"] = "Large-scale MHD QLT cooling (dB/B0~0.2-0.7) OR quasi-perp NRH confinement"
-        res["active_limit_proton"] = "Quasi-perp NRH confinement (~TeV) if perp; else QLT/Hillas escape (0.1-30 EeV)"
+        res["active_limit_electron"] = "Large-scale MHD QLT cooling (dB/B0=0.28-0.51 across 6 detections; ULs <=0.39, <0.37, <0.13) OR quasi-perp NRH confinement"
+        res["active_limit_proton"] = "Quasi-perp NRH confinement (<=TeV) if perp; else QLT/Hillas escape (0.03-92 EeV)"
         sites_out[name] = res
         paradox_rows[name] = {
             "v_sh_c": h["v_sh_c"], "B_uG": h["B_fid_uG"], "R_pc": h["R_pc"],
+            "nu_c_is_ul": h["nu_c_is_ul"],
             "n_j_cm3": h["n_j_fid_cm3"], "sigma_j": res["sigma_j"], "M_A_up": res["M_A_up"],
             "nrh_drive_param": res["nrh_drive_param"],
             "nrh_drive_Bup_B4": res["nrh_drive_Bup_B4"],
@@ -144,21 +146,25 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
     B_ss_mc = rng.uniform(15.0, 25.0, n_mc)
     v_ss_mc = rng.uniform(0.20, 0.26, n_mc)
     E_bohm_ss_mc = res_ss["electron"]["L4_bohm_rad_TeV"] * (v_ss_mc / ss["v_sh_c"]) * ((B_ss_mc / ss["B_fid_uG"]) ** (-0.5))
-    # Non-circular forward Kolmogorov QLT check on SS 433 at FR-II median outer-scale dB/B0 = 0.375 (and 0.50):
-    res_ss_fwd_0375 = compute_all_8_limits_nonrel_shock(
-        "SS 433 (Forward QLT dB=0.375)", R_cm=ss["R_pc"] * PC_TO_CM, v_sh_c=ss["v_sh_c"],
-        B_G=ss["B_fid_uG"] * 1e-6, n_j_cm3=ss["n_j_fid_cm3"], n_gas_cm3=ss["n_gas_cm3"],
-        Q_jet_erg_s=ss["Q_jet_erg_s"], rad_components=rad_ss,
-        L_out_frac=0.5, dB_over_B0=0.375, q_turb=5.0 / 3.0,
-        age_s=ss["age_yr"] * YR_TO_S, r_comp=4.0, B_up_uG=3.0
-    )
-    res_ss["forward_qlt_at_FRII_median"] = {
-        "dB_Lout_0p375_E_rad_TeV": res_ss_fwd_0375["electron"]["L6_qlt_kolm_rad_TeV"],
-        "dB_Lout_0p375_E_tot_TeV": res_ss_fwd_0375["electron"]["L6_qlt_kolm_tot_TeV"],
-        "dB_Lout_0p500_E_rad_TeV": res_ss["electron"]["L6_qlt_kolm_rad_TeV"],
-        "dB_Lout_0p500_E_tot_TeV": res_ss["electron"]["L6_qlt_kolm_tot_TeV"],
-        "t_adv_yr": res_ss["electron"]["t_adv_yr"],
-    }
+    # Non-circular forward Kolmogorov QLT check on SS 433 across the 6 detected FR-II cutoffs
+    # (range 0.277-0.509, median 0.402; also record 0.375 and 0.500 for completeness):
+    det_vals = sorted([paradox_rows[k]["dB_B0_at_Lout_kolm"] for k in FRII_HOTSPOTS if not FRII_HOTSPOTS[k]["nu_c_is_ul"]])
+    det_med = float(np.median(det_vals))
+    fwd_qlt = {"frii_6det_min": det_vals[0], "frii_6det_median": det_med, "frii_6det_max": det_vals[-1],
+               "t_adv_yr": res_ss["electron"]["t_adv_yr"]}
+    for lbl_k, dB_eval in [("dB_Lout_0p277_min6det", det_vals[0]), ("dB_Lout_0p375_all9med", 0.375),
+                           ("dB_Lout_0p402_6detmed", det_med), ("dB_Lout_0p500", 0.500),
+                           ("dB_Lout_0p509_max6det", det_vals[-1])]:
+        r_fwd = compute_all_8_limits_nonrel_shock(
+            f"SS 433 (Forward QLT {lbl_k})", R_cm=ss["R_pc"] * PC_TO_CM, v_sh_c=ss["v_sh_c"],
+            B_G=ss["B_fid_uG"] * 1e-6, n_j_cm3=ss["n_j_fid_cm3"], n_gas_cm3=ss["n_gas_cm3"],
+            Q_jet_erg_s=ss["Q_jet_erg_s"], rad_components=rad_ss,
+            L_out_frac=0.5, dB_over_B0=dB_eval, q_turb=5.0 / 3.0,
+            age_s=ss["age_yr"] * YR_TO_S, r_comp=4.0, B_up_uG=3.0
+        )
+        fwd_qlt[lbl_k + "_E_rad_TeV"] = r_fwd["electron"]["L6_qlt_kolm_rad_TeV"]
+        fwd_qlt[lbl_k + "_E_tot_TeV"] = r_fwd["electron"]["L6_qlt_kolm_tot_TeV"]
+    res_ss["forward_qlt_at_FRII_median"] = fwd_qlt
     res_ss["class"] = "Microquasar"
     res_ss["E_e_obs_TeV"] = ss["E_e_obs_TeV"]
     res_ss["E_p_obs_TeV"] = ss["E_p_obs_TeV"]
@@ -196,7 +202,7 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
     res_v4["E_e_obs_TeV"] = v4["E_e_obs_TeV"]
     res_v4["E_p_obs_TeV"] = v4["E_p_obs_TeV"]
     res_v4["active_limit_electron"] = "KN-IC + sync cooling & 55 pc transport (viable only if B <= 3 uG & D/D_Bohm ~ 1.6-31)"
-    res_v4["active_limit_proton"] = "Hillas / diffusive escape (~8-10 PeV at 3 uG) or jet-cocoon shear (4.3 PeV at 10 uG)"
+    res_v4["active_limit_proton"] = "Hillas / diffusive escape (5.0-8.3 PeV at 3 uG) or jet-cocoon shear (6.76 PeV*zeta, 4.30 PeV cal. at 10 uG)"
     sites_out["V4641 Sgr"] = res_v4
 
     # Cygnus X-3
@@ -211,8 +217,8 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
     res_cx["class"] = "Microquasar"
     res_cx["E_e_obs_TeV"] = cx["E_e_obs_TeV"]
     res_cx["E_p_obs_TeV"] = cx["E_p_obs_TeV"]
-    res_cx["active_limit_electron"] = "Severe synchrotron + WR-star IC cooling (GeV cutoff; ~20 GeV Bohm burnoff)"
-    res_cx["active_limit_proton"] = "Photopion (p-gamma on WR star) + pp + escape (~30-90 PeV, below ~300 PeV Hillas)"
+    res_cx["active_limit_electron"] = "Severe synchrotron + WR-star IC cooling (GeV cutoff; 38.1 GeV Bohm burnoff)"
+    res_cx["active_limit_proton"] = "Proton synchrotron cooling (54%) + advective escape (43%), with minor WR p-gamma (3%) & pp (0.2%) (93.9 PeV, below 362 PeV Hillas)"
     sites_out["Cygnus X-3"] = res_cx
 
     # 3. Relativistic GRB Afterglows (GRB 190114C, GRB 130427A, Fiducial Short GRB)
@@ -222,9 +228,28 @@ def run_all_14_sites_unified(n_mc: int = 2000, seed: int = 4773):
         res_g = compute_all_8_limits_grb(name, cfg, use_late=False, convention="wu26")
         res_g["sari98_consistent"] = compute_all_8_limits_grb(name, cfg, use_late=False, convention="sari98")
         res_g["class"] = "GRB afterglow"
-        res_g["active_limit_electron"] = "PIC small-angle cavity radiative cooling (~30-208x below Bohm h nu_max; SSC-masked in long GRBs)"
-        res_g["active_limit_proton"] = "PIC small-angle cavity dynamical time (375-762x below Hillas, B'-convention invariant!)"
+        res_g["active_limit_electron"] = "PIC small-angle cavity radiative cooling (~30-210x below Bohm h nu_max; SSC-masked in long GRBs; safe from Sironi+13 saturation at sigma=1e-9)"
+        res_g["active_limit_proton"] = "Sironi+13 Eqs. 16 & 20 upstream-magnetization saturation (2.75-6.96 PeV obs at sigma=1e-9; active in magnetized ISM), below unmagnetized (sigma->0) small-angle PIC dynamical ceiling (7.29-66.3 PeV Wu / 14.6-132.6 PeV Sari)"
         sites_out[name] = res_g
+
+    # FR-II outer-scale sensitivity bracket across a full decade L_out / R in {0.1, 0.5, 1.0}
+    lout_sens = {}
+    for frac in [0.1, 0.5, 1.0]:
+        dets_f, uls_f = [], {}
+        for name, h in FRII_HOTSPOTS.items():
+            rad_f = [(h["u_rad_cgs"], T_CMB_K * (1.0 + h["z"]))]
+            qf = invert_required_qlt_dB_B0(h["R_pc"] * PC_TO_CM, h["v_sh_c"], h["B_fid_uG"] * 1e-6,
+                                           h["E_e_obs_TeV"], rad_f, L_out_frac=frac, q_turb=5.0 / 3.0)
+            if h["nu_c_is_ul"]:
+                uls_f[name] = qf["dB_B0_at_Lout"]
+            else:
+                dets_f.append(qf["dB_B0_at_Lout"])
+        dets_f.sort()
+        lout_sens[f"L_out_{frac:.1f}R"] = {
+            "6det_min": dets_f[0], "6det_median": float(np.median(dets_f)), "6det_max": dets_f[-1],
+            "3ul_bounds": uls_f,
+        }
+    paradox_rows["_frii_Lout_sensitivity"] = lout_sens
 
     return sites_out, paradox_rows
 
@@ -240,18 +265,19 @@ def run_convergence_suite() -> dict:
     conv = {"pde_grid": [], "tau_gg_quad": [], "kn_ic_quad": [], "mc_draws": []}
 
     # 1. PDE grid convergence on pure Kardashev/CI cooling-break benchmark (gamma_max=1e8 so break cleanly separated
-    #    from cutoff -> exact Delta_alpha = 0.5000!) AND finite-cutoff Cygnus A NW (gamma_max=1.28e6)
+    #    from cutoff -> exact Delta_alpha = 0.5000!) AND finite-cutoff Cygnus A NW (gamma_max=1.28e6, beta_cut=4/3 & 1)
     for n in [150, 300, 500, 800]:
         r_ci = solve_hotspot_1d_pde(B0_uG=150.0, L_hs_pc=522.0, v_d_c=1.0/12.0, p=2.44,
                                     gamma_max=1.0e8, alpha_B=0.0, nz=n, ng=n)
         r_cut = solve_hotspot_1d_pde(B0_uG=150.0, L_hs_pc=522.0, v_d_c=1.0/12.0, p=2.44,
-                                     gamma_max=1.28e6, alpha_B=0.0, nz=n, ng=n)
+                                     gamma_max=1.28e6, beta_cut=4.0/3.0, alpha_B=0.0, nz=n, ng=n)
         conv["pde_grid"].append({
             "nz": n, "ng": n,
             "kardashev_delta_alpha_pde": r_ci["delta_alpha_pde"],
             "kardashev_delta_alpha_ana": r_ci["delta_alpha_ana"],
-            "cyga_nu_c_app_pde_Hz": r_cut["nu_c_app_pde_Hz"],
-            "cyga_nu_c_app_ana_Hz": r_cut["nu_c_app_ana_Hz"],
+            "cyga_beta4over3_nu_c_app_pde_Hz": r_cut["nu_c_app_pde_Hz"],
+            "cyga_beta4over3_nu_c_app_ana_Hz": r_cut["nu_c_app_ana_Hz"],
+            "cyga_beta4over3_curv": r_cut["cutoff_curvature_dalpha_dlnnu"],
             "cyga_max_rel_err_pde_vs_ana": r_cut["max_rel_err_pde_vs_ana"],
         })
 
@@ -300,27 +326,39 @@ def run_convergence_suite() -> dict:
 
 def run_hotspot_damping_deconvolution() -> dict:
     """
-    Systematic 1D PDE deconvolution for Cygnus A NW (B0=150 uG, L_hs=522 pc, v_d=c/12, p=2.44):
-      Tests (a) uniform B (alpha_B=0, beta_cut=1 & beta_cut=2),
-            (b) moderate post-shock damping (z_d = 30 pc, alpha_B=1),
-            (c) rapid post-shock damping (z_d = 2 pc, alpha_B=1, analogous to 4C 74.26 Araudo+15!),
-            (d) steep damping (z_d = 5 pc, alpha_B=1.5),
-            (e) ultra-high gamma_max = 1e8 (testing whether cooling/damping alone can mimic a 5e14 Hz cutoff!).
+    Systematic 1D PDE deconvolution for Cygnus A NW (B0=150 uG, L_hs=522 pc, v_d=c/12, p=2.44),
+    implementing the exact Zirakashvili & Aharonian (2007, Eq. 19) synchrotron-cooling cutoff
+    hierarchy beta_cut = alpha_diff + 1 for D(p) propto p^alpha_diff:
+      - alpha_diff = 0   (energy-independent D):   beta_cut = 1,   beta_syn = 1/3
+      - alpha_diff = 1/3 (Kolmogorov QLT, q=5/3):  beta_cut = 4/3, beta_syn = 2/5
+      - alpha_diff = 1/2 (Kraichnan QLT, q=3/2):   beta_cut = 3/2, beta_syn = 3/7
+      - alpha_diff = 1   (Bohm diffusion):         beta_cut = 2,   beta_syn = 1/2
+    Tests uniform B, moderate damping (z_d=30 pc), rapid damping (z_d=2 pc, 4C 74.26-like),
+    and no intrinsic cutoff (gamma_max = 1e8).
     """
     cases = {
-        "uniform_beta1": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=1.0, gamma_max=1.28e6),
-        "uniform_beta2_QLT": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=2.0, gamma_max=1.28e6),
-        "moderate_damp_30pc": dict(z_damp_pc=30.0, alpha_B=1.0, beta_cut=1.0, gamma_max=1.28e6),
-        "rapid_damp_2pc_beta1": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=1.0, gamma_max=1.28e6),
-        "rapid_damp_2pc_beta2": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=2.0, gamma_max=1.28e6),
-        "no_intrinsic_cut_damp2pc": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=1.0, gamma_max=1.0e8),
+        "uniform_beta1_Eindep": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=1.0, gamma_max=1.28e6, alpha_diff=0.0),
+        "uniform_beta4over3_KolmQLT": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=4.0/3.0, gamma_max=1.28e6, alpha_diff=1.0/3.0),
+        "uniform_beta3over2_KraiQLT": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=1.5, gamma_max=1.28e6, alpha_diff=0.5),
+        "uniform_beta2_Bohm": dict(z_damp_pc=1e9, alpha_B=0.0, beta_cut=2.0, gamma_max=1.28e6, alpha_diff=1.0),
+        "moderate_damp_30pc_beta4over3": dict(z_damp_pc=30.0, alpha_B=1.0, beta_cut=4.0/3.0, gamma_max=1.28e6, alpha_diff=1.0/3.0),
+        "rapid_damp_2pc_beta1_Eindep": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=1.0, gamma_max=1.28e6, alpha_diff=0.0),
+        "rapid_damp_2pc_beta4over3_KolmQLT": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=4.0/3.0, gamma_max=1.28e6, alpha_diff=1.0/3.0),
+        "rapid_damp_2pc_beta3over2_KraiQLT": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=1.5, gamma_max=1.28e6, alpha_diff=0.5),
+        "rapid_damp_2pc_beta2_Bohm": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=2.0, gamma_max=1.28e6, alpha_diff=1.0),
+        "no_intrinsic_cut_damp2pc": dict(z_damp_pc=2.0, alpha_B=1.0, beta_cut=1.0, gamma_max=1.0e8, alpha_diff=0.0),
     }
     out = {}
     curves = {}
     for k, kw in cases.items():
+        kw_pde = {kk: vv for kk, vv in kw.items() if kk != "alpha_diff"}
+        za = za07_synchrotron_cutoff_exponents(kw["alpha_diff"])
         r = solve_hotspot_1d_pde(B0_uG=150.0, L_hs_pc=522.0, v_d_c=1.0 / 12.0, p=2.44,
-                                 nz=500, ng=500, **kw)
+                                 nz=500, ng=500, **kw_pde)
         out[k] = {
+            "alpha_diff": za["alpha_diff"],
+            "beta_cut": za["beta_cut"],
+            "beta_syn_asymp": za["beta_syn"],
             "delta_alpha_pde": r["delta_alpha_pde"],
             "delta_alpha_ana": r["delta_alpha_ana"],
             "E_br_GeV": r["E_br_GeV"],
@@ -340,21 +378,32 @@ def make_figures(sites: dict, paradox: dict, oka: dict, hs_curves: dict, mq: dic
     # --- Figure 1: Unified 14-Site Electron & Proton Limit Ladder + Oka+24 Cygnus A Decomposition ---
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.5, 6.2), gridspec_kw={"width_ratios": [1.55, 1.0]})
 
-    # Select representative sites spanning all 3 classes cleanly on y-axis
+    # Select representative sites spanning all 3 classes cleanly on y-axis (including all 3 nu_c-UL FR-II hotspots)
     ordered_sites = [
-        "Cyg A NW", "3C 105S", "3C 195S", "3C 227E", "3C 403W", "3C 445S",
+        "Cyg A NW", "3C 105S", "3C 195N", "3C 195S", "3C 227E", "3C 403W", "3C 445S",
         "SS 433 (Outer Shocks)", "V4641 Sgr", "Cygnus X-3",
         "GRB 190114C", "GRB 130427A", "Short GRB (Fiducial)"
     ]
     y = np.arange(len(ordered_sites))
+    y_labels = []
+    ul_legend_done = False
+    sat_legend_done = False
     for i, name in enumerate(ordered_sites):
         s = sites[name]
+        is_ul = s.get("nu_c_is_ul", False)
+        y_labels.append(f"{name} ($\\nu_c$ UL)" if is_ul else name)
         if s["class"] == "GRB afterglow":
             e_hillas = s["L1_L2_hillas_obs_TeV"]
             e_bohm = s["electron"]["L4_bohm_rad_obs_TeV"]
             e_micro = s["electron"]["L5_pic_rad_obs_TeV"]
-            e_obs = e_micro
-            p_lim = s["proton"]["L5_pic_dyn_obs_TeV"]
+            e_obs = None  # No directly measured electron cutoff in GRB afterglows
+            p_sat = s["proton"]["L5_sironi13_sat_obs_1e9_TeV"]
+            p_dyn = s["proton"]["L5_pic_dyn_obs_TeV"]
+            ax1.plot([p_sat, p_dyn], [i, i], color="#2ca02c", lw=1.6, alpha=0.65, zorder=5)
+            ax1.scatter([p_sat], [i], color="#2ca02c", marker="p", s=95, edgecolor="black", lw=0.7, zorder=8,
+                        label=r"GRB proton $\sigma=10^{-9}$ saturation (Sironi+13)" if not sat_legend_done else "")
+            sat_legend_done = True
+            p_lim = p_dyn
         else:
             e_hillas = s["L2_hillas_TeV"]
             e_bohm = s["electron"]["L4_bohm_rad_TeV"]
@@ -365,29 +414,36 @@ def make_figures(sites: dict, paradox: dict, oka: dict, hs_curves: dict, mq: dic
                     label="Hillas bound $E_{\\rm Hillas}$" if i == 0 else "")
         ax1.scatter([e_bohm], [i], color="#1f77b4", marker="^", s=70,
                     label="Bohm radiative burnoff $E_{e,\\rm Bohm}$" if i == 0 else "")
-        ax1.scatter([e_micro], [i], color="#ff7f0e", marker="D", s=65,
+        ax1.scatter([e_micro], [i], color="#ff7f0e", marker="D", s=60,
                     label="Microphysical limit (QLT / PIC small-angle)" if i == 0 else "")
-        ax1.scatter([e_obs], [i], color="#d62728", marker="*", s=130, zorder=7,
-                    label="Observed / inferred $E_{e,\\max}$" if i == 0 else "")
+        if e_obs is not None:
+            if is_ul:
+                ax1.scatter([e_obs], [i], color="#d62728", marker="<", s=90, facecolors="white", lw=1.8, zorder=7,
+                            label=r"Upper limit $E_{e,\max}$ ($\nu_c$ UL)" if not ul_legend_done else "")
+                ul_legend_done = True
+            else:
+                ax1.scatter([e_obs], [i], color="#d62728", marker="*", s=130, zorder=7,
+                            label="Observed / inferred $E_{e,\\max}$" if i == 1 else "")
         ax1.scatter([p_lim], [i], color="#2ca02c", marker="o", facecolors="none", lw=2.0, s=75,
-                    label="Active proton ceiling $E_{p,\\max}$" if i == 0 else "")
+                    label="Proton ceiling (escape / $\\sigma\\!\\to\\!0$ PIC dyn)" if i == 0 else "")
 
-    ax1.axhline(5.5, color="black", ls=":", lw=1.0, alpha=0.6)
-    ax1.axhline(8.5, color="black", ls=":", lw=1.0, alpha=0.6)
+    ax1.axhline(6.5, color="black", ls=":", lw=1.0, alpha=0.6)
+    ax1.axhline(9.5, color="black", ls=":", lw=1.0, alpha=0.6)
     ax1.set_xscale("log")
     ax1.set_xlim(5e-3, 5e8)
+    ax1.set_ylim(-0.7, 14.5)
     ax1.set_yticks(y)
-    ax1.set_yticklabels(ordered_sites, fontsize=9.5)
+    ax1.set_yticklabels(y_labels, fontsize=9.0)
     ax1.set_xlabel("Particle Energy [TeV]", fontsize=11)
     ax1.set_title("Unified Active Upper-Energy Hierarchy Across 3 Jet Classes", fontsize=11.5)
-    ax1.legend(fontsize=8.0, loc="lower right", frameon=True)
+    ax1.legend(fontsize=7.4, loc="upper left", ncol=1, frameon=True, framealpha=0.94)
     ax1.grid(True, which="both", alpha=0.25, axis="x")
 
     # Right panel: Oka+24 Cygnus A 9-decade shortfall exact decomposition waterfall
     stages = [
         "Oka+24 Hillas\n(30.2 EeV)",
         "Bohm Sync Wall\n(640 TeV)",
-        "Actual IR-Opt Cutoff\n(0.83 TeV)",
+        "IR-Opt Cutoff UL\n($\\leq 0.83$ TeV)",
         "Oka+24 Quoted\n(30 GeV break)"
     ]
     vals_log = [
@@ -399,22 +455,28 @@ def make_figures(sites: dict, paradox: dict, oka: dict, hs_curves: dict, mq: dic
     colors = ["#7f7f7f", "#1f77b4", "#ff7f0e", "#d62728"]
     bars = ax2.bar(np.arange(len(stages)), [v - (-2.0) for v in vals_log], bottom=-2.0,
                    color=colors, alpha=0.82, width=0.58, edgecolor="black")
-    for idx, (v, st) in enumerate(zip(vals_log, stages)):
-        ax2.text(idx, v + 0.2, f"$10^{{{v:.2f}}}$ TeV", ha="center", va="bottom", fontsize=9.0, fontweight="bold")
-    # Annotate exact decade drops between consecutive bars
+    val_labels = [
+        f"$10^{{{vals_log[0]:.2f}}}$ TeV",
+        f"$10^{{{vals_log[1]:.2f}}}$ TeV",
+        f"$\\leq 10^{{{vals_log[2]:.2f}}}$ TeV",
+        f"$10^{{{vals_log[3]:.2f}}}$ TeV",
+    ]
+    for idx, (v, vlbl) in enumerate(zip(vals_log, val_labels)):
+        ax2.text(idx, v + 0.2, vlbl, ha="center", va="bottom", fontsize=8.8, fontweight="bold")
+    # Annotate exact decade drops between consecutive bars (reflecting Cyg A NW nu_c UL!)
     drops = [
         (0.5, 0.5 * (vals_log[0] + vals_log[1]), f"$-{oka['decades_1_bohm_radiative_wall']:.2f}$ dec\n(Bohm sync)"),
-        (1.5, 0.5 * (vals_log[1] + vals_log[2]), f"$-{oka['decades_2_microphysics_scattering_obliquity']:.2f}$ dec\n(Microphysics)"),
-        (2.5, vals_log[2] - 0.15, f"$-{oka['decades_3_break_vs_cutoff_misid']:.2f}$ dec\n(Break mis-ID)"),
+        (1.5, 0.5 * (vals_log[1] + vals_log[2]), f"$\\geq {oka['decades_2_microphysics_scattering_obliquity']:.2f}$ dec\n(Microphysics LB)"),
+        (2.5, vals_log[2] - 0.55, f"$\\leq {oka['decades_3_break_vs_cutoff_misid']:.2f}$ dec\n(Break mis-ID UB)"),
     ]
     for xp, yp, txt in drops:
-        ax2.annotate(txt, xy=(xp, yp), ha="center", va="center", fontsize=8.5,
+        ax2.annotate(txt, xy=(xp, yp), ha="center", va="center", fontsize=8.3,
                      bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="gray", alpha=0.92))
     ax2.set_xticks(np.arange(len(stages)))
-    ax2.set_xticklabels(stages, fontsize=8.8)
+    ax2.set_xticklabels(stages, fontsize=8.6)
     ax2.set_ylim(-2.0, 9.0)
     ax2.set_ylabel(r"$\log_{10}(E_e / \mathrm{TeV})$", fontsize=11)
-    ax2.set_title("Exact Decomposition of Oka+24 9.00-Decade Cygnus A Shortfall", fontsize=11)
+    ax2.set_title("Oka+24 9.00-Decade Cygnus A Shortfall Decomposition ($B=95\\,\\mu$G)", fontsize=10.6)
     ax2.grid(True, alpha=0.25, axis="y")
     plt.tight_layout()
     plt.savefig(os.path.join(OUT_DIR, "fig1_unified_14site_limits.png"), dpi=160)
@@ -432,35 +494,61 @@ def make_figures(sites: dict, paradox: dict, oka: dict, hs_curves: dict, mq: dic
                label=r"Kraichnan QLT ($q=3/2$), $\delta B/B_0 = 0.3$")
     ax1.axhline(1.0, color="black", ls="--", lw=1.2, alpha=0.6, label="Bohm limit ($D/D_{\\rm Bohm} = 1$)")
 
+    det_lbl_done = False
+    ul_lbl_done = False
     for name, pr in paradox.items():
+        if name.startswith("_"):
+            continue
+        x_pt, y_pt = pr["L_out_over_rg"], pr["D_req_over_Bohm"]
         if name == "SS 433 (Outer Shocks)":
-            ax1.scatter([pr["L_out_over_rg"]], [pr["D_req_over_Bohm"]], color="#1f77b4",
-                        marker="*", s=220, zorder=8, edgecolor="black", label="SS 433 ($v_{\\rm sh}=0.26c$, Bell NRH active)")
-            ax1.annotate("SS 433\n($E_e>200$ TeV)", (pr["L_out_over_rg"], pr["D_req_over_Bohm"]),
-                         xytext=(15, 18), textcoords="offset points", fontsize=9.0, fontweight="bold", color="#1f77b4")
-        elif name == "Cyg A NW":
-            ax1.scatter([pr["L_out_over_rg"]], [pr["D_req_over_Bohm"]], color="#d62728",
-                        marker="D", s=110, zorder=8, edgecolor="black", label="Cygnus A NW ($v_{\\rm sh}=0.33c$)")
-            ax1.annotate("Cyg A NW", (pr["L_out_over_rg"], pr["D_req_over_Bohm"]),
-                         xytext=(-52, -16), textcoords="offset points", fontsize=8.8, fontweight="bold", color="#d62728")
+            ax1.scatter([x_pt], [y_pt], color="#1f77b4",
+                        marker="*", s=220, zorder=8, edgecolor="black", label="SS 433 ($v_{\\rm sh}=0.26c$, $E_e>200$ TeV LL)")
+            ax1.annotate("", xy=(x_pt * 0.45, y_pt * 0.32), xytext=(x_pt, y_pt),
+                         arrowprops=dict(arrowstyle="->", color="#1f77b4", lw=1.5), zorder=7)
+            ax1.annotate("SS 433\n($E_e>200$ TeV)", (x_pt, y_pt),
+                         xytext=(16, -24), textcoords="offset points", fontsize=9.0, fontweight="bold", color="#1f77b4")
+        elif pr.get("nu_c_is_ul", False):
+            sz = 95 if name == "Cyg A NW" else 72
+            ax1.scatter([x_pt], [y_pt], facecolors="white", edgecolors="#d62728",
+                        marker="D", s=sz, lw=1.9, zorder=8,
+                        label="3 FR-II hotspots with $\\nu_c$ UL ($\\delta B/B_0$ UB)" if not ul_lbl_done else "")
+            ul_lbl_done = True
+            # Upper limit on nu_c -> LOWER bound on both L_out/r_g and D_req/D_Bohm (arrow up-right!)
+            ax1.annotate("", xy=(x_pt * 2.4, y_pt * 3.5), xytext=(x_pt, y_pt),
+                         arrowprops=dict(arrowstyle="->", color="#d62728", lw=1.2, alpha=0.85), zorder=7)
+            ul_bbox = dict(boxstyle="round,pad=0.16", fc="white", ec="none", alpha=0.84)
+            if name == "Cyg A NW":
+                ax1.annotate("Cyg A NW (UL)", (x_pt, y_pt),
+                             xytext=(-86, -24), textcoords="offset points", fontsize=8.3,
+                             fontweight="bold", color="#d62728", bbox=ul_bbox, zorder=9)
+            elif name == "3C 403W":
+                ax1.annotate("3C 403W (UL)", (x_pt, y_pt),
+                             xytext=(-84, 8), textcoords="offset points", fontsize=8.0,
+                             color="#d62728", bbox=ul_bbox, zorder=9)
+            elif name == "3C 195N":
+                ax1.annotate("3C 195N (UL)", (x_pt, y_pt),
+                             xytext=(12, -32), textcoords="offset points", fontsize=8.0,
+                             color="#d62728", bbox=ul_bbox, zorder=9)
         else:
-            ax1.scatter([pr["L_out_over_rg"]], [pr["D_req_over_Bohm"]], color="#d62728",
-                        marker="o", s=65, alpha=0.82, zorder=7,
-                        label="8 Mack+09 FR-II hotspots ($v_{\\rm sh}=0.33c$)" if name == "3C 105S" else "")
+            ax1.scatter([x_pt], [y_pt], color="#d62728",
+                        marker="o", s=65, alpha=0.85, zorder=7,
+                        label="6 Mack+09 FR-II hotspots with measured $\\nu_c$" if not det_lbl_done else "")
+            det_lbl_done = True
     ax1.set_xlim(1e2, 2e9)
     ax1.set_ylim(0.5, 1e9)
     ax1.set_xlabel(r"Turbulence Scale Separation $L_{\rm out} / r_g(E_{e,\max})$", fontsize=11)
     ax1.set_ylabel(r"Required Scattering Ratio $D_{\rm req} / D_{\rm Bohm}$", fontsize=11)
     ax1.set_title(r"Resolution of the $0.3c$-Shock Paradox: SS 433 vs. 9 FR-II Hotspots", fontsize=11)
-    ax1.legend(fontsize=7.8, loc="upper left", frameon=True)
+    ax1.legend(fontsize=7.6, loc="upper left", frameon=True)
     ax1.grid(True, which="both", alpha=0.25)
 
-    # Right panel: FR-II 1D Advection-Cooling + Magnetic-Damping PDE spectra (normalized at 10 GHz)
+    # Right panel: FR-II 1D Advection-Cooling + Magnetic-Damping PDE spectra (corrected ZA07 beta_cut!)
     plot_hs = [
-        ("uniform_beta1", "#1f77b4", "-", r"Uniform $B$ ($\alpha_B=0, \beta_{\rm cut}=1$): $\Delta\alpha=0.50$ break"),
-        ("uniform_beta2_QLT", "#1f77b4", "--", r"Uniform $B$ ($\alpha_B=0, \beta_{\rm cut}=2$, QLT cooling)"),
-        ("moderate_damp_30pc", "#ff7f0e", "-", r"Moderate damping ($z_d=30$ pc, $\alpha_B=1$)"),
-        ("rapid_damp_2pc_beta1", "#2ca02c", "-", r"Rapid damping ($z_d=2$ pc, $\beta_{\rm cut}=1$): break erased!"),
+        ("uniform_beta4over3_KolmQLT", "#1f77b4", "-", r"Uniform $B$ ($\beta_{\rm cut}=4/3$, Kolm. QLT cooling)"),
+        ("uniform_beta2_Bohm", "#1f77b4", "--", r"Uniform $B$ ($\beta_{\rm cut}=2$, Bohm cooling)"),
+        ("uniform_beta1_Eindep", "#17becf", "-.", r"Uniform $B$ ($\beta_{\rm cut}=1$, $E$-indep. / exp)"),
+        ("moderate_damp_30pc_beta4over3", "#ff7f0e", "-", r"Moderate damping ($z_d=30$ pc, $\beta_{\rm cut}=4/3$)"),
+        ("rapid_damp_2pc_beta4over3_KolmQLT", "#2ca02c", "-", r"Rapid damping ($z_d=2$ pc, $\beta_{\rm cut}=4/3$): break erased"),
         ("no_intrinsic_cut_damp2pc", "#d62728", ":", r"No intrinsic cutoff ($\gamma_{\max}=10^8$, $z_d=2$ pc)"),
     ]
     for key, col, ls, lbl in plot_hs:
@@ -468,14 +556,14 @@ def make_figures(sites: dict, paradox: dict, oka: dict, hs_curves: dict, mq: dic
         nu = c["nu_grid"]
         nuLnu = nu * c["Lnu_pde"]
         norm10 = float(np.interp(1.0e10, nu, nuLnu))
-        ax2.loglog(nu, nuLnu / norm10, color=col, ls=ls, lw=2.1, label=lbl)
-    ax2.axvline(5.0e14, color="black", ls="--", lw=1.3, label=r"Cygnus A observed $\nu_c \leq 5\times 10^{14}$ Hz")
+        ax2.loglog(nu, nuLnu / norm10, color=col, ls=ls, lw=2.0, label=lbl)
+    ax2.axvline(5.0e14, color="black", ls="--", lw=1.3, label=r"Cygnus A observed $\nu_c \leq 5\times 10^{14}$ Hz (UL)")
     ax2.set_xlim(1e9, 1e16)
     ax2.set_ylim(1e-3, 1e3)
     ax2.set_xlabel(r"Frequency $\nu$ [Hz]", fontsize=11)
     ax2.set_ylabel(r"Normalized $\nu L_\nu / (\nu L_\nu)_{10\text{ GHz}}$", fontsize=11)
-    ax2.set_title("FR-II Hotspot 1D PDE: Cooling Break vs. Magnetic Damping vs. Cutoff", fontsize=11)
-    ax2.legend(fontsize=7.8, loc="lower left", frameon=True)
+    ax2.set_title("FR-II Hotspot 1D PDE: Cooling Break, Magnetic Damping & ZA07 Cutoffs", fontsize=10.6)
+    ax2.legend(fontsize=7.5, loc="lower left", frameon=True)
     ax2.grid(True, which="both", alpha=0.25)
     plt.tight_layout()
     plt.savefig(os.path.join(OUT_DIR, "fig2_0p3c_shock_paradox.png"), dpi=160)
@@ -544,8 +632,26 @@ def main():
     print("[2/5] Evaluating all 8 physical limits across all 14 jet sites (e^- & p^+)...")
     sites, paradox = run_all_14_sites_unified(n_mc=2000, seed=4773)
 
-    print("[3/5] Running FR-II 1D PDE cooling/damping deconvolution, microquasar KN-IC/pp/gg, and GRB SSC masking...")
+    print("[3/5] Running FR-II 1D PDE + 2D ZA07 shock-PDE cross-check, microquasar KN-IC/pp/gg, and GRB SSC masking...")
     hs_deconv, hs_curves = run_hotspot_damping_deconvolution()
+    # Direct 2D (x, p) ZA07 Eqs. (1)-(2) verification across alpha_diff = 0, 1/3, 1/2, 1
+    # (kappa = 1 and strong magnetic jump kappa = sqrt(11)) + beyond-fiducial convergence check
+    za07_2d = {}
+    for lbl_z, a_z in [("alpha0_Eindep", 0.0), ("alpha1over3_KolmQLT", 1.0 / 3.0),
+                       ("alpha1over2_KraiQLT", 0.5), ("alpha1_Bohm", 1.0)]:
+        za07_2d[lbl_z] = solve_za07_2d_shock_pde(a_z, kappa=1.0, nx_u=90, nx_d=120, n_p_lo=100, n_p_hi=360)
+    za07_2d["alpha1over3_KolmQLT_kappa_sqrt11"] = solve_za07_2d_shock_pde(
+        1.0 / 3.0, kappa=math.sqrt(11.0), nx_u=90, nx_d=120, n_p_lo=100, n_p_hi=360
+    )
+    za07_2d["alpha1_Bohm_kappa_sqrt11"] = solve_za07_2d_shock_pde(
+        1.0, kappa=math.sqrt(11.0), nx_u=90, nx_d=120, n_p_lo=100, n_p_hi=360
+    )
+    za07_2d["convergence_KolmQLT_beyond"] = solve_za07_2d_shock_pde(
+        1.0 / 3.0, kappa=1.0, nx_u=120, nx_d=160, n_p_lo=140, n_p_hi=500
+    )
+    za07_2d["convergence_Bohm_beyond"] = solve_za07_2d_shock_pde(
+        1.0, kappa=1.0, nx_u=120, nx_d=160, n_p_lo=140, n_p_hi=500
+    )
     mq_deconv = deconvolve_microquasars()
     grb_mask = {}
     grb_mask_summary = {}
@@ -557,7 +663,7 @@ def main():
         gm_s = compute_grb_ssc_masking(gname, gcfg, convention="sari98")
         grb_mask_sari98_summary[gname] = {k: v for k, v in gm_s.items() if not isinstance(v, np.ndarray)}
 
-    print("[4/5] Running 4-axis convergence suite (including one resolution beyond fiducial)...")
+    print("[4/5] Running convergence suite (4 main axes + 2D ZA07 grid, each one resolution beyond fiducial)...")
     conv = run_convergence_suite()
 
     print("[5/5] Generating figures & saving results_summary.json...")
@@ -572,6 +678,7 @@ def main():
         "unified_14_sites": sites,
         "0p3c_shock_paradox": paradox,
         "frii_pde_deconvolution": hs_deconv,
+        "za07_2d_shock_pde_check": za07_2d,
         "microquasar_deconvolution": mq_json,
         "grb_ssc_masking": grb_mask_summary,
         "grb_ssc_masking_sari98_consistent": grb_mask_sari98_summary,
@@ -582,16 +689,22 @@ def main():
 
     print(f"\n=== DONE in {time.time() - t0:.2f} s! Saved {out_path} ===")
     print("\n--- Summary: 0.3c-Shock Paradox (SS 433 vs 9 FR-II Hotspots) ---")
-    print(f"{'Site':22s} {'v/c':>5s} {'B[uG]':>6s} {'E_obs':>7s} {'E_Bohm':>8s} {'L_out/rg':>10s} {'D_req/DB':>10s} {'dB(rg)':>8s} {'dB(Lout)K':>10s} {'NRH_drv':>9s}")
+    print(f"{'Site':22s} {'Flag':>4s} {'v/c':>5s} {'B[uG]':>6s} {'E_obs':>7s} {'E_Bohm':>8s} {'L_out/rg':>10s} {'D_req/DB':>10s} {'dB(rg)':>8s} {'dB(Lout)K':>10s} {'NRH_drv':>9s}")
     for name, p in paradox.items():
-        print(f"{name:22s} {p['v_sh_c']:5.2f} {p['B_uG']:6.1f} {p['E_obs_TeV']:7.2f} {p['E_bohm_TeV']:8.1f} "
+        if name.startswith("_"):
+            continue
+        flag = "UL" if p.get("nu_c_is_ul", False) else ("LL" if name.startswith("SS 433") else "DET")
+        print(f"{name:22s} {flag:>4s} {p['v_sh_c']:5.2f} {p['B_uG']:6.1f} {p['E_obs_TeV']:7.2f} {p['E_bohm_TeV']:8.1f} "
               f"{p['L_out_over_rg']:10.2e} {p['D_req_over_Bohm']:10.2e} {p['dB_B0_at_rg']:8.2e} "
               f"{p['dB_B0_at_Lout_kolm']:10.3f} {p['nrh_drive_param']:9.2e}")
 
-    print("\n--- Summary: GRB SSC Masking ---")
+    print("\n--- Summary: GRB Protons (Sironi+13 Eqs. 16 & 20 vs. Unmagnetized PIC Dynamical) & SSC Masking ---")
     for name, g in grb_mask_summary.items():
+        sp = sites[name]["proton"]
         print(f"  {name:22s}: Gamma={g['Gamma']:5.1f}, hnu_PIC={g['hnu_pic_GeV']:.3f} GeV, hnu_Bohm={g['hnu_bohm_GeV']:.2f} GeV, "
-              f"E_gap={g['E_gap_SSC_crossover_GeV']:.2f} GeV, max_LAT_contrast={g['max_Bohm_to_PIC_contrast_LAT']:.2f}x at {g['E_max_contrast_GeV']:.2f} GeV")
+              f"E_p,sat(1e-9,obs)={sp['L5_sironi13_sat_obs_1e9_TeV']/1e3:.2f} PeV (up {sp['L5_sironi13_sat_up_1e9_TeV']/1e3:.2f} PeV) "
+              f"vs E_p,PIC,dyn={sp['L5_pic_dyn_obs_TeV']/1e3:.2f} PeV | E_gap={g['E_gap_SSC_crossover_GeV']:.2f} GeV, "
+              f"max_LAT_contrast={g['max_Bohm_to_PIC_contrast_LAT']:.2f}x at {g['E_max_contrast_GeV']:.2f} GeV")
 
 
 if __name__ == "__main__":

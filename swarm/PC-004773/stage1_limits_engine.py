@@ -427,7 +427,8 @@ def compute_all_8_limits_nonrel_shock(
 
 def compute_all_8_limits_grb(name: str, cfg: dict, use_late: bool = False, convention: str = "wu26") -> dict:
     """
-    Compute exact Wu et al. (2026, arXiv:2601.19135) & Groselj et al. (2024) relativistic
+    Compute exact Wu et al. (2026, arXiv:2601.19135), Groselj et al. (2024, arXiv:2401.02392),
+    and Sironi, Spitkovsky & Arons (2013, arXiv:1301.5333, Eqs. 16, 20, 21, 23) relativistic
     forward-shock limits for BOTH electrons and protons (observer-frame energies & synchrotron
     photon cutoffs h nu_max) using ONE self-consistent B' convention throughout:
       - convention="wu26" (default, exact Wu+26 Eq. 5 & Footnote 10 / Sironi+13 / Groselj+24):
@@ -435,6 +436,10 @@ def compute_all_8_limits_grb(name: str, cfg: dict, use_late: bool = False, conve
       - convention="sari98" (consistent Sari+98 shock-compressed B'^2 = 32 pi eps_B Gamma^2 n0 m_p c^2 = 4 B'_wu^2):
           Both dgamma/dt'_acc ~ B'^2 lambda' and dgamma/dt'_syn ~ B'^2 scale by 4x at fixed lambda',
           leaving gamma_e_pic_rad and E_Hillas/E_p_pic_dyn strictly invariant!
+    Also includes the Sironi, Spitkovsky & Arons (2013, Eqs. 16 & 20) upstream-magnetization
+    saturation ceiling gamma_sat,i' = 2 Gamma sigma^(-1/4) (upstream frame gamma_sat,i^up = 2 Gamma^2 sigma^(-1/4),
+    observer frame E_p,sat,obs = 2 Gamma^2 sigma^(-1/4) m_p c^2 / (1+z)) at canonical ISM sigma = 10^-9
+    and at fixed B_ISM = 3 uG, plus the critical sigma_crit and coherence length lambda_coh (Eq. 21).
     """
     T_obs = cfg["T_obs_late_s"] if use_late else cfg["T_obs_s"]
     st = grb_bm_state(cfg["E_iso_erg"], cfg["n0_cm3"], cfg["eps_B"], T_obs, cfg["z"])
@@ -503,11 +508,62 @@ def compute_all_8_limits_grb(name: str, cfg: dict, use_late: bool = False, conve
 
     # Dynamical acceleration ceiling in comoving time t_com = R / (Gamma c):
     E_com_hillas = E_CHARGE * B_p * R_com
-    # PIC small-angle dynamical ceiling: d(gamma^2)/dt' = 2 * acc_coeff * (m_p/m_e)^2 * omega_p * Gamma^2
+    # PIC small-angle dynamical ceiling (sigma -> 0 unmagnetized limit):
+    #   d(gamma^2)/dt' = 2 * acc_coeff * (m_p/m_e)^2 * omega_p * Gamma^2
     gamma_e_pic_dyn = math.sqrt(2.0 * acc_coeff * ((M_P / M_E)**2) * omega_p * (Gamma**2) * t_com)
     # Exact proton small-angle PIC dynamical ceiling (identical rigidity-dependent d(E'^2)/dt'!):
     E_p_com_pic_dyn = M_PC2_ERG * math.sqrt(2.0 * acc_coeff * omega_p * (Gamma**2) * t_com)
     E_p_com_bohm_rad = M_PC2_ERG * math.sqrt(6.0 * math.pi * E_CHARGE / (SIGMA_T * ((M_E / M_P)**2) * B_p))
+
+    # Sironi, Spitkovsky & Arons (2013, ApJ 771, 54, arXiv:1301.5333) Eqs. (16), (20), (21), (23):
+    # Upstream-magnetization saturation limit (independent of downstream 8pi vs 32pi B' convention!):
+    #   Eq. (16) post-shock comoving: gamma_sat,i' = 2 * Gamma * sigma^(-1/4)
+    #                                 gamma_sat,e' = 2 * (m_p/m_e) * Gamma * sigma^(-1/4)
+    #   Eq. (20) upstream/ISM frame:  gamma_sat,i^up = 2 * Gamma^2 * sigma^(-1/4)
+    #   Observer frame:               E_p,sat,obs = 2 * Gamma^2 * sigma^(-1/4) * m_p c^2 / (1+z)
+    #   Eq. (21) max field coherence scale to bypass saturation:
+    #                                 lambda_coh_max = 64 * Gamma * c / (omega_p * sqrt(sigma))
+    #   Eq. (23) unmagnetized Sironi+13 age limit (eps_B*lam*omega_p/c ~ 0.03):
+    #                                 gamma_age,i' = 0.25 * Gamma * sqrt(omega_p * t_com)
+    sigma_ref = 1.0e-9
+    sigma_B3uG = ((3.0e-6) ** 2) / (4.0 * math.pi * n0 * M_PC2_ERG)
+    gamma_sat_i_com_1e9 = 2.0 * Gamma * (sigma_ref ** (-0.25))
+    gamma_sat_i_up_1e9 = Gamma * gamma_sat_i_com_1e9
+    E_p_sat_up_1e9_erg = gamma_sat_i_up_1e9 * M_PC2_ERG
+    E_p_sat_obs_1e9_erg = E_p_sat_up_1e9_erg / (1.0 + z)
+    # Sensitivity bracket if Groselj+24 cavity coupling (2*0.1 = 0.20 vs Sironi+13 0.25^2 = 0.0625)
+    # enters Sironi+13 Eq. (7) at fixed L_B,sat: factor sqrt(0.20 / 0.0625) = 1.7889
+    cav_boost = math.sqrt(0.20 / 0.0625)
+    E_p_sat_obs_1e9_cav_erg = E_p_sat_obs_1e9_erg * cav_boost
+    # Fixed B_ISM = 3 uG bracket:
+    E_p_sat_up_B3_erg = 2.0 * (Gamma**2) * (sigma_B3uG ** (-0.25)) * M_PC2_ERG
+    E_p_sat_obs_B3_erg = E_p_sat_up_B3_erg / (1.0 + z)
+    # Sironi+13 Eq. (23) unmagnetized age limit:
+    gamma_age_i_com_s13 = 0.25 * Gamma * math.sqrt(omega_p * t_com)
+    E_p_age_s13_obs_erg = (Gamma / (1.0 + z)) * gamma_age_i_com_s13 * M_PC2_ERG
+    # Sironi+13 Eq. (21) max longitudinal coherence length of ambient field to bypass saturation at sigma=1e-9:
+    lam_coh_max_1e9_cm = (64.0 * Gamma * C_LIGHT) / (omega_p * math.sqrt(sigma_ref))
+    # Critical sigma below which unmagnetized dynamical ceiling falls below Sironi+13 saturation:
+    #   2 * Gamma * sigma_crit^(-1/4) = E_p_com_pic_dyn / M_PC2_ERG
+    sigma_crit_dyn_beats_sat = (2.0 * Gamma * M_PC2_ERG / E_p_com_pic_dyn) ** 4
+    # Electron saturation check (Sironi+13 Eq. 16 & Wu+26 Appendix C):
+    gamma_sat_e_com_1e9 = 2.0 * (M_P / M_E) * Gamma * (sigma_ref ** (-0.25))
+    sigma_e_sat_equals_pic = (2.0 * (M_P / M_E) * Gamma / gamma_e_pic_rad) ** 4
+    B_ext_e_sat_uG = math.sqrt(sigma_e_sat_equals_pic * 4.0 * math.pi * n0 * M_PC2_ERG) * 1.0e6
+    # Deceleration-phase transition times (Gamma_0 = 500, Wu+26 Sec. 2.2) at sigma = 1e-9:
+    #   R_dec = (17 E_iso / (16 pi Gamma_0^2 n0 m_p c^2))^(1/3), T_dec = (1+z) R_dec / (4 Gamma_0^2 c)
+    #   E_p,sat / E_p,dyn ~ T_obs^(-5/16) => T_cross,p = T_obs * (E_p,sat / E_p,dyn)^(16/5)
+    #   gamma_pic / gamma_sat,e ~ T_obs^(3/8) => T_sat,e = T_obs * (gamma_sat,e / gamma_pic)^(8/3)
+    G0_dec = 500.0
+    R_dec_cm = (17.0 * cfg["E_iso_erg"] / (16.0 * math.pi * (G0_dec**2) * n0 * M_PC2_ERG)) ** (1.0 / 3.0)
+    T_dec_s = (1.0 + z) * R_dec_cm / (4.0 * (G0_dec**2) * C_LIGHT)
+    E_p_sat_at_Tdec_TeV = ((2.0 * (G0_dec**2) * (sigma_ref ** (-0.25)) * M_PC2_ERG) / (1.0 + z)) / TEV_TO_ERG
+    t_com_dec = R_dec_cm / (G0_dec * C_LIGHT)
+    E_p_dyn_at_Tdec_TeV = ((G0_dec / (1.0 + z)) * M_PC2_ERG * math.sqrt(2.0 * acc_coeff * omega_p * (G0_dec**2) * t_com_dec)) / TEV_TO_ERG
+    E_p_s13age_at_Tdec_TeV = ((G0_dec / (1.0 + z)) * M_PC2_ERG * 0.25 * G0_dec * math.sqrt(omega_p * t_com_dec)) / TEV_TO_ERG
+    T_cross_p_wu_s = T_obs * ((E_p_sat_obs_1e9_erg / ((Gamma / (1.0 + z)) * E_p_com_pic_dyn)) ** (16.0 / 5.0))
+    T_cross_p_s13age_s = T_obs * ((E_p_sat_obs_1e9_erg / E_p_age_s13_obs_erg) ** (16.0 / 5.0))
+    T_sat_e_1e9_s = T_obs * ((gamma_sat_e_com_1e9 / gamma_e_pic_rad) ** (8.0 / 3.0))
 
     # Isotropic-equivalent magnetic power Q_B = 4 pi R^2 * Gamma^2 c * (B'^2 / (8 pi)) = (1/2) R^2 Gamma^2 c B'^2
     # Exact Matthews+20 Eq. (14) bound (with 1/Gamma and 1/(1+z)):
@@ -526,6 +582,11 @@ def compute_all_8_limits_grb(name: str, cfg: dict, use_late: bool = False, conve
             "gamma_bohm_rad": gamma_e_bohm_rad,
             "gamma_pic_rad": gamma_e_pic_rad,
             "gamma_pic_dyn": gamma_e_pic_dyn,
+            "gamma_sat_1e9": gamma_sat_e_com_1e9,
+            "gamma_pic_over_sat_1e9": gamma_e_pic_rad / gamma_sat_e_com_1e9,
+            "sigma_e_sat_equals_pic": sigma_e_sat_equals_pic,
+            "B_ext_e_sat_uG": B_ext_e_sat_uG,
+            "T_sat_e_1e9_s": T_sat_e_1e9_s,
             "L4_bohm_rad_obs_TeV": (boost * gamma_e_bohm_rad * M_EC2_ERG) / TEV_TO_ERG,
             "L5_pic_rad_obs_TeV": (boost * gamma_e_pic_rad * M_EC2_ERG) / TEV_TO_ERG,
             "L5_pic_dyn_obs_TeV": (boost * gamma_e_pic_dyn * M_EC2_ERG) / TEV_TO_ERG,
@@ -539,9 +600,26 @@ def compute_all_8_limits_grb(name: str, cfg: dict, use_late: bool = False, conve
         },
         "proton": {
             "L4_bohm_rad_obs_TeV": (boost * E_p_com_bohm_rad) / TEV_TO_ERG,
+            "L5_sironi13_sat_obs_1e9_TeV": E_p_sat_obs_1e9_erg / TEV_TO_ERG,
+            "L5_sironi13_sat_up_1e9_TeV": E_p_sat_up_1e9_erg / TEV_TO_ERG,
+            "L5_sironi13_sat_cav_obs_1e9_TeV": E_p_sat_obs_1e9_cav_erg / TEV_TO_ERG,
+            "L5_sironi13_sat_B3uG_obs_TeV": E_p_sat_obs_B3_erg / TEV_TO_ERG,
+            "L5_sironi13_sat_B3uG_up_TeV": E_p_sat_up_B3_erg / TEV_TO_ERG,
+            "sigma_B3uG": sigma_B3uG,
+            "L5_sironi13_age_obs_TeV": E_p_age_s13_obs_erg / TEV_TO_ERG,
             "L5_pic_dyn_obs_TeV": (boost * E_p_com_pic_dyn) / TEV_TO_ERG,
             "L2_hillas_obs_TeV": (boost * E_com_hillas) / TEV_TO_ERG,
             "hillas_over_pic_dyn": E_com_hillas / E_p_com_pic_dyn,
+            "hillas_over_sironi13_sat_1e9": (boost * E_com_hillas) / E_p_sat_obs_1e9_erg,
+            "pic_dyn_over_sironi13_sat_1e9": (boost * E_p_com_pic_dyn) / E_p_sat_obs_1e9_erg,
+            "lambda_coh_max_1e9_cm": lam_coh_max_1e9_cm,
+            "sigma_crit_dyn_beats_sat": sigma_crit_dyn_beats_sat,
+            "T_dec_G500_s": T_dec_s,
+            "E_p_sat_at_Tdec_TeV": E_p_sat_at_Tdec_TeV,
+            "E_p_dyn_at_Tdec_TeV": E_p_dyn_at_Tdec_TeV,
+            "E_p_s13age_at_Tdec_TeV": E_p_s13age_at_Tdec_TeV,
+            "T_cross_p_sat_beats_dyn_s": T_cross_p_wu_s,
+            "T_cross_p_sat_beats_s13age_s": T_cross_p_s13age_s,
         },
     }
 
@@ -561,7 +639,9 @@ def invert_required_qlt_dB_B0(
            D_QLT / D_Bohm = (dB/B_0)_outer^(-2) * (L_out / r_g)^(q - 1)
            => (dB/B_0)_outer = sqrt( (L_out / r_g)^(q - 1) / (D_req / D_Bohm) )!
       4. Also return the Larmor-scale resonant amplitude (dB/B_0)_res = (D_req / D_Bohm)^(-1/2)
-         (showing why Araudo+16 quoted ~10^-3 while outer-scale (dB/B_0)_outer is O(0.1-1)!!).
+         (matching the ~10^-3 Larmor-scale value explicitly analyzed in Araudo+16 Sec. 4, while
+         showing that an isotropic Kolmogorov cascade from L_out = 0.5 R maps it to O(0.3-0.5)
+         at the outer scale).
     """
     E_erg = E_obs_TeV * TEV_TO_ERG
     v_sh = v_sh_c * C_LIGHT
@@ -593,10 +673,12 @@ def decompose_oka24_cygnus_a() -> dict:
       divided by compression 3.9-4.3 -> upstream B = 9-10 nT (90-100 uG), L = (3.4-4.6)e19 m (1.10-1.49 kpc)
       -> E_Hillas = q V B_up L = 22.03 - 41.40 EeV (mid 30.20 EeV; Oka+24 quotes 22 - 42 EeV)
       vs E_obs,e = 30 GeV (the Meisenheimer+97 synchrotron cooling break, NOT the IR-optical cutoff!).
-    Evaluates BOTH B-field brackets cleanly:
-      - Upstream/SSC bracket (B = 95 uG):      4.674 (Bohm sync) + 2.886 (microphysics) + 1.443 (break mis-ID) = 9.003 dec
-      - Oka+24 downstream bracket (B = 400 uG): 4.986 (Bohm sync) + 2.886 (microphysics) + 1.131 (break mis-ID) = 9.003 dec
-    Note that the genuine 2.886-decade microphysical scattering/obliquity gap is strictly B-invariant!
+    Evaluates BOTH B-field brackets cleanly (noting that Cyg A NW has only an upper limit
+    nu_c <= 5e14 Hz from Araudo+18 Sec. 3, so E_cutoff is an upper bound, the 2.886-decade
+    microphysics term is a strictly B-invariant LOWER bound, and the cooling-break mis-ID
+    term is an UPPER bound):
+      - Upstream/SSC bracket (B = 95 uG):      4.674 (Bohm sync) + >=2.886 (microphysics) + <=1.443 (break mis-ID) = 9.003 dec
+      - Oka+24 downstream bracket (B = 400 uG): 4.986 (Bohm sync) + >=2.886 (microphysics) + <=1.131 (break mis-ID) = 9.003 dec
     """
     V_lo, V_hi = 7.2e9, 9.0e9        # cm/s
     B_lo, B_hi = 90.0e-6, 100.0e-6   # G (Oka+24 upstream)
@@ -641,12 +723,16 @@ def decompose_oka24_cygnus_a() -> dict:
         "E_Hillas_mid_EeV": E_H_mid_EeV,
         "E_Hillas_quoted_Oka24_EeV": [22.0, 42.0],
         "E_oka24_obs_TeV": E_oka_obs_TeV,
+        "nu_c_is_ul": True,
         "decades_total_Oka24": dec_total,
         "E_bohm_sync_TeV": b_up["E_bohm_sync_TeV"],
         "E_cutoff_actual_TeV": b_up["E_cutoff_actual_TeV"],
+        "E_cutoff_is_upper_bound": True,
         "decades_1_bohm_radiative_wall": b_up["decades_1_bohm_radiative_wall"],
         "decades_2_microphysics_scattering_obliquity": b_up["decades_2_microphysics_scattering_obliquity"],
+        "decades_2_is_lower_bound": True,
         "decades_3_break_vs_cutoff_misid": b_up["decades_3_break_vs_cutoff_misid"],
+        "decades_3_is_upper_bound": True,
         "sum_check": b_up["sum_check"],
         "B_brackets": {
             "upstream_95uG_Oka24_Table1": b_up,
@@ -699,6 +785,21 @@ def run_stage1_benchmarks() -> dict:
         "F_KN_Thomson_CMB": f_th,
         "F_KN_1PeV_CMB": f_kn_1PeV_cmb,
         "suppression_1PeV_CMB": 1.0 / f_kn_1PeV_cmb,
+    }
+
+    # 5. Sironi, Spitkovsky & Arons (2013, arXiv:1301.5333) Eqs. (16), (20), (21), (23) at E0=1e54, n0=1, R=1e17, sigma=1e-9
+    E0_s13, n0_s13, R_s13, sig_s13 = 1.0e54, 1.0, 1.0e17, 1.0e-9
+    G_s13 = math.sqrt(17.0 * E0_s13 / (16.0 * math.pi * n0_s13 * M_PC2_ERG)) * (R_s13 ** (-1.5))
+    wp_s13 = math.sqrt(4.0 * math.pi * n0_s13 * (E_CHARGE**2) / M_P)
+    tcom_s13 = R_s13 / (G_s13 * C_LIGHT)
+    bm["B8_sironi13_grb_protons"] = {
+        "Gamma_at_R17": G_s13,
+        "gamma_sat_i_up_calc": 2.0 * (G_s13**2) * (sig_s13 ** (-0.25)),
+        "gamma_sat_i_up_Eq20_pub": 8.0e7,
+        "lambda_coh_cm_calc": (64.0 * G_s13 * C_LIGHT) / (wp_s13 * math.sqrt(sig_s13)),
+        "lambda_coh_cm_Eq21_pub": 2.2e16,
+        "gamma_age_i_up_calc": 0.25 * (G_s13**2) * math.sqrt(wp_s13 * tcom_s13),
+        "gamma_age_i_up_Eq23_pub": 1.7e8,
     }
     return bm
 

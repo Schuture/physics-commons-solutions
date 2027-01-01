@@ -6,8 +6,8 @@ for PC-004773:
     SS 433 central hadronic cloud, V4641 Sgr UHE bubble, Cygnus X-3 inner jet)
   - 2 long GRB afterglows (GRB 190114C, GRB 130427A) + 1 fiducial short GRB (Wu et al. 2026)
 
-Every numerical parameter is transcribed directly from opened arXiv manuscripts stored in
-.tmp/PC-004773/ with exact table/section locators. All calculations use Gaussian cgs units.
+Every numerical parameter is transcribed directly from the primary published literature
+cited in solution.md with exact table/section locators. All calculations use Gaussian cgs units.
 """
 
 import math

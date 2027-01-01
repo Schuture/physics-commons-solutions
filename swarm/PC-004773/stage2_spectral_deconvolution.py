@@ -17,6 +17,8 @@ Modules:
 import math
 import numpy as np
 from scipy.special import kv as sp_kv
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
 
 from jet_sites_data import (
     C_LIGHT, E_CHARGE, M_E, M_P, SIGMA_T, H_PLANCK, K_BOLTZ,
@@ -64,6 +66,185 @@ def eval_R_syn(y_arr: np.ndarray) -> np.ndarray:
         vals[~low] = np.interp(lny[~low], _LNY_R, _R_TAB)
     out[pos] = vals
     return out
+
+
+# =============================================================================
+# Zirakashvili & Aharonian (2007, A&A 465, 695, Eq. 19 & Sec. 5) cutoff relation
+# =============================================================================
+def za07_synchrotron_cutoff_exponents(alpha_diff: float) -> dict:
+    """
+    Exact Zirakashvili & Aharonian (2007, Eq. 19 & Sec. 5) asymptotic cutoff exponents
+    for synchrotron-loss-limited DSA with diffusion coefficient D(p) proportional to p^alpha_diff:
+      - Electron momentum cutoff:    N_0(p) propto exp[-(p / p_0)^beta_cut],  beta_cut = alpha_diff + 1
+      - Synchrotron photon cutoff:   J(nu)  propto exp[-(nu / nu_0)^beta_syn], beta_syn = beta_cut / (beta_cut + 2)
+    Examples:
+      alpha_diff = 0   (energy-independent D) -> beta_cut = 1,   beta_syn = 1/3
+      alpha_diff = 1/3 (Kolmogorov QLT q=5/3) -> beta_cut = 4/3, beta_syn = 2/5
+      alpha_diff = 1/2 (Kraichnan QLT q=3/2)  -> beta_cut = 3/2, beta_syn = 3/7
+      alpha_diff = 1   (Bohm diffusion)       -> beta_cut = 2,   beta_syn = 1/2
+    """
+    beta_cut = alpha_diff + 1.0
+    beta_syn = beta_cut / (beta_cut + 2.0)
+    return {"alpha_diff": alpha_diff, "beta_cut": beta_cut, "beta_syn": beta_syn}
+
+
+def solve_za07_2d_shock_pde(alpha_diff: float, r_comp: float = 4.0, kappa: float = 1.0,
+                            nx_u: int = 90, nx_d: int = 120,
+                            n_p_lo: int = 100, n_p_hi: int = 360) -> dict:
+    """
+    First-principles conservative Scharfetter-Gummel 2D (x, p) solver for Zirakashvili & Aharonian
+    (2007, A&A 465, 695, Eqs. 1-2) steady-state diffusive shock acceleration + synchrotron cooling
+    with D_1(p) = p^alpha_diff, D_2(p) = D_1(p)/kappa^alpha_diff, and magnetic jump kappa = B_2/B_1
+    (b_2 = kappa^2 b_1, gamma_s = 4 for r_comp = 4, scaled so p_0 = 1).
+    Uses a hybrid log-p grid below p = 0.3 and uniform-in-s = p^(alpha_diff+1) grid up to s = 24
+    to resolve exp(-p^(alpha_diff+1)) without O(1) per-cell upwind dissipation. Independently
+    verifies ZA07 Eq. (19) (-d(ln g0)/ds = c2 - c1/((alpha+1)s) with c2 -> 1.00) without imposing
+    any cutoff form, and quantifies how the self-consistent shock prefactor and shock magnetic jump
+    kappa = 1 vs. sqrt(11) shift downstream synchrotron cutoff curvature d(alpha)/d(ln nu).
+    """
+    gamma_s = 3.0 * r_comp / (r_comp - 1.0)
+    u1 = 1.0
+    u2 = 1.0 / r_comp
+    fac_k = 1.0 + (kappa ** (1.0 - 0.5 * alpha_diff))
+    b1 = (alpha_diff + 1.0) / ((gamma_s ** 2) * (fac_k ** 2))
+    b2 = (kappa ** 2) * b1
+    p1 = np.geomspace(5.0e-4, 0.3, n_p_lo, endpoint=False)
+    s_lo = 0.3 ** (alpha_diff + 1.0)
+    s_hi = 24.0
+    p2 = np.linspace(s_lo, s_hi, n_p_hi) ** (1.0 / (alpha_diff + 1.0))
+    p = np.concatenate([p1, p2])
+    y = np.log(p)
+    n_y = len(p)
+    D1_p = p ** alpha_diff
+    D2_p = D1_p / (kappa ** alpha_diff)
+
+    L_u = max(40.0, 20.0 * (p[-1] ** alpha_diff))
+    L_d = max(150.0, 15.0 * u2 / max(b2 * (0.04 ** 2), 1e-4))
+    xu = -L_u * (np.linspace(0.0, 1.0, nx_u + 1)[1:][::-1] ** 2.6)
+    xd = L_d * (np.linspace(0.0, 1.0, nx_d + 1)[1:] ** 2.8)
+    x = np.concatenate([xu, [0.0], xd])
+    ix0 = nx_u
+    nx = len(x)
+
+    def bernoulli(z):
+        if abs(z) < 1e-6:
+            return 1.0 - 0.5 * z + z * z / 12.0
+        if z > 500.0:
+            return 0.0
+        if z < -500.0:
+            return -z
+        return z / math.expm1(z)
+
+    Ntot = nx * n_y
+    rows, cols, vals = [], [], []
+    rhs = np.zeros(Ntot)
+
+    def idx(ix, iy):
+        return iy * nx + ix
+
+    for iy in range(n_y):
+        D1i = D1_p[iy]
+        D2i = D2_p[iy]
+        pi = p[iy]
+        for ix in range(nx):
+            k = idx(ix, iy)
+            if iy == 0:
+                rows.append(k); cols.append(k); vals.append(1.0)
+                rhs[k] = math.exp(max(u1 * x[ix] / D1i, -60.0)) if x[ix] <= 0.0 else 1.0
+                continue
+            if iy == n_y - 1 or ix == 0:
+                rows.append(k); cols.append(k); vals.append(1.0)
+                rhs[k] = 0.0
+                continue
+            if ix == nx - 1:
+                rows.append(k); cols.append(k); vals.append(1.0)
+                rows.append(k); cols.append(idx(nx - 2, iy)); vals.append(-1.0)
+                continue
+            dx_p = x[ix + 1] - x[ix]
+            dx_m = x[ix] - x[ix - 1]
+            dx_c = 0.5 * (dx_p + dx_m)
+            u_r = u1 if ix < ix0 else u2
+            u_l = u1 if ix <= ix0 else u2
+            Dr = D1i if ix < ix0 else D2i
+            Dl = D1i if ix <= ix0 else D2i
+            Pe_r = u_r * dx_p / Dr
+            Pe_l = u_l * dx_m / Dl
+            jr_i = (Dr / dx_p) * bernoulli(-Pe_r)
+            jr_p = -(Dr / dx_p) * bernoulli(Pe_r)
+            jl_m = (Dl / dx_m) * bernoulli(-Pe_l)
+            jl_i = -(Dl / dx_m) * bernoulli(Pe_l)
+            if ix == ix0:
+                c_sh = (u1 - u2) / 3.0
+                if iy >= 2:
+                    h1 = y[iy] - y[iy - 1]
+                    h2 = y[iy - 1] - y[iy - 2]
+                    a0 = (2.0 * h1 + h2) / (h1 * (h1 + h2))
+                    a1 = -(h1 + h2) / (h1 * h2)
+                    a2 = h1 / (h2 * (h1 + h2))
+                    rows.append(k); cols.append(k); vals.append((jr_i - jl_i) - u2 + c_sh * a0)
+                    rows.append(k); cols.append(idx(ix, iy - 1)); vals.append(c_sh * a1)
+                    rows.append(k); cols.append(idx(ix, iy - 2)); vals.append(c_sh * a2)
+                else:
+                    h1 = y[iy] - y[iy - 1]
+                    rows.append(k); cols.append(k); vals.append((jr_i - jl_i) - u2 + c_sh / h1)
+                    rows.append(k); cols.append(idx(ix, iy - 1)); vals.append(-c_sh / h1)
+                rows.append(k); cols.append(idx(ix + 1, iy)); vals.append(jr_p)
+                rows.append(k); cols.append(idx(ix - 1, iy)); vals.append(-jl_m)
+            else:
+                bi = b1 if ix < ix0 else b2
+                c_cool = dx_c * bi * (pi ** 2) / (p[iy + 1] - pi)
+                c_extra = -dx_c * (4.0 - gamma_s) * bi * pi  # exact for general r_comp (0 when r_comp=4)
+                rows.append(k); cols.append(k); vals.append((jr_i - jl_i) + c_cool + c_extra)
+                rows.append(k); cols.append(idx(ix + 1, iy)); vals.append(jr_p)
+                rows.append(k); cols.append(idx(ix - 1, iy)); vals.append(-jl_m)
+                rows.append(k); cols.append(idx(ix, iy + 1)); vals.append(-c_cool)
+
+    A = sp.csc_matrix((vals, (rows, cols)), shape=(Ntot, Ntot))
+    g_sol = spla.spsolve(A, rhs).reshape((n_y, nx))
+    g0 = g_sol[:, ix0]
+    G2 = np.trapezoid(g_sol[:, ix0:], x[ix0:], axis=1)
+
+    # First-principles extraction of ZA07 Eq. (19) asymptotic decay coefficient c2 and prefactor c1:
+    #   -d(ln g0) / d(p^(alpha+1)) = c2 - c1 / ((alpha+1) * p^(alpha+1))  over s in [12, 21]
+    s_var = p ** (alpha_diff + 1.0)
+    d_lng0_ds = -np.gradient(np.log(np.maximum(g0, 1e-300)), s_var)
+    m_a = (s_var >= 12.0) & (s_var <= 21.0) & (g0 > 1e-18)
+    X_reg = np.column_stack([np.ones(int(np.sum(m_a))), -1.0 / ((alpha_diff + 1.0) * s_var[m_a])])
+    coef_reg, *_ = np.linalg.lstsq(X_reg, d_lng0_ds[m_a], rcond=None)
+    za07_eq19_coeff_ratio = float(coef_reg[0])
+    za07_prefactor_c1_eff = float(coef_reg[1])
+
+    # Downstream-integrated synchrotron spectrum & cutoff curvature at alpha_cool + 1.0
+    w_grid = np.geomspace(1e-3, 1e4, 300)
+    dp_trap = np.empty_like(p)
+    dp_trap[0] = 0.5 * (p[1] - p[0])
+    dp_trap[-1] = 0.5 * (p[-1] - p[-2])
+    dp_trap[1:-1] = 0.5 * (p[2:] - p[:-2])
+    F_nu = eval_R_syn(w_grid[:, None] / (p[None, :] ** 2)) @ (G2 * dp_trap * (p ** (2.0 - gamma_s)))
+    a_syn = -np.gradient(np.log(np.maximum(F_nu, 1e-300)), np.log(w_grid))
+    c_syn = np.gradient(a_syn, np.log(w_grid))
+    a_pl = float(np.interp(math.log(0.01), np.log(w_grid), a_syn))
+    idx_hi = np.where(w_grid > 0.05)[0]
+    w_cut = float(w_grid[-1])
+    for j in range(len(idx_hi) - 1):
+        i1, i2 = idx_hi[j], idx_hi[j + 1]
+        if a_syn[i1] < a_pl + 1.0 <= a_syn[i2]:
+            frac = (a_pl + 1.0 - a_syn[i1]) / max(a_syn[i2] - a_syn[i1], 1e-12)
+            w_cut = float(math.exp(math.log(w_grid[i1]) + frac * (math.log(w_grid[i2]) - math.log(w_grid[i1]))))
+            break
+    curv = float(np.interp(math.log(w_cut), np.log(w_grid), c_syn))
+    return {
+        "alpha_diff": alpha_diff,
+        "kappa_B2_over_B1": kappa,
+        "beta_cut_za07": alpha_diff + 1.0,
+        "beta_syn_za07": (alpha_diff + 1.0) / (alpha_diff + 3.0),
+        "za07_eq19_decay_coeff_ratio": za07_eq19_coeff_ratio,
+        "za07_prefactor_c1_eff": za07_prefactor_c1_eff,
+        "alpha_cool_plateau": a_pl,
+        "w_cut_at_dalpha_1": w_cut,
+        "cutoff_curvature_2d_za07": curv,
+        "grid": [nx_u, nx_d, n_p_lo, n_p_hi],
+    }
 
 
 # =============================================================================
@@ -208,7 +389,7 @@ def solve_hotspot_1d_pde(
             nu_c_app_ana = float(math.exp(ln_nu[i1] + frac * (ln_nu[i2] - ln_nu[i1])))
             break
 
-    # Curvature at cutoff (d alpha / d ln nu evaluated at nu_c_app -> distinguishes beta_cut=1 vs beta_cut=2!)
+    # Curvature at cutoff (d alpha / d ln nu evaluated at nu_c_app)
     dalpha_dlnnu_pde = np.gradient(alpha_pde, ln_nu)
     curv_at_cut = float(np.interp(math.log(nu_c_app_pde), ln_nu, dalpha_dlnnu_pde))
 
@@ -397,7 +578,7 @@ def deconvolve_microquasars() -> dict:
       2. V4641 Sgr: quantify apparent spectral steepening from CMB absorption & KN IC across
          10 - 1000 TeV, derive exact de-absorbed E_e,max and E_p,max, and compute exact
          leptonic transport lengths (advective & Bohm-scaled diffusive) over 55 pc at B <= 3 uG.
-      3. SS 433: prove quantitatively why 20 uG outer-shock leptons fail LHAASO >100 TeV even at
+      3. SS 433: quantify why 20 uG outer-shock leptons fail LHAASO >100 TeV even at
          E_e,max = 10 PeV (KN suppression + synchrotron dominance), cleanly separating outer-shock
          Bohm-limited electrons (>200 TeV) from central-cloud PeV protons.
     """
@@ -418,7 +599,7 @@ def deconvolve_microquasars() -> dict:
     ]
 
     # Exact gamma-gamma optical depths:
-    # 1. Pure CMB (exact universal floor across full 6.2 kpc path)
+    # 1. Pure CMB (exact distance-fixed floor across full 6.2 kpc path)
     # 2. Path-averaged Galactic ISRF (CMB + 0.5x local bulge IR/starlight over 6.2 kpc to z=-500 pc)
     # 3. Uniform local bulge ISRF upper bracket (full 2.2 eV/cm^3 applied uniformly over 6.2 kpc)
     rad_v4641_path_avg = [
