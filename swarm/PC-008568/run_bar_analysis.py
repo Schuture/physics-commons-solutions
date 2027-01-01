@@ -9,28 +9,32 @@ Modules:
      Cuomo+20 benchmark reproduction).
   1. Multi-pipeline paired galaxy-by-galaxy decomposition of
        Delta ln(R) = Delta ln(V_c) - Delta ln(Omega_p) - Delta ln(R_bar) + delta_MC
-     across all 6 overlapping MaNGA/CALIFA catalog pairs plus internal Guo+19
-     (light/mass, phot/kin PA, 3 bar-length definitions) and Garma+20 switches,
-     with bootstrap CI convergence and variance/covariance decomposition.
+     across all 9 overlapping MaNGA/CALIFA catalog pairs, internal Guo+19/Garma+20/
+     Garma+22 switches, Geron+23 e_PAbar double-rad2deg forensic audit, exact
+     overlap-bridge separation, and joint 4-pipeline MaNGA TWFE network with
+     Huber/LOO robustness and empirical inter-pipeline sigma_sys.
   2. Empirical error-scaling (sigma_Om ~ Om^beta), quality-cut censoring audit
-     across all 4 IFU catalogs, and calibrated forward Monte Carlo simulator of
-     Jensen bias, fractional-error censoring bias, and spurious ultrafast bars
-     (with MC convergence table up to N_MC = 500,000).
-  3. Uncensored hierarchical log-normal deconvolution (profile-likelihood 2D
-     grid with grid-resolution convergence) across all catalogs and deduplicated
-     master catalogs, plus exact dex & sigma tension budget vs. published
-     LambdaCDM and SIDM simulations (2021-2026).
+     across all 4 IFU catalogs, calibrated forward Monte Carlo simulator of
+     true-slow deletion, noisy-denominator collider bias, TNG50-vs-obs noise
+     differential censoring, and collider-free u=1/R 2D Gauss-Hermite deconvolution.
+  3. Quality-cut-matched hierarchical log-normal and Student-t5 deconvolution
+     across all catalogs and deduplicated master catalogs, error-treatment-matched
+     tension budget vs. published LambdaCDM/SIDM simulations (2021-2026), exact
+     closed-form Bayesian Contopoulos (R_true >= 1) physical-bound audit, and
+     quality-cut-matched TNG50 component consistency check confirming Frankel+22.
 
 Run with:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-008568/run_bar_analysis.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_bar_analysis.py
 """
+from collections import defaultdict
 import csv
 import json
 import math
 import time
 from pathlib import Path
 import numpy as np
-from scipy import stats
+from numpy.polynomial.hermite import hermgauss
+from scipy import optimize, special, stats
 
 BASE = Path(__file__).resolve().parent
 DATA = BASE / "data"
@@ -154,6 +158,19 @@ def hierarchical_lognormal_fit(log10_R, sig_log10, n_grid=201, mu_bounds=(-0.35,
     in68 = mu_g[2.0 * (ll_max - prof_mu) <= 1.0]
     mu_prof68 = [float(in68[0]), float(in68[-1])] if len(in68) else [mu_mle, mu_mle]
 
+    # Posterior-averaged deconvolved intrinsic regime fractions:
+    # ultra (R_true < 1), fast (1 <= R_true <= 1.4), slow (R_true > 1.4)
+    c14 = math.log10(1.4)
+    fu_grid = stats.norm.cdf((0.0 - mu_g[None, :]) / sg_g[:, None])
+    fs_grid = 1.0 - stats.norm.cdf((c14 - mu_g[None, :]) / sg_g[:, None])
+    ff_grid = 1.0 - fu_grid - fs_grid
+    fu_m = float(np.sum(post * fu_grid))
+    fu_sd = math.sqrt(max(0.0, float(np.sum(post * (fu_grid - fu_m) ** 2))))
+    ff_m = float(np.sum(post * ff_grid))
+    ff_sd = math.sqrt(max(0.0, float(np.sum(post * (ff_grid - ff_m) ** 2))))
+    fs_m = float(np.sum(post * fs_grid))
+    fs_sd = math.sqrt(max(0.0, float(np.sum(post * (fs_grid - fs_m) ** 2))))
+
     return dict(
         N=N,
         mu_mle=round(mu_mle, 4),
@@ -176,6 +193,9 @@ def hierarchical_lognormal_fit(log10_R, sig_log10, n_grid=201, mu_bounds=(-0.35,
         raw_linmean_R=round(float(np.mean(10.0 ** y)), 3),
         frac_lt_1=round(float(np.mean(y < 0.0)), 4),
         frac_gt_14=round(float(np.mean(y > math.log10(1.4))), 4),
+        int_frac_ultra=round(fu_m, 4), int_frac_ultra_sd=round(fu_sd, 4),
+        int_frac_fast=round(ff_m, 4), int_frac_fast_sd=round(ff_sd, 4),
+        int_frac_slow=round(fs_m, 4), int_frac_slow_sd=round(fs_sd, 4),
     )
 
 
@@ -556,6 +576,7 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
     g20_m = {r["manga_id"]: r for r in garma20 if r["manga_id"] and math.isfinite(r["R"]) and r["R"] > 0}
     g20_cal = {r["galaxy"].replace(" ", ""): r for r in garma20 if r["survey"] == "CALIFA"}
     c20_cal = {r["galaxy"].replace(" ", ""): r for r in cuomo if r["subsample"] == "CALIFA"}
+    c20_m = {r["manga_id"]: r for r in cuomo if r["manga_id"] and math.isfinite(r["R"]) and r["R"] > 0}
 
     def std_rec(src, r):
         if src == "g23":
@@ -596,6 +617,15 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
     for label, ma, sa, mb, sb in pair_specs:
         plist = match_pair(ma, sa, mb, sb)
         paired[label] = paired_decomp_stats(plist, label, rng, B_boot=10000)
+
+    # Additional direct MaNGA overlaps with Cuomo+20 (using separate deterministic RNG to preserve earlier draws)
+    rng_m1_ext = np.random.default_rng(20261231)
+    for label, ma, sa, mb, sb in [
+        ("Geron23_vs_Cuomo20", g23_m, "g23", c20_m, "c20"),
+        ("Garma22_vs_Cuomo20", g22_m, "g22", c20_m, "c20"),
+    ]:
+        plist = match_pair(ma, sa, mb, sb)
+        paired[label] = paired_decomp_stats(plist, label, rng_m1_ext, B_boot=10000)
 
     # Bootstrap convergence check on the 37-galaxy Geron23_vs_Garma22 pair across B = 2k, 10k, 25k
     p37 = match_pair(g23_m, "g23", g22_m, "g22")
@@ -673,9 +703,9 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
 
     # Internal controlled method switches in Guo+19 (N=53 identical galaxies!)
     print("\n  --- Internal Method Switches (Guo+19 N=53 & Garma+20 N=18) ---")
-    def switch_summary(arr_ln, name):
-        med, lo, hi = bootstrap_stat_ci(arr_ln, np.median, rng, B=10000)
-        mean, mlo, mhi = bootstrap_stat_ci(arr_ln, np.mean, rng, B=10000)
+    def switch_summary(arr_ln, name, rng_use=rng):
+        med, lo, hi = bootstrap_stat_ci(arr_ln, np.median, rng_use, B=10000)
+        mean, mlo, mhi = bootstrap_stat_ci(arr_ln, np.mean, rng_use, B=10000)
         p_w = float(stats.wilcoxon(arr_ln, alternative="two-sided").pvalue) if np.any(np.abs(arr_ln) > 1e-12) else 1.0
         ln10 = math.log(10.0)
         res = dict(
@@ -720,6 +750,7 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         guo19_corr_absdlnR_dPA_pk=sp_corr(np.abs(np.log(guo_R_kn_l[m_kp] / guo_R_ph_l[m_kp])), guo_dpa_pk[m_kp]),
         garma20_Rbar1_vs_Rbar2_negdlnRb=switch_summary(-np.log(np.array([r["Rbar1_kpc"] / r["Rbar2_kpc"] for r in garma20])), "Garma20 -dln(Rbar1 / Rbar2)"),
         garma20_Vc_impl_vs_Vflat=switch_summary(np.log(np.array([r["Vc_impl_kms"] / r["Vc_flat_kms"] for r in garma20])), "Garma20 dln(Vc_impl / Vflat)"),
+        garma22_Vc_impl_vs_Vflat=switch_summary(np.log(np.array([r["Vc_impl_kms"] / r["Vc_flat_kms"] for r in garma22])), "Garma22 dln(Vc_impl / Vflat)", rng_use=rng_m1_ext),
         garma20_error_budget=dict(
             N=len(garma20),
             median_frac_err_C=round(float(np.median([r["frac_err_C"] for r in garma20])), 3),
@@ -751,6 +782,8 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         R_bug = np.empty(len(g23_valid))
         R_fix_direct = np.empty(len(g23_valid))
         R_fix_mult = np.empty(len(g23_valid))
+        frac_eRb_fix = np.empty(len(g23_valid))
+        frac_eRb_bug = np.empty(len(g23_valid))
         for k, r in enumerate(g23_valid):
             inc_s = np.deg2rad(np.clip(rng.normal(r["inc_deg"], r["e_inc_deg"], n_iter), 1.0, 88.0))
             pa_s = rng.normal(r["pa_disc_deg"], r["e_pa_disc_deg"], n_iter)
@@ -759,19 +792,23 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
             dphi_fix = np.deg2rad(rng.normal(r["pa_bar_deg"], r["e_pa_bar_deg"] / (180.0 / math.pi), n_iter) - pa_s)
             dep_bug = np.sqrt(np.cos(dphi_bug) ** 2 + (np.sin(dphi_bug) / np.cos(inc_s)) ** 2)
             dep_fix = np.sqrt(np.cos(dphi_fix) ** 2 + (np.sin(dphi_fix) / np.cos(inc_s)) ** 2)
-            med_rb_bug = float(np.median(rb_s * scale_g[k] * dep_bug))
-            med_rb_fix = float(np.median(rb_s * scale_g[k] * dep_fix))
+            rb_bug_arr = rb_s * scale_g[k] * dep_bug
+            rb_fix_arr = rb_s * scale_g[k] * dep_fix
+            med_rb_bug = float(np.median(rb_bug_arr))
+            med_rb_fix = float(np.median(rb_fix_arr))
+            frac_eRb_bug[k] = 0.5 * (float(np.percentile(rb_bug_arr, 84)) - float(np.percentile(rb_bug_arr, 16))) / med_rb_bug
+            frac_eRb_fix[k] = 0.5 * (float(np.percentile(rb_fix_arr, 84)) - float(np.percentile(rb_fix_arr, 16))) / med_rb_fix
             R_bug[k] = r["Rcr_kpc"] / med_rb_bug
             R_fix_direct[k] = r["Rcr_kpc"] / med_rb_fix
             # Pure multiplicative deprojection-only correction removing ratio-of-medians offset
             R_fix_mult[k] = r["R"] * (med_rb_bug / med_rb_fix)
-        return R_bug, R_fix_direct, R_fix_mult
+        return R_bug, R_fix_direct, R_fix_mult, frac_eRb_fix, frac_eRb_bug
 
     # Convergence check across n_iter = 1000, 5000, 10000
     g23_mc_conv = {}
-    R_mc_bug, R_mc_fix_direct, R_mc_fix_mult = None, None, None
+    R_mc_bug, R_mc_fix_direct, R_mc_fix_mult, frac_eRb_fix_5k, frac_eRb_bug_5k = None, None, None, None, None
     for ni in (1000, 5000, 10000):
-        rb_i, rfd_i, rfm_i = run_geron_mc_recon(ni)
+        rb_i, rfd_i, rfm_i, ferb_i, ferb_b_i = run_geron_mc_recon(ni)
         g23_mc_conv[str(ni)] = dict(
             med_R_fix_mult=round(float(np.median(rfm_i)), 4),
             logmean_R_fix_mult=round(float(10.0 ** np.mean(np.log10(rfm_i))), 4),
@@ -780,7 +817,7 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
             spearman_pub_vs_bug_over_nom=round(float(stats.spearmanr(R_pub_g / R_nom_g, rb_i / R_nom_g).statistic), 4),
         )
         if ni == 5000:
-            R_mc_bug, R_mc_fix_direct, R_mc_fix_mult = rb_i, rfd_i, rfm_i
+            R_mc_bug, R_mc_fix_direct, R_mc_fix_mult, frac_eRb_fix_5k, frac_eRb_bug_5k = rb_i, rfd_i, rfm_i, ferb_i, ferb_b_i
 
     rho_nom, p_nom = stats.spearmanr(R_pub_g / R_nom_g, R_mc_bug / R_nom_g)
     rho_tab1, p_tab1 = stats.spearmanr(R_pub_g / (rcr_g / rbardp_tab1_g), R_mc_bug / (rcr_g / rbardp_tab1_g))
@@ -810,7 +847,39 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
         pop_fixed_direct_weak_med=round(float(np.median(R_mc_fix_direct[~strong_g])), 3),
         high_i_gt55=dict(N=int(np.sum(hi_i)), med_R_pub=round(float(np.median(R_pub_g[hi_i])), 3), med_R_fix_mult=round(float(np.median(R_mc_fix_mult[hi_i])), 3), med_R_fix_direct=round(float(np.median(R_mc_fix_direct[hi_i])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_i])), 4)),
         high_i_gt55_aligned_lt30=dict(N=int(np.sum(hi_align)), med_R_pub=round(float(np.median(R_pub_g[hi_align])), 3), med_R_fix_mult=round(float(np.median(R_mc_fix_mult[hi_align])), 3), med_R_fix_direct=round(float(np.median(R_mc_fix_direct[hi_align])), 3), med_ratio_pub_nom=round(float(np.median((R_pub_g / R_nom_g)[hi_align])), 4), pred_ratio_bug_nom=round(float(np.median((R_mc_bug / R_nom_g)[hi_align])), 4)),
+        inclination_invariance=dict(
+            spearman_Rpub_vs_inc=sp_corr(R_pub_g, np.rad2deg(inc_g)),
+            spearman_Rfix_mult_vs_inc=sp_corr(R_mc_fix_mult, np.rad2deg(inc_g)),
+            spearman_Rfix_direct_vs_inc=sp_corr(R_mc_fix_direct, np.rad2deg(inc_g)),
+        ),
         mc_convergence=g23_mc_conv,
+    )
+    # Empirical confirmation of both e_PAbar error-inflation channels:
+    # (1) e_R/R inflation from bugged Gadotti deprojection; (2) partial corr(eOm/Om, e_PAbar | Rbar, bar_type) via get_pseudo_slits
+    eR_over_R_g = np.array([0.5 * (r["e_R_lo"] + r["e_R_hi"]) / r["R"] for r in g23_valid])
+    f_rc_g = np.array([0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"] for r in g23_valid])
+    f_rb_t1_g = np.array([r["e_Rbar_kpc"] / r["Rbar_kpc"] for r in g23_valid])
+    f_om_g = np.array([0.5 * (r["e_Om_lo"] + r["e_Om_hi"]) / r["Om_kms_kpc"] for r in g23_valid])
+    alpha_t1_g = np.hypot(f_rb_t1_g, f_rc_g)
+    alpha_bug_g = np.hypot(frac_eRb_bug_5k, f_rc_g)
+    rho_ex, p_ex = stats.spearmanr(eR_over_R_g - alpha_t1_g, alpha_bug_g - alpha_t1_g)
+    # Partial rank correlation of (eOm/Om, e_PAbar) controlling for (Rbar_kpc, bar_type)
+    def rank_resid(y_v, covs):
+        yr = stats.rankdata(y_v)
+        Xr = np.column_stack([np.ones(len(y_v))] + [stats.rankdata(c) for c in covs])
+        return yr - Xr @ np.linalg.lstsq(Xr, yr, rcond=None)[0]
+    r_fom = rank_resid(f_om_g, [rbardp_tab1_g, (~strong_g).astype(float)])
+    r_epab = rank_resid(epab_arr, [rbardp_tab1_g, (~strong_g).astype(float)])
+    pr_slit, pp_slit = stats.pearsonr(r_fom, r_epab)
+    rho_37_slit, p_37_slit = stats.spearmanr(np.abs(d_Om37), np.array([g23_m[g]["e_pa_bar_deg"] for g in ids37]))
+    geron_forensic["error_inflation_and_slit_channel"] = dict(
+        med_eR_over_R_pub=round(float(np.median(eR_over_R_g)), 3),
+        med_alpha_tab1=round(float(np.median(alpha_t1_g)), 3),
+        med_alpha_pred_bug=round(float(np.median(alpha_bug_g)), 3),
+        spearman_excess_eR_vs_pred=dict(rho=round(float(rho_ex), 4), p=float(f"{p_ex:.2e}")),
+        spearman_eOm_vs_ePAbar=dict(rho=round(float(stats.spearmanr(f_om_g, epab_arr).statistic), 4), p=float(f"{stats.spearmanr(f_om_g, epab_arr).pvalue:.2e}")),
+        partial_corr_eOm_vs_ePAbar_given_Rbar_btype=dict(r=round(float(pr_slit), 4), p=round(float(pp_slit), 4)),
+        spearman_37gal_absdlnOm_vs_ePAbar=dict(rho=round(float(rho_37_slit), 4), p=round(float(p_37_slit), 4)),
     )
     print(f"    e_PAbar median={geron_forensic['e_pabar_percentiles_deg'][2]} deg (max {geron_forensic['e_pabar_percentiles_deg'][-1]} deg); /57.3 -> med={geron_forensic['e_pabar_div_rad2deg'][2]} deg (max {geron_forensic['e_pabar_div_rad2deg'][-1]} deg)")
     print(f"    Unconfounded MC recon Spearman rho(vs R_nom)={rho_nom:.4f} (p={p_nom:.2e}); combined vs R_tab1 rho={rho_tab1:.4f} (p={p_tab1:.2e})")
@@ -823,12 +892,498 @@ def run_module1(geron, garma22, guo19, garma20, cuomo, rng):
     g23_fixed_maps = dict(
         mult={r["manga_id"]: float(R_mc_fix_mult[k]) for k, r in enumerate(g23_valid)},
         direct={r["manga_id"]: float(R_mc_fix_direct[k]) for k, r in enumerate(g23_valid)},
+        frac_eRb_fix={r["manga_id"]: float(frac_eRb_fix_5k[k]) for k, r in enumerate(g23_valid)},
     )
+
+    # Quality-cut & e_PAbar-fix robustness check on the 37-galaxy Geron23 vs Garma22 overlap
+    ln10 = math.log(10.0)
+    dR37_mult = np.log(np.array([g23_fixed_maps["mult"][g] / g22_m[g]["R"] for g in ids37]))
+    dR37_dir = np.log(np.array([g23_fixed_maps["direct"][g] / g22_m[g]["R"] for g in ids37]))
+    ids37_cut = []
+    for g in ids37:
+        a, b = g23_m[g], g22_m[g]
+        al_a = math.hypot(a["e_Rbar_kpc"] / a["Rbar_kpc"], 0.5 * (a["e_Rcr_lo"] + a["e_Rcr_hi"]) / a["Rcr_kpc"])
+        al_b = math.hypot(0.5 * (b["e_Rbar_lo"] + b["e_Rbar_hi"]) / b["Rbar_kpc"], 0.5 * (b["e_Rcr_lo"] + b["e_Rcr_hi"]) / b["Rcr_kpc"])
+        if al_a < 1.0 / 3.0 and al_b < 1.0 / 3.0:
+            ids37_cut.append(g)
+    dR37_cut = np.log(np.array([g23_m[g]["R"] / g22_m[g]["R"] for g in ids37_cut]))
+    dRb37_cut = -np.log(np.array([g23_m[g]["Rbar_kpc"] / g22_m[g]["Rbar_kpc"] for g in ids37_cut]))
+    paired_N37_robustness = dict(
+        ePAbar_mult_med_dlnR=round(float(np.median(dR37_mult)), 4),
+        ePAbar_mult_med_dex=round(float(np.median(dR37_mult) / ln10), 4),
+        ePAbar_mult_p_wilcoxon=round(float(stats.wilcoxon(dR37_mult, alternative="two-sided").pvalue), 6),
+        ePAbar_direct_med_dlnR=round(float(np.median(dR37_dir)), 4),
+        ePAbar_direct_med_dex=round(float(np.median(dR37_dir) / ln10), 4),
+        ePAbar_direct_p_wilcoxon=round(float(stats.wilcoxon(dR37_dir, alternative="two-sided").pvalue), 6),
+        both_alpha_lt_third=dict(
+            N=len(ids37_cut),
+            med_dlnR=round(float(np.median(dR37_cut)), 4),
+            med_dex=round(float(np.median(dR37_cut) / ln10), 4),
+            p_wilcoxon_dlnR=round(float(stats.wilcoxon(dR37_cut, alternative="two-sided").pvalue), 5),
+            med_neg_dlnRbar=round(float(np.median(dRb37_cut)), 4),
+            med_neg_dlnRbar_dex=round(float(np.median(dRb37_cut) / ln10), 4),
+            p_wilcoxon_Rbar=round(float(stats.wilcoxon(dRb37_cut, alternative="two-sided").pvalue), 6),
+        ),
+    )
+    print(f"  37-gal robustness: ePAbar-mult dlnR={paired_N37_robustness['ePAbar_mult_med_dlnR']:+.4f} ({paired_N37_robustness['ePAbar_mult_med_dex']:+.4f} dex), "
+          f"both alpha<1/3 (N={len(ids37_cut)}): dlnR={paired_N37_robustness['both_alpha_lt_third']['med_dlnR']:+.4f}, "
+          f"-dlnRbar={paired_N37_robustness['both_alpha_lt_third']['med_neg_dlnRbar']:+.4f}")
+
+    # Exact Overlap-Bridge Decomposition: mu_A - mu_B = Pipeline(O) + Selection(A, B | O)
+    # with stratified paired+non-overlap bootstrap 95% CIs (B=10,000)
+    def build_bridge_map(src, rows):
+        bm = {}
+        for r in rows:
+            if src == "guo19":
+                R, Rb, Rc = r["R_ph_l"], r["Rbar_kpc"], r["Rcr_ph_l"]
+                eRb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+                eRc = 0.5 * (r["e_Rcr_ph_l_lo"] + r["e_Rcr_ph_l_hi"])
+                k = "MANGA:" + r["manga_id"]
+            else:
+                R, Rb, Rc = r["R"], r["Rbar_kpc"], r["Rcr_kpc"]
+                eRb = r["e_Rbar_kpc"] if src == "geron23" else 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+                eRc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"])
+                if src in ("geron23", "garma22"):
+                    k = "MANGA:" + r["manga_id"]
+                else:
+                    k = ("MANGA:" + r["manga_id"]) if r["manga_id"] else ("GAL:" + r["galaxy"].replace(" ", ""))
+            if not all(math.isfinite(x) and x > 0 for x in [R, Rb, Rc]):
+                continue
+            al = math.hypot(eRb / Rb, eRc / Rc) if (math.isfinite(eRb) and math.isfinite(eRc)) else float("nan")
+            bm[k] = dict(R=R, al=al)
+        return bm
+
+    bmaps = {
+        "Geron23": build_bridge_map("geron23", geron),
+        "Garma22": build_bridge_map("garma22", garma22),
+        "Guo19": build_bridge_map("guo19", guo19),
+        "Cuomo20": build_bridge_map("cuomo20", cuomo),
+    }
+    overlap_bridge = {}
+    B_br = 10000
+    print("\n  --- Exact Overlap-Bridge Decomposition (Pipeline vs. Sample Selection) ---")
+    for cut_lbl, pred in [("uncut", lambda v: True), ("alpha_lt_third", lambda v: math.isfinite(v["al"]) and v["al"] < 1.0 / 3.0)]:
+        overlap_bridge[cut_lbl] = {}
+        for A, B_cat in [("Geron23", "Cuomo20"), ("Geron23", "Garma22"), ("Geron23", "Guo19"), ("Garma22", "Cuomo20")]:
+            mA = {k: v for k, v in bmaps[A].items() if pred(v)}
+            mB = {k: v for k, v in bmaps[B_cat].items() if pred(v)}
+            O = sorted(set(mA) & set(mB))
+            if len(O) < 5:
+                overlap_bridge[cut_lbl][f"{A}_minus_{B_cat}"] = dict(N_A=len(mA), N_B=len(mB), N_O=len(O), note="overlap too small (<5) for bridge")
+                continue
+            A_no = [k for k in mA if k not in O]
+            B_no = [k for k in mB if k not in O]
+            yA_O = np.array([math.log10(mA[k]["R"]) for k in O])
+            yB_O = np.array([math.log10(mB[k]["R"]) for k in O])
+            yA_no = np.array([math.log10(mA[k]["R"]) for k in A_no])
+            yB_no = np.array([math.log10(mB[k]["R"]) for k in B_no])
+            nO, nAno, nBno = len(O), len(A_no), len(B_no)
+            nA, nB = nO + nAno, nO + nBno
+            muA = (float(np.sum(yA_O)) + float(np.sum(yA_no))) / nA
+            muB = (float(np.sum(yB_O)) + float(np.sum(yB_no))) / nB
+            tot = muA - muB
+            pipe = float(np.mean(yA_O - yB_O))
+            sel = tot - pipe
+            iO = rng_m1_ext.integers(0, nO, size=(B_br, nO))
+            iA = rng_m1_ext.integers(0, nAno, size=(B_br, nAno))
+            iB = rng_m1_ext.integers(0, nBno, size=(B_br, nBno))
+            b_tot = (np.sum(yA_O[iO], axis=1) + np.sum(yA_no[iA], axis=1)) / nA - (np.sum(yB_O[iO], axis=1) + np.sum(yB_no[iB], axis=1)) / nB
+            b_pipe = np.mean(yA_O[iO] - yB_O[iO], axis=1)
+            b_sel = b_tot - b_pipe
+            p_w = float(stats.wilcoxon(yA_O - yB_O, alternative="two-sided").pvalue)
+            entry = dict(
+                N_A=nA, N_B=nB, N_O=nO,
+                total_dex=round(tot, 4), total_ci95=[round(float(np.percentile(b_tot, 2.5)), 4), round(float(np.percentile(b_tot, 97.5)), 4)],
+                pipeline_dex=round(pipe, 4), pipeline_sd=round(float(np.std(b_pipe)), 4),
+                pipeline_ci95=[round(float(np.percentile(b_pipe, 2.5)), 4), round(float(np.percentile(b_pipe, 97.5)), 4)],
+                pipeline_wilcoxon_p=round(p_w, 5),
+                selection_dex=round(sel, 4), selection_sd=round(float(np.std(b_sel)), 4),
+                selection_ci95=[round(float(np.percentile(b_sel, 2.5)), 4), round(float(np.percentile(b_sel, 97.5)), 4)],
+            )
+            overlap_bridge[cut_lbl][f"{A}_minus_{B_cat}"] = entry
+            print(f"    [{cut_lbl:14s}] {A:7s}-{B_cat:7s} (N_O={nO:2d}): Tot={tot:+.3f} = Pipe {pipe:+.3f} {entry['pipeline_ci95']} + Sel {sel:+.3f} {entry['selection_ci95']}")
+
+    # Joint 4-Pipeline Independent MaNGA Graph-Network TWFE Reconciliation & Loop-Closure Validation
+    # (Excludes Cuomo+20 MaNGA which copies Guo+19/Garma+20 100% verbatim!)
+    obs_indep4 = []
+    for pname, rows_p in [("Guo19", guo19), ("Garma20", garma20), ("Garma22", garma22), ("Geron23", geron)]:
+        for r in rows_p:
+            if pname == "Guo19":
+                R, Rb, Rc, Om = r["R_ph_l"], r["Rbar_kpc"], r["Rcr_ph_l"], r["Om_ph_l"]
+                eRb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+                eRc = 0.5 * (r["e_Rcr_ph_l_lo"] + r["e_Rcr_ph_l_hi"])
+                elo, ehi = r["e_R_ph_l_lo"], r["e_R_ph_l_hi"]
+                gid = r["manga_id"]
+            else:
+                R, Rb, Rc, Om = r["R"], r["Rbar_kpc"], r["Rcr_kpc"], r["Om_kms_kpc"]
+                eRb = r["e_Rbar_kpc"] if pname == "Geron23" else (abs(r["Rbar2_kpc"] - r["Rbar1_kpc"]) / math.sqrt(12.0) if pname == "Garma20" else 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"]))
+                eRc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"])
+                elo, ehi = r["e_R_lo"], r["e_R_hi"]
+                gid = r["manga_id"]
+                if not gid:
+                    continue
+            if not all(math.isfinite(x) and x > 0 for x in [R, Rb, Rc, Om]):
+                continue
+            obs_indep4.append(dict(
+                gid=gid, pipe=pname, R=R, R_impl=Rc / Rb, Rb=Rb, Om=Om, Vc=Om * Rc,
+                al=math.hypot(eRb / Rb, eRc / Rc), sig=float(log10_err_asym(R, elo, ehi)),
+            ))
+
+    # Quadruple-overlap galaxy measured by all 4 independent MaNGA pipelines
+    quad_ids = sorted(set(g23_m) & set(g22_m) & set(g19_m) & set(g20_m))
+    quad_overlap = []
+    for gid in quad_ids:
+        quad_overlap.append(dict(
+            manga_id=gid,
+            Guo19=dict(R=round(g19_m[gid]["R_ph_l"], 2), Rbar=round(g19_m[gid]["Rbar_kpc"], 2), Om=round(g19_m[gid]["Om_ph_l"], 1), Rcr=round(g19_m[gid]["Rcr_ph_l"], 2)),
+            Garma20=dict(R=round(g20_m[gid]["R"], 2), Rbar=round(g20_m[gid]["Rbar_kpc"], 2), Om=round(g20_m[gid]["Om_kms_kpc"], 1), Rcr=round(g20_m[gid]["Rcr_kpc"], 2)),
+            Garma22=dict(R=round(g22_m[gid]["R"], 2), Rbar=round(g22_m[gid]["Rbar_kpc"], 2), Om=round(g22_m[gid]["Om_kms_kpc"], 1), Rcr=round(g22_m[gid]["Rcr_kpc"], 2)),
+            Geron23=dict(R=round(g23_m[gid]["R"], 2), Rbar=round(g23_m[gid]["Rbar_kpc"], 2), Om=round(g23_m[gid]["Om_kms_kpc"], 1), Rcr=round(g23_m[gid]["Rcr_kpc"], 2)),
+        ))
+
+    def run_twfe_graph(sub):
+        pipes = ["Garma22", "Geron23", "Garma20", "Guo19"]
+        p_nonref = ["Geron23", "Garma20", "Guo19"]
+        p_idx = {p: i for i, p in enumerate(p_nonref)}
+        bg = defaultdict(list)
+        for o in sub:
+            bg[o["gid"]].append(o)
+        multi = {g: v for g, v in bg.items() if len(v) >= 2}
+        rows_X = []
+        rows_Y = {k: [] for k in ("R_pub", "R_impl", "neg_Rb", "neg_Om", "Vc")}
+        for g, v in sorted(multi.items()):
+            Xg = np.zeros((len(v), 3))
+            for j, o in enumerate(v):
+                if o["pipe"] in p_idx:
+                    Xg[j, p_idx[o["pipe"]]] = 1.0
+            rows_X.append(Xg - np.mean(Xg, axis=0, keepdims=True))
+            for k, fn in [
+                ("R_pub", lambda o: math.log10(o["R"])),
+                ("R_impl", lambda o: math.log10(o["R_impl"])),
+                ("neg_Rb", lambda o: -math.log10(o["Rb"])),
+                ("neg_Om", lambda o: -math.log10(o["Om"])),
+                ("Vc", lambda o: math.log10(o["Vc"])),
+            ]:
+                yg = np.array([fn(o) for o in v])
+                rows_Y[k].append(yg - np.mean(yg))
+        X = np.vstack(rows_X)
+        n_obs = X.shape[0]; n_gal = len(multi); df = n_obs - n_gal - 3
+        XtX_inv = np.linalg.inv(X.T @ X)
+        offsets = {}
+        cov_cl_pub = None
+        beta_pub = None
+        rms_pub = None
+        for k in ("R_pub", "R_impl", "neg_Rb", "neg_Om", "Vc"):
+            yk = np.concatenate(rows_Y[k])
+            bk = XtX_inv @ (X.T @ yk)
+            rk = yk - X @ bk
+            s2 = float(np.sum(rk ** 2)) / df
+            meat = np.zeros((3, 3)); idx0 = 0
+            for g, v in sorted(multi.items()):
+                m = len(v); s_g = X[idx0:idx0 + m].T @ rk[idx0:idx0 + m]
+                meat += np.outer(s_g, s_g); idx0 += m
+            cov_cl = (n_gal / (n_gal - 1.0)) * (XtX_inv @ meat @ XtX_inv)
+            se_cl = np.sqrt(np.diag(cov_cl))
+            offsets[k] = {"Garma22": dict(dex=0.0, se_cl=0.0)}
+            for p, i in p_idx.items():
+                offsets[k][p] = dict(dex=round(float(bk[i]), 4), se_cl=round(float(se_cl[i]), 4))
+            if k == "R_pub":
+                cov_cl_pub = cov_cl; beta_pub = bk; rms_pub = round(math.sqrt(s2), 4)
+        # Verify exact algebraic identity across all 4 pipelines
+        for p in pipes:
+            assert abs(offsets["R_impl"][p]["dex"] - (offsets["neg_Rb"][p]["dex"] + offsets["neg_Om"][p]["dex"] + offsets["Vc"][p]["dex"])) < 5e-4
+        # Contrasts with exact cluster-robust SEs
+        contrasts = {}
+        for cname, cvec in [("Geron23_minus_Garma22", [1, 0, 0]), ("Geron23_minus_Guo19", [1, 0, -1]),
+                            ("Geron23_minus_Garma20", [1, -1, 0]), ("Garma22_minus_Guo19", [0, 0, -1])]:
+            cv = np.array(cvec, dtype=float)
+            est = float(cv @ beta_pub); se = math.sqrt(float(cv @ cov_cl_pub @ cv))
+            contrasts[cname] = dict(dex=round(est, 4), se_cl=round(se, 4), t_stat=round(est / se, 2))
+        # Pure sample-selection residuals relative to Garma22
+        delta_pub = {p: offsets["R_pub"][p]["dex"] for p in pipes}
+        raw_ref = float(np.mean([math.log10(o["R"]) for o in sub if o["pipe"] == "Garma22"]))
+        selection_resid = {}
+        for p in pipes:
+            tot_p = float(np.mean([math.log10(o["R"]) for o in sub if o["pipe"] == p])) - raw_ref
+            selection_resid[p] = dict(total_vs_Garma22_dex=round(tot_p, 4), pipeline_dex=delta_pub[p], pure_selection_dex=round(tot_p - delta_pub[p], 4))
+        # Loop-closure chi2 test across edges with N>=3
+        by_pair = defaultdict(list)
+        for g, v in multi.items():
+            mp = {o["pipe"]: math.log10(o["R"]) for o in v}
+            for i in range(len(pipes)):
+                for j in range(i + 1, len(pipes)):
+                    pa, pb = pipes[i], pipes[j]
+                    if pa in mp and pb in mp:
+                        by_pair[(pa, pb)].append(mp[pa] - mp[pb])
+        chi2_loop = 0.0; n_edges = 0
+        for (pa, pb), diffs in sorted(by_pair.items()):
+            if len(diffs) >= 3:
+                arr = np.array(diffs)
+                se_e = float(np.std(arr, ddof=1) / math.sqrt(len(arr)))
+                z_e = (float(np.mean(arr)) - (delta_pub[pa] - delta_pub[pb])) / se_e
+                chi2_loop += z_e ** 2; n_edges += 1
+        df_loop = max(1, n_edges - 3)
+        # Pipeline-harmonized unique MaNGA catalog anchored on Garma22 and Geron23 scales
+        y_h22, s_h = [], []
+        for g, v in sorted(bg.items()):
+            ys_g = np.array([math.log10(o["R"]) - delta_pub[o["pipe"]] for o in v])
+            ss_g = np.array([o["sig"] for o in v])
+            wg = 1.0 / (ss_g ** 2)
+            y_h22.append(float(np.sum(wg * ys_g) / np.sum(wg)))
+            s_h.append(float(1.0 / math.sqrt(np.sum(wg))))
+        y_h22 = np.array(y_h22); s_h = np.array(s_h)
+        y_raw_avg = np.array([float(np.sum((1.0 / (np.array([o["sig"] for o in v]) ** 2)) * np.array([math.log10(o["R"]) for o in v])) / np.sum(1.0 / (np.array([o["sig"] for o in v]) ** 2))) for _, v in sorted(bg.items())])
+        h_g22 = hierarchical_lognormal_fit(y_h22, s_h, n_grid=201)
+        h_g23 = hierarchical_lognormal_fit(y_h22 + delta_pub["Geron23"], s_h, n_grid=201)
+
+        def _contop_dlnz(yv, sv):
+            mus_c = np.linspace(-0.35, 0.55, 201); sgs_c = np.linspace(0.005, 0.45, 201)
+            MU_c = mus_c[:, None, None]; SG_c = sgs_c[None, :, None]; V_c = SG_c ** 2 + sv[None, None, :] ** 2
+            ll_u = np.sum(-0.5 * (np.log(2.0 * np.pi * V_c) + ((yv[None, None, :] - MU_c) ** 2) / V_c), axis=2)
+            zp = (MU_c * (sv[None, None, :] ** 2) + yv[None, None, :] * (SG_c ** 2)) / (SG_c * sv[None, None, :] * np.sqrt(V_c))
+            ll_p = ll_u + np.sum(special.log_ndtr(zp), axis=2) - len(yv) * special.log_ndtr((MU_c / SG_c)[:, :, 0])
+            def _z(ll):
+                lm = float(np.max(ll))
+                return lm + math.log(float(np.trapezoid(np.trapezoid(np.exp(ll - lm), sgs_c, axis=1), mus_c, axis=0)) / (0.90 * 0.445))
+            return round(_z(ll_p) - _z(ll_u), 2)
+
+        harmonized_contop = dict(
+            unharmonized_ivw_dlnZ=_contop_dlnz(y_raw_avg, s_h),
+            harmonized_Garma22_scale_dlnZ=_contop_dlnz(y_h22, s_h),
+            harmonized_Geron23_scale_dlnZ=_contop_dlnz(y_h22 + delta_pub["Geron23"], s_h),
+        )
+        # Huber-IRLS robust TWFE, leave-one-galaxy-out (LOO) range, & empirical 4-pipeline sigma_sys
+        y_pub_vec = np.concatenate(rows_Y["R_pub"])
+        b_hub = beta_pub.copy()
+        for _ in range(30):
+            r_h = y_pub_vec - X @ b_hub
+            mad_h = float(np.median(np.abs(r_h))) * 1.4826 + 1e-9
+            c_h = 1.345 * mad_h
+            w_h = np.where(np.abs(r_h) <= c_h, 1.0, c_h / np.abs(r_h))
+            b_hub = np.linalg.lstsq(X * np.sqrt(w_h)[:, None], y_pub_vec * np.sqrt(w_h), rcond=None)[0]
+        loo_betas = []
+        multi_keys = sorted(multi.keys())
+        for gdrop in multi_keys:
+            X2, Y2 = [], []
+            for g, v in sorted(multi.items()):
+                if g == gdrop:
+                    continue
+                Xg = np.zeros((len(v), 3))
+                for j, o in enumerate(v):
+                    if o["pipe"] in p_idx:
+                        Xg[j, p_idx[o["pipe"]]] = 1.0
+                X2.append(Xg - np.mean(Xg, axis=0, keepdims=True))
+                yg = np.array([math.log10(o["R"]) for o in v])
+                Y2.append(yg - np.mean(yg))
+            loo_betas.append(np.linalg.lstsq(np.vstack(X2), np.concatenate(Y2), rcond=None)[0])
+        loo_betas = np.array(loo_betas)
+        all4_ols = np.array([0.0, float(beta_pub[0]), float(beta_pub[1]), float(beta_pub[2])])
+        all4_hub = np.array([0.0, float(b_hub[0]), float(b_hub[1]), float(b_hub[2])])
+        # Exact covariance-deconvolved (REML/ML & unbiased MoM) inter-pipeline dispersion tau_pipe
+        M_reml = np.eye(3) + np.ones((3, 3))
+        def _reml_nll(tau):
+            V_r = (tau ** 2) * M_reml + cov_cl_pub
+            _, ld = np.linalg.slogdet(V_r)
+            return 0.5 * (ld + float(beta_pub @ np.linalg.solve(V_r, beta_pub)))
+        tau_mle = float(optimize.minimize_scalar(_reml_nll, bounds=(0.0, 0.30), method="bounded").x)
+        t_gr = np.linspace(0.001, 0.30, 600)
+        ll_t = np.array([-_reml_nll(t) for t in t_gr])
+        p_t = np.exp(ll_t - np.max(ll_t)); p_t /= np.sum(p_t)
+        cdf_t = np.cumsum(p_t)
+        P4 = np.eye(4) - 0.25 * np.ones((4, 4))
+        ss_obs = float(all4_ols @ P4 @ all4_ols)
+        tau_mom = math.sqrt(max(0.0, (ss_obs - float(np.trace(P4[1:, 1:] @ cov_cl_pub))) / 3.0))
+        lrt_tau = 2.0 * (_reml_nll(0.0) - _reml_nll(tau_mle))
+        return dict(
+            n_unique_manga=len(bg), n_multi_gal=n_gal, n_multi_obs=n_obs, df=df,
+            within_gal_rms_Rpub_dex=rms_pub,
+            offsets=offsets, contrasts=contrasts, selection_residuals_vs_Garma22=selection_resid,
+            loop_closure=dict(chi2=round(chi2_loop, 2), n_edges=n_edges, df=df_loop, p=round(float(stats.chi2.sf(chi2_loop, df_loop)), 3)),
+            robustness_and_empirical_sigma_sys=dict(
+                huber_offsets_dex={"Garma22": 0.0, "Geron23": round(float(b_hub[0]), 4), "Garma20": round(float(b_hub[1]), 4), "Guo19": round(float(b_hub[2]), 4)},
+                loo_Geron23_minus_Garma22_dex=[round(float(loo_betas[:, 0].min()), 4), round(float(loo_betas[:, 0].max()), 4)],
+                loo_Geron23_minus_Guo19_dex=[round(float((loo_betas[:, 0] - loo_betas[:, 2]).min()), 4), round(float((loo_betas[:, 0] - loo_betas[:, 2]).max()), 4)],
+                empirical_4pipe_sd_ols_dex=dict(pop=round(float(np.std(all4_ols, ddof=0)), 4), sample=round(float(np.std(all4_ols, ddof=1)), 4)),
+                empirical_4pipe_sd_huber_dex=dict(pop=round(float(np.std(all4_hub, ddof=0)), 4), sample=round(float(np.std(all4_hub, ddof=1)), 4)),
+                reml_deconvolved_tau_pipe_dex=dict(
+                    mle=round(tau_mle, 4),
+                    mom=round(tau_mom, 4),
+                    post_median=round(float(np.interp(0.50, cdf_t, t_gr)), 4),
+                    post_ci68=[round(float(np.interp(0.16, cdf_t, t_gr)), 4), round(float(np.interp(0.84, cdf_t, t_gr)), 4)],
+                    lrt_tau_gt_0=round(lrt_tau, 2),
+                ),
+            ),
+            harmonized_manga_Garma22_scale=dict(N=h_g22["N"], R_geom_post=h_g22["R_geom_post"], mu_post_mean=h_g22["mu_post_mean"], mu_post_sd=h_g22["mu_post_sd"], sig_int_post_mean=h_g22["sig_int_post_mean"]),
+            harmonized_manga_Geron23_scale=dict(N=h_g23["N"], R_geom_post=h_g23["R_geom_post"], mu_post_mean=h_g23["mu_post_mean"], mu_post_sd=h_g23["mu_post_sd"], sig_int_post_mean=h_g23["sig_int_post_mean"]),
+            harmonized_contopoulos_dlnZ=harmonized_contop,
+        )
+
+    twfe_network = dict(
+        uncut=run_twfe_graph(obs_indep4),
+        alpha_lt_third=run_twfe_graph([o for o in obs_indep4 if o["al"] < 1.0 / 3.0]),
+    )
+    print(f"  4-Pipeline TWFE Graph [uncut]: Geron23-Garma22={twfe_network['uncut']['contrasts']['Geron23_minus_Garma22']}, "
+          f"Geron23-Guo19={twfe_network['uncut']['contrasts']['Geron23_minus_Guo19']}, loop={twfe_network['uncut']['loop_closure']}")
+    print(f"  4-Pipeline TWFE Graph [a<1/3]: harmonized G22={twfe_network['alpha_lt_third']['harmonized_manga_Garma22_scale']['R_geom_post']}, "
+          f"G23={twfe_network['alpha_lt_third']['harmonized_manga_Geron23_scale']['R_geom_post']}, sig_int={twfe_network['alpha_lt_third']['harmonized_manga_Garma22_scale']['sig_int_post_mean']}, loop={twfe_network['alpha_lt_third']['loop_closure']}")
+
+    # Leave-one-out jackknife on N=37 (Geron23 vs Garma22) and N=19 (Geron23 vs Guo19) + independent covariates
+    p19 = match_pair(g23_m, "g23", g19_m, "g19_ph_l")
+    dR19_v = np.log(np.array([p["R_a"] / p["R_b"] for p in p19]))
+    dRb19_v = -np.log(np.array([p["Rbar_a"] / p["Rbar_b"] for p in p19]))
+    paired_loo_cov = dict(
+        N37_loo_median_dlnR=[round(min(float(np.median(np.delete(dR37, i))) for i in range(len(dR37))), 4),
+                             round(max(float(np.median(np.delete(dR37, i))) for i in range(len(dR37))), 4)],
+        N37_loo_mean_dlnR=[round(min(float(np.mean(np.delete(dR37, i))) for i in range(len(dR37))), 4),
+                           round(max(float(np.mean(np.delete(dR37, i))) for i in range(len(dR37))), 4)],
+        N37_loo_median_neg_dlnRbar=[round(min(float(np.median(np.delete(dL37, i))) for i in range(len(dL37))), 4),
+                                    round(max(float(np.median(np.delete(dL37, i))) for i in range(len(dL37))), 4)],
+        N19_loo_median_dlnR=[round(min(float(np.median(np.delete(dR19_v, i))) for i in range(len(dR19_v))), 4),
+                             round(max(float(np.median(np.delete(dR19_v, i))) for i in range(len(dR19_v))), 4)],
+        N19_loo_median_neg_dlnRbar=[round(min(float(np.median(np.delete(dRb19_v, i))) for i in range(len(dRb19_v))), 4),
+                                    round(max(float(np.median(np.delete(dRb19_v, i))) for i in range(len(dRb19_v))), 4)],
+        N37_corr_neg_dlnRbar_vs_sersic_n=sp_corr(dL37, nser37),
+        N37_corr_neg_dlnRbar_vs_z=sp_corr(dL37, np.array([g23_m[g]["z"] for g in ids37])),
+        N37_corr_neg_dlnRbar_vs_inc=sp_corr(dL37, np.array([g23_m[g]["inc_deg"] for g in ids37])),
+        N37_corr_neg_dlnRbar_vs_logM=sp_corr(dL37, mstar37),
+        cuomo20_vs_guo19_cosmology_N51=dict(
+            N=len(set(c20_m) & set(g19_m)),
+            med_Rbar_ratio=round(float(np.median([c20_m[k]["Rbar_kpc"] / g19_m[k]["Rbar_kpc"] for k in sorted(set(c20_m) & set(g19_m))])), 4),
+            med_Om_ratio=round(float(np.median([c20_m[k]["Om_kms_kpc"] / g19_m[k]["Om_ph_l"] for k in sorted(set(c20_m) & set(g19_m))])), 4),
+            med_R_ratio=round(float(np.median([c20_m[k]["R"] / g19_m[k]["R_ph_l"] for k in sorted(set(c20_m) & set(g19_m))])), 4),
+            med_ratio_over_70_678_1pz=round(float(np.median([(c20_m[k]["Rbar_kpc"] / g19_m[k]["Rbar_kpc"]) / ((70.0 / 67.8) * (1.0 + g19_m[k]["z"])) for k in sorted(set(c20_m) & set(g19_m))])), 5),
+        ),
+    )
+
+    # Exact Hodges-Lehmann pseudomedian & 100k sign-flip permutation tests on N=37 and N=19 flagship overlaps
+    rng_hl = np.random.default_rng(20261231)
+    def hl_and_perm(arr, n_perm=100000):
+        n = len(arr)
+        wa = 0.5 * (arr[:, None] + arr[None, :])
+        hl = float(np.median(wa[np.triu_indices(n)]))
+        obs_mean = abs(float(np.mean(arr)))
+        obs_med = abs(float(np.median(arr)))
+        # Chunked to keep memory tiny (<25 MB)
+        c_mean = 0; c_med = 0; chunk = 10000
+        for _ in range(n_perm // chunk):
+            signs = rng_hl.choice([-1.0, 1.0], size=(chunk, n))
+            s = signs * arr[None, :]
+            c_mean += int(np.sum(np.abs(np.mean(s, axis=1)) >= obs_mean - 1e-12))
+            c_med += int(np.sum(np.abs(np.median(s, axis=1)) >= obs_med - 1e-12))
+        return dict(
+            N=n,
+            hl_ln=round(hl, 4),
+            hl_dex=round(hl / ln10, 4),
+            perm_p_mean=round((c_mean + 1) / (n_perm + 1), 5),
+            perm_p_median=round((c_med + 1) / (n_perm + 1), 5),
+        )
+    paired_loo_cov["exact_hodges_lehmann_and_perm"] = dict(
+        N37_dlnR=hl_and_perm(dR37),
+        N37_neg_dlnRbar=hl_and_perm(dL37),
+        N19_dlnR=hl_and_perm(dR19_v),
+        N19_neg_dlnRbar=hl_and_perm(dRb19_v),
+    )
+
+    # Forensic audit of Geron+23's 15 excluded NaN-R galaxies (slow-bar FOV right-censoring)
+    g23_nan_rows = [r for r in geron if not (math.isfinite(r["R"]) and r["R"] > 0)]
+    om_nan_g23 = np.array([r["Om_kms_kpc"] for r in g23_nan_rows if math.isfinite(r["Om_kms_kpc"])])
+    om_val_g23 = np.array([r["Om_kms_kpc"] for r in g23_valid if math.isfinite(r["Om_kms_kpc"])])
+    rb_nan_g23 = np.array([r["Rbar_kpc"] for r in g23_nan_rows if math.isfinite(r["Rbar_kpc"])])
+    rb_val_g23 = np.array([r["Rbar_kpc"] for r in g23_valid if math.isfinite(r["Rbar_kpc"])])
+    nan_xmatches = []
+    for r in g23_nan_rows:
+        gid = r["manga_id"]
+        if gid in g22_m:
+            nan_xmatches.append(dict(
+                manga_id=gid, catalog="Garma22",
+                geron23_Om=round(r["Om_kms_kpc"], 2), geron23_Rbar=round(r["Rbar_kpc"], 2),
+                other_R=round(g22_m[gid]["R"], 2), other_Om=round(g22_m[gid]["Om_kms_kpc"], 2),
+            ))
+    geron_forensic["nan_R_fov_right_censoring_audit"] = dict(
+        N_nan=len(g23_nan_rows),
+        N_valid=len(g23_valid),
+        N_nan_positive_Om=int(np.sum(om_nan_g23 > 0)),
+        nan_Om_min_med_max=[round(float(np.min(om_nan_g23)), 2), round(float(np.median(om_nan_g23)), 2), round(float(np.max(om_nan_g23)), 2)],
+        valid_Om_med=round(float(np.median(om_val_g23)), 2),
+        mw_p_Om=float(f"{stats.mannwhitneyu(om_nan_g23, om_val_g23, alternative='two-sided').pvalue:.3e}"),
+        nan_Rbar_med=round(float(np.median(rb_nan_g23)), 2),
+        valid_Rbar_med=round(float(np.median(rb_val_g23)), 2),
+        mw_p_Rbar=round(float(stats.mannwhitneyu(rb_nan_g23, rb_val_g23, alternative="two-sided").pvalue), 4),
+        cross_matches=nan_xmatches,
+    )
+
+    # Host sample-selection audit (Cuomo+20 non-MaNGA vs MaNGA) & pipeline-invariant covariate matching
+    rng_cov = np.random.default_rng(20261231)
+    c_nonm = [r for r in cuomo if r["subsample"] in ("Literature", "CALIFA")]
+    c_mng = [r for r in cuomo if r["subsample"] == "MaNGA"]
+    cuomo_host_contrast = {}
+    for pname, fn in [
+        ("z", lambda r: r["z"]),
+        ("Mr", lambda r: r["Mr"]),
+        ("Vc_impl", lambda r: r["Om_kms_kpc"] * r["Rcr_kpc"]),
+        ("Om", lambda r: r["Om_kms_kpc"]),
+        ("Rbar", lambda r: r["Rbar_kpc"]),
+    ]:
+        va = [fn(r) for r in c_nonm if math.isfinite(fn(r))]
+        vb = [fn(r) for r in c_mng if math.isfinite(fn(r))]
+        _, p_mw = stats.mannwhitneyu(va, vb)
+        cuomo_host_contrast[pname] = dict(
+            non_manga_med=round(float(np.median(va)), 4),
+            manga_med=round(float(np.median(vb)), 4),
+            mw_p=float(f"{p_mw:.3e}"),
+        )
+
+    def mahal_match(pool_a, pool_b, feats_fn):
+        Xa = np.array([feats_fn(r) for r in pool_a], dtype=float)
+        Xb = np.array([feats_fn(r) for r in pool_b], dtype=float)
+        oka = np.all(np.isfinite(Xa), axis=1); okb = np.all(np.isfinite(Xb), axis=1)
+        pa = [r for r, o in zip(pool_a, oka) if o]; Xa = Xa[oka]
+        pb = [r for r, o in zip(pool_b, okb) if o]; Xb = Xb[okb]
+        Xall = np.vstack([Xa, Xb])
+        mu_f = Xall.mean(axis=0); sd_f = Xall.std(axis=0) + 1e-12
+        Za = (Xa - mu_f) / sd_f; Zb = (Xb - mu_f) / sd_f
+        dists = np.sqrt(np.sum((Zb[:, None, :] - Za[None, :, :]) ** 2, axis=2))
+        idx = np.argmin(dists, axis=1)
+        dmin = dists[np.arange(len(pb)), idx]
+        keep = dmin < 1.0
+        ya = np.array([math.log10(r["R"]) for r in pa])
+        yb = np.array([math.log10(r["R"]) for r in pb])
+        d_arr = ya[idx[keep]] - yb[keep]
+        n_k = len(d_arr)
+        boots = np.array([float(np.mean(d_arr[rng_cov.integers(0, n_k, size=n_k)])) for _ in range(5000)])
+        return dict(
+            N_matched=n_k, N_target=len(pb),
+            raw_diff_dex=round(float(np.mean(ya) - np.mean(yb)), 4),
+            matched_diff_dex=round(float(np.mean(d_arr)), 4),
+            matched_ci95=[round(float(np.percentile(boots, 2.5)), 4), round(float(np.percentile(boots, 97.5)), 4)],
+            med_std_dist=round(float(np.median(dmin[keep])), 3),
+        )
+
+    g23_v_all = [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0]
+    g23_v_cut = [r for r in g23_v_all if math.hypot(r["e_Rbar_kpc"] / r["Rbar_kpc"], 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0]
+    g22_v_cut = [r for r in garma22 if math.hypot(0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"]) / r["Rbar_kpc"], 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0]
+    c20_v_cut = [r for r in cuomo if math.isfinite(r["e_Rbar_lo"]) and math.isfinite(r["e_Rcr_lo"]) and
+                 math.hypot(0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"]) / r["Rbar_kpc"], 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0]
+    cov_matched = dict(
+        Geron23_vs_Garma22_uncut_Vc_inc=mahal_match(g23_v_all, garma22, lambda r: [math.log10(r["Vc_impl_kms"]), r["inc_deg"]]),
+        Geron23_vs_Garma22_alpha_Vc_inc=mahal_match(g23_v_cut, g22_v_cut, lambda r: [math.log10(r["Vc_impl_kms"]), r["inc_deg"]]),
+        Geron23_vs_Cuomo20_uncut_z_Vc=mahal_match(g23_v_all, cuomo, lambda r: [math.log10(r["z"]) if r["z"] > 0 else float("nan"), math.log10(r["Om_kms_kpc"] * r["Rcr_kpc"])]),
+        Geron23_vs_Cuomo20_alpha_z_Vc=mahal_match(g23_v_cut, c20_v_cut, lambda r: [math.log10(r["z"]) if r["z"] > 0 else float("nan"), math.log10(r["Om_kms_kpc"] * r["Rcr_kpc"])]),
+        Garma22_vs_Cuomo20_uncut_Vc=mahal_match(garma22, cuomo, lambda r: [math.log10(r["Om_kms_kpc"] * r["Rcr_kpc"])]),
+        Garma22_vs_Cuomo20_alpha_Vc=mahal_match(g22_v_cut, c20_v_cut, lambda r: [math.log10(r["Om_kms_kpc"] * r["Rcr_kpc"])]),
+    )
+    host_sel_matching = dict(cuomo20_non_manga_vs_manga=cuomo_host_contrast, covariate_matched_shifts=cov_matched)
 
     return dict(
         paired_cross_matches=paired,
         bootstrap_convergence_N37=boot_conv,
         diagnostics_N37_Geron23_vs_Garma22=diag37,
+        paired_N37_robustness=paired_N37_robustness,
+        paired_loo_and_covariates=paired_loo_cov,
+        overlap_bridge_decomposition=overlap_bridge,
+        host_selection_and_covariate_matching=host_sel_matching,
+        twfe_4pipeline_network=twfe_network,
+        quadruple_overlap_1gal=quad_overlap,
         triple_overlap_3gal=triple,
         internal_method_switches=internal,
         geron23_epabar_forensic=geron_forensic,
@@ -993,230 +1548,955 @@ def run_module2(cuomo, geron, garma22, guo19, rng):
         )
     print(f"  MC convergence (R0=1.6, N_MC=10k..500k): {mc_conv}")
 
+    # Part C: Cuomo+20 subsample cut audit (Literature vs CALIFA vs MaNGA)
+    cuomo_sub_audit = {}
+    for subname in ("Literature", "CALIFA", "MaNGA"):
+        srows = [r for r in cuomo if r["subsample"] == subname]
+        R_all = np.array([r["R"] for r in srows])
+        s_a = []
+        s_om = []
+        for r in srows:
+            erb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+            erc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"])
+            eom = 0.5 * (r["e_Om_lo"] + r["e_Om_hi"])
+            if math.isfinite(erb) and math.isfinite(erc) and math.hypot(erb / r["Rbar_kpc"], erc / r["Rcr_kpc"]) < 1.0 / 3.0:
+                s_a.append(r["R"])
+            if math.isfinite(eom) and (eom / r["Om_kms_kpc"]) < 0.20:
+                s_om.append(r["R"])
+        cuomo_sub_audit[subname] = dict(
+            N_all=len(srows),
+            logmean_R_all=round(float(10.0 ** np.mean(np.log10(R_all))), 3),
+            logmean_Rbar_all=round(float(10.0 ** np.mean(np.log10([r["Rbar_kpc"] for r in srows]))), 2),
+            logmean_Om_all=round(float(10.0 ** np.mean(np.log10([r["Om_kms_kpc"] for r in srows]))), 1),
+            N_alpha_lt_third=len(s_a),
+            logmean_R_alpha_lt_third=round(float(10.0 ** np.mean(np.log10(s_a))), 3) if s_a else None,
+            shift_alpha_dex=round(float(np.mean(np.log10(s_a)) - np.mean(np.log10(R_all))), 4) if s_a else None,
+            N_eOm_lt_20=len(s_om),
+            logmean_R_eOm_lt_20=round(float(10.0 ** np.mean(np.log10(s_om))), 3) if s_om else None,
+        )
+    print(f"  Cuomo+20 subsample cut audit: {cuomo_sub_audit}")
+
+    # Part D: Forward MC check of inverse-variance weighting collider bias inside uncut hierarchical fits
+    rng_ext = np.random.default_rng(20261231)
+    hier_collider = {}
+    R0_hc = 1.6
+    n_hc = 5000
+    for sig_ref in (7.5, 11.0):
+        for beta_v in (0.45, 1.0):
+            log10_Rt = math.log10(R0_hc) + rng_ext.normal(0.0, 0.12, size=n_hc)
+            Rt = 10.0 ** log10_Rt
+            Vc = 220.0 * (10.0 ** rng_ext.normal(0.0, 0.12, size=n_hc))
+            Rb = 4.5 * (10.0 ** rng_ext.normal(0.0, 0.18, size=n_hc))
+            Om = Vc / (Rt * Rb)
+            sig_om = sig_ref * ((Om / 30.0) ** beta_v)
+            Om_h = Om + rng_ext.normal(0.0, sig_om)
+            ok = Om_h > 1e-6
+            Vc_h = Vc[ok] * np.exp(rng_ext.normal(0.0, 0.05, size=int(np.sum(ok))))
+            Rb_h = Rb[ok] * np.exp(rng_ext.normal(0.0, 0.14, size=int(np.sum(ok))))
+            R_h = (Vc_h / Om_h[ok]) / Rb_h
+            f_om = sig_om[ok] / Om_h[ok]
+            alpha_h = np.hypot(np.hypot(f_om, 0.05), 0.14)
+            sig_log = np.where(alpha_h < 0.95, 0.5 * np.log10((1.0 + alpha_h) / np.maximum(1e-6, 1.0 - alpha_h)), alpha_h / math.log(10.0))
+            y_h = np.log10(R_h)
+            h_unc = hierarchical_lognormal_fit(y_h, sig_log, n_grid=151)
+            m_cut = alpha_h < (1.0 / 3.0)
+            h_cut = hierarchical_lognormal_fit(y_h[m_cut], sig_log[m_cut], n_grid=151)
+            key = f"sig{sig_ref:.1f}_beta{beta_v:.2f}"
+            hier_collider[key] = dict(
+                N_valid=int(len(y_h)),
+                frac_kept_alpha=round(float(np.mean(m_cut)), 4),
+                raw_unc_bias_dex=round(float(np.mean(y_h) - math.log10(R0_hc)), 4),
+                hier_unc_bias_dex=round(float(h_unc["mu_post_mean"] - math.log10(R0_hc)), 4),
+                raw_cut_bias_dex=round(float(np.mean(y_h[m_cut]) - math.log10(R0_hc)), 4),
+                hier_cut_bias_dex=round(float(h_cut["mu_post_mean"] - math.log10(R0_hc)), 4),
+                hier_cut_minus_unc_dex=round(float(h_cut["mu_post_mean"] - h_unc["mu_post_mean"]), 4),
+            )
+    print(f"  Hierarchical inverse-variance collider check (R0={R0_hc}): {hier_collider}")
+
+    # Part E: Collider-Free Inverse-Ratio (u = 1/R = Om * Rbar / Vc) Exact 2D-GH Deconvolution
+    # Eliminates both hard alpha<1/3 censoring AND uncut inverse-variance noisy-denominator collider bias
+    # by placing noisy Om_hat in the numerator (u_hat) rather than the error denominator.
+    def u_latent_2dgh(u_hat, w_obs, frac_geom, beta_model, sig_om30, n_u=15, n_g=5, mu_init=0.05, sg_init=0.12):
+        gx_u, gw_u = hermgauss(n_u)
+        gz_u = math.sqrt(2.0) * gx_u; gw_u = gw_u / math.sqrt(math.pi)
+        gx_g, gw_g = hermgauss(n_g)
+        gz_g = math.sqrt(2.0) * gx_g; gw_g = gw_g / math.sqrt(math.pi)
+        zu = np.repeat(gz_u, len(gz_g)); zg = np.tile(gz_g, len(gz_u))
+        logw = np.log(np.repeat(gw_u, len(gw_g)) * np.tile(gw_g, len(gz_u)))
+        u_hat = np.asarray(u_hat, dtype=float)
+        w_obs = np.asarray(w_obs, dtype=float)
+        fg = np.asarray(frac_geom, dtype=float)
+        g_iq = np.exp(fg[:, None] * zg[None, :])
+        pref_iq = w_obs[:, None] * sig_om30 * ((g_iq / (30.0 * w_obs[:, None])) ** beta_model)
+
+        def ll_eval(mu, sg):
+            if sg <= 1e-3 or sg > 0.45 or mu < -0.5 or mu > 0.7:
+                return -1e30
+            u_t = 10.0 ** (-(mu + sg * zu))
+            u_tb = u_t ** beta_model
+            mean_iq = u_t[None, :] * g_iq
+            sd_iq = u_tb[None, :] * pref_iq
+            lp = -np.log(sd_iq) - 0.5 * (((u_hat[:, None] - mean_iq) / sd_iq) ** 2) + logw[None, :]
+            m = np.max(lp, axis=1)
+            return float(np.sum(m + np.log(np.sum(np.exp(lp - m[:, None]), axis=1))))
+
+        opt = optimize.minimize(lambda th: -ll_eval(th[0], th[1]), [mu_init, sg_init],
+                                method="Nelder-Mead", options={"xatol": 5e-4, "fatol": 1e-4, "maxiter": 100})
+        mu0, sg0 = float(opt.x[0]), float(np.clip(opt.x[1], 0.005, 0.40))
+        half_m = min(0.18, max(0.025, 4.0 * 0.20 / math.sqrt(len(u_hat))))
+        half_s = min(0.15, max(0.025, 4.0 * 0.15 / math.sqrt(len(u_hat))))
+        mu_g = np.linspace(mu0 - half_m, mu0 + half_m, 15)
+        sg_g = np.linspace(max(0.003, sg0 - half_s), min(0.42, sg0 + half_s), 15)
+        ll = np.empty((15, 15))
+        for i_s, sg in enumerate(sg_g):
+            for i_m, mu in enumerate(mu_g):
+                ll[i_s, i_m] = ll_eval(mu, sg)
+        post = np.exp(ll - np.max(ll)); post /= np.sum(post)
+        p_mu = np.sum(post, axis=0); p_sg = np.sum(post, axis=1)
+        mu_m = float(np.sum(p_mu * mu_g))
+        mu_sd = math.sqrt(max(0.0, float(np.sum(p_mu * (mu_g - mu_m) ** 2))))
+        sg_m = float(np.sum(p_sg * sg_g))
+        return dict(mu_post_mean=round(mu_m, 4), mu_post_sd=round(mu_sd, 4), R_geom_post=round(10.0 ** mu_m, 3), sig_int_post_mean=round(sg_m, 3))
+
+    rng_u = np.random.default_rng(20261231)
+    mu_true_u = math.log10(1.6)
+    u_mc_recovery = {}
+    for sig_ref in (7.5, 11.0):
+        for beta_v in (0.45, 1.0):
+            n_u_mc = 2000
+            Rt = 10.0 ** (mu_true_u + rng_u.normal(0.0, 0.12, size=n_u_mc))
+            Vc = 220.0 * (10.0 ** rng_u.normal(0.0, 0.12, size=n_u_mc))
+            Rb = 4.5 * (10.0 ** rng_u.normal(0.0, 0.18, size=n_u_mc))
+            Om = Vc / (Rt * Rb)
+            sig_om = sig_ref * ((Om / 30.0) ** beta_v)
+            Om_h = Om + rng_u.normal(0.0, sig_om)
+            Vc_h = Vc * np.exp(rng_u.normal(0.0, 0.05, size=n_u_mc))
+            Rb_h = Rb * np.exp(rng_u.normal(0.0, 0.14, size=n_u_mc))
+            w_u = Rb_h / Vc_h; u_h = w_u * Om_h; fg_u = np.full(n_u_mc, math.hypot(0.14, 0.05))
+            fu = u_latent_2dgh(u_h, w_u, fg_u, beta_v, sig_ref, n_u=15, n_g=5, mu_init=0.20, sg_init=0.12)
+            ok_u = Om_h > 1e-6
+            R_hu = 1.0 / u_h[ok_u]
+            al_u = np.hypot(np.hypot(sig_om[ok_u] / Om_h[ok_u], 0.05), 0.14)
+            s_lu = np.where(al_u < 0.95, 0.5 * np.log10((1.0 + al_u) / np.maximum(1e-6, 1.0 - al_u)), al_u / math.log(10.0))
+            h_unc_u = hierarchical_lognormal_fit(np.log10(R_hu), s_lu, n_grid=151)
+            h_cut_u = hierarchical_lognormal_fit(np.log10(R_hu[al_u < 1.0 / 3.0]), s_lu[al_u < 1.0 / 3.0], n_grid=151)
+            u_mc_recovery[f"sig{sig_ref:.1f}_beta{beta_v:.2f}"] = dict(
+                naive_cut_bias_dex=round(h_cut_u["mu_post_mean"] - mu_true_u, 4),
+                naive_unc_bias_dex=round(h_unc_u["mu_post_mean"] - mu_true_u, 4),
+                exact_u_bias_dex=round(fu["mu_post_mean"] - mu_true_u, 4),
+                exact_u_mu_sd=fu["mu_post_sd"],
+                exact_u_sig_int=fu["sig_int_post_mean"],
+            )
+
+    u_real_catalogs = {}
+    for cname, rows in [("Cuomo+20", cuomo), ("Guo+19", guo19), ("Garma+22", garma22), ("Geron+23", geron)]:
+        Om, eOm, Rb, eRb, Rc, eRc, R, _ = catalog_arrays(cname, rows)
+        w_u = 1.0 / (R * Om)
+        f_rb = np.where(np.isfinite(eRb), eRb / Rb, 0.14)
+        f_rc = np.where(np.isfinite(eRc) & (Rc > 0), eRc / Rc, eOm / Om)
+        f_vc = np.sqrt(np.maximum(0.05 ** 2, f_rc ** 2 - (eOm / Om) ** 2))
+        beta_c = err_scaling[cname]["beta_om_slope"]
+        sig30_c = err_scaling[cname]["sig_om_at_30_kms_kpc"]
+        fu_c = u_latent_2dgh(1.0 / R, w_u, np.hypot(f_rb, f_vc), beta_c, sig30_c, n_u=21, n_g=7,
+                             mu_init=float(np.mean(np.log10(R))), sg_init=0.12)
+        fu_c["N"] = int(len(R))
+        u_real_catalogs[cname] = fu_c
+    print(f"  Collider-free u=1/R MC recovery: {u_mc_recovery}")
+    print(f"  Collider-free u=1/R real catalogs: {u_real_catalogs}")
+
+    # Part F: TNG50-noise vs observational-noise differential censoring under identical quality cuts
+    # Roshan+21 Table 3 TNG50: R0=3.03, sig_int=0.20 dex, rms(Om)=0.04 dex (~9.2%), rms(Rbar)=0.05 dex (~11.5%), rms(R)=0.08 dex
+    diff_censoring = {}
+    for lbl, R0_d, sg_d, s30_d, frb_d, fvc_d, b_d, rb0_d in [
+        ("TNG50_noise_beta0.0", 3.03, 0.20, 3.3, 0.115, 0.04, 0.0, 2.05),
+        ("TNG50_noise_beta0.5", 3.03, 0.20, 3.3, 0.115, 0.04, 0.5, 2.05),
+        ("TNG50_noise_beta1.0", 3.03, 0.20, 3.3, 0.115, 0.04, 1.0, 2.05),
+        ("MaNGA_G23_G22_noise_beta0.8", 1.60, 0.14, 5.45, 0.14, 0.05, 0.8, 4.5),
+        ("Cuomo20_noise_beta0.5", 1.20, 0.16, 8.73, 0.14, 0.05, 0.5, 4.5),
+    ]:
+        n_dc = 200000
+        Rt = 10.0 ** (math.log10(R0_d) + rng_u.normal(0.0, sg_d, size=n_dc))
+        Vc = 200.0 * (10.0 ** rng_u.normal(0.0, 0.12, size=n_dc))
+        Rb = rb0_d * (10.0 ** rng_u.normal(0.0, 0.15, size=n_dc))
+        Om = Vc / (Rt * Rb)
+        sig_om = s30_d * ((Om / 30.0) ** b_d)
+        Om_h = Om + rng_u.normal(0.0, sig_om)
+        ok_d = Om_h > 1e-6
+        Vc_h = Vc[ok_d] * np.exp(rng_u.normal(0.0, fvc_d, size=int(np.sum(ok_d))))
+        Rb_h = Rb[ok_d] * np.exp(rng_u.normal(0.0, frb_d, size=int(np.sum(ok_d))))
+        y_d = np.log10((Vc_h / Om_h[ok_d]) / Rb_h)
+        f_om_d = sig_om[ok_d] / Om_h[ok_d]
+        al_d = np.hypot(np.hypot(f_om_d, fvc_d), frb_d)
+        m_a = al_d < (1.0 / 3.0); m_o = f_om_d < 0.20; m_b = m_a & m_o
+        mu0_d = math.log10(R0_d)
+        diff_censoring[lbl] = dict(
+            alpha_kept=round(float(np.mean(m_a)), 4), alpha_bias_dex=round(float(np.mean(y_d[m_a]) - mu0_d), 4),
+            eOm20_kept=round(float(np.mean(m_o)), 4), eOm20_bias_dex=round(float(np.mean(y_d[m_o]) - mu0_d), 4),
+            both_kept=round(float(np.mean(m_b)), 4), both_bias_dex=round(float(np.mean(y_d[m_b]) - mu0_d), 4),
+        )
+    print(f"  TNG50 vs obs differential censoring: {diff_censoring}")
+
     return dict(
         empirical_error_scaling=err_scaling,
         empirical_cut_audit=cut_audit,
+        cuomo20_subsample_cut_audit=cuomo_sub_audit,
         forward_mc_R0_grid=mc_R0_grid,
         beta_and_model_sensitivity=beta_sens,
         mc_convergence=mc_conv,
+        hierarchical_collider_check=hier_collider,
+        collider_free_u_deconvolution=dict(mc_recovery=u_mc_recovery, real_catalogs=u_real_catalogs),
+        tng50_vs_obs_differential_censoring=diff_censoring,
     )
 
 
 # ---------------------------------------------------------------------------
-# MODULE 3: Uncensored Hierarchical Deconvolution & Tension Budget vs LCDM
+# MODULE 3: Quality-Cut-Matched & Uncut Hierarchical Fits & Tension Budget
 # ---------------------------------------------------------------------------
 
 def run_module3(cuomo, geron, garma22, guo19, garma20, g23_fixed_maps):
-    print("\n=== MODULE 3: HIERARCHICAL LOG-NORMAL DECONVOLUTION & TENSION BUDGET ===")
+    print("\n=== MODULE 3: QUALITY-CUT-MATCHED HIERARCHICAL FITS & TENSION BUDGET ===")
 
-    def prep_catalog(name, rows):
-        y, s = [], []
-        for r in rows:
-            if name == "Guo+19 (phot, L)":
-                R, elo, ehi = r["R_ph_l"], r["e_R_ph_l_lo"], r["e_R_ph_l_hi"]
+    def std_record(src, r, g23_mode="pub"):
+        if src == "guo19":
+            R, elo, ehi = r["R_ph_l"], r["e_R_ph_l_lo"], r["e_R_ph_l_hi"]
+            Om, eOm = r["Om_ph_l"], 0.5 * (r["e_Om_ph_l_lo"] + r["e_Om_ph_l_hi"])
+            Rb, eRb = r["Rbar_kpc"], 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+            Rc, eRc = r["Rcr_ph_l"], 0.5 * (r["e_Rcr_ph_l_lo"] + r["e_Rcr_ph_l_hi"])
+            key = "MANGA:" + r["manga_id"]
+        else:
+            R, elo, ehi = r["R"], r["e_R_lo"], r["e_R_hi"]
+            if src == "geron23" and g23_mode != "pub" and r["manga_id"] in g23_fixed_maps[g23_mode]:
+                Rn = g23_fixed_maps[g23_mode][r["manga_id"]]
+                fac = Rn / R
+                R, elo, ehi = Rn, elo * fac, ehi * fac
+            Om, eOm = r["Om_kms_kpc"], 0.5 * (r["e_Om_lo"] + r["e_Om_hi"])
+            Rb = r["Rbar_kpc"]
+            if src == "geron23":
+                eRb = r["e_Rbar_kpc"]
+                key = "MANGA:" + r["manga_id"]
+            elif src == "garma22":
+                eRb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+                key = "MANGA:" + r["manga_id"]
+            elif src == "garma20":
+                # Garma+20 draws R_bar ~ Uniform(Rbar1, Rbar2) -> 1-sigma = (Rbar2 - Rbar1)/sqrt(12)
+                eRb = abs(r["Rbar2_kpc"] - r["Rbar1_kpc"]) / math.sqrt(12.0)
+                key = ("MANGA:" + r["manga_id"]) if r["manga_id"] else ("GAL:" + r["galaxy"].replace(" ", ""))
             else:
-                R, elo, ehi = r["R"], r["e_R_lo"], r["e_R_hi"]
-            if math.isfinite(R) and R > 0 and math.isfinite(elo) and math.isfinite(ehi):
-                y.append(math.log10(R))
-                s.append(float(log10_err_asym(R, elo, ehi)))
-        return np.array(y), np.array(s)
+                eRb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
+                key = ("MANGA:" + r["manga_id"]) if r["manga_id"] else ("GAL:" + r["galaxy"].replace(" ", ""))
+            Rc, eRc = r["Rcr_kpc"], 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"])
 
-    # Also build Roshan+21 alpha<1/3 subset of Cuomo+20
-    cuomo_alpha = []
-    for r in cuomo:
-        erb = 0.5 * (r["e_Rbar_lo"] + r["e_Rbar_hi"])
-        erc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"])
-        if math.isfinite(erb) and math.isfinite(erc):
-            if math.hypot(erb / r["Rbar_kpc"], erc / r["Rcr_kpc"]) < 1.0 / 3.0:
-                cuomo_alpha.append(r)
+        ok_base = (
+            math.isfinite(R) and R > 0 and math.isfinite(elo) and math.isfinite(ehi)
+            and math.isfinite(Om) and Om > 0 and math.isfinite(Rb) and Rb > 0
+            and math.isfinite(Rc) and Rc > 0
+        )
+        f_om = eOm / Om if (math.isfinite(eOm) and Om > 0) else float("nan")
+        f_rb = eRb / Rb if (math.isfinite(eRb) and Rb > 0) else float("nan")
+        f_rc = eRc / Rc if (math.isfinite(eRc) and Rc > 0) else float("nan")
+        alpha = math.hypot(f_rb, f_rc) if (math.isfinite(f_rb) and math.isfinite(f_rc)) else float("nan")
+        sig_log = float(log10_err_asym(R, elo, ehi)) if ok_base else float("nan")
+        return dict(
+            key=key, src=src, ok=ok_base,
+            R=R, elo=elo, ehi=ehi, Om=Om, Rb=Rb, Rc=Rc,
+            f_om=f_om, f_rb=f_rb, f_rc=f_rc, alpha=alpha, sig_log=sig_log,
+        )
 
-    # Build two deduplicated master union catalogs across all 5 studies to bracket pipeline priority!
-    # Unique key: MaNGA plate-ifu (for MaNGA rows) or normalized galaxy name (for Lit/CALIFA).
-    def make_master(priority_order):
+    def build_union_records(priority_order):
+        src_rows = {"geron23": geron, "garma22": garma22, "garma20": garma20, "guo19": guo19, "cuomo20": cuomo}
         seen = {}
         for src in priority_order:
-            if src == "geron23":
-                for r in geron:
-                    if math.isfinite(r["R"]) and r["R"] > 0:
-                        k = "MANGA:" + r["manga_id"]
-                        if k not in seen:
-                            seen[k] = (r["R"], r["e_R_lo"], r["e_R_hi"], "geron23", r["Rbar_kpc"], r["Om_kms_kpc"])
-            elif src == "garma22":
-                for r in garma22:
-                    if math.isfinite(r["R"]) and r["R"] > 0:
-                        k = "MANGA:" + r["manga_id"]
-                        if k not in seen:
-                            seen[k] = (r["R"], r["e_R_lo"], r["e_R_hi"], "garma22", r["Rbar_kpc"], r["Om_kms_kpc"])
-            elif src == "garma20":
-                for r in garma20:
-                    if math.isfinite(r["R"]) and r["R"] > 0:
-                        k = ("MANGA:" + r["manga_id"]) if r["manga_id"] else ("GAL:" + r["galaxy"].replace(" ", ""))
-                        if k not in seen:
-                            seen[k] = (r["R"], r["e_R_lo"], r["e_R_hi"], "garma20", r["Rbar_kpc"], r["Om_kms_kpc"])
-            elif src == "guo19":
-                for r in guo19:
-                    if math.isfinite(r["R_ph_l"]) and r["R_ph_l"] > 0:
-                        k = "MANGA:" + r["manga_id"]
-                        if k not in seen:
-                            seen[k] = (r["R_ph_l"], r["e_R_ph_l_lo"], r["e_R_ph_l_hi"], "guo19", r["Rbar_kpc"], r["Om_ph_l"])
-            elif src == "cuomo20":
-                for r in cuomo:
-                    if math.isfinite(r["R"]) and r["R"] > 0:
-                        k = ("MANGA:" + r["manga_id"]) if r["manga_id"] else ("GAL:" + r["galaxy"].replace(" ", ""))
-                        if k not in seen:
-                            seen[k] = (r["R"], r["e_R_lo"], r["e_R_hi"], "cuomo20", r["Rbar_kpc"], r["Om_kms_kpc"])
-        y = np.array([math.log10(v[0]) for v in seen.values()])
-        s = np.array([float(log10_err_asym(v[0], v[1], v[2])) for v in seen.values()])
-        rb = np.array([v[4] for v in seen.values() if math.isfinite(v[4]) and v[4] > 0])
-        om = np.array([v[5] for v in seen.values() if math.isfinite(v[5]) and v[5] > 0])
-        counts = {}
-        for v in seen.values():
-            counts[v[3]] = counts.get(v[3], 0) + 1
-        return y, s, counts, float(10.0 ** np.mean(np.log10(rb))), float(10.0 ** np.mean(np.log10(om)))
+            for r in src_rows[src]:
+                rec = std_record(src, r, "pub")
+                if rec["ok"] and rec["key"] not in seen:
+                    seen[rec["key"]] = rec
+        return list(seen.values())
 
-    y_m_geron, s_m_geron, cnt_g, rb_mg, om_mg = make_master(["geron23", "garma22", "garma20", "guo19", "cuomo20"])
-    y_m_garma, s_m_garma, cnt_l, rb_ml, om_ml = make_master(["garma22", "cuomo20", "garma20", "guo19", "geron23"])
+    catalog_records = {
+        "Cuomo+20": [std_record("cuomo20", r) for r in cuomo if std_record("cuomo20", r)["ok"]],
+        "Cuomo+20 (final 77)": [std_record("cuomo20", r) for r in cuomo if r["in_cuomo_final"] == 1 and std_record("cuomo20", r)["ok"]],
+        "Guo+19 (phot, L)": [std_record("guo19", r) for r in guo19 if std_record("guo19", r)["ok"]],
+        "Garma+20 (all 18)": [std_record("garma20", r) for r in garma20 if std_record("garma20", r)["ok"]],
+        "Garma+22 (97 MWAs)": [std_record("garma22", r) for r in garma22 if std_record("garma22", r)["ok"]],
+        "Union_Master_GarmaCuomoFirst": build_union_records(["garma22", "cuomo20", "garma20", "guo19", "geron23"]),
+        "Union_Master_GeronFirst": build_union_records(["geron23", "garma22", "garma20", "guo19", "cuomo20"]),
+        "Geron+23 (pub)": [std_record("geron23", r, "pub") for r in geron if std_record("geron23", r, "pub")["ok"]],
+        "Geron+23 (ePAbar-mult)": [std_record("geron23", r, "mult") for r in geron if std_record("geron23", r, "mult")["ok"]],
+        "Geron+23 (ePAbar-direct)": [std_record("geron23", r, "direct") for r in geron if std_record("geron23", r, "direct")["ok"]],
+        "Geron+23 (Strong bars)": [std_record("geron23", r, "pub") for r in geron if r["bar_type"] == "Strong bar" and std_record("geron23", r, "pub")["ok"]],
+        "Geron+23 (Weak bars)": [std_record("geron23", r, "pub") for r in geron if r["bar_type"] == "Weak bar" and std_record("geron23", r, "pub")["ok"]],
+    }
 
-    specs = [
-        ("Cuomo+20 (alpha<1/3, Roshan cut)", cuomo_alpha),
-        ("Cuomo+20 (all 104, uncensored)", cuomo),
-        ("Cuomo+20 (final 77)", [r for r in cuomo if r["in_cuomo_final"] == 1]),
-        ("Guo+19 (phot, L)", guo19),
-        ("Garma+20 (all 18)", garma20),
-        ("Garma+22 (97 MWAs)", garma22),
-        ("Geron+23 (all 210)", [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0]),
-        ("Geron+23 (all 210, ePAbar-mult)", [dict(r, R=g23_fixed_maps["mult"][r["manga_id"]], e_R_lo=r["e_R_lo"]*(g23_fixed_maps["mult"][r["manga_id"]]/r["R"]), e_R_hi=r["e_R_hi"]*(g23_fixed_maps["mult"][r["manga_id"]]/r["R"])) for r in geron if r["manga_id"] in g23_fixed_maps["mult"]]),
-        ("Geron+23 (all 210, ePAbar-direct)", [dict(r, R=g23_fixed_maps["direct"][r["manga_id"]], e_R_lo=r["e_R_lo"]*(g23_fixed_maps["direct"][r["manga_id"]]/r["R"]), e_R_hi=r["e_R_hi"]*(g23_fixed_maps["direct"][r["manga_id"]]/r["R"])) for r in geron if r["manga_id"] in g23_fixed_maps["direct"]]),
-        ("Geron+23 (Strong bars)", [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0 and r["bar_type"] == "Strong bar"]),
-        ("Geron+23 (Weak bars)", [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0 and r["bar_type"] == "Weak bar"]),
+    cut_defs = [
+        ("alpha_lt_third", lambda rec: math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0),
+        ("alpha_lt_third_and_eOm_lt_20", lambda rec: math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0 and math.isfinite(rec["f_om"]) and rec["f_om"] < 0.20),
+        ("eOm_lt_20", lambda rec: math.isfinite(rec["f_om"]) and rec["f_om"] < 0.20),
+        ("uncut", lambda rec: True),
     ]
 
-    fits = {}
-    for label, rows in specs:
-        y, s = prep_catalog(label, rows)
-        h = hierarchical_lognormal_fit(y, s, n_grid=201)
-        ht = hierarchical_student_t_fit(y, s, df=5.0, n_grid=151)
-        h["student_t5_mu"] = ht["mu_post_mean"]
-        h["student_t5_R"] = round(10.0 ** ht["mu_post_mean"], 3)
-        fits[label] = h
-        print(f"  {label:35s} (N={h['N']:3d}): hier R_geom={h['R_geom_post']:.3f} [{h['R_geom_lo68']:.3f},{h['R_geom_hi68']:.3f}] "
-              f"(mu={h['mu_post_mean']:+.4f}+-{h['mu_post_sd']:.4f} dex, sig_int={h['sig_int_post_mean']:.3f}, t5_R={h['student_t5_R']:.3f})")
+    fits_by_cut = {}
+    for cut_name, pred in cut_defs:
+        fits_by_cut[cut_name] = {}
+        print(f"\n  --- Hierarchical Log-Normal Fits [{cut_name}] ---")
+        for clabel, recs in catalog_records.items():
+            sub = [rec for rec in recs if pred(rec)]
+            if len(sub) < 5:
+                continue
+            y = np.array([math.log10(rec["R"]) for rec in sub])
+            s = np.array([rec["sig_log"] for rec in sub])
+            h = hierarchical_lognormal_fit(y, s, n_grid=201)
+            ht = hierarchical_student_t_fit(y, s, df=5.0, n_grid=151)
+            h["student_t5_mu"] = ht["mu_post_mean"]
+            h["student_t5_R"] = round(10.0 ** ht["mu_post_mean"], 3)
+            h["logmean_Rbar_kpc"] = round(float(10.0 ** np.mean(np.log10([rec["Rb"] for rec in sub]))), 2)
+            h["logmean_Om_kms_kpc"] = round(float(10.0 ** np.mean(np.log10([rec["Om"] for rec in sub]))), 2)
+            if clabel.startswith("Union_Master"):
+                cnt = {}
+                for rec in sub:
+                    cnt[rec["src"]] = cnt.get(rec["src"], 0) + 1
+                h["source_counts"] = cnt
+            fits_by_cut[cut_name][clabel] = h
+            if clabel in ("Cuomo+20", "Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-mult)", "Geron+23 (ePAbar-direct)"):
+                print(f"    {clabel:30s} (N={h['N']:3d}): hier R={h['R_geom_post']:.3f} [{h['R_geom_lo68']:.3f},{h['R_geom_hi68']:.3f}] "
+                      f"(mu={h['mu_post_mean']:+.4f}+-{h['mu_post_sd']:.4f}, sig_int={h['sig_int_post_mean']:.3f}, raw={h['raw_logmean_R']:.3f}, t5={h['student_t5_R']:.3f})")
 
-    # Master deduplicated union catalogs
-    for mlabel, ym, sm, cnt, rbm, omm in [
-        ("Union_Master_GeronFirst", y_m_geron, s_m_geron, cnt_g, rb_mg, om_mg),
-        ("Union_Master_GarmaCuomoFirst", y_m_garma, s_m_garma, cnt_l, rb_ml, om_ml),
-    ]:
-        h = hierarchical_lognormal_fit(ym, sm, n_grid=201)
-        ht = hierarchical_student_t_fit(ym, sm, df=5.0, n_grid=151)
-        h["student_t5_mu"] = ht["mu_post_mean"]
-        h["student_t5_R"] = round(10.0 ** ht["mu_post_mean"], 3)
-        h["source_counts"] = cnt
-        h["logmean_Rbar_kpc"] = round(rbm, 2)
-        h["logmean_Om_kms_kpc"] = round(omm, 2)
-        fits[mlabel] = h
-        print(f"  {mlabel:35s} (N={h['N']:3d}): hier R_geom={h['R_geom_post']:.3f} [{h['R_geom_lo68']:.3f},{h['R_geom_hi68']:.3f}] "
-              f"(mu={h['mu_post_mean']:+.4f}+-{h['mu_post_sd']:.4f}, sig_int={h['sig_int_post_mean']:.3f}, Rbar={rbm:.2f} kpc, Om={omm:.1f}) {cnt}")
+    # Within-catalog cut-removal shift summary (uncut minus cut)
+    within_cut_shifts = {}
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+20 (all 18)", "Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-mult)", "Geron+23 (ePAbar-direct)"):
+        u = fits_by_cut["uncut"][clabel]
+        a = fits_by_cut["alpha_lt_third"][clabel]
+        b = fits_by_cut["alpha_lt_third_and_eOm_lt_20"][clabel]
+        o = fits_by_cut["eOm_lt_20"][clabel]
+        within_cut_shifts[clabel] = dict(
+            hier_uncut_minus_alpha_dex=round(u["mu_post_mean"] - a["mu_post_mean"], 4),
+            raw_uncut_minus_alpha_dex=round(math.log10(u["raw_logmean_R"] / a["raw_logmean_R"]), 4),
+            hier_uncut_minus_both_dex=round(u["mu_post_mean"] - b["mu_post_mean"], 4),
+            hier_uncut_minus_eOm20_dex=round(u["mu_post_mean"] - o["mu_post_mean"], 4),
+        )
+    print(f"\n  Within-catalog cut-removal shifts (Cuomo+20): {within_cut_shifts['Cuomo+20']}")
 
-    # Grid-resolution convergence check on Geron+23 (all 210) and Union_Master_GeronFirst
-    y_g23, s_g23 = prep_catalog("Geron+23 (all 210)", [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0])
+    # Grid-resolution convergence check on Geron+23 (alpha<1/3 N=122 & all 210)
     grid_conv = {}
-    for ng in (101, 201, 401):
-        hg = hierarchical_lognormal_fit(y_g23, s_g23, n_grid=ng)
-        grid_conv[str(ng)] = dict(mu_post_mean=hg["mu_post_mean"], mu_post_sd=hg["mu_post_sd"], sig_int_post_mean=hg["sig_int_post_mean"])
-    print(f"  Hierarchical 2D grid convergence (Geron+23 N=210, n_grid=101/201/401): {grid_conv}")
+    for label_gc, recs_gc in [
+        ("Geron23_alpha_lt_third", [rec for rec in catalog_records["Geron+23 (pub)"] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]),
+        ("Geron23_all210", catalog_records["Geron+23 (pub)"]),
+    ]:
+        y_gc = np.array([math.log10(rec["R"]) for rec in recs_gc])
+        s_gc = np.array([rec["sig_log"] for rec in recs_gc])
+        grid_conv[label_gc] = {}
+        for ng in (101, 201, 401):
+            hg = hierarchical_lognormal_fit(y_gc, s_gc, n_grid=ng)
+            grid_conv[label_gc][str(ng)] = dict(mu_post_mean=hg["mu_post_mean"], mu_post_sd=hg["mu_post_sd"], sig_int_post_mean=hg["sig_int_post_mean"])
+    print(f"  Hierarchical 2D grid convergence: {grid_conv}")
 
-    # Quantitative Tension Budget vs Published Simulations (ONLY values verified directly from opened papers!)
-    # Sources:
-    #   Roshan+21 (2106.10304 Tables 2-4, R rows):
-    #     TNG50 (N=209):   logmean_R=3.03, sig_int=0.20 dex, rms_err=0.08 dex, Rbar=2.05 kpc, Om=30.79 km/s/kpc
-    #     TNG100 (N=745):  logmean_R=2.77, sig_int=0.20 dex, rms_err=0.12 dex, Rbar=3.43 kpc, Om=19.58 km/s/kpc
-    #     EAGLE100 (N=70): logmean_R=2.42, sig_int=0.16 dex, rms_err=0.11 dex, Rbar=3.44 kpc, Om=24.34 km/s/kpc
-    #     EAGLE50 (N=5):   logmean_R=1.91, sig_int=0.27 dex, rms_err=0.12 dex, Rbar=3.38 kpc, Om=32.25 km/s/kpc
-    #   Habibi+24 (2409.02456 Table 2, z=0):
-    #     TNG50_H24 (N=200): mean_R=3.10 (+0.33/-0.31), Rbar=2.30+-0.11 kpc, Om=33.65+-1.07 km/s/kpc
-    #   Habibi+26 (2611.09852 Sec. 3, AIDA-TNG z=0.2):
-    #     AIDA_CDM (N=155):   mean_R=3.21+-0.88 (SD), Rbar=2.92+-0.33 kpc, Om=24.60+-3.29 km/s/kpc
-    #     AIDA_vSIDM (N=138): mean_R=3.63+-0.97 (SD), Rbar=2.68+-0.39 kpc, Om=24.22+-5.92 km/s/kpc
-    #     AIDA_SIDM1 (N=127): mean_R=4.07+-1.03 (SD), Rbar=3.03+-0.61 kpc, Om=19.46+-2.07 km/s/kpc
-    sims = [
+    # Quantitative Quality-Cut-Matched Tension Budget vs Published Simulations (2021-2026)
+    # Every simulation comparison uses the MATCHING quality cut on ALL observational catalogs!
+    sims_roshan = [
         dict(name="TNG50 (Roshan+21)", N=209, R_mean=3.03, mu_sim=math.log10(3.03), mu_se=math.hypot(0.20, 0.08) / math.sqrt(209), Rbar=2.05, Om=30.79),
         dict(name="TNG100 (Roshan+21)", N=745, R_mean=2.77, mu_sim=math.log10(2.77), mu_se=math.hypot(0.20, 0.12) / math.sqrt(745), Rbar=3.43, Om=19.58),
         dict(name="EAGLE100 (Roshan+21)", N=70, R_mean=2.42, mu_sim=math.log10(2.42), mu_se=math.hypot(0.16, 0.11) / math.sqrt(70), Rbar=3.44, Om=24.34),
         dict(name="EAGLE50 (Roshan+21)", N=5, R_mean=1.91, mu_sim=math.log10(1.91), mu_se=math.hypot(0.27, 0.12) / math.sqrt(5), Rbar=3.38, Om=32.25),
+    ]
+    sims_habibi = [
         dict(name="TNG50 z=0 (Habibi+24)", N=200, R_mean=3.10, mu_sim=math.log10(3.10), mu_se=0.32 / (3.10 * math.log(10.0)), Rbar=2.30, Om=33.65),
     ]
 
-    # Inter-pipeline systematic half-width measured directly from the 37-galaxy Geron23 vs Garma22
-    # shift (+0.120 dex) and Union_Master priority envelope:
-    # Use sigma_sys_pipe = 0.060 dex (half-range of the 0.12 dex Geron23-Garma22 shift) AND test 0.10 dex (full bar-length/method envelope)!
-    obs_benchmarks = [
-        ("Cuomo+20 (alpha<1/3, Roshan cut)", fits["Cuomo+20 (alpha<1/3, Roshan cut)"]),
-        ("Cuomo+20 (all 104, uncensored)", fits["Cuomo+20 (all 104, uncensored)"]),
-        ("Garma+22 (97 MWAs)", fits["Garma+22 (97 MWAs)"]),
-        ("Union_Master_GarmaCuomoFirst", fits["Union_Master_GarmaCuomoFirst"]),
-        ("Union_Master_GeronFirst", fits["Union_Master_GeronFirst"]),
-        ("Geron+23 (all 210)", fits["Geron+23 (all 210)"]),
-        ("Geron+23 (all 210, ePAbar-mult)", fits["Geron+23 (all 210, ePAbar-mult)"]),
-        ("Geron+23 (all 210, ePAbar-direct)", fits["Geron+23 (all 210, ePAbar-direct)"]),
+    obs_cols = [
+        "Cuomo+20",
+        "Guo+19 (phot, L)",
+        "Garma+22 (97 MWAs)",
+        "Union_Master_GarmaCuomoFirst",
+        "Union_Master_GeronFirst",
+        "Geron+23 (pub)",
+        "Geron+23 (ePAbar-mult)",
+        "Geron+23 (ePAbar-direct)",
     ]
 
-    tension_table = {}
-    print("\n  --- Tension Budget: Delta log10(R) [dex] & Significance (stat-only | +0.06 dex pipe sys | +0.10 dex full sys) ---")
-    for sim in sims:
-        row_t = {}
-        for olabel, ofit in obs_benchmarks:
-            d_dex = sim["mu_sim"] - ofit["mu_post_mean"]
-            se_stat = math.hypot(sim["mu_se"], ofit["mu_post_sd"])
-            se_s06 = math.hypot(se_stat, 0.060)
-            se_s10 = math.hypot(se_stat, 0.100)
-            row_t[olabel] = dict(
-                delta_dex=round(d_dex, 4),
-                ratio_sim_over_obs=round(10.0 ** d_dex, 3),
-                sigma_stat_only=round(d_dex / se_stat, 2),
-                sigma_with_006dex_sys=round(d_dex / se_s06, 2),
-                sigma_with_010dex_sys=round(d_dex / se_s10, 2),
-            )
-        tension_table[sim["name"]] = row_t
-        c_cut = row_t["Cuomo+20 (alpha<1/3, Roshan cut)"]
-        c_ug = row_t["Union_Master_GeronFirst"]
-        c_g23 = row_t["Geron+23 (all 210)"]
-        print(f"    {sim['name']:22s} (R={sim['R_mean']:.2f}): vs CuomoCut={c_cut['delta_dex']:+.3f} dex ({c_cut['sigma_stat_only']:.1f}s) | "
-              f"vs UnionGeron={c_ug['delta_dex']:+.3f} dex ({c_ug['sigma_stat_only']:.1f}s stat, {c_ug['sigma_with_006dex_sys']:.1f}s +0.06sys) | "
-              f"vs Geron23={c_g23['delta_dex']:+.3f} dex ({c_g23['sigma_stat_only']:.1f}s stat, {c_g23['sigma_with_006dex_sys']:.1f}s +0.06sys)")
+    def build_tension_block(sim_list, cut_key):
+        block = {}
+        fits_c = fits_by_cut[cut_key]
+        for sim in sim_list:
+            row_t = {}
+            d_cuomo = sim["mu_sim"] - fits_c["Cuomo+20"]["mu_post_mean"]
+            for olabel in obs_cols:
+                ofit = fits_c[olabel]
+                d_dex = sim["mu_sim"] - ofit["mu_post_mean"]
+                se_stat = math.hypot(sim["mu_se"], ofit["mu_post_sd"])
+                se_s06 = math.hypot(se_stat, 0.060)
+                se_s10 = math.hypot(se_stat, 0.100)
+                red_pct = 100.0 * (d_cuomo - d_dex) / d_cuomo if abs(d_cuomo) > 1e-6 else None
+                row_t[olabel] = dict(
+                    N_obs=ofit["N"],
+                    R_geom_obs=ofit["R_geom_post"],
+                    delta_dex=round(d_dex, 4),
+                    gap_reduction_pct_vs_cuomo=round(red_pct, 1) if red_pct is not None else None,
+                    ratio_sim_over_obs=round(10.0 ** d_dex, 3),
+                    sigma_stat_only=round(d_dex / se_stat, 2),
+                    sigma_with_006dex_sys=round(d_dex / se_s06, 2),
+                    sigma_with_010dex_sys=round(d_dex / se_s10, 2),
+                )
+            block[sim["name"]] = row_t
+        return block
 
-    # Component budget vs TNG50 (Roshan+21: Rbar=2.05 kpc, Om=30.79, R=3.03)
-    g23_valid = [r for r in geron if math.isfinite(r["R"]) and r["R"] > 0]
-    g22_valid = [r for r in garma22 if math.isfinite(r["R"]) and r["R"] > 0]
-    comp_budget_tng50 = {}
-    for label, sub in [("Cuomo+20 (alpha<1/3)", cuomo_alpha), ("Cuomo+20 (all 104)", cuomo), ("Garma+22 (97 MWAs)", g22_valid), ("Geron+23 (all 210)", g23_valid)]:
-        rb_obs = float(10.0 ** np.mean(np.log10([r["Rbar_kpc"] for r in sub])))
-        om_obs = float(10.0 ** np.mean(np.log10([r["Om_kms_kpc"] for r in sub])))
-        rc_obs = float(10.0 ** np.mean(np.log10([r["Rcr_kpc"] for r in sub])))
-        vc_obs = om_obs * rc_obs
-        # TNG50 Roshan+21: Rbar=2.05, Om=30.79, R=3.03 => Rcr = 6.21, Vc = 191.2
-        d_R = math.log10(3.03 / (rc_obs / rb_obs))
-        d_neg_Rb = -math.log10(2.05 / rb_obs)   # positive because TNG50 bars are shorter!
-        d_neg_Om = -math.log10(30.79 / om_obs)
-        d_Vc = math.log10((30.79 * 2.05 * 3.03) / vc_obs)
-        comp_budget_tng50[label] = dict(
-            obs_logmean_Rbar=round(rb_obs, 2),
-            obs_logmean_Om=round(om_obs, 2),
-            obs_logmean_Rcr=round(rc_obs, 2),
-            obs_logmean_Vc=round(vc_obs, 1),
-            delta_log10_R_TNG50_minus_obs=round(d_R, 4),
-            from_shorter_TNG50_Rbar_dex=round(d_neg_Rb, 4),
-            from_TNG50_Om_dex=round(d_neg_Om, 4),
-            from_TNG50_Vc_dex=round(d_Vc, 4),
-            frac_of_gap_from_Rbar=round(d_neg_Rb / d_R, 3) if abs(d_R) > 1e-6 else None,
+    tension_matched = dict(
+        roshan_matched_alpha_lt_third=build_tension_block(sims_roshan, "alpha_lt_third"),
+        roshan_matched_alpha_and_eOm20=build_tension_block(sims_roshan, "alpha_lt_third_and_eOm_lt_20"),
+        habibi24_matched_eOm20=build_tension_block(sims_habibi, "eOm_lt_20"),
+    )
+
+    print("\n  --- Quality-Cut-Matched Tension Budget vs TNG50 ---")
+    for bname, sname in [
+        ("roshan_matched_alpha_lt_third", "TNG50 (Roshan+21)"),
+        ("roshan_matched_alpha_and_eOm20", "TNG50 (Roshan+21)"),
+        ("habibi24_matched_eOm20", "TNG50 z=0 (Habibi+24)"),
+    ]:
+        bt = tension_matched[bname][sname]
+        print(f"    [{bname}] {sname}:")
+        for col in ("Cuomo+20", "Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-mult)", "Geron+23 (ePAbar-direct)"):
+            x = bt[col]
+            print(f"      vs {col:28s} (N={x['N_obs']:3d}, R={x['R_geom_obs']:.3f}): d={x['delta_dex']:+.3f} dex (-{x['gap_reduction_pct_vs_cuomo']:4.1f}%) | "
+                  f"stat={x['sigma_stat_only']:5.1f}s | +0.06={x['sigma_with_006dex_sys']:4.1f}s | +0.10={x['sigma_with_010dex_sys']:4.1f}s")
+
+    # Quality-Cut-Matched Summary Component Check vs TNG50 (Roshan+21 Table 3 geometric means:
+    # Rbar=2.05 kpc, Om=30.79 km/s/kpc, R=3.03 => implied Vc=191.2 km/s).
+    # Strictly quality-cut-matched (NO uncut rows); note host mass/size remain unmatched (see Frankel+22).
+    comp_budget_matched = {}
+    for cut_key, pred in [
+        ("alpha_lt_third", lambda rec: math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0),
+        ("alpha_lt_third_and_eOm_lt_20", lambda rec: math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0 and math.isfinite(rec["f_om"]) and rec["f_om"] < 0.20),
+    ]:
+        comp_budget_matched[cut_key] = {}
+        print(f"\n  --- Quality-Cut-Matched TNG50 Component Consistency Check [{cut_key}] ---")
+        for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+            sub = [rec for rec in catalog_records[clabel] if pred(rec)]
+            rb_obs = float(10.0 ** np.mean(np.log10([rec["Rb"] for rec in sub])))
+            om_obs = float(10.0 ** np.mean(np.log10([rec["Om"] for rec in sub])))
+            rc_obs = float(10.0 ** np.mean(np.log10([rec["Rc"] for rec in sub])))
+            vc_obs = om_obs * rc_obs
+            d_R = math.log10(3.03 / (rc_obs / rb_obs))
+            d_neg_Rb = -math.log10(2.05 / rb_obs)
+            d_neg_Om = -math.log10(30.79 / om_obs)
+            d_Vc = math.log10((30.79 * 2.05 * 3.03) / vc_obs)
+            comp_budget_matched[cut_key][clabel] = dict(
+                N=len(sub),
+                obs_logmean_Rbar=round(rb_obs, 2),
+                obs_logmean_Om=round(om_obs, 2),
+                obs_logmean_Rcr=round(rc_obs, 2),
+                obs_logmean_Vc=round(vc_obs, 1),
+                delta_log10_R_TNG50_minus_obs=round(d_R, 4),
+                from_shorter_TNG50_Rbar_dex=round(d_neg_Rb, 4),
+                from_TNG50_Om_dex=round(d_neg_Om, 4),
+                from_TNG50_Vc_dex=round(d_Vc, 4),
+            )
+            print(f"    TNG50 vs {clabel:20s} (N={len(sub):3d}): dlogR={d_R:+.3f} = Rbar({d_neg_Rb:+.3f}) + Om({d_neg_Om:+.3f}) + Vc({d_Vc:+.3f}) | Rbar={rb_obs:.2f}, Om={om_obs:.2f}")
+
+    # Kinematic-Gadotti nominal Rbar check for Geron+23 under alpha<1/3 (N=122)
+    g23_cut = [
+        r for r in geron
+        if math.isfinite(r["R"]) and r["R"] > 0
+        and math.hypot(r["e_Rbar_kpc"] / r["Rbar_kpc"], 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0
+    ]
+    g23_rb_noms = []
+    for r in g23_cut:
+        sc = r["Rcr_kpc"] / r["Rcr_as"]
+        dphi = math.radians(r["pa_bar_deg"] - r["pa_disc_deg"])
+        inc = math.radians(r["inc_deg"])
+        g23_rb_noms.append(r["Rbar_as"] * sc * math.sqrt(math.cos(dphi) ** 2 + (math.sin(dphi) / math.cos(inc)) ** 2))
+    rb_nom_122 = float(10.0 ** np.mean(np.log10(g23_rb_noms)))
+    rc_122 = float(10.0 ** np.mean(np.log10([r["Rcr_kpc"] for r in g23_cut])))
+    comp_budget_matched["geron23_alpha_lt_third_kin_nom"] = dict(
+        N=len(g23_cut),
+        obs_logmean_Rbar_nom=round(rb_nom_122, 2),
+        obs_logmean_R_impl_Tab1=round(rc_122 / float(10.0 ** np.mean(np.log10([r["Rbar_kpc"] for r in g23_cut]))), 3),
+        obs_logmean_R_impl_nom=round(rc_122 / rb_nom_122, 3),
+        delta_log10_R_nom=round(math.log10(3.03 / (rc_122 / rb_nom_122)), 4),
+        from_shorter_TNG50_Rbar_nom_dex=round(-math.log10(2.05 / rb_nom_122), 4),
+    )
+
+    # Roshan+21 exact methodology sensitivity check (Eq. 4 symmetric sigma_i & 2D (mu, sig_int) tension vs TNG50 under alpha<1/3)
+    mu_t50 = math.log10(3.03); sg_t50 = 0.20; rms_t50 = 0.08; N_t50 = 209
+    se_mu_t50 = math.hypot(sg_t50, rms_t50) / math.sqrt(N_t50)
+    se_sg_t50 = (sg_t50 ** 2 + rms_t50 ** 2) / (sg_t50 * math.sqrt(2.0 * (N_t50 - 1.0)))
+
+    def chi2_to_1dsigma(c2):
+        lp = -0.5 * c2 - math.log(2.0)
+        return float(stats.norm.isf(math.exp(lp))) if lp > -700 else math.sqrt(c2)
+
+    roshan_method_sens = {}
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+        y_s = np.array([math.log10(rec["R"]) for rec in sub])
+        s_eq4 = np.array([0.5 * math.log10((1.0 + rec["alpha"]) / (1.0 - rec["alpha"])) for rec in sub])
+        h_eq4 = hierarchical_lognormal_fit(y_s, s_eq4, n_grid=201)
+        h_as = fits_by_cut["alpha_lt_third"][clabel]
+        d_eq4 = mu_t50 - h_eq4["mu_post_mean"]
+        se_eq4_0 = math.hypot(se_mu_t50, h_eq4["mu_post_sd"])
+        d_as = mu_t50 - h_as["mu_post_mean"]
+        c2_0 = (d_as ** 2) / (se_mu_t50 ** 2 + h_as["mu_post_sd"] ** 2) + ((sg_t50 - h_as["sig_int_post_mean"]) ** 2) / (se_sg_t50 ** 2 + h_as["sig_int_post_sd"] ** 2)
+        c2_06 = (d_as ** 2) / (se_mu_t50 ** 2 + h_as["mu_post_sd"] ** 2 + 0.06 ** 2) + ((sg_t50 - h_as["sig_int_post_mean"]) ** 2) / (se_sg_t50 ** 2 + h_as["sig_int_post_sd"] ** 2)
+        roshan_method_sens[clabel] = dict(
+            N=len(sub),
+            eq4_R_geom=h_eq4["R_geom_post"],
+            eq4_mu=h_eq4["mu_post_mean"],
+            eq4_delta_TNG50_dex=round(d_eq4, 4),
+            eq4_sigma_stat=round(d_eq4 / se_eq4_0, 2),
+            eq4_sigma_006sys=round(d_eq4 / math.hypot(se_eq4_0, 0.06), 2),
+            joint2d_sigma_stat=round(chi2_to_1dsigma(c2_0), 2),
+            joint2d_sigma_006sys=round(chi2_to_1dsigma(c2_06), 2),
         )
-        print(f"  TNG50 vs {label:22s}: dlogR={d_R:+.3f} dex = shorter_Rbar({d_neg_Rb:+.3f}, {100*d_neg_Rb/d_R:.0f}%) + dOm({d_neg_Om:+.3f}) + dVc({d_Vc:+.3f})")
+    print(f"\n  Roshan+21 Eq.(4) & 2D (mu, sig_int) sensitivity vs TNG50: {roshan_method_sens}")
+
+    # Additional covariate-matching & fixed-MC alpha_fix<1/3 & Roshan+21 v_phi^rms rotation-curve sensitivity checks
+    extra_sens = {}
+    for lbl, sub in [
+        ("Geron23_Rbar_ge25_alpha", [rec for rec in catalog_records["Geron+23 (pub)"] if rec["Rb"] >= 2.5 and math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]),
+        ("Geron23_Strong_Rbar_ge25_alpha", [rec for rec in catalog_records["Geron+23 (Strong bars)"] if rec["Rb"] >= 2.5 and math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]),
+        ("Geron23_Weak_Rbar_ge25_alpha", [rec for rec in catalog_records["Geron+23 (Weak bars)"] if rec["Rb"] >= 2.5 and math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]),
+    ]:
+        h_s = hierarchical_lognormal_fit([math.log10(x["R"]) for x in sub], [x["sig_log"] for x in sub], n_grid=201)
+        extra_sens[lbl] = dict(N=h_s["N"], R_geom_post=h_s["R_geom_post"], mu_post_mean=h_s["mu_post_mean"], mu_post_sd=h_s["mu_post_sd"])
+    # Check Geron+23 alpha_fix < 1/3 using fixed-MC bar-length uncertainty
+    for mode in ("mult", "direct"):
+        sub_fx = []
+        for r in geron:
+            mid = r["manga_id"]
+            if mid not in g23_fixed_maps[mode]:
+                continue
+            f_rc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]
+            if math.hypot(g23_fixed_maps["frac_eRb_fix"][mid], f_rc) < 1.0 / 3.0:
+                Rn = g23_fixed_maps[mode][mid]
+                fac = Rn / r["R"]
+                sub_fx.append((math.log10(Rn), float(log10_err_asym(Rn, r["e_R_lo"] * fac, r["e_R_hi"] * fac))))
+        h_fx = hierarchical_lognormal_fit([x[0] for x in sub_fx], [x[1] for x in sub_fx], n_grid=201)
+        extra_sens[f"Geron23_{mode}_alpha_fix_lt_third"] = dict(N=h_fx["N"], R_geom_post=h_fx["R_geom_post"], mu_post_mean=h_fx["mu_post_mean"], mu_post_sd=h_fx["mu_post_sd"])
+    # Roshan+21 TNG50 v_phi^rms (R=2.74 vs nominal v_c 3.03: -0.0437 dex) rotation-curve sensitivity
+    extra_sens["TNG50_vphi_rms_vs_vc_dex"] = round(math.log10(2.74 / 3.03), 4)
+    c14_ref = math.log10(1.4)
+    extra_sens["TNG50_Roshan21_intrinsic_regime_fractions"] = dict(
+        ultra=round(float(stats.norm.cdf((0.0 - mu_t50) / sg_t50)), 4),
+        fast=round(float(stats.norm.cdf((c14_ref - mu_t50) / sg_t50) - stats.norm.cdf((0.0 - mu_t50) / sg_t50)), 4),
+        slow=round(float(1.0 - stats.norm.cdf((c14_ref - mu_t50) / sg_t50)), 4),
+    )
+    extra_sens["TNG50_vphi_rms_alpha_lt_third"] = {}
+    for clabel in ("Cuomo+20", "Garma+22 (97 MWAs)", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-direct)"):
+        ofit = fits_by_cut["alpha_lt_third"][clabel]
+        d_vp = math.log10(2.74) - ofit["mu_post_mean"]
+        se0 = math.hypot(se_mu_t50, ofit["mu_post_sd"])
+        extra_sens["TNG50_vphi_rms_alpha_lt_third"][clabel] = dict(
+            delta_dex=round(d_vp, 4),
+            sigma_stat_only=round(d_vp / se0, 2),
+            sigma_with_006dex_sys=round(d_vp / math.hypot(se0, 0.06), 2),
+        )
+    print(f"  Extra covariate/alpha_fix/vphi_rms sensitivity: {extra_sens}")
+
+    # Exact Closed-Form Bayesian Contopoulos (1980) Physical-Bound (R_true >= 1.0) Audit
+    # Analytical convolution of TruncNormal(mu, sig^2; theta >= 0) with N(0, s_i^2)
+    def contopoulos_bayes_test(y, s, n_grid=201, mu_bounds=(-0.35, 0.55), sig_bounds=(0.005, 0.45), shift_dex=0.0, extra_sig=0.0):
+        y = np.asarray(y, dtype=float) + shift_dex
+        s = np.hypot(np.asarray(s, dtype=float), extra_sig)
+        mus = np.linspace(mu_bounds[0], mu_bounds[1], n_grid)
+        sigs = np.linspace(sig_bounds[0], sig_bounds[1], n_grid)
+        MU = mus[:, None, None]
+        SG = sigs[None, :, None]
+        SG2 = SG * SG
+        S2 = (s * s)[None, None, :]
+        V = SG2 + S2
+        Y = y[None, None, :]
+        ll_unc = np.sum(-0.5 * (np.log(2.0 * np.pi * V) + ((Y - MU) ** 2) / V), axis=2)
+        z_post = (MU * S2 + Y * SG2) / (SG * s[None, None, :] * np.sqrt(V))
+        ll_phys = ll_unc + np.sum(special.log_ndtr(z_post), axis=2) - len(y) * special.log_ndtr((MU / SG)[:, :, 0])
+        area = (mu_bounds[1] - mu_bounds[0]) * (sig_bounds[1] - sig_bounds[0])
+
+        def _summ(ll):
+            lm = float(np.max(ll))
+            w = np.exp(ll - lm)
+            Z = float(np.trapezoid(np.trapezoid(w, sigs, axis=1), mus, axis=0))
+            post = w / np.sum(w)
+            mu_m = float(np.sum(post * mus[:, None]))
+            return lm, lm + math.log(Z / area), mu_m, post
+
+        lmu, lnZ_u, mu_u, _ = _summ(ll_unc)
+        lmp, lnZ_p, _, w_p = _summ(ll_phys)
+        z0 = mus[:, None] / sigs[None, :]
+        # Exact machine-precision truncated-normal expectation using erfcx for z <= -6
+        etrunc = np.empty_like(z0)
+        m_hi = z0 > -6.0
+        mills_hi = np.exp(-0.5 * (z0[m_hi] ** 2) - 0.5 * math.log(2.0 * math.pi) - special.log_ndtr(z0[m_hi]))
+        mu_b = np.broadcast_to(mus[:, None], z0.shape)
+        sg_b = np.broadcast_to(sigs[None, :], z0.shape)
+        etrunc[m_hi] = mu_b[m_hi] + sg_b[m_hi] * mills_hi
+        if np.any(~m_hi):
+            u_lo = -z0[~m_hi] / math.sqrt(2.0)
+            etrunc[~m_hi] = sg_b[~m_hi] * math.sqrt(2.0) * (1.0 / (math.sqrt(math.pi) * special.erfcx(u_lo)) - u_lo)
+        e_logR_phys = float(np.sum(w_p * etrunc))
+        return dict(
+            N=len(y),
+            delta_lnZ_phys_minus_unc=round(lnZ_p - lnZ_u, 2),
+            delta_lmax_phys_minus_unc=round(lmp - lmu, 2),
+            R_geom_unc=round(10.0 ** mu_u, 3),
+            R_geom_phys_H0=round(10.0 ** e_logR_phys, 3),
+        )
+
+    contop_by_cut = {}
+    contop_cats = ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst",
+                   "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-mult)", "Geron+23 (ePAbar-direct)")
+    for cut_name, pred in cut_defs:
+        contop_by_cut[cut_name] = {}
+        for clabel in contop_cats:
+            sub = [rec for rec in catalog_records[clabel] if pred(rec) and math.isfinite(rec["sig_log"]) and rec["sig_log"] > 0]
+            contop_by_cut[cut_name][clabel] = contopoulos_bayes_test([math.log10(x["R"]) for x in sub], [x["sig_log"] for x in sub])
+
+    # Roshan+21 Eq. (4) symmetric-error cross-check under alpha<1/3
+    contop_eq4 = {}
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+        s_eq4 = [0.5 * math.log10((1.0 + x["alpha"]) / (1.0 - x["alpha"])) for x in sub]
+        contop_eq4[clabel] = contopoulos_bayes_test([math.log10(x["R"]) for x in sub], s_eq4)
+
+    # Cuomo+20 subsample breakdown (Literature vs CALIFA vs MaNGA)
+    cuomo_sub_contop = {}
+    for grp in ("Literature", "CALIFA", "MaNGA"):
+        cuomo_sub_contop[grp] = {}
+        for cut_name, pred in (("alpha_lt_third", cut_defs[0][1]), ("uncut", cut_defs[3][1])):
+            sub = []
+            for r in cuomo:
+                if r["subsample"] != grp:
+                    continue
+                rec = std_record("cuomo20", r)
+                if rec["ok"] and pred(rec) and math.isfinite(rec["sig_log"]) and rec["sig_log"] > 0:
+                    sub.append(rec)
+            cuomo_sub_contop[grp][cut_name] = contopoulos_bayes_test([math.log10(x["R"]) for x in sub], [x["sig_log"] for x in sub])
+
+    # Minimum systematic shift / extra error & leave-k-worst-out on cut Cuomo+20 & cut Guo+19
+    c39 = [rec for rec in catalog_records["Cuomo+20"] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+    yc39 = [math.log10(x["R"]) for x in c39]; sc39 = [x["sig_log"] for x in c39]
+    sc39_eq4 = [0.5 * math.log10((1.0 + x["alpha"]) / (1.0 - x["alpha"])) for x in c39]
+    g26 = [rec for rec in catalog_records["Guo+19 (phot, L)"] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+    yg26 = [math.log10(x["R"]) for x in g26]; sg26 = [x["sig_log"] for x in g26]
+    min_sh_c_m2 = optimize.brentq(lambda sh: contopoulos_bayes_test(yc39, sc39, n_grid=151, shift_dex=sh)["delta_lnZ_phys_minus_unc"] + 2.0, 0.0, 0.45)
+    min_sh_c_0 = optimize.brentq(lambda sh: contopoulos_bayes_test(yc39, sc39, n_grid=151, shift_dex=sh)["delta_lnZ_phys_minus_unc"], 0.0, 0.45)
+    min_es_c_0 = optimize.brentq(lambda es: contopoulos_bayes_test(yc39, sc39, n_grid=151, extra_sig=es)["delta_lnZ_phys_minus_unc"], 0.0, 0.35)
+    min_sh_g_m2 = optimize.brentq(lambda sh: contopoulos_bayes_test(yg26, sg26, n_grid=151, shift_dex=sh)["delta_lnZ_phys_minus_unc"] + 2.0, 0.0, 0.45)
+    min_sh_g_0 = optimize.brentq(lambda sh: contopoulos_bayes_test(yg26, sg26, n_grid=151, shift_dex=sh)["delta_lnZ_phys_minus_unc"], 0.0, 0.45)
+    c39_ord = sorted(range(len(c39)), key=lambda i: yc39[i] / sc39[i])
+    drop_k_cuomo = {}
+    for kdrop in (1, 2, 3, 5):
+        keep = c39_ord[kdrop:]
+        drop_k_cuomo[f"drop_{kdrop}"] = dict(
+            N=len(keep),
+            delta_lnZ_asym=contopoulos_bayes_test([yc39[i] for i in keep], [sc39[i] for i in keep])["delta_lnZ_phys_minus_unc"],
+            delta_lnZ_eq4=contopoulos_bayes_test([yc39[i] for i in keep], [sc39_eq4[i] for i in keep])["delta_lnZ_phys_minus_unc"],
+        )
+    # Cross-match extreme cut-Cuomo ultrafast MaNGA galaxies against later catalogs
+    g22_lut = {r["manga_id"]: r for r in garma22 if math.isfinite(r["R"]) and r["R"] > 0}
+    g23_lut = {r["manga_id"]: r for r in geron if math.isfinite(r["R"]) and r["R"] > 0}
+    g20_lut = {r["manga_id"]: r for r in garma20 if r["manga_id"] and math.isfinite(r["R"]) and r["R"] > 0}
+    extreme_remeasured = []
+    for idx in c39_ord[:10]:
+        k = c39[idx]["key"]
+        if k.startswith("MANGA:"):
+            mid = k.split(":", 1)[1]
+            if mid in g22_lut or mid in g23_lut or mid in g20_lut:
+                entry = dict(manga_id=mid, cuomo_guo_R=round(c39[idx]["R"], 3), cuomo_guo_Rbar=round(c39[idx]["Rb"], 2), z_below1=round(yc39[idx] / sc39[idx], 2))
+                if mid in g20_lut:
+                    entry["garma20_R"] = round(g20_lut[mid]["R"], 3)
+                if mid in g22_lut:
+                    entry["garma22_R"] = round(g22_lut[mid]["R"], 3)
+                if mid in g23_lut:
+                    entry["geron23_R"] = round(g23_lut[mid]["R"], 3)
+                extreme_remeasured.append(entry)
+    contopoulos_audit = dict(
+        by_cut=contop_by_cut,
+        roshan_eq4_alpha_lt_third=contop_eq4,
+        cuomo20_subsamples=cuomo_sub_contop,
+        cut_cuomo20_diagnostics=dict(
+            min_uniform_shift_dex_dlnZ_m2=round(float(min_sh_c_m2), 4),
+            min_uniform_shift_dex_dlnZ_0=round(float(min_sh_c_0), 4),
+            min_extra_sig_dex_dlnZ_0=round(float(min_es_c_0), 4),
+            cut_guo19_min_shift_dex_dlnZ_m2=round(float(min_sh_g_m2), 4),
+            cut_guo19_min_shift_dex_dlnZ_0=round(float(min_sh_g_0), 4),
+            drop_extreme_ultrafast=drop_k_cuomo,
+            extreme_ultrafast_remeasured=extreme_remeasured,
+        ),
+    )
+    print(f"  Contopoulos (R_true>=1) [a<1/3]: Cuomo20 dlnZ={contop_by_cut['alpha_lt_third']['Cuomo+20']['delta_lnZ_phys_minus_unc']}, "
+          f"Guo19={contop_by_cut['alpha_lt_third']['Guo+19 (phot, L)']['delta_lnZ_phys_minus_unc']}, "
+          f"Garma22={contop_by_cut['alpha_lt_third']['Garma+22 (97 MWAs)']['delta_lnZ_phys_minus_unc']}, "
+          f"Geron23={contop_by_cut['alpha_lt_third']['Geron+23 (pub)']['delta_lnZ_phys_minus_unc']} "
+          f"(min Cuomo shift dlnZ=0: +{min_sh_c_0:.4f} dex)")
+
+    # Non-parametric quantiles / KS tests & TNG50-like V_c,impl in [140, 240] km/s check (alpha < 1/3)
+    nonparam_a = {}
+    arr_a = {}
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst", "Union_Master_GeronFirst", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+        rv = np.array([x["R"] for x in sub])
+        arr_a[clabel] = rv
+        qs = np.percentile(rv, [10, 25, 50, 75, 90])
+        nonparam_a[clabel] = dict(N=len(rv), Q10=round(float(qs[0]), 2), Q25=round(float(qs[1]), 2), Q50=round(float(qs[2]), 2), Q75=round(float(qs[3]), 2), Q90=round(float(qs[4]), 2))
+    ks_tests = {}
+    for ka, kb, tag in [("Geron+23 (pub)", "Cuomo+20", "Geron23_vs_Cuomo20"),
+                        ("Garma+22 (97 MWAs)", "Cuomo+20", "Garma22_vs_Cuomo20"),
+                        ("Geron+23 (pub)", "Garma+22 (97 MWAs)", "Geron23_vs_Garma22")]:
+        kd, kp = stats.ks_2samp(arr_a[ka], arr_a[kb])
+        _, mp = stats.mannwhitneyu(arr_a[ka], arr_a[kb])
+        ks_tests[tag] = dict(ks_D=round(float(kd), 3), ks_p=float(f"{kp:.3e}"), mw_p=float(f"{mp:.3e}"))
+    vc_matched = {}
+    for clabel in ("Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0 and 140.0 <= rec["Rc"] * rec["Om"] <= 240.0]
+        vc_matched[clabel] = dict(
+            N=len(sub),
+            logmean_Vc_impl=round(float(10.0 ** np.mean(np.log10([x["Rc"] * x["Om"] for x in sub]))), 1),
+            logmean_R=round(float(10.0 ** np.mean(np.log10([x["R"] for x in sub]))), 3),
+            logmean_Rbar=round(float(10.0 ** np.mean(np.log10([x["Rb"] for x in sub]))), 2),
+            logmean_Om=round(float(10.0 ** np.mean(np.log10([x["Om"] for x in sub]))), 2),
+        )
+    nonparam_and_vc = dict(quantiles_alpha_lt_third=nonparam_a, two_sample_tests_alpha_lt_third=ks_tests, vc_140_240_matched_alpha_lt_third=vc_matched)
+
+    # Exact two-factor Shapley attribution of TNG50 tension drop (adding +/-0.06 dex sys vs switching catalog)
+    shapley_attr = {}
+    for bname, tb_key, sim_key in [
+        ("Roshan21_TNG50_alpha_lt_third", "roshan_matched_alpha_lt_third", "TNG50 (Roshan+21)"),
+        ("Habibi24_TNG50_eOm_lt_20", "habibi24_matched_eOm20", "TNG50 z=0 (Habibi+24)"),
+    ]:
+        tmap = tension_matched[tb_key][sim_key]
+        tc0, tc6 = tmap["Cuomo+20"]["sigma_stat_only"], tmap["Cuomo+20"]["sigma_with_006dex_sys"]
+        shapley_attr[bname] = {}
+        for okey in ("Garma+22 (97 MWAs)", "Union_Master_GarmaCuomoFirst", "Union_Master_GeronFirst",
+                     "Geron+23 (pub)", "Geron+23 (ePAbar-mult)", "Geron+23 (ePAbar-direct)"):
+            to0, to6 = tmap[okey]["sigma_stat_only"], tmap[okey]["sigma_with_006dex_sys"]
+            tot = tc0 - to6
+            phi_sys = 0.5 * ((tc0 - tc6) + (to0 - to6))
+            phi_cat = 0.5 * ((tc0 - to0) + (tc6 - to6))
+            shapley_attr[bname][okey] = dict(
+                total_drop_sigma=round(tot, 2),
+                shapley_sys_sigma=round(phi_sys, 2),
+                shapley_sys_pct=round(100.0 * phi_sys / tot, 1),
+                shapley_cat_sigma=round(phi_cat, 2),
+                shapley_cat_pct=round(100.0 * phi_cat / tot, 1),
+            )
+
+    # Quantitative bridge to Frankel et al. (2022) matched ~35% shorter TNG50 bars (-log10(0.65) = +0.1871 dex)
+    f22_bar_dex = -math.log10(0.65)
+    vc_vs_vphi_dex = math.log10(3.03 / 2.74)
+    frankel22_bridge = dict(
+        frankel22_35pct_shorter_bars_dex=round(f22_bar_dex, 4),
+        roshan21_vc_vs_vphi_rms_dex=round(vc_vs_vphi_dex, 4),
+        combined_frankel22_plus_vphi_dex=round(f22_bar_dex + vc_vs_vphi_dex, 4),
+        residual_above_frankel22_alpha_lt_third={},
+    )
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-direct)"):
+        mu_o = fits_by_cut["alpha_lt_third"][clabel]["mu_post_mean"]
+        g_vc = math.log10(3.03) - mu_o
+        g_vp = math.log10(2.74) - mu_o
+        frankel22_bridge["residual_above_frankel22_alpha_lt_third"][clabel] = dict(
+            tng50_vc_gap_dex=round(g_vc, 4),
+            resid_above_f22_vc_dex=round(g_vc - f22_bar_dex, 4),
+            tng50_vphi_gap_dex=round(g_vp, 4),
+            resid_above_f22_vphi_dex=round(g_vp - f22_bar_dex, 4),
+        )
+
+    # Hierarchical log-normal goodness-of-fit (standardized PIT residuals & sig_int=0 test) + Geron+23 de-inflated error check
+    hier_gof = {}
+    for clabel in ("Cuomo+20", "Guo+19 (phot, L)", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+        yv = np.array([math.log10(x["R"]) for x in sub])
+        sv = np.array([x["sig_log"] for x in sub])
+        hf_c = fits_by_cut["alpha_lt_third"][clabel]
+        mu_c, sg_c = hf_c["mu_post_mean"], hf_c["sig_int_post_mean"]
+        w0 = 1.0 / (sv ** 2); mu0 = float(np.sum(w0 * yv) / np.sum(w0))
+        chi2_0 = float(np.sum(((yv - mu0) / sv) ** 2))
+        z_r = (yv - mu_c) / np.sqrt(sg_c ** 2 + sv ** 2)
+        sw_w, sw_p = stats.shapiro(z_r)
+        _, ks_p = stats.kstest(z_r, "norm")
+        hier_gof[clabel] = dict(
+            N=len(yv),
+            sig0_chi2_red=round(chi2_0 / (len(yv) - 1), 2),
+            sig0_p=float(f"{stats.chi2.sf(chi2_0, len(yv) - 1):.3e}"),
+            fitted_chi2_red=round(float(np.sum(z_r ** 2)) / (len(yv) - 2), 2),
+            shapiro_W=round(float(sw_w), 3),
+            shapiro_p=round(float(sw_p), 3),
+            ks_norm_p=round(float(ks_p), 3),
+            obs_frac_ultra=round(float(np.mean(yv < 0.0)), 4),
+            h1_ppc_frac_ultra=round(float(np.mean(stats.norm.cdf((0.0 - mu_c) / np.sqrt(sg_c ** 2 + sv ** 2)))), 4),
+        )
+    # Geron+23 direct fix with bug-de-inflated fractional error sqrt(frac_eRb_fix^2 + f_rc^2)
+    y_g23_de, s_g23_de = [], []
+    for r in geron:
+        mid = r["manga_id"]
+        if mid not in g23_fixed_maps["direct"]:
+            continue
+        f_rc = 0.5 * (r["e_Rcr_lo"] + r["e_Rcr_hi"]) / r["Rcr_kpc"]
+        if math.hypot(r["e_Rbar_kpc"] / r["Rbar_kpc"], f_rc) >= 1.0 / 3.0:
+            continue
+        f_de = math.hypot(g23_fixed_maps["frac_eRb_fix"][mid], f_rc)
+        y_g23_de.append(math.log10(g23_fixed_maps["direct"][mid]))
+        s_g23_de.append(0.5 * math.log10((1.0 + min(0.9, f_de)) / (1.0 - min(0.9, f_de))))
+    h_de = hierarchical_lognormal_fit(y_g23_de, s_g23_de, n_grid=201)
+    c_de = contopoulos_bayes_test(y_g23_de, s_g23_de)
+    gap_de = mu_t50 - h_de["mu_post_mean"]
+    se_de0 = math.hypot(se_mu_t50, h_de["mu_post_sd"])
+    g23_deinf = dict(
+        N=len(y_g23_de),
+        med_sig_log_deinf=round(float(np.median(s_g23_de)), 4),
+        R_geom_post=h_de["R_geom_post"],
+        mu_post_mean=h_de["mu_post_mean"],
+        mu_post_sd=h_de["mu_post_sd"],
+        sig_int_post_mean=h_de["sig_int_post_mean"],
+        tng50_gap_dex=round(gap_de, 4),
+        tng50_sigma_stat=round(gap_de / se_de0, 2),
+        tng50_sigma_006sys=round(gap_de / math.hypot(se_de0, 0.06), 2),
+        contopoulos_dlnZ=c_de["delta_lnZ_phys_minus_unc"],
+    )
+    gof_and_deinf = dict(hierarchical_gof_alpha_lt_third=hier_gof, geron23_direct_deinflated_err_alpha_lt_third=g23_deinf)
+    print(f"  Hierarchical GoF [a<1/3]: { {k: (v['sig0_chi2_red'], v['fitted_chi2_red'], v['shapiro_p']) for k, v in hier_gof.items()} }")
+    print(f"  Geron+23 direct de-inflated err [a<1/3]: {g23_deinf}")
+
+    # Cuomo+20 alpha<1/3 implementation sensitivity (N=39 strict vs N=40 fallback vs N=41 eRb=0 vs N=45 eR/R)
+    cuomo_cut_sens = {}
+    def _eavg(a, b):
+        return 0.5 * (a + b)
+    for cname, cpred in [
+        ("strict_quad_N39", lambda r: math.isfinite(r["e_Rbar_lo"]) and math.isfinite(r["e_Rcr_lo"]) and math.hypot(_eavg(r["e_Rbar_lo"], r["e_Rbar_hi"]) / r["Rbar_kpc"], _eavg(r["e_Rcr_lo"], r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0),
+        ("quad_eR_fallback_N40", lambda r: (math.hypot(_eavg(r["e_Rbar_lo"], r["e_Rbar_hi"]) / r["Rbar_kpc"], _eavg(r["e_Rcr_lo"], r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0) if math.isfinite(r["e_Rbar_lo"]) else (_eavg(r["e_R_lo"], r["e_R_hi"]) / r["R"] < 1.0 / 3.0)),
+        ("quad_miss_eRb0_N41", lambda r: math.isfinite(r["e_Rcr_lo"]) and math.hypot((_eavg(r["e_Rbar_lo"], r["e_Rbar_hi"]) / r["Rbar_kpc"]) if math.isfinite(r["e_Rbar_lo"]) else 0.0, _eavg(r["e_Rcr_lo"], r["e_Rcr_hi"]) / r["Rcr_kpc"]) < 1.0 / 3.0),
+        ("pub_eR_over_R_N45", lambda r: math.isfinite(r["e_R_lo"]) and _eavg(r["e_R_lo"], r["e_R_hi"]) / r["R"] < 1.0 / 3.0),
+    ]:
+        sub_c = [r for r in cuomo if cpred(r)]
+        hc = hierarchical_lognormal_fit([math.log10(r["R"]) for r in sub_c], [float(log10_err_asym(r["R"], r["e_R_lo"], r["e_R_hi"])) for r in sub_c], n_grid=201)
+        gc = mu_t50 - hc["mu_post_mean"]; sec0 = math.hypot(se_mu_t50, hc["mu_post_sd"])
+        cuomo_cut_sens[cname] = dict(
+            N=len(sub_c), R_geom_post=hc["R_geom_post"],
+            tng50_gap_dex=round(gc, 4),
+            tng50_sigma_stat=round(gc / sec0, 2),
+            tng50_sigma_006sys=round(gc / math.hypot(sec0, 0.06), 2),
+        )
+
+    # Exact critical systematic thresholds (directional Delta_dir & random sig_sys) to reach 3 sigma / 2 sigma under alpha<1/3
+    crit_thresholds = {}
+    for sname, sR, se_s in [
+        ("TNG50 (Roshan+21)", 3.03, math.hypot(0.20, 0.08) / math.sqrt(209)),
+        ("TNG50_vphi_rms (Roshan+21)", 2.74, math.hypot(0.20, 0.08) / math.sqrt(209)),
+        ("TNG100 (Roshan+21)", 2.77, math.hypot(0.22, 0.08) / math.sqrt(745)),
+        ("EAGLE100 (Roshan+21)", 2.42, math.hypot(0.29, 0.06) / math.sqrt(70)),
+    ]:
+        crit_thresholds[sname] = {}
+        for clabel in ("Cuomo+20", "Garma+22 (97 MWAs)", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-direct)"):
+            of = fits_by_cut["alpha_lt_third"][clabel]
+            gp = math.log10(sR) - of["mu_post_mean"]
+            se0 = math.hypot(se_s, of["mu_post_sd"])
+            crit_thresholds[sname][clabel] = dict(
+                gap_dex=round(gp, 4),
+                dir_crit_3s_dex=round(max(0.0, gp - 3.0 * se0), 4),
+                dir_crit_2s_dex=round(max(0.0, gp - 2.0 * se0), 4),
+                sig_sys_crit_3s_dex=round(math.sqrt(max(0.0, (gp / 3.0) ** 2 - se0 ** 2)), 4),
+                sig_sys_crit_2s_dex=round(math.sqrt(max(0.0, (gp / 2.0) ** 2 - se0 ** 2)), 4),
+            )
+
+    # Exact analytical distribution Overlap Coefficient (OVL) & 2-Wasserstein distance (W2) vs Roshan+21 sims (alpha<1/3)
+    def _norm_ovl(mu1, s1, mu2, s2):
+        if abs(s1 - s2) < 1e-9:
+            return float(2.0 * stats.norm.cdf(-abs(mu1 - mu2) / (2.0 * s1)))
+        a = 1.0 / (2.0 * s2 ** 2) - 1.0 / (2.0 * s1 ** 2)
+        b = mu1 / (s1 ** 2) - mu2 / (s2 ** 2)
+        c = (mu2 ** 2) / (2.0 * s2 ** 2) - (mu1 ** 2) / (2.0 * s1 ** 2) + math.log(s2 / s1)
+        disc = b * b - 4.0 * a * c
+        if disc <= 0.0:
+            return 0.0
+        r1, r2 = (-b - math.sqrt(disc)) / (2.0 * a), (-b + math.sqrt(disc)) / (2.0 * a)
+        x_lo, x_hi = min(r1, r2), max(r1, r2)
+        ovl = 0.0
+        for xa, xb, xm in [(-1e9, x_lo, x_lo - 1.0), (x_lo, x_hi, 0.5 * (x_lo + x_hi)), (x_hi, 1e9, x_hi + 1.0)]:
+            mu_m, s_m = (mu1, s1) if stats.norm.pdf(xm, mu1, s1) < stats.norm.pdf(xm, mu2, s2) else (mu2, s2)
+            c_hi = 1.0 if xb > 1e8 else float(stats.norm.cdf(xb, mu_m, s_m))
+            c_lo = 0.0 if xa < -1e8 else float(stats.norm.cdf(xa, mu_m, s_m))
+            ovl += max(0.0, c_hi - c_lo)
+        return ovl
+
+    dist_ovl_w2 = {}
+    for sname, sR, s_sg in [("TNG50 (Roshan+21)", 3.03, 0.20), ("TNG100 (Roshan+21)", 2.77, 0.22),
+                            ("EAGLE100 (Roshan+21)", 2.42, 0.29), ("EAGLE50 (Roshan+21)", 1.91, 0.29)]:
+        smu = math.log10(sR)
+        dist_ovl_w2[sname] = {}
+        for clabel in ("Cuomo+20", "Garma+22 (97 MWAs)", "Union_Master_GeronFirst", "Geron+23 (pub)", "Geron+23 (ePAbar-direct)"):
+            of = fits_by_cut["alpha_lt_third"][clabel]
+            mu_o, sg_o = of["mu_post_mean"], of["sig_int_post_mean"]
+            dist_ovl_w2[sname][clabel] = dict(
+                ovl_pct=round(100.0 * _norm_ovl(mu_o, sg_o, smu, s_sg), 1),
+                w2_dex=round(math.hypot(smu - mu_o, s_sg - sg_o), 3),
+            )
+
+    # Exact non-Gaussian marginal-posterior convolution vs Gaussian approx & hierarchical LOO jackknife (alpha<1/3 vs TNG50)
+    mu_tng_ex = math.log10(3.03)
+    se_tng_ex = math.hypot(0.20, 0.08) / math.sqrt(209)
+    mus_ng = np.linspace(-0.8, 1.2, 401)
+    sgs_ng = np.linspace(0.002, 1.0, 251)
+    dmu_ng = mus_ng[1] - mus_ng[0]
+    w_ng = np.ones_like(mus_ng) * dmu_ng; w_ng[0] *= 0.5; w_ng[-1] *= 0.5
+    mus_loo = np.linspace(-0.25, 0.40, 131)
+    sgs_loo = np.linspace(0.005, 0.35, 101)
+    exact_nongauss_and_loo = {}
+    for clabel in ("Cuomo+20", "Garma+22 (97 MWAs)", "Geron+23 (pub)"):
+        sub = [rec for rec in catalog_records[clabel] if math.isfinite(rec["alpha"]) and rec["alpha"] < 1.0 / 3.0]
+        yv = np.array([math.log10(x["R"]) for x in sub])
+        sv = np.array([x["sig_log"] for x in sub])
+        # Exact non-Gaussian marginal posterior p(mu | data)
+        V_ng = sgs_ng[None, :, None] ** 2 + sv[None, None, :] ** 2
+        ll_ng = np.sum(-0.5 * (np.log(2.0 * np.pi * V_ng) + ((yv[None, None, :] - mus_ng[:, None, None]) ** 2) / V_ng), axis=2)
+        ll_ng -= float(np.max(ll_ng))
+        pmu_ng = np.trapezoid(np.exp(ll_ng), sgs_ng, axis=1)
+        pmu_ng /= float(np.trapezoid(pmu_ng, mus_ng))
+        m_mn = float(np.trapezoid(mus_ng * pmu_ng, mus_ng))
+        m_sd = math.sqrt(float(np.trapezoid(((mus_ng - m_mn) ** 2) * pmu_ng, mus_ng)))
+        ex_kurt = float(np.trapezoid(((mus_ng - m_mn) ** 4) * pmu_ng, mus_ng)) / (m_sd ** 4) - 3.0
+        ng_tensions = {}
+        for tlbl, sys_v in [("stat_only", 0.0), ("sys06", 0.06), ("sys10", 0.10)]:
+            z_norm = (mu_tng_ex - m_mn) / math.hypot(m_sd, math.hypot(se_tng_ex, sys_v))
+            se_ext = math.hypot(se_tng_ex, sys_v)
+            lp = np.log(np.maximum(pmu_ng, 1e-300) * w_ng) + special.log_ndtr((mus_ng - mu_tng_ex) / se_ext)
+            lm = float(np.max(lp))
+            lt = lm + math.log(float(np.sum(np.exp(lp - lm))))
+            z_ex = float(-special.ndtri(math.exp(lt)))
+            ng_tensions[tlbl] = dict(z_norm=round(z_norm, 2), z_exact=round(z_ex, 2))
+        # Exact leave-one-galaxy-out hierarchical jackknife
+        V_lo = sgs_loo[None, :, None] ** 2 + sv[None, None, :] ** 2
+        ll_i = -0.5 * (np.log(2.0 * np.pi * V_lo) + ((yv[None, None, :] - mus_loo[:, None, None]) ** 2) / V_lo)
+        ll_tot = np.sum(ll_i, axis=2)
+        loo_R, loo_s6 = [], []
+        for j in range(len(yv)):
+            ll_j = ll_tot - ll_i[:, :, j]
+            ll_j -= float(np.max(ll_j))
+            pj = np.trapezoid(np.exp(ll_j), sgs_loo, axis=1)
+            pj /= float(np.trapezoid(pj, mus_loo))
+            mj = float(np.trapezoid(mus_loo * pj, mus_loo))
+            sdj = math.sqrt(float(np.trapezoid(((mus_loo - mj) ** 2) * pj, mus_loo)))
+            loo_R.append(10.0 ** mj)
+            loo_s6.append((mu_tng_ex - mj) / math.hypot(sdj, math.hypot(se_tng_ex, 0.06)))
+        exact_nongauss_and_loo[clabel] = dict(
+            N=len(yv),
+            marginal_excess_kurtosis=round(ex_kurt, 3),
+            tng50_tensions=ng_tensions,
+            loo_R_geom_range=[round(min(loo_R), 3), round(max(loo_R), 3)],
+            loo_tng50_sys06_range=[round(min(loo_s6), 2), round(max(loo_s6), 2)],
+        )
 
     return dict(
-        hierarchical_fits=fits,
+        hierarchical_fits_by_cut=fits_by_cut,
+        within_catalog_cut_shifts=within_cut_shifts,
         grid_convergence=grid_conv,
-        tension_budget_vs_sims=tension_table,
-        tng50_component_budget=comp_budget_tng50,
+        tension_budget_matched=tension_matched,
+        tng50_component_budget_matched=comp_budget_matched,
+        roshan_method_sensitivity=roshan_method_sens,
+        extra_sensitivity_checks=extra_sens,
+        contopoulos_physical_bound_audit=contopoulos_audit,
+        nonparam_and_vc_matched=nonparam_and_vc,
+        shapley_tension_attribution=shapley_attr,
+        frankel22_quantitative_bridge=frankel22_bridge,
+        gof_and_deinflated_g23=gof_and_deinf,
+        cuomo_cut_variant_sensitivity=cuomo_cut_sens,
+        critical_systematic_thresholds=crit_thresholds,
+        distribution_overlap_and_w2=dist_ovl_w2,
+        exact_nongaussian_and_loo_tensions=exact_nongauss_and_loo,
     )
 
 
