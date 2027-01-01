@@ -468,7 +468,46 @@ struct System {
             rng.shuffle(idx);
             for (int k = 0; k < np; ++k) pinned[idx[k]] = 1;
         } else if (pin_mode == "template") {
-            // Kob & Berthier (2013): equilibrate liquid of cN particles at same box L, pin closest unique particles
+            // Kob & Berthier (2013) SM: equilibrate dense liquid of c*N particles at rho=0.672,
+            // rescale coordinates to box L, then pin closest unique particles in C_bulk.
+            const double rho_tmpl = 0.672;
+            System tmpl;
+            tmpl.init_lattice(np, rho_tmpl, rng);
+            // For very small np (e.g. N=64, c<=0.20) where L_tmpl < 2*sigma_11 = 2.8,
+            // use monodisperse species 0 (sigma_00 = 1.0, always < 0.5*L_tmpl for np >= 6).
+            if (tmpl.L < 2.85) {
+                std::fill(tmpl.type.begin(), tmpl.type.end(), 0);
+            }
+            double Ttmpl = 0.0010; // T_rep = 10.0 (equilibrated dense liquid at rho=0.672)
+            double Thot_t = 0.01;
+            tmpl.assign_velocities(Thot_t, rng);
+            tmpl.compute_forces();
+            for (int s = 0; s < 2000; ++s) tmpl.step_baoab(0.05, Thot_t, 1.0, rng);
+            for (int s = 0; s < 4000; ++s) {
+                double frac = static_cast<double>(s + 1) / 4000.0;
+                double Tc = Thot_t * std::pow(Ttmpl / Thot_t, frac);
+                tmpl.step_baoab(0.05, Tc, 1.0, rng);
+            }
+            for (int s = 0; s < 14000; ++s) tmpl.step_baoab(0.05, Ttmpl, 0.5, rng);
+            double scale = L / tmpl.L;
+            std::vector<uint8_t> used(N, 0);
+            for (int k = 0; k < np; ++k) {
+                double tx = wrap(tmpl.x[k] * scale);
+                double ty = wrap(tmpl.y[k] * scale);
+                double tz = wrap(tmpl.z[k] * scale);
+                int best = -1; double best_d2 = 1e30;
+                for (int i = 0; i < N; ++i) {
+                    if (used[i]) continue;
+                    double dx = min_img(x[i] - tx);
+                    double dy = min_img(y[i] - ty);
+                    double dz = min_img(z[i] - tz);
+                    double d2 = dx*dx + dy*dy + dz*dz;
+                    if (d2 < best_d2) { best_d2 = d2; best = i; }
+                }
+                if (best >= 0) { used[best] = 1; pinned[best] = 1; }
+            }
+        } else if (pin_mode == "dilute_template") {
+            // Legacy (unrescaled) template at density c*rho for comparison with original submission
             System tmpl;
             tmpl.init_lattice(np, static_cast<double>(np) / (L * L * L), rng);
             double Ttmpl = 0.005;
@@ -493,6 +532,35 @@ struct System {
             std::cerr << "Unknown pin_mode: " << pin_mode << "\n";
             std::exit(1);
         }
+    }
+
+    // Nearest-neighbor pin-pin spacing statistics (quantifies uniformity of pinning template)
+    void pin_nn_stats(double& nn_mean, double& nn_cv, double& nn_min) const {
+        std::vector<int> pidx;
+        for (int i = 0; i < N; ++i) if (pinned[i]) pidx.push_back(i);
+        int np = static_cast<int>(pidx.size());
+        if (np < 2) { nn_mean = nn_cv = nn_min = 0.0; return; }
+        std::vector<double> dnn(np, 1e30);
+        for (int a = 0; a < np; ++a) {
+            int ia = pidx[a];
+            double best = 1e30;
+            for (int b = 0; b < np; ++b) {
+                if (a == b) continue;
+                int ib = pidx[b];
+                double dx = min_img(x[ia] - x[ib]);
+                double dy = min_img(y[ia] - y[ib]);
+                double dz = min_img(z[ia] - z[ib]);
+                double d2 = dx*dx + dy*dy + dz*dz;
+                if (d2 < best) best = d2;
+            }
+            dnn[a] = std::sqrt(best);
+        }
+        double s = 0.0, s2 = 0.0;
+        nn_min = 1e30;
+        for (double d : dnn) { s += d; s2 += d * d; if (d < nn_min) nn_min = d; }
+        nn_mean = s / np;
+        double var = std::max(0.0, s2 / np - nn_mean * nn_mean);
+        nn_cv = nn_mean > 0.0 ? std::sqrt(var) / nn_mean : 0.0;
     }
 
     // Void/mobile-space percolation check on 3D periodic grid
@@ -659,9 +727,16 @@ struct Reference {
         }
     }
 
-    // Normalized Kob-Berthier overlap: (# of unpinned boxes occupied in both) / (# occupied in ref)
-    // Gives q_KB = 1 at t=0 and q_KB ~ 0.11 for independent configurations (matching Kob & Berthier 2013).
-    double kb_overlap(const System& s) const {
+    double kb_overlap_occ(const std::vector<uint8_t>& occ_a, const std::vector<uint8_t>& occ_b) const {
+        int num = 0, den = 0;
+        for (int c = 0; c < nb * nb * nb; ++c) {
+            if (kb_has_pin[c]) continue;
+            if (occ_a[c]) { ++den; if (occ_b[c]) ++num; }
+        }
+        return den > 0 ? static_cast<double>(num) / den : 0.0;
+    }
+
+    std::vector<uint8_t> kb_box_occ(const System& s) const {
         std::vector<uint8_t> occ(nb * nb * nb, 0);
         for (int i = 0; i < s.N; ++i) {
             if (s.pinned[i]) continue;
@@ -670,6 +745,13 @@ struct Reference {
             int iz = std::min(nb - 1, std::max(0, static_cast<int>(s.z[i] / bsize)));
             occ[(ix * nb + iy) * nb + iz] = 1;
         }
+        return occ;
+    }
+
+    // Normalized Kob-Berthier overlap: (# of unpinned boxes occupied in both) / (# occupied in ref)
+    // Gives q_KB = 1 at t=0 and q_KB ~ 0.11 for independent configurations (matching Kob & Berthier 2013).
+    double kb_overlap(const System& s) const {
+        auto occ = kb_box_occ(s);
         int num = 0, den = 0;
         for (int c = 0; c < nb * nb * nb; ++c) {
             if (kb_has_pin[c] || !kb_occ[c]) continue;
@@ -807,21 +889,36 @@ static void randomize_exterior(System& sys, double T, double Thot, double t_hot,
 
 static double calc_fs(const System& sys, const std::vector<double>& ux,
                       const std::vector<double>& uy, const std::vector<double>& uz, double q) {
-    double s = 0.0; int nm = 0;
+    double cx = 0.0, cy = 0.0, cz = 0.0;
+    int nm = 0, np = 0;
+    for (int i = 0; i < sys.N; ++i) {
+        if (sys.pinned[i]) { ++np; continue; }
+        cx += ux[i]; cy += uy[i]; cz += uz[i]; ++nm;
+    }
+    if (np == 0 && nm > 0) { cx /= nm; cy /= nm; cz /= nm; }
+    else { cx = cy = cz = 0.0; }
+    double s = 0.0;
     for (int i = 0; i < sys.N; ++i) {
         if (sys.pinned[i]) continue;
-        s += (std::cos(q * ux[i]) + std::cos(q * uy[i]) + std::cos(q * uz[i])) / 3.0;
-        ++nm;
+        s += (std::cos(q * (ux[i] - cx)) + std::cos(q * (uy[i] - cy)) + std::cos(q * (uz[i] - cz))) / 3.0;
     }
     return nm > 0 ? s / nm : 0.0;
 }
 static double calc_msd(const System& sys, const std::vector<double>& ux,
                        const std::vector<double>& uy, const std::vector<double>& uz) {
-    double s = 0.0; int nm = 0;
+    double cx = 0.0, cy = 0.0, cz = 0.0;
+    int nm = 0, np = 0;
+    for (int i = 0; i < sys.N; ++i) {
+        if (sys.pinned[i]) { ++np; continue; }
+        cx += ux[i]; cy += uy[i]; cz += uz[i]; ++nm;
+    }
+    if (np == 0 && nm > 0) { cx /= nm; cy /= nm; cz /= nm; }
+    else { cx = cy = cz = 0.0; }
+    double s = 0.0;
     for (int i = 0; i < sys.N; ++i) {
         if (sys.pinned[i]) continue;
-        s += ux[i]*ux[i] + uy[i]*uy[i] + uz[i]*uz[i];
-        ++nm;
+        double dx = ux[i] - cx, dy = uy[i] - cy, dz = uz[i] - cz;
+        s += dx*dx + dy*dy + dz*dz;
     }
     return nm > 0 ? s / nm : 0.0;
 }
@@ -841,7 +938,7 @@ static void calc_global_q(const System& sys, const Reference& ref, double a,
 }
 
 int main(int argc, char** argv) {
-    if (argc < 2) { std::cerr << "Usage: sim_harmonic <bench|bulk|seed|spont> [key=val ...]\n"; return 1; }
+    if (argc < 2) { std::cerr << "Usage: sim_harmonic <bench|bulk|seed|spont|pt> [key=val ...]\n"; return 1; }
     std::string mode(argv[1]);
     auto kv = parse_args(argc, argv);
 
@@ -890,12 +987,20 @@ int main(int argc, char** argv) {
     }
 
     System sys;
+    int repin = geti(kv, "repin", 0);
+    uint64_t pin_seed = static_cast<uint64_t>(std::stoull(gets(kv, "pin_seed", std::to_string(seed))));
     if (!load_c0.empty()) {
         sys.load(load_c0); N = sys.N;
+        if (repin) {
+            RNG prng(pin_seed);
+            sys.select_pins(c, pin_mode, prng);
+            if (!save_c0.empty()) sys.save(save_c0);
+        }
     } else {
         sys.init_lattice(N, rho, rng);
         equilibrate_bulk(sys, T, t_eq0, dt, gamma, rng);
-        sys.select_pins(c, pin_mode, rng);
+        RNG prng(pin_seed);
+        sys.select_pins(c, pin_mode, prng);
         if (!save_c0.empty()) sys.save(save_c0);
     }
 
@@ -905,16 +1010,177 @@ int main(int argc, char** argv) {
     double t_liq_eq = getd(kv, "t_liq_eq", 500.0);
     int n_out = geti(kv, "n_out", 30);
 
+    if (mode == "pt") {
+        // Parallel tempering (replica-exchange MD) to determine equilibrium P(q), <q>, chi, skewness
+        // directly for our simulator and pinning protocol (following Kob & Berthier 2013).
+        int n_rep = geti(kv, "n_rep", 16);
+        double Tmax_rep = getd(kv, "Tmax", 22.0);
+        double Tmax = Tmax_rep * 1e-4;
+        int swap_every = geti(kv, "swap_every", 1000);
+        int sample_every = geti(kv, "sample_every", 2000);
+        double burn_frac = getd(kv, "burn_frac", 0.25);
+
+        Reference ref; ref.init_from(sys, kb_box);
+        double nn_mean = 0, nn_cv = 0, nn_min = 0;
+        sys.pin_nn_stats(nn_mean, nn_cv, nn_min);
+        int n_mob = 0; for (auto p : sys.pinned) if (!p) ++n_mob;
+
+        std::vector<double> temps(n_rep);
+        for (int m = 0; m < n_rep; ++m)
+            temps[m] = T * std::pow(Tmax / T, static_cast<double>(m) / std::max(1, n_rep - 1));
+
+        std::vector<System> reps(n_rep, sys);
+        std::vector<int> rep_state(n_rep, 0); // 0=none, 1=visited bottom, 2=visited top
+        std::vector<int> rep_id(n_rep); std::iota(rep_id.begin(), rep_id.end(), 0);
+        std::vector<int> round_trips(n_rep, 0);
+        std::vector<std::vector<double>> ux(n_rep, std::vector<double>(N, 0.0)),
+                                         uy(n_rep, std::vector<double>(N, 0.0)),
+                                         uz(n_rep, std::vector<double>(N, 0.0));
+
+        // Initialize replicas: "hot" (all from randomized low-overlap) or "mixed" (half C0, half low-overlap)
+        std::string pt_init = gets(kv, "pt_init", "mixed");
+        for (int m = 0; m < n_rep; ++m) {
+            reps[m].frozen = reps[m].pinned;
+            if (pt_init == "hot" || (pt_init == "mixed" && m % 2 == 1)) {
+                randomize_exterior(reps[m], temps[m], Thot, 100.0, 200.0, 100.0, dt, std::max(gamma, 0.5), rng);
+            }
+            reps[m].assign_velocities(temps[m], rng);
+            reps[m].invalidate_nl();
+            reps[m].compute_forces();
+        }
+        rep_state[0] = 1;
+        rep_state[n_rep - 1] = 2;
+
+        int total_steps = static_cast<int>(std::llround(t_run / dt));
+        int burn_steps = static_cast<int>(std::llround(burn_frac * total_steps));
+        std::vector<int> att(n_rep - 1, 0), acc(n_rep - 1, 0);
+        std::vector<double> qkb_samples, qcoll_samples;
+        std::vector<std::vector<uint8_t>> occ_samples;
+        int swap_parity = 0;
+
+        for (int step = 1; step <= total_steps; ++step) {
+            for (int m = 0; m < n_rep; ++m) {
+                reps[m].step_baoab_track(dt, temps[m], gamma, rng, ux[m], uy[m], uz[m]);
+            }
+            if (step % swap_every == 0) {
+                for (int m = swap_parity; m + 1 < n_rep; m += 2) {
+                    att[m]++;
+                    double dbeta = (1.0 / temps[m]) - (1.0 / temps[m + 1]);
+                    double dU = reps[m].pe - reps[m + 1].pe;
+                    double arg = dbeta * dU;
+                    if (arg >= 0.0 || rng.uni() < std::exp(arg)) {
+                        acc[m]++;
+                        std::swap(reps[m], reps[m + 1]);
+                        std::swap(ux[m], ux[m + 1]);
+                        std::swap(uy[m], uy[m + 1]);
+                        std::swap(uz[m], uz[m + 1]);
+                        std::swap(rep_id[m], rep_id[m + 1]);
+                        // Rescale velocities to match new temperatures
+                        double s_lo = std::sqrt(temps[m] / temps[m + 1]);
+                        double s_hi = 1.0 / s_lo;
+                        for (int i = 0; i < N; ++i) {
+                            if (!reps[m].frozen[i]) { reps[m].vx[i] *= s_lo; reps[m].vy[i] *= s_lo; reps[m].vz[i] *= s_lo; }
+                            if (!reps[m + 1].frozen[i]) { reps[m + 1].vx[i] *= s_hi; reps[m + 1].vy[i] *= s_hi; reps[m + 1].vz[i] *= s_hi; }
+                        }
+                    }
+                }
+                swap_parity ^= 1;
+                int id0 = rep_id[0], idH = rep_id[n_rep - 1];
+                if (rep_state[id0] == 2) { round_trips[id0]++; rep_state[id0] = 1; }
+                else if (rep_state[id0] == 0) rep_state[id0] = 1;
+                if (rep_state[idH] == 1) rep_state[idH] = 2;
+                else if (rep_state[idH] == 0) rep_state[idH] = 2;
+            }
+            if (step > burn_steps && step % sample_every == 0) {
+                double qc1, qc2, qs, qkb;
+                calc_global_q(reps[0], ref, a_ov, qc1, qc2, qs, qkb);
+                qkb_samples.push_back(qkb);
+                qcoll_samples.push_back(qc1);
+                occ_samples.push_back(ref.kb_box_occ(reps[0]));
+            }
+        }
+
+        auto calc_moments = [&](const std::vector<double>& v, double& mean, double& chi, double& skew) {
+            if (v.empty()) { mean = chi = skew = 0.0; return; }
+            double s = 0.0; for (double x : v) s += x; mean = s / v.size();
+            double m2 = 0.0, m3 = 0.0;
+            for (double x : v) { double d = x - mean; m2 += d*d; m3 += d*d*d; }
+            m2 /= v.size(); m3 /= v.size();
+            chi = n_mob * m2;
+            skew = (m2 > 1e-18) ? m3 / std::pow(m2, 1.5) : 0.0;
+        };
+        double mq_kb, chi_kb, skew_kb, mq_c, chi_c, skew_c;
+        calc_moments(qkb_samples, mq_kb, chi_kb, skew_kb);
+        calc_moments(qcoll_samples, mq_c, chi_c, skew_c);
+
+        // Mutual overlap between well-separated samples across the full post-burn-in run
+        std::vector<double> qmut;
+        size_t n_occ = occ_samples.size();
+        size_t stride_occ = std::max<size_t>(1, n_occ / 300);
+        std::vector<size_t> idx_occ;
+        for (size_t i = 0; i < n_occ; i += stride_occ) idx_occ.push_back(i);
+        for (size_t a = 0; a < idx_occ.size(); ++a)
+            for (size_t b = a + 5; b < idx_occ.size(); ++b)
+                qmut.push_back(ref.kb_overlap_occ(occ_samples[idx_occ[a]], occ_samples[idx_occ[b]]));
+        double mq_mut, chi_mut, skew_mut;
+        calc_moments(qmut, mq_mut, chi_mut, skew_mut);
+
+        int tot_rt = std::accumulate(round_trips.begin(), round_trips.end(), 0);
+        double min_acc = 1.0, mean_acc = 0.0;
+        for (int m = 0; m < n_rep - 1; ++m) {
+            double r = att[m] > 0 ? static_cast<double>(acc[m]) / att[m] : 0.0;
+            if (r < min_acc) min_acc = r;
+            mean_acc += r;
+        }
+        mean_acc /= std::max(1, n_rep - 1);
+        double mean_msd = 0.0;
+        for (int m = 0; m < n_rep; ++m) mean_msd += calc_msd(reps[m], ux[m], uy[m], uz[m]);
+        mean_msd /= n_rep;
+
+        std::ofstream fout; std::ostream* os = &std::cout;
+        if (!out_path.empty()) { fout.open(out_path); os = &fout; }
+        *os << "# mode=pt N=" << N << " L=" << sys.L << " T_rep=" << T_rep << " c=" << c
+            << " pin_mode=" << pin_mode << " n_rep=" << n_rep << " Tmax=" << Tmax_rep
+            << " t_run=" << t_run << " n_samples=" << qkb_samples.size()
+            << " pin_nn_mean=" << nn_mean << " pin_nn_cv=" << nn_cv << " pin_nn_min=" << nn_min
+            << " min_acc=" << min_acc << " mean_acc=" << mean_acc
+            << " total_rt=" << tot_rt << " mean_msd=" << mean_msd << "\n";
+        *os << "SUMMARY q_kb=" << mq_kb << " chi_kb=" << chi_kb << " skew_kb=" << skew_kb
+            << " q_mut=" << mq_mut << " chi_mut=" << chi_mut << " skew_mut=" << skew_mut
+            << " q_coll=" << mq_c << " chi_coll=" << chi_c << " skew_coll=" << skew_c << "\n";
+        // Histogram of q_kb in 25 bins [0, 1]
+        const int nbins_q = 25;
+        std::vector<int> h_ref(nbins_q, 0), h_mut(nbins_q, 0);
+        for (double q : qkb_samples) {
+            int b = std::min(nbins_q - 1, std::max(0, static_cast<int>(q * nbins_q)));
+            h_ref[b]++;
+        }
+        for (double q : qmut) {
+            int b = std::min(nbins_q - 1, std::max(0, static_cast<int>(q * nbins_q)));
+            h_mut[b]++;
+        }
+        for (int b = 0; b < nbins_q; ++b) {
+            double qmid = (b + 0.5) / nbins_q;
+            double pr = qkb_samples.empty() ? 0.0 : (h_ref[b] * nbins_q) / static_cast<double>(qkb_samples.size());
+            double pm = qmut.empty() ? 0.0 : (h_mut[b] * nbins_q) / static_cast<double>(qmut.size());
+            *os << "PQ " << std::fixed << std::setprecision(4) << qmid << " " << pr << " " << pm << "\n";
+        }
+        return 0;
+    }
+
     if (mode == "bulk") {
         int perc_axes = 0; double lfrac = 0, ffrac = 0;
         sys.check_percolation(0.25, 0.70, perc_axes, lfrac, ffrac);
+        double nn_mean = 0, nn_cv = 0, nn_min = 0;
+        sys.pin_nn_stats(nn_mean, nn_cv, nn_min);
         Reference ref; ref.init_from(sys, kb_box);
         std::string phase = gets(kv, "phase", "both");
 
         std::ofstream fout; std::ostream* os = &std::cout;
         if (!out_path.empty()) { fout.open(out_path); os = &fout; }
         *os << "# mode=bulk N=" << N << " L=" << sys.L << " T_rep=" << T_rep << " c=" << c
-            << " pin_mode=" << pin_mode << " dt=" << dt << " gamma=" << gamma
+            << " pin_mode=" << pin_mode << " pin_nn_mean=" << nn_mean << " pin_nn_cv=" << nn_cv
+            << " pin_nn_min=" << nn_min << " dt=" << dt << " gamma=" << gamma
             << " thermo=" << thermo << " perc_axes=" << perc_axes
             << " largest_frac=" << lfrac << " free_frac=" << ffrac << " a=" << a_ov << "\n";
         *os << "# phase t msd fs_55 q_coll_same q_coll_blind q_self q_kb pe_mob T_kin\n";
@@ -961,6 +1227,8 @@ int main(int argc, char** argv) {
     if (mode == "spont") {
         int perc_axes = 0; double lfrac = 0, ffrac = 0;
         sys.check_percolation(0.25, 0.70, perc_axes, lfrac, ffrac);
+        double nn_mean = 0, nn_cv = 0, nn_min = 0;
+        sys.pin_nn_stats(nn_mean, nn_cv, nn_min);
         Reference ref; ref.init_from(sys, kb_box);
         double pe_eq = sys.mobile_pe_per_particle();
         sys.frozen = sys.pinned;
@@ -1009,6 +1277,8 @@ int main(int argc, char** argv) {
 
         int perc_axes = 0; double lfrac = 0, ffrac = 0;
         sys.check_percolation(0.25, 0.70, perc_axes, lfrac, ffrac);
+        double nn_mean = 0, nn_cv = 0, nn_min = 0;
+        sys.pin_nn_stats(nn_mean, nn_cv, nn_min);
         Reference ref; ref.init_from(sys, kb_box);
         double pe_eq = sys.mobile_pe_per_particle();
 
@@ -1104,6 +1374,7 @@ int main(int argc, char** argv) {
         if (!out_path.empty()) { fout.open(out_path); os = &fout; }
         *os << "# mode=seed geom=" << geom << " N=" << N << " L=" << sys.L
             << " T_rep=" << T_rep << " c=" << c << " pin_mode=" << pin_mode
+            << " pin_nn_mean=" << nn_mean << " pin_nn_cv=" << nn_cv << " pin_nn_min=" << nn_min
             << " Rs=" << Rs << " dr=" << dr << " dt=" << dt << " gamma=" << gamma
             << " thermo=" << thermo << " seed=" << seed
             << " n_pin=" << n_pin << " n_seed=" << n_seed << " n_intruder=" << n_intruder

@@ -417,8 +417,8 @@ struct System {
         if (pin_mode == "random") {
             std::vector<int> idx(N); std::iota(idx.begin(), idx.end(), 0); rng.shuffle(idx);
             for (int k = 0; k < np; ++k) pinned[idx[k]] = 1;
-        } else {
-            // Template pinning on cubic grid-relaxed fluid of np particles
+        } else if (pin_mode == "dilute_template") {
+            // Legacy (unrescaled) template at density c*rho
             System tmpl; tmpl.init_lattice(np, static_cast<double>(np) / (L*L*L), 0.0, rng);
             tmpl.assign_velocities(2.0, rng); tmpl.compute_forces();
             for (int s = 0; s < 1000; ++s) tmpl.step_baoab(0.005, 2.0, 2.0, rng);
@@ -428,6 +428,28 @@ struct System {
                 for (int i = 0; i < N; ++i) {
                     if (used[i]) continue;
                     double dx = min_img(x[i] - tmpl.x[k]), dy = min_img(y[i] - tmpl.y[k]), dz = min_img(z[i] - tmpl.z[k]);
+                    double d2 = dx*dx + dy*dy + dz*dz;
+                    if (d2 < bd2) { bd2 = d2; best = i; }
+                }
+                if (best >= 0) { used[best] = 1; pinned[best] = 1; }
+            }
+        } else {
+            // Dense-liquid template equilibrated at rho=1.0 and rescaled to box L
+            System tmpl; tmpl.init_lattice(np, rho, 0.0, rng);
+            if (tmpl.L < 2.0 * XC * tmpl.sig_max + 0.1) {
+                std::fill(tmpl.sig.begin(), tmpl.sig.end(), 1.0);
+                tmpl.r_cut_max = XC; tmpl.r_list = XC + tmpl.r_skin; tmpl.r_list2 = tmpl.r_list * tmpl.r_list;
+            }
+            tmpl.assign_velocities(1.0, rng); tmpl.compute_forces();
+            for (int s = 0; s < 2000; ++s) tmpl.step_baoab(0.005, 1.0, 2.0, rng);
+            double scale = L / tmpl.L;
+            std::vector<uint8_t> used(N, 0);
+            for (int k = 0; k < np; ++k) {
+                double tx = wrap(tmpl.x[k] * scale), ty = wrap(tmpl.y[k] * scale), tz = wrap(tmpl.z[k] * scale);
+                int best = -1; double bd2 = 1e30;
+                for (int i = 0; i < N; ++i) {
+                    if (used[i]) continue;
+                    double dx = min_img(x[i] - tx), dy = min_img(y[i] - ty), dz = min_img(z[i] - tz);
                     double d2 = dx*dx + dy*dy + dz*dz;
                     if (d2 < bd2) { bd2 = d2; best = i; }
                 }
