@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Self-contained 1-thread verifier reproducing all exact numbers reported in solution.md.
 
-Reads only the compact data files under ./submission/PC-003480/data/ (no heavy C++ recomputation needed).
+Reads only the compact data files under ./data/ (no heavy C++ recomputation needed).
 Verifies:
   1. [3,0] pure N=4 SUGRA (res_30_EXACT_s1.txt / -16) matches 1202.3423 Table I on all 12 graphs
      for 1/eps^3 and zeta_3/eps, sums to 0 in FDH and CDR, and chk30_r1032_30.txt sums to 0.
@@ -9,15 +9,16 @@ Verifies:
      - exact per-graph 1/eps^3, 1/eps^2, zeta_3/eps tables for (-+++), (++++) and sums
      - exact (--++) 50-eps comparison r2200 == r3311 != r1032 (with 1/eps^3 = 0, zeta_3/eps = 0 in all!)
      - exact kinematic form of (--++) r2200: 1/eps^2 and FDH-CDR(1/eps) as c1*u + c2*s*t/u
-     - optional (-+++) generic-reference gauge check r31m_{ef,g,h,ijkl}_r2301.txt (if present)
+     - 12-graph (-+++) generic-reference gauge check r31m_{a,b,c,d,ef,g,h,ijkl}_r2301.txt (FDH, 32 eps)
+     - 12-graph (++++) generic-reference gauge check r31_{abcd,ef,gh,ijkl}_pppp_s1_r1230.txt (FDH & CDR, 50 eps)
   3. [3,1] orderk=4 (m^2 R^4) exact poles for (--++), (-+++), (++++) and r1032 variance.
   4. [2,0] and [2,1] 2-loop checks and longitudinal Ward identity tests (w20_k2, w20_k4, w21_k4, w21_k4_ppp).
   5. Exact 4-pt normalization ratios: 1309.2498 bare [4,0] vs 1706.01486 / 1712.03928 vs [3,1] at |c_1|=2.
   6. Exact symbolic 2-loop T2 IBP reduction (no 1/(D-4) poles up to a+b+c=6).
-  7. Writes ./submission/PC-003480/summary_results.json.
+  7. Writes ./summary_results.json.
 
-Usage (from workspace root):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 ./submission/PC-003480/reproduce_summary.py
+Usage (from the submission directory):
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 reproduce_summary.py
 """
 import json, os, sys
 from fractions import Fraction
@@ -189,14 +190,19 @@ def main():
     _, xs_g, data_g = de.parse_run3l(os.path.join(DATA_DIR, "chk30_r1032_30.txt"), "fdh", "mmpp")
     _, osum_g = extract_3l_poles(xs_g, sum_rows_fn(data_g), INV_M16)
     assert osum_g == {}
+    for ds_p in ("fdh", "cdr"):
+        _, xs_p, data_p = de.parse_run3l(os.path.join(DATA_DIR, "chk30_pppp_r1230.txt"), ds_p, "pppp")
+        _, osum_p = extract_3l_poles(xs_p, sum_rows_fn(data_p), INV_M16)
+        assert osum_p == {}, f"[3,0] pppp r1230 {ds_p} nonzero: {osum_p}"
     summary["30_pure_N4_SUGRA"] = {
         "table1_12_of_12_exact_match": True,
         "fdh_sum_zero": True,
         "cdr_sum_zero": True,
         "refs_1032_sum_zero": True,
+        "pppp_refs_1230_fdh_cdr_sum_zero": True,
         "per_graph_fdh_div_m16": t30,
     }
-    print("[PASS] 1. [3,0] 12/12 exact match to 1202.3423 Table I; FDH/CDR/r1032 sums = 0")
+    print("[PASS] 1. [3,0] 12/12 exact match to 1202.3423 Table I; FDH/CDR/r1032/pppp-r1230 sums = 0")
 
     # 2. [3,1] orderk=6 full 12-graph results
     batches = ["abcd", "ef", "gh", "ijkl"]
@@ -207,6 +213,7 @@ def main():
     for job, div in [
         ("mmpp_s1_r1", "mmpp"), ("mmpp_s1_r2", "mmpp"), ("mmpp_s1_r1032", "mmpp"),
         ("mmpp_s2_r1", "mmpp"), ("mppp_s1", "mppp"), ("pppp_s1", "pppp"),
+        ("pppp_s1_r1230", "pppp"),
     ]:
         r31[job] = {}
         for ds in ("fdh", "cdr"):
@@ -307,6 +314,75 @@ def main():
         assert r31m_check["matches_mppp_s1_rat"] is False
         print(f"[PASS] 2b. [3,1] (-+++) 12-graph refs=(2301) check: eps^-3=0 (True), z3=22 (True), eps^-2/S2/rat differ (uniform-mass artifact confirmed!)")
 
+    # 12-graph (++++) generic-reference gauge check: refs=(1,2,3,0), 50 eps, BOTH FDH and CDR
+    hp_f, xsp_f, datap_f = load_merged_3l("r31", batches, "pppp_s1_r1230", "fdh", "pppp")
+    hp_c, xsp_c, datap_c = load_merged_3l("r31", batches, "pppp_s1_r1230", "cdr", "pppp")
+    assert datap_f is not None and datap_c is not None
+    assert sorted(datap_f.keys()) == list("abcdefghijkl") and sorted(datap_c.keys()) == list("abcdefghijkl")
+    assert hp_f == hp_c == hdrs["pppp_s1"] and xsp_f == xsp_c and len(xsp_f) == 50
+    facp = INV_M16 * de.invm(hp_f["s"] * hp_f["t"] % MOD) % MOD
+
+    pppp_r1230_check = {"n_eps": len(xsp_f), "n_graphs": len(datap_f), "refs": [1, 2, 3, 0]}
+    for ds_name, xsp, datap in (("fdh", xsp_f, datap_f), ("cdr", xsp_c, datap_c)):
+        srp = sum_rows_fn(datap)
+        outp = raw_outs[("pppp_s1_r1230", ds_name)]
+        out0 = raw_outs[("pppp_s1", ds_name)]
+        # Verify interpolation stability across 35, 42, 50 eps points
+        for npts in (35, 42, 50):
+            _, on = extract_3l_poles(xsp[:npts], srp[:npts], facp)
+            assert on == outp, (ds_name, npts)
+        chk_ds = {
+            "degs": r31["pppp_s1_r1230"][ds_name]["degs"],
+            "poles": r31["pppp_s1_r1230"][ds_name]["poles"],
+            "eps^-4_zero": outp.get(-4, {}) == {},
+            "eps^-3_zero": outp.get(-3, {}) == {},
+            "matches_pppp_s1_eps^-3": outp.get(-3, {}) == out0.get(-3, {}),
+            "matches_pppp_s1_z3": outp.get(-1, {}).get("z3", 0) == out0.get(-1, {}).get("z3", 0),
+            "matches_pppp_s1_eps^-2": outp.get(-2, {}) == out0.get(-2, {}),
+            "matches_pppp_s1_S2": outp.get(-1, {}).get("S2", 0) == out0.get(-1, {}).get("S2", 0),
+            "matches_pppp_s1_rat": outp.get(-1, {}).get("1", 0) == out0.get(-1, {}).get("1", 0),
+            "npts_35_42_50_exact_match": True,
+        }
+        assert chk_ds["eps^-4_zero"] is True
+        assert chk_ds["eps^-3_zero"] is True
+        assert chk_ds["matches_pppp_s1_eps^-3"] is True
+        assert chk_ds["matches_pppp_s1_z3"] is True
+        assert chk_ds["poles"]["eps^-1"]["z3"] == "220"
+        assert chk_ds["matches_pppp_s1_eps^-2"] is False
+        assert chk_ds["matches_pppp_s1_S2"] is False
+        assert chk_ds["matches_pppp_s1_rat"] is False
+        pppp_r1230_check[ds_name] = chk_ds
+
+    # Check FDH == CDR on eps^-2, S2/eps, z3/eps, while FDH-CDR on rat/eps shifts vs pppp_s1
+    of_p = raw_outs[("pppp_s1_r1230", "fdh")]
+    oc_p = raw_outs[("pppp_s1_r1230", "cdr")]
+    assert of_p.get(-2, {}) == oc_p.get(-2, {})
+    assert of_p.get(-1, {}).get("S2", 0) == oc_p.get(-1, {}).get("S2", 0)
+    assert of_p.get(-1, {}).get("z3", 0) == oc_p.get(-1, {}).get("z3", 0)
+    pppp_r1230_check["fdh_eq_cdr_on_eps^-2_S2_z3"] = True
+    pppp_r1230_check["fdh_minus_cdr_eps^-1"] = r31["pppp_s1_r1230"]["fdh_minus_cdr_eps^-1"]
+    pppp_r1230_check["matches_pppp_s1_fdh_minus_cdr"] = (
+        r31["pppp_s1_r1230"]["fdh_minus_cdr_eps^-1"] == r31["pppp_s1"]["fdh_minus_cdr_eps^-1"]
+    )
+    assert pppp_r1230_check["matches_pppp_s1_fdh_minus_cdr"] is False
+
+    # Partial sums (a-d) and (e-l) in FDH: both individually nonzero on eps^-3 and z3/eps, canceling/summing to 0 and 220!
+    _, o_ad = extract_3l_poles(xsp_f, sum_rows_fn({g: datap_f[g] for g in "abcd"}), facp)
+    _, o_el = extract_3l_poles(xsp_f, sum_rows_fn({g: datap_f[g] for g in "efghijkl"}), facp)
+    assert o_ad.get(-3, {}).get("1", 0) != 0 and o_el.get(-3, {}).get("1", 0) != 0
+    assert (o_ad[-3]["1"] + o_el[-3]["1"]) % MOD == 0
+    assert o_ad.get(-1, {}).get("z3", 0) != 0 and o_el.get(-1, {}).get("z3", 0) != 0
+    assert (o_ad[-1]["z3"] + o_el[-1]["z3"]) % MOD == 220
+    pppp_r1230_check["fdh_partial_sum_ad"] = {
+        "eps^-3": fmt_dict(o_ad[-3])["1"],
+        "z3_eps^-1": fmt_dict(o_ad[-1])["z3"],
+    }
+    pppp_r1230_check["fdh_partial_sum_el"] = {
+        "eps^-3": fmt_dict(o_el[-3])["1"],
+        "z3_eps^-1": fmt_dict(o_el[-1])["z3"],
+    }
+    print("[PASS] 2c. [3,1] (++++) 12-graph refs=(1230) FDH & CDR (50 eps) check: eps^-3=0 (True), z3=220 (True), eps^-2/S2/rat/FDH-CDR differ (uniform-mass artifact confirmed!)")
+
     summary["31_orderk6"] = {
         "jobs": r31,
         "mmpp_50eps_checks": {
@@ -321,6 +397,7 @@ def main():
         },
         "per_graph_fdh_div_m16_st": pg31,
         "mppp_r2301_check": r31m_check,
+        "pppp_r1230_check": pppp_r1230_check,
     }
     print("[PASS] 2. [3,1] orderk=6 exact poles, per-graph sums, and mmpp r2200/r3311/r1032 checks verified")
 
@@ -330,6 +407,7 @@ def main():
         ("r31_k4_mmpp_s1_r1.txt", "mmpp"), ("r31_k4_mmpp_s1_r2.txt", "mmpp"),
         ("r31_k4_mmpp_s2_r1.txt", "mmpp"), ("r31_k4_mmpp_s1_r1032.txt", "mmpp"),
         ("r31_k4_mppp_s1.txt", "mppp"), ("r31_k4_pppp_s1.txt", "pppp"),
+        ("r31_k4_pppp_s1_r1230.txt", "pppp"),
     ]:
         k4[fn] = {}
         for ds in ("fdh", "cdr"):
@@ -345,6 +423,9 @@ def main():
                 k4[fn][ds] = {f"eps^{p}": fmt_dict(out[p]) for p in sorted(out)}
     assert k4["r31_k4_mmpp_s1_r1.txt"] == k4["r31_k4_mmpp_s1_r2.txt"] == k4["r31_k4_mmpp_s2_r1.txt"]
     assert k4["r31_k4_mmpp_s1_r1.txt"] != k4["r31_k4_mmpp_s1_r1032.txt"]
+    assert k4["r31_k4_pppp_s1.txt"] != k4["r31_k4_pppp_s1_r1230.txt"]
+    assert k4["r31_k4_pppp_s1.txt"]["fdh"]["eps^-3"] != k4["r31_k4_pppp_s1_r1230.txt"]["fdh"]["eps^-3"]
+    assert k4["r31_k4_pppp_s1.txt"]["fdh"]["eps^-1"]["z3"] != k4["r31_k4_pppp_s1_r1230.txt"]["fdh"]["eps^-1"]["z3"]
     assert k4["r31_k4_mppp_s1.txt"]["fdh"] == {}
     summary["31_orderk4_raw"] = k4
     print("[PASS] 3. [3,1] orderk=4 verified")
@@ -355,7 +436,9 @@ def main():
         ("r20n_k2_r1.txt", "mmpp"), ("r20n_k4_r1.txt", "mmpp"),
         ("r21n_k4_r1.txt", "mmpp"), ("r21n_k4_r3311.txt", "mmpp"), ("r21n_k4_s2.txt", "mmpp"),
         ("r21n_k4_r1200.txt", "mmpp"), ("r21n_k4_mppp.txt", "mppp"), ("r21n_k4_pppp.txt", "pppp"),
-        ("w20_k2.txt", "none"), ("w20_k4.txt", "none"), ("w21_k4.txt", "none"), ("w21_k4_ppp.txt", "none"),
+        ("r21n_k4_pppp_r1230.txt", "pppp"),
+        ("w20_k2.txt", "none"), ("w20_k4.txt", "none"), ("w21_k4.txt", "none"),
+        ("w21_k4_ppp.txt", "none"), ("w21_k4_ppp_r1230.txt", "none"),
     ]:
         h_f, of = extract_2l_poles(os.path.join(DATA_DIR, fn), "fdh", div)
         _, oc = extract_2l_poles(os.path.join(DATA_DIR, fn), "cdr", div)
@@ -367,10 +450,11 @@ def main():
         l2[fn] = entry
     assert l2["r20n_k2_r1.txt"] == {} and l2["r20n_k4_r1.txt"] == {}
     assert l2["w20_k2.txt"] == {} and l2["w20_k4.txt"] == {} and l2["w21_k4_ppp.txt"] == {}
-    assert l2["w21_k4.txt"] != {}
+    assert l2["w21_k4.txt"] != {} and l2["w21_k4_ppp_r1230.txt"] != {}
     assert l2["r21n_k4_r1.txt"] == l2["r21n_k4_r3311.txt"] == l2["r21n_k4_s2.txt"] == {"eps^-1": "1/36"}
     assert l2["r21n_k4_r1.txt"] != l2["r21n_k4_r1200.txt"]
     assert l2["r21n_k4_pppp.txt"]["div_sym_poly"] == "-29/144"
+    assert l2["r21n_k4_pppp.txt"]["eps^-1"] != l2["r21n_k4_pppp_r1230.txt"]["eps^-1"]
     summary["2loop_and_ward"] = l2
     print("[PASS] 4. 2-loop [2,0]/[2,1] and longitudinal Ward identity checks verified")
 

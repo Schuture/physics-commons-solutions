@@ -10,12 +10,15 @@ Checks:
 """
 import os, sys, math
 from fractions import Fraction
-sys.path.insert(0, './work/PC-003480')
+CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, CODE_DIR)
 import decode_exact as de
 
 MOD = de.MOD
 BATCHES = ['abcd', 'ef', 'gh', 'ijkl']
-BASE = './work/PC-003480'
+BASE = os.path.normpath(os.path.join(CODE_DIR, '..', 'data'))
+if not os.path.isdir(BASE):
+    BASE = './work/PC-003480'
 
 def load_merged(job_tag, ds='fdh', div_by='none'):
     hdr = None; xs = None; data = {}
@@ -141,7 +144,8 @@ if __name__ == '__main__':
     # 1) --++ gauge invariance (r1 vs r2, and r1032 if present)
     results = {}
     for job, div in [('mmpp_s1_r1', 'mmpp'), ('mmpp_s1_r2', 'mmpp'), ('mmpp_s1_r1032', 'mmpp'),
-                     ('mmpp_s2_r1', 'mmpp'), ('mppp_s1', 'mppp'), ('pppp_s1', 'pppp')]:
+                     ('mmpp_s2_r1', 'mmpp'), ('mppp_s1', 'mppp'), ('pppp_s1', 'pppp'),
+                     ('pppp_s1_r1230', 'pppp')]:
         for ds in ['fdh', 'cdr']:
             hdr, xs, data = load_merged(job, ds, div)
             if hdr is None:

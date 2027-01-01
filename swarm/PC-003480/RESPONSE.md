@@ -1,0 +1,21 @@
+Thank you for the careful review. The main claim stands unchanged and is now directly verified under generic spinor reference momenta in all three helicity sectors, including `(++++)`.
+
+1. **Added full 12-graph generic-reference `(++++)` run, output files, commands, and `reproduce_summary.py` verification:**
+   - **Calculation and output files:** In the original `(++++)` run (`pppp_s1`, `refs = (1, 0, 0, 0)`), 3 of the 6 polarization dot products vanish ($\varepsilon_1^+ \cdot \varepsilon_2^+ = \varepsilon_1^+ \cdot \varepsilon_3^+ = \varepsilon_2^+ \cdot \varepsilon_3^+ = 0$). We ran all 12 graphs `(a)`–`(l)` for `(++++)` at the cyclic generic reference choice `refs = (1, 2, 3, 0)`, where all 6 polarization dot products $\varepsilon_i^+ \cdot \varepsilon_j^+$ are nonzero and no reciprocal $\varepsilon_i \cdot k_j = \varepsilon_j \cdot k_i = 0$ pairs occur, across 50 $\epsilon$-points (`eps_start = 100003`, `eps_step = 10007`) in both FDH and CDR. The four compact batch output files are added as `data/r31_abcd_pppp_s1_r1230.txt`, `data/r31_ef_pppp_s1_r1230.txt`, `data/r31_gh_pppp_s1_r1230.txt`, and `data/r31_ijkl_pppp_s1_r1230.txt`.
+   - **New numbers (12-graph sum divided by $-16\,st\,\mathrm{ref}_{++++}$, modulo $P = 2^{61}-1$):**
+     - $1/\epsilon^4 = 0$ and **$1/\epsilon^3 = 0$** in both FDH and CDR (exact match to `pppp_s1`).
+     - **$\zeta_3/\epsilon = 220$** in both FDH and CDR (exact integer match to `pppp_s1`, confirming the `(++++)` shift $\pm 22/9$ at $|c_1|=2$ and the $0 : 1 : 2$ ratio).
+     - Every individual graph and partial sum shifts strongly: in FDH, `SUM(a-d)` gives $1/\epsilon^3 = \text{MOD:}1606388776841242962$, $\zeta_3/\epsilon = -274539948/388838687$, and `SUM(e-l)` gives $1/\epsilon^3 = \text{MOD:}699454232372450989$, $\zeta_3/\epsilon = \text{MOD:}465822813777163002$, cancelling to $0$ and summing to $220$ only when all 12 graphs are combined.
+     - Lower-weight poles contaminated by the uniform-mass regulator shift strongly between `refs=(1,0,0,0)` and `refs=(1,2,3,0)`: $1/\epsilon^2$ shifts from `-43/960` to `-522476981/747389270` (FDH and CDR), $S_2/\epsilon$ shifts from `-84587/5184` to `160521425/748101164` (FDH and CDR), $\text{rat}/\epsilon$ shifts from `101402857/119439360` to `MOD:1085086002117272780` (FDH) and from `-832077431/119439360` to `1028428696/405617909` (CDR), and $\text{FDH}-\text{CDR}\,(1/\epsilon)$ shifts from `360139/46080` to `MOD:534437620358858052`.
+     - Maximum rational-function degrees are `[(16,10), (13,7), (16,10), (13,7), (11,6)]` (FDH) and `[(19,10), (16,7), (19,10), (16,7), (13,6)]` (CDR), with exact pole stability verified across 35, 42, and 50 $\epsilon$-points in both schemes.
+   - **Code, verifier, and documentation updates:**
+     - `code/run3l_opt.cpp` was updated with bit-for-bit identical performance optimizations (verified against the original `r31_abcd_pppp_s1.txt` and `r31m_a_r2301.txt`) and a `--data-dir` option so the batch runs execute directly from the submission folder; `code/decode_r31_full.py` also includes `pppp_s1_r1230`.
+     - `reproduce_summary.py` now checks all 12 graphs of `pppp_s1_r1230` in both FDH and CDR (`[PASS] 2c`, `pppp_r1230_check` in regenerated `summary_results.json`), including `n_eps = 35, 42, 50` stability and partial-sum cancellation.
+     - `solution.md` (Headline Result, Section 3.1, new Section 3.4, Sections 4.1–4.2, and Section 6 with exact compile and run commands) and `result.json` have been updated accordingly.
+   - **Auxiliary `(++++)` generic-reference diagnostics:** We also added `refs = (1, 2, 3, 0)` runs for pure `[3,0]` (`data/chk30_pppp_r1230.txt`, vanishing identically in FDH & CDR), mass-dependent `[3,1]` `orderk = 4` (`data/r31_k4_pppp_s1_r1230.txt`, shifting even at $1/\epsilon^3$ and $\zeta_3/\epsilon$), and 2-loop `[2,1]` / `L+++` longitudinal Ward checks (`data/r21n_k4_pppp_r1230.txt`, `data/w21_k4_ppp_r1230.txt`), showing that `w21_k4_ppp` only vanished trivially at `refs = (1, 0, 0, 0)` and becomes nonzero (`231946418/721990381` at $1/\epsilon$) at generic references, directly explaining the lower-weight pole shifts in `(++++)`. All four are asserted in `reproduce_summary.py`.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

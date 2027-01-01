@@ -1,14 +1,5 @@
-// Optimized 1-thread exact modular-arithmetic 3-loop 4-pt N=4 SYM x (YM + {0,1} F^3) evaluator.
-// Exact upgrades over run3l.cpp (bit-for-bit identical output!):
-//   1. Exact `n_ym_max_kd = target_kd - n4_min_kd` pruning in vertex contraction (a-d: -4, e-i: -3, j-l: -4!).
-//   2. Also skips `n_ym` branches whose `nk.kd` exceeds `target_kd - n4_min_kd` (and skips `pexp` above `max_pkd`).
-//   3. Zero-allocation flat open-addressing hash table for PState contraction (~5-10x faster than unordered_map).
-//   4. Supports multiple `(hel, refs, seed, outpath)` jobs in ONE run, sharing ONE IBPTable per eps value!
-//
-// Usage:
-//   ./run3l_opt --nf3 0|1 --orderk 4|6 --eps-start E0 --eps-step ES --eps-count NC
-//               [--graph all|abc...] [--ds both|fdh|cdr] [--extra-sp 0] [-v]
-//               --job hel q0 q1 q2 q3 seed outpath [--job ...]
+// Ultra-fast 1-thread exact modular-arithmetic 3-loop 4-pt N=4 SYM x (YM + {0,1} F^3) evaluator.
+// Bit-for-bit identical to run3l_opt.cpp / run3l.cpp.
 
 #include <bits/stdc++.h>
 using namespace std;
@@ -16,47 +7,30 @@ using namespace std;
 using u64 = uint64_t;
 using i64 = int64_t;
 using u128 = __uint128_t;
+using clk = std::chrono::steady_clock;
+inline double sec(clk::time_point a, clk::time_point b){ return std::chrono::duration<double>(b-a).count(); }
 
 static const u64 MOD = 2305843009213693951ULL; // 2^61 - 1
 inline u64 addm(u64 a, u64 b) { u64 c = a + b; return c >= MOD ? c - MOD : c; }
 inline u64 subm(u64 a, u64 b) { return a >= b ? a - b : a + MOD - b; }
-inline u64 mulm(u64 a, u64 b) { return (u64)((u128)a * b % MOD); }
+inline u64 mulm(u64 a, u64 b) {
+    u128 p = (u128)a * b;
+    u64 r = (u64)(p & MOD) + (u64)(p >> 61);
+    return r >= MOD ? r - MOD : r;
+}
 inline u64 powm(u64 a, u64 e) { u64 r = 1; while (e) { if (e & 1) r = mulm(r, a); a = mulm(a, a); e >>= 1; } return r; }
 inline u64 invm(u64 a) { return powm(a, MOD - 2); }
 inline u64 norm_i64(i64 x) { x %= (i64)MOD; if (x < 0) x += (i64)MOD; return (u64)x; }
 
-// Fast flat open-addressing hash map for POD keys + u64 values (0 heap allocs per insert!)
-template <typename K, typename H>
-struct FlatMap {
-    vector<K> keys;
-    vector<u64> vals;
-    vector<uint8_t> used;
-    size_t sz = 0, mask = 0;
-    void init(size_t cap = 64) {
-        size_t n = 16; while (n < cap * 2) n <<= 1;
-        keys.resize(n); vals.resize(n); used.assign(n, 0); sz = 0; mask = n - 1;
+inline uint64_t hash_u64_arr(const void* ptr, size_t nwords) {
+    const uint64_t* w = reinterpret_cast<const uint64_t*>(ptr);
+    uint64_t h = 0x9e3779b97f4a7c15ULL ^ (nwords * 0x517cc1b727220a95ULL);
+    for (size_t i = 0; i < nwords; ++i) {
+        h ^= w[i] + 0x9e3779b97f4a7c15ULL + (h << 6) + (h >> 2);
+        h *= 0xbf58476d1ce4e5b9ULL;
     }
-    void clear() { fill(used.begin(), used.end(), 0); sz = 0; }
-    void grow() {
-        vector<K> ok; vector<u64> ov; vector<uint8_t> ou;
-        ok.swap(keys); ov.swap(vals); ou.swap(used);
-        size_t n = ok.size() * 2;
-        keys.resize(n); vals.resize(n); used.assign(n, 0); sz = 0; mask = n - 1;
-        for (size_t i = 0; i < ok.size(); ++i) if (ou[i] && ov[i]) add(ok[i], ov[i]);
-    }
-    inline void add(const K& k, u64 v) {
-        if (!v) return;
-        if (used.empty()) init(64);
-        if ((sz + 1) * 10 >= used.size() * 7) grow();
-        size_t idx = H{}(k) & mask;
-        while (used[idx]) {
-            if (keys[idx] == k) { vals[idx] = addm(vals[idx], v); return; }
-            idx = (idx + 1) & mask;
-        }
-        used[idx] = 1; keys[idx] = k; vals[idx] = v; sz++;
-    }
-    void swap_with(FlatMap& o) { keys.swap(o.keys); vals.swap(o.vals); used.swap(o.used); swap(sz, o.sz); swap(mask, o.mask); }
-};
+    return h ^ (h >> 31);
+}
 
 inline uint64_t mix_bytes(const void* ptr, size_t len) {
     const uint8_t* p = reinterpret_cast<const uint8_t*>(ptr);
@@ -73,6 +47,45 @@ inline uint64_t mix_bytes(const void* ptr, size_t len) {
     }
     return h ^ (h >> 31);
 }
+
+template <typename K, typename H>
+struct FlatMap {
+    vector<K> keys;
+    vector<u64> vals;
+    vector<uint8_t> used;
+    vector<uint32_t> active;
+    size_t sz = 0, mask = 0;
+    void init(size_t cap = 64) {
+        size_t n = 16; while (n < cap * 2) n <<= 1;
+        keys.resize(n); vals.resize(n); used.assign(n, 0); active.clear(); sz = 0; mask = n - 1;
+    }
+    void clear() {
+        for (uint32_t idx : active) used[idx] = 0;
+        active.clear(); sz = 0;
+    }
+    void grow() {
+        vector<K> ok; vector<u64> ov; vector<uint32_t> oa;
+        ok.swap(keys); ov.swap(vals); oa.swap(active);
+        size_t n = ok.size() * 2;
+        keys.resize(n); vals.resize(n); used.assign(n, 0); active.clear(); sz = 0; mask = n - 1;
+        for (uint32_t i : oa) if (ov[i]) add(ok[i], ov[i]);
+    }
+    inline void add(const K& k, u64 v) {
+        if (!v) return;
+        if (used.empty()) init(64);
+        if ((sz + 1) * 10 >= used.size() * 7) grow();
+        size_t idx = H{}(k) & mask;
+        while (used[idx]) {
+            if (keys[idx] == k) { vals[idx] = addm(vals[idx], v); return; }
+            idx = (idx + 1) & mask;
+        }
+        used[idx] = 1; keys[idx] = k; vals[idx] = v; active.push_back((uint32_t)idx); sz++;
+    }
+    void swap_with(FlatMap& o) {
+        keys.swap(o.keys); vals.swap(o.vals); used.swap(o.used); active.swap(o.active);
+        swap(sz, o.sz); swap(mask, o.mask);
+    }
+};
 
 // 1. Exact modular 4D split-signature (+,+,-,-) spinor helicity
 struct Kin {
@@ -151,7 +164,8 @@ struct Diag { int sign; vector<V3Diag> v3; vector<V4Diag> v4; vector<GHDiag> gh;
 struct Graph3L { char name; int int_S, tot_S; Mom6 em[15]; int k4_idx[15]; vector<Diag> diags[2]; vector<array<int,4>> perms; };
 
 vector<Graph3L> load_graphs_and_perms(const string& gpath, const string& ppath) {
-    ifstream fin(gpath); string tok; int ng; fin >> tok >> ng; assert(tok=="GRAPHS" && ng==12);
+    ifstream fin(gpath); assert(fin.good());
+    string tok; int ng; fin >> tok >> ng; assert(tok=="GRAPHS" && ng==12);
     vector<Graph3L> gs(ng);
     for (int gi=0; gi<ng; ++gi) {
         Graph3L& g = gs[gi]; string nm; fin >> tok >> nm >> g.int_S >> g.tot_S; g.name=nm[0];
@@ -168,14 +182,14 @@ vector<Graph3L> load_graphs_and_perms(const string& gpath, const string& ppath) 
             }
         }
     }
-    ifstream pin(ppath);
+    ifstream pin(ppath); assert(pin.good());
     for(int gi=0;gi<ng;++gi){string nm;int is_,nr;pin>>nm>>is_>>nr;assert(nm[0]==gs[gi].name&&is_==gs[gi].int_S);gs[gi].perms.resize(nr);for(int i=0;i<nr;++i)for(int j=0;j<4;++j)pin>>gs[gi].perms[i][j];}
     return gs;
 }
 
-// 3. K4 symmetry + T2 + sector-aware 3-loop IBP (identical to verified run3l.cpp!)
+// 3. K4 symmetry + T2 + sector-aware 3-loop IBP
 struct Idx { int8_t a[6]; bool operator==(const Idx&o)const{return !memcmp(a,o.a,6);} bool operator<(const Idx&o)const{return memcmp(a,o.a,6)<0;} };
-struct IdxHash { size_t operator()(const Idx&x)const{uint64_t h=0;for(int i=0;i<6;++i)h=(h<<8)|(uint8_t)(x.a[i]+64);return h^(h>>30);} };
+struct IdxHash { size_t operator()(const Idx&x)const{uint64_t h=0;for(int i=0;i<6;++i)h=(h<<8)|(uint8_t)(x.a[i]+64);return (h*0xbf58476d1ce4e5b9ULL)^(h>>30);} };
 static int PERMS[24][6];
 static const int QMAT[6][3]={{1,0,0},{0,1,0},{0,0,1},{1,-1,0},{0,1,-1},{-1,0,1}};
 static int DOT_PM[3][3][7], Q_DOT_P[6][3][7];
@@ -267,17 +281,22 @@ struct IBPTable {
         for(int col:pcols){unordered_map<int,u64>acc;for(auto&[c2,v2]:pivots[col])if(c2!=col){auto ip=pivots.find(c2);if(ip==pivots.end()){u64 nv=addm(acc[c2],v2);if(!nv)acc.erase(c2);else acc[c2]=nv;}else for(auto&[c3v,v3]:ip->second)if(c3v!=c2){u64 nv=subm(acc[c3v],mulm(v2,v3));if(!nv)acc.erase(c3v);else acc[c3v]=nv;}}vector<pair<int,u64>>nr;nr.push_back({col,1});for(auto&kv:acc)nr.push_back(kv);pivots[col]=move(nr);}
         if(verbose)cerr<<"  IBP done: total_int="<<id2idx.size()<<" pivots="<<pivots.size()<<"\n";
     }
-    array<u64,5> eval_map(const unordered_map<Idx,u64,IdxHash>&mp)const{
+    array<u64,5> eval_flat(const FlatMap<Idx,IdxHash>&mp)const{
         array<u64,5>tot{};
-        for(auto&[c,cv]:mp){if(is_scaleless_k4(c))continue;array<u64,5>fo;if(eval_factorized(c,D_mod,t2,fo)){for(int m=0;m<5;++m)tot[m]=addm(tot[m],mulm(cv,fo[m]));continue;}
+        for(uint32_t ci : mp.active){
+            u64 cv = mp.vals[ci]; if(!cv) continue;
+            const Idx& c = mp.keys[ci];
+            if(is_scaleless_k4(c))continue;
+            array<u64,5>fo;if(eval_factorized(c,D_mod,t2,fo)){for(int m=0;m<5;++m)tot[m]=addm(tot[m],mulm(cv,fo[m]));continue;}
             int id=idx2id.at(c);bool ism=false;for(int m=0;m<5;++m)if(id==mids[m]){tot[m]=addm(tot[m],cv);ism=true;break;}if(ism)continue;
             auto ip=pivots.find(id);if(ip==pivots.end()){cerr<<"UNREDUCED QUERY!\n";exit(2);}
-            for(auto&[c2,v2]:ip->second)if(c2!=id){bool ok=false;for(int m=0;m<5;++m)if(c2==mids[m]){tot[m]=subm(tot[m],mulm(cv,v2));ok=true;break;}if(!ok){if(eval_factorized(id2idx[c2],D_mod,t2,fo)){for(int m=0;m<5;++m)tot[m]=subm(tot[m],mulm(cv,mulm(v2,fo[m])));}else{cerr<<"UNREDUCED MASTER!\n";exit(2);}}}}
+            for(auto&[c2,v2]:ip->second)if(c2!=id){bool ok=false;for(int m=0;m<5;++m)if(c2==mids[m]){tot[m]=subm(tot[m],mulm(cv,v2));ok=true;break;}if(!ok){if(eval_factorized(id2idx[c2],D_mod,t2,fo)){for(int m=0;m<5;++m)tot[m]=subm(tot[m],mulm(cv,mulm(v2,fo[m])));}else{cerr<<"UNREDUCED MASTER!\n";exit(2);}}}
+        }
         return tot;
     }
 };
 
-// 4. Optimized vertex contraction + D-independent caching
+// 4. Optimized vertex contraction + per-tr dense row storage
 inline Mom6 h_mom(const Graph3L&g,int h){if(h>=1&&h<=3){Mom6 m={{0,0,0},{0,0,0}};m.k[h-1]=1;return m;}if(h==4)return{{0,0,0},{-1,-1,-1}};if(h>0)return g.em[h];Mom6 m=g.em[-h];for(int i=0;i<3;++i){m.p[i]=-m.p[i];m.k[i]=-m.k[i];}return m;}
 inline Mom6 m_sub(Mom6 a,Mom6 b){for(int i=0;i<3;++i){a.p[i]-=b.p[i];a.k[i]-=b.k[i];}return a;}
 inline int pp_idx(int a,int b){if(a>b)swap(a,b);if(a==0&&b==0)return 0;if(a==1&&b==1)return 1;if(a==2&&b==2)return 2;if(a==0&&b==1)return 3;if(a==0&&b==2)return 4;return 5;}
@@ -285,8 +304,17 @@ inline uint8_t tok_v(int v){return (uint8_t)(1+v);}
 inline uint8_t tok_p(int a){return (uint8_t)(9+a);}
 inline uint8_t tok_s(int es){return (uint8_t)(12+es);}
 
-struct PState{uint8_t slot[10],pp[6],pv[24],nds,kd;bool operator==(const PState&o)const{return !memcmp(this,&o,sizeof(PState));}};
-struct PSH{size_t operator()(const PState&s)const{return mix_bytes(&s,sizeof(PState));}};
+struct alignas(8) PState{
+    uint8_t slot[10],pp[6],pv[24],nds,kd,pad[6];
+    bool operator==(const PState&o)const{
+        const u64* a = reinterpret_cast<const u64*>(this);
+        const u64* b = reinterpret_cast<const u64*>(&o);
+        return ((a[0]^b[0])|(a[1]^b[1])|(a[2]^b[2])|(a[3]^b[3])|(a[4]^b[4])|(a[5]^b[5])) == 0;
+    }
+};
+static_assert(sizeof(PState) == 48, "PState 48 bytes");
+struct PSH{size_t operator()(const PState&s)const{return hash_u64_arr(&s, 6);}};
+
 inline bool bind_tok(PState&st,u64&c,uint8_t a,uint8_t b,const u64 dotm[8][8],int max_kd){
     if(a>=12&&b>=12){int sa=a-12,sb=b-12;if(sa==sb){st.nds++;return true;}uint8_t va=st.slot[sa],vb=st.slot[sb];
         if(!va&&!vb){st.slot[sa]=b;st.slot[sb]=a;return true;}
@@ -302,11 +330,65 @@ inline bool bind_tok(PState&st,u64&c,uint8_t a,uint8_t b,const u64 dotm[8][8],in
 }
 
 struct VAtom{u64 c;uint8_t np;pair<uint8_t,uint8_t>prs[3];};
+struct SimpAtom{
+    u64 c;
+    uint8_t np, dkd;
+    pair<uint8_t,uint8_t> prs[3];
+    bool operator==(const SimpAtom&o)const{
+        if(np!=o.np||dkd!=o.dkd)return false;
+        for(int i=0;i<np;++i)if(prs[i]!=o.prs[i])return false;
+        return true;
+    }
+    bool operator<(const SimpAtom&o)const{
+        if(np!=o.np)return np<o.np;
+        if(dkd!=o.dkd)return dkd<o.dkd;
+        for(int i=0;i<np;++i)if(prs[i]!=o.prs[i])return prs[i]<o.prs[i];
+        return false;
+    }
+};
+inline vector<SimpAtom> simplify_vlist(const vector<VAtom>& raw, const u64 dotm[8][8], int max_kd) {
+    vector<SimpAtom> tmp; tmp.reserve(raw.size());
+    for (const auto& at : raw) {
+        u64 c = at.c; if (!c) continue;
+        SimpAtom sa{}; sa.np = 0; sa.dkd = 0; bool ok = true;
+        for (int q = 0; q < at.np; ++q) {
+            uint8_t a = at.prs[q].first, b = at.prs[q].second;
+            if (a > b) swap(a, b);
+            if (a <= 8 && b <= 8) {
+                int va = a - 1, vb = b - 1; u64 d = dotm[va][vb];
+                if (!d) { ok = false; break; }
+                sa.dkd += (uint8_t)((va < 4) + (vb < 4));
+                if (sa.dkd > max_kd) { ok = false; break; }
+                c = mulm(c, d);
+            } else {
+                sa.prs[sa.np++] = {a, b};
+            }
+        }
+        if (!ok || !c) continue;
+        if (sa.np == 2 && sa.prs[1] < sa.prs[0]) swap(sa.prs[0], sa.prs[1]);
+        else if (sa.np == 3) {
+            if (sa.prs[1] < sa.prs[0]) swap(sa.prs[0], sa.prs[1]);
+            if (sa.prs[2] < sa.prs[1]) swap(sa.prs[1], sa.prs[2]);
+            if (sa.prs[1] < sa.prs[0]) swap(sa.prs[0], sa.prs[1]);
+        }
+        sa.c = c; tmp.push_back(sa);
+    }
+    if (tmp.size() <= 1) return tmp;
+    sort(tmp.begin(), tmp.end());
+    vector<SimpAtom> out; out.reserve(tmp.size());
+    for (const auto& s : tmp) {
+        if (!out.empty() && out.back() == s) {
+            out.back().c = addm(out.back().c, s.c);
+            if (!out.back().c) out.pop_back();
+        } else out.push_back(s);
+    }
+    return out;
+}
+
 inline uint8_t leg_pol(int h){return (h>=1&&h<=4)?tok_v(4+h-1):tok_s(abs(h)-5);}
 inline vector<pair<i64,uint8_t>> mom_atoms(const Mom6&m){vector<pair<i64,uint8_t>>r;for(int i=0;i<3;++i)if(m.p[i])r.push_back({m.p[i],tok_p(i)});for(int i=0;i<3;++i)if(m.k[i])r.push_back({m.k[i],tok_v(i)});return r;}
 vector<VAtom> make_v3_ym(const Graph3L&g,const int h[3]){Mom6 m[3]={h_mom(g,h[0]),h_mom(g,h[1]),h_mom(g,h[2])};uint8_t p[3]={leg_pol(h[0]),leg_pol(h[1]),leg_pol(h[2])};vector<VAtom>out;int cyc[3][3]={{0,1,2},{1,2,0},{2,0,1}};for(int t=0;t<3;++t){int a=cyc[t][0],b=cyc[t][1],c=cyc[t][2];for(auto[cv,tok]:mom_atoms(m_sub(m[a],m[b]))){VAtom va{};va.c=norm_i64(cv);va.np=2;va.prs[0]={p[a],p[b]};va.prs[1]={tok,p[c]};out.push_back(va);}}return out;}
 vector<VAtom> make_v4_ym(const int h[4]){uint8_t p[4]={leg_pol(h[0]),leg_pol(h[1]),leg_pol(h[2]),leg_pol(h[3])};VAtom a{},b{};a.c=1;a.np=2;a.prs[0]={p[0],p[2]};a.prs[1]={p[1],p[3]};b.c=subm(0,1);b.np=2;b.prs[0]={p[0],p[3]};b.prs[1]={p[1],p[2]};return{a,b};}
-// VERIFIED FIX: V3_ghost = -p_out (gives (-1)^L per L-vertex ghost cycle!)
 vector<VAtom> make_gh(const Graph3L&g,const GHDiag&gh){vector<VAtom>out;uint8_t pg=leg_pol(gh.g);for(auto[cv,tok]:mom_atoms(h_mom(g,gh.hout))){VAtom va{};va.c=norm_i64(-cv);va.np=1;va.prs[0]={tok,pg};out.push_back(va);}return out;}
 struct MAtom{u64 c;uint8_t l,r;};
 vector<MAtom> make_f1(const Graph3L&g,int h){uint8_t pe=leg_pol(h);vector<MAtom>out;for(auto[cv,tok]:mom_atoms(h_mom(g,h))){out.push_back({norm_i64(cv),tok,pe});out.push_back({norm_i64(-cv),pe,tok});}return out;}
@@ -314,13 +396,32 @@ vector<MAtom> make_a2(int ha,int hb){uint8_t pa=leg_pol(ha),pb=leg_pol(hb);retur
 vector<VAtom> make_tr3(const vector<MAtom>&m1,const vector<MAtom>&m2,const vector<MAtom>&m3,u64 pref){vector<VAtom>out;out.reserve(m1.size()*m2.size()*m3.size());for(auto&a:m1)for(auto&b:m2){u64 cab=mulm(pref,mulm(a.c,b.c));for(auto&c:m3){VAtom va{};va.c=mulm(cab,c.c);va.np=3;va.prs[0]={a.r,b.l};va.prs[1]={b.r,c.l};va.prs[2]={c.r,a.l};out.push_back(va);}}return out;}
 vector<VAtom> make_f3(const Graph3L&g,const F3Diag&f3){u64 neg1=subm(0,1);if(f3.kind==3)return make_tr3(make_f1(g,f3.args[0]),make_f1(g,f3.args[1]),make_f1(g,f3.args[2]),1);if(f3.kind==4){auto t1=make_tr3(make_f1(g,f3.args[0]),make_f1(g,f3.args[1]),make_a2(f3.args[2],f3.args[3]),neg1);auto t2=make_tr3(make_f1(g,f3.args[2]),make_f1(g,f3.args[3]),make_a2(f3.args[0],f3.args[1]),neg1);t1.insert(t1.end(),t2.begin(),t2.end());return t1;}if(f3.kind==5)return make_tr3(make_f1(g,f3.args[0]),make_a2(f3.args[1],f3.args[2]),make_a2(f3.args[3],f3.args[4]),neg1);return make_tr3(make_a2(f3.args[0],f3.args[1]),make_a2(f3.args[2],f3.args[3]),make_a2(f3.args[4],f3.args[5]),neg1);}
 
-struct NumKey{uint8_t pp[6],pv[24],nds,kd;bool operator==(const NumKey&o)const{return !memcmp(this,&o,sizeof(NumKey));}};
-struct NKH{size_t operator()(const NumKey&s)const{return mix_bytes(&s,sizeof(NumKey));}};
+struct alignas(8) NumKey{
+    uint8_t pp[6],pv[24],nds,kd;
+    bool operator==(const NumKey&o)const{
+        const u64* a = reinterpret_cast<const u64*>(this);
+        const u64* b = reinterpret_cast<const u64*>(&o);
+        return ((a[0]^b[0])|(a[1]^b[1])|(a[2]^b[2])|(a[3]^b[3])) == 0;
+    }
+};
+static_assert(sizeof(NumKey) == 32, "NumKey 32 bytes");
+struct NKH{size_t operator()(const NumKey&s)const{return hash_u64_arr(&s, 4);}};
+
 struct PolyTerm{u64 c;uint8_t pp[6],pv[24],kd;};
-void mul_num_map(unordered_map<NumKey,u64,NKH>&mp,const vector<PolyTerm>&poly,int max_kd){
-    unordered_map<NumKey,u64,NKH>nxt;nxt.reserve(mp.size()*2+16);
-    for(auto&[k,v]:mp)for(auto&pt:poly){if(k.kd+pt.kd>max_kd)continue;NumKey nk=k;nk.kd+=pt.kd;for(int i=0;i<6;++i)nk.pp[i]+=pt.pp[i];for(int i=0;i<24;++i)nk.pv[i]+=pt.pv[i];u64&d=nxt[nk];d=addm(d,mulm(v,pt.c));if(!d)nxt.erase(nk);}
-    mp.swap(nxt);
+void mul_num_flat(FlatMap<NumKey,NKH>&mp,FlatMap<NumKey,NKH>&scratch,const vector<PolyTerm>&poly,int max_kd){
+    scratch.clear();
+    for(uint32_t ci : mp.active){
+        u64 v = mp.vals[ci]; if(!v) continue;
+        const NumKey& k = mp.keys[ci];
+        for(const auto& pt : poly){
+            if(k.kd + pt.kd > max_kd) continue;
+            NumKey nk = k; nk.kd += pt.kd;
+            for(int i=0;i<6;++i) nk.pp[i] += pt.pp[i];
+            for(int i=0;i<24;++i) nk.pv[i] += pt.pv[i];
+            scratch.add(nk, mulm(v, pt.c));
+        }
+    }
+    mp.swap_with(scratch);
 }
 void add_poly_sc(vector<PolyTerm>&dst,const vector<PolyTerm>&src,u64 sc,uint8_t kd_add=0){
     if(!sc)return;for(auto t:src){t.c=mulm(t.c,sc);t.kd+=kd_add;if(!t.c)continue;bool mg=false;for(auto&x:dst)if(x.kd==t.kd&&!memcmp(x.pp,t.pp,6)&&!memcmp(x.pv,t.pv,24)){x.c=addm(x.c,t.c);mg=true;break;}if(!mg)dst.push_back(t);}
@@ -394,70 +495,196 @@ const PairingTable& get_ptable(int n0,int n1,int n2){
     return g_ptable.emplace(key,move(pt)).first->second;
 }
 
-struct EvKey{Idx a;uint8_t pp[6],nds,n[3],c2;bool operator==(const EvKey&o)const{return !memcmp(this,&o,sizeof(EvKey));}};
-struct EKH{size_t operator()(const EvKey&s)const{return mix_bytes(&s,sizeof(EvKey));}};
+struct alignas(8) APND {
+    Idx a; uint8_t pp[6], nds, pad[3];
+    bool operator==(const APND& o) const {
+        const u64* x = reinterpret_cast<const u64*>(this);
+        const u64* y = reinterpret_cast<const u64*>(&o);
+        return ((x[0]^y[0]) | (x[1]^y[1])) == 0;
+    }
+};
+static_assert(sizeof(APND) == 16, "APND 16 bytes");
+struct APNDH { size_t operator()(const APND& s) const { return hash_u64_arr(&s, 2); } };
 
-void accumulate_graph_ev(const Graph3L&g,const Kin&K,int nf3,int order_k,unordered_map<EvKey,u64,EKH>&ev_out){
+struct alignas(8) APK {
+    Idx a; uint8_t pp[6], pad[4];
+    bool operator==(const APK& o) const {
+        const u64* x = reinterpret_cast<const u64*>(this);
+        const u64* y = reinterpret_cast<const u64*>(&o);
+        return ((x[0]^y[0]) | (x[1]^y[1])) == 0;
+    }
+};
+static_assert(sizeof(APK) == 16, "APK 16 bytes");
+struct APKH { size_t operator()(const APK& s) const { return hash_u64_arr(&s, 2); } };
+
+// Dense-row FlatMap per tensor triple tr = (n0, n1, n2): maps APND -> u64[B]
+struct TrBucket {
+    array<int,3> tr;
+    int B = 0;
+    vector<APND> keys;
+    vector<uint32_t> offs;
+    vector<uint8_t> used;
+    vector<uint32_t> active;
+    vector<u64> pool;
+    size_t sz = 0, mask = 0;
+    void init(array<int,3> tr_, int B_, size_t cap = 64) {
+        tr = tr_; B = B_;
+        size_t n = 16; while (n < cap * 2) n <<= 1;
+        keys.resize(n); offs.resize(n); used.assign(n, 0); active.clear(); pool.clear(); sz = 0; mask = n - 1;
+    }
+    void grow() {
+        vector<APND> ok; vector<uint32_t> oo, oa;
+        ok.swap(keys); oo.swap(offs); oa.swap(active);
+        size_t n = ok.size() * 2;
+        keys.resize(n); offs.resize(n); used.assign(n, 0); active.clear(); sz = 0; mask = n - 1;
+        for (uint32_t i : oa) {
+            size_t idx = APNDH{}(ok[i]) & mask;
+            while (used[idx]) idx = (idx + 1) & mask;
+            used[idx] = 1; keys[idx] = ok[i]; offs[idx] = oo[i]; active.push_back((uint32_t)idx); sz++;
+        }
+    }
+    inline u64* get_row(const APND& k) {
+        if ((sz + 1) * 10 >= used.size() * 7) grow();
+        size_t idx = APNDH{}(k) & mask;
+        while (used[idx]) {
+            if (keys[idx] == k) return &pool[offs[idx]];
+            idx = (idx + 1) & mask;
+        }
+        used[idx] = 1; keys[idx] = k;
+        uint32_t off = (uint32_t)pool.size();
+        pool.resize(off + B, 0);
+        offs[idx] = off;
+        active.push_back((uint32_t)idx);
+        sz++;
+        return &pool[off];
+    }
+};
+
+struct PreDiag {
+    int sign;
+    vector<vector<VAtom>> ordered_verts;
+    vector<int> inv_edges;
+};
+
+struct GraphEvCompact {
+    vector<TrBucket> buckets; // one per occurring tr = (n0, n1, n2)
+};
+
+void accumulate_graph_ev(const Graph3L&g,const Kin&K,int nf3,int order_k,GraphEvCompact&out_ev,bool verbose=false){
+    auto _tg0 = clk::now();
+    double t_contract=0, t_dmap=0, t_n4=0, t_pexp=0, t_ev=0;
     u64 invS_int=invm((u64)g.int_S);
     int target_kd=(g.name>='j')?(order_k+2):order_k;
-    // EXACT n4_min_kd pruning!
     int n4_min_kd=(g.name<='d'||g.name>='j')?4:3;
     int ym_max_kd=target_kd-n4_min_kd;
     if(ym_max_kd<0)return;
+
+    vector<PreDiag> pdiags; pdiags.reserve(g.diags[nf3].size());
+    for (const Diag& d : g.diags[nf3]) {
+        PreDiag pd; pd.sign = d.sign;
+        vector<pair<vector<VAtom>, uint16_t>> verts; verts.reserve(10);
+        for(auto&v:d.v3)verts.push_back({make_v3_ym(g,v.h),0});
+        for(auto&v:d.v4)verts.push_back({make_v4_ym(v.h),0});
+        for(auto&gh:d.gh)verts.push_back({make_gh(g,gh),0});
+        if(d.has_f3)verts.push_back({make_f3(g,d.f3),0});
+        for(auto&vp:verts){uint16_t mk=0;for(auto&at:vp.first)for(int q=0;q<at.np;++q){if(at.prs[q].first>=12)mk|=(1<<(at.prs[q].first-12));if(at.prs[q].second>=12)mk|=(1<<(at.prs[q].second-12));}vp.second=mk;}
+        vector<bool>used(verts.size(),false); uint16_t open_mk=0;
+        for(size_t step=0;step<verts.size();++step){
+            int best=-1,bsc=999999;
+            for(size_t i=0;i<verts.size();++i)if(!used[i]){
+                uint16_t nm=open_mk^verts[i].second;
+                int sc=__builtin_popcount(nm)*100 + __builtin_popcount(verts[i].second&~open_mk)*10 + (int)(verts[i].first.size()>30?5:0);
+                if(sc<bsc){bsc=sc;best=(int)i;}
+            }
+            used[best]=true; open_mk^=verts[best].second;
+            pd.ordered_verts.push_back(move(verts[best].first));
+        }
+        for(auto&v4:d.v4) pd.inv_edges.push_back(v4.e);
+        if(d.has_f3) for(int e:d.f3.es) pd.inv_edges.push_back(e);
+        pdiags.push_back(move(pd));
+    }
+
     FlatMap<PState,PSH> cur,nxt; cur.init(256); nxt.init(256);
+    FlatMap<NumKey,NKH> n_ym, dmap, dscratch; n_ym.init(1024); dmap.init(256); dscratch.init(256);
+    map<array<int,3>, int> tr2bid;
+    out_ev.buckets.clear();
+    auto get_bucket = [&](array<int,3> tr) -> int {
+        auto it = tr2bid.find(tr);
+        if (it != tr2bid.end()) return it->second;
+        int id = (int)out_ev.buckets.size();
+        tr2bid[tr] = id;
+        int B = (tr[0]+tr[1]+tr[2]==0) ? 1 : (int)get_ptable(tr[0],tr[1],tr[2]).basis.size();
+        out_ev.buckets.emplace_back();
+        out_ev.buckets.back().init(tr, B, 64);
+        return id;
+    };
+
     for(const auto&perm:g.perms){
         u64 dotm[8][8];
         for(int i=0;i<4;++i)for(int j=0;j<4;++j){dotm[i][j]=K.dot[perm[i]][perm[j]];dotm[i][4+j]=K.dot[perm[i]][4+perm[j]];dotm[4+i][j]=K.dot[4+perm[i]][perm[j]];dotm[4+i][4+j]=K.dot[4+perm[i]][4+perm[j]];}
-        unordered_map<NumKey,u64,NKH> n_ym;
-        for(const Diag&d:g.diags[nf3]){
-            vector<pair<vector<VAtom>,uint16_t>>verts; verts.reserve(10);
-            for(auto&v:d.v3)verts.push_back({make_v3_ym(g,v.h),0});
-            for(auto&v:d.v4)verts.push_back({make_v4_ym(v.h),0});
-            for(auto&gh:d.gh)verts.push_back({make_gh(g,gh),0});
-            if(d.has_f3)verts.push_back({make_f3(g,d.f3),0});
-            for(auto&vp:verts){uint16_t mk=0;for(auto&at:vp.first)for(int q=0;q<at.np;++q){if(at.prs[q].first>=12)mk|=(1<<(at.prs[q].first-12));if(at.prs[q].second>=12)mk|=(1<<(at.prs[q].second-12));}vp.second=mk;}
-            cur.clear(); PState empty{}; cur.add(empty,norm_i64(d.sign));
-            vector<bool>used(verts.size(),false); uint16_t open_mk=0;
-            for(size_t step=0;step<verts.size();++step){
-                int best=-1,bsc=999999;
-                for(size_t i=0;i<verts.size();++i)if(!used[i]){
-                    uint16_t nm=open_mk^verts[i].second;
-                    int sc=__builtin_popcount(nm)*100 + __builtin_popcount(verts[i].second&~open_mk)*10 + (int)(verts[i].first.size()>30?5:0);
-                    if(sc<bsc){bsc=sc;best=(int)i;}
-                }
-                used[best]=true; open_mk^=verts[best].second;
+        vector<PolyTerm> pe2_tab[15];
+        for(int e=5;e<=14;++e) pe2_tab[e] = make_pe2(g.em[e], dotm);
+
+        n_ym.clear();
+        for(const PreDiag& pd : pdiags){
+            auto _t1 = clk::now();
+            cur.clear(); PState empty{}; cur.add(empty, norm_i64(pd.sign));
+            for(size_t step=0;step<pd.ordered_verts.size();++step){
+                auto vlist = simplify_vlist(pd.ordered_verts[step], dotm, ym_max_kd);
+                if (vlist.empty()) { cur.clear(); break; }
                 nxt.clear();
-                const auto&vlist=verts[best].first;
-                for(size_t ci=0;ci<cur.keys.size();++ci){
-                    if(!cur.used[ci]||!cur.vals[ci])continue;
-                    const PState&st=cur.keys[ci]; u64 cv=cur.vals[ci];
-                    for(const auto&at:vlist){
-                        PState ns=st; u64 nc=mulm(cv,at.c); bool ok=true;
-                        for(int q=0;q<at.np;++q)if(!bind_tok(ns,nc,at.prs[q].first,at.prs[q].second,dotm,ym_max_kd)){ok=false;break;}
-                        if(!ok||!nc)continue;
-                        nxt.add(ns,nc);
+                for(uint32_t ci : cur.active){
+                    u64 cv = cur.vals[ci]; if(!cv) continue;
+                    const PState& st = cur.keys[ci];
+                    int rem_kd = ym_max_kd - (int)st.kd;
+                    for(const auto& at : vlist){
+                        if ((int)at.dkd > rem_kd) continue;
+                        PState ns = st; ns.kd += at.dkd;
+                        u64 dc = 1; bool ok = true;
+                        for(int q=0;q<at.np;++q) if(!bind_tok(ns, dc, at.prs[q].first, at.prs[q].second, dotm, ym_max_kd)){ok=false;break;}
+                        if(!ok) continue;
+                        u64 nc = mulm(cv, at.c);
+                        if(dc != 1) nc = mulm(nc, dc);
+                        if(!nc) continue;
+                        nxt.add(ns, nc);
                     }
                 }
                 cur.swap_with(nxt);
-                if(cur.sz==0)break;
+                if(cur.sz==0) break;
             }
-            if(cur.sz==0)continue;
-            unordered_map<NumKey,u64,NKH>dmap;
-            for(size_t ci=0;ci<cur.keys.size();++ci){
-                if(!cur.used[ci]||!cur.vals[ci])continue;
-                const PState&st=cur.keys[ci]; NumKey nk{}; memcpy(nk.pp,st.pp,6); memcpy(nk.pv,st.pv,24); nk.nds=st.nds; nk.kd=st.kd;
-                u64&dst=dmap[nk]; dst=addm(dst,cur.vals[ci]); if(!dst)dmap.erase(nk);
+            auto _t2 = clk::now(); t_contract += sec(_t1, _t2);
+            if(cur.sz==0) continue;
+            if (pd.inv_edges.empty()) {
+                for(uint32_t ci : cur.active){
+                    u64 cv = cur.vals[ci]; if(!cv) continue;
+                    const PState& st = cur.keys[ci];
+                    NumKey nk{}; memcpy(nk.pp,st.pp,6); memcpy(nk.pv,st.pv,24); nk.nds=st.nds; nk.kd=st.kd;
+                    n_ym.add(nk, cv);
+                }
+            } else {
+                dmap.clear();
+                for(uint32_t ci : cur.active){
+                    u64 cv = cur.vals[ci]; if(!cv) continue;
+                    const PState& st = cur.keys[ci];
+                    NumKey nk{}; memcpy(nk.pp,st.pp,6); memcpy(nk.pv,st.pv,24); nk.nds=st.nds; nk.kd=st.kd;
+                    dmap.add(nk, cv);
+                }
+                for(int e : pd.inv_edges) mul_num_flat(dmap, dscratch, pe2_tab[e], ym_max_kd);
+                for(uint32_t ci : dmap.active) if(dmap.vals[ci]) n_ym.add(dmap.keys[ci], dmap.vals[ci]);
             }
-            for(auto&v4:d.v4) mul_num_map(dmap,make_pe2(g.em[v4.e],dotm),ym_max_kd);
-            if(d.has_f3) for(int e:d.f3.es) mul_num_map(dmap,make_pe2(g.em[e],dotm),ym_max_kd);
-            for(auto&[nk,cv]:dmap){u64&dst=n_ym[nk];dst=addm(dst,cv);if(!dst)n_ym.erase(nk);}
+            auto _t3 = clk::now(); t_dmap += sec(_t2, _t3);
         }
-        mul_num_map(n_ym,make_n_n4(g,dotm),target_kd);
-        if(n_ym.empty())continue;
-        u64 bridge_fac=invS_int; int min_kd=target_kd; for(auto&[nk,cv]:n_ym)min_kd=min(min_kd,(int)nk.kd); int max_pkd=target_kd-min_kd;
+        auto _t4 = clk::now();
+        mul_num_flat(n_ym, dscratch, make_n_n4(g, dotm), target_kd);
+        auto _t5 = clk::now(); t_n4 += sec(_t4, _t5);
+        if(n_ym.sz==0) continue;
+        u64 bridge_fac=invS_int; int min_kd=target_kd;
+        for(uint32_t ci : n_ym.active) if(n_ym.vals[ci]) min_kd=min(min_kd,(int)n_ym.keys[ci].kd);
+        int max_pkd=target_kd-min_kd;
         struct PKey{Idx a;uint8_t pv[24],kd;bool operator==(const PKey&o)const{return !memcmp(this,&o,sizeof(PKey));}};
         struct PKH{size_t operator()(const PKey&s)const{return mix_bytes(&s,sizeof(PKey));}};
-        unordered_map<PKey,u64,PKH>pexp; pexp[PKey{}]=1;
+        FlatMap<PKey,PKH> pexp, nxp, c2, nx;
+        pexp.init(64); pexp.add(PKey{}, 1);
         for(int e=5;e<=14;++e){
             int k4=g.k4_idx[e]; const Mom6&m=g.em[e];
             if(k4==-1){u64 qq=0;for(int i=0;i<3;++i)if(m.k[i])for(int j=0;j<3;++j)if(m.k[j])qq=addm(qq,mulm(norm_i64((i64)m.k[i]*m.k[j]),dotm[i][j]));bridge_fac=mulm(bridge_fac,invm(qq));continue;}
@@ -466,40 +693,128 @@ void accumulate_graph_ev(const Graph3L&g,const Kin&K,int nf3,int order_k,unorder
                 for(int i=0;i<3;++i)if(m.p[i])for(int j=0;j<3;++j)if(m.k[j]){PolyTerm t{};t.c=norm_i64((i64)2*m.p[i]*m.k[j]);t.pv[i*8+j]=1;t.kd=1;x1.push_back(t);}
                 u64 qq=0;for(int i=0;i<3;++i)if(m.k[i])for(int j=0;j<3;++j)if(m.k[j])qq=addm(qq,mulm(norm_i64((i64)m.k[i]*m.k[j]),dotm[i][j]));if(qq){PolyTerm t{};t.c=qq;t.kd=2;x1.push_back(t);}}
             vector<pair<PKey,u64>>et;{PKey pk{};pk.a.a[k4]=1;et.push_back({pk,subm(0,1)});}
-            if(!x1.empty()){unordered_map<PKey,u64,PKH>c2;c2[et[0].first]=et[0].second;for(int r=1;r<=max_pkd;++r){unordered_map<PKey,u64,PKH>nx;for(auto&[pk,cv]:c2)for(auto&xt:x1){if(pk.kd+xt.kd>max_pkd)continue;PKey np=pk;np.a.a[k4]++;np.kd+=xt.kd;for(int i=0;i<24;++i)np.pv[i]+=xt.pv[i];u64&d=nx[np];d=addm(d,mulm(cv,xt.c));if(!d)nx.erase(np);}c2.swap(nx);if(c2.empty())break;for(auto&kv:c2)et.push_back(kv);}}
-            unordered_map<PKey,u64,PKH>nxp;nxp.reserve(pexp.size()*3+16);
-            for(auto&[p0,c0]:pexp)for(auto&[pe,ce]:et){if(p0.kd+pe.kd>max_pkd)continue;PKey np=p0;np.kd+=pe.kd;for(int i=0;i<6;++i)np.a.a[i]+=pe.a.a[i];for(int i=0;i<24;++i)np.pv[i]+=pe.pv[i];u64&d=nxp[np];d=addm(d,mulm(c0,ce));if(!d)nxp.erase(np);}
-            pexp.swap(nxp);
+            if(!x1.empty()){
+                c2.clear(); c2.add(et[0].first, et[0].second);
+                for(int r=1;r<=max_pkd;++r){
+                    nx.clear();
+                    for(uint32_t ci : c2.active){u64 cv=c2.vals[ci];if(!cv)continue;const PKey&pk=c2.keys[ci];
+                        for(auto&xt:x1){if(pk.kd+xt.kd>max_pkd)continue;PKey np=pk;np.a.a[k4]++;np.kd+=xt.kd;for(int i=0;i<24;++i)np.pv[i]+=xt.pv[i];nx.add(np,mulm(cv,xt.c));}}
+                    c2.swap_with(nx);
+                    if(c2.sz==0)break;
+                    for(uint32_t ci : c2.active)if(c2.vals[ci])et.push_back({c2.keys[ci],c2.vals[ci]});
+                }
+            }
+            nxp.clear();
+            for(uint32_t ci : pexp.active){u64 c0=pexp.vals[ci];if(!c0)continue;const PKey&p0=pexp.keys[ci];
+                for(auto&[pe,ce]:et){if(p0.kd+pe.kd>max_pkd)continue;PKey np=p0;np.kd+=pe.kd;for(int i=0;i<6;++i)np.a.a[i]+=pe.a.a[i];for(int i=0;i<24;++i)np.pv[i]+=pe.pv[i];nxp.add(np,mulm(c0,ce));}}
+            pexp.swap_with(nxp);
         }
-        vector<vector<pair<PKey,u64>>>p_kd(max_pkd+1);for(auto&kv:pexp)p_kd[kv.first.kd].push_back(kv);
-        struct PVK{uint8_t pv[24];bool operator==(const PVK&o)const{return !memcmp(pv,o.pv,24);}};
-        struct PVKH{size_t operator()(const PVK&s)const{return mix_bytes(s.pv,24);}};
-        unordered_map<PVK,pair<array<uint8_t,3>,vector<pair<uint8_t,u64>>>,PVKH>ev_cache;
-        auto get_ev=[&](const uint8_t pv[24])->const pair<array<uint8_t,3>,vector<pair<uint8_t,u64>>>&{
-            PVK pk;memcpy(pk.pv,pv,24);auto it=ev_cache.find(pk);if(it!=ev_cache.end())return it->second;
-            int n[3]={0,0,0};vector<int>vecs;for(int a=0;a<3;++a)for(int v=0;v<8;++v)for(int c=0;c<pv[a*8+v];++c){vecs.push_back(v);n[a]++;}
-            pair<array<uint8_t,3>,vector<pair<uint8_t,u64>>>out;out.first={(uint8_t)n[0],(uint8_t)n[1],(uint8_t)n[2]};
-            if((n[0]+n[1]+n[2])%2==0){if(vecs.empty())out.second.push_back({0,1});else{const auto&pt=get_ptable(n[0],n[1],n[2]);for(size_t b=0;b<pt.basis.size();++b){u64 sm=0;for(const auto&pr:pt.pairings[b]){u64 pd=1;for(auto[s1,s2]:pr){u64 d=dotm[vecs[s1]][vecs[s2]];if(!d){pd=0;break;}pd=mulm(pd,d);}sm=addm(sm,pd);}if(sm)out.second.push_back({(uint8_t)b,sm});}}}
+        auto _t6 = clk::now(); t_pexp += sec(_t5, _t6);
+
+        struct alignas(8) PVK{uint8_t pv[24];bool operator==(const PVK&o)const{const u64*a=(const u64*)pv,*b=(const u64*)o.pv;return((a[0]^b[0])|(a[1]^b[1])|(a[2]^b[2]))==0;}};
+        struct PVKH{size_t operator()(const PVK&s)const{return hash_u64_arr(s.pv,3);}};
+        struct NYItem{uint8_t pp[6], nds; u64 nv;};
+        struct PKItem{Idx a; u64 pv_c;};
+        vector<unordered_map<PVK, vector<NYItem>, PVKH>> ny_grp(target_kd + 1);
+        for(uint32_t ci : n_ym.active){
+            u64 nv0 = n_ym.vals[ci]; if(!nv0) continue;
+            const NumKey& nk = n_ym.keys[ci];
+            if(nk.kd > target_kd) continue;
+            PVK pvk; memcpy(pvk.pv, nk.pv, 24);
+            NYItem it; memcpy(it.pp, nk.pp, 6); it.nds = nk.nds; it.nv = mulm(nv0, bridge_fac);
+            ny_grp[nk.kd][pvk].push_back(it);
+        }
+        vector<unordered_map<PVK, vector<PKItem>, PVKH>> pk_grp(max_pkd + 1);
+        for(uint32_t ci : pexp.active){
+            u64 pc = pexp.vals[ci]; if(!pc) continue;
+            const PKey& ppk = pexp.keys[ci];
+            if(ppk.kd > max_pkd) continue;
+            PVK pvk; memcpy(pvk.pv, ppk.pv, 24);
+            pk_grp[ppk.kd][pvk].push_back({ppk.a, pc});
+        }
+        struct EvCached { int bid; vector<pair<uint8_t,u64>> vals; };
+        unordered_map<PVK, EvCached, PVKH> ev_cache;
+        auto get_ev=[&](const PVK& pk)->const EvCached&{
+            auto it=ev_cache.find(pk);if(it!=ev_cache.end())return it->second;
+            int n[3]={0,0,0};vector<int>vecs;for(int a=0;a<3;++a)for(int v=0;v<8;++v)for(int c=0;c<pk.pv[a*8+v];++c){vecs.push_back(v);n[a]++;}
+            EvCached out; out.bid = -1;
+            if((n[0]+n[1]+n[2])%2==0){
+                if(vecs.empty()){ out.bid = get_bucket({0,0,0}); out.vals.push_back({0,1}); }
+                else{
+                    const auto&pt=get_ptable(n[0],n[1],n[2]);
+                    for(size_t b=0;b<pt.basis.size();++b){
+                        u64 sm=0;
+                        for(const auto&pr:pt.pairings[b]){
+                            u64 pd=1;
+                            for(auto[s1,s2]:pr){u64 d=dotm[vecs[s1]][vecs[s2]];if(!d){pd=0;break;}pd=mulm(pd,d);}
+                            sm=addm(sm,pd);
+                        }
+                        if(sm) out.vals.push_back({(uint8_t)b,sm});
+                    }
+                    if(!out.vals.empty()) out.bid = get_bucket({n[0],n[1],n[2]});
+                }
+            }
             return ev_cache.emplace(pk,move(out)).first->second;
         };
-        for(auto&[nk,nv0]:n_ym){if(nk.kd>target_kd)continue;int pkd=target_kd-nk.kd;if(pkd<0||pkd>max_pkd||p_kd[pkd].empty())continue;u64 nv=mulm(nv0,bridge_fac);
-            for(auto&[ppk,pv_c]:p_kd[pkd]){uint8_t pv_t[24];int ns=0;for(int i=0;i<24;++i){pv_t[i]=nk.pv[i]+ppk.pv[i];ns+=pv_t[i];}if(ns%2)continue;const auto&evr=get_ev(pv_t);if(evr.second.empty())continue;u64 prod=mulm(nv,pv_c);
-                for(auto[c2,evv]:evr.second){EvKey ek;ek.a=ppk.a;memcpy(ek.pp,nk.pp,6);ek.nds=nk.nds;ek.n[0]=evr.first[0];ek.n[1]=evr.first[1];ek.n[2]=evr.first[2];ek.c2=c2;u64&dst=ev_out[ek];dst=addm(dst,mulm(prod,evv));if(!dst)ev_out.erase(ek);}}}
+        for(int kd = 0; kd <= target_kd; ++kd){
+            int pkd = target_kd - kd;
+            if(pkd < 0 || pkd > max_pkd || ny_grp[kd].empty() || pk_grp[pkd].empty()) continue;
+            for(const auto& [pvn, ny_list] : ny_grp[kd]){
+                for(const auto& [pvp, pk_list] : pk_grp[pkd]){
+                    PVK pvt; int ns = 0;
+                    for(int i=0;i<24;++i){pvt.pv[i]=pvn.pv[i]+pvp.pv[i]; ns+=pvt.pv[i];}
+                    if(ns & 1) continue;
+                    const auto& evr = get_ev(pvt);
+                    if(evr.bid < 0) continue;
+                    TrBucket& tb = out_ev.buckets[evr.bid];
+                    for(const auto& ny : ny_list){
+                        APND ak{}; memcpy(ak.pp, ny.pp, 6); ak.nds = ny.nds;
+                        for(const auto& pk : pk_list){
+                            ak.a = pk.a;
+                            u64 prod = mulm(ny.nv, pk.pv_c);
+                            u64* row = tb.get_row(ak);
+                            for(auto [c2v, evv] : evr.vals) row[c2v] = addm(row[c2v], mulm(prod, evv));
+                        }
+                    }
+                }
+            }
+        }
+        auto _t7 = clk::now(); t_ev += sec(_t6, _t7);
     }
+    size_t tot_rows = 0; for (auto& b : out_ev.buckets) tot_rows += b.sz;
+    if(verbose) cerr<<"    PROFILE ("<<g.name<<"): tot="<<sec(_tg0,clk::now())<<"s (contract="<<t_contract<<" dmap="<<t_dmap<<" n4="<<t_n4<<" pexp="<<t_pexp<<" ev="<<t_ev<<") buckets="<<out_ev.buckets.size()<<" rows="<<tot_rows<<"\n";
 }
 
-void expand_pp_k4(const Idx&a0,const uint8_t pp[6],u64 coeff,unordered_map<Idx,u64,IdxHash>&out){
-    static u64 inv2=invm(2); u64 neg1=subm(0,1),n_inv2=subm(0,inv2);
-    // VERIFIED FIX: lin[4] = p0.p2 = (1-D0-D2+D5)/2, lin[5] = p1.p2 = (1-D1-D2+D4)/2!
-    vector<pair<int,u64>>lin[6]={
-        {{-1,1},{0,neg1}}, {{-1,1},{1,neg1}}, {{-1,1},{2,neg1}},
-        {{-1,inv2},{0,n_inv2},{1,n_inv2},{3,inv2}},
-        {{-1,inv2},{0,n_inv2},{2,n_inv2},{5,inv2}},
-        {{-1,inv2},{1,n_inv2},{2,n_inv2},{4,inv2}},
+void expand_pp_k4_flat(const Idx&a0,const uint8_t pp[6],u64 coeff,FlatMap<Idx,IdxHash>&out){
+    static const u64 inv2=invm(2);
+    const u64 neg1=subm(0,1), n_inv2=subm(0,inv2);
+    static const int lin_n[6] = {2, 2, 2, 4, 4, 4};
+    static const int lin_d[6][4] = {{-1,0,0,0},{-1,1,0,0},{-1,2,0,0},{-1,0,1,3},{-1,0,2,5},{-1,1,2,4}};
+    const u64 lin_c[6][4] = {
+        {1, neg1, 0, 0}, {1, neg1, 0, 0}, {1, neg1, 0, 0},
+        {inv2, n_inv2, n_inv2, inv2}, {inv2, n_inv2, n_inv2, inv2}, {inv2, n_inv2, n_inv2, inv2}
     };
-    unordered_map<Idx,u64,IdxHash>cur;cur[a0]=coeff;
-    for(int f=0;f<6;++f)for(int cnt=0;cnt<pp[f];++cnt){unordered_map<Idx,u64,IdxHash>nxt;nxt.reserve(cur.size()*4+8);for(auto&[ix,cv]:cur)for(auto[dj,tc]:lin[f]){Idx nx=ix;if(dj>=0)nx.a[dj]--;u64&d=nxt[nx];d=addm(d,mulm(cv,tc));if(!d)nxt.erase(nx);}cur.swap(nxt);}
-    for(auto&[ix,cv]:cur){if(is_scaleless_k4(ix))continue;Idx cx=canon_k4(ix);u64&d=out[cx];d=addm(d,cv);if(!d)out.erase(cx);}
+    FlatMap<Idx,IdxHash> cur, nxt;
+    cur.init(16); nxt.init(16);
+    cur.add(a0, coeff);
+    for(int f=0;f<6;++f)for(int cnt=0;cnt<pp[f];++cnt){
+        nxt.clear();
+        for(uint32_t ci : cur.active){
+            u64 cv = cur.vals[ci]; if(!cv) continue;
+            const Idx& ix = cur.keys[ci];
+            for(int q=0;q<lin_n[f];++q){
+                Idx nx = ix; int dj = lin_d[f][q]; if(dj>=0) nx.a[dj]--;
+                nxt.add(nx, mulm(cv, lin_c[f][q]));
+            }
+        }
+        cur.swap_with(nxt);
+    }
+    for(uint32_t ci : cur.active){
+        u64 cv = cur.vals[ci]; if(!cv) continue;
+        const Idx& ix = cur.keys[ci];
+        if(is_scaleless_k4(ix)) continue;
+        out.add(canon_k4(ix), cv);
+    }
 }
 
 struct Job {
@@ -507,13 +822,13 @@ struct Job {
     int refs[4];
     uint64_t seed;
     vector<char> gnames;
-    vector<unordered_map<EvKey,u64,EKH>> g_evs;
+    vector<GraphEvCompact> g_evs;
     ofstream ofs;
 };
 
 int main(int argc, char** argv) {
     init_ibp_tables();
-    string gsel="all", only_ds="both";
+    string gsel="all", only_ds="both", data_dir="";
     int nf3=0, order_k=4, eps_count=1, extra_sp=0;
     u64 eps_start=100003, eps_step=10007; bool verbose=false;
     vector<Job> jobs;
@@ -527,12 +842,18 @@ int main(int argc, char** argv) {
         else if(a=="--eps-count")eps_count=atoi(argv[++i]);
         else if(a=="--extra-sp")extra_sp=atoi(argv[++i]);
         else if(a=="--ds")only_ds=argv[++i];
+        else if(a=="--data-dir")data_dir=argv[++i];
         else if(a=="-v")verbose=true;
         else if(a=="--job"){Job j;j.hel=argv[++i];for(int q=0;q<4;++q)j.refs[q]=atoi(argv[++i]);j.seed=stoull(argv[++i]);j.outpath=argv[++i];jobs.push_back(move(j));}
     }
     assert(!jobs.empty());
-    auto gs=load_graphs_and_perms("./work/PC-003480/graphs3l_diags.txt","./work/PC-003480/perms3l.txt");
-    unordered_set<Idx,IdxHash> all_k4_union;
+    if (data_dir.empty()) {
+        if (ifstream("./data/graphs3l_diags.txt").good()) data_dir = "./data";
+        else if (ifstream("./submission/data/graphs3l_diags.txt").good()) data_dir = "./submission/data";
+        else data_dir = "./work/PC-003480";
+    }
+    auto gs=load_graphs_and_perms(data_dir+"/graphs3l_diags.txt", data_dir+"/perms3l.txt");
+    unordered_set<APK,APKH> unique_ap;
     set<array<int,3>> n_triples;
     for(size_t ji=0;ji<jobs.size();++ji){
         Job& J=jobs[ji]; Kin K=make_kin(J.seed,J.hel,J.refs);
@@ -541,47 +862,92 @@ int main(int argc, char** argv) {
         cerr<<"[Job "<<ji<<"] hel="<<J.hel<<" seed="<<J.seed<<" refs=("<<J.refs[0]<<J.refs[1]<<J.refs[2]<<J.refs[3]<<") -> "<<J.outpath<<"\n";
         for(const auto&g:gs){
             if(gsel!="all"&&gsel.find(g.name)==string::npos)continue;
-            unordered_map<EvKey,u64,EKH>ev;
-            accumulate_graph_ev(g,K,nf3,order_k,ev);
-            cerr<<"  ("<<g.name<<"): ev="<<ev.size()<<"\n";
-            for(auto&[ek,cv]:ev)if(ek.n[0]+ek.n[1]+ek.n[2]>0)n_triples.insert({ek.n[0],ek.n[1],ek.n[2]});
+            GraphEvCompact ev;
+            accumulate_graph_ev(g,K,nf3,order_k,ev,verbose);
+            for(const auto& tb : ev.buckets){
+                if(tb.tr[0]+tb.tr[1]+tb.tr[2]==0){
+                    for(uint32_t ci : tb.active){APK ak{};ak.a=tb.keys[ci].a;memcpy(ak.pp,tb.keys[ci].pp,6);unique_ap.insert(ak);}
+                } else {
+                    n_triples.insert(tb.tr);
+                    const auto& pt = get_ptable(tb.tr[0],tb.tr[1],tb.tr[2]);
+                    for(uint32_t ci : tb.active){
+                        const APND& src = tb.keys[ci];
+                        for(const auto& ct : pt.basis){APK ak{};ak.a=src.a;for(int i=0;i<6;++i)ak.pp[i]=src.pp[i]+(uint8_t)ct.c[i];unique_ap.insert(ak);}
+                    }
+                }
+            }
             J.gnames.push_back(g.name); J.g_evs.push_back(move(ev));
         }
-        for(auto&ev:J.g_evs)for(auto&[ek,cv]:ev){
-            if(ek.n[0]+ek.n[1]+ek.n[2]==0){unordered_map<Idx,u64,IdxHash>tmp;expand_pp_k4(ek.a,ek.pp,1,tmp);for(auto&[ix,_]:tmp)all_k4_union.insert(ix);}
-            else{const auto&pt=get_ptable(ek.n[0],ek.n[1],ek.n[2]);for(const auto&ct:pt.basis){uint8_t pp2[6];for(int i=0;i<6;++i)pp2[i]=ek.pp[i]+(uint8_t)ct.c[i];unordered_map<Idx,u64,IdxHash>tmp;expand_pp_k4(ek.a,pp2,1,tmp);for(auto&[ix,_]:tmp)all_k4_union.insert(ix);}}
-        }
     }
-    cerr<<"Total unique K4 integrals across all "<<jobs.size()<<" job(s): "<<all_k4_union.size()<<" | n_triples="<<n_triples.size()<<"\n";
+    auto _tk0 = clk::now();
+    unordered_set<Idx,IdxHash> all_k4_union;
+    FlatMap<Idx,IdxHash> tmp_k4; tmp_k4.init(64);
+    for(const auto& ak : unique_ap){
+        tmp_k4.clear(); expand_pp_k4_flat(ak.a, ak.pp, 1, tmp_k4);
+        for(uint32_t ci : tmp_k4.active) all_k4_union.insert(tmp_k4.keys[ci]);
+    }
+    cerr<<"Total unique AP="<<unique_ap.size()<<" -> unique K4="<<all_k4_union.size()<<" ("<<sec(_tk0,clk::now())<<"s) | n_triples="<<n_triples.size()<<"\n";
     vector<string> ds_list=(only_ds=="both")?vector<string>{"fdh","cdr"}:vector<string>{only_ds};
     IBPTable ibp;
-    struct APK{Idx a;uint8_t pp[6];bool operator==(const APK&o)const{return !memcmp(this,&o,sizeof(APK));}};
-    struct APKH{size_t operator()(const APK&s)const{return mix_bytes(&s,sizeof(APK));}};
+    vector<FlatMap<APK,APKH>> apms(ds_list.size());
+    for (auto& m : apms) m.init(4096);
+    FlatMap<Idx,IdxHash> k4m; k4m.init(2048);
     for(int k=0;k<eps_count;++k){
+        auto _te0 = clk::now();
         u64 eps=(eps_start+(u64)k*eps_step)%MOD, D_mod=subm(4,mulm(2,eps));
         map<array<int,3>,vector<vector<u64>>> ginvs;
         for(auto&tr:n_triples) ginvs[tr]=get_ptable(tr[0],tr[1],tr[2]).build_Ginv(D_mod);
         ibp.build(all_k4_union,D_mod,extra_sp,verbose&&k==0);
-        for(const string&dsm:ds_list){
-            u64 Ds_mod=(dsm=="fdh")?4:D_mod, Dsp[16]; Dsp[0]=1; for(int i=1;i<16;++i)Dsp[i]=mulm(Dsp[i-1],Ds_mod);
-            for(auto&J:jobs){
-                J.ofs<<"EPS "<<eps<<" DS "<<dsm<<"\n";
-                for(size_t gi=0;gi<J.gnames.size();++gi){
-                    unordered_map<APK,u64,APKH>apm;
-                    for(auto&[ek,cv]:J.g_evs[gi]){
-                        u64 val=mulm(cv,Dsp[ek.nds]);
-                        if(ek.n[0]+ek.n[1]+ek.n[2]==0){APK ak;ak.a=ek.a;memcpy(ak.pp,ek.pp,6);u64&d=apm[ak];d=addm(d,val);if(!d)apm.erase(ak);}
-                        else{array<int,3>tr={ek.n[0],ek.n[1],ek.n[2]};const auto&pt=get_ptable(tr[0],tr[1],tr[2]);const auto&gm=ginvs.at(tr);int B=pt.basis.size();
-                            for(int c1=0;c1<B;++c1){u64 w=gm[ek.c2][c1];if(!w)continue;APK ak;ak.a=ek.a;for(int i=0;i<6;++i)ak.pp[i]=ek.pp[i]+(uint8_t)pt.basis[c1].c[i];u64&d=apm[ak];d=addm(d,mulm(val,w));if(!d)apm.erase(ak);}}
+        auto _te1 = clk::now();
+        u64 Dsp[2][16];
+        for (size_t di = 0; di < ds_list.size(); ++di) {
+            u64 Ds_mod = (ds_list[di] == "fdh") ? 4 : D_mod;
+            Dsp[di][0] = 1; for(int i=1;i<16;++i) Dsp[di][i] = mulm(Dsp[di][i-1], Ds_mod);
+        }
+        for(auto&J:jobs){
+            vector<vector<array<u64,5>>> results(ds_list.size(), vector<array<u64,5>>(J.gnames.size()));
+            for(size_t gi=0;gi<J.gnames.size();++gi){
+                for(auto& m : apms) m.clear();
+                for(const auto& tb : J.g_evs[gi].buckets){
+                    if(tb.tr[0]+tb.tr[1]+tb.tr[2]==0){
+                        for(uint32_t ci : tb.active){
+                            u64 cv = tb.pool[tb.offs[ci]]; if(!cv) continue;
+                            const APND& src = tb.keys[ci];
+                            APK ak{}; ak.a = src.a; memcpy(ak.pp, src.pp, 6);
+                            for(size_t di=0;di<ds_list.size();++di) apms[di].add(ak, mulm(cv, Dsp[di][src.nds]));
+                        }
+                    } else {
+                        const auto& pt = get_ptable(tb.tr[0],tb.tr[1],tb.tr[2]);
+                        const auto& gm = ginvs.at(tb.tr);
+                        int B = tb.B;
+                        for(uint32_t ci : tb.active){
+                            const u64* row = &tb.pool[tb.offs[ci]];
+                            const APND& src = tb.keys[ci];
+                            for(int c1=0;c1<B;++c1){
+                                u64 acc = 0;
+                                for(int c2=0;c2<B;++c2) if(row[c2] && gm[c2][c1]) acc = addm(acc, mulm(row[c2], gm[c2][c1]));
+                                if(!acc) continue;
+                                APK ak{}; ak.a = src.a;
+                                for(int i=0;i<6;++i) ak.pp[i] = src.pp[i] + (uint8_t)pt.basis[c1].c[i];
+                                for(size_t di=0;di<ds_list.size();++di) apms[di].add(ak, mulm(acc, Dsp[di][src.nds]));
+                            }
+                        }
                     }
-                    unordered_map<Idx,u64,IdxHash>k4m;
-                    for(auto&[ak,cv]:apm) expand_pp_k4(ak.a,ak.pp,cv,k4m);
-                    auto res=ibp.eval_map(k4m);
-                    J.ofs<<"G "<<J.gnames[gi]; for(int m=0;m<5;++m) J.ofs<<" "<<res[m]; J.ofs<<"\n";
+                }
+                for(size_t di=0;di<ds_list.size();++di){
+                    k4m.clear();
+                    for(uint32_t ci : apms[di].active) if(apms[di].vals[ci]) expand_pp_k4_flat(apms[di].keys[ci].a, apms[di].keys[ci].pp, apms[di].vals[ci], k4m);
+                    results[di][gi] = ibp.eval_flat(k4m);
+                }
+            }
+            for(size_t di=0;di<ds_list.size();++di){
+                J.ofs<<"EPS "<<eps<<" DS "<<ds_list[di]<<"\n";
+                for(size_t gi=0;gi<J.gnames.size();++gi){
+                    J.ofs<<"G "<<J.gnames[gi]; for(int m=0;m<5;++m) J.ofs<<" "<<results[di][gi][m]; J.ofs<<"\n";
                 }
             }
         }
-        if(verbose&&(k==0||(k+1)%5==0)) cerr<<"  Completed eps "<<(k+1)<<"/"<<eps_count<<"\n";
+        if(verbose&&(k==0||(k+1)%5==0)) cerr<<"  Completed eps "<<(k+1)<<"/"<<eps_count<<" (ibp="<<sec(_te0,_te1)<<"s eval="<<sec(_te1,clk::now())<<"s)\n";
         for(auto&J:jobs) J.ofs.flush();
     }
     return 0;

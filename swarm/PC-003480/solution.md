@@ -2,7 +2,7 @@
 
 ## Verdict: `partial`
 
-We do **not** claim to close the full question ("Does the four-loop pole vanish?") for the complete nonlinear finite $U(1)$ counterterm $S_{\rm ct} = -\Gamma_{\rm U(1)}^{\rm local}$ of Bern, Parra-Martinez, and Roiban (`arXiv:1712.03928`, Phys. Rev. Lett. 121, 101604 (2018); note the typo `1711.00051` in some secondary pointers, while `problems.json` correctly links the PRL DOI). Instead, we deliver an **exact, reproducible, first-principles partial result**: the complete 12-graph $[3,1]$ double-copy insertion $\mathcal{N}=4\text{ SYM}\otimes(\text{YM}+1\,F^3)$ at total loop order 4 ($D^2 R^4$, 50 $\epsilon$-points modulo $P = 2^{61}-1$, both FDH and CDR, zero unreduced integrals, plus a complete 12-graph generic-reference check on `(-+++)` and `(--++)`). This yields an exact structural result for the $\zeta_3/\epsilon$ UV pole and sharply isolates every remaining open component separating $-\mathcal{O}_{F^3}$ from the full nonlinear $S_{\rm ct}$ subtraction.
+We do **not** claim to close the full question ("Does the four-loop pole vanish?") for the complete nonlinear finite $U(1)$ counterterm $S_{\rm ct} = -\Gamma_{\rm U(1)}^{\rm local}$ of Bern, Parra-Martinez, and Roiban (`arXiv:1712.03928`, Phys. Rev. Lett. 121, 101604 (2018); note the typo `1711.00051` in some secondary pointers, while the platform links the PRL DOI). Instead, we deliver an **exact, reproducible, first-principles partial result**: the complete 12-graph $[3,1]$ double-copy insertion $\mathcal{N}=4\text{ SYM}\otimes(\text{YM}+1\,F^3)$ at total loop order 4 ($D^2 R^4$, 50 $\epsilon$-points modulo $P = 2^{61}-1$, both FDH and CDR, zero unreduced integrals, plus complete 12-graph generic-reference checks across all three helicity sectors `(--++)`, `(-+++)`, and `(++++)`). This yields an exact structural result for the $\zeta_3/\epsilon$ UV pole and sharply isolates every remaining open component separating $-\mathcal{O}_{F^3}$ from the full nonlinear $S_{\rm ct}$ subtraction.
 
 ### Headline Result ($\zeta_3/\epsilon$ UV Pole)
 
@@ -27,14 +27,14 @@ Equivalently, in units of $stu\,\widehat{M}_{4,0}^{(n_+,n_-)}\frac{\zeta_3}{\eps
 **Key consequences:**
 1. **No simultaneous cancellation under $-\mathcal{O}_{F^3}$ for any $c_1$:** Across the three helicity sectors $(2,2):(1,3):(0,4)$, the $[3,1]_{-\mathcal{O}_{F^3}}$ $\zeta_3/\epsilon$ shift has the exact $c_1$-independent ratio **$0 : 1 : 2$** ($= n_- - 2$), whereas the bare $[4,0]$ pole has ratio $1 : 1 : 1$. Thus **no value of $c_1$** can cancel the $264\zeta_3/288$ pole in all three sectors simultaneously.
 2. **Exact explanation of the $1:2$ factor between $(1,3)$ and $(0,4)$:** Matching `1712.03928` Eq. (`eq:nptKLT`) ($M_{n,0}^{(0,n),\mathcal{O}} = i(n-2)!\delta^{(8)}(Q)$) against $S_{\rm ct} = -\Gamma_{\rm U(1)}^{\rm local}$ ($M_{n,0}^{(0,n),\Gamma} = i(n-3)!\delta^{(8)}(Q)$) gives $|c_1|=2$ at $n=3$ ($M_{3,0}^{(0,3),\mathcal{O}}/M_{3,0}^{(0,3),\Gamma} = 1$), and at $n=4$ gives magnitudes $|M_{4,0}^{(1,3),\mathcal{O}}/M_{4,0}^{(1,3),\Gamma}| = 1$ versus $|M_{4,0}^{(0,4),\mathcal{O}}/M_{4,0}^{(0,4),\Gamma}| = 2$ (with the literal $-1$ vs $+2$ relative sign in `1706.01486` noted below). That exact factor of $2$ accounts for $(0,4)$ receiving twice the relative $[3,1]$ shift of $(1,3)$ — and highlights why the 4-point difference $\Delta S = S_{\rm ct} + \mathcal{O}_{F^3}$ is directly relevant to the full $S_{\rm ct}$ calculation.
-3. **Subdivergence-, scheme-, and reference-independence of $\zeta_3/\epsilon$ (directly verified!):** We prove symbolically from the 2-loop equal-mass sunset IBP reduction that $[2,2]$, $[1,3]$, and 1-/2-loop subdivergences inside $[3,1]$ cannot generate a $\zeta_3/\epsilon$ UV pole. In our explicit 12-graph $[3,1]$ calculation, both $1/\epsilon^3 = 0$ and $\zeta_3/\epsilon$ (`0`, `22`, `220`) are strictly identical between FDH ($D_s=4$) and CDR ($D_s=4-2\epsilon$), invariant under $\overline{\rm MS}$ vs $\Gamma(1+\epsilon)^3$, **and strictly invariant under changing spinor reference momenta to generic values where all $\varepsilon_i\cdot\varepsilon_j \neq 0$**: `(--++)` keeps $1/\epsilon^3 = 0, \zeta_3/\epsilon = 0$ across `refs=(2,2,0,0), (3,3,1,1), (1,0,3,2)` and seeds `s1, s2`; `(-+++)` keeps $1/\epsilon^3 = 0, \zeta_3/\epsilon = 22$ across `refs=(2,0,0,0)` and `refs=(2,3,0,1)` — even while $1/\epsilon^2$, $\text{rat}/\epsilon$, and $S_2/\epsilon$ all shift strongly!
+3. **Subdivergence-, scheme-, and reference-independence of $\zeta_3/\epsilon$ (directly verified across all three helicity sectors!):** We prove symbolically from the 2-loop equal-mass sunset IBP reduction that $[2,2]$, $[1,3]$, and 1-/2-loop subdivergences inside $[3,1]$ cannot generate a $\zeta_3/\epsilon$ UV pole. In our explicit 12-graph $[3,1]$ calculation, both $1/\epsilon^3 = 0$ and $\zeta_3/\epsilon$ (`0`, `22`, `220`) are strictly identical between FDH ($D_s=4$) and CDR ($D_s=4-2\epsilon$), invariant under $\overline{\rm MS}$ vs $\Gamma(1+\epsilon)^3$, **and strictly invariant under changing spinor reference momenta to generic values where all six $\varepsilon_i\cdot\varepsilon_j \neq 0$**: `(--++)` keeps $1/\epsilon^3 = 0, \zeta_3/\epsilon = 0$ across `refs=(2,2,0,0), (3,3,1,1), (1,0,3,2)` and seeds `s1, s2` (FDH & CDR); `(-+++)` keeps $1/\epsilon^3 = 0, \zeta_3/\epsilon = 22$ across `refs=(2,0,0,0)` and `refs=(2,3,0,1)` (all 12 graphs, FDH); and `(++++)` keeps $1/\epsilon^3 = 0, \zeta_3/\epsilon = 220$ across `refs=(1,0,0,0)` and `refs=(1,2,3,0)` (all 12 graphs, 50 $\epsilon$-points, both FDH & CDR) — even while $1/\epsilon^2$, $\text{rat}/\epsilon$, $S_2/\epsilon$, and $\text{FDH}-\text{CDR}\,(1/\epsilon)$ all shift strongly!
 4. **Honest scope on the sign of $c_1$:** Both `c_1 = -2` and `c_1 = +2` are reported explicitly. Matching `1712.03928` Eq. (`eq:nptKLT`) and `1706.01486` Table `tab:f3kltvalues` fixes $|c_1|=2$ unambiguously (exact $1/2$ factor checked numerically against `A4_F3_co`, `A4_YM_co`, and 1-loop `M_{4,0}^{(0,4), (1,3)}`), while fixing the overall relative sign between `1309.2498` Eq. (`SupergravityDivergence`) (which omits explicit factors of $i$), `1202.3423` Eq. (`DoubleCopy`) / Table I, and `1706.01486` Eq. (`eq:anomalousamp`) vs Table `tab:f3kltvalues` (where `(1,3)` and `(0,4)` carry opposite relative signs) involves convention choices we do not silently assume. Crucially, the ratio $0:1:2$, the magnitude $4/3$ on $(1,3)$ (neither $-1$ nor $0$), and the non-cancellation across the three sectors hold for **both** signs.
 
 ---
 
 ## 1. Status in the Literature (Triage, Checked Through Dec 2026)
 
-We opened and read the primary TeX sources under `./work/PC-003480/papers/` and confirmed that PC-003480 remained **open through December 2026**:
+We checked the primary arXiv TeX sources and confirmed that PC-003480 remained **open through December 2026**:
 - **Bern, Kosower, and Parra-Martinez (`arXiv:1905.05151`, Sec. "Implications at higher loops"):** Showed 2-loop $n$-point anomalous amplitudes cancel with $S_{\rm ct}$ up to IR-$\mathcal{O}(\epsilon)$ cross terms, and explicitly stated regarding Eq. (`FourLoopDivergence`): *"The all-loop conjecture above implies that adding the counterterm would eliminate the anomalous amplitudes from this ultraviolet divergence. The fate of the nonanomalous superamplitude on the right-hand side of Eq. (FourLoopDivergence) remains to be computed explicitly."*
 - **Bern, Carrasco, Chiodaroli, Johansson, and Roiban (`arXiv:2304.07392`, `supergravity.tex`):** Reviews the status without any recomputed four-loop pole.
 - **Bossard and Stelle (`arXiv:2503.01648`, `Sugra50.tex`):** Explicitly states: *"Whether or not the insertion of an appropriate counterterm can make $N=4$ supergravity finite up to four loops remains to be seen..."*
@@ -60,7 +60,7 @@ Every component was independently verified:
    - `(j)`: $(-15/32)\epsilon^{-3} + (101/12)\zeta_3\epsilon^{-1}$
    - `(k)`: $(5/64)\epsilon^{-3} + (-377/144)\zeta_3\epsilon^{-1}$
    - `(l)`: $(25/64)\epsilon^{-3} + (-835/144)\zeta_3\epsilon^{-1}$
-   The sum vanishes identically in **FDH**, in **CDR**, and even for generic spinor reference momenta `refs=(1,0,3,2)` (`data/chk30_r1032_30.txt`), where all $\varepsilon_i\cdot\varepsilon_j \neq 0$.
+   The sum vanishes identically in **FDH**, in **CDR**, for generic `(--++)` spinor reference momenta `refs=(1,0,3,2)` (`data/chk30_r1032_30.txt`), and for generic `(++++)` spinor reference momenta `refs=(1,2,3,0)` (`data/chk30_pppp_r1230.txt`, both FDH and CDR), where all $\varepsilon_i\cdot\varepsilon_j \neq 0$.
 3. **Exact $F^3$, KLT, and `1309.2498` operator normalizations:** With $\varepsilon_i^- = \sqrt{2}|i\rangle[q|/[qi]$, $\varepsilon_i^+ = -\sqrt{2}|q\rangle[i|/\langle qi\rangle$ ($\varepsilon_i^-\cdot\varepsilon_i^+ = -1$), we checked to 15 digits:
    - $A_4^{\rm YM, c}(--++) = 2\,\text{PT} \implies A_4^{\rm YM, std} = \text{PT}$;
    - $V_3^{F^3,c}(---) = -\frac{1}{\sqrt{2}}\langle 12\rangle\langle 23\rangle\langle 31\rangle \implies A_3^{F^3,\rm std}(---) = -\frac{c_1}{2}\langle 12\rangle\langle 23\rangle\langle 31\rangle$;
@@ -84,8 +84,8 @@ Primary runs evaluated $50$ $\epsilon$-points (`eps_start=100003, eps_step=10007
   - $\text{FDH} - \text{CDR}\,(1/\epsilon) = \frac{3}{4}$
   - Dividing $+22\zeta_3$ by $36$ (for $-3\mathcal{O}^{-+++} = +36\,st\,\mathrm{ref}_{-+++}$) gives **`+11/18`** at $c_1=1$ (**`±11/9 = ±(4/3)(11/12)`** at $c_1=\pm 2$).
 
-- **`(++++)` (`pppp_s1`):**
-  - $1/\epsilon^3 = 0$, $\quad 1/\epsilon^2 = -\frac{43}{960}$ (both FDH and CDR)
+- **`(++++)` (`pppp_s1`, `refs=(1,0,0,0)`, equivalently `(2,0,0,0)`):**
+  - $1/\epsilon^3 = 0$, $\quad 1/\epsilon^2 = -\frac{43}{960}$ (both FDH and CDR; specific to `refs=(1,0,0,0)`, see Section 3.4!)
   - FDH $1/\epsilon$: $\displaystyle \frac{101402857}{119439360} - \frac{84587}{5184} S_2 + 220\zeta_3$
   - CDR $1/\epsilon$: $\displaystyle -\frac{832077431}{119439360} - \frac{84587}{5184} S_2 + 220\zeta_3$
   - $\text{FDH} - \text{CDR}\,(1/\epsilon) = \frac{360139}{46080}$
@@ -131,6 +131,29 @@ Unlike `refs=(2,0,0,0)` (where $\varepsilon_i^+\cdot\varepsilon_j^+ = 0$ kills g
 
 (Note: the partial 8-graph sum `(e)`–`(l)` alone had nonzero `1/eps^3 = -842411861/703717147` and `z3/eps = 100835339/135714572`, which were **exactly cancelled / restored** to `0` and `22` when `(a)`–`(d)` were added!) This provides a striking, direct 12-graph confirmation of our theorem: $1/\epsilon^3 = 0$ and $\zeta_3/\epsilon = 22$ are strictly gauge-invariant and subdivergence-free, whereas $1/\epsilon^2$, $\text{rat}/\epsilon$, and $S_2/\epsilon$ are contaminated by the uniform-mass regulator in the presence of non-canceling subdivergences.
 
+### 3.4 Decisive Generic-Reference Gauge Check on `(++++)` (`refs=(1,2,3,0)`, all 12 graphs, 50 $\epsilon$-points, FDH & CDR)
+
+In the primary `(++++)` run `pppp_s1` (`refs=(1,0,0,0)`, equivalently `(2,0,0,0)`), three legs share reference spinor $q=0$, causing 3 of the 6 polarization dot products to vanish ($\varepsilon_1^+\cdot\varepsilon_2^+ = \varepsilon_1^+\cdot\varepsilon_3^+ = \varepsilon_2^+\cdot\varepsilon_3^+ = 0$) with a reciprocal zero pair $(0,1)$. To test full reference-momentum independence on `(++++)`, we ran all 12 graphs `(a)`–`(l)` at the cyclic generic reference choice `refs=(1,2,3,0)` (`data/r31_{abcd,ef,gh,ijkl}_pppp_s1_r1230.txt`, 50 $\epsilon$-points, both FDH and CDR), where **all 6 of 6** polarization dot products $\varepsilon_i^+\cdot\varepsilon_j^+ \neq 0$ and there are no reciprocal $\varepsilon_i\cdot k_j = \varepsilon_j\cdot k_i = 0$ pairs.
+
+Every individual graph shifts strongly to reference-dependent kinematic values modulo $P = 2^{61}-1$ (e.g., in FDH, graph `(c)` $\zeta_3/\epsilon$ shifts from `-10651/3072` to `-274539948/388838687`, and graph `(e)` shifts from `1291379/28800` to `-191941476/541881205`). Moreover, the partial sums are individually nonzero and reference-dependent on both $1/\epsilon^3$ and $\zeta_3/\epsilon$:
+- `SUM(a-d)` (FDH): $1/\epsilon^3 = \text{MOD:}1606388776841242962$, $\quad \zeta_3/\epsilon = -274539948/388838687$,
+- `SUM(e-l)` (FDH): $1/\epsilon^3 = \text{MOD:}699454232372450989$, $\quad \zeta_3/\epsilon = \text{MOD:}465822813777163002$.
+
+Yet summing all 12 graphs `(a)`–`(l)` (divided by $-16\,st\,\mathrm{ref}_{++++}$; max rational-function degrees `[(16,10), (13,7), (16,10), (13,7), (11,6)]` in FDH and `[(19,10), (16,7), (19,10), (16,7), (13,6)]` in CDR, $\ge 20$ redundant verification points, exact stability across `n_eps = 35, 42, 50`) yields:
+
+| Pole term | `refs=(1,0,0,0)` (FDH / CDR) | `refs=(1,2,3,0)` (FDH / CDR) | Match? |
+| :--- | :---: | :---: | :---: |
+| $1/\epsilon^4$ | $0$ / $0$ | **$0$ / $0$** | **YES (exact)** |
+| $1/\epsilon^3$ | $0$ / $0$ | **$0$ / $0$** | **YES (exact)** |
+| $1/\epsilon^2$ | $-43/960$ (both) | $-522476981/747389270$ (both) | NO (uniform-mass artifact) |
+| $\text{rat}/\epsilon$ (FDH) | $101402857/119439360$ | `MOD:1085086002117272780` | NO (uniform-mass artifact) |
+| $\text{rat}/\epsilon$ (CDR) | $-832077431/119439360$ | $1028428696/405617909$ | NO (uniform-mass artifact) |
+| $\text{FDH}-\text{CDR}\,(1/\epsilon)$ | $360139/46080$ | `MOD:534437620358858052` | NO (uniform-mass artifact) |
+| $S_2/\epsilon$ | $-84587/5184$ (both) | $160521425/748101164$ (both) | NO (uniform-mass artifact) |
+| $\zeta_3/\epsilon$ | **$220$ / $220$** | **$220$ / $220$** | **YES (exact integer!)** |
+
+Thus, across all three helicity sectors `(--++)`, `(-+++)`, and `(++++)`, both $1/\epsilon^3 = 0$ and the $\zeta_3/\epsilon$ values (`0`, `22`, `220`) — and hence the `0 : 1 : 2` ratio and the `(++++)` shift $\pm 22/9$ at $|c_1|=2$ — are directly confirmed to be independent of spinor reference momenta as well as FDH vs CDR.
+
 ---
 
 ## 4. Auxiliary Checks: `orderk=4`, 2-Loop Ward Identities, and Transcendental-Weight Proof
@@ -142,14 +165,16 @@ Unlike `refs=(2,0,0,0)` (where $\varepsilon_i^+\cdot\varepsilon_j^+ = 0$ kills g
   - `r1032` differs even at $\epsilon^{-3}$ ($1020300841/896391332$), confirming the uniform-mass term breaks gauge invariance on $m^2 R^4$ quadratic divergences.
 - `(-+++)`: identically $0$ on all 12 graphs (`refs=(2,0,0,0)`).
 - `(++++)` (divided by $\mathrm{ref}_{++++}\cdot(s^2+t^2+u^2)/(-u)$):
-  - FDH: $\frac{79}{432}\epsilon^{-3} + \frac{92903}{41472}\epsilon^{-2} + \left(\frac{393815}{82944} - \frac{359}{16}S_2 - \frac{605}{96}\zeta_3\right)\epsilon^{-1}$
-  - CDR: $\frac{79}{432}\epsilon^{-3} + \frac{84599}{41472}\epsilon^{-2} + \left(\frac{50519}{82944} - \frac{359}{16}S_2 - \frac{605}{96}\zeta_3\right)\epsilon^{-1}$
+  - `refs=(1,0,0,0)` (`r31_k4_pppp_s1.txt`):
+    - FDH: $\frac{79}{432}\epsilon^{-3} + \frac{92903}{41472}\epsilon^{-2} + \left(\frac{393815}{82944} - \frac{359}{16}S_2 - \frac{605}{96}\zeta_3\right)\epsilon^{-1}$
+    - CDR: $\frac{79}{432}\epsilon^{-3} + \frac{84599}{41472}\epsilon^{-2} + \left(\frac{50519}{82944} - \frac{359}{16}S_2 - \frac{605}{96}\zeta_3\right)\epsilon^{-1}$
+  - `refs=(1,2,3,0)` (`r31_k4_pppp_s1_r1230.txt`, 35 $\epsilon$-points, FDH & CDR) differs even at $\epsilon^{-3}$ (`-34813427/464857176`) and $\zeta_3/\epsilon$ (`708742484/871031247`), mirroring `r31_k4_mmpp_s1_r1032.txt` on mass-dependent $m^2 R^4$ divergences — in sharp contrast to the exact reference-invariance of $1/\epsilon^3 = 0$ and $\zeta_3/\epsilon = 220$ at logarithmic order `orderk=6` ($D^2 R^4$).
 
 ### 4.2 Two-Loop $[2,0]$, $[2,1]$ and Longitudinal Ward Identity (`code/gen_2l.py`, `code/run2l.cpp`, `code/run2l_ward.cpp`)
 Using the planar double box $P$ and true nonplanar crossed double box $NP$ (SU(2) Jacobi $c_{NP} - c_T + c_U = 0$):
 - Pure $[2,0]$ (`r20n_k2_r1`, `r20n_k4_r1`): $1/\epsilon^2 = 1/\epsilon = 0$ (FDH and CDR).
-- $[2,1]$ at `orderk=4` (total loop order 3, $R^4$): $1/\epsilon^2 = 0$ and $\text{FDH} = \text{CDR}$ in all runs; `(-+++)` gives $0$; `(++++)` gives $-\frac{29}{144}\frac{s^2+t^2+u^2}{-u}\mathrm{ref}_{++++}/\epsilon$; `(--++)` gives $+\frac{1}{36}/\epsilon$ for `r2200`, `r3311`, and seed `s2`, but differs for `r1200`.
-- **Longitudinal Ward identity ($\varepsilon_0 = k_0$):** `w20_k2 = 0`, `w20_k4 = 0`, and `w21_k4_ppp = 0` on both $1/\epsilon^2$ and $1/\epsilon$, whereas **`w21_k4` gives $1/\epsilon^2 = 0$ and $1/\epsilon \neq 0$** (`711912617/352625798` mod $P$). This directly explains why `[3,0]` passes `r1032` (`SUM = 0`) while `[3,1]` exhibits `refs`-dependence on $1/\epsilon^2$, $\text{rat}/\epsilon$, and $S_2/\epsilon$ whenever 1-loop subdivergences do not cancel!
+- $[2,1]$ at `orderk=4` (total loop order 3, $R^4$): $1/\epsilon^2 = 0$ and $\text{FDH} = \text{CDR}$ in all runs; `(-+++)` gives $0$; `(++++)` gives $-\frac{29}{144}\frac{s^2+t^2+u^2}{-u}\mathrm{ref}_{++++}/\epsilon$ at `refs=(1,0,0,0)` (`r21n_k4_pppp`) but shifts strongly at generic `refs=(1,2,3,0)` (`r21n_k4_pppp_r1230`, `MOD:909000044211934894`); `(--++)` gives $+\frac{1}{36}/\epsilon$ for `r2200`, `r3311`, and seed `s2`, but differs for `r1200`.
+- **Longitudinal Ward identity ($\varepsilon_0 = k_0$):** `w20_k2 = 0` and `w20_k4 = 0` on both $1/\epsilon^2$ and $1/\epsilon$, whereas **`w21_k4` gives $1/\epsilon^2 = 0$ and $1/\epsilon \neq 0$** (`711912617/352625798` mod $P$). Similarly, in the `L+++` sector, `w21_k4_ppp` vanishes only trivially at `refs=(1,0,0,0)` (where legs 1,2,3 share reference 0 so all $\varepsilon_i^+\cdot\varepsilon_j^+ = \varepsilon_i^+\cdot k_0 = 0$), while at generic `refs=(1,2,3,0)` **`w21_k4_ppp_r1230` gives $1/\epsilon^2 = 0$ and $1/\epsilon = 231946418/721990381 \neq 0$** (FDH & CDR). This directly explains why `[3,0]` passes generic references (`SUM = 0` for both `(--++)` and `(++++)`) while `[3,1]` exhibits `refs`-dependence on $1/\epsilon^2$, $\text{rat}/\epsilon$, and $S_2/\epsilon$ across all three helicity sectors whenever 1-loop subdivergences do not cancel!
 
 ### 4.3 Transcendental-Weight Proof (Why $[2,2]$, $[1,3]$, and Subdivergences Cannot Shift $\zeta_3/\epsilon$)
 In $D = 4 - 2\epsilon$, equal-mass 1- and 2-loop vacuum masters expand (normalized by $\Gamma(1+\epsilon)^L$) as:
@@ -175,22 +200,37 @@ $$T_2(1,1,1) = -\frac{3}{2\epsilon^2} - \frac{9}{2\epsilon} + \left(-\frac{21}{2
 
 ## 6. Reproducibility
 
-From the workspace root (1 CPU thread, ~58 seconds, reproduces `summary_results.json` and asserts every exact result above):
+From the submission directory (1 CPU thread, ~1.5 minutes, reproduces `summary_results.json` and asserts every exact result above, including the 12-graph `(++++)` `refs=(1,2,3,0)` FDH & CDR check):
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  python3 ./submission/PC-003480/reproduce_summary.py
+  python3 reproduce_summary.py
 ```
 
-Key files in `./submission/PC-003480/`:
+To regenerate the 12-graph generic-reference `(++++)` modular data (`refs=(1,2,3,0)`, 50 $\epsilon$-points, both FDH and CDR) from scratch from the submission directory using the optimized C++ evaluator `code/run3l_opt.cpp` (bit-for-bit identical to `code/run3l.cpp`):
+```bash
+g++ -O3 -march=native -std=c++17 code/run3l_opt.cpp -o run3l_opt
+./run3l_opt --data-dir data --nf3 1 --orderk 6 --graph abcd --eps-start 100003 --eps-step 10007 --eps-count 50 --ds both -v \
+  --job ++++ 1 2 3 0 1 data/r31_abcd_pppp_s1_r1230.txt
+./run3l_opt --data-dir data --nf3 1 --orderk 6 --graph ef   --eps-start 100003 --eps-step 10007 --eps-count 50 --ds both -v \
+  --job ++++ 1 2 3 0 1 data/r31_ef_pppp_s1_r1230.txt
+./run3l_opt --data-dir data --nf3 1 --orderk 6 --graph gh   --eps-start 100003 --eps-step 10007 --eps-count 50 --ds both -v \
+  --job ++++ 1 2 3 0 1 data/r31_gh_pppp_s1_r1230.txt
+./run3l_opt --data-dir data --nf3 1 --orderk 6 --graph ijkl --eps-start 100003 --eps-step 10007 --eps-count 50 --ds both -v \
+  --job ++++ 1 2 3 0 1 data/r31_ijkl_pppp_s1_r1230.txt
+```
+(The primary `(++++)` data `data/r31_{abcd,ef,gh,ijkl}_pppp_s1.txt` are reproduced by the same four commands with `--job ++++ 1 0 0 0 1`.)
+
+Key files in the submission directory:
 - `solution.md` — this report
+- `result.json` — machine-readable verdict, claim, and verification summary
 - `reproduce_summary.py` — self-contained 1-thread exact verifier
 - `summary_results.json` — machine-readable exact results
 - `code/` — `graphs3l.py`, `gen_diagrams.py`, `run3l.cpp`, `run3l_opt.cpp`, `decode_exact.py`, `decode_r31_full.py`, `gen_2l.py`, `run2l.cpp`, `run2l_ward.cpp`, `feyn_ym_f3.py`, `loop12_check.py`
-- `data/` — compact exact modular outputs (`res_30_EXACT_s1.txt`, `chk30_r1032_30.txt`, `r31_*_*.txt`, `r31m_*_r2301.txt`, `r31_k4_*.txt`, `r20n_*.txt`, `r21n_*.txt`, `w20_*.txt`, `w21_*.txt`, `graphs3l_diags.txt`, `graphs2l_diags.txt`, `perms3l.txt`)
+- `data/` — compact exact modular outputs (`res_30_EXACT_s1.txt`, `chk30_r1032_30.txt`, `chk30_pppp_r1230.txt`, `r31_*_*.txt` including `r31_{abcd,ef,gh,ijkl}_pppp_s1_r1230.txt`, `r31m_*_r2301.txt`, `r31_k4_*.txt` including `r31_k4_pppp_s1_r1230.txt`, `r20n_*.txt`, `r21n_*.txt` including `r21n_k4_pppp_r1230.txt`, `w20_*.txt`, `w21_*.txt` including `w21_k4_ppp_r1230.txt`, `graphs3l_diags.txt`, `graphs2l_diags.txt`, `perms3l.txt`)
 
-## 7. Opened and Read Sources
+## 7. Sources
 
-All citations below were opened and read directly in `./work/PC-003480/papers/`:
+Primary arXiv sources consulted directly:
 1. Z. Bern, J. Parra-Martinez, and R. Roiban, *"Canceling the $U(1)$ Anomaly in the $S$ Matrix of $N=4$ Supergravity"*, `arXiv:1712.03928` (Phys. Rev. Lett. 121, 101604 (2018)).
 2. Z. Bern, S. Davies, T. Dennen, and Y.-t. Huang, *"Absence of Three-Loop Four-Point Divergences in $N=4$ Supergravity"*, `arXiv:1202.3423` (Phys. Rev. Lett. 108, 201301 (2012)).
 3. Z. Bern, S. Davies, T. Dennen, A. V. Smirnov, and V. A. Smirnov, *"Ultraviolet Properties of $N=4$ Supergravity at Four Loops"*, `arXiv:1309.2498` (Phys. Rev. Lett. 111, 231302 (2013)).
