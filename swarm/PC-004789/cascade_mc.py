@@ -389,6 +389,7 @@ def _run_cascade_pencil_numba(
     z_cosmo, dc_cosmo,
     seed,
     cone_half_angle_rad,  # 0.0 -> pencil beam along +z; >0 -> brute-force uniform cone test
+    b_evol_flag,          # 1 -> flux-conserving B_prop = B0*(1+z)^2 (default); 0 -> constant B_prop = B0
 ):
     """
     Simulate n_prim primary photons sampled flat in log(E_0) in [E_min_prim, E_max_prim]
@@ -662,7 +663,7 @@ def _run_cascade_pencil_numba(
                     De_com = De_prop * one_pz
                     s_max_com = f_step * De_com / (1.0 + eta_eff)
                     if B0_G > 0.0:
-                        B_prop = B0_G * one_pz * one_pz
+                        B_prop = (B0_G * one_pz * one_pz) if b_evol_flag == 1 else B0_G
                         RL_prop = RL_COEFF_MPC_G_PER_TEV * Ee / B_prop
                         # Exact Rodrigues rotation inside constant-B cell allows angle up to 4*f_step rad (~0.2 rad)
                         s_max_com = min(s_max_com, (4.0 * f_step) * RL_prop * one_pz)
@@ -969,6 +970,124 @@ def project_cascade_jet_observables(
 
 
 @njit(cache=True)
+def project_cascade_multi_t_2spec(
+    Eobs, dt_yr, th_hit, th1, th2, gen,
+    w_spec1, w_spec2,
+    t_act_grid,     # ascending array of activity times [yr]
+    jet_type,
+    jet_param_deg,
+    theta_v_deg,
+    E_edges_GeV,
+    roi_rad_deg,
+    psf68_deg_bins,
+    n_psi,
+):
+    """
+    Exact single-pass multi-t_act, dual-spectrum projection for Pop I cascade flux
+    within roi_rad_deg and psf68_deg_bins. Computes the n_psi azimuthal jet weight
+    ONCE per photon (and uses the analytically exact n_psi=1 form when theta_v=0),
+    yielding identical values to 2*len(t_act_grid) calls to project_cascade_jet_observables.
+    """
+    nt = len(t_act_grid)
+    nb = len(E_edges_GeV) - 1
+    roi1 = np.zeros((nt, nb), dtype=np.float64)
+    psf1 = np.zeros((nt, nb), dtype=np.float64)
+    roi2 = np.zeros((nt, nb), dtype=np.float64)
+    psf2 = np.zeros((nt, nb), dtype=np.float64)
+
+    deg2rad = math.pi / 180.0
+    rad2deg = 180.0 / math.pi
+    th_v = theta_v_deg * deg2rad
+    ct_v = math.cos(th_v)
+    st_v = math.sin(th_v)
+
+    if jet_type == 0:
+        th_cut = jet_param_deg * deg2rad
+        cos_cut = math.cos(th_cut)
+        I_v = 1.0 if th_v <= th_cut else 1e-12
+        inv_2sig2 = 0.0
+    else:
+        sigma_j = (jet_param_deg / 2.354820045) * deg2rad
+        inv_2sig2 = 0.5 / (sigma_j * sigma_j)
+        I_v = math.exp(-th_v * th_v * inv_2sig2)
+        cos_cut = -2.0
+
+    cos_psi = np.empty(n_psi, dtype=np.float64)
+    inv_npsi = 1.0 / float(n_psi)
+    for k in range(n_psi):
+        cos_psi[k] = math.cos((k + 0.5) * (2.0 * math.pi * inv_npsi))
+
+    t_max = t_act_grid[nt - 1]
+    n_ev = len(Eobs)
+    for i in range(n_ev):
+        if gen[i] == 0:
+            continue
+        dt_i = dt_yr[i]
+        if dt_i > t_max:
+            continue
+        E_gev = Eobs[i] * 1e3
+        if E_gev < E_edges_GeV[0] or E_gev >= E_edges_GeV[nb]:
+            continue
+        ib = 0
+        while ib < nb - 1 and E_gev >= E_edges_GeV[ib + 1]:
+            ib += 1
+
+        t1 = th1[i]
+        t2 = th2[i]
+        theta_deg = math.sqrt(t1 * t1 + t2 * t2) * rad2deg
+        in_roi = (theta_deg <= roi_rad_deg)
+        in_psf = (theta_deg <= psf68_deg_bins[ib])
+        if not in_roi and not in_psf:
+            continue
+
+        if theta_v_deg == 0.0:
+            if jet_type == 0:
+                w_jet = (1.0 / I_v) if math.cos(th_hit[i]) >= cos_cut else 0.0
+            else:
+                th_e = th_hit[i]
+                w_jet = math.exp(-th_e * th_e * inv_2sig2) / I_v
+        else:
+            ct_h = math.cos(th_hit[i])
+            st_h = math.sin(th_hit[i])
+            w_sum = 0.0
+            for k in range(n_psi):
+                ct_emit = ct_h * ct_v + st_h * st_v * cos_psi[k]
+                if jet_type == 0:
+                    if ct_emit >= cos_cut:
+                        w_sum += 1.0 / I_v
+                else:
+                    th_emit = math.acos(max(-1.0, min(1.0, ct_emit)))
+                    w_sum += math.exp(-th_emit * th_emit * inv_2sig2) / I_v
+            w_jet = w_sum * inv_npsi
+
+        if w_jet <= 0.0:
+            continue
+
+        # Locate first t_act bin >= dt_i (cumulative sum over it applied after loop)
+        it0 = 0
+        while it0 < nt - 1 and dt_i > t_act_grid[it0]:
+            it0 += 1
+
+        w1 = w_spec1[i] * w_jet
+        w2 = w_spec2[i] * w_jet
+        if in_roi:
+            roi1[it0, ib] += w1
+            roi2[it0, ib] += w2
+        if in_psf:
+            psf1[it0, ib] += w1
+            psf2[it0, ib] += w2
+
+    for it in range(1, nt):
+        for ib in range(nb):
+            roi1[it, ib] += roi1[it - 1, ib]
+            psf1[it, ib] += psf1[it - 1, ib]
+            roi2[it, ib] += roi2[it - 1, ib]
+            psf2[it, ib] += psf2[it - 1, ib]
+
+    return roi1, psf1, roi2, psf2
+
+
+@njit(cache=True)
 def compute_psf_convolved_dipole(
     Eobs, dt_yr, th_hit, th1, th2, gen, w_spec,
     t_act_yr, jet_type, jet_param_deg, theta_v_deg,
@@ -1149,6 +1268,7 @@ class CascadeEngine:
         nl_feedback=1,
         seed=42,
         cone_half_angle_deg=0.0,
+        b_evol=True,
     ):
         assert E_min_obs >= self.E_split_tev, (
             f"E_min_obs ({E_min_obs} TeV) must be >= engine E_split_tev ({self.E_split_tev} TeV)"
@@ -1167,6 +1287,7 @@ class CascadeEngine:
             Z_COSMO, DC_COSMO,
             int(seed),
             float(cone_half_angle_deg * math.pi / 180.0),
+            1 if b_evol else 0,
         )
         (E0, Eobs, wthin, dt_yr, th_hit, th1, th2, gen, n_dropped, E_abs, E_pl, E_below,
          prim_E0, prim_E_abs, prim_E_pl) = res

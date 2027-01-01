@@ -72,11 +72,55 @@ HESS_2023_SOURCES = {
 }
 
 # Published Aharonian+2023 combined 95% CL IGMF lower bounds (lambda_B=1 Mpc, theta_jet=6 deg, theta_v=0 deg)
+# and individual single-source 95% CL crossings (-2 Delta ln L = 2.71) read from Fig. 7 (arXiv:2306.05132)
 HESS_2023_BOUNDS_G = {
     "t10yr": 7.1e-16,
     "t10yr_escale_syst": 5.3e-16,
     "t1e4yr": 1.8e-14,
     "t1e7yr": 3.9e-14,
+    "single_source_fig7": {
+        "1ES 0229+200": {"t10yr": 4.0e-16, "t1e4yr": 9.0e-15, "t1e7yr": 2.0e-14},
+        "1ES 1101-232": {"t10yr": 4.0e-16, "t1e4yr": 1.1e-14, "t1e7yr": 2.2e-14},
+    },
+}
+
+# Aharonian+2023 Fig. 3 (1ES 0229+200, B=3.2e-16 G, tmax=1e4 yr, Table 4 logB=-15.5)
+# Cascade SED E^2 dN/dE [TeV cm^-2 s^-1] read from dash-dotted curve in Fig. 3 (arXiv:2306.05132)
+BENCHMARK_HESS23_FIG3 = {
+    "B_G": 3.162e-16,
+    "T_yr": 1e4,
+    "spec_t4": (2.274e-12, 1.0, 1.632, 4.106),
+    "E_GeV": np.array([1.73, 5.48, 17.3, 54.8, 173.2]),
+    "hess23_E2dNdE_TeV": np.array([1.15e-13, 2.2e-13, 3.1e-13, 2.9e-13, 1.9e-13]),
+}
+
+# Blunier+2026 Table A.1 lowest-B (6.00e-19 G, B->0 rollback) best-fit spectra for Section B2 check
+BLUNIER_2026_B0_ROLLBACK = {
+    "1ES 0229+200": (3.63e-12, 1.0, 1.17, 1.78),
+    "1ES 0502+675": (93.33e-12, 1.0, 1.23, 0.35),
+    "1ES 1101-232": (10.00e-12, 1.0, 1.20, 0.87),
+}
+
+# Blunier+2026 Figs. 1 & 2 secondary cascade SEDs at B_min, T=16 yr (read from dotted black curves)
+BENCHMARK_BLUNIER26_FIGS12 = {
+    "1ES 0229+200": {
+        "z": 0.140, "B_G": 5.0e-18, "T_yr": 16.0,
+        "spec": (3.24e-12, 1.0, 1.18, 2.45),
+        "E_GeV": np.array([1.73, 5.48, 17.3, 54.8, 173.2]),
+        "pub_E2dNdE_TeV": np.array([1.9e-13, 3.5e-13, 4.1e-13, 3.4e-13, 2.2e-13]),
+    },
+    "1ES 0502+675": {
+        "z": 0.314, "B_G": 2.1e-17, "T_yr": 16.0,
+        "spec": (63.10e-12, 1.0, 1.23, 0.98),
+        "E_GeV": np.array([1.73, 5.48, 17.3, 54.8, 173.2]),
+        "pub_E2dNdE_TeV": np.array([6.7e-13, 1.0e-12, 1.05e-12, 7.5e-13, 3.5e-13]),
+    },
+    "1ES 1101-232": {
+        "z": 0.186, "B_G": 6.0e-18, "T_yr": 16.0,
+        "spec": (7.94e-12, 1.0, 1.23, 1.35),
+        "E_GeV": np.array([1.73, 5.48, 17.3, 54.8, 173.2]),
+        "pub_E2dNdE_TeV": np.array([2.2e-13, 3.6e-13, 3.7e-13, 2.6e-13, 1.5e-13]),
+    },
 }
 
 # 1b. Blunier, Neronov & Semikoz (Jun 2026 v3, 2506.22285) 7 constraining EHBLs

@@ -2,17 +2,18 @@
 Master deterministic offline reproduction script for PC-004789:
   Weak GeV Cascades and Tentative Pair Halos from EBL-Attenuated TeV Blazars.
 
-Run command (strictly <= 1 CPU core, 100% offline):
+Run command (100% offline; set PC4789_WORKERS=1 or 2 for bit-for-bit identical output):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 submission/PC-004789/run_all.py
+    python3 -u run_all.py
 
 Outputs:
-  submission/PC-004789/results_summary.json
+  results_summary.json (in the script directory)
 """
 import os
 import sys
 import json
 import time
+from concurrent.futures import ProcessPoolExecutor
 
 # Ensure script directory is on sys.path regardless of working directory
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -29,10 +30,32 @@ from analysis_populations import (
 )
 
 
+def _run_sec_B(_):
+    t_sec = time.time()
+    eng_s21 = CascadeEngine("saldana21", E_split_tev=0.00045)
+    res = run_analysis_B_lld_plasma(eng_s21)
+    print(f"--> Section B finished in {time.time() - t_sec:.1f} s", flush=True)
+    return res
+
+
+def _run_sec_CD(_):
+    t_sec = time.time()
+    eng_s21 = CascadeEngine("saldana21", E_split_tev=0.00045)
+    eng_d11 = CascadeEngine("dominguez11", E_split_tev=0.00045)
+    eng_f17 = CascadeEngine("fran17", E_split_tev=0.00045)
+    res_c = run_analysis_C_discriminants(eng_s21)
+    print(f"--> Section C finished in {time.time() - t_sec:.1f} s", flush=True)
+    t_d = time.time()
+    res_d = run_analysis_D_convergence_and_ebl(eng_s21, eng_d11, eng_f17)
+    print(f"--> Section D finished in {time.time() - t_d:.1f} s", flush=True)
+    return res_c, res_d
+
+
 def main():
     t0 = time.time()
+    n_workers = max(1, min(2, int(os.environ.get("PC4789_WORKERS", "1"))))
     print("=" * 78)
-    print("PC-004789: Two-Population 3D Cascade, Jet-Geometry & Self-Consistent LLD Suite")
+    print(f"PC-004789: Two-Population 3D Cascade, Jet-Geometry & Self-Consistent LLD Suite (workers={n_workers})")
     print("=" * 78)
 
     eng_s21 = CascadeEngine("saldana21", E_split_tev=0.00045)
@@ -43,28 +66,38 @@ def main():
     results = {}
 
     t_sec = time.time()
-    results["section0_benchmarks"] = run_benchmarks_and_limiting_cases(eng_s21, eng_d11)
+    results["section0_benchmarks"] = run_benchmarks_and_limiting_cases(eng_s21, eng_d11, n_workers=n_workers)
     print(f"--> Section 0 finished in {time.time() - t_sec:.1f} s")
 
     t_sec = time.time()
-    results["sectionA_tension"] = run_analysis_A_tension_resolution(eng_s21)
+    results["sectionA_tension"] = run_analysis_A_tension_resolution(eng_s21, eng_d11, n_workers=n_workers)
     print(f"--> Section A finished in {time.time() - t_sec:.1f} s")
 
-    t_sec = time.time()
-    results["sectionB_lld_plasma"] = run_analysis_B_lld_plasma(eng_s21)
-    print(f"--> Section B finished in {time.time() - t_sec:.1f} s")
+    if n_workers >= 2:
+        t_bcd = time.time()
+        with ProcessPoolExecutor(max_workers=2) as ex:
+            fut_b = ex.submit(_run_sec_B, None)
+            fut_cd = ex.submit(_run_sec_CD, None)
+            results["sectionB_lld_plasma"] = fut_b.result()
+            results["sectionC_discriminants"], results["sectionD_convergence_ebl"] = fut_cd.result()
+        print(f"--> Sections B+C+D finished concurrently in {time.time() - t_bcd:.1f} s")
+    else:
+        t_sec = time.time()
+        results["sectionB_lld_plasma"] = run_analysis_B_lld_plasma(eng_s21)
+        print(f"--> Section B finished in {time.time() - t_sec:.1f} s")
 
-    t_sec = time.time()
-    results["sectionC_discriminants"] = run_analysis_C_discriminants(eng_s21)
-    print(f"--> Section C finished in {time.time() - t_sec:.1f} s")
+        t_sec = time.time()
+        results["sectionC_discriminants"] = run_analysis_C_discriminants(eng_s21)
+        print(f"--> Section C finished in {time.time() - t_sec:.1f} s")
 
-    t_sec = time.time()
-    results["sectionD_convergence_ebl"] = run_analysis_D_convergence_and_ebl(eng_s21, eng_d11, eng_f17)
-    print(f"--> Section D finished in {time.time() - t_sec:.1f} s")
+        t_sec = time.time()
+        results["sectionD_convergence_ebl"] = run_analysis_D_convergence_and_ebl(eng_s21, eng_d11, eng_f17)
+        print(f"--> Section D finished in {time.time() - t_sec:.1f} s")
 
     total_s = time.time() - t0
     results["meta"] = {
         "runtime_seconds": round(total_s, 2),
+        "workers": n_workers,
         "default_ebl": "saldana21",
         "ebl_brackets": ["saldana21", "dominguez11", "fran17"],
     }
