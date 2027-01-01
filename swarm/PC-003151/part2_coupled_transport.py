@@ -1,22 +1,26 @@
 #!/usr/bin/env python3
 """
 Part 2 for PC-003151:
-Converged 1D Coupled Pedestal + Stiff-Core Transport Model (Numba-accelerated).
-Validations & Quantitative Tests:
+Illustrative 1D Coupled Pedestal + Stiff-Core Transport Model (Numba-accelerated).
+Note: The pedestal degradation coefficients (eta_c_shift, c_shift, p_shift, c_alpha_t,
+c_peel_bs) are phenomenological reduced-model parameters rather than independently fixed
+from first-principles MHD stability or non-DB5 pedestal datasets; this model is therefore
+illustrative rather than an independent quantitative explanation of the observed slopes.
+
+Checks & Diagnostics:
   (1) 4-level radial grid (Nr = 40, 80, 160, 320 vs 640) & tolerance convergence table
   (2) Limiting cases: Luda+2025 IMEP constant-q & constant-Ip size scans (R = 1.55 - 4.6 m),
       fixed-peaking gyro-Bohm limit, and ITER 15 MA baseline benchmark
-  (3) Quantitative evaluation across all N = 1,645 verified NESEP > 0 discharges in
+  (3) Evaluation across all N = 1,645 verified NESEP > 0 discharges in
       ITPA DB5.2.3-STD5-IL (AUG: 892, AUG-W: 516, JET-ILW: 237) at Nr=160 (cross-checked at Nr=320):
-      global tau_E accuracy, H_20(f_sep,GW) slopes, low- vs high-f_sep,GW regime threshold,
-      core density peaking, and 5-way mechanistic ablation decomposition
-  (4) Direct 1D transport prediction on the EXACT within-device covariate-matched NESEP pairs
-      from Part 1 (AUG, AUG-W, JET-ILW) — isolating pure separatrix-density response free of
-      engineering-scaling or wall-material residuals!
-  (5) Synthetic multi-machine regression loop: fitting a naive engineering power law WITHOUT
-      n_e,sep to the 1D gyro-Bohm model's own predictions over DB5.2.3 reproduces the
-      collapsed alpha_R, inflated alpha_I, and depressed alpha_n — and restores them when
-      n_e,sep / f_sep,GW is included!
+      global tau_E accuracy, H_20(f_sep,GW) slopes, core density peaking,
+      5-way mechanistic ablations, and phenomenological parameter sensitivity sweep
+  (4) Direct comparison on the exact within-device covariate-matched NESEP pairs
+      from Part 1 (AUG, AUG-W, JET-ILW), including explicit sensitivity to c_shift (0.5x-1.5x),
+      eta_c_shift, c_alpha_t, and c_n_nu
+  (5) Illustrative synthetic regression check on the N=1,645 cloud (both without and with
+      device indicators, confirming that alpha_R is ill-conditioned under device indicators
+      even on noiseless two-machine model output while alpha_n and alpha_I shift cleanly)
 """
 import json
 import os
@@ -33,10 +37,9 @@ E_CHARGE = 1.602176634e-19
 M_PROTON = 1.67262192e-27
 ENG_COLS = ["IP", "BT", "NEL", "PLTH", "RGEO", "DELTA1", "KAPPAA", "EPS", "MEFF"]
 
-# Physically grounded parameters (zero machine-specific or wall-specific fudge factors!):
-# Anchored to EPED pedestal benchmarks (ITER p_ped ~ 105 kPa, AUG ~ 12 kPa, JET ~ 18 kPa),
-# Luda+2025 IMEP constant-q size scan (W_th ~ R^2.79), Angioni collisionality density peaking,
-# Dunne/Frassinetti outward density-pedestal shift, and Eich-Manz SepOS alpha_t.
+# Illustrative phenomenological parameters (no machine-specific or wall-specific indicators;
+# pedestal degradation coefficients eta_c_shift, c_shift, p_shift, c_alpha_t, c_peel_bs are
+# reduced-form phenomenological choices rather than independently fixed first-principles values):
 DEFAULT_PARAMS = {
     "Gw_kbm": 0.076,        # EPED KBM width coefficient: Delta_psi = Gw * sqrt(beta_p,ped)
     "p0_kPa_eped": 22.5,    # EPED pedestal pressure scale [kPa] at Bp=1 T, delta=0, M=1, beta_N=0
@@ -71,6 +74,7 @@ def _solve_1d_kernel(
     c_n0_peak, c_n_nu, nu0_peak, RLT_c0, c_nT_stab,
     chi0_gB, chi_stiff, chi_neo_scale, sigma_P_dep, Z_eff,
     Nr, tol, max_iter, fixed_peaking,
+    use_ped_transport, chi_ped0, c_tr, eta0_tr, p_tr,
 ):
     eps = a / R
     Bp = 0.2 * Ip / (a * np.sqrt(0.5 * (1.0 + kappa * kappa)))
@@ -199,7 +203,25 @@ def _solve_1d_kernel(
         S_shaf = (1.0 + c_shaf_bN * beta_N_cur) ** 0.75
 
         p_ped_ideal = (p0_kPa_eped * 1e3) * (Bp ** b_Bp_eped) * S_shaf * ((1.0 + delta) ** c_delta_pb) * (Meff ** c_mass_ped)
-        p_ped_new = p_ped_ideal * S_bs * S_shift * S_at
+        if use_ped_transport:
+            # Alternative illustrative pedestal-transport-limited model (no S_shift/S_at MHD degradation):
+            # chi_ped ~ chi_ped0 * chi_gB * (1 + c_tr * max(0, eta_sep - eta0_tr)^p_tr) capped by undegraded MHD ceiling
+            p_mhd_ceil = p_ped_ideal * S_bs
+            d_eta_tr = eta_sep - eta0_tr
+            if d_eta_tr < 0.0:
+                d_eta_tr = 0.0
+            chi_enh = 1.0 + c_tr * (d_eta_tr ** p_tr)
+            Q_ped_tr = (Plth * 1e6) / surf_fac
+            dr_ped_tr = a * (1.0 - rho_ped)
+            if dr_ped_tr < 0.01 * a:
+                dr_ped_tr = 0.01 * a
+            n_avg_tr = 0.5 * (ne_ped + nesep_val) * 1e19
+            denom_tr = 2.0 * n_avg_tr * chi_ped0 * gB_pref * (q95 * q95) * chi_enh
+            TJ_tr = ((Q_ped_tr * dr_ped_tr) / (denom_tr if denom_tr > 1e-30 else 1e-30)) ** 0.4
+            p_tr_Pa = 2.0 * (ne_ped * 1e19) * TJ_tr
+            p_ped_new = 1.0 / np.sqrt((1.0 / (p_mhd_ceil * p_mhd_ceil)) + (1.0 / (p_tr_Pa * p_tr_Pa)))
+        else:
+            p_ped_new = p_ped_ideal * S_bs * S_shift * S_at
         beta_p_ped = 2.0 * MU0 * p_ped_new / (Bp * Bp)
         Delta_psi = Gw_kbm * np.sqrt(beta_p_ped)
         if Delta_psi < 0.015:
@@ -349,6 +371,7 @@ def solve_discharge_1d(
     Ip, Bt, nel, Plth, R, a, kappa, delta, Meff,
     nesep=None, eta_sep_fixed=None, Te_sep_fixed_eV=None,
     params=None, Nr=160, tol=1e-10, max_iter=300, fixed_peaking=False,
+    use_ped_transport=False, chi_ped0=0.008, c_tr=12.0, eta0_tr=0.10, p_tr=1.5,
 ):
     P = DEFAULT_PARAMS if params is None else {**DEFAULT_PARAMS, **params}
     out = _solve_1d_kernel(
@@ -362,6 +385,7 @@ def solve_discharge_1d(
         P["c_n0_peak"], P["c_n_nu"], P["nu0_peak"], P["RLT_c0"], P["c_nT_stab"],
         P["chi0_gB"], P["chi_stiff"], P["chi_neo_scale"], P["sigma_P_dep"], P["Z_eff_default"],
         int(Nr), float(tol), int(max_iter), bool(fixed_peaking),
+        bool(use_ped_transport), float(chi_ped0), float(c_tr), float(eta0_tr), float(p_tr),
     )
     return {
         "converged": bool(out[0]),
@@ -448,6 +472,16 @@ def luda_imep_size_scans():
     exp_s1_full = float(np.polyfit(np.log(Rs), np.log([x["W_th_MJ"] for x in s1_full]), 1)[0])
     exp_s1_fixpk = float(np.polyfit(np.log(Rs), np.log([x["W_th_MJ"] for x in s1_fixpk]), 1)[0])
     exp_s1_pped = float(np.polyfit(np.log(Rs), np.log([x["p_ped_kPa"] for x in s1_full]), 1)[0])
+    # Check insensitivity of fixed-eta_sep constant-q scan to c_shift (0.5x vs 1.5x)
+    s1_cshift_sens = {}
+    for sc in [0.5, 1.5]:
+        Ws_sc = [
+            solve_discharge_1d(5.62 * (R / 4.60), Bt, 6.5, Plth, R, R * eps, kappa, delta, Meff,
+                               eta_sep_fixed=0.25, Te_sep_fixed_eV=100.0,
+                               params={"c_shift": sc * DEFAULT_PARAMS["c_shift"]}, Nr=160)["W_th_MJ"]
+            for R in Rs
+        ]
+        s1_cshift_sens[f"c_shift_x{sc:.1f}"] = float(np.polyfit(np.log(Rs), np.log(Ws_sc), 1)[0])
 
     s2_full = []
     for R in Rs:
@@ -480,6 +514,7 @@ def luda_imep_size_scans():
             "points_fixed_peaking": s1_fixpk,
             "W_exponent_full": exp_s1_full,
             "W_exponent_fixed_peaking": exp_s1_fixpk,
+            "W_exponent_c_shift_sensitivity": s1_cshift_sens,
             "p_ped_exponent_full": exp_s1_pped,
             "benchmark_Luda2025_IMEP": 2.79,
             "benchmark_IPB98": 2.83,
@@ -531,6 +566,7 @@ def evaluate_on_db5_nesep():
         s_sh = np.zeros(len(sub))
         s_bs = np.zeros(len(sub))
         s_at = np.zeros(len(sub))
+        etas = np.zeros(len(sub))
         nconv = 0
         for i in range(len(sub)):
             res = solve_discharge_1d(
@@ -543,12 +579,13 @@ def evaluate_on_db5_nesep():
             s_sh[i] = res["S_shift"]
             s_bs[i] = res["S_bs"]
             s_at[i] = res["S_at"]
+            etas[i] = res["eta_sep"]
             if res["converged"]:
                 nconv += 1
-        return taus, ppeds, peaks, s_sh, s_bs, s_at, nconv
+        return taus, ppeds, peaks, s_sh, s_bs, s_at, etas, nconv
 
     # Relied-on Nr=160 AND one resolution beyond (Nr=320) across ALL 1,645 discharges!
-    tau_full, pped_full, pk_full, ssh_f, sbs_f, sat_f, nconv_f = run_batch(Nr=160)
+    tau_full, pped_full, pk_full, ssh_f, sbs_f, sat_f, eta_f, nconv_f = run_batch(Nr=160)
     tau_full_320, *_ = run_batch(Nr=320)
     batch_max_rel_diff_160_320 = float(np.max(np.abs(tau_full - tau_full_320) / tau_full_320))
 
@@ -589,6 +626,7 @@ def evaluate_on_db5_nesep():
     }
 
     match_cols = ["IP", "BT", "NEL", "PLTH", "DELTA1", "KAPPAA", "MEFF"]
+    pair_cache = {}
     for tok in ["AUG", "AUGW", "JETILW"]:
         mt = (sub["TOK"].values == tok)
         m_lo = mt & (f_sep_GW < 0.10)
@@ -608,6 +646,7 @@ def evaluate_on_db5_nesep():
             "peaking_obs_slope": slope_stats(sub["ne_peak_obs"].values, mpk) if mpk.sum() >= 20 else None,
             "peaking_mod_slope": slope_stats(sub["pk_mod"].values, mt),
             "median_p_ped_kPa": float(np.median(pped_full[mt])),
+            "eta_sep_q10_med_q90": [float(np.percentile(eta_f[mt], 10)), float(np.median(eta_f[mt])), float(np.percentile(eta_f[mt], 90))],
             "median_S_shift": float(np.median(ssh_f[mt])),
             "median_S_bs": float(np.median(sbs_f[mt])),
             "median_S_at": float(np.median(sat_f[mt])),
@@ -630,6 +669,10 @@ def evaluate_on_db5_nesep():
 
         # Compare OBS vs 1D FULL MODEL vs 1D NO-SHIFT vs 1D FIXED-PEAKING on identical pairs!
         idx_global = np.where(mt)[0]
+        m_lo_p = fs_t[j0] < 0.10
+        m_hi_p = fs_t[i0] >= 0.10
+        pair_cache[tok] = (idx_global, i0, j0, dln_f, m_lo_p, m_hi_p)
+
         def pair_slope(arr_global, mask_p=None):
             arr_t = arr_global[idx_global]
             dy = np.log(arr_t[j0] / arr_t[i0])
@@ -639,8 +682,6 @@ def evaluate_on_db5_nesep():
                 return float(np.sum(dln_f[mask_p] * dy[mask_p]) / np.sum(dln_f[mask_p]**2))
             return float(np.sum(dln_f * dy) / np.sum(dln_f**2))
 
-        m_lo_p = fs_t[j0] < 0.10
-        m_hi_p = fs_t[i0] >= 0.10
         # Note: evaluate dln(H20) so tiny <=12% covariate differences are also adjusted identically for obs & model!
         h_obs_g = sub["TAUTH"].values / tau_itpa20il
         h_mod_g = tau_full / tau_itpa20il
@@ -648,6 +689,16 @@ def evaluate_on_db5_nesep():
         h_noat_g = tau_noat / tau_itpa20il
         h_fixpk_g = tau_fixpk / tau_itpa20il
         h_noed_g = tau_noedge / tau_itpa20il
+        def pair_quad_b1(arr_global):
+            arr_t = arr_global[idx_global]
+            dy = np.log(arr_t[j0] / arr_t[i0])
+            fmid = 0.5 * (np.log(fs_t[i0]) + np.log(fs_t[j0])) - np.log(0.10)
+            Xq = np.column_stack([dln_f, fmid * dln_f])
+            bq = np.linalg.lstsq(Xq, dy, rcond=None)[0]
+            return float(bq[0]), float(bq[1])
+
+        b0_obs, b1_obs = pair_quad_b1(h_obs_g)
+        b0_mod, b1_mod = pair_quad_b1(h_mod_g)
         comparison["within_device_matched_pairs_1D_vs_obs"][tok] = {
             "N_pairs": int(len(i0)),
             "N_low_pairs": int(m_lo_p.sum()),
@@ -664,7 +715,49 @@ def evaluate_on_db5_nesep():
             "high_fsep_mod": pair_slope(h_mod_g, m_hi_p),
             "high_fsep_mod_noshift": pair_slope(h_nosh_g, m_hi_p),
             "high_fsep_mod_fixpk": pair_slope(h_fixpk_g, m_hi_p),
+            "quad_b0_obs": b0_obs,
+            "quad_b1_obs": b1_obs,
+            "quad_b0_mod": b0_mod,
+            "quad_b1_mod": b1_mod,
         }
+
+    # Explicit sensitivity sweep of uncalibrated phenomenological pedestal/core parameters
+    def _eval_pair_summary(tau_arr):
+        h_arr = tau_arr / tau_itpa20il
+        res_s = {
+            "ratio_AUGW_to_AUG_med_H20": float(np.median(h_arr[sub["TOK"] == "AUGW"]) / np.median(h_arr[sub["TOK"] == "AUG"])),
+            "by_device": {},
+        }
+        for tk in ["AUG", "AUGW", "JETILW"]:
+            idx_g, i0_, j0_, df_, ml_, mh_ = pair_cache[tk]
+            ht_ = h_arr[idx_g]
+            dy_ = np.log(ht_[j0_] / ht_[i0_])
+            res_s["by_device"][tk] = {
+                "all": float(np.sum(df_ * dy_) / np.sum(df_**2)),
+                "low": float(np.sum(df_[ml_] * dy_[ml_]) / np.sum(df_[ml_]**2)),
+                "high": float(np.sum(df_[mh_] * dy_[mh_]) / np.sum(df_[mh_]**2)),
+            }
+        return res_s
+
+    sensitivity_specs = [
+        ("c_shift_x0p5", {"c_shift": 0.5 * DEFAULT_PARAMS["c_shift"]}),
+        ("c_shift_x1p5", {"c_shift": 1.5 * DEFAULT_PARAMS["c_shift"]}),
+        ("eta_c_shift_0p08", {"eta_c_shift": 0.08}),
+        ("eta_c_shift_0p18", {"eta_c_shift": 0.18}),
+        ("c_alpha_t_x0p5", {"c_alpha_t": 0.5 * DEFAULT_PARAMS["c_alpha_t"]}),
+        ("c_alpha_t_x1p5", {"c_alpha_t": 1.5 * DEFAULT_PARAMS["c_alpha_t"]}),
+        ("c_n_nu_x0p5", {"c_n_nu": 0.5 * DEFAULT_PARAMS["c_n_nu"]}),
+        ("c_n_nu_x1p5", {"c_n_nu": 1.5 * DEFAULT_PARAMS["c_n_nu"]}),
+    ]
+    parameter_sensitivity = {
+        "observed_DB5": _eval_pair_summary(sub["TAUTH"].values),
+        "baseline_default": _eval_pair_summary(tau_full),
+    }
+    for s_nm, s_ovr in sensitivity_specs:
+        t_s, *_ = run_batch(s_ovr, Nr=160)
+        entry_s = _eval_pair_summary(t_s)
+        entry_s["overrides"] = s_ovr
+        parameter_sensitivity[s_nm] = entry_s
 
     m_all = np.ones(len(sub), dtype=bool)
     m_hi_all = f_sep_GW >= 0.10
@@ -685,11 +778,14 @@ def evaluate_on_db5_nesep():
             "ratio_AUGW_to_AUG_med_H20": float(np.median(h_arr[sub["TOK"] == "AUGW"]) / np.median(h_arr[sub["TOK"] == "AUG"])),
         }
 
-    # Synthetic multi-machine WLS regression loop (N=1,645)
+    # Illustrative synthetic WLS regression check (N=1,645), both without and with device indicators
     vc = sub["TOK"].value_counts()
     w = 1.0 / (2.0 + np.sqrt(sub["TOK"].map(vc).values.astype(float)) / 4.0)
     sw = np.sqrt(w)
     X_eng = np.column_stack([np.ones(len(sub))] + [np.log(np.abs(sub[c].values)) for c in ENG_COLS])
+    is_augw = (sub["TOK"] == "AUGW").astype(float).values
+    is_jet = (sub["TOK"] == "JETILW").astype(float).values
+    X_ind = np.column_stack([X_eng, is_augw, is_jet])
 
     def reg_pair(y_log):
         b_short = np.linalg.lstsq(X_eng * sw[:, None], y_log * sw, rcond=None)[0]
@@ -697,12 +793,20 @@ def evaluate_on_db5_nesep():
         b_n = np.linalg.lstsq(X_n * sw[:, None], y_log * sw, rcond=None)[0]
         X_f = np.column_stack([X_eng, np.log(f_sep_GW)])
         b_f = np.linalg.lstsq(X_f * sw[:, None], y_log * sw, rcond=None)[0]
+        b_ind_short = np.linalg.lstsq(X_ind * sw[:, None], y_log * sw, rcond=None)[0]
+        b_ind_n = np.linalg.lstsq(np.column_stack([X_ind, np.log(nesep19)]) * sw[:, None], y_log * sw, rcond=None)[0]
         def pack(b, extra=None):
             d = {"alpha_R": float(b[5]), "alpha_I": float(b[1]), "alpha_B": float(b[2]), "alpha_n": float(b[3]), "alpha_P": float(b[4]), "alpha_eps": float(b[8])}
             if extra:
                 d[extra] = float(b[-1])
             return d
-        return {"short_no_NESEP": pack(b_short), "ext_ln_NESEP": pack(b_n, "gamma_NESEP"), "ext_ln_fsepGW": pack(b_f, "gamma_fsepGW")}
+        return {
+            "short_no_NESEP": pack(b_short),
+            "ext_ln_NESEP": pack(b_n, "gamma_NESEP"),
+            "ext_ln_fsepGW": pack(b_f, "gamma_fsepGW"),
+            "with_AUGW_JETILW_short": pack(b_ind_short),
+            "with_AUGW_JETILW_plus_lnNESEP": pack(b_ind_n, "gamma_NESEP"),
+        }
 
     synthetic_loop = {
         "observed_DB5_N1645": reg_pair(np.log(sub["TAUTH"].values)),
@@ -710,10 +814,110 @@ def evaluate_on_db5_nesep():
         "model_no_edge_degrad_N1645": reg_pair(np.log(tau_noedge)),
     }
 
+    # Kotschenreuther (Ip in [0.79, 1.01] MA, top-third alpha) window check on AUG all-C:
+    # compares observed data against the purely MHD-pedestal-limited 1D model (no pedestal transport term)
+    m_allc = (sub["TOK"].values == "AUG") & (sub["WALMAT"].values == "C") & (sub["DIVMAT"].values == "C")
+    gc = sub[m_allc].copy().reset_index(drop=True)
+    tau_gc_mod = tau_full[m_allc]
+    R_c, a_c, ka_c = gc["RGEO"].values, gc["RGEO"].values * gc["EPS"].values, gc["KAPPAA"].values
+    Bp_c = 0.2 * gc["IP"].abs().values / (a_c * np.sqrt(0.5 * (1.0 + ka_c**2)))
+    V_c = 2.0 * np.pi**2 * R_c * (a_c**2) * ka_c
+    gc["nesep_nel"] = (gc["NESEP"].values / 1e19) / gc["NEL"].values
+    gc["alpha_obs"] = gc["EPS"].values * (2.0 * MU0 * ((2.0 / 3.0) * gc["PLTH"].values * gc["TAUTH"].values * 1e6 / V_c) / (Bp_c**2))
+    gc["alpha_mod"] = gc["EPS"].values * (2.0 * MU0 * ((2.0 / 3.0) * gc["PLTH"].values * tau_gc_mod * 1e6 / V_c) / (Bp_c**2))
+    gc["tau_mod"] = tau_gc_mod
+    gc["H20_mod"] = tau_gc_mod / tau_itpa20il[m_allc]
+
+    kot_alpha_win = {}
+    for lbl_k, a_c_, t_c_, h_c_ in [
+        ("observed_AUG_allC", "alpha_obs", "TAUTH", "H20_obs"),
+        ("model_1D_MHD_pedestal", "alpha_mod", "tau_mod", "H20_mod"),
+    ]:
+        q67 = float(gc[a_c_].quantile(2.0 / 3.0))
+        win = gc[(gc["IP"].abs() >= 0.79) & (gc["IP"].abs() <= 1.01) & (gc[a_c_] >= q67)]
+        xw = win["nesep_nel"].values
+        lo_w = win[xw <= np.quantile(xw, 0.25)]
+        hi_w = win[xw >= np.quantile(xw, 0.75)]
+        kot_alpha_win[lbl_k] = {
+            "N_window": int(len(win)),
+            "n_sepN_med_lowQ": float(lo_w["nesep_nel"].median()),
+            "n_sepN_med_highQ": float(hi_w["nesep_nel"].median()),
+            "H20_ratio_low_over_high": float(lo_w[h_c_].median() / hi_w[h_c_].median()),
+            "tau_over_Ip_ratio_low_over_high": float((lo_w[t_c_] / lo_w["IP"].abs()).median() / (hi_w[t_c_] / hi_w["IP"].abs()).median()),
+            "Wth_over_Ip_ratio_low_over_high": float((lo_w["PLTH"] * lo_w[t_c_] / lo_w["IP"].abs()).median() / (hi_w["PLTH"] * hi_w[t_c_] / hi_w["IP"].abs()).median()),
+            "Plth_ratio_high_over_low": float(hi_w["PLTH"].median() / lo_w["PLTH"].median()),
+        }
+
+    # Alternative illustrative pedestal-transport-limited variant (demonstrating mechanism non-uniqueness)
+    ped_transport_comparison = {}
+    t_pt_ctr12 = None
+    for pt_nm, chi0_pt, ctr_pt in [
+        ("ped_transport_ctr12", 0.008, 12.0),
+        ("ped_transport_ctr25", 0.012, 25.0),
+    ]:
+        t_pt = np.zeros(len(sub))
+        p_pt = np.zeros(len(sub))
+        conv_pt = 0
+        max_diff_pt = 0.0
+        for i in range(len(sub)):
+            r_pt = solve_discharge_1d(
+                ip[i], bt[i], nel[i], pl[i], R[i], a[i], ka[i], delta[i], M[i],
+                nesep=nesep19[i], Nr=160, tol=1e-10,
+                use_ped_transport=True, chi_ped0=chi0_pt, c_tr=ctr_pt, eta0_tr=0.10, p_tr=1.5,
+            )
+            t_pt[i] = r_pt["tau_E_s"]
+            p_pt[i] = r_pt["p_ped_kPa"]
+            conv_pt += int(r_pt["converged"])
+            if i % 16 == 0:
+                r_pt320 = solve_discharge_1d(
+                    ip[i], bt[i], nel[i], pl[i], R[i], a[i], ka[i], delta[i], M[i],
+                    nesep=nesep19[i], Nr=320, tol=1e-10,
+                    use_ped_transport=True, chi_ped0=chi0_pt, c_tr=ctr_pt, eta0_tr=0.10, p_tr=1.5,
+                )
+                max_diff_pt = max(max_diff_pt, abs(t_pt[i] - r_pt320["tau_E_s"]) / r_pt320["tau_E_s"])
+        if pt_nm == "ped_transport_ctr12":
+            t_pt_ctr12 = t_pt
+        entry_pt = _eval_pair_summary(t_pt)
+        entry_pt["chi_ped0"] = chi0_pt
+        entry_pt["c_tr"] = ctr_pt
+        entry_pt["converged_count"] = int(conv_pt)
+        entry_pt["max_rel_diff_Nr160_vs_Nr320"] = float(max_diff_pt)
+        log_err_pt = np.log(sub["TAUTH"].values / t_pt)
+        entry_pt["centered_log_rmse_by_device"] = {
+            tk: float(np.std(log_err_pt[sub["TOK"].values == tk])) for tk in ["AUG", "AUGW", "JETILW"]
+        }
+        entry_pt["median_p_ped_kPa_by_device"] = {
+            tk: float(np.median(p_pt[sub["TOK"].values == tk])) for tk in ["AUG", "AUGW", "JETILW"]
+        }
+        ped_transport_comparison[pt_nm] = entry_pt
+
+    # Add pedestal-transport variant to Kotschenreuther (Ip, top-third alpha) window check
+    tau_gc_pt = t_pt_ctr12[m_allc]
+    gc["alpha_pt"] = gc["EPS"].values * (2.0 * MU0 * ((2.0 / 3.0) * gc["PLTH"].values * tau_gc_pt * 1e6 / V_c) / (Bp_c**2))
+    gc["tau_pt"] = tau_gc_pt
+    gc["H20_pt"] = tau_gc_pt / tau_itpa20il[m_allc]
+    q67_pt = float(gc["alpha_pt"].quantile(2.0 / 3.0))
+    win_pt = gc[(gc["IP"].abs() >= 0.79) & (gc["IP"].abs() <= 1.01) & (gc["alpha_pt"] >= q67_pt)]
+    xw_pt = win_pt["nesep_nel"].values
+    lo_pt = win_pt[xw_pt <= np.quantile(xw_pt, 0.25)]
+    hi_pt = win_pt[xw_pt >= np.quantile(xw_pt, 0.75)]
+    kot_alpha_win["model_1D_ped_transport_ctr12"] = {
+        "N_window": int(len(win_pt)),
+        "n_sepN_med_lowQ": float(lo_pt["nesep_nel"].median()),
+        "n_sepN_med_highQ": float(hi_pt["nesep_nel"].median()),
+        "H20_ratio_low_over_high": float(lo_pt["H20_pt"].median() / hi_pt["H20_pt"].median()),
+        "tau_over_Ip_ratio_low_over_high": float((lo_pt["tau_pt"] / lo_pt["IP"].abs()).median() / (hi_pt["tau_pt"] / hi_pt["IP"].abs()).median()),
+        "Wth_over_Ip_ratio_low_over_high": float((lo_pt["PLTH"] * lo_pt["tau_pt"] / lo_pt["IP"].abs()).median() / (hi_pt["PLTH"] * hi_pt["tau_pt"] / hi_pt["IP"].abs()).median()),
+        "Plth_ratio_high_over_low": float(hi_pt["PLTH"].median() / lo_pt["PLTH"].median()),
+    }
+
     return {
         "comparison": comparison,
         "ablations": ablations,
+        "parameter_sensitivity": parameter_sensitivity,
+        "pedestal_transport_alternative": ped_transport_comparison,
         "synthetic_regression_loop": synthetic_loop,
+        "kotschenreuther_alpha_window_check": kot_alpha_win,
     }
 
 
@@ -730,7 +934,7 @@ def main():
         "db5_nesep_evaluation": db5_eval,
     }
     with open(OUT_JSON, "w") as f:
-        json.dump(out, f, indent=2)
+        json.dump(out, f, indent=2, allow_nan=False)
 
     print("=== PART 2 COMPLETE: COUPLED 1D TRANSPORT MODEL ===")
     print("\n1. Convergence (Nr=160 & Nr=320 vs Nr=640):")
@@ -756,10 +960,22 @@ def main():
     for nm, a_d in db5_eval["ablations"].items():
         print(f"  {nm:30s}: all={a_d['slope_all_1645']:+.3f} | high(>=0.10)={a_d['slope_high_fsep_ge010']:+.3f} | AUGW/AUG H20={a_d['ratio_AUGW_to_AUG_med_H20']:.3f}")
 
-    print("\n6. Synthetic Multi-Machine Regression Loop (N=1,645):")
+    print("\n5b. Phenomenological Parameter Sensitivity on Matched Pairs (all / high):")
+    for nm, ps in db5_eval["parameter_sensitivity"].items():
+        bd = ps["by_device"]
+        print(f"  {nm:20s} | AUGW/AUG={ps['ratio_AUGW_to_AUG_med_H20']:.3f} | AUG {bd['AUG']['all']:+.3f}/{bd['AUG']['high']:+.3f} | AUGW {bd['AUGW']['all']:+.3f}/{bd['AUGW']['high']:+.3f} | JETILW {bd['JETILW']['all']:+.3f}/{bd['JETILW']['high']:+.3f}")
+
+    print("\n5c. Alternative Illustrative Pedestal-Transport-Limited Variant (Mechanism Non-Uniqueness):")
+    for nm, pt in db5_eval["pedestal_transport_alternative"].items():
+        bd = pt["by_device"]
+        cr = pt["centered_log_rmse_by_device"]
+        print(f"  {nm:20s} | conv={pt['converged_count']}/1645 | AUG {bd['AUG']['all']:+.3f}/{bd['AUG']['high']:+.3f} (RMSE {cr['AUG']:.3f}) | AUGW {bd['AUGW']['all']:+.3f}/{bd['AUGW']['high']:+.3f} (RMSE {cr['AUGW']:.3f}) | JETILW {bd['JETILW']['all']:+.3f}/{bd['JETILW']['high']:+.3f} (RMSE {cr['JETILW']:.3f})")
+
+    print("\n6. Illustrative Synthetic Regression Check (N=1,645, no indicators vs AUGW+JETILW indicators):")
     for nm, sd in db5_eval["synthetic_regression_loop"].items():
         sh, exn, exf = sd["short_no_NESEP"], sd["ext_ln_NESEP"], sd["ext_ln_fsepGW"]
-        print(f"  {nm:28s}: short R={sh['alpha_R']:+.3f} I={sh['alpha_I']:+.3f} n={sh['alpha_n']:+.3f} P={sh['alpha_P']:+.3f} -> +NESEP R={exn['alpha_R']:+.3f} n={exn['alpha_n']:+.3f} g={exn['gamma_NESEP']:+.3f} -> +fsep R={exf['alpha_R']:+.3f}")
+        ish, iexn = sd["with_AUGW_JETILW_short"], sd["with_AUGW_JETILW_plus_lnNESEP"]
+        print(f"  {nm:28s}: no-ind R={sh['alpha_R']:+.3f}->{exn['alpha_R']:+.3f} (fsep {exf['alpha_R']:+.3f}) | +ind R={ish['alpha_R']:+.3f}->{iexn['alpha_R']:+.3f}, n={ish['alpha_n']:+.3f}->{iexn['alpha_n']:+.3f}")
     print(f"Saved full output to {OUT_JSON}")
 
 

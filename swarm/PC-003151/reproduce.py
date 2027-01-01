@@ -3,8 +3,8 @@
 Master 1-command reproduction driver for PC-003151.
 Runs:
   1. part1_theorems_and_db5.py (exact sympy theorems + ITPA DB5.2.3 analysis)
-  2. part2_coupled_transport.py (converged 1D coupled pedestal + stiff-core model)
-  3. Generates compact summary tables in submission/PC-003151/results/
+  2. part2_coupled_transport.py (illustrative 1D coupled pedestal + stiff-core model)
+  3. Generates compact summary results in results/
 """
 import os
 import subprocess
