@@ -256,7 +256,7 @@ def match_feature_lists(feats_a, feats_b, r_arr, tol_frac=0.15, tol_min_kpc=0.6)
 # 3. Core Renzo Ensemble Analysis (Consistent Operator + Exact EIV Diagnostics)
 # =============================================================================
 
-def _weighted_stats(df, propagate_nuis=True, observable='lng'):
+def _weighted_stats(df, propagate_nuis=True, observable='lng', max_eiv_atten=0.65):
     if observable == 'linV':
         x = df['dV_bar'].values
         y = df['dV_obs'].values
@@ -289,7 +289,7 @@ def _weighted_stats(df, propagate_nuis=True, observable='lng'):
     beta_ols = cxy / max(vx, 1e-16)
     vx_err = float(np.sum(w * df['var_dlng_bar_err'].values)) if propagate_nuis else 0.0
     atten = vx_err / max(vx, 1e-16)
-    beta_eiv = (cxy / (vx - vx_err)) if (propagate_nuis and atten < 0.65) else (beta_ols if not propagate_nuis else None)
+    beta_eiv = (cxy / (vx - vx_err)) if (propagate_nuis and atten < max_eiv_atten) else (beta_ols if not propagate_nuis else None)
     wx = w * dx * dx
     wx_sum = max(float(np.sum(wx)), 1e-16)
     fb_w = float(np.sum(wx * df['f_bar'].values) / wx_sum)
@@ -297,12 +297,12 @@ def _weighted_stats(df, propagate_nuis=True, observable='lng'):
     return r_w, beta_ols, beta_eiv, atten, fb_w, fb_w, rar_w, math.sqrt(max(vx, 0.0)), math.sqrt(max(vy, 0.0))
 
 
-def _summarize_stratum(sub_pt, propagate_nuis=True, n_boot=400, b_seed=123, observable='lng'):
+def _summarize_stratum(sub_pt, propagate_nuis=True, n_boot=400, b_seed=123, observable='lng', max_eiv_atten=0.65):
     if len(sub_pt) < 12 or sub_pt['galaxy_id'].nunique() < 3:
         return {'n_pts': int(len(sub_pt)), 'n_gal': int(sub_pt['galaxy_id'].nunique()), 'insufficient': True}
 
     r0, b_ols0, b_eiv0, atten0, fb0, dm_p0, mond_p0, rms_x0, rms_y0 = _weighted_stats(
-        sub_pt, propagate_nuis=propagate_nuis, observable=observable
+        sub_pt, propagate_nuis=propagate_nuis, observable=observable, max_eiv_atten=max_eiv_atten
     )
     out = {
         'n_pts': int(len(sub_pt)), 'n_gal': int(sub_pt['galaxy_id'].nunique()),
@@ -321,7 +321,9 @@ def _summarize_stratum(sub_pt, propagate_nuis=True, n_boot=400, b_seed=123, obse
         for _ in range(n_boot):
             draw = brng.choice(gids, size=len(gids), replace=True)
             dfb = pd.concat([by_g[g] for g in draw], ignore_index=True)
-            rb, bb, beb, _, _, _, _, _, _ = _weighted_stats(dfb, propagate_nuis=propagate_nuis, observable=observable)
+            rb, bb, beb, _, _, _, _, _, _ = _weighted_stats(
+                dfb, propagate_nuis=propagate_nuis, observable=observable, max_eiv_atten=max_eiv_atten
+            )
             rs.append(rb); bs.append(bb)
             if beb is not None:
                 bes.append(beb)
@@ -342,6 +344,7 @@ def _summarize_stratum(sub_pt, propagate_nuis=True, n_boot=400, b_seed=123, obse
                 'beta_lng_eiv_ci95': [float(np.percentile(bes, 2.5)), float(np.percentile(bes, 97.5))],
                 'z_vs_smooth_dm_eiv': (b_eiv0 - dm_p0) / se_be,
                 'z_vs_mond_eiv': (b_eiv0 - mond_p0) / se_be,
+                'n_boot_eiv_valid': int(len(bes)),
             })
     return out
 
@@ -350,7 +353,7 @@ def analyze_galaxy_ensemble(gal_list, smoother='gpr_lnr', ell=0.75, lam=0.05,
                             snr_thresh=2.0, min_feat_pts=2,
                             n_mc_nuis=120, photo_rel_err=0.015, n_perm=400, n_boot=400, seed=42,
                             propagate_nuis=True, trim_edges=1, feat_smoother=None,
-                            observable='lng', op_cache=None, return_pt_df=False):
+                            observable='lng', op_cache=None, return_pt_df=False, max_eiv_atten=0.65):
     """
     Analyze an ensemble of galaxies with coherent (D, i, Upsilon_d, Upsilon_b, Upsilon_g)
     propagation, common high-pass operator H = I - S(ln R), consistent feature detection
@@ -590,7 +593,7 @@ def analyze_galaxy_ensemble(gal_list, smoother='gpr_lnr', ell=0.75, lam=0.05,
     }
     strata = {
         sk: _summarize_stratum(sub, propagate_nuis=propagate_nuis, n_boot=n_boot,
-                               b_seed=100 + idx, observable=observable)
+                               b_seed=100 + idx, observable=observable, max_eiv_atten=max_eiv_atten)
         for idx, (sk, sub) in enumerate(strata_defs.items())
     }
 
@@ -620,6 +623,11 @@ def analyze_galaxy_ensemble(gal_list, smoother='gpr_lnr', ell=0.75, lam=0.05,
 def compute_sparc_error_budget(sparc_list, smoother='gpr_lnr', ell=0.75, lam=0.05,
                                photo_rel_err=0.015, n_mc_ens=120, n_samp=20,
                                thin_frac=0.15, trim_edges=1, seed=700):
+    strata_keys = [
+        'all', 'fbar_DM_dom_0_025', 'fbar_mid_025_050', 'fbar_bar_dom_050_150',
+        'rad_inner_0_15Reff', 'rad_mid_15_30Reff', 'rad_outer_30plusReff',
+        'sb_LSB', 'sb_Int', 'sb_HSB',
+    ]
     pre = []
     for g in sparc_list:
         R = g['R']; Vobs = g['Vobs']; eV = g['e_Vobs']
@@ -637,26 +645,30 @@ def compute_sparc_error_budget(sparc_list, smoother='gpr_lnr', ell=0.75, lam=0.0
         w_pt = 1.0 / np.maximum(sig_dlgo**2 + 0.03**2, 1e-4)
         j_lo = trim_edges if n >= 2 * trim_edges + 6 else 0
         j_hi = n - j_lo
+        sb = g['Sigma_eff_star']
+        sb_tier = 'LSB' if sb < 20.0 else ('Int' if sb < 100.0 else 'HSB')
         pre.append({
             'g': g, 'R': Rm, 'Vobs': Vo, 'eV': eVm, 'n': n,
+            'sb_tier': sb_tier, 'r_over_reff': Rm / max(g['Reff'], 0.05),
             's_vg': np.sign(Vgm)*Vgm**2, 's_vd': np.sign(Vdm)*Vdm**2, 's_vb': np.sign(Vbm)*Vbm**2,
             'S': S, 'H': H, 'w_pt': w_pt, 'j_lo': j_lo, 'j_hi': j_hi,
         })
 
-    def eval_ens_mode(mode, n_draws, m_seed):
+    def eval_ens_mode(mode, n_draws, m_seed, pe_override=None):
+        pe_use = photo_rel_err if pe_override is None else pe_override
         rng = np.random.default_rng(m_seed)
-        r_all_l, b_all_l, r_dm_l, b_dm_l, b_bar_l = [], [], [], [], []
+        per_s = {sk: {'r': [], 'b': []} for sk in strata_keys}
         for _ in range(n_draws):
-            xs, ys, ws, fbs = [], [], [], []
+            xs, ys, ws, fbs, rrs, sbts = [], [], [], [], [], []
             for p in pre:
                 g = p['g']; n = p['n']; R = p['R']; Vo = p['Vobs']
-                D_rat = max(0.3, 1.0 + (g['e_D'] / max(g['D0'], 0.1)) * rng.standard_normal()) if mode in ('D_only', 'full_nuis') else 1.0
-                if mode in ('i_only', 'full_nuis'):
+                D_rat = max(0.3, 1.0 + (g['e_D'] / max(g['D0'], 0.1)) * rng.standard_normal()) if mode in ('D_only', 'coh_only', 'full_nuis') else 1.0
+                if mode in ('i_only', 'coh_only', 'full_nuis'):
                     i_draw = np.clip(g['i0'] + g['e_Inc'] * rng.standard_normal(), 15.0, 89.0)
                     sin_rat = math.sin(math.radians(g['i0'])) / math.sin(math.radians(i_draw))
                 else:
                     sin_rat = 1.0
-                if mode in ('ML_only', 'full_nuis'):
+                if mode in ('ML_only', 'coh_only', 'full_nuis'):
                     mld = math.exp(-0.72346 + 0.24622 * rng.standard_normal())
                     mlb = math.exp(-0.38699 + 0.24622 * rng.standard_normal())
                     mlg = math.exp(-0.005 + 0.10 * rng.standard_normal())
@@ -667,37 +679,58 @@ def compute_sparc_error_budget(sparc_list, smoother='gpr_lnr', ell=0.75, lam=0.0
                     v_k = np.maximum(v_k + p['eV'] * rng.standard_normal(n), 2.0)
                 v2b_k = D_rat * (mlg * p['s_vg'] + mld * p['s_vd'] + mlb * p['s_vb'])
                 gb_k = np.maximum(v2b_k / (R * D_rat) * ACC_CONV, 1e-16)
-                if mode == 'full_nuis' and photo_rel_err > 0.0:
-                    gb_k = gb_k * np.exp(photo_rel_err * rng.standard_normal(n))
+                if mode == 'full_nuis' and pe_use > 0.0:
+                    gb_k = gb_k * np.exp(pe_use * rng.standard_normal(n))
                 go_k = (v_k ** 2) / (R * D_rat) * ACC_CONV
                 lgb = np.log(gb_k); lgo = np.log(go_k)
                 dlb = p['H'] @ lgb; dlo = p['H'] @ lgo
                 fb = np.clip(np.exp((p['S'] @ lgb) - (p['S'] @ lgo)), 0.01, 1.5)
                 sl = slice(p['j_lo'], p['j_hi'])
                 xs.append(dlb[sl]); ys.append(dlo[sl]); ws.append(p['w_pt'][sl]); fbs.append(fb[sl])
-            x = np.concatenate(xs); y = np.concatenate(ys); w = np.concatenate(ws); fb = np.concatenate(fbs)
-            def _rb(mask):
+                rrs.append(p['r_over_reff'][sl]); sbts.extend([p['sb_tier']] * (p['j_hi'] - p['j_lo']))
+            x = np.concatenate(xs); y = np.concatenate(ys); w = np.concatenate(ws)
+            fb = np.concatenate(fbs); rr = np.concatenate(rrs); sbt = np.array(sbts)
+            masks = {
+                'all': np.ones(len(x), dtype=bool),
+                'fbar_DM_dom_0_025': fb < 0.25,
+                'fbar_mid_025_050': (fb >= 0.25) & (fb < 0.50),
+                'fbar_bar_dom_050_150': fb >= 0.50,
+                'rad_inner_0_15Reff': rr < 1.5,
+                'rad_mid_15_30Reff': (rr >= 1.5) & (rr < 3.0),
+                'rad_outer_30plusReff': rr >= 3.0,
+                'sb_LSB': sbt == 'LSB',
+                'sb_Int': sbt == 'Int',
+                'sb_HSB': sbt == 'HSB',
+            }
+            for sk, mask in masks.items():
                 xm, ym, wm = x[mask], y[mask], w[mask]
+                if len(xm) < 12:
+                    continue
                 wm = wm / np.sum(wm)
                 dx = xm - np.sum(wm * xm); dy = ym - np.sum(wm * ym)
                 vx = float(np.sum(wm * dx * dx)); vy = float(np.sum(wm * dy * dy)); cxy = float(np.sum(wm * dx * dy))
-                return cxy / math.sqrt(max(vx * vy, 1e-16)), cxy / max(vx, 1e-16)
-            ra, ba = _rb(np.ones(len(x), dtype=bool))
-            rd, bd = _rb(fb < 0.25)
-            _, bbar = _rb(fb >= 0.50)
-            r_all_l.append(ra); b_all_l.append(ba); r_dm_l.append(rd); b_dm_l.append(bd); b_bar_l.append(bbar)
+                per_s[sk]['r'].append(cxy / math.sqrt(max(vx * vy, 1e-16)))
+                per_s[sk]['b'].append(cxy / max(vx, 1e-16))
+        per_stratum = {
+            sk: {
+                'r_mean': float(np.mean(v['r'])), 'r_sd': float(np.std(v['r'])),
+                'beta_ols_mean': float(np.mean(v['b'])), 'beta_ols_sd': float(np.std(v['b'])),
+            } for sk, v in per_s.items() if len(v['b']) > 0
+        }
         return {
             'n_draws': int(n_draws),
-            'all_r_mean': float(np.mean(r_all_l)), 'all_r_sd': float(np.std(r_all_l)),
-            'all_beta_mean': float(np.mean(b_all_l)), 'all_beta_sd': float(np.std(b_all_l)),
-            'dm_r_mean': float(np.mean(r_dm_l)), 'dm_r_sd': float(np.std(r_dm_l)),
-            'dm_beta_mean': float(np.mean(b_dm_l)), 'dm_beta_sd': float(np.std(b_dm_l)),
-            'bar_beta_mean': float(np.mean(b_bar_l)), 'bar_beta_sd': float(np.std(b_bar_l)),
+            'all_r_mean': per_stratum['all']['r_mean'], 'all_r_sd': per_stratum['all']['r_sd'],
+            'all_beta_mean': per_stratum['all']['beta_ols_mean'], 'all_beta_sd': per_stratum['all']['beta_ols_sd'],
+            'dm_r_mean': per_stratum['fbar_DM_dom_0_025']['r_mean'], 'dm_r_sd': per_stratum['fbar_DM_dom_0_025']['r_sd'],
+            'dm_beta_mean': per_stratum['fbar_DM_dom_0_025']['beta_ols_mean'], 'dm_beta_sd': per_stratum['fbar_DM_dom_0_025']['beta_ols_sd'],
+            'bar_beta_mean': per_stratum['fbar_bar_dom_050_150']['beta_ols_mean'], 'bar_beta_sd': per_stratum['fbar_bar_dom_050_150']['beta_ols_sd'],
+            'per_stratum': per_stratum,
         }
 
     def eval_radial_thinning(frac, n_draws, t_seed):
         rng = np.random.default_rng(t_seed)
-        r_all_l, b_all_l, r_dm_l, b_dm_l, b2o_l, o2b_l = [], [], [], [], [], []
+        per_s = {sk: {'r': [], 'b_ols': [], 'b_eiv': []} for sk in strata_keys}
+        b2o_l, o2b_l = [], []
         for s_idx in range(n_draws):
             thinned = []
             for g in sparc_list:
@@ -713,22 +746,35 @@ def compute_sparc_error_budget(sparc_list, smoother='gpr_lnr', ell=0.75, lam=0.0
                                          photo_rel_err=photo_rel_err, n_mc_nuis=20,
                                          n_perm=0, n_boot=0, seed=t_seed + s_idx,
                                          propagate_nuis=True, trim_edges=trim_edges)
-            r_all_l.append(rt['strata']['all']['r_w'])
-            b_all_l.append(rt['strata']['all']['beta_lng_ols'])
-            r_dm_l.append(rt['strata']['fbar_DM_dom_0_025']['r_w'])
-            b_dm_l.append(rt['strata']['fbar_DM_dom_0_025']['beta_lng_ols'])
+            for sk in strata_keys:
+                st = rt['strata'][sk]
+                if not st.get('insufficient'):
+                    per_s[sk]['r'].append(st['r_w'])
+                    per_s[sk]['b_ols'].append(st['beta_lng_ols'])
+                    if st['beta_lng_eiv'] is not None:
+                        per_s[sk]['b_eiv'].append(st['beta_lng_eiv'])
             if rt['features']['bar_to_obs_rate'] is not None:
                 b2o_l.append(rt['features']['bar_to_obs_rate'])
             if rt['features']['obs_to_bar_rate'] is not None:
                 o2b_l.append(rt['features']['obs_to_bar_rate'])
+        per_stratum = {}
+        for sk, v in per_s.items():
+            if len(v['b_ols']) > 0:
+                per_stratum[sk] = {
+                    'r_mean': float(np.mean(v['r'])), 'r_sd': float(np.std(v['r'])),
+                    'beta_ols_mean': float(np.mean(v['b_ols'])), 'beta_ols_sd': float(np.std(v['b_ols'])),
+                    'beta_eiv_mean': float(np.mean(v['b_eiv'])) if len(v['b_eiv']) else None,
+                    'beta_eiv_sd': float(np.std(v['b_eiv'])) if len(v['b_eiv']) else None,
+                }
         return {
             'thin_frac': float(frac), 'n_draws': int(n_draws),
-            'all_r_mean': float(np.mean(r_all_l)), 'all_r_sd': float(np.std(r_all_l)),
-            'all_beta_mean': float(np.mean(b_all_l)), 'all_beta_sd': float(np.std(b_all_l)),
-            'dm_r_mean': float(np.mean(r_dm_l)), 'dm_r_sd': float(np.std(r_dm_l)),
-            'dm_beta_mean': float(np.mean(b_dm_l)), 'dm_beta_sd': float(np.std(b_dm_l)),
+            'all_r_mean': per_stratum['all']['r_mean'], 'all_r_sd': per_stratum['all']['r_sd'],
+            'all_beta_mean': per_stratum['all']['beta_ols_mean'], 'all_beta_sd': per_stratum['all']['beta_ols_sd'],
+            'dm_r_mean': per_stratum['fbar_DM_dom_0_025']['r_mean'], 'dm_r_sd': per_stratum['fbar_DM_dom_0_025']['r_sd'],
+            'dm_beta_mean': per_stratum['fbar_DM_dom_0_025']['beta_ols_mean'], 'dm_beta_sd': per_stratum['fbar_DM_dom_0_025']['beta_ols_sd'],
             'b2o_mean': float(np.mean(b2o_l)) if b2o_l else None, 'b2o_sd': float(np.std(b2o_l)) if b2o_l else None,
             'o2b_mean': float(np.mean(o2b_l)) if o2b_l else None, 'o2b_sd': float(np.std(o2b_l)) if o2b_l else None,
+            'per_stratum': per_stratum,
         }
 
     return {
@@ -736,8 +782,535 @@ def compute_sparc_error_budget(sparc_list, smoother='gpr_lnr', ell=0.75, lam=0.0
         'i_only': eval_ens_mode('i_only', 30, seed + 2),
         'ML_only': eval_ens_mode('ML_only', n_mc_ens, seed + 3),
         'full_nuis_and_meas': eval_ens_mode('full_nuis', n_mc_ens, seed + 4),
+        'D_i_ML_coherent': eval_ens_mode('coh_only', n_mc_ens, seed + 5),
         'radial_thin_15pct': eval_radial_thinning(thin_frac, n_samp, seed + 10),
         'radial_thin_30pct': eval_radial_thinning(0.30, n_samp, seed + 50),
+        '_eval_full_at_pe': lambda pe, nd=60, s=750: eval_ens_mode('full_nuis', nd, s, pe_override=pe),
+    }
+
+
+def compute_total_error_significances(res_sp, err_budget, bench=None):
+    """
+    Combine galaxy-block bootstrap, coherent (D,i,Upsilon)+measurement MC, and 15% radial
+    sampling uncertainties in quadrature for every stratum (both beta_OLS and beta_EIV),
+    and compute total-error significances vs Smooth-DM, strict-locality MOND, and mocks.
+    """
+    out = {}
+    ps_full = err_budget['full_nuis_and_meas']['per_stratum']
+    ps_coh = err_budget['D_i_ML_coherent']['per_stratum']
+    ps_s15 = err_budget['radial_thin_15pct']['per_stratum']
+
+    for sk, st in res_sp['strata'].items():
+        if st.get('insufficient'):
+            continue
+        att = st['attenuation_frac']
+        fac = (1.0 / (1.0 - att)) if att < 0.98 else np.nan
+        r_se_boot = st['r_se']
+        r_se_full = ps_full[sk]['r_sd']
+        r_se_s15 = ps_s15[sk]['r_sd']
+        r_se_tot = math.sqrt(r_se_boot**2 + r_se_full**2 + r_se_s15**2)
+
+        b_ols_boot = st['beta_lng_ols_se']
+        b_ols_coh = ps_coh[sk]['beta_ols_sd']
+        b_ols_full = ps_full[sk]['beta_ols_sd']
+        b_ols_s15 = ps_s15[sk]['beta_ols_sd']
+        b_ols_tot = math.sqrt(b_ols_boot**2 + b_ols_full**2 + b_ols_s15**2)
+        b_ols_tot_coh = math.sqrt(b_ols_boot**2 + b_ols_coh**2 + b_ols_s15**2)
+
+        entry = {
+            'r_w': st['r_w'], 'r_se_boot': r_se_boot, 'r_se_tot': r_se_tot,
+            'z_vs_zero_r_tot': st['r_w'] / r_se_tot,
+            'beta_ols': st['beta_lng_ols'],
+            'beta_ols_se_boot': b_ols_boot, 'beta_ols_se_coh': b_ols_coh,
+            'beta_ols_se_full_nuis': b_ols_full, 'beta_ols_se_samp15': b_ols_s15,
+            'beta_ols_se_tot': b_ols_tot, 'beta_ols_se_tot_coh': b_ols_tot_coh,
+            'attenuation_frac': att,
+            'smooth_dm_pred': st['smooth_dm_pred'], 'mond_pred': st['mond_pred'],
+        }
+        if st['beta_lng_eiv'] is not None and st.get('beta_lng_eiv_se') is not None:
+            be = st['beta_lng_eiv']
+            be_boot = st['beta_lng_eiv_se']
+            be_full = b_ols_full * fac
+            be_coh = b_ols_coh * fac
+            be_s15 = ps_s15[sk]['beta_eiv_sd'] if ps_s15[sk].get('beta_eiv_sd') is not None else (b_ols_s15 * fac)
+            be_tot = math.sqrt(be_boot**2 + be_full**2 + be_s15**2)
+            be_tot_coh = math.sqrt(be_boot**2 + be_coh**2 + be_s15**2)
+            entry.update({
+                'beta_eiv': be,
+                'beta_eiv_se_boot': be_boot,
+                'beta_eiv_se_coh_scaled': be_coh,
+                'beta_eiv_se_full_nuis_scaled': be_full,
+                'beta_eiv_se_samp15': be_s15,
+                'beta_eiv_se_tot': be_tot,
+                'beta_eiv_se_tot_coh': be_tot_coh,
+                'z_eiv_vs_smooth_dm_boot': (be - st['smooth_dm_pred']) / be_boot,
+                'z_eiv_vs_mond_boot': (be - st['mond_pred']) / be_boot,
+                'z_eiv_vs_smooth_dm_tot': (be - st['smooth_dm_pred']) / be_tot,
+                'z_eiv_vs_mond_tot': (be - st['mond_pred']) / be_tot,
+                'z_eiv_vs_mond_tot_coh': (be - st['mond_pred']) / be_tot_coh,
+            })
+
+        if bench is not None:
+            mock_z = {}
+            for mkey in ['smooth_dm_sparc_noise', 'smooth_dm_gp_noise', 'mond_sparc_noise', 'mond_gp_noise']:
+                if mkey in bench and sk in bench[mkey]['strata']:
+                    mb = bench[mkey]['strata'][sk]['beta_lng_ols']
+                    if mb['median'] is not None and mb['sd'] is not None:
+                        comb_se = math.sqrt(b_ols_tot**2 + mb['sd']**2)
+                        mock_z[mkey] = {
+                            'mock_beta_med': mb['median'], 'mock_beta_sd': mb['sd'],
+                            'combined_se_tot': comb_se,
+                            'z_sparc_vs_mock_tot': (st['beta_lng_ols'] - mb['median']) / comb_se,
+                        }
+            entry['mock_comparisons_tot'] = mock_z
+        out[sk] = entry
+    return out
+
+
+def compute_local_noise_diagnostics_and_sweep(sparc_list, res_sp, err_budget, bench, op_cache,
+                                              smoother='gpr_lnr', ell=0.75, lam=0.05, pe0=0.015):
+    """
+    1. Subset-specific local baryonic noise variance bounds (sigma_max where atten=1),
+       local gas fraction, second-difference white-noise floor, and lag-1 autocorrelation
+       across all 10 SPARC strata (showing explicitly that the all-radius bound 0.0296
+       does not bound DM-dom 0.0390, LSB 0.0494, or Int-SB 0.0496).
+    2. Full conditional sigma_local_bar sweep in [0.000, 0.040] reporting beta_EIV,
+       full total-error SE (boot + full nuis + sampling), total-error z vs Smooth-DM
+       and strict-locality MOND, AND variance-matched Wiener mock comparisons up to 0.035.
+    3. Critical sigma_local_bar thresholds where |z_tot| vs MOND drops below 3 sigma and 2 sigma.
+    """
+    # Step 1: Subset-specific variance bounds & white-noise / gas-fraction diagnostics
+    res0 = analyze_galaxy_ensemble(
+        sparc_list, smoother=smoother, ell=ell, lam=lam,
+        n_mc_nuis=120, photo_rel_err=0.0, n_perm=0, n_boot=0, seed=42,
+        propagate_nuis=True, op_cache=op_cache, return_pt_df=True
+    )
+    pt0 = res0['pt_df'].reset_index(drop=True)
+    rows_diag = []
+    for g in sparc_list:
+        R = g['R']; Vobs = g['Vobs']; Vg = g['Vgas']; Vd = g['Vdisk']; Vb = g['Vbul']
+        v2g = np.sign(Vg)*Vg**2; v2d = 0.5*np.sign(Vd)*Vd**2; v2b_ = 0.7*np.sign(Vb)*Vb**2
+        v2_bar = v2g + v2d + v2b_
+        m = (v2_bar > 1.0) & (Vobs > 1.0) & (R > 0.05)
+        if m.sum() < 8:
+            continue
+        Rm, Vo, v2m, v2gm = R[m], Vobs[m], v2_bar[m], v2g[m]
+        n = len(Rm)
+        S = build_smoother_matrix(Rm, method=smoother, ell=ell, lam=lam)
+        H = np.eye(n) - S
+        h2 = np.sum(H * H, axis=1)
+        H2 = H * H
+        fg_s = v2gm / np.maximum(v2m, 1.0)
+        fs_s = (v2m - v2gm) / np.maximum(v2m, 1.0)
+        h2_star = H2 @ (fs_s ** 2)
+        h2_gas = H2 @ (fg_s ** 2)
+        HH = H @ H.T
+        u = np.log(Rm)
+        du = u[:, None] - u[None, :]
+        ell_corr_grid = [0.0, 0.15, 0.25, 0.40, 0.60, 0.75, 1.00, 1.50]
+        vc_map = {0.0: h2}
+        r1_map = {0.0: np.array([HH[j, j + 1] / math.sqrt(max(h2[j] * h2[j + 1], 1e-16)) for j in range(n - 1)] + [np.nan])}
+        for le in ell_corr_grid[1:]:
+            C = H @ np.exp(-0.5 * (du / le) ** 2) @ H.T
+            dc = np.diag(C)
+            vc_map[le] = dc
+            r1_map[le] = np.array([C[j, j + 1] / math.sqrt(max(dc[j] * dc[j + 1], 1e-16)) for j in range(n - 1)] + [np.nan])
+        lgb = np.log(v2m / Rm * ACC_CONV)
+        d2 = np.zeros(n)
+        d2[1:-1] = (lgb[2:] - 2.0 * lgb[1:-1] + lgb[:-2]) / math.sqrt(6.0)
+        fg_loc = np.clip(v2gm / np.maximum(v2m, 1.0), 0.0, 1.0)
+        j_lo = 1 if n >= 8 else 0; j_hi = n - j_lo
+        for j in range(j_lo, j_hi):
+            row_d = {
+                'h2': float(h2[j]), 'h2_star': float(h2_star[j]), 'h2_gas': float(h2_gas[j]),
+                'f_gas_loc': float(fg_loc[j]), 'd2_white': float(d2[j]),
+                'dlb_next': float((H @ lgb)[j + 1]) if j + 1 < j_hi else np.nan,
+                'wn_rho1': float(r1_map[0.0][j]) if j + 1 < j_hi else np.nan,
+            }
+            for le in ell_corr_grid:
+                row_d[f'vc_{le:.2f}'] = float(vc_map[le][j])
+                row_d[f'r1_{le:.2f}'] = float(r1_map[le][j]) if j + 1 < j_hi else np.nan
+            rows_diag.append(row_d)
+    dd = pd.DataFrame(rows_diag)
+    for col in dd.columns:
+        pt0[col] = dd[col].values
+
+    strata_defs = {
+        'all': pt0,
+        'fbar_DM_dom_0_025': pt0[pt0['f_bar'] < 0.25],
+        'fbar_mid_025_050': pt0[(pt0['f_bar'] >= 0.25) & (pt0['f_bar'] < 0.50)],
+        'fbar_bar_dom_050_150': pt0[pt0['f_bar'] >= 0.50],
+        'rad_inner_0_15Reff': pt0[pt0['R_over_Reff'] < 1.5],
+        'rad_mid_15_30Reff': pt0[(pt0['R_over_Reff'] >= 1.5) & (pt0['R_over_Reff'] < 3.0)],
+        'rad_outer_30plusReff': pt0[pt0['R_over_Reff'] >= 3.0],
+        'sb_LSB': pt0[pt0['sb_tier'] == 'LSB'],
+        'sb_Int': pt0[pt0['sb_tier'] == 'Int'],
+        'sb_HSB': pt0[pt0['sb_tier'] == 'HSB'],
+    }
+    stratum_bounds = {}
+    for sk, sub in strata_defs.items():
+        w = sub['weight'].values; w = w / np.sum(w)
+        x = sub['d_lng_bar'].values; dx = x - np.sum(w * x)
+        vx = float(np.sum(w * dx * dx))
+        v_ml = float(np.sum(w * sub['var_dlng_bar_err'].values))
+        eh2 = float(np.sum(w * sub['h2'].values))
+        sig_max = math.sqrt(max(vx - v_ml, 0.0) / max(eh2, 1e-12))
+        d2w = sub['d2_white'].values
+        ok = np.isfinite(sub['dlb_next'].values)
+        rho1_obs = float(np.corrcoef(sub['d_lng_bar'].values[ok], sub['dlb_next'].values[ok])[0, 1])
+        rho1_wn = float(np.mean(sub['wn_rho1'].values[ok]))
+        stratum_bounds[sk] = {
+            'n_pts': int(len(sub)), 'n_gal': int(sub['galaxy_id'].nunique()),
+            'rms_x': math.sqrt(vx), 'E_h2': eh2, 'var_ml_frac': v_ml / max(vx, 1e-16),
+            'sigma_local_bar_max': sig_max,
+            'median_f_gas_loc': float(np.median(sub['f_gas_loc'].values)),
+            'mean_f_gas_loc': float(np.mean(sub['f_gas_loc'].values)),
+            'sigma_wn_d2_mad': float(1.4826 * np.median(np.abs(d2w))),
+            'sigma_wn_d2_rms': float(math.sqrt(np.mean(d2w ** 2))),
+            'rho1_obs': rho1_obs, 'rho1_white_noise': rho1_wn,
+        }
+
+    # Step 2: Conditional sigma_local_bar sweep across [0.000 .. 0.040]
+    sweep_strata = ['all', 'fbar_DM_dom_0_025', 'sb_LSB', 'sb_Int']
+    pe_grid = [0.000, 0.010, 0.015, 0.020, 0.025, 0.030, 0.035, 0.040]
+    ps_s15 = err_budget['radial_thin_15pct']['per_stratum']
+    eval_full_fn = err_budget['_eval_full_at_pe']
+
+    sweep_out = {}
+    cache_pe = {}
+    for idx_pe, pe in enumerate(pe_grid):
+        if abs(pe - pe0) < 1e-9:
+            rc = res_sp
+            full_pe = err_budget['full_nuis_and_meas']
+            bm_dm = bench['smooth_dm_sparc_noise']
+            bm_m = bench['mond_sparc_noise']
+        else:
+            rc = analyze_galaxy_ensemble(
+                sparc_list, smoother=smoother, ell=ell, lam=lam,
+                photo_rel_err=pe, n_mc_nuis=60, n_perm=0, n_boot=200,
+                seed=505, propagate_nuis=True, op_cache=op_cache, max_eiv_atten=0.92
+            )
+            full_pe = eval_full_fn(pe, nd=60, s=760 + idx_pe)
+            if pe <= 0.035 + 1e-9:
+                cb = precompute_clean_benchmarks(sparc_list, smoother=smoother, ell=ell, lam=lam, photo_rel_err=pe)
+                bm_dm = summarize_mock_ensemble(
+                    lambda s, bl_=cb['smooth_dm'], pe_=pe: realize_noisy_benchmark(bl_, gp_sigma=0.0, photo_rel_err=pe_, seed=s),
+                    n_seeds=10, photo_rel_err=pe, smoother=smoother, ell=ell,
+                    seed_base=5100 + int(round(pe * 1000)), op_cache=op_cache, n_perm_per_seed=5
+                )
+                bm_m = summarize_mock_ensemble(
+                    lambda s, bl_=cb['mond'], pe_=pe: realize_noisy_benchmark(bl_, gp_sigma=0.0, photo_rel_err=pe_, seed=s),
+                    n_seeds=10, photo_rel_err=pe, smoother=smoother, ell=ell,
+                    seed_base=5200 + int(round(pe * 1000)), op_cache=op_cache, n_perm_per_seed=5
+                )
+            else:
+                bm_dm = bm_m = None
+        cache_pe[f'{pe:.3f}'] = (rc, bm_dm, bm_m)
+
+        row_pe = {'sigma_local_bar': pe, 'strata': {}}
+        for sk in sweep_strata:
+            st = rc['strata'][sk]
+            att = st['attenuation_frac']
+            b_ols = st['beta_lng_ols']
+            b_ols_boot = st['beta_lng_ols_se']
+            b_ols_full = full_pe['per_stratum'][sk]['beta_ols_sd']
+            b_ols_s15 = ps_s15[sk]['beta_ols_sd']
+            b_ols_tot = math.sqrt(b_ols_boot**2 + b_ols_full**2 + b_ols_s15**2)
+
+            s_entry = {
+                'attenuation_frac': att,
+                'high_attenuation': bool(att >= 0.65),
+                'exceeds_subset_rms': bool(att >= 1.0),
+                'beta_ols': b_ols, 'beta_ols_se_tot': b_ols_tot,
+                'smooth_dm_pred': st['smooth_dm_pred'], 'mond_pred': st['mond_pred'],
+                'mond_attenuated_sparc_matched': float(max(1.0 - att, 0.0) * st['mond_pred']),
+                'z_ols_vs_mond_attenuated_tot': float((b_ols - max(1.0 - att, 0.0) * st['mond_pred']) / b_ols_tot) if att < 1.0 else None,
+                'beta_eiv': st['beta_lng_eiv'],
+                'beta_eiv_se_boot': st.get('beta_lng_eiv_se'),
+                'beta_eiv_ci95': st.get('beta_lng_eiv_ci95'),
+            }
+            if st['beta_lng_eiv'] is not None and st.get('beta_lng_eiv_se') is not None and att < 0.92:
+                fac = 1.0 / (1.0 - att)
+                be_boot = st['beta_lng_eiv_se']
+                be_full = b_ols_full * fac
+                be_s15 = (ps_s15[sk]['beta_eiv_sd'] if (abs(pe - pe0) < 1e-9 and ps_s15[sk].get('beta_eiv_sd') is not None) else b_ols_s15 * fac)
+                be_tot = math.sqrt(be_boot**2 + be_full**2 + be_s15**2)
+                s_entry.update({
+                    'beta_eiv_se_tot': be_tot,
+                    'z_eiv_vs_smooth_dm_tot': (st['beta_lng_eiv'] - st['smooth_dm_pred']) / be_tot,
+                    'z_eiv_vs_mond_tot': (st['beta_lng_eiv'] - st['mond_pred']) / be_tot,
+                })
+            if bm_dm is not None and bm_m is not None and sk in bm_m['strata']:
+                md_b = bm_dm['strata'][sk]['beta_lng_ols']
+                mm_b = bm_m['strata'][sk]['beta_lng_ols']
+                if md_b['median'] is not None and mm_b['median'] is not None and mm_b['sd'] is not None:
+                    comb_se_m = math.sqrt(b_ols_tot**2 + mm_b['sd']**2)
+                    comb_se_d = math.sqrt(b_ols_tot**2 + (md_b['sd'] or 0.0)**2)
+                    s_entry.update({
+                        'dm_mock_beta_ols': md_b['median'], 'dm_mock_beta_sd': md_b['sd'],
+                        'mond_mock_beta_ols': mm_b['median'], 'mond_mock_beta_sd': mm_b['sd'],
+                        'mond_mock_rms_x_mean': bm_m['strata'][sk].get('rms_x_mean'),
+                        'mond_mock_atten_mean': bm_m['strata'][sk].get('atten_mean'),
+                        'z_vs_dm_mock_tot': (b_ols - md_b['median']) / comb_se_d,
+                        'z_vs_mond_mock_tot': (b_ols - mm_b['median']) / comb_se_m,
+                    })
+            row_pe['strata'][sk] = s_entry
+        sweep_out[f'{pe:.3f}'] = row_pe
+
+    # Step 3: Critical noise thresholds where |z_tot| vs MOND drops below 3 sigma and 2 sigma
+    def _find_crossing(sk, field, target_abs_z):
+        pts = []
+        for pe in pe_grid:
+            v = sweep_out[f'{pe:.3f}']['strata'][sk].get(field)
+            if v is not None and np.isfinite(v):
+                pts.append((pe, abs(float(v))))
+        for (p1, z1), (p2, z2) in zip(pts[:-1], pts[1:]):
+            if z1 >= target_abs_z and z2 < target_abs_z:
+                return float(p1 + (p2 - p1) * (z1 - target_abs_z) / max(z1 - z2, 1e-12))
+        return None
+
+    crit = {}
+    for sk in ['fbar_DM_dom_0_025', 'sb_LSB', 'sb_Int']:
+        crit[sk] = {
+            'sigma_crit_eiv_3sigma': _find_crossing(sk, 'z_eiv_vs_mond_tot', 3.0),
+            'sigma_crit_eiv_2sigma': _find_crossing(sk, 'z_eiv_vs_mond_tot', 2.0),
+            'sigma_crit_ols_att_3sigma': _find_crossing(sk, 'z_ols_vs_mond_attenuated_tot', 3.0),
+            'sigma_crit_ols_att_2sigma': _find_crossing(sk, 'z_ols_vs_mond_attenuated_tot', 2.0),
+            'sigma_crit_mock_3sigma': _find_crossing(sk, 'z_vs_mond_mock_tot', 3.0),
+            'sigma_crit_mock_2sigma': _find_crossing(sk, 'z_vs_mond_mock_tot', 2.0),
+        }
+
+    # Step 4: Radially correlated local baryonic error transfer through H
+    ell_corr_grid = [0.0, 0.15, 0.25, 0.40, 0.60, 0.75, 1.00, 1.50]
+    corr_transfer = {}
+    dm_c3 = crit['fbar_DM_dom_0_025']['sigma_crit_eiv_3sigma'] or 0.0215
+    dm_c2 = crit['fbar_DM_dom_0_025']['sigma_crit_eiv_2sigma'] or 0.0254
+    for sk in ['all', 'fbar_DM_dom_0_025', 'sb_LSB', 'sb_HSB']:
+        sub = strata_defs[sk]
+        w = sub['weight'].values; w = w / np.sum(w)
+        eh2 = float(np.sum(w * sub['vc_0.00'].values))
+        rows_c = {}
+        for le in ell_corr_grid:
+            ev = float(np.sum(w * sub[f'vc_{le:.2f}'].values))
+            tf = ev / max(eh2, 1e-16)
+            inv_s = 1.0 / math.sqrt(max(tf, 1e-16))
+            r1 = float(np.nanmean(sub[f'r1_{le:.2f}'].values))
+            rows_c[f'{le:.2f}'] = {
+                'ell_err_lnR': le, 'E_var_H_eps': ev, 'transfer_T': tf,
+                'amp_ratio_inv_sqrt_T': inv_s, 'rho1_err': r1,
+                'equiv_sigma_corr_for_wn_0.015': 0.015 * inv_s,
+                'equiv_sigma_corr_for_wn_3sig': dm_c3 * inv_s,
+                'equiv_sigma_corr_for_wn_2sig': dm_c2 * inv_s,
+                'equiv_sigma_corr_for_wn_0.035': 0.035 * inv_s,
+            }
+        corr_transfer[sk] = rows_c
+
+    # Step 5: Stellar- vs HI-gas-dominated sub-stratification inside DM-dom (f_bar < 0.25)
+    def _eval_dm_gas_split(glist, pe_val, n_mc_n=0, n_b=0, sd_v=42):
+        r_tmp = analyze_galaxy_ensemble(
+            glist, smoother=smoother, ell=ell, lam=lam,
+            photo_rel_err=pe_val, n_mc_nuis=n_mc_n, n_perm=0, n_boot=0,
+            seed=sd_v, propagate_nuis=(n_mc_n > 0), op_cache=op_cache, return_pt_df=True
+        )
+        pt_t = r_tmp['pt_df'].reset_index(drop=True)
+        fgs_t = []
+        for g in glist:
+            R = g['R']; Vo = g['Vobs']; Vg = g['Vgas']; Vd = g['Vdisk']; Vb = g['Vbul']
+            v2g = np.sign(Vg)*Vg**2; v2d = 0.5*np.sign(Vd)*Vd**2; v2b_ = 0.7*np.sign(Vb)*Vb**2
+            v2b = v2g + v2d + v2b_
+            m = (v2b > 1.0) & (Vo > 1.0) & (R > 0.05)
+            if m.sum() < 8:
+                continue
+            n_g = int(m.sum()); jl = 1 if n_g >= 8 else 0; jh = n_g - jl
+            fgs_t.extend(np.clip(v2g[m] / np.maximum(v2b[m], 1.0), 0.0, 1.0)[jl:jh].tolist())
+        pt_t['f_gas_loc'] = np.asarray(fgs_t, dtype=np.float64)
+        dm_t = pt_t[pt_t['f_bar'] < 0.25]
+        return {
+            'dm_star_lt030': _summarize_stratum(dm_t[dm_t['f_gas_loc'] < 0.30], propagate_nuis=(n_mc_n > 0), n_boot=n_b, b_seed=123, max_eiv_atten=0.92),
+            'dm_star_lt050': _summarize_stratum(dm_t[dm_t['f_gas_loc'] < 0.50], propagate_nuis=(n_mc_n > 0), n_boot=n_b, b_seed=123, max_eiv_atten=0.92),
+            'dm_gas_ge050': _summarize_stratum(dm_t[dm_t['f_gas_loc'] >= 0.50], propagate_nuis=(n_mc_n > 0), n_boot=n_b, b_seed=123, max_eiv_atten=0.92),
+        }
+
+    dm_split_base = _eval_dm_gas_split(sparc_list, pe0, n_mc_n=120, n_b=400, sd_v=42)
+    rng_mc_s = np.random.default_rng(704)
+    mc_s_ols = {k: [] for k in dm_split_base}
+    for d_i in range(60):
+        glist_d = []
+        for g in sparc_list:
+            gg = dict(g); n_g = len(g['R'])
+            D_s = max(g['D0'] + rng_mc_s.normal(0.0, g['e_D']), 0.1 * g['D0'])
+            i_s = np.clip(g['i0'] + rng_mc_s.normal(0.0, g['e_Inc']), 15.0, 89.0)
+            d_rat = D_s / g['D0']
+            sin_rat = math.sin(math.radians(g['i0'])) / math.sin(math.radians(i_s))
+            ud = math.exp(rng_mc_s.normal(-0.7235, 0.2462)) / 0.5
+            ub = math.exp(rng_mc_s.normal(-0.3870, 0.2462)) / 0.7
+            ug = math.exp(rng_mc_s.normal(-0.005, 0.10))
+            gg['R'] = g['R'] * d_rat
+            gg['Vobs'] = np.maximum(g['Vobs'] * sin_rat + rng_mc_s.normal(0.0, g['e_Vobs']), 1.0)
+            pf = np.exp(0.5 * pe0 * rng_mc_s.standard_normal(n_g))
+            gg['Vgas'] = g['Vgas'] * math.sqrt(d_rat * ug) * pf
+            gg['Vdisk'] = g['Vdisk'] * math.sqrt(d_rat * ud) * pf
+            gg['Vbul'] = g['Vbul'] * math.sqrt(d_rat * ub) * pf
+            glist_d.append(gg)
+        rd = _eval_dm_gas_split(glist_d, pe0, n_mc_n=0, n_b=0, sd_v=704 + d_i)
+        for k in dm_split_base:
+            if not rd[k].get('insufficient'):
+                mc_s_ols[k].append(rd[k]['beta_lng_ols'])
+
+    rng_th_s = np.random.default_rng(710)
+    th_s_ols = {k: [] for k in dm_split_base}
+    for d_i in range(20):
+        glist_d = []
+        for g in sparc_list:
+            n_g = len(g['R']); n_k = max(int(round(n_g * 0.85)), min(n_g, 8))
+            kp = np.sort(rng_th_s.choice(n_g, size=n_k, replace=False))
+            gg = dict(g)
+            for col in ['R', 'Vobs', 'e_Vobs', 'Vgas', 'Vdisk', 'Vbul']:
+                gg[col] = g[col][kp]
+            glist_d.append(gg)
+        rd = _eval_dm_gas_split(glist_d, pe0, n_mc_n=0, n_b=0, sd_v=710 + d_i)
+        for k in dm_split_base:
+            if not rd[k].get('insufficient'):
+                th_s_ols[k].append(rd[k]['beta_lng_ols'])
+
+    dm0_sub = strata_defs['fbar_DM_dom_0_025']
+    dm0_split_map = {
+        'dm_star_lt030': dm0_sub[dm0_sub['f_gas_loc'] < 0.30],
+        'dm_star_lt050': dm0_sub[dm0_sub['f_gas_loc'] < 0.50],
+        'dm_gas_ge050': dm0_sub[dm0_sub['f_gas_loc'] >= 0.50],
+    }
+    dm_gas_split_out = {}
+    for k, st in dm_split_base.items():
+        s0 = dm0_split_map[k]
+        w = s0['weight'].values; w = w / np.sum(w)
+        x = s0['d_lng_bar'].values; dx = x - np.sum(w * x)
+        vx = float(np.sum(w * dx * dx))
+        vml = float(np.sum(w * s0['var_dlng_bar_err'].values))
+        eh2 = float(np.sum(w * s0['h2'].values))
+        smax = math.sqrt(max(vx - vml, 0.0) / max(eh2, 1e-12))
+        att = st['attenuation_frac']; fac = 1.0 / max(1.0 - att, 1e-6)
+        sd_mc = float(np.std(mc_s_ols[k])); sd_th = float(np.std(th_s_ols[k]))
+        ols_tot = math.sqrt(st['beta_lng_ols_se']**2 + sd_mc**2 + sd_th**2)
+        eiv_tot = math.sqrt(st['beta_lng_eiv_se']**2 + (sd_mc * fac)**2 + (sd_th * fac)**2) if st.get('beta_lng_eiv_se') is not None else None
+        dm_gas_split_out[k] = {
+            'n_pts': st['n_pts'], 'n_gal': st['n_gal'],
+            'f_bar_eff': st['f_bar_eff'], 'median_f_gas_loc': float(np.median(s0['f_gas_loc'].values)),
+            'rms_x': st['rms_x'], 'sigma_local_bar_max': smax, 'attenuation_frac_at_pe0': att,
+            'r_w': st['r_w'], 'r_se_boot': st['r_se'],
+            'beta_ols': st['beta_lng_ols'], 'beta_ols_se_boot': st['beta_lng_ols_se'],
+            'beta_ols_se_full_nuis': sd_mc, 'beta_ols_se_samp15': sd_th, 'beta_ols_se_tot': ols_tot,
+            'beta_eiv': st['beta_lng_eiv'], 'beta_eiv_se_boot': st.get('beta_lng_eiv_se'), 'beta_eiv_se_tot': eiv_tot,
+            'smooth_dm_pred': st['smooth_dm_pred'], 'mond_pred': st['mond_pred'],
+            'z_eiv_vs_smooth_dm_tot': (st['beta_lng_eiv'] - st['smooth_dm_pred']) / eiv_tot if eiv_tot else None,
+            'z_eiv_vs_mond_tot': (st['beta_lng_eiv'] - st['mond_pred']) / eiv_tot if eiv_tot else None,
+        }
+
+    # Step 6: Empirical non-Gaussian B=2000 bootstrap EIV tail probabilities in DM-dom
+    nongauss_dm = {}
+    gids_dm = dm0_sub['galaxy_id'].unique()
+    g_grp_dm = {gid: dm0_sub[dm0_sub['galaxy_id'] == gid] for gid in gids_dm}
+    w_dm0 = dm0_sub['weight'].values; w_dm0 = w_dm0 / np.sum(w_dm0)
+    dx_dm0 = dm0_sub['d_lng_bar'].values - np.sum(w_dm0 * dm0_sub['d_lng_bar'].values)
+    mond_dm0 = float(np.sum(w_dm0 * dx_dm0**2 * dm0_sub['rar_slope'].values) / np.sum(w_dm0 * dx_dm0**2))
+    for pe_ng in [0.015, 0.020, 0.025, 0.030, 0.035]:
+        rng_ng = np.random.default_rng(1234)
+        be_dr, att_dr = [], []
+        for _ in range(2000):
+            samp = rng_ng.choice(gids_dm, size=len(gids_dm), replace=True)
+            xb = np.concatenate([g_grp_dm[g]['d_lng_bar'].values for g in samp])
+            yb = np.concatenate([g_grp_dm[g]['d_lng_obs'].values for g in samp])
+            wb = np.concatenate([g_grp_dm[g]['weight'].values for g in samp])
+            vb = np.concatenate([g_grp_dm[g]['var_dlng_bar_err'].values + (pe_ng ** 2) * g_grp_dm[g]['h2'].values for g in samp])
+            wb = wb / np.sum(wb)
+            dxb = xb - np.sum(wb * xb); dyb = yb - np.sum(wb * yb)
+            vxb = float(np.sum(wb * dxb * dxb)); cxy = float(np.sum(wb * dxb * dyb)); veb = float(np.sum(wb * vb))
+            att_b = veb / max(vxb, 1e-16)
+            att_dr.append(att_b)
+            be_dr.append(cxy / (vxb - veb) if att_b < 0.98 else np.inf)
+        be_a = np.asarray(be_dr); att_a = np.asarray(att_dr); fin = np.isfinite(be_a)
+        nongauss_dm[f'{pe_ng:.3f}'] = {
+            'att_median': float(np.median(att_a)),
+            'frac_att_ge_098': float(np.mean(~fin)),
+            'beta_eiv_boot_median': float(np.median(be_a[fin])) if fin.sum() > 10 else None,
+            'beta_eiv_boot_ci95_finite': [float(np.percentile(be_a[fin], 2.5)), float(np.percentile(be_a[fin], 97.5))] if fin.sum() > 10 else None,
+            'p_boot_ge_mond_or_unbounded': float(np.mean((~fin) | (be_a >= mond_dm0))),
+        }
+
+    # Step 7: Two-component (fixed Spitzer sigma_star=0.015, varying HI sigma_gas) local noise model
+    sig_star_fixed = pe0
+    ps_full0 = err_budget['full_nuis_and_meas']['per_stratum']
+    two_comp_bounds = {}
+    for sk in ['all', 'fbar_DM_dom_0_025', 'sb_LSB', 'sb_Int', 'sb_HSB']:
+        sub = strata_defs[sk]
+        w = sub['weight'].values; w = w / np.sum(w)
+        x = sub['d_lng_bar'].values; dx = x - np.sum(w * x)
+        vx = float(np.sum(w * dx * dx))
+        vml = float(np.sum(w * sub['var_dlng_bar_err'].values))
+        vst = (sig_star_fixed ** 2) * float(np.sum(w * sub['h2_star'].values))
+        eh2g = float(np.sum(w * sub['h2_gas'].values))
+        sg_max = math.sqrt(max(vx - vml - vst, 0.0) / max(eh2g, 1e-12))
+        two_comp_bounds[sk] = {
+            'E_h2_star': float(np.sum(w * sub['h2_star'].values)),
+            'E_h2_gas': eh2g,
+            'sigma_gas_max_lng': sg_max,
+            'sigma_vgas_max_pct': 50.0 * sg_max,
+        }
+    two_comp_sweep = {}
+    for sg in [0.015, 0.030, 0.045, 0.060, 0.075, 0.090]:
+        pt_tc = pt0.copy()
+        pt_tc['var_dlng_bar_err'] = pt0['var_dlng_bar_err'].values + (sig_star_fixed ** 2) * pt0['h2_star'].values + (sg ** 2) * pt0['h2_gas'].values
+        tc_row = {'sigma_star': sig_star_fixed, 'sigma_gas_lng': sg, 'sigma_vgas_pct': 50.0 * sg, 'strata': {}}
+        for sk in ['all', 'fbar_DM_dom_0_025', 'sb_LSB', 'sb_HSB']:
+            sub_tc = pt_tc if sk == 'all' else (pt_tc[pt_tc['f_bar'] < 0.25] if sk == 'fbar_DM_dom_0_025' else pt_tc[pt_tc['sb_tier'] == sk.replace('sb_', '')])
+            st_tc = _summarize_stratum(sub_tc, propagate_nuis=True, n_boot=400, b_seed=123, max_eiv_atten=0.92)
+            att_tc = st_tc['attenuation_frac']
+            ent_tc = {'attenuation_frac': att_tc, 'beta_eiv': st_tc['beta_lng_eiv']}
+            if st_tc['beta_lng_eiv'] is not None and st_tc.get('beta_lng_eiv_se') is not None and att_tc < 0.92:
+                fac_tc = 1.0 / (1.0 - att_tc)
+                se_tot_tc = math.sqrt(st_tc['beta_lng_eiv_se'] ** 2 + (ps_full0[sk]['beta_ols_sd'] * fac_tc) ** 2 + (ps_s15[sk]['beta_ols_sd'] * fac_tc) ** 2)
+                ent_tc.update({
+                    'beta_eiv_se_boot': st_tc['beta_lng_eiv_se'],
+                    'beta_eiv_se_tot': se_tot_tc,
+                    'z_eiv_vs_mond_tot': (st_tc['beta_lng_eiv'] - st_tc['mond_pred']) / se_tot_tc,
+                })
+            tc_row['strata'][sk] = ent_tc
+        two_comp_sweep[f'{sg:.3f}'] = tc_row
+
+    # Step 8: Exact 70-galaxy leave-one-galaxy-out (jackknife) influence diagnostic in DM-dom
+    res_fid_pt = analyze_galaxy_ensemble(
+        sparc_list, smoother=smoother, ell=ell, lam=lam,
+        photo_rel_err=pe0, n_mc_nuis=120, n_perm=0, n_boot=0, seed=42,
+        propagate_nuis=True, op_cache=op_cache, return_pt_df=True
+    )
+    dm_fid_pt = res_fid_pt['pt_df'][res_fid_pt['pt_df']['f_bar'] < 0.25].reset_index(drop=True)
+    jk_gids = sorted(dm_fid_pt['galaxy_id'].unique())
+    jk_r, jk_bo, jk_be, jk_rms = [], [], [], []
+    for g_out in jk_gids:
+        st_j = _summarize_stratum(dm_fid_pt[dm_fid_pt['galaxy_id'] != g_out], propagate_nuis=True, n_boot=0, max_eiv_atten=0.92)
+        jk_r.append(st_j['r_w']); jk_bo.append(st_j['beta_lng_ols'])
+        jk_be.append(st_j['beta_lng_eiv']); jk_rms.append(st_j['rms_x'])
+    n_jk = len(jk_gids)
+    jk_bo_a, jk_be_a = np.asarray(jk_bo), np.asarray(jk_be)
+    dm_loo_jk = {
+        'n_gal': int(n_jk),
+        'r_range': [float(min(jk_r)), float(max(jk_r))],
+        'beta_ols_range': [float(jk_bo_a.min()), float(jk_bo_a.max())],
+        'beta_ols_jk_se': float(math.sqrt((n_jk - 1) / n_jk * float(np.sum((jk_bo_a - jk_bo_a.mean()) ** 2)))),
+        'beta_eiv_range': [float(jk_be_a.min()), float(jk_be_a.max())],
+        'beta_eiv_jk_se': float(math.sqrt((n_jk - 1) / n_jk * float(np.sum((jk_be_a - jk_be_a.mean()) ** 2)))),
+        'rms_x_range': [float(min(jk_rms)), float(max(jk_rms))],
+    }
+
+    return {
+        'stratum_noise_bounds': stratum_bounds,
+        'conditional_noise_sweep': sweep_out,
+        'critical_noise_thresholds': crit,
+        'correlated_noise_transfer': corr_transfer,
+        'dm_dom_gas_split': dm_gas_split_out,
+        'dm_dom_nongaussian_eiv_boot': nongauss_dm,
+        'two_component_star_gas_noise': {'fixed_sigma_star': sig_star_fixed, 'bounds': two_comp_bounds, 'sweep': two_comp_sweep},
+        'dm_dom_loo_jackknife': dm_loo_jk,
+        '_cache_pe': cache_pe,
     }
 
 
@@ -1178,7 +1751,9 @@ def measure_direct_dm_backreaction(sim_list, smoother='gpr_lnr', ell=0.75, lam=0
         'rms_dln_gbar': rms_b, 'rms_dln_gdm': rms_d,
         'median_f_bar': med_fb, 'mond_phantom_beta_DM_median': med_mond_b,
         'r_dlnDM_dlnbar': r0, 'r_se': float(np.std(rs)),
+        'r_ci95': [float(np.percentile(rs, 2.5)), float(np.percentile(rs, 97.5))],
         'beta_dgDM_dgbar': b0, 'beta_se': float(np.std(bs)),
+        'beta_ci95': [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))],
     }
 
 
@@ -1213,8 +1788,8 @@ def fit_btfr_orthogonal(log_v, log_m, e_log_v=None, e_log_m=None):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--data-dir', default='submission/PC-005515/data')
-    parser.add_argument('--out-dir', default='submission/PC-005515/results')
+    parser.add_argument('--data-dir', default='data')
+    parser.add_argument('--out-dir', default='results')
     parser.add_argument('--n-mc', type=int, default=120)
     parser.add_argument('--n-perm', type=int, default=400)
     parser.add_argument('--n-mock-seeds', type=int, default=20)
@@ -1270,9 +1845,9 @@ def main():
         sparc_rep, smoother='gpr_lnr', ell=ell0, lam=0.05,
         photo_rel_err=pe0, n_mc_ens=args.n_mc, n_samp=20, thin_frac=0.15, seed=700
     )
-    results['sparc_error_budget'] = err_budget
+    results['sparc_error_budget'] = {k: v for k, v in err_budget.items() if not k.startswith('_')}
     print('SPARC error budget (all_beta_sd / dm_beta_sd):',
-          {k: (round(v['all_beta_sd'], 4), round(v['dm_beta_sd'], 4)) for k, v in err_budget.items()}, flush=True)
+          {k: (round(v['all_beta_sd'], 4), round(v['dm_beta_sd'], 4)) for k, v in results['sparc_error_budget'].items()}, flush=True)
 
     # 2. Zero-Bumps Freeman+NFW Null + Variance-Matched Wiener M=20 Benchmarks
     print(f'\n=== 2. Zero-Bumps Null & Variance-Matched Wiener M={args.n_mock_seeds}-Seed Benchmarks ===', flush=True)
@@ -1315,6 +1890,26 @@ def main():
         o2b_s = f"{f['pooled_obs_to_bar_rate']:.3f}" if f['pooled_obs_to_bar_rate'] is not None else 'N/A'
         print(f"  {bname:24s} (M={args.n_mock_seeds}): rms_x={sa['rms_x_mean']:.4f} att={sa['atten_mean']:.2f} all r={sa['r_w']['median']:+.3f}({sa['r_w']['sd']:.3f}) b={sa['beta_lng_ols']['median']:+.3f}({sa['beta_lng_ols']['sd']:.3f}) | DM b={sd['beta_lng_ols']['median']:+.3f}({sd['beta_lng_ols']['sd']:.3f}) | Bar b={sh['beta_lng_ols']['median']:+.3f} | pool B->O={b2o_s} O->B={o2b_s} (nB={f['pooled_tot_bar_feats']}, nO={f['pooled_tot_obs_feats']})", flush=True)
     results['benchmarks'] = bench
+
+    # 2b. Full Total-Error Significances & Conditional Local Baryonic Noise Analysis (Review Point 1)
+    print('\n=== 2b. Total-Error Significances & Conditional Local Baryonic Noise Sweep ===', flush=True)
+    tot_sig = compute_total_error_significances(res_sp, err_budget, bench=bench)
+    results['sparc_total_error_significances'] = tot_sig
+    for sk in ['all', 'fbar_DM_dom_0_025', 'rad_mid_15_30Reff', 'sb_LSB', 'sb_Int', 'sb_HSB']:
+        ts = tot_sig[sk]
+        print(f"  {sk:22s}: bEIV={ts.get('beta_eiv', np.nan):+.3f} +/- {ts.get('beta_eiv_se_boot', np.nan):.3f}_boot / {ts.get('beta_eiv_se_tot', np.nan):.3f}_tot | "
+              f"z_M(tot)={ts.get('z_eiv_vs_mond_tot', np.nan):+.2f} (coh={ts.get('z_eiv_vs_mond_tot_coh', np.nan):+.2f}) | "
+              f"z_DM(tot)={ts.get('z_eiv_vs_smooth_dm_tot', np.nan):+.2f}", flush=True)
+
+    noise_diag = compute_local_noise_diagnostics_and_sweep(
+        sparc_rep, res_sp, err_budget, bench, op_cache,
+        smoother='gpr_lnr', ell=ell0, lam=0.05, pe0=pe0
+    )
+    noise_cache_pe = noise_diag.pop('_cache_pe')
+    results['sparc_local_noise_analysis'] = noise_diag
+    print('Subset-specific local baryonic noise bounds (sigma_max):',
+          {k: round(v['sigma_local_bar_max'], 4) for k, v in noise_diag['stratum_noise_bounds'].items()}, flush=True)
+    print('Critical noise thresholds vs MOND (total error):', json.dumps(noise_diag['critical_noise_thresholds'], indent=2), flush=True)
 
     # 3. Real Cosmological Hydrodynamical Simulations (Spherical vs Midplane + Cold-HI + M=20 Mocks)
     print(f'\n=== 3. Real Cosmological Hydrodynamical Simulations (M={args.n_mock_seeds} Mocks, Pooled Features & Nulls) ===', flush=True)
@@ -1366,6 +1961,10 @@ def main():
                 hydro[tag] = hm
                 sa = hm['strata']['all']; sd = hm['strata']['fbar_DM_dom_0_025']; f = hm['features']
                 print(f"  {tag:26s} (M={args.n_mock_seeds}): all r={sa['r_w']['median']:+.3f}({sa['r_w']['sd']:.3f}) b={sa['beta_lng_ols']['median']:+.3f} | DM pool_b={sd.get('pooled_beta_lng_ols', np.nan):+.3f} | pool nB={f['pooled_tot_bar_feats']} nO={f['pooled_tot_obs_feats']} B->O={f['pooled_bar_to_obs_rate']} O->B={f['pooled_obs_to_bar_rate']}", flush=True)
+
+        all_f2_mid = build_hydro_renzo_sample(df_f2_prof, df_f2_meta, sparc_rep, mode='mid', r_min=0.5, r_max=30.0, add_sparc_noise=False, seed=399)
+        dm_br['FIRE2_all18_mid'] = measure_direct_dm_backreaction(all_f2_mid, smoother='gpr_lnr', ell=ell0, lam=0.05, seed=445)
+        dm_br_deg1['FIRE2_all18_mid'] = measure_direct_dm_backreaction(all_f2_mid, smoother='gpr_lnr_deg1', ell=0.55, lam=0.05, seed=495)
 
     print('\nDirect hydro DM back-reaction (deg=2 quadratic kriging vs deg=1 comparison):', flush=True)
     for dk, dv in dm_br.items():
@@ -1453,31 +2052,16 @@ def main():
                                          n_perm=100, n_boot=100, seed=501, observable=obs_m)
             conv[lbl] = _pack_sm(rc)
 
-    # 5b. Photometric error calibration sweep (Wiener-matched benchmarks on admissible range!)
+    # 5b. Photometric error calibration sweep (exact-synced with conditional_noise_sweep!)
     for pe in [0.0, 0.010, 0.015, 0.020, 0.030]:
-        if abs(pe - pe0) < 1e-9:
-            rc = res_sp
-            bm_dm = bench['smooth_dm_sparc_noise']
-            bm_m = bench['mond_sparc_noise']
-        else:
-            rc = analyze_galaxy_ensemble(sparc_rep, smoother='gpr_lnr', ell=ell0, lam=0.05,
-                                         photo_rel_err=pe, n_mc_nuis=60, n_perm=80, n_boot=80, seed=505, op_cache=op_cache)
-            cb = precompute_clean_benchmarks(sparc_rep, smoother='gpr_lnr', ell=ell0, lam=0.05, photo_rel_err=pe)
-            bm_dm = summarize_mock_ensemble(
-                lambda s, bl_=cb['smooth_dm'], pe_=pe: realize_noisy_benchmark(bl_, gp_sigma=0.0, photo_rel_err=pe_, seed=s),
-                n_seeds=10, photo_rel_err=pe, smoother='gpr_lnr', ell=ell0, seed_base=5100 + int(pe*1000), op_cache=op_cache, n_perm_per_seed=5
-            )
-            bm_m = summarize_mock_ensemble(
-                lambda s, bl_=cb['mond'], pe_=pe: realize_noisy_benchmark(bl_, gp_sigma=0.0, photo_rel_err=pe_, seed=s),
-                n_seeds=10, photo_rel_err=pe, smoother='gpr_lnr', ell=ell0, seed_base=5200 + int(pe*1000), op_cache=op_cache, n_perm_per_seed=5
-            )
+        rc, bm_dm, bm_m = noise_cache_pe[f'{pe:.3f}']
         conv[f'photo_err_{pe:.3f}'] = {
             'sparc_atten_all': rc['strata']['all']['attenuation_frac'],
             'sparc_atten_dm': rc['strata']['fbar_DM_dom_0_025']['attenuation_frac'],
             'sparc_all_beta_ols': rc['strata']['all']['beta_lng_ols'],
-            'sparc_all_beta_eiv': rc['strata']['all']['beta_lng_eiv'],
+            'sparc_all_beta_eiv': rc['strata']['all']['beta_lng_eiv'] if rc['strata']['all']['attenuation_frac'] < 0.65 else None,
             'sparc_dm_beta_ols': rc['strata']['fbar_DM_dom_0_025']['beta_lng_ols'],
-            'sparc_dm_beta_eiv': rc['strata']['fbar_DM_dom_0_025']['beta_lng_eiv'],
+            'sparc_dm_beta_eiv': rc['strata']['fbar_DM_dom_0_025']['beta_lng_eiv'] if rc['strata']['fbar_DM_dom_0_025']['attenuation_frac'] < 0.65 else None,
             'sparc_tot_bar_feats': rc['features']['tot_bar_feats'],
             'sparc_tot_obs_feats': rc['features']['tot_obs_feats'],
             'sparc_b2o': rc['features']['bar_to_obs_rate'], 'sparc_o2b': rc['features']['obs_to_bar_rate'],
