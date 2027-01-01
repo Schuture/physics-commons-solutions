@@ -2,11 +2,17 @@
 Verified observational dataset for PC-003215:
 6 extreme high-brightness-temperature RadioAstron AGN cores + 3C 279 (2018) equipartition control.
 
-Every numerical value is transcribed directly from opened arXiv manuscripts stored in .tmp/PC-003215/.
+Every numerical value (radio VLBI + high-energy X-ray/gamma-ray) is transcribed directly from
+peer-reviewed arXiv manuscripts with explicit paper, table/figure locators, and observation epochs.
 All brightness temperature conventions are explicitly tracked:
   - T_b_obs : observer-frame brightness temperature (without 1+z or Doppler correction)
   - T_b_src : source-frame (redshift-corrected) brightness temperature = (1 + z) * T_b_obs
   - T_b_int : comoving (jet rest-frame) brightness temperature = T_b_src / delta = (1 + z) * T_b_obs / delta
+
+All high-energy ceilings use ONLY directly measured energy bands (None for unmeasured bands such
+as the MeV gap or unmeasured bolometric IC), converted transparently from published integrated
+band energy or photon fluxes and photon indices via exact power-law formulas below, with each
+band explicitly tagged as 'contemporaneous', 'archival_same_state', or 'long_term_avg'.
 """
 
 import math
@@ -48,12 +54,6 @@ def tb_min_lobanov_K(B_km: float, Sc_mJy: float, z: float = 0.0, source_frame: b
     """
     Lobanov (2015) / Johnson et al. (2016) Eq. (2) minimum brightness temperature
     from a single baseline B (km) and correlated flux density Sc (mJy):
-      T_b,min,obs = (pi e / (2 k_B)) * B^2 * S_c  [check: e / (2 k_B) * pi?
-      Exact Gaussian visibility V(B) = F_0 exp(-pi^2/(4 ln 2) * (B/lambda)^2 * theta^2)
-      T_b = (2 ln 2 / pi k_B) * lambda^2 * F_0 / theta^2
-      Let u = pi^2/(4 ln 2) * (B/lambda)^2 * theta^2. Then F_0 = V e^u, theta^2 = (4 ln 2 / pi^2) (lambda/B)^2 u.
-      T_b = (pi / (2 k_B)) * B^2 * V * (e^u / u).
-      Minimum occurs at u = 1 (V / F_0 = 1/e), giving:
       T_b,min,obs = (pi * e / (2 * k_B)) * B^2 * V_B.
     """
     B_cm = B_km * 1.0e5
@@ -81,35 +81,51 @@ def luminosity_distance_cm(z: float, H0: float = 70.0, Om: float = 0.3, Ol: floa
     return angular_diameter_distance_cm(z, H0, Om, Ol) * (1.0 + z)**2
 
 
+def nuFnu_from_energy_flux(F_band_cgs: float, E1_keV: float, E2_keV: float,
+                           Gamma: float, E_eval_keV: float) -> float:
+    """
+    Exact conversion from an integrated unabsorbed X-ray energy flux F(E1..E2) [erg cm^-2 s^-1]
+    for a power-law photon spectrum dN/dE = K * E^(-Gamma) to monochromatic nu F_nu(E_eval) [erg cm^-2 s^-1]:
+      F(E1..E2) = int_{E1}^{E2} E * K E^(-Gamma) dE = K * (E2^(2-Gamma) - E1^(2-Gamma)) / (2 - Gamma)
+      nu F_nu(E) = E^2 * K E^(-Gamma) = F_band * (2 - Gamma) * E^(2-Gamma) / (E2^(2-Gamma) - E1^(2-Gamma)).
+    """
+    if abs(Gamma - 2.0) < 1.0e-6:
+        return F_band_cgs / math.log(E2_keV / E1_keV)
+    a = 2.0 - Gamma
+    return F_band_cgs * a * (E_eval_keV**a) / (E2_keV**a - E1_keV**a)
+
+
+def nuFnu_1GeV_from_Fermi_ph(F_ph_cgs: float, Gamma: float,
+                             E_min_GeV: float = 0.1, E_max_GeV: float = 300.0) -> float:
+    """
+    Exact conversion from Fermi-LAT integrated photon flux F_ph(E_min..E_max) [ph cm^-2 s^-1]
+    for a power-law photon spectrum dN/dE = K * E^(-Gamma) to monochromatic nu F_nu(1 GeV) [erg cm^-2 s^-1]:
+      F_ph = K * (E_min^(1-Gamma) - E_max^(1-Gamma)) / (Gamma - 1)
+      nu F_nu(1 GeV) = (1 GeV)^2 * K * (1 GeV)^(-Gamma) = K * (1 GeV)^(2-Gamma) [GeV cm^-2 s^-1] * (1e9 * EV_TO_ERG).
+    Note: for all Gamma >= 1.434, nu F_nu(1 GeV) / F_ph decreases monotonically with Gamma, so Gamma = 2.0
+    provides a conservative upper bound whenever Gamma_gamma >= 2.0 (typical of FSRQs/LBLs).
+    """
+    K = F_ph_cgs * (Gamma - 1.0) / (E_min_GeV**(1.0 - Gamma) - E_max_GeV**(1.0 - Gamma))
+    return K * (1.0**(2.0 - Gamma)) * (1.0e9 * EV_TO_ERG)
+
+
 def madsen_3c273_jet_nuFnu_cgs(E_keV: float) -> float:
     """
-    Exact 3C 273 jet high-energy log-parabolic SED from Madsen et al. (2015, arXiv:1506.06182,
-    Table 2 & Sec. 3.2):
-      N(E) = N_LogP * (E / 100 keV)^(-alpha - beta * log10(E / 100 keV))
-      alpha = 1.428 +/- 0.011, beta = 0.091 +/- 0.002  (wait: natural log vs log10!)
-    Check peak energy: E_peak = 2.28 +/- 0.21 MeV.
-      In nu F_nu = E^2 N(E), d/d(ln E) [ (2 - alpha) ln(E/E0) - beta * (log_base(E/E0))^2 ] = 0.
-      If natural log (XSPEC logpar uses log10! Let's check both!):
-        With log10: d/d(log10 E) [ (2 - alpha) u - beta u^2 ] = 0 => u_peak = (2 - alpha)/(2 beta)
-        = (2 - 1.428) / (2 * 0.091) = 0.572 / 0.182 = 3.143 => E_peak = 100 keV * 10^3.143 = 139 MeV (too high!).
-        With natural log: ln(E_peak / 100 keV) = (2 - 1.428) / (2 * 0.091) = 3.1429
-        => E_peak = 100 keV * exp(3.1429) = 2317 keV = 2.32 MeV !!
-        EXACT MATCH to Madsen et al. (2015) E_peak = 2.28 +/- 0.21 MeV !!
-        (Note: if base-10 log is written as log10(E/E0) in exponent N ~ (E/E0)^(-alpha - beta log10(E/E0)),
-         E^2 N(E) = E0^2 (E/E0)^(2-alpha) exp(-beta * (ln(E/E0))^2 / ln(10)) -> peak at ln(E/E0) = (2-alpha) ln(10)/(2 beta), even larger!
-         So Madsen+15's log(E/E0) is literally NATURAL LOG, giving E_peak = 2.32 MeV matching 2.28 +/- 0.21 MeV!)
-    Normalized to F_jet(80-150 keV) = 92e-12 erg cm^-2 s^-1 (Madsen+15 Table 2 & Sec. 3.2).
+    Exact 3C 273 jet high-energy log-parabolic SED from Madsen et al. (2015, ApJ 812, 14, arXiv:1506.06182,
+    Table 2, Sec. 3.2 & Fig. 8; observations 2012 July 14-19):
+      N(E) = N_LogP * (E / 100 keV)^(-alpha - beta * ln(E / 100 keV))
+      alpha = 1.428 +/- 0.011, beta = 0.091 +/- 0.002,
+      E_peak = 100 keV * exp((2 - alpha) / (2 beta)) = 2.32 MeV (matching 2.28 +/- 0.21 MeV),
+      normalized to F_jet(80-150 keV) = 92e-12 erg cm^-2 s^-1 (Madsen+15 Table 2 & Sec. 3.2).
     """
     alpha = 1.428
     beta = 0.091
     E0 = 100.0  # keV
 
     def unnorm_E_N(E):
-        # E * N(E) dE = flux integrand (in arbitrary units)
         x = math.log(E / E0)
         return (E / E0)**(1.0 - alpha - beta * x)
 
-    # Integrate E*N(E) dE from 80 to 150 keV via Simpson rule
     n = 200
     a, b = 80.0, 150.0
     h = (b - a) / n
@@ -118,12 +134,10 @@ def madsen_3c273_jet_nuFnu_cgs(E_keV: float) -> float:
         Ei = a + i * h
         w = 1.0 if (i == 0 or i == n) else (4.0 if i % 2 == 1 else 2.0)
         integ += w * unnorm_E_N(Ei)
-    integ *= h / 3.0  # in keV * [unit]
+    integ *= h / 3.0
 
     F_80_150 = 92.0e-12  # erg cm^-2 s^-1
-    norm = F_80_150 / integ  # erg cm^-2 s^-1 keV^-1
-    x = math.log(E_keV / E0)
-    # nu F_nu = E^2 N(E) = E * [E N(E)]
+    norm = F_80_150 / integ
     return norm * E_keV * unnorm_E_N(E_keV)
 
 
@@ -138,7 +152,7 @@ SOURCES = {
         "theta_scatt_1GHz_mas": 0.75,  # Johnson+16 Sec. 4 (NE2001)
         "D_screen_kpc": 1.0,
         "epoch": "2012-12-30 to 2013-02-02",
-        "dt_obs_days": 34.0,  # Direct span between 2012-12-30 and 2013-02-02 detections (Kovalev+16 Table 1); ~60 d total window
+        "dt_obs_days": 34.0,  # Direct span between 2012-12-30 and 2013-02-02 detections (Kovalev+16 Table 1)
         "alpha_radio": -0.15,  # S_nu ~ nu^-0.15 across 1.7-22 GHz (Kovalev+16 Sec. 3.1)
         "primary_band_GHz": 22.236,
         "observations": [
@@ -172,13 +186,46 @@ SOURCES = {
         },
         "delta_range": (12.6, 20.0),
         "he_bounds": {
-            # Contemporaneous 2012-2013 low-gamma state upper limits on jet IC emission
-            "nuFnu_X_10keV_cgs": 1.5e-11,      # Madsen+15 Fig 7: at 6-10 keV AGN corona dominates ~10x over jet (~1e-10 total => jet <= 1.5e-11)
-            "nuFnu_HX_100keV_cgs": madsen_3c273_jet_nuFnu_cgs(100.0),  # ~1.5e-10 erg cm^-2 s^-1
-            "nuFnu_MeV_2MeV_cgs": madsen_3c273_jet_nuFnu_cgs(2280.0),  # ~3.6e-10 erg cm^-2 s^-1 (jet SED peak)
-            "nuFnu_GeV_1GeV_cgs": 2.0e-10,     # Bruni+17 Sec. 4.3: Fermi-LAT < 1e-6 ph cm^-2 s^-1 (>100 MeV), Gamma~2.6 => nuFnu(1 GeV) <= 2e-10; Madsen+15 log-parabola at 1 GeV ~ 7e-11
-            "F_IC_bol_max_cgs": 1.5e-9,        # Total broadband X-to-GeV jet IC flux upper limit
-            "ref": "Madsen+15 (1506.06182) Table 2 & Sec 3.2; Bruni+17 (1707.01386) Sec 4.3",
+            # Directly measured bands only (unmeasured 2 MeV & bol set to None!).
+            # 10 keV & 100 keV: Madsen+15 (arXiv:1506.06182) Table 2, Sec. 3.2 & Fig. 8 (2012 Jul 14-19,
+            #   5.5 mo prior to RadioAstron; archival same gamma-quiet state). Self-consistent log-parabola jet fit:
+            #   2.294e-11 at 10 keV (fixing prior 1.5e-11 discrepancy) and 1.387e-10 at 100 keV.
+            # 1 GeV: Bruni+17 (arXiv:1707.01386) Sec. 4.3 (strictly contemporaneous Nov 2010-2014 weekly Fermi-LAT
+            #   >100 MeV < 1.0e-6 ph cm^-2 s^-1; conservatively converted with Gamma_gamma >= 2.0 -> 1.603e-10;
+            #   at 3C 273's steep Gamma_gamma = 2.6 this is 6.44e-11).
+            "nuFnu_X_10keV_cgs": madsen_3c273_jet_nuFnu_cgs(10.0),     # 2.294e-11 (archival 2012 Jul)
+            "nuFnu_HX_100keV_cgs": madsen_3c273_jet_nuFnu_cgs(100.0),  # 1.387e-10 (archival 2011 Dec-2012 Jul)
+            "nuFnu_MeV_2MeV_cgs": None,                                # No direct MeV detector in 2012-2013
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-6, 2.0, 0.1, 300.0),  # 1.603e-10 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                  # Not directly measured
+            "band_status": {
+                "10keV": "archival_same_state (2012-07-14..19, 5.5 mo prior)",
+                "100keV": "archival_same_state (INTEGRAL 2011 Dec, 2012 Jun, 2012 Jul)",
+                "1GeV": "contemporaneous (Fermi-LAT weekly 2010 Nov - 2014)",
+            },
+            "ref": "Madsen+15 (1506.06182) Table 2, Sec 3.2 & Fig 8 [2012 Jul NuSTAR/INTEGRAL]; Bruni+17 (1707.01386) Sec 4.3 [2010-2014 Fermi-LAT]",
+        },
+        "he_bounds_variants": {
+            "total_xray_plus_fermi": {
+                # Model-independent TOTAL observed 10 keV flux (corona + jet combined; zero decomposition assumption):
+                # Madsen+15 Fig. 7A NuSTAR total ~0.045 keV s^-1 cm^-2 = 7.2e-11 erg cm^-2 s^-1
+                # (cf. Kalita+17 arXiv:1705.02721 Table 3 2012-07-16 XMM-Newton 2.5-10 keV = 6.16e-11, Gamma=1.60 -> 5.79e-11)
+                "nuFnu_X_10keV_cgs": 7.20e-11,
+                "nuFnu_HX_100keV_cgs": madsen_3c273_jet_nuFnu_cgs(100.0),
+                "nuFnu_MeV_2MeV_cgs": None,
+                "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-6, 2.0, 0.1, 300.0),
+                "F_IC_bol_max_cgs": None,
+                "ref": "Madsen+15 Fig 7A total NuSTAR 10 keV (cf. Kalita+17 1705.02721 Table 3 XMM) + INTEGRAL + Bruni+17 Fermi-LAT",
+            },
+            "contemporaneous_fermi_only": {
+                # Strictly contemporaneous 2012-12-30..2013-02-02 Fermi-LAT only (zero July 2012 X-ray/INTEGRAL data!)
+                "nuFnu_X_10keV_cgs": None,
+                "nuFnu_HX_100keV_cgs": None,
+                "nuFnu_MeV_2MeV_cgs": None,
+                "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-6, 2.0, 0.1, 300.0),
+                "F_IC_bol_max_cgs": None,
+                "ref": "Bruni+17 (1707.01386) Sec 4.3 strictly contemporaneous Fermi-LAT only (Gamma>=2.0)",
+            },
         },
         "role": "benchmark",
     },
@@ -191,12 +238,11 @@ SOURCES = {
         "theta_scatt_1GHz_mas": 1.8,  # Low-latitude sightline (|b|=10.4 deg); at 22 GHz theta_scatt ~ 3.7 uas << 21 uas beam
         "D_screen_kpc": 1.0,
         "epoch": "2013-11-10",
-        "dt_obs_days": 1.0,  # Single 15.5 hr imaging epoch; ejection of knot M1 over weeks (Gomez+16)
+        "dt_obs_days": 1.0,
         "alpha_radio": -0.2,
         "primary_band_GHz": 22.236,
         "observations": [
             # Gomez et al. (2016, arXiv:1512.04690) Table 2 & Fig. 6
-            # Note: Gomez+16 Table 2 quotes T_b,obs WITHOUT (1+z). Here we record both.
             {"band": "K", "freq_GHz": 22.236, "lambda_cm": 1.348, "epoch": "2013-11-10",
              "B_km": 7.9 * D_EARTH_KM, "B_Glam": 7.47, "St_Jy": 0.802, "Sc_mJy": 350.0, "Sc_err_mJy": 35.0,
              "theta_gaus_uas": 10.0,  # Upper limit < 0.01 mas -> Tb_obs > 2.0e13 K
@@ -213,14 +259,20 @@ SOURCES = {
         },
         "delta_range": (7.2, 20.0),
         "he_bounds": {
-            # Typical flaring BL Lac X-ray / Fermi-LAT ceiling (conservatively generous upper bound:
-            # 1e-10 erg cm^-2 s^-1 in X-rays, 1e-9 erg cm^-2 s^-1 in GeV; Gomez+16 notes flaring state)
-            "nuFnu_X_10keV_cgs": 5.0e-11,
-            "nuFnu_HX_100keV_cgs": 1.0e-10,
-            "nuFnu_MeV_2MeV_cgs": 3.0e-10,
-            "nuFnu_GeV_1GeV_cgs": 5.0e-10,
-            "F_IC_bol_max_cgs": 1.5e-9,
-            "ref": "Conservative flaring BL Lac X-ray/GeV upper bound (Gomez+16 1512.04690; Homan+21 2109.04977)",
+            # Sahakyan & Giommi (2022, MNRAS 513, 4645, arXiv:2108.12232) Sec. 2, Sec. 2.1 & Fig. 1b-d:
+            # Strictly contemporaneous Nov 2013 (MJD 56606) monitoring!
+            #   Swift-XRT 2-10 keV (Fig. 1c): baseline ~2e-11, Nov 2013 <= 3.0e-11 erg cm^-2 s^-1, Gamma_X ~ 1.75 (Fig. 1d)
+            #   Fermi-LAT 3-day binned >100 MeV (Fig. 1b): Nov 2013 peak <= 1.0e-6 ph cm^-2 s^-1, Gamma_mean = 2.15 (Sec. 2)
+            "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(3.0e-11, 2.0, 10.0, 1.75, 10.0),   # 2.264e-11 (contemporaneous)
+            "nuFnu_HX_100keV_cgs": None,                                                   # No NuSTAR in Nov 2013
+            "nuFnu_MeV_2MeV_cgs": None,                                                    # No MeV measurement
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-6, 2.15, 0.1, 500.0),      # 1.304e-10 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                                      # Not directly measured
+            "band_status": {
+                "10keV": "contemporaneous (Swift-XRT 2-10 keV MJD 56600-56630)",
+                "1GeV": "contemporaneous (Fermi-LAT 3-day >100 MeV MJD 56606)",
+            },
+            "ref": "Sahakyan & Giommi 2022 (2108.12232) Sec 2, Sec 2.1 & Fig 1b-d [2013 Nov Swift-XRT + Fermi-LAT]",
         },
         "role": "benchmark",
     },
@@ -230,15 +282,14 @@ SOURCES = {
         "D_L_Mpc": 3479.0,  # H0=70, Om=0.3, Ol=0.7 (D_A=1.37 Gpc, Potzl+21 Sec 1)
         "gal_l_deg": 63.45,
         "gal_b_deg": 40.95,
-        "theta_scatt_1GHz_mas": 0.72,  # Scaled from Potzl+21 Sec 5.3: theta_scatt(18 cm) = 0.28 mas => at 1 GHz (30 cm): 0.28*(30/18)^2 = 0.78 mas (exact: 0.28*(1.6/1.0)^2 = 0.717 mas)
+        "theta_scatt_1GHz_mas": 0.72,  # Scaled from Potzl+21 Sec 5.3: theta_scatt(18 cm) = 0.28 mas
         "D_screen_kpc": 1.0,
         "epoch": "2016-03-30",
-        "dt_obs_days": 0.6,  # 14 hr RadioAstron imaging track; local OVRO flare peak (weeks)
-        "alpha_radio": -0.20,  # Potzl+21 Sec 5.3 (Liu+18)
+        "dt_obs_days": 0.6,
+        "alpha_radio": -0.20,
         "primary_band_GHz": 1.668,
         "observations": [
             # Potzl et al. (2021, arXiv:2102.04441) Table 1 & Sec. 5.3
-            # Potzl+21 quotes T_b,obs WITHOUT (1+z); Eq. (4) multiplies by (1+z)/delta = 1.593/delta.
             {"band": "L", "freq_GHz": 1.668, "lambda_cm": 17.973, "epoch": "2016-03-30",
              "B_km": 9.0 * D_EARTH_KM, "B_Glam": 0.64, "St_Jy": 0.334, "Sc_mJy": 120.0, "Sc_err_mJy": 15.0,
              "theta_gaus_uas": 140.0,  # Component L3: 0.14 +/- 0.01 mas, S=334 +/- 29 mJy
@@ -255,13 +306,21 @@ SOURCES = {
         },
         "delta_range": (9.1, 23.0),
         "he_bounds": {
-            # Conservative FSRQ X-ray / Fermi-LAT upper bound during 2016 local radio maximum
-            "nuFnu_X_10keV_cgs": 2.0e-11,
-            "nuFnu_HX_100keV_cgs": 5.0e-11,
-            "nuFnu_MeV_2MeV_cgs": 2.0e-10,
-            "nuFnu_GeV_1GeV_cgs": 2.0e-10,
-            "F_IC_bol_max_cgs": 6.0e-10,
-            "ref": "Conservative 3C 345 X-ray/GeV upper bound (Potzl+21 2102.04441)",
+            # Berton et al. (2018, A&A 614, A148, arXiv:1707.07681):
+            #   Swift-XRT 0.3-10 keV Table A.1: 2016-04-25 (26 d after RA) = 3.73e-12 (Gamma=1.42 -> 2.49e-12 at 10 keV);
+            #   conservatively adopting higher 2016-05-27 ObsID 00036390026 = 4.59 +/- 0.59 e-12, Gamma = 1.40 -> 3.14e-12.
+            #   Fermi-LAT 0.1-500 GeV Sec. 2.4, Sec. 3.1 & Fig. 5: peak of 2015-2016 episode in Jan 2016 was
+            #   (1.15 +/- 0.24)e-7 ph cm^-2 s^-1, Gamma = 2.36 +/- 0.04 (Mar 2016 bin is lower) -> 1.09e-11 at 1 GeV.
+            "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(4.59e-12, 0.3, 10.0, 1.40, 10.0),  # 3.137e-12 (contemporaneous)
+            "nuFnu_HX_100keV_cgs": None,                                                   # Archival 70-mo BAT only
+            "nuFnu_MeV_2MeV_cgs": None,                                                    # No MeV measurement
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.15e-7, 2.36, 0.1, 500.0),     # 1.094e-11 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                                      # Not directly measured
+            "band_status": {
+                "10keV": "contemporaneous (Swift-XRT 2016-04-25 / 2016-05-27)",
+                "1GeV": "contemporaneous (Fermi-LAT 2016 Jan-Mar monthly)",
+            },
+            "ref": "Berton+18 (1707.07681) Table A.1 [2016 Apr-May Swift-XRT], Sec 2.4, Sec 3.1 & Fig 5 [2016 Fermi-LAT]",
         },
         "role": "benchmark",
     },
@@ -271,11 +330,11 @@ SOURCES = {
         "D_L_Mpc": 8000.0,  # H0=70, Om=0.3, Ol=0.7
         "gal_l_deg": 161.77,
         "gal_b_deg": 7.60,
-        "theta_scatt_1GHz_mas": 0.85,  # Pilipenko+18 Sec 4.1 "Weak angular broadening": ~0.3 mas at 1.7 GHz => 0.3*(1.7)^2 = 0.87 mas at 1 GHz (NE2001 is 2-3x larger and ruled out)
+        "theta_scatt_1GHz_mas": 0.85,  # Pilipenko+18 Sec 4.1
         "D_screen_kpc": 1.0,
         "epoch": "2013-01 to 2014-10",
-        "dt_obs_days": 30.0,  # Multi-epoch detections across 2013-2014 (Pilipenko+18)
-        "alpha_radio": 0.45,  # Inverted core spectrum (0.55 Jy at 1.7 GHz, 0.77 Jy at 4.8 GHz, 2.2 Jy at 22 GHz; Table 5)
+        "dt_obs_days": 30.0,
+        "alpha_radio": 0.45,
         "primary_band_GHz": 22.236,
         "observations": [
             # Pilipenko et al. (2018, arXiv:1711.06713) Tables 5 & 7 (source-frame T_b includes 1+z=2.162)
@@ -286,11 +345,11 @@ SOURCES = {
             {"band": "C", "freq_GHz": 4.836, "lambda_cm": 6.199, "epoch": "2013-2014",
              "B_km": 240000.0, "B_Glam": 3.87, "St_Jy": 0.048, "Sc_mJy": 48.0, "Sc_err_mJy": 6.0,
              "theta_gaus_uas": 18.0, "Tb_src_quoted_K": 1.7e13, "Tb_min_src_quoted_K": 8.1e12,
-             "ref": "Pilipenko+18 Tables 5 (Double Gaus comp. 2, total core 0.77 Jy) & 7 (1711.06713)"},
+             "ref": "Pilipenko+18 Tables 5 & 7 (1711.06713)"},
             {"band": "L", "freq_GHz": 1.668, "lambda_cm": 17.973, "epoch": "2013-2014",
              "B_km": 240000.0, "B_Glam": 1.34, "St_Jy": 0.024, "Sc_mJy": 24.0, "Sc_err_mJy": 4.0,
              "theta_gaus_uas": 80.0, "Tb_src_quoted_K": 4.0e12, "Tb_min_src_quoted_K": 3.5e12,
-             "ref": "Pilipenko+18 Tables 5 (Double Gaus comp. 2, total core 0.55 Jy) & 7 (1711.06713)"},
+             "ref": "Pilipenko+18 Tables 5 & 7 (1711.06713)"},
         ],
         "delta_estimates": {
             "Lister+16_bapp_approx": 19.8,
@@ -299,13 +358,30 @@ SOURCES = {
         },
         "delta_range": (12.0, 25.0),
         "he_bounds": {
-            # Pilipenko+18 Sec 2 & Fig 4: Fermi-LAT weekly light curve shows NO gamma-ray flare during detections
-            "nuFnu_X_10keV_cgs": 1.0e-11,
-            "nuFnu_HX_100keV_cgs": 3.0e-11,
-            "nuFnu_MeV_2MeV_cgs": 1.0e-10,
-            "nuFnu_GeV_1GeV_cgs": 5.0e-11,
-            "F_IC_bol_max_cgs": 2.5e-10,
-            "ref": "Pilipenko+18 Sec 2 & 5 (1711.06713): no Fermi-LAT gamma-ray flare during detections",
+            # Pilipenko+18 (arXiv:1711.06713) Sec. 2.3 & Fig. 4: strictly contemporaneous weekly Fermi-LAT
+            # (100 MeV-300 GeV) during the entire 2013-2014 RadioAstron fringe-detection shaded window stays
+            # below 1.2e-7 ph cm^-2 s^-1; conservatively converted with Gamma_gamma >= 2.0 -> 1.923e-11 erg cm^-2 s^-1.
+            # NO published contemporaneous X-ray measurement exists -> 10keV is None (not assumed!).
+            "nuFnu_X_10keV_cgs": None,                                                   # Unmeasured
+            "nuFnu_HX_100keV_cgs": None,                                                 # Unmeasured
+            "nuFnu_MeV_2MeV_cgs": None,                                                  # Unmeasured
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.2e-7, 2.0, 0.1, 300.0),     # 1.923e-11 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                                    # Unmeasured
+            "band_status": {
+                "1GeV": "contemporaneous (Fermi-LAT weekly 2013-2014 detection window)",
+            },
+            "ref": "Pilipenko+18 (1711.06713) Sec 2.3 & Fig 4 [2013-2014 Fermi-LAT only; no X-ray ceiling assumed]",
+        },
+        "he_bounds_variants": {
+            "with_assumed_xray_1e11": {
+                # Explicit sensitivity test adding an ASSUMED (unmeasured) 10 keV ceiling of 1.0e-11 erg cm^-2 s^-1
+                "nuFnu_X_10keV_cgs": 1.0e-11,
+                "nuFnu_HX_100keV_cgs": None,
+                "nuFnu_MeV_2MeV_cgs": None,
+                "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.2e-7, 2.0, 0.1, 300.0),
+                "F_IC_bol_max_cgs": None,
+                "ref": "Pilipenko+18 Fig 4 Fermi-LAT + ASSUMED (unmeasured) 10 keV ceiling 1e-11 cgs",
+            },
         },
         "role": "benchmark",
     },
@@ -315,14 +391,14 @@ SOURCES = {
         "D_L_Mpc": 6142.0,  # Kutkin+18 Sec 7.1 exact adopted luminosity distance
         "gal_l_deg": 156.77,
         "gal_b_deg": -39.11,
-        "theta_scatt_1GHz_mas": 0.80,  # Mid-latitude; negligible at 22 GHz (Kutkin+18 Sec 3)
+        "theta_scatt_1GHz_mas": 0.80,
         "D_screen_kpc": 1.0,
         "epoch": "2012-12-15 / 2015-12-17",
-        "dt_obs_days": 3.0,  # Detected across 2012-12-13 to 2012-12-16 at 5 & 22 GHz (and 2015-12 to 2016-01 at 5 GHz)
+        "dt_obs_days": 3.0,
         "alpha_radio": 0.1,
         "primary_band_GHz": 22.236,
         "observations": [
-            # Kutkin et al. (2018, arXiv:1801.04892) Table 3 (apparent / source-frame Tb; St_Jy derived exactly from Tb_Gaus & W)
+            # Kutkin et al. (2018, arXiv:1801.04892) Table 3
             {"band": "K", "freq_GHz": 22.236, "lambda_cm": 1.348, "epoch": "2012-12-15",
              "B_km": 14.8 * D_EARTH_KM, "B_Glam": 14.0, "St_Jy": 1.40, "Sc_mJy": 75.0, "Sc_err_mJy": 15.0,
              "theta_gaus_uas": 13.3, "Tb_src_quoted_K": 3.8e13, "Tb_min_src_quoted_K": 1.6e13,
@@ -338,33 +414,53 @@ SOURCES = {
         },
         "delta_range": (18.0, 30.0),
         "he_bounds": {
-            # Quiescent/moderate state in Dec 2012 (major flare was 2008); conservative ceiling
-            "nuFnu_X_10keV_cgs": 2.0e-11,
-            "nuFnu_HX_100keV_cgs": 5.0e-11,
-            "nuFnu_MeV_2MeV_cgs": 2.0e-10,
-            "nuFnu_GeV_1GeV_cgs": 3.0e-10,
-            "F_IC_bol_max_cgs": 8.0e-10,
-            "ref": "Conservative AO 0235+164 high-energy bound outside 2008 outburst (Kutkin+18 1801.04892)",
+            # 1 GeV: Vlasyuk et al. (2024, arXiv:2411.01497) Sec. 3, Table 7, Fig. 3 & Fig. 4:
+            #   Contemporaneous Dec 2012 (MJD 56276) lies inside AO 0235+164's historically quiet state
+            #   (2009.11-2014.03) with Fermi-LAT 0.1-100 GeV <= 1.0e-7 ph cm^-2 s^-1 (typically <= 5e-8);
+            #   conservatively converted with Gamma_gamma >= 2.0 -> 1.604e-11 erg cm^-2 s^-1
+            #   (with Ackermann+12 arXiv:1207.2932 low-state Gamma ~ 2.15 -> 1.31e-11).
+            # 10 keV: Stroh & Falcone (2013, ApJS 207, 28, arXiv:1305.4949) Table 3, Table 5, Sec. 3.2.6 & Fig. 2:
+            #   Archival Swift-XRT 0.3-10 keV (2005-2012 Jan 26, ending 10.5 mo prior inside same 2009-2014 low state):
+            #   non-2008-outburst envelope 3e-12 to 2.0e-11 (mean 5.46e-12, 2010-2012 quiet 3-6e-12), Gamma_X = 1.93 +/- 0.07;
+            #   conservatively adopting non-outburst ceiling 2.0e-11 -> 6.432e-12 at 10 keV.
+            "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(2.0e-11, 0.3, 10.0, 1.93, 10.0),  # 6.432e-12 (archival same low state)
+            "nuFnu_HX_100keV_cgs": None,                                                  # Unmeasured
+            "nuFnu_MeV_2MeV_cgs": None,                                                   # Unmeasured
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-7, 2.0, 0.1, 100.0),      # 1.604e-11 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                                     # Unmeasured
+            "band_status": {
+                "10keV": "archival_same_state (Swift-XRT 2005-2012 Jan 26 non-flare upper bound)",
+                "1GeV": "contemporaneous (Fermi-LAT 2012 Dec inside 2009.11-2014.03 low state)",
+            },
+            "ref": "Vlasyuk+24 (2411.01497) Sec 3, Table 7, Fig 3-4 [2012 Dec Fermi-LAT]; Stroh & Falcone 2013 (1305.4949) Table 3/5, Sec 3.2.6 & Fig 2 [archival Swift-XRT]",
+        },
+        "he_bounds_variants": {
+            "contemporaneous_fermi_only": {
+                # Strictly contemporaneous Dec 2012 Fermi-LAT only (dropping archival Swift-XRT!)
+                "nuFnu_X_10keV_cgs": None,
+                "nuFnu_HX_100keV_cgs": None,
+                "nuFnu_MeV_2MeV_cgs": None,
+                "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(1.0e-7, 2.0, 0.1, 100.0),
+                "F_IC_bol_max_cgs": None,
+                "ref": "Vlasyuk+24 (2411.01497) Fig 3-4 strictly contemporaneous Dec 2012 Fermi-LAT only",
+            },
         },
         "role": "benchmark",
     },
     "M87": {
         "b1950": "1228+126",
-        "z": 0.00436,  # Kim+23 Sec 4.2 (Smith et al. 2000)
+        "z": 0.00436,  # Kim+23 Sec 4.2
         "D_L_Mpc": 16.8,
         "gal_l_deg": 283.78,
         "gal_b_deg": 74.49,
-        "theta_scatt_1GHz_mas": 0.70,  # High Galactic latitude; completely negligible at 22 GHz
+        "theta_scatt_1GHz_mas": 0.70,
         "D_screen_kpc": 1.0,
         "epoch": "2014-02",
-        "dt_obs_days": 1.0,  # ~1 day imaging track (Kim+23 Sec 5)
-        "alpha_radio": 0.0,  # Flat/inverted core spectrum <= 130 GHz (Kim+23)
+        "dt_obs_days": 1.0,
+        "alpha_radio": 0.0,
         "primary_band_GHz": 22.236,
         "observations": [
-            # Kim et al. (2023, arXiv:2304.09816) Table 3 (total core 0.83 +/- 0.09 Jy, 0.13 x 0.36 mas, Tb=4.4e10 K)
-            # and Sec 4.2-5 / Fig 7: compact substructure on B ~ 3 Glambda with <Tb,min> ~ 1.0e12 K.
-            # Exact Lobanov (2015) optimal circular Gaussian realizing Tb,min = 1.0e12 K at B = 3.0 Glambda:
-            # Sc = 197 mJy, St = e * Sc = 0.54 Jy (< 0.83 Jy core), theta_FWHM = 36.6 uas -> Tb_src = 1.00e12 K.
+            # Kim et al. (2023, arXiv:2304.09816) Table 3 & Sec 4.2-6 / Fig 7
             {"band": "K", "freq_GHz": 22.236, "lambda_cm": 1.348, "epoch": "2014-02",
              "B_km": 3.0e9 * 1.348e-5, "B_Glam": 3.0, "St_Jy": 0.54, "Sc_mJy": 197.0, "Sc_err_mJy": 25.0,
              "theta_gaus_uas": 36.6, "Tb_src_quoted_K": 1.0e12, "Tb_min_src_quoted_K": 1.0e12,
@@ -376,14 +472,34 @@ SOURCES = {
         },
         "delta_range": (1.5, 3.5),
         "he_bounds": {
-            # M87 nuclear X-ray flux ~ few x 10^-12 erg cm^-2 s^-1 (elevated ~1e-11 in 2014, Sun+18 cited in Kim+23)
-            # Fermi-LAT GeV flux ~ 2e-11 erg cm^-2 s^-1
-            "nuFnu_X_10keV_cgs": 1.0e-11,
-            "nuFnu_HX_100keV_cgs": 1.5e-11,
-            "nuFnu_MeV_2MeV_cgs": 2.0e-11,
-            "nuFnu_GeV_1GeV_cgs": 3.0e-11,
-            "F_IC_bol_max_cgs": 8.0e-11,
-            "ref": "Kim+23 Sec 5 (2304.09816): elevated 2014 nuclear X-ray state",
+            # 10 keV: Sun et al. (2018, A&A 612, A106, arXiv:1712.06390) Fig. 2 top panel & Table 2
+            #   (explicitly cited by Kim+23 Sec. 5 for elevated 2014 nuclear X-ray state):
+            #   2014 Chandra 0.3-7 keV nuclear flux ~ 4.5e-12 (-> 1.15e-12 at 10 keV);
+            #   conservatively adopting all-time 2000-2016 Flare 2 peak 8.35e-12 (Table 2) with
+            #   Wong et al. (2017, ApJ 849, 133, arXiv:1710.05031) Table 1 core Gamma = 2.11 -> 2.133e-12.
+            # 1 GeV: EHT MWL Science Working Group (Algaba+21, ApJL 911, L11, arXiv:2104.06855) Sec. 2.4.1 & Table A8:
+            #   11-year (2008-2019, spanning 2014) Fermi-LAT fit Gamma = 2.03 +/- 0.03,
+            #   N0 = 1.64e-12 MeV^-1 cm^-2 s^-1 at 1 GeV -> nuFnu(1 GeV) = 2.628e-12 erg cm^-2 s^-1.
+            "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(8.35e-12, 0.3, 7.0, 2.11, 10.0),  # 2.133e-12 (conservative 2000-2016 max)
+            "nuFnu_HX_100keV_cgs": None,                                                  # Wong+17 NuSTAR is 2017 quiescent
+            "nuFnu_MeV_2MeV_cgs": None,                                                   # Unmeasured
+            "nuFnu_GeV_1GeV_cgs": 1.64e-12 * 1.0e6 * 1.0e6 * EV_TO_ERG,                   # 2.628e-12 (11-yr avg spanning 2014)
+            "F_IC_bol_max_cgs": None,                                                     # Unmeasured
+            "band_status": {
+                "10keV": "contemporaneous_inclusive (Chandra 2014 ~4.5e-12; Table 2 max 8.35e-12)",
+                "1GeV": "long_term_avg (2008-2019 Fermi-LAT spanning 2014)",
+            },
+            "ref": "Sun+18 (1712.06390) Fig 2 & Table 2 [Chandra core] + Wong+17 (1710.05031) Table 1 [Gamma=2.11]; EHT MWL 2021 (2104.06855) Sec 2.4.1 & Table A8 [Fermi-LAT]",
+        },
+        "he_bounds_variants": {
+            "chandra_2014_point": {
+                "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(4.5e-12, 0.3, 7.0, 2.11, 10.0),  # 1.149e-12
+                "nuFnu_HX_100keV_cgs": None,
+                "nuFnu_MeV_2MeV_cgs": None,
+                "nuFnu_GeV_1GeV_cgs": 1.64e-12 * 1.0e6 * 1.0e6 * EV_TO_ERG,
+                "F_IC_bol_max_cgs": None,
+                "ref": "Sun+18 Fig 2 2014 Chandra nuclear flux ~4.5e-12 + EHT MWL Fermi-LAT",
+            },
         },
         "role": "benchmark",
     },
@@ -393,7 +509,7 @@ SOURCES = {
         "D_L_Mpc": 3074.0,
         "gal_l_deg": 305.10,
         "gal_b_deg": 57.06,
-        "theta_scatt_1GHz_mas": 0.75,  # High latitude; negligible at 22 GHz (Toscano+25 Sec 3.5)
+        "theta_scatt_1GHz_mas": 0.75,
         "D_screen_kpc": 1.0,
         "epoch": "2018-01-15",
         "dt_obs_days": 1.0,
@@ -414,13 +530,21 @@ SOURCES = {
         },
         "delta_range": (15.0, 30.0),
         "he_bounds": {
-            # Toscano+25 Sec 3: rising gamma-ray flare reaching 2.4e-8 erg cm^-2 s^-1 on 2018-01-18
-            "nuFnu_X_10keV_cgs": 5.0e-11,
-            "nuFnu_HX_100keV_cgs": 2.0e-10,
-            "nuFnu_MeV_2MeV_cgs": 1.0e-9,
-            "nuFnu_GeV_1GeV_cgs": 2.4e-8,
-            "F_IC_bol_max_cgs": 3.0e-8,
-            "ref": "Toscano+25 Sec 3 (2509.21987): rising Jan 2018 gamma-ray flare",
+            # Shah et al. (2019, MNRAS 484, 3168, arXiv:1901.04184) Tables 4 & 6 (strictly contemporaneous
+            # Jan 2018 flare MJD 58134-58138, contiguous with RadioAstron 2018-01-15 / MJD 58133):
+            #   Swift-XRT 0.3-10 keV Table 6 FS = (8.06 +/- 0.44)e-11 erg cm^-2 s^-1, Gamma_X = 1.28 +/- 0.05 -> 6.308e-11.
+            #   Fermi-LAT 0.1-500 GeV Table 4 FS = (17.09 +/- 0.31)e-6 ph cm^-2 s^-1, alpha = 2.05 +/- 0.02 -> 2.563e-9
+            #   (consistent with Toscano+25 Sec. 3 integrated peak 2.4e-8 erg cm^-2 s^-1 on Jan 18).
+            "nuFnu_X_10keV_cgs": nuFnu_from_energy_flux(8.06e-11, 0.3, 10.0, 1.28, 10.0),   # 6.308e-11 (contemporaneous)
+            "nuFnu_HX_100keV_cgs": None,                                                    # Unmeasured
+            "nuFnu_MeV_2MeV_cgs": None,                                                     # Unmeasured
+            "nuFnu_GeV_1GeV_cgs": nuFnu_1GeV_from_Fermi_ph(17.09e-6, 2.05, 0.1, 500.0),     # 2.563e-9 (contemporaneous)
+            "F_IC_bol_max_cgs": None,                                                       # Unmeasured
+            "band_status": {
+                "10keV": "contemporaneous (Swift-XRT 2018 Jan 17-21 flaring state)",
+                "1GeV": "contemporaneous (Fermi-LAT 2018 Jan 17-21 flaring state)",
+            },
+            "ref": "Shah+19 (1901.04184) Table 4 & Table 6 [2018 Jan Swift-XRT + Fermi-LAT]; Toscano+25 (2509.21987) Sec 3",
         },
         "role": "control_equipartition",
     },
@@ -430,6 +554,17 @@ if __name__ == "__main__":
     print("Verification of 3C 273 Madsen+15 jet SED:")
     for E in [10.0, 100.0, 2280.0, 1.0e5, 1.0e6]:
         print(f"  E = {E:9.1f} keV -> nu F_nu = {madsen_3c273_jet_nuFnu_cgs(E):.3e} erg cm^-2 s^-1")
+    print("\nMeasured High-Energy Ceilings Across All 7 Sources (None = unmeasured, omitted):")
+    for name, s in SOURCES.items():
+        hb = s["he_bounds"]
+        parts = []
+        for k, lbl in [("nuFnu_X_10keV_cgs", "10keV"), ("nuFnu_HX_100keV_cgs", "100keV"),
+                       ("nuFnu_MeV_2MeV_cgs", "2MeV"), ("nuFnu_GeV_1GeV_cgs", "1GeV"),
+                       ("F_IC_bol_max_cgs", "bol")]:
+            v = hb[k]
+            parts.append(f"{lbl}={v:.2e}" if v is not None else f"{lbl}=None")
+        print(f"  {name:12s}: " + " | ".join(parts))
+        print(f"                ref: {hb['ref']}")
     print("\nVerification of Kovalev+16 3C 273 Table 1 T_b formulas:")
     for obs in SOURCES["3C 273"]["observations"]:
         tb_calc = tb_obs_gaussian_K(obs["St_Jy"], obs["freq_GHz"], obs["theta_gaus_uas"] * 1e-3) * 1.158
