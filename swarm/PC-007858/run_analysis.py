@@ -4,17 +4,20 @@ PC-007858: Microscopic Origin of Near-Zero or Negative Trace Anomaly in Cold
 Neutron-Star Matter and Quantitative Role of Color Superconductivity.
 
 Self-contained deterministic script reading ONLY local data in
-submission/PC-007858/data/ and writing submission/PC-007858/results_summary.json.
+data/ and writing results_summary.json.
 
 Two complementary pillars:
   Pillar A (Modules 1-2):
     - Exact thermodynamic trace-anomaly and sound-speed relations for paired
       quark matter (LO and partial NLO 2SC/CFL, Geissel-Gorda-Braun 2504.03834,
       Tang-Huang-Fan 2606.03707, Fukushima-Minato 2411.03781).
-    - Model-independent minimum gaps Delta_min(eps; B_eff, sigma, kappa, phase)
-      needed for T <= 0 (and T <= 0.05) at intermediate densities 450-1200 MeV/fm^3.
+    - Minimum pairing gaps Delta_min(eps; B_eff, sigma, kappa, phase) needed for
+      T <= 0 (and T <= 0.05) at intermediate densities 450-1200 MeV/fm^3 under
+      ABPR and FKV N2LO pQCD baselines.
     - Exact Komoltsev-Kurkela causal/thermodynamic integral bounds linking chiral
-      EFT (Zenodo 18983106), intermediate T <= 0 states, and pQCD+CFL at mu_B = 2.6 GeV.
+      EFT (Zenodo 18983106, including central, +/-1sigma, -2sigma, and 1.5 n0
+      anchors), intermediate T <= 0 states (with full c_NQM and c_max^2
+      sensitivity), and pQCD+CFL at mu_B = 2.6 GeV.
   Pillar B (Modules 3-4):
     - Self-consistent 3-flavor charge- and color-neutral beta-equilibrated
       RG-consistent NJL (RGNJL, RKH vacuum parameters) covering Normal, 2SC,
@@ -28,7 +31,7 @@ Two complementary pillars:
       (including one finer resolution beyond what is relied on).
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-007858/run_analysis.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 run_analysis.py
 """
 
 import argparse
@@ -1305,8 +1308,8 @@ def main():
     results = {
         "meta": {
             "problem_id": "PC-007858",
-            "script": "submission/PC-007858/run_analysis.py",
-            "data_dir": str(data_dir),
+            "script": "run_analysis.py",
+            "data_dir": data_dir.name if data_dir == script_dir / "data" else str(data_dir),
         }
     }
 
@@ -1493,27 +1496,67 @@ def main():
     # =======================================================================
     # MODULE 2: Exact Komoltsev-Kurkela Causal & Thermodynamic Integral Bounds
     # =======================================================================
-    # Low-density chiral EFT anchor from Zenodo 18983106 (N3LO_beta_X2D.txt) at n = 1.1 n0 = 0.176 fm^-3
+    # Low-density chiral EFT anchors from Zenodo 18983106 (N3LO_beta_X2D.txt)
+    # Columns: n, x, eps, mun, mun_std, mup, mup_std, mue, P_nuc, P_e, P_std, E, E_std
     arr_eft = np.loadtxt(data_dir / "N3LO_beta_X2D.txt", skiprows=1)
-    idx_11 = int(np.argmin(np.abs(arr_eft[:, 0] - 0.176)))
-    n_L = float(arr_eft[idx_11, 0])
-    eps_L = float(arr_eft[idx_11, 2])
-    p_L = float(arr_eft[idx_11, 8] + arr_eft[idx_11, 9])
-    mu_L = (eps_L + p_L) / n_L
-    anchor_L = (mu_L, n_L, p_L)
 
-    # Also check n = 1.5 n0 = 0.24 fm^-3 anchor
-    idx_15 = int(np.argmin(np.abs(arr_eft[:, 0] - 0.240)))
-    anchor_L15 = (
-        float((arr_eft[idx_15, 2] + arr_eft[idx_15, 8] + arr_eft[idx_15, 9]) / arr_eft[idx_15, 0]),
-        float(arr_eft[idx_15, 0]),
-        float(arr_eft[idx_15, 8] + arr_eft[idx_15, 9]),
-    )
+    def make_eft_anchor(n_target, n_sigma=0.0):
+        idx = int(np.argmin(np.abs(arr_eft[:, 0] - n_target)))
+        n_v = float(arr_eft[idx, 0])
+        eps_v = float(arr_eft[idx, 2]) + n_sigma * n_v * float(arr_eft[idx, 12])
+        p_v = float(arr_eft[idx, 8] + arr_eft[idx, 9]) + n_sigma * float(arr_eft[idx, 10])
+        mu_v = (eps_v + p_v) / n_v
+        return (mu_v, n_v, p_v), eps_v
+
+    def exact_mu_barrier_gev(eps_m, anchor, cmax2=1.0, T_val=0.0):
+        mu_a, _n_a, p_a = anchor
+        exp_p = 1.0 + 1.0 / cmax2
+        p_m = (1.0 / 3.0 - T_val) * eps_m
+        f = 1.0 - exp_p * (p_m - p_a) / (eps_m + p_m)
+        return float(mu_a * (f ** (-1.0 / exp_p)) / 1000.0)
+
+    anchor_L, eps_L = make_eft_anchor(0.176, 0.0)
+    mu_L, n_L, p_L = anchor_L
+    anchor_L_m1, eps_L_m1 = make_eft_anchor(0.176, -1.0)
+    anchor_L_m2, eps_L_m2 = make_eft_anchor(0.176, -2.0)
+    anchor_L_p1, eps_L_p1 = make_eft_anchor(0.176, +1.0)
+    anchor_L15, eps_L15 = make_eft_anchor(0.240, 0.0)
+    anchor_L15_m1, eps_L15_m1 = make_eft_anchor(0.240, -1.0)
+
+    anchor_map = {
+        "1p1n0_central": (anchor_L, eps_L),
+        "1p1n0_minus1sigma": (anchor_L_m1, eps_L_m1),
+        "1p1n0_minus2sigma": (anchor_L_m2, eps_L_m2),
+        "1p1n0_plus1sigma": (anchor_L_p1, eps_L_p1),
+        "1p5n0_central": (anchor_L15, eps_L15),
+        "1p5n0_minus1sigma": (anchor_L15_m1, eps_L15_m1),
+    }
+
+    chiral_eft_anchors_out = {}
+    for aname, (anc, ev) in anchor_map.items():
+        chiral_eft_anchors_out[aname] = {
+            "muB_MeV": round(anc[0], 2),
+            "nB_fm3": round(anc[1], 4),
+            "P_MeVfm3": round(anc[2], 3),
+            "eps_MeVfm3": round(ev, 2),
+            "muB_barrier_T0_GeV": {
+                f"cmax2_{cm:.1f}": {
+                    f"eps_{int(em)}": round(exact_mu_barrier_gev(em, anc, cmax2=cm), 4)
+                    for em in [600.0, 750.0, 900.0]
+                }
+                for cm in [1.0, 0.7, 0.5]
+            },
+        }
 
     kk_results = {
         "anchor_L_1p1n0": {"muB_MeV": round(mu_L, 2), "nB_fm3": round(n_L, 4), "P_MeVfm3": round(p_L, 3), "eps_MeVfm3": round(eps_L, 2)},
+        "chiral_eft_anchors": chiral_eft_anchors_out,
         "T_min_causal_by_eps": {},
+        "T_min_causal_chEFT_uncertainty": {},
         "paired_state_causal_compatibility": {},
+        "paired_state_sensitivity_matrix": {},
+        "c_nqm_crossing_thresholds": {},
+        "fkv_pqcd_causal_check": {},
     }
 
     eps_kk_list = [450.0, 600.0, 750.0, 900.0, 1200.0]
@@ -1528,41 +1571,366 @@ def main():
                 row[f"eps_{int(em)}"] = None if tmin is None else round(tmin, 4)
             kk_results["T_min_causal_by_eps"][f"cmax2_{cmax2:.1f}"][f"Delta2p6_{int(d_star)}MeV"] = row
 
-    # Check direct causal compatibility of the Module 1 T = 0 paired quark states (at eps=600, 900; B14=0, 145, 165, 185)
-    # with BOTH chiral EFT below AND pQCD+CFL (X=2, Delta_extrap) above, PLUS whether Delta_extrap violates 2606.03707 ceiling!
-    for eps_m in [600.0, 900.0]:
-        kk_results["paired_state_causal_compatibility"][f"eps_{int(eps_m)}"] = {}
-        for phase, order, kappa, lbl in [("2SC", "LO", 0.0, "2SC_LO"), ("CFL", "LO", 0.0, "CFL_LO"),
-                                         ("CFL", "NLO", -0.5, "CFL_NLO_km05"), ("CFL", "NLO", 0.0, "CFL_NLO_k0")]:
-            out_lbl = {}
-            for B14 in [145.0, 165.0, 185.0]:
-                for sig in [-0.23, 0.0, 0.45]:
-                    st = solve_delta_min_at_eps(eps_m, B_eff_mevfm3=(B14**4) / HC3, sigma=sig,
-                                                phase=phase, order=order, X=2.0, kappa=kappa,
-                                                T_target=0.0, nqm_mode="abpr", c_nqm=0.70)
-                    if st is None:
-                        continue
-                    muM = st["muB_GeV"] * 1e3
-                    nM = st["nB_fm3"]
-                    pM = st["P_MeVfm3"]
-                    d26 = st["Delta_extrap_2p6GeV_MeV"]
-                    st_H_self = pqcd_csc_thermo(2.6, d26 * 1e-3, muB_star_gev=2.6, sigma=sig,
-                                                phase="CFL", order=order, X=2.0, kappa=kappa)
-                    kk_L = kk_bounds_pair(mu_L, n_L, p_L, muM, nM, pM, cmax2=1.0)
-                    kk_H = kk_bounds_pair(muM, nM, pM, 2600.0, st_H_self["nB_fm3"], st_H_self["P_MeVfm3"], cmax2=1.0)
-                    # Also check against fixed 95% ceiling Delta(2.6) = 140 MeV
-                    st_H_140 = pqcd_csc_thermo(2.6, 0.140, muB_star_gev=2.6, sigma=0.0, phase="CFL", order="NLO", X=2.0, kappa=0.0)
-                    kk_H_140 = kk_bounds_pair(muM, nM, pM, 2600.0, st_H_140["nB_fm3"], st_H_140["P_MeVfm3"], cmax2=1.0)
-                    out_lbl[f"B{int(B14)}_sig{sig:+.2f}"] = {
-                        "Delta_min_MeV": round(st["Delta_min_MeV"], 1),
-                        "Delta_2p6_MeV": round(d26, 1),
-                        "passes_2p6_140MeV_bound": bool(d26 <= 140.0),
-                        "passes_2p6_82MeV_bound": bool(d26 <= 82.0),
-                        "kk_from_chEFT": kk_L["feasible"],
-                        "kk_to_pQCD_self": kk_H["feasible"],
-                        "kk_to_pQCD_140MeV": kk_H_140["feasible"],
-                    }
-            kk_results["paired_state_causal_compatibility"][f"eps_{int(eps_m)}"][lbl] = out_lbl
+    # Sensitivity of T_min_causal to +/-1 sigma chiral-EFT uncertainty at 1.1 n0
+    for aname in ["1p1n0_central", "1p1n0_minus1sigma", "1p1n0_plus1sigma"]:
+        anc = anchor_map[aname][0]
+        kk_results["T_min_causal_chEFT_uncertainty"][aname] = {}
+        for cmax2 in [1.0, 0.7, 0.5]:
+            kk_results["T_min_causal_chEFT_uncertainty"][aname][f"cmax2_{cmax2:.1f}"] = {}
+            for d_star in [0.0, 140.0]:
+                st_H = pqcd_csc_thermo(2.6, d_star * 1e-3, muB_star_gev=2.6, sigma=0.0, phase="CFL", order="NLO", X=2.0, kappa=0.0)
+                anchor_H = (2600.0, st_H["nB_fm3"], st_H["P_MeVfm3"])
+                kk_results["T_min_causal_chEFT_uncertainty"][aname][f"cmax2_{cmax2:.1f}"][f"Delta2p6_{int(d_star)}MeV"] = {
+                    f"eps_{int(em)}": round(kk_min_trace_anomaly(em, anc, anchor_H, cmax2=cmax2), 4)
+                    for em in [600.0, 750.0, 900.0]
+                }
+
+    # Pre-solve ABPR T = 0 paired quark states on the 4-phase x 3-B14 x 3-sigma grid across c_NQM and eps
+    grid_phases = [
+        ("2SC", "LO", 0.0, "2SC_LO"),
+        ("CFL", "LO", 0.0, "CFL_LO"),
+        ("CFL", "NLO", -0.5, "CFL_NLO_km05"),
+        ("CFL", "NLO", 0.0, "CFL_NLO_k0"),
+    ]
+    st_H_140 = pqcd_csc_thermo(2.6, 0.140, muB_star_gev=2.6, sigma=0.0, phase="CFL", order="NLO", X=2.0, kappa=0.0)
+
+    def nlo_over_lo_ratio(muB_gev, phase, order, kappa, X=2.0):
+        if order == "LO":
+            return 0.0
+        sc = X * muB_gev / 3.0
+        als = alpha_s_3f(sc)
+        if phase == "CFL":
+            ms_b = 3.0 * ms_3f_gev(sc) / muB_gev
+            lo_v = 4.0 - (4.0 / 3.0) * (ms_b**2)
+            return float((1.0 + kappa) * 40.9 * als / lo_v)
+        return float((1.0 + kappa) * 9.17 * als / (4.0 / 3.0))
+
+    def min_cmax2_for_anchor(anc, muM, nM, pM):
+        if not kk_bounds_pair(*anc, muM, nM, pM, cmax2=1.0)["feasible"]:
+            return None
+        lo_c, hi_c = 0.25, 1.0
+        for _ in range(30):
+            mid_c = 0.5 * (lo_c + hi_c)
+            if kk_bounds_pair(*anc, muM, nM, pM, cmax2=mid_c)["feasible"]:
+                hi_c = mid_c
+            else:
+                lo_c = mid_c
+        return float(hi_c)
+
+    abpr_state_cache = {}
+    for eps_m in [600.0, 750.0, 900.0]:
+        for c_v in [0.60, 0.65, 0.70, 0.85, 1.00]:
+            s_list = []
+            for phase, order, kappa, lbl in grid_phases:
+                for B14 in [145.0, 165.0, 185.0]:
+                    for sig in [-0.23, 0.0, 0.45]:
+                        st = solve_delta_min_at_eps(
+                            eps_m, B_eff_mevfm3=(B14**4) / HC3, sigma=sig,
+                            phase=phase, order=order, X=2.0, kappa=kappa,
+                            T_target=0.0, nqm_mode="abpr", c_nqm=c_v,
+                        )
+                        if st is None:
+                            continue
+                        s_list.append({
+                            "phase": phase, "order": order, "kappa": kappa, "label": lbl,
+                            "B14": int(B14), "sigma": sig, "st": st,
+                            "nlo_over_lo": nlo_over_lo_ratio(st["muB_GeV"], phase, order, kappa, X=2.0),
+                        })
+            abpr_state_cache[(eps_m, c_v)] = s_list
+
+    # Detailed c_NQM = 0.70 paired-state compatibility table (eps = 600, 750, 900)
+    for eps_m in [600.0, 750.0, 900.0]:
+        kk_results["paired_state_causal_compatibility"][f"eps_{int(eps_m)}"] = {lbl: {} for _, _, _, lbl in grid_phases}
+        for rec in abpr_state_cache[(eps_m, 0.70)]:
+            st = rec["st"]
+            muM = st["muB_GeV"] * 1e3
+            nM = st["nB_fm3"]
+            pM = st["P_MeVfm3"]
+            d26 = st["Delta_extrap_2p6GeV_MeV"]
+            st_H_self = pqcd_csc_thermo(2.6, d26 * 1e-3, muB_star_gev=2.6, sigma=rec["sigma"],
+                                        phase="CFL", order=rec["order"], X=2.0, kappa=rec["kappa"])
+            kk_L = kk_bounds_pair(mu_L, n_L, p_L, muM, nM, pM, cmax2=1.0)
+            kk_L_m1 = kk_bounds_pair(*anchor_L_m1, muM, nM, pM, cmax2=1.0)
+            kk_H = kk_bounds_pair(muM, nM, pM, 2600.0, st_H_self["nB_fm3"], st_H_self["P_MeVfm3"], cmax2=1.0)
+            kk_H_140 = kk_bounds_pair(muM, nM, pM, 2600.0, st_H_140["nB_fm3"], st_H_140["P_MeVfm3"], cmax2=1.0)
+            kk_results["paired_state_causal_compatibility"][f"eps_{int(eps_m)}"][rec["label"]][f"B{rec['B14']}_sig{rec['sigma']:+.2f}"] = {
+                "muB_GeV": round(st["muB_GeV"], 4),
+                "Delta_min_MeV": round(st["Delta_min_MeV"], 1),
+                "Delta_2p6_MeV": round(d26, 1),
+                "nlo_over_lo": round(rec["nlo_over_lo"], 2),
+                "passes_2p6_140MeV_bound": bool(d26 <= 140.0),
+                "passes_2p6_82MeV_bound": bool(d26 <= 82.0),
+                "kk_from_chEFT": kk_L["feasible"],
+                "kk_from_chEFT_minus1sigma": kk_L_m1["feasible"],
+                "kk_to_pQCD_self": kk_H["feasible"],
+                "kk_to_pQCD_140MeV": kk_H_140["feasible"],
+            }
+
+    # Full sensitivity matrix across c_NQM, chiral-EFT anchors, and sound-speed caps c_max^2
+    for eps_m in [600.0, 750.0, 900.0]:
+        ekey = f"eps_{int(eps_m)}"
+        kk_results["paired_state_sensitivity_matrix"][ekey] = {}
+        for c_v in [0.60, 0.65, 0.70, 0.85, 1.00]:
+            ckey = f"cNQM_{c_v:.2f}"
+            s_list = abpr_state_cache[(eps_m, c_v)]
+            lo_tot = sum(1 for r in s_list if r["order"] == "LO")
+            nlo_tot = sum(1 for r in s_list if r["order"] == "NLO")
+            max_r = max(s_list, key=lambda r: r["st"]["muB_GeV"])
+            min_r = min(s_list, key=lambda r: r["st"]["muB_GeV"])
+            entry_c = {
+                "total_states": len(s_list),
+                "lo_total": lo_tot,
+                "nlo_total": nlo_tot,
+                "min_muB_GeV": round(min_r["st"]["muB_GeV"], 4),
+                "max_muB_GeV": round(max_r["st"]["muB_GeV"], 4),
+                "max_muB_state": f"{max_r['label']}_B{max_r['B14']}_sig{max_r['sigma']:+.2f}",
+                "by_anchor": {},
+            }
+            for aname, (anc, _ev) in anchor_map.items():
+                by_cmax = {}
+                passing_c1_details = []
+                for cm in [1.0, 0.7, 0.5]:
+                    p_all, p_lo, p_nlo = 0, 0, 0
+                    for r in s_list:
+                        st = r["st"]
+                        muM, nM, pM = st["muB_GeV"] * 1e3, st["nB_fm3"], st["P_MeVfm3"]
+                        if kk_bounds_pair(*anc, muM, nM, pM, cmax2=cm)["feasible"]:
+                            p_all += 1
+                            if r["order"] == "LO":
+                                p_lo += 1
+                            else:
+                                p_nlo += 1
+                            if cm == 1.0:
+                                kkH140 = kk_bounds_pair(muM, nM, pM, 2600.0, st_H_140["nB_fm3"], st_H_140["P_MeVfm3"], cmax2=1.0)["feasible"]
+                                mc2 = min_cmax2_for_anchor(anc, muM, nM, pM)
+                                passing_c1_details.append({
+                                    "label": r["label"], "order": r["order"], "B14": r["B14"], "sigma": r["sigma"],
+                                    "muB_GeV": round(st["muB_GeV"], 4),
+                                    "Delta_min_MeV": round(st["Delta_min_MeV"], 1),
+                                    "Delta_2p6_MeV": round(st["Delta_extrap_2p6GeV_MeV"], 1),
+                                    "P_pair_over_PNQM": round(st["P_pair_over_P_NQM"], 3),
+                                    "cs2": round(st["cs2"], 3),
+                                    "nlo_over_lo": round(r["nlo_over_lo"], 2),
+                                    "min_required_cmax2": round(mc2, 3),
+                                    "kk_to_pQCD_140MeV": bool(kkH140),
+                                })
+                    by_cmax[f"cmax2_{cm:.1f}"] = {"pass_total": p_all, "pass_lo": p_lo, "pass_nlo": p_nlo}
+                min_req_c2 = min((d["min_required_cmax2"] for d in passing_c1_details), default=None)
+                entry_c["by_anchor"][aname] = {
+                    "barrier_cmax1_GeV": round(exact_mu_barrier_gev(eps_m, anc, cmax2=1.0), 4),
+                    "counts": by_cmax,
+                    "min_required_cmax2_among_passing": min_req_c2,
+                    "passing_states_cmax1": passing_c1_details,
+                }
+            kk_results["paired_state_sensitivity_matrix"][ekey][ckey] = entry_c
+
+    # Exact critical c_NQM threshold where highest-mu_B state (B14=145, sigma=-0.23) crosses causal barrier
+    for eps_m in [600.0, 750.0, 900.0]:
+        ekey = f"eps_{int(eps_m)}"
+        kk_results["c_nqm_crossing_thresholds"][ekey] = {}
+        for aname in ["1p1n0_central", "1p1n0_minus1sigma"]:
+            anc = anchor_map[aname][0]
+            b_gev = exact_mu_barrier_gev(eps_m, anc, cmax2=1.0)
+            row_thr = {"barrier_GeV": round(b_gev, 4)}
+            for phase, order, kappa, lbl in grid_phases:
+                def _mu_diff(cv, _ph=phase, _or=order, _kp=kappa):
+                    st = solve_delta_min_at_eps(
+                        eps_m, B_eff_mevfm3=(145.0**4) / HC3, sigma=-0.23,
+                        phase=_ph, order=_or, X=2.0, kappa=_kp,
+                        T_target=0.0, nqm_mode="abpr", c_nqm=cv,
+                    )
+                    return st["muB_GeV"] - b_gev
+                row_thr[lbl] = round(float(brentq(_mu_diff, 0.30, 1.00, xtol=1e-5)), 4)
+            kk_results["c_nqm_crossing_thresholds"][ekey][aname] = row_thr
+
+    # FKV N2LO pQCD causal check at eps = 900, 1200 MeV/fm^3 (X = 2.0, 4.0)
+    for Xv in [2.0, 4.0]:
+        for eps_m in [900.0, 1200.0]:
+            fkey = f"fkv_X{Xv:.1f}_eps{int(eps_m)}"
+            tot, lo_t, nlo_t = 0, 0, 0
+            pass_c, pass_c_lo, pass_m1, pass_m1_lo = 0, 0, 0, 0
+            max_mb, max_lbl = 0.0, None
+            pass_c_list = []
+            for phase, order, kappa, lbl in grid_phases:
+                for B14 in [145.0, 165.0, 185.0]:
+                    for sig in [-0.23, 0.0, 0.45]:
+                        st = solve_delta_min_at_eps(
+                            eps_m, B_eff_mevfm3=(B14**4) / HC3, sigma=sig,
+                            phase=phase, order=order, X=Xv, kappa=kappa,
+                            T_target=0.0, nqm_mode="fkv",
+                        )
+                        if st is None:
+                            continue
+                        tot += 1
+                        if order == "LO":
+                            lo_t += 1
+                        else:
+                            nlo_t += 1
+                        muM, nM, pM = st["muB_GeV"] * 1e3, st["nB_fm3"], st["P_MeVfm3"]
+                        if st["muB_GeV"] > max_mb:
+                            max_mb = st["muB_GeV"]
+                            max_lbl = f"{lbl}_B{int(B14)}_sig{sig:+.2f}"
+                        ok_c = kk_bounds_pair(*anchor_L, muM, nM, pM, cmax2=1.0)["feasible"]
+                        ok_m1 = kk_bounds_pair(*anchor_L_m1, muM, nM, pM, cmax2=1.0)["feasible"]
+                        if ok_c:
+                            pass_c += 1
+                            if order == "LO":
+                                pass_c_lo += 1
+                            pass_c_list.append({
+                                "label": lbl, "B14": int(B14), "sigma": sig,
+                                "muB_GeV": round(st["muB_GeV"], 4),
+                                "Delta_min_MeV": round(st["Delta_min_MeV"], 1),
+                                "Delta_2p6_MeV": round(st["Delta_extrap_2p6GeV_MeV"], 1),
+                                "P_pair_over_PNQM": round(st["P_pair_over_P_NQM"], 2),
+                                "nlo_over_lo": round(nlo_over_lo_ratio(st["muB_GeV"], phase, order, kappa, X=Xv), 2),
+                            })
+                        if ok_m1:
+                            pass_m1 += 1
+                            if order == "LO":
+                                pass_m1_lo += 1
+            kk_results["fkv_pqcd_causal_check"][fkey] = {
+                "total_states": tot, "lo_total": lo_t, "nlo_total": nlo_t,
+                "max_muB_GeV": round(max_mb, 4), "max_muB_state": max_lbl,
+                "pass_central": pass_c, "pass_central_lo": pass_c_lo,
+                "pass_minus1sigma": pass_m1, "pass_minus1sigma_lo": pass_m1_lo,
+                "passing_central_details": pass_c_list,
+            }
+
+    # Astrophysical TOV + exact Jensen enthalpy check on highest-mu_B causally passing eps = 900 states
+    # For any causal EOS connecting (mu_L, n_L, P_L) to (mu_2, n_2, P_2 = 300, eps_2 = 900):
+    #   (1) Exact Jensen lower bound: <eps>_P >= (P_2 - P_L)/ln(mu_2/mu_L) - (P_2 + P_L)/2.
+    #   (2) Direct TOV evaluation across strictly verified causal connectors g(x)=n(mu)/mu
+    #       (x = mu^2/2; g = g_bar constant + 2-step (g_a, g_2) sweep; cross-checked against
+    #       4-step free-knot optimization to <0.001 M_sun in M_max and <0.01 km in R_1.4).
+    m_eft_11 = (arr_eft[:, 0] >= 0.002) & (arr_eft[:, 0] <= 0.1765) & np.isfinite(arr_eft[:, 8])
+    eps_eft_c = arr_eft[m_eft_11, 2]
+    p_eft_c = np.maximum.accumulate(arr_eft[m_eft_11, 8] + arr_eft[m_eft_11, 9])
+    eps_eft_m1 = arr_eft[m_eft_11, 2] - arr_eft[m_eft_11, 0] * arr_eft[m_eft_11, 12]
+    p_eft_m1 = np.maximum.accumulate(np.maximum(arr_eft[m_eft_11, 8] + arr_eft[m_eft_11, 9] - arr_eft[m_eft_11, 10], 1e-6))
+
+    def _build_verified_causal_mid(mu1, n1, p1, mu2, n2, p2, x_pts, g_vals):
+        segs = [(x_pts[i], x_pts[i + 1], g_vals[i]) for i in range(len(g_vals)) if x_pts[i + 1] > x_pts[i] + 1e-7]
+        e1 = mu1 * n1 - p1
+        es, ps = [e1], [p1]
+        P_cur = p1
+        for xa, xb, gi in segs:
+            ea = 2.0 * xa * gi - P_cur
+            if ea > es[-1] + 1e-6:
+                es.append(ea); ps.append(ps[-1] + 1e-5)
+            for frac in (0.25, 0.5, 0.75, 1.0):
+                xv = xa + frac * (xb - xa)
+                pv = P_cur + gi * (xv - xa)
+                ev = 2.0 * xv * gi - pv
+                if pv > ps[-1] + 1e-7:
+                    es.append(ev); ps.append(pv)
+            P_cur = P_cur + gi * (xb - xa)
+        e2 = mu2 * n2 - p2
+        if e2 > es[-1] + 1e-6:
+            es.append(e2); ps.append(max(p2, ps[-1] + 1e-5))
+        es_a, ps_a = np.array(es), np.array(ps)
+        assert float(np.max(np.diff(ps_a) / np.maximum(np.diff(es_a), 1e-9))) <= 1.0 + 1e-4
+        return es_a, ps_a
+
+    def _tov_max_m_r14(e_lo, p_lo, e_mid, p_mid, e_hi, p_hi):
+        et = np.concatenate([e_lo[:-1], e_mid, e_hi[1:]])
+        pt = np.concatenate([p_lo[:-1], p_mid, p_hi[1:]])
+        pcs = np.concatenate([np.geomspace(10.0, 180.0, 14), np.geomspace(200.0, min(pt[-1] * 0.96, 2200.0), 16)])
+        ms, rs = [], []
+        for pc in pcs:
+            s = solve_tov_star(pc, pt, et, rtol=1e-6, compute_tidal=False)
+            if s is not None:
+                ms.append(s["M"]); rs.append(s["R"])
+        ms_a, rs_a = np.array(ms), np.array(rs)
+        imax = int(np.argmax(ms_a))
+        mmax = float(ms_a[imax])
+        if 0 < imax < len(pcs) - 1:
+            for pc in np.linspace(pcs[imax - 1], pcs[imax + 1], 5):
+                s = solve_tov_star(pc, pt, et, rtol=1e-6, compute_tidal=False)
+                if s is not None and s["M"] > mmax:
+                    mmax = float(s["M"])
+        r14 = 0.0
+        for j in range(len(ms_a) - 1):
+            if ms_a[j] <= 1.4 <= ms_a[j + 1]:
+                f = (1.4 - ms_a[j]) / max(ms_a[j + 1] - ms_a[j], 1e-9)
+                r14 = max(r14, float(rs_a[j] + f * (rs_a[j + 1] - rs_a[j])))
+        return mmax, r14
+
+    def _eval_passing_state_tov(anc, e_lo, p_lo, mu2_gev, e_hi_abpr, p_hi_abpr):
+        mu1, n1, p1 = anc
+        mu2 = mu2_gev * 1e3; n2 = 1200.0 / mu2; p2 = 300.0
+        x1, x2 = 0.5 * mu1**2, 0.5 * mu2**2
+        g1, g2 = n1 / mu1, n2 / mu2
+        dp = p2 - p1
+        gbar = dp / (x2 - x1)
+        jensen_eps = dp / math.log(mu2 / mu1) - 0.5 * (p2 + p1)
+        e_hi_c1 = np.linspace(900.0, 3500.0, 50)
+        p_hi_c1 = 300.0 + (e_hi_c1 - 900.0)
+        cands = [([x1, x2], [gbar])]
+        for fa in np.linspace(0.0, 0.90, 10):
+            ga = g1 + fa * (gbar - g1)
+            xt = max(x1, min(x2, (g2 * x2 - ga * x1 - dp) / (g2 - ga)))
+            cands.append(([x1, xt, x2], [ga, g2]))
+        m_abpr_max, m_c1_max, r14_max = 0.0, 0.0, 0.0
+        for xp, gv in cands:
+            em, pm = _build_verified_causal_mid(mu1, n1, p1, mu2, n2, p2, xp, gv)
+            ma, ra_ = _tov_max_m_r14(e_lo, p_lo, em, pm, e_hi_abpr, p_hi_abpr)
+            mc, rc_ = _tov_max_m_r14(e_lo, p_lo, em, pm, e_hi_c1, p_hi_c1)
+            m_abpr_max = max(m_abpr_max, ma)
+            m_c1_max = max(m_c1_max, mc)
+            r14_max = max(r14_max, ra_, rc_)
+        return {
+            "muB_GeV": round(mu2_gev, 4),
+            "jensen_min_avg_eps_MeVfm3": round(jensen_eps, 1),
+            "max_Mmax_ABPR_hi_Msun": round(m_abpr_max, 3),
+            "max_Mmax_cs2eq1_hi_Msun": round(m_c1_max, 3),
+            "max_R1p4_km": round(r14_max, 2),
+        }
+
+    tov_check_out = {}
+    tov_targets = [
+        ("cNQM_0.70_1p1n0_m1s_CFL_NLO_k0", 0.70, "1p1n0_minus1sigma", "CFL", "NLO", 0.0, 145.0, -0.23),
+        ("cNQM_0.65_1p1n0_cen_CFL_NLO_k0", 0.65, "1p1n0_central", "CFL", "NLO", 0.0, 145.0, -0.23),
+        ("cNQM_0.60_1p1n0_cen_CFL_LO", 0.60, "1p1n0_central", "CFL", "LO", 0.0, 145.0, -0.23),
+        ("cNQM_0.60_1p1n0_cen_2SC_LO", 0.60, "1p1n0_central", "2SC", "LO", 0.0, 145.0, -0.23),
+        ("cNQM_0.60_1p1n0_cen_CFL_NLO_k0", 0.60, "1p1n0_central", "CFL", "NLO", 0.0, 145.0, -0.23),
+        ("cNQM_0.60_1p1n0_m1s_CFL_NLO_k0", 0.60, "1p1n0_minus1sigma", "CFL", "NLO", 0.0, 145.0, -0.23),
+    ]
+    for tkey, cv, aname, ph, ord_, kap, b14, sig in tov_targets:
+        st = solve_delta_min_at_eps(900.0, B_eff_mevfm3=(b14**4) / HC3, sigma=sig,
+                                    phase=ph, order=ord_, X=2.0, kappa=kap,
+                                    T_target=0.0, nqm_mode="abpr", c_nqm=cv)
+        mu2_g = st["muB_GeV"]
+        d_g = st["Delta_min_MeV"] * 1e-3
+        mbs = np.linspace(mu2_g, mu2_g * 1.75, 45)
+        e_ab, p_ab = [], []
+        for mb in mbs:
+            s_hi = pqcd_csc_thermo(mb, d_g, muB_star_gev=mu2_g, sigma=sig, B_eff_mevfm3=(b14**4) / HC3,
+                                   phase=ph, order=ord_, X=2.0, kappa=kap, nqm_mode="abpr", c_nqm=cv)
+            e_ab.append(s_hi["eps_MeVfm3"]); p_ab.append(s_hi["P_MeVfm3"])
+        e_lo_u, p_lo_u = (eps_eft_m1, p_eft_m1) if "minus1" in aname else (eps_eft_c, p_eft_c)
+        tov_check_out[tkey] = _eval_passing_state_tov(anchor_map[aname][0], e_lo_u, p_lo_u, mu2_g, np.array(e_ab), np.array(p_ab))
+
+    # Also check conformal hi-branch threshold at mu_B = 1.44 and 1.46 GeV (central 1.1 n0)
+    e_hi_conf = np.linspace(900.0, 3500.0, 50)
+    p_hi_conf = 300.0 + (e_hi_conf - 900.0) / 3.0
+    for mb_ref in [1.44, 1.46]:
+        tov_check_out[f"ref_conformal_muB_{mb_ref:.2f}GeV"] = _eval_passing_state_tov(
+            anchor_L, eps_eft_c, p_eft_c, mb_ref, e_hi_conf, p_hi_conf
+        )
+    kk_results["passing_eps900_astrophysical_tov_check"] = tov_check_out
+
+    # Sanity assertions on key Module 2 sensitivity & astrophysical TOV checks
+    s900 = kk_results["paired_state_sensitivity_matrix"]["eps_900"]
+    s600 = kk_results["paired_state_sensitivity_matrix"]["eps_600"]
+    assert abs(s900["cNQM_0.70"]["max_muB_GeV"] - 1.3628) < 5e-4
+    assert s900["cNQM_0.70"]["by_anchor"]["1p1n0_central"]["counts"]["cmax2_1.0"]["pass_total"] == 0
+    assert s900["cNQM_0.70"]["by_anchor"]["1p1n0_minus1sigma"]["counts"]["cmax2_1.0"]["pass_total"] == 2
+    assert s900["cNQM_0.65"]["by_anchor"]["1p1n0_central"]["counts"]["cmax2_1.0"]["pass_total"] == 8
+    assert s900["cNQM_0.65"]["by_anchor"]["1p1n0_central"]["counts"]["cmax2_1.0"]["pass_lo"] == 0
+    assert s900["cNQM_0.60"]["by_anchor"]["1p1n0_central"]["counts"]["cmax2_1.0"]["pass_total"] == 14
+    assert s600["cNQM_0.60"]["by_anchor"]["1p1n0_minus2sigma"]["counts"]["cmax2_1.0"]["pass_total"] == 0
+    assert tov_check_out["cNQM_0.60_1p1n0_cen_CFL_NLO_k0"]["max_Mmax_ABPR_hi_Msun"] < 2.00
+    assert tov_check_out["cNQM_0.60_1p1n0_cen_CFL_NLO_k0"]["max_R1p4_km"] < 10.0
 
     results["module2_causal_bounds"] = kk_results
 
@@ -1932,6 +2300,15 @@ def main():
         r0 = kk_results["T_min_causal_by_eps"][cm]["Delta2p6_0MeV"]
         r140 = kk_results["T_min_causal_by_eps"][cm]["Delta2p6_140MeV"]
         print(f"  {cm}: D*=0 -> eps(600,900)=({r0['eps_600']},{r0['eps_900']}) | D*=140 -> ({r140['eps_600']},{r140['eps_900']})")
+    print("\n--- Module 2b: ABPR Paired-State Causal Sensitivity (1.1 n0 central / -1sigma, c_s^2 <= 1) ---")
+    for ek in ["eps_600", "eps_750", "eps_900"]:
+        parts = []
+        for ck in ["cNQM_0.60", "cNQM_0.65", "cNQM_0.70", "cNQM_0.85", "cNQM_1.00"]:
+            d = kk_results["paired_state_sensitivity_matrix"][ek][ck]
+            pc = d["by_anchor"]["1p1n0_central"]["counts"]["cmax2_1.0"]
+            pm = d["by_anchor"]["1p1n0_minus1sigma"]["counts"]["cmax2_1.0"]
+            parts.append(f"{ck[5:]}:{pc['pass_total']}/{d['total_states']}(LO:{pc['pass_lo']},-1s:{pm['pass_total']},max={d['max_muB_GeV']:.4f})")
+        print(f"  {ek}: " + " | ".join(parts))
     print(f"\n--- Module 3/4: Passing quark-core hybrid stars: {len(passing_hybrids_Tmin)} ---")
     for h in passing_hybrids_Tmin[:10]:
         print(f"  {h['key']}: Mmax={h['M_max']}, n_tr={h['n_H_tr_n0']}n0 ({h['onset_phase']}), "

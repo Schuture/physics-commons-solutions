@@ -1,11 +1,11 @@
 {
   "meta": {
     "problem_id": "PC-007858",
-    "script": "submission/PC-007858/run_analysis.py",
+    "script": "run_analysis.py",
     "data_dir": "data",
     "manifest_verified": true,
     "manifest_files": 2,
-    "runtime_seconds": 264.48
+    "runtime_seconds": 355.61
   },
   "unit_tests": {
     "conformal_T_err": 1.1696076158592945e-13,
@@ -4259,6 +4259,146 @@
       "P_MeVfm3": 3.483,
       "eps_MeVfm3": 167.53
     },
+    "chiral_eft_anchors": {
+      "1p1n0_central": {
+        "muB_MeV": 971.64,
+        "nB_fm3": 0.176,
+        "P_MeVfm3": 3.483,
+        "eps_MeVfm3": 167.53,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.3623,
+            "eps_750": 1.3646,
+            "eps_900": 1.3662
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.412,
+            "eps_750": 1.4151,
+            "eps_900": 1.4171
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5164,
+            "eps_750": 1.5215,
+            "eps_900": 1.5249
+          }
+        }
+      },
+      "1p1n0_minus1sigma": {
+        "muB_MeV": 965.67,
+        "nB_fm3": 0.176,
+        "P_MeVfm3": 2.697,
+        "eps_MeVfm3": 167.26,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.3566,
+            "eps_750": 1.3584,
+            "eps_900": 1.3596
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.4068,
+            "eps_750": 1.4091,
+            "eps_900": 1.4107
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5128,
+            "eps_750": 1.5167,
+            "eps_900": 1.5194
+          }
+        }
+      },
+      "1p1n0_minus2sigma": {
+        "muB_MeV": 959.71,
+        "nB_fm3": 0.176,
+        "P_MeVfm3": 1.912,
+        "eps_MeVfm3": 167.0,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.3508,
+            "eps_750": 1.3521,
+            "eps_900": 1.3529
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.4015,
+            "eps_750": 1.4032,
+            "eps_900": 1.4043
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5092,
+            "eps_750": 1.512,
+            "eps_900": 1.5139
+          }
+        }
+      },
+      "1p1n0_plus1sigma": {
+        "muB_MeV": 977.6,
+        "nB_fm3": 0.176,
+        "P_MeVfm3": 4.269,
+        "eps_MeVfm3": 167.79,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.368,
+            "eps_750": 1.3709,
+            "eps_900": 1.3728
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.4172,
+            "eps_750": 1.421,
+            "eps_900": 1.4235
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5201,
+            "eps_750": 1.5262,
+            "eps_900": 1.5304
+          }
+        }
+      },
+      "1p5n0_central": {
+        "muB_MeV": 989.9,
+        "nB_fm3": 0.24,
+        "P_MeVfm3": 7.743,
+        "eps_MeVfm3": 229.83,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.3736,
+            "eps_750": 1.3787,
+            "eps_900": 1.3822
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.42,
+            "eps_750": 1.4266,
+            "eps_900": 1.4311
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5149,
+            "eps_750": 1.5255,
+            "eps_900": 1.5328
+          }
+        }
+      },
+      "1p5n0_minus1sigma": {
+        "muB_MeV": 976.04,
+        "nB_fm3": 0.24,
+        "P_MeVfm3": 5.216,
+        "eps_MeVfm3": 229.03,
+        "muB_barrier_T0_GeV": {
+          "cmax2_1.0": {
+            "eps_600": 1.3627,
+            "eps_750": 1.3661,
+            "eps_900": 1.3685
+          },
+          "cmax2_0.7": {
+            "eps_600": 1.4108,
+            "eps_750": 1.4154,
+            "eps_900": 1.4184
+          },
+          "cmax2_0.5": {
+            "eps_600": 1.5109,
+            "eps_750": 1.5183,
+            "eps_900": 1.5233
+          }
+        }
+      }
+    },
     "T_min_causal_by_eps": {
       "cmax2_1.0": {
         "Delta2p6_0MeV": {
@@ -4351,264 +4491,834 @@
         }
       }
     },
+    "T_min_causal_chEFT_uncertainty": {
+      "1p1n0_central": {
+        "cmax2_1.0": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.2957,
+            "eps_750": -0.2997,
+            "eps_900": -0.3042
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.1757,
+            "eps_750": -0.1808,
+            "eps_900": -0.1865
+          }
+        },
+        "cmax2_0.7": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.177,
+            "eps_750": -0.1836,
+            "eps_900": -0.1861
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.0645,
+            "eps_750": -0.0693,
+            "eps_900": -0.0745
+          }
+        },
+        "cmax2_0.5": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.0329,
+            "eps_750": -0.0596,
+            "eps_900": -0.0775
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": 0.1306,
+            "eps_750": 0.1192,
+            "eps_900": 0.1073
+          }
+        }
+      },
+      "1p1n0_minus1sigma": {
+        "cmax2_1.0": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.2974,
+            "eps_750": -0.3018,
+            "eps_900": -0.3066
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.1785,
+            "eps_750": -0.184,
+            "eps_900": -0.1899
+          }
+        },
+        "cmax2_0.7": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.176,
+            "eps_750": -0.1846,
+            "eps_900": -0.1873
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.0666,
+            "eps_750": -0.0717,
+            "eps_900": -0.0772
+          }
+        },
+        "cmax2_0.5": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.0318,
+            "eps_750": -0.0588,
+            "eps_900": -0.0767
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": 0.1269,
+            "eps_750": 0.1152,
+            "eps_900": 0.1031
+          }
+        }
+      },
+      "1p1n0_plus1sigma": {
+        "cmax2_1.0": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.2939,
+            "eps_750": -0.2975,
+            "eps_900": -0.3018
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.1729,
+            "eps_750": -0.1776,
+            "eps_900": -0.183
+          }
+        },
+        "cmax2_0.7": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.178,
+            "eps_750": -0.1826,
+            "eps_900": -0.1849
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": -0.0623,
+            "eps_750": -0.0668,
+            "eps_900": -0.0718
+          }
+        },
+        "cmax2_0.5": {
+          "Delta2p6_0MeV": {
+            "eps_600": -0.034,
+            "eps_750": -0.0605,
+            "eps_900": -0.0778
+          },
+          "Delta2p6_140MeV": {
+            "eps_600": 0.1343,
+            "eps_750": 0.1233,
+            "eps_900": 0.1115
+          }
+        }
+      }
+    },
     "paired_state_causal_compatibility": {
       "eps_600": {
         "2SC_LO": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.1769,
             "Delta_min_MeV": 214.7,
             "Delta_2p6_MeV": 178.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.1363,
             "Delta_min_MeV": 246.6,
             "Delta_2p6_MeV": 246.6,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 0.8671,
             "Delta_min_MeV": 435.8,
             "Delta_2p6_MeV": 714.3,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.1305,
             "Delta_min_MeV": 289.4,
             "Delta_2p6_MeV": 239.0,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.0491,
             "Delta_min_MeV": 345.9,
             "Delta_2p6_MeV": 345.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.0517,
             "Delta_min_MeV": 391.1,
             "Delta_2p6_MeV": 317.6,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 0.8636,
             "Delta_min_MeV": 528.2,
             "Delta_2p6_MeV": 528.2,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_LO": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.1631,
             "Delta_min_MeV": 133.5,
             "Delta_2p6_MeV": 110.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.1011,
             "Delta_min_MeV": 162.0,
             "Delta_2p6_MeV": 162.0,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.088,
             "Delta_min_MeV": 190.0,
             "Delta_2p6_MeV": 155.5,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_NLO_km05": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.2328,
             "Delta_min_MeV": 44.7,
             "Delta_2p6_MeV": 37.6,
+            "nlo_over_lo": 3.69,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.2211,
             "Delta_min_MeV": 47.5,
             "Delta_2p6_MeV": 47.5,
+            "nlo_over_lo": 3.75,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 1.1879,
             "Delta_min_MeV": 54.4,
             "Delta_2p6_MeV": 77.3,
+            "nlo_over_lo": 3.97,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.2304,
             "Delta_min_MeV": 57.8,
             "Delta_2p6_MeV": 48.7,
+            "nlo_over_lo": 3.7,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.2118,
             "Delta_min_MeV": 61.3,
             "Delta_2p6_MeV": 61.3,
+            "nlo_over_lo": 3.81,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.45": {
+            "muB_GeV": 1.1627,
             "Delta_min_MeV": 69.2,
             "Delta_2p6_MeV": 99.4,
+            "nlo_over_lo": 4.16,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.2273,
             "Delta_min_MeV": 72.6,
             "Delta_2p6_MeV": 61.1,
+            "nlo_over_lo": 3.72,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 1.2004,
             "Delta_min_MeV": 76.8,
             "Delta_2p6_MeV": 76.8,
+            "nlo_over_lo": 3.89,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.45": {
+            "muB_GeV": 1.1356,
             "Delta_min_MeV": 85.0,
             "Delta_2p6_MeV": 123.4,
+            "nlo_over_lo": 4.4,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_NLO_k0": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.2367,
             "Delta_min_MeV": 32.7,
             "Delta_2p6_MeV": 27.5,
+            "nlo_over_lo": 7.33,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.226,
             "Delta_min_MeV": 34.6,
             "Delta_2p6_MeV": 34.6,
+            "nlo_over_lo": 7.45,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 1.1962,
             "Delta_min_MeV": 39.4,
             "Delta_2p6_MeV": 55.8,
+            "nlo_over_lo": 7.83,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.2366,
             "Delta_min_MeV": 42.3,
             "Delta_2p6_MeV": 35.7,
+            "nlo_over_lo": 7.33,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.2197,
             "Delta_min_MeV": 44.7,
             "Delta_2p6_MeV": 44.7,
+            "nlo_over_lo": 7.53,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.45": {
+            "muB_GeV": 1.1748,
             "Delta_min_MeV": 50.2,
             "Delta_2p6_MeV": 71.8,
+            "nlo_over_lo": 8.14,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.2365,
             "Delta_min_MeV": 53.2,
             "Delta_2p6_MeV": 44.8,
+            "nlo_over_lo": 7.33,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 1.2117,
             "Delta_min_MeV": 56.1,
             "Delta_2p6_MeV": 56.1,
+            "nlo_over_lo": 7.62,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.45": {
+            "muB_GeV": 1.151,
             "Delta_min_MeV": 61.9,
             "Delta_2p6_MeV": 89.3,
+            "nlo_over_lo": 8.52,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          }
+        }
+      },
+      "eps_750": {
+        "2SC_LO": {
+          "B145_sig-0.23": {
+            "muB_GeV": 1.2579,
+            "Delta_min_MeV": 200.9,
+            "Delta_2p6_MeV": 170.0,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.00": {
+            "muB_GeV": 1.225,
+            "Delta_min_MeV": 228.8,
+            "Delta_2p6_MeV": 228.8,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.45": {
+            "muB_GeV": 1.0356,
+            "Delta_min_MeV": 364.9,
+            "Delta_2p6_MeV": 552.1,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig-0.23": {
+            "muB_GeV": 1.2204,
+            "Delta_min_MeV": 268.1,
+            "Delta_2p6_MeV": 225.3,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.00": {
+            "muB_GeV": 1.1577,
+            "Delta_min_MeV": 313.4,
+            "Delta_2p6_MeV": 313.4,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig-0.23": {
+            "muB_GeV": 1.1596,
+            "Delta_min_MeV": 354.7,
+            "Delta_2p6_MeV": 294.6,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig+0.00": {
+            "muB_GeV": 1.0336,
+            "Delta_min_MeV": 441.3,
+            "Delta_2p6_MeV": 441.3,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          }
+        },
+        "CFL_LO": {
+          "B145_sig-0.23": {
+            "muB_GeV": 1.2503,
+            "Delta_min_MeV": 122.0,
+            "Delta_2p6_MeV": 103.1,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.00": {
+            "muB_GeV": 1.2099,
+            "Delta_min_MeV": 141.8,
+            "Delta_2p6_MeV": 141.8,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig-0.23": {
+            "muB_GeV": 1.2032,
+            "Delta_min_MeV": 165.5,
+            "Delta_2p6_MeV": 138.6,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.00": {
+            "muB_GeV": 1.0999,
+            "Delta_min_MeV": 210.1,
+            "Delta_2p6_MeV": 210.1,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig-0.23": {
+            "muB_GeV": 1.102,
+            "Delta_min_MeV": 234.3,
+            "Delta_2p6_MeV": 192.3,
+            "nlo_over_lo": 0.0,
+            "passes_2p6_140MeV_bound": false,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          }
+        },
+        "CFL_NLO_km05": {
+          "B145_sig-0.23": {
+            "muB_GeV": 1.3003,
+            "Delta_min_MeV": 44.9,
+            "Delta_2p6_MeV": 38.3,
+            "nlo_over_lo": 3.35,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.00": {
+            "muB_GeV": 1.2888,
+            "Delta_min_MeV": 48.0,
+            "Delta_2p6_MeV": 48.0,
+            "nlo_over_lo": 3.4,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.45": {
+            "muB_GeV": 1.2545,
+            "Delta_min_MeV": 56.1,
+            "Delta_2p6_MeV": 77.8,
+            "nlo_over_lo": 3.57,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig-0.23": {
+            "muB_GeV": 1.2956,
+            "Delta_min_MeV": 58.1,
+            "Delta_2p6_MeV": 49.5,
+            "nlo_over_lo": 3.37,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.00": {
+            "muB_GeV": 1.277,
+            "Delta_min_MeV": 62.1,
+            "Delta_2p6_MeV": 62.1,
+            "nlo_over_lo": 3.46,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.45": {
+            "muB_GeV": 1.2242,
+            "Delta_min_MeV": 71.7,
+            "Delta_2p6_MeV": 100.7,
+            "nlo_over_lo": 3.74,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig-0.23": {
+            "muB_GeV": 1.2893,
+            "Delta_min_MeV": 73.1,
+            "Delta_2p6_MeV": 62.2,
+            "nlo_over_lo": 3.4,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig+0.00": {
+            "muB_GeV": 1.2616,
+            "Delta_min_MeV": 77.9,
+            "Delta_2p6_MeV": 77.9,
+            "nlo_over_lo": 3.53,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig+0.45": {
+            "muB_GeV": 1.1889,
+            "Delta_min_MeV": 88.5,
+            "Delta_2p6_MeV": 125.9,
+            "nlo_over_lo": 3.96,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          }
+        },
+        "CFL_NLO_k0": {
+          "B145_sig-0.23": {
+            "muB_GeV": 1.3038,
+            "Delta_min_MeV": 33.0,
+            "Delta_2p6_MeV": 28.2,
+            "nlo_over_lo": 6.67,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.00": {
+            "muB_GeV": 1.2933,
+            "Delta_min_MeV": 35.2,
+            "Delta_2p6_MeV": 35.2,
+            "nlo_over_lo": 6.76,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B145_sig+0.45": {
+            "muB_GeV": 1.2628,
+            "Delta_min_MeV": 40.7,
+            "Delta_2p6_MeV": 56.3,
+            "nlo_over_lo": 7.05,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig-0.23": {
+            "muB_GeV": 1.3013,
+            "Delta_min_MeV": 42.7,
+            "Delta_2p6_MeV": 36.4,
+            "nlo_over_lo": 6.69,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.00": {
+            "muB_GeV": 1.2844,
+            "Delta_min_MeV": 45.5,
+            "Delta_2p6_MeV": 45.5,
+            "nlo_over_lo": 6.84,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B165_sig+0.45": {
+            "muB_GeV": 1.2368,
+            "Delta_min_MeV": 52.1,
+            "Delta_2p6_MeV": 72.8,
+            "nlo_over_lo": 7.33,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig-0.23": {
+            "muB_GeV": 1.2979,
+            "Delta_min_MeV": 53.7,
+            "Delta_2p6_MeV": 45.8,
+            "nlo_over_lo": 6.72,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig+0.00": {
+            "muB_GeV": 1.2727,
+            "Delta_min_MeV": 57.0,
+            "Delta_2p6_MeV": 57.0,
+            "nlo_over_lo": 6.95,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": true,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
+            "kk_to_pQCD_self": true,
+            "kk_to_pQCD_140MeV": true
+          },
+          "B185_sig+0.45": {
+            "muB_GeV": 1.2058,
+            "Delta_min_MeV": 64.5,
+            "Delta_2p6_MeV": 91.1,
+            "nlo_over_lo": 7.7,
+            "passes_2p6_140MeV_bound": true,
+            "passes_2p6_82MeV_bound": false,
+            "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
@@ -4617,291 +5327,4884 @@
       "eps_900": {
         "2SC_LO": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.3257,
             "Delta_min_MeV": 190.6,
             "Delta_2p6_MeV": 163.2,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.2978,
             "Delta_min_MeV": 215.9,
             "Delta_2p6_MeV": 215.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 1.1478,
             "Delta_min_MeV": 329.2,
             "Delta_2p6_MeV": 475.7,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.294,
             "Delta_min_MeV": 252.9,
             "Delta_2p6_MeV": 215.4,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.2422,
             "Delta_min_MeV": 292.1,
             "Delta_2p6_MeV": 292.1,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.45": {
+            "muB_GeV": 0.855,
             "Delta_min_MeV": 572.3,
             "Delta_2p6_MeV": 943.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.2438,
             "Delta_min_MeV": 330.7,
             "Delta_2p6_MeV": 279.1,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 1.1463,
             "Delta_min_MeV": 398.0,
             "Delta_2p6_MeV": 398.0,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_LO": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.3207,
             "Delta_min_MeV": 114.4,
             "Delta_2p6_MeV": 97.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.2887,
             "Delta_min_MeV": 131.3,
             "Delta_2p6_MeV": 131.3,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.2837,
             "Delta_min_MeV": 153.1,
             "Delta_2p6_MeV": 130.2,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.2187,
             "Delta_min_MeV": 182.0,
             "Delta_2p6_MeV": 182.0,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.2198,
             "Delta_min_MeV": 204.6,
             "Delta_2p6_MeV": 171.9,
+            "nlo_over_lo": 0.0,
             "passes_2p6_140MeV_bound": false,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_NLO_km05": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.3597,
             "Delta_min_MeV": 44.8,
             "Delta_2p6_MeV": 38.6,
+            "nlo_over_lo": 3.12,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": true,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.3487,
             "Delta_min_MeV": 48.1,
             "Delta_2p6_MeV": 48.1,
+            "nlo_over_lo": 3.16,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 1.3145,
             "Delta_min_MeV": 56.9,
             "Delta_2p6_MeV": 77.3,
+            "nlo_over_lo": 3.29,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.3538,
             "Delta_min_MeV": 58.0,
             "Delta_2p6_MeV": 49.9,
+            "nlo_over_lo": 3.14,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.3358,
             "Delta_min_MeV": 62.3,
             "Delta_2p6_MeV": 62.3,
+            "nlo_over_lo": 3.21,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.45": {
+            "muB_GeV": 1.2816,
             "Delta_min_MeV": 73.2,
             "Delta_2p6_MeV": 100.6,
+            "nlo_over_lo": 3.43,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.3458,
             "Delta_min_MeV": 73.0,
             "Delta_2p6_MeV": 62.7,
+            "nlo_over_lo": 3.17,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 1.3184,
             "Delta_min_MeV": 78.3,
             "Delta_2p6_MeV": 78.3,
+            "nlo_over_lo": 3.28,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.45": {
+            "muB_GeV": 1.241,
             "Delta_min_MeV": 90.8,
             "Delta_2p6_MeV": 126.7,
+            "nlo_over_lo": 3.64,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         },
         "CFL_NLO_k0": {
           "B145_sig-0.23": {
+            "muB_GeV": 1.3628,
             "Delta_min_MeV": 33.1,
             "Delta_2p6_MeV": 28.5,
+            "nlo_over_lo": 6.22,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": true,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.00": {
+            "muB_GeV": 1.3528,
             "Delta_min_MeV": 35.3,
             "Delta_2p6_MeV": 35.3,
+            "nlo_over_lo": 6.29,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B145_sig+0.45": {
+            "muB_GeV": 1.3225,
             "Delta_min_MeV": 41.4,
             "Delta_2p6_MeV": 56.1,
+            "nlo_over_lo": 6.52,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig-0.23": {
+            "muB_GeV": 1.359,
             "Delta_min_MeV": 42.8,
             "Delta_2p6_MeV": 36.9,
+            "nlo_over_lo": 6.25,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.00": {
+            "muB_GeV": 1.3426,
             "Delta_min_MeV": 45.7,
             "Delta_2p6_MeV": 45.7,
+            "nlo_over_lo": 6.36,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B165_sig+0.45": {
+            "muB_GeV": 1.2942,
             "Delta_min_MeV": 53.2,
             "Delta_2p6_MeV": 72.8,
+            "nlo_over_lo": 6.75,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig-0.23": {
+            "muB_GeV": 1.3538,
             "Delta_min_MeV": 53.8,
             "Delta_2p6_MeV": 46.3,
+            "nlo_over_lo": 6.28,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.00": {
+            "muB_GeV": 1.3289,
             "Delta_min_MeV": 57.5,
             "Delta_2p6_MeV": 57.5,
+            "nlo_over_lo": 6.47,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": true,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           },
           "B185_sig+0.45": {
+            "muB_GeV": 1.2587,
             "Delta_min_MeV": 66.1,
             "Delta_2p6_MeV": 91.6,
+            "nlo_over_lo": 7.09,
             "passes_2p6_140MeV_bound": true,
             "passes_2p6_82MeV_bound": false,
             "kk_from_chEFT": false,
+            "kk_from_chEFT_minus1sigma": false,
             "kk_to_pQCD_self": true,
             "kk_to_pQCD_140MeV": true
           }
         }
+      }
+    },
+    "paired_state_sensitivity_matrix": {
+      "eps_600": {
+        "cNQM_0.60": {
+          "total_states": 28,
+          "lo_total": 10,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8976,
+          "max_muB_GeV": 1.2819,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3623,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3566,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3508,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.368,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3736,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3627,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.65": {
+          "total_states": 28,
+          "lo_total": 10,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8798,
+          "max_muB_GeV": 1.2582,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3623,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3566,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3508,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.368,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3736,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3627,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.70": {
+          "total_states": 28,
+          "lo_total": 10,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8636,
+          "max_muB_GeV": 1.2367,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3623,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3566,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3508,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.368,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3736,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3627,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.85": {
+          "total_states": 26,
+          "lo_total": 8,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8227,
+          "max_muB_GeV": 1.188,
+          "max_muB_state": "CFL_NLO_k0_B185_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3623,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3566,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3508,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.368,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3736,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3627,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_1.00": {
+          "total_states": 24,
+          "lo_total": 6,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.9596,
+          "max_muB_GeV": 1.1496,
+          "max_muB_state": "CFL_NLO_k0_B185_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3623,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3566,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3508,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.368,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3736,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3627,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        }
+      },
+      "eps_750": {
+        "cNQM_0.60": {
+          "total_states": 30,
+          "lo_total": 12,
+          "nlo_total": 18,
+          "min_muB_GeV": 1.0742,
+          "max_muB_GeV": 1.3525,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3646,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3584,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3521,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 1,
+                  "pass_lo": 0,
+                  "pass_nlo": 1
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.996,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3525,
+                  "Delta_min_MeV": 33.1,
+                  "Delta_2p6_MeV": 28.4,
+                  "P_pair_over_PNQM": 0.254,
+                  "cs2": 0.323,
+                  "nlo_over_lo": 6.29,
+                  "min_required_cmax2": 0.996,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3709,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3787,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3661,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.65": {
+          "total_states": 30,
+          "lo_total": 12,
+          "nlo_total": 18,
+          "min_muB_GeV": 1.0529,
+          "max_muB_GeV": 1.327,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3646,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3584,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3521,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3709,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3787,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3661,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.70": {
+          "total_states": 30,
+          "lo_total": 12,
+          "nlo_total": 18,
+          "min_muB_GeV": 1.0336,
+          "max_muB_GeV": 1.3038,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3646,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3584,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3521,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3709,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3787,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3661,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.85": {
+          "total_states": 28,
+          "lo_total": 10,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.9846,
+          "max_muB_GeV": 1.2452,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3646,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3584,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3521,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3709,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3787,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3661,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_1.00": {
+          "total_states": 28,
+          "lo_total": 10,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.9454,
+          "max_muB_GeV": 1.2017,
+          "max_muB_state": "CFL_NLO_k0_B185_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3646,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3584,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3521,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3709,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3787,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3661,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        }
+      },
+      "eps_900": {
+        "cNQM_0.60": {
+          "total_states": 31,
+          "lo_total": 13,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8886,
+          "max_muB_GeV": 1.4144,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3662,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 14,
+                  "pass_lo": 2,
+                  "pass_nlo": 12
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.71,
+              "passing_states_cmax1": [
+                {
+                  "label": "2SC_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3778,
+                  "Delta_min_MeV": 183.4,
+                  "Delta_2p6_MeV": 158.5,
+                  "P_pair_over_PNQM": 0.354,
+                  "cs2": 0.37,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.901,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3734,
+                  "Delta_min_MeV": 109.5,
+                  "Delta_2p6_MeV": 94.5,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.376,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.935,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.722,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.774,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.753,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.86,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.802,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.71,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.754,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.369,
+                  "Delta_min_MeV": 41.7,
+                  "Delta_2p6_MeV": 55.6,
+                  "P_pair_over_PNQM": 0.389,
+                  "cs2": 0.346,
+                  "nlo_over_lo": 6.18,
+                  "min_required_cmax2": 0.973,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.73,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.815,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.76,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3741,
+                  "Delta_min_MeV": 57.5,
+                  "Delta_2p6_MeV": 57.5,
+                  "P_pair_over_PNQM": 0.732,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.14,
+                  "min_required_cmax2": 0.929,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3596,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 16,
+                  "pass_lo": 2,
+                  "pass_nlo": 14
+                },
+                "cmax2_0.7": {
+                  "pass_total": 2,
+                  "pass_lo": 0,
+                  "pass_nlo": 2
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.688,
+              "passing_states_cmax1": [
+                {
+                  "label": "2SC_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3778,
+                  "Delta_min_MeV": 183.4,
+                  "Delta_2p6_MeV": 158.5,
+                  "P_pair_over_PNQM": 0.354,
+                  "cs2": 0.37,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.855,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3734,
+                  "Delta_min_MeV": 109.5,
+                  "Delta_2p6_MeV": 94.5,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.376,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.885,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.699,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.745,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.3602,
+                  "Delta_min_MeV": 57.2,
+                  "Delta_2p6_MeV": 76.6,
+                  "P_pair_over_PNQM": 0.426,
+                  "cs2": 0.349,
+                  "nlo_over_lo": 3.12,
+                  "min_required_cmax2": 0.993,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.726,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.82,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.77,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3627,
+                  "Delta_min_MeV": 78.2,
+                  "Delta_2p6_MeV": 78.2,
+                  "P_pair_over_PNQM": 0.791,
+                  "cs2": 0.342,
+                  "nlo_over_lo": 3.11,
+                  "min_required_cmax2": 0.97,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.688,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.727,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.369,
+                  "Delta_min_MeV": 41.7,
+                  "Delta_2p6_MeV": 55.6,
+                  "P_pair_over_PNQM": 0.389,
+                  "cs2": 0.346,
+                  "nlo_over_lo": 6.18,
+                  "min_required_cmax2": 0.917,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.705,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.781,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.733,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3741,
+                  "Delta_min_MeV": 57.5,
+                  "Delta_2p6_MeV": 57.5,
+                  "P_pair_over_PNQM": 0.732,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.14,
+                  "min_required_cmax2": 0.88,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3529,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 16,
+                  "pass_lo": 2,
+                  "pass_nlo": 14
+                },
+                "cmax2_0.7": {
+                  "pass_total": 3,
+                  "pass_lo": 0,
+                  "pass_nlo": 3
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.668,
+              "passing_states_cmax1": [
+                {
+                  "label": "2SC_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3778,
+                  "Delta_min_MeV": 183.4,
+                  "Delta_2p6_MeV": 158.5,
+                  "P_pair_over_PNQM": 0.354,
+                  "cs2": 0.37,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.816,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3734,
+                  "Delta_min_MeV": 109.5,
+                  "Delta_2p6_MeV": 94.5,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.376,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.842,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.678,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.719,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.3602,
+                  "Delta_min_MeV": 57.2,
+                  "Delta_2p6_MeV": 76.6,
+                  "P_pair_over_PNQM": 0.426,
+                  "cs2": 0.349,
+                  "nlo_over_lo": 3.12,
+                  "min_required_cmax2": 0.934,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.702,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.786,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.741,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3627,
+                  "Delta_min_MeV": 78.2,
+                  "Delta_2p6_MeV": 78.2,
+                  "P_pair_over_PNQM": 0.791,
+                  "cs2": 0.342,
+                  "nlo_over_lo": 3.11,
+                  "min_required_cmax2": 0.915,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.668,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.703,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.369,
+                  "Delta_min_MeV": 41.7,
+                  "Delta_2p6_MeV": 55.6,
+                  "P_pair_over_PNQM": 0.389,
+                  "cs2": 0.346,
+                  "nlo_over_lo": 6.18,
+                  "min_required_cmax2": 0.869,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.684,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.752,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.708,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3741,
+                  "Delta_min_MeV": 57.5,
+                  "Delta_2p6_MeV": 57.5,
+                  "P_pair_over_PNQM": 0.732,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.14,
+                  "min_required_cmax2": 0.838,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3728,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 13,
+                  "pass_lo": 2,
+                  "pass_nlo": 11
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.734,
+              "passing_states_cmax1": [
+                {
+                  "label": "2SC_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3778,
+                  "Delta_min_MeV": 183.4,
+                  "Delta_2p6_MeV": 158.5,
+                  "P_pair_over_PNQM": 0.354,
+                  "cs2": 0.37,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.954,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3734,
+                  "Delta_min_MeV": 109.5,
+                  "Delta_2p6_MeV": 94.5,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.376,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.994,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.748,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.807,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.783,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.906,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.839,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.734,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.784,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.757,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.855,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.792,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3741,
+                  "Delta_min_MeV": 57.5,
+                  "Delta_2p6_MeV": 57.5,
+                  "P_pair_over_PNQM": 0.732,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.14,
+                  "min_required_cmax2": 0.988,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3822,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 10,
+                  "pass_lo": 0,
+                  "pass_nlo": 10
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.771,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.788,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.86,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.83,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.986,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.9,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.771,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.832,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.798,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.92,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.841,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3685,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 14,
+                  "pass_lo": 2,
+                  "pass_nlo": 12
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.715,
+              "passing_states_cmax1": [
+                {
+                  "label": "2SC_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3778,
+                  "Delta_min_MeV": 183.4,
+                  "Delta_2p6_MeV": 158.5,
+                  "P_pair_over_PNQM": 0.354,
+                  "cs2": 0.37,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.917,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_LO",
+                  "order": "LO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3734,
+                  "Delta_min_MeV": 109.5,
+                  "Delta_2p6_MeV": 94.5,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.376,
+                  "nlo_over_lo": 0.0,
+                  "min_required_cmax2": 0.953,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4111,
+                  "Delta_min_MeV": 44.5,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.231,
+                  "cs2": 0.332,
+                  "nlo_over_lo": 2.96,
+                  "min_required_cmax2": 0.728,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3989,
+                  "Delta_min_MeV": 47.9,
+                  "Delta_2p6_MeV": 47.9,
+                  "P_pair_over_PNQM": 0.274,
+                  "cs2": 0.339,
+                  "nlo_over_lo": 2.99,
+                  "min_required_cmax2": 0.783,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4037,
+                  "Delta_min_MeV": 57.7,
+                  "Delta_2p6_MeV": 50.1,
+                  "P_pair_over_PNQM": 0.394,
+                  "cs2": 0.331,
+                  "nlo_over_lo": 2.98,
+                  "min_required_cmax2": 0.76,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3836,
+                  "Delta_min_MeV": 62.1,
+                  "Delta_2p6_MeV": 62.1,
+                  "P_pair_over_PNQM": 0.477,
+                  "cs2": 0.341,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.873,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3934,
+                  "Delta_min_MeV": 72.7,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.638,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 3.01,
+                  "min_required_cmax2": 0.812,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4144,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.219,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 5.89,
+                  "min_required_cmax2": 0.715,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.4034,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.258,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 5.96,
+                  "min_required_cmax2": 0.761,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.45,
+                  "muB_GeV": 1.369,
+                  "Delta_min_MeV": 41.7,
+                  "Delta_2p6_MeV": 55.6,
+                  "P_pair_over_PNQM": 0.389,
+                  "cs2": 0.346,
+                  "nlo_over_lo": 6.18,
+                  "min_required_cmax2": 0.994,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4092,
+                  "Delta_min_MeV": 42.7,
+                  "Delta_2p6_MeV": 37.1,
+                  "P_pair_over_PNQM": 0.372,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 5.93,
+                  "min_required_cmax2": 0.736,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.391,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.446,
+                  "cs2": 0.336,
+                  "nlo_over_lo": 6.04,
+                  "min_required_cmax2": 0.826,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.4019,
+                  "Delta_min_MeV": 53.7,
+                  "Delta_2p6_MeV": 46.6,
+                  "P_pair_over_PNQM": 0.599,
+                  "cs2": 0.32,
+                  "nlo_over_lo": 5.97,
+                  "min_required_cmax2": 0.768,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3741,
+                  "Delta_min_MeV": 57.5,
+                  "Delta_2p6_MeV": 57.5,
+                  "P_pair_over_PNQM": 0.732,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.14,
+                  "min_required_cmax2": 0.947,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            }
+          }
+        },
+        "cNQM_0.65": {
+          "total_states": 31,
+          "lo_total": 13,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.871,
+          "max_muB_GeV": 1.3874,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3662,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 8,
+                  "pass_lo": 0,
+                  "pass_nlo": 8
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.836,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.857,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3726,
+                  "Delta_min_MeV": 48.0,
+                  "Delta_2p6_MeV": 48.0,
+                  "P_pair_over_PNQM": 0.269,
+                  "cs2": 0.337,
+                  "nlo_over_lo": 3.08,
+                  "min_required_cmax2": 0.942,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3775,
+                  "Delta_min_MeV": 57.9,
+                  "Delta_2p6_MeV": 50.0,
+                  "P_pair_over_PNQM": 0.387,
+                  "cs2": 0.328,
+                  "nlo_over_lo": 3.06,
+                  "min_required_cmax2": 0.903,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3684,
+                  "Delta_min_MeV": 72.9,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.626,
+                  "cs2": 0.323,
+                  "nlo_over_lo": 3.09,
+                  "min_required_cmax2": 0.979,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.836,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3769,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.253,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.907,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.865,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3767,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.5,
+                  "P_pair_over_PNQM": 0.587,
+                  "cs2": 0.315,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.909,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3596,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 9,
+                  "pass_lo": 0,
+                  "pass_nlo": 9
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.8,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.817,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3726,
+                  "Delta_min_MeV": 48.0,
+                  "Delta_2p6_MeV": 48.0,
+                  "P_pair_over_PNQM": 0.269,
+                  "cs2": 0.337,
+                  "nlo_over_lo": 3.08,
+                  "min_required_cmax2": 0.891,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3775,
+                  "Delta_min_MeV": 57.9,
+                  "Delta_2p6_MeV": 50.0,
+                  "P_pair_over_PNQM": 0.387,
+                  "cs2": 0.328,
+                  "nlo_over_lo": 3.06,
+                  "min_required_cmax2": 0.857,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3684,
+                  "Delta_min_MeV": 72.9,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.626,
+                  "cs2": 0.323,
+                  "nlo_over_lo": 3.09,
+                  "min_required_cmax2": 0.922,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.8,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3769,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.253,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.861,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.825,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3656,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.436,
+                  "cs2": 0.333,
+                  "nlo_over_lo": 6.2,
+                  "min_required_cmax2": 0.945,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3767,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.5,
+                  "P_pair_over_PNQM": 0.587,
+                  "cs2": 0.315,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.863,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3529,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 10,
+                  "pass_lo": 0,
+                  "pass_nlo": 10
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.768,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.783,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3726,
+                  "Delta_min_MeV": 48.0,
+                  "Delta_2p6_MeV": 48.0,
+                  "P_pair_over_PNQM": 0.269,
+                  "cs2": 0.337,
+                  "nlo_over_lo": 3.08,
+                  "min_required_cmax2": 0.847,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3775,
+                  "Delta_min_MeV": 57.9,
+                  "Delta_2p6_MeV": 50.0,
+                  "P_pair_over_PNQM": 0.387,
+                  "cs2": 0.328,
+                  "nlo_over_lo": 3.06,
+                  "min_required_cmax2": 0.818,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3585,
+                  "Delta_min_MeV": 62.2,
+                  "Delta_2p6_MeV": 62.2,
+                  "P_pair_over_PNQM": 0.467,
+                  "cs2": 0.338,
+                  "nlo_over_lo": 3.13,
+                  "min_required_cmax2": 0.949,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3684,
+                  "Delta_min_MeV": 72.9,
+                  "Delta_2p6_MeV": 62.9,
+                  "P_pair_over_PNQM": 0.626,
+                  "cs2": 0.323,
+                  "nlo_over_lo": 3.09,
+                  "min_required_cmax2": 0.874,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.768,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3769,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.253,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.821,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.789,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3656,
+                  "Delta_min_MeV": 45.8,
+                  "Delta_2p6_MeV": 45.8,
+                  "P_pair_over_PNQM": 0.436,
+                  "cs2": 0.333,
+                  "nlo_over_lo": 6.2,
+                  "min_required_cmax2": 0.893,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3767,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.5,
+                  "P_pair_over_PNQM": 0.587,
+                  "cs2": 0.315,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.823,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3728,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 6,
+                  "pass_lo": 0,
+                  "pass_nlo": 6
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.879,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.902,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3775,
+                  "Delta_min_MeV": 57.9,
+                  "Delta_2p6_MeV": 50.0,
+                  "P_pair_over_PNQM": 0.387,
+                  "cs2": 0.328,
+                  "nlo_over_lo": 3.06,
+                  "min_required_cmax2": 0.956,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.879,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3769,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.253,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.962,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.912,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3767,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.5,
+                  "P_pair_over_PNQM": 0.587,
+                  "cs2": 0.315,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.964,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3822,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 3,
+                  "pass_lo": 0,
+                  "pass_nlo": 3
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.951,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.981,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.951,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.993,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3685,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 7,
+                  "pass_lo": 0,
+                  "pass_nlo": 7
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.848,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3841,
+                  "Delta_min_MeV": 44.7,
+                  "Delta_2p6_MeV": 38.7,
+                  "P_pair_over_PNQM": 0.227,
+                  "cs2": 0.33,
+                  "nlo_over_lo": 3.04,
+                  "min_required_cmax2": 0.87,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3726,
+                  "Delta_min_MeV": 48.0,
+                  "Delta_2p6_MeV": 48.0,
+                  "P_pair_over_PNQM": 0.269,
+                  "cs2": 0.337,
+                  "nlo_over_lo": 3.08,
+                  "min_required_cmax2": 0.961,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3775,
+                  "Delta_min_MeV": 57.9,
+                  "Delta_2p6_MeV": 50.0,
+                  "P_pair_over_PNQM": 0.387,
+                  "cs2": 0.328,
+                  "nlo_over_lo": 3.06,
+                  "min_required_cmax2": 0.919,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3874,
+                  "Delta_min_MeV": 33.0,
+                  "Delta_2p6_MeV": 28.6,
+                  "P_pair_over_PNQM": 0.216,
+                  "cs2": 0.327,
+                  "nlo_over_lo": 6.06,
+                  "min_required_cmax2": 0.848,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": 0.0,
+                  "muB_GeV": 1.3769,
+                  "Delta_min_MeV": 35.3,
+                  "Delta_2p6_MeV": 35.3,
+                  "P_pair_over_PNQM": 0.253,
+                  "cs2": 0.334,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.924,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3828,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 37.0,
+                  "P_pair_over_PNQM": 0.366,
+                  "cs2": 0.322,
+                  "nlo_over_lo": 6.09,
+                  "min_required_cmax2": 0.879,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3767,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.5,
+                  "P_pair_over_PNQM": 0.587,
+                  "cs2": 0.315,
+                  "nlo_over_lo": 6.13,
+                  "min_required_cmax2": 0.926,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            }
+          }
+        },
+        "cNQM_0.70": {
+          "total_states": 31,
+          "lo_total": 13,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.855,
+          "max_muB_GeV": 1.3628,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3662,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3596,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 2,
+                  "pass_lo": 0,
+                  "pass_nlo": 2
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.969,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3597,
+                  "Delta_min_MeV": 44.8,
+                  "Delta_2p6_MeV": 38.6,
+                  "P_pair_over_PNQM": 0.224,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 3.12,
+                  "min_required_cmax2": 0.999,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3628,
+                  "Delta_min_MeV": 33.1,
+                  "Delta_2p6_MeV": 28.5,
+                  "P_pair_over_PNQM": 0.213,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 6.22,
+                  "min_required_cmax2": 0.969,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3529,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 5,
+                  "pass_lo": 0,
+                  "pass_nlo": 5
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": 0.914,
+              "passing_states_cmax1": [
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3597,
+                  "Delta_min_MeV": 44.8,
+                  "Delta_2p6_MeV": 38.6,
+                  "P_pair_over_PNQM": 0.224,
+                  "cs2": 0.329,
+                  "nlo_over_lo": 3.12,
+                  "min_required_cmax2": 0.939,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_km05",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3538,
+                  "Delta_min_MeV": 58.0,
+                  "Delta_2p6_MeV": 49.9,
+                  "P_pair_over_PNQM": 0.381,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 3.14,
+                  "min_required_cmax2": 0.992,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 145,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3628,
+                  "Delta_min_MeV": 33.1,
+                  "Delta_2p6_MeV": 28.5,
+                  "P_pair_over_PNQM": 0.213,
+                  "cs2": 0.325,
+                  "nlo_over_lo": 6.22,
+                  "min_required_cmax2": 0.914,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 165,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.359,
+                  "Delta_min_MeV": 42.8,
+                  "Delta_2p6_MeV": 36.9,
+                  "P_pair_over_PNQM": 0.36,
+                  "cs2": 0.319,
+                  "nlo_over_lo": 6.25,
+                  "min_required_cmax2": 0.945,
+                  "kk_to_pQCD_140MeV": true
+                },
+                {
+                  "label": "CFL_NLO_k0",
+                  "order": "NLO",
+                  "B14": 185,
+                  "sigma": -0.23,
+                  "muB_GeV": 1.3538,
+                  "Delta_min_MeV": 53.8,
+                  "Delta_2p6_MeV": 46.3,
+                  "P_pair_over_PNQM": 0.576,
+                  "cs2": 0.311,
+                  "nlo_over_lo": 6.28,
+                  "min_required_cmax2": 0.992,
+                  "kk_to_pQCD_140MeV": true
+                }
+              ]
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3728,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3822,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3685,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_0.85": {
+          "total_states": 31,
+          "lo_total": 13,
+          "nlo_total": 18,
+          "min_muB_GeV": 0.8145,
+          "max_muB_GeV": 1.3007,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3662,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3596,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3529,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3728,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3822,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3685,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        },
+        "cNQM_1.00": {
+          "total_states": 30,
+          "lo_total": 12,
+          "nlo_total": 18,
+          "min_muB_GeV": 1.0485,
+          "max_muB_GeV": 1.2512,
+          "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+          "by_anchor": {
+            "1p1n0_central": {
+              "barrier_cmax1_GeV": 1.3662,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3596,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_minus2sigma": {
+              "barrier_cmax1_GeV": 1.3529,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p1n0_plus1sigma": {
+              "barrier_cmax1_GeV": 1.3728,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_central": {
+              "barrier_cmax1_GeV": 1.3822,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            },
+            "1p5n0_minus1sigma": {
+              "barrier_cmax1_GeV": 1.3685,
+              "counts": {
+                "cmax2_1.0": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.7": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                },
+                "cmax2_0.5": {
+                  "pass_total": 0,
+                  "pass_lo": 0,
+                  "pass_nlo": 0
+                }
+              },
+              "min_required_cmax2_among_passing": null,
+              "passing_states_cmax1": []
+            }
+          }
+        }
+      }
+    },
+    "c_nqm_crossing_thresholds": {
+      "eps_600": {
+        "1p1n0_central": {
+          "barrier_GeV": 1.3623,
+          "2SC_LO": 0.3899,
+          "CFL_LO": 0.3817,
+          "CFL_NLO_km05": 0.4566,
+          "CFL_NLO_k0": 0.4633
+        },
+        "1p1n0_minus1sigma": {
+          "barrier_GeV": 1.3566,
+          "2SC_LO": 0.3966,
+          "CFL_LO": 0.3881,
+          "CFL_NLO_km05": 0.4649,
+          "CFL_NLO_k0": 0.4717
+        }
+      },
+      "eps_750": {
+        "1p1n0_central": {
+          "barrier_GeV": 1.3646,
+          "2SC_LO": 0.5054,
+          "CFL_LO": 0.4973,
+          "CFL_NLO_km05": 0.5714,
+          "CFL_NLO_k0": 0.578
+        },
+        "1p1n0_minus1sigma": {
+          "barrier_GeV": 1.3584,
+          "2SC_LO": 0.5148,
+          "CFL_LO": 0.5064,
+          "CFL_NLO_km05": 0.5825,
+          "CFL_NLO_k0": 0.5893
+        }
+      },
+      "eps_900": {
+        "1p1n0_central": {
+          "barrier_GeV": 1.3662,
+          "2SC_LO": 0.6206,
+          "CFL_LO": 0.6126,
+          "CFL_NLO_km05": 0.6862,
+          "CFL_NLO_k0": 0.6928
+        },
+        "1p1n0_minus1sigma": {
+          "barrier_GeV": 1.3596,
+          "2SC_LO": 0.6328,
+          "CFL_LO": 0.6244,
+          "CFL_NLO_km05": 0.7002,
+          "CFL_NLO_k0": 0.7069
+        }
+      }
+    },
+    "fkv_pqcd_causal_check": {
+      "fkv_X2.0_eps900": {
+        "total_states": 12,
+        "lo_total": 0,
+        "nlo_total": 12,
+        "max_muB_GeV": 1.3831,
+        "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+        "pass_central": 5,
+        "pass_central_lo": 0,
+        "pass_minus1sigma": 5,
+        "pass_minus1sigma_lo": 0,
+        "passing_central_details": [
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.372,
+            "Delta_min_MeV": 87.5,
+            "Delta_2p6_MeV": 75.5,
+            "P_pair_over_PNQM": 2.38,
+            "nlo_over_lo": 3.08
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.3663,
+            "Delta_min_MeV": 94.9,
+            "Delta_2p6_MeV": 81.9,
+            "P_pair_over_PNQM": 2.92,
+            "nlo_over_lo": 3.1
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.3831,
+            "Delta_min_MeV": 64.7,
+            "Delta_2p6_MeV": 55.9,
+            "P_pair_over_PNQM": 2.12,
+            "nlo_over_lo": 6.09
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.3791,
+            "Delta_min_MeV": 70.1,
+            "Delta_2p6_MeV": 60.6,
+            "P_pair_over_PNQM": 2.56,
+            "nlo_over_lo": 6.11
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 185,
+            "sigma": -0.23,
+            "muB_GeV": 1.3737,
+            "Delta_min_MeV": 77.3,
+            "Delta_2p6_MeV": 66.8,
+            "P_pair_over_PNQM": 3.23,
+            "nlo_over_lo": 6.15
+          }
+        ]
+      },
+      "fkv_X2.0_eps1200": {
+        "total_states": 23,
+        "lo_total": 5,
+        "nlo_total": 18,
+        "max_muB_GeV": 1.475,
+        "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+        "pass_central": 12,
+        "pass_central_lo": 0,
+        "pass_minus1sigma": 13,
+        "pass_minus1sigma_lo": 1,
+        "passing_central_details": [
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.4655,
+            "Delta_min_MeV": 87.6,
+            "Delta_2p6_MeV": 76.8,
+            "P_pair_over_PNQM": 1.44,
+            "nlo_over_lo": 2.81
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 145,
+            "sigma": 0.0,
+            "muB_GeV": 1.4294,
+            "Delta_min_MeV": 94.1,
+            "Delta_2p6_MeV": 94.1,
+            "P_pair_over_PNQM": 1.98,
+            "nlo_over_lo": 2.9
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.4592,
+            "Delta_min_MeV": 94.8,
+            "Delta_2p6_MeV": 83.0,
+            "P_pair_over_PNQM": 1.74,
+            "nlo_over_lo": 2.83
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 165,
+            "sigma": 0.0,
+            "muB_GeV": 1.4173,
+            "Delta_min_MeV": 102.0,
+            "Delta_2p6_MeV": 102.0,
+            "P_pair_over_PNQM": 2.47,
+            "nlo_over_lo": 2.94
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 185,
+            "sigma": -0.23,
+            "muB_GeV": 1.4504,
+            "Delta_min_MeV": 104.4,
+            "Delta_2p6_MeV": 91.3,
+            "P_pair_over_PNQM": 2.19,
+            "nlo_over_lo": 2.85
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 185,
+            "sigma": 0.0,
+            "muB_GeV": 1.4004,
+            "Delta_min_MeV": 112.4,
+            "Delta_2p6_MeV": 112.4,
+            "P_pair_over_PNQM": 3.29,
+            "nlo_over_lo": 2.99
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.475,
+            "Delta_min_MeV": 65.1,
+            "Delta_2p6_MeV": 57.1,
+            "P_pair_over_PNQM": 1.33,
+            "nlo_over_lo": 5.57
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 145,
+            "sigma": 0.0,
+            "muB_GeV": 1.4421,
+            "Delta_min_MeV": 69.6,
+            "Delta_2p6_MeV": 69.6,
+            "P_pair_over_PNQM": 1.77,
+            "nlo_over_lo": 5.74
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.4703,
+            "Delta_min_MeV": 70.4,
+            "Delta_2p6_MeV": 61.8,
+            "P_pair_over_PNQM": 1.58,
+            "nlo_over_lo": 5.59
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 165,
+            "sigma": 0.0,
+            "muB_GeV": 1.4322,
+            "Delta_min_MeV": 75.4,
+            "Delta_2p6_MeV": 75.4,
+            "P_pair_over_PNQM": 2.18,
+            "nlo_over_lo": 5.79
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 185,
+            "sigma": -0.23,
+            "muB_GeV": 1.4637,
+            "Delta_min_MeV": 77.5,
+            "Delta_2p6_MeV": 67.9,
+            "P_pair_over_PNQM": 1.98,
+            "nlo_over_lo": 5.63
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 185,
+            "sigma": 0.0,
+            "muB_GeV": 1.4183,
+            "Delta_min_MeV": 83.0,
+            "Delta_2p6_MeV": 83.0,
+            "P_pair_over_PNQM": 2.84,
+            "nlo_over_lo": 5.87
+          }
+        ]
+      },
+      "fkv_X4.0_eps900": {
+        "total_states": 32,
+        "lo_total": 14,
+        "nlo_total": 18,
+        "max_muB_GeV": 1.3298,
+        "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+        "pass_central": 0,
+        "pass_central_lo": 0,
+        "pass_minus1sigma": 0,
+        "pass_minus1sigma_lo": 0,
+        "passing_central_details": []
+      },
+      "fkv_X4.0_eps1200": {
+        "total_states": 33,
+        "lo_total": 15,
+        "nlo_total": 18,
+        "max_muB_GeV": 1.4283,
+        "max_muB_state": "CFL_NLO_k0_B145_sig-0.23",
+        "pass_central": 14,
+        "pass_central_lo": 4,
+        "pass_minus1sigma": 15,
+        "pass_minus1sigma_lo": 5,
+        "passing_central_details": [
+          {
+            "label": "2SC_LO",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.4032,
+            "Delta_min_MeV": 248.4,
+            "Delta_2p6_MeV": 215.5,
+            "P_pair_over_PNQM": 0.64,
+            "nlo_over_lo": 0.0
+          },
+          {
+            "label": "2SC_LO",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.3799,
+            "Delta_min_MeV": 292.2,
+            "Delta_2p6_MeV": 252.6,
+            "P_pair_over_PNQM": 0.92,
+            "nlo_over_lo": 0.0
+          },
+          {
+            "label": "CFL_LO",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.4007,
+            "Delta_min_MeV": 145.6,
+            "Delta_2p6_MeV": 126.3,
+            "P_pair_over_PNQM": 0.65,
+            "nlo_over_lo": 0.0
+          },
+          {
+            "label": "CFL_LO",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.3763,
+            "Delta_min_MeV": 171.6,
+            "Delta_2p6_MeV": 148.2,
+            "P_pair_over_PNQM": 0.95,
+            "nlo_over_lo": 0.0
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.4238,
+            "Delta_min_MeV": 83.1,
+            "Delta_2p6_MeV": 72.4,
+            "P_pair_over_PNQM": 0.53,
+            "nlo_over_lo": 1.6
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 145,
+            "sigma": 0.0,
+            "muB_GeV": 1.3962,
+            "Delta_min_MeV": 91.3,
+            "Delta_2p6_MeV": 91.3,
+            "P_pair_over_PNQM": 0.68,
+            "nlo_over_lo": 1.62
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.409,
+            "Delta_min_MeV": 97.0,
+            "Delta_2p6_MeV": 84.2,
+            "P_pair_over_PNQM": 0.74,
+            "nlo_over_lo": 1.61
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 165,
+            "sigma": 0.0,
+            "muB_GeV": 1.3707,
+            "Delta_min_MeV": 107.1,
+            "Delta_2p6_MeV": 107.1,
+            "P_pair_over_PNQM": 0.99,
+            "nlo_over_lo": 1.64
+          },
+          {
+            "label": "CFL_NLO_km05",
+            "B14": 185,
+            "sigma": -0.23,
+            "muB_GeV": 1.3871,
+            "Delta_min_MeV": 114.6,
+            "Delta_2p6_MeV": 99.2,
+            "P_pair_over_PNQM": 1.09,
+            "nlo_over_lo": 1.63
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 145,
+            "sigma": -0.23,
+            "muB_GeV": 1.4283,
+            "Delta_min_MeV": 64.3,
+            "Delta_2p6_MeV": 56.0,
+            "P_pair_over_PNQM": 0.5,
+            "nlo_over_lo": 3.19
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 145,
+            "sigma": 0.0,
+            "muB_GeV": 1.4026,
+            "Delta_min_MeV": 70.3,
+            "Delta_2p6_MeV": 70.3,
+            "P_pair_over_PNQM": 0.64,
+            "nlo_over_lo": 3.23
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 165,
+            "sigma": -0.23,
+            "muB_GeV": 1.4152,
+            "Delta_min_MeV": 74.9,
+            "Delta_2p6_MeV": 65.2,
+            "P_pair_over_PNQM": 0.71,
+            "nlo_over_lo": 3.21
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 165,
+            "sigma": 0.0,
+            "muB_GeV": 1.3798,
+            "Delta_min_MeV": 82.3,
+            "Delta_2p6_MeV": 82.3,
+            "P_pair_over_PNQM": 0.92,
+            "nlo_over_lo": 3.26
+          },
+          {
+            "label": "CFL_NLO_k0",
+            "B14": 185,
+            "sigma": -0.23,
+            "muB_GeV": 1.3959,
+            "Delta_min_MeV": 88.4,
+            "Delta_2p6_MeV": 76.6,
+            "P_pair_over_PNQM": 1.03,
+            "nlo_over_lo": 3.24
+          }
+        ]
+      }
+    },
+    "passing_eps900_astrophysical_tov_check": {
+      "cNQM_0.70_1p1n0_m1s_CFL_NLO_k0": {
+        "muB_GeV": 1.3628,
+        "jensen_min_avg_eps_MeVfm3": 711.7,
+        "max_Mmax_ABPR_hi_Msun": 1.82,
+        "max_Mmax_cs2eq1_hi_Msun": 2.051,
+        "max_R1p4_km": 8.73
+      },
+      "cNQM_0.65_1p1n0_cen_CFL_NLO_k0": {
+        "muB_GeV": 1.3874,
+        "jensen_min_avg_eps_MeVfm3": 680.8,
+        "max_Mmax_ABPR_hi_Msun": 1.872,
+        "max_Mmax_cs2eq1_hi_Msun": 2.077,
+        "max_R1p4_km": 9.12
+      },
+      "cNQM_0.60_1p1n0_cen_CFL_LO": {
+        "muB_GeV": 1.3734,
+        "jensen_min_avg_eps_MeVfm3": 705.1,
+        "max_Mmax_ABPR_hi_Msun": 1.848,
+        "max_Mmax_cs2eq1_hi_Msun": 2.057,
+        "max_R1p4_km": 8.89
+      },
+      "cNQM_0.60_1p1n0_cen_2SC_LO": {
+        "muB_GeV": 1.3778,
+        "jensen_min_avg_eps_MeVfm3": 697.3,
+        "max_Mmax_ABPR_hi_Msun": 1.858,
+        "max_Mmax_cs2eq1_hi_Msun": 2.063,
+        "max_R1p4_km": 8.96
+      },
+      "cNQM_0.60_1p1n0_cen_CFL_NLO_k0": {
+        "muB_GeV": 1.4144,
+        "jensen_min_avg_eps_MeVfm3": 637.9,
+        "max_Mmax_ABPR_hi_Msun": 1.951,
+        "max_Mmax_cs2eq1_hi_Msun": 2.118,
+        "max_R1p4_km": 9.64
+      },
+      "cNQM_0.60_1p1n0_m1s_CFL_NLO_k0": {
+        "muB_GeV": 1.4144,
+        "jensen_min_avg_eps_MeVfm3": 627.6,
+        "max_Mmax_ABPR_hi_Msun": 1.97,
+        "max_Mmax_cs2eq1_hi_Msun": 2.128,
+        "max_R1p4_km": 9.66
+      },
+      "ref_conformal_muB_1.44GeV": {
+        "muB_GeV": 1.44,
+        "jensen_min_avg_eps_MeVfm3": 602.0,
+        "max_Mmax_ABPR_hi_Msun": 2.029,
+        "max_Mmax_cs2eq1_hi_Msun": 2.161,
+        "max_R1p4_km": 10.3
+      },
+      "ref_conformal_muB_1.46GeV": {
+        "muB_GeV": 1.46,
+        "jensen_min_avg_eps_MeVfm3": 576.4,
+        "max_Mmax_ABPR_hi_Msun": 2.091,
+        "max_Mmax_cs2eq1_hi_Msun": 2.196,
+        "max_R1p4_km": 11.17
       }
     }
   },
