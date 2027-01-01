@@ -4,14 +4,16 @@ from public AWS S3, bin 0.1x0.1 deg ocean clear-sky AOT (0.65 um) onto the
 5x5 deg Scott/Myers grid (exact 50x50 blocks), storing mean, std, log-mean,
 and valid pixel count. Deletes each 25 MB raw file immediately.
 """
-import os, subprocess, urllib.request, re, time
+import os, subprocess, urllib.request, re, time, tempfile, shutil
 import numpy as np
 import h5py
 
-OUT_DIR = ".tmp/cloud-obs/data"
-RAW_DIR = ".tmp/cloud-obs/raw_aot"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SUB = os.path.dirname(os.path.dirname(_HERE))
+OUT_DIR = os.path.join(_SUB, "data")
+RAW_DIR = tempfile.mkdtemp(prefix="pc010528_aot_")
 os.makedirs(OUT_DIR, exist_ok=True)
-os.makedirs(RAW_DIR, exist_ok=True)
+KEEP_LAT = np.abs(np.arange(-87.5, 90.0, 5.0)) <= 65.0
 
 S3_BASE = "https://noaa-cdr-aerosol-optical-thickness-pds.s3.amazonaws.com"
 url = f"{S3_BASE}/?list-type=2&prefix=data/monthly/AOT_AVHRR_v04r00_monthly-avg_&max-keys=1000"
@@ -28,7 +30,7 @@ aot_med = np.full((T, 36, 72), np.nan, dtype=np.float32)
 aot_cnt = np.zeros((T, 36, 72), dtype=np.int32)
 
 t0 = time.time()
-ckpt_dir = f"{OUT_DIR}/aot_ckpt"
+ckpt_dir = os.path.join(RAW_DIR, "aot_ckpt")
 os.makedirs(ckpt_dir, exist_ok=True)
 for ti, key in enumerate(keys):
     m = re.search(r"monthly-avg_(\d{4})(\d{2})_", key)
@@ -85,12 +87,15 @@ for ti, key in enumerate(keys):
     if (ti + 1) % 60 == 0 or ti == T - 1:
         print(f"AVHRR-AOT {ti+1}/{T} ({yr}-{mo:02d}) elapsed={time.time()-t0:.1f}s", flush=True)
 
-out_path = f"{OUT_DIR}/avhrr_aot_5deg.npz"
+out_path = os.path.join(OUT_DIR, "avhrr_aot_5deg.npz")
+for arr in (aot_mean, lnaot_mean, aot_med):
+    arr[:, ~KEEP_LAT, :] = np.nan
 np.savez_compressed(
     out_path,
     years=years, months=months,
     lat=np.arange(-87.5, 90.0, 5.0),
     lon=np.arange(-177.5, 180.0, 5.0),
-    aot_mean=aot_mean, lnaot_mean=lnaot_mean, aot_med=aot_med, aot_cnt=aot_cnt,
+    lnaot_mean=lnaot_mean,
 )
+shutil.rmtree(RAW_DIR, ignore_errors=True)
 print(f"Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB)", flush=True)

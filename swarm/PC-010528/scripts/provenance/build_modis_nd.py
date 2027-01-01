@@ -5,15 +5,17 @@ checkpoints so restarts never lose work. Uses 4 days/month Aqua (days 4,11,19,26
 with split halves (h1=[4,19], h2=[11,26]) for direct sampling-error EIV,
 plus 2 days/month Terra (days 4,19) for cross-satellite verification.
 """
-import os, subprocess, time, calendar
+import os, subprocess, time, calendar, tempfile, shutil
 import numpy as np
 import h5py
 
-OUT_DIR = ".tmp/cloud-obs/data"
-CKPT_DIR = f"{OUT_DIR}/nd_ckpt"
-RAW_DIR = ".tmp/cloud-obs/raw_nd"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_SUB = os.path.dirname(os.path.dirname(_HERE))
+OUT_DIR = os.path.join(_SUB, "data")
+RAW_DIR = tempfile.mkdtemp(prefix="pc010528_nd_")
+CKPT_DIR = os.path.join(RAW_DIR, "nd_ckpt")
+os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(CKPT_DIR, exist_ok=True)
-os.makedirs(RAW_DIR, exist_ok=True)
 
 BASE = "https://dap.ceda.ac.uk/badc/deposited2022/modis_cdnc_sampling_gridded/data"
 VARS = ["Nd_G18_37", "Nd_BR17_37", "Nd_Z18_37", "Nd_Q06_37", "Nd_all_37"]
@@ -114,6 +116,16 @@ merged["months"] = np.tile(np.arange(1, 13, dtype=np.int32), len(y_list))
 merged["sample_days"] = np.array(SAMPLE_DAYS)
 merged["lat"] = np.arange(-87.5, 90.0, 5.0)
 merged["lon"] = np.arange(-177.5, 180.0, 5.0)
-out_path = f"{OUT_DIR}/modis_nd_5deg.npz"
-np.savez_compressed(out_path, **merged)
+out_path = os.path.join(OUT_DIR, "modis_nd_5deg.npz")
+keep_lat = np.abs(merged["lat"]) <= 65.0
+for k in ("lnNd_G18_37_A", "Nd_G18_37_A"):
+    merged[k][:, ~keep_lat, :] = np.nan
+np.savez_compressed(
+    out_path,
+    years=merged["years"], months=merged["months"],
+    lat=merged["lat"], lon=merged["lon"],
+    lnNd_G18_37_A=merged["lnNd_G18_37_A"],
+    Nd_G18_37_A=merged["Nd_G18_37_A"],
+)
+shutil.rmtree(RAW_DIR, ignore_errors=True)
 print(f"Saved {out_path} ({os.path.getsize(out_path)/1e6:.2f} MB)", flush=True)
