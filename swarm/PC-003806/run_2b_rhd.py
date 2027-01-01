@@ -5,7 +5,8 @@ import subprocess, csv, os, time
 BASE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(BASE, "data")
 os.makedirs(DATA, exist_ok=True)
-ENV = dict(os.environ, OMP_NUM_THREADS="3")
+ENV = dict(os.environ)
+ENV.setdefault("OMP_NUM_THREADS", "2")
 RHD = os.path.join(BASE, "rhd2d")
 
 def run(cmd):

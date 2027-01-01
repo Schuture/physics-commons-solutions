@@ -438,41 +438,110 @@ struct Opts2D {
     double v_out_kms = 0.0;     // bipolar outflow speed inside cavity [km/s]
     double v_infall_scale = 0.0;// fraction of free-fall infall outside cavity
     double z_red = 20.0;
-    double xi_thin = 1.5;       // optically thin flux limiter factor in cavity
+    double xi_thin = 2.0;       // optically thin flux limiter factor (2.0 gives exact J~r^-2 with scale_xi=1)
     bool include_2p2s = true;
     bool include_H2_line = true;
     bool include_HI_coll = true;
     bool use_recoil = true;
     double x_max = 0.0;
-    double tol = 1e-8;
-    int max_iter = 4000;
+    double tol = 1e-9;
+    int max_iter = 6000;
     std::string dump_map = "";
     std::string dump_prof = "";
     std::string cavity_mode = "cone"; // "cone" (sharp cavity), "smooth" (tanh wall)
+    bool exact_rsrc = true;     // align faces at r_src & theta_c and normalize N_HI_pole over r >= r_src
+    bool scale_xi = true;       // grid-invariant optically thin cap: xi_thin * dr/r and xi_thin * dtheta
+    int bl_n = 24;              // geometrically graded radial skin-depth cells outside r_src
+    double bl_dr0_au = 1e-7;    // innermost radial skin-depth cell width [au]
+    int th_bl_n = 12;           // geometrically graded angular skin-depth cells outside theta_c
+    double th_bl_d0_deg = 1e-5; // innermost angular skin-depth cell width [deg]
 };
 
 static void solve_2d_disk(const Opts2D& opt) {
     auto t0 = std::chrono::steady_clock::now();
-    const int Nr = opt.Nr, Nt = opt.Nt, Nx = opt.Nx;
+    int Nr = opt.Nr, Nt = opt.Nt;
+    const int Nx = opt.Nx;
     const double r_in  = opt.r_in_au * AU_CM;
     const double r_out = opt.r_out_au * AU_CM;
     const double r_src = std::max(opt.r_src_au * AU_CM, r_in * 1.5);
     const double theta_c = opt.theta_c_deg * PI / 180.0;
     const double L_lya = pop3_L_Lya(opt.M_star, 2.0 / 3.0);
 
-    // Log-spaced radial grid, uniform theta grid in [0, pi/2]
-    std::vector<double> rf(Nr + 1), rc(Nr), dr(Nr);
-    double lr = std::log(r_out / r_in);
-    for (int i = 0; i <= Nr; ++i) rf[i] = r_in * std::exp(lr * i / Nr);
+    // Radial grid: r_src-aligned + geometrically graded boundary layer (default) or legacy uniform log-r
+    std::vector<double> rf;
+    if (!opt.exact_rsrc && opt.bl_n == 0) {
+        rf.resize(Nr + 1);
+        double lr = std::log(r_out / r_in);
+        for (int i = 0; i <= Nr; ++i) rf[i] = r_in * std::exp(lr * i / Nr);
+    } else {
+        int Nr_in = std::max(4, (int)std::round(Nr * std::log(r_src / r_in) / std::log(r_out / r_in)));
+        int Nr_out = std::max(8, Nr - Nr_in);
+        for (int i = 0; i <= Nr_in; ++i)
+            rf.push_back(r_in * std::exp(std::log(r_src / r_in) * i / Nr_in));
+        std::vector<double> rf_out(Nr_out + 1);
+        for (int i = 0; i <= Nr_out; ++i)
+            rf_out[i] = r_src * std::exp(std::log(r_out / r_src) * i / Nr_out);
+        if (opt.bl_n > 0) {
+            double L = rf_out[1] - r_src;
+            double d0 = std::min(opt.bl_dr0_au * AU_CM, 0.25 * L);
+            double qlo = 1.0001, qhi = 1e4;
+            int M = opt.bl_n + 1;
+            for (int itq = 0; itq < 100; ++itq) {
+                double qm = 0.5 * (qlo + qhi);
+                double val = d0 * (std::pow(qm, M) - 1.0) / (qm - 1.0);
+                if (val < L) qlo = qm; else qhi = qm;
+            }
+            double q = 0.5 * (qlo + qhi);
+            double acc = 0.0, d = d0;
+            for (int b = 0; b < opt.bl_n; ++b) {
+                acc += d;
+                rf.push_back(r_src + acc);
+                d *= q;
+            }
+        }
+        for (int i = 1; i <= Nr_out; ++i) rf.push_back(rf_out[i]);
+    }
+    Nr = (int)rf.size() - 1;
+    std::vector<double> rc(Nr), dr(Nr);
     for (int i = 0; i < Nr; ++i) {
         rc[i] = std::sqrt(rf[i] * rf[i + 1]);
         dr[i] = rf[i + 1] - rf[i];
     }
-    std::vector<double> tf(Nt + 1), tc(Nt), dt(Nt), mu_f(Nt + 1);
-    for (int j = 0; j <= Nt; ++j) {
-        tf[j] = (0.5 * PI) * j / Nt;
-        mu_f[j] = std::cos(tf[j]);
+
+    // Polar angle grid: theta_c-aligned + optional wall boundary layer (for sharp cone)
+    std::vector<double> tf;
+    bool use_th_align = (opt.exact_rsrc || opt.th_bl_n > 0) &&
+                        (opt.theta_c_deg > 0.0 && opt.theta_c_deg < 89.0 && opt.cavity_mode != "smooth");
+    if (!use_th_align) {
+        tf.resize(Nt + 1);
+        for (int j = 0; j <= Nt; ++j) tf[j] = (0.5 * PI) * j / Nt;
+    } else {
+        int Nt_in = std::max(4, (int)std::round(Nt * theta_c / (0.5 * PI)));
+        int Nt_out = std::max(8, Nt - Nt_in);
+        for (int j = 0; j <= Nt_in; ++j) tf.push_back(theta_c * j / Nt_in);
+        double dth_out = (0.5 * PI - theta_c) / Nt_out;
+        if (opt.th_bl_n > 0) {
+            double d0 = std::min(opt.th_bl_d0_deg * PI / 180.0, 0.25 * dth_out);
+            double qlo = 1.0001, qhi = 1e4;
+            int M = opt.th_bl_n + 1;
+            for (int itq = 0; itq < 100; ++itq) {
+                double qm = 0.5 * (qlo + qhi);
+                double val = d0 * (std::pow(qm, M) - 1.0) / (qm - 1.0);
+                if (val < dth_out) qlo = qm; else qhi = qm;
+            }
+            double q = 0.5 * (qlo + qhi);
+            double acc = 0.0, d = d0;
+            for (int b = 0; b < opt.th_bl_n; ++b) {
+                acc += d;
+                tf.push_back(theta_c + acc);
+                d *= q;
+            }
+        }
+        for (int j = 1; j <= Nt_out; ++j) tf.push_back(theta_c + dth_out * j);
     }
+    Nt = (int)tf.size() - 1;
+    std::vector<double> tc(Nt), dt(Nt), mu_f(Nt + 1);
+    for (int j = 0; j <= Nt; ++j) mu_f[j] = std::cos(tf[j]);
     for (int j = 0; j < Nt; ++j) {
         tc[j] = 0.5 * (tf[j] + tf[j + 1]);
         dt[j] = tf[j + 1] - tf[j];
@@ -499,7 +568,10 @@ static void solve_2d_disk(const Opts2D& opt) {
     // Shape: n_pole(r) = n0_p * (r / 1au)^(-p_pole) with p_pole = 1.5 (free-fall-like envelope)
     const double p_pole = 1.5;
     double col_unit = 0.0;
-    for (int i = 0; i < Nr; ++i) col_unit += std::pow(rc[i] / AU_CM, -p_pole) * dr[i];
+    for (int i = 0; i < Nr; ++i) {
+        if (!opt.exact_rsrc || rc[i] >= r_src)
+            col_unit += std::pow(rc[i] / AU_CM, -p_pole) * dr[i];
+    }
     const double n0_pole = opt.N_HI_pole / std::max(col_unit, 1e-30);
 
     // Populate gas fields: flared isothermal-like disk + bipolar cavity
@@ -635,7 +707,8 @@ static void solve_2d_disk(const Opts2D& opt) {
                     // Wait: across an opaque cell, R1+R2 = 3*a*dr. Across a transparent face, R_tot -> xi_thin (1..2).
                     // Check: R = 1.5*a1*dr1 + 1.5*a2*dr2 + xi_thin gives smooth exact transition!
                     double R_tot = 1.5 * a1 * dr[i] + 1.5 * a2 * dr[i + 1];
-                    R_tot = std::hypot(R_tot, opt.xi_thin);
+                    double xi_r = opt.scale_xi ? (opt.xi_thin * (rc[i + 1] - rc[i]) / rf[i + 1]) : opt.xi_thin;
+                    R_tot = std::hypot(R_tot, xi_r);
                     Cr[idx(i, j, k)] = Ar[ij(i + 1, j)] * dx[k] / R_tot;
                 } else {
                     double a1 = alpha0[m1] * phi_c[m1 * Nx + k];
@@ -649,7 +722,8 @@ static void solve_2d_disk(const Opts2D& opt) {
                     double ds1 = rc[i] * (tf[j + 1] - tc[j]);
                     double ds2 = rc[i] * (tc[j + 1] - tf[j + 1]);
                     double R_tot = 3.0 * a1 * ds1 + 3.0 * a2 * ds2;
-                    R_tot = std::hypot(R_tot, opt.xi_thin);
+                    double xi_t = opt.scale_xi ? (opt.xi_thin * (tc[j + 1] - tc[j])) : opt.xi_thin;
+                    R_tot = std::hypot(R_tot, xi_t);
                     Ct[(i * (Nt + 1) + (j + 1)) * Nx + k] = At[i * (Nt + 1) + (j + 1)] * dx[k] / R_tot;
                 }
             }
@@ -705,14 +779,13 @@ static void solve_2d_disk(const Opts2D& opt) {
         }
     };
 
-    // Red-Black line-in-x Gauss-Seidel preconditioner (exact thread safety under OpenMP!)
-    // Also add 2 sweeps of radial-line damping? 4 symmetric RB line-in-x sweeps converge strongly!
+    // 3-way ADI Red-Black line Gauss-Seidel preconditioner (line-in-x + line-in-r + line-in-theta)
+    // Handles steep radial/angular boundary-layer grading (dr0 ~ 1e-9 au) and stiff high-tau regimes.
     auto precond = [&](const std::vector<double>& in, std::vector<double>& z) {
         std::fill(z.begin(), z.end(), 0.0);
-        for (int sw = 0; sw < 4; ++sw) {
-            int c0 = (sw % 2 == 0) ? 0 : 1;
-            for (int cc_step = 0; cc_step < 2; ++cc_step) {
-                int color = (c0 + cc_step) % 2;
+        for (int sw = 0; sw < 2; ++sw) {
+            // 1. Line-in-x RB sweep
+            for (int color = 0; color < 2; ++color) {
                 #pragma omp parallel for schedule(static)
                 for (int i = 0; i < Nr; ++i) {
                     std::vector<double> aa(Nx), bb(Nx), cc(Nx), rhs(Nx);
@@ -740,6 +813,72 @@ static void solve_2d_disk(const Opts2D& opt) {
                         }
                         thomas(aa, bb, cc, rhs, Nx);
                         for (int k = 0; k < Nx; ++k) z[poff + k] = rhs[k];
+                    }
+                }
+            }
+            // 2. Line-in-r RB sweep
+            for (int color = 0; color < 2; ++color) {
+                #pragma omp parallel for schedule(static)
+                for (int j = 0; j < Nt; ++j) {
+                    std::vector<double> aa(Nr), bb(Nr), cc(Nr), rhs(Nr);
+                    for (int k = (j + color) % 2; k < Nx; k += 2) {
+                        for (int i = 0; i < Nr; ++i) {
+                            int m = ij(i, j);
+                            double avol = alpha0[m] * vol[m];
+                            int foff = m * (Nx + 1);
+                            int poff = m * Nx;
+                            int id = poff + k;
+                            double cRm = (i > 0)      ? Cr[idx(i - 1, j, k)] : 0.0;
+                            double cRp = Cr[idx(i, j, k)];
+                            double cTm = (j > 0)      ? Ct[(i * (Nt + 1) + j) * Nx + k] : 0.0;
+                            double cTp = (j < Nt - 1) ? Ct[(i * (Nt + 1) + j + 1) * Nx + k] : 0.0;
+                            aa[i] = (i > 0)      ? -cRm : 0.0;
+                            cc[i] = (i < Nr - 1) ? -cRp : 0.0;
+                            bb[i] = cRm + cRp + cTm + cTp
+                                  + avol * (fpm[foff + k + 1] + fpp[foff + k] + pd[m] * phi_c[poff + k] * dx[k]);
+                            double r = in[id];
+                            if (j > 0)      r += cTm * z[idx(i, j - 1, k)];
+                            if (j < Nt - 1) r += cTp * z[idx(i, j + 1, k)];
+                            if (k > 0)      r += avol * fpm[foff + k] * z[id - 1];
+                            if (k < Nx - 1) r += avol * fpp[foff + k + 1] * z[id + 1];
+                            rhs[i] = r;
+                        }
+                        thomas(aa, bb, cc, rhs, Nr);
+                        for (int i = 0; i < Nr; ++i) z[idx(i, j, k)] = rhs[i];
+                    }
+                }
+            }
+            // 3. Line-in-theta RB sweep
+            if (Nt > 2) {
+                for (int color = 0; color < 2; ++color) {
+                    #pragma omp parallel for schedule(static)
+                    for (int i = 0; i < Nr; ++i) {
+                        std::vector<double> aa(Nt), bb(Nt), cc(Nt), rhs(Nt);
+                        for (int k = (i + color) % 2; k < Nx; k += 2) {
+                            for (int j = 0; j < Nt; ++j) {
+                                int m = ij(i, j);
+                                double avol = alpha0[m] * vol[m];
+                                int foff = m * (Nx + 1);
+                                int poff = m * Nx;
+                                int id = poff + k;
+                                double cRm = (i > 0)      ? Cr[idx(i - 1, j, k)] : 0.0;
+                                double cRp = Cr[idx(i, j, k)];
+                                double cTm = (j > 0)      ? Ct[(i * (Nt + 1) + j) * Nx + k] : 0.0;
+                                double cTp = (j < Nt - 1) ? Ct[(i * (Nt + 1) + j + 1) * Nx + k] : 0.0;
+                                aa[j] = (j > 0)      ? -cTm : 0.0;
+                                cc[j] = (j < Nt - 1) ? -cTp : 0.0;
+                                bb[j] = cRm + cRp + cTm + cTp
+                                      + avol * (fpm[foff + k + 1] + fpp[foff + k] + pd[m] * phi_c[poff + k] * dx[k]);
+                                double r = in[id];
+                                if (i > 0)      r += cRm * z[idx(i - 1, j, k)];
+                                if (i < Nr - 1) r += cRp * z[idx(i + 1, j, k)];
+                                if (k > 0)      r += avol * fpm[foff + k] * z[id - 1];
+                                if (k < Nx - 1) r += avol * fpp[foff + k + 1] * z[id + 1];
+                                rhs[j] = r;
+                            }
+                            thomas(aa, bb, cc, rhs, Nt);
+                            for (int j = 0; j < Nt; ++j) z[idx(i, j, k)] = rhs[j];
+                        }
                     }
                 }
             }
@@ -918,17 +1057,22 @@ static void solve_2d_disk(const Opts2D& opt) {
     solid_pole = 1.0 - std::cos(pole_ang);
     double edd_global_pole = (grav_pole > 0.0) ? (p_dot_r_pole / grav_pole) : 0.0;
     double MF_pole_norm = (solid_pole > 0.0) ? (MF_pole / solid_pole) : 0.0;
-    // Also compute mass-weighted Eddington fraction in the outer polar shell (r > 10 au or r > 2*r_src)
+    // Also compute mass-weighted Eddington fraction in the outer polar shell (r > max(5*r_src, 5 au))
+    // Use exact fractional cell overlap at r_cut to eliminate discrete cell-edge jitter across Nr.
+    double r_cut_out = std::max(5.0 * r_src, 5.0 * AU_CM);
     double pr_out = 0.0, g_out = 0.0;
     for (int i = 0; i < Nr; ++i) {
-        if (rc[i] < std::max(5.0 * r_src, 5.0 * AU_CM)) continue;
+        if (rf[i + 1] <= r_cut_out) continue;
+        double frac = (rf[i] >= r_cut_out) ? 1.0 :
+            ((rf[i + 1]*rf[i + 1]*rf[i + 1] - r_cut_out*r_cut_out*r_cut_out) /
+             std::max(rf[i + 1]*rf[i + 1]*rf[i + 1] - rf[i]*rf[i]*rf[i], 1e-30));
         double grav_acc = G_GRAV * M_star_g / (rc[i] * rc[i]);
         for (int j = 0; j < Nt; ++j) {
             if (tc[j] < pole_ang) {
                 int m = ij(i, j);
                 double rho_ij = 1.33 * M_H * nH[m];
-                pr_out += fr_cell[m] * L_lya * vol[m];
-                g_out  += rho_ij * vol[m] * grav_acc;
+                pr_out += frac * fr_cell[m] * L_lya * vol[m];
+                g_out  += frac * rho_ij * vol[m] * grav_acc;
             }
         }
     }
@@ -990,22 +1134,27 @@ static void solve_2d_disk(const Opts2D& opt) {
     double f_edd_2604 = N_HI_max_2604 / std::max(N_pole_act, 1.0);
 
     // Exact conservation check: compute L_esc + L_dest (must equal 1.0000 to <1e-3!)
-    // Also sample radial shell-averaged Eddington at r = 2, 10, 50, 200, 1000 au in pole cone
-    auto shell_edd_at = [&](double r_targ_au) -> double {
-        int best_i = 0;
-        double bd = 1e30;
-        for (int i = 0; i < Nr; ++i) {
-            double d = std::abs(std::log(rc[i] / (r_targ_au * AU_CM)));
-            if (d < bd) { bd = d; best_i = i; }
-        }
+    // Sample radial shell-averaged Eddington at r = 2, 10, 50, 200, 1000 au via log-r interpolation
+    std::vector<double> shell_edd_r(Nr, 0.0);
+    for (int i = 0; i < Nr; ++i) {
         double pr_s = 0.0, g_s = 0.0;
-        double ga = G_GRAV * M_star_g / (rc[best_i] * rc[best_i]);
+        double ga = G_GRAV * M_star_g / (rc[i] * rc[i]);
         for (int j = 0; j < Nt; ++j) if (tc[j] < pole_ang) {
-            int m = ij(best_i, j);
+            int m = ij(i, j);
             pr_s += fr_cell[m] * L_lya * vol[m];
             g_s  += 1.33 * M_H * nH[m] * vol[m] * ga;
         }
-        return (g_s > 0.0) ? (pr_s / g_s) : 0.0;
+        shell_edd_r[i] = (g_s > 0.0) ? (pr_s / g_s) : 0.0;
+    }
+    auto shell_edd_at = [&](double r_targ_au) -> double {
+        double rt = r_targ_au * AU_CM;
+        if (rt <= rc[0]) return shell_edd_r[0];
+        if (rt >= rc[Nr - 1]) return shell_edd_r[Nr - 1];
+        int hi = 1;
+        while (hi < Nr - 1 && rc[hi] < rt) ++hi;
+        int lo = hi - 1;
+        double w = std::log(rt / rc[lo]) / std::max(std::log(rc[hi] / rc[lo]), 1e-30);
+        return (1.0 - w) * shell_edd_r[lo] + w * shell_edd_r[hi];
     };
     double e2 = shell_edd_at(2.0), e10 = shell_edd_at(10.0), e50 = shell_edd_at(50.0),
            e200 = shell_edd_at(200.0), e1000 = shell_edd_at(1000.0);
@@ -1115,6 +1264,12 @@ int main(int argc, char** argv) {
         else if (s == "--include_H2_line") o2.include_H2_line = (std::stoi(next()) != 0);
         else if (s == "--include_HI_coll") o2.include_HI_coll = (std::stoi(next()) != 0);
         else if (s == "--cavity_mode") o2.cavity_mode = next();
+        else if (s == "--exact_rsrc") o2.exact_rsrc = (std::stoi(next()) != 0);
+        else if (s == "--scale_xi") o2.scale_xi = (std::stoi(next()) != 0);
+        else if (s == "--bl_n") o2.bl_n = std::stoi(next());
+        else if (s == "--bl_dr0_au") o2.bl_dr0_au = std::stod(next());
+        else if (s == "--th_bl_n") o2.th_bl_n = std::stoi(next());
+        else if (s == "--th_bl_d0_deg") o2.th_bl_d0_deg = std::stod(next());
     }
     if (mode == "disk") solve_2d_disk(o2);
     else { o1.mode = mode; solve_1d(o1); }
