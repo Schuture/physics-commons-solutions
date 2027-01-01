@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
-Generate publication-quality figures for PC-005922 directly from submission/PC-005922/data/.
-Produces 4 multi-panel PNG figures in submission/PC-005922/figures/:
-  - fig1_spatial_delocalization.png
-  - fig2_echo_and_mechanism.png
-  - fig3_adkins_M_limit_and_beta.png
-  - fig4_validation_and_convergence.png
+Generate publication-quality figures for PC-005922 directly from submission/data/.
+Produces 4 multi-panel PNG figures in submission/figures/:
+  - fig1_spatial_delocalization.png    (Structureless Gaussian/surrogate baseline vs intermittent current-sheet excess)
+  - fig2_echo_and_mechanism.png        (Local echo cancellation, advection weakening in intermittent sheets, & resolution scaling)
+  - fig3_adkins_M_limit_and_beta.png   (Adkins+2025 M->infty caveat resolution via 2D (k_perp, m) cascade & beta scan)
+  - fig4_validation_and_convergence.png (Faddeeva linear KAW validation, sub-ion vs trans-ion E_B/E_J spectra, & excess vs kurtosis)
 """
 import os
 import sys
 import json
 import numpy as np
+from scipy.special import erfc, erfcinv
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -19,12 +20,17 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
 FIG_DIR = os.path.join(HERE, "figures")
 
+GAUSS_V1 = float(erfc(1.0 / np.sqrt(2.0)))
+GAUSS_FG1_T1 = float(erfc(1.0 / np.sqrt(2.0)) + np.exp(-0.5) / np.sqrt(2.0 * np.pi))
+TH_Q10 = float(np.sqrt(2.0) * erfcinv(0.10))
+GAUSS_FG1_Q10 = float(0.10 + TH_Q10 * np.exp(-0.5 * TH_Q10**2) / np.sqrt(2.0 * np.pi))
+
 
 def load_run(data_dir, name):
     od = os.path.join(data_dir, name)
     if not os.path.exists(os.path.join(od, "summary.json")):
         return None
-    return dict(
+    out = dict(
         summary=json.load(open(os.path.join(od, "summary.json"))),
         hf=np.atleast_1d(np.genfromtxt(os.path.join(od, "hermite_flux.csv"), delimiter=",", names=True)),
         cs=np.atleast_1d(np.genfromtxt(os.path.join(od, "cs_thresholds.csv"), delimiter=",", names=True)),
@@ -34,6 +40,15 @@ def load_run(data_dir, name):
         sp=np.atleast_1d(np.genfromtxt(os.path.join(od, "kperp_spectra.csv"), delimiter=",", names=True)),
         st=np.atleast_1d(np.genfromtxt(os.path.join(od, "snap_trace.csv"), delimiter=",", names=True)),
     )
+    for k, fn in [
+        ("surr_thr", "cs_surrogate_thresholds.csv"),
+        ("surr_q", "cs_surrogate_quantiles.csv"),
+        ("surr_st", "surrogate_snap_trace.csv"),
+    ]:
+        p = os.path.join(od, fn)
+        if os.path.exists(p) and os.path.getsize(p) > 0:
+            out[k] = np.atleast_1d(np.genfromtxt(p, delimiter=",", names=True))
+    return out
 
 
 def style_axes(ax):
@@ -43,88 +58,100 @@ def style_axes(ax):
 
 
 def make_fig1(data_dir, fig_dir):
-    """Fig 1: Two-stage spatial delocalization, Lorenz curves, and parallel-streaming transport export."""
-    runs = {
-        r"$\beta_e m_i/m_e = 1$ ($M=64$)": (load_run(data_dir, "C_adkins_M64") or load_run(data_dir, "Adk_b1_64_M32"), "#d62728", "s"),
-        r"$\beta_e m_i/m_e = 4$ ($M=32$)": (load_run(data_dir, "P_b4_64_M32"), "#ff7f0e", "^"),
-        r"$\beta_e m_i/m_e = 25$ ($M=32$)": (load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32"), "#1f77b4", "o"),
-        r"$\beta_e m_i/m_e = 400$ ($M=24$)": (load_run(data_dir, "A_zhou20"), "#2ca02c", "D"),
-    }
-    ref = load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32")
-    if ref is None:
-        return
+    """Fig 1: Structureless surrogate baseline on low-K runs vs genuine positive excess in intermittent sheets."""
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), dpi=160)
 
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
-
-    # Panel (a): F_Gamma(|J_z|>J_rms; m) vs m across beta_e m_i/m_e
+    # Panel (a): Low-kurtosis sub-ion runs match their phase-randomized surrogate S2 (zero excess)
     ax = axes[0]
-    for label, (d, col, mk) in runs.items():
-        if d is None:
+    s25 = load_run(data_dir, "Surr_S25_64_M32")
+    adk = load_run(data_dir, "Surr_Adk_b1_64_M32")
+    for d, lab, col, mk in [
+        (s25, r"Sub-ion $\beta=25$ ($K=3.04$)", "#1f77b4", "o"),
+        (adk, r"Sub-ion $\beta=1$ ($K=3.17$)", "#d62728", "s"),
+    ]:
+        if d is None or "surr_thr" not in d:
             continue
-        cs = d["cs"]
-        sel = np.isclose(cs["thresh"], 1.0)
-        ms = cs["m"][sel]
-        fg = cs["F_Gamma"][sel]
-        vol = cs["vol_frac"][sel][0]
-        ax.plot(ms, fg, color=col, marker=mk, markersize=4.5, linewidth=1.8, label=label)
-        if "25" in label:
-            fem = cs["F_Em"][sel]
-            ax.plot(ms, fem, color=col, linestyle=":", linewidth=1.2, alpha=0.8, label=r"$F_{E_m}$ ($\beta=25$, even-odd)")
-            ax.axhline(vol, color="k", linestyle="--", linewidth=1.1, alpha=0.7, label=f"Volume fraction $V(|J_z|>J_{{\\rm rms}})\\approx{vol:.2f}$")
+        st = d["surr_thr"]
+        sel = np.isclose(st["thresh"], 1.0)
+        ms = st["m"][sel]
+        ax.plot(ms, st["F_Gamma_true"][sel], color=col, marker=mk, ms=4.5, lw=1.8, label=f"{lab} (true)")
+        ax.plot(ms, st["F_Gamma_surr"][sel], color=col, linestyle="--", marker=mk, ms=3.2, mfc="none", lw=1.3, alpha=0.85, label=f"{lab} (surrogate S2)")
+    ax.scatter([1.0], [GAUSS_FG1_T1], marker="*", s=150, color="k", zorder=6, label=f"Exact Gaussian $m=1$ ({100*GAUSS_FG1_T1:.1f}%)")
+    ax.axhline(GAUSS_V1, color="k", linestyle=":", lw=1.1, alpha=0.7, label=f"Gaussian volume ({100*GAUSS_V1:.1f}%)")
     ax.set_xscale("log")
-    ax.set_xlim(0.9, 40)
-    ax.set_ylim(0.24, 0.84)
+    ax.set_xlim(0.9, 34)
+    ax.set_ylim(0.26, 0.64)
     ax.set_xlabel("Hermite order $m$", fontsize=10.5)
-    ax.set_ylabel(r"Fraction inside $|J_z| > J_{\rm rms}$", fontsize=10.5)
-    ax.set_title("(a) Two-Stage Relaxation to Volume-Filling", fontsize=11, fontweight="bold")
-    ax.legend(fontsize=7.8, loc="upper right", frameon=True, framealpha=0.9)
+    ax.set_ylabel(r"Flux fraction inside $|J_z| > J_{\rm rms}$", fontsize=10.5)
+    ax.set_title(r"(a) Low-$K$ Sub-Ion Runs Match Surrogate", fontsize=10.8, fontweight="bold")
+    ax.legend(fontsize=7.2, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
-    # Panel (b): Lorenz concentration curves F_Gamma(q) vs top volume fraction q
+    # Panel (b): Equal-volume Lorenz curves on highest-resolution intermittent sheet run vs surrogate S2
     ax = axes[1]
-    cq = ref["cq"]
-    q_grid = np.concatenate([[0.0], np.sort(np.unique(cq["top_vol_frac"])), [1.0]])
-    ax.plot([0, 1], [0, 1], "k--", linewidth=1.1, alpha=0.7, label="Uniform (volume-filling)")
-    colors_m = {1: "#d62728", 2: "#ff7f0e", 3: "#9467bd", 7: "#1f77b4", 15: "#2ca02c"}
-    for m in [1, 2, 3, 7, 15]:
-        sub = cq[cq["m"] == m]
-        if len(sub) == 0:
-            continue
-        idx = np.argsort(sub["top_vol_frac"])
-        qs = np.concatenate([[0.0], sub["top_vol_frac"][idx], [1.0]])
-        vals = np.concatenate([[0.0], sub["F_Gamma_Jz"][idx], [1.0]])
-        ax.plot(qs, vals, marker="o", markersize=3.5, linewidth=1.7, color=colors_m[m], label=f"$\\Gamma_{{{m}+1/2}}$ vs $|J_z|$")
-        if m == 7:
-            edge = np.concatenate([[0.0], sub["F_Gamma_edge"][idx], [1.0]])
-            ax.plot(qs, edge, linestyle="-.", linewidth=1.4, color="#1f77b4", alpha=0.85, label=r"$\Gamma_{7.5}$ vs $|\tilde{\nabla}_\parallel J_z|$ (edge)")
-    sub1 = cq[cq["m"] == 1]
-    idx = np.argsort(sub1["top_vol_frac"])
-    qs = np.concatenate([[0.0], sub1["top_vol_frac"][idx], [1.0]])
-    fd = np.concatenate([[0.0], sub1["F_diss"][idx], [1.0]])
-    ax.plot(qs, fd, "k-", linewidth=1.6, marker="x", markersize=4.5, label=r"Heating $D_\nu$ vs $|J_z|$")
-    ax.set_xlabel("Top volume fraction $q$ ranked by proxy", fontsize=10.5)
-    ax.set_ylabel("Cumulative fraction of flux / heating", fontsize=10.5)
-    ax.set_title(r"(b) Lorenz Concentration Curves ($\beta_e m_i/m_e=25$)", fontsize=11, fontweight="bold")
-    ax.legend(fontsize=7.6, loc="lower right", frameon=True, framealpha=0.9)
-    style_axes(ax)
+    ref = load_run(data_dir, "CS_OT_128_M16") or load_run(data_dir, "CS_OT_96_M16") or load_run(data_dir, "CS_OT_64_M16")
+    if ref is not None and "surr_q" in ref:
+        sq = ref["surr_q"]
+        K_val = ref["summary"]["Jz_kurtosis"]
+        grid_lab = f"{ref['summary']['nx']}^2\\times{ref['summary']['nz']}"
+        ax.plot([0, 1], [0, 1], "k:", lw=1.1, alpha=0.65, label="Uniform ($F=q$)")
+        colors_m = {1: "#d62728", 3: "#9467bd", 7: "#1f77b4", 15: "#2ca02c"}
+        for m in [1, 3, 7, 15]:
+            sub = sq[sq["m"] == m]
+            if len(sub) == 0:
+                continue
+            idx = np.argsort(sub["top_vol_frac"])
+            qs = np.concatenate([[0.0], sub["top_vol_frac"][idx], [1.0]])
+            ft = np.concatenate([[0.0], sub["F_Gamma_true"][idx], [1.0]])
+            fs = np.concatenate([[0.0], sub["F_Gamma_surr"][idx], [1.0]])
+            ax.plot(qs, ft, color=colors_m[m], marker="o", ms=3.5, lw=1.8, label=f"$\\Gamma_{{{m}+1/2}}$ true")
+            ax.plot(qs, fs, color=colors_m[m], linestyle="--", lw=1.2, alpha=0.75, label=f"$\\Gamma_{{{m}+1/2}}$ surr" if m in (1, 7) else None)
+        sub1 = sq[sq["m"] == 1]
+        idx = np.argsort(sub1["top_vol_frac"])
+        qs = np.concatenate([[0.0], sub1["top_vol_frac"][idx], [1.0]])
+        fdt = np.concatenate([[0.0], sub1["F_diss_true"][idx], [1.0]])
+        fds = np.concatenate([[0.0], sub1["F_diss_surr"][idx], [1.0]])
+        ax.plot(qs, fdt, "k-", lw=1.7, marker="x", ms=4.5, label=r"Heating $D_\nu$ true")
+        ax.plot(qs, fds, "k--", lw=1.2, alpha=0.65, label=r"Heating $D_\nu$ surr")
+        ax.set_xlabel(r"Top volume fraction $q$ ranked by $|J_z|$", fontsize=10.5)
+        ax.set_ylabel("Cumulative fraction of flux / heating", fontsize=10.5)
+        ax.set_title(rf"(b) Intermittent Sheets (${grid_lab}, K={K_val:.1f}$) vs Surr", fontsize=10.4, fontweight="bold")
+        ax.legend(fontsize=7.0, loc="lower right", ncol=2, frameon=True, framealpha=0.92)
+        style_axes(ax)
 
-    # Panel (c): Spatial transport budget inside |J_z| > theta J_rms
+    # Panel (c): Excess over phase-randomized surrogate Delta_F(top 10%) vs Hermite order m
     ax = axes[2]
-    tb = ref["tb"]
-    sel = (tb["thresh"] >= 0.5) & (tb["thresh"] <= 3.0)
-    th = tb["thresh"][sel]
-    g32 = tb["Gamma_3half_in"][sel]
-    dc = tb["Dcoll_in"][sel]
-    fpar = np.maximum(tb["divF_par_in"][sel], 1e-6)
-    fexb = np.maximum(np.abs(tb["divF_exb_in"][sel]), 1e-6)
-    ax.semilogy(th, g32, "o-", color="#d62728", linewidth=1.8, label=r"Injection $\int_{\Omega_\theta}\Gamma_{3/2}$")
-    ax.semilogy(th, dc, "s-", color="#2ca02c", linewidth=1.8, label=r"Local heating $\int_{\Omega_\theta} d_\nu$")
-    ax.semilogy(th, fpar, "^-", color="#1f77b4", linewidth=2.0, label=r"Parallel export $\int_{\Omega_\theta}\nabla\cdot(\hat{\mathbf{b}}\mathcal{S}_\parallel)$")
-    ax.semilogy(th, fexb, "v--", color="#ff7f0e", linewidth=1.6, label=r"$\mathbf{E}\times\mathbf{B}$ export $|\int_{\Omega_\theta}\nabla\cdot(\mathbf{v}_E E_{\rm kin})|$")
-    ax.set_xlabel(r"Current threshold $\theta = |J_z|/J_{\rm rms}$", fontsize=10.5)
-    ax.set_ylabel("Integrated rate (simulation units)", fontsize=10.5)
-    ax.set_title("(c) Parallel Streaming Export Dominates", fontsize=11, fontweight="bold")
-    ax.legend(fontsize=7.6, loc="lower left", frameon=True, framealpha=0.9)
+    ax.axhline(0.0, color="k", linestyle="--", lw=1.1, alpha=0.7)
+    series = [
+        ("Surr_S25_64_M32", r"Low-$K$ sub-ion $\beta=25$ ($K=3.0$)", "#7f7f7f", "o", ":"),
+        ("CS_F_64_M16", r"Forced trans-ion $64^2$", "#ff7f0e", "^", "-."),
+        ("CS_F_96_M16", r"Forced trans-ion $96^2$", "#d62728", "s", "-"),
+        ("CS_OT_64_M32", r"Coherent OT $64^2, M=32$", "#9467bd", "v", "--"),
+        ("CS_OT_96_M16", r"Coherent OT $96^2, M=16$", "#1f77b4", "D", "-"),
+        ("CS_OT_128_M16", r"Coherent OT $128^2, M=16$", "#08306b", "o", "-"),
+    ]
+    for rname, base_lab, col, mk, ls in series:
+        d = load_run(data_dir, rname)
+        if d is None or "surr_q" not in d:
+            continue
+        sq = d["surr_q"]
+        sel = np.isclose(sq["top_vol_frac"], 0.10)
+        ms = sq["m"][sel]
+        exc = sq["excess_Gamma"][sel]
+        K_v = d["summary"]["Jz_kurtosis"]
+        lab = base_lab if "K=" in base_lab else f"{base_lab} ($K={K_v:.1f}$)"
+        ax.plot(ms, 100.0 * exc, color=col, marker=mk, linestyle=ls, ms=4.5, lw=1.7, label=lab)
+        # Mark heating excess cleanly to the right of m=30
+        exc_d = float(sq["excess_diss"][sel][0])
+        ax.scatter([43.0], [100.0 * exc_d], color=col, marker=mk, s=48, edgecolors="k", linewidths=0.6, zorder=5)
+    ax.axvline(35.0, color="gray", linestyle=":", lw=0.9, alpha=0.7)
+    ax.text(43.0, 11.2, r"$D_\nu$", ha="center", fontsize=9.2, fontweight="bold")
+    ax.set_xscale("log")
+    ax.set_xlim(0.9, 54)
+    ax.set_xlabel(r"Hermite order $m$  (right marker: $D_\nu$)", fontsize=10.5)
+    ax.set_ylabel(r"Excess over surrogate $\Delta F_{\rm top\,10\%}$ (%)", fontsize=10.5)
+    ax.set_title(r"(c) True Excess $\Delta F = F_{\rm true} - F_{\rm surr}$ vs $m$", fontsize=10.8, fontweight="bold")
+    ax.legend(fontsize=7.0, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
     fig.tight_layout()
@@ -135,15 +162,16 @@ def make_fig1(data_dir, fig_dir):
 
 
 def make_fig2(data_dir, fig_dir):
-    """Fig 2: Local echo cancellation (sheets vs bulk), 3-factor mechanism, and multi-proxy high-pass check."""
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
+    """Fig 2: Weak local echo cancellation, advection weakening in intermittent sheets, & resolution scaling."""
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), dpi=160)
 
-    # Panel (a): R_loc_in vs R_loc_out vs m across beta
+    # Panel (a): R_loc_in vs R_loc_out vs m (low-K sub-ion AND intermittent trans-ion)
     ax = axes[0]
     specs = [
-        (r"$\beta=1$ ($M=64$)", load_run(data_dir, "C_adkins_M64") or load_run(data_dir, "Adk_b1_64_M32"), "#d62728"),
-        (r"$\beta=25$ ($M=32$)", load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32"), "#1f77b4"),
-        (r"$\beta=400$ ($M=24$)", load_run(data_dir, "A_zhou20"), "#2ca02c"),
+        (r"Low-$K$ $\beta=1$ ($M=64$)", load_run(data_dir, "C_adkins_M64"), "#d62728"),
+        (r"Low-$K$ $\beta=25$ ($96^2$)", load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32"), "#1f77b4"),
+        (r"Forced trans-ion ($96^2$)", load_run(data_dir, "CS_F_96_M16") or load_run(data_dir, "CS_F_64_M16"), "#ff7f0e"),
+        (r"Intermittent OT ($96^2/128^2$)", load_run(data_dir, "CS_OT_128_M16") or load_run(data_dir, "CS_OT_96_M16"), "#2ca02c"),
     ]
     for label, d, col in specs:
         if d is None:
@@ -151,67 +179,85 @@ def make_fig2(data_dir, fig_dir):
         cs = d["cs"]
         sel = np.isclose(cs["thresh"], 1.0)
         ms = cs["m"][sel]
-        ax.plot(ms, cs["R_loc_in"][sel], "-o", markersize=4, linewidth=1.8, color=col, label=f"{label} sheets")
-        ax.plot(ms, cs["R_loc_out"][sel], "--s", markersize=3.5, linewidth=1.4, color=col, alpha=0.8, label=f"{label} bulk")
+        ax.plot(ms, cs["R_loc_in"][sel], "-o", ms=3.8, lw=1.7, color=col, label=f"{label} in")
+        ax.plot(ms, cs["R_loc_out"][sel], "--s", ms=3.2, lw=1.3, color=col, alpha=0.8, label=f"{label} bulk")
     ax.set_xscale("log")
     ax.set_xlim(0.9, 48)
     ax.set_ylim(0.0, 0.44)
     ax.set_xlabel("Hermite order $m$", fontsize=10.5)
     ax.set_ylabel(r"Local echo ratio $R_{\rm loc} = |\Gamma^-|/\Gamma^+$", fontsize=10.5)
-    ax.set_title("(a) Weak Echo Cancellation in Bulk & Sheets", fontsize=11, fontweight="bold")
-    ax.legend(fontsize=7.2, ncol=2, loc="upper right", frameon=True, framealpha=0.9)
+    ax.set_title("(a) Weak Echo Cancellation in Bulk & Sheets", fontsize=10.8, fontweight="bold")
+    ax.legend(fontsize=6.6, ncol=2, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
-    # Panel (b): Mechanism breakdown vs |J_z|/J_rms at m=7 for beta=25 and beta=400
+    # Panel (b): Theorem 3 mechanism breakdown vs |J_z|/J_rms at m=7 (low-K flat vs intermittent drop!)
     ax = axes[1]
-    d25 = load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32")
-    d400 = load_run(data_dir, "A_zhou20")
+    d_low = load_run(data_dir, "S25_96_M32") or load_run(data_dir, "S25_64_M32")
+    d_int = load_run(data_dir, "CS_OT_128_M16") or load_run(data_dir, "CS_OT_96_M16")
+    d_fint = load_run(data_dir, "CS_F_96_M16") or load_run(data_dir, "CS_F_64_M16")
     x_centers = np.array([0.25, 0.75, 1.25, 1.75, 2.5, 3.5, 4.3])
-    if d25 is not None:
-        mb = d25["mb"]
-        sub = mb[mb["m"] == 7]
+    if d_low is not None:
+        sub = d_low["mb"][d_low["mb"]["m"] == 7]
         n = min(len(sub), len(x_centers))
-        ax.plot(x_centers[:n], sub["chi_geom"][:n], "o-", color="#1f77b4", lw=1.9, label=r"$\chi_{\rm geom}$ ($\beta=25$)")
-        ax.plot(x_centers[:n], sub["ratio_means"][:n], "s--", color="#1f77b4", lw=1.4, alpha=0.8, label=r"$\langle{\rm adv}\rangle/\langle{\rm pm}\rangle$ ($\beta=25$)")
-        ax.plot(x_centers[:n], sub["chi_mean"][:n] / 5.0, "^:", color="#1f77b4", lw=1.3, alpha=0.75, label=r"$\chi_{\rm mean}/5$ ($\beta=25$)")
-    if d400 is not None:
-        mb = d400["mb"]
-        sub = mb[mb["m"] == 7]
+        ax.plot(x_centers[:n], sub["chi_geom"][:n], "o--", color="#7f7f7f", lw=1.6, label=r"Low-$K$ $\beta=25$: $\chi_{\rm geom}$ (flat)")
+    if d_fint is not None:
+        sub = d_fint["mb"][d_fint["mb"]["m"] == 7]
         n = min(len(sub), len(x_centers))
-        ax.plot(x_centers[:n], sub["chi_geom"][:n], "D-", color="#2ca02c", lw=1.9, label=r"$\chi_{\rm geom}$ ($\beta=400$)")
-        ax.plot(x_centers[:n], sub["chi_mean"][:n] / 5.0, "v:", color="#2ca02c", lw=1.3, alpha=0.75, label=r"$\chi_{\rm mean}/5$ ($\beta=400$)")
-    ax.axhline(1.0, color="k", linestyle="--", lw=1.0, alpha=0.6)
-    ax.set_ylim(0.0, 3.7)
+        ax.plot(x_centers[:n], sub["chi_geom"][:n], "^-", color="#ff7f0e", lw=1.8, label=r"Forced trans-ion: $\chi_{\rm geom}$")
+    if d_int is not None:
+        sub = d_int["mb"][d_int["mb"]["m"] == 7]
+        n = min(len(sub), len(x_centers))
+        ax.plot(x_centers[:n], sub["chi_geom"][:n], "D-", color="#1f77b4", lw=2.0, label=r"Intermittent OT: $\chi_{\rm geom}$")
+        ax.plot(x_centers[:n], sub["ratio_means"][:n], "s-.", color="#1f77b4", lw=1.5, alpha=0.85, label=r"Intermittent OT: $\langle{\rm adv}\rangle/\langle{\rm pm}\rangle$")
+    ax.axhline(1.0, color="k", linestyle=":", lw=1.1, alpha=0.7)
+    ax.set_ylim(0.55, 2.78)
     ax.set_xlabel(r"$|J_z|/J_{\rm rms}$ bin center", fontsize=10.5)
     ax.set_ylabel(r"Advection / phase-mixing ratio ($m=7$)", fontsize=10.5)
-    ax.set_title("(b) Reconciling Zhou+2023 Fig. 8", fontsize=11, fontweight="bold")
-    ax.legend(fontsize=7.1, loc="center left", bbox_to_anchor=(0.01, 0.43), frameon=True, framealpha=0.92)
+    ax.set_title("(b) Advection Weakening in Intermittent Sheets", fontsize=10.6, fontweight="bold")
+    ax.legend(fontsize=7.1, loc="upper right", frameon=True, framealpha=0.92)
     style_axes(ax)
 
-    # Panel (c): Multi-proxy / High-Pass Sub-Ion Current-Sheet Enrichment Check
+    # Panel (c): Resolution check of K_Jz and excess over surrogate (top 10% |J_z|)
     ax = axes[2]
-    hp_path = os.path.join(data_dir, "highpass_cs_results.json")
-    if os.path.exists(hp_path):
-        hp_all = json.load(open(hp_path))
-        hp = next((r for r in hp_all if "S25" in r["run_dir"]), hp_all[0])
-        names = ["Jz_all", "Jz_hp6", "Jz_hp10", "omega_z", "npar_Jz", "gradp_Jz"]
-        labels = [r"$|J_z|$", r"$|J_z^{k\geq 6}|$", r"$|J_z^{k\geq 10}|$", r"$|\omega_z|$", r"$|\tilde{\nabla}_\parallel J_z|$", r"$|\nabla_\perp J_z|$"]
-        x = np.arange(len(names))
-        w = 0.25
-        e1 = [hp["proxies"][p]["by_m"]["1"]["FGam_gt1s"] / hp["proxies"][p]["vol_gt1s"] for p in names]
-        e7 = [hp["proxies"][p]["by_m"]["7"]["FGam_gt1s"] / hp["proxies"][p]["vol_gt1s"] for p in names]
-        ed = [hp["proxies"][p]["Fdiss_gt1s"] / hp["proxies"][p]["vol_gt1s"] for p in names]
-        kurts = [hp["proxies"][p]["kurtosis"] for p in names]
-        ax.bar(x - w, e1, width=w, color="#d62728", label=r"$\Gamma_{3/2}$ ($m=1$)")
-        ax.bar(x, e7, width=w, color="#1f77b4", label=r"$\Gamma_{15/2}$ ($m=7$)")
-        ax.bar(x + w, ed, width=w, color="#2ca02c", label=r"Heating $D_\nu$")
-        ax.axhline(1.0, color="k", linestyle="--", lw=1.1)
+    res_items = [
+        ("Surr_S25_64_M32", "Sub-ion\n64²"),
+        ("CS_F_96_M16", "Forced\n96²"),
+        ("CS_F_r08_64_M16", "Forced\n$\\rho_i$=.08"),
+        ("CS_OT_64_M16", "OT 64²\nz16 M16"),
+        ("CS_OT_64_nz32_M16", "OT 64²\nz32 M16"),
+        ("CS_OT_64_M32", "OT 64²\nz16 M32"),
+        ("CS_OT_96_M16", "OT 96²\nz16 M16"),
+        ("CS_OT_128_M16", "OT 128²\nz16 M16"),
+    ]
+    labs, ks, e1, e1s, e7, e7s, ed, eds = [], [], [], [], [], [], [], []
+    for rname, lab in res_items:
+        d = load_run(data_dir, rname)
+        if d is None or "surr_st" not in d:
+            continue
+        sst = d["surr_st"]
+        n = max(len(sst), 1)
+        def mean_se(a):
+            return float(np.mean(a)), float(np.std(a, ddof=1) / np.sqrt(n)) if n > 1 else 0.0
+        m1, s1 = mean_se(100.0 * (sst["FG1_q10"] - sst["FG1_q10_s"]))
+        m7, s7 = mean_se(100.0 * (sst["FG7_q10"] - sst["FG7_q10_s"]))
+        md, sd = mean_se(100.0 * (sst["Fd_q10"] - sst["Fd_q10_s"]))
+        labs.append(f"{lab}\n($K={d['summary']['Jz_kurtosis']:.1f}$)")
+        ks.append(d["summary"]["Jz_kurtosis"])
+        e1.append(m1); e1s.append(s1)
+        e7.append(m7); e7s.append(s7)
+        ed.append(md); eds.append(sd)
+    if labs:
+        x = np.arange(len(labs))
+        w = 0.26
+        ax.bar(x - w, e1, yerr=e1s, width=w, capsize=2.5, color="#d62728", label=r"$\Delta F_{\Gamma}(m=1)$")
+        ax.bar(x,     e7, yerr=e7s, width=w, capsize=2.5, color="#1f77b4", label=r"$\Delta F_{\Gamma}(m=7)$")
+        ax.bar(x + w, ed, yerr=eds, width=w, capsize=2.5, color="#2ca02c", label=r"$\Delta F_{\rm diss}$")
+        ax.axhline(0.0, color="k", lw=0.9)
         ax.set_xticks(x)
-        ax.set_xticklabels([f"{l}\n($K={k:.1f}$)" for l, k in zip(labels, kurts)], fontsize=7.8)
-        ax.set_ylabel(r"Enrichment $F(>1\sigma)\,/\,V(>1\sigma)$", fontsize=10.5)
-        ax.set_title(r"(c) High-Pass & Multi-Proxy Check ($\beta=25$)", fontsize=11, fontweight="bold")
-        ax.set_ylim(0.0, 2.2)
-        ax.legend(fontsize=7.8, loc="upper right", frameon=True, framealpha=0.9)
+        ax.set_xticklabels(labs, fontsize=6.2)
+        ax.set_ylabel(r"Top-10% excess over surrogate (%)", fontsize=10.5)
+        ax.set_title("(c) Resolution ($N_\\perp, N_z, M$) Check of Excess", fontsize=10.4, fontweight="bold")
+        ax.legend(fontsize=7.6, loc="upper left", frameon=True, framealpha=0.92)
         style_axes(ax)
 
     fig.tight_layout()
@@ -225,7 +271,6 @@ def make_fig3(data_dir, fig_dir):
     """Fig 3: Resolution of Adkins+2025 M->infty caveat (beta=1 vs beta=25) & full beta/imbalance scan."""
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
 
-    # Panel (a): Normalized Hermite flux Gamma_m / eps at beta=1 (M=16,32,64,128) vs beta=25 (M=16,32,64,128)
     ax = axes[0]
     adk_runs = [
         ("Adk_b1_64_M16", r"$\beta=1, M=16$", "#ff9896", ":"),
@@ -236,16 +281,14 @@ def make_fig3(data_dir, fig_dir):
     s25_runs = [
         ("S25_64_M32", r"$\beta=25, M=32$", "#6baed6", "--"),
         ("S25_64_M64", r"$\beta=25, M=64$", "#2171b5", "-."),
-        ("S25_64_M128", r"$\beta=25, M=128$", "#08306b", "-"),
     ]
     for rname, lab, col, ls in adk_runs + s25_runs:
         d = load_run(data_dir, rname)
         if d is None:
             continue
         hf = d["hf"]
-        eps = d["summary"]["avg_eps_inj"]
         Dtot = d["summary"]["avg_Dfl_perp"] + d["summary"]["avg_Dkin_perp"] + d["summary"]["avg_Dcoll"]
-        denom = Dtot if Dtot > 0 else eps
+        denom = Dtot if Dtot > 0 else d["summary"]["avg_eps_inj"]
         ax.loglog(hf["m"], np.maximum(hf["Gamma_m"] / denom, 1e-4), color=col, linestyle=ls, lw=1.9, label=lab)
     ax.set_xlim(1, 130)
     ax.set_ylim(2e-3, 1.2)
@@ -255,13 +298,12 @@ def make_fig3(data_dir, fig_dir):
     ax.legend(fontsize=7.3, loc="lower left", ncol=2, frameon=True, framealpha=0.9)
     style_axes(ax)
 
-    # Panel (b): M-scaling of D_coll / D_tot and D_kin_perp / D_tot at beta=1 vs beta=25
     ax = axes[1]
     for grp_lab, items, col, mk in [
         (r"$\beta=1$: $D_{\rm coll}/D_{\rm tot}$", [("Adk_b1_64_M16", 16), ("Adk_b1_64_M32", 32), ("C_adkins_M64", 64), ("Adk_b1_64_M128", 128)], "#d62728", "o"),
         (r"$\beta=1$: $D_{\perp}^{\rm kin}/D_{\rm tot}$", [("Adk_b1_64_M16", 16), ("Adk_b1_64_M32", 32), ("C_adkins_M64", 64), ("Adk_b1_64_M128", 128)], "#ff7f0e", "s"),
-        (r"$\beta=25$: $D_{\rm coll}/D_{\rm tot}$", [("S25_64_M16", 16), ("S25_64_M32", 32), ("S25_64_M64", 64), ("S25_64_M128", 128)], "#1f77b4", "^"),
-        (r"$\beta=25$: $D_{\perp}^{\rm kin}/D_{\rm tot}$", [("S25_64_M16", 16), ("S25_64_M32", 32), ("S25_64_M64", 64), ("S25_64_M128", 128)], "#2ca02c", "v"),
+        (r"$\beta=25$: $D_{\rm coll}/D_{\rm tot}$", [("S25_64_M16", 16), ("S25_64_M32", 32), ("S25_64_M64", 64)], "#1f77b4", "^"),
+        (r"$\beta=25$: $D_{\perp}^{\rm kin}/D_{\rm tot}$", [("S25_64_M16", 16), ("S25_64_M32", 32), ("S25_64_M64", 64)], "#2ca02c", "v"),
     ]:
         ms, ys = [], []
         for rname, Mv in items:
@@ -291,7 +333,6 @@ def make_fig3(data_dir, fig_dir):
     ax.legend(fontsize=7.3, loc="center right", frameon=True, framealpha=0.9)
     style_axes(ax)
 
-    # Panel (c): Energy partition across beta_e m_i/m_e = 0.5 -> 400 + imbalance
     ax = axes[2]
     beta_items = [
         ("P_b0p5_64_M32", 0.5),
@@ -301,7 +342,7 @@ def make_fig3(data_dir, fig_dir):
         ("OT_b100_64_M32", 100.0),
         ("A_zhou20", 400.0),
     ]
-    bs, dc_v, dk_v, df_v, fg7_v = [], [], [], [], []
+    bs, dc_v, dk_v, df_v = [], [], [], []
     for rname, bv in beta_items:
         d = load_run(data_dir, rname)
         if d is None:
@@ -312,22 +353,20 @@ def make_fig3(data_dir, fig_dir):
         dc_v.append(s["avg_Dcoll"] / Dtot)
         dk_v.append(s["avg_Dkin_perp"] / Dtot)
         df_v.append(s["avg_Dfl_perp"] / Dtot)
-        fg7_v.append(float(np.mean(d["st"]["FGam_m7_j1"])))
     if bs:
         ax.semilogx(bs, dc_v, "o-", color="#1f77b4", lw=2.0, label=r"$D_{\rm coll}/D_{\rm tot}$")
         ax.semilogx(bs, dk_v, "s--", color="#ff7f0e", lw=1.7, label=r"$D_\perp^{\rm kin}/D_{\rm tot}$")
         ax.semilogx(bs, df_v, "^:", color="#2ca02c", lw=1.6, label=r"$D_\perp^{\rm fl}/D_{\rm tot}$")
-        ax.semilogx(bs, fg7_v, "D-.", color="#d62728", lw=1.6, label=r"$F_\Gamma(|J_z|>1; m=7)$")
     dimb = load_run(data_dir, "S25_64_imb07")
     if dimb is not None:
         s = dimb["summary"]
         Dtot = s["avg_Dfl_perp"] + s["avg_Dkin_perp"] + s["avg_Dcoll"]
         ax.scatter([25.0], [s["avg_Dcoll"] / Dtot], marker="*", s=140, color="purple", zorder=6, label=r"Imbalanced $\sigma_\varepsilon=0.7$ ($\beta=25$)")
-    ax.set_ylim(0, 1.08)
+    ax.set_ylim(0, 1.05)
     ax.set_xlabel(r"$\beta_e (m_i/m_e) = \Lambda^2$", fontsize=10.5)
-    ax.set_ylabel("Fraction", fontsize=10.5)
+    ax.set_ylabel("Dissipation fraction", fontsize=10.5)
     ax.set_title(r"(c) Regime Scan: $\beta_e m_i/m_e \in [0.5, 400]$", fontsize=10.5, fontweight="bold")
-    ax.legend(fontsize=7.0, loc="upper left", ncol=2, frameon=True, framealpha=0.9)
+    ax.legend(fontsize=7.6, loc="upper left", frameon=True, framealpha=0.9)
     style_axes(ax)
 
     fig.tight_layout()
@@ -338,8 +377,8 @@ def make_fig3(data_dir, fig_dir):
 
 
 def make_fig4(data_dir, fig_dir):
-    """Fig 4: Linear KAW Faddeeva validation, k_perp spectra across resolutions, and full convergence summary."""
-    fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3), dpi=160)
+    """Fig 4: Faddeeva linear KAW validation, sub-ion vs trans-ion E_J spectra, and excess vs kurtosis."""
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4), dpi=160)
 
     # Panel (a): Linear KAW dispersion & Landau damping vs Faddeeva Z(zeta)
     ax = axes[0]
@@ -359,75 +398,74 @@ def make_fig4(data_dir, fig_dir):
             ax.legend(fontsize=7.6, loc="lower right", frameon=True, framealpha=0.9)
             style_axes(ax)
 
-    # Panel (b): Spatial k_perp spectra across 48^2 -> 64^2 -> 96^2 -> 128^2 (S25)
+    # Panel (b): Normalized current spectrum E_J(k) = k^2 E_B(k) explaining why trans-ion cascades are intermittent
     ax = axes[1]
-    res_list = [
-        ("S25_48_M32", r"$48^2\times 16$", "#9e9ac8", ":"),
-        ("S25_64_M32", r"$64^2\times 24$", "#6baed6", "--"),
-        ("S25_96_M32", r"$96^2\times 24$", "#2171b5", "-."),
-        ("S25_128_M32", r"$128^2\times 32$", "#08306b", "-"),
+    sp_runs = [
+        ("S25_96_M32", r"Sub-ion forced $96^2$ ($k_f\rho_i>1, K=3.0$)", "#7f7f7f", ":"),
+        ("CS_F_96_M16", r"Trans-ion forced $96^2$ ($k_f\rho_i<1$)", "#ff7f0e", "-."),
+        ("CS_OT_64_M16", r"Trans-ion OT $64^2$ ($K=5.7$)", "#6baed6", "--"),
+        ("CS_OT_96_M16", r"Trans-ion OT $96^2$ ($K=6.8$)", "#2171b5", "-"),
+        ("CS_OT_128_M16", r"Trans-ion OT $128^2$", "#08306b", "-"),
     ]
-    for rname, lab, col, ls in res_list:
+    for rname, lab, col, ls in sp_runs:
         d = load_run(data_dir, rname)
         if d is None:
             continue
         sp = d["sp"]
-        ok = (sp["kperp"] >= 1) & (sp["EB"] > 1e-12)
-        ax.loglog(sp["kperp"][ok], sp["EB"][ok], color=col, linestyle=ls, lw=1.8, label=f"$E_B$ {lab}")
-        if rname in ("S25_96_M32", "S25_64_M32"):
-            okg = (sp["kperp"] >= 1) & (sp["Gam_m7"] > 1e-10)
-            if rname == "S25_96_M32" or load_run(data_dir, "S25_96_M32") is None:
-                ax.loglog(sp["kperp"][okg], sp["Gam_m7"][okg], color="#d62728", linestyle="-", lw=1.6, label=r"$\Gamma_{15/2}(k_\perp)$")
-    kref = np.array([2.0, 12.0])
-    ax.loglog(kref, 0.9 * kref**(-8.0 / 3.0), "k--", lw=1.1, alpha=0.7, label=r"$k_\perp^{-8/3}$")
-    ax.set_xlim(1, 50)
-    ax.set_ylim(1e-9, 1.5)
-    ax.set_xlabel(r"$k_\perp$ ($k_\perp \rho_i = 1.25\,k_\perp$, $k_\perp d_e = 0.25\,k_\perp$)", fontsize=9.8)
-    ax.set_ylabel("1D shell spectrum", fontsize=10.5)
-    ax.set_title(r"(b) Sub-Ion Spectra & Zero UV Pileup ($\beta=25$)", fontsize=10.5, fontweight="bold")
-    ax.legend(fontsize=7.3, loc="lower left", frameon=True, framealpha=0.9)
+        kp = sp["kperp"]
+        ej = (kp**2) * sp["EB"]
+        ok = (kp >= 1) & (ej > 1e-12 * np.max(ej))
+        if not np.any(ok):
+            continue
+        ej_norm = ej[ok] / np.sum(ej[ok])
+        if rname == "CS_OT_128_M16":
+            lab = f"Trans-ion OT $128^2$ ($K={d['summary']['Jz_kurtosis']:.1f}$)"
+        elif rname == "CS_F_96_M16":
+            lab = f"Trans-ion forced $96^2$ ($K={d['summary']['Jz_kurtosis']:.1f}$)"
+        ax.loglog(kp[ok], ej_norm, color=col, linestyle=ls, lw=1.8, label=lab)
+    ax.axvline(1.0 / 0.12, color="#2171b5", linestyle=":", lw=1.0, alpha=0.6)
+    ax.text(1.0 / 0.12 * 1.08, 2e-5, r"$k_\perp\rho_i=1$", fontsize=8.0, color="#2171b5")
+    ax.axvline(1.0 / 0.03, color="#08306b", linestyle=":", lw=1.0, alpha=0.6)
+    ax.text(1.0 / 0.03 * 0.72, 2e-5, r"$k_\perp d_e=1$", fontsize=8.0, color="#08306b")
+    ax.set_xlim(1, 55)
+    ax.set_ylim(1e-6, 0.8)
+    ax.set_xlabel(r"Perpendicular wavenumber $k_\perp$", fontsize=10.5)
+    ax.set_ylabel(r"Normalized current spectrum $E_J(k_\perp)/\sum E_J$", fontsize=10.0)
+    ax.set_title("(b) IR-Peaked Sub-Ion vs Kinetic-Scale Trans-Ion $E_J$", fontsize=10.2, fontweight="bold")
+    ax.legend(fontsize=6.9, loc="lower left", frameon=True, framealpha=0.92)
     style_axes(ax)
 
-    # Panel (c): Full convergence bar/error-bar chart across S25 variants
+    # Panel (c): Excess over phase-randomized surrogate vs J_z kurtosis across all surrogate-enabled runs
     ax = axes[2]
-    conv_runs = [
-        ("S25_48_M32", "48²\nM32"),
-        ("S25_64_M16", "64²\nM16"),
-        ("S25_64_M32", "64²\nM32"),
-        ("S25_64_M64", "64²\nM64"),
-        ("S25_64_M128", "64²\nM128"),
-        ("S25_96_M32", "96²\nM32"),
-        ("S25_128_M32", "128²\nM32"),
-        ("S25_64_nucoll50", "ν/2\nM32"),
-        ("S25_64_LB", "LB\np=1"),
-        ("S25_64_cfl1", "CFL\n1.0"),
+    all_surr = [
+        "Surr_S25_64_M32", "Surr_Adk_b1_64_M32", "CS_F_96_M16", "CS_F_64_M16", "CS_F_r08_64_M16",
+        "CS_OT_64_M16", "CS_OT_64_nz32_M16", "CS_OT_64_M32", "CS_OT_96_M16", "CS_OT_128_M16",
     ]
-    labs, fg1, fg1e, fg7, fg7e, fd, fde = [], [], [], [], [], [], []
-    for rname, lab in conv_runs:
+    ks, e1s_m, e1s_e, e7s_m, e7s_e, eds_m, eds_e = [], [], [], [], [], [], []
+    for rname in all_surr:
         d = load_run(data_dir, rname)
-        if d is None:
+        if d is None or "surr_st" not in d:
             continue
-        st = d["st"]
-        n = max(len(st), 1)
-        labs.append(lab)
-        fg1.append(float(np.mean(st["FGam_m1_j1"])))
-        fg1e.append(float(np.std(st["FGam_m1_j1"], ddof=1) / np.sqrt(n)) if n > 1 else 0.0)
-        fg7.append(float(np.mean(st["FGam_m7_j1"])))
-        fg7e.append(float(np.std(st["FGam_m7_j1"], ddof=1) / np.sqrt(n)) if n > 1 else 0.0)
-        fd.append(float(np.mean(st["Fdiss_j1"])))
-        fde.append(float(np.std(st["Fdiss_j1"], ddof=1) / np.sqrt(n)) if n > 1 else 0.0)
-    if labs:
-        x = np.arange(len(labs))
-        ax.errorbar(x, fg1, yerr=fg1e, fmt="o-", color="#d62728", capsize=3, lw=1.6, label=r"$F_\Gamma(m=1)$")
-        ax.errorbar(x, fg7, yerr=fg7e, fmt="s-", color="#1f77b4", capsize=3, lw=1.6, label=r"$F_\Gamma(m=7)$")
-        ax.errorbar(x, fd, yerr=fde, fmt="^-", color="#2ca02c", capsize=3, lw=1.6, label=r"$F_{\rm diss}$")
-        ax.axhline(0.32, color="k", linestyle="--", lw=1.0, alpha=0.6, label=r"Vol $V(|J_z|>1)\approx 0.32$")
-        ax.set_xticks(x)
-        ax.set_xticklabels(labs, fontsize=7.5)
-        ax.set_ylim(0.25, 0.65)
-        ax.set_ylabel(r"Fraction inside $|J_z| > J_{\rm rms}$", fontsize=10.5)
-        ax.set_title(r"(c) Spatial, $M$, Operator & $\Delta t$ Convergence", fontsize=10.5, fontweight="bold")
-        ax.legend(fontsize=7.3, loc="center right", frameon=True, framealpha=0.9)
+        sst = d["surr_st"]
+        n = max(len(sst), 1)
+        ks.append(d["summary"]["Jz_kurtosis"])
+        for arr, ml, el in [
+            (100.0 * (sst["FG1_q10"] - sst["FG1_q10_s"]), e1s_m, e1s_e),
+            (100.0 * (sst["FG7_q10"] - sst["FG7_q10_s"]), e7s_m, e7s_e),
+            (100.0 * (sst["Fd_q10"] - sst["Fd_q10_s"]), eds_m, eds_e),
+        ]:
+            ml.append(float(np.mean(arr)))
+            el.append(float(np.std(arr, ddof=1) / np.sqrt(n)) if n > 1 else 0.0)
+    if ks:
+        ax.errorbar(ks, e1s_m, yerr=e1s_e, fmt="o", color="#d62728", ms=6.5, capsize=3, label=r"$\Delta F_\Gamma(m=1)$ top 10%")
+        ax.errorbar(ks, e7s_m, yerr=e7s_e, fmt="s", color="#1f77b4", ms=6.0, capsize=3, label=r"$\Delta F_\Gamma(m=7)$ top 10%")
+        ax.errorbar(ks, eds_m, yerr=eds_e, fmt="^", color="#2ca02c", ms=6.5, capsize=3, label=r"$\Delta F_{\rm diss}$ top 10%")
+        ax.axvline(3.0, color="k", linestyle=":", lw=1.1, alpha=0.7, label="Gaussian $K=3$")
+        ax.axhline(0.0, color="k", linestyle="--", lw=1.0, alpha=0.7)
+        ax.set_xlabel(r"Current-density kurtosis $K_{J_z} = \langle J_z^4\rangle/\langle J_z^2\rangle^2$", fontsize=10.2)
+        ax.set_ylabel(r"Excess over surrogate $\Delta F_{\rm top\,10\%}$ (%)", fontsize=10.2)
+        ax.set_title("(c) Excess Concentration Scales with Intermittency", fontsize=10.4, fontweight="bold")
+        ax.legend(fontsize=7.3, loc="upper left", frameon=True, framealpha=0.92)
         style_axes(ax)
 
     fig.tight_layout()

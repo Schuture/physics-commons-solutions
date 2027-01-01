@@ -81,10 +81,37 @@ def verify_theorems():
     assert sp.simplify(pb(A1, gm1)) == 0
     assert sp.simplify(sp.diff(gm1, z) - pb(A1, gm1)/rhos - sp.diff(gm1, z)) == 0
 
-    print("ALL SYMBOLIC PROOFS PASSED (Theorems 1, 1b, 2 [m=1..23], 3): EXACT ZERO RESIDUAL!")
+    # --- Theorem 4: Exact jointly Gaussian structureless baseline (Review Point 1) ---
+    # For X ~ N(0,1), compute exact tail integrals I0 = P(|X|>th) and I2 = E[X^2 1_{|X|>th}]
+    th_sym, xs = sp.symbols('theta x_g', real=True, positive=True)
+    pdf = sp.exp(-xs**2 / 2) / sp.sqrt(2 * sp.pi)
+    I0 = sp.simplify(2 * sp.integrate(pdf, (xs, th_sym, sp.oo)))
+    I2 = sp.simplify(2 * sp.integrate(xs**2 * pdf, (xs, th_sym, sp.oo)))
+    I0_expected = sp.erfc(th_sym / sp.sqrt(2))
+    I2_expected = sp.erfc(th_sym / sp.sqrt(2)) + sp.sqrt(2 / sp.pi) * th_sym * sp.exp(-th_sym**2 / 2)
+    assert sp.simplify((I0 - I0_expected).rewrite(sp.erf)) == 0
+    assert sp.simplify((I2 - I2_expected).rewrite(sp.erf)) == 0
+    # Antisymmetric Gamma_{3/2} = (1/2) * (Term 1: c=1) + (1/2) * (Term 2: c=0)
+    F_gam1_gauss = sp.simplify(sp.Rational(1, 2) * I2 + sp.Rational(1, 2) * I0)
+    F_gam1_expected = sp.erfc(th_sym / sp.sqrt(2)) + th_sym * sp.exp(-th_sym**2 / 2) / sp.sqrt(2 * sp.pi)
+    assert sp.simplify((F_gam1_gauss - F_gam1_expected).rewrite(sp.erf)) == 0
+    # Parallel streaming export from m=1->2 pair in Gaussian baseline: (1/2)*(I2 - I0) > 0
+    Tpar_m1_gauss = sp.simplify(sp.Rational(1, 2) * (I2 - I0))
+    assert sp.simplify((Tpar_m1_gauss - th_sym * sp.exp(-th_sym**2 / 2) / sp.sqrt(2 * sp.pi)).rewrite(sp.erf)) == 0
+    # General bilinear Gaussian identity for U = a*X + Up, V = b*X + Vp with cov(Up, Vp) = C_perp:
+    a_g, b_g, C_perp = sp.symbols('a_g b_g C_perp', real=True)
+    # E[UV 1_{|X|>th}] / E[UV] = (a*b*I2 + C_perp*I0) / (a*b + C_perp) = I0 + c*(I2 - I0)
+    c_eff = (a_g * b_g) / (a_g * b_g + C_perp)
+    lhs_bi = (a_g * b_g * I2 + C_perp * I0) / (a_g * b_g + C_perp)
+    rhs_bi = I0 + c_eff * (I2 - I0)
+    assert sp.simplify(lhs_bi - rhs_bi) == 0
+
+    print("ALL SYMBOLIC PROOFS PASSED (Theorems 1, 1b, 2 [m=1..23], 3, 4 [Gaussian baseline]): EXACT ZERO RESIDUAL!")
     print(f"  Linear wave exact antisymmetric flux = {Gam_wave} (d/dz = 0)")
     print(f"  Linear wave raw asymmetric flux      = {Gam_raw_wave} (oscillates 0..2x)")
     print(f"  Theorem 2 Wronskian invariant        = (Lambda/2)*({G32})")
+    print(f"  Theorem 4 Gaussian F_Gam1(theta=1)   = {float(F_gam1_gauss.subs(th_sym, 1)):.6f} (V={float(I0.subs(th_sym, 1)):.6f}, raw={float(I2.subs(th_sym, 1)):.6f})")
+    print(f"  Theorem 4 Gaussian F_Gam1(theta=2)   = {float(F_gam1_gauss.subs(th_sym, 2)):.6f} (V={float(I0.subs(th_sym, 2)):.6f}, raw={float(I2.subs(th_sym, 2)):.6f})")
 
 def exact_kaw_dispersion_table():
     def Z(z): return 1j * np.sqrt(np.pi) * wofz(z)

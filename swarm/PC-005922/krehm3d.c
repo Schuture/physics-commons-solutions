@@ -98,6 +98,27 @@ static double rng_normal(void) {
     return sqrt(-2.0 * log(u1)) * cos(2.0 * M_PI * u2);
 }
 
+/* Separate deterministic PRNG for online phase-randomized surrogate diagnostics
+ * (never touches rng_s, so trajectories are bit-for-bit identical regardless of n_surr) */
+static uint64_t srng_s[4];
+static void srng_seed(uint64_t seed) {
+    uint64_t z = seed + 0x9e3779b97f4a7c15ULL;
+    for (int i = 0; i < 4; i++) {
+        z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
+        z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
+        srng_s[i] = z ^ (z >> 31);
+        z += 0x9e3779b97f4a7c15ULL;
+    }
+}
+static uint64_t srng_next(void) {
+    const uint64_t res = rotl64(srng_s[1] * 5, 7) * 9;
+    const uint64_t t = srng_s[1] << 17;
+    srng_s[2] ^= srng_s[0]; srng_s[3] ^= srng_s[1]; srng_s[1] ^= srng_s[2]; srng_s[0] ^= srng_s[3];
+    srng_s[2] ^= t; srng_s[3] = rotl64(srng_s[3], 45);
+    return res;
+}
+static double srng_uniform(void) { return (srng_next() >> 11) * (1.0 / 9007199254740992.0); }
+
 typedef struct {
     int nx, ny, nz, M;
     int nxk;           /* nx/2 + 1 */
@@ -110,7 +131,8 @@ typedef struct {
     double dt, cfl, t_end, t_snap_start, snap_dt, init_amp;
     int nsteps, diag_every, snap_every, snap_start, use_cfl;
     int nthreads;
-    int mode;          /* 0=turbulence, 1=linear_test, 2=conservation_test */
+    int n_surr;        /* number of phase-randomized surrogate realizations per snapshot (default 4) */
+    int mode;          /* 0=turbulence, 1=linear_test, 2=conservation_test, 3=OT, 4=equipartitioned OT */
     int lin_kx, lin_ky, lin_kz;
     uint64_t seed;
     char outdir[256];
@@ -310,7 +332,7 @@ static void sim_init(Sim *s) {
         s->th_c2[t] = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * s->nc);
     }
 
-    unsigned fft_flag = (s->mode == 0 || s->mode == 3) ? FFTW_MEASURE : FFTW_ESTIMATE;
+    unsigned fft_flag = (s->mode == 0 || s->mode == 3 || s->mode == 4) ? FFTW_MEASURE : FFTW_ESTIMATE;
     s->plan_r2c = fftw_plan_dft_r2c_3d(s->nz, s->ny, s->nx, s->th_r1[0], s->th_c1[0], fft_flag);
     s->plan_c2r = fftw_plan_dft_c2r_3d(s->nz, s->ny, s->nx, s->th_c1[0], s->th_r1[0], fft_flag);
     rng_seed(s->seed);
@@ -863,6 +885,52 @@ static void to_real(const Sim *s, const fftw_complex *Qk, int tid, double *Q_rea
     fftw_execute_dft_c2r(s->plan_c2r, c1, Q_real);
 }
 
+/* Compute phase-randomized real-space field from Q_k * (Pre + i Pim).
+ * Note: use_dealias=0 preserves full-grid nonlinear products such as nabla_par(g_m). */
+static void to_real_phased(const Sim *s, const fftw_complex *Qk, const double *Pre, const double *Pim,
+                           int use_dealias, int tid, double *Q_real) {
+    fftw_complex *c1 = s->th_c1[tid];
+    double inv_nr = 1.0 / (double)s->nr;
+    for (size_t id = 0; id < s->nc; id++) {
+        if (!use_dealias || s->dealias[id]) {
+            double qr = Qk[id][0] * inv_nr, qi = Qk[id][1] * inv_nr;
+            double pr = Pre[id], pi = Pim[id];
+            c1[id][0] = qr * pr - qi * pi;
+            c1[id][1] = qr * pi + qi * pr;
+        } else {
+            c1[id][0] = c1[id][1] = 0.0;
+        }
+    }
+    fftw_execute_dft_c2r(s->plan_c2r, c1, Q_real);
+}
+
+/* Generate unit-modulus Hermitian-symmetric random Fourier phase field P(kz,ky,kx) */
+static void generate_hermitian_phases(const Sim *s, double *Pre, double *Pim) {
+    for (size_t id = 0; id < s->nc; id++) {
+        double th = 2.0 * M_PI * srng_uniform();
+        Pre[id] = cos(th);
+        Pim[id] = sin(th);
+    }
+    int spec_ix[2] = {0, (s->nx % 2 == 0) ? (s->nx / 2) : -1};
+    for (int k = 0; k < 2; k++) {
+        int ix = spec_ix[k];
+        if (ix < 0 || ix >= s->nxk) continue;
+        for (int iz = 0; iz < s->nz; iz++) {
+            int izn = (s->nz - iz) % s->nz;
+            for (int iy = 0; iy < s->ny; iy++) {
+                int iyn = (s->ny - iy) % s->ny;
+                size_t i1 = idx_c(s, iz, iy, ix);
+                size_t i2 = idx_c(s, izn, iyn, ix);
+                if (i1 == i2) {
+                    Pre[i1] = 1.0; Pim[i1] = 0.0;
+                } else if (i1 < i2) {
+                    Pre[i2] = Pre[i1]; Pim[i2] = -Pim[i1];
+                }
+            }
+        }
+    }
+}
+
 /* Compute exact parallel gradient nabla_par(Q) = d_z Q - (1/rho_s){A, Q} in real space,
  * AND optionally also return d_z Q and -(1/rho_s){A, Q} separately + grad_perp(Q).
  * Assumes s->dAx, s->dAy are already populated!
@@ -964,6 +1032,22 @@ typedef struct {
     double mech_gm2[3][N_THRESH];      /* <g_m^2> */
     double mech_gam[3][N_THRESH];      /* <Gamma_{m+1/2}> */
     int mech_m[3];
+
+    /* Online phase-randomized structureless surrogate baseline (S2: common-phase randomization
+     * of (Jz, g_m, nabla_par g_m), preserving all 2-point cross-spectra, exact mean Gamma_m and D_coll,
+     * while destroying all coherent current sheets so K_Jz -> 3) */
+    int n_surr;
+    double jz_kurt_surr;
+    double s_vol_thr[N_THRESH];
+    double s_diss_thr[N_THRESH];
+    double s_flux_thr[MAX_DIAG_M][N_THRESH];
+    double s_flux_pos_thr[MAX_DIAG_M][N_THRESH];
+    double s_flux_neg_thr[MAX_DIAG_M][N_THRESH];
+    double s_em_thr[MAX_DIAG_M][N_THRESH];
+    double s_q_diss[N_QUANT];
+    double s_q_flux[MAX_DIAG_M][N_QUANT];
+    double s_q_em[MAX_DIAG_M][N_QUANT];
+    FILE *fp_surr_snap;
 } DiagAccum;
 
 static int cmp_double_desc(const void *a, const void *b) {
@@ -1003,11 +1087,20 @@ static void diag_init(DiagAccum *D, const Sim *s) {
     D->mech_m[0] = (3 <= s->M - 1) ? 3 : 2;
     D->mech_m[1] = (7 <= s->M - 1) ? 7 : D->mech_m[0];
     D->mech_m[2] = (15 <= s->M - 1) ? 15 : D->mech_m[1];
+    D->n_surr = s->n_surr;
+    srng_seed(s->seed ^ 0x55aa55aa12345678ULL);
     char spath[512];
     snprintf(spath, sizeof(spath), "%s/snap_trace.csv", s->outdir);
     D->fp_snap = fopen(spath, "w");
     if (D->fp_snap) {
         fprintf(D->fp_snap, "snap,Dcoll,vol_j1,vol_j2,Fdiss_j1,Fdiss_j2,Gam_m1,Gam_m3,Gam_m7,FGam_m1_j1,FGam_m3_j1,FGam_m7_j1,FGam_m3_j2,FGam_m7_j2,Rloc_in_m7,Rloc_out_m7,Rpol_m7\n");
+    }
+    if (D->n_surr > 0) {
+        snprintf(spath, sizeof(spath), "%s/surrogate_snap_trace.csv", s->outdir);
+        D->fp_surr_snap = fopen(spath, "w");
+        if (D->fp_surr_snap) {
+            fprintf(D->fp_surr_snap, "snap,Jz_kurt,Jz_kurt_s,V1,V1_s,V2,V2_s,Fd1,Fd1_s,Fd2,Fd2_s,FG1_1,FG1_1_s,FG3_1,FG3_1_s,FG7_1,FG7_1_s,FG1_2,FG1_2_s,FG7_2,FG7_2_s,Fd_q10,Fd_q10_s,FG1_q10,FG1_q10_s,FG3_q10,FG3_q10_s,FG7_q10,FG7_q10_s\n");
+        }
     }
 }
 
@@ -1094,7 +1187,8 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
     }
     double jrms = sqrt(j2_sum * inv_nr);
     if (jrms < 1e-30) jrms = 1.0;
-    D->jz_kurt += (j4_sum * inv_nr) / ((j2_sum * inv_nr) * (j2_sum * inv_nr) + 1e-30);
+    double snap_kurt = (j4_sum * inv_nr) / ((j2_sum * inv_nr) * (j2_sum * inv_nr) + 1e-30);
+    D->jz_kurt += snap_kurt;
 
     /* Compute exact quantile cutoffs on |Jz| and |nabla_par Jz| */
     double *absJ_sort = malloc(sizeof(double) * nr);
@@ -1199,15 +1293,31 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
      * Reuse (gmp1_r, npar_mp1) -> (gm_r, npar_m) across consecutive m so only 1 field per m is transformed!
      * Also track per-snapshot key metrics for time-series standard error bars, AND spatial transport budget!
      */
-    double snap_vol1=0, snap_vol2=0, snap_fd1=0, snap_fd2=0;
+    double snap_vol1=0, snap_vol2=0, snap_fd1=0, snap_fd2=0, snap_fd_q10=0;
     for (size_t i = 0; i < nr; i++) {
-        double jr = fabs(Jz_r[i]) / jrms;
+        double aj = fabs(Jz_r[i]);
+        double jr = aj / jrms;
         if (jr > 1.0) { snap_vol1 += inv_nr; snap_fd1 += d_nu_r[i] * inv_nr; }
         if (jr > 2.0) { snap_vol2 += inv_nr; snap_fd2 += d_nu_r[i] * inv_nr; }
+        if (aj >= qcut_J[2]) { snap_fd_q10 += d_nu_r[i] * inv_nr; } /* qfrac[2] = 0.10 */
     }
-    snap_fd1 /= (dtot + 1e-30); snap_fd2 /= (dtot + 1e-30);
-    double s_gm1=0, s_gm3=0, s_gm7=0, s_fg1_1=0, s_fg3_1=0, s_fg7_1=0, s_fg3_2=0, s_fg7_2=0;
+    snap_fd1 /= (dtot + 1e-30); snap_fd2 /= (dtot + 1e-30); snap_fd_q10 /= (dtot + 1e-30);
+    double s_gm1=0, s_gm3=0, s_gm7=0, s_fg1_1=0, s_fg3_1=0, s_fg7_1=0, s_fg1_2=0, s_fg3_2=0, s_fg7_2=0;
+    double s_fg1_q10=0, s_fg3_q10=0, s_fg7_q10=0;
     double s_rpin7=0, s_rnin7=0, s_rpout7=0, s_rnout7=0, s_rpol7=0;
+
+    /* Allocate Fourier cache for nabla_par(g_m) on dm_list modes for online surrogate */
+    fftw_complex **npar_k_map = NULL;
+    uint8_t *need_npk = NULL;
+    if (D->n_surr > 0) {
+        npar_k_map = calloc(s->M + 1, sizeof(fftw_complex*));
+        need_npk = calloc(s->M + 1, sizeof(uint8_t));
+        for (int d = 0; d < D->n_dm; d++) {
+            int md = D->dm_list[d];
+            if (md <= s->M) need_npk[md] = 1;
+            if (md + 1 <= s->M) need_npk[md + 1] = 1;
+        }
+    }
 
     memcpy(gm_r, g1_r, sizeof(double) * nr);
     compute_nabla_par_real(s, g1k, 0, npar_m, NULL, NULL, NULL);
@@ -1228,9 +1338,20 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
         }
         compute_nabla_par_real(s, gkp, 0, npar_mp1, NULL, NULL, NULL);
 
+        if (D->n_surr > 0) {
+            if (need_npk[m] && !npar_k_map[m]) {
+                npar_k_map[m] = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * nc);
+                fftw_execute_dft_r2c(s->plan_r2c, npar_m, npar_k_map[m]);
+            }
+            if (need_npk[m + 1] && !npar_k_map[m + 1]) {
+                npar_k_map[m + 1] = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * nc);
+                fftw_execute_dft_r2c(s->plan_r2c, npar_mp1, npar_k_map[m + 1]);
+            }
+        }
+
         double coef = 0.5 * s->Lambda * sqrt(0.5 * (double)(m + 1));
         double gsum = 0.0, gpos = 0.0, gneg = 0.0;
-        double g_j1 = 0.0, g_j2 = 0.0, gp_j1 = 0.0, gn_j1 = 0.0;
+        double g_j1 = 0.0, g_j2 = 0.0, g_q10 = 0.0, gp_j1 = 0.0, gn_j1 = 0.0;
 
         if (dm_idx >= 0) {
             const fftw_complex *gk = (m == 1) ? g1k : (s->U + (size_t)m * nc);
@@ -1266,6 +1387,7 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
                 if (gam > 0.0) gp_j1 += gam * inv_nr; else gn_j1 += (-gam) * inv_nr;
             }
             if (jr > 2.0) g_j2 += gam * inv_nr;
+            if (aj >= qcut_J[2]) g_q10 += gam * inv_nr;
 
             /* Accumulate exact spatial transport divergences for m>=2:
              * sum_{m=2}^M {Phi, 0.5 g_m^2} = sum_{m=2}^M g_m {Phi, g_m}
@@ -1347,10 +1469,10 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
             }
         }
 
-        if (m == 1) { s_gm1 = gsum; s_fg1_1 = g_j1 / (gsum + 1e-30); }
-        if (m == 3) { s_gm3 = gsum; s_fg3_1 = g_j1 / (gsum + 1e-30); s_fg3_2 = g_j2 / (gsum + 1e-30); }
+        if (m == 1) { s_gm1 = gsum; s_fg1_1 = g_j1 / (gsum + 1e-30); s_fg1_2 = g_j2 / (gsum + 1e-30); s_fg1_q10 = g_q10 / (gsum + 1e-30); }
+        if (m == 3) { s_gm3 = gsum; s_fg3_1 = g_j1 / (gsum + 1e-30); s_fg3_2 = g_j2 / (gsum + 1e-30); s_fg3_q10 = g_q10 / (gsum + 1e-30); }
         if (m == 7) {
-            s_gm7 = gsum; s_fg7_1 = g_j1 / (gsum + 1e-30); s_fg7_2 = g_j2 / (gsum + 1e-30);
+            s_gm7 = gsum; s_fg7_1 = g_j1 / (gsum + 1e-30); s_fg7_2 = g_j2 / (gsum + 1e-30); s_fg7_q10 = g_q10 / (gsum + 1e-30);
             s_rpin7 = gp_j1; s_rnin7 = gn_j1;
             s_rpout7 = fmax(gpos - gp_j1, 0.0); s_rnout7 = fmax(gneg - gn_j1, 0.0);
         }
@@ -1370,6 +1492,128 @@ static void diag_record_snapshot(DiagAccum *D, Sim *s) {
                 s_gm1, s_gm3, s_gm7, s_fg1_1, s_fg3_1, s_fg7_1, s_fg3_2, s_fg7_2,
                 s_rnin7/(s_rpin7+1e-30), s_rnout7/(s_rpout7+1e-30), s_rpol7);
         fflush(D->fp_snap);
+    }
+
+    /* Online phase-randomized structureless surrogate baseline (S2) */
+    if (D->n_surr > 0) {
+        double *Pre = malloc(sizeof(double) * nc);
+        double *Pim = malloc(sizeof(double) * nc);
+        double *absJ_s = malloc(sizeof(double) * nr);
+        double inv_nsurr = 1.0 / (double)D->n_surr;
+        double sk_avg=0, sv1_avg=0, sv2_avg=0, sfd1_avg=0, sfd2_avg=0, sfdq_avg=0;
+        double sfg1_1_avg=0, sfg3_1_avg=0, sfg7_1_avg=0, sfg1_2_avg=0, sfg7_2_avg=0;
+        double sfg1_q_avg=0, sfg3_q_avg=0, sfg7_q_avg=0;
+
+        for (int ir = 0; ir < D->n_surr; ir++) {
+            generate_hermitian_phases(s, Pre, Pim);
+            to_real_phased(s, g1k, Pre, Pim, 1, 0, g1_r);
+            double j2s = 0.0, j4s = 0.0;
+            for (size_t i = 0; i < nr; i++) {
+                double jz = -g1_r[i] * inv_de;
+                Jz_r[i] = jz;
+                absJ_s[i] = fabs(jz);
+                double j2 = jz * jz;
+                j2s += j2; j4s += j2 * j2;
+            }
+            double jrms_s = sqrt(j2s * inv_nr);
+            if (jrms_s < 1e-30) jrms_s = 1.0;
+            double kurt_s = (j4s * inv_nr) / ((j2s * inv_nr) * (j2s * inv_nr) + 1e-30);
+            D->jz_kurt_surr += kurt_s * inv_nsurr;
+            sk_avg += kurt_s * inv_nsurr;
+
+            qsort(absJ_s, nr, sizeof(double), cmp_double_desc);
+            double qcut_Js[N_QUANT];
+            for (int q = 0; q < N_QUANT; q++) {
+                size_t pos = (size_t)(D->qfrac[q] * nr);
+                if (pos >= nr) pos = nr - 1;
+                qcut_Js[q] = absJ_s[pos];
+            }
+
+            /* Surrogate collisional heating d_nu_s(x) */
+            memset(d_nu_r, 0, sizeof(double) * nr);
+            for (int m = 3; m <= s->M; m++) {
+                if (s->nu_m[m] > 0.0) {
+                    to_real_phased(s, s->U + (size_t)m * nc, Pre, Pim, 1, 0, gm_r);
+                    double nm = s->nu_m[m];
+                    for (size_t i = 0; i < nr; i++) d_nu_r[i] += nm * gm_r[i] * gm_r[i];
+                }
+            }
+            double dtot_s = 0.0, sv1 = 0.0, sv2 = 0.0, sfd1 = 0.0, sfd2 = 0.0, sfdq = 0.0;
+            for (size_t i = 0; i < nr; i++) {
+                double aj = fabs(Jz_r[i]);
+                double jr = aj / jrms_s;
+                double dn = d_nu_r[i];
+                dtot_s += dn * inv_nr;
+                for (int t = 0; t < N_THRESH; t++) {
+                    if (jr > D->thresh[t]) {
+                        D->s_vol_thr[t]  += inv_nr * inv_nsurr;
+                        D->s_diss_thr[t] += dn * inv_nr * inv_nsurr;
+                    }
+                }
+                for (int q = 0; q < N_QUANT; q++) {
+                    if (aj >= qcut_Js[q]) D->s_q_diss[q] += dn * inv_nr * inv_nsurr;
+                }
+                if (jr > 1.0) { sv1 += inv_nr; sfd1 += dn * inv_nr; }
+                if (jr > 2.0) { sv2 += inv_nr; sfd2 += dn * inv_nr; }
+                if (aj >= qcut_Js[2]) sfdq += dn * inv_nr;
+            }
+            sv1_avg += sv1 * inv_nsurr; sv2_avg += sv2 * inv_nsurr;
+            sfd1_avg += (sfd1 / (dtot_s + 1e-30)) * inv_nsurr;
+            sfd2_avg += (sfd2 / (dtot_s + 1e-30)) * inv_nsurr;
+            sfdq_avg += (sfdq / (dtot_s + 1e-30)) * inv_nsurr;
+
+            /* Surrogate Hermite flux for selected m in dm_list */
+            for (int d = 0; d < D->n_dm; d++) {
+                int m = D->dm_list[d];
+                const fftw_complex *gk  = (m == 1) ? g1k : (s->U + (size_t)m * nc);
+                const fftw_complex *gkp = s->U + (size_t)(m + 1) * nc;
+                to_real_phased(s, gk,  Pre, Pim, 1, 0, gm_r);
+                to_real_phased(s, gkp, Pre, Pim, 1, 0, gmp1_r);
+                to_real_phased(s, npar_k_map[m],     Pre, Pim, 0, 0, npar_m);
+                to_real_phased(s, npar_k_map[m + 1], Pre, Pim, 0, 0, npar_mp1);
+                double coef = 0.5 * s->Lambda * sqrt(0.5 * (double)(m + 1));
+                double gsum_s = 0.0, gj1_s = 0.0, gj2_s = 0.0, gq10_s = 0.0;
+                for (size_t i = 0; i < nr; i++) {
+                    double gam = coef * (gm_r[i] * npar_mp1[i] - gmp1_r[i] * npar_m[i]);
+                    double aj = fabs(Jz_r[i]);
+                    double jr = aj / jrms_s;
+                    double emloc = 0.5 * gm_r[i] * gm_r[i] * inv_nr;
+                    gsum_s += gam * inv_nr;
+                    if (jr > 1.0) gj1_s += gam * inv_nr;
+                    if (jr > 2.0) gj2_s += gam * inv_nr;
+                    if (aj >= qcut_Js[2]) gq10_s += gam * inv_nr;
+                    for (int t = 0; t < N_THRESH; t++) {
+                        if (jr > D->thresh[t]) {
+                            D->s_flux_thr[d][t] += gam * inv_nr * inv_nsurr;
+                            D->s_em_thr[d][t]   += emloc * inv_nsurr;
+                            if (gam > 0.0) D->s_flux_pos_thr[d][t] += gam * inv_nr * inv_nsurr;
+                            else           D->s_flux_neg_thr[d][t] += (-gam) * inv_nr * inv_nsurr;
+                        }
+                    }
+                    for (int q = 0; q < N_QUANT; q++) {
+                        if (aj >= qcut_Js[q]) {
+                            D->s_q_flux[d][q] += gam * inv_nr * inv_nsurr;
+                            D->s_q_em[d][q]   += emloc * inv_nsurr;
+                        }
+                    }
+                }
+                if (m == 1) { sfg1_1_avg += (gj1_s/(gsum_s+1e-30))*inv_nsurr; sfg1_2_avg += (gj2_s/(gsum_s+1e-30))*inv_nsurr; sfg1_q_avg += (gq10_s/(gsum_s+1e-30))*inv_nsurr; }
+                if (m == 3) { sfg3_1_avg += (gj1_s/(gsum_s+1e-30))*inv_nsurr; sfg3_q_avg += (gq10_s/(gsum_s+1e-30))*inv_nsurr; }
+                if (m == 7) { sfg7_1_avg += (gj1_s/(gsum_s+1e-30))*inv_nsurr; sfg7_2_avg += (gj2_s/(gsum_s+1e-30))*inv_nsurr; sfg7_q_avg += (gq10_s/(gsum_s+1e-30))*inv_nsurr; }
+            }
+        }
+        if (D->fp_surr_snap) {
+            fprintf(D->fp_surr_snap, "%d,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+                    D->nsnaps, snap_kurt, sk_avg, snap_vol1, sv1_avg, snap_vol2, sv2_avg,
+                    snap_fd1, sfd1_avg, snap_fd2, sfd2_avg,
+                    s_fg1_1, sfg1_1_avg, s_fg3_1, sfg3_1_avg, s_fg7_1, sfg7_1_avg,
+                    s_fg1_2, sfg1_2_avg, s_fg7_2, sfg7_2_avg,
+                    snap_fd_q10, sfdq_avg, s_fg1_q10, sfg1_q_avg, s_fg3_q10, sfg3_q_avg, s_fg7_q10, sfg7_q_avg);
+            fflush(D->fp_surr_snap);
+        }
+        free(Pre); free(Pim); free(absJ_s);
+        for (int m = 0; m <= s->M; m++) if (npar_k_map[m]) fftw_free(npar_k_map[m]);
+        free(npar_k_map); free(need_npk);
     }
 
     fftw_free(g1k); fftw_free(g1_r); fftw_free(Jz_r); fftw_free(npar_Jz);
@@ -1397,8 +1641,9 @@ static void diag_write(const DiagAccum *D, const Sim *s, double avg_eps_inj,
     fprintf(fp, "  \"elapsed_s\": %.3f,\n", elapsed_s);
     fprintf(fp, "  \"avg_eps_inj\": %.8e, \"avg_Dfl_perp\": %.8e, \"avg_Dkin_perp\": %.8e, \"avg_Dcoll\": %.8e,\n",
             avg_eps_inj, avg_Dfl, avg_Dkin, avg_Dcoll);
-    fprintf(fp, "  \"avg_Wfl\": %.8e, \"avg_Wkin\": %.8e, \"Dcoll_over_eps\": %.6f, \"Jz_kurtosis\": %.6f\n",
-            avg_Wfl, avg_Wkin, avg_Dcoll / (avg_eps_inj + 1e-30), D->jz_kurt * inv_ns);
+    fprintf(fp, "  \"avg_Wfl\": %.8e, \"avg_Wkin\": %.8e, \"Dcoll_over_eps\": %.6f, \"Jz_kurtosis\": %.6f, \"Jz_kurtosis_surr\": %.6f\n",
+            avg_Wfl, avg_Wkin, avg_Dcoll / (avg_eps_inj + 1e-30), D->jz_kurt * inv_ns,
+            (D->n_surr > 0) ? (D->jz_kurt_surr * inv_ns) : 0.0);
     fprintf(fp, "}\n");
     fclose(fp);
 
@@ -1526,7 +1771,52 @@ static void diag_write(const DiagAccum *D, const Sim *s, double avg_eps_inj,
                 D->thresh[t], D->vol_thr[t]*inv_ns, g32, dc, de, dp, g32 - dc, de + dp);
     }
     fclose(fp);
+    if (D->n_surr > 0) {
+        /* 8. Phase-randomized surrogate baseline vs true fields (thresholds) */
+        snprintf(path, sizeof(path), "%s/cs_surrogate_thresholds.csv", s->outdir);
+        fp = fopen(path, "w");
+        fprintf(fp, "m,thresh,vol_true,vol_surr,F_diss_true,F_diss_surr,F_Gamma_true,F_Gamma_surr,F_Em_true,F_Em_surr,excess_diss,excess_Gamma\n");
+        for (int d = 0; d < D->n_dm; d++) {
+            int m = D->dm_list[d];
+            double gtot = D->Gamma_m[m] * inv_ns;
+            double emtot = D->Em[m] * inv_ns;
+            for (int t = 0; t < N_THRESH; t++) {
+                double fdt = (D->diss_thr[t]*inv_ns)/(dtot + 1e-30);
+                double fds = (D->s_diss_thr[t]*inv_ns)/(dtot + 1e-30);
+                double fgt = (D->flux_thr[d][t]*inv_ns)/(gtot + 1e-30);
+                double fgs = (D->s_flux_thr[d][t]*inv_ns)/(gtot + 1e-30);
+                double fet = (D->em_thr[d][t]*inv_ns)/(emtot + 1e-30);
+                double fes = (D->s_em_thr[d][t]*inv_ns)/(emtot + 1e-30);
+                fprintf(fp, "%d,%.2f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+                        m, D->thresh[t], D->vol_thr[t]*inv_ns, D->s_vol_thr[t]*inv_ns,
+                        fdt, fds, fgt, fgs, fet, fes, fdt - fds, fgt - fgs);
+            }
+        }
+        fclose(fp);
+
+        /* 9. Phase-randomized surrogate baseline vs true fields (equal-volume quantiles) */
+        snprintf(path, sizeof(path), "%s/cs_surrogate_quantiles.csv", s->outdir);
+        fp = fopen(path, "w");
+        fprintf(fp, "m,top_vol_frac,F_diss_true,F_diss_surr,F_Gamma_true,F_Gamma_surr,F_Em_true,F_Em_surr,excess_diss,excess_Gamma\n");
+        for (int d = 0; d < D->n_dm; d++) {
+            int m = D->dm_list[d];
+            double gtot = D->Gamma_m[m] * inv_ns;
+            double emtot = D->Em[m] * inv_ns;
+            for (int q = 0; q < N_QUANT; q++) {
+                double fdt = (D->q_diss[q]*inv_ns)/(dtot + 1e-30);
+                double fds = (D->s_q_diss[q]*inv_ns)/(dtot + 1e-30);
+                double fgt = (D->q_flux[d][q]*inv_ns)/(gtot + 1e-30);
+                double fgs = (D->s_q_flux[d][q]*inv_ns)/(gtot + 1e-30);
+                double fet = (D->q_em[d][q]*inv_ns)/(emtot + 1e-30);
+                double fes = (D->s_q_em[d][q]*inv_ns)/(emtot + 1e-30);
+                fprintf(fp, "%d,%.3f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+                        m, D->qfrac[q], fdt, fds, fgt, fgs, fet, fes, fdt - fds, fgt - fgs);
+            }
+        }
+        fclose(fp);
+    }
     if (D->fp_snap) fclose(D->fp_snap);
+    if (D->fp_surr_snap) fclose(D->fp_surr_snap);
 }
 
 /* Validation Test 1: Linear KAW frequency & Landau damping rate */
@@ -1762,6 +2052,45 @@ static void run_turbulence(Sim *s) {
         }
         enforce_reality_and_dealias(s, nk);
         enforce_reality_and_dealias(s, psik);
+    } else if (!loaded && s->mode == 4) {
+        /* Alfvén-equipartitioned 3D Orszag-Tang vortex (strong thin current-sheet collapse):
+         * In KREHM, W_phi ~ 0.5*rho_s^2 |grad Phi|^2 (for k*rho_i<<1) and W_B = 0.5*|grad A|^2,
+         * and critical balance requires |grad Phi| ~ |grad A|/rho_s ~ 1.
+         * Setting Phi = A0 * (...) and A = (A0 * rho_s) * (...) yields v_E ~ A0 and delta_B/B0 ~ A0
+         * with Alfvénic equipartition W_phi ~ W_B for k*rho_i <= 1 (and strong KAW shear for k*rho_i > 1).
+         */
+        double A0 = s->init_amp;
+        double B0_amp = A0 * s->rho_s;
+        double *phi_r = s->th_r1[0], *A_r = s->th_r2[0];
+        double dx = 2.0 * M_PI / s->nx, dy = 2.0 * M_PI / s->ny, dz = 2.0 * M_PI / s->nz;
+        for (int iz = 0; iz < s->nz; iz++) {
+            double z = iz * dz;
+            for (int iy = 0; iy < s->ny; iy++) {
+                double y = iy * dy;
+                for (int ix = 0; ix < s->nx; ix++) {
+                    double x = ix * dx;
+                    size_t i = idx_r(s, iz, iy, ix);
+                    phi_r[i] = A0 * (cos(x) + cos(y) + 0.30 * (cos(x + z) + cos(y - z)) + 0.15 * sin(2.0*x - y + z));
+                    A_r[i]   = B0_amp * (cos(x) + 0.5 * cos(2.0*y) + 0.25 * (cos(x + y + z) + cos(x - y - z)));
+                }
+            }
+        }
+        fftw_complex *nk = s->U, *psik = s->U + s->nc;
+        fftw_execute_dft_r2c(s->plan_r2c, phi_r, s->th_c1[0]);
+        fftw_execute_dft_r2c(s->plan_r2c, A_r,   s->th_c2[0]);
+        for (size_t id = 0; id < s->nc; id++) {
+            if (s->dealias[id] && s->k2p[id] > 0.0) {
+                nk[id][0]   = s->tau_inv[id] * s->th_c1[0][id][0];
+                nk[id][1]   = s->tau_inv[id] * s->th_c1[0][id][1];
+                double pf   = 1.0 + s->k2p[id] * s->d_e * s->d_e;
+                psik[id][0] = pf * s->th_c2[0][id][0];
+                psik[id][1] = pf * s->th_c2[0][id][1];
+            } else {
+                nk[id][0] = nk[id][1] = psik[id][0] = psik[id][1] = 0.0;
+            }
+        }
+        enforce_reality_and_dealias(s, nk);
+        enforce_reality_and_dealias(s, psik);
     } else if (!loaded) {
         fftw_complex *nk = s->U, *psik = s->U + s->nc;
         for (int j = 0; j < s->nforced; j++) {
@@ -1858,7 +2187,7 @@ int main(int argc, char **argv) {
     s.eps_inj = 1.0; s.sigma_eps = 0.0; s.kf_min = 1.0; s.kf_max = 2.1; s.tau_f = 0.2;
     s.dt = 1e-3; s.cfl = 2.0; s.t_end = -1.0; s.t_snap_start = 0.0; s.snap_dt = 0.1; s.use_cfl = 0; s.init_amp = 0.1;
     s.nsteps = 1000; s.diag_every = 20; s.snap_every = 50; s.snap_start = 500;
-    s.nthreads = 3; s.mode = 0; s.lin_kx = 2; s.lin_ky = 0; s.lin_kz = 1; s.seed = 42;
+    s.nthreads = 3; s.n_surr = 4; s.mode = 0; s.lin_kx = 2; s.lin_ky = 0; s.lin_kz = 1; s.seed = 42;
     strcpy(s.outdir, ".");
 
     for (int i = 1; i < argc; i++) {
@@ -1870,6 +2199,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--rho_i") && i+1<argc) s.rho_i = atof(argv[++i]);
         else if (!strcmp(argv[i], "--d_e") && i+1<argc) s.d_e = atof(argv[++i]);
         else if (!strcmp(argv[i], "--nu_perp") && i+1<argc) s.nu_perp = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--h_perp") && i+1<argc) s.h_perp = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--nu_z") && i+1<argc) s.nu_z = atof(argv[++i]);
         else if (!strcmp(argv[i], "--nu_coll") && i+1<argc) s.nu_coll = atof(argv[++i]);
         else if (!strcmp(argv[i], "--coll_pow") && i+1<argc) s.coll_pow = atoi(argv[++i]);
@@ -1889,6 +2219,7 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--snap_every") && i+1<argc) s.snap_every = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--snap_start") && i+1<argc) s.snap_start = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--threads") && i+1<argc) s.nthreads = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--n_surr") && i+1<argc) s.n_surr = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--mode") && i+1<argc) s.mode = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--lin_kx") && i+1<argc) s.lin_kx = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--lin_ky") && i+1<argc) s.lin_ky = atoi(argv[++i]);
