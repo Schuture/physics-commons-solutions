@@ -4,11 +4,11 @@ PC-008496: Origin of the High-Density Pressure Softening in Chiral EFT
 Neutron-Star Matter and Quantitative Reliability Ceiling of the N3LO Band.
 
 Self-contained deterministic analysis script reading ONLY local data in
-submission/PC-008496/data/ (from Zenodo 18983106, BUQEYE nuclear-matter-convergence,
-and Zenodo 17377267) and writing submission/PC-008496/results_summary.json.
+data/ (from Zenodo 18983106, BUQEYE nuclear-matter-convergence,
+and Zenodo 17377267) and writing results_summary.json.
 
 Run with:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-008496/run_analysis.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 run_analysis.py
 """
 
 import argparse
@@ -25,7 +25,10 @@ import pandas as pd
 from scipy.interpolate import CubicSpline
 from scipy.linalg import cho_factor, cho_solve, solve_triangular
 from scipy.optimize import brentq, minimize
-from scipy.stats import chi2
+from scipy.stats import chi2, qmc
+from itertools import permutations
+from numpy.polynomial.legendre import leggauss
+from numpy.polynomial.hermite import hermgauss
 
 # ---------------------------------------------------------------------------
 # Physical constants (CODATA 2018 / nuclear physics standard)
@@ -38,6 +41,11 @@ DM_NP = MN - MP            # 1.29333236 MeV
 ME = 0.51099895000         # MeV
 N0 = 0.16                  # fm^-3 (empirical nuclear saturation density)
 PI = math.pi
+# Chiral 3N EFT constants (Epelbaum et al. 2002 / Hebeler & Schwenk 2010 / Drischler et al. 2019)
+FPI = 92.4                 # MeV
+GA = 1.29
+MPI = 138.039              # MeV (isospin-averaged pion mass)
+LCHI = 700.0               # MeV
 
 
 # ---------------------------------------------------------------------------
@@ -679,6 +687,7 @@ def gp_truncation_diagnostics_and_pressure_band(
     ell_fixed=None,
     nu0=1.0,
     tau0=1.0,
+    kernel="rbf",
     jitter=1e-4,
     n_eval=None,
     use_kf_coord=True,
@@ -719,7 +728,7 @@ def gp_truncation_diagnostics_and_pressure_band(
         ell_grid = np.geomspace(max(0.10 * u_span, 0.04), max(3.0 * u_span, 0.8), 60)
         best_ll, best_ell = -np.inf, ell_grid[len(ell_grid) // 2]
         for ell in ell_grid:
-            R = rbf_kernel_1d(u_tr, u_tr, ell) + jitter * np.eye(n_m)
+            R = kernel_1d(u_tr, u_tr, ell, kind=kernel) + jitter * np.eye(n_m)
             try:
                 L, lower = cho_factor(R, lower=True, check_finite=False)
             except np.linalg.LinAlgError:
@@ -738,7 +747,7 @@ def gp_truncation_diagnostics_and_pressure_band(
         ell = float(ell_fixed)
 
     # Estimate cbar^2 using all orders_train (for predictive test on order_test) and all orders_train + (order_test,)
-    R = rbf_kernel_1d(u_tr, u_tr, ell) + jitter * np.eye(n_m)
+    R = kernel_1d(u_tr, u_tr, ell, kind=kernel) + jitter * np.eye(n_m)
     L, lower = cho_factor(R, lower=True, check_finite=False)
 
     qs_train = 0.0
@@ -761,6 +770,11 @@ def gp_truncation_diagnostics_and_pressure_band(
     d2_md = qs_test / cbar2_train
     d2_md_per_dof = d2_md / n_m
     p_val_md = float(1.0 - chi2.cdf(d2_md, df=n_m))
+
+    # Spectral / eigenmode decomposition of D^2_MD (ascending eigenvalues of R)
+    eigvals_R, eigvecs_R = np.linalg.eigh(R)
+    proj_test = eigvecs_R.T @ c_dict[order_test]
+    eig_mode_contrib_d2 = (proj_test**2) / (cbar2_train * eigvals_R)
 
     # Pivoted Cholesky diagnostic D_PC = G^{-1} c_test where P^T (cbar2_train R) P = L_p L_p^T
     K_prior = cbar2_train * R
@@ -808,6 +822,8 @@ def gp_truncation_diagnostics_and_pressure_band(
     dln_eref = (np.log(e_ref_fn(n_ev + eps_h)) - np.log(e_ref_fn(n_ev - eps_h))) / (2.0 * eps_h)
     dln_q = (np.log(kf_mev_fn(n_ev + eps_h)) - np.log(kf_mev_fn(n_ev - eps_h))) / (2.0 * eps_h)
 
+    d2k_factor = {"rbf": 1.0, "matern52": 5.0 / 3.0, "matern32": 3.0}[kernel]
+
     def trunc_bands(k_max, cbar2_use):
         # Exact closed-form geometric series for r = Q^2 < 1:
         #   S0 = sum_{m=k+1}^inf r^m = r^{k+1} / (1 - r)
@@ -825,7 +841,7 @@ def gp_truncation_diagnostics_and_pressure_band(
         var_dedn = np.where(
             valid,
             (eref_ev**2) * (
-                (dln_eref**2 + (du_dn_ev / ell) ** 2) * S0
+                (dln_eref**2 + d2k_factor * (du_dn_ev / ell) ** 2) * S0
                 + 2.0 * dln_eref * dln_q * S1
                 + (dln_q**2) * S2
             ),
@@ -840,6 +856,8 @@ def gp_truncation_diagnostics_and_pressure_band(
 
     return {
         "lambda_b": float(lambda_b),
+        "kernel": kernel,
+        "jitter": float(jitter),
         "ell": float(ell),
         "cbar_train": math.sqrt(cbar2_train),
         "cbar_all": math.sqrt(cbar2_all),
@@ -848,11 +866,670 @@ def gp_truncation_diagnostics_and_pressure_band(
         "p_val_md": float(p_val_md),
         "d_pc_max_abs": float(np.max(np.abs(d_pc_pivoted))),
         "d_pc_by_n": d_pc_by_n,
+        "d_pc_pivoted": d_pc_pivoted,
+        "pivot_n_order": n_pts[perm],
+        "eigvals_R": eigvals_R,
+        "eig_mode_contrib_d2": eig_mode_contrib_d2,
         "sig_E_N2LO": sig_e_n2lo,
         "sig_P_N2LO": sig_p_n2lo,
         "sig_E_N3LO": sig_e_n3lo,
         "sig_P_N3LO": sig_p_n3lo,
     }
+
+
+# ---------------------------------------------------------------------------
+# First-Principles Regulated N2LO-Topology Chiral 3N Hartree-Fock Integrator
+# ---------------------------------------------------------------------------
+def hf_3n_kernels(k0, k1, k2, channel="nnp"):
+    """
+    Exact closed-form spin-isospin traces Tr_sigma <t0 t1 t2 | A_123 V_3N^{N2LO} | t0 t1 t2>
+    for channel='nnn' (T=3/2, t=(1,1,1)) or channel='nnp' (T=1/2, t=(1,1,0)),
+    with k0, k1, k2 in MeV (shape (..., 3)). Verified to <1e-15 against exact 64x64 Pauli traces.
+    """
+    q01 = k1 - k0
+    q12 = k2 - k1
+    q20 = k0 - k2
+    d01 = np.sum(q01 * q01, axis=-1)
+    d12 = np.sum(q12 * q12, axis=-1)
+    d20 = np.sum(q20 * q20, axis=-1)
+    D01 = d01 + MPI**2
+    D12 = d12 + MPI**2
+    D20 = d20 + MPI**2
+    dot_01_12 = np.sum(q01 * q12, axis=-1)
+    dot_12_20 = np.sum(q12 * q20, axis=-1)
+    dot_20_01 = np.sum(q20 * q01, axis=-1)
+    cross2 = d01 * d12 - dot_01_12**2
+
+    pref_2pi = (GA / (2.0 * FPI)) ** 2 / (FPI**2)
+    pref_1pi = -(GA / (8.0 * FPI**4 * LCHI))
+    pref_ct = 1.0 / (2.0 * FPI**4 * LCHI)
+
+    if channel == "nnn":
+        c1 = pref_2pi * (-4.0 * MPI**2) * 4.0 * (
+            d01 / D01**2 + d12 / D12**2 + d20 / D20**2
+            + dot_01_12 / (D01 * D12) + dot_12_20 / (D12 * D20) + dot_20_01 / (D20 * D01)
+        )
+        c3 = pref_2pi * 8.0 * (
+            -(d01**2 / D01**2 + d12**2 / D12**2 + d20**2 / D20**2)
+            + (dot_01_12**2 / (D01 * D12) + dot_12_20**2 / (D12 * D20) + dot_20_01**2 / (D20 * D01))
+        )
+        z = np.zeros_like(d01)
+        return {"c1": c1, "c3": c3, "c4": z, "cD": z, "cE": z}
+    c1 = pref_2pi * (-4.0 * MPI**2) * (
+        4.0 * d01 / D01**2 + 8.0 * d20 / D20**2 + 8.0 * d12 / D12**2 + 8.0 * dot_12_20 / (D12 * D20)
+    )
+    c3 = pref_2pi * (
+        -2.0 * (4.0 * d01**2 / D01**2 + 8.0 * d20**2 / D20**2 + 8.0 * d12**2 / D12**2)
+        + 16.0 * dot_12_20**2 / (D12 * D20)
+    )
+    c4 = pref_2pi * (-8.0) * cross2 * (1.0 / (D01 * D12) + 1.0 / (D20 * D01) + 1.0 / (D12 * D20))
+    cD = pref_1pi * (-8.0) * (d01 / D01 + d12 / D12 + d20 / D20)
+    cE = pref_ct * (-24.0) * np.ones_like(d01)
+    return {"c1": c1, "c3": c3, "c4": c4, "cD": cD, "cE": cE}
+
+
+def _a_loop_mev(q):
+    """Chiral 1-loop function A(q) = arctan(q / (2 m_pi)) / (2 q) [MeV^-1], q in MeV."""
+    q = np.asarray(q, dtype=float)
+    out = np.empty_like(q)
+    small = q < 0.05
+    qs = q[small]
+    out[small] = 1.0 / (4.0 * MPI) - (qs**2) / (48.0 * MPI**3) + (qs**4) / (320.0 * MPI**5)
+    ql = q[~small]
+    out[~small] = np.arctan(ql / (2.0 * MPI)) / (2.0 * ql)
+    return out
+
+
+def _f_2pi1pi_mev(q):
+    """BEKM (PRC 77, 064004 (2008)) Eqs. (2.17)-(2.20) scalar structure functions F_1..F_8(q) in MeV units."""
+    q = np.asarray(q, dtype=float)
+    q2 = q * q
+    A = _a_loop_mev(q)
+    small = q < 0.2
+    t1 = np.empty_like(q)
+    t2 = np.empty_like(q)
+    qs2 = q2[small]
+    t1[small] = -1.0 / (12.0 * MPI) + qs2 / (240.0 * MPI**3) - (qs2**2) / (2240.0 * MPI**5)
+    t2[small] = 1.0 / (3.0 * MPI) - qs2 / (40.0 * MPI**3) + (qs2**2) / (448.0 * MPI**5)
+    ql2 = q2[~small]
+    Al = A[~small]
+    t1[~small] = (2.0 * MPI - (8.0 * MPI**2 + ql2) * Al) / ql2
+    t2[~small] = (MPI + (ql2 - 4.0 * MPI**2) * Al) / ql2
+    c6 = (GA**6) / (256.0 * PI * FPI**6)
+    c4 = (GA**4) / (256.0 * PI * FPI**6)
+    F1 = -c6 * (MPI / (4.0 * MPI**2 + q2) + t1) + c4 * t2
+    F2 = 2.0 * c4 * (MPI + (q2 + 2.0 * MPI**2) * A)
+    F3 = -c6 * (3.0 * MPI + (8.0 * MPI**2 + 3.0 * q2) * A) + c4 * (MPI + (q2 + 4.0 * MPI**2) * A)
+    F4 = -2.0 * c6 * A
+    F5 = -q2 * F4
+    F6 = 4.0 * c4 * (MPI + (q2 + 2.0 * MPI**2) * A)
+    F7 = 2.0 * c4 * (MPI + (q2 + 2.0 * MPI**2) * A)
+    F8 = -0.5 * c4 * (MPI + (q2 + 4.0 * MPI**2) * A)
+    return F1, F2, F3, F4, F5, F6, F7, F8
+
+
+def _g1_g2_2pi_n3lo_mev(q1, q3):
+    """BEKM (PRC 77, 064004 (2008)) Eq. (2.14) subleading N3LO 2pi Graph (20) scalar kernels (g1, g2) in MeV units."""
+    q2 = -(q1 + q3)
+    q1sq = np.sum(q1 * q1, axis=-1)
+    q3sq = np.sum(q3 * q3, axis=-1)
+    q13 = np.sum(q1 * q3, axis=-1)
+    Aq2 = _a_loop_mev(np.sqrt(np.sum(q2 * q2, axis=-1)))
+    pref = (GA**4) / (256.0 * PI * FPI**6) / ((q1sq + MPI**2) * (q3sq + MPI**2))
+    g1 = pref * (
+        MPI * (MPI**2 + 3.0 * q1sq + 3.0 * q3sq + 4.0 * q13)
+        + (2.0 * MPI**2 + q1sq + q3sq + 2.0 * q13) * (3.0 * MPI**2 + 3.0 * q1sq + 3.0 * q3sq + 4.0 * q13) * Aq2
+    )
+    g2 = pref * (MPI + (4.0 * MPI**2 + q1sq + q3sq + 2.0 * q13) * Aq2)
+    return g1, g2
+
+
+def hf_3n_n3lo_sub_kernels(k0, k1, k2, channel="nnp"):
+    """
+    Exact closed-form spin-isospin traces Tr_sigma <t0 t1 t2 | A_123 sum_{i!=j!=k} V_3N^{(4)} | t0 t1 t2>
+    (WITHOUT 1/3! factor, matching hf_3n_kernels convention; k0,k1,k2 in MeV) for:
+      - 'v2pi_g20': subleading N3LO 2pi-exchange Graph (20) [BEKM Eq. (2.14)]
+      - 'v2pi1pi' : subleading N3LO 2pi-1pi-exchange [BEKM Eqs. (2.16)-(2.20)]
+    Symmetrized in k0 <-> k1 for channel='nnp' (and cyclic in k0,k1,k2 for 'nnn').
+    Verified to <1e-14 against exact 64x64 Pauli traces and Krueger et al. (PRC 88, 025802 (2013)).
+    """
+    d01 = k0 - k1
+    d02 = k0 - k2
+    d12 = k1 - k2
+    s01 = np.sum(d01 * d01, axis=-1)
+    s02 = np.sum(d02 * d02, axis=-1)
+    s12 = np.sum(d12 * d12, axis=-1)
+    K01 = s01 + MPI**2
+    K02 = s02 + MPI**2
+    K12 = s12 + MPI**2
+    d01_02 = np.sum(d01 * d02, axis=-1)
+    d01_12 = np.sum(d01 * d12, axis=-1)
+    d02_12 = np.sum(d02 * d12, axis=-1)
+    d10_12 = -d01_12
+    csq = s01 * s02 - d01_02**2
+
+    # Subleading N3LO 2pi Graph (20)
+    g1_01_2b, _ = _g1_g2_2pi_n3lo_mev(-d01, d01)
+    g1_02_2b, _ = _g1_g2_2pi_n3lo_mev(-d02, d02)
+    g1_12_2b, _ = _g1_g2_2pi_n3lo_mev(-d12, d12)
+    g1_a, g2_a = _g1_g2_2pi_n3lo_mev(-d01, d02)
+    g1_b, g2_b = _g1_g2_2pi_n3lo_mev(d01, d12)
+    g1_c, g2_c = _g1_g2_2pi_n3lo_mev(d02, -d12)
+    if channel == "nnn":
+        v2pi_g20 = 8.0 * (
+            s01 * g1_01_2b + s02 * g1_02_2b + s12 * g1_12_2b
+            - d01_02 * g1_a + d01_12 * g1_b - d02_12 * g1_c
+        )
+    else:
+        v2pi_g20 = (
+            8.0 * s01 * g1_01_2b
+            + 16.0 * (s02 * g1_02_2b + s12 * g1_12_2b)
+            - 16.0 * d02_12 * g1_c
+            + 16.0 * csq * (g2_a + g2_b + g2_c)
+        )
+
+    # Subleading N3LO 2pi-1pi
+    F0 = [float(x[0]) for x in _f_2pi1pi_mev(np.array([0.0]))]
+    F01 = _f_2pi1pi_mev(np.sqrt(s01))
+    F02 = _f_2pi1pi_mev(np.sqrt(s02))
+    F12 = _f_2pi1pi_mev(np.sqrt(s12))
+    if channel == "nnn":
+        # Symmetrized average over all 6 permutations of (k0, k1, k2) -> exact per triplet
+        def _nnn_one(F_a, dot_ab, s_b, K_b, s_c, K_c):
+            return 24.0 * (
+                (F_a[0] + F_a[3]) * (dot_ab**2) / K_b
+                - (F_a[1] + F_a[5]) * dot_ab / K_b
+                + (F_a[2] + F_a[4] + F_a[6]) * s_b / K_b
+                - (F0[2] + F0[6]) * s_c / K_c
+            )
+        v2pi1pi = (
+            _nnn_one(F01, d01_02, s02, K02, s12, K12)
+            + _nnn_one(F01, d10_12, s12, K12, s02, K02)
+            + _nnn_one(F02, d01_02, s01, K01, s12, K12)
+            + _nnn_one(F02, d02_12, s12, K12, s01, K01)
+            + _nnn_one(F12, d10_12, s01, K01, s02, K02)
+            + _nnn_one(F12, d02_12, s02, K02, s01, K01)
+        ) / 6.0
+    else:
+        t1 = 8.0 * (F02[0] * (d02_12**2) / K12 + F12[0] * (d02_12**2) / K02)
+        t2 = -8.0 * (F02[1] * d02_12 / K12 + F12[1] * d02_12 / K02)
+        t3 = 8.0 * (F0[2] * s01 / K01 + F02[2] * s12 / K12 + F12[2] * s02 / K02)
+        t45 = 8.0 * F01[3] * ((d01_02**2 - s01 * s02) / K02 + (d10_12**2 - s01 * s12) / K12)
+        t6 = -8.0 * F01[5] * (d01_02 / K02 + d10_12 / K12)
+        t7 = -8.0 * F0[6] * s01 / K01 - 16.0 * F0[6] * (s02 / K02 + s12 / K12) + 8.0 * F01[6] * (s02 / K02 + s12 / K12)
+        t8 = 16.0 * (
+            F01[7] * (d01_02 / K02 + d10_12 / K12)
+            + (F02[7] * d01_02 + F12[7] * d10_12) / K01
+            + F02[7] * d02_12 / K12
+            + F12[7] * d02_12 / K02
+        )
+        v2pi1pi = t1 + t2 + t3 + t45 + t6 + t7 + t8
+    return {"v2pi_g20": v2pi_g20, "v2pi1pi": v2pi1pi}
+
+
+def hf_3n_n3lo_sub_at_nx(n, x, lam_mev, sobol_vecs):
+    """Evaluate regulated HF energy per nucleon for subleading N3LO 2pi Graph (20) and 2pi-1pi (T=3/2 and T=1/2)."""
+    kfn = np.cbrt(3.0 * PI**2 * max(n * (1.0 - x), 0.0)) * HBARC
+    kfp = np.cbrt(3.0 * PI**2 * max(n * x, 0.0)) * HBARC
+    r0, r1, r2, u0, u1, u2 = sobol_vecs
+
+    def _eval_ch(kf0, kf1, kf2, ch):
+        if kf0 <= 0.0 or kf1 <= 0.0 or kf2 <= 0.0:
+            return {"v2pi_g20": 0.0, "v2pi1pi": 0.0}
+        k0 = (kf0 * r0)[:, None] * u0
+        k1 = (kf1 * r1)[:, None] * u1
+        k2 = (kf2 * r2)[:, None] * u2
+        q01 = k1 - k0
+        q12 = k2 - k1
+        q20 = k0 - k2
+        pq2 = (np.sum(q01 * q01, axis=-1) + np.sum(q12 * q12, axis=-1) + np.sum(q20 * q20, axis=-1)) / 6.0
+        freg = np.ones_like(pq2) if lam_mev is None else np.exp(-2.0 * ((pq2 / (lam_mev**2)) ** 4))
+        ker = hf_3n_n3lo_sub_kernels(k0, k1, k2, channel=ch)
+        vol = ((kf0 * kf1 * kf2) ** 3) / ((6.0 * PI**2) ** 3) / (HBARC**3)
+        return {k: float(vol * np.mean(freg * arr)) for k, arr in ker.items()}
+
+    I_nnn = _eval_ch(kfn, kfn, kfn, "nnn")
+    I_ppp = _eval_ch(kfp, kfp, kfp, "nnn")
+    I_nnp = _eval_ch(kfn, kfn, kfp, "nnp")
+    I_npp = _eval_ch(kfp, kfp, kfn, "nnp")
+    t32 = {k: (I_nnn[k] + I_ppp[k]) / (6.0 * n) for k in I_nnn}
+    t12 = {k: (3.0 * I_nnp[k] + 3.0 * I_npp[k]) / (6.0 * n) for k in I_nnp}
+    return t32, t12
+
+
+def _make_tri_quad(n_gl=7):
+    """2D Gauss-Legendre rule on Feynman-parameter simplex u>=0, v>=0, u+v<=1."""
+    xg, wg = leggauss(n_gl)
+    s_1d = 0.5 * (xg + 1.0)
+    ws_1d = 0.5 * wg
+    S_g, T_g = np.meshgrid(s_1d, s_1d, indexing="ij")
+    U = S_g.ravel()
+    V = ((1.0 - S_g) * T_g).ravel()
+    W = 1.0 - U - V
+    WT = ((1.0 - S_g) * ws_1d[:, None] * ws_1d[None, :]).ravel()
+    return U, V, W, WT
+
+
+def _ring_amplitudes_mev(q1, q3, quad):
+    """
+    Exact d=3 dimensional-regularization Feynman-parameter loop amplitudes for BEKM
+    (PRC 77, 064004 (2008)) pion-ring diagrams (1-2) and (5) in MeV units (scalar-reduced,
+    zero (-1+z^2) singularities). Returns (A5_sc, A5_sp, A12_sp_tau, A12_sc_tau, A12_sp_1) in MeV^-5.
+    """
+    U, V, W, WT = quad
+    q1sq = np.sum(q1 * q1, axis=-1)[:, None]
+    q3sq = np.sum(q3 * q3, axis=-1)[:, None]
+    q13 = np.sum(q1 * q3, axis=-1)[:, None]
+    u = U[None, :]
+    v = V[None, :]
+    w = W[None, :]
+    D = MPI**2 + u * (1.0 - u) * q3sq + w * (1.0 - w) * q1sq + 2.0 * u * w * q13
+
+    def ddot(c1, c3, d1, d3):
+        return (c1 * d1) * q1sq + (c3 * d3) * q3sq + (c1 * d3 + c3 * d1) * q13
+
+    a11 = ddot(-w, u - 1.0, -w, u - 1.0)
+    a22 = ddot(-w, u, -w, u)
+    a12 = ddot(-w, u - 1.0, -w, u)
+    a13 = ddot(-w, u - 1.0, 1.0 - w, u)
+    a23 = ddot(-w, u, 1.0 - w, u)
+    u12_23 = ddot(-2.0 * w, 2.0 * u - 1.0, 1.0 - 2.0 * w, 2.0 * u)
+    u22_13 = ddot(-2.0 * w, 2.0 * u, 1.0 - 2.0 * w, 2.0 * u - 1.0)
+    u12_13 = ddot(-2.0 * w, 2.0 * u - 1.0, 1.0 - 2.0 * w, 2.0 * u - 1.0)
+    u13_23 = ddot(1.0 - 2.0 * w, 2.0 * u - 1.0, 1.0 - 2.0 * w, 2.0 * u)
+    u11_23 = ddot(-2.0 * w, 2.0 * u - 2.0, 1.0 - 2.0 * w, 2.0 * u)
+    u23_23 = ddot(1.0 - 2.0 * w, 2.0 * u, 1.0 - 2.0 * w, 2.0 * u)
+    u13_13 = ddot(1.0 - 2.0 * w, 2.0 * u - 1.0, 1.0 - 2.0 * w, 2.0 * u - 1.0)
+
+    sqD = np.sqrt(D)
+    inv_sq = 1.0 / sqD
+    inv_D = 1.0 / D
+    c1_4 = inv_sq / (32.0 * PI)
+    c0_4 = c1_4 * inv_D
+    c2_4 = -sqD / (32.0 * PI)
+    m4_1223 = 15.0 * c2_4 + c1_4 * (3.0 * (a12 + a23) + u12_23) + c0_4 * (a12 * a23)
+    m4_2213 = 15.0 * c2_4 + c1_4 * (3.0 * (a22 + a13) + u22_13) + c0_4 * (a22 * a13)
+    wt5 = 2.0 * WT[None, :] * ((GA**4) / (32.0 * FPI**6))
+    A5_sc = np.sum(wt5 * (2.0 * m4_1223), axis=1)
+    A5_sp = np.sum(wt5 * (-2.0 * (m4_1223 - m4_2213)), axis=1)
+
+    c2_6 = inv_sq / (192.0 * PI)
+    c1_6 = c2_6 * inv_D
+    c0_6 = 3.0 * c1_6 * inv_D
+    c3_6 = -sqD / (192.0 * PI)
+
+    def m6(s1, s2, s3, u12, u23, u31):
+        return (
+            105.0 * c3_6
+            + c2_6 * (15.0 * (s1 + s2 + s3) + 5.0 * (u12 + u23 + u31))
+            + c1_6 * (3.0 * (s1 * s2 + s2 * s3 + s3 * s1) + s1 * u23 + s2 * u31 + s3 * u12)
+            + c0_6 * (s1 * s2 * s3)
+        )
+
+    m6_121323 = m6(a12, a13, a23, u12_13, u13_23, u12_23)
+    m6_112323 = m6(a11, a23, a23, u11_23, u23_23, u11_23)
+    m6_221313 = m6(a22, a13, a13, u22_13, u13_13, u22_13)
+    wt12 = 6.0 * (v * WT[None, :]) * ((GA**6) / (64.0 * FPI**6))
+    A12_sp_tau = np.sum(wt12 * (-8.0 * (m6_112323 - m6_121323)), axis=1)
+    A12_sc_tau = np.sum(wt12 * (-4.0 * m6_121323), axis=1)
+    A12_sp_1 = np.sum(wt12 * (6.0 * (m6_121323 - m6_221313)), axis=1)
+    return A5_sc, A5_sp, A12_sp_tau, A12_sc_tau, A12_sp_1
+
+
+def _build_ring_trace_groups():
+    """Exact 64x64 Pauli spin-isospin trace weights for pion-ring HF, orbit-reduced under channel symmetry."""
+    I2 = np.eye(2, dtype=complex)
+    sx = np.array([[0, 1], [1, 0]], dtype=complex)
+    sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    sz = np.array([[1, 0], [0, -1]], dtype=complex)
+    SIG = [sx, sy, sz]
+    P_N = np.diag([0.0, 1.0]).astype(complex)
+    P_P = np.diag([1.0, 0.0]).astype(complex)
+    kron3 = lambda a, b, c: np.kron(np.kron(a, b), c)
+
+    def dot3(i, j):
+        out = np.zeros((8, 8), dtype=complex)
+        for t in SIG:
+            m = [I2, I2, I2]
+            m[i] = t
+            m[j] = t
+            out += kron3(*m)
+        return out
+
+    def pmat8(p):
+        P = np.zeros((8, 8), dtype=complex)
+        for idx in range(8):
+            b = [(idx >> 2) & 1, (idx >> 1) & 1, idx & 1]
+            P[(b[p[0]] << 2) | (b[p[1]] << 1) | b[p[2]], idx] = 1.0
+        return P
+
+    I8 = np.eye(8, dtype=complex)
+    OPS = [
+        np.kron(I8, dot3(0, 1)),
+        np.kron(dot3(0, 2) / 3.0, dot3(0, 1)),
+        np.kron(dot3(1, 2) / 3.0, dot3(0, 1)),
+        np.kron(I8, dot3(0, 2)),
+        np.kron(dot3(0, 2) / 3.0, I8),
+    ]
+    PERMS = [((0, 1, 2), 1.0), ((1, 0, 2), -1.0), ((0, 2, 1), -1.0), ((2, 1, 0), -1.0), ((1, 2, 0), 1.0), ((2, 0, 1), 1.0)]
+    ABCS = list(permutations([0, 1, 2]))
+
+    def canon(pa, a, pc, c, syms):
+        cands = []
+        for sp in syms:
+            for fl in (False, True):
+                p1, a1 = (a, pa) if fl else (pa, a)
+                p3, c3 = (c, pc) if fl else (pc, c)
+                n1 = (0, 0) if p1 == a1 else (sp[p1], sp[a1])
+                n3 = (0, 0) if p3 == c3 else (sp[p3], sp[c3])
+                cands.append((n1[0], n1[1], n3[0], n3[1]))
+        return min(cands)
+
+    def _grp(iso, syms):
+        g = {}
+        for oi, Op in enumerate(OPS):
+            for pp, sgn in PERMS:
+                P64 = np.kron(pmat8(pp), pmat8(pp))
+                for abc in ABCS:
+                    U64 = np.kron(pmat8(abc), pmat8(abc))
+                    w = sgn * np.trace(P64.T @ (U64.T @ Op @ U64) @ np.kron(I8, iso)).real
+                    if abs(w) < 1e-12:
+                        continue
+                    ck = canon(pp[abc[0]], abc[0], pp[abc[2]], abc[2], syms)
+                    g.setdefault(ck, np.zeros(5))[oi] += w
+        return {k: v for k, v in g.items() if np.any(np.abs(v) > 1e-12)}
+
+    return _grp(kron3(P_N, P_N, P_N), ABCS), _grp(kron3(P_N, P_N, P_P), [(0, 1, 2), (1, 0, 2)])
+
+
+def hf_3n_ring_at_nx(n, x, lam_mev, sobol_vecs, quad, ring_groups):
+    """Evaluate exact regulated pion-ring N3LO 3N HF energy per nucleon (T=3/2 and T=1/2) at (n, x)."""
+    G_nnn, G_nnp = ring_groups
+    kfn = np.cbrt(3.0 * PI**2 * max(n * (1.0 - x), 0.0)) * HBARC
+    kfp = np.cbrt(3.0 * PI**2 * max(n * x, 0.0)) * HBARC
+    r0, r1, r2, u0, u1, u2 = sobol_vecs
+
+    def _eval_ch(kf0, kf1, kf2, G):
+        if kf0 <= 0.0 or kf1 <= 0.0 or kf2 <= 0.0:
+            return 0.0
+        ks = [(kf0 * r0)[:, None] * u0, (kf1 * r1)[:, None] * u1, (kf2 * r2)[:, None] * u2]
+        d01 = ks[0] - ks[1]
+        d02 = ks[0] - ks[2]
+        d12 = ks[1] - ks[2]
+        pq2 = (np.sum(d01 * d01, axis=-1) + np.sum(d02 * d02, axis=-1) + np.sum(d12 * d12, axis=-1)) / 6.0
+        freg = np.ones_like(pq2) if lam_mev is None else np.exp(-2.0 * ((pq2 / (lam_mev**2)) ** 4))
+        tot = np.zeros_like(pq2)
+        for (pa, a, pc, c), w5 in G.items():
+            if pa == a and pc == c:
+                amps = _ring_amplitudes_mev(np.zeros((1, 3)), np.zeros((1, 3)), quad)
+                tot += sum(w5[oi] * float(amps[oi][0]) for oi in range(5))
+            else:
+                q1 = np.zeros_like(ks[0]) if pa == a else (ks[pa] - ks[a])
+                q3 = np.zeros_like(ks[0]) if pc == c else (ks[pc] - ks[c])
+                amps = _ring_amplitudes_mev(q1, q3, quad)
+                for oi in range(5):
+                    if abs(w5[oi]) > 1e-12:
+                        tot += w5[oi] * amps[oi]
+        vol = ((kf0 * kf1 * kf2) ** 3) / ((6.0 * PI**2) ** 3) / (HBARC**3)
+        return float(vol * np.mean(freg * tot))
+
+    e32 = (_eval_ch(kfn, kfn, kfn, G_nnn) + _eval_ch(kfp, kfp, kfp, G_nnn)) / (6.0 * n)
+    e12 = (3.0 * _eval_ch(kfn, kfn, kfp, G_nnp) + 3.0 * _eval_ch(kfp, kfp, kfn, G_nnp)) / (6.0 * n)
+    return e32 + e12, e32, e12
+
+
+def verify_ring_s1_and_wick():
+    """Verify Feynman-parameter S_1 against BEKM Appendix A closed form and M_6 Wick contraction via Gauss-Hermite."""
+    # 1. S_1(q1, q3) vs BEKM Appendix A (PRC 77, 064004 (2008))
+    quad12 = _make_tri_quad(12)
+    U, _, W, WT = quad12
+    rng = np.random.default_rng(7)
+    q1 = rng.normal(0.0, 200.0, size=(1, 3))
+    q3 = rng.normal(0.0, 200.0, size=(1, 3))
+    A5_sc, _, _, _, _ = _ring_amplitudes_mev(q1, q3, quad12)
+    s1_feyn = float(A5_sc[0])
+    q1v, q3v = q1[0], q3[0]
+    q2v = -(q1v + q3v)
+    nq1, nq2, nq3 = float(np.linalg.norm(q1v)), float(np.linalg.norm(q2v)), float(np.linalg.norm(q3v))
+    q13 = float(np.dot(q1v, q3v))
+    D = MPI**2 + U * (1.0 - U) * (nq3**2) + W * (1.0 - W) * (nq1**2) + 2.0 * U * W * q13
+    I4 = float(np.sum(WT / (32.0 * PI * D**1.5)))
+    A_fn = lambda qv: float(_a_loop_mev(np.array([qv]))[0])
+    s1_bekm = (
+        -A_fn(nq1) * (GA**4) * (2.0 * MPI**2 + nq1**2) / (128.0 * PI * FPI**6)
+        - A_fn(nq2) * (GA**4) * (4.0 * MPI**2 + nq1**2 + q13 + nq3**2) / (128.0 * PI * FPI**6)
+        - A_fn(nq3) * (GA**4) * (2.0 * MPI**2 + nq3**2) / (128.0 * PI * FPI**6)
+        + I4 * (GA**4) * (2.0 * MPI**2 + nq1**2) * (2.0 * MPI**2 + nq3**2) / (32.0 * FPI**6)
+        - (GA**4) * MPI / (64.0 * PI * FPI**6)
+    )
+    s1_rel_err = abs(s1_feyn - s1_bekm) / abs(s1_bekm)
+
+    # 2. Exact 3D Gauss-Hermite verification of M_6 Wick contraction
+    xh, wh = hermgauss(6)
+    g1 = np.sqrt(2.0) * xh
+    w1 = wh / np.sqrt(PI)
+    Gx, Gy, Gz = np.meshgrid(g1, g1, g1, indexing="ij")
+    Wg = (w1[:, None, None] * w1[None, :, None] * w1[None, None, :]).ravel()
+    G = np.stack([Gx.ravel(), Gy.ravel(), Gz.ravel()], axis=-1)
+    u1, u2, u3 = rng.normal(size=(3, 3))
+    s1, s2, s3 = rng.normal(size=3)
+    t = 0.7
+    g2 = np.sum(G * G, axis=-1)
+    ex = float(np.sum(Wg * (t**2 * g2 + t * (G @ u1) + s1) * (t**2 * g2 + t * (G @ u2) + s2) * (t**2 * g2 + t * (G @ u3) + s3)))
+    an = float(
+        s1 * s2 * s3
+        + t**2 * (3.0 * (s1 * s2 + s2 * s3 + s3 * s1) + s1 * np.dot(u2, u3) + s2 * np.dot(u3, u1) + s3 * np.dot(u1, u2))
+        + t**4 * (15.0 * (s1 + s2 + s3) + 5.0 * (np.dot(u1, u2) + np.dot(u2, u3) + np.dot(u3, u1)))
+        + t**6 * 105.0
+    )
+    wick_rel_err = abs(ex - an) / abs(ex)
+    return s1_rel_err, wick_rel_err
+
+
+def verify_hf_3n_pauli_traces_64():
+    """Verify closed-form hf_3n_kernels against exact 64x64 spin-isospin Pauli matrices."""
+    sx = np.array([[0, 1], [1, 0]], dtype=complex)
+    sy = np.array([[0, -1j], [1j, 0]], dtype=complex)
+    sz = np.array([[1, 0], [0, -1]], dtype=complex)
+    I2 = np.eye(2, dtype=complex)
+    I8 = np.eye(8, dtype=complex)
+    kron3 = lambda A, B, C: np.kron(np.kron(A, B), C)
+    S = [
+        [kron3(sx, I2, I2), kron3(sy, I2, I2), kron3(sz, I2, I2)],
+        [kron3(I2, sx, I2), kron3(I2, sy, I2), kron3(I2, sz, I2)],
+        [kron3(I2, I2, sx), kron3(I2, I2, sy), kron3(I2, I2, sz)],
+    ]
+    T = S
+    def perm_mat_8(p):
+        M = np.zeros((8, 8), dtype=complex)
+        for a in range(2):
+            for b in range(2):
+                for c in range(2):
+                    tup = (a, b, c)
+                    M[4 * a + 2 * b + c, 4 * tup[p[0]] + 2 * tup[p[1]] + tup[p[2]]] = 1.0
+        return M
+    perms_ops = [
+        (p, sgn, np.kron(perm_mat_8(p), perm_mat_8(p)))
+        for p, sgn in [((0, 1, 2), +1), ((1, 0, 2), -1), ((2, 1, 0), -1), ((0, 2, 1), -1), ((1, 2, 0), +1), ((2, 0, 1), +1)]
+    ]
+    eps3 = np.zeros((3, 3, 3))
+    eps3[0, 1, 2] = eps3[1, 2, 0] = eps3[2, 0, 1] = 1.0
+    eps3[0, 2, 1] = eps3[2, 1, 0] = eps3[1, 0, 2] = -1.0
+    rng = np.random.default_rng(7)
+    kt = rng.normal(0.0, 200.0, size=(3, 3))
+    triples = [(0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0)]
+    pref_2pi = 0.5 * (GA / (2.0 * FPI)) ** 2 / (FPI**2)
+    pref_1pi = -(GA / (8.0 * FPI**4 * LCHI))
+    pref_ct = 1.0 / (2.0 * FPI**4 * LCHI)
+
+    max_rel_err = 0.0
+    for ch, t_tr in [("nnn", (1, 1, 1)), ("nnp", (1, 1, 0))]:
+        iso_idx = 4 * t_tr[0] + 2 * t_tr[1] + t_tr[2]
+        idxs = [8 * s + iso_idx for s in range(8)]
+        ref = {lec: 0.0 for lec in ["c1", "c3", "c4", "cD", "cE"]}
+        for p, sgn, P64 in perms_ops:
+            q = np.array([kt[p[0]] - kt[0], kt[p[1]] - kt[1], kt[p[2]] - kt[2]])
+            sq = [[sum(S[i][a] * q[j][a] for a in range(3)) for j in range(3)] for i in range(3)]
+            tt = [[sum(T[i][a] @ T[j][a] for a in range(3)) for j in range(3)] for i in range(3)]
+            denom = [float(np.dot(q[i], q[i]) + MPI**2) for i in range(3)]
+            Vc1 = np.zeros((64, 64), complex); Vc3 = np.zeros((64, 64), complex); Vc4 = np.zeros((64, 64), complex)
+            VcD = np.zeros((64, 64), complex); VcE = np.zeros((64, 64), complex)
+            for i, j, k in triples:
+                s_ij = sq[i][i] @ sq[j][j]
+                fac = pref_2pi / (denom[i] * denom[j])
+                Vc1 += fac * (-4.0 * MPI**2) * np.kron(s_ij, tt[i][j])
+                Vc3 += fac * (2.0 * float(np.dot(q[i], q[j]))) * np.kron(s_ij, tt[i][j])
+                qcr = np.cross(q[i], q[j])
+                sk_cr = sum(S[k][a] * qcr[a] for a in range(3))
+                t_eps = sum(
+                    eps3[a, b, c] * (T[i][a] @ T[j][b] @ T[k][c])
+                    for a in range(3) for b in range(3) for c in range(3) if eps3[a, b, c] != 0
+                )
+                Vc4 += fac * np.kron(s_ij @ sk_cr, t_eps)
+                VcD += (pref_1pi / denom[j]) * np.kron(sq[j][j] @ sq[i][j], tt[i][j])
+            for j in range(3):
+                for k in range(3):
+                    if j != k:
+                        VcE += pref_ct * np.kron(I8, tt[j][k])
+            for lec, V in [("c1", Vc1), ("c3", Vc3), ("c4", Vc4), ("cD", VcD), ("cE", VcE)]:
+                M = P64 @ V
+                ref[lec] += sgn * float(np.real(np.sum(M[idxs, idxs])))
+        alg = hf_3n_kernels(kt[0], kt[1], kt[2], channel=ch)
+        for lec in ref:
+            r_v, a_v = ref[lec], float(alg[lec])
+            err = abs(a_v - r_v) / max(abs(r_v), 1e-30) if abs(r_v) > 1e-25 else abs(a_v - r_v)
+            max_rel_err = max(max_rel_err, err)
+
+    # Also verify subleading N3LO 2pi Graph (20) and 2pi-1pi against exact 64x64 Pauli traces
+    max_sub_rel_err = 0.0
+    t_eps_012 = sum(
+        eps3[a, b, c] * (T[0][a] @ T[1][b] @ T[2][c])
+        for a in range(3) for b in range(3) for c in range(3) if eps3[a, b, c] != 0
+    )
+    def _trace_sub_single(k_trip, idxs_in):
+        v_g20 = 0.0
+        v_21 = 0.0
+        for p, sgn, P64 in perms_ops:
+            q = np.array([k_trip[p[0]] - k_trip[0], k_trip[p[1]] - k_trip[1], k_trip[p[2]] - k_trip[2]])
+            sq = [[sum(S[i][a] * q[j][a] for a in range(3)) for j in range(3)] for i in range(3)]
+            tt = [[sum(T[i][a] @ T[j][a] for a in range(3)) for j in range(3)] for i in range(3)]
+            denom = [float(np.dot(q[i], q[i]) + MPI**2) for i in range(3)]
+            Vg20 = np.zeros((64, 64), complex)
+            V21 = np.zeros((64, 64), complex)
+            for i, j, k in triples:
+                # 2pi Graph (20): BEKM Eq. (2.14) with (1,2,3) -> (i,j,k)
+                g1_v, g2_v = _g1_g2_2pi_n3lo_mev(q[i], q[k])
+                s_ik = sq[i][i] @ sq[k][k]
+                qcr = np.cross(q[i], q[k])
+                sj_cr = sum(S[j][a] * qcr[a] for a in range(3))
+                # tau_i x tau_k . tau_j = sgn_ijk * (tau_0 x tau_2 . tau_1) = -sgn_ijk * t_eps_012
+                # Compute exact eps_{abc} T_i^a T_k^b T_j^c
+                t_ikj = sum(
+                    eps3[a, b, c] * (T[i][a] @ T[k][b] @ T[j][c])
+                    for a in range(3) for b in range(3) for c in range(3) if eps3[a, b, c] != 0
+                )
+                Vg20 += float(g1_v) * np.kron(s_ik, tt[i][k]) - float(g2_v) * np.kron(s_ik @ sj_cr, t_ikj)
+
+                # 2pi-1pi: BEKM Eq. (2.16) with (1,2,3) -> (i,j,k)
+                qi_n = float(np.linalg.norm(q[i]))
+                Fv = [float(x[0]) for x in _f_2pi1pi_mev(np.array([qi_n]))]
+                qik = float(np.dot(q[i], q[k]))
+                sk_qk = sq[k][k] / denom[k]
+                s_t13 = sk_qk @ (sq[j][i] * qik * Fv[0] + sq[j][i] * Fv[1] + sq[j][k] * Fv[2])
+                s_t23 = sk_qk @ (sq[i][i] * qik * Fv[3] + sq[i][k] * Fv[4] + sq[j][i] * Fv[5] + sq[j][k] * Fv[6])
+                s_cr = sum(
+                    eps3[a, b, c] * float(q[i][c]) * (S[i][a] @ S[j][b])
+                    for a in range(3) for b in range(3) for c in range(3) if eps3[a, b, c] != 0
+                )
+                t_ijk = -t_ikj
+                V21 += np.kron(s_t13, tt[i][k]) + np.kron(s_t23, tt[j][k]) + np.kron(sk_qk @ s_cr * Fv[7], t_ijk)
+            Mg20 = P64 @ Vg20
+            M21 = P64 @ V21
+            v_g20 += sgn * float(np.real(np.sum(Mg20[idxs_in, idxs_in])))
+            v_21 += sgn * float(np.real(np.sum(M21[idxs_in, idxs_in])))
+        return v_g20, v_21
+
+    for ch, t_tr, sym_perms in [
+        ("nnn", (1, 1, 1), triples),
+        ("nnp", (1, 1, 0), [(0, 1, 2), (1, 0, 2)]),
+    ]:
+        iso_idx = 4 * t_tr[0] + 2 * t_tr[1] + t_tr[2]
+        idxs = [8 * s + iso_idx for s in range(8)]
+        acc_g20, acc_21 = 0.0, 0.0
+        for sp in sym_perms:
+            vg, v21 = _trace_sub_single(np.array([kt[sp[0]], kt[sp[1]], kt[sp[2]]]), idxs)
+            acc_g20 += vg
+            acc_21 += v21
+        ref_sub = {"v2pi_g20": acc_g20 / len(sym_perms), "v2pi1pi": acc_21 / len(sym_perms)}
+        alg_sub = hf_3n_n3lo_sub_kernels(kt[0], kt[1], kt[2], channel=ch)
+        for k_s in ref_sub:
+            r_v, a_v = ref_sub[k_s], float(alg_sub[k_s])
+            err = abs(a_v - r_v) / max(abs(r_v), 1e-30) if abs(r_v) > 1e-25 else abs(a_v - r_v)
+            max_sub_rel_err = max(max_sub_rel_err, err)
+    return max_rel_err, max_sub_rel_err
+
+
+def make_sobol_3n_vecs(m=17, seed=12345):
+    """Precompute 6D scrambled Sobol quadrature nodes in spherical Fermi-ball coordinates."""
+    U = qmc.Sobol(d=6, scramble=True, seed=seed).random_base2(m=m)
+    r0, r1, r2 = np.cbrt(U[:, 0]), np.cbrt(U[:, 1]), np.cbrt(U[:, 2])
+    ct1 = 2.0 * U[:, 3] - 1.0
+    st1 = np.sqrt(np.maximum(1.0 - ct1**2, 0.0))
+    ct2 = 2.0 * U[:, 4] - 1.0
+    st2 = np.sqrt(np.maximum(1.0 - ct2**2, 0.0))
+    phi2 = 2.0 * PI * U[:, 5]
+    u0 = np.zeros((len(r0), 3))
+    u0[:, 2] = 1.0
+    u1 = np.stack([st1, np.zeros_like(st1), ct1], axis=-1)
+    u2 = np.stack([st2 * np.cos(phi2), st2 * np.sin(phi2), ct2], axis=-1)
+    return r0, r1, r2, u0, u1, u2
+
+
+def hf_3n_channel_integrals(kf0, kf1, kf2, lam_mev, channel, sobol_vecs):
+    """
+    Evaluate regulated 3-body Fermi-sphere integral with EMN nonlocal regulator
+      f_Lam^2(p, q) = exp(-2 * ((p^2 + 3/4 q^2) / Lam^2)^4)
+    where p^2 + 3/4 q^2 = (k_12^2 + k_23^2 + k_31^2)/6 is exactly permutation-invariant.
+    Returns dict {c1, c3, c4, cD, cE} in MeV fm^-3 per unit LEC (c1,c3,c4 in GeV^-1; cD,cE dimensionless).
+    """
+    if kf0 <= 0.0 or kf1 <= 0.0 or kf2 <= 0.0:
+        return {k: 0.0 for k in ["c1", "c3", "c4", "cD", "cE"]}
+    r0, r1, r2, u0, u1, u2 = sobol_vecs
+    k0 = (kf0 * r0)[:, None] * u0
+    k1 = (kf1 * r1)[:, None] * u1
+    k2 = (kf2 * r2)[:, None] * u2
+    q01 = k1 - k0
+    q12 = k2 - k1
+    q20 = k0 - k2
+    pq2 = (np.sum(q01 * q01, axis=-1) + np.sum(q12 * q12, axis=-1) + np.sum(q20 * q20, axis=-1)) / 6.0
+    freg = np.ones_like(pq2) if lam_mev is None else np.exp(-2.0 * ((pq2 / (lam_mev**2)) ** 4))
+    ker = hf_3n_kernels(k0, k1, k2, channel=channel)
+    vol = ((kf0 * kf1 * kf2) ** 3) / ((6.0 * PI**2) ** 3) / (HBARC**3)
+    return {
+        lec: float(vol * (1e-3 if lec in ("c1", "c3", "c4") else 1.0) * np.mean(freg * arr))
+        for lec, arr in ker.items()
+    }
+
+
+def hf_3n_basis_at_nx(n, x, lam_mev, sobol_vecs):
+    """Compute LEC-independent T=3/2 (nnn+ppp) and T=1/2 (nnp+npp) energy-per-nucleon basis at (n, x)."""
+    kfn = np.cbrt(3.0 * PI**2 * max(n * (1.0 - x), 0.0)) * HBARC
+    kfp = np.cbrt(3.0 * PI**2 * max(n * x, 0.0)) * HBARC
+    I_nnn = hf_3n_channel_integrals(kfn, kfn, kfn, lam_mev, "nnn", sobol_vecs)
+    I_ppp = hf_3n_channel_integrals(kfp, kfp, kfp, lam_mev, "nnn", sobol_vecs)
+    I_nnp = hf_3n_channel_integrals(kfn, kfn, kfp, lam_mev, "nnp", sobol_vecs)
+    I_npp = hf_3n_channel_integrals(kfp, kfp, kfn, lam_mev, "nnp", sobol_vecs)
+    t32 = {k: (I_nnn[k] + I_ppp[k]) / (6.0 * n) for k in I_nnn}
+    t12 = {k: (3.0 * I_nnp[k] + 3.0 * I_npp[k]) / (6.0 * n) for k in I_nnp}
+    return t32, t12
+
+
+def hf_3n_combine(t32, t12, c1, c3, c4, cD, cE):
+    lecs = {"c1": c1, "c3": c3, "c4": c4, "cD": cD, "cE": cE}
+    e_t32 = sum(t32[k] * v for k, v in lecs.items())
+    e_t12 = sum(t12[k] * v for k, v in lecs.items())
+    by_lec = {k: (t32[k] + t12[k]) * v for k, v in lecs.items()}
+    return e_t32 + e_t12, e_t32, e_t12, by_lec
 
 
 # ---------------------------------------------------------------------------
@@ -870,8 +1547,8 @@ def main():
     results = {
         "meta": {
             "problem_id": "PC-008496",
-            "script": "submission/PC-008496/run_analysis.py",
-            "data_dir": str(data_dir),
+            "script": "run_analysis.py",
+            "data_dir": "data",
             "constants": {"HBARC": HBARC, "MN": MN, "MP": MP, "M_AVG": M_AVG, "ME": ME, "N0": N0},
         }
     }
@@ -961,6 +1638,30 @@ def main():
     sig_p_ana_unit_cbar = float(tr_chk["sig_P_N3LO"][0] / tr_chk["cbar_all"])
     unit_tests["trunc_sigP_analytic_vs_covFD_rel_err"] = abs(sig_p_ana_unit_cbar - sig_p_fd) / sig_p_fd
 
+    # 4b. Same covariance FD check for Matern-5/2 kernel (verifying d2k_factor = 5/3)
+    def cov_delta_e_m52(n1, n2, k_max=4):
+        u1, u2 = np.cbrt(3.0 * PI**2 * n1), np.cbrt(3.0 * PI**2 * n2)
+        r = abs(u1 - u2) / ell_chk
+        s5r = math.sqrt(5.0) * r
+        k_val = (1.0 + s5r + (5.0 / 3.0) * r**2) * math.exp(-s5r)
+        q1 = kf_eff_mev(n1, 0.0) / 600.0
+        q2 = kf_eff_mev(n2, 0.0) / 600.0
+        s = sum((e_ref_bq(n1) * q1**m) * (e_ref_bq(n2) * q2**m) for m in range(k_max + 1, k_max + 65))
+        return k_val * s
+    var_dedn_fd_m52 = (
+        cov_delta_e_m52(n_chk + h_chk, n_chk + h_chk)
+        - cov_delta_e_m52(n_chk + h_chk, n_chk - h_chk)
+        - cov_delta_e_m52(n_chk - h_chk, n_chk + h_chk)
+        + cov_delta_e_m52(n_chk - h_chk, n_chk - h_chk)
+    ) / (4.0 * h_chk**2)
+    sig_p_fd_m52 = (n_chk**2) * math.sqrt(var_dedn_fd_m52)
+    tr_chk_m52 = gp_truncation_diagnostics_and_pressure_band(
+        n_ut, {2: np.ones_like(n_ut), 3: np.ones_like(n_ut), 4: np.ones_like(n_ut)},
+        e_ref_bq, lambda nv: kf_eff_mev(nv, 0.0), 600.0, kernel="matern52", ell_fixed=ell_chk, n_eval=np.array([n_chk])
+    )
+    sig_p_ana_m52 = float(tr_chk_m52["sig_P_N3LO"][0] / tr_chk_m52["cbar_all"])
+    unit_tests["trunc_sigP_matern52_vs_covFD_rel_err"] = abs(sig_p_ana_m52 - sig_p_fd_m52) / sig_p_fd_m52
+
     # 5. Exact closed-form geometric sums S0, S1, S2 vs 500-term truncation at Q = 0.95
     q_geo = 0.95
     r_geo = q_geo**2
@@ -976,13 +1677,32 @@ def main():
         abs(s0_ex - s0_num) / s0_ex, abs(s1_ex - s1_num) / s1_ex, abs(s2_ex - s2_num) / s2_ex
     )
 
+    # 6. First-principles chiral 3N HF exact 64x64 Pauli trace check, exact ring S1 & Wick check, & exact unregulated cE limit
+    lead_trace_err, sub_trace_err = verify_hf_3n_pauli_traces_64()
+    ring_s1_err, ring_wick_err = verify_ring_s1_and_wick()
+    unit_tests["hf_3n_pauli_trace_64x64_max_rel_err"] = lead_trace_err
+    unit_tests["hf_3n_n3lo_sub_pauli_trace_64x64_max_rel_err"] = sub_trace_err
+    unit_tests["hf_3n_ring_S1_vs_BEKM_rel_err"] = ring_s1_err
+    unit_tests["hf_3n_ring_M6_wick_rel_err"] = ring_wick_err
+    sobol_ut = make_sobol_3n_vecs(m=15, seed=12345)
+    t32_ut, t12_ut = hf_3n_basis_at_nx(0.32, 0.1, None, sobol_ut)
+    e_cE_x01_num, _, _, _ = hf_3n_combine(t32_ut, t12_ut, 0.0, 0.0, 0.0, 0.0, 1.0)
+    e_cE_x01_exact = -(3.0 / 4.0) * 0.1 * 0.9 * (0.32**2) * (HBARC**6) / (FPI**4 * LCHI)
+    unit_tests["hf_3n_unreg_cE_x01_analytic_rel_err"] = abs(e_cE_x01_num - e_cE_x01_exact) / abs(e_cE_x01_exact)
+
     # Assert strict pass
     assert max_fg_p_err < 1e-8
     assert max_fg_dx_sym < 1e-12
     assert unit_tests["gp_analytic_d1_vs_fd_max_err"] < 1e-6
     assert unit_tests["zero_correction_max_sigP"] < 1e-10
     assert unit_tests["trunc_sigP_analytic_vs_covFD_rel_err"] < 1e-6
+    assert unit_tests["trunc_sigP_matern52_vs_covFD_rel_err"] < 1e-5
     assert unit_tests["closed_form_geom_sums_Q0p95_rel_err"] < 1e-12
+    assert unit_tests["hf_3n_pauli_trace_64x64_max_rel_err"] < 1e-14
+    assert unit_tests["hf_3n_n3lo_sub_pauli_trace_64x64_max_rel_err"] < 1e-14
+    assert unit_tests["hf_3n_ring_S1_vs_BEKM_rel_err"] < 1e-8
+    assert unit_tests["hf_3n_ring_M6_wick_rel_err"] < 1e-12
+    assert unit_tests["hf_3n_unreg_cE_x01_analytic_rel_err"] < 1e-14
     unit_tests["all_passed"] = True
     results["unit_tests"] = unit_tests
 
@@ -1456,9 +2176,66 @@ def main():
             for k, idx in idx_eval.items()
         }
 
+    # Explicit cutoff-shift decomposition (Lambda = 500 minus 450 MeV) separately for N2LO and N3LO,
+    # across all 3 fits (BUQEYE MBPT4), NN-only vs 3N-only, and MBPT(1-4) increments
+    cutoff_shift_500_minus_450 = {"buqeye_MBPT4_by_density": {}, "buqeye_MBPT4_2n0_NN_vs_3N": {}, "alp2025_MBPT3_2n0": {}}
+    for k in ["0.16", "0.24", "0.32"]:
+        cutoff_shift_500_minus_450["buqeye_MBPT4_by_density"][k] = {}
+        for sys_name in ["PNM", "SNM", "beta_quad"]:
+            by_fit = {}
+            for fl in ["fit1", "fit2", "fit3"]:
+                r4 = buqeye_dissection["NN+3N"]["450"]["MBPT4"][fl][sys_name][k]
+                r5 = buqeye_dissection["NN+3N"]["500"]["MBPT4"][fl][sys_name][k]
+                p2_4 = r4["P_nuc_N2LO"] if sys_name == "beta_quad" else r4["P_N2LO"]
+                p3_4 = r4["P_nuc_N3LO"] if sys_name == "beta_quad" else r4["P_N3LO"]
+                p2_5 = r5["P_nuc_N2LO"] if sys_name == "beta_quad" else r5["P_N2LO"]
+                p3_5 = r5["P_nuc_N3LO"] if sys_name == "beta_quad" else r5["P_N3LO"]
+                by_fit[fl] = {
+                    "P_N2LO_450": p2_4, "P_N2LO_500": p2_5, "shift_N2LO_500_minus_450": p2_5 - p2_4,
+                    "P_N3LO_450": p3_4, "P_N3LO_500": p3_5, "shift_N3LO_500_minus_450": p3_5 - p3_4,
+                    "dP32_450": p3_4 - p2_4, "dP32_500": p3_5 - p2_5,
+                    "shift_dP32_500_minus_450": (p3_5 - p2_5) - (p3_4 - p2_4),
+                }
+            cutoff_shift_500_minus_450["buqeye_MBPT4_by_density"][k][sys_name] = by_fit
+
+    for tag in ["PNM", "SNM"]:
+        by_ord = {}
+        for ord_lbl, pkey in [("N2LO", "P_N2LO"), ("N3LO", "P_N3LO")]:
+            p4_tot = {m: buqeye_dissection["NN+3N"]["450"][f"MBPT{m}"]["fit1"][tag]["0.32"][pkey] for m in [1, 2, 3, 4]}
+            p5_tot = {m: buqeye_dissection["NN+3N"]["500"][f"MBPT{m}"]["fit1"][tag]["0.32"][pkey] for m in [1, 2, 3, 4]}
+            p4_nn = {m: buqeye_dissection["NN-only"]["450"][f"MBPT{m}"][tag]["0.32"][pkey] for m in [1, 2, 3, 4]}
+            p5_nn = {m: buqeye_dissection["NN-only"]["500"][f"MBPT{m}"][tag]["0.32"][pkey] for m in [1, 2, 3, 4]}
+            p4_3n = {m: p4_tot[m] - p4_nn[m] for m in [1, 2, 3, 4]}
+            p5_3n = {m: p5_tot[m] - p5_nn[m] for m in [1, 2, 3, 4]}
+            inc = lambda dd: {1: dd[1], 2: dd[2] - dd[1], 3: dd[3] - dd[2], 4: dd[4] - dd[3]}
+            in4, in5 = inc(p4_nn), inc(p5_nn)
+            i34, i35 = inc(p4_3n), inc(p5_3n)
+            by_ord[ord_lbl] = {
+                "total_450": p4_tot[4], "total_500": p5_tot[4], "total_shift": p5_tot[4] - p4_tot[4],
+                "NN_450": p4_nn[4], "NN_500": p5_nn[4], "NN_shift": p5_nn[4] - p4_nn[4],
+                "3N_450": p4_3n[4], "3N_500": p5_3n[4], "3N_shift": p5_3n[4] - p4_3n[4],
+                "NN_shift_by_MBPT_order": {f"M{m}": in5[m] - in4[m] for m in [1, 2, 3, 4]},
+                "3N_shift_by_MBPT_order": {f"M{m}": i35[m] - i34[m] for m in [1, 2, 3, 4]},
+            }
+        cutoff_shift_500_minus_450["buqeye_MBPT4_2n0_NN_vs_3N"][tag] = by_ord
+
+    for sys_name in ["PNM", "SNM", "beta_quad"]:
+        r4 = alp_diagram_breakdown["450"][sys_name]["0.32"]
+        r5 = alp_diagram_breakdown["500"][sys_name]["0.32"]
+        p2_4 = r4["P_nuc_N2LO"] if sys_name == "beta_quad" else r4["P_N2LO"]
+        p3_4 = r4["P_nuc_N3LO"] if sys_name == "beta_quad" else r4["P_N3LO"]
+        p2_5 = r5["P_nuc_N2LO"] if sys_name == "beta_quad" else r5["P_N2LO"]
+        p3_5 = r5["P_nuc_N3LO"] if sys_name == "beta_quad" else r5["P_N3LO"]
+        cutoff_shift_500_minus_450["alp2025_MBPT3_2n0"][sys_name] = {
+            "P_N2LO_450": p2_4, "P_N2LO_500": p2_5, "shift_N2LO_500_minus_450": p2_5 - p2_4,
+            "P_N3LO_450": p3_4, "P_N3LO_500": p3_5, "shift_N3LO_500_minus_450": p3_5 - p3_4,
+            "dP32_450": p3_4 - p2_4, "dP32_500": p3_5 - p2_5,
+        }
+
     results["module2_dissection"] = {
         "buqeye": buqeye_dissection,
         "alp2025_diagram_breakdown": alp_diagram_breakdown,
+        "cutoff_shift_500_minus_450": cutoff_shift_500_minus_450,
         "multi_regulator_comparison": multi_regulator,
     }
 
@@ -1564,10 +2341,41 @@ def main():
             "nonquad_share_pct": float(100.0 * (dP_2d_exact - dP_quad) / dP_2d_exact) if abs(dP_2d_exact) > 0.1 else float("nan"),
         }
 
-    # Lambda = 500 MeV calibrated beta-equilibrium envelope: scale = 0.0 (strict quadratic), 0.5, 1.0 of 450 non-quadratic shift
-    env_500 = {}
+    # Order-by-order non-quadratic residuals across LO, NLO, N2LO, N3LO (energy and beta-eq pressure)
+    nonquad_by_order = {"dE_nq_by_order_x01": {}, "dE_nq_increments_2n0": {}, "gottling_450_beta_quad_vs_2D_by_order": {}}
+    for o in ["LO", "NLO", "N2LO", "N3LO"]:
+        nonquad_by_order["dE_nq_by_order_x01"][o] = {}
+        for nd in [0.16, 0.24, 0.32]:
+            i_n = int(np.argmin(np.abs(n_grid_g - nd)))
+            nonquad_by_order["dE_nq_by_order_x01"][o][f"{nd:.2f}"] = {
+                f"{xv:.1f}": float(dE_nq[o][i_n, j]) for j, xv in enumerate(x_grid_g)
+            }
+    i_32g = int(np.argmin(np.abs(n_grid_g - 0.32)))
+    for o_hi, o_lo, lbl in [("NLO", "LO", "NLO_minus_LO"), ("N2LO", "NLO", "N2LO_minus_NLO"), ("N3LO", "N2LO", "N3LO_minus_N2LO")]:
+        de_inc = E_int_grid[o_hi][i_32g] - E_int_grid[o_lo][i_32g]
+        de_nq_inc = dE_nq[o_hi][i_32g] - dE_nq[o_lo][i_32g]
+        nonquad_by_order["dE_nq_increments_2n0"][lbl] = {
+            "dE_by_x": {f"{xv:.1f}": float(de_inc[j]) for j, xv in enumerate(x_grid_g)},
+            "dE_nq_by_x": {f"{xv:.1f}": float(de_nq_inc[j]) for j, xv in enumerate(x_grid_g)},
+        }
+    for o in ["NLO", "N2LO", "N3LO"]:
+        nonquad_by_order["gottling_450_beta_quad_vs_2D_by_order"][o] = {}
+        for k in ["0.16", "0.24", "0.32"]:
+            idx_k = idx_eval[k]
+            p_q = float(gott_beta_quad[o]["P_nuc"][idx_k])
+            p_2d = repro_summary["published_beta_summary"]["beta"][o][k]["P_nuc"]
+            nonquad_by_order["gottling_450_beta_quad_vs_2D_by_order"][o][k] = {
+                "P_nuc_quad": p_q, "P_nuc_2D": p_2d, "P_nuc_nonquad": p_2d - p_q,
+            }
+
+    # Lambda = 500 MeV illustrative non-quadratic transfer scenarios (NOT a rigorous bound!):
+    # scale = 0.0 is directly computed from 500 MeV PNM+SNM data (strict quadratic);
+    # scale = 0.5 and 1.0 are unverified illustrative assumptions transferring 50% or 100% of the 450 MeV nq shift.
+    env_500 = {
+        "note": "Only quad_only_0pct is directly computed from Lambda=500 MeV data; 50% and 100% transfer scenarios are unverified illustrative assumptions, not bounds."
+    }
     c500 = bq_eos_cache[(500, 4, "fit1")]
-    for scale_label, sc in [("quad_only_0pct", 0.0), ("calibrated_50pct", 0.5), ("calibrated_100pct", 1.0)]:
+    for scale_label, sc in [("quad_only_0pct", 0.0), ("illustrative_50pct_assumption", 0.5), ("illustrative_100pct_assumption", 1.0)]:
         fn2 = None if sc == 0.0 else make_nq_fn("N2LO", scale=sc)
         fn3 = None if sc == 0.0 else make_nq_fn("N3LO", scale=sc)
         b2_e = solve_beta_eq_quadratic(n_eval_std, c500["PNM"]["N2LO"], c500["SNM"]["N2LO"], nq_shift_fn=fn2)
@@ -1589,8 +2397,9 @@ def main():
     results["module3_nonquadratic_isospin"] = {
         "power_law_fit_x01_0p16_to_0p32": {"amplitude_at_n0_MeV": amp_nq_n0, "exponent_alpha": alpha_nq},
         "cliff_and_nonquad_table": cliff_table,
+        "nonquad_by_order": nonquad_by_order,
         "gottling_450_beta_decomposition": decomp_450,
-        "emn500_beta_calibrated_envelope": env_500,
+        "emn500_beta_illustrative_nq_scenarios": env_500,
     }
 
     # =======================================================================
@@ -1878,7 +2687,19 @@ def main():
         tr_600 = gp_truncation_diagnostics_and_pressure_band(
             nv_b, c600_b, e_ref_bq,
             lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
-            600.0, n_eval=np.array([nmax]), x_val=0.0
+            600.0, kernel="rbf", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
+        )
+
+        tr_600_m52 = gp_truncation_diagnostics_and_pressure_band(
+            nv_b, c600_b, e_ref_bq,
+            lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+            600.0, kernel="matern52", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
+        )
+
+        tr_600_rbf_j1e3 = gp_truncation_diagnostics_and_pressure_band(
+            nv_b, c600_b, e_ref_bq,
+            lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+            600.0, kernel="rbf", jitter=1e-3, n_eval=np.array([nmax]), x_val=0.0
         )
 
         qinf_b = kf_beta_b / lb_inf_b
@@ -1886,7 +2707,13 @@ def main():
         tr_inf = gp_truncation_diagnostics_and_pressure_band(
             nv_b, cinf_b, e_ref_bq,
             lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
-            lb_inf_b, n_eval=np.array([nmax]), x_val=0.0
+            lb_inf_b, kernel="rbf", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
+        )
+
+        tr_inf_m52 = gp_truncation_diagnostics_and_pressure_band(
+            nv_b, cinf_b, e_ref_bq,
+            lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+            lb_inf_b, kernel="matern52", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
         )
 
         # Also fixed-x slices x = 0.050 and x = 0.075 (zero dx_beta/dn contamination!)
@@ -1903,13 +2730,21 @@ def main():
             c600_fx = {k: de_fx[k] / (e_ref_bq(nv_b) * (kf_fx / 600.0) ** k) for k in (2, 3, 4)}
             tr_fx = gp_truncation_diagnostics_and_pressure_band(
                 nv_b, c600_fx, e_ref_bq, lambda nv, xf=x_val_f: kf_eff_mev(nv, xf),
-                600.0, n_eval=np.array([nmax]), x_val=0.0
+                600.0, kernel="rbf", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
+            )
+            tr_fx_m52 = gp_truncation_diagnostics_and_pressure_band(
+                nv_b, c600_fx, e_ref_bq, lambda nv, xf=x_val_f: kf_eff_mev(nv, xf),
+                600.0, kernel="matern52", jitter=1e-4, n_eval=np.array([nmax]), x_val=0.0
             )
             fixed_x_diag[x_tag] = {
                 "Lb_med": float(post_fx["median"]),
+                "ell_rbf": float(tr_fx["ell"]),
                 "MD_per_dof": float(tr_fx["d2_md_per_dof"]),
                 "MD_pval": float(tr_fx["p_val_md"]),
                 "DPC_max": float(tr_fx["d_pc_max_abs"]),
+                "MD_per_dof_matern52": float(tr_fx_m52["d2_md_per_dof"]),
+                "MD_pval_matern52": float(tr_fx_m52["p_val_md"]),
+                "DPC_max_matern52": float(tr_fx_m52["d_pc_max_abs"]),
             }
 
         # Published Göttling beta-eq numbers at nmax (P_tot and P_nuc)
@@ -1964,11 +2799,23 @@ def main():
             "Lb_inferred_beta2D_MeV": float(lb_inf_b),
             "Lb_inferred_beta2D_ci68": post_b["ci68"],
             "Q_eff_beta2D": float(kf_beta_b[-1] / lb_inf_b),
+            "beta2D_ell_RBF_Lb600": float(tr_600["ell"]),
             "beta2D_MD_per_dof_Lb600": float(tr_600["d2_md_per_dof"]),
             "beta2D_MD_pval_Lb600": float(tr_600["p_val_md"]),
             "beta2D_DPC_max_Lb600": float(tr_600["d_pc_max_abs"]),
+            "beta2D_ell_Mat52_Lb600": float(tr_600_m52["ell"]),
+            "beta2D_MD_per_dof_Mat52_Lb600": float(tr_600_m52["d2_md_per_dof"]),
+            "beta2D_MD_pval_Mat52_Lb600": float(tr_600_m52["p_val_md"]),
+            "beta2D_DPC_max_Mat52_Lb600": float(tr_600_m52["d_pc_max_abs"]),
+            "beta2D_MD_per_dof_RBF_j1e3_Lb600": float(tr_600_rbf_j1e3["d2_md_per_dof"]),
+            "beta2D_MD_pval_RBF_j1e3_Lb600": float(tr_600_rbf_j1e3["p_val_md"]),
+            "beta2D_DPC_max_RBF_j1e3_Lb600": float(tr_600_rbf_j1e3["d_pc_max_abs"]),
             "beta2D_MD_per_dof_Lbinf": float(tr_inf["d2_md_per_dof"]),
+            "beta2D_MD_pval_Lbinf": float(tr_inf["p_val_md"]),
             "beta2D_DPC_max_Lbinf": float(tr_inf["d_pc_max_abs"]),
+            "beta2D_MD_per_dof_Mat52_Lbinf": float(tr_inf_m52["d2_md_per_dof"]),
+            "beta2D_MD_pval_Mat52_Lbinf": float(tr_inf_m52["p_val_md"]),
+            "beta2D_DPC_max_Mat52_Lbinf": float(tr_inf_m52["d_pc_max_abs"]),
             "fixed_x_slices": fixed_x_diag,
             "beta2D_P_N2LO": p2_pub,
             "beta2D_P_N3LO": p3_pub,
@@ -2021,6 +2868,14 @@ def main():
         "DPC_max_beta2D_Lb600_ge_2_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_DPC_max_Lb600"] for nv in rel_n_grid], 2.0, n_min=0.20),
         "DPC_max_beta2D_Lb600_ge_3_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_DPC_max_Lb600"] for nv in rel_n_grid], 3.0, n_min=0.20),
         "MD_pval_beta2D_Lb600_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_MD_pval_Lb600"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
+        "DPC_max_beta2D_Lbinf_ge_3_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_DPC_max_Lbinf"] for nv in rel_n_grid], 3.0, n_min=0.20),
+        "MD_pval_beta2D_Lbinf_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_MD_pval_Lbinf"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
+        "DPC_max_beta2D_Mat52_Lb600_ge_3_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_DPC_max_Mat52_Lb600"] for nv in rel_n_grid], 3.0, n_min=0.20),
+        "MD_pval_beta2D_Mat52_Lb600_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_MD_pval_Mat52_Lb600"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
+        "DPC_max_beta2D_RBF_j1e3_Lb600_ge_3_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_DPC_max_RBF_j1e3_Lb600"] for nv in rel_n_grid], 3.0, n_min=0.20),
+        "MD_pval_beta2D_RBF_j1e3_Lb600_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["beta2D_MD_pval_RBF_j1e3_Lb600"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
+        "MD_pval_x050_RBF_Lb600_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["fixed_x_slices"]["x050_450_Gottling"]["MD_pval"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
+        "MD_pval_x075_RBF_Lb600_le_0p05_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["fixed_x_slices"]["x075_450_Gottling"]["MD_pval"] for nv in rel_n_grid], 0.05, above=False, n_min=0.20),
         "rel_sigP_N3LO_Lbinf_ge_25pct": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["rel_sigP_N3LO_Lbinf_pct"] for nv in rel_n_grid], 25.0, n_min=0.20),
         "rel_sigP_N3LO_Lbinf_ge_50pct": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["rel_sigP_N3LO_Lbinf_pct"] for nv in rel_n_grid], 50.0, n_min=0.20),
         "rel_sigP_N3LO_pub_ge_35pct": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["rel_sigP_N3LO_pub_pct"] for nv in rel_n_grid], 35.0, n_min=0.18),
@@ -2029,9 +2884,142 @@ def main():
         "z_cut_PNM_ge_1sigma_highn": first_crossing([diagnostics_by_n[f"{nv:.2f}"]["z_cut_PNM"] for nv in rel_n_grid], 1.0, n_min=0.18),
     }
 
+    # Spectral eigenmode and pivot audit of 1D beta-eq RBF vs Matern-5/2 diagnostics at n_max in {0.20, 0.22, 0.24, 0.26}
+    beta2d_eigen_audit = {}
+    for nmax_a in [0.20, 0.22, 0.24, 0.26]:
+        m_a = n_bayes_std <= nmax_a + 1e-6
+        nv_a = n_bayes_std[m_a]
+        idxs_a = [int(np.argmin(np.abs(n_eval_std - v))) for v in nv_a]
+        xb_a = gott_beta_exact["N3LO"]["x_beta"][idxs_a]
+        q6_a = kf_eff_mev(nv_a, xb_a) / 600.0
+        de_a = {
+            2: gott_beta_exact["NLO"]["E_tot"][idxs_a] - gott_beta_exact["LO"]["E_tot"][idxs_a],
+            3: gott_beta_exact["N2LO"]["E_tot"][idxs_a] - gott_beta_exact["NLO"]["E_tot"][idxs_a],
+            4: gott_beta_exact["N3LO"]["E_tot"][idxs_a] - gott_beta_exact["N2LO"]["E_tot"][idxs_a],
+        }
+        c6_a = {k: de_a[k] / (e_ref_bq(nv_a) * q6_a**k) for k in (2, 3, 4)}
+        tr_r = gp_truncation_diagnostics_and_pressure_band(
+            nv_a, c6_a, e_ref_bq, lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+            600.0, kernel="rbf", jitter=1e-4, n_eval=np.array([nmax_a]), x_val=0.0
+        )
+        tr_m = gp_truncation_diagnostics_and_pressure_band(
+            nv_a, c6_a, e_ref_bq, lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+            600.0, kernel="matern52", jitter=1e-4, n_eval=np.array([nmax_a]), x_val=0.0
+        )
+        # Share of D^2_MD from the 3rd- and 4th-largest eigenmodes (quadratic/cubic curvature) vs jitter-floor modes
+        mc_r = tr_r["eig_mode_contrib_d2"]
+        curv_sum = float(mc_r[-3] + mc_r[-4])
+        jitter_sum = float(np.sum(mc_r[:-4]))
+        beta2d_eigen_audit[f"{nmax_a:.2f}"] = {
+            "rbf_j1e4": {
+                "ell": float(tr_r["ell"]),
+                "d2_md": float(tr_r["d2_md"]),
+                "d2_md_per_dof": float(tr_r["d2_md_per_dof"]),
+                "p_val_md": float(tr_r["p_val_md"]),
+                "d_pc_max_abs": float(tr_r["d_pc_max_abs"]),
+                "peak_dpc_n": float(tr_r["pivot_n_order"][int(np.argmax(np.abs(tr_r["d_pc_pivoted"])))]),
+                "eigvals_R": [float(v) for v in tr_r["eigvals_R"]],
+                "eig_mode_contrib_d2": [float(v) for v in mc_r],
+                "curvature_modes_3_4_sum": curv_sum,
+                "curvature_modes_3_4_share_pct": float(100.0 * curv_sum / tr_r["d2_md"]),
+                "jitter_floor_modes_sum": jitter_sum,
+                "pivot_n_order": [float(v) for v in tr_r["pivot_n_order"]],
+                "d_pc_pivoted": [float(v) for v in tr_r["d_pc_pivoted"]],
+            },
+            "matern52_j1e4": {
+                "ell": float(tr_m["ell"]),
+                "d2_md": float(tr_m["d2_md"]),
+                "d2_md_per_dof": float(tr_m["d2_md_per_dof"]),
+                "p_val_md": float(tr_m["p_val_md"]),
+                "d_pc_max_abs": float(tr_m["d_pc_max_abs"]),
+                "peak_dpc_n": float(tr_m["pivot_n_order"][int(np.argmax(np.abs(tr_m["d_pc_pivoted"])))]),
+            },
+        }
+
+    # Raw 2D grid MD & Pivoted-Cholesky localization audit directly on Göttling's Coefficients_ErefBQ/2D
+    # (comparing BOTH RBF and Matern-5/2 kernels, jitter=1e-3 for raw MC grid points)
+    def k2d_mat(u_v, x_v, lu_v, lx_v, kind_v):
+        ru = np.abs(u_v[:, None] - u_v[None, :]) / lu_v
+        rx = np.abs(x_v[:, None] - x_v[None, :]) / lx_v
+        if kind_v == "rbf":
+            return np.exp(-0.5 * (ru**2 + rx**2))
+        s5u = math.sqrt(5.0) * ru
+        s5x = math.sqrt(5.0) * rx
+        return ((1.0 + s5u + (5.0 / 3.0) * ru**2) * np.exp(-s5u)) * ((1.0 + s5x + (5.0 / 3.0) * rx**2) * np.exp(-s5x))
+
+    raw_2d_md_audit = {}
+    C_bq_raw = {2: cbq[mask_xle05, 3], 3: cbq[mask_xle05, 4], 4: cbq[mask_xle05, 5]}
+    C_2d_raw = {2: c2d[:, 3], 3: c2d[:, 4], 4: c2d[:, 5]}
+    for tag_2d, xmax_2d, C_raw_use in [
+        ("ErefBQ_xle02", 0.201, C_bq_raw),
+        ("ErefBQ_xle05", 0.501, C_bq_raw),
+        ("Eref2D_xle05", 0.501, C_2d_raw),
+    ]:
+        raw_2d_md_audit[tag_2d] = {}
+        for kind_2d in ["rbf", "matern52"]:
+            raw_2d_md_audit[tag_2d][kind_2d] = {}
+            for nmax_2d in [0.16, 0.20, 0.24, 0.28, 0.32]:
+                m_2 = (n_2d >= 0.079) & (n_2d <= nmax_2d + 1e-6) & (x_2d <= xmax_2d)
+                nv_2, xv_2 = n_2d[m_2], x_2d[m_2]
+                u_2 = np.cbrt((3.0 if xmax_2d < 0.3 else 1.5) * PI**2 * nv_2)
+                nm_2 = len(nv_2)
+                best_ll, best_l = -np.inf, (0.5, 0.3)
+                for lu in np.geomspace(0.08, 1.5, 16):
+                    for lx in np.geomspace(0.08, 1.5, 16):
+                        R_2 = k2d_mat(u_2, xv_2, lu, lx, kind_2d) + 1e-3 * np.eye(nm_2)
+                        L_2, _ = cho_factor(R_2, lower=True, check_finite=False)
+                        ld_2 = 2.0 * np.sum(np.log(np.diag(L_2)))
+                        qs_2 = sum(
+                            float(np.dot(solve_triangular(L_2, C_raw_use[k][m_2], lower=True),
+                                         solve_triangular(L_2, C_raw_use[k][m_2], lower=True)))
+                            for k in (2, 3)
+                        )
+                        nu_2 = 1.0 + 2 * nm_2
+                        ll_2 = -0.5 * 2 * ld_2 - 0.5 * nu_2 * math.log(1.0 + qs_2)
+                        if ll_2 > best_ll:
+                            best_ll, best_l = ll_2, (float(lu), float(lx))
+                lu, lx = best_l
+                R_2 = k2d_mat(u_2, xv_2, lu, lx, kind_2d) + 1e-3 * np.eye(nm_2)
+                L_2, _ = cho_factor(R_2, lower=True, check_finite=False)
+                qs_tr2 = sum(
+                    float(np.dot(solve_triangular(L_2, C_raw_use[k][m_2], lower=True),
+                                 solve_triangular(L_2, C_raw_use[k][m_2], lower=True)))
+                    for k in (2, 3)
+                )
+                nu_tr2 = 1.0 + 2 * nm_2
+                cbar2_2 = ((1.0 + qs_tr2) / nu_tr2) * (nu_tr2 / max(nu_tr2 - 2.0, 1.0))
+                v4_2 = solve_triangular(L_2, C_raw_use[4][m_2], lower=True)
+                d2_2 = float(np.dot(v4_2, v4_2)) / cbar2_2
+                # Exact 2D Pivoted Cholesky outlier localization
+                A2 = cbar2_2 * R_2.copy()
+                perm2 = list(range(nm_2))
+                Lp2 = np.zeros((nm_2, nm_2))
+                for ii in range(nm_2):
+                    piv2 = ii + int(np.argmax(np.diag(A2)[ii:]))
+                    if piv2 != ii:
+                        A2[[ii, piv2], :] = A2[[piv2, ii], :]
+                        A2[:, [ii, piv2]] = A2[:, [piv2, ii]]
+                        Lp2[[ii, piv2], :ii] = Lp2[[piv2, ii], :ii]
+                        perm2[ii], perm2[piv2] = perm2[piv2], perm2[ii]
+                    Lp2[ii, ii] = math.sqrt(max(A2[ii, ii], 1e-15))
+                    if ii + 1 < nm_2:
+                        Lp2[ii + 1:, ii] = A2[ii + 1:, ii] / Lp2[ii, ii]
+                        A2[ii + 1:, ii + 1:] -= np.outer(Lp2[ii + 1:, ii], Lp2[ii + 1:, ii])
+                d_pc2 = solve_triangular(Lp2, C_raw_use[4][m_2][perm2], lower=True)
+                imax2 = int(np.argmax(np.abs(d_pc2)))
+                orig2 = perm2[imax2]
+                raw_2d_md_audit[tag_2d][kind_2d][f"{nmax_2d:.2f}"] = {
+                    "M": int(nm_2), "lu": lu, "lx": lx, "cbar": math.sqrt(cbar2_2),
+                    "MD_per_dof": float(d2_2 / nm_2), "MD_pval": float(1.0 - chi2.cdf(d2_2, df=nm_2)),
+                    "peak_DPC": float(d_pc2[imax2]), "peak_DPC_abs": float(abs(d_pc2[imax2])),
+                    "peak_DPC_n": float(nv_2[orig2]), "peak_DPC_x": float(xv_2[orig2]),
+                }
+
     results["module5_reliability_ceiling"] = {
         "diagnostics_by_density": diagnostics_by_n,
         "criterion_crossings_fm3": crossings,
+        "beta2d_rbf_vs_matern52_eigenmode_audit": beta2d_eigen_audit,
+        "raw_2d_grid_md_audit": raw_2d_md_audit,
     }
 
     # =======================================================================
@@ -2168,7 +3156,325 @@ def main():
             "P_nuc_rms_vs_pub": float(np.sqrt(np.mean((p_tmp - p_pub_chk) ** 2))),
         }
 
+    # 6e. Grid-spacing audit of 1D beta-eq MD/DPC (dn = 0.04 vs 0.02 vs 0.01) for RBF and Matern-5/2
+    conv["beta2D_md_grid_spacing_audit"] = {}
+    for dn_m in [0.04, 0.02, 0.01]:
+        conv["beta2D_md_grid_spacing_audit"][f"dn_{dn_m:.2f}"] = {}
+        for nmax_m in [0.20, 0.24, 0.28, 0.32]:
+            nv_m = np.round(np.arange(0.08, nmax_m + 1e-6, dn_m), 4)
+            idxs_m = [int(np.argmin(np.abs(n_eval_std - v))) for v in nv_m]
+            xb_m = gott_beta_exact["N3LO"]["x_beta"][idxs_m]
+            q6_m = kf_eff_mev(nv_m, xb_m) / 600.0
+            de_m = {
+                2: gott_beta_exact["NLO"]["E_tot"][idxs_m] - gott_beta_exact["LO"]["E_tot"][idxs_m],
+                3: gott_beta_exact["N2LO"]["E_tot"][idxs_m] - gott_beta_exact["NLO"]["E_tot"][idxs_m],
+                4: gott_beta_exact["N3LO"]["E_tot"][idxs_m] - gott_beta_exact["N2LO"]["E_tot"][idxs_m],
+            }
+            c6_m = {k: de_m[k] / (e_ref_bq(nv_m) * q6_m**k) for k in (2, 3, 4)}
+            tr_mr = gp_truncation_diagnostics_and_pressure_band(
+                nv_m, c6_m, e_ref_bq, lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+                600.0, kernel="rbf", jitter=1e-4, n_eval=np.array([nmax_m]), x_val=0.0
+            )
+            tr_mm = gp_truncation_diagnostics_and_pressure_band(
+                nv_m, c6_m, e_ref_bq, lambda nv: kf_eff_mev(nv, cs_xbeta_n3(nv)),
+                600.0, kernel="matern52", jitter=1e-4, n_eval=np.array([nmax_m]), x_val=0.0
+            )
+            conv["beta2D_md_grid_spacing_audit"][f"dn_{dn_m:.2f}"][f"{nmax_m:.2f}"] = {
+                "M": int(len(nv_m)),
+                "rbf_MD_per_dof": float(tr_mr["d2_md_per_dof"]),
+                "rbf_MD_pval": float(tr_mr["p_val_md"]),
+                "rbf_DPC_max": float(tr_mr["d_pc_max_abs"]),
+                "matern52_MD_per_dof": float(tr_mm["d2_md_per_dof"]),
+                "matern52_MD_pval": float(tr_mm["p_val_md"]),
+                "matern52_DPC_max": float(tr_mm["d_pc_max_abs"]),
+            }
+
+    # =======================================================================
+    # MODULE 7: First-Principles Regulated Chiral 3N Hartree-Fock Dissection
+    # (Benchmarked to <0.01% vs BUQEYE across all fits & cutoffs; exact
+    #  T=3/2 vs T=1/2 non-quadratic residual and subleading N3LO 3N isolation)
+    # =======================================================================
+    sobol_17 = make_sobol_3n_vecs(m=17, seed=12345)
+    hf3_basis_cache = {}
+    def get_hf3_basis(nv_q, xv_q, lam_q):
+        key = (round(float(nv_q), 4), round(float(xv_q), 4), lam_q)
+        if key not in hf3_basis_cache:
+            hf3_basis_cache[key] = hf_3n_basis_at_nx(nv_q, xv_q, lam_q, sobol_17)
+        return hf3_basis_cache[key]
+
+    def bq_hf3_curve(lam_q, ord_q, xv_q, fid_q):
+        s3 = df_bq[(df_bq["Lambda"] == lam_q) & (df_bq["Body"] == "NN+3N") & (df_bq["OrderEFT"] == ord_q) & (np.isclose(df_bq["x"], xv_q)) & (df_bq["fit"] == fid_q)].sort_values("n")
+        s2 = df_bq[(df_bq["Lambda"] == lam_q) & (df_bq["Body"] == "NN-only") & (df_bq["OrderEFT"] == ord_q) & (np.isclose(df_bq["x"], xv_q)) & (df_bq["fit"] == fid_q)].sort_values("n")
+        return s3["n"].to_numpy(float), s3["HF"].to_numpy(float) - s2["HF"].to_numpy(float)
+
+    # 7a. Benchmark vs BUQEYE N2LO HF_3N across all 6 Hamiltonians + N3LO (cD, cE) fit differences
+    hf3_bench = {"N2LO_all_fits": {}, "N3LO_cD_cE_fit_diffs": {}}
+    max_n2lo_bench_rel_pct = 0.0
+    for lam_b, xv_b, tag_b, fid_b, cD_b, cE_b in [
+        (450, 0.0, "PNM_fit1", 1, 2.25, 0.0701),
+        (450, 0.5, "SNM_fit1", 1, 2.25, 0.0701),
+        (450, 0.5, "SNM_fit2", 2, 2.50, 0.102375),
+        (450, 0.5, "SNM_fit3", 3, 2.75, 0.134237),
+        (500, 0.0, "PNM_fit4", 4, -1.75, -0.64084),
+        (500, 0.5, "SNM_fit4", 4, -1.75, -0.64084),
+        (500, 0.5, "SNM_fit5", 5, -1.50, -0.612781),
+        (500, 0.5, "SNM_fit6", 6, -1.25, -0.585532),
+    ]:
+        nv_bq, hf_bq = bq_hf3_curve(lam_b, "N2LO", xv_b, fid_b)
+        entry = {}
+        for nd in [0.16, 0.24, 0.32]:
+            t32, t12 = get_hf3_basis(nd, xv_b, lam_b)
+            e_calc, _, _, _ = hf_3n_combine(t32, t12, -0.74, -3.61, 2.44, cD_b, cE_b)
+            e_ref = float(np.interp(nd, nv_bq, hf_bq))
+            rel_pct = 100.0 * (e_calc - e_ref) / e_ref
+            max_n2lo_bench_rel_pct = max(max_n2lo_bench_rel_pct, abs(rel_pct))
+            entry[f"{nd:.2f}"] = {"calc_MeV": e_calc, "buqeye_MeV": e_ref, "rel_diff_pct": rel_pct}
+        hf3_bench["N2LO_all_fits"][f"EMN{lam_b}_{tag_b}"] = entry
+    hf3_bench["max_N2LO_rel_err_pct"] = max_n2lo_bench_rel_pct
+    assert max_n2lo_bench_rel_pct < 0.05
+
+    for lam_b, f_a, f_b, dcD, dcE in [
+        (450, 7, 8, 0.25, -1.28313 - (-1.32101)),
+        (500, 10, 11, 0.25, -2.18664 - (-2.22241)),
+    ]:
+        nv_a, hf_a = bq_hf3_curve(lam_b, "N3LO", 0.5, f_a)
+        nv_b, hf_b = bq_hf3_curve(lam_b, "N3LO", 0.5, f_b)
+        entry = {}
+        for nd in [0.16, 0.24, 0.32]:
+            t32, t12 = get_hf3_basis(nd, 0.5, lam_b)
+            d_calc, _, _, _ = hf_3n_combine(t32, t12, 0.0, 0.0, 0.0, dcD, dcE)
+            d_ref = float(np.interp(nd, nv_b, hf_b) - np.interp(nd, nv_a, hf_a))
+            entry[f"{nd:.2f}"] = {"calc_MeV": d_calc, "buqeye_MeV": d_ref, "rel_diff_pct": 100.0 * (d_calc - d_ref) / d_ref}
+        hf3_bench["N3LO_cD_cE_fit_diffs"][f"EMN{lam_b}_fit{f_b}_minus_fit{f_a}"] = entry
+
+    # 7b. Exact N2LO PNM cutoff stiffening by operator (c1 vs c3; 450 vs 500 vs unregulated)
+    pnm_n2lo_cut = {}
+    for lec_k, lec_v in [("c1", -0.74), ("c3", -3.61)]:
+        row = {}
+        for tag_l, lam_l in [("450", 450), ("500", 500), ("unreg", None)]:
+            t32_lo, _ = get_hf3_basis(0.30, 0.0, lam_l)
+            t32_hi, _ = get_hf3_basis(0.34, 0.0, lam_l)
+            row[f"P_2n0_{tag_l}"] = (0.32**2) * (t32_hi[lec_k] - t32_lo[lec_k]) / 0.04 * lec_v
+        row["shift_500_minus_450"] = row["P_2n0_500"] - row["P_2n0_450"]
+        pnm_n2lo_cut[lec_k] = row
+
+    # 7c. Isolation of Subleading N3LO 3N HF energies & pressures (BUQEYE N3LO HF_3N minus leading N2LO-topo at N3LO LECs)
+    subleading_n3lo_hf = {}
+    for lam_b, f2_b, f3_b, cD2, cE2, cD3, cE3 in [
+        (450, 1, 7, 2.25, 0.0701, 0.0, -1.32101),
+        (500, 4, 10, -1.75, -0.64084, -3.0, -2.22241),
+    ]:
+        subleading_n3lo_hf[str(lam_b)] = {}
+        for xv_b, tag_x in [(0.0, "PNM"), (0.5, "SNM")]:
+            nv_3, hf_3 = bq_hf3_curve(lam_b, "N3LO", xv_b, f3_b)
+            e_sub_d, e_lead_d = {}, {}
+            for nd in [0.16, 0.24, 0.30, 0.32, 0.34]:
+                t32, t12 = get_hf3_basis(nd, xv_b, lam_b)
+                e_n3_lead, _, _, by_lec_3 = hf_3n_combine(t32, t12, -1.07, -5.32, 3.56, cD3, cE3)
+                e_dlec, _, _, _ = hf_3n_combine(t32, t12, -0.33, -1.71, 1.12, cD3 - cD2, cE3 - cE2)
+                e_bq3 = float(np.interp(nd, nv_3, hf_3))
+                e_sub_d[nd] = e_bq3 - e_n3_lead
+                e_lead_d[nd] = e_dlec
+                if nd == 0.32:
+                    e_bq3_32, e_n3_lead_32, by_lec_32 = e_bq3, e_n3_lead, by_lec_3
+            p_sub_32 = (0.32**2) * (e_sub_d[0.34] - e_sub_d[0.30]) / 0.04
+            p_lead_32 = (0.32**2) * (e_lead_d[0.34] - e_lead_d[0.30]) / 0.04
+            subleading_n3lo_hf[str(lam_b)][tag_x] = {
+                "E_buqeye_N3LO_HF3N_2n0": e_bq3_32,
+                "E_leading_N3LO_LECs_2n0": e_n3_lead_32,
+                "E_leading_N3LO_LECs_by_LEC_2n0": by_lec_32,
+                "E_subleading_N3LO_3N": {"0.16": e_sub_d[0.16], "0.24": e_sub_d[0.24], "0.32": e_sub_d[0.32]},
+                "dE_leading_LEC_shift_N3_minus_N2": {"0.16": e_lead_d[0.16], "0.24": e_lead_d[0.24], "0.32": e_lead_d[0.32]},
+                "P_subleading_N3LO_3N_2n0": p_sub_32,
+                "dP_leading_LEC_shift_2n0": p_lead_32,
+                "dP_HF3N_total_FD_2n0": p_sub_32 + p_lead_32,
+            }
+
+    # 7d. Exact regulated asymmetric-matter HF 3N non-quadratic residuals across x = 0..0.5 at 2n0
+    xs_hf = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5])
+    hf3_nonquad = {}
+    for lbl_q, lam_q, c1_q, c3_q, c4_q, cD_q, cE_q in [
+        ("N2LO_EMN450_fit1", 450, -0.74, -3.61, 2.44, 2.25, 0.0701),
+        ("N2LO_EMN500_fit4", 500, -0.74, -3.61, 2.44, -1.75, -0.64084),
+        ("N2LO_unreg_fit1", None, -0.74, -3.61, 2.44, 2.25, 0.0701),
+        ("N3LO_LECs_EMN450_fit7", 450, -1.07, -5.32, 3.56, 0.0, -1.32101),
+        ("N3LO_LECs_EMN500_fit10", 500, -1.07, -5.32, 3.56, -3.0, -2.22241),
+        ("dLEC_N3_minus_N2_EMN450", 450, -0.33, -1.71, 1.12, -2.25, -1.32101 - 0.0701),
+        ("dLEC_N3_minus_N2_EMN500", 500, -0.33, -1.71, 1.12, -1.25, -2.22241 - (-0.64084)),
+    ]:
+        et, e32, e12 = [], [], []
+        by_l = {k: [] for k in ["c1", "c3", "c4", "cD", "cE"]}
+        for xv_q in xs_hf:
+            t32, t12 = get_hf3_basis(0.32, xv_q, lam_q)
+            tot_q, t32_q, t12_q, bl_q = hf_3n_combine(t32, t12, c1_q, c3_q, c4_q, cD_q, cE_q)
+            et.append(tot_q); e32.append(t32_q); e12.append(t12_q)
+            for k in by_l:
+                by_l[k].append(bl_q[k])
+        et, e32, e12 = np.array(et), np.array(e32), np.array(e12)
+        nq_fn = lambda arr: arr - (arr[-1] + (arr[0] - arr[-1]) * ((1.0 - 2.0 * xs_hf) ** 2))
+        nq_tot, nq_32, nq_12 = nq_fn(et), nq_fn(e32), nq_fn(e12)
+        # Pressure of non-quadratic term at x=0.1 via centered FD (0.30, 0.34)
+        nq_x01_by_n = {}
+        for nd_fd in [0.30, 0.34]:
+            vals_fd = []
+            for xv_fd in [0.0, 0.1, 0.5]:
+                t32f, t12f = get_hf3_basis(nd_fd, xv_fd, lam_q)
+                vf, _, _, _ = hf_3n_combine(t32f, t12f, c1_q, c3_q, c4_q, cD_q, cE_q)
+                vals_fd.append(vf)
+            nq_x01_by_n[nd_fd] = vals_fd[1] - (vals_fd[2] + (vals_fd[0] - vals_fd[2]) * 0.64)
+        p_nq_x01 = (0.32**2) * (nq_x01_by_n[0.34] - nq_x01_by_n[0.30]) / 0.04
+        hf3_nonquad[lbl_q] = {
+            "E_HF_2n0_by_x": {f"{xv_q:.1f}": float(et[j]) for j, xv_q in enumerate(xs_hf)},
+            "dE_nq_2n0_by_x": {f"{xv_q:.1f}": float(nq_tot[j]) for j, xv_q in enumerate(xs_hf)},
+            "dE_nq_x01_tot": float(nq_tot[1]),
+            "dE_nq_x01_T32_nnn_ppp": float(nq_32[1]),
+            "dE_nq_x01_T12_nnp_npp": float(nq_12[1]),
+            "dE_nq_x01_by_LEC": {k: float(nq_fn(np.array(v))[1]) for k, v in by_l.items()},
+            "dP_nq_x01_2n0": float(p_nq_x01),
+        }
+
+    # 7e. All three long-range subleading N3LO 3N topologies: 2pi, 2pi-1pi, and pion-ring (BEKM 2008)
+    ring_groups = _build_ring_trace_groups()
+    quad_ring_7 = _make_tri_quad(7)
+    sobol_13 = make_sobol_3n_vecs(m=13, seed=2026)
+
+    dc1_bekm = -((GA**2) * MPI / (64.0 * PI * FPI**2)) * 1000.0
+    dc3_bekm = +((GA**4) * MPI / (16.0 * PI * FPI**2)) * 1000.0
+    dc4_bekm = -dc3_bekm
+    sub_cache = {}
+    def get_sub_nx(nv_q, xv_q, lam_q):
+        key = (round(float(nv_q), 4), round(float(xv_q), 4), lam_q)
+        if key not in sub_cache:
+            s32, s12 = hf_3n_n3lo_sub_at_nx(nv_q, xv_q, lam_q, sobol_17)
+            b32, b12 = get_hf3_basis(nv_q, xv_q, lam_q)
+            _, dc_32, dc_12, _ = hf_3n_combine(b32, b12, dc1_bekm, dc3_bekm, dc4_bekm, 0.0, 0.0)
+            sub_cache[key] = {
+                "v2pi_dc_32": dc_32, "v2pi_dc_12": dc_12,
+                "v2pi_g20_32": s32["v2pi_g20"], "v2pi_g20_12": s12["v2pi_g20"],
+                "v2pi_32": dc_32 + s32["v2pi_g20"], "v2pi_12": dc_12 + s12["v2pi_g20"],
+                "v2pi1pi_32": s32["v2pi1pi"], "v2pi1pi_12": s12["v2pi1pi"],
+            }
+        return sub_cache[key]
+
+    sub_asym = {
+        "bekm_delta_ci_GeVinv": {"dc1": dc1_bekm, "dc3": dc3_bekm, "dc4": dc4_bekm},
+        "krueger_n0_benchmarks": {},
+        "at_2n0_x01": {},
+        "remaining_short_range_cont_rel_4N_at_2n0": {},
+    }
+    for nd_k in [0.16, 0.17]:
+        d_pnm_k = get_sub_nx(nd_k, 0.0, 450)
+        d_snm_k = get_sub_nx(nd_k, 0.5, 450)
+        r_pnm_k, _, _ = hf_3n_ring_at_nx(nd_k, 0.0, 450, sobol_13, quad_ring_7, ring_groups)
+        r_snm_k, _, _ = hf_3n_ring_at_nx(nd_k, 0.5, 450, sobol_13, quad_ring_7, ring_groups)
+        sub_asym["krueger_n0_benchmarks"][f"n_{nd_k:.2f}_Lam450"] = {
+            "PNM_V2pi_MeV": d_pnm_k["v2pi_32"] + d_pnm_k["v2pi_12"],
+            "SNM_V2pi_MeV": d_snm_k["v2pi_32"] + d_snm_k["v2pi_12"],
+            "PNM_V2pi1pi_MeV": d_pnm_k["v2pi1pi_32"] + d_pnm_k["v2pi1pi_12"],
+            "SNM_V2pi1pi_MeV": d_snm_k["v2pi1pi_32"] + d_snm_k["v2pi1pi_12"],
+            "PNM_Vring_MeV": r_pnm_k,
+            "SNM_Vring_MeV": r_snm_k,
+        }
+
+    for tag_l, lam_l in [("450", 450), ("500", 500), ("unreg", None)]:
+        res_l = {}
+        for topo in ["v2pi", "v2pi1pi"]:
+            vals_32 = [get_sub_nx(0.32, xv, lam_l)[f"{topo}_32"] for xv in [0.0, 0.1, 0.5]]
+            vals_12 = [get_sub_nx(0.32, xv, lam_l)[f"{topo}_12"] for xv in [0.0, 0.1, 0.5]]
+            vals_tot = [vals_32[i] + vals_12[i] for i in range(3)]
+            nq_t = vals_tot[1] - (vals_tot[2] + (vals_tot[0] - vals_tot[2]) * 0.64)
+            nq_32 = vals_32[1] - (vals_32[2] + (vals_32[0] - vals_32[2]) * 0.64)
+            nq_12 = vals_12[1] - (vals_12[2] + (vals_12[0] - vals_12[2]) * 0.64)
+            nq_fd = {}
+            for nd_fd in [0.30, 0.34]:
+                vf = [get_sub_nx(nd_fd, xv, lam_l)[f"{topo}_32"] + get_sub_nx(nd_fd, xv, lam_l)[f"{topo}_12"] for xv in [0.0, 0.1, 0.5]]
+                nq_fd[nd_fd] = vf[1] - (vf[2] + (vf[0] - vf[2]) * 0.64)
+            p_nq = (0.32**2) * (nq_fd[0.34] - nq_fd[0.30]) / 0.04
+            res_l[topo] = {
+                "PNM_2n0_MeV": vals_tot[0],
+                "x01_2n0_MeV": vals_tot[1],
+                "SNM_2n0_MeV": vals_tot[2],
+                "dE_nq_x01_tot": nq_t,
+                "dE_nq_x01_T32": nq_32,
+                "dE_nq_x01_T12": nq_12,
+                "dP_nq_x01_2n0": p_nq,
+            }
+        # Exact pion-ring V_ring^{(4)} at 2n0
+        r_res = [hf_3n_ring_at_nx(0.32, xv, lam_l, sobol_13, quad_ring_7, ring_groups) for xv in [0.0, 0.1, 0.5]]
+        r_tot = [x[0] for x in r_res]
+        r_32 = [x[1] for x in r_res]
+        r_12 = [x[2] for x in r_res]
+        res_l["vring"] = {
+            "PNM_2n0_MeV": r_tot[0],
+            "x01_2n0_MeV": r_tot[1],
+            "SNM_2n0_MeV": r_tot[2],
+            "dE_nq_x01_tot": r_tot[1] - (r_tot[2] + (r_tot[0] - r_tot[2]) * 0.64),
+            "dE_nq_x01_T32": r_32[1] - (r_32[2] + (r_32[0] - r_32[2]) * 0.64),
+            "dE_nq_x01_T12": r_12[1] - (r_12[2] + (r_12[0] - r_12[2]) * 0.64),
+        }
+        if tag_l in ("450", "500"):
+            dlec_entry = hf3_nonquad[f"dLEC_N3_minus_N2_EMN{tag_l}"]
+            res_l["combined_all_long_range_HF_dLEC_2pi_2pi1pi_ring"] = {
+                "dE_nq_x01_tot": dlec_entry["dE_nq_x01_tot"] + res_l["v2pi"]["dE_nq_x01_tot"] + res_l["v2pi1pi"]["dE_nq_x01_tot"] + res_l["vring"]["dE_nq_x01_tot"],
+                "dE_nq_x01_T32": dlec_entry["dE_nq_x01_T32_nnn_ppp"] + res_l["v2pi"]["dE_nq_x01_T32"] + res_l["v2pi1pi"]["dE_nq_x01_T32"] + res_l["vring"]["dE_nq_x01_T32"],
+                "dE_nq_x01_T12": dlec_entry["dE_nq_x01_T12_nnp_npp"] + res_l["v2pi"]["dE_nq_x01_T12"] + res_l["v2pi1pi"]["dE_nq_x01_T12"] + res_l["vring"]["dE_nq_x01_T12"],
+            }
+            pnm_lr = res_l["v2pi"]["PNM_2n0_MeV"] + res_l["v2pi1pi"]["PNM_2n0_MeV"] + res_l["vring"]["PNM_2n0_MeV"]
+            snm_lr = res_l["v2pi"]["SNM_2n0_MeV"] + res_l["v2pi1pi"]["SNM_2n0_MeV"] + res_l["vring"]["SNM_2n0_MeV"]
+            sub_asym["remaining_short_range_cont_rel_4N_at_2n0"][tag_l] = {
+                "PNM_BUQEYE_sub_MeV": subleading_n3lo_hf[tag_l]["PNM"]["E_subleading_N3LO_3N"]["0.32"],
+                "PNM_long_range_2pi_2pi1pi_ring_MeV": pnm_lr,
+                "PNM_remaining_2picont_1M_4N_MeV": subleading_n3lo_hf[tag_l]["PNM"]["E_subleading_N3LO_3N"]["0.32"] - pnm_lr,
+                "SNM_BUQEYE_sub_MeV": subleading_n3lo_hf[tag_l]["SNM"]["E_subleading_N3LO_3N"]["0.32"],
+                "SNM_long_range_2pi_2pi1pi_ring_MeV": snm_lr,
+                "SNM_remaining_2picont_1M_4N_MeV": subleading_n3lo_hf[tag_l]["SNM"]["E_subleading_N3LO_3N"]["0.32"] - snm_lr,
+            }
+        sub_asym["at_2n0_x01"][tag_l] = res_l
+
+    # 6f. Finer-resolution Sobol QMC & triangle-GL convergence verification (m = 15 -> 17 -> 19; ring GL7/m13 vs GL10/m14)
+    conv["hf_3n_sobol_qmc_convergence"] = {}
+    for m_qmc in [15, 17, 19]:
+        sv_m = make_sobol_3n_vecs(m=m_qmc, seed=12345)
+        e_snm_m, _, _, _ = hf_3n_combine(*hf_3n_basis_at_nx(0.32, 0.5, 450, sv_m), -0.74, -3.61, 2.44, 2.25, 0.0701)
+        e_pnm_m, _, _, _ = hf_3n_combine(*hf_3n_basis_at_nx(0.32, 0.0, 450, sv_m), -0.74, -3.61, 2.44, 2.25, 0.0701)
+        v_d = [
+            hf_3n_combine(*hf_3n_basis_at_nx(0.32, xv_m, 450, sv_m), -0.33, -1.71, 1.12, -2.25, -1.32101 - 0.0701)[0]
+            for xv_m in [0.0, 0.1, 0.5]
+        ]
+        v_21 = []
+        for xv_m in [0.0, 0.1, 0.5]:
+            s32_m, s12_m = hf_3n_n3lo_sub_at_nx(0.32, xv_m, 450, sv_m)
+            v_21.append(s32_m["v2pi1pi"] + s12_m["v2pi1pi"])
+        conv["hf_3n_sobol_qmc_convergence"][f"m{m_qmc}_N{2**m_qmc}"] = {
+            "EMN450_SNM_N2LO_MeV": float(e_snm_m),
+            "EMN450_PNM_N2LO_MeV": float(e_pnm_m),
+            "EMN450_dLEC_dE_nq_x01_MeV": float(v_d[1] - (v_d[2] + (v_d[0] - v_d[2]) * 0.64)),
+            "EMN450_V2pi1pi_dE_nq_x01_MeV": float(v_21[1] - (v_21[2] + (v_21[0] - v_21[2]) * 0.64)),
+        }
+    quad_ring_10 = _make_tri_quad(10)
+    sobol_14 = make_sobol_3n_vecs(m=14, seed=2026)
+    r_fine = [hf_3n_ring_at_nx(0.32, xv, 450, sobol_14, quad_ring_10, ring_groups)[0] for xv in [0.0, 0.1, 0.5]]
+    conv["hf_3n_ring_convergence_EMN450_2n0"] = {
+        "relied_GL7_m13": {
+            "PNM_MeV": sub_asym["at_2n0_x01"]["450"]["vring"]["PNM_2n0_MeV"],
+            "SNM_MeV": sub_asym["at_2n0_x01"]["450"]["vring"]["SNM_2n0_MeV"],
+            "dE_nq_x01_MeV": sub_asym["at_2n0_x01"]["450"]["vring"]["dE_nq_x01_tot"],
+        },
+        "finer_GL10_m14": {
+            "PNM_MeV": r_fine[0],
+            "SNM_MeV": r_fine[2],
+            "dE_nq_x01_MeV": r_fine[1] - (r_fine[2] + (r_fine[0] - r_fine[2]) * 0.64),
+        },
+    }
+
     results["module6_convergence_and_sensitivity"] = conv
+    results["module7_microscopic_hf_3n_dissection"] = {
+        "buqeye_benchmark": hf3_bench,
+        "pnm_n2lo_cutoff_by_operator": pnm_n2lo_cut,
+        "subleading_n3lo_3n_hf_isolation": subleading_n3lo_hf,
+        "asymmetric_nonquadratic_hf_3n": hf3_nonquad,
+        "subleading_n3lo_long_range_asymmetric": sub_asym,
+    }
     results["meta"]["runtime_seconds"] = round(time.time() - t0, 2)
 
     # Write JSON cleanly
