@@ -3,32 +3,38 @@
 Fast, vectorized multi-probe sequential e-value test of flat LambdaCDM vs CPL (w0, wa)
 across DESI BAO, SN Ia (Pantheon, DES, Union lineages), and compressed CMB releases.
 
-Uses a batched damped Gauss-Newton / Levenberg-Marquardt (LM) 3D profiler over
-phi = (Omega_m, h, omega_b) across all grid points simultaneously (verified against
-L-BFGS-B to < 1e-4 in chi2) and batched 3D Gauss-Hermite quadrature for exact
-nuisance-marginalized Bayes factors and finite-sample composite-null e-values.
+Strictly finite-sample proved composite-null e-values (sup_{phi in Phi} E_{LCDM,phi}[E] <= 1):
+  1. E_fiss (PRIMARY): Rao-Blackwellized Gaussian Data-Fission Split-LRT with canonical
+     1/3 : 2/3 Fisher-information split (tau = sqrt(2), Cov(D_1) = 3 C, Cov(D_2) = (3/2) C)
+     and Default box [-1.5, -0.5] x [-2.0, 1.0]. Evaluated with antithetic 5D-focused
+     importance sampling (itself an exact finite-sample e-value for every M >= 1 by
+     Tonelli's theorem, with ~2% SE at M = 1200). Requires exact Gaussianity with known
+     covariance (the likelihood model of this problem) and ZERO linearity or
+     constant-Jacobian assumption.
+  2. E_UI_mix & E_UI: Deterministic, distribution-free cross-probe Universal Inference
+     (Wasserman et al. 2020), using either D_1-posterior mixture over the Default box
+     (27-pt discrete nuisance support) or point MLE.
+  3. E_prof_broad / E_prof_pre: Deterministic, distribution-free mixture-over-profile
+     int L(D|theta,phi) pi(theta) pi(phi) dtheta dphi / sup_phi L(D|theta_0,phi).
+  4. E_prod_fiss & E_prod_prof: Strictly finite-sample proved independent per-probe
+     products E_BAO * E_SN * E_CMB.
 
-Constructions compared:
-  1. E_mix_PLR:     Uniform mixture over fixed (w0, wa) specification of the 3D-profiled
-                    likelihood ratio L(D|w0,wa,phi_hat)/L(D|-1,0,phi_hat0).
-                    Exact for linear-nuisance Gaussians; nonlinear null expectation
-                    E_{LambdaCDM,phi*}[E_mix_PLR] audited by MC in verify_evalue_property.py.
-  2. BF_broad:      Exact Bayes factor with broad flat nuisance prior pi(phi) on
-                    [0.18,0.50] x [0.52,0.85] x [0.019,0.025] (3D Gauss-Hermite).
-  3. E_mix_prof:    Exact finite-sample composite-null mixture-over-profile e-value
-                    int L(D|theta,phi) pi(theta) pi(phi) dtheta dphi / sup_phi L(D|theta0,phi).
-                    Mathematically guaranteed E_{theta0,phi*}[E] <= 1 for ALL phi*!
-  4. E_UI_split:    Cross-probe universal inference (Wasserman et al. 2020) — zero prior
-                    on (w0, wa) or phi, mathematically guaranteed <= 1 for ALL phi*!
-  5. E_prod_indep:  Literal product of independently profiled per-probe e-values
-                    E_BAO * E_SN * E_CMB (no double-counting, 3x degeneracy penalty).
+Clearly relabeled approximate benchmarks (NOT proved composite-null e-values):
+  5. R_mix_PLR: Uniform mixture over the (w0, wa) box of 3D-profiled likelihood ratios.
+     Exact null expectation = 1 ONLY when the nuisance Jacobian A_theta is independent
+     of theta; in CPL cosmology A_theta varies with (w0, wa), pushing the null
+     expectation above 1 (e.g. 1.041 +/- 0.001 at (-0.672, 0.483) on DR2+Union3+PR4).
+  6. BF_broad: Broad flat-nuisance-prior Bayes factor (valid in prior expectation under
+     pi_Phi, not uniformly over phi in Phi).
+  7. R_prod_indep: Product of single-probe PLR mixtures (same non-constant-Jacobian gap
+     in the BAO and SN factors; removed from the strictly finite-sample list).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 -u submission/PC-015573/sequential_evalue.py \
-    --bao-dir submission/PC-015573/data \
-    --sn-dir .tmp/PC-015573/sn_data \
-    --out .tmp/PC-015573/results_main.json
+    python3 -u sequential_evalue.py \
+    --bao-dir data \
+    --sn-dir sn_data \
+    --out results/results_main.json
 """
 from __future__ import annotations
 
@@ -55,6 +61,12 @@ from cosmology_likelihoods import (
     OMEGA_NU_H2, z_star_recfast,
     C_LIGHT, _GL16_X, _GL16_W, _GL64_X, _GL64_W, _GL8_X, _GL8_W,
     Y_NU0, ONE_NU_REL_H2, OMEGA_GAMMA_H2, RHO_NU0_H2,
+)
+from data_fission_evalue import (
+    TAU_CANONICAL,
+    eval_fission_evalue,
+    eval_ui_mix_cross_probe,
+    eval_per_probe_proved_products,
 )
 
 BOX_PRIORS = {
@@ -146,9 +158,7 @@ class JointLikelihood:
             self._sn_a4 = 1.0 / (a ** 4)
 
     def forward_batch(self, w0: np.ndarray, wa: np.ndarray, phis: np.ndarray):
-        """Vectorized forward model for K tuples (w0[k], wa[k], phis[k]).
-        Returns (chi2, bao_th, g_sn, cmb_th, invalid).
-        """
+        """Vectorized forward model for K tuples (w0[k], wa[k], phis[k])."""
         K = len(w0)
         om, h, ob = phis[:, 0], phis[:, 1], phis[:, 2]
         omh2 = om * h * h
@@ -250,7 +260,6 @@ class JointLikelihood:
 
     def profile_batch_lm(self, w0_arr: np.ndarray, wa_arr: np.ndarray, phi_init: np.ndarray,
                          max_iter=15, chunk_size=1200):
-        """Batched damped Levenberg-Marquardt 3D profiling over phi=(om, h, obh2)."""
         K = len(w0_arr)
         chi2_out = np.empty(K, dtype=np.float64)
         phi_out = np.empty((K, 3), dtype=np.float64)
@@ -264,9 +273,7 @@ class JointLikelihood:
             phis = np.clip(phis, PHI_LO + 1e-4, PHI_HI - 1e-4)
             c2, b0, g0, cm0, inv0 = self.forward_batch(w0, wa, phis)
             lam = np.full(M, 1e-3)
-            # Only update active points
             for it in range(max_iter):
-                # Compute Jacobians via forward finite diff (3 calls)
                 grad = np.zeros((M, 3))
                 GN = np.zeros((M, 3, 3))
                 Jb = [None, None, None]
@@ -276,14 +283,11 @@ class JointLikelihood:
                     pp = phis.copy()
                     pp[:, j] += eps[j]
                     _, bj, gj, cmj, _ = self.forward_batch(w0, wa, pp)
-                    if self.bao is not None:
-                        Jb[j] = (bj - b0) / eps[j]
-                    if self.sn is not None:
-                        Jg[j] = (gj - g0) / eps[j]
-                    if self.cmb is not None:
-                        Jc[j] = (cmj - cm0) / eps[j]
+                    if self.bao is not None: Jb[j] = (bj - b0) / eps[j]
+                    if self.sn is not None: Jg[j] = (gj - g0) / eps[j]
+                    if self.cmb is not None: Jc[j] = (cmj - cm0) / eps[j]
                 if self.bao is not None:
-                    Jba = np.stack(Jb, axis=2)  # (M, n_b, 3)
+                    Jba = np.stack(Jb, axis=2)
                     rb = b0 - self.bao_val[None, :]
                     grad += 2.0 * np.einsum("mia,ij,mj->ma", Jba, self.bao.invcov, rb)
                     GN += 2.0 * np.einsum("mia,ij,mjb->mab", Jba, self.bao.invcov, Jba)
@@ -303,7 +307,6 @@ class JointLikelihood:
                     rc = cm0 - self.cmb_mean[None, :]
                     grad += 2.0 * np.einsum("mia,ij,mj->ma", Jca, self.cmb.invcov, rc)
                     GN += 2.0 * np.einsum("mia,ij,mjb->mab", Jca, self.cmb.invcov, Jca)
-                # Regularize degenerate directions (e.g. BAO-only or CMB-only)
                 diag = np.diagonal(GN, axis1=1, axis2=2)
                 d_scale = np.maximum(diag, 1e-4)
                 H_lm = GN.copy()
@@ -314,7 +317,6 @@ class JointLikelihood:
                     step = -np.linalg.solve(H_lm, grad[:, :, None])[:, :, 0]
                 except np.linalg.LinAlgError:
                     step = np.zeros_like(phis)
-                # Clip max step size to keep in physical region
                 max_s = np.array([0.05, 0.05, 0.0015])
                 step = np.clip(step, -max_s[None, :], max_s[None, :])
                 p_new = np.clip(phis + step, PHI_LO + 1e-5, PHI_HI - 1e-5)
@@ -355,7 +357,6 @@ class JointLikelihood:
         return float(res.fun), x0 + res.x * scale
 
     def hessian_phi_batch(self, phis: np.ndarray, w0_arr: np.ndarray, wa_arr: np.ndarray):
-        """Vectorized 3x3 Hessian of 0.5*chi2 for P points (19 batched calls)."""
         P = len(w0_arr)
         eps = np.array([4e-4, 4e-4, 1.5e-5])
         f0 = 0.5 * self.forward_batch(w0_arr, wa_arr, phis)[0]
@@ -381,10 +382,9 @@ class JointLikelihood:
     def log_marg_phi_gh_batch(self, w0_arr: np.ndarray, wa_arr: np.ndarray,
                               phis: np.ndarray, chi2s: np.ndarray,
                               gh_order=5, prior_mode="broad"):
-        """Vectorized 3D Gauss-Hermite marginal log-likelihood for P active points."""
         P = len(w0_arr)
         H = self.hessian_phi_batch(phis, w0_arr, wa_arr)
-        eigvals, eigvecs = np.linalg.eigh(H)  # (P, 3), (P, 3, 3)
+        eigvals, eigvecs = np.linalg.eigh(H)
         valid_H = np.all(eigvals > 0, axis=1)
         log_int = np.full(P, -np.inf)
         ldh = np.full(P, np.nan)
@@ -406,19 +406,15 @@ class JointLikelihood:
         x1, w1 = np.polynomial.hermite.hermgauss(gh_order)
         X0, X1, X2 = np.meshgrid(x1, x1, x1, indexing="ij")
         W0, W1, W2 = np.meshgrid(w1, w1, w1, indexing="ij")
-        X = np.stack([X0.ravel(), X1.ravel(), X2.ravel()], axis=1)  # (Q, 3)
+        X = np.stack([X0.ravel(), X1.ravel(), X2.ravel()], axis=1)
         logW = np.log(W0.ravel()) + np.log(W1.ravel()) + np.log(W2.ravel()) + np.sum(X ** 2, axis=1)
         Q = len(X)
-        # L_cov[p] = eigvecs[p] @ diag(1/sqrt(ev[p]))
-        L_cov = eigvecs * (1.0 / np.sqrt(ev_s))[:, None, :]  # (P, 3, 3)
-        # Compute per-active-point in chunks of Q nodes (fast!)
+        L_cov = eigvecs * (1.0 / np.sqrt(ev_s))[:, None, :]
         idxs = np.where(valid_H)[0]
-        # Vectorize across (batch_P, Q) -> e.g. 20 points * 125 = 2500 max per call
         bsize = max(1, 2500 // Q)
         for s in range(0, len(idxs), bsize):
             sub = idxs[s:s + bsize]
             B = len(sub)
-            # offsets shape (B, Q, 3)
             offs = np.einsum("pab,qb->pqa", L_cov[sub], np.sqrt(2.0) * X)
             p_all = (phis[sub, None, :] + offs).reshape(B * Q, 3)
             w0_rep = np.repeat(w0_arr[sub], Q)
@@ -461,7 +457,6 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
     J = len(thetas)
     chi2_arr, phis = jl.profile_batch_lm(w0_arr, wa_arr, phi_0, max_iter=18)
 
-    # Guard against any rare bad LM point (e.g. extreme corner): retry those with L-BFGS-B
     bad = ~np.isfinite(chi2_arr) | (chi2_arr > 1e10)
     if np.any(bad):
         for idx in np.where(bad)[0]:
@@ -473,7 +468,6 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
         c_ref, _ = jl.profile_phi(w0_arr[best_idx], wa_arr[best_idx], x0=phis[best_idx], tight=True)
         diff = abs(chi2_arr[best_idx] - c_ref)
         if diff > 5e-3:
-            # Re-solve top 200 points tightly with L-BFGS-B if needed
             top = np.argsort(chi2_arr)[:200]
             for idx in top:
                 c2, ph = jl.profile_phi(w0_arr[idx], wa_arr[idx], x0=phis[idx], tight=True)
@@ -481,15 +475,15 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
                     chi2_arr[idx], phis[idx] = c2, ph
 
     log_plr = -0.5 * (chi2_arr - chi2_0)
-    log_E_mix_PLR = float(logsumexp(log_plr) - np.log(J))
+    log_R_mix_PLR = float(logsumexp(log_plr) - np.log(J))
 
     res = {
         "chi2_0": chi2_0,
         "phi_0": phi_0.tolist(),
         "chi2_min_grid": float(np.min(chi2_arr)),
         "dchi2_grid": float(chi2_0 - np.min(chi2_arr)),
-        "log_E_mix_PLR": log_E_mix_PLR,
-        "E_mix_PLR": float(np.exp(min(log_E_mix_PLR, 700.0))),
+        "log_R_mix_PLR": log_R_mix_PLR,
+        "R_mix_PLR": float(np.exp(min(log_R_mix_PLR, 700.0))),
     }
 
     if do_gh:
@@ -504,7 +498,6 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
                                                 gh_order=gh_order, prior_mode="pre")
             log_m0_pre = float(lm0_p[0])
 
-        # Laplace for all points (single fast batched call!), then GH for active points
         log_m_broad, log_det_half = jl.log_marg_phi_gh_batch(w0_arr, wa_arr, phis, chi2_arr,
                                                              gh_order=1, prior_mode="broad")
         log_m_pre = None
@@ -526,12 +519,10 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
         log_num_broad = float(logsumexp(log_m_broad) - np.log(J))
         log_BF_broad = log_num_broad - log_m0_broad
         log_E_prof_broad = log_num_broad - (-0.5 * chi2_0)
-        log_E_curv = float(logsumexp(log_plr + (log_det_half - ldh0)) - np.log(J))
         res.update({
             "n_gh_active": int(len(act)),
             "BF_broad": float(np.exp(min(log_BF_broad, 700.0))),
             "E_prof_broad": float(np.exp(min(log_E_prof_broad, 700.0))),
-            "E_mix_PLR_curv": float(np.exp(min(log_E_curv, 700.0))),
             "occam_phi_null_broad": float(np.exp(log_m0_broad - (-0.5 * chi2_0))),
         })
         if do_pre_prior:
@@ -578,7 +569,9 @@ def eval_ui_cross_probe(bao: BAODataset, sn: SNDataset, cmb: CMBDataset):
     }
 
 
-def eval_per_probe_independent(bao: BAODataset, sn: SNDataset, cmb: CMBDataset, thetas: np.ndarray):
+def eval_per_probe_approx_plr(bao: BAODataset, sn: SNDataset, cmb: CMBDataset, thetas: np.ndarray):
+    """Approximate independent per-probe PLR product (NOT a proved composite-null e-value
+    because the BAO and SN PLR factors have non-constant nuisance Jacobians)."""
     r_b = eval_grid(JointLikelihood(bao, None, None), thetas, do_gh=False, verify_lm=True)
     r_s0 = minimize(lambda x: sn.chi2(x[0], -1.0, 0.0), [0.33], bounds=[(0.12, 0.65)], method="L-BFGS-B")
     c2_s0 = float(r_s0.fun)
@@ -590,14 +583,21 @@ def eval_per_probe_independent(bao: BAODataset, sn: SNDataset, cmb: CMBDataset, 
         rs = minimize(lambda x: sn.chi2(x[0], w0, wa), [om_prev], bounds=[(0.05, 0.70)], method="L-BFGS-B")
         c2_s[idx] = float(rs.fun)
         om_prev = float(rs.x[0])
-    E_sn = float(np.exp(logsumexp(-0.5 * (c2_s - c2_s0)) - np.log(len(thetas))))
+    R_sn = float(np.exp(logsumexp(-0.5 * (c2_s - c2_s0)) - np.log(len(thetas))))
     r_c = eval_grid(JointLikelihood(None, None, cmb), thetas, do_gh=False, verify_lm=True)
     return {
-        "E_BAO_indep": r_b["E_mix_PLR"],
-        "E_SN_indep": E_sn,
-        "E_CMB_indep": r_c["E_mix_PLR"],
-        "E_prod_indep": r_b["E_mix_PLR"] * E_sn * r_c["E_mix_PLR"],
+        "R_BAO_indep": r_b["R_mix_PLR"],
+        "R_SN_indep": R_sn,
+        "R_CMB_indep": r_c["R_mix_PLR"],
+        "R_prod_indep": r_b["R_mix_PLR"] * R_sn * r_c["R_mix_PLR"],
     }
+
+
+def _weighted_sum_with_se(items):
+    """Combine (weight, val, se) assuming independent IS seeds across distinct tuples."""
+    val = sum(w * v for w, v, _ in items)
+    se = float(np.sqrt(sum((w * s) ** 2 for w, _, s in items)))
+    return float(val), se
 
 
 def main():
@@ -607,6 +607,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--grid-n", type=int, default=30)
     ap.add_argument("--gh-order", type=int, default=5)
+    ap.add_argument("--fiss-draws", type=int, default=1200)
     args = ap.parse_args()
 
     t_start = time.time()
@@ -616,19 +617,32 @@ def main():
     sns = load_all_sn(args.sn_dir)
     cmbs = load_all_cmb()
 
-    default_grid = box_grid(BOX_PRIORS["Default"], n=args.grid_n)
-    results = {"meta": {"grid_n": args.grid_n, "gh_order": args.gh_order, "nuis_box": NUIS_BOX_BROAD, "vol_broad": VOL_BROAD}}
+    default_box = BOX_PRIORS["Default"]
+    default_grid = box_grid(default_box, n=args.grid_n)
+    results = {
+        "meta": {
+            "primary_evalue": "E_fiss (Rao-Blackwellized Gaussian Data-Fission Split-LRT, tau=sqrt(2), Default box)",
+            "tau_canonical": TAU_CANONICAL,
+            "fiss_draws": args.fiss_draws,
+            "grid_n": args.grid_n,
+            "gh_order": args.gh_order,
+            "nuis_box": NUIS_BOX_BROAD,
+            "vol_broad": VOL_BROAD,
+        }
+    }
 
     sn_list = ["Pantheon", "Pantheon+", "DESY5", "DES-Dovekie", "Union3", "Union3.1"]
     cmb_list = ["Planck2015", "Planck2018_PR3", "CamSpec_PR4"]
     bao_map = {"DR1": dr1, "DR2": dr2}
 
-    print("=== 1. Release-history matrix (Default 30x30 box) ===", flush=True)
+    print(f"=== 1. Release-history matrix (36 tuples: PRIMARY proved E_fiss M={args.fiss_draws} + E_prof + approx R_mix_PLR & BF) ===", flush=True)
     matrix = {}
+    seed_i = 2026000
     for bname, bao in bao_map.items():
         for sname in sn_list:
             sn = sns[sname]
             for cname in cmb_list:
+                seed_i += 1
                 cmb = cmbs[cname]
                 jl = JointLikelihood(bao, sn, cmb)
                 c2_0, p0 = jl.profile_phi(-1.0, 0.0, tight=True)
@@ -636,82 +650,130 @@ def main():
                 dchi2 = c2_0 - c2_1
                 sig = float(norm.isf(chi2_dist.sf(max(dchi2, 0.0), 2) / 2.0))
                 do_pre = (bname == "DR2" and sname in ("Pantheon+", "DES-Dovekie", "Union3.1") and cname == "CamSpec_PR4")
+                # Primary proved finite-sample composite-null e-value:
+                fiss = eval_fission_evalue(
+                    jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i,
+                    mode="focused_is", box=default_box,
+                    verify_lbfgs=(bname == "DR2" and sname == "Union3.1" and cname == "CamSpec_PR4"),
+                )
+                # Deterministic E_prof + approximate benchmarks R_mix_PLR and BF_broad:
                 ev = eval_grid(jl, default_grid, do_gh=True, gh_order=args.gh_order, do_pre_prior=do_pre, verify_lm=True)
                 key = f"{bname}|{sname}|{cname}"
                 rec = {
                     "dchi2_MAP": dchi2, "wilks_sigma": sig,
                     "mle_5d": p1.tolist(), "lcdm_3d": p0.tolist(),
                     "chi2_lcdm": c2_0,
-                    "E_mix_PLR": ev["E_mix_PLR"],
-                    "E_mix_PLR_curv": ev["E_mix_PLR_curv"],
-                    "BF_broad": ev["BF_broad"],
+                    "E_fiss": fiss["E_fiss"],
+                    "E_fiss_se": fiss["E_fiss_se"],
                     "E_prof_broad": ev["E_prof_broad"],
+                    "R_mix_PLR": ev["R_mix_PLR"],
+                    "BF_broad": ev["BF_broad"],
                     "occam_phi_null_broad": ev["occam_phi_null_broad"],
                     "n_gh_active": ev["n_gh_active"],
                 }
+                if "lbfgs_check" in fiss:
+                    rec["fiss_lbfgs_check"] = fiss["lbfgs_check"]
                 if do_pre:
                     rec["BF_pre"] = ev["BF_pre"]
                     rec["E_prof_pre"] = ev["E_prof_pre"]
                     rec["occam_phi_null_pre"] = ev["occam_phi_null_pre"]
                 matrix[key] = rec
-                print(f"  {key:32s}: dchi2={dchi2:5.2f} ({sig:.2f}s) | E_PLR={ev['E_mix_PLR']:7.3f}  BF={ev['BF_broad']:7.3f}  E_prof={ev['E_prof_broad']:.3e}", flush=True)
+                print(f"  {key:32s}: dchi2={dchi2:5.2f} ({sig:.2f}s) | "
+                      f"E_fiss={fiss['E_fiss']:6.3f}±{fiss['E_fiss_se']:.3f} | "
+                      f"E_prof={ev['E_prof_broad']:.2e} | approx R_PLR={ev['R_mix_PLR']:7.3f}", flush=True)
     results["matrix_36"] = matrix
 
     print("\n=== 2. BAO+CMB (no SN) & sensitivity variants ===", flush=True)
     extras = {}
     for bname, bao in bao_map.items():
         for cname in cmb_list:
+            seed_i += 1
             jl = JointLikelihood(bao, None, cmbs[cname])
             c2_0, _ = jl.profile_phi(-1.0, 0.0, tight=True)
             c2_1, p1 = jl.profile_all_5d(x0=np.array([0.34, 0.65, 0.0223, -0.5, -1.5]))
+            fiss = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, box=default_box)
             ev = eval_grid(jl, default_grid, do_gh=True, gh_order=args.gh_order, verify_lm=True)
             key = f"{bname}|NO_SN|{cname}"
-            extras[key] = {"dchi2_MAP": c2_0 - c2_1, "mle_5d": p1.tolist(),
-                           "E_mix_PLR": ev["E_mix_PLR"], "BF_broad": ev["BF_broad"], "E_prof_broad": ev["E_prof_broad"]}
-            print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_PLR={ev['E_mix_PLR']:7.3f}  BF={ev['BF_broad']:7.3f}  E_prof={ev['E_prof_broad']:.3e}", flush=True)
+            extras[key] = {
+                "dchi2_MAP": c2_0 - c2_1, "mle_5d": p1.tolist(),
+                "E_fiss": fiss["E_fiss"], "E_fiss_se": fiss["E_fiss_se"],
+                "E_prof_broad": ev["E_prof_broad"],
+                "R_mix_PLR": ev["R_mix_PLR"], "BF_broad": ev["BF_broad"],
+            }
+            print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_fiss={fiss['E_fiss']:6.3f}±{fiss['E_fiss_se']:.3f} | approx R_PLR={ev['R_mix_PLR']:7.3f}", flush=True)
 
     for cname in ["CamSpec_PR4", "Planck2018_PR3"]:
+        seed_i += 1
         jl = JointLikelihood(dr2, sns["Union3.1_v1.8"], cmbs[cname])
         c2_0, _ = jl.profile_phi(-1.0, 0.0, tight=True)
         c2_1, _ = jl.profile_all_5d()
+        fiss = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, box=default_box)
         ev = eval_grid(jl, default_grid, do_gh=True, gh_order=args.gh_order, verify_lm=True)
         key = f"DR2|Union3.1_v1.8|{cname}"
-        extras[key] = {"dchi2_MAP": c2_0 - c2_1, "E_mix_PLR": ev["E_mix_PLR"], "BF_broad": ev["BF_broad"], "E_prof_broad": ev["E_prof_broad"]}
-        print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_PLR={ev['E_mix_PLR']:7.3f}  BF={ev['BF_broad']:7.3f}", flush=True)
+        extras[key] = {
+            "dchi2_MAP": c2_0 - c2_1,
+            "E_fiss": fiss["E_fiss"], "E_fiss_se": fiss["E_fiss_se"],
+            "E_prof_broad": ev["E_prof_broad"],
+            "R_mix_PLR": ev["R_mix_PLR"], "BF_broad": ev["BF_broad"],
+        }
+        print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_fiss={fiss['E_fiss']:6.3f}±{fiss['E_fiss_se']:.3f} | approx R_PLR={ev['R_mix_PLR']:7.3f}", flush=True)
 
     for sname in ["Pantheon+", "DESY5", "DES-Dovekie", "Union3", "Union3.1"]:
+        seed_i += 1
         jl = JointLikelihood(dr2, sns[sname], cmbs["Planck2018_AL"])
         c2_0, _ = jl.profile_phi(-1.0, 0.0, tight=True)
         c2_1, _ = jl.profile_all_5d()
+        fiss = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, box=default_box)
         ev = eval_grid(jl, default_grid, do_gh=True, gh_order=args.gh_order, verify_lm=True)
         key = f"DR2|{sname}|Planck2018_AL"
-        extras[key] = {"dchi2_MAP": c2_0 - c2_1, "E_mix_PLR": ev["E_mix_PLR"], "BF_broad": ev["BF_broad"], "E_prof_broad": ev["E_prof_broad"]}
-        print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_PLR={ev['E_mix_PLR']:7.3f}  BF={ev['BF_broad']:7.3f}", flush=True)
+        extras[key] = {
+            "dchi2_MAP": c2_0 - c2_1,
+            "E_fiss": fiss["E_fiss"], "E_fiss_se": fiss["E_fiss_se"],
+            "E_prof_broad": ev["E_prof_broad"],
+            "R_mix_PLR": ev["R_mix_PLR"], "BF_broad": ev["BF_broad"],
+        }
+        print(f"  {key:32s}: dchi2={c2_0-c2_1:5.2f} | E_fiss={fiss['E_fiss']:6.3f}±{fiss['E_fiss_se']:.3f} | approx R_PLR={ev['R_mix_PLR']:7.3f}", flush=True)
 
     brieden_sens = {}
     for sname in ["Pantheon+", "DES-Dovekie", "Union3.1", "DESY5"]:
+        seed_i += 1
         jl = JointLikelihood(dr2, sns[sname], cmbs["CamSpec_PR4"], rd_mode="brieden")
+        fiss = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, box=default_box)
         ev = eval_grid(jl, default_grid, do_gh=False, verify_lm=True)
-        brieden_sens[sname] = ev["E_mix_PLR"]
-        print(f"  Brieden r_d DR2|{sname}|CamSpec_PR4: E_PLR={ev['E_mix_PLR']:.3f}", flush=True)
+        brieden_sens[sname] = {
+            "E_fiss": fiss["E_fiss"], "E_fiss_se": fiss["E_fiss_se"],
+            "R_mix_PLR": ev["R_mix_PLR"],
+        }
+        print(f"  Brieden r_d DR2|{sname}|PR4: E_fiss={fiss['E_fiss']:.3f}±{fiss['E_fiss_se']:.3f} | approx R_PLR={ev['R_mix_PLR']:.3f}", flush=True)
     extras["brieden_rd_sensitivity"] = brieden_sens
     results["extras"] = extras
 
-    print("\n=== 3. Exact cross-probe UI and literal independent product (DR2 + CamSpec_PR4) ===", flush=True)
+    print("\n=== 3. Deterministic UI, UI_mix, proved per-probe products & approx PLR product (DR2 + CamSpec_PR4) ===", flush=True)
     ui_res = {}
-    indep_res = {}
+    ui_mix_res = {}
+    proved_prod_res = {}
+    approx_prod_res = {}
     for sname in ["Pantheon+", "DESY5", "DES-Dovekie", "Union3", "Union3.1"]:
+        seed_i += 10
         u = eval_ui_cross_probe(dr2, sns[sname], cmbs["CamSpec_PR4"])
         ui_res[sname] = u
-        ip = eval_per_probe_independent(dr2, sns[sname], cmbs["CamSpec_PR4"], default_grid)
-        indep_res[sname] = ip
-        print(f"  {sname:12s}: UI CS->B={u['E_CS_to_B']:6.3f} BC->S={u['E_BC_to_S']:6.3f} BS->C={u['E_BS_to_C']:.3f} avg3={u['E_UI_avg3']:6.3f} | "
-              f"Indep B={ip['E_BAO_indep']:.3f} S={ip['E_SN_indep']:.3f} C={ip['E_CMB_indep']:.3f} prod={ip['E_prod_indep']:.3f}", flush=True)
+        um = eval_ui_mix_cross_probe(dr2, sns[sname], cmbs["CamSpec_PR4"], default_grid, JointLikelihood)
+        ui_mix_res[sname] = um
+        pp = eval_per_probe_proved_products(dr2, sns[sname], cmbs["CamSpec_PR4"], default_grid, JointLikelihood,
+                                            tau=TAU_CANONICAL, n_draws=800, seed=seed_i)
+        proved_prod_res[sname] = pp
+        ap_plr = eval_per_probe_approx_plr(dr2, sns[sname], cmbs["CamSpec_PR4"], default_grid)
+        approx_prod_res[sname] = ap_plr
+        print(f"  {sname:12s}: UI={u['E_UI_avg3']:.3f} | UI_mix(avg2={um['E_UI_mix_avg2_BS']:.3f}, avg3={um['E_UI_mix_avg3']:.3f}) | "
+              f"E_prod_fiss={pp['E_prod_fiss']:.4f} | E_prod_prof={pp['E_prod_prof']:.2e} | approx R_prod={ap_plr['R_prod_indep']:.3f}", flush=True)
     results["ui_cross_probe"] = ui_res
-    results["indep_product"] = indep_res
+    results["ui_mix_cross_probe"] = ui_mix_res
+    results["proved_per_probe_product"] = proved_prod_res
+    results["approx_per_probe_plr_product"] = approx_prod_res
 
-    print("\n=== 4. Prior-specification sensitivity (DR2 + CamSpec_PR4) ===", flush=True)
-    prior_sens = {}
+    print("\n=== 4. Prior-specification sensitivity (DR2 + CamSpec_PR4): PRIMARY E_fiss & approx R_mix_PLR ===", flush=True)
+    prior_sens_fiss = {}
+    prior_sens_plr = {}
     spec_grids = {
         "Narrow": box_grid(BOX_PRIORS["Narrow"], n=30),
         "Default": box_grid(BOX_PRIORS["Default"], n=30),
@@ -720,30 +782,55 @@ def main():
         "Thawing": thawing_grid(40, 25),
         "Freezing": freezing_grid(80),
     }
+    fiss_domains = {
+        "Narrow":   {"box": BOX_PRIORS["Narrow"], "domain": None},
+        "Default":  {"box": BOX_PRIORS["Default"], "domain": None},
+        "Wide":     {"box": BOX_PRIORS["Wide"], "domain": None},
+        "Ong":      {"box": BOX_PRIORS["Ong"], "domain": None},
+        "Thawing":  {"box": None, "domain": "Thawing"},
+        "Freezing": {"box": (-0.95, -0.75, 0.0, 0.3), "domain": None},
+        "Unconstrained": {"box": None, "domain": None},
+    }
     for sname in ["Pantheon+", "DESY5", "DES-Dovekie", "Union3", "Union3.1"]:
         jl = JointLikelihood(dr2, sns[sname], cmbs["CamSpec_PR4"])
-        prior_sens[sname] = {}
-        row = []
+        prior_sens_fiss[sname] = {}
+        prior_sens_plr[sname] = {}
+        row_f = []
+        for pname, kw in fiss_domains.items():
+            seed_i += 1
+            if pname == "Default":
+                m_key = f"DR2|{sname}|CamSpec_PR4"
+                prior_sens_fiss[sname][pname] = {"E_fiss": matrix[m_key]["E_fiss"], "E_fiss_se": matrix[m_key]["E_fiss_se"]}
+            else:
+                f = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, **kw)
+                prior_sens_fiss[sname][pname] = {"E_fiss": f["E_fiss"], "E_fiss_se": f["E_fiss_se"]}
+            row_f.append(f"{pname}={prior_sens_fiss[sname][pname]['E_fiss']:.3f}")
         for pname, pgrid in spec_grids.items():
             ev = eval_grid(jl, pgrid, do_gh=False, verify_lm=True)
-            prior_sens[sname][pname] = ev["E_mix_PLR"]
-            row.append(f"{pname}={ev['E_mix_PLR']:.3f}")
-        print(f"  {sname:12s}: " + "  ".join(row), flush=True)
-    results["prior_sensitivity"] = prior_sens
+            prior_sens_plr[sname][pname] = ev["R_mix_PLR"]
+        print(f"  {sname:12s} E_fiss: " + "  ".join(row_f), flush=True)
+    results["prior_sensitivity_E_fiss"] = prior_sens_fiss
+    results["prior_sensitivity_R_mix_PLR"] = prior_sens_plr
 
     print("\n=== 5. LRG2-removed sensitivity (DR2 no LRG2 + CamSpec_PR4, Default box) ===", flush=True)
     lrg2_sens = {}
     for sname in ["Pantheon+", "DESY5", "DES-Dovekie", "Union3", "Union3.1"]:
+        seed_i += 1
         jl = JointLikelihood(dr2_no_lrg2, sns[sname], cmbs["CamSpec_PR4"])
         c2_0, _ = jl.profile_phi(-1.0, 0.0, tight=True)
         c2_1, _ = jl.profile_all_5d()
+        fiss = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=args.fiss_draws, seed=seed_i, box=default_box)
         ev = eval_grid(jl, default_grid, do_gh=True, gh_order=args.gh_order, verify_lm=True)
-        lrg2_sens[sname] = {"dchi2_MAP": c2_0 - c2_1, "E_mix_PLR": ev["E_mix_PLR"],
-                            "BF_broad": ev["BF_broad"], "E_prof_broad": ev["E_prof_broad"]}
-        print(f"  {sname:12s}: dchi2={c2_0-c2_1:5.2f} | E_PLR={ev['E_mix_PLR']:7.3f}  BF={ev['BF_broad']:7.3f}", flush=True)
+        lrg2_sens[sname] = {
+            "dchi2_MAP": c2_0 - c2_1,
+            "E_fiss": fiss["E_fiss"], "E_fiss_se": fiss["E_fiss_se"],
+            "E_prof_broad": ev["E_prof_broad"],
+            "R_mix_PLR": ev["R_mix_PLR"], "BF_broad": ev["BF_broad"],
+        }
+        print(f"  {sname:12s}: dchi2={c2_0-c2_1:5.2f} | E_fiss={fiss['E_fiss']:6.3f}±{fiss['E_fiss_se']:.3f} | approx R_PLR={ev['R_mix_PLR']:7.3f}", flush=True)
     results["lrg2_removed"] = lrg2_sens
 
-    print("\n=== 6. Sequential release-history averages (E_mix_PLR, Default box) ===", flush=True)
+    print("\n=== 6. Sequential release-history averages (PRIMARY E_fiss & approx R_mix_PLR) ===", flush=True)
     lineages = {
         "Pantheon_lineage": ("Pantheon", "Pantheon+"),
         "DES_lineage": ("DESY5", "DES-Dovekie"),
@@ -751,60 +838,109 @@ def main():
     }
     seq_summary = {}
     for lname, (sn1, sn2) in lineages.items():
-        e_cart_eq = float(np.mean([matrix[f"{b}|{s}|{c}"]["E_mix_PLR"]
-                                   for b in ("DR1", "DR2") for s in (sn1, sn2) for c in cmb_list]))
-        bf_cart_eq = float(np.mean([matrix[f"{b}|{s}|{c}"]["BF_broad"]
-                                    for b in ("DR1", "DR2") for s in (sn1, sn2) for c in cmb_list]))
-        e_bs_eq_pr4 = float(np.mean([matrix[f"{b}|{s}|CamSpec_PR4"]["E_mix_PLR"]
-                                     for b in ("DR1", "DR2") for s in (sn1, sn2)]))
+        # Primary E_fiss weighted combinations (with propagated IS standard errors)
+        cart_keys = [f"{b}|{s}|{c}" for b in ("DR1", "DR2") for s in (sn1, sn2) for c in cmb_list]
+        ef_cart_eq, ef_cart_eq_se = _weighted_sum_with_se([(1.0 / len(cart_keys), matrix[k]["E_fiss"], matrix[k]["E_fiss_se"]) for k in cart_keys])
+        bs_keys = [f"{b}|{s}|CamSpec_PR4" for b in ("DR1", "DR2") for s in (sn1, sn2)]
+        ef_bs_eq, ef_bs_eq_se = _weighted_sum_with_se([(1.0 / len(bs_keys), matrix[k]["E_fiss"], matrix[k]["E_fiss_se"]) for k in bs_keys])
+
         w_b = {"DR1": 1.0 / 9.0, "DR2": 3.0 / 9.0}
         w_s = {sn1: 1.0 / 3.0, sn2: 1.0 / 3.0}
         w_c = {"Planck2015": 1.0 / 6.0, "Planck2018_PR3": 2.0 / 6.0, "CamSpec_PR4": 2.0 / 6.0}
-        e_future_cart = sum(w_b[b] * w_s[s] * w_c[c] * matrix[f"{b}|{s}|{c}"]["E_mix_PLR"]
-                            for b in w_b for s in w_s for c in w_c)
-        e_chrono2_p18_pr4 = 0.5 * (matrix[f"DR1|{sn1}|Planck2018_PR3"]["E_mix_PLR"] + matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_mix_PLR"])
-        e_chrono2_pr4 = 0.5 * (matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_mix_PLR"] + matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_mix_PLR"])
-        e_chrono_fut = (1.0 / 9.0) * matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_mix_PLR"] + (3.0 / 9.0) * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_mix_PLR"]
-        best_key = max((f"{b}|{s}|{c}" for b in ("DR1", "DR2") for s in (sn1, sn2) for c in cmb_list),
-                       key=lambda k: matrix[k]["E_mix_PLR"])
+        ef_fut_cart, ef_fut_cart_se = _weighted_sum_with_se([
+            (w_b[b] * w_s[s] * w_c[c], matrix[f"{b}|{s}|{c}"]["E_fiss"], matrix[f"{b}|{s}|{c}"]["E_fiss_se"])
+            for b in w_b for s in w_s for c in w_c
+        ])
+        ef_chrono2, ef_chrono2_se = _weighted_sum_with_se([
+            (0.5, matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_fiss"], matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_fiss_se"]),
+            (0.5, matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"], matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss_se"]),
+        ])
+        ef_chrono_fut, ef_chrono_fut_se = _weighted_sum_with_se([
+            (1.0 / 9.0, matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_fiss"], matrix[f"DR1|{sn1}|CamSpec_PR4"]["E_fiss_se"]),
+            (3.0 / 9.0, matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"], matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss_se"]),
+        ])
+
+        # Approximate R_mix_PLR combinations (benchmark only)
+        r_cart_eq = float(np.mean([matrix[k]["R_mix_PLR"] for k in cart_keys]))
+        bf_cart_eq = float(np.mean([matrix[k]["BF_broad"] for k in cart_keys]))
+        r_bs_eq = float(np.mean([matrix[k]["R_mix_PLR"] for k in bs_keys]))
+        r_fut_cart = sum(w_b[b] * w_s[s] * w_c[c] * matrix[f"{b}|{s}|{c}"]["R_mix_PLR"] for b in w_b for s in w_s for c in w_c)
+        r_chrono2 = 0.5 * (matrix[f"DR1|{sn1}|CamSpec_PR4"]["R_mix_PLR"] + matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"])
+        r_chrono_fut = (1.0 / 9.0) * matrix[f"DR1|{sn1}|CamSpec_PR4"]["R_mix_PLR"] + (3.0 / 9.0) * matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"]
+
         latest_key = f"DR2|{sn2}|CamSpec_PR4"
-        w_scan = {}
+        best_fiss_key = max(cart_keys, key=lambda k: matrix[k]["E_fiss"])
+        best_plr_key = max(cart_keys, key=lambda k: matrix[k]["R_mix_PLR"])
+
+        w_scan_fiss = {}
+        w_scan_plr = {}
         for w2 in [0.0, 0.25, 1.0 / 3.0, 0.5, 2.0 / 3.0, 0.75, 0.9, 1.0]:
-            w_scan[f"{w2:.3f}"] = float((1.0 - w2) * matrix[f"DR1|{sn2}|CamSpec_PR4"]["E_mix_PLR"] + w2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_mix_PLR"])
-        sn_scan = {}
+            w_scan_fiss[f"{w2:.3f}"] = float((1.0 - w2) * matrix[f"DR1|{sn2}|CamSpec_PR4"]["E_fiss"] + w2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"])
+            w_scan_plr[f"{w2:.3f}"] = float((1.0 - w2) * matrix[f"DR1|{sn2}|CamSpec_PR4"]["R_mix_PLR"] + w2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"])
+        sn_scan_fiss = {}
+        sn_scan_plr = {}
         for ws2 in [0.0, 0.25, 0.5, 0.75, 1.0]:
-            sn_scan[f"{ws2:.2f}"] = float((1.0 - ws2) * matrix[f"DR2|{sn1}|CamSpec_PR4"]["E_mix_PLR"] + ws2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_mix_PLR"])
+            sn_scan_fiss[f"{ws2:.2f}"] = float((1.0 - ws2) * matrix[f"DR2|{sn1}|CamSpec_PR4"]["E_fiss"] + ws2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"])
+            sn_scan_plr[f"{ws2:.2f}"] = float((1.0 - ws2) * matrix[f"DR2|{sn1}|CamSpec_PR4"]["R_mix_PLR"] + ws2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"])
+
         seq_summary[lname] = {
             "latest_key": latest_key,
-            "latest_E_PLR": matrix[latest_key]["E_mix_PLR"],
-            "latest_BF": matrix[latest_key]["BF_broad"],
+            "latest_E_fiss": matrix[latest_key]["E_fiss"],
+            "latest_E_fiss_se": matrix[latest_key]["E_fiss_se"],
             "latest_E_prof": matrix[latest_key]["E_prof_broad"],
-            "oracle_best_key": best_key,
-            "oracle_best_E_PLR": matrix[best_key]["E_mix_PLR"],
-            "cart_equal_E_PLR": e_cart_eq,
+            "latest_R_PLR": matrix[latest_key]["R_mix_PLR"],
+            "latest_BF": matrix[latest_key]["BF_broad"],
+            "oracle_best_E_fiss_key": best_fiss_key,
+            "oracle_best_E_fiss": matrix[best_fiss_key]["E_fiss"],
+            "cart_equal_E_fiss": ef_cart_eq, "cart_equal_E_fiss_se": ef_cart_eq_se,
+            "bs_equal_PR4_E_fiss": ef_bs_eq, "bs_equal_PR4_E_fiss_se": ef_bs_eq_se,
+            "cart_future_reserved_E_fiss": ef_fut_cart, "cart_future_reserved_E_fiss_se": ef_fut_cart_se,
+            "chrono2_PR4_E_fiss": ef_chrono2, "chrono2_PR4_E_fiss_se": ef_chrono2_se,
+            "chrono_future_1_3_5_E_fiss": ef_chrono_fut, "chrono_future_1_3_5_E_fiss_se": ef_chrono_fut_se,
+            "E_fiss_DR3_needed_for_20": float((20.0 - ef_chrono_fut) / (5.0 / 9.0)),
+            "w_DR2_scan_E_fiss": w_scan_fiss,
+            "w_SN2_scan_E_fiss": sn_scan_fiss,
+            # Approximate R_mix_PLR benchmarks
+            "oracle_best_R_PLR_key": best_plr_key,
+            "oracle_best_R_PLR": matrix[best_plr_key]["R_mix_PLR"],
+            "cart_equal_R_PLR": r_cart_eq,
             "cart_equal_BF": bf_cart_eq,
-            "bs_equal_PR4_E_PLR": e_bs_eq_pr4,
-            "cart_future_reserved_E_PLR": float(e_future_cart),
-            "chrono2_P18_PR4_E_PLR": float(e_chrono2_p18_pr4),
-            "chrono2_PR4_E_PLR": float(e_chrono2_pr4),
-            "chrono_future_1_3_5_E_PLR": float(e_chrono_fut),
-            "E_next_needed_for_20": float((20.0 - e_chrono_fut) / (5.0 / 9.0)),
-            "w_DR2_scan_latest_SN": w_scan,
-            "w_SN2_scan_DR2": sn_scan,
+            "bs_equal_PR4_R_PLR": r_bs_eq,
+            "cart_future_reserved_R_PLR": float(r_fut_cart),
+            "chrono2_PR4_R_PLR": float(r_chrono2),
+            "chrono_future_1_3_5_R_PLR": float(r_chrono_fut),
+            "R_PLR_DR3_needed_for_20": float((20.0 - r_chrono_fut) / (5.0 / 9.0)),
+            "w_DR2_scan_R_PLR": w_scan_plr,
+            "w_SN2_scan_R_PLR": sn_scan_plr,
         }
-        print(f"  {lname:17s}: latest={matrix[latest_key]['E_mix_PLR']:6.3f} | oracle={matrix[best_key]['E_mix_PLR']:7.2f} ({best_key}) | "
-              f"cart_eq={e_cart_eq:6.3f} | cart_fut={e_future_cart:6.3f} | bs_eq={e_bs_eq_pr4:6.3f} | chrono2={e_chrono2_pr4:6.3f} | need_DR3={seq_summary[lname]['E_next_needed_for_20']:.1f}", flush=True)
+        print(f"  {lname:17s} [E_fiss]: latest={matrix[latest_key]['E_fiss']:6.3f} | cart_eq={ef_cart_eq:6.3f}±{ef_cart_eq_se:.3f} | "
+              f"cart_fut={ef_fut_cart:6.3f} | chrono_fut={ef_chrono_fut:6.3f} | need_DR3={seq_summary[lname]['E_fiss_DR3_needed_for_20']:.1f}", flush=True)
     results["sequential_summary"] = seq_summary
 
     print("\n=== 7. Convergence checks (DR2 + SN + CamSpec_PR4) ===", flush=True)
+    conv_fiss = {}
+    for sname in ["Pantheon+", "DES-Dovekie", "Union3.1", "DESY5"]:
+        jl = JointLikelihood(dr2, sns[sname], cmbs["CamSpec_PR4"])
+        conv_fiss[sname] = {}
+        for m_d in [200, 600, 1200, 2400]:
+            seed_i += 1
+            f = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=m_d, seed=seed_i, mode="focused_is", box=default_box)
+            conv_fiss[sname][f"is_{m_d}"] = {"E_fiss": f["E_fiss"], "se": f["E_fiss_se"]}
+        seed_i += 1
+        fd = eval_fission_evalue(jl, tau=TAU_CANONICAL, n_draws=3000, seed=seed_i, mode="direct_mc", box=default_box)
+        conv_fiss[sname]["direct_mc_3000"] = {"E_fiss": fd["E_fiss"], "se": fd["E_fiss_se"]}
+        print(f"  Fiss {sname:12s}: IS200={conv_fiss[sname]['is_200']['E_fiss']:.3f} IS600={conv_fiss[sname]['is_600']['E_fiss']:.3f} "
+              f"IS1200={conv_fiss[sname]['is_1200']['E_fiss']:.3f} IS2400={conv_fiss[sname]['is_2400']['E_fiss']:.3f}±{conv_fiss[sname]['is_2400']['se']:.3f} | "
+              f"MC3000={fd['E_fiss']:.3f}±{fd['E_fiss_se']:.3f}", flush=True)
+
     conv_grid = {}
     for sname in ["Pantheon+", "DESY5", "DES-Dovekie", "Union3.1"]:
         jl = JointLikelihood(dr2, sns[sname], cmbs["CamSpec_PR4"])
         conv_grid[sname] = {}
         for gn in [15, 30, 60, 120]:
-            ev = eval_grid(jl, box_grid(BOX_PRIORS["Default"], n=gn), do_gh=False, verify_lm=(gn <= 60))
-            conv_grid[sname][str(gn)] = ev["E_mix_PLR"]
-        print(f"  Grid {sname:12s}: " + "  ".join(f"n={gn}:{conv_grid[sname][str(gn)]:.4f}" for gn in [15, 30, 60, 120]), flush=True)
+            ev = eval_grid(jl, box_grid(default_box, n=gn), do_gh=False, verify_lm=(gn <= 60))
+            conv_grid[sname][str(gn)] = ev["R_mix_PLR"]
+        print(f"  Grid {sname:12s} (R_PLR): " + "  ".join(f"n={gn}:{conv_grid[sname][str(gn)]:.4f}" for gn in [15, 30, 60, 120]), flush=True)
 
     conv_gh = {}
     for sname in ["DES-Dovekie", "Union3.1", "DESY5"]:
@@ -814,34 +950,8 @@ def main():
             ev = eval_grid(jl, default_grid, do_gh=True, gh_order=go, verify_lm=True)
             conv_gh[sname][str(go)] = {"BF_broad": ev["BF_broad"], "E_prof_broad": ev["E_prof_broad"]}
         print(f"  GH   {sname:12s}: " + "  ".join(f"q={go}:BF={conv_gh[sname][str(go)]['BF_broad']:.5f}" for go in [1, 3, 5, 7]), flush=True)
-    results["convergence"] = {"grid_n": conv_grid, "gh_order": conv_gh}
 
-    print("\n=== 8. Approximate full-CMB+lensing Laplace-calibrated upper-bound check ===", flush=True)
-    lens_gaps = {
-        "Pantheon+": (10.7, 2.8),
-        "DESY5": (21.0, 4.2),
-        "Union3": (17.4, 3.8),
-        "DES-Dovekie": (float(chi2_dist.isf(2.0 * norm.sf(3.2), 2)), 3.2),
-        "Union3.1": (float(chi2_dist.isf(2.0 * norm.sf(3.4), 2)), 3.4),
-    }
-    lens_cal = {}
-    for sname, (dc_full, sig_full) in lens_gaps.items():
-        rec = matrix[f"DR2|{sname}|CamSpec_PR4"]
-        dc_early = rec["dchi2_MAP"]
-        gap = dc_full - dc_early
-        factor = float(np.exp(0.5 * gap))
-        e_est = rec["E_mix_PLR"] * factor
-        rec_dr1 = matrix[f"DR1|{sname}|CamSpec_PR4"]
-        e_dr1_est = rec_dr1["E_mix_PLR"] * factor
-        lens_cal[sname] = {
-            "dchi2_early": dc_early, "dchi2_full_pub": dc_full, "sigma_full_pub": sig_full,
-            "gap_dchi2": gap, "boost_factor": factor,
-            "E_DR2_scaled": e_est, "E_DR1_DR2_eq_scaled": 0.5 * (e_dr1_est + e_est),
-            "E_DR2_future_1_3_5": (1.0 / 9.0) * e_dr1_est + (3.0 / 9.0) * e_est,
-        }
-        print(f"  {sname:12s}: early={dc_early:5.2f} full={dc_full:5.2f} (gap={gap:+.2f}, x{factor:.2f}) | "
-              f"E_DR2~{e_est:6.2f} | eq(DR1,DR2)~{0.5*(e_dr1_est+e_est):6.2f} | fut(1/9,3/9)~{lens_cal[sname]['E_DR2_future_1_3_5']:6.2f}", flush=True)
-    results["full_cmb_lensing_approx"] = lens_cal
+    results["convergence"] = {"fiss_draws": conv_fiss, "grid_n": conv_grid, "gh_order": conv_gh}
 
     results["runtime_sec"] = round(time.time() - t_start, 2)
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
