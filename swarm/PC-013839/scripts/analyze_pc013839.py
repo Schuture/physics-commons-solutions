@@ -455,14 +455,15 @@ beta_maps = {}
 for alg in nd_algs:
     tr_map_20, _, _ = linear_trend_dec(nd_d[alg], nd_d["years"], nd_d["months"], 2003, 2020)
     aer_0317 = align_nd_0317(nd_d[alg])
-    instr = align_nd_0317(nd_d["lnNd_G18_37_T"]) if alg == "lnNd_G18_37_A" else None
+    t_key = alg[:-2] + "_T" if alg.endswith("_A") else None
+    instr = align_nd_0317(nd_d[t_key]) if (t_key is not None and t_key in nd_d.files) else None
     results["route1_isccp_nd"][alg] = {}
     print(f"\nAlgorithm: {alg}")
     for rn in ["Trop_40S_40N", "Ocean_60S_60N"]:
         results["route1_isccp_nd"][alg][rn] = {}
         for lev in ["low_unobsc", "low_raw", "mid", "high", "tot"]:
             for band in ["sw", "lw"]:
-                if alg != "lnNd_G18_37_A" and (lev not in ("low_unobsc", "low_raw", "tot") or band != "sw"):
+                if alg != "lnNd_G18_37_A" and (lev not in ("low_unobsc", "low_raw", "tot") or (band != "sw" and lev != "low_unobsc")):
                     continue
                 res, bmap = regress_project(Xm_n1, aer_0317, instr, rad_0317[f"{lev}_{band}"], mos_0317, tr_map_20, REGIONS[rn])
                 results["route1_isccp_nd"][alg][rn][f"{lev}_{band}"] = res
