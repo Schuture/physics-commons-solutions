@@ -18,7 +18,7 @@ Combines:
 
 Reproducible CLI:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    python3 submission/PC-004033/run_csm_analysis.py
+    python3 run_csm_analysis.py
 """
 
 import os
@@ -522,16 +522,110 @@ def run_emcee_model(obs, continuous=False, n_gh=160, nwalkers=24, nsteps=5000,
     return out
 
 
+def _split_gl_volume_stats(mu, sg, dM_fn, knots=(math.log(0.3), math.log(2.0)), n_per_seg=32):
+    """
+    Exact split-domain Gauss-Legendre integration over u = ln(tau) in [mu - 7*sg, mu + 7*sg],
+    splitting at piecewise knots (e.g. ln(0.3) and ln(2.0)) so B_eff, mu_vol, and p_vol(tau >= 2 d)
+    have zero step-function aliasing and machine-precision accuracy (<1e-10).
+    """
+    u_lo = mu - 7.0 * sg
+    u_hi = mu + 7.0 * sg
+    pts = [u_lo] + sorted(k for k in knots if u_lo < k < u_hi) + [u_hi]
+    u_gl, w_gl = _cached_leggauss(n_per_seg)
+    u_list, w_pdf_list = [], []
+    inv_norm = 1.0 / (math.sqrt(2.0 * math.pi) * sg)
+    for a, b in zip(pts[:-1], pts[1:]):
+        half = 0.5 * (b - a)
+        mid = 0.5 * (a + b)
+        u_seg = mid + half * u_gl
+        w_seg = (half * w_gl) * np.exp(-0.5 * ((u_seg - mu) / sg) ** 2) * inv_norm
+        u_list.append(u_seg)
+        w_pdf_list.append(w_seg)
+    u_all = np.concatenate(u_list)
+    w_pdf = np.concatenate(w_pdf_list)
+    t_all = np.exp(u_all)
+    B_all = 10.0 ** (-0.6 * dM_fn(t_all))
+    invB_mean = float(np.sum(w_pdf / B_all))
+    B_eff = 1.0 / invB_mean
+    w_vol = (w_pdf / B_all) / invB_mean
+    mu_vol = float(np.sum(w_vol * u_all))
+    p_ge2 = float(np.sum(w_vol[u_all >= math.log(2.0)]))
+    return B_eff, mu_vol, p_ge2, t_all, w_vol
+
+
 # =============================================================================
 # MODULE 3: Malmquist / 1/V_max Volume Correction & Joint Luminosity Coupling
 # =============================================================================
-def volume_correction_analysis(df_sn2, jg_df, poise_df, m1_samples, det_model="D1"):
+def volume_correction_analysis(df_sn2, jg_df, poise_df, m1_samples, det_model="D1", m2_samples=None):
     """
     Quantify exact Malmquist / 1/V_max selection bias reconciling:
       - Bruch+23 magnitude-limited flash fraction (~59% raw <2d; our forward-modeled f_mag)
       - Hinds+25 magnitude-limited (67+/-6%) vs volume-corrected (36+5/-7%) CSM fraction
       - JG+24 & POISE+26 host-extinction-corrected luminosity boost Delta M_g(Class / t_IIn)
+      - Continuous M2 (f_vol = 1 by construction) vs Mixture M1 (f_vol < 1) behavior
     """
+    # 0. Exact Bruch+23 fitted-sample luminosity comparison (all flashers vs non-flashers & splits)
+    fl_nom = df_sn2[df_sn2["Flash"].isin(["yes", "yes?"])]
+    nf_nom = df_sn2[~df_sn2["Flash"].isin(["yes", "yes?"])]
+    fl_ge2 = fl_nom[fl_nom["Date1sp"] >= 2.0]
+    fl_lt2 = fl_nom[fl_nom["Date1sp"] < 2.0]
+    fl_str = df_sn2[df_sn2["Flash"] == "yes"]
+    nf_str = df_sn2[df_sn2["Flash"] != "yes"]
+
+    def cmp_mag(a_s, b_s):
+        va = a_s.dropna().values
+        vb = b_s.dropna().values
+        _, p_mw = stats.mannwhitneyu(va, vb)
+        _, p_w = stats.ttest_ind(va, vb, equal_var=False)
+        return {
+            "fl_med": float(np.median(va)), "fl_mean": float(np.mean(va)), "n_fl": int(len(va)),
+            "nf_med": float(np.median(vb)), "nf_mean": float(np.mean(vb)), "n_nf": int(len(vb)),
+            "delta_med": float(np.median(va) - np.median(vb)),
+            "delta_mean": float(np.mean(va) - np.mean(vb)),
+            "mw_p": float(p_mw), "welch_p": float(p_w),
+        }
+
+    gr_exc_b = np.maximum(0.0, df_sn2["gr_pk"].fillna(0.0).values - (-0.10))
+    Mr_corr_series = pd.Series(df_sn2["Mpk_r"].values - 2.6 * np.minimum(gr_exc_b, 1.0), index=df_sn2.index)
+    t5_df = pd.read_csv(os.path.join(DATA_DIR, "bruch23_tau.csv"))
+    t5_r_all = t5_df[t5_df["Filt"] == "r"].dropna(subset=["tau", "MAGpk"])
+    t5_r_ii = t5_r_all[t5_r_all["Type"] == "SN II"]
+    sp_t5_ii = stats.spearmanr(t5_r_ii["tau"], t5_r_ii["MAGpk"])
+    sp_t5_all = stats.spearmanr(t5_r_all["tau"], t5_r_all["MAGpk"])
+    t3_df = pd.read_csv(os.path.join(DATA_DIR, "bruch23_sedm_snr.csv"))
+    pr_t3 = stats.pearsonr(t3_df["omag"], t3_df["SNR"])
+    sp_t3 = stats.spearmanr(t3_df["omag"], t3_df["SNR"])
+    lt2_all = df_sn2[df_sn2["Date1sp"] < 2.0]
+    g17 = lt2_all[~((lt2_all["Inst"].astype(str).str.contains("SEDm", case=False)) & (lt2_all["SEDm_SNR"] < 15.0))]
+    bruch_phot = {
+        "all_nominal_Mg": cmp_mag(fl_nom["Mpk_g"], nf_nom["Mpk_g"]),
+        "all_nominal_Mr": cmp_mag(fl_nom["Mpk_r"], nf_nom["Mpk_r"]),
+        "all_nominal_Mr_dustcorr": cmp_mag(Mr_corr_series.loc[fl_nom.index], Mr_corr_series.loc[nf_nom.index]),
+        "ge2d_nominal_Mg": cmp_mag(fl_ge2["Mpk_g"], nf_nom["Mpk_g"]),
+        "lt2d_nominal_Mg": cmp_mag(fl_lt2["Mpk_g"], nf_nom["Mpk_g"]),
+        "strict_yes_Mg": cmp_mag(fl_str["Mpk_g"], nf_str["Mpk_g"]),
+        "table5_tau_vs_MAGpk_r_SNII": {"n": int(len(t5_r_ii)), "spearman_rho": float(sp_t5_ii.statistic), "p": float(sp_t5_ii.pvalue)},
+        "table5_tau_vs_MAGpk_r_all": {"n": int(len(t5_r_all)), "spearman_rho": float(sp_t5_all.statistic), "p": float(sp_t5_all.pvalue)},
+        "table3_sedm_snr": {
+            "n": int(len(t3_df)), "med_SNR": float(t3_df["SNR"].median()),
+            "pearson_r": float(pr_t3.statistic), "pearson_p": float(pr_t3.pvalue),
+            "spearman_rho": float(sp_t3.statistic), "spearman_p": float(sp_t3.pvalue),
+            "n_flash_le12p6": int((t3_df[t3_df["SNR"] <= 12.6]["Flash"] == "yes").sum()),
+            "n_tot_le12p6": int((t3_df["SNR"] <= 12.6).sum()),
+            "n_flash_ge15": int((t3_df[t3_df["SNR"] >= 15.0]["Flash"] == "yes").sum()),
+            "n_tot_ge15": int((t3_df["SNR"] >= 15.0).sum()),
+        },
+        "dm_offsets": {
+            "fl_ge2d_med": float(fl_ge2["dm"].median()),
+            "fl_lt2d_med": float(fl_lt2["dm"].median()),
+            "delta_lt2d_fl_minus_nf": float(fl_lt2["dm"].median() - nf_nom[nf_nom["Date1sp"] < 2.0]["dm"].median()),
+            "delta_golden17_fl_minus_nf": float(
+                g17[g17["Flash"].isin(["yes", "yes?"])]["dm"].median()
+                - g17[~g17["Flash"].isin(["yes", "yes?"])]["dm"].median()
+            ),
+        },
+    }
+
     # 1. Measure empirical Delta M_g and Delta M_r in JG+24 and POISE+26
     jg_fl = jg_df[jg_df["group"].isin(["Gold", "Silver"])]
     jg_ct = jg_df[jg_df["group"] == "Control"]
@@ -555,13 +649,20 @@ def volume_correction_analysis(df_sn2, jg_df, poise_df, m1_samples, det_model="D
     y_mg = sub_fit["Mg"].values
     slope_mg, inter_mg, r_mg, p_mg, se_mg = stats.linregress(x_lt, y_mg)
 
-    # Also fit on POISE+26 (all 86, and POISE-only 27)
+    jg_tau_curve = {
+        f"tau_{t}d": float(np.clip((inter_mg + slope_mg * np.log10(max(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0))
+        for t in [0.3, 0.5, 1.0, 2.0, 2.6, 5.0, 10.0]
+    }
+
+    # Also fit on POISE+26 (all 86)
     p_c12 = poise_df[poise_df["Flash_cls"].isin(["Class 1", "Class 2"])]
     p_nf = poise_df[poise_df["Flash_cls"].isin(["Non-flash", "Non-Flash"])]
     p_lg = poise_df[poise_df["Flash_cls"].isin(["Class 3", "Ledge"])]
+    p_allcsm = poise_df[poise_df["Flash_cls"].isin(["Class 1", "Class 2", "Class 3", "Ledge"])]
     p_Mg_c12 = p_c12[p_c12["peak_mag_g_cens"] == "eq"]["peak_mag_g_val"].dropna()
     p_Mg_lg = p_lg[p_lg["peak_mag_g_cens"] == "eq"]["peak_mag_g_val"].dropna()
     p_Mg_nf = p_nf[p_nf["peak_mag_g_cens"] == "eq"]["peak_mag_g_val"].dropna()
+    p_Mg_allcsm = p_allcsm[p_allcsm["peak_mag_g_cens"] == "eq"]["peak_mag_g_val"].dropna()
 
     # 2. Direct empirical 1/V_max weighting on ALL 127 Bruch+23 SNe II!
     # Check effective survey completeness m_lim from <V/V_max> test on Bruch+23 SN II
@@ -578,171 +679,317 @@ def volume_correction_analysis(df_sn2, jg_df, poise_df, m1_samples, det_model="D
             }
 
     # Run weighted MLE of our forward visibility model using 1/V_max weights on Bruch+23:
-    # Compare raw uncorrected Mpk_g vs color-based dust-corrected Mpk_r (A_r / E(g-r) ~ 2.6 for R_V=3.1)
-    obs_all = build_obs_arrays(df_sn2, flash_mode="nominal", det_model=det_model)
-    gr_exc = np.maximum(0.0, df_sn2["gr_pk"].fillna(0.0).values - (-0.10))
-    Mr_corr = df_sn2["Mpk_r"].fillna(df_sn2["Mpk_r"].median()).values - 2.6 * np.minimum(gr_exc, 1.0)
-    M_clip_dc = np.clip(Mr_corr, -19.8, -16.2)
-    w_raw = 10.0 ** (0.6 * (M_clip_dc - np.median(M_clip_dc)))
-    w_norm = w_raw * (obs_all["N"] / np.sum(w_raw))
-    kish_ess = float((np.sum(w_raw) ** 2) / np.sum(w_raw ** 2))
-    res_vmax_emp = optimize.minimize(
-        lambda x: -loglik_mixture_gh(x, obs_all, n_gh=24, weights=w_norm, continuous=False),
-        [0.50, 0.9, 0.7], method="L-BFGS-B", bounds=[(0.05, 0.98), (-1.5, 2.5), (0.15, 2.2)]
-    )
-    f_ge2_emp = float(res_vmax_emp.x[0] * (1.0 - special.ndtr((math.log(2.0) - res_vmax_emp.x[1]) / res_vmax_emp.x[2])))
-    f_ge3_emp = float(res_vmax_emp.x[0] * (1.0 - special.ndtr((math.log(3.0) - res_vmax_emp.x[1]) / res_vmax_emp.x[2])))
+    # Color-based dust-corrected Mpk_r (A_r / E(g-r) ~ 2.6 for R_V=3.1)
+    def fit_emp_vmax(df_sub_in, upper_cap=0.999):
+        obs_sub = build_obs_arrays(df_sub_in, flash_mode="nominal", det_model=det_model)
+        gr_e = np.maximum(0.0, df_sub_in["gr_pk"].fillna(0.0).values - (-0.10))
+        Mr_c = df_sub_in["Mpk_r"].fillna(df_sub_in["Mpk_r"].median()).values - 2.6 * np.minimum(gr_e, 1.0)
+        M_cl = np.clip(Mr_c, -19.8, -16.2)
+        w_r = 10.0 ** (0.6 * (M_cl - np.median(M_cl)))
+        w_n = w_r * (obs_sub["N"] / np.sum(w_r))
+        ess_k = float((np.sum(w_r) ** 2) / np.sum(w_r ** 2))
+        res_v = optimize.minimize(
+            lambda x: -loglik_mixture_gh(x, obs_sub, n_gh=24, weights=w_n, continuous=False),
+            [0.50, 0.9, 0.7], method="L-BFGS-B", bounds=[(0.001, upper_cap), (-1.5, 2.5), (0.15, 2.2)]
+        )
+        fg2 = float(res_v.x[0] * (1.0 - special.ndtr((math.log(2.0) - res_v.x[1]) / res_v.x[2])))
+        fg3 = float(res_v.x[0] * (1.0 - special.ndtr((math.log(3.0) - res_v.x[1]) / res_v.x[2])))
+        out_ev = {
+            "f_vol_emp_all": float(res_v.x[0]),
+            "at_upper_bound": bool(res_v.x[0] >= upper_cap - 1e-4),
+            "upper_bound": float(upper_cap),
+            "tau_med_emp": float(math.exp(res_v.x[1])),
+            "sig_ln_emp": float(res_v.x[2]),
+            "f_vol_emp_tau_ge_2d": fg2,
+            "f_vol_emp_tau_ge_3d": fg3,
+            "kish_ess": ess_k,
+        }
+        if "2020afdi" in set(df_sub_in["SN"].values):
+            i_afdi = int(np.where(df_sub_in["SN"].values == "2020afdi")[0][0])
+            out_ev["sn2020afdi_w_raw"] = float(w_r[i_afdi])
+            out_ev["sn2020afdi_w_norm"] = float(w_n[i_afdi])
+        return out_ev
 
-    # 3. Exact Parametric Malmquist Inversion (incorporating host-extinction-corrected Delta M_g!)
-    # For a population with volume fraction f_vol and CSM-induced luminosity boost Delta M_g(tau) < 0,
-    # the flux-limited selection boosts detection volume by factor B(tau) = 10^(-0.6 * gamma_sel * Delta M_g(tau)),
-    # where gamma_sel = 1.0 for pure Euclidean flux-limited survey (and we test gamma_sel = 0.7, 1.0).
-    # In addition, finite peak-magnitude scatter sigma_M shifts effective volume by exp(0.5*(0.6*ln10*sigma_M)^2),
-    # which cancels between CSM and non-CSM if sigma_M is equal, leaving the exact analytic relation:
-    #   f_mag = (f_vol * <B>) / (f_vol * <B> + (1 - f_vol))
-    #   => f_vol = f_mag / (f_mag + <B> * (1 - f_mag))
-    # Moreover, the *duration* distribution is shifted toward LONGER tau in flux-limited surveys!
-    # If Delta M_g(tau) = Delta_0 + slope_mg * log10(tau) (clipped to <= 0, i.e., CSM does not dim the SN),
-    # then p_mag(ln tau) proportional to p_vol(ln tau) * exp(-0.6 * ln(10) * gamma_sel * Delta M_g(tau)).
+    emp_vmax_res = fit_emp_vmax(df_sn2, upper_cap=0.999)
+    emp_vmax_prev_cap = fit_emp_vmax(df_sn2, upper_cap=0.98)
+    emp_vmax_res["f_vol_emp_all_prev_0p98_cap"] = emp_vmax_prev_cap["f_vol_emp_all"]
+    # Leave-one-out check dropping single highest-weight faint short-tau flasher SN 2020afdi (mpk_r=19.29)
+    df_no_20afdi = df_sn2[df_sn2["SN"] != "2020afdi"].copy().reset_index(drop=True)
+    emp_vmax_res["leave_out_2020afdi"] = fit_emp_vmax(df_no_20afdi, upper_cap=0.999)
+    # Flux-complete subsample 1/V_max checks (where <V/V_max> confirms Euclidean completeness)
+    df_m185 = df_sn2[df_sn2["mpk_r"] <= 18.5].copy().reset_index(drop=True)
+    df_m190 = df_sn2[df_sn2["mpk_r"] <= 19.0].copy().reset_index(drop=True)
+    emp_vmax_res["complete_mpkr_le_18p5"] = fit_emp_vmax(df_m185, upper_cap=0.999)
+    emp_vmax_res["complete_mpkr_le_18p5"]["N"] = int(len(df_m185))
+    emp_vmax_res["complete_mpkr_le_19p0"] = fit_emp_vmax(df_m190, upper_cap=0.999)
+    emp_vmax_res["complete_mpkr_le_19p0"]["N"] = int(len(df_m190))
+
+    # Sensitivity of empirical 1/V_max MLE to weight clipping and band/dust proxy
+    obs_all_ev = build_obs_arrays(df_sn2, flash_mode="nominal", det_model=det_model)
+    gr_e_ev = np.maximum(0.0, df_sn2["gr_pk"].fillna(0.0).values - (-0.10))
+    Mr_raw_ev = df_sn2["Mpk_r"].fillna(df_sn2["Mpk_r"].median()).values
+    Mg_raw_ev = df_sn2["Mpk_g"].fillna(df_sn2["Mpk_g"].median()).values
+    Mr_c_ev = Mr_raw_ev - 2.6 * np.minimum(gr_e_ev, 1.0)
+    clip_sens = {}
+    for cl_lbl, M_vec, lo_c, hi_c in [
+        ("Mr_corr_unclipped", Mr_c_ev, -30.0, 0.0),
+        ("Mr_corr_clip_m15p5", Mr_c_ev, -19.8, -15.5),
+        ("Mr_corr_clip_m16p5", Mr_c_ev, -19.8, -16.5),
+        ("Mr_raw_nodust", Mr_raw_ev, -19.8, -16.2),
+        ("Mg_raw_nodust", Mg_raw_ev, -19.8, -16.2),
+    ]:
+        M_cl_s = np.clip(M_vec, lo_c, hi_c)
+        w_r_s = 10.0 ** (0.6 * (M_cl_s - np.median(M_cl_s)))
+        w_n_s = w_r_s * (obs_all_ev["N"] / np.sum(w_r_s))
+        res_cs = optimize.minimize(
+            lambda x: -loglik_mixture_gh(x, obs_all_ev, n_gh=24, weights=w_n_s, continuous=False),
+            [0.50, 0.9, 0.7], method="L-BFGS-B", bounds=[(0.001, 0.999), (-1.5, 2.5), (0.15, 2.2)]
+        )
+        fg2_cs = float(res_cs.x[0] * (1.0 - special.ndtr((math.log(2.0) - res_cs.x[1]) / res_cs.x[2])))
+        clip_sens[cl_lbl] = {
+            "f_vol_emp_all": float(res_cs.x[0]),
+            "f_vol_emp_tau_ge_2d": fg2_cs,
+            "kish_ess": float((np.sum(w_r_s) ** 2) / np.sum(w_r_s ** 2)),
+        }
+    emp_vmax_res["clip_and_band_sensitivity"] = clip_sens
+
+    # Nonparametric case-resampling bootstrap (B=200) for empirical 1/V_max MLE uncertainty
+    rng_bs = np.random.default_rng(2026 if det_model == "D1" else 2027)
+    n_tot_sn2 = len(df_sn2)
+    f_bs, fg2_bs, tau_bs = [], [], []
+    for _ in range(200):
+        idx_bs = rng_bs.integers(0, n_tot_sn2, size=n_tot_sn2)
+        df_bs = df_sn2.iloc[idx_bs].reset_index(drop=True)
+        obs_bs = build_obs_arrays(df_bs, flash_mode="nominal", det_model=det_model)
+        gr_bs = np.maximum(0.0, df_bs["gr_pk"].fillna(0.0).values - (-0.10))
+        Mr_bs = df_bs["Mpk_r"].fillna(df_bs["Mpk_r"].median()).values - 2.6 * np.minimum(gr_bs, 1.0)
+        Mcl_bs = np.clip(Mr_bs, -19.8, -16.2)
+        wr_bs = 10.0 ** (0.6 * (Mcl_bs - np.median(Mcl_bs)))
+        wn_bs = wr_bs * (obs_bs["N"] / np.sum(wr_bs))
+        r_bs = optimize.minimize(
+            lambda x: -loglik_mixture_gh(x, obs_bs, n_gh=16, weights=wn_bs, continuous=False),
+            [0.60, 0.7, 0.8], method="L-BFGS-B", bounds=[(0.001, 0.999), (-1.5, 2.5), (0.15, 2.2)]
+        )
+        f_bs.append(float(r_bs.x[0]))
+        tau_bs.append(float(math.exp(r_bs.x[1])))
+        fg2_bs.append(float(r_bs.x[0] * (1.0 - special.ndtr((math.log(2.0) - r_bs.x[1]) / r_bs.x[2]))))
+    f_bs = np.array(f_bs); fg2_bs = np.array(fg2_bs); tau_bs = np.array(tau_bs)
+    emp_vmax_res["bootstrap_200"] = {
+        "f_vol_med": float(np.median(f_bs)),
+        "f_vol_lo68": float(np.percentile(f_bs, 16)),
+        "f_vol_hi68": float(np.percentile(f_bs, 84)),
+        "frac_at_upper_bound_ge_0p99": float(np.mean(f_bs >= 0.99)),
+        "tau_med": float(np.median(tau_bs)),
+        "f_vol_tau_ge_2d_med": float(np.median(fg2_bs)),
+        "f_vol_tau_ge_2d_lo68": float(np.percentile(fg2_bs, 16)),
+        "f_vol_tau_ge_2d_hi68": float(np.percentile(fg2_bs, 84)),
+    }
+
+    # 3. Exact Parametric Malmquist Inversion via split-domain Gauss-Legendre quadrature
     f_mag_draws = m1_samples[:, 0]
     mu_mag_draws = m1_samples[:, 1]
     sig_mag_draws = m1_samples[:, 2]
 
-    # Calibrated Delta M_g(tau) relative to Control:
-    # From JG+24: Control med M_g = -17.27, Flashers M_g(t_IIn) = inter_mg + slope_mg*log10(t_IIn)
-    # Check at t_IIn = 1.5 d (Class 3): Delta M_g ~ -0.55; at t_IIn = 5.5 d (Class 1): Delta M_g ~ -1.33!
-    # Also compute conservative optical-only Delta M_g from POISE+26 and Hinds+25 (~ -0.6 to -1.0 mag)!
-    malmquist_grid = {}
-    x_gh, w_gh = np.polynomial.hermite.hermgauss(80)
-    w_gh_n = w_gh / np.sqrt(np.pi)
-    for label, dM_fn in [
-        ("Bruch_uncorr_emp (-0.31 mag)", lambda t: np.full_like(t, -0.31)),
-        ("POISE26_emp (-0.75 mag)", lambda t: np.full_like(t, -0.75)),
-        ("JG24_tau_coupled (full)", lambda t: np.clip((inter_mg + slope_mg * np.log10(np.maximum(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0)),
-        ("JG24_tau_coupled (gamma_sel=0.7)", lambda t: 0.7 * np.clip((inter_mg + slope_mg * np.log10(np.maximum(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0)),
-    ]:
-        f_vol_draws = np.zeros(len(f_mag_draws))
-        tau_med_vol_draws = np.zeros(len(f_mag_draws))
-        f_ge2_vol_draws = np.zeros(len(f_mag_draws))
-        # Use 2000 thinned draws for speed & precision
-        idx_d = np.linspace(0, len(f_mag_draws) - 1, 2000, dtype=int)
-        fv_sub, tmv_sub, fg2_sub, B_sub = [], [], [], []
-        for k in idx_d:
-            fm, mu_m, sg_m = f_mag_draws[k], mu_mag_draws[k], sig_mag_draws[k]
-            u_g = mu_m + np.sqrt(2.0) * sg_m * x_gh
-            t_g = np.exp(u_g)
-            dM = dM_fn(t_g)
-            B_g = 10.0 ** (-0.6 * dM)  # > 1 volume boost factor
-            # Since p_mag(u) = p_vol(u) * B(u) / <B>_vol, we have:
-            # p_vol(u) proportional to p_mag(u) / B(u), and 1/<B>_vol = E_mag[1 / B(u)]!
-            invB_mean = float(np.sum(w_gh_n / B_g))
-            B_eff = 1.0 / invB_mean
-            fv = fm / (fm + B_eff * (1.0 - fm))
-            # Volume-weighted p_vol(u) weights
-            w_vol = (w_gh_n / B_g) / invB_mean
-            mu_vol = float(np.sum(w_vol * u_g))
-            p_ge2 = float(np.sum(w_vol * (t_g >= 2.0)))
-            fv_sub.append(fv)
-            tmv_sub.append(math.exp(mu_vol))
-            fg2_sub.append(fv * p_ge2)
-            B_sub.append(B_eff)
-        fv_sub = np.array(fv_sub); tmv_sub = np.array(tmv_sub); fg2_sub = np.array(fg2_sub)
-        malmquist_grid[label] = {
-            "B_eff_med": float(np.median(B_sub)),
-            "f_vol_med": float(np.median(fv_sub)),
-            "f_vol_lo68": float(np.percentile(fv_sub, 16)),
-            "f_vol_hi68": float(np.percentile(fv_sub, 84)),
-            "tau_vol_med_days": float(np.median(tmv_sub)),
-            "f_vol_tau_ge_2d_med": float(np.median(fg2_sub)),
-            "f_vol_tau_ge_2d_lo68": float(np.percentile(fg2_sub, 16)),
-            "f_vol_tau_ge_2d_hi68": float(np.percentile(fg2_sub, 84)),
-        }
+    # Propagate JG+24 Delta M_g(tau) regression + Control-median bootstrap uncertainty (B=500)
+    # both at fixed M1 posterior median and jointly with Bruch+23 MCMC draws
+    rng_jg = np.random.default_rng(3031 if det_model == "D1" else 3032)
+    ct_mg_vals = jg_ct[jg_ct["Mg_cens"] == "eq"]["Mg"].dropna().values
+    fm_med0 = float(np.median(f_mag_draws))
+    mu_med0 = float(np.median(mu_mag_draws))
+    sg_med0 = float(np.median(sig_mag_draws))
+    idx_joint = np.linspace(0, len(m1_samples) - 1, 2000, dtype=int)
+    B_cal_only, fv_cal_only, fv_joint_list = [], [], []
+    # Pre-draw 500 JG+24 bootstrap (slope, intercept, control_med) triples
+    jg_boot_params = []
+    for _ in range(500):
+        i_f = rng_jg.integers(0, len(x_lt), size=len(x_lt))
+        i_c = rng_jg.integers(0, len(ct_mg_vals), size=len(ct_mg_vals))
+        sl_b, ic_b, _, _, _ = stats.linregress(x_lt[i_f], y_mg[i_f])
+        mct_b = float(np.median(ct_mg_vals[i_c]))
+        jg_boot_params.append((float(sl_b), float(ic_b), mct_b))
+        dM_b = lambda t, ic_b=ic_b, sl_b=sl_b, mct_b=mct_b: np.clip((ic_b + sl_b * np.log10(np.maximum(t, 0.3))) - mct_b, -2.0, 0.0)
+        B_b, _, _, _, _ = _split_gl_volume_stats(mu_med0, sg_med0, dM_b, n_per_seg=24)
+        B_cal_only.append(B_b)
+        fv_cal_only.append(fm_med0 / (fm_med0 + B_b * (1.0 - fm_med0)))
+    # Pair each of 2000 MCMC draws with a bootstrap JG+24 boost realization for joint uncertainty
+    for j_k, k in enumerate(idx_joint):
+        sl_b, ic_b, mct_b = jg_boot_params[j_k % 500]
+        dM_b = lambda t, ic_b=ic_b, sl_b=sl_b, mct_b=mct_b: np.clip((ic_b + sl_b * np.log10(np.maximum(t, 0.3))) - mct_b, -2.0, 0.0)
+        fm_k, mu_k, sg_k = f_mag_draws[k], mu_mag_draws[k], sig_mag_draws[k]
+        B_k, _, _, _, _ = _split_gl_volume_stats(mu_k, sg_k, dM_b, n_per_seg=24)
+        fv_joint_list.append(fm_k / (fm_k + B_k * (1.0 - fm_k)))
+    B_cal_only = np.array(B_cal_only); fv_cal_only = np.array(fv_cal_only); fv_joint_arr = np.array(fv_joint_list)
+    jg_boost_err_budget = {
+        "B_eff_boost_boot_med": float(np.median(B_cal_only)),
+        "B_eff_boost_boot_lo68": float(np.percentile(B_cal_only, 16)),
+        "B_eff_boost_boot_hi68": float(np.percentile(B_cal_only, 84)),
+        "f_vol_boost_only_med": float(np.median(fv_cal_only)),
+        "f_vol_boost_only_lo68": float(np.percentile(fv_cal_only, 16)),
+        "f_vol_boost_only_hi68": float(np.percentile(fv_cal_only, 84)),
+        "f_vol_joint_bruch_plus_jg24_med": float(np.median(fv_joint_arr)),
+        "f_vol_joint_bruch_plus_jg24_lo68": float(np.percentile(fv_joint_arr, 16)),
+        "f_vol_joint_bruch_plus_jg24_hi68": float(np.percentile(fv_joint_arr, 84)),
+    }
 
-    return {
+    def eval_malmquist_grid(samples_in, continuous=False):
+        out_grid = {}
+        prescriptions = [
+            ("Bruch_uncorr_emp (-0.31 mag)", lambda t: np.full_like(t, -0.31)),
+            ("POISE26_emp (-0.75 mag)", lambda t: np.full_like(t, -0.75)),
+            ("JG24_tau_coupled (full)", lambda t: np.clip((inter_mg + slope_mg * np.log10(np.maximum(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0)),
+            ("JG24_tau_coupled (gamma_sel=0.7)", lambda t: 0.7 * np.clip((inter_mg + slope_mg * np.log10(np.maximum(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0)),
+        ]
+        if continuous:
+            prescriptions.append((
+                "JG24_tau_coupled_ramp0 (continuous)",
+                lambda t: np.where(
+                    t <= 0.05, 0.0,
+                    np.clip((inter_mg + slope_mg * np.log10(np.maximum(t, 0.3))) - jg_Mg_ct[0], -2.0, 0.0)
+                    * np.minimum(1.0, np.log(np.maximum(t, 0.05) / 0.05) / np.log(0.5 / 0.05))
+                )
+            ))
+        idx_d = np.linspace(0, len(samples_in) - 1, 2000, dtype=int)
+        for label, dM_fn in prescriptions:
+            fv_sub, tmv_sub, fg2_sub, B_sub = [], [], [], []
+            knots = (math.log(0.05), math.log(0.3), math.log(0.5), math.log(2.0)) if continuous else (math.log(0.3), math.log(2.0))
+            for k in idx_d:
+                if continuous:
+                    fm, mu_m, sg_m = 1.0, samples_in[k, 0], samples_in[k, 1]
+                else:
+                    fm, mu_m, sg_m = samples_in[k, 0], samples_in[k, 1], samples_in[k, 2]
+                B_eff, mu_vol, p_ge2, _, _ = _split_gl_volume_stats(mu_m, sg_m, dM_fn, knots=knots, n_per_seg=24)
+                fv = 1.0 if continuous else (fm / (fm + B_eff * (1.0 - fm)))
+                fv_sub.append(fv)
+                tmv_sub.append(math.exp(mu_vol))
+                fg2_sub.append(fv * p_ge2)
+                B_sub.append(B_eff)
+            fv_sub = np.array(fv_sub); tmv_sub = np.array(tmv_sub); fg2_sub = np.array(fg2_sub)
+            out_grid[label] = {
+                "B_eff_med": float(np.median(B_sub)),
+                "f_vol_med": float(np.median(fv_sub)),
+                "f_vol_lo68": float(np.percentile(fv_sub, 16)),
+                "f_vol_hi68": float(np.percentile(fv_sub, 84)),
+                "tau_vol_med_days": float(np.median(tmv_sub)),
+                "f_vol_tau_ge_2d_med": float(np.median(fg2_sub)),
+                "f_vol_tau_ge_2d_lo68": float(np.percentile(fg2_sub, 16)),
+                "f_vol_tau_ge_2d_hi68": float(np.percentile(fg2_sub, 84)),
+            }
+        return out_grid
+
+    malmquist_grid = eval_malmquist_grid(m1_samples, continuous=False)
+    malmquist_m2 = eval_malmquist_grid(m2_samples, continuous=True) if m2_samples is not None else None
+
+    out_dict = {
+        "bruch23_phot": bruch_phot,
         "jg24_phot": {
             "Mg_Class12": jg_Mg_c12, "Mg_Class3": jg_Mg_c3, "Mg_Control": jg_Mg_ct,
             "Mr_Class12": jg_Mr_c12, "Mr_Class3": jg_Mr_c3, "Mr_Control": jg_Mr_ct,
             "Delta_Mg_C12_vs_Ctrl": float(jg_Mg_c12[0] - jg_Mg_ct[0]),
             "Delta_Mg_C3_vs_Ctrl": float(jg_Mg_c3[0] - jg_Mg_ct[0]),
+            "Delta_Mg_tau_curve": jg_tau_curve,
             "Mg_vs_log10_tIIn": {"slope": float(slope_mg), "intercept": float(inter_mg),
                                  "r": float(r_mg), "p": float(p_mg), "se": float(se_mg), "n": int(len(sub_fit))},
         },
         "poise26_phot": {
             "Mg_Class12_med": float(p_Mg_c12.median()), "n_c12": int(len(p_Mg_c12)),
             "Mg_Class3Ledge_med": float(p_Mg_lg.median()), "n_lg": int(len(p_Mg_lg)),
+            "Mg_AllCSM_med": float(p_Mg_allcsm.median()), "n_allcsm": int(len(p_Mg_allcsm)),
             "Mg_NonFlash_med": float(p_Mg_nf.median()), "n_nf": int(len(p_Mg_nf)),
             "Delta_Mg_C12_vs_NF": float(p_Mg_c12.median() - p_Mg_nf.median()),
+            "Delta_Mg_AllCSM_vs_NF": float(p_Mg_allcsm.median() - p_Mg_nf.median()),
         },
         "bruch23_V_Vmax_test": v_vmax_tests,
-        "bruch23_emp_1_Vmax_MLE": {
-            "f_vol_emp_all": float(res_vmax_emp.x[0]),
-            "tau_med_emp": float(math.exp(res_vmax_emp.x[1])),
-            "sig_ln_emp": float(res_vmax_emp.x[2]),
-            "f_vol_emp_tau_ge_2d": f_ge2_emp,
-            "f_vol_emp_tau_ge_3d": f_ge3_emp,
-            "kish_ess": kish_ess,
-        },
+        "bruch23_emp_1_Vmax_MLE": emp_vmax_res,
+        "jg24_boost_error_budget": jg_boost_err_budget,
         "malmquist_reconciliation": malmquist_grid,
     }
+    if malmquist_m2 is not None:
+        out_dict["malmquist_reconciliation_M2_continuous"] = malmquist_m2
+    return out_dict
 
 
 # =============================================================================
 # MODULE 4: Joint (rho14, Mdot, R_CSM, M_CSM, s) Inversion & Density-Slope Test
 # =============================================================================
-def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib):
+def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib,
+                               m1_d0_samples=None, m2_d1_samples=None, m2_d0_samples=None):
     """
     Invert the inferred flash-duration distribution + JG+24 multi-grid parameters
-    into physical (log10 D_*, log10 rho14, log10 Mdot_50, log10 Mdot_10, log10 R_CSM,
-    log10 M_CSM) distributions across density slopes s = 0, 1.5, 2.0, 2.5, 3.0, 4.0,
-    and directly test s against JG+24 M_CDS + cross-code systematics.
+    into physical (log10 rho14, log10 Mdot_50, log10 Mdot_10, log10 R_CSM,
+    log10 M_CSM) distributions across density slopes s = 0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0
+    and across Malmquist/detectability/model prescriptions, and test s against JG+24 M_CDS
+    using proper mass-conservation violation and centered-scatter diagnostics.
     """
     jg_fl = jg_df[jg_df["group"].isin(["Gold", "Silver"])].copy()
-    jg_ct = jg_df[jg_df["group"] == "Control"].copy()
 
     # 1. Cross-code systematic comparison on JG+24 39 flashers:
-    # CMFGEN Method 1 (phot+t_IIn: logMdot_a, logRho_a), Method 3 (spec: logMdot_c, logRho_c),
-    # Boian & Groh (bg_logMdot), Haynie & Piro (hp_logRho, hp_R_Rsun)
     diff_c_a = (jg_fl["logMdot_c"] - jg_fl["logMdot_a"]).dropna()
     diff_bg_c = (jg_fl["bg_logMdot"] - jg_fl["logMdot_c"]).dropna()
     diff_hp_c = (jg_fl["hp_logRho"] - jg_fl["logRho_c"]).dropna()
 
-    # Distribution of R_CSM from Haynie & Piro + shock sweep R_sh(t_IIn)
     R_sweep_cm = 500.0 * RSUN + calib["v_sh_kms"] * 1e5 * jg_fl["t_IIn"].dropna().values * DAY_S
     R_hp_cm = jg_fl["hp_R_Rsun"].dropna().values * RSUN
 
-    # 2. Self-Consistent Density-Slope s Test using JG+24 M_CDS vs t_IIn (N=21 detected)
-    # Rather than holding s=2-inferred rho14 fixed while varying s (which violates optical depth
-    # consistency), for every slope s in {0, 1.5, 2.0, 2.5, 3.0, 4.0} we solve rho14(s)
-    # SELF-CONSISTENTLY from tau_es(R_sh(t_IIn); rho14, R_edge, s) = tau_crit so every slope
-    # reproduces each SN's observed t_IIn, then integrate M_CSM(s) from R_star to R_edge and
-    # compare against day-50 swept-shell mass M_CDS! We also test sensitivity across
-    # eta_R = R_edge / R_sh(t_IIn) in {1.25, 1.50, 2.00} and R_star in {500, 750} Rsun.
+    # 2. Self-Consistent Density-Slope s Test using JG+24 day-50 M_CDS (N=21 eq, N=4 lt upper limits)
+    # Day-50 M_CDS sweeps up confined CSM plus any outer wind and reverse-shocked ejecta,
+    # so mass conservation allows log10(M_CDS / M_CSM) >= 0 and primarily tests for inner-pileup
+    # violations (M_CSM > M_CDS) rather than RMSE about zero!
     sub_m = jg_fl[jg_fl["MCDS"].notna() & (jg_fl["MCDS_cens"] == "eq") &
                   jg_fl["t_IIn"].notna()].copy()
+    sub_all = jg_fl[jg_fl["MCDS"].notna() & jg_fl["MCDS_cens"].isin(["eq", "lt"]) &
+                    jg_fl["t_IIn"].notna()].copy()
     tIIn_obs = sub_m["t_IIn"].values
     mcds_obs = sub_m["MCDS"].values
+    tIIn_all = sub_all["t_IIn"].values
+    mcds_all = sub_all["MCDS"].values
+    is_lt_all = (sub_all["MCDS_cens"].values == "lt")
 
-    def eval_slope_grid(eta_R=1.50, Rstar_Rsun=500.0):
+    def eval_slope_grid(eta_R=1.50, Rstar_Rsun=500.0, v_sh_kms=None, tau_crit_val=None):
         Rstar_cm = Rstar_Rsun * RSUN
-        R_sh_end = Rstar_cm + calib["v_sh_kms"] * 1e5 * tIIn_obs * DAY_S
-        R_edge = eta_R * R_sh_end
+        v_use = calib["v_sh_kms"] if v_sh_kms is None else float(v_sh_kms)
+        tc_use = calib["tau_crit"] if tau_crit_val is None else float(tau_crit_val)
         r0 = 1e14
         out_s = {}
-        for s in [0.0, 1.5, 2.0, 2.5, 3.0, 4.0]:
-            if abs(s - 1.0) < 1e-6:
-                geom = r0 * np.log(R_edge / R_sh_end)
-            elif s > 1.0:
-                geom = (r0 ** s) * (np.power(R_sh_end, 1.0 - s) - np.power(R_edge, 1.0 - s)) / (s - 1.0)
-            else:
-                geom = (r0 ** s) * (np.power(R_edge, 1.0 - s) - np.power(R_sh_end, 1.0 - s)) / (1.0 - s)
-            rho14_sc = calib["tau_crit"] / np.maximum(KAPPA_H * geom, 1e-40)
-            M_pred = M_csm_powerlaw(rho14_sc, R_edge, s=s, Rstar=Rstar_cm)
+        for s in [0.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]:
+            def calc_M(t_vec):
+                R_sh_e = Rstar_cm + v_use * 1e5 * t_vec * DAY_S
+                R_ed = eta_R * R_sh_e
+                if abs(s - 1.0) < 1e-6:
+                    geom = r0 * np.log(R_ed / R_sh_e)
+                elif s > 1.0:
+                    geom = (r0 ** s) * (np.power(R_sh_e, 1.0 - s) - np.power(R_ed, 1.0 - s)) / (s - 1.0)
+                else:
+                    geom = (r0 ** s) * (np.power(R_ed, 1.0 - s) - np.power(R_sh_e, 1.0 - s)) / (1.0 - s)
+                rho14_v = tc_use / np.maximum(KAPPA_H * geom, 1e-40)
+                return M_csm_powerlaw(rho14_v, R_ed, s=s, Rstar=Rstar_cm), rho14_v
+
+            M_pred, rho14_sc = calc_M(tIIn_obs)
+            M_pred_all, _ = calc_M(tIIn_all)
             log_res = np.log10(mcds_obs) - np.log10(np.maximum(M_pred, 1e-8))
+            med_lr = float(np.median(log_res))
+            iqr_lr = float(np.percentile(log_res, 75) - np.percentile(log_res, 25))
+            mad_sig = float(1.4826 * np.median(np.abs(log_res - med_lr)))
+            std_c = float(np.std(log_res, ddof=1))
+            n_viol_eq = int(np.sum(log_res < 0.0))
+            p_sign_eq = float(stats.binomtest(n_viol_eq, len(log_res), 0.5, alternative="greater").pvalue)
+            _, p_wilc_eq = stats.wilcoxon(log_res, alternative="less")
+            n_viol_all = int(np.sum(M_pred_all > mcds_all))
+            n_viol_lt = int(np.sum(M_pred_all[is_lt_all] > mcds_all[is_lt_all]))
+            p_sign_all = float(stats.binomtest(n_viol_all, len(mcds_all), 0.5, alternative="greater").pvalue)
             r_sp, p_sp = stats.spearmanr(np.log10(M_pred), np.log10(mcds_obs))
             out_s[f"s={s:.1f}"] = {
-                "med_log_MCDS_over_MCSM": float(np.median(log_res)),
-                "iqr_dex": float(np.percentile(log_res, 75) - np.percentile(log_res, 25)),
-                "rmse_dex": float(np.sqrt(np.mean(log_res ** 2))),
+                "med_log_MCDS_over_MCSM": med_lr,
+                "iqr_dex": iqr_lr,
+                "mad_sig_dex": mad_sig,
+                "std_centered_dex": std_c,
+                "n_viol_eq": n_viol_eq,
+                "n_eq": int(len(log_res)),
+                "frac_viol_eq": float(n_viol_eq / len(log_res)),
+                "sign_p_lt0": p_sign_eq,
+                "wilcoxon_p_lt0": float(p_wilc_eq),
+                "n_viol_lt": n_viol_lt,
+                "n_viol_all25": n_viol_all,
+                "sign_p_all25": p_sign_all,
                 "spearman_r": float(r_sp),
                 "spearman_p": float(p_sp),
                 "med_MCSM_Msun": float(np.median(M_pred)),
@@ -757,66 +1004,107 @@ def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib):
         "eta2.00_R500": eval_slope_grid(eta_R=2.00, Rstar_Rsun=500.0),
         "eta1.50_R750": eval_slope_grid(eta_R=1.50, Rstar_Rsun=750.0),
     }
+    slope_vsh_tau_sens = {}
+    for v_s in [7000.0, 9000.0, 11000.0]:
+        for tc_s in [1.5, calib["tau_crit"], 3.5]:
+            g_vt = eval_slope_grid(eta_R=1.50, Rstar_Rsun=500.0, v_sh_kms=v_s, tau_crit_val=tc_s)
+            slope_vsh_tau_sens[f"v{int(v_s)}_tc{tc_s:.2f}"] = {
+                sk: {
+                    "med_log_MCDS_over_MCSM": g_vt[sk]["med_log_MCDS_over_MCSM"],
+                    "n_viol_eq": g_vt[sk]["n_viol_eq"],
+                    "wilcoxon_p_lt0": g_vt[sk]["wilcoxon_p_lt0"],
+                }
+                for sk in ["s=0.0", "s=2.0", "s=3.0", "s=4.0"]
+            }
+
+    # Sanity check: two-zone CSM (steep inner layer inside R_tr + outer r^-2 wind) vs M_CDS
+    two_zone_mcds = {}
+    Rstar_cm_b = 500.0 * RSUN
+    R_sh_b = Rstar_cm_b + calib["v_sh_kms"] * 1e5 * tIIn_obs * DAY_S
+    R_ed_b = 1.50 * R_sh_b
+    D_sc_b = calib["tau_crit"] / (KAPPA_H * (1.0 / R_sh_b - 1.0 / R_ed_b))
+    for R_tr_rs in [750.0, 1000.0, 1500.0]:
+        R_tr_cm = R_tr_rs * RSUN
+        M_out_tz = 4.0 * math.pi * D_sc_b * np.maximum(R_ed_b - R_tr_cm, 0.0) / MSUN
+        rho_tr_tz = D_sc_b / (R_tr_cm ** 2)
+        for s_in in [2.0, 4.0, 6.0]:
+            M_in_tz = (4.0 * math.pi * rho_tr_tz * (R_tr_cm ** s_in)
+                       * (R_tr_cm ** (3.0 - s_in) - Rstar_cm_b ** (3.0 - s_in)) / (3.0 - s_in) / MSUN)
+            M_tot_tz = M_out_tz + M_in_tz
+            lr_tz = np.log10(mcds_obs / M_tot_tz)
+            _, pw_tz = stats.wilcoxon(lr_tz, alternative="less")
+            two_zone_mcds[f"Rtr{int(R_tr_rs)}_sin{int(s_in)}"] = {
+                "med_log_MCDS_over_MCSM": float(np.median(lr_tz)),
+                "n_viol_eq": int(np.sum(lr_tz < 0.0)),
+                "wilcoxon_p_lt0": float(pw_tz),
+                "med_inner_mass_frac": float(np.median(M_in_tz / M_tot_tz)),
+            }
+
+    # Sanity check: compare self-consistent s=2 M_CSM against JG+24 published CMFGEN logRho_c on N=21 MCDS detections
+    M_sc_b = 4.0 * math.pi * D_sc_b * (R_ed_b - Rstar_cm_b) / MSUN
+    rho_cmf_b = 10.0 ** sub_m["logRho_c"].values.astype(float)
+    M_cmf_sameR = 4.0 * math.pi * rho_cmf_b * (1e14 ** 2) * (R_ed_b - Rstar_cm_b) / MSUN
+    log_sc_over_cmf = np.log10(M_sc_b / M_cmf_sameR)
+    log_mcds_over_cmf = np.log10(mcds_obs / M_cmf_sameR)
+    cmfgen_s2_consistency = {
+        "N_det": int(len(mcds_obs)),
+        "med_log10_Msc_over_Mcmfgen_sameR": float(np.median(log_sc_over_cmf)),
+        "iqr_log10_Msc_over_Mcmfgen_sameR": float(np.percentile(log_sc_over_cmf, 75) - np.percentile(log_sc_over_cmf, 25)),
+        "med_log10_MCDS_over_Mcmfgen_sameR": float(np.median(log_mcds_over_cmf)),
+        "n_viol_cmfgen_sameR": int(np.sum(M_cmf_sameR > mcds_obs)),
+    }
 
     # 3. Forward-Mapped Population Distribution of (log Mdot, log rho14, log R_CSM, log M_CSM)
-    # Propagate MCMC draws of our volume-corrected (JG24_tau_coupled) AND magnitude-limited Bruch+23
-    # posteriors through the calibrated physical forward model, sampling R_CSM/R_sh(t_IIn) ~ LogNormal(ln 1.5, 0.25^2)
-    # and calibration scatter sigma_cal = 0.17 dex (from CMFGEN calibration!).
     rng = np.random.default_rng(1234)
-    n_mc = 20000
-    # Draw from volume-corrected population (using JG24_tau_coupled Malmquist factor)
-    f_mag_draws = m1_samples[:, 0]
-    mu_mag_draws = m1_samples[:, 1]
-    sig_mag_draws = m1_samples[:, 2]
-    idx_mc = rng.integers(0, len(f_mag_draws), size=n_mc)
-
-    # First compute exact volume-corrected (f_vol, mu_vol, sig_vol) from JG24_tau_coupled
     slope_mg = malmquist_res["jg24_phot"]["Mg_vs_log10_tIIn"]["slope"]
     inter_mg = malmquist_res["jg24_phot"]["Mg_vs_log10_tIIn"]["intercept"]
     mg_ct = malmquist_res["jg24_phot"]["Mg_Control"][0]
 
-    def sample_physical_population(mode="vol_jg24", s=2.0):
+    def sample_physical_population(samples_in, mode="vol_jg24", s=2.0, continuous=False):
         """
         Generate exact per-MCMC-draw volume-corrected physical CSM distributions.
-        Uses exact Gauss-Hermite expectation E_mag[1/B(t)] per draw so f_csm_total_med
-        matches volume_correction_analysis identically, and m_per=500 Monte Carlo
-        realizations per draw across 400 thinned MCMC draws (200,000 realizations total).
+        Uses exact split-domain Gauss-Legendre B_eff and w_vol per draw so f_csm_total_med
+        matches volume_correction_analysis identically, with m_per=150 Monte Carlo
+        realizations per draw across the exact same 2,000 thinned MCMC draws (300,000 total).
         """
-        x_gh_b, w_gh_b = np.polynomial.hermite.hermgauss(80)
-        w_gh_bn = w_gh_b / np.sqrt(np.pi)
         r0 = 1e14
 
         def dM_eval(t_val):
             if mode == "vol_jg24":
                 return np.clip((inter_mg + slope_mg * np.log10(np.maximum(t_val, 0.3))) - mg_ct, -2.0, 0.0)
+            elif mode == "vol_jg24_g07":
+                return 0.7 * np.clip((inter_mg + slope_mg * np.log10(np.maximum(t_val, 0.3))) - mg_ct, -2.0, 0.0)
+            elif mode == "vol_jg24_ramp0":
+                return np.where(
+                    t_val <= 0.05, 0.0,
+                    np.clip((inter_mg + slope_mg * np.log10(np.maximum(t_val, 0.3))) - mg_ct, -2.0, 0.0)
+                    * np.minimum(1.0, np.log(np.maximum(t_val, 0.05) / 0.05) / np.log(0.5 / 0.05))
+                )
             elif mode == "vol_poise":
                 return np.full_like(t_val, -0.75)
             return np.full_like(t_val, -0.31)
 
-        n_blk = 400
-        m_per = 500
-        blk_draws = np.linspace(0, len(f_mag_draws) - 1, n_blk, dtype=int)
+        n_blk = 2000
+        m_per = 150
+        blk_draws = np.linspace(0, len(samples_in) - 1, n_blk, dtype=int)
+        knots = (math.log(0.05), math.log(0.3), math.log(0.5), math.log(2.0)) if mode == "vol_jg24_ramp0" else (math.log(0.3), math.log(2.0))
 
         f_eff_list = []
         thr_M25_R15, thr_M25_all, thr_M20_all, thr_M15_all, thr_r13, thr_r12 = [], [], [], [], [], []
         cond_rho_all, cond_M50_all, cond_M10_all, cond_R_all, cond_M_all = [], [], [], [], []
 
         for b_idx in blk_draws:
-            fm, mum, sgm = f_mag_draws[b_idx], mu_mag_draws[b_idx], sig_mag_draws[b_idx]
+            if continuous:
+                fm, mum, sgm = 1.0, samples_in[b_idx, 0], samples_in[b_idx, 1]
+            else:
+                fm, mum, sgm = samples_in[b_idx, 0], samples_in[b_idx, 1], samples_in[b_idx, 2]
             if mode == "mag":
                 fb = fm
                 tb = np.exp(np.clip(rng.normal(mum, sgm, size=m_per), -4.0, 5.0))
             else:
-                # Exact Gauss-Hermite per-draw B_eff (identical to volume_correction_analysis!)
-                u_g = mum + np.sqrt(2.0) * sgm * x_gh_b
-                t_g = np.exp(u_g)
-                B_g = 10.0 ** (-0.6 * dM_eval(t_g))
-                invB_mean = float(np.sum(w_gh_bn / B_g))
-                B_eff = 1.0 / invB_mean
-                fb = fm / (fm + B_eff * (1.0 - fm))
-                # Draw tb from exact volume-weighted density w_vol proportional to w_gh / B_g
-                w_vol = (w_gh_bn / B_g) / invB_mean
-                tb = rng.choice(t_g, size=m_per, replace=True, p=w_vol)
+                B_eff, _, _, t_nodes, w_vol = _split_gl_volume_stats(mum, sgm, dM_eval, knots=knots, n_per_seg=24)
+                fb = 1.0 if continuous else (fm / (fm + B_eff * (1.0 - fm)))
+                tb = rng.choice(t_nodes, size=m_per, replace=True, p=w_vol)
 
             f_eff_list.append(fb)
             vb = calib["v_sh_kms"] * np.exp(rng.normal(0.0, 0.12, size=m_per))
@@ -842,12 +1130,12 @@ def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib):
             thr_r13.append(fb * float(np.mean(rhob >= 1e-13)))
             thr_r12.append(fb * float(np.mean(rhob >= 1e-12)))
 
-            # Store conditional subsample (100 per draw = 40,000 draws) for conditional quantiles
-            cond_rho_all.append(np.log10(rhob[:100]))
-            cond_M50_all.append(np.log10(M50b[:100]))
-            cond_M10_all.append(np.log10(M10b[:100]))
-            cond_R_all.append(np.log10(Rcb[:100]))
-            cond_M_all.append(np.log10(Mb[:100]))
+            # Store conditional subsample (20 per draw = 40,000 draws) for conditional quantiles
+            cond_rho_all.append(np.log10(rhob[:20]))
+            cond_M50_all.append(np.log10(M50b[:20]))
+            cond_M10_all.append(np.log10(M10b[:20]))
+            cond_R_all.append(np.log10(Rcb[:20]))
+            cond_M_all.append(np.log10(Mb[:20]))
 
         def qdict(x):
             q16, q50, q84 = np.percentile(x, [16, 50, 84])
@@ -872,13 +1160,81 @@ def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib):
         }
 
     phys_pop = {
-        "mag_limited_s2": sample_physical_population("mag", s=2.0),
-        "vol_jg24_s2": sample_physical_population("vol_jg24", s=2.0),
-        "vol_poise_s2": sample_physical_population("vol_poise", s=2.0),
-        "vol_jg24_s0": sample_physical_population("vol_jg24", s=0.0),
-        "vol_jg24_s1p5": sample_physical_population("vol_jg24", s=1.5),
-        "vol_jg24_s3": sample_physical_population("vol_jg24", s=3.0),
+        "mag_limited_s2": sample_physical_population(m1_samples, "mag", s=2.0),
+        "vol_jg24_s2": sample_physical_population(m1_samples, "vol_jg24", s=2.0),
+        "vol_jg24_g07_s2": sample_physical_population(m1_samples, "vol_jg24_g07", s=2.0),
+        "vol_poise_s2": sample_physical_population(m1_samples, "vol_poise", s=2.0),
+        "vol_bruch_s2": sample_physical_population(m1_samples, "vol_bruch", s=2.0),
+        "vol_jg24_s0": sample_physical_population(m1_samples, "vol_jg24", s=0.0),
+        "vol_jg24_s1p5": sample_physical_population(m1_samples, "vol_jg24", s=1.5),
+        "vol_jg24_s3": sample_physical_population(m1_samples, "vol_jg24", s=3.0),
     }
+    if m1_d0_samples is not None:
+        phys_pop["vol_jg24_d0_s2"] = sample_physical_population(m1_d0_samples, "vol_jg24", s=2.0)
+        phys_pop["vol_bruch_d0_s2"] = sample_physical_population(m1_d0_samples, "vol_bruch", s=2.0)
+    if m2_d1_samples is not None:
+        phys_pop["vol_jg24_m2_d1_s2"] = sample_physical_population(m2_d1_samples, "vol_jg24", s=2.0, continuous=True)
+        phys_pop["vol_jg24_ramp0_m2_d1_s2"] = sample_physical_population(m2_d1_samples, "vol_jg24_ramp0", s=2.0, continuous=True)
+    if m2_d0_samples is not None:
+        phys_pop["vol_jg24_m2_d0_s2"] = sample_physical_population(m2_d0_samples, "vol_jg24", s=2.0, continuous=True)
+        phys_pop["vol_jg24_ramp0_m2_d0_s2"] = sample_physical_population(m2_d0_samples, "vol_jg24_ramp0", s=2.0, continuous=True)
+
+    # Exact continuous crossover slope s_crit where median=0 and Wilcoxon p<0.05 across sensitivity grid
+    slope_s_crit = {}
+    for cname, eta_c, rstar_c in [("eta1.25_R500", 1.25, 500.0), ("eta1.50_R500", 1.50, 500.0),
+                                  ("eta2.00_R500", 2.00, 500.0), ("eta1.50_R750", 1.50, 750.0)]:
+        Rs_cm = rstar_c * RSUN
+        s_m0, s_p05 = None, None
+        for s_v in np.linspace(2.5, 4.5, 401):
+            R_sh = Rs_cm + calib["v_sh_kms"] * 1e5 * tIIn_obs * DAY_S
+            R_ed = eta_c * R_sh
+            geom = (1e14 ** s_v) * (np.power(R_sh, 1.0 - s_v) - np.power(R_ed, 1.0 - s_v)) / (s_v - 1.0)
+            r14 = calib["tau_crit"] / (KAPPA_H * geom)
+            Mp_v = M_csm_powerlaw(r14, R_ed, s=s_v, Rstar=Rs_cm)
+            lr_v = np.log10(mcds_obs) - np.log10(np.maximum(Mp_v, 1e-8))
+            if s_m0 is None and np.median(lr_v) <= 0.0:
+                s_m0 = float(s_v)
+            _, pw_v = stats.wilcoxon(lr_v, alternative="less")
+            if s_p05 is None and pw_v < 0.05:
+                s_p05 = float(s_v)
+        slope_s_crit[cname] = {"s_median_crosses_0": s_m0, "s_wilcoxon_p_lt_0p05": s_p05}
+
+    # 2b. Independent bolometric shock-power & energetics check vs slope s (N=21 JG+24 flashers)
+    jg_ct_L = jg_df[(jg_df["group"] == "Control") & (jg_df["logLbol_cens"] == "eq")]["logLbol"].dropna()
+    L_ctrl_med = float(np.median(10.0 ** jg_ct_L.values))
+    sub_L = jg_fl[(jg_fl["logLbol_cens"] == "eq") & (jg_fl["t_IIn_cens"] == "eq") & jg_fl["t_bol_rise"].notna()].copy()
+    L_obs_v = 10.0 ** sub_L["logLbol"].values
+    dL_obs_v = np.maximum(L_obs_v - L_ctrl_med, 0.0)
+    t_pk_v = sub_L["t_bol_rise"].values
+    t_iin_v = sub_L["t_IIn"].values
+    dE_rad_v = dL_obs_v * t_pk_v * DAY_S
+    v_sh_cgs = calib["v_sh_kms"] * 1e5
+    Rstar_500 = 500.0 * RSUN
+    shock_energ = {"N_flashers": int(len(sub_L)), "control_med_logLbol": float(math.log10(L_ctrl_med)), "by_slope": {}}
+    for s in [0.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]:
+        R_sh_e = Rstar_500 + v_sh_cgs * t_iin_v * DAY_S
+        R_ed = 1.50 * R_sh_e
+        R_pk = np.minimum(Rstar_500 + v_sh_cgs * t_pk_v * DAY_S, R_ed)
+        r0 = 1e14
+        if abs(s - 1.0) < 1e-6:
+            geom = r0 * np.log(R_ed / R_sh_e)
+        elif s > 1.0:
+            geom = (r0 ** s) * (np.power(R_sh_e, 1.0 - s) - np.power(R_ed, 1.0 - s)) / (s - 1.0)
+        else:
+            geom = (r0 ** s) * (np.power(R_ed, 1.0 - s) - np.power(R_sh_e, 1.0 - s)) / (1.0 - s)
+        rho14_e = calib["tau_crit"] / np.maximum(KAPPA_H * geom, 1e-40)
+        rho_pk = rho14_e * np.power(R_pk / r0, -s)
+        L_kin_pk = 2.0 * np.pi * (R_pk ** 2) * rho_pk * (v_sh_cgs ** 3)
+        M_csm_g = M_csm_powerlaw(rho14_e, R_ed, s=s, Rstar=Rstar_500) * MSUN
+        E_kin_tot = 0.5 * M_csm_g * (v_sh_cgs ** 2)
+        eff_dL = dL_obs_v / L_kin_pk
+        eff_dE = dE_rad_v / E_kin_tot
+        shock_energ["by_slope"][f"s={s:.1f}"] = {
+            "med_dL_over_Lkin": float(np.median(eff_dL)),
+            "n_dL_gt_Lkin": int(np.sum(eff_dL > 1.0)),
+            "med_dE_over_Ekin": float(np.median(eff_dE)),
+            "n_dE_gt_Ekin": int(np.sum(eff_dE > 1.0)),
+        }
 
     return {
         "cross_code_systematics": {
@@ -893,6 +1249,11 @@ def physical_csm_distributions(jg_df, m1_samples, malmquist_res, calib):
         },
         "density_slope_s_test_JG24_MCDS": slope_tests,
         "density_slope_s_sensitivity": slope_sens,
+        "density_slope_s_vsh_tau_sensitivity": slope_vsh_tau_sens,
+        "two_zone_inner_scaleheight_mcds": two_zone_mcds,
+        "cmfgen_s2_mcds_consistency": cmfgen_s2_consistency,
+        "density_slope_s_crit_p05": slope_s_crit,
+        "shock_energetics_vs_s_JG24": shock_energ,
         "physical_population_distributions": phys_pop,
     }
 
@@ -964,12 +1325,94 @@ def ionization_composition_analysis(jg_df, calib):
                 rec[feat] = {"det_med": float(vp.median()), "nd_med": float(vn.median()), "mw_p": float(p_mw)}
         ion_fits[ion.replace("_det", "")] = rec
 
+    ciii_objs = fl[fl["CIII_det"] == 1][["name", "flash_class", "t_IIn", "IIn_phase", "dist_mpc"]].to_dict(orient="records")
+    # Quantitative Lorentzian blending threshold for N III 4640.6 A + C III ~4649.0 A (sep = 8.4 A)
+    # Exact analytic equal-flux merge: FWHM_crit = sqrt(3) * dlam; exact continuous bisection (<0.1 km/s)
+    d_lam_blend = 8.4
+    lam0_blend = 4644.8
+    c_kms = 299792.458
+    blend_thresholds = {
+        "separation_A": d_lam_blend,
+        "analytic_equal_flux_FWHM_A": float(math.sqrt(3.0) * d_lam_blend),
+        "analytic_equal_flux_FWHM_kms": float((math.sqrt(3.0) * d_lam_blend / lam0_blend) * c_kms),
+        "single_peak_merge_FWHM_kms_by_flux_ratio": {},
+    }
+    lam_grid = np.linspace(4635.0, 4655.0, 20001)
+    for ratio in [1.0, 0.5, 0.3, 0.2]:
+        lo_k, hi_k = 100.0, 2500.0
+        for _ in range(36):
+            mid_k = 0.5 * (lo_k + hi_k)
+            g_a = 0.5 * (mid_k / c_kms) * lam0_blend
+            prof = (g_a ** 2 / ((lam_grid - 4640.6) ** 2 + g_a ** 2)) + ratio * (g_a ** 2 / ((lam_grid - 4649.0) ** 2 + g_a ** 2))
+            peaks = np.where((prof[1:-1] > prof[:-2]) & (prof[1:-1] > prof[2:]))[0] + 1
+            peaks = [p for p in peaks if 4639.5 <= lam_grid[p] <= 4650.5]
+            if len(peaks) >= 2:
+                lo_k = mid_k
+            else:
+                hi_k = mid_k
+        blend_thresholds["single_peak_merge_FWHM_kms_by_flux_ratio"][f"CIII_over_NIII={ratio:.1f}"] = round(0.5 * (lo_k + hi_k), 1)
+    # 3-line check including ubiquitous He II 4685.7 A wing (1x and 2x N III) + typical spectrograph R
+    lam_grid3 = np.linspace(4610.0, 4710.0, 20001)
+    blend_thresholds["with_HeII4686_equal_CIII_NIII_FWHM_kms"] = {}
+    for he2_r in [1.0, 2.0]:
+        lo_k, hi_k = 100.0, 2500.0
+        for _ in range(36):
+            mid_k = 0.5 * (lo_k + hi_k)
+            g_a = 0.5 * (mid_k / c_kms) * lam0_blend
+            prof = (g_a ** 2 / ((lam_grid3 - 4640.6) ** 2 + g_a ** 2)
+                    + g_a ** 2 / ((lam_grid3 - 4649.0) ** 2 + g_a ** 2)
+                    + he2_r * (g_a ** 2 / ((lam_grid3 - 4685.7) ** 2 + g_a ** 2)))
+            peaks = np.where((prof[1:-1] > prof[:-2]) & (prof[1:-1] > prof[2:]))[0] + 1
+            peaks_nc = [p for p in peaks if 4639.0 <= lam_grid3[p] <= 4652.0]
+            if len(peaks_nc) >= 2:
+                lo_k = mid_k
+            else:
+                hi_k = mid_k
+        blend_thresholds["with_HeII4686_equal_CIII_NIII_FWHM_kms"][f"HeII_over_NIII={he2_r:.1f}"] = round(0.5 * (lo_k + hi_k), 1)
+    blend_thresholds["spectrograph_inst_FWHM_kms"] = {
+        "SEDm_R100": round(c_kms / 100.0, 1),
+        "FLOYDS_SPRAT_R400": round(c_kms / 400.0, 1),
+        "ALFOSC_Kast_R700": round(c_kms / 700.0, 1),
+        "LRIS_GMOS_R1200": round(c_kms / 1200.0, 1),
+    }
+    # Within Class 1 (all 20 show N III), compare distance & density of C III=1 vs C III=0
+    c1_c3_yes = c1[c1["CIII_det"] == 1]
+    c1_c3_no = c1[c1["CIII_det"] == 0]
+    class1_ciii_diag = {
+        "dist_Mpc_med_det_vs_nd": [float(c1_c3_yes["dist_mpc"].median()), float(c1_c3_no["dist_mpc"].median())],
+        "dist_Mpc_mw_p": float(stats.mannwhitneyu(c1_c3_yes["dist_mpc"].dropna(), c1_c3_no["dist_mpc"].dropna()).pvalue),
+        "logRho_med_det_vs_nd": [float(c1_c3_yes["logRho_c"].median()), float(c1_c3_no["logRho_c"].median())],
+        "logRho_mw_p": float(stats.mannwhitneyu(c1_c3_yes["logRho_c"].dropna(), c1_c3_no["logRho_c"].dropna()).pvalue),
+    }
+    # Carbon presence cross-check: C IV detection among N III-only objects and C IV vs N IV asymmetry
+    sub_nc_chk = fl[fl["NIII_det"].notna() & fl["CIII_det"].notna()]
+    n3_only_sub = sub_nc_chk[(sub_nc_chk["NIII_det"] == 1) & (sub_nc_chk["CIII_det"] == 0)]
+    sub_nc4 = fl[fl["CIV_det"].notna() & fl["NIV_det"].notna()]
+    c4_only = int(((sub_nc4["CIV_det"] == 1) & (sub_nc4["NIV_det"] == 0)).sum())
+    n4_only = int(((sub_nc4["CIV_det"] == 0) & (sub_nc4["NIV_det"] == 1)).sum())
+    both_c4n4 = int(((sub_nc4["CIV_det"] == 1) & (sub_nc4["NIV_det"] == 1)).sum())
+    carbon_presence_check = {
+        "CIV_in_NIII_only_det": int((n3_only_sub["CIV_det"] == 1).sum()),
+        "CIV_in_NIII_only_tot": int(len(n3_only_sub)),
+        "CIV_vs_NIV_all36": {
+            "both": both_c4n4, "CIV_only": c4_only, "NIV_only": n4_only,
+            "mcnemar_exact_p": float(stats.binomtest(min(c4_only, n4_only), c4_only + n4_only, 0.5).pvalue),
+        },
+    }
+
     return {
         "NIII_vs_CIII_matched_IP": {
+            "formation_IP_eV": {"N_plus_to_N2plus": 29.60, "C_plus_to_C2plus": 24.38},
+            "upper_IP_eV": {"N2plus_to_N3plus": 47.45, "C2plus_to_C3plus": 47.89},
             "all_38": {"both": n11, "NIII_only": n10, "CIII_only": n01, "neither": n00,
                        "mcnemar_exact_p": p_mcnemar_all},
             "CIV_absent_subset": {"both": m11, "NIII_only": m10, "CIII_only": m01, "neither": m00,
                                   "mcnemar_exact_p": p_mcnemar_noc4},
+            "CIII_detected_objects": ciii_objs,
+            "lorentzian_blending_thresholds": blend_thresholds,
+            "Class1_CIII_detectability_check": class1_ciii_diag,
+            "carbon_presence_check": carbon_presence_check,
+            "interpretation": "suggestive_only_requires_nonLTE_RT_and_blending_modeling",
         },
         "Class1_vs_Class2_ionization": {
             "HeI": fisher_c1_c2("HeI_det"),
@@ -991,38 +1434,39 @@ def ionization_composition_analysis(jg_df, calib):
 # =============================================================================
 # MODULE 6: H-Rich (Type II & IIn) vs Stripped-Envelope (Type IIb / SESN)
 # =============================================================================
-def sesn_comparison_analysis(df_b, jg_uv, m1_sn2_samples, calib):
+def sesn_comparison_analysis(df_b, jg_uv, m1_sn2_samples, calib, m1_sn2_d0_samples=None):
     """
     Compare confined-CSM prevalence in H-rich Type II (N=127) vs Type II+IIn (N=138)
     vs Stripped-Envelope Type IIb (N=10 in Bruch+23, 6 at <2d), explicitly modeling
-    the (kappa_es, v_sh) flash-visibility shrinkage in Type IIb/Ib/Ic!
+    the (kappa_es, v_sh) flash-visibility shrinkage in Type IIb/Ib/Ic and matching
+    detectability models (D0/D0 and outcome-blind D1/D1) apples-to-apples!
     """
     sn_iib = df_b[df_b["Type"] == "SN IIb"].copy()
     sn_iin = df_b[df_b["Type"] == "SN IIn"].copy()
-    sn_ii_iin = df_b[df_b["Type"].isin(["SN II", "SN IIn"])].copy()
 
-    # Exact visibility shrinkage factor at identical (rho14, R_CSM):
-    # t_IIn ~ (kappa_es / v_sh) * D / tau_crit (in optical-depth regime) and R_CSM / v_sh (sweep regime)
     shrink_iib = (KAPPA_IIB / KAPPA_H) * (calib["v_sh_kms"] / 13000.0)   # ~0.57
     shrink_ibc = (KAPPA_HE / KAPPA_H) * (calib["v_sh_kms"] / 13000.0)    # ~0.41
 
-    # Hierarchical posterior of f_CSM_IIb under two physical priors on the IIb duration distribution:
-    # (A) Same intrinsic (rho14, R_CSM) distribution as SNe II -> tau_IIb = shrink_iib * tau_II
-    # (B) Same raw tau distribution as SNe II (no shrinkage) -> tau_IIb = tau_II
-    obs_iib = build_obs_arrays(sn_iib, flash_mode="nominal", det_model="D0")
+    obs_iib_d0 = build_obs_arrays(sn_iib, flash_mode="nominal", det_model="D0")
+    # Outcome-blind D1 for Type IIb (ignoring Inst since Inst is only listed for y=1 in IIb)
+    obs_iib_d1blind = build_obs_arrays(sn_iib, flash_mode="nominal", det_model="D0")
+    p_det_blind = np.zeros(len(sn_iib), dtype=float)
+    for idx_r, (_, row) in enumerate(sn_iib.iterrows()):
+        m1_v = row["m_at_1sp"] if pd.notna(row["m_at_1sp"]) else 18.8
+        snr_e = 10.0 * (10.0 ** (-0.30 * (m1_v - 18.7)))
+        p_sedm = float(special.expit((snr_e - 12.0) / 2.5))
+        p_det_blind[idx_r] = 0.46 * 0.98 + 0.54 * p_sedm
+    obs_iib_d1blind["p_det"] = p_det_blind
+
     f_grid = np.linspace(0.002, 0.998, 500)
 
-    # Marginalize over posterior draws of (mu_ln, sig_ln) from SNe II!
-    idx_sub = np.linspace(0, len(m1_sn2_samples) - 1, 200, dtype=int)
-    res_iib = {}
-    for label, s_fac in [("physics_scaled_IIb (0.57x tau)", shrink_iib),
-                         ("unscaled_tau (1.0x tau)", 1.0)]:
+    def eval_iib_case(obs_iib_in, sn2_samps_in, s_fac):
+        idx_sub = np.linspace(0, len(sn2_samps_in) - 1, 200, dtype=int)
         post_f = np.zeros_like(f_grid)
         for k in idx_sub:
-            mu_ii, sig_ii = m1_sn2_samples[k, 1], m1_sn2_samples[k, 2]
+            mu_ii, sig_ii = sn2_samps_in[k, 1], sn2_samps_in[k, 2]
             mu_use = mu_ii + math.log(s_fac)
-            P_c, P_q = event_marginal_probs_lognormal(mu_use, sig_ii, obs_iib, n_gh=60, tau_quiet=0.05)
-            # L(f) = prod_i [(1-f)*P_q_i + f*P_c_i]
+            P_c, P_q = event_marginal_probs_lognormal(mu_use, sig_ii, obs_iib_in, n_gh=60, tau_quiet=0.05)
             L_mat = (1.0 - f_grid[:, None]) * P_q[None, :] + f_grid[:, None] * P_c[None, :]
             logL = np.sum(np.log(np.maximum(L_mat, 1e-300)), axis=1)
             logL -= np.max(logL)
@@ -1033,12 +1477,11 @@ def sesn_comparison_analysis(df_b, jg_uv, m1_sn2_samples, calib):
         cdf = np.cumsum(post_f) * (f_grid[1] - f_grid[0])
         cdf /= cdf[-1]
         q05, q16, q50, q84, q95 = np.interp([0.05, 0.16, 0.50, 0.84, 0.95], cdf, f_grid)
-        # Posterior ratio f_IIb / f_II (magnitude-limited)
         rng = np.random.default_rng(77)
         f_iib_draws = np.interp(rng.random(10000), cdf, f_grid)
-        f_ii_draws = rng.choice(m1_sn2_samples[:, 0], size=10000, replace=True)
+        f_ii_draws = rng.choice(sn2_samps_in[:, 0], size=10000, replace=True)
         ratio = f_iib_draws / f_ii_draws
-        res_iib[label] = {
+        return {
             "f_IIb_mag_med": float(q50), "lo68": float(q16), "hi68": float(q84),
             "lo90": float(q05), "hi90": float(q95),
             "ratio_fIIb_over_fII_med": float(np.median(ratio)),
@@ -1046,6 +1489,14 @@ def sesn_comparison_analysis(df_b, jg_uv, m1_sn2_samples, calib):
             "ratio_hi68": float(np.percentile(ratio, 84)),
             "P_fIIb_lt_fII": float(np.mean(f_iib_draws < f_ii_draws)),
         }
+
+    res_iib = {
+        "physics_scaled_IIb (0.57x tau)": eval_iib_case(obs_iib_d0, m1_sn2_samples, shrink_iib),
+        "unscaled_tau (1.0x tau)": eval_iib_case(obs_iib_d0, m1_sn2_samples, 1.0),
+        "matched_D1blind_IIb_vs_D1_II (0.57x tau)": eval_iib_case(obs_iib_d1blind, m1_sn2_samples, shrink_iib),
+    }
+    if m1_sn2_d0_samples is not None:
+        res_iib["matched_D0_IIb_vs_D0_II (0.57x tau)"] = eval_iib_case(obs_iib_d0, m1_sn2_d0_samples, shrink_iib)
 
     # Also compute exact H-rich total (SN II + SN IIn, where IIn are 100% dense-CSM interacting!)
     n_ii = int(len(df_b[df_b["Type"] == "SN II"]))
@@ -1076,11 +1527,11 @@ def sesn_comparison_analysis(df_b, jg_uv, m1_sn2_samples, calib):
 # =============================================================================
 # MODULE 7: Out-of-Sample Cross-Validation on POISE 2026 (27 new + 59 lit)
 # =============================================================================
-def cross_validate_poise26(poise_df, m1_samples, det_model_p=0.95):
+def cross_validate_poise26(poise_df, m1_samples, det_model_p=0.95, m2_samples=None):
     """
     Predict the flash fraction of the completely independent 2021-2023 POISE 2026
     sample (17 SNe II with early spectra <5d and flash classifications; zero overlap
-    with 2018-2020 Bruch+23!) from our Bruch+23-fitted hierarchical posterior!
+    with 2018-2020 Bruch+23!) from our Bruch+23-fitted M1 and M2 posteriors.
     """
     p_new = poise_df[(poise_df["source"] == "POISE") & (poise_df["Flash_cls"] != "--")].copy()
     p_new["is_c12"] = p_new["Flash_cls"].isin(["Class 1", "Class 2"]).astype(int)
@@ -1090,17 +1541,18 @@ def cross_validate_poise26(poise_df, m1_samples, det_model_p=0.95):
     x_gh, w_gh = np.polynomial.hermite.hermgauss(100)
     w_norm = w_gh / np.sqrt(np.pi)
 
-    idx_d = np.linspace(0, len(m1_samples) - 1, 500, dtype=int)
-    pred_counts = []
-    for k in idx_d:
-        f_c, mu_l, sg_l = m1_samples[k]
-        tau_g = np.exp(np.clip(mu_l + np.sqrt(2.0) * sg_l * x_gh, -20.0, 12.0))
-        # P(flash at t1_i) = f_c * p_det * P(tau > t1_i)
-        p_i = f_c * det_model_p * (special.ndtr((tau_g[None, :] - t1[:, None]) / 0.5) @ w_norm)
-        pred_counts.append(float(np.sum(p_i)))
+    def pred_model(samps, continuous, pd_val):
+        idx_d = np.linspace(0, len(samps) - 1, 500, dtype=int)
+        cnts = []
+        for k in idx_d:
+            f_c, mu_l, sg_l = (1.0, samps[k, 0], samps[k, 1]) if continuous else samps[k]
+            tau_g = np.exp(np.clip(mu_l + np.sqrt(2.0) * sg_l * x_gh, -20.0, 12.0))
+            p_i = f_c * pd_val * (special.ndtr((tau_g[None, :] - t1[:, None]) / 0.5) @ w_norm)
+            cnts.append(float(np.sum(p_i)))
+        return np.array(cnts)
 
-    pred_counts = np.array(pred_counts)
-    return {
+    pred_counts = pred_model(m1_samples, False, det_model_p)
+    out_cv = {
         "N_poise_classified": int(len(p_new)),
         "med_phase_1sp_days": float(np.median(t1)),
         "obs_Class12": int(p_new["is_c12"].sum()),
@@ -1110,6 +1562,12 @@ def cross_validate_poise26(poise_df, m1_samples, det_model_p=0.95):
         "pred_flash_count_hi68": float(np.percentile(pred_counts, 84)),
         "pred_flash_frac_med": float(np.median(pred_counts) / len(p_new)),
     }
+    if m2_samples is not None:
+        pc_m2 = pred_model(m2_samples, True, det_model_p)
+        out_cv["M2_continuous_pred_count_med"] = float(np.median(pc_m2))
+        out_cv["M2_continuous_pred_count_lo68"] = float(np.percentile(pc_m2, 16))
+        out_cv["M2_continuous_pred_count_hi68"] = float(np.percentile(pc_m2, 84))
+    return out_cv
 
 
 # =============================================================================
@@ -1144,7 +1602,7 @@ def make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_r
         (m1_d1, "#c0392b", "-", "M1 Mixture (D1 SNR-corr, intrinsic)", 1.0),
         (m1_d1, "#e67e22", "--", "M1 Mixture (D1 obs-predicted)", 0.78),
         (m1_d0, "#27ae60", ":", "M1 Mixture (D0 ideal floor)", 1.0),
-        (m2_d1, "#7d3c98", "-.", "M2 Single continuous log-N (D1)", 0.78),
+        (m2_d1, "#7d3c98", "-.", "M2 Continuous log-N (D1 obs-pred)", 0.78),
     ]:
         draws = res["samples"][::max(1, len(res["samples"]) // 300)]
         curves = []
@@ -1191,37 +1649,61 @@ def make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_r
     ax.legend(fontsize=7.5, loc="lower left")
     ax.grid(alpha=0.25)
 
-    # Panel C: Reconciliation bar chart (Mag-limited vs Volume-corrected vs Hinds+25 vs Type IIb)
+    # Panel C: Reconciliation bar chart (Mag-limited vs Volume-corrected, apples-to-apples + full systematic brackets)
     ax = axes[2]
-    labels = ["Bruch+23\n<2d raw\n(SNR>=15)", "This work\nM1 mag-lim\n(D1)", "Hinds+25\nZTF BTS\nmag-lim",
-              "This work\nvol-corr\n(JG24 dM)", "Hinds+25\nZTF BTS\nvol-corr", "This work\nType IIb\n(0.57x)"]
+    labels = [
+        "Bruch+23\n<2d raw\nSNR>=15",
+        "This work\nM1 mag\n(D1/D0)",
+        "Hinds+25\nZTF BTS\nmag-lim",
+        "This work\nM1 vol\n(all CSM)",
+        "This work\nvol-corr\n$M\\geq 10^{-2.5}$",
+        "Hinds+25\nvol-corr\n$M\\geq 10^{-2.5}$",
+        "This work\nType IIb\n(0.57x)",
+    ]
+    fv_jg = malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]
+    vp_jg = phys["physical_population_distributions"]["vol_jg24_s2"]["frac_Mcsm_ge_1e-2.5_R_lt_1e15"]
+    iib_s = sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]
     vals = [10.0 / 17.0, m1_d1["f_csm"]["med"], 0.67,
-            malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_med"], 0.36,
-            sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]["f_IIb_mag_med"]]
+            fv_jg["f_vol_med"], vp_jg["med"], 0.36, iib_s["f_IIb_mag_med"]]
     err_lo = [0.12, m1_d1["f_csm"]["med"] - m1_d1["f_csm"]["lo68"], 0.06,
-              malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_med"] - malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_lo68"],
-              0.07,
-              sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]["f_IIb_mag_med"] - sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]["lo68"]]
+              fv_jg["f_vol_med"] - fv_jg["f_vol_lo68"],
+              vp_jg["med"] - vp_jg["lo68"], 0.07,
+              iib_s["f_IIb_mag_med"] - iib_s["lo68"]]
     err_hi = [0.11, m1_d1["f_csm"]["hi68"] - m1_d1["f_csm"]["med"], 0.06,
-              malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_hi68"] - malm["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_med"],
-              0.05,
-              sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]["hi68"] - sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]["f_IIb_mag_med"]]
-    colors = ["#7f8c8d", "#c0392b", "#e74c3c", "#2980b9", "#3498db", "#16a085"]
+              fv_jg["f_vol_hi68"] - fv_jg["f_vol_med"],
+              vp_jg["hi68"] - vp_jg["med"], 0.05,
+              iib_s["hi68"] - iib_s["f_IIb_mag_med"]]
+    colors = ["#7f8c8d", "#c0392b", "#e74c3c", "#2980b9", "#1f618d", "#3498db", "#16a085"]
     x_pos = np.arange(len(labels))
-    ax.bar(x_pos, vals, color=colors, alpha=0.82, width=0.62)
+    ax.bar(x_pos, vals, color=colors, alpha=0.82, width=0.60)
     ax.errorbar(x_pos, vals, yerr=[err_lo, err_hi], fmt="none", ecolor="k", capsize=3)
+    # Overlay systematic prescription ranges (D0 floor to D1 -0.31 / emp 1/Vmax / M2=1)
+    ax.plot(1, m1_d0["f_csm"]["med"], "kv", ms=5, label="D0 floor")
+    fv_d0_jg = malm["d0_jg24_f_vol_med"]
+    fv_d1_br = malm["malmquist_reconciliation"]["Bruch_uncorr_emp (-0.31 mag)"]["f_vol_med"]
+    ax.plot([3, 3], [fv_d0_jg, fv_d1_br], color="#1b2631", lw=2.2, alpha=0.75)
+    ax.scatter([3, 3], [fv_d0_jg, fv_d1_br], color="#1b2631", s=24, zorder=5,
+               label="Parametric M1 min–max")
+    ax.annotate("emp $1/V_{\\max}$ & M2 $\\to 1.0$", xy=(3.05, 0.99), xytext=(3.65, 0.89),
+                fontsize=6.6, color="#1b2631",
+                arrowprops=dict(arrowstyle="->", color="#1b2631", lw=0.9))
+    vp_lo = phys["physical_population_distributions"]["vol_jg24_d0_s2"]["frac_Mcsm_ge_1e-2.5_R_lt_1e15"]["med"]
+    vp_hi = phys["physical_population_distributions"]["vol_bruch_s2"]["frac_Mcsm_ge_1e-2.5_R_lt_1e15"]["med"]
+    ax.plot([4, 4], [vp_lo, vp_hi], color="#1b2631", lw=2.2, alpha=0.75)
+    ax.scatter([4, 4], [vp_lo, vp_hi], color="#1b2631", s=24, zorder=5)
     ax.set_xticks(x_pos)
-    ax.set_xticklabels(labels, fontsize=7.5)
-    ax.set_ylim(0, 1.0)
+    ax.set_xticklabels(labels, fontsize=6.5)
+    ax.set_ylim(0, 1.08)
     ax.set_ylabel("Confined-CSM Fraction $f_{\\rm CSM}$")
     ax.set_title("C. Mag-Limited vs Volume-Corrected")
+    ax.legend(fontsize=6.4, loc="upper left", framealpha=0.9)
     ax.grid(axis="y", alpha=0.25)
 
     plt.tight_layout()
     plt.savefig(os.path.join(BASE_DIR, "fig1_flash_visibility_reconciliation.png"), dpi=160)
     plt.close()
 
-    # --- Figure 2: CMFGEN Calibration, Density-Slope s Test, & Ionization/CNO Stratification ---
+    # --- Figure 2: CMFGEN Calibration, Density-Slope s Test, & Ionization/N III-C III ---
     fig, axes = plt.subplots(1, 3, figsize=(14.5, 4.3))
 
     # Panel A: CMFGEN calibration
@@ -1246,31 +1728,38 @@ def make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_r
     ax.legend(fontsize=8)
     ax.grid(alpha=0.25)
 
-    # Panel B: Self-consistent density-slope s test against M_CDS (with eta_R sensitivity & RMSE)
+    # Panel B: Self-consistent density-slope s test against M_CDS (median ratio + violation fraction)
     ax = axes[1]
-    s_vals = [0.0, 1.5, 2.0, 2.5, 3.0, 4.0]
+    s_vals = [0.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0]
     med_res = [phys["density_slope_s_test_JG24_MCDS"][f"s={s:.1f}"]["med_log_MCDS_over_MCSM"] for s in s_vals]
     iqr_res = [phys["density_slope_s_test_JG24_MCDS"][f"s={s:.1f}"]["iqr_dex"] for s in s_vals]
-    rmse_res = [phys["density_slope_s_test_JG24_MCDS"][f"s={s:.1f}"]["rmse_dex"] for s in s_vals]
+    viol_frac = [phys["density_slope_s_test_JG24_MCDS"][f"s={s:.1f}"]["frac_viol_eq"] for s in s_vals]
     med_lo_eta = [phys["density_slope_s_sensitivity"]["eta1.25_R500"][f"s={s:.1f}"]["med_log_MCDS_over_MCSM"] for s in s_vals]
     med_hi_eta = [phys["density_slope_s_sensitivity"]["eta2.00_R500"][f"s={s:.1f}"]["med_log_MCDS_over_MCSM"] for s in s_vals]
-    ax.fill_between(s_vals, med_lo_eta, med_hi_eta, color="#2980b9", alpha=0.18, label="$\\eta_R\\in[1.25,2.0]$ band")
-    ax.errorbar(s_vals, med_res, yerr=[0.5 * x for x in iqr_res], fmt="o-", color="#2980b9", capsize=3,
-                label="$\\log_{10}(M_{\\rm CDS}/M_{\\rm CSM})$ (med $\\pm$ IQR/2)")
+    h1 = ax.axhspan(0.0, 1.80, color="#27ae60", alpha=0.09, label="Allowed ($M_{\\rm CDS} \\geq M_{\\rm CSM}$)")
+    ax.axhspan(-1.25, 0.0, color="#c0392b", alpha=0.07)
+    h2 = ax.fill_between(s_vals, med_lo_eta, med_hi_eta, color="#2980b9", alpha=0.20, label="$\\eta_R\\in[1.25,2.0]$ band")
+    h3 = ax.errorbar(s_vals, med_res, yerr=[0.5 * x for x in iqr_res], fmt="o-", color="#2980b9", capsize=3,
+                     label="$\\log_{10}(M_{\\rm CDS}/M_{\\rm CSM})$ (med $\\pm$ IQR/2)")
     ax.axhline(0.0, color="k", ls="--", lw=1)
-    ax.axhspan(0.0, 0.45, color="#27ae60", alpha=0.14, label="Expected $M_{\\rm CDS} \\gtrsim M_{\\rm CSM}$ zone")
+    ax.set_ylim(-1.15, 1.70)
     ax2 = ax.twinx()
-    ax2.plot(s_vals, rmse_res, "s--", color="#c0392b", label="RMSE vs $M_{\\rm CDS}$ (dex)")
-    ax2.set_ylabel("RMSE vs $M_{\\rm CDS}$ (dex)", color="#c0392b")
-    ax2.set_ylim(0.55, 1.25)
+    h4, = ax2.plot(s_vals, viol_frac, "s--", color="#c0392b", label="Violation frac $P(M_{\\rm CSM}>M_{\\rm CDS})$")
+    ax2.axhline(0.5, color="#c0392b", ls=":", lw=0.9, alpha=0.7)
+    ax2.set_ylabel("Violation Fraction $P(M_{\\rm CSM} > M_{\\rm CDS})$", color="#c0392b")
+    ax2.set_ylim(0.0, 1.25)
     ax.set_xlabel("Density-Profile Slope $s$ ($\\rho \\propto r^{-s}$, self-consistent $\\tau_{\\rm es}$)")
     ax.set_ylabel("$\\log_{10}(M_{\\rm CDS} / M_{\\rm CSM})$ (dex)")
     ax.set_title("B. Self-Consistent Slope $s$ Test (JG+24)")
-    ax.legend(fontsize=7.0, loc="lower left")
-    ax2.legend(fontsize=7.0, loc="upper right")
+    ax.legend([h3, h2, h1, h4],
+              ["$\\log_{10}(M_{\\rm CDS}/M_{\\rm CSM})$ (med $\\pm$ IQR/2)",
+               "$\\eta_R\\in[1.25,2.0]$ band",
+               "Allowed ($M_{\\rm CDS} \\geq M_{\\rm CSM}$)",
+               "Violation frac $P(M_{\\rm CSM}>M_{\\rm CDS})$"],
+              fontsize=6.3, loc="upper center", ncol=2, framealpha=0.92)
     ax.grid(alpha=0.25)
 
-    # Panel C: Ionization & CNO-composition detection rates by Class 1 / 2 / 3
+    # Panel C: Ionization & N III / C III detection rates by Class 1 / 2 / 3
     ax = axes[2]
     ions = ["HeI", "NIII", "CIII", "CIV", "NIV"]
     ips = ["He I\n24.6 eV", "N III\n47.5 eV", "C III\n47.9 eV", "C IV\n64.5 eV", "N IV\n77.5 eV"]
@@ -1285,7 +1774,7 @@ def make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_r
     ax.set_xticklabels(ips, fontsize=8)
     ax.set_ylim(0, 1.12)
     ax.set_ylabel("Detection Fraction")
-    ax.set_title("C. Ionization & CNO Stratification (N=39)")
+    ax.set_title("C. Ionization & N III / C III Counts (N=39)")
     ax.legend(fontsize=7.5, loc="upper right")
     ax.grid(axis="y", alpha=0.25)
 
@@ -1294,7 +1783,7 @@ def make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_r
     plt.close()
 
 
-def exact_bayes_factor_M1_vs_M2(obs, n_grid_1d=25, n_gh=24):
+def exact_bayes_factor_M1_vs_M2(obs, n_grid_1d=25, n_gh=24, tau_quiet=0.05, sig_mu=2.0, sig_sg=1.0):
     """
     Deterministic exact marginal likelihoods Z_1 (M1 two-component mixture) and
     Z_2 (M2 continuous log-normal) via Gauss-Legendre integration over identical
@@ -1312,10 +1801,10 @@ def exact_bayes_factor_M1_vs_M2(obs, n_grid_1d=25, n_gh=24):
     f_g = 0.5 * (f_b - f_a) * u + 0.5 * (f_b + f_a)
     w_f = 0.5 * (f_b - f_a) * w
 
-    # Normalized Gaussian prior on (mu_ln, sig_ln): N(0.5, 2.0^2) x N(0.8, 1.0^2) truncated to box
-    p_mu = np.exp(-0.5 * ((mu_g - 0.5) / 2.0) ** 2)
+    # Normalized Gaussian prior on (mu_ln, sig_ln): N(0.5, sig_mu^2) x N(0.8, sig_sg^2) truncated to box
+    p_mu = np.exp(-0.5 * ((mu_g - 0.5) / sig_mu) ** 2)
     p_mu /= np.sum(w_mu * p_mu)
-    p_sg = np.exp(-0.5 * ((sg_g - 0.8) / 1.0) ** 2)
+    p_sg = np.exp(-0.5 * ((sg_g - 0.8) / sig_sg) ** 2)
     p_sg /= np.sum(w_sg * p_sg)
     p_f = np.ones_like(f_g) / (f_b - f_a)
 
@@ -1323,7 +1812,7 @@ def exact_bayes_factor_M1_vs_M2(obs, n_grid_1d=25, n_gh=24):
     log_terms_m2 = []
     for i, mu in enumerate(mu_g):
         for j, sg in enumerate(sg_g):
-            P_c, P_q = event_marginal_probs_lognormal(mu, sg, obs, n_gh=n_gh, tau_quiet=0.05)
+            P_c, P_q = event_marginal_probs_lognormal(mu, sg, obs, n_gh=n_gh, tau_quiet=tau_quiet)
             lp_ms = math.log(w_mu[i] * p_mu[i] * w_sg[j] * p_sg[j])
             # M2: f=1
             ll_m2 = float(np.sum(np.log(np.maximum(P_c, 1e-300))))
@@ -1459,12 +1948,22 @@ def main():
     print("[2b] MCMC convergence (N_steps=2000,6000,12000):",
           {k: (round(v["f_csm_med"], 4), round(v["max_rhat"], 4)) for k, v in mcmc_conv.items()})
 
-    # Exact Bayes factor M1 (mixture) vs M2 (continuous) on D1 & D0 + grid convergence (20 vs 30)
+    # Exact Bayes factor M1 (mixture) vs M2 (continuous) on D1 & D0 + grid/prior/tau_quiet sensitivity
     bf_d1_20 = exact_bayes_factor_M1_vs_M2(obs_d1, n_grid_1d=20, n_gh=24)
     bf_d1_30 = exact_bayes_factor_M1_vs_M2(obs_d1, n_grid_1d=30, n_gh=24)
     bf_d0_25 = exact_bayes_factor_M1_vs_M2(obs_d0, n_grid_1d=25, n_gh=24)
+    bf_sens = {
+        "D1_tauq0p01": exact_bayes_factor_M1_vs_M2(obs_d1, n_grid_1d=20, n_gh=24, tau_quiet=0.01)["ln_B12"],
+        "D1_tauq0p15": exact_bayes_factor_M1_vs_M2(obs_d1, n_grid_1d=20, n_gh=24, tau_quiet=0.15)["ln_B12"],
+        "D1_wide_prior": exact_bayes_factor_M1_vs_M2(obs_d1, n_grid_1d=20, n_gh=24, sig_mu=4.0, sig_sg=2.0)["ln_B12"],
+        "D0_tauq0p01": exact_bayes_factor_M1_vs_M2(obs_d0, n_grid_1d=20, n_gh=24, tau_quiet=0.01)["ln_B12"],
+        "D0_tauq0p15": exact_bayes_factor_M1_vs_M2(obs_d0, n_grid_1d=20, n_gh=24, tau_quiet=0.15)["ln_B12"],
+        "D0_wide_prior": exact_bayes_factor_M1_vs_M2(obs_d0, n_grid_1d=20, n_gh=24, sig_mu=4.0, sig_sg=2.0)["ln_B12"],
+    }
     print(f"[2c] Exact Bayes factor ln(B_12) [M1 mixture vs M2 continuous]: "
-          f"D1(20)={bf_d1_20['ln_B12']:+.3f}, D1(30)={bf_d1_30['ln_B12']:+.3f}, D0(25)={bf_d0_25['ln_B12']:+.3f}")
+          f"D1(20)={bf_d1_20['ln_B12']:+.3f}, D1(30)={bf_d1_30['ln_B12']:+.3f}, D0(25)={bf_d0_25['ln_B12']:+.3f} "
+          f"| sens D1=[{min(bf_sens['D1_tauq0p01'], bf_sens['D1_tauq0p15'], bf_sens['D1_wide_prior']):+.2f}, "
+          f"{max(bf_sens['D1_tauq0p01'], bf_sens['D1_tauq0p15'], bf_sens['D1_wide_prior']):+.2f}]")
 
     # Synthetic injection-recovery self-consistency test (50 trials x 3 ground-truth regimes)
     inj_rec = synthetic_injection_recovery(obs_d1, n_trials=50, seed=101)
@@ -1510,21 +2009,65 @@ def main():
     print(f"    M1 (D2 drop SNR<15): f_csm={m1_d2['f_csm']['med']:.3f} [{m1_d2['f_csm']['lo68']:.3f}, {m1_d2['f_csm']['hi68']:.3f}]")
     print(f"    M1 (D1 strict yes):  f_csm={m1_strict['f_csm']['med']:.3f} [{m1_strict['f_csm']['lo68']:.3f}, {m1_strict['f_csm']['hi68']:.3f}]")
 
-    # 4. Volume / Malmquist correction & reconciliation
-    malm = volume_correction_analysis(df_sn2, jg_df, poise_df, m1_d1["samples"], det_model="D1")
-    # Also compute D0 lower-bound volume correction for complete sensitivity reporting
-    malm_d0 = volume_correction_analysis(df_sn2, jg_df, poise_df, m1_d0["samples"], det_model="D0")
-    print(f"[4] Malmquist reconciliation (D1): mag-lim={m1_d1['f_csm']['med']:.3f} -> "
+    # 4. Volume / Malmquist correction & reconciliation (D1, D0, plus continuous M2)
+    malm = volume_correction_analysis(df_sn2, jg_df, poise_df, m1_d1["samples"], det_model="D1", m2_samples=m2_d1["samples"])
+    malm_d0 = volume_correction_analysis(df_sn2, jg_df, poise_df, m1_d0["samples"], det_model="D0", m2_samples=m2_d0["samples"])
+    malm["d0_jg24_f_vol_med"] = malm_d0["malmquist_reconciliation"]["JG24_tau_coupled (full)"]["f_vol_med"]
+    print(f"[4] Malmquist reconciliation (D1, M1): mag-lim={m1_d1['f_csm']['med']:.3f} -> "
           f"vol(JG24 dM)={malm['malmquist_reconciliation']['JG24_tau_coupled (full)']['f_vol_med']:.3f} "
           f"[{malm['malmquist_reconciliation']['JG24_tau_coupled (full)']['f_vol_lo68']:.3f}, "
           f"{malm['malmquist_reconciliation']['JG24_tau_coupled (full)']['f_vol_hi68']:.3f}], "
-          f"vol(POISE dM)={malm['malmquist_reconciliation']['POISE26_emp (-0.75 mag)']['f_vol_med']:.3f}, "
-          f"dust-corr 1/Vmax f(tau>=2d)={malm['bruch23_emp_1_Vmax_MLE']['f_vol_emp_tau_ge_2d']:.3f}")
+          f"vol(POISE -0.75)={malm['malmquist_reconciliation']['POISE26_emp (-0.75 mag)']['f_vol_med']:.3f}, "
+          f"vol(Bruch -0.31)={malm['malmquist_reconciliation']['Bruch_uncorr_emp (-0.31 mag)']['f_vol_med']:.3f}, "
+          f"emp 1/Vmax f_vol={malm['bruch23_emp_1_Vmax_MLE']['f_vol_emp_all']:.3f} (at_bound={malm['bruch23_emp_1_Vmax_MLE']['at_upper_bound']}), "
+          f"f(tau>=2d)={malm['bruch23_emp_1_Vmax_MLE']['f_vol_emp_tau_ge_2d']:.3f}")
+
+    # D1 detectability parameter sensitivity (testing zero magnitude-slope extrapolation & SNR0 shift)
+    d1_param_sens = {}
+    for s_lbl, snr0_v, m_sl_v, snr_r_v in [
+        ("zero_mag_slope_flat12p56", 12.0, 0.0, 12.56),
+        ("zero_mag_slope_flat10p0", 12.0, 0.0, 10.0),
+        ("photon_noise_slope_m0p40", 12.0, -0.40, 10.0),
+        ("SNR0_10_slope_m0p30", 10.0, -0.30, 10.0),
+        ("SNR0_15_slope_m0p30", 15.0, -0.30, 10.0),
+    ]:
+        o_s = build_obs_arrays(df_sn2, flash_mode="nominal", det_model="D0")
+        p_s = np.ones(len(df_sn2), dtype=float)
+        for idx_s, row_s in df_sn2.iterrows():
+            if row_s["Date1sp"] < 2.0:
+                snr_v = row_s["SEDm_SNR"]
+                inst_s = str(row_s["Inst"]) if pd.notna(row_s["Inst"]) else ""
+                if pd.notna(snr_v):
+                    p_s[idx_s] = float(special.expit((snr_v - snr0_v) / 2.5))
+                elif inst_s != "" and ("SEDm" not in inst_s):
+                    p_s[idx_s] = 0.98
+                else:
+                    m1_s = row_s["m_at_1sp"] if pd.notna(row_s["m_at_1sp"]) else 18.8
+                    se_s = snr_r_v * (10.0 ** (m_sl_v * (m1_s - 18.7)))
+                    p_s[idx_s] = 0.46 * 0.98 + 0.54 * float(special.expit((se_s - snr0_v) / 2.5))
+            else:
+                m1_s = row_s["m_at_1sp"] if pd.notna(row_s["m_at_1sp"]) else 18.8
+                se_s = snr_r_v * (10.0 ** (m_sl_v * (m1_s - 18.7)))
+                p_s[idx_s] = 0.46 * 0.98 + 0.54 * float(special.expit((se_s - snr0_v) / 2.5))
+        o_s["p_det"] = p_s
+        r_s = optimize.minimize(
+            lambda x: -loglik_mixture_gh(x, o_s, n_gh=24, continuous=False),
+            [0.75, 0.95, 0.95], method="L-BFGS-B", bounds=[(0.001, 0.999), (-2.0, 2.5), (0.15, 2.2)]
+        )
+        d1_param_sens[s_lbl] = {
+            "mean_pdet": float(np.mean(p_s)),
+            "f_csm_mle": float(r_s.x[0]),
+            "tau_med_mle": float(math.exp(r_s.x[1])),
+            "f_tau_ge_2d_mle": float(r_s.x[0] * (1.0 - special.ndtr((math.log(2.0) - r_s.x[1]) / r_s.x[2]))),
+        }
 
     # 5. Physical (rho14, Mdot, R_CSM, M_CSM, s) distributions & slope test
-    phys = physical_csm_distributions(jg_df, m1_d1["samples"], malm, calib)
+    phys = physical_csm_distributions(jg_df, m1_d1["samples"], malm, calib,
+                                      m1_d0_samples=m1_d0["samples"],
+                                      m2_d1_samples=m2_d1["samples"],
+                                      m2_d0_samples=m2_d0["samples"])
     vp = phys["physical_population_distributions"]["vol_jg24_s2"]
-    print(f"[5] Vol-corrected s=2 physical CSM (JG24 dM): "
+    print(f"[5] Vol-corrected s=2 physical CSM (JG24 dM, M1 D1): "
           f"f_vol(Mcsm>=10^-2.5, R<1e15)={vp['frac_Mcsm_ge_1e-2.5_R_lt_1e15']['med']:.3f} "
           f"[{vp['frac_Mcsm_ge_1e-2.5_R_lt_1e15']['lo68']:.3f}, {vp['frac_Mcsm_ge_1e-2.5_R_lt_1e15']['hi68']:.3f}], "
           f"f_vol(Mcsm>=10^-2.5 all R)={vp['frac_Mcsm_ge_1e-2.5_allR']['med']:.3f}, "
@@ -1533,21 +2076,68 @@ def main():
 
     # 6. Ionization & CNO composition stratification
     ion_res = ionization_composition_analysis(jg_df, calib)
-    print(f"[6] Ionization & CNO: NIII vs CIII McNemar p={ion_res['NIII_vs_CIII_matched_IP']['all_38']['mcnemar_exact_p']:.2e} "
+    print(f"[6] Ionization & NIII/CIII counts: NIII vs CIII McNemar p={ion_res['NIII_vs_CIII_matched_IP']['all_38']['mcnemar_exact_p']:.2e} "
           f"(CIV-absent p={ion_res['NIII_vs_CIII_matched_IP']['CIV_absent_subset']['mcnemar_exact_p']:.2e}), "
           f"C1 vs C2 HeI Fisher p={ion_res['Class1_vs_Class2_ionization']['HeI']['fisher_p']:.4f}")
 
-    # 7. Type II vs Type IIb / SESN comparison
-    sesn_res = sesn_comparison_analysis(df_b, jg_uv, m1_d1["samples"], calib)
+    # 7. Type II vs Type IIb / SESN comparison (including matched D0/D0 and outcome-blind D1/D1)
+    sesn_res = sesn_comparison_analysis(df_b, jg_uv, m1_d1["samples"], calib, m1_sn2_d0_samples=m1_d0["samples"])
     iib_p = sesn_res["IIb_hierarchical_inference"]["physics_scaled_IIb (0.57x tau)"]
-    print(f"[7] Type IIb (N=10, 2/6 <2d): physics-scaled (0.57x tau) f_IIb_mag={iib_p['f_IIb_mag_med']:.3f} "
-          f"[{iib_p['lo68']:.3f}, {iib_p['hi68']:.3f}], ratio f_IIb/f_II={iib_p['ratio_fIIb_over_fII_med']:.2f}")
+    iib_m0 = sesn_res["IIb_hierarchical_inference"]["matched_D0_IIb_vs_D0_II (0.57x tau)"]
+    iib_m1 = sesn_res["IIb_hierarchical_inference"]["matched_D1blind_IIb_vs_D1_II (0.57x tau)"]
+    print(f"[7] Type IIb (N=10, 2/6 <2d): D0 f_IIb={iib_p['f_IIb_mag_med']:.3f} [{iib_p['lo68']:.3f}, {iib_p['hi68']:.3f}] | "
+          f"matched D0/D0 ratio={iib_m0['ratio_fIIb_over_fII_med']:.2f} (P={iib_m0['P_fIIb_lt_fII']:.3f}), "
+          f"matched D1blind/D1 f_IIb={iib_m1['f_IIb_mag_med']:.3f} ratio={iib_m1['ratio_fIIb_over_fII_med']:.2f} (P={iib_m1['P_fIIb_lt_fII']:.3f})")
 
-    # 8. Out-of-sample cross-validation on POISE 2026
-    cv_poise = cross_validate_poise26(poise_df, m1_d1["samples"], det_model_p=0.95)
+    # 8. Out-of-sample cross-validation on POISE 2026 (M1 & M2)
+    cv_poise = cross_validate_poise26(poise_df, m1_d1["samples"], det_model_p=0.95, m2_samples=m2_d1["samples"])
     print(f"[8] Out-of-sample POISE 2026 (N={cv_poise['N_poise_classified']}): "
           f"obs Class1/2={cv_poise['obs_Class12']}, obs Class1/2+Ledge={cv_poise['obs_Class12_plus_Ledge']} | "
-          f"predicted={cv_poise['pred_flash_count_med']:.1f} [{cv_poise['pred_flash_count_lo68']:.1f}, {cv_poise['pred_flash_count_hi68']:.1f}]")
+          f"M1 pred={cv_poise['pred_flash_count_med']:.1f} [{cv_poise['pred_flash_count_lo68']:.1f}, {cv_poise['pred_flash_count_hi68']:.1f}], "
+          f"M2 pred={cv_poise['M2_continuous_pred_count_med']:.1f} [{cv_poise['M2_continuous_pred_count_lo68']:.1f}, {cv_poise['M2_continuous_pred_count_hi68']:.1f}]")
+
+    # Non-parametric Turnbull/EM interval-censored survival cross-check (zero parametric shape assumption)
+    def fit_turnbull_em(obs_in, weights=None, n_iter=600):
+        N_e = obs_in["N"]
+        w_e = np.ones(N_e) if weights is None else np.asarray(weights, dtype=float)
+        grid_e = np.concatenate([[0.05], np.geomspace(0.15, 35.0, 60)])
+        K_e = len(grid_e)
+        Lmat = np.zeros((N_e, K_e))
+        for i in range(N_e):
+            s0 = max(obs_in["sig0"][i], 1e-4)
+            p_gt_t1 = special.ndtr((grid_e - obs_in["t1"][i]) / s0)
+            if obs_in["y"][i] == 0:
+                Lmat[i] = 1.0 - obs_in["p_det"][i] * p_gt_t1
+            elif obs_in["has_bracket"][i]:
+                p_gt_last = special.ndtr((grid_e - obs_in["t_last"][i]) / s0)
+                p_gt_no = special.ndtr((grid_e - obs_in["t_no"][i]) / s0)
+                Lmat[i] = obs_in["p_det"][i] * np.maximum(p_gt_last - p_gt_no, 1e-12)
+            else:
+                Lmat[i] = obs_in["p_det"][i] * np.maximum(p_gt_t1, 1e-12)
+        pi = np.ones(K_e) / K_e
+        for _ in range(n_iter):
+            num = Lmat * pi[None, :]
+            resp = num / np.maximum(num.sum(axis=1, keepdims=True), 1e-300)
+            pi = (w_e[:, None] * resp).sum(axis=0) / w_e.sum()
+        return {
+            "ll": float(np.sum(w_e * np.log(np.maximum(Lmat @ pi, 1e-300)))),
+            "S_gt_0p05d": float(1.0 - pi[0]),
+            "S_ge_1d": float(pi[grid_e >= 1.0].sum()),
+            "S_ge_2d": float(pi[grid_e >= 2.0].sum()),
+            "S_ge_5d": float(pi[grid_e >= 5.0].sum()),
+        }
+
+    gr_tb = np.maximum(0.0, df_sn2["gr_pk"].fillna(0.0).values - (-0.10))
+    Mr_tb = df_sn2["Mpk_r"].fillna(df_sn2["Mpk_r"].median()).values - 2.6 * np.minimum(gr_tb, 1.0)
+    Mcl_tb = np.clip(Mr_tb, -19.8, -16.2)
+    wr_tb = 10.0 ** (0.6 * (Mcl_tb - np.median(Mcl_tb)))
+    wn_tb = wr_tb * (len(df_sn2) / np.sum(wr_tb))
+    turnbull_np = {
+        "mag_D1": fit_turnbull_em(obs_d1, weights=None),
+        "mag_D0": fit_turnbull_em(obs_d0, weights=None),
+        "emp_1_Vmax_D1": fit_turnbull_em(obs_d1, weights=wn_tb),
+        "emp_1_Vmax_D0": fit_turnbull_em(obs_d0, weights=wn_tb),
+    }
 
     # 9. Generate publication figures
     make_figures(df_sn2, jg_df, poise_df, m1_d1, m1_d0, m2_d1, malm, phys, ion_res, sesn_res, calib)
@@ -1559,7 +2149,7 @@ def main():
         "cmfgen_calibration": calib,
         "quadrature_convergence": gh_conv,
         "mcmc_convergence": mcmc_conv,
-        "bayes_factor_M1_vs_M2": {"D1_grid20": bf_d1_20, "D1_grid30": bf_d1_30, "D0_grid25": bf_d0_25},
+        "bayes_factor_M1_vs_M2": {"D1_grid20": bf_d1_20, "D1_grid30": bf_d1_30, "D0_grid25": bf_d0_25, "sensitivity": bf_sens},
         "synthetic_injection_recovery": inj_rec,
         "model_fits": {
             "M1_mixture_D1": strip_s(m1_d1),
@@ -1574,9 +2164,16 @@ def main():
             "M1_mixture_D2_drop_lowSNR": strip_s(m1_d2),
             "M1_mixture_D1_strict_yes": strip_s(m1_strict),
         },
+        "d1_detectability_sensitivity": d1_param_sens,
+        "nonparametric_turnbull_em": turnbull_np,
         "cutoff_sensitivity": cutoff_sens,
         "malmquist_and_volume_D1": malm,
-        "malmquist_and_volume_D0": malm_d0["malmquist_reconciliation"],
+        "malmquist_and_volume_D0": {
+            "malmquist_reconciliation": malm_d0["malmquist_reconciliation"],
+            "malmquist_reconciliation_M2_continuous": malm_d0["malmquist_reconciliation_M2_continuous"],
+            "bruch23_emp_1_Vmax_MLE": malm_d0["bruch23_emp_1_Vmax_MLE"],
+            "jg24_boost_error_budget": malm_d0["jg24_boost_error_budget"],
+        },
         "physical_csm_inversion": phys,
         "ionization_and_cno": ion_res,
         "sesn_vs_hrich": sesn_res,
