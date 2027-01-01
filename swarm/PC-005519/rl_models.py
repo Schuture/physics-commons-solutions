@@ -18,6 +18,13 @@ from scipy.special import ndtr
 from scipy.stats import norm, t as student_t, skewnorm
 
 _INV_SQRT2PI = 1.0 / np.sqrt(2.0 * np.pi)
+_GL_CACHE = {}
+
+
+def _get_leggauss(n):
+    if n not in _GL_CACHE:
+        _GL_CACHE[n] = np.polynomial.legendre.leggauss(n)
+    return _GL_CACHE[n]
 
 
 def t5_pdf(u):
@@ -132,24 +139,31 @@ def build_lotss_kernel(sub, y_grid, alpha_r=-0.70, kappa=1.05, df_t=5.0, f_cal=0
     scale = np.hypot((kappa * ef144)[:, None], f_cal * S_mid)
     du = (S_hi - S_lo) / scale
     u_mid = (f144[:, None] - S_mid) / scale
-    u_lo = (f144[:, None] - S_lo) / scale
-    u_hi = (f144[:, None] - S_hi) / scale
 
     if df_t is None:
-        K_mid = norm.pdf(u_mid) / scale * dy
-        dF = np.where(u_lo > 0, norm.sf(u_hi) - norm.sf(u_lo), norm.cdf(u_lo) - norm.cdf(u_hi))
+        K = norm.pdf(u_mid) / scale * dy
     elif abs(df_t - 5.0) < 1e-9:
-        K_mid = t5_pdf(u_mid) / scale * dy
-        dF = t5_cell_diff(u_lo, u_hi)
+        K = t5_pdf(u_mid) / scale * dy
     else:
-        K_mid = student_t.pdf(u_mid, df=df_t) / scale * dy
-        dF = np.where(
-            u_lo > 0,
-            student_t.sf(u_hi, df=df_t) - student_t.sf(u_lo, df=df_t),
-            student_t.cdf(u_lo, df=df_t) - student_t.cdf(u_hi, df=df_t),
-        )
-    K_cdf = np.maximum(dF, 0.0) / (np.log(10.0) * S_mid)
-    K = np.where(du < 0.25, K_mid, K_cdf)
+        K = student_t.pdf(u_mid, df=df_t) / scale * dy
+
+    mask_cdf = du >= 0.25
+    if np.any(mask_cdf):
+        ii, jj = np.nonzero(mask_cdf)
+        sc_m = scale[ii, jj]
+        u_lo_m = (f144[ii] - S_lo[ii, jj]) / sc_m
+        u_hi_m = (f144[ii] - S_hi[ii, jj]) / sc_m
+        if df_t is None:
+            dF_m = np.where(u_lo_m > 0, norm.sf(u_hi_m) - norm.sf(u_lo_m), norm.cdf(u_lo_m) - norm.cdf(u_hi_m))
+        elif abs(df_t - 5.0) < 1e-9:
+            dF_m = t5_cell_diff(u_lo_m, u_hi_m)
+        else:
+            dF_m = np.where(
+                u_lo_m > 0,
+                student_t.sf(u_hi_m, df=df_t) - student_t.sf(u_lo_m, df=df_t),
+                student_t.cdf(u_lo_m, df=df_t) - student_t.cdf(u_hi_m, df=df_t),
+            )
+        K[ii, jj] = np.maximum(dF_m, 0.0) / (np.log(10.0) * S_mid[ii, jj])
     return np.maximum(K, 1e-300)
 
 
@@ -244,7 +258,7 @@ def build_joint_3band_kernel(
         w_al = np.array([1.0])
     elif alpha_mode in ("universal_gauss", "universal_steep_flat", "universal_narrow"):
         al_lo, al_hi = (-1.3, -0.1) if alpha_mode == "universal_narrow" else (-1.6, 0.8)
-        xg, wg = np.polynomial.legendre.leggauss(n_alpha)
+        xg, wg = _get_leggauss(n_alpha)
         al_pts = 0.5 * (al_hi - al_lo) * xg + 0.5 * (al_hi + al_lo)
         da_w = 0.5 * (al_hi - al_lo) * wg
         if alpha_mode == "universal_gauss":
@@ -259,49 +273,128 @@ def build_joint_3band_kernel(
         raise ValueError(alpha_mode)
 
     K_tot = np.zeros((N, G), dtype=np.float64)
+    i_d14, i_n14 = np.flatnonzero(det14), np.flatnonzero(~det14)
+    i_d30, i_n30 = np.flatnonzero(det30), np.flatnonzero(~det30)
+    ef_k = (kappa * ef144)[:, None]
+    dR_cell = R_hi - R_lo
     for al, w in zip(al_pts, w_al):
         if w < 1e-10:
             continue
-        c144 = f4400 * (nu144_r ** al)
-        S_mid = c144[:, None] * R_mid
-        S_lo = c144[:, None] * R_lo
-        S_hi = c144[:, None] * R_hi
-        scale = np.hypot((kappa * ef144)[:, None], f_cal * S_mid)
-        du = (S_hi - S_lo) / scale
+        c144 = (f4400 * (nu144_r ** al))[:, None]
+        S_mid = c144 * R_mid
+        scale = np.hypot(ef_k, f_cal * S_mid)
+        mask_cdf = (c144 * dR_cell) >= (0.25 * scale)
         u_mid = (f144[:, None] - S_mid) / scale
-        u_lo = (f144[:, None] - S_lo) / scale
-        u_hi = (f144[:, None] - S_hi) / scale
         if df_t is None:
-            K_mid = _INV_SQRT2PI * np.exp(-0.5 * u_mid * u_mid) / scale * dy
-            dF = np.where(u_lo > 0, ndtr(-u_hi) - ndtr(-u_lo), ndtr(u_lo) - ndtr(u_hi))
+            L_144 = _INV_SQRT2PI * np.exp(-0.5 * u_mid * u_mid) / scale * dy
         elif abs(df_t - 5.0) < 1e-9:
-            K_mid = t5_pdf(u_mid) / scale * dy
-            dF = t5_cell_diff(u_lo, u_hi)
+            L_144 = t5_pdf(u_mid) / scale * dy
         else:
-            K_mid = student_t.pdf(u_mid, df=df_t) / scale * dy
-            dF = np.where(
-                u_lo > 0,
-                student_t.sf(u_hi, df=df_t) - student_t.sf(u_lo, df=df_t),
-                student_t.cdf(u_lo, df=df_t) - student_t.cdf(u_hi, df=df_t),
-            )
-        L_144 = np.where(du < 0.25, K_mid, np.maximum(dF, 0.0) / (ln10 * S_mid))
+            L_144 = student_t.pdf(u_mid, df=df_t) / scale * dy
+        if np.any(mask_cdf):
+            ii, jj = np.nonzero(mask_cdf)
+            sc_m = scale[ii, jj]
+            c_m = c144[ii, 0]
+            u_lo_m = (f144[ii] - c_m * R_lo[0, jj]) / sc_m
+            u_hi_m = (f144[ii] - c_m * R_hi[0, jj]) / sc_m
+            if df_t is None:
+                dF_m = np.where(u_lo_m > 0, ndtr(-u_hi_m) - ndtr(-u_lo_m), ndtr(u_lo_m) - ndtr(u_hi_m))
+            elif abs(df_t - 5.0) < 1e-9:
+                dF_m = t5_cell_diff(u_lo_m, u_hi_m)
+            else:
+                dF_m = np.where(
+                    u_lo_m > 0,
+                    student_t.sf(u_hi_m, df=df_t) - student_t.sf(u_lo_m, df=df_t),
+                    student_t.cdf(u_lo_m, df=df_t) - student_t.cdf(u_hi_m, df=df_t),
+                )
+            L_144[ii, jj] = np.maximum(dF_m, 0.0) / (ln10 * S_mid[ii, jj])
 
         lS14 = lf4400 + al * lnu1400_r + y_grid[None, :]
-        z14 = (lf14 - lS14) / s14_err
-        L_14 = np.where(
-            det14[:, None],
-            _INV_SQRT2PI * np.exp(-0.5 * z14 * z14) / s14_err,
-            (1.0 - eps_miss) * ndtr((llim14 - lS14) / s14_err) + eps_miss,
-        )
+        L_14 = np.empty((N, G), dtype=np.float64)
+        if len(i_d14):
+            z14 = (lf14[i_d14] - lS14[i_d14]) / s14_err[i_d14]
+            L_14[i_d14] = _INV_SQRT2PI * np.exp(-0.5 * z14 * z14) / s14_err[i_d14]
+        if len(i_n14):
+            L_14[i_n14] = (1.0 - eps_miss) * ndtr((llim14[i_n14] - lS14[i_n14]) / s14_err[i_n14]) + eps_miss
+
         lS30 = lf4400 + al * lnu3000_r + y_grid[None, :]
-        z30 = (lf30 - lS30) / s30_err
-        L_30 = np.where(
-            det30[:, None],
-            _INV_SQRT2PI * np.exp(-0.5 * z30 * z30) / s30_err,
-            (1.0 - eps_miss) * ndtr((llim30 - lS30) / s30_err) + eps_miss,
-        )
+        L_30 = np.empty((N, G), dtype=np.float64)
+        if len(i_d30):
+            z30 = (lf30[i_d30] - lS30[i_d30]) / s30_err[i_d30]
+            L_30[i_d30] = _INV_SQRT2PI * np.exp(-0.5 * z30 * z30) / s30_err[i_d30]
+        if len(i_n30):
+            L_30[i_n30] = (1.0 - eps_miss) * ndtr((llim30[i_n30] - lS30[i_n30]) / s30_err[i_n30]) + eps_miss
+
         K_tot += w * (L_144 * L_14 * L_30)
     return np.maximum(K_tot, 1e-300)
+
+
+def draw_alpha_prior(rng, n, alpha_mode="universal_steep_flat"):
+    """Draw n spectral indices from the exact truncated prior p(alpha) used in build_joint_3band_kernel."""
+    if alpha_mode == "fixed_steep":
+        return np.full(n, -0.70, dtype=np.float64)
+    al_lo, al_hi = (-1.3, -0.1) if alpha_mode == "universal_narrow" else (-1.6, 0.8)
+    out = np.empty(n, dtype=np.float64)
+    need = np.ones(n, dtype=bool)
+    while np.any(need):
+        k = int(need.sum())
+        if alpha_mode == "universal_steep_flat":
+            a = np.where(rng.random(k) < 0.30, rng.normal(-0.10, 0.30, k), rng.normal(-0.73, 0.18, k))
+        elif alpha_mode == "universal_gauss":
+            a = rng.normal(-0.63, 0.35, k)
+        elif alpha_mode == "universal_narrow":
+            a = rng.normal(-0.70, 0.15, k)
+        else:
+            raise ValueError(alpha_mode)
+        ok = (a >= al_lo) & (a <= al_hi)
+        idx = np.flatnonzero(need)
+        out[idx[ok]] = a[ok]
+        need[idx[ok]] = False
+    return out
+
+
+def simulate_3band_catalog(sub, y5_true, alpha_true, rng, kappa=1.05, df_t=5.0,
+                           f_cal=0.10, eps_miss=0.005, vlass_scale=1.0/0.85, opt_col="f4400_sed_mJy"):
+    """Forward-simulate noisy 3-band radio observations (LoTSS forced t5, FIRST & VLASS left-censored)
+    matching the exact likelihood model in build_joint_3band_kernel, given true rest-frame 5 GHz y5_true
+    and per-source spectral indices alpha_true.
+    """
+    import pandas as pd
+    N = len(sub)
+    z = sub["z"].values.astype(np.float64)
+    f44 = sub[opt_col].values.astype(np.float64)
+    ef144 = sub["ef144_mJy"].values.astype(np.float64)
+    rms14 = sub["rms_fi_mJy"].values.astype(np.float64)
+    rms30_raw = sub["rms_vl_mJy"].values.astype(np.float64)
+    rms30 = rms30_raw * vlass_scale
+
+    R5 = 10.0 ** y5_true
+    S144 = f44 * R5 * ((0.144 * (1.0 + z) / 5.0) ** alpha_true)
+    S1400 = f44 * R5 * ((1.400 * (1.0 + z) / 5.0) ** alpha_true)
+    S3000 = f44 * R5 * ((3.000 * (1.0 + z) / 5.0) ** alpha_true)
+
+    sc144 = np.hypot(kappa * ef144, f_cal * S144)
+    if df_t is None:
+        f144_obs = S144 + sc144 * rng.standard_normal(N)
+    else:
+        f144_obs = S144 + sc144 * rng.standard_t(df=df_t, size=N)
+
+    slim14 = np.maximum(1.0, 5.0 * rms14 + 0.25)
+    f14_raw = S1400 * (10.0 ** (0.06 * rng.standard_normal(N))) + rms14 * rng.standard_normal(N)
+    det14 = (f14_raw >= slim14) & (rng.random(N) >= eps_miss)
+    f14_obs = np.where(det14, f14_raw, 0.0)
+
+    slim30 = np.maximum(0.75 * vlass_scale, 5.0 * rms30)
+    f30_raw = S3000 * (10.0 ** (0.08 * rng.standard_normal(N))) + rms30 * rng.standard_normal(N)
+    det30 = (f30_raw >= slim30) & (rng.random(N) >= eps_miss)
+    f30_obs_raw = np.where(det30, f30_raw / vlass_scale, 0.0)
+
+    return pd.DataFrame({
+        "z": z, opt_col: f44,
+        "f144_mJy": f144_obs, "ef144_mJy": ef144,
+        "f_fi_tot_mJy": f14_obs, "rms_fi_mJy": rms14,
+        "f_vl_tot_mJy": f30_obs_raw, "rms_vl_mJy": rms30_raw,
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -318,7 +411,7 @@ def additive_sf_agn_pdf(y_grid, mu_sf, sig_sf, v_agn_grid, g_agn_pdf, n_gl=64):
     """
     dy = y_grid[1] - y_grid[0]
     log2 = np.log10(2.0)
-    xg, wg = np.polynomial.legendre.leggauss(n_gl)
+    xg, wg = _get_leggauss(n_gl)
     s_gl = 0.5 * (xg + 1.0)
     w_gl = 0.5 * wg
     Ry = (10.0 ** y_grid)[:, None]  # (G, 1)
@@ -348,6 +441,47 @@ def additive_sf_agn_pdf(y_grid, mu_sf, sig_sf, v_agn_grid, g_agn_pdf, n_gl=64):
     pu2 = (_INV_SQRT2PI / sig_sf) * np.exp(-0.5 * z_u2 * z_u2)
     gv = np.interp(v_pts, v_agn_grid, g_agn_pdf, left=0.0, right=0.0)
     term2 = dv_span * (((Ry / diff2) * pu2 * gv) @ w_gl)
+
+    p = np.maximum(term1 + term2, 1e-300)
+    return p / (p.sum() * dy)
+
+
+def additive_two_gauss_pdf(y_grid, mu_sf, sig_sf, mu_agn, sig_agn, n_gl=48):
+    """Exact truncation-free smooth density of Y = log10(R_SF + R_AGN) where
+    log10(R_SF) ~ N(mu_sf, sig_sf^2) and log10(R_AGN) ~ N(mu_agn, sig_agn^2).
+    Uses exact split at R/2 with analytic Gauss-Legendre integration directly over
+    each Gaussian's +-6 sigma support, eliminating v-grid truncation for arbitrary mu_agn.
+    """
+    dy = y_grid[1] - y_grid[0]
+    log2 = np.log10(2.0)
+    xg, wg = _get_leggauss(n_gl)
+    s_gl = 0.5 * (xg + 1.0)
+    w_gl = 0.5 * wg
+    Ry = (10.0 ** y_grid)[:, None]
+
+    u_lo = mu_sf - 6.0 * sig_sf
+    u_hi = np.minimum(mu_sf + 6.0 * sig_sf, y_grid - log2)
+    du_span = np.maximum(u_hi - u_lo, 0.0)
+    u_pts = u_lo + du_span[:, None] * s_gl[None, :]
+    diff1 = np.maximum(Ry - (10.0 ** u_pts), 1e-300)
+    v_eval = np.log10(diff1)
+    zu1 = (u_pts - mu_sf) / sig_sf
+    zv1 = (v_eval - mu_agn) / sig_agn
+    pu1 = (_INV_SQRT2PI / sig_sf) * np.exp(-0.5 * zu1 * zu1)
+    pv1 = (_INV_SQRT2PI / sig_agn) * np.exp(-0.5 * zv1 * zv1)
+    term1 = du_span * (((Ry / diff1) * pv1 * pu1) @ w_gl)
+
+    v_lo = mu_agn - 6.0 * sig_agn
+    v_hi = np.minimum(mu_agn + 6.0 * sig_agn, y_grid - log2)
+    dv_span = np.maximum(v_hi - v_lo, 0.0)
+    v_pts = v_lo + dv_span[:, None] * s_gl[None, :]
+    diff2 = np.maximum(Ry - (10.0 ** v_pts), 1e-300)
+    u_eval = np.log10(diff2)
+    zu2 = (u_eval - mu_sf) / sig_sf
+    zv2 = (v_pts - mu_agn) / sig_agn
+    pu2 = (_INV_SQRT2PI / sig_sf) * np.exp(-0.5 * zu2 * zu2)
+    pv2 = (_INV_SQRT2PI / sig_agn) * np.exp(-0.5 * zv2 * zv2)
+    term2 = dv_span * (((Ry / diff2) * pu2 * pv2) @ w_gl)
 
     p = np.maximum(term1 + term2, 1e-300)
     return p / (p.sum() * dy)
@@ -397,7 +531,7 @@ def doppler_boost_pdf(v_grid, g_lobe_pdf, gamma_lor, f_c5, p_idx=2.0, n_quad=120
     dv = v_grid[1] - v_grid[0]
     if gamma_lor <= 1.0001 or f_c5 <= 1e-7:
         return g_lobe_pdf.copy()
-    x_gl, w_gl = np.polynomial.legendre.leggauss(n_quad)
+    x_gl, w_gl = _get_leggauss(n_quad)
     t = 0.5 * (x_gl + 1.0)     # [0, 1]
     wt = 0.5 * w_gl            # weights for dt
     mu = 1.0 - t * t           # cos(theta) in [0, 1]
@@ -422,7 +556,7 @@ def doppler_compact_core_pdf(v_grid, g_int_pdf, gamma_lor, p_idx=2.0, n_quad=120
     dv = v_grid[1] - v_grid[0]
     if gamma_lor <= 1.01:
         return g_int_pdf.copy()
-    x_gl, w_gl = np.polynomial.legendre.leggauss(n_quad)
+    x_gl, w_gl = _get_leggauss(n_quad)
     t = 0.5 * (x_gl + 1.0)
     wt = 0.5 * w_gl
     mu = 1.0 - t * t
