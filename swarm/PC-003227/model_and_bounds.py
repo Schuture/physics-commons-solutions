@@ -15,6 +15,7 @@ Includes:
    59Ni & 60Fe nucleosynthesis clocks).
 """
 import json
+import os
 import numpy as np
 from dust_sputtering import compute_sb_depletions
 from propagation import solve_cluster_cavity_survival
@@ -22,12 +23,14 @@ from propagation import solve_cluster_cavity_survival
 # ---------------------------------------------------------------------------
 # Load verified primary data tables
 # ---------------------------------------------------------------------------
-def load_all_data(base_dir="submission/PC-003227/data"):
-    with open(f"{base_dir}/tatischeff2021_table3.json") as f:
+def load_all_data(base_dir=None):
+    if base_dir is None:
+        base_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+    with open(os.path.join(base_dir, "tatischeff2021_table3.json")) as f:
         t21 = json.load(f)
-    with open(f"{base_dir}/lc18_yields_derived.json") as f:
+    with open(os.path.join(base_dir, "lc18_yields_derived.json")) as f:
         lc18 = json.load(f)
-    with open(f"{base_dir}/crdb_isotopes.json") as f:
+    with open(os.path.join(base_dir, "crdb_isotopes.json")) as f:
         crdb = json.load(f)
     return t21, lc18, crdb
 

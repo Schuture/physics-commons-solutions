@@ -13,7 +13,8 @@ import os
 import json
 import numpy as np
 
-OUT_DIR = "submission/PC-003227/data"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # ---------------------------------------------------------------------------

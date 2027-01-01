@@ -749,9 +749,85 @@ def solve_cluster_cavity_survival(A, Z, E_GeVn, n_cav_cm3, R_s_pc=24.3, R_b_pc=1
     cons_err = float(abs((Phi_inj - Phi_esc) - loss_int) / max(abs(Phi_inj), 1e-30))
     return S_cav, cons_err
 
+def solve_cluster_cavity_secondary_21ne(n_cav_cm3, E_GeVn=1.0, R_s_pc=24.3, R_b_pc=139.0,
+                                        v_w_kms=2000.0, D0_cm2s=3.0e26, delta_D=0.5,
+                                        r22_20_wts=1.707, r22_20_gcrs=0.3753, r22_20_sw=0.0735,
+                                        sigma_22_21_H_mb=52.0, he_factor=1.15, N_r=400):
+    """
+    Solve the coupled 2-species spherical cavity BVP for in-source secondary 21Ne
+    production from wind 22Ne + p -> 21Ne inside the Blasi & Morlino cavity.
+    Returns escaping WTS (21Ne/20Ne)_WTS, (22Ne/20Ne)_WTS, S_cav(20Ne), and implied
+    in-source primary-like (21Ne/20Ne)_GCRS injected into the Galaxy when WTS+SC
+    gas matches (22Ne/20Ne)_GCRS.
+    """
+    if n_cav_cm3 <= 0.0:
+        return {"n_cav_cm3": 0.0, "S_20Ne": 1.0, "r22_20_wts_esc": r22_20_wts,
+                "r21_20_wts_esc": 0.0, "r21_20_gcrs_insource": 0.0}
+    R_s = R_s_pc * PC_CM
+    R_b = R_b_pc * PC_CM
+    u_2 = 0.25 * (v_w_kms * 1.0e5)
+    Q_adv = u_2 * (R_s ** 2)
+    r_e = np.linspace(R_s, R_b, N_r + 1)
+    dr = r_e[1] - r_e[0]
+    r_c = 0.5 * (r_e[:-1] + r_e[1:])
+    v_p = beta_rel(E_GeVn) * C_CGS
+
+    def bernoulli(x):
+        if abs(x) < 1e-6:
+            return 1.0 - 0.5 * x + (x * x) / 12.0
+        if x > 50.0:
+            return 0.0
+        if x < -50.0:
+            return -x
+        return x / (np.exp(x) - 1.0)
+
+    def solve_species(A, Z, bc_L, src_vol):
+        D = D0_cm2s * (rigidity_GV(E_GeVn, Z, A) ** delta_D) * beta_rel(E_GeVn)
+        inv_tau = n_cav_cm3 * sigma_inel_mb(A, E_GeVn) * MB_TO_CM2 * v_p
+        def fc(r_f, dx):
+            g = (r_f * r_f * D) / dx
+            Pe = Q_adv / g
+            return g * bernoulli(-Pe), g * bernoulli(Pe)
+        cL0, cR0 = fc(R_s, 0.5 * dr)
+        cLN, _ = fc(R_b, 0.5 * dr)
+        sub = np.zeros(N_r - 1); diag = np.zeros(N_r); sup = np.zeros(N_r - 1); rhs = np.zeros(N_r)
+        for i in range(N_r):
+            if i == 0:
+                diag[i] += cR0; rhs[i] += cL0 * bc_L
+            else:
+                cL, cR = fc(r_e[i], dr); sub[i - 1] -= cL; diag[i] += cR
+            if i == N_r - 1:
+                diag[i] += cLN
+            else:
+                cL, cR = fc(r_e[i + 1], dr); diag[i] += cL; sup[i] -= cR
+            diag[i] += (r_c[i] ** 2) * dr * inv_tau
+            rhs[i] += src_vol[i]
+        ab = np.zeros((3, N_r)); ab[0, 1:] = sup; ab[1, :] = diag; ab[2, :-1] = sub
+        N = solve_banded((1, 1), ab, rhs)
+        return N, float(cL0 * bc_L - cR0 * N[0]), float(cLN * N[-1])
+
+    zeros = np.zeros(N_r)
+    _, pinj20, pesc20 = solve_species(20, 10, 1.0, zeros)
+    N22, _, pesc22 = solve_species(22, 10, r22_20_wts, zeros)
+    rate_22_21 = n_cav_cm3 * (sigma_22_21_H_mb * he_factor * MB_TO_CM2) * v_p
+    src21 = (r_c ** 2) * dr * rate_22_21 * N22
+    _, _, pesc21 = solve_species(21, 10, 0.0, src21)
+
+    r22_esc = pesc22 / pesc20
+    r21_esc = pesc21 / pesc20
+    f_wts_20 = (r22_20_gcrs - r22_20_sw) / max(r22_esc - r22_20_sw, 1e-12)
+    return {
+        "n_cav_cm3": float(n_cav_cm3),
+        "S_20Ne": float(pesc20 / pinj20),
+        "r22_20_wts_esc": float(r22_esc),
+        "r21_20_wts_esc": float(r21_esc),
+        "r21_20_gcrs_insource": float(f_wts_20 * r21_esc),
+    }
+
 def run_propagation_tests():
     """Verify convergence (N_E, N_r) and analytical limiting cases for Parts A & B."""
-    with open("submission/PC-003227/data/crdb_isotopes.json") as f:
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(script_dir, "data", "crdb_isotopes.json")) as f:
         crdb = json.load(f)
 
     # 1. Zero-grammage + zero-modulation limit for Part A (exact identity Q = J_obs)
