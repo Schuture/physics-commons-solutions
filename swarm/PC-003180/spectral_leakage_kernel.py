@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Module 1 for PC-003180: Exact Analytical PTA Timing-Model & Finite-Baseline
-Spectral-Leakage Transmission Matrix W_k(f; T_obs), Exact Gaussian KL Bias Theorem,
+Module 1 for PC-003180: Analytical PTA Timing-Model & Finite-Baseline
+Spectral-Leakage Transmission Matrix W_k(f; T_obs), Equal-Baseline Gaussian KL Bias Analysis,
 Sign-Reversing Infrared-Cutoff Bifurcation, and Physical-Turnover Quadrature Amplification.
 
-Key findings proved & verified from first principles:
+Key findings verified within the idealized equal-baseline Gaussian-KL model:
   1. Exact quadratic spin-down projection P_perp = G G^T produces an exact continuous-frequency
      transmission kernel W_k(f; T_obs) with IR screening W_k(f) ~ (f T_obs)^6 as f -> 0+ and
      asymptotic cubic-Legendre sub-fundamental leakage scaling ~ k^{-2} across bins k = 1..N_f.
@@ -12,7 +12,7 @@ Key findings proved & verified from first principles:
      bin 1 loses 90.8% of its variance while sub-fundamental k^{-2} leakage swamps high bins
      (R_14 = 94.3), severely flattening the apparent slope from 4.333 to 1.98 (Delta_gamma = -2.35).
   3. In the exact G-projected enterprise Gaussian likelihood C_std = G^T F Phi F^T G + sigma_w^2 I,
-     exact Gaussian KL divergence minimization proves a sign-reversing bifurcation controlled by
+     exact Gaussian KL divergence minimization shows a sign-reversing bifurcation controlled by
      the infrared cutoff ratio x_IR = f_min * T_obs:
        - Regime I (Unbroken continuous power law, x_IR <= 0.30): spectral leakage causes tiny
          STEEPENING (Delta_gamma > 0 for both NG15 16.03 yr 14f and EPTA DR2new 10.3 yr 9f),
@@ -217,6 +217,75 @@ def validate_kl_with_mc(C_G_true, G, F, freqs, df, sigma_w_s, A_true, gamma_true
     }
 
 
+def fit_heterogeneous_baseline_kl(T_list_yr, T_max_yr, n_f, sigma_w_s, A_true, gamma_true,
+                                  x_ir=1e-3, cadence_per_yr=10.0, n_fquad=1500):
+    """
+    Exact multi-pulsar heterogeneous-baseline Gaussian KL leakage bias on a global
+    enterprise frequency grid f_k = k / T_max (k = 1..n_f). Each pulsar p has its own
+    span T_p <= T_max and quadratic spin-down projection G_p; independent per-pulsar
+    KL divergences sum directly.
+    """
+    T_max_s = T_max_yr * YEAR_S
+    freqs = np.arange(1, n_f + 1, dtype=float) / T_max_s
+    df = np.full(n_f, 1.0 / T_max_s)
+    pulsars = []
+    for Tp in T_list_yr:
+        Tp_s = Tp * YEAR_S
+        n_toa = max(30, int(round(Tp * cadence_per_yr)))
+        u = np.linspace(-1.0, 1.0, n_toa)
+        t = 0.5 * Tp_s * u
+        M = np.column_stack([np.ones(n_toa), u, u**2])
+        U, _, _ = np.linalg.svd(M, full_matrices=True)
+        G = U[:, 3:]
+        F_cols = []
+        for fj in freqs:
+            F_cols.append(np.cos(2.0 * math.pi * fj * t))
+            F_cols.append(np.sin(2.0 * math.pi * fj * t))
+        F = np.column_stack(F_cols)
+        C_true, _, _ = true_postfit_covariance(
+            t, G, A_true, gamma_true, sigma_w_s,
+            f_min_over_T=x_ir * (Tp / T_max_yr), f_max_over_T=60.0 * (Tp / T_max_yr),
+            n_fquad=n_fquad,
+        )
+        GF = G.T @ F
+        n_g = GF.shape[0]
+        sign_t, ld_t = np.linalg.slogdet(C_true)
+        assert sign_t > 0
+        pulsars.append((GF.T @ GF, GF.T @ C_true @ GF, float(np.trace(C_true)), ld_t, n_g))
+
+    inv_w2 = 1.0 / (sigma_w_s**2)
+
+    def kl_obj(params):
+        log10_A, gamma = params
+        if gamma < 0.2 or gamma > 7.5 or log10_A < -17.5 or log10_A > -12.0:
+            return 1e12
+        phi = np.repeat(psd_power_law(freqs, 10.0**log10_A, gamma) * df, 2)
+        if np.any(phi <= 0) or np.any(~np.isfinite(phi)):
+            return 1e12
+        inv_phi = np.diag(1.0 / phi)
+        sum_lp = float(np.sum(np.log(phi)))
+        tot = 0.0
+        for GF_T_GF, GF_T_C_GF, tr_C, ld_t, n_g in pulsars:
+            Sig = inv_phi + inv_w2 * GF_T_GF
+            try:
+                L = np.linalg.cholesky(Sig)
+            except np.linalg.LinAlgError:
+                return 1e12
+            ld_m = n_g * math.log(sigma_w_s**2) + sum_lp + 2.0 * float(np.sum(np.log(np.diag(L))))
+            X = np.linalg.solve(L.T, np.linalg.solve(L, GF_T_C_GF))
+            tot += 0.5 * (ld_m + inv_w2 * tr_C - (inv_w2**2) * float(np.trace(X)) - ld_t - n_g)
+        return tot
+
+    res = minimize(kl_obj, x0=[math.log10(A_true), gamma_true], method="Nelder-Mead",
+                   options={"xatol": 1e-6, "fatol": 1e-9, "maxiter": 2500})
+    return {
+        "T_list_yr": list(T_list_yr), "T_max_yr": T_max_yr, "N_f": n_f,
+        "sigma_w_us": sigma_w_s * 1e6, "x_ir": x_ir,
+        "log10_A_hat": float(res.x[0]), "gamma_hat": float(res.x[1]),
+        "delta_gamma": float(res.x[1] - gamma_true), "kl_div": float(res.fun),
+    }
+
+
 def run():
     A_true = 2.1e-15
     gamma_true = 13.0 / 3.0
@@ -271,8 +340,9 @@ def run():
         ("NG15_16yr_14f",     16.03, 14, 0.3e-6, False, ()),
         ("NG15_16yr_14f_ann", 16.03, 14, 0.3e-6, True,  ()),
         ("NG15_16yr_sub14",   16.03, 14, 0.3e-6, False, (0.25, 0.5)),
-        ("EPTA_DR2full_25yr", 24.8,  14, 0.5e-6, False, ()),
-        ("IPTA_DR3_30yr",     30.0,  20, 0.2e-6, False, ()),
+        ("EPTA_DR2full_25yr",     24.8,  14, 0.5e-6, False, ()),
+        ("EPTA_DR2full_25yr_24f", 24.8,  24, 0.5e-6, False, ()),
+        ("IPTA_DR3_30yr",         30.0,  20, 0.2e-6, False, ()),
     ]
     scen_results = {}
     for name, Tyr, nf, sw, ann, subf in scenarios:
@@ -333,6 +403,19 @@ def run():
         kl_g = scen_results[label]["gamma_hat"]
         print(f"  {label:18s}: KL={kl_g:.4f} vs MC mean={mc['mean_gamma_MC']:.4f} +/- {mc['sem_gamma_MC']:.4f} (med={mc['med_gamma_MC']:.4f})")
 
+    # 7. Heterogeneous Pulsar Baseline Sensitivity Check (global enterprise grid f_k = k / T_max)
+    print("\n=== 7. HETEROGENEOUS-BASELINE KL LEAKAGE SENSITIVITY CHECK ===")
+    het_results = {}
+    for hlbl, Tlist, Tmax, nf, sw, xir in [
+        ("NG15_het_unbroken",        [4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.03], 16.03, 14, 0.3e-6, 1e-3),
+        ("NG15_het_xIR1",            [4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.03], 16.03, 14, 0.3e-6, 1.0),
+        ("EPTA_DR2full_het_unbroken", [10.3, 14.0, 18.0, 21.0, 24.8],          24.8,  24, 0.5e-6, 1e-3),
+        ("EPTA_DR2full_het_xIR1",     [10.3, 14.0, 18.0, 21.0, 24.8],          24.8,  24, 0.5e-6, 1.0),
+    ]:
+        hr = fit_heterogeneous_baseline_kl(Tlist, Tmax, nf, sw, A_true, gamma_true, x_ir=xir)
+        het_results[hlbl] = hr
+        print(f"  {hlbl:28s}: gamma_KL={hr['gamma_hat']:.4f} (d_g={hr['delta_gamma']:+.4f}), KL={hr['kl_div']:.5f}")
+
     out = {
         "transmission_kernel_NG15": kernel_rows,
         "naive_periodogram_NG15": {"gamma_5f": gamma_per_5f, "gamma_14f": gamma_per_14f,
@@ -342,6 +425,7 @@ def run():
         "ir_cutoff_bifurcation": ir_bifurcation,
         "turnover_quadrature_amplification": turnover_amp,
         "mc_validation": mc_val,
+        "heterogeneous_baselines": het_results,
     }
     with open(BASE_DIR / "spectral_leakage_results.json", "w") as f:
         json.dump(out, f, indent=2)

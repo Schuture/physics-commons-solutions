@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """
 Module 3 for PC-003180:
-  1. Exact Finite-Population Discreteness Realizations (Circular + Cross-Frequency
-     Harmonic-Correlated Eccentric Loud Binaries) with 4-level MC convergence table.
-  2. Exact Marginalized Bayesian Model Comparison (8 physical & phenomenological models)
-     on all 3 real public NANOGrav 15-year HD KDE free spectra (DMX pure, DMX MP+DP+CP,
-     and chromatic-GP DMGP matching June 2026 CNM 2606.28554) with 3-level quadrature
-     convergence check and bin-by-bin residual decomposition.
-  3. Unified 5-Mechanism Flattening Attribution Budget (Noise, Spectral Leakage/Cutoff,
-     Discreteness, Environmental Hardening, Eccentricity) across NG15 & EPTA DR2.
-  4. Exact Eccentricity-vs-Environment Degeneracy & Future-PTA (T_obs, SNR) Identifiability
-     Theorem (both measurement-noise-limited and irreducible cosmic-variance-limited).
+  1. Exact Finite-Population Discreteness Realizations (Circular on NG15 & EPTA DR2 grids +
+     Cross-Frequency Harmonic-Correlated Eccentric Loud Binaries) with 4-level MC convergence.
+  2. Exact Marginalized Bayesian Model Comparison (physical & phenomenological models, plus
+     apples-to-apples discrete+stellar check and prior sensitivity) on all 3 real public
+     NANOGrav 15-year HD KDE free spectra (DMX pure, DMX MP+DP+CP, and 100f DMGP) with
+     3-level quadrature convergence and bin-by-bin residual decomposition.
+  3. Self-consistent 5-Mechanism Flattening Attribution Budget (real-data NG15 budget with
+     exact posterior-MC convolution, plus model-only EPTA DR2 baseline context with pulsar
+     noise explicitly marked unquantified).
+  4. Eccentricity-vs-Environment Degeneracy & Future-PTA (T_obs, SNR) Identifiability
+     Analysis (measurement-noise-limited, exact per-T circular CV, and eccentric covariance).
   5. Publication-grade 4-panel summary figure (pc003180_summary.png).
 """
 
@@ -20,6 +21,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 from scipy.special import jv
+from scipy.stats import norm
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -28,6 +30,9 @@ from physical_smbhab_spectra import (
     YEAR_S, F_YR, peters_F, eccentricity_at_forb,
     eccentric_env_strain_ratio_sq, env_hardening_ratio_sq,
     bhmf_averaged_env_ratio_sq, build_lm24_bhmf_simple,
+)
+from spectral_leakage_kernel import (
+    build_timing_and_fourier_bases, psd_power_law,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -248,6 +253,72 @@ def simulate_circular_discreteness_slopes(freqs, T_obs_s, log10_Mc, phi_Mc, z, w
     }
 
 
+def simulate_discreteness_slopes_grid(T_obs_yr, n_bins, log10_Mc, phi_Mc, z, wz, pz, chi_mpc,
+                                      sigma_w_s=0.3e-6, A_ref=2.1e-15, n_toa_ref=160,
+                                      n_real=20000, seed=202620):
+    """
+    Simulate n_real exact compound-Poisson realizations of h_c^2(f_k) on an arbitrary PTA
+    frequency grid f_k = k / T_obs (k = 1..n_bins) when public per-bin KDE weights are
+    unavailable (e.g. EPTA DR2new 10.3 yr 9f and EPTA DR2full 24.8 yr 14f/24f).
+    Reports both unweighted log-log slopes and idealized white-noise-limited SNR weights
+    w_k propto [S_GWB(f_k) / (S_GWB(f_k) + S_w)]^2 matching Module 1 white-noise settings.
+    """
+    rng = np.random.default_rng(seed)
+    T_obs_s = T_obs_yr * YEAR_S
+    freqs = np.arange(1, n_bins + 1, dtype=float) / T_obs_s
+    log10_h2_grid = np.linspace(-46.0, -22.0, 1000)
+    dl = np.diff(log10_h2_grid)
+    h2_mid = 10.0**(0.5 * (log10_h2_grid[:-1] + log10_h2_grid[1:]))
+
+    hc2_draws = np.zeros((n_bins, n_real), dtype=float)
+    hc2_means = np.zeros(n_bins, dtype=float)
+    for k in range(n_bins):
+        dN = compute_luminosity_function_dNdlog10h2(freqs[k], T_obs_s, log10_Mc, phi_Mc, z, wz, pz, chi_mpc, log10_h2_grid)
+        hc2_means[k] = float(np.trapezoid((10.0**log10_h2_grid) * dN, log10_h2_grid))
+        lam = 0.5 * (dN[:-1] + dN[1:]) * dl
+        mask = lam > 1e-12
+        hm, lm = h2_mid[mask], lam[mask]
+        hi = lm > 5000.0
+        lo_idx = np.where(~hi)[0]
+        arr = np.zeros(n_real, dtype=float)
+        if np.any(hi):
+            arr += rng.normal(float(np.sum(lm[hi] * hm[hi])), math.sqrt(float(np.sum(lm[hi] * (hm[hi]**2)))), size=n_real)
+        for i0 in range(0, len(lo_idx), 64):
+            idx = lo_idx[i0:i0 + 64]
+            cnt = rng.poisson(lm[idx][:, None], size=(len(idx), n_real))
+            arr += np.sum(cnt * hm[idx][:, None], axis=0)
+        hc2_draws[k] = np.maximum(arr, 1e-45)
+
+    y_ln = np.log(hc2_draws / hc2_means[:, None])
+    x_ln = np.log(freqs)
+    S_gwb = (A_ref**2 / (12.0 * math.pi**2)) * ((freqs / F_YR)**(-13.0 / 3.0)) * (YEAR_S**3)
+    S_w = 2.0 * (sigma_w_s**2) * T_obs_s / float(n_toa_ref)
+    w_snr = (S_gwb / (S_gwb + S_w))**2
+
+    def summarize(weights):
+        w = weights / np.sum(weights)
+        xm = float(np.sum(w * x_ln))
+        coef = (w * (x_ln - xm)) / float(np.sum(w * ((x_ln - xm)**2)))
+        gammas = (13.0 / 3.0) - (coef @ y_ln)
+        q05, q16, q50, q84, q95 = np.quantile(gammas, [0.05, 0.16, 0.50, 0.84, 0.95])
+        return {
+            "med_gamma": float(q50),
+            "mean_gamma": float(np.mean(gammas)),
+            "delta_gamma_med": float(q50 - 13.0 / 3.0),
+            "delta_gamma_mean": float(np.mean(gammas) - 13.0 / 3.0),
+            "std_gamma": float(np.std(gammas, ddof=1)),
+            "q16_dg": float(q16 - 13.0 / 3.0),
+            "q84_dg": float(q84 - 13.0 / 3.0),
+            "q05": float(q05), "q16": float(q16), "q84": float(q84), "q95": float(q95),
+        }
+
+    return {
+        "T_obs_yr": T_obs_yr, "n_bins": n_bins, "sigma_w_us": sigma_w_s * 1e6, "n_real": n_real,
+        "ideal_snr": summarize(w_snr),
+        "unweighted": summarize(np.ones(n_bins)),
+    }
+
+
 def simulate_eccentric_harmonic_correlations(freqs, T_obs_s, log10_Mc, phi_Mc, z, wz, pz, chi_mpc,
                                              e0_at_1nHz=0.75, n_real=4000, cut_frac=1.0e-3, seed=202602, n_bins=14):
     """
@@ -440,10 +511,13 @@ def eval_discrete_logL_A_scan(freqs, T_obs_s, log10_rho, pdfs, log10_A_arr, bin_
     return logL
 
 
-def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, phi_lm, n_q=64, include_joint=True):
+def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, phi_lm,
+                                  n_q=64, include_joint=True, dNs_lm24=None, log10_h2_grid=None):
     """
-    Compute exact marginalized evidences ln Z and Bayes factors ln BF_{M/M0} across 8 models
+    Compute exact marginalized evidences ln Z and Bayes factors ln BF_{M/M0} across models
     on all 3 real NG15 datasets (5f and 14f) using Gauss-Legendre quadrature (order n_q).
+    When dNs_lm24 and log10_h2_grid are provided, M2_disc_LM24 uses exact residence-time
+    intensity-scaled compound-Poisson PDFs (dN_k -> S_env(f_k) * dN_k).
     """
     u_gl, w_gl = np.polynomial.legendre.leggauss(n_q)
     lA_lo, lA_hi = -15.5, -14.0
@@ -466,6 +540,8 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
     f_ref = next(iter(datasets.values()))[0][:14]
     S_M0 = np.ones((1, 14), dtype=float)
     S_PL = (f_ref[None, :] / F_YR)**((13.0 / 3.0) - gam_nodes[:, None])
+    gam25_nodes = 0.5 * (5.0 - 2.0) * u_gl + 0.5 * (5.0 + 2.0)
+    S_PL_25 = (f_ref[None, :] / F_YR)**((13.0 / 3.0) - gam25_nodes[:, None])
     S_st = np.vstack([env_hardening_ratio_sq(f_ref, fe, 10.0 / 3.0) for fe in f_env_nodes_hz])
     S_gas = np.vstack([env_hardening_ratio_sq(f_ref, fe, 8.0 / 3.0) for fe in f_env_nodes_hz])
     S_pop = np.vstack([bhmf_averaged_env_ratio_sq(f_ref, fe, lM_lm, phi_lm, 0.7, 10.0 / 3.0) for fe in f_env_nodes_hz])
@@ -503,6 +579,18 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
         S_joint = np.vstack(S_joint_list)
         w_joint = np.array(w_joint_list)
 
+    # Precompute exact intensity-scaled compound-Poisson PDFs for M2_disc_LM24 (dN_k -> S_env(f_k) * dN_k)
+    scaled_pdfs_lm24 = {}
+    if include_joint and dNs_lm24 is not None and log10_h2_grid is not None:
+        for jf, fe in enumerate(f_env_nodes_hz):
+            S_st_j = env_hardening_ratio_sq(f_ref, fe, 10.0 / 3.0)
+            for k in range(14):
+                if S_st_j[k] < 0.995:
+                    scaled_pdfs_lm24[(jf, k)] = invert_compound_poisson_fft(
+                        log10_h2_grid, dNs_lm24[k] * S_st_j[k],
+                        n_fft=16384, max_x_factor=max(60.0, 60.0 / math.sqrt(S_st_j[k])),
+                    )
+
     results = {}
     for dname, (freqs, T_obs_s, lrho, pdfs, _, _) in datasets.items():
         for nb in [5, 14]:
@@ -517,7 +605,7 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
             ll_M1_b10 = eval_discrete_logL_A_scan(freqs, T_obs_s, lrho, pdfs, lA_nodes, bin_pdfs_b10, nb)
             lnZ_M1_b10 = logsumexp_weighted(ll_M1_b10, w_lA)
 
-            def margin_1d_param(S_mat, p_nodes, w_p):
+            def margin_1d_param(S_mat, p_nodes, w_p, p_lo, p_hi):
                 ll = eval_deterministic_logL_grid(freqs, T_obs_s, lrho, pdfs, lA_nodes, S_mat[:, :nb], nb)
                 # Marginalize over log10_A for each param node -> p(param | data)
                 m = np.max(ll, axis=0)
@@ -525,21 +613,73 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
                 lnZ = logsumexp_weighted(log_marg_p, w_p)
                 post_w = w_p * np.exp(log_marg_p - lnZ)
                 post_w /= np.sum(post_w)
-                cdf = np.cumsum(post_w)
-                cdf = np.concatenate([[0.0], cdf])
-                p_ext = np.concatenate([[p_nodes[0]], p_nodes])
-                q16, q50, q84, q95 = np.interp([0.16, 0.50, 0.84, 0.95], cdf, p_ext)
-                return {
-                    "lnZ": lnZ, "lnBF": lnZ - lnZ_M0, "BF": math.exp(max(min(lnZ - lnZ_M0, 50.0), -50.0)),
+                # Exact continuous posterior density integrated via trapezoid across [p_lo, p_hi]
+                # (eliminates O(1/n_q) half-bin CDF indexing shift at Gauss-Legendre nodes)
+                p_dens = np.exp(log_marg_p - lnZ) / (p_hi - p_lo)
+                p_ext = np.concatenate([[p_lo], p_nodes, [p_hi]])
+                d_ext = np.concatenate([[p_dens[0]], p_dens, [p_dens[-1]]])
+                cdf = np.concatenate([[0.0], np.cumsum(0.5 * (d_ext[:-1] + d_ext[1:]) * np.diff(p_ext))])
+                cdf /= cdf[-1]
+                q05, q16, q50, q84, q95 = np.interp([0.05, 0.16, 0.50, 0.84, 0.95], cdf, p_ext)
+                mean_p = float(np.sum(post_w * p_nodes))
+                std_p = math.sqrt(max(float(np.sum(post_w * ((p_nodes - mean_p)**2))), 1e-18))
+                out_d = {
+                    "lnZ": lnZ,
+                    "lnBF": lnZ - lnZ_M0,
+                    "BF": math.exp(max(min(lnZ - lnZ_M0, 50.0), -50.0)),
+                    "lnBF_vs_M1_LM24": lnZ - lnZ_M1_lm,
+                    "BF_vs_M1_LM24": math.exp(max(min(lnZ - lnZ_M1_lm, 50.0), -50.0)),
+                    "lnBF_vs_M1_B10": lnZ - lnZ_M1_b10,
                     "max_logL": float(np.max(ll)),
-                    "q16": float(q16), "med": float(q50), "q84": float(q84), "q95": float(q95),
+                    "dlnL_max_vs_M0": float(np.max(ll) - np.max(ll_M0)),
+                    "mean": mean_p, "std": std_p,
+                    "q05": float(q05), "q16": float(q16), "med": float(q50), "q84": float(q84), "q95": float(q95),
                 }
+                return out_d, p_ext, cdf, log_marg_p
 
-            res_PL = margin_1d_param(S_PL, gam_nodes, w_gam)
-            res_st = margin_1d_param(S_st, lfe_nodes, w_lfe)
-            res_gas = margin_1d_param(S_gas, lfe_nodes, w_lfe)
-            res_pop = margin_1d_param(S_pop, lfe_nodes, w_lfe)
-            res_ecc = margin_1d_param(S_ecc, e_nodes, w_e)
+            res_PL, g_ext, g_cdf, log_mg = margin_1d_param(S_PL, gam_nodes, w_gam, gam_lo, gam_hi)
+            # Posterior tail P(gamma >= 13/3) and exact GL prior-width sensitivity gamma in [2, 5]
+            p_ge_133 = float(1.0 - np.interp(13.0 / 3.0, g_ext, g_cdf))
+            res_PL["P_ge_13_3"] = p_ge_133
+            res_PL["z_vs_13_3_1s"] = float(-norm.ppf(max(min(p_ge_133, 1.0 - 1e-12), 1e-12)))
+            ll_25 = eval_deterministic_logL_grid(freqs, T_obs_s, lrho, pdfs, lA_nodes, S_PL_25[:, :nb], nb)
+            m25 = np.max(ll_25, axis=0)
+            lmp25 = m25 + np.log(np.sum(w_lA[:, None] * np.exp(ll_25 - m25[None, :]), axis=0))
+            lnZ_pl_25 = logsumexp_weighted(lmp25, w_gam)
+            res_PL["lnBF_prior_2_5"] = lnZ_pl_25 - lnZ_M0
+            res_PL["BF_prior_2_5"] = math.exp(max(min(lnZ_pl_25 - lnZ_M0, 50.0), -50.0))
+
+            res_st, _, _, _ = margin_1d_param(S_st, lfe_nodes, w_lfe, lfe_lo, lfe_hi)
+            res_gas, _, _, _ = margin_1d_param(S_gas, lfe_nodes, w_lfe, lfe_lo, lfe_hi)
+            res_pop, _, _, _ = margin_1d_param(S_pop, lfe_nodes, w_lfe, lfe_lo, lfe_hi)
+            res_ecc, _, _, _ = margin_1d_param(S_ecc, e_nodes, w_e, e_lo, e_hi)
+
+            # Apples-to-apples exact discrete + stellar hardening model (dN_k -> S_env(f_k) * dN_k)
+            res_m2_disc = None
+            if include_joint and dname in ("NG15_HD_DMGP", "NG15_HD_pure"):
+                log_marg_fe_d = np.zeros(len(f_env_nodes_hz), dtype=float)
+                for jf, fe in enumerate(f_env_nodes_hz):
+                    S_st_j = env_hardening_ratio_sq(freqs[:nb], fe, 10.0 / 3.0)
+                    ll_j = np.zeros(len(lA_nodes), dtype=float)
+                    for k in range(nb):
+                        fk = freqs[k]
+                        res_k = scaled_pdfs_lm24.get((jf, k), bin_pdfs_lm24[k])
+                        conv = 12.0 * (math.pi**2) * (fk**3) * T_obs_s
+                        h2_means = (10.0**(2.0 * lA_nodes)) * ((fk / F_YR)**(-4.0 / 3.0)) * S_st_j[k]
+                        y_mat = ((10.0**(2.0 * lrho[None, :])) * conv) / h2_means[:, None]
+                        Py_mat = np.interp(y_mat, res_k["y_grid"], res_k["pdf_y"], left=0.0, right=0.0)
+                        p_mod = (2.0 * LN10) * y_mat * Py_mat
+                        Lk = np.trapezoid(pdfs[k][None, :] * p_mod, lrho, axis=1)
+                        ll_j += np.log(np.maximum(Lk, 1e-300))
+                    log_marg_fe_d[jf] = logsumexp_weighted(ll_j, w_lA)
+                lnZ_m2d = logsumexp_weighted(log_marg_fe_d, w_lfe)
+                res_m2_disc = {
+                    "lnZ": lnZ_m2d,
+                    "lnBF_vs_M0": lnZ_m2d - lnZ_M0,
+                    "BF_vs_M0": math.exp(lnZ_m2d - lnZ_M0),
+                    "lnBF_vs_M1_LM24": lnZ_m2d - lnZ_M1_lm,
+                    "BF_vs_M1_LM24": math.exp(lnZ_m2d - lnZ_M1_lm),
+                }
 
             # Joint M5 (e0, f_env)
             if include_joint:
@@ -547,7 +687,12 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
                 mj = np.max(ll_j, axis=0)
                 log_mj = mj + np.log(np.sum(w_lA[:, None] * np.exp(ll_j - mj[None, :]), axis=0))
                 lnZ_j = logsumexp_weighted(log_mj, w_joint)
-                res_j = {"lnZ": lnZ_j, "lnBF": lnZ_j - lnZ_M0, "BF": math.exp(lnZ_j - lnZ_M0), "max_logL": float(np.max(ll_j))}
+                res_j = {
+                    "lnZ": lnZ_j, "lnBF": lnZ_j - lnZ_M0, "BF": math.exp(lnZ_j - lnZ_M0),
+                    "lnBF_vs_M1_LM24": lnZ_j - lnZ_M1_lm, "BF_vs_M1_LM24": math.exp(lnZ_j - lnZ_M1_lm),
+                    "lnBF_vs_M1_B10": lnZ_j - lnZ_M1_b10,
+                    "max_logL": float(np.max(ll_j)),
+                }
             else:
                 res_j = None
 
@@ -578,19 +723,299 @@ def run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, 
                         "dlnL_Stellar_minus_M0": math.log(ps / p0),
                     })
 
+            # Full marginalized leave-bin-out Bayesian evidence check (reusing S_PL, S_st, S_gas, S_ecc; <0.05 s)
+            leave_bin_out = None
+            if include_joint and nb == 14 and dname in ("NG15_HD_pure", "NG15_HD_DMGP"):
+                leave_bin_out = {}
+                for slbl, b_idx in [
+                    ("drop_bin8", [k for k in range(14) if k != 7]),
+                    ("drop_bin1", list(range(1, 14))),
+                    ("drop_bin1_and_8", [k for k in range(14) if k not in (0, 7)]),
+                ]:
+                    def eval_sub_ll(S_mat):
+                        ll = np.zeros((len(lA_nodes), S_mat.shape[0]), dtype=float)
+                        for k in b_idx:
+                            fk = freqs[k]
+                            conv = 12.0 * (math.pi**2) * (fk**3) * T_obs_s
+                            base = -0.5 * math.log10(conv) - (2.0 / 3.0) * math.log10(fk / F_YR)
+                            lrm = lA_nodes[:, None] + base + 0.5 * np.log10(np.maximum(S_mat[None, :, k], 1e-30))
+                            pk = np.interp(lrm, lrho, pdfs[k], left=1e-300, right=1e-300)
+                            ll += np.log(np.maximum(pk, 1e-300))
+                        return ll
+
+                    lnZ0_sub = logsumexp_weighted(eval_sub_ll(S_M0)[:, 0], w_lA)
+
+                    def marg_sub(S_mat, pn, wp, lo, hi):
+                        ll = eval_sub_ll(S_mat)
+                        ms = np.max(ll, axis=0)
+                        lmp = ms + np.log(np.sum(w_lA[:, None] * np.exp(ll - ms[None, :]), axis=0))
+                        lnZ = logsumexp_weighted(lmp, wp)
+                        pd = np.exp(lmp - lnZ) / (hi - lo)
+                        pe = np.concatenate([[lo], pn, [hi]])
+                        de = np.concatenate([[pd[0]], pd, [pd[-1]]])
+                        cdf_s = np.concatenate([[0.0], np.cumsum(0.5 * (de[:-1] + de[1:]) * np.diff(pe))])
+                        cdf_s /= cdf_s[-1]
+                        q16, q50, q84 = np.interp([0.16, 0.50, 0.84], cdf_s, pe)
+                        return lnZ - lnZ0_sub, float(q50), float(q16), float(q84)
+
+                    bf_pl_s, g50_s, g16_s, g84_s = marg_sub(S_PL, gam_nodes, w_gam, gam_lo, gam_hi)
+                    bf_st_s, _, _, _ = marg_sub(S_st, lfe_nodes, w_lfe, lfe_lo, lfe_hi)
+                    bf_gs_s, _, _, _ = marg_sub(S_gas, lfe_nodes, w_lfe, lfe_lo, lfe_hi)
+                    bf_ec_s, _, _, _ = marg_sub(S_ecc, e_nodes, w_e, e_lo, e_hi)
+                    leave_bin_out[slbl] = {
+                        "lnBF_PL": bf_pl_s, "lnBF_stellar": bf_st_s,
+                        "lnBF_gas": bf_gs_s, "lnBF_ecc": bf_ec_s,
+                        "gamma_med": g50_s, "gamma_q16": g16_s, "gamma_q84": g84_s,
+                    }
+
             results[key] = {
                 "M0_circ": {"lnZ": lnZ_M0, "lnBF": 0.0, "BF": 1.0, "max_logL": float(np.max(ll_M0))},
                 "M1_disc_LM24": {"lnZ": lnZ_M1_lm, "lnBF": lnZ_M1_lm - lnZ_M0, "BF": math.exp(lnZ_M1_lm - lnZ_M0), "max_logL": float(np.max(ll_M1_lm))},
                 "M1_disc_B10": {"lnZ": lnZ_M1_b10, "lnBF": lnZ_M1_b10 - lnZ_M0, "BF": math.exp(lnZ_M1_b10 - lnZ_M0), "max_logL": float(np.max(ll_M1_b10))},
                 "M2_stellar": res_st,
+                "M2_disc_LM24": res_m2_disc,
                 "M2_popavg": res_pop,
                 "M3_gas": res_gas,
                 "M4_eccentric": res_ecc,
                 "M5_joint_ecc_env": res_j,
                 "MPL_free": res_PL,
                 "bin_diagnostic": bin_diag,
+                "leave_bin_out": leave_bin_out,
+                "_gamma_cdf": (g_ext, g_cdf),
             }
     return results
+
+
+def compute_attribution_budget(datasets, bayes_res, leak_res, disc_lm24, disc_b10, epta_disc, inv_var_w14, seed=202630):
+    """
+    Compute the self-consistent additive spectral-slope attribution budget:
+      Delta_gamma_obs = gamma_obs - 13/3 = Delta_gamma_noise + Delta_gamma_leak + Delta_gamma_disc + Delta_gamma_phys
+      => Delta_gamma_phys = Delta_gamma_obs - Delta_gamma_noise - Delta_gamma_leak - Delta_gamma_disc.
+    For real NG15 DMGP (14f and 5f), evaluates BOTH quadrature error propagation and the exact
+    non-Gaussian convolution of p(gamma_DMGP | data) with the 20,000 compound-Poisson discreteness
+    draws (for both LM24 and B10+MM13).
+    For EPTA DR2new (10.3 yr, 9f) and EPTA DR2full (24.8 yr, 24f/14f), records the newly computed
+    EPTA-grid discreteness and idealized leakage alongside an explicit flag that EPTA pulsar/chromatic
+    noise is unquantified by this code.
+    """
+    rng = np.random.default_rng(seed)
+    freqs = datasets["NG15_HD_DMGP"][0][:14]
+    x_ln = np.log(freqs)
+    n_conv = 200000
+
+    def ng15_residual(nb, dg_leak, disc_obj, bhmf_label):
+        key = f"NG15_HD_DMGP_{nb}f"
+        pl = bayes_res[key]["MPL_free"]
+        g_ext, g_cdf = bayes_res[key]["_gamma_cdf"]
+        g_draws = np.interp(rng.random(n_conv), g_cdf, g_ext)
+
+        y_ln = np.log(disc_obj["hc2_draws_ratio"][:nb])
+        xf = x_ln[:nb]
+        w = inv_var_w14[:nb] / np.sum(inv_var_w14[:nb])
+        xm = float(np.sum(w * xf))
+        coef = (w * (xf - xm)) / float(np.sum(w * ((xf - xm)**2)))
+        dg_disc_all = -(coef @ y_ln)
+        dg_disc_s = rng.choice(dg_disc_all, size=n_conv, replace=True)
+
+        resid_draws = (g_draws - 13.0 / 3.0) - dg_leak - dg_disc_s
+        q16, q50, q84 = np.quantile(resid_draws, [0.16, 0.50, 0.84])
+        p_ge_0 = float(np.mean(resid_draws >= 0.0))
+        z_conv_1s = float(-norm.ppf(max(min(p_ge_0, 1.0 - 1e-12), 1e-12)))
+
+        # Simple median arithmetic + symmetric quadrature uncertainty
+        dg_obs_med = pl["med"] - 13.0 / 3.0
+        sig_obs_sym = 0.5 * (pl["q84"] - pl["q16"])
+        dg_disc_med = disc_obj[f"weighted_{nb}f"]["delta_gamma_med"]
+        sig_disc = disc_obj[f"weighted_{nb}f"]["std_gamma"]
+        dg_phys_arith = dg_obs_med - dg_leak - dg_disc_med
+        sig_tot_quad = math.sqrt(sig_obs_sym**2 + sig_disc**2)
+        return {
+            "bhmf": bhmf_label,
+            "gamma_obs_med": pl["med"], "gamma_obs_q16": pl["q16"], "gamma_obs_q84": pl["q84"],
+            "gamma_obs_mean": pl["mean"], "gamma_obs_std": pl["std"],
+            "delta_gamma_obs_med": dg_obs_med,
+            "delta_gamma_leak": dg_leak,
+            "delta_gamma_disc_med": dg_disc_med, "delta_gamma_disc_std": sig_disc,
+            "delta_gamma_phys_arith": dg_phys_arith,
+            "sigma_tot_quad": sig_tot_quad,
+            "z_arith_quad": abs(dg_phys_arith) / sig_tot_quad,
+            "conv_med": float(q50), "conv_q16": float(q16), "conv_q84": float(q84),
+            "conv_mean": float(np.mean(resid_draws)), "conv_std": float(np.std(resid_draws, ddof=1)),
+            "P_resid_ge_0": p_ge_0,
+            "z_conv_1s": z_conv_1s,
+        }
+
+    dg_noise_14f = bayes_res["NG15_HD_pure_14f"]["MPL_free"]["med"] - bayes_res["NG15_HD_DMGP_14f"]["MPL_free"]["med"]
+    dg_noise_5f = bayes_res["NG15_HD_pure_5f"]["MPL_free"]["med"] - bayes_res["NG15_HD_DMGP_5f"]["MPL_free"]["med"]
+    dg_leak_14f = leak_res["scenarios"]["NG15_16yr_14f"]["delta_gamma"]
+    dg_leak_5f = leak_res["scenarios"]["NG15_16yr_5f"]["delta_gamma"]
+
+    budget = {
+        "NG15_DMX_to_DMGP_noise_shift_14f": dg_noise_14f,
+        "NG15_DMX_to_DMGP_noise_shift_5f": dg_noise_5f,
+        "NG15_DMGP_14f_LM24": ng15_residual(14, dg_leak_14f, disc_lm24, "LM24_Comb_MM13"),
+        "NG15_DMGP_14f_B10": ng15_residual(14, dg_leak_14f, disc_b10, "B10_MM13_norm2.1"),
+        "NG15_DMGP_5f_LM24": ng15_residual(5, dg_leak_5f, disc_lm24, "LM24_Comb_MM13"),
+        "NG15_DMGP_5f_B10": ng15_residual(5, dg_leak_5f, disc_b10, "B10_MM13_norm2.1"),
+        "EPTA_DR2_model_only": {
+            "noise_quantified_by_code": False,
+            "DR2new_10.3yr_9f": {
+                "lit_gamma_obs_90pct": "2.71 +1.18/-0.73 (90% CI; Antoniadis+2023 arXiv:2306.16214, Ferranti+2026 arXiv:2511.21933)",
+                "delta_gamma_leak_unbroken": leak_res["scenarios"]["EPTA_DR2new_10yr"]["delta_gamma"],
+                "delta_gamma_leak_xIR1": leak_res["ir_cutoff_bifurcation"]["EPTA_DR2new_10yr"][-1]["delta_gamma"],
+                "delta_gamma_quad_amp_2nHz": leak_res["turnover_quadrature_amplification"]["EPTA_DR2new_10yr"][2]["extra_quad_bias"],
+                "discreteness_LM24": epta_disc["EPTA_DR2new_10.3yr_9f"]["LM24"],
+                "discreteness_B10": epta_disc["EPTA_DR2new_10.3yr_9f"]["B10"],
+            },
+            "DR2full_24.8yr_24f": {
+                "lit_gamma_obs_90pct": "4.19 +0.73/-0.63 (90% CI; Antoniadis+2023 arXiv:2306.16214, Ferranti+2026 arXiv:2511.21933)",
+                "delta_gamma_leak_unbroken": leak_res["scenarios"]["EPTA_DR2full_25yr_24f"]["delta_gamma"],
+                "discreteness_LM24": epta_disc["EPTA_DR2full_24.8yr_24f"]["LM24"],
+                "discreteness_B10": epta_disc["EPTA_DR2full_24.8yr_24f"]["B10"],
+            },
+            "DR2full_24.8yr_14f": {
+                "delta_gamma_leak_unbroken": leak_res["scenarios"]["EPTA_DR2full_25yr"]["delta_gamma"],
+                "discreteness_LM24": epta_disc["EPTA_DR2full_24.8yr_14f"]["LM24"],
+                "discreteness_B10": epta_disc["EPTA_DR2full_24.8yr_14f"]["B10"],
+            },
+        },
+    }
+    return budget
+
+
+def simulate_enterprise_likelihood_discreteness(hc2_ratios_14, freqs_14, sigma_w_s=0.3e-6,
+                                                A_true=2.1e-15, n_reals=400):
+    """
+    Upper-limit-aware discreteness check: inject n_reals compound-Poisson realizations
+    of h_c^2(f_k) directly into the exact G-projected enterprise Gaussian likelihood
+    (where high-frequency bins transition naturally into white-noise-dominated upper
+    limits rather than symmetric two-sided log-linear detections).
+    """
+    S_gwb_14 = psd_power_law(freqs_14, A_true, 13.0 / 3.0)
+    t16, Ts16, G16, F16, fr16, df16 = build_timing_and_fourier_bases(16.03, n_toa=160, n_f=14)
+    GF = G16.T @ F16
+    GF_T_GF = GF.T @ GF
+    n_g = GF.shape[0]
+    inv_w2 = 1.0 / (sigma_w_s**2)
+    S_w = 2.0 * (sigma_w_s**2) * Ts16 / 160.0
+    gammas = []
+    for r in range(min(n_reals, hc2_ratios_14.shape[1])):
+        phi_r = np.repeat(S_gwb_14 * hc2_ratios_14[:, r] * df16, 2)
+        C_r = (GF * phi_r[None, :]) @ GF.T + (sigma_w_s**2) * np.eye(n_g)
+        GF_T_Cr_GF = GF.T @ C_r @ GF
+        tr_Cr = float(np.trace(C_r))
+
+        def obj(params):
+            lA, gam = params
+            if gam < 0.5 or gam > 7.5 or lA < -17.0 or lA > -12.0:
+                return 1e12
+            phi_m = np.repeat(psd_power_law(fr16, 10.0**lA, gam) * df16, 2)
+            Sig = np.diag(1.0 / phi_m) + inv_w2 * GF_T_GF
+            try:
+                L = np.linalg.cholesky(Sig)
+            except np.linalg.LinAlgError:
+                return 1e12
+            ld = n_g * math.log(sigma_w_s**2) + float(np.sum(np.log(phi_m))) + 2.0 * float(np.sum(np.log(np.diag(L))))
+            X = np.linalg.solve(L.T, np.linalg.solve(L, GF_T_Cr_GF))
+            return 0.5 * (ld + inv_w2 * tr_Cr - (inv_w2**2) * float(np.trace(X)))
+
+        opt = minimize(obj, [math.log10(A_true), 13.0 / 3.0], method="Nelder-Mead",
+                       options={"xatol": 1e-4, "fatol": 1e-6})
+        gammas.append(float(opt.x[1]))
+
+    g_arr = np.array(gammas)
+    q16, q50, q84 = np.quantile(g_arr, [0.16, 0.50, 0.84])
+    return {
+        "sigma_w_us": sigma_w_s * 1e6,
+        "n_reals": int(len(g_arr)),
+        "snr_bin4": float(S_gwb_14[3] / S_w),
+        "snr_bin5": float(S_gwb_14[4] / S_w),
+        "med_gamma": float(q50),
+        "delta_gamma_med": float(q50 - 13.0 / 3.0),
+        "delta_gamma_mean": float(np.mean(g_arr) - 13.0 / 3.0),
+        "std_gamma": float(np.std(g_arr, ddof=1)),
+        "q16_dg": float(q16 - 13.0 / 3.0),
+        "q84_dg": float(q84 - 13.0 / 3.0),
+    }
+
+
+def compute_prior_and_discrete_null_sensitivity(ds_dmgp, dNs_lm24, dNs_b10, bin_pdfs_lm24, bin_pdfs_b10,
+                                                log10_h2_grid, n_q=64):
+    """
+    Evaluate (a) prior-width sensitivity of ln BF_{M/M0} on NG15_HD_DMGP_14f across
+    MPL_free, M2_stellar, M3_gas, and M4_eccentric, and (b) exact intensity-scaled
+    discrete-turnover vs discrete-circular Bayes factors across both LM24 and B10+MM13
+    and both stellar (kappa=10/3) and gas (kappa=8/3) hardening.
+    """
+    freqs, T_s, lrho, pdfs, _, _ = ds_dmgp
+    f14 = freqs[:14]
+    u, w = np.polynomial.legendre.leggauss(n_q)
+    lA = 0.5 * (-14.0 - (-15.5)) * u + 0.5 * (-14.0 + (-15.5))
+    wA = 0.5 * w
+    ll0 = eval_deterministic_logL_grid(freqs, T_s, lrho, pdfs, lA, np.ones((1, 14)), 14)[:, 0]
+    lnZ0 = logsumexp_weighted(ll0, wA)
+
+    def sweep_1d(ranges, S_fn):
+        rows = []
+        for lo, hi in ranges:
+            pn = 0.5 * (hi - lo) * u + 0.5 * (hi + lo)
+            wp = 0.5 * w
+            ll = eval_deterministic_logL_grid(freqs, T_s, lrho, pdfs, lA, S_fn(pn), 14)
+            m = np.max(ll, axis=0)
+            lmp = m + np.log(np.sum(wA[:, None] * np.exp(ll - m[None, :]), axis=0))
+            lnZ = logsumexp_weighted(lmp, wp)
+            rows.append({"prior": [lo, hi], "lnBF": lnZ - lnZ0, "BF": math.exp(lnZ - lnZ0)})
+        return rows
+
+    prior_sens = {
+        "MPL_free_gamma": sweep_1d([(0.0, 7.0), (1.0, 6.0), (2.0, 5.0), (2.5, 5.0)],
+                                   lambda x: (f14[None, :] / F_YR)**((13.0 / 3.0) - x[:, None])),
+        "M2_stellar_log10fenv": sweep_1d([(-1.5, 1.5), (-1.0, 1.3), (-0.5, 1.0)],
+                                         lambda x: np.vstack([env_hardening_ratio_sq(f14, (10.0**v) * 1e-9, 10.0 / 3.0) for v in x])),
+        "M3_gas_log10fenv": sweep_1d([(-1.5, 1.5), (-1.0, 1.3), (-0.5, 1.0)],
+                                     lambda x: np.vstack([env_hardening_ratio_sq(f14, (10.0**v) * 1e-9, 8.0 / 3.0) for v in x])),
+        "M4_eccentric_e0": sweep_1d([(0.0, 0.95), (0.0, 0.92), (0.0, 0.85)],
+                                    lambda x: np.vstack([eccentric_env_strain_ratio_sq(f14, v, 1e-9, n_max=800) for v in x])),
+    }
+
+    lfe = 0.5 * (1.3 - (-1.0)) * u + 0.5 * (1.3 + (-1.0))
+    wfe = 0.5 * w
+    fe_hz = (10.0**lfe) * 1e-9
+    disc_matrix = {}
+    for bname, dNs_use, base_use in [("LM24", dNs_lm24, bin_pdfs_lm24), ("B10", dNs_b10, bin_pdfs_b10)]:
+        for mname, kappa in [("Stellar", 10.0 / 3.0), ("Gas", 8.0 / 3.0)]:
+            scaled = {}
+            for jf, fe in enumerate(fe_hz):
+                S_j = env_hardening_ratio_sq(f14, fe, kappa)
+                for k in range(14):
+                    if S_j[k] < 0.995:
+                        scaled[(jf, k)] = invert_compound_poisson_fft(
+                            log10_h2_grid, dNs_use[k] * S_j[k],
+                            n_fft=16384, max_x_factor=max(60.0, 60.0 / math.sqrt(S_j[k])),
+                        )
+            for nb in [5, 14]:
+                ll_M1 = eval_discrete_logL_A_scan(freqs, T_s, lrho, pdfs, lA, base_use, nb)
+                lnZ_M1 = logsumexp_weighted(ll_M1, wA)
+                log_m = np.zeros(len(fe_hz))
+                for jf, fe in enumerate(fe_hz):
+                    S_j = env_hardening_ratio_sq(freqs[:nb], fe, kappa)
+                    ll_j = np.zeros(len(lA))
+                    for k in range(nb):
+                        fk = freqs[k]
+                        rk = scaled.get((jf, k), base_use[k])
+                        conv = 12.0 * (math.pi**2) * (fk**3) * T_s
+                        h2m = (10.0**(2.0 * lA)) * ((fk / F_YR)**(-4.0 / 3.0)) * S_j[k]
+                        ym = ((10.0**(2.0 * lrho[None, :])) * conv) / h2m[:, None]
+                        Py = np.interp(ym, rk["y_grid"], rk["pdf_y"], left=0.0, right=0.0)
+                        Lk = np.trapezoid(pdfs[k][None, :] * (2.0 * LN10) * ym * Py, lrho, axis=1)
+                        ll_j += np.log(np.maximum(Lk, 1e-300))
+                    log_m[jf] = logsumexp_weighted(ll_j, wA)
+                lnZ_d = logsumexp_weighted(log_m, wfe)
+                disc_matrix[f"DMGP_{nb}f_{bname}_{mname}"] = {
+                    "lnZ_M1": lnZ_M1, "lnZ_disc": lnZ_d,
+                    "lnBF_vs_M1": lnZ_d - lnZ_M1, "BF_vs_M1": math.exp(lnZ_d - lnZ_M1),
+                }
+    return {"prior_sensitivity_DMGP_14f": prior_sens, "exact_discrete_null_matrix": disc_matrix}
 
 
 # ---------------------------------------------------------------------------
@@ -773,14 +1198,16 @@ def make_summary_figure(leak_res, phys_res, bayes_res, disc_lm24, ecc_corr_075, 
     ax.bar(x - w, vals_pu14, w, color="#ff7f0e", alpha=0.85, label="NG15 HD-pure 14f (DMX)")
     ax.bar(x, vals_mp14, w, color="#2ca02c", alpha=0.85, label="NG15 HD+MP+DP 14f (DMX)")
     ax.bar(x + w, vals_dm14, w, color="#1f77b4", alpha=0.90, label="NG15 HD-DMGP 14f (CNM-like)")
+    ax.axhspan(-math.log(3.0), math.log(3.0), color="gray", alpha=0.11, label=r"Inconclusive ($1/3 < \mathrm{BF} < 3$)")
     ax.axhline(0.0, color="k", lw=1.0)
     ax.axhline(math.log(3.0), color="gray", ls="--", lw=1.0, label="Substantial evidence (BF=3)")
+    ax.axhline(-math.log(3.0), color="gray", ls="--", lw=0.8)
     ax.axhline(math.log(10.0), color="red", ls=":", lw=1.1, label="Strong evidence (BF=10)")
     ax.set_xticks(x); ax.set_xticklabels(m_lbls, fontsize=8.5)
-    ax.set_ylim(-0.85, 4.75)
-    ax.set_ylabel(r"$\ln\,\mathrm{BF}_{M/M_0}$ (vs pure circular $\gamma=13/3$)", fontsize=10.5)
+    ax.set_ylim(-1.25, 4.95)
+    ax.set_ylabel(r"$\ln\,\mathrm{BF}_{M/M_0}$ (vs continuum circular $\gamma=13/3$)", fontsize=10.2)
     ax.set_title("(c) Marginalized Evidence Collapse: DMX $\\to$ Chromatic GP", fontsize=11.2, fontweight="bold")
-    ax.grid(axis="y", alpha=0.3); ax.legend(fontsize=7.6, loc="upper left", ncol=2)
+    ax.grid(axis="y", alpha=0.3); ax.legend(fontsize=7.3, loc="upper left", ncol=2)
 
     # Panel (d): Future-PTA Eccentricity vs Environment Identifiability (Exact per-T CV!)
     ax = axes[1, 1]
@@ -841,14 +1268,20 @@ def run():
     phiMc_heavy *= (2.10e-15 / A_hv_raw)**2
 
     print("=== 1. EXACT COMPOUND-POISSON FFT PDFs & PER-BIN COSMIC VARIANCE (LM24 & B10) ===")
+    dNs_lm24 = [
+        compute_luminosity_function_dNdlog10h2(freqs[k], T_obs_s, lMc_lm, phiMc_lm, z_lm, wz_lm, pz_lm, chi_lm, log10_h2_grid)
+        for k in range(14)
+    ]
     bin_pdfs_lm24 = [
-        invert_compound_poisson_fft(log10_h2_grid, compute_luminosity_function_dNdlog10h2(
-            freqs[k], T_obs_s, lMc_lm, phiMc_lm, z_lm, wz_lm, pz_lm, chi_lm, log10_h2_grid), n_fft=32768)
+        invert_compound_poisson_fft(log10_h2_grid, dNs_lm24[k], n_fft=32768)
+        for k in range(14)
+    ]
+    dNs_b10 = [
+        compute_luminosity_function_dNdlog10h2(freqs[k], T_obs_s, lMc_b10, phiMc_b10_norm, z_sz, wz_sz, pz_sz, chi_sz, log10_h2_grid)
         for k in range(14)
     ]
     bin_pdfs_b10 = [
-        invert_compound_poisson_fft(log10_h2_grid, compute_luminosity_function_dNdlog10h2(
-            freqs[k], T_obs_s, lMc_b10, phiMc_b10_norm, z_sz, wz_sz, pz_sz, chi_sz, log10_h2_grid), n_fft=32768)
+        invert_compound_poisson_fft(log10_h2_grid, dNs_b10[k], n_fft=32768)
         for k in range(14)
     ]
     cv_lm24_14 = np.array([b["sigma_ln_hc_cv"] for b in bin_pdfs_lm24])
@@ -868,6 +1301,19 @@ def run():
     for lbl, d in [("LM24 (Mpk=9.36)", disc_lm24), ("B10+MM13 (9.53)", disc_b10), ("Heavy (10.00)", disc_heavy)]:
         w5, w14 = d["weighted_5f"], d["weighted_14f"]
         print(f"  {lbl:17s} (20k): 5f d_g={w5['delta_gamma_med']:+.3f} +/- {w5['std_gamma']:.3f} (P<=3.51:{w5['P_le_3.51']:.3f}) | 14f d_g={w14['delta_gamma_med']:+.3f} +/- {w14['std_gamma']:.3f} (P<=3.51:{w14['P_le_3.51']:.3f})")
+
+    # 2b. EPTA DR2new (10.3 yr, 9f) & EPTA DR2full (24.8 yr, 14f & 24f) Discreteness Simulations
+    print("\n=== 2b. EPTA DR2 FREQUENCY-GRID DISCRETENESS SIMULATIONS (20k MC, IDEAL-SNR & UNWEIGHTED) ===")
+    epta_disc = {}
+    for elbl, Tyr, nb, sw in [
+        ("EPTA_DR2new_10.3yr_9f", 10.3, 9, 0.3e-6),
+        ("EPTA_DR2full_24.8yr_14f", 24.8, 14, 0.5e-6),
+        ("EPTA_DR2full_24.8yr_24f", 24.8, 24, 0.5e-6),
+    ]:
+        r_lm = simulate_discreteness_slopes_grid(Tyr, nb, lMc_lm, phiMc_lm, z_lm, wz_lm, pz_lm, chi_lm, sigma_w_s=sw, n_real=20000, seed=202620 + nb)
+        r_b10 = simulate_discreteness_slopes_grid(Tyr, nb, lMc_b10, phiMc_b10_norm, z_sz, wz_sz, pz_sz, chi_sz, sigma_w_s=sw, n_real=20000, seed=202650 + nb)
+        epta_disc[elbl] = {"LM24": r_lm, "B10": r_b10}
+        print(f"  {elbl:24s}: LM24 idealSNR={r_lm['ideal_snr']['delta_gamma_med']:+.3f} +/- {r_lm['ideal_snr']['std_gamma']:.3f}, unw={r_lm['unweighted']['delta_gamma_med']:+.3f} +/- {r_lm['unweighted']['std_gamma']:.3f} | B10 idealSNR={r_b10['ideal_snr']['delta_gamma_med']:+.3f} +/- {r_b10['ideal_snr']['std_gamma']:.3f}, unw={r_b10['unweighted']['delta_gamma_med']:+.3f} +/- {r_b10['unweighted']['std_gamma']:.3f}")
 
     # 3. Cross-Frequency Harmonic-Correlated Eccentric Population Simulation (with cut_frac convergence & exact covariance!)
     print("\n=== 3. ECCENTRIC CROSS-FREQUENCY HARMONIC CORRELATIONS (LM24, CONTINUOUS f_orb, n_max=800) ===")
@@ -907,17 +1353,24 @@ def run():
             "lnBF_stellar": b_chk["M2_stellar"]["lnBF"],
             "lnBF_ecc": b_chk["M4_eccentric"]["lnBF"],
             "lnBF_PL": b_chk["MPL_free"]["lnBF"],
+            "gamma_med": b_chk["MPL_free"]["med"],
+            "gamma_q16": b_chk["MPL_free"]["q16"],
+            "gamma_q84": b_chk["MPL_free"]["q84"],
         })
-        print(f"  N_q={nq:3d}: lnZ(M0)={b_chk['M0_circ']['lnZ']:.6f}, lnBF(st)={b_chk['M2_stellar']['lnBF']:+.6f}, lnBF(ecc)={b_chk['M4_eccentric']['lnBF']:+.6f}, lnBF(PL)={b_chk['MPL_free']['lnBF']:+.6f}")
+        print(f"  N_q={nq:3d}: lnZ(M0)={b_chk['M0_circ']['lnZ']:.6f}, lnBF(st)={b_chk['M2_stellar']['lnBF']:+.6f}, lnBF(ecc)={b_chk['M4_eccentric']['lnBF']:+.6f}, lnBF(PL)={b_chk['MPL_free']['lnBF']:+.6f}, gamma={b_chk['MPL_free']['med']:.4f}[{b_chk['MPL_free']['q16']:.4f},{b_chk['MPL_free']['q84']:.4f}]")
 
     print("\n=== 5. REAL-DATA NG15 BAYESIAN MODEL COMPARISON (ALL 3 DATASETS x 5f/14f, N_q=64) ===")
-    bayes_res = run_bayesian_model_comparison(datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, phi_lm, n_q=64)
+    bayes_res = run_bayesian_model_comparison(
+        datasets, bin_pdfs_lm24, bin_pdfs_b10, lM_lm, phi_lm,
+        n_q=64, dNs_lm24=dNs_lm24, log10_h2_grid=log10_h2_grid,
+    )
     for key in ["NG15_HD_pure_5f", "NG15_HD_pure_14f", "NG15_HD_MPDP_14f", "NG15_HD_DMGP_5f", "NG15_HD_DMGP_14f"]:
         r = bayes_res[key]
-        print(f"  {key:18s}: lnBF[DiscLM={r['M1_disc_LM24']['lnBF']:+.2f}, St={r['M2_stellar']['lnBF']:+.2f}, Pop={r['M2_popavg']['lnBF']:+.2f}, Gas={r['M3_gas']['lnBF']:+.2f}, Ecc={r['M4_eccentric']['lnBF']:+.2f}, Joint={r['M5_joint_ecc_env']['lnBF']:+.2f}, PL={r['MPL_free']['lnBF']:+.2f}]")
-        print(f"      Posteriors: gamma={r['MPL_free']['med']:.2f}[{r['MPL_free']['q16']:.2f},{r['MPL_free']['q84']:.2f}], f_env_st={10**r['M2_stellar']['med']:.2f} nHz (<{10**r['M2_stellar']['q95']:.2f} 95%), e0={r['M4_eccentric']['med']:.2f} (<{r['M4_eccentric']['q95']:.2f} 95%)")
+        m2d_s = f", DiscSt/M1={r['M2_disc_LM24']['lnBF_vs_M1_LM24']:+.2f}" if r["M2_disc_LM24"] is not None else ""
+        print(f"  {key:18s}: lnBF[DiscLM={r['M1_disc_LM24']['lnBF']:+.2f}, St={r['M2_stellar']['lnBF']:+.2f}, Pop={r['M2_popavg']['lnBF']:+.2f}, Gas={r['M3_gas']['lnBF']:+.2f}, Ecc={r['M4_eccentric']['lnBF']:+.2f}, Joint={r['M5_joint_ecc_env']['lnBF']:+.2f}, PL={r['MPL_free']['lnBF']:+.2f} (PL[2,5]={r['MPL_free']['lnBF_prior_2_5']:+.2f}){m2d_s}]")
+        print(f"      Posteriors: gamma={r['MPL_free']['med']:.2f}[{r['MPL_free']['q16']:.2f},{r['MPL_free']['q84']:.2f}] (P>=13/3:{r['MPL_free']['P_ge_13_3']:.3f}), f_env_st={10**r['M2_stellar']['med']:.2f} nHz (<{10**r['M2_stellar']['q95']:.2f} 95%), e0={r['M4_eccentric']['med']:.2f} (<{r['M4_eccentric']['q95']:.2f} 95%)")
 
-    # 6. Eccentricity vs Environment Identifiability Theorem (Exact per-T circular CV + Exact Eccentric Diag/Full-Cov!)
+    # 6. Eccentricity vs Environment Identifiability Analysis (Exact per-T circular CV + Exact Eccentric Diag/Full-Cov!)
     print("\n=== 6. ECCENTRICITY vs ENVIRONMENT FUTURE-PTA IDENTIFIABILITY (EXACT PER-T CV & ECCENTRIC COVARIANCE) ===")
     ident_res = compute_ecc_vs_env_identifiability(
         log10_h2_grid, lMc_lm, phiMc_lm, z_lm, wz_lm, pz_lm, chi_lm, ecc_cov_table=ecc_cov_table
@@ -931,14 +1384,35 @@ def run():
         )
         print(f"  T={Tyr:5.1f} yr: {s_str}")
 
-    # Load Module 1 & 2 JSON outputs to build summary figure
+    # Load Module 1 & 2 JSON outputs to compute exact attribution budget & build summary figure
     with open(BASE_DIR / "spectral_leakage_results.json") as f:
         leak_res = json.load(f)
     with open(BASE_DIR / "physical_spectra_results.json") as f:
         phys_res = json.load(f)
 
+    print("\n=== 7. SELF-CONSISTENT 5-MECHANISM ATTRIBUTION BUDGET (REAL NG15 + MODEL-ONLY EPTA CONTEXT) ===")
+    budget_res = compute_attribution_budget(datasets, bayes_res, leak_res, disc_lm24, disc_b10, epta_disc, inv_var_w14)
+    print(f"  NG15 DMX->DMGP noise shift: 14f={budget_res['NG15_DMX_to_DMGP_noise_shift_14f']:+.4f}, 5f={budget_res['NG15_DMX_to_DMGP_noise_shift_5f']:+.4f}")
+    for bkey in ["NG15_DMGP_14f_LM24", "NG15_DMGP_14f_B10", "NG15_DMGP_5f_LM24", "NG15_DMGP_5f_B10"]:
+        b = budget_res[bkey]
+        print(f"  {bkey:20s}: dg_obs={b['delta_gamma_obs_med']:+.3f}, dg_leak={b['delta_gamma_leak']:+.3f}, dg_disc={b['delta_gamma_disc_med']:+.3f}+/-{b['delta_gamma_disc_std']:.3f} => arith={b['delta_gamma_phys_arith']:+.3f}+/-{b['sigma_tot_quad']:.3f} ({b['z_arith_quad']:.2f}s) | conv={b['conv_med']:+.3f} [{b['conv_q16']:+.3f},{b['conv_q84']:+.3f}] (P>=0:{b['P_resid_ge_0']:.4f}, {b['z_conv_1s']:.2f}s)")
+
+    print("\n=== 8. UPPER-LIMIT-AWARE ENTERPRISE-LIKELIHOOD DISCRETENESS & PRIOR/DISCRETE-NULL SENSITIVITY ===")
+    ent_disc = {
+        "LM24_sw0.1us": simulate_enterprise_likelihood_discreteness(disc_lm24["hc2_draws_ratio"], freqs[:14], sigma_w_s=0.1e-6, n_reals=400),
+        "LM24_sw0.3us": simulate_enterprise_likelihood_discreteness(disc_lm24["hc2_draws_ratio"], freqs[:14], sigma_w_s=0.3e-6, n_reals=400),
+        "LM24_sw0.6us": simulate_enterprise_likelihood_discreteness(disc_lm24["hc2_draws_ratio"], freqs[:14], sigma_w_s=0.6e-6, n_reals=400),
+        "B10_sw0.3us":  simulate_enterprise_likelihood_discreteness(disc_b10["hc2_draws_ratio"],  freqs[:14], sigma_w_s=0.3e-6, n_reals=400),
+    }
+    for ek, ev in ent_disc.items():
+        print(f"  {ek:14s}: enterprise-KL dg_med={ev['delta_gamma_med']:+.4f} +/- {ev['std_gamma']:.4f} [{ev['q16_dg']:+.3f},{ev['q84_dg']:+.3f}] (SNR bin4={ev['snr_bin4']:.1f}, bin5={ev['snr_bin5']:.1f})")
+    sens_res = compute_prior_and_discrete_null_sensitivity(datasets["NG15_HD_DMGP"], dNs_lm24, dNs_b10, bin_pdfs_lm24, bin_pdfs_b10, log10_h2_grid, n_q=64)
+    print("  MPL_free prior sweep:", [(r["prior"], round(r["lnBF"], 3)) for r in sens_res["prior_sensitivity_DMGP_14f"]["MPL_free_gamma"]])
+    print("  Discrete-null matrix (14f):", {k: round(v["lnBF_vs_M1"], 3) for k, v in sens_res["exact_discrete_null_matrix"].items() if "14f" in k})
+
     make_summary_figure(leak_res, phys_res, bayes_res, disc_lm24, ecc_corr_results["e0_0.75"], ident_res, datasets)
 
+    bayes_clean = {k: {mk: mv for mk, mv in v.items() if mk != "_gamma_cdf"} for k, v in bayes_res.items()}
     out = {
         "lm24_cv_sigma_ln_hc_14f": cv_lm24_14.tolist(),
         "discreteness_mc_convergence": disc_conv,
@@ -947,9 +1421,13 @@ def run():
             "B10_MM13_norm2.1": {k: v for k, v in disc_b10.items() if k != "hc2_draws_ratio"},
             "Heavy_10.0_norm2.1": {k: v for k, v in disc_heavy.items() if k != "hc2_draws_ratio"},
         },
+        "epta_discreteness_20k": epta_disc,
+        "enterprise_likelihood_discreteness": ent_disc,
         "eccentric_harmonic_correlations": ecc_corr_results,
         "bayesian_quadrature_convergence": quad_conv,
-        "bayesian_model_comparison": bayes_res,
+        "bayesian_model_comparison": bayes_clean,
+        "prior_and_discrete_null_sensitivity": sens_res,
+        "attribution_budget": budget_res,
         "ecc_vs_env_identifiability": ident_res,
     }
     with open(BASE_DIR / "unified_attribution_results.json", "w") as f:
