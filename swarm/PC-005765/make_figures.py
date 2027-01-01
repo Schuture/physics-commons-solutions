@@ -12,7 +12,7 @@ from matplotlib.colors import LogNorm
 import chemistry_nimhd as cn
 import subq1b_linear_mri as lm
 
-OUT_DIR = "work/PC-005765"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 plt.rcParams.update({
     "font.size": 10,
     "axes.titlesize": 11,
@@ -50,7 +50,6 @@ def fig1_benchmark():
     ax1.legend(loc="lower left", frameon=True, framealpha=0.9, fontsize=7.8)
     ax1.grid(True, alpha=0.25)
 
-    # Panel (b): eta_O, eta_H, eta_AD for B0 = 1, 1e-2, 1e-4 muG (B = B0 * nH^(2/3))
     B0_list = [(1e-6, "-"), (1e-8, "--"), (1e-10, ":")]
     eta_O_arr = np.zeros_like(nH)
     for j, (B0, ls) in enumerate(B0_list):
@@ -122,7 +121,7 @@ def fig2_disk_maps():
                 ax.set_xlabel("$r$ [au]")
     cbar = fig.colorbar(im, ax=axes.ravel().tolist(), pad=0.015, aspect=28)
     cbar.set_label(r"$\min(\Lambda_{\rm O},\, |\Lambda_{\rm H}|,\, \Lambda_{\rm AD})$   (solid: $\Lambda=1$, dashed: $\Lambda=10$)")
-    fig.suptitle(r"Pop III Protostellar Disk Elsasser Number Maps ($M_*=27\,M_\odot,\ \dot{M}=10^{-3}\,M_\odot\,\mathrm{yr}^{-1}$)", y=1.01, fontsize=12)
+    fig.suptitle(r"Pop III Protostellar Disk Elsasser Number Maps ($M_*=27\,M_\odot,\ \dot{M}=10^{-3}\,M_\odot\,\mathrm{yr}^{-1}$, $20\times 9$ grid)", y=1.01, fontsize=12)
     fig.savefig(f"{OUT_DIR}/fig2_disk_elsasser_maps.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -149,7 +148,6 @@ def fig3_linear_mri():
         ax.set_title(ttl)
         fig.colorbar(im, ax=ax, pad=0.02, shrink=0.88)
 
-    # Overlay representative worst-cell points from 1A
     for c in d["linear_cases"]:
         if c["config"] == "alpha_ZAMS_b100" and c["toggle"] in ("T1_noLi_noRad", "T4_Li_EUV_LW", "T5_Full"):
             xp = np.clip(np.log10(max(abs(c["Lambda_H"]), 1e-30)), -1.25, 2.95)
@@ -160,13 +158,16 @@ def fig3_linear_mri():
             for ax in (axes[0], axes[1]):
                 ax.plot(xp, yp, "ws", ms=5.5, mec="k", mew=0.8)
                 ax.annotate(lbl, (xp, yp), xytext=(dx_off, dy_off), textcoords="offset points", color="white", fontsize=7.6, fontweight="bold")
+    # Also mark the illustrative 2D shearing-box test bracket (|LH|=1, LAD=1.5)
+    for ax in (axes[0], axes[1]):
+        ax.plot(0.0, np.log10(1.5), "c^", ms=6.5, mec="k", mew=0.8)
+        ax.annotate("Box", (0.0, np.log10(1.5)), xytext=(5, 4), textcoords="offset points", color="cyan", fontsize=7.5, fontweight="bold")
 
-    # Panel (c): exact dispersion curves sigma(K) for key regimes
     K = np.geomspace(0.05, 10.0, 200)
     curves = [
         ("Ideal MRI", np.inf, np.inf, np.inf, "k-", 2.0),
-        (r"$\Lambda_H=+1, \Lambda_{AD}=1.5, \Lambda_O=10$", 10.0, +1.0, 1.5, "C0-", 1.9),
-        (r"$\Lambda_H=-1, \Lambda_{AD}=1.5, \Lambda_O=10$", 10.0, -1.0, 1.5, "C3-", 1.9),
+        (r"Box Hall$+$ ($\Lambda_H=+1, \Lambda_{AD}=1.5, \Lambda_O=10$)", 10.0, +1.0, 1.5, "C0-", 1.9),
+        (r"Box Hall$-$ ($\Lambda_H=-1, \Lambda_{AD}=1.5, \Lambda_O=10$)", 10.0, -1.0, 1.5, "C3-", 1.9),
         (r"AD only ($\Lambda_{AD}=1.5$)", np.inf, np.inf, 1.5, "C2--", 1.6),
         (r"Hall$-$ only ($\Lambda_H=-1$)", np.inf, -1.0, np.inf, "C1:", 1.6),
     ]
@@ -178,7 +179,7 @@ def fig3_linear_mri():
     axes[2].set_xlabel(r"$K = k_z v_{Az} / \Omega_K$")
     axes[2].set_ylabel(r"Growth rate $\sigma / \Omega_K$")
     axes[2].set_title("(c) Exact linear MRI dispersion curves")
-    axes[2].legend(loc="upper left", fontsize=7.0, frameon=True, framealpha=0.9)
+    axes[2].legend(loc="upper left", fontsize=6.8, frameon=True, framealpha=0.9)
     axes[2].grid(True, alpha=0.25)
 
     fig.tight_layout()
@@ -199,12 +200,12 @@ def fig4_shearingbox():
         ("bracket_ad_64", r"AD only ($\Lambda_{AD}=1.5$)", "C2--", 1.7),
         ("bracket_hallp_64", r"Hall$+$ only ($\Lambda_H=+1$)", "C0:", 1.6),
         ("bracket_halln_64", r"Hall$-$ only ($\Lambda_H=-1$)", "C1:", 1.6),
-        ("bracket_pos_64", r"Full NIMHD Hall$+$ (64×192)", "C0-", 2.0),
-        ("bracket_neg_64", r"Full NIMHD Hall$-$ (64×192)", "C3-", 2.0),
-        ("ideal_128", "Ideal MHD (128×384)", "k--", 1.4),
-        ("bracket_pos_128", r"Full Hall$+$ (128×384)", "C4--", 1.5),
+        ("bracket_pos_64", r"Test bracket Hall$+$ (64×192)", "C0-", 2.0),
+        ("bracket_neg_64", r"Test bracket Hall$-$ (64×192)", "C3-", 2.0),
+        ("ideal_128", "Ideal MHD (128×384, to $t=22$)", "k--", 1.3),
+        ("bracket_pos_128", r"Test bracket Hall$+$ (128×384)", "C4--", 1.4),
     ]
-    fig, axes = plt.subplots(2, 2, figsize=(11.8, 7.6))
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 7.8))
     for name, lbl, st, lw in specs:
         p = f"{OUT_DIR}/sb_{name}.csv"
         if not os.path.exists(p):
@@ -213,39 +214,49 @@ def fig4_shearingbox():
         t = d["t"]
         if st == "0.5":
             kw = dict(color="0.5", ls="-.", lw=lw)
-        else:
-            kw = dict(fmt=st, lw=lw)
-        if st == "0.5":
             axes[0, 0].semilogy(t, np.maximum(d["alpha_M"], 1e-8), label=lbl, **kw)
             axes[0, 1].plot(t, d["emag"], **kw)
-            axes[1, 0].plot(t, d["rho_mid"], **kw)
+            axes[1, 0].semilogy(t, np.maximum(d["rho_mid"], 1e-3), **kw)
         else:
             axes[0, 0].semilogy(t, np.maximum(d["alpha_M"], 1e-8), st, lw=lw, label=lbl)
             axes[0, 1].plot(t, d["emag"], st, lw=lw)
-            axes[1, 0].plot(t, d["rho_mid"], st, lw=lw)
-        pz = p + ".zprof"
-        if os.path.exists(pz) and name in ("ideal_64", "bracket_pos_64", "bracket_neg_64", "bracket_ad_64"):
-            z = _read_csv(pz)
-            axes[1, 1].semilogy(z["z"], np.maximum(z["rho"], 1e-3), st, lw=lw, label=lbl)
+            axes[1, 0].semilogy(t, np.maximum(d["rho_mid"], 1e-3), st, lw=lw)
+        if name in ("ideal_64", "bracket_pos_64", "bracket_neg_64", "bracket_ad_64"):
+            axes[1, 1].plot(t, d["alpha_M"], st, lw=lw, label=lbl)
 
-    axes[0, 0].set_ylim(1e-7, 5.0); axes[0, 0].set_ylabel(r"Maxwell stress $\alpha_M$")
-    axes[0, 0].set_xlabel(r"$t\,\Omega_K$"); axes[0, 0].set_title("(a) Angular-momentum transport (Maxwell stress)")
-    axes[0, 0].legend(loc="lower right", fontsize=7.4, frameon=True, framealpha=0.9)
+    axes[0, 0].axvline(22.0, color="gray", ls=":", lw=1.0, alpha=0.8)
+    axes[0, 0].set_ylim(1e-7, 30.0); axes[0, 0].set_xlim(0, 40)
+    axes[0, 0].set_ylabel(r"Maxwell stress $\alpha_M$")
+    axes[0, 0].set_xlabel(r"$t\,\Omega_K$")
+    axes[0, 0].set_title(r"(a) Linear growth & nonlinear breakout (log $\alpha_M$)")
+    axes[0, 0].legend(loc="lower right", fontsize=7.0, frameon=True, framealpha=0.9)
     axes[0, 0].grid(True, alpha=0.25)
 
+    axes[0, 1].axvline(22.0, color="gray", ls=":", lw=1.0, alpha=0.8)
+    axes[0, 1].set_xlim(0, 40)
     axes[0, 1].set_ylabel(r"Box-averaged $E_{\rm mag}$ [$\rho_0 c_s^2$]")
-    axes[0, 1].set_xlabel(r"$t\,\Omega_K$"); axes[0, 1].set_title("(b) Magnetic energy growth & saturation")
+    axes[0, 1].set_xlabel(r"$t\,\Omega_K$")
+    axes[0, 1].set_title(r"(b) Magnetic energy spike & post-evacuation decay")
     axes[0, 1].grid(True, alpha=0.25)
 
+    axes[1, 0].axvline(22.0, color="gray", ls=":", lw=1.0, alpha=0.8)
+    axes[1, 0].axhline(1e-3, color="red", ls="--", lw=0.9, alpha=0.6, label=r"$\rho_{\rm floor}=10^{-3}$")
+    axes[1, 0].set_xlim(0, 40); axes[1, 0].set_ylim(5e-4, 2.0)
     axes[1, 0].set_ylabel(r"Midplane density $\rho_{\rm mid} / \rho_0$")
-    axes[1, 0].set_xlabel(r"$t\,\Omega_K$"); axes[1, 0].set_title(r"(c) Midplane density ($\mathrm{Hall}+$ wind vs $\mathrm{Hall}-$)")
+    axes[1, 0].set_xlabel(r"$t\,\Omega_K$")
+    axes[1, 0].set_title(r"(c) Runaway midplane evacuation to $\rho_{\rm floor}$ (all runs)")
+    axes[1, 0].legend(loc="lower left", fontsize=7.5)
     axes[1, 0].grid(True, alpha=0.25)
 
-    axes[1, 1].set_ylabel(r"Final $\langle \rho(z) \rangle_x / \rho_0$")
-    axes[1, 1].set_xlabel(r"$z / H$"); axes[1, 1].set_title(r"(d) Final vertical density profile ($t\,\Omega_K=22$)")
-    axes[1, 1].legend(loc="lower center", fontsize=7.5, frameon=True, framealpha=0.9)
+    axes[1, 1].axvline(22.0, color="gray", ls=":", lw=1.0, alpha=0.8)
+    axes[1, 1].set_xlim(12, 40); axes[1, 1].set_ylim(-1.0, 19.0)
+    axes[1, 1].set_ylabel(r"Maxwell stress $\alpha_M$ (linear scale)")
+    axes[1, 1].set_xlabel(r"$t\,\Omega_K$")
+    axes[1, 1].set_title(r"(d) Channel-blowout $\alpha_M$ spikes (no steady saturation)")
+    axes[1, 1].legend(loc="upper left", fontsize=7.4, frameon=True, framealpha=0.9)
     axes[1, 1].grid(True, alpha=0.25)
 
+    fig.suptitle(r"2D Axisymmetric Stratified Shearing Box: Illustrative Order-Unity Bracket ($\beta_0=100,\ \Lambda_O=10,\ |\Lambda_H|=1,\ \Lambda_{AD}=1.5$)", y=1.01, fontsize=11.5)
     fig.tight_layout()
     fig.savefig(f"{OUT_DIR}/fig4_shearingbox.png", bbox_inches="tight")
     plt.close(fig)

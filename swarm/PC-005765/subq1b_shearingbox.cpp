@@ -4,7 +4,7 @@
 // - Constrained Transport (CT) keeping div(B) = 0 to machine precision
 // - LLF (Rusanov) conservative finite-volume fluxes with van Leer slope limiter (2nd order)
 // - Non-ideal MHD (Ohmic, Hall with arbitrary sign, Ambipolar diffusion) with
-//   explicit RK2 + subcycling for Hall/AD/Ohmic (exact RKL1/RK2 adaptive substeps)
+//   Heun RK2 ideal update + SSP-RK3 adaptive subcycling for Hall/AD/Ohmic
 // - Verification modes: diff_test, whistler_test, num_eta_test, mri_lin_test, box
 //
 // Build: g++ -O3 -std=c++17 -fopenmp -o subq1b_shearingbox subq1b_shearingbox.cpp -lm

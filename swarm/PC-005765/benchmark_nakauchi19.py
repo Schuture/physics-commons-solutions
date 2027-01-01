@@ -189,7 +189,9 @@ def main():
         "y_H2_full": r_full["Y"][cn.IDX["H2"]].tolist(),
         "rtol_diff_max": float(np.max(np.abs(ye_rt6 - ye_full)/np.maximum(ye_full, 1e-30))),
     }
-    json.dump(out, open("work/PC-005765/benchmark_nakauchi19.json", "w"), indent=2)
+    import os
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "benchmark_nakauchi19.json")
+    json.dump(out, open(out_path, "w"), indent=2)
 
 
 if __name__ == "__main__":
