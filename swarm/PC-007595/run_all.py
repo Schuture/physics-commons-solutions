@@ -2,7 +2,7 @@
 """
 Master reproduction entry point for PC-007595.
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-007595/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 Pass --rebuild-tables to also recompute rn_greybody_table.npz and hdm_sm_kernels.npz from scratch.
 """
 import os

@@ -433,6 +433,7 @@ def mw_halo_los_factor_pc(
     n_s: int = 120,
     n_l: int = 48,
     n_b: int = 36,
+    rho_fn=None,
 ):
     """
     Compute the sky-averaged (or directional exposure-weighted) Milky Way halo
@@ -445,8 +446,10 @@ def mw_halo_los_factor_pc(
     because dV / |x-x_sun|^2 = ds dOmega and (1/(4pi)) int dOmega = sky average!
     Returns D_eff in pc (so n_dot [pc^-3 yr^-1] * D_eff [pc] / (4*pi) has units pc^-2 yr^-1 sr^-1).
     """
+    if rho_fn is None:
+        rho_fn = mw_nfw_rho
     R_sun = 8.3  # kpc
-    rho_sun = float(mw_nfw_rho(R_sun, 0.0))
+    rho_sun = float(rho_fn(R_sun, 0.0))
 
     # Galactic longitude l in [0, 2pi), sin(b) in [-1, 1] (uniform solid angle)
     l_vals = np.linspace(0.0, 2.0 * np.pi, n_l, endpoint=False) + np.pi / n_l
@@ -481,7 +484,7 @@ def mw_halo_los_factor_pc(
     rg = np.sqrt(xg ** 2 + yg ** 2)
     r_sph = np.sqrt(rg ** 2 + zg ** 2)
 
-    rho_ratio = np.where(r_sph <= 287.0, mw_nfw_rho(rg, zg) / rho_sun, 0.0)
+    rho_ratio = np.where(r_sph <= 287.0, rho_fn(rg, zg) / rho_sun, 0.0)
     if atten_mfp_kpc is not None and atten_mfp_kpc < 1e9:
         rho_ratio = rho_ratio * np.exp(-s3 / atten_mfp_kpc)
 
@@ -573,6 +576,19 @@ def validate_detectors():
     D_auger_200PeV = mw_halo_los_factor_pc(atten_mfp_kpc=gamma_gamma_mfp_kpc(2e8, "minimal"), dec_weight_fn=auger_relative_exposure_dec)
     print(f"MW NFW D_eff: iso={D_iso:.1f} pc, Auger(unatten)={D_auger:.1f} pc (+{(D_auger/D_iso-1)*100:.1f}%), "
           f"Auger(1 EeV)={D_auger_1EeV:.1f} pc, Auger(0.2 EeV)={D_auger_200PeV:.1f} pc")
+
+    # 6. Halo morphology sensitivity of D_Auger(3 EeV) / D_iso ratio
+    mfp_3EeV = gamma_gamma_mfp_kpc(3e9, "minimal")
+    alt_profiles = [
+        ("mod_NFW (fiducial)", mw_nfw_rho),
+        ("std_NFW (rs=20kpc)", lambda rg, zg: 1.0 / (np.maximum(np.sqrt(rg**2 + zg**2), 1e-3) / 20.0 * (1.0 + np.maximum(np.sqrt(rg**2 + zg**2), 1e-3) / 20.0) ** 2)),
+        ("Burkert (rc=9.26kpc)", lambda rg, zg: 1.0 / ((1.0 + np.sqrt(rg**2 + zg**2) / 9.26) * (1.0 + (np.sqrt(rg**2 + zg**2) / 9.26) ** 2))),
+        ("Cored_Iso (rc=5kpc)", lambda rg, zg: 1.0 / (1.0 + (np.sqrt(rg**2 + zg**2) / 5.0) ** 2)),
+    ]
+    for pname, pfn in alt_profiles:
+        di = mw_halo_los_factor_pc(atten_mfp_kpc=None, dec_weight_fn=None, rho_fn=pfn)
+        da3 = mw_halo_los_factor_pc(atten_mfp_kpc=mfp_3EeV, dec_weight_fn=auger_relative_exposure_dec, rho_fn=pfn)
+        print(f"  Halo profile {pname:20s}: D_iso={di:7.1f} pc, D_Aug(3 EeV)={da3:7.1f} pc, D_Aug(3 EeV)/D_iso={da3/di:.3f}")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 {
-  "runtime_s": 691.1291472911835,
+  "runtime_s": 612.6564199924469,
   "D_MW_iso_pc": 18512.085748412694,
   "schwarzschild_baseline": {
     "mD_GeV": 0.0,
@@ -6207,7 +6207,7 @@
       "auger_exceedance": 4747.42981693742,
       "ratio_ICAug_to_KM3": 118.35420544219583,
       "best_direct_obs_99CL": 3.235641607553368e+19,
-      "runtime_s": 14.390717029571533
+      "runtime_s": 11.982036352157593
     },
     {
       "level": "medium",
@@ -6222,7 +6222,7 @@
       "auger_exceedance": 4742.716378647439,
       "ratio_ICAug_to_KM3": 118.49064748626682,
       "best_direct_obs_99CL": 3.2301566761504895e+19,
-      "runtime_s": 17.116880178451538
+      "runtime_s": 16.38160800933838
     },
     {
       "level": "fiducial",
@@ -6237,7 +6237,7 @@
       "auger_exceedance": 4741.092002854481,
       "ratio_ICAug_to_KM3": 118.5692872666971,
       "best_direct_obs_99CL": 3.2307195750368453e+19,
-      "runtime_s": 25.580207586288452
+      "runtime_s": 22.645330667495728
     },
     {
       "level": "fine",
@@ -6252,7 +6252,7 @@
       "auger_exceedance": 4739.220527869842,
       "ratio_ICAug_to_KM3": 118.4190014823777,
       "best_direct_obs_99CL": 3.22832840897772e+19,
-      "runtime_s": 38.53146290779114
+      "runtime_s": 36.17863655090332
     }
   ],
   "bulk_5d_crosscheck": {

@@ -165,7 +165,7 @@ def make_all_figures():
     ratios_B = [scan[k]["ratio_KM3_IC_baker"] for k in pts_keys]
     n_aug_max = [scan[k]["auger_uhe_photon"]["minimal"]["N_km3_max_95CL"] for k in pts_keys]
     n_nu_max = [scan[k]["N_km3_max_from_ICAug_95CL"] for k in pts_keys]
-    ax2.loglog(ratios_B, n_aug_max, "ro-", lw=2.0, ms=5.5, label="95% UL from Auger UHE $\\gamma$ (all $r$)")
+    ax2.loglog(ratios_B, n_aug_max, "ro-", lw=2.0, ms=5.5, label="95% UL from Auger UHE $\\gamma$ (MW NFW halo)")
     ax2.loglog(ratios_B, n_nu_max, "bs--", lw=1.8, ms=5.0, label="95% UL from IceCube 12.6yr + Auger $\\nu$")
     ax2.axhline(1.0, color="k", ls=":", lw=1.1, label="$\\langle N_{\\rm KM3}\\rangle = 1$")
     ax2.axhline(0.173, color="gray", ls="--", lw=1.0, label="KM3NeT 1$\\sigma$ FC lower bound (0.173)")

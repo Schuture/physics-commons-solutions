@@ -344,16 +344,14 @@ def analyze_point(
             "by_threshold": details,
         }
 
-    # --- 5. Distance-marginalized SINGLE NEARBY RN PBH burst check ---
-    # Can a single nearby quasi-extremal RN PBH burst (instead of diffuse MW halo) explain KM3-230213A
-    # while obeying BOTH Auger Galactic diffuse photon 95% CL bound AND direct LHAASO/HAWC burst bounds?
-    # Note: the strict upper bound on n_dot is min(ndot_ul_Auger_95, best_direct_obs)!
-    # Since for ANY burst distance r, total expected KM3 events over ALL r in (0, R_halo] is strictly bounded
-    # ABOVE by the linear diffuse integral N_km3_tot <= ndot_max * N_km3_per_ndot_full (because 1 - e^-mu <= mu!!),
-    # that SAME upper bound N_km3_max_95CL holds for ALL distances r in (0, R_halo] SIMULTANEOUSLY!!
-    # (Proof: 1 - exp(-mu(r)) <= mu(r) for every mu >= 0, and P_pass(r) <= 1, so the sum of ALL nearby + distant
-    # bursts is STRICTLY <= the un-vetoed linear Milky Way integral = ndot * N_km3_per_ndot_full!!)
-    # We ALSO compute the exact local single-burst saturation distance d_1_RN where <N_KM3> = 1!
+    # --- 5. Halo-profile concavity check (all radii r in (0, R_vir] within the MW NFW halo) ---
+    # For a PBH population whose burst-rate density traces the assumed Milky Way modified NFW halo
+    # profile n_dot(x) = n_dot_0 * rho_DM(x)/rho_sun, integrating expected detections over ALL radii
+    # r in (0, R_vir] within that halo is bounded above by the linear diffuse halo integral
+    # N_km3_tot <= ndot_max * N_km3_per_ndot_full (because 1 - exp(-mu(r)) <= mu(r) for every mu >= 0
+    # and P_pass(r) <= 1). Note that this concavity bound relies on bursts following the halo profile
+    # and does NOT constrain isolated nearby bursts or arbitrary distance distributions outside it.
+    # We also record the local single-burst saturation distance d_1_RN where <N_KM3> = 1.
     Y_km3_rn = float(trapezoid(dN_nu_burst * (f_km3(E_nu) / 3.0), E_nu))
     d1_rn_skyavg_pc = float(np.sqrt(Y_km3_rn / (4.0 * np.pi)) / CM_PER_PC)
 

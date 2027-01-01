@@ -216,13 +216,21 @@ def compute_part1(n_M: int = 80, n_Eprim: int = 120, n_E: int = 160, n_t_transit
 
     # Check Klipfel & Kaiser benchmark at b = 1890 AU = 9.163e-3 pc!
     b_KK_pc = 1890.0 / AU_PER_PC
+    mu_kk_90 = counts_at_d(Y_km3_90CL, b_KK_pc)
+    mu_kk_1p = counts_at_d(Y_km3_1PeV_1EeV, b_KK_pc)
+    mu_kk_pl = counts_at_d(km3_brackets["airoldi_plenum_fiducial"]["Y_cm2"], b_KK_pc)
+    mu_kk_zm = counts_at_d(km3_brackets["airoldi_zenith_max"]["Y_cm2"], b_KK_pc)
     kk_check = {
         "b_AU": 1890.0,
         "b_pc": b_KK_pc,
-        "mu_KM3_official_90CL": counts_at_d(Y_km3_90CL, b_KK_pc),
-        "mu_KM3_official_1PeV": counts_at_d(Y_km3_1PeV_1EeV, b_KK_pc),
-        "mu_KM3_plenum": counts_at_d(km3_brackets["airoldi_plenum_fiducial"]["Y_cm2"], b_KK_pc),
-        "mu_KM3_zenith_max": counts_at_d(km3_brackets["airoldi_zenith_max"]["Y_cm2"], b_KK_pc),
+        "mu_KM3_official_90CL": mu_kk_90,
+        "mu_KM3_official_1PeV": mu_kk_1p,
+        "mu_KM3_plenum": mu_kk_pl,
+        "mu_KM3_zenith_max": mu_kk_zm,
+        "ratio_1evt_over_mu_official_90CL": 1.0 / mu_kk_90,
+        "ratio_1evt_over_mu_official_1PeV": 1.0 / mu_kk_1p,
+        "ratio_1evt_over_mu_plenum": 1.0 / mu_kk_pl,
+        "ratio_1evt_over_mu_zenith_max": 1.0 / mu_kk_zm,
         "LHAASO_10s_at_minz_100GeV": counts_at_d(Y_lh_10s_at_minz_full, b_KK_pc),
         "LHAASO_10s_at_minz_1TeV": counts_at_d(Y_lh_10s_at_minz_1TeV, b_KK_pc),
         "LHAASO_3p5hr_100GeV": counts_at_d(Y_lh_full_45, b_KK_pc),
@@ -462,8 +470,10 @@ def run_convergence_and_save():
           f"(1-15TeV, 0.6eff)={b['Airoldi_d2.4e-5_LHAASO_gam_1TeV']:.2e}, protons={b['Airoldi_d2.4e-5_LHAASO_pro_100GeV']:.2e}")
     kk = fid_res["klipfel_kaiser_1890AU_audit"]
     print(f"\nAudit of Klipfel & Kaiser (2605.26204) at b = 1890 AU = {kk['b_pc']:.3e} pc:")
-    print(f"  mu_KM3: official 90CL={kk['mu_KM3_official_90CL']:.3e}, official 1PeV={kk['mu_KM3_official_1PeV']:.3e}, "
-          f"PLEnuM={kk['mu_KM3_plenum']:.3e}, zenith_max={kk['mu_KM3_zenith_max']:.3e}")
+    print(f"  mu_KM3: official 90CL={kk['mu_KM3_official_90CL']:.3e} (1/mu={kk['ratio_1evt_over_mu_official_90CL']:.2e}), "
+          f"official 1PeV={kk['mu_KM3_official_1PeV']:.3e} (1/mu={kk['ratio_1evt_over_mu_official_1PeV']:.2e}), "
+          f"PLEnuM={kk['mu_KM3_plenum']:.3e} (1/mu={kk['ratio_1evt_over_mu_plenum']:.2e}), "
+          f"zenith_max={kk['mu_KM3_zenith_max']:.3e} (1/mu={kk['ratio_1evt_over_mu_zenith_max']:.2e})")
     print(f"  LHAASO 10s (1-15TeV)={kk['LHAASO_10s_at_minz_1TeV']:.2f} vs 3.5hr={kk['LHAASO_3p5hr_1TeV']:.1f} "
           f"(boost {kk['transit_boost_factor_3p5hr_vs_10s']:.0f}x) | 100GeV-30TeV 3.5hr={kk['LHAASO_3p5hr_100GeV']:.1f}")
     for reg, vals in fid_res["klipfel_kaiser_1890AU_significances"].items():
