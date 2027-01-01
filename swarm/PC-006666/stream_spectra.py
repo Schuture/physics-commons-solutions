@@ -20,14 +20,16 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from spectral_engine import (
     morlet_cwt_psd, downsample_mag_block,
     fit_sharp_3pl, fit_smooth_3pl, fit_single_2pl, estimate_slope_crossing,
 )
 
 HAPI_BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
-OUT_DIR = ".tmp/pc006666"
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 M_P = 1.67262192369e-27
 MU_0 = 4.0 * np.pi * 1e-7
 E_CH = 1.602176634e-19
@@ -371,8 +373,10 @@ def main():
     ap.add_argument("--n-freqs", type=int, default=64)
     ap.add_argument("--io-workers", type=int, default=5)
     ap.add_argument("--context", type=str, default=os.path.join(OUT_DIR, "context_6min_E01_E24.csv.gz"))
+    ap.add_argument("--out-dir", type=str, default=OUT_DIR)
     ap.add_argument("--stratify-beta", action="store_true", help="Oversample beta_i<=0.5 slightly for helicity-barrier power")
     args = ap.parse_args()
+    os.makedirs(args.out_dir, exist_ok=True)
 
     t_start = time.time()
     ctx = pd.read_csv(args.context)
@@ -465,9 +469,9 @@ def main():
                 df_tmp = pd.DataFrame(records)
                 ord_tmp = np.lexsort((df_tmp["t0"].to_numpy(), df_tmp["enc"].to_numpy()))
                 df_tmp = df_tmp.iloc[ord_tmp].reset_index(drop=True)
-                df_tmp.to_csv(os.path.join(OUT_DIR, f"psp_spectra_{args.tag}.csv.gz"), index=False, compression="gzip")
+                df_tmp.to_csv(os.path.join(args.out_dir, f"psp_spectra_{args.tag}.csv.gz"), index=False, compression="gzip")
                 np.savez_compressed(
-                    os.path.join(OUT_DIR, f"psp_spectra_{args.tag}_psd.npz"),
+                    os.path.join(args.out_dir, f"psp_spectra_{args.tag}_psd.npz"),
                     freqs=freqs,
                     t0=df_tmp["t0"].to_numpy(),
                     enc=df_tmp["enc"].to_numpy(),
@@ -485,9 +489,9 @@ def main():
     df = pd.DataFrame(records)
     order = np.lexsort((df["t0"].to_numpy(), df["enc"].to_numpy()))
     df = df.iloc[order].reset_index(drop=True)
-    out_csv = os.path.join(OUT_DIR, f"psp_spectra_{args.tag}.csv.gz")
+    out_csv = os.path.join(args.out_dir, f"psp_spectra_{args.tag}.csv.gz")
     df.to_csv(out_csv, index=False, compression="gzip")
-    out_npz = os.path.join(OUT_DIR, f"psp_spectra_{args.tag}_psd.npz")
+    out_npz = os.path.join(args.out_dir, f"psp_spectra_{args.tag}_psd.npz")
     np.savez_compressed(
         out_npz,
         freqs=freqs,

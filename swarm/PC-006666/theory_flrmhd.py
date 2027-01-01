@@ -17,12 +17,14 @@ Checks:
 
 import os
 import json
+import argparse
 import numpy as np
 import sympy as sp
 from scipy.special import i0e
 from scipy.optimize import brentq
 
-OUT_JSON = "theory_flrmhd.json"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_OUT_JSON = os.path.join(SCRIPT_DIR, "theory_flrmhd.json")
 
 
 def vph_over_va_exact(kr, tau=1.0, Z=1.0):
@@ -36,6 +38,10 @@ def vph_over_va_exact(kr, tau=1.0, Z=1.0):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Exact SymPy + numerical FLR-MHD analysis for PC-006666.")
+    ap.add_argument("--out-json", type=str, default=DEFAULT_OUT_JSON)
+    args = ap.parse_args()
+
     a, tau, Z, sc = sp.symbols("alpha tau Z sigma_c", positive=True)
     kr = sp.symbols("k_perp_rho_i", positive=True)
 
@@ -161,9 +167,12 @@ def main():
             "H3_exact_tau1": sl_summary["H3_kin_helicity_exact_Bessel"]["k_at_0.9"],
         },
     }
-    with open(OUT_JSON, "w") as f:
+    out_dir = os.path.dirname(os.path.abspath(args.out_json))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(args.out_json, "w") as f:
         json.dump(out, f, indent=2)
-    print("SAVED", OUT_JSON)
+    print("SAVED", args.out_json)
 
 
 if __name__ == "__main__":

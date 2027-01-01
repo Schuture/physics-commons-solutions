@@ -15,17 +15,23 @@ Takes ~25 seconds on 1 core for all 1,619 spectra!
 import os
 import sys
 import time
+import argparse
 import numpy as np
 import pandas as pd
 from scipy.optimize import least_squares
 from scipy.ndimage import median_filter
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from spectral_engine import eval_sharp_3pl, eval_smooth_3pl, estimate_slope_crossing
 
-IN_CSV = ".tmp/pc006666/psp_spectra_E01_E23_n1800.csv.gz"
-IN_NPZ = ".tmp/pc006666/psp_spectra_E01_E23_n1800_psd.npz"
-OUT_CSV = ".tmp/pc006666/psp_spectra_E01_E23_refit.csv.gz"
+RAW_CSV = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_n1800.csv.gz")
+RAW_NPZ = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_n1800_psd.npz")
+OUT_CSV = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit.csv.gz")
+OUT_NPZ = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit_psd.npz")
+IN_CSV = RAW_CSV if os.path.exists(RAW_CSV) else OUT_CSV
+IN_NPZ = RAW_NPZ if os.path.exists(RAW_NPZ) else OUT_NPZ
 
 
 def clean_rw_mask(freqs, psd_10):
@@ -191,9 +197,16 @@ def fit_2pl_clean(freqs, psd, f_max, smooth_n=None):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Offline refitter for saved PSP E01-E23 Morlet wavelet spectra.")
+    ap.add_argument("--in-csv", type=str, default=IN_CSV)
+    ap.add_argument("--in-npz", type=str, default=IN_NPZ)
+    ap.add_argument("--out-csv", type=str, default=OUT_CSV)
+    ap.add_argument("--out-npz", type=str, default=OUT_NPZ)
+    args = ap.parse_args()
+
     t0 = time.time()
-    df = pd.read_csv(IN_CSV)
-    npz = np.load(IN_NPZ)
+    df = pd.read_csv(args.in_csv)
+    npz = np.load(args.in_npz)
     assert len(df) == len(npz["t0"]) and np.allclose(df["t0"].to_numpy(), npz["t0"]), "Alignment mismatch!"
     freqs = npz["freqs"]
     p07 = npz["psd_07"].astype(np.float64)
@@ -324,9 +337,11 @@ def main():
         out_rows.append(row)
 
     out_df = pd.DataFrame(out_rows)
-    out_df.to_csv(OUT_CSV, index=False, compression="gzip")
-    # Save clean rw_flag copy alongside for stack_analysis!
-    out_npz = IN_NPZ.replace("_n1800_psd.npz", "_refit_psd.npz")
+    os.makedirs(os.path.dirname(os.path.abspath(args.out_csv)), exist_ok=True)
+    out_df.to_csv(args.out_csv, index=False, compression="gzip")
+    # Save clean rw_flag copy alongside for stack_ktot!
+    out_npz = args.out_npz
+    os.makedirs(os.path.dirname(os.path.abspath(out_npz)), exist_ok=True)
     # Align rows (if any row skipped due to m07<18)
     keep_idx = np.isin(npz["t0"], out_df["t0"].to_numpy())
     np.savez_compressed(
@@ -338,7 +353,7 @@ def main():
         rw_flag=rw_clean_all[keep_idx],
     )
     qc = out_df[out_df["sh07_f1"].notna() & (out_df["sh07_aK"] <= out_df["sh07_aT"] + 0.1)]
-    print(f"\nREFIT DONE in {time.time()-t0:.1f}s -> {OUT_CSV} ({len(out_df)} rows, QC aK<=aT+0.1: {len(qc)}!)")
+    print(f"\nREFIT DONE in {time.time()-t0:.1f}s -> {args.out_csv} ({len(out_df)} rows, QC aK<=aT+0.1: {len(qc)}!)")
     for c in ["f_max_snr", "sh07_f1", "sh07_f2", "sh07_aI", "sh07_aT", "sh07_aK", "sh07_k1_rho", "sh07_k2_rho"]:
         q = np.nanpercentile(qc[c], [5, 25, 50, 75, 95])
         print(f"  {c:12s}: p5={q[0]:7.3f} p25={q[1]:7.3f} p50={q[2]:7.3f} p75={q[3]:7.3f} p95={q[4]:7.3f}")

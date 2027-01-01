@@ -21,12 +21,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from spectral_engine import fit_sharp_3pl, fit_smooth_3pl, fit_single_2pl
 
-BASE = ""
-FIG_DIR = os.path.join(BASE, "submission", "PC-006666", "figures")
-os.makedirs(FIG_DIR, exist_ok=True)
+DEFAULT_FIG_DIR = os.path.join(SCRIPT_DIR, "figures")
 
 
 def build_stacked_spectrum(df_sub, npz_psd, freqs, x_grid, scale_col="rho_i_perp_km",
@@ -70,7 +70,10 @@ def build_stacked_spectrum(df_sub, npz_psd, freqs, x_grid, scale_col="rho_i_perp
             ref = float(np.mean(lpi[:3]))
         mat[k, in_supp] = lpi - ref
     cnt = np.sum(np.isfinite(mat), axis=0)
-    gmean = np.where(cnt >= 10, 10.0 ** np.nanmean(np.where(np.isfinite(mat), mat, np.nan), axis=0), np.nan)
+    gmean = np.full(mat.shape[1], np.nan, dtype=np.float64)
+    ok_c = cnt >= 10
+    if np.any(ok_c):
+        gmean[ok_c] = 10.0 ** np.nanmean(mat[:, ok_c], axis=0)
     return gmean, cnt, mat
 
 
@@ -106,9 +109,10 @@ def fit_stack(x_grid, spec, cnt, min_cnt=15, x_fit_range=(0.008, 0.8)):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--psd", required=True)
-    ap.add_argument("--out-json", required=True)
+    ap.add_argument("--data", default=os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit.csv.gz"))
+    ap.add_argument("--psd", default=os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit_psd.npz"))
+    ap.add_argument("--out-json", default=os.path.join(SCRIPT_DIR, "stacked_kperp_legacy.json"))
+    ap.add_argument("--out-fig", default=os.path.join(DEFAULT_FIG_DIR, "fig5_stacked_kperp_legacy.png"))
     ap.add_argument("--boot-B", type=int, default=400)
     args = ap.parse_args()
 
@@ -164,7 +168,10 @@ def main():
                     ii = np.concatenate([cl_rows[e] for e in picks])
                     mb = mat[ii]
                     cb = np.sum(np.isfinite(mb), axis=0)
-                    gb = np.where(cb >= 8, 10.0 ** np.nanmean(np.where(np.isfinite(mb), mb, np.nan), axis=0), np.nan)
+                    gb = np.full(mb.shape[1], np.nan, dtype=np.float64)
+                    ok_b = cb >= 8
+                    if np.any(ok_b):
+                        gb[ok_b] = 10.0 ** np.nanmean(mb[:, ok_b], axis=0)
                     fb = fit_stack(x_grid, gb, cb, min_cnt=8)
                     if fb:
                         sh_bs.append(fb["sh_k1"]); sm_bs.append(fb["sm4_k1"]); sl_bs.append(fb["sl22_k1"]); aT_bs.append(fb["sh_aT"])
@@ -271,8 +278,14 @@ def main():
     ax[1].set_xlabel(r"$1 - |\sigma_c|$"); ax[1].set_ylabel(r"$k_{\perp,1}\rho_i$ (stacked)")
     ax[1].set_title(r"(b) Stacked break vs $1 - |\sigma_c|$ (95% enc. boot)")
     ax[1].legend(fontsize=7.2)
-    fig.tight_layout(); fig.savefig(os.path.join(FIG_DIR, "fig5_stacked_spectra.png")); plt.close(fig)
+    fig.tight_layout()
+    os.makedirs(os.path.dirname(os.path.abspath(args.out_fig)), exist_ok=True)
+    fig.savefig(args.out_fig)
+    plt.close(fig)
 
+    out_dir = os.path.dirname(os.path.abspath(args.out_json))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.out_json, "w") as f:
         json.dump(out, f, indent=2)
     print("SAVED", args.out_json)

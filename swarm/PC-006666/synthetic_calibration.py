@@ -25,12 +25,15 @@ import json
 import argparse
 import numpy as np
 import pandas as pd
+from scipy import stats
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from spectral_engine import eval_smooth_3pl, eval_sharp_3pl, estimate_slope_crossing
 from refit_from_npz import fit_sharp_3pl_clean as fit_sharp_3pl, fit_smooth_3pl_clean as fit_smooth_3pl, fit_2pl_clean
 
-OUT_DIR = ".tmp/pc006666"
+OUT_DIR = SCRIPT_DIR
 
 
 def ols_fit(X, y):
@@ -49,17 +52,22 @@ def ols_fit(X, y):
 
 def estimate_mcintyre_binned(df, y_col, x_col="log_1m_sc", n_bins=8):
     """Replicate McIntyre et al. (2024/2025) fixed-(2*pi*rho_i/V) conditioning test:
-    estimate slope within equal-count quantile bins of conv_fac_s and take inverse-variance pooled slope."""
+    estimate slope within equal-count quantile bins of conv_fac_s and compute both
+    DerSimonian-Laird random-effects and fixed-effects pooled slopes plus Cochran's Q."""
     c = np.log10(df["conv_fac_s"].to_numpy())
     y = df[y_col].to_numpy()
     x = df[x_col].to_numpy()
     ok = np.isfinite(c) & np.isfinite(y) & np.isfinite(x)
     c, y, x = c[ok], y[ok], x[ok]
     if len(c) < 80:
-        return np.nan, np.nan
+        return {
+            "re_b": np.nan, "re_se": np.nan,
+            "fe_b": np.nan, "fe_se": np.nan,
+            "Q": np.nan, "I2": np.nan, "tau_dl": np.nan,
+        }
     qs = np.quantile(c, np.linspace(0, 1, n_bins + 1))
     qs[0] -= 1e-6; qs[-1] += 1e-6
-    ws, bs = [], []
+    ses, bs = [], []
     for k in range(n_bins):
         m = (c >= qs[k]) & (c < qs[k + 1])
         if m.sum() < 20:
@@ -68,14 +76,33 @@ def estimate_mcintyre_binned(df, y_col, x_col="log_1m_sc", n_bins=8):
         try:
             b, se = ols_fit(X, y[m])
             if np.isfinite(se[1]) and se[1] > 0:
-                w = 1.0 / (se[1] ** 2)
-                ws.append(w); bs.append(b[1])
+                ses.append(float(se[1])); bs.append(float(b[1]))
         except Exception:
             pass
-    if not ws:
-        return np.nan, np.nan
-    ws = np.array(ws); bs = np.array(bs)
-    return float(np.sum(ws * bs) / np.sum(ws)), float(1.0 / np.sqrt(np.sum(ws)))
+    if len(bs) < 2:
+        return {
+            "re_b": np.nan, "re_se": np.nan,
+            "fe_b": np.nan, "fe_se": np.nan,
+            "Q": np.nan, "I2": np.nan, "tau_dl": np.nan,
+        }
+    bs = np.array(bs, dtype=float)
+    ses = np.array(ses, dtype=float)
+    ws = 1.0 / (ses ** 2)
+    fe_b = float(np.sum(ws * bs) / np.sum(ws))
+    fe_se = float(1.0 / np.sqrt(np.sum(ws)))
+    df_q = len(bs) - 1
+    Q = float(np.sum(ws * (bs - fe_b) ** 2))
+    C = float(np.sum(ws) - np.sum(ws ** 2) / np.sum(ws))
+    tau2_dl = max(0.0, (Q - df_q) / C) if C > 0 else 0.0
+    I2 = max(0.0, (Q - df_q) / Q) if Q > 0 else 0.0
+    w_re = 1.0 / (ses ** 2 + tau2_dl)
+    re_b = float(np.sum(w_re * bs) / np.sum(w_re))
+    re_se = float(1.0 / np.sqrt(np.sum(w_re)))
+    return {
+        "re_b": re_b, "re_se": re_se,
+        "fe_b": fe_b, "fe_se": fe_se,
+        "Q": Q, "I2": I2, "tau_dl": float(np.sqrt(tau2_dl)),
+    }
 
 
 def simulate_batch(emp_df, freqs, gamma_true, shape_mode="smooth_n2", icw_amp=0.0,
@@ -187,8 +214,9 @@ def summarize_sim(df, y_col, gamma_true, label):
     sub = df.dropna(subset=[y_col])
     # 1. Unconditional
     b_u, se_u = ols_fit(np.column_stack([np.ones(len(sub)), sub["log_1m_sc"]]), sub[y_col].to_numpy())
-    # 2. McIntyre fixed-conv_fac binned (8 bins)
-    b_m, se_m = estimate_mcintyre_binned(sub, y_col, n_bins=8)
+    # 2. McIntyre fixed-conv_fac binned (8 bins, DL random-effects + fixed-effects)
+    mc_m = estimate_mcintyre_binned(sub, y_col, n_bins=8)
+    b_m, se_m = mc_m["re_b"], mc_m["re_se"]
     # 3. Multivariate (NO alpha_T, NO conv_fac)
     X3 = np.column_stack([np.ones(len(sub)), sub["log_1m_sc"], sub["log_beta"], sub["log_r"], sub["log_sinth"], sub["log_V"]])
     b3, se3 = ols_fit(X3, sub[y_col].to_numpy())
@@ -205,6 +233,8 @@ def summarize_sim(df, y_col, gamma_true, label):
         "break_bias_dex": break_bias_dex, "break_rmse_dex": break_rmse_dex,
         "uncond_b": float(b_u[1]), "uncond_se": float(se_u[1]),
         "mcintyre_b": float(b_m), "mcintyre_se": float(se_m),
+        "mcintyre_fe_b": float(mc_m["fe_b"]), "mcintyre_fe_se": float(mc_m["fe_se"]),
+        "mcintyre_Q": float(mc_m["Q"]), "mcintyre_I2": float(mc_m["I2"]), "mcintyre_tau_dl": float(mc_m["tau_dl"]),
         "mv_b": float(b3[1]), "mv_se": float(se3[1]),
         "mv_aT_b": float(b4[1]), "mv_aT_se": float(se4[1]),
         "mv_conv_b": float(b5[1]), "mv_conv_se": float(se5[1]),
@@ -221,9 +251,9 @@ def summarize_sim(df, y_col, gamma_true, label):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data", type=str, required=True)
-    ap.add_argument("--n-sim", type=int, default=1500)
-    ap.add_argument("--n-sim-large", type=int, default=4500)
+    ap.add_argument("--data", type=str, default=os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit.csv.gz"))
+    ap.add_argument("--n-sim", type=int, default=1000)
+    ap.add_argument("--n-sim-large", type=int, default=3000)
     ap.add_argument("--out-json", type=str, default=os.path.join(OUT_DIR, "synthetic_calibration.json"))
     args = ap.parse_args()
 
@@ -260,22 +290,28 @@ def main():
         ("smooth_n2_noICW_g0.00_LARGE", 0.00, "smooth_n2", 0.0, args.n_sim_large, 402, 0.0),
     ]
 
+    min_kept = min(100, max(20, args.n_sim // 2))
     results = []
     for label, gtrue, smode, icw, nsim, seed, scerr in scenarios:
         ts = time.time()
         sdf = simulate_batch(emp, freqs, gtrue, shape_mode=smode, icw_amp=icw, n_sim=nsim, seed=seed, c0=0.22, sig_sc_noise=scerr)
         for yc in ("log_k1_sh", "log_k1_sm4", "log_k1_pl2", "log_k1_sl23"):
-            if int(sdf[yc].notna().sum()) >= 100:
+            if int(sdf[yc].notna().sum()) >= min_kept:
                 res = summarize_sim(sdf, yc, gtrue, label)
                 results.append(res)
-        r_sh = [r for r in results if r["scenario"] == label and r["fitter"] == "log_k1_sh"][0]
-        r_sm = [r for r in results if r["scenario"] == label and r["fitter"] == "log_k1_sm4"][0]
+        r_sh_l = [r for r in results if r["scenario"] == label and r["fitter"] == "log_k1_sh"]
+        r_sm_l = [r for r in results if r["scenario"] == label and r["fitter"] == "log_k1_sm4"]
         r_sl = [r for r in results if r["scenario"] == label and r["fitter"] == "log_k1_sl23"]
-        sl_str = f"sl23: mv={r_sl[0]['mv_b']:+.3f}±{r_sl[0]['mv_se']:.3f}" if r_sl else "sl23: n/a"
-        print(f"{label:26s} (n={r_sh['n_kept']:4d}, {time.time()-ts:4.1f}s) | "
-              f"sharp: mv={r_sh['mv_b']:+.3f}±{r_sh['mv_se']:.3f} mc={r_sh['mcintyre_b']:+.3f}±{r_sh['mcintyre_se']:.3f} mv+aT={r_sh['mv_aT_b']:+.3f} bias={r_sh['break_bias_dex']:+.3f} | "
-              f"sm4: mv={r_sm['mv_b']:+.3f}±{r_sm['mv_se']:.3f} bias={r_sm['break_bias_dex']:+.3f} | {sl_str}", flush=True)
+        if r_sh_l and r_sm_l:
+            r_sh, r_sm = r_sh_l[0], r_sm_l[0]
+            sl_str = f"sl23: mv={r_sl[0]['mv_b']:+.3f}±{r_sl[0]['mv_se']:.3f}" if r_sl else "sl23: n/a"
+            print(f"{label:26s} (n={r_sh['n_kept']:4d}, {time.time()-ts:4.1f}s) | "
+                  f"sharp: mv={r_sh['mv_b']:+.3f}±{r_sh['mv_se']:.3f} mc={r_sh['mcintyre_b']:+.3f}±{r_sh['mcintyre_se']:.3f} mv+aT={r_sh['mv_aT_b']:+.3f} bias={r_sh['break_bias_dex']:+.3f} | "
+                  f"sm4: mv={r_sm['mv_b']:+.3f}±{r_sm['mv_se']:.3f} bias={r_sm['break_bias_dex']:+.3f} | {sl_str}", flush=True)
 
+    out_dir = os.path.dirname(os.path.abspath(args.out_json))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     with open(args.out_json, "w") as f:
         json.dump(results, f, indent=2)
     print(f"SAVED {args.out_json} in {time.time()-t0:.1f}s")

@@ -5,6 +5,7 @@ for Encounters E01-E24 using NASA CDAWeb HAPI and build 6-minute candidate inter
 import os
 import json
 import time
+import argparse
 import urllib.request
 import urllib.parse
 from datetime import datetime, timedelta, timezone
@@ -40,9 +41,9 @@ ENCOUNTERS = {
     24: ("2025-06-14T11:57:00Z", "2025-06-24T07:06:00Z"),
 }
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 HAPI_BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
-OUT_DIR = ".tmp/pc006666"
-os.makedirs(OUT_DIR, exist_ok=True)
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 
 M_P = 1.67262192369e-27
 E_CH = 1.602176634e-19
@@ -383,6 +384,11 @@ def process_encounter(enc, schemas):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Fetch low-rate PSP E01-E24 context via CDAWeb HAPI.")
+    ap.add_argument("--out-dir", type=str, default=OUT_DIR)
+    args = ap.parse_args()
+    os.makedirs(args.out_dir, exist_ok=True)
+
     t0 = time.time()
     schemas = {
         "pos":   get_ordered_params("PSP_HELIO1HR_POSITION", {"Time", "RAD_AU", "HG_LAT", "HG_LON"}),
@@ -409,7 +415,7 @@ def main():
                 print(f"E{enc:02d} ERR: {e}")
     all_df = pd.concat([d for d in dfs if len(d)], ignore_index=True)
     all_df.sort_values(["enc", "t0"], inplace=True)
-    out_path = os.path.join(OUT_DIR, "context_6min_E01_E24.csv.gz")
+    out_path = os.path.join(args.out_dir, "context_6min_E01_E24.csv.gz")
     all_df.to_csv(out_path, index=False, compression="gzip")
     print(f"\nDONE in {time.time()-t0:.1f}s -> {out_path} ({len(all_df)} rows across {all_df['enc'].nunique()} encounters)")
     good = all_df[(all_df["n_qtn_cm3"].notna()) & (all_df["fov_ratio"] > 0.1)]

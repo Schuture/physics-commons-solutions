@@ -8,21 +8,23 @@ Fits sharp 3PL with min_width_dex=0.22 (fixing aT=2.2 vs aK=3.6 inversion!), smo
 and non-parametric slope crossings (2.2, 2.5, 2.8), with encounter-cluster bootstrap CIs!
 """
 
-import os, sys, json, time
+import os, sys, json, time, argparse
 import numpy as np
 import pandas as pd
+from scipy import stats
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from refit_from_npz import fit_sharp_3pl_clean, fit_smooth_3pl_clean
 
-BASE = ""
-DATA = os.path.join(BASE, "submission/PC-006666/data/psp_spectra_E01_E23_refit.csv.gz")
-PSD = os.path.join(BASE, "submission/PC-006666/data/psp_spectra_E01_E23_refit_psd.npz")
-OUT_JSON = os.path.join(BASE, "submission/PC-006666/stacked_results.json")
-FIG_PATH = os.path.join(BASE, "submission/PC-006666/figures/fig5_stacked_spectra.png")
+DATA = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit.csv.gz")
+PSD = os.path.join(SCRIPT_DIR, "data", "psp_spectra_E01_E23_refit_psd.npz")
+OUT_JSON = os.path.join(SCRIPT_DIR, "stacked_results.json")
+FIG_PATH = os.path.join(SCRIPT_DIR, "figures", "fig5_stacked_spectra.png")
 
 
 def build_mat(df_sub, p07, rw, freqs, x_grid, use_sin=False, norm_x=(0.03, 0.08)):
@@ -55,8 +57,10 @@ def build_mat(df_sub, p07, rw, freqs, x_grid, use_sin=False, norm_x=(0.03, 0.08)
 
 def fit_one_stack(x_grid, mat, min_cnt=10, x_range=(0.02, 2.5), f_rt=1.0):
     cnt = np.sum(np.isfinite(mat), axis=0)
-    with np.errstate(all="ignore"):
-        gm = np.where(cnt >= min_cnt, 10.0 ** np.nanmean(np.where(np.isfinite(mat), mat, np.nan), axis=0), np.nan)
+    gm = np.full(mat.shape[1], np.nan, dtype=np.float64)
+    valid_c = cnt >= min_cnt
+    if np.any(valid_c):
+        gm[valid_c] = 10.0 ** np.nanmean(mat[:, valid_c], axis=0)
     m = np.isfinite(gm) & (gm > 0) & (x_grid >= x_range[0]) & (x_grid <= x_range[1])
     if m.sum() < 18:
         return None, gm, cnt
@@ -126,17 +130,53 @@ def run_suite(df_sub, p07, rw, freqs, x_grid, edges, label, use_sin=False, boot_
         xs = [np.log10(r["one_m_sc"]) for r in bins_out if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0]
         ys = [np.log10(r[kc]) for r in bins_out if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0]
         slopes[kc] = float(np.polyfit(xs, ys, 1)[0]) if len(xs) >= 3 else np.nan
+    wls_slopes = {}
+    for kc, cc in (("sh_k1", "sh_k1_ci95"), ("sl25", "sl25_ci95")):
+        valid = [
+            r for r in bins_out
+            if np.isfinite(r.get(kc, np.nan)) and r[kc] > 0
+            and cc in r and len(r[cc]) == 2 and r[cc][0] > 0 and r[cc][1] > r[cc][0]
+        ]
+        if len(valid) >= 3:
+            xv = np.array([np.log10(r["one_m_sc"]) for r in valid], dtype=float)
+            yv = np.array([np.log10(r[kc]) for r in valid], dtype=float)
+            sev = np.array([(np.log10(r[cc][1]) - np.log10(r[cc][0])) / (2.0 * 1.96) for r in valid], dtype=float)
+            wv = 1.0 / (sev ** 2)
+            Xv = np.column_stack([np.ones(len(xv)), xv])
+            Wv = np.diag(wv)
+            beta = np.linalg.solve(Xv.T @ Wv @ Xv, Xv.T @ Wv @ yv)
+            cov = np.linalg.inv(Xv.T @ Wv @ Xv)
+            sb = float(np.sqrt(cov[1, 1]))
+            chi2 = float(np.sum(wv * (yv - Xv @ beta) ** 2))
+            df_w = int(len(xv) - 2)
+            wls_slopes[kc] = {
+                "b": float(beta[1]),
+                "se": sb,
+                "z_vs_025": float((beta[1] - 0.25) / sb),
+                "chi2": chi2,
+                "df": df_w,
+                "p_chi2": float(1.0 - stats.chi2.cdf(chi2, df_w)) if df_w > 0 else np.nan,
+            }
     print(f"\n=== {label} | slopes vs log(1-|sc|): { {k: round(v,3) for k,v in slopes.items()} } ===")
+    if wls_slopes:
+        print("  WLS slopes:", {k: f"{v['b']:+.4f}±{v['se']:.4f} (z={v['z_vs_025']:+.2f})" for k, v in wls_slopes.items()})
     for r in bins_out:
         print(f"  |sc|=[{r['sc_lo']:.2f},{r['sc_hi']:.2f}] (med={r['sc_med']:.2f}, n={r['n']:3d}, r={r['r_med']:.1f}, th={r['theta_med']:.1f}, conv={r['conv_med']:.3f}): "
               f"sh_k1={r['sh_k1']:.3f} sl22={r['sl22']:.3f} sl25={r['sl25']:.3f} aI={r['sh_aI']:.2f} aT={r['sh_aT']:.2f} aK={r['sh_aK']:.2f} maxsl={r['max_slope']:.2f}")
-    return {"label": label, "bins": bins_out, "slopes": slopes}, plot_specs
+    return {"label": label, "bins": bins_out, "slopes": slopes, "wls_slopes": wls_slopes}, plot_specs
 
 
 def main():
+    ap = argparse.ArgumentParser(description="Unsmeared stacked-spectrum break analysis for PC-006666.")
+    ap.add_argument("--data", type=str, default=DATA)
+    ap.add_argument("--psd", type=str, default=PSD)
+    ap.add_argument("--out-json", type=str, default=OUT_JSON)
+    ap.add_argument("--out-fig", type=str, default=FIG_PATH)
+    args = ap.parse_args()
+
     t0 = time.time()
-    df = pd.read_csv(DATA)
-    npz = np.load(PSD)
+    df = pd.read_csv(args.data)
+    npz = np.load(args.psd)
     assert len(df) == len(npz["t0"]) and np.allclose(df["t0"].to_numpy(), npz["t0"])
     freqs = npz["freqs"]; p07 = npz["psd_07"]; rw = npz["rw_flag"]
     df["abs_sc"] = df["sigma_c"].abs()
@@ -169,7 +209,18 @@ def main():
     out["ktot_E01_E10"], _ = run_suite(base[base["enc"]<=10], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | E01-E10, beta<=0.5", use_sin=False, boot_B=0)
     out["ktot_E12_E23"], _ = run_suite(base[base["enc"]>=12], p07, rw, freqs, xg_tot, edges4, "k_tot*rho_i | E12-E23, beta<=0.5", use_sin=False, boot_B=0)
 
-    with open(OUT_JSON, "w") as f:
+    # Bin-7 conversion-factor tail (conv >= 0.245 s, all low-ICW intervals): rho_i vs d_i normalization
+    tail_b7 = allb[allb["conv_fac_s"] >= 0.245].copy()
+    edges_b7 = [0.0, 0.45, 0.72, 0.985]
+    out["ktot_bin7_tail_rho"], _ = run_suite(tail_b7, p07, rw, freqs, xg_tot, edges_b7, "k_tot*rho_i | conv>=0.245s (bin-7 tail)", use_sin=False, boot_B=0)
+    tail_b7_di = tail_b7.copy()
+    tail_b7_di["rho_i_perp_km"] = tail_b7_di["d_i_km"]
+    out["ktot_bin7_tail_di"], _ = run_suite(tail_b7_di, p07, rw, freqs, xg_tot, edges_b7, "k_tot*d_i | conv>=0.245s (bin-7 tail)", use_sin=False, boot_B=0)
+
+    out_dir = os.path.dirname(os.path.abspath(args.out_json))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+    with open(args.out_json, "w") as f:
         json.dump(out, f, indent=2)
 
     # Figure 5: Unsmeared stacked spectra in k_tot*rho_i + break vs (1-|sigma_c|)
@@ -207,8 +258,11 @@ def main():
     ax[1].set_xlabel(r"$1 - |\sigma_c|$"); ax[1].set_ylabel(r"$k_{{\rm tot},1}\rho_i$ (stacked)")
     ax[1].set_title(r"(b) Stacked break vs $1 - |\sigma_c|$ (95% enc. boot)")
     ax[1].legend(fontsize=7.3)
-    fig.tight_layout(); fig.savefig(FIG_PATH); plt.close(fig)
-    print(f"\nDONE in {time.time()-t0:.1f}s -> {OUT_JSON} + {FIG_PATH}")
+    fig.tight_layout()
+    os.makedirs(os.path.dirname(os.path.abspath(args.out_fig)), exist_ok=True)
+    fig.savefig(args.out_fig)
+    plt.close(fig)
+    print(f"\nDONE in {time.time()-t0:.1f}s -> {args.out_json} + {args.out_fig}")
 
 
 if __name__ == "__main__":

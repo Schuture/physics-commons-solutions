@@ -9,16 +9,19 @@
 import os
 import sys
 import json
+import argparse
 import urllib.request
 import urllib.parse
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
 from spectral_engine import morlet_cwt_psd, downsample_mag_block, fit_sharp_3pl, fit_smooth_3pl
 
 HAPI_BASE = "https://cdaweb.gsfc.nasa.gov/hapi"
-OUT_JSON = ".tmp/pc006666/crosschecks.json"
+OUT_JSON = os.path.join(SCRIPT_DIR, "data", "crosschecks.json")
 
 
 def fetch_bin(ds, tmin, tmax, n_float):
@@ -176,13 +179,19 @@ def run_freq_and_window_conv():
 
 
 def main():
-    os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+    ap = argparse.ArgumentParser(description="MAG vs SCaM and grid/window convergence cross-checks.")
+    ap.add_argument("--out-json", type=str, default=OUT_JSON)
+    args = ap.parse_args()
+
+    out_dir = os.path.dirname(os.path.abspath(args.out_json))
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     mvs = run_mag_vs_scam()
     fc, wc = run_freq_and_window_conv()
     out = {"mag_vs_scam": mvs, "freq_conv": fc, "win_conv": wc}
-    with open(OUT_JSON, "w") as f:
+    with open(args.out_json, "w") as f:
         json.dump(out, f, indent=2)
-    print("SAVED", OUT_JSON)
+    print("SAVED", args.out_json)
 
 
 if __name__ == "__main__":
