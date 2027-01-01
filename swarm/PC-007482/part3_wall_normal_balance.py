@@ -44,7 +44,10 @@ DALLAS_2010_TABLE1 = [
 
 DELTA_N = 5.85   # Procaccia-Lvov-Benzi RMP 2008 viscous scale (2*DELTA_N = 11.7 = 1/kappa_V)
 KAPPA_K = 0.415  # Newtonian channel von Karman constant
-# Single turbulence-eddy coupling constant calibrated once to Dallas 2010 Cases A-H (zero per-case tuning):
+# Turbulent-eddy coupling constants calibrated to Dallas et al. (2010) Table 1 DNS
+# (zero per-case tuning; calibrated in this study rather than taken from the literature;
+# a_y=0.04 is a weak high-De saturation parameter whose removal to a_y=0 changes
+# Dallas RMSE by <0.15% pts and ViEDRA RMSE by 0.14% pts):
 C_Y_TURB = 6.5
 A_Y_SAT = 0.04
 
@@ -232,6 +235,11 @@ def solve_channel_1d(Re_tau, Wi_tau, beta, L_p, N_y=800, c_y=C_Y_TURB):
     y_el = float(y_p[el_hits[-1]]) if len(el_hits) > 0 else 0.0
     el_hits_N = np.where(shear_mask & (E_el >= k_N))[0]
     y_el_vs_kN = float(y_p[el_hits_N[-1]]) if len(el_hits_N) > 0 else 0.0
+    # Alternative Reynolds-stress matching criterion (E_el^+ = W^+ and E_el^+ = W_N^+):
+    el_hits_W = np.where(shear_mask & (E_el >= np.maximum(W, 1e-6)))[0]
+    y_el_vs_W = float(y_p[el_hits_W[-1]]) if len(el_hits_W) > 0 else 0.0
+    el_hits_WN = np.where(shear_mask & (E_el >= np.maximum(W_N, 1e-6)))[0]
+    y_el_vs_WN = float(y_p[el_hits_WN[-1]]) if len(el_hits_WN) > 0 else 0.0
 
     y_peak_Eel = float(y_p[np.argmax(E_el)]) if np.max(E_el) > 0 else 0.0
     y_peak_taup = float(y_p[np.argmax(tau_p_xy)]) if np.max(tau_p_xy) > 0 else 0.0
@@ -242,17 +250,25 @@ def solve_channel_1d(Re_tau, Wi_tau, beta, L_p, N_y=800, c_y=C_Y_TURB):
     supp_frac = np.where(valid_rss, (W_N - W) / np.maximum(W_N, 1e-6), 0.0)
     h20 = np.where(supp_frac >= 0.20)[0]
     h50 = np.where(supp_frac >= 0.50)[0]
-    y_rss_20 = float(y_p[h20[-1]]) if len(h20) > 0 else 0.0
+    i_rss_20 = int(h20[-1]) if len(h20) > 0 else 0
+    y_rss_20 = float(y_p[i_rss_20]) if len(h20) > 0 else 0.0
     y_rss_50 = float(y_p[h50[-1]]) if len(h50) > 0 else 0.0
+    k_over_E_at_rss20 = float(k_p[i_rss_20] / max(E_el[i_rss_20], 1e-12)) if len(h20) > 0 else 0.0
+    W_over_E_at_rss20 = float(W[i_rss_20] / max(E_el[i_rss_20], 1e-12)) if len(h20) > 0 else 0.0
 
     int_W = float(np.sum(0.5 * (W[:-1] + W[1:]) * dy))
     int_WN = float(np.sum(0.5 * (W_N[:-1] + W_N[1:]) * dy))
     dW = np.maximum(W_N - W, 0.0)
     int_dW_tot = float(np.sum(0.5 * (dW[:-1] + dW[1:]) * dy))
-    dW_out = np.where(y_p > max(y_el, 2.0), dW, 0.0)
-    frac_rss_out = (float(np.sum(0.5 * (dW_out[:-1] + dW_out[1:]) * dy)) / int_dW_tot * 100.0) if int_dW_tot > 1e-6 else 0.0
-    dW_out_kN = np.where(y_p > max(y_el_vs_kN, 2.0), dW, 0.0)
-    frac_rss_out_kN = (float(np.sum(0.5 * (dW_out_kN[:-1] + dW_out_kN[1:]) * dy)) / int_dW_tot * 100.0) if int_dW_tot > 1e-6 else 0.0
+
+    def _out_frac(yc):
+        dW_o = np.where(y_p > max(yc, 2.0), dW, 0.0)
+        return (float(np.sum(0.5 * (dW_o[:-1] + dW_o[1:]) * dy)) / int_dW_tot * 100.0) if int_dW_tot > 1e-6 else 0.0
+
+    frac_rss_out = _out_frac(y_el)
+    frac_rss_out_kN = _out_frac(y_el_vs_kN)
+    frac_rss_out_W = _out_frac(y_el_vs_W)
+    frac_rss_out_WN = _out_frac(y_el_vs_WN)
 
     buf = (y_p >= 15.0) & (y_p <= min(50.0, 0.7 * Re_tau))
     cxx_buf = float(np.mean(C_xx[buf])) if buf.any() else 1.0
@@ -263,12 +279,16 @@ def solve_channel_1d(Re_tau, Wi_tau, beta, L_p, N_y=800, c_y=C_Y_TURB):
     return dict(
         Re_tau=Re_tau, Wi_tau=Wi_tau, beta=beta, L_p=L_p, N_y=N_y, n_iter=n_iter, final_diff=final_diff,
         U_b=U_b, U_b_N_same_Retau=U_b_N, Re_b=Re_b, C_f=C_f, mom_resid=mom_resid,
-        y_el=y_el, y_el_vs_kN=y_el_vs_kN,
+        y_el=y_el, y_el_vs_kN=y_el_vs_kN, y_el_vs_W=y_el_vs_W, y_el_vs_WN=y_el_vs_WN,
         y_peak_Eel=y_peak_Eel, y_peak_taup=y_peak_taup, y_peak_W=y_peak_W, y_peak_WN=y_peak_WN,
         y_rss_20=y_rss_20, y_rss_50=y_rss_50,
         rss_supp_total_pct=(1.0 - int_W / max(int_WN, 1e-12)) * 100.0,
         frac_rss_outside_yel_pct=frac_rss_out,
         frac_rss_outside_yel_kN_pct=frac_rss_out_kN,
+        frac_rss_outside_yel_W_pct=frac_rss_out_W,
+        frac_rss_outside_yel_WN_pct=frac_rss_out_WN,
+        k_over_E_at_rss20=k_over_E_at_rss20,
+        W_over_E_at_rss20=W_over_E_at_rss20,
         E_el_max=float(np.max(E_el)), k_p_max=float(np.max(k_p)),
         tau_p_max=float(np.max(tau_p_xy)), W_max=float(np.max(W)), WN_max=float(np.max(W_N)),
         C_xx_buf=cxx_buf, C_yy_buf=cyy_buf, C_kk_over_Lp2_max=ckk_frac_max,
@@ -311,12 +331,17 @@ def run_part3(N_y=800, verbose=True):
             DR_dns_pct=dr_dns, DR_pred_pct=round(dr_pred, 1),
             Wi_tau_eff=round(sol["Wi_tau"], 2),
             y_el=round(sol["y_el"], 1), y_el_vs_kN=round(sol["y_el_vs_kN"], 1),
+            y_el_vs_W=round(sol["y_el_vs_W"], 1), y_el_vs_WN=round(sol["y_el_vs_WN"], 1),
             y_peak_Eel=round(sol["y_peak_Eel"], 1), y_peak_taup=round(sol["y_peak_taup"], 1),
             y_peak_W=round(sol["y_peak_W"], 1), y_peak_WN=round(sol["y_peak_WN"], 1),
             y_rss_20=round(sol["y_rss_20"], 1), y_rss_50=round(sol["y_rss_50"], 1),
             rss_supp_total_pct=round(sol["rss_supp_total_pct"], 1),
             frac_rss_outside_yel_pct=round(sol["frac_rss_outside_yel_pct"], 1),
             frac_rss_outside_yel_kN_pct=round(sol["frac_rss_outside_yel_kN_pct"], 1),
+            frac_rss_outside_yel_W_pct=round(sol["frac_rss_outside_yel_W_pct"], 1),
+            frac_rss_outside_yel_WN_pct=round(sol["frac_rss_outside_yel_WN_pct"], 1),
+            k_over_E_at_rss20=round(sol["k_over_E_at_rss20"], 2),
+            W_over_E_at_rss20=round(sol["W_over_E_at_rss20"], 2),
             E_el_max=round(sol["E_el_max"], 2), k_p_max=round(sol["k_p_max"], 2),
             C_xx_buf=round(sol["C_xx_buf"], 1), C_yy_buf=round(sol["C_yy_buf"], 2),
             C_kk_over_Lp2_max=round(sol["C_kk_over_Lp2_max"], 4),
@@ -345,11 +370,16 @@ def run_part3(N_y=800, verbose=True):
             tag=tag, Re_tau=1000.0, beta=beta_v, Wi_tau=wi_v, L_p=lp_v,
             DR_pct=round(dr_same_rt, 1),
             y_el=round(s["y_el"], 1), y_el_vs_kN=round(s["y_el_vs_kN"], 1),
+            y_el_vs_W=round(s["y_el_vs_W"], 1), y_el_vs_WN=round(s["y_el_vs_WN"], 1),
             y_peak_Eel=round(s["y_peak_Eel"], 1), y_peak_taup=round(s["y_peak_taup"], 1),
             y_peak_W=round(s["y_peak_W"], 1), y_rss_20=round(s["y_rss_20"], 1), y_rss_50=round(s["y_rss_50"], 1),
             rss_supp_pct=round(s["rss_supp_total_pct"], 1),
             frac_rss_outside_yel_pct=round(s["frac_rss_outside_yel_pct"], 1),
             frac_rss_outside_yel_kN_pct=round(s["frac_rss_outside_yel_kN_pct"], 1),
+            frac_rss_outside_yel_W_pct=round(s["frac_rss_outside_yel_W_pct"], 1),
+            frac_rss_outside_yel_WN_pct=round(s["frac_rss_outside_yel_WN_pct"], 1),
+            k_over_E_at_rss20=round(s["k_over_E_at_rss20"], 2),
+            W_over_E_at_rss20=round(s["W_over_E_at_rss20"], 2),
             E_el_max=round(s["E_el_max"], 2), k_p_max=round(s["k_p_max"], 2),
             C_xx_buf=round(s["C_xx_buf"], 1), C_yy_buf=round(s["C_yy_buf"], 2),
             C_kk_over_Lp2_max=round(s["C_kk_over_Lp2_max"], 4),

@@ -62,6 +62,24 @@ def run_part4(p1, p2, p3, verbose=True):
         "part3_dallas_corr_gt_09": p3["dallas_2010_benchmark"]["DR_corr_r"] > 0.90,
         "part3_grid_conv_800_vs_1600_lt_02pct": abs(p3["grid_convergence"][3]["Re1000_Ub"] - p3["grid_convergence"][2]["Re1000_Ub"]) / p3["grid_convergence"][3]["Re1000_Ub"] < 2e-3,
         "part2_quad_conv_400_vs_800_lt_01pct": abs(p2["quad_convergence"][2]["DR_LPB_turb"] - p2["quad_convergence"][1]["DR_LPB_turb"]) < 0.1,
+        "part2_eflory_peo_monotonic_to_inf": (
+            next(r for r in p2["prefactor_scan_eflory_shear"] if r["C_el"] == 1000000)["peo_rmse"]
+            < next(r for r in p2["prefactor_scan_eflory_shear"] if r["C_el"] == 600)["peo_rmse"]
+            and abs(
+                next(r for r in p2["prefactor_scan_eflory_shear"] if r["C_el"] == 1000000)["peo_rmse"]
+                - next(r for r in p2["prefactor_scan_eflory_shear"] if r["C_el"] == "inf")["peo_rmse"]
+            ) < 0.05
+        ),
+        "part2_eopt_beats_lpbturb_all500": p2["summaries"]["all"]["DR_E_opt"]["rmse"] < p2["summaries"]["all"]["DR_LPB_turb"]["rmse"],
+        "part2_WN_criterion_still_misses_at_C1": (
+            next(r for r in p2["prefactor_scan_vs_WN"]["E_Flory_Shear_WN"] if r["C_el"] == 1)["all_rmse"] > 25.0
+            and next(r for r in p2["prefactor_scan_vs_WN"]["E_Flory_Shear_WN"] if r["C_el"] == "inf")["peo_rmse"]
+            < next(r for r in p2["prefactor_scan_vs_WN"]["E_Flory_Shear_WN"] if r["C_el"] == 300)["peo_rmse"]
+        ),
+        "part3_dilute_W_criterion_still_misses_gt45pct": all(
+            r["frac_rss_outside_yel_W_pct"] > 45.0
+            for r in p3["high_Re_tau_1000_sweep"] if abs(r["beta"] - 0.99) < 1e-6
+        ),
     }
 
     if verbose:

@@ -5,8 +5,8 @@ Extract and compile real turbulent pipe-flow, GPC, and rheometry data from:
   2. Zenodo 21899513 (Brandfellner, Bismarck & Mueller, PoF 2025): ViEDRA PAAm1, 6, 9, 9&3, 18-b
 
 Outputs compact offline dataset:
-  submission/PC-007482/data/viedra_compiled.npz
-  submission/PC-007482/data/viedra_compiled_meta.json
+  data/viedra_compiled.npz
+  data/viedra_compiled_meta.json
 
 Zero free polymer parameters are fitted here; all polymer properties (Mn, Mw, Mz,
 [eta]_w, [eta]_z, R_h, solution viscosity eta_sol) come strictly from independent
@@ -24,7 +24,7 @@ import pandas as pd
 
 RAW_PEO = ".tmp/PC-007482/raw/peo_21067207"
 RAW_PAAM = ".tmp/PC-007482/raw/paam_21899513"
-OUT_DIR = "submission/PC-007482/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 # ViEDRA geometry (Brandfellner et al., Macromolecules 2022 PMC9753750 & PoF 2025):
 # Stainless-steel test pipe ID D = 26 mm (total length 7.2 m);

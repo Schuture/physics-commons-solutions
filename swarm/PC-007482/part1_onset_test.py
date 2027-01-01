@@ -21,7 +21,7 @@ import json
 import os
 import numpy as np
 
-DATA_DIR = "submission/PC-007482/data"
+DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def f_fanning_pk(Re):

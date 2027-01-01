@@ -3,21 +3,18 @@
 Master offline reproduction pipeline for PC-007482:
 "When does the elastic-energy balance explain polymer drag reduction at a wall?"
 
-Runs Parts 1-4 strictly offline from submission/PC-007482/data/viedra_compiled.npz
-and writes complete machine-readable outputs to submission/PC-007482/results_summary.json.
+Runs Parts 1-4 strictly offline from data/viedra_compiled.npz (relative to this script)
+and writes complete machine-readable outputs to results_summary.json.
 
 Usage:
-  cd submission/PC-007482 && OMP_NUM_THREADS=1 python3 run_all.py
+  OMP_NUM_THREADS=1 python3 run_all.py
 """
 import json
 import os
 import sys
 import time
 
-# Support running either from repo root or from submission/PC-007482/
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-if os.getcwd() == SCRIPT_DIR:
-    os.chdir(os.path.abspath(os.path.join(SCRIPT_DIR, "..", "..")))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
 
@@ -30,7 +27,7 @@ from part4_validation_convergence import run_part4
 def main():
     t0 = time.time()
     print("=== PC-007482 OFFLINE ANALYSIS PIPELINE ===")
-    with open("submission/PC-007482/data/viedra_compiled_meta.json") as f:
+    with open(os.path.join(SCRIPT_DIR, "data", "viedra_compiled_meta.json")) as f:
         meta = json.load(f)
 
     p1 = run_part1(verbose=True)
@@ -58,7 +55,7 @@ def main():
         runtime_seconds=round(time.time() - t0, 2),
     )
 
-    out_path = "submission/PC-007482/results_summary.json"
+    out_path = os.path.join(SCRIPT_DIR, "results_summary.json")
     with open(out_path, "w") as f:
         json.dump(summary, f, indent=2)
     print(f"\nWrote {out_path} in {summary['runtime_seconds']} s.")
