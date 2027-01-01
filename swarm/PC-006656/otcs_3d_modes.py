@@ -5,8 +5,8 @@ Competing 3D (k_y != 0) Kinetic Modes on Exact 2D OTCS Equilibria:
    curved-geometry electromagnetic kinetic BICI dispersion relation, benchmarked to
    Pritchett & Coroniti 2010/2013 & Merkin & Sitnov 2016 / Sitnov et al. 2019 Eq. 5).
 3. 3D Electromagnetic Lower-Hybrid Drift Instability (LHDI, Davidson+1977 / Daughton 2003)
-   resolved across the current-sheet profile xi = z/rho_i, proving edge confinement in
-   embedded OTCS vs. Harris sheets (matching Sitnov & Arnold 2026 3D PIC!).
+   resolved across the current-sheet profile xi = z/rho_i, showing edge confinement in
+   embedded OTCS vs. Harris sheets (qualitatively consistent with Sitnov & Arnold 2026 3D PIC).
 4. 3D Double-Gradient Flapping Instability (Erkaev+2007 / Sitnov et al. 2019 Eq. 7).
 """
 import os

@@ -1,6 +1,6 @@
 """
 Generate publication-grade summary figures from results_pc006656.json
-for submission/PC-006656/figures/.
+(and fig5 from results_vlasov_closure_test.json when present) into figures/.
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "2"
@@ -82,7 +82,7 @@ def make_all_figures(json_path, fig_dir):
     plt.colorbar(im2, ax=ax2, label=r"Ion-tearing growth rate $10^3\,\gamma/\Omega_{0i}$")
     ax2.set_xlabel(r"$B_z$-hump amplitude $\alpha = \Delta B_z / B_{z0}$")
     ax2.set_ylabel(r"Ion anisotropy $\delta_1 = 1 - T_{i\perp}/T_{i\parallel}$")
-    ax2.set_title(r"(b) Model II (Chaotic-Scattering Bracket $f_{\rm cons}(\kappa_i)$)")
+    ax2.set_title(r"(b) Model II (Assumed Chaotic-Scattering Closure $f_{\rm cons}(\kappa_i)$)")
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig2_2d_stability_phase_diagram.png"), dpi=180)
     plt.close(fig)
@@ -151,7 +151,7 @@ def make_all_figures(json_path, fig_dir):
     ax1.axhspan(1.5, 4.0, color="orange", alpha=0.12, label=r"Observed $B_z$ hump $\alpha$")
     ax1.set_xlabel(r"Downtail distance $|X_{\rm GSM}|$ ($R_E$)")
     ax1.set_ylabel(r"Critical $B_z$-hump amplitude $\alpha_{\rm crit}$ (Model II)")
-    ax1.set_title("(a) Reconnection Onset Threshold vs Downtail Distance")
+    ax1.set_title("(a) Model II Closure-Sensitivity Threshold vs Downtail Distance")
     ax1.legend(fontsize=7.3, loc="center right", framealpha=0.92)
 
     ax2.axvspan(15, 30, color="green", alpha=0.12)
@@ -159,13 +159,88 @@ def make_all_figures(json_path, fig_dir):
     ax2.set_yscale("log")
     ax2.set_ylim(30, 1.5e4)
     ax2.set_xlabel(r"Downtail distance $|X_{\rm GSM}|$ ($R_E$)")
-    ax2.set_ylabel(r"Kinetic growth time $\tau_{\rm grow} = \gamma^{-1}$ (s) at $\alpha=2.5$")
-    ax2.set_title(r"(b) Thinning Transition: $L_{\rm eff}\approx 4.4\to 2.9\,\rho_i$")
+    ax2.set_ylabel(r"Model II growth time $\tau_{\rm grow} = \gamma^{-1}$ (s) at $\alpha=2.5$")
+    ax2.set_title(r"(b) Model II Thinning Sensitivity: $L_{\rm eff}\approx 4.4\to 2.9\,\rho_i$")
     ax2.legend(fontsize=6.8, loc="upper left", framealpha=0.92)
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig4_magnetotail_downtail_onset.png"), dpi=180)
     plt.close(fig)
-    print(f"Saved 4 figures to {fig_dir}")
+
+    # Figure 5: Independent Finite-Bz Linearized Vlasov Orbit-Integral Tests & Closure Sensitivity
+    vlasov_json = os.path.join(os.path.dirname(os.path.abspath(json_path)), "results_vlasov_closure_test.json")
+    if os.path.isfile(vlasov_json):
+        with open(vlasov_json) as fv:
+            vres = json.load(fv)
+        fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15.0, 4.3))
+
+        # (a) Part A: Method-of-Characteristics W_res_ia^orb(bz) / W_res_ia^orb(0) vs Model II f_cons(kappa_i)
+        rowsA = vres["partA_moc_W_res"]["rows"]
+        for g_val, col, mk in [(0.005, "C0", "o-"), (0.015, "C1", "s--")]:
+            sub = [r for r in rowsA if abs(r["gamma"] - g_val) < 1e-6]
+            ax1.plot([r["kappa_i"] for r in sub], [r["ratio_to_bz0"] for r in sub], mk, color=col, lw=2.0, ms=5,
+                     label=rf"MoC $W_{{\rm res,ia}}^{{\rm orb}}(\kappa_i)/W(0)$ ($\gamma={g_val:.3f}$)")
+        sub0 = [r for r in rowsA if abs(r["gamma"] - 0.005) < 1e-6]
+        ax1.plot([r["kappa_i"] for r in sub0], [r["f_cons_model2"] for r in sub0], "k^:", lw=1.8, ms=5,
+                 label=r"Model II $f_{\rm cons}(\kappa_i)=\langle e^{-|\Delta\mu|/\mu}\rangle$")
+        ax1.axhline(0.0, color="gray", lw=0.8, ls="-")
+        ax1.set_xlabel(r"Ion curvature parameter $\kappa_i$")
+        ax1.set_ylabel("Normalized resonant shielding ratio")
+        ax1.set_title(r"(a) Direct Orbit Integral $W_{\rm res,ia}^{\rm orb}$ ($k_x=0.08$)")
+        ax1.legend(fontsize=7.6, loc="upper right")
+
+        # (b) Part B: Backward-Liouville Static Vlasov W_free^VL vs Model I, Model II, dJ/dA
+        rowsB = [r for r in vres["partB_backward_liouville"]["rows"] if abs(r["eps"] - 0.05) < 1e-6 or abs(r["eps"] - 0.06) < 1e-6]
+        kb = [r["kappa_i"] for r in rowsB]
+        ax2.errorbar(kb, [r["W_free_exited"] for r in rowsB], yerr=[r["se_exited"] for r in rowsB],
+                     fmt="o-", color="C0", lw=2.0, capsize=4, label=r"Backward-Liouville $W_{\rm free}^{\rm VL}$ (exited, $\pm 1\sigma$)")
+        ax2.errorbar([k + 0.012 for k in kb], [r["W_free_all"] for r in rowsB], yerr=[r["se_all"] for r in rowsB],
+                     fmt="s--", color="C2", lw=1.5, alpha=0.85, capsize=4, label=r"Backward-Liouville $W_{\rm free}^{\rm VL}$ (all orbits, $\pm 1\sigma$)")
+        ax2.plot(kb, [r["W_free_M2"] for r in rowsB], "k^-", lw=1.8, label="Model II closure")
+        ax2.axhline(rowsB[0]["W_free_M1"], color="C3", ls=":", lw=1.8, label=r"Model I ($f_{\rm cons}=1$)")
+        ax2.axhline(rowsB[0]["W_free_dJdA"], color="purple", ls="-.", lw=1.6, label=r"Local $dJ_0/dA_0$ ($f_{\rm cons}=0$)")
+        ax2.set_xlabel(r"Ion curvature parameter $\kappa_i$")
+        ax2.set_ylabel(r"Static free energy $W_{\rm free}[a_1]$ ($\delta_1=0.15$)")
+        ax2.set_title("(b) Backward-Liouville Static Vlasov Test")
+        ax2.legend(fontsize=7.0, loc="lower right")
+
+        # (c) Part C: Closure-sensitivity sweep tau_grow(f_cons) for thin tail (L_H0=0.13 R_E, alpha=2.5)
+        tailS = vres["partC_closure_sensitivity"]["part7B_thin_tail"]
+        fc_keys = ["0.00", "0.25", "0.40", "M2", "0.65", "0.75", "0.85"]
+        styles = [(-15.0, 0.10, "C0", "o-"), (-25.0, 0.10, "C0", "s--"),
+                  (-15.0, 0.15, "C3", "^-"), (-25.0, 0.15, "C3", "d--")]
+        for x_t, d1_t, col, mk in styles:
+            row = [r for r in tailS if abs(r["X_RE"] - x_t) < 1e-6 and abs(r["delta1"] - d1_t) < 1e-6][0]
+            pts = []
+            for k in fc_keys:
+                if k in row["sweep"] and row["sweep"][k]["tau_s"] is not None:
+                    pts.append((row["sweep"][k]["f_cons"], row["sweep"][k]["tau_s"]))
+            pts.sort(key=lambda t: t[0])
+            ax3.plot([p[0] for p in pts], [p[1] for p in pts], mk, color=col, lw=1.9, ms=4.5,
+                     label=rf"$X={x_t:.0f}\,R_E, \delta_1={d1_t:.2f}$ ($f_c^*={row['f_cons_crit']:.2f}$)")
+            m2 = row["sweep"]["M2"]
+            ax3.plot(m2["f_cons"], m2["tau_s"], "*", color=col, ms=10, mec="k", mew=0.6)
+        ax3.axhspan(60.0, 240.0, color="orange", alpha=0.14, label="1–4 min reference band")
+        closed_json = os.path.join(os.path.dirname(os.path.abspath(json_path)), "results_2d_closed_field_orbits.json")
+        if os.path.isfile(closed_json):
+            with open(closed_json) as fc2:
+                c2res = json.load(fc2)
+            h_vals = [v for r in c2res["multibounce_2d_hump"] if abs(r["delta_zeta_over_L0"]) <= 2.1 for v in r["f_cons_2d_by_crossing"]]
+            ax3.axvspan(min(h_vals), max(h_vals), color="steelblue", alpha=0.14,
+                        label=rf"2D closed-field $f_{{\rm cons}}^{{\rm 2D}}$ ({min(h_vals):.2f}–{max(h_vals):.2f})")
+        ax3.set_yscale("log")
+        ax3.set_xlim(-0.02, 0.95)
+        ax3.set_ylim(10, 5e3)
+        ax3.set_xlabel(r"Assumed closure weight $f_{\rm cons}$ ($\star$ = Model II)")
+        ax3.set_ylabel(r"Estimated growth time $\tau_{\rm grow}$ (s)")
+        ax3.set_title(r"(c) Thin-Tail Closure Sensitivity ($L_{\rm eff}\approx 2.9\,\rho_i$)")
+        ax3.legend(fontsize=6.8, loc="upper left")
+
+        fig.tight_layout()
+        fig.savefig(os.path.join(fig_dir, "fig5_vlasov_closure_test.png"), dpi=180)
+        plt.close(fig)
+        print(f"Saved 5 figures to {fig_dir}")
+    else:
+        print(f"Saved 4 figures to {fig_dir}")
 
 
 if __name__ == "__main__":

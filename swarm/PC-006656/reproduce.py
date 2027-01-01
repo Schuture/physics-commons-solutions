@@ -3,13 +3,13 @@ Self-Contained Master Reproduction Script for PC-006656:
 Kinetic Stability and Reconnection Onset in Overstretched Thin Current Sheets (OTCS)
 in Earth's Magnetotail.
 
-Run command:
+Run command (from inside this directory):
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-006656/reproduce.py
+    python3 reproduce.py
 
 Produces:
-  - submission/PC-006656/results_pc006656.json (all numerical tables & diagnostics)
-  - submission/PC-006656/figures/fig1..fig4.png (summary figures)
+  - results_pc006656.json (all numerical tables & diagnostics)
+  - figures/fig1..fig4.png (summary figures; fig5 produced when results_vlasov_closure_test.json exists)
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "2"
