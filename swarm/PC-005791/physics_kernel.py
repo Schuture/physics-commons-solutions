@@ -31,10 +31,12 @@ Built-in Verification Suite (when executed directly):
       * tau_gg quadrature: (N_mu, N_l) = (32,64) -> (64,128) -> (128,256) -> (256,512)
       * Kinetic PDE solver: (N_g, N_t) = (100,100) -> (200,200) -> (400,400) -> (800,800)
 """
-import json, time
+import json, os, time
 import numpy as np
 from scipy import special, optimize
 from scipy.linalg import solve_banded
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
 
 # Fundamental constants (CGS)
 C_CGS = 2.99792458e10
@@ -377,14 +379,15 @@ def jones_ic_kernel(gamma_arr, eps_com_eV, E_com_eV):
 def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm,
                          p_inj=2.4, gamma_min=50.0, gamma_max=3.0e4,
                          n_gamma=400, n_time=400, t_inj_factor=1.0, esc_factor=20.0,
-                         tau_vec_precomp=None, compute_lag=True):
+                         tau_vec_precomp=None, compute_lag=True, cf_precomp=None,
+                         return_lc=False):
     """
     Solve the exact implicit upwind finite-volume kinetic continuity equation:
       dN/dt' - d/dgamma(|gamma_dot| N) + N / t'_esc = Q(gamma, t')
     over the full angle-integrated comoving BLR + DT (+ optional AD/corona) radiation field
     + synchrotron B_G, using bit-exact LAPACK banded solver solve_banded((0, 1), ...).
     """
-    cf = rad_field.comoving_fields(d_cm, Gamma_tot)
+    cf = rad_field.comoving_fields(d_cm, Gamma_tot) if cf_precomp is None else cf_precomp
     u_B = (B_G * B_G) / (8.0 * np.pi)
 
     # Logarithmic electron Lorentz-factor grid
@@ -567,7 +570,7 @@ def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm
     flu_R_nuFnu = float(np.sum(lc_R_nuLnu) * dt)
     R_gam_opt_ene = flu_gam_erg / max(flu_R_nuFnu, 1e-40)
 
-    return dict(
+    out_dict = dict(
         t_cool_316_obs_hr=t_cool_316_obs_hr,
         tau_decay_316_hr=tau_decay_316_hr,
         lccf_lag_hr=lag_obs_hr,
@@ -591,6 +594,11 @@ def solve_flare_kinetics(rad_field, d_cm, z, Gamma_tot, delta_tot, B_G, r_com_cm
         tau_25GeV=float(rad_field.tau_gg(25.0 * (1.0 + z), d_cm)) if tau_vec_precomp is None else float(np.interp(25.0, E_obs_GeV, tau_vec)),
         E_obs_GeV=E_obs_GeV,
     )
+    if return_lc:
+        out_dict['t_obs_hr'] = t_obs_hr
+        out_dict['lc_le'] = lc_le
+        out_dict['lc_he'] = lc_he
+    return out_dict
 
 # ---------------------------------------------------------------------------
 # 4. Exact Relativistic External-Compton-Dragged Plasmoid Dynamics (Model C)
@@ -733,6 +741,208 @@ def find_drag_transition_radius(rad_field, Gamma_j, sigma=15.0, f_p=0.06, mu_eff
     )
 
 # ---------------------------------------------------------------------------
+# 4b. Multi-Plasmoid Chain 6-hr Binned LCCF Lag Synthesis (Negative-Lag Audit)
+# ---------------------------------------------------------------------------
+def bin_average_lightcurve(t_fine, y_fine, t_edges):
+    """Exact boxcar bin average of a fine time-series onto observational bin edges."""
+    out = np.zeros(len(t_edges) - 1, dtype=float)
+    if len(t_fine) < 2:
+        return out
+    dt_f = float(t_fine[1] - t_fine[0])
+    for i in range(len(out)):
+        m = (t_fine >= t_edges[i]) & (t_fine < t_edges[i + 1])
+        cnt = int(np.sum(m))
+        if cnt >= 2:
+            out[i] = float(np.trapezoid(y_fine[m], t_fine[m]) / (t_edges[i + 1] - t_edges[i]))
+        elif cnt == 1:
+            out[i] = float(y_fine[m][0] * dt_f / (t_edges[i + 1] - t_edges[i]))
+    return out
+
+def lccf_welsh_lag(he, le, dt_hr=6.0, max_lag_hr=48.0):
+    """
+    Welsh (1999) / Acharyya+2021 Local Cross-Correlation Function between HE (1-300 GeV)
+    and LE (0.1-1 GeV) light curves. Positive lag = LE delayed relative to HE (cooling);
+    negative lag = LE leads HE.
+    """
+    n = len(he)
+    mk = min(int(round(max_lag_hr / dt_hr)), n // 2)
+    lags = np.arange(-mk, mk + 1)
+    cc = np.zeros(len(lags), dtype=float)
+    for i, k in enumerate(lags):
+        x, y = (he[:n - k], le[k:]) if k >= 0 else (he[-k:], le[:n + k])
+        sx, sy = float(np.std(x)), float(np.std(y))
+        if sx > 1e-30 and sy > 1e-30:
+            cc[i] = float(np.mean((x - np.mean(x)) * (y - np.mean(y))) / (sx * sy))
+    ip = int(np.argmax(cc))
+    if 0 < ip < len(cc) - 1:
+        y0, y1, y2 = cc[ip - 1], cc[ip], cc[ip + 1]
+        denom = y0 - 2.0 * y1 + y2
+        shift = 0.5 * (y0 - y2) / denom if abs(denom) > 1e-12 else 0.0
+        lag_hr = float((lags[ip] + np.clip(shift, -0.5, 0.5)) * dt_hr)
+    else:
+        lag_hr = float(lags[ip] * dt_hr)
+    return lag_hr, float(cc[ip])
+
+def simulate_multi_plasmoid_lccf(rad_field, d_cm, z, Gamma_j, delta_j, B_up_G, theta_j_rad,
+                                 obs_lag_hr, sigma=15.0, mu_eff=60.0, n_realizations=500,
+                                 n_gamma=400, n_time=400, seed=5791):
+    """
+    Directly test whether multi-plasmoid chains produce negative 6-hr LCCF lags matching
+    CTA 102 (-13.9 +/- 1.7 hr) and 4C 21.35 (-5.8 +/- 0.4 hr):
+      (1) Same-site stochastic chain (SGP16/PGS16 size-velocity anti-correlation u_p(f)=u_term*tanh(0.05/f),
+          PIC internal field B''_p = sqrt(2) B_up, closed islands, common injection p=2.4, gamma_max=2000).
+      (2) Two-component spectrally distinct BLR-edge burst (softer slow envelope p=2.8, gamma_max=800
+          followed by a harder delayed merger/second component p=1.8, gamma_max=8000).
+    """
+    rng = np.random.default_rng(seed)
+    B_p = float(np.sqrt(2.0) * B_up_G)
+    L_layer = theta_j_rad * d_cm
+    E_obs_GeV = np.unique(np.concatenate([np.geomspace(0.1, 100.0, 20), [0.316, 1.0, 30.0]]))
+    tau_v = rad_field.tau_gg(E_obs_GeV * (1.0 + z), d_cm, include_dt=True)
+
+    # Exact viewing angle & observer-aligned comoving sheet angle matching (Gamma_j, delta_j)
+    bj = float(np.sqrt(1.0 - 1.0 / (Gamma_j * Gamma_j)))
+    cos_th_obs = float(np.clip((1.0 - 1.0 / (Gamma_j * delta_j)) / bj, -1.0, 1.0))
+    th_obs = float(np.arccos(cos_th_obs))
+    cos_th_rec = float(np.clip((cos_th_obs - bj) / (1.0 - bj * cos_th_obs), -1.0, 1.0))
+    th_rec = float(np.arccos(cos_th_rec))
+    sin_th_rec = float(np.sin(th_rec))
+
+    # Reference jet-frame <gamma^2 f_KN> at d_cm for drag kinematics
+    k_ref = solve_flare_kinetics(rad_field, d_cm, z, Gamma_j, delta_j, B_p, max(0.05 * L_layer, 1e14),
+                                 p_inj=2.4, gamma_min=50.0, gamma_max=2000.0, n_gamma=n_gamma, n_time=n_time,
+                                 esc_factor=1e6, tau_vec_precomp=tau_v, compute_lag=False)
+    pk_max = plasmoid_terminal_kinematics(rad_field, d_cm, Gamma_j, th_obs, th_rec,
+                                          sigma=sigma, f_p=0.05, theta_j_rad=theta_j_rad,
+                                          mu_eff=mu_eff, g2_fkn_eff=k_ref['mean_g2_fkn'])
+    u_term_max = pk_max['u_term']
+
+    f_classes = [0.025, 0.04, 0.06, 0.09, 0.13, 0.18]
+    templates = []
+    for fc in f_classes:
+        u_p = float(u_term_max * np.tanh(0.05 / fc))
+        Gp = float(np.sqrt(1.0 + u_p * u_p))
+        bp = u_p / Gp
+        Glab = float(Gamma_j * Gp * (1.0 + bj * bp * cos_th_rec))
+        blab = float(np.sqrt(1.0 - 1.0 / (Glab * Glab)))
+        th_lab = float(np.arctan((bp * sin_th_rec) / max(Gamma_j * (bj + bp * cos_th_rec), 1e-12)))
+        d_tot = float(1.0 / (Glab * (1.0 - blab * np.cos(th_lab - th_obs))))
+        boost = d_tot / delta_j
+        r_p = max(fc * L_layer, 1e14)
+        k = solve_flare_kinetics(rad_field, d_cm, z, Glab, d_tot, B_p, r_p,
+                                 p_inj=2.4, gamma_min=50.0, gamma_max=2000.0,
+                                 n_gamma=n_gamma, n_time=n_time, esc_factor=1e6,
+                                 tau_vec_precomp=tau_v, compute_lag=False, return_lc=True)
+        amp = (r_p**3) * (d_tot**4) * ((d_tot / Glab)**2)
+        templates.append((fc, boost, k['t_obs_hr'], k['lc_le'] * amp, k['lc_he'] * amp))
+
+    t_edges = np.arange(0.0, 150.0, 6.0)
+    lags_mc = np.empty(n_realizations)
+    rpk_mc = np.empty(n_realizations)
+    for ir in range(n_realizations):
+        le_b = np.zeros(len(t_edges) - 1)
+        he_b = np.zeros(len(t_edges) - 1)
+        n_mon = int(rng.integers(1, 3))
+        n_med = int(rng.integers(3, 8))
+        picks = list(rng.choice([4, 5], size=n_mon)) + list(rng.choice([0, 1, 2, 3], size=n_med, p=[0.35, 0.30, 0.20, 0.15]))
+        for ip in picks:
+            _, _, t_o, le, he = templates[ip]
+            t0_hr = float(rng.uniform(12.0, 108.0))
+            w_al = float(rng.uniform(0.3, 1.0))
+            le_b += w_al * bin_average_lightcurve(t_o + t0_hr, le, t_edges)
+            he_b += w_al * bin_average_lightcurve(t_o + t0_hr, he, t_edges)
+        lags_mc[ir], rpk_mc[ir] = lccf_welsh_lag(he_b, le_b, dt_hr=6.0, max_lag_hr=48.0)
+
+    # (1b) Same-site stochastic chains with UNORDERED random per-plasmoid spectral scatter
+    #      (p_i in [1.8, 2.8], gamma_max in [800, 8000]) to test whether spectral diversity alone
+    #      without time-ordered late hardening can reproduce the observed negative lags.
+    rng_sc = np.random.default_rng(seed + 100)
+    f_sc = [0.025, 0.05, 0.10]
+    p_sc = [1.80, 2.05, 2.30, 2.55, 2.80]
+    sc_templates = []
+    for fc in f_sc:
+        u_p = float(u_term_max * np.tanh(0.05 / fc))
+        Gp = float(np.sqrt(1.0 + u_p * u_p)); bp = u_p / Gp
+        Glab = float(Gamma_j * Gp * (1.0 + bj * bp * cos_th_rec))
+        blab = float(np.sqrt(1.0 - 1.0 / (Glab * Glab)))
+        th_lab = float(np.arctan((bp * sin_th_rec) / max(Gamma_j * (bj + bp * cos_th_rec), 1e-12)))
+        d_tot = float(1.0 / (Glab * (1.0 - blab * np.cos(th_lab - th_obs))))
+        r_p = max(fc * L_layer, 1e14)
+        amp = (r_p**3) * (d_tot**4) * ((d_tot / Glab)**2)
+        row_t = []
+        for pi in p_sc:
+            gmax_i = 800.0 + (2.80 - pi) * 7200.0
+            k = solve_flare_kinetics(rad_field, d_cm, z, Glab, d_tot, B_p, r_p,
+                                     p_inj=pi, gamma_min=50.0, gamma_max=gmax_i,
+                                     n_gamma=n_gamma, n_time=n_time, esc_factor=1e6,
+                                     tau_vec_precomp=tau_v, compute_lag=False, return_lc=True)
+            row_t.append((k['t_obs_hr'], k['lc_le'] * amp, k['lc_he'] * amp))
+        sc_templates.append(row_t)
+
+    lags_sc = np.empty(n_realizations)
+    rpk_sc = np.empty(n_realizations)
+    for ir in range(n_realizations):
+        le_b = np.zeros(len(t_edges) - 1); he_b = np.zeros(len(t_edges) - 1)
+        n_pl = int(rng_sc.integers(4, 12))
+        for _ in range(n_pl):
+            isz = int(rng_sc.choice(3, p=[0.50, 0.35, 0.15]))
+            ip = int(rng_sc.integers(0, len(p_sc)))
+            t_o, le, he = sc_templates[isz][ip]
+            t0_hr = float(rng_sc.uniform(12.0, 108.0))
+            w_al = float(rng_sc.lognormal(0.0, 0.5))
+            le_b += w_al * bin_average_lightcurve(t_o + t0_hr, le, t_edges)
+            he_b += w_al * bin_average_lightcurve(t_o + t0_hr, he, t_edges)
+        lags_sc[ir], rpk_sc[ir] = lccf_welsh_lag(he_b, le_b, dt_hr=6.0, max_lag_hr=48.0)
+
+    # (2) Two-component spectrally distinct BLR-edge burst at d = 2.0 R_BLR
+    d2_cm = 2.0 * rad_field.R_BLR
+    B2_p = float(np.sqrt(2.0) * (0.40 * (PC_CM / max(d2_cm, 1e-4 * PC_CM))))
+    tau2 = rad_field.tau_gg(E_obs_GeV * (1.0 + z), d2_cm, include_dt=True)
+    r_env = 0.20 * (1.0 / Gamma_j) * d2_cm
+    k1 = solve_flare_kinetics(rad_field, d2_cm, z, Gamma_j, delta_j, B2_p, r_env,
+                              p_inj=2.8, gamma_min=50.0, gamma_max=800.0,
+                              n_gamma=n_gamma, n_time=n_time, esc_factor=1e6,
+                              tau_vec_precomp=tau2, compute_lag=False, return_lc=True)
+    k2 = solve_flare_kinetics(rad_field, d2_cm, z, Gamma_j, delta_j, B2_p, r_env,
+                              p_inj=1.8, gamma_min=50.0, gamma_max=8000.0,
+                              n_gamma=n_gamma, n_time=n_time, esc_factor=1e6,
+                              tau_vec_precomp=tau2, compute_lag=False, return_lc=True)
+    t1, le1, he1 = k1['t_obs_hr'], k1['lc_le'], k1['lc_he']
+    t2, le2, he2 = k2['t_obs_hr'], k2['lc_le'], k2['lc_he']
+    tpk1 = float(t1[int(np.argmax(le1))])
+    tpk2 = float(t2[int(np.argmax(he2))])
+    sep_hr = abs(obs_lag_hr) * 1.4
+    le1_b = bin_average_lightcurve(t1 - tpk1 + 48.0, le1 / max(float(np.trapezoid(le1, t1)), 1e-40), t_edges)
+    he1_b = bin_average_lightcurve(t1 - tpk1 + 48.0, he1 / max(float(np.trapezoid(le1, t1)), 1e-40), t_edges)
+    le2_b = bin_average_lightcurve(t2 - tpk2 + 48.0 + sep_hr, le2 / max(float(np.trapezoid(le2, t2)), 1e-40), t_edges)
+    he2_b = bin_average_lightcurve(t2 - tpk2 + 48.0 + sep_hr, he2 / max(float(np.trapezoid(le2, t2)), 1e-40), t_edges)
+    two_lag, two_rpk = lccf_welsh_lag(he1_b + 0.15 * he2_b, le1_b + 0.15 * le2_b, dt_hr=6.0, max_lag_hr=48.0)
+
+    q10, q50, q90 = [float(x) for x in np.percentile(lags_mc, [10, 50, 90])]
+    s10, s50, s90 = [float(x) for x in np.percentile(lags_sc, [10, 50, 90])]
+    return dict(
+        obs_lag_hr=obs_lag_hr,
+        same_site_common_inj=dict(
+            n_realizations=n_realizations,
+            frac_neg_below_minus2hr=round(float(np.mean(lags_mc < -2.0)), 4),
+            frac_within_3hr_of_obs=round(float(np.mean(np.abs(lags_mc - obs_lag_hr) <= 3.0)), 4),
+            lag_p10_hr=round(q10, 2), lag_p50_hr=round(q50, 2), lag_p90_hr=round(q90, 2),
+            median_r_peak=round(float(np.median(rpk_mc)), 3),
+        ),
+        same_site_random_spectral_scatter=dict(
+            n_realizations=n_realizations, p_range=[1.80, 2.80],
+            frac_neg_below_minus2hr=round(float(np.mean(lags_sc < -2.0)), 4),
+            frac_within_3hr_of_obs=round(float(np.mean(np.abs(lags_sc - obs_lag_hr) <= 3.0)), 4),
+            lag_p10_hr=round(s10, 2), lag_p50_hr=round(s50, 2), lag_p90_hr=round(s90, 2),
+            median_r_peak=round(float(np.median(rpk_sc)), 3),
+        ),
+        two_component_spectral_contrast=dict(
+            d_over_RBLR=2.0, peak_delay_hr=round(sep_hr, 1),
+            lccf_lag_hr=round(two_lag, 2), r_peak=round(two_rpk, 3),
+        ),
+    )
+
+# ---------------------------------------------------------------------------
 # 5. Built-In Verification, Limiting-Case & Convergence Benchmark Suite
 # ---------------------------------------------------------------------------
 def run_verification_suite():
@@ -846,19 +1056,32 @@ def run_verification_suite():
     res['conv_tau'] = conv_tau
 
     # --- Convergence Table 2: Kinetic PDE Solver (4 levels, one beyond relied-on 400x400) ---
+    # Tested across default (esc=20), closed magnetic island (esc=1e6), and open shock advection (esc=3)
     conv_kin = []
+    conv_kin_closed = []
+    conv_kin_shock = []
     print("\n[Convergence 2] Kinetic PDE Solver (d=0.5 R_DT, L_D=2e46, B=0.15 G):")
     for ng, nt in [(100, 100), (200, 200), (400, 400), (800, 800)]:
-        kc = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt)
-        conv_kin.append(dict(n_gamma=ng, n_time=nt, lag_hr=kc['lccf_lag_hr'], tau_decay_hr=kc['tau_decay_316_hr'],
-                             beta_LP=kc['beta_LP'], R_gam_opt=kc['R_gam_opt_ene'], mean_g2_fkn=kc['mean_g2_fkn'], cons_err=kc['cons_err']))
-        print(f"  ({ng:3d} x {nt:3d}): lag={kc['lccf_lag_hr']:+.4f} hr, tau_dec={kc['tau_decay_316_hr']:.4f} hr, beta_LP={kc['beta_LP']:.5f}, R_g/o={kc['R_gam_opt_ene']:.4f}, <g^2 fKN>={kc['mean_g2_fkn']:.2f}")
+        kc = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=20.0)
+        conv_kin.append(dict(n_gamma=ng, n_time=nt, lag_hr=kc['lccf_lag_hr'], cent_lag_hr=kc['cent_lag_hr'],
+                             tau_decay_hr=kc['tau_decay_316_hr'], beta_LP=kc['beta_LP'], R_gam_opt=kc['R_gam_opt_ene'],
+                             mean_g2_fkn=kc['mean_g2_fkn'], cons_err=kc['cons_err']))
+        kcl = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=1e6, compute_lag=False)
+        conv_kin_closed.append(dict(n_gamma=ng, n_time=nt, cent_lag_hr=kcl['cent_lag_hr'], tau_decay_hr=kcl['tau_decay_316_hr'],
+                                    beta_LP=kcl['beta_LP'], R_gam_opt=kcl['R_gam_opt_ene'], mean_g2_fkn=kcl['mean_g2_fkn'], cons_err=kcl['cons_err']))
+        ksh = solve_flare_kinetics(rf_std, 0.5 * rf_std.R_DT, z=0.859, Gamma_tot=15.0, delta_tot=24.0, B_G=0.15, r_com_cm=3e15, n_gamma=ng, n_time=nt, esc_factor=3.0, compute_lag=False)
+        conv_kin_shock.append(dict(n_gamma=ng, n_time=nt, cent_lag_hr=ksh['cent_lag_hr'], tau_decay_hr=ksh['tau_decay_316_hr'],
+                                   beta_LP=ksh['beta_LP'], R_gam_opt=ksh['R_gam_opt_ene'], mean_g2_fkn=ksh['mean_g2_fkn'], cons_err=ksh['cons_err']))
+        print(f"  ({ng:3d} x {nt:3d}): esc20(lag={kc['lccf_lag_hr']:+.4f}, tdec={kc['tau_decay_316_hr']:.4f}, bLP={kc['beta_LP']:.5f}) | closed(clag={kcl['cent_lag_hr']:+.4f}, tdec={kcl['tau_decay_316_hr']:.4f}) | shock(clag={ksh['cent_lag_hr']:+.4f}, tdec={ksh['tau_decay_316_hr']:.4f})")
     res['conv_kin'] = conv_kin
+    res['conv_kin_closed'] = conv_kin_closed
+    res['conv_kin_shock'] = conv_kin_shock
 
     res['runtime_sec'] = time.time() - t0
-    with open('submission/PC-005791/kernel_benchmarks.json', 'w') as fh:
+    out_kb = os.path.join(ROOT, 'kernel_benchmarks.json')
+    with open(out_kb, 'w', encoding='utf-8') as fh:
         json.dump(res, fh, indent=2, allow_nan=False)
-    print(f"\nKernel verification suite passed in {res['runtime_sec']:.2f} s. Saved kernel_benchmarks.json.")
+    print(f"\nKernel verification suite passed in {res['runtime_sec']:.2f} s. Saved {out_kb}.")
     return res
 
 if __name__ == '__main__':

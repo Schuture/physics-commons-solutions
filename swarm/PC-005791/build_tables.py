@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Build clean, self-contained, verified CSV tables in submission/PC-005791/data/
-from primary published papers and VizieR catalogs (all opened locally in .tmp/PC-005791/):
+Build clean, self-contained, verified CSV tables in data/
+from primary published papers and VizieR catalogs:
   1. Acharyya, Chadwick & Brown (2021, MNRAS 500, 5297; arXiv:2011.01073) — Tables 1-7 & Sec. 6.1 (18 bright flares, 9 FSRQs)
   2. Meyer, Scargle & Blandford (2019, ApJ 877, 39; arXiv:1902.02291) — Tables 1 & 5 (10 bright flares, 5 FSRQs)
   3. Kundu, Bala, Barat & Chatterjee (2025, MNRAS; arXiv:2505.03010) — Tables 1, 4, 5, 6 & Sec. 4.1 (37 tabulated flare pairs across 11 blazars; 47 total in Sec. 2)
@@ -25,7 +25,7 @@ def read_tsv(path):
     return pd.DataFrame(rows, columns=cols)
 
 def main():
-    out_dir = 'submission/PC-005791/data'
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
     os.makedirs(out_dir, exist_ok=True)
 
     # 1. Clean Costamante+2018 (N=106) and Jorstad+2017 Table 7 (N=120 knots)
@@ -192,7 +192,7 @@ def main():
     df_k25 = pd.DataFrame(k25_rows)
     df_k25.to_csv(os.path.join(out_dir, 'kundu25_flare_pairs.csv'), index=False)
 
-    print("Saved submission/PC-005791/data/:")
+    print(f"Saved {out_dir}:")
     print(f"  costamante18.csv       : {len(c18)} FSRQs")
     print(f"  jorstad17_knots.csv    : {len(j7)} VLBA knots")
     print(f"  fsrq_master_params.csv : {len(df_src)} core FSRQs")
