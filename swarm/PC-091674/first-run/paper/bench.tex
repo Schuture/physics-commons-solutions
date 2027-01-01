@@ -1,0 +1,29 @@
+\begin{center}
+\begin{tikzpicture}[x=.603in,y=.38in,font=\sffamily\small]
+\fill[Pale,rounded corners=4pt] (-.18,-.65) rectangle (10.2,3.1);
+\draw[Muted] (.88,2.0)--(1.41,2.0);
+\draw[Muted] (.88,1.2)--(1.41,1.2);
+\draw[Muted] (.88,.4)--(3.52,.4);
+\draw[Muted] (2.97,2.0)--(3.52,2.0);
+\draw[Muted] (2.97,1.2)--(3.52,1.2);
+\node[anchor=east] at (.82,2) {$e_0$};
+\node[anchor=east] at (.82,1.2) {$e_2$};
+\node[anchor=east] at (.82,.4) {$e_1$};
+\draw[fill=white,draw=Ocean,rounded corners=2pt] (1.41,.89) rectangle (2.97,2.31);
+\node[align=center,Ocean] at (2.19,1.6) {\textbf{Rotate}\\even modes};
+\draw[fill=white,draw=Ink,rounded corners=2pt] (3.52,-.04) rectangle (4.84,2.5);
+\node[align=center] at (4.18,1.23) {\textbf{Split}\\$L, O, D$};
+\foreach \y/\s/\arm in {2.32/1/A,1.23/33/B,.14/66/C}{
+ \draw[->,Ocean] (4.84,\y)--(6.17,\y);
+ \node[above,Ocean] at (5.46,\y) {\sffamily\footnotesize\s\%};
+ \node[anchor=west,Ocean] at (6.2,\y) {\textbf{\arm}};
+}
+\node[anchor=west] at (6.84,2.32) {Mix $L,O$};
+\node[anchor=west] at (6.84,1.23) {Mix $O,D$};
+\node[anchor=west] at (6.84,.14) {Direct};
+\draw[Grid] (8.36,-.3)--(8.36,2.8);
+\node[anchor=west] at (8.5,2.32) {$d_A$, part of $c_D$};
+\node[anchor=west] at (8.5,1.23) {$d_B$};
+\node[anchor=west] at (8.5,.14) {$c_O$, rest of $c_D$};
+\end{tikzpicture}
+\end{center}

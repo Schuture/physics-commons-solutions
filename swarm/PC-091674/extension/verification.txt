@@ -1,0 +1,149 @@
+camera |contrast|/p0 upper (approx) 0.048002903966542235
+camera prior mean FI upper (approx) 7.279034229039998e-09
+camera slope 1577/960 prior information 128/5
+camera necessary incident photons 33555147448
+nominal response (decimal figures for orientation)
+fit intercept P units [0.0, 1.4177595166179089, 0.0, 2.4080692395670895]
+noiseless raw map, slope Frobenius error upper 8.865545755001347e-07
+noiseless map interpolation bias upper 0.007333967732222272
+variance times n at probes upper [6072036.801345598, 3556972.9430052093, 5333230.32165345, 3556972.9430052093, 6072036.801345598]
+variance times n uniform upper 6072036.801345598
+port maxima upper [1.7597144816088884e-05, 0.0029716794274445364, 1.7597144816088884e-05, 0.0029716794274445364, 0.00450814106366267, 0.00450814106366267, 0.0027683137359929793, 0.0027683137359929793]
+simultaneous tolerance box
+max slope discrepancy upper 0.06499376263319188
+max interpolation bias upper 0.009044815418398085
+variance times n, region upper [6321727.161227355, 3724283.2550555994, 5521538.318470557]
+total scene + calibration 10650000000
+variance upper, error before inverse 0.005732387233653843
+slope fit variance upper 0.002265166840979244
+fallback probability upper 4.15769304511597e-07
+certified risk upper 0.009502206577758063
+lower bound on camera/charged receiver 3.150718070234742
+drift cycle windows, ns shortest, ns total 307 455361 1065000000
+temporal polynomial mismatch, harmonic residual 7.713575669216246e-07 2.7959700174440296e-07
+drift error in vector and variance, slope, bias 0.003193361782071397 216.4191687645862 0.07035891496557216 0.018023346607620623
+drift design preserves the D1 count and risk certificate
+ideal binned control bias upper 0.0051507044657314515
+ideal binned control sufficient incident photons 63201769093
+Pre-data forecasts, 95 percent per ratio, outward enclosures
+nominal local noise, 3/4 T4 tilt times arcsine
+sign degree arm nD nQ exposure_ratio slope_ratio predicted_slope_interval
+1 1 ideal [4566, 4567] [52274358, 52274359] [0.0000, 0.0001] [0.0000, 0.0001] [0.0000, 0.0001]
+1 1 matched [9135, 9136] [52274358, 52274359] [0.0001, 0.0002] [0.0001, 0.0002] [0.0001, 0.0002]
+1 2 ideal [188575, 188576] [61591056, 61591057] [0.0030, 0.0031] [0.0030, 0.0031] [0.0030, 0.0031]
+1 2 matched [377951, 377952] [61591056, 61591057] [0.0061, 0.0062] [0.0061, 0.0062] [0.0061, 0.0062]
+1 3 ideal [42738945, 42738946] [652800901, 652800902] [0.0654, 0.0655] [0.0654, 0.0655] [0.0652, 0.0657]
+1 3 matched [85574771, 85574772] [652800901, 652800902] [0.1310, 0.1311] [0.1310, 0.1311] [0.1306, 0.1315]
+1 4 ideal [43606478771, 43606478772] [2320008013, 2320008014] [18.7958, 18.7959] [18.7958, 18.7959] [18.4303, 19.1754]
+1 4 matched [87520767731, 87520767732] [2320008013, 2320008014] [37.7243, 37.7244] [37.7243, 37.7244] [36.9745, 38.5029]
+-1 4 ideal [43639955209, 43639955210] [2072400152, 2072400153] [21.0576, 21.0577] [21.0577, 21.0578] [20.6473, 21.4839]
+-1 4 matched [87587720605, 87587720606] [2072400152, 2072400153] [42.2639, 42.2640] [42.2639, 42.2640] [41.4222, 43.1380]
+correlated divided by local, same allocations, re-frozen weights
+weight numerators, denominator 1000 [[0, 227611, 0, 72344639], [0, 787387, 0, 784147], [0, 227611, 0, 72344639], [0, 787387, 0, 784147], [18713, 0, 2564374, 0], [-18713, 0, -2564374, 0], [1601587, 0, -2417810, 0], [-1601587, 0, 2417810, 0]]
+1 [17716851841, 17716851842] [2320008013, 2320008014] [7.6365, 7.6366] [7.6365, 7.6366] [7.4368, 7.8439]
+-1 [17468977235, 17468977236] [2072400152, 2072400153] [8.4293, 8.4294] [8.4293, 8.4294] [8.2083, 8.6589]
+center single-stage expected counts incl dark 25200
+joint local, global, ratio, predicted interval 425/2 12700 1016/17 [39.341, 111.490]
+total average seed ceiling before allowance 0.006883145267772764
+recovery ns, charged cap, advantage lower, failure exponent lower 100 10916250000 3.0738712880338945 307118.01896733406
+recovery ns, charged cap, advantage lower, failure exponent lower 500 11182500000 3.00068387641404 28011.839087584452
+per-port exposure mismatch, fraction of peak upper 4.6466790703398394e-07
+relative compensator mismatch upper 700 0.00018442054679636364
+relative compensator mismatch upper 6000 0.0009992775333333332
+bound on extra vector L2 L4 L12 0.0019434624224179704 0.002243430817725034 0.003252081365609199
+bounds on slope L2 L4 L12, residual L2 L4 0.05010672395837141 0.06541686321901106 0.1067138566350992 0.08055471450895102 0.10516337056855798
+bound on calibration failure, risk before timeout 3.900635899246667e-07 0.009822743341615437
+Digital registered statistics after cap charging, 95 percent per comparison
+1 100 camera/local [36.3978, 37.2192]
+1 500 camera/local [35.5312, 36.3331]
+1 100 reset/local [7.5204, 7.7551]
+-1 100 camera/local [40.7768, 41.6991]
+-1 500 camera/local [39.8060, 40.7063]
+-1 100 reset/local [8.3008, 8.5606]
+recovery controller and private schedules passed
+perfect separable necessary pairs 51340250
+perfect separable necessary photons (even fixed count) 102680500
+HOM risk upper, order 2 0.009656514998474783
+charged pairs and photons 39300000 78600000
+necessary over sufficient 1.3063676795355508
+blind ordering, pairs per batch 100000
+broad, narrow coincidence means 152.799354950771 132.70314430974713
+separable maximum correct <= 0.740195
+HOM probability correct in 0.8828912 0.8828913
+necessary separable pairs per batch at this score >= 254111
+200 rounds, 95 percent prediction interval [167,185]
+>=168 wins, null upper, power lower (continuous model) 0.0005146418404410382 0.9729657250983734
+optional quadrature, total TV upper 7.686739764605862e-22
+discrete source, per-pair trace norm bound 9.507908547447333e-16
+robust blinded test, total incident photons 320000000
+separable success cap, HOM success floor 0.7245856535286399 0.8031510507310801
+comparison means, narrow and broad 256.037027578125 275.7064938071715
+robust threshold, rounds, size upper, power lower 621 800 0.0004940048174546846 0.9734624714498031
+quadratic phase checks passed (finite identities)
+defocus, m=140, minimum split cost / m = 2/7 hard angular order includes 60
+overlap and grouped single-photon identities passed
+radial moments, block recovery, rank squares and passive readout identities passed
+enumerated corrected slot amplitudes through rank 9, dark patterns through rank 6
+thermal Gaussian products, cap moments and binned score checks passed
+disk generating-series inverse verified through degree 130
+lens overlap derivatives, direct integral vs arc 405 agree. Six rational rank-10 checks passed
+weighted elimination majorant < 0.24, inverse contraction and decay checked
+elimination majorants strictly below 0.97, 0.232. Contraction < 1
+spherical Bessel cross products checked coefficientwise 2160
+angular generating function, fixed shifts through 30 at orders 10^12 and 10^12+1. 160 normalized ratios within 10^-8
+disk sectors, rotation and Rodrigues identities 240 radial integral and pivot cases 5760
+balanced disk root allocations and fallback terms 6617
+signed angular product integrals 2564
+angular parity optimization cases 1315 uneven gains 382
+Airy squared jets through 42, Lommel moments through 50, 142 Gram solves, 42 exact ring minima
+Airy finite and tail information bounds 2.084168093615998e-09 2.2944479027997965e-10 max relative 0.0017943545512346614
+Airy prior information upper 2.3136132995861488e-09 camera lower 110498154573
+squares, all-position single photon Hellinger squared core and outer upper 4.551664177612746e-08 2.360813697730195e-09
+camera, nominal / perturbed success at most 0.5842 0.664
+square local means A, B 1.796071617420148 7.846020980656782 accuracy 0.9789743 0.97897431 95 percent (95, 100)
+square joint means A, B 74.44026865123108 80.49021801446771 accuracy 0.68642863 0.68642864 95 percent (59, 78)
+variance factor joint/local 16.068139264354187
+max small mean 4.136893175194764 min gap 4.633295614173527 worst-mode success lower 0.9028758039220613
+wins 82 of 100 size upper, power lower 0.00040533232018728885 0.9963230879734647
+nominal and perturbed lower ratios to ideal camera at matched score >86, >9.3
+pulse bins 53 min lower 0.04693273671524 (25, 25)
+pulse H2 squared upper, core and outer 1.3750302006888e-05 9.282603519428e-06
+pulse H^2 caps for triples and quadruples 0.0009527503418190429 0.0017289398647274566
+pulse H^2 per incident mean 1.7919815643286134e-07 3.775835607664009e-07
+pulse max smaller mean 4.167025904889686 min gap 4.566025680317125 binary penalty 1.2401029955931789e-05 power lower per round 0.8995379313842216
+threshold 168 of 200 0.00010189213459378868 0.9965972630474481
+binary local 1.796071563655595 7.846019954656118 win 0.9789743 0.97897431 95 percent (191, 199)
+binary control 74.25881885594649 80.30878235620575 win 0.68703161 0.68703162 95 percent (124, 150)
+binary variance ratio 15.955484489524018 15.955484489524018
+matched camera budget, ratio greater than 23
+matched camera budget, ratio greater than 4
+affine steering norm 0.02 Airy core and tail 5.99056859987681e-08 3.162136742371123e-09 H^2 upper 6.306782274113923e-08
+affine same-command pairs 53 bins, norm 0.02 minimum root 0.1245311 tail error 2.4851757183787823e-06 H2 <= 3.202807586380879e-05
+affine H^2 per incident mean 4.7019730334648086e-07 first mean bound 2.6973838122381153 gap lower 4.148684714353736 binary penalty 1.2747945077277132e-05
+affine win floor 0.9127026876626665 size and power bounds 0.00016629431024098898 0.9971380662946628
+detector hazard cap 0 per thousand, min bin 2699 win lower 0.9121426863875888 power > .9971 dose ratio > 4.03
+detector hazard cap 1 per thousand, min bin 2699 win lower 0.9118903702748283 power > .9970 dose ratio > 4.02
+detector hazard cap 10 per thousand, min bin 2699 win lower 0.9095844341808271 power > .9957 dose ratio > 3.93
+detector hazard cap 50 per thousand, min bin 2699 win lower 0.8985433788725105 power > .9803 dose ratio > 3.57
+detector hazard cap 100 per thousand, min bin 2699 win lower 0.8828009235741235 power > .9055 dose ratio > 3.12
+detector hazard cap 200 per thousand, min bin 2699 win lower 0.8442079680543768 power > .3808 dose ratio > 2.27
+source trigger bounds, unsafe and good 237.494359375 59.2125 run failure allowance 1.2049876784646204e-09
+common-gain mode, H^2 per nominal incident mean upper 4.438490626510833e-07
+source audit, hazard 0.0 bin 2609 win and test power lower 0.9051355836756609 0.9916090823499226 dose ratio > 4.0
+source audit, hazard 0.05 bin 2609 win and test power lower 0.8911930617792272 0.9555275249341788 dose ratio > 3.55
+disk radial approximation, bias upper 0.016229531418104414
+disk six-mode residual bound (2, 0) 6.489531678935258e-09
+disk six-mode residual bound (4, 0) 6.228721261758438e-08
+disk six-mode residual bound (2, 2) 9.516103388342397e-09
+disk six-mode residual bound (4, 2) 9.188906629013525e-08
+disk main variance, extra bias, rms correction, fallback P 0.007872811332658857 0.00293105017177055 0.005085420461703617 2.1333333333333332e-08
+disk risk 0.009222006442121336 incident 36000000000
+12-angle disk worksheet and guard tests passed (constructed counts, not data)
+wide deterministic error, variance, largest jump 1.7202188267785783e-05 1.3978225440396325e-06 3.696746381494049e-06
+qualification nominal false rejection components 0.007192473016170962 0.0042279479671109375 1.2664165549094176e-14 5.469785768266845e-06
+unsafe transfer false pass components 0.0023467067750765403 0.00217443036713703 1.2664165549094176e-14 0.0006887370881582197
+unsafe pass upper / nominal pass lower 0.0023467067750765403 0.9885741092309371
+qualification plus new estimation photons and risk bound 29975000000 0.00970565325082734
+blind-decision and HOM worksheet tests passed (constructed counts, not data)
+nearest-mean and fallback readout tests passed (not data)
+PASS

@@ -1,0 +1,38 @@
+\begin{center}
+\begin{tikzpicture}[x=.615in,y=.33in,font=\sffamily\small]
+\fill[Pale,rounded corners=4pt] (-.1,-.63) rectangle (10.2,4.25);
+\draw[Muted] (.83,3.42)--(1.32,3.42);
+\draw[Muted] (.83,2.55)--(1.32,2.55);
+\draw[Muted] (.83,.60)--(3.06,.60)--(3.06,1.85)--(3.71,1.85);
+\node[anchor=east] at (.8,3.42) {$e_0$};
+\node[anchor=east] at (.8,2.55) {$e_2$};
+\node[anchor=east] at (.8,.60) {$e_1$};
+\draw[fill=white,draw=Ocean,rounded corners=2pt] (1.32,2.19) rectangle (2.66,3.77);
+\node[align=center,Ocean] at (1.99,2.98) {\textbf{Rotate}\\even};
+\draw[Ocean] (2.66,3.42)--(5.32,3.42);
+\node[above] at (3.7,3.42) {$L$ \quad 100\%};
+\draw[Ocean] (2.66,2.55)--(2.86,2.55)--(2.86,-.12)--(8.7,-.12);
+\node[above] at (4.97,-.12) {$D$ \quad 75\%};
+\draw[Ocean] (3.71,-.12)--(3.71,.65)--(5.32,.65);
+\node[above] at (4.47,.65) {25\%};
+\draw[Pale,line width=3.6pt] (2.65,.60)--(3.06,.60);
+\draw[Muted] (.83,.60)--(3.06,.60)--(3.06,1.85);
+\draw[Ocean] (3.71,1.85)--(3.71,2.63)--(5.32,2.63);
+\draw[Ocean] (3.71,1.85)--(3.71,1.40)--(5.32,1.40);
+\node[anchor=east] at (3.67,2.19) {$O$};
+\node[above] at (4.47,2.63) {50\%};
+\node[above] at (4.47,1.40) {50\%};
+\fill[Ocean] (3.71,1.85) circle (2pt);
+\fill[Ocean] (3.71,-.12) circle (2pt);
+\foreach \y/\arm in {3.025/A,1.025/B}{
+ \draw[fill=white,draw=Ink,rounded corners=2pt] (5.32,\y-.68) rectangle (6.68,\y+.68);
+ \node[align=center] at (6,\y) {\textbf{\arm}\\50 / 50};
+ \foreach \sign/\n in {+/.39,-/-.39}{
+  \draw[->,Ocean] (6.68,\y+\n)--(8.7,\y+\n);
+  \node[anchor=west] at (8.84,\y+\n) {$\arm_{\sign}$};
+ }
+}
+\node[anchor=west] at (8.84,-.12) {$D_{\rm dir}$};
+\end{tikzpicture}
+\par\small\color{Muted}Power fractions shown. The orthogonal complement adds equally to the two A labels.
+\end{center}

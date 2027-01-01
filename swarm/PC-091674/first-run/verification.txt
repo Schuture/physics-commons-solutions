@@ -1,0 +1,70 @@
+
+python3 -B verify_constants.py
+Analytic margins passed for the scaled matrices, sorter, mixing, rotated modes and field of view.
+
+python3 -B verify.py
+Exact camera Gram and residual checks passed through degree 16.
+quarter.csv passed monomial verification for all four bounds at each of 10 orders.
+tenth.csv passed monomial verification for all four bounds at each of 10 orders.
+
+python3 -B verify_ports.py
+ports_quarter.csv passed direct probability checks at all ten orders.
+ports_tenth.csv passed direct probability checks at all ten orders.
+Order four with mode error 1/100000 passed.
+
+python3 -B bench.py
+Maximum vector error 0
+Squared bias at most 0.0005354145
+Variance times n at most 1135225.4075
+Sufficient photons 119944545
+Certified integer advantage at least 140
+Maximum vector error 1/100000
+Squared bias at most 0.0014048666
+Variance times n at most 1138475.0688
+Sufficient photons 132455777
+Certified integer advantage at least 126
+
+python3 -B five.py
+Printed matrix and count order agree with the certified readout.
+Readout integers divided by 1000000
+0 8569200 0 30416593 0
+-1132790 0 326797723 0 536729552
+0 -283552 0 6979628104 0
+-3479841 0 416028907 0 201443724915
+Mode error 0 sufficient photons 95110783
+B at most 0.0000333898 V at most 947932.0970 in total risk <= B + V/n
+Mode error 1/100000 sufficient photons 101004814
+B at most 0.0005809363 V at most 951370.7763 in total risk <= B + V/n
+
+python3 -B worksheet.py --check
+All 20 radical coefficients, 4 risk thresholds and 80 log endpoints passed.
+
+python3 -B worksheet.py --five 49829170 49824849 172351 172615 1015
+{
+  "beta": [
+    [
+      "0.00028997",
+      "0.00028998"
+    ],
+    [
+      "-0.00000117",
+      "-0.00000116"
+    ],
+    [
+      "-0.01843848",
+      "-0.01843847"
+    ],
+    [
+      "-0.00002892",
+      "-0.00002891"
+    ]
+  ],
+  "risk_upper": [
+    "0.009512710725",
+    "0.010094644059"
+  ]
+}
+Order 4 receiver suffices at 94524357 camera needs 16799157733 certified ratio at least 177
+Order 6 receiver suffices at 207695752805 camera needs 72687674609152587 certified ratio at least 349971
+Group-size lower exposure bound and upper risk bound passed. 243788437/191664 41593083/4159875140
+Finite certificate checks passed. Analytic proofs are in the paper.

@@ -1,0 +1,520 @@
+\def\ReaderEdition{1}
+\input{shared.tex}
+\hypersetup{pdftitle={Which optical errors erase the photon advantage in sub-Rayleigh imaging?}}
+\renewcommand{\volname}{Research article \quad 28 December 2026}
+\newcommand{\lab}[2]{\par\medskip{\small\sffamily\labelfont{#1}\quad #2}\par}
+\newcommand{\chapter}[3]{\clearpage\eyebrow{#1}\section{#2}\markboth{#3}{}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PP}{\mathbb P}
+\newcommand{\dd}{\,d}
+\newcommand{\eqexp}{\doteq}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\supp}[1]{\texorpdfstring{{\sffamily\small\color{teal}#1}}{#1}}
+\begin{document}\thispagestyle{empty}
+\eyebrow{IMAGING THEORY \quad\textbullet\quad 28 DECEMBER 2026}
+{\sffamily\bfseries\color{navy}\fontsize{22}{24}\selectfont
+Which optical errors erase the photon\\advantage in sub-Rayleigh imaging?\par}
+\medskip
+\textbf{Abstract.} How deep must a dark port be to measure an unknown image? We derive matching minimax photon laws for all polynomial features through increasing total degree $m$ on an interval or disk of radius $\Delta$. In units of $m\log(m/\Delta)$ the clean log costs are 1 for optimal optical measurements and 2 for the position camera. Independent pointing errors of equal rms size can yield \emph{any} optical exponent from 1 to 2. For Gaussian jitter the crossover scale is $\Delta/\sqrt m$. For a calibrated but otherwise unrestricted small random rotation, the worst power tolerance for retaining the clean one-dimensional count within constant factors is $[(\Delta/4)^\ell/\ell!]^2$, $\ell=\lfloor m/2\rfloor$. A cascade of independent two-path nulls retains the clean exponent at per-stage power of order $(\Delta/m)^2$. On a disk, fluctuating defocus gives coefficient $10/7$ at fixed width. A second independent curvature can raise it to $7/4$.
+
+Motion shared by two photons gives a different opportunity. With a common Laplace shift, joint measurements restore exponent 1 while \emph{every} separable measurement has exponent 2 at fixed width. The log cost interpolates linearly in per-pair Schmidt rank up to rank $m/2$. We determine how many extra photons to supply when detectors are noisy. For thermal light, bright resolved coincidences can close the gap. Losing timing labels can reopen it. One detector behind two reflection nulls predicts 97.90\% correct square orientations against a 58.42\% ideal camera ceiling. Full degree-four reconstruction beats the camera by over threefold on both apertures, including calibration. These are conditional predictions. No empirical data enter the results.
+
+\medskip\centerline{\includegraphics[width=\linewidth]{phases.pdf}}
+\lab{Fig. 1}{Leading costs at fixed positive width and efficiency. Lower is better. \textbf{A} A reset and independent leakage give the same on-axis error at each stage. \textbf{B} A tilt drawn from a density proportional to $\exp[-(|x|/r)^p]$ is fresh on every photon or shared within tagged pairs. Joint readout of a pair removes the shared tilt at this precision. \textbf{C} Two types of incomplete Gaussian correlation have identical one-photon states and covariance. The curves compare their joint costs. The separable coefficient is $3/2$ throughout C. These are limits, with exact hypotheses on pp.\ 2--14.}
+\medskip
+{\small\color{graytext}Theorems, proof sketches and proposed experiments are distinguished below. The accompanying volume \emph{Proofs and experimental protocols} contains the full arguments, numerical specifications and primary-source comparison. References such as A1 are to that volume.}
+
+\chapter{01 \quad MEASUREMENT TARGET}{The coefficient vector and the photon budget}{Observation model}
+Let $B$ denote the unit interval $[-1,1]$ or the unit disk in $\mathbb R^2$, and $\lambda$ its normalized volume measure. One photon from position $x$ has pupil wave $e_x(t)=\exp(-i x\cdot t)$ in $L^2(B,\lambda)$. Incoherent emission with displacement law $P$ gives the state
+\[
+ \rho(P)=\int |e_x\rangle\langle e_x|\dd P(x).
+\]
+We know the center and radius $\Delta$, $0<\Delta\le1/4$. The image has arbitrary probability density $\mu$ in the coordinate $u=x/\Delta\in B$. Use a real orthonormal basis of polynomials for $\lambda$ through total degree $m$, with $A_0=1$, e.g.\ normalized Legendre or real Zernike polynomials. The target and risk are
+\dsp{1}{\beta_\alpha=\int A_\alpha(u)\dd\mu(u),\quad 0<|\alpha|\le m,
+ \qquad {\cal R}_X(n)=\inf_{M,\widehat\beta}\sup_\mu
+ \E_\mu \|\widehat\beta-\beta\|_2^2.}
+The minimum incident budget $n_X$ brings this \emph{sum} of squared errors down to a fixed $0<\tau^2\le0.01$. There are $\binom{m+d}{d}-1$ coordinates in dimension $d$. Bias is allowed. All unmeasured features of the density remain free. No smoothness, known centroid or finite source list is assumed.
+
+The optical measurement $Q$ can use all surviving photons jointly. Direct imaging $D$ records every detected position on the infinite focal plane. For a point at zero its intensity is $h(y)=|B|\,|\int e^{it\cdot y}\dd\lambda(t)|^2/(2\pi)^d$. The camera sees the same illumination as $Q$. A device-specific failure in a sorter is charged only to its arm. Independent loss with detection efficiency $\eta_X$ is charged to the incident budget, as are discarded outcomes and calibration photons wherever calibration is used.
+
+\subsection{Clean baseline and geometry \supp{A1--A2}}
+Put $a=\Delta/m$, $L=m\log(1/a)$, $k=\lceil m/2\rceil$ and $\ell=m-k$. Write $A\eqexp B$ when $e^{-Cm}B\le A\le e^{Cm}B$ for all sufficiently large $m$, uniformly in the specified ranges. Constants may depend on $\tau$ and fixed regularity parameters. The symbol $\asymp$ permits only constant factors.
+
+\textbf{Theorem.} For independent clean photons in both geometries,
+\dsp{2}{\eta_Q n_Q\eqexp a^{-2k},\qquad
+ e^{-Cm}\Delta\,a^{-2m}\le \eta_D n_D\le e^{Cm}a^{-2m}.}
+Thus the log costs divided by $L$ tend to $(1,2)$ after correcting for efficiency, even when $\Delta$ decreases arbitrarily fast. The disk has the same exponents \emph{per degree}. At equal fixed efficiencies and budget, the attainable number of coordinates on the disk is asymptotically \textbf{four times} the camera count whenever attainable degrees diverge. Indeed $L(tm)/L(m)\to t$ for fixed $t>0$ uniformly in $\Delta$, and the number grows quadratically in degree.
+
+The clean interval law was already obtained in the preceding study. The comparison here concerns its stability under noise. Equations for leading logarithms alone can hide exponential count ratios. We separate those questions explicitly on p.\ 7.
+
+\chapter{02 \quad FAST DISK TEST}{A fourth-order signal in one dark port}{Blind square orientation}
+\textbf{Proposed experiment.} On the disk at $\Delta=1/4$ prepare four equally weighted incoherent points. Use either the four axial points at radius $\Delta$ or the same square rotated by $45^\circ$. Both have zero centroid, covariance $\Delta^2 I/2$ and vanishing third moments. The fourth angular moment changes sign. In each round send both images in a hidden random order, with independent Poisson exposures of 300,000 mean incident photons each. Decide which batch contains the diagonal square.
+
+\centerline{\includegraphics[width=\linewidth]{squares.pdf}}
+\lab{Fig. 2}{\textbf{A} Keep the output odd under \emph{both} reflections. An ideal axial point has zero power there. \textbf{B} Predicted score distributions for two error correlations at the same marginal extinction. The dashed distribution stochastically bounds any ideal camera score with the preparation errors below. Commit each decision before the next round.}
+
+\subsection{A change of variance at fixed signal \supp{D9--D10}}
+Put $f(x)=2J_1(x)/x$ and $q=[1-2f(\sqrt2\Delta)+f(2\Delta)]/4$. For error powers $C_x,C_y$ at successive reflection nulls write $c_i=\E C_i$, $w=\E C_x C_y$. The axial and diagonal passing probabilities are
+\[
+ a=w+(c_x+c_y-4w)(1-f(2\Delta))/4,\qquad
+ a'=a+(1-c_x-c_y)q .
+\]
+Set $c_x=c_y=0.0005$, efficiency $0.5$ and dark mean $2\cdot10^{-6}$ per incident photon. With independent errors the two means are 1.796 and 7.846 counts. Calling the larger count diagonal, with fair ties, predicts \textbf{97.90\% correct}. For simultaneous flips at probability 0.0005 the means are 74.440 and 80.490. The prediction falls to \textbf{68.64\%}. The 95\% intervals are 95--100 and 59--78 wins.
+
+\textbf{Certified ceilings.} The full Airy calculation bounds single-photon squared root-density distance by $4.788\cdot10^{-8}$. The nominal camera ceiling is 58.42\%. Matching the local optical score needs over 86 times the dose. With D10's position, weight, flux, leakage and field tolerances the limits are $>90.2\%$ versus $<66.4\%$. At least 82 wins in 100 has camera probability below 0.000406 and power above 0.9963.
+
+\textbf{One command per laser pulse.} D12 allows the camera to use all coincidence records. At 0.01 photons per pulse, under D12 tolerances, the binary receiver scores $>89.9\%$ versus $<72.6\%$.
+
+\chapter{03 \quad COMPLETE DISK IMAGE FEATURES}{Six sorted modes for fourteen coefficients}{Circular-pupil reconstruction}
+\textbf{A different experiment.} The binary test uses two known profiles. Here the image is arbitrary throughout the disk at $\Delta=1/4$. Estimate every real Zernike coefficient from degree one to four. Count incident photons through all rejections, taps and point calibrations. Under the stationary response bounds of D11,
+\[
+   \begin{array}{ll}
+    \text{Three interferometers after a six-mode sorter}&
+    n\le 36{,}000{,}000{,}000,\\
+    \text{Necessary for ideal direct detection}&
+    n\ge 110{,}498{,}154{,}573 .
+   \end{array}
+\]
+These are sufficient and necessary budgets for total MSE 0.01. The ratio exceeds \textbf{3.06}. This calculation is independent of large-order estimates.
+
+\centerline{\includegraphics[width=\linewidth]{diskdesign.pdf}}
+\lab{Fig. 3}{\textbf{A} Six pupil modes, in a real basis with peak amplitude normalized for display. Blue and red show opposite phase. Convert sine and cosine partners to signed angular modes. \textbf{B} Amplitude taps by degree. For each row transform signed azimuthal orders by a discrete Fourier multiport. The three rows are simultaneous.}
+
+\subsection{Calibration in a rotating frame \supp{D11}}
+A point at normalized radius $r$ and angle $\psi$ supplies amplitude $2\sqrt{j+1}J_{j+1}(\Delta r)/(\Delta r)$ times $e^{ip\psi}$ in the phase-adjusted mode of degree $j$ and signed azimuth $p$. A count contains products of two such amplitudes. Rotate the input through 12 equally spaced angles and take Fourier coefficients of the counts. This isolates each angular difference through four, even for an unknown stationary analyzer on the six modes. Within one difference there are at most two targets.
+
+Use 17 billion scene photons and 2, 5 and 12 billion on points at normalized radii 0, 0.7 and 1, respectively. Invert the resulting small matrices with a guard against singular calibration. D11 gives the response requirements, including total rates in each group. One example has common throughput 0.49--0.51 with additive counts. The error bound includes residual radial bias, reference noise and failed calibrations.
+
+\textbf{Camera obstruction.} The hard direction is a signed combination of three rings, including a point at the origin. D9 bounds the prior-average information by integration through radius 64 and an oscillator energy estimate on every remaining ring. The prior score argument allows bias and uses the full continuous positions.
+
+
+\chapter{04 \quad PHASE DIAGRAM}{The population of the dark modes}{Independent photons}
+First take fresh, independent shifts $Z$ of the signal, with $\E |Z|^2\le1/8$. Use a density proportional to $\exp[-(|z|/r)^p]$, $1\le p<\infty$, or the uniform ball of radius $r$ for $p=\infty$. Set $R_Z=r m^{1/p}$ and take $R_Z=0$ for no motion. Scales are at most one. Known unflagged replacement light can have the same profiles with scales $r_i$, powers $p_i$, radii $R_i=r_i m^{1/p_i}$ and fractions $\epsilon_i$ summing to at most $1/4$. The optical state is
+\[
+ (1-\textstyle\sum_i\epsilon_i)\rho(\Delta U+Z)+\sum_i\epsilon_i\rho(P_i),
+ \qquad U\sim\mu ,
+\]
+where a random variable inside $\rho$ denotes its law. A fixed number of components suffices. More general box and moment hypotheses, including some heavy tails, are in A1 and A8.
+
+\subsection{A sum of competing terms \supp{A1--A5, A8}}
+\textbf{Theorem.} Write $w=\max(a,R_Z/m)$ and $F=w^{2\ell}+\sum_i\epsilon_i(R_i/m)^{2\ell}$. Then
+\dsp{3}{\eta_Q n_Q\eqexp a^{-2m}F,\qquad
+ \log(\eta_D n_D)=2L+O(m+\log(1/\Delta)).}
+The optical upper bound uses finite pupil modes, one photon at a time. The lower bound allows joint measurements. For the following variants add the corresponding term to $F$ on the mode arm. Choose one optical row and optionally one readout row. Use $F$ unchanged for no additional device noise.
+
+\begin{tabularx}{\linewidth}{@{}p{.27\linewidth}p{.155\linewidth}Y@{}}
+\toprule
+\labelfont{Imperfection}&\labelfont{Added term}&\labelfont{Optimization and assumptions}\\\midrule
+Random rotation & $c$ & Worst calibrated law with $\E\|U_{\rm rot}-I\|_{\rm op}^2\le c\le1/64$. Unreported draw on each photon.\\
+Spectral leakage & $t m^{-2\gamma\ell}$ & Bright mode coupled with power $t$ to a random polynomial mode of degree $j$ with probability per mode proportional to $(1+j)^{-d-2-2\gamma j}$, $0\le\gamma\le1$. See A3 for phases.\\
+Poisson readout & $d_0/\eta_Q$ & Poisson exposures and dark mean $d_0$ per live port per unit incident exposure.\\
+Heralded readout & $(1-\eta_Q)d_0/\eta_Q$ & Exactly one incident photon per gate. Loss unflagged. Independent Poisson dark mean $d_0$ per port per gate.\\\bottomrule
+\end{tabularx}
+The two readout rows apply to adaptive single-photon measurements with number-resolving outputs, $d_0\le1$. At unit heralded efficiency, keeping only one-click gates identifies dark-free trials. Two live ports suffice. For a camera with finite total independent dark rate per detected flux the leading log is unchanged. An arbitrary final quantum decision with memory lies outside the readout converses.
+
+Write $F'$ for the applicable sum. At bounded dark-to-signal ratio, the optical or readout exponent is $2+\log(F')/L+o(1)$. The largest term determines the answer. Relative to the clean optical cost, a term $e^{-\lambda L+o(L)}$ acting alone gives exponent $\max(1,2-\lambda)$. Fixed proportional loss by itself changes only the count prefactor.
+
+\chapter{05 \quad PROOF STRATEGY}{Why the power law is necessary}{Achievability and converse}
+\subsection{Balanced products and correction of motion \supp{A1, A5, A8}}
+A pupil polynomial $v_\alpha$ of degree $2m$ can have response $\langle v_\alpha,e_{\Delta u}\rangle=u^\alpha$ through Taylor order $2m$, with $\|v_\alpha\|\le e^{Cm}a^{-|\alpha|}$. This follows by dualizing monomials on a cube inside the pupil. Split a degree-$j$ monomial between two such amplitudes of degrees $\lfloor j/2\rfloor,\lceil j/2\rceil$ and measure the Hermitian part of the outer product. The interference term gives the mean. The second moment uses one vector norm and one squared response. Orthogonality below degree $i$ bounds the response on a displacement of moment radius $R$ by its norm times $e^{Cm}(R/m)^i$. This explains the scale $a^{-2m}F$ and the role of the \emph{high} moments.
+
+A moving signal also changes the mean. For Gaussian motion the characteristic multiplier on kernels is bounded below on the pupil. Invert its compression on a larger polynomial space to match the mean, using a truncated inverse series only to bound the variance. For general motion a formal inverse series can have large coefficients. Instead prescribe the translated mean only through a selected Taylor order, allowing extra degrees in the unknown response. The adjoint of this rectangular system is polynomial multiplication. The estimate
+\[
+ \|P V\|_{\rm coeff,2}\ge e^{-C(1+\deg P+\deg V)}\|V\|_{\rm coeff,2},
+ \qquad P(0)=1
+\]
+follows from the multiplicativity of geometric means on the unit torus. Padding the degree absorbs the remaining tail. A final finite solve corrects all relevant derivatives exactly. This controls nuisance bias even for superexponentially small $\Delta$. Alternatively point probes can calibrate the entire downstream response. A weighted fit using measured count levels attains the same exponents with both calibration and scene photons charged, for a stationary common channel with known probe coordinates.
+
+\subsection{Two positive images and an exact perturbation \supp{A1--A3, A8}}
+Tilt the arcsine density by $1\pm T_m/2$ on the interval. On the disk use a thin annulus tilted by $1\pm\cos(m\theta)/2$ plus a uniform component. Each pair agrees below total degree $m$ and has target distance exceeding $0.7$ for large $m$. For a term of weight $\pi$ and radius $R\ge mw$, the negative optical state dominates $\pi e^{-Cm}$ times a uniform patch of displacements of radius proportional to $R$. Expand the contrast in exact Fourier columns of Legendre modes on this patch. Terms of combined degree below $m$ vanish. Factor each surviving entry through the smaller-index column, leaving at least degree $k$ on the side where Fourier decay pays. With translated patches for the tails this yields
+\dsp{4}{\rho_-=VV^*,\quad \rho_+-\rho_-=VY^*+YV^*,\qquad z=\|Y\|_{\rm HS}^2\le e^{Cm}a^{2m}/[\pi(R/m)^{2\ell}].}
+The vector $(V+Y)/\sqrt{1+z}$ purifies a mixture of $\rho_+$ with weight of the extra term at most $z$. Its overlap with $V$ has modulus at least $1/\sqrt{1+z}$. On $n$ copies the outcome variation distance is at most $nz+\sqrt{nz}$. Testing gives the lower bound against \emph{all} measurements. In particular there is no fixed trace-distance approximation at the input. The camera proof separately integrates through the sinc zeros and Airy rings using the radial amplitude equation and Plancherel.
+
+\chapter{06 \quad SHARP ONE-DIMENSIONAL RESULT}{How much extinction is enough?}{Counts within constant factors}
+For a fixed known unitary, undo the rotation before measuring. For unreported fresh rotations the worst-case power tolerance at the precision of (3) is $a^{2\ell}$. A polynomially decaying power is already too large for any leading-log advantage in that class. The same total leakage into modes with different spectral tails can give coefficients $2-\gamma$ at fixed width, by p.\ 5. A specification of total power alone therefore has a worst-case interpretation.
+
+\subsection{The actual departure from ideal exposure \supp{B1--B2, B4--B6}}
+\textbf{Theorem.} In one dimension, with no additional blur, compare three separate experiments. Let $z$ be the random rotation tolerance $c$ above, the probability of replacement by an arbitrary calibrated state in the worst case ($z\le1/4$), or the Poisson readout term $d_0/\eta$. With the measurement classes on p.\ 5 define
+\[
+ s_j=(\Delta/4)^j/j!,\quad S=(\Delta/2)^m/m!,\qquad z_* = s_\ell^2 .
+\]
+Let $h$ be the first index with $s_h\le\sqrt z$, infinite when $z=0$. The minimax count obeys
+\dsp{5}{\boxed{\displaystyle\eta n\asymp
+ s_k^{-2}\left(1+\frac{z}{(1+d)^2z_*}\right),\qquad
+ d=(\ell-h)_+.}}
+In particular the count stays within a constant factor of clean \emph{if and only if} $z=O(z_*)$. Pooling the accessible pupil products reduces the penalty by order $(1+d)^2$. For $z\ge e^{-\gamma L}$ with fixed $0<\gamma<1$, $\eta n\asymp z/(m S^2)$. At fixed positive width even the sign of the count gain against a clean camera can change. For $z\ge m^{-2}$ the ratio $n_D/n_{\rm noisy}$ has order $1/(mz)$ at equal efficiency. The noisy arm here is compulsory.
+
+An attaining observable minimizes the following cost on parity-$m$ Hermitian matrices on pupil degrees $0$ to $6m$. Its minimum is comparable to $\sqrt{\eta n}$.
+\dsp{6}{\min_{K}\max\{\sup_{|u|\le1}\|K e_{\Delta u}\|,\sqrt z\|K\|_{\rm op}\},
+ \qquad \tr K D_j=\delta_{jm},\quad 1\le j\le m.}
+Here $D_j$ is the optical image of $\sqrt 2\,T_j$ times arcsine measure. The dual splits a contrast into a purification perturbation and a trace-norm contribution. A pinching of its absolute value supplies physical noise in the adverse channel. A spherical Bessel recurrence controls the high-mode block. In pupil angles the sum frequency sets polynomial order and the difference frequency counts successive usable products. Pooled angular pairs repair entire blocks of responses.
+
+\subsection{Shared sky \supp{B3--B4}}
+For both receivers seeing a common background $b(x)\asymp W^{-1}(1+|x|/W)^{-p}$, $p>1$, mixed with fraction $\epsilon\le1/4$, put $q=\epsilon m^2 W^{-1}(1+m/W)^{-p}$. With no other noise, $n_D/n_Q$ stays bounded iff $\liminf q>0$ and diverges iff $q\to0$. At fixed positive $\epsilon,W,\Delta$ the ratio grows as $m^{p-2}$ for $p>2$ and is bounded for $1<p\le2$. Both log exponents equal 2. For a fixed Laplace sky or fresh Laplace motion alone, B4 gives $\log(n_D/n_Q)=\Theta(m)$ despite the same leading exponents.
+
+
+\chapter{07 \quad REFERENCES}{When calibration photons become compulsory}{Unknown noise laws}
+\subsection{Can a longer exposure replace a calibration? \supp{B7--B11}}
+Use the one-dimensional optical models of (5) at power $z$. Write $N$ and $P$ for detected scene and calibration resources. Both are charged. We allow a stable unknown distribution of fresh random rotations acting on the scene and on known point probes. Alternatively take unknown replacement light, measured separately in a blank exposure giving $zP$ expected background photons. Allow trace-norm drift $b$ in the weighted background or, for rotations, in the response to every in-support point (B15).
+
+\textbf{Theorem.} Let $T_m(y)$ be the value of (6) with $y$ in place of $z$. For stable noise of unknown law in these classes, the accuracy criterion requires
+\[
+ \sqrt N\gtrsim T_m(z+N\omega^2),\qquad
+          \omega=\min(z,b+\sqrt{z/P})
+\]
+with $\omega=z$ without probes. This is also sufficient with a large constant on the right, including background drift. For rotations, point probes \emph{inside} the support suffice. A necessary condition even with unlimited scene data is $\omega\lesssim\sqrt m S$. Thus once $z$ exceeds a sufficiently large constant times $\sqrt m S$,
+\[
+                    P\gtrsim z/(m S^2).
+\]
+In every fixed interior phase this is the entire order of the calibrated scene cost. No amount of additional scene exposure makes up for missing pilots. The lower bound survives entangled probes, coherent feedback and repeated passes with independent noise on each use (B15). B16 gives the disk version to polynomial precision.
+
+\textbf{Example.} Give either channel no reference exposure. Put $z=G s_\ell s_k$. In the window from a sufficiently large constant $G$ up to a small constant times $m$, the extra log count above the clean cost has order $G\log(m/\Delta)$. Even the leading exponent can change in this window. Interpreting a fixed percentage of stray light as just a flux loss can miss outright ambiguity between distinct images.
+
+\subsection{A hard pair of instruments and a paid calibration}
+The dual in (6) separates a scene change into a small purification perturbation and a part small in trace norm. Two different backgrounds can cancel the second part. For rotations, mix small opposite tilts between the top eigenmode of the average optical state and auxiliary modes. Symmetric probability changes produce population transfers and antisymmetric changes produce coherence. Iterating on the residual implements the needed traceless perturbation while keeping the pilot outputs close.
+
+The receiver draws point probes from a preliminary fit. At small power the scene alone tightly constrains high-index coherences. Remove terms joining the fitted bright space to those high modes and restore their predicted ideal means. A different probe observable suppresses bright shot noise. At large power calibrate the channel on all but a fixed number of directions. In the remaining directions use a finite set of tests that separate the signal from the calibrated nuisance responses. Their gains can be learned on the same in-support point sample.
+
+
+\chapter{08 \quad OPTICAL DESIGN}{When successive nulls protect the signal}{Path correlations and registration}
+\subsection{An architecture with a polynomial per-stage tolerance \supp{A7}}
+Take $K=k+\lfloor D m/\log(m/\Delta)\rfloor$ with fixed $D$ sufficiently large. For each coordinate form a label with $K$ binary factors of the \emph{same} photon. A filter selects disjoint small boxes of the pupil with centers $h(2n-K)$ per coordinate, $h=1/(4\sqrt d\,K)$, $0\le n\le K$. Transmit with field amplitude proportional to the square root of a binomial mass. Reimage the boxes to a common coordinate and discard that coordinate. The accepted fraction is independent of the source and at worst inverse polynomial in $m$.
+
+Split each label coherently into the equal superposition of strings with its prescribed number of plus signs. After sum and difference interference, each stage has a real state $v=(\cos(hx_j),\sin(hx_j))$. The following model distinguishes local loss of contrast from a direct bypass.
+\begin{itemize}
+\setlength{\itemsep}{1pt}
+\item A random relative phase with mean phasor $1-2c$ acts independently on each binary factor, and identically across its spectator paths. This gives $(1-c)|v\rangle\langle v|+c|v^\perp\rangle\langle v^\perp|$.
+\item On a common event of probability $f$ the entire set of transmitted path labels is randomized to the maximally mixed state.
+\end{itemize}
+\textbf{Theorem.} For $0\le c,f\le1/4$, Gaussian or zero fresh motion and the skies of A1, the optimal cost after this channel, including the input filtering loss, is
+\dsp{7}{\eta n_{\rm cascade}\eqexp a^{-2m}\left[F+c^\ell+f\right].}
+The upper bound uses products of dark events and interference of final signs. At a point the probability of passing $b$ successive nulls is $[c+(1-2c)\sin^2(hx_j)]^b$. Inverting these powers yields the centered response with a variance suppressed by the repeated nulls. The symmetric string can be processed one label at a time with $O(K^2)$ two-port elements per setting in one dimension. The converse gives the observer coherent access to all path labels after the channel and uses a pair of images near a diameter. The location of the errors is part of the theorem.
+
+With clean illumination, local leakage crosses at $c\sim a^2$ inside the power. A global reset $f=2c$ with otherwise perfect stages gives exactly the same one-stage on-axis extinction. It crosses already at $f\sim a^{2\ell}$. A dark readout contributes separately as on p.\ 5, with the loss through the filter included in the efficiency in the dark term.
+
+\subsection{Static and fresh misalignment \supp{A6, A8}}
+A fixed unknown coordinate error of norm at most $H$ without an absolute fiducial has a different threshold, $H\asymp \tau\Delta m^{-(d+5)/2}$. Below a small multiple, the original leading laws suffice. Above a large multiple even infinitely many photons cannot resolve two translated edge profiles whose apparent images coincide. A true point reference removes the ambiguity. Fresh Gaussian jitter with per-axis standard deviation $\sigma$ instead adds $2\ell\log^+(\sigma\sqrt m/\Delta)+O(m)$ to the clean log cost.
+
+\chapter{09 \quad DEVICE CHARACTERIZATION}{From a calibration scan to an exponent}{Joint nulls and arbitrary transfer functions}
+\subsection{One diagnostic for the cascade \supp{A9}}
+Suppose the amount of phase noise varies. For each new photon draw a hidden leakage power $0\le C\le1/2$ with $\E C\le1/4$. Given $C$, the label errors are independent with the law on p.\ 9. Give each axis $K=m+2\lfloor Dm/\log(m/\Delta)\rfloor$ labels instead, with the same rule for the box spacing. Allow the same Gaussian jitter and skies.
+ 
+\textbf{Theorem.} The new count obeys
+\dsp{7a}{\eta n\eqexp a^{-2m}(F+P_{\rm null}),\qquad
+ P_{\rm null}=\E C^\ell .}
+Here $P_{\rm null}$ is directly measurable, the probability of simultaneous dark outputs on $\ell$ labels at the center for a transmitted on-axis wave, without sky, motion or readout noise. Holding the entire one-label response fixed permits any $P_{\rm null}$ between $(\E C)^\ell$ and $2^{1-\ell}\E C$. In particular at $\E C\propto a^2$ every leading exponent in $[1,2]$ is possible at fixed width. A bare measurement of the mean null depth misses this change.
+
+To remove the additive offset, project two labels of the same photon onto $(|10\rangle\pm|01\rangle)/\sqrt2$. The difference of probabilities is $(1-2C)^2\sin(2hx_j)\sin(2hx_{j'})/2$ conditional on $C,x$, with both labels possibly on the same axis. Products of these signs recover sine powers with known average gain. The converse controls every string, including unused labels that might reveal $C$, by comparing the moments at different Hamming weights. A9 prices the dose from one centered setting with all the noise present. Equations (J4)--(J8) treat unknown gain and the pilot cost of detecting rare failures.
+
+\subsection{When no leakage model fits \supp{A10}}
+For any fixed per-photon channel let $X_u$ be its point output state times efficiency and $B$ its average on a polynomial-size probe grid. Let $z$ be zero for optical readout, $d_0$ for Poisson readout and $(1-\eta)d_0$ for heralded readout. For $s=e^{-\alpha L/2}$ define
+\dsp{7b}{D_s(T)=\sup\{|\tr KT|: K=K^*,\ \tr BK^2\le1,\ (s+\sqrt z)\|K\|\le1\}.}
+Around each image $\nu$ consider all $\mu$ with $D_s(X_\mu-X_\nu)\le s$. Let $A(s)$ be the largest radius of their smallest enclosing balls in coefficient space. A10 proves a minimax lower risk $(1-\xi)A(s)^2$ at $c\xi^3/s^2$ photons and attainment of $A(s)^2+\xi$ at $s^{-2}$ times a polynomial in $m,1/\xi,\log(1/s)$. The latter uses individual photons and even covers a blind calibration with polynomial additional dependence on finite output dimension.
+
+Thus a crossing with strict margins on both sides of $\tau$ identifies the log exponent. A plateau exactly at $\tau$ is unresolved by this criterion alone. For independent photons and a known optical channel, the leading log costs of individual and joint measurements have the same upper and lower limits except for at most countably many tolerances along any given sequence. Sharing a displacement between photons changes this conclusion.
+
+\chapter{10 \quad WAVEFRONT FLUCTUATIONS}{Defocus selects an intermediate angular order}{Aberrations on a circular pupil}
+For a circular pupil let each new photon undergo the phase
+\[
+  -B_{\rm f}(t_1^2+t_2^2)-B_{\rm a}(t_1^2-t_2^2)
+\]
+with independent unreported centered Gaussian coefficients. Assume fixed positive width, fixed efficiency and no other optical noise. The defocus standard deviation is fixed in $(0,1/4]$. The astigmatism standard deviation is at most that large and proportional to $m^{-v}$, $v\ge0$.
+
+\subsection{One noisy coordinate or two \supp{A11}}
+\textbf{Theorem.} The camera log coefficient is 2. Put $c=\min(1,1/4+v/2)$ and $\gamma=1/(2c)$. The optimal optical coefficient is
+\dsp{7c}{2-2c\,h(\gamma),\qquad h(y)=\begin{cases}
+ 1/(4-y)&0\le y\le1,\\ y/(2+y)&1\le y\le2 .
+\end{cases}}
+At fixed nonzero strengths it is $7/4$. With defocus alone it is $10/7$. These two cases can have identical integrated phase variance after piston removal.
+
+\medskip\centerline{\includegraphics[width=\linewidth]{wavefront.pdf}}
+\lab{Fig. 4}{\textbf{A} With defocus, balance two amplitudes for a monomial indexed by $p+q=m$. The higher curve gives the better suppression (green). \textbf{B} Weakening the independent astigmatism restores the defocus exponent only at slope $3/2$. Curves show limiting coefficients.}
+
+\subsection{Why a radial phase matters}
+In circular coordinates $z=t_1+it_2,\bar z=t_1-it_2$, the random defocus generates powers of $z\bar z$. Each pair of powers costs only half a unit of $\log m$ in amplitude suppression. An unpaired power costs one. For an amplitude at $(i,j)$ the cost in these units is $|i-j|+\min(i,j)/2$. Split $(p,q)$ into two amplitudes to maximize the lower of their costs. With $x=|p-q|/m$, same-sign angular orders attain $(1+3x)/8$ after division by $m$, and opposite signs attain $(1-x)/2$. Their crossing gives $3/7$.
+
+In the converse, differentiate $(1-|u|^2)^m$ to build two test images. Exact Gaussian kernel columns let the cheaper amplitude determine the bound. See A11 for other covariance matrices, shrinking widths and the finite receiver.
+
+
+\chapter{11 \quad LOCAL CROSSTALK}{What if only nearby modes mix?}{Local propagation after sorting}
+Use clean illumination and sort in a polynomial basis graded by degree. Take distance $\sum_i|I_i-J_i|$ on the sorted paths. Allow diagonal phase control at the array boundaries and arbitrary downstream joint measurements.
+
+\subsection{Independent layers \supp{A12}}
+In each of $K$ independent layers couple disjoint pairs of paths at distance at most $h$, a fixed integer. Each two-port rotation has power at most $c/K$, $c\le1/16$, and independently randomized phase as in A12. The mean number of changes is at most $c$.
+
+\textbf{Theorem.} With $L_0=\log(m/\Delta)$ the calibrated worst log cost satisfies
+\dsp{7d}{\log(\eta n)=2L+\log B_\ell+O(m+L_0),\qquad
+ B_\ell=\max_{0\le q\le K}(c/m)^q a^{2(\ell-hq)_+}.}
+$K=o(m)$ retains the clean exponent. At larger depths the crossover is $c=m a^{2h}$ inside the power. At fixed positive $c,\Delta$, adjacent mixing gives $1+\min(K/m,1/2)+o(1)$.
+
+\medskip\centerline{\includegraphics[width=\linewidth]{local.pdf}}
+\lab{Fig. 5}{\textbf{A} Accumulated power tolerance $c$ is held fixed while the number of layers changes. \textbf{B} The same nearest-neighbor graph with different statistics of its integrated coupling. Both panels are leading costs at fixed width and efficiency, with camera coefficient 2 (dashed).}
+
+\subsection{Coherent propagation \supp{A12}}
+Alternatively use a Hermitian nearest-neighbor generator with unreported integrated operator norm $T$ on each new photon. Assume $(\E T^{2j})^{1/(2j)}\le C\sqrt c\,j^{1/p}$ for $1\le j\le 2m$, $p\in[1,\infty]$, and sufficiently small $c$. The same law holds with $B_\ell=\max(a,\sqrt c\,m^{1/p-1})^{2\ell}$. One fixed adjacency graph with random static phases and coupling proportional to a positive draw of density proportional to $e^{-t^p}$ attains this bound (uniform for $p=\infty$). Matching the mean bright-mode leakage still permits all coefficients from 1 to 2.
+
+Random rephasing leaves population mixing but acts diagonally on coherences. The individual receiver uses interference between \emph{different} degrees even for even moments, avoiding inversion of the population matrix. A12 includes radial bias corrections, paid probes and detector noise.
+
+
+\chapter{12 \quad TIME CORRELATIONS}{Two photons can recover the full exponent}{Paired observations}
+Consider independent tagged pairs at
+\[
+ x_1=\Delta U+Z+G_1,\qquad x_2=\Delta V+Z+G_2 .
+\]
+$U,V$ are independent image draws. $Z$ is shared, the residuals $G_1,G_2$ are iid, and all draws are independent. Motions are unreported with known laws as on p.\ 5, allowing zero, and $\E|Z|^2+\E|G_1|^2\le1/8$. There is only independent erasure of efficiency $\eta$ before measurement. Both photons cost one apiece. The separable class allows even global effects in the closed separable cone over \emph{individual} photons. This includes adaptive local measurements with classical coordination.
+
+\subsection{The advantage of a joint measurement \supp{C1--C2}}
+\textbf{Theorem.} With $F_1=(\max(\Delta,R_Z,R_G)/m)^{2\ell}$ and $F_2=(\max(\Delta,R_G)/m)^{2\ell}$,
+\dsp{8}{n_{\rm sep}\eqexp a^{-2m} F_1/\eta,\qquad
+ n_{\rm joint}\eqexp a^{-2m}\big/(\eta/F_1+\eta^2/F_2).}
+The camera exponent after efficiency correction is 2. With fixed $\Delta,\eta$, no residual and fixed positive Laplace motion, the triple (joint, separable, camera) is $(1,2,2)$. With fresh independent motion of the same law the triple is $(2,2,2)$. Every single-photon density operator agrees. A pair is enough to change the answer.
+
+\textbf{Recovering odd features.} Use relative and sum coordinates in the two-photon pupil. For a direction $\theta$ define $M(z)=\E e^{z\theta\cdot U}$. The difference alone gives $D(z)=M(z)M(-z)$ and loses reflection information. Also weight the difference transform by $\theta\cdot(U+V)$ to obtain $H(z)$. One power of the sum suffices since
+\[
+ \frac{M'(z)}{M(z)}=\frac{D'(z)+H(z)}{2D(z)} .
+\]
+The shared shift cancels in the relative pupil. Its contribution in the sum needs only low-order control. Inversion compares two candidate images on a circle of radius comparable to $\Delta/F_2^{1/(4\ell)}$ away from zeros of both transforms. The contour bound and a parity argument keep the amplification at $e^{Cm}a^{-m}\sqrt{F_2}$. A finite postselected optical realization uses projectors of Schmidt rank $O(m)$, with $O(m)$ ancillary photons per attempt and at most polynomial additional cost per projection. See the resource bound on p.\ 17.
+
+\textbf{Why the separable bound survives coordination.} For every product test $E$ on one pair C1 establishes $(\tr S_+E)^2/\tr S_-E\le\tr B E$ with $\tr B\le1+e^{Cm}a^{2m}/F_1$, using the paired states of the two hard images. A product of two pupil responses cannot be too small throughout a common box relative to the product of their coefficient norms. The proof chooses the polynomial truncation order according to those norms. Multiply the inequalities on fully product tests \emph{before} extending to separable sums and summing over outcomes. The resulting divergence bound proves the first law even for measurements across many pairs.
+
+
+\chapter{13 \quad EXPERIMENTAL STRATEGY}{Which correlations should a lab measure?}{Timing and bench designs}
+\subsection{Equal covariance can hide unequal cost \supp{C3}}
+In each pair draw a hidden residual variance fraction $P\in[0,1]$. Let the common Gaussian component have variance $\sigma^2(1-P)$ and each independent Gaussian component variance $\sigma^2P$ per axis, with $0\le\sigma\le1/4$. The mixing law is known. Every single-photon tilt is exactly Gaussian with variance $\sigma^2$.
+
+\textbf{Theorem.} Equation (8) still holds, uniformly over the mixing law, with
+\dsp{9}{ F_1=\max(a,\sigma/\sqrt m)^{2\ell},\qquad
+ F_2=\max\big\{a^{2\ell},(\sigma/\sqrt m)^{2\ell}\E P^\ell\big\}.}
+The proof of the joint converse decomposes the law of $P^\ell$ into two-point laws with its same mean. Revealing the mixture index still leaves an unresolved component whose width and weight give the term in (9). The receiver estimates the relative and sum-weighted transforms with a single inversion for the full mixture. No component label is needed.
+
+Let $\E P=f$. The covariance is $\sigma^2(1-f)$. Constant $P=f$ gives the least penalty and $P=1$ on a fraction $f$ of pairs, zero otherwise, the largest. At fixed positive $\Delta,\sigma,\eta$, $f=1/m$ preserves the ideal exponent for the continuous residual and leaves exponent $3/2$ for accidental partners. The two scale boundaries are $\Delta^2/(m\sigma^2)$ and $[\Delta^2/(m\sigma^2)]^\ell$ when $\sigma\sqrt m>\Delta$. An independently paired stream with accidental shifts is the model here. A permutation of partners in a finite stream could leave different correlations.
+
+\subsection{Two independent tests \supp{D1--D4}}
+The first measures the cost of fourth-order reconstruction under local and correlated leakage. The second tests the advantage of coherent pair analysis under a hidden common tilt. The settings and exposures are finite calculations independent of the unknown constants in the asymptotic estimates.
+
+\medskip\centerline{\includegraphics[width=\linewidth]{bench.pdf}}
+\lab{Fig. 6}{\textbf{A} Four contiguous pupil strips, translated to common local coordinates. D and B label dark and bright. The first fold couples strips 1 and 3, and 2 and 4. The second combines like outputs. \textbf{B} Two input rails of a Hong--Ou--Mandel (HOM) interferometer. The split probability is conditional on full collection with internal swap visibility $v$. The shared phase ramp cancels.}
+
+\chapter{14 \quad SLIT RECONSTRUCTION}{A fourth-order test with noisy references}{One-photon experiment}
+\subsection{Worst-case budget \supp{D1--D2}}
+Take the rectangular pupil at $\Delta=1/4$. In Fig.\ 6A let the arguments of the two folds be $A=(u\mp3/4)/8$, $B=(u\pm4/5)/16$ for the even settings. Use dark probability $c_1+(1-2c_1)\sin^2 A$ and similarly for $B$. For the odd setting remove offsets and read both signs of fold two in quadrature. Tap the bright channels.
+
+\textbf{Computer-assisted theorem.} The first four normalized Legendre coefficients have uniform risk below $0.01$ with the following incident Poisson means. Use 3.45 billion scene photons, 1.77 billion at each of $\pm1$, 1.05 billion at each of $\pm0.7$, and 1.56 billion at zero. Divide each input equally among settings. D1 specifies a fitted inverse with bounded fallback.
+\[
+ n_{\rm strips}\le 10{,}650{,}000{,}000,\qquad
+ n_{\rm perfect\ camera}\ge 33{,}555{,}147{,}448.
+\]
+The guarantee exceeds a factor of \textbf{3.15} even against the ideal full-field continuous camera. Simultaneous ranges are $0.00049\le c_i\le0.00051$, efficiency $0.49$--$0.51$ before taps, dark rate at most $2.2\cdot10^{-6}$ per port per incident photon, common bypass $f\le5\cdot10^{-7}$ and unreported position error at most $0.001$ in $u$. Polynomial enclosures bound the risk. The camera lower bound allows arbitrary bias.
+
+\subsection{A measurable ratio on the same records \supp{D3}}
+\textbf{Conditional prediction.} Blind the sign of the image $(1\pm0.75 T_4)$ times arcsine measure. The first three coefficients agree. A matched camera uses efficiency $0.5$, 512 bins across $[-16,16]$, independent dark mean $2\cdot10^{-8}$ per bin per incident photon and an equal-time shutter record. Compare fixed linear reductions on the counts. For a statistic $b+\sum_i w_i C_i/N$ estimate its variance times the incident exposure by $\widehat V=\sum_i\|w_i\|^2 C_i/N$. For the plus image, at the nominal local settings $c_i=0.0005$, efficiency $0.5$, dark mean $2\cdot10^{-6}$, $f=0$, zero position error, D3 gives
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\labelfont{Variance per equal exposure} & \labelfont{Ratio} & \labelfont{95\% prediction}\\\midrule
+Matched binned camera / local leakage &37.724&36.97--38.51\\
+Ideal detection in this camera / local leakage &18.796&18.43--19.18\\
+Common reset $f=0.001$, $c_i=0$ / local leakage &7.637&7.43--7.85\\\bottomrule
+\end{tabularx}
+The first matched gain here is at order four. Intervals cover shot fluctuations per comparison. At $10^7$ photons/s one sign with local, reset and matched camera uses 3,195 s live plus 1,065 s shutter. D7 retains the risk bound through smooth drift by balancing exposure times for all 18 commands.
+
+\textbf{An alternative if internal leakage is uncertain \supp{D6}.} Test an arbitrary stationary optical response with near and wide point scans. With 14 billion probe photons plus 15.975 billion for a fresh estimation run, a fixed device with worst-case risk above 0.00971 passes with probability below 0.003. Nominal pass probability exceeds 0.98. This requires accurate probe commands, the known pupil and Poisson photometry.
+
+\textbf{Counting with dead time \supp{D8}.} With one bit per port per ns, impose a 500 ns silence after any click, restarting even on vetoed clicks. Credit half a tick at a hit. Under D8's recovery and afterpulse bounds, 11.1825 billion photons including all vetoes still beat the perfect camera by over threefold.
+
+\chapter{15 \quad PAIR ORDERING}{A blind test against every separable receiver}{Two-photon experiment}
+\subsection{A finite upper bound on success \supp{D4}}
+Use a rectangular pupil with $\Delta=1/20$ and shared tilt $Z\sim N(0,1)$ for each fresh pair. The variance is larger than in (8). The following bound is direct. Use the image $U=\sqrt{2\lambda}\,S$, where $S$ is arcsine on $[-1,1]$, $0<\lambda\le1/2$. For \emph{any} fully separable measurement on $N$ such pairs the information about $\lambda$ is at most
+\dsp{10}{ I_{\rm sep}\le (217/72)\, N\Delta^4. }
+Integrate the derivative of a product-test probability by parts in the image coordinates and along the common tilt. The result has a factor of the product amplitude, so Cauchy--Schwarz bounds the squared derivative divided by probability, even near a null. The trace of the resulting operator gives (10) after tensorization. An integrated information inequality implies at least 51,340,250 ideal separably measured pairs at fixed count for total two-coordinate risk $0.01$. With efficiency at least 0.8, visibility at least 0.995 and no false pairs, HOM plus a half-pupil sign readout needs at most 39,300,000 pairs, including references, for arbitrary images. D4 specifies the gain and counting assumptions.
+
+\subsection{A simpler falsifiable prediction}
+In each round compare two independent Poisson batches of 100,000 mean incident pairs each. The object scales $\sqrt{2\lambda}$ are $1/10$ and $1$, in private fair order. No information on the individual ramps reaches the analyzer. Integrate the binary probability derivative along the path swapping the two $\lambda$'s. With (10) this bounds success by $0.740195$ even for ideal separable effects across both batches. In Fig.\ 6B, assign the larger coincidence count to the broad object, breaking ties fairly. At efficiency $0.70$, visibility $0.995$ and independent false coincidence mean $10^{-4}$ per incident pair, the computed success is between $0.8828912$ and $0.8828913$. Matching that score requires over 2.54 times the budget in the separable class.
+
+\centerline{\includegraphics[width=.87\linewidth]{test.pdf}}
+\lab{Fig. 7}{Lock each response before the next round. The red distribution is a stochastic upper bound for separable scores. The green distribution is the modeled HOM prediction. At least 168 wins has null probability below $0.000515$ and predicted power above $0.9729$. The 95\% interval is 167--185 wins. All 200 rounds cost 80 million mean incident photons. No tuning light is included.}
+
+\smallskip
+\textbf{Toleranced alternative.} D5 supplies a discrete drive with 65 common tilts, 99\% visibility or better, and explicit gain and phase tolerances. In 800 rounds the threshold is 621 wins, with false-positive probability below $0.000495$ and power above $0.9734$. Choose one design in advance.
+
+\chapter{16 \quad MEASUREMENT RESOURCES}{The photon price of limited interference}{Schmidt rank and auxiliary photons}
+Use the shared $Z$ and independent residuals $G_i$ in (8). Restrict measurement effects to the closed cone of sums of products over pairs, with rank-one positive factors on vectors of Schmidt rank at most $r$ between the two inputs. Classical coordination is allowed. In passive optics with $q$ auxiliary photons per attempt and destructive counting, $r\le q+2$. Group amplitudes by the first source photon's slot among at most $q+2$ slots, as in \arxiv{quant-ph/0108108}{linear-optical measurement theory}. This assumes no extra entanglement encoded in the source photons and no interference across pairs.
+
+\subsection{The full rank curve \supp{C4--C6}}
+\textbf{Theorem.} With $s=\min(\ell,r-1)$ set $F_{[r]}=F_1^{1-s/\ell}F_2^{s/\ell}$. For all ranks in either geometry,
+\dsp{11}{\log n_{[r]}=2L-\log\left(\eta/F_1+\eta^2/F_{[r]}\right)+o(L).}
+At fixed $\Delta,\eta$ and fixed shared scale of power $p$ without residual, $r/m\to\alpha$ gives coefficient $1+(1-2\alpha)_+/p$. With shared Laplace motion it falls from 2 at bounded rank to $3/2$ at rank $m/4$ and to 1 at rank $m/2$. For \emph{every finite} $p$ the full gain requires at least $(1/2-o(1))m$ terms. Bare passive interference on each pair is compatible with a finite gain at order two.
+
+\textbf{Two-sided derivative bound.} The converse controls how deeply a two-pupil amplitude can vanish near the diagonal. A polynomial of bidegree $(D,D)$ and coefficient rank $r$ is controlled up to $e^{C_\epsilon D}$ by partial derivatives of total order below $r+\epsilon D$ on a complex diagonal, divided by factorials. First, at most centers, the product of singular values of the first $j$ Taylor rows on any fixed $j$-dimensional polynomial space is at least $e^{-CjD}$. Subharmonicity of log volumes and the commutator of the derivative matrix give this bound. Compressing on both variables allows dropping a block of small singular values at once.
+
+For the remaining low ranks C6 proves a stability lemma. A polynomial divisible by $(x-y)^{\lceil\epsilon D\rceil}$ still has rank at least $c_\epsilon D$ after relative coefficient errors of size $e^{-C_\epsilon D}$. At a suitable scale near the diagonal its normalized log modulus approximates a constant plus a positive multiple of $\log |x-y|$ in mean absolute error. Supporting quadratic functions give a grid of complex point evaluations where the matrix, after rescaling, is strictly diagonally dominant.
+
+\subsection{Recovery by mixed moments \supp{C2, C6}}
+Measure mixed moments of two independently blurred positions $X,Y$, each weighted by an even power $b\le 2s$ of $X-Y$. For order $j$ and $b\le j-2h$, multiply $(X-Y)^b X^{j-b}$ by the first $h$ terms of the series for $(1-Y/X)^{-b}$. The polynomial equals $X^j$ plus products of lower powers, each at most $j-h$. This allows stable recovery in blocks before removing the residual blur. Choose $h=\lceil m/\sqrt{\log m}\rceil$.
+
+Integration by parts supplies $b/2$ relative derivatives on each side of a projector. The binomial expansion uses at most $s+1$ Schmidt terms. C2 implements a specified rank-$r$ projection with two auxiliary banks, erased flags and sign correction, with success multiplier at least $1/(2e^2r)$ before aperture and entrance losses. This uses at most $128r$ auxiliary single photons with ideal storage, feedforward, interference and number resolution.
+
+
+\chapter{17 \quad DETECTOR LIMITS}{How many extra photons pay off?}{Passive optics with counting}
+\subsection{A receiver-dependent timing threshold \supp{C7}}
+For the hidden timing errors in (9), the rank law (11) holds with
+\[
+ W=\sigma/\sqrt m,\qquad w_1=\max(a,W),\qquad
+ F_{[r]}= w_1^{2(\ell-s)}\max(a^{2s},W^{2s}\E P^s).
+\]
+The relevant moment order is $s=\min(r-1,\ell)$. One can attain this law without learning each pair's error. On the two original pupils synthesize the difference and sum-weighted transforms from p.\ 13. To keep each projection within rank, write a power of a difference as a signed sum of squares of homogeneous polynomials. A factor $(x-y)^s(x+s y)$ has one fewer monomial than its degree would suggest, since $x^s y$ is absent. This allows a local split of the powers above $s$ while retaining the full cancellation through $s$ on every measured amplitude.
+
+\subsection{How the two kinds of loss enter \supp{C8}}
+Allow an adaptive passive network in each gate and $q=O(m)$ extra photons, all charged. Let signal photons survive with probability $\eta$, auxiliary photons with $\zeta\ge\eta$, and add independent Poisson dark counts of mean $d_0\le1$ to every number-resolving register. For example $\zeta$ is uniform detector efficiency and $\eta/\zeta$ is upstream transmission. Put $D=(1-\eta)d_0/\eta$. For both (8) and (9),
+\dsp{12}{\log n_{\rm pass}
+   =2L-\log\left(\frac{\eta}{F_1+D}
+      +\eta^2\max_{0\le j\le q}\frac{\zeta^j}{F_{[j+2]}+D}\right)+o(L).}
+At fixed width and efficiencies with shared Laplace motion, $q/m\to\alpha$ and $D=e^{-\lambda L+o(L)}$, $\lambda\ge0$, the coefficient is $2-\min(2\alpha,1,\lambda)$. Even with no dark counts, efficiency $\zeta=m^{-2}$ erases the leading gain in this example.
+
+\textbf{Lower bound.} On any frozen branch insert one more photon into an empty input rail. Its creation operator is a sum over output slots. Cauchy--Schwarz bounds the resulting count likelihood relative to leaving the rail empty by the photon cap times a weighted count divided by $d_0>0$. The weights are predictable even under feedback and sum to one. This gives a bound independent of detector count. Each auxiliary survivor also costs a factor $\zeta$ up to an overall exponential in $q$.
+
+\textbf{Attainment.} With $j$ auxiliary single photons, require one count in each of $j+2$ slots and none elsewhere. Spread the extra photons uniformly. Distinct slots for the two inputs give the all-ones matrix minus identity on their amplitudes. Precorrecting one input by its inverse and the desired Schmidt weights selects the projection. This uses ideas from \arxiv{1906.09697}{teleportation} and \arxiv{2505.16816}{qudit fusion}. C8 pays the exponential postselection cost and uses a signed count statistic to remove false triggers exactly. The law assumes indistinguishable waves, exact modal operations and no inter-gate quantum processing.
+
+\chapter{18 \quad IMPERFECT INTERFERENCE}{Which visibility should be measured?}{Wave-packet mismatch}
+\subsection{A second reference for the pair analyzer \supp{C9}}
+Let the two source photons carry extra wave-packet labels with joint state $\sigma$ independent of spatial position, a known mixture of products. This allows classical correlations. The auxiliary photons all have the same pure reference label $|0\rangle$. Every optical setting acts identically on all labels and the detectors sum over them. An adjustable source of auxiliary waveforms would change this model.
+
+Let $V$ be the swap expectation on the two labels, the HOM visibility on equal spatial inputs. Let $F_A,F_B$ be the individual overlap probabilities against the reference. Write $w$ for the probability of both labels passing their reference projections.
+\[
+             z=(1+V)/2-w .
+\]
+\textbf{Theorem.} In the double-survival denominator of (12), replace $F_{[j+2]}+D$ by $F_{[j+2]}+D+zF_1$. Three pairwise visibilities determine this new floor within a factor three since
+\[
+ z\ \le\ (1-F_A)+(1-F_B)-(1-V)/2\ \le\ 3z .
+\]
+The deficit $z$ measures the symmetric label weight outside $|00\rangle$. With both source photons orthogonal to the reference but matched to each other, $V=1$ and $z=1$. Perfect visibility of the two sources alone can miss a complete loss of leading gain in a growing apparatus.
+
+\centerline{\includegraphics[width=\linewidth]{labels.pdf}}
+\lab{Fig. 8}{Fixed width and efficiencies, shared Laplace motion, no residual. \textbf{A} Perfect matching, dark floor $D=\exp(-\lambda L)$. \textbf{B} Enough auxiliary photons, no dark counts. At the same $V=1-c$, a mismatch in only one source has $z=c/2$. Opposite errors give $z\sim c^2/16$ as $c\to0$.}
+
+\smallskip
+For the opposite errors take $\sqrt{1-t}|0\rangle\pm\sqrt t|1\rangle$ with $4t(1-t)=c$ and $t\le1/2$. Then $z=t^2$. Every detection pattern with at least one photon outside the reference admits a special decomposition into amplitudes of rank at most two. Their span still controls the matched amplitude with cost proportional to $1/\sqrt z$ up to polynomial factors. For attainment, group nearby powers in the optical tests. Pairs of opposite signs in a chain force both unfilled slots into a common group. Zero-sum input maps cancel the antisymmetric contribution with one wrong label. This uses only single photons. Accurate knowledge of the error law, including small differences of visibilities, is assumed in this theorem.
+
+\chapter{19 \quad SOURCE STATISTICS}{When bunching helps a camera}{Thermal light}
+\subsection{The crossover in one temporal mode \supp{A13--A14}}
+An independent-photon comparison can miss information in intensity fluctuations. Consider independent temporal cells of thermal light, with one orthogonal temporal mode per cell. Each cell carries a fresh zero-mean circular complex Gaussian field with spatial covariance $R$ of trace one. Use the earlier incoherent mixture in $R$, with clean illumination or displacement $Z$ from p.\ 5. The state is a mixture of coherent states. Given the field, the camera sees a Poisson process with intensity $B$ times the squared image-plane amplitude, where $B$ is detected brightness per cell. It keeps all within-cell coincidences and the cell labels.
+
+\textbf{Theorem.} In both geometries, take $F=[\max(\Delta,R_Z)/m]^{2\ell}$, $\log(1+B)/L\to\alpha<\infty$ and $-\log F/L\to\beta$. With equal fixed efficiencies the log coefficients are
+\dsp{13}{ Q:\quad 2-\beta+(\alpha-\beta)_+,\qquad
+                D:\quad 2-\beta+|\alpha-\beta| .}
+The gap is $(\beta-\alpha)_+$. The clean log laws hold at bounded brightness. With bright light, the independent fields themselves limit performance. More photons in the same cell cannot change that field's realization. Displacement here enters the covariance. A rigid shift of the entire field after it is drawn could have a different effect.
+
+\centerline{\includegraphics[width=\linewidth]{thermal.pdf}}
+\lab{Fig. 9}{At fixed width the crossover is at $\alpha=1$ with no displacement and $\alpha=1/2$ for fixed Gaussian spread in the mutual coherence. Coincidences enable the descending camera branch. The ascending branches coincide. The brightness at a given positive slope grows extremely quickly with order. The two vertical scales differ.}
+
+\smallskip
+\textbf{Camera converse.} Write $H$ for a covariance derivative and $h,r$ for the image diagonals of $H,R$. For the full conditional count record averaged over fields the information per cell is at most
+\[
+ C B(1+\log(1+B))\int h^2/r + C B^2\|H\|_{\rm HS}^2 .
+\]
+Gaussian covariance differentiation gives a term from a pair of distinct detections and a term involving a single detection divided by the speckle intensity. Its unconditioned second moment can diverge. Conditioning on the full record bounds the inverse intensity at occupied points. On the bright side A14 also compares the two Gaussian field laws in a finite pupil subspace with an optical error estimate for the unused modes.
+
+\chapter{20 \quad INTENSITY CORRELATIONS}{How to extract moments from a speckle pattern}{Thermal camera construction}
+\subsection{From Fourier weights to coincidences \supp{A13--A14}}
+Let $G$ be one realization of the thermal pupil field. The image-intensity Fourier component in direction $\theta$ at frequency $s$ equals
+\[
+    I_\theta(s)=\int_{\mathbb B\cap(\mathbb B+s\theta)}
+                  G(t)\overline{G(t-s\theta)}\,d\lambda(t).
+\]
+In the slit, set $s=2-x$. The interval has length $x$, and the coefficient of $x^{j+1}$ involves pairs of field derivatives of total order $j$. The integral of $u^i(1-u)^{j-i}$ on $[0,1]$ cancels the derivative factorials except for one common factor. On a clean scene the resulting weight $f_j$ on detections has size at most $e^{Cm}a^{-j}$. Its integral against one random intensity has rms at most $e^{Cm}$.
+
+For order $m=i+j$ split the powers as evenly as possible. Sum $f_i(y)f_j(y')$ over distinct detections in one cell, and divide by $B^2$. The variance per cell is bounded by
+\[
+        e^{Cm}\left(1+\frac{a^{-2\lceil m/2\rceil}}B+
+                                      \frac{a^{-2m}}{B^2}\right).
+\]
+The three terms come from fluctuations of the field, one shared detection, and two shared detections. Gaussian pairing yields a high moment plus products of lower moments, with a known phase weight that can be removed. A stable inversion restores all odd and even coefficients. This accounts for the clean upper law in (13).
+
+\textbf{Disk geometry.} For two shifted circular pupils the overlap is a lens. After polynomial expansion of the two waves, an inverse cosine and a square root multiply two different polynomials. At $s=2\cos t$ they can be separated by interpolation of trigonometric polynomials and their products with $t$. The inverse-cosine coefficient gives a whole-disk integral. Its covariance measures the desired high moments with an extra weight. With spread in the covariance, a third click of sublinear polynomial order can remove that weight. A14 constructs the correction using the transform of the disk and its first derivative, avoiding singular division at a diffraction zero.
+
+\subsection{Timing resolution \supp{A15}}
+If the camera merges $M$ independent cells per bin, it loses their individual labels. For clean illumination of either geometry,
+\[
+  \log(\eta n_Q)=\log(MB+e^L)+o(L),\qquad
+  \log(\eta n_D)=\log\!\left(MB+\frac{e^{2L}}{1+B/M}\right)+o(L).
+\]
+Subtracting independent-bin products centers the covariance estimate. The useful brightness is $B/M$ even though the integrated brightness is $MB$. With displacement a third cumulant of the sum can be too costly. A16 instead uses two clicks. A large angular harmonic of the translated lens isolates high powers of the difference of two complex positions. Taking an angular derivative reduces the overlap to an arc integral. Its endpoints separate under analytic continuation, allowing recovery of enough radial powers to remove the weight.
+
+\chapter{21 \quad TIME RESOLUTION}{When the camera integrates many fields}{Losing temporal labels}
+\subsection{An advantage can reappear \supp{A15--A16}}
+The brightness of an individual temporal mode and the number of modes integrated in one measurement affect the comparison differently. Suppose a bin comprises $M$ independent modes, each with detected mean $B$. No positions or counts within a bin are lost. Only the temporal labels are unavailable. Use the same motion distribution in the covariance as in (13). Charge a full bin even if the desired accuracy could be attained with less. Assume $\log(1+B)+\log M=O(L)$.
+
+\textbf{Theorem.} In both geometries the detected budgets, up to factors $\exp(o(L))$, are
+\dsp{14}{\begin{aligned}
+ Q:\ & MB+a^{-2m}(F+B F^2),\\
+ D:\ & MB+a^{-2m}\left(\frac1{1+B/M}+B F^2+\min(1,M B F^2)\right).
+ \end{aligned}}
+All three terms in the camera parentheses matter. Within-bin shot noise sets the first. Independent field fluctuations set the second. A change of the covariance of those fluctuations has only one realization per bin, giving the last term up to the cost of using just the mean.
+
+\centerline{\includegraphics[width=\linewidth]{timing.pdf}}
+\lab{Fig. 10}{At fixed width with $\alpha=0.6$, merge $M=\exp(\gamma L+o(L))$ modes. In B the log coefficients agree at 1.6 with time labels. At $\gamma=0.2$ the camera rises to 1.8 and the optical cost stays at 1.6. For $\gamma\ge1.4$ one bin sets both leading budgets.}
+
+\smallskip
+\textbf{Lower bound.} A many-mode bin can be compared with a random empirical covariance in a finite subspace. A translation of this matrix isolates the change of mean intensity from a score for fluctuations around it. The latter has bounded second moment up to dimensional factors after whitening. Disclosing the full temporal record would miss this constraint.
+
+\textbf{Measurement.} Count over pairs of different detections in a bin, then subtract cross-products of sums from independent bins. This cancels the effect of the means. Unmatched terms in the centered variance vanish by independence. A16 supplies the second-order disk inversion needed to make this work without a third coincidence.
+
+
+\chapter{22 \quad INSIDE ONE DEGREE}{A second scale on the circular pupil}{Angular and radial structure}
+A single total degree $m$ contains $m+1$ real coefficients. They share both leading exponents. Yet at fixed width, a radial coefficient at even degree costs $2^{m+o(m)}$ times as many photons as a purely angular coefficient with clean optics. The corresponding camera penalty is $4^{m+o(m)}$.
+
+\centerline{\includegraphics[width=\linewidth]{sectors.pdf}}
+\lab{Fig. 11}{\textbf{A} Zernike shapes with positive and negative values in blue and red, with color saturation for visibility. \textbf{B} Subtract $D_m=\log(m!/\Delta^m)$ from the optical log count and divide by $m$. The shaded cost of broad leakage at $z=\exp(-D_m-0.36m)$ affects only part of the degree to this precision.}
+
+\subsection{A binomial factor sets the angular dependence \supp{B12}}
+For angular order $h\in\{m,m-2,\ldots\}$, $h\ge0$, take a normalized real Zernike coordinate. Fix $\Delta>0$ or let it decrease polynomially. Put
+\[
+         W=\frac{m!}{\Delta^m}\binom m{(m-h)/2}.
+\]
+With no displacement or sky and one of the broad imperfections of (5), the costs up to powers of the degree are
+\[
+      \eta_Q n_Q=W+zW^2,\qquad \eta_D n_D=W^2
+                         \quad\text{up to polynomial factors}.
+\]
+This holds for any subset with the largest $W$ in the set, under the same total risk bound. At $h/m\to v$ the clean excess per order is binary entropy at $(1-v)/2$ in nats. With $z=\exp(-D_m-\xi m)$ add the positive part of that entropy minus $\xi$. B12 gives the resulting limiting fraction of recoverable coordinates and uniform bounds for very small widths.
+
+\textbf{Mechanism.} The radial Fourier matrix in each angular order has a factorial pivot, familiar at fixed indices from \href{https://www.math.ucdavis.edu/~saito/data/ONR15/PSWF-IV.pdf}{Slepian's disk problem}. Uniform finite-section inversion gives a contrast small over the entire passband. For the receiver, split alternate radial roots between two fields of nearly equal degrees. A complex displacement of the polynomial argument bounds both products even where either has a zero. This keeps the desired gain in their interference measurement.
+
+\textbf{Very small widths.} B13 optimizes signed angular assignments at odd degree. B14 sums the camera information on all dark rings by a finite Lommel recurrence. With clean continuous positions and $\Delta\le e^{-Cm}/(m!)^2$ for sufficiently large $C$, the radial camera penalty at even degree rises from $4^{m+o(m)}$ to $16^{m+o(m)}$.
+
+
+\chapter{23 \quad FROM THE BENCH TO A DOSE CLAIM}{Testing a practical steering model}{A blind test with one command per pulse}
+\textbf{Why the source matters.} An attenuated laser can deliver several photons on one pulse. If all came from a single point, two simultaneous positions may say more about the square than two independent draws would. A scanner can also leave clues in its pulse energies, arrival times or other marks. A fair test grants the camera all those observations.
+
+\subsection{An alternative to the independent-photon trial \supp{D12--D13}}
+Keep the two reflection differences of p.\ 3. Steer the laser to a new privately chosen vertex of the assigned square on \emph{every} slot. At 10 MHz with a Poisson mean of 0.01 photons per pulse, use 30 million slots per batch, two batches per round and 200 blind rounds. This costs 120 million mean incident photons and 20 minutes of live illumination. Count only the number of occupied gates.
+
+For the D13 version allow a common offset of 0.005 and up to 2\% operator-norm error in the steering matrix. The two images still match through degree three. A calculation in two radial variables controls even coincident events near two dark rings. The certificate includes the full Airy tails, laser intensity tolerances and residual mark errors. With D13's stage limits the local prediction is \textbf{over 91.2\% correct versus under 74.8\%} for the ideal position camera. Predeclare at least 171 correct. This gives size below 0.000167 and power above 0.9971.
+\medskip
+\centerline{\includegraphics[width=\linewidth]{steering.pdf}}
+\lab{Fig. 12}{\textbf{A} Binomial laws bounding the scores stochastically from above for the camera and below for the local receiver. \textbf{B} The reported 99\% lower confidence limit on the camera dose ratio. Shading indicates the nominal 95\% score range. No data were used.}
+
+\subsection{What a lab can report}
+For example, 196 wins would give a 99\% lower bound of 93.122\% on the average conditional chance of a correct call. The camera would need more than 4.82 times the dose to match that rate. The scorer permits changing success probabilities across rounds. Its interpretation still requires blind decisions, adherence to the incident budget and independent verification of source quality, including timing and any light outside the commanded wave. Power requires D13's receiver model. D14 allows afterpulses. D15 tests pulse quality with a private bright reference. See pp.\ 8--10 of the lab card.
+
+
+\chapter{24 \quad INTERPRETATION}{What changes beyond the clean law?}{Prior art, limitations and replication}
+\subsection{Precedents and the novelty question \supp{E1}}
+The strongest objection is that paired small-source powers, factorial coefficients and two-feature steps already point to the clean advantage. That objection applies to the headline in isolation. \arxiv{1608.03211v4}{Tsang (2017)} and the \arxiv{1703.08833v5}{semiclassical analysis} give the balanced split and adjacent interference. \arxiv{1801.02917v2}{Zhou and Jiang, Theorem 3} give even and odd powers of size in one and two dimensions. \arxiv{1806.02781v4}{Tsang (2019), Appendix D} explicitly addresses the factorial dependence of leading quantum signal-to-noise prefactors. His \arxiv{1906.04578v2}{semiparametric study} includes exact even-moment inversion with a rectangular pupil. The \arxiv{2010.11084v4}{coefficient study, Sec.\ V} anticipates the problem of lower-mode contamination. \arxiv{2501.15685v3}{Wang et al.} give a particularly close learning-capacity analogy for selected channels and priors. Their first step and higher-order predictions give strong motivation for a two-for-one rule.
+
+The starting interval law, its clean count refinement, a Cauchy sky example and the existence of an ideal finite order-four gain are credited to the preceding analysis. Our comparison holds the image class, loss and incident resource fixed. It makes three predictions that a clean order-by-order argument leaves undetermined.
+\begin{enumerate}
+\setlength{\itemsep}{1pt}
+\item There is a factorial threshold for the first departure from ideal counts in three specified broad-noise experiments. A cascade changes the scale of the required local nulls. Equal marginal extinction can accompany opposite answers about exponent survival.
+\item Even with the same rms displacement, motion tails determine a continuum of exponents. Equal exponents can hide a power law, an exponential gain or a reversal of advantage, depending on where the noise acts.
+\item Identical one-photon states can support an exponent advantage against the entire separable class. The \arxiv{1803.07096}{common-unitary invariance of HOM} is established prior work. The new ingredients are the growing-order separable converse, recovery of the missing phase, and a finite statistical ceiling for an optical test.
+\end{enumerate}
+E1 gives the primary references and scope of the search through 25 December 2026. The comparison is relative to the checked literature.
+
+\subsection{Limits and next measurements}
+These are results for prescribed projections of an incoherent image. They give no uniform density recovery or two-point resolution criterion. Independent noise, stationary calibration and the location of loss all matter. The designs have not been demonstrated here. A single calibration drift, slow hidden error or source label could change a benchmark. Start with the quick square test on p.\ 3. Hold each single-stage response fixed while varying the correlation of the errors. Before a two-photon trial verify visibility and the absence of tilt side information. A priority is to test for correlated bypass errors on the same paths before increasing the order.
+
+\smallskip
+{\small\labelfont{Replication}\quad Run \texttt{python3 -B submission/reproduce.py} for the offline rational enclosures and deterministic readout checks. The lab card gives the input order and decision rules.}
+\end{document}
+

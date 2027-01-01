@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Photon budgets · Incoherent imaging</title>
+<style>
+:root{--ink:#132e47;--text:#374e64;--sub:#536779;--ocean:#006963;--warm:#a84218;--line:#d4e1e5;--pale:#e5f4ef;--bg:#f3f7f7;--paper:#fff;--accent:#093e4c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.52;font-size:15px}main{max-width:1192px;margin:auto;padding:0 38px 40px}a{color:var(--ocean);text-underline-offset:3px;text-decoration-thickness:1px}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;letter-spacing:-.037em;font-weight:normal;line-height:1.1}h1{font-size:clamp(2.45rem,4.6vw,4.2rem);margin:33px 0 12px;max-width:1116px;text-wrap:balance}h2{font-size:clamp(2rem,3vw,2.75rem);margin-bottom:14px}h3{font-size:1.05rem}p{color:var(--text)}.intro{max-width:830px;font-size:1.05rem}.mast,.row,.group,.chartrow,.scale,.toolrow,.subheading{display:flex;align-items:center}.mast{justify-content:space-between;border-bottom:2px solid var(--ocean);padding:20px 0 13px;gap:10px;flex-wrap:wrap}.mast strong,.kicker{font-size:.75rem;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--ocean)}.mast nav{display:flex;gap:18px;font-size:.88rem}.toolrow{margin:28px 0 13px;justify-content:space-between;flex-wrap:wrap;gap:12px}.group{gap:8px;flex-wrap:wrap}.group>span{font-size:.87rem;color:var(--text);font-weight:600}.pill,button,input{font-family:inherit;color:inherit;font-size:.91rem}button,.pill{border:1px solid #a7bcc4;background:white;border-radius:7px;padding:7px 13px;cursor:pointer;transition:background .15s}button:hover,.pill:hover{background:#edf4f4}button.active{background:var(--accent);color:white;border-color:var(--accent)}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #2679b8;outline-offset:2px}.meter{height:4px;width:16px;border-radius:1px;background:var(--ocean);display:inline-block}.meter.camera{background:var(--warm);margin-left:12px}.legend{font-size:.86rem}.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:19px}.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 3px 8px #162d3d04;min-width:0}.card.chart{padding:16px}.scale,.chartrow{width:100%;font-variant-numeric:tabular-nums}.scale{font-size: .8rem;color:var(--sub);padding:0 6px 7px}.scale .x{position:relative;flex:1;height:22px;margin-right:20px}.x span{position:absolute;transform:translateX(-50%)}.mi{display:block;width:42px;text-align:center;font-weight:700;margin-right:6px}.chartrow{border:1px solid transparent;border-bottom-color:#eff3f3;border-radius:5px;padding:0 6px;height:34px;background:white}.chartrow[aria-pressed="true"]{background:var(--pale);border-color:#abd4ca;color:var(--ocean)}.track{position:relative;flex:1;height:100%;margin-right:20px;background-image:linear-gradient(90deg,#d8e2e780 1px, transparent 1px)}.interval{position:absolute;background:currentColor;height:4px;top:9px;color:var(--ocean)}.interval.direct{top:19px;color:var(--warm)}.interval:before,.interval:after{content:"";height:8px;width:1.5px;top:-2px;position:absolute;background:currentColor;left:0}.interval:after{left:auto;right:0}.caption{font-size:.82rem;color:var(--sub);margin:12px 2px 0}.big,.num,.beta,.risk,input,.order{font-variant-numeric:tabular-nums}.big{font-family:Georgia,serif;color:var(--ocean);font-size:clamp(1.8rem,3vw,3rem);letter-spacing:-.035em;line-height:1.09;margin:12px 0 8px;overflow-wrap:anywhere}.datext{font-size:.89rem;color:var(--text)}.kicker.cam{color:var(--warm)}.cost{margin-top:17px;border-top:1px solid var(--line);padding-top:13px}.num{text-align:right;word-break:break-all;line-height:1.35;font-weight:600;letter-spacing:-.03em}.cost .row{justify-content:space-between;gap:15px;font-size:.88rem;margin-top:6px}.cost .row span{color:var(--sub);white-space:nowrap}.label{display:flex;align-items:center;gap:9px}.subheading{justify-content:space-between;gap:10px;flex-wrap:wrap}.muted{font-size:.84rem;color:var(--sub)}section{scroll-margin-top:15px}.bench{border-top:1px solid #aec2ca;margin-top:36px;padding-top:28px}.bench .kicker{margin-bottom:8px}.diagram{display:block;width:100%;height:auto;margin:12px auto 6px;max-width:800px}table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{text-align:left;vertical-align:top;padding:10px 0;border-bottom:1px solid var(--line)}th{font-weight:650;color:var(--ink)}td{color:var(--text);padding-left:12px}.math{font-family:Georgia,serif;font-size:1.05em}.note{margin:14px 0 6px;padding:13px 16px;background:#f1f6f7;border-radius:8px;color:var(--text);font-size:.88rem}.inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}.inputs label{display:block;font-size:.84rem;font-weight:630}.inputs label:first-child{grid-column:1/-1}input[type=text]{min-width:0;width:100%;padding:9px 11px;border:1px solid #a7bcc4;border-radius:6px;background:#fcfdfd;font:inherit;font-size:1.02rem;font-weight:450;display:block;margin-top:3px}input[type=checkbox]{accent-color:var(--ocean);height:16px;width:16px}.toggle{margin-top:13px;display:flex;align-items:center;gap:6px;font-size:.87rem}.beta{font-size:.9rem;font-family:ui-monospace,"Liberation Mono",monospace;white-space:nowrap;text-align:right}.answers th{padding:6px 0}.answers td{padding:6px 0 6px 5px}.risk{border:1px solid #b6d9ce;background:#edf8f4;color:#095b51;border-radius:8px;padding:12px 14px;margin:13px 0 5px;overflow-wrap:anywhere;font-size:.91rem}.warn{background:#fff5e8;border-color:#e8c89e;color:#8c3a1a}.bad{color:#9c3214;display:block;padding:10px 0}.bad:empty{display:none}.small{font-size:.8rem;padding:6px 9px}.footer{margin-top:30px;border-top:1px solid var(--line);padding:16px 0;color:var(--sub);font-size:.86rem}strong{font-weight:660}sup,sub{line-height:0}.mono{font-family:ui-monospace,monospace;font-size:.95em}.spacer{margin-top:15px}.line{stroke:var(--ocean);stroke-width:2.3;fill:none}.paneltitle{margin-bottom:8px}
+@media(max-width:850px){main{padding:0 20px 30px}.grid{grid-template-columns:1fr}.num{font-size:.88rem}.card{padding:20px}}@media(max-width:530px){main{padding:0 12px 20px}h1{margin-top:24px}.mast nav{gap:12px}.intro{font-size:1rem}.card,.card.chart{padding:14px}.group>span{font-size:.8rem}.mi{width:27px}.track,.scale .x{margin-right:11px}.scale .x{font-size:.71rem}.num{font-size:.82rem}.cost .row{flex-direction:column;align-items:flex-start;gap:2px}.num{word-break:break-all;text-align:left}.beta{font-size:clamp(.7rem,3.3vw,.87rem)}.inputs label{font-size:.78rem}.pairline{font-size:.87rem}.group{gap:6px}.answers th{font-size:.8rem}.toolrow{margin-top:20px}.grid{gap:12px}}@media print{body{background:white}main{padding:15px}button:not(.chartrow),nav{display:none}.grid{grid-template-columns:1fr 1fr;gap:10px}.card{padding:13px}.bench{break-before:page}.big{font-size:1.8rem}.num{font-size:.77rem}.track,.interval,.risk,.chartrow{print-color-adjust:exact}.beta{font-size:.72rem}}
+</style>
+</head>
+<body>
+<main>
+<header class="mast"><strong>Incoherent imaging &nbsp; / &nbsp; Bench notebook</strong>
+<nav><a href="#budget">Photon budgets</a><a href="#reduce">Reduce counts</a><a href="receiver_card.pdf">Setup card ↗</a><a href="thresholds.pdf">Paper ↗</a></nav></header>
+<section id="budget">
+<h1>How much detail fits in one exposure?</h1>
+<p class="intro">Choose an object half-width and a number of Legendre coefficients. Each bar brackets the minimum photon budget between a proved lower bound and a working receiver. The total mean squared error target is <strong>0.01</strong>.</p>
+<div class="toolrow"><div class="group" role="group" aria-label="Object half-width"><span>Half-width Δ</span>
+<button class="active" id="quarter" aria-pressed="true">1/4</button><button id="tenth" aria-pressed="false">1/10</button></div>
+<div class="group legend"><i class="meter"></i> Quantum <i class="meter camera"></i> Camera</div></div>
+<div class="grid">
+<div class="card chart"><div class="scale"><span class="mi">m</span><div id="ticks" class="x"></div></div><div id="bars" role="group" aria-label="Choose number of nonconstant coefficients"></div>
+<p class="caption">Entering photons on a logarithmic scale. Endpoints rounded outwards to 0.01 in log₁₀. Select a row for exact integers.</p></div>
+<div class="card" aria-live="polite">
+<div class="subheading"><h3 id="selected" class="order"></h3><span class="muted" id="width"></span></div>
+<div id="advantage" class="big"></div><p id="compar" class="datext"></p>
+<div class="cost"><div class="label"><i class="meter"></i><div class="kicker">Quantum</div></div>
+<div class="row"><span>Necessary</span><div class="num" id="qlo"></div></div><div class="row"><span>Sufficient</span><div class="num" id="qhi"></div></div></div>
+<div class="cost"><div class="label"><i class="meter camera"></i><div class="kicker cam">Camera</div></div>
+<div class="row"><span>Necessary</span><div class="num" id="dlo"></div></div><div class="row"><span>Sufficient</span><div class="num" id="dhi"></div></div></div>
+<p class="caption" id="source"></p>
+</div>
+</div>
+<p class="caption">One-dimensional positive images on a known support. Flat rectangular pupil, independent photons, perfect detectors, full-field camera and no background. All coefficients share one exposure. See <a href="thresholds.pdf#page=1">the paper</a> for conventions, proofs and the statistical meaning of these bounds.</p>
+</section>
+<section id="reduce" class="bench">
+<div class="kicker">Fixed example &nbsp; / &nbsp; m = 4 &nbsp; / &nbsp; Δ = 1/4</div>
+<h2>Three pupil modes, four coefficients</h2>
+<p class="intro">Choose the optical layout used for the exposure. Each design has its own rotation, split fractions and readout. Calculations run locally in the browser.</p>
+<div class="toolrow" style="margin-top:15px"><div class="group" role="group" aria-label="Bench recipe"><button id="switch5" class="active" aria-pressed="true">Five outputs · Appendix I</button><button id="switch3" aria-pressed="false">Three arms · Appendix G</button></div></div>
+<div class="grid spacer">
+<div class="card">
+<h3>Set up the receiver</h3>
+<p class="datext spacer">Sort the three phased Legendre modes <span class="math">e<sub>j</sub> = (−i)<sup>j</sup> √(2j + 1) P<sub>j</sub></span> for <span class="math">j = 0, 1, 2</span>. Rotate the two even modes and leave <span class="math">O = e<sub>1</sub></span> unchanged.</p>
+<div id="fivePanel">
+<svg class="diagram" viewBox="0 0 490 238" role="img" aria-label="All L goes to A. O divides equally between A and B. One quarter D goes to B and three quarters to direct detection.">
+<rect x="1" y="2" width="488" height="232" rx="10" fill="#f1f6f7"/>
+<g class="line"><path d="M42 32H247 M42 110H100V72H247 M100 110V135H247 M42 211H100V169H247 M100 211H437"/>
+<path d="M321 34H437 M321 70H437 M321 134H437 M321 170H437"/></g>
+<g fill="#006963"><circle cx="100" cy="110" r="4"/><circle cx="100" cy="211" r="4"/></g>
+<g stroke="#093e4c" fill="#093e4c"><rect x="247" y="18" width="74" height="67" rx="5"/><rect x="247" y="118" width="74" height="67" rx="5"/></g>
+<g font-size="17" font-weight="600" fill="white" text-anchor="middle"><text x="284" y="50">A</text><text x="284" y="69" font-size="13">50 / 50</text><text x="284" y="150">B</text><text x="284" y="169" font-size="13">50 / 50</text></g>
+<g font-size="18" font-weight="650" fill="#132e47"><text x="19" y="38">L</text><text x="19" y="116">O</text><text x="19" y="217">D</text>
+<text x="444" y="40">A+</text><text x="444" y="76">A−</text><text x="444" y="140">B+</text><text x="444" y="176">B−</text><text x="444" y="217">D</text></g>
+<g font-size="14" fill="#006963" font-weight="600"><text x="143" y="26">100%</text><text x="143" y="66">50%</text><text x="143" y="129">50%</text><text x="143" y="163">25%</text><text x="143" y="205">75%</text></g>
+</svg>
+<p class="math pairline">L = (81√5 e<sub>0</sub> + e<sub>2</sub>) / √32806<br>D = (−e<sub>0</sub> + 81√5 e<sub>2</sub>) / √32806</p>
+<p class="datext spacer">Percentages refer to optical power. At each balanced splitter, label the sum port + and the difference port −.</p>
+<table><tbody>
+<tr><th>A+, A−</th><td>Interfere all of L with half the power of O. Split photons in the complement equally between these two counts, adding intensities incoherently.</td></tr>
+<tr><th>B+, B−</th><td>Interfere the other half of O with one quarter of the power of D.</td></tr>
+<tr><th>D</th><td>Count the remaining three quarters of D directly.</td></tr></tbody></table>
+<p class="caption">The five raw counts sum to the entire exposure. This version uses the simple rotation and printed readout matrix from Appendix I, §6. The chart above uses the full precision designs in §5.</p>
+</div>
+<div id="armsPanel" hidden><svg class="diagram" viewBox="0 0 476 222" role="img" aria-label="The rotated modes L O and D enter a common splitter with arms A at 1 percent, B at 33 percent and C at 66 percent.">
+<rect x="1" y="2" width="474" height="216" rx="10" fill="#f1f6f7"/>
+<g class="line"><path d="M49 48H114 M49 110H114 M49 172H114 M201 110H234V48H280 M234 110H280 M234 110V172H280"/></g>
+<g fill="#006963"><circle cx="234" cy="110" r="4"/><circle cx="49" cy="48" r="3"/><circle cx="49" cy="110" r="3"/><circle cx="49" cy="172" r="3"/></g>
+<rect x="113" y="27" width="89" height="166" rx="6" fill="#093e4c"/>
+<g text-anchor="middle" font-size="14" fill="white"><text x="157" y="96">Same</text><text x="157" y="116">split for</text><text x="157" y="136">each mode</text></g>
+<g font-size="18" font-weight="600" text-anchor="middle" fill="#132e47"><text x="30" y="54">L</text><text x="30" y="116">O</text><text x="30" y="178">D</text></g>
+<g fill="#fff" stroke="#c4d9db"><rect x="280" y="26" width="175" height="44" rx="6"/><rect x="280" y="88" width="175" height="44" rx="6"/><rect x="280" y="150" width="175" height="44" rx="6"/></g>
+<g fill="#006963" font-weight="700" font-size="15"><text x="291" y="53">A · 1%</text><text x="291" y="115">B · 33%</text><text x="291" y="177">C · 66%</text></g>
+<g fill="#132e47" font-size="15"><text x="364" y="53">L ± O, D</text><text x="364" y="115">O ± D, L</text><text x="364" y="177">L, O, D</text></g></svg>
+<p class="math pairline">L = (96√5 e<sub>0</sub> + e<sub>2</sub>) / √46081<br>D = (−e<sub>0</sub> + 96√5 e<sub>2</sub>) / √46081</p>
+<p class="datext spacer">Use balanced plus and minus ports in each interferometer. Each superposition has the normalization 1/√2. Collect the following statistics.</p>
+<table><tbody>
+<tr><th>n</th><td>All entering photons, including unused channels and the complement</td></tr>
+<tr><th>d<sub>A</sub></th><td>Plus count minus minus count for L and O in arm A</td></tr>
+<tr><th>d<sub>B</sub></th><td>Plus count minus minus count for O and D in arm B</td></tr>
+<tr><th>c<sub>O</sub></th><td>Direct O count in arm C only</td></tr>
+<tr><th>c<sub>D</sub></th><td>Direct D counts in arms A and C combined</td></tr></tbody></table>
+<p class="caption">Count fractions refer to the same input exposure. The complement and other unused outputs still count toward n.</p></div>
+</div>
+<div class="card">
+<div class="subheading"><h3>Reduce detector counts</h3><div class="group"><button id="example" class="small">Load example</button><button id="clear" class="small">Clear</button></div></div>
+<p class="caption" id="origin">Illustrative integers only. No experimental data or simulation.</p>
+<div id="rawInputs">
+<div class="inputs" style="grid-template-rows:auto;">
+<label>Direct count · D<input type="text" id="dd" inputmode="numeric" autocomplete="off"></label>
+<label>Count · A+<input type="text" id="ap" inputmode="numeric" autocomplete="off"></label>
+<label>Count · A−<input type="text" id="am" inputmode="numeric" autocomplete="off"></label>
+<label>Count · B+<input type="text" id="bp" inputmode="numeric" autocomplete="off"></label>
+<label>Count · B−<input type="text" id="bm" inputmode="numeric" autocomplete="off"></label>
+</div>
+<div id="total" class="caption" style="overflow-wrap:anywhere"></div></div>
+<div id="armInputs" hidden><div class="inputs">
+<label>Entering photons · n<input type="text" id="n" inputmode="numeric" value="120000000" autocomplete="off"></label>
+<label>Difference · d<sub>A</sub><input type="text" id="a" value="4400" autocomplete="off"></label>
+<label>Difference · d<sub>B</sub><input type="text" id="b" value="-265" autocomplete="off"></label>
+<label>Direct · c<sub>O</sub><input type="text" id="o" inputmode="numeric" value="546000" autocomplete="off"></label>
+<label>Direct · c<sub>D</sub><input type="text" id="d" inputmode="numeric" value="819" autocomplete="off"></label>
+</div></div>
+<label class="toggle"><input type="checkbox" id="tol">Allow 10⁻⁵ mode error</label>
+<p class="caption" id="conditions"></p>
+<div role="status" aria-live="polite">
+<div id="error" class="bad"></div>
+<div id="answers">
+<div id="risk" class="risk"></div><p class="caption">This upper bound is on expected total squared error across repeated exposures. It cannot certify an individual realization.</p>
+<h3 class="spacer">Legendre estimates</h3>
+<table class="answers"><tbody><tr><th>β̂₁</th><td class="beta" id="beta1"></td></tr><tr><th>β̂₂</th><td class="beta" id="beta2"></td></tr><tr><th>β̂₃</th><td class="beta" id="beta3"></td></tr><tr><th>β̂₄</th><td class="beta" id="beta4"></td></tr></tbody></table>
+<p class="caption">Brackets enclose the exact calculation rounded outwards. They describe only arithmetic precision. Sampling uncertainty is reflected in the error bound above.</p>
+</div></div>
+<div class="note">The constant coefficient is 1. Recovering the first four coefficients does not determine the complete image.</div>
+</div>
+</div>
+</section>
+<div class="footer">Verify locally with <span class="mono">python3 -B worksheet.py --check</span>, <span class="mono">python3 -B verify.py</span> and <span class="mono">python3 -B verify_ports.py</span> in the submission directory. <a href="PORTS.md">Five outputs</a> · <a href="BENCH.md">Three arms</a> · <a href="CERTIFICATES.md">Finite certificates</a> · <a href="brief.pdf">Short proof</a> · <a href="thresholds.pdf">Full paper</a></div>
+</main>
+<script>
+"use strict";
+const exact = {"digits":24,"coef":[[["0","0"],["607843509479344313898243807","607843509479344313898243808"],["0","0"],["0","0"],["0","0"]],[["-1118033988749894848204587","-1118033988749894848204586"],["0","0"],["246482291944512507106845732","246482291944512507106845733"],["0","0"],["0","0"]],[["0","0"],["-232124074406391916002703055","-232124074406391916002703054"],["0","0"],["7491223320887911816744760846","7491223320887911816744760847"],["0","0"]],[["-2156250000000000000000000","-2156250000000000000000000"],["0","0"],["137787790009469696969696969","137787790009469696969696970"],["0","0"],["225676539179104477611940298507","225676539179104477611940298508"]]],"risk":[{"b":"535414439323773438581","v":"1135225407415160241914766919613","n":"119944545"},{"b":"1404866590236094938716","v":"1138475068736621065235191676719","n":"132455777"}],"tables":[[{"counts":["2558","3711","949","14042"],"marks":[340,357,297,415]},{"counts":["18471","88384","59655","738657"],"marks":[426,495,477,587]},{"counts":["4170828","12714878","19090154","187288049"],"marks":[662,711,728,828]},{"counts":["16684974","94524357","16799157733","159109794208"],"marks":[722,798,1022,1121]},{"counts":["9196220445","27772060292","31720567065894","272087087268725"],"marks":[996,1045,1350,1444]},{"counts":["36623804364","207695752805","72687674609152587","641874186931639961"],"marks":[1056,1132,1686,1781]},{"counts":["36573469580470","110357824698905","180656121141334908515","1486978983682016781125"],"marks":[1356,1405,2025,2118]},{"counts":["146054824517735","827001901045320","361190820928652749041516","3341990148409564402571306"],"marks":[1416,1492,2355,2453]},{"counts":["229865961747583631","693025113423383749","1315498515799009383041039063","11001243930155267274532358860"],"marks":[1736,1785,2711,2805]},{"counts":["919042258302865436","5200585465394700570","7762715337509046838958022918151","64088803000733923485004868972495"],"marks":[1796,1872,3089,3181]}],[{"counts":["15662","22594","5781","64177"],"marks":[419,436,376,481]},{"counts":["115743","541373","1116846","9123600"],"marks":[506,574,604,697]},{"counts":["167210630","492741145","1986531389","13831224150"],"marks":[822,870,929,1015]},{"counts":["658662436","3675717534","11513358732394","79288004663711"],"marks":[881,957,1306,1390]},{"counts":["2276803580136","6724124085851","148805309475213114","979386050857994402"],"marks":[1235,1283,1717,1800]},{"counts":["9038201325015","50385244900584","2599845364202976348007","17916705219299129583804"],"marks":[1295,1371,2141,2226]},{"counts":["56568209958467160","167356747310731500","47694434964320394258558479","305334703526421454444919093"],"marks":[1675,1723,2567,2649]},{"counts":["225338599468498937","1255984179630151066","511515521947133879588530088099","3697832486302735790768450705665"],"marks":[1735,1810,2970,3057]},{"counts":["2221729131408680248390","6579320092376776951701","8970167888903450380038411909767547","58893281419537887033190808352432719"],"marks":[2134,2182,3395,3478]},{"counts":["8864245894041262457020","49415409546265204833279","310788762016682240982431653208720989345","2013714461283341956387083952827523351091"],"marks":[2194,2270,3849,3931]}]],"five":{"coef":[[["0","0"],["8569200000000000000000000","8569200000000000000000000"],["0","0"],["30416593000000000000000000","30416593000000000000000000"],["0","0"]],[["-1132790000000000000000000","-1132790000000000000000000"],["0","0"],["326797723000000000000000000","326797723000000000000000000"],["0","0"],["536729552000000000000000000","536729552000000000000000000"]],[["0","0"],["-283552000000000000000000","-283552000000000000000000"],["0","0"],["6979628104000000000000000000","6979628104000000000000000000"],["0","0"]],[["-3479841000000000000000000","-3479841000000000000000000"],["0","0"],["416028907000000000000000000","416028907000000000000000000"],["0","0"],["201443724915000000000000000000","201443724915000000000000000000"]]],"risk":[{"b":"33389754326119776473","v":"947932096972808147968663514241","n":"95110783"},{"b":"580936296019369429004","v":"951370776268438345733866970221","n":"101004814"}]}};
+
+const el = id => document.getElementById(id);
+const format = x => BigInt(x).toLocaleString("en-US");
+const write = (id,x) => {el(id).textContent=x};
+let grid=0,order=4;
+function choose(m){
+  order=m;
+  const [ql,qh,dl,dh]=exact.tables[grid][order-1].counts.map(BigInt);
+  const a=dl*100n/qh;
+  write("selected",order+(order===1?" coefficient":" coefficients"));
+  write("width","Half-width Δ = "+(grid?"1/10":"1/4"));
+  write("qlo",format(ql)); write("qhi",format(qh)); write("dlo",format(dl)); write("dhi",format(dh));
+  if(a>=101n){
+    const lo=a>=1000n ? format(a/100n) : format(a/100n)+"."+(a%100n).toString().padStart(2,"0");
+    write("advantage","At least "+lo+"×");
+    write("compar","This factor compares the necessary camera budget with the sufficient quantum budget.");
+  } else {
+    write("advantage","Intervals overlap");
+    write("compar","The finite bounds here do not establish a strict advantage at this order.");
+  }
+  write("source","Quantum sufficiency uses the "+(order+1)+"-category design in Appendix I, §5. The other bounds are from Appendix F.");
+  [...el("bars").children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i+1===order)));
+}
+function table(g){
+  grid=g;
+  ["quarter","tenth"].forEach((id,i)=>{el(id).classList.toggle("active",i===grid);el(id).setAttribute("aria-pressed",String(i===grid));});
+  const rows=exact.tables[grid], max=grid?4500:3500, ticks=5;
+  el("ticks").replaceChildren(); el("bars").replaceChildren();
+  for(let j=0;j<=ticks;j++){
+    const span=document.createElement("span");
+    span.style.left=(j/ticks*100)+"%"; span.innerHTML="10<sup>"+(max*j/ticks/100)+"</sup>";
+    el("ticks").appendChild(span);
+  }
+  rows.forEach((r,i)=>{
+    const btn=document.createElement("button"),track=document.createElement("span");
+    btn.className="chartrow";btn.setAttribute("aria-label","Order "+(i+1));
+    btn.innerHTML='<span class="mi">'+(i+1)+'</span>';track.className="track";
+    track.style.backgroundSize=100/ticks+"% 100%";
+    [0,2].forEach(j=>{
+      const s=document.createElement("span"); s.className=j?"interval direct":"interval";
+      s.style.left=r.marks[j]*100/max+"%";s.style.width=(r.marks[j+1]-r.marks[j])*100/max+"%";
+      track.appendChild(s);
+    });
+    btn.appendChild(track);btn.addEventListener("click",()=>choose(i+1));el("bars").appendChild(btn);
+  });
+  choose(order);
+}
+el("quarter").onclick=()=>table(0);el("tenth").onclick=()=>table(1);table(0);
+const unit=10n**BigInt(exact.digits);
+const abs = n => n<0n ? -n : n;
+const floorDiv = (n,d) => n/d - (n%d < 0n ? 1n:0n);
+const ceilDiv = (n,d) => -floorDiv(-n,d);
+function fixed(n,d) {
+  const x=abs(n).toString().padStart(d+1,"0");
+  return (n<0n?"-":"")+x.slice(0,-d)+"."+x.slice(-d);
+}
+const ids=["n","a","b","o","d"], rawIds=["ap","am","bp","bm","dd"];
+let five=true;
+function selectRecipe(flag){
+  five=flag;
+  el("switch5").classList.toggle("active",flag);el("switch3").classList.toggle("active",!flag);
+  el("switch5").setAttribute("aria-pressed",String(flag));el("switch3").setAttribute("aria-pressed",String(!flag));
+  el("rawInputs").hidden=el("fivePanel").hidden=!flag;
+  el("armInputs").hidden=el("armsPanel").hidden=flag;
+  write("origin",origins[+flag]);reduce();
+}
+const origins=["Illustrative integers only. No experimental data or simulation.","Illustrative integers only. No experimental data or simulation."];
+el("switch5").onclick=()=>selectRecipe(true);el("switch3").onclick=()=>selectRecipe(false);
+function reduce() {
+  write("total","");const active=five?exact.five:exact;
+  const mode=active.risk[el("tol").checked?1:0];
+  write("conditions",(el("tol").checked?"Each rotated mode stays within 10⁻⁵ in Hilbert norm of its nominal value, including phase. They remain orthonormal.":"Perfectly calibrated modes.")+" All other operations are ideal. Sufficient budget of "+format(mode.n)+" photons.");
+  function fail(s) {el("answers").hidden=true;write("error",s);}
+  const raw=(five?rawIds:ids).map(id=>el(id).value.trim().replace(/\u2212/g,"-"));
+  if(raw.some(x=>x==="")) return fail("Enter all five counts to calculate estimates.");
+  if(raw.some(x=>!/^[-+]?[0-9]{1,128}$/.test(x))) return fail("Use integers of up to 128 digits without separators.");
+  let [n,a,b,o,d]=raw.map(BigInt);
+  if(five){
+    const [ap,am,bp,bm,dd]=raw.map(BigInt);
+    if([ap,am,bp,bm,dd].some(x=>x<0n))return fail("All five raw detector counts must be nonnegative.");
+    n=ap+am+bp+bm+dd;a=ap-am;b=bp-bm;o=bp+bm;d=dd;
+    write("total",format(n)+" entering photons · "+format(a)+" difference A · "+format(b)+" difference B");
+  }
+  if(n<=0n||o<0n||d<0n) return fail("The entering total must be positive and the two direct counts nonnegative.");
+  if(!five&&abs(a)+abs(b)+o+d>n)return fail("These channels are disjoint. Their direct counts and absolute differences sum to more than n.");
+  write("error","");el("answers").hidden=false;
+  const arith=[n,a,o,b,d];
+  active.coef.forEach((row,i)=>{
+    let lo=0n,hi=0n;
+    row.forEach(([l,h],j)=>{
+      const x=arith[j],r=x*BigInt(l),s=x*BigInt(h); lo+=r<s?r:s;hi+=r>s?r:s;
+    });
+    const div=n*(unit/100000000n);
+    write("beta"+(i+1),"["+fixed(floorDiv(lo,div),8)+", "+fixed(ceilDiv(hi,div),8)+"]");
+  });
+  const top=BigInt(mode.b)*n+BigInt(mode.v),ok=top*100n<=unit*n;
+  el("risk").classList.toggle("warn",!ok);
+  write("risk","Total MSE ≤ "+fixed(ceilDiv(top,n*(unit/1000000000000n)),12)+". "+(ok?"The budget certifies the 0.01 target.":"The bound does not certify the 0.01 target at this budget."));
+}
+function setInputs(sample) {
+  const numbers=five?["49829170","49824849","172351","172615","1015"]:["120000000","4400","-265","546000","819"];
+  (five?rawIds:ids).forEach((id,i)=>el(id).value=sample?numbers[i]:"");
+  origins[+five]=sample?"Illustrative integers only. No experimental data or simulation.":"Enter whole counts without separators.";write("origin",origins[+five]);
+  reduce();
+}
+[...ids,...rawIds].forEach(id=>el(id).addEventListener("input",()=>{origins[+five]="Calculating from the entered counts.";write("origin",origins[+five]);reduce();}));
+el("example").onclick=()=>setInputs(true);el("clear").onclick=()=>setInputs(false);el("tol").onchange=reduce;setInputs(true);
+</script>
+</body>
+</html>
+

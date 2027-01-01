@@ -1,0 +1,42 @@
+\clearpage\markboth{Reading guide}{}
+\begingroup\small\setlength{\parskip}{3.5pt}
+\eyebrow{READING GUIDE}
+\section{How to check the results}
+The article gives the phase diagrams. This volume separates the proofs by physical assumption. For an independent check of the main comparison, begin with A1--A4, then pick the relevant apparatus or illumination below. A constant in an exponential, an $o(L)$ error in a logarithm and a bounded factor in photon count are three distinct levels of precision.
+
+\subsection{Common notation for the leading laws}
+The object is arbitrary on a known interval or disk of radius $\Delta$. The goal is all nonconstant orthonormal polynomial coefficients through total degree $m$, at fixed worst-case total squared risk. In local notation an index may be reused for a polynomial, mode or detector. Throughout the leading comparisons
+\[
+    a=\Delta/m,\qquad L=m\log(1/a),\qquad
+    l=\lfloor m/2\rfloor,\qquad k=m-l .
+\]
+Incident cost is $n$. Multiplying by the efficiency $\eta$ gives detected units when the experiment involves simple erasure. The symbol $\doteq$ allows factors $\exp(O(m))$ and $\asymp$ allows only constant factors. Pay attention to the location of a loss or error. A fresh random tilt, a fixed unreferenced displacement and a shared tilt within a pair define different experiments.
+
+\subsection{Routes through the proofs}
+\newcommand{\go}[1]{\hyperlink{#1}{\textbf{#1}}}
+\begin{tabularx}{\linewidth}{@{}p{.25\linewidth}Y@{}}
+\toprule
+\labelfont{Question}&\labelfont{Argument to check}\\\midrule
+Clean exponents and motion &
+\go{A1} gives the coefficient norm, the hard densities, the pupil construction and the purification bound. \go{A2} treats the full camera field. \go{A8} removes the Gaussian restriction by rectangular polynomial multiplication.\\
+Noise at a detector or in a sorter &
+\go{A3} specifies the quantifiers over calibrated channel laws. \go{A4} separates Poisson exposures and heralded gates. \go{A5} charges unknown-response calibration. \go{A6} tests the need for a registered origin.\\
+Which null depth matters? &
+\go{A7} constructs the binary cascade. \go{A9} gives matching bounds at fixed marginal leakage. \go{A10} gives a response criterion outside these families. \go{A11} uses wavefront symmetry. \go{A12} treats local mixing after sorting.\\
+Actual count ratios &
+\go{B1} and \go{B2} reduce several noise laws to one convex optimum. \go{B3} and \go{B4} resolve common skies. \go{B5} and \go{B6} evaluate the full transition. \go{B7} and \go{B8} prove necessity of references and sharp total cost. \go{B9}--\go{B11} price all splits with in-support pilots. \go{B12}--\go{B14} resolve disk harmonics and Airy rings. \go{B15} and \go{B16} treat entangled pilots and drift.\\
+Shared motion &
+\go{C1} gives the separable and unrestricted bounds. \go{C2} gives an optical implementation. \go{C3} treats hidden timing. \go{C4}--\go{C6} develop the rank obstruction. \go{C7} gives a shorter construction and extends the rank law to random timing. \go{C8} and \go{C9} add hardware constraints.\\
+Thermal cells &
+\go{A13} treats clean brightness. \go{A14} adds displacement in the covariance. \go{A15} proves the merged-bin converse and the slit upper bound. \go{A16} gives the two-click disk inverse, using the polynomial functional of A14.\\
+Finite tests &
+\go{D1}--\go{D3} cover calibration, the perfect-camera obstruction and a fixed-gain control. \go{D6}--\go{D8} are distinct options for qualification, drift and detector recovery. \go{D4}--\go{D5} use a paired source. \go{D9}--\go{D11} give both circular-pupil tests. \go{D12}--\go{D15} cover pulses, dose confidence, afterpulsing and a source audit.\\
+\bottomrule
+\end{tabularx}
+
+\subsection{Evidence and replication}
+The analytical results have model-specific hypotheses. The experimental proposals include computer-assisted theorems about their stated count models. No apparatus has been qualified by this work. The comparison with the literature is in \go{E1}.
+
+Run \texttt{python3 -B submission/reproduce.py} from the run root for the offline certificates and readout checks. The command uses only the Python standard library. Start a bench test with \texttt{LAB.md} and \texttt{card.pdf}. The source files and numerical enclosures are included alongside the article.
+
+\endgroup

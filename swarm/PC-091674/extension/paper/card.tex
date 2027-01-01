@@ -1,0 +1,288 @@
+\def\ReaderEdition{1}
+\input{shared.tex}
+\hypersetup{pdftitle={Bench tests of sub-Rayleigh photon costs}}
+\renewcommand{\volname}{Laboratory card \quad 28 December 2026}
+\newcommand{\startcard}[3]{\clearpage\eyebrow{#1}\section{#2}\markboth{#3}{}}
+\newcommand{\code}[1]{\par{\small\ttfamily\color{navy}#1}\par}
+\begin{document}
+\startcard{A \quad ONE PHOTON \quad ORDER FOUR}{Four-strip interferometer}{D1--D3 \quad Reconstruction}
+\textbf{Proposed run.} Rectangular pupil $t\in[-1,1]$, plane wave $e^{-ixt}$, $x=u/4$, $|u|\le1$. Equal strips centered at $-3/4,-1/4,1/4,3/4$. Translate onto the same local profile without reversing orientation. Interfere strips 1 and 3, and 2 and 4, then combine like outputs. Keep the common intra-strip field. Use phases such that a point gives bright and dark amplitudes $\cos A,\sin A$ and $\cos B,\sin B$ for the two stages. A relative phase $2\theta$ adds $\theta$ to the argument.
+
+\subsection{Use these port and file orders}
+Let $d_i(z)=c_i+(1-2c_i)\sin^2 z$ and $v=u+\zeta$. In each row let $a=d_1(A)$. An overbar denotes one minus the probability. In the last row use the two sign outputs of the second combiner. Fix the sign using a positive test displacement.
+
+\begin{tabularx}{\linewidth}{@{}llYl@{}}
+\toprule
+\labelfont{Setting}&\labelfont{First argument $A$}&\labelfont{Second probability $b$}&\labelfont{Ports in file order}\\\midrule
+$E_+$ & $(v-3/4)/8$ & $d_2((v+4/5)/16)$ & $ab,\ a\bar b$\\
+$E_-$ & $(v+3/4)/8$ & $d_2((v-4/5)/16)$ & $ab,\ a\bar b$\\
+$O$ & $v/8$ & $[1+(1-2c_2)\sin(v/8)]/2$ & $ab,\ a\bar b,\ \bar a b,\ \bar a\bar b$\\
+\bottomrule
+\end{tabularx}
+
+Use $(1-f)p+f/4$ for each port $p$. Set the tap transmissions to $1,1/8,1,1/8,1,1,1/100,1/100$. Apply throughput $\eta$, then add the dark rate. Check linearity across the operating range. At $10^7$ photons/s allow at least 45,100 counts/s on the busiest channel at nominal settings.
+
+\subsection{Interleave the 18 input and setting combinations}
+\begin{tabularx}{\linewidth}{@{}Yrrrrrr@{}}
+\toprule
+\labelfont{Input label} & scene&$+1$&$+0.7$&0&$-0.7$&$-1$\\\midrule
+Incident millions &3450&1770&1050&1560&1050&1770\\
+Seconds per setting at $10^7$/s &115&59&35&52&35&59\\\bottomrule
+\end{tabularx}
+
+\textbf{Simultaneous reconstruction limits.} $0.00049\le c_i\le0.00051$ independently per stage, $0.49\le\eta\le0.51$, at most $2.2\cdot10^{-6}$ dark counts per incident photon per active port, $f\le5\cdot10^{-7}$, $|\zeta|\le0.001$. See D1 for the stationary common response, independent Poisson model and pilot requirements. The budget is 10.65 billion incident photons, with 7.2 billion for references. The total MSE ceiling of 0.01 includes calibration failures. A perfect full-field camera requires at least 33.555 billion.
+
+\subsection{Read the six rows, eight counts per row}
+\code{python3 -B submission/readout.py local.csv}
+Use the printed calibrated estimate and fallback flag. Keep any failure as a zero estimate. The separate linear output tests the variance forecast on the next page. All specifications here are model assumptions, with no bench data used.
+
+\startcard{A \quad CONTROLS AND PREDICTIONS}{Test the effect of correlated leakage}{D3 \quad Correlation test}
+\subsection{Start with extinction}
+For the local run set $c_1=c_2=0.0005$, $f=0$. A relative phase $\pm2\arcsin\sqrt{c_i}$ at each stage gives the desired contrast. Use all four combinations equally and the same per-stage phase across spectator paths. For the comparison set $c_1=c_2=0$, $f=0.001$. During the same 0.1\% of live time on both stages apply independent phases of 0 or $\pi$ in all four combinations. Randomize per photon or pool fixed-duration Poisson subexposures. The laws include any intrinsic disturbances. Do not keep mark labels in the estimator.
+
+With intentional offsets off, $u=0$, $\eta=0.5$, no taps on the test ports and $2\cdot10^{-6}$ dark mean per detector per incident photon, use $10^8$ incident photons per check. The single null at each condition predicts 25,200 counts in one detector. The double null predicts 212.5 with independent errors and 12,700 with the common reset. The predicted reset to local ratio is 59.76 with a conservative 95\% interval of 39.34--111.50. Budget $4\cdot10^8$ additional photons for the two single and two double checks. A mismatch suggests checking for a direct leak or drifts.
+
+\subsection{Then blind a fourth-order image}
+Scan $u_i=\cos((i+1/2)\pi/32)$ for $i=0,\ldots,31$, with dwell fractions $(1\pm0.75 T_4(u_i))/32$, $T_4(u)=8u^4-8u^2+1$. Pool incoherently with no scan order available to the estimator. The profiles agree through degree three. The true fourth coefficients differ by $315/256$. Use fresh references for each mode run. Keep the throughput and dark rate above, $\zeta=0$, using the taps on p.\ 1. The common reset run is a distinct condition outside the reconstruction guarantee.
+
+For the camera use 512 contiguous bins over $[-16,16]$ in diffraction units. Apply throughput 0.5, dark mean $2\cdot10^{-8}$ per bin per incident photon and an equal-duration shutter run. Use 10.65 billion scene photons in this arm. For one sign, both mode arms and the matched camera cost 31.95 billion incident photons plus shutter time. Both signs with separate references double the cost.
+
+\subsection{Compare the variance slopes}
+\code{python3 -B submission/readout.py local.csv --camera camera.csv\\
+\hspace*{2em}--correlated reset.csv}
+Type this as one line. See LAB.md for file formats. For the linear statistic $\mathbf b+\sum_i w_i C_i/N$, the variance times budget is estimated by $\sum_i\|w_i\|^2 C_i/N$. The conditional predictions below apply per comparison. Check bias separately against the hidden profiles.
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\labelfont{Variance-slope ratio}&\labelfont{Plus image, 95\% band}&\labelfont{Minus image, 95\% band}\\\midrule
+Matched camera / local &37.72 [36.97, 38.51]&42.26 [41.42, 43.15]\\
+Reset / local &7.64 [7.43, 7.85]&8.43 [8.20, 8.66]\\\bottomrule
+\end{tabularx}
+
+\startcard{B \quad TWO PHOTONS \quad ORDER TWO}{Blind Hong--Ou--Mandel test}{D4--D5 \quad Blinded pair decisions}
+\textbf{Separate source and apparatus.} Overlap two temporal rails at a balanced splitter, matching all internal modes and pupil orientation. Count coincidences between its two outputs. Use an independent hidden common phase ramp per pair and two independent object offsets. For a displacement pair $x,y$ and swap visibility $v$, the conditional split probability is $[1-v\operatorname{sinc}^2(x-y)]/2$ given full collection. Only the difference is relevant for this coincidence measurement.
+
+\subsection{Choose one schedule before acquisition}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.30\linewidth}YY@{}}
+\toprule
+\labelfont{Setting}&\labelfont{Short \quad D4}&\labelfont{Robust \quad D5}\\\midrule
+Object law & Arcsine times 0.005 or 0.05 & Eight-command version with gain tolerance\\
+Shared hidden tilt & Standard Gaussian & 65-command drive of scale 1.9--2.1\\
+Per-photon efficiency & 0.70 & At least 0.70\\
+Visibility & 0.995 & At least 0.990\\
+False coincidences per incident pair & 0.0001 & At most 0.0001\\
+Mean photons & 80 million & 320 million\\
+Rounds and threshold & 168 of 200 & 621 of 800\\
+Separable success cap & 0.740195 & 0.72459\\
+HOM success forecast & 0.8828912--0.8828913 & At least 0.80315\\
+Size and power bounds & $<0.000515$, $>0.9729$ & $<0.000495$, $>0.9734$\\
+\bottomrule
+\end{tabularx}
+
+D5 allows a 0.5\% common object-scale error, extra independent-of-command differential jitter of rms at most 0.01 and residual ramp errors up to $0.00005$ per wave in displacement units. Use \texttt{controls/tilt.csv} and \texttt{controls/object.csv} exactly as in LAB.md. D4 allows its own quadrature. Neither schedule allows labels, common shifts or input-dependent timing to leak to the analyzer.
+
+\subsection{Lock one decision at a time}
+1.\quad On a separate source controller draw private independent fair swaps. In each round make one batch per image, each a Poisson exposure of mean 100,000 pairs. Keep response common to both. Hide commanded shifts and draw them afresh on every pair.
+
+2.\quad Give the analyzer only the two aggregate coincidence totals in public batch order. Assign the higher total to the broad object. A fair bit resolves ties. Archive the response with a witness before starting the next round. No omissions or early stopping.
+
+3.\quad After all decisions transfer the private key and score. Report the count records and operating conditions. Use \texttt{pair\_readout.py} with \texttt{draw}, \texttt{observe} and \texttt{score} as in LAB.md. This test of separable discrimination is distinct from the optional two-coefficient risk trial in D4, which needs sign analysis and higher efficiency.
+\startcard{A \quad BINARY DETECTOR OPTION}{Clocked acquisition for the four strips}{D8 \quad Recovery veto}
+\small\setlength{\parskip}{3.5pt}
+\textbf{Use in place of continuous Poisson counting.} Use D8's peak rates, cluster and trigger assumptions. The benchmarks below require a recovered first live tick after each switch and the prescribed response after every silent guard. Check late afterpulses and simultaneous-hit reporting. With a different rate model re-evaluate the bound.
+
+\subsection{Choose the guard before acquisition}
+Set the flux to $10^7$ incident photons per second. Run one-nanosecond ticks. Each mode ledger retains the live targets on p.\ 1 and adds a time cap. The recovery guarantee costs all illumination up to the cap, including at most 1.065 seconds of extra illuminated switching time. Allow additional shuttered intervals only with the recovery and stability assumptions of D8.
+
+\begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\labelfont{Limit or prediction}&\labelfont{100 ns}&\labelfont{500 ns}\\\midrule
+Incident cap per mode ledger&10,916,250,000&11,182,500,000\\
+Abort at raw occupied port-ticks&253,470,000&103,305,000\\
+Ideal camera / mode, lower bound&3.0738&3.0006\\
+Matched camera / local, plus image&36.39--37.22&35.53--36.34\\
+Reset / local, plus image&7.52--7.76&---\\\bottomrule
+\end{tabularx}
+
+The first risk comparison is necessary camera photons divided by sufficient receiver photons at 0.01. The last two rows are 95\% prediction intervals for the cap-adjusted count statistics of D8, per comparison. Use 100 ns for both mode ledgers of the reset comparison. The controls for the camera are the same as on p.\ 2.
+
+\subsection{Program and record}
+On the private controller generate the stretch list. Choose \texttt{plus}, \texttt{minus} or \texttt{unknown}. For the latter the fixed scene is used on every scene stretch. The calibration stretches use their individual commands.
+\code{python3 -B submission/recovery.py plan local plus 100 > private.csv}
+Each stretch starts recovered. At each eligible tick credit 2 units if empty, 1 if hit on each unfinished port. Add one count on a hit. Do not credit or count during vetoes. Every occupied tick, including in vetoes or on a finished port, starts the guard again. Stop at the first boundary where every port has reached its last-column target. On either cap abort return zero and report the failure.
+
+\subsection{Audit and reduce}
+Log every nonempty tick with the stretch ID, tick starting at zero, and integer port mask. Bit 0 is the first port of the setting. Add a zero mask at the exclusive ending tick for each stretch. See LAB.md for the exact file format. For a completed ledger use
+\code{python3 -B submission/recovery.py reduce local plus 100 raw.csv > local.csv}
+Keep timing, order and source labels on the private side. Transfer only the aggregated rows. On the inference side use
+\code{python3 -B submission/readout.py local.csv --guard 100}
+The guard option applies the projection onto the coefficient ball and prices the cap. Keep failed calibrations as zero. For the two optional control files add the switches on p.\ 2. This digital ledger has its own rate conditions and cannot be combined with the D7 drift certificate without further checks.
+
+
+\startcard{C \quad CIRCULAR PUPIL \quad QUICK TRIAL}{Blind orientation with one detector}{D9--D10 \quad Two squares}
+\textbf{Target.} With normalized circular pupil $|t|\le1$ use point waves $e^{-iX\cdot t}$, $d=1/4$. A has the four points $(d,0),(-d,0),(0,d),(0,-d)$ and B has $(\pm d/\sqrt2,\pm d/\sqrt2)$ with all signs. Each image is an equal incoherent mixture, independent on each photon. Both have identical moments through degree three. The angular harmonic at order four changes sign.
+
+\subsection{Instrument and score}
+Compare the pupil to its reflection in the first coordinate. Keep the difference. Compare that full field to its reflection in the second coordinate. Again keep the difference. Use a bucket detector. Reject all other light and charge it. A point on an axis gives a perfect null for ideal reflections.
+
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\labelfont{Quantity}&\labelfont{Value or instruction}\\\midrule
+Exposure & Two Poisson batches of 300,000 mean incident photons each, one A and one B, hidden fair swap.\\
+Local test & Independent phase errors of mean leakage 0.0005 per stage. Fixed relative phases $2\arcsin\sqrt{0.0005}$ also work.\\
+Control & Assign both stages to their opposite parity on a common 0.0005 fraction of the exposure.\\
+Detection & Throughput $0.50$, dark mean $2\cdot10^{-6}$ per incident photon. At $10^7$/s, 20 Hz dark and 30 ms live per batch.\\
+Decision & B is the larger count, break ties by fair coin. Commit each decision before the next round.\\\bottomrule
+\end{tabularx}
+
+Use 100 rounds, 60 million incident photons, and a new independent run of the same size for the control. Nominal local means are 1.796 and 7.846 counts. Control means are 74.440 and 80.490. The separate 95\% prediction intervals are 95--100 and 59--78 wins. Record every round.
+
+\subsection{Predeclare the local test}
+\textbf{At least 82 wins} has probability below 0.000406 for any ideal position camera and power above 0.9963 under the D10 model. Check its full tolerances. In particular the position deviation must be at most $10^{-4}$ in $X$, relative weight error at most $4\cdot10^{-4}$ and relative batch-mean error at most $10^{-4}$. No source-dependent tags or timing leaks are permitted. Verify the actual joint leakage and residual field error separately. Report failed conditions and do not pool the control.
+
+\code{python3 -B submission/pair\_readout.py draw square key.csv\\
+python3 -B submission/pair\_readout.py observe square answers.csv 1 1 8\\
+python3 -B submission/pair\_readout.py score square answers.csv key.csv}
+Use the private key on the source controller only until unblinding. The middle line illustrates round 1 with example counts. Report actual counts in their original order. Use an external witness or timestamp, since plain CSV files can be edited.
+
+\startcard{D \quad CIRCULAR PUPIL \quad RECONSTRUCTION}{All fourteen coordinates through degree four}{D11 \quad Six modes}
+\textbf{Separate experiment.} Use the same circular pupil at $\Delta=1/4$. The unknown density is arbitrary on the normalized unit disk. The six coherently sorted modes have radial degree $j=0,1,2$ and signed angular indices $p=-j,-j+2,\ldots,j$. Correct their degree phases so that a point at $(r,\psi)$ supplies amplitude $2\sqrt{j+1}\,J_{j+1}(r/4)e^{ip\psi}/(r/4)$. Use the limiting values at zero. Reject unsorted light. Verify the sign by rotating an off-axis point.
+
+\subsection{Amplitude taps after sorting}
+\begin{tabularx}{\linewidth}{@{}lYYYY@{}}
+\toprule
+\labelfont{Group}&\labelfont{Degree 0}&\labelfont{Degree 1}&\labelfont{Degree 2}&\labelfont{Ports}\\\midrule
+A&$1/20$&$24/25$&0&3\\
+B&0&$7/25$&$5/13$&6\\
+C&0&0&$12/13$&3\\\bottomrule
+\end{tabularx}
+
+Within a group of size $n$ assign each nonzero tap to input $p\bmod n$, then apply the Fourier transform $\exp(-2\pi i kp/n)/\sqrt n$ into output $k=0,\dots,n-1$. Leave unused inputs dark. Operate all three groups simultaneously.
+
+\subsection{Acquisition}
+For each row rotate the input by $2\pi l/12$ for $l=0,\ldots,11$ with equal expected photons per rotation. Use independent Poisson exposures. All point probes start on the positive first axis or at the center. The field amplitudes, gains, counting offsets and efficiency must be stable across signals and references. Check the total rates and underlying gain and response limits in D11.
+
+\begin{tabularx}{\linewidth}{@{}lYr@{}}
+\toprule
+\labelfont{File label}&\labelfont{Input}&\labelfont{Incident billions, 12 rotations}\\\midrule
+\texttt{scene} &Unknown image&17\\
+\texttt{0}&Point at center&2\\
+\texttt{0.7}&Point at normalized radius 0.7&5\\
+\texttt{1}&Point at unit radius&12\\\bottomrule
+\end{tabularx}
+
+\subsection{Readout}
+Write 48 headerless CSV rows. Give label, integer $l$, three A counts, six B counts, then three C counts in ascending output order from zero. Each count is an integer. Use
+\code{python3 -B submission/disk\_readout.py record.csv}
+The result uses complex calibration blocks on 12th roots of unity. A failed inverse guard gives a zero vector. Include that failure in the trial. With the D11 assumptions the total risk bound is 0.00923 at 36 billion mean incident photons, including all references. An ideal continuous camera requires at least 110.498 billion at 0.01. The quick trial on p.\ 5 does not require this sorter.
+
+\startcard{E \quad PULSED ALTERNATIVE TO C}{One steering command per laser pulse}{D12 \quad Private source}
+\textbf{Choose in advance.} Use the two squares and the cascaded reflection differences of p.\ 5. Each pulse now has one vertex for all its photons. The camera comparison allows the label of every pulse and full use of coincident positions. The nominal optical win probability is 97.8974\%, the ideal camera ceiling 66.0\%.
+
+\subsection{On a private source controller}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\labelfont{Command}&\labelfont{Setting}\\\midrule
+Pulse & 0.01 incident photons on average, independent Poisson emission in each slot given its command.\\
+Angle & Fresh private uniform two bits $i=0,1,2,3$ on every pulse. Use $i\pi/2$ for A or $i\pi/2+\pi/4$ for B. Same radius $1/4$.\\
+Batch & 30,000,000 pulses of one orientation. At 10 MHz, 3 seconds live. Send both orientations in a secret fair order.\\
+Local & Use fixed relative phase errors $2\arcsin\sqrt{0.0005}$ at both stages. Nominal efficiency $0.50$.\\
+Control & In a separate run put both phases at $\pi$ on 15,000 slots per batch and zero otherwise.\\
+Counting & One bit per slot at the final dark port. Nominal dark mean $2\cdot10^{-8}$ per slot. Fully recover before the next gate.\\\bottomrule
+\end{tabularx}
+
+\subsection{Commit 200 decisions before unblinding}
+Use the larger hit total for B. Break ties by independent fair coin. Budget 120 million nominal incident photons, 20 minutes live at 10 MHz, plus the same amount for a fresh control. The 95\% prediction intervals are 191--199 and 124--150 wins. The predicted control to local variance ratio is 15.9555. Use new files per trial.
+
+\code{python3 -B submission/pair\_readout.py draw pulse key.csv\\
+python3 -B submission/pair\_readout.py observe pulse answers.csv 1 1 8\\
+python3 -B submission/pair\_readout.py score pulse answers.csv key.csv}
+The middle line illustrates round 1 with example data. Witness each commitment before the next round. No deletion of ties. Score the local run separately.
+
+\subsection{Acceptance limits}
+Read the full D12 conditions before use. Check relative pulse power within 0.0003 for each command and 0.0001 averaged over the four commands. Enforce the $0.00007$ root-distance allowance including timing cues. Verify receiver leakage, field error, dark rate and recovery. Under these conditions the optical probability exceeds 89.9\% and the ideal camera ceiling is 72.6\%. At least 168 local wins has camera probability below 0.000102 and power above 0.9965. These are model predictions. The scorer does not check equipment or information leaks.
+
+
+\startcard{F \quad SHARED STEERING ERROR}{Predeclaring and reporting the pulse test}{D13 \quad Affine commands}
+\textbf{Separate version of E.} Use the p.\ 7 pulse and slot settings, binary detector, hidden two-bit draws and commitment rules. Choose this version before the first measurement. Each of the eight points is commanded from one common real two-by-two matrix $M$ and offset $a$. For unit vectors $z_k$ at angles $k\pi/4$ use
+\[
+    x_k=a+ M z_k/4,\qquad
+           |a|\le0.005,\quad \|M-I\|_{\rm op}\le0.02 .
+\]
+A uses even $k$ and B uses odd $k$. Verify one common map for both batches. Apply D12's residual preparation and mark limits \emph{after} the deformation. If required to stay inside radius $1/4$, verify that separately. An offset or gain estimate alone cannot certify freedom from timing or source leaks.
+
+\subsection{Simultaneous requirements for the local power calculation}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\labelfont{Quantity}&\labelfont{Acceptance limit}\\\midrule
+Source & 0.01 mean photons per slot with relative error at most 0.0003 individually, 0.0001 averaged over the square.\\
+Timing and field & Root-density distance at most 0.00007 per photon to each deformed command and a common tag law.\\
+Reflection stages & Both mean leakage powers at most 0.0006 and their joint moment at most $10^{-6}$.\\
+Residual field & Total root-power change at the counted port at most 0.00027, including preparation.\\
+Detector & Common efficiency 0.45--0.55. Dark mean at most $3\cdot10^{-8}$ per slot. Fully recovered binary readout.\\\bottomrule
+\end{tabularx}
+
+\subsection{One primary result}
+Use 200 independent fair orders and two batches of 30 million slots per order, 120 million mean incident photons. Commit every decision before the next round. Archive the schedule privately. Use the actual two totals in place of 1 and 8 below.
+\code{python3 -B submission/pair\_readout.py draw affine key.csv\\
+python3 -B submission/pair\_readout.py observe affine answers.csv 1 1 8\\
+python3 -B submission/pair\_readout.py score affine answers.csv key.csv}
+\textbf{At least 171 correct} has camera probability below 0.000167 and optical power above 0.9971. The nominal prediction is 191--199 wins in a 95\% interval. Do not pool the correlation control.
+
+The scorer also gives a 99\% lower confidence limit on the ideal camera dose ratio to match the average conditional win probability. For 171, 191 or 196 wins the limits would be 1.13, 3.33 or 4.82. Use the source assumptions of D13 throughout, including when adding camera slots. Report failed checks. The confidence statement is for one predeclared primary run.
+
+
+
+
+\startcard{G \quad DETECTOR OPTION FOR F}{Counting with a hold-off}{D14 \quad Recovery and afterpulses}
+\textbf{Same source, orders and score as F.} Use this alternative for the local arrangement if the detector needs several pulse periods to recover. Continue to charge every gate, whether enabled or disabled. Do not extend a batch to make up lost detections.
+
+\subsection{Gate schedule}
+Start each 30-million-slot batch fully reset. A shuttered wait is extra wall time. Keep the reset protocol independent of the hidden order. Record a bit only on enabled gates. After a hit at slot $k$, disable the next $g$ complete gates. The next allowed hit is at $k+g+1$. Fix $g$ between 1 and 100 before taking data. At 10 MHz, 100 disabled gates give 10 microseconds of hold-off.
+
+\subsection{Check the conditional detector model}
+On enabled gates verify the fresh prompt response as a lower bound and (V1) as an upper bound. Include dark triggers and all late afterpulses, even those caused by other afterpulses. Verify the history dependence and any recovery effects of light arriving during hold-off. Check the first enabled gate as well as longer delays. Use the D13 source and transfer tolerances. The residual log hazard $r$ is a bound per registered hit on the sum of the delayed contributions after hold-off. An average afterpulse fraction cannot establish this bound.
+
+\begin{tabularx}{\linewidth}{@{}lYYY@{}}
+\toprule
+\labelfont{Cap $r$}&\labelfont{Win floor}&\labelfont{Power floor}&\labelfont{Dose ratio floor}\\\midrule
+0.001&0.9118&0.9970&4.02\\
+0.01&0.9095&0.9957&3.93\\
+0.05&0.8985&0.9803&3.57\\
+0.10&0.8828&0.9055&3.12\\\bottomrule
+\end{tabularx}
+
+\subsection{Archive the gates before each commitment}
+Use a new CSV per round. For every registered hit log the batch, 1 then 2, followed by its zero-based slot. End each batch with the exclusive endpoint 30000000. For example, the following five lines describe two hits, then one.
+\code{1,0\\1,101\\1,30000000\\2,7\\2,30000000}
+\code{python3 -B submission/holdoff.py round.csv --gates 100}
+Enter the two printed totals, in order, in the \texttt{observe affine} command on p.\ 8. Never omit an unfavorable round. Archive failures of the electronic checks. A successful replay alone cannot validate the detector assumptions.
+
+\textbf{Same 171 of 200 threshold.} The scorer's lower confidence limit uses the camera and source specifications. The table above additionally requires the receiver and detector model. It does not cover the bright correlation control.
+
+
+\startcard{H \quad PRIVATE MONITOR FOR F}{Testing the source before attenuation}{D15 \quad Laser audit}
+\textbf{A different source specification.} Use the common steering map of p.\ 8. Allow a common power factor in $[0.95,1.05]$ within each round. Freeze all eight command laws independently of the trial schedule. The private source controller must keep its monitor records, pass indicators and reference controls away from the decision recorder and comparator.
+
+\subsection{Run a second interferometer on the source side}
+Use a common coherent pulsed laser. In each slot send 0.01 nominal mean photons to the imaging apparatus. Split a bright copy of the same command waveform before attenuation. Interfere it on a balanced splitter against a matched reference, for example from a bank of eight static beams. Count occupied gates at the difference port. Use these limits from D15.\par
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+\labelfont{Quantity}&\labelfont{Specification}\\\midrule
+Monitor inputs & $10^5$ nominal mean photons in each beam per slot. Use the same common power factor as the trial arm.\\
+Reference quality & Field norm error up to $2\cdot10^{-5}$ relative to the nominal deformed unit wave, including all mark modes and switching.\\
+Good source & Actual field within $1.5\cdot10^{-5}$ in norm of the comparison beam. This assumption enters the power forecast.\\
+Monitor & Recovered each slot, efficiency at least 0.4 on all relevant modes, dark mean at most $3\cdot10^{-8}$ per slot. Verify (V4).\\\bottomrule
+\end{tabularx}
+
+\subsection{Keep a private file for all 200 rounds}
+Within each round and each command count the monitor hits in the first five million occurrences, or all occurrences if fewer. The 1600 CSV rows in round and angle order have four integers, giving round (1--200), angle index (0--7), total occurrences and monitor hits. Finish all commitments before any release.
+\code{python3 -B submission/source\_check.py audit.csv}
+Require \textbf{at least five million occurrences and at most 130 monitor hits in every cell}. On failure report a failed study. No retries. The audit cannot validate the reference or detect a monitor blind to a particular time label.
+
+\subsection{After a pass}
+Use the p.\ 8 threshold of 171 and its confidence limit. Add $2\cdot10^{-9}$ to the printed tail probability, capping at one. These are unconditional bounds over the whole study including audit failures. With the p.\ 9 detector and residual hazard at most 0.05, good-source power exceeds 0.9555.
+
+\textbf{Two budgets.} Charge 120 million nominal photons at the imaging input. The source audit uses $2.4\cdot10^{15}$ nominal photons on a separate ledger. The dose comparison concerns the imaging input alone.
+
+\end{document}

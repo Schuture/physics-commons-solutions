@@ -1,0 +1,28 @@
+\clearpage
+\thispagestyle{empty}
+\hypertarget{recipe}{}\pdfbookmark[0]{Five-output receiver}{bookRecipe}
+{\color{Ocean}\sffamily\bfseries INCOHERENT IMAGING \quad / \quad RECEIVER SETUP}
+\hfill{\sffamily\small\color{Muted}Order 4 \quad $\Delta=1/4$ \quad $\tau=0.1$}\par
+{\color{Ocean}\hrule height 1.2pt}
+\vspace{8pt}
+{\sffamily\bfseries\fontsize{24}{26}\selectfont
+Four coefficients from five counts\par}
+\vspace{4pt}
+\textbf{Certified sufficient budgets.} Use \textbf{95,110,783} incident photons for nominal calibration or \textbf{101,004,814} if each realized mode $L,O,D$ stays within $10^{-5}$ in pupil norm of its nominal vector including phase, and the modes remain orthonormal. Other optics and detectors are ideal. The worst expected sum of the four squared errors is at most $0.01$ in either case.
+
+\subsubsection*{1. Sort three phased Legendre modes and rotate the even pair}
+A point $X=u/4$ has unit pupil vector $e^{-iXt}$ in $L^2([-1,1],dt/2)$. Use $e_j=(-i)^j\sqrt{2j+1}\,P_j(t)$ with Legendre $P_j(1)=1$ for $j=0,1,2$. Keep the complement.
+\input{rotation.tex}
+\subsubsection*{2. Split optical power as shown, preserving phase}
+\input{five.tex}
+Both interferometers are balanced. Use the sum port for $+$ and difference port for $-$. Add the complement incoherently after directing each such photon to either A label with equal probability. Count the remaining three quarters of mode $D$ directly.
+
+\subsubsection*{3. Apply the integer matrix to a single exposure}
+Let $n=A_++A_-+B_++B_-+D_{\rm dir}$, $D_A=A_+-A_-$, $S_B=B_++B_-$ and $D_B=B_+-B_-$. The target at row $j$ is the object average of $\sqrt{2j+1}\,P_j(u)$. Use the integers exactly as printed.
+\input{readout.tex}
+\textbf{Check the readout.} In \texttt{workbench.html} select \textbf{Five outputs}. Alternatively, from the submission directory replace the five example integers below by $A_+, A_-, B_+, B_-, D_{\rm dir}$, in that order.
+\begin{small}\begin{verbatim}
+python3 -B worksheet.py --five 49829170 49824849 172351 172615 1015
+\end{verbatim}\end{small}
+{\small\color{Muted}Scope and proof in \texttt{thresholds.pdf}, Appendix I \S6. Verify with \texttt{python3 -B five.py}. These computer-assisted guarantees include rounding and arbitrary nonnegative images on the specified support. They assume independent photons, known centering and no background. A risk bound does not certify the error in a single data realization.\par}
+

@@ -1,0 +1,99 @@
+\documentclass[10pt]{article}
+\usepackage[paperwidth=8.25in,paperheight=11in,left=.92in,right=.92in,top=.91in,bottom=.88in,headheight=15pt,headsep=17pt,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{sourceserifpro,sourcesanspro,booktabs,xcolor,tikz,titlesec,fancyhdr,needspace}
+\usepackage{graphicx}
+\definecolor{Ink}{HTML}{142942}
+\definecolor{Ocean}{HTML}{006963}
+\definecolor{Camera}{HTML}{A84218}
+\definecolor{Muted}{HTML}{465970}
+\definecolor{Grid}{HTML}{C8D5DC}
+\definecolor{Pale}{HTML}{F2F7F9}
+\usepackage[colorlinks=true,linkcolor=Ocean,urlcolor=Ocean,bookmarksopen=true,bookmarksopenlevel=1,pdftitle={Photon thresholds for an arbitrary sub-Rayleigh image}]{hyperref}
+\newcommand{\running}{Minimax photon thresholds}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{Ocean}INCOHERENT IMAGING}
+\fancyhead[R]{\sffamily\small\color{Muted}\running}
+\fancyfoot[L]{\hyperlink{start}{\sffamily\small Contents}\quad{\color{Grid}\vrule width.6pt}\quad\hyperlink{NOTES}{\sffamily\small Main theorem}}
+\fancyfoot[R]{\sffamily\small\bfseries\color{Ink}\thepage}
+\renewcommand{\headrule}{\color{Grid}\hrule height 0.5pt}
+\pagestyle{fancy}
+\setlength{\parskip}{4.1pt plus 0.6pt minus 0.8pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1.8em}
+\renewcommand{\baselinestretch}{1.07}
+\renewcommand{\arraystretch}{1.16}
+\interdisplaylinepenalty=10000
+\widowpenalty=6000
+\clubpenalty=6000
+\raggedbottom
+\newcommand{\chaptername}[2]{\clearpage
+ \renewcommand{\running}{#1}
+ \hypertarget{#2}{}\label{sec#2}
+ \pdfbookmark[0]{#1}{book#2}
+ {\sffamily\bfseries\fontsize{10}{12}\selectfont\color{Ocean}\MakeUppercase{#1}}\par
+ \vspace{1pt}}
+\titleformat{\section}{\color{Ink}\sffamily\bfseries\fontsize{21}{24}\selectfont}{}{0pt}{}
+\titleformat{\subsection}{\color{Ocean}\sffamily\bfseries\fontsize{15}{18}\selectfont}{}{0pt}{}
+\titleformat{\subsubsection}{\color{Ink}\sffamily\bfseries\fontsize{12}{14}\selectfont}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{1pt}
+\titlespacing*{\subsubsection}{0pt}{8pt}{1pt}
+\newsavebox{\mathbox}
+\newcommand{\showeq}[3]{%
+ \begingroup
+ \sbox\mathbox{$\displaystyle #2$}%
+ \ifdim\wd\mathbox > #1\linewidth
+    \typeout{Autoscale line \the\inputlineno\space width \the\wd\mathbox}
+    \begin{equation*}\resizebox{#1\linewidth}{!}{\usebox\mathbox}#3\end{equation*}%
+ \else
+    \begin{equation*}\usebox\mathbox#3\end{equation*}%
+ \fi\endgroup}
+\newcommand{\contentslink}[3]{%
+ \hyperlink{#1}{{\sffamily\bfseries #2}}\quad
+ {\small\color{Muted}#3}\hfill{\small\sffamily\bfseries\pageref{sec#1}}\par}
+\begin{document}
+\color{Ink}
+\thispagestyle{empty}\enlargethispage{18pt}
+\hypertarget{start}{}\pdfbookmark[0]{Summary and contents}{bookStart}
+{\color{Ocean}\sffamily\bfseries INCOHERENT IMAGING \qquad\color{Muted}\normalfont\sffamily RESEARCH NOTE}
+\hfill{\sffamily\small\color{Muted}Literature through 25 December 2026}\par
+{\color{Ocean}\hrule height 1.2pt}
+\vspace{7pt}
+{\sffamily\bfseries\fontsize{27}{30}\selectfont
+ Photon thresholds for an arbitrary\\sub-Rayleigh image\par}
+\vspace{5pt}
+{\large For a flat rectangular pupil, how much detail can one exposure buy?
+We measure detail by the first $m$ nonconstant Legendre coefficients on the known object support. Every nonnegative density is allowed, including arbitrary structure beyond those coefficients.\par}
+\vspace{2pt}
+At fixed small total squared-error tolerance, the logarithm of the minimax photon count is asymptotic to $m\log(m/\Delta)$ for quantum measurements and $2m\log(m/\Delta)$ for an ideal camera. The argument matches the counts themselves within constant factors, uniformly for $0<\Delta\le1/4$. A fixed single-photon receiver splits each degree between two calibrated pupil amplitudes. At the same exposure the quantum receiver recovers asymptotically twice as many coefficients as the camera when the recoverable order diverges.\par
+\vspace{3pt}
+{\sffamily\bfseries\large Certified intervals for the required photon count}\hfill
+{\sffamily\small $\Delta=1/4$ \quad $\tau=0.1$}\par
+\input{chart.tex}
+{\small\color{Muted}
+Bars bracket the optimum between a necessary and a sufficient count, rounded outwards to $0.01$ on a base-10 log scale. At order six the camera needs at least 349,971 times the budget sufficient for a four-mode receiver with a complement. Appendices F and I give exact bounds and verification procedures.\par}
+\vspace{7pt}
+{\color{Grid}\hrule height .6pt}
+\vspace{3pt}
+\setlength{\parskip}{.45pt}
+\contentslink{NOTES}{Main result and proof}{The receiver, reconstruction, bias and joint converse}
+\contentslink{SORTER}{A\quad Conventional sorting}{The penalty for adjacent-mode interference}
+\contentslink{MIXING}{B\quad Optical design}{The exponent as a function of accessible modes}
+\contentslink{FRINGES}{C\quad Dark fringes}{The two-thirds power for shrinking widths}
+\contentslink{CROSSOVER}{D\quad Exponential widths}{The limit on a reciprocal-integer grid}
+\contentslink{PRECISION}{E\quad Precision}{Exact bias removal and the camera penalty}
+\contentslink{CERTIFICATES}{F\quad Certified examples}{Finite photon budgets and filter specifications}
+
+\contentslink{BENCH}{G\quad Three-mode recipe}{A fixed rotation and a photon-count worksheet}
+\contentslink{LOGLAW}{H\quad Short proof}{An independent derivation of the log thresholds}
+
+\contentslink{PORTS}{I\quad Minimum outcomes}{A single network with $m+1$ count categories}
+\contentslink{BACKGROUND}{J\quad Diffuse background}{A noise spectrum that changes the photon law}
+\contentslink{COLLECTIVE}{K\quad Collective advantage}{Exact constants and an even–odd effect}
+\contentslink{TRANSITION}{L\quad Quantum risk curve}{The limit at fixed error tolerance}
+\contentslink{CAMERALIMIT}{M\quad Camera risk curve}{A bounded normal mean and the sharp ratio}
+\contentslink{BLOCKS}{N\quad Grouping photons}{Collective advantage at fixed tolerance}
+\contentslink{FIELD}{O\quad Camera field of view}{Sensor extent, active length and pixel count}
+\clearpage
+\setlength{\parskip}{4.1pt plus 0.6pt minus 0.8pt}

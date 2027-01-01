@@ -1,0 +1,30 @@
+\thispagestyle{empty}
+\hypertarget{NOTES}{}\pdfbookmark[0]{One-exposure resolution}{bookMain}
+{\color{Ocean}\sffamily\bfseries INCOHERENT IMAGING}\hfill
+{\sffamily\small\color{Muted}Short proof \quad / \quad Optical design}\par
+{\color{Ocean}\hrule height 1.2pt}
+\vspace{8pt}
+{\sffamily\bfseries\fontsize{27}{30}\selectfont
+How much detail fits in one exposure?\par}
+\vspace{5pt}
+{\large For a known support and rectangular pupil, a quantum receiver recovers asymptotically twice as many Legendre coefficients as an ideal full-field camera when the recoverable order diverges.\par}
+\vspace{3pt}
+\textbf{Proved.} In diffraction units let $[-\Delta,\Delta]$ contain an arbitrary nonnegative unit-mass incoherent object. Count every incident photon. Require worst-case expected \emph{total} squared error at most $\tau^2$ on the first $m$ rescaled orthonormal Legendre coefficients. For fixed $0<\tau\le0.1$, uniformly over $0<\Delta\le1/4$, the minimum photon counts satisfy
+\[
+ \log n_Q \sim m\log(m/\Delta), \qquad
+ \log n_D \sim 2m\log(m/\Delta).
+\]
+The proof on the following pages allows biased estimation, arbitrary unmeasured structure, and all collective quantum measurements in the lower bound. A simple attaining measurement splits each degree between two pupil amplitudes. Measuring their product by interference requires only about half the degree in either amplitude. The camera faces the full degree in intensity. Inverting the laws gives the factor of two on recoverable order, since multiplying a large degree by a fixed factor changes $\log(m/\Delta)$ by a bounded amount.
+
+\vspace{3pt}
+{\sffamily\bfseries\large How large is the gap at finite order?}\hfill
+{\sffamily\small $\Delta=1/4$ \quad $\tau=0.1$}\par
+\input{chart.tex}
+{\small\color{Muted}
+The bars bracket the minimax photon count between a necessary and a sufficient budget. The base-10 log endpoints are rounded outwards to $0.01$. These computer-assisted inequalities use the full-precision networks of Appendix I \S5 and the lower and camera bounds of Appendix F in the full paper. No finite computation is needed for the logarithmic proof.\par}
+
+\vspace{5pt}
+\textbf{A design to try.} The last page gives a simplified three-mode, five-output network, including the count matrix. With rounding included, 95,110,783 photons suffice at order four for the parameters above. Every camera estimator needs at least 16,799,157,733. The guarantee is an expectation over exposures under the ideal model.
+
+\textbf{Context.} \href{https://arxiv.org/pdf/2010.11084v4\#page=10}{Tsang \S V} poses reconstruction via moments or generalized Fourier coefficients. \href{https://arxiv.org/pdf/2607.21524v2\#page=50}{Tsang \S\S9--10} gives local sensitivity benchmarks. The thresholds here concern global minimax risk as the order grows. The full paper, \texttt{thresholds.pdf}, gives sharper count laws, exact limiting experiments, proof of the finite certificates, and separate analyses of background and finite field of view.
+

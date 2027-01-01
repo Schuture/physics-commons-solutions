@@ -1,0 +1,61 @@
+\ifdefined\ReaderEdition
+\documentclass[11pt,letterpaper]{article}
+\else
+\documentclass[10pt,letterpaper]{article}
+\fi
+\usepackage[margin=0.92in,top=0.90in,bottom=0.86in,headheight=23pt,headsep=14pt,footskip=29pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,array,tabularx,xcolor,fancyhdr}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\usepackage[scaled=.91]{helvet}
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{17354D}
+\definecolor{teal}{HTML}{086965}
+\definecolor{rust}{HTML}{AE412E}
+\definecolor{ice}{HTML}{E2EBEE}
+\definecolor{graytext}{HTML}{485F6F}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal,bookmarksnumbered=true,pdfdisplaydoctitle=true}
+\newcommand{\volname}{Proofs and experimental protocols}
+\newcommand{\runtitle}{Photon costs in sub-Rayleigh imaging}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\bfseries\color{navy}\runtitle}
+\fancyhead[R]{\sffamily\footnotesize\color{graytext}\volname}
+\fancyfoot[L]{\sffamily\small\color{teal}\nouppercase{\leftmark}}
+\fancyfoot[R]{\sffamily\small\bfseries\color{navy}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{ice}\leaders\hrule height .8pt\hfill}}
+\renewcommand{\headrulewidth}{.8pt}
+\setcounter{secnumdepth}{0}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt plus 0.8pt minus 0.3pt}
+\setlength{\emergencystretch}{2.8em}
+\linespread{1.045}
+\raggedbottom
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\titleformat{\section}{\sffamily\bfseries\color{navy}\LARGE}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\bfseries\color{teal}\large}{}{0pt}{}
+\titleformat{\subsubsection}{\sffamily\bfseries\color{navy}\normalsize}{}{0pt}{}
+\titlespacing*{\section}{0pt}{7pt plus 5pt}{4pt}
+\titlespacing*{\subsection}{0pt}{9pt plus 3pt}{1pt}
+\titlespacing*{\subsubsection}{0pt}{6pt plus 3pt}{0pt}
+\newcommand{\eyebrow}[1]{{\sffamily\small\bfseries\color{rust}#1}\par}
+\newcommand{\labelfont}[1]{{\leavevmode\sffamily\bfseries\color{navy}#1}}
+\newsavebox{\mathbox}
+\newlength{\eqwidth}
+\newcommand{\dsp}[2]{%
+  \setlength\eqwidth{\linewidth}%
+  \ifx\relax#1\relax\else\addtolength\eqwidth{-4.1em}\fi%
+  \sbox{\mathbox}{$\displaystyle #2$}%
+  \begin{equation*}
+    \ifdim\wd\mathbox>\eqwidth\resizebox{\eqwidth}{!}{\usebox{\mathbox}}\else\usebox{\mathbox}\fi
+    \ifx\relax#1\relax\else\tag{#1}\fi
+  \end{equation*}%
+}
+\usepackage{etoolbox}
+\AtBeginEnvironment{tabularx}{\setlength{\parskip}{0pt}\renewcommand{\arraystretch}{1.22}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\newcommand{\arxiv}[2]{\href{https://arxiv.org/pdf/#1}{#2}}
