@@ -1,5 +1,5 @@
 {
-  "theorem_1_ebm_causality_and_reflection": {
+  "result_1_ebm_wave_action_and_wiener_khinchin": {
     "dEc_dt_symbolic": "0",
     "dEp_plus_gEr_symbolic": "0",
     "dEm_plus_gEr_symbolic": "0",
@@ -13,9 +13,13 @@
       -0.6,
       -0.8823529411764706,
       -0.9459459459459459
-    ]
+    ],
+    "wiener_khinchin_exp_2piE0_minus_b2lc": "0",
+    "wiener_khinchin_exp_spectrum": "b2*ell_c/(2*pi*(ell_c**2*k_z**2 + 1))",
+    "wiener_khinchin_gau_lc_err": "0",
+    "wiener_khinchin_gau_2piE0_minus_b2lc": "0"
   },
-  "theorem_2_3_asymmetric_cb_and_breakdown": {
+  "scaling_2_3_asymmetric_cb_and_breakdown": {
     "chi_p_bare_over_chi_m_symbolic": "dz_m*ell_par_p/(dz_p*ell_par_m)",
     "imbalance_factor_check": "0",
     "refl_eq_tau_nl_p": "2*tau_exp",
@@ -68,7 +72,7 @@
       }
     ]
   },
-  "theorem_4_directional_stability_bias": {
+  "analysis_4_directional_stability_bias": {
     "leakage_crossover_formula": "sin(Delta_theta_crit / 2) = (C_par / C_perp)^(1/(2*zeta_perp)) * ell^((zeta_par - zeta_perp)/zeta_perp)",
     "gs95_crossover_scaling": "Delta_theta_crit(ell) ~ 2 * (ell / L_0)^(1/2) (strictly shrinks at smaller scales!)",
     "two_sided_bias_demo": {
@@ -116,6 +120,24 @@
         "true_E_kpar_index_after_selection": -2.0,
         "keep_frac_small_lag": 1.0,
         "keep_frac_large_lag": 1.0
+      },
+      "outer_10deg": {
+        "theta_tol_deg": 10.0,
+        "apparent_S2_slope": 0.9306,
+        "apparent_E_kpar_index": -1.9306,
+        "true_S2_slope_after_selection": 1.0,
+        "true_E_kpar_index_after_selection": -2.0,
+        "keep_frac_small_lag": 0.3833,
+        "keep_frac_large_lag": 0.3833
+      },
+      "outer_20deg": {
+        "theta_tol_deg": 20.0,
+        "apparent_S2_slope": 0.9064,
+        "apparent_E_kpar_index": -1.9064,
+        "true_S2_slope_after_selection": 1.0,
+        "true_E_kpar_index_after_selection": -2.0,
+        "keep_frac_small_lag": 0.6816,
+        "keep_frac_large_lag": 0.6816
       }
     }
   }

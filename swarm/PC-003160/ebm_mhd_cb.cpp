@@ -12,9 +12,7 @@
 //   d_t p_t   = -(u_t . grad') p_t - gamma * p_t * div'(u_t)
 //
 // Compile:
-//   g++ -O3 -fopenmp -std=c++17 submission/PC-003160/ebm_mhd_cb.cpp -Wl,--no-as-needed \
-//       /usr/lib/x86_64-linux-gnu/libfftw3_omp.so.3 \
-//       /usr/lib/x86_64-linux-gnu/libfftw3.so.3 -lm -o .tmp/PC-003160/ebm_mhd_cb
+//   g++ -O3 -fopenmp -std=c++17 ebm_mhd_cb.cpp -l:libfftw3_omp.so.3 -l:libfftw3.so.3 -lm -o ebm_mhd_cb
 
 #include <cmath>
 #include <cstdio>
@@ -68,9 +66,9 @@ struct Params {
     double pbs_amp = 0.0;            // injected nonpropagating pressure-balanced structure rms (for cmhd_mix)
     double nu4 = 8.0;                // 4th-order grid-normalized hyperdiffusivity rate at k_cut
     int seed = 3160;
-    int nthreads = 3;
+    int nthreads = 2;
     int diag_every = 20;
-    std::string out_prefix = ".tmp/PC-003160/cmhd";
+    std::string out_prefix = "cmhd";
     std::string snap_a_list = "1.5,2.5,4.0";
 };
 

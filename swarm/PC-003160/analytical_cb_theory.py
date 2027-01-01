@@ -1,20 +1,26 @@
 #!/usr/bin/env python3
 """
-PC-003160 Pillar A: Analytical Multi-Timescale Dynamical Justification &
-Asymmetric Critical-Balance Theorems for Inhomogeneous Expanding Solar-Wind Turbulence.
+PC-003160 Pillar A: Analytical Multi-Timescale Framework & Exact Wave-Action Identities
+for Critical Balance in Inhomogeneous Expanding Solar-Wind Turbulence.
 
-Symbolically proves (SymPy) and numerically verifies (<1e-14):
-  - Theorem 1: Exact wave-action EBM-RMHD conservation laws (dE_c/dt = 0, dE^pm/dt = -(a_dot/2a) E_r),
-    exact linear reflection dynamics (k_z = 0 exact closed-form differential damping & k_z != 0
-    non-WKB reflection ODE), and one-sided causality upper bound on ell_par^s(ell_perp).
-  - Theorem 2: Asymmetric critical-balance theorem for imbalanced reflection-driven turbulence:
-    chi^-_al ~ O(1), bare chi^+_bare = (ell_par^+/ell_par^-)(dz^-/dz^+) chi^- << 1, and exact
-    reflection-equilibrium anomalous-coherence closure tau_nl^+ ~ 2 * tau_exp.
-  - Theorem 3: Exact 4-regime phase diagram & radial expansion-breakdown threshold
-    k_perp,exp(a) ~ a_dot * a^{1/2} / z_tilde^+(a) and global transition chi_exp^-(a_tr) = 1.
-  - Theorem 4: Two-sided directional-stability bias theorem (resolving Wang et al. 2016 &
-    Oughton & Matthaeus 2020): outer-scale large-angle field-line wandering floor vs
-    over-strict amplitude-selection bias, plus optimal conditioning window.
+Symbolically proves (SymPy) and numerically verifies (<1e-12):
+  - Exact Result 1 (Wave-Action EBM-RMHD Linear/Conservation Identities):
+    dE_c/dt = 0, dE^pm/dt = -(a_dot/2a) E_r, exact k_z = 0 differential damping
+    sigma_r^{2D}(a) = (1 - a^2)/(1 + a^2), exact k_z != 0 non-WKB reflection propagator
+    and bifurcation Delta_k = k_z v_{A0}/a_dot = 1/2.
+  - Wiener-Khinchin Correlation-vs-Spectrum Check (addressing Oughton & Matthaeus 2020,
+    arXiv:2006.04677): verifies 2*pi*E_par(k_z=0) = <b^2> * ell_c^par for finite-length
+    wave packets, clarifying that the existing heuristic causality upper bound
+    (Gruzinov 2000 in Maron & Goldreich 2001; Schekochihin et al. 2009;
+    Cowley 2004 in Nazarenko & Schekochihin 2011, arXiv:0904.3488) bounds parallel
+    correlation length ell_par <= v_A tau_nl rather than forcing E_par(k_z=0) = 0.
+  - Exact Scaling Identity 2 & Breakdown Boundary 3:
+    asymmetric ratio chi_al^+/chi_al^- = (k_par^-/k_par^+)*sqrt((1-sigma_c)/(1+sigma_c)),
+    reflection-equilibrium closure tau_nl^+ = 2*tau_exp, and radial expansion-breakdown
+    wavenumber k_tilde_{perp,exp}(a) = sqrt(a)*a_dot / (z_tilde^+ sin theta_ell).
+  - Directional-Stability Bias Analysis 4 (Wang et al. 2016 / Oughton & Matthaeus 2020):
+    two-sided bias (large-angle leakage vs fixed scale-local amplitude truncation) and
+    verification of the scale-independent outer-scale conditioning remedy.
 """
 import json
 import math
@@ -23,11 +29,11 @@ import numpy as np
 import sympy as sp
 from scipy.integrate import solve_ivp
 
-SUB_DIR = os.path.abspath("submission/PC-003160")
+SUB_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(SUB_DIR, exist_ok=True)
 
 
-def prove_theorem_1():
+def verify_exact_wave_action_and_wk():
     """Exact wave-action EBM-RMHD reflection invariants and k_z=0 analytical solution."""
     t, a, adot, kz, vA0 = sp.symbols("t a a_dot k_z v_A0", positive=True, real=True)
     zp_r, zp_i, zm_r, zm_i = sp.symbols("zp_r zp_i zm_r zm_i", real=True)
@@ -102,6 +108,19 @@ def prove_theorem_1():
     # Critical wavenumber for exact non-WKB reflection instability (evanescent/growing 2D-like regime):
     # Omega^2 = Delta^2 - 1/4 < 0  <=>  Delta = kz * vA / (a_dot / a) < 1/2  <=>  omega_A < gamma_exp / 2!
     # Below Delta = 1/2, waves stop oscillating and grow exponentially in ln(a) as magnetic structures!
+
+    # Wiener-Khinchin verification (Oughton & Matthaeus 2020, arXiv:2006.04677, Eq. corr-len-FT):
+    # For a wave-packet correlation R(r) = b2 * exp(-|r|/ell_c) or b2 * exp(-pi*(r/(2*ell_c))^2),
+    # int_0^inf R(r) dr / R(0) = ell_c, and E_par(kz) = (1/(2*pi)) * int_{-inf}^{inf} R(r) cos(kz r) dr / 2?
+    # Note OM20 convention: E_par(kz) = (1/(2*pi)) int_0^inf cos(kz r) R(r) dr => 2*pi*E_par(0) = <b^2> * ell_c^par!
+    r_s, kz_s, lc_s, b2_s = sp.symbols("r k_z ell_c b2", positive=True, real=True)
+    R_exp = b2_s * sp.exp(-r_s / lc_s)
+    E_exp_kz = sp.integrate(R_exp * sp.cos(kz_s * r_s), (r_s, 0, sp.oo)) / (2 * sp.pi)
+    wk_exp_err = sp.simplify(2 * sp.pi * E_exp_kz.subs(kz_s, 0) - b2_s * lc_s)
+    R_gau = b2_s * sp.exp(-sp.pi * (r_s / (2 * lc_s))**2)
+    lc_gau_check = sp.simplify(sp.integrate(R_gau, (r_s, 0, sp.oo)) / b2_s - lc_s)
+    E_gau_0 = sp.integrate(R_gau, (r_s, 0, sp.oo)) / (2 * sp.pi)
+    wk_gau_err = sp.simplify(2 * sp.pi * E_gau_0 - b2_s * lc_s)
     return {
         "dEc_dt_symbolic": str(dEc),
         "dEp_plus_gEr_symbolic": str(err_Ep),
@@ -113,10 +132,14 @@ def prove_theorem_1():
         "exact_closed_form_linear_reflection_max_err": max_ode_err,
         "non_wkb_evanescent_threshold_Delta": 0.5,
         "sigma_r_2d_at_a2_a4_a6": [float((1 - av**2) / (1 + av**2)) for av in (2.0, 4.0, 6.0)],
+        "wiener_khinchin_exp_2piE0_minus_b2lc": str(wk_exp_err),
+        "wiener_khinchin_exp_spectrum": str(sp.simplify(E_exp_kz)),
+        "wiener_khinchin_gau_lc_err": str(lc_gau_check),
+        "wiener_khinchin_gau_2piE0_minus_b2lc": str(wk_gau_err),
     }
 
 
-def prove_theorem_2_and_3():
+def verify_asymmetric_cb_and_breakdown():
     """Asymmetric critical balance & reflection-equilibrium anomalous-coherence closure."""
     dzp, dzm, ell_p, ell_par_p, ell_par_m, sin_th, vA, tau_exp = sp.symbols(
         "dz_p dz_m ell_perp ell_par_p ell_par_m sin_theta v_A tau_exp", positive=True, real=True
@@ -185,8 +208,8 @@ def prove_theorem_2_and_3():
     }
 
 
-def prove_theorem_4():
-    """Two-sided directional-stability bias theorem (Wang et al. 2016 / Oughton & Matthaeus 2020).
+def verify_directional_stability_bias():
+    """Two-sided directional-stability bias analysis (Wang et al. 2016 / Oughton & Matthaeus 2020).
     Quantifies BOTH (1) outer-scale field-line wandering perpendicular leakage (flattening k_par^{-2} -> k_par^{-5/3}
     when unconditioned at large dB/B0), AND (2) over-strict stationarity selection bias (filtering out strong
     intermittent sheets when theta_tol < dB_ell/B0).
@@ -247,6 +270,33 @@ def prove_theorem_4():
             "keep_frac_large_lag": round(keep_frac[-1], 4),
         }
 
+    # Also test scale-independent outer-scale conditioning (th_out <= 10 deg and <= 20 deg)
+    for c_deg in [10.0, 20.0]:
+        c_rad = math.radians(c_deg)
+        m_out = th_out <= c_rad
+        s2_app = []
+        s2_true_cond = []
+        for ell in lags:
+            dth_loc = 0.55 * (ell ** (1.0 / 3.0)) * g
+            dth_tot = np.hypot(th_out, dth_loc)
+            ell_perp_leak = ell * np.sin(0.5 * np.minimum(dth_tot, np.pi))
+            val_true = (g ** 2) * (ell ** 1.0)
+            val_app = val_true + (g ** 2) * (ell_perp_leak ** (2.0 / 3.0))
+            s2_app.append(float(np.mean(val_app[m_out])))
+            s2_true_cond.append(float(np.mean(val_true[m_out])))
+        slope_app = float(np.polyfit(np.log(lags), np.log(s2_app), 1)[0])
+        slope_true_c = float(np.polyfit(np.log(lags), np.log(s2_true_cond), 1)[0])
+        kf = float(np.mean(m_out))
+        bias_curves[f"outer_{int(c_deg)}deg"] = {
+            "theta_tol_deg": c_deg,
+            "apparent_S2_slope": round(slope_app, 4),
+            "apparent_E_kpar_index": round(-(1.0 + slope_app), 4),
+            "true_S2_slope_after_selection": round(slope_true_c, 4),
+            "true_E_kpar_index_after_selection": round(-(1.0 + slope_true_c), 4),
+            "keep_frac_small_lag": round(kf, 4),
+            "keep_frac_large_lag": round(kf, 4),
+        }
+
     # Symbolic formula for perpendicular leakage crossover angle:
     # C_perp * (ell * sin(dth/2))^{2/3} = C_par * ell  =>  sin(dth_crit / 2) = (C_par/C_perp)^{3/2} * ell^{1/2}
     # At scale ell (in units of L_0 where C_par ~ C_perp ~ 1), leakage dominates whenever dth > 2 * arcsin(ell^{1/2})!
@@ -259,9 +309,9 @@ def prove_theorem_4():
 
 def main():
     res = {
-        "theorem_1_ebm_causality_and_reflection": prove_theorem_1(),
-        "theorem_2_3_asymmetric_cb_and_breakdown": prove_theorem_2_and_3(),
-        "theorem_4_directional_stability_bias": prove_theorem_4(),
+        "result_1_ebm_wave_action_and_wiener_khinchin": verify_exact_wave_action_and_wk(),
+        "scaling_2_3_asymmetric_cb_and_breakdown": verify_asymmetric_cb_and_breakdown(),
+        "analysis_4_directional_stability_bias": verify_directional_stability_bias(),
     }
     out_path = os.path.join(SUB_DIR, "analytical_cb_theory.json")
     with open(out_path, "w") as f:

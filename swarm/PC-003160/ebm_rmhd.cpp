@@ -15,9 +15,7 @@
 // 2/3-dealiased.
 //
 // Compile:
-//   g++ -O3 -fopenmp -std=c++17 submission/PC-003160/ebm_rmhd.cpp -Wl,--no-as-needed \
-//       /usr/lib/x86_64-linux-gnu/libfftw3_omp.so.3 \
-//       /usr/lib/x86_64-linux-gnu/libfftw3.so.3 -lm -o .tmp/PC-003160/ebm_rmhd
+//   g++ -O3 -fopenmp -std=c++17 ebm_rmhd.cpp -l:libfftw3_omp.so.3 -l:libfftw3.so.3 -lm -o ebm_rmhd
 
 #include <cmath>
 #include <cstdio>
@@ -72,16 +70,20 @@ struct Params {
     double k_peak_z = 2.0;           // initial parallel peak wavenumber
     int seed = 137;
 
-    // Hyperdissipation (6th-order grid-normalized rate at k_cut)
+    // Hyperdissipation (grid-normalized rate at k_cut)
     double nu_perp = 12.0;           // damping rate at k_perp = k_cut
     double nu_z = 6.0;               // damping rate at |k_z| = k_z_cut
-    int hyper_p = 6;                 // 6th-order hyperviscosity (k/k_cut)^6
+    int hyper_p = 6;                 // hyperviscosity order (k/k_cut)^p
+    int do_m15 = 1;                  // compute exact Mallet+15 two-point local-field-line tau_A, tau_nl, chi PDFs
 
-    int nthreads = 3;
+    int nthreads = 2;
     int diag_every = 25;
-    std::string out_prefix = ".tmp/PC-003160/rmhd";
+    std::string out_prefix = "rmhd";
     std::string snap_a_list = "1.5,2.5,4.0,6.0";
     std::string snap_t_list = "2.0,4.0,6.0";
+    std::string save_ckpt = "";
+    double save_a = -1.0;
+    std::string load_ckpt = "";
 };
 
 struct RMHDGrid {
@@ -139,8 +141,9 @@ struct RMHDGrid {
 
         double* tr = (double*)fftw_malloc(sizeof(double) * Ntot);
         fftw_complex* tc = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * Nspec);
-        plan_r2c = fftw_plan_dft_r2c_3d(Nx, Ny, Nz, tr, tc, FFTW_ESTIMATE_FLAG);
-        plan_c2r = fftw_plan_dft_c2r_3d(Nx, Ny, Nz, tc, tr, FFTW_ESTIMATE_FLAG);
+        unsigned pflag = (Nx >= 128) ? FFTW_MEASURE_FLAG : FFTW_ESTIMATE_FLAG;
+        plan_r2c = fftw_plan_dft_r2c_3d(Nx, Ny, Nz, tr, tc, pflag);
+        plan_c2r = fftw_plan_dft_c2r_3d(Nx, Ny, Nz, tc, tr, pflag);
         fftw_free(tr);
         fftw_free(tc);
     }
@@ -614,10 +617,17 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
          << "med_chi_m_al,iqr_lo_m_al,iqr_hi_m_al,med_chi_m_bare,med_chi_m_globB0,"
          << "med_chi_p_al,iqr_lo_p_al,iqr_hi_p_al,med_chi_p_bare,med_chi_p_globB0,"
          << "med_chi_m_al_cleanAlfv,med_chi_p_al_cleanAlfv,frac_high_sr_neg,"
-         << "kpar_loc_m,kpar_loc_p,chi_exp_m_shell\n";
+         << "kpar_loc_m,kpar_loc_p,chi_exp_m_shell,"
+         << "med_chi_m_loc,iqr_lo_m_loc,iqr_hi_m_loc,med_chi_p_loc,iqr_lo_p_loc,iqr_hi_p_loc,"
+         << "med_tauA_m,iqr_lo_tauA_m,iqr_hi_tauA_m,med_taunl_m_loc,iqr_lo_taunl_m_loc,iqr_hi_taunl_m_loc,"
+         << "med_tauA_p,iqr_lo_tauA_p,iqr_hi_tauA_p,med_taunl_p_loc,iqr_lo_taunl_p_loc,iqr_hi_taunl_p_loc,"
+         << "med_taunl_m_lp,med_taunl_p_lp\n";
 
     std::ofstream fpdf(csv_path + "_pdf_" + tag + ".csv");
-    fpdf << "k_mid,exclude_kz0,log10_chi_center,p_chi_m_al,p_chi_m_bare,p_chi_p_al,p_chi_p_bare,p_chi_m_globB0\n";
+    fpdf << "k_mid,exclude_kz0,log10_chi_center,p_chi_m_al,p_chi_m_bare,p_chi_p_al,p_chi_p_bare,p_chi_m_globB0,p_chi_m_loc,p_chi_p_loc\n";
+
+    std::ofstream ftpdf(csv_path + "_tau_pdf_" + tag + ".csv");
+    ftpdf << "k_mid,exclude_kz0,log10_tau_center,p_tauA_m,p_taunl_m_loc,p_tauA_p,p_taunl_p_loc\n";
 
     // Subsample stride so quantile sorting is fast even at 192^3 (~65k-260k points)
     size_t stride = std::max((size_t)1, Ntot / 200000);
@@ -659,10 +669,15 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
 
             std::vector<double> v_cm_al, v_cm_ba, v_cm_gl, v_cp_al, v_cp_ba, v_cp_gl;
             std::vector<double> v_cm_cl, v_cp_cl;
+            std::vector<double> v_cm_loc, v_cp_loc;
+            std::vector<double> v_tA_m, v_tnl_m_loc, v_tnl_m_lp, v_tA_p, v_tnl_p_loc, v_tnl_p_lp;
             size_t nsamp = Ntot / stride;
             v_cm_al.reserve(nsamp); v_cm_ba.reserve(nsamp); v_cm_gl.reserve(nsamp);
             v_cp_al.reserve(nsamp); v_cp_ba.reserve(nsamp); v_cp_gl.reserve(nsamp);
             v_cm_cl.reserve(nsamp); v_cp_cl.reserve(nsamp);
+            v_cm_loc.reserve(nsamp); v_cp_loc.reserve(nsamp);
+            v_tA_m.reserve(nsamp); v_tnl_m_loc.reserve(nsamp); v_tnl_m_lp.reserve(nsamp);
+            v_tA_p.reserve(nsamp); v_tnl_p_loc.reserve(nsamp); v_tnl_p_lp.reserve(nsamp);
 
             double sum_ep = 0, sum_em = 0, sum_eu = 0, sum_eb = 0;
             double sum_sin = 0, sum_wsin = 0;
@@ -671,6 +686,8 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
             long n_sr_neg = 0, n_tot_s = 0;
 
             double h_cm_al[NB] = {0}, h_cm_ba[NB] = {0}, h_cp_al[NB] = {0}, h_cp_ba[NB] = {0}, h_cm_gl[NB] = {0};
+            double h_cm_loc[NB] = {0}, h_cp_loc[NB] = {0};
+            double h_tA_m[NB] = {0}, h_tnl_m[NB] = {0}, h_tA_p[NB] = {0}, h_tnl_p[NB] = {0};
 
             for (size_t i = 0; i < Ntot; i += stride) {
                 double px = zpx_s[i], py = zpy_s[i], mx = zmx_s[i], my = zmy_s[i];
@@ -709,7 +726,7 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
                 sum_kpar_m_num += lin_m * lin_m / (vA * vA);
                 sum_kpar_m_den += m2;
 
-                // Exact nonlinear term with alignment: nl_fac * (z^{-s}_{<=k} . grad~_perp) z^s_shell
+                // Exact nonlinear term with alignment: nl_fac * (z^{-s}_{<=k} . grad~_perp) z^s_shell (includes sweeping)
                 double nl_px = nl_fac * (zmx_lp[i] * dx_zpx[i] + zmy_lp[i] * dy_zpx[i]);
                 double nl_py = nl_fac * (zmx_lp[i] * dx_zpy[i] + zmy_lp[i] * dy_zpy[i]);
                 double nl_mx = nl_fac * (zpx_lp[i] * dx_zmx[i] + zpy_lp[i] * dy_zmx[i]);
@@ -718,9 +735,15 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
                 double nl_p = std::hypot(nl_px, nl_py);
                 double nl_m = std::hypot(nl_mx, nl_my);
 
-                // Bare (unaligned) nonlinear estimate using shell-scale advecting rms-equivalent |z^{-s}_{<=k}| * |grad_perp z^s|
-                // Even cleaner: |z^{-s}_{<=k}| * sqrt(|dx z^s|^2 + |dy z^s|^2) / sqrt(2) vs |z^{-s}_shell| * kmid * |z^s_shell|
-                // Standard bare (no alignment): nl_fac * |z^{-s}_s| * kmid * |z^s_s|
+                // Scale-local nonlinear shear (band-passed advector z^{-s}_shell, removing outer-scale sweeping)
+                double nl_px_loc = nl_fac * (mx * dx_zpx[i] + my * dy_zpx[i]);
+                double nl_py_loc = nl_fac * (mx * dx_zpy[i] + my * dy_zpy[i]);
+                double nl_mx_loc = nl_fac * (px * dx_zmx[i] + py * dy_zmx[i]);
+                double nl_my_loc = nl_fac * (px * dx_zmy[i] + py * dy_zmy[i]);
+                double nl_p_loc = std::hypot(nl_px_loc, nl_py_loc);
+                double nl_m_loc = std::hypot(nl_mx_loc, nl_my_loc);
+
+                // Bare (unaligned) nonlinear estimate using cumulative advecting field
                 double grad_p = std::sqrt(dx_zpx[i]*dx_zpx[i] + dy_zpx[i]*dy_zpx[i] + dx_zpy[i]*dx_zpy[i] + dy_zpy[i]*dy_zpy[i]);
                 double grad_m = std::sqrt(dx_zmx[i]*dx_zmx[i] + dy_zmx[i]*dy_zmx[i] + dx_zmy[i]*dx_zmy[i] + dy_zmy[i]*dy_zmy[i]);
                 double nl_p_bare = nl_fac * std::hypot(zmx_lp[i], zmy_lp[i]) * grad_p;
@@ -737,18 +760,28 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
                 if (lin_m > 1e-12) {
                     double cm_al = nl_m / lin_m;
                     double cm_ba = nl_m_bare / lin_m;
+                    double cm_loc = nl_m_loc / lin_m;
                     add_bin(cm_al, h_cm_al, v_cm_al);
                     add_bin(cm_ba, h_cm_ba, v_cm_ba);
+                    add_bin(cm_loc, h_cm_loc, v_cm_loc);
                     if (std::abs(sr_loc) < 0.5) v_cm_cl.push_back(cm_al);
+                    if (mm > 1e-12) add_bin(mm / lin_m, h_tA_m, v_tA_m);
                 }
+                if (nl_m_loc > 1e-12 && mm > 1e-12) add_bin(mm / nl_m_loc, h_tnl_m, v_tnl_m_loc);
+                if (nl_m > 1e-12 && mm > 1e-12) v_tnl_m_lp.push_back(mm / nl_m);
                 if (gl_m > 1e-12) add_bin(nl_m / gl_m, h_cm_gl, v_cm_gl);
                 if (lin_p > 1e-12) {
                     double cp_al = nl_p / lin_p;
                     double cp_ba = nl_p_bare / lin_p;
+                    double cp_loc = nl_p_loc / lin_p;
                     add_bin(cp_al, h_cp_al, v_cp_al);
                     add_bin(cp_ba, h_cp_ba, v_cp_ba);
+                    add_bin(cp_loc, h_cp_loc, v_cp_loc);
                     if (std::abs(sr_loc) < 0.5) v_cp_cl.push_back(cp_al);
+                    if (pm > 1e-12) add_bin(pm / lin_p, h_tA_p, v_tA_p);
                 }
+                if (nl_p_loc > 1e-12 && pm > 1e-12) add_bin(pm / nl_p_loc, h_tnl_p, v_tnl_p_loc);
+                if (nl_p > 1e-12 && pm > 1e-12) v_tnl_p_lp.push_back(pm / nl_p);
                 if (gl_p > 1e-12) v_cp_gl.push_back(nl_p / gl_p);
             }
 
@@ -779,18 +812,29 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
                  << qtile(v_cp_ba, 0.5) << "," << qtile(v_cp_gl, 0.5) << ","
                  << qtile(v_cm_cl, 0.5) << "," << qtile(v_cp_cl, 0.5) << ","
                  << (double)n_sr_neg / std::max((long)1, n_tot_s) << ","
-                 << kpar_m << "," << kpar_p << "," << chi_exp_m_s << "\n";
+                 << kpar_m << "," << kpar_p << "," << chi_exp_m_s << ","
+                 << qtile(v_cm_loc, 0.5) << "," << qtile(v_cm_loc, 0.25) << "," << qtile(v_cm_loc, 0.75) << ","
+                 << qtile(v_cp_loc, 0.5) << "," << qtile(v_cp_loc, 0.25) << "," << qtile(v_cp_loc, 0.75) << ","
+                 << qtile(v_tA_m, 0.5) << "," << qtile(v_tA_m, 0.25) << "," << qtile(v_tA_m, 0.75) << ","
+                 << qtile(v_tnl_m_loc, 0.5) << "," << qtile(v_tnl_m_loc, 0.25) << "," << qtile(v_tnl_m_loc, 0.75) << ","
+                 << qtile(v_tA_p, 0.5) << "," << qtile(v_tA_p, 0.25) << "," << qtile(v_tA_p, 0.75) << ","
+                 << qtile(v_tnl_p_loc, 0.5) << "," << qtile(v_tnl_p_loc, 0.25) << "," << qtile(v_tnl_p_loc, 0.75) << ","
+                 << qtile(v_tnl_m_lp, 0.5) << "," << qtile(v_tnl_p_lp, 0.5) << "\n";
 
             auto norm_h = [&](double* h) {
                 double s = 0; for (int b = 0; b < NB; ++b) s += h[b];
                 if (s > 0) for (int b = 0; b < NB; ++b) h[b] /= (s * HDW);
             };
             norm_h(h_cm_al); norm_h(h_cm_ba); norm_h(h_cp_al); norm_h(h_cp_ba); norm_h(h_cm_gl);
+            norm_h(h_cm_loc); norm_h(h_cp_loc);
+            norm_h(h_tA_m); norm_h(h_tnl_m); norm_h(h_tA_p); norm_h(h_tnl_p);
             for (int b = 0; b < NB; ++b) {
                 double xc = HMIN + (b + 0.5) * HDW;
                 fpdf << std::setprecision(5) << kmid << "," << excl2d << "," << xc << ","
                      << h_cm_al[b] << "," << h_cm_ba[b] << "," << h_cp_al[b] << "," << h_cp_ba[b] << ","
-                     << h_cm_gl[b] << "\n";
+                     << h_cm_gl[b] << "," << h_cm_loc[b] << "," << h_cp_loc[b] << "\n";
+                ftpdf << std::setprecision(5) << kmid << "," << excl2d << "," << xc << ","
+                      << h_tA_m[b] << "," << h_tnl_m[b] << "," << h_tA_p[b] << "," << h_tnl_p[b] << "\n";
             }
         }
     }
@@ -798,6 +842,259 @@ void run_scale_cb_diagnostics(const RMHDGrid& G, const Params& P, const State& S
     for (double* ptr : {zpx_s, zpy_s, zmx_s, zmy_s, zpx_lp, zpy_lp, zmx_lp, zmy_lp, bx_lp, by_lp,
                         dx_zpx, dy_zpx, dz_zpx, dx_zpy, dy_zpy, dz_zpy,
                         dx_zmx, dy_zmx, dz_zmx, dx_zmy, dy_zmy, dz_zmy}) fftw_free(ptr);
+    fftw_free(tmp_c); fftw_free(work_c);
+}
+
+// ============================================================================
+// EXACT MALLET, SCHEKOCHIHIN & CHANDRAN (2015) TWO-POINT LOCAL-FIELD-LINE
+// DISTRIBUTIONS OF tau_A^pm, tau_nl^pm, AND chi^pm
+// ============================================================================
+void run_mallet15_diagnostics(const RMHDGrid& G, const Params& P, const State& S, double a,
+                              const std::string& csv_path, const std::string& tag) {
+    int Nx = G.Nx, Ny = G.Ny, Nz = G.Nz, Nzc = G.Nzc;
+    size_t Ntot = G.Ntot, Nspec = G.Nspec;
+    double vA = P.vA0 / a;
+    double a32 = std::pow(a, 1.5);
+    double inv_sra_vA0 = std::pow(a, -0.5) / P.vA0; // d(x_tilde_perp)/dz = a^{-1/2} b_tilde / vA0
+    double dx = G.Lperp / Nx, dy = G.Lperp / Ny, dz = G.Lz / Nz;
+
+    double* r_zp_x = (double*)fftw_malloc(sizeof(double) * Ntot);
+    double* r_zp_y = (double*)fftw_malloc(sizeof(double) * Ntot);
+    double* r_zm_x = (double*)fftw_malloc(sizeof(double) * Ntot);
+    double* r_zm_y = (double*)fftw_malloc(sizeof(double) * Ntot);
+    double* r_bx   = (double*)fftw_malloc(sizeof(double) * Ntot);
+    double* r_by   = (double*)fftw_malloc(sizeof(double) * Ntot);
+    fftw_complex* tmp_c = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * Nspec);
+    fftw_complex* work_c = (fftw_complex*)fftw_malloc(sizeof(fftw_complex) * Nspec);
+
+    // Full local magnetic field b = (z^- - z^+)/2 (always uses full field including kz=0)
+    G.c2r(S.f[0], r_zp_x, work_c); G.c2r(S.f[1], r_zp_y, work_c);
+    G.c2r(S.f[2], r_zm_x, work_c); G.c2r(S.f[3], r_zm_y, work_c);
+    #pragma omp parallel for schedule(static)
+    for (size_t i = 0; i < Ntot; ++i) {
+        r_bx[i] = 0.5 * (r_zm_x[i] - r_zp_x[i]);
+        r_by[i] = 0.5 * (r_zm_y[i] - r_zp_y[i]);
+    }
+
+    auto trilin = [&](const double* f, double x, double y, double z) -> double {
+        double gx = x / dx; gx -= std::floor(gx / Nx) * Nx;
+        double gy = y / dy; gy -= std::floor(gy / Ny) * Ny;
+        double gz = z / dz; gz -= std::floor(gz / Nz) * Nz;
+        int ix = (int)gx, iy = (int)gy, iz = (int)gz;
+        double fx = gx - ix, fy = gy - iy, fz = gz - iz;
+        int ix0 = ix % Nx, ix1 = (ix0 + 1) % Nx;
+        int iy0 = iy % Ny, iy1 = (iy0 + 1) % Ny;
+        int iz0 = iz % Nz, iz1 = (iz0 + 1) % Nz;
+        size_t i00 = ((size_t)ix0 * Ny + iy0) * Nz;
+        size_t i01 = ((size_t)ix0 * Ny + iy1) * Nz;
+        size_t i10 = ((size_t)ix1 * Ny + iy0) * Nz;
+        size_t i11 = ((size_t)ix1 * Ny + iy1) * Nz;
+        double c00 = f[i00 + iz0] * (1.0 - fz) + f[i00 + iz1] * fz;
+        double c01 = f[i01 + iz0] * (1.0 - fz) + f[i01 + iz1] * fz;
+        double c10 = f[i10 + iz0] * (1.0 - fz) + f[i10 + iz1] * fz;
+        double c11 = f[i11 + iz0] * (1.0 - fz) + f[i11 + iz1] * fz;
+        double c0 = c00 * (1.0 - fy) + c01 * fy;
+        double c1 = c10 * (1.0 - fy) + c11 * fy;
+        return c0 * (1.0 - fx) + c1 * fx;
+    };
+
+    // 10 log-spaced perpendicular scales from 2*dx to Lperp/5
+    int n_scales = 10;
+    double lam_min = 2.0 * dx;
+    double lam_max = G.Lperp / 5.0;
+    std::vector<double> lams(n_scales);
+    for (int s = 0; s < n_scales; ++s)
+        lams[s] = lam_min * std::pow(lam_max / lam_min, (double)s / std::max(1, n_scales - 1));
+
+    const int NS = 48000;
+    const int NB = 60;
+    const double HMIN = -3.0, HMAX = 3.0, HDW = (HMAX - HMIN) / NB;
+
+    std::ofstream fm(csv_path + "_m15_" + tag + ".csv");
+    fm << "lambda,k_eff,exclude_kz0,S2p,S2m,sin_theta_mean,frac_cens_m,frac_cens_p,"
+       << "med_tauA_m,iqr_lo_tauA_m,iqr_hi_tauA_m,gmean_tauA_m,"
+       << "med_taunl_m_al,iqr_lo_taunl_m_al,iqr_hi_taunl_m_al,gmean_taunl_m_al,"
+       << "med_chi_m_al,iqr_lo_chi_m_al,iqr_hi_chi_m_al,med_chi_m_bare,"
+       << "med_tauA_p,iqr_lo_tauA_p,iqr_hi_tauA_p,gmean_tauA_p,"
+       << "med_taunl_p_al,iqr_lo_taunl_p_al,iqr_hi_taunl_p_al,gmean_taunl_p_al,"
+       << "med_chi_p_al,iqr_lo_chi_p_al,iqr_hi_chi_p_al,med_chi_p_bare\n";
+
+    std::ofstream fmp(csv_path + "_m15_pdf_" + tag + ".csv");
+    fmp << "lambda,k_eff,exclude_kz0,log10_center,p_tauA_m,p_taunl_m_al,p_chi_m_al,p_chi_m_bare,"
+        << "p_tauA_p,p_taunl_p_al,p_chi_p_al,p_chi_p_bare\n";
+
+    for (int excl2d = 0; excl2d <= 1; ++excl2d) {
+        if (excl2d == 1) {
+            for (int c = 0; c < 4; ++c) {
+                #pragma omp parallel for collapse(2) schedule(static)
+                for (int i = 0; i < Nx; ++i)
+                    for (int j = 0; j < Ny; ++j)
+                        for (int k = 0; k < Nzc; ++k) {
+                            size_t idx = ((size_t)i * Ny + j) * Nzc + k;
+                            if (k == 0 || !G.dealias[idx]) { tmp_c[idx][0] = 0.0; tmp_c[idx][1] = 0.0; }
+                            else { tmp_c[idx][0] = S.f[c][idx][0]; tmp_c[idx][1] = S.f[c][idx][1]; }
+                        }
+                G.c2r(tmp_c, (c==0?r_zp_x:(c==1?r_zp_y:(c==2?r_zm_x:r_zm_y))), work_c);
+            }
+        }
+
+        for (double lam : lams) {
+            double k_eff = PI / lam;
+            std::vector<double> tAm, tnlm, chm_al, chm_ba, tAp, tnlp, chp_al, chp_ba;
+            tAm.reserve(NS); tnlm.reserve(NS); chm_al.reserve(NS); chm_ba.reserve(NS);
+            tAp.reserve(NS); tnlp.reserve(NS); chp_al.reserve(NS); chp_ba.reserve(NS);
+            double s2p = 0, s2m = 0, s_sin = 0, s_wsin = 0;
+            double lg_tAm = 0, lg_tnlm = 0, lg_tAp = 0, lg_tnlp = 0;
+            long n_cm = 0, n_cp = 0;
+            double h_tAm[NB]={0}, h_tnlm[NB]={0}, h_chm_al[NB]={0}, h_chm_ba[NB]={0};
+            double h_tAp[NB]={0}, h_tnlp[NB]={0}, h_chp_al[NB]={0}, h_chp_ba[NB]={0};
+
+            double ds = 0.25 * dz;
+            int max_steps = (int)std::ceil(0.5 * G.Lz / ds); // lpar up to Lz (half-step up to Lz/2)
+
+            #pragma omp parallel
+            {
+                std::mt19937_64 trng(P.seed + 31337 * omp_get_thread_num() + (int)(lam * 10000) + 17 * excl2d);
+                std::uniform_real_distribution<double> U(0.0, 1.0);
+                std::vector<double> ltAm, ltnlm, lchm_al, lchm_ba, ltAp, ltnlp, lchp_al, lchp_ba;
+                double ls2p=0, ls2m=0, lssin=0, lswsin=0, lltAm=0, lltnlm=0, lltAp=0, lltnlp=0;
+                long lcm=0, lcp=0;
+                #pragma omp for schedule(static)
+                for (int s = 0; s < NS; ++s) {
+                    double x0 = U(trng) * G.Lperp;
+                    double y0 = U(trng) * G.Lperp;
+                    double z0 = U(trng) * G.Lz;
+                    double phi = U(trng) * 2.0 * PI;
+                    double lx = lam * std::cos(phi), ly = lam * std::sin(phi);
+                    double x1 = x0 + lx, y1 = y0 + ly;
+                    double xm = x0 + 0.5 * lx, ym = y0 + 0.5 * ly;
+
+                    double dzpx = trilin(r_zp_x, x1, y1, z0) - trilin(r_zp_x, x0, y0, z0);
+                    double dzpy = trilin(r_zp_y, x1, y1, z0) - trilin(r_zp_y, x0, y0, z0);
+                    double dzmx = trilin(r_zm_x, x1, y1, z0) - trilin(r_zm_x, x0, y0, z0);
+                    double dzmy = trilin(r_zm_y, x1, y1, z0) - trilin(r_zm_y, x0, y0, z0);
+                    double dp2 = dzpx*dzpx + dzpy*dzpy;
+                    double dm2 = dzmx*dzmx + dzmy*dzmy;
+                    double dp = std::sqrt(dp2), dm = std::sqrt(dm2);
+                    ls2p += dp2; ls2m += dm2;
+                    if (dp < 1e-12 || dm < 1e-12) continue;
+                    double cross = std::abs(dzpx * dzmy - dzpy * dzmx);
+                    double sin_th = std::max(cross / (dp * dm), 1e-6);
+                    lssin += cross; lswsin += dp * dm;
+
+                    double bx_l = 0.5 * (trilin(r_bx, x0, y0, z0) + trilin(r_bx, x1, y1, z0));
+                    double by_l = 0.5 * (trilin(r_by, x0, y0, z0) + trilin(r_by, x1, y1, z0));
+                    double sx = bx_l * inv_sra_vA0;
+                    double sy = by_l * inv_sra_vA0;
+
+                    double lpar_m = -1.0, lpar_p = -1.0;
+                    double prev_dm = 0.0, prev_dp = 0.0;
+                    for (int st = 1; st <= max_steps; ++st) {
+                        double hs = st * ds;
+                        double x_p = xm + hs * sx, y_p = ym + hs * sy, z_p = z0 + hs;
+                        double x_m = xm - hs * sx, y_m = ym - hs * sy, z_m = z0 - hs;
+                        if (lpar_m < 0.0) {
+                            double dmx = trilin(r_zm_x, x_p, y_p, z_p) - trilin(r_zm_x, x_m, y_m, z_m);
+                            double dmy = trilin(r_zm_y, x_p, y_p, z_p) - trilin(r_zm_y, x_m, y_m, z_m);
+                            double cur = std::hypot(dmx, dmy);
+                            if (cur >= dm) {
+                                double frac = (cur > prev_dm) ? ((dm - prev_dm) / (cur - prev_dm)) : 1.0;
+                                lpar_m = 2.0 * ((st - 1) + std::clamp(frac, 0.0, 1.0)) * ds;
+                            }
+                            prev_dm = cur;
+                        }
+                        if (lpar_p < 0.0) {
+                            double dpx = trilin(r_zp_x, x_p, y_p, z_p) - trilin(r_zp_x, x_m, y_m, z_m);
+                            double dpy = trilin(r_zp_y, x_p, y_p, z_p) - trilin(r_zp_y, x_m, y_m, z_m);
+                            double cur = std::hypot(dpx, dpy);
+                            if (cur >= dp) {
+                                double frac = (cur > prev_dp) ? ((dp - prev_dp) / (cur - prev_dp)) : 1.0;
+                                lpar_p = 2.0 * ((st - 1) + std::clamp(frac, 0.0, 1.0)) * ds;
+                            }
+                            prev_dp = cur;
+                        }
+                        if (lpar_m > 0.0 && lpar_p > 0.0) break;
+                    }
+
+                    double tnl_m_b = a32 * lam / dp;
+                    double tnl_m_a = tnl_m_b / sin_th;
+                    double tnl_p_b = a32 * lam / dm;
+                    double tnl_p_a = tnl_p_b / sin_th;
+
+                    if (lpar_m > 0.0) {
+                        double tA = lpar_m / vA;
+                        ltAm.push_back(tA); ltnlm.push_back(tnl_m_a);
+                        lchm_al.push_back(tA / tnl_m_a); lchm_ba.push_back(tA / tnl_m_b);
+                        lltAm += std::log(tA); lltnlm += std::log(tnl_m_a);
+                    } else lcm++;
+
+                    if (lpar_p > 0.0) {
+                        double tA = lpar_p / vA;
+                        ltAp.push_back(tA); ltnlp.push_back(tnl_p_a);
+                        lchp_al.push_back(tA / tnl_p_a); lchp_ba.push_back(tA / tnl_p_b);
+                        lltAp += std::log(tA); lltnlp += std::log(tnl_p_a);
+                    } else lcp++;
+                }
+                #pragma omp critical
+                {
+                    s2p += ls2p; s2m += ls2m; s_sin += lssin; s_wsin += lswsin;
+                    lg_tAm += lltAm; lg_tnlm += lltnlm; lg_tAp += lltAp; lg_tnlp += lltnlp;
+                    n_cm += lcm; n_cp += lcp;
+                    tAm.insert(tAm.end(), ltAm.begin(), ltAm.end());
+                    tnlm.insert(tnlm.end(), ltnlm.begin(), ltnlm.end());
+                    chm_al.insert(chm_al.end(), lchm_al.begin(), lchm_al.end());
+                    chm_ba.insert(chm_ba.end(), lchm_ba.begin(), lchm_ba.end());
+                    tAp.insert(tAp.end(), ltAp.begin(), ltAp.end());
+                    tnlp.insert(tnlp.end(), ltnlp.begin(), ltnlp.end());
+                    chp_al.insert(chp_al.end(), lchp_al.begin(), lchp_al.end());
+                    chp_ba.insert(chp_ba.end(), lchp_ba.begin(), lchp_ba.end());
+                }
+            }
+
+            auto qtile = [](std::vector<double>& v, double q) {
+                if (v.empty()) return 0.0;
+                size_t pos = (size_t)std::min((double)(v.size() - 1), q * (double)v.size());
+                std::nth_element(v.begin(), v.begin() + pos, v.end());
+                return v[pos];
+            };
+            auto fill_h = [&](const std::vector<double>& v, double* h) {
+                double tot = 0;
+                for (double x : v) {
+                    if (x > 1e-12 && std::isfinite(x)) {
+                        int b = (int)std::floor((std::log10(x) - HMIN) / HDW);
+                        if (b >= 0 && b < NB) { h[b] += 1.0; tot += 1.0; }
+                    }
+                }
+                if (tot > 0) for (int b = 0; b < NB; ++b) h[b] /= (tot * HDW);
+            };
+            fill_h(tAm, h_tAm); fill_h(tnlm, h_tnlm); fill_h(chm_al, h_chm_al); fill_h(chm_ba, h_chm_ba);
+            fill_h(tAp, h_tAp); fill_h(tnlp, h_tnlp); fill_h(chp_al, h_chp_al); fill_h(chp_ba, h_chp_ba);
+
+            double gm_tAm = tAm.empty() ? 0.0 : std::exp(lg_tAm / tAm.size());
+            double gm_tnlm = tnlm.empty() ? 0.0 : std::exp(lg_tnlm / tnlm.size());
+            double gm_tAp = tAp.empty() ? 0.0 : std::exp(lg_tAp / tAp.size());
+            double gm_tnlp = tnlp.empty() ? 0.0 : std::exp(lg_tnlp / tnlp.size());
+
+            fm << std::setprecision(6) << lam << "," << k_eff << "," << excl2d << ","
+               << s2p / NS << "," << s2m / NS << "," << s_sin / std::max(s_wsin, 1e-30) << ","
+               << (double)n_cm / NS << "," << (double)n_cp / NS << ","
+               << qtile(tAm, 0.5) << "," << qtile(tAm, 0.25) << "," << qtile(tAm, 0.75) << "," << gm_tAm << ","
+               << qtile(tnlm, 0.5) << "," << qtile(tnlm, 0.25) << "," << qtile(tnlm, 0.75) << "," << gm_tnlm << ","
+               << qtile(chm_al, 0.5) << "," << qtile(chm_al, 0.25) << "," << qtile(chm_al, 0.75) << "," << qtile(chm_ba, 0.5) << ","
+               << qtile(tAp, 0.5) << "," << qtile(tAp, 0.25) << "," << qtile(tAp, 0.75) << "," << gm_tAp << ","
+               << qtile(tnlp, 0.5) << "," << qtile(tnlp, 0.25) << "," << qtile(tnlp, 0.75) << "," << gm_tnlp << ","
+               << qtile(chp_al, 0.5) << "," << qtile(chp_al, 0.25) << "," << qtile(chp_al, 0.75) << "," << qtile(chp_ba, 0.5) << "\n";
+
+            for (int b = 0; b < NB; ++b) {
+                double xc = HMIN + (b + 0.5) * HDW;
+                fmp << std::setprecision(5) << lam << "," << k_eff << "," << excl2d << "," << xc << ","
+                    << h_tAm[b] << "," << h_tnlm[b] << "," << h_chm_al[b] << "," << h_chm_ba[b] << ","
+                    << h_tAp[b] << "," << h_tnlp[b] << "," << h_chp_al[b] << "," << h_chp_ba[b] << "\n";
+            }
+        }
+    }
+
+    for (double* p : {r_zp_x, r_zp_y, r_zm_x, r_zm_y, r_bx, r_by}) fftw_free(p);
     fftw_free(tmp_c); fftw_free(work_c);
 }
 
@@ -999,6 +1296,8 @@ int main(int argc, char** argv) {
         else if (k == "--kz0") P.k_peak_z = std::stod(next());
         else if (k == "--nup") P.nu_perp = std::stod(next());
         else if (k == "--nuz") P.nu_z = std::stod(next());
+        else if (k == "--hyperp") P.hyper_p = std::stoi(next());
+        else if (k == "--m15") P.do_m15 = std::stoi(next());
         else if (k == "--dtfac") P.dt_fac = std::stod(next());
         else if (k == "--dtmax") P.dt_max = std::stod(next());
         else if (k == "--cfl") P.cfl = std::stod(next());
@@ -1008,6 +1307,9 @@ int main(int argc, char** argv) {
         else if (k == "--out") P.out_prefix = next();
         else if (k == "--snapa") P.snap_a_list = next();
         else if (k == "--snapt") P.snap_t_list = next();
+        else if (k == "--save-ckpt") P.save_ckpt = next();
+        else if (k == "--save-a") P.save_a = std::stod(next());
+        else if (k == "--load-ckpt") P.load_ckpt = next();
     }
 
     omp_set_num_threads(P.nthreads);
@@ -1023,11 +1325,56 @@ int main(int argc, char** argv) {
     RMHDGrid G; G.init(P);
     State S(G.Nspec), k1(G.Nspec), k2(G.Nspec), k3(G.Nspec), k4(G.Nspec), tmp(G.Nspec);
     Workspace W(G.Ntot, G.Nspec);
-    init_turbulence(G, P, S);
+    double t = 0.0, a = 1.0, umax = P.z_amp;
 
-    // Prepare snapshot targets
+    if (!P.load_ckpt.empty()) {
+        std::ifstream fc(P.load_ckpt, std::ios::binary);
+        if (!fc) { fprintf(stderr, "ERROR: cannot open checkpoint %s\n", P.load_ckpt.c_str()); return 1; }
+        int nx0 = 0, ny0 = 0, nz0 = 0;
+        fc.read((char*)&nx0, sizeof(int));
+        fc.read((char*)&ny0, sizeof(int));
+        fc.read((char*)&nz0, sizeof(int));
+        fc.read((char*)&t, sizeof(double));
+        fc.read((char*)&a, sizeof(double));
+        int nzc0 = nz0 / 2 + 1;
+        size_t nspec0 = (size_t)nx0 * ny0 * nzc0;
+        std::vector<double> buf(2 * nspec0);
+        for (int c = 0; c < 4; ++c) {
+            std::memset(S.f[c], 0, sizeof(fftw_complex) * G.Nspec);
+            fc.read((char*)buf.data(), sizeof(double) * 2 * nspec0);
+            int kxc0 = nx0 / 3, kyc0 = ny0 / 3, kzc0 = nz0 / 3;
+            for (int i0 = 0; i0 < nx0; ++i0) {
+                int mx = (i0 <= nx0 / 2) ? i0 : (i0 - nx0);
+                if (std::abs(mx) > kxc0 || std::abs(mx) > G.Nx / 3) continue;
+                int i = (mx >= 0) ? mx : (mx + G.Nx);
+                for (int j0 = 0; j0 < ny0; ++j0) {
+                    int my = (j0 <= ny0 / 2) ? j0 : (j0 - ny0);
+                    if (std::abs(my) > kyc0 || std::abs(my) > G.Ny / 3) continue;
+                    int j = (my >= 0) ? my : (my + G.Ny);
+                    for (int k0 = 0; k0 <= std::min(kzc0, G.Nz / 3); ++k0) {
+                        size_t idx0 = ((size_t)i0 * ny0 + j0) * nzc0 + k0;
+                        size_t idx  = ((size_t)i  * G.Ny + j ) * G.Nzc + k0;
+                        S.f[c][idx][0] = buf[2 * idx0];
+                        S.f[c][idx][1] = buf[2 * idx0 + 1];
+                    }
+                }
+            }
+        }
+        project_solenoidal(G, S);
+        GlobalDiag Dr = compute_global_diag(G, P, S, a);
+        umax = std::sqrt(2.0 * (Dr.Ep + Dr.Em)) * 2.5;
+        printf("[EBM-RMHD] Upsampled checkpoint %s (%dx%dx%d -> %dx%dx%d) at t=%.4f a=%.4f | Ep=%.5f Em=%.5f\n",
+               P.load_ckpt.c_str(), nx0, ny0, nz0, G.Nx, G.Ny, G.Nz, t, a, Dr.Ep, Dr.Em);
+    } else {
+        init_turbulence(G, P, S);
+    }
+
+    // Prepare snapshot targets (skip any already passed before restart)
     std::vector<double> snaps = (P.a_dot > 0) ? parse_list(P.snap_a_list) : parse_list(P.snap_t_list);
     size_t next_snap = 0;
+    double init_coord = (P.a_dot > 0) ? a : t;
+    while (next_snap < snaps.size() && snaps[next_snap] < init_coord - 1e-6) next_snap++;
+    bool ckpt_saved = false;
 
     // Two-time correlation tracker (anomalous coherence test around a = 2.0 or t = 2.0!)
     double coh_start = (P.a_dot > 0) ? 2.0 : 2.0;
@@ -1041,7 +1388,6 @@ int main(int argc, char** argv) {
     fts << "step,t,a,dt,Ep,Em,Ec,Eu,Eb,sigma_c,sigma_r,frac_2d_E,frac_2d_Eb,frac_qpar_E,"
         << "kp_bar_p,kz_bar_p,kp_bar_m,kz_bar_m,chi_A_m,chi_A_p,chi_exp_m,diss_p,diss_m\n";
 
-    double t = 0.0, a = 1.0, umax = P.z_amp;
     double dx = P.Lperp / P.Nx, dz = P.Lz / P.Nz;
     double t_wall0 = omp_get_wtime();
 
@@ -1056,12 +1402,26 @@ int main(int argc, char** argv) {
                 << D.chi_exp_m_glob << "," << D.diss_p << "," << D.diss_m << "\n";
         }
 
-        // Check snapshot triggers
+        // Check checkpoint save trigger
         double coord = (P.a_dot > 0) ? a : t;
+        if (!P.save_ckpt.empty() && !ckpt_saved && P.save_a > 0.0 && coord >= P.save_a - 1e-9) {
+            std::ofstream fc(P.save_ckpt, std::ios::binary);
+            fc.write((const char*)&G.Nx, sizeof(int));
+            fc.write((const char*)&G.Ny, sizeof(int));
+            fc.write((const char*)&G.Nz, sizeof(int));
+            fc.write((const char*)&t, sizeof(double));
+            fc.write((const char*)&a, sizeof(double));
+            for (int c = 0; c < 4; ++c) fc.write((const char*)S.f[c], sizeof(fftw_complex) * G.Nspec);
+            ckpt_saved = true;
+            printf("[EBM-RMHD] Saved checkpoint %s at t=%.4f a=%.4f\n", P.save_ckpt.c_str(), t, a);
+        }
+
+        // Check snapshot triggers
         while (next_snap < snaps.size() && coord >= snaps[next_snap] - 1e-9) {
             char buf[64];
             snprintf(buf, sizeof(buf), "%s%.2f", (P.a_dot > 0 ? "a" : "t"), snaps[next_snap]);
             run_scale_cb_diagnostics(G, P, S, a, P.out_prefix, std::string(buf));
+            if (P.do_m15) run_mallet15_diagnostics(G, P, S, a, P.out_prefix, std::string(buf));
             next_snap++;
         }
 

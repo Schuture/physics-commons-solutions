@@ -1,94 +1,95 @@
 #!/usr/bin/env python3
 """
 PC-003160 Pillar C: Multi-Spacecraft In-Situ Observational Test of
-Asymmetric Critical Balance (z^+ vs z^-), Local-Mean-Field Directional Stability
-(Wang et al. 2016 / Oughton & Matthaeus 2020 + Theorem 4 Outer-Scale Stability Remedy),
+Asymmetric Critical Balance (z^+ vs z^-), Separate Linear & Nonlinear Timescale
+Distributions P(tau_A^pm) and P(tau_nl^pm), Directional-Stability Bias
+(Wang et al. 2016 / Oughton & Matthaeus 2020 + Outer-Scale Stability Remedy),
 and Nonpropagating/Compressible Contamination Across 13.3 R_sun to 1.0 au
-(PSP, Solar Orbiter, and Wind).
+(Parker Solar Probe, Solar Orbiter, and Wind).
 
-Uses strictly single-sector, HCS-free high-Alfvenicity windows from cached NASA SPDF CDFs
-in .tmp/PC-004218/cdfs/, .tmp/PC-007907/psp_solo/, and .tmp/PC-007907/wind/.
+Features:
+  1. Complete audit of ALL 10 conditioning cuts (cut10/20/45/180/outer25 x clean0/clean1),
+     explicitly marking extrapolation factors (ell_par / ell_max) and reporting strictly
+     non-extrapolated (in-range) values alongside full-lag values.
+  2. Live public-archive reproducibility via ESA SOAR (Solar Orbiter L2 MAG + SWA-PAS CDFs)
+     and AMDA HAPI (PSP FIELDS MAG + SWEAP SPAN-i; Wind MFI + 3DP proton moments),
+     with extended lag ranges (up to 2048-3072 s) to eliminate/quantify extrapolation.
+  3. Sample-by-sample empirical distributions (median, IQR, P10-P90, geometric mean, and
+     normalized log10 PDFs) of tau_A^pm, tau_nl^pm, and chi^pm separately for inward (z^-)
+     and outward (z^+) fluctuations, using zero-extrapolation monotone piecewise log-linear
+     amplitude matching with explicit censoring fractions (frac_below_lmin, frac_above_lmax).
 """
 import datetime
-import glob
+import io
 import json
 import math
 import os
 import sys
+import urllib.request
 import numpy as np
 import pandas as pd
 
-LOCAL_SP = os.path.abspath("./.local/lib/python3.10/site-packages")
-if os.path.isdir(LOCAL_SP) and LOCAL_SP not in sys.path:
-    sys.path.insert(0, LOCAL_SP)
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
+CACHE_DIR = os.path.join(REPO_ROOT, ".tmp", "obs_cache")
+os.makedirs(CACHE_DIR, exist_ok=True)
+
+pyver = f"{sys.version_info.major}.{sys.version_info.minor}"
+for cand in [
+    os.path.join(REPO_ROOT, ".local", "lib", f"python{pyver}", "site-packages"),
+    os.path.abspath(f"./.local/lib/python{pyver}/site-packages"),
+]:
+    if os.path.isdir(cand) and cand not in sys.path:
+        sys.path.insert(0, cand)
 import cdflib
 
-SUB_DIR = os.path.abspath("submission/PC-003160")
-os.makedirs(SUB_DIR, exist_ok=True)
-VA_COEFF = 21.812133
+VA_COEFF = 21.812133  # km/s per (nT / sqrt(cm^-3))
 
 
 def ts_utc(s):
     return datetime.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=datetime.timezone.utc).timestamp()
 
 
-def load_psp_window(t0_str, t1_str, dt=3.0):
-    t0, t1 = ts_utc(t0_str), ts_utc(t1_str)
-    days = sorted({datetime.datetime.utcfromtimestamp(t).strftime("%Y%m%d") for t in [t0, t1]})
-    tm_l, bm_l, tp_l, vp_l, np_l = [], [], [], [], []
-    for d in days:
-        ms = [p for p in [f".tmp/PC-004218/cdfs/psp_mag_{d}.cdf", f".tmp/PC-007907/psp_solo/psp_mag_{d}.cdf"] if os.path.exists(p)]
-        ps = [p for p in [f".tmp/PC-004218/cdfs/psp_spi_{d}.cdf", f".tmp/PC-007907/psp_solo/psp_spi_{d}.cdf"] if os.path.exists(p)]
-        if not (ms and ps):
-            continue
-        cm = cdflib.CDF(ms[0])
-        tm = cdflib.cdfepoch.unixtime(cm.varget("epoch_mag_RTN_4_Sa_per_Cyc"))
-        bm = np.asarray(cm.varget("psp_fld_l2_mag_RTN_4_Sa_per_Cyc"), dtype=np.float64)
-        okm = np.all(np.isfinite(bm) & (np.abs(bm) < 1e5), axis=1) & (tm >= t0 - 30) & (tm <= t1 + 30)
-        tm_l.append(tm[okm]); bm_l.append(bm[okm])
-        cp = cdflib.CDF(ps[0])
-        tp = cdflib.cdfepoch.unixtime(cp.varget("Epoch"))
-        vp = np.asarray(cp.varget("VEL_RTN_SUN"), dtype=np.float64)
-        npv = np.asarray(cp.varget("DENS"), dtype=np.float64)
-        qf = np.asarray(cp.varget("QUALITY_FLAG"), dtype=np.int64)
-        okp = ((qf & 0x0D09) == 0) & np.all(np.isfinite(vp) & (np.abs(vp) < 5000), axis=1) & np.isfinite(npv) & (npv > 0) & (npv < 1e6) & (tp >= t0 - 30) & (tp <= t1 + 30)
-        tp_l.append(tp[okp]); vp_l.append(vp[okp]); np_l.append(npv[okp])
-    if not tm_l or not tp_l:
-        return None
-    tm, bm = np.concatenate(tm_l), np.vstack(bm_l)
-    tp, vp, npv = np.concatenate(tp_l), np.vstack(vp_l), np.concatenate(np_l)
-    if len(tm) < 100 or len(tp) < 100:
-        return None
-    grid = np.arange(max(t0, tm[0], tp[0]), min(t1, tm[-1], tp[-1]), dt)
-    if len(grid) < 200:
-        return None
-    B_g = np.column_stack([np.interp(grid, tm, bm[:, c]) for c in range(3)])
-    V_g = np.column_stack([np.interp(grid, tp, vp[:, c]) for c in range(3)])
-    N_g = np.interp(grid, tp, npv)
-    return B_g, V_g, N_g
+def fetch_if_missing(url, path, min_bytes=500):
+    if os.path.exists(path) and os.path.getsize(path) >= min_bytes:
+        return path
+    urllib.request.urlretrieve(url, path)
+    return path
 
 
-def load_solo_window(t0_str, t1_str, dt=4.0):
+def load_solo_window_soar(t0_str, t1_str, dt=4.0):
     t0, t1 = ts_utc(t0_str), ts_utc(t1_str)
-    days = sorted({datetime.datetime.utcfromtimestamp(t).strftime("%Y%m%d") for t in [t0, t1]})
+    days = sorted({datetime.datetime.fromtimestamp(t, tz=datetime.timezone.utc).strftime("%Y%m%d") for t in [t0, t1]})
     tm_l, bm_l, tp_l, vp_l, np_l = [], [], [], [], []
     for d in days:
-        ms = [p for p in [f".tmp/PC-004218/cdfs/solo_mag_{d}.cdf", f".tmp/PC-007907/psp_solo/solo_mag_{d}.cdf"] if os.path.exists(p)]
-        ps = [p for p in [f".tmp/PC-004218/cdfs/solo_pas_{d}.cdf", f".tmp/PC-007907/psp_solo/solo_pas_{d}.cdf"] if os.path.exists(p)]
-        if not (ms and ps):
-            continue
-        cm = cdflib.CDF(ms[0])
+        mp = os.path.join(CACHE_DIR, f"solo_mag_{d}.cdf")
+        pp = os.path.join(CACHE_DIR, f"solo_pas_{d}.cdf")
+        fetch_if_missing(
+            f"https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&data_item_id=solo_L2_mag-rtn-normal_{d}&product_type=SCIENCE",
+            mp, 10000,
+        )
+        fetch_if_missing(
+            f"https://soar.esac.esa.int/soar-sl-tap/data?retrieval_type=LAST_PRODUCT&data_item_id=solo_L2_swa-pas-grnd-mom_{d}&product_type=SCIENCE",
+            pp, 10000,
+        )
+        cm = cdflib.CDF(mp)
         tm = cdflib.cdfepoch.unixtime(cm.varget("EPOCH"))
         bm = np.asarray(cm.varget("B_RTN"), dtype=np.float64)
         qfm = np.asarray(cm.varget("QUALITY_FLAG"), dtype=np.int32)
         okm = (qfm >= 2) & np.all(np.isfinite(bm) & (np.abs(bm) < 1e5), axis=1) & (tm >= t0 - 30) & (tm <= t1 + 30)
         tm_l.append(tm[okm]); bm_l.append(bm[okm])
-        cp = cdflib.CDF(ps[0])
+
+        cp = cdflib.CDF(pp)
         tp = cdflib.cdfepoch.unixtime(cp.varget("Epoch"))
         vp = np.asarray(cp.varget("V_RTN"), dtype=np.float64)
         npv = np.asarray(cp.varget("N"), dtype=np.float64)
         qfp = np.asarray(cp.varget("quality_factor"), dtype=np.float64)
-        okp = np.all(np.isfinite(vp) & (np.abs(vp) < 5000), axis=1) & np.isfinite(npv) & (npv > 0) & (npv < 1e5) & (qfp >= 0) & (qfp <= 0.25) & (tp >= t0 - 30) & (tp <= t1 + 30)
+        okp = (
+            np.all(np.isfinite(vp) & (np.abs(vp) < 5000), axis=1)
+            & np.isfinite(npv) & (npv > 0) & (npv < 1e5)
+            & (qfp >= 0) & (qfp <= 0.25)
+            & (tp >= t0 - 30) & (tp <= t1 + 30)
+        )
         tp_l.append(tp[okp]); vp_l.append(vp[okp]); np_l.append(npv[okp])
     if not tm_l or not tp_l:
         return None
@@ -105,30 +106,69 @@ def load_solo_window(t0_str, t1_str, dt=4.0):
     return B_g, V_g, N_g
 
 
-def load_wind_window(date_str, h0, dur_h=8, dt=3.0):
-    mfi_p = f".tmp/PC-007907/wind/mfi_{date_str}.cdf"
-    pm_p = f".tmp/PC-007907/wind/pm_{date_str}.cdf"
-    if not (os.path.exists(mfi_p) and os.path.exists(pm_p)):
+def load_psp_window_amda(lbl, t0_iso, t1_iso, dt=3.0):
+    mp = os.path.join(CACHE_DIR, f"psp_{lbl}_mag.csv")
+    pp = os.path.join(CACHE_DIR, f"psp_{lbl}_spi.csv")
+    fetch_if_missing(
+        f"https://amda.irap.omp.eu/service/hapi/data?id=psp-mag-4cyc&parameters=psp_b_4cyc&time.min={t0_iso}&time.max={t1_iso}",
+        mp, 1000,
+    )
+    fetch_if_missing(
+        f"https://amda.irap.omp.eu/service/hapi/data?id=psp-spi-Hmom&parameters=psp_spi_Hn,psp_spi_Hv&time.min={t0_iso}&time.max={t1_iso}",
+        pp, 1000,
+    )
+    dfb = pd.read_csv(mp, header=None, names=["t", "br", "bt", "bn"])
+    dfp = pd.read_csv(pp, header=None, names=["t", "n", "vr", "vt", "vn"])
+    dfb["ts"] = pd.to_datetime(dfb["t"], utc=True).astype("int64") / 1e9
+    dfp["ts"] = pd.to_datetime(dfp["t"], utc=True).astype("int64") / 1e9
+    for c in ["br", "bt", "bn"]: dfb[c] = pd.to_numeric(dfb[c], errors="coerce")
+    for c in ["n", "vr", "vt", "vn"]: dfp[c] = pd.to_numeric(dfp[c], errors="coerce")
+    dfb = dfb.dropna()
+    dfb = dfb[(dfb[["br", "bt", "bn"]].abs() < 1e5).all(axis=1)]
+    dfp = dfp.dropna()
+    dfp = dfp[(dfp["n"] > 1.0) & (dfp["n"] < 1e6) & (dfp["vr"] > 50.0) & (dfp[["vr", "vt", "vn"]].abs() < 2500).all(axis=1)]
+    if len(dfb) < 200 or len(dfp) < 200:
         return None
-    dt0 = datetime.datetime.strptime(date_str, "%Y%m%d").replace(tzinfo=datetime.timezone.utc)
-    t0 = dt0.timestamp() + h0 * 3600.0
-    t1 = t0 + dur_h * 3600.0
-    cm = cdflib.CDF(mfi_p)
-    tm = cdflib.cdfepoch.unixtime(cm.varget("Epoch3"))
-    bm = np.asarray(cm.varget("B3GSE"), dtype=np.float64)
-    okm = np.all(np.isfinite(bm) & (np.abs(bm) < 1e4), axis=1) & (tm >= t0 - 30) & (tm <= t1 + 30)
-    cp = cdflib.CDF(pm_p)
-    tp = cdflib.cdfepoch.unixtime(cp.varget("Epoch"))
-    vp = np.asarray(cp.varget("P_VELS"), dtype=np.float64)
-    npv = np.asarray(cp.varget("P_DENS"), dtype=np.float64)
-    okp = np.all(np.isfinite(vp) & (np.abs(vp) < 1e4), axis=1) & np.isfinite(npv) & (npv > 0) & (npv < 1e4) & (tp >= t0 - 30) & (tp <= t1 + 30)
-    if np.sum(okm) < 200 or np.sum(okp) < 200:
+    tm, bm = dfb["ts"].values, dfb[["br", "bt", "bn"]].values
+    tp, vp, npv = dfp["ts"].values, dfp[["vr", "vt", "vn"]].values, dfp["n"].values
+    t0 = max(tm[0], tp[0]); t1 = min(tm[-1], tp[-1])
+    grid = np.arange(t0, t1, dt)
+    if len(grid) < 200:
         return None
-    B_rtn = np.column_stack([-bm[okm, 0], -bm[okm, 1], bm[okm, 2]])
-    V_rtn = np.column_stack([-vp[okp, 0], -vp[okp, 1], vp[okp, 2]])
-    tm, tp, npv = tm[okm], tp[okp], npv[okp]
-    grid = np.arange(max(t0, tm[0], tp[0]), min(t1, tm[-1], tp[-1]), dt)
-    if len(grid) < 400:
+    B_g = np.column_stack([np.interp(grid, tm, bm[:, c]) for c in range(3)])
+    V_g = np.column_stack([np.interp(grid, tp, vp[:, c]) for c in range(3)])
+    N_g = np.interp(grid, tp, npv)
+    return B_g, V_g, N_g
+
+
+def load_wind_window_amda(idx, t0_iso, t1_iso, dt=12.0):
+    mp = os.path.join(CACHE_DIR, f"wind_w{idx:02d}_mfi.csv")
+    pp = os.path.join(CACHE_DIR, f"wind_w{idx:02d}_3dp.csv")
+    fetch_if_missing(
+        f"https://amda.irap.omp.eu/service/hapi/data?id=wnd-mfi-high&parameters=wnd_bh&time.min={t0_iso}&time.max={t1_iso}",
+        mp, 1000,
+    )
+    fetch_if_missing(
+        f"https://amda.irap.omp.eu/service/hapi/data?id=wind-3dp-plsp.momp&parameters=wind3dp_plsp_np,wind3dp_plsp_vp&time.min={t0_iso}&time.max={t1_iso}",
+        pp, 1000,
+    )
+    dfb = pd.read_csv(mp, header=None, names=["t", "bx", "by", "bz"])
+    dfp = pd.read_csv(pp, header=None, names=["t", "n", "vx", "vy", "vz"])
+    dfb["ts"] = pd.to_datetime(dfb["t"], utc=True).astype("int64") / 1e9
+    dfp["ts"] = pd.to_datetime(dfp["t"], utc=True).astype("int64") / 1e9
+    for c in ["bx", "by", "bz"]: dfb[c] = pd.to_numeric(dfb[c], errors="coerce")
+    for c in ["n", "vx", "vy", "vz"]: dfp[c] = pd.to_numeric(dfp[c], errors="coerce")
+    dfb = dfb.dropna(); dfb = dfb[(dfb[["bx", "by", "bz"]].abs() < 1e4).all(axis=1)]
+    dfp = dfp.dropna(); dfp = dfp[(dfp["n"] > 0.1) & (dfp["n"] < 1e4) & (dfp[["vx", "vy", "vz"]].abs() < 3000).all(axis=1)]
+    if len(dfb) < 200 or len(dfp) < 100:
+        return None
+    # GSE -> RTN
+    B_rtn = np.column_stack([-dfb["bx"].values, -dfb["by"].values, dfb["bz"].values])
+    V_rtn = np.column_stack([-dfp["vx"].values, -dfp["vy"].values, dfp["vz"].values])
+    tm, tp, npv = dfb["ts"].values, dfp["ts"].values, dfp["n"].values
+    t0 = max(tm[0], tp[0]); t1 = min(tm[-1], tp[-1])
+    grid = np.arange(t0, t1, dt)
+    if len(grid) < 300:
         return None
     B_g = np.column_stack([np.interp(grid, tm, B_rtn[:, c]) for c in range(3)])
     V_g = np.column_stack([np.interp(grid, tp, V_rtn[:, c]) for c in range(3)])
@@ -136,28 +176,141 @@ def load_wind_window(date_str, h0, dur_h=8, dt=3.0):
     return B_g, V_g, N_g
 
 
-def analyze_obs_ensemble(name, segs, dt, lag_secs):
-    """Per-segment polarity-rectified local-mean-field structure functions S2^+(ell), S2^-(ell),
-    directional-stability conditioning (Wang+16 fixed cuts + Theorem 4 outer-scale cut),
-    and compressibility/residual-energy nonpropagating exclusion."""
-    # Rectify each segment individually using its OWN sector polarity (eliminates sector cancellation!)
+def summarize_dist(arr, hist_range=(-2.0, 5.0), nbins=35, include_pdf=True):
+    a = np.asarray(arr, dtype=np.float64)
+    a = a[np.isfinite(a) & (a > 0)]
+    if len(a) < 10:
+        return None
+    qs = np.quantile(a, [0.10, 0.25, 0.50, 0.75, 0.90])
+    gm = float(np.exp(np.mean(np.log(a))))
+    d = {
+        "n": int(len(a)),
+        "p10": round(float(qs[0]), 4),
+        "q25": round(float(qs[1]), 4),
+        "median": round(float(qs[2]), 4),
+        "q75": round(float(qs[3]), 4),
+        "p90": round(float(qs[4]), 4),
+        "gmean": round(gm, 4),
+    }
+    if include_pdf:
+        h, edges = np.histogram(np.log10(a), bins=nbins, range=hist_range, density=True)
+        centers = 0.5 * (edges[:-1] + edges[1:])
+        d["log10_centers"] = [round(float(x), 3) for x in centers]
+        d["pdf"] = [round(float(x), 4) for x in h]
+    return d
+
+
+def eval_ensemble_inversion(rows, vA_med, s2_par_k, s2_perp_k, adv_perp_k):
+    """Evaluate BOTH all-lag power-law S2 inversion (marking extrapolation ell_par/ell_max)
+    AND strictly non-extrapolated (in-range) lags ell_min <= ell_par <= ell_max."""
+    ells = np.array([r["ell_km"] for r in rows], dtype=np.float64)
+    ell_min, ell_max = float(ells.min()), float(ells.max())
+    vp = np.array([r[s2_par_k] for r in rows], dtype=np.float64)
+    cp = np.array([r["n_par"] for r in rows], dtype=np.int64)
+    ok = np.isfinite(vp) & (vp > 0) & (cp >= 30)
+    if np.sum(ok) < 3:
+        return {"valid": False, "reason": "insufficient_par_lags"}
+    sl, ic = np.polyfit(np.log(ells[ok]), np.log(vp[ok]), 1)
+    if sl <= 0.15:
+        return {"valid": False, "reason": f"flat_par_slope_{sl:.3f}", "par_slope": round(float(sl), 4)}
+
+    per_lag = []
+    for r in rows:
+        if r["n_perp"] >= 30 and np.isfinite(r[s2_perp_k]) and r[s2_perp_k] > 0 and np.isfinite(r[adv_perp_k]) and r[adv_perp_k] > 0:
+            ell_par = math.exp((math.log(r[s2_perp_k]) - ic) / sl)
+            dz_adv = math.sqrt(r[adv_perp_k])
+            st = r["sin_th_perp"] if (np.isfinite(r["sin_th_perp"]) and r["sin_th_perp"] > 0) else 1.0
+            tau_A = ell_par / vA_med
+            tau_nl_bare = r["ell_km"] / dz_adv
+            tau_nl_al = tau_nl_bare / st
+            chi_bare = tau_A / tau_nl_bare
+            chi_al = tau_A / tau_nl_al
+            in_range = (ell_min <= ell_par <= ell_max)
+            per_lag.append({
+                "tau_s": r["tau_s"],
+                "ell_perp_km": round(r["ell_km"], 1),
+                "ell_par_km": round(ell_par, 1),
+                "ell_par_over_ell_max": round(ell_par / ell_max, 3),
+                "ell_par_over_ell_min": round(ell_par / ell_min, 3),
+                "in_range": in_range,
+                "tau_A_s": round(tau_A, 2),
+                "tau_nl_al_s": round(tau_nl_al, 2),
+                "tau_nl_bare_s": round(tau_nl_bare, 2),
+                "chi_al": round(chi_al, 4),
+                "chi_bare": round(chi_bare, 4),
+            })
+
+    if not per_lag:
+        return {"valid": False, "reason": "no_valid_perp_lags"}
+
+    in_lags = [x for x in per_lag if x["in_range"]]
+    return {
+        "valid": True,
+        "par_slope": round(float(sl), 4),
+        "n_total_lags": len(per_lag),
+        "n_in_range_lags": len(in_lags),
+        "max_extrap_ratio": round(max(x["ell_par_over_ell_max"] for x in per_lag), 3),
+        "min_ratio_to_lmin": round(min(x["ell_par_over_ell_min"] for x in per_lag), 3),
+        "med_chi_al_all": round(float(np.median([x["chi_al"] for x in per_lag])), 3),
+        "med_chi_bare_all": round(float(np.median([x["chi_bare"] for x in per_lag])), 3),
+        "med_chi_al_inrange": round(float(np.median([x["chi_al"] for x in in_lags])), 3) if in_lags else None,
+        "med_chi_bare_inrange": round(float(np.median([x["chi_bare"] for x in in_lags])), 3) if in_lags else None,
+        "med_tau_A_inrange_s": round(float(np.median([x["tau_A_s"] for x in in_lags])), 2) if in_lags else None,
+        "med_tau_nl_al_inrange_s": round(float(np.median([x["tau_nl_al_s"] for x in in_lags])), 2) if in_lags else None,
+        "per_lag": per_lag,
+    }
+
+
+def audit_round1_archive(archive_path):
+    """Complete 10-cut extrapolation and in-range audit of the Round-1 SPDF archive."""
+    if not os.path.exists(archive_path):
+        return None
+    orig = json.load(open(archive_path))
+    audit = {}
+    for sc, v in orig.items():
+        vA = v["bulk"]["vA_kms"]
+        vsw = v["bulk"]["v_sw_kms"]
+        sc_out = {"bulk": dict(v["bulk"], M_A=round(vsw / vA, 2)), "by_cut": {}}
+        for ck, cv in v["by_cut"].items():
+            rows = cv["rows"]
+            inv_m = eval_ensemble_inversion(rows, vA, "S2m_par", "S2m_perp", "S2p_perp")
+            inv_p = eval_ensemble_inversion(rows, vA, "S2p_par", "S2p_perp", "S2m_perp")
+            sc_out["by_cut"][ck] = {
+                "cut_deg": cv["cut_deg"],
+                "clean_mode": cv["clean_mode"],
+                "med_keep_frac": cv["med_keep_frac"],
+                "keep_small_to_large": cv["keep_small_to_large"],
+                "alpha_B_par": cv["alpha_B_par"],
+                "alpha_B_perp": cv["alpha_B_perp"],
+                "alpha_zp_par": cv["alpha_zp_par"],
+                "alpha_zp_perp": cv["alpha_zp_perp"],
+                "alpha_zm_par": cv["alpha_zm_par"],
+                "alpha_zm_perp": cv["alpha_zm_perp"],
+                "z_minus": inv_m,
+                "z_plus": inv_p,
+            }
+        audit[sc] = sc_out
+    return audit
+
+
+def analyze_obs_ensemble(name, segs, dt, lag_secs, outer_window_s=600.0):
+    """Per-segment polarity-rectified local-mean-field structure functions,
+    ALL 10 directional-stability + clean-Alfven cuts, extrapolation-audited ensemble
+    inversions, AND sample-by-sample empirical distributions P(tau_A^pm), P(tau_nl^pm), P(chi^pm)."""
     B_list, Bo_list, V_list, N_list, pol_list = [], [], [], [], []
-    w_out = max(5, int(round(600.0 / dt)))
+    w_out = max(5, int(round(outer_window_s / dt)))
     ker = np.ones(w_out) / w_out
     sc_seg, sr_seg, dbb_seg, vsw_seg, va_seg = [], [], [], [], []
 
     for B, V, N in segs:
         n_med = float(np.median(N))
-        B_med_vec = np.median(B, axis=0)
-        # Outward Parker sector polarity: use sign(B_R - B_T*tan(Phi_P)) or simply sign(mean(B_R)) for single-sector windows
-        # Even better: determine outward Elsasser polarity directly from sign(-<dv.db>) since solar wind Alfven waves are outward!
         b_alf = VA_COEFF * B / math.sqrt(n_med)
         dv = V - np.mean(V, axis=0)
         db = b_alf - np.mean(b_alf, axis=0)
         dv2 = float(np.mean(np.sum(dv**2, axis=1)))
         db2 = float(np.mean(np.sum(db**2, axis=1)))
         dvdb = float(np.mean(np.sum(dv * db, axis=1)))
-        pol = 1.0 if dvdb <= 0.0 else -1.0  # outward waves have dv = -pol * db
+        pol = 1.0 if dvdb <= 0.0 else -1.0
         sc = (-2.0 * pol * dvdb) / max(dv2 + db2, 1e-12)
         sr = (dv2 - db2) / max(dv2 + db2, 1e-12)
         B_mag = np.linalg.norm(B, axis=1)
@@ -172,9 +325,11 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
     vA_med = float(np.median(va_seg))
     res = {
         "name": name, "dt_s": dt, "n_segments": len(segs),
+        "lag_secs": lag_secs,
         "bulk": {
             "n_pts": int(sum(len(x) for x in N_list)),
             "v_sw_kms": round(v_sw, 1), "vA_kms": round(vA_med, 1),
+            "M_A": round(v_sw / vA_med, 2),
             "sigma_c_med": round(float(np.median(sc_seg)), 3),
             "sigma_r_med": round(float(np.median(sr_seg)), 3),
             "dB_over_B0_med": round(float(np.median(dbb_seg)), 3),
@@ -189,13 +344,17 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
         for clean_mode in [0, 1]:
             key = f"{'outer' if is_outer else 'cut'}{int(abs(cdeg))}_clean{clean_mode}"
             rows = []
+            # Cache per-lag perpendicular samples for empirical tau_A / tau_nl distributions
+            lag_samples = []
+
             for tau in lag_secs:
                 h = max(1, int(round(0.5 * tau / dt)))
                 tau_eff = 2.0 * h * dt
                 ell_km = v_sw * tau_eff
-                sp_par, sm_par, sb_par = [], [], []
-                sp_perp, sm_perp, sb_perp, sin_perp = [], [], [], []
+                sp_par, sm_par, sb_par, va_par = [], [], [], []
+                sp_perp, sm_perp, sb_perp, sin_perp, va_perp = [], [], [], [], []
                 n_all, n_keep = 0, 0
+
                 for B, Bo, V, N, pol in zip(B_list, Bo_list, V_list, N_list, pol_list):
                     if len(N) < 2 * h + 10:
                         continue
@@ -211,6 +370,7 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
                     Vl_m = np.linalg.norm(V_loc, axis=1)
                     Bm_m = np.linalg.norm(B[im], axis=1)
                     Bp_m = np.linalg.norm(B[ip], axis=1)
+                    vA_loc = VA_COEFF * Bl_m / np.sqrt(np.maximum(N_loc, 1e-6))
 
                     c1 = np.clip(np.sum(B[im] * B_loc, axis=1) / np.maximum(Bm_m * Bl_m, 1e-12), -1, 1)
                     c2 = np.clip(np.sum(B[ip] * B_loc, axis=1) / np.maximum(Bp_m * Bl_m, 1e-12), -1, 1)
@@ -219,7 +379,11 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
 
                     ho = w_out // 2
                     i0_m = np.maximum(i0 - ho, 0); i0_p = np.minimum(i0 + ho, len(N) - 1)
-                    co_ang = np.clip(np.sum(Bo[i0_m] * Bo[i0_p], axis=1) / np.maximum(np.linalg.norm(Bo[i0_m], axis=1) * np.linalg.norm(Bo[i0_p], axis=1), 1e-12), -1, 1)
+                    co_ang = np.clip(
+                        np.sum(Bo[i0_m] * Bo[i0_p], axis=1)
+                        / np.maximum(np.linalg.norm(Bo[i0_m], axis=1) * np.linalg.norm(Bo[i0_p], axis=1), 1e-12),
+                        -1, 1,
+                    )
                     dth_outer = np.arccos(co_ang)
 
                     cos_vb = np.clip(np.abs(np.sum(V_loc * B_loc, axis=1) / np.maximum(Vl_m * Bl_m, 1e-12)), 0, 1)
@@ -242,19 +406,24 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
                     m_perp = keep & (th_vb >= 65.0)
                     if np.any(m_par):
                         sp_par.append(dp2[m_par]); sm_par.append(dm2[m_par]); sb_par.append(db2[m_par])
+                        va_par.append(vA_loc[m_par])
                     if np.any(m_perp):
                         sp_perp.append(dp2[m_perp]); sm_perp.append(dm2[m_perp]); sb_perp.append(db2[m_perp])
+                        va_perp.append(vA_loc[m_perp])
                         cr = np.linalg.norm(np.cross(dzp[m_perp], dzm[m_perp]), axis=1)
                         sin_perp.append(cr / np.maximum(np.sqrt(dp2[m_perp] * dm2[m_perp]), 1e-12))
 
                 def mcat(lst):
-                    if not lst: return (0, np.nan)
+                    if not lst:
+                        return (0, np.nan, np.array([]))
                     a = np.concatenate(lst)
-                    return (int(len(a)), float(np.mean(a)))
+                    return (int(len(a)), float(np.mean(a)), a)
 
-                n_pa, s2p_pa = mcat(sp_par); _, s2m_pa = mcat(sm_par); _, s2b_pa = mcat(sb_par)
-                n_pe, s2p_pe = mcat(sp_perp); _, s2m_pe = mcat(sm_perp); _, s2b_pe = mcat(sb_perp)
-                _, sth_pe = mcat(sin_perp)
+                n_pa, s2p_pa, _ = mcat(sp_par); _, s2m_pa, _ = mcat(sm_par); _, s2b_pa, _ = mcat(sb_par)
+                _, _, va_pa_a = mcat(va_par)
+                n_pe, s2p_pe, dp2_a = mcat(sp_perp); _, s2m_pe, dm2_a = mcat(sm_perp); _, s2b_pe, _ = mcat(sb_perp)
+                _, sth_pe, sin_a = mcat(sin_perp); _, _, va_pe_a = mcat(va_perp)
+
                 rows.append({
                     "tau_s": tau_eff, "ell_km": ell_km, "keep_frac": n_keep / max(n_all, 1),
                     "n_par": n_pa, "n_perp": n_pe,
@@ -262,8 +431,13 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
                     "S2p_perp": s2p_pe, "S2m_perp": s2m_pe, "S2b_perp": s2b_pe,
                     "sin_th_perp": sth_pe,
                 })
+                lag_samples.append({
+                    "tau_s": tau_eff, "ell_km": ell_km,
+                    "dp2": dp2_a, "dm2": dm2_a, "sin": sin_a, "va_pe": va_pe_a, "va_pa": va_pa_a,
+                })
 
             ells = np.array([r["ell_km"] for r in rows])
+
             def fit_sl(vals, counts):
                 v = np.array(vals, float); c = np.array(counts)
                 ok = np.isfinite(v) & (v > 0) & (c >= 30)
@@ -276,24 +450,82 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
             zm_pa = fit_sl([r["S2m_par"] for r in rows], [r["n_par"] for r in rows])
             zm_pe = fit_sl([r["S2m_perp"] for r in rows], [r["n_perp"] for r in rows])
 
-            def infer_chi(s2_par_k, s2_perp_k, adv_perp_k):
-                vp = np.array([r[s2_par_k] for r in rows], float); cp = np.array([r["n_par"] for r in rows])
-                ok = np.isfinite(vp) & (vp > 0) & (cp >= 30)
-                if np.sum(ok) < 3: return []
-                sl, ic = np.polyfit(np.log(ells[ok]), np.log(vp[ok]), 1)
-                if sl <= 0.15: return []
-                out_c = []
-                for r in rows:
-                    if r["n_perp"] >= 30 and np.isfinite(r[s2_perp_k]) and r[s2_perp_k] > 0 and np.isfinite(r[adv_perp_k]) and r[adv_perp_k] > 0:
-                        ell_par = math.exp((math.log(r[s2_perp_k]) - ic) / sl)
-                        dz_adv = math.sqrt(r[adv_perp_k])
-                        st = r["sin_th_perp"] if np.isfinite(r["sin_th_perp"]) else 1.0
-                        cb = (ell_par / vA_med) / (r["ell_km"] / dz_adv)
-                        out_c.append({"tau_s": r["tau_s"], "ell_par_over_perp": ell_par / r["ell_km"], "chi_bare": cb, "chi_al": cb * st})
-                return out_c
+            inv_m = eval_ensemble_inversion(rows, vA_med, "S2m_par", "S2m_perp", "S2p_perp")
+            inv_p = eval_ensemble_inversion(rows, vA_med, "S2p_par", "S2p_perp", "S2m_perp")
 
-            cm = infer_chi("S2m_par", "S2m_perp", "S2p_perp")
-            cp = infer_chi("S2p_par", "S2p_perp", "S2m_perp")
+            # Sample-by-sample empirical distributions P(tau_A^pm), P(tau_nl^pm), P(chi^pm)
+            # Zero-extrapolation piecewise log-linear monotone curve S2_par(ell) on measured lags!
+            def build_monotone_par_curve(s2_key):
+                xs, ys = [], []
+                for r in rows:
+                    if r["n_par"] >= 30 and np.isfinite(r[s2_key]) and r[s2_key] > 0:
+                        xs.append(math.log(r["ell_km"]))
+                        ys.append(math.log(r[s2_key]))
+                if len(xs) < 3:
+                    return None, None
+                # Enforce strict monotonicity by retaining running strict maxima (no artificial extrapolation)
+                mx, my = [xs[0]], [ys[0]]
+                for xv, yv in zip(xs[1:], ys[1:]):
+                    if yv > my[-1] + 1e-6:
+                        mx.append(xv); my.append(yv)
+                if len(mx) < 2:
+                    return None, None
+                return np.array(mx), np.array(my)
+
+            l_par_m_x, s_par_m_y = build_monotone_par_curve("S2m_par")
+            l_par_p_x, s_par_p_y = build_monotone_par_curve("S2p_par")
+
+            tau_dists_by_lag = []
+            # Also pool mid-range lags (lags 1..4) for overall empirical PDF summary
+            for ls in lag_samples:
+                ell_k = ls["ell_km"]
+                dp2, dm2, sina, vpe, vpa = ls["dp2"], ls["dm2"], ls["sin"], ls["va_pe"], ls["va_pa"]
+                want_pdf = (clean_mode == 1) and (key in ("outer25_clean1", "cut180_clean1", "cut45_clean1"))
+                entry = {"tau_s": ls["tau_s"], "ell_km": round(ell_k, 1), "n_perp": int(len(dp2)), "n_par": int(len(vpa))}
+                if len(vpa) >= 20:
+                    entry["tau_A_direct_par_cone"] = summarize_dist(ell_k / np.maximum(vpa, 1e-3), hist_range=(0.0, 5.0), include_pdf=False)
+                if len(dp2) >= 30:
+                    ok_s = (dp2 > 1e-12) & (dm2 > 1e-12) & (sina > 1e-4) & (vpe > 1e-3)
+                    dp = np.sqrt(dp2[ok_s]); dm = np.sqrt(dm2[ok_s]); st = sina[ok_s]; va = vpe[ok_s]
+                    tnl_m_al = ell_k / (dp * st)
+                    tnl_m_ba = ell_k / dp
+                    tnl_p_al = ell_k / (dm * st)
+                    tnl_p_ba = ell_k / dm
+                    entry["tau_nl_m_al"] = summarize_dist(tnl_m_al, hist_range=(0.0, 5.0), include_pdf=want_pdf)
+                    entry["tau_nl_p_al"] = summarize_dist(tnl_p_al, hist_range=(0.0, 5.5), include_pdf=want_pdf)
+                    entry["tau_nl_m_bare"] = summarize_dist(tnl_m_ba, hist_range=(0.0, 5.0), include_pdf=False)
+                    entry["tau_nl_p_bare"] = summarize_dist(tnl_p_ba, hist_range=(0.0, 5.5), include_pdf=False)
+
+                    # Zero-extrapolation sample-by-sample amplitude matching for z^- and z^+
+                    for lbl, amp2, lx, sy, tnl_al, tnl_ba in [
+                        ("z_minus", dm**2, l_par_m_x, s_par_m_y, tnl_m_al, tnl_m_ba),
+                        ("z_plus",  dp**2, l_par_p_x, s_par_p_y, tnl_p_al, tnl_p_ba),
+                    ]:
+                        if lx is None:
+                            continue
+                        la = np.log(amp2)
+                        m_lo = la < sy[0]
+                        m_hi = la > sy[-1]
+                        m_in = (~m_lo) & (~m_hi)
+                        rec = {
+                            "n_total": int(len(la)),
+                            "n_in_range": int(np.sum(m_in)),
+                            "frac_in_range": round(float(np.mean(m_in)), 3),
+                            "frac_below_lmin": round(float(np.mean(m_lo)), 3),
+                            "frac_above_lmax": round(float(np.mean(m_hi)), 3),
+                        }
+                        if np.sum(m_in) >= 20:
+                            ell_par_i = np.exp(np.interp(la[m_in], sy, lx))
+                            tau_A_i = ell_par_i / va[m_in]
+                            chi_al_i = tau_A_i / tnl_al[m_in]
+                            chi_ba_i = tau_A_i / tnl_ba[m_in]
+                            rec["tau_A_inrange"] = summarize_dist(tau_A_i, hist_range=(0.0, 5.0), include_pdf=want_pdf)
+                            rec["tau_nl_al_matched"] = summarize_dist(tnl_al[m_in], hist_range=(0.0, 5.5), include_pdf=False)
+                            rec["chi_al_inrange"] = summarize_dist(chi_al_i, hist_range=(-3.0, 3.0), include_pdf=want_pdf)
+                            rec["chi_bare_inrange"] = summarize_dist(chi_ba_i, hist_range=(-3.0, 3.0), include_pdf=False)
+                        entry[lbl + "_matched"] = rec
+                tau_dists_by_lag.append(entry)
+
             res["by_cut"][key] = {
                 "cut_deg": cdeg, "clean_mode": clean_mode,
                 "alpha_B_par": round(-(1.0 + zb_pa), 3) if np.isfinite(zb_pa) else None,
@@ -302,65 +534,94 @@ def analyze_obs_ensemble(name, segs, dt, lag_secs):
                 "alpha_zp_perp": round(-(1.0 + zp_pe), 3) if np.isfinite(zp_pe) else None,
                 "alpha_zm_par": round(-(1.0 + zm_pa), 3) if np.isfinite(zm_pa) else None,
                 "alpha_zm_perp": round(-(1.0 + zm_pe), 3) if np.isfinite(zm_pe) else None,
-                "med_chi_m_al": round(float(np.median([x["chi_al"] for x in cm])), 3) if cm else None,
-                "med_chi_m_bare": round(float(np.median([x["chi_bare"] for x in cm])), 3) if cm else None,
-                "med_chi_p_al": round(float(np.median([x["chi_al"] for x in cp])), 3) if cp else None,
-                "med_chi_p_bare": round(float(np.median([x["chi_bare"] for x in cp])), 3) if cp else None,
+                "med_chi_m_al": inv_m.get("med_chi_al_all") if inv_m.get("valid") else None,
+                "med_chi_m_bare": inv_m.get("med_chi_bare_all") if inv_m.get("valid") else None,
+                "med_chi_m_al_inrange": inv_m.get("med_chi_al_inrange") if inv_m.get("valid") else None,
+                "max_extrap_m": inv_m.get("max_extrap_ratio") if inv_m.get("valid") else None,
+                "n_inrange_m": inv_m.get("n_in_range_lags", 0) if inv_m.get("valid") else 0,
+                "n_total_m": inv_m.get("n_total_lags", 0) if inv_m.get("valid") else 0,
+                "med_chi_p_al": inv_p.get("med_chi_al_all") if inv_p.get("valid") else None,
+                "med_chi_p_bare": inv_p.get("med_chi_bare_all") if inv_p.get("valid") else None,
+                "med_chi_p_al_inrange": inv_p.get("med_chi_al_inrange") if inv_p.get("valid") else None,
+                "max_extrap_p": inv_p.get("max_extrap_ratio") if inv_p.get("valid") else None,
+                "n_inrange_p": inv_p.get("n_in_range_lags", 0) if inv_p.get("valid") else 0,
+                "n_total_p": inv_p.get("n_total_lags", 0) if inv_p.get("valid") else 0,
+                "ensemble_z_minus": inv_m,
+                "ensemble_z_plus": inv_p,
                 "med_keep_frac": round(float(np.median([r["keep_frac"] for r in rows])), 3),
                 "keep_small_to_large": [round(rows[0]["keep_frac"], 3), round(rows[-1]["keep_frac"], 3)],
                 "rows": rows,
+                "tau_distributions": tau_dists_by_lag,
             }
     return res
+
+
+def print_summary(tag, d):
+    print(f"\n=== {tag}: bulk={d['bulk']} ===")
+    for ck in ["cut10_clean0", "cut10_clean1", "cut20_clean0", "cut20_clean1",
+               "cut45_clean0", "cut45_clean1", "cut180_clean0", "cut180_clean1",
+               "outer25_clean0", "outer25_clean1"]:
+        c = d["by_cut"][ck]
+        print(
+            f"  {ck:15s}: keep={c['med_keep_frac']:.3f} {c['keep_small_to_large']} | "
+            f"aB={c['alpha_B_par']}/{c['alpha_B_perp']} | "
+            f"z-: all={c['med_chi_m_al']} in={c['med_chi_m_al_inrange']}({c['n_inrange_m']}/{c['n_total_m']},ext={c['max_extrap_m']}x) | "
+            f"z+: all={c['med_chi_p_al']} in={c['med_chi_p_al_inrange']}({c['n_inrange_p']}/{c['n_total_p']},ext={c['max_extrap_p']}x)"
+        )
 
 
 def main():
     out = {}
 
-    # 1. PSP single-sector high-sigma_c inner-heliosphere windows (13.3-25.1 Rs, verified HCS-free!)
-    psp_wins = [
-        ("2022-02-25 14:00", "2022-02-25 22:00"),  # Ep3b 13.3 Rs
-        ("2022-05-31 00:00", "2022-05-31 12:00"),  # Ep4  25.1 Rs
-        ("2023-03-17 22:00", "2023-03-18 06:00"),  # Ep7  13.6 Rs
-        ("2024-03-31 10:00", "2024-04-01 04:00"),  # Ep10 25.1 Rs
-    ]
-    psp_segs = [r for s0, s1 in psp_wins if (r := load_psp_window(s0, s1, 3.0)) is not None]
-    if psp_segs:
-        out["PSP_inner_13_25Rs"] = analyze_obs_ensemble("PSP_inner_13_25Rs", psp_segs, 3.0, [12, 24, 48, 96, 192, 384])
+    # 1. Exact Round-1 SPDF archive audit (all 10 cuts, extrapolation ratios & in-range medians)
+    arch_path = os.path.join(SCRIPT_DIR, "obs_spdf_round1_archive.json")
+    audit = audit_round1_archive(arch_path)
+    if audit is not None:
+        out["round1_spdf_audit"] = audit
 
-    # 2. Solar Orbiter single-sector mid-heliosphere windows (0.30-0.94 au, verified HCS-free!)
+    # 2. Live Solar Orbiter (ESA SOAR CDFs, exact 4 single-sector windows) — original + extended lags
     solo_wins = [
         ("2022-02-27 06:00", "2022-02-27 20:00"),  # Ep3b 0.59 au
         ("2022-06-02 18:00", "2022-06-03 08:00"),  # Ep4  0.94 au
         ("2023-03-19 04:00", "2023-03-19 16:00"),  # Ep7  0.53 au
         ("2024-04-01 22:00", "2024-04-02 12:00"),  # Ep10 0.30 au
     ]
-    solo_segs = [r for s0, s1 in solo_wins if (r := load_solo_window(s0, s1, 4.0)) is not None]
+    solo_segs = [r for s0, s1 in solo_wins if (r := load_solo_window_soar(s0, s1, 4.0)) is not None]
     if solo_segs:
         out["SolO_mid_0.30_0.94au"] = analyze_obs_ensemble("SolO_mid_0.30_0.94au", solo_segs, 4.0, [16, 32, 64, 128, 256, 512])
+        out["SolO_mid_0.30_0.94au_ext"] = analyze_obs_ensemble("SolO_mid_0.30_0.94au_ext", solo_segs, 4.0, [16, 32, 64, 128, 256, 512, 1024, 2048])
+        print_summary("SolO (orig lags 16-512s)", out["SolO_mid_0.30_0.94au"])
+        print_summary("SolO (ext lags 16-2048s)", out["SolO_mid_0.30_0.94au_ext"])
 
-    # 3. Wind 1.0 au single-sector high-sigma_c slow Alfvenic intervals (from PC-007907 verified catalogue!)
-    wdf = pd.read_csv("submission/PC-007907/wind_intervals_summary.csv")
-    # Pick top 12 highest-|sigma_c| single-sector Wind 8-hr intervals!
-    wdf["abs_sc"] = wdf["sc"].abs()
-    wtop = wdf.sort_values("abs_sc", ascending=False).head(15)
-    wind_segs = []
-    for _, row in wtop.iterrows():
-        r = load_wind_window(str(int(row["date"])), int(row["h0"]), dur_h=8, dt=3.0)
-        if r is not None:
-            wind_segs.append(r)
-    if wind_segs:
-        out["Wind_1au_Alfvenic"] = analyze_obs_ensemble("Wind_1au_Alfvenic", wind_segs, 3.0, [18, 36, 72, 144, 288, 576])
+    # 3. Live PSP (AMDA HAPI, exact 4 single-sector windows) — original + extended lags
+    psp_wins = [
+        ("ep3b", "2022-02-25T14:00:00Z", "2022-02-25T22:00:00Z"),
+        ("ep4",  "2022-05-31T00:00:00Z", "2022-05-31T12:00:00Z"),
+        ("ep7",  "2023-03-17T22:00:00Z", "2023-03-18T06:00:00Z"),
+        ("ep10", "2024-03-31T10:00:00Z", "2024-04-01T04:00:00Z"),
+    ]
+    psp_segs = [r for lbl, t0, t1 in psp_wins if (r := load_psp_window_amda(lbl, t0, t1, 3.0)) is not None]
+    if psp_segs:
+        out["PSP_inner_13_25Rs"] = analyze_obs_ensemble("PSP_inner_13_25Rs", psp_segs, 3.0, [12, 24, 48, 96, 192, 384])
+        out["PSP_inner_13_25Rs_ext"] = analyze_obs_ensemble("PSP_inner_13_25Rs_ext", psp_segs, 3.0, [12, 24, 48, 96, 192, 384, 768, 1536])
+        print_summary("PSP (orig lags 12-384s)", out["PSP_inner_13_25Rs"])
+        print_summary("PSP (ext lags 12-1536s)", out["PSP_inner_13_25Rs_ext"])
 
-    out_path = os.path.join(SUB_DIR, "obs_cb_results.json")
+    # 4. Live Wind (AMDA HAPI, top 15 single-sector Alfvenic 8-hr intervals, extended lags up to 3072s)
+    wjson = os.path.join(SCRIPT_DIR, "wind_amda_windows.json")
+    if not os.path.exists(wjson):
+        wjson = os.path.join(CACHE_DIR, "wind_windows.json")
+    if os.path.exists(wjson):
+        wwins = json.load(open(wjson))
+        wind_segs = [r for w in wwins if (r := load_wind_window_amda(w["idx"], w["t0"], w["t1"], 12.0)) is not None]
+        if wind_segs:
+            out["Wind_1au_Alfvenic_ext"] = analyze_obs_ensemble("Wind_1au_Alfvenic_ext", wind_segs, 12.0, [48, 96, 192, 384, 768, 1536, 3072])
+            print_summary("Wind (AMDA ext lags 48-3072s)", out["Wind_1au_Alfvenic_ext"])
+
+    out_path = os.path.join(SCRIPT_DIR, "obs_cb_results.json")
     with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"Saved {out_path}")
-    for k, v in out.items():
-        print(f"\n=== {k}: n_seg={v['n_segments']}, bulk={v['bulk']} ===")
-        for ck in ["cut10_clean0", "cut20_clean0", "cut45_clean0", "cut180_clean0", "outer25_clean0", "outer25_clean1", "cut180_clean1"]:
-            c = v["by_cut"][ck]
-            print(f"  {ck:15s}: keep={c['med_keep_frac']:.3f} ({c['keep_small_to_large']}) | aB={c['alpha_B_par']}/{c['alpha_B_perp']} | "
-                  f"azp={c['alpha_zp_par']}/{c['alpha_zp_perp']} | chi-_al={c['med_chi_m_al']} (bare={c['med_chi_m_bare']}) | chi+_al={c['med_chi_p_al']} (bare={c['med_chi_p_bare']})")
+    print(f"\nSaved {out_path} ({os.path.getsize(out_path)/1e3:.1f} KB)")
 
 
 if __name__ == "__main__":
