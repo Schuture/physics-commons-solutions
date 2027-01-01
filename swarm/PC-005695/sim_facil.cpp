@@ -1129,6 +1129,17 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
               "dC2_tot,dC2_seq_r18,dC2_seq_shuf_r18,dC2_coj_r18,dC2_coj_shuf_r18,dC2_any_r18,dC2_any_shuf_r18,"
               "dC2_any_r23,dC2_any_shuf_r23\n";
 
+    std::ofstream f_ow(out_prefix + "_ordered_wing_by_parent.csv");
+    f_ow << std::setprecision(8);
+    f_ow << "parent,mode,shell,t,f_tot,C2,dC2_tot,"
+            "f_ord_real,f_ord_shuf,f_tie_real,f_tie_shuf,dC2_ord_real,dC2_ord_shuf,"
+            "df_haz_d0,df_haz_d05,df_haz_d1,df_haz_d2,df_haz_d4,"
+            "dC2_haz_d0,dC2_haz_d05,dC2_haz_d1,dC2_haz_d2,dC2_haz_d4\n";
+
+    std::ofstream f_lh(out_prefix + "_lag_hist_by_parent.csv");
+    f_lh << std::setprecision(8);
+    f_lh << "parent,kind,mode,shell,bin_val,bin_hi,val_a,val_b,val_c,val_d\n";
+
     std::ofstream f_gr(out_prefix + "_cm_gr.csv");
     f_gr << "r_mid,g_cm\n";
     std::vector<double> gr_hist(60, 0.0);
@@ -1177,6 +1188,15 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
             return all_fr[(static_cast<size_t>(k) * n_ck + ck) * M + m];
         };
 
+        const long FINE_STRIDE = 5; // dt_fine = 0.02 MD units
+        const int W_AVG = 20;       // tau_avg = 0.40 MD units (~1.5 librational periods)
+        const long INF_STEP = max_steps + 1000000L;
+        std::vector<long> t_raw_step(static_cast<size_t>(K) * M, INF_STEP);
+        std::vector<long> t_pers_step(static_cast<size_t>(K) * M, INF_STEP);
+        std::vector<double> p2_avg_log(static_cast<size_t>(K) * n_log * M, 1.0);
+        std::vector<int> ck_to_log(n_ck, -1);
+        for (int l = 0; l < n_log; ++l) ck_to_log[ck_log[l]] = l;
+
         #pragma omp parallel for schedule(dynamic, 1)
         for (int k = 0; k < K; ++k) {
             RNG rng(31415926ULL + 1000003ULL * ic + 7919ULL * k + 17ULL * M);
@@ -1185,12 +1205,56 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
             std::vector<MolFrame> cur_fr;
             md.sys.compute_frames(abc, cur_fr);
             for (int m = 0; m < M; ++m) fr_at(k, 0, m) = cur_fr[m];
+            std::vector<double> e1x0(M), e1y0(M), e1z0(M);
+            for (int m = 0; m < M; ++m) { e1x0[m] = cur_fr[m].e1x; e1y0[m] = cur_fr[m].e1y; e1z0[m] = cur_fr[m].e1z; }
+            std::vector<double> ring(static_cast<size_t>(M) * W_AVG, 1.0);
+            std::vector<double> rsum(M, static_cast<double>(W_AVG));
+            int rpos = 0;
             int next_ck = 1;
             for (long step = 1; step <= max_steps; ++step) {
                 md.step(rng, true);
-                if (next_ck < n_ck && step == ckpt_steps[next_ck]) {
+                bool is_ck = (next_ck < n_ck && step == ckpt_steps[next_ck]);
+                bool is_fine = ((step % FINE_STRIDE) == 0);
+                if (is_fine) {
+                    const double* pux = md.sys.ux.data();
+                    const double* puy = md.sys.uy.data();
+                    const double* puz = md.sys.uz.data();
+                    for (int m = 0; m < M; ++m) {
+                        int ia = abc[m][0], ib = abc[m][1], ic_a = abc[m][2];
+                        double cx = (pux[ia] + pux[ib] + pux[ic_a]) * (1.0 / 3.0);
+                        double cy = (puy[ia] + puy[ib] + puy[ic_a]) * (1.0 / 3.0);
+                        double cz = (puz[ia] + puz[ib] + puz[ic_a]) * (1.0 / 3.0);
+                        double vx = pux[ib] - cx, vy = puy[ib] - cy, vz = puz[ib] - cz;
+                        double invn = 1.0 / std::sqrt(vx*vx + vy*vy + vz*vz);
+                        double d = (vx*e1x0[m] + vy*e1y0[m] + vz*e1z0[m]) * invn;
+                        double p2 = 0.5 * (3.0 * d * d - 1.0);
+                        if (p2 < 0.50 && t_raw_step[static_cast<size_t>(k) * M + m] == INF_STEP)
+                            t_raw_step[static_cast<size_t>(k) * M + m] = step;
+                        double& slot = ring[static_cast<size_t>(m) * W_AVG + rpos];
+                        rsum[m] += p2 - slot;
+                        slot = p2;
+                        if (rsum[m] < 0.50 * W_AVG && t_pers_step[static_cast<size_t>(k) * M + m] == INF_STEP)
+                            t_pers_step[static_cast<size_t>(k) * M + m] = step;
+                    }
+                    rpos++;
+                    if (rpos == W_AVG) rpos = 0;
+                }
+                if (is_ck) {
                     md.sys.compute_frames(abc, cur_fr);
-                    for (int m = 0; m < M; ++m) fr_at(k, next_ck, m) = cur_fr[m];
+                    int l_idx = ck_to_log[next_ck];
+                    for (int m = 0; m < M; ++m) {
+                        fr_at(k, next_ck, m) = cur_fr[m];
+                        double d = e1x0[m]*cur_fr[m].e1x + e1y0[m]*cur_fr[m].e1y + e1z0[m]*cur_fr[m].e1z;
+                        double p2 = 0.5 * (3.0 * d * d - 1.0);
+                        if (p2 < 0.50 && t_raw_step[static_cast<size_t>(k) * M + m] == INF_STEP)
+                            t_raw_step[static_cast<size_t>(k) * M + m] = step;
+                        if (l_idx >= 0) {
+                            double p2a = rsum[m] / static_cast<double>(W_AVG);
+                            p2_avg_log[(static_cast<size_t>(k) * n_log + l_idx) * M + m] = p2a;
+                            if (p2a < 0.50 && t_pers_step[static_cast<size_t>(k) * M + m] == INF_STEP)
+                                t_pers_step[static_cast<size_t>(k) * M + m] = step;
+                        }
+                    }
                     next_ck++;
                 }
             }
@@ -1470,6 +1534,282 @@ static void run_iso(const std::string& cfg_list, double T, int K, double tmax, c
                    << (dc2_cj18*norm) << "," << (dc2_cj18s*norm) << ","
                    << (dc2_an18*norm) << "," << (dc2_an18s*norm) << ","
                    << (dc2_an23*norm) << "," << (dc2_an23s*norm) << "\n";
+        }
+
+        // --- PART C: Fine-Resolution Ordered Shuffle & Exact Event-Time Survival-Hazard Decomposition ---
+        {
+            const double norm = 1.0 / (K * M);
+            const double haz_deltas[5] = {0.0, 0.5, 1.0, 2.0, 4.0};
+            long haz_dsteps[5];
+            for (int d = 0; d < 5; ++d) haz_dsteps[d] = static_cast<long>(std::llround(haz_deltas[d] / dt_out));
+
+            const double hr_deltas[7] = {0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0};
+            long hr_dsteps[7];
+            for (int d = 0; d < 7; ++d) hr_dsteps[d] = static_cast<long>(std::llround(hr_deltas[d] / dt_out));
+
+            const int NLAG = 7;
+            const double lag_edges[NLAG + 1] = {0.0, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 1e9};
+
+            auto run_part_c = [&](const std::string& mode_name, const std::vector<long>& T_arr,
+                                  const std::vector<double>& P2_obs, bool inst_mob,
+                                  const std::string& sh_name, const std::vector<std::vector<int>>& nbrs) {
+                // Exact event-time 3-way survival-hazard partition:
+                //   clean_none  : no neighbor jumped strictly before tb (all tn >= tb) -> clean baseline h0
+                //   has_short   : at least one neighbor jumped in (tb - ds, tb) -> short-lag entrained
+                //   clean_delay : no neighbor jumped in (tb - ds, tb) AND >=1 jumped at tn <= tb - ds -> delayed sequential
+                // Notice: df_delay(d) + df_short(d) == df_total(d=0) identically, and co-jumps in (0, d)
+                // never contaminate either clean_delay or clean_none!
+                std::vector<std::array<double, 5>> df_haz(n_log, {0,0,0,0,0});
+                std::vector<std::array<double, 5>> dc2_haz(n_log, {0,0,0,0,0});
+                std::array<double, 7> hr_num = {0,0,0,0,0,0,0};
+                std::array<double, 7> hr_den = {0,0,0,0,0,0,0};
+                std::array<double, 7> hr_df  = {0,0,0,0,0,0,0};
+                double f_tot_end = 0.0;
+
+                std::vector<long> log_steps(n_log);
+                for (int l = 0; l < n_log; ++l) log_steps[l] = ckpt_steps[ck_log[l]];
+
+                for (int m = 0; m < M; ++m) {
+                    if (nbrs[m].empty()) continue;
+                    std::vector<long> evs;
+                    evs.reserve(K);
+                    for (int k = 0; k < K; ++k) {
+                        long tm = T_arr[static_cast<size_t>(k) * M + m];
+                        if (tm <= max_steps) evs.push_back(tm);
+                    }
+                    if (evs.empty()) continue;
+                    std::sort(evs.begin(), evs.end());
+                    evs.erase(std::unique(evs.begin(), evs.end()), evs.end());
+
+                    for (long tb : evs) {
+                        int S = 0;
+                        int risk_k[256];
+                        // For each trajectory in risk set, record the MOST RECENT strictly-earlier neighbor jump step
+                        // (max_{nb : tn < tb} tn; -1 if no neighbor jumped strictly before tb).
+                        // Note: clean_none <=> latest_prior == -1;
+                        //       has_short  <=> latest_prior > tb - ds;
+                        //       clean_delay<=> latest_prior != -1 && latest_prior <= tb - ds !
+                        long latest_prior_arr[256];
+                        int n0 = 0;
+                        for (int k = 0; k < K; ++k) {
+                            if (T_arr[static_cast<size_t>(k) * M + m] >= tb) {
+                                risk_k[S] = k;
+                                long lp = -1;
+                                for (int nb : nbrs[m]) {
+                                    long tn = T_arr[static_cast<size_t>(k) * M + nb];
+                                    if (tn < tb && tn > lp) lp = tn;
+                                }
+                                latest_prior_arr[S] = lp;
+                                if (lp == -1) n0++;
+                                S++;
+                            }
+                        }
+                        if (S < 2 || n0 == 0 || n0 == S) continue;
+                        double inv_n0 = 1.0 / static_cast<double>(n0);
+
+                        // Clean baseline y0 at tmax for hazard ratios
+                        double y0_end = 0.0;
+                        for (int r = 0; r < S; ++r) {
+                            if (latest_prior_arr[r] != -1) continue;
+                            int k = risk_k[r];
+                            bool ev = (T_arr[static_cast<size_t>(k) * M + m] == tb);
+                            if (ev && inst_mob) ev = (P2_obs[(static_cast<size_t>(k) * n_log + (n_log - 1)) * M + m] < 0.50);
+                            if (ev) y0_end += 1.0;
+                        }
+                        double h0_end = y0_end * inv_n0;
+
+                        for (int d = 0; d < 7; ++d) {
+                            long ds = hr_dsteps[d];
+                            int nd = 0;
+                            double yd = 0.0;
+                            for (int r = 0; r < S; ++r) {
+                                long lp = latest_prior_arr[r];
+                                if (lp == -1) continue;
+                                if (ds > 0 && lp > tb - ds) continue;
+                                nd++;
+                                int k = risk_k[r];
+                                bool ev = (T_arr[static_cast<size_t>(k) * M + m] == tb);
+                                if (ev && inst_mob) ev = (P2_obs[(static_cast<size_t>(k) * n_log + (n_log - 1)) * M + m] < 0.50);
+                                if (ev) yd += 1.0;
+                            }
+                            if (nd > 0) {
+                                hr_num[d] += yd;
+                                hr_den[d] += nd * h0_end;
+                                hr_df[d]  += (yd - nd * h0_end) * norm;
+                            }
+                        }
+
+                        // Time-resolved survival-hazard across log_times for 5 lag buffers
+                        if (!inst_mob) {
+                            double y0 = 0.0;
+                            for (int r = 0; r < S; ++r) {
+                                if (latest_prior_arr[r] == -1 && T_arr[static_cast<size_t>(risk_k[r]) * M + m] == tb) y0 += 1.0;
+                            }
+                            double h0 = y0 * inv_n0;
+                            for (int d = 0; d < 5; ++d) {
+                                long ds = haz_dsteps[d];
+                                int nd = 0; double yd = 0.0;
+                                for (int r = 0; r < S; ++r) {
+                                    long lp = latest_prior_arr[r];
+                                    if (lp == -1 || (ds > 0 && lp > tb - ds)) continue;
+                                    nd++;
+                                    if (T_arr[static_cast<size_t>(risk_k[r]) * M + m] == tb) yd += 1.0;
+                                }
+                                if (nd > 0) {
+                                    double dp = (yd - nd * h0) * norm;
+                                    for (int l = 0; l < n_log; ++l) if (tb <= log_steps[l]) df_haz[l][d] += dp;
+                                }
+                            }
+                        } else {
+                            for (int l = 0; l < n_log; ++l) {
+                                if (tb > log_steps[l]) continue;
+                                double y0 = 0.0, w0 = 0.0;
+                                for (int r = 0; r < S; ++r) {
+                                    if (latest_prior_arr[r] != -1) continue;
+                                    int k = risk_k[r];
+                                    if (T_arr[static_cast<size_t>(k) * M + m] == tb) {
+                                        double p2o = P2_obs[(static_cast<size_t>(k) * n_log + l) * M + m];
+                                        if (p2o < 0.50) {
+                                            y0 += 1.0;
+                                            w0 += 1.0 - p2_log[(static_cast<size_t>(k) * n_log + l) * M + m];
+                                        }
+                                    }
+                                }
+                                double h0 = y0 * inv_n0, hw0 = w0 * inv_n0;
+                                for (int d = 0; d < 5; ++d) {
+                                    long ds = haz_dsteps[d];
+                                    int nd = 0; double yd = 0.0, wd = 0.0;
+                                    for (int r = 0; r < S; ++r) {
+                                        long lp = latest_prior_arr[r];
+                                        if (lp == -1 || (ds > 0 && lp > tb - ds)) continue;
+                                        nd++;
+                                        int k = risk_k[r];
+                                        if (T_arr[static_cast<size_t>(k) * M + m] == tb) {
+                                            double p2o = P2_obs[(static_cast<size_t>(k) * n_log + l) * M + m];
+                                            if (p2o < 0.50) {
+                                                yd += 1.0;
+                                                wd += 1.0 - p2_log[(static_cast<size_t>(k) * n_log + l) * M + m];
+                                            }
+                                        }
+                                    }
+                                    if (nd > 0) {
+                                        df_haz[l][d]  += (yd - nd * h0) * norm;
+                                        dc2_haz[l][d] += (wd - nd * hw0) * norm;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Fine ordered shuffle across log_times + lag histogram at tmax
+                std::array<double, NLAG> h_min_r = {}, h_min_s = {}, h_ear_r = {}, h_ear_s = {};
+                for (int l = 0; l < n_log; ++l) {
+                    long sl = log_steps[l];
+                    double ftot = 0, dc2t = 0, ford_r = 0, ford_s = 0, ftie_r = 0, ftie_s = 0, dc2o_r = 0, dc2o_s = 0;
+                    for (int k = 0; k < K; ++k) {
+                        for (int m = 0; m < M; ++m) {
+                            double p2 = p2_log[(static_cast<size_t>(k) * n_log + l) * M + m];
+                            double p2o = P2_obs[(static_cast<size_t>(k) * n_log + l) * M + m];
+                            double contrib = 1.0 - p2;
+                            dc2t += contrib;
+                            long tm = T_arr[static_cast<size_t>(k) * M + m];
+                            bool active = inst_mob ? (p2o < 0.50) : (tm <= sl);
+                            if (!active) continue;
+                            ftot += 1.0;
+
+                            long earliest = INF_STEP, latest_prior = -1;
+                            bool has_tie = false;
+                            for (int nb : nbrs[m]) {
+                                long tn = T_arr[static_cast<size_t>(k) * M + nb];
+                                if (tn < tm) {
+                                    if (tn < earliest) earliest = tn;
+                                    if (tn > latest_prior) latest_prior = tn;
+                                } else if (tn == tm) {
+                                    has_tie = true;
+                                }
+                            }
+                            if (earliest < tm) {
+                                ford_r += 1.0; dc2o_r += contrib;
+                                if (l == n_log - 1) {
+                                    double tau_ear = (tm - earliest) * dt_out;
+                                    double tau_min = (tm - latest_prior) * dt_out;
+                                    for (int b = 0; b < NLAG; ++b) {
+                                        if (tau_ear >= lag_edges[b] && tau_ear < lag_edges[b+1]) { h_ear_r[b] += 1.0; break; }
+                                    }
+                                    for (int b = 0; b < NLAG; ++b) {
+                                        if (tau_min >= lag_edges[b] && tau_min < lag_edges[b+1]) { h_min_r[b] += 1.0; break; }
+                                    }
+                                }
+                            } else if (has_tie) {
+                                ftie_r += 1.0;
+                            }
+
+                            int c_ord = 0, c_tie = 0;
+                            for (int s = 0; s < NSHUF; ++s) {
+                                long ear_s = INF_STEP, lat_s = -1;
+                                bool tie_s = false;
+                                for (int nb : nbrs[m]) {
+                                    long tn = T_arr[static_cast<size_t>(perm[(s * M + nb) * K + k]) * M + nb];
+                                    if (tn < tm) {
+                                        if (tn < ear_s) ear_s = tn;
+                                        if (tn > lat_s) lat_s = tn;
+                                    } else if (tn == tm) {
+                                        tie_s = true;
+                                    }
+                                }
+                                if (ear_s < tm) {
+                                    c_ord++;
+                                    if (l == n_log - 1) {
+                                        double tau_ear = (tm - ear_s) * dt_out;
+                                        double tau_min = (tm - lat_s) * dt_out;
+                                        for (int b = 0; b < NLAG; ++b) {
+                                            if (tau_ear >= lag_edges[b] && tau_ear < lag_edges[b+1]) { h_ear_s[b] += 1.0 / NSHUF; break; }
+                                        }
+                                        for (int b = 0; b < NLAG; ++b) {
+                                            if (tau_min >= lag_edges[b] && tau_min < lag_edges[b+1]) { h_min_s[b] += 1.0 / NSHUF; break; }
+                                        }
+                                    }
+                                } else if (tie_s) {
+                                    c_tie++;
+                                }
+                            }
+                            double qo = c_ord / static_cast<double>(NSHUF);
+                            double qt = c_tie / static_cast<double>(NSHUF);
+                            ford_s += qo; ftie_s += qt; dc2o_s += qo * contrib;
+                        }
+                    }
+                    if (l == n_log - 1) f_tot_end = ftot * norm;
+                    f_ow << ic << "," << mode_name << "," << sh_name << "," << log_times[l] << ","
+                         << (ftot*norm) << "," << (c2_t[l]*norm) << "," << (dc2t*norm) << ","
+                         << (ford_r*norm) << "," << (ford_s*norm) << ","
+                         << (ftie_r*norm) << "," << (ftie_s*norm) << ","
+                         << (dc2o_r*norm) << "," << (dc2o_s*norm) << ","
+                         << df_haz[l][0] << "," << df_haz[l][1] << "," << df_haz[l][2] << "," << df_haz[l][3] << "," << df_haz[l][4] << ","
+                         << dc2_haz[l][0] << "," << dc2_haz[l][1] << "," << dc2_haz[l][2] << "," << dc2_haz[l][3] << "," << dc2_haz[l][4] << "\n";
+                }
+
+                for (int d = 0; d < 7; ++d) {
+                    f_lh << ic << ",haz_ratio," << mode_name << "," << sh_name << ","
+                         << hr_deltas[d] << "," << hr_deltas[d] << ","
+                         << hr_num[d] << "," << hr_den[d] << "," << hr_df[d] << "," << f_tot_end << "\n";
+                }
+                for (int b = 0; b < NLAG; ++b) {
+                    double hi = (b == NLAG - 1) ? tmax : lag_edges[b+1];
+                    f_lh << ic << ",lag_hist," << mode_name << "," << sh_name << ","
+                         << lag_edges[b] << "," << hi << ","
+                         << (h_ear_r[b]*norm) << "," << (h_ear_s[b]*norm) << ","
+                         << (h_min_r[b]*norm) << "," << (h_min_s[b]*norm) << "\n";
+                }
+            };
+
+            run_part_c("raw_mob",  t_raw_step,  p2_log,     true,  "r18", nbr18);
+            run_part_c("raw_mob",  t_raw_step,  p2_log,     true,  "r23", nbr23);
+            run_part_c("pers_mob", t_pers_step, p2_avg_log, true,  "r18", nbr18);
+            run_part_c("pers_mob", t_pers_step, p2_avg_log, true,  "r23", nbr23);
+            run_part_c("raw_cum",  t_raw_step,  p2_log,     false, "r18", nbr18);
+            run_part_c("pers_cum", t_pers_step, p2_avg_log, false, "r18", nbr18);
+            run_part_c("pers_cum", t_pers_step, p2_avg_log, false, "r23", nbr23);
         }
         std::cout << "[ISO] T=" << T << " M=" << M << " parent " << (ic + 1) << "/" << n_ic
                   << " (K=" << K << ", tmax=" << tmax << ") done\n" << std::flush;
