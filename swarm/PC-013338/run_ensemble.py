@@ -17,7 +17,7 @@ Runs:
   4. Dedicated ballistic uncertainty sweep sigma_lon in {0, 4, 7.5, 12, 18} deg on KPVT R_ss=2.5
      for the exact continuous attenuation curve.
 
-Saves compact derived ensemble tables and JSON summaries to submission/PC-013338/data/
+Saves compact derived ensemble tables and JSON summaries to data/
 and intermediate per-member mapped CSVs to .tmp/PC-013338/ensemble/.
 """
 
@@ -41,7 +41,7 @@ from ulysses_data import build_daily_ulysses_dataset, ballistic_backmap
 
 TMP_BASE = ".tmp/PC-013338"
 ENS_DIR = os.path.join(TMP_BASE, "ensemble")
-OUT_DIR = "submission/PC-013338/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(ENS_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 

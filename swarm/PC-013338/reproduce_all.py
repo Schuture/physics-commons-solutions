@@ -3,14 +3,17 @@ Single-command reproducible pipeline for PC-013338.
 
 Usage:
   OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-      python3 submission/PC-013338/reproduce_all.py
+      python3 reproduce_all.py
 
 Downloads NASA SPDF Ulysses SWICS/merged, HELIO4CAST ICMECAT, and NSO/KPVT, SOHO/MDI, WSO
 synoptic magnetograms into .tmp/PC-013338/ (if not already cached), then runs:
   1. run_convergence.py  -> analytic multipole & CIE checks + l_max/ds/OCB/N_mc convergence tables
   2. run_ensemble.py     -> 15-member multi-observatory multi-R_ss + 3 polarity-optimal + MC ensemble
-  3. run_attribution.py  -> matched-f_s stratification, consensus subsets, 1D oxygen freeze-in ODE,
-                            and two-component interchange-reconnection mixing bounds
+  3. run_attribution.py        -> matched-f_s stratification, consensus subsets, 1D oxygen freeze-in ODE,
+                                  and two-component interchange-reconnection mixing bounds
+  4. run_full_lmax_convergence.py -> full-mission l_max in {30,60,90,120} convergence
+  5. run_mixing_sensitivity.py -> open-flux (Fe/O)_open sensitivity, full Case A/B tables, CMH p-values, and deconvolution audit
+  6. run_calibrated_ode_check.py -> deep-CH-calibrated 1D ODE test on 120 real KPVT PFSS flux tubes
 """
 
 import os
@@ -147,6 +150,8 @@ def main():
         "run_ensemble.py",
         "run_attribution.py",
         "run_full_lmax_convergence.py",
+        "run_mixing_sensitivity.py",
+        "run_calibrated_ode_check.py",
     ]:
         path = os.path.join(HERE, script)
         print(f"\n================ Running {script} ================", flush=True)

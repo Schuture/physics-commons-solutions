@@ -14,7 +14,7 @@ from ulysses_data import build_daily_ulysses_dataset, ballistic_backmap
 from run_attribution import matched_fs_analysis
 
 TMP_BASE = ".tmp/PC-013338"
-OUT_DIR = "submission/PC-013338/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 
 def run_full_lmax(lmax, daily, ss_lat, ss_lon, cr_num):
@@ -126,7 +126,7 @@ def main():
 
     with open(os.path.join(OUT_DIR, "full_mission_lmax_convergence.json"), "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-013338/data/full_mission_lmax_convergence.json!", flush=True)
+    print(f"Saved {os.path.join(OUT_DIR, 'full_mission_lmax_convergence.json')}!", flush=True)
 
 if __name__ == "__main__":
     main()

@@ -10,7 +10,7 @@ Verifies:
   5. Photospheric OCB grid convergence: 180x360, 360x720 (adaptive & exact brute-force), 540x1080 (one size beyond).
   6. Monte Carlo ballistic ensemble size convergence: N_mc in {10, 25, 50, 100, 200} (100 & 200 beyond production 50).
 
-Outputs compact JSON table to submission/PC-013338/data/convergence_summary.json.
+Outputs compact JSON table to data/convergence_summary.json.
 """
 
 import os
@@ -33,7 +33,7 @@ from ulysses_data import build_daily_ulysses_dataset, ballistic_backmap
 from oxygen_freezein import verify_oxygen_cie_and_ode
 
 TMP_BASE = ".tmp/PC-013338"
-OUT_DIR = "submission/PC-013338/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # Balanced 24-CR subset spanning all 4 solar-cycle phases (6 CRs per phase):

@@ -1,0 +1,507 @@
+{
+  "crs_used": [
+    1880,
+    1884,
+    1898,
+    1906,
+    1934,
+    1940,
+    1966,
+    1972
+  ],
+  "n_pool_field_lines": 20729,
+  "n_matched_tubes": 120,
+  "observed_medians_from_120tubes": {
+    "deep_ch": 0.0171,
+    "near_weak": 0.133,
+    "near_strong": 0.2004
+  },
+  "matched_tube_properties": {
+    "deep_ch": {
+      "f_s_med": 4.92,
+      "B_open_med": 10.57,
+      "B_closed_med": 4.77
+    },
+    "near_weak": {
+      "f_s_med": 20.61,
+      "B_open_med": 7.33,
+      "B_closed_med": 5.48
+    },
+    "near_strong": {
+      "f_s_med": 295.12,
+      "B_open_med": 143.7,
+      "B_closed_med": 137.37
+    }
+  },
+  "models": {
+    "H1_geom_verify": {
+      "O76_med": {
+        "deep_ch": 0.0282,
+        "near_weak": 0.0158,
+        "near_strong": 0.0097
+      },
+      "strong_over_weak": 0.61,
+      "obs_over_pred": {
+        "deep_ch": 0.61,
+        "near_weak": 8.41,
+        "near_strong": 20.7
+      },
+      "y6_med": {
+        "deep_ch": 0.9702,
+        "near_weak": 0.9821,
+        "near_strong": 0.988
+      },
+      "y7_med": {
+        "deep_ch": 0.0273,
+        "near_weak": 0.0155,
+        "near_strong": 0.0096
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": 0.3383,
+          "alpha_O_weak_T2p2": 0.2106,
+          "reverses": false
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": 0.3302,
+          "alpha_O_weak_T2p2": 0.1694,
+          "reverses": false
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.3772,
+          "alpha_O_weak_T2p2": 0.1571,
+          "reverses": false
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.3692,
+          "alpha_O_weak_T2p2": 0.3107,
+          "reverses": false
+        }
+      }
+    },
+    "H1b_nB_verify": {
+      "O76_med": {
+        "deep_ch": 0.0169,
+        "near_weak": 0.0046,
+        "near_strong": 0.056
+      },
+      "strong_over_weak": 12.14,
+      "obs_over_pred": {
+        "deep_ch": 1.01,
+        "near_weak": 28.84,
+        "near_strong": 3.58
+      },
+      "y6_med": {
+        "deep_ch": 0.9811,
+        "near_weak": 0.9931,
+        "near_strong": 0.9442
+      },
+      "y7_med": {
+        "deep_ch": 0.0165,
+        "near_weak": 0.0046,
+        "near_strong": 0.0528
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": 0.2669,
+          "alpha_O_weak_T2p2": 0.2301,
+          "reverses": false
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": 0.2577,
+          "alpha_O_weak_T2p2": 0.1901,
+          "reverses": false
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.3103,
+          "alpha_O_weak_T2p2": 0.1781,
+          "reverses": false
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.3014,
+          "alpha_O_weak_T2p2": 0.3275,
+          "reverses": true
+        }
+      }
+    },
+    "H2_orig_verify": {
+      "O76_med": {
+        "deep_ch": 0.0032,
+        "near_weak": 0.0042,
+        "near_strong": 0.1677
+      },
+      "strong_over_weak": 40.14,
+      "obs_over_pred": {
+        "deep_ch": 5.36,
+        "near_weak": 31.85,
+        "near_strong": 1.2
+      },
+      "y6_med": {
+        "deep_ch": 0.9939,
+        "near_weak": 0.9933,
+        "near_strong": 0.851
+      },
+      "y7_med": {
+        "deep_ch": 0.0032,
+        "near_weak": 0.0041,
+        "near_strong": 0.1427
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": 0.0539,
+          "alpha_O_weak_T2p2": 0.2308,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": 0.0418,
+          "alpha_O_weak_T2p2": 0.1909,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.1113,
+          "alpha_O_weak_T2p2": 0.1789,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.0995,
+          "alpha_O_weak_T2p2": 0.3281,
+          "reverses": true
+        }
+      }
+    },
+    "H3_orig_verify": {
+      "O76_med": {
+        "deep_ch": 0.0075,
+        "near_weak": 0.0014,
+        "near_strong": 0.4261
+      },
+      "strong_over_weak": 313.65,
+      "obs_over_pred": {
+        "deep_ch": 2.27,
+        "near_weak": 97.9,
+        "near_strong": 0.47
+      },
+      "y6_med": {
+        "deep_ch": 0.9899,
+        "near_weak": 0.9956,
+        "near_strong": 0.6781
+      },
+      "y7_med": {
+        "deep_ch": 0.0074,
+        "near_weak": 0.0014,
+        "near_strong": 0.2889
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -0.833,
+          "alpha_O_weak_T2p2": 0.2356,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -0.8579,
+          "alpha_O_weak_T2p2": 0.1959,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": -0.7152,
+          "alpha_O_weak_T2p2": 0.184,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": -0.7393,
+          "alpha_O_weak_T2p2": 0.3322,
+          "reverses": true
+        }
+      }
+    },
+    "H2_cal_beta0p04": {
+      "O76_med": {
+        "deep_ch": 0.0171,
+        "near_weak": 0.0093,
+        "near_strong": 0.1277
+      },
+      "strong_over_weak": 13.76,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 14.33,
+        "near_strong": 1.57
+      },
+      "y6_med": {
+        "deep_ch": 0.9808,
+        "near_weak": 0.9885,
+        "near_strong": 0.8831
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.0092,
+        "near_strong": 0.1128
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": 0.1377,
+          "alpha_O_weak_T2p2": 0.2221,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": 0.1268,
+          "alpha_O_weak_T2p2": 0.1816,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.1896,
+          "alpha_O_weak_T2p2": 0.1694,
+          "reverses": false
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.1789,
+          "alpha_O_weak_T2p2": 0.3206,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.3269,
+      "beta_fs": 0.04,
+      "T_cap_MK": 2.5
+    },
+    "H2_cal_beta0p06": {
+      "O76_med": {
+        "deep_ch": 0.0171,
+        "near_weak": 0.0129,
+        "near_strong": 0.1969
+      },
+      "strong_over_weak": 15.26,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 10.31,
+        "near_strong": 1.02
+      },
+      "y6_med": {
+        "deep_ch": 0.9808,
+        "near_weak": 0.985,
+        "near_strong": 0.8288
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.0127,
+        "near_strong": 0.1631
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -0.0137,
+          "alpha_O_weak_T2p2": 0.2157,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -0.0268,
+          "alpha_O_weak_T2p2": 0.1749,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.0482,
+          "alpha_O_weak_T2p2": 0.1627,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.0355,
+          "alpha_O_weak_T2p2": 0.3152,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.3407,
+      "beta_fs": 0.06,
+      "T_cap_MK": 2.5
+    },
+    "H2_cal_beta0p10": {
+      "O76_med": {
+        "deep_ch": 0.0171,
+        "near_weak": 0.0216,
+        "near_strong": 0.3745
+      },
+      "strong_over_weak": 17.38,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 6.17,
+        "near_strong": 0.54
+      },
+      "y6_med": {
+        "deep_ch": 0.9808,
+        "near_weak": 0.9767,
+        "near_strong": 0.7105
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.0211,
+        "near_strong": 0.2661
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -0.5915,
+          "alpha_O_weak_T2p2": 0.2004,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -0.6129,
+          "alpha_O_weak_T2p2": 0.1587,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": -0.49,
+          "alpha_O_weak_T2p2": 0.1461,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": -0.5108,
+          "alpha_O_weak_T2p2": 0.3019,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.3561,
+      "beta_fs": 0.1,
+      "T_cap_MK": 2.5
+    },
+    "H2_cal_beta0p10_cap1p75": {
+      "O76_med": {
+        "deep_ch": 0.0171,
+        "near_weak": 0.0213,
+        "near_strong": 0.2412
+      },
+      "strong_over_weak": 11.34,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 6.25,
+        "near_strong": 0.83
+      },
+      "y6_med": {
+        "deep_ch": 0.9808,
+        "near_weak": 0.9769,
+        "near_strong": 0.7965
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.0208,
+        "near_strong": 0.1923
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -0.1289,
+          "alpha_O_weak_T2p2": 0.2009,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -0.1436,
+          "alpha_O_weak_T2p2": 0.1592,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": -0.0593,
+          "alpha_O_weak_T2p2": 0.1467,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": -0.0736,
+          "alpha_O_weak_T2p2": 0.3024,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.3561,
+      "beta_fs": 0.1,
+      "T_cap_MK": 1.75
+    },
+    "H3_cal_B27": {
+      "O76_med": {
+        "deep_ch": 0.017,
+        "near_weak": 0.0021,
+        "near_strong": 0.6157
+      },
+      "strong_over_weak": 288.65,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 62.35,
+        "near_strong": 0.33
+      },
+      "y6_med": {
+        "deep_ch": 0.9808,
+        "near_weak": 0.9953,
+        "near_strong": 0.5781
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.0021,
+        "near_strong": 0.356
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -2.3354,
+          "alpha_O_weak_T2p2": 0.2343,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -2.3825,
+          "alpha_O_weak_T2p2": 0.1945,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": -2.1135,
+          "alpha_O_weak_T2p2": 0.1826,
+          "reverses": true
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": -2.1589,
+          "alpha_O_weak_T2p2": 0.3311,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.2051,
+      "T_cap_MK": 2.5
+    },
+    "H4_cal_fs_dens_cap1p65": {
+      "O76_med": {
+        "deep_ch": 0.0171,
+        "near_weak": 0.079,
+        "near_strong": 0.2001
+      },
+      "strong_over_weak": 2.53,
+      "obs_over_pred": {
+        "deep_ch": 1.0,
+        "near_weak": 1.68,
+        "near_strong": 1.0
+      },
+      "y6_med": {
+        "deep_ch": 0.9809,
+        "near_weak": 0.9243,
+        "near_strong": 0.8272
+      },
+      "y7_med": {
+        "deep_ch": 0.0167,
+        "near_weak": 0.073,
+        "near_strong": 0.1655
+      },
+      "CaseB_alpha_O_T2p2": {
+        "nominal_medians": {
+          "alpha_O_strong_T2p2": -0.0215,
+          "alpha_O_weak_T2p2": 0.0893,
+          "reverses": true
+        },
+        "polarity_verified_medians": {
+          "alpha_O_strong_T2p2": -0.0347,
+          "alpha_O_weak_T2p2": 0.0411,
+          "reverses": true
+        },
+        "deconvolved_means": {
+          "alpha_O_strong_T2p2": 0.0409,
+          "alpha_O_weak_T2p2": 0.0266,
+          "reverses": false
+        },
+        "slow_wind_only_medians": {
+          "alpha_O_strong_T2p2": 0.0281,
+          "alpha_O_weak_T2p2": 0.2064,
+          "reverses": true
+        }
+      },
+      "T0_cal_MK": 1.3251,
+      "beta_fs": 0.14,
+      "n_exp_fs": 0.35,
+      "T_cap_MK": 1.65
+    }
+  },
+  "runtime_s": 596.12
+}

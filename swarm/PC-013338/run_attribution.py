@@ -10,7 +10,7 @@ Physical Attribution Suite for PC-013338:
           Independent & joint (O7+/O6+, Fe/O) inversion bounding the required closed-loop plasma
           mixing fraction alpha_IR(B_closed) with bootstrap 95% CIs and full parameter-sensitivity bounds.
 
-Reads ensemble CSVs produced by run_ensemble.py and writes submission/PC-013338/data/attribution_summary.json.
+Reads ensemble CSVs produced by run_ensemble.py and writes data/attribution_summary.json.
 """
 
 import os
@@ -33,7 +33,7 @@ from oxygen_freezein import (
 
 TMP_BASE = ".tmp/PC-013338"
 ENS_DIR = os.path.join(TMP_BASE, "ensemble")
-OUT_DIR = "submission/PC-013338/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 
