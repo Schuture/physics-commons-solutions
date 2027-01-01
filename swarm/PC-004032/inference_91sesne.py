@@ -3,8 +3,8 @@
 Bayesian hierarchical inference on the 91-SESN HST F275W + WISE mid-IR sample
 (Fremling+2026, arXiv:2603.29043 Tables 2-3), systematically progressing through:
   - M0   : Exact Fremling+2026 uniform-slab single-mass benchmark (3-scenario merge).
-  - M0-H : Uniform-slab + hierarchical CSM mass dispersion sigma_M (isolating the
-           collapse of the thin-shell f_thick constraint when sigma_M > 0).
+  - M0-H : Uniform-slab + hierarchical CSM mass dispersion sigma_M (showing how
+           freeing sigma_M broadens the f_thick posterior).
   - M1   : Homologous outer-ejecta thin-shell shock ODE (Chevalier/Matzner-McKee n=10,
            s=0 uniform shell & s=2 wind-like shell), single-mass.
   - M2   : Homologous shock ODE + hierarchical mass dispersion sigma_M (s=0 & s=2).
@@ -17,11 +17,12 @@ Bayesian hierarchical inference on the 91-SESN HST F275W + WISE mid-IR sample
 """
 import os
 import json
+import math
 import time
 import numpy as np
 import pandas as pd
 from scipy.special import erf
-from scipy.stats import fisher_exact
+from scipy.stats import fisher_exact, norm as norm_dist
 from numpy.polynomial.legendre import leggauss
 from numpy.polynomial.hermite import hermgauss
 from numba import njit
@@ -46,6 +47,81 @@ NEOWISE_EPOCHS_D = np.array(
     [360.0, 540.0, 720.0, 900.0, 1080.0, 1260.0, 1440.0, 1620.0, 1800.0, 1980.0],
     dtype=np.float64,
 )
+
+
+# Exact closed-form lognormal shell-mass moments (over full (-inf, +inf), NO grid truncation)
+POP_BUDGET_CUTOFFS_MSUN = (1.0, 1.25, 2.0, 5.0, 9.0, 10.0, float("inf"))
+
+
+def exact_lognormal_moments(mu_log10, sig_log10, M_max):
+    """
+    Exact analytic expectations for M = 10^X with X ~ Normal(mu_log10, sig_log10^2)
+    integrated over the full real line (-inf, +inf) without any finite-grid truncation:
+      - E_clip  = E[min(M, M_max)]        (upper-clipped / Winsorized mean)
+      - E_trunc = E[M | M <= M_max]       (upper-truncated renormalized mean)
+      - P_above = P(M > M_max)            (tail probability above M_max)
+    Uses scipy.stats.norm.logcdf to remain numerically exact even at large sigma_log10.
+    """
+    ln10 = math.log(10.0)
+    mu = np.asarray(mu_log10, dtype=np.float64)
+    sig = np.maximum(np.asarray(sig_log10, dtype=np.float64), 1e-6)
+    s = sig * ln10
+    if math.isinf(M_max):
+        m_unclip = np.exp(mu * ln10 + 0.5 * s * s)
+        return m_unclip, m_unclip, np.zeros_like(mu, dtype=np.float64)
+    log_cap = math.log10(M_max)
+    z = (log_cap - mu) / sig
+    p_le = 0.5 * (1.0 + erf(z / math.sqrt(2.0)))
+    p_above = 1.0 - p_le
+    log_e_part = mu * ln10 + 0.5 * s * s + norm_dist.logcdf(z - s)
+    e_part = np.exp(log_e_part)
+    e_clip = e_part + M_max * p_above
+    e_trunc = e_part / np.maximum(p_le, 1e-300)
+    return e_clip, e_trunc, p_above
+
+
+def summarize_pop_budget_draws(fc_draws, mu_draws, sig_draws, cutoffs=POP_BUDGET_CUTOFFS_MSUN):
+    """
+    Propagate exact MCMC posterior draws (f_CSM, mu_logM, sigma_logM) into population-averaged
+    late shell mass and H-envelope (9.0 Msun) / He-layer (1.25 Msun) removal fractions across
+    all upper mass cutoffs M_max (both clipped E[min(M, M_max)] and truncated E[M | M <= M_max]),
+    plus the tail-free median-shell product f_CSM * 10^mu.
+    """
+    def _q3(arr, mult=1.0, dec=3):
+        q16, q50, q84 = np.percentile(arr * mult, [16, 50, 84])
+        return [round(float(q16), dec), round(float(q50), dec), round(float(q84), dec)]
+
+    m_med_draws = 10.0 ** mu_draws
+    pop_med_draws = fc_draws * m_med_draws
+    by_cutoff = {}
+    for cap in cutoffs:
+        tag = "unclipped" if math.isinf(cap) else f"cap_{cap:g}Msun"
+        e_clip, e_trunc, p_ab = exact_lognormal_moments(mu_draws, sig_draws, cap)
+        pop_clip = fc_draws * e_clip
+        pop_trunc = fc_draws * e_trunc
+        by_cutoff[tag] = {
+            "M_max_Msun": None if math.isinf(cap) else float(cap),
+            "tail_prob_gt_Mmax_pct_q16_50_84": _q3(p_ab, 100.0, 2),
+            "clipped": {
+                "pop_avg_M_CSM_Msun_q16_50_84": _q3(pop_clip, 1.0, 4),
+                "pop_avg_H_env_pct_q16_50_84": _q3(pop_clip, 100.0 / 9.0, 3),
+                "pop_avg_He_layer_pct_q16_50_84": _q3(pop_clip, 100.0 / 1.25, 2),
+            },
+            "truncated": {
+                "pop_avg_M_CSM_Msun_q16_50_84": _q3(pop_trunc, 1.0, 4),
+                "pop_avg_H_env_pct_q16_50_84": _q3(pop_trunc, 100.0 / 9.0, 3),
+                "pop_avg_He_layer_pct_q16_50_84": _q3(pop_trunc, 100.0 / 1.25, 2),
+            },
+        }
+    return {
+        "n_draws": int(len(fc_draws)),
+        "median_shell_product": {
+            "pop_med_M_CSM_Msun_q16_50_84": _q3(pop_med_draws, 1.0, 4),
+            "pop_med_H_env_pct_q16_50_84": _q3(pop_med_draws, 100.0 / 9.0, 3),
+            "pop_med_He_layer_pct_q16_50_84": _q3(pop_med_draws, 100.0 / 1.25, 2),
+        },
+        "by_cutoff": by_cutoff,
+    }
 
 
 def load_91sesne():
@@ -635,7 +711,9 @@ def run_mcmc_uv(
     prior_logM=(-3.0, 0.0),
     prior_logF=(-2.0, 1.0),
     prior_sigM=(0.0, 1.5),
+    sigma_halfnormal_scale=None,
     compute_pop_budget=False,
+    return_flat_chain=False,
 ):
     """
     Run vectorized Numba-accelerated emcee MCMC for UV-only models (M0, M0-H, M1, M2, M4).
@@ -697,35 +775,9 @@ def run_mcmc_uv(
     flat = chain.reshape(-1, ndim)
     res = _summarize_chain(chain, flat, lp, names)
     if compute_pop_budget and hierarchical:
-        # Exact posterior-draw propagation (2,000 evenly-strided deterministic draws)
-        idx_sub = np.linspace(0, len(flat) - 1, 2000, dtype=np.int64)
-        sub = flat[idx_sub]  # columns: f_CSM, f_dust, mu_logM, log_fthick, sigma_logM
-        lm = np.linspace(-4.0, 0.5, 901)
-        M_vals = 10.0 ** lm
-        M_c1 = np.minimum(M_vals, 1.0)
-        M_c2 = np.minimum(M_vals, 2.0)
-        fc_d = sub[:, 0]
-        mu_d = sub[:, 2][:, None]
-        sg_d = np.maximum(sub[:, 4], 1e-3)[:, None]
-        pdf = np.exp(-0.5 * ((lm[None, :] - mu_d) / sg_d) ** 2)
-        pdf /= np.trapezoid(pdf, lm, axis=1)[:, None]
-        m_mean_c1 = np.trapezoid(pdf * M_c1[None, :], lm, axis=1)
-        m_mean_c2 = np.trapezoid(pdf * M_c2[None, :], lm, axis=1)
-        pop_c1 = fc_d * m_mean_c1
-        pop_c2 = fc_d * m_mean_c2
-
-        def _q3(arr, mult=1.0, dec=3):
-            q16, q50, q84 = np.percentile(arr * mult, [16, 50, 84])
-            return [round(float(q16), dec), round(float(q50), dec), round(float(q84), dec)]
-
-        res["pop_budget_posterior_q16_50_84"] = {
-            "pop_avg_M_CSM_cap1Msun": _q3(pop_c1, 1.0, 4),
-            "pop_avg_M_CSM_cap2Msun": _q3(pop_c2, 1.0, 4),
-            "pop_avg_H_env_pct_cap1": _q3(pop_c1, 100.0 / 9.0, 3),
-            "pop_avg_H_env_pct_cap2": _q3(pop_c2, 100.0 / 9.0, 3),
-            "pop_avg_He_layer_pct_cap1": _q3(pop_c1, 100.0 / 1.25, 2),
-            "pop_avg_He_layer_pct_cap2": _q3(pop_c2, 100.0 / 1.25, 2),
-        }
+        idx_sub = np.linspace(0, len(flat) - 1, 10000, dtype=np.int64)
+        sub = flat[idx_sub]  # columns: f_CSM, mu_logM, log_fthick, sigma_logM
+        res["pop_budget_posterior_q16_50_84"] = summarize_pop_budget_draws(sub[:, 0], sub[:, 1], sub[:, 3])
     return res
 
 
@@ -746,7 +798,9 @@ def run_mcmc_joint_uv_ir(
     prior_logM=(-3.0, 0.0),
     prior_logF=(-2.0, 1.0),
     prior_sigM=(0.0, 1.5),
+    sigma_halfnormal_scale=None,
     compute_pop_budget=False,
+    return_flat_chain=False,
 ):
     """
     Run vectorized Numba-accelerated emcee MCMC for Model M3 (Joint UV + WISE).
@@ -776,14 +830,19 @@ def run_mcmc_joint_uv_ir(
         p0_scale = np.array([0.06, 0.12, 0.25, 0.25])
 
     def log_prob_vec(thetas):
-        return _log_prob_joint_batch(
-            np.ascontiguousarray(thetas, dtype=np.float64),
+        th_c = np.ascontiguousarray(thetas, dtype=np.float64)
+        ll = _log_prob_joint_batch(
+            th_c,
             L0, L1, is_det, lmg, lfg, gx, gw,
             bool(hierarchical), sig_use,
             float(prior_logM[0]), float(prior_logM[1]),
             float(prior_logF[0]), float(prior_logF[1]),
             float(prior_sigM[0]), float(prior_sigM[1]),
         )
+        if hierarchical and sigma_halfnormal_scale is not None:
+            sig = th_c[:, 4]
+            ll = np.where(np.isfinite(ll), ll - 0.5 * (sig / float(sigma_halfnormal_scale)) ** 2, -np.inf)
+        return ll
 
     rng = np.random.default_rng(seed)
     p0 = np.empty((n_walkers, ndim))
@@ -808,35 +867,12 @@ def run_mcmc_joint_uv_ir(
     flat = chain.reshape(-1, ndim)
     res = _summarize_chain(chain, flat, lp, names)
     if compute_pop_budget and hierarchical:
-        # Exact posterior-draw propagation (2,000 evenly-strided deterministic draws)
-        idx_sub = np.linspace(0, len(flat) - 1, 2000, dtype=np.int64)
+        # Exact posterior-draw propagation (10,000 evenly-strided deterministic draws, full (-inf, +inf) lognormal)
+        idx_sub = np.linspace(0, len(flat) - 1, 10000, dtype=np.int64)
         sub = flat[idx_sub]  # columns: f_CSM, f_dust, mu_logM, log_fthick, sigma_logM
-        lm = np.linspace(-4.0, 0.5, 901)
-        M_vals = 10.0 ** lm
-        M_c1 = np.minimum(M_vals, 1.0)
-        M_c2 = np.minimum(M_vals, 2.0)
-        fc_d = sub[:, 0]
-        mu_d = sub[:, 2][:, None]
-        sg_d = np.maximum(sub[:, 4], 1e-3)[:, None]
-        pdf = np.exp(-0.5 * ((lm[None, :] - mu_d) / sg_d) ** 2)
-        pdf /= np.trapezoid(pdf, lm, axis=1)[:, None]
-        m_mean_c1 = np.trapezoid(pdf * M_c1[None, :], lm, axis=1)
-        m_mean_c2 = np.trapezoid(pdf * M_c2[None, :], lm, axis=1)
-        pop_c1 = fc_d * m_mean_c1
-        pop_c2 = fc_d * m_mean_c2
-
-        def _q3(arr, mult=1.0, dec=3):
-            q16, q50, q84 = np.percentile(arr * mult, [16, 50, 84])
-            return [round(float(q16), dec), round(float(q50), dec), round(float(q84), dec)]
-
-        res["pop_budget_posterior_q16_50_84"] = {
-            "pop_avg_M_CSM_cap1Msun": _q3(pop_c1, 1.0, 4),
-            "pop_avg_M_CSM_cap2Msun": _q3(pop_c2, 1.0, 4),
-            "pop_avg_H_env_pct_cap1": _q3(pop_c1, 100.0 / 9.0, 3),
-            "pop_avg_H_env_pct_cap2": _q3(pop_c2, 100.0 / 9.0, 3),
-            "pop_avg_He_layer_pct_cap1": _q3(pop_c1, 100.0 / 1.25, 2),
-            "pop_avg_He_layer_pct_cap2": _q3(pop_c2, 100.0 / 1.25, 2),
-        }
+        res["pop_budget_posterior_q16_50_84"] = summarize_pop_budget_draws(sub[:, 0], sub[:, 2], sub[:, 4])
+    if return_flat_chain:
+        return res, flat
     return res
 
 
@@ -864,7 +900,7 @@ def _summarize_chain(chain, flat, lp, names):
             tau = float(emcee.autocorr.integrated_time(chain[:, :, k], quiet=True)[0])
         except Exception:
             tau = float("nan")
-        out["params"][nm] = {
+        entry = {
             "q05": round(float(q05), 4),
             "q16": round(float(q16), 4),
             "median": round(float(q50), 4),
@@ -873,6 +909,21 @@ def _summarize_chain(chain, flat, lp, names):
             "rhat": round(rhat, 4),
             "tau": round(tau, 1) if np.isfinite(tau) else None,
         }
+        if nm == "log_fthick":
+            col = flat[:, k]
+            p_in = float(np.mean((col >= -1.70) & (col <= -0.67)))
+            p_le = float(np.mean(col <= -0.67))
+            p_g03 = float(np.mean(col >= math.log10(0.3)))
+            p_g10 = float(np.mean(col >= 0.0))
+            # Exact prior-adjusted Bayes factor comparing thin ([-2.0, -0.67], prior width 1.33)
+            # vs thick ([0.0, 1.0], prior width 1.00) on the flat [-2.0, 1.0] prior
+            bf_thin_thick = (p_le / (1.33 / 3.0)) / max(p_g10 / (1.0 / 3.0), 1e-12)
+            entry["p_in_F26_ci68"] = round(p_in, 4)
+            entry["p_le_F26_hi68"] = round(p_le, 4)
+            entry["p_ge_f03"] = round(p_g03, 4)
+            entry["p_ge_f10"] = round(p_g10, 4)
+            entry["bf_thin_vs_thick"] = round(bf_thin_thick, 2)
+        out["params"][nm] = entry
     return out
 
 
@@ -967,12 +1018,138 @@ def run_all_inference():
     if_diag = int(np.argmin(np.abs(ode_s0["logF_grid"] - (-0.7))))
     diag_18hmx_ratio = float(L0_s0_bin[im_diag, if_diag, idx_18hmx] / max(L1_s0_bin[im_diag, if_diag, idx_18hmx], 1e-30))
 
-    m3_s0_cens = run_mcmc_joint_uv_ir(L0_s0_bin, L1_s0_bin, ode_s0["logM_grid"], ode_s0["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=51, compute_pop_budget=True)
+    m3_s0_cens, flat_m3_winA = run_mcmc_joint_uv_ir(L0_s0_bin, L1_s0_bin, ode_s0["logM_grid"], ode_s0["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=51, compute_pop_budget=True, return_flat_chain=True)
     m3_s0_mag = run_mcmc_joint_uv_ir(L0_s0, L1_s0, ode_s0["logM_grid"], ode_s0["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=52)
     m3_s2_cens = run_mcmc_joint_uv_ir(L0_s2_bin, L1_s2_bin, ode_s2["logM_grid"], ode_s2["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=53)
     m3_wB_cens = run_mcmc_joint_uv_ir(L0_wB_bin, L1_wB_bin, ode_s0_winB["logM_grid"], ode_s0_winB["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=54, compute_pop_budget=True)
     m3_slab_cens = run_mcmc_joint_uv_ir(L0_sl_bin, L1_sl_bin, slab_ten["logM_grid"], slab_ten["logF_grid"], df, hierarchical=True, n_steps=6000, burn=1500, seed=55, compute_pop_budget=True)
     m3_s0_cens_single = run_mcmc_joint_uv_ir(L0_s0_bin, L1_s0_bin, ode_s0["logM_grid"], ode_s0["logF_grid"], df, hierarchical=False, n_steps=5000, burn=1500, seed=56)
+
+    # Independent cross-checks on M3-cens Window A:
+    #   (1) Weakly informative sigma_logM ~ HalfNormal(0.7) prior (matching observed 0.67 dex dispersion across 7 audited SESNe)
+    #   (2) 4-outcome Posterior Predictive Check (PPC) across 2,000 posterior draws
+    #   (3) Non-parametric Horvitz-Thompson per-object ODE mass inversion on the 8 detected SESNe
+    m3_hn07 = run_mcmc_joint_uv_ir(
+        L0_s0_bin, L1_s0_bin, ode_s0["logM_grid"], ode_s0["logF_grid"], df,
+        hierarchical=True, n_steps=6000, burn=1500, seed=151,
+        sigma_halfnormal_scale=0.7, compute_pop_budget=True,
+    )
+    # Precompute 4-outcome probability tables (0=neither, 1=UV-only, 2=WISE-only, 3=UV+WISE) for PPC & HT
+    M_uv_t = ode_s0["M_uv"]
+    M_w2_t = ode_s0["M_w2"]
+    wt_t = ode_s0["wt"]
+    Nm_t, Nf_t, Nsn_t, _ = M_uv_t.shape
+    A24_t, wA24_t = gl_nodes(0.0, 8.0, 24)
+    inv_uv_t = 1.0 / (math.sqrt(0.5 ** 2 + 0.1 ** 2) * math.sqrt(2.0))
+    inv_ir_t = 1.0 / (math.sqrt(0.75 ** 2 + 0.1 ** 2) * math.sqrt(2.0))
+    ir_cov_t = (df["wise_covered"].values == 1)
+    P0_4 = np.zeros((Nm_t, Nf_t, Nsn_t, 4), dtype=np.float64)
+    P1_4 = np.zeros((Nm_t, Nf_t, Nsn_t, 4), dtype=np.float64)
+    for im in range(Nm_t):
+        for ift in range(Nf_t):
+            muv = M_uv_t[im, ift].astype(np.float64)
+            mw2 = M_w2_t[im, ift].astype(np.float64)
+            p_u0 = 0.5 * (1.0 + erf((M_lim[:, None] - muv) * inv_uv_t))
+            p_ud = np.zeros_like(p_u0)
+            for ak, wak in zip(A24_t, wA24_t):
+                p_ud += wak * 0.5 * (1.0 + erf((M_lim[:, None] - (muv + ak)) * inv_uv_t))
+            p_ir = np.where(ir_cov_t[:, None], 0.5 * (1.0 + erf((M_w2_lim_18[:, None] - mw2) * inv_ir_t)), 0.0)
+            P0_4[im, ift, :, 0] = (1.0 - p_u0) @ wt_t
+            P0_4[im, ift, :, 1] = p_u0 @ wt_t
+            P1_4[im, ift, :, 0] = ((1.0 - p_ud) * (1.0 - p_ir)) @ wt_t
+            P1_4[im, ift, :, 1] = (p_ud * (1.0 - p_ir)) @ wt_t
+            P1_4[im, ift, :, 2] = ((1.0 - p_ud) * p_ir) @ wt_t
+            P1_4[im, ift, :, 3] = (p_ud * p_ir) @ wt_t
+
+    gx_p, gw_p = hermgauss(21)
+    gw_p = gw_p / np.sqrt(np.pi)
+    lmg_p = ode_s0["logM_grid"]
+    lfg_p = ode_s0["logF_grid"]
+    rng_ppc = np.random.default_rng(777)
+    idx_ppc = np.linspace(0, len(flat_m3_winA) - 1, 2000, dtype=np.int64)
+    counts_ppc = np.zeros((len(idx_ppc), 4), dtype=np.int64)
+    sqrt2_p = math.sqrt(2.0)
+    for d_i, row_i in enumerate(idx_ppc):
+        fc, fd, muM, lft, sigM = flat_m3_winA[row_i]
+        pf = np.clip((lft - lfg_p[0]) / (lfg_p[1] - lfg_p[0]), 0.0, Nf_t - 1.000001)
+        if0 = int(pf); ff = pf - if0
+        P0_f = (1.0 - ff) * P0_4[:, if0] + ff * P0_4[:, if0 + 1]
+        P1_f = (1.0 - ff) * P1_4[:, if0] + ff * P1_4[:, if0 + 1]
+        p_mix = np.zeros((Nsn_t, 4), dtype=np.float64)
+        for k in range(len(gx_p)):
+            lm = muM + sqrt2_p * sigM * gx_p[k]
+            pm = np.clip((lm - lmg_p[0]) / (lmg_p[1] - lmg_p[0]), 0.0, Nm_t - 1.000001)
+            im0 = int(pm); fm = pm - im0
+            p0_k = (1.0 - fm) * P0_f[im0] + fm * P0_f[im0 + 1]
+            p1_k = (1.0 - fm) * P1_f[im0] + fm * P1_f[im0 + 1]
+            p_mix += gw_p[k] * ((1.0 - fd) * p0_k + fd * p1_k)
+        probs = fc * p_mix
+        probs[:, 0] += (1.0 - fc)
+        probs = np.clip(probs, 0.0, 1.0)
+        probs /= probs.sum(axis=1, keepdims=True)
+        outc = np.argmax(rng_ppc.random(Nsn_t)[:, None] < np.cumsum(probs, axis=1), axis=1)
+        for c_idx in range(4):
+            counts_ppc[d_i, c_idx] = int(np.sum(outc == c_idx))
+
+    is_ir_det_t = (df["wise_det"].values == 1)
+    obs_4 = [
+        int(np.sum((~base_det) & (~is_ir_det_t))),
+        int(np.sum(base_det & (~is_ir_det_t))),
+        int(np.sum((~base_det) & is_ir_det_t)),
+        int(np.sum(base_det & is_ir_det_t)),
+    ]
+    ppc_summary = {}
+    for c_idx, cname in enumerate(["neither", "uv_only", "wise_only", "uv_and_wise"]):
+        q05, q16, q50, q84, q95 = np.percentile(counts_ppc[:, c_idx], [5, 16, 50, 84, 95])
+        ppc_summary[cname] = {
+            "observed": obs_4[c_idx],
+            "ppc_median": round(float(q50), 1),
+            "ppc_ci68": [round(float(q16), 1), round(float(q84), 1)],
+            "ppc_ci90": [round(float(q05), 1), round(float(q95), 1)],
+        }
+
+    # Non-parametric Horvitz-Thompson per-object ODE mass inversion for the 8 detected SESNe
+    det_idx_8 = np.where(base_det | is_ir_det_t)[0]
+    fd_med = m3_s0_cens["params"]["f_dust"]["median"]
+    ht_summary = {}
+    mask_mp = (lmg_p >= -3.0) & (lmg_p <= 0.5)
+    for lft_key, lft_val in [("f_thick_0.15_M3med", -0.83), ("f_thick_1.0_thick", 0.0)]:
+        ift = int(np.argmin(np.abs(lfg_p - lft_val)))
+        per_obj = []
+        raw_sum = 0.0
+        ht_sum = 0.0
+        for i in det_idx_8:
+            lik_m = (1.0 - fd_med) * L0_s0[:, ift, i] + fd_med * L1_s0[:, ift, i]
+            post = lik_m[mask_mp]
+            post = post / np.sum(post)
+            cdf = np.cumsum(post)
+            lm16, lm50, lm84 = np.interp([0.16, 0.50, 0.84], cdf, lmg_p[mask_mp])
+            m_hat = float(10.0 ** lm50)
+            im_h = int(np.argmin(np.abs(lmg_p - lm50)))
+            p_det_i = float(1.0 - ((1.0 - fd_med) * P0_4[im_h, ift, i, 0] + fd_med * P1_4[im_h, ift, i, 0]))
+            raw_sum += m_hat
+            ht_sum += m_hat / max(p_det_i, 0.05)
+            per_obj.append({
+                "iau_name": str(df["iau_name"].iloc[i]),
+                "subtype": str(df["subtype"].iloc[i]),
+                "M_hat_Msun_q16_50_84": [round(float(10.0 ** lm16), 3), round(m_hat, 3), round(float(10.0 ** lm84), 3)],
+                "p_det_at_Mhat": round(p_det_i, 3),
+            })
+        raw_avg = raw_sum / len(df)
+        ht_avg = ht_sum / len(df)
+        ht_summary[lft_key] = {
+            "per_object": per_obj,
+            "raw_pop_avg_Msun": round(raw_avg, 4),
+            "ht_pop_avg_Msun": round(ht_avg, 4),
+            "ht_H_env_pct": round(100.0 * ht_avg / 9.0, 2),
+            "ht_He_layer_pct": round(100.0 * ht_avg / 1.25, 2),
+        }
+
+    summary["M3_independent_checks"] = {
+        "sigma_prior_HalfNormal_0.7": m3_hn07,
+        "ppc_4outcome_winA": ppc_summary,
+        "nonparametric_HT_winA": ht_summary,
+    }
 
     summary["M3_joint_uv_wise"] = {
         "wise_model": {
@@ -1091,6 +1268,7 @@ def run_all_inference():
         ("host_EBV_0.15_mag",               dict(s_csm=0.0, n_ej=10.0, v_ref_onset=1.0e9, eps_rad=0.1, f_uv=0.3, eps_w2_over_eps_rad=2.0, include_rs=True, log_uniform_onset=False), 0.15, M_w2_lim_18, 8.0),
         ("log_uniform_R_onset_prior",       dict(s_csm=0.0, n_ej=10.0, v_ref_onset=1.0e9, eps_rad=0.1, f_uv=0.3, eps_w2_over_eps_rad=2.0, include_rs=True, log_uniform_onset=True), 0.0, M_w2_lim_18, 8.0),
         ("M_ej_2.0_EK_0.8_compact_Ib",      dict(s_csm=0.0, n_ej=10.0, M_ej=2.0, E_K_51=0.8, v_ref_onset=1.0e9, eps_rad=0.1, f_uv=0.3, eps_w2_over_eps_rad=2.0, include_rs=True, log_uniform_onset=False), 0.0, M_w2_lim_18, 8.0),
+        ("logM_grid_ext_10Msun",            dict(s_csm=0.0, n_ej=10.0, v_ref_onset=1.0e9, eps_rad=0.1, f_uv=0.3, eps_w2_over_eps_rad=2.0, include_rs=True, log_uniform_onset=False), 0.0, M_w2_lim_18, 8.0),
     ]
     for sname, kw, ebv_host, w2_lim, auv_max in sens_specs:
         if sname == "baseline_winA_n10_s0_mW2_18.0":
@@ -1102,6 +1280,8 @@ def run_all_inference():
         else:
             if sname in ("host_EBV_0.15_mag", "mW2_lim_17.5_shallower", "fixed_MW2_lim_-16.5_const"):
                 ten_s = ode_s0
+            elif sname == "logM_grid_ext_10Msun":
+                ten_s = precompute_ode_tensor(phases_uv, phases_ir_mean, n_t=120, logM_grid=np.linspace(-3.5, 1.0, 46), logF_grid=np.linspace(-2.0, 1.0, 31), n_steps=300, **kw)
             elif sname in ("eps_rad_0.05_low", "eps_rad_0.30_high", "epsW2_low_0.10_vs_0.20"):
                 # Exact scaling identity: L_bol propto eps_rad, L_W2 propto eps_rad * eps_w2_over_eps_rad
                 dM_uv = -2.5 * np.log10(kw["eps_rad"] / 0.1)

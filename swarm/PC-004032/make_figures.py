@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate 3 clean, publication-grade diagnostic figures for PC-004032 in
-submission/PC-004032/figures/ directly from outputs/*.json and data/*.csv.
+figures/ directly from outputs/*.json and data/*.csv.
 """
 import os
 import json
@@ -33,9 +33,9 @@ def make_all_figures():
     bud = json.load(open(os.path.join(OUT_DIR, "bounds_and_mass_budget_results.json")))
 
     # =========================================================================
-    # Figure 1: Collapse of Thin-Shell Constraint & Model Progression (M0 -> M3)
+    # Figure 1: Shell-Thickness Posterior, Model Progression & Selection-Matched Bounds
     # =========================================================================
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.3))
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.4))
 
     # Panel A: log10(f_thick) posterior median, 68% CI, and 90% CI across models
     models_a = [
@@ -51,7 +51,7 @@ def make_all_figures():
     ]
     ax = axes[0]
     y_pos = np.arange(len(models_a))
-    ax.axvspan(np.log10(0.3), 1.0, color="#d9f0d3", alpha=0.55, label="Thick/Case BB RLOF\n(Δt ≥ 50–600 yr)")
+    ax.axvspan(np.log10(0.3), 1.0, color="#d9f0d3", alpha=0.55, label="Extended / late-RLOF\n(f_thick ≥ 0.3)")
     ax.axvline(-1.18, color="#7f7f7f", ls="--", lw=1.0, alpha=0.8)
     for idx, item in enumerate(models_a):
         if len(item) == 7:
@@ -66,7 +66,7 @@ def make_all_figures():
     ax.set_yticks(y_pos)
     ax.set_yticklabels([m[0] for m in models_a], fontsize=8)
     ax.set_xlabel(r"$\log_{10}(f_{\mathrm{thick}} = \Delta R / R_{\mathrm{in}})$")
-    ax.set_title("(a) Collapse of Thin-Shell Constraint")
+    ax.set_title("(a) Shell-Thickness Posterior Across Models")
     ax.set_xlim(-2.05, 1.05)
     ax.invert_yaxis()
     ax.legend(loc="lower right", framealpha=0.85, fontsize=7.5)
@@ -97,18 +97,23 @@ def make_all_figures():
     ax.legend(loc="upper left", fontsize=7.5, framealpha=0.9)
     ax.grid(alpha=0.25)
 
-    # Panel C: Massive-shell 95% upper bounds (HST+WISE vs Bietenholz+21 Radio)
+    # Panel C: Selection-matched massive-shell 95% upper bounds (HST+WISE vs Bietenholz+21 Radio)
     ax = axes[2]
     brows = [r for r in bud["massive_shell_upper_bounds"]["HST_WISE_91SESNe_bounds"] if r["window"] == "R_0.9e16_to_1.3e17cm" and r["f_thick"] == 1.0]
     ms = [r["M_thresh_Msun"] for r in brows]
     ub_lum_05 = [r["all91_fd05_k_lum"]["ub95_flat"] * 100 for r in brows]
     ub_lum_10 = [r["all91_fd10_k_lum"]["ub95_flat"] * 100 for r in brows]
-    ub_14c_05 = [r["all91_fd05_k_14c_strict"]["ub95_flat"] * 100 for r in brows]
-    ub_14c_10 = [r["all91_fd10_k_14c_strict"]["ub95_flat"] * 100 for r in brows]
-    ax.plot(ms, ub_lum_10, "o--", color="#d62728", label=r"HST+WISE cons. ($f_{\rm dust}=1.0$)")
-    ax.plot(ms, ub_lum_05, "o-", color="#ff7f0e", label=r"HST+WISE cons. ($f_{\rm dust}=0.5$)")
-    ax.plot(ms, ub_14c_10, "s--", color="#1f77b4", label=r"SN 2014C-like strict ($f_{\rm dust}=1.0$)")
-    ax.plot(ms, ub_14c_05, "s-", color="#2ca02c", label=r"SN 2014C-like strict ($f_{\rm dust}=0.5$)")
+    ub_all_10 = [r["all91_fd10_all_det"]["ub95_flat"] * 100 for r in brows]
+    # Strict M_W2 <= -18.2 matched curves (plot M >= 0.3, 0.5, 1.0 where shells reach IR bright regime)
+    brows_hi = [r for r in brows if r["M_thresh_Msun"] >= 0.3]
+    ms_hi = [r["M_thresh_Msun"] for r in brows_hi]
+    ub_14c_10 = [r["all91_fd10_k_14c_strict"]["ub95_flat"] * 100 for r in brows_hi]
+    ub_14c_05 = [r["all91_fd05_k_14c_strict"]["ub95_flat"] * 100 for r in brows_hi]
+    ax.plot(ms, ub_lum_10, "o--", color="#d62728", label=r"Matched lum.-compat. ($f_{\rm dust}=1.0$)")
+    ax.plot(ms, ub_lum_05, "o-", color="#ff7f0e", label=r"Matched lum.-compat. ($f_{\rm dust}=0.5$)")
+    ax.plot(ms, ub_all_10, "^:", color="#9467bd", lw=1.3, label=r"Matched all det. ($k=8, f_{\rm dust}=1.0$)")
+    ax.plot(ms_hi, ub_14c_10, "s--", color="#1f77b4", label=r"Matched $M_{W2}\leq -18.2$ ($k=2, f_d=1.0$)")
+    ax.plot(ms_hi, ub_14c_05, "s-", color="#2ca02c", label=r"Matched $M_{W2}\leq -18.2$ ($k=2, f_d=0.5$)")
     # Bietenholz+21 Ib/c radio Fréchet bound (3.59% for t_pk>=100d & L>=1e27)
     ax.axhline(3.59, color="#444444", ls=":", lw=1.6, label=r"Bietenholz+21 Ib/c radio ($t_{\rm pk}\geq 100$ d)")
     ax.set_xscale("log")
@@ -116,9 +121,9 @@ def make_all_figures():
     ax.set_xticklabels([f"{m:g}" for m in ms])
     ax.set_xlabel(r"Shell Mass Threshold $M_{\mathrm{CSM}}$ ($M_\odot$)")
     ax.set_ylabel("95% Credible Upper Bound on Incidence (%)")
-    ax.set_title("(c) Massive Late-Shell Upper Bounds")
-    ax.set_ylim(0, 26)
-    ax.legend(loc="upper right", fontsize=7.3, framealpha=0.9)
+    ax.set_title("(c) Selection-Matched Massive-Shell Bounds")
+    ax.set_ylim(0, 105)
+    ax.legend(loc="upper right", fontsize=6.5, framealpha=0.92)
     ax.grid(alpha=0.25)
 
     plt.tight_layout()
@@ -172,16 +177,22 @@ def make_all_figures():
     # Panel C: Audited Interacting SESNe — H-layer vs He-layer late-shell fraction!
     ax = axes[2]
     aud = bud["envelope_mass_budgets"]["audited_interacting_sesne_budget"]
-    names = [r["sn_name"] for r in aud] + ["Pop. Avg. (H-env,\nM3 WinA–B)", "Pop. Avg. (He-layer,\nM3 WinA–B)"]
-    # Exact WinA (cap 1 Msun) .. WinA (cap 2 Msun) .. WinB (cap 2 Msun) from summary_combined.json
+    names = [r["sn_name"] for r in aud] + [
+        "Pop. Avg. H-env\n(M3 WinA–B, ≤5 M$_\\odot$)",
+        "Pop. Avg. He-layer\n(M3 WinA–B, ≤1.25 M$_\\odot$)",
+    ]
+    # Exact analytic posterior-draw medians from summary_combined.json (no grid truncation):
+    # H-env: WinA clipped at 2 Msun (lo) .. WinA clipped at 5 Msun (mid) .. WinB clipped at 5 Msun (hi)
+    # He-layer: WinA truncated at 1.25 Msun (lo) .. WinA clipped at 1.25 Msun (mid) .. WinB clipped at 1.25 Msun (hi)
     comb_all = json.load(open(os.path.join(OUT_DIR, "summary_combined.json")))["population_late_mass_fraction"]
-    cA, cB = comb_all["winA_R1.7e17cm"], comb_all["winB_R4.3e17cm"]
-    h_lo = cA["pop_avg_late_frac_of_H_env_pct_cap1"]
-    h_mid = cA["pop_avg_late_frac_of_H_env_pct_cap2"]
-    h_hi = cB["pop_avg_late_frac_of_H_env_pct_cap2"]
-    he_lo = cA["pop_avg_late_frac_of_He_layer_pct_cap1"]
-    he_mid = cA["pop_avg_late_frac_of_He_layer_pct_cap2"]
-    he_hi = cB["pop_avg_late_frac_of_He_layer_pct_cap2"]
+    pA = comb_all["winA_R1.7e17cm"]["posterior_draw_propagated_q16_50_84"]["by_cutoff"]
+    pB = comb_all["winB_R4.3e17cm"]["posterior_draw_propagated_q16_50_84"]["by_cutoff"]
+    h_lo = pA["cap_2Msun"]["clipped"]["pop_avg_H_env_pct_q16_50_84"][1]
+    h_mid = pA["cap_5Msun"]["clipped"]["pop_avg_H_env_pct_q16_50_84"][1]
+    h_hi = pB["cap_5Msun"]["clipped"]["pop_avg_H_env_pct_q16_50_84"][1]
+    he_lo = pA["cap_1.25Msun"]["truncated"]["pop_avg_He_layer_pct_q16_50_84"][1]
+    he_mid = pA["cap_1.25Msun"]["clipped"]["pop_avg_He_layer_pct_q16_50_84"][1]
+    he_hi = pB["cap_1.25Msun"]["clipped"]["pop_avg_He_layer_pct_q16_50_84"][1]
     mids = [r["f_layer_removed_lo_mid_hi_pct"][1] for r in aud] + [h_mid, he_mid]
     los = [r["f_layer_removed_lo_mid_hi_pct"][0] for r in aud] + [h_lo, he_lo]
     his = [r["f_layer_removed_lo_mid_hi_pct"][2] for r in aud] + [h_hi, he_hi]
@@ -206,9 +217,9 @@ def make_all_figures():
     plt.close(fig)
 
     # =========================================================================
-    # Figure 3: Convergence & Astrophysical Sensitivity Diagnostics
+    # Figure 3: Convergence, Sensitivity & Shell-Mass Cutoff Dependence
     # =========================================================================
-    fig, axes = plt.subplots(1, 2, figsize=(11.5, 4.4))
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6))
 
     # Panel A: Numerical convergence (L1 -> L2 -> L3)
     ax = axes[0]
@@ -218,7 +229,7 @@ def make_all_figures():
     ax.errorbar(x - 0.12, [c["f_CSM_med"] for c in conv], yerr=[[c["f_CSM_med"] - c["f_CSM_ci"][0] for c in conv], [c["f_CSM_ci"][1] - c["f_CSM_med"] for c in conv]], fmt="o-", color="#1f77b4", capsize=3, label=r"$f_{\rm CSM}$")
     ax.plot(x + 0.12, [c["f_dust_med"] for c in conv], "s-", color="#ff7f0e", label=r"$f_{\rm dust}$")
     ax.set_xticks(x)
-    ax.set_xticklabels(["L1 Coarse\n(150 ODE, 25×19)", "L2 Baseline\n(300 ODE, 41×31)", "L3 Refined (+1)\n(600 ODE, 55×41)"], fontsize=8.5)
+    ax.set_xticklabels(["L1 Coarse\n(150 ODE, 25×19)", "L2 Baseline\n(300 ODE, 41×31)", "L3 Refined (+1)\n(600 ODE, 55×41)"], fontsize=8.0)
     ax.set_ylabel("Posterior Median (68% CI)")
     ax.set_ylim(0.0, 1.08)
     ax2 = ax.twinx()
@@ -228,10 +239,10 @@ def make_all_figures():
     ax.set_title("(a) Multi-Grid & MCMC Convergence (+1 Step)")
     lines1, labels1 = ax.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper center", ncol=3, fontsize=8.0, framealpha=0.95)
+    ax.legend(lines1 + lines2, labels1 + labels2, loc="upper center", ncol=3, fontsize=7.6, framealpha=0.95)
     ax.grid(alpha=0.25)
 
-    # Panel B: 14-variant astrophysical & NEOWISE-depth sensitivity of log10(f_thick)
+    # Panel B: 15-variant astrophysical & numerical sensitivity of log10(f_thick)
     ax = axes[1]
     sens = inf["sensitivity_table"]
     label_map = {
@@ -249,22 +260,59 @@ def make_all_figures():
         "host_EBV_0.15_mag": r"Higher host extinction ($E(B-V)=0.15$)",
         "log_uniform_R_onset_prior": r"Log-uniform onset radius ($R_{\rm in}$) prior",
         "M_ej_2.0_EK_0.8_compact_Ib": r"Compact Ib ejecta ($M_{\rm ej}=2.0, E_K=0.8$)",
+        "logM_grid_ext_10Msun": r"Extended $\log M$ grid (to $10\,M_\odot$)",
     }
     yp = np.arange(len(sens))
     short_names = [label_map.get(s["variant"], s["variant"].replace("_", " ")) for s in sens]
     for i, s in enumerate(sens):
         lo, med, hi = s["log_fthick"]
-        ax.errorbar(med, i, xerr=[[med - lo], [hi - med]], fmt="o", color="#1f77b4" if i > 0 else "#2ca02c", capsize=2.5, lw=1.6, ms=4.8)
+        ax.errorbar(med, i, xerr=[[med - lo], [hi - med]], fmt="o", color="#1f77b4" if i > 0 else "#2ca02c", capsize=2.5, lw=1.5, ms=4.5)
     ax.axvline(-1.18, color="#d62728", ls="--", lw=1.1, label="F26 slab median (-1.18)")
-    ax.axvline(0.0, color="#666666", ls=":", lw=1.1, label=r"$f_{\rm thick}=1$ (thick/RLOF)")
+    ax.axvline(0.0, color="#666666", ls=":", lw=1.1, label=r"$f_{\rm thick}=1$")
     ax.set_yticks(yp)
-    ax.set_yticklabels(short_names, fontsize=7.2)
-    ax.set_ylim(len(sens) + 1.45, -0.65)
+    ax.set_yticklabels(short_names, fontsize=6.7)
+    ax.set_ylim(len(sens) + 1.55, -0.65)
     ax.set_xlabel(r"$\log_{10}(f_{\mathrm{thick}})$ (68% CI)")
-    ax.set_title("(b) 14-Variant Sensitivity of Shell Thickness")
+    ax.set_title("(b) 15-Variant Sensitivity of Shell Thickness")
     ax.set_xlim(-1.90, 0.85)
-    ax.legend(loc="lower right", fontsize=7.5, framealpha=0.95)
+    ax.legend(loc="lower right", fontsize=7.2, framealpha=0.95)
     ax.grid(axis="x", alpha=0.25)
+
+    # Panel C: Shell-mass cutoff dependence of population-averaged H & He envelope fractions
+    ax = axes[2]
+    cut_keys = ["cap_1Msun", "cap_1.25Msun", "cap_2Msun", "cap_5Msun", "cap_9Msun", "cap_10Msun", "unclipped"]
+    cut_labels = ["1", "1.25", "2", "5", "9", "10", r"$\infty$"]
+    xc = np.arange(len(cut_keys))
+    pA_cut = comb_all["winA_R1.7e17cm"]["posterior_draw_propagated_q16_50_84"]["by_cutoff"]
+    pB_cut = comb_all["winB_R4.3e17cm"]["posterior_draw_propagated_q16_50_84"]["by_cutoff"]
+    plugA = comb_all["winA_R1.7e17cm"]["median_plugin_by_cutoff"]
+
+    hA_clip = [pA_cut[k]["clipped"]["pop_avg_H_env_pct_q16_50_84"][1] for k in cut_keys]
+    hA_plug = [plugA[k]["clipped"]["pop_avg_H_env_pct"] for k in cut_keys]
+    hB_clip = [pB_cut[k]["clipped"]["pop_avg_H_env_pct_q16_50_84"][1] for k in cut_keys]
+    heA_clip = [pA_cut[k]["clipped"]["pop_avg_He_layer_pct_q16_50_84"][1] for k in cut_keys]
+    heA_plug = [plugA[k]["clipped"]["pop_avg_He_layer_pct"] for k in cut_keys]
+    heB_clip = [pB_cut[k]["clipped"]["pop_avg_He_layer_pct_q16_50_84"][1] for k in cut_keys]
+
+    ax.plot(xc, hA_clip, "o-", color="#1f77b4", lw=1.8, label=r"H env (9 $M_\odot$, WinA draws)")
+    ax.plot(xc, hA_plug, "o:", color="#1f77b4", lw=1.1, alpha=0.65, label=r"H env (WinA med. plug-in)")
+    ax.plot(xc, hB_clip, "s--", color="#1f77b4", lw=1.5, alpha=0.8, label=r"H env (WinB draws)")
+    ax.plot(xc, heA_clip, "o-", color="#d62728", lw=1.8, label=r"He layer (1.25 $M_\odot$, WinA draws)")
+    ax.plot(xc, heA_plug, "o:", color="#d62728", lw=1.1, alpha=0.65, label=r"He layer (WinA med. plug-in)")
+    ax.plot(xc, heB_clip, "s--", color="#d62728", lw=1.5, alpha=0.8, label=r"He layer (WinB draws)")
+    ax.axvline(1, color="#d62728", ls=":", lw=1.0, alpha=0.55)
+    ax.axvline(4, color="#1f77b4", ls=":", lw=1.0, alpha=0.55)
+    ax.text(1.06, 0.42, "He ceiling\n(1.25 M$_\\odot$)", color="#d62728", fontsize=6.6, va="bottom")
+    ax.text(4.06, 0.42, "H ceiling\n(9 M$_\\odot$)", color="#1f77b4", fontsize=6.6, va="bottom")
+    ax.set_yscale("log")
+    ax.set_xticks(xc)
+    ax.set_xticklabels(cut_labels, fontsize=8.0)
+    ax.set_xlabel(r"Upper Shell-Mass Cutoff $M_{\max}$ ($M_\odot$, clipped)")
+    ax.set_ylabel("Pop.-Avg. Layer Fraction (%)")
+    ax.set_ylim(0.35, 180)
+    ax.set_title("(c) Envelope-Fraction Cutoff Sensitivity")
+    ax.legend(loc="upper left", fontsize=6.4, framealpha=0.94)
+    ax.grid(alpha=0.25)
 
     plt.tight_layout()
     p3 = os.path.join(FIG_DIR, "fig3_convergence_and_sensitivity.png")

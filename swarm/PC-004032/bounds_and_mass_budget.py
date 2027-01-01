@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy.special import erf
 from scipy.stats import beta as beta_dist, norm as norm_dist
+from scipy.optimize import brentq
 from numpy.polynomial.legendre import leggauss
 
 from shock_physics import (
@@ -52,20 +53,38 @@ def gl_nodes(a, b, n):
     return 0.5 * (b - a) * x + 0.5 * (b + a), 0.5 * w
 
 
-def exact_effective_binomial_upper_bound(k_obs, p_eff_vec, alpha=0.05):
+def _poisson_binomial_cdf(k_max, probs):
+    """Exact P(sum_i Bernoulli(probs[i]) <= k_max) via dynamic programming."""
+    dp = np.zeros(k_max + 1, dtype=np.float64)
+    dp[0] = 1.0
+    for p in probs:
+        pv = min(max(float(p), 0.0), 1.0)
+        for j in range(k_max, 0, -1):
+            dp[j] = dp[j] * (1.0 - pv) + dp[j - 1] * pv
+        dp[0] *= (1.0 - pv)
+    return float(np.sum(dp))
+
+
+def _exact_poisson_binomial_ub(k_obs, p_vec, alpha=0.05):
+    """Exact frequentist Poisson-Binomial upper confidence bound solving P(K <= k_obs; f) = alpha."""
+    if _poisson_binomial_cdf(k_obs, p_vec) >= alpha:
+        return 1.0
+    return float(brentq(lambda f: _poisson_binomial_cdf(k_obs, f * p_vec) - alpha, 1e-9, 1.0, xtol=1e-7))
+
+
+def exact_effective_binomial_upper_bound(k_obs, p_eff_vec, alpha=0.05, pass_mask=None):
     """
     Exact Bayesian (flat Beta(1,1) and Jeffreys Beta(0.5,0.5) priors) AND exact
     Poisson-Binomial / effective-sample-size frequentist upper bounds on population
     incidence f for a rare shell class with per-target detection probability p_i = p_eff_vec[i],
-    given k_obs compatible detections out of N targets.
+    given k_obs compatible detections out of N targets under the SAME selection rule.
 
-    Likelihood (exact for k_obs compatible detections):
+    Likelihood (exact for k_obs detections passing selection rule S):
       If k_obs == 0: L(f) = prod_{i=1}^N (1 - f * p_i)  (EXACT!)
-      If k_obs > 0 : Use effective completeness-weighted number of trials N_eff = sum(p_i),
-                     exact Poisson-Binomial / Binomial bound on f via exact numerical
-                     likelihood integration: L(f) propto f^{k_obs} * prod_{i in non_compat} (1 - f * p_i),
-                     where non_compat excludes the k_obs highest-p_i targets (most conservative!)
-                     AND compare with exact Beta(k+1, N_eff - k + 1) / Clopper-Pearson.
+      If k_obs > 0 : L(f) propto f^{k_obs} * prod_{i in non_pass} (1 - f * p_i).
+                     Primary conservative bound drops the k_obs highest-p_i targets;
+                     when pass_mask is provided, also reports the exact observed-target
+                     likelihood bound using ~pass_mask.
     """
     p_sorted = np.sort(p_eff_vec)
     N_eff = float(np.sum(p_eff_vec))
@@ -96,8 +115,10 @@ def exact_effective_binomial_upper_bound(k_obs, p_eff_vec, alpha=0.05):
     # Frequentist Clopper-Pearson exact upper bound on Binomial(N_eff_floor, k_obs)
     n_floor = max(int(math.floor(N_eff)), k_obs + 1)
     ub95_cp = float(beta_dist.ppf(1.0 - alpha, k_obs + 1, max(n_floor - k_obs, 1)))
+    # Exact frequentist Poisson-Binomial upper bound for heterogeneous per-target p_i
+    ub95_pb = _exact_poisson_binomial_ub(int(k_obs), p_eff_vec, alpha=alpha)
 
-    return {
+    res = {
         "k_compat": int(k_obs),
         "N_eff": round(N_eff, 2),
         "mean_completeness": round(N_eff / len(p_eff_vec), 4),
@@ -106,7 +127,18 @@ def exact_effective_binomial_upper_bound(k_obs, p_eff_vec, alpha=0.05):
         "ub95_flat": round(ub95_flat, 4),
         "ub95_jeffreys": round(ub95_jef, 4),
         "ub95_clopper_pearson": round(ub95_cp, 4),
+        "ub95_poisson_binomial_exact": round(ub95_pb, 4),
     }
+    if pass_mask is not None:
+        pm = np.asarray(pass_mask, dtype=bool)
+        assert int(np.sum(pm)) == int(k_obs), "pass_mask count mismatch"
+        p_non_obs = p_eff_vec[~pm]
+        logL_obs = k_obs * np.log(f_grid) + np.sum(np.log(np.maximum(1.0 - f_grid[:, None] * p_non_obs[None, :], 1e-300)), axis=1)
+        post_obs = np.exp(logL_obs - np.max(logL_obs))
+        post_obs /= np.sum(post_obs) * df_step
+        cdf_obs = np.cumsum(post_obs) * df_step
+        res["ub95_flat_exact_obs"] = round(float(np.interp(1.0 - alpha, cdf_obs, f_grid)), 4)
+    return res
 
 
 def compute_massive_shell_upper_bounds():
@@ -177,34 +209,73 @@ def compute_massive_shell_upper_bounds():
                 med_Muv_active = float(np.median(Mp_uv[Mp_uv < 0.0])) if np.any(Mp_uv < 0.0) else 99.0
                 med_Mw2_active = float(np.median(Mp_w2[Mp_w2 < 0.0])) if np.any(Mp_w2 < 0.0) else 99.0
 
-                p_uv0_t = 0.5 * (1.0 + erf((M_uv_lim[:, None] - Mp_uv) * inv_s2_uv))
-                p_uv_dust_t = np.zeros_like(p_uv0_t)
-                for ak, wak in zip(A_nodes, wA):
-                    p_uv_dust_t += wak * 0.5 * (1.0 + erf((M_uv_lim[:, None] - (Mp_uv + ak)) * inv_s2_uv))
-                p_ir_t = 0.5 * (1.0 + erf((M_w2_lim_18[:, None] - Mp_w2) * inv_s2_ir))
+                # ------------------------------------------------------------------
+                # Selection-matched completeness for THREE explicit selection rules:
+                #   (1) S_all : ANY HST UV or NEOWISE survey detection above limits
+                #               (k=8 all 91 SNe; k=7 excl. nuclear host-flagged SN 2020oi).
+                #   (2) S_lum : Luminosity-compatible UV+WISE selection matching compat_mask:
+                #                 Branch 1: ir_cov & M_W2 <= min(M_W2_lim_i, med_Mw2 + 1.0)
+                #                 Branch 2/3 (disjoint): (~wise_det) & M_UV <= min(M_UV_lim_i, med_Muv + d_uv)
+                #                 with d_uv = 2.0 if ~ir_cov else 1.0.
+                #   (3) S_14C : Strict SN 2014C-like mid-IR selection:
+                #                 ir_cov & M_W2 <= min(M_W2_lim_i, -18.2) (k=2: SN 2019obh, SN 2020jfv).
+                #               Note: dust-free shells produce no W2 excess, so P(S_14C | dust-free) = 0.
+                # ------------------------------------------------------------------
+                def _compute_matched_completeness(M_w2_lim_vec):
+                    # (1) S_all: any UV or WISE survey detection
+                    p_uv0_all = 0.5 * (1.0 + erf((M_uv_lim[:, None] - Mp_uv) * inv_s2_uv))
+                    p_uv_dust_all = np.zeros_like(p_uv0_all)
+                    for ak, wak in zip(A_nodes, wA):
+                        p_uv_dust_all += wak * 0.5 * (1.0 + erf((M_uv_lim[:, None] - (Mp_uv + ak)) * inv_s2_uv))
+                    p_ir_all = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((M_w2_lim_vec[:, None] - Mp_w2) * inv_s2_ir)), 0.0)
+                    p_dust_all = 1.0 - (1.0 - p_uv_dust_all) * (1.0 - p_ir_all)
 
-                p_ir_eff = np.where(ir_cov[:, None], p_ir_t, 0.0)
-                p_union_dust_t = 1.0 - (1.0 - p_uv_dust_t) * (1.0 - p_ir_eff)
+                    # (2) S_lum: exact matched probability of compat_mask
+                    M_w2_cut_lum = np.minimum(M_w2_lim_vec, med_Mw2_active + 1.0)
+                    M_uv_cut_lum = np.where(ir_cov, np.minimum(M_uv_lim, med_Muv_active + 1.0), np.minimum(M_uv_lim, med_Muv_active + 2.0))
+                    p_uv0_lum = 0.5 * (1.0 + erf((M_uv_cut_lum[:, None] - Mp_uv) * inv_s2_uv))
+                    p_uv_dust_lum = np.zeros_like(p_uv0_lum)
+                    for ak, wak in zip(A_nodes, wA):
+                        p_uv_dust_lum += wak * 0.5 * (1.0 + erf((M_uv_cut_lum[:, None] - (Mp_uv + ak)) * inv_s2_uv))
+                    p_ir_lum = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((M_w2_cut_lum[:, None] - Mp_w2) * inv_s2_ir)), 0.0)
+                    # Disjoint branches: WISE passes lum cut OR (not WISE detected AND UV passes lum cut)
+                    p_dust_lum = p_ir_lum + (1.0 - p_ir_all) * p_uv_dust_lum
 
-                p_det_fd05 = (0.5 * p_uv0_t + 0.5 * p_union_dust_t) @ wt
-                p_det_fd10 = p_union_dust_t @ wt
+                    # (3) S_14C: WISE-covered AND M_W2 <= min(M_W2_lim_i, -18.2) (dusty branch only)
+                    M_w2_cut_14c = np.minimum(M_w2_lim_vec, -18.2)
+                    p_ir_14c = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((M_w2_cut_14c[:, None] - Mp_w2) * inv_s2_ir)), 0.0)
 
-                # Shallower m_W2_lim = 17.5 AB sensitivity check
-                p_ir_175 = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((M_w2_lim_175[:, None] - Mp_w2) * inv_s2_ir)), 0.0)
-                p_union_175 = 1.0 - (1.0 - p_uv_dust_t) * (1.0 - p_ir_175)
-                p_det_fd05_175 = (0.5 * p_uv0_t + 0.5 * p_union_175) @ wt
-                p_det_fd10_175 = p_union_175 @ wt
+                    out_p = {}
+                    for fd_lbl, fd_val in [("fd05", 0.5), ("fd078", 0.776), ("fd10", 1.0)]:
+                        p_all = ((1.0 - fd_val) * p_uv0_all + fd_val * p_dust_all) @ wt
+                        p_lum = ((1.0 - fd_val) * p_uv0_lum + fd_val * p_dust_lum) @ wt
+                        p_14c = (fd_val * p_ir_14c) @ wt
+                        assert np.all(p_lum <= p_all + 1e-12), "Matched S_lum completeness must not exceed S_all"
+                        assert np.all(p_14c <= p_all + 1e-12), "Matched S_14C completeness must not exceed S_all"
+                        out_p[f"all_{fd_lbl}"] = p_all
+                        out_p[f"lum_{fd_lbl}"] = p_lum
+                        out_p[f"14c_{fd_lbl}"] = p_14c
+                    return out_p
 
-                # Objective luminosity-compatibility criterion (plus strict SN 2014C-like criterion M_W2 <= -18.2):
+                p_18 = _compute_matched_completeness(M_w2_lim_18)
+                p_175 = _compute_matched_completeness(M_w2_lim_175)
+
+                # Observed event masks applying the EXACT same selection criteria
+                # Note: all 4 WISE detections have m_W2 = 16.16-17.20 AB <= 17.5 <= 18.0 AB.
+                all_det_mask = is_uv_det | is_w2_det
+                no20oi_mask = (df["iau_name"].values != "SN 2020oi")
+                all_det_no20oi_mask = all_det_mask & no20oi_mask
                 compat_mask = (
                     (is_w2_det & (w2_det_vals <= med_Mw2_active + 1.0))
                     | (is_uv_det & (~is_w2_det) & (~ir_cov) & (uv_det_vals <= med_Muv_active + 2.0))
                     | (is_uv_det & (~is_w2_det) & ir_cov & (uv_det_vals <= med_Muv_active + 1.0))
                 )
-                # Strict SN 2014C-like massive-IR count (M_W2 <= -18.2: only SN 2019obh [-19.48] & SN 2020jfv [-18.27] = 2!)
-                k_14c_strict = int(np.sum(is_w2_det & (w2_det_vals <= -18.2)))
+                strict_14c_mask = ir_cov & is_w2_det & (w2_det_vals <= -18.2)
+
+                k_all = int(np.sum(all_det_mask))
+                k_all_no20oi = int(np.sum(all_det_no20oi_mask))
                 k_lum = int(np.sum(compat_mask))
-                k_cons_all = int(np.sum(is_w2_det | (is_uv_det & (uv_det_vals <= -13.0))))
+                k_14c_strict = int(np.sum(strict_14c_mask))
                 ic_mask = df["subtype"].isin(["Ic", "Ic-BL"]).values
                 k_ic = int(np.sum(compat_mask & ic_mask))
                 ib_iib_mask = df["subtype"].isin(["IIb", "Ib"]).values
@@ -218,20 +289,70 @@ def compute_massive_shell_upper_bounds():
                         "m_W2_lim_AB": 18.0,
                         "med_Muv_active": round(med_Muv_active, 2),
                         "med_Mw2_active": round(med_Mw2_active, 2),
-                        "all91_fd05_k_lum": exact_effective_binomial_upper_bound(k_lum, p_det_fd05),
-                        "all91_fd10_k_lum": exact_effective_binomial_upper_bound(k_lum, p_det_fd10),
-                        "all91_fd05_k_14c_strict": exact_effective_binomial_upper_bound(k_14c_strict, p_det_fd05),
-                        "all91_fd10_k_14c_strict": exact_effective_binomial_upper_bound(k_14c_strict, p_det_fd10),
-                        "all91_fd05_k_cons": exact_effective_binomial_upper_bound(k_cons_all, p_det_fd05),
-                        "IIb_Ib_57_fd05": exact_effective_binomial_upper_bound(k_ib_iib, p_det_fd05[ib_iib_mask]),
-                        "Ic_IcBL_34_fd05": exact_effective_binomial_upper_bound(k_ic, p_det_fd05[ic_mask]),
+                        # (1) Selection-matched luminosity-compatibility bounds (primary UV+WISE)
+                        "all91_fd05_k_lum": exact_effective_binomial_upper_bound(k_lum, p_18["lum_fd05"], pass_mask=compat_mask),
+                        "all91_fd078_k_lum": exact_effective_binomial_upper_bound(k_lum, p_18["lum_fd078"], pass_mask=compat_mask),
+                        "all91_fd10_k_lum": exact_effective_binomial_upper_bound(k_lum, p_18["lum_fd10"], pass_mask=compat_mask),
+                        # (2) Selection-matched strict SN 2014C-like IR cut (M_W2 <= -18.2, k=2)
+                        "all91_fd05_k_14c_strict": exact_effective_binomial_upper_bound(k_14c_strict, p_18["14c_fd05"], pass_mask=strict_14c_mask),
+                        "all91_fd078_k_14c_strict": exact_effective_binomial_upper_bound(k_14c_strict, p_18["14c_fd078"], pass_mask=strict_14c_mask),
+                        "all91_fd10_k_14c_strict": exact_effective_binomial_upper_bound(k_14c_strict, p_18["14c_fd10"], pass_mask=strict_14c_mask),
+                        # (3) Selection-matched unfiltered survey detection bounds (no luminosity cut: k=8 all / k=7 excl. SN 2020oi)
+                        "all91_fd05_all_det": exact_effective_binomial_upper_bound(k_all, p_18["all_fd05"], pass_mask=all_det_mask),
+                        "all91_fd10_all_det": exact_effective_binomial_upper_bound(k_all, p_18["all_fd10"], pass_mask=all_det_mask),
+                        "all90_no20oi_fd05_all_det": exact_effective_binomial_upper_bound(k_all_no20oi, p_18["all_fd05"][no20oi_mask], pass_mask=all_det_no20oi_mask[no20oi_mask]),
+                        "all90_no20oi_fd10_all_det": exact_effective_binomial_upper_bound(k_all_no20oi, p_18["all_fd10"][no20oi_mask], pass_mask=all_det_no20oi_mask[no20oi_mask]),
+                        # Subtype selection-matched luminosity-compatibility bounds
+                        "IIb_Ib_57_fd05": exact_effective_binomial_upper_bound(k_ib_iib, p_18["lum_fd05"][ib_iib_mask], pass_mask=compat_mask[ib_iib_mask]),
+                        "IIb_Ib_57_fd10": exact_effective_binomial_upper_bound(k_ib_iib, p_18["lum_fd10"][ib_iib_mask], pass_mask=compat_mask[ib_iib_mask]),
+                        "Ic_IcBL_34_fd05": exact_effective_binomial_upper_bound(k_ic, p_18["lum_fd05"][ic_mask], pass_mask=compat_mask[ic_mask]),
+                        "Ic_IcBL_34_fd10": exact_effective_binomial_upper_bound(k_ic, p_18["lum_fd10"][ic_mask], pass_mask=compat_mask[ic_mask]),
                     }
                     if f_thick == 1.0 and M_thresh in (0.5, 1.0) and win_name == "R_0.9e16_to_1.3e17cm":
-                        row_b["mW2_17.5_fd05_k_14c_strict"] = exact_effective_binomial_upper_bound(k_14c_strict, p_det_fd05_175)
-                        row_b["mW2_17.5_fd10_k_14c_strict"] = exact_effective_binomial_upper_bound(k_14c_strict, p_det_fd10_175)
-                        row_b["mW2_17.5_fd05_k_lum"] = exact_effective_binomial_upper_bound(k_lum, p_det_fd05_175)
-                        row_b["mW2_17.5_fd10_k_lum"] = exact_effective_binomial_upper_bound(k_lum, p_det_fd10_175)
+                        row_b["mW2_17.5_fd05_k_14c_strict"] = exact_effective_binomial_upper_bound(k_14c_strict, p_175["14c_fd05"], pass_mask=strict_14c_mask)
+                        row_b["mW2_17.5_fd10_k_14c_strict"] = exact_effective_binomial_upper_bound(k_14c_strict, p_175["14c_fd10"], pass_mask=strict_14c_mask)
+                        row_b["mW2_17.5_fd05_k_lum"] = exact_effective_binomial_upper_bound(k_lum, p_175["lum_fd05"], pass_mask=compat_mask)
+                        row_b["mW2_17.5_fd10_k_lum"] = exact_effective_binomial_upper_bound(k_lum, p_175["lum_fd10"], pass_mask=compat_mask)
+                        row_b["mW2_17.5_fd05_all_det"] = exact_effective_binomial_upper_bound(k_all, p_175["all_fd05"], pass_mask=all_det_mask)
+                        row_b["mW2_17.5_fd10_all_det"] = exact_effective_binomial_upper_bound(k_all, p_175["all_fd10"], pass_mask=all_det_mask)
                     bounds_table.append(row_b)
+
+    # Wind-like s=2 shell cross-check at fiducial M >= 0.5 Msun, f_thick = 1.0, R_in in [0.9e16, 1.3e17] cm
+    L_s2 = batch_homologous_Lbol(
+        np.concatenate([phases, neowise_epochs]), t_nodes_win, np.log10(0.5), 0.0,
+        s_csm=2.0, M_ej_Msun=3.0, E_K_51=1.0, n=10.0, delta=1.0, n_steps=300, eps_rad=0.1,
+    )
+    n_sn_s2 = len(phases)
+    Mp_uv_s2 = Luv_to_Muv(0.3 * L_s2[:n_sn_s2])
+    Mp_w2_ep_s2 = Lbol_to_MW2(L_s2[n_sn_s2:], eps_w2_over_eps_rad=2.0)
+    Mp_w2_s2 = np.array([np.min(Mp_w2_ep_s2[neowise_epochs <= t_ir_max[i]], axis=0) for i in range(n_sn_s2)])
+    med_Muv_s2 = float(np.median(Mp_uv_s2[Mp_uv_s2 < 0.0]))
+    med_Mw2_s2 = float(np.median(Mp_w2_s2[Mp_w2_s2 < 0.0]))
+    p_ir_all_s2 = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((M_w2_lim_18[:, None] - Mp_w2_s2) * inv_s2_ir)), 0.0)
+    p_ir_lum_s2 = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((np.minimum(M_w2_lim_18, med_Mw2_s2 + 1.0)[:, None] - Mp_w2_s2) * inv_s2_ir)), 0.0)
+    p_ir_14c_s2 = np.where(ir_cov[:, None], 0.5 * (1.0 + erf((np.minimum(M_w2_lim_18, -18.2)[:, None] - Mp_w2_s2) * inv_s2_ir)), 0.0)
+    M_uv_cut_s2 = np.where(ir_cov, np.minimum(M_uv_lim, med_Muv_s2 + 1.0), np.minimum(M_uv_lim, med_Muv_s2 + 2.0))
+    p_uv0_lum_s2 = 0.5 * (1.0 + erf((M_uv_cut_s2[:, None] - Mp_uv_s2) * inv_s2_uv))
+    p_uv_dust_lum_s2 = sum(wak * 0.5 * (1.0 + erf((M_uv_cut_s2[:, None] - (Mp_uv_s2 + ak)) * inv_s2_uv)) for ak, wak in zip(A_nodes, wA))
+    p_dust_lum_s2 = p_ir_lum_s2 + (1.0 - p_ir_all_s2) * p_uv_dust_lum_s2
+    compat_s2 = (
+        (is_w2_det & (w2_det_vals <= med_Mw2_s2 + 1.0))
+        | (is_uv_det & (~is_w2_det) & (~ir_cov) & (uv_det_vals <= med_Muv_s2 + 2.0))
+        | (is_uv_det & (~is_w2_det) & ir_cov & (uv_det_vals <= med_Muv_s2 + 1.0))
+    )
+    strict_14c_s2 = ir_cov & is_w2_det & (w2_det_vals <= -18.2)
+    s2_check = {
+        "window": "R_0.9e16_to_1.3e17cm",
+        "s_csm": 2.0,
+        "M_thresh_Msun": 0.5,
+        "f_thick": 1.0,
+        "med_Muv_active": round(med_Muv_s2, 2),
+        "med_Mw2_active": round(med_Mw2_s2, 2),
+        "all91_fd05_k_lum": exact_effective_binomial_upper_bound(int(np.sum(compat_s2)), (0.5 * p_uv0_lum_s2 + 0.5 * p_dust_lum_s2) @ wt_win, pass_mask=compat_s2),
+        "all91_fd10_k_lum": exact_effective_binomial_upper_bound(int(np.sum(compat_s2)), p_dust_lum_s2 @ wt_win, pass_mask=compat_s2),
+        "all91_fd10_k_14c_strict": exact_effective_binomial_upper_bound(int(np.sum(strict_14c_s2)), p_ir_14c_s2 @ wt_win, pass_mask=strict_14c_s2),
+        "all91_fd05_k_14c_strict": exact_effective_binomial_upper_bound(int(np.sum(strict_14c_s2)), (0.5 * p_ir_14c_s2) @ wt_win, pass_mask=strict_14c_s2),
+    }
 
     # Independent dust-immune radio cross-check from Bietenholz+2021 (Table 4 + Table 1) & Margutti+2017 (4/41 Ib/c)
     bt4 = pd.read_csv(os.path.join(DATA_DIR, "bietenholz21_table4.csv"))
@@ -288,6 +409,7 @@ def compute_massive_shell_upper_bounds():
     return {
         "SN2014C_ODE_benchmark": bench_14c,
         "HST_WISE_91SESNe_bounds": bounds_table,
+        "HST_WISE_91SESNe_bounds_s2_check": s2_check,
         "Bietenholz21_Table4_survival": radio_checks,
         "Bietenholz21_Table1_late100d": {
             "n_unique_sesne_late100d": int(len(df_bt_late)),
@@ -595,12 +717,20 @@ if __name__ == "__main__":
     for row in res["massive_shell_upper_bounds"]["SN2014C_ODE_benchmark"]:
         print(f"  t={row['phase_d']:6.0f} d | L_bol={row['L_bol_erg_s']:.2e} erg/s | M_uv={row['M_uv_unext']:6.2f} | M_W2={row['M_W2']:6.2f}")
 
-    print("\n=== MASSIVE SHELL 95% UPPER BOUNDS (91 HST+WISE SESNe) ===")
+    print("\n=== SELECTION-MATCHED MASSIVE SHELL 95% UPPER BOUNDS (91 HST+WISE SESNe) ===")
     for r in res["massive_shell_upper_bounds"]["HST_WISE_91SESNe_bounds"]:
         b = r["all91_fd05_k_lum"]
         b1 = r["all91_fd10_k_lum"]
-        bic = r["Ic_IcBL_34_fd05"]
-        print(f"  {r['window']:21s} M>={r['M_thresh_Msun']:.1f} fth={r['f_thick']:.1f} | N_eff={b['N_eff']:5.1f} k={b['k_compat']} | UB95(fd=0.5)={b['ub95_flat']*100:5.1f}% (Jef {b['ub95_jeffreys']*100:5.1f}%) | UB95(fd=1.0)={b1['ub95_flat']*100:5.1f}% | Ic UB95={bic['ub95_flat']*100:5.1f}%")
+        s10 = r["all91_fd10_k_14c_strict"]
+        s05 = r["all91_fd05_k_14c_strict"]
+        a05 = r["all91_fd05_all_det"]
+        a10 = r["all91_fd10_all_det"]
+        print(
+            f"  {r['window']:21s} M>={r['M_thresh_Msun']:.1f} fth={r['f_thick']:.1f} | "
+            f"Lum(k={b['k_compat']}, Neff={b['N_eff']:4.1f}/{b1['N_eff']:4.1f}) UB95={b['ub95_flat']*100:4.1f}%/{b1['ub95_flat']*100:4.1f}% | "
+            f"All(k={a05['k_compat']}) UB95={a05['ub95_flat']*100:4.1f}%/{a10['ub95_flat']*100:4.1f}% | "
+            f"14C-IR(k={s10['k_compat']}, fd=1.0/0.5) UB95={s10['ub95_flat']*100:4.1f}%/{s05['ub95_flat']*100:4.1f}%"
+        )
 
     print("\n=== BIETENHOLZ+21 RADIO SURVIVAL (SN 2014C-like t_pk>=100/300d, L_pk>=1e27) ===")
     for k, v in res["massive_shell_upper_bounds"]["Bietenholz21_Table4_survival"].items():
