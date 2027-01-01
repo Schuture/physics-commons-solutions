@@ -5,11 +5,11 @@ theory evaluation, convergence & sensitivity tables, and transient ensemble
 analysis for PC-008281.
 
 Usage:
-  # Package compact CSVs from .tmp/PC-008281/prod into submission/PC-008281/data and compute all results:
-  OMP_NUM_THREADS=4 NUMBA_NUM_THREADS=4 python3 build_results.py --sync-from ../../.tmp/PC-008281/prod
+  # Package compact CSVs from a simulation output directory into data/ and compute all results:
+  OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 build_results.py --sync-from <prod_dir>
 
-  # Offline reproduction from submission/PC-008281/data/ only (fast, ~15-25s):
-  OMP_NUM_THREADS=4 NUMBA_NUM_THREADS=4 python3 build_results.py
+  # Offline reproduction from packaged data/ only (~2 min on 2 cores):
+  OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 build_results.py
 """
 
 import os
@@ -27,11 +27,16 @@ from analyze_runs import analyze_single_run, block_stderr, ratio_block_stderr
 
 # Complete catalogue of all production, convergence, damping, viscosity, kf, transient, and condensate runs
 RUN_SPECS = [
+    # --- Non-rotating DNS baseline (Omega=1e-5, Ro_eps=1.45e5, identical 3D forcing & uniform Ekman drag) ---
+    dict(name="om0_ekman_N64",    group="baseline", N=64,  Omega=1e-5, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
+
     # --- Primary steady-state Rossby-number sweep: uniform linear Ekman drag (gamma=0.15, kf=7, nu4=1.5e-9) ---
     dict(name="om5_ekman_N64",    group="ekman_Ro", N=64,  Omega=5.0,  nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
     dict(name="om10_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
     dict(name="om20_ekman_N64",   group="ekman_Ro", N=64,  Omega=20.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0025),
     dict(name="om40_ekman_N64",   group="ekman_Ro", N=64,  Omega=40.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
+    dict(name="om40_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=40.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
+    dict(name="om80_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=80.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.00075),
 
     # --- Resolution & timestep convergence table at reference Omega=10 (Ro_eps=0.1452, Ekman gamma=0.15) ---
     dict(name="om10_ekman_N64_dt2", group="conv",   N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.002),
@@ -47,6 +52,7 @@ RUN_SPECS = [
     # --- Damping, viscosity, forcing-scale, and condensate controls ---
     dict(name="om10_eklow_N64",   group="control",  N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman_lowk", alpha=2.0,  hypo_p=2, kd=2.5, dt=0.004),
     dict(name="om10_lapl_N64",    group="control",  N=64,  Omega=10.0, nu=0.005, nu4=0.0,    kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
+    dict(name="om40_lapl_N64",    group="control",  N=64,  Omega=40.0, nu=0.005, nu4=0.0,    kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
     dict(name="om10_kf9_N64",     group="control",  N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=9.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.003),
     dict(name="om10_cond_N64",    group="control",  N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="none",       alpha=0.0,  hypo_p=2, kd=2.5, dt=0.004),
 
@@ -144,6 +150,7 @@ def main():
             run_theory=True,
         )
         sb = pd.read_csv(os.path.join(d, "spectra_budget.csv"))
+        r["outdir"] = os.path.join("data", name)
         r["N"] = spec["N"]
         r["dt"] = spec["dt"]
         r["kf"] = spec["kf"]
@@ -168,6 +175,8 @@ def main():
 
         th = r["theory_EDQNM_036"]
         th_g = r["theory_GammaDNS"]
+        nrc = r["baseline_nores_const"]
+        nr1 = r["baseline_nores_invG"]
         summary_rows.append({
             "run": name, "group": spec["group"], "N": spec["N"], "dt": spec["dt"],
             "Omega": spec["Omega"], "Ro_eps": r["Ro_eps"], "kf": spec["kf"],
@@ -178,16 +187,32 @@ def main():
             "Pi_inv_peak": r["Pi_2D2D_inv_peak"], "Pi_inv_frac": r["Pi_inv_over_T3D2D"],
             "T_k_lt_kf": r["T3D2D_frac_k_lt_kf"],
             "f_hom": r["f_hom"], "f_hom_se": r["f_hom_se"], "f_het": r["f_het"],
+            "T_het_over_hom": r["T_het_over_hom"],
             "f_nonloc": r["f_nonloc"], "f_nonloc_se": r["f_nonloc_se"],
             "Gamma_DNS": r["Gamma_DNS_kf_fast"],
             "dw50": r["dw_50"], "dw50_2Om": r["dw_50_over_2Om"],
             "dw80": r["dw_80"], "dw80_2Om": r["dw_80_over_2Om"],
+            "dw50_hom_2Om": r["dw_50_hom_over_2Om"], "dw50_het_2Om": r["dw_50_het_over_2Om"],
             "f_nr_005": r["f_nr_dw_005_2Om"], "f_nr_010": r["f_nr_dw_010_2Om"], "f_nr_010_se": r["f_nr_dw_010_se"],
-            "f_nr_020": r["f_nr_dw_020_2Om"], "f_nr_1G": r["f_nr_1GammaDNS"], "f_nr_2G": r["f_nr_2GammaDNS"],
+            "f_nr_020": r["f_nr_dw_020_2Om"],
+            "f_nr_1G": r["f_nr_1GammaDNS"], "f_nr_2G": r["f_nr_2GammaDNS"], "f_nr_3G": r["f_nr_3GammaDNS"],
+            "f_nr_1wnl": r["f_nr_1wnlf"], "f_nr_2wnl": r["f_nr_2wnlf"],
+            "f_hom_005": r["f_hom_dw_005_2Om"], "f_hom_010": r["f_hom_dw_010_2Om"],
+            "f_het_025": r["f_het_dw_025_2Om"],
+            "f_hom_1G": r["f_hom_1GammaDNS"], "f_hom_2G": r["f_hom_2GammaDNS"], "f_hom_3G": r["f_hom_3GammaDNS"],
             "EDQNM_ratio": th["T_th_over_DNS"],
             "EDQNM_hom_ratio": th["T_th_hom"] / (r["T_3D2D_tot"] * r["f_hom"] + 1e-30),
             "EDQNM_f_hom": th["f_th_hom"], "EDQNM_f_spont": th["f_th_spont"],
             "EDQNM_dw50": th["dw_50_th"],
+            "EDQNM_hom_005": th["f_hom_dw_005_2Om"], "EDQNM_hom_010": th["f_hom_dw_010_2Om"],
+            "EDQNM_het_025": th["f_het_dw_025_2Om"], "EDQNM_het_over_hom": th["T_het_over_hom"],
+            "EDQNM_dw50_hom_2Om": th["dw_50_hom_over_2Om"], "EDQNM_dw50_het_2Om": th["dw_50_het_over_2Om"],
+            "NRc_hom_005": nrc["f_hom_dw_005_2Om"], "NRc_hom_010": nrc["f_hom_dw_010_2Om"],
+            "NRc_het_025": nrc["f_het_dw_025_2Om"], "NRc_het_over_hom": nrc["T_het_over_hom"],
+            "NRc_dw50_hom_2Om": nrc["dw_50_hom_over_2Om"], "NRc_dw50_het_2Om": nrc["dw_50_het_over_2Om"],
+            "NR1_hom_005": nr1["f_hom_dw_005_2Om"], "NR1_hom_010": nr1["f_hom_dw_010_2Om"],
+            "NR1_het_025": nr1["f_het_dw_025_2Om"], "NR1_het_over_hom": nr1["T_het_over_hom"],
+            "NR1_T_tot": nr1["T_tot"],
             "GDNS_ratio": th_g["T_th_over_DNS"],
             "max_exact_res": r["max_exact_res"], "max_shell_err": r["max_shell_err"],
             "E3D_drop": r["E3D_drop_ratio"],
@@ -199,11 +224,13 @@ def main():
         "Omega20": analyze_transient_stages(data_root, ["trans_om20_s1", "trans_om20_s2"], 20.0),
     }
 
-    # Scaling fits across Ro_eps for Ekman and Hypo sweeps
+    # Scaling fits across Ro_eps for Ekman (Omega=5..40 original and Omega=5..80 extended) and Hypo sweeps
     scaling = {}
     for grp, names in [
-        ("ekman_Ro", ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64"]),
-        ("hypo_Ro",  ["om5_hypo_N64_ss", "om10_hypo_N64_ss", "om20_hypo_N64_ss", "om40_hypo_N64_ss"]),
+        ("ekman_Ro_5_40",    ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64"]),
+        ("ekman_Ro_5_80",    ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64", "om80_ekman_N64_ss"]),
+        ("ekman_Ro_5_80_ss", ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64_ss", "om80_ekman_N64_ss"]),
+        ("hypo_Ro",          ["om5_hypo_N64_ss", "om10_hypo_N64_ss", "om20_hypo_N64_ss", "om40_hypo_N64_ss"]),
     ]:
         oms = np.array([results[n]["Omega"] for n in names])
         ros = np.array([results[n]["Ro_eps"] for n in names])
@@ -241,8 +268,25 @@ def main():
     pd.set_option("display.width", 220)
     print("\n================ MASTER SUMMARY TABLE ================")
     cols = ["run", "N", "dt", "Ro_eps", "E3D", "E2Dh", "Ek1_frac", "T_over_eps", "ss_res", "win_res",
-            "Pi_inv_frac", "f_hom", "f_het", "f_nonloc", "dw50_2Om", "f_nr_010", "f_nr_1G", "EDQNM_ratio", "EDQNM_hom_ratio", "EDQNM_f_spont"]
+            "Pi_inv_frac", "f_hom", "f_het", "f_nonloc", "dw50_2Om", "f_nr_005", "f_nr_010", "f_nr_1G", "f_nr_2G", "f_nr_3G", "EDQNM_ratio"]
     print(df_sum[cols].to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+
+    print("\n================ NO-RESONANCE BASELINE COMPARISON ================")
+    bcols = ["run", "Omega", "f_hom_010", "EDQNM_hom_010", "NRc_hom_010", "f_hom_005", "EDQNM_hom_005", "NRc_hom_005",
+             "dw50_hom_2Om", "NRc_dw50_hom_2Om", "T_het_over_hom", "EDQNM_het_over_hom", "NRc_het_over_hom", "NR1_het_over_hom", "f_het_025", "NRc_het_025"]
+    print(df_sum[bcols].to_string(index=False, float_format=lambda x: f"{x:.3f}"))
+
+    print("\n================ EMPIRICAL DETUNING FILTER R_hom(x) (Ekman Sweep) ================")
+    for nm in ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64", "om40_ekman_N64_ss", "om80_ekman_N64_ss", "om40_lapl_N64"]:
+        if nm in results:
+            fvals = results[nm]["empirical_detuning_filter"]
+            row_str = " | ".join(
+                f"[{b['x_lo']:.2f},{b['x_hi']:.2f}]: {b['R_hom_DNS']:.3f}" if b["R_hom_DNS"] is not None else f"[{b['x_lo']:.2f},{b['x_hi']:.2f}]: nan"
+                for b in fvals[:4]
+            )
+            het_hi = fvals[5]["R_het_DNS"]
+            het_mid = fvals[4]["R_het_DNS"]
+            print(f"  {nm:20s}: {row_str} || HET [0.20,0.50]: {het_mid:.3f} | [0.50,2.50]: {het_hi:.3f}")
 
     print("\n================ SCALING LAWS ================")
     print(json.dumps(scaling, indent=2))

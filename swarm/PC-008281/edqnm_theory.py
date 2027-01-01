@@ -234,6 +234,209 @@ def eval_broadened_kinetic(kmax, Omega, E2Dh_modal_k, E3D_modal_kpkz,
             ts_het_pz.sum(axis=0), ti_het_pz.sum(axis=0))
 
 
+@njit(parallel=True)
+def eval_detuning_independent_baseline(kmax, Omega, E2Dh_modal_k, E3D_modal_kpkz,
+                                       gamma_2d_k, gamma_3d_kpkz, weight_mode=0):
+    """
+    No-resonance baseline applying the exact closure kernel to the DNS spectra with a
+    detuning-independent weight, while still binning by the geometric detuning ratio
+    x = |Delta_omega|/(2*Omega) = |p_z| |s_p/p - s_q/q|:
+      weight_mode == 0: constant weight 16.0 (independent of both Gamma and Delta_omega)
+      weight_mode == 1: 16.0 / Gamma (sets Delta_omega = 0 in the Lorentzian denominator)
+    Returns 4 arrays of shape (kmax+1, NBINS_DW):
+      T_spont_hom, T_ind_hom, T_spont_het, T_ind_het
+    """
+    K = kmax + 1
+    two_Omega = 2.0 * Omega if Omega > 1e-12 else 1.0
+
+    max2d = 2 * kmax * kmax + 4 * kmax + 4
+    kx_arr = np.zeros(max2d, dtype=np.int32)
+    ky_arr = np.zeros(max2d, dtype=np.int32)
+    kb_arr = np.zeros(max2d, dtype=np.int32)
+    n2d = 0
+    for kx in range(0, kmax + 1):
+        ky0 = 1 if kx == 0 else -kmax
+        for ky in range(ky0, kmax + 1):
+            kp2 = kx * kx + ky * ky
+            if 0 < kp2 <= kmax * kmax:
+                kx_arr[n2d] = kx
+                ky_arr[n2d] = ky
+                kb = int(math.floor(math.sqrt(kp2) + 0.5))
+                if kb > kmax:
+                    kb = kmax
+                kb_arr[n2d] = kb
+                n2d += 1
+
+    ts_hom_pz = np.zeros((K, K, NBINS_DW))
+    ti_hom_pz = np.zeros((K, K, NBINS_DW))
+    ts_het_pz = np.zeros((K, K, NBINS_DW))
+    ti_het_pz = np.zeros((K, K, NBINS_DW))
+
+    for pz in prange(1, kmax + 1):
+        max_pp2 = kmax * kmax - pz * pz
+        if max_pp2 < 0:
+            continue
+        max_pp = int(math.floor(math.sqrt(max_pp2)))
+        for ik in range(n2d):
+            kx = kx_arr[ik]
+            ky = ky_arr[ik]
+            kb = kb_arr[ik]
+            Eh = E2Dh_modal_k[kb]
+            gk = gamma_2d_k[kb]
+
+            for px in range(-max_pp, max_pp + 1):
+                py_max = int(math.floor(math.sqrt(max_pp2 - px * px)))
+                rx = px - kx
+                for py in range(-py_max, py_max + 1):
+                    ry = py - ky
+                    if rx * rx + ry * ry > max_pp2:
+                        continue
+                    pb = int(math.floor(math.sqrt(px * px + py * py) + 0.5))
+                    rb = int(math.floor(math.sqrt(rx * rx + ry * ry) + 0.5))
+                    if pb > kmax:
+                        pb = kmax
+                    if rb > kmax:
+                        rb = kmax
+                    Ep = E3D_modal_kpkz[pb, pz]
+                    Eq = E3D_modal_kpkz[rb, pz]
+                    if Ep == 0.0 and Eq == 0.0:
+                        continue
+                    G = gk + gamma_3d_kpkz[pb, pz] + gamma_3d_kpkz[rb, pz]
+                    if weight_mode == 1 and G <= 1e-15:
+                        continue
+                    w = 16.0 if weight_mode == 0 else (16.0 / G)
+
+                    # Homochiral
+                    ch2_h, R_h, p, r = compute_Ch2_and_R(kx, ky, px, py, pz, rx, ry, 1, 1)
+                    dw_h = two_Omega * pz * abs(1.0 / p - 1.0 / r)
+                    bh = dw_to_bin(dw_h, two_Omega)
+                    diff_pr = p - r
+                    ts_hom_pz[pz, kb, bh] += w * (diff_pr * diff_pr) * ch2_h * Ep * Eq
+                    ti_hom_pz[pz, kb, bh] += w * Eh * diff_pr * (
+                        (r * ch2_h - R_h) * Eq - (p * ch2_h - R_h) * Ep
+                    )
+
+                    # Heterochiral
+                    ch2_e, R_e, p, r = compute_Ch2_and_R(kx, ky, px, py, pz, rx, ry, 1, -1)
+                    dw_e = two_Omega * pz * (1.0 / p + 1.0 / r)
+                    be = dw_to_bin(dw_e, two_Omega)
+                    sum_pr = p + r
+                    ts_het_pz[pz, kb, be] += w * (sum_pr * sum_pr) * ch2_e * Ep * Eq
+                    ti_het_pz[pz, kb, be] += w * Eh * sum_pr * (
+                        (-r * ch2_e - R_e) * Eq - (p * ch2_e - R_e) * Ep
+                    )
+
+    return (ts_hom_pz.sum(axis=0), ti_hom_pz.sum(axis=0),
+            ts_het_pz.sum(axis=0), ti_het_pz.sum(axis=0))
+
+
+@njit(parallel=True)
+def eval_kinetic_and_baselines(kmax, Omega, E2Dh_modal_k, E3D_modal_kpkz,
+                               gamma_2d_k, gamma_3d_kpkz):
+    """
+    Single-pass evaluation of the Lorentzian broadened wave-kinetic transfer together
+    with both detuning-independent (no-resonance) baselines (weight 16.0 and 16.0/Gamma).
+    Identical algebraically to calling eval_broadened_kinetic and
+    eval_detuning_independent_baseline(weight_mode=0,1) separately, at ~3x speed.
+    """
+    K = kmax + 1
+    two_Omega = 2.0 * Omega if Omega > 1e-12 else 1.0
+
+    max2d = 2 * kmax * kmax + 4 * kmax + 4
+    kx_arr = np.zeros(max2d, dtype=np.int32)
+    ky_arr = np.zeros(max2d, dtype=np.int32)
+    kb_arr = np.zeros(max2d, dtype=np.int32)
+    n2d = 0
+    for kx in range(0, kmax + 1):
+        ky0 = 1 if kx == 0 else -kmax
+        for ky in range(ky0, kmax + 1):
+            kp2 = kx * kx + ky * ky
+            if 0 < kp2 <= kmax * kmax:
+                kx_arr[n2d] = kx
+                ky_arr[n2d] = ky
+                kb = int(math.floor(math.sqrt(kp2) + 0.5))
+                if kb > kmax:
+                    kb = kmax
+                kb_arr[n2d] = kb
+                n2d += 1
+
+    ts_hom_pz = np.zeros((K, K, NBINS_DW))
+    ti_hom_pz = np.zeros((K, K, NBINS_DW))
+    ts_het_pz = np.zeros((K, K, NBINS_DW))
+    ti_het_pz = np.zeros((K, K, NBINS_DW))
+    nrc_hom_pz = np.zeros((K, NBINS_DW))
+    nrc_het_pz = np.zeros((K, NBINS_DW))
+    nr1_hom_pz = np.zeros((K, NBINS_DW))
+    nr1_het_pz = np.zeros((K, NBINS_DW))
+
+    for pz in prange(1, kmax + 1):
+        max_pp2 = kmax * kmax - pz * pz
+        if max_pp2 < 0:
+            continue
+        max_pp = int(math.floor(math.sqrt(max_pp2)))
+        for ik in range(n2d):
+            kx = kx_arr[ik]
+            ky = ky_arr[ik]
+            kb = kb_arr[ik]
+            Eh = E2Dh_modal_k[kb]
+            gk = gamma_2d_k[kb]
+
+            for px in range(-max_pp, max_pp + 1):
+                py_max = int(math.floor(math.sqrt(max_pp2 - px * px)))
+                rx = px - kx
+                for py in range(-py_max, py_max + 1):
+                    ry = py - ky
+                    if rx * rx + ry * ry > max_pp2:
+                        continue
+                    pb = int(math.floor(math.sqrt(px * px + py * py) + 0.5))
+                    rb = int(math.floor(math.sqrt(rx * rx + ry * ry) + 0.5))
+                    if pb > kmax:
+                        pb = kmax
+                    if rb > kmax:
+                        rb = kmax
+                    Ep = E3D_modal_kpkz[pb, pz]
+                    Eq = E3D_modal_kpkz[rb, pz]
+                    if Ep == 0.0 and Eq == 0.0:
+                        continue
+                    G = gk + gamma_3d_kpkz[pb, pz] + gamma_3d_kpkz[rb, pz]
+                    if G <= 1e-15:
+                        continue
+                    invG = 16.0 / G
+
+                    # Homochiral
+                    ch2_h, R_h, p, r = compute_Ch2_and_R(kx, ky, px, py, pz, rx, ry, 1, 1)
+                    dw_h = two_Omega * pz * abs(1.0 / p - 1.0 / r)
+                    bh = dw_to_bin(dw_h, two_Omega)
+                    lor_h = 16.0 * G / (G * G + dw_h * dw_h)
+                    diff_pr = p - r
+                    sp_h = (diff_pr * diff_pr) * ch2_h * Ep * Eq
+                    in_h = Eh * diff_pr * ((r * ch2_h - R_h) * Eq - (p * ch2_h - R_h) * Ep)
+                    ker_h = sp_h + in_h
+                    ts_hom_pz[pz, kb, bh] += lor_h * sp_h
+                    ti_hom_pz[pz, kb, bh] += lor_h * in_h
+                    nrc_hom_pz[pz, bh] += 16.0 * ker_h
+                    nr1_hom_pz[pz, bh] += invG * ker_h
+
+                    # Heterochiral
+                    ch2_e, R_e, p, r = compute_Ch2_and_R(kx, ky, px, py, pz, rx, ry, 1, -1)
+                    dw_e = two_Omega * pz * (1.0 / p + 1.0 / r)
+                    be = dw_to_bin(dw_e, two_Omega)
+                    lor_e = 16.0 * G / (G * G + dw_e * dw_e)
+                    sum_pr = p + r
+                    sp_e = (sum_pr * sum_pr) * ch2_e * Ep * Eq
+                    in_e = Eh * sum_pr * ((-r * ch2_e - R_e) * Eq - (p * ch2_e - R_e) * Ep)
+                    ker_e = sp_e + in_e
+                    ts_het_pz[pz, kb, be] += lor_e * sp_e
+                    ti_het_pz[pz, kb, be] += lor_e * in_e
+                    nrc_het_pz[pz, be] += 16.0 * ker_e
+                    nr1_het_pz[pz, be] += invG * ker_e
+
+    return (ts_hom_pz.sum(axis=0), ti_hom_pz.sum(axis=0),
+            ts_het_pz.sum(axis=0), ti_het_pz.sum(axis=0),
+            nrc_hom_pz.sum(axis=0), nrc_het_pz.sum(axis=0),
+            nr1_hom_pz.sum(axis=0), nr1_het_pz.sum(axis=0))
+
+
 if __name__ == "__main__":
     # Quick thermal-equilibrium detailed-balance self-test!
     # At Gibbs equipartition E_h(k) = E_3D^s(p) = T = const, total transfer MUST be identically ZERO
@@ -251,4 +454,30 @@ if __name__ == "__main__":
     err_dw0 = np.max(np.abs(ts_h[:, 0])) + np.max(np.abs(ti_h[:, 0]))
     print(f"[EDQNM Detailed-Balance Test] hom rel_err={err_h:.3e}, het rel_err={err_e:.3e}, exact_res_dw0={err_dw0:.3e}")
     assert err_h < 1e-13 and err_e < 1e-13 and err_dw0 < 1e-15
+    for wmode, label in [(0, "NoRes-const"), (1, "NoRes-invG")]:
+        ns_h, ni_h, ns_e, ni_e = eval_detuning_independent_baseline(kmax, 10.0, E2d, E3d, g2d, g3d, wmode)
+        neh = np.max(np.abs(ns_h + ni_h)) / (np.max(np.abs(ns_h)) + 1e-30)
+        nee = np.max(np.abs(ns_e + ni_e)) / (np.max(np.abs(ns_e)) + 1e-30)
+        ndw0 = np.max(np.abs(ns_h[:, 0])) + np.max(np.abs(ni_h[:, 0]))
+        print(f"[{label} Detailed-Balance Test] hom rel_err={neh:.3e}, het rel_err={nee:.3e}, exact_res_dw0={ndw0:.3e}")
+        assert neh < 1e-13 and nee < 1e-13 and ndw0 < 1e-15
+    # Verify single-pass fused evaluator agrees with separate evaluators to machine precision
+    E2d_t = np.linspace(1e-3, 1e-4, K)
+    E3d_t = np.outer(np.linspace(1e-3, 1e-4, K), np.linspace(1.0, 0.2, K))
+    g2d_t = np.linspace(0.5, 2.0, K)
+    g3d_t = np.full((K, K), 1.5)
+    f_sh, f_ih, f_se, f_ie, f_ch, f_ce, f_1h, f_1e = eval_kinetic_and_baselines(kmax, 10.0, E2d_t, E3d_t, g2d_t, g3d_t)
+    s_sh, s_ih, s_se, s_ie = eval_broadened_kinetic(kmax, 10.0, E2d_t, E3d_t, g2d_t, g3d_t)
+    c_sh, c_ih, c_se, c_ie = eval_detuning_independent_baseline(kmax, 10.0, E2d_t, E3d_t, g2d_t, g3d_t, 0)
+    i_sh, i_ih, i_se, i_ie = eval_detuning_independent_baseline(kmax, 10.0, E2d_t, E3d_t, g2d_t, g3d_t, 1)
+    max_diff = max(
+        np.max(np.abs((f_sh + f_ih) - (s_sh + s_ih))),
+        np.max(np.abs((f_se + f_ie) - (s_se + s_ie))),
+        np.max(np.abs(f_ch - (c_sh + c_ih).sum(axis=0))),
+        np.max(np.abs(f_ce - (c_se + c_ie).sum(axis=0))),
+        np.max(np.abs(f_1h - (i_sh + i_ih).sum(axis=0))),
+        np.max(np.abs(f_1e - (i_se + i_ie).sum(axis=0))),
+    )
+    print(f"[Fused vs Separate Evaluator Test] max_abs_diff={max_diff:.3e}")
+    assert max_diff < 1e-14
     print("EDQNM ANALYTICAL THEORY SELF-TEST PASSED!")

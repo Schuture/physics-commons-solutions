@@ -11,7 +11,7 @@ import json
 import math
 import numpy as np
 import pandas as pd
-from edqnm_theory import eval_broadened_kinetic, bin_upper_edges
+from edqnm_theory import eval_broadened_kinetic, eval_kinetic_and_baselines, bin_upper_edges
 
 
 def block_stderr(x, nblocks=5):
@@ -162,26 +162,37 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
     cum_tot = np.cumsum(td["T_tot"].values)
     cum_frac = cum_tot / (T3D2D_tot + 1e-30)
     cum_hom_frac = cum_hom / (T_hom_tot + 1e-30)
+    cum_het_frac = cum_het / (T_het_tot + 1e-30) if abs(T_het_tot) > 1e-30 else np.zeros_like(cum_het)
 
     # Interpolate characteristic detuning bandwidths dw_50, dw_80, dw_90 (where cum_tot reaches 50%, 80%, 90% of T3D2D_tot)
-    def find_dw_q(frac_arr, q):
+    def find_dw_q(frac_arr, q, x_arr=None):
+        arr = dw_u if x_arr is None else x_arr
         idx = np.where(frac_arr >= q)[0]
         if len(idx) == 0:
-            return float(dw_u[-1])
+            return float(arr[-1])
         i = int(idx[0])
         if i == 0:
             return 0.0
         f0, f1 = frac_arr[i - 1], frac_arr[i]
         if f1 == f0:
-            return float(dw_u[i])
+            return float(arr[i])
         t = (q - f0) / (f1 - f0)
-        return float(dw_u[i - 1] + t * (dw_u[i] - dw_u[i - 1]))
+        return float(arr[i - 1] + t * (arr[i] - arr[i - 1]))
 
     dw_50 = find_dw_q(cum_frac, 0.50)
     dw_80 = find_dw_q(cum_frac, 0.80)
     dw_90 = find_dw_q(cum_frac, 0.90)
     dw_50_hom = find_dw_q(cum_hom_frac, 0.50)
     dw_80_hom = find_dw_q(cum_hom_frac, 0.80)
+    dw_50_hom_over_2Om = find_dw_q(cum_hom_frac, 0.50, dw_r)
+    dw_50_het_over_2Om = find_dw_q(cum_het_frac, 0.50, dw_r) if abs(T_het_tot) > 1e-30 else float("nan")
+
+    # Homochiral and heterochiral shares in geometric detuning bands (exact discrete log-bin cutoffs:
+    # dw_r <= 0.05 -> bin upper 0.04584; dw_r <= 0.10 -> bin upper 0.09493; dw_r <= 0.25 -> bin upper 0.23582)
+    f_hom_005 = float(td.loc[dw_r <= 0.05 + 1e-12, "T_hom"].sum() / (T_hom_tot + 1e-30))
+    f_hom_010 = float(td.loc[dw_r <= 0.10 + 1e-12, "T_hom"].sum() / (T_hom_tot + 1e-30))
+    f_hom_020 = float(td.loc[dw_r <= 0.20 + 1e-12, "T_hom"].sum() / (T_hom_tot + 1e-30))
+    f_het_025 = float(td.loc[dw_r <= 0.25 + 1e-12, "T_het"].sum() / (T_het_tot + 1e-30)) if abs(T_het_tot) > 1e-30 else float("nan")
 
     # Extract Gamma_DNS from autocorrelation
     gammas = extract_gamma_dns(ac) if ac is not None else {}
@@ -193,9 +204,9 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
         mask = dw_u <= thresh
         return float(td.loc[mask, "T_tot"].sum() / (T3D2D_tot + 1e-30))
 
-    def hom_at_dw(thresh):
+    def hom_frac_at_dw(thresh):
         mask = dw_u <= thresh
-        return float(td.loc[mask, "T_hom"].sum() / (T3D2D_tot + 1e-30))
+        return float(td.loc[mask, "T_hom"].sum() / (T_hom_tot + 1e-30))
 
     # Block-averaged standard errors from snapshots
     T_se = block_stderr(sn["T_3D2D_tot"].values)
@@ -261,6 +272,14 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
         "f_nr_1GammaDNS": frac_at_dw(gamma_kf_fast),
         "f_nr_2GammaDNS": frac_at_dw(2.0 * gamma_kf_fast),
         "f_nr_3GammaDNS": frac_at_dw(3.0 * gamma_kf_fast),
+        "f_hom_1GammaDNS": hom_frac_at_dw(gamma_kf_fast),
+        "f_hom_2GammaDNS": hom_frac_at_dw(2.0 * gamma_kf_fast),
+        "f_hom_3GammaDNS": hom_frac_at_dw(3.0 * gamma_kf_fast),
+        "f_hom_dw_005_2Om": f_hom_005,
+        "f_hom_dw_010_2Om": f_hom_010,
+        "f_hom_dw_020_2Om": f_hom_020,
+        "f_het_dw_025_2Om": f_het_025,
+        "T_het_over_hom": T_het_tot / (T_hom_tot + 1e-30),
         "f_nr_1wnlf": frac_at_dw(w_nl_f),
         "f_nr_2wnlf": frac_at_dw(2.0 * w_nl_f),
         "f_nr_3wnlf": frac_at_dw(3.0 * w_nl_f),
@@ -273,6 +292,8 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
         "dw_80_over_GammaDNS": dw_80 / gamma_kf_fast if gamma_kf_fast > 0 else 0.0,
         "dw_50_hom": dw_50_hom,
         "dw_80_hom": dw_80_hom,
+        "dw_50_hom_over_2Om": dw_50_hom_over_2Om,
+        "dw_50_het_over_2Om": dw_50_het_over_2Om,
         "max_exact_res": float(sn["T_exact_res"].max()),
         "max_shell_err": float(sn["max_shell_err"].max()),
     }
@@ -312,7 +333,7 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
                 E_tot_k[kb] = row["E3D"] + row["E2Dh"] + row["E2Dv"]
 
         # Standard EDQNM eddy-damping rate eta_p = nu*p^2 + lambda_ed * sqrt(sum_{q<=p} q^2 E(q))
-        def run_kin_model(lam_ed, use_gamma_dns=False):
+        def run_kin_model(lam_ed, use_gamma_dns=False, with_baselines=False):
             g2d = np.zeros(K)
             g3d = np.zeros((K, K))
             k2E_cum = np.cumsum(np.arange(K) ** 2 * E_tot_k)
@@ -338,23 +359,41 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
                         g3d[kp, kz] = gamma_kf_fast + max(0.0, dv_p - (nu * kf * kf + nu4 * (kf ** 8)))
                     else:
                         g3d[kp, kz] = dv_p + lam_ed * math.sqrt(max(k2E_cum[pb], 0.0))
-            ts_h, ti_h, ts_e, ti_e = eval_broadened_kinetic(kmax, Omega, E2d_modal, E3d_modal, g2d, g3d)
+            if with_baselines:
+                ts_h, ti_h, ts_e, ti_e, nrc_h, nrc_e, nr1_h, nr1_e = eval_kinetic_and_baselines(
+                    kmax, Omega, E2d_modal, E3d_modal, g2d, g3d
+                )
+            else:
+                ts_h, ti_h, ts_e, ti_e = eval_broadened_kinetic(kmax, Omega, E2d_modal, E3d_modal, g2d, g3d)
+                nrc_h = nrc_e = nr1_h = nr1_e = None
             tot_h = ts_h + ti_h
             tot_e = ts_e + ti_e
             tot = tot_h + tot_e
             T_th = float(tot.sum())
+            th_h_dw = tot_h.sum(axis=0)
+            th_e_dw = tot_e.sum(axis=0)
+            T_th_h = float(th_h_dw.sum())
+            T_th_e = float(th_e_dw.sum())
             cum_th = np.cumsum(tot.sum(axis=0)) / (T_th + 1e-30)
-            return {
+            cum_th_h = np.cumsum(th_h_dw) / (T_th_h + 1e-30)
+            cum_th_e = np.cumsum(th_e_dw) / (T_th_e + 1e-30) if abs(T_th_e) > 1e-30 else np.zeros_like(th_e_dw)
+            out_dict = {
                 "T_th_tot": T_th,
                 "T_th_over_DNS": T_th / (T3D2D_tot + 1e-30),
                 "T_spont_hom": float(ts_h.sum()),
                 "T_ind_hom": float(ti_h.sum()),
                 "T_spont_het": float(ts_e.sum()),
                 "T_ind_het": float(ti_e.sum()),
-                "T_th_hom": float(tot_h.sum()),
-                "T_th_het": float(tot_e.sum()),
-                "f_th_hom": float(tot_h.sum() / (T_th + 1e-30)),
+                "T_th_hom": T_th_h,
+                "T_th_het": T_th_e,
+                "T_het_over_hom": float(T_th_e / (T_th_h + 1e-30)),
+                "f_th_hom": float(T_th_h / (T_th + 1e-30)),
                 "f_th_spont": float((ts_h.sum() + ts_e.sum()) / (T_th + 1e-30)),
+                "f_hom_dw_005_2Om": float(th_h_dw[dw_r <= 0.05 + 1e-12].sum() / (T_th_h + 1e-30)),
+                "f_hom_dw_010_2Om": float(th_h_dw[dw_r <= 0.10 + 1e-12].sum() / (T_th_h + 1e-30)),
+                "f_het_dw_025_2Om": float(th_e_dw[dw_r <= 0.25 + 1e-12].sum() / (T_th_e + 1e-30)) if abs(T_th_e) > 1e-30 else float("nan"),
+                "dw_50_hom_over_2Om": find_dw_q(cum_th_h, 0.50, dw_r),
+                "dw_50_het_over_2Om": find_dw_q(cum_th_e, 0.50, dw_r) if abs(T_th_e) > 1e-30 else float("nan"),
                 "dw_50_th": find_dw_q(cum_th, 0.50),
                 "dw_80_th": find_dw_q(cum_th, 0.80),
                 "f_nr_1GammaDNS_th": float(tot[:, dw_u <= gamma_kf_fast].sum() / (T_th + 1e-30)),
@@ -365,44 +404,68 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
                 "T_k_ind_het": ti_e.sum(axis=1).tolist(),
                 "cum_dw_th": cum_th.tolist(),
             }
+            if with_baselines:
+                return out_dict, th_h_dw, th_e_dw, nrc_h, nrc_e, nr1_h, nr1_e
+            return out_dict
 
-        res["theory_GammaDNS"] = run_kin_model(0.0, use_gamma_dns=True)
-        res["theory_EDQNM_036"] = run_kin_model(0.36, use_gamma_dns=False)
+        res["theory_GammaDNS"] = run_kin_model(0.0, use_gamma_dns=True, with_baselines=False)
+        th_edq, edq_h_dw, edq_e_dw, nrc_h_dw, nrc_e_dw, nr1_h_dw, nr1_e_dw = run_kin_model(
+            0.36, use_gamma_dns=False, with_baselines=True
+        )
+        res["theory_EDQNM_036"] = th_edq
+
+        # Detuning-independent (no-resonance) closure baselines on the exact same DNS spectra
+        def summarize_nores_arrays(nh_dw, ne_dw):
+            nt_dw = nh_dw + ne_dw
+            Th = float(nh_dw.sum())
+            Te = float(ne_dw.sum())
+            Tt = float(nt_dw.sum())
+            c_h = np.cumsum(nh_dw) / (Th + 1e-30)
+            c_e = np.cumsum(ne_dw) / (Te + 1e-30) if abs(Te) > 1e-30 else np.zeros_like(ne_dw)
+            return {
+                "T_tot": Tt,
+                "T_hom": Th,
+                "T_het": Te,
+                "T_het_over_hom": float(Te / (Th + 1e-30)),
+                "f_hom_dw_005_2Om": float(nh_dw[dw_r <= 0.05 + 1e-12].sum() / (Th + 1e-30)),
+                "f_hom_dw_010_2Om": float(nh_dw[dw_r <= 0.10 + 1e-12].sum() / (Th + 1e-30)),
+                "T_hom_gt020": float(nh_dw[dw_r > 0.20 + 1e-12].sum()),
+                "f_het_dw_025_2Om": float(ne_dw[dw_r <= 0.25 + 1e-12].sum() / (Te + 1e-30)) if abs(Te) > 1e-30 else float("nan"),
+                "dw_50_hom_over_2Om": find_dw_q(c_h, 0.50, dw_r),
+                "dw_50_het_over_2Om": find_dw_q(c_e, 0.50, dw_r) if abs(Te) > 1e-30 else float("nan"),
+            }
+
+        res["baseline_nores_const"] = summarize_nores_arrays(nrc_h_dw, nrc_e_dw)
+        res["baseline_nores_invG"] = summarize_nores_arrays(nr1_h_dw, nr1_e_dw)
+
+        # Empirical effective detuning filter: DNS / NoRes and EDQNM / NoRes normalized to x in (0, 0.02]
+        dh_dw = td["T_hom"].values
+        de_dw = td["T_het"].values
+        m_ref = (dw_r > 0.0) & (dw_r <= 0.02)
+        norm_dns = dh_dw[m_ref].sum() / (nrc_h_dw[m_ref].sum() + 1e-30) if abs(nrc_h_dw[m_ref].sum()) > 1e-30 else 1.0
+        norm_edq = edq_h_dw[m_ref].sum() / (nrc_h_dw[m_ref].sum() + 1e-30) if abs(nrc_h_dw[m_ref].sum()) > 1e-30 else 1.0
+        norm_dns_nr1 = dh_dw[m_ref].sum() / (nr1_h_dw[m_ref].sum() + 1e-30) if abs(nr1_h_dw[m_ref].sum()) > 1e-30 else 1.0
+        norm_edq_nr1 = edq_h_dw[m_ref].sum() / (nr1_h_dw[m_ref].sum() + 1e-30) if abs(nr1_h_dw[m_ref].sum()) > 1e-30 else 1.0
+        bands = [(0.0, 0.02), (0.02, 0.05), (0.05, 0.10), (0.10, 0.20), (0.20, 0.50), (0.50, 2.50)]
+        filt = []
+        for lo, hi in bands:
+            m = (dw_r > lo) & (dw_r <= hi)
+            nh_b = float(nrc_h_dw[m].sum())
+            ne_b = float(nrc_e_dw[m].sum())
+            nh1_b = float(nr1_h_dw[m].sum())
+            filt.append({
+                "x_lo": lo, "x_hi": hi,
+                "R_hom_DNS": float((dh_dw[m].sum() / nh_b) / norm_dns) if abs(nh_b) > 1e-12 else None,
+                "R_hom_EDQNM": float((edq_h_dw[m].sum() / nh_b) / norm_edq) if abs(nh_b) > 1e-12 else None,
+                "R_hom_DNS_vs_NR1": float((dh_dw[m].sum() / nh1_b) / norm_dns_nr1) if abs(nh1_b) > 1e-12 else None,
+                "R_hom_EDQNM_vs_NR1": float((edq_h_dw[m].sum() / nh1_b) / norm_edq_nr1) if abs(nh1_b) > 1e-12 else None,
+                "R_het_DNS": float((de_dw[m].sum() / ne_b) / norm_dns) if abs(ne_b) > 1e-12 else None,
+                "R_het_EDQNM": float((edq_e_dw[m].sum() / ne_b) / norm_edq) if abs(ne_b) > 1e-12 else None,
+            })
+        res["empirical_detuning_filter"] = filt
 
     return res
 
 
 if __name__ == "__main__":
-    # Inspect the 4 pilot runs if invoked with 'pilot'
-    if len(sys.argv) > 1 and sys.argv[1] == "pilot":
-        pilots = [
-            (".tmp/PC-008281/pilot_hypo", 10.0, 0.008, "hypo", 1.0),
-            (".tmp/PC-008281/pilot_ekman", 10.0, 0.008, "ekman", 0.3),
-            (".tmp/PC-008281/pilot_om25", 25.0, 0.008, "hypo", 1.0),
-            (".tmp/PC-008281/pilot_cond", 10.0, 0.008, "none", 0.0),
-        ]
-        for d, om, nu, dt, al in pilots:
-            if not os.path.exists(os.path.join(d, "spectra_budget.csv")):
-                continue
-            r = analyze_single_run(d, om, nu, damp_type=dt, alpha_ls=al, run_theory=True)
-            th = r["theory_GammaDNS"]
-            th2 = r["theory_EDQNM_036"]
-            print(f"\n=== {os.path.basename(d)} (Omega={om}, Ro_eps={r['Ro_eps']:.4f}, damp={dt}({al})) ===")
-            print(f"  Re_f={r['Re_f']:.2f}, kmax/keta={r['kmax_over_keta']:.2f}, E3D={r['E_3D']:.4f}, E2Dh={r['E_2Dh']:.4f}, "
-                  f"Ek1/E2Dh={r['E_k1_over_E2Dh']:.3f}, E2Dh/Etot={r['E_2Dh_over_Etot']:.3f}")
-            print(f"  T3D2D={r['T_3D2D_tot']:.4e} +- {r['T_3D2D_se']:.2e} ({100*r['T_3D2D_over_eps']:.1f}% of eps), "
-                  f"D2Dh={r['D_2Dh_spec']:.4e}, budget_res={r['budget_rel_res']:.3e}")
-            print(f"  Pi_2D2D_inv_peak={r['Pi_2D2D_inv_peak']:.4e} at k={r['Pi_2D2D_k_peak']} "
-                  f"({100*r['Pi_inv_over_T3D2D']:.1f}% of T3D2D), T3D2D(k<kf)={100*r['T3D2D_frac_k_lt_kf']:.1f}%")
-            print(f"  Chirality: f_hom={r['f_hom']:.3f} +- {r['f_hom_se']:.3f}, f_het={r['f_het']:.3f}")
-            print(f"  Locality:  nonloc={r['f_nonloc']:.3f} +- {r['f_nonloc_se']:.3f}, mid={r['f_mid']:.3f}, loc={r['f_loc']:.3f}")
-            print(f"  Rates: w_nl_f={r['w_nl_f']:.3f}, S_2D={r['S_2D']:.3f}, Gamma_DNS(fast)={r['Gamma_DNS_kf_fast']:.3f}, Gamma_DNS(slow)={r['Gamma_DNS_kf_slow']:.3f}")
-            print(f"  Detuning DNS: dw_50={r['dw_50']:.3f} ({r['dw_50_over_2Om']:.4f}*2Om, {r['dw_50_over_GammaDNS']:.2f}*G_DNS), "
-                  f"dw_80={r['dw_80']:.3f} ({r['dw_80_over_2Om']:.4f}*2Om, {r['dw_80_over_GammaDNS']:.2f}*G_DNS)")
-            print(f"  Near-res frac: <=1*G_DNS: {r['f_nr_1GammaDNS']:.3f}, <=2*G_DNS: {r['f_nr_2GammaDNS']:.3f}, <=3*G_DNS: {r['f_nr_3GammaDNS']:.3f} | "
-                  f"<=0.05*2Om: {r['f_nr_dw_005_2Om']:.3f}+-{r['f_nr_dw_005_se']:.3f}, <=0.1*2Om: {r['f_nr_dw_010_2Om']:.3f}+-{r['f_nr_dw_010_se']:.3f}, <=0.2*2Om: {r['f_nr_dw_020_2Om']:.3f}+-{r['f_nr_dw_020_se']:.3f}")
-            print(f"  Theory(Gamma_DNS): T_th/T_DNS={th['T_th_over_DNS']:.3f}, f_hom={th['f_th_hom']:.3f}, f_spont={th['f_th_spont']:.3f}, "
-                  f"T_spont_hom={th['T_spont_hom']:+.3e}, T_ind_hom={th['T_ind_hom']:+.3e}, T_spont_het={th['T_spont_het']:+.3e}, T_ind_het={th['T_ind_het']:+.3e}, "
-                  f"dw_50_th={th['dw_50_th']:.3f}, dw_80_th={th['dw_80_th']:.3f}")
-            print(f"  Theory(EDQNM .36): T_th/T_DNS={th2['T_th_over_DNS']:.3f}, f_hom={th2['f_th_hom']:.3f}, f_spont={th2['f_th_spont']:.3f}, "
-                  f"dw_50_th={th2['dw_50_th']:.3f}, dw_80_th={th2['dw_80_th']:.3f}")
+    print("Use build_results.py to analyze all packaged runs and regenerate summary_table.csv and results_summary.json.")
