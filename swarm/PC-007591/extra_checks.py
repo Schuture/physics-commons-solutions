@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Targeted follow-up verification & robustness checks for PC-007591.
 
-Runs strictly on 1 CPU core (<3 GB RAM). Writes submission/PC-007591/extra_checks.json.
+Runs strictly on 1 CPU core (<3 GB RAM). Writes extra_checks.json.
 Checks:
   1. Direct 27-pt ACT+Planck DR6 C_L^{kk} multipole-dependent ratio R(L; Om, gamma)
      vs single scalar A_L^eff scaling (both a=1 and a_star=0.01 normalizations).
@@ -10,8 +10,8 @@ Checks:
   3. Per-redshift exact RK45 GR ODE vs gamma=0.55 Linder approximation table.
   4. Per-point chi2 decomposition of NHW23/ACT 20-pt f*sigma_8 compilation at GR
      and gamma=0.63, plus 2M++ internal beta discrepancy.
-  5. Binned P-ACT-LB chi2_CMB / chi2_lens / chi2_BAO diagnostic (if .tmp LAMBDA
-     chain is present; otherwise skipped cleanly).
+  5. Binned P-ACT-LB chi2_CMB / chi2_lens / chi2_BAO diagnostic (if LAMBDA
+     chain is present in cache; otherwise skipped cleanly).
   6. KiDS-Legacy Nz_covariance.txt photo-z shift MC sensitivity (20 draws).
   7. Savage-Dickey KDE bandwidth sensitivity (0.5x, 1.0x, 2.0x Silverman) and
      comparison of AL_a1 vs AL_astar physical ranges.
@@ -29,7 +29,12 @@ os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 DATA = os.path.join(HERE, "data")
-CACHE = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".tmp", "PC-007591")
+CACHE = os.environ.get("PC007591_CACHE") or (
+    os.path.join(os.environ["TMPDIR"], "PC-007591")
+    if os.environ.get("TMPDIR")
+    else os.path.join(HERE, ".cache")
+)
+os.makedirs(CACHE, exist_ok=True)
 
 import numpy as np
 from scipy.integrate import cumulative_trapezoid

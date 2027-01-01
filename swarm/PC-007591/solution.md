@@ -207,7 +207,7 @@ Binning the exact `p_actbase_l_b` chain ($a=1$ norm) by $\gamma$:
 | $[0.73, 0.77)$ | 636.49 | 21.42 | **13.17** | 6579.63 | 0.2939 | 3.0273 | 0.7860 |
 | $[0.77, 0.85)$ | 637.31 | 22.34 | 13.20 | 6582.47 | 0.2921 | 3.0209 | 0.7801 |
 
-The ACT+Planck CMB lensing likelihood itself **is minimized at $\gamma \approx 0.59$ (20.13) and rises steadily at higher $\gamma$** ($20.48 \to 22.34$). The `P-ACT-LB` pull to $\gamma \approx 0.66$ occurs because `a=1` normalization inflates $C_L^{\phi\phi}$ by $+8.6\%$ at $\gamma=0.68$, mimicking $A_L > 1$ in the **primary CMB** ($\Delta\chi^2_{\rm CMB} = -1.38$), and simultaneously forcing $\ln(10^{10}A_s)$ ($3.060\to 3.040$) and $\Omega_m$ ($0.303\to 0.297$) down to keep lensing near the data — which inadvertently improves pure-geometry **DESI DR1 BAO** by $\Delta\chi^2_{\rm BAO} = -1.59$ (to $-1.94$ at $\gamma=0.75$).
+The ACT+Planck CMB lensing likelihood itself **is minimized at $\gamma \approx 0.59$ (20.13) and rises steadily at higher $\gamma$** ($20.48 \to 22.34$). The `P-ACT-LB` pull to $\gamma \approx 0.66$ occurs because `a=1` normalization inflates $C_L^{\phi\phi}$ by $+8.6\%$ at $\gamma=0.68$, mimicking $A_L > 1$ in the **primary CMB** ($\Delta\chi^2_{\rm CMB} = -1.38$), and simultaneously forcing $\ln(10^{10}A_s)$ ($3.060\to 3.040$) and $\Omega_m$ ($0.303\to 0.297$) down to keep lensing near the data — which inadvertently improves pure-geometry **DESI DR1 BAO** by $\Delta\chi^2_{\rm BAO} = -1.59$ (to $-1.97$ at $\gamma\approx 0.75$).
 
 ### 5.2 Flip Without $f\sigma_8$ (7D MCMC, Both Normalizations)
 
@@ -250,9 +250,10 @@ This directly refutes the statement immediately following Eq. (4) of Nguyen+23 (
 | `FLAGSHIP + Boruah+20 lin` ($0.400\pm0.017$) | $0.6114\pm0.0268$ ($+2.34\sigma$, $-0.35$, $0.8099$) | $0.5791\pm0.0267$ ($+1.10\sigma$, $-1.23$, $0.8101$) |
 | `FLAGSHIP + Said+20` ($0.338\pm0.027$) | $0.6683\pm0.0343$ ($+3.56\sigma$, $+1.31$, $0.8009$) | $0.6313\pm0.0381$ ($+2.25\sigma$, $-0.30$, $0.7978$) |
 
-Two striking takeaways emerge:
-- Even under the **legacy `a1` normalization**, replacing the 20-pt compilation with `DESI DR1 ShapeFit+BAO + DESI DR1 PV + KiDS-Legacy` drops significance from $+3.65\sigma$ ($\log_{10}\mathrm{BF}_{10} = +1.12$) to $+1.79\sigma$ ($\log_{10}\mathrm{BF}_{10} = -0.59$).
-- Under the **physical `astar` normalization**, every independent combination sits directly on GR $\gamma = 0.55$ (within $-0.87\sigma$ to $+0.30\sigma$, $\log_{10}\mathrm{BF}_{10} \in [-1.28, -0.74]$). Even adding `Said+20` alone yields $\log_{10}\mathrm{BF}_{10} = -0.30$ (still favoring GR), and hierarchically marginalizing over 2M++ $\sigma_{8,g}=0.99\pm0.04$ with raw `Boruah+20` + `Said+20` gives $0.5662 \pm 0.0291$ ($+0.54\sigma$, $\mathrm{BF}_{10} = -1.36$).
+Three concrete takeaways emerge from Table 6.1:
+- **Under legacy `a1` normalization**, replacing the 20-pt compilation with `DESI DR1 ShapeFit+BAO + DESI DR1 PV + KiDS-Legacy` (`FLAGSHIP`) drops significance from $+3.65\sigma$ ($\log_{10}\mathrm{BF}_{10} = +1.12$) to $+1.79\sigma$ ($\log_{10}\mathrm{BF}_{10} = -0.59$); across all 13 independent (non-2M++) combinations under `a1`, $\gamma$ remains $+1.43\sigma$ to $+2.57\sigma$ above $0.55$ ($\log_{10}\mathrm{BF}_{10} \in [-0.81, +0.19]$), reflecting the `P-ACT-LB` $a=1$ pull.
+- **Under physical `astar` normalization without legacy 2M++ PV**, all 13 independent combinations in Table 6.1 lie within **$-1.29\sigma$ to $+0.30\sigma$** of GR $\gamma = 0.55$ ($\log_{10}\mathrm{BF}_{10} \in [-1.28, -0.74]$, all favoring GR), with the largest negative offset in `P-ACT-L + DR1 SF+BAO(no BGS) + DESI PV` without KiDS ($0.4720 \pm 0.0600$, $-1.29\sigma$, $\log_{10}\mathrm{BF}_{10} = -0.74$). Restricting to the 10 independent combinations that include galaxy weak lensing (`KiDS-Legacy` or `DES Y6`), the range narrows to **$-0.85\sigma$ (`no BGS + KiDS-L`) to $+0.30\sigma$** ($\log_{10}\mathrm{BF}_{10} \in [-1.17, -0.99]$).
+- **Re-introducing legacy 2M++ PV data under `astar` normalization** confirms that changing normalization alone does not erase the positive pull of `Said+20` or the full 20-pt compilation: retaining the unedited 20-pt compilation under `astar` still leaves **$+2.71\sigma$** with `DR1 BAO` ($0.6095 \pm 0.0226$, $\log_{10}\mathrm{BF}_{10} = +0.04$) and **$+2.59\sigma$** with `DR2 BAO` ($0.6043 \pm 0.0219$, $\log_{10}\mathrm{BF}_{10} = -0.16$). Adding individual 2M++ points to `FLAGSHIP` (`astar`) gives $-0.17\sigma$ (`+ Boruah+20 raw`, $\log_{10}\mathrm{BF}_{10} = -1.41$), $+1.10\sigma$ (`+ Boruah+20 lin`, $\log_{10}\mathrm{BF}_{10} = -1.23$), and **$+2.25\sigma$** (`+ Said+20`: $0.6313 \pm 0.0381$, where $\log_{10}\mathrm{BF}_{10} = -0.30$ still mildly favors GR under $U[0,2]$ despite the $+2.25\sigma$ tail offset). By contrast, hierarchically marginalizing over the shared 2M++ calibration $\sigma_{8,g}=0.99\pm0.04$ with raw `Boruah+20` + `Said+20` (Table 6.2) gives $0.5662 \pm 0.0291$ ($+0.54\sigma$, $\log_{10}\mathrm{BF}_{10} = -1.36$).
 
 ### 6.2 Sensitivity Suite (`astar` Norm, Unless Noted) & Convergence Tables
 
@@ -271,6 +272,8 @@ Two striking takeaways emerge:
 | `W-ACT-L` (no high-$\ell$ Planck)* + SF+BAO + DESI PV + KiDS-L (`astar`) | $0.5149 \pm 0.0517$ | $-0.69\sigma$ | $-1.08$ | 0.8276 | 1.0010 |
 | `W-ACT-L` (no high-$\ell$ Planck)* + SF+BAO + DESI PV + KiDS-L (`a1`) | $0.6220 \pm 0.0337$ | $+2.10\sigma$ | $-0.37$ | 0.8076 | 1.0009 |
 
+Across all 13 `FLAGSHIP` sensitivity variants under $a_* = 0.01$ in Table 6.2, $\gamma$ lies within **$-0.85\sigma$** (`DESI PV MLF`) to **$+1.02\sigma$** (`+ DES Y6` at $z_{\rm WL}=0.00$) of GR $0.55$, with $\log_{10}\mathrm{BF}_{10} \in [-1.36, -0.99]$.
+
 *\*Note: `W-ACT-L` retains `planck_2018_lowl.EE_sroll2` for $\tau$ (standard in ACT's `W-ACT`), and its Gaussian compression is extracted from `w_actbase_l_bboss16_fsig8.npz` ($\gamma_0 \in [0.541, 0.722]$), which hard-truncates the $A_L$ tails (reweighting ESS = 2,367, excess kurtosis $-0.810$), giving a spuriously narrow $\sigma(A_L) = 0.0296$ (vs. published `W-ACT` $1.043 \pm 0.049$ in `2503.14452v2`) that also shrinks `W-ACT-L (a1)` to $\pm 0.0337$. Included strictly as a secondary no-high-$\ell$-Planck cross-check.*
 
 **Savage-Dickey KDE bandwidth sensitivity** ($0.5\times / 1.0\times / 2.0\times$ Silverman):
@@ -288,7 +291,7 @@ Two striking takeaways emerge:
 | KiDS quadrature $(n_\ell, n_\theta, n_z, n_k)$ | (400,1200,40,140) / **(800,2400,60,220)** / (800,2400,120,220) / (1600,4800,120,360) | $\Delta\ln\mathcal{L}_{0.63-0.55} = -0.9878 / \mathbf{-1.0350} / -1.0283 / -1.0282$ | $0.0068$ ($\ln\mathcal{L}_{0.55}: -81.5065\to -81.5874$) |
 | KiDS 3D spline $(\Omega_m,\sigma_8,\gamma)$ | `5x5x9` / **`7x7x11`** / `9x9x13` | $\gamma = 0.51994\pm0.05336$ / $\mathbf{0.52219\pm0.05263}$ / $0.52120\pm0.05254$ ($\mathrm{BF}=-1.099$) | $-0.0010$ |
 | `A_L^eff` $(\ell_{\rm eff}, T(k))$ (`FLAGSHIP [astar]`) | `BBKS L50` / **`BBKS L150`** / `BBKS L500` / `EH98 L150` | $\gamma = 0.5101 / \mathbf{0.5231} / 0.5309 / 0.5254$ (`P-ACT-L[a1]`: $0.6536/\mathbf{0.6418}/0.6351/0.6398$) | $+0.0023$ vs EH98; $\pm 0.013$ across $L\in[50,500]$ |
-| MCMC length (4 chains $\times N_{\rm prod}$) | 10k / 30k / **50k** / 100k | $\gamma = 0.51967 / 0.52021 / \mathbf{0.52115} / 0.52150\pm0.05244$; $\hat{R}=1.0055/\mathbf{1.0008}/1.0005$; $\mathrm{ESS}=1542/5970/\mathbf{8018}/14914$ | $+0.00035$ |
+| MCMC length (4 chains $\times N_{\rm prod}$) | 10k / 30k / **50k** / 100k | $\gamma = 0.51967 / 0.52021 / \mathbf{0.52115} / 0.52150\pm0.05244$; $\hat{R}=1.0055/1.0012/\mathbf{1.0008}/1.0005$; $\mathrm{ESS}=1542/5970/\mathbf{8018}/14914$ | $+0.00035$ |
 
 *(Note: `50k` in the convergence table uses seed 500, matching the independent seed-208 Flagship run $\gamma=0.5215\pm0.0524$ to $0.0003$.)*
 
@@ -309,22 +312,35 @@ Additional explicit limitations and open questions:
 
 ## 8. Files & Reproduction Command
 
-- `submission/PC-007591/cosmo_lib.py` — growth integrators (`a1`, `astar`, RK45 GR ODE), BAO distances, `A_L^eff`, EH98 transfer, Takahashi+12 Halofit, exact `2pt_stats` `KiDS-Legacy PeeE`, `DESI DR1 ShapeFit`, `GaussianBAO`.
-- `submission/PC-007591/extract_act_inputs.py` — extracts compact 7D Gaussian summaries & surrogates from NASA LAMBDA ACT DR6 chains (already run; outputs in `data/`).
-- `submission/PC-007591/analyze_gamma.py` — master 1-core analysis producing `results_summary.json` (~73 min from scratch with cached KiDS splines; missing `kids_spline_*.npz` auto-rebuild in `.tmp/PC-007591/`, adding a few minutes; Section 2 reads optional LAMBDA `.npz` chains in `.tmp/PC-007591/` and skips cleanly if absent).
-- `submission/PC-007591/extra_checks.py` — 1-core follow-up verification producing `extra_checks.json` (~8 min; Section 5 reads optional `p_actbase_l_b.npz` in `.tmp/PC-007591/`).
-- `submission/PC-007591/make_figures.py` — produces `figures/fig{1..4}_*.png` (~3 s, offline, reads only JSONs + `data/AL_eff_tables.npz`).
-- `submission/PC-007591/data/` (~1.2 MB self-contained): `KiDS_Legacy_bandpowers.fits`, `kids_nz_cov.txt`, `desi_sf/*.h5` (7 files), `bao_data/` (8 files), `fsigma8_nhw23_20pts.txt`, `act_lens_27pt.npz`, `AL_eff_tables.npz`, `camb_surrogates.npz`, `gauss_{P_ACT,P_ACT_L,P_ACT_LB,W_ACT_L,W_ACT_LB_BOSS}.npz`.
-- `submission/PC-007591/results_summary.json`, `submission/PC-007591/extra_checks.json`, `submission/PC-007591/figures/fig{1_forensic_ladder,2_normalization_mechanism,3_joint_constraints,4_sensitivity_and_convergence}.png`.
+All paths below are relative to the submission folder:
 
-**Reproduce (1 CPU core, <3 GB RAM; Sections 2 of `analyze_gamma.py` and 5 of `extra_checks.py` require optional LAMBDA `.npz` files in `.tmp/PC-007591/`, otherwise run offline using `data/`):**
+- `cosmo_lib.py` — growth integrators (`a1`, `astar`, RK45 GR ODE), BAO distances, `A_L^eff`, EH98 transfer, Takahashi+12 Halofit, exact `2pt_stats` `KiDS-Legacy PeeE`, `DESI DR1 ShapeFit`, `GaussianBAO`.
+- `download_data.py` — downloads and SHA-256-verifies `data/KiDS_Legacy_bandpowers.fits`, `data/kids_nz_cov.txt`, and all seven `data/desi_sf/*.h5` files from their official public release URLs (`https://kids.strw.leidenuniv.nl/sci_data/KiDS_Legacy_cosmic_shear_data_release.tar.gz` and `https://data.desi.lbl.gov/public/dr1/vac/dr1/full-shape-bao-clustering/v1.0/data/likelihood/`); optional `--with-lambda` also downloads and parses the public NASA LAMBDA ACT DR6.02 `gamma_camb` chains (`https://lambda.gsfc.nasa.gov/data/act/chains/gamma/`) into the cache directory.
+- `extract_act_inputs.py` — extracts compact 7D Gaussian summaries & surrogates from NASA LAMBDA ACT DR6 chains (already run; outputs in `data/`).
+- `analyze_gamma.py` — master 1-core analysis producing `results_summary.json` (~73 min from scratch with cached KiDS splines; missing `kids_spline_*.npz` auto-rebuild in `$TMPDIR/PC-007591` if `TMPDIR` is set or `.cache/` inside the folder, adding a few minutes; Section 2 reads optional LAMBDA `.npz` chains in that cache directory and skips cleanly if absent).
+- `extra_checks.py` — 1-core follow-up verification producing `extra_checks.json` (~8 min; Section 5 reads optional `p_actbase_l_b.npz` in the cache directory and skips cleanly if absent).
+- `make_figures.py` — produces `figures/fig{1..4}_*.png` (~3 s, offline, reads only `results_summary.json`, `extra_checks.json`, and `data/AL_eff_tables.npz`).
+- `data/` (~1.3 MB self-contained, verified by `python3 download_data.py --verify`):
+  - `data/KiDS_Legacy_bandpowers.fits`, `data/kids_nz_cov.txt`
+  - `data/desi_sf/` (all 7 HDF5 files):
+    - `likelihood_bao_syst_Lya_GCcomb_z1.8-4.2.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_BGS_BRIGHT-21.5_GCcomb_z0.1-0.4_thetacut0.05.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_ELG_LOPnotqso_GCcomb_z1.1-1.6_thetacut0.05.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_LRG_GCcomb_z0.4-0.6_thetacut0.05.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_LRG_GCcomb_z0.6-0.8_thetacut0.05.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_LRG_GCcomb_z0.8-1.1_thetacut0.05.h5`
+    - `likelihood_shapefit_spectrum-poles-rotated+bao-recon_syst-rotation-hod-photo_QSO_GCcomb_z0.8-2.1_thetacut0.05.h5`
+  - `data/bao_data/` (8 files), `data/fsigma8_nhw23_20pts.txt`, `data/act_lens_27pt.npz`, `data/AL_eff_tables.npz`, `data/camb_surrogates.npz`, `data/gauss_{P_ACT,P_ACT_L,P_ACT_LB,W_ACT_L,W_ACT_LB_BOSS}.npz`.
+- `results_summary.json`, `extra_checks.json`, `figures/fig{1_forensic_ladder,2_normalization_mechanism,3_joint_constraints,4_sensitivity_and_convergence}.png`.
+
+**Reproduce (from inside the submission folder; 1 CPU core, <3 GB RAM):**
 
 ```bash
-export TMPDIR=$PWD/.tmp/PC-007591
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
-python3 -u submission/PC-007591/analyze_gamma.py && \
-python3 -u submission/PC-007591/extra_checks.py && \
-python3 submission/PC-007591/make_figures.py
+python3 download_data.py --verify   # or omit --verify to fetch any missing data files
+python3 -u analyze_gamma.py && \
+python3 -u extra_checks.py && \
+python3 make_figures.py
 ```
 
-*(If `.tmp/PC-007591/p_actbase*.npz` are absent, regenerate `data/gauss_*.npz` optionally by downloading the public NASA LAMBDA ACT DR6.02 `gamma_camb` chains and running `extract_act_inputs.py`; `results_summary.json`, `extra_checks.json`, and all 4 PNGs are already pre-generated from the full run including the LAMBDA chains.)*
+*(By default all required inputs in `data/` are bundled and `analyze_gamma.py`, `extra_checks.py`, and `make_figures.py` run offline; cache files are stored in `$TMPDIR/PC-007591` when `TMPDIR` is set, or `.cache/` otherwise. To also reproduce the optional LAMBDA chain sections—`extract_act_inputs.py`, Section 2 of `analyze_gamma.py`, and Section 5 of `extra_checks.py`—first run `python3 download_data.py --with-lambda`. The included `results_summary.json`, `extra_checks.json`, and 4 PNGs were generated from the full run including the LAMBDA chains.)*

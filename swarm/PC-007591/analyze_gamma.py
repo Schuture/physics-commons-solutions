@@ -24,7 +24,11 @@ os.environ.setdefault("NUMBA_NUM_THREADS", "1")
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 DATA = os.path.join(HERE, "data")
-CACHE = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".tmp", "PC-007591")
+CACHE = os.environ.get("PC007591_CACHE") or (
+    os.path.join(os.environ["TMPDIR"], "PC-007591")
+    if os.environ.get("TMPDIR")
+    else os.path.join(HERE, ".cache")
+)
 os.makedirs(CACHE, exist_ok=True)
 
 import numpy as np

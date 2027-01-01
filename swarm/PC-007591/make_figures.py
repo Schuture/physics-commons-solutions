@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate publication-quality summary figures for PC-007591 from saved JSON outputs.
 
-Reads only submission/PC-007591/{results_summary.json, extra_checks.json, data/AL_eff_tables.npz}
-(no .tmp dependency). Writes PNGs to submission/PC-007591/figures/.
+Reads only results_summary.json, extra_checks.json, and data/AL_eff_tables.npz
+(no external cache dependency). Writes PNGs to figures/.
 """
 import json
 import os
@@ -42,9 +42,9 @@ def fig1_forensic_ladder(res, ext):
     """Left: NHW23/ACT 20-pt forensic & 2M++ covariance ladder (exact P-ACT-LB chain).
     Right: Per-point chi2 decomposition at fiducial GR (Om=0.311, sigma8=0.815).
     """
-    ladder = res["ladder"]
+    ladder = res.get("ladder", [])
     keep_idx = [0, 1, 3, 5, 7, 9, 11, 12, 13, 14, 15, 16, 17]
-    rows = [ladder[i] for i in keep_idx]
+    has_ladder = len(ladder) > max(keep_idx)
     short_labels = [
         "P-ACT-LB (no $f\\sigma_8$)",
         "P-ACT-LB + 20 pts (exact)",
@@ -63,33 +63,40 @@ def fig1_forensic_ladder(res, ext):
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.4), gridspec_kw={"width_ratios": [1.28, 1.0]})
 
-    y = np.arange(len(rows))[::-1]
-    means = np.array([r["mean"] for r in rows])
-    em = np.array([r["em"] for r in rows])
-    ep = np.array([r["ep"] for r in rows])
-    sigs = np.array([r["sigma_from_055"] for r in rows])
-    colors = []
-    for i, s in zip(keep_idx, sigs):
-        if i == 1:
-            colors.append("#c0392b")
-        elif i == 17:
-            colors.append("#1f77b4")
-        elif i in (13, 14, 15, 16):
-            colors.append("#d68910")
-        else:
-            colors.append("#2c3e50")
+    if has_ladder:
+        rows = [ladder[i] for i in keep_idx]
+        y = np.arange(len(rows))[::-1]
+        means = np.array([r["mean"] for r in rows])
+        em = np.array([r["em"] for r in rows])
+        ep = np.array([r["ep"] for r in rows])
+        sigs = np.array([r["sigma_from_055"] for r in rows])
+        colors = []
+        for i, s in zip(keep_idx, sigs):
+            if i == 1:
+                colors.append("#c0392b")
+            elif i == 17:
+                colors.append("#1f77b4")
+            elif i in (13, 14, 15, 16):
+                colors.append("#d68910")
+            else:
+                colors.append("#2c3e50")
 
-    ax1.axvline(0.55, color="#196f3d", ls="--", lw=1.4, label="GR ($\\gamma=0.55$)")
-    for yi, m, l, u, c, s, bf in zip(y, means, em, ep, colors, sigs, [r["log10_bf10"] for r in rows]):
-        ax1.errorbar(m, yi, xerr=[[l], [u]], fmt="o", color=c, ms=5.5, lw=1.6, capsize=3)
-        ax1.text(0.735, yi, f"{s:+.2f}$\\sigma$ (BF {bf:+.2f})", va="center", ha="left", fontsize=7.6, color=c)
-    ax1.set_yticks(y)
-    ax1.set_yticklabels(short_labels)
-    ax1.set_xlim(0.535, 0.815)
-    ax1.set_xlabel("$\\gamma$ (flat $\\Lambda$CDM, $a=1$ norm, P-ACT-LB)")
-    ax1.set_title("A. Forensic Audit & 2M++ Covariance Ladder")
-    ax1.legend(loc="upper center", bbox_to_anchor=(0.45, -0.14), frameon=True)
-    ax1.grid(axis="x", alpha=0.25)
+        ax1.axvline(0.55, color="#196f3d", ls="--", lw=1.4, label="GR ($\\gamma=0.55$)")
+        for yi, m, l, u, c, s, bf in zip(y, means, em, ep, colors, sigs, [r["log10_bf10"] for r in rows]):
+            ax1.errorbar(m, yi, xerr=[[l], [u]], fmt="o", color=c, ms=5.5, lw=1.6, capsize=3)
+            ax1.text(0.735, yi, f"{s:+.2f}$\\sigma$ (BF {bf:+.2f})", va="center", ha="left", fontsize=7.6, color=c)
+        ax1.set_yticks(y)
+        ax1.set_yticklabels(short_labels)
+        ax1.set_xlim(0.535, 0.815)
+        ax1.set_xlabel("$\\gamma$ (flat $\\Lambda$CDM, $a=1$ norm, P-ACT-LB)")
+        ax1.set_title("A. Forensic Audit & 2M++ Covariance Ladder")
+        ax1.legend(loc="upper center", bbox_to_anchor=(0.45, -0.14), frameon=True)
+        ax1.grid(axis="x", alpha=0.25)
+    else:
+        ax1.text(0.5, 0.5, "Optional LAMBDA chains not present\n(run download_data.py --with-lambda)",
+                 ha="center", va="center", transform=ax1.transAxes, fontsize=9.5)
+        ax1.set_title("A. Forensic Audit & 2M++ Covariance Ladder")
+        ax1.axis("off")
 
     # Right panel: per-point pull at GR and dchi2(0.63 - GR)
     pts = sorted(ext["nhw23_decomposition"]["points"], key=lambda p: p["dchi2_063_minus_GR"])
@@ -155,7 +162,7 @@ def fig2_normalization_mechanism(res, ext):
         ax2.plot(gb, c_tot, "--k", lw=1.4, label="$\\Delta\\chi^2_{\\mathrm{tot}}$")
         ax2.axhline(0.0, color="k", ls=":", lw=0.9)
         ax2.set_xlabel("$\\gamma$ (bin mean, P-ACT-LB, $a=1$)")
-        ax2.set_ylabel("$\\Delta\\langle\\chi^2\\rangle$ vs. $\\gamma\\approx0.54$")
+        ax2.set_ylabel("$\\Delta\\langle\\chi^2\\rangle$ vs. $\\gamma\\approx0.55$")
         ax2.set_title("B. Exact P-ACT-LB $\\chi^2$ Breakdown")
         ax2.legend(loc="upper left", fontsize=7.6, frameon=True)
         ax2.grid(alpha=0.25)
@@ -193,7 +200,7 @@ def fig3_joint_constraints(res):
     n_half = len(mm) // 2
     a1_rows = mm[:n_half]
     as_rows = mm[n_half:]
-    order = [0, 1, 2, 3, 4, 5, 7, 9, 10, 11, 13, 14, 15, 16, 17]
+    order = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17]
     labels = [
         "P-ACT-L + DR1 BAO + 20 pts (NHW23/ACT)",
         "P-ACT-L + DR2 BAO + 20 pts (NHW23/ACT)",
@@ -201,6 +208,7 @@ def fig3_joint_constraints(res):
         "P-ACT-L + DR2 BAO + DESI PV",
         "P-ACT-L + DR2 BAO + DESI PV + KiDS-L",
         "P-ACT-L + DR1 SF+BAO + DESI PV",
+        "P-ACT-L + DR1 SF+BAO(no BGS) + DESI PV",
         "FLAGSHIP: DR1 SF+BAO + DESI PV + KiDS-L",
         "DR2 BAO + DESI PV + clean RSD + KiDS-L",
         "eBOSS16(LRG+QSO) + DESI PV + KiDS-L",
@@ -211,10 +219,10 @@ def fig3_joint_constraints(res):
         "FLAGSHIP + Boruah+20 J10-lin",
         "FLAGSHIP + Said+20",
     ]
-    fig, ax = plt.subplots(figsize=(10.4, 6.2))
+    fig, ax = plt.subplots(figsize=(10.4, 6.5))
     y = np.arange(len(order))[::-1]
     ax.axvline(0.55, color="#196f3d", ls="--", lw=1.6, label="GR flat $\\Lambda$CDM ($\\gamma=0.55$)")
-    ax.axhspan(y[6] - 0.42, y[6] + 0.42, color="#d6eaf8", alpha=0.55, zorder=0)
+    ax.axhspan(y[7] - 0.42, y[7] + 0.42, color="#d6eaf8", alpha=0.55, zorder=0)
     for yi, idx in zip(y, order):
         r1 = a1_rows[idx]
         ra = as_rows[idx]
@@ -266,7 +274,7 @@ def fig4_sensitivity_and_convergence(res, ext):
         "KiDS gauss $A_{\\mathrm{IA}} + T_{\\mathrm{AGN}}$",
         "KiDS no IA + DMO",
         "Wide prior $U[-0.5, 2.5]$",
-        "W-ACT-L (no Planck)*",
+        "W-ACT-L (no high-$\\ell$ Planck)*",
     ]
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.2), gridspec_kw={"width_ratios": [1.3, 1.0]})
     y = np.arange(len(rows))[::-1]

@@ -2,17 +2,22 @@
 official NASA LAMBDA ACT DR6.02 gamma_camb chains (Calabrese et al. 2025).
 
 Requires p_actbase.npz, p_actbase_l_b.npz, w_actbase_l_bboss16_fsig8.npz in
-.tmp/PC-007591/ (parsed from LAMBDA tarballs). Writes compact .npz summaries
-to submission/PC-007591/data/.
+the cache directory ($TMPDIR/PC-007591 or .cache/, obtainable via
+`python3 download_data.py --with-lambda`). Writes compact .npz summaries to data/.
 """
 import os, sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 import numpy as np
 from cosmo_lib import compute_AL_eff_grid, OM_NU_H2
 from scipy.interpolate import RegularGridInterpolator
 
-TMP = ".tmp/PC-007591"
-OUT = "submission/PC-007591/data"
+TMP = os.environ.get("PC007591_CACHE") or (
+    os.path.join(os.environ["TMPDIR"], "PC-007591")
+    if os.environ.get("TMPDIR")
+    else os.path.join(HERE, ".cache")
+)
+OUT = os.path.join(HERE, "data")
 
 def make_AL_interp(norm="a1"):
     om_g = np.linspace(0.20, 0.45, 26)

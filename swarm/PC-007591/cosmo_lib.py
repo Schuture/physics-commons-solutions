@@ -545,6 +545,11 @@ class DESIDR1ShapeFit:
                 val = np.array([float(obs[l]["value"][0]) for l in labels])
                 cov = np.array(f["covariance/value"][:])
                 self.bins.append(dict(name=name, z=zeff, labels=labels, val=val, invcov=np.linalg.inv(cov)))
+        if not self.bins:
+            raise FileNotFoundError(
+                f"No DESI DR1 ShapeFit *shapefit*.h5 files found in {sf_dir}. "
+                "Run `python3 download_data.py` to fetch missing data files."
+            )
         self.bins.sort(key=lambda b: b["z"])
         self.z_sf = np.array([b["z"] for b in self.bins])
 
