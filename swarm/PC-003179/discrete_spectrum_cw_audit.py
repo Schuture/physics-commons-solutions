@@ -315,30 +315,35 @@ def run():
             print(f"  {dname:14s} ({nb:2d}f): A_1yr = {q50*1e15:.2f} [{q05*1e15:.2f}, {q95*1e15:.2f}] x 10^-15, max_logL={np.max(logL):.3f}")
 
     print("\n=== FULL JOINT AUDIT ACROSS ALL LOCAL BHMFs ===")
-    # Tuple: (label, base_name, q_kernel, z_kernel, K_gen, eps_gw, f_post)
+    # Tuple: (label, base_name, q_kernel, z_kernel, K_gen, eps_gw, f_post, log10_M_cut)
+    # log10_M_cut=None means uniform across all masses; float means mergers only for M >= 10^{log10_M_cut} (R=1 below)
     models_to_audit = [
-        ("LM24_Comb+MM13", "LM24_Comb+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("LM24_Comb+MM13_chi0_K1", "LM24_Comb+MM13", "LM24", "LM24", 1, 0.04827, 0.0),
-        ("LM24_Comb+MM13_K10_eq_LM24pz", "LM24_Comb+MM13", "eq", "LM24", 10, 0.0, 0.0),
-        ("LM24_Dyn+MM13", "LM24_Dyn+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("LM24_SPS+MM13", "LM24_SPS+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("B13+MM13", "B13+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("DS15+MM13", "DS15+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("Leja20+MM13", "Leja20+MM13", "LM24", "LM24", 1, 0.0, 0.0),
-        ("B10+MM13_sig", "B10+MM13_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0),
-        ("B10+MM13_sig_K10_eq_chi0", "B10+MM13_sig", "eq", "SZQ24", 10, 0.04827, 0.0),
-        ("B10+KH13_sig", "B10+KH13_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0),
-        ("B10+KH13_sig_K10_eq_chi0", "B10+KH13_sig", "eq", "SZQ24", 10, 0.04827, 0.0),
-        ("SZ25_sig_Re", "SZ25_sig_Re", "SZQ24", "SZQ24", 1, 0.0, 0.0),
-        ("B10+Shankar16_sig", "B10+Shankar16_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0),
-        ("LM24+Shankar16_Mstar", "LM24+Shankar16_Mstar", "LM24", "LM24", 1, 0.0, 0.0),
+        ("LM24_Comb+MM13", "LM24_Comb+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("LM24_Comb+MM13_chi0_K1", "LM24_Comb+MM13", "LM24", "LM24", 1, 0.04827, 0.0, None),
+        ("LM24_Comb+MM13_K10_eq_LM24pz", "LM24_Comb+MM13", "eq", "LM24", 10, 0.0, 0.0, None),
+        ("LM24_Dyn+MM13", "LM24_Dyn+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("LM24_SPS+MM13", "LM24_SPS+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("B13+MM13", "B13+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("DS15+MM13", "DS15+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("Leja20+MM13", "Leja20+MM13", "LM24", "LM24", 1, 0.0, 0.0, None),
+        ("B10+MM13_sig", "B10+MM13_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0, None),
+        ("B10+MM13_sig_K10_eq_chi0", "B10+MM13_sig", "eq", "SZQ24", 10, 0.04827, 0.0, None),
+        ("B10+MM13_sig_K10_md_chi05", "B10+MM13_sig", "eq", "SZQ24", 10, 0.0696075, 0.0, 9.14),
+        ("B10+KH13_sig", "B10+KH13_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0, None),
+        ("B10+KH13_sig_K10_eq_chi0", "B10+KH13_sig", "eq", "SZQ24", 10, 0.04827, 0.0, None),
+        ("B10+KH13_sig_K10_md_chi0", "B10+KH13_sig", "eq", "SZQ24", 10, 0.04827, 0.0, 8.16),
+        ("SZ25_sig_Re", "SZ25_sig_Re", "SZQ24", "SZQ24", 1, 0.0, 0.0, None),
+        ("SZ25_sig_Re_K10_eq_chi05", "SZ25_sig_Re", "eq", "SZQ24", 10, 0.0696075, 0.0, None),
+        ("B10+Shankar16_sig", "B10+Shankar16_sig", "SZQ24", "SZQ24", 1, 0.0, 0.0, None),
+        ("LM24+Shankar16_Mstar", "LM24+Shankar16_Mstar", "LM24", "LM24", 1, 0.0, 0.0, None),
     ]
     audit_results = {}
     hdr = f"{'Model':29s} | {'A_mean':>6s} | {'med/mn@4':>8s} | {'med/mn@16':>9s} | {'dLL_HD5':>7s} | {'dLL_MP14':>8s} | {'dLL_DM14':>8s} | {'Ncw_DMX':>7s} | {'Ncw_CNM':>7s} | {'Ncw_NG15':>8s}"
     print(hdr)
     print("-" * len(hdr))
-    for label, base_name, q_kern, z_kern, K_gen, egw, fpost in models_to_audit:
-        lMc, phiMc = compute_chirp_mass_function(log10_M, bhmfs[base_name], q_kernel=q_kern)
+    for label, base_name, q_kern, z_kern, K_gen, egw, fpost, lM_cut in models_to_audit:
+        phi_use = bhmfs[base_name] if lM_cut is None else np.where(log10_M >= lM_cut, bhmfs[base_name], 0.0)
+        lMc, phiMc = compute_chirp_mass_function(log10_M, phi_use, q_kernel=q_kern)
         zg, wz, pz, chig = (z_lm, wz_lm, pz_lm, chi_lm) if z_kern == "LM24" else (z_sz, wz_sz, pz_sz, chi_sz)
         bin_pdfs = [
             invert_compound_poisson_fft(
@@ -362,6 +367,7 @@ def run():
         cw_cnm = compute_cw_expected_detections(lMc, phiMc, zg, wz, pz, chig, f_cw, h_ul_cnm, tree_generations=K_gen, eps_gw_eq=egw, f_post=fpost)
         audit_results[label] = {
             "base_model": base_name, "q_kernel": q_kern, "z_kernel": z_kern, "K_gen": K_gen, "eps_gw": egw,
+            "log10_M_cut": lM_cut,
             "A_mean_1yr": A_mean,
             "hc_med_over_mean_3.95nHz": math.sqrt(bin_pdfs[1]["y_med"]),
             "hc_med_over_mean_15.8nHz": math.sqrt(bin_pdfs[7]["y_med"]),

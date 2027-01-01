@@ -1,6 +1,6 @@
 # Data Provenance for PC-003179
 
-All empirical inputs in `submission/PC-003179/data/` are real public NANOGrav 15-year data products extracted directly from published 2023–2026 sources:
+All empirical inputs in `data/` are real public NANOGrav 15-year data products extracted directly from published 2023–2026 sources:
 
 1. **NANOGrav 15-year Free-Spectrum KDE Posteriors (`ng15_hd_pure/`, `ng15_hd/`, `ng15_hd_dmgp/`)**
    - Upstream public repository: `https://github.com/steph-buttigieg/gwbtensioncalc` (companion repository to Buttigieg et al. 2026, `arXiv:2607.05208v2`), mirroring NANOGrav 15-year `ceffyl` KDE free spectra (Agazie et al. 2023a, Zenodo `10.5281/zenodo.8106173`, Lamb et al. 2023).
