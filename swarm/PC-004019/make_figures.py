@@ -42,6 +42,7 @@ def make_all_figures():
     ax1.set_xticklabels(labels, fontsize=8.8)
     ax1.set_ylabel("$\\Delta\\mathrm{ELPD}_{\\rm LOO,DM}$ (Higher = Better)", color="steelblue")
     ax1b.set_ylabel("DM Width / CRPS [$\\mathrm{pc\\,cm^{-3}}$]", color="crimson")
+    ax1b.set_ylim(58, 192)
     ax1.set_title("5-Tier Observable Ablation (Real Localized FRBs)")
     ax1.grid(True, axis="y", alpha=0.25)
     # Combined legend
@@ -133,6 +134,77 @@ def make_all_figures():
 
     fig.tight_layout()
     fig.savefig(os.path.join(FIG_DIR, "fig2_sbc_and_identifiability.png"), dpi=160)
+    plt.close(fig)
+
+    # --- Figure 3: Multi-Grid & Dispersed-Start MCMC Convergence + Mock Hyperparameter Refitting ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 4.7))
+
+    # Left panel: 4 dispersed chains + 4 quadrature grids (MCMC posterior medians & 68% CIs for f_IGM & f_halo)
+    m6 = d["module6_convergence"]
+    disp = m6["dispersed_starts_fiducial"]
+    qrows = [r for r in m6["quadrature_mcmc"] if "mcmc_f_igm" in r]
+    ext = m6["mcmc_chain_length"]["extended_4x11000"]
+
+    y_lbls = []
+    fi_m, fi_lo, fi_hi = [], [], []
+    fh_m, fh_lo, fh_hi = [], [], []
+    for pc in disp:
+        y_lbls.append(f"Chain {pc['chain']}\n(start {pc['start']['f_igm']:.2f}/{pc['start']['f_halo']:.2f})")
+        m_i = pc["medians"]["f_igm"]; c_i = pc["ci68"]["f_igm"]
+        m_h = pc["medians"]["f_halo"]; c_h = pc["ci68"]["f_halo"]
+        fi_m.append(m_i); fi_lo.append(m_i - c_i[0]); fi_hi.append(c_i[1] - m_i)
+        fh_m.append(m_h); fh_lo.append(m_h - c_h[0]); fh_hi.append(c_h[1] - m_h)
+    for qr in qrows:
+        y_lbls.append(f"Grid: {qr['level']}\n({qr['n_h']},{qr['n_fg']},{qr['n_mw']})")
+        mi = qr["mcmc_f_igm"]; mh = qr["mcmc_f_halo"]
+        fi_m.append(mi["q50"]); fi_lo.append(mi["q50"] - mi["q16"]); fi_hi.append(mi["q84"] - mi["q50"])
+        fh_m.append(mh["q50"]); fh_lo.append(mh["q50"] - mh["q16"]); fh_hi.append(mh["q84"] - mh["q50"])
+    y_lbls.append("Extended\n4x11k (s=9090)")
+    fi_m.append(ext["f_igm"]); fi_lo.append(ext["f_igm"] - ext["f_igm_ci68"][0]); fi_hi.append(ext["f_igm_ci68"][1] - ext["f_igm"])
+    fh_m.append(ext["f_halo"]); fh_lo.append(ext["f_halo"] - ext["f_halo_ci68"][0]); fh_hi.append(ext["f_halo_ci68"][1] - ext["f_halo"])
+
+    yp = np.arange(len(y_lbls))
+    ax1.errorbar(fi_m, yp + 0.14, xerr=[fi_lo, fi_hi], fmt="o", color="C0", ms=5.2, capsize=2.8, label="$f_{\\rm IGM}$ (68% CI)")
+    ax1.errorbar(fh_m, yp - 0.14, xerr=[fh_lo, fh_hi], fmt="s", color="crimson", ms=5.0, capsize=2.8, label="$f_{\\rm halo}$ (68% CI)")
+    ax1.axvline(0.50, color="gray", ls="--", lw=1.0, alpha=0.8, label="Prior bound $f_{\\rm halo} \\leq 0.50$")
+    ax1.axhline(3.5, color="k", ls=":", lw=0.8, alpha=0.5)
+    ax1.set_yticks(yp)
+    ax1.set_yticklabels(y_lbls, fontsize=7.6)
+    ax1.set_xlabel("Posterior Cosmic Baryon Fraction")
+    ax1.set_title("Dispersed-Start & Multi-Grid MCMC Convergence")
+    ax1.set_xlim(0.35, 0.65)
+    ax1.grid(True, axis="x", alpha=0.25)
+    ax1.legend(fontsize=7.3, loc="upper right", framealpha=0.92)
+
+    # Right panel: Realistic Mock Hyperparameter Refitting (Module 5B: 8 catalog-matched + 2 SpecFG40 mocks)
+    m5b = d["module5b_mock_hyperparam_refit"]["individual_mocks"]
+    ym = np.arange(len(m5b))
+    mlbls = [r["label"].replace("CatMock_", "").replace("_", " ") for r in m5b]
+    for idx_m, mr in enumerate(m5b):
+        ri = mr["recovered"]["f_igm"]; rh = mr["recovered"]["f_halo"]; rd = mr["recovered"]["f_d_total"]
+        ti = mr["true"]["f_igm"]; th = mr["true"]["f_halo"]; td = mr["true"]["f_d_total"]
+        ax2.errorbar(ri["q50"], idx_m + 0.16, xerr=[[ri["q50"] - ri["q16"]], [ri["q84"] - ri["q50"]]],
+                     fmt="o", color="C0", ms=4.8, capsize=2.5, label="$f_{\\rm IGM}$ refit" if idx_m == 0 else None)
+        ax2.scatter([ti], [idx_m + 0.16], marker="*", s=65, color="navy", zorder=5, label="$f_{\\rm IGM}$ true" if idx_m == 0 else None)
+        ax2.errorbar(rh["q50"], idx_m - 0.16, xerr=[[rh["q50"] - rh["q16"]], [rh["q84"] - rh["q50"]]],
+                     fmt="s", color="crimson", ms=4.5, capsize=2.5, label="$f_{\\rm halo}$ refit" if idx_m == 0 else None)
+        ax2.scatter([th], [idx_m - 0.16], marker="*", s=65, color="darkred", zorder=5, label="$f_{\\rm halo}$ true" if idx_m == 0 else None)
+        ax2.errorbar(rd["q50"], idx_m, xerr=[[rd["q50"] - rd["q16"]], [rd["q84"] - rd["q50"]]],
+                     fmt="^", color="seagreen", ms=4.5, capsize=2.0, alpha=0.85, label="$f_d = f_{\\rm IGM}+f_{\\rm halo}$" if idx_m == 0 else None)
+        ax2.scatter([td], [idx_m], marker="x", s=38, color="darkgreen", zorder=5)
+    ax2.axhline(3.5, color="k", ls=":", lw=0.8, alpha=0.5)
+    ax2.axhline(7.5, color="k", ls="--", lw=1.0, alpha=0.6)
+    ax2.set_yticks(ym)
+    ax2.set_yticklabels(mlbls, fontsize=7.8)
+    ax2.set_xlabel("Cosmic Baryon Fraction (Refit 68% CI vs. Truth ★)")
+    ax2.set_title("Hyperparameter Refitting on Realistic Mocks ($N=133$)")
+    ax2.set_xlim(0.0, 1.02)
+    ax2.set_ylim(-0.7, len(m5b) + 1.2)
+    ax2.grid(True, axis="x", alpha=0.25)
+    ax2.legend(fontsize=7.0, loc="upper left", ncol=3, framealpha=0.94)
+
+    fig.tight_layout()
+    fig.savefig(os.path.join(FIG_DIR, "fig3_convergence_and_mock_refit.png"), dpi=160)
     plt.close(fig)
     print(f"Saved figures to {FIG_DIR}")
 

@@ -2,7 +2,7 @@
 """
 Master deterministic offline reproduction entry point for PC-004019.
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004019/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 """
 import os
 import sys
@@ -19,6 +19,7 @@ sys.path.insert(0, BASE_DIR)
 import frb_model
 import run_analysis
 import make_figures
+import run_extended_checks
 
 
 def main():
@@ -31,6 +32,9 @@ def main():
 
     print("\n================ STEP 3: GENERATE SUMMARY FIGURES ================")
     make_figures.make_all_figures()
+
+    print("\n================ STEP 4: INDEPENDENT ALGORITHMIC, n_d/GAMMA, & N=266 SCALING CHECKS ================")
+    run_extended_checks.run_all_extended()
     print(f"\nALL PC-004019 STEPS COMPLETE in {time.time() - t0:.1f} s.")
 
 
