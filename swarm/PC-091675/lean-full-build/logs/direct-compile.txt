@@ -1,0 +1,84 @@
+# scripts/check_local.sh: per-module wall time (s) and peak RSS (KB), Lean 4.36.0, compiled with lean against the built upstream tree
+Abel 15.28 s 3164660 KB
+FieldTime 9.08 s 3209240 KB
+Directions 8.43 s 2854652 KB
+Primitive 7.61 s 2836716 KB
+Angular 8.22 s 2933728 KB
+Torus 8.18 s 2940660 KB
+Powers 7.40 s 2623312 KB
+Composed 7.22 s 2772156 KB
+Factor 7.75 s 2765668 KB
+Root 7.42 s 2770628 KB
+Inversion 5.68 s 2759128 KB
+Orders 5.78 s 2761700 KB
+Window 6.99 s 3120764 KB
+Segment 7.02 s 3131728 KB
+Critical 7.10 s 3161508 KB
+Bounce 6.89 s 3136104 KB
+Surface 6.99 s 3148412 KB
+Crossings 6.48 s 3141984 KB
+Maxima 6.57 s 3134428 KB
+Section 6.97 s 3133872 KB
+Peaks 6.45 s 3142548 KB
+Gap 6.63 s 3133092 KB
+Between 6.79 s 3147288 KB
+Contact 4.23 s 2219776 KB
+Cycle 4.58 s 2218080 KB
+Return 5.35 s 2647888 KB
+Lap 6.21 s 3144936 KB
+Deficit 6.50 s 3153684 KB
+Periodic 5.74 s 3129244 KB
+SurfacePeriod 6.25 s 3143900 KB
+Jets 6.90 s 3144628 KB
+Winding 6.51 s 2939048 KB
+OnePhase 6.92 s 3144292 KB
+Concrete 6.60 s 3155548 KB
+Ordinary 6.24 s 3143452 KB
+Lifted 7.07 s 3250680 KB
+Radial 6.40 s 3008364 KB
+Physical 7.24 s 3239980 KB
+Band 6.42 s 3243408 KB
+Current 6.79 s 2994356 KB
+Equilibrium 7.32 s 3242568 KB
+Duration 13.59 s 3160900 KB
+Means 7.40 s 3252924 KB
+TimeChange 7.70 s 3264336 KB
+Flight 8.11 s 3293432 KB
+Pressure 6.38 s 2975544 KB
+Bridge 6.94 s 3249312 KB
+TimeDomain 7.28 s 3257440 KB
+Orbit 7.47 s 3276880 KB
+Rate 6.82 s 3240568 KB
+AllOrbits 7.36 s 3259604 KB
+Statements 7.00 s 3167984 KB
+Fresh 6.72 s 3234872 KB
+WindingCheck 7.33 s 3252908 KB
+TimeFresh 6.73 s 3239068 KB
+Exact 7.16 s 3250780 KB
+Closed 19.51 s 5666200 KB
+Reduction 13.99 s 4024484 KB
+Endpoint 14.53 s 4048340 KB
+Paper 8.23 s 3259044 KB
+
+# CheckAxioms.lean
+'Verification.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.angular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.from_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.by_rank_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+AXIOMS OK: 19 reports, all within [Classical.choice, Quot.sound, propext]
+Total wall time of check_local.sh (incl. upstream up-to-date check): 8 min 07 s

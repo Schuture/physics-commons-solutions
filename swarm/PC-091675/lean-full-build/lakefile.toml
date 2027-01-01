@@ -1,0 +1,24 @@
+name = "OmnigenityLean"
+defaultTargets = ["OmnigenityLean"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+
+# Rudolph's quasisymmetric rigidity library (Apache-2.0), pinned to the
+# revision of 25 December 2026 against which this package was checked.
+[[require]]
+name = "quasisymmetry"
+git = "https://github.com/finn-rudolph/quasisymmetry-lean"
+rev = "0cf8fd578b51f12e71214f2035cbcd991de359fc"
+
+# Same Mathlib commit as the lake-manifest of quasisymmetry-lean.
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+
+[[lean_lib]]
+name = "OmnigenityLean"
+srcDir = "src"
+roots = ["Abel", "AllOrbits", "Angular", "Band", "Between", "Bounce", "Bridge", "Closed", "Composed", "Concrete", "Contact", "Critical", "Crossings", "Current", "Cycle", "Deficit", "Directions", "Duration", "Endpoint", "Equilibrium", "Exact", "Factor", "FieldTime", "Flight", "Fresh", "Gap", "Inversion", "Jets", "Lap", "Lifted", "Maxima", "Means", "OnePhase", "Orbit", "Orders", "Ordinary", "Paper", "Peaks", "Periodic", "Physical", "Powers", "Pressure", "Primitive", "Radial", "Rate", "Reduction", "Return", "Root", "Section", "Segment", "Statements", "Surface", "SurfacePeriod", "TimeChange", "TimeDomain", "TimeFresh", "Torus", "WindingCheck", "Winding", "Window"]

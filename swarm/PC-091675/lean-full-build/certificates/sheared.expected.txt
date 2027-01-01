@@ -1,0 +1,6 @@
+PASS 160-bit Arb enclosures in surface and Cartesian formulas
+PASS 6400 boxes, positive B.grad(zeta), 0 < dchi/dzeta < 5
+PASS 1600 central boxes, f - f0 < 1/2000
+PASS 4800 side boxes, sign(zeta) df/dzeta > 1/50 along the line
+PASS 200 edge boxes, f - f0 > 1/250
+PASS 6400 boxes, 1/10 < sign (e/mu) D_k < 1/2

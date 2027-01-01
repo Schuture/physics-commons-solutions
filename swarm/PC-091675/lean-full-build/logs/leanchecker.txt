@@ -1,0 +1,6 @@
+# lake env leanchecker <Module>  (Lean 4.36.0; exit status 0 = all new declarations of the module re-checked by the kernel)
+leanchecker Closed: exit 0, no output
+leanchecker Exact: exit 0, no output
+leanchecker Means: exit 0, no output
+leanchecker Ordinary: exit 0, no output
+leanchecker Paper: exit 0, no output

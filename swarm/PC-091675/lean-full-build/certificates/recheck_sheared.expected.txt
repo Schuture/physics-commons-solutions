@@ -1,0 +1,3 @@
+PASS orthogonal chart, 192-bit Arb, both signs
+PASS 17920 boxes, 4480 central, 13440 side, 448 edge
+PASS original strip, strength, derivative, rate and pointwise drift inequalities

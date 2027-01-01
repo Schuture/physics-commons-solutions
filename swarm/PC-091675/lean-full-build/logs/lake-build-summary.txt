@@ -1,0 +1,12 @@
+Build completed successfully (16403 jobs).
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:28.12
+	Maximum resident set size (kbytes): 5624252
+	Exit status: 0
+src/Paper.lean:91:0: 'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Paper.lean:92:0: 'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:44:0: 'Verification.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:46:0: 'Verification.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:51:0: 'QS.Rigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:52:0: 'Verification.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:53:0: 'Verification.all_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+src/Closed.lean:54:0: 'Verification.angular' depends on axioms: [propext, Classical.choice, Quot.sound]

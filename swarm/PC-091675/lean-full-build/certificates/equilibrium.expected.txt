@@ -1,0 +1,11 @@
+PASS divergence
+PASS tangency
+PASS toroidal coefficient
+PASS poloidal coefficient
+PASS force balance
+PASS rotation equivariance
+PASS magnetic derivative of R^2-1
+PASS magnetic derivative of Z
+PASS azimuthal velocity
+PASS derivative of squared turns ratio
+PASS all-orbit drift primitive

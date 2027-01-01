@@ -1,0 +1,18 @@
+Upstream build of finn-rudolph/quasisymmetry-lean @ 0cf8fd578b51f12e71214f2035cbcd991de359fc
+Lean 4.36.0, Mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842 (binary cache via `lake exe cache get`).
+Hardware: one node, 24 cores, 460 GB memory limit.
+
+Job 1: `lake build QS.Proofs.Rigidity` in parallel, 24 h wall time; three heavy modules
+       were killed by the memory limit, all other modules built.
+       Largest successfully built modules in this job: peak RSS 353 GB, 226 GB, 169 GB.
+Job 2: the remaining heavy modules built one at a time (QS.Proofs.ClockProfileIdentity,
+       QS.Lib.ClockZeroPlaceSlowChecks, QS.Proofs.PlaceZeroSignedQuarticCheck,
+       QS.Lib.ShellCutCheck, QS.Lib.ClockOrdinaryPoleDivergentCheck, QS.Data.LargeTiltSeries),
+       the largest taking 6 h 53 min with peak RSS 398 GB; then
+       `lake build QS.Proofs.Rigidity` -> "Build completed successfully (16207 jobs)."
+Total wall time about 31 h.
+
+#print axioms QS.Rigidity.proof
+'QS.Rigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+grep -rn "sorry\|native_decide\|^axiom" --include=*.lean QS   -> no matches

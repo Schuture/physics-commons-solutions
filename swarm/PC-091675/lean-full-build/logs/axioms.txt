@@ -1,0 +1,48 @@
+'Verification.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.angular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.from_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.by_rank_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+@Verification.complete : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s → Drift.DenseMeans (U \ Γ) B s → Verification.Conclusion U Γ B p s
+@Verification.axisymmetry : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m →
+          0 < μ →
+            e ≠ 0 →
+              Verification.DenseIrrational (U \ Γ) B s →
+                Verification.Omnigenous (U \ Γ) B s m μ e → Verification.Conclusion U Γ B p s
+@Verification.physical : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m → 0 < μ → e ≠ 0 → Verification.TimeHypotheses (U \ Γ) B s m μ e → Verification.Conclusion U Γ B p s
+@Verification.all_bounces : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s →
+      s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ Drift.NoReturn (QS.leaf (U \ Γ) s t) B} →
+        (∀ t ∈ s '' (U \ Γ), Drift.ZeroMeans (QS.leaf (U \ Γ) s t) B s) → Verification.Conclusion U Γ B p s
+@Verification.angular : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s → Verification.DenseAngularTests (U \ Γ) B s → Verification.Conclusion U Γ B p s
+@Drift.filling : ∀ {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ},
+  QS.IsNestedEquilibrium U Γ B p s →
+    Drift.PressureOn (U \ Γ) p s → Drift.DenseMeans (U \ Γ) B s → QS.IsQuasisymmetricFilling U Γ B p s
+QS.Rigidity : Prop
