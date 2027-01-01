@@ -3,7 +3,7 @@ Master reproduction script for PC-005513.
 Runs all three parts sequentially on <=2 CPU threads and checks all self-tests.
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/PC-005513/run_all.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 run_all.py
 """
 import os
 os.environ["OMP_NUM_THREADS"] = "2"

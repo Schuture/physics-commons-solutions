@@ -1,6 +1,6 @@
 """
 Verified primary datasets and exact baryonic/dark-halo mass models for PC-005513.
-Every value is transcribed directly from opened primary arXiv sources saved in .tmp/PC-005513/.
+Every value is transcribed directly from the primary arXiv sources listed in solution.md.
 """
 import numpy as np
 from scipy.special import i0, i1, k0, k1, gammainc, gamma

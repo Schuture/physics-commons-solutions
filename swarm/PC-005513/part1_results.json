@@ -22,7 +22,7 @@
       "gamma_eq": -0.0869,
       "dVc22_joint_eq_kms": -4.84,
       "gamma_joint_eq": -0.134,
-      "wall_s": 4.17
+      "wall_s": 4.09
     },
     {
       "config": "N_orb=30k x 30 (900k), dt=2.0 Myr",
@@ -36,7 +36,7 @@
       "gamma_eq": -0.0866,
       "dVc22_joint_eq_kms": -2.01,
       "gamma_joint_eq": -0.0964,
-      "wall_s": 3.2
+      "wall_s": 3.27
     },
     {
       "config": "N_orb=30k x 30 (900k), dt=1.0 Myr (fid)",
@@ -50,7 +50,7 @@
       "gamma_eq": -0.0864,
       "dVc22_joint_eq_kms": -3.43,
       "gamma_joint_eq": -0.1021,
-      "wall_s": 5.77
+      "wall_s": 6.1
     },
     {
       "config": "N_orb=30k x 30 (900k), dt=0.5 Myr (fine)",
@@ -64,7 +64,7 @@
       "gamma_eq": -0.115,
       "dVc22_joint_eq_kms": -4.35,
       "gamma_joint_eq": -0.0807,
-      "wall_s": 10.72
+      "wall_s": 11.48
     },
     {
       "config": "N_orb=60k x 30 (1.8M), dt=1.0 Myr (beyond)",
@@ -78,7 +78,7 @@
       "gamma_eq": -0.1153,
       "dVc22_joint_eq_kms": -3.91,
       "gamma_joint_eq": -0.1,
-      "wall_s": 11.08
+      "wall_s": 12.09
     }
   ],
   "decomposition": {
@@ -2864,6 +2864,76 @@
         "h_sig": 121.1
       }
     },
+    "JOINT_pert_10pct_clip20pct_h3.75_8sector_summary": {
+      "phis_deg": [
+        0,
+        45,
+        90,
+        135,
+        180,
+        225,
+        270,
+        315
+      ],
+      "dVc16_kms": [
+        -12.62,
+        -15.23,
+        -12.4,
+        -8.68,
+        -15.35,
+        -12.61,
+        -10.57,
+        -12.25
+      ],
+      "dVc20_kms": [
+        -15.32,
+        7.12,
+        -6.41,
+        -17.14,
+        -19.24,
+        0.29,
+        -3.82,
+        -11.78
+      ],
+      "dVc22_kms": [
+        -9.58,
+        3.72,
+        -15.0,
+        -12.22,
+        -7.19,
+        1.46,
+        2.24,
+        -14.66
+      ],
+      "dVc25_kms": [
+        -24.52,
+        -8.57,
+        -16.17,
+        -20.48,
+        -34.39,
+        -18.25,
+        -19.96,
+        -18.11
+      ],
+      "gamma_16_26": [
+        -0.1213,
+        0.0039,
+        -0.1613,
+        -0.2137,
+        -0.2406,
+        -0.1211,
+        -0.1128,
+        -0.2141
+      ],
+      "min_dVc20_kms": -19.24,
+      "max_dVc20_kms": 7.12,
+      "min_dVc22_kms": -15.0,
+      "max_dVc22_kms": 3.72,
+      "min_dVc25_kms": -34.39,
+      "max_dVc25_kms": -8.57,
+      "min_gamma": -0.2406,
+      "max_gamma": 0.0039
+    },
     "CEPHEID_cold_4pct_unclipped": {
       "R": [
         6.98,
@@ -3048,5 +3118,5 @@
       }
     ]
   },
-  "total_runtime_s": 140.39
+  "total_runtime_s": 170.35
 }

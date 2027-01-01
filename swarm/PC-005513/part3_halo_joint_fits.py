@@ -10,15 +10,20 @@ Fits 6 dark-matter halo profiles:
   5. Burkert      (log10 rho_0, log10 r_b)
   6. tNFW         (Tidally truncated NFW: rho_NFW / (1 + (r/r_t)^2); log10 M_DM(<20), log10 r_s, log10 r_t)
 
-Across 4 dataset configurations:
-  D1: Raw Jiao+26 RGB RC only (diagonal) -> reproduces Jiao+26 Einasto M_dyn ~ 2.04e11 & NFW M200 ~ 6.65e11!
-  D2: Raw Jiao+26 RGB RC (diagonal & correlated) + Independent Enclosed-Mass Halo Tracers
-      (Koposov+23 OC stream M(<32.4)=2.85+/-0.09e11, Eadie+19 GCs M(<50), Vasiliev+21 Sgr M(<100)=5.6+/-0.4e11,
-       Shen+22 H3 halo stars M(<100)=6.9+/-1.13e11) -> tests quantitatively whether ANY halo profile reconciles
-       raw Jiao+26 with outer halo tracers without Jeans bias!
-  D3: Part-1 Jeans-bias-corrected + Correlated-covariance Disk RC + Independent Enclosed-Mass Halo Tracers
-  D4: Gaia DR4 Disk Constraints (Monari+26 Cepheids 8-22 kpc + Dillamore+26 bar resonance Vc(20), no M(<20) double-counting)
-      + Independent Enclosed-Mass Halo Tracers!
+Across 5 dataset configurations:
+  D1: Raw Jiao+26 RGB RC only (diagonal) -> reproduces Jiao+26 Einasto M_dyn ~ 2.05e11 & NFW M200 ~ 6.69e11!
+  D2a: Raw Jiao+26 RGB RC (diagonal) + Independent Enclosed-Mass Halo Tracers
+       (Koposov+23 OC stream M(<32.4)=2.85+/-0.09e11, Eadie+19 GCs M(<50), Vasiliev+21 Sgr M(<100)=5.6+/-0.4e11,
+        Shen+22 H3 halo stars M(<100)=6.9+/-1.13e11) -> tests whether ANY halo profile reconciles raw diagonal Jiao+26!
+  D2b_recorr: Raw Jiao+26 (pure re-correlation of own systematics f_sys=0.70, l_c=2.5 kpc, ZERO added variance!)
+       + Independent Halo Tracers.
+  D2c_corr_OR24: Raw Jiao+26 (clean recorr_plus_OR24: own-sys re-corr + sig_corr=8 km/s, l_c=2.0 kpc, NO overlapping
+       parameter-Jacobian or local-asymmetry terms) + Independent Halo Tracers.
+  D3: Part-1 Equilibrium-Bias-Corrected + Clean Non-Axisymmetric-Covariance Jiao+26 (NO duplicate jac/asym terms)
+       + Independent Enclosed-Mass Halo Tracers.
+  D4 & D4_no10p5: Gaia DR4 Disk Constraints (Monari+26 Cepheids 8-22 kpc + Dillamore+26 bar resonance Vc(20),
+       no M(<20) double-counting; with 3 km/s correlated spiral-jitter floor on Monari+26) + Independent Halo Tracers,
+       explicitly separating rejected (p < 0.05) from statistically acceptable (p >= 0.05) fits across all 3 baryonic models.
 
 Uses self-contained Goodman-Weare stretch + Differential-Evolution (DE-MC) affine-invariant
 ensemble MCMC with explicit split-Rhat, ESS, and doubled-chain convergence diagnostics,
@@ -35,6 +40,7 @@ if SCRIPT_DIR not in sys.path:
 
 import json
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.linalg import cho_factor, solve_triangular
 from scipy.optimize import minimize, brentq
@@ -568,6 +574,27 @@ def fit_halo_profile(profile, bm_name, bm, rc_R, rc_Vc, rc_C,
     }
 
 
+_WORKER_BMS = None
+
+
+def _worker_init():
+    global _WORKER_BMS
+    os.environ["OMP_NUM_THREADS"] = "1"
+    os.environ["OPENBLAS_NUM_THREADS"] = "1"
+    _WORKER_BMS = baryonic_models()
+
+
+def _run_fit_task(task):
+    tag, prof, bm_name, rc_R, rc_Vc, rc_C, halo_probes, nw, ns, nb, seed = task
+    bm = _WORKER_BMS[bm_name]
+    res = fit_halo_profile(
+        prof, bm_name, bm, rc_R, rc_Vc, rc_C,
+        halo_probes=halo_probes, bar_res_M20=None,
+        n_walkers=nw, n_steps=ns, burn=nb, seed=seed,
+    )
+    return tag, res
+
+
 def run_all_part3():
     t0 = time.time()
     bms = baryonic_models()
@@ -673,75 +700,20 @@ def run_all_part3():
 
     # Load Part 1 bias curves using CWD-independent SCRIPT_DIR!
     p1_bias_eq = None
-    p1_bias_pert = None
     p1_path = os.path.join(SCRIPT_DIR, "part1_results.json")
     if os.path.exists(p1_path):
         p1 = json.load(open(p1_path))
         p1_bias_eq = p1["decomposition"].get("JOINT_eq_10pct_clip20pct_h3.75")
-        p1_bias_pert = p1["decomposition"].get("JOINT_pert_10pct_clip20pct_h3.75")
 
+    # Clean, non-overlapping Jiao+26 covariance matrices (NO duplicate C_jac / C_asym!)
     C_j_diag = np.diag(E_j**2)
-    C_j_corr = build_jiao26_covariance(R_j, V_j, E_j, mode="jacobian_plus_OR24", l_c=2.0, sig_corr=8.0)
+    C_j_recorr = build_jiao26_covariance(R_j, V_j, E_j, mode="recorr_own_sys", f_sys=0.70, l_c=2.5)
+    C_j_corrOR24 = build_jiao26_covariance(R_j, V_j, E_j, mode="recorr_plus_OR24", f_sys=0.70, l_c=2.0, sig_corr=8.0, l_sys=2.5)
 
-    def mcmc_cfg(prof):
-        if PROFILE_SPECS[prof]["k"] == 3:
-            return 32, 5000, 1500
-        return 24, 3000, 1000
-
-    results = {}
-    all_t31_rhats = []
-    all_t31_ess = []
-
-    def track_conv(tag, res):
-        all_t31_rhats.append((tag, res["mcmc_max_rhat"]))
-        all_t31_ess.append((tag, res["mcmc_min_ess"]))
-
-    # -------------------------------------------------------------------------
-    # D1: RAW JIAO+26 REPRODUCTION (Diagonal, B2 baryons)
-    # -------------------------------------------------------------------------
-    print("\n=== D1: RAW JIAO+26 ONLY (Diagonal, B2 baryons) — Exact Reproduction Check ===")
-    d1 = {}
-    for prof in ["Einasto", "NFW", "cNFW", "gNFW", "Burkert", "tNFW"]:
-        nw, ns, nb = mcmc_cfg(prof)
-        res = fit_halo_profile(prof, "B2", bm_B2, R_j, V_j, C_j_diag, halo_probes=None,
-                               n_walkers=nw, n_steps=ns, burn=nb, seed=42)
-        d1[prof] = res; track_conv(f"D1_{prof}", res)
-        print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f}/{res['dof']:2d} (p={res['p_value']}) | "
-              f"M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
-              f"M32={res['M32p4_1e11'][0]:.2f} | gam(19-26.5)={res['gamma_19_265'][0]:+.3f} | "
-              f"Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D1_raw_Jiao26_only"] = d1
-
-    # -------------------------------------------------------------------------
-    # D2: RAW JIAO+26 + INDEPENDENT ENCLOSED-MASS HALO TRACERS (No Jeans Bias)
-    # -------------------------------------------------------------------------
-    print("\n=== D2a: RAW JIAO+26 (Diagonal) + INDEPENDENT HALO TRACERS (No Jeans Bias) ===")
-    d2a = {}
-    for prof in ["NFW", "cNFW", "gNFW", "Einasto", "Burkert", "tNFW"]:
-        nw, ns, nb = mcmc_cfg(prof)
-        res = fit_halo_profile(prof, "B2", bm_B2, R_j, V_j, C_j_diag, halo_probes=primary_halo,
-                               n_walkers=nw, n_steps=ns, burn=nb, seed=52)
-        d2a[prof] = res; track_conv(f"D2a_{prof}", res)
-        print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:5.1f})/{res['dof']:2d} "
-              f"(p={res['p_value']}) | M200={res['M200_tot_1e11'][0]:.2f}e11 | M32={res['M32p4_1e11'][0]:.2f} | "
-              f"gam={res['gamma_19_265'][0]:+.3f} | Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D2a_raw_Jiao26_diag_plus_halo"] = d2a
-
-    print("\n=== D2b: RAW JIAO+26 (Correlated Cov: Jac+OR24 sig=8) + INDEPENDENT HALO TRACERS ===")
-    d2b = {}
-    for prof in ["NFW", "cNFW", "gNFW", "Einasto", "Burkert", "tNFW"]:
-        nw, ns, nb = mcmc_cfg(prof)
-        res = fit_halo_profile(prof, "B2", bm_B2, R_j, V_j, C_j_corr, halo_probes=primary_halo,
-                               n_walkers=nw, n_steps=ns, burn=nb, seed=62)
-        d2b[prof] = res; track_conv(f"D2b_{prof}", res)
-        print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:5.1f})/{res['dof']:2d} "
-              f"(p={res['p_value']}) | M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
-              f"rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | gam={res['gamma_19_265'][0]:+.3f} | Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D2b_raw_Jiao26_corr_plus_halo"] = d2b
-
-    # -------------------------------------------------------------------------
-    # D3: PART-1 EQUILIBRIUM-BIAS-CORRECTED + NON-AXISYMMETRIC-COVARIANCE JIAO+26 + HALO TRACERS
-    d3 = {}
+    # D3: equilibrium-bias-corrected Jiao+26 + clean outer non-axisymmetric covariance (no duplicate jac/asym)
+    V_j_corr = None
+    C_d3 = None
+    corr_v = None
     if p1_bias_eq is not None:
         raw_corr = np.interp(R_j, p1_bias_eq["R"], -np.array(p1_bias_eq["dVc"]))
         ramp_out = np.clip((R_j - 13.5) / 2.0, 0.0, 1.0)
@@ -751,21 +723,10 @@ def run_all_part3():
         dR_j = R_j[:, None] - R_j[None, :]
         C_nonax = np.outer(sig_nonax, sig_nonax) * np.exp(-0.5 * (dR_j / 2.5)**2)
         C_bias_unc = np.outer(0.40 * corr_v, 0.40 * corr_v)
-        C_base = build_jiao26_covariance(R_j, V_j, E_j, mode="jacobian_plus_OR24", l_c=2.0, sig_corr=0.0)
-        C_d3 = C_base + C_nonax + C_bias_unc
-        print(f"\n=== D3: EQUILIBRIUM-BIAS-CORRECTED + NON-AXISYMMETRIC-COVARIANCE JIAO+26 + HALO TRACERS ===")
-        print(f"  Smooth directional bias correction at R>=15 kpc: {np.round(corr_v[R_j>=15], 1)} km/s (+ 10 km/s RMS non-axisym cov)")
-        for prof in ["NFW", "cNFW", "gNFW", "Einasto", "Burkert", "tNFW"]:
-            nw, ns, nb = mcmc_cfg(prof)
-            res = fit_halo_profile(prof, "B2", bm_B2, R_j, V_j_corr, C_d3, halo_probes=primary_halo,
-                                   n_walkers=nw, n_steps=ns, burn=nb, seed=72)
-            d3[prof] = res; track_conv(f"D3_{prof}", res)
-            print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:5.1f})/{res['dof']:2d} "
-                  f"(p={res['p_value']}) | M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
-                  f"c200={res['c200'][0]:.1f} | rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | gam={res['gamma_19_265'][0]:+.3f} | Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D3_biascorr_Jiao26_plus_halo"] = d3
+        C_d3 = C_j_recorr + C_nonax + C_bias_unc
 
-    # D4: GAIA DR4 (Monari+26 Cepheids + Dillamore+26 Vc(20) ONLY — NO double-counting of M(<20)!) + HALO TRACERS
+    # D4 & D4_no10p5: Gaia DR4 (Monari+26 External Cepheids + Dillamore+26 Vc(20), no M(<20) double-counting)
+    # Includes a 3 km/s correlated spiral-jitter floor on Monari+26 (explicitly checked against diagonal below)
     R_dr4 = np.concatenate([MONARI26_EXT[:, 0], [DILLAMORE26["R_kpc"]]])
     V_dr4 = np.concatenate([MONARI26_EXT[:, 1], [DILLAMORE26["Vc_kms"]]])
     E_dr4 = np.concatenate([
@@ -776,85 +737,437 @@ def run_all_part3():
     dR_m = MONARI26_EXT[:, 0][:, None] - MONARI26_EXT[:, 0][None, :]
     C_dr4[:7, :7] += (3.0**2) * np.exp(-0.5 * (dR_m / 2.5)**2)
 
-    print("\n=== D4: GAIA DR4 (Monari+26 Cepheids + Dillamore+26 Vc(20), no double-counting) + HALO TRACERS ===")
-    d4 = {}
-    for prof in ["NFW", "cNFW", "gNFW", "Einasto", "Burkert", "tNFW"]:
-        nw, ns, nb = mcmc_cfg(prof)
-        res = fit_halo_profile(prof, "B2", bm_B2, R_dr4, V_dr4, C_dr4, halo_probes=primary_halo,
-                               bar_res_M20=None, n_walkers=nw, n_steps=ns, burn=nb, seed=82)
-        d4[prof] = res; track_conv(f"D4_{prof}", res)
-        print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:5.1f})/{res['dof']:2d} "
-              f"(p={res['p_value']}) | M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
-              f"c200={res['c200'][0]:.1f} | rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | gam(19-26.5)={res['gamma_19_265'][0]:+.3f} | Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D4_GaiaDR4_plus_halo_B2"] = d4
-
     keep_no10 = R_dr4 != 10.5
-    R_dr4o = R_dr4[keep_no10]; V_dr4o = V_dr4[keep_no10]
+    R_dr4o = R_dr4[keep_no10]
+    V_dr4o = V_dr4[keep_no10]
     C_dr4o = C_dr4[np.ix_(keep_no10, keep_no10)]
-    print("\n=== D4_no10p5: GAIA DR4 (excluding 10.5 kpc local spiral dip) + HALO TRACERS ===")
-    d4o = {}
-    for prof in ["NFW", "cNFW", "Einasto", "Burkert"]:
+
+    def mcmc_cfg(prof):
+        if prof == "tNFW":
+            return 32, 6000, 2000
+        if PROFILE_SPECS[prof]["k"] == 3:
+            return 32, 5000, 1500
+        return 24, 3000, 1000
+
+    ALL_PROFS = ["NFW", "cNFW", "gNFW", "Einasto", "Burkert", "tNFW"]
+    D1_PROFS = ["Einasto", "NFW", "cNFW", "gNFW", "Burkert", "tNFW"]
+    CORE_PROFS = ["NFW", "cNFW", "Einasto"]
+
+    # Build deterministic task list for 2-core parallel execution (strictly <= 2 CPUs)
+    tasks = []
+    # Table 3.1 (B2 fiducial baryons)
+    for prof in D1_PROFS:
         nw, ns, nb = mcmc_cfg(prof)
-        res = fit_halo_profile(prof, "B2", bm_B2, R_dr4o, V_dr4o, C_dr4o, halo_probes=primary_halo,
-                               bar_res_M20=None, n_walkers=nw, n_steps=ns, burn=nb, seed=85)
-        d4o[prof] = res; track_conv(f"D4no10_{prof}", res)
-        print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:5.1f})/{res['dof']:2d} "
-              f"(p={res['p_value']}) | M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
-              f"c200={res['c200'][0]:.1f} | rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | gam={res['gamma_19_265'][0]:+.3f} | Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
-    results["D4_no10p5_GaiaDR4_plus_halo_B2"] = d4o
+        tasks.append((("D1", prof), prof, "B2", R_j, V_j, C_j_diag, None, nw, ns, nb, 42))
+    for prof in ALL_PROFS:
+        nw, ns, nb = mcmc_cfg(prof)
+        tasks.append((("D2a", prof), prof, "B2", R_j, V_j, C_j_diag, primary_halo, nw, ns, nb, 52))
+        tasks.append((("D2b_recorr", prof), prof, "B2", R_j, V_j, C_j_recorr, primary_halo, nw, ns, nb, 57))
+        tasks.append((("D2c_corrOR24", prof), prof, "B2", R_j, V_j, C_j_corrOR24, primary_halo, nw, ns, nb, 62))
+        if V_j_corr is not None:
+            tasks.append((("D3", prof), prof, "B2", R_j, V_j_corr, C_d3, primary_halo, nw, ns, nb, 72))
+        tasks.append((("D4", prof), prof, "B2", R_dr4, V_dr4, C_dr4, primary_halo, nw, ns, nb, 82))
+        tasks.append((("D4_no10p5", prof), prof, "B2", R_dr4o, V_dr4o, C_dr4o, primary_halo, nw, ns, nb, 85))
+
+    # Table 3.2 (McMillan17 and Cautun20; B2 reused directly from Table 3.1 for exact consistency!)
+    for bm_name in ["McMillan17", "Cautun20"]:
+        for prof in CORE_PROFS:
+            nw, ns, nb = mcmc_cfg(prof)
+            tasks.append((("BS", bm_name, "D2a", prof), prof, bm_name, R_j, V_j, C_j_diag, primary_halo, nw, ns, nb, 93))
+            tasks.append((("BS", bm_name, "D2b_recorr", prof), prof, bm_name, R_j, V_j, C_j_recorr, primary_halo, nw, ns, nb, 94))
+            if V_j_corr is not None:
+                tasks.append((("BS", bm_name, "D3", prof), prof, bm_name, R_j, V_j_corr, C_d3, primary_halo, nw, ns, nb, 95))
+            tasks.append((("BS", bm_name, "D4", prof), prof, bm_name, R_dr4, V_dr4, C_dr4, primary_halo, nw, ns, nb, 92))
+        for prof in ALL_PROFS:
+            nw, ns, nb = mcmc_cfg(prof)
+            tasks.append((("BS", bm_name, "D4_no10p5", prof), prof, bm_name, R_dr4o, V_dr4o, C_dr4o, primary_halo, nw, ns, nb, 96))
+
+    # Table 3.3 (MCMC Convergence Verification on acceptable D4_no10p5 Cautun20 cNFW & Einasto)
+    for prof in ["cNFW", "Einasto"]:
+        for nw, ns, nb in [(16, 1500, 500), (24, 3000, 1000), (32, 6000, 2000)]:
+            tasks.append((("CONV", prof, nw, ns, nb), prof, "Cautun20", R_dr4o, V_dr4o, C_dr4o, primary_halo, nw, ns, nb, 105))
+
+    print(f"\nRunning {len(tasks)} MCMC chains across 2 worker processes (OMP/OPENBLAS=1 per worker)...", flush=True)
+    raw_out = {}
+    with ProcessPoolExecutor(max_workers=2, initializer=_worker_init) as ex:
+        for tag, res in ex.map(_run_fit_task, tasks):
+            raw_out[tag] = res
+
+    # Organize results & print tables
+    results = {}
+    all_t31_rhats = []
+    all_t31_ess = []
+    all_chain_rhats = []
+    all_chain_ess = []
+
+    def record_chain(label, res, in_t31=False):
+        all_chain_rhats.append((label, res["mcmc_max_rhat"]))
+        all_chain_ess.append((label, res["mcmc_min_ess"]))
+        if in_t31:
+            all_t31_rhats.append((label, res["mcmc_max_rhat"]))
+            all_t31_ess.append((label, res["mcmc_min_ess"]))
+
+    t31_specs = [
+        ("D1", "D1_raw_Jiao26_only", D1_PROFS, "D1: RAW JIAO+26 ONLY (Diagonal, B2 baryons)"),
+        ("D2a", "D2a_raw_Jiao26_diag_plus_halo", ALL_PROFS, "D2a: RAW JIAO+26 (Diagonal) + HALO TRACERS (B2)"),
+        ("D2b_recorr", "D2b_raw_Jiao26_recorr_plus_halo", ALL_PROFS, "D2b_recorr: RAW JIAO+26 (Pure Re-corr f=0.70, l=2.5, ZERO added var) + HALO TRACERS (B2)"),
+        ("D2c_corrOR24", "D2c_raw_Jiao26_corrOR24_plus_halo", ALL_PROFS, "D2c_corrOR24: RAW JIAO+26 (Clean recorr+OR24 sig=8, l=2.0) + HALO TRACERS (B2)"),
+        ("D3", "D3_biascorr_Jiao26_plus_halo", ALL_PROFS, "D3: EQUILIBRIUM-BIAS-CORR + CLEAN NON-AXISYM COV JIAO+26 + HALO TRACERS (B2)"),
+        ("D4", "D4_GaiaDR4_plus_halo_B2", ALL_PROFS, "D4: GAIA DR4 (Full Monari+26 + Dillamore+26 Vc(20), +3km/s floor) + HALO TRACERS (B2)"),
+        ("D4_no10p5", "D4_no10p5_GaiaDR4_plus_halo_B2", ALL_PROFS, "D4_no10p5: GAIA DR4 (Excl. 10.5 kpc dip, +3km/s floor) + HALO TRACERS (B2)"),
+    ]
+    for short_k, json_k, profs, title in t31_specs:
+        print(f"\n=== {title} ===")
+        if short_k == "D3" and corr_v is not None:
+            print(f"  Smooth directional bias correction at R>=15 kpc: {np.round(corr_v[R_j>=15], 1)} km/s (+ 10 km/s RMS non-axisym cov)")
+        d_map = {}
+        for prof in profs:
+            if (short_k, prof) not in raw_out:
+                continue
+            res = raw_out[(short_k, prof)]
+            d_map[prof] = res
+            record_chain(f"{short_k}_{prof}", res, in_t31=True)
+            flag = "PASS" if res["p_value"] >= 0.05 else "FAIL"
+            print(f"  {prof:8s} | chi2={res['chi2_tot']:6.2f} (rc={res['chi2_rc']:5.1f}, halo={res['chi2_halo']:4.1f})/{res['dof']:2d} "
+                  f"(p={res['p_value']:<9} {flag}) | M200={res['M200_tot_1e11'][0]:.2f}(+{res['M200_tot_1e11'][1]:.2f}/-{res['M200_tot_1e11'][2]:.2f})e11 | "
+                  f"c={res['c200'][0]:4.1f} | rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | gam={res['gamma_19_265'][0]:+.3f} | "
+                  f"Rhat={res['mcmc_max_rhat']:.3f} ESS={res['mcmc_min_ess']:.0f}")
+        results[json_k] = d_map
+
     results["jiao26_einasto_prior_audit"] = jiao_prior_audit
     results["jiao26_mmax_p001_audit"] = mmax_audit
 
-    worst_rhat = max(all_t31_rhats, key=lambda x: x[1])
-    worst_ess = min(all_t31_ess, key=lambda x: x[1])
-    print(f"\n=== TABLE 3.1 GLOBAL MCMC CONVERGENCE SUMMARY ===")
-    print(f"  Worst split-Rhat across all {len(all_t31_rhats)} chains: {worst_rhat[0]} = {worst_rhat[1]:.4f}")
-    print(f"  Minimum ESS across all {len(all_t31_ess)} chains      : {worst_ess[0]} = {worst_ess[1]:.1f}")
-    results["table31_global_convergence"] = {
-        "n_chains": len(all_t31_rhats),
-        "worst_rhat_tag": worst_rhat[0], "worst_rhat": worst_rhat[1],
-        "min_ess_tag": worst_ess[0], "min_ess": worst_ess[1],
-    }
-
-    # -------------------------------------------------------------------------
-    # BARYONIC MODEL MARGINALIZATION (B2 vs McMillan17 vs Cautun20 on D4 & D2a)
-    # -------------------------------------------------------------------------
-    print("\n=== BARYONIC MODEL SENSITIVITY (B2 vs McMillan17 vs Cautun20 on D4 & D2a) ===")
+    # Organize Baryonic Sensitivity (Table 3.2) — B2 reused identically from Table 3.1!
+    print("\n=== BARYONIC MODEL SENSITIVITY (B2 vs McMillan17 vs Cautun20) ===")
     baryon_sens = {}
     for bm_name in ["B2", "McMillan17", "Cautun20"]:
-        bm_i = bms[bm_name]
         baryon_sens[bm_name] = {}
-        for prof in ["NFW", "cNFW", "Einasto"]:
-            nw, ns, nb = mcmc_cfg(prof)
-            r_d4 = fit_halo_profile(prof, bm_name, bm_i, R_dr4, V_dr4, C_dr4, halo_probes=primary_halo,
-                                    bar_res_M20=None, n_walkers=nw, n_steps=ns, burn=nb, seed=92)
-            r_d2 = fit_halo_profile(prof, bm_name, bm_i, R_j, V_j, C_j_diag, halo_probes=primary_halo,
-                                    n_walkers=nw, n_steps=ns, burn=nb, seed=93)
-            baryon_sens[bm_name][prof] = {"D4": r_d4, "D2a": r_d2}
-            print(f"  {bm_name:10s} {prof:7s} | D4: chi2={r_d4['chi2_tot']:5.1f} M200={r_d4['M200_tot_1e11'][0]:.2f}e11 "
-                  f"rho0={r_d4['rho_DM_R0_GeVcm3'][0]:.3f} gam={r_d4['gamma_19_265'][0]:+.3f} | "
-                  f"D2a: chi2={r_d2['chi2_tot']:5.1f} (p={r_d2['p_value']})")
+        for ds_k, profs in [("D2a", CORE_PROFS), ("D2b_recorr", CORE_PROFS),
+                            ("D3", CORE_PROFS), ("D4", CORE_PROFS), ("D4_no10p5", ALL_PROFS)]:
+            baryon_sens[bm_name][ds_k] = {}
+            for prof in profs:
+                if bm_name == "B2":
+                    res = raw_out[(ds_k, prof)]
+                else:
+                    res = raw_out[("BS", bm_name, ds_k, prof)]
+                    record_chain(f"BS_{bm_name}_{ds_k}_{prof}", res, in_t31=False)
+                baryon_sens[bm_name][ds_k][prof] = res
+                flag = "PASS" if res["p_value"] >= 0.05 else "FAIL"
+                print(f"  {bm_name:10s} {ds_k:10s} {prof:7s} | chi2={res['chi2_tot']:5.1f}/{res['dof']:2d} (p={res['p_value']:<9} {flag}) | "
+                      f"M200={res['M200_tot_1e11'][0]:.2f}e11 | c={res['c200'][0]:4.1f} | rho0={res['rho_DM_R0_GeVcm3'][0]:.3f} | "
+                      f"gam={res['gamma_19_265'][0]:+.3f}")
     results["baryonic_sensitivity"] = baryon_sens
 
-    # -------------------------------------------------------------------------
-    # MCMC CONVERGENCE TABLE (Doubled chain length & walkers: beyond fiducial!)
-    # -------------------------------------------------------------------------
-    print("\n=== MCMC CONVERGENCE VERIFICATION (D4 cNFW & Einasto: 1500 -> 3000 -> 6000 steps) ===")
+    # Zero-extra-variance diagonal check on D4_no10p5 (without the 3 km/s spiral-jitter floor on Monari+26)
+    print("\n=== D4_no10p5 ZERO-EXTRA-VARIANCE DIAGONAL CHECK (No 3 km/s Spiral-Jitter Floor) ===")
+    C_dr4o_diag = np.diag(E_dr4[keep_no10]**2)
+    d4o_diag_check = {}
+    for bm_name in ["B2", "McMillan17", "Cautun20"]:
+        bm_i = bms[bm_name]
+        d4o_diag_check[bm_name] = {}
+        vc2_bar = bm_i["vc2"](R_dr4o)
+        h_r = np.array([p["r_kpc"] for p in primary_halo])
+        h_M = np.array([p["M_1e11"] * 10.0 for p in primary_halo])
+        h_ep = np.array([p["err_p"] * 10.0 for p in primary_halo])
+        h_em = np.array([p["err_m"] * 10.0 for p in primary_halo])
+        h_Mbar = bm_i["M_enc"](h_r)
+        all_r = np.concatenate([R_dr4o, h_r])
+        all_Mbar = bm_i["M_enc"](all_r)
+        e_rc = E_dr4[keep_no10]
+        for prof in ["NFW", "cNFW", "Einasto", "Burkert"]:
+            spec = PROFILE_SPECS[prof]
+            lo = np.array([b[0] for b in spec["bounds"]])
+            hi = np.array([b[1] for b in spec["bounds"]])
+            def loss(th):
+                if np.any(th < lo) or np.any(th > hi):
+                    return 1e15
+                Md, _, _, _, _ = eval_halo(prof, all_r, th, bm_i, need_virial=False, bm_M_precomp=all_Mbar)
+                if not np.all(np.isfinite(Md)) or np.any(Md < 0):
+                    return 1e15
+                vc2 = vc2_bar + G_10 * Md[:len(R_dr4o)] / R_dr4o
+                if np.any(vc2 <= 0):
+                    return 1e15
+                c2_rc = float(np.sum(((np.sqrt(vc2) - V_dr4o) / e_rc)**2))
+                diff = (h_Mbar + Md[len(R_dr4o):]) - h_M
+                sig = np.where(diff >= 0, h_ep, h_em)
+                return c2_rc + float(np.sum((diff / sig)**2))
+            best = minimize(loss, spec["init"], method="Nelder-Mead", options={"maxiter": 2500})
+            dof = len(R_dr4o) + len(h_r) - spec["k"]
+            pv = float(1.0 - chi2_dist.cdf(best.fun, df=dof))
+            Md, _, M200_dm, _, _ = eval_halo(prof, np.array([19.0, 26.5]), best.x, bm_i)
+            vc2_1926 = bm_i["vc2"](np.array([19.0, 26.5]))
+            gam = float(np.log(np.sqrt(vc2_1926[1] + G_10 * Md[1] / 26.5) / np.sqrt(vc2_1926[0] + G_10 * Md[0] / 19.0)) / np.log(26.5 / 19.0))
+            M200_tot = (M200_dm + bm_i["M_tot_1e10"]) / 10.0
+            d4o_diag_check[bm_name][prof] = {
+                "chi2": round(float(best.fun), 2), "dof": dof,
+                "p_value": float(f"{pv:.3e}") if pv < 1e-3 else round(pv, 4),
+                "M200_tot_mle": round(float(M200_tot), 2),
+                "gamma_19_265_mle": round(gam, 3),
+            }
+            print(f"  {bm_name:10s} {prof:7s}: chi2={best.fun:6.2f}/{dof} p={d4o_diag_check[bm_name][prof]['p_value']} | M200={M200_tot:.2f} | gam={gam:+.3f}")
+    results["d4_no10p5_diag_check"] = d4o_diag_check
+
+    # Global MCMC Convergence Summary
+    worst_t31_rhat = max(all_t31_rhats, key=lambda x: x[1])
+    worst_t31_ess = min(all_t31_ess, key=lambda x: x[1])
+    worst_all_rhat = max(all_chain_rhats, key=lambda x: x[1])
+    worst_all_ess = min(all_chain_ess, key=lambda x: x[1])
+    print(f"\n=== GLOBAL MCMC CONVERGENCE SUMMARY ===")
+    print(f"  Table 3.1 ({len(all_t31_rhats)} chains): worst split-Rhat = {worst_t31_rhat[0]} ({worst_t31_rhat[1]:.4f}), min ESS = {worst_t31_ess[0]} ({worst_t31_ess[1]:.1f})")
+    print(f"  All T3.1+T3.2 ({len(all_chain_rhats)} chains): worst split-Rhat = {worst_all_rhat[0]} ({worst_all_rhat[1]:.4f}), min ESS = {worst_all_ess[0]} ({worst_all_ess[1]:.1f})")
+    results["table31_global_convergence"] = {
+        "n_chains_t31": len(all_t31_rhats),
+        "worst_rhat_t31_tag": worst_t31_rhat[0], "worst_rhat_t31": worst_t31_rhat[1],
+        "min_ess_t31_tag": worst_t31_ess[0], "min_ess_t31": worst_t31_ess[1],
+        "n_chains_all": len(all_chain_rhats),
+        "worst_rhat_all_tag": worst_all_rhat[0], "worst_rhat_all": worst_all_rhat[1],
+        "min_ess_all_tag": worst_all_ess[0], "min_ess_all": worst_all_ess[1],
+    }
+
+    # Table 3.3: MCMC Convergence Verification (Acceptable D4_no10p5 Cautun20 cNFW & Einasto)
+    print("\n=== MCMC CONVERGENCE VERIFICATION (Acceptable D4_no10p5 Cautun20 cNFW & Einasto) ===")
     mcmc_conv = []
     for prof in ["cNFW", "Einasto"]:
         for nw, ns, nb in [(16, 1500, 500), (24, 3000, 1000), (32, 6000, 2000)]:
-            r_c = fit_halo_profile(prof, "B2", bm_B2, R_dr4, V_dr4, C_dr4, halo_probes=primary_halo,
-                                   bar_res_M20=None, n_walkers=nw, n_steps=ns, burn=nb, seed=105)
+            r_c = raw_out[("CONV", prof, nw, ns, nb)]
             row = {
+                "dataset": "D4_no10p5_Cautun20",
                 "profile": prof, "walkers": nw, "steps": ns, "burn": nb,
+                "p_value": r_c["p_value"],
                 "M200_med": r_c["M200_tot_1e11"][0], "M200_err_p": r_c["M200_tot_1e11"][1],
                 "gamma_19_265": r_c["gamma_19_265"][0], "rho0": r_c["rho_DM_R0_GeVcm3"][0],
                 "max_rhat": r_c["mcmc_max_rhat"], "min_ess": r_c["mcmc_min_ess"],
             }
             mcmc_conv.append(row)
-            print(f"  {prof:7s} W={nw:2d} S={ns:4d} | M200={row['M200_med']:.3f}+/-{row['M200_err_p']:.3f} | "
+            print(f"  {prof:7s} W={nw:2d} S={ns:4d} (p={row['p_value']}) | M200={row['M200_med']:.3f}+/-{row['M200_err_p']:.3f} | "
                   f"gam={row['gamma_19_265']:+.4f} | rho0={row['rho0']:.4f} | Rhat={row['max_rhat']:.4f} ESS={row['min_ess']:.0f}")
     results["mcmc_convergence"] = mcmc_conv
+
+    # -------------------------------------------------------------------------
+    # PROGRAMMATIC ACCEPTABLE-FITS SUMMARY (Strictly p >= 0.05 joint disk+halo fits!)
+    # -------------------------------------------------------------------------
+    # Collect all unique joint disk+halo fits (excluding D1 disk-only)
+    unique_joint = []
+    for ds_k, profs in [("D2a", ALL_PROFS), ("D2b_recorr", ALL_PROFS), ("D2c_corrOR24", ALL_PROFS),
+                        ("D3", ALL_PROFS), ("D4", ALL_PROFS), ("D4_no10p5", ALL_PROFS)]:
+        for prof in profs:
+            if (ds_k, prof) in raw_out:
+                unique_joint.append((ds_k, "B2", prof, raw_out[(ds_k, prof)]))
+    for bm_name in ["McMillan17", "Cautun20"]:
+        for ds_k, profs in [("D2a", CORE_PROFS), ("D2b_recorr", CORE_PROFS),
+                            ("D3", CORE_PROFS), ("D4", CORE_PROFS), ("D4_no10p5", ALL_PROFS)]:
+            for prof in profs:
+                if ("BS", bm_name, ds_k, prof) in raw_out:
+                    unique_joint.append((ds_k, bm_name, prof, raw_out[("BS", bm_name, ds_k, prof)]))
+
+    def summarize_subset(items):
+        if not items:
+            return {"n_fits": 0}
+        m200s = [x[3]["M200_tot_1e11"][0] for x in items]
+        gams = [x[3]["gamma_19_265"][0] for x in items]
+        rhos = [x[3]["rho_DM_R0_GeVcm3"][0] for x in items]
+        c200s = [x[3]["c200"][0] for x in items]
+        pvals = [x[3]["p_value"] for x in items]
+        i_mmax = int(np.argmax(m200s))
+        i_mmin = int(np.argmin(m200s))
+        i_gmin = int(np.argmin(gams))
+        i_gmax = int(np.argmax(gams))
+        # Compare against Roche+24: 6.4 (+1.5/-1.4)e11 Msun -> upper 1-sigma = 7.9e11
+        r24_med = ROCHE24_VESC_NFW["M200c_1e11"]
+        r24_hi = r24_med + ROCHE24_VESC_NFW["err_p"]
+        r24_lo = r24_med - ROCHE24_VESC_NFW["err_m"]
+        max_item = items[i_mmax]
+        max_M, _, max_em = max_item[3]["M200_tot_1e11"]
+        sig_vs_r24_alone = (max_M - r24_med) / ROCHE24_VESC_NFW["err_p"]
+        sig_vs_r24_comb = (max_M - r24_med) / np.sqrt(ROCHE24_VESC_NFW["err_p"]**2 + max_em**2)
+        return {
+            "n_fits": len(items),
+            "p_range": [min(pvals), max(pvals)],
+            "M200_tot_range_1e11": [round(min(m200s), 3), round(max(m200s), 3)],
+            "M200_min_fit": f"{items[i_mmin][0]}/{items[i_mmin][1]}/{items[i_mmin][2]} (p={items[i_mmin][3]['p_value']})",
+            "M200_max_fit": f"{max_item[0]}/{max_item[1]}/{max_item[2]} (p={max_item[3]['p_value']})",
+            "gamma_19_265_range": [round(min(gams), 3), round(max(gams), 3)],
+            "gamma_min_fit": f"{items[i_gmin][0]}/{items[i_gmin][1]}/{items[i_gmin][2]} (p={items[i_gmin][3]['p_value']})",
+            "gamma_max_fit": f"{items[i_gmax][0]}/{items[i_gmax][1]}/{items[i_gmax][2]} (p={items[i_gmax][3]['p_value']})",
+            "rho_DM_R0_range": [round(min(rhos), 3), round(max(rhos), 3)],
+            "c200_range": [round(min(c200s), 2), round(max(c200s), 2)],
+            "all_within_Roche24_1sig": bool(min(m200s) >= r24_lo and max(m200s) <= r24_hi),
+            "max_M200_sigma_above_Roche24_err_alone": round(float(sig_vs_r24_alone), 2),
+            "max_M200_sigma_above_Roche24_combined": round(float(sig_vs_r24_comb), 2),
+        }
+
+    primary_ds = {"D2b_recorr", "D2c_corrOR24", "D3", "D4_no10p5"}
+    acc_primary = [x for x in unique_joint if x[0] in primary_ds and x[3]["p_value"] >= 0.05]
+    acc_all = [x for x in unique_joint if x[3]["p_value"] >= 0.05]
+    acc_b2_primary = [x for x in acc_primary if x[1] == "B2"]
+    acc_dr4 = [x for x in unique_joint if x[0] == "D4_no10p5" and x[3]["p_value"] >= 0.05]
+
+    by_profile = {prof: summarize_subset([x for x in acc_primary if x[2] == prof]) for prof in ALL_PROFS}
+    by_profile_incl_d2a = {prof: summarize_subset([x for x in acc_all if x[2] == prof]) for prof in ALL_PROFS}
+    by_dataset = {}
+    for ds_k in ["D2a", "D2b_recorr", "D2c_corrOR24", "D3", "D4", "D4_no10p5"]:
+        ds_tot = [x for x in unique_joint if x[0] == ds_k]
+        ds_pass = [x for x in ds_tot if x[3]["p_value"] >= 0.05]
+        s = summarize_subset(ds_pass)
+        s["n_total_tested"] = len(ds_tot)
+        by_dataset[ds_k] = s
+
+    acc_summary = {
+        "p_threshold": 0.05,
+        "primary_acceptable_joint_p_ge_0p05": summarize_subset(acc_primary),
+        "primary_acceptable_B2_only": summarize_subset(acc_b2_primary),
+        "all_acceptable_joint_incl_D2a": summarize_subset(acc_all),
+        "acceptable_DR4_no10p5_only": summarize_subset(acc_dr4),
+        "by_profile_primary_p_ge_0p05": by_profile,
+        "by_profile_incl_D2a_p_ge_0p05": by_profile_incl_d2a,
+        "by_dataset_p_ge_0p05": by_dataset,
+    }
+    results["acceptable_fits_summary"] = acc_summary
+
+    print("\n=== ACCEPTABLE JOINT FITS SUMMARY (STRICTLY p >= 0.05) ===")
+    sp = acc_summary["primary_acceptable_joint_p_ge_0p05"]
+    print(f"  Primary (D2b_recorr/D2c/D3/D4_no10p5, n={sp['n_fits']}): "
+          f"gamma={sp['gamma_19_265_range']}, M200={sp['M200_tot_range_1e11']}, rho0={sp['rho_DM_R0_range']}")
+    sa = acc_summary["all_acceptable_joint_incl_D2a"]
+    print(f"  All incl. passing D2a (n={sa['n_fits']}): "
+          f"gamma={sa['gamma_19_265_range']}, M200={sa['M200_tot_range_1e11']}, rho0={sa['rho_DM_R0_range']}")
+    for prof, ps in by_profile.items():
+        print(f"  {prof:8s} (n={ps['n_fits']:2d}): M200={ps['M200_tot_range_1e11']}, gam={ps['gamma_19_265_range']}, "
+              f"rho0={ps['rho_DM_R0_range']}, within_R24_1sig={ps['all_within_Roche24_1sig']} "
+              f"(max +{ps['max_M200_sigma_above_Roche24_err_alone']}s R24-err / +{ps['max_M200_sigma_above_Roche24_combined']}s comb)")
+
+    # -------------------------------------------------------------------------
+    # MODEL-INDEPENDENT SPHERICAL MONOTONICITY BOUND + NO-OUTER-DISK ABLATION + DR4 UNIFORM PRIOR CHECK
+    # -------------------------------------------------------------------------
+    print("\n=== NON-PARAMETRIC SPHERICAL MONOTONICITY BOUND (d rho_DM / dr <= 0, ZERO PARAMETRIC HALO) ===")
+    r1_b, r2_b, r3_b = 19.0, 26.5, 32.4
+    mono_bound = {}
+    for cond_k, wp in [
+        ("d_rho_dr_le_0", (r2_b**3 - r1_b**3) / (r3_b**3 - r1_b**3)),
+        ("d_r2rho_dr_le_0", (r2_b - r1_b) / (r3_b - r1_b)),
+    ]:
+        mono_bound[cond_k] = {"weight": round(wp, 5), "cases": {}}
+        for bm_name in ["B2", "McMillan17", "Cautun20"]:
+            bm_i = bms[bm_name]
+            vc2_19 = float(bm_i["vc2"](r1_b))
+            vc2_265 = float(bm_i["vc2"](r2_b))
+            Mbar_32 = float(bm_i["M_enc"](r3_b)) / 10.0
+            mono_bound[cond_k]["cases"][bm_name] = {}
+            for src_lbl, v19 in [("Jiao26_interp19", 207.85), ("Monari26_Ext19", 216.5), ("Monari26_Uni19", 213.4)]:
+                rec_b = {}
+                for tag_m, M32 in [("Koposov23_central_2p85", 2.85), ("Koposov23_minus2sig_2p67", 2.67)]:
+                    Mdm_19 = (v19**2 - vc2_19) * r1_b / (G_10 * 10.0)
+                    Mdm_32 = M32 - Mbar_32
+                    Mdm_265_min = (1.0 - wp) * Mdm_19 + wp * Mdm_32
+                    vc_265_min = float(np.sqrt(vc2_265 + G_10 * (10.0 * Mdm_265_min) / r2_b))
+                    gam_min = float(np.log(vc_265_min / v19) / np.log(r2_b / r1_b))
+                    rec_b[tag_m] = {"Vc26p5_min_kms": round(vc_265_min, 2), "gamma_min_19_265": round(gam_min, 3)}
+                mono_bound[cond_k]["cases"][bm_name][src_lbl] = rec_b
+                if bm_name == "B2" or src_lbl == "Jiao26_interp19":
+                    c0 = rec_b["Koposov23_central_2p85"]; cm = rec_b["Koposov23_minus2sig_2p67"]
+                    print(f"  {cond_k:15s} {bm_name:10s} {src_lbl:15s}: gam>={c0['gamma_min_19_265']:+.3f} (Vc>={c0['Vc26p5_min_kms']:.1f}) | "
+                          f"M32-2sig: gam>={cm['gamma_min_19_265']:+.3f} (Vc>={cm['Vc26p5_min_kms']:.1f})")
+    results["nonparametric_monotonicity_bound"] = mono_bound
+
+    print("\n=== NO-OUTER-DISK ABLATION (Jiao+26 R<=15.5 kpc + Halo Tracers ONLY, ZERO R>16 Disk Data) ===")
+    m_in = R_j <= 15.5
+    R_in, V_in, E_in = R_j[m_in], V_j[m_in], E_j[m_in]
+    vc2_bar_in = bm_B2["vc2"](R_in)
+    h_r = np.array([p["r_kpc"] for p in primary_halo])
+    h_M = np.array([p["M_1e11"] * 10.0 for p in primary_halo])
+    h_ep = np.array([p["err_p"] * 10.0 for p in primary_halo])
+    h_em = np.array([p["err_m"] * 10.0 for p in primary_halo])
+    h_Mbar = bm_B2["M_enc"](h_r)
+    all_r_in = np.concatenate([R_in, h_r])
+    all_Mbar_in = bm_B2["M_enc"](all_r_in)
+    no_outer = {}
+    for prof in ALL_PROFS:
+        spec = PROFILE_SPECS[prof]
+        lo = np.array([b[0] for b in spec["bounds"]]); hi = np.array([b[1] for b in spec["bounds"]])
+        def loss_in(th):
+            if np.any(th < lo) or np.any(th > hi):
+                return 1e15
+            Md, _, _, _, _ = eval_halo(prof, all_r_in, th, bm_B2, need_virial=False, bm_M_precomp=all_Mbar_in)
+            if not np.all(np.isfinite(Md)) or np.any(Md < 0):
+                return 1e15
+            vc2 = vc2_bar_in + G_10 * Md[:len(R_in)] / R_in
+            if np.any(vc2 <= 0):
+                return 1e15
+            c2_rc = float(np.sum(((np.sqrt(vc2) - V_in) / E_in)**2))
+            diff = (h_Mbar + Md[len(R_in):]) - h_M
+            sig = np.where(diff >= 0, h_ep, h_em)
+            return c2_rc + float(np.sum((diff / sig)**2))
+        best = minimize(loss_in, spec["init"], method="Nelder-Mead", options={"maxiter": 3000})
+        dof = len(R_in) + len(h_r) - spec["k"]
+        pv = float(1.0 - chi2_dist.cdf(best.fun, df=dof))
+        Md, _, M200_dm, _, _ = eval_halo(prof, np.array([19.0, 26.5]), best.x, bm_B2)
+        vc2_1926 = bm_B2["vc2"](np.array([19.0, 26.5]))
+        gam = float(np.log(np.sqrt(vc2_1926[1] + G_10 * Md[1] / 26.5) / np.sqrt(vc2_1926[0] + G_10 * Md[0] / 19.0)) / np.log(26.5 / 19.0))
+        M200_tot = (M200_dm + bm_B2["M_tot_1e10"]) / 10.0
+        no_outer[prof] = {
+            "chi2": round(float(best.fun), 2), "dof": dof,
+            "p_value": float(f"{pv:.3e}") if pv < 1e-3 else round(pv, 4),
+            "M200_tot_mle": round(float(M200_tot), 2),
+            "gamma_19_265_mle": round(gam, 3),
+        }
+        print(f"  {prof:8s}: chi2={best.fun:5.2f}/{dof:2d} (p={no_outer[prof]['p_value']}) | M200={M200_tot:.2f}e11 | gam(19-26.5)={gam:+.3f}")
+    results["no_outer_disk_ablation_B2"] = no_outer
+
+    print("\n=== D4_no10p5 MONARI+26 UNIFORM SOLAR-PRIOR CHECK ===")
+    R_u = np.concatenate([MONARI26_UNI[:, 0], [DILLAMORE26["R_kpc"]]])
+    V_u = np.concatenate([MONARI26_UNI[:, 1], [DILLAMORE26["Vc_kms"]]])
+    E_u = np.concatenate([0.5 * (MONARI26_UNI[:, 2] + MONARI26_UNI[:, 3]),
+                          [0.5 * (DILLAMORE26["Vc_err_plus"] + DILLAMORE26["Vc_err_minus"])]])
+    keep_u = R_u != 10.5
+    C_u3 = np.diag(E_u**2)
+    dRm_u = MONARI26_UNI[:, 0][:, None] - MONARI26_UNI[:, 0][None, :]
+    C_u3[:7, :7] += (3.0**2) * np.exp(-0.5 * (dRm_u / 2.5)**2)
+    d4o_uni_check = {}
+    for cov_lbl, C_full in [("with_3kms_floor", C_u3), ("diag_no_floor", np.diag(E_u**2))]:
+        R_k, V_k, C_k = R_u[keep_u], V_u[keep_u], C_full[np.ix_(keep_u, keep_u)]
+        cf_u, _ = cho_factor(C_k, lower=True)
+        Linv_u = solve_triangular(cf_u, np.eye(len(R_k)), lower=True)
+        d4o_uni_check[cov_lbl] = {}
+        for bm_name in ["B2", "McMillan17", "Cautun20"]:
+            bm_i = bms[bm_name]
+            vc2_bar_u = bm_i["vc2"](R_k)
+            h_Mbar_u = bm_i["M_enc"](h_r)
+            all_r_u = np.concatenate([R_k, h_r])
+            all_Mbar_u = bm_i["M_enc"](all_r_u)
+            d4o_uni_check[cov_lbl][bm_name] = {}
+            for prof in ["NFW", "cNFW", "Einasto", "Burkert"]:
+                spec = PROFILE_SPECS[prof]
+                lo = np.array([b[0] for b in spec["bounds"]]); hi = np.array([b[1] for b in spec["bounds"]])
+                def loss_u(th):
+                    if np.any(th < lo) or np.any(th > hi):
+                        return 1e15
+                    Md, _, _, _, _ = eval_halo(prof, all_r_u, th, bm_i, need_virial=False, bm_M_precomp=all_Mbar_u)
+                    if not np.all(np.isfinite(Md)) or np.any(Md < 0):
+                        return 1e15
+                    vc2 = vc2_bar_u + G_10 * Md[:len(R_k)] / R_k
+                    if np.any(vc2 <= 0):
+                        return 1e15
+                    u = Linv_u @ (np.sqrt(vc2) - V_k)
+                    diff = (h_Mbar_u + Md[len(R_k):]) - h_M
+                    sig = np.where(diff >= 0, h_ep, h_em)
+                    return float(u @ u) + float(np.sum((diff / sig)**2))
+                best = minimize(loss_u, spec["init"], method="Nelder-Mead", options={"maxiter": 2500})
+                dof = len(R_k) + len(h_r) - spec["k"]
+                pv = float(1.0 - chi2_dist.cdf(best.fun, df=dof))
+                Md, _, M200_dm, _, _ = eval_halo(prof, np.array([19.0, 26.5]), best.x, bm_i)
+                vc2_1926 = bm_i["vc2"](np.array([19.0, 26.5]))
+                gam = float(np.log(np.sqrt(vc2_1926[1] + G_10 * Md[1] / 26.5) / np.sqrt(vc2_1926[0] + G_10 * Md[0] / 19.0)) / np.log(26.5 / 19.0))
+                M200_tot = (M200_dm + bm_i["M_tot_1e10"]) / 10.0
+                d4o_uni_check[cov_lbl][bm_name][prof] = {
+                    "chi2": round(float(best.fun), 2), "dof": dof,
+                    "p_value": float(f"{pv:.3e}") if pv < 1e-3 else round(pv, 4),
+                    "M200_tot_mle": round(float(M200_tot), 2),
+                    "gamma_19_265_mle": round(gam, 3),
+                }
+            row_s = " | ".join(f"{p}:p={d4o_uni_check[cov_lbl][bm_name][p]['p_value']},M={d4o_uni_check[cov_lbl][bm_name][p]['M200_tot_mle']},g={d4o_uni_check[cov_lbl][bm_name][p]['gamma_19_265_mle']:+.3f}" for p in ["NFW", "cNFW", "Einasto", "Burkert"])
+            print(f"  {cov_lbl:15s} {bm_name:10s} | {row_s}")
+    results["d4_no10p5_uniform_prior_check"] = d4o_uni_check
+
     results["total_runtime_s"] = round(time.time() - t0, 2)
 
     out_path = os.path.join(SCRIPT_DIR, "part3_results.json")

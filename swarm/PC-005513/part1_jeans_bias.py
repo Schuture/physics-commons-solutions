@@ -552,12 +552,7 @@ def analyze_real_gaia_dr3():
     if os.path.exists(local_gz):
         df = pd.read_csv(local_gz)
     else:
-        p1 = ".tmp/PC-005513/gaia_dr3_anticenter_giants.csv"
-        p2 = ".tmp/PC-005513/gaia_dr3_far_giants.csv"
-        dfs = [pd.read_csv(p) for p in [p1, p2] if os.path.exists(p)]
-        if not dfs:
-            return None
-        df = pd.concat(dfs, ignore_index=True).drop_duplicates(subset=["source_id"])
+        return None
 
     A_G = np.array([
         [-0.0548755604162154, -0.8734370902348850, -0.4838350155487132],
@@ -969,6 +964,37 @@ def run_all_part1():
                                 include_midplane_tilt=True, apply_jiao_vphi_cut=True,
                                 apply_jiao_2d_clip=1.95, cov_sub_vphi2=cpp, cov_sub_vR2=cRp)
     summarize("JOINT_pert_10pct_clip20pct_h3.75", rjp_full)
+
+    # Scan ALL 8 azimuthal sectors of C3 with the full perturbed pipeline (verifying max 22 kpc bias across all phases)
+    jp_sec_d16, jp_sec_d20, jp_sec_d22, jp_sec_d25, jp_sec_gam = [], [], [], [], []
+    for phi0_deg in [0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0]:
+        Rop_s, _, zop_s, vRop_s, vpop_s, vzop_s, wop_s, cRp_s, cpp_s = forward_observe_anticenter(
+            xp, yp, zp, vxp, vyp, vzp, wf, f_d=0.10, dist_model="lognormal",
+            phi_center_deg=phi0_deg, wedge_phi_deg=30.0, seed=202
+        )
+        rjp_s = compute_jeans_rc(Rop_s, zop_s, vRop_s, vpop_s, vzop_s, wop_s, bin_edges, z_cut=2.0,
+                                 mode="jiao_pipeline", fixed_hR=3.75, fit_exp_sigR=True,
+                                 include_midplane_tilt=True, apply_jiao_vphi_cut=True,
+                                 apply_jiao_2d_clip=1.95, cov_sub_vphi2=cpp_s, cov_sub_vR2=cRp_s)
+        vct_s = np.array([true_vc_midplane(r) for r in rjp_s["R"]])
+        dvc_s = rjp_s["Vc"] - vct_s
+        jp_sec_d16.append(round(float(dvc_s[int(np.argmin(np.abs(rjp_s["R"] - 16.0)))]), 2))
+        jp_sec_d20.append(round(float(dvc_s[int(np.argmin(np.abs(rjp_s["R"] - 20.0)))]), 2))
+        jp_sec_d22.append(round(float(dvc_s[int(np.argmin(np.abs(rjp_s["R"] - 22.0)))]), 2))
+        jp_sec_d25.append(round(float(dvc_s[int(np.argmin(np.abs(rjp_s["R"] - 25.0)))]), 2))
+        jp_sec_gam.append(round(float(fit_outer_powerlaw(rjp_s["R"], rjp_s["Vc"], Rmin=16.0)), 4))
+    decomp["JOINT_pert_10pct_clip20pct_h3.75_8sector_summary"] = {
+        "phis_deg": [0, 45, 90, 135, 180, 225, 270, 315],
+        "dVc16_kms": jp_sec_d16, "dVc20_kms": jp_sec_d20,
+        "dVc22_kms": jp_sec_d22, "dVc25_kms": jp_sec_d25, "gamma_16_26": jp_sec_gam,
+        "min_dVc20_kms": min(jp_sec_d20), "max_dVc20_kms": max(jp_sec_d20),
+        "min_dVc22_kms": min(jp_sec_d22), "max_dVc22_kms": max(jp_sec_d22),
+        "min_dVc25_kms": min(jp_sec_d25), "max_dVc25_kms": max(jp_sec_d25),
+        "min_gamma": min(jp_sec_gam), "max_gamma": max(jp_sec_gam),
+    }
+    print(f"  JOINT_pert 8-sector range: dVc(20) in [{min(jp_sec_d20):+.1f}, {max(jp_sec_d20):+.1f}], "
+          f"dVc(22) in [{min(jp_sec_d22):+.1f}, {max(jp_sec_d22):+.1f}], "
+          f"dVc(25) in [{min(jp_sec_d25):+.1f}, {max(jp_sec_d25):+.1f}], gam in [{min(jp_sec_gam):+.3f}, {max(jp_sec_gam):+.3f}]")
 
     # Cold Cepheid comparison (sigma_R0 = 18 km/s, f_d = 4%, unclipped!)
     print("\n=== COLD CEPHEID COMPARISON (sigma_R0=18 km/s, f_d=4%, unclipped) ===")

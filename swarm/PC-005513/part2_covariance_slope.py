@@ -5,9 +5,11 @@ Circular-Speed Slope gamma(16-26.5 kpc) and Cross-Dataset Tension Analysis
 
 Features:
   1. Exact reproduction of Jiao+26 (arXiv:2609.30364v3 Sec V.3) diagonal power-law & Keplerian fits.
-  2. Re-correlation of Jiao+26's OWN coherent systematic error budget (zero extra diagonal variance!).
-  3. Full explicit Jacobian systematic covariance (R0, V_phi,sun, h2, h_sigma, dist scale)
-     + Oman & Riley (2024, arXiv:2404.03726) radially correlated GP kernel (l_c = 1.5-2.5 kpc, sig_corr = 0-10 km/s).
+  2. Re-correlation of Jiao+26's OWN coherent systematic error budget (zero extra diagonal variance!)
+     and a zero-inflation parameter-Jacobian correlation test.
+  3. Clean non-overlapping external Oman & Riley (2024, arXiv:2404.03726) radially correlated GP
+     disequilibrium models (NO duplicate Solar/h2/h_sigma/azimuthal-splitting terms on top of Table 1),
+     with explicit variance-only vs correlation-only decomposition of flat-RC exclusion and Bayes factors.
   4. Exact 2D numerical quadrature posteriors, Delta-chi2, and Bayes factors (Keplerian vs mild vs flat),
      with explicit quadrature grid convergence check (200 -> 400 -> 800).
   5. R_min sensitivity scan (15, 16, 17, 18, 19 kpc) across all 5 disk RC datasets.
@@ -155,19 +157,22 @@ def exact_powerlaw_posterior(R, Vc, C, gamma_range=(-1.2, 0.4), n_gamma=401):
     }
 
 
-def build_jiao26_covariance(R, Vc, e_Vc, mode="diag", f_sys=0.70, l_c=2.5, sig_corr=0.0):
+def build_jiao26_covariance(R, Vc, e_Vc, mode="diag", f_sys=0.70, l_c=2.5, sig_corr=0.0, l_sys=2.5):
     """
-    Build covariance matrix C for Jiao+26 Table 1:
+    Build covariance matrix C for Jiao+26 Table 1 without overlapping parameter/asymmetry double-counting:
       - 'diag': C = diag(e_Vc^2) (exact Jiao+26 Eq. 20/22).
-      - 'recorr_own_sys': Keeps EXACT same diagonal variance e_Vc^2 (ZERO inflation!),
+      - 'recorr_own_sys': Strictly preserves C_ii == e_Vc[i]^2 (ZERO added variance!),
         splits e_Vc^2 = (1 - f_sys^2)*e_Vc^2 (stat) + f_sys^2*e_Vc^2 (coherent sys),
         and correlates the coherent sys part across radius via exp(-(Ri-Rj)^2 / (2 l_c^2)).
-        Note: Jiao+26 Sec IV.5 states total sys reaches 4-5% of Vc in outer bins (~8-9 km/s),
-        which is 60-85% of e_Vc at R=16-22 kpc!
-      - 'jacobian_plus_OR24': Adds explicit physical coherent parameter Jacobian covariance
-        (R0 +/- 0.05 kpc, V_phi,sun +/- 2.0 km/s, outer scale length h2 = 3.75 +/- 0.53 kpc,
-         h_sigma = 27.35 +/- 1.14 kpc, distance scale delta_d/d +/- 3%) PLUS Oman & Riley (2024)
-        radial-correlation GP kernel sig_corr^2 * exp(-(Ri-Rj)^2 / (2 l_c^2)).
+      - 'jac_fixed_var': Diagnostic test embedding the analytical parameter-Jacobian covariance
+        (V_phi,sun +/- 2.0 km/s, h2 +/- 0.53 kpc, h_sigma +/- 1.14 kpc, 3% distance scale)
+        strictly inside Jiao+26's published variance (C_ii == e_Vc[i]^2, zero inflation).
+      - 'diag_plus_OR24': Adds ONLY an external Oman & Riley (2024) / Part-1 global non-axisymmetric
+        disequilibrium GP kernel sig_corr^2 * exp(-(Ri-Rj)^2 / (2 l_c^2)) to Jiao+26's Table 1
+        diagonal (no duplicate Solar/h2/h_sigma/azimuthal-splitting terms).
+      - 'recorr_plus_OR24': Re-correlates Jiao+26's own systematic budget at fixed original variance
+        (f_sys, l_sys) PLUS the external correlated non-axisymmetric GP kernel (sig_corr, l_c),
+        again with zero duplicate parameter-Jacobian or local-asymmetry terms.
     """
     n = len(R)
     if mode == "diag":
@@ -177,49 +182,94 @@ def build_jiao26_covariance(R, Vc, e_Vc, mode="diag", f_sys=0.70, l_c=2.5, sig_c
     K_rbf = np.exp(-0.5 * (dR / l_c)**2)
 
     if mode == "recorr_own_sys":
-        # Note: strictly preserves C_ii = e_Vc[i]^2 !
+        # Strictly preserves C_ii = e_Vc[i]^2 !
         sig_sys = f_sys * e_Vc
         sig_stat = np.sqrt(1.0 - f_sys**2) * e_Vc
         C = np.diag(sig_stat**2) + np.outer(sig_sys, sig_sys) * K_rbf
         return C
 
-    if mode == "jacobian_plus_OR24":
-        # Start with diagonal e_Vc^2 (or separate stat + coherent Jacobian)
-        # To avoid double-counting Solar/h2/h_sigma already partly inside Jiao+26's e_Vc,
-        # we decompose Jiao+26's e_Vc^2 = stat^2 + sys_diag^2 where sys_jiao(R) ~ 0.015->0.045*Vc,
-        # keep stat^2 on diagonal, and replace coherent systematics with full rank-k Jacobian C_sys
-        # PLUS Oman & Riley (2024) radial correlation kernel!
-        # Let's compute exact analytical Jeans sensitivities dVc/d(theta):
-        #   In Jiao+26 Eq. 15: Vc^2 = <vphi^2> + <vR^2> * (R/h2 + 2R/h_sig - 1) - R * tilt
-        #   with sig_R(R) ~ 50 * exp(-R/27.35) km/s (Jiao+26 Fig. 8).
+    if mode == "jac_fixed_var":
+        # Exact analytical Jeans sensitivities embedded strictly inside e_Vc^2 (zero added variance)
         sigR2 = (50.0 * np.exp(-R / 27.35))**2
-        # 1. dVc / d(V_phi,sun) ~ +1.0 (coherent shift in anticenter v_phi)
-        J_vsun = np.ones(n) * 2.0  # sigma_Vsun = 2.0 km/s
-        # 2. dVc / d(h2) = -(1/(2 Vc)) * sigR2 * R / h2^2, with sigma_h2 = 0.53 kpc (Jiao+26 Eq. 8)
+        J_vsun = np.ones(n) * 2.0
         J_h2 = -(sigR2 * R / (3.75**2)) / (2.0 * Vc) * 0.53
-        # 3. dVc / d(h_sig) = -(1/(2 Vc)) * sigR2 * 2R / h_sig^2, with sigma_hsig = 1.14 kpc (Jiao+26 IV.3)
         J_hsig = -(2.0 * sigR2 * R / (27.35**2)) / (2.0 * Vc) * 1.14
-        # 4. Distance-scale calibration systematic (delta_d/d = 3%): shifts anticenter v_phi by -(Vsun - Vc)*0.03
-        #    and shifts R by +0.03*(R - R0)
         J_dist = -0.03 * np.maximum(247.3 - Vc, 10.0) * np.clip((R - 8.178) / 10.0, 0.0, 1.5)
-        # 5. Coherent outer-disk asymmetry from Jiao+26's own azimuthal/vertical splitting (~3% of Vc for R>15)
-        sig_asym = np.where(R > 14.0, 0.035 * Vc * np.clip((R - 14.0) / 8.0, 0.2, 1.2), 0.01 * Vc)
-
-        # Preserve at least Jiao+26's stat variance on the diagonal
-        # Approximate Jiao+26 stat fraction (~65% of variance inside 15 kpc, ~50% outside)
-        # Actually, to be strictly conservative & transparent:
-        # C_total = diag(e_stat^2) + C_jac + C_asym_corr + C_OR24
-        # where e_stat^2 = max(0.35 * e_Vc^2, e_Vc^2 - diag(C_jac + C_asym_corr)) so diagonal >= e_Vc^2!
         C_jac = (np.outer(J_vsun, J_vsun) + np.outer(J_h2, J_h2)
                  + np.outer(J_hsig, J_hsig) + np.outer(J_dist, J_dist))
-        C_asym = np.outer(sig_asym, sig_asym) * np.exp(-0.5 * (dR / 4.0)**2)
-        C_or24 = (sig_corr**2) * K_rbf
-        diag_coh = np.diag(C_jac + C_asym)
-        diag_stat = np.maximum(0.35 * e_Vc**2, e_Vc**2 - diag_coh)
-        C = np.diag(diag_stat) + C_jac + C_asym + C_or24
-        return C
+        diag_jac = np.diag(C_jac)
+        if np.any(diag_jac >= e_Vc**2):
+            scale = np.minimum(1.0, 0.90 * e_Vc / np.sqrt(np.maximum(diag_jac, 1e-30)))
+            C_jac = C_jac * np.outer(scale, scale)
+            diag_jac = np.diag(C_jac)
+        return np.diag(e_Vc**2 - diag_jac) + C_jac
+
+    if mode == "diag_plus_OR24":
+        return np.diag(e_Vc**2) + (sig_corr**2) * K_rbf
+
+    if mode == "recorr_plus_OR24":
+        K_sys = np.exp(-0.5 * (dR / l_sys)**2)
+        sig_sys = f_sys * e_Vc
+        sig_stat = np.sqrt(1.0 - f_sys**2) * e_Vc
+        C_own = np.diag(sig_stat**2) + np.outer(sig_sys, sig_sys) * K_sys
+        return C_own + (sig_corr**2) * K_rbf
 
     raise ValueError(mode)
+
+
+def decompose_variance_vs_correlation(R, Vc, e_Vc, C, ref_diag, n_gamma=801):
+    """
+    Separate the effect of added diagonal variance from off-diagonal correlation:
+      - 'full': full covariance matrix C
+      - 'var_only': diag(diag(C)) — enlarged per-point error bars, ZERO off-diagonal correlation
+      - 'corr_only': correlation matrix of C rescaled back to Jiao+26's original variances e_Vc^2
+    Returns exact deltas and fractional attributions for flat-RC exclusion sigma,
+    lnB(Kep/flat), and lnB(Kep/mild) relative to ref_diag (C0).
+    """
+    s_full = np.sqrt(np.diag(C))
+    ratios = s_full / e_Vc
+    corr_mat = C / np.outer(s_full, s_full)
+    C_corr_only = corr_mat * np.outer(e_Vc, e_Vc)
+    C_var_only = np.diag(np.diag(C))
+
+    r_full = exact_powerlaw_posterior(R, Vc, C, n_gamma=n_gamma)
+    r_var = exact_powerlaw_posterior(R, Vc, C_var_only, n_gamma=n_gamma)
+    r_corr = exact_powerlaw_posterior(R, Vc, C_corr_only, n_gamma=n_gamma)
+
+    def attrib(key):
+        v0 = ref_diag[key]
+        vf = r_full[key]
+        vv = r_var[key]
+        vc = r_corr[key]
+        dtot = v0 - vf
+        dvar = v0 - vv
+        dcorr = v0 - vc
+        dvar_after_corr = vc - vf
+        return {
+            "diag_baseline": round(v0, 3),
+            "var_only": round(vv, 3),
+            "corr_only_orig_var": round(vc, 3),
+            "full": round(vf, 3),
+            "delta_total": round(dtot, 3),
+            "delta_var_only": round(dvar, 3),
+            "frac_var_only": round(dvar / dtot, 3) if abs(dtot) > 1e-12 else 0.0,
+            "delta_corr_only": round(dcorr, 3),
+            "frac_corr_only": round(dcorr / dtot, 3) if abs(dtot) > 1e-12 else 0.0,
+            "delta_added_var_after_corr": round(dvar_after_corr, 3),
+            "frac_added_var_after_corr": round(dvar_after_corr / dtot, 3) if abs(dtot) > 1e-12 else 0.0,
+        }
+
+    return {
+        "err_ratio_min": round(float(np.min(ratios)), 3),
+        "err_ratio_max": round(float(np.max(ratios)), 3),
+        "per_bin_err_ratios": [round(float(x), 3) for x in ratios],
+        "full": r_full,
+        "var_only": r_var,
+        "corr_only_orig_var": r_corr,
+        "sigma_excl_flat_attribution": attrib("sigma_excl_flat"),
+        "lnB_kep_over_flat_attribution": attrib("lnB_kep_over_flat"),
+        "lnB_kep_over_mild_attribution": attrib("lnB_kep_over_mild"),
+    }
 
 
 def empirical_gp_correlation(R, Vc, e_Vc):
@@ -332,8 +382,10 @@ def dataset_tension_analysis(part1_bias=None):
             "p_recorr_sys": float(f"{p_corr:.3e}"),
             "tension_sigma_recorr": round(sig_corr_eq, 2),
             "chi2_monSpline_jDiag": round(chi2_mspl_jdiag, 2),
+            "p_monSpline_jDiag": float(f"{p_mspl_jdiag:.3e}"),
             "tension_sigma_monSpline_jDiag": round(sig_mspl_jdiag, 2),
             "chi2_monSpline_jRecorr": round(chi2_mspl_jrecorr, 2),
+            "p_monSpline_jRecorr": float(f"{p_mspl_jrecorr:.3e}"),
             "tension_sigma_monSpline_jRecorr": round(sig_mspl_jrecorr, 2),
             "tension_sigma_nonred_16_20": round(sig_16_20, 2),
             "tension_sigma_nonred_16_22": round(sig_16_22, 2),
@@ -398,27 +450,96 @@ def run_all_part2():
         print(f"  n_gamma={ng:3d}: gamma={r['gamma_med']:.4f} +/- {r['gamma_std']:.4f}, "
               f"M_kep={r['M_kep_1e11']:.3f} +/- {r['M_kep_err_1e11']:.3f}, lnB(Kep/flat)={r['lnB_kep_over_flat']:.3f}")
 
-    # 2. Jiao+26 Covariance Matrix Audit (R >= 16 kpc)
-    print("\n--- Jiao+26 (R >= 16.44 kpc, 9 bins) Diagonal vs Correlated Covariance ---")
+    # 2. Jiao+26 Covariance Matrix Audit (R >= 16 kpc) — Clean, Non-Overlapping Hierarchy
+    print("\n--- Jiao+26 (R >= 16.44 kpc, 9 bins) Diagonal vs Pure Correlation vs Added OR24 GP ---")
     cov_cases = [
-        ("C0_diagonal_Jiao26_repro",     "diag",               0.0,  2.5, 0.0),
-        ("C1a_recorr_own_sys_f050_lc2",  "recorr_own_sys",     0.50, 2.0, 0.0),
-        ("C1b_recorr_own_sys_f070_lc2.5","recorr_own_sys",     0.70, 2.5, 0.0),
-        ("C1c_recorr_own_sys_f085_lc3.5","recorr_own_sys",     0.85, 3.5, 0.0),
-        ("C2a_Jac_OR24_sig5_lc2.0",      "jacobian_plus_OR24", 0.0,  2.0, 5.0),
-        ("C2b_Jac_OR24_sig8_lc2.0",      "jacobian_plus_OR24", 0.0,  2.0, 8.0),
-        ("C2c_Jac_OR24_sig10_lc2.5",     "jacobian_plus_OR24", 0.0,  2.5, 10.0),
+        ("C0_diagonal_Jiao26_repro",        "diag",             0.0,  2.5,  0.0),
+        ("C1_jac_fixed_var_0infl",          "jac_fixed_var",    0.0,  2.5,  0.0),
+        ("C1a_recorr_own_sys_f050_lc2",     "recorr_own_sys",   0.50, 2.0,  0.0),
+        ("C1b_recorr_own_sys_f070_lc2.5",   "recorr_own_sys",   0.70, 2.5,  0.0),
+        ("C1c_recorr_own_sys_f085_lc2.5",   "recorr_own_sys",   0.85, 2.5,  0.0),
+        ("C1d_recorr_own_sys_f085_lc3.5",   "recorr_own_sys",   0.85, 3.5,  0.0),
+        ("C2a_diag_OR24_sig5_lc2.0",        "diag_plus_OR24",   0.0,  2.0,  5.0),
+        ("C2b_diag_OR24_sig8_lc2.0",        "diag_plus_OR24",   0.0,  2.0,  8.0),
+        ("C2c_diag_OR24_sig10_lc2.5",       "diag_plus_OR24",   0.0,  2.5, 10.0),
+        ("C3a_recorr_OR24_sig5_lc2.0",      "recorr_plus_OR24", 0.70, 2.0,  5.0),
+        ("C3b_recorr_OR24_sig8_lc2.0",      "recorr_plus_OR24", 0.70, 2.0,  8.0),
+        ("C3c_recorr_OR24_sig10_lc2.5",     "recorr_plus_OR24", 0.70, 2.5, 10.0),
     ]
     jiao_cov_results = {}
+    var_corr_decomp = {}
+    ref_diag = exact_powerlaw_posterior(R16, V16, C0, n_gamma=801)
     for name, mode, fs, lc, sc in cov_cases:
-        C = build_jiao26_covariance(R16, V16, E16, mode=mode, f_sys=fs, l_c=lc, sig_corr=sc)
+        C = build_jiao26_covariance(R16, V16, E16, mode=mode, f_sys=fs, l_c=lc, sig_corr=sc, l_sys=2.5)
         res = exact_powerlaw_posterior(R16, V16, C, n_gamma=801)
+        res["max_err_ratio"] = round(float(np.max(np.sqrt(np.diag(C)) / E16)), 3)
         jiao_cov_results[name] = res
-        print(f"  {name:32s} | gamma={res['gamma_med']:+.3f} (+{res['gamma_err_plus']:.3f}/-{res['gamma_err_minus']:.3f}) | "
+        print(f"  {name:32s} (max {res['max_err_ratio']:.2f}x) | gamma={res['gamma_med']:+.3f} (+{res['gamma_err_plus']:.3f}/-{res['gamma_err_minus']:.3f}) | "
               f"excl_flat={res['sigma_excl_flat']:4.2f}sig | lnB(Kep/flat)={res['lnB_kep_over_flat']:+6.2f} | "
               f"lnB(Kep/mild)={res['lnB_kep_over_mild']:+6.2f} | P(g>=-0.10)={res['P_gamma_ge_m010']:.3f}")
+        if sc > 0.0:
+            dec = decompose_variance_vs_correlation(R16, V16, E16, C, ref_diag, n_gamma=801)
+            var_corr_decomp[name] = dec
+            sa = dec["sigma_excl_flat_attribution"]
+            bm = dec["lnB_kep_over_mild_attribution"]
+            print(f"      -> var-vs-corr: flat {sa['diag_baseline']:.2f} -> var_only={sa['var_only']:.2f} ({100*sa['frac_var_only']:.0f}%), "
+                  f"corr_only={sa['corr_only_orig_var']:.2f} ({100*sa['frac_corr_only']:.0f}%), +var_after_corr={sa['full']:.2f} (+{100*sa['frac_added_var_after_corr']:.0f}%) | "
+                  f"lnB_km {bm['diag_baseline']:+.2f} -> var_only={bm['var_only']:+.2f} ({100*bm['frac_var_only']:.0f}%), "
+                  f"corr_only={bm['corr_only_orig_var']:+.2f} ({100*bm['frac_corr_only']:.0f}%), full={bm['full']:+.2f}")
 
-    # 3. R_min sensitivity scan on Jiao+26 (diagonal vs C1b vs C2b)
+    # 2b. Kernel-invariant pure-correlation lower bound at strictly fixed Table 1 variances (C_ii == e_Vc[i]^2)
+    print("\n--- Pure-Correlation Lower Bound Across GP Kernels (Zero Added Variance, C_ii == e_Vc[i]^2) ---")
+    dR16 = np.abs(R16[:, None] - R16[None, :])
+    kernel_bound = {}
+    for kname in ["RBF", "Matern32", "Exponential"]:
+        best_85 = None
+        best_100 = None
+        for fs in [0.50, 0.60, 0.70, 0.80, 0.85, 0.90, 0.95, 1.00]:
+            for lc in [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 8.0, 15.0]:
+                u = dR16 / lc
+                if kname == "RBF":
+                    K = np.exp(-0.5 * u**2)
+                elif kname == "Matern32":
+                    K = (1.0 + np.sqrt(3.0) * u) * np.exp(-np.sqrt(3.0) * u)
+                else:
+                    K = np.exp(-u)
+                C_k = np.diag((1.0 - fs**2) * E16**2) + np.outer(fs * E16, fs * E16) * K
+                try:
+                    rk = exact_powerlaw_posterior(R16, V16, C_k, n_gamma=401)
+                except Exception:
+                    continue
+                rec = {
+                    "f_sys": fs, "l_c_kpc": lc,
+                    "gamma_med": rk["gamma_med"], "gamma_std": rk["gamma_std"],
+                    "sigma_excl_flat": rk["sigma_excl_flat"],
+                    "lnB_kep_over_flat": rk["lnB_kep_over_flat"],
+                    "lnB_kep_over_mild": rk["lnB_kep_over_mild"],
+                    "chi2_best": rk["chi2_best"],
+                }
+                if fs <= 0.85 and (best_85 is None or rec["sigma_excl_flat"] < best_85["sigma_excl_flat"]):
+                    best_85 = rec
+                if best_100 is None or rec["sigma_excl_flat"] < best_100["sigma_excl_flat"]:
+                    best_100 = rec
+        # Re-evaluate winning f_sys <= 0.85 config on n_gamma = 801 for exact 4-decimal consistency
+        u = dR16 / best_85["l_c_kpc"]
+        K = np.exp(-0.5 * u**2) if kname == "RBF" else ((1.0 + np.sqrt(3.0) * u) * np.exp(-np.sqrt(3.0) * u) if kname == "Matern32" else np.exp(-u))
+        fs_b = best_85["f_sys"]
+        rk801 = exact_powerlaw_posterior(R16, V16, np.diag((1.0 - fs_b**2) * E16**2) + np.outer(fs_b * E16, fs_b * E16) * K, n_gamma=801)
+        best_85.update({
+            "gamma_med": rk801["gamma_med"], "gamma_std": rk801["gamma_std"],
+            "sigma_excl_flat": rk801["sigma_excl_flat"],
+            "lnB_kep_over_flat": rk801["lnB_kep_over_flat"],
+            "lnB_kep_over_mild": rk801["lnB_kep_over_mild"],
+            "chi2_best": rk801["chi2_best"],
+        })
+        kernel_bound[kname] = {"min_flat_f_sys_le_0p85": best_85}
+        if kname == "Exponential":
+            kernel_bound[kname]["min_flat_f_sys_le_1p00"] = best_100
+        print(f"  {kname:11s} (f_sys<=0.85): min flat={best_85['sigma_excl_flat']:.2f}sig at f={best_85['f_sys']:.2f}, lc={best_85['l_c_kpc']:.1f} kpc "
+              f"(gamma={best_85['gamma_med']:+.3f}+/-{best_85['gamma_std']:.3f}, lnB_km={best_85['lnB_kep_over_mild']:+.2f})"
+              + (f" | f_sys<=1.0: min={best_100['sigma_excl_flat']:.2f}sig" if kname == "Exponential" else ""))
+
+    # 3. R_min sensitivity scan on Jiao+26 (diagonal vs C1b vs C2b vs C3b)
     print("\n--- R_min Sensitivity Scan on Jiao+26 ---")
     rmin_scan = {}
     for rmin in [15.0, 16.0, 17.0, 18.0, 19.0]:
@@ -426,11 +547,13 @@ def run_all_part2():
         Rr = JIAO26_TABLE1[m, 0]; Vr = JIAO26_TABLE1[m, 1]; Er = JIAO26_TABLE1[m, 2]
         r_d = exact_powerlaw_posterior(Rr, Vr, build_jiao26_covariance(Rr, Vr, Er, "diag"), n_gamma=801)
         r_c1 = exact_powerlaw_posterior(Rr, Vr, build_jiao26_covariance(Rr, Vr, Er, "recorr_own_sys", 0.70, 2.5), n_gamma=801)
-        r_c2 = exact_powerlaw_posterior(Rr, Vr, build_jiao26_covariance(Rr, Vr, Er, "jacobian_plus_OR24", 0.0, 2.0, 8.0), n_gamma=801)
-        rmin_scan[f"R>={rmin:.0f}"] = {"diag": r_d, "recorr_own_sys": r_c1, "Jac_OR24_sig8": r_c2}
-        print(f"  R>={rmin:4.1f} (N={r_d['N_pts']}): diag={r_d['gamma_med']:+.3f}+/-{r_d['gamma_std']:.3f} ({r_d['sigma_excl_flat']:.1f}sig) | "
-              f"recorr={r_c1['gamma_med']:+.3f}+/-{r_c1['gamma_std']:.3f} ({r_c1['sigma_excl_flat']:.1f}sig) | "
-              f"OR24(8)={r_c2['gamma_med']:+.3f}+/-{r_c2['gamma_std']:.3f} ({r_c2['sigma_excl_flat']:.1f}sig)")
+        r_c2 = exact_powerlaw_posterior(Rr, Vr, build_jiao26_covariance(Rr, Vr, Er, "diag_plus_OR24", 0.0, 2.0, 8.0), n_gamma=801)
+        r_c3 = exact_powerlaw_posterior(Rr, Vr, build_jiao26_covariance(Rr, Vr, Er, "recorr_plus_OR24", 0.70, 2.0, 8.0, l_sys=2.5), n_gamma=801)
+        rmin_scan[f"R>={rmin:.0f}"] = {"diag": r_d, "recorr_own_sys": r_c1, "diag_OR24_sig8": r_c2, "recorr_OR24_sig8": r_c3}
+        print(f"  R>={rmin:4.1f} (N={r_d['N_pts']}): diag={r_d['gamma_med']:+.3f}+/-{r_d['gamma_std']:.3f} ({r_d['sigma_excl_flat']:.2f}sig) | "
+              f"recorr={r_c1['gamma_med']:+.3f}+/-{r_c1['gamma_std']:.3f} ({r_c1['sigma_excl_flat']:.2f}sig) | "
+              f"diag+OR24(8)={r_c2['gamma_med']:+.3f}+/-{r_c2['gamma_std']:.3f} ({r_c2['sigma_excl_flat']:.2f}sig) | "
+              f"rec+OR24(8)={r_c3['gamma_med']:+.3f}+/-{r_c3['gamma_std']:.3f} ({r_c3['sigma_excl_flat']:.2f}sig)")
 
     # 4. Cross-dataset comparison (Ou+24, Jiao+23, Zhou+23, Monari+26 Ext & Uni)
     print("\n--- Cross-Dataset Outer Slope Comparison (Diag vs OR24 sig=8, l_c=2 kpc) ---")
@@ -515,6 +638,8 @@ def run_all_part2():
     out = {
         "grid_convergence": grid_conv,
         "jiao26_covariance_audit": jiao_cov_results,
+        "variance_vs_correlation_decomposition": var_corr_decomp,
+        "pure_correlation_kernel_bound": kernel_bound,
         "rmin_scan": rmin_scan,
         "cross_dataset_slopes": cross_ds,
         "empirical_gp_correlation": gp_emp,
