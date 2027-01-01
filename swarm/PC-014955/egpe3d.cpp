@@ -83,6 +83,8 @@ struct Params {
     int max_iter = 1500;
     double tol_res = 1e-7;
     double tol_dE = 1e-11;
+    int strict_tol = 0; // 1 = enforce ev.res_norm < tol_res strictly (no 50*tol_res/stale early exit)
+    int nonneg = 0;     // 1 = escape macroscopic sign-changing nodal states via |psi| restart
 
     // Mode: ground (PCG minimization), ramp (real-time xi ramp), tof (real-time TOF expansion)
     std::string mode = "ground";
@@ -582,7 +584,7 @@ struct Solver3D {
 
     // Optimized Preconditioned Conjugate Gradient on the L2 sphere:
     // Evaluates Hpsi directly on the trial point so accepted steps need ZERO duplicate FFTs!
-    EvalResult minimize_pcg(std::vector<double> &psi, double N_target, int max_iter, double tol_res, double tol_dE, int verbose) {
+    EvalResult minimize_pcg(std::vector<double> &psi, double N_target, int max_iter, double tol_res, double tol_dE, int verbose, int strict_tol = 0, int nonneg = 0) {
         normalize(psi, N_target);
         std::vector<double> Hpsi, Hpsi_try, g(nr), Pg(nr), d(nr), g_prev(nr), Pg_prev(nr), psi_try(nr);
         EvalResult ev = eval_Hpsi(psi, Hpsi, N_target);
@@ -590,6 +592,7 @@ struct Solver3D {
         double alpha_step = 0.25;
         bool has_prev = false;
         int stale_cnt = 0;
+        int nonneg_restarts = 0;
 
         for (int it = 0; it < max_iter; it++) {
             if (ev.res_norm < tol_res && it > 5) break;
@@ -679,10 +682,27 @@ struct Solver3D {
                 printf("  iter %4d: E/N = %+.8f, mu = %+.6f, res = %.2e, dE_rel = %.2e\n",
                        it, ev.E_tot / N_target, ev.mu, ev.res_norm, dE_rel);
             }
+            if (nonneg && nonneg_restarts < 5 && it > 2 && (it % 10 == 0 || ev.res_norm < 1e-3)) {
+                double pmin = *std::min_element(psi.begin(), psi.end());
+                double pmax = *std::max_element(psi.begin(), psi.end());
+                if (pmax > 0.0 && pmin < -0.05 * pmax) {
+                    for (size_t i = 0; i < nr; i++) psi[i] = std::abs(psi[i]);
+                    normalize(psi, N_target);
+                    ev = eval_Hpsi(psi, Hpsi, N_target);
+                    E_curr = ev.E_tot;
+                    has_prev = false;
+                    alpha_step = 0.05;
+                    stale_cnt = 0;
+                    nonneg_restarts++;
+                    continue;
+                }
+            }
             if (dE_rel < tol_dE) stale_cnt++;
             else stale_cnt = 0;
-            if (dE_rel < tol_dE && ev.res_norm < 50.0 * tol_res && it > 25) break;
-            if (stale_cnt >= 15 && ev.res_norm < 5e-3 && it > 70) break;
+            if (!strict_tol) {
+                if (dE_rel < tol_dE && ev.res_norm < 50.0 * tol_res && it > 25) break;
+                if (stale_cnt >= 15 && ev.res_norm < 5e-3 && it > 70) break;
+            }
         }
         return ev;
     }
@@ -1120,6 +1140,8 @@ int main(int argc, char **argv) {
         else if (a == "--max_iter") P.max_iter = next_i();
         else if (a == "--tol_res") P.tol_res = next_d();
         else if (a == "--tol_dE") P.tol_dE = next_d();
+        else if (a == "--strict_tol") P.strict_tol = next_i();
+        else if (a == "--nonneg") P.nonneg = next_i();
         else if (a == "--mode") P.mode = next_s();
         else if (a == "--t_ms") P.t_total_ms = next_d();
         else if (a == "--n_steps") P.n_steps = next_i();
@@ -1210,7 +1232,7 @@ int main(int argc, char **argv) {
     std::vector<double> n(S.nr, 0.0);
 
     if (P.mode == "ground") {
-        ev = S.minimize_pcg(psi, P.N, P.max_iter, P.tol_res, P.tol_dE, P.verbose);
+        ev = S.minimize_pcg(psi, P.N, P.max_iter, P.tol_res, P.tol_dE, P.verbose, P.strict_tol, P.nonneg);
         for (size_t i = 0; i < S.nr; i++) n[i] = psi[i] * psi[i];
     } else if (P.mode == "ramp" || P.mode == "tof") {
         std::vector<std::complex<double>> psic(S.nr);
@@ -1372,6 +1394,9 @@ int main(int argc, char **argv) {
         }
     }
 
+    double psi_min_val = *std::min_element(psi.begin(), psi.end());
+    double psi_max_val = *std::max_element(psi.begin(), psi.end());
+    double psi_min_ratio = (psi_max_val > 0.0) ? (psi_min_val / psi_max_val) : 0.0;
     double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     double as_u = P.physical ? (P.as_val * A0 / S.L0_m) : P.as_val;
     double ad2_u = P.physical ? (P.ad2_val * A0 / S.L0_m) : P.ad2_val;
@@ -1389,7 +1414,7 @@ int main(int argc, char **argv) {
        << "  \"E_tot\": " << ev.E_tot << ", \"E_per_N\": " << ev.E_tot / P.N << ",\n"
        << "  \"E_kin\": " << ev.E_kin << ", \"E_trap\": " << ev.E_trap << ", \"E_con\": " << ev.E_con
        << ", \"E_dd\": " << ev.E_dd << ", \"E_lhy\": " << ev.E_lhy << ", \"E_g2\": " << ev.E_g2 << ",\n"
-       << "  \"mu\": " << ev.mu << ", \"res_norm\": " << ev.res_norm << ",\n"
+       << "  \"mu\": " << ev.mu << ", \"res_norm\": " << ev.res_norm << ", \"psi_min_ratio\": " << psi_min_ratio << ",\n"
        << "  \"E_per_N_nK\": " << (ev.E_tot / P.N) * (S.E0_J / KB * 1e9) << ",\n"
        << "  \"sig_x\": " << sig_x << ", \"sig_y\": " << sig_y << ", \"sig_z\": " << sig_z << ",\n"
        << "  \"n_peak\": " << n_peak << ", \"n_edge_ratio\": " << (n_edge / std::max(1e-30, n_peak)) << ",\n"
