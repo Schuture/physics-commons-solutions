@@ -27,10 +27,10 @@ import shutil
 import subprocess
 import time
 
+SUB_DIR = os.path.dirname(os.path.abspath(__file__))
 BIN_PATH = ".tmp/PC-005929/pic2d3v_rad"
-SRC_PATH = "submission/PC-005929/pic2d3v_rad.cpp"
+SRC_PATH = os.path.join(SUB_DIR, "pic2d3v_rad.cpp")
 TMP_DIR = ".tmp/PC-005929/suite"
-SUB_DIR = "submission/PC-005929"
 
 
 def compile_binary():

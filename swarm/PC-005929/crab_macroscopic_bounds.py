@@ -434,7 +434,8 @@ def kn_ic_to_syn_ratio(B0_G, gamma_e):
 
 def main():
     t0 = time.time()
-    os.makedirs("submission/PC-005929", exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
     os.makedirs(".tmp/PC-005929", exist_ok=True)
 
     print("=== PILLAR 1: EXACT MACROSCOPIC CRAB NEBULA & SPEISER-ORBIT RADIATIVE BOUNDS ===")
@@ -577,9 +578,10 @@ def main():
         "crab_viability_table": crab_table,
         "wall_s": time.time() - t0,
     }
-    with open("submission/PC-005929/pillar1_macroscopic.json", "w") as f:
+    out_path = os.path.join(out_dir, "pillar1_macroscopic.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"\nSaved submission/PC-005929/pillar1_macroscopic.json in {time.time()-t0:.2f}s")
+    print(f"\nSaved {out_path} in {time.time()-t0:.2f}s")
 
 
 if __name__ == "__main__":
