@@ -11,7 +11,11 @@ import json
 import numpy as np
 import crust_params as cp
 from vortex_solver import make_z_grid, Potential, VortexSystem, find_fc, crossover_summary
-from run_inner_crust_and_relaxation import make_eta_grid_system, compute_relaxation_comparison, integrate_glitch_recovery
+from run_inner_crust_and_relaxation import (
+    make_eta_grid_system,
+    compute_relaxation_direct,
+    integrate_glitch_recovery,
+)
 
 
 def run_dft002():
@@ -151,29 +155,30 @@ if __name__ == "__main__":
     z3_hi = run_z3b1_high()
     z1_rows, hiM_rows = run_z1b1_and_highM()
 
-    # Load inner_crust_relaxation.json and update DFT-0.02 relaxation cleanly!
+    # Load inner_crust_relaxation.json (already computed with direct equilibrium solver for all 5 zones,
+    # including DFT-0.02 without any (1-eta)^(3/2) extrapolation) so patch_extra.json stays 100% consistent.
     with open(str(Path(__file__).resolve().parent / "data" / "inner_crust_relaxation.json")) as fp:
         ic = json.load(fp)
-    zmap = {z["name"]: z for z in ic["zones"]}
-    T_grid = [5e5, 1e6, 2e6, 5e6, 1e7, 2e7, 5e7, 1e8, 2e8, 5e8]
-    dft_rel = compute_relaxation_comparison(zmap["DFT-0.02"], dft_surf, T_grid, C_ss=30.0, Omega_dot=1.58e-13)
-    dft_rel_vela = compute_relaxation_comparison(zmap["DFT-0.02"], dft_surf, [1e7, 3e7, 1e8, 2e8, 5e8], C_ss=25.0, Omega_dot=1e-10)
-    print("\n=== Updated DFT-0.02 Relaxation (old NS, C_ss=30, |Odot|=1.58e-13) ===")
+    dft_rel = ic["relaxation_old_1e6yr"]["DFT-0.02"]
+    dft_rel_vela = ic["relaxation_vela_1e4yr"]["DFT-0.02"]
+    print("\n=== Updated DFT-0.02 Relaxation (direct solver, old NS, C_ss=30, |Odot|=1.58e-13) ===")
     for r in dft_rel["rows"]:
         if r["T_K"] in (1e6, 1e7, 5e7, 1e8, 5e8):
             print(f"  T={r['T_K']:.0e} ({r['regime']:7s}): T0eq={r['T0_eq_K']:.1e} Tceq={r['Tc_eq_K']:.1e} "
-                  f"eta_ex={r['eta_ex']:.3f} tau_ex={r['tau_ex_d']:9.2f}d tau_th={r['tau_th_d']:9.2f}d "
-                  f"tau_F23={r['tau_F23_d']:10.2f}d F23/ex={r['tau_F23_over_ex']:5.2f} th/ex={r['tau_th_over_ex']:4.2f}")
+                  f"eta_ex={r['eta_ex']:.4f} (S={r['S_ex_check']:.3f}) tau_ex={r['tau_ex_d']:9.2f}d "
+                  f"tau_th={r['tau_th_d']:9.2f}d tau_F23={r['tau_F23_d']:10.2f}d "
+                  f"F23/ex={r['tau_F23_over_ex']:5.2f} th/ex={r['tau_th_over_ex']:4.2f}")
 
     patch = dict(
         DFT_002_surface_meta=[{k: v for k, v in e.items() if k not in ("Ts_K", "SB_phys", "Sth_phys")} for e in dft_surf["entries"]],
         DFT_002_relax_old=dft_rel,
         DFT_002_relax_vela=dft_rel_vela,
         DFT_002_recovery_1e7K=integrate_glitch_recovery(dft_rel, T_K=1e7, delta_eta_frac=1e-2),
+        DFT_002_recovery_1e6K=integrate_glitch_recovery(dft_rel, T_K=1e6, delta_eta_frac=1e-2),
         NV_Z3_b1_high_eta=z3_hi,
         NV_Z1_b1_bounce=z1_rows,
         high_M_first_order_checks=hiM_rows,
     )
     with open(str(Path(__file__).resolve().parent / "data" / "patch_extra.json"), "w") as fp:
         json.dump(patch, fp, indent=2)
-    print("\nSaved .tmp/PC-007188/data/patch_extra.json")
+    print("\nSaved data/patch_extra.json")
