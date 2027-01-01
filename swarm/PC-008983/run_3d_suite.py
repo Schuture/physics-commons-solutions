@@ -20,13 +20,14 @@ and append the 2 in-plane polarization control runs cleanly.
 import subprocess, json, os, sys, time, math
 import pandas as pd
 
-BIN = "submission/PC-008983/ebm_mhd"
-OUT_DIR = "submission/PC-008983/data"
-TMP_DIR = ".tmp/PC-008983/runs_3d"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BIN = os.path.join(SCRIPT_DIR, "ebm_mhd")
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
+TMP_DIR = os.path.join(os.environ.get("TMPDIR", ".tmp"), "ebm_runs_3d")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(TMP_DIR, exist_ok=True)
 
-def run_ebm(tag, args, threads=4):
+def run_ebm(tag, args, threads=2):
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = str(threads)
     env["OPENBLAS_NUM_THREADS"] = "1"
@@ -74,7 +75,7 @@ if only_inplane:
                 "--ic", gic, "--k_pkt", 1, "--A0", float(row["A0"]),
                 "--wpar", 100.0, "--wperp", 0.55, "--ribbon_ar", 2.5,
                 "--nu2", 0.0, "--nu4", 1.5e-2, "--cfl", 0.35, "--diag_every", 1
-            ], threads=4)
+            ], threads=2)
             init_cache[key] = (r0["init_theta"], r0["init_A_rms"])
     df_existing["init_theta"] = [init_cache[(r["geom"], float(r["A0"]), float(r["beta0"]), float(r["psi0"]), int(r["N"]))][0] for _, r in df_existing.iterrows()]
     df_existing["init_A_rms"] = [init_cache[(r["geom"], float(r["A0"]), float(r["beta0"]), float(r["psi0"]), int(r["N"]))][1] for _, r in df_existing.iterrows()]

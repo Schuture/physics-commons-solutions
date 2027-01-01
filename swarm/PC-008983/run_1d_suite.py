@@ -7,16 +7,23 @@
   1D-D: Resolution, dt, and hyperdiffusion convergence table (Nx = 256 -> 512 -> 1024, CFL 0.35 -> 0.175)
 Uses max 4 worker processes x 1 thread = 4 cores total.
 """
-import subprocess, json, os, time, math
+import subprocess, json, os, sys, time, math
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 
-BIN = "submission/PC-008983/ebm_mhd"
-OUT_DIR = "submission/PC-008983/data"
-TMP_DIR = ".tmp/PC-008983/runs_1d"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BIN = os.path.join(SCRIPT_DIR, "ebm_mhd")
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
+TMP_DIR = os.path.join(os.environ.get("TMPDIR", ".tmp"), "ebm_runs_1d")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(TMP_DIR, exist_ok=True)
+
+ONLY_CONV = "--only-convergence" in sys.argv
+NWORKERS = 2
+for arg in sys.argv[1:]:
+    if arg.startswith("--workers="):
+        NWORKERS = int(arg.split("=", 1)[1])
 
 def run_one(task):
     tag, args = task
@@ -83,13 +90,14 @@ for psi0 in [10.0, 20.0, 30.0]:
             "--nu4", 5e-4, "--cfl", 0.35, "--diag_every", 10, "--threads", 1
         ]))
 
-print(f"Running 1D-A ({len(tasks_A)} runs on 4 cores)...")
-with ProcessPoolExecutor(max_workers=4) as ex:
-    res_A = list(ex.map(run_one, tasks_A))
-df_A = pd.DataFrame(res_A)
-df_A["Lambda"] = df_A["A0"]**2 * df_A["alpha0"]
-df_A.to_csv(f"{OUT_DIR}/sweep_1d_pancaking.csv", index=False)
-print(f"  1D-A done in {time.time()-t0_all:.1f}s. OK={df_A['ok'].sum()}/{len(df_A)}")
+if not ONLY_CONV:
+    print(f"Running 1D-A ({len(tasks_A)} runs on {NWORKERS} cores)...")
+    with ProcessPoolExecutor(max_workers=NWORKERS) as ex:
+        res_A = list(ex.map(run_one, tasks_A))
+    df_A = pd.DataFrame(res_A)
+    df_A["Lambda"] = df_A["A0"]**2 * df_A["alpha0"]
+    df_A.to_csv(f"{OUT_DIR}/sweep_1d_pancaking.csv", index=False)
+    print(f"  1D-A done in {time.time()-t0_all:.1f}s. OK={df_A['ok'].sum()}/{len(df_A)}")
 
 # ==========================================================
 # 1D-B: Four-Wall (eps0, beta0) Reversal Window Sweep
@@ -118,14 +126,15 @@ for cb_mode in [0]:
                 "--nu4", 5e-4, "--cfl", 0.35, "--diag_every", 10, "--threads", 1
             ]))
 
-print(f"Running 1D-B ({len(tasks_B)} runs on 4 cores)...")
-with ProcessPoolExecutor(max_workers=4) as ex:
-    res_B = list(ex.map(run_one, tasks_B))
-df_B = pd.DataFrame(res_B)
-df_B["eps0"] = df_B["a_dot"] / 4.0
-df_B["const_beta"] = df_B["tag"].apply(lambda s: int(s.split("_")[1][2:]))
-df_B.to_csv(f"{OUT_DIR}/sweep_1d_window.csv", index=False)
-print(f"  1D-B done in {time.time()-t1:.1f}s. OK={df_B['ok'].sum()}/{len(df_B)}")
+if not ONLY_CONV:
+    print(f"Running 1D-B ({len(tasks_B)} runs on {NWORKERS} cores)...")
+    with ProcessPoolExecutor(max_workers=NWORKERS) as ex:
+        res_B = list(ex.map(run_one, tasks_B))
+    df_B = pd.DataFrame(res_B)
+    df_B["eps0"] = df_B["a_dot"] / 4.0
+    df_B["const_beta"] = df_B["tag"].apply(lambda s: int(s.split("_")[1][2:]))
+    df_B.to_csv(f"{OUT_DIR}/sweep_1d_window.csv", index=False)
+    print(f"  1D-B done in {time.time()-t1:.1f}s. OK={df_B['ok'].sum()}/{len(df_B)}")
 
 # ==========================================================
 # 1D-C: Early-Stage Non-Constant-|B| Relaxation (Localized 1.5D Packet)
@@ -148,67 +157,55 @@ for th_label, al in [("th45", 1.0), ("th70", 2.7475)]:
             "--out_ts", ts_path, "--out_snap", snap_path
         ]))
 
-print(f"Running 1D-C ({len(tasks_C)} runs on 4 cores)...")
-with ProcessPoolExecutor(max_workers=4) as ex:
-    res_C = list(ex.map(run_one, tasks_C))
-# Analyze core vs radiated wave separation in each final snapshot!
-relax_rows = []
-for r in res_C:
-    tag = r["tag"]
-    parts = tag.split("_")
-    th_label = parts[1]
-    beta0 = r["beta0"]
-    al = r["alpha0"]
-    th = math.atan(al)
-    cth, sth = math.cos(th), math.sin(th)
-    s2 = 0.5 * (5.0 / 3.0) * beta0
-    disc = math.sqrt((1.0 + s2)**2 - 4.0 * s2 * cth**2)
-    cf = math.sqrt(0.5 * (1.0 + s2 + disc))
-    cs = math.sqrt(0.5 * (1.0 + s2 - disc))
-    snap = pd.read_csv(f"{TMP_DIR}/relax_snap_{th_label}_b{beta0:.2f}.csv")
-    # Packet center has moved by x_core = v_A cos(th) * |k| * t?
-    # Note: in xi coordinate with Lx=16*pi, d/dt = -v_A * (kx_ob) * d/d(xi) = -1.0 * d/d(xi)!!
-    # Wait: check! In 1.5D oblique mode, physical grad = (kx_ob, ky_ob)*d/dxi, so |k_phys| = sqrt(1+al^2),
-    # v_ph_phys = vA*cos(th) = 1/sqrt(1+al^2), so phase speed in xi is |k_phys|*v_ph_phys = 1.0!
-    # Starting at xi_0 = 8*pi, after t=12.0 the Alfvenic core is at xi_core = (8*pi + 12.0) mod 16*pi!
-    L = 16.0 * math.pi
-    xi = snap["xi"].values
-    # Actually find exact peak of Bz^2 (the Alfvenic core!)
-    i_peak = int(np.argmax(snap["Bz"].values**2))
-    xi_core = xi[i_peak]
-    # Periodic distance from core center
-    dxi = np.abs(((xi - xi_core + 0.5 * L) % L) - 0.5 * L)
-    core_mask = dxi < 3.0 # +/- 2*sigma around Alfvenic core
-    Bmag = snap["Bmag"].values
-    dBx = snap["Bx"].values - 1.0
-    dBy = snap["By"].values
-    dBz = snap["Bz"].values
-    dB2 = dBx**2 + dBy**2 + dBz**2
-    # Core magnetic compressibility: std(|B|) / rms(|dB|) inside core vs initial (at t=0: dBmag_rms/dB_rms)
-    # Better: max(|B| - B_bg) or rms(|B| - median(|B|_bg)) inside core normalized to initial A0^2/2!
-    B_bg = np.median(Bmag[dxi > 10.0])
-    dBmag_core = np.sqrt(np.mean((Bmag[core_mask] - B_bg)**2))
-    dB_core = np.sqrt(np.mean(dB2[core_mask]))
-    CB_core = dBmag_core / max(dB_core, 1e-12)
-    # Initial linearly polarized CB_init for this packet:
-    # At t=0: B = sqrt(1 + dBz^2) => B - 1 ~ dBz^2 / 2 => rms(B-1)/rms(dBz)
-    # Compute exact t=0 value from same Gaussian envelope
-    xi0 = xi - 0.5 * L
-    dBz0 = math.sqrt(2.0) * 0.35 * np.exp(-0.5 * (xi0 / 1.5)**2) * np.cos(2.0 * xi0)
-    m0 = np.abs(xi0) < 3.0
-    CB_init = np.sqrt(np.mean((np.sqrt(1.0 + dBz0[m0]**2) - 1.0)**2)) / np.sqrt(np.mean(dBz0[m0]**2))
-    # Also core density fluctuation
-    drho_core = np.sqrt(np.mean((snap["rho"].values[core_mask] - 1.0)**2))
-    relax_rows.append({
-        "tag": tag, "theta_deg": math.degrees(th), "alpha0": al, "beta0": beta0,
-        "cs": cs, "vAcos": cth, "cf": cf,
-        "sep_s": abs(cth - cs), "sep_f": abs(cf - cth),
-        "CB_init": CB_init, "CB_core_t12": CB_core, "CB_ratio": CB_core / CB_init,
-        "CB_global_t12": r["final_CB"], "drho_core_t12": drho_core
-    })
-df_C = pd.DataFrame(relax_rows)
-df_C.to_csv(f"{OUT_DIR}/sweep_1d_relaxation.csv", index=False)
-print(f"  1D-C done in {time.time()-t2:.1f}s.")
+if not ONLY_CONV:
+    print(f"Running 1D-C ({len(tasks_C)} runs on {NWORKERS} cores)...")
+    with ProcessPoolExecutor(max_workers=NWORKERS) as ex:
+        res_C = list(ex.map(run_one, tasks_C))
+    # Analyze core vs radiated wave separation in each final snapshot!
+    relax_rows = []
+    for r in res_C:
+        tag = r["tag"]
+        parts = tag.split("_")
+        th_label = parts[1]
+        beta0 = r["beta0"]
+        al = r["alpha0"]
+        th = math.atan(al)
+        cth, sth = math.cos(th), math.sin(th)
+        s2 = 0.5 * (5.0 / 3.0) * beta0
+        disc = math.sqrt((1.0 + s2)**2 - 4.0 * s2 * cth**2)
+        cf = math.sqrt(0.5 * (1.0 + s2 + disc))
+        cs = math.sqrt(0.5 * (1.0 + s2 - disc))
+        snap = pd.read_csv(f"{TMP_DIR}/relax_snap_{th_label}_b{beta0:.2f}.csv")
+        L = 16.0 * math.pi
+        xi = snap["xi"].values
+        i_peak = int(np.argmax(snap["Bz"].values**2))
+        xi_core = xi[i_peak]
+        dxi = np.abs(((xi - xi_core + 0.5 * L) % L) - 0.5 * L)
+        core_mask = dxi < 3.0
+        Bmag = snap["Bmag"].values
+        dBx = snap["Bx"].values - 1.0
+        dBy = snap["By"].values
+        dBz = snap["Bz"].values
+        dB2 = dBx**2 + dBy**2 + dBz**2
+        B_bg = np.median(Bmag[dxi > 10.0])
+        dBmag_core = np.sqrt(np.mean((Bmag[core_mask] - B_bg)**2))
+        dB_core = np.sqrt(np.mean(dB2[core_mask]))
+        CB_core = dBmag_core / max(dB_core, 1e-12)
+        xi0 = xi - 0.5 * L
+        dBz0 = math.sqrt(2.0) * 0.35 * np.exp(-0.5 * (xi0 / 1.5)**2) * np.cos(2.0 * xi0)
+        m0 = np.abs(xi0) < 3.0
+        CB_init = np.sqrt(np.mean((np.sqrt(1.0 + dBz0[m0]**2) - 1.0)**2)) / np.sqrt(np.mean(dBz0[m0]**2))
+        drho_core = np.sqrt(np.mean((snap["rho"].values[core_mask] - 1.0)**2))
+        relax_rows.append({
+            "tag": tag, "theta_deg": math.degrees(th), "alpha0": al, "beta0": beta0,
+            "cs": cs, "vAcos": cth, "cf": cf,
+            "sep_s": abs(cth - cs), "sep_f": abs(cf - cth),
+            "CB_init": CB_init, "CB_core_t12": CB_core, "CB_ratio": CB_core / CB_init,
+            "CB_global_t12": r["final_CB"], "drho_core_t12": drho_core
+        })
+    df_C = pd.DataFrame(relax_rows)
+    df_C.to_csv(f"{OUT_DIR}/sweep_1d_relaxation.csv", index=False)
+    print(f"  1D-C done in {time.time()-t2:.1f}s.")
 
 # ==========================================================
 # 1D-D: Rigorous Resolution, dt, and Hyperdiffusion Convergence Table
@@ -251,8 +248,44 @@ for cname, A0, al, b0, eps0, kp, ns, a_end in conv_cases:
         "--nu4", 5e-5, "--cfl", 0.35, "--diag_every", 10, "--threads", 1
     ]))
 
-print(f"Running 1D-D convergence suite ({len(tasks_D)} runs on 4 cores)...")
-with ProcessPoolExecutor(max_workers=4) as ex:
+# 4. Resolution, dt/2, and hyperdiffusivity convergence for Parker-spiral reversals and radial A0=0.50, alpha0=16
+parker_conv_specs = [
+    # Headline psi0=10, A0=0.35, alpha0=1.5: N=512 -> 1024 -> 2048 + dt/2 + nu4/4 + 4*nu4
+    ("parker10_al1.5_N512_cfl0.35_nu5e-4",   512, 10.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al1.5_N1024_cfl0.35_nu5e-4", 1024, 10.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al1.5_N1024_cfl0.175_nu5e-4",1024, 10.0, 0.35, 1.5, 16.0, 5e-4,    0.175, 20),
+    ("parker10_al1.5_N2048_cfl0.35_nu5e-4", 2048, 10.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al1.5_N2048_cfl0.175_nu5e-4",2048, 10.0, 0.35, 1.5, 16.0, 5e-4,    0.175, 20),
+    ("parker10_al1.5_N2048_cfl0.35_nu1.25e-4",2048,10.0,0.35, 1.5, 16.0, 1.25e-4, 0.35,  10),
+    ("parker10_al1.5_N2048_cfl0.35_nu2e-3", 2048, 10.0, 0.35, 1.5, 16.0, 2e-3,    0.35,  10),
+    # Cross-code psi0=10, A0=0.35, alpha0=3.0 and 6.0, plus psi0=5, alpha0=1.5
+    ("parker10_al3.0_N512_cfl0.35_nu5e-4",   512, 10.0, 0.35, 3.0, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al3.0_N1024_cfl0.35_nu5e-4", 1024, 10.0, 0.35, 3.0, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al3.0_N2048_cfl0.35_nu5e-4", 2048, 10.0, 0.35, 3.0, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al6.0_N512_cfl0.35_nu5e-4",   512, 10.0, 0.35, 6.0, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al6.0_N1024_cfl0.35_nu5e-4", 1024, 10.0, 0.35, 6.0, 16.0, 5e-4,    0.35,  10),
+    ("parker10_al6.0_N2048_cfl0.35_nu5e-4", 2048, 10.0, 0.35, 6.0, 16.0, 5e-4,    0.35,  10),
+    ("parker5_al1.5_N512_cfl0.35_nu5e-4",    512,  5.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    ("parker5_al1.5_N1024_cfl0.35_nu5e-4",  1024,  5.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    ("parker5_al1.5_N2048_cfl0.35_nu5e-4",  2048,  5.0, 0.35, 1.5, 16.0, 5e-4,    0.35,  10),
+    # Radial A0=0.50, alpha0=16 (Lambda=4.00) at beta0=0.5, eps0=0.1: N=512 -> 1024
+    ("rad_A0.50_al16_N512_cfl0.35_nu2e-4",   512,  0.0, 0.50,16.0, 32.0, 2e-4,    0.35,  10),
+    ("rad_A0.50_al16_N1024_cfl0.35_nu2e-4", 1024,  0.0, 0.50,16.0, 32.0, 2e-4,    0.35,  10),
+    # Matched a_end=16 radial & large-angle Parker N=1024 reference points for Table 4.1
+    ("rad_A0.35_al1.5_a16_N1024_cfl0.35_nu5e-4", 1024,  0.0, 0.35, 1.5, 16.0, 5e-4, 0.35, 10),
+    ("parker20_al6.0_N1024_cfl0.35_nu5e-4",      1024, 20.0, 0.35, 6.0, 16.0, 5e-4, 0.35, 10),
+    ("parker30_al6.0_N1024_cfl0.35_nu5e-4",      1024, 30.0, 0.35, 6.0, 16.0, 5e-4, 0.35, 10),
+]
+for tag, Nx, psi0, A0, al, a_end, nu4, cfl, de in parker_conv_specs:
+    tasks_D.append((tag, [
+        "--dim", 1, "--Nx", Nx, "--kx_ob", 1.0, "--alpha0", al,
+        "--beta0", 0.50, "--psi0", psi0, "--a_dot", 0.10, "--a_end", a_end,
+        "--ic", "lin_oblique", "--k_pkt", 1, "--A0", A0,
+        "--nu4", nu4, "--cfl", cfl, "--diag_every", de, "--threads", 1
+    ]))
+
+print(f"Running 1D-D convergence suite ({len(tasks_D)} runs on {NWORKERS} cores)...")
+with ProcessPoolExecutor(max_workers=NWORKERS) as ex:
     res_D = list(ex.map(run_one, tasks_D))
 df_D = pd.DataFrame(res_D)
 df_D.to_csv(f"{OUT_DIR}/convergence_1d.csv", index=False)

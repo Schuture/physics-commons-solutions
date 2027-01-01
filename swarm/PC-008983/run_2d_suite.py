@@ -8,13 +8,14 @@ Focused, Fully Converged 2.5D Compressible Expanding-Box MHD Suite for PC-008983
 import subprocess, json, os, time, math
 import pandas as pd
 
-BIN = "submission/PC-008983/ebm_mhd"
-OUT_DIR = "submission/PC-008983/data"
-TMP_DIR = ".tmp/PC-008983/runs_2d"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BIN = os.path.join(SCRIPT_DIR, "ebm_mhd")
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
+TMP_DIR = os.path.join(os.environ.get("TMPDIR", ".tmp"), "ebm_runs_2d")
 os.makedirs(OUT_DIR, exist_ok=True)
 os.makedirs(TMP_DIR, exist_ok=True)
 
-def run_ebm(tag, args, threads=4):
+def run_ebm(tag, args, threads=2):
     env = os.environ.copy()
     env["OMP_NUM_THREADS"] = str(threads)
     env["OPENBLAS_NUM_THREADS"] = "1"

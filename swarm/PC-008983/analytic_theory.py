@@ -8,66 +8,82 @@ Exact Analytical Four-Wall Theory for PC-008983:
   Pillar 3: Exact linear non-WKB EBM 2x2 ODE reflection solution & eps0 = 2 bifurcation.
   Pillar 4: Exact 6x6 linearized MHD parametric decay & beat instability dispersion +
             cumulative e-folding integral N_PDI(A0, alpha0, eps0, beta0) along adiabatic/constant-beta expansion.
-Outputs summary JSON/CSV files to submission/PC-008983/data/.
+Outputs summary JSON/CSV files to data/ alongside this script.
 """
 import json, math, os
 import numpy as np
 import pandas as pd
 from scipy.special import j0
-from scipy.optimize import brentq
-from scipy.integrate import quad
+from scipy.optimize import brentq, minimize_scalar
 
-OUT_DIR = "submission/PC-008983/data"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_DIR = os.path.join(SCRIPT_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 GAMMA = 5.0 / 3.0
 
 # ------------------------------------------------------------------
 # PILLAR 1: Constant-|B| geometry & WKB invariant Lambda = A0^2*alpha0
 # ------------------------------------------------------------------
+def _lam_sin(al):
+    # Sinusoidal phase phi = phi_m cos(xi): <cos phi> = J0(phi_m) = 1/sqrt(1+D^2)
+    # Reversal condition B_par(phi_m) = 0 <=> -cos(phi_m) = cot^2(theta)/sqrt(1+D^2) = J0(phi_m)/al^2
+    pm = brentq(lambda p: -j0(p) / math.cos(p) - al * al, math.pi / 2 + 1e-12, 2.404825557695772)
+    D2 = 1.0 / (j0(pm) ** 2) - 1.0
+    A2 = D2 * (al * al / (1.0 + al * al))
+    return A2 * al
+
+def _lam_tri(al):
+    # Triangle / piecewise-linear phase phi: <cos phi> = sin(phi_m)/phi_m = 1/sqrt(1+D^2)
+    # Reversal condition: -cos(phi_m) = cot^2(theta)/sqrt(1+D^2) = (sin(phi_m)/phi_m)/al^2
+    pm = brentq(lambda p: -(math.sin(p) / p) / math.cos(p) - al * al, math.pi / 2 + 1e-12, math.pi - 1e-12)
+    D2 = (pm / math.sin(pm)) ** 2 - 1.0
+    A2 = D2 * (al * al / (1.0 + al * al))
+    return A2 * al
+
+def _lam_two_state(al, f):
+    # Two-state (maximally steepened switchback) of reversed filling fraction f:
+    # Fraction (1-f) at phi = 0 (ambient), fraction f split equally at +/-phi_1 in (pi/2, pi] (reversed core; <sin phi> = 0).
+    # Mean: <cos phi> = (1-f) + f cos(phi_1) = 1/sqrt(1+D^2).
+    # Reversal threshold B_par(phi_1) = 0 <=> cos(phi_1) = -cot^2(theta)/sqrt(1+D^2) = -1/(al^2 * sqrt(1+D^2)).
+    # Solving for sqrt(1+D^2):
+    #   (1-f) - f/(al^2 * sqrt(1+D^2)) = 1/sqrt(1+D^2) => sqrt(1+D^2) = (1 + f/al^2)/(1-f).
+    # Geometric feasibility: cos(phi_1) >= -1 <=> sqrt(1+D^2) >= 1/al^2 <=> al^2 >= 1 - 2*f.
+    s1D2 = (1.0 + f / (al * al)) / (1.0 - f)
+    if s1D2 < 1.0 / (al * al) - 1e-15:
+        return np.inf
+    D2 = s1D2 * s1D2 - 1.0
+    A2 = D2 * (al * al / (1.0 + al * al))
+    return A2 * al
+
 def compute_pillar1():
-    alphas = np.geomspace(0.05, 50.0, 2000)
-    lam_sin, lam_tri = [], []
-    curve_rows = []
-    for al in alphas:
-        # Sinusoidal phase phi = phi_m cos(xi): <cos phi> = J0(phi_m) = 1/sqrt(1+D^2)
-        pm_s = brentq(lambda pm: -j0(pm) / math.cos(pm) - al * al, math.pi / 2 + 1e-9, 2.404825557)
-        D_s = math.sqrt(1.0 / j0(pm_s)**2 - 1.0)
-        sin_th = al / math.sqrt(1.0 + al * al)
-        A_s = D_s * sin_th
-        lam_sin.append(A_s * A_s * al)
+    res_s = minimize_scalar(_lam_sin, bounds=(0.05, 50.0), method="bounded", options={"xatol": 1e-12})
+    res_t = minimize_scalar(_lam_tri, bounds=(0.05, 50.0), method="bounded", options={"xatol": 1e-12})
+    al_s, lam_s = float(res_s.x), float(res_s.fun)
+    al_t, lam_t = float(res_t.x), float(res_t.fun)
 
-        # Triangle / piecewise-linear phase phi: <cos phi> = sin(phi_m)/phi_m
-        pm_t = brentq(lambda pm: -(math.sin(pm) / pm) / math.cos(pm) - al * al, math.pi / 2 + 1e-9, math.pi - 1e-7)
-        D_t = math.sqrt((pm_t / math.sin(pm_t))**2 - 1.0)
-        A_t = D_t * sin_th
-        lam_tri.append(A_t * A_t * al)
-
-    i_s = int(np.argmin(lam_sin))
-    i_t = int(np.argmin(lam_tri))
-
-    # Also compute exact 2-state (maximally steepened switchback) threshold for filling fraction f:
-    # Fraction (1-f) at phi = 0 (ambient), fraction f at phi = phi_1 > pi/2 (reversed core).
-    # Mean <cos phi> = (1-f) + f cos(phi_1) = 1/sqrt(1+D^2), and reversal occurs at cos(phi_1) = -cot(theta)/sqrt(1+D^2)
-    # Wait: for a given f, solve (1-f) - f*cot(theta)/sqrt(1+D^2) = 1/sqrt(1+D^2) => sqrt(1+D^2) = (1 + f*cot(theta))/(1-f)!
-    # Check: A_rms^2 = D^2 sin^2(theta) = [(1 + f/al)^2/(1-f)^2 - 1] * al^2/(1+al^2)!
+    # Exact two-state (maximally steepened switchback) thresholds for filling fraction f in [0.05, 0.30]:
+    # Algebraically, Lambda(al; f) = f * ((2-f)*al^2 + f) / (al * (1-f)^2),
+    # with dLambda/dal = f * ((2-f)*al^2 - f) / (al^2 * (1-f)^2).
+    # For 0 < f <= (3 - sqrt(5))/2 ~= 0.381966, dLambda/dal > 0 on the entire feasible domain al >= sqrt(1-2f),
+    # so the exact global minimum is attained at the boundary al* = sqrt(1-2f) with Lambda_crit = 2*f / sqrt(1-2f).
     two_state = {}
     for f in [0.05, 0.10, 0.15, 0.20, 0.25, 0.30]:
-        vals = []
-        for al in alphas:
-            s1D2 = (1.0 + f / al) / (1.0 - f)
-            D2 = s1D2 * s1D2 - 1.0
-            A2 = D2 * (al * al / (1.0 + al * al))
-            # Check geometric feasibility: cos(phi_1) = -(1/al)/s1D2 >= -1 <=> s1D2 >= 1/al
-            if s1D2 >= 1.0 / al:
-                vals.append(A2 * al)
-            else:
-                vals.append(np.inf)
-        j = int(np.argmin(vals))
+        al_min = math.sqrt(max(1.0 - 2.0 * f, 1e-15))
+        # Verify numerical minimum on [al_min, 50] matches exact closed form
+        res_2 = minimize_scalar(lambda a: _lam_two_state(a, f), bounds=(al_min, 50.0), method="bounded", options={"xatol": 1e-12})
+        lam_bnd = _lam_two_state(al_min, f)
+        if lam_bnd <= res_2.fun:
+            al_star, lam_star = al_min, lam_bnd
+        else:
+            al_star, lam_star = float(res_2.x), float(res_2.fun)
+        lam_exact = 2.0 * f / math.sqrt(1.0 - 2.0 * f)
+        assert abs(lam_star - lam_exact) < 1e-12, f"Mismatch for f={f}: {lam_star} vs {lam_exact}"
         two_state[f"f={f:.2f}"] = {
-            "Lambda_crit": float(vals[j]),
-            "alpha_star": float(alphas[j]),
-            "theta_star_deg": float(math.degrees(math.atan(alphas[j]))),
-            "A_star": float(math.sqrt(vals[j] / alphas[j]))
+            "Lambda_crit": float(lam_star),
+            "Lambda_crit_exact": float(lam_exact),
+            "alpha_star": float(al_star),
+            "theta_star_deg": float(math.degrees(math.atan(al_star))),
+            "A_star": float(math.sqrt(lam_star / al_star))
         }
 
     # Parker spiral evolution of A(a) and theta(a):
@@ -132,16 +148,18 @@ def compute_pillar1():
 
     return {
         "sinusoidal_arc": {
-            "Lambda_crit": float(lam_sin[i_s]),
-            "alpha_star": float(alphas[i_s]),
-            "theta_star_deg": float(math.degrees(math.atan(alphas[i_s]))),
-            "A_star": float(math.sqrt(lam_sin[i_s] / alphas[i_s]))
+            "Lambda_crit": lam_s,
+            "alpha_star": al_s,
+            "theta_star_deg": float(math.degrees(math.atan(al_s))),
+            "A_star": float(math.sqrt(lam_s / al_s)),
+            "iff_condition": "alpha0 >= alpha_star"
         },
         "triangle_arc": {
-            "Lambda_crit": float(lam_tri[i_t]),
-            "alpha_star": float(alphas[i_t]),
-            "theta_star_deg": float(math.degrees(math.atan(alphas[i_t]))),
-            "A_star": float(math.sqrt(lam_tri[i_t] / alphas[i_t]))
+            "Lambda_crit": lam_t,
+            "alpha_star": al_t,
+            "theta_star_deg": float(math.degrees(math.atan(al_t))),
+            "A_star": float(math.sqrt(lam_t / al_t)),
+            "iff_condition": "alpha0 >= alpha_star"
         },
         "two_state_steepened": two_state,
         "parker_spiral": parker_rows,
@@ -230,7 +248,7 @@ def compute_pillar4():
                 ba = beta0 if cb_mode == 1 else beta0 * (a**(4.0 - 2.0 * GAMMA))
                 g, _ = pdi_gamma_max(Aa, ba)
                 g_vals.append(g / a)
-            I_val = float(np.trapezoid(g_vals, a_grid))
+            I_val = float(np.trapezoid(g_vals, a_grid) if hasattr(np, "trapezoid") else np.trapz(g_vals, a_grid))
             # Predicted critical eps0 for N_PDI = ln(A0 / noise) ~ ln(0.5 / 5e-4) = 6.91 (or 5.0 for nonlinear onset)
             eps_crit_N7 = I_val / 6.91
             eps_crit_N5 = I_val / 5.0

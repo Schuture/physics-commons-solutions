@@ -1,53 +1,61 @@
 {
   "pillar1": {
     "sinusoidal_arc": {
-      "Lambda_crit": 4.860951221207503,
-      "alpha_star": 0.7178745277742788,
-      "theta_star_deg": 35.673603159161196,
-      "A_star": 2.6021741586209055
+      "Lambda_crit": 4.860948257893198,
+      "alpha_star": 0.7186396007773719,
+      "theta_star_deg": 35.70252040366497,
+      "A_star": 2.600787842906432,
+      "iff_condition": "alpha0 >= alpha_star"
     },
     "triangle_arc": {
-      "Lambda_crit": 1.9394163584611939,
-      "alpha_star": 0.7379969153959329,
-      "theta_star_deg": 36.42721117778077,
-      "A_star": 1.621094207331982
+      "Lambda_crit": 1.9394153768146072,
+      "alpha_star": 0.73862703570483,
+      "theta_star_deg": 36.450577385627426,
+      "A_star": 1.62040217462353,
+      "iff_condition": "alpha0 >= alpha_star"
     },
     "two_state_steepened": {
       "f=0.05": {
-        "Lambda_crit": 0.09476410577186728,
-        "alpha_star": 0.9017747450593474,
-        "theta_star_deg": 42.04334272450215,
-        "A_star": 0.3241700591241182
+        "Lambda_crit": 0.10540925533894603,
+        "Lambda_crit_exact": 0.10540925533894599,
+        "alpha_star": 0.9486832980505138,
+        "theta_star_deg": 43.491519345092,
+        "A_star": 0.3333333333333334
       },
       "f=0.10": {
-        "Lambda_crit": 0.17624719725411897,
-        "alpha_star": 0.801812007298368,
-        "theta_star_deg": 38.72305742610362,
-        "A_star": 0.4688401885185956
+        "Lambda_crit": 0.22360679774997896,
+        "Lambda_crit_exact": 0.223606797749979,
+        "alpha_star": 0.8944271909999159,
+        "theta_star_deg": 41.810314895778596,
+        "A_star": 0.5
       },
       "f=0.15": {
-        "Lambda_crit": 0.24000295767885294,
-        "alpha_star": 0.7007180277726699,
-        "theta_star_deg": 35.019621597729746,
-        "A_star": 0.585243570733963
+        "Lambda_crit": 0.35856858280031806,
+        "Lambda_crit_exact": 0.35856858280031806,
+        "alpha_star": 0.8366600265340756,
+        "theta_star_deg": 39.91787568913826,
+        "A_star": 0.6546536707079771
       },
       "f=0.20": {
-        "Lambda_crit": 0.2838489479287142,
-        "alpha_star": 0.6018805019261386,
-        "theta_star_deg": 31.04291494431861,
-        "A_star": 0.6867339327681097
+        "Lambda_crit": 0.5163977794943222,
+        "Lambda_crit_exact": 0.5163977794943223,
+        "alpha_star": 0.7745966692414834,
+        "theta_star_deg": 37.76124390703504,
+        "A_star": 0.8164965809277259
       },
       "f=0.25": {
-        "Lambda_crit": 0.3011847226390509,
-        "alpha_star": 0.501153196301188,
-        "theta_star_deg": 26.61788541560279,
-        "A_star": 0.7752311537499966
+        "Lambda_crit": 0.7071067811865477,
+        "Lambda_crit_exact": 0.7071067811865475,
+        "alpha_star": 0.7071067811865476,
+        "theta_star_deg": 35.264389682754654,
+        "A_star": 1.0
       },
       "f=0.30": {
-        "Lambda_crit": 0.29006650655141614,
-        "alpha_star": 0.400333312607277,
-        "theta_star_deg": 21.817870874640356,
-        "A_star": 0.8512123717598237
+        "Lambda_crit": 0.948683298050514,
+        "Lambda_crit_exact": 0.9486832980505138,
+        "alpha_star": 0.6324555320336759,
+        "theta_star_deg": 32.31153323742385,
+        "A_star": 1.2247448713915892
       }
     },
     "parker_spiral": [

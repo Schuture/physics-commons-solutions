@@ -10,8 +10,9 @@ import subprocess, json, math, os
 import numpy as np
 import pandas as pd
 
-BIN = "submission/PC-008983/ebm_mhd"
-TMP = ".tmp/PC-008983/val"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+BIN = os.path.join(SCRIPT_DIR, "ebm_mhd")
+TMP = os.path.join(os.environ.get("TMPDIR", ".tmp"), "ebm_val")
 os.makedirs(TMP, exist_ok=True)
 
 def run_ebm(args):
