@@ -39,7 +39,7 @@ MP = 1.67262192e-27
 RS_KM = 695700.0
 AU_KM = 1.495978707e8
 CACHE_DIR = ".tmp/PC-007907/psp_solo"
-OUT_DIR = "submission/PC-007907"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(CACHE_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 

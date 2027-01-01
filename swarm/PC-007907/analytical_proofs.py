@@ -355,7 +355,7 @@ if __name__ == "__main__":
     sym_res = prove_theorems_symbolically()
     num_res = verify_theorems_numerically()
     combined = {**sym_res, "numerical_verifications": num_res}
-    out_path = "submission/PC-007907/analytical_proofs_results.json"
+    out_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "analytical_proofs_results.json")
     with open(out_path, "w") as f:
         json.dump(combined, f, indent=2)
     print("ALL SYMBOLIC AND NUMERICAL PROOFS PASSED!")

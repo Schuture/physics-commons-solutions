@@ -16,7 +16,7 @@ import pandas as pd
 from psp_solo_analysis import load_psp_spc_day, load_solo_day, MU0, MP
 from wind_analysis import load_wind_day, classify_interval
 
-OUT_DIR = "submission/PC-007907"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def compute_let_arrays(B, V, n, Vrel_vec, z_arr, dt_sec, tau_sec, zc=0.25, sin_th_min=0.05):
@@ -109,8 +109,10 @@ def main():
         td = df.index[0].floor("D")
         for h0 in [0, 6, 12, 18]:
             sub = df.loc[(df.index >= td + pd.Timedelta(hours=h0)) & (df.index < td + pd.Timedelta(hours=h0 + 6))]
-            sub = sub.interpolate(limit=4).dropna(subset=["BR", "BT", "BN", "VR", "VT", "VN", "n"])
-            if len(sub) < 5000: continue
+            cols = ["BR", "BT", "BN", "VR", "VT", "VN", "n"]
+            if float(sub[cols].notna().all(axis=1).mean()) < 0.75: continue
+            sub = sub.interpolate(limit=4).dropna(subset=cols)
+            if len(sub) < 0.75 * len(df.loc[(df.index >= td + pd.Timedelta(hours=h0)) & (df.index < td + pd.Timedelta(hours=h0 + 6))]) or len(sub) < 300: continue
             B = sub[["BR", "BT", "BN"]].values
             V = sub[["VR", "VT", "VN"]].values
             Vsc = sub[["Vsc_R", "Vsc_T", "Vsc_N"]].fillna(0.0).values
@@ -134,9 +136,11 @@ def main():
         if df is None: continue
         td = df.index[0].floor("D")
         for h0 in [0, 6, 12, 18]:
-            sub = df.loc[(df.index >= td + pd.Timedelta(hours=h0)) & (df.index < td + pd.Timedelta(hours=h0 + 6))]
-            sub = sub.interpolate(limit=4).dropna(subset=["BR", "BT", "BN", "VR", "VT", "VN", "n"])
-            if len(sub) < 3500: continue
+            sub_raw = df.loc[(df.index >= td + pd.Timedelta(hours=h0)) & (df.index < td + pd.Timedelta(hours=h0 + 6))]
+            cols = ["BR", "BT", "BN", "VR", "VT", "VN", "n"]
+            if float(sub_raw[cols].notna().all(axis=1).mean()) < 0.75: continue
+            sub = sub_raw.interpolate(limit=4).dropna(subset=cols)
+            if len(sub) < 0.75 * len(sub_raw) or len(sub) < 300: continue
             B = sub[["BR", "BT", "BN"]].values
             V = sub[["VR", "VT", "VN"]].values
             Vsc = sub[["Vsc_R", "Vsc_T", "Vsc_N"]].fillna(0.0).values

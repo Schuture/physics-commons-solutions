@@ -17,7 +17,7 @@ from scipy.stats import pearsonr, spearmanr
 
 from wind_analysis import MU0, MP, load_wind_day, classify_interval
 
-OUT_DIR = "submission/PC-007907"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 INERTIAL_LAGS = [300, 480, 600, 900, 1200, 1800]
 
 

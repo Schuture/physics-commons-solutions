@@ -18,7 +18,7 @@ from psp_solo_analysis import (
     load_psp_spc_day, load_psp_spi_day, load_solo_day, analyze_rtn_interval
 )
 
-OUT_DIR = "submission/PC-007907"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 def equal_lag_pair_weighted_shares(ps_list, zc=0.25, min_bin_cnt=300, n_boot=500, seed=7):

@@ -38,7 +38,7 @@ MU0 = 4.0e-7 * np.pi
 MP = 1.67262192e-27
 KB = 1.380649e-23
 CACHE_DIR = ".tmp/PC-007907/wind"
-OUT_DIR = "submission/PC-007907"
+OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(CACHE_DIR, exist_ok=True)
 os.makedirs(OUT_DIR, exist_ok=True)
 
@@ -92,13 +92,21 @@ def download_wind_days(dates):
 
 
 def load_wind_day(date_str, dt_sec=10, shift_3dp_sec=0.0):
-    """Load and merge 3s Wind MFI + 3DP PM onto uniform dt_sec grid (GSE, nT, km/s, cm^-3, eV)."""
+    """Load and merge 3s Wind MFI (CDF or AMDA HAPI CSV) + 3DP PM onto uniform dt_sec grid (GSE, nT, km/s, cm^-3, eV)."""
     mfi_p = os.path.join(CACHE_DIR, f"mfi_{date_str}.cdf")
+    mfi_csv = os.path.join(CACHE_DIR, f"mfi_{date_str}.csv")
     pm_p = os.path.join(CACHE_DIR, f"pm_{date_str}.cdf")
     try:
-        cm = cdflib.CDF(mfi_p)
-        t_b = cdflib.cdfepoch.to_datetime(cm.varget("Epoch3"))
-        B = cm.varget("B3GSE").astype(np.float64)
+        if os.path.exists(mfi_p) and os.path.getsize(mfi_p) > 5000:
+            cm = cdflib.CDF(mfi_p)
+            t_b = cdflib.cdfepoch.to_datetime(cm.varget("Epoch3"))
+            B = cm.varget("B3GSE").astype(np.float64)
+        elif os.path.exists(mfi_csv) and os.path.getsize(mfi_csv) > 5000:
+            dfb_raw = pd.read_csv(mfi_csv, header=None, names=["Time", "Bx", "By", "Bz"])
+            t_b = pd.to_datetime(dfb_raw["Time"], utc=True).dt.tz_localize(None)
+            B = dfb_raw[["Bx", "By", "Bz"]].astype(np.float64).values
+        else:
+            return None
         bad_b = (np.abs(B) > 500.0).any(axis=1) | ~np.isfinite(B).all(axis=1)
         B[bad_b] = np.nan
 
