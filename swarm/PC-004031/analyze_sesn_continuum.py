@@ -4,7 +4,7 @@ PC-004031: Discrete physical classes vs continuous envelope-stripping sequence
 across stripped-envelope supernovae (IIb, Ib, Ic, Ic-bl).
 
 Reproducible statistical, phase-matched, error-deconvolved, censored, and
-radiative-transfer forward-modeling analysis across five public SESN catalogs:
+radiative-transfer forward-modeling analysis across six public SESN catalogs:
   - Rodriguez, Maoz & Nakar (2023, ApJ 955, 71; VizieR J/ApJ/955/71): N=191 SESNe
   - Liu et al. (2016, ApJ 827, 90; VizieR J/ApJ/827/90): 52 SESNe, 584/555 spectra
   - Modjaz et al. (2016, ApJ 832, 108; VizieR J/ApJ/832/108): 40 Ic/Ic-bl, 390 spectra
@@ -697,161 +697,75 @@ def phase_match_series(df, id_col, type_col, phase_col, val_col, err_col, t0=0.0
 
 
 # =============================================================================
-# 3. Radiative-Transfer Forward Models (Ib-Ic Sobolev & IIb-Ib Si II Floor)
+# 3. Radiative-Transfer Forward Model (IIb-Ib H-alpha + Additive Floor) &
+#    Log-pEW Mixture Comparisons
 # =============================================================================
 
-def fit_normalized_censored_bimodal(w_det, e_det, n_ic, w_lim=15.0):
+def fit_exact_lognorm_mix2(w, e, sig_min=0.035, n_grid=500):
     """
-    Exact normalized left-censored 2-component likelihood:
-      P(W < w_lim) = f_Ic + (1 - f_Ic) * Phi((w_lim - mu_Ib) / sqrt(sig_Ib^2 + e_med^2))
-      p(W_i | det) * P(det) = (1 - f_Ic) * N(W_i | mu_Ib, sig_Ib^2 + e_i^2)
-    Integrates to 1 over (-inf, +inf) exactly, eliminating sub-normalization bias.
+    Exact quadrature likelihood of a 2-component log-normal latent pEW mixture
+    convolved with additive Gaussian measurement noise e_i:
+      log10(W_true) ~ w * N(m1, s1^2) + (1 - w) * N(m2, s2^2)
+      W_obs | W_true ~ N(W_true, e_i^2)
+    Integrates to 1.0 over W_obs in (-inf, +inf) identically, avoiding the
+    delta-method e_logW = e_i / (W_i ln 10) bias at low S/N.
     """
-    w_det = np.asarray(w_det, dtype=float)
-    e_det = np.asarray(e_det, dtype=float)
-    n_det = len(w_det)
-    n_tot = n_det + n_ic
-    e2_det = e_det * e_det
-    med_e2 = float(np.median(e_det)) ** 2
-    c_pdf = -0.5 * np.log(2.0 * np.pi)
+    w = np.asarray(w, dtype=float)
+    e = np.asarray(e, dtype=float)
+    lw = np.log10(w)
+    z_grid = np.linspace(-5.5, 5.5, n_grid)
+    dz = z_grid[1] - z_grid[0]
+    pz = stats.norm.pdf(z_grid) * dz
+    pz /= np.sum(pz)
 
-    def nll_bim(params):
-        logit_f, mu_ib, lsig_ib = params
-        f_ic = 1.0 / (1.0 + np.exp(-np.clip(logit_f, -20.0, 20.0)))
-        sig_ib = np.exp(lsig_ib)
-        v_ib = sig_ib * sig_ib
-        p_tail = float(special.ndtr((w_lim - mu_ib) / np.sqrt(v_ib + med_e2)))
-        p_cens = f_ic + (1.0 - f_ic) * p_tail
-        if p_cens <= 1e-15 or (1.0 - f_ic) <= 1e-15:
+    def nll(params):
+        logit_w, m1, m2, ls1, ls2 = params
+        wt = 1.0 / (1.0 + np.exp(-np.clip(logit_w, -15.0, 15.0)))
+        s1, s2 = np.exp(ls1), np.exp(ls2)
+        if not (0.03 < wt < 0.97 and sig_min <= s1 <= 1.0 and sig_min <= s2 <= 1.0 and 0.3 < m1 < 3.0 and 0.3 < m2 < 3.0):
             return 1e12
-        vt = v_ib + e2_det
-        ll_det = float(np.sum(c_pdf - 0.5 * np.log(vt) - 0.5 * (w_det - mu_ib) ** 2 / vt))
-        ll = n_ic * np.log(p_cens) + n_det * np.log(1.0 - f_ic) + ll_det
-        return -ll
+        W1 = 10.0 ** (m1 + s1 * z_grid)
+        W2 = 10.0 ** (m2 + s2 * z_grid)
+        d1 = np.sum(pz[None, :] * stats.norm.pdf(w[:, None], W1[None, :], e[:, None]), axis=1)
+        d2 = np.sum(pz[None, :] * stats.norm.pdf(w[:, None], W2[None, :], e[:, None]), axis=1)
+        dens = np.maximum(wt * d1 + (1.0 - wt) * d2, 1e-300)
+        return -float(np.sum(np.log(dens)))
 
-    f0 = np.clip(n_ic / max(n_tot, 1), 0.02, 0.98)
-    mu0 = float(np.clip(np.mean(w_det), 20.0, 160.0))
-    sd0 = float(np.clip(np.std(w_det), 4.0, 50.0))
-    bnds = [(-12.0, 12.0), (15.0, 180.0), (np.log(2.0), np.log(80.0))]
     best = (1e12, None)
-    for init in [
-        [float(np.log(f0 / (1.0 - f0))), mu0, float(np.log(sd0))],
-        [float(np.log(max(f0 * 0.8, 0.01) / (1.0 - max(f0 * 0.8, 0.01)))), mu0 * 0.95, float(np.log(sd0 * 1.2))],
-    ]:
-        res = optimize.minimize(nll_bim, init, method="L-BFGS-B", bounds=bnds, options={"maxiter": 200})
+    q1, q2 = np.quantile(lw, [0.25, 0.75])
+    inits = [
+        [0.0, q1, q2, np.log(max(sig_min * 1.15, 0.06)), np.log(max(sig_min * 1.15, 0.17))],
+        [-0.2, 1.46, 2.05, np.log(max(sig_min * 1.05, 0.04)), np.log(max(sig_min * 1.05, 0.17))],
+        [1.2, 1.55, 2.22, np.log(max(sig_min * 1.05, 0.28)), np.log(max(sig_min * 1.05, 0.05))],
+        [0.4, 1.42, 2.07, np.log(max(sig_min * 1.05, 0.16)), np.log(max(sig_min * 1.05, 0.17))],
+    ]
+    for init in inits:
+        res = optimize.minimize(nll, init, method="Nelder-Mead", options={"maxiter": 3500})
         if res.fun < best[0]:
             best = (res.fun, res.x)
-    lf, mu_ib, ls_ib = best[1]
-    return -float(best[0]), float(1.0 / (1.0 + np.exp(-lf))), float(mu_ib), float(np.exp(ls_ib))
-
-
-def run_ib_ic_sobolev_test(w_ib, e_ib, n_ic, w_lim=15.0, gamma=1.0, sig_cap=1.0,
-                           n_trans_inject=0, n_grid=700, seed=42):
-    """
-    Censored multiplicative-scatter Sobolev curve-of-growth test for Ib <-> Ic (He I 5876):
-      Latent u = log10(M_He / M_thresh) ~ N(mu, sig^2)  [unimodal continuum H0]
-      W_true(u) = W_sat * (1 - exp(-10^(gamma * u)))
-      Observed W_obs ~ N(W_true(u), (f_rel * W_true(u))^2 + e_i^2)
-      SNe Ic are left-censored at W_obs < w_lim.
-    Optional adversarial test: inject n_trans_inject hypothetical omitted Ib/c
-    transitional SNe uniformly across [w_lim, min(w_ib)].
-    """
-    w_ib = np.asarray(w_ib, dtype=float)
-    e_ib = np.asarray(e_ib, dtype=float)
-    if n_trans_inject > 0:
-        # Place deterministic quantiles uniformly in the empty desert [w_lim+2, min(w_ib)-2]
-        w_min_orig = float(w_ib.min())
-        w_inj = np.linspace(w_lim + 2.0, w_min_orig - 2.0, n_trans_inject)
-        e_inj = np.full(n_trans_inject, float(np.median(e_ib)))
-        w_det = np.concatenate([w_ib, w_inj])
-        e_det = np.concatenate([e_ib, e_inj])
-    else:
-        w_det, e_det = w_ib, e_ib
-
-    n_det = len(w_det)
-    n_tot = n_det + n_ic
-    u_grid = np.linspace(-8.0, 6.0, n_grid)
-    du = u_grid[1] - u_grid[0]
-    med_e = float(np.median(e_det))
-
-    def nll_cont(params):
-        mu, lsig, W_sat, lfrel = params
-        sig = np.exp(lsig)
-        frel = np.exp(lfrel)
-        if not (25.0 < W_sat < 200.0 and 0.08 <= sig <= sig_cap and 0.02 < frel < 0.60 and -6.0 < mu < 4.0):
-            return 1e12
-        pu = stats.norm.pdf(u_grid, mu, sig) * du
-        s_pu = np.sum(pu)
-        if s_pu <= 0:
-            return 1e12
-        pu /= s_pu
-        W_g = W_sat * (1.0 - np.exp(-10.0 ** (gamma * u_grid)))
-        sig_c = np.sqrt((frel * W_g) ** 2 + med_e ** 2)
-        p_cens = float(np.clip(np.sum(pu * stats.norm.cdf((w_lim - W_g) / sig_c)), 1e-12, 1.0 - 1e-12))
-        sig_i = np.sqrt((frel * W_g[None, :]) ** 2 + e_det[:, None] ** 2)
-        dens_i = np.clip(np.sum(pu[None, :] * stats.norm.pdf(w_det[:, None], W_g[None, :], sig_i), axis=1), 1e-300, None)
-        return -(n_ic * np.log(p_cens) + float(np.sum(np.log(dens_i))))
-
-    best = (1e12, None)
-    w0_init = float(np.clip(np.median(w_det) * 1.05, 35.0, 150.0))
-    for mu0 in [-0.5, 0.0, 0.5]:
-        for s0 in [min(0.6, 0.85 * sig_cap), 0.98 * sig_cap]:
-            res = optimize.minimize(
-                nll_cont, [mu0, np.log(s0), w0_init, np.log(0.18)],
-                method="Nelder-Mead", options={"maxiter": 3500}
-            )
-            if res.fun < best[0]:
-                best = (res.fun, res.x)
-
-    ll_cont = -float(best[0])
-    mu, lsig, W_sat, lfrel = best[1]
-    sig, frel = float(np.exp(lsig)), float(np.exp(lfrel))
-    pu = stats.norm.pdf(u_grid, mu, sig) * du
-    pu /= np.sum(pu)
-    W_g = W_sat * (1.0 - np.exp(-10.0 ** (gamma * u_grid)))
-    sig_c = np.sqrt((frel * W_g) ** 2 + med_e ** 2)
-    p_cens = float(np.sum(pu * stats.norm.cdf((w_lim - W_g) / sig_c)))
-    desert_hi = float(w_ib.min())
-    p_desert = float(np.sum(pu * (stats.norm.cdf((desert_hi - W_g) / sig_c) - stats.norm.cdf((w_lim - W_g) / sig_c))))
-    e_desert = float(n_tot * p_desert)
-    p0_desert = float((1.0 - p_desert) ** n_tot)
-
-    # Exact normalized left-censored bimodal alternative (f_Ic, mu_Ib, sig_Ib)
-    ll_bim, f_ic_bim, mu_ib_bim, sig_ib_bim = fit_normalized_censored_bimodal(w_det, e_det, n_ic, w_lim=w_lim)
-    lrt_bim = float(2.0 * (ll_bim - ll_cont))
-    # Conservatively compare against a 5-param 2-component latent model (+1 extra param over unimodal)
-    dbic_cons = float(lrt_bim - 1.0 * np.log(n_tot))
-
+    lw_p, m1, m2, ls1, ls2 = best[1]
+    wt = float(1.0 / (1.0 + np.exp(-lw_p)))
+    s1, s2 = float(np.exp(ls1)), float(np.exp(ls2))
+    if m1 > m2:
+        m1, m2, s1, s2, wt = m2, m1, s2, s1, 1.0 - wt
     return {
-        "n_det": int(n_det),
-        "n_ic": int(n_ic),
-        "w_lim": float(w_lim),
-        "gamma": float(gamma),
-        "sig_cap": float(sig_cap),
-        "n_trans_inject": int(n_trans_inject),
-        "n_grid": int(n_grid),
-        "mu_u": float(mu),
-        "sig_u": sig,
-        "W_sat": float(W_sat),
-        "f_rel": frel,
-        "p_cens": p_cens,
-        "desert_range": [float(w_lim), desert_hi],
-        "E_desert": e_desert,
-        "P_zero_desert": p0_desert,
-        "ll_cont": ll_cont,
-        "ll_bim": ll_bim,
-        "LRT_bim_vs_cont": lrt_bim,
-        "dBIC_cons": dbic_cons,
+        "sigma_min_dex": float(sig_min),
+        "ll_w": -float(best[0]),
+        "gmm2_weights": [wt, 1.0 - wt],
+        "gmm2_means": [float(m1), float(m2)],
+        "gmm2_sds": [s1, s2],
     }
 
 
-def run_iib_ib_ha_si_model(w, e, sig_cap=1.5, n_grid=600):
+def run_iib_ib_ha_si_model(w, e, sig_cap=1.5, n_grid=600, include_log_scans=True, sn_names=None):
     """
     IIb <-> Ib H-alpha + Si II 6355 blending floor forward model:
-      Model C (Continuous unimodal log10 M_H + additive Si II floor):
+      Model C (Continuous unimodal log10 M_H + additive Si II floor, 5 params):
         W_obs = W_Si + W_Ha_sat * (1 - exp(-10^u)) + noise, u ~ N(mu, sig^2)
-      Model G1 (Single error-deconvolved Gaussian on W_obs)
-      Model G2 (2-component error-deconvolved GMM on W_obs, same 5 parameters as Model C!)
+      Model G1_lin / G2_lin (1- and 2-component error-deconvolved GMM on W_obs)
+      Model G1_log / G2_log (1- and 2-component error-deconvolved GMM on log10(W_obs)
+        with exact change-of-variables Jacobian -sum ln(W_i ln 10), across width floors)
+      Model LN2_exact (exact quadrature convolution of 2-component log-normal with e_i)
     """
     w = np.asarray(w, dtype=float)
     e = np.asarray(e, dtype=float)
@@ -859,36 +773,39 @@ def run_iib_ib_ha_si_model(w, e, sig_cap=1.5, n_grid=600):
     u_grid = np.linspace(-6.0, 5.0, n_grid)
     du = u_grid[1] - u_grid[0]
 
-    def nll_cont(params):
-        mu, lsig, W_Si, lsSi, W_Ha = params
-        sig, sSi = np.exp(lsig), np.exp(lsSi)
-        if not (5.0 < W_Si < 50.0 and 1.0 < sSi < 25.0 and 60.0 < W_Ha < 260.0 and 0.1 < sig <= sig_cap):
-            return 1e12
-        pu = stats.norm.pdf(u_grid, mu, sig) * du
-        pu /= np.sum(pu)
-        W_g = W_Si + W_Ha * (1.0 - np.exp(-10.0 ** u_grid))
-        sig_i = np.sqrt(sSi ** 2 + (0.15 * (W_g[None, :] - W_Si)) ** 2 + e[:, None] ** 2)
-        dens = np.clip(np.sum(pu[None, :] * stats.norm.pdf(w[:, None], W_g[None, :], sig_i), axis=1), 1e-300, None)
-        return -float(np.sum(np.log(dens)))
+    def fit_cont(cap):
+        def nll_cont(params):
+            mu, lsig, W_Si, lsSi, W_Ha = params
+            sig, sSi = np.exp(lsig), np.exp(lsSi)
+            if not (5.0 < W_Si < 50.0 and 1.0 < sSi < 25.0 and 60.0 < W_Ha < 260.0 and 0.1 < sig <= cap):
+                return 1e12
+            pu = stats.norm.pdf(u_grid, mu, sig) * du
+            pu /= np.sum(pu)
+            W_g = W_Si + W_Ha * (1.0 - np.exp(-10.0 ** u_grid))
+            sig_i = np.sqrt(sSi ** 2 + (0.15 * (W_g[None, :] - W_Si)) ** 2 + e[:, None] ** 2)
+            dens = np.clip(np.sum(pu[None, :] * stats.norm.pdf(w[:, None], W_g[None, :], sig_i), axis=1), 1e-300, None)
+            return -float(np.sum(np.log(dens)))
 
-    best_c = (1e12, None)
-    for init in [
-        [-0.5, np.log(0.9), 26.0, np.log(6.0), 155.0],
-        [0.0, np.log(1.2), 22.0, np.log(5.0), 170.0],
-        [-1.0, np.log(1.1), 28.0, np.log(4.0), 140.0],
-    ]:
-        rc = optimize.minimize(nll_cont, init, method="Nelder-Mead", options={"maxiter": 4000})
-        if rc.fun < best_c[0]:
-            best_c = (rc.fun, rc.x)
+        best_c = (1e12, None)
+        for init in [
+            [-0.5, np.log(0.9), 26.0, np.log(6.0), 155.0],
+            [0.0, np.log(1.2), 22.0, np.log(5.0), 170.0],
+            [-1.0, np.log(1.1), 28.0, np.log(4.0), 140.0],
+        ]:
+            rc = optimize.minimize(nll_cont, init, method="Nelder-Mead", options={"maxiter": 4000})
+            if rc.fun < best_c[0]:
+                best_c = (rc.fun, rc.x)
+        return -float(best_c[0]), best_c[1]
 
+    ll_c, p_c = fit_cont(sig_cap)
+    mu, lsig, WSi, lsSi, WHa = p_c
     ll1, _, m1, v1 = gmm1d_ed_fit(w, e, k=1)
     ll2, w2, m2, v2 = gmm1d_ed_fit(w, e, k=2, n_init=15)
-    ll_c = -float(best_c[0])
-    mu, lsig, WSi, lsSi, WHa = best_c[1]
-    return {
+
+    out = {
         "N": int(n),
         "ll_gmm1": float(ll1),
-        "ll_cont_si_floor": ll_c,
+        "ll_cont_si_floor": float(ll_c),
         "ll_gmm2": float(ll2),
         "two_dLL_G2_vs_G1": float(2.0 * (ll2 - ll1)),
         "two_dLL_Cont_vs_G1": float(2.0 * (ll_c - ll1)),
@@ -899,6 +816,135 @@ def run_iib_ib_ha_si_model(w, e, sig_cap=1.5, n_grid=600):
         "mu_u": float(mu),
         "sig_u": float(np.exp(lsig)),
     }
+
+    if include_log_scans:
+        lw = np.log10(w)
+        elw = e / (w * np.log(10.0))
+        jac = float(-np.sum(np.log(w * np.log(10.0))))
+        var_lw = float(np.var(lw))
+        sig_def = float(np.sqrt(0.01 * var_lw))
+
+        ll1_log, _, m1l, v1l = gmm1d_ed_fit(lw, elw, k=1)
+        out["ll_gmm1_log_w"] = float(ll1_log + jac)
+        out["default_sigma_min_dex"] = sig_def
+
+        # Delta-method gmm1d_ed_fit(log10 W, e/(W ln 10)) + Jacobian across width floors
+        scan_dm = []
+        for label, smin in [
+            ("default_0.01var", sig_def),
+            ("0.05dex", 0.05),
+            ("0.07dex", 0.07),
+            ("0.08dex", 0.08),
+            ("0.09dex", 0.09),
+            ("0.10dex", 0.10),
+            ("0.12dex", 0.12),
+        ]:
+            mvf = (smin ** 2) / var_lw
+            ll2_l, w2l, m2l, v2l = gmm1d_ed_fit(lw, elw, k=2, n_init=25, min_var_frac=mvf)
+            ll_w = float(ll2_l + jac)
+            scan_dm.append({
+                "label": label,
+                "sigma_min_dex": float(smin),
+                "ll_w": ll_w,
+                "two_dLL_G2log_vs_Cont": float(2.0 * (ll_w - ll_c)),
+                "gmm2_weights": [float(w2l[0]), float(w2l[1])],
+                "gmm2_means": [float(m2l[0]), float(m2l[1])],
+                "gmm2_sds": [float(np.sqrt(v2l[0])), float(np.sqrt(v2l[1]))],
+            })
+        out["gmm2_log_delta_method_scan"] = scan_dm
+
+        # Exact quadrature log-normal mixture convolved with additive Gaussian noise e_i
+        scan_ex = []
+        for label, smin in [
+            ("default_0.01var", sig_def),
+            ("0.05dex", 0.05),
+            ("0.08dex", 0.08),
+            ("0.10dex", 0.10),
+        ]:
+            rex = fit_exact_lognorm_mix2(w, e, sig_min=smin, n_grid=500)
+            rex["label"] = label
+            rex["two_dLL_LN2exact_vs_Cont"] = float(2.0 * (rex["ll_w"] - ll_c))
+            scan_ex.append(rex)
+        out["gmm2_log_exact_quad_scan"] = scan_ex
+
+        # Audit delta-method vs exact-quadrature at the default delta-method parameters
+        dm0 = scan_dm[0]
+        vt_a = np.array(dm0["gmm2_sds"])[None, :] ** 2 + (elw ** 2)[:, None]
+        lp_dm_a = np.log(
+            np.maximum(
+                np.sum(
+                    np.array(dm0["gmm2_weights"])[None, :]
+                    * stats.norm.pdf(lw[:, None], np.array(dm0["gmm2_means"])[None, :], np.sqrt(vt_a)),
+                    axis=1,
+                ),
+                1e-300,
+            )
+        ) - np.log(w * np.log(10.0))
+        z_a = np.linspace(-6.0, 6.0, 800)
+        dz_a = z_a[1] - z_a[0]
+        pz_a = stats.norm.pdf(z_a) * dz_a
+        pz_a /= np.sum(pz_a)
+        W1_a = 10.0 ** (dm0["gmm2_means"][0] + dm0["gmm2_sds"][0] * z_a)
+        W2_a = 10.0 ** (dm0["gmm2_means"][1] + dm0["gmm2_sds"][1] * z_a)
+        d1_a = np.sum(pz_a[None, :] * stats.norm.pdf(w[:, None], W1_a[None, :], e[:, None]), axis=1)
+        d2_a = np.sum(pz_a[None, :] * stats.norm.pdf(w[:, None], W2_a[None, :], e[:, None]), axis=1)
+        lp_ex_a = np.log(np.maximum(dm0["gmm2_weights"][0] * d1_a + dm0["gmm2_weights"][1] * d2_a, 1e-300))
+        ll_ex_at_dm0 = float(np.sum(lp_ex_a))
+        diffs_a = lp_dm_a - lp_ex_a
+        imax = int(np.argmax(np.abs(diffs_a)))
+        # Check numerical integral of delta-method density over W in (0.5, 500) at max-diff SN's error bar
+        W_int = np.linspace(0.5, 500.0, 10000)
+        lw_int = np.log10(W_int)
+        elw_int = e[imax] / (W_int * np.log(10.0))
+        vt_int = np.array(dm0["gmm2_sds"])[None, :] ** 2 + (elw_int ** 2)[:, None]
+        p_dm_int = np.sum(
+            np.array(dm0["gmm2_weights"])[None, :]
+            * stats.norm.pdf(lw_int[:, None], np.array(dm0["gmm2_means"])[None, :], np.sqrt(vt_int)),
+            axis=1,
+        ) / (W_int * np.log(10.0))
+        p_ex_int = (
+            dm0["gmm2_weights"][0] * np.sum(pz_a[None, :] * stats.norm.pdf(W_int[:, None], W1_a[None, :], e[imax]), axis=1)
+            + dm0["gmm2_weights"][1] * np.sum(pz_a[None, :] * stats.norm.pdf(W_int[:, None], W2_a[None, :], e[imax]), axis=1)
+        )
+        # Bisection for exact crossover sigma_min where delta-method GMM2_log matches Cont+floor
+        crossover_dex = None
+        if scan_dm[0]["ll_w"] > ll_c and scan_dm[-1]["ll_w"] < ll_c:
+            lo_s, hi_s = scan_dm[0]["sigma_min_dex"], scan_dm[-1]["sigma_min_dex"]
+            for _ in range(18):
+                mid_s = 0.5 * (lo_s + hi_s)
+                ll_mid, _, _, _ = gmm1d_ed_fit(lw, elw, k=2, n_init=20, min_var_frac=(mid_s ** 2) / var_lw)
+                if (ll_mid + jac) > ll_c:
+                    lo_s = mid_s
+                else:
+                    hi_s = mid_s
+            crossover_dex = float(0.5 * (lo_s + hi_s))
+        out["delta_method_audit_at_default"] = {
+            "ll_delta_method_w": dm0["ll_w"],
+            "ll_exact_quad_same_params": ll_ex_at_dm0,
+            "diff_dm_minus_exact": float(dm0["ll_w"] - ll_ex_at_dm0),
+            "crossover_sigma_min_dex": crossover_dex,
+            "max_single_sn": {
+                "SN": str(sn_names[imax]) if sn_names is not None else f"idx_{imax}",
+                "W": float(w[imax]),
+                "err": float(e[imax]),
+                "diff_dm_minus_exact": float(diffs_a[imax]),
+                "dm_density_integral": float(np.trapezoid(p_dm_int, W_int)),
+                "exact_density_integral": float(np.trapezoid(p_ex_int, W_int)),
+            },
+        }
+
+        # Sensitivity check: Cont+floor with relaxed sig_cap=3.0
+        ll_c3, p_c3 = fit_cont(3.0)
+        out["cont_si_floor_relaxed_sig3"] = {
+            "ll_cont_si_floor": float(ll_c3),
+            "W_SiII": float(p_c3[2]),
+            "sd_SiII": float(np.exp(p_c3[3])),
+            "W_Ha_sat": float(p_c3[4]),
+            "mu_u": float(p_c3[0]),
+            "sig_u": float(np.exp(p_c3[1])),
+        }
+
+    return out
 
 
 # =============================================================================
@@ -1139,7 +1185,7 @@ def main():
         pm_vha = phase_match_series(liu_v, "ID", "Type", "Phase", "VHa", "e_VHa", t0=t0, half_win=7.0, method="linear")
         mod_lin = full_1d_modality_suite(pm_ha["val"].values, pm_ha["err"].values, B=args.boot, seed=args.seed + int(t0) + 50)
         mod_log = full_1d_modality_suite(np.log10(pm_ha["val"].values), pm_ha["err"].values / (pm_ha["val"].values * np.log(10.0)), B=args.boot, seed=args.seed + int(t0) + 60)
-        si_mod = run_iib_ib_ha_si_model(pm_ha["val"].values, pm_ha["err"].values)
+        si_mod = run_iib_ib_ha_si_model(pm_ha["val"].values, pm_ha["err"].values, sn_names=pm_ha["SN"].values)
         _, p_mw_ha = stats.mannwhitneyu(pm_ha[pm_ha["Type"] == "IIb"]["val"], pm_ha[pm_ha["Type"] == "Ib"]["val"])
         sec_c[f"t_{int(t0):+d}d"] = {
             "N_IIb": int((pm_ha["Type"] == "IIb").sum()), "med_IIb": float(pm_ha[pm_ha["Type"] == "IIb"]["val"].median()),
@@ -1151,55 +1197,91 @@ def main():
             "log10_modality": mod_log,
             "continuous_si_floor_model": si_mod,
         }
-        print(f"  t={t0:+3.0f}d N={len(pm_ha):2d} | IIb={sec_c[f't_{int(t0):+d}d']['med_IIb']:.1f}A vs Ib={sec_c[f't_{int(t0):+d}d']['med_Ib']:.1f}A | log10 dip p={mod_log['p_dip']:.4f} HY p={mod_log['p_hall_york']:.3f} | Cont+SiII(WSi={si_mod['W_SiII']:.1f}+-{si_mod['sd_SiII']:.1f}A) vs GMM2: 2dLL={si_mod['two_dLL_G2_vs_Cont']:+.2f}")
+        dm_def = si_mod["gmm2_log_delta_method_scan"][0]
+        dm_010 = [x for x in si_mod["gmm2_log_delta_method_scan"] if x["label"] == "0.10dex"][0]
+        ex_def = si_mod["gmm2_log_exact_quad_scan"][0]
+        ex_010 = [x for x in si_mod["gmm2_log_exact_quad_scan"] if x["label"] == "0.10dex"][0]
+        print(
+            f"  t={t0:+3.0f}d N={len(pm_ha):2d} | IIb={sec_c[f't_{int(t0):+d}d']['med_IIb']:.1f}A vs Ib={sec_c[f't_{int(t0):+d}d']['med_Ib']:.1f}A | "
+            f"log10 dip p={mod_log['p_dip']:.4f} HY p={mod_log['p_hall_york']:.3f} | "
+            f"Cont={si_mod['ll_cont_si_floor']:.2f}, GMM2_lin={si_mod['ll_gmm2']:.2f} | "
+            f"GMM2_log(def)={dm_def['ll_w']:.2f} (sd>=0.10: {dm_010['ll_w']:.2f}) | "
+            f"LN2_exact(def)={ex_def['ll_w']:.2f} (sd>=0.10: {ex_010['ll_w']:.2f})"
+        )
     results["sections"]["C_IIb_Ib_Halpha_SiII"] = sec_c
 
     # -------------------------------------------------------------------------
-    # SECTION D: Ib <-> Ic He I 5876 Censored Sobolev Curve-of-Growth Test
+    # SECTION D: Ib <-> Ic Boundary Audit (Liu+16 Coverage, He-Detected Lines, O I 7774)
     # -------------------------------------------------------------------------
-    print("\n================ SECTION D: Ib <-> Ic He I 5876 SOBOLEV CENSORING ================")
-    sec_d = {"baseline_grid": [], "adversarial_trans_injection": [], "he_lines_IIb_Ib": {}}
+    print("\n================ SECTION D: Ib <-> Ic BOUNDARY AUDIT (HE-DETECTED & O I 7774) ================")
+    # Note: Liu et al. (2016, Sec. 5.1) deliberately did not identify He I 5876/6678/7065
+    # in SNe Ic due to Na I D blending near 5876 A; blank entries in Table 4 are NOT
+    # non-detections below a fixed pEW threshold and cannot be left-censored.
+    cov_audit = {}
+    for tp in ["IIb", "Ib", "Ic"]:
+        sub_ew = liu_ew[liu_ew["Type"] == tp]
+        cov_audit[tp] = {
+            "total_rows": int(len(sub_ew)),
+            "non_null": {c: int(sub_ew[c].notna().sum()) for c in ["EWHeI5", "EWHeI6", "EWHeI7", "EWHa", "EWOI"]},
+        }
+    sec_d = {
+        "liu2016_table4_coverage_audit": cov_audit,
+        "he_lines_IIb_Ib": {},
+        "he_lines_Ib_only": {},
+        "he_lines_6678_7065": {},
+        "OI7774_Ib_Ic": {},
+    }
+    print("  Liu+16 Table 4 Ic non-null counts:", cov_audit["Ic"]["non_null"])
+
     for t0 in [0.0, 10.0, 15.0]:
         pm_he = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWHeI5", "e_EWHeI5", t0=t0, half_win=7.0, method="linear")
         sec_d["he_lines_IIb_Ib"][f"t_{int(t0):+d}d"] = full_1d_modality_suite(
             pm_he["val"].values, pm_he["err"].values, B=args.boot, seed=args.seed + int(t0) + 70, run_sn_boot=False
         )
-        ib = pm_he[pm_he["Type"] == "Ib"]
-        # Use exact same phase-matching window (half_win=7.0 d, bracketed <=12 d) for Ic as for Ib
-        pm_ic = phase_match_series(liu_v[liu_v["Type"] == "Ic"], "ID", "Type", "Phase", "VHa", "e_VHa", t0=t0, half_win=7.0, method="linear")
-        n_ic = int(len(pm_ic))
-        if t0 in [0.0, 10.0]:
-            for sig_cap in [0.6, 0.8, 1.0, 1.5, 2.5]:
-                for gamma in [1.0, 1.5, 2.0]:
-                    res_s = run_ib_ic_sobolev_test(ib["val"].values, ib["err"].values, n_ic, w_lim=15.0, gamma=gamma, sig_cap=sig_cap)
-                    res_s["epoch"] = float(t0)
-                    sec_d["baseline_grid"].append(res_s)
-                    if gamma in [1.0, 2.0] and sig_cap in [0.8, 1.0, 1.5, 2.5]:
-                        print(f"  t={t0:+3.0f}d sig<={sig_cap:.1f} gam={gamma:.1f} | E[desert]={res_s['E_desert']:.2f} (P0={res_s['P_zero_desert']:.4f}) | LRT_bim={res_s['LRT_bim_vs_cont']:5.2f} dBIC={res_s['dBIC_cons']:+5.1f}")
-            # Adversarial injection of N_trans = 0,1,2,3,4,6 omitted Ib/c objects (for sig_cap=1.0, gamma=1.0)
-            for n_inj in [0, 1, 2, 3, 4, 6]:
-                res_inj = run_ib_ic_sobolev_test(ib["val"].values, ib["err"].values, n_ic, w_lim=15.0, gamma=1.0, sig_cap=1.0, n_trans_inject=n_inj)
-                res_inj["epoch"] = float(t0)
-                sec_d["adversarial_trans_injection"].append(res_inj)
-                print(f"  [Adversarial t={t0:+3.0f}d] inject N_trans={n_inj} ({100*n_inj/(len(ib)+n_ic+n_inj):.1f}%) | LRT_bim={res_inj['LRT_bim_vs_cont']:5.2f} dBIC={res_inj['dBIC_cons']:+5.1f}")
-            # Also test with Rodriguez unbiased Ic/(Ib+Ic) = 70/120 ratio
-            n_ic_unb = int(round(len(ib) * 70.0 / 50.0))
-            res_unb = run_ib_ic_sobolev_test(ib["val"].values, ib["err"].values, n_ic_unb, w_lim=15.0, gamma=1.0, sig_cap=1.0)
-            res_unb["epoch"] = float(t0)
-            res_unb["note"] = "unbiased_Ic_frac_58.3pct"
-            sec_d["baseline_grid"].append(res_unb)
-            print(f"  [Unbiased Ic=58.3% t={t0:+3.0f}d] N_Ic={n_ic_unb} | E[desert]={res_unb['E_desert']:.2f} (P0={res_unb['P_zero_desert']:.4f}) | LRT_bim={res_unb['LRT_bim_vs_cont']:5.2f}")
+        ib_he = pm_he[pm_he["Type"] == "Ib"]
+        sec_d["he_lines_Ib_only"][f"t_{int(t0):+d}d"] = full_1d_modality_suite(
+            ib_he["val"].values, ib_he["err"].values, B=args.boot, seed=args.seed + int(t0) + 73, run_sn_boot=False
+        )
+        r_all = sec_d["he_lines_IIb_Ib"][f"t_{int(t0):+d}d"]
+        r_ib = sec_d["he_lines_Ib_only"][f"t_{int(t0):+d}d"]
+        print(f"  HeI5876 t={t0:+3.0f}d | IIb+Ib N={r_all['N']:2d} dip p={r_all['p_dip']:.3f} HY p={r_all['p_hall_york']:.3f} dBIC={r_all['dBIC_2v1']:+5.1f} | Ib-only N={r_ib['N']:2d} dip p={r_ib['p_dip']:.3f} HY p={r_ib['p_hall_york']:.3f} dBIC={r_ib['dBIC_2v1']:+5.1f}")
 
-    # O I 7774 Ib vs Ic check
-    pm_oi0 = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWOI", "e_EWOI", t0=0.0, half_win=7.0)
-    pm_oi10 = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWOI", "e_EWOI", t0=10.0, half_win=7.0)
-    sec_d["OI7774_t0"] = {
-        "N_Ib": int((pm_oi0["Type"] == "Ib").sum()), "med_Ib": float(pm_oi0[pm_oi0["Type"] == "Ib"]["val"].median()),
-        "N_Ic": int((pm_oi0["Type"] == "Ic").sum()), "med_Ic": float(pm_oi0[pm_oi0["Type"] == "Ic"]["val"].median()),
-        "p_MW": float(stats.mannwhitneyu(pm_oi0[pm_oi0["Type"] == "Ib"]["val"], pm_oi0[pm_oi0["Type"] == "Ic"]["val"])[1]),
-        "modality": full_1d_modality_suite(pm_oi0["val"].values, pm_oi0["err"].values, B=args.boot, seed=args.seed + 80, run_sn_boot=False),
-    }
-    results["sections"]["D_Ib_Ic_HeI_Sobolev"] = sec_d
+    # Secondary He I lines (6678, 7065) within He-detected IIb+Ib and Ib-only
+    for line_name, col, ecol, off in [("HeI6678", "EWHeI6", "e_EWHeI6", 75), ("HeI7065", "EWHeI7", "e_EWHeI7", 77)]:
+        sec_d["he_lines_6678_7065"][line_name] = {}
+        for t0 in [0.0, 10.0]:
+            pm_l = phase_match_series(liu_ew, "ID", "Type", "Phase", col, ecol, t0=t0, half_win=7.0, method="linear")
+            ib_l = pm_l[pm_l["Type"] == "Ib"]
+            sec_d["he_lines_6678_7065"][line_name][f"t_{int(t0):+d}d"] = {
+                "IIb_Ib": full_1d_modality_suite(pm_l["val"].values, pm_l["err"].values, B=args.boot, seed=args.seed + int(t0) + off, run_sn_boot=False),
+                "Ib_only": full_1d_modality_suite(ib_l["val"].values, ib_l["err"].values, B=args.boot, seed=args.seed + int(t0) + off + 1, run_sn_boot=False),
+            }
+
+    # O I 7774 across Ib and Ic (directly measured for both subtypes in Liu+16 Table 4)
+    for t0 in [0.0, 10.0, 15.0]:
+        pm_oi = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWOI", "e_EWOI", t0=t0, half_win=7.0, method="linear")
+        pm_oi_ibic = pm_oi[pm_oi["Type"].isin(["Ib", "Ic"])]
+        ib_oi = pm_oi_ibic[pm_oi_ibic["Type"] == "Ib"]["val"].values
+        ic_oi = pm_oi_ibic[pm_oi_ibic["Type"] == "Ic"]["val"].values
+        mod_oi_lin = full_1d_modality_suite(pm_oi_ibic["val"].values, pm_oi_ibic["err"].values, B=args.boot, seed=args.seed + int(t0) + 80, run_sn_boot=False)
+        mod_oi_log = full_1d_modality_suite(
+            np.log10(pm_oi_ibic["val"].values),
+            pm_oi_ibic["err"].values / (pm_oi_ibic["val"].values * np.log(10.0)),
+            B=args.boot, seed=args.seed + int(t0) + 82, run_sn_boot=False
+        )
+        p_mw_oi = float(stats.mannwhitneyu(ib_oi, ic_oi)[1])
+        min_row = pm_oi_ibic.loc[pm_oi_ibic["val"].idxmin()]
+        sec_d["OI7774_Ib_Ic"][f"t_{int(t0):+d}d"] = {
+            "N_Ib": int(len(ib_oi)), "med_Ib": float(np.median(ib_oi)),
+            "N_Ic": int(len(ic_oi)), "med_Ic": float(np.median(ic_oi)),
+            "p_MW": p_mw_oi,
+            "min_sn": {"SN": str(min_row["SN"]), "Type": str(min_row["Type"]), "val": float(min_row["val"]), "err": float(min_row["err"])},
+            "linear_modality": mod_oi_lin,
+            "log10_modality": mod_oi_log,
+        }
+        print(f"  O I 7774 (Ib+Ic) t={t0:+3.0f}d | N_Ib={len(ib_oi)} ({np.median(ib_oi):.1f}A) vs N_Ic={len(ic_oi)} ({np.median(ic_oi):.1f}A), MW p={p_mw_oi:.4f} | lin dip p={mod_oi_lin['p_dip']:.3f} dBIC={mod_oi_lin['dBIC_2v1']:+5.1f} | log dip p={mod_oi_log['p_dip']:.3f} dBIC={mod_oi_log['dBIC_2v1']:+5.1f}")
+
+    results["sections"]["D_Ib_Ic_boundary_audit"] = sec_d
 
     # -------------------------------------------------------------------------
     # SECTION E: Multivariate Joint Clustering (Rodriguez 2D/3D + Cross-Match)
@@ -1222,7 +1304,11 @@ def main():
     # SECTION F: Convergence & Sensitivity Tables (One Step Beyond Baseline!)
     # -------------------------------------------------------------------------
     print("\n================ SECTION F: CONVERGENCE & SENSITIVITY TABLES ================")
-    conv = {"phase_window_and_method_vFeII_t10": [], "bootstrap_convergence": [], "sobolev_grid_and_wlim_convergence": []}
+    conv = {
+        "phase_window_and_method_vFeII_t10": [],
+        "bootstrap_convergence": [],
+        "halpha_quadrature_and_phase_convergence": [],
+    }
     # F1: Phase-matching window & interpolation method convergence on v_FeII at t=+10d
     for meth in ["nearest", "linear", "gp"]:
         for hw in [3.0, 5.0, 7.0, 10.0]:
@@ -1273,18 +1359,35 @@ def main():
         })
         print(f"  Boot B={Bb:4d} | vFeII(+10d) p_LRT={p_lrt_b:.4f}, p_HY={s_fe['p_hall_york']:.4f} | logMej p_HY={s_mej['p_hall_york']:.4f}")
 
-    # F3: Sobolev quadrature grid & w_lim convergence (N_grid = 200, 400, 700, 1400; w_lim = 5, 10, 15, 20 A)
-    pm_he0 = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWHeI5", "e_EWHeI5", t0=0.0, half_win=7.0, method="linear")
-    ib0 = pm_he0[pm_he0["Type"] == "Ib"]
-    pm_ic0 = phase_match_series(liu_v[liu_v["Type"] == "Ic"], "ID", "Type", "Phase", "VHa", "e_VHa", t0=0.0, half_win=7.0, method="linear")
-    n_ic0 = int(len(pm_ic0))
-    for ng in [200, 400, 700, 1400]:
-        rs = run_ib_ic_sobolev_test(ib0["val"].values, ib0["err"].values, n_ic0, w_lim=15.0, gamma=1.0, sig_cap=1.0, n_grid=ng)
-        conv["sobolev_grid_and_wlim_convergence"].append({"scan": "n_grid", "n_grid": ng, "w_lim": 15.0, "E_desert": rs["E_desert"], "P0": rs["P_zero_desert"], "LRT_bim": rs["LRT_bim_vs_cont"]})
-    for wl in [5.0, 10.0, 15.0, 20.0]:
-        rs = run_ib_ic_sobolev_test(ib0["val"].values, ib0["err"].values, n_ic0, w_lim=wl, gamma=1.0, sig_cap=1.0, n_grid=700)
-        conv["sobolev_grid_and_wlim_convergence"].append({"scan": "w_lim", "n_grid": 700, "w_lim": wl, "E_desert": rs["E_desert"], "P0": rs["P_zero_desert"], "LRT_bim": rs["LRT_bim_vs_cont"]})
-        print(f"  Sobolev conv w_lim={wl:4.0f}A | E[desert]={rs['E_desert']:.2f} (P0={rs['P_zero_desert']:.5f}) | LRT_bim={rs['LRT_bim_vs_cont']:.2f}")
+    # F3: H-alpha quadrature grid convergence & phase-matching sensitivity (nearest/linear/gp, hw=5,7,10 d)
+    pm_ha0 = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWHa", "e_EWHa", t0=0.0, half_win=7.0, method="linear")
+    for ng in [200, 400, 600, 1200]:
+        rh = run_iib_ib_ha_si_model(pm_ha0["val"].values, pm_ha0["err"].values, sig_cap=1.5, n_grid=ng, include_log_scans=False)
+        conv["halpha_quadrature_and_phase_convergence"].append({
+            "scan": "n_grid", "epoch": 0.0, "n_grid": int(ng),
+            "ll_cont_si_floor": rh["ll_cont_si_floor"], "W_SiII": rh["W_SiII"], "sig_u": rh["sig_u"],
+        })
+    for ep in [0.0, 10.0]:
+        for meth in ["nearest", "linear", "gp"]:
+            for hw in [5.0, 7.0, 10.0]:
+                pm_h = phase_match_series(liu_ew, "ID", "Type", "Phase", "EWHa", "e_EWHa", t0=ep, half_win=hw, method=meth)
+                w_h, e_h = pm_h["val"].values, pm_h["err"].values
+                lw_h = np.log10(w_h)
+                elw_h = e_h / (w_h * np.log(10.0))
+                jac_h = float(-np.sum(np.log(w_h * np.log(10.0))))
+                rh = run_iib_ib_ha_si_model(w_h, e_h, sig_cap=1.5, n_grid=600, include_log_scans=False)
+                ll2_def, _, _, v2_def = gmm1d_ed_fit(lw_h, elw_h, k=2, n_init=20, min_var_frac=0.01)
+                ll2_010, _, _, v2_010 = gmm1d_ed_fit(lw_h, elw_h, k=2, n_init=20, min_var_frac=(0.10 ** 2) / float(np.var(lw_h)))
+                row_h = {
+                    "scan": "phase_match", "epoch": float(ep), "method": meth, "half_win": float(hw), "N": int(len(w_h)),
+                    "ll_cont_si_floor": rh["ll_cont_si_floor"],
+                    "ll_gmm2_lin": rh["ll_gmm2"],
+                    "ll_gmm2_log_def": float(ll2_def + jac_h),
+                    "gmm2_log_def_sds": [float(np.sqrt(v2_def[0])), float(np.sqrt(v2_def[1]))],
+                    "ll_gmm2_log_sd010": float(ll2_010 + jac_h),
+                }
+                conv["halpha_quadrature_and_phase_convergence"].append(row_h)
+                print(f"  Halpha(t={ep:+3.0f}d) {meth:7s} hw={hw:4.1f} N={len(w_h):2d} | Cont={rh['ll_cont_si_floor']:7.2f} GMM2_lin={rh['ll_gmm2']:7.2f} GMM2_log(def)={ll2_def+jac_h:7.2f} GMM2_log(>=0.10)={ll2_010+jac_h:7.2f}")
 
     # F4: Limiting-case sanity checks (synthetic pure unimodal Gaussian vs separated bimodal Gaussian)
     rng_s = np.random.default_rng(123)
