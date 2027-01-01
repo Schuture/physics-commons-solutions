@@ -6,14 +6,17 @@ Nucleosynthetic Origin of CEMP-no Stars (PC-003812).
 Reproduces all unit tests, exact censored multi-element marginal likelihoods,
 hierarchical population channel fractions vs [Fe/H], host environment (Galactic
 Halo vs Local Group UFD+dSph), binary status (Dixon+26, Arentsen+19, Hansen+16,
-Yoon+16), 3D/NLTE spectroscopic regimes (Norris & Yong 2019; Lind & Amarsi
-2024; Placco+26), mock injection-recovery calibration, element-group ablations,
-and full convergence/sensitivity tables (running one step beyond the baseline
-resolution/grid/MCMC/prior choices).
+Yoon+16), 3D/NLTE spectroscopic regimes (1D_LTE; Norris & Yong 2019 3D_NLTE_CFe;
+Table-2-anchored 3D_CFe_T2_NLTE using Placco+26 Table 2 with our parametric
+metallicity extrapolation; and primary-source 3D_NLTE_LitExtended sensitivity),
+mock injection-recovery calibration, element-group ablations, and full
+convergence/sensitivity tables (including comprehensive 20-star 3D/NLTE
+robustness sweeps across prior, IMF, library, dilution, error, scaling, and
+Fe-reference choices).
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-    python3 submission/PC-003812/run_analysis.py
+    python3 run_analysis.py
 """
 from __future__ import annotations
 
@@ -53,7 +56,7 @@ FIT_ELS = [
 NLTE_ROBUST_ELS = ["C", "N", "O", "Na", "Mg", "Si", "Ca", "Sc", "Ti", "Ni"]
 
 # Typical high-resolution observational errors (dex), audited against
-# Chiti+18 Table 4, Ji+20 Table 6, Chiti+23 Table 5, Placco+26 Table B2
+# Chiti+18 Table 4, Ji+20 Table 6, Chiti+23 Table 5, Placco+26 Table 2
 SIGMA_OBS = {
     "C": 0.20, "N": 0.20, "O": 0.20, "Na": 0.15, "Mg": 0.12, "Al": 0.15,
     "Si": 0.15, "Ca": 0.12, "Sc": 0.15, "Ti": 0.12, "Cr": 0.12, "Mn": 0.15,
@@ -357,23 +360,88 @@ def build_channel_models(
 # ---------------------------------------------------------------------------
 # 2. Spectroscopic 3D / NLTE Transformations
 # ---------------------------------------------------------------------------
-def apply_spectroscopic_regime(obs_df: pd.DataFrame, regime: str = "1D_LTE", uniform_dfe: bool = False) -> pd.DataFrame:
+# Strictly verified Table 2 1D NLTE corrections for HE 0144-4657 ([Fe/H]=-4.11,
+# Teff=5099 K, log g=1.89) from Placco et al. (2026, arXiv:2601.15974, Table 2):
+#   Na I: +0.04 (Lind+11 via INSPECT at [Fe/H]=-4.0)
+#   Mg I: +0.26 (Bergemann+15 via MPIA NLTE)
+#   Al I: +0.80 (Nordlander & Lind 2017)
+#   Si I: +0.09 (Bergemann+13 via MPIA NLTE)
+#   Ca I: +0.35 (Mashonkina+07 via MPIA NLTE)
+#   Ti II: +0.07 (Bergemann 2011 via MPIA NLTE)
+#   Cr I: +0.92 (Bergemann & Cescutti 2010 via MPIA NLTE)
+#   Mn I: +0.85 (Bergemann+19 via MPIA NLTE)
+# Elements with \nodata (no NLTE entry) in Placco+26 Table 2:
+#   N, O, Sc, Co, Ni, Zn -> set strictly to Delta A(X) = 0 in 3D_CFe_T2_NLTE.
+PLACCO26_TABLE2_NLTE = {
+    "Na": +0.04,
+    "Mg": +0.26,
+    "Al": +0.80,
+    "Si": +0.09,
+    "Ca": +0.35,
+    "Ti": +0.07,
+    "Cr": +0.92,
+    "Mn": +0.85,
+}
+
+
+def apply_spectroscopic_regime(
+    obs_df: pd.DataFrame,
+    regime: str = "1D_LTE",
+    uniform_dfe: bool = False,
+    scale_fZ: bool = True,
+    mn_dwarf: float | None = None,
+    non_t2_atomic_1d_ref: bool = False,
+    o_mode: str = "OI",
+    extra_element_shifts: dict[str, tuple] | None = None,
+) -> pd.DataFrame:
     """
-    Apply published 3D/NLTE corrections on top of the homogeneous 1D LTE baseline:
-      - '1D_LTE':       1D LTE + Placco+14 evolutionary C depletion correction.
-      - '3D_NLTE_CFe':  Norris & Yong (2019, arXiv:1905.04810 §III.1-III.2):
-                          Delta A(C)_{3D-1D,LTE} = 0.087 + 0.170 * [Fe/H]_1D
-                          Delta [Fe/H]_{3D,NLTE} = 0.133 - 0.011*[Fe/H]_1D + 0.019*[Fe/H]_1D^2
-                        All other [X/Fe] (N..Zn) shift by -Delta [Fe/H]_{3D,NLTE}
-                        consistently with Delta A(X) = 0.
-      - 'Full_3D_NLTE': Adds metallicity-dependent NLTE corrections for N, O,
-                        Na, Mg, Al, Si, Ca, Sc, Ti, Cr, Mn, Co, Ni, Zn anchored
-                        to Lind & Amarsi (2024, arXiv:2401.00697 §3.3) and
-                        Placco et al. (2026, arXiv:2601.15974 Table 2 at [Fe/H]=-4.11).
-                        By default, N and O (3D molecular) are referenced to 3D NLTE
-                        Fe (dFe), while Na..Zn (1D NLTE from Placco+26 Table 2) are
-                        referenced to 1D NLTE Fe (dFe_1d = dFe - 0.12). Setting
-                        uniform_dfe=True references all elements to 3D NLTE dFe.
+    Apply 3D/NLTE abundance transformations on top of the 1D LTE baseline:
+      - '1D_LTE':
+          1D LTE + Placco+14 evolutionary C depletion correction.
+      - '3D_NLTE_CFe':
+          Strictly published Norris & Yong (2019, arXiv:1905.04810 §§3.1-3.2,
+          3.3.2, 4.1) corrections for CH carbon and Fe I only:
+            Delta A(C)_{3D-1D,LTE} = 0.087 + 0.170 * [Fe/H]_1D
+            Delta [Fe/H]_{3D,NLTE} = 0.133 - 0.011*[Fe/H]_1D + 0.019*[Fe/H]_1D^2
+          All other elements (N..Zn) have Delta A(X) = 0 and shift by -dFe.
+      - '3D_CFe_T2_NLTE' (primary multi-element NLTE regime):
+          Combines Norris & Yong (2019) C and Fe with ONLY the 8 atomic species
+          that have explicit 1D NLTE entries in Table 2 of Placco et al. (2026,
+          arXiv:2601.15974) for the single [Fe/H]=-4.11 giant HE 0144-4657
+          (PLACCO26_TABLE2_NLTE; Na=+0.04, Mg=+0.26, Al=+0.80, Si=+0.09,
+          Ca=+0.35, Ti=+0.07, Cr=+0.92, Mn=+0.85).
+          When scale_fZ=True (baseline), these single-star values are rescaled
+          across the sample using our own linear parametric extrapolation
+            f_Z = clip((-[Fe/H]_1D - 1.5) / 2.61, 0.0, 1.25),
+          which equals 1.0 at [Fe/H]=-4.11 and tapers to 0 at [Fe/H]=-1.5
+          (scale_fZ=False tests constant unscaled f_Z=1.0).
+          The 6 elements with no NLTE entry in Placco+26 Table 2 (N, O, Sc,
+          Co, Ni, Zn) are left at Delta A(X) = 0 (shifted only by -dFe).
+          By default, the 8 1D-NLTE Table 2 elements are referenced to Norris &
+          Yong (2019) 1D NLTE Fe (dFe_1d = 0.013 - 0.011*[Fe/H] + 0.019*[Fe/H]^2,
+          which gives +0.38 dex at [Fe/H]=-4.11, matching Placco+26 Table 2 Fe I
+          +0.39 dex), while C and the 6 uncorrected elements are referenced to
+          3D NLTE Fe (dFe). Setting uniform_dfe=True references all 15 elements
+          uniformly to 3D NLTE dFe. Setting mn_dwarf=0.40 adopts Bergemann+19 /
+          Lind & Amarsi (2024 §3.3.4) dwarf Mn I (+0.40 dex for log g >= 3.0).
+      - '3D_NLTE_LitExtended' (checkable primary-literature sensitivity):
+          Extends 3D_CFe_T2_NLTE (with dwarf Mn=+0.40) by adding checkable
+          published literature estimates for the 6 Table-2-absent elements,
+          each anchored at its source paper's metallicity via our parametric
+          taper (capped at 1.0 for grids stopping near [Fe/H]=-2.5):
+            N:  -0.50 * fZ3   Dobrovolskas+13 (arXiv:1310.7791 §4.3, NH 336 nm
+                              at [M/H]=-3.0, log g=2.5, Teff=5020 K)
+            O:  -0.20 * fZ3   Lind & Amarsi 2024 (arXiv:2401.00697 §3.3.2) /
+                              Amarsi+19 (J/A+A/630/A104, atomic O I at [Fe/H]=-3)
+            Sc: +0.16 * fZ25  Zhao+16 (arXiv:1610.00193 Table 3, Sc II mean of
+                              lowest-[Fe/H] stars at [Fe/H]=-2.44..-2.62)
+            Co: +0.88 (logg<3) / +0.70 (logg>=3) * fZ3
+                              Bergemann+10 (arXiv:0909.2178 Table 4, Co I at
+                              [Fe/H]=-3.0..-3.3)
+            Ni: +0.30 * fZ25  Eitner+23 (arXiv:2206.10258 §2.2 & Fig. 2, Ni I
+                              at [Fe/H]<=-2)
+            Zn: +0.15 * fZ25  Sitnova+22 (arXiv:2205.05819 Table 2 & §6, Zn I
+                              4722/4810 A in HD 122563/140283/84937 at -2.1..-2.6)
     """
     df = obs_df.copy()
     feh = df["FeH"].values.astype(np.float64)
@@ -386,6 +454,7 @@ def apply_spectroscopic_regime(obs_df: pd.DataFrame, regime: str = "1D_LTE", uni
 
     dC = 0.087 + 0.170 * feh
     dFe = 0.133 - 0.011 * feh + 0.019 * (feh ** 2)
+    dFe_1d = 0.013 - 0.011 * feh + 0.019 * (feh ** 2)
 
     df["dFe_applied"] = dFe
     df["dC_applied"] = dC
@@ -399,24 +468,50 @@ def apply_spectroscopic_regime(obs_df: pd.DataFrame, regime: str = "1D_LTE", uni
             df[f"{el}_Fe"] = df[f"{el}_Fe"] - dFe
         return df
 
-    if regime == "Full_3D_NLTE":
-        fZ = np.clip((-feh - 1.5) / 2.61, 0.0, 1.25)
-        dFe_1d = 0.013 - 0.011 * feh + 0.019 * (feh ** 2)
+    fZ = np.clip((-feh - 1.5) / 2.61, 0.0, 1.25) if scale_fZ else np.ones_like(feh)
+
+    if regime == "3D_CFe_T2_NLTE":
+        fZ3 = np.clip((-feh - 1.5) / 1.5, 0.0, 1.33) if scale_fZ else np.ones_like(feh)
+        fZ25 = np.clip((-feh - 1.0) / 1.5, 0.0, 1.0) if scale_fZ else np.ones_like(feh)
+        extra_shifts = extra_element_shifts or {}
+        for el in FIT_ELS[1:]:
+            if el in PLACCO26_TABLE2_NLTE:
+                if el == "Mn" and mn_dwarf is not None:
+                    dAx = np.where(logg < 3.0, PLACCO26_TABLE2_NLTE["Mn"], float(mn_dwarf)) * fZ
+                else:
+                    dAx = PLACCO26_TABLE2_NLTE[el] * fZ
+                ref_fe = dFe if uniform_dfe else dFe_1d
+                df[f"{el}_Fe"] = df[f"{el}_Fe"] + (dAx - ref_fe)
+            elif el in extra_shifts:
+                val, scale_nm, ref_nm = extra_shifts[el]
+                sc = fZ3 if scale_nm == "fZ3" else fZ25
+                dAx = (np.where(logg < 3.0, val[0], val[1]) if isinstance(val, tuple) else float(val)) * sc
+                ref_fe = dFe if (uniform_dfe or ref_nm == "3d") else dFe_1d
+                df[f"{el}_Fe"] = df[f"{el}_Fe"] + (dAx - ref_fe)
+            else:
+                ref_fe = dFe_1d if (non_t2_atomic_1d_ref and (not uniform_dfe) and el not in ("N", "O")) else dFe
+                df[f"{el}_Fe"] = df[f"{el}_Fe"] - ref_fe
+        return df
+
+    if regime == "3D_NLTE_LitExtended":
+        fZ3 = np.clip((-feh - 1.5) / 1.5, 0.0, 1.33) if scale_fZ else np.ones_like(feh)
+        fZ25 = np.clip((-feh - 1.0) / 1.5, 0.0, 1.0) if scale_fZ else np.ones_like(feh)
+        o_shift = -0.20 if o_mode == "OI" else -0.50
         shifts_A = {
-            "N": -0.35 * fZ,
-            "O": -0.35 * fZ,
-            "Na": -0.10 * fZ,
-            "Mg": +0.26 * fZ,
-            "Al": +0.80 * fZ,
-            "Si": +0.09 * fZ,
-            "Ca": +0.35 * fZ,
-            "Sc": +0.05 * fZ,
-            "Ti": +0.07 * fZ,
-            "Cr": +0.92 * fZ,
-            "Mn": np.where(logg < 3.0, 0.85, 0.40) * fZ,
-            "Co": +0.40 * fZ,
-            "Ni": +0.25 * fZ,
-            "Zn": +0.15 * fZ,
+            "N": -0.50 * fZ3,
+            "O": o_shift * fZ3,
+            "Na": PLACCO26_TABLE2_NLTE["Na"] * fZ,
+            "Mg": PLACCO26_TABLE2_NLTE["Mg"] * fZ,
+            "Al": PLACCO26_TABLE2_NLTE["Al"] * fZ,
+            "Si": PLACCO26_TABLE2_NLTE["Si"] * fZ,
+            "Ca": PLACCO26_TABLE2_NLTE["Ca"] * fZ,
+            "Sc": +0.16 * fZ25,
+            "Ti": PLACCO26_TABLE2_NLTE["Ti"] * fZ,
+            "Cr": PLACCO26_TABLE2_NLTE["Cr"] * fZ,
+            "Mn": np.where(logg < 3.0, PLACCO26_TABLE2_NLTE["Mn"], 0.40) * fZ,
+            "Co": np.where(logg < 3.0, 0.88, 0.70) * fZ3,
+            "Ni": +0.30 * fZ25,
+            "Zn": +0.15 * fZ25,
         }
         for el, dAx in shifts_A.items():
             ref_fe = dFe if (uniform_dfe or el in ("N", "O")) else dFe_1d
@@ -840,12 +935,30 @@ def run_unit_tests(ydf: pd.DataFrame, channel_models: dict, logZ_1d: np.ndarray)
     tests["dil_quad_max_diff_81"] = round(float(np.max(np.abs(lz_q81 - lz_ana))), 6)
     assert tests["dil_quad_max_diff_81"] < 1e-3
 
-    # 6. Independent sampler cross-check: Gibbs vs emcee on full 118-star sample
+    # 6. Independent sampler cross-check: Gibbs vs emcee on full 117-star sample
     pi_gibbs = np.array(fit_mixture_gibbs(logZ_1d, alpha0=0.5, seed=42)["pi_med"])
     pi_emcee = fit_mixture_emcee(logZ_1d, alpha0=0.5, n_steps=2500, burn=700, seed=99)
     max_sampler_diff = float(np.max(np.abs(pi_gibbs - pi_emcee)))
     assert max_sampler_diff < 0.015, f"Gibbs vs emcee mismatch: {max_sampler_diff}"
     tests["gibbs_vs_emcee_max_diff"] = round(max_sampler_diff, 5)
+
+    # 7. Verbatim Placco+26 Table 2 anchor check on HE0144-4657 ([Fe/H]=-4.11, fZ=1.0)
+    obs_all = pd.read_csv(DATA_DIR / "cemp_no_master.csv")
+    he_raw = obs_all[obs_all["Name"] == "HE0144-4657"].reset_index(drop=True)
+    he_t2 = apply_spectroscopic_regime(he_raw, "3D_CFe_T2_NLTE", uniform_dfe=False, scale_fZ=True)
+    feh_he = float(he_raw["FeH"].iloc[0])
+    dFe_he = 0.133 - 0.011 * feh_he + 0.019 * (feh_he ** 2)
+    dFe1d_he = 0.013 - 0.011 * feh_he + 0.019 * (feh_he ** 2)
+    max_t2_err = 0.0
+    for el in FIT_ELS[1:]:
+        obs_delta = float(he_t2[f"{el}_Fe"].iloc[0] - he_raw[f"{el}_Fe"].iloc[0])
+        if el in PLACCO26_TABLE2_NLTE:
+            exp_delta = PLACCO26_TABLE2_NLTE[el] - dFe1d_he
+        else:
+            exp_delta = -dFe_he
+        max_t2_err = max(max_t2_err, abs(obs_delta - exp_delta))
+    assert max_t2_err < 1e-12, f"Placco+26 Table 2 anchor mismatch: {max_t2_err}"
+    tests["placco26_table2_anchor_max_err"] = float(max_t2_err)
 
     return tests
 
@@ -1008,30 +1121,38 @@ def main():
     )
     print("Baseline channel model counts:", {k: v["n_models"] for k, v in ch_base.items()})
 
-    # Apply the 3 spectroscopic regimes (+ uniform-dFe Full 3D/NLTE sensitivity)
+    # Apply the 4 spectroscopic regimes (+ T2 variants: uniform-3D-Fe, unscaled fZ=1, dwarf Mn=0.40)
     obs_1d = apply_spectroscopic_regime(obs_raw, "1D_LTE")
     obs_3dc = apply_spectroscopic_regime(obs_raw, "3D_NLTE_CFe")
-    obs_3df = apply_spectroscopic_regime(obs_raw, "Full_3D_NLTE", uniform_dfe=False)
-    obs_3df_udfe = apply_spectroscopic_regime(obs_raw, "Full_3D_NLTE", uniform_dfe=True)
+    obs_3dt2 = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", uniform_dfe=False, scale_fZ=True)
+    obs_3dt2_udfe = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", uniform_dfe=True, scale_fZ=True)
+    obs_3dt2_a1d = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", uniform_dfe=False, scale_fZ=True, non_t2_atomic_1d_ref=True)
+    obs_3dt2_unsc = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", uniform_dfe=False, scale_fZ=False)
+    obs_3dt2_mndw = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", uniform_dfe=False, scale_fZ=True, mn_dwarf=0.40)
+    obs_3dlit = apply_spectroscopic_regime(obs_raw, "3D_NLTE_LitExtended", uniform_dfe=False, scale_fZ=True, o_mode="OI")
+    obs_3dlit_oh = apply_spectroscopic_regime(obs_raw, "3D_NLTE_LitExtended", uniform_dfe=False, scale_fZ=True, o_mode="OH")
 
-    print("\n[1/7] Computing exact censored marginal evidences across 3 spectroscopic regimes...")
+    print("\n[1/7] Computing exact censored marginal evidences across 4 spectroscopic regimes...")
     logZ_1d, diag_1d = compute_star_evidences(obs_1d, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5))
     logZ_3dc, diag_3dc = compute_star_evidences(obs_3dc, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5))
-    logZ_3df_matched, diag_3df_matched = compute_star_evidences(obs_3df, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.0)
-    logZ_3df, diag_3df = compute_star_evidences(obs_3df, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
+    logZ_3dt2_matched, diag_3dt2_matched = compute_star_evidences(obs_3dt2, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.0)
+    logZ_3dt2, diag_3dt2 = compute_star_evidences(obs_3dt2, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
+    logZ_3dlit_matched, diag_3dlit_matched = compute_star_evidences(obs_3dlit, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.0)
+    logZ_3dlit, diag_3dlit = compute_star_evidences(obs_3dlit, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
 
     diag_1d.to_csv(OUT_DIR / "per_star_posteriors_1DLTE.csv", index=False)
-    diag_3df.to_csv(OUT_DIR / "per_star_posteriors_3DNLTE.csv", index=False)
+    diag_3dt2.to_csv(OUT_DIR / "per_star_posteriors_3DNLTE.csv", index=False)
 
     print(f"  Median best chi2_red across {len(obs_1d)} stars: 1D_LTE =", round(float(diag_1d["best_chi2red"].median()), 3),
           "| 3D_NLTE_CFe =", round(float(diag_3dc["best_chi2red"].median()), 3),
-          "| Full_3D_NLTE(matched err) =", round(float(diag_3df_matched["best_chi2red"].median()), 3),
-          "| Full_3D_NLTE(+0.10dex) =", round(float(diag_3df["best_chi2red"].median()), 3))
+          "| 3D_CFe_T2_NLTE(matched err) =", round(float(diag_3dt2_matched["best_chi2red"].median()), 3),
+          "| 3D_CFe_T2_NLTE(+0.10dex) =", round(float(diag_3dt2["best_chi2red"].median()), 3),
+          "| 3D_NLTE_LitExt(+0.10dex) =", round(float(diag_3dlit["best_chi2red"].median()), 3))
 
-    # Run built-in physics & mathematical unit tests (incl. Gibbs vs emcee!)
-    print("\n[2/7] Running physics, math, quadrature, and independent sampler unit tests...")
+    # Run built-in physics & mathematical unit tests (incl. Gibbs vs emcee & Placco+26 Table 2 anchor!)
+    print("\n[2/7] Running physics, math, quadrature, anchor, and independent sampler unit tests...")
     unit_tests = run_unit_tests(ydf, ch_base, logZ_1d)
-    print("  ALL 6 UNIT TESTS PASSED:", json.dumps(unit_tests, indent=2))
+    print("  ALL 7 UNIT TESTS PASSED:", json.dumps(unit_tests, indent=2))
 
     # Hierarchical population mixture inference (exact Gibbs)
     print("\n[3/7] Running exact Gibbs hierarchical mixture inference across all strata...")
@@ -1047,7 +1168,7 @@ def main():
         return res
 
     feh1 = obs_1d["FeH"].values
-    feh3 = obs_3df["FeH"].values
+    feh3 = obs_3dt2["FeH"].values
     env = obs_1d["Env"].values
     bin_st = obs_1d["Binary_status"].values
     ac_corr = obs_1d["A_C_corr"].values
@@ -1126,15 +1247,19 @@ def main():
     run_subset("3D_CFe_strict_C3D_ge_0.7", logZ_3dc, c3_keep, seed=31)
     run_subset("3D_CFe_dropped_C3D_lt_0.7", logZ_3dc, ~c3_keep, seed=32)
 
-    c3f_keep = obs_3df["C_Fe_corr"].values >= 0.7
-    run_subset("3D_Full_All_fixed1D", logZ_3df, np.ones(len(obs_3df), dtype=bool), seed=33)
-    run_subset("3D_Full_strict_C3D_ge_0.7", logZ_3df, c3f_keep, seed=34)
-    run_subset("3D_Full_dropped_C3D_lt_0.7", logZ_3df, ~c3f_keep, seed=35)
-    run_subset("3D_Full_EMP_FeH3D_lt_-3", logZ_3df, feh3 < -3.0, seed=36)
-    run_subset("3D_Full_FeH3D_le_-3.5", logZ_3df, feh3 <= -3.5, seed=37)
-    run_subset("3D_Full_FeH3D_gt_-3.5", logZ_3df, feh3 > -3.5, seed=38)
-    run_subset("3D_Full_Dwarf_fixed1D", logZ_3df, np.isin(env, ["UFD", "dSph"]), seed=39)
-    run_subset("3D_Full_RV_Single", logZ_3df, bin_st == "Single", seed=40)
+    c3t2_keep = obs_3dt2["C_Fe_corr"].values >= 0.7
+    run_subset("3D_T2_All_fixed1D", logZ_3dt2, np.ones(len(obs_3dt2), dtype=bool), seed=33)
+    run_subset("3D_T2_strict_C3D_ge_0.7", logZ_3dt2, c3t2_keep, seed=34)
+    run_subset("3D_T2_dropped_C3D_lt_0.7", logZ_3dt2, ~c3t2_keep, seed=35)
+    run_subset("3D_T2_EMP_FeH3D_lt_-3", logZ_3dt2, feh3 < -3.0, seed=36)
+    run_subset("3D_T2_FeH3D_le_-3.5", logZ_3dt2, feh3 <= -3.5, seed=37)
+    run_subset("3D_T2_FeH3D_gt_-3.5", logZ_3dt2, feh3 > -3.5, seed=38)
+    run_subset("3D_T2_Dwarf_fixed1D", logZ_3dt2, np.isin(env, ["UFD", "dSph"]), seed=39)
+    run_subset("3D_T2_RV_Single", logZ_3dt2, bin_st == "Single", seed=40)
+
+    run_subset("3D_LitExt_All_fixed1D", logZ_3dlit, np.ones(len(obs_3dlit), dtype=bool), seed=41)
+    run_subset("3D_LitExt_strict_C3D_ge_0.7", logZ_3dlit, c3t2_keep, seed=42)
+    run_subset("3D_LitExt_dropped_C3D_lt_0.7", logZ_3dlit, ~c3t2_keep, seed=43)
 
     # Continuous logistic regression vs [Fe/H] and Environment
     print("\n[4/7] Fitting continuous hierarchical logistic model pi([Fe/H], Env)...")
@@ -1142,8 +1267,8 @@ def main():
     cont_1d = fit_continuous_logistic_mcmc(
         logZ_1d[mask_hd], feh1[mask_hd], np.isin(env[mask_hd], ["UFD", "dSph"]), seed=101
     )
-    cont_3df = fit_continuous_logistic_mcmc(
-        logZ_3df[mask_hd], feh3[mask_hd], np.isin(env[mask_hd], ["UFD", "dSph"]), seed=102
+    cont_3dt2 = fit_continuous_logistic_mcmc(
+        logZ_3dt2[mask_hd], feh3[mask_hd], np.isin(env[mask_hd], ["UFD", "dSph"]), seed=102
     )
     print("  1D LTE continuous slopes vs [Fe/H] (ref=FaintSN):")
     for c, d in cont_1d["slopes"].items():
@@ -1175,6 +1300,8 @@ def main():
         conv_table[tag] = {
             "All_med": r_all["pi_med"],
             "All_FaintTot": r_all["agg"]["FaintSN_powered"]["med"],
+            "All_FaintTot_q16": r_all["agg"]["FaintSN_powered"]["q16"],
+            "All_FaintTot_q84": r_all["agg"]["FaintSN_powered"]["q84"],
             "All_SpinTot": r_all["agg"]["Spinstar_powered"]["med"],
             "All_MultiTot": r_all["agg"]["Multi_enriched"]["med"],
             "EMP_med": r_emp["pi_med"],
@@ -1184,19 +1311,29 @@ def main():
             "max_rhat": r_all["max_rhat"],
             "med_chi2red": round(float(dg["best_chi2red"].median()), 3),
         }
-        print(f"  {tag:36s} | All={[round(x,3) for x in r_all['pi_med']]} (F={conv_table[tag]['All_FaintTot']:.2f},S={conv_table[tag]['All_SpinTot']:.2f},M={conv_table[tag]['All_MultiTot']:.2f}) | chi2={conv_table[tag]['med_chi2red']:.2f}")
+        print(f"  {tag:38s} | All={[round(x,3) for x in r_all['pi_med']]} (F={conv_table[tag]['All_FaintTot']:.3f},S={conv_table[tag]['All_SpinTot']:.3f},M={conv_table[tag]['All_MultiTot']:.3f}) | chi2={conv_table[tag]['med_chi2red']:.3f}")
 
-    # 6a. Exact product-prior 3D Sobol QMC & single-star grid resolution convergence
-    #     (N_mix = 8192/MF12 -> 16384/MF15 -> 32768/MF25 [Baseline + Seed2] -> 65536/MF35 [ONE STEP BEYOND!])
+    # 6a. Exact product-prior 3D Sobol QMC & single-star grid resolution convergence + multi-seed check
     ch_q8k = build_channel_models(ydf, n_fej=12, n_mix=8192, thin_single=1, mix_seed=12345)
     ch_q16k = build_channel_models(ydf, n_fej=15, n_mix=16384, thin_single=1, mix_seed=12345)
     ch_q32k_s2 = build_channel_models(ydf, n_fej=25, n_mix=32768, thin_single=1, mix_seed=99999)
+    ch_q32k_s3 = build_channel_models(ydf, n_fej=25, n_mix=32768, thin_single=1, mix_seed=54321)
+    ch_q32k_s4 = build_channel_models(ydf, n_fej=25, n_mix=32768, thin_single=1, mix_seed=77777)
+    ch_q32k_s5 = build_channel_models(ydf, n_fej=25, n_mix=32768, thin_single=1, mix_seed=31415)
     ch_q65k = build_channel_models(ydf, n_fej=35, n_mix=65536, thin_single=1, mix_seed=54321)
+    ch_q65k_s2 = build_channel_models(ydf, n_fej=35, n_mix=65536, thin_single=1, mix_seed=99999)
+    ch_q131k = build_channel_models(ydf, n_fej=35, n_mix=131072, thin_single=1, mix_seed=54321)
+
     eval_variant("Grid_Sobol8192_MF12", obs_1d, ch_q8k, seed=51)
     eval_variant("Grid_Sobol16384_MF15", obs_1d, ch_q16k, seed=52)
     eval_variant("Grid_Baseline_Sobol32768_MF25", obs_1d, ch_base, seed=53)
     eval_variant("Grid_Baseline_Sobol32768_Seed2", obs_1d, ch_q32k_s2, seed=54)
+    eval_variant("Grid_Baseline_Sobol32768_Seed3", obs_1d, ch_q32k_s3, seed=151)
+    eval_variant("Grid_Baseline_Sobol32768_Seed4", obs_1d, ch_q32k_s4, seed=152)
+    eval_variant("Grid_Baseline_Sobol32768_Seed5", obs_1d, ch_q32k_s5, seed=153)
     eval_variant("Grid_Fine_Sobol65536_MF35_BEYOND", obs_1d, ch_q65k, seed=55)
+    eval_variant("Grid_Fine_Sobol65536_MF35_Seed2", obs_1d, ch_q65k_s2, seed=154)
+    eval_variant("Grid_UltraFine_Sobol131072_MF35", obs_1d, ch_q131k, seed=155)
 
     # 6b. Gibbs MCMC chain-length convergence (1500 -> 4000 -> 10000 [ONE STEP BEYOND!])
     eval_variant("Gibbs_1500steps", obs_1d, ch_base, n_steps=1500, burn=400, seed=54)
@@ -1211,10 +1348,13 @@ def main():
     eval_variant("Dilution_Wide_2.0_7.0_BEYOND", obs_1d, ch_base, d_bounds=(2.0, 7.0), seed=58)
     eval_variant("Dilution_Unconstrained", obs_1d, ch_base, d_bounds=None, seed=59)
 
-    # 6e. Physical model, prior, selection-conditioning & element-ablation sensitivity
+    # 6e. Physical model, prior, selection-conditioning & element-ablation sensitivity (1D LTE)
     ch_salp = build_channel_models(ydf, imf="salpeter")
     ch_ulowz = build_channel_models(ydf, spinstar_mode="ultralowZ")
     ch_chop = build_channel_models(ydf, spinstar_mode="choplin_only")
+    ch_chop_cc = build_channel_models(ydf, spinstar_mode="choplin_only", c_conditioned_all=True)
+    ch_chop_salp = build_channel_models(ydf, imf="salpeter", spinstar_mode="choplin_only")
+    ch_chop_salp_cc = build_channel_models(ydf, imf="salpeter", spinstar_mode="choplin_only", c_conditioned_all=True)
     ch_nomf = build_channel_models(ydf, include_hw10_mf=False)
     ch_ccond = build_channel_models(ydf, c_conditioned_all=True)
     ch_eta_narrow = build_channel_models(ydf, eta_range=(0.10, 0.90))
@@ -1234,20 +1374,295 @@ def main():
     eval_variant("Ablation_LightOnly_CNO_NaMgAlSiCa", obs_1d, ch_base, els_sub=["C", "N", "O", "Na", "Mg", "Al", "Si", "Ca"], seed=68)
     eval_variant("Dirichlet_alpha_0.1", obs_1d, ch_base, alpha0=0.1, seed=69)
     eval_variant("Dirichlet_alpha_1.0", obs_1d, ch_base, alpha0=1.0, seed=70)
-    # Also test Full_3D_NLTE with matched error (0.0 extra), uniform 3D dFe ref, Equal_C_Conditioned, AND UltraLowZ!
-    eval_variant("3D_Full_MatchedErr_0.00dex", obs_3df, ch_base, nlte_extra=0.0, seed=78)
-    eval_variant("3D_Strict_C3D_MatchedErr_0.00dex", obs_3df[c3f_keep].reset_index(drop=True), ch_base, nlte_extra=0.0, seed=79)
-    eval_variant("3D_Full_Uniform_3D_dFe_Ref", obs_3df_udfe, ch_base, nlte_extra=0.10, seed=80)
-    eval_variant("3D_Strict_C3D_Uniform_3D_dFe_Ref", obs_3df_udfe[c3f_keep].reset_index(drop=True), ch_base, nlte_extra=0.10, seed=81)
-    eval_variant("3D_Full_Equal_C_Conditioned", obs_3df, ch_ccond, nlte_extra=0.10, seed=71)
-    eval_variant("3D_Full_UltraLowZ_Spinstar", obs_3df, ch_ulowz, nlte_extra=0.10, seed=72)
-    eval_variant("3D_Strict_C3D_Equal_C_Conditioned", obs_3df[c3f_keep].reset_index(drop=True), ch_ccond, nlte_extra=0.10, seed=76)
-    eval_variant("3D_Strict_C3D_UltraLowZ_Spinstar", obs_3df[c3f_keep].reset_index(drop=True), ch_ulowz, nlte_extra=0.10, seed=77)
+
+    # 6f. All-117 3D_CFe_T2_NLTE & 3D_NLTE_LitExtended variants
+    eval_variant("3D_T2_MatchedErr_0.00dex", obs_3dt2, ch_base, nlte_extra=0.0, seed=78)
+    eval_variant("3D_T2_Uniform_3D_dFe_Ref", obs_3dt2_udfe, ch_base, nlte_extra=0.10, seed=80)
+    eval_variant("3D_T2_Unscaled_fZ1", obs_3dt2_unsc, ch_base, nlte_extra=0.10, seed=82)
+    eval_variant("3D_T2_MnDwarf0.40", obs_3dt2_mndw, ch_base, nlte_extra=0.10, seed=83)
+    eval_variant("3D_T2_Equal_C_Conditioned", obs_3dt2, ch_ccond, nlte_extra=0.10, seed=71)
+    eval_variant("3D_T2_UltraLowZ_Spinstar", obs_3dt2, ch_ulowz, nlte_extra=0.10, seed=72)
+    eval_variant("3D_T2_ChoplinOnly_Spinstar", obs_3dt2, ch_chop, nlte_extra=0.10, seed=84)
+    eval_variant("3D_T2_IMF_Salpeter", obs_3dt2, ch_salp, nlte_extra=0.10, seed=85)
+    eval_variant("3D_LitExt_MatchedErr_0.00dex", obs_3dlit, ch_base, nlte_extra=0.0, seed=86)
+
+    # 6g. Comprehensive 20-star ([C/Fe]_3D >= +0.7) sensitivity sweeps across all 3 3D/NLTE regimes
+    print("\n  [6g] Running comprehensive 20-star ([C/Fe]_3D >= +0.7) robustness sweeps...")
+    strict20_sens = {"3D_CFe_T2_NLTE": {}, "3D_NLTE_CFe": {}, "3D_NLTE_LitExtended": {}}
+
+    def eval_20(reg_key: str, tag: str, obs20: pd.DataFrame, ch_mod: dict, sigma_mod=0.25,
+                d_bounds=(2.5, 6.5), use_cn=True, els_sub=None, alpha0=0.5, nlte_extra=0.10, seed=34):
+        lz, dg = compute_star_evidences(
+            obs20, ch_mod, sigma_mod=sigma_mod, d_bounds=d_bounds,
+            use_cn_invariant=use_cn, elements_subset=els_sub, nlte_extra_sig=nlte_extra,
+        )
+        r = clean_res(fit_mixture_gibbs(lz, alpha0=alpha0, n_chains=4, n_steps=4000, burn=1000, seed=seed))
+        ag = r["agg"]
+        strict20_sens[reg_key][tag] = {
+            "pi_med": r["pi_med"],
+            "FaintSN_powered": ag["FaintSN_powered"],
+            "Spinstar_powered": ag["Spinstar_powered"],
+            "Mono_enriched": ag["Mono_enriched"],
+            "Multi_enriched": ag["Multi_enriched"],
+            "max_rhat": r["max_rhat"],
+            "med_chi2red": round(float(dg["best_chi2red"].median()), 3),
+        }
+        print(f"    [{reg_key:18s}] {tag:30s} | FSN={r['pi_med'][0]:.3f} MFN={r['pi_med'][3]:.3f} Sp={r['pi_med'][1]:.3f} MSN={r['pi_med'][4]:.3f} | Ftot={ag['FaintSN_powered']['med']:.3f} [{ag['FaintSN_powered']['q16']:.3f},{ag['FaintSN_powered']['q84']:.3f}] | Multi={ag['Multi_enriched']['med']:.3f} | chi2={strict20_sens[reg_key][tag]['med_chi2red']:.3f}")
+
+    obs20_raw = obs_raw[c3t2_keep].reset_index(drop=True)
+    obs20_t2 = obs_3dt2[c3t2_keep].reset_index(drop=True)
+    obs20_t2_udfe = obs_3dt2_udfe[c3t2_keep].reset_index(drop=True)
+    obs20_t2_a1d = obs_3dt2_a1d[c3t2_keep].reset_index(drop=True)
+    obs20_t2_unsc = obs_3dt2_unsc[c3t2_keep].reset_index(drop=True)
+    obs20_t2_mndw = obs_3dt2_mndw[c3t2_keep].reset_index(drop=True)
+    obs20_cfe = obs_3dc[c3_keep].reset_index(drop=True)
+    obs20_lit = obs_3dlit[c3t2_keep].reset_index(drop=True)
+    obs20_lit_oh = obs_3dlit_oh[c3t2_keep].reset_index(drop=True)
+
+    m20_nobin = obs20_raw["Binary_status"].values != "Binary"
+    m20_aclo = obs20_raw["A_C_corr"].values < 7.3
+    m20_clean = m20_nobin & m20_aclo
+
+    # 3D_CFe_T2_NLTE 20-star suite (32 variants incl. combined adversarial priors & binary/A(C) cuts)
+    eval_20("3D_CFe_T2_NLTE", "Baseline", obs20_t2, ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "MatchedErr_0.00dex", obs20_t2, ch_base, nlte_extra=0.0)
+    eval_20("3D_CFe_T2_NLTE", "Uniform_3D_dFe_Ref", obs20_t2_udfe, ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "AllAtomic_1D_dFe_Ref", obs20_t2_a1d, ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Unscaled_fZ1", obs20_t2_unsc, ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Mn_Dwarf0.40", obs20_t2_mndw, ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Equal_C_Conditioned", obs20_t2, ch_ccond, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "UltraLowZ_Spinstar", obs20_t2, ch_ulowz, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "ChoplinOnly_Spinstar", obs20_t2, ch_chop, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "ChoplinOnly_EqualC", obs20_t2, ch_chop_cc, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "IMF_Salpeter", obs20_t2, ch_salp, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "ChoplinOnly_Salpeter", obs20_t2, ch_chop_salp, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "ChoplinOnly_Salpeter_EqualC", obs20_t2, ch_chop_salp_cc, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "ChoplinOnly_Salpeter_UnconstrDil", obs20_t2, ch_chop_salp, d_bounds=None, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "SigmaMod_0.15dex", obs20_t2, ch_base, sigma_mod=0.15, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "SigmaMod_0.35dex", obs20_t2, ch_base, sigma_mod=0.35, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Dilution_Narrow_3.0_6.0", obs20_t2, ch_base, d_bounds=(3.0, 6.0), nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Dilution_Wide_2.0_7.0", obs20_t2, ch_base, d_bounds=(2.0, 7.0), nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Dilution_Unconstrained", obs20_t2, ch_base, d_bounds=None, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Eta_Range_0.10_0.90", obs20_t2, ch_eta_narrow, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Eta_Range_0.02_0.98", obs20_t2, ch_eta_wide, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Dirichlet_alpha_0.1", obs20_t2, ch_base, alpha0=0.1, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Dirichlet_alpha_1.0", obs20_t2, ch_base, alpha0=1.0, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Sobol32768_Seed2", obs20_t2, ch_q32k_s2, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Sobol65536_MF35", obs20_t2, ch_q65k, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "RGB_RawN_NoCNInvariant", obs20_t2, ch_base, use_cn=False, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "Ablation_NoNaAl", obs20_t2, ch_base, els_sub=[e for e in FIT_ELS if e not in ("Na", "Al")], nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "No_RV_Binary_N14", obs20_t2[m20_nobin].reset_index(drop=True), ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "No_RV_Binary_ChoplinOnly_N14", obs20_t2[m20_nobin].reset_index(drop=True), ch_chop, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "AC1D_lt_7.3_N10", obs20_t2[m20_aclo].reset_index(drop=True), ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "NoBin_AC1D_lt_7.3_N7", obs20_t2[m20_clean].reset_index(drop=True), ch_base, nlte_extra=0.10)
+    eval_20("3D_CFe_T2_NLTE", "FaintSN_VizieR_RawOnly_noMF", obs20_t2, ch_nomf, nlte_extra=0.10)
+
+    # 3D_NLTE_CFe (published C & Fe only) 20-star suite (26 variants)
+    eval_20("3D_NLTE_CFe", "Baseline", obs20_cfe, ch_base, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Equal_C_Conditioned", obs20_cfe, ch_ccond, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "UltraLowZ_Spinstar", obs20_cfe, ch_ulowz, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "ChoplinOnly_Spinstar", obs20_cfe, ch_chop, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "ChoplinOnly_EqualC", obs20_cfe, ch_chop_cc, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "IMF_Salpeter", obs20_cfe, ch_salp, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "ChoplinOnly_Salpeter", obs20_cfe, ch_chop_salp, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "ChoplinOnly_Salpeter_EqualC", obs20_cfe, ch_chop_salp_cc, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "ChoplinOnly_Salpeter_UnconstrDil", obs20_cfe, ch_chop_salp, d_bounds=None, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "SigmaMod_0.15dex", obs20_cfe, ch_base, sigma_mod=0.15, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "SigmaMod_0.35dex", obs20_cfe, ch_base, sigma_mod=0.35, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Dilution_Narrow_3.0_6.0", obs20_cfe, ch_base, d_bounds=(3.0, 6.0), nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Dilution_Wide_2.0_7.0", obs20_cfe, ch_base, d_bounds=(2.0, 7.0), nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Dilution_Unconstrained", obs20_cfe, ch_base, d_bounds=None, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Eta_Range_0.10_0.90", obs20_cfe, ch_eta_narrow, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Eta_Range_0.02_0.98", obs20_cfe, ch_eta_wide, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Dirichlet_alpha_0.1", obs20_cfe, ch_base, alpha0=0.1, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Dirichlet_alpha_1.0", obs20_cfe, ch_base, alpha0=1.0, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Sobol32768_Seed2", obs20_cfe, ch_q32k_s2, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Sobol65536_MF35", obs20_cfe, ch_q65k, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "RGB_RawN_NoCNInvariant", obs20_cfe, ch_base, use_cn=False, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "Ablation_NoNaAl", obs20_cfe, ch_base, els_sub=[e for e in FIT_ELS if e not in ("Na", "Al")], nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "No_RV_Binary_N14", obs20_cfe[m20_nobin].reset_index(drop=True), ch_base, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "AC1D_lt_7.3_N10", obs20_cfe[m20_aclo].reset_index(drop=True), ch_base, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "AC1D_lt_7.3_ChoplinOnly_N10", obs20_cfe[m20_aclo].reset_index(drop=True), ch_chop, nlte_extra=0.0, seed=31)
+    eval_20("3D_NLTE_CFe", "FaintSN_VizieR_RawOnly_noMF", obs20_cfe, ch_nomf, nlte_extra=0.0, seed=31)
+
+    # 3D_NLTE_LitExtended (checkable literature shifts for all 15 elements) 20-star suite
+    eval_20("3D_NLTE_LitExtended", "Baseline", obs20_lit, ch_base, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "O_as_OH_-0.50", obs20_lit_oh, ch_base, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "MatchedErr_0.00dex", obs20_lit, ch_base, nlte_extra=0.0, seed=42)
+    eval_20("3D_NLTE_LitExtended", "Equal_C_Conditioned", obs20_lit, ch_ccond, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "UltraLowZ_Spinstar", obs20_lit, ch_ulowz, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "ChoplinOnly_Spinstar", obs20_lit, ch_chop, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "IMF_Salpeter", obs20_lit, ch_salp, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "ChoplinOnly_Salpeter", obs20_lit, ch_chop_salp, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "ChoplinOnly_Salpeter_EqualC", obs20_lit, ch_chop_salp_cc, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "ChoplinOnly_Salpeter_UnconstrDil", obs20_lit, ch_chop_salp, d_bounds=None, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "Dilution_Unconstrained", obs20_lit, ch_base, d_bounds=None, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "No_RV_Binary_N14", obs20_lit[m20_nobin].reset_index(drop=True), ch_base, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "AC1D_lt_7.3_N10", obs20_lit[m20_aclo].reset_index(drop=True), ch_base, nlte_extra=0.10, seed=42)
+    eval_20("3D_NLTE_LitExtended", "FaintSN_VizieR_RawOnly_noMF", obs20_lit, ch_nomf, nlte_extra=0.10, seed=42)
+
+    # 6h. 20-star diagnostics: single-element literature shift decomposition, jackknife,
+    #     sample composition, and verbatim Placco+26 Table 2 1D NLTE check on HE0144-4657
+    print("\n  [6h] Running 20-star single-element perturbation, jackknife, and HE0144-4657 1D NLTE checks...")
+    elem_decomp = {}
+    decomp_specs = [
+        ("N_Dobr13_-0.50", {"N": (-0.50, "fZ3", "3d")}),
+        ("N_Collet07_-1.00", {"N": (-1.00, "fZ3", "3d")}),
+        ("O_Amarsi19_OI_-0.20", {"O": (-0.20, "fZ3", "3d")}),
+        ("O_Dobr13_OH_-0.50", {"O": (-0.50, "fZ3", "3d")}),
+        ("Sc_Zhao16_+0.16", {"Sc": (+0.16, "fZ25", "1d")}),
+        ("Co_Bergemann10_+0.88_0.70", {"Co": ((0.88, 0.70), "fZ3", "1d")}),
+        ("Ni_Eitner23_+0.30", {"Ni": (+0.30, "fZ25", "1d")}),
+        ("Zn_Sitnova22_+0.15", {"Zn": (+0.15, "fZ25", "1d")}),
+        ("N_-0.50_plus_O_OH_-0.50", {"N": (-0.50, "fZ3", "3d"), "O": (-0.50, "fZ3", "3d")}),
+    ]
+    for dtag, sh in decomp_specs:
+        df_p = apply_spectroscopic_regime(obs_raw, "3D_CFe_T2_NLTE", extra_element_shifts=sh)
+        lz_p, dg_p = compute_star_evidences(df_p[c3t2_keep].reset_index(drop=True), ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
+        rp = clean_res(fit_mixture_gibbs(lz_p, alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=34))
+        elem_decomp[dtag] = {
+            "pi_med": rp["pi_med"],
+            "FaintSN_powered": rp["agg"]["FaintSN_powered"],
+            "Multi_enriched": rp["agg"]["Multi_enriched"],
+            "med_chi2red": round(float(dg_p["best_chi2red"].median()), 3),
+        }
+
+    # Leave-one-star-out jackknife on the 20 stars
+    lz20_t2_jk = logZ_3dt2[c3t2_keep]
+    lz20_cfe_jk = logZ_3dc[c3_keep]
+    lz20_cfe_ch_jk, _ = compute_star_evidences(obs20_cfe, ch_chop, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.0)
+    jackknife20 = {}
+    for jnm, lzm, sdj in [("3D_CFe_T2_NLTE", lz20_t2_jk, 34), ("3D_NLTE_CFe", lz20_cfe_jk, 31), ("3D_NLTE_CFe_ChoplinOnly", lz20_cfe_ch_jk, 31)]:
+        ft_l, fsn_l, mu_l = [], [], []
+        for idx_drop in range(len(lzm)):
+            msk_jk = np.ones(len(lzm), dtype=bool); msk_jk[idx_drop] = False
+            rj = fit_mixture_gibbs(lzm[msk_jk], alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=sdj)
+            st_nm = str(obs20_raw.iloc[idx_drop]["Name"])
+            ft_l.append((rj["agg"]["FaintSN_powered"]["med"], st_nm))
+            fsn_l.append((rj["pi_med"][0], st_nm))
+            mu_l.append((rj["agg"]["Multi_enriched"]["med"], st_nm))
+        jackknife20[jnm] = {
+            "FaintSN_powered_min": [round(min(ft_l)[0], 4), min(ft_l)[1]],
+            "FaintSN_powered_max": [round(max(ft_l)[0], 4), max(ft_l)[1]],
+            "FaintSN_min": [round(min(fsn_l)[0], 4), min(fsn_l)[1]],
+            "FaintSN_max": [round(max(fsn_l)[0], 4), max(fsn_l)[1]],
+            "Multi_min": [round(min(mu_l)[0], 4), min(mu_l)[1]],
+            "Multi_max": [round(max(mu_l)[0], 4), max(mu_l)[1]],
+        }
+
+    # [C/Fe]_3D threshold sweep (0.5..1.0) and Lind et al. (2011) negative Na I NLTE check
+    c3d_sweep = {"3D_CFe_T2_NLTE": {}, "3D_NLTE_CFe": {}}
+    for thr in [0.5, 0.6, 0.7, 0.8, 1.0]:
+        msk_t = obs_3dc["C_Fe_corr"].values >= thr
+        tkey = f"C3D_ge_{thr:.1f}"
+        for reg_nm, lzm, sd_t in [("3D_CFe_T2_NLTE", logZ_3dt2, 34), ("3D_NLTE_CFe", logZ_3dc, 31)]:
+            rt = clean_res(fit_mixture_gibbs(lzm[msk_t], alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=sd_t))
+            c3d_sweep[reg_nm][tkey] = {
+                "N": int(msk_t.sum()),
+                "n_dwarfs": int(obs_raw.loc[msk_t, "Env"].isin(["UFD", "dSph"]).sum()),
+                "pi_med": rt["pi_med"],
+                "FaintSN_powered": rt["agg"]["FaintSN_powered"],
+                "Multi_enriched": rt["agg"]["Multi_enriched"],
+            }
+
+    na_lind11 = {}
+    fZ_raw = np.clip((-obs_raw["FeH"].values - 1.5) / 2.61, 0.0, 1.25)
+    for na_sh in [-0.20, -0.35]:
+        df_na = obs_3dt2.copy()
+        df_na["Na_Fe"] = df_na["Na_Fe"] + (na_sh - PLACCO26_TABLE2_NLTE["Na"]) * fZ_raw
+        lz_na, dg_na = compute_star_evidences(df_na, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
+        r_na20 = clean_res(fit_mixture_gibbs(lz_na[c3t2_keep], alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=34))
+        r_naall = clean_res(fit_mixture_gibbs(lz_na, alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=33))
+        na_lind11[f"Na_{na_sh:+.2f}"] = {
+            "strict20": {
+                "pi_med": r_na20["pi_med"],
+                "FaintSN_powered": r_na20["agg"]["FaintSN_powered"],
+                "Multi_enriched": r_na20["agg"]["Multi_enriched"],
+                "med_chi2red": round(float(dg_na.loc[c3t2_keep, "best_chi2red"].median()), 3),
+            },
+            "all117": {
+                "pi_med": r_naall["pi_med"],
+                "FaintSN_powered": r_naall["agg"]["FaintSN_powered"],
+                "Multi_enriched": r_naall["agg"]["Multi_enriched"],
+                "med_chi2red": round(float(dg_na["best_chi2red"].median()), 3),
+            },
+        }
+
+    # Non-parametric star-resampling bootstrap (B=1000, EM MAP mixture) on N=20
+    boot_rng = np.random.default_rng(2026)
+    boot20 = {}
+    for bnm, lzm in [("3D_CFe_T2_NLTE", logZ_3dt2[c3t2_keep]),
+                     ("3D_NLTE_CFe", logZ_3dc[c3_keep]),
+                     ("3D_NLTE_LitExtended", logZ_3dlit[c3t2_keep])]:
+        bm = np.zeros((1000, len(CHANNELS)), dtype=np.float64)
+        for bi in range(1000):
+            bidx = boot_rng.integers(0, len(lzm), size=len(lzm))
+            bm[bi] = fit_mixture_em(lzm[bidx], alpha0=0.5)
+        ft_b = bm[:, 0] + bm[:, 3]
+        fsn_b = bm[:, 0]
+        mu_b = bm[:, 3] + bm[:, 4]
+        def _bq(a):
+            q025, q16, q50, q84, q975 = np.percentile(a, [2.5, 16, 50, 84, 97.5])
+            return {"med": round(float(q50), 4), "q16": round(float(q16), 4), "q84": round(float(q84), 4),
+                    "q025": round(float(q025), 4), "q975": round(float(q975), 4)}
+        boot20[bnm] = {"B": 1000, "FaintSN_powered": _bq(ft_b), "FaintSN": _bq(fsn_b), "Multi_enriched": _bq(mu_b)}
+
+    # Non-linear f_Z functional-form sensitivity on 3D_CFe_T2_NLTE (N=20)
+    fz_forms = {}
+    feh20_raw = obs20_raw["FeH"].values.astype(np.float64)
+    fZ20_lin = np.clip((-feh20_raw - 1.5) / 2.61, 0.0, 1.25)
+    for fnm, fZ_cur in [("fZ_sqrt_concave", np.sqrt(np.clip(fZ20_lin, 0.0, None))),
+                        ("fZ_quad_convex", fZ20_lin ** 2),
+                        ("fZ_step_FeH_lt_-3", np.where(feh20_raw < -3.0, 1.0, 0.5))]:
+        df_fz = obs20_t2.copy()
+        for el, val_t2 in PLACCO26_TABLE2_NLTE.items():
+            df_fz[f"{el}_Fe"] = df_fz[f"{el}_Fe"] + val_t2 * (fZ_cur - fZ20_lin)
+        lz_fz, dg_fz = compute_star_evidences(df_fz, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.10)
+        rfz = clean_res(fit_mixture_gibbs(lz_fz, alpha0=0.5, n_chains=4, n_steps=4000, burn=1000, seed=34))
+        fz_forms[fnm] = {
+            "pi_med": rfz["pi_med"],
+            "FaintSN_powered": rfz["agg"]["FaintSN_powered"],
+            "Multi_enriched": rfz["agg"]["Multi_enriched"],
+            "med_chi2red": round(float(dg_fz["best_chi2red"].median()), 3),
+        }
+
+    # Verbatim Placco+26 Table 2 1D NLTE check on HE0144-4657 (no 3D CH shift, exact Fe I +0.39)
+    he_1dnlte = obs_raw[obs_raw["Name"] == "HE0144-4657"].copy().reset_index(drop=True)
+    he_1dnlte["FeH"] = he_1dnlte["FeH"] + 0.39
+    he_1dnlte["C_Fe"] = he_1dnlte["C_Fe"] - 0.39
+    he_1dnlte["C_Fe_corr"] = he_1dnlte["C_Fe_corr"] - 0.39
+    he_1dnlte["A_C_corr"] = he_1dnlte["C_Fe_corr"] + he_1dnlte["FeH"] + SOLAR["C"]
+    for el in FIT_ELS[1:]:
+        he_1dnlte[f"{el}_Fe"] = he_1dnlte[f"{el}_Fe"] + (PLACCO26_TABLE2_NLTE.get(el, 0.0) - 0.39)
+    _, dg_he1d = compute_star_evidences(he_1dnlte, ch_base, sigma_mod=0.25, d_bounds=(2.5, 6.5), nlte_extra_sig=0.0)
+    rh = dg_he1d.iloc[0]
+    strict20_diag = {
+        "composition": {
+            "N": int(len(obs20_raw)),
+            "by_env": obs20_raw["Env"].value_counts().to_dict(),
+            "by_binary": obs20_raw["Binary_status"].value_counts().to_dict(),
+            "n_AC1D_ge_7.3": int((obs20_raw["A_C_corr"] >= 7.3).sum()),
+            "n_AC1D_lt_7.3": int((obs20_raw["A_C_corr"] < 7.3).sum()),
+        },
+        "single_element_perturbations_on_T2": elem_decomp,
+        "na_lind11_sensitivity": na_lind11,
+        "c3d_threshold_sweep": c3d_sweep,
+        "fZ_functional_form_sensitivity": fz_forms,
+        "nonparametric_bootstrap_B1000": boot20,
+        "leave_one_out_jackknife": jackknife20,
+        "HE0144_4657_verbatim_Placco26_1DNLTE": {
+            "best_channel": str(rh["best_channel"]),
+            "P": {c: round(float(rh[f"p_{c}"]), 4) for c in CHANNELS},
+            "best_chi2red": round(float(rh["best_chi2red"]), 3),
+            "best_FaintSN": str(rh["best_FaintSN"]),
+        },
+    }
 
     # 7. Per-element residuals and iconic benchmark stars
     print("\n[7/7] Computing per-element residual audit and iconic star benchmark...")
     res_1d = compute_element_residuals(obs_1d, ch_base, diag_1d)
-    res_3df = compute_element_residuals(obs_3df, ch_base, diag_3df)
+    res_3dt2 = compute_element_residuals(obs_3dt2, ch_base, diag_3dt2)
+    res_3dlit = compute_element_residuals(obs_3dlit, ch_base, diag_3dlit)
 
     bench_names = [
         "HE0144-4657", "HE1327-2326", "HE0107-5240", "CS22949-037", "BD+44493",
@@ -1258,17 +1673,20 @@ def main():
         m = diag_1d["Name"] == bn
         if m.any():
             r1 = diag_1d[m].iloc[0]
-            r3 = diag_3df[m].iloc[0]
+            r3 = diag_3dt2[m].iloc[0]
+            rl = diag_3dlit[m].iloc[0]
             bench_summary.append({
                 "Name": bn, "Env": r1["Env"], "FeH_1D": round(float(r1["FeH"]), 2),
                 "C_Fe_1D": round(float(r1["C_Fe_corr"]), 2), "C_Fe_3D": round(float(r3["C_Fe_corr"]), 2),
                 "Binary": r1["Binary_status"],
                 "Best_1D": r1["best_channel"], "P_1D": {c: round(float(r1[f"p_{c}"]), 3) for c in CHANNELS},
                 "chi2_1D": round(float(r1["best_chi2red"]), 2),
-                "Best_3DFull": r3["best_channel"], "P_3DFull": {c: round(float(r3[f"p_{c}"]), 3) for c in CHANNELS},
-                "chi2_3DFull": round(float(r3["best_chi2red"]), 2),
+                "Best_3DT2": r3["best_channel"], "P_3DT2": {c: round(float(r3[f"p_{c}"]), 3) for c in CHANNELS},
+                "chi2_3DT2": round(float(r3["best_chi2red"]), 2),
+                "Best_3DLitExt": rl["best_channel"], "P_3DLitExt": {c: round(float(rl[f"p_{c}"]), 3) for c in CHANNELS},
+                "chi2_3DLitExt": round(float(rl["best_chi2red"]), 2),
             })
-            print(f"  {bn:24s} ({r1['Env']:4s}, [Fe/H]={r1['FeH']:5.2f}, C1D={r1['C_Fe_corr']:4.2f}->C3D={r3['C_Fe_corr']:5.2f}): 1D={r1['best_channel']:10s}({r1['max_prob']:.2f},chi2={r1['best_chi2red']:.2f}) | 3DF={r3['best_channel']:10s}({r3['max_prob']:.2f},chi2={r3['best_chi2red']:.2f})")
+            print(f"  {bn:24s} ({r1['Env']:4s}, [Fe/H]={r1['FeH']:5.2f}, C1D={r1['C_Fe_corr']:4.2f}->C3D={r3['C_Fe_corr']:5.2f}): 1D={r1['best_channel']:10s}({r1['max_prob']:.2f},chi2={r1['best_chi2red']:.2f}) | 3DT2={r3['best_channel']:10s}({r3['max_prob']:.2f},chi2={r3['best_chi2red']:.2f})")
 
     summary = {
         "runtime_sec": round(time.time() - t0, 2),
@@ -1284,8 +1702,10 @@ def main():
             "dropped_under_3D_CFe": int((~c3_keep).sum()),
             "med_chi2red_1D": round(float(diag_1d["best_chi2red"].median()), 3),
             "med_chi2red_3D_CFe": round(float(diag_3dc["best_chi2red"].median()), 3),
-            "med_chi2red_3D_Full_matched_err": round(float(diag_3df_matched["best_chi2red"].median()), 3),
-            "med_chi2red_3D_Full": round(float(diag_3df["best_chi2red"].median()), 3),
+            "med_chi2red_3D_T2_matched_err": round(float(diag_3dt2_matched["best_chi2red"].median()), 3),
+            "med_chi2red_3D_T2": round(float(diag_3dt2["best_chi2red"].median()), 3),
+            "med_chi2red_3D_LitExt_matched_err": round(float(diag_3dlit_matched["best_chi2red"].median()), 3),
+            "med_chi2red_3D_LitExt": round(float(diag_3dlit["best_chi2red"].median()), 3),
         },
         "channel_model_counts_baseline": {k: int(v["n_models"]) for k, v in ch_base.items()},
         "unit_tests": unit_tests,
@@ -1293,11 +1713,14 @@ def main():
         "environment_diff_matched_FeH": env_diff,
         "binary_diagnostics": bin_diag,
         "continuous_logistic_1D": cont_1d,
-        "continuous_logistic_3DFull": cont_3df,
+        "continuous_logistic_3DT2": cont_3dt2,
         "mock_injection_recovery": mock_cal,
         "convergence_and_sensitivity": conv_table,
+        "strict_20star_3D_sensitivity": strict20_sens,
+        "strict_20star_diagnostics": strict20_diag,
         "element_residuals_1D": res_1d,
-        "element_residuals_3DFull": res_3df,
+        "element_residuals_3DT2": res_3dt2,
+        "element_residuals_3DLitExt": res_3dlit,
         "benchmark_stars": bench_summary,
     }
     out_json = OUT_DIR / "results_summary.json"
@@ -1313,7 +1736,7 @@ def make_figures(summary: dict, fig_dir: Path) -> None:
     colors = ["#1f77b4", "#ff7f0e", "#7f7f7f", "#2ca02c", "#d62728"]
 
     # Figure 1: Stacked channel fractions across [Fe/H], Environment, Binary, and 3D/NLTE
-    fig, axes = plt.subplots(1, 3, figsize=(15, 4.6), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=(15.5, 4.6), sharey=True)
     panels = [
         ("Metallicity Trend (1D LTE)", [
             (f"<= -4.0\n(N={pop['1D_FeH_le_-4.0']['N']})", "1D_FeH_le_-4.0"),
@@ -1329,9 +1752,10 @@ def make_figures(summary: dict, fig_dir: Path) -> None:
         ]),
         ("3D / NLTE Spectroscopic Regimes", [
             (f"1D LTE\nAll ({pop['1D_All_VMP_EMP']['N']})", "1D_All_VMP_EMP"),
-            (f"3D(C,Fe)\nAll ({pop['3D_CFe_All_fixed1D']['N']})", "3D_CFe_All_fixed1D"),
-            (f"Full 3D\nAll ({pop['3D_Full_All_fixed1D']['N']})", "3D_Full_All_fixed1D"),
-            (f"Full 3D\n[C/Fe]>=0.7 ({pop['3D_Full_strict_C3D_ge_0.7']['N']})", "3D_Full_strict_C3D_ge_0.7"),
+            (f"3D(C,Fe)\nC>=0.7 ({pop['3D_CFe_strict_C3D_ge_0.7']['N']})", "3D_CFe_strict_C3D_ge_0.7"),
+            (f"3D+T2\nAll ({pop['3D_T2_All_fixed1D']['N']})", "3D_T2_All_fixed1D"),
+            (f"3D+T2\nC>=0.7 ({pop['3D_T2_strict_C3D_ge_0.7']['N']})", "3D_T2_strict_C3D_ge_0.7"),
+            (f"3D+LitExt\nC>=0.7 ({pop['3D_LitExt_strict_C3D_ge_0.7']['N']})", "3D_LitExt_strict_C3D_ge_0.7"),
         ]),
     ]
     for ax, (title, items) in zip(axes, panels):
@@ -1342,17 +1766,18 @@ def make_figures(summary: dict, fig_dir: Path) -> None:
             ax.bar(x, vals, bottom=bottom, width=0.62, color=col, label=cname, edgecolor="white", linewidth=0.5)
             bottom += vals
         ax.set_xticks(x)
-        ax.set_xticklabels([lbl for lbl, _ in items], fontsize=8.5)
+        ax.set_xticklabels([lbl for lbl, _ in items], fontsize=8.0)
         ax.set_title(title, fontsize=10.5, fontweight="bold")
         ax.set_ylim(0, 1.05)
         ax.grid(axis="y", alpha=0.25)
     axes[0].set_ylabel("Posterior Mean Channel Fraction", fontsize=10)
-    axes[2].legend(loc="upper right", fontsize=8, framealpha=0.92)
-    plt.tight_layout()
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=5, fontsize=9, framealpha=0.95, bbox_to_anchor=(0.5, 1.01))
+    plt.tight_layout(rect=(0, 0, 1, 0.93))
     fig.savefig(fig_dir / "channel_fractions_summary.png", dpi=150)
     plt.close(fig)
 
-    # Figure 2: Mock 5x5 Confusion Matrix + Per-Element Residual Comparison (1D vs 3D Full)
+    # Figure 2: Mock 5x5 Confusion Matrix + Per-Element Residual Comparison (1D vs 3D+T2 NLTE)
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.6))
     cm = np.array(summary["mock_injection_recovery"]["confusion_frac"])
     im = ax1.imshow(cm, vmin=0, vmax=1, cmap="Blues")
@@ -1366,16 +1791,16 @@ def make_figures(summary: dict, fig_dir: Path) -> None:
     ax1.set_title(f"Mock Calibration Matrix (N=400, Acc={summary['mock_injection_recovery']['diag_accuracy']:.2f})", fontsize=10, fontweight="bold")
     fig.colorbar(im, ax=ax1, fraction=0.046, pad=0.04)
 
-    # Panel 2: Per-element RMS residual for Multi-FN in 1D LTE vs Full 3D NLTE
+    # Panel 2: Per-element RMS residual for Multi-FN in 1D LTE vs Table-2-anchored 3D+T2 NLTE
     r1 = summary["element_residuals_1D"]["Multi-FN"]
-    r3 = summary["element_residuals_3DFull"]["Multi-FN"]
+    r3 = summary["element_residuals_3DT2"]["Multi-FN"]
     els_p = [e for e in FIT_ELS if e in r1 and e in r3]
     x2 = np.arange(len(els_p))
     ax2.bar(x2 - 0.18, [r1[e]["rms"] for e in els_p], width=0.35, label="1D LTE (Multi-FN)", color="#1f77b4", alpha=0.85)
-    ax2.bar(x2 + 0.18, [r3[e]["rms"] for e in els_p], width=0.35, label="Full 3D/NLTE (Multi-FN)", color="#2ca02c", alpha=0.85)
+    ax2.bar(x2 + 0.18, [r3[e]["rms"] for e in els_p], width=0.35, label="3D(C,Fe)+Placco26 T2 NLTE", color="#2ca02c", alpha=0.85)
     ax2.set_xticks(x2); ax2.set_xticklabels(els_p, fontsize=8.5)
     ax2.set_ylabel("Per-Element Residual RMS (dex)")
-    ax2.set_title("15-Element Residual RMS: 1D LTE vs Full 3D/NLTE", fontsize=10, fontweight="bold")
+    ax2.set_title("15-Element Residual RMS: 1D LTE vs 3D(C,Fe)+T2 NLTE", fontsize=10, fontweight="bold")
     ax2.legend(fontsize=8.5)
     ax2.grid(axis="y", alpha=0.25)
     plt.tight_layout()
