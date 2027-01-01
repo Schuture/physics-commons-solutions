@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate 3 publication-quality multi-panel figures for PC-014657 in
-submission/PC-014657/figures/ directly from the saved CSV tables.
+figures/ directly from the saved CSV tables.
 """
 import os
 import numpy as np
@@ -32,82 +32,154 @@ def make_fig1():
     swp = pd.read_csv(os.path.join(DATA_DIR, "pillar1_berkson_threshold_sweep.csv"))
     bss = pd.read_csv(os.path.join(DATA_DIR, "berkson_small_sample_N18.csv"))
     bss11 = pd.read_csv(os.path.join(DATA_DIR, "berkson_small_sample_N11_fam.csv"))
+    bss17 = pd.read_csv(os.path.join(DATA_DIR, "berkson_small_sample_N17_noHAM.csv"))
+    bss10 = pd.read_csv(os.path.join(DATA_DIR, "berkson_small_sample_N10_fam_noHAM.csv"))
+    fac = pd.read_csv(os.path.join(DATA_DIR, "pillar1_wang_3factor_factorial.csv"))
+    shap = pd.read_csv(os.path.join(DATA_DIR, "pillar1_wang_3factor_shapley.csv"))
+
     rf = m6[m6["Net_ACI"].notna()].copy()
     sub = rf.dropna(subset=["Net_ACI", "CLD", "abserr_dT_wang_best"]).copy()
+    sub_no = sub[sub["model"] != "MPI-ESM-1-2-HAM"].copy()
     med = sub["abserr_dT_wang_best"].median()
     in_b = sub[sub["abserr_dT_wang_best"] <= med]
     out_b = sub[sub["abserr_dT_wang_best"] > med]
+    out_b_no = out_b[out_b["model"] != "MPI-ESM-1-2-HAM"]
 
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 9.2))
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 9.6))
 
-    # (a) Fixed-SST Net_ACI vs CLD split by historical warming match
+    # (a) Fixed-SST Net_ACI vs CLD split by historical warming match (with & without MPI-ESM-1-2-HAM)
     ax = axes[0, 0]
     ax.scatter(in_b["CLD"], in_b["Net_ACI"], c="#1f77b4", s=65, edgecolors="k", lw=0.7,
-               label=f"In-band hist match (N={len(in_b)}, r={stats.pearsonr(in_b['CLD'], in_b['Net_ACI'])[0]:+.2f})", zorder=4)
-    ax.scatter(out_b["CLD"], out_b["Net_ACI"], c="#d62728", marker="s", s=58, edgecolors="k", lw=0.7,
-               label=f"Out-of-band (N={len(out_b)}, r={stats.pearsonr(out_b['CLD'], out_b['Net_ACI'])[0]:+.2f})", zorder=4)
+               label=f"In-band (N={len(in_b)}, r={stats.pearsonr(in_b['CLD'], in_b['Net_ACI'])[0]:+.2f})", zorder=4)
+    ax.scatter(out_b_no["CLD"], out_b_no["Net_ACI"], c="#d62728", marker="s", s=58, edgecolors="k", lw=0.7,
+               label=f"Out-of-band excl. MPI-HAM (N={len(out_b_no)}, r={stats.pearsonr(out_b_no['CLD'], out_b_no['Net_ACI'])[0]:+.2f})", zorder=4)
+    ham_pt = out_b[out_b["model"] == "MPI-ESM-1-2-HAM"]
+    ax.scatter(ham_pt["CLD"], ham_pt["Net_ACI"], c="#ff9896", marker="s", s=95, edgecolors="#8b0000", lw=1.8,
+               label=f"Out-of-band incl. MPI-HAM (N={len(out_b)}, r={stats.pearsonr(out_b['CLD'], out_b['Net_ACI'])[0]:+.2f})", zorder=5)
     # Regression lines
-    for df_g, col, ls in [(in_b, "#1f77b4", "-"), (out_b, "#d62728", "--"), (sub, "0.35", ":")]:
-        xs = np.linspace(df_g["CLD"].min() - 0.05, df_g["CLD"].max() + 0.05, 50)
+    for df_g, col, ls, lw in [
+        (in_b, "#1f77b4", "-", 1.7),
+        (out_b, "#d62728", "--", 1.6),
+        (out_b_no, "#ff7f0e", "-.", 1.5),
+        (sub, "0.45", ":", 1.5),
+        (sub_no, "0.15", (0, (3, 1, 1, 1)), 1.4),
+    ]:
+        xs = np.linspace(df_g["CLD"].min() - 0.04, df_g["CLD"].max() + 0.04, 50)
         p1 = np.polyfit(df_g["CLD"], df_g["Net_ACI"], 1)
-        ax.plot(xs, np.polyval(p1, xs), color=col, ls=ls, lw=1.6)
+        ax.plot(xs, np.polyval(p1, xs), color=col, ls=ls, lw=lw)
     r_all = stats.pearsonr(sub["CLD"], sub["Net_ACI"])[0]
-    ax.plot([], [], color="0.35", ls=":", lw=1.6, label=f"All RFMIP (N={len(sub)}, r={r_all:+.2f})")
+    r_all_no = stats.pearsonr(sub_no["CLD"], sub_no["Net_ACI"])[0]
+    ax.plot([], [], color="0.45", ls=":", lw=1.5, label=f"All RFMIP (N={len(sub)}, r={r_all:+.2f})")
+    ax.plot([], [], color="0.15", ls=(0, (3, 1, 1, 1)), lw=1.4, label=f"Excl. MPI-HAM (N={len(sub_no)}, r={r_all_no:+.2f})")
     for _, r in sub.iterrows():
         if r["model"] in ["CESM2", "MPI-ESM-1-2-HAM", "IPSL-CM6A-LR", "NorESM2-MM", "NorESM2-LM", "UKESM1-0-LL", "CanESM5", "GISS-E2-1-G", "GFDL-CM4"]:
+            if r["model"] == "IPSL-CM6A-LR":
+                dx, dy = (-52, -2)
+            elif r["model"] == "MPI-ESM-1-2-HAM":
+                dx, dy = (6, 6)
+            else:
+                dx, dy = (6, 4)
+            fw = "bold" if r["model"] == "MPI-ESM-1-2-HAM" else "normal"
             ax.annotate(r["model"].replace("-GC31-LL", "").replace("-LR", ""),
-                        (r["CLD"], r["Net_ACI"]), xytext=(4, 3), textcoords="offset points", fontsize=7.0)
+                        (r["CLD"], r["Net_ACI"]), xytext=(dx, dy), textcoords="offset points",
+                        fontsize=7.0, fontweight=fw)
     ax.set_xlabel(r"Total Cloud Feedback $\lambda_{\rm cld}$ (W m$^{-2}$ K$^{-1}$)")
     ax.set_ylabel(r"Fixed-SST $\mathrm{ERF}_{\rm aci}^{\rm net}$ (W m$^{-2}$, Zelinka 2023)")
-    ax.set_title("(a) Berkson Conditioning on Fixed-SST CMIP6 ERFaci")
-    ax.legend(loc="lower left", frameon=True, framealpha=0.9)
+    ax.set_title("(a) Berkson Split on Fixed-SST CMIP6 ERFaci (With & Without MPI-HAM)")
+    ax.set_ylim(-1.76, -0.15)
+    ax.set_xlim(-0.32, 1.12)
+    ax.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=6.9)
     ax.grid(alpha=0.25)
 
-    # (b) Continuous threshold sweep
+    # (b) Continuous threshold sweep (explicitly showing k=17 vs k=18 MPI-ESM-1-2-HAM jump)
     ax = axes[0, 1]
     ax.plot(swp["k_closest"], swp["r_NetACI_CLD"], "o-", color="#1f77b4", lw=2.0, label="Net ERFaci vs Net CLD")
     ax.plot(swp["k_closest"], swp["r_NetACI_SWCLD"], "s--", color="#2ca02c", lw=1.7, label="Net ERFaci vs SW CLD")
     ax.axhline(0, color="k", lw=0.8, alpha=0.5)
+    if 17 in swp["k_closest"].values and 18 in swp["k_closest"].values:
+        r17 = float(swp.loc[swp["k_closest"] == 17, "r_NetACI_CLD"].iloc[0])
+        r18 = float(swp.loc[swp["k_closest"] == 18, "r_NetACI_CLD"].iloc[0])
+        ax.scatter([18], [r18], c="#d62728", s=70, zorder=5)
+        ax.annotate(f"k=17 (no HAM)\nr={r17:+.2f}", (17, r17), xytext=(-58, -28),
+                    textcoords="offset points", fontsize=7.3,
+                    arrowprops=dict(arrowstyle="->", color="0.3", lw=0.9))
+        ax.annotate(f"k=18 (+MPI-HAM)\nr={r18:+.2f}", (18, r18), xytext=(-78, 12),
+                    textcoords="offset points", fontsize=7.3, color="#8b0000", fontweight="bold",
+                    arrowprops=dict(arrowstyle="->", color="#8b0000", lw=0.9))
     ax.set_xlabel(r"Number of closest-to-HadCRUT5 CMIP6 models retained ($k$)")
     ax.set_ylabel("Pearson correlation $r$")
-    ax.set_title("(b) Continuous Historical-Warming Selection Sweep")
-    ax.set_ylim(-0.95, 0.35)
+    ax.set_title("(b) Continuous Warming-Selection Sweep (Highlighting k=17 vs 18)")
+    ax.set_ylim(-0.95, 0.25)
     ax.legend(loc="lower right", frameon=True)
     ax.grid(alpha=0.25)
 
-    # (c) Exact same models: Fixed-SST Net_ACI vs Wang-style historical residual
+    # (c) 3-Factor Attribution of Historical Anticorrelation (N=42 CMIP6 & Interactive-ACI N=32)
     ax = axes[1, 0]
-    ov = rf.dropna(subset=["Net_ACI", "CLD", "wang_dRc_aer_raw"]).copy()
-    if len(ov) >= 5:
-        r_fix = stats.pearsonr(ov["CLD"], ov["Net_ACI"])[0]
-        r_wng = stats.pearsonr(ov["CLD"], ov["wang_dRc_aer_raw"])[0]
-        r_cre = stats.pearsonr(ov["CLD"], ov["hist_dNetCRE_50_00_glb"])[0]
-        ax.scatter(ov["CLD"], ov["Net_ACI"], c="#1f77b4", s=60, edgecolors="k", lw=0.6,
-                   label=f"True fixed-SST ERFaci (r={r_fix:+.2f})")
-        ax.scatter(ov["CLD"], ov["wang_dRc_aer_raw"], c="#ff7f0e", marker="^", s=65, edgecolors="k", lw=0.6,
-                   label=f"Wang-style residual dCRE - CLD*dT (r={r_wng:+.2f})")
-        xs = np.linspace(ov["CLD"].min() - 0.05, ov["CLD"].max() + 0.05, 50)
-        ax.plot(xs, np.polyval(np.polyfit(ov["CLD"], ov["Net_ACI"], 1), xs), color="#1f77b4", lw=1.6)
-        ax.plot(xs, np.polyval(np.polyfit(ov["CLD"], ov["wang_dRc_aer_raw"], 1), xs), color="#ff7f0e", ls="--", lw=1.6)
-        ax.set_title(f"(c) Fixed-SST ERFaci vs Historical Residual (Same N={len(ov)} Models)")
-        ax.set_xlabel(r"Total Cloud Feedback $\lambda_{\rm cld}$ (W m$^{-2}$ K$^{-1}$)")
-        ax.set_ylabel(r"Aerosol Cloud Forcing Estimate (W m$^{-2}$)")
-        ax.legend(loc="lower left", frameon=True)
-        ax.grid(alpha=0.25)
+    fsub = fac[fac["mode"] == "subset_median_raw_resid"]
+    sh_m = shap[(shap["mode"] == "subset_median_raw_resid") & (shap["level"] == "model_level")]
 
-    # (d) Berkson ABC posterior over symmetric intrinsic correlation rho_0 in [-0.7, +0.7]
+    def get_cell(P, R, S):
+        row = fsub[(fsub["P_prescribed_incl"] == P) & (fsub["R_resid_sub"] == R) & (fsub["S_inband_sel"] == S)].iloc[0]
+        return float(row["r"]), float(row["r2"]), int(row["N"]), float(row["p"])
+
+    bars = [
+        ("Int-ACI raw dCRE\n(N=32, uncond.)", *get_cell(0, 0, 0), "#7f7f7f"),
+        ("Int-ACI Wang resid.\n(N=32, uncond.)", *get_cell(0, 1, 0), "#ff7f0e"),
+        ("All CMIP6 raw dCRE\n(N=42, uncond.)", *get_cell(1, 0, 0), "#9467bd"),
+        ("All CMIP6 Wang resid.\n(N=42, uncond.)", *get_cell(1, 1, 0), "#1f77b4"),
+        ("Int-ACI Wang resid.\n(N=16, in-band)", *get_cell(0, 1, 1), "#2ca02c"),
+        ("All CMIP6 Wang resid.\n(N=21, in-band)", *get_cell(1, 1, 1), "#d62728"),
+    ]
+    y_pos = np.arange(len(bars))
+    r2_vals = [b[2] for b in bars]
+    colors = [b[5] for b in bars]
+    ax.barh(y_pos, r2_vals, color=colors, edgecolor="k", alpha=0.85, height=0.62)
+    for i, (lbl, rv, r2v, nv, pv, _) in enumerate(bars):
+        p_txt = "p<0.001" if pv < 0.001 else f"p={pv:.3f}"
+        ax.text(r2v + 0.015, i, f"r={rv:+.2f} (r²={r2v:.2f}, {p_txt})", va="center", fontsize=7.5)
+    # Inset box with Shapley attribution of the (0,0,0) -> (1,1,1) r^2 gain
+    sh_s = float(sh_m.loc[sh_m["factor"] == "S_warming_selection", "shapley_dr2"].iloc[0])
+    sh_p = float(sh_m.loc[sh_m["factor"] == "P_prescribed_heterog", "shapley_dr2"].iloc[0])
+    sh_r = float(sh_m.loc[sh_m["factor"] == "R_resid_subtraction", "shapley_dr2"].iloc[0])
+    sh_s_pct = float(sh_m.loc[sh_m["factor"] == "S_warming_selection", "pct_of_dr2_gain"].iloc[0])
+    sh_p_pct = float(sh_m.loc[sh_m["factor"] == "P_prescribed_heterog", "pct_of_dr2_gain"].iloc[0])
+    sh_r_pct = float(sh_m.loc[sh_m["factor"] == "R_resid_subtraction", "pct_of_dr2_gain"].iloc[0])
+    box_txt = (
+        "Shapley Δr² (0.08 → 0.81):\n"
+        f"• Warming sel. (S): +{sh_s:.2f} ({sh_s_pct:.0f}%)\n"
+        f"• Prescribed (P): +{sh_p:.2f} ({sh_p_pct:.0f}%)\n"
+        f"• Resid. sub. (R): +{sh_r:.2f} ({sh_r_pct:.0f}%)"
+    )
+    ax.text(0.55, 0.14, box_txt, transform=ax.transAxes, fontsize=7.3,
+            bbox=dict(boxstyle="round,pad=0.35", facecolor="white", edgecolor="0.4", alpha=0.92))
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([b[0] for b in bars], fontsize=7.6)
+    ax.set_xlim(0.0, 1.24)
+    ax.set_xlabel(r"Explained Variance $r^2$ vs $\lambda_{\rm cld}$ (CMIP6 Historical)")
+    ax.set_title("(c) 3-Factor Attribution of Historical Anticorrelation")
+    ax.grid(alpha=0.25, axis="x")
+
+    # (d) Berkson ABC posterior over symmetric intrinsic correlation rho_0 (with vs without MPI-HAM)
     ax = axes[1, 1]
-    ax.bar(bss["rho0"], bss["post_joint_flat_prior"], width=0.075, color="#4c72b0", edgecolor="k", alpha=0.82,
-           label=r"Model-level $N=18$ (9/9 split)")
-    ax.plot(bss11["rho0"], bss11["post_joint_flat_prior"], "o-", color="#ff7f0e", lw=1.8, ms=4.5,
-            label=r"Family-level $N_{\rm fam}=11$ (6/5)")
-    ax.axvline(0.0, color="#2ca02c", ls="--", lw=1.5, label=r"$\rho_0 = 0$")
-    p_out_m05 = float(bss.loc[np.isclose(bss["rho0"], -0.5), "P_rout_ge_obs"].iloc[0])
-    ax.axvline(-0.5, color="#d62728", ls=":", lw=1.5, label=rf"$\rho_0 = -0.5$ ($N=18: p_{{\rm out}}={p_out_m05:.3f}$)")
+    p18 = float(bss[bss["rho0"] <= -0.5]["post_joint_flat_prior"].sum())
+    p17 = float(bss17[bss17["rho0"] <= -0.5]["post_joint_flat_prior"].sum())
+    p11 = float(bss11[bss11["rho0"] <= -0.5]["post_joint_flat_prior"].sum())
+    p10 = float(bss10[bss10["rho0"] <= -0.5]["post_joint_flat_prior"].sum())
+    ax.bar(bss["rho0"], bss["post_joint_flat_prior"], width=0.072, color="#4c72b0", edgecolor="k", alpha=0.55,
+           label=rf"With MPI-HAM: $N=18$ ($P(\rho_0\leq -0.5)={p18:.2f}$)")
+    ax.plot(bss17["rho0"], bss17["post_joint_flat_prior"], "s-", color="#d62728", lw=2.0, ms=4.8,
+            label=rf"No MPI-HAM: $N=17$ ($P(\rho_0\leq -0.5)={p17:.2f}$)")
+    ax.plot(bss11["rho0"], bss11["post_joint_flat_prior"], "o--", color="#ff7f0e", lw=1.5, ms=3.8,
+            label=rf"With HAM fam: $N_{{\rm fam}}=11$ ($P\leq -0.5={p11:.2f}$)")
+    ax.plot(bss10["rho0"], bss10["post_joint_flat_prior"], "^:", color="#9467bd", lw=1.6, ms=4.0,
+            label=rf"No HAM fam: $N_{{\rm fam}}=10$ ($P\leq -0.5={p10:.2f}$)")
+    ax.axvline(0.0, color="#2ca02c", ls="--", lw=1.2, alpha=0.8)
+    ax.axvline(-0.5, color="#8b0000", ls=":", lw=1.4, alpha=0.8)
+    ax.set_ylim(0.0, 0.215)
     ax.set_xlabel(r"Intrinsic Prior Cross-Model Correlation $\rho_0$")
     ax.set_ylabel("Normalized Posterior Density")
-    ax.set_title(r"(d) Symmetric Posterior for Intrinsic $\rho_0 \in [-0.7, +0.7]$")
-    ax.legend(loc="upper left", frameon=True, fontsize=7.5)
+    ax.set_title(r"(d) Symmetric Posterior for $\rho_0$: With vs Without MPI-HAM")
+    ax.legend(loc="upper right", frameon=True, fontsize=7.0, framealpha=0.94)
     ax.grid(alpha=0.25)
 
     plt.tight_layout()

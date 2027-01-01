@@ -10,10 +10,11 @@ BOTH model-level N=18 (9/9) AND family-level N_fam=11 (6/5)!
 import os
 import numpy as np
 import pandas as pd
-from scipy import stats
+from scipy import stats, special
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
+_TRAPZ = getattr(np, "trapezoid", np.trapz)
 
 
 def analytical_berkson_gaussian(sigma_a, sigma_c, T0, sigma_oth, rho0=0.0, q_split=0.5):
@@ -114,21 +115,24 @@ def verify_berkson_mc_and_nonlinear(n_mc=500000, seed=42):
     print(df_bias.to_string(index=False, float_format=lambda x: f"{x:+.4f}"))
 
     # 3. Vectorized Small-Sample Nonlinear EBM ABC Posterior over SYMMETRIC rho0 in [-0.7, +0.7]
-    #    Run BOTH exact model-level N=18 (9/9, obs r_all=-0.086, r_in=-0.622, r_out=+0.420)
-    #    AND direct family-level N_fam=11 (6/5, obs r_all=+0.133, r_in=-0.311, r_out=+0.315)!
+    #    Run BOTH with MPI-ESM-1-2-HAM (model-level N=18 9/9, family-level N_fam=11 6/5)
+    #    AND without MPI-ESM-1-2-HAM (model-level N=17 9/8, family-level N_fam=10 5/5 & 6/4),
+    #    plus refitted-moment and bandwidth/noise sensitivity checks!
     N_sim = 50000
     rho_grid = [round(x, 1) for x in np.linspace(-0.7, 0.7, 15)]
 
-    def run_small_sample(n_tot, n_in, obs_rall, obs_rin, obs_rout, tag):
+    def run_small_sample(n_tot, n_in, obs_rall, obs_rin, obs_rout, tag,
+                         sa=sigma_a, sc=sigma_c, ma=-0.88, mc=0.49, F_base=1.66,
+                         s_oth=0.25, bw=0.12):
         ss_rows = []
         for rho0 in rho_grid:
             z1 = rng.standard_normal((N_sim, n_tot))
             z2 = rng.standard_normal((N_sim, n_tot))
-            Fa = sigma_a * z1
-            lc = sigma_c * (rho0 * z1 + np.sqrt(1.0 - rho0**2) * z2)
-            eta = rng.normal(0.0, 0.25, size=(N_sim, n_tot))
+            Fa = sa * z1
+            lc = sc * (rho0 * z1 + np.sqrt(1.0 - rho0**2) * z2)
+            eta = rng.normal(0.0, s_oth, size=(N_sim, n_tot))
             # Nonlinear EBM matched to CMIP6 RFMIP cold bias (~0.20 K below obs=0.87 K)
-            dT = (1.66 + (-0.88 + Fa) + eta) / np.clip(1.65 - (0.49 + lc), 0.3, None)
+            dT = (F_base + (ma + Fa) + eta) / np.clip(1.65 - (mc + lc), 0.3, None)
             order = np.argsort(np.abs(dT - 0.87), axis=1)
             ridx = np.arange(N_sim)[:, None]
             Fa_s = Fa[ridx, order]
@@ -136,7 +140,6 @@ def verify_berkson_mc_and_nonlinear(n_mc=500000, seed=42):
             r_all_s = batch_corr(Fa, lc)
             r_in_s  = batch_corr(Fa_s[:, :n_in], lc_s[:, :n_in])
             r_out_s = batch_corr(Fa_s[:, n_in:], lc_s[:, n_in:])
-            bw = 0.12
             lik_all = np.mean(np.exp(-0.5 * ((r_all_s - obs_rall) / bw) ** 2))
             lik_joint = np.mean(np.exp(-0.5 * (((r_in_s - obs_rin) / bw) ** 2 + ((r_out_s - obs_rout) / bw) ** 2)))
             ss_rows.append({
@@ -152,23 +155,153 @@ def verify_berkson_mc_and_nonlinear(n_mc=500000, seed=42):
             })
         df_s = pd.DataFrame(ss_rows)
         df_s["post_joint_flat_prior"] = df_s["lik_joint_inout"] / df_s["lik_joint_inout"].sum()
+        df_s["post_all_flat_prior"] = df_s["lik_all"] / df_s["lik_all"].sum()
         return df_s
 
     df_n18 = run_small_sample(18, 9, -0.086, -0.622, +0.420, "CMIP6_RFMIP_N18")
     df_n11 = run_small_sample(11, 6, +0.133, -0.311, +0.315, "CMIP6_Family_N11")
+    # Without MPI-ESM-1-2-HAM (same likelihood parameters for exact apples-to-apples comparison)
+    df_n17_noham = run_small_sample(17, 9, -0.427, -0.622, -0.112, "CMIP6_RFMIP_N17_noHAM")
+    df_n10_noham = run_small_sample(10, 5, -0.389, -0.302, -0.380, "CMIP6_Family_N10_noHAM_5_5")
+
     df_n18.to_csv(os.path.join(OUT_DIR, "berkson_small_sample_N18.csv"), index=False)
     df_n11.to_csv(os.path.join(OUT_DIR, "berkson_small_sample_N11_fam.csv"), index=False)
+    df_n17_noham.to_csv(os.path.join(OUT_DIR, "berkson_small_sample_N17_noHAM.csv"), index=False)
+    df_n10_noham.to_csv(os.path.join(OUT_DIR, "berkson_small_sample_N10_fam_noHAM.csv"), index=False)
 
-    print("\n=== Small-Sample Berkson Likelihood (Model-level N=18, 9/9, symmetric rho0 in [-0.7,+0.7]) ===")
-    print(df_n18[["rho0", "r_in_med", "r_out_med", "P_rall_ge_obs", "P_rout_ge_obs", "P_gap_ge_obs", "post_joint_flat_prior"]].to_string(
-        index=False, float_format=lambda x: f"{x:+.3f}"
+    # Refitted-moment, specification, and hierarchical nuisance-marginalized sensitivity checks
+    def run_small_sample_hierarchical(n_tot, n_in, obs_rall, obs_rin, obs_rout, tag, n_sim_h=60000):
+        ss_rows = []
+        for rho0 in rho_grid:
+            sa_h = rng.uniform(0.28, 0.38, size=(n_sim_h, 1))
+            sc_h = rng.uniform(0.22, 0.36, size=(n_sim_h, 1))
+            soth_h = rng.uniform(0.15, 0.40, size=(n_sim_h, 1))
+            dbias_h = rng.uniform(0.00, 0.35, size=(n_sim_h, 1))
+            F_base_h = (0.87 - dbias_h) * (1.65 - 0.49) + 0.88
+            z1 = rng.standard_normal((n_sim_h, n_tot))
+            z2 = rng.standard_normal((n_sim_h, n_tot))
+            Fa = sa_h * z1
+            lc = sc_h * (rho0 * z1 + np.sqrt(1.0 - rho0**2) * z2)
+            eta = soth_h * rng.standard_normal((n_sim_h, n_tot))
+            dT = (F_base_h + (-0.88 + Fa) + eta) / np.clip(1.65 - (0.49 + lc), 0.3, None)
+            order = np.argsort(np.abs(dT - 0.87), axis=1)
+            ridx = np.arange(n_sim_h)[:, None]
+            Fa_s, lc_s = Fa[ridx, order], lc[ridx, order]
+            r_all_s = batch_corr(Fa, lc)
+            r_in_s  = batch_corr(Fa_s[:, :n_in], lc_s[:, :n_in])
+            r_out_s = batch_corr(Fa_s[:, n_in:], lc_s[:, n_in:])
+            bw = 0.12
+            lik_all = np.mean(np.exp(-0.5 * ((r_all_s - obs_rall) / bw) ** 2))
+            lik_joint = np.mean(np.exp(-0.5 * (((r_in_s - obs_rin) / bw) ** 2 + ((r_out_s - obs_rout) / bw) ** 2)))
+            ss_rows.append({
+                "sample": tag, "N": n_tot, "n_in": n_in, "n_out": n_tot - n_in, "rho0": rho0,
+                "P_rall_ge_obs": np.mean(r_all_s >= obs_rall),
+                "P_rout_ge_obs": np.mean(r_out_s >= obs_rout),
+                "P_gap_ge_obs": np.mean((r_out_s - r_in_s) >= (obs_rout - obs_rin)),
+                "lik_all": lik_all, "lik_joint_inout": lik_joint,
+            })
+        df_s = pd.DataFrame(ss_rows)
+        df_s["post_joint_flat_prior"] = df_s["lik_joint_inout"] / df_s["lik_joint_inout"].sum()
+        df_s["post_all_flat_prior"] = df_s["lik_all"] / df_s["lik_all"].sum()
+        return df_s
+
+    sens_cases = [
+        ("N18_withHAM_base",         df_n18),
+        ("N17_noHAM_base",           df_n17_noham),
+        ("N17_noHAM_refit_moments",  run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_refit", sa=0.304, sc=0.250, ma=-0.908, mc=0.529, F_base=1.64)),
+        ("N17_noHAM_bw008",          run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_bw008", bw=0.08)),
+        ("N17_noHAM_bw018",          run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_bw018", bw=0.18)),
+        ("N17_noHAM_soth015",        run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_soth015", s_oth=0.15)),
+        ("N17_noHAM_soth035",        run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_soth035", s_oth=0.35)),
+        ("N18_withHAM_hierarchical", run_small_sample_hierarchical(18, 9, -0.086, -0.622, +0.420, "N18_withHAM_hier")),
+        ("N17_noHAM_hierarchical",   run_small_sample_hierarchical(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_hier")),
+        ("Nfam11_withHAM_base",      df_n11),
+        ("Nfam10_noHAM_5_5",         df_n10_noham),
+        ("Nfam10_noHAM_6_4",         run_small_sample(10, 6, -0.389, -0.311, -0.413, "CMIP6_Family_N10_noHAM_6_4")),
+        ("Nfam11_withHAM_hier",      run_small_sample_hierarchical(11, 6, +0.133, -0.311, +0.315, "Nfam11_withHAM_hier")),
+        ("Nfam10_noHAM_hier",        run_small_sample_hierarchical(10, 5, -0.389, -0.302, -0.380, "Nfam10_noHAM_hier")),
+        # Empirically calibrated larger sigma_oth (matching CMIP5+6 R2=0.38 -> 0.65 W/m2 & CMIP6 R2=0.27 -> 1.00 W/m2)
+        ("N18_withHAM_soth065",      run_small_sample(18, 9, -0.086, -0.622, +0.420, "N18_withHAM_soth065", s_oth=0.65)),
+        ("N17_noHAM_soth065",        run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_soth065", s_oth=0.65)),
+        ("N18_withHAM_soth100",      run_small_sample(18, 9, -0.086, -0.622, +0.420, "N18_withHAM_soth100", s_oth=1.00)),
+        ("N17_noHAM_soth100",        run_small_sample(17, 9, -0.427, -0.622, -0.112, "N17_noHAM_soth100", s_oth=1.00)),
+        # Combined CMIP5+6 interactive-AIE ensemble (with HAM, without HAM, without HAM+IPSL-CM5A-LR)
+        ("CMIP56_N25_withHAM",       run_small_sample(25, 13, +0.076, -0.485, +0.658, "CMIP56_N25_withHAM", sa=0.314, sc=0.328, ma=-0.907, mc=0.483, F_base=1.712, s_oth=0.25)),
+        ("CMIP56_N24_noHAM",         run_small_sample(24, 12, -0.099, -0.502, +0.360, "CMIP56_N24_noHAM",   sa=0.300, sc=0.300, ma=-0.885, mc=0.513, F_base=1.684, s_oth=0.25)),
+        ("CMIP56_N24_noHAM_soth065", run_small_sample(24, 12, -0.099, -0.502, +0.360, "CMIP56_N24_noHAM_soth065", sa=0.300, sc=0.300, ma=-0.885, mc=0.513, F_base=1.684, s_oth=0.65)),
+        ("CMIP56_N23_noHAM_noIPSL5", run_small_sample(23, 12, -0.324, -0.502, -0.101, "CMIP56_N23_noHAM_noIPSL5", sa=0.282, sc=0.276, ma=-0.909, mc=0.487, F_base=1.699, s_oth=0.25)),
+    ]
+    sum_rows = []
+    for lbl, d in sens_cases:
+        r5 = d[np.isclose(d["rho0"], -0.5)].iloc[0]
+        sum_rows.append({
+            "case": lbl,
+            "N": int(d["N"].iloc[0]), "n_in": int(d["n_in"].iloc[0]), "n_out": int(d["n_out"].iloc[0]),
+            "peak_rho0": float(d.loc[d["post_joint_flat_prior"].idxmax(), "rho0"]),
+            "post_P_le_m05": float(d[d["rho0"] <= -0.5]["post_joint_flat_prior"].sum()),
+            "post_P_le_m06": float(d[d["rho0"] <= -0.6]["post_joint_flat_prior"].sum()),
+            "post_all_P_le_m05": float(d[d["rho0"] <= -0.5]["post_all_flat_prior"].sum()),
+            "P_rall_at_m05": float(r5["P_rall_ge_obs"]),
+            "P_rout_at_m05": float(r5["P_rout_ge_obs"]),
+            "P_gap_at_m05": float(r5["P_gap_ge_obs"]),
+        })
+    df_sum = pd.DataFrame(sum_rows)
+    df_sum.to_csv(os.path.join(OUT_DIR, "berkson_mpi_ham_sensitivity_summary.csv"), index=False)
+
+    print("\n=== Small-Sample Berkson Likelihood Summary (With vs Without MPI-ESM-1-2-HAM) ===")
+    print(df_sum.to_string(index=False, float_format=lambda x: f"{x:+.3f}" if abs(x) < 2 else f"{x:.0f}"))
+
+    # 4. Exact Analytical Hotelling (1953) Sample-Correlation Posterior (Zero ABC, Zero EBM)
+    def exact_corr_post(r_obs, n, lo, hi, prior_kind="flat"):
+        rhos = np.linspace(lo + 1e-4, hi - 1e-4, 4001)
+        log_lik = (
+            0.5 * (n - 1) * np.log(1.0 - rhos**2)
+            - (n - 1.5) * np.log(1.0 - rhos * r_obs)
+            + np.log(special.hyp2f1(0.5, 0.5, n - 0.5, 0.5 * (1.0 + rhos * r_obs)))
+        )
+        if prior_kind == "jeffreys":
+            log_lik = log_lik - np.log(1.0 - rhos**2)
+        elif prior_kind == "beta22":
+            log_lik = log_lik + np.log(1.0 - rhos**2)
+        log_lik -= np.max(log_lik)
+        lik = np.exp(log_lik)
+        post = lik / _TRAPZ(lik, rhos)
+        cdf = np.concatenate([[0.0], np.cumsum(0.5 * (post[:-1] + post[1:]) * np.diff(rhos))])
+        return {
+            "mode_rho0": float(rhos[np.argmax(post)]),
+            "cri95_lo": float(rhos[np.searchsorted(cdf, 0.025)]),
+            "cri95_hi": float(rhos[np.searchsorted(cdf, 0.975)]),
+            "P_le_m05": float(_TRAPZ(post[rhos <= -0.5], rhos[rhos <= -0.5])),
+            "P_le_m03": float(_TRAPZ(post[rhos <= -0.3], rhos[rhos <= -0.3])),
+        }
+
+    ex_rows = []
+    for lbl, r_obs, n in [
+        ("CMIP6_N19_withHAM", -0.097779, 19),
+        ("CMIP6_N18_noHAM",   -0.428979, 18),
+        ("CMIP6_Fam11_withHAM", +0.151757, 11),
+        ("CMIP6_Fam10_noHAM",   -0.377272, 10),
+        ("CMIP56_AIE_N26_withHAM", +0.060109, 26),
+        ("CMIP56_AIE_N25_noHAM",   -0.112808, 25),
+        ("CMIP56_AIE_Fam12_withHAM", +0.478313, 12),
+        ("CMIP56_AIE_Fam11_noHAM",   +0.118678, 11),
+        ("CMIP6_NetTot_N19_withHAM", +0.137974, 19),
+        ("CMIP6_NetTot_N18_noHAM",   -0.026800, 18),
+        ("CMIP6_SW_N19_withHAM",     -0.053726, 19),
+        ("CMIP6_SW_N18_noHAM",       -0.187306, 18),
+        ("CMIP6_SW_Fam10_noHAM",     -0.143026, 10),
+    ]:
+        priors = [("flat_[-1,+1]", -1.0, 1.0, "flat"), ("flat_[-0.7,+0.7]", -0.7, 0.7, "flat")]
+        if lbl in ("CMIP6_N19_withHAM", "CMIP6_N18_noHAM", "CMIP6_Fam11_withHAM", "CMIP6_Fam10_noHAM"):
+            priors += [("jeffreys_[-1,+1]", -1.0, 1.0, "jeffreys"), ("beta22_[-1,+1]", -1.0, 1.0, "beta22")]
+        for pr_lbl, lo, hi, pk in priors:
+            ex_rows.append({"sample": lbl, "prior": pr_lbl, "N": n, "r_obs": r_obs, **exact_corr_post(r_obs, n, lo, hi, pk)})
+    df_ex = pd.DataFrame(ex_rows)
+    df_ex.to_csv(os.path.join(OUT_DIR, "berkson_exact_correlation_posterior.csv"), index=False)
+    print("\n=== Exact Analytical Hotelling Correlation Posterior (Zero ABC / Zero EBM) ===")
+    print(df_ex[df_ex["prior"] == "flat_[-1,+1]"][["sample", "N", "r_obs", "mode_rho0", "cri95_lo", "cri95_hi", "P_le_m05"]].to_string(
+        index=False, float_format=lambda x: f"{x:+.3f}" if abs(x) < 2 else f"{x:.0f}"
     ))
-    print(f"  N=18 cumulative posterior P(rho0 <= -0.5) = {df_n18[df_n18['rho0'] <= -0.5]['post_joint_flat_prior'].sum():.3f}")
-    print("\n=== Small-Sample Berkson Likelihood (Family-level N_fam=11, 6/5, symmetric rho0 in [-0.7,+0.7]) ===")
-    print(df_n11[["rho0", "r_in_med", "r_out_med", "P_rall_ge_obs", "P_rout_ge_obs", "P_gap_ge_obs", "post_joint_flat_prior"]].to_string(
-        index=False, float_format=lambda x: f"{x:+.3f}"
-    ))
-    print(f"  N_fam=11 cumulative posterior P(rho0 <= -0.5) = {df_n11[df_n11['rho0'] <= -0.5]['post_joint_flat_prior'].sum():.3f}")
 
 
 if __name__ == "__main__":

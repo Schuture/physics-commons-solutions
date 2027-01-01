@@ -24,7 +24,7 @@ Stream monthly CMIP6 gridded fields directly from Google Cloud Public CMIP6 Zarr
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 \
-  <path> submission/PC-014657/extract_cmip6_gcs.py
+  python3 extract_cmip6_gcs.py
 """
 import os
 import sys

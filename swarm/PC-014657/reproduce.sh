@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Reproduce all quantitative tables, analytical verifications, Monte Carlo bounds,
-# and figures for PC-014657 from the curated CSV tables in submission/PC-014657/data/.
+# and figures for PC-014657 from the curated CSV tables in data/.
 #
 # To also re-stream all raw CMIP6 monthly gridded fields from Google Cloud Storage
 # (gs://cmip6) and rebuild the intermediate CSVs (~36 min, network I/O bound):
 #   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-#   <path> submission/PC-014657/extract_cmip6_gcs.py full
+#   python3 extract_cmip6_gcs.py full
 set -euo pipefail
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MKL_NUM_THREADS=1
-PY="${PYTHON_BIN:-<path>}"
+PY="${PYTHON_BIN:-python3}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 echo "[1/4] Running Pillar 1 Berkson analytical + nonlinear EBM Monte Carlo verification..."

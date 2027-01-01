@@ -8,7 +8,7 @@ feedback (lambda_{SW,tau}), evaluated in BOTH:
   (B) Vertically resolved 1D column ODE equilibrium:
         dP/dz = A/H + (k_acc_col * L^gamma / H) * P(z)^delta,  P(0)=0,  C(T) = P(H) + E
 
-Key outputs (all saved to submission/PC-014657/data/):
+Key outputs (all saved to data/):
 - theory_jacobian_verification.csv: Exact 0D analytical vs numerical root-solver check (<1e-6)
 - theory_feng2026_sweep.csv: Validation against Feng et al. (2026) Table 3 CESM2/E3SMv2 sweep
 - theory_1d_ode_verification.csv: 1D column ODE vs 0D lumped effective exponents & FULL
@@ -688,6 +688,82 @@ def run_mc_regime_comparison(seed=20261227):
             conv_rows.append({"regime": reg, "delta_range": "[0.00,0.85]", **r})
     df_conv = pd.DataFrame(conv_rows)
     df_conv.to_csv(os.path.join(OUT_DIR, "theory_mc_convergence.csv"), index=False)
+
+    # Dedicated 1D-ODE stress checks (separate RNG to preserve existing bounds & convergence CSVs):
+    # (a) 1D ODE MC under high-delta prior [0.75, 0.90] where 0D reverses sign (23% -> 95%!)
+    # (b) 1D ODE validation on Feng et al. (2026) Table 3 CESM2 sweep & Ac operating-point sensitivity
+    rng_st = np.random.default_rng(20270103)
+    st_rows = []
+    for d_lo, d_hi in [(0.75, 0.90)]:
+        for reg in ["GCM_CMIP6", "Obs_Mulmenstadt2026"]:
+            kept_c, kept_b = [], []
+            n_tr = 0
+            while len(kept_c) < 1000 and n_tr < 10000:
+                n_tr += 1
+                a = rng_st.uniform(2.1, 3.3); b = rng_st.uniform(1.0, 2.0); g = rng_st.uniform(1.0, 1.3)
+                d = rng_st.uniform(d_lo, d_hi); m = rng_st.uniform(0.8, 1.4)
+                cT = rng_st.uniform(0.03, 0.07); eT = rng_st.uniform(-0.01, 0.02)
+                dlnN = rng_st.uniform(0.20, 0.40); Ac = rng_st.uniform(0.35, 0.65)
+                fc = rng_st.uniform(0.45, 0.65); Ssw = rng_st.uniform(135.0, 175.0)
+                if reg == "GCM_CMIP6":
+                    PE, rA, et = rng_st.uniform(0.35, 0.70), rng_st.uniform(0.35, 0.80), rng_st.uniform(0.00, 0.05)
+                else:
+                    PE, rA, et = rng_st.uniform(0.20, 0.55), rng_st.uniform(0.05, 0.25), rng_st.uniform(0.20, 0.85)
+                res1 = compute_1d_ode_coupling_at_state(PE, rA, a, b, g, d, m, et, cT, eT, fc, Ssw, Ac, dlnN)
+                if res1["gamma_T"] <= 0.0:
+                    continue
+                if reg == "Obs_Mulmenstadt2026":
+                    rL = np.exp(res1["beta_LWP"] * dlnN)
+                    if not (0.958 <= rL <= 0.994):
+                        continue
+                else:
+                    if res1["beta_LWP"] <= 0.02:
+                        continue
+                kept_c.append(res1["coupling_tot"]); kept_b.append(res1["beta_LWP"])
+            kc = np.array(kept_c)
+            st_rows.append({
+                "check": f"1D_ODE_MC_delta_{d_lo:.2f}_{d_hi:.2f}_{reg}",
+                "n_tried": n_tr, "n_kept": len(kc),
+                "param_val": np.nan, "coupling_p05": float(np.percentile(kc, 5)),
+                "coupling_p50": float(np.median(kc)), "coupling_p95": float(np.percentile(kc, 95)),
+                "frac_anticorr": float(np.mean(kc < 0.0)), "aux_metric": float(np.median(kept_b)),
+            })
+    # 1D ODE validation vs Feng et al. (2026) Table 3 CESM2
+    L0_f, Nd0_f, C0_f = 0.0663, 100.0, 1.0e-4
+    PE0_f, rA0_f = 0.45, 0.45
+    P0_f, E0_f = PE0_f * C0_f, (1.0 - PE0_f) * C0_f
+    A0_f = rA0_f * P0_f
+    ka0_f = A0_f / ((L0_f ** 2.47) * (Nd0_f ** (-1.10)))
+    kap0_f = calibrate_kappa_for_rA_ode(rA0_f, 0.85)
+    kacc_f = kap0_f / ((L0_f ** 1.15) * (A0_f ** (0.85 - 1.0)))
+    kent_f = E0_f / (L0_f ** 1.0)
+    feng_ref = {0.1: 86.6, 0.5: 72.8, 1.0: 66.3, 2.0: 59.1, 5.0: 48.9, 10.0: 41.5}
+    l1d_arr, lf_arr = [], []
+    for S in [0.1, 0.5, 1.0, 2.0, 5.0, 10.0]:
+        Lf, _, _, _, _ = solve_equilibrium_L_1d_ode(C0_f, Nd0_f, ka0_f * S, kacc_f, kent_f, 2.47, 1.10, 1.15, 0.85, 1.0, 0.0, L_guess=L0_f)
+        l1d_arr.append(Lf * 1000.0); lf_arr.append(feng_ref[S])
+    r_1d_feng = float(np.corrcoef(l1d_arr, lf_arr)[0, 1])
+    rmse_1d_feng = float(np.sqrt(np.mean((np.array(l1d_arr) - np.array(lf_arr)) ** 2)))
+    st_rows.append({
+        "check": "1D_ODE_Feng2026_CESM2_sweep", "n_tried": 6, "n_kept": 6,
+        "param_val": r_1d_feng, "coupling_p05": np.nan, "coupling_p50": np.nan,
+        "coupling_p95": np.nan, "frac_anticorr": np.nan, "aux_metric": rmse_1d_feng,
+    })
+    # 1D ODE cloud-albedo operating point sensitivity (Obs_ent, delta=0.70, r_A=0.12)
+    for Ac_v in [0.30, 0.40, 0.50, 0.60, 0.65]:
+        ra = compute_1d_ode_coupling_at_state(0.35, 0.12, 2.47, 1.50, 1.15, 0.70, 1.0, 0.45, 0.05, 0.0, 0.55, 155.0, Ac_v, 0.30)
+        st_rows.append({
+            "check": f"1D_ODE_Ac_{Ac_v:.2f}_Obs_ent", "n_tried": 1, "n_kept": 1,
+            "param_val": Ac_v, "coupling_p05": ra["coupling_micro"], "coupling_p50": ra["coupling_tot"],
+            "coupling_p95": np.nan, "frac_anticorr": float(ra["coupling_tot"] < 0.0),
+            "aux_metric": ra["coupling_tot"] / ra["coupling_micro"],
+        })
+    df_st = pd.DataFrame(st_rows)
+    df_st.to_csv(os.path.join(OUT_DIR, "theory_1d_ode_stress_checks.csv"), index=False)
+    print("\n=== 1D ODE Stress Checks (High-delta [0.75,0.90] MC, Feng 2026 Sweep, Cloud Albedo Ac) ===")
+    print(df_st[["check", "n_kept", "param_val", "coupling_p05", "coupling_p50", "coupling_p95", "frac_anticorr", "aux_metric"]].to_string(
+        index=False, float_format=lambda x: f"{x:+.4f}"
+    ))
     return df_bounds, df_conv
 
 
