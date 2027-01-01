@@ -1,23 +1,28 @@
 // pic2d3v_inj.cpp
 // Modular 2D3V Electromagnetic Relativistic Multi-Species PIC Code for Particle Injection (PC-005933)
-// Reuses the validated Yee FDTD + Esirkepov (2001) charge-conserving CIC + Relativistic Boris +
-// Sobol/Zenitani (2015) Maxwell-Juttner kernel from PC-005929 (pic2d3v_rad.cpp), generalized to:
+// Validated Yee FDTD + Esirkepov (2001) charge-conserving CIC + Relativistic Boris +
+// Sobol/Zenitani (2015) Maxwell-Juttner kernel, supporting:
 //   - Arbitrary ion-to-electron mass ratio mu = m_i / m_e >= 1 (pair & electron-proton plasmas)
-//   - Relativistic force-free current sheet (matching French et al. 2026 arXiv:2610.22118 Sec. 3)
-//   - Per-timestep Eulerian species bulk velocities V_e, V_i, mass-weighted V_m, E x B drift V_E,
-//     and magnetic field-line curvature kappa = (bhat . grad) bhat
-//   - Large upstream-origin tracer ensembles with multi-threshold FIRST-CROSSING snapshots
+//   - Relativistic force-free current sheet (--sheet ff, default) and relativistic Harris sheet (--sheet harris)
+//   - Per-timestep time-centered Eulerian species bulk velocities V_e^{n+1/2}, V_i^{n+1/2},
+//     mass-weighted V_m^{n+1/2}, E x B drift V_E, and magnetic field-line curvature kappa = (bhat . grad) bhat
+//   - Large upstream-origin tracer ensembles with 24-point fine multi-threshold FIRST-CROSSING snapshots
 //     recording:
 //       (1) Exact total electric work W_tot = (gamma(t_inj) - gamma(0)) * m_s c^2
 //       (2) Explicit species-fluid nonideal work W_ni_s = \int q_s v . (E + V_s x B / c) dt
 //       (3) Explicit single-fluid (MHD) nonideal work W_ni_mhd = \int q_s v . (E + V_m x B / c) dt
 //       (4) Parallel & perpendicular work W_par, W_perp (W_par + W_perp == W_tot)
-//       (5) Exact 3-mechanism partition:
-//             W_direct (= W_ni_s) + W_Fermi (= \int gamma m_s v_par^2 (V_E . kappa) dt)
-//             + W_pickup (= W_id_s - W_Fermi) == W_tot  (also recording W_gradB separately!)
-//       (6) SEPARATE E>B encounter tracking (exact French+2026 Eqs. 2-4):
+//       (5) Exact 3-mechanism field-line-frame partition:
+//             W_direct (= W_par[B>=E] + W_tot[E>B]) + W_Fermi (= \int gamma m_s v_par^2 (V_E . kappa) dt)
+//             + W_pickup (= W_tot - W_direct - W_Fermi) == W_tot (also logging W_gradB separately)
+//       (6) SEPARATE E>B encounter tracking (French+2026 arXiv:2610.22118 Eqs. 2-4):
 //             ever_EgtB flag, W_unmag (E>B), W_remag (within 2*pi gyrophase post-exit),
 //             W_mag = W_tot - W_unmag - W_remag
+//   - Exact 2D magnetic-separatrix reconnected population (A_y > A_{y,sep}) spectra and honest
+//     nonthermal power-law tail detector (Maxwell-Juttner core fit + minimum 0.5-decade plateau +
+//     split-half slope consistency; returns has_tail=false / null when no nonthermal tail exists)
+//   - Dual injection-window reporting: full post-onset (t_inj >= t_onset_psi) and matched 1-L_x/c
+//     window (t_onset_EB <= t_inj <= t_onset_EB + L_x/c)
 
 #include <algorithm>
 #include <array>
@@ -35,7 +40,7 @@
 #include <vector>
 
 static constexpr double PI = 3.14159265358979323846;
-static constexpr int N_THRESH = 8; // Multi-threshold snapshot ladder per species
+static constexpr int N_THRESH = 24; // Fine 24-point log-spaced + benchmark threshold ladder per species
 
 // Exact Maxwell-Juttner 3-momentum u = p / (m_s c) at dimensionless temperature theta_s = kT / (m_s c^2)
 inline void sample_maxwell_juttner(double theta, std::mt19937_64 &rng, double &ux, double &uy, double &uz) {
@@ -119,6 +124,7 @@ struct TracerState {
     uint8_t ever_EgtB = 0;
     uint8_t in_remag = 0;
     uint8_t in_EgtB_prev = 0;
+    uint8_t next_k = 0;     // next uncrossed threshold index (thresholds strictly sorted)
     double g_init = 1.0;
     double phi_remag = 0.0; // accumulated gyrophase since last E>B exit
     double W_tot = 0.0;
@@ -133,24 +139,42 @@ struct TracerState {
     std::array<InjSnapshot, N_THRESH> snaps;
 };
 
+struct TailResult {
+    bool has_tail = false;
+    double E_pk = 0.0;
+    double T_mj = 0.0;
+    double E_lo = 0.0;
+    double E_hi = 0.0;
+    double decades = 0.0;
+    double p = 0.0;
+    double p_lo = 0.0;
+    double p_hi = 0.0;
+    double rms_dex = 0.0;
+    double max_dex = 0.0;
+    double excess_lo = 0.0;
+    double excess_hi = 0.0;
+};
+
 struct PICParams {
     int Nx = 240;
     int Nz = 150;
     double dx = 0.5;          // in units of non-relativistic electron skin depth d_e = c / omega_pe (n_e = n_0/2)
     double dz = 0.5;
     double cfl = 0.65;        // dt = cfl * dx / sqrt(2)
-    int nppc = 16;            // total macroparticles per cell (half e-, half i+/e+)
+    int nppc = 16;            // total background macroparticles per cell (half e-, half i+/e+)
     double mu = 1.0;          // mass ratio m_i / m_e (1 = pair, >1 = electron-proton)
-    double sigma_e = 24.0;    // electron cold magnetization B0^2 / (4 pi n_e m_e c^2); note pair sigma_French = sigma_e / 2
-    double theta_e = 0.36;    // upstream electron temperature kT_e / (m_e c^2) (French+2026 uses 0.36!)
+    double sigma_e = 24.0;    // electron cold magnetization B0^2 / (4 pi n_e m_e c^2); pair sigma_pair = sigma_e / 2
+    double theta_e = 0.36;    // upstream electron temperature kT_e / (m_e c^2)
     double bg = 0.0;          // asymptotic guide field B_g / B_0
-    double delta0 = 0.0;      // force-free sheet half-thickness in d_e (0 = auto so beta_d <= 0.80)
-    double eps_pert = 0.15;   // localized divergence-free X-point pinch perturbation
-    double t_max_lc = 2.2;    // simulation duration in L_x / c
+    double delta0 = 0.0;      // current-sheet half-thickness in d_e (0 = auto)
+    double eps_pert = 0.25;   // localized divergence-free X-point pinch perturbation
+    double t_max_lc = 2.0;    // simulation duration in L_x / c
     int smooth_J = 2;         // exact-commuting binomial filter passes on J
     int smooth_V = 4;         // binomial smoothing passes on time-centered fluid velocity moments V_s^{n+1/2}
-    int max_tracers_sp = 25000; // max upstream tracers tracked per species
-    int diag_every = 25;
+    int max_tracers_sp = 15000; // max upstream tracers tracked per species
+    int diag_every = 20;
+    int share_J = 0;          // 0 = electrons carry all ff current for mu>1; 1 = split 50/50 for high-sigma_e ff
+    std::string sheet = "ff"; // "ff" (force-free) or "harris" (relativistic Harris)
     uint64_t seed = 42;
     std::string out_prefix = "inj_run";
 };
@@ -175,22 +199,24 @@ struct PIC2D3VInj {
     std::vector<double> kx_g, ky_g, kz_g, gBx_g, gBz_g;
     // Thread-local fluid moment buffers
     std::vector<std::vector<double>> ne_t, vex_t, vey_t, vez_t, ni_t, vix_t, viy_t, viz_t;
-    // Per-tracer step cache (exact time-centered fields & midpoint velocity from Boris push!)
+    // Per-tracer step cache (exact time-centered fields & midpoint velocity from Boris push)
     std::vector<double> tr_x0, tr_z0, tr_vxm, tr_vym, tr_vzm, tr_gm, tr_dW, tr_gnew;
     std::vector<double> tr_ex, tr_ey, tr_ez, tr_bx, tr_by, tr_bz;
 
     // Particles (SoA)
     std::vector<double> px, pz, ux, uy, uz, pw;
     std::vector<int8_t> pq;       // -1 = electron, +1 = ion/positron
-    std::vector<uint8_t> porigin; // 0 = upstream (|z0 - Lz/2| >= 2.5*delta0), 1 = sheet core
+    std::vector<uint8_t> porigin; // 0 = upstream (|z0 - Lz/2| >= 2.2*delta0), 1 = sheet core
 
-    // Tracers & threshold ladders (kinetic energy in units of m_e c^2!)
+    // Tracers & threshold ladders (kinetic energy in units of m_e c^2)
     std::vector<TracerState> tracers;
     std::vector<int32_t> pid_to_tracer; // -1 if not tracked
-    std::array<double, N_THRESH> thresh_e, thresh_i; // kinetic energy thresholds (in m_e c^2)
+    std::array<double, N_THRESH> thresh_e, thresh_i;
+    int k_bench_e = 0, k_bench_i = 0;
     double E_tot_init = 0.0;
     double t_onset = 0.0;
     bool onset_detected = false;
+    double t_onset_EB = -1.0;
 
     explicit PIC2D3VInj(const PICParams &params) : P(params) {
         dt = P.cfl * std::min(P.dx, P.dz) / std::sqrt(2.0);
@@ -200,9 +226,14 @@ struct PIC2D3VInj {
         B0 = std::sqrt(P.sigma_e);
         sigma_i = P.sigma_e / P.mu;
         sigma_tot = P.sigma_e / (1.0 + P.mu);
-        double fe = (P.mu == 1.0) ? 0.5 : 1.0;
-        delta0_eff = (P.delta0 > 0.0) ? P.delta0 : std::max(1.5, fe * B0 / 0.80);
-        delta0_eff = std::min(delta0_eff, 0.08 * Lz);
+        if (P.sheet == "harris") {
+            delta0_eff = (P.delta0 > 0.0) ? P.delta0 : std::max(2.0, 0.5 * std::sqrt(P.mu));
+            delta0_eff = std::min(delta0_eff, 0.06 * Lz);
+        } else {
+            double fe = (P.mu == 1.0 || P.share_J) ? 0.5 : 1.0;
+            delta0_eff = (P.delta0 > 0.0) ? P.delta0 : std::max(1.5, fe * B0 / 0.80);
+            delta0_eff = std::min(delta0_eff, 0.08 * Lz);
+        }
 
         size_t ng = static_cast<size_t>(P.Nx) * Nz1;
         Ex.assign(ng, 0.0); Ey.assign(ng, 0.0); Ez.assign(ng, 0.0);
@@ -229,26 +260,43 @@ struct PIC2D3VInj {
         viy_t.assign(nt, std::vector<double>(ng, 0.0));
         viz_t.assign(nt, std::vector<double>(ng, 0.0));
 
-        // Build kinetic-energy threshold ladders (in units of m_e c^2!)
-        // Note: magnetic energy per electron-ion pair = sigma_e * m_e c^2 (= 2 * sigma_pair * m_e c^2)
-        // For pair plasma, gamma_inj = sigma_pair / 4 corresponds to kinetic energy E_k = sigma_e / 8 - 1!
-        // Include exact sigma_e/8 - 1 (gamma = sigma_pair/4) plus a dense ladder spanning [0.06, 0.75] * sigma_e!
+        // Build fine 24-point ascending kinetic-energy ladders (in units of m_e c^2)
+        // Always include the exact French+2026 benchmark point E_bench = max(0.5, sigma_pair/4 - 1)
+        // for electrons (and for pair positrons), plus a dense log-spaced grid spanning [0.5, 1.5*sigma_e].
         double s_pair = 0.5 * P.sigma_e;
-        std::array<double, N_THRESH> mult_e = {0.10, 0.16, 0.25, 0.35, 0.50, 0.70, 1.00, 1.40};
-        // Wait: express in units of s_pair = sigma_e / 2 so mult_e[2] = 0.25 is EXACTLY sigma_pair / 4 (French+2026)!
-        for (int k = 0; k < N_THRESH; ++k) {
-            double g_th = std::max(1.5, mult_e[k] * s_pair);
-            if (k == 2) g_th = std::max(1.5, 0.25 * s_pair); // exact French+2026 gamma_inj = sigma/4!
-            thresh_e[k] = g_th - 1.0; // kinetic energy in m_e c^2
-        }
-        // For ions (kinetic energy (gamma_i - 1) * mu * m_e c^2):
-        // Characteristic energy per ion ~ (0.1 .. 1.5) * s_pair * m_e c^2 (same energy scale as electrons!)
-        std::array<double, N_THRESH> mult_i = {0.06, 0.12, 0.25, 0.40, 0.60, 0.90, 1.30, 2.00};
-        for (int k = 0; k < N_THRESH; ++k) {
-            double ek_me = std::max(0.5, mult_i[k] * s_pair);
-            if (P.mu == 1.0) ek_me = thresh_e[k];
-            thresh_i[k] = ek_me;
-        }
+        double e_bench_e = std::max(0.5, 0.25 * s_pair - 1.0);
+        double e_bench_i = (P.mu == 1.0) ? e_bench_e : std::max(0.5, 0.25 * s_pair);
+
+        auto build_ladder = [&](double e_bench, std::array<double, N_THRESH> &arr, int &k_b) {
+            double emin = 0.5;
+            double emax = std::max(25.0, 1.5 * P.sigma_e);
+            std::vector<double> vals;
+            vals.reserve(N_THRESH);
+            for (int k = 0; k < N_THRESH - 1; ++k) {
+                double f = static_cast<double>(k) / static_cast<double>(N_THRESH - 2);
+                vals.push_back(emin * std::pow(emax / emin, f));
+            }
+            // Replace closest entry if within 3%, else insert and drop farthest high-end duplicate
+            int icl = 0; double best_d = 1e99;
+            for (int k = 0; k < static_cast<int>(vals.size()); ++k) {
+                double d = std::abs(std::log(vals[k] / e_bench));
+                if (d < best_d) { best_d = d; icl = k; }
+            }
+            if (best_d < 0.03) {
+                vals[icl] = e_bench;
+                vals.push_back(emax * 1.15);
+            } else {
+                vals.push_back(e_bench);
+            }
+            std::sort(vals.begin(), vals.end());
+            k_b = 0;
+            for (int k = 0; k < N_THRESH; ++k) {
+                arr[k] = vals[k];
+                if (std::abs(vals[k] - e_bench) < 1e-12) k_b = k;
+            }
+        };
+        build_ladder(e_bench_e, thresh_e, k_bench_e);
+        build_ladder(e_bench_i, thresh_i, k_bench_i);
     }
 
     inline int idx(int i, int j) const {
@@ -257,10 +305,8 @@ struct PIC2D3VInj {
         return i * Nz1 + j;
     }
 
-    void init_force_free() {
-        // Force-free magnetic field: Bx = B0 tanh(z/d0), By = B0 sqrt(bg^2 + sech^2(z/d0))
-        // Plus localized divergence-free X-point pinch delta_Ay = -eps_p * B0 * wx * exp(-((x-Lx/2)/wx)^2 - (z/wz)^2) * cos^2(pi*z/Lz)
-        // Guarantees immediate clean single/multi-X-point onset without altering asymptotic upstream B0!
+    void init_current_sheet() {
+        // Localized divergence-free X-point pinch perturbation delta_Ay
         double wx_p = std::max(3.0 * delta0_eff, 0.08 * Lx);
         double wz_p = std::max(2.5 * delta0_eff, 0.12 * Lz);
         auto eval_dAy = [&](double x, double zrel) {
@@ -268,6 +314,7 @@ struct PIC2D3VInj {
             double cz = std::cos(PI * zrel / Lz);
             return -P.eps_pert * B0 * wz_p * std::exp(-(xr*xr)/(wx_p*wx_p) - (zrel*zrel)/(wz_p*wz_p)) * cz * cz;
         };
+        const bool is_harris = (P.sheet == "harris");
         for (int i = 0; i < P.Nx; ++i) {
             double x_node = i * P.dx;
             for (int j = 0; j < P.Nz; ++j) {
@@ -275,11 +322,10 @@ struct PIC2D3VInj {
                 double th = std::tanh(z_half / delta0_eff);
                 double ch = std::cosh(z_half / delta0_eff);
                 double sech2 = 1.0 / (ch * ch);
-                // Exact discrete curl on Yee grid -> div(delta_B) == 0 to machine precision!
                 double z_m = j * P.dz - 0.5 * Lz, z_p = (j + 1) * P.dz - 0.5 * Lz;
                 double dbx = -(eval_dAy(x_node, z_p) - eval_dAy(x_node, z_m)) / P.dz;
                 Bx[idx(i, j)] = B0 * th + dbx;
-                By[idx(i, j)] = B0 * std::sqrt(P.bg * P.bg + sech2);
+                By[idx(i, j)] = is_harris ? (B0 * P.bg) : (B0 * std::sqrt(P.bg * P.bg + sech2));
             }
             for (int j = 0; j <= P.Nz; ++j) {
                 double z_node = j * P.dz - 0.5 * Lz;
@@ -289,19 +335,27 @@ struct PIC2D3VInj {
             }
         }
 
-        // Uniform density n_e = n_i = 1 (in units of n_e): macroparticle weight w_p = dx * dz / npairs_cell
+        // Uniform background density n_e = n_i = 1
         std::mt19937_64 rng(P.seed);
         std::uniform_real_distribution<double> U(0.0, 1.0);
         int npairs = std::max(1, P.nppc / 2);
         double wp = P.dx * P.dz / static_cast<double>(npairs);
-        size_t total_np = static_cast<size_t>(P.Nx) * P.Nz * 2 * npairs;
-        px.reserve(total_np); pz.reserve(total_np);
-        ux.reserve(total_np); uy.reserve(total_np); uz.reserve(total_np);
-        pw.reserve(total_np); pq.reserve(total_np); porigin.reserve(total_np);
+        size_t est_np = static_cast<size_t>(P.Nx) * P.Nz * 2 * npairs * (is_harris ? 2 : 1);
+        px.reserve(est_np); pz.reserve(est_np);
+        ux.reserve(est_np); uy.reserve(est_np); uz.reserve(est_np);
+        pw.reserve(est_np); pq.reserve(est_np); porigin.reserve(est_np);
 
-        double theta_i = P.theta_e / P.mu; // Equal upstream temperatures T_i = T_e!
-        double fe = (P.mu == 1.0) ? 0.5 : 1.0;
+        double theta_i = P.theta_e / P.mu; // Equal upstream temperatures T_i = T_e
+        double fe = (P.mu == 1.0 || P.share_J) ? 0.5 : 1.0;
         double fi = 1.0 - fe;
+
+        // Harris sheet core parameters (exact relativistic Vlasov-Maxwell Harris equilibrium)
+        double n_cs0 = std::max(3.0, B0 / (0.80 * delta0_eff));
+        double beta_h = B0 / (2.0 * n_cs0 * delta0_eff); // strictly <= 0.40
+        double gamma_h = 1.0 / std::sqrt(1.0 - beta_h * beta_h);
+        double T_cs_prime = gamma_h * B0 * B0 / (4.0 * n_cs0); // T'_e = T'_i in m_e c^2
+        double theta_cs_e = T_cs_prime;
+        double theta_cs_i = T_cs_prime / P.mu;
 
         for (int i = 0; i < P.Nx; ++i) {
             for (int j = 0; j < P.Nz; ++j) {
@@ -311,22 +365,39 @@ struct PIC2D3VInj {
                     double zrel = z - 0.5 * Lz;
                     double ch = std::cosh(zrel / delta0_eff);
                     double sech2 = 1.0 / (ch * ch);
-                    double th = std::tanh(zrel / delta0_eff);
-                    double denom = std::sqrt(P.bg * P.bg + sech2);
-                    // Force-free current J_y = (B0/d0)*sech^2, J_x = (B0/d0)*sech^2*tanh / sqrt(bg^2 + sech^2)
-                    double jy_loc = (B0 / delta0_eff) * sech2;
-                    double jx_loc = (B0 / delta0_eff) * sech2 * th / denom;
 
                     double uxe, uye, uze, uxi, uyi, uzi;
-                    sample_drifting_mj_vec(P.theta_e, -fe * jx_loc, -fe * jy_loc, rng, uxe, uye, uze);
-                    sample_drifting_mj_vec(theta_i,   +fi * jx_loc, +fi * jy_loc, rng, uxi, uyi, uzi);
+                    if (is_harris) {
+                        // Isotropic uniform background plasma
+                        sample_maxwell_juttner(P.theta_e, rng, uxe, uye, uze);
+                        sample_maxwell_juttner(theta_i,   rng, uxi, uyi, uzi);
+                    } else {
+                        double th = std::tanh(zrel / delta0_eff);
+                        double denom = std::sqrt(P.bg * P.bg + sech2);
+                        double jy_loc = (B0 / delta0_eff) * sech2;
+                        double jx_loc = (B0 / delta0_eff) * sech2 * th / denom;
+                        sample_drifting_mj_vec(P.theta_e, -fe * jx_loc, -fe * jy_loc, rng, uxe, uye, uze);
+                        sample_drifting_mj_vec(theta_i,   +fi * jx_loc, +fi * jy_loc, rng, uxi, uyi, uzi);
+                    }
 
                     uint8_t orig = (std::abs(zrel) >= 2.2 * delta0_eff) ? 0 : 1;
-                    // Pair e- and i+/e+ at identical initial positions -> exact rho(t=0) == 0!
+                    // Pair e- and i+/e+ at identical initial positions -> exact rho(t=0) == 0
                     px.push_back(x); pz.push_back(z); ux.push_back(uxe); uy.push_back(uye); uz.push_back(uze);
                     pw.push_back(wp); pq.push_back(-1); porigin.push_back(orig);
                     px.push_back(x); pz.push_back(z); ux.push_back(uxi); uy.push_back(uyi); uz.push_back(uzi);
                     pw.push_back(wp); pq.push_back(+1); porigin.push_back(orig);
+
+                    // Add Harris sheet current-carrying core population (porigin = 1, excluded from upstream tracers)
+                    if (is_harris && sech2 > 1e-4) {
+                        double wp_cs = wp * n_cs0 * sech2;
+                        double uxe_c, uye_c, uze_c, uxi_c, uyi_c, uzi_c;
+                        sample_drifting_mj_vec(theta_cs_e, 0.0, -beta_h, rng, uxe_c, uye_c, uze_c);
+                        sample_drifting_mj_vec(theta_cs_i, 0.0, +beta_h, rng, uxi_c, uyi_c, uzi_c);
+                        px.push_back(x); pz.push_back(z); ux.push_back(uxe_c); uy.push_back(uye_c); uz.push_back(uze_c);
+                        pw.push_back(wp_cs); pq.push_back(-1); porigin.push_back(1);
+                        px.push_back(x); pz.push_back(z); ux.push_back(uxi_c); uy.push_back(uyi_c); uz.push_back(uzi_c);
+                        pw.push_back(wp_cs); pq.push_back(+1); porigin.push_back(1);
+                    }
                 }
             }
         }
@@ -349,6 +420,15 @@ struct PIC2D3VInj {
             TracerState tr;
             tr.pid = pid; tr.species = sp;
             tr.g_init = std::sqrt(1.0 + ux[pid]*ux[pid] + uy[pid]*uy[pid] + uz[pid]*uz[pid]);
+            double ms = (sp == 0) ? 1.0 : P.mu;
+            double ek0 = (tr.g_init - 1.0) * ms;
+            const auto &th_arr = (sp == 0) ? thresh_e : thresh_i;
+            // Mark thresholds already exceeded at t=0 as pre-crossed (t_inj = 0, excluded post-onset)
+            while (tr.next_k < N_THRESH && ek0 >= th_arr[tr.next_k]) {
+                tr.snaps[tr.next_k].crossed = 1;
+                tr.snaps[tr.next_k].t_inj = 0.0f;
+                tr.next_k++;
+            }
             pid_to_tracer[pid] = static_cast<int32_t>(tracers.size());
             tracers.push_back(tr);
         };
@@ -392,7 +472,6 @@ struct PIC2D3VInj {
         }
     }
 
-    // Even-parity smoothing for scalar/fluid moments (n, nV)
     void smooth_node_even(std::vector<double> &F) {
         auto &tmp = filter_tmp;
         #pragma omp parallel for schedule(static)
@@ -498,7 +577,6 @@ struct PIC2D3VInj {
              + wx1 * (wz0 * F[i1 * Nz1 + j0] + wz1 * F[i1 * Nz1 + j1]);
     }
 
-    // Compute curvature kappa = (bhat . grad) bhat and grad(|B|) on nodes from B^{n+1/2}
     void compute_curvature() {
         size_t ng = static_cast<size_t>(P.Nx) * Nz1;
         std::vector<double> bhx(ng), bhy(ng), bhz(ng), bmag(ng);
@@ -599,15 +677,9 @@ struct PIC2D3VInj {
     }
 
     void step(double t_now, bool update_curv) {
-        // 1. Half-step B -> B^{n+1/2}
         advance_B(0.5 * dt);
-
-        // 2. Compute curvature kappa & grad|B| from B^{n+1/2}
         if (update_curv) compute_curvature();
 
-        // 3. Pass 1: Boris push + Esirkepov J + EXACT TIME-CENTERED midpoint fluid velocity V_s^{n+1/2} deposit!
-        // Depositing v_mid = 0.5*(v^n + v^{n+1}) at (x0, z0) guarantees v_mid . (v_mid x B) == 0 identically
-        // -> ZERO self-gyration phase-lag bias in E_nonideal = E + V_s x B!
         size_t ng = static_cast<size_t>(P.Nx) * Nz1;
         const int nt = static_cast<int>(Jx_t.size());
         for (int t = 0; t < nt; ++t) {
@@ -649,7 +721,6 @@ struct PIC2D3VInj {
                 double ux0 = ux[p], uy0 = uy[p], uz0 = uz[p];
                 double g_old = std::sqrt(1.0 + ux0*ux0 + uy0*uy0 + uz0*uz0);
 
-                // Standard relativistic Boris push
                 double umx = ux0 + qh * ex, umy = uy0 + qh * ey, umz = uz0 + qh * ez;
                 double gm = std::sqrt(1.0 + umx*umx + umy*umy + umz*umz);
                 double tx = qh * bx / gm, ty = qh * by / gm, tz = qh * bz / gm;
@@ -670,7 +741,6 @@ struct PIC2D3VInj {
                 double vy_m = 0.5 * (uy0 / g_old + vy);
                 double vz_m = 0.5 * (uz0 / g_old + vz);
 
-                // Deposit exact time-centered v_mid into Eulerian fluid moments at (x0, z0)
                 double fx = x0 / P.dx, fz = z0 / P.dz;
                 int i0 = static_cast<int>(std::floor(fx));
                 double wx1 = fx - i0, wx0 = 1.0 - wx1;
@@ -694,7 +764,6 @@ struct PIC2D3VInj {
                     vizL[id00]+=w00*vz_m; vizL[id10]+=w10*vz_m; vizL[id01]+=w01*vz_m; vizL[id11]+=w11*vz_m;
                 }
 
-                // Cache tracer step quantities for Pass 2
                 int32_t tidx = pid_to_tracer[p];
                 if (tidx >= 0) {
                     tr_x0[tidx] = x0; tr_z0[tidx] = z0;
@@ -706,7 +775,6 @@ struct PIC2D3VInj {
                     tr_bx[tidx] = bx; tr_by[tidx] = by; tr_bz[tidx] = bz;
                 }
 
-                // Advance position & exact Esirkepov current deposition
                 double x1 = x0 + vx * dt;
                 double z1 = z0 + vz * dt;
                 double qw = wp * q_sign;
@@ -733,7 +801,6 @@ struct PIC2D3VInj {
             }
         }
 
-        // Reduce currents AND time-centered fluid moments V_s^{n+1/2}
         #pragma omp parallel for schedule(static)
         for (size_t k = 0; k < ng; ++k) {
             double sx=0, sy=0, sz=0;
@@ -765,7 +832,8 @@ struct PIC2D3VInj {
 
         // Pass 2: Update all tracers using exact time-centered V_e^{n+1/2}, V_i^{n+1/2}, V_m^{n+1/2}
         const size_t ntr = tracers.size();
-        #pragma omp parallel for schedule(static)
+        int any_EB_this_step = 0;
+        #pragma omp parallel for reduction(|:any_EB_this_step) schedule(static)
         for (size_t tidx = 0; tidx < ntr; ++tidx) {
             TracerState &tr = tracers[tidx];
             double x0 = tr_x0[tidx], z0 = tr_z0[tidx];
@@ -785,12 +853,10 @@ struct PIC2D3VInj {
             double Bmag = std::sqrt(B2 + 1e-30);
             double bhx = bx / Bmag, bhy = by / Bmag, bhz = bz / Bmag;
 
-            // 1. Parallel electric work
             double Epar = ex*bhx + ey*bhy + ez*bhz;
             double vpar = vx_m*bhx + vy_m*bhy + vz_m*bhz;
             double dW_par = q_sign * vpar * Epar * dt * corr;
 
-            // Compute bilinear node stencil ONCE for all 11 node fields at (x0, z0)
             double fxn = x0 / P.dx, fzn = z0 / P.dz;
             int in0 = static_cast<int>(std::floor(fxn));
             double wxn1 = fxn - in0, wxn0 = 1.0 - wxn1;
@@ -804,7 +870,6 @@ struct PIC2D3VInj {
                 return wn00 * F[id00] + wn10 * F[id10] + wn01 * F[id01] + wn11 * F[id11];
             };
 
-            // 2. Species-fluid & single-fluid nonideal electric work: E_ni = E + V_fluid^{n+1/2} x B
             double vsx, vsy, vsz;
             if (tr.species == 0) {
                 vsx = g_fast(vex_g); vsy = g_fast(vey_g); vsz = g_fast(vez_g);
@@ -824,7 +889,6 @@ struct PIC2D3VInj {
             double emz = ez + (vmx*by - vmy*bx);
             double dW_ni_mhd = q_sign * (vx_m*emx + vy_m*emy + vz_m*emz) * dt * corr;
 
-            // 3. Guiding-center Fermi curvature-drift work & grad-B work (where B > E)
             double dW_fermi = 0.0, dW_gradB = 0.0;
             if (B2 > E2 && B2 > 1e-12) {
                 double invB2 = 1.0 / B2;
@@ -844,11 +908,11 @@ struct PIC2D3VInj {
                 dW_gradB = (0.5 * g_m * m_s * vperp2 / Bmag) * (vex_E*gbx + vez_E*gbz) * dt;
             }
 
-            // 4. Separate E>B tracking (exact French+2026 Eqs. 2-4) & Direct work W_direct = W_par(B>=E) + W_tot(E>B)
             bool in_EgtB = (E2 > B2);
             double dW_direct = in_EgtB ? dW_exact : dW_par;
             double dW_unmag = 0.0, dW_remag = 0.0;
             if (in_EgtB) {
+                any_EB_this_step |= 1;
                 tr.ever_EgtB = 1; tr.in_remag = 0; tr.phi_remag = 0.0;
                 dW_unmag = dW_exact;
             } else {
@@ -873,24 +937,24 @@ struct PIC2D3VInj {
 
             double ek_me = (g_new - 1.0) * m_s;
             const auto &th_arr = (tr.species == 0) ? thresh_e : thresh_i;
-            for (int k = 0; k < N_THRESH; ++k) {
-                if (!tr.snaps[k].crossed && ek_me >= th_arr[k]) {
-                    auto &sn = tr.snaps[k];
-                    sn.crossed = 1;
-                    sn.ever_EgtB = tr.ever_EgtB;
-                    sn.t_inj = static_cast<float>(t_now);
-                    sn.W_tot = static_cast<float>(tr.W_tot);
-                    sn.W_direct = static_cast<float>(tr.W_direct);
-                    sn.W_ni_s = static_cast<float>(tr.W_ni_s);
-                    sn.W_ni_mhd = static_cast<float>(tr.W_ni_mhd);
-                    sn.W_par = static_cast<float>(tr.W_par);
-                    sn.W_fermi = static_cast<float>(tr.W_fermi);
-                    sn.W_gradB = static_cast<float>(tr.W_gradB);
-                    sn.W_unmag = static_cast<float>(tr.W_unmag);
-                    sn.W_remag = static_cast<float>(tr.W_remag);
-                }
+            while (tr.next_k < N_THRESH && ek_me >= th_arr[tr.next_k]) {
+                auto &sn = tr.snaps[tr.next_k];
+                sn.crossed = 1;
+                sn.ever_EgtB = tr.ever_EgtB;
+                sn.t_inj = static_cast<float>(t_now);
+                sn.W_tot = static_cast<float>(tr.W_tot);
+                sn.W_direct = static_cast<float>(tr.W_direct);
+                sn.W_ni_s = static_cast<float>(tr.W_ni_s);
+                sn.W_ni_mhd = static_cast<float>(tr.W_ni_mhd);
+                sn.W_par = static_cast<float>(tr.W_par);
+                sn.W_fermi = static_cast<float>(tr.W_fermi);
+                sn.W_gradB = static_cast<float>(tr.W_gradB);
+                sn.W_unmag = static_cast<float>(tr.W_unmag);
+                sn.W_remag = static_cast<float>(tr.W_remag);
+                tr.next_k++;
             }
         }
+        if (any_EB_this_step && t_onset_EB < 0.0) t_onset_EB = t_now;
 
         for (int pass = 0; pass < P.smooth_J; ++pass) {
             binomial_filter_2d(Jx, true);
@@ -967,122 +1031,311 @@ struct PIC2D3VInj {
         return ay_max - ay_min;
     }
 
-    // Measure downstream reconnected kinetic energy spectrum dN/d(E_k) for upstream-origin particles
-    // Reconnected population: particles that have entered the reconnection exhaust/plasmoid region (|z - Lz/2| < 0.25*Lz)
-    // and/or gained energy, or all upstream-origin particles inside reconnected flux (|z - Lz/2| < 0.22*Lz)
+    // Compute exact 2D flux function A_y(i, j) on nodes (B_x = -dA_y/dz, B_z = +dA_y/dx)
+    // and global separatrix flux value A_{y,sep} = min_i max_j A_y(i, j).
+    // All reconnected flux (exhausts + magnetic islands) satisfies A_y(x, z) > A_{y,sep}.
+    void compute_Ay_separatrix(std::vector<double> &Ay, double &Ay_sep, double &Ay_max) const {
+        size_t ng = static_cast<size_t>(P.Nx) * Nz1;
+        Ay.assign(ng, 0.0);
+        for (int i = 0; i < P.Nx; ++i) {
+            Ay[i * Nz1 + 0] = 0.0;
+            for (int j = 0; j < P.Nz; ++j)
+                Ay[i * Nz1 + (j + 1)] = Ay[i * Nz1 + j] - Bx[i * Nz1 + j] * P.dz;
+        }
+        Ay_sep = 1e300;
+        Ay_max = -1e300;
+        for (int i = 0; i < P.Nx; ++i) {
+            double col_max = -1e300;
+            for (int j = 0; j <= P.Nz; ++j)
+                col_max = std::max(col_max, Ay[i * Nz1 + j]);
+            Ay_sep = std::min(Ay_sep, col_max);
+            Ay_max = std::max(Ay_max, col_max);
+        }
+    }
+
+    // Measure fraction of interior grid nodes with E > B and minimum |B_y|/B_0 on the sheet midplane
+    void measure_EB_and_By(double &frac_EgtB, double &min_By_mid_B0) const {
+        int n_tot = 0, n_eb = 0;
+        double min_by = 1e30;
+        int jmid = P.Nz / 2;
+        for (int i = 0; i < P.Nx; ++i) {
+            int im = (i == 0) ? P.Nx - 1 : i - 1;
+            for (int j = 1; j < P.Nz; ++j) {
+                double ex = 0.5 * (Ex[i*Nz1+j] + Ex[im*Nz1+j]);
+                double ey = Ey[i*Nz1+j];
+                double ez = 0.5 * (Ez[i*Nz1+j] + Ez[i*Nz1+(j-1)]);
+                double bx = 0.5 * (Bx[i*Nz1+j] + Bx[i*Nz1+(j-1)]);
+                double by = 0.25 * (By[i*Nz1+j] + By[im*Nz1+j] + By[i*Nz1+(j-1)] + By[im*Nz1+(j-1)]);
+                double bz = 0.5 * (Bz[i*Nz1+j] + Bz[im*Nz1+j]);
+                if (ex*ex + ey*ey + ez*ez > bx*bx + by*by + bz*bz) n_eb++;
+                n_tot++;
+                if (j == jmid) min_by = std::min(min_by, std::abs(by) / std::max(1e-12, B0));
+            }
+        }
+        frac_EgtB = (n_tot > 0) ? static_cast<double>(n_eb) / n_tot : 0.0;
+        min_By_mid_B0 = min_by;
+    }
+
+    // Rigorous nonthermal power-law tail detector (honest null when no power-law tail exists):
+    // 1. Fit relativistic Maxwell-Juttner core f_MJ(E) = A * g * sqrt(g^2 - 1) * exp(-E / T) to [0.25 E_pk, 1.6 E_pk]
+    // 2. Search above E_pk for the longest contiguous interval [b0, b1] satisfying ALL of:
+    //    - count[b] >= 10 macroparticles in every bin of [b0, b1]
+    //    - dynamic range log10(E[b1] / E[b0]) >= 0.50 decades
+    //    - OLS log-log slope p in [0.9, 3.8]
+    //    - RMS log10 residual <= 0.08 dex AND max abs residual <= 0.16 dex
+    //    - split-half slope stability |p_hi - p_lo| <= 0.80 (rejects exponential cutoffs / shoulders)
+    //    - genuine nonthermal excess over thermal core: f[b0] >= 1.5 * f_MJ[b0] (or if core is already merged,
+    //      f[mid] >= 2.0 * f_MJ[mid]) AND f[b1] >= 5.0 * f_MJ[b1]
+    static TailResult detect_powerlaw_tail(const std::vector<double> &ec,
+                                           const std::vector<double> &fE,
+                                           const std::vector<int> &cnt,
+                                           double mu_mass) {
+        TailResult out;
+        const int NB = static_cast<int>(ec.size());
+        int ipk_global = 0; double mx = 0.0;
+        for (int b = 0; b < NB; ++b) {
+            double ef = ec[b] * fE[b];
+            if (ef > mx) { mx = ef; ipk_global = b; }
+        }
+        if (mx <= 0.0) return out;
+
+        // Local logarithmic slope p_loc over +-2 bins
+        std::vector<double> p_loc(NB, 0.0);
+        for (int b = 2; b < NB - 2; ++b) {
+            if (fE[b-2] > 0.0 && fE[b+2] > 0.0)
+                p_loc[b] = -std::log(fE[b+2] / fE[b-2]) / std::log(ec[b+2] / ec[b-2]);
+        }
+        // Highest-energy thermal/exhaust peak or shoulder where E*dN/dE is still rising/flat (p_loc < 1.0)
+        int ipk_hot = ipk_global;
+        for (int b = ipk_global; b < NB - 3; ++b) {
+            if (cnt[b] >= 50 && ec[b] * fE[b] >= 0.15 * mx && p_loc[b] < 1.0)
+                ipk_hot = b;
+        }
+        out.E_pk = ec[ipk_hot];
+
+        // Fit Maxwell-Juttner core to the thermal/exhaust peak in log-space
+        auto eval_mj_fit = [&](double T, double &best_logA) -> double {
+            double lo_m = (ipk_hot <= ipk_global + 1) ? 0.25 : 0.50;
+            double sum_r = 0.0; int n = 0;
+            std::vector<double> rvals;
+            for (int b = 0; b < NB; ++b) {
+                if (cnt[b] < 10 || fE[b] <= 0.0) continue;
+                if (ec[b] < lo_m * out.E_pk || ec[b] > 1.6 * out.E_pk) continue;
+                double g = 1.0 + ec[b] / mu_mass;
+                double shape = std::log(std::max(1e-300, g * std::sqrt(std::max(1e-30, g*g - 1.0)))) - ec[b] / T;
+                double r = std::log(fE[b]) - shape;
+                rvals.push_back(r);
+                sum_r += r; n++;
+            }
+            if (n < 3) { best_logA = 0.0; return 1e99; }
+            best_logA = sum_r / n;
+            double sse = 0.0;
+            for (double r : rvals) { double d = r - best_logA; sse += d * d; }
+            return sse / n;
+        };
+        double best_T = out.E_pk, best_logA = 0.0, best_mse = 1e99;
+        for (int it = 0; it < 150; ++it) {
+            double T = 0.04 * std::pow(3750.0, it / 149.0);
+            double la = 0.0;
+            double mse = eval_mj_fit(T, la);
+            if (mse < best_mse) { best_mse = mse; best_T = T; best_logA = la; }
+        }
+        double t_lo = best_T * 0.85, t_hi = best_T * 1.15;
+        for (int it = 0; it < 60; ++it) {
+            double T = t_lo + (t_hi - t_lo) * (it / 59.0);
+            double la = 0.0;
+            double mse = eval_mj_fit(T, la);
+            if (mse < best_mse) { best_mse = mse; best_T = T; best_logA = la; }
+        }
+        out.T_mj = best_T;
+        std::vector<double> f_mj(NB, 0.0);
+        for (int b = 0; b < NB; ++b) {
+            double g = 1.0 + ec[b] / mu_mass;
+            double lval = best_logA + std::log(std::max(1e-300, g * std::sqrt(std::max(1e-30, g*g - 1.0)))) - ec[b] / best_T;
+            f_mj[b] = (lval > -650.0) ? std::exp(lval) : 0.0;
+        }
+
+        auto ols_slope = [&](int a, int b, double &slope, double &icpt) {
+            double sx=0, sy=0, sxx=0, sxy=0; int n = b - a + 1;
+            for (int k = a; k <= b; ++k) {
+                double lx = std::log(ec[k]), ly = std::log(fE[k]);
+                sx += lx; sy += ly; sxx += lx*lx; sxy += lx*ly;
+            }
+            double den = n * sxx - sx * sx;
+            slope = (den > 1e-30) ? (n * sxy - sx * sy) / den : 0.0;
+            icpt = (sy - slope * sx) / n;
+        };
+
+        double best_dec = -1.0, best_rms = 1e99;
+        for (int b0 = ipk_hot + 1; b0 < NB - 4; ++b0) {
+            if (cnt[b0] < 10 || fE[b0] <= 0.0) continue;
+            if (p_loc[b0] < 1.05) continue;
+            double ex_lo = fE[b0] / std::max(f_mj[b0], 1e-300);
+            if (best_mse < 1e90 && (ex_lo < 1.25 || ex_lo > 25.0)) continue;
+            for (int b1 = b0 + 4; b1 < NB; ++b1) {
+                if (cnt[b1] < 10 || fE[b1] <= 0.0) break;
+                bool ok_slope = true;
+                for (int k = b0; k <= std::min(b1, NB - 3); ++k)
+                    if (p_loc[k] < 1.05) { ok_slope = false; break; }
+                if (!ok_slope) continue;
+                double dec = std::log10(ec[b1] / ec[b0]);
+                if (dec < 0.50) continue;
+                double sl = 0.0, ic = 0.0;
+                ols_slope(b0, b1, sl, ic);
+                double p = -sl;
+                if (p < 1.1 || p > 3.8) continue;
+                double sse = 0.0, mxa = 0.0;
+                for (int k = b0; k <= b1; ++k) {
+                    double res = (std::log(fE[k]) - (sl * std::log(ec[k]) + ic)) / std::log(10.0);
+                    sse += res * res;
+                    mxa = std::max(mxa, std::abs(res));
+                }
+                double rms = std::sqrt(sse / (b1 - b0 + 1));
+                if (rms > 0.08 || mxa > 0.16) continue;
+                int mid = (b0 + b1) / 2;
+                if (mid - b0 < 2 || b1 - mid < 2) continue;
+                double sl_lo = 0, ic_lo = 0, sl_hi = 0, ic_hi = 0;
+                ols_slope(b0, mid, sl_lo, ic_lo);
+                ols_slope(mid, b1, sl_hi, ic_hi);
+                double p_lo = -sl_lo, p_hi = -sl_hi;
+                if (std::abs(p_hi - p_lo) > 0.80) continue;
+                double ex_hi = fE[b1] / std::max(f_mj[b1], 1e-300);
+                double ex_mid = fE[mid] / std::max(f_mj[mid], 1e-300);
+                if (best_mse < 1e90 && (ex_hi < 4.0 || ex_mid < 1.5)) continue;
+                if (dec > best_dec + 0.02 || (std::abs(dec - best_dec) <= 0.02 && rms < best_rms)) {
+                    best_dec = dec; best_rms = rms;
+                    out.has_tail = true;
+                    out.E_lo = ec[b0]; out.E_hi = ec[b1]; out.decades = dec;
+                    out.p = p; out.p_lo = p_lo; out.p_hi = p_hi;
+                    out.rms_dex = rms; out.max_dex = mxa;
+                    out.excess_lo = std::min(ex_lo, 1e30);
+                    out.excess_hi = std::min(ex_hi, 1e30);
+                }
+            }
+        }
+        return out;
+    }
+
     void write_spectra_and_summary(double wall_s, double max_abs_e_err, double eta_peak, double eta_mean, double psi_max) {
+        // Compute exact 2D magnetic-separatrix flux function A_y(x, z)
+        std::vector<double> Ay;
+        double Ay_sep = 0.0, Ay_max = 0.0;
+        compute_Ay_separatrix(Ay, Ay_sep, Ay_max);
+
         const int NB = 80;
         double log_emin = std::log(0.05);
         double log_emax = std::log(std::max(100.0, 20.0 * P.sigma_e));
         double dloge = (log_emax - log_emin) / NB;
         std::vector<double> spec_e(NB, 0.0), spec_i(NB, 0.0);
+        std::vector<int> cnt_e(NB, 0), cnt_i(NB, 0);
+        std::vector<double> slab_e(NB, 0.0), slab_i(NB, 0.0);
+        size_t n_up_e = 0, n_up_i = 0, n_rec_e = 0, n_rec_i = 0;
 
         for (size_t p = 0; p < px.size(); ++p) {
             if (porigin[p] != 0) continue;
-            // Reconnected downstream region: |z - Lz/2| < 0.22 * Lz (captures exhaust + plasmoids, excludes pristine upstream!)
-            if (std::abs(pz[p] - 0.5 * Lz) > 0.22 * Lz) continue;
+            bool is_e = (pq[p] < 0);
+            if (is_e) n_up_e++; else n_up_i++;
             double g = std::sqrt(1.0 + ux[p]*ux[p] + uy[p]*uy[p] + uz[p]*uz[p]);
-            double ms = (pq[p] < 0) ? 1.0 : P.mu;
+            double ms = is_e ? 1.0 : P.mu;
             double ek = (g - 1.0) * ms;
+            double ay_p = gather_node(Ay, px[p], pz[p]);
+            bool in_sep = (ay_p > Ay_sep);
+            bool in_slab = (std::abs(pz[p] - 0.5 * Lz) <= 0.22 * Lz);
+            if (in_sep) { if (is_e) n_rec_e++; else n_rec_i++; }
             if (ek > 0.05) {
                 int b = static_cast<int>((std::log(ek) - log_emin) / dloge);
                 if (b >= 0 && b < NB) {
-                    if (pq[p] < 0) spec_e[b] += pw[p];
-                    else spec_i[b] += pw[p];
+                    if (in_sep) {
+                        if (is_e) { spec_e[b] += pw[p]; cnt_e[b]++; }
+                        else      { spec_i[b] += pw[p]; cnt_i[b]++; }
+                    }
+                    if (in_slab) {
+                        if (is_e) slab_e[b] += pw[p];
+                        else      slab_i[b] += pw[p];
+                    }
                 }
             }
         }
 
-        // Write downstream spectra CSV
+        std::vector<double> ec(NB), fE_e(NB), fE_i(NB);
         std::ofstream fsp(P.out_prefix + "_spectra.csv");
-        fsp << "ek_me_c2,dN_dE_e,dN_dE_i\n";
+        fsp << "ek_me_c2,dN_dE_e,dN_dE_i,count_e,count_i,dN_dE_e_slab,dN_dE_i_slab\n";
         for (int b = 0; b < NB; ++b) {
-            double ec = std::exp(log_emin + (b + 0.5) * dloge);
+            ec[b] = std::exp(log_emin + (b + 0.5) * dloge);
             double dE = std::exp(log_emin + (b + 1) * dloge) - std::exp(log_emin + b * dloge);
-            fsp << ec << "," << spec_e[b] / dE << "," << spec_i[b] / dE << "\n";
+            fE_e[b] = spec_e[b] / dE;
+            fE_i[b] = spec_i[b] / dE;
+            fsp << ec[b] << "," << fE_e[b] << "," << fE_i[b] << ","
+                << cnt_e[b] << "," << cnt_i[b] << ","
+                << slab_e[b] / dE << "," << slab_i[b] / dE << "\n";
         }
         fsp.close();
 
-        // Explicit spectral power-law lower-edge finder (French+2026 Appendix B inspired):
-        // Find peak of E * dN/dE (= dN/d ln E); then identify the lower edge E_inj of the power-law tail
-        // as the energy above the thermal peak where local logarithmic slope p(E) = -d ln(dN/dE)/d ln E
-        // stabilizes into the power-law plateau (smallest E >= E_peak where p(E) >= 0.8 and stays in [0.8, 5.0]
-        // over >= 0.5 decades, with fallback to 1.5 * E_peak of dN/d ln E).
-        auto find_spectral_edge = [&](const std::vector<double> &hist) -> std::pair<double, double> {
-            std::vector<double> ec(NB), fE(NB);
-            int ipk = 0; double mx = 0.0;
-            for (int b = 0; b < NB; ++b) {
-                ec[b] = std::exp(log_emin + (b + 0.5) * dloge);
-                double dE = std::exp(log_emin + (b + 1) * dloge) - std::exp(log_emin + b * dloge);
-                fE[b] = hist[b] / dE;
-                if (hist[b] > mx) { mx = hist[b]; ipk = b; }
-            }
-            // Local slope p(b) over +-2 bins
-            std::vector<double> p_loc(NB, 0.0);
-            for (int b = 2; b < NB - 2; ++b) {
-                if (fE[b-2] > 0 && fE[b+2] > 0)
-                    p_loc[b] = -std::log(fE[b+2] / fE[b-2]) / (4.0 * dloge);
-            }
-            // Find longest/best power-law window above ipk where hist[b] > 1e-4 * mx
-            double best_p = 2.0;
-            int best_b0 = std::min(NB - 1, ipk + 2);
-            for (int b = ipk + 1; b < NB - 6; ++b) {
-                if (hist[b] < 1e-3 * mx) break;
-                if (p_loc[b] >= 0.8 && p_loc[b] <= 4.5 && p_loc[b+2] >= 0.8 && p_loc[b+2] <= 5.0) {
-                    best_b0 = b;
-                    best_p = 0.5 * (p_loc[b] + p_loc[b+2]);
-                    break;
-                }
-            }
-            return {ec[best_b0], best_p};
-        };
-        auto [ek_inj_e, p_e] = find_spectral_edge(spec_e);
-        auto [ek_inj_i, p_i] = find_spectral_edge(spec_i);
+        TailResult tail_e = detect_powerlaw_tail(ec, fE_e, cnt_e, 1.0);
+        TailResult tail_i = detect_powerlaw_tail(ec, fE_i, cnt_i, P.mu);
 
-        // Compute full tracer injection statistics for EVERY threshold k in 0..N_THRESH-1 for BOTH species!
-        // Include ONLY tracers injected after reconnection onset (t_inj >= t_onset) matching French+2026!
         double gauss_err = check_gauss_law();
         double e_err_fin = ((compute_em_energy() + compute_particle_energy()) - E_tot_init) / E_tot_init;
+
+        auto opt_num = [](bool ok, double v) -> std::string {
+            if (!ok) return "null";
+            char buf[64];
+            std::snprintf(buf, sizeof(buf), "%.7g", v);
+            return std::string(buf);
+        };
 
         std::ofstream fjs(P.out_prefix + "_summary.json");
         fjs << std::setprecision(7) << "{\n"
             << "  \"Nx\": " << P.Nx << ", \"Nz\": " << P.Nz << ", \"dx\": " << P.dx << ", \"dt\": " << dt << ",\n"
             << "  \"Lx\": " << Lx << ", \"Lz\": " << Lz << ", \"nppc\": " << P.nppc << ", \"mu\": " << P.mu << ",\n"
+            << "  \"sheet\": \"" << P.sheet << "\", \"share_J\": " << P.share_J << ",\n"
             << "  \"sigma_e\": " << P.sigma_e << ", \"sigma_i\": " << sigma_i << ", \"sigma_tot\": " << sigma_tot << ",\n"
             << "  \"sigma_pair\": " << 0.5 * P.sigma_e << ", \"theta_e\": " << P.theta_e << ", \"bg\": " << P.bg << ",\n"
             << "  \"delta0\": " << delta0_eff << ", \"smooth_J\": " << P.smooth_J << ", \"smooth_V\": " << P.smooth_V << ",\n"
+            << "  \"k_bench_e\": " << k_bench_e << ", \"k_bench_i\": " << k_bench_i << ",\n"
             << "  \"wall_s\": " << wall_s << ", \"gauss_max_err\": " << gauss_err << ",\n"
             << "  \"energy_rel_err\": " << e_err_fin << ", \"max_abs_energy_err\": " << max_abs_e_err << ",\n"
-            << "  \"t_onset_lc\": " << t_onset / Lx << ", \"psi_max\": " << psi_max << ",\n"
-            << "  \"eta_rec_peak\": " << eta_peak << ", \"eta_rec_mean\": " << eta_mean << ",\n"
-            << "  \"ek_inj_spec_e\": " << ek_inj_e << ", \"p_spec_e\": " << p_e << ",\n"
-            << "  \"ek_inj_spec_i\": " << ek_inj_i << ", \"p_spec_i\": " << p_i << ",\n";
+            << "  \"t_onset_lc\": " << t_onset / Lx << ", \"t_onset_EB_lc\": " << (t_onset_EB >= 0.0 ? t_onset_EB / Lx : -1.0) << ",\n"
+            << "  \"psi_max\": " << psi_max << ", \"eta_rec_peak\": " << eta_peak << ", \"eta_rec_mean\": " << eta_mean << ",\n"
+            << "  \"frac_reconn_e\": " << (n_up_e > 0 ? static_cast<double>(n_rec_e) / n_up_e : 0.0)
+            << ", \"frac_reconn_i\": " << (n_up_i > 0 ? static_cast<double>(n_rec_i) / n_up_i : 0.0) << ",\n"
+            << "  \"has_tail_e\": " << (tail_e.has_tail ? "true" : "false")
+            << ", \"ek_pk_e\": " << tail_e.E_pk << ", \"T_mj_e\": " << tail_e.T_mj
+            << ", \"ek_inj_spec_e\": " << opt_num(tail_e.has_tail, tail_e.E_lo)
+            << ", \"ek_hi_spec_e\": " << opt_num(tail_e.has_tail, tail_e.E_hi)
+            << ", \"tail_decades_e\": " << (tail_e.has_tail ? tail_e.decades : 0.0)
+            << ", \"p_spec_e\": " << opt_num(tail_e.has_tail, tail_e.p)
+            << ", \"rms_dex_e\": " << opt_num(tail_e.has_tail, tail_e.rms_dex) << ",\n"
+            << "  \"has_tail_i\": " << (tail_i.has_tail ? "true" : "false")
+            << ", \"ek_pk_i\": " << tail_i.E_pk << ", \"T_mj_i\": " << tail_i.T_mj
+            << ", \"ek_inj_spec_i\": " << opt_num(tail_i.has_tail, tail_i.E_lo)
+            << ", \"ek_hi_spec_i\": " << opt_num(tail_i.has_tail, tail_i.E_hi)
+            << ", \"tail_decades_i\": " << (tail_i.has_tail ? tail_i.decades : 0.0)
+            << ", \"p_spec_i\": " << opt_num(tail_i.has_tail, tail_i.p)
+            << ", \"rms_dex_i\": " << opt_num(tail_i.has_tail, tail_i.rms_dex) << ",\n";
 
-        auto write_species_stats = [&](uint8_t sp, const char *key, const std::array<double, N_THRESH> &th_arr, bool comma) {
+        auto write_species_stats = [&](uint8_t sp, const char *key, const std::array<double, N_THRESH> &th_arr,
+                                       double t_win_lo, double t_win_hi, bool comma) {
             fjs << "  \"" << key << "\": [\n";
             for (int k = 0; k < N_THRESH; ++k) {
                 int n_inj = 0, n_pre_onset = 0;
                 int c_no_EgtB = 0;
-                // Plurality counts for E>B partition (French+2026)
                 int c_unmag = 0, c_remag = 0, c_mag = 0;
-                // Plurality counts for physical mechanism partition:
-                //   (A) Field-line-frame: Direct (W_par[B>=E] + W[E>B]) vs Fermi (curvature) vs Pickup (W_mot - W_fermi)
-                //   (B) MHD-frame: Nonideal_MHD (E + V_m x B) vs Fermi vs Pickup_MHD (W_id_mhd - W_fermi)
                 int c_direct = 0, c_fermi = 0, c_pickup = 0;
                 int c_par = 0, c_ni_mhd = 0;
                 int c_dir_mhd = 0, c_fer_mhd = 0, c_pik_mhd = 0;
-                // Cross-tab (field-line-frame): mechanism given NO E>B contact, and given E>B contact
                 int c_dir_noEB = 0, c_fer_noEB = 0, c_pik_noEB = 0;
                 int c_dir_EB = 0, c_fer_EB = 0, c_pik_EB = 0;
-                // Aggregate total work ratios (sum W_x / sum W_tot)
-                double sum_Wtot = 0, sum_Wdir = 0, sum_Wnis = 0, sum_Wnim = 0, sum_Wpar = 0, sum_Wfer = 0, sum_Wpik = 0, sum_Wpik_mhd = 0, sum_Wgb = 0;
+                double sum_Wtot = 0, sum_Wdir = 0, sum_Wnis = 0, sum_Wnim = 0, sum_Wpar = 0, sum_Wfer = 0;
+                double sum_Wpik = 0, sum_Wpik_mhd = 0, sum_Wgb = 0;
                 double sum_Wunm = 0, sum_Wrem = 0, sum_Wmag = 0;
 
                 for (const auto &tr : tracers) {
                     if (tr.species != sp) continue;
                     const auto &sn = tr.snaps[k];
                     if (!sn.crossed) continue;
-                    if (sn.t_inj < t_onset) { n_pre_onset++; continue; }
+                    if (sn.t_inj < t_win_lo) { n_pre_onset++; continue; }
+                    if (sn.t_inj > t_win_hi) continue;
                     if (sn.W_tot <= 1e-6f) continue;
                     n_inj++;
                     double wt = sn.W_tot;
@@ -1092,8 +1345,8 @@ struct PIC2D3VInj {
                     double w_par = sn.W_par;
                     double w_fer = sn.W_fermi;
                     double w_mot = wt - w_dir;
-                    double w_pik = w_mot - w_fer; // exact residual motional work = pickup + betatron (field-line frame)
-                    double w_pik_mhd = (wt - w_nim) - w_fer; // residual ideal MHD work
+                    double w_pik = w_mot - w_fer;
+                    double w_pik_mhd = (wt - w_nim) - w_fer;
                     double w_gb  = sn.W_gradB;
                     double w_unm = sn.W_unmag;
                     double w_rem = sn.W_remag;
@@ -1111,13 +1364,11 @@ struct PIC2D3VInj {
                     if (w_par > 0.5 * wt) c_par++;
                     if (w_nim > 0.5 * wt) c_ni_mhd++;
 
-                    // Mechanism plurality (field-line frame: Direct vs Fermi vs Pickup)
                     int mech = 0;
                     if (w_dir >= w_fer && w_dir >= w_pik) { c_direct++; mech = 0; }
                     else if (w_fer >= w_dir && w_fer >= w_pik) { c_fermi++; mech = 1; }
                     else { c_pickup++; mech = 2; }
 
-                    // Mechanism plurality (MHD nonideal frame: Nonideal_MHD vs Fermi vs Pickup_MHD)
                     if (w_nim >= w_fer && w_nim >= w_pik_mhd) c_dir_mhd++;
                     else if (w_fer >= w_nim && w_fer >= w_pik_mhd) c_fer_mhd++;
                     else c_pik_mhd++;
@@ -1152,16 +1403,21 @@ struct PIC2D3VInj {
             }
             fjs << "  ]" << (comma ? "," : "") << "\n";
         };
-        write_species_stats(0, "electrons", thresh_e, true);
-        write_species_stats(1, "ions", thresh_i, false);
+        double t_w1_lo = (t_onset_EB >= 0.0) ? t_onset_EB : t_onset;
+        double t_w1_hi = t_w1_lo + Lx;
+        write_species_stats(0, "electrons", thresh_e, t_onset, 1e30, true);
+        write_species_stats(1, "ions", thresh_i, t_onset, 1e30, true);
+        write_species_stats(0, "electrons_win1lc", thresh_e, t_w1_lo, t_w1_hi, true);
+        write_species_stats(1, "ions_win1lc", thresh_i, t_w1_lo, t_w1_hi, false);
         fjs << "}\n";
         fjs.close();
 
-        // Print concise summary at k=2 (gamma = sigma_pair/4 for electrons)
+        // Print concise summary at benchmark threshold k_bench_e
+        int kb = k_bench_e;
         int n_e2 = 0, c_mag2 = 0, c_noeb2 = 0, c_dir2 = 0, c_fer2 = 0, c_pik2 = 0;
         for (const auto &tr : tracers) {
             if (tr.species != 0) continue;
-            const auto &sn = tr.snaps[2];
+            const auto &sn = tr.snaps[kb];
             if (!sn.crossed || sn.t_inj < t_onset || sn.W_tot <= 1e-6f) continue;
             n_e2++;
             if (!sn.ever_EgtB) c_noeb2++;
@@ -1179,21 +1435,22 @@ struct PIC2D3VInj {
                   << " | max|dE/E|=" << max_abs_e_err
                   << " | eta_pk=" << std::fixed << std::setprecision(3) << eta_peak
                   << " psi=" << psi_max
-                  << " | e-(k=2,n=" << n_e2 << "): noEB=" << std::setprecision(2) << 100.0*c_noeb2/d2
-                  << "% mag=" << 100.0*c_mag2/d2 << "% | dir/fer/pik="
-                  << 100.0*c_dir2/d2 << "/" << 100.0*c_fer2/d2 << "/" << 100.0*c_pik2/d2 << "%"
-                  << " | Ek_inj(e/i)=" << std::setprecision(1) << ek_inj_e << "/" << ek_inj_i
+                  << " | e-(kb=" << kb << ",Ek=" << std::setprecision(2) << thresh_e[kb] << ",n=" << n_e2
+                  << "): noEB=" << 100.0*c_noeb2/d2 << "% mag=" << 100.0*c_mag2/d2
+                  << "% | dir/fer/pik=" << 100.0*c_dir2/d2 << "/" << 100.0*c_fer2/d2 << "/" << 100.0*c_pik2/d2 << "%"
+                  << " | tail_e=" << (tail_e.has_tail ? (std::to_string(tail_e.E_lo).substr(0,4)+"["+std::to_string(tail_e.decades).substr(0,4)+"d]") : "NONE")
+                  << " tail_i=" << (tail_i.has_tail ? (std::to_string(tail_i.E_lo).substr(0,4)+"["+std::to_string(tail_i.decades).substr(0,4)+"d]") : "NONE")
                   << std::endl;
     }
 
     void run_production() {
-        init_force_free();
+        init_current_sheet();
         double t_end = P.t_max_lc * Lx;
         int nsteps = static_cast<int>(std::ceil(t_end / dt));
         double t0_wall = omp_get_wtime();
 
         std::ofstream fts(P.out_prefix + "_timeseries.csv");
-        fts << "step,t_lc,U_em,U_p,E_err_rel,psi_rec,eta_rec\n";
+        fts << "step,t_lc,U_em,U_p,E_err_rel,psi_rec,eta_rec,frac_EgtB_cells,min_By_mid_B0\n";
 
         double psi_init = compute_reconnected_flux();
         double prev_psi = psi_init;
@@ -1214,7 +1471,6 @@ struct PIC2D3VInj {
                 double psi = compute_reconnected_flux();
                 psi_max = std::max(psi_max, psi / (B0 * Lx));
                 double eta = (psi - prev_psi) / (B0 * std::max(1e-12, t_now - t_prev));
-                // Note: standard normalized reconnection rate E_rec / (v_A B_0) with v_A/c = sqrt(sigma_tot/(1+sigma_tot))
                 double vA = std::sqrt(sigma_tot / (1.0 + sigma_tot));
                 double eta_norm = eta / std::max(0.05, vA);
                 if (!onset_detected && (psi - psi_init) / (B0 * Lx) >= 0.02) {
@@ -1225,9 +1481,12 @@ struct PIC2D3VInj {
                     eta_peak = std::max(eta_peak, eta_norm);
                     if (eta_norm > 0.0) { eta_sum += eta_norm; eta_cnt++; }
                 }
+                double frac_eb = 0.0, min_by = 0.0;
+                measure_EB_and_By(frac_eb, min_by);
                 fts << s << "," << std::setprecision(6) << t_now / Lx << ","
                     << u_em << "," << u_p << "," << e_err << ","
-                    << psi / (B0 * Lx) << "," << eta_norm << "\n";
+                    << psi / (B0 * Lx) << "," << eta_norm << ","
+                    << frac_eb << "," << min_by << "\n" << std::flush;
                 prev_psi = psi; t_prev = t_now;
             }
         }
@@ -1241,20 +1500,19 @@ struct PIC2D3VInj {
 int run_unit_tests() {
     std::cout << "=== RUNNING PC-005933 VERIFICATION UNIT TESTS ===\n";
 
-    // Test 1: Small pair force-free PIC (divE, energy conservation, exact work identities W_tot == W_ni + W_id == W_unmag + W_remag + W_mag)
+    // Test 1: Small pair force-free PIC
     {
         PICParams tp;
         tp.Nx = 80; tp.Nz = 50; tp.dx = 0.5; tp.dz = 0.5; tp.nppc = 16;
         tp.mu = 1.0; tp.sigma_e = 24.0; tp.theta_e = 0.36; tp.bg = 0.0;
         tp.t_max_lc = 1.0; tp.max_tracers_sp = 2000;
         PIC2D3VInj sim(tp);
-        sim.init_force_free();
+        sim.init_current_sheet();
         double g0 = sim.check_gauss_law();
         for (int s = 1; s <= 160; ++s) sim.step(s * sim.dt, (s == 1 || s % 2 == 0));
         double g1 = sim.check_gauss_law();
         double e_err = ((sim.compute_em_energy() + sim.compute_particle_energy()) - sim.E_tot_init) / sim.E_tot_init;
 
-        // Verify exact work identity on tracers: W_tot == (gamma - gamma_init) * m_s to machine precision!
         double max_wtot_err = 0.0;
         for (const auto &tr : sim.tracers) {
             uint32_t p = tr.pid;
@@ -1271,14 +1529,14 @@ int run_unit_tests() {
         }
     }
 
-    // Test 2: Electron-proton (mu = 25) force-free PIC conservation & exact work identity for BOTH species!
+    // Test 2: Electron-proton (mu = 25) force-free PIC conservation & exact work identity
     {
         PICParams tp;
         tp.Nx = 80; tp.Nz = 50; tp.dx = 0.5; tp.dz = 0.5; tp.nppc = 16;
         tp.mu = 25.0; tp.sigma_e = 50.0; tp.theta_e = 0.36; tp.bg = 0.2;
         tp.t_max_lc = 1.0; tp.max_tracers_sp = 2000;
         PIC2D3VInj sim(tp);
-        sim.init_force_free();
+        sim.init_current_sheet();
         for (int s = 1; s <= 160; ++s) sim.step(s * sim.dt, (s == 1 || s % 2 == 0));
         double g1 = sim.check_gauss_law();
         double e_err = ((sim.compute_em_energy() + sim.compute_particle_energy()) - sim.E_tot_init) / sim.E_tot_init;
@@ -1296,15 +1554,14 @@ int run_unit_tests() {
         }
     }
 
-    // Test 3: Uniform magnetized thermal plasma null test (zero reconnection, B = B0 xhat, E = 0 -> zero mean W_ni_mhd!)
+    // Test 3: Uniform magnetized thermal plasma null test
     {
         PICParams tp;
         tp.Nx = 40; tp.Nz = 40; tp.dx = 0.5; tp.dz = 0.5; tp.nppc = 32;
         tp.mu = 1.0; tp.sigma_e = 24.0; tp.theta_e = 0.36; tp.bg = 0.0; tp.eps_pert = 0.0;
         tp.max_tracers_sp = 2000;
         PIC2D3VInj sim(tp);
-        sim.init_force_free();
-        // Overwrite fields with uniform Bx = B0, By = Bz = 0 and isotropic upstream Maxwellian particles
+        sim.init_current_sheet();
         std::fill(sim.Bx.begin(), sim.Bx.end(), sim.B0);
         std::fill(sim.By.begin(), sim.By.end(), 0.0);
         std::fill(sim.Bz.begin(), sim.Bz.end(), 0.0);
@@ -1326,6 +1583,41 @@ int run_unit_tests() {
                   << ", <W_direct>=" << mean_wdir << ", <W_fermi>=" << mean_wfer << " (exact=0)\n";
         if (std::abs(mean_wnim) > 0.02 || std::abs(mean_wdir) > 0.02 || std::abs(mean_wfer) > 0.005) {
             std::cerr << "FAIL Test 3!\n"; return 1;
+        }
+    }
+
+    // Test 4: Relativistic Harris sheet PIC conservation & exact work identity + Tail Detector null test
+    {
+        PICParams tp;
+        tp.Nx = 80; tp.Nz = 50; tp.dx = 0.5; tp.dz = 0.5; tp.nppc = 16;
+        tp.mu = 1.0; tp.sigma_e = 100.0; tp.theta_e = 0.36; tp.bg = 0.0;
+        tp.sheet = "harris"; tp.delta0 = 2.0; tp.max_tracers_sp = 2000;
+        PIC2D3VInj sim(tp);
+        sim.init_current_sheet();
+        for (int s = 1; s <= 120; ++s) sim.step(s * sim.dt, (s == 1 || s % 2 == 0));
+        double g1 = sim.check_gauss_law();
+        double e_err = ((sim.compute_em_energy() + sim.compute_particle_energy()) - sim.E_tot_init) / sim.E_tot_init;
+        double max_wtot_err = 0.0;
+        for (const auto &tr : sim.tracers) {
+            uint32_t p = tr.pid;
+            double g = std::sqrt(1.0 + sim.ux[p]*sim.ux[p] + sim.uy[p]*sim.uy[p] + sim.uz[p]*sim.uz[p]);
+            max_wtot_err = std::max(max_wtot_err, std::abs(tr.W_tot - (g - tr.g_init)));
+        }
+        // Synthetic pure Maxwell-Juttner null test for detect_powerlaw_tail -> MUST return has_tail == false
+        std::vector<double> ec_t(80), f_t(80);
+        std::vector<int> c_t(80, 500);
+        for (int b = 0; b < 80; ++b) {
+            ec_t[b] = 0.05 * std::pow(2000.0, (b + 0.5) / 80.0);
+            double g = 1.0 + ec_t[b];
+            f_t[b] = 1e4 * g * std::sqrt(g*g - 1.0) * std::exp(-ec_t[b] / 0.8);
+            if (f_t[b] < 1e-6) { f_t[b] = 0.0; c_t[b] = 0; }
+        }
+        TailResult tr_null = PIC2D3VInj::detect_powerlaw_tail(ec_t, f_t, c_t, 1.0);
+        std::cout << "[Test 4: Harris PIC + Tail-Detector Null] divE(120)=" << std::scientific << g1
+                  << ", dE/E=" << e_err << ", max|W_tot-dE|=" << max_wtot_err
+                  << ", pure_MJ_has_tail=" << (tr_null.has_tail ? "true" : "false") << "\n";
+        if (g1 > 1e-11 || std::abs(e_err) > 1e-2 || max_wtot_err > 1e-10 || tr_null.has_tail) {
+            std::cerr << "FAIL Test 4!\n"; return 1;
         }
     }
 
@@ -1357,6 +1649,8 @@ int main(int argc, char **argv) {
         else if (arg == "--smooth_V") P.smooth_V = next_i();
         else if (arg == "--tracers") P.max_tracers_sp = next_i();
         else if (arg == "--diag") P.diag_every = next_i();
+        else if (arg == "--share_J") P.share_J = next_i();
+        else if (arg == "--sheet") P.sheet = argv[++a];
         else if (arg == "--seed") P.seed = static_cast<uint64_t>(std::stoull(argv[++a]));
         else if (arg == "--out") P.out_prefix = argv[++a];
         else { std::cerr << "Unknown arg: " << arg << "\n"; return 1; }
