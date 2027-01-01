@@ -345,6 +345,23 @@ def hexadecapole_C4_batch(L_batch):
     return np.sum(mean_B * mean_B, axis=1)
 
 
+def orthogonal_plane_Q4(L, u1, u2):
+    """
+    Exact girdle-orthogonal fourth-moment two-plane statistic for orthogonal
+    edge-on plane normals (u1, u2):
+      Q_4 = (1/N) sum [2*((L.u1)^4 + (L.u2)^4) - (3/2)*((L.u1)^2 + (L.u2)^2)^2]
+          = (1/(2N)) sum sin^4(i_k) * cos(4*(Omega_k - phi_0)).
+    Has E[Q_4] == 0 identically for ANY azimuthally symmetric selection function
+    p(i, Omega) = p(i)/(2*pi), while weighting edge-on orbits by sin^4(i).
+    Works on (N, 3) or (B, N, 3).
+    """
+    L = np.asarray(L, dtype=float)
+    c1s = (L @ u1) ** 2
+    c2s = (L @ u2) ** 2
+    val = 2.0 * (c1s * c1s + c2s * c2s) - 1.5 * ((c1s + c2s) ** 2)
+    return float(np.mean(val)) if L.ndim == 2 else np.mean(val, axis=-1)
+
+
 # ---------------------------------------------------------------------------
 # Watson axial distribution & Two-Watson Mixture LRT on RP^2
 # ---------------------------------------------------------------------------
@@ -795,7 +812,34 @@ def run_unit_tests():
         assert abs(b_eq[idx_c] - r_eq["lrt"]) < 1e-5, f"Batch eq mismatch: {b_eq[idx_c]} vs {r_eq['lrt']}"
         assert abs(b_fw[idx_c] - r_fw["lrt"]) < 2e-4, f"Batch fw mismatch: {b_fw[idx_c]} vs {r_fw['lrt']}"
 
-    print(f"ALL 11 UNIT TESTS PASSED (PA_GP = {pa_gp:.2f} deg E of N, PA_NGP = {pa_ngp:.2f} deg).")
+    # 12. Exact SO(2) azimuthal rotation invariance between 0/90 and GP+/-45 (validating shared
+    #     null distribution for any azimuthally symmetric selection model p(i, Omega) = p(i)/(2*pi))
+    u_g1 = edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_g2 = edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+    dphi = math.radians(pa_gp - 45.0)
+    Rz = np.array([[math.cos(dphi), -math.sin(dphi), 0.0],
+                   [math.sin(dphi),  math.cos(dphi), 0.0],
+                   [0.0,             0.0,            1.0]])
+    assert min(np.linalg.norm(Rz @ u_b - u_g1), np.linalg.norm(Rz @ u_b + u_g1)) < 1e-14
+    assert min(np.linalg.norm(Rz @ u_r - u_g2), np.linalg.norm(Rz @ u_r + u_g2)) < 1e-14
+    L_rot = L_cases[0] @ Rz.T
+    assert abs(two_watson_loglik_ratio(L_cases[0], u_b, u_r, kgrid, w_fixed=0.5)["lrt"]
+               - two_watson_loglik_ratio(L_rot, u_g1, u_g2, kgrid, w_fixed=0.5)["lrt"]) < 1e-12
+    assert abs(two_watson_loglik_ratio(L_cases[0], u_b, u_r, kgrid, w_fixed=None)["lrt"]
+               - two_watson_loglik_ratio(L_rot, u_g1, u_g2, kgrid, w_fixed=None)["lrt"]) < 1e-10
+
+    # 13. Exact algebraic identity for girdle-orthogonal fourth-moment statistic Q_4
+    L_q = sample_isotropic_normals(rng, 1, 50)[0]
+    inc_q = np.arccos(np.clip(L_q[:, 2], -1.0, 1.0))
+    Om_q = np.arctan2(L_q[:, 0], -L_q[:, 1])
+    q4_0 = orthogonal_plane_Q4(L_q, u_b, u_r)
+    q4_0_ana = float(0.5 * np.mean((np.sin(inc_q) ** 4) * np.cos(4.0 * Om_q)))
+    assert abs(q4_0 - q4_0_ana) < 1e-14, f"Q4 0/90 identity failed: {q4_0} vs {q4_0_ana}"
+    q4_gp = orthogonal_plane_Q4(L_q, u_g1, u_g2)
+    q4_gp_ana = float(0.5 * np.mean((np.sin(inc_q) ** 4) * np.cos(4.0 * (Om_q - math.radians(pa_gp - 45.0)))))
+    assert abs(q4_gp - q4_gp_ana) < 1e-14, f"Q4 GP45 identity failed: {q4_gp} vs {q4_gp_ana}"
+
+    print(f"ALL 13 UNIT TESTS PASSED (PA_GP = {pa_gp:.2f} deg E of N, PA_NGP = {pa_ngp:.2f} deg).")
 
 
 if __name__ == "__main__":

@@ -1,16 +1,25 @@
 #!/usr/bin/env python3
 """
 Targeted deep diagnostics for PC-009033:
-  A. Inclination-conditioned azimuthal tests (decoupling edge-on |cos i| from
-     azimuthal two-plane clustering at Ali N-S/E-W and GP+/-45 orientations).
+  A. Inclination-conditioned azimuthal diagnostic (testing azimuthal clustering at
+     fixed inclinations {i_k}; secondary diagnostic only, since fixing {i_k} also
+     removes the inclination component of any signal from real edge-on planes).
   B. Projected major-axis PA (PA_maj) vs orbital plane line-of-nodes (Omega)
      across Ali+2020, Gillessen+2017, and Consensus2022.
   C. Exact z <-> -z branch autopsy for all 10 z_sign stars + matched-(a,e)
-     projected-FOV selection test for the 14 outer (a >= 0.5'') stars.
+     projected-FOV selection test for the 13 outer bound (a >= 0.5'') stars.
   D. Peissker+2024 13 dusty objects: prolate single-plane vs oblate edge-on
      girdle decomposition + inclination-conditioned Red-plane test.
+  E. Hodges-Ajne single-term bug verification & Module 4 f_95 convergence check.
+  F. GRAVITY+2026 S301 & Ali+2020 25-deg tilted-pole check (pure isotropic null).
+  G. Exact selection-aware Bayes factors B_10, continuous-kappa & 1-deg Phi_0
+     checks, and leave-one-out leverage across catalogs.
+  H. Veronese-Euclidean RP^2 energy-distance omnibus goodness-of-fit test
+     (strictly characteristic on RP^2) vs baseline selection-filtered null,
+     plus GRAVITY+2026 S301 and look-elsewhere-corrected 25-deg tilted-pole
+     checks under the baseline selection-filtered null.
 
-Saves structured output to submission/PC-009033/deep_diagnostics.json.
+Saves structured output to deep_diagnostics.json.
 """
 import csv
 import json
@@ -18,9 +27,10 @@ import math
 from pathlib import Path
 
 import numpy as np
-from scipy import stats
+from scipy import optimize, special, stats
 
 import orbit_geom as og
+import run_analysis as ra
 
 HERE = Path(__file__).resolve().parent
 DATA_DIR = HERE / "data"
@@ -48,12 +58,14 @@ def extract_normals(rows):
 
 def run_diag_A_conditional_azimuth(datasets, rng, n_mc=20000):
     """
-    Hold each star's EXACT inclination i_k fixed and randomize ONLY its line of nodes
-    Omega_k ~ Uniform[0, 2*pi). Under this inclination-conditioned (equatorial/girdle)
-    null, any remaining signal in the targeted Ali/GP45 LRT, Bingham S, or C4 must come
-    strictly from azimuthal plane clustering (NOT from an edge-on inclination excess).
+    Secondary azimuthal-only diagnostic: hold each star's observed inclination i_k
+    fixed and randomize only its line of nodes Omega_k ~ Uniform[0, 2*pi).
+    This isolates azimuthal concentration at fixed inclinations, but also removes
+    the inclination component of any signal that real edge-on planes would produce;
+    it is therefore used strictly as a diagnostic alongside the primary
+    selection-filtered 3D isotropic null tests in run_analysis.py (Module 7).
     """
-    print("\n=== DIAGNOSTIC A: INCLINATION-CONDITIONED AZIMUTHAL TESTS (FIXED {i_k}, RANDOM Omega_k) ===")
+    print("\n=== DIAGNOSTIC A: INCLINATION-FIXED AZIMUTHAL DIAGNOSTIC (FIXED {i_k}, RANDOM Omega_k) ===")
     u_black = og.edge_on_plane_normal(0.0)
     u_red = og.edge_on_plane_normal(90.0)
     pa_gp, _ = og.galactic_plane_pa_deg()
@@ -579,11 +591,361 @@ def run_diag_F_s301_and_tilted_pole(cons, rng):
     return dict(s301_check=s301_out, tilted_25deg_pole=tilt_out)
 
 
+def run_diag_G_bayes_factors_and_robustness(g17, ali, cons, p_short, rng):
+    """
+    Exact Bayesian model comparison (2D quadrature Bayes factors B_10 under both
+    pure isotropy and selection-filtered background density g_sel(|cos i|), with
+    quadrature convergence check), continuous-kappa & 1-deg Phi_0 resolution check,
+    and leave-one-out (LOO) leverage analysis across Ali20, G17, Consensus22, and +PShort.
+    """
+    print("\n=== DIAGNOSTIC G: SELECTION-AWARE BAYES FACTORS B_10, CONTINUOUS-KAPPA & LOO ===")
+    u_black = og.edge_on_plane_normal(0.0)
+    u_red = og.edge_on_plane_normal(90.0)
+    pa_gp, _ = og.galactic_plane_pa_deg()
+    u_gp1 = og.edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_gp2 = og.edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+
+    g17_sp = {r["star"]: r["sp_type"] for r in g17}
+    ali_ncwd = [dict(r, sp_type=g17_sp.get(r["star"], "u")) for r in ali if int(r["is_cwd"]) == 0]
+    g17_ncwd = [r for r in g17 if int(r["is_cwd"]) == 0]
+    cons_ncwd = [r for r in cons if int(r["is_cwd"]) == 0]
+    cons_plus = [r for r in (cons + p_short) if int(r["is_cwd"]) == 0]
+
+    # Build smooth reflected selection densities g_early(|cos i|), g_late(|cos i|) from 200k orbits
+    se = ra.simulate_selection(rng, 200000, gamma=2.8, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+    sl = ra.simulate_selection(rng, 200000, gamma=1.2, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+
+    def make_density(pool, n_bins=50):
+        edges = np.linspace(0.0, 1.0, n_bins + 1)
+        h, _ = np.histogram(pool, bins=edges, density=True)
+        for _ in range(3):
+            hp = np.concatenate([[h[0]], h, [h[-1]]])
+            h = 0.25 * hp[:-2] + 0.5 * hp[1:-1] + 0.25 * hp[2:]
+        h /= np.mean(h)
+        centers = 0.5 * (edges[:-1] + edges[1:])
+        return lambda u: np.interp(np.clip(u, 0.0, 1.0), centers, h)
+
+    g_e = make_density(se)
+    g_l = make_density(sl)
+    z_q = np.linspace(0.005, 0.995, 100)
+    ge_q, gl_q = g_e(z_q), g_l(z_q)
+
+    def calc_bf10(rows, u1, u2, use_sel=True, mod_plane=False, nf=40, nr=25):
+        L = extract_normals(rows)
+        abs_ci = np.abs(L[:, 2])
+        g_bg = np.array([float(g_l(u)) if r["sp_type"] == "l" else float(g_e(u)) for r, u in zip(rows, abs_ci)]) if use_sel else np.ones(len(rows))
+        c1s, c2s = (L @ u1) ** 2, (L @ u2) ** 2
+        f_pts = (np.arange(nf) + 0.5) / nf
+        rms_pts = 10.0 + 20.0 * (np.arange(nr) + 0.5) / nr
+        log_terms = []
+        for rms in rms_pts:
+            kap = og.kappa_for_rms_angle_deg(rms)
+            Mk = float(og.watson_M(kap))
+            w_raw = 0.5 * (np.exp(kap * c1s) + np.exp(kap * c2s)) / Mk
+            if mod_plane and use_sel:
+                arg = 0.5 * kap * (1.0 - z_q**2)
+                w_z = np.exp(arg) * special.i0(arg) / Mk
+                Ze, Zl = float(np.mean(ge_q * w_z)), float(np.mean(gl_q * w_z))
+                Z_arr = np.array([Zl if r["sp_type"] == "l" else Ze for r in rows])
+                d_plane = (g_bg * w_raw) / Z_arr
+            else:
+                d_plane = w_raw
+            ratio = d_plane / g_bg
+            for f in f_pts:
+                log_terms.append(float(np.sum(np.log((1.0 - f) + f * ratio))))
+        lt = np.array(log_terms)
+        m = float(np.max(lt))
+        return float(np.exp(m) * np.mean(np.exp(lt - m)))
+
+    bf_out = {}
+    for sn, rows in [("Ali20_noCWD7", ali_ncwd), ("G17_noCWD8", g17_ncwd),
+                     ("Consensus22_noCWD8", cons_ncwd), ("Consensus22+PShort_noCWD", cons_plus)]:
+        bf_out[sn] = dict(
+            B10_iso_090=round(calc_bf10(rows, u_black, u_red, use_sel=False), 2),
+            B10_sel_090=round(calc_bf10(rows, u_black, u_red, use_sel=True, mod_plane=False), 2),
+            B10_selmod_090=round(calc_bf10(rows, u_black, u_red, use_sel=True, mod_plane=True), 2),
+            B10_iso_gp45=round(calc_bf10(rows, u_gp1, u_gp2, use_sel=False), 2),
+            B10_sel_gp45=round(calc_bf10(rows, u_gp1, u_gp2, use_sel=True, mod_plane=False), 2),
+            B10_selmod_gp45=round(calc_bf10(rows, u_gp1, u_gp2, use_sel=True, mod_plane=True), 2),
+        )
+        b = bf_out[sn]
+        print(f"  {sn:24s}: 0/90 B10(iso/sel/selmod)={b['B10_iso_090']:.2f}/{b['B10_sel_090']:.2f}/{b['B10_selmod_090']:.2f} | GP45 B10={b['B10_iso_gp45']:.2f}/{b['B10_sel_gp45']:.2f}/{b['B10_selmod_gp45']:.2f}")
+
+    # Quadrature convergence check on Consensus22_noCWD8
+    bf_conv = {
+        f"{nf}x{nr}": dict(
+            B10_sel_090=round(calc_bf10(cons_ncwd, u_black, u_red, True, False, nf, nr), 4),
+            B10_sel_gp45=round(calc_bf10(cons_ncwd, u_gp1, u_gp2, True, False, nf, nr), 4),
+        )
+        for nf, nr in [(20, 15), (40, 25), (80, 50)]
+    }
+
+    # Continuous-kappa maximization (multi-bracket to guarantee global optimum) & 1-deg Phi_0 peak + LOO
+    cont_and_loo = {}
+    for sn, rows in [("Ali20_noCWD7", ali_ncwd), ("G17_noCWD8", g17_ncwd), ("Consensus22_noCWD8", cons_ncwd)]:
+        L = extract_normals(rows)
+        def cont_max(u1, u2):
+            best_v, best_k = 0.0, 1.0
+            for lo, hi in [(0.5, 3.0), (2.5, 8.0), (7.0, 20.0), (18.0, 50.0)]:
+                r_opt = optimize.minimize_scalar(lambda k: -og.two_watson_loglik_ratio(L, u1, u2, [k], w_fixed=0.5)["lrt"], bounds=(lo, hi), method="bounded")
+                if -r_opt.fun > best_v:
+                    best_v, best_k = float(-r_opt.fun), float(r_opt.x)
+            return round(best_v, 3), round(best_k, 2)
+
+        ga = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        gg = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        ca, ka = cont_max(u_black, u_red)
+        cg, kg = cont_max(u_gp1, u_gp2)
+
+        phis = np.arange(0.0, 90.0, 1.0)
+        vals = [og.two_watson_loglik_ratio(L, og.edge_on_plane_normal(p), og.edge_on_plane_normal(p + 90.0), KAPPA_GRID, w_fixed=0.5)["lrt"] for p in phis]
+        ib = int(np.argmax(vals))
+
+        # Leave-one-out top-5 drops
+        da, dg = [], []
+        for k, r in enumerate(rows):
+            Lk = np.delete(L, k, axis=0)
+            la = og.two_watson_loglik_ratio(Lk, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+            lg = og.two_watson_loglik_ratio(Lk, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+            da.append((round(ga - la, 2), r["star"], round(la, 2)))
+            dg.append((round(gg - lg, 2), r["star"], round(lg, 2)))
+        da.sort(reverse=True); dg.sort(reverse=True)
+
+        cont_and_loo[sn] = dict(
+            lrt_090_grid=round(ga, 3), lrt_090_cont=ca, kappa_090_cont=ka,
+            lrt_gp45_grid=round(gg, 3), lrt_gp45_cont=cg, kappa_gp45_cont=kg,
+            phi0_peak_1deg=int(phis[ib]), lrt_peak_1deg=round(float(vals[ib]), 2),
+            loo_top5_090=[dict(star=s, drop=d, lrt_without=v) for d, s, v in da[:5]],
+            loo_top5_gp45=[dict(star=s, drop=d, lrt_without=v) for d, s, v in dg[:5]],
+        )
+        print(f"  {sn:20s}: grid vs cont 0/90={ga:.3f}/{ca:.3f} (k={ka}), GP45={gg:.3f}/{cg:.3f} (k={kg}), 1-deg peak={int(phis[ib])} deg (LRT={vals[ib]:.2f})")
+
+    return dict(bayes_factors=bf_out, bf_quadrature_convergence=bf_conv, continuous_kappa_and_loo=cont_and_loo)
+
+
+def run_diag_H_energy_distance_and_tilted_s301(g17, ali, cons, vf22, p_short, p24, rng):
+    """
+    1. Strictly characteristic Veronese-Euclidean RP^2 energy-distance omnibus
+       goodness-of-fit test E_RP2(X; P_null) using d(x,y) = (1/sqrt(2))||x x^T - y y^T||_F
+       = sqrt(1 - (x.y)^2) = sin(angle(x,y)), calibrated against both pure isotropy
+       and our baseline selection-filtered isotropic null (R_FOV=1.0'', SNR_acc>=8,
+       early gamma=2.8 / late gamma=1.2; n_mc=20,000), plus 2-plane & 3-orthogonal-plane
+       power check at N=33.
+    2. GRAVITY+2026 S301 (arXiv:2607.12664, both mirror solutions) added to
+       Consensus22_noCWD8 (N=34) under baseline selection null at 0/90 and GP+/-45.
+    3. Look-elsewhere-corrected Ali+2020 25-deg tilted-pole scan under baseline
+       selection null for Ali20_noCWD7, G17_noCWD8, and Consensus22_noCWD8.
+    """
+    print("\n=== DIAGNOSTIC H: VERONESE-EUCLIDEAN RP^2 ENERGY DISTANCE, SELECTION-NULL S301 & 25-DEG TILT ===")
+    u_black = og.edge_on_plane_normal(0.0)
+    u_red = og.edge_on_plane_normal(90.0)
+    pa_gp, _ = og.galactic_plane_pa_deg()
+    u_gp1 = og.edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_gp2 = og.edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+
+    g17_sp = {r["star"]: r["sp_type"] for r in g17}
+    ali_ncwd = [dict(r, sp_type=g17_sp.get(r["star"], "u")) for r in ali if int(r["is_cwd"]) == 0]
+    g17_ncwd = [r for r in g17 if int(r["is_cwd"]) == 0]
+    cons_ncwd = [r for r in cons if int(r["is_cwd"]) == 0]
+    cons_plus = [r for r in (cons + p_short) if int(r["is_cwd"]) == 0]
+    vf22_ncwd = [r for r in vf22 if int(r["is_cwd"]) == 0]
+
+    # Precompute azimuthally averaged Veronese kernel K(u, v) on 100 u-bins x 64 phi-pts
+    nb = 100
+    u_grid = (np.arange(nb) + 0.5) / nb
+    s_grid = np.sqrt(1.0 - u_grid**2)
+    phi_q = (np.arange(64) + 0.5) * (math.pi / 64.0)
+    cphi = np.cos(phi_q)[None, None, :]
+    dots = s_grid[:, None, None] * s_grid[None, :, None] * cphi + (u_grid[:, None] * u_grid[None, :])[:, :, None]
+    K_mat = np.mean(np.sqrt(np.maximum(0.0, 1.0 - dots**2)), axis=2)  # (nb, nb)
+
+    # Sanity check against exact isotropic analytic expectation pi/4
+    h_iso_check = np.mean(K_mat, axis=1)
+    iso_err = float(np.max(np.abs(h_iso_check - math.pi / 4.0)))
+    print(f"  Kernel isotropic sanity check: max |h_iso(u) - pi/4| = {iso_err:.6f}")
+
+    # Baseline selection pools (200k simulated orbits each)
+    pool_e = ra.simulate_selection(rng, 200000, gamma=2.8, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+    pool_l = ra.simulate_selection(rng, 200000, gamma=1.2, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+    edges = np.linspace(0.0, 1.0, nb + 1)
+    we, _ = np.histogram(pool_e, bins=edges); we = we / float(np.sum(we))
+    wl, _ = np.histogram(pool_l, bins=edges); wl = wl / float(np.sum(wl))
+
+    def energy_stat_batch(L_batch, h_vec, c_const):
+        # L_batch: (B, N, 3)
+        z = np.abs(L_batch[:, :, 2])
+        h_vals = np.interp(z, u_grid, h_vec)
+        term1 = 2.0 * np.mean(h_vals, axis=1)
+        G = np.einsum("bik,bjk->bij", L_batch, L_batch)
+        D = np.sqrt(np.maximum(0.0, 1.0 - G * G))
+        term2 = np.mean(D, axis=(1, 2))
+        return term1 - term2 - c_const
+
+    def draw_sel_batch(n_mc, n_e, n_l):
+        N = n_e + n_l
+        z = np.empty((n_mc, N), dtype=float)
+        if n_e > 0:
+            z[:, :n_e] = pool_e[rng.integers(0, len(pool_e), size=(n_mc, n_e))]
+        if n_l > 0:
+            z[:, n_e:] = pool_l[rng.integers(0, len(pool_l), size=(n_mc, n_l))]
+        z *= rng.choice([-1.0, 1.0], size=(n_mc, N))
+        s = np.sqrt(np.maximum(0.0, 1.0 - z * z))
+        om = rng.uniform(0.0, 2.0 * math.pi, size=(n_mc, N))
+        return np.stack([s * np.sin(om), -s * np.cos(om), z], axis=-1)
+
+    n_mc_ed = 20000
+    h_iso_vec = np.full(nb, math.pi / 4.0)
+    c_iso = math.pi / 4.0
+    ed_targets = [
+        ("Ali20_noCWD7", ali_ncwd, sum(1 for r in ali_ncwd if r["sp_type"] != "l"), sum(1 for r in ali_ncwd if r["sp_type"] == "l")),
+        ("G17_noCWD8", g17_ncwd, sum(1 for r in g17_ncwd if r["sp_type"] != "l"), sum(1 for r in g17_ncwd if r["sp_type"] == "l")),
+        ("Consensus22_noCWD8", cons_ncwd, sum(1 for r in cons_ncwd if r["sp_type"] != "l"), sum(1 for r in cons_ncwd if r["sp_type"] == "l")),
+        ("Consensus22+PShort_noCWD", cons_plus, sum(1 for r in cons_plus if r["sp_type"] != "l"), sum(1 for r in cons_plus if r["sp_type"] == "l")),
+        ("vF22_noCWD_young", vf22_ncwd, len(vf22_ncwd), 0),
+        ("Peissker24_Dusty_ALL", p24, 0, len(p24)),
+    ]
+
+    ed_out = {}
+    null_sel_33 = None
+    h_sel_33 = None
+    c_sel_33 = None
+    for name, rows, ne, nl in ed_targets:
+        N = ne + nl
+        L_obs = extract_normals(rows)[None, :, :]
+        w_mix = (ne * we + nl * wl) / float(N)
+        h_sel = K_mat @ w_mix
+        c_sel = float(w_mix @ h_sel)
+
+        e_iso_obs = float(energy_stat_batch(L_obs, h_iso_vec, c_iso)[0])
+        e_sel_obs = float(energy_stat_batch(L_obs, h_sel, c_sel)[0])
+
+        # Compute null distributions in chunks of 4000 for low memory footprint
+        null_iso = np.empty(n_mc_ed, dtype=float)
+        null_sel = np.empty(n_mc_ed, dtype=float)
+        chunk = 4000
+        for s0 in range(0, n_mc_ed, chunk):
+            s1 = min(n_mc_ed, s0 + chunk)
+            Lb_i = og.sample_isotropic_normals(rng, s1 - s0, N)
+            Lb_s = draw_sel_batch(s1 - s0, ne, nl)
+            null_iso[s0:s1] = energy_stat_batch(Lb_i, h_iso_vec, c_iso)
+            null_sel[s0:s1] = energy_stat_batch(Lb_s, h_sel, c_sel)
+
+        p_iso = float(np.mean(null_iso >= e_iso_obs))
+        p_sel = float(np.mean(null_sel >= e_sel_obs))
+        ed_out[name] = dict(
+            N=N, n_early=ne, n_late=nl,
+            E_iso=round(e_iso_obs, 4), p_iso=round(p_iso, 4),
+            E_sel=round(e_sel_obs, 4), p_sel=round(p_sel, 4),
+        )
+        print(f"  [Energy RP^2] {name:24s} (N={N:2d}): E_iso={e_iso_obs:.4f} (p={p_iso:.4f}) | E_sel={e_sel_obs:.4f} (p={p_sel:.4f})")
+        if name == "Consensus22_noCWD8":
+            null_sel_33 = null_sel
+            h_sel_33 = h_sel
+            c_sel_33 = c_sel
+
+    # Energy-distance power check at N=33 (2-plane and 3-orthogonal-plane, RMS=15 deg)
+    crit05 = float(np.quantile(null_sel_33, 0.95))
+    crit01 = float(np.quantile(null_sel_33, 0.99))
+    kap15 = og.kappa_for_rms_angle_deg(15.0)
+    ed_power = {}
+    n_pow = 1000
+    for label, axes, f_val in [
+        ("2plane_f0.5_rms15", [u_black, u_red], 0.5),
+        ("2plane_f0.7_rms15", [u_black, u_red], 0.7),
+        ("3ortho_f0.8_rms15", [u_black, u_red, np.array([0.0, 0.0, 1.0])], 0.8),
+    ]:
+        # Background drawn from Consensus22 selection null (25 early, 8 late)
+        Lb = draw_sel_batch(n_pow, 25, 8)
+        mask = rng.uniform(0.0, 1.0, size=(n_pow, 33)) < f_val
+        n_pl = int(np.sum(mask))
+        if n_pl > 0:
+            ax_idx = rng.integers(0, len(axes), size=n_pl)
+            L_pl = np.empty((n_pl, 3), dtype=float)
+            for k_ax, u_ax in enumerate(axes):
+                m_ax = (ax_idx == k_ax)
+                if np.any(m_ax):
+                    L_pl[m_ax] = og.sample_watson_axis(rng, u_ax, kap15, int(np.sum(m_ax)))
+            Lb[mask] = L_pl
+        e_alt = energy_stat_batch(Lb, h_sel_33, c_sel_33)
+        ed_power[label] = dict(
+            p_lt_005=round(float(np.mean(e_alt >= crit05)), 3),
+            p_lt_001=round(float(np.mean(e_alt >= crit01)), 3),
+        )
+        print(f"  [Energy power N=33] {label:20s}: P(p<0.05)={ed_power[label]['p_lt_005']:.3f}, P(p<0.01)={ed_power[label]['p_lt_001']:.3f}")
+
+    # 2. GRAVITY+2026 S301 under baseline selection null at 0/90 and GP+/-45 (N=34, n_mc=20,000)
+    L33 = extract_normals(cons_ncwd)
+    s301_branches = {
+        "sol1_i124.09_Om73.8": og.orbit_normals([124.09], [73.8])[0],
+        "sol2_i122.84_Om256.9": og.orbit_normals([122.84], [256.9])[0],
+    }
+    # S301 is a faint/early-type S-star: 26 early, 8 late
+    Lb34_sel = draw_sel_batch(20000, 26, 8)
+    null34_sel = og.two_watson_lrt_batch(Lb34_sel, u_black, u_red, KAPPA_GRID, w_fixed=0.5)
+    s301_sel = {}
+    for bname, L_s in s301_branches.items():
+        L34 = np.vstack([L33, L_s[None, :]])
+        l_090 = og.two_watson_loglik_ratio(L34, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        l_gp = og.two_watson_loglik_ratio(L34, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        p_090 = float(np.mean(null34_sel >= l_090))
+        p_gp = float(np.mean(null34_sel >= l_gp))
+        s301_sel[bname] = dict(
+            N=34, lrt_090=round(l_090, 3), p_sel_090=round(p_090, 4),
+            lrt_gp45=round(l_gp, 3), p_sel_gp45=round(p_gp, 4),
+        )
+        print(f"  [S301 sel-null] {bname:22s}: 0/90 LRT={l_090:.3f} (p_sel={p_090:.4f}) | GP45 LRT={l_gp:.3f} (p_sel={p_gp:.4f})")
+
+    # 3. Look-elsewhere-corrected 25-deg tilted-pole check under baseline selection null (n_mc=4,000)
+    tilt = math.radians(25.0)
+    ct, st = math.cos(tilt), math.sin(tilt)
+    phi_scan = np.linspace(0.0, 345.0, 24)  # 15-deg azimuth grid (matches 72-pt peak to <0.05)
+    tilt_pairs = []
+    for ph_deg in phi_scan:
+        ph = math.radians(ph_deg)
+        k = np.array([math.cos(ph), math.sin(ph), 0.0])
+        u1 = u_black * ct + np.cross(k, u_black) * st + k * np.dot(k, u_black) * (1.0 - ct)
+        u2 = u_red * ct + np.cross(k, u_red) * st + k * np.dot(k, u_red) * (1.0 - ct)
+        tilt_pairs.append((u1, u2))
+
+    def max_tilt_lrt_batch(Lb):
+        mx = np.zeros(Lb.shape[0], dtype=float)
+        for u1, u2 in tilt_pairs:
+            v = og.two_watson_lrt_batch(Lb, u1, u2, KAPPA_GRID, w_fixed=0.5)
+            mx = np.maximum(mx, v)
+        return mx
+
+    tilt_sel = {}
+    n_mc_tilt = 4000
+    for name, rows, ne, nl in [
+        ("Ali20_noCWD7", ali_ncwd, sum(1 for r in ali_ncwd if r["sp_type"] != "l"), sum(1 for r in ali_ncwd if r["sp_type"] == "l")),
+        ("G17_noCWD8", g17_ncwd, sum(1 for r in g17_ncwd if r["sp_type"] != "l"), sum(1 for r in g17_ncwd if r["sp_type"] == "l")),
+        ("Consensus22_noCWD8", cons_ncwd, sum(1 for r in cons_ncwd if r["sp_type"] != "l"), sum(1 for r in cons_ncwd if r["sp_type"] == "l")),
+    ]:
+        L_obs = extract_normals(rows)[None, :, :]
+        obs_mx = float(max_tilt_lrt_batch(L_obs)[0])
+        Lb_t = draw_sel_batch(n_mc_tilt, ne, nl)
+        null_mx = max_tilt_lrt_batch(Lb_t)
+        p_lee = float(np.mean(null_mx >= obs_mx))
+        tilt_sel[name] = dict(N=ne + nl, max_lrt_25deg=round(obs_mx, 3), p_sel_look_elsewhere=round(p_lee, 4))
+        print(f"  [25-deg tilt LEE sel-null] {name:20s}: max LRT={obs_mx:.3f}, p_sel_LEE={p_lee:.4f}")
+
+    return dict(
+        kernel_iso_max_err=round(iso_err, 6),
+        energy_distance_RP2=ed_out,
+        energy_distance_power_N33=ed_power,
+        s301_selection_null=s301_sel,
+        tilted_25deg_look_elsewhere_sel_null=tilt_sel,
+    )
+
+
 def main():
     rng = np.random.default_rng(20261228)
+    rng_g = np.random.default_rng(2026123177)
+    rng_h = np.random.default_rng(2026123199)
     g17 = load_csv("gillessen2017_orbits.csv")
     ali = load_csv("ali2020_orbits.csv")
     cons = load_csv("consensus2022_orbits.csv")
+    vf22 = load_csv("vonfellenberg2022_orbits.csv")
     p_short = load_csv("peissker_short_orbits.csv")
     p24 = load_csv("peissker2024_dusty.csv")
 
@@ -610,6 +972,8 @@ def main():
         diag_D_dusty_girdle=run_diag_D_dusty_girdle(p24, rng),
         diag_E_ha_bug_and_m4_conv=run_diag_E_ha_bug_and_m4_conv(cons, rng),
         diag_F_s301_and_tilted_pole=run_diag_F_s301_and_tilted_pole(cons, rng),
+        diag_G_bayes_factors_and_robustness=run_diag_G_bayes_factors_and_robustness(g17, ali, cons, p_short, rng_g),
+        diag_H_energy_distance_and_tilted_s301=run_diag_H_energy_distance_and_tilted_s301(g17, ali, cons, vf22, p_short, p24, rng_h),
     )
     with open(OUT_JSON, "w") as f:
         json.dump(res, f, indent=2)

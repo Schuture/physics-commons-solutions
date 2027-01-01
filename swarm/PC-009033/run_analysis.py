@@ -3,11 +3,11 @@
 Master statistical and selection-bias analysis for PC-009033:
 "Possible preferred orbital planes within the central arcsecond of the Galactic Center"
 
-Executes Modules 1-6 + convergence checks and saves structured results to
-submission/PC-009033/results_summary.json.
+Executes Modules 1-7 + convergence checks and saves structured results to
+results_summary.json.
 
 Usage:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 python3 submission/PC-009033/run_analysis.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_analysis.py
 """
 import csv
 import json
@@ -1068,9 +1068,955 @@ def run_module6(g17, cons, rng):
     return out
 
 
+# ===========================================================================
+# MODULE 7: Two-Plane Tests Under Forward-Modeled Selection-Filtered Isotropic Nulls
+# ===========================================================================
+
+def _draw_sel_normals(rng, pool_e, pool_l, n_e, n_l, B):
+    """
+    Draw (B, n_e + n_l, 3) unit orbit normals with |cos i| drawn from the
+    selection-filtered early/late pools, random sign of cos i, and uniform
+    azimuth Omega ~ U[0, 2*pi).
+    """
+    N = n_e + n_l
+    ci_e = pool_e[rng.integers(0, len(pool_e), size=(B, n_e))] if n_e > 0 else np.empty((B, 0))
+    ci_l = pool_l[rng.integers(0, len(pool_l), size=(B, n_l))] if n_l > 0 else np.empty((B, 0))
+    ci = np.concatenate([ci_e, ci_l], axis=1) * rng.choice([-1.0, 1.0], size=(B, N))
+    si = np.sqrt(np.maximum(0.0, 1.0 - ci * ci))
+    Om = rng.uniform(0.0, 2.0 * np.pi, size=(B, N))
+    return np.stack([si * np.sin(Om), -si * np.cos(Om), ci], axis=-1)
+
+
+def _sample_matched_ae_ci(rows, rng, r_fov=1.0, snr_min=8.0, sig_mas=0.5,
+                          T_obs=20.0, n_ep=21, n_draws=20000):
+    """
+    Per-star matched-(a_k, e_k) forward selection null: for each star k, draw
+    n_draws values of |cos i| from strictly isotropic 3D orientations conditioned
+    on projected FOV (R_proj <= r_fov) and 20-yr quadratic acceleration SNR >= snr_min.
+    For hyperbolic stars (a <= 0 or e >= 1, e.g. S111), apply random SO(3) rotations
+    to the 20-yr trajectory with r_cut = max(r_fov, R_proj(2008)) so the observed
+    trajectory remains feasible under the cut.
+    """
+    ts_rel = np.linspace(-0.5 * T_obs, 0.5 * T_obs, n_ep)
+    u_t = 0.5 * (ts_rel**2 - np.mean(ts_rel**2))
+    w_acc = u_t / np.sum(u_t**2)
+    sig_acc = (sig_mas * 1e-3) * math.sqrt(float(np.sum(w_acc**2)))
+
+    N = len(rows)
+    out_ci = np.empty((n_draws, N), dtype=float)
+    for j, r in enumerate(rows):
+        a_val, e_val = r["a_as"], r["e"]
+        if a_val <= 0 or e_val >= 1.0:
+            rv0, vv0 = og.state_vector_at_epoch(a_val, e_val, r["i_deg"], r["Omega_deg"], r["omega_deg"], r["tp_yr"], 2008.0)
+            r_traj = np.array([
+                og.state_vector_at_epoch(a_val, e_val, r["i_deg"], r["Omega_deg"], r["omega_deg"], r["tp_yr"], 2008.0 + dt)[0]
+                for dt in ts_rel
+            ])
+            L0 = np.cross(rv0, vv0)
+            L0 /= np.linalg.norm(L0)
+            rc_use = max(r_fov, float(math.hypot(rv0[0], rv0[1])))
+            collected = []
+            while sum(len(c) for c in collected) < n_draws:
+                m = 25000
+                q = rng.normal(size=(m, 4))
+                q /= np.linalg.norm(q, axis=1, keepdims=True)
+                w, x, y, z = q[:, 0], q[:, 1], q[:, 2], q[:, 3]
+                R = np.empty((m, 3, 3))
+                R[:, 0, 0] = 1 - 2 * (y * y + z * z); R[:, 0, 1] = 2 * (x * y - z * w); R[:, 0, 2] = 2 * (x * z + y * w)
+                R[:, 1, 0] = 2 * (x * y + z * w);     R[:, 1, 1] = 1 - 2 * (x * x + z * z); R[:, 1, 2] = 2 * (y * z - x * w)
+                R[:, 2, 0] = 2 * (x * z - y * w);     R[:, 2, 1] = 2 * (y * z + x * w);     R[:, 2, 2] = 1 - 2 * (x * x + y * y)
+                rt = np.einsum("mij,tj->mti", R[:, :2, :], r_traj)
+                rp_mid = np.hypot(rt[:, n_ep // 2, 0], rt[:, n_ep // 2, 1])
+                in_fov = rp_mid <= rc_use
+                if snr_min is not None:
+                    snr = np.hypot(rt[:, :, 0] @ w_acc, rt[:, :, 1] @ w_acc) / sig_acc
+                    r_max = np.max(np.hypot(rt[:, :, 0], rt[:, :, 1]), axis=1)
+                    keep_mask = in_fov & (snr >= snr_min) & (r_max > 0.02)
+                else:
+                    keep_mask = in_fov
+                L_rot_z = R[keep_mask, 2, :] @ L0
+                if len(L_rot_z) > 0:
+                    collected.append(np.abs(L_rot_z))
+            out_ci[:, j] = np.concatenate(collected)[:n_draws]
+            continue
+
+        n_mean = math.sqrt(og.GM_AS3_YR2 / (a_val**3))
+        fac_e = math.sqrt(1.0 - e_val**2)
+        collected = []
+        while sum(len(c) for c in collected) < n_draws:
+            m = 40000
+            ci = rng.uniform(-1.0, 1.0, m)
+            Om = rng.uniform(0.0, 2.0 * np.pi, m)
+            om = rng.uniform(0.0, 2.0 * np.pi, m)
+            M0 = rng.uniform(0.0, 2.0 * np.pi, m)
+            cO, sO, co, so = np.cos(Om), np.sin(Om), np.cos(om), np.sin(om)
+            Px = cO * co - sO * so * ci
+            Py = sO * co + cO * so * ci
+            Qx = -cO * so - sO * co * ci
+            Qy = -sO * so + cO * co * ci
+            E0 = og.solve_kepler_vec(M0, np.full(m, e_val), n_iter=6)
+            cE0 = np.cos(E0) - e_val
+            sE0 = fac_e * np.sin(E0)
+            in_fov = np.hypot(a_val * (cE0 * Px + sE0 * Qx), a_val * (cE0 * Py + sE0 * Qy)) <= r_fov
+            if snr_min is None:
+                keep = np.abs(ci[in_fov])
+            else:
+                idx = np.nonzero(in_fov)[0]
+                if len(idx) == 0:
+                    keep = np.empty(0)
+                else:
+                    M_t = M0[idx, None] + n_mean * ts_rel[None, :]
+                    E_t = og.solve_kepler_vec(M_t, np.full_like(M_t, e_val), n_iter=5)
+                    cEt = np.cos(E_t) - e_val
+                    sEt = fac_e * np.sin(E_t)
+                    xt = a_val * (cEt * Px[idx, None] + sEt * Qx[idx, None])
+                    yt = a_val * (cEt * Py[idx, None] + sEt * Qy[idx, None])
+                    snr = np.hypot(xt @ w_acc, yt @ w_acc) / sig_acc
+                    r_max = np.max(np.hypot(xt, yt), axis=1)
+                    keep = np.abs(ci[idx[(snr >= snr_min) & (r_max > 0.02)]])
+            if len(keep) > 0:
+                collected.append(keep)
+        out_ci[:, j] = np.concatenate(collected)[:n_draws]
+    return out_ci
+
+
+def run_module7_selection_null(g17, ali, vf22, cons, p_short, rng):
+    """
+    Primary hypothesis tests of the two-plane LRT (at both Ali 0/90 and GP +/- 45 deg)
+    against forward-modeled isotropic nulls that include the FOV + astrometric
+    acceleration selection model (both population-cusp and per-star matched-(a,e)),
+    plus sensitivity grid, MC/pool convergence, power comparison vs inclination-fixed
+    diagnostic, S29/S42 ablation bridge, selection-null degeneracy propagation, and
+    selection-adjusted f_95 upper limits.
+    """
+    print("\n=== MODULE 7: TWO-PLANE TESTS AGAINST SELECTION-FILTERED ISOTROPIC NULLS ===")
+    t0 = time.time()
+    u_black = og.edge_on_plane_normal(0.0)
+    u_red = og.edge_on_plane_normal(90.0)
+    pa_gp, _ = og.galactic_plane_pa_deg()
+    u_gp1 = og.edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_gp2 = og.edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+    edge_angles = np.linspace(0.0, 82.5, 12)
+    edge_u1 = np.array([og.edge_on_plane_normal(a) for a in edge_angles])
+    edge_u2 = np.array([og.edge_on_plane_normal(a + 90.0) for a in edge_angles])
+
+    # Cross-match G17 spectral types & degeneracy flags onto Ali20
+    g17_sp = {r["star"]: r["sp_type"] for r in g17}
+    g17_deg = {r["star"]: r["degeneracy"] for r in g17}
+    ali_ncwd = []
+    for r in ali:
+        if int(r["is_cwd"]) == 0:
+            rc = dict(r)
+            rc["sp_type"] = g17_sp.get(r["star"], "u")
+            rc["degeneracy"] = g17_deg.get(r["star"], "full_3d")
+            ali_ncwd.append(rc)
+    g17_ncwd = [r for r in g17 if int(r["is_cwd"]) == 0]
+    cons_ncwd = [r for r in cons if int(r["is_cwd"]) == 0]
+    cons_plus_ncwd = [r for r in (cons + p_short) if int(r["is_cwd"]) == 0]
+    vf22_ncwd = [r for r in vf22 if int(r["is_cwd"]) == 0]
+
+    # Build baseline population selection pools (R_FOV=1.0'', SNR>=8, sig=0.5mas, T=20yr, N_sim=200k)
+    base_e = simulate_selection(rng, 200000, gamma=2.8, e_mode="thermal", R_fov_as=1.0, snr_acc_min=8.0)
+    base_l = simulate_selection(rng, 200000, gamma=1.2, e_mode="thermal", R_fov_as=1.0, snr_acc_min=8.0)
+    pe_all, pl_all = base_e["abs_ci_sample"], base_l["abs_ci_sample"]
+
+    # ------------------------------------------------------------------
+    # 7A. Primary side-by-side Pure Isotropic vs Baseline Selection Null
+    # ------------------------------------------------------------------
+    strata_7a = [
+        ("Ali20_noCWD7",             ali_ncwd, None, 50000),
+        ("G17_noCWD8",               g17_ncwd, None, 50000),
+        ("Consensus22_noCWD8",       cons_ncwd, None, 50000),
+        ("Consensus22_noCWD8_bound", [r for r in cons_ncwd if int(r["is_bound"]) == 1], None, 20000),
+        ("Consensus22_noCWD8_early", [r for r in cons_ncwd if r["sp_type"] == "e"], None, 20000),
+        ("Consensus22_noCWD8_late",  [r for r in cons_ncwd if r["sp_type"] == "l"], None, 20000),
+        ("Consensus22_noCWD8_a<0.5", [r for r in cons_ncwd if 0 < r["a_as"] < 0.5], "lt05", 20000),
+        ("Consensus22_noCWD8_a>=0.5",[r for r in cons_ncwd if r["a_as"] >= 0.5 or r["a_as"] < 0], "ge05", 20000),
+        ("Consensus22+PShort_noCWD", cons_plus_ncwd, None, 50000),
+        ("vF22_noCWD_young",         vf22_ncwd, None, 20000),
+    ]
+
+    print("  [7A] Primary Pure-Isotropic vs Baseline Selection-Filtered Null (R_FOV=1.0'', SNR>=8):")
+    primary_7a = {}
+    null_cache_7a = {}  # store 50k eq arrays for Ali, G17, Cons for reuse in 7D, 7F, 7G
+    for sname, rows, acut, n_mc in strata_7a:
+        N = len(rows)
+        L = extract_normals(rows)
+        ne = sum(r["sp_type"] != "l" for r in rows)
+        nl = sum(r["sp_type"] == "l" for r in rows)
+        if acut == "lt05":
+            pe = pe_all[base_e["a_sel_sample"] < 0.5]
+            pl = pl_all[base_l["a_sel_sample"] < 0.5]
+        elif acut == "ge05":
+            pe = pe_all[base_e["a_sel_sample"] >= 0.5]
+            pl = pl_all[base_l["a_sel_sample"] >= 0.5]
+        else:
+            pe, pl = pe_all, pl_all
+
+        S_o, _ = og.bingham_S(L)
+        C4_o = og.hexadecapole_C4(L)
+        ae_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        af_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=None)["lrt"]
+        ge_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        gf_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=None)["lrt"]
+        ef_o = max(og.two_watson_loglik_ratio(L, edge_u1[k], edge_u2[k], KAPPA_GRID, w_fixed=0.5)["lrt"] for k in range(len(edge_angles)))
+        mci_o = float(np.mean(np.abs(L[:, 2])))
+
+        iso_eq, iso_fw = [], []
+        sel_eq, sel_fw, sel_ef, sel_b, sel_c4, sel_mci = [], [], [], [], [], []
+        n_fw_done = 0
+        n_fw_target = min(n_mc, 25000 if n_mc == 50000 else 20000)
+        n_ef_done = 0
+        n_ef_target = 10000
+        rem = n_mc
+        while rem > 0:
+            bs = min(2500, rem)
+            Lb_i = og.sample_isotropic_normals(rng, bs, N)
+            iso_eq.append(og.two_watson_lrt_batch(Lb_i, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+            Lb_s = _draw_sel_normals(rng, pe, pl, ne, nl, bs)
+            sel_eq.append(og.two_watson_lrt_batch(Lb_s, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+            sel_b.append(og.bingham_S_batch(Lb_s))
+            sel_c4.append(og.hexadecapole_C4_batch(Lb_s))
+            sel_mci.append(np.mean(np.abs(Lb_s[:, :, 2]), axis=1))
+            if n_fw_done < n_fw_target:
+                iso_fw.append(og.two_watson_lrt_batch(Lb_i, u_black, u_red, KAPPA_GRID, w_fixed=None, n_em=14))
+                sel_fw.append(og.two_watson_lrt_batch(Lb_s, u_black, u_red, KAPPA_GRID, w_fixed=None, n_em=14))
+                n_fw_done += bs
+            if n_ef_done < n_ef_target:
+                bef = np.zeros(bs)
+                for k in range(len(edge_angles)):
+                    bef = np.maximum(bef, og.two_watson_lrt_batch(Lb_s, edge_u1[k], edge_u2[k], KAPPA_GRID, w_fixed=0.5, n_em=10))
+                sel_ef.append(bef)
+                n_ef_done += bs
+            rem -= bs
+
+        iso_eq = np.concatenate(iso_eq); iso_fw = np.concatenate(iso_fw)
+        sel_eq = np.concatenate(sel_eq); sel_fw = np.concatenate(sel_fw)
+        sel_ef = np.concatenate(sel_ef)
+        sel_b = np.concatenate(sel_b); sel_c4 = np.concatenate(sel_c4); sel_mci = np.concatenate(sel_mci)
+
+        if sname in ("Ali20_noCWD7", "G17_noCWD8", "Consensus22_noCWD8"):
+            null_cache_7a[sname] = dict(iso_eq=iso_eq, sel_eq=sel_eq, ae_o=ae_o, ge_o=ge_o)
+
+        row_res = dict(
+            N=N, n_early_or_u=ne, n_late=nl, n_mc_eq=n_mc, n_mc_fw=n_fw_done,
+            lrt_ali_eq=round(ae_o, 3), lrt_ali_fw=round(af_o, 3),
+            lrt_gp45_eq=round(ge_o, 3), lrt_gp45_fw=round(gf_o, 3),
+            p_iso_ali_eq=round(float(np.mean(iso_eq >= ae_o)), 4),
+            p_iso_ali_fw=round(float(np.mean(iso_fw >= af_o)), 4),
+            p_iso_gp45_eq=round(float(np.mean(iso_eq >= ge_o)), 4),
+            p_iso_gp45_fw=round(float(np.mean(iso_fw >= gf_o)), 4),
+            p_sel_ali_eq=round(float(np.mean(sel_eq >= ae_o)), 4),
+            p_sel_ali_fw=round(float(np.mean(sel_fw >= af_o)), 4),
+            p_sel_gp45_eq=round(float(np.mean(sel_eq >= ge_o)), 4),
+            p_sel_gp45_fw=round(float(np.mean(sel_fw >= gf_o)), 4),
+            p_sel_edge_free=round(float(np.mean(sel_ef >= ef_o)), 4),
+            p_sel_bing=round(float(np.mean(sel_b >= S_o)), 4),
+            p_sel_C4=round(float(np.mean(sel_c4 >= C4_o)), 4),
+            obs_mean_abs_ci=round(mci_o, 3),
+            sel_pred_mean_abs_ci=round(float(np.mean(sel_mci)), 3),
+            p_sel_mci_edge=round(float(np.mean(sel_mci <= mci_o)), 4),
+        )
+        primary_7a[sname] = row_res
+        print(f"    {sname:26s} ({ne:2d}e/{nl:1d}l): 0/90 iso={row_res['p_iso_ali_eq']:.4f}->sel={row_res['p_sel_ali_eq']:.4f} (FW {row_res['p_sel_ali_fw']:.4f}) | GP45 iso={row_res['p_iso_gp45_eq']:.4f}->sel={row_res['p_sel_gp45_eq']:.4f} (FW {row_res['p_sel_gp45_fw']:.4f}) | EdFr={row_res['p_sel_edge_free']:.4f}")
+
+    # ------------------------------------------------------------------
+    # 7B. Selection-Parameter Sensitivity Grid for Ali20, G17, Consensus22, Cons+PShort
+    # ------------------------------------------------------------------
+    print("\n  [7B] Selection-Parameter Sensitivity Grid (n_mc=20,000 eq / 10,000 fw):")
+    main4 = [
+        ("Ali20_noCWD7", ali_ncwd),
+        ("G17_noCWD8", g17_ncwd),
+        ("Consensus22_noCWD8", cons_ncwd),
+        ("Consensus22+PShort_noCWD", cons_plus_ncwd),
+    ]
+    obs4 = {}
+    for sn, rows in main4:
+        L = extract_normals(rows)
+        obs4[sn] = dict(
+            ne=sum(r["sp_type"] != "l" for r in rows),
+            nl=sum(r["sp_type"] == "l" for r in rows),
+            ne_strict=sum(r["sp_type"] == "e" for r in rows),
+            ae=og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"],
+            af=og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=None)["lrt"],
+            ge=og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"],
+            gf=og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=None)["lrt"],
+        )
+
+    sens_cfgs = [
+        ("Baseline (R=1.0'', SNR>=8, 0.5mas, 20yr)", dict(R_fov_as=1.0, snr_acc_min=8.0, sigma_pos_mas=0.5, T_obs=20.0, n_ep=21), False),
+        ("R_FOV=0.8''", dict(R_fov_as=0.8), False),
+        ("R_FOV=0.6''", dict(R_fov_as=0.6), False),
+        ("R_FOV=0.5''", dict(R_fov_as=0.5), False),
+        ("R_FOV=1.5''", dict(R_fov_as=1.5), False),
+        ("SNR>=5", dict(snr_acc_min=5.0), False),
+        ("SNR>=12", dict(snr_acc_min=12.0), False),
+        ("sig=0.3mas", dict(sigma_pos_mas=0.3), False),
+        ("sig=1.0mas", dict(sigma_pos_mas=1.0), False),
+        ("T=15yr", dict(T_obs=15.0, n_ep=16), False),
+        ("T=25yr", dict(T_obs=25.0, n_ep=26), False),
+        ("superthermal e", dict(e_mode="superthermal"), False),
+        ("uniform e", dict(e_mode="uniform"), False),
+        ("fov_mode=any", dict(fov_mode="any"), False),
+        ("fov_mode=all", dict(fov_mode="all"), False),
+        ("Baseline (u stars as late)", dict(R_fov_as=1.0, snr_acc_min=8.0), True),
+    ]
+    sens_7b = []
+    for clabel, kw, u_late in sens_cfgs:
+        se_c = simulate_selection(rng, 100000, gamma=2.8, **kw)["abs_ci_sample"]
+        sl_c = simulate_selection(rng, 100000, gamma=1.2, **kw)["abs_ci_sample"]
+        entry = dict(config=clabel, mean_ci_early=round(float(np.mean(se_c)), 3), mean_ci_late=round(float(np.mean(sl_c)), 3), samples={})
+        for sn, rows in main4:
+            o = obs4[sn]
+            ne = o["ne_strict"] if u_late else o["ne"]
+            nl = len(rows) - ne
+            eq_l, fw_l = [], []
+            for bi in range(8):  # 8 * 2500 = 20,000 eq; 4 * 2500 = 10,000 fw
+                Lb = _draw_sel_normals(rng, se_c, sl_c, ne, nl, 2500)
+                eq_l.append(og.two_watson_lrt_batch(Lb, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+                if bi < 4:
+                    fw_l.append(og.two_watson_lrt_batch(Lb, u_black, u_red, KAPPA_GRID, w_fixed=None, n_em=14))
+            eq_a = np.concatenate(eq_l); fw_a = np.concatenate(fw_l)
+            entry["samples"][sn] = dict(
+                p_ali_eq=round(float(np.mean(eq_a >= o["ae"])), 4),
+                p_ali_fw=round(float(np.mean(fw_a >= o["af"])), 4),
+                p_gp45_eq=round(float(np.mean(eq_a >= o["ge"])), 4),
+                p_gp45_fw=round(float(np.mean(fw_a >= o["gf"])), 4),
+            )
+        sens_7b.append(entry)
+        sA, sG, sC = entry["samples"]["Ali20_noCWD7"], entry["samples"]["G17_noCWD8"], entry["samples"]["Consensus22_noCWD8"]
+        print(f"    {clabel:40s} | Ali={sA['p_ali_eq']:.4f}/{sA['p_gp45_eq']:.4f} | G17={sG['p_ali_eq']:.4f}/{sG['p_gp45_eq']:.4f} | Con={sC['p_ali_eq']:.4f}/{sC['p_gp45_eq']:.4f}")
+
+    # ------------------------------------------------------------------
+    # 7C. Per-Star Matched-(a_k, e_k) Selection-Filtered Isotropic Null
+    # ------------------------------------------------------------------
+    print("\n  [7C] Per-Star Matched-(a_k, e_k) Selection-Filtered Null (n_mc=20,000):")
+    matched_7c = {}
+    matched_cfgs = [
+        ("R_FOV=1.0'' + SNR>=8", dict(r_fov=1.0, snr_min=8.0)),
+        ("R_FOV=0.8'' + SNR>=8", dict(r_fov=0.8, snr_min=8.0)),
+        ("R_FOV=0.6'' + SNR>=8", dict(r_fov=0.6, snr_min=8.0)),
+        ("R_FOV=0.8'' (FOV only)", dict(r_fov=0.8, snr_min=None)),
+    ]
+    matched_samples = [
+        ("Ali20_noCWD7", ali_ncwd),
+        ("G17_noCWD8", g17_ncwd),
+        ("Consensus22_noCWD8", cons_ncwd),
+        ("Consensus22_noCWD8_bound", [r for r in cons_ncwd if int(r["is_bound"]) == 1]),
+    ]
+    for clabel, kw in matched_cfgs:
+        matched_7c[clabel] = {}
+        for sn, rows in matched_samples:
+            L = extract_normals(rows)
+            ae_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+            af_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=None)["lrt"]
+            ge_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+            gf_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=None)["lrt"]
+            mci_o = float(np.mean(np.abs(L[:, 2])))
+
+            n_mc = 20000
+            ci_mat = _sample_matched_ae_ci(rows, rng, n_draws=n_mc, **kw)
+            eq_l, fw_l = [], []
+            for bi, i0 in enumerate(range(0, n_mc, 2500)):
+                i1 = min(n_mc, i0 + 2500)
+                bs = i1 - i0
+                ci = ci_mat[i0:i1] * rng.choice([-1.0, 1.0], size=(bs, len(rows)))
+                si = np.sqrt(np.maximum(0.0, 1.0 - ci * ci))
+                Om = rng.uniform(0.0, 2.0 * np.pi, size=(bs, len(rows)))
+                Lb = np.stack([si * np.sin(Om), -si * np.cos(Om), ci], axis=-1)
+                eq_l.append(og.two_watson_lrt_batch(Lb, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14))
+                if bi < 4:
+                    fw_l.append(og.two_watson_lrt_batch(Lb, u_black, u_red, KAPPA_GRID, w_fixed=None, n_em=14))
+            eq_a = np.concatenate(eq_l); fw_a = np.concatenate(fw_l)
+            matched_7c[clabel][sn] = dict(
+                N=len(rows),
+                obs_mean_abs_ci=round(mci_o, 3),
+                pred_mean_abs_ci=round(float(np.mean(ci_mat)), 3),
+                p_mci_edge=round(float(np.mean(np.mean(ci_mat, axis=1) <= mci_o)), 4),
+                p_ali_eq=round(float(np.mean(eq_a >= ae_o)), 4),
+                p_ali_fw=round(float(np.mean(fw_a >= af_o)), 4),
+                p_gp45_eq=round(float(np.mean(eq_a >= ge_o)), 4),
+                p_gp45_fw=round(float(np.mean(fw_a >= gf_o)), 4),
+            )
+            r7c = matched_7c[clabel][sn]
+            print(f"    [{clabel:22s}] {sn:24s}: <|ci|>={r7c['obs_mean_abs_ci']:.3f} vs {r7c['pred_mean_abs_ci']:.3f} | 0/90={r7c['p_ali_eq']:.4f} (FW {r7c['p_ali_fw']:.4f}) | GP45={r7c['p_gp45_eq']:.4f} (FW {r7c['p_gp45_fw']:.4f})")
+
+    # ------------------------------------------------------------------
+    # 7D. Convergence Checks (N_MC = 5k->50k nested; N_sim = 50k->500k)
+    # ------------------------------------------------------------------
+    print("\n  [7D] Convergence Checks (N_MC and Selection Pool N_sim):")
+    conv_nmc = {}
+    for sn in ("Ali20_noCWD7", "G17_noCWD8", "Consensus22_noCWD8"):
+        nc = null_cache_7a[sn]
+        conv_nmc[sn] = {}
+        for k in (5000, 10000, 20000, 50000):
+            conv_nmc[sn][str(k)] = dict(
+                p_sel_ali_eq=round(float(np.mean(nc["sel_eq"][:k] >= nc["ae_o"])), 4),
+                p_sel_gp45_eq=round(float(np.mean(nc["sel_eq"][:k] >= nc["ge_o"])), 4),
+            )
+    conv_nsim = {}
+    for n_s in (50000, 200000, 500000):
+        pe_s = simulate_selection(rng, n_s, gamma=2.8, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+        pl_s = simulate_selection(rng, n_s, gamma=1.2, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]
+        conv_nsim[str(n_s)] = {}
+        for sn in ("Ali20_noCWD7", "G17_noCWD8", "Consensus22_noCWD8"):
+            o = obs4[sn]
+            eq_a = np.concatenate([
+                og.two_watson_lrt_batch(_draw_sel_normals(rng, pe_s, pl_s, o["ne"], o["nl"], 2500), u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14)
+                for _ in range(8)
+            ])
+            conv_nsim[str(n_s)][sn] = dict(
+                p_sel_ali_eq=round(float(np.mean(eq_a >= o["ae"])), 4),
+                p_sel_gp45_eq=round(float(np.mean(eq_a >= o["ge"])), 4),
+            )
+    print(f"    N_MC conv (Con22 GP45): {[conv_nmc['Consensus22_noCWD8'][str(k)]['p_sel_gp45_eq'] for k in (5000,10000,20000,50000)]}")
+    print(f"    N_sim conv (Con22 GP45): {[conv_nsim[str(k)]['Consensus22_noCWD8']['p_sel_gp45_eq'] for k in (50000,200000,500000)]}")
+
+    # ------------------------------------------------------------------
+    # 7E. Power Comparison: 3D Selection-Null LRT vs Inclination-Fixed Diagnostic
+    # ------------------------------------------------------------------
+    print("\n  [7E] Detection Power Comparison (N=33, 3D Selection-Null LRT vs Inclination-Fixed Diagnostic):")
+    null_sel_33 = null_cache_7a["Consensus22_noCWD8"]["sel_eq"]
+    c95_sel = float(np.percentile(null_sel_33, 95.0))
+    c99_sel = float(np.percentile(null_sel_33, 99.0))
+    power_comp_7e = dict(N=33, crit95_sel=round(c95_sel, 3), crit99_sel=round(c99_sel, 3), grid={})
+    n_trials, n_cond = 400, 400
+    for rms_deg in (15.0, 20.0, 25.0):
+        kap = og.kappa_for_rms_angle_deg(rms_deg)
+        power_comp_7e["grid"][str(int(rms_deg))] = {}
+        for f_true in (0.3, 0.5, 0.7):
+            h3_05 = h3_01 = hc_05 = hc_01 = 0
+            for _ in range(n_trials):
+                is_p = rng.uniform(0.0, 1.0, 33) < f_true
+                np_c = int(np.sum(is_p))
+                L = np.empty((33, 3))
+                n_bg = 33 - np_c
+                if n_bg > 0:
+                    n_bg_l = int(rng.binomial(n_bg, 8.0 / 33.0))
+                    L[~is_p] = _draw_sel_normals(rng, pe_all, pl_all, n_bg - n_bg_l, n_bg_l, 1)[0]
+                if np_c > 0:
+                    w1 = rng.uniform(0.0, 1.0, np_c) < 0.5
+                    n1 = int(np.sum(w1)); n2 = np_c - n1
+                    Lp = np.empty((np_c, 3))
+                    if n1 > 0: Lp[w1] = og.sample_watson_axis(rng, u_black, kap, n1)
+                    if n2 > 0: Lp[~w1] = og.sample_watson_axis(rng, u_red, kap, n2)
+                    L[is_p] = Lp
+                lrt_obs = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+                if lrt_obs >= c95_sel: h3_05 += 1
+                if lrt_obs >= c99_sel: h3_01 += 1
+                ci_o = L[:, 2]
+                si_o = np.sqrt(np.maximum(0.0, 1.0 - ci_o * ci_o))
+                Om_c = rng.uniform(0.0, 2.0 * np.pi, size=(n_cond, 33))
+                Lc = np.stack([si_o[None, :] * np.sin(Om_c), -si_o[None, :] * np.cos(Om_c), np.broadcast_to(ci_o[None, :], (n_cond, 33))], axis=-1)
+                p_c = float(np.mean(og.two_watson_lrt_batch(Lc, u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14) >= lrt_obs))
+                if p_c < 0.05: hc_05 += 1
+                if p_c < 0.01: hc_01 += 1
+            res_p = dict(
+                sel3d_p05=round(h3_05 / n_trials, 3), sel3d_p01=round(h3_01 / n_trials, 3),
+                incfixed_p05=round(hc_05 / n_trials, 3), incfixed_p01=round(hc_01 / n_trials, 3),
+            )
+            power_comp_7e["grid"][str(int(rms_deg))][str(f_true)] = res_p
+            print(f"    RMS={rms_deg:4.1f}, f={f_true:.1f}: 3D-Sel ({res_p['sel3d_p05']:.3f} / {res_p['sel3d_p01']:.3f}) vs Inc-Fixed ({res_p['incfixed_p05']:.3f} / {res_p['incfixed_p01']:.3f})")
+
+    # ------------------------------------------------------------------
+    # 7F. Catalog Ablation Bridge (Ali20 -> G17 -> Consensus22) under Baseline Selection
+    # ------------------------------------------------------------------
+    print("\n  [7F] Catalog Ablation Bridge (Effect of S29, S42 & Orbit/Membership Updates):")
+    ali_m = {r["star"]: r for r in ali_ncwd}
+    g17_m = {r["star"]: r for r in g17_ncwd}
+    con_m = {r["star"]: r for r in cons_ncwd}
+    null_ali_sel = null_cache_7a["Ali20_noCWD7"]["sel_eq"]
+    null_g17_sel = null_cache_7a["G17_noCWD8"]["sel_eq"]
+    null_con_sel = null_cache_7a["Consensus22_noCWD8"]["sel_eq"]
+    # Also build 20k selection null for common 30 stars (23e/7l)
+    null_30_sel = np.concatenate([
+        og.two_watson_lrt_batch(_draw_sel_normals(rng, pe_all, pl_all, 23, 7, 2500), u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14)
+        for _ in range(8)
+    ])
+    ablation_steps = [
+        ("Ali20_noCWD7 (full)", ali_m, null_ali_sel),
+        ("Ali20 common 30 (drop S62, S64)", {k: ali_m[k] for k in ali_m if k in g17_m}, null_30_sel),
+        ("G17 common 30 (drop R34, S111)", {k: g17_m[k] for k in ali_m if k in g17_m}, null_30_sel),
+        ("G17_noCWD8 (full)", g17_m, null_g17_sel),
+        ("G17_noCWD8 + Cons S29 & S42 only", {**g17_m, "S29": con_m["S29"], "S42": con_m["S42"]}, null_g17_sel),
+        ("Consensus22_noCWD8 (no S5)", {k: v for k, v in con_m.items() if k != "S5"}, null_g17_sel),
+        ("Consensus22_noCWD8 (full)", con_m, null_con_sel),
+        ("Ali20_noCWD7 + Cons S29 & S42 only", {**ali_m, "S29": con_m["S29"], "S42": con_m["S42"]}, null_ali_sel),
+        ("Ali20_noCWD7 + Cons S29,S42,S55,S175,S54,S60,S24", {**ali_m, **{k: con_m[k] for k in ("S29", "S42", "S55", "S175", "S54", "S60", "S24")}}, null_ali_sel),
+    ]
+    ablation_7f = []
+    for lbl, dct, n_arr in ablation_steps:
+        rows_d = list(dct.values())
+        L = extract_normals(rows_d)
+        ae_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        ge_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        mci_o = float(np.mean(np.abs(L[:, 2])))
+        ab = dict(
+            step=lbl, N=len(rows_d), mean_abs_ci=round(mci_o, 3),
+            lrt_ali_eq=round(ae_o, 2), p_sel_ali_eq=round(float(np.mean(n_arr >= ae_o)), 4),
+            lrt_gp45_eq=round(ge_o, 2), p_sel_gp45_eq=round(float(np.mean(n_arr >= ge_o)), 4),
+        )
+        ablation_7f.append(ab)
+        print(f"    {lbl:50s} (N={ab['N']:2d}): <|ci|>={ab['mean_abs_ci']:.3f} | 0/90 LRT={ab['lrt_ali_eq']:4.2f} (p_sel={ab['p_sel_ali_eq']:.4f}) | GP45 LRT={ab['lrt_gp45_eq']:4.2f} (p_sel={ab['p_sel_gp45_eq']:.4f})")
+
+    # ------------------------------------------------------------------
+    # 7G. Uncertainty & Exact 2^K Degeneracy Propagation Against Selection Null (0/90 & GP+/-45)
+    # ------------------------------------------------------------------
+    print("\n  [7G] Uncertainty & Exact 2^K Degeneracy Propagation Under Baseline Selection Null:")
+    degen_7g = {}
+    for sn, rows in [("Ali20_noCWD7", ali_ncwd), ("G17_noCWD8", g17_ncwd), ("Consensus22_noCWD8", cons_ncwd)]:
+        Nd = len(rows)
+        null_iso_s = np.sort(null_cache_7a[sn]["iso_eq"])
+        null_sel_s = np.sort(null_cache_7a[sn]["sel_eq"])
+        def p_from(arr, val):
+            return float((len(arr) - np.searchsorted(arr, val, side="left")) / len(arr))
+
+        L_nom = extract_normals(rows)
+        L_alt = L_nom.copy()
+        didx = []
+        for idx, r in enumerate(rows):
+            deg = r.get("degeneracy", "full_3d")
+            if deg == "no_rv":
+                L_alt[idx] = og.mirror_no_rv_orbit_normal(L_nom[idx]); didx.append(idx)
+            elif deg == "z_sign":
+                L_alt[idx] = og.mirror_z_orbit_normal(r["a_as"], r["e"], r["i_deg"], r["Omega_deg"], r["omega_deg"], r["tp_yr"], 2008.0); didx.append(idx)
+
+        K = len(didx)
+        n_comb = 1 << K
+        L_comb = np.broadcast_to(L_nom[None, :, :], (n_comb, Nd, 3)).copy()
+        for bit, si in enumerate(didx):
+            L_comb[((np.arange(n_comb) >> bit) & 1) == 1, si, :] = L_alt[si]
+        lrt_a_c = og.two_watson_lrt_batch(L_comb, u_black, u_red, KAPPA_GRID, w_fixed=0.5)
+        lrt_g_c = og.two_watson_lrt_batch(L_comb, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)
+
+        n_post = 2000
+        Ld = np.empty((n_post, Nd, 3))
+        for idx, r in enumerate(rows):
+            incs = np.clip(rng.normal(r["i_deg"], max(0.01, r["di_deg"]), size=n_post), 0.01, 179.99)
+            Oms = rng.normal(r["Omega_deg"], max(0.01, r["dOmega_deg"]), size=n_post)
+            Li = og.orbit_normals(incs, Oms)
+            if idx in didx:
+                fl = rng.uniform(0.0, 1.0, size=n_post) < 0.5
+                if r["degeneracy"] == "no_rv":
+                    Li[fl] = og.mirror_no_rv_orbit_normal(Li[fl])
+                else:
+                    Lm = L_alt[idx]
+                    im = math.degrees(math.acos(np.clip(Lm[2], -1.0, 1.0)))
+                    omm = math.degrees(math.atan2(Lm[0], -Lm[1])) % 360.0
+                    Li[fl] = og.orbit_normals(
+                        np.clip(rng.normal(im, max(0.01, r["di_deg"]), int(np.sum(fl))), 0.01, 179.99),
+                        rng.normal(omm, max(0.01, r["dOmega_deg"]), int(np.sum(fl))),
+                    )
+            Ld[:, idx, :] = Li
+        la_p = og.two_watson_lrt_batch(Ld, u_black, u_red, KAPPA_GRID, w_fixed=0.5)
+        lg_p = og.two_watson_lrt_batch(Ld, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)
+        pa_sel = np.array([p_from(null_sel_s, v) for v in la_p])
+        pg_sel = np.array([p_from(null_sel_s, v) for v in lg_p])
+        pa_iso = np.array([p_from(null_iso_s, v) for v in la_p])
+        pg_iso = np.array([p_from(null_iso_s, v) for v in lg_p])
+
+        def q55095(arr):
+            return [round(float(np.percentile(arr, q)), 4) for q in (5, 50, 95)]
+
+        degen_7g[sn] = dict(
+            K=K, n_combinations=n_comb,
+            enum_ali_iso=dict(min_p=round(p_from(null_iso_s, float(np.max(lrt_a_c))), 4), med_p=round(p_from(null_iso_s, float(np.median(lrt_a_c))), 4)),
+            enum_ali_sel=dict(min_p=round(p_from(null_sel_s, float(np.max(lrt_a_c))), 4), med_p=round(p_from(null_sel_s, float(np.median(lrt_a_c))), 4)),
+            enum_gp45_iso=dict(min_p=round(p_from(null_iso_s, float(np.max(lrt_g_c))), 4), med_p=round(p_from(null_iso_s, float(np.median(lrt_g_c))), 4)),
+            enum_gp45_sel=dict(min_p=round(p_from(null_sel_s, float(np.max(lrt_g_c))), 4), med_p=round(p_from(null_sel_s, float(np.median(lrt_g_c))), 4)),
+            post_1xG_deg_ali_iso_5_50_95=q55095(pa_iso),
+            post_1xG_deg_ali_sel_5_50_95=q55095(pa_sel),
+            post_1xG_deg_ali_sel_frac_lt005=round(float(np.mean(pa_sel < 0.05)), 4),
+            post_1xG_deg_gp45_iso_5_50_95=q55095(pg_iso),
+            post_1xG_deg_gp45_sel_5_50_95=q55095(pg_sel),
+            post_1xG_deg_gp45_sel_frac_lt005=round(float(np.mean(pg_sel < 0.05)), 4),
+        )
+        d = degen_7g[sn]
+        print(f"    {sn:18s} (2^{K}={n_comb}): sel 0/90 enum min/med={d['enum_ali_sel']['min_p']:.4f}/{d['enum_ali_sel']['med_p']:.4f} (1xG+deg {d['post_1xG_deg_ali_sel_5_50_95']}) | GP45 enum min/med={d['enum_gp45_sel']['min_p']:.4f}/{d['enum_gp45_sel']['med_p']:.4f} (1xG+deg {d['post_1xG_deg_gp45_sel_5_50_95']})")
+
+    # ------------------------------------------------------------------
+    # 7H. Selection-Adjusted Frequentist f_95 Upper Bounds (Consensus22_noCWD8, N=33)
+    # ------------------------------------------------------------------
+    print("\n  [7H] Selection-Adjusted Frequentist Upper Bounds (Consensus22_noCWD8, N=33):")
+    L33 = extract_normals(cons_ncwd)
+    f_grid = np.linspace(0.0, 1.0, 41)
+    f_cal = np.linspace(0.0, 1.0, 21)
+    ul_7h = {}
+    for rms_deg in (10.0, 15.0, 20.0, 25.0, 30.0):
+        kap = og.kappa_for_rms_angle_deg(rms_deg)
+        M_k = float(og.watson_M(kap))
+        ll_a = profile_ll_single_f(L33, u_black, u_red, kap, f_grid, w_fixed=0.5)
+        ll_g = profile_ll_single_f(L33, u_gp1, u_gp2, kap, f_grid, w_fixed=0.5)
+        fha = float(f_grid[int(np.argmax(ll_a))]); qoa = 2.0 * (np.max(ll_a) - ll_a)
+        fhg = float(f_grid[int(np.argmax(ll_g))]); qog = 2.0 * (np.max(ll_g) - ll_g)
+        pa_l, pg_l = [], []
+        n_cal = 2000
+        for idx_fc, f_true in enumerate(f_cal):
+            L_bg = _draw_sel_normals(rng, pe_all, pl_all, 25, 8, n_cal).reshape(-1, 3)
+            is_p = rng.uniform(0.0, 1.0, n_cal * 33) < f_true
+            n_p = int(np.sum(is_p))
+            if n_p > 0:
+                w1 = rng.uniform(0.0, 1.0, n_p) < 0.5
+                n1 = int(np.sum(w1)); n2 = n_p - n1
+                Lp = np.empty((n_p, 3))
+                if n1 > 0: Lp[w1] = og.sample_watson_axis(rng, u_black, kap, n1)
+                if n2 > 0: Lp[~w1] = og.sample_watson_axis(rng, u_red, kap, n2)
+                L_bg[is_p] = Lp
+            Ls = L_bg.reshape(n_cal, 33, 3)
+            dmix = 0.5 * (np.exp(kap * (Ls[:, :, 1]**2)) + np.exp(kap * (Ls[:, :, 0]**2))) / M_k
+            ll_t = np.sum(np.log((1.0 - f_true) + f_true * dmix), axis=1)
+            fhs, llm = og._solve_1d_mix_batch(np.ones_like(dmix), dmix, n_bisect=28)
+            qs = np.where(fhs > f_true, 0.0, np.maximum(0.0, 2.0 * (np.maximum(0.0, llm) - ll_t)))
+            qa = 0.0 if fha > f_true else float(qoa[idx_fc * 2])
+            qg = 0.0 if fhg > f_true else float(qog[idx_fc * 2])
+            pa_l.append(float(np.mean(qs >= qa)))
+            pg_l.append(float(np.mean(qs >= qg)))
+        def interp_ul(p_arr, alpha, fh):
+            for k in range(len(f_cal) - 1):
+                if f_cal[k] >= fh and p_arr[k] >= alpha and p_arr[k + 1] < alpha:
+                    return float(f_cal[k] + (p_arr[k] - alpha) / max(1e-12, p_arr[k] - p_arr[k + 1]) * (f_cal[k + 1] - f_cal[k]))
+            return 1.0 if p_arr[-1] >= alpha else float(f_cal[0])
+        ul_7h[str(int(rms_deg))] = dict(
+            f90_ali_selbg=round(interp_ul(pa_l, 0.10, fha), 3),
+            f95_ali_selbg=round(interp_ul(pa_l, 0.05, fha), 3),
+            f95_gp45_selbg=round(interp_ul(pg_l, 0.05, fhg), 3),
+        )
+        u = ul_7h[str(int(rms_deg))]
+        print(f"    RMS={rms_deg:4.1f} deg: Ali f90={u['f90_ali_selbg']:.3f}, f95={u['f95_ali_selbg']:.3f} | GP45 f95={u['f95_gp45_selbg']:.3f}")
+
+    print(f"  [Module 7 finished in {time.time() - t0:.1f}s]")
+    return dict(
+        primary_selection_null=primary_7a,
+        sensitivity_grid=sens_7b,
+        matched_ae_selection_null=matched_7c,
+        convergence_Nmc=conv_nmc,
+        convergence_Nsim=conv_nsim,
+        power_sel3d_vs_incfixed=power_comp_7e,
+        ablation_bridge=ablation_7f,
+        degeneracy_propagation_sel_null=degen_7g,
+        upper_bounds_sel_bg_N33=ul_7h,
+    )
+
+
+# ===========================================================================
+# MODULE 7I (Extension): Non-Parametric Two-Plane Stats (Q4, theta_min, F<=20),
+# Extended Physical Selection (Cored Late Cusp, RV Cut, z_sign Lower-e Branch),
+# and Geometric CWD Exclusion Cone Sensitivity
+# ===========================================================================
+
+KM_S_PER_AS_YR = og.R0_PC * 4.74047  # 1 arcsec/yr at R0=8277 pc ~ 39,237 km/s
+
+
+def _sim_rv_selection(rng, n_sim, gamma, r_fov=1.0, snr_acc_min=8.0, rv_min_kms=0.0):
+    """Forward selection adding spectroscopic |v_z| >= rv_min_kms detectability."""
+    alpha = 2.0 - gamma
+    p = alpha + 1.0
+    a = (0.10**p + rng.uniform(0.0, 1.0, n_sim) * (5.0**p - 0.10**p)) ** (1.0 / p)
+    e = np.clip(np.sqrt(rng.uniform(0.0, 1.0, n_sim)), 0.0, 0.995)
+    cos_i = rng.uniform(-1.0, 1.0, n_sim)
+    sin_i = np.sqrt(np.maximum(0.0, 1.0 - cos_i * cos_i))
+    Om = rng.uniform(0.0, 2.0 * np.pi, n_sim)
+    om = rng.uniform(0.0, 2.0 * np.pi, n_sim)
+    M0 = rng.uniform(0.0, 2.0 * np.pi, n_sim)
+    cO, sO, co, so = np.cos(Om), np.sin(Om), np.cos(om), np.sin(om)
+    Px = cO * co - sO * so * cos_i; Py = sO * co + cO * so * cos_i; Pz = so * sin_i
+    Qx = -cO * so - sO * co * cos_i; Qy = -sO * so + cO * co * cos_i; Qz = co * sin_i
+    ts = np.linspace(-10.0, 10.0, 21)
+    u2 = 0.5 * (ts**2 - np.mean(ts**2))
+    w2 = u2 / np.sum(u2**2)
+    sig_acc = 0.5e-3 * math.sqrt(float(np.sum(w2**2)))
+    nm = np.sqrt(og.GM_AS3_YR2 / (a**3))
+    fac = np.sqrt(1.0 - e * e)
+    out_ci = []
+    for i0 in range(0, n_sim, 30000):
+        i1 = min(n_sim, i0 + 30000)
+        Mt = M0[i0:i1, None] + nm[i0:i1, None] * ts[None, :]
+        ec = e[i0:i1, None]
+        Et = og.solve_kepler_vec(Mt, ec, n_iter=5)
+        cE = np.cos(Et) - ec
+        sE = fac[i0:i1, None] * np.sin(Et)
+        ac = a[i0:i1, None]
+        xt = ac * (cE * Px[i0:i1, None] + sE * Qx[i0:i1, None])
+        yt = ac * (cE * Py[i0:i1, None] + sE * Qy[i0:i1, None])
+        rt = np.hypot(xt, yt)
+        snr_a = np.hypot(xt @ w2, yt @ w2) / sig_acc
+        E0 = Et[:, 10]
+        edot = nm[i0:i1] / (1.0 - e[i0:i1] * np.cos(E0))
+        vz0 = a[i0:i1] * edot * (-np.sin(E0) * Pz[i0:i1] + fac[i0:i1] * np.cos(E0) * Qz[i0:i1])
+        vz_kms = np.abs(vz0) * KM_S_PER_AS_YR
+        sel = (rt[:, 10] < r_fov) & (snr_a >= snr_acc_min) & (np.max(rt, axis=1) > 0.02) & (vz_kms >= rv_min_kms)
+        if np.any(sel):
+            out_ci.append(np.abs(cos_i[i0:i1][sel]))
+    return np.concatenate(out_ci)
+
+
+def _sample_matched_ae_ci_zsign_lowere(rows, rng, r_fov=1.0, snr_min=8.0, n_draws=20000):
+    """
+    Per-star matched-(a_k, e_k) FOV + acceleration selection where stars flagged
+    degeneracy == 'z_sign' are placed on the lower-e (larger |L|, more edge-on)
+    branch of their exact z -> -z degeneracy at mid-epoch.
+    """
+    ts_rel = np.linspace(-10.0, 10.0, 21)
+    u_t = 0.5 * (ts_rel**2 - np.mean(ts_rel**2))
+    w_acc = u_t / np.sum(u_t**2)
+    sig_acc = 0.5e-3 * math.sqrt(float(np.sum(w_acc**2)))
+    out_ci = np.empty((n_draws, len(rows)), dtype=float)
+    for j, r in enumerate(rows):
+        a_val, e_val = r["a_as"], r["e"]
+        if a_val <= 0 or e_val >= 1.0:
+            out_ci[:, j] = _sample_matched_ae_ci([r], rng, r_fov=r_fov, snr_min=snr_min, n_draws=n_draws)[:, 0]
+            continue
+        is_zs = (r.get("degeneracy", "full_3d") == "z_sign")
+        nm = math.sqrt(og.GM_AS3_YR2 / (a_val**3))
+        fac = math.sqrt(1.0 - e_val * e_val)
+        coll = []
+        while sum(len(c) for c in coll) < n_draws:
+            m = 40000
+            ci = rng.uniform(-1.0, 1.0, m)
+            si = np.sqrt(np.maximum(0.0, 1.0 - ci * ci))
+            Om = rng.uniform(0.0, 2.0 * np.pi, m)
+            om = rng.uniform(0.0, 2.0 * np.pi, m)
+            M0 = rng.uniform(0.0, 2.0 * np.pi, m)
+            cO, sO, co, so = np.cos(Om), np.sin(Om), np.cos(om), np.sin(om)
+            Px = cO * co - sO * so * ci; Py = sO * co + cO * so * ci; Pz = so * si
+            Qx = -cO * so - sO * co * ci; Qy = -sO * so + cO * co * ci; Qz = co * si
+            E0 = og.solve_kepler_vec(M0, np.full(m, e_val), n_iter=6)
+            cE0 = np.cos(E0) - e_val; sE0 = fac * np.sin(E0)
+            x0 = a_val * (cE0 * Px + sE0 * Qx); y0 = a_val * (cE0 * Py + sE0 * Qy)
+            idx = np.nonzero(np.hypot(x0, y0) <= r_fov)[0]
+            if len(idx) == 0:
+                continue
+            Mt = M0[idx, None] + nm * ts_rel[None, :]
+            Et = og.solve_kepler_vec(Mt, np.full_like(Mt, e_val), n_iter=5)
+            cEt = np.cos(Et) - e_val; sEt = fac * np.sin(Et)
+            xt = a_val * (cEt * Px[idx, None] + sEt * Qx[idx, None])
+            yt = a_val * (cEt * Py[idx, None] + sEt * Qy[idx, None])
+            snr = np.hypot(xt @ w_acc, yt @ w_acc) / sig_acc
+            ik = idx[(snr >= snr_min) & (np.max(np.hypot(xt, yt), axis=1) > 0.02)]
+            if len(ik) == 0:
+                continue
+            ci_k = np.abs(ci[ik])
+            if is_zs:
+                E_k = E0[ik]
+                edot = nm / (1.0 - e_val * np.cos(E_k))
+                rx = x0[ik]; ry = y0[ik]; rz = a_val * (cE0[ik] * Pz[ik] + sE0[ik] * Qz[ik])
+                vx = a_val * edot * (-np.sin(E_k) * Px[ik] + fac * np.cos(E_k) * Qx[ik])
+                vy = a_val * edot * (-np.sin(E_k) * Py[ik] + fac * np.cos(E_k) * Qy[ik])
+                vz = a_val * edot * (-np.sin(E_k) * Pz[ik] + fac * np.cos(E_k) * Qz[ik])
+                Lx_o = ry * vz - rz * vy; Ly_o = rz * vx - rx * vz; Lz = rx * vy - ry * vx
+                Lx_m = ry * vz + rz * vy; Ly_m = -rz * vx - rx * vz
+                Lmax = np.sqrt(np.maximum(Lx_o**2 + Ly_o**2 + Lz**2, Lx_m**2 + Ly_m**2 + Lz**2))
+                ci_k = np.abs(Lz) / Lmax
+            coll.append(ci_k)
+        out_ci[:, j] = np.concatenate(coll)[:n_draws]
+    return out_ci
+
+
+def run_module7i_nonparam_and_extended_sel(g17, ali, cons, p_short, rng):
+    print("\n=== MODULE 7I: NON-PARAMETRIC Q4/THETA_MIN, EXTENDED SELECTION & CWD CONES ===")
+    t0 = time.time()
+    u_black = og.edge_on_plane_normal(0.0)
+    u_red = og.edge_on_plane_normal(90.0)
+    pa_gp, _ = og.galactic_plane_pa_deg()
+    u_gp1 = og.edge_on_plane_normal((pa_gp - 45.0) % 180.0)
+    u_gp2 = og.edge_on_plane_normal((pa_gp + 45.0) % 180.0)
+
+    g17_sp = {r["star"]: r["sp_type"] for r in g17}
+    g17_deg = {r["star"]: r["degeneracy"] for r in g17}
+    ali_ncwd = []
+    for r in ali:
+        if int(r["is_cwd"]) == 0:
+            rc = dict(r)
+            rc["sp_type"] = g17_sp.get(r["star"], "u")
+            rc["degeneracy"] = g17_deg.get(r["star"], "full_3d")
+            ali_ncwd.append(rc)
+    g17_ncwd = [r for r in g17 if int(r["is_cwd"]) == 0]
+    cons_ncwd = [r for r in cons if int(r["is_cwd"]) == 0]
+    cons_plus_ncwd = [r for r in (cons + p_short) if int(r["is_cwd"]) == 0]
+
+    # Baseline selection pools
+    base_e = simulate_selection(rng, 200000, gamma=2.8, R_fov_as=1.0, snr_acc_min=8.0)
+    base_l = simulate_selection(rng, 200000, gamma=1.2, R_fov_as=1.0, snr_acc_min=8.0)
+    pe_all, pl_all = base_e["abs_ci_sample"], base_l["abs_ci_sample"]
+
+    def nonparam_batch(Lb, u1, u2):
+        c1 = np.abs(np.einsum("bni,i->bn", Lb, u1))
+        c2 = np.abs(np.einsum("bni,i->bn", Lb, u2))
+        ang = np.rad2deg(np.arccos(np.clip(np.maximum(c1, c2), 0.0, 1.0)))
+        return np.mean(ang, axis=1), np.mean(ang <= 20.0, axis=1), np.mean(ang <= 25.0, axis=1), og.orthogonal_plane_Q4(Lb, u1, u2)
+
+    # 1. Non-parametric two-plane statistics (50,000 MC under baseline selection null)
+    nonparam_out = {}
+    q4_null_33 = None
+    strata_np = [
+        ("Ali20_noCWD7", ali_ncwd, None),
+        ("G17_noCWD8", g17_ncwd, None),
+        ("Consensus22_noCWD8", cons_ncwd, None),
+        ("Consensus22_noCWD8_early", [r for r in cons_ncwd if r["sp_type"] == "e"], None),
+        ("Consensus22_noCWD8_late", [r for r in cons_ncwd if r["sp_type"] == "l"], None),
+        ("Consensus22_noCWD8_a<0.5", [r for r in cons_ncwd if 0 < r["a_as"] < 0.5], "lt05"),
+        ("Consensus22_noCWD8_a>=0.5", [r for r in cons_ncwd if r["a_as"] >= 0.5 or r["a_as"] < 0], "ge05"),
+        ("Consensus22+PShort_noCWD", cons_plus_ncwd, None),
+    ]
+    print("  [7I-1] Non-parametric statistics (theta_min, F<=20, F<=25, selection-invariant Q4) [n_mc=50,000]:")
+    for sn, rows, acut in strata_np:
+        L = extract_normals(rows)
+        ne = sum(r["sp_type"] != "l" for r in rows)
+        nl = len(rows) - ne
+        if acut == "lt05":
+            pe = pe_all[base_e["a_sel_sample"] < 0.5]; pl = pl_all[base_l["a_sel_sample"] < 0.5]
+        elif acut == "ge05":
+            pe = pe_all[base_e["a_sel_sample"] >= 0.5]; pl = pl_all[base_l["a_sel_sample"] >= 0.5]
+        else:
+            pe, pl = pe_all, pl_all
+
+        ma_a, f20_a, f25_a, q4_a = [float(x[0]) for x in nonparam_batch(L[None], u_black, u_red)]
+        ma_g, f20_g, f25_g, q4_g = [float(x[0]) for x in nonparam_batch(L[None], u_gp1, u_gp2)]
+
+        ma_n, f20_n, f25_n, q4_n = [], [], [], []
+        for _ in range(20):
+            Lb = _draw_sel_normals(rng, pe, pl, ne, nl, 2500)
+            a1, a2, a3, a4 = nonparam_batch(Lb, u_black, u_red)
+            ma_n.append(a1); f20_n.append(a2); f25_n.append(a3); q4_n.append(a4)
+        ma_n = np.concatenate(ma_n); f20_n = np.concatenate(f20_n)
+        f25_n = np.concatenate(f25_n); q4_n = np.concatenate(q4_n)
+        if sn == "Consensus22_noCWD8":
+            q4_null_33 = q4_n
+
+        nonparam_out[sn] = dict(
+            N=len(rows), null_mean_theta_deg=round(float(np.mean(ma_n)), 2),
+            ali_theta_deg=round(ma_a, 2), p_sel_ali_theta=round(float(np.mean(ma_n <= ma_a)), 4),
+            ali_f20=round(f20_a, 3), p_sel_ali_f20=round(float(np.mean(f20_n >= f20_a)), 4),
+            ali_f25=round(f25_a, 3), p_sel_ali_f25=round(float(np.mean(f25_n >= f25_a)), 4),
+            ali_Q4=round(q4_a, 4), p_sel_ali_Q4=round(float(np.mean(q4_n >= q4_a)), 4),
+            gp45_theta_deg=round(ma_g, 2), p_sel_gp45_theta=round(float(np.mean(ma_n <= ma_g)), 4),
+            gp45_f20=round(f20_g, 3), p_sel_gp45_f20=round(float(np.mean(f20_n >= f20_g)), 4),
+            gp45_f25=round(f25_g, 3), p_sel_gp45_f25=round(float(np.mean(f25_n >= f25_g)), 4),
+            gp45_Q4=round(q4_g, 4), p_sel_gp45_Q4=round(float(np.mean(q4_n >= q4_g)), 4),
+        )
+        o = nonparam_out[sn]
+        print(f"    {sn:26s}: 0/90 [th={o['ali_theta_deg']:.2f} (p={o['p_sel_ali_theta']:.4f}), F20={o['ali_f20']:.3f} (p={o['p_sel_ali_f20']:.4f}), Q4={o['ali_Q4']:+.4f} (p={o['p_sel_ali_Q4']:.4f})] | GP45 [th={o['gp45_theta_deg']:.2f} (p={o['p_sel_gp45_theta']:.4f}), F20={o['gp45_f20']:.3f} (p={o['p_sel_gp45_f20']:.4f}), Q4={o['gp45_Q4']:+.4f} (p={o['p_sel_gp45_Q4']:.4f})]")
+
+    # Q4 detection power for N=33 (2000 trials per cell)
+    c95_q4 = float(np.percentile(q4_null_33, 95.0))
+    c99_q4 = float(np.percentile(q4_null_33, 99.0))
+    q4_power = dict(N=33, crit95=round(c95_q4, 4), crit99=round(c99_q4, 4), grid={})
+    for rms in (15.0, 20.0, 25.0):
+        kap = og.kappa_for_rms_angle_deg(rms)
+        q4_power["grid"][str(int(rms))] = {}
+        for ft in (0.3, 0.5, 0.7):
+            n_tr = 2000
+            Lb = _draw_sel_normals(rng, pe_all, pl_all, 25, 8, n_tr).reshape(-1, 3)
+            is_p = rng.uniform(0.0, 1.0, n_tr * 33) < ft
+            np_c = int(np.sum(is_p))
+            if np_c > 0:
+                w1 = rng.uniform(0.0, 1.0, np_c) < 0.5
+                n1 = int(np.sum(w1)); n2 = np_c - n1
+                Lp = np.empty((np_c, 3))
+                if n1 > 0: Lp[w1] = og.sample_watson_axis(rng, u_black, kap, n1)
+                if n2 > 0: Lp[~w1] = og.sample_watson_axis(rng, u_red, kap, n2)
+                Lb[is_p] = Lp
+            q4_s = og.orthogonal_plane_Q4(Lb.reshape(n_tr, 33, 3), u_black, u_red)
+            q4_power["grid"][str(int(rms))][str(ft)] = dict(
+                p05=round(float(np.mean(q4_s >= c95_q4)), 3),
+                p01=round(float(np.mean(q4_s >= c99_q4)), 3),
+            )
+    print(f"  [7I-1] Q4 power (N=33, RMS=20, f=0.5): P(<0.05)={q4_power['grid']['20']['0.5']['p05']}, P(<0.01)={q4_power['grid']['20']['0.5']['p01']}")
+
+    # 2. Extended physical selection (cored late cusp, spectroscopic RV cut, matched-(a,e) lower-e z_sign)
+    print("  [7I-2] Extended physical selection models (cored late cusp, RV cut, matched lower-e z_sign):")
+    ext_sel_out = {}
+    main3 = [("Ali20_noCWD7", ali_ncwd), ("G17_noCWD8", g17_ncwd), ("Consensus22_noCWD8", cons_ncwd)]
+    obs3 = {}
+    for sn, rows in main3:
+        L = extract_normals(rows)
+        obs3[sn] = dict(
+            ne=sum(r["sp_type"] != "l" for r in rows), nl=sum(r["sp_type"] == "l" for r in rows),
+            ae=og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"],
+            ge=og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"],
+        )
+
+    for clabel, pe_c, pl_c in [
+        ("Cored late cusp (gamma_late=0.5)", pe_all, simulate_selection(rng, 200000, gamma=0.5, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]),
+        ("Flat late core (gamma_late=0.0)", pe_all, simulate_selection(rng, 200000, gamma=0.0, R_fov_as=1.0, snr_acc_min=8.0)["abs_ci_sample"]),
+        ("Baseline + RV |vz|>=50 km/s", _sim_rv_selection(rng, 150000, gamma=2.8, rv_min_kms=50.0), _sim_rv_selection(rng, 150000, gamma=1.2, rv_min_kms=50.0)),
+        ("Baseline + RV |vz|>=100 km/s", _sim_rv_selection(rng, 150000, gamma=2.8, rv_min_kms=100.0), _sim_rv_selection(rng, 150000, gamma=1.2, rv_min_kms=100.0)),
+    ]:
+        entry = dict(mean_ci_early=round(float(np.mean(pe_c)), 3), mean_ci_late=round(float(np.mean(pl_c)), 3), samples={})
+        for sn, _ in main3:
+            o = obs3[sn]
+            eq_a = np.concatenate([
+                og.two_watson_lrt_batch(_draw_sel_normals(rng, pe_c, pl_c, o["ne"], o["nl"], 2500), u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14)
+                for _ in range(8)
+            ])
+            entry["samples"][sn] = dict(
+                p_ali_eq=round(float(np.mean(eq_a >= o["ae"])), 4),
+                p_gp45_eq=round(float(np.mean(eq_a >= o["ge"])), 4),
+            )
+        ext_sel_out[clabel] = entry
+        sA, sG, sC = entry["samples"]["Ali20_noCWD7"], entry["samples"]["G17_noCWD8"], entry["samples"]["Consensus22_noCWD8"]
+        print(f"    {clabel:34s} | Ali={sA['p_ali_eq']:.4f}/{sA['p_gp45_eq']:.4f} | G17={sG['p_ali_eq']:.4f}/{sG['p_gp45_eq']:.4f} | Con={sC['p_ali_eq']:.4f}/{sC['p_gp45_eq']:.4f}")
+
+    # Matched-(a,e) R_FOV=1.0'' + SNR>=8 with lower-e z_sign branch on actual z_sign stars
+    matched_zs = {}
+    for sn, rows in [("G17_noCWD8", g17_ncwd), ("Consensus22_noCWD8", cons_ncwd),
+                     ("Consensus22_noCWD8_a>=0.5", [r for r in cons_ncwd if r["a_as"] >= 0.5 or r["a_as"] < 0])]:
+        L = extract_normals(rows)
+        ae_o = og.two_watson_loglik_ratio(L, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        ge_o = og.two_watson_loglik_ratio(L, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"]
+        mci_o = float(np.mean(np.abs(L[:, 2])))
+        ci_mat = _sample_matched_ae_ci_zsign_lowere(rows, rng, r_fov=1.0, snr_min=8.0, n_draws=20000)
+        eq_a = np.concatenate([
+            og.two_watson_lrt_batch(
+                np.stack([
+                    np.sqrt(np.maximum(0.0, 1.0 - (ci_mat[i0:i0+2500] * sgn)**2)) * np.sin(Om),
+                    -np.sqrt(np.maximum(0.0, 1.0 - (ci_mat[i0:i0+2500] * sgn)**2)) * np.cos(Om),
+                    ci_mat[i0:i0+2500] * sgn,
+                ], axis=-1),
+                u_black, u_red, KAPPA_GRID, w_fixed=0.5, n_em=14,
+            )
+            for i0 in range(0, 20000, 2500)
+            for sgn, Om in [(rng.choice([-1.0, 1.0], size=(2500, len(rows))), rng.uniform(0.0, 2.0 * np.pi, size=(2500, len(rows))))]
+        ])
+        matched_zs[sn] = dict(
+            N=len(rows), obs_mean_abs_ci=round(mci_o, 3), pred_mean_abs_ci=round(float(np.mean(ci_mat)), 3),
+            p_mci_edge=round(float(np.mean(np.mean(ci_mat, axis=1) <= mci_o)), 4),
+            p_ali_eq=round(float(np.mean(eq_a >= ae_o)), 4),
+            p_gp45_eq=round(float(np.mean(eq_a >= ge_o)), 4),
+        )
+        m = matched_zs[sn]
+        print(f"    Matched(a,e)+z_sign_lowere [{sn:25s}]: <|ci|>={m['obs_mean_abs_ci']:.3f} vs {m['pred_mean_abs_ci']:.3f} | 0/90={m['p_ali_eq']:.4f} | GP45={m['p_gp45_eq']:.4f}")
+
+    # 3. Geometric CWD cone exclusion check around (Om=104, i=126)
+    u_cwd = og.orbit_normals([126.0], [104.0])[0]
+    cwd_cones = {}
+    for cname, all_rows in [("Ali20_ALL", ali), ("G17_ALL", g17), ("Consensus22_ALL", cons)]:
+        cwd_cones[cname] = {}
+        for cone in (20.0, 25.0, 30.0):
+            kept = [r for r in all_rows if math.degrees(math.acos(np.clip(float(np.dot(og.orbit_normals([r["i_deg"]], [r["Omega_deg"]])[0], u_cwd)), -1.0, 1.0))) >= cone]
+            Lk = extract_normals(kept)
+            cwd_cones[cname][f"ge_{int(cone)}deg"] = dict(
+                N=len(kept),
+                lrt_ali_eq=round(og.two_watson_loglik_ratio(Lk, u_black, u_red, KAPPA_GRID, w_fixed=0.5)["lrt"], 2),
+                lrt_gp45_eq=round(og.two_watson_loglik_ratio(Lk, u_gp1, u_gp2, KAPPA_GRID, w_fixed=0.5)["lrt"], 2),
+                mean_abs_ci=round(float(np.mean(np.abs(Lk[:, 2]))), 3),
+            )
+
+    print(f"  [Module 7I finished in {time.time() - t0:.1f}s]")
+    return dict(
+        nonparametric_stats=nonparam_out,
+        Q4_power_N33=q4_power,
+        extended_selection_models=ext_sel_out,
+        matched_ae_zsign_lowere=matched_zs,
+        geometric_cwd_cones=cwd_cones,
+    )
+
+
 def main():
     t_start = time.time()
     rng = np.random.default_rng(20261227)
+    rng_sel = np.random.default_rng(20261231)
+    rng_ext = np.random.default_rng(2026123102)
 
     g17 = load_csv("gillessen2017_orbits.csv")
     ali = load_csv("ali2020_orbits.csv")
@@ -1087,6 +2033,8 @@ def main():
     results["module4_upper_bounds_power"] = run_module4(g17, cons, p_short, rng)
     results["module5_selection_forward_model"] = run_module5(g17, cons, rng)
     results["module6_uncertainty_degeneracy"] = run_module6(g17, cons, rng)
+    results["module7_selection_null_two_plane"] = run_module7_selection_null(g17, ali, vf22, cons, p_short, rng_sel)
+    results["module7_selection_null_two_plane"]["nonparametric_and_extended_selection"] = run_module7i_nonparam_and_extended_sel(g17, ali, cons, p_short, rng_ext)
     results["runtime_sec"] = round(time.time() - t_start, 2)
 
     with open(OUT_JSON, "w") as f:
