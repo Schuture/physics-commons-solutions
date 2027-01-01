@@ -38,6 +38,8 @@ import time
 import datetime
 import numpy as np
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 # Exact physical constants (CGS)
 AU_CM = 1.495978707e13
 RSUN_KM = 6.957e5
@@ -429,6 +431,13 @@ def run_stage3_observations():
     print("=" * 78)
     print("STAGE 3 (PC-003162): LIVE NASA CDAWEB WIND (1 AU) + PSP (20-70 R_sun) ANALYSIS")
     print("=" * 78)
+    raw_wind = ".tmp/PC-003162/data/wind_3dp_full_201901.txt"
+    out_json = os.path.join(SCRIPT_DIR, "stage3_wind_psp_observations.json")
+    if not os.path.exists(raw_wind):
+        if os.path.exists(out_json):
+            print(f"  Raw CDAWeb cache ({raw_wind}) not present; reusing bundled observational summary: {out_json}")
+            return
+        raise FileNotFoundError(f"Neither raw CDAWeb file ({raw_wind}) nor cached summary ({out_json}) found.")
     out = {}
 
     # ------------------------------------------------------------------
@@ -619,18 +628,18 @@ def run_stage3_observations():
         "n_pad_scans": int(len(all_pad_rows)), "pad_radial_windows": psp_pad_summary,
     }
 
-    with open("submission/PC-003162/stage3_wind_psp_observations.json", "w") as f:
+    with open(os.path.join(SCRIPT_DIR, "stage3_wind_psp_observations.json"), "w") as f:
         json.dump(out, f, indent=2)
 
     # Export compact CSV tables
-    with open("submission/PC-003162/table_wind_1au_binned.csv", "w", newline="") as f:
+    with open(os.path.join(SCRIPT_DIR, "table_wind_1au_binned.csv"), "w", newline="") as f:
         cols = ["kn_lo", "kn_hi", "Kn_T_med", "n", "beta_med", "q_q0_med", "q_q0_q25", "q_q0_q75"]
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         for r in wind_by_kn:
             w.writerow({k: r[k] for k in cols})
 
-    with open("submission/PC-003162/table_psp_radial_obs.csv", "w", newline="") as f:
+    with open(os.path.join(SCRIPT_DIR, "table_psp_radial_obs.csv"), "w", newline="") as f:
         cols = ["r_lo", "r_hi", "r_med", "n", "ne_med", "Tc_med", "B_med", "Usw_med", "beta_med", "Kn_T_med",
                 "frac_beta_ge_0p3", "frac_beta_ge_0p5", "frac_beta_ge_1p0"]
         w = csv.DictWriter(f, fieldnames=cols)
@@ -638,7 +647,7 @@ def run_stage3_observations():
         for r in psp_radial:
             w.writerow({k: r[k] for k in cols})
 
-    print(f"\nStage 3 observations completed in {time.time()-t0:.1f}s -> submission/PC-003162/stage3_wind_psp_observations.json")
+    print(f"\nStage 3 observations completed in {time.time()-t0:.1f}s -> {os.path.join(SCRIPT_DIR, 'stage3_wind_psp_observations.json')}")
 
 
 if __name__ == "__main__":

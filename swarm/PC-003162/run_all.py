@@ -14,7 +14,7 @@ Reproduces all three stages of PC-003162 in one command (<= 2 CPU cores):
 
 Usage:
     OMP_NUM_THREADS=2 NUMBA_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-        python3 submission/PC-003162/run_all.py
+        python3 submission/run_all.py
 """
 import os
 os.environ.setdefault("OMP_NUM_THREADS", "2")

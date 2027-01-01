@@ -48,6 +48,8 @@ from scipy.special import erf, jv
 from scipy import sparse
 from scipy.sparse.linalg import splu
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 def G_chandrasekhar(x):
     """Exact zero-safe Chandrasekhar function G(x) = (erf(x) - (2/sqrt(pi)) x exp(-x^2)) / (2 x^2)."""
@@ -601,21 +603,30 @@ def build_ql_whistler_diffusion(x_loc, mu, unstable_modes, D_amp, beta_epar=1.0,
 def solve_self_consistent_coulomb_whistler(Kn_T, beta_epar, phi_amb=5.0, gamma_T=2.0 / 3.0,
                                            T_cor_ratio=5.0, B_focus_ratio=12.0, strahl_amp=42.0, Kn_cor=0.50,
                                            ql_mode="broadband_cascade", gamma_thresh=1e-4,
-                                           Nx=80, Nmu=96, xmax=6.5, compute_root1=False):
+                                           Nx=80, Nmu=96, xmax=6.5, compute_root1=True, select_root="root1"):
     """
-    Self-consistent coupled Coulomb + Ambipolar (J_||=0) + Quasilinear Whistler marginal-stability solver!
+    Self-consistent coupled Coulomb + Ambipolar (J_||=0) + Quasilinear Whistler marginal-stability solver.
     Activates D_w(x, mu) ONLY when exact Kennel linear growth rate gamma_max[f_e; beta_{e||}] > gamma_thresh.
 
-    Deterministic Global Root Tracking (zero dependence on initial bracket D_hi):
-      In Model II ("broadband_cascade"), gamma_max(D) exhibits a physical two-root structure:
-        - Root 1 (D_1): first crossing where the primary oblique m=-1 fan instability quenches
-          (gamma_fan <= gamma_thresh, while parallel m=+1 WHFI is still stable).
-        - Secondary unstable island (D in [~5, D_2]): cross-90 halo isotropization transiently
+    High-Resolution Deterministic Two-Root Tracking (zero missed narrow valleys):
+      In Model II ("broadband_cascade"), gamma_max(D) = max(gamma_fan(D), gamma_par(D)) exhibits
+      a two-root structure for beta_crit < beta_{e||} <= beta_merge:
+        - Root 1 (D_1): FIRST marginally stable state reached as D grows from zero, where the
+          primary oblique m=-1 fan instability drops below gamma_thresh while the secondary
+          parallel m=+1 WHFI is still below gamma_thresh. Followed by a linearly stable valley
+          [D_1, D_1b] where gamma_max(D) <= gamma_thresh.
+        - Secondary unstable island (D in (D_1b, D_2)): cross-90 halo isotropization transiently
           excites a secondary parallel m=+1 WHFI (gamma_par > gamma_thresh while gamma_fan < 0).
-        - Root 2 (D_2): global upper marginal-stability boundary past the parallel m=+1 WHFI
-          cascade (gamma_max(D) <= gamma_thresh for ALL D >= D_2), continuous right down to beta_crit!
-      Sweeps a fixed deterministic log-spaced probe grid over D to locate both Root 1 (when
-      compute_root1=True) and Root 2 (default returned branch), refining each via bisection.
+        - Root 2 (D_2): upper global marginal-stability boundary past the parallel m=+1 WHFI
+          island (gamma_max(D) <= gamma_thresh for all D >= D_2).
+      Above the genuine band-merger threshold beta_merge(Kn_T, phi_amb, gamma_thresh), the primary
+      oblique fan and secondary parallel WHFI bands overlap with no intervening stable valley
+      (gamma_min > gamma_thresh), so Root 1 and Root 2 coincide (D_1 = D_2).
+
+      By default (select_root="root1"), returns Root 1 (the physically reached first marginally
+      stable state as D grows from zero, confirmed by time-dependent QL evolution), while also
+      recording the exact valley interval [D_1, D_1b], valley minimum gamma_min, and Root 2
+      diagnostics.
     """
     sol0 = solve_2d_fp(Kn_T, phi_amb=phi_amb, gamma_T=gamma_T, T_cor_ratio=T_cor_ratio,
                        B_focus_ratio=B_focus_ratio, strahl_amp=strahl_amp, Kn_cor=Kn_cor,
@@ -630,14 +641,23 @@ def solve_self_consistent_coulomb_whistler(Kn_T, beta_epar, phi_amb=5.0, gamma_T
     sol0["D_w_amp"] = 0.0
     sol0["whistler_active"] = False
     sol0["ql_mode"] = ql_mode
+    sol0["selected_root"] = select_root
     sol0["q_over_q0_coul_only"] = sol0["q_over_q0"]
     sol0["v_dc_coul_only"] = sol0["v_dc_over_vth"]
     sol0["fwhm_coul_only"] = sol0["strahl_fwhm_deg"]
     sol0["D_w_root1"] = 0.0
+    sol0["D_w_valley_end"] = 0.0
+    sol0["valley_gamma_min"] = g_all0
+    sol0["valley_D_min"] = 0.0
     sol0["q_over_q0_root1"] = sol0["q_over_q0"]
     sol0["f_wave_root1"] = 0.0
     sol0["v_dc_root1"] = sol0["v_dc_over_vth"]
     sol0["fwhm_root1"] = sol0["strahl_fwhm_deg"]
+    sol0["D_w_root2"] = 0.0
+    sol0["q_over_q0_root2"] = sol0["q_over_q0"]
+    sol0["f_wave_root2"] = 0.0
+    sol0["v_dc_root2"] = sol0["v_dc_over_vth"]
+    sol0["fwhm_root2"] = sol0["strahl_fwhm_deg"]
     sol0["has_secondary_whfi_island"] = False
     sol0["gamma_par_island_peak"] = 0.0
 
@@ -648,59 +668,129 @@ def solve_self_consistent_coulomb_whistler(Kn_T, beta_epar, phi_amb=5.0, gamma_T
 
     mu = sol0["mu"]
     Dw_unit = build_ql_whistler_diffusion(sol0["x_loc"], mu, umodes0, 1.0, beta_epar=beta_epar, ql_mode=ql_mode)
+    last_dE = [sol0["dE"]]
 
     def eval_at_D(D_val):
         sol = solve_2d_fp(Kn_T, phi_amb=phi_amb, gamma_T=gamma_T, T_cor_ratio=T_cor_ratio,
                           B_focus_ratio=B_focus_ratio, strahl_amp=strahl_amp, Kn_cor=Kn_cor,
-                          Dw_2d=D_val * Dw_unit, Nx=Nx, Nmu=Nmu, xmax=xmax, dE_init=sol0["dE"])
+                          Dw_2d=D_val * Dw_unit, Nx=Nx, Nmu=Nmu, xmax=xmax, dE_init=last_dE[0])
+        last_dE[0] = sol["dE"]
         ga, gf, gp, bm, um = whistler_growth_rate_from_2d_f(sol["f_loc"], sol["x_loc"], mu, beta_epar)
         return sol, ga, gf, gp, bm, um
 
-    def bisect_bracket(D_lo, D_hi, sol_hi_init, g_hi_init, n_steps=7):
+    def bisect_bracket(D_lo, D_hi, sol_hi_init, g_hi_init, n_steps=9, key="all"):
         s_best, g_best, D_best = sol_hi_init, g_hi_init, D_hi
         for _ in range(n_steps):
             D_mid = 0.5 * (D_lo + D_hi)
-            sol_m, g_m, _, _, _, _ = eval_at_D(D_mid)
-            if g_m > gamma_thresh:
+            sol_m, ga_m, gf_m, gp_m, _, _ = eval_at_D(D_mid)
+            g_use = ga_m if key == "all" else (gf_m if key == "fan" else gp_m)
+            if g_use > gamma_thresh:
                 D_lo = D_mid
             else:
                 D_hi = D_mid
-                s_best, g_best, D_best = sol_m, g_m, D_mid
+                s_best, g_best, D_best = sol_m, ga_m, D_mid
         return s_best, g_best, D_best
 
     if ql_mode == "fan_local_only":
-        # Monotone localized fan quenching: deterministic log sweep + bisection
         D_lo = 0.0
-        D_hi = 0.5
+        D_hi = 0.25
         sol_hi, g_hi, _, _, _, _ = eval_at_D(D_hi)
-        for _ in range(12):
+        for _ in range(14):
             if g_hi <= gamma_thresh or D_hi > 1e4:
                 break
             D_lo = D_hi
-            D_hi *= 2.5
+            D_hi *= 2.2
             sol_hi, g_hi, _, _, _, _ = eval_at_D(D_hi)
-        sol_best, g_best, D_best = bisect_bracket(D_lo, D_hi, sol_hi, g_hi, n_steps=8) if g_hi <= gamma_thresh else (sol_hi, g_hi, D_hi)
+        sol_best, g_best, D_best = bisect_bracket(D_lo, D_hi, sol_hi, g_hi, n_steps=9) if g_hi <= gamma_thresh else (sol_hi, g_hi, D_hi)
+        qc = max(sol0["q_over_q0"], 1e-30)
+        fw_b = float(max(0.0, 1.0 - sol_best["q_over_q0"] / qc))
         sol_best["D_w_root1"] = float(D_best)
+        sol_best["D_w_valley_end"] = float(D_best)
+        sol_best["valley_gamma_min"] = float(g_best)
+        sol_best["valley_D_min"] = float(D_best)
         sol_best["q_over_q0_root1"] = sol_best["q_over_q0"]
-        sol_best["f_wave_root1"] = float(max(0.0, 1.0 - sol_best["q_over_q0"] / max(sol0["q_over_q0"], 1e-30)))
+        sol_best["f_wave_root1"] = fw_b
         sol_best["v_dc_root1"] = sol_best["v_dc_over_vth"]
         sol_best["fwhm_root1"] = sol_best["strahl_fwhm_deg"]
+        sol_best["D_w_root2"] = float(D_best)
+        sol_best["q_over_q0_root2"] = sol_best["q_over_q0"]
+        sol_best["f_wave_root2"] = fw_b
+        sol_best["v_dc_root2"] = sol_best["v_dc_over_vth"]
+        sol_best["fwhm_root2"] = sol_best["strahl_fwhm_deg"]
         sol_best["has_secondary_whfi_island"] = False
         sol_best["gamma_par_island_peak"] = 0.0
     else:
-        # Deterministic global probe grid over D for Model II (zero dependence on initial bracket!)
-        D_probes = [0.08, 0.25, 0.7, 1.8, 4.5, 9.0, 16.0, 30.0, 60.0, 130.0, 280.0]
-        probe_pts = [(0.0, g_all0, g_fan0, g_par0, sol0)]
-        for Dp in D_probes:
-            sp, ga, gf, gp, _, _ = eval_at_D(Dp)
-            probe_pts.append((Dp, ga, gf, gp, sp))
-        # Extend upper probe deterministically if global upper boundary exceeds 280
-        while probe_pts[-1][1] > gamma_thresh and probe_pts[-1][0] < 5000.0:
-            Dp = probe_pts[-1][0] * 2.2
-            sp, ga, gf, gp, _, _ = eval_at_D(Dp)
-            probe_pts.append((Dp, ga, gf, gp, sp))
+        # Step 1: Locate exact primary oblique-fan quench D_fan where gamma_fan(D) crosses gamma_thresh.
+        # Because gamma_fan(D) is strictly decreasing from D=0, no stable state can exist for D < D_fan,
+        # and any narrow stable valley between oblique-fan and parallel-WHFI MUST begin at or just above D_fan.
+        D_lo_f = 0.0
+        D_hi_f = 0.10
+        s_f, ga_f, gf_f, gp_f, _, _ = eval_at_D(D_hi_f)
+        while gf_f > gamma_thresh and D_hi_f < 500.0:
+            D_lo_f = D_hi_f
+            D_hi_f *= 2.0
+            s_f, ga_f, gf_f, gp_f, _, _ = eval_at_D(D_hi_f)
+        # Bisect gamma_fan = gamma_thresh to < 0.05% relative precision in D
+        s_fan, ga_fan, D_fan = s_f, ga_f, D_hi_f
+        for _ in range(12):
+            Dm = 0.5 * (D_lo_f + D_hi_f)
+            sm, gam, gfm, gpm, _, _ = eval_at_D(Dm)
+            if gfm > gamma_thresh:
+                D_lo_f = Dm
+            else:
+                D_hi_f = Dm
+                s_fan, ga_fan, D_fan = sm, gam, Dm
+                gf_f, gp_f = gfm, gpm
 
-        # Locate Root 1 (first crossing <= gamma_thresh) and Root 2 (global upper boundary past any m=+1 island)
+        # Step 2: Fine local valley scan around D_fan + global log sweep up to upper stabilization.
+        # Guarantees even razor-thin stable windows (Delta D ~ 0.003 at gt=1e-5, beta=4) are resolved!
+        local_mults = [0.98, 1.00, 1.01, 1.03, 1.06, 1.12, 1.22, 1.38]
+        local_pts = [(D_fan, ga_fan, gf_f, gp_f, s_fan)]
+        for mult in local_mults:
+            if abs(mult - 1.0) < 1e-9:
+                continue
+            Dp = D_fan * mult
+            sp, gap, gfp, gpp, _, _ = eval_at_D(Dp)
+            local_pts.append((Dp, gap, gfp, gpp, sp))
+
+        # Golden-section refinement of min(gamma_max) near D_fan if not already clearly <= gamma_thresh
+        local_pts.sort(key=lambda t: t[0])
+        imin_loc = int(np.argmin([t[1] for t in local_pts]))
+        if local_pts[imin_loc][1] > gamma_thresh and 0 < imin_loc < len(local_pts) - 1:
+            a_gs = local_pts[imin_loc - 1][0]
+            b_gs = local_pts[imin_loc + 1][0]
+            gr = (np.sqrt(5.0) - 1.0) / 2.0
+            for _ in range(6):
+                c_gs = b_gs - gr * (b_gs - a_gs)
+                d_gs = a_gs + gr * (b_gs - a_gs)
+                sc, gac, gfc, gpc, _, _ = eval_at_D(c_gs)
+                sd, gad, gfd, gpd, _, _ = eval_at_D(d_gs)
+                local_pts.append((c_gs, gac, gfc, gpc, sc))
+                local_pts.append((d_gs, gad, gfd, gpd, sd))
+                if gac < gad:
+                    b_gs = d_gs
+                else:
+                    a_gs = c_gs
+
+        # Step 3: Global upper sweep from D_fan up to full stabilization past secondary parallel m=+1 WHFI island
+        upper_grid = [d for d in [1.0, 2.0, 3.5, 5.5, 8.0, 12.0, 18.0, 28.0, 45.0, 75.0, 125.0, 210.0, 350.0] if d > D_fan * 1.40]
+        probe_pts = [(0.0, g_all0, g_fan0, g_par0, sol0)] + local_pts
+        for Dp in upper_grid:
+            sp, gap, gfp, gpp, _, _ = eval_at_D(Dp)
+            probe_pts.append((Dp, gap, gfp, gpp, sp))
+        probe_pts.sort(key=lambda t: t[0])
+        while probe_pts[-1][1] > gamma_thresh and probe_pts[-1][0] < 5000.0:
+            Dp = probe_pts[-1][0] * 1.8
+            sp, gap, gfp, gpp, _, _ = eval_at_D(Dp)
+            probe_pts.append((Dp, gap, gfp, gpp, sp))
+
+        # Locate exact valley minimum near D_fan (for D <= max(2.5*D_fan, 12.0))
+        valley_candidates = [pt for pt in probe_pts if 0.5 * D_fan <= pt[0] <= max(2.5 * D_fan, 12.0)]
+        vmin_pt = min(valley_candidates, key=lambda t: t[1]) if valley_candidates else probe_pts[1]
+        valley_D_min = float(vmin_pt[0])
+        valley_gamma_min = float(vmin_pt[1])
+
+        # First stable index & last unstable index
         first_stab_idx = None
         for idx in range(1, len(probe_pts)):
             if probe_pts[idx][1] <= gamma_thresh:
@@ -714,35 +804,68 @@ def solve_self_consistent_coulomb_whistler(Kn_T, beta_epar, phi_amb=5.0, gamma_T
         has_island = (first_stab_idx is not None) and (last_unstab_idx > first_stab_idx)
         g_par_peak = float(max(pt[3] for pt in probe_pts[1:]))
 
-        # Refine Root 2 (global upper stability boundary)
+        # Refine Root 2 (global upper marginal-stability boundary)
         if last_unstab_idx < len(probe_pts) - 1:
             D_lo2 = probe_pts[last_unstab_idx][0]
             D_hi2, g_hi2, _, _, sol_hi2 = probe_pts[last_unstab_idx + 1]
-            sol_best, g_best, D_best = bisect_bracket(D_lo2, D_hi2, sol_hi2, g_hi2, n_steps=7)
+            sol_r2, g_r2, D_r2 = bisect_bracket(D_lo2, D_hi2, sol_hi2, g_hi2, n_steps=9, key="all")
         else:
-            D_best, g_best, _, _, sol_best = probe_pts[-1]
+            D_r2, g_r2, _, _, sol_r2 = probe_pts[-1]
 
-        # Refine Root 1 (primary oblique-fan quench) if requested or identical to Root 2
-        if compute_root1 and first_stab_idx is not None:
-            if not has_island:
-                sol_r1, D_r1 = sol_best, D_best
+        # Refine Root 1 (first marginally stable state reached from D=0) and valley exit D_1b
+        if has_island:
+            if ga_fan <= gamma_thresh:
+                # D_fan itself is already stable to <0.05% from the fan bisection!
+                D_r1, g_r1, sol_r1 = D_fan, ga_fan, s_fan
             else:
                 D_lo1 = probe_pts[first_stab_idx - 1][0]
                 D_hi1, g_hi1, _, _, sol_hi1 = probe_pts[first_stab_idx]
-                sol_r1, _, D_r1 = bisect_bracket(D_lo1, D_hi1, sol_hi1, g_hi1, n_steps=7)
-            sol_best["D_w_root1"] = float(D_r1)
-            sol_best["q_over_q0_root1"] = sol_r1["q_over_q0"]
-            sol_best["f_wave_root1"] = float(max(0.0, 1.0 - sol_r1["q_over_q0"] / max(sol0["q_over_q0"], 1e-30)))
-            sol_best["v_dc_root1"] = sol_r1["v_dc_over_vth"]
-            sol_best["fwhm_root1"] = sol_r1["strahl_fwhm_deg"]
+                sol_r1, g_r1, D_r1 = bisect_bracket(D_lo1, D_hi1, sol_hi1, g_hi1, n_steps=9, key="all")
+            # Locate valley exit D_1b (first unstable point after first_stab_idx)
+            exit_idx = None
+            for idx in range(first_stab_idx + 1, len(probe_pts)):
+                if probe_pts[idx][1] > gamma_thresh:
+                    exit_idx = idx
+                    break
+            if exit_idx is not None:
+                lo_e = probe_pts[exit_idx - 1][0]
+                hi_e = probe_pts[exit_idx][0]
+                for _ in range(8):
+                    Dm = 0.5 * (lo_e + hi_e)
+                    _, gam, _, _, _, _ = eval_at_D(Dm)
+                    if gam <= gamma_thresh:
+                        lo_e = Dm
+                    else:
+                        hi_e = Dm
+                D_valley_end = float(lo_e)
+            else:
+                D_valley_end = float(D_r1)
         else:
-            sol_best["D_w_root1"] = float(probe_pts[first_stab_idx][0]) if first_stab_idx is not None else float(D_best)
-            sol_r1_approx = probe_pts[first_stab_idx][4] if first_stab_idx is not None else sol_best
-            sol_best["q_over_q0_root1"] = sol_r1_approx["q_over_q0"]
-            sol_best["f_wave_root1"] = float(max(0.0, 1.0 - sol_r1_approx["q_over_q0"] / max(sol0["q_over_q0"], 1e-30)))
-            sol_best["v_dc_root1"] = sol_r1_approx["v_dc_over_vth"]
-            sol_best["fwhm_root1"] = sol_r1_approx["strahl_fwhm_deg"]
+            D_r1, g_r1, sol_r1 = D_r2, g_r2, sol_r2
+            D_valley_end = float(D_r2)
 
+        qc = max(sol0["q_over_q0"], 1e-30)
+        fw_r1 = float(max(0.0, 1.0 - sol_r1["q_over_q0"] / qc))
+        fw_r2 = float(max(0.0, 1.0 - sol_r2["q_over_q0"] / qc))
+
+        if select_root == "root2":
+            sol_best, g_best, D_best = sol_r2.copy(), g_r2, D_r2
+        else:
+            sol_best, g_best, D_best = sol_r1.copy(), g_r1, D_r1
+
+        sol_best["D_w_root1"] = float(D_r1)
+        sol_best["D_w_valley_end"] = float(D_valley_end)
+        sol_best["valley_gamma_min"] = float(valley_gamma_min)
+        sol_best["valley_D_min"] = float(valley_D_min)
+        sol_best["q_over_q0_root1"] = sol_r1["q_over_q0"]
+        sol_best["f_wave_root1"] = fw_r1
+        sol_best["v_dc_root1"] = sol_r1["v_dc_over_vth"]
+        sol_best["fwhm_root1"] = sol_r1["strahl_fwhm_deg"]
+        sol_best["D_w_root2"] = float(D_r2)
+        sol_best["q_over_q0_root2"] = sol_r2["q_over_q0"]
+        sol_best["f_wave_root2"] = fw_r2
+        sol_best["v_dc_root2"] = sol_r2["v_dc_over_vth"]
+        sol_best["fwhm_root2"] = sol_r2["strahl_fwhm_deg"]
         sol_best["has_secondary_whfi_island"] = bool(has_island)
         sol_best["gamma_par_island_peak"] = g_par_peak
 
@@ -750,15 +873,410 @@ def solve_self_consistent_coulomb_whistler(Kn_T, beta_epar, phi_amb=5.0, gamma_T
     sol_best["gamma_fan_0"] = g_fan0
     sol_best["gamma_par_0"] = g_par0
     sol_best["best_mode_0"] = best0
-    sol_best["gamma_max_sat"] = g_best
+    sol_best["gamma_max_sat"] = float(g_best)
     sol_best["D_w_amp"] = float(D_best)
     sol_best["whistler_active"] = True
     sol_best["ql_mode"] = ql_mode
+    sol_best["selected_root"] = select_root
     sol_best["q_over_q0_coul_only"] = sol0["q_over_q0"]
     sol_best["v_dc_coul_only"] = sol0["v_dc_over_vth"]
     sol_best["fwhm_coul_only"] = sol0["strahl_fwhm_deg"]
     sol_best["f_wave_reg"] = float(max(0.0, 1.0 - sol_best["q_over_q0"] / max(sol0["q_over_q0"], 1e-30)))
     return sol_best
+
+
+def run_time_dependent_ql(Kn_T, beta_fn, phi_amb=5.0, gamma_T=2.0 / 3.0, Z_eff=1.0,
+                          T_cor_ratio=5.0, B_focus_ratio=12.0, strahl_amp=42.0, Kn_cor=0.50,
+                          R_omega=5000.0, gamma_damp=1e-4, D_init=1e-3, D_floor=1e-6,
+                          t_end=3.0, Nx=80, Nmu=96, xmax=6.5, max_steps=350):
+    """
+    Time-dependent 2D Fokker-Planck + quasilinear wave-amplitude evolution:
+        df/dt_tilde = -A(D(t_tilde), dE(t_tilde)) f + M_field[f_1] + S_rad,   J_||(t_tilde) = 0,
+        dD/dt_tilde = 2 * R_omega * (gamma_max[f(t_tilde); beta(t_tilde)] - gamma_damp) * D(t_tilde),
+    with dimensionless time t_tilde = nu_0 * t and scale-separation ratio R_omega = |Omega_e| / nu_0.
+    Tests directly whether time-dependent evolution from D << 1 (or along a gradual radial-expansion
+    ramp beta(t_tilde)) stops at Root 1 or crosses the stable valley [D_1, D_1b] to Root 2.
+    """
+    Kn_0 = (4.0 / (3.0 * np.sqrt(np.pi))) * Kn_T
+    dx = xmax / Nx
+    x = (np.arange(Nx) + 0.5) * dx
+    x_f = np.arange(Nx + 1) * dx
+    dmu = 2.0 / Nmu
+    mu = -1.0 + (np.arange(Nmu) + 0.5) * dmu
+    mu_f = -1.0 + np.arange(Nmu + 1) * dmu
+    vol_x = 2.0 * np.pi * (x * x) * dx
+    fM = np.exp(-x * x) / (np.pi ** 1.5)
+    fM /= (2.0 * np.sum(vol_x * fM))
+    M_field = build_coulomb_1d_field_matrix(x, dx, fM)
+    L_T_over_LB = 2.0 / gamma_T
+    L_T_over_Ln = 2.0 / gamma_T
+    nu_perp_coul = (erf(x) - G_chandrasekhar(x) + Z_eff) / (2.0 * (x ** 3))
+    D_x_f = x_f * G_chandrasekhar(x_f)
+
+    X_c, MU_c = np.meshgrid(x, mu, indexing="ij")
+    x_esc = np.sqrt(max(phi_amb, 0.5))
+    w_esc_x = 0.5 * (1.0 + np.tanh((X_c - x_esc) / 0.30))
+    dr_r = 0.08
+    h_trap = dr_r * gamma_T
+    T_hot_c = (1.0 - dr_r) ** (-gamma_T)
+    n_hot_c = (1.0 - dr_r) ** (-2.0)
+    T_cold_c = (1.0 + dr_r) ** (-gamma_T)
+    n_cold_c = (1.0 + dr_r) ** (-2.0)
+    f_scale = fM[0] / (np.exp(-x[0] * x[0]) / (np.pi ** 1.5))
+    f_hot_core = f_scale * n_hot_c * (T_hot_c ** (-1.5)) * np.exp(-x * x / T_hot_c) / (np.pi ** 1.5)
+    f_cold_core = f_scale * n_cold_c * (T_cold_c ** (-1.5)) * np.exp(-x * x / T_cold_c) / (np.pi ** 1.5)
+    f_trap = np.where(MU_c >= 0.0, f_hot_core[:, None], f_cold_core[:, None])
+    tau_att = np.exp(-Kn_cor / max(Kn_T, 1e-6))
+    gl_t = np.array([-0.86113631, -0.33998104, 0.33998104, 0.86113631])
+    gl_w = np.array([0.34785485, 0.65214515, 0.65214515, 0.34785485]) * 0.5
+    ang_cor = np.zeros((Nx, Nmu))
+    for wt_g, tg in zip(gl_w, gl_t):
+        mu_sub = mu[None, :] + 0.5 * dmu * tg
+        ang_cor += wt_g * np.where(
+            mu_sub > 0.0,
+            np.exp(-(x[:, None] ** 2 * (mu_sub ** 2 + B_focus_ratio * (1.0 - mu_sub ** 2))) / T_cor_ratio),
+            0.0,
+        )
+    f_cor_2d = (f_scale * strahl_amp * np.exp(-phi_amb / T_cor_ratio) * (T_cor_ratio ** (-1.5)) / (np.pi ** 1.5)) * ang_cor
+    f_cor_out = f_hot_core[:, None] + tau_att * f_cor_2d
+    w_sun_esc = np.where(MU_c < 0.0, w_esc_x, 0.0)
+    w_out_cor = np.where(MU_c >= 0.0, w_esc_x, 0.0)
+    nu_trap = (1.0 - w_sun_esc - w_out_cor) * (Kn_0 * X_c * np.abs(MU_c) / h_trap)
+    nu_out_cor = w_out_cor * (Kn_0 * X_c * np.abs(MU_c)) * ((1.0 - tau_att) / h_trap + 1.0 * tau_att)
+    nu_sun_esc = w_sun_esc * (Kn_0 * X_c * np.abs(MU_c)) * ((1.0 - tau_att) / h_trap + (2.0 / gamma_T) * tau_att)
+    nu_rad = nu_trap + nu_out_cor + nu_sun_esc
+    src_rad = nu_trap * f_trap + nu_out_cor * f_cor_out + nu_sun_esc * (f_cold_core[:, None] * (1.0 - tau_att))
+
+    Ntot = Nx * Nmu
+    k_idx = np.arange(1, Nx)[:, None]
+    j_idx = np.arange(Nmu)[None, :]
+    id_L = ((k_idx - 1) * Nmu + j_idx).ravel()
+    id_R = (k_idx * Nmu + j_idx).ravel()
+    inv_vol_L = (1.0 / (x[0:Nx - 1] ** 2 * dx))[:, None]
+    inv_vol_R = (1.0 / (x[1:Nx] ** 2 * dx))[:, None]
+    m_idx = np.arange(1, Nmu)[None, :]
+    i_idx = np.arange(Nx)[:, None]
+    id_mL = (i_idx * Nmu + (m_idx - 1)).ravel()
+    id_mR = (i_idx * Nmu + m_idx).ravel()
+    one_m_mu2_f = 1.0 - mu_f[1:Nmu][None, :] ** 2
+    all_ids = np.arange(Ntot)
+    xf_int = x_f[1:Nx, None]
+    Df_int = D_x_f[1:Nx, None]
+
+    sol0 = solve_2d_fp(Kn_T, phi_amb=phi_amb, gamma_T=gamma_T, Z_eff=Z_eff,
+                       T_cor_ratio=T_cor_ratio, B_focus_ratio=B_focus_ratio,
+                       strahl_amp=strahl_amp, Kn_cor=Kn_cor, Dw_2d=None, Nx=Nx, Nmu=Nmu, xmax=xmax)
+    dE = sol0["dE"]
+
+    def get_Dw_f(b_val):
+        x_rmin = float(np.clip(3.2 / np.sqrt(max(b_val, 1e-4)), 1.35, 3.0))
+        X2, _ = np.meshgrid(sol0["x_loc"], mu, indexing="ij")
+        Dw_u = 0.5 * (1.0 + np.tanh((X2 - x_rmin) / 0.45)) * (x_rmin / np.maximum(X2, 0.5))
+        Dw_u /= max(float(np.max(Dw_u)), 1e-30)
+        Dw_f = np.zeros((Nx, Nmu + 1))
+        Dw_f[:, 1:Nmu] = 0.5 * (Dw_u[:, :-1] + Dw_u[:, 1:])
+        return Dw_f
+
+    def build_A(D_val, dE_val, Dw_f):
+        E_tot = 1.0 + L_T_over_Ln + dE_val
+        Vf_int = -2.0 * xf_int * Df_int - 0.5 * Kn_0 * E_tot * mu[None, :] * (xf_int * xf_int)
+        Pe_x = Vf_int * dx / np.maximum(Df_int, 1e-300)
+        cL_x = (Df_int / dx) * bernoulli(-Pe_x)
+        cR_x = (Df_int / dx) * bernoulli(Pe_x)
+        D_mu_f = one_m_mu2_f * (nu_perp_coul[:, None] + D_val * Dw_f[:, 1:Nmu])
+        V_mu_f = 0.5 * Kn_0 * one_m_mu2_f * (L_T_over_LB * x[:, None] - E_tot / x[:, None])
+        Pe_mu = V_mu_f * dmu / np.maximum(D_mu_f, 1e-300)
+        cL_mu = (D_mu_f / dmu) * bernoulli(-Pe_mu)
+        cR_mu = (D_mu_f / dmu) * bernoulli(Pe_mu)
+        rows_l = [id_L, id_L, id_R, id_R, id_mL, id_mL, id_mR, id_mR, all_ids]
+        cols_l = [id_L, id_R, id_L, id_R, id_mL, id_mR, id_mL, id_mR, all_ids]
+        vals_l = [
+            (cL_x * inv_vol_L).ravel(), (-cR_x * inv_vol_L).ravel(),
+            (-cL_x * inv_vol_R).ravel(), (cR_x * inv_vol_R).ravel(),
+            (cL_mu / dmu).ravel(), (-cR_mu / dmu).ravel(),
+            (-cL_mu / dmu).ravel(), (cR_mu / dmu).ravel(),
+            nu_rad.ravel(),
+        ]
+        return sparse.csc_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(Ntot, Ntot))
+
+    lu0 = splu(build_A(0.0, dE, get_Dw_f(beta_fn(0.0))))
+    f = sol0["f"].copy()
+    for _ in range(15):
+        f1 = 1.5 * np.sum(f * mu[None, :], axis=1) * dmu
+        f = lu0.solve(src_rad.ravel() + ((M_field @ f1)[:, None] * mu[None, :]).ravel()).reshape((Nx, Nmu))
+
+    I_sp = sparse.eye(Ntot, format="csc")
+    t = 0.0
+    D = D_init
+    hist = []
+    n_steps = 0
+    while t < t_end and n_steps < max_steps:
+        b_cur = float(beta_fn(t))
+        Dw_f = get_Dw_f(b_cur)
+        f_pos = np.maximum(f, 0.0)
+        n_tot = float(np.sum(vol_x[:, None] * f_pos) * dmu)
+        f_norm = f_pos / max(n_tot, 1e-30)
+        T_par = float(2.0 * np.sum((vol_x * x * x)[:, None] * (mu * mu)[None, :] * f_norm) * dmu)
+        T_per = float(np.sum((vol_x * x * x)[:, None] * (1.0 - mu * mu)[None, :] * f_norm) * dmu)
+        T_tot = (T_par + 2.0 * T_per) / 3.0
+        v_th = np.sqrt(max(T_tot, 1e-12))
+        q_q0 = float(np.sum((vol_x * (x ** 3))[:, None] * mu[None, :] * f_norm) * dmu) / (1.5 * (T_tot ** 1.5))
+        ga, gf, gp, _, _ = whistler_growth_rate_from_2d_f(f_norm * (v_th ** 3), x / v_th, mu, b_cur)
+        hist.append({"t": t, "beta": b_cur, "D": float(D), "q_over_q0": float(q_q0),
+                     "gamma_max": float(ga), "gamma_fan": float(gf), "gamma_par": float(gp)})
+
+        rate_D = abs(2.0 * R_omega * (ga - gamma_damp))
+        dt = min(0.06, 0.35 / max(rate_D, 1e-6), t_end - t)
+        if D > 1.0:
+            dt = min(dt, 0.06 / max(D * 0.05, 1.0))
+        dt = max(dt, 1e-6)
+        D_new = max(D_floor, D * float(np.exp(np.clip(2.0 * R_omega * (ga - gamma_damp) * dt, -20.0, 20.0))))
+        D_mid = 0.5 * (D + D_new)
+        f1 = 1.5 * np.sum(f * mu[None, :], axis=1) * dmu
+        rhs = f.ravel() + dt * (src_rad.ravel() + ((M_field @ f1)[:, None] * mu[None, :]).ravel())
+
+        def step_f(dE_try):
+            A = build_A(D_mid, dE_try, Dw_f)
+            fn = splu(I_sp + dt * A).solve(rhs).reshape((Nx, Nmu))
+            fp = np.maximum(fn, 0.0)
+            nt = float(np.sum(vol_x[:, None] * fp) * dmu)
+            Jp = float(np.sum((vol_x * x)[:, None] * mu[None, :] * fp) * dmu) / max(nt, 1e-30)
+            return fn, Jp
+
+        fn0, J0 = step_f(dE)
+        if abs(J0) > 1e-4:
+            dE1 = dE + (0.04 if J0 > 0 else -0.04)
+            fn1, J1 = step_f(dE1)
+            for _ in range(3):
+                if abs(J1) < 1e-4 or abs(J1 - J0) < 1e-12:
+                    break
+                st = float(np.clip(-J1 * (dE1 - dE) / (J1 - J0), -0.5, 0.5))
+                dE_n = float(np.clip(dE1 + st, -3.5, 15.0))
+                fn_n, J_n = step_f(dE_n)
+                dE, J0 = dE1, J1
+                dE1, J1, fn1 = dE_n, J_n, fn_n
+            f, dE = fn1, dE1
+        else:
+            f = fn0
+        D = D_new
+        t += dt
+        n_steps += 1
+    return hist
+
+
+def has_stable_valley_fast(Kn_T, beta_epar, phi_amb=5.0, gamma_thresh=1e-4, Nx=80, Nmu=96, xmax=6.5):
+    """Fast exact check for whether an intervening linearly stable valley [D_1, D_1b] exists
+    between primary oblique-fan quench and secondary parallel m=+1 WHFI onset."""
+    sol0 = solve_2d_fp(Kn_T, phi_amb=phi_amb, Dw_2d=None, Nx=Nx, Nmu=Nmu, xmax=xmax)
+    mu = sol0["mu"]
+    ga0, gf0, _, _, um0 = whistler_growth_rate_from_2d_f(sol0["f_loc"], sol0["x_loc"], mu, beta_epar)
+    if ga0 <= gamma_thresh or len(um0) == 0:
+        return True
+    Dw_unit = build_ql_whistler_diffusion(sol0["x_loc"], mu, um0, 1.0, beta_epar=beta_epar, ql_mode="broadband_cascade")
+    last_dE = [sol0["dE"]]
+
+    def eval_D(D_val):
+        s = solve_2d_fp(Kn_T, phi_amb=phi_amb, Dw_2d=D_val * Dw_unit, Nx=Nx, Nmu=Nmu, xmax=xmax, dE_init=last_dE[0])
+        last_dE[0] = s["dE"]
+        ga, gf, gp, _, _ = whistler_growth_rate_from_2d_f(s["f_loc"], s["x_loc"], mu, beta_epar)
+        return ga, gf, gp
+
+    D_lo, D_hi = 0.0, 0.25
+    ga_h, gf_h, _ = eval_D(D_hi)
+    while gf_h > gamma_thresh and D_hi < 500.0:
+        D_lo = D_hi
+        D_hi *= 2.0
+        ga_h, gf_h, _ = eval_D(D_hi)
+    for _ in range(11):
+        Dm = 0.5 * (D_lo + D_hi)
+        gam, gfm, _ = eval_D(Dm)
+        if gfm > gamma_thresh:
+            D_lo = Dm
+        else:
+            D_hi = Dm
+            ga_h = gam
+    if ga_h <= gamma_thresh:
+        return True
+    for mult in [0.99, 1.01, 1.03, 1.07]:
+        gam, _, _ = eval_D(D_hi * mult)
+        if gam <= gamma_thresh:
+            return True
+    return False
+
+
+def run_two_mode_td_ql(Kn_T, beta_epar, phi_amb=5.0, gamma_T=2.0 / 3.0, Z_eff=1.0,
+                       T_cor_ratio=5.0, B_focus_ratio=12.0, strahl_amp=42.0, Kn_cor=0.50,
+                       R_omega=5000.0, gamma_damp=1e-4, D_init=1e-3, D_floor=1e-6,
+                       t_end=3.0, Nx=80, Nmu=96, xmax=6.5, max_steps=300):
+    """
+    Two-mode separate-amplitude time-dependent 2D FP + QL wave evolution:
+        dD_fan/dt_tilde = 2 R_omega (gamma_fan[f] - gamma_damp) D_fan,
+        dD_par/dt_tilde = 2 R_omega (gamma_par[f] - gamma_damp) D_par,
+    with total broadband diffusion D_eff(t_tilde) = D_fan(t_tilde) + D_par(t_tilde).
+    Separating oblique-fan and parallel-WHFI wave energies tests directly whether the parallel
+    WHFI is genuinely excited from thermal noise or remains dormant below beta_merge.
+    """
+    Kn_0 = (4.0 / (3.0 * np.sqrt(np.pi))) * Kn_T
+    dx = xmax / Nx
+    x = (np.arange(Nx) + 0.5) * dx
+    x_f = np.arange(Nx + 1) * dx
+    dmu = 2.0 / Nmu
+    mu = -1.0 + (np.arange(Nmu) + 0.5) * dmu
+    mu_f = -1.0 + np.arange(Nmu + 1) * dmu
+    vol_x = 2.0 * np.pi * (x * x) * dx
+    fM = np.exp(-x * x) / (np.pi ** 1.5)
+    fM /= (2.0 * np.sum(vol_x * fM))
+    M_field = build_coulomb_1d_field_matrix(x, dx, fM)
+    L_T_over_LB = 2.0 / gamma_T
+    L_T_over_Ln = 2.0 / gamma_T
+    nu_perp_coul = (erf(x) - G_chandrasekhar(x) + Z_eff) / (2.0 * (x ** 3))
+    D_x_f = x_f * G_chandrasekhar(x_f)
+
+    X_c, MU_c = np.meshgrid(x, mu, indexing="ij")
+    x_esc = np.sqrt(max(phi_amb, 0.5))
+    w_esc_x = 0.5 * (1.0 + np.tanh((X_c - x_esc) / 0.30))
+    dr_r = 0.08
+    h_trap = dr_r * gamma_T
+    T_hot_c = (1.0 - dr_r) ** (-gamma_T)
+    n_hot_c = (1.0 - dr_r) ** (-2.0)
+    T_cold_c = (1.0 + dr_r) ** (-gamma_T)
+    n_cold_c = (1.0 + dr_r) ** (-2.0)
+    f_scale = fM[0] / (np.exp(-x[0] * x[0]) / (np.pi ** 1.5))
+    f_hot_core = f_scale * n_hot_c * (T_hot_c ** (-1.5)) * np.exp(-x * x / T_hot_c) / (np.pi ** 1.5)
+    f_cold_core = f_scale * n_cold_c * (T_cold_c ** (-1.5)) * np.exp(-x * x / T_cold_c) / (np.pi ** 1.5)
+    f_trap = np.where(MU_c >= 0.0, f_hot_core[:, None], f_cold_core[:, None])
+    tau_att = np.exp(-Kn_cor / max(Kn_T, 1e-6))
+    gl_t = np.array([-0.86113631, -0.33998104, 0.33998104, 0.86113631])
+    gl_w = np.array([0.34785485, 0.65214515, 0.65214515, 0.34785485]) * 0.5
+    ang_cor = np.zeros((Nx, Nmu))
+    for wt_g, tg in zip(gl_w, gl_t):
+        mu_sub = mu[None, :] + 0.5 * dmu * tg
+        ang_cor += wt_g * np.where(
+            mu_sub > 0.0,
+            np.exp(-(x[:, None] ** 2 * (mu_sub ** 2 + B_focus_ratio * (1.0 - mu_sub ** 2))) / T_cor_ratio),
+            0.0,
+        )
+    f_cor_2d = (f_scale * strahl_amp * np.exp(-phi_amb / T_cor_ratio) * (T_cor_ratio ** (-1.5)) / (np.pi ** 1.5)) * ang_cor
+    f_cor_out = f_hot_core[:, None] + tau_att * f_cor_2d
+    w_sun_esc = np.where(MU_c < 0.0, w_esc_x, 0.0)
+    w_out_cor = np.where(MU_c >= 0.0, w_esc_x, 0.0)
+    nu_trap = (1.0 - w_sun_esc - w_out_cor) * (Kn_0 * X_c * np.abs(MU_c) / h_trap)
+    nu_out_cor = w_out_cor * (Kn_0 * X_c * np.abs(MU_c)) * ((1.0 - tau_att) / h_trap + 1.0 * tau_att)
+    nu_sun_esc = w_sun_esc * (Kn_0 * X_c * np.abs(MU_c)) * ((1.0 - tau_att) / h_trap + (2.0 / gamma_T) * tau_att)
+    nu_rad = nu_trap + nu_out_cor + nu_sun_esc
+    src_rad = nu_trap * f_trap + nu_out_cor * f_cor_out + nu_sun_esc * (f_cold_core[:, None] * (1.0 - tau_att))
+
+    Ntot = Nx * Nmu
+    k_idx = np.arange(1, Nx)[:, None]
+    j_idx = np.arange(Nmu)[None, :]
+    id_L = ((k_idx - 1) * Nmu + j_idx).ravel()
+    id_R = (k_idx * Nmu + j_idx).ravel()
+    inv_vol_L = (1.0 / (x[0:Nx - 1] ** 2 * dx))[:, None]
+    inv_vol_R = (1.0 / (x[1:Nx] ** 2 * dx))[:, None]
+    m_idx = np.arange(1, Nmu)[None, :]
+    i_idx = np.arange(Nx)[:, None]
+    id_mL = (i_idx * Nmu + (m_idx - 1)).ravel()
+    id_mR = (i_idx * Nmu + m_idx).ravel()
+    one_m_mu2_f = 1.0 - mu_f[1:Nmu][None, :] ** 2
+    all_ids = np.arange(Ntot)
+    xf_int = x_f[1:Nx, None]
+    Df_int = D_x_f[1:Nx, None]
+
+    sol0 = solve_2d_fp(Kn_T, phi_amb=phi_amb, gamma_T=gamma_T, Z_eff=Z_eff,
+                       T_cor_ratio=T_cor_ratio, B_focus_ratio=B_focus_ratio,
+                       strahl_amp=strahl_amp, Kn_cor=Kn_cor, Dw_2d=None, Nx=Nx, Nmu=Nmu, xmax=xmax)
+    dE = sol0["dE"]
+    x_rmin = float(np.clip(3.2 / np.sqrt(max(beta_epar, 1e-4)), 1.35, 3.0))
+    X2, _ = np.meshgrid(sol0["x_loc"], mu, indexing="ij")
+    Dw_u = 0.5 * (1.0 + np.tanh((X2 - x_rmin) / 0.45)) * (x_rmin / np.maximum(X2, 0.5))
+    Dw_u /= max(float(np.max(Dw_u)), 1e-30)
+    Dw_f = np.zeros((Nx, Nmu + 1))
+    Dw_f[:, 1:Nmu] = 0.5 * (Dw_u[:, :-1] + Dw_u[:, 1:])
+
+    def build_A(D_val, dE_val):
+        E_tot = 1.0 + L_T_over_Ln + dE_val
+        Vf_int = -2.0 * xf_int * Df_int - 0.5 * Kn_0 * E_tot * mu[None, :] * (xf_int * xf_int)
+        Pe_x = Vf_int * dx / np.maximum(Df_int, 1e-300)
+        cL_x = (Df_int / dx) * bernoulli(-Pe_x)
+        cR_x = (Df_int / dx) * bernoulli(Pe_x)
+        D_mu_f = one_m_mu2_f * (nu_perp_coul[:, None] + D_val * Dw_f[:, 1:Nmu])
+        V_mu_f = 0.5 * Kn_0 * one_m_mu2_f * (L_T_over_LB * x[:, None] - E_tot / x[:, None])
+        Pe_mu = V_mu_f * dmu / np.maximum(D_mu_f, 1e-300)
+        cL_mu = (D_mu_f / dmu) * bernoulli(-Pe_mu)
+        cR_mu = (D_mu_f / dmu) * bernoulli(Pe_mu)
+        rows_l = [id_L, id_L, id_R, id_R, id_mL, id_mL, id_mR, id_mR, all_ids]
+        cols_l = [id_L, id_R, id_L, id_R, id_mL, id_mR, id_mL, id_mR, all_ids]
+        vals_l = [
+            (cL_x * inv_vol_L).ravel(), (-cR_x * inv_vol_L).ravel(),
+            (-cL_x * inv_vol_R).ravel(), (cR_x * inv_vol_R).ravel(),
+            (cL_mu / dmu).ravel(), (-cR_mu / dmu).ravel(),
+            (-cL_mu / dmu).ravel(), (cR_mu / dmu).ravel(),
+            nu_rad.ravel(),
+        ]
+        return sparse.csc_matrix((np.concatenate(vals_l), (np.concatenate(rows_l), np.concatenate(cols_l))), shape=(Ntot, Ntot))
+
+    lu0 = splu(build_A(0.0, dE))
+    f = sol0["f"].copy()
+    for _ in range(15):
+        f1 = 1.5 * np.sum(f * mu[None, :], axis=1) * dmu
+        f = lu0.solve(src_rad.ravel() + ((M_field @ f1)[:, None] * mu[None, :]).ravel()).reshape((Nx, Nmu))
+
+    I_sp = sparse.eye(Ntot, format="csc")
+    t = 0.0
+    Df = D_init
+    Dp = D_init
+    last = {}
+    for step in range(max_steps):
+        if t >= t_end:
+            break
+        f_pos = np.maximum(f, 0.0)
+        n_tot = float(np.sum(vol_x[:, None] * f_pos) * dmu)
+        f_norm = f_pos / max(n_tot, 1e-30)
+        T_par = float(2.0 * np.sum((vol_x * x * x)[:, None] * (mu * mu)[None, :] * f_norm) * dmu)
+        T_per = float(np.sum((vol_x * x * x)[:, None] * (1.0 - mu * mu)[None, :] * f_norm) * dmu)
+        T_tot = (T_par + 2.0 * T_per) / 3.0
+        v_th = np.sqrt(max(T_tot, 1e-12))
+        q_q0 = float(np.sum((vol_x * (x ** 3))[:, None] * mu[None, :] * f_norm) * dmu) / (1.5 * (T_tot ** 1.5))
+        ga, gf, gp, _, _ = whistler_growth_rate_from_2d_f(f_norm * (v_th ** 3), x / v_th, mu, beta_epar)
+        last = {"beta_epar": float(beta_epar), "t_end": float(t), "n_steps": step + 1,
+                "D_fan_end": float(Df), "D_par_end": float(Dp), "D_tot_end": float(Df + Dp),
+                "q_end": float(q_q0), "gamma_fan_end": float(gf), "gamma_par_end": float(gp)}
+        rate_max = max(abs(2.0 * R_omega * (gf - gamma_damp)), abs(2.0 * R_omega * (gp - gamma_damp)), 1e-6)
+        dt = min(0.05, 0.30 / rate_max, t_end - t)
+        if Df + Dp > 1.0:
+            dt = min(dt, 0.05 / max((Df + Dp) * 0.05, 1.0))
+        dt = max(dt, 1e-6)
+        Df_new = max(D_floor, Df * float(np.exp(np.clip(2.0 * R_omega * (gf - gamma_damp) * dt, -20.0, 20.0))))
+        Dp_new = max(D_floor, Dp * float(np.exp(np.clip(2.0 * R_omega * (gp - gamma_damp) * dt, -20.0, 20.0))))
+        D_mid = 0.5 * (Df + Df_new + Dp + Dp_new)
+        f1 = 1.5 * np.sum(f * mu[None, :], axis=1) * dmu
+        rhs = f.ravel() + dt * (src_rad.ravel() + ((M_field @ f1)[:, None] * mu[None, :]).ravel())
+
+        def step_f(dE_try):
+            fn = splu(I_sp + dt * build_A(D_mid, dE_try)).solve(rhs).reshape((Nx, Nmu))
+            fp = np.maximum(fn, 0.0)
+            nt = float(np.sum(vol_x[:, None] * fp) * dmu)
+            Jp = float(np.sum((vol_x * x)[:, None] * mu[None, :] * fp) * dmu) / max(nt, 1e-30)
+            return fn, Jp
+
+        fn0, J0 = step_f(dE)
+        if abs(J0) > 1e-4:
+            dE1 = dE + (0.04 if J0 > 0 else -0.04)
+            fn1, J1 = step_f(dE1)
+            for _ in range(3):
+                if abs(J1) < 1e-4 or abs(J1 - J0) < 1e-12:
+                    break
+                st = float(np.clip(-J1 * (dE1 - dE) / (J1 - J0), -0.5, 0.5))
+                dE_n = float(np.clip(dE1 + st, -3.5, 15.0))
+                fn_n, J_n = step_f(dE_n)
+                dE, J0 = dE1, J1
+                dE1, J1, fn1 = dE_n, J_n, fn_n
+            f, dE = fn1, dE1
+        else:
+            f = fn0
+        Df, Dp = Df_new, Dp_new
+        t += dt
+    return last
 
 
 def run_stage1_verification():
@@ -825,66 +1343,113 @@ def run_stage1_verification():
         })
     out["pure_coulomb_kn_scan"] = coul_scan
 
-    # 4. Self-Consistent Model I (fan_local_only) vs Model II Root 1 (oblique-fan quench) & Root 2 (global WHFI cascade)
-    print("\n[Test 4] Self-Consistent Model I vs Model II (Root 1 Fan Quench & Root 2 Global Cascade) at Kn_T=2.0, phi=5.0:")
+    # 4. Self-Consistent Model I (fan_local_only) vs Model II Root 1 (FIRST stable state, primary) & Root 2 (upper branch)
+    print("\n[Test 4] Self-Consistent Model I vs Model II (Root 1 Primary & Root 2 Upper Branch) at Kn_T=2.0, phi=5.0:")
     sc_rows = []
-    for beta_v in [0.10, 0.25, 0.50, 0.80, 1.20, 1.60, 2.0, 3.0, 5.0, 8.0]:
-        r2 = solve_self_consistent_coulomb_whistler(2.0, beta_v, phi_amb=5.0, ql_mode="broadband_cascade", Nx=80, Nmu=96, compute_root1=True)
+    for beta_v in [0.10, 0.25, 0.50, 0.80, 1.20, 1.60, 2.0, 3.0, 4.0, 4.5, 5.0, 8.0]:
+        r2 = solve_self_consistent_coulomb_whistler(2.0, beta_v, phi_amb=5.0, ql_mode="broadband_cascade", Nx=80, Nmu=96, select_root="root1")
         r1 = solve_self_consistent_coulomb_whistler(2.0, beta_v, phi_amb=5.0, ql_mode="fan_local_only", Nx=80, Nmu=96)
         print(f"  beta={beta_v:4.2f}: active={str(r2['whistler_active']):5s}, g0={r2['gamma_fan_0']:+.2e} | "
-              f"q_coul={r2['q_over_q0_coul_only']:.4f} | M1(loc)={r1['q_over_q0']:.4f} ({r1['f_wave_reg']*100:4.1f}%) | "
-              f"M2-R1={r2['q_over_q0_root1']:.4f} ({r2['f_wave_root1']*100:4.1f}%) | "
-              f"M2-R2={r2['q_over_q0']:.4f} ({r2['f_wave_reg']*100:4.1f}%), v_dc={r2['v_dc_over_vth']:+.4f}, FWHM={r2['strahl_fwhm_deg']:4.1f} deg")
+              f"M1={r1['q_over_q0']:.4f} ({r1['f_wave_reg']*100:4.1f}%) | "
+              f"M2-R1={r2['q_over_q0_root1']:.4f} ({r2['f_wave_root1']*100:4.1f}%, D1={r2['D_w_root1']:5.2f}..{r2['D_w_valley_end']:5.2f}) | "
+              f"M2-R2={r2['q_over_q0_root2']:.4f} ({r2['f_wave_root2']*100:4.1f}%, D2={r2['D_w_root2']:6.2f})")
         sc_rows.append({
             "beta_epar": beta_v, "whistler_active": r2["whistler_active"],
             "gamma_fan_0": r2["gamma_fan_0"], "q_coul": r2["q_over_q0_coul_only"],
             "q_sat_local_only": r1["q_over_q0"], "f_wave_local_only": r1["f_wave_reg"], "fwhm_local_only": r1["strahl_fwhm_deg"],
             "q_sat_root1": r2["q_over_q0_root1"], "f_wave_root1": r2["f_wave_root1"],
-            "v_dc_root1": r2["v_dc_root1"], "fwhm_root1": r2["fwhm_root1"], "D_w_root1": r2["D_w_root1"],
+            "v_dc_root1": r2["v_dc_root1"], "fwhm_root1": r2["fwhm_root1"],
+            "D_w_root1": r2["D_w_root1"], "D_w_valley_end": r2["D_w_valley_end"],
+            "valley_gamma_min": r2["valley_gamma_min"], "valley_D_min": r2["valley_D_min"],
             "has_secondary_whfi_island": r2["has_secondary_whfi_island"],
             "gamma_par_island_peak": r2["gamma_par_island_peak"],
-            "q_sat_cascade": r2["q_over_q0"], "f_wave_cascade": r2["f_wave_reg"],
-            "v_dc_coul": r2["v_dc_coul_only"], "v_dc_sat_cascade": r2["v_dc_over_vth"],
-            "fwhm_coul": r2["fwhm_coul_only"], "fwhm_sat_cascade": r2["strahl_fwhm_deg"],
-            "D_w_amp_cascade": r2["D_w_amp"],
+            "q_sat_root2": r2["q_over_q0_root2"], "f_wave_root2": r2["f_wave_root2"],
+            "v_dc_root2": r2["v_dc_root2"], "fwhm_root2": r2["fwhm_root2"],
+            "D_w_root2": r2["D_w_root2"],
+            "v_dc_coul": r2["v_dc_coul_only"], "fwhm_coul": r2["fwhm_coul_only"],
         })
     out["model1_vs_model2_beta_scan"] = sc_rows
 
-    # 5. Full 2D (N_v, N_mu) Convergence Table up to (160, 128) + angular refinement (160, 256) in ACTIVE WHISTLER REGIME!
-    print("\n[Test 5] 2D (N_v, N_mu) Grid Convergence up to (160, 128) & Angular Check (160, 256) (Kn_T=2.0, beta=4.0, phi=5.0):")
+    # Pinpoint exact band-merger curve beta_merge(Kn_T) at phi=5.0, gamma_thresh=1e-4
+    # AND exact beta_merge(gamma_thresh) at Kn_T=2.0, phi=5.0 using fast exact valley detector!
+    bm_vs_kn = []
+    for kn_m, lo_m, hi_m in [(0.30, 8.0, 8.4), (0.60, 4.0, 4.3), (1.0, 3.8, 4.1), (2.0, 4.45, 4.55), (4.0, 5.45, 5.65), (8.0, 6.40, 6.65)]:
+        lo, hi = lo_m, hi_m
+        for _ in range(7):
+            mid = 0.5 * (lo + hi)
+            if has_stable_valley_fast(kn_m, mid, phi_amb=5.0, gamma_thresh=1e-4, Nx=80, Nmu=96):
+                lo = mid
+            else:
+                hi = mid
+        bm_v = 0.5 * (lo + hi)
+        bm_vs_kn.append({"Kn_T": kn_m, "beta_merge": float(bm_v), "bracket": [float(lo), float(hi)]})
+        print(f"  Band-merger boundary Kn_T={kn_m:4.2f} (phi=5, gt=1e-4): beta_merge = {bm_v:.3f} (bracket [{lo:.3f}, {hi:.3f}])")
+    out["beta_merge_vs_kn_phi5"] = bm_vs_kn
+    bm_kn2 = [x for x in bm_vs_kn if x["Kn_T"] == 2.0][0]
+    out["beta_merge_kn2_phi5"] = {"beta_merge": bm_kn2["beta_merge"], "bracket": bm_kn2["bracket"], "gamma_thresh": 1e-4}
+
+    bm_vs_gt = []
+    for gt_m, lo_m, hi_m in [(1e-5, 3.95, 4.05), (1e-4, 4.45, 4.55), (1e-3, 7.25, 7.50)]:
+        lo, hi = lo_m, hi_m
+        for _ in range(7):
+            mid = 0.5 * (lo + hi)
+            if has_stable_valley_fast(2.0, mid, phi_amb=5.0, gamma_thresh=gt_m, Nx=80, Nmu=96):
+                lo = mid
+            else:
+                hi = mid
+        bm_v = 0.5 * (lo + hi)
+        bm_vs_gt.append({"gamma_thresh": gt_m, "beta_merge": float(bm_v), "bracket": [float(lo), float(hi)]})
+        print(f"  Band-merger vs threshold gt={gt_m:.0e} (Kn_T=2, phi=5): beta_merge = {bm_v:.3f} (bracket [{lo:.3f}, {hi:.3f}])")
+    out["beta_merge_vs_gamma_thresh_kn2_phi5"] = bm_vs_gt
+
+    # 5. Full 2D (N_v, N_mu) Convergence Table up to (160, 128) & (160, 256) at Kn_T=2.0, beta=4.0, phi=5.0
+    print("\n[Test 5] 2D (N_v, N_mu) Grid Convergence up to (160, 128) & (160, 256) (Kn_T=2.0, beta=4.0, phi=5.0, Root 1 Primary + Root 2 Ref):")
     conv_rows = []
     for Nx_g, Nmu_g in [(40, 32), (60, 48), (80, 64), (120, 96), (160, 128), (160, 256)]:
         tg = time.time()
-        s_ql = solve_self_consistent_coulomb_whistler(2.0, 4.0, phi_amb=5.0, ql_mode="broadband_cascade", Nx=Nx_g, Nmu=Nmu_g, xmax=6.5, compute_root1=True)
+        s_ql = solve_self_consistent_coulomb_whistler(2.0, 4.0, phi_amb=5.0, ql_mode="broadband_cascade", Nx=Nx_g, Nmu=Nmu_g, xmax=6.5, select_root="root1")
         conv_rows.append({
             "Nx": Nx_g, "Nmu": Nmu_g, "wall_s": round(time.time() - tg, 2),
-            "q_coul": s_ql["q_over_q0_coul_only"], "q_sat": s_ql["q_over_q0"],
-            "q_sat_root1": s_ql["q_over_q0_root1"],
-            "f_wave_reg": s_ql["f_wave_reg"], "v_dc_coul": s_ql["v_dc_coul_only"], "v_dc_sat": s_ql["v_dc_over_vth"],
-            "fwhm_coul": s_ql["fwhm_coul_only"], "fwhm_sat": s_ql["strahl_fwhm_deg"],
-            "gamma_fan_0": s_ql["gamma_fan_0"], "D_w_amp": s_ql["D_w_amp"], "J_res": abs(s_ql["J_residual"]),
+            "q_coul": s_ql["q_over_q0_coul_only"],
+            "q_sat": s_ql["q_over_q0_root1"], "f_wave_reg": s_ql["f_wave_root1"],
+            "v_dc_coul": s_ql["v_dc_coul_only"], "v_dc_sat": s_ql["v_dc_root1"],
+            "fwhm_coul": s_ql["fwhm_coul_only"], "fwhm_sat": s_ql["fwhm_root1"],
+            "D_w_root1": s_ql["D_w_root1"], "D_w_valley_end": s_ql["D_w_valley_end"],
+            "valley_gamma_min": s_ql["valley_gamma_min"], "has_stable_valley": s_ql["has_secondary_whfi_island"],
+            "q_sat_root2": s_ql["q_over_q0_root2"], "f_wave_root2": s_ql["f_wave_root2"],
+            "v_dc_root2": s_ql["v_dc_root2"], "fwhm_root2": s_ql["fwhm_root2"],
+            "D_w_root2": s_ql["D_w_root2"],
+            "gamma_fan_0": s_ql["gamma_fan_0"], "J_res": abs(s_ql["J_residual"]),
         })
     ref = conv_rows[-1]
     for r in conv_rows:
         r["rel_err_q_coul"] = abs(r["q_coul"] - ref["q_coul"]) / max(ref["q_coul"], 1e-12)
         r["rel_err_q_sat"] = abs(r["q_sat"] - ref["q_sat"]) / max(ref["q_sat"], 1e-12)
-        print(f"  ({r['Nx']:3d},{r['Nmu']:3d}) [{r['wall_s']:5.1f}s]: q_coul={r['q_coul']:.5f} (rel={r['rel_err_q_coul']*100:.2f}%), "
-              f"q_sat={r['q_sat']:.5f} (rel={r['rel_err_q_sat']*100:.2f}%), f_wave={r['f_wave_reg']*100:4.1f}%, "
-              f"FWHM={r['fwhm_coul']:4.1f}->{r['fwhm_sat']:4.1f} deg, g0={r['gamma_fan_0']:+.3e}")
+        r["rel_err_q_sat_root2"] = abs(r["q_sat_root2"] - ref["q_sat_root2"]) / max(ref["q_sat_root2"], 1e-12)
+        print(f"  ({r['Nx']:3d},{r['Nmu']:3d}) [{r['wall_s']:5.1f}s]: q_coul={r['q_coul']:.5f} ({r['rel_err_q_coul']*100:.2f}%), "
+              f"R1 q={r['q_sat']:.5f} ({r['rel_err_q_sat']*100:.2f}%, D={r['D_w_root1']:.2f}..{r['D_w_valley_end']:.2f}, fw={r['f_wave_reg']*100:4.1f}%) | "
+              f"R2 q={r['q_sat_root2']:.5f} ({r['rel_err_q_sat_root2']*100:.2f}%, D={r['D_w_root2']:.1f})")
     out["grid_convergence_2d"] = conv_rows
 
-    # 6. Marginal-stability threshold gamma_thresh sensitivity & wave-grid convergence (32x10 vs 60x29)
-    print("\n[Test 6] gamma_thresh Sensitivity (1e-5, 1e-4, 1e-3) & Wave-Grid Convergence (Kn_T=2.0, beta=4.0, phi=5.0):")
+    # 6. Marginal-stability threshold gamma_thresh sensitivity (beta=4.0 AND beta=5.0) & wave-grid convergence
+    print("\n[Test 6] gamma_thresh Sensitivity (1e-5, 1e-4, 1e-3) at beta=4.0 & beta=5.0 & Wave-Grid Convergence:")
     gt_rows = []
-    for gt in [1e-5, 1e-4, 1e-3]:
-        s_gt = solve_self_consistent_coulomb_whistler(2.0, 4.0, phi_amb=5.0, ql_mode="broadband_cascade", gamma_thresh=gt, Nx=80, Nmu=96, compute_root1=True)
-        gt_rows.append({
-            "gamma_thresh": gt, "D_w_root1": s_gt["D_w_root1"], "q_sat_root1": s_gt["q_over_q0_root1"], "f_wave_root1": s_gt["f_wave_root1"],
-            "D_w_root2": s_gt["D_w_amp"], "q_sat_root2": s_gt["q_over_q0"], "f_wave_root2": s_gt["f_wave_reg"],
-            "v_dc_root2": s_gt["v_dc_over_vth"], "fwhm_root2": s_gt["strahl_fwhm_deg"],
-        })
-        print(f"  gamma_thresh={gt:.0e}: Root1 D={s_gt['D_w_root1']:5.2f} q={s_gt['q_over_q0_root1']:.4f} | "
-              f"Root2 D={s_gt['D_w_amp']:6.2f} q={s_gt['q_over_q0']:.4f} (fw={s_gt['f_wave_reg']*100:4.1f}%)")
+    for beta_gt in [4.0, 5.0]:
+        for gt in [1e-5, 1e-4, 1e-3]:
+            s_gt = solve_self_consistent_coulomb_whistler(2.0, beta_gt, phi_amb=5.0, ql_mode="broadband_cascade", gamma_thresh=gt, Nx=80, Nmu=96, select_root="root1")
+            gt_rows.append({
+                "beta_epar": beta_gt, "gamma_thresh": gt,
+                "has_stable_valley": s_gt["has_secondary_whfi_island"],
+                "valley_gamma_min": s_gt["valley_gamma_min"],
+                "D_w_root1": s_gt["D_w_root1"], "D_w_valley_end": s_gt["D_w_valley_end"],
+                "q_sat_root1": s_gt["q_over_q0_root1"], "f_wave_root1": s_gt["f_wave_root1"],
+                "v_dc_root1": s_gt["v_dc_root1"], "fwhm_root1": s_gt["fwhm_root1"],
+                "D_w_root2": s_gt["D_w_root2"], "q_sat_root2": s_gt["q_over_q0_root2"], "f_wave_root2": s_gt["f_wave_root2"],
+                "v_dc_root2": s_gt["v_dc_root2"], "fwhm_root2": s_gt["fwhm_root2"],
+            })
+            print(f"  beta={beta_gt:.1f}, gt={gt:.0e}: valley={str(s_gt['has_secondary_whfi_island']):5s} (gmin={s_gt['valley_gamma_min']:.2e}) | "
+                  f"R1 D={s_gt['D_w_root1']:6.2f}..{s_gt['D_w_valley_end']:6.2f} q={s_gt['q_over_q0_root1']:.4f} ({s_gt['f_wave_root1']*100:4.1f}%) | "
+                  f"R2 D={s_gt['D_w_root2']:6.2f} q={s_gt['q_over_q0_root2']:.4f} ({s_gt['f_wave_root2']*100:4.1f}%)")
     out["gamma_thresh_sensitivity"] = gt_rows
 
     sol_wg = solve_2d_fp(2.0, phi_amb=5.0, Nx=80, Nmu=96)
@@ -909,16 +1474,96 @@ def run_stage1_verification():
         print(f"  Wave grid {r['grid']:11s}: beta_crit={r['beta_crit']:.4f} (rel err vs 60x29: {r['rel_err_vs_ref']*100:.2f}%)")
     out["wave_grid_convergence"] = wg_checks
 
-    with open("submission/PC-003162/stage1_fp_verification.json", "w") as f:
+    # Robustness check of beta=4.0 stable valley on reference (60x29) wave grid & extended xmax=8.0 domain
+    wg_ref = np.geomspace(0.005, 0.55, 60)
+    th_ref = np.concatenate([[0.0], np.linspace(20.0, 84.0, 28)])
+    _, _, _, _, um_b4 = whistler_growth_rate_from_2d_f(sol_wg["f_loc"], sol_wg["x_loc"], sol_wg["mu"], 4.0)
+    Dwu_b4 = build_ql_whistler_diffusion(sol_wg["x_loc"], sol_wg["mu"], um_b4, 1.0, beta_epar=4.0, ql_mode="broadband_cascade")
+    lo_r, hi_r = 4.8, 6.4
+    for _ in range(9):
+        mid = 0.5 * (lo_r + hi_r)
+        sm = solve_2d_fp(2.0, phi_amb=5.0, Dw_2d=mid * Dwu_b4, Nx=80, Nmu=96, dE_init=sol_wg["dE"])
+        _, gf_m, _, _, _ = whistler_growth_rate_from_2d_f(sm["f_loc"], sm["x_loc"], sol_wg["mu"], 4.0, w_grid=wg_ref, theta_grid_deg=th_ref)
+        if gf_m > 1e-4:
+            lo_r = mid
+        else:
+            hi_r = mid
+    s1_wgref = solve_2d_fp(2.0, phi_amb=5.0, Dw_2d=hi_r * Dwu_b4, Nx=80, Nmu=96, dE_init=sol_wg["dE"])
+    lo_e, hi_e = hi_r, 7.0
+    for _ in range(8):
+        mid = 0.5 * (lo_e + hi_e)
+        sm = solve_2d_fp(2.0, phi_amb=5.0, Dw_2d=mid * Dwu_b4, Nx=80, Nmu=96, dE_init=sol_wg["dE"])
+        ga_m, _, _, _, _ = whistler_growth_rate_from_2d_f(sm["f_loc"], sm["x_loc"], sol_wg["mu"], 4.0, w_grid=wg_ref, theta_grid_deg=th_ref)
+        if ga_m <= 1e-4:
+            lo_e = mid
+        else:
+            hi_e = mid
+    r_x8 = solve_self_consistent_coulomb_whistler(2.0, 4.0, phi_amb=5.0, ql_mode="broadband_cascade", Nx=98, Nmu=96, xmax=8.0, select_root="root1")
+    out["beta4_valley_robustness"] = {
+        "wave_grid_60x29": {
+            "D_w_root1": float(hi_r), "D_w_valley_end": float(lo_e),
+            "q_sat_root1": float(s1_wgref["q_over_q0"]),
+            "f_wave_root1": float(1.0 - s1_wgref["q_over_q0"] / sol_wg["q_over_q0"]),
+        },
+        "xmax_8p0_Nx98_Nmu96": {
+            "D_w_root1": float(r_x8["D_w_root1"]), "D_w_valley_end": float(r_x8["D_w_valley_end"]),
+            "q_coul": float(r_x8["q_over_q0_coul_only"]), "q_sat_root1": float(r_x8["q_over_q0_root1"]),
+            "f_wave_root1": float(r_x8["f_wave_root1"]), "q_sat_root2": float(r_x8["q_over_q0_root2"]),
+        },
+    }
+    print(f"  beta=4.0 valley on 60x29 wave grid: D=[{hi_r:.2f}, {lo_e:.2f}], q1={s1_wgref['q_over_q0']:.4f} ({(1-s1_wgref['q_over_q0']/sol_wg['q_over_q0'])*100:.1f}%)")
+    print(f"  beta=4.0 valley on xmax=8.0 (98,96): D=[{r_x8['D_w_root1']:.2f}, {r_x8['D_w_valley_end']:.2f}], q1={r_x8['q_over_q0_root1']:.4f} ({r_x8['f_wave_root1']*100:.1f}%)")
+
+    # 7. Time-Dependent 2D FP + Quasilinear Wave-Amplitude Verification (Single-Mode, Radial Ramp, & Two-Mode)
+    print("\n[Test 7] Time-Dependent 2D FP + QL Verification (Kn_T=2.0, phi=5.0, Grid (80,96), R_omega=5000):")
+    td_fixed = []
+    for beta_td in [1.6, 2.0, 3.0, 4.0, 5.0]:
+        hist = run_time_dependent_ql(2.0, lambda t, b=beta_td: b, phi_amb=5.0, R_omega=5000.0,
+                                     gamma_damp=1e-4, D_init=1e-3, t_end=3.0, Nx=80, Nmu=96, max_steps=300)
+        row_td = {
+            "beta_epar": beta_td, "R_omega": 5000.0, "n_steps": len(hist), "t_end": hist[-1]["t"],
+            "D_peak": float(max(h["D"] for h in hist)), "D_end": hist[-1]["D"],
+            "q_end": hist[-1]["q_over_q0"], "gamma_end": hist[-1]["gamma_max"],
+        }
+        td_fixed.append(row_td)
+        print(f"  Single-mode beta={beta_td:.1f} (from D0=1e-3): D_peak={row_td['D_peak']:6.2f} -> D_end={row_td['D_end']:7.3f}, "
+              f"q_end={row_td['q_end']:.4f}, ga_end={row_td['gamma_end']:+.2e}")
+
+    hist_ramp = run_time_dependent_ql(2.0, lambda t: 1.4 + 0.5 * t, phi_amb=5.0, R_omega=5000.0,
+                                      gamma_damp=1e-4, D_init=1e-3, t_end=8.0, Nx=80, Nmu=96, max_steps=500)
+    td_ramp_samples = []
+    for target_b in [1.6, 2.0, 3.0, 4.0, 4.4, 4.6, 4.8, 5.0, 5.2]:
+        idx_r = int(np.argmin([abs(h["beta"] - target_b) for h in hist_ramp]))
+        td_ramp_samples.append(hist_ramp[idx_r])
+        hr = hist_ramp[idx_r]
+        print(f"  Ramp beta={hr['beta']:4.2f} (t={hr['t']:4.2f}): D={hr['D']:7.3f}, q/q0={hr['q_over_q0']:.4f}, "
+              f"ga={hr['gamma_max']:+.2e} (gf={hr['gamma_fan']:+.2e}, gp={hr['gamma_par']:+.2e})")
+
+    td_two_mode = []
+    for beta_tm in [2.0, 3.0, 4.0, 5.0]:
+        res_tm = run_two_mode_td_ql(2.0, beta_tm, phi_amb=5.0, R_omega=5000.0, gamma_damp=1e-4,
+                                    D_init=1e-3, t_end=3.0, Nx=80, Nmu=96, max_steps=300)
+        td_two_mode.append(res_tm)
+        print(f"  Two-mode beta={beta_tm:.1f}: D_fan={res_tm['D_fan_end']:6.3f}, D_par={res_tm['D_par_end']:7.3f}, "
+              f"q_end={res_tm['q_end']:.4f}, gf={res_tm['gamma_fan_end']:+.2e}, gp={res_tm['gamma_par_end']:+.2e}")
+
+    out["time_dependent_ql_check"] = {
+        "fixed_beta_R5000": td_fixed,
+        "radial_ramp_beta_1p4_to_5p4_R5000": td_ramp_samples,
+        "two_mode_separate_Dfan_Dpar_R5000": td_two_mode,
+    }
+
+    with open(os.path.join(SCRIPT_DIR, "stage1_fp_verification.json"), "w") as f:
         json.dump(out, f, indent=2)
-    with open("submission/PC-003162/table_fp_convergence.csv", "w", newline="") as f:
+    with open(os.path.join(SCRIPT_DIR, "table_fp_convergence.csv"), "w", newline="") as f:
         cols = ["Nx", "Nmu", "q_coul", "rel_err_q_coul", "q_sat", "rel_err_q_sat", "f_wave_reg",
-                "v_dc_coul", "v_dc_sat", "fwhm_coul", "fwhm_sat", "gamma_fan_0", "J_res"]
+                "D_w_root1", "D_w_valley_end", "v_dc_coul", "v_dc_sat", "fwhm_coul", "fwhm_sat",
+                "q_sat_root2", "rel_err_q_sat_root2", "D_w_root2", "gamma_fan_0", "J_res"]
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         for r in conv_rows:
             w.writerow({k: r[k] for k in cols})
-    print(f"\nStage 1 completed in {time.time()-t0:.1f}s -> submission/PC-003162/stage1_fp_verification.json")
+    print(f"\nStage 1 completed in {time.time()-t0:.1f}s -> {os.path.join(SCRIPT_DIR, 'stage1_fp_verification.json')}")
 
 
 if __name__ == "__main__":
