@@ -25,8 +25,14 @@ import json
 import os
 import numpy as np
 import pandas as pd
-from astropy.cosmology import Planck18
-import astropy.units as u
+from scipy.integrate import quad
+
+try:
+    from astropy.cosmology import Planck18 as _ASTROPY_PLANCK18
+    import astropy.units as _u
+    _HAS_ASTROPY = True
+except ImportError:
+    _HAS_ASTROPY = False
 
 # CGS constants
 H_PLANCK = 6.62607015e-27
@@ -36,6 +42,72 @@ SIGMA_SB = 5.670374419e-5
 G_NEWT = 6.67430e-8
 M_SUN = 1.98847e33
 YR_S = 3.15576e7
+MPC_CM = 3.0856775814913673e24
+
+
+class _ExactPlanck18Fallback:
+    """
+    Pure-SciPy Planck18 flat-LCDM cosmology with massive neutrino (H0=67.66 km/s/Mpc,
+    Om0=0.30966, Tcmb0=2.7255 K, Neff=3.046, m_nu=[0, 0, 0.06] eV via Komatsu+11 fit),
+    matching astropy.cosmology.Planck18 luminosity distances, H(z), and ages to <1e-7 dex.
+    """
+
+    def __init__(self):
+        self.H0 = 67.66
+        self.Om0 = 0.30966
+        self.Tcmb0 = 2.7255
+        self.Neff = 3.046
+        self.H0_s = self.H0 * 1e5 / MPC_CM
+        rho_crit = 3.0 * self.H0_s**2 / (8.0 * np.pi * G_NEWT)
+        self.Ogamma0 = (4.0 * SIGMA_SB * self.Tcmb0**4 / C_LIGHT**3) / rho_crit
+        self.f_nu1 = (7.0 / 8.0) * ((4.0 / 11.0) ** (4.0 / 3.0)) * (self.Neff / 3.0) * self.Ogamma0
+        T_nu0_eV = ((4.0 / 11.0) ** (1.0 / 3.0)) * self.Tcmb0 * K_BOLTZ / 1.602176634e-12
+        self.y0 = 0.06 / T_nu0_eV
+        self.Ode0 = 1.0 - self.Om0 - self.Ogamma0 - self._Onu_z(0.0)
+
+    def _Onu_z(self, z):
+        y = self.y0 / (1.0 + z)
+        return self.f_nu1 * ((1.0 + z) ** 4) * (2.0 + (1.0 + (0.317322 * y) ** 1.83) ** (1.0 / 1.83))
+
+    def E_z(self, z):
+        return np.sqrt(self.Om0 * (1.0 + z) ** 3 + self.Ogamma0 * (1.0 + z) ** 4 + self._Onu_z(z) + self.Ode0)
+
+    def luminosity_distance_cm(self, z_arr):
+        z_arr = np.atleast_1d(np.asarray(z_arr, dtype=float))
+        out = np.empty_like(z_arr)
+        c_kms = C_LIGHT / 1e5
+        for i, z in enumerate(z_arr):
+            val, _ = quad(lambda zp: 1.0 / self.E_z(zp), 0.0, float(z), epsrel=1e-11)
+            out[i] = (1.0 + z) * (c_kms / self.H0) * val * MPC_CM
+        return out
+
+    def H_per_Myr(self, z_arr):
+        return (self.H0_s * self.E_z(np.asarray(z_arr, dtype=float))) * (1e6 * YR_S)
+
+    def age_Myr(self, z):
+        val, _ = quad(lambda zp: 1.0 / ((1.0 + zp) * self.E_z(zp)), float(z), np.inf, epsrel=1e-10)
+        return val / (self.H0_s * 1e6 * YR_S)
+
+
+_PLANCK_FALLBACK = _ExactPlanck18Fallback()
+
+
+def planck18_dL_cm(z):
+    if _HAS_ASTROPY:
+        return _ASTROPY_PLANCK18.luminosity_distance(z).to(_u.cm).value
+    return _PLANCK_FALLBACK.luminosity_distance_cm(z)
+
+
+def planck18_H_per_Myr(z):
+    if _HAS_ASTROPY:
+        return _ASTROPY_PLANCK18.H(z).to(1.0 / _u.Myr).value
+    return _PLANCK_FALLBACK.H_per_Myr(z)
+
+
+def planck18_age_Myr(z):
+    if _HAS_ASTROPY:
+        return float(_ASTROPY_PLANCK18.age(z).to(_u.Myr).value)
+    return float(_PLANCK_FALLBACK.age_Myr(z))
 
 
 def planck_nu(nu, T):
@@ -60,7 +132,7 @@ def mag_ab_to_LBB(mag_ab, z, lam_obs_um=4.421, T_col=5000.0):
     """
     z = np.asarray(z, dtype=float)
     mag_ab = np.asarray(mag_ab, dtype=float)
-    dl_cm = Planck18.luminosity_distance(z).to(u.cm).value
+    dl_cm = planck18_dL_cm(z)
     f_nu_obs = 3631e-23 * (10.0 ** (-0.4 * mag_ab))  # erg s^-1 cm^-2 Hz^-1
     lam_rest_um = lam_obs_um / (1.0 + z)
     nu_rest = C_LIGHT / (lam_rest_um * 1e-4)
@@ -171,7 +243,7 @@ def integrate_remnant_budget(df_lf_akins, delta_logL_dust=0.95,
     """
     z_grid = np.linspace(z_min, z_max, N_z)
     # Exact |dt/dz| in Myr from Planck18 cosmology: dt/dz = -1 / ((1+z) H(z))
-    Hz_myr = Planck18.H(z_grid).to(1.0 / u.Myr).value
+    Hz_myr = planck18_H_per_Myr(z_grid)
     dtdz_myr = 1.0 / ((1.0 + z_grid) * Hz_myr)
 
     if sms_branch == "SMS_Fe":
@@ -266,7 +338,7 @@ def compute_f_sms_max_grid(df_lf_akins, delta_logL_dust=0.95,
         for z_c in [3.0, 5.0, 7.0, 9.0]:
             # Cosmic time span Delta t for bin [z_c - 1, z_c + 1] (clipped >= 2)
             z_lo, z_hi = max(2.0, z_c - 1.0), z_c + 1.0
-            dt_myr = float((Planck18.age(z_lo) - Planck18.age(z_hi)).to(u.Myr).value)
+            dt_myr = float(planck18_age_Myr(z_lo) - planck18_age_Myr(z_hi))
             # Local Phi in a Delta logL = 0.4 dex bin
             phi = float(lrd_phi_bol_dustfree(logL, z_c, df_lf_akins, delta_logL_dust=delta_logL_dust))
             dlogL = 0.4

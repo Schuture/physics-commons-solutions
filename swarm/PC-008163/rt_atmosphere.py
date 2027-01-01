@@ -481,8 +481,18 @@ def compute_atmosphere_sed(T_eff, log_g, Z_solar=0.1, b2=1.0,
     res_mbb = minimize(mbb_loss, [T_bb_fit, 0.0], method="Nelder-Mead")
     T_mbb, beta_mbb = float(res_mbb.x[0]), float(res_mbb.x[1])
 
-    # Photospheric (tau_R = 2/3) physical conditions
+    # Photospheric (tau_R = 2/3) physical conditions + exact integrated Thomson depth tau_es(tau_R=2/3)
     i_ph = int(np.argmin(np.abs(tau_R - 2.0 / 3.0)))
+    kes_prof = k_es_mat[:, 0]
+    ratio_es = kes_prof / np.maximum(kR_prof, 1e-30)
+    tau_es_prof = np.zeros(N_tau)
+    tau_es_prof[0] = ratio_es[0] * tau_R[0]
+    tau_es_prof[1:] = tau_es_prof[0] + np.cumsum(0.5 * (ratio_es[:-1] + ratio_es[1:]) * np.diff(tau_R))
+    tau_es_phot = float(tau_es_prof[i_ph])
+    j_ha = int(np.argmin(np.abs(lam_A - 6563.0)))
+    omega_6563_phot = float(
+        k_es_mat[i_ph, j_ha] / max(k_abs_mat[i_ph, j_ha] + k_es_mat[i_ph, j_ha], 1e-30)
+    )
     # Integrated bolometric flux check: F_bol / (sigma_SB T_eff^4)
     # Note nu is descending (lam_A ascending)
     F_bol = float(-np.trapezoid(F_nu, nu))
@@ -507,6 +517,8 @@ def compute_atmosphere_sed(T_eff, log_g, Z_solar=0.1, b2=1.0,
         "rho_phot": float(rho_prof[i_ph]),
         "nH_phot": float((nHI_prof[i_ph] + ne_prof[i_ph])),
         "xe_phot": float(ne_prof[i_ph] / max(nHI_prof[i_ph] + ne_prof[i_ph], 1e-30)),
+        "tau_es_phot": tau_es_phot,
+        "omega_6563_phot": omega_6563_phot,
         "omega_5100_phot": float(k_es_mat[i_ph, np.argmin(np.abs(lam_A - 5100.0))] /
                                  max(k_abs_mat[i_ph, np.argmin(np.abs(lam_A - 5100.0))] +
                                      k_es_mat[i_ph, np.argmin(np.abs(lam_A - 5100.0))], 1e-30)),
@@ -658,8 +670,46 @@ def run_convergence_and_grid(out_dir):
                         "F_bol_ratio": round(res["F_bol_ratio"], 4),
                         "nH_phot": float(f"{res['nH_phot']:.3e}"),
                         "xe_phot": float(f"{res['xe_phot']:.3e}"),
+                        "tau_es_phot": round(res["tau_es_phot"], 5),
+                        "omega_6563": round(res["omega_6563_phot"], 4),
                         "omega_5100": round(res["omega_5100_phot"], 4),
                     })
+
+    # 3b. Coupled RT forward lookup tables at exact physical gravities for Module 5:
+    #     BHstar: log g = -2.0 (Sun+26 stacks -1.9..-2.5), Z = 0.1 Zsun
+    #     SMS_Fe & SMS_Acc: exact Eddington gravity log g_Edd(T_eff) = log10(kappa_T sigma_SB T_eff^4 / c)
+    coupled_rt_lut = {}
+    b2_lut = [1.0, 10.0, 100.0]
+    for cname, T_lut, Z_val, is_edd in [
+        ("BHstar", [3000, 3500, 4000, 4400, 4700, 5000, 5400], 0.1, False),
+        ("SMS_Fe", [4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500], 0.7, True),
+        ("SMS_Acc", [4500, 5000, 5500, 6500, 7500, 8500, 10000], 0.0, True),
+    ]:
+        T_bb_mat = []
+        logDB_mat = []
+        tau_es_mat = []
+        logg_vec = []
+        for T_eff in T_lut:
+            lg = float(np.log10(0.34 * SIGMA_SB * (T_eff ** 4) / C_LIGHT)) if is_edd else -2.0
+            logg_vec.append(round(lg, 4))
+            row_t, row_db, row_tau = [], [], []
+            for b2 in b2_lut:
+                res = compute_atmosphere_sed(T_eff, lg, Z_solar=Z_val, b2=b2, N_tau=120, N_mu=8, N_lam=150)
+                row_t.append(round(res["T_bb_fit"], 2))
+                row_db.append(round(float(np.log10(max(res["D_B_4050_3550"], 1e-6))), 5))
+                row_tau.append(round(res["tau_es_phot"], 5))
+            T_bb_mat.append(row_t)
+            logDB_mat.append(row_db)
+            tau_es_mat.append(row_tau)
+        coupled_rt_lut[cname] = {
+            "T_eff_K": T_lut,
+            "log_g": logg_vec,
+            "Z_solar": Z_val,
+            "log10_b2": [0.0, 1.0, 2.0],
+            "T_bb_K_matrix": T_bb_mat,
+            "log10_DB_4050_3550_matrix": logDB_mat,
+            "tau_es_phot_matrix": tau_es_mat,
+        }
 
     # 4. BH* external dense-gas Balmer-absorbing reprocessing slab grid (Inayoshi & Maiolino 25 / Naidu+26 / Cliff)
     slab_rows = []
@@ -683,6 +733,7 @@ def run_convergence_and_grid(out_dir):
         },
         "convergence_table": conv_table,
         "atmosphere_grid": grid_rows,
+        "coupled_rt_lut": coupled_rt_lut,
         "bhstar_reprocessing_slab_grid": slab_rows,
         "flux_weighted_gravity_sun26": fwg,
     }

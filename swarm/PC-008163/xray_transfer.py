@@ -253,12 +253,14 @@ def run_module3(base_dir):
         })
 
     # 3. Full transmission grid over log N_H in [22.0..26.5] and Z in [0.001, 0.01, 0.1, 1.0] Z_sun
+    # Refined grid across the critical Compton-thick transition [23.5..26.0] for exact Module 5 coupling!
     # Bands: (1) rest 2-10 keV, (2) rest 2.1-14 keV (Sacchi+25 soft at z=6), (3) rest 14-49 keV (Sacchi+25 hard at z=6)
     trans_grid = []
+    lnh_nodes = [22.0, 23.0, 23.5, 24.0, 24.25, 24.5, 24.75, 25.0, 25.2, 25.3, 25.5, 25.8, 26.0, 26.5]
     for Z_sol in [0.001, 0.01, 0.1, 1.0]:
-        for log_NH in [22.0, 23.0, 24.0, 24.5, 25.0, 25.3, 25.5, 25.8, 26.0, 26.5]:
+        for log_NH in lnh_nodes:
             t1, t2, t3 = mc_spherical_xray_transfer(
-                log_NH, Z_sol, 1.9, 100000, 2.0, 10.0, 2.1, 14.0, 14.0, 49.0, int(1000 * Z_sol + 10 * log_NH)
+                log_NH, Z_sol, 1.9, 100000, 2.0, 10.0, 2.1, 14.0, 14.0, 49.0, int(1000 * Z_sol + 100 * log_NH)
             )
             tau_T = 1.17 * SIGMA_T * (10.0 ** log_NH)
             trans_grid.append({

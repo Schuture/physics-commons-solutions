@@ -19,7 +19,9 @@ import os
 import numpy as np
 import pandas as pd
 from numpy.polynomial.legendre import leggauss
+from scipy.stats import spearmanr, ks_2samp
 from numba import njit
+import rt_atmosphere as _rt_mod
 
 # CGS constants
 H_PLANCK = 6.62607015e-27
@@ -37,6 +39,7 @@ E_LYC = 13.598434 * EV_ERG
 E_LYB = 12.0875 * EV_ERG
 E_BALC = 3.3996 * EV_ERG
 E_HA = 1.88865 * EV_ERG  # 6562.8 A
+E_OI_8446 = 1.4680 * EV_ERG  # 8446.4 A (O I 3p 3P -> 3s 3So Bowen cascade)
 KAPPA_T = 0.34  # cm^2 g^-1 for X = 0.70
 L_EDD_1 = 4.0 * np.pi * G_NEWT * M_SUN * C_LIGHT / KAPPA_T  # 1.477e38 erg/s/Msun
 
@@ -46,7 +49,10 @@ def planck_photon_energy_fractions(T_eff, n_quad=800):
     Exact Bose-Einstein integrals for a blackbody at temperature T_eff:
     Returns:
       - f_E_LyC: fraction of bolometric energy at h nu > 13.6 eV
-      - f_E_LyB: fraction of bolometric energy at h nu > 12.09 eV (OI 8446 pump ceiling)
+      - f_E_LyB: fraction of bolometric energy at h nu > 12.09 eV (Ly-beta pump threshold)
+      - L_OI_Lbol_Bowen_max: ABSOLUTE thermodynamic upper bound on Ly-beta-pumped
+        O I 8446 / L_bol (100% of ALL photons with h nu > 12.09 eV converted into
+        one 1.468 eV O I 8446 photon via Bowen cascade!)
       - f_E_BalC: fraction of bolometric energy at h nu > 3.40 eV
       - LHa_Lbol_LyC_caseB: Case-B Halpha/Lbol from Lyman continuum (eta_Ha = 0.452)
       - LHa_Lbol_BalC_caseB: Case-B Halpha/Lbol from 100%-absorbed Balmer continuum (eta_Ha = 0.452)
@@ -60,10 +66,9 @@ def planck_photon_energy_fractions(T_eff, n_quad=800):
     # Norm: int_0^inf x^3/(e^x - 1) dx = pi^4 / 15
     norm = (np.pi ** 4) / 15.0
 
-    def integrate_tail(E_thresh):
+    def integrate_tail(E_thresh, E_line=E_HA):
         x0 = E_thresh / (K_BOLTZ * T_eff)
         # Map u in (0, 1) -> t = u / (1 - u) in (0, inf), dt = du / (1 - u)^2
-        # Scale by delta = max(1.0, 0.2*x0) for optimal resolution
         s = 2.0
         t = s * u / (1.0 - u)
         jac = s / ((1.0 - u) ** 2)
@@ -74,20 +79,21 @@ def planck_photon_energy_fractions(T_eff, n_quad=800):
         exm1 = np.expm1(xm)
         # Energy fraction integral: int_{x0}^inf x^3/(e^x - 1) dx / norm
         I_E = np.sum(wu[mask] * jac[mask] * (xm**3) / exm1) / norm
-        # Photon-rate integral weighted by E_Ha / (kT): (E_Ha / kT) * int_{x0}^inf x^2/(e^x - 1) dx / norm
+        # Photon-rate integral weighted by E_line / (kT): (E_line / kT) * int_{x0}^inf x^2/(e^x - 1) dx / norm
         I_N = np.sum(wu[mask] * jac[mask] * (xm**2) / exm1) / norm
-        LHa_max_100 = (E_HA / (K_BOLTZ * T_eff)) * I_N
-        return float(I_E), float(LHa_max_100)
+        L_line_max_100 = (E_line / (K_BOLTZ * T_eff)) * I_N
+        return float(I_E), float(L_line_max_100)
 
-    f_E_LyC, LHa_LyC_100 = integrate_tail(E_LYC)
-    f_E_LyB, _ = integrate_tail(E_LYB)
-    f_E_BalC, LHa_BalC_100 = integrate_tail(E_BALC)
+    f_E_LyC, LHa_LyC_100 = integrate_tail(E_LYC, E_HA)
+    f_E_LyB, LOI_Bowen_100 = integrate_tail(E_LYB, E_OI_8446)
+    f_E_BalC, LHa_BalC_100 = integrate_tail(E_BALC, E_HA)
     eta_caseB = 0.452  # Osterbrock & Ferland (2006) at T_e = 10^4 K
 
     return {
         "T_eff": float(T_eff),
         "f_E_LyC": f_E_LyC,
         "f_E_LyB": f_E_LyB,
+        "L_OI_Lbol_Bowen_max": float(LOI_Bowen_100),
         "f_E_BalC": f_E_BalC,
         "LHa_Lbol_LyC_caseB": float(eta_caseB * LHa_LyC_100),
         "LHa_Lbol_LyC_100pct": float(LHa_LyC_100),
@@ -256,6 +262,157 @@ def measure_profile_fwhm(v_samples):
     return fwhm, w_exp, float(f_scat)
 
 
+def build_convolved_scattering_lut(n_photons=200000):
+    """
+    Build exact universal dimensionless 2D lookup table mapping
+      (tau_e, u_dyn = FWHM_dyn / v_th(T_e)) -> u_tot = FWHM_tot / v_th(T_e)
+    by exact FFT convolution of a Gaussian dynamical core (FWHM_dyn) with our
+    3D Monte Carlo thermal Thomson-scattering velocity distribution P_es(v; tau_e, T_e).
+    Because thermal Thomson Doppler shifts scale strictly as v propto v_th(T_e) =
+    sqrt(2 k_B T_e / m_e), computing the kernel once at T_ref = 10,000 K gives
+    machine-exact scaling to any electron temperature T_e!
+    Includes both backlit slabs (tau_e in [0, 0.03, 0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 3.0, 5.0])
+    and optically thick semi-infinite reflection.
+    """
+    T_ref = 10000.0
+    v_th_ref = np.sqrt(2.0 * K_BOLTZ * T_ref / M_E) / 1e5  # 550.56 km/s
+    u_dyn_grid = np.array([0.2, 0.5, 0.8, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.5, 8.0, 12.0])
+    tau_grid = [0.0, 0.03, 0.05, 0.10, 0.20, 0.50, 1.0, 2.0, 3.0, 5.0]
+
+    def conv_row(v_samples):
+        if v_samples is None:
+            return [round(float(u), 5) for u in u_dyn_grid], 0.0
+        u_scat = v_samples / v_th_ref
+        f_scat = float(np.mean(np.abs(u_scat) > 1e-6))
+        umax = max(float(np.percentile(np.abs(u_scat), 99.8)), 4.0)
+        n_grid = 2048
+        u_axis = np.linspace(-umax * 2.5, umax * 2.5, n_grid)
+        du = u_axis[1] - u_axis[0]
+        hist, _ = np.histogram(u_scat, bins=np.append(u_axis - 0.5 * du, u_axis[-1] + 0.5 * du), density=True)
+        hist = 0.5 * (hist + hist[::-1])
+        h_fft = np.fft.rfft(np.fft.ifftshift(hist))
+        freqs = np.fft.rfftfreq(n_grid, d=du)
+        out_u = []
+        for ud in u_dyn_grid:
+            sig = ud / 2.354820045
+            g_fft = np.exp(-2.0 * (np.pi * freqs * sig) ** 2)
+            prof = np.maximum(np.fft.fftshift(np.fft.irfft(h_fft * g_fft, n=n_grid)), 0.0)
+            idx = np.where(prof >= 0.5 * prof.max())[0]
+            utot = float(u_axis[idx[-1]] - u_axis[idx[0]]) if len(idx) >= 2 else float(ud)
+            out_u.append(round(utot, 5))
+        return out_u, round(f_scat, 4)
+
+    backlit_mat = []
+    f_scat_vec = []
+    for idx_t, te in enumerate(tau_grid):
+        if te <= 0.0:
+            row, fs = conv_row(None)
+        else:
+            vs = mc_thomson_scattering_slab(te, T_ref, n_photons, 0, 500 + idx_t)
+            row, fs = conv_row(vs)
+        backlit_mat.append(row)
+        f_scat_vec.append(fs)
+
+    vs_refl = mc_thomson_scattering_slab(40.0, T_ref, n_photons, 1, 999)
+    refl_row, _ = conv_row(vs_refl)
+
+    return {
+        "T_ref_K": T_ref,
+        "v_th_ref_kms": round(float(v_th_ref), 3),
+        "u_dyn_grid": [float(u) for u in u_dyn_grid],
+        "tau_e_backlit_grid": tau_grid,
+        "f_scat_backlit": f_scat_vec,
+        "u_tot_backlit_matrix": backlit_mat,
+        "u_tot_reflection_thick": refl_row,
+    }
+
+
+def analyze_sms_scattering_wind(M_msun, T_eff, T_wind, tau_e_target=2.0, Z_sol=0.7):
+    """
+    First-principles physical feasibility of a steady spherical ionized SMS wind
+    rho(r) = Mdot_w / (4 pi r^2 v_w) (v_w = v_esc) achieving radial Thomson optical
+    depth tau_e = int_{R_phot}^{100 R_phot} n_e(r) sigma_T dr = tau_e_target,
+    solving exact charge-neutral Saha ionization equilibrium at every radius.
+    Computes required Mdot_w, evaporation lifetime tau_evap = M_* / Mdot_w, implied
+    Soltan remnant enhancement relative to tau_nuc = 1.2 Myr (using Module 4's
+    fiducial n_dead = 0.06214 cMpc^-3 and sub-GR fraction 0.8269 at eta_max/2),
+    wind kinetic power L_kin / L_Edd, and Case-B recombination energy budgets.
+    """
+    sigma_T = 6.6524587321e-25
+    alpha_B_1e4 = 2.59e-13
+    L_edd = M_msun * L_EDD_1
+    R_ph = np.sqrt(L_edd / (4.0 * np.pi * SIGMA_SB * (T_eff ** 4)))
+    v_w = sms_escape_velocity_kms(L_edd, T_eff, 1.0) * 1e5
+    r_cm = np.geomspace(1.0, 100.0, 100) * R_ph
+
+    def wind_integrals(log_mdot):
+        mdot_gs = (10.0 ** log_mdot) * M_SUN / YR_S
+        rho_r = mdot_gs / (4.0 * np.pi * (r_cm ** 2) * v_w)
+        nH_tot_r = rho_r * 0.73 / M_P
+        ne_r = np.empty_like(r_cm)
+        for i in range(len(r_cm)):
+            P_est = nH_tot_r[i] * 1.1 * K_BOLTZ * T_wind
+            for _ in range(4):
+                ne_i, _, _, _, _, _, rho_i, _ = _rt_mod.saha_equilibrium(T_wind, P_est, Z_solar=Z_sol)
+                P_est *= rho_r[i] / max(rho_i, 1e-30)
+            ne_i, _, _, _, _, _, _, _ = _rt_mod.saha_equilibrium(T_wind, P_est, Z_solar=Z_sol)
+            ne_r[i] = ne_i
+        tau_e = float(np.trapezoid(ne_r * sigma_T, r_cm))
+        alpha_B = alpha_B_1e4 * ((T_wind / 10000.0) ** -0.75)
+        ndot_rec = float(np.trapezoid(4.0 * np.pi * (r_cm ** 2) * (ne_r ** 2) * alpha_B, r_cm))
+        return tau_e, ndot_rec, float(ne_r[0] / nH_tot_r[0]), float(nH_tot_r[0])
+
+    lo, hi = -2.0, 4.0
+    for _ in range(28):
+        mid = 0.5 * (lo + hi)
+        te, _, _, _ = wind_integrals(mid)
+        if te < tau_e_target:
+            lo = mid
+        else:
+            hi = mid
+    log_mdot = 0.5 * (lo + hi)
+    te, ndot, xe0, nH0 = wind_integrals(log_mdot)
+    mdot = 10.0 ** log_mdot
+    # Exact Module 1 continuum absorption & thermalization depth across the wind
+    mdot_gs = mdot * M_SUN / YR_S
+    rho_r = mdot_gs / (4.0 * np.pi * (r_cm ** 2) * v_w)
+    nu_w = _rt_mod.C_LIGHT / np.array([3600e-8, 5500e-8])
+    ka_3600 = np.empty_like(r_cm); ka_5500 = np.empty_like(r_cm); ke_r = np.empty_like(r_cm)
+    for i in range(len(r_cm)):
+        P_est = (rho_r[i] * 0.73 / M_P) * 1.1 * K_BOLTZ * T_wind
+        for _ in range(4):
+            _, _, _, _, _, _, rho_i, _ = _rt_mod.saha_equilibrium(T_wind, P_est, Z_solar=Z_sol)
+            P_est *= rho_r[i] / max(rho_i, 1e-30)
+        ka_i, ke_i, _, _, _ = _rt_mod.continuum_opacities(nu_w, T_wind, P_est, Z_solar=Z_sol, b2=1.0)
+        ka_3600[i] = ka_i[0]; ka_5500[i] = ka_i[1]; ke_r[i] = ke_i
+    tau_abs_5500 = float(np.trapezoid(ka_5500 * rho_r, r_cm))
+    tau_eff_5500 = float(np.trapezoid(np.sqrt(ka_5500 * (ka_5500 + ke_r)) * rho_r, r_cm))
+    tau_abs_3600 = float(np.trapezoid(ka_3600 * rho_r, r_cm))
+    tau_evap_myr = (M_msun / mdot) / 1e6
+    tau_eff_myr = min(1.2, tau_evap_myr)
+    # Scaling Module 4's fiducial eta_max/2 n_dead = 0.062139 cMpc^-3 (at tau=1.2 Myr)
+    n_dead_wind = 0.062139 * (1.2 / tau_eff_myr)
+    f_soltan_fid = 0.826935 * min(1.0, 3.0e-2 / n_dead_wind)
+    f_soltan_cons = 0.826935 * min(1.0, 1.0e-1 / n_dead_wind)
+    L_kin = 0.5 * (mdot * M_SUN / YR_S) * (v_w ** 2)
+    return {
+        "M_star_Msun": float(M_msun), "T_eff_K": float(T_eff), "T_wind_K": float(T_wind),
+        "tau_e_target": float(tau_e_target), "tau_e_achieved": round(te, 4),
+        "Mdot_wind_Msun_yr": round(float(mdot), 3),
+        "tau_evap_Myr": round(float(tau_evap_myr), 4),
+        "xe_Rphot": round(xe0, 4), "nH_Rphot_cm3": float(f"{nH0:.3e}"),
+        "tau_abs_5500A": round(tau_abs_5500, 5),
+        "tau_eff_5500A": round(tau_eff_5500, 4),
+        "tau_abs_3600A": round(tau_abs_3600, 4),
+        "L_kin_over_L_Edd": round(float(L_kin / L_edd), 4),
+        "L_LyC_rec_over_L_Edd": round(float(ndot * E_LYC / L_edd), 4),
+        "L_BalC_rec_over_L_Edd": round(float(ndot * E_BALC / L_edd), 4),
+        "n_dead_wind_cMpc3": round(float(n_dead_wind), 4),
+        "f_Soltan_max_fiducial_cap": round(float(f_soltan_fid), 4),
+        "f_Soltan_max_conservative_cap": round(float(f_soltan_cons), 4),
+    }
+
+
 def evaluate_spectroscopic_catalog(base_dir):
     """
     Evaluate all 62 strictly unique individual broad-line LRDs:
@@ -406,12 +563,79 @@ def run_module2(base_dir):
             "f_scat": 1.0,
         })
 
-    # 5. Evaluate spectroscopic LRD catalog (N=64)
+    # 4b. Universal exact FFT-convolved dynamical + MC Thomson-scattering LUT for Module 5
+    conv_lut = build_convolved_scattering_lut(n_photons=200000)
+
+    # 4c. First-principles spherical SMS electron-scattering wind feasibility (Lu 2026 scattering test)
+    wind_table = []
+    for M_s, tau_t in [(1.0e6, 2.0), (1.0e6, 1.0), (3.0e5, 2.0)]:
+        for T_eff, T_w in [(4662.0, 4662.0), (5000.0, 5000.0), (5700.0, 5700.0),
+                           (7000.0, 7000.0), (7000.0, 10000.0), (5000.0, 10000.0)]:
+            if M_s == 3.0e5 and T_eff not in (5000.0, 7000.0):
+                continue
+            if tau_t == 1.0 and T_eff not in (4662.0, 5000.0, 7000.0):
+                continue
+            wind_table.append(analyze_sms_scattering_wind(M_s, T_eff, T_w, tau_e_target=tau_t, Z_sol=0.7))
+
+    # 5. Evaluate spectroscopic LRD catalog (N=62 strictly unique)
     df_spec = evaluate_spectroscopic_catalog(base_dir)
     os.makedirs(os.path.join(base_dir, "outputs"), exist_ok=True)
     df_spec.to_csv(os.path.join(base_dir, "outputs", "spec_lrd_kinematics.csv"), index=False)
 
-    # Summary statistics across all 64 broad-line LRDs
+    # 5b. Empirical (L_BB, FWHM) correlation, per-survey breakdown, Taylor+24 non-LRD control, & surviving SMS candidates
+    rng_bs = np.random.default_rng(42)
+    r_sp, p_sp = spearmanr(df_spec["logLBB_est"], np.log10(df_spec["FWHM_kms"]))
+    ols_slope = float(np.polyfit(df_spec["logLBB_est"], np.log10(df_spec["FWHM_kms"]), 1)[0])
+    bs_idx = rng_bs.integers(0, len(df_spec), size=(2000, len(df_spec)))
+    bs_slopes = [
+        np.polyfit(df_spec["logLBB_est"].values[idx], np.log10(df_spec["FWHM_kms"].values[idx]), 1)[0]
+        for idx in bs_idx
+    ]
+    per_survey = {}
+    for samp, g in df_spec.groupby("sample"):
+        rs, ps = spearmanr(g["logLBB_est"], np.log10(g["FWHM_kms"]))
+        per_survey[samp] = {
+            "N": int(len(g)), "med_logLBB": round(float(g["logLBB_est"].median()), 3),
+            "med_FWHM_kms": round(float(g["FWHM_kms"].median()), 1),
+            "spearman_rho": round(float(rs), 3), "spearman_p": float(f"{ps:.3e}"),
+            "frac_gt_GR_etahalf": round(float((g["logLBB_est"] > 44.241).mean()), 3),
+            "frac_gt_GR_etamax": round(float((g["logLBB_est"] > 44.651).mean()), 3),
+        }
+    df_t24_all = pd.read_csv(os.path.join(base_dir, "data", "taylor24_blagn.csv"))
+    t24_lrd = df_t24_all[df_t24_all["is_lrd"] == 1]
+    t24_non = df_t24_all[df_t24_all["is_lrd"] == 0]
+    ks_t24 = ks_2samp(t24_lrd["FWHM_Ha_kms"], t24_non["FWHM_Ha_kms"])
+    p_gr_h = df_spec["logLBB_est"] <= 44.241
+    p_gr_m = df_spec["logLBB_est"] <= 44.651
+    cands_1p2 = df_spec[p_gr_h & (df_spec["FWHM_kms"] <= 1.2 * df_spec["vesc_SMS_7000K"])]
+    spec_diag = {
+        "spearman_logLBB_logFWHM_rho": round(float(r_sp), 4),
+        "spearman_p": float(f"{p_sp:.3e}"),
+        "ols_slope_dlogFWHM_dlogLBB": round(ols_slope, 4),
+        "ols_slope_boot_se": round(float(np.std(bs_slopes)), 4),
+        "sms_vesc_predicted_slope": 0.25,
+        "slope_tension_sigma_vs_0p25": round(float((0.25 - ols_slope) / np.std(bs_slopes)), 2),
+        "per_survey_breakdown": per_survey,
+        "taylor24_LRD_vs_nonLRD_control": {
+            "N_LRD": int(len(t24_lrd)), "med_FWHM_LRD_kms": round(float(t24_lrd["FWHM_Ha_kms"].median()), 1),
+            "N_nonLRD": int(len(t24_non)), "med_FWHM_nonLRD_kms": round(float(t24_non["FWHM_Ha_kms"].median()), 1),
+            "ks_stat": round(float(ks_t24.statistic), 4), "ks_p": float(f"{ks_t24.pvalue:.3e}"),
+        },
+        "surviving_candidate_counts": {
+            "N_le_GR_etahalf_and_FWHM_le_1p0_vesc7k": int((p_gr_h & (df_spec["FWHM_kms"] <= 1.0 * df_spec["vesc_SMS_7000K"])).sum()),
+            "N_le_GR_etahalf_and_FWHM_le_1p2_vesc7k": int(len(cands_1p2)),
+            "N_le_GR_etahalf_and_FWHM_le_1p5_vesc7k": int((p_gr_h & (df_spec["FWHM_kms"] <= 1.5 * df_spec["vesc_SMS_7000K"])).sum()),
+            "N_le_GR_etamax_and_FWHM_le_1p5_vesc7k": int((p_gr_m & (df_spec["FWHM_kms"] <= 1.5 * df_spec["vesc_SMS_7000K"])).sum()),
+        },
+        "surviving_candidates_GRhalf_1p2vesc7k": [
+            {"sample": r["sample"], "id": r["id"], "z": round(float(r["z"]), 3),
+             "logLBB_est": round(float(r["logLBB_est"]), 3), "FWHM_kms": float(r["FWHM_kms"]),
+             "vesc_7000K": round(float(r["vesc_SMS_7000K"]), 1)}
+            for _, r in cands_1p2.iterrows()
+        ],
+    }
+
+    # Summary statistics across all 62 broad-line LRDs
     spec_summary = {
         "N_total": int(len(df_spec)),
         "by_sample_counts": df_spec["sample"].value_counts().to_dict(),
@@ -434,7 +658,10 @@ def run_module2(base_dir):
         "photon_budget_grid": budget_table,
         "accretion_shock_grid": shock_table,
         "electron_scattering_grid": es_grid,
+        "convolved_scattering_lut": conv_lut,
+        "sms_scattering_wind_feasibility": wind_table,
         "spectroscopic_lrd_summary": spec_summary,
+        "spec62_correlation_and_candidate_census": spec_diag,
     }
     with open(os.path.join(base_dir, "outputs", "balmer_kinematics_results.json"), "w") as f:
         json.dump(out, f, indent=2)
@@ -457,6 +684,6 @@ if __name__ == "__main__":
     for r in res["electron_scattering_grid"]:
         if (r["geometry"] == "backlit" and r["tau_e"] in [1.0, 2.0, 3.0]) or r["geometry"] == "reflection_thick":
             print(f"  {r['geometry']:16s} T_e={r['T_e_K']:6.0f}K tau={r['tau_e']:4.1f} -> FWHM={r['FWHM_kms']:6.1f} km/s (w_exp={r['w_exp_kms']:5.1f})")
-    print("\nSpectroscopic LRD catalog summary (N=64):")
+    print("\nSpectroscopic LRD catalog summary (N=62):")
     for k, v in res["spectroscopic_lrd_summary"].items():
         print(f"  {k}: {v}")

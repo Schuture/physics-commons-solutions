@@ -5,11 +5,11 @@ Master reproduction script for PC-008163:
 
 Runs all five coupled physical + population-level statistical modules in sequence
 with strict single-thread execution and writes all verified outputs to
-submission/PC-008163/outputs/.
+outputs/.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 \
-    python3 submission/PC-008163/run_all.py
+    python3 run_all.py
 """
 
 import os
