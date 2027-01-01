@@ -2,7 +2,7 @@
 PC-003809: Full numerical convergence & limiting-case test suite for snr_ic_model.py
 (Verner+1996 photoabsorption, SIMPL Comptonization, Sedov-Taylor thermal SNR, and
 Blumenthal & Gould 1970 IC-CMB CR-electron cooling).
-Writes submission/PC-003809/results/snr_ic_convergence.json.
+Writes results/snr_ic_convergence.json alongside this script.
 """
 
 from __future__ import annotations

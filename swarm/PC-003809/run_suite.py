@@ -18,8 +18,12 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-TMP = os.path.join(ROOT, ".tmp", "PC-003809")
+if "PC003809_TMP" in os.environ:
+    TMP = os.environ["PC003809_TMP"]
+elif os.path.isdir(os.path.join(HERE, "..", ".tmp")):
+    TMP = os.path.abspath(os.path.join(HERE, "..", ".tmp", "PC-003809"))
+else:
+    TMP = os.path.abspath(os.path.join(HERE, "..", "..", ".tmp", "PC-003809"))
 DRIVER = os.path.join(TMP, "driver_build", "sevn_pop_driver")
 TABLES_ROOT = os.path.join(TMP, "sevn", "tables")
 ZDIRS_ROOT = os.path.join(TMP, "zdirs_auto")
@@ -237,16 +241,105 @@ def build_jobs(n_std: int = 8000, n_var: int = 4000, n_sal: int = 50000, n_kroup
     for nr in [16, 32, 64, 128]:
         jobs.append((f"E_conv_nr{nr}", {"Z": 1e-11, "imf": "int1", "n_bin": 4000, "n_sin": 1000, "n_r": nr}))
 
+    # Group F: Supplemental well-sampled sana_qflat curves (Kroupa & Salpeter) + Salpeter Z=1e-4
+    for Z in [1e-11, 1e-6, 1e-4, 5e-4, 2e-3, 1.4e-2, 2e-2]:
+        ztag = "1.4em2" if Z == 1.4e-2 else f"{Z:.0e}".replace("+", "").replace("e-0", "em").replace("e-", "em")
+        jobs.append((f"F_kroupa_qflat_Z{ztag}", {
+            "Z": Z, "imf": "kroupa", "pairing": "sana_qflat", "qmin_floor": 0.1,
+            "n_bin": n_kroupa, "n_sin": n_kroupa // 10, "t_end": 1000.0,
+        }))
+    jobs.append(("F_sal_Z1em4", {"Z": 1e-4, "imf": "sal", "n_bin": n_sal, "n_sin": n_sal // 10}))
+    for Z in [1e-11, 5e-4, 2e-2]:
+        ztag = f"{Z:.0e}".replace("+", "").replace("e-0", "em").replace("e-", "em")
+        jobs.append((f"F_sal_qflat_Z{ztag}", {
+            "Z": Z, "imf": "sal", "pairing": "sana_qflat", "qmin_floor": 0.1,
+            "n_bin": 30000, "n_sin": 3000,
+        }))
+
+    # Group G: High-statistics --sn_only runs for converged single+binary PISN/CCSN yields
+    jobs.extend([
+        ("G_sn_popIII_sal", {"Z": 1e-11, "imf": "sal", "n_bin": 10000, "n_sin": 100000, "sn_only": True}),
+        ("G_sn_popIII_int2", {"Z": 1e-11, "imf": "int2", "n_bin": 16000, "n_sin": 30000, "sn_only": True}),
+        ("G_sn_popIII_int1", {"Z": 1e-11, "imf": "int1", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_popIII_int05", {"Z": 1e-11, "imf": "int05", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_popIII_int0", {"Z": 1e-11, "imf": "int0", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_popIII_top", {"Z": 1e-11, "imf": "top", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_popIII_logflat5", {"Z": 1e-11, "imf": "logflat5", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_emp_int1", {"Z": 5e-4, "imf": "int1", "n_bin": 8000, "n_sin": 20000, "sn_only": True}),
+        ("G_sn_emp_top", {"Z": 5e-4, "imf": "top", "n_bin": 4000, "n_sin": 10000, "sn_only": True}),
+    ])
+
+    return jobs
+
+
+def select_tier(jobs: list[tuple[str, dict]], mode: str) -> list[tuple[str, dict]]:
+    job_map = dict(jobs)
+    if mode == "sn_hi":
+        return [(n, p) for n, p in jobs if n.startswith("G_sn_")]
+    if mode == "tier1a":
+        names = [
+            "A_int1_Z1em11", "A_sal_Z1em11", "B_popIII_int2", "B_popIII_int05",
+            "B_popIII_int0", "B_popIII_top", "B_popIII_logflat5",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier1b":
+        names = [
+            "A_int1_Z5em4", "A_sal_Z5em4", "B_emp_int2", "B_emp_int05", "B_emp_int0", "B_emp_top",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier1":
+        names = [
+            "A_int1_Z1em11", "A_sal_Z1em11", "B_popIII_int2", "B_popIII_int05",
+            "B_popIII_int0", "B_popIII_top", "B_popIII_logflat5",
+            "A_int1_Z5em4", "A_sal_Z5em4", "B_emp_int2", "B_emp_int05", "B_emp_int0", "B_emp_top",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier2_key":
+        names = [
+            "F_kroupa_qflat_Z1em11", "F_kroupa_qflat_Z1em6", "F_kroupa_qflat_Z1em4",
+            "F_kroupa_qflat_Z5em4", "F_kroupa_qflat_Z2em3", "F_kroupa_qflat_Z1.4em2", "F_kroupa_qflat_Z2em2",
+            "A_int1_Z1em4", "A_int1_Z1em6", "A_int1_Z2em2",
+            "C_qflat_int1_Z1em11", "C_qflat_int1_Z1em4", "C_qflat_int1_Z5em4", "C_qflat_int1_Z2em2",
+            "F_sal_Z1em4", "A_sal_Z1em6", "A_sal_Z2em2",
+            "F_sal_qflat_Z1em11", "F_sal_qflat_Z5em4", "F_sal_qflat_Z2em2",
+            "A_kroupa_Z1em11", "A_kroupa_Z1em6", "A_kroupa_Z1em4", "A_kroupa_Z5em4",
+            "A_kroupa_Z2em3", "A_kroupa_Z1.4em2", "A_kroupa_Z2em2",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier2":
+        names = [
+            "A_int1_Z1em6", "A_int1_Z1em4", "A_int1_Z1em3", "A_int1_Z2em3",
+            "A_int1_Z6em3", "A_int1_Z1.4em2", "A_int1_Z2em2",
+            "C_qflat_int1_Z1em11", "C_qflat_int1_Z1em6", "C_qflat_int1_Z1em4",
+            "C_qflat_int1_Z5em4", "C_qflat_int1_Z2em3", "C_qflat_int1_Z1.4em2", "C_qflat_int1_Z2em2",
+            "F_kroupa_qflat_Z1em11", "F_kroupa_qflat_Z1em6", "F_kroupa_qflat_Z1em4",
+            "F_kroupa_qflat_Z5em4", "F_kroupa_qflat_Z2em3", "F_kroupa_qflat_Z1.4em2", "F_kroupa_qflat_Z2em2",
+            "A_sal_Z1em6", "F_sal_Z1em4", "A_sal_Z2em2",
+            "F_sal_qflat_Z1em11", "F_sal_qflat_Z5em4", "F_sal_qflat_Z2em2",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier3_top":
+        names = [
+            "C_popIII_mt_eddf1", "C_popIII_pisn_disabled", "C_popIII_ce_a0.3",
+            "C_popIII_fb_0.50", "C_popIII_mt_fmt0.2", "C_popIII_ce_a1.0",
+            "C_popIII_pair_sana_qflat", "C_popIII_mt_fmt1.0", "C_popIII_rlostab_hurley",
+            "C_popIII_ecc_zero", "C_popIII_ce_a5.0", "C_popIII_kick_hobbs",
+            "C_popIII_kick_zeros", "C_top_pisn_disabled",
+        ]
+        return [(n, job_map[n]) for n in names if n in job_map]
+    if mode == "tier3":
+        return [(n, p) for n, p in jobs if n.startswith(("C_popIII_", "C_top_", "C_emp_"))]
     return jobs
 
 
 def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else "full"
-    n_threads = int(os.environ.get("PC003809_THREADS", "4"))
+    n_threads = int(os.environ.get("PC003809_THREADS", "2"))
     if mode == "fast":
         jobs = build_jobs(n_std=4000, n_var=2500, n_sal=25000, n_kroupa=30000, n_conv_hi=10000, n_threads=n_threads)
     else:
         jobs = build_jobs(n_std=8000, n_var=4000, n_sal=50000, n_kroupa=60000, n_conv_hi=25000, n_threads=n_threads)
+        jobs = select_tier(jobs, mode)
     t_start = time.time()
     print(f"[SUITE] mode={mode}, {len(jobs)} jobs, n_threads={n_threads}, out={OUT_DIR}", flush=True)
     for idx, (name, p) in enumerate(jobs):

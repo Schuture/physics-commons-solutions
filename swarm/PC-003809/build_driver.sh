@@ -4,10 +4,15 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "${HERE}/../.." && pwd)"
-TMP="${ROOT}/.tmp/PC-003809"
+if [ -n "${PC003809_TMP:-}" ]; then
+    TMP="${PC003809_TMP}"
+elif [ -d "${HERE}/../.tmp" ]; then
+    TMP="$(cd "${HERE}/.." && pwd)/.tmp/PC-003809"
+else
+    TMP="$(cd "${HERE}/../.." && pwd)/.tmp/PC-003809"
+fi
 SEVN_COMMIT="a0c4cab7b1685171673c5fcc10cfca44217e68e5"
-NJOBS="${NJOBS:-4}"
+NJOBS="${NJOBS:-2}"
 
 mkdir -p "${TMP}"
 if [ ! -d "${TMP}/sevn/.git" ]; then

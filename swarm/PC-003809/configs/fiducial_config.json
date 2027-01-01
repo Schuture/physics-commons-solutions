@@ -37,8 +37,10 @@
     "l_min_erg": 1e33,
     "disk_n_r": 64,
     "disk_sed_mode": "slim (Poutanen+2007); cap and uncap also recorded",
+    "hmxb_donor_mass_threshold_Msun": 5.0,
     "simpl_f_sc": 0.15,
-    "simpl_gamma_c": 1.8
+    "simpl_gamma_c": 1.8,
+    "simpl_kernel": "exact photon-conserving bin-averaged apply_simpl_comptonization (C++ midpoint jack_05_2_sc retained for regression)"
   },
   "snr_ic_fiducial_params": {
     "z": 20.0,
@@ -51,8 +53,8 @@
     "p_inj": 2.2,
     "ic_n_gamma": 480,
     "ic_n_eps_cmb": 60,
-    "verner96_file": "submission/PC-003809/data/verner96_photo.dat",
-    "phfit2_file": "submission/PC-003809/data/phfit2.f",
+    "verner96_file": "data/verner96_photo.dat",
+    "phfit2_file": "data/phfit2.f",
     "verner96_source": "https://www.pa.uky.edu/~verner/dima/photo/",
     "primordial_X": 0.753,
     "primordial_Y": 0.247

@@ -314,20 +314,29 @@ struct Accum {
     uint64_t n_sin_failed = 0;
     uint64_t n_zams_resampled = 0;
     uint64_t n_xrb_binaries = 0;
+    uint64_t n_hmxb_binaries = 0;
     double dm_jit_sum = 0.0;          // audit: (dMRLOdt+dMaccwinddt)*dt
     double dm_act_sum = 0.0;          // audit: (Mass - Mass_0)
 
     // Integrated Energy [erg] (divide by M_formed_total [Msun] * (t_end*1e6) [yr] to get L_X/SFR [erg/s/(Msun/yr)]!)
     // Actually: sum(L [erg/s] * dt [Myr]) * 1e6 = [erg/s * yr], dividing by M_formed [Msun] gives [erg/s / (Msun/yr)]!
-    std::vector<double> dLdE_edd;     // [N_EDD * NT * NE]
-    std::vector<double> dLdE_chan;    // [N_CHAN * NT * NE] (slim mode)
-    std::vector<double> dLdE_jack_mcd; // [N_JACK * NE] slim pure MCD (SIMPL applied linearly at end!)
+    std::vector<double> dLdE_edd;      // [N_EDD * NT * NE] all XRBs
+    std::vector<double> dLdE_hmxb_edd; // [N_EDD * NT * NE] HMXB only (M_donor >= 5 Msun)
+    std::vector<double> dLdE_chan;     // [N_CHAN * NT * NE] (slim mode)
+    std::vector<double> dLdE_jack_mcd;      // [N_JACK * NE] slim pure MCD all XRBs
+    std::vector<double> dLdE_hmxb_jack_mcd; // [N_JACK * NE] slim pure MCD HMXB only
     std::vector<double> jack_05_2_sc;  // [N_JACK] slim + fiducial SIMPL 0.5-2 keV
     std::vector<double> jack_05_2_no;  // [N_JACK] slim + pure MCD 0.5-2 keV
     std::vector<double> jack_05_8_sc;  // [N_JACK] slim + fiducial SIMPL 0.5-8 keV
     std::vector<double> jack_01_2_sc;  // [N_JACK] slim + fiducial SIMPL 0.1-2 keV
     std::vector<double> jack_2_10_sc;  // [N_JACK] slim + fiducial SIMPL 2-10 keV
     std::vector<double> jack_bol;      // [N_JACK] slim bolometric
+    std::vector<double> jack_hmxb_05_2_sc;
+    std::vector<double> jack_hmxb_05_2_no;
+    std::vector<double> jack_hmxb_05_8_sc;
+    std::vector<double> jack_hmxb_01_2_sc;
+    std::vector<double> jack_hmxb_2_10_sc;
+    std::vector<double> jack_hmxb_bol;
     std::vector<double> jack_mass;     // [N_JACK]
     std::vector<double> xlf_05_2;      // [N_LBIN] in yr (for L_0.5_2 slim+MCD)
     std::vector<double> xrb_time_chan; // [N_CHAN] in Myr
@@ -343,14 +352,22 @@ struct Accum {
 
     Accum()
         : dLdE_edd(N_EDD * NT * NE, 0.0),
+          dLdE_hmxb_edd(N_EDD * NT * NE, 0.0),
           dLdE_chan(N_CHAN * NT * NE, 0.0),
           dLdE_jack_mcd(N_JACK * NE, 0.0),
+          dLdE_hmxb_jack_mcd(N_JACK * NE, 0.0),
           jack_05_2_sc(N_JACK, 0.0),
           jack_05_2_no(N_JACK, 0.0),
           jack_05_8_sc(N_JACK, 0.0),
           jack_01_2_sc(N_JACK, 0.0),
           jack_2_10_sc(N_JACK, 0.0),
           jack_bol(N_JACK, 0.0),
+          jack_hmxb_05_2_sc(N_JACK, 0.0),
+          jack_hmxb_05_2_no(N_JACK, 0.0),
+          jack_hmxb_05_8_sc(N_JACK, 0.0),
+          jack_hmxb_01_2_sc(N_JACK, 0.0),
+          jack_hmxb_2_10_sc(N_JACK, 0.0),
+          jack_hmxb_bol(N_JACK, 0.0),
           jack_mass(N_JACK, 0.0),
           xlf_05_2(N_LBIN, 0.0),
           xrb_time_chan(N_CHAN, 0.0),
@@ -374,20 +391,29 @@ struct Accum {
         n_sin_failed += o.n_sin_failed;
         n_zams_resampled += o.n_zams_resampled;
         n_xrb_binaries += o.n_xrb_binaries;
+        n_hmxb_binaries += o.n_hmxb_binaries;
         dm_jit_sum += o.dm_jit_sum;
         dm_act_sum += o.dm_act_sum;
         auto acc_v = [](std::vector<double>& a, const std::vector<double>& b) {
             for (size_t i = 0; i < a.size(); ++i) a[i] += b[i];
         };
         acc_v(dLdE_edd, o.dLdE_edd);
+        acc_v(dLdE_hmxb_edd, o.dLdE_hmxb_edd);
         acc_v(dLdE_chan, o.dLdE_chan);
         acc_v(dLdE_jack_mcd, o.dLdE_jack_mcd);
+        acc_v(dLdE_hmxb_jack_mcd, o.dLdE_hmxb_jack_mcd);
         acc_v(jack_05_2_sc, o.jack_05_2_sc);
         acc_v(jack_05_2_no, o.jack_05_2_no);
         acc_v(jack_05_8_sc, o.jack_05_8_sc);
         acc_v(jack_01_2_sc, o.jack_01_2_sc);
         acc_v(jack_2_10_sc, o.jack_2_10_sc);
         acc_v(jack_bol, o.jack_bol);
+        acc_v(jack_hmxb_05_2_sc, o.jack_hmxb_05_2_sc);
+        acc_v(jack_hmxb_05_2_no, o.jack_hmxb_05_2_no);
+        acc_v(jack_hmxb_05_8_sc, o.jack_hmxb_05_8_sc);
+        acc_v(jack_hmxb_01_2_sc, o.jack_hmxb_01_2_sc);
+        acc_v(jack_hmxb_2_10_sc, o.jack_hmxb_2_10_sc);
+        acc_v(jack_hmxb_bol, o.jack_hmxb_bol);
         acc_v(jack_mass, o.jack_mass);
         acc_v(xlf_05_2, o.xlf_05_2);
         acc_v(xrb_time_chan, o.xrb_time_chan);
@@ -704,6 +730,7 @@ int main(int argc, char** argv) {
             };
             utilities::mtrand.seed(ic.rseed);
             bool saw_xrb = false;
+            bool saw_hmxb = false;
             bool sn_done[2] = {false, false};
             try {
                 Binstar binary(&sevnio, params, i, ic.rseed);
@@ -791,10 +818,12 @@ int main(int argc, char** argv) {
                         double R_out = std::max(10.0 * R_in, 0.9 * R_rl);
 
                         bool is_rlo = (mdot_rlo >= mdot_wind);
+                        bool is_hmxb = (m_dn >= 5.0);
                         int chan = 0;
-                        if (m_dn >= 5.0) {
+                        if (is_hmxb) {
                             if (is_bh) chan = is_rlo ? 0 : 1;
                             else       chan = is_rlo ? 2 : 3;
+                            saw_hmxb = true;
                         } else {
                             chan = is_bh ? 4 : 5;
                         }
@@ -808,7 +837,9 @@ int main(int argc, char** argv) {
                                                  E_erg, bb_geom_pref, cfg.n_r, L_E_tmp, L_bol);
                             int base_e = (em * NT + tb) * NE;
                             for (int ie = 0; ie < NE; ++ie) {
-                                acc.dLdE_edd[base_e + ie] += L_E_tmp[ie] * dt_yr;
+                                double v = L_E_tmp[ie] * dt_yr;
+                                acc.dLdE_edd[base_e + ie] += v;
+                                if (is_hmxb) acc.dLdE_hmxb_edd[base_e + ie] += v;
                             }
                             if (em == 1) { // slim = fiducial
                                 int base_c = (chan * NT + tb) * NE;
@@ -818,10 +849,15 @@ int main(int argc, char** argv) {
                                     double v = L_E_tmp[ie] * dt_yr;
                                     acc.dLdE_chan[base_c + ie] += v;
                                     acc.dLdE_jack_mcd[base_j + ie] += v;
+                                    if (is_hmxb) acc.dLdE_hmxb_jack_mcd[base_j + ie] += v;
                                     if (E_cen[ie] >= 0.5 && E_cen[ie] <= 2.0) l052_no += L_E_tmp[ie] * dE[ie];
                                 }
                                 acc.jack_05_2_no[ic.bucket] += l052_no * dt_yr;
                                 acc.jack_bol[ic.bucket] += L_bol * dt_yr;
+                                if (is_hmxb) {
+                                    acc.jack_hmxb_05_2_no[ic.bucket] += l052_no * dt_yr;
+                                    acc.jack_hmxb_bol[ic.bucket] += L_bol * dt_yr;
+                                }
                                 if (l052_no >= 1e34) {
                                     int lb = find_log_bin(l052_no, 1e34, 1e42, N_LBIN);
                                     if (lb >= 0) acc.xlf_05_2[lb] += dt_yr;
@@ -832,6 +868,7 @@ int main(int argc, char** argv) {
                     if (t_now >= cfg.t_end) break;
                 }
                 if (saw_xrb) acc.n_xrb_binaries++;
+                if (saw_hmxb) acc.n_hmxb_binaries++;
                 acc.n_bin_evolved++;
             } catch (...) {
                 acc.n_bin_failed++;
@@ -892,6 +929,13 @@ int main(int argc, char** argv) {
         tot.jack_05_8_sc[b] = integrate_band_simpl(spec, E_cen, dE, 0.5, 8.0, cfg.f_sc, cfg.gamma_c);
         tot.jack_01_2_sc[b] = integrate_band_simpl(spec, E_cen, dE, 0.1, 2.0, cfg.f_sc, cfg.gamma_c);
         tot.jack_2_10_sc[b] = integrate_band_simpl(spec, E_cen, dE, 2.0, 10.0, cfg.f_sc, cfg.gamma_c);
+
+        std::vector<double> spec_h(tot.dLdE_hmxb_jack_mcd.begin() + b * NE,
+                                   tot.dLdE_hmxb_jack_mcd.begin() + (b + 1) * NE);
+        tot.jack_hmxb_05_2_sc[b] = integrate_band_simpl(spec_h, E_cen, dE, 0.5, 2.0, cfg.f_sc, cfg.gamma_c);
+        tot.jack_hmxb_05_8_sc[b] = integrate_band_simpl(spec_h, E_cen, dE, 0.5, 8.0, cfg.f_sc, cfg.gamma_c);
+        tot.jack_hmxb_01_2_sc[b] = integrate_band_simpl(spec_h, E_cen, dE, 0.1, 2.0, cfg.f_sc, cfg.gamma_c);
+        tot.jack_hmxb_2_10_sc[b] = integrate_band_simpl(spec_h, E_cen, dE, 2.0, 10.0, cfg.f_sc, cfg.gamma_c);
     }
 
     // Write compact JSON output
@@ -944,6 +988,7 @@ int main(int argc, char** argv) {
     os << "    \"n_sin_failed\": " << tot.n_sin_failed << ",\n";
     os << "    \"n_zams_resampled\": " << tot.n_zams_resampled << ",\n";
     os << "    \"n_xrb_binaries\": " << tot.n_xrb_binaries << ",\n";
+    os << "    \"n_hmxb_binaries\": " << tot.n_hmxb_binaries << ",\n";
     os << "    \"dm_jit_sum\": " << fmt_dbl(tot.dm_jit_sum, 8) << ",\n";
     os << "    \"dm_act_sum\": " << fmt_dbl(tot.dm_act_sum, 8) << "\n";
     os << "  },\n";
@@ -957,9 +1002,18 @@ int main(int argc, char** argv) {
     os << "  \"jack_01_2_sc\": "; write_vec(os, tot.jack_01_2_sc); os << ",\n";
     os << "  \"jack_2_10_sc\": "; write_vec(os, tot.jack_2_10_sc); os << ",\n";
     os << "  \"jack_bol\": "; write_vec(os, tot.jack_bol); os << ",\n";
+    os << "  \"jack_hmxb_05_2_sc\": "; write_vec(os, tot.jack_hmxb_05_2_sc); os << ",\n";
+    os << "  \"jack_hmxb_05_2_no\": "; write_vec(os, tot.jack_hmxb_05_2_no); os << ",\n";
+    os << "  \"jack_hmxb_05_8_sc\": "; write_vec(os, tot.jack_hmxb_05_8_sc); os << ",\n";
+    os << "  \"jack_hmxb_01_2_sc\": "; write_vec(os, tot.jack_hmxb_01_2_sc); os << ",\n";
+    os << "  \"jack_hmxb_2_10_sc\": "; write_vec(os, tot.jack_hmxb_2_10_sc); os << ",\n";
+    os << "  \"jack_hmxb_bol\": "; write_vec(os, tot.jack_hmxb_bol); os << ",\n";
+    os << "  \"dLdE_jack_mcd_flat\": "; write_vec(os, tot.dLdE_jack_mcd); os << ",\n";
+    os << "  \"dLdE_hmxb_jack_mcd_flat\": "; write_vec(os, tot.dLdE_hmxb_jack_mcd); os << ",\n";
     os << "  \"xrb_time_chan_Myr\": "; write_vec(os, tot.xrb_time_chan); os << ",\n";
     os << "  \"xlf_05_2_yr\": "; write_vec(os, tot.xlf_05_2); os << ",\n";
     os << "  \"dLdE_edd_flat\": "; write_vec(os, tot.dLdE_edd); os << ",\n";
+    os << "  \"dLdE_hmxb_edd_flat\": "; write_vec(os, tot.dLdE_hmxb_edd); os << ",\n";
     os << "  \"dLdE_chan_flat\": "; write_vec(os, tot.dLdE_chan); os << ",\n";
     os << "  \"sn_count_flat\": "; write_vec(os, tot.sn_count); os << ",\n";
     os << "  \"sn_mej_flat\": "; write_vec(os, tot.sn_mej); os << ",\n";
@@ -974,15 +1028,17 @@ int main(int argc, char** argv) {
 
     // Summary stdout line
     double sum_05_2_sc = std::accumulate(tot.jack_05_2_sc.begin(), tot.jack_05_2_sc.end(), 0.0) / M_tot;
+    double sum_hmxb_05_2_sc = std::accumulate(tot.jack_hmxb_05_2_sc.begin(), tot.jack_hmxb_05_2_sc.end(), 0.0) / M_tot;
     double sum_05_8_sc = std::accumulate(tot.jack_05_8_sc.begin(), tot.jack_05_8_sc.end(), 0.0) / M_tot;
     double sum_05_2_no = std::accumulate(tot.jack_05_2_no.begin(), tot.jack_05_2_no.end(), 0.0) / M_tot;
     std::cout << "[DONE] Z=" << cfg.Z << " imf=" << cfg.imf << " n_bin=" << cfg.n_bin
               << " wall=" << wall_s << "s"
               << " n_xrb=" << tot.n_xrb_binaries
+              << " n_hmxb=" << tot.n_hmxb_binaries
               << " failed=" << tot.n_bin_failed << "/" << tot.n_sin_failed
-              << " L05_2(sc)=" << sum_05_2_sc
-              << " L05_2(no)=" << sum_05_2_no
-              << " L05_8(sc)=" << sum_05_8_sc
+              << " L05_2(tot)=" << sum_05_2_sc
+              << " L05_2(hmxb)=" << sum_hmxb_05_2_sc
+              << " L05_8(tot)=" << sum_05_8_sc
               << " dm_ratio=" << (tot.dm_act_sum > 0 ? tot.dm_jit_sum / tot.dm_act_sum : 0.0)
               << std::endl;
     return 0;
