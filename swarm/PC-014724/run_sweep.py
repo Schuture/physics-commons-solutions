@@ -7,19 +7,19 @@ Headlines:
   - 3D Hall-MHD:   N=64^3, nu=eta=2e-3, d_i=0.10, k_init=[2,4], t=[1.5, 4.0]
     (validated against N=32^3 and N=128^3 check if invoked via stage 'd3_128'.)
 
-Note on core cap: respects OMP_NUM_THREADS (default 4).
+Note on core cap: respects OMP_NUM_THREADS (default 2).
+Work directory: set PC014724_WORK env var (defaults to ./.tmp/pc014724).
 """
 import csv, os, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
-WORK = os.path.join(REPO, ".tmp", "pc014724")
+WORK = os.environ.get("PC014724_WORK", os.path.join(os.getcwd(), ".tmp", "pc014724"))
 DATA = os.path.join(ROOT, "data")
 os.makedirs(WORK, exist_ok=True)
 os.makedirs(DATA, exist_ok=True)
 
 ENV = os.environ.copy()
-ENV["OMP_NUM_THREADS"] = ENV.get("OMP_NUM_THREADS", "4")
+ENV["OMP_NUM_THREADS"] = ENV.get("OMP_NUM_THREADS", "2")
 ENV["OPENBLAS_NUM_THREADS"] = "1"
 ENV["MKL_NUM_THREADS"] = "1"
 

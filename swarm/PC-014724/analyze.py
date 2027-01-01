@@ -41,7 +41,11 @@ def summarize_events(path):
             res[name] = {"n": 0}
             continue
         entry = {"n": n}
-        for col in ["dlnmu", "kappa_ad", "epar_frac", "J_norm", "dlnB", "dtheta", "B_loc", "K_loc"]:
+        cand_cols = ["t_ev", "dlnmu", "kappa_ad", "epar_frac", "J_norm", "J_rel",
+                     "J_loc", "J_loc_rel", "J_rms_ev", "dlnB", "dtheta", "B_loc", "K_loc"]
+        for col in cand_cols:
+            if col not in d:
+                continue
             arr = d[col][m]
             entry[col] = {
                 "median": float(np.median(arr)),
@@ -204,13 +208,14 @@ def main():
             break
     if hl:
         nm, es = hl
-        cols = ["dlnmu", "kappa_ad", "epar_frac", "J_norm", "dlnB", "dtheta"]
+        j_col = "J_rel" if ("entry" in es and "J_rel" in es["entry"]) else "J_norm"
+        cols = ["dlnmu", "kappa_ad", "epar_frac", j_col, "dlnB", "dtheta"]
         cats = ["entry", "escape", "mid_trap", "open_ctrl"]
         fig, axes = plt.subplots(2, 3, figsize=(11, 6.2))
         for ax, col in zip(axes.ravel(), cols):
             meds, lo, hi = [], [], []
             for c in cats:
-                if c in es and es[c].get("n", 0) > 0:
+                if c in es and es[c].get("n", 0) > 0 and col in es[c]:
                     m_ = es[c][col]["median"]
                     meds.append(m_)
                     lo.append(m_ - es[c][col]["q25"])
@@ -220,11 +225,11 @@ def main():
             x = np.arange(len(cats))
             ax.bar(x, meds, yerr=[lo, hi], capsize=3, alpha=0.8)
             ax.set_xticks(x); ax.set_xticklabels(cats, rotation=20, fontsize=8)
-            ax.set_title(col)
+            ax.set_title(r"$|\mathbf{J}|/J_{\rm rms}(t)$" if col == "J_rel" else col)
             if col in ["dlnmu", "kappa_ad", "epar_frac"]:
                 ax.set_yscale("log")
             ax.grid(alpha=0.3, axis="y")
-        fig.suptitle(f"Entry/Escape Causal Diagnostics ({nm})")
+        fig.suptitle(f"Entry/Escape Diagnostics ({nm})")
         plt.tight_layout()
         plt.savefig(os.path.join(out_dir, "fig_events.png"), dpi=150)
         plt.close()

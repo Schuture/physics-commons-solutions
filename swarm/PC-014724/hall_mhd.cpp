@@ -40,7 +40,8 @@ struct Config {
     double t_end = 8.0;
     double t_save_start = 2.0;
     double t_save_dt = 0.05;
-    double db_rms = 0.30; // initial fluctuating b_rms (and u_rms = db_rms)
+    double db_rms = 0.30; // initial fluctuating b_rms (and u_rms = db_rms unless du_rms >= 0)
+    double du_rms = -1.0; // optional initial fluctuating u_rms (<0 => equals db_rms)
     double k_init_min = 1.0;
     double k_init_max = 3.0;
     double cross_hel = 0.0; // target normalized cross helicity in (-1, 1)
@@ -596,7 +597,8 @@ struct Solver {
             u2 += (std::norm(s.f[0][i])+std::norm(s.f[1][i])+std::norm(s.f[2][i])) * invM2;
             b2 += (std::norm(s.f[3][i])+std::norm(s.f[4][i])+std::norm(s.f[5][i])) * invM2;
         }
-        double su = cfg.db_rms / std::sqrt(u2);
+        double target_u = (cfg.du_rms >= 0.0) ? cfg.du_rms : cfg.db_rms;
+        double su = target_u / std::sqrt(u2);
         double sb = cfg.db_rms / std::sqrt(b2);
         double c_h = cfg.cross_hel;
         if (std::abs(c_h) > 0.0) {
@@ -612,7 +614,7 @@ struct Solver {
             u2 = 0;
             for (size_t i = 0; i < M; ++i)
                 u2 += (std::norm(s.f[0][i])+std::norm(s.f[1][i])+std::norm(s.f[2][i])) * invM2;
-            su = cfg.db_rms / std::sqrt(u2);
+            su = target_u / std::sqrt(u2);
             for (size_t i = 0; i < M; ++i)
                 for (int c = 0; c < 3; ++c) s.f[c][i] *= su;
         } else {
@@ -668,7 +670,7 @@ struct Solver {
 static void print_usage() {
     std::cerr << "Usage: hall_mhd [--dim 2|3] [--N 128] [--di 0.08] [--nu 2e-3] [--eta 2e-3]\n"
                  "                [--B0 1.0] [--dt 0.005] [--t_end 8.0] [--t_save_start 2.0] [--t_save_dt 0.05]\n"
-                 "                [--db 0.30] [--kmin 1] [--kmax 3] [--cross_hel 0] [--seed 42]\n"
+                 "                [--db 0.30] [--du -1] [--kmin 1] [--kmax 3] [--cross_hel 0] [--seed 42]\n"
                  "                [--mode turb|wave|ideal_test] [--wave_k kx,ky,kz] [--wave_pol 1|-1]\n"
                  "                [--outdir .] [--no_frames]\n";
 }
@@ -692,6 +694,7 @@ int main(int argc, char** argv) {
         else if (a == "--t_save_start") cfg.t_save_start = std::stod(next());
         else if (a == "--t_save_dt") cfg.t_save_dt = std::stod(next());
         else if (a == "--db") cfg.db_rms = std::stod(next());
+        else if (a == "--du") cfg.du_rms = std::stod(next());
         else if (a == "--kmin") cfg.k_init_min = std::stod(next());
         else if (a == "--kmax") cfg.k_init_max = std::stod(next());
         else if (a == "--cross_hel") cfg.cross_hel = std::stod(next());

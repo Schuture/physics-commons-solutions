@@ -444,6 +444,7 @@ struct RunConfig {
     double c_light = 100.0;  // c / v_A
     double alpha_e = 400.0;  // Omega_ce0 * tau_A = (m_i/m_e)*(L0/d_i)
     double d_theta = 0.1;    // Omega_ce0 * dt
+    double t_start = -1.0;   // optional start time into frames.bin (<0 => meta.t_start)
     double t_max = 6.0;      // max tracking duration (tau_A)
     double diag_dt = 0.005;  // diagnostic sample spacing (tau_A)
     int seed = 123;
@@ -456,6 +457,7 @@ struct RunConfig {
     bool include_res = true;
     bool save_events = true;
     bool save_traj_sample = false;
+    bool save_time_series = false;
     // Trapping criteria parameters
     double c1_xi_min = 0.03;
     int c1_nb_min = 2;
@@ -616,7 +618,8 @@ struct Sample {
     float B;             // |B|
     float mu;            // p_perp^2 / (2 B)
     float kappa_mag;     // |kappa|
-    float J_norm;        // |J|
+    float J_norm;        // |J| (unnormalized local current density)
+    float J_rms_box;     // instantaneous box-averaged J_rms(t)
     float W_par, W_curv, W_gradB, W_pol; // instantaneous power (multiplied by diag_dt -> work)
     float W_e_par, W_e_ideal, W_e_hall, W_e_res_perp; // exact Boris work accumulated over this interval!
     int32_t struct_id;
@@ -820,11 +823,14 @@ static void accumulate_summary(TrappingSummary& S, const std::vector<Sample>& tr
 
 struct EventRow {
     uint8_t kind; // 0=entry, 1=escape, 2=mid_trap, 3=open_ctrl
-    float dlnmu, kappa_ad, epar_frac, J_norm, dlnB, dtheta, B_loc, K_loc;
+    int32_t ep_id; // >=0 pairs entry/escape/mid_trap of the same C1 episode; -1 for open_ctrl
+    float t_ev;
+    float dlnmu, kappa_ad, epar_frac, J_norm, J_rel, J_loc, J_loc_rel, J_rms_ev, dlnB, dtheta, B_loc, K_loc;
 };
 
 static void record_event(std::vector<EventRow>& evs, const std::vector<Sample>& tr,
-                         int ns, int idx_ev, int hw, uint8_t kind, double rho_norm_alpha)
+                         int ns, int idx_ev, int hw, uint8_t kind, int32_t ep_id,
+                         double t0, double diag_dt, double rho_norm_alpha)
 {
     int a = std::max(1, idx_ev - hw), b = std::min(ns - 1, idx_ev + hw);
     if (b <= a) return;
@@ -834,19 +840,27 @@ static void record_event(std::vector<EventRow>& evs, const std::vector<Sample>& 
     double th_a = std::acos(std::clamp(double(tr[a].xi), -1.0, 1.0));
     double th_b = std::acos(std::clamp(double(tr[b].xi), -1.0, 1.0));
     double dtheta = std::abs(th_b - th_a);
-    double kappa_max = 0.0, J_max = 0.0, w_epar = 0.0;
+    double kappa_max = 0.0, J_max = 0.0, J_rel_max = 0.0, w_epar = 0.0;
     for (int i = a; i <= b; ++i) {
         if (tr[i].kappa_mag > kappa_max) kappa_max = tr[i].kappa_mag;
         if (tr[i].J_norm > J_max) J_max = tr[i].J_norm;
+        double jr = double(tr[i].J_norm) / std::max(1e-12, double(tr[i].J_rms_box));
+        if (jr > J_rel_max) J_rel_max = jr;
         w_epar += std::abs(tr[i].W_e_par);
     }
     double K_loc = std::max(1e-12, double(tr[idx_ev].K));
     double B_loc = std::max(1e-12, double(tr[idx_ev].B));
+    double J_loc = double(tr[idx_ev].J_norm);
+    double J_rms_ev = std::max(1e-12, double(tr[idx_ev].J_rms_box));
+    double J_loc_rel = J_loc / J_rms_ev;
     double p_loc = std::sqrt(2.0 * K_loc); // nonrel/mildly-rel estimate
     double rho_loc = p_loc / (rho_norm_alpha * B_loc);
     double kappa_ad = (kappa_max * rho_loc > 1e-12) ? (1.0 / std::sqrt(kappa_max * rho_loc)) : 1e3;
-    evs.push_back({kind, (float)dlnmu, (float)std::min(1e3, kappa_ad), (float)(w_epar / K_loc),
-                   (float)J_max, (float)dlnB, (float)dtheta, (float)B_loc, (float)K_loc});
+    double t_ev = t0 + idx_ev * diag_dt;
+    evs.push_back({kind, ep_id, (float)t_ev, (float)dlnmu, (float)std::min(1e3, kappa_ad),
+                   (float)(w_epar / K_loc), (float)J_max, (float)J_rel_max, (float)J_loc,
+                   (float)J_loc_rel, (float)J_rms_ev, (float)dlnB, (float)dtheta,
+                   (float)B_loc, (float)K_loc});
 }
 
 // One exact relativistic Boris step with exact additive work decomposition!
@@ -919,8 +933,8 @@ static void print_usage() {
     std::cerr << "Usage: test_electrons [--field_dir DIR | --analytic uniform|mirror|alfven|zeroE]\n"
                  "                      [--method boris|gca] [--outdir DIR] [--n_part 2048]\n"
                  "                      [--v0 10] [--c 100] [--alpha 400] [--d_theta 0.1]\n"
-                 "                      [--t_max 6.0] [--diag_dt 0.005] [--seed 123]\n"
-                 "                      [--no_hall] [--no_res] [--no_events] [--save_traj]\n"
+                 "                      [--t_start -1] [--t_max 6.0] [--diag_dt 0.005] [--seed 123]\n"
+                 "                      [--no_hall] [--no_res] [--no_events] [--save_traj] [--save_ts]\n"
                  "                      [--ell 0.6] [--c1_nb 2] [--c1_R 1.02] [--c2_tau 0.2] [--c3_W 0.5] [--c3_C 0.25]\n";
 }
 
@@ -941,6 +955,7 @@ int main(int argc, char** argv) {
         else if (a == "--c") rc.c_light = std::stod(next());
         else if (a == "--alpha") rc.alpha_e = std::stod(next());
         else if (a == "--d_theta") rc.d_theta = std::stod(next());
+        else if (a == "--t_start") rc.t_start = std::stod(next());
         else if (a == "--t_max") rc.t_max = std::stod(next());
         else if (a == "--diag_dt") rc.diag_dt = std::stod(next());
         else if (a == "--seed") rc.seed = std::stoi(next());
@@ -956,6 +971,7 @@ int main(int argc, char** argv) {
         else if (a == "--no_res") rc.include_res = false;
         else if (a == "--no_events") rc.save_events = false;
         else if (a == "--save_traj") rc.save_traj_sample = true;
+        else if (a == "--save_ts") rc.save_time_series = true;
         else { print_usage(); return 1; }
     }
 
@@ -970,6 +986,7 @@ int main(int argc, char** argv) {
     SplineFrame fr0, fr1;
     double inv_dt_frame = 0.0;
     double t0 = 0.0, t_end = rc.t_max;
+    int start_frame = 0;
 
     if (use_frames) {
         meta = read_meta(rc.field_dir);
@@ -980,6 +997,16 @@ int main(int argc, char** argv) {
         else f3 = new fft::FFT3D(meta.nx, meta.ny, meta.nz);
         fr0 = SplineFrame(meta);
         fr1 = SplineFrame(meta);
+        if (rc.analytic != "zeroE" && rc.t_start >= meta.t_start - 1e-9 && meta.n_frames >= 2) {
+            start_frame = std::clamp(static_cast<int>(std::llround((rc.t_start - meta.t_start) / meta.dt_frame)),
+                                     0, meta.n_frames - 2);
+            if (start_frame > 0) {
+                std::streamoff off = static_cast<std::streamoff>(start_frame) *
+                                     static_cast<std::streamoff>(fr0.M) * meta.ncomp *
+                                     static_cast<std::streamoff>(sizeof(float));
+                ifs.seekg(off, std::ios::beg);
+            }
+        }
         fr0.load_and_prefilter(ifs, f2, f3, true);
         if (rc.analytic == "zeroE") {
             fr1 = fr0;
@@ -988,7 +1015,7 @@ int main(int argc, char** argv) {
         } else {
             if (meta.n_frames < 2) { std::cerr << "Need >=2 frames\n"; return 1; }
             fr1.load_and_prefilter(ifs, f2, f3, true);
-            t0 = meta.t_start;
+            t0 = meta.t_start + start_frame * meta.dt_frame;
             t_end = std::min(meta.t_end, t0 + rc.t_max);
             inv_dt_frame = 1.0 / meta.dt_frame;
         }
@@ -1082,12 +1109,13 @@ int main(int argc, char** argv) {
         prev_K[i] = K;
         double xi = pp / std::max(1e-12, std::sqrt(pp*pp + 2.0*mu*Bm));
         Sample& sp = all_samples[static_cast<size_t>(i) * n_samples];
+        double jrms0 = use_frames ? fr0.J_rms : 1.0;
         sp = {(float)pos[i].x, (float)pos[i].y, (float)pos[i].z, (float)K, (float)xi, (float)Bm,
-              (float)mu, (float)norm(fe.kappa), (float)norm(fe.J), 0,0,0,0, 0,0,0,0,
+              (float)mu, (float)norm(fe.kappa), (float)norm(fe.J), (float)jrms0, 0,0,0,0, 0,0,0,0,
               fe.struct_id, (uint8_t)fe.struct_flag, 0.0f, (float)dot(fe.E_tot, b)};
     }
 
-    int cur_frame_idx = 0; // fr0 corresponds to frame cur_frame_idx
+    int cur_frame_idx = start_frame; // fr0 corresponds to frame cur_frame_idx
     double t_wall0 = 0.0;
     #ifdef _OPENMP
     t_wall0 = omp_get_wtime();
@@ -1197,8 +1225,9 @@ int main(int argc, char** argv) {
             if (werr > max_work_err[i]) max_work_err[i] = werr;
 
             Sample& sp = all_samples[static_cast<size_t>(i) * n_samples + s];
+            double jrms_now = use_frames ? ((1.0 - w1_now) * fr0.J_rms + w1_now * fr1.J_rms) : 1.0;
             sp = {(float)pos[i].x, (float)pos[i].y, (float)pos[i].z, (float)K, (float)xi, (float)Bm,
-                  (float)mu, (float)norm(fe.kappa), (float)norm(fe.J),
+                  (float)mu, (float)norm(fe.kappa), (float)norm(fe.J), (float)jrms_now,
                   (float)P_par, (float)P_curv, (float)P_gradB, (float)P_pol,
                   (float)w_epar[i], (float)w_eideal[i], (float)w_ehall[i], (float)w_eres[i],
                   fe.struct_id, (uint8_t)fe.struct_flag, (float)dK, (float)Epar};
@@ -1236,6 +1265,20 @@ int main(int argc, char** argv) {
     // Also store per-particle final K and mu drift for GCA-vs-Boris comparison
     std::vector<double> final_K(rc.n_part);
     std::mt19937_64 ev_rng(rc.seed + 999);
+    int32_t next_ep_id = 0;
+
+    // Optional per-sample time series of C1 trapped/open work and channels
+    std::vector<int> ts_ntrap;
+    std::vector<double> ts_wt, ts_wo, ts_wt_gB, ts_wt_cu, ts_wo_gB, ts_wo_cu, ts_wt_id, ts_wo_id, ts_wt_pa, ts_wo_pa, ts_jrms;
+    if (rc.save_time_series) {
+        ts_ntrap.assign(n_samples, 0);
+        ts_wt.assign(n_samples, 0.0); ts_wo.assign(n_samples, 0.0);
+        ts_wt_gB.assign(n_samples, 0.0); ts_wt_cu.assign(n_samples, 0.0);
+        ts_wo_gB.assign(n_samples, 0.0); ts_wo_cu.assign(n_samples, 0.0);
+        ts_wt_id.assign(n_samples, 0.0); ts_wo_id.assign(n_samples, 0.0);
+        ts_wt_pa.assign(n_samples, 0.0); ts_wo_pa.assign(n_samples, 0.0);
+        ts_jrms.assign(n_samples, 0.0);
+    }
 
     for (int i = 0; i < rc.n_part; ++i) {
         // Copy row slice (cheap)
@@ -1249,19 +1292,40 @@ int main(int argc, char** argv) {
         accumulate_summary(S2, tr, l2, n_samples, diag_dt, &p_wt2, &p_wo2, &p_tf2);
         accumulate_summary(S3, tr, l3, n_samples, diag_dt, &p_wt3, &p_wo3, &p_tf3);
 
+        if (rc.save_time_series) {
+            for (int s = 1; s < n_samples; ++s) {
+                double wgB = 0.5 * (tr[s-1].W_gradB + tr[s].W_gradB) * diag_dt;
+                double wcu = 0.5 * (tr[s-1].W_curv + tr[s].W_curv) * diag_dt;
+                if (i == 0) ts_jrms[s] = tr[s].J_rms_box;
+                if (l1[s]) {
+                    ts_ntrap[s]++;
+                    ts_wt[s] += tr[s].dK_step;
+                    ts_wt_gB[s] += wgB; ts_wt_cu[s] += wcu;
+                    ts_wt_id[s] += tr[s].W_e_ideal; ts_wt_pa[s] += tr[s].W_e_par;
+                } else {
+                    ts_wo[s] += tr[s].dK_step;
+                    ts_wo_gB[s] += wgB; ts_wo_cu[s] += wcu;
+                    ts_wo_id[s] += tr[s].W_e_ideal; ts_wo_pa[s] += tr[s].W_e_par;
+                }
+            }
+        }
+
         if (rc.save_events && events.size() < 200000) {
             // Record C1 entry, escape, mid-trap, and open-control events
             int ep_start = -1;
+            int32_t cur_ep_id = -1;
             for (int t = 1; t < n_samples; ++t) {
                 if (l1[t] && !l1[t - 1]) {
                     ep_start = t;
-                    record_event(events, tr, n_samples, t, ev_hw, 0, rc.alpha_e);
+                    cur_ep_id = next_ep_id++;
+                    record_event(events, tr, n_samples, t, ev_hw, 0, cur_ep_id, t0, diag_dt, rc.alpha_e);
                 } else if (!l1[t] && l1[t - 1]) {
-                    record_event(events, tr, n_samples, t, ev_hw, 1, rc.alpha_e);
+                    record_event(events, tr, n_samples, t, ev_hw, 1, cur_ep_id, t0, diag_dt, rc.alpha_e);
                     if (ep_start >= 0 && t - ep_start >= 4 * ev_hw) {
-                        record_event(events, tr, n_samples, (ep_start + t) / 2, ev_hw, 2, rc.alpha_e);
+                        record_event(events, tr, n_samples, (ep_start + t) / 2, ev_hw, 2, cur_ep_id, t0, diag_dt, rc.alpha_e);
                     }
                     ep_start = -1;
+                    cur_ep_id = -1;
                 }
             }
             // One open control per particle if available
@@ -1270,7 +1334,7 @@ int main(int argc, char** argv) {
                 if (!l1[t] && !l1[t - 1] && !l1[t + 1]) open_idx.push_back(t);
             if (!open_idx.empty()) {
                 int pick = open_idx[ev_rng() % open_idx.size()];
-                record_event(events, tr, n_samples, pick, ev_hw, 3, rc.alpha_e);
+                record_event(events, tr, n_samples, pick, ev_hw, 3, -1, t0, diag_dt, rc.alpha_e);
             }
         }
     }
@@ -1385,13 +1449,30 @@ int main(int argc, char** argv) {
     // Write compact events CSV (capped at 40k rows for compactness)
     if (rc.save_events) {
         std::ofstream ef(rc.outdir + "/events.csv");
-        ef << "kind,dlnmu,kappa_ad,epar_frac,J_norm,dlnB,dtheta,B_loc,K_loc\n";
+        ef << "kind,ep_id,t_ev,dlnmu,kappa_ad,epar_frac,J_norm,J_rel,J_loc,J_loc_rel,J_rms_ev,dlnB,dtheta,B_loc,K_loc\n";
         ef << std::setprecision(6);
         size_t stride = std::max<size_t>(1, events.size() / 40000);
         for (size_t e = 0; e < events.size(); e += stride) {
             const auto& r = events[e];
-            ef << int(r.kind) << "," << r.dlnmu << "," << r.kappa_ad << "," << r.epar_frac << ","
-               << r.J_norm << "," << r.dlnB << "," << r.dtheta << "," << r.B_loc << "," << r.K_loc << "\n";
+            ef << int(r.kind) << "," << r.ep_id << "," << r.t_ev << "," << r.dlnmu << ","
+               << r.kappa_ad << "," << r.epar_frac << "," << r.J_norm << "," << r.J_rel << ","
+               << r.J_loc << "," << r.J_loc_rel << "," << r.J_rms_ev << ","
+               << r.dlnB << "," << r.dtheta << "," << r.B_loc << "," << r.K_loc << "\n";
+        }
+    }
+
+    if (rc.save_time_series) {
+        std::ofstream tsf(rc.outdir + "/time_series.csv");
+        tsf << "t,tf_c1,dW_trap,dW_open,dW_trap_gradB,dW_trap_curv,dW_open_gradB,dW_open_curv,dW_trap_ideal,dW_open_ideal,dW_trap_par,dW_open_par,J_rms_box\n";
+        tsf << std::setprecision(7);
+        for (int s = 1; s < n_samples; ++s) {
+            tsf << (t0 + s * diag_dt) << "," << (double(ts_ntrap[s]) / rc.n_part) << ","
+                << ts_wt[s] << "," << ts_wo[s] << ","
+                << ts_wt_gB[s] << "," << ts_wt_cu[s] << ","
+                << ts_wo_gB[s] << "," << ts_wo_cu[s] << ","
+                << ts_wt_id[s] << "," << ts_wo_id[s] << ","
+                << ts_wt_pa[s] << "," << ts_wo_pa[s] << ","
+                << ts_jrms[s] << "\n";
         }
     }
 
