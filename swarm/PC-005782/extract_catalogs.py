@@ -3,7 +3,7 @@
 Extract and verify all four real observational jet catalogs from opened primary sources
 for PC-005782 ("Common or distinct launch physics for young-star and relativistic black hole jets").
 
-Writes 5 cleaned, source-attributed CSV tables in submission/PC-005782/data/:
+Writes 5 cleaned, source-attributed CSV tables in data/:
   1. agn_blazars_ghisellini2014.csv  (N=217: 191 FSRQs + 26 BL Lacs, Nature 515:376 VizieR J/other/Nat/515.376/table1,
                                       cross-verified against Shaw+2012 J/ApJ/748/49 & arXiv:1411.5368)
   2. agn_cavity_jets.csv             (N=29: 15 Merloni & Heinz 2007 arXiv:0707.3356 + 13 Russell+2013 arXiv:1211.5604
@@ -11,14 +11,14 @@ Writes 5 cleaned, source-attributed CSV tables in submission/PC-005782/data/:
   3. yso_jets.csv                    (N=79 across 4 YSO regimes: 11 Class 0 Podio+2021 arXiv:2012.15379,
                                       37 Class II CTTS Nisini+2018 arXiv:1710.05587, 2 Herbig Ae/Be Ellerbroek+13/14,
                                       29 MYSOs Purser+2021 arXiv:2103.08990)
-  4. tde_jets.csv                    (N=15: 11 Goodwin & Mummery 2026 arXiv:2602.14838 Tab 4 + Cendes+2024 arXiv:2308.13595 Tab 3)
+  4. tde_jets.csv                    (N=19: 11 Goodwin & Mummery 2026 arXiv:2602.14838 Tab 4 + 8 additional Cendes+2024 arXiv:2308.13595 Tab 3)
   5. xrb_jets.csv                    (N=10: 7 ballistic transient incl. 4U 1543-47 Zhang+25 arXiv:2504.11945 + 3 steady hard-state)
 """
 import os, re, math
 import numpy as np
 import pandas as pd
 
-OUT_DIR = "submission/PC-005782/data"
+OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # Exact CODATA / IAU 2015 physical constants (CGS)
@@ -34,7 +34,7 @@ SIGMA_T = 6.6524587321e-25
 SIGMA_SB = 5.670374419e-5
 H_PLANCK = 6.62607015e-27
 L_EDD_PER_MSUN = 4.0 * math.pi * G_CGS * M_SUN * M_P * C_CGS / SIGMA_T  # 1.25707e38 erg/s
-MSUN_YR_C2 = (M_SUN / YR_S) * C_CGS**2                                  # 5.66730e46 erg/s
+MSUN_YR_C2 = (M_SUN / YR_S) * C_CGS**2                                  # 5.66313e46 erg/s
 
 def clean_num(s):
     s = str(s).replace('$', '').replace('−', '-').replace('--', '-').replace('–', '-').strip()
@@ -169,18 +169,18 @@ def extract_agn_cavity():
             'source_ref': 'Russell+2013 (arXiv:1211.5604 Table 2)'
         })
 
-    # C. EHT M87* Direct Horizon Accretion Rate (EHT Paper VIII, arXiv:2105.01173)
+    # C. EHT M87* MAD-GRMHD-Inferred Horizon Accretion Rate (EHT Paper VIII, arXiv:2105.01173)
     mdot_hor_mid = math.sqrt(3e-4 * 20e-4)
     rows.append({
-        'name': 'M87* (EHT-Horizon)', 'dataset': 'EHT_M87', 'D_Mpc': 16.8,
+        'name': 'M87* (EHT-MAD-GRMHD)', 'dataset': 'EHT_M87', 'D_Mpc': 16.8,
         'log_MBH': math.log10(6.5e9),
         'log_Pjet': 43.44, 'log_Pjet_err_hi': 0.50, 'log_Pjet_err_lo': 0.50,
         'log_Mdot_c2': math.log10(mdot_hor_mid * MSUN_YR_C2),
         'log_Mdot_c2_err': 0.5 * math.log10(20.0 / 3.0),
-        'Mdot_type': 'EHT_horizon_direct',
+        'Mdot_type': 'EHT_MAD_GRMHD_inferred',
         'log_LX': 40.55, 'LX_is_ul': False,
         'Gamma_est': 3.0,
-        'source_ref': 'EHT Collab. Paper VIII (arXiv:2105.01173) + MH07'
+        'source_ref': 'EHT Collab. Paper VIII (arXiv:2105.01173; MAD GRMHD) + MH07 (0707.3356)'
     })
     df = pd.DataFrame(rows)
     df.to_csv(os.path.join(OUT_DIR, 'agn_cavity_jets.csv'), index=False)

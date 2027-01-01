@@ -3,20 +3,21 @@
 PC-005782: Common or Distinct Launch Physics for Young-Star and Relativistic Black Hole Jets
 ============================================================================================
 Self-contained analytical + numerical Kerr GRMHD pure-disk solver, cross-class empirical
-discriminant test on real published catalogs (N=350 objects across YSOs, TDEs, BH XRBs,
-cavity-power AGN/M87*, and Fermi-LAT blazars), full Monte Carlo uncertainty propagation,
-and explicit numerical convergence & limiting-case benchmark suite.
+discriminant test on real published catalogs (N=354 entries across YSOs, TDEs, BH XRBs,
+cavity-power AGN/M87*, and Fermi-LAT blazars), full Monte Carlo uncertainty propagation
+with explicit f_rad and M87* jet-power/model sensitivity analyses, and numerical
+convergence & limiting-case benchmark suite.
 
-Reproduce all tables, numbers, JSON summary, and figures from workspace root:
+Reproduce all tables, numbers, JSON summary, and figures from this directory:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-005782/kerr_jet_analysis.py
+    python3 kerr_jet_analysis.py
 """
 import os, json, math, time
 import numpy as np
 import pandas as pd
 import mpmath as mp
 from scipy import optimize
-from scipy.special import roots_legendre
+from scipy.special import roots_legendre, erf
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
@@ -29,12 +30,17 @@ C_CGS = 2.99792458e10
 M_SUN = 1.98847e33
 M_P = 1.67262192369e-24
 SIGMA_T = 6.6524587321e-25
+SIGMA_SB = 5.670374419e-5
+K_B = 1.380649e-16
+H_PLANCK = 6.62607015e-27
+EV_ERG = 1.602176634e-12
 YR_S = 365.25 * 86400.0
 L_EDD_PER_MSUN = 4.0 * math.pi * G_CGS * M_SUN * M_P * C_CGS / SIGMA_T  # 1.25707e38 erg/s
-MSUN_YR_C2 = (M_SUN / YR_S) * C_CGS**2                                  # 5.66730e46 erg/s
+MSUN_YR_C2 = (M_SUN / YR_S) * C_CGS**2                                  # 5.66313e46 erg/s
 
-DATA_DIR = "submission/PC-005782/data"
-OUT_DIR = "submission/PC-005782"
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.path.join(BASE_DIR, "data")
+OUT_DIR = BASE_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 # =====================================================================
@@ -132,10 +138,11 @@ def solve_kerr_alfven_and_light_surface(r0, a_star, lam_gr, theta_A=math.pi/4.0,
     varpi_L = math.sqrt(gpp_L)
     varpi_0 = math.sqrt(gpp_0)
     # Angle-independent upper bound on (varpi_A / varpi_0)^2 across all theta_A in (0, pi/2]:
-    # Since k_0(r_L) = 0 => Om_F^2 g_phiphi <= -g_tt - 2 Om_F g_tphi < 1 + O(2r/Sigma) and
-    # strictly in Boyer-Lindquist for prograde equatorial anchor at r_ISCO: varpi_L <= 1/Om_F
-    # (for a* >= 0, g_tphi <= 0 and -g_tt <= 1, giving exact upper ceiling varpi_L <= 1/Om_F as r_L -> inf or polar limit;
-    # at finite r_L, exact max over theta_A is attained at theta_A -> 0 where varpi_L -> 1/Om_F).
+    # From k_0(r_L) = 0, Om_F^2 g_phiphi = -g_tt - 2 Om_F g_tphi = 1 - (2r/Sigma)*(1 - 2*a_star*Om_F*sin^2(theta)).
+    # Because 2*a_star*Om_K(r_ISCO) = 2*a_star/(r_ISCO^{3/2} + a_star) < 1 strictly for all |a_star| < 1
+    # (and <= 0 for a_star <= 0), 1 - 2*a_star*Om_F*sin^2(theta) > 0 everywhere, giving the exact strict
+    # ceiling Om_F^2 varpi_A^2 < Om_F^2 varpi_L^2 < 1 => (varpi_A / varpi_0)^2 < (1 / (Om_F * varpi_0))^2
+    # (attained asymptotically as theta_A -> 0, r_L -> inf).
     varpi_bound_sq = (1.0 / (Om_F * varpi_0))**2
     return {
         'r_A': float(r_A), 'r_L': float(r_L), 'R_A': float(R_A), 'R_L': float(R_L),
@@ -193,12 +200,14 @@ def find_max_omega_L():
 
 def kerr_jed_annulus_exact(a_star, r_in, r_out, lam_gr, f_J=1.0, mu0=1.0, sigma_inf=0.0, n_quad=64):
     """
-    Exact integrated Kerr Jet-Emitting Disk (JED) over launch annulus [r_in, r_out]
-    satisfying stationary axisymmetric Kerr Killing energy and angular-momentum conservation:
+    Exact Killing-energy Kerr Jet-Emitting Disk (JED) integration over launch annulus [r_in, r_out]
+    (neglecting the O(v^2/c^2) angular-momentum back-reaction of radiated photons):
       d(Mdot * L_circ - G)/dr = L_wind * dMdot/dr   with dG/dr = (1 - f_J) * Mdot * dL_circ/dr, G(r_in)=0
       d(Mdot * E_circ - Om_K * G)/dr = E_wind * dMdot/dr + dL_disk_true/dr
-    Using the exact Kerr orbit identity dE_circ/dr = Om_K * dL_circ/dr, the true local Page-Thorne+JED
-    radiative emission (reproducing Shakura-Sunyaev 3GM*Mdot/(2r^2)*(1-sqrt(r_in/r)) at f_J=0) is:
+    Using the exact Kerr orbit identity dE_circ/dr = Om_K * dL_circ/dr, the Killing-energy-consistent
+    local radiative emission (reproducing the local Newtonian Shakura-Sunyaev flux 3GM*Mdot/(2r^2)*(1-sqrt(r_in/r))
+    and the global integrated Page-Thorne efficiency eps_bind identically at f_J=0; note compute_kerr_jed_sad_truncation
+    below uses the full local Page-Thorne 1974 flux including photon angular-momentum transport) is:
       dL_disk_true/dr = c^2 * [ -G(r) * dOm_K/dr - (mu0 - 1) * W * dMdot/dr ]
     where G(r)/(Mdot_in) = (1 - f_J) * L_in / (p + 1) * [ (L_circ/L_in)^{p+1} - 1 ], p = f_J/(lam_gr - 1).
     Integrated over [r_in, r_out], exact global energy conservation is:
@@ -235,7 +244,7 @@ def kerr_jed_annulus_exact(a_star, r_in, r_out, lam_gr, f_J=1.0, mu0=1.0, sigma_
 
     E_wind = mu0 * W + lam_gr * Om_K * L_c
     eta_jet = float(np.sum(du_w * (E_wind - 1.0) * dmdot_du))
-    # True local Page-Thorne+JED radiative emission integrated over [r_in, r_out]
+    # Killing-energy-consistent local JED radiative emission integrated over [r_in, r_out]
     eta_rad_true = float(np.sum(du_w * (-G_over_Mdot_in * dOmK_du - (mu0 - 1.0) * W * dmdot_du)))
     # Net dissipative energy release (local radiation + outward viscous energy flux across r_out)
     eta_rad_net = eta_rad_true + eta_visc_out
@@ -280,6 +289,110 @@ def solve_relativistic_nozzle(sigma_M, f_col=1.0, tol=1e-13):
         'gamma_inf': float(gamma_inf), 'sigma_inf': float(sigma_inf),
         'conv_eff': float((gamma_inf - 1.0) / (mu_tot - 1.0))
     }
+
+def compute_kerr_jed_sad_truncation(M_bh_msun=10**8.49, lam_edd=0.122, n_grid=1500):
+    """
+    Exact Kerr Page-Thorne (1974) radiative flux, local peak temperature T_max, and
+    face-on (theta_v ~ 0 deg) gravitationally redshifted multi-color disk spectrum
+    (using exact transverse/gravitational redshift g = 1/u^t = W(r; a*) for both
+    f_col = 1.0 blackbody and f_col = 1.7 color-corrected atmospheres) for a radially
+    stratified Kerr JED-SAD (non-radiative inner JED with f_J=1 on [r_ISCO, r_tr],
+    surrounded by a zero-torque Page-Thorne SAD on [r_tr, inf)) at FIXED observed L_disk.
+    """
+    r_g = G_CGS * M_bh_msun * M_SUN / C_CGS**2
+    L_disk_cgs = lam_edd * M_bh_msun * L_EDD_PER_MSUN
+    E_grid_eV = np.geomspace(0.01, 500.0, 1000)
+    nu_grid = E_grid_eV * EV_ERG / H_PLANCK
+    ion_mask = E_grid_eV >= 13.6
+
+    def _pt_spec(a, r_in):
+        _, _, _, _, eps_in = kerr_circular_orbit(r_in, a)
+        Mdot_cgs = L_disk_cgs / (eps_in * C_CGS**2)
+        u = np.linspace(math.log(r_in), math.log(max(500.0 * r_in, 5e4)), n_grid)
+        r = np.exp(u)
+        Ec, Lc, Om, W, _ = kerr_circular_orbit(r, a)
+        r12 = np.sqrt(r); r32 = r * r12
+        dLc_dr = (r**2 - 6.0*r + 8.0*a*r12 - 3.0*a**2) * (r32 + a) / (
+            2.0 * r**1.75 * (r32 - 3.0*r12 + 2.0*a)**1.5
+        )
+        dOm_dr = -1.5 * r12 / (r32 + a)**2
+        integrand = W * dLc_dr * r
+        du = np.diff(u)
+        I_r = np.zeros_like(r)
+        I_r[1:] = np.cumsum(0.5 * (integrand[:-1] + integrand[1:]) * du)
+        f_pt = (-dOm_dr / (r * W**2)) * I_r
+        norm_check = float(np.trapezoid(r**2 * Ec * f_pt, u) / eps_in)
+        F_phys = (Mdot_cgs * C_CGS**2 / (4.0 * math.pi * r_g**2)) * f_pt
+        T_loc = (F_phys / SIGMA_SB)**0.25
+        imax = int(np.argmax(T_loc))
+        T_max = float(T_loc[imax])
+
+        def _face_on(f_col):
+            # Exact relativistic specific-intensity transformation for face-on (k_phi=0):
+            # g^3 * B_nu(nu/g; f_col*T_loc) = B_nu(nu; g*f_col*T_loc) with g = W(r; a*).
+            T_obs = f_col * W * T_loc
+            msk = T_obs > 10.0
+            T_m = T_obs[msk][:, None]; r_m = r[msk][:, None]
+            x = np.clip(H_PLANCK * nu_grid[None, :] / (K_B * T_m), 1e-6, 500.0)
+            B_nu = (2.0 * H_PLANCK * nu_grid[None, :]**3 / C_CGS**2) / np.expm1(x)
+            L_nu = np.trapezoid(r_m**2 * B_nu, u[msk], axis=0)
+            e_pk = float(E_grid_eV[int(np.argmax(nu_grid * L_nu))])
+            f_ion = float(np.trapezoid(L_nu[ion_mask], nu_grid[ion_mask]) / np.trapezoid(L_nu, nu_grid))
+            return e_pk, f_ion
+
+        epk_10, fion_10 = _face_on(1.0)
+        epk_17, fion_17 = _face_on(1.7)
+        return T_max, float(r[imax]), epk_10, fion_10, epk_17, fion_17, norm_check, (r, u, Om, W, T_loc)
+
+    def _inclined_fion(geom_pack, inc_deg, f_col, n_phi=8):
+        r, u, Om, W, T_loc = geom_pack
+        sini = math.sin(math.radians(inc_deg))
+        cphis = np.cos(math.pi * (np.arange(n_phi) + 0.5) / n_phi)
+        L_nu = np.zeros_like(nu_grid)
+        for cph in cphis:
+            g = W / (1.0 - Om * r * sini * cph)
+            T_obs = f_col * g * T_loc
+            msk = T_obs > 10.0
+            T_m = T_obs[msk][:, None]; r_m = r[msk][:, None]
+            x = np.clip(H_PLANCK * nu_grid[None, :] / (K_B * T_m), 1e-6, 500.0)
+            B_nu = (2.0 * H_PLANCK * nu_grid[None, :]**3 / C_CGS**2) / np.expm1(x)
+            L_nu += np.trapezoid(r_m**2 * B_nu, u[msk], axis=0) / n_phi
+        return float(np.trapezoid(L_nu[ion_mask], nu_grid[ion_mask]) / np.trapezoid(L_nu, nu_grid))
+
+    out = {'M_BH_Msun': float(M_bh_msun), 'lambda_Edd': float(lam_edd), 'L_disk_cgs': float(L_disk_cgs), 'by_spin': {}, 'inclined_blr_60deg_a0998': {}}
+    for a in [0.0, 0.7, 0.9, 0.998]:
+        ri = float(r_isco(a))
+        eps0 = float(kerr_circular_orbit(ri, a)[4])
+        T0, rpk0, e10_0, fi10_0, e17_0, fi17_0, norm0, _ = _pt_spec(a, ri)
+        rows = []
+        for fr in [0.50, 0.30, 0.20, 0.10, 0.05, 0.01]:
+            r_tr = float(optimize.brentq(lambda rv: float(kerr_circular_orbit(rv, a)[4]) / eps0 - fr, ri, 5000.0, xtol=1e-12))
+            T_tr, rpk, e10, fi10, e17, fi17, _, gpack = _pt_spec(a, r_tr)
+            if abs(a - 0.998) < 1e-9 and fr in (0.05, 0.01):
+                out['inclined_blr_60deg_a0998'][f'frad_{fr:.2f}'] = {
+                    'r_tr_rg': r_tr,
+                    'face_on_f_ion_fcol1': fi10,
+                    'inc60_f_ion_fcol1': _inclined_fion(gpack, 60.0, 1.0),
+                    'face_on_f_ion_fcol17': fi17,
+                    'inc60_f_ion_fcol17': _inclined_fion(gpack, 60.0, 1.7),
+                }
+            rows.append({
+                'f_rad_min': fr, 'r_tr_rg': r_tr, 'r_tr_over_rISCO': r_tr / ri,
+                'T_max_local_K': T_tr, 'T_ratio': T_tr / T0,
+                'face_on_peak_eV_fcol1': e10, 'face_on_f_ion_fcol1': fi10,
+                'face_on_peak_eV_fcol17': e17, 'face_on_f_ion_fcol17': fi17,
+                'r_peak_rg': rpk
+            })
+        out['by_spin'][f'a_{a}'] = {
+            'a_star': a, 'r_ISCO': ri, 'eps_bind': eps0,
+            'T_max_untruncated_K': T0, 'face_on_peak_untruncated_eV_fcol1': e10_0,
+            'face_on_f_ion_untruncated_fcol1': fi10_0,
+            'face_on_peak_untruncated_eV_fcol17': e17_0,
+            'face_on_f_ion_untruncated_fcol17': fi17_0,
+            'r_peak_untruncated_rg': rpk0, 'pt_energy_norm_check': norm0,
+            'truncation_table': rows
+        }
+    return out
 
 # =====================================================================
 # MODULE 2: BENCHMARKS & CONVERGENCE SUITE
@@ -345,14 +458,18 @@ def run_benchmarks_and_convergence():
             'R_A_over_R_L': af['R_A_over_R_L'], 'err_RA': abs(af['R_A_over_R_L'] - ref_a['R_A_over_R_L'])
         })
 
-    # Spin table across a* in [-1, 0.998]
+    # Spin table across a* in [-1, 0.998] (including Tchekhovskoy+2010/2011 MAD phi_BH=50 BZ benchmark)
     spin_table = []
     for a in [-1.0, 0.0, 0.5, 0.7, 0.9, 0.95, 0.99, 0.998]:
         ri = float(r_isco(a))
         _, L_c, Om_K, W, eps_b = kerr_circular_orbit(ri, a)
+        r_H = 1.0 + math.sqrt(max(0.0, 1.0 - a**2))
+        Om_H = abs(a) / (2.0 * r_H)
+        eta_bz_mad50 = (0.044 / (4.0 * math.pi)) * (50.0**2) * (Om_H**2) * (1.0 + 1.38 * Om_H**2 - 9.2 * Om_H**4)
         spin_table.append({
             'a_star': a, 'r_ISCO': float(ri), 'eps_bind': float(eps_b),
             'W_ISCO': float(W), 'OmL_ISCO': float(Om_K * L_c),
+            'eta_BZ_MAD_phi50': float(eta_bz_mad50),
             'lam_min': float((1.0 - W) / (Om_K * L_c)),
             'lam_G2': float((2.0 - W) / (Om_K * L_c)),
             'lam_G8': float((8.0 - W) / (Om_K * L_c)),
@@ -361,12 +478,32 @@ def run_benchmarks_and_convergence():
             'Gmax_YSO_fm0121_frad05': float(1.0 + 0.5 * eps_b / 0.121),
             'fm_max_G8_frad0': float(eps_b / 7.0), 'fm_max_G13_frad0': float(eps_b / 12.0),
         })
+    # Warm-wind / finite thermal-enthalpy (mu0 > 1) invariance check for Theorem 2
+    warm_wind_checks = []
+    for a_w in [0.0, 0.7, 0.9, 0.998]:
+        ri_w = float(r_isco(a_w))
+        _, _, _, W_w, eps_w = kerr_circular_orbit(ri_w, a_w)
+        mu_vir = 1.0 + (5.0 / 6.0) * eps_w
+        l13_cold = float(kerr_bp_required_lambda(ri_w, a_w, 13.0, mu0=1.0, sigma_inf=0.0))
+        l13_vir = float(kerr_bp_required_lambda(ri_w, a_w, 13.0, mu0=mu_vir, sigma_inf=0.0))
+        l13_mu2 = float(kerr_bp_required_lambda(ri_w, a_w, 13.0, mu0=2.0, sigma_inf=0.0))
+        l8_cold = float(kerr_bp_required_lambda(ri_w, a_w, 8.0, mu0=1.0, sigma_inf=0.0))
+        l8_mu2 = float(kerr_bp_required_lambda(ri_w, a_w, 8.0, mu0=2.0, sigma_inf=0.0))
+        warm_wind_checks.append({
+            'a_star': a_w, 'W_ISCO': float(W_w), 'mu_vir': float(mu_vir),
+            'lam_G13_cold': l13_cold, 'lam_G13_vir': l13_vir, 'lam_G13_mu2': l13_mu2,
+            'rel_diff_G13_vir': float((l13_vir - l13_cold) / l13_cold),
+            'rel_diff_G13_mu2': float((l13_mu2 - l13_cold) / l13_cold),
+            'lam_G8_cold': l8_cold, 'lam_G8_mu2': l8_mu2,
+            'rel_diff_G8_mu2': float((l8_mu2 - l8_cold) / l8_cold),
+        })
     return {
         'a_peak_OmL': a_peak, 'r_ISCO_peak_OmL': ri_peak, 'C_max_OmL': c_max, 'monotone_OmL': mono_ok,
         'bp82_rel_err': float(bp_rel_err), 'alfven_newt_rel_err': float(alf_newt_err),
         'michel_ratio_1e6': float(michel_ratio),
         'kerr_alfven_table': alf_kerr_table,
-        'quad_convergence': quad_conv, 'wind_convergence': wind_conv, 'spin_table': spin_table
+        'quad_convergence': quad_conv, 'wind_convergence': wind_conv, 'spin_table': spin_table,
+        'warm_wind_enthalpy_checks': warm_wind_checks,
     }
 
 # =====================================================================
@@ -413,7 +550,7 @@ def analyze_blazars_composition_squeeze(df_blz):
         fp_disk_max = (R_ceil * Ldisk - (Prad + Pe + PB)) / Pp
         viol_mask = fp_disk_max < 1.0
         pos_fp = fp_disk_max[viol_mask & (fp_disk_max > 0)]
-        med_npm_np = float(np.median((1.0 - pos_fp) / (2.0 * pos_fp))) if len(pos_fp) > 0 else float('inf')
+        med_npm_np = float(np.median((1.0 - pos_fp) / (2.0 * pos_fp))) if len(pos_fp) > 0 else None
         det_results[label] = {
             'a_star': a_val, 'eps_bind': eps_b, 'eta_rad': eta_rad, 'R_JL_ceil': R_ceil,
             'frac_viol_ep': float(np.mean(R_ep > R_ceil)),
@@ -426,14 +563,53 @@ def analyze_blazars_composition_squeeze(df_blz):
         }
 
     # Spin-independent sub-Eddington pure-disk bound on VERIFIED Nature VizieR M_BH (N=191)
+    # Note: (L_disk + P_jet) / L_Edd <= 1 is independent of BOTH black-hole spin a* AND f_rad!
+    Pjet_CR20 = Prad + Pe + PB + fp_CR20 * Pp
     sub_Ld = Ldisk[has_M]; sub_Ledd = Ledd[has_M]
     sub_Pep = Pjet_ep[has_M]; sub_Pep_c = Pjet_ep_cons[has_M]
+    sub_Pcr20 = Pjet_CR20[has_M]
     sub_Ppair = Pjet_pair[has_M]; sub_Prad = Pjet_rad_only[has_M]
     lam_Edd_disk = sub_Ld / sub_Ledd
     mdot_req_ep = (sub_Ld + sub_Pep) / sub_Ledd
     mdot_req_ep_cons = (sub_Ld + sub_Pep_c) / sub_Ledd
+    mdot_req_cr20 = (sub_Ld + sub_Pcr20) / sub_Ledd
     mdot_req_pair = (sub_Ld + sub_Ppair) / sub_Ledd
     mdot_req_rad = (sub_Ld + sub_Prad) / sub_Ledd
+    # Two-sided feasible f_rad window for sub-Eddington pure-disk viability: lambda_Edd <= f_rad <= L_disk / (L_disk + P_jet)
+    frad_max_ep_sub = sub_Ld / (sub_Ld + sub_Pep)
+    frad_max_cr20_sub = sub_Ld / (sub_Ld + sub_Pcr20)
+    frad_max_pair_sub = sub_Ld / (sub_Ld + sub_Ppair)
+    three_region_partition = {}
+    for p_lbl, fm_arr in [('ep', frad_max_ep_sub), ('CR20', frad_max_cr20_sub), ('pair', frad_max_pair_sub)]:
+        three_region_partition[p_lbl] = {
+            'frac_thin_disk_subEdd_viable_frad_ge03': float(np.mean((fm_arr >= lam_Edd_disk) & (fm_arr >= 0.30))),
+            'frac_suppressed_frad_lt03_subEdd_only': float(np.mean((fm_arr >= lam_Edd_disk) & (fm_arr < 0.30))),
+            'frac_no_subEdd_pure_disk_any_spin_frad': float(np.mean(fm_arr < lam_Edd_disk)),
+        }
+
+    # Explicit spin-independent deterministic scan over disk radiative fraction f_rad in [0.01, 0.90]
+    # Because R_ceil = (1 - f_rad) / f_rad depends ONLY on f_rad, black-hole spin does not enter this ceiling.
+    # For N=191 sources with verified M_BH, also compute implied Mdot_in / Mdot_Edd^NT = lambda_Edd / f_rad.
+    det_frad_grid = []
+    for fr_val in [0.90, 0.50, 0.30, 0.20, 0.10, 0.05, 0.02, 0.01]:
+        R_ceil_f = (1.0 - fr_val) / fr_val
+        fp_disk_max_f = (R_ceil_f * Ldisk - (Prad + Pe + PB)) / Pp
+        viol_mask_f = fp_disk_max_f < 1.0
+        pos_fp_f = fp_disk_max_f[viol_mask_f & (fp_disk_max_f > 0)]
+        med_npm_f = float(np.median((1.0 - pos_fp_f) / (2.0 * pos_fp_f))) if len(pos_fp_f) > 0 else None
+        mdot_disk_f = lam_Edd_disk / fr_val
+        det_frad_grid.append({
+            'f_rad': fr_val, 'R_JL_ceil': float(R_ceil_f),
+            'frac_viol_ep': float(np.mean(R_ep > R_ceil_f)),
+            'frac_viol_ep_cons': float(np.mean(R_ep_cons > R_ceil_f)),
+            'frac_viol_pair_floor': float(np.mean(R_pair > R_ceil_f)),
+            'frac_viol_rad_only': float(np.mean(R_rad > R_ceil_f)),
+            'frac_strict_BZ_surv': float(np.mean(fp_disk_max_f < fp_surv)),
+            'frac_strict_BZ_CR20': float(np.mean(fp_disk_max_f < fp_CR20)),
+            'median_req_pairs_per_proton_if_viable': med_npm_f,
+            'median_Mdot_disk_over_EddNT': float(np.median(mdot_disk_f)),
+            'frac_Mdot_disk_superEdd': float(np.mean(mdot_disk_f > 1.0)),
+        })
 
     # Exact Kerr lever arm & kinetic boost
     lam_998_s0 = kerr_bp_required_lambda(r_isco(0.998), 0.998, Gamma, sigma_inf=0.0)
@@ -445,15 +621,33 @@ def analyze_blazars_composition_squeeze(df_blz):
     K_000 = (Gamma - 1.0) / float(kerr_circular_orbit(r_isco(0.0), 0.0)[4])
 
     # Hierarchical MC uncertainty propagation + explicit convergence table (N_MC = 1k..100k; rely on 50k, verify at 100k)
+    # Note: In the baseline U(0.3, 0.9) run, R_ceil = (1 - f_rad) / f_rad depends solely on f_rad;
+    # spin a* ~ U(0.5, 0.998) enters med_K (and fixed-eta_rad scenarios below) but does NOT enter R_ceil.
     N = len(df_blz)
-    mc_conv = []
-    mc_50k = {}
-    for nmc in [1000, 5000, 20000, 50000, 100000]:
-        rng_c = np.random.default_rng(42)
+
+    def _run_blazar_mc(prior_name, nmc, seed=42):
+        rng_c = np.random.default_rng(seed)
         idx = rng_c.integers(0, N, size=nmc)
-        a_draw = rng_c.uniform(0.5, 0.998, size=nmc)
+        if prior_name == 'eta01_spin_0.7_0.998':
+            a_draw = rng_c.uniform(0.7, 0.998, size=nmc)
+        else:
+            a_draw = rng_c.uniform(0.5, 0.998, size=nmc)
         _, _, _, _, eps_draw = kerr_circular_orbit(r_isco(a_draw), a_draw)
-        frad_draw = rng_c.uniform(0.3, 0.9, size=nmc)
+        spin_enters_ceil = False
+        if prior_name == 'frad_U_0.3_0.9':
+            frad_draw = rng_c.uniform(0.3, 0.9, size=nmc)
+        elif prior_name == 'frad_U_0.1_0.3':
+            frad_draw = rng_c.uniform(0.1, 0.3, size=nmc)
+        elif prior_name == 'frad_U_0.01_0.1':
+            frad_draw = rng_c.uniform(0.01, 0.1, size=nmc)
+        elif prior_name == 'frad_logU_0.01_0.9':
+            frad_draw = 10.0**rng_c.uniform(-2.0, math.log10(0.9), size=nmc)
+        elif prior_name in ('eta01_spin_0.5_0.998', 'eta01_spin_0.7_0.998'):
+            frad_draw = np.minimum(1.0, 0.10 / eps_draw)
+            spin_enters_ceil = True
+        else:
+            raise ValueError(f"Unknown prior_name: {prior_name}")
+
         dL = rng_c.normal(0.0, 0.30, size=nmc)  # factor 2 uncertainty on L_disk (G14)
         dP = rng_c.normal(0.0, 0.30, size=nmc)  # factor 2 uncertainty on P_jet
         dM = rng_c.normal(0.0, 0.40, size=nmc)  # virial M_BH dispersion ~0.4-0.5 dex
@@ -473,22 +667,181 @@ def analyze_blazars_composition_squeeze(df_blz):
 
         idx_m = rng_c.integers(0, len(sub_Ld), size=nmc)
         mdot_ep_mc = (sub_Ld[idx_m]*10.0**dL + sub_Pep[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
+        mdot_cr20_mc = (sub_Ld[idx_m]*10.0**dL + sub_Pcr20[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
         mdot_pair_mc = (sub_Ld[idx_m]*10.0**dL + sub_Ppair[idx_m]*10.0**dP) / (sub_Ledd[idx_m]*10.0**dM)
-        rec = {
-            'n_mc': nmc,
+        mdot_disk_mc = (sub_Ld[idx_m]*10.0**dL) / (frad_draw * sub_Ledd[idx_m]*10.0**dM)
+        return {
+            'prior': prior_name, 'n_mc': nmc, 'spin_enters_R_ceil': spin_enters_ceil,
             'p_viol_ep': float(np.mean((P_ep_mc / Ld_mc) > R_ceil_mc)),
             'p_viol_pair': float(np.mean((P_pair_mc / Ld_mc) > R_ceil_mc)),
             'p_viol_rad': float(np.mean((Pr_mc / Ld_mc) > R_ceil_mc)),
             'p_strict_bz_surv': float(np.mean(fp_max_mc < fp_surv_mc)),
             'p_strict_bz_CR20': float(np.mean(fp_max_mc < fp_cr20_mc)),
             'p_superEdd_ep': float(np.mean(mdot_ep_mc > 1.0)),
+            'p_superEdd_CR20': float(np.mean(mdot_cr20_mc > 1.0)),
             'p_superEdd_pair': float(np.mean(mdot_pair_mc > 1.0)),
+            'med_Mdot_disk_over_EddNT': float(np.median(mdot_disk_mc)),
+            'p_Mdot_disk_superEdd': float(np.mean(mdot_disk_mc > 1.0)),
             'med_eta_pot_ep': float(np.median(frad_draw * (P_ep_mc / Ld_mc))),
             'med_K': float(np.median((Gamma[idx] - 1.0) / eps_draw)),
         }
+
+    mc_conv = []
+    mc_50k = {}
+    for nmc in [1000, 5000, 20000, 50000, 100000]:
+        rec = _run_blazar_mc('frad_U_0.3_0.9', nmc, seed=42)
         mc_conv.append(rec)
         if nmc == 50000:
             mc_50k = rec
+
+    # Convergence check for low-f_rad prior U(0.01, 0.1) as well (1k..100k)
+    mc_conv_low_frad = [_run_blazar_mc('frad_U_0.01_0.1', nmc, seed=42) for nmc in [1000, 5000, 20000, 50000, 100000]]
+
+    # Full MC sensitivity across f_rad priors at N_MC = 50,000
+    mc_frad_sensitivity = {}
+    for pname in ['frad_U_0.3_0.9', 'frad_U_0.1_0.3', 'frad_U_0.01_0.1', 'frad_logU_0.01_0.9',
+                  'eta01_spin_0.7_0.998', 'eta01_spin_0.5_0.998']:
+        mc_frad_sensitivity[pname] = _run_blazar_mc(pname, 50000, seed=42)
+
+    # Error-correlation (rho in {0, 0.5}) and error-scale (sigma in {0.0, 0.2, 0.3, 0.4} dex) robustness checks
+    mc_error_robustness = {}
+    for pname, lo_f, hi_f in [('frad_U_0.3_0.9', 0.3, 0.9), ('frad_U_0.01_0.1', 0.01, 0.1)]:
+        sub_r = []
+        for sig, rho in [(0.30, 0.0), (0.30, 0.5), (0.20, 0.0), (0.40, 0.0), (0.0, 0.0)]:
+            rng_e = np.random.default_rng(142)
+            nmc_e = 50000
+            idx_e = rng_e.integers(0, N, size=nmc_e)
+            fr_e = rng_e.uniform(lo_f, hi_f, size=nmc_e)
+            z1 = rng_e.standard_normal(nmc_e); z2 = rng_e.standard_normal(nmc_e)
+            dL_e = sig * z1
+            dP_e = sig * (rho * z1 + math.sqrt(1.0 - rho**2) * z2)
+            Rc_e = (1.0 - fr_e) / fr_e
+            Lmc_e = Ldisk[idx_e] * 10.0**dL_e
+            ep_e = float(np.mean((Pjet_ep[idx_e] * 10.0**dP_e / Lmc_e) > Rc_e))
+            cr20_e = float(np.mean(((Rc_e * Lmc_e - Pjet_pair[idx_e]*10.0**dP_e) / (Pp[idx_e]*10.0**dP_e)) < fp_CR20[idx_e]))
+            sub_r.append({'sigma_dex': sig, 'rho_LP': rho, 'p_viol_ep': ep_e, 'p_strict_bz_CR20': cr20_e})
+        mc_error_robustness[pname] = sub_r
+
+    # Sub-sample split: verified-M_BH FSRQs (N=191) vs no-M_BH blazars (N=26)
+    subsample_split = {}
+    for lbl_s, mask_s in [('with_MBH_N191', has_M), ('no_MBH_N26', ~has_M)]:
+        s_rows = []
+        for fr_s in [0.50, 0.30, 0.20, 0.10]:
+            Rc_s = (1.0 - fr_s) / fr_s
+            fp_max_s = (Rc_s * Ldisk[mask_s] - Pjet_pair[mask_s]) / Pp[mask_s]
+            s_rows.append({
+                'f_rad': fr_s,
+                'frac_viol_ep': float(np.mean(R_ep[mask_s] > Rc_s)),
+                'frac_strict_BZ_CR20': float(np.mean(fp_max_s < fp_CR20[mask_s])),
+            })
+        subsample_split[lbl_s] = {
+            'N': int(np.sum(mask_s)),
+            'median_R_ep': float(np.median(R_ep[mask_s])),
+            'median_R_CR20': float(np.median(Pjet_CR20[mask_s] / Ldisk[mask_s])),
+            'median_Gamma': float(np.median(Gamma[mask_s])),
+            'by_frad': s_rows,
+        }
+
+    # Compton-rocket pair-cap sensitivity (n_pm/n_p <= {5, 10, 15, 20, 50}) at f_rad = 0.20 and 0.50
+    pair_cap_sensitivity = {}
+    for fr_c in [0.50, 0.30, 0.20, 0.10]:
+        Rc_c = (1.0 - fr_c) / fr_c
+        fp_max_c = (Rc_c * Ldisk - Pjet_pair) / Pp
+        pair_cap_sensitivity[f'frad_{fr_c:.2f}'] = {
+            f'cap_{cap}': float(np.mean(fp_max_c < np.maximum(fp_surv, 1.0 / (1.0 + 2.0 * cap))))
+            for cap in [5, 10, 15, 20, 50]
+        }
+
+    # Finite-sample bootstrap 95% CIs (B=2,000) on sub-Eddington (N=191) and f_rad=0.20 (N=217)
+    rng_bs = np.random.default_rng(2026)
+    B_bs = 2000
+    s_ep_ind = (mdot_req_ep > 1.0).astype(float)
+    s_cr_ind = (mdot_req_cr20 > 1.0).astype(float)
+    bs_ep = [float(np.mean(s_ep_ind[rng_bs.integers(0, len(s_ep_ind), len(s_ep_ind))])) for _ in range(B_bs)]
+    bs_cr = [float(np.mean(s_cr_ind[rng_bs.integers(0, len(s_cr_ind), len(s_cr_ind))])) for _ in range(B_bs)]
+    bootstrap_ci95 = {
+        'subEdd_ep_N191': [float(np.percentile(bs_ep, 2.5)), float(np.percentile(bs_ep, 97.5))],
+        'subEdd_CR20_N191': [float(np.percentile(bs_cr, 2.5)), float(np.percentile(bs_cr, 97.5))],
+    }
+
+    # Cross-check L_disk_line vs L_disk_fit (all 217 objects have both in Ghisellini+14)
+    L_line = 10.0**df_blz['log_Ldisk_line'].values
+    ldisk_line_check = {
+        'median_log_fit_minus_line_dex': float(np.median(df_blz['log_Ldisk_fit'].values - df_blz['log_Ldisk_line'].values)),
+        'std_log_fit_minus_line_dex': float(np.std(df_blz['log_Ldisk_fit'].values - df_blz['log_Ldisk_line'].values)),
+        'by_frad': [
+            {
+                'f_rad': fr_l,
+                'frac_viol_ep': float(np.mean(Pjet_ep / L_line > (1.0 - fr_l) / fr_l)),
+                'frac_strict_BZ_CR20': float(np.mean((((1.0 - fr_l) / fr_l) * L_line - Pjet_pair) / Pp < fp_CR20)),
+            }
+            for fr_l in [0.50, 0.30, 0.20, 0.10]
+        ]
+    }
+
+    # Exact Kerr JED-SAD spectral-truncation check for median verified blazar
+    jed_sad_trunc = compute_kerr_jed_sad_truncation(
+        M_bh_msun=10.0**float(np.nanmedian(df_blz['log_MBH'])),
+        lam_edd=float(np.median(lam_Edd_disk))
+    )
+
+    # Explicit gamma_min scan for e-p plasma (P_p scales as 1/gamma_min at fixed f_p=1)
+    gamma_min_scan = []
+    for gm in [1.0, 2.0, 5.0, 10.0]:
+        P_gm = Prad + Pe + PB + Pp / gm
+        gamma_min_scan.append({
+            'gamma_min': gm,
+            'frac_viol_frad050': float(np.mean(P_gm / Ldisk > 1.0)),
+            'frac_viol_frad030': float(np.mean(P_gm / Ldisk > 7.0 / 3.0)),
+            'frac_viol_frad020': float(np.mean(P_gm / Ldisk > 4.0)),
+            'frac_viol_frad010': float(np.mean(P_gm / Ldisk > 9.0)),
+            'frac_superEdd_N191': float(np.mean((Ldisk[has_M] + P_gm[has_M]) / sub_Ledd > 1.0)),
+        })
+
+    # Independent (uncorrelated) 0.3 dex log-errors on P_rad, P_e, P_B, P_p vs coherent dP baseline
+    rng_ind = np.random.default_rng(777)
+    mc_indep_comp = {}
+    for pname_i, lo_i, hi_i in [('frad_U_0.3_0.9', 0.3, 0.9), ('frad_U_0.1_0.3', 0.1, 0.3), ('frad_U_0.01_0.1', 0.01, 0.1)]:
+        nmc_i = 50000
+        idx_i = rng_ind.integers(0, N, size=nmc_i)
+        fr_i = rng_ind.uniform(lo_i, hi_i, size=nmc_i)
+        Rc_i = (1.0 - fr_i) / fr_i
+        Ld_i = Ldisk[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        Pr_i = Prad[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        Pe_i = Pe[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        PB_i = PB[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        Pp_i = Pp[idx_i] * 10.0**rng_ind.normal(0.0, 0.30, size=nmc_i)
+        fp_s_i = np.clip((Pr_i - Pe_i - PB_i) / Pp_i, 0.0, 1.0)
+        fp_c_i = np.maximum(fp_s_i, 1.0 / 41.0)
+        mc_indep_comp[pname_i] = {
+            'p_viol_ep': float(np.mean((Pr_i + Pe_i + PB_i + Pp_i) / Ld_i > Rc_i)),
+            'p_strict_bz_CR20': float(np.mean((Pr_i + Pe_i + PB_i + fp_c_i * Pp_i) / Ld_i > Rc_i)),
+        }
+
+    # Composition- and gamma_min-independent radiative-efficiency proxy: P_jet >= P_rad / eps_rad_jet
+    prad_eff_proxy = []
+    for eps_j in [0.10, 0.20, 0.30]:
+        P_px = Prad / eps_j
+        prad_eff_proxy.append({
+            'eps_rad_jet': eps_j,
+            'frac_viol_frad050': float(np.mean(P_px / Ldisk > 1.0)),
+            'frac_viol_frad030': float(np.mean(P_px / Ldisk > 7.0 / 3.0)),
+            'frac_viol_frad020': float(np.mean(P_px / Ldisk > 4.0)),
+            'frac_viol_frad010': float(np.mean(P_px / Ldisk > 9.0)),
+            'frac_superEdd_N191': float(np.mean((Ldisk[has_M] + P_px[has_M]) / sub_Ledd > 1.0)),
+        })
+
+    # Deduplication check for the 3 transitional objects appearing in both FSRQ and BL Lac blocks of VizieR table1
+    df_u = df_blz.drop_duplicates(subset=['name'], keep='first')
+    max_dedup_diff = 0.0
+    for fr_u in [0.50, 0.30, 0.20, 0.10, 0.05]:
+        Rc_u = (1.0 - fr_u) / fr_u
+        Pr_u, Pe_u, PB_u, Pp_u, Ld_u = [10.0**df_u[c].values for c in ['log_Prad', 'log_Pe', 'log_PB', 'log_Pp', 'log_Ldisk']]
+        ep_u = float(np.mean((Pr_u + Pe_u + PB_u + Pp_u) / Ld_u > Rc_u))
+        cr_u = float(np.mean((Rc_u * Ld_u - (Pr_u + Pe_u + PB_u)) / Pp_u < np.maximum(np.clip((Pr_u - Pe_u - PB_u) / Pp_u, 0.0, 1.0), 1.0 / 41.0)))
+        ref_row = [r for r in det_frad_grid if abs(r['f_rad'] - fr_u) < 1e-9][0]
+        max_dedup_diff = max(max_dedup_diff, abs(ep_u - ref_row['frac_viol_ep']), abs(cr_u - ref_row['frac_strict_BZ_CR20']))
+    dedup_check = {'N_unique_names': int(len(df_u)), 'n_transitional_both_blocks': int(N - len(df_u)), 'max_abs_diff_frad_005_050': max_dedup_diff}
 
     return {
         'N_total': int(N), 'N_with_MBH': int(np.sum(has_M)),
@@ -501,17 +854,38 @@ def analyze_blazars_composition_squeeze(df_blz):
         'iqr_lambda_Edd_disk': [float(np.percentile(lam_Edd_disk, 25)), float(np.percentile(lam_Edd_disk, 75))],
         'median_mdot_req_ep_EddNT': float(np.median(mdot_req_ep)),
         'iqr_mdot_req_ep_EddNT': [float(np.percentile(mdot_req_ep, 25)), float(np.percentile(mdot_req_ep, 75))],
+        'median_mdot_req_CR20_EddNT': float(np.median(mdot_req_cr20)),
+        'iqr_mdot_req_CR20_EddNT': [float(np.percentile(mdot_req_cr20, 25)), float(np.percentile(mdot_req_cr20, 75))],
         'frac_superEdd_ep': float(np.mean(mdot_req_ep > 1.0)),
         'frac_superEdd_ep_cons': float(np.mean(mdot_req_ep_cons > 1.0)),
+        'frac_superEdd_CR20': float(np.mean(mdot_req_cr20 > 1.0)),
         'frac_superEdd_pair': float(np.mean(mdot_req_pair > 1.0)),
         'frac_superEdd_rad': float(np.mean(mdot_req_rad > 1.0)),
+        'median_frad_max_ep_with_MBH': float(np.median(frad_max_ep_sub)),
+        'iqr_frad_max_ep_with_MBH': [float(np.percentile(frad_max_ep_sub, 25)), float(np.percentile(frad_max_ep_sub, 75))],
+        'median_frad_max_CR20_with_MBH': float(np.median(frad_max_cr20_sub)),
+        'iqr_frad_max_CR20_with_MBH': [float(np.percentile(frad_max_cr20_sub, 25)), float(np.percentile(frad_max_cr20_sub, 75))],
+        'three_region_subEdd_partition_N191': three_region_partition,
         'median_Gamma': float(np.median(Gamma)),
         'median_K_a0998': float(np.median(K_998)), 'median_K_a070': float(np.median(K_070)), 'median_K_a000': float(np.median(K_000)),
         'median_lam_GR_a0998_s0': float(np.median(lam_998_s0)), 'median_lam_GR_a0998_s1': float(np.median(lam_998_s1)),
         'median_lam_GR_a070_s0': float(np.median(lam_070_s0)), 'median_lam_GR_a000_s0': float(np.median(lam_000_s0)),
         'median_fm_max_a0998': float(np.median(1.0 / K_998)),
         'deterministic_scenarios': det_results,
-        'mc_50k_summary': mc_50k, 'mc_convergence': mc_conv
+        'deterministic_frad_grid': det_frad_grid,
+        'mc_50k_summary': mc_50k, 'mc_convergence': mc_conv,
+        'mc_convergence_low_frad': mc_conv_low_frad,
+        'mc_frad_sensitivity': mc_frad_sensitivity,
+        'mc_error_robustness': mc_error_robustness,
+        'subsample_split': subsample_split,
+        'pair_cap_sensitivity': pair_cap_sensitivity,
+        'bootstrap_ci95': bootstrap_ci95,
+        'ldisk_line_crosscheck': ldisk_line_check,
+        'kerr_jed_sad_truncation': jed_sad_trunc,
+        'gamma_min_scan': gamma_min_scan,
+        'mc_indep_component_errors': mc_indep_comp,
+        'prad_efficiency_proxy': prad_eff_proxy,
+        'dedup_unique_check': dedup_check,
     }
 
 def analyze_cavity_agn(df_cav):
@@ -524,20 +898,158 @@ def analyze_cavity_agn(df_cav):
     df_out = df_cav.copy()
     df_out['eta_jet_raw'] = eta_raw
 
-    rng = np.random.default_rng(123)
-    nmc = 50000
+    def _m87_mc(logP, err_lo, err_hi, mdot_lo_msunyr, mdot_hi_msunyr, nmc=50000, seed=123):
+        rng = np.random.default_rng(seed)
+        if err_lo == 0.0 and err_hi == 0.0:
+            logP_mc = np.full(nmc, float(logP))
+        elif err_lo == err_hi:
+            logP_mc = rng.normal(float(logP), float(err_hi), size=nmc)
+        else:
+            z = rng.standard_normal(nmc)
+            logP_mc = float(logP) + np.where(z < 0.0, float(err_lo) * z, float(err_hi) * z)
+        logM_mc = rng.uniform(math.log10(mdot_lo_msunyr * MSUN_YR_C2),
+                              math.log10(mdot_hi_msunyr * MSUN_YR_C2), size=nmc)
+        eta_mc = 10.0**(logP_mc - logM_mc)
+        return {
+            'n_mc': nmc,
+            'log_Pjet': float(logP), 'err_lo_dex': float(err_lo), 'err_hi_dex': float(err_hi),
+            'mdot_range_Msun_yr': [float(mdot_lo_msunyr), float(mdot_hi_msunyr)],
+            'median_eta_jet': float(np.median(eta_mc)),
+            'ci68_eta_jet': [float(np.percentile(eta_mc, 16)), float(np.percentile(eta_mc, 84))],
+            'p_viol_a0': float(np.mean(eta_mc > eps_0)),
+            'p_viol_a07': float(np.mean(eta_mc > eps_07)),
+            'p_viol_a09': float(np.mean(eta_mc > eps_09)),
+            'p_viol_a0998': float(np.mean(eta_mc > eps_998)),
+            'p_viol_absolute_eta1': float(np.mean(eta_mc > 1.0)),
+        }
+
     m87_row = df_cav[df_cav['dataset'] == 'EHT_M87'].iloc[0]
-    logP_m87 = rng.normal(m87_row['log_Pjet'], m87_row['log_Pjet_err_hi'], size=nmc)
-    logM_m87 = rng.uniform(math.log10(3e-4 * MSUN_YR_C2), math.log10(20e-4 * MSUN_YR_C2), size=nmc)
-    eta_m87 = 10.0**(logP_m87 - logM_m87)
+    r13_m87 = df_cav[df_cav['name'] == 'M87 (R13)'].iloc[0]
+
+    # Conditioned on EHT Paper VIII MAD-GRMHD-inferred accretion rate Mdot in [3e-4, 20e-4] Msun/yr
+    # (all 15 passing models in EHT Paper VIII are magnetically arrested spinning-BH GRMHD simulations).
+    m87_mh07 = _m87_mc(m87_row['log_Pjet'], m87_row['log_Pjet_err_lo'], m87_row['log_Pjet_err_hi'], 3e-4, 20e-4, nmc=50000, seed=123)
+    m87_r13_sym = _m87_mc(r13_m87['log_Pjet'], r13_m87['log_Pjet_err_hi'], r13_m87['log_Pjet_err_hi'], 3e-4, 20e-4, nmc=50000, seed=123)
+    m87_r13_asym = _m87_mc(r13_m87['log_Pjet'], r13_m87['log_Pjet_err_lo'], r13_m87['log_Pjet_err_hi'], 3e-4, 20e-4, nmc=50000, seed=123)
+    # Russell+2013 Sec. 5.2 explicitly notes an additional 2.4e43 erg/s shock power (Forman+2005/2007),
+    # bringing total mechanical power to P_cav + P_shock = (0.8 + 2.4)e43 = 3.2e43 erg/s (log P = 43.505).
+    m87_r13_shock = _m87_mc(math.log10(3.2e43), 0.30, 0.30, 3e-4, 20e-4, nmc=50000, seed=123)
+    # Forman et al. (2017, ApJ 844:122, arXiv:1705.01104): 5e57 erg outburst over 12 Myr cycle -> 1.32e43 erg/s
+    m87_forman17_avg = _m87_mc(math.log10(5e57 / (12e6 * YR_S)), 0.30, 0.30, 3e-4, 20e-4, nmc=50000, seed=123)
+    # Broader literature bracket cited in EHT Papers V & VIII: conservative lower cut 1e42 erg/s to HST-1/LOFAR 1e44 erg/s
+    m87_ehtv_min = _m87_mc(42.0, 0.0, 0.0, 3e-4, 20e-4, nmc=50000, seed=123)
+    m87_hst1_lofar = _m87_mc(44.0, 0.30, 0.30, 3e-4, 20e-4, nmc=50000, seed=123)
+
+    # Model-dependence illustration: polarimetry-passing SANE a*=0 models in EHT Paper VIII Table 3
+    # (R_low=1, R_high=80-160; rejected only after applying the P_jet > 1e42 erg/s cut) have Mdot = (4.11-4.89)e-2 Msun/yr.
+    m87_sane_mh07 = _m87_mc(m87_row['log_Pjet'], m87_row['log_Pjet_err_lo'], m87_row['log_Pjet_err_hi'], 4.11e-2, 4.89e-2, nmc=50000, seed=123)
+    m87_sane_r13 = _m87_mc(r13_m87['log_Pjet'], r13_m87['log_Pjet_err_lo'], r13_m87['log_Pjet_err_hi'], 4.11e-2, 4.89e-2, nmc=50000, seed=123)
+
+    # Exact discrete spin-matched test across all 15 passing MAD models in EHT Paper VIII Table 3
+    # (each tuple: a_star, Mdot in 1e-3 Msun/yr, simulated P_jet in 1e42 erg/s)
+    eht_viii_15 = [
+        (-0.94, 2.12, 27.45), (-0.50, 0.38, 1.63), (-0.50, 0.52, 2.26), (-0.50, 0.27, 1.15),
+        (-0.50, 0.52, 2.25),  (-0.50, 0.71, 3.08), (-0.50, 0.99, 4.28), (-0.50, 1.40, 6.06),
+        (-0.50, 2.05, 8.87),  ( 0.50, 0.45, 4.49), ( 0.50, 0.67, 6.74), ( 0.50, 1.02, 10.20),
+        ( 0.50, 1.57, 15.72), ( 0.94, 0.45, 21.18),( 0.94, 0.72, 33.45),
+    ]
+    a_15 = np.array([x[0] for x in eht_viii_15])
+    m_15 = np.array([x[1] * 1e-3 for x in eht_viii_15])
+    psim_15 = np.array([x[2] * 1e42 for x in eht_viii_15])
+    eps_15 = kerr_circular_orbit(r_isco(a_15), a_15)[4]
+    eta_sim_15 = psim_15 / (m_15 * MSUN_YR_C2)
+
+    m87_alt_mdot_priors = {}
+    for p_key, logP, elo, ehi in [
+        ('MH07_43.44_pm0.50', m87_row['log_Pjet'], m87_row['log_Pjet_err_lo'], m87_row['log_Pjet_err_hi']),
+        ('R13_cavity_only_sym027', r13_m87['log_Pjet'], r13_m87['log_Pjet_err_hi'], r13_m87['log_Pjet_err_hi']),
+        ('R13_cavity_only_asym', r13_m87['log_Pjet'], r13_m87['log_Pjet_err_lo'], r13_m87['log_Pjet_err_hi']),
+        ('Forman17_12Myr_avg', math.log10(5e57 / (12e6 * YR_S)), 0.30, 0.30),
+        ('R13_cavity_plus_Forman_shock', math.log10(3.2e43), 0.30, 0.30),
+    ]:
+        rng_a = np.random.default_rng(321)
+        nmc_a = 50000
+        z_a = rng_a.standard_normal(nmc_a)
+        lP_a = float(logP) + np.where(z_a < 0.0, float(elo) * z_a, float(ehi) * z_a)
+        # (1) Discrete 15-model spin-matched check (comparing each model's eta_jet against its own eps_bind(a_star))
+        midx = rng_a.integers(0, len(eht_viii_15), size=nmc_a)
+        eta_15_mc = 10.0**lP_a / (m_15[midx] * MSUN_YR_C2)
+        # (2) Linear-uniform Mdot on [3e-4, 20e-4] Msun/yr
+        m_lin = rng_a.uniform(3e-4, 20e-4, size=nmc_a)
+        eta_lin_mc = 10.0**lP_a / (m_lin * MSUN_YR_C2)
+        # (3) Kuo+2014 (arXiv:1402.5238) SMA Faraday-rotation upper limit Mdot <= 9.2e-4 Msun/yr (lower bound on eta_jet)
+        eta_kuo_mc = 10.0**lP_a / (9.2e-4 * MSUN_YR_C2)
+        # Exact analytic spin-matched probabilities for ALL 15, PROGRADE 6 (a* > 0), and RETROGRADE 9 (a* < 0)
+        def _exact_subset_p(mask):
+            ps = []
+            for m_val, eps_val in zip(m_15[mask], eps_15[mask]):
+                req_lP = math.log10(m_val * MSUN_YR_C2 * eps_val)
+                z_r = (req_lP - float(logP)) / (float(ehi) if req_lP >= float(logP) else float(elo))
+                ps.append(0.5 * (1.0 - float(erf(z_r / math.sqrt(2.0)))))
+            return float(np.mean(ps))
+
+        m87_alt_mdot_priors[p_key] = {
+            'eht15_spin_matched_p_viol': float(np.mean(eta_15_mc > eps_15[midx])),
+            'eht15_exact_spin_matched_p_viol': _exact_subset_p(np.ones(len(a_15), dtype=bool)),
+            'eht15_prograde6_spin_matched_p_viol': _exact_subset_p(a_15 > 0.0),
+            'eht15_retrograde9_spin_matched_p_viol': _exact_subset_p(a_15 < 0.0),
+            'eht15_median_eta': float(np.median(eta_15_mc)),
+            'eht15_p_viol_a0998': float(np.mean(eta_15_mc > eps_998)),
+            'linear_uniform_median_eta': float(np.median(eta_lin_mc)),
+            'linear_uniform_p_viol_a0': float(np.mean(eta_lin_mc > eps_0)),
+            'linear_uniform_p_viol_a0998': float(np.mean(eta_lin_mc > eps_998)),
+            'kuo2014_UL_median_eta_min': float(np.median(eta_kuo_mc)),
+            'kuo2014_UL_p_viol_a0': float(np.mean(eta_kuo_mc > eps_0)),
+            'kuo2014_UL_p_viol_a0998': float(np.mean(eta_kuo_mc > eps_998)),
+        }
+
+    # M87* MC convergence check (5k..200k) for both MH07 and R13 cavity-only
+    m87_mc_conv = []
+    for nmc_m in [5000, 20000, 50000, 200000]:
+        c_mh = _m87_mc(m87_row['log_Pjet'], m87_row['log_Pjet_err_lo'], m87_row['log_Pjet_err_hi'], 3e-4, 20e-4, nmc=nmc_m, seed=123)
+        c_r13 = _m87_mc(r13_m87['log_Pjet'], r13_m87['log_Pjet_err_hi'], r13_m87['log_Pjet_err_hi'], 3e-4, 20e-4, nmc=nmc_m, seed=123)
+        m87_mc_conv.append({
+            'n_mc': nmc_m,
+            'mh07_p_viol_a0': c_mh['p_viol_a0'], 'mh07_p_viol_a0998': c_mh['p_viol_a0998'],
+            'r13_sym_p_viol_a0': c_r13['p_viol_a0'], 'r13_sym_p_viol_a0998': c_r13['p_viol_a0998'],
+        })
+
     m87_stats = {
-        'median_eta_jet': float(np.median(eta_m87)),
-        'ci68_eta_jet': [float(np.percentile(eta_m87, 16)), float(np.percentile(eta_m87, 84))],
-        'p_viol_a0': float(np.mean(eta_m87 > eps_0)),
-        'p_viol_a07': float(np.mean(eta_m87 > eps_07)),
-        'p_viol_a09': float(np.mean(eta_m87 > eps_09)),
-        'p_viol_a0998': float(np.mean(eta_m87 > eps_998)),
-        'p_viol_absolute_eta1': float(np.mean(eta_m87 > 1.0)),
+        'model_dependence_note': (
+            'EHT Paper VIII (arXiv:2105.01173) infers Mdot = (3-20)e-4 Msun/yr solely from '
+            '15 passing MAD spinning-BH GRMHD models (all SANE and a*=0 models are eliminated by '
+            'polarimetry + P_jet > 1e42 erg/s); results below are conditioned on this MAD GRMHD model inference.'
+        ),
+        'median_eta_jet': m87_mh07['median_eta_jet'],
+        'ci68_eta_jet': m87_mh07['ci68_eta_jet'],
+        'p_viol_a0': m87_mh07['p_viol_a0'],
+        'p_viol_a07': m87_mh07['p_viol_a07'],
+        'p_viol_a09': m87_mh07['p_viol_a09'],
+        'p_viol_a0998': m87_mh07['p_viol_a0998'],
+        'p_viol_absolute_eta1': m87_mh07['p_viol_absolute_eta1'],
+        'pjet_sensitivity_MAD_Mdot': {
+            'MH07_43.44_pm0.50': m87_mh07,
+            'R13_cavity_only_sym027': m87_r13_sym,
+            'R13_cavity_only_asym': m87_r13_asym,
+            'Forman17_12Myr_avg': m87_forman17_avg,
+            'R13_cavity_plus_Forman_shock': m87_r13_shock,
+            'EHT_V_lower_limit_42.0': m87_ehtv_min,
+            'HST1_LOFAR_44.0_pm0.30': m87_hst1_lofar,
+        },
+        'eht_viii_15model_meta': {
+            'n_models': len(eht_viii_15),
+            'all_MAD': True,
+            'mdot_range_Msun_yr': [float(m_15.min()), float(m_15.max())],
+            'median_mdot_Msun_yr': float(np.median(m_15)),
+            'sim_eta_jet_range': [float(eta_sim_15.min()), float(eta_sim_15.max())],
+            'frac_sim_exceeds_own_eps_bind': float(np.mean(eta_sim_15 > eps_15)),
+        },
+        'alternative_Mdot_priors': m87_alt_mdot_priors,
+        'sane_a0_Mdot_comparison': {
+            'MH07_43.44_pm0.50': m87_sane_mh07,
+            'R13_cavity_only_asym': m87_sane_r13,
+        },
+        'mc_convergence': m87_mc_conv,
     }
 
     bondi_stats = {}
@@ -551,7 +1063,34 @@ def analyze_cavity_agn(df_cav):
             res_d[f'frac_viol_a0998_fB{fB}'] = float(np.mean((e_arr / fB) > eps_998))
             res_d[f'frac_viol_eta1_fB{fB}'] = float(np.mean((e_arr / fB) > 1.0))
         bondi_stats[dset] = res_d
-    return {'m87_eht_horizon': m87_stats, 'bondi_samples': bondi_stats}
+
+    # Pair-by-pair audit of the 8 cavity AGN shared between Merloni & Heinz (2007) and Russell+2013
+    overlap_pairs = [
+        ('NGC 507', 'NGC507 (R13)'), ('NGC 4374 (M84)', 'M84 (R13)'),
+        ('NGC 4472', 'NGC4472 (R13)'), ('NGC 4486 (M87)', 'M87 (R13)'),
+        ('NGC 4552 (M89)', 'M89 (R13)'), ('NGC 4636', 'NGC4636 (R13)'),
+        ('NGC 4696', 'Centaurus (R13)'), ('NGC 5846', 'NGC5846 (R13)'),
+    ]
+    mh_sub = df_out[df_out['dataset'] == 'Merloni+2007']
+    r13_sub = df_out[df_out['dataset'] == 'Russell+2013']
+    dP_ov, dM_ov, ratio_ov = [], [], []
+    ov_rows = []
+    for n1, n2 in overlap_pairs:
+        a = mh_sub[mh_sub['name'] == n1].iloc[0]; b = r13_sub[r13_sub['name'] == n2].iloc[0]
+        dP = float(a['log_Pjet'] - b['log_Pjet'])
+        dM = float(a['log_Mdot_c2'] - b['log_Mdot_c2'])
+        rat = float(a['eta_jet_raw'] / b['eta_jet_raw'])
+        dP_ov.append(dP); dM_ov.append(dM); ratio_ov.append(rat)
+        ov_rows.append({'mh07_name': n1, 'r13_name': n2, 'dLogP_dex': dP, 'dLogMdotB_dex': dM,
+                        'etaB_MH07': float(a['eta_jet_raw']), 'etaB_R13': float(b['eta_jet_raw']), 'etaB_ratio': rat})
+    overlap_summary = {
+        'N_shared': len(ov_rows),
+        'median_dLogP_dex': float(np.median(dP_ov)),
+        'median_dLogMdotB_dex': float(np.median(dM_ov)),
+        'median_etaB_ratio_MH07_over_R13': float(np.median(ratio_ov)),
+        'pairs': ov_rows,
+    }
+    return {'m87_eht_mad_grmhd': m87_stats, 'bondi_samples': bondi_stats, 'overlap_mh07_vs_r13': overlap_summary}
 
 def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
     yso_summary = {}
@@ -615,10 +1154,14 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
         lam_mid_s0 = float(kerr_bp_required_lambda(r_isco(a_mid), a_mid, row['Gamma'], sigma_inf=0.0))
         lam_mid_s1 = float(kerr_bp_required_lambda(r_isco(a_mid), a_mid, row['Gamma'], sigma_inf=1.0))
         eta_pot_est = None
+        eta_pot_a05 = None
+        eta_pot_a0998 = None
         if np.isfinite(row['log_Pjet']) and np.isfinite(row['log_Ldisk']):
             eta_rad_x = 0.05 if row['xrb_state'] == 'Steady_Hard' or '1348' in row['name'] else 0.10
             Mdot_c2 = 10.0**row['log_Ldisk'] / eta_rad_x
             eta_pot_est = float(10.0**row['log_Pjet'] / (eps_mid * Mdot_c2))
+            eta_pot_a05 = float(10.0**row['log_Pjet'] / (float(kerr_circular_orbit(r_isco(0.5), 0.5)[4]) * Mdot_c2))
+            eta_pot_a0998 = float(10.0**row['log_Pjet'] / (float(kerr_circular_orbit(r_isco(0.998), 0.998)[4]) * Mdot_c2))
         xrb_records.append({
             'name': row['name'], 'state': row['xrb_state'], 'Gamma': float(row['Gamma']),
             'Gamma_ci': [float(row['Gamma_lo']), float(row['Gamma_hi'])],
@@ -627,7 +1170,7 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
             'lam_GR_min_s0': lam_min_s0, 'lam_GR_mid_s0': lam_mid_s0, 'lam_GR_mid_s1': lam_mid_s1,
             'fm_max_mid': float(eps_mid / max(row['Gamma'] - 1.0, 1e-9)),
             'fm_max_conservative': float(eps_hi / max(row['Gamma_lo'] - 1.0, 1e-9)),
-            'eta_pot_est': eta_pot_est
+            'eta_pot_est': eta_pot_est, 'eta_pot_a05': eta_pot_a05, 'eta_pot_a0998': eta_pot_a0998,
         })
 
     # 4U 1543-47 dedicated MC (Zhang+2025: exact split-lognormal matching 5th=4.6, 50th=8.0, 95th=20.4; a* ~ U(0.67, 0.98))
@@ -686,7 +1229,15 @@ def analyze_yso_xrb_tde(df_yso, df_xrb, df_tde):
         'max_eta_pot_det_a0_fidM65': float(np.nanmax(eta_pot_det_a0)),
         'all_within_pure_disk': bool(np.nanmax(eta_pot_tde_a0) < 1.0 and np.max(tde_K_a0) < 1.0)
     }
-    return {'yso': yso_summary, 'xrb': xrb_records, 'xrb_4U1543_mc': u1543_mc, 'tde': tde_summary}
+    # Cygnus X-1 cross-check with Miller-Jones et al. (2021, Science 371:1046): M=21.2 Msun, a*=0.9985, Lx~0.015 Ledd
+    eps_mj = float(kerr_circular_orbit(r_isco(0.9985), 0.9985)[4])
+    cygx1_mj21 = {
+        'M_BH_Msun': 21.2, 'a_star': 0.9985, 'Gamma': 1.5,
+        'K': float((1.5 - 1.0) / eps_mj),
+        'lam_GR_s0': float(kerr_bp_required_lambda(r_isco(0.9985), 0.9985, 1.5, sigma_inf=0.0)),
+        'eta_pot_est': float((10.0**36.48) / (eps_mj * (0.015 * 21.2 * L_EDD_PER_MSUN / 0.05))),
+    }
+    return {'yso': yso_summary, 'xrb': xrb_records, 'xrb_4U1543_mc': u1543_mc, 'xrb_cygx1_mj21': cygx1_mj21, 'tde': tde_summary}
 
 # =====================================================================
 # MODULE 4: CLEAN PUBLICATION-GRADE FIGURES
@@ -697,7 +1248,7 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     # --- FIGURE 1: Unified Dimensionless Plane (K vs eta_pot) ---
     fig, ax = plt.subplots(figsize=(8.8, 6.0), dpi=180)
     K_grid = np.geomspace(1e-4, 5e3, 400)
-    ax.axhspan(1.0, 1e3, color='#ffd6d6', alpha=0.36, zorder=0, label=r'Pure-disk energy forbidden ($\tilde{\eta}_{\rm pot}>1$, BZ required)')
+    ax.axhspan(1.0, 1e3, color='#ffd6d6', alpha=0.36, zorder=0, label=r'Exceeds stationary pure-disk bound ($\tilde{\eta}_{\rm pot}>1$)')
     ax.axhline(1.0, color='#b30000', lw=2.0, zorder=3)
     yso_fm_med = results['cross_class']['yso']['ALL_YSO']['median_f_m']
     yso_fm_p10 = results['cross_class']['yso']['ALL_YSO']['p10_f_m']
@@ -724,22 +1275,27 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     tde_v = df_tde[df_tde['beta'].notna()]
     tde_det = tde_v[~tde_v['is_limit']]
     tde_lim = tde_v[tde_v['is_limit']]
-    for sub_t, filled, lbl_t in [
-        (tde_det, True, f'TDE outflows: measured (Cendes+24, N={len(tde_det)})'),
-        (tde_lim, False, f'TDE outflows: lower limits (Cendes+24, N={len(tde_lim)})'),
+    x_lo_f1, y_lo_f1 = 5e-4, 2e-4
+    for sub_t, filled, tag_t in [
+        (tde_det, True, 'measured'),
+        (tde_lim, False, 'lower limits'),
     ]:
         tK = (sub_t['Gamma'].values - 1.0) / eps_07
         Md = (sub_t['mdot_launch_Edd'].values * (10**6.5 * L_EDD_PER_MSUN)) / 0.10
         te = (10.0**sub_t['log_Pjet_est'].values) / (eps_07 * Md)
+        in_view = (tK >= x_lo_f1) & (te >= y_lo_f1)
+        n_in = int(np.sum(in_view))
+        n_tot = len(sub_t)
+        lbl_t = f'TDE outflows: {tag_t} (Cendes+24, {n_in}/{n_tot} in view)'
         if filled:
-            ax.scatter(tK, te, marker='v', c='#ff7f0e', s=52, alpha=0.95, edgecolors='k', lw=0.6, label=lbl_t, zorder=5)
+            ax.scatter(tK[in_view], te[in_view], marker='v', c='#ff7f0e', s=52, alpha=0.95, edgecolors='k', lw=0.6, label=lbl_t, zorder=5)
         else:
-            ax.scatter(tK, te, marker='v', facecolors='none', edgecolors='#ff7f0e', s=52, alpha=0.95, lw=1.2, label=lbl_t, zorder=5)
-            for xv, yv in zip(tK, te):
+            ax.scatter(tK[in_view], te[in_view], marker='v', facecolors='none', edgecolors='#ff7f0e', s=52, alpha=0.95, lw=1.2, label=lbl_t, zorder=5)
+            for xv, yv in zip(tK[in_view], te[in_view]):
                 ax.annotate('', xy=(xv * 1.9, yv * 1.9), xytext=(xv, yv),
                             arrowprops=dict(arrowstyle='->', color='#ff7f0e', lw=0.8, alpha=0.8), zorder=4)
 
-    xrb_offsets = {'Cygnus X-1': (8, -12), 'MAXI J1348-630': (-86, 4), 'GRS 1915+105': (-62, -20)}
+    xrb_offsets = {'Cygnus X-1': (8, -12), 'MAXI J1348-630': (-86, 4), 'GRS 1915+105': (-16, -22)}
     for rec in results['cross_class']['xrb']:
         if rec['eta_pot_est'] is not None:
             mk = 'P' if rec['state'] == 'Steady_Hard' else '*'
@@ -756,16 +1312,20 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     u4_med = results['cross_class']['xrb_4U1543_mc']['median_K']
     ax.errorbar([u4_med], [0.55], xerr=[[u4_med - u4_ci[0]], [u4_ci[1] - u4_med]],
                 fmt='*', color='#e31a1c', ms=13, elinewidth=2.0, capsize=4, zorder=7,
-                label=r'4U 1543-47 XRB (Zhang+25, $\Gamma\approx 8$, $K$ 90% CI; $y$ arb.)')
-    ax.annotate('4U 1543-47\n(K only; y arb.)', (u4_med, 0.55), xytext=(12, -28),
+                label=r'4U 1543-47 XRB (Zhang+25, $\Gamma\approx 8$, $\mathcal{K}$ 90% CI; $y$ arb.)')
+    ax.annotate('4U 1543-47\n($\\mathcal{K}$ only; y arb.)', (u4_med, 0.55), xytext=(-2, -30),
                 textcoords='offset points', fontsize=7.5, fontweight='bold', color='#e31a1c',
                 bbox=dict(facecolor='#fff2cc', alpha=0.85, edgecolor='none', pad=0.8), zorder=9)
 
-    m87_eta = results['cavity_agn']['m87_eht_horizon']['median_eta_jet'] / eps_07
+    m87_eta = results['cavity_agn']['m87_eht_mad_grmhd']['median_eta_jet'] / eps_07
+    m87_eta_r13 = results['cavity_agn']['m87_eht_mad_grmhd']['pjet_sensitivity_MAD_Mdot']['R13_cavity_only_asym']['median_eta_jet'] / eps_07
     m87_K = (3.0 - 1.0) / eps_07
+    ax.plot([m87_K, m87_K], [m87_eta_r13, m87_eta], color='#000000', ls=':', lw=1.4, zorder=7)
     ax.scatter([m87_K], [m87_eta], marker='X', c='#000000', s=125, edgecolors='white', lw=0.8,
-               label=r'M87* EHT horizon $\dot{M}$ (EHT VIII, $a_*=0.7$)', zorder=8)
-    ax.annotate('M87* (EHT)', (m87_K, m87_eta), xytext=(-46, 8), textcoords='offset points', fontsize=8, fontweight='bold')
+               label=r'M87* EHT MAD-GRMHD $\dot{M}$ (MH07 $P_{\rm jet}$, $a_*=0.7$)', zorder=8)
+    ax.scatter([m87_K], [m87_eta_r13], marker='X', facecolors='white', edgecolors='#000000', s=95, lw=1.3,
+               label=r'M87* EHT MAD-GRMHD $\dot{M}$ (R13 cavity only, $a_*=0.7$)', zorder=8)
+    ax.annotate('M87* (MAD)\nMH07 / R13', (m87_K, m87_eta), xytext=(-68, 8), textcoords='offset points', fontsize=7.5, fontweight='bold')
 
     Prad = 10.0**df_blz['log_Prad'].values
     Pe = 10.0**df_blz['log_Pe'].values
@@ -776,9 +1336,9 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     blz_eta_ep = (0.10 / eps_998) * ((Prad + Pe + PB + Pp) / Ldisk)
     blz_eta_pair = (0.10 / eps_998) * ((Prad + Pe + PB) / Ldisk)
     ax.scatter(blz_K, blz_eta_ep, marker='o', c='#e41a1c', s=18, alpha=0.65, edgecolors='none',
-               label=r'Fermi blazars ($e^-p$, $f_p=1$, $a_*=0.998$, N=217)', zorder=5)
+               label=r'Fermi blazars ($e^-p$, $f_p=1$, $a_*=0.998$, $\eta_{\rm rad}=0.10$, N=217)', zorder=5)
     ax.scatter(blz_K, blz_eta_pair, marker='o', facecolors='none', edgecolors='#377eb8', s=20, alpha=0.72, lw=0.8,
-               label=r'Fermi blazars (pure $e^\pm$, $f_p=0$, $a_*=0.998$)', zorder=5)
+               label=r'Fermi blazars (pure $e^\pm$, $f_p=0$, $a_*=0.998$, $\eta_{\rm rad}=0.10$)', zorder=5)
 
     ax.set_xscale('log'); ax.set_yscale('log')
     ax.set_xlim(5e-4, 3e2); ax.set_ylim(2e-4, 3e2)
@@ -791,45 +1351,53 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     fig.savefig(os.path.join(OUT_DIR, 'fig1_dimensionless_plane.png'))
     plt.close(fig)
 
-    # --- FIGURE 2: Composition-Energetics Squeeze + Exact Kerr Lever Arm ---
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.9), dpi=180)
+    # --- FIGURE 2: Composition-Energetics Squeeze (with f_rad sensitivity) + Exact Kerr Lever Arm ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.6, 5.0), dpi=180)
     fp_grid = np.geomspace(1e-4, 1.0, 220)
     n_pair_per_p = (1.0 - fp_grid) / (2.0 * fp_grid)
-    for a_val, eta_r, col, ls, lbl in [
-        (0.0, 0.5*float(kerr_circular_orbit(r_isco(0.0), 0.0)[4]), '#000000', ':', r'$a_*=0,\ f_{\rm rad}=0.5$ ($R_{\rm ceil}=1.0$)'),
-        (0.9, 0.10, '#377eb8', '--', r'$a_*=0.9,\ \eta_{\rm rad}=0.10$ ($R_{\rm ceil}=0.56$)'),
-        (0.998, 0.10, '#e41a1c', '-', r'$a_*=0.998,\ \eta_{\rm rad}=0.10$ ($R_{\rm ceil}=2.21$)'),
-        (0.998, 0.30, '#984ea3', '-.', r'$a_*=0.998,\ \eta_{\rm rad}=0.30$ (NT, $R_{\rm ceil}=0.07$)'),
+    fp_surv_fig = np.clip((Prad - Pe - PB) / Pp, 0.0, 1.0)
+    fp_cr20_fig = np.maximum(fp_surv_fig, 1.0 / 41.0)
+    for R_ceil, col, ls, lbl in [
+        (float(kerr_circular_orbit(r_isco(0.998), 0.998)[4]) / 0.30 - 1.0, '#984ea3', '-.',
+         r'$f_{\rm rad}=0.93\ (R_{\rm c}=0.07)$'),
+        (1.00, '#000000', ':', r'$f_{\rm rad}=0.50\ (R_{\rm c}=1.0)$'),
+        (float(kerr_circular_orbit(r_isco(0.998), 0.998)[4]) / 0.10 - 1.0, '#e41a1c', '-',
+         r'$f_{\rm rad}=0.31\ (R_{\rm c}=2.21)$'),
+        (4.00, '#377eb8', '--', r'$f_{\rm rad}=0.20\ (R_{\rm c}=4.0)$'),
+        (9.00, '#2ca02c', '-', r'$f_{\rm rad}=0.10\ (R_{\rm c}=9.0)$'),
+        (19.00, '#a65628', ':', r'$f_{\rm rad}=0.05\ (R_{\rm c}=19.0)$'),
     ]:
-        eps_b = float(kerr_circular_orbit(r_isco(a_val), a_val)[4])
-        R_ceil = max(0.0, eps_b / eta_r - 1.0)
         vfrac = [np.mean(((Prad + Pe + PB + fp * Pp) / Ldisk) > R_ceil) for fp in fp_grid]
         ax1.plot(n_pair_per_p, vfrac, color=col, ls=ls, lw=2.0, label=lbl)
-    ax1.axvline(20.0, color='#ff7f00', lw=1.8, ls='--', label=r'Compton-rocket cap ($n_\pm/n_p \lesssim 20$)')
+        cr20_val = float(np.mean(((Prad + Pe + PB + fp_cr20_fig * Pp) / Ldisk) > R_ceil))
+        ax1.scatter([20.0], [cr20_val], marker='D', c=col, edgecolors='k', s=34, lw=0.6, zorder=6)
+    ax1.scatter([], [], marker='D', c='white', edgecolors='k', s=34, lw=0.8,
+                label=r'Diamonds: incl. surv. (CR20)')
+    ax1.axvline(20.0, color='#ff7f00', lw=1.8, ls='--', label=r'CR cap ($n_\pm/n_p \lesssim 20$)')
     ax1.axvspan(20.0, 1e4, color='#ff7f00', alpha=0.14)
-    ax1.set_xscale('log'); ax1.set_xlim(1e-2, 2e3); ax1.set_ylim(0, 1.04)
+    ax1.set_xscale('log'); ax1.set_xlim(1e-2, 2e3); ax1.set_ylim(0, 1.06)
     ax1.set_xlabel(r'Pair-to-Proton Ratio $n_\pm / n_p = (1 - f_p)/(2 f_p)$')
-    ax1.set_ylabel('Fraction of 217 Blazars Violating Pure-Disk Bound')
-    ax1.set_title('Composition–Energetics Squeeze on Fermi Blazars')
-    ax1.legend(loc='lower left', fontsize=7.6)
+    ax1.set_ylabel('Fraction of 217 Blazars Exceeding Pure-Disk Bound')
+    ax1.set_title(r'Composition & $f_{\rm rad}$ Squeeze on Fermi Blazars')
+    ax1.legend(loc='upper right', bbox_to_anchor=(0.99, 0.935), fontsize=6.4, framealpha=0.95)
     ax1.grid(True, alpha=0.25)
 
     a_grid = np.linspace(-0.99, 0.998, 300)
     ri_g = r_isco(a_grid)
-    ax2.axhspan(1.8, 3.51, color='#2ca02c', alpha=0.28, label=r'YSO empirical $\lambda_{\rm BP}$ (IQR–95th pct: 1.8–3.5)')
+    ax2.axhspan(1.82, 3.51, color='#2ca02c', alpha=0.28, label=r'YSO empirical $\lambda_{\rm BP}$ (5th–95th pct: 1.8–3.5)')
     for gam, s_inf, col, ls, lbl in [
         (1.5, 0.0, '#9467bd', ':', r'Steady hard XRB ($\Gamma=1.5,\ \sigma_\infty=0$)'),
-        (4.6, 0.0, '#ff7f00', '--', r'4U 1543-47 95% min ($\Gamma=4.6,\ \sigma_\infty=0$)'),
+        (4.6, 0.0, '#ff7f00', '--', r'4U 1543-47 90% CI low ($\Gamma=4.6,\ \sigma_\infty=0$)'),
         (8.0, 0.0, '#e31a1c', '-', r'4U 1543-47 median ($\Gamma=8.0,\ \sigma_\infty=0$)'),
         (13.0, 0.0, '#b30000', '-', r'Blazar median ($\Gamma=13,\ \sigma_\infty=0$)'),
         (13.0, 1.0, '#67000d', '-.', r'Blazar median ($\Gamma=13,\ \sigma_\infty=1$)'),
     ]:
         ax2.plot(a_grid, kerr_bp_required_lambda(ri_g, a_grid, gam, sigma_inf=s_inf), color=col, ls=ls, lw=1.9, label=lbl)
-    ax2.set_yscale('log'); ax2.set_xlim(-1.0, 1.0); ax2.set_ylim(1.0, 260.0)
+    ax2.set_yscale('log'); ax2.set_xlim(-1.0, 1.0); ax2.set_ylim(1.0, 550.0)
     ax2.set_xlabel(r'Black Hole Dimensionless Spin $a_*$')
     ax2.set_ylabel(r'Minimum Kerr Disk Lever Arm $\lambda_{\rm GR} = L/L_{\rm circ}(r_{\rm ISCO})$')
     ax2.set_title(r'Exact Kerr Lever-Arm Lower Bound vs. YSO Empirical Band')
-    ax2.legend(loc='upper right', fontsize=7.5)
+    ax2.legend(loc='upper right', fontsize=7.1, framealpha=0.95)
     ax2.grid(True, which='both', alpha=0.22)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, 'fig2_composition_squeeze.png'))
@@ -848,7 +1416,7 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     for dset, mk, col, lbl in [
         ('Merloni+2007', 'o', '#1f77b4', 'Merloni & Heinz (2007) Bondi (N=15)'),
         ('Russell+2013', 's', '#2ca02c', 'Russell+2013 Chandra BCGs (N=13)'),
-        ('EHT_M87', 'X', '#d62728', r'M87* EHT direct horizon $\dot{M}$'),
+        ('EHT_M87', 'X', '#d62728', r'M87* EHT MAD-GRMHD $\dot{M}$ (MH07 $P_{\rm jet}$)'),
     ]:
         sub = df_cav[df_cav['dataset'] == dset]
         xv = 10.0**sub['log_Mdot_c2'].values
@@ -858,13 +1426,29 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
         ylo = yv * (1.0 - 10.0**(-sub['log_Pjet_err_lo'].values))
         yhi = yv * (10.0**(sub['log_Pjet_err_hi'].values) - 1.0)
         ax1.errorbar(xv, yv, xerr=[xlo, xhi], yerr=[ylo, yhi],
-                     fmt=mk, color=col, ms=6.5 if dset!='EHT_M87' else 11, alpha=0.88, capsize=2, label=lbl)
+                     fmt=mk, color=col, ms=6.5 if dset!='EHT_M87' else 10, alpha=0.88, capsize=2, label=lbl)
+    # Also show M87* at the same EHT MAD-GRMHD Mdot using Russell+2013 cavity-only P_cav = 10^42.90 erg/s
+    m87_eht = df_cav[df_cav['dataset'] == 'EHT_M87'].iloc[0]
+    m87_r13 = df_cav[df_cav['name'] == 'M87 (R13)'].iloc[0]
+    xm87 = 10.0**m87_eht['log_Mdot_c2']
+    ym87_mh = 10.0**m87_eht['log_Pjet']
+    ym87_r13 = 10.0**m87_r13['log_Pjet']
+    ax1.plot([xm87, xm87], [ym87_r13, ym87_mh], color='#d62728', ls=':', lw=1.4, zorder=4)
+    ax1.errorbar([xm87], [ym87_r13],
+                 yerr=[[ym87_r13 * (1.0 - 10.0**(-m87_r13['log_Pjet_err_lo']))],
+                       [ym87_r13 * (10.0**(m87_r13['log_Pjet_err_hi']) - 1.0)]],
+                 fmt='X', color='#d62728', mfc='white', mec='#d62728', ms=9.5, mew=1.5, capsize=2, zorder=5,
+                 label=r'M87* EHT MAD $\dot{M}$ (R13 cavity only)')
+    # And polarimetry-passing SANE a*=0 Mdot comparison (4.5e-2 Msun/yr) with MH07 P_jet
+    x_sane = 4.48e-2 * MSUN_YR_C2
+    ax1.scatter([x_sane], [ym87_mh], marker='D', facecolors='none', edgecolors='#d62728', s=60, lw=1.3, zorder=5,
+                label=r'M87* SANE $a_*=0$ $\dot{M}$ (pol.-only, MH07)')
     ax1.set_xscale('log'); ax1.set_yscale('log')
-    ax1.set_xlim(5e42, 5e46); ax1.set_ylim(1e41, 2e46)
-    ax1.set_xlabel(r'Accretion Rest-Mass Power $\dot{M}_{\rm acc} c^2$ [erg s$^{-1}$] (Bondi UL or EHT Horizon)')
-    ax1.set_ylabel(r'Calorimetric Jet Kinetic Power $P_{\rm cav}$ [erg s$^{-1}$]')
+    ax1.set_xlim(5e42, 5e46); ax1.set_ylim(1e41, 6e46)
+    ax1.set_xlabel(r'Accretion Rest-Mass Power $\dot{M}_{\rm acc} c^2$ [erg s$^{-1}$] (Bondi UL or EHT GRMHD)')
+    ax1.set_ylabel(r'Calorimetric Jet Kinetic Power $P_{\rm jet}$ [erg s$^{-1}$]')
     ax1.set_title('Composition-Independent Calorimetric Test (Cavity AGN & M87*)')
-    ax1.legend(loc='lower right', fontsize=7.3)
+    ax1.legend(loc='upper left', fontsize=6.3, framealpha=0.94)
     ax1.grid(True, alpha=0.25)
 
     lam_scan = np.geomspace(1.8, 120.0, 120)
@@ -889,7 +1473,7 @@ def make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results):
     ax2.set_xlabel(r'Disk-to-Jet Mass-Loading Fraction $f_m = \dot{M}_{\rm jet}/\dot{M}_{\rm in}$')
     ax2.set_ylabel(r'Mass-Weighted Asymptotic Lorentz Factor $\langle \Gamma_\infty \rangle$ ($\sigma_\infty=0$)')
     ax2.set_title(r'Exact Kerr JED Launch-Zone Integration ($r_{\rm out}=10\,r_{\rm ISCO}$)')
-    ax2.legend(loc='upper right', fontsize=7.2)
+    ax2.legend(loc='upper right', fontsize=7.2, framealpha=0.95)
     ax2.grid(True, which='both', alpha=0.22)
     fig.tight_layout()
     fig.savefig(os.path.join(OUT_DIR, 'fig3_cavity_and_jed.png'))
@@ -933,7 +1517,7 @@ def main():
     }
     make_figures(df_yso, df_xrb, df_tde, df_blz, df_cav, results)
     with open(os.path.join(OUT_DIR, 'results_summary.json'), 'w') as f:
-        json.dump(results, f, indent=2)
+        json.dump(results, f, indent=2, allow_nan=False)
 
     print("\n================ UPDATED FINAL RESULTS (VERIFIED NATURE VIZIER MBH) ================")
     print(f"Total verified real objects: N = {results['catalog_counts']['total']}")
@@ -943,12 +1527,24 @@ def main():
     print(f"\nBlazars (N={blz_res['N_total']}, N_MBH={blz_res['N_with_MBH']}, verified med log_MBH={blz_res['median_log_MBH_verified']:.2f}):")
     print(f"  med L_disk/L_Edd = {blz_res['median_lambda_Edd_disk']:.3f} (IQR {blz_res['iqr_lambda_Edd_disk'][0]:.3f}..{blz_res['iqr_lambda_Edd_disk'][1]:.3f})")
     print(f"  med (L_disk+P_ep)/L_Edd = {blz_res['median_mdot_req_ep_EddNT']:.2f} (IQR {blz_res['iqr_mdot_req_ep_EddNT'][0]:.2f}..{blz_res['iqr_mdot_req_ep_EddNT'][1]:.2f})")
-    print(f"  Spin-indep sub-Eddington violation: e-p = {blz_res['frac_superEdd_ep']:.3f} (cons {blz_res['frac_superEdd_ep_cons']:.3f}), pure pairs = {blz_res['frac_superEdd_pair']:.3f}, Prad only = {blz_res['frac_superEdd_rad']:.3f}")
+    print(f"  Spin- & f_rad-indep sub-Eddington violation: e-p = {blz_res['frac_superEdd_ep']:.3f} (cons {blz_res['frac_superEdd_ep_cons']:.3f}), CR20 = {blz_res['frac_superEdd_CR20']:.3f}, pure pairs = {blz_res['frac_superEdd_pair']:.3f}, Prad only = {blz_res['frac_superEdd_rad']:.3f}")
+    print("  Deterministic f_rad grid (spin-independent R_ceil):")
+    for row in blz_res['deterministic_frad_grid']:
+        print(f"    f_rad={row['f_rad']:4.2f} (R_ceil={row['R_JL_ceil']:5.2f}): ep={row['frac_viol_ep']:.3f}, pair={row['frac_viol_pair_floor']:.3f}, Prad={row['frac_viol_rad_only']:.3f}, CR20={row['frac_strict_BZ_CR20']:.3f} | med Mdot/Mdot_Edd={row['median_Mdot_disk_over_EddNT']:5.2f} (frac>1={row['frac_Mdot_disk_superEdd']:.3f})")
+    print("  MC f_rad prior sensitivity (N_MC=50,000):")
+    for pname, rec in blz_res['mc_frad_sensitivity'].items():
+        print(f"    {pname:22s} (spin_in_ceil={str(rec['spin_enters_R_ceil']):5s}): ep={rec['p_viol_ep']:.4f}, pair={rec['p_viol_pair']:.4f}, Prad={rec['p_viol_rad']:.4f}, CR20={rec['p_strict_bz_CR20']:.4f} | P(Mdot_disk>Edd)={rec['p_Mdot_disk_superEdd']:.4f}")
     for k, d in blz_res['deterministic_scenarios'].items():
-        print(f"  {k:18s} (R_ceil={d['R_JL_ceil']:4.2f}): viol_ep={d['frac_viol_ep']:.3f}, viol_pair={d['frac_viol_pair_floor']:.3f}, viol_Prad={d['frac_viol_rad_only']:.3f}, strict_BZ(surv)={d['frac_strict_BZ_surv']:.3f}, strict_BZ(CR20)={d['frac_strict_BZ_CR20']:.3f}")
-    print("  MC Convergence:")
+        print(f"  {k:18s} (R_ceil={d['R_JL_ceil']:4.2f}): viol_ep={d['frac_viol_ep']:.3f}, viol_pair={d['frac_viol_pair_floor']:.3f}, viol_Prad={d['frac_viol_rad_only']:.3f}, exceeds_surv={d['frac_strict_BZ_surv']:.3f}, exceeds_CR20={d['frac_strict_BZ_CR20']:.3f}")
+    print("  MC Convergence (f_rad ~ U[0.3, 0.9]):")
     for row in blz_res['mc_convergence']:
-        print(f"    N_MC={row['n_mc']:6d}: P(viol_ep)={row['p_viol_ep']:.4f}, P(viol_pair)={row['p_viol_pair']:.4f}, P(strict_BZ_CR20)={row['p_strict_bz_CR20']:.4f}, P(superEdd_ep)={row['p_superEdd_ep']:.4f}")
+        print(f"    N_MC={row['n_mc']:6d}: P(viol_ep)={row['p_viol_ep']:.4f}, P(viol_pair)={row['p_viol_pair']:.4f}, P(exceeds_CR20)={row['p_strict_bz_CR20']:.4f}, P(superEdd_ep)={row['p_superEdd_ep']:.4f}, P(superEdd_CR20)={row['p_superEdd_CR20']:.4f}")
+    print("\nM87* EHT Paper VIII MAD-GRMHD Sensitivity (Mdot in [3,20]e-4 Msun/yr):")
+    for label, st in cav_res['m87_eht_mad_grmhd']['pjet_sensitivity_MAD_Mdot'].items():
+        print(f"  {label:30s}: med_eta={st['median_eta_jet']:.3f} [{st['ci68_eta_jet'][0]:.3f},{st['ci68_eta_jet'][1]:.3f}] | P(a=0)={st['p_viol_a0']:.3f}, P(0.7)={st['p_viol_a07']:.3f}, P(0.9)={st['p_viol_a09']:.3f}, P(0.998)={st['p_viol_a0998']:.3f}, P(>1)={st['p_viol_absolute_eta1']:.3f}")
+    print("  SANE a*=0 pol.-only comparison (Mdot in [4.11,4.89]e-2 Msun/yr):")
+    for label, st in cav_res['m87_eht_mad_grmhd']['sane_a0_Mdot_comparison'].items():
+        print(f"    {label:28s}: med_eta={st['median_eta_jet']:.4f} | P(a=0)={st['p_viol_a0']:.3f}, P(0.998)={st['p_viol_a0998']:.3f}")
     print("\nCavity AGN (Russell+13 P_B = 0.1 Mdot_B c^2):")
     for ds, st in cav_res['bondi_samples'].items():
         print(f"  {ds} (N={st['N']}): med eta_Bondi={st['median_eta_Bondi']:.4f}, max={st['max_eta_Bondi']:.3f} ({st['max_object']}); viol a*=0 (fB=1/0.1): {st['frac_viol_a0_fB1.0']:.2f}/{st['frac_viol_a0_fB0.1']:.2f}; viol a*=0.998 (fB=0.1/0.01): {st['frac_viol_a0998_fB0.1']:.2f}/{st['frac_viol_a0998_fB0.01']:.2f}")
