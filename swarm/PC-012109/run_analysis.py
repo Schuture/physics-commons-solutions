@@ -6,28 +6,32 @@ PC-012109: Does Chemical Freeze-Out Separate from the QCD Chiral Crossover?
 Self-contained, offline-reproducible analysis pipeline covering:
   0. Exact analytic Stefan-Boltzmann limits (mu_Q=0 and n_Q=0.4 n_B), HRG Bessel
      truncation convergence (K_max = 5, 10, 20, 40), QvdW analytic derivative checks,
-     and chiral-model momentum-quadrature convergence (N_p = 60, 100, 160, 240).
+     chiral-model momentum-quadrature convergence (N_p = 60, 100, 160, 240), and
+     real- and imaginary-mu_B variational/thermodynamic audits (including vector coupling).
   1. Exact quantum HRG, EV-HRG, and QvdW-HRG audit across four verified hadron tables
      (Thermal-FIST PDG2020 & PDG2025, HotQCD PDGHRG2020 & QMHRG2020), quantifying
      hadron-spectrum sensitivity, baryon-repulsion non-monotonicity of mu_S/mu_B(T),
-     electric-charge shifts (mu_Q=0 vs n_Q=0.4 n_B), and the Lysenko et al. (2025)
-     constant energy-per-particle freeze-out curve (eps/n = 0.951^{+0.009}_{-0.011} GeV).
-  2. Lattice-calibrated 2+1-flavor chiral model suite (PQM+PS with LFKRS13 Polyakov
+     electric-charge shifts (mu_Q=0 vs n_Q=0.4 n_B), imaginary-mu_B Ideal HRG curvatures,
+     the Lysenko et al. (2025) constant energy-per-particle freeze-out curve, and a
+     converged arctan-mapped Breit-Wigner finite-width sensitivity check.
+  2. Six-model (2+1)-flavor chiral model suite (PQM+PS with LFKRS13 Polyakov
      potential, matter-backreacted SPW07 T_0(mu_B), and PNJL with RTW05 Polyakov
-     potential + flavor-diagonal and flavor-singlet vector repulsion g_V), tested from
+     potential + flavor-diagonal and flavor-singlet vector repulsion g_V), plus a
+     lattice-T_c(0)-calibrated PQM500+PS(gVs) cross-check, audited identically from
      imaginary mu_B/T in [0, i*2.75] through real mu_B in [0, 650] MeV:
      - Exact chiral susceptibility peak T_chi(mu_B) and thermal inflection peak T_inf(mu_B),
-     - Exact proxy contours T_{mu_S/mu_B}(mu_B) and T_{chi_2^S}(mu_B) and proxy drifts,
+     - Exact mu_B^2=0 contour curvatures (kappa_2), O(mu_B^2) drift decomposition,
+       and exact proxy contours T_{mu_S/mu_B}(mu_B) and T_{chi_2^S}(mu_B),
      - Exact electric-charge shifts Delta T_Q(mu_B) and Delta(mu_S/mu_B)_Q(mu_B).
-  3. Unified crossover vs. freeze-out separation table Delta T(mu_B) (350-550 MeV)
-     comparing continuum fRG (2603.13455), lattice QCD (2002.02821, 2403.09390),
-     4D constant-entropy EoS (2610.20806), and calibrated chiral/HRG models against
+  3. Published crossover vs. freeze-out separation table Delta T(mu_B) (350-550 MeV)
+     with combined crossover and freeze-out uncertainties, comparing continuum fRG
+     (2603.13455 + HIC shift), lattice QCD (2002.02821), and PQM500+PS-LFKRS against
      Andronic (2018), Cleymans (2006), Lysenko (2025), and Lu et al. (2026) STAR BES-I/II
      freeze-out curves, plus exact three-term decomposition of the mu_S/mu_B drop.
-  4. Publication-grade diagnostic figures in submission/PC-012109/figures/.
+  4. Publication-grade diagnostic figures in figures/.
 
 Usage (single-command offline reproduction, 1 CPU core):
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-012109/run_analysis.py
+  PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -W always run_analysis.py
 """
 import os
 import json
@@ -73,6 +77,64 @@ def load_thermal_fist(path):
         if B != 0 or Q != 0 or S != 0:
             masses.append(m); degs.append(g); stats.append(eta)
             Bs.append(-B); Qs.append(-Q); Ss.append(-S)
+    return {
+        "m": np.array(masses, dtype=np.float64),
+        "g": np.array(degs, dtype=np.float64),
+        "eta": np.array(stats, dtype=np.float64),
+        "B": np.array(Bs, dtype=np.float64),
+        "Q": np.array(Qs, dtype=np.float64),
+        "S": np.array(Ss, dtype=np.float64),
+    }
+
+
+def load_thermal_fist_bw(path, mode="eBW_full", n_q=24):
+    """
+    Load Thermal-FIST list.dat with finite Breit-Wigner resonance widths from packaged
+    width/threshold columns using exact Lorentzian angle mapping
+    m^2 = m0^2 + m0 * Gamma * tan(theta) so the sharp peak is resolved analytically.
+    """
+    masses, degs, stats, Bs, Qs, Ss = [], [], [], [], [], []
+    xg, wg = np.polynomial.legendre.leggauss(n_q)
+    for line in pathlib.Path(path).read_text().splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        p = s.split()
+        m0 = float(p[3]) * 1000.0
+        g = int(p[4])
+        if g <= 0:
+            continue
+        eta = 1 if int(p[5]) == -1 else -1
+        B, Q, S, C = int(p[6]), int(p[7]), int(p[8]), int(p[9])
+        if C != 0:
+            continue
+        gam = float(p[12]) * 1000.0
+        mthr = float(p[13]) * 1000.0
+        if gam < 1.0 or mthr >= m0:
+            ms, ws = [m0], [1.0]
+        else:
+            mlo = max(mthr + 1e-3, m0 - 2.0 * gam) if "2G" in mode else (mthr + 1e-3)
+            mhi = m0 + 2.0 * gam if "2G" in mode else (m0 + 6.0 * gam)
+            th_lo = np.arctan((mlo ** 2 - m0 ** 2) / (m0 * gam))
+            th_hi = np.arctan((mhi ** 2 - m0 ** 2) / (m0 * gam))
+            ths = 0.5 * (th_hi - th_lo) * xg + 0.5 * (th_hi + th_lo)
+            dth = 0.5 * (th_hi - th_lo) * wg
+            m2 = np.maximum(mthr ** 2 + 1e-6, m0 ** 2 + m0 * gam * np.tan(ths))
+            ms = np.sqrt(m2)
+            if "eBW" in mode:
+                fac_g = np.sqrt(np.maximum(0.0, (m2 - mthr ** 2) / (m0 ** 2 - mthr ** 2)))
+                gam_m = gam * fac_g
+                ws = fac_g * (((m2 - m0 ** 2) ** 2 + (m0 * gam) ** 2) /
+                              ((m2 - m0 ** 2) ** 2 + (m0 * gam_m) ** 2)) * dth
+            else:
+                ws = dth.copy()
+            ws = ws / np.sum(ws)
+        for m_q, w_q in zip(ms, ws):
+            masses.append(m_q); degs.append(g * w_q); stats.append(eta)
+            Bs.append(B); Qs.append(Q); Ss.append(S)
+            if B != 0 or Q != 0 or S != 0:
+                masses.append(m_q); degs.append(g * w_q); stats.append(eta)
+                Bs.append(-B); Qs.append(-Q); Ss.append(-S)
     return {
         "m": np.array(masses, dtype=np.float64),
         "g": np.array(degs, dtype=np.float64),
@@ -297,6 +359,28 @@ class QuantumHRG:
         """Find lowest-T root (or return NaN if contour ceases to exist due to non-monotonic turnover)."""
         roots = self.contour_T_all(muB, target, obs=obs, mode=mode, T_lo=T_lo, T_hi=T_hi, n_grid=n_grid)
         return roots[0] if roots else float("nan")
+
+    def imag_thermo_ideal(self, T, thB, thS):
+        """Exact quantum Ideal HRG (a=b=0) at imaginary muB = i*thB*T, muS = i*thS*T, muQ = 0."""
+        assert self.a == 0.0 and self.b == 0.0, "imag_thermo_ideal is defined for Ideal HRG only"
+        x_all, k2e_all, _ = self._get_bessel(T)
+        ks = self.ks
+        k2_full = k2e_all * np.exp(-ks * x_all)
+        sgn = np.where(self.eta[None, :] > 0, 1.0, (-1.0) ** (ks - 1.0))
+        q = (self.B * thB + self.S * thS)[None, :]
+        pref = (self.g * (self.m ** 2) * (T ** 2) / (2.0 * np.pi ** 2))[None, :]
+        dP_dthS = -np.sum(pref * (sgn / ks) * k2_full * self.S[None, :] * np.sin(ks * q))
+        d2P_dthS2 = -np.sum(pref * sgn * k2_full * (self.S[None, :] ** 2) * np.cos(ks * q))
+        return float(dP_dthS / (T ** 4)), float(-d2P_dthS2 / (T ** 4))
+
+    def solve_neutrality_imag_ideal(self, T, thB):
+        """Solve n_S = 0 at imaginary muB = i*thB*T (muQ=0) for Ideal HRG."""
+        if abs(thB) < 1e-12:
+            _, _, _, rS, th = self.solve_neutrality(T, 0.0, mode="muQ0")
+            return rS, th["chi2S"]
+        thS = brentq(lambda ts: self.imag_thermo_ideal(T, thB, ts)[0], 0.0, 0.8 * thB, xtol=1e-12)
+        _, c2S = self.imag_thermo_ideal(T, thB, thS)
+        return float(thS / thB), float(c2S)
 
 
 # ==============================================================================
@@ -763,7 +847,7 @@ class ChiralModel2p1:
                     if not self._valid_gap(Yn[:n_gap]): alpha *= 0.5; continue
                     if np.max(np.abs(eval_Y(Yn)[0])) < nR or alpha < 1e-4: Y = Yn; break
                     alpha *= 0.5
-                else: Y = Y + alpha*step
+                else: break
             R, Om, Mu, Ms, nB, nQ, nS, mQ, mS, cho, mpi, mK = eval_Y(Y)
             if np.max(np.abs(R)) < 1e-8 and (best is None or Om < best[1]):
                 best = (Y, Om, Mu, Ms, nB, nQ, nS, mQ, mS, cho, mpi, mK)
@@ -899,96 +983,161 @@ class ChiralModel2p1:
         roots = self.contour_T_real_all(muB, target, obs=obs, mode=mode, T_lo=T_lo, T_hi=T_hi)
         return roots[0] if roots else float("nan")
 
-    # Imaginary muB = i * thB * T (PQM+PS, muQ=0, nS=0)
+    # Imaginary muB = i * thB * T (unified for BOTH PQM(+PS, optional gV) and PNJL(+gV), muQ=0, nS=0)
     def _eval_core_imag(self, Xg, T, thB, thS, ml_shift=0.0):
-        sx, sy, rho, phi = Xg[0], Xg[1], Xg[2], Xg[3]
-        sq2 = np.sqrt(2.0)
-        th_l = thB/3.0; th_s = thB/3.0 - thS
+        th_l = thB / 3.0
+        th_s = thB / 3.0 - thS
+        if self.gV > 0.0:
+            tnl, tns = Xg[4] * 1e6, Xg[5] * 1e6
+            if self.vec_mode == "diag":
+                tth_l = th_l - (2.0 * self.gV / T) * tnl
+                tth_s = th_s - (2.0 * self.gV / T) * tns
+                om_vec = +self.gV * (2.0 * tnl * tnl + tns * tns)
+            else:
+                tntot = 2.0 * tnl + tns
+                tth_l = th_l - (2.0 * self.gV / T) * tntot
+                tth_s = th_s - (2.0 * self.gV / T) * tntot
+                om_vec = +self.gV * (tntot * tntot)
+        else:
+            tth_l, tth_s = th_l, th_s
+            om_vec = 0.0
+
         T0, _ = self.T0_and_deriv(-((th_l * T) ** 2))
+        rho, phi = Xg[2], Xg[3]
         U_pol, dU_drho, dU_dphi = polyakov_imag(rho, phi, T, T0, self.ptype, self.alpha_glue)
-        Ml = 0.5*self.g_yuk*sx; Ms = (self.g_yuk/sq2)*sy
-        oml, sl, _, dr_l, dp_l = quark_thermo_imag(Ml, th_l, T, rho, phi, self.p_arr, self.wt_arr)
-        oms, ss, dth_s, dr_s, dp_s = quark_thermo_imag(Ms, th_s, T, rho, phi, self.p_arr, self.wt_arr)
-        hx_eff = self.hx + ml_shift
-        U_m = (0.5*self.m2*(sx*sx+sy*sy) + 0.5*self.lam1*sx*sx*sy*sy
-               + 0.125*(2*self.lam1+self.lam2)*sx**4 + 0.125*(2*self.lam1+2*self.lam2)*sy**4
-               - (self.c_anom/(2*sq2))*sx*sx*sy - hx_eff*sx - self.hy*sy)
-        d_sx = self.m2*sx + self.lam1*sx*sy*sy + 0.5*(2*self.lam1+self.lam2)*sx**3 - (self.c_anom/sq2)*sx*sy - hx_eff + self.g_yuk*sl
-        d_sy = self.m2*sy + self.lam1*sx*sx*sy + 0.5*(2*self.lam1+2*self.lam2)*sy**3 - (self.c_anom/(2*sq2))*sx*sx - self.hy + (self.g_yuk/sq2)*ss
-        dOm_dthS = -dth_s
-        om_mes = 0.0
-        if self.include_mesons:
-            mpi, mK, dmpi_x, dmpi_y, dmK_x, dmK_y = self._meson_masses(sx/sq2, sx/sq2, sy)
-            o_pi, dm_pi, _ = bose_thermo_imag(mpi, 0.0, T, self.p_arr, self.wt_arr)
-            o_K, dm_K, dth_K = bose_thermo_imag(mK, thS, T, self.p_arr, self.wt_arr)
-            om_mes = 1.5*o_pi + 2.0*o_K
-            d_sx += 1.5*dm_pi*dmpi_x + 2.0*dm_K*dmK_x
-            d_sy += 1.5*dm_pi*dmpi_y + 2.0*dm_K*dmK_y
-            dOm_dthS += 2.0*dth_K
-        r = np.array([d_sx/1e6, d_sy/1e6, (dU_drho + 2.0*dr_l + dr_s)/(T**4), (dU_dphi + 2.0*dp_l + dp_s)/(T**4)])
-        Om = U_pol + U_m + 2.0*oml + oms + om_mes
+
+        if self.arch == "PNJL":
+            sl, ss = Xg[0] * 1e6, Xg[1] * 1e6
+            Ml = (self.mu0 + ml_shift) - 2.0 * self.gS * sl - 2.0 * self.gD * sl * ss
+            Ms = self.ms0 - 2.0 * self.gS * ss - 2.0 * self.gD * sl * sl
+            omvl, svl = self._pnjl_vac(Ml)
+            omvs, svs = self._pnjl_vac(Ms)
+            omtl, stl, dth_l, dr_l, dp_l = quark_thermo_imag(Ml, tth_l, T, rho, phi, self.p_arr, self.wt_arr)
+            omts, sts, dth_s, dr_s, dp_s = quark_thermo_imag(Ms, tth_s, T, rho, phi, self.p_arr, self.wt_arr)
+            r0 = (sl - (svl + stl)) * 1e-6
+            r1 = (ss - (svs + sts)) * 1e-6
+            r2 = (dU_drho + 2.0 * dr_l + dr_s) / (T ** 4)
+            r3 = (dU_dphi + 2.0 * dp_l + dp_s) / (T ** 4)
+            Om = U_pol + self.gS * (2.0 * sl * sl + ss * ss) + 4.0 * self.gD * sl * sl * ss + om_vec + 2.0 * (omvl + omtl) + (omvs + omts)
+            dOm_dthS = -dth_s
+        else:
+            sx, sy = Xg[0], Xg[1]
+            sq2 = np.sqrt(2.0)
+            Ml = 0.5 * self.g_yuk * sx
+            Ms = (self.g_yuk / sq2) * sy
+            oml, sl, dth_l, dr_l, dp_l = quark_thermo_imag(Ml, tth_l, T, rho, phi, self.p_arr, self.wt_arr)
+            oms, ss, dth_s, dr_s, dp_s = quark_thermo_imag(Ms, tth_s, T, rho, phi, self.p_arr, self.wt_arr)
+            hx_eff = self.hx + ml_shift
+            U_m = (0.5 * self.m2 * (sx * sx + sy * sy) + 0.5 * self.lam1 * sx * sx * sy * sy
+                   + 0.125 * (2 * self.lam1 + self.lam2) * sx ** 4 + 0.125 * (2 * self.lam1 + 2 * self.lam2) * sy ** 4
+                   - (self.c_anom / (2 * sq2)) * sx * sx * sy - hx_eff * sx - self.hy * sy)
+            d_sx = self.m2 * sx + self.lam1 * sx * sy * sy + 0.5 * (2 * self.lam1 + self.lam2) * sx ** 3 - (self.c_anom / sq2) * sx * sy - hx_eff + self.g_yuk * sl
+            d_sy = self.m2 * sy + self.lam1 * sx * sx * sy + 0.5 * (2 * self.lam1 + 2 * self.lam2) * sy ** 3 - (self.c_anom / (2 * sq2)) * sx * sx - self.hy + (self.g_yuk / sq2) * ss
+            dOm_dthS = -dth_s
+            om_mes = 0.0
+            if self.include_mesons:
+                mpi, mK, dmpi_x, dmpi_y, dmK_x, dmK_y = self._meson_masses(sx / sq2, sx / sq2, sy)
+                o_pi, dm_pi, _ = bose_thermo_imag(mpi, 0.0, T, self.p_arr, self.wt_arr)
+                o_K, dm_K, dth_K = bose_thermo_imag(mK, thS, T, self.p_arr, self.wt_arr)
+                om_mes = 1.5 * o_pi + 2.0 * o_K
+                d_sx += 1.5 * dm_pi * dmpi_x + 2.0 * dm_K * dmK_x
+                d_sy += 1.5 * dm_pi * dmpi_y + 2.0 * dm_K * dmK_y
+                dOm_dthS += 2.0 * dth_K
+            r0 = d_sx / 1e6; r1 = d_sy / 1e6
+            r2 = (dU_drho + 2.0 * dr_l + dr_s) / (T ** 4)
+            r3 = (dU_dphi + 2.0 * dp_l + dp_s) / (T ** 4)
+            Om = U_pol + U_m + om_vec + 2.0 * oml + oms + om_mes
+
+        if self.gV > 0.0:
+            r = np.array([r0, r1, r2, r3, (tnl - dth_l / T) * 1e-6, (tns - dth_s / T) * 1e-6])
+        else:
+            r = np.array([r0, r1, r2, r3])
         return r, Om, dOm_dthS
+
+    def _valid_imag(self, Yn, n_gap, thB):
+        if self.arch == "PNJL":
+            if (Yn[0] >= -0.05 or Yn[1] >= -0.5 or Yn[2] <= 0.02 or Yn[2] > 1.35
+                    or abs(Yn[3]) > 1.2 or Yn[n_gap] < -0.2 or Yn[n_gap] > thB + 0.2):
+                return False
+        else:
+            if (Yn[0] <= 0.1 or Yn[1] <= 0.1 or Yn[2] <= 1e-6 or Yn[2] >= 0.999
+                    or Yn[n_gap] < -0.05 or Yn[n_gap] > thB + 0.05):
+                return False
+        return True
 
     def solve_imag(self, T, thB, Y_init=None):
         if abs(thB) < 1e-9:
-            r = self.solve_real(T, 0.0, mode="muQ0", Y_init=Y_init)
+            r = self.solve_real(T, 0.0, mode="muQ0", Y_init=Y_init if (Y_init is not None and len(Y_init) == (8 if self.gV > 0.0 else 5)) else None)
             if r is None:
                 return None
             return {"Y": r["Y"], "rS": r["rS"], "chi2S": r["chi2S"], "chi_l": r["chi_l"]}
+        n_gap = 6 if self.gV > 0.0 else 4
         def eval_Y(Y):
-            r, Om, dthS = self._eval_core_imag(Y[:4], T, thB, Y[4], 0.0)
-            return np.concatenate([r, np.array([dthS/(T**4)])]), Om
-        starts = [Y_init.copy()] if Y_init is not None else [
-            np.array([60.0, 90.0, 0.35, -0.02*thB, 0.26*thB]),
-            np.array([45.0, 88.0, 0.55, -0.03*thB, 0.26*thB]),
-            np.array([15.0, 75.0, 0.70, -0.06*thB, 0.26*thB]),
-        ]
+            r, Om, dthS = self._eval_core_imag(Y[:n_gap], T, thB, Y[n_gap], 0.0)
+            return np.concatenate([r, np.array([dthS / (T ** 4)])]), Om
+        ext = [0.0, 0.0] if self.gV > 0.0 else []
+        if Y_init is not None and len(Y_init) == n_gap + 1:
+            starts = [Y_init.copy()]
+        elif self.arch == "PNJL":
+            starts = [
+                np.array([-14.0, -19.0, 0.35, -0.05 * thB] + ext + [0.20 * thB]),
+                np.array([-6.0, -17.0, 0.65, -0.10 * thB] + ext + [0.20 * thB]),
+                np.array([-1.5, -14.0, 0.90, -0.10 * thB] + ext + [0.22 * thB]),
+            ]
+        else:
+            starts = [
+                np.array([60.0, 90.0, 0.35, -0.02 * thB] + ext + [0.26 * thB]),
+                np.array([45.0, 88.0, 0.55, -0.03 * thB] + ext + [0.26 * thB]),
+                np.array([15.0, 75.0, 0.70, -0.06 * thB] + ext + [0.26 * thB]),
+            ]
         best = None
         for Y0 in starts:
-            Y = Y0.copy()
-            for _ in range(35):
+            Y = Y0.copy(); ny = len(Y)
+            for _ in range(40):
                 R, Om = eval_Y(Y)
                 nR = np.max(np.abs(R))
                 if nR < 1e-11: break
-                J = np.zeros((5, 5))
-                for j in range(5):
+                J = np.zeros((ny, ny))
+                for j in range(ny):
                     h = 1e-6 * max(1.0, abs(Y[j]))
                     Yp = Y.copy(); Yp[j] += h
-                    J[:, j] = (eval_Y(Yp)[0] - R)/h
+                    J[:, j] = (eval_Y(Yp)[0] - R) / h
                 try: step = -np.linalg.solve(J, R)
                 except np.linalg.LinAlgError: break
                 alpha = 1.0
                 for _ in range(18):
-                    Yn = Y + alpha*step
-                    if (Yn[0] <= 0.1 or Yn[1] <= 0.1 or Yn[2] <= 1e-6 or Yn[2] >= 0.999
-                            or Yn[4] < -0.05 or Yn[4] > thB + 0.05):
+                    Yn = Y + alpha * step
+                    if not self._valid_imag(Yn, n_gap, thB):
                         alpha *= 0.5; continue
                     if np.max(np.abs(eval_Y(Yn)[0])) < nR or alpha < 1e-4: Y = Yn; break
                     alpha *= 0.5
-                else: Y = Y + alpha*step
+                else: break
             R, Om = eval_Y(Y)
-            if np.max(np.abs(R)) < 1e-8 and (best is None or Om < best[1]):
+            if np.max(np.abs(R)) < 1e-8 and self._valid_imag(Y, n_gap, thB) and (best is None or Om < best[1]):
                 best = (Y, Om)
         if best is None:
+            if Y_init is not None:
+                return self.solve_imag(T, thB, Y_init=None)
             return None
         Y, _ = best
-        Xg, thS = Y[:4], Y[4]
-        J_g = np.zeros((4, 4)); dS_dX = np.zeros(4)
-        for j in range(4):
+        Xg, thS = Y[:n_gap], Y[n_gap]
+        J_g = np.zeros((n_gap, n_gap)); dS_dX = np.zeros(n_gap)
+        for j in range(n_gap):
             h = 1e-5 * max(1.0, abs(Xg[j]))
             Xp = Xg.copy(); Xp[j] += h; Xm = Xg.copy(); Xm[j] -= h
             rp, _, sp = self._eval_core_imag(Xp, T, thB, thS, 0.0)
             rm, _, sm = self._eval_core_imag(Xm, T, thB, thS, 0.0)
-            J_g[:, j] = (rp - rm)/(2*h); dS_dX[j] = (sp - sm)/(2*h)
-        ht = 1e-4; hm = 10.0
-        rpt, _, spt = self._eval_core_imag(Xg, T, thB, thS+ht, 0.0)
-        rmt, _, smt = self._eval_core_imag(Xg, T, thB, thS-ht, 0.0)
-        dG_dthS = (rpt - rmt)/(2*ht); d2S = (spt - smt)/(2*ht)
+            J_g[:, j] = (rp - rm) / (2 * h); dS_dX[j] = (sp - sm) / (2 * h)
+        ht = 1e-4; hm = 1e-4 if self.arch == "PNJL" else 10.0
+        rpt, _, spt = self._eval_core_imag(Xg, T, thB, thS + ht, 0.0)
+        rmt, _, smt = self._eval_core_imag(Xg, T, thB, thS - ht, 0.0)
+        dG_dthS = (rpt - rmt) / (2 * ht); d2S = (spt - smt) / (2 * ht)
         rpm, _, _ = self._eval_core_imag(Xg, T, thB, thS, +hm)
         rmm, _, _ = self._eval_core_imag(Xg, T, thB, thS, -hm)
         dX_dthS = -np.linalg.solve(J_g, dG_dthS)
-        dX_dhx = -np.linalg.solve(J_g, (rpm - rmm)/(2*hm))
-        return {"Y": Y, "rS": float(thS/thB), "chi2S": float((d2S + np.dot(dS_dX, dX_dthS))/(T**4)), "chi_l": float(dX_dhx[0])}
+        dX_dm = -np.linalg.solve(J_g, (rpm - rmm) / (2 * hm))
+        chi_l = float(-2.0 * dX_dm[0] * 1e6) if self.arch == "PNJL" else float(dX_dm[0])
+        return {"Y": Y, "rS": float(thS / thB), "chi2S": float((d2S + np.dot(dS_dX, dX_dthS)) / (T ** 4)), "chi_l": chi_l}
 
 
 # ==============================================================================
@@ -1058,6 +1207,14 @@ def sb_analytic_limits(rQ=0.4):
     }
 
 
+def T_andronic2018_with_err(muB):
+    """Andronic et al. (2018) freeze-out curve with scaled limiting-T uncertainty (158.4 +/- 1.4 MeV).
+    Note: Andronic et al. publish no finite-muB shape-parameter error band, so err_lim is a lower bound."""
+    T = T_andronic2018(muB)
+    err_lim = (1.4 / 158.4) * T
+    return T, err_lim
+
+
 def compute_kappa2_ratio(mod, Tc0):
     m1, m2 = 100.0, 160.0
     x1, x2 = (m1 / Tc0)**2, (m2 / Tc0)**2
@@ -1070,6 +1227,14 @@ def compute_kappa2_ratio(mod, Tc0):
     y1_0, y2_0 = 1.0 - T1_0 / Tc0, 1.0 - T2_0 / Tc0
     k2_0 = (y1_0 * x2**2 - y2_0 * x1**2) / (x1 * x2 * (x2 - x1))
     return float(k2_sn), float(k2_0), float(k2_sn / k2_0)
+
+
+def compute_contour_kappa2(contour_fn, T0, m1=40.0, m2=64.0):
+    """Exact muB^2=0 curvature kappa2 of any T(muB) contour using Richardson cancellation of O(muB^4)."""
+    x1, x2 = (m1 / T0) ** 2, (m2 / T0) ** 2
+    T1 = contour_fn(m1); T2 = contour_fn(m2)
+    y1, y2 = 1.0 - T1 / T0, 1.0 - T2 / T0
+    return float((y1 * x2 ** 2 - y2 * x1 ** 2) / (x1 * x2 * (x2 - x1)))
 
 
 # ==============================================================================
@@ -1199,43 +1364,58 @@ def main():
         assert out["rel_err_nB"] < 1e-7 and out["rel_err_nQ_over_nB"] < 1e-7 and out["rel_err_nS_over_nB"] < 1e-7, f"Thermo consistency failed: {out}"
         return out
 
-    # Also verify imaginary-muB stationarity & dOmega/dtheta_S = 0 at theta_B = 2.75
-    Yc_im = None
-    for T_step in np.linspace(145.0, 177.25, 12):
-        r_step = m_cont.solve_imag(float(T_step), 2.75, Y_init=Yc_im)
-        if r_step is not None: Yc_im = r_step["Y"]
-    Xi_chk = Yc_im[:4]; thS_chk = Yc_im[4]
-    r_im_chk, _, dthS_chk = m_cont._eval_core_imag(Xi_chk, 177.25, 2.75, thS_chk)
-    grad_im_sc = []
-    for j in range(4):
-        h_ = 1e-6 * max(1.0, abs(Xi_chk[j]))
-        Xp = Xi_chk.copy(); Xp[j] += h_; Xm = Xi_chk.copy(); Xm[j] -= h_
-        g_ = (m_cont._eval_core_imag(Xp, 177.25, 2.75, thS_chk)[1]
-              - m_cont._eval_core_imag(Xm, 177.25, 2.75, thS_chk)[1]) / (2.0 * h_)
-        grad_im_sc.append(abs(g_) / ((177.25 ** 4) if j >= 2 else (177.25 ** 3)))
-    ht_chk = 1e-5
-    dthS_fd = (m_cont._eval_core_imag(Xi_chk, 177.25, 2.75, thS_chk + ht_chk)[1]
-               - m_cont._eval_core_imag(Xi_chk, 177.25, 2.75, thS_chk - ht_chk)[1]) / (2.0 * ht_chk)
-    imag_var_chk = {
-        "T_MeV": 177.25, "theta_B": 2.75,
-        "max_gap_res": float(np.max(np.abs(r_im_chk))),
-        "max_scaled_grad_Om": float(max(grad_im_sc)),
-        "dOm_dthS_fd_over_T4": float(abs(dthS_fd) / (177.25 ** 4)),
-    }
-    assert imag_var_chk["max_gap_res"] < 1e-10 and imag_var_chk["max_scaled_grad_Om"] < 1e-5 and imag_var_chk["dOm_dthS_fd_over_T4"] < 1e-7
+    # Also verify imaginary-muB stationarity & dOmega/dtheta_S = 0 at theta_B = 2.75 for PQM and PNJL (incl. vector gVs)
+    def audit_model_imag_variational(mod_obj, T_chk, thB_chk=2.75):
+        n_gap = 6 if mod_obj.gV > 0.0 else 4
+        T_start = 145.0 if mod_obj.arch == "PQM" else 170.0
+        Yc_im = None
+        for T_step in np.linspace(T_start, T_chk, 12):
+            r_step = mod_obj.solve_imag(float(T_step), thB_chk, Y_init=Yc_im)
+            if r_step is not None: Yc_im = r_step["Y"]
+        Xi_chk = Yc_im[:n_gap]; thS_chk = Yc_im[n_gap]
+        r_im_chk, _, _ = mod_obj._eval_core_imag(Xi_chk, T_chk, thB_chk, thS_chk)
+        grad_im_sc = []
+        for j in range(n_gap):
+            h_ = 1e-6 * max(1.0, abs(Xi_chk[j]))
+            Xp = Xi_chk.copy(); Xp[j] += h_; Xm = Xi_chk.copy(); Xm[j] -= h_
+            g_ = (mod_obj._eval_core_imag(Xp, T_chk, thB_chk, thS_chk)[1]
+                  - mod_obj._eval_core_imag(Xm, T_chk, thB_chk, thS_chk)[1]) / (2.0 * h_)
+            sc_ = (T_chk ** 4) if j in (2, 3) else ((1e6 * T_chk) if mod_obj.arch == "PNJL" else (T_chk ** 3))
+            grad_im_sc.append(abs(g_) / sc_)
+        ht_chk = 1e-5
+        dthS_fd = (mod_obj._eval_core_imag(Xi_chk, T_chk, thB_chk, thS_chk + ht_chk)[1]
+                   - mod_obj._eval_core_imag(Xi_chk, T_chk, thB_chk, thS_chk - ht_chk)[1]) / (2.0 * ht_chk)
+        # Also verify analyticity continuity at thB = 0.02 vs muB = 0
+        T_c_chk = 157.5 if mod_obj.arch == "PQM" else 182.56
+        rr0 = mod_obj.solve_real(T_c_chk, 0.0, mode="muQ0")
+        ri0 = mod_obj.solve_imag(T_c_chk, 0.02)
+        out = {
+            "T_MeV": T_chk, "theta_B": thB_chk,
+            "max_gap_res": float(np.max(np.abs(r_im_chk))),
+            "max_scaled_grad_Om": float(max(grad_im_sc)),
+            "dOm_dthS_fd_over_T4": float(abs(dthS_fd) / (T_chk ** 4)),
+            "cont_thB002_diff_rS": float(abs(rr0["rS"] - ri0["rS"])),
+            "cont_thB002_diff_chi2S": float(abs(rr0["chi2S"] - ri0["chi2S"])),
+        }
+        assert out["max_gap_res"] < 1e-10 and out["max_scaled_grad_Om"] < 1e-5 and out["dOm_dthS_fd_over_T4"] < 1e-7, f"Imag var failed: {out}"
+        assert out["cont_thB002_diff_rS"] < 1e-5 and out["cont_thB002_diff_chi2S"] < 1e-5, f"Imag-real continuity failed: {out}"
+        return out
 
+    m_pnjl0 = ChiralModel2p1(arch="PNJL", ptype=1, T0_zero=155.0, gv_ratio=0.0, vec_mode="diag", Np=160)
+    m_pnjls = ChiralModel2p1(arch="PNJL", ptype=1, T0_zero=155.0, gv_ratio=0.25, vec_mode="singlet", Np=160)
+    m_pqm_gvs = ChiralModel2p1(arch="PQM", ptype=2, T0_zero=172.05, m_sigma_pqm=500.0, include_mesons=True, gv_ratio=0.25, vec_mode="singlet", Np=160)
     thermo_variational_audit = {
         "PQM500+PS-LFKRS_real_HIC": audit_model_variational(m_cont, 129.0, 500.0),
-        "PQM500+PS-LFKRS_imag_thB2.75": imag_var_chk,
+        "PQM500+PS-LFKRS_imag_thB2.75": audit_model_imag_variational(m_cont, 177.25, 2.75),
         "PQM500+PS-LFKRS(mu)_real_HIC": audit_model_variational(
             ChiralModel2p1(arch="PQM", ptype=2, T0_zero=172.05, m_sigma_pqm=500.0, include_mesons=True, backreact_T0=True, Np=160),
             122.0, 500.0),
-        "PNJL-Poly(gV=0)_real_HIC": audit_model_variational(
-            ChiralModel2p1(arch="PNJL", ptype=1, T0_zero=155.0, gv_ratio=0.0, vec_mode="diag", Np=160),
-            160.0, 500.0),
-        "PNJL-Poly(gVs=0.25)_real_HIC": audit_model_variational(
-            ChiralModel2p1(arch="PNJL", ptype=1, T0_zero=155.0, gv_ratio=0.25, vec_mode="singlet", Np=160),
-            167.0, 500.0),
+        "PQM500+PS-LFKRS(gVs=0.25)_real_HIC": audit_model_variational(m_pqm_gvs, 134.5, 500.0),
+        "PQM500+PS-LFKRS(gVs=0.25)_imag_thB2.75": audit_model_imag_variational(m_pqm_gvs, 172.5, 2.75),
+        "PNJL-Poly(gV=0)_real_HIC": audit_model_variational(m_pnjl0, 160.0, 500.0),
+        "PNJL-Poly(gV=0)_imag_thB2.75": audit_model_imag_variational(m_pnjl0, 195.0, 2.75),
+        "PNJL-Poly(gVs=0.25)_real_HIC": audit_model_variational(m_pnjls, 167.0, 500.0),
+        "PNJL-Poly(gVs=0.25)_imag_thB2.75": audit_model_imag_variational(m_pnjls, 195.0, 2.75),
     }
 
     print(f"  SB check: muQ=0 err={sb_check['err_muQ0']:.2e}, HIC rQ={sb_check['num_HIC_rQ']:.6f} (err {sb_check['err_HIC_rQ']:.2e}), rS={sb_check['num_HIC_rS']:.6f} (err {sb_check['err_HIC_rS']:.2e})")
@@ -1313,6 +1493,23 @@ def main():
               f"rS T(400)={c4['T_rS_muQ0']:6.2f} [HIC {c4['T_rS_HIC']:6.2f}], T(500)={c5['T_rS_muQ0']:6.2f} [HIC {c5['T_rS_HIC']:6.2f}] | "
               f"c2S T(500)={c5['T_c2S_muQ0']:6.2f} [HIC {c5['T_c2S_HIC']:6.2f}]", flush=True)
 
+    # Ideal HRG exact muB^2=0 curvatures and imaginary-muB benchmark (demonstrates strange-baryon role in kappa2_chi2S)
+    hrg_imag_audit = {}
+    for hlabel in ["Ideal_PDG2020_TF", "Ideal_QMHRG2020"]:
+        ho = hrg_objs[hlabel]
+        rS0_h = hrg_results[hlabel]["rS0_muQ0"]
+        c2S0_h = hrg_results[hlabel]["chi2S0"]
+        k2_rS_h = compute_contour_kappa2(lambda m: ho.contour_T(m, rS0_h, "muS_over_muB", "muQ0", 140.0, 165.0, 15), 158.0)
+        k2_c2S_h = compute_contour_kappa2(lambda m: ho.contour_T(m, c2S0_h, "chi2S", "muQ0", 140.0, 165.0, 15), 158.0)
+        im_h = {}
+        for thB in [1.0, 1.5, 2.0, 2.5, 2.75]:
+            T_rS_i = float(brentq(lambda T: ho.solve_neutrality_imag_ideal(T, thB)[0] - rS0_h, 130.0, 225.0, xtol=1e-5))
+            T_c2S_i = float(brentq(lambda T: ho.solve_neutrality_imag_ideal(T, thB)[1] - c2S0_h, 130.0, 225.0, xtol=1e-5))
+            im_h[f"{thB:.2f}"] = {"T_proxy_rS": T_rS_i, "T_proxy_c2S": T_c2S_i}
+        hrg_imag_audit[hlabel] = {"kappa2_rS": k2_rS_h, "kappa2_chi2S": k2_c2S_h, "imag": im_h}
+        print(f"  Ideal HRG curvatures [{hlabel}]: k2_rS={k2_rS_h:.5f}, k2_chi2S={k2_c2S_h:.5f} | "
+              f"imag thB=2.75: T_rS={im_h['2.75']['T_proxy_rS']:.2f}, T_c2S={im_h['2.75']['T_proxy_c2S']:.2f} MeV", flush=True)
+
     # Compute Lysenko et al. (2025, 2408.06473) constant eps/n = 0.951^{+0.009}_{-0.011} GeV freeze-out curves
     # Note: calibrated to PDG2020_TF Ideal HRG (and also cross-checked with QvdW_PDG2020)
     h_id_pdg = hrg_objs["Ideal_PDG2020_TF"]
@@ -1337,6 +1534,38 @@ def main():
           f"T(400)={lysenko_curves['points']['400']['T_HIC_951']:.2f} [{lysenko_curves['points']['400']['T_HIC_940']:.2f}-{lysenko_curves['points']['400']['T_HIC_960']:.2f}], "
           f"T(500)={lysenko_curves['points']['500']['T_HIC_951']:.2f} [{lysenko_curves['points']['500']['T_HIC_940']:.2f}-{lysenko_curves['points']['500']['T_HIC_960']:.2f}] MeV", flush=True)
 
+    # Direct Breit-Wigner resonance-width sensitivity check using packaged PDG2020_list.dat width/threshold columns
+    # (arctan-mapped Lorentzian quadrature with n_q=24, plus n_q=24 vs n_q=32 convergence assertion on eBW_full)
+    bw_width_sensitivity = {}
+    for bw_mode in ["zero", "rBW_2G", "eBW_2G", "eBW_full"]:
+        sp_bw = lists["PDG2020_TF"] if bw_mode == "zero" else load_thermal_fist_bw(DATA_DIR / "PDG2020_list.dat", mode=bw_mode, n_q=24)
+        h_bw = QuantumHRG(sp_bw, Kmax=20)
+        _, _, _, rS0_bw, th0_bw = h_bw.solve_neutrality(158.0, 0.0, mode="muQ0")
+        TrS5_bw = h_bw.contour_T(500.0, rS0_bw, "muS_over_muB", "muQ0", 80.0, 180.0, n_grid=21)
+        bw_width_sensitivity[bw_mode] = {
+            "rS0_muQ0": rS0_bw, "chi2S0": th0_bw["chi2S"], "T_rS_500_muQ0": TrS5_bw,
+            "lysenko_T0_HIC": h_bw.contour_T(0.0, 951.0, "eps_over_n", "HIC", 120.0, 180.0, n_grid=15),
+            "lysenko_T400_HIC": h_bw.contour_T(400.0, 951.0, "eps_over_n", "HIC", 100.0, 170.0, n_grid=15),
+            "lysenko_T450_HIC": h_bw.contour_T(450.0, 951.0, "eps_over_n", "HIC", 95.0, 165.0, n_grid=15),
+            "lysenko_T500_HIC": h_bw.contour_T(500.0, 951.0, "eps_over_n", "HIC", 90.0, 160.0, n_grid=15),
+        }
+    sp_bw32 = load_thermal_fist_bw(DATA_DIR / "PDG2020_list.dat", mode="eBW_full", n_q=32)
+    h_bw32 = QuantumHRG(sp_bw32, Kmax=20)
+    _, _, _, rS0_32, _ = h_bw32.solve_neutrality(158.0, 0.0, mode="muQ0")
+    TrS5_32 = h_bw32.contour_T(500.0, rS0_32, "muS_over_muB", "muQ0", 80.0, 180.0, n_grid=21)
+    Tlys5_32 = h_bw32.contour_T(500.0, 951.0, "eps_over_n", "HIC", 90.0, 160.0, n_grid=15)
+    bw_conv_rS = float(abs(bw_width_sensitivity["eBW_full"]["T_rS_500_muQ0"] - TrS5_32))
+    bw_conv_lys = float(abs(bw_width_sensitivity["eBW_full"]["lysenko_T500_HIC"] - Tlys5_32))
+    assert bw_conv_rS < 1e-3 and bw_conv_lys < 1e-3, f"BW quadrature failed convergence: {bw_conv_rS}, {bw_conv_lys}"
+    bw_width_sensitivity["quad_conv_eBW_full_nq24_vs_nq32_MeV"] = {
+        "diff_T_rS_500_muQ0": bw_conv_rS, "diff_lysenko_T500_HIC": bw_conv_lys
+    }
+    print(f"  Breit-Wigner width check [PDG2020, arctan n_q=24]: T_rS(500) zero={bw_width_sensitivity['zero']['T_rS_500_muQ0']:.2f}, "
+          f"rBW_2G={bw_width_sensitivity['rBW_2G']['T_rS_500_muQ0']:.2f}, eBW_full={bw_width_sensitivity['eBW_full']['T_rS_500_muQ0']:.2f} "
+          f"(|nq24-32|={bw_conv_rS:.2e}) | Lysenko T(500) zero={bw_width_sensitivity['zero']['lysenko_T500_HIC']:.2f}, "
+          f"rBW_2G={bw_width_sensitivity['rBW_2G']['lysenko_T500_HIC']:.2f}, eBW_full={bw_width_sensitivity['eBW_full']['lysenko_T500_HIC']:.2f} MeV "
+          f"(|nq24-32|={bw_conv_lys:.2e})", flush=True)
+
     # --------------------------------------------------------------------------
     # MODULE 2: LATTICE-CALIBRATED 2+1-FLAVOR CHIRAL MODEL SUITE
     # --------------------------------------------------------------------------
@@ -1360,7 +1589,18 @@ def main():
         T_lo_s = 120.0 if kw["arch"] == "PQM" else 145.0
         r0 = mod.find_Tc_real(0.0, "muQ0", T_lo_s, T_hi_s, 35)
         r0H = mod.find_Tc_real(0.0, "HIC", r0["T_pk"] - 5.0, r0["T_pk"] + 5.0, 15)
-        k2_sn, k2_0, k2_rat = compute_kappa2_ratio(mod, r0["T_pk"])
+        Tc0_m = r0["T_pk"]
+        k2_sn, k2_0, k2_rat = compute_kappa2_ratio(mod, Tc0_m)
+        # Exact muB^2=0 contour curvatures for const-muS/muB and const-chi2S + slopes at (Tc0, 0)
+        k2_rS = compute_contour_kappa2(
+            lambda m: mod.contour_T_real(m, r0["rS"], "rS", "muQ0", Tc0_m - 25.0, Tc0_m + 15.0), Tc0_m)
+        k2_c2S = compute_contour_kappa2(
+            lambda m: mod.contour_T_real(m, r0["chi2S"], "chi2S", "muQ0", Tc0_m - 25.0, Tc0_m + 15.0), Tc0_m)
+        rp_sl = mod.solve_real(Tc0_m + 1.0, 0.0, mode="muQ0")
+        rm_sl = mod.solve_real(Tc0_m - 1.0, 0.0, mode="muQ0")
+        drS_dT0 = float((rp_sl["rS"] - rm_sl["rS"]) / 2.0)
+        dc2S_dT0 = float((rp_sl["chi2S"] - rm_sl["chi2S"]) / 2.0)
+
         real_pts = {}
         for mB in muB_grid_chiral:
             if mB == 0.0:
@@ -1387,69 +1627,196 @@ def main():
                 "T_proxy_c2S": TcS, "dT_proxy_c2S": TcS - r["T_pk"],
                 "Phi": r["Phi"], "Phib": r["Phib"], "mpi": r["mpi"], "mK": r["mK"],
             }
-        # Imaginary muB scan for PQM+PS models (collapse audit directly mirroring 2510.26455 Fig. 1!)
+
+        # Imaginary muB scan for ALL SIX chiral models (both PQM+PS and PNJL, theta_B in [0, 2.75])
         imag_pts = {}
         collapse_curves = {}
-        if kw["arch"] == "PQM":
-            for thB in [0.0, 1.0, 1.5, 2.0, 2.5, 2.75]:
-                if abs(thB) < 1e-9:
-                    imag_pts["0.00"] = {
-                        "Tchi": r0["T_pk"], "rS": r0["rS"], "drS": 0.0,
-                        "chi2S": r0["chi2S"], "dchi2S": 0.0, "chi_l": r0["chi_l"],
-                    }
-                    if name == "PQM500+PS-LFKRS":
-                        Ts_im = np.linspace(r0["T_pk"] - 22.0, r0["T_pk"] + 38.0, 36)
-                        scan = []
-                        Yc = None
-                        for T in Ts_im:
-                            ri = mod.solve_imag(float(T), 0.0, Y_init=Yc)
-                            if ri is not None:
-                                Yc = ri["Y"]
-                                scan.append((float(T), ri["rS"], ri["chi2S"], ri["chi_l"]))
-                        collapse_curves["0.00"] = {
-                            "T": [s[0] for s in scan], "rS": [s[1] for s in scan],
-                            "chi2S": [s[2] for s in scan], "chi_l": [s[3] for s in scan],
-                        }
-                    continue
-                Ts_im = np.linspace(r0["T_pk"] - 22.0, r0["T_pk"] + 38.0, 36)
-                scan = []
-                Yc = None
-                for T in Ts_im:
-                    ri = mod.solve_imag(float(T), thB, Y_init=Yc)
-                    if ri is not None:
-                        Yc = ri["Y"]
-                        scan.append((float(T), ri["rS"], ri["chi2S"], ri["chi_l"], ri["Y"]))
-                ip = int(np.argmax([s[3] for s in scan]))
-                T_c_im = scan[ip][0]
-                Y_seed = scan[max(0, ip - 1)][4]
-                Ts_ref = np.linspace(T_c_im - 2.0, T_c_im + 2.0, 17)
-                ref_s = []
-                Yc_r = Y_seed
-                for T in Ts_ref:
-                    rx = mod.solve_imag(float(T), thB, Y_init=Yc_r)
-                    if rx is not None: Yc_r = rx["Y"]
-                    ref_s.append(rx)
-                ir = int(np.argmax([x["chi_l"] if x else -1e30 for x in ref_s]))
-                best_im = ref_s[ir]; Tpk_im = float(Ts_ref[ir])
-                imag_pts[f"{thB:.2f}"] = {
-                    "Tchi": Tpk_im, "rS": best_im["rS"], "drS": best_im["rS"] - r0["rS"],
-                    "chi2S": best_im["chi2S"], "dchi2S": best_im["chi2S"] - r0["chi2S"], "chi_l": best_im["chi_l"],
+        T_im_lo = Tc0_m - 25.0
+        T_im_hi = Tc0_m + (50.0 if kw["arch"] == "PQM" else 55.0)
+        for thB in [0.0, 1.0, 1.5, 2.0, 2.5, 2.75]:
+            if abs(thB) < 1e-9:
+                imag_pts["0.00"] = {
+                    "Tchi": Tc0_m, "rS": r0["rS"], "drS": 0.0,
+                    "T_proxy_rS": Tc0_m, "T_proxy_rS_all_roots": [Tc0_m], "dT_proxy_rS": 0.0,
+                    "max_rS_on_grid": r0["rS"],
+                    "chi2S": r0["chi2S"], "dchi2S": 0.0,
+                    "T_proxy_c2S": Tc0_m, "T_proxy_c2S_all_roots": [Tc0_m], "dT_proxy_c2S": 0.0,
+                    "chi_l": r0["chi_l"],
                 }
-                if name == "PQM500+PS-LFKRS" and thB in (1.5, 2.0, 2.5, 2.75):
-                    collapse_curves[f"{thB:.2f}"] = {
+                if name == "PQM500+PS-LFKRS":
+                    Ts_im = np.linspace(Tc0_m - 22.0, Tc0_m + 38.0, 36)
+                    scan = []
+                    Yc = None
+                    for T in Ts_im:
+                        ri = mod.solve_imag(float(T), 0.0, Y_init=Yc)
+                        if ri is not None:
+                            Yc = ri["Y"]
+                            scan.append((float(T), ri["rS"], ri["chi2S"], ri["chi_l"]))
+                    collapse_curves["0.00"] = {
                         "T": [s[0] for s in scan], "rS": [s[1] for s in scan],
                         "chi2S": [s[2] for s in scan], "chi_l": [s[3] for s in scan],
                     }
+                continue
+            Ts_im = np.linspace(T_im_lo, T_im_hi, 46)
+            scan = []
+            Yc = None
+            for T in Ts_im:
+                ri = mod.solve_imag(float(T), thB, Y_init=Yc)
+                if ri is not None:
+                    Yc = ri["Y"]
+                    scan.append((float(T), ri["rS"], ri["chi2S"], ri["chi_l"], ri["Y"].copy()))
+            ip = int(np.argmax([s[3] for s in scan]))
+            T_c_im = scan[ip][0]
+            Y_seed = scan[max(0, ip - 1)][4]
+            a_im, b_im = max(T_im_lo, T_c_im - 2.5), min(T_im_hi, T_c_im + 2.5)
+            gr = (np.sqrt(5.0) - 1.0) / 2.0
+            def _fn_im(T, _Ys=Y_seed):
+                rx = mod.solve_imag(float(T), thB, Y_init=_Ys)
+                return rx["chi_l"] if (rx is not None and rx["chi_l"] > 0) else -1e30
+            c_im, d_im = b_im - gr * (b_im - a_im), a_im + gr * (b_im - a_im)
+            fc_im, fd_im = _fn_im(c_im), _fn_im(d_im)
+            for _ in range(20):
+                if fc_im < fd_im:
+                    a_im = c_im; c_im = d_im; fc_im = fd_im; d_im = a_im + gr * (b_im - a_im); fd_im = _fn_im(d_im)
+                else:
+                    b_im = d_im; d_im = c_im; fd_im = fc_im; c_im = b_im - gr * (b_im - a_im); fc_im = _fn_im(c_im)
+            Tpk_im = float(0.5 * (a_im + b_im))
+            best_im = mod.solve_imag(Tpk_im, thB, Y_init=Y_seed)
+
+            # Locate exact constant-muS/muB and constant-chi2S contour roots at imaginary muB
+            rS_roots_im = []
+            c2S_roots_im = []
+            for ii in range(len(scan) - 1):
+                if (scan[ii][1] - r0["rS"]) * (scan[ii + 1][1] - r0["rS"]) <= 0.0:
+                    rt = float(brentq(
+                        lambda T, _Y=scan[ii][4]: mod.solve_imag(T, thB, Y_init=_Y)["rS"] - r0["rS"],
+                        scan[ii][0], scan[ii + 1][0], xtol=1e-4))
+                    if not rS_roots_im or abs(rt - rS_roots_im[-1]) > 1e-3:
+                        rS_roots_im.append(rt)
+                if (scan[ii][2] - r0["chi2S"]) * (scan[ii + 1][2] - r0["chi2S"]) <= 0.0:
+                    rt = float(brentq(
+                        lambda T, _Y=scan[ii][4]: mod.solve_imag(T, thB, Y_init=_Y)["chi2S"] - r0["chi2S"],
+                        scan[ii][0], scan[ii + 1][0], xtol=1e-4))
+                    if not c2S_roots_im or abs(rt - c2S_roots_im[-1]) > 1e-3:
+                        c2S_roots_im.append(rt)
+            TrS_im = rS_roots_im[0] if rS_roots_im else float("nan")
+            Tc2S_im = c2S_roots_im[0] if c2S_roots_im else float("nan")
+            imag_pts[f"{thB:.2f}"] = {
+                "Tchi": Tpk_im, "rS": best_im["rS"], "drS": best_im["rS"] - r0["rS"],
+                "T_proxy_rS": TrS_im, "T_proxy_rS_all_roots": rS_roots_im,
+                "dT_proxy_rS": TrS_im - Tpk_im if np.isfinite(TrS_im) else float("nan"),
+                "max_rS_on_grid": float(max(s[1] for s in scan)),
+                "chi2S": best_im["chi2S"], "dchi2S": best_im["chi2S"] - r0["chi2S"],
+                "T_proxy_c2S": Tc2S_im, "T_proxy_c2S_all_roots": c2S_roots_im,
+                "dT_proxy_c2S": Tc2S_im - Tpk_im if np.isfinite(Tc2S_im) else float("nan"),
+                "chi_l": best_im["chi_l"],
+            }
+            if name == "PQM500+PS-LFKRS" and thB in (1.5, 2.0, 2.5, 2.75):
+                collapse_curves[f"{thB:.2f}"] = {
+                    "T": [s[0] for s in scan], "rS": [s[1] for s in scan],
+                    "chi2S": [s[2] for s in scan], "chi_l": [s[3] for s in scan],
+                }
+
+        # Exact O(muB^2) leading-order vs higher-order decomposition of proxy drift:
+        # Delta T_proxy(x0) = a1 * x0 + residual, where x0 = (muB / Tc0)^2 and a1 = Tc0 * (k2_Tchi - k2_proxy)
+        a1_rS = float(Tc0_m * (k2_sn - k2_rS))
+        a1_c2S = float(Tc0_m * (k2_sn - k2_c2S))
+        im275 = imag_pts["2.75"]
+        x0_im275 = -((2.75 * im275["Tchi"] / Tc0_m) ** 2)
+        x0_r400 = (400.0 / Tc0_m) ** 2
+        x0_r500 = (500.0 / Tc0_m) ** 2
+        o_muB2_decomp = {
+            "a1_rS_MeV": a1_rS, "a1_chi2S_MeV": a1_c2S,
+            "imag_2.75": {
+                "x0": float(x0_im275),
+                "chi2S_total": float(im275["dT_proxy_c2S"]), "chi2S_O_muB2": float(a1_c2S * x0_im275),
+                "chi2S_resid": float(im275["dT_proxy_c2S"] - a1_c2S * x0_im275),
+                "rS_total": float(im275["dT_proxy_rS"]), "rS_O_muB2": float(a1_rS * x0_im275),
+            },
+            "real_400": {
+                "x0": float(x0_r400),
+                "chi2S_total": float(real_pts["400"]["dT_proxy_c2S"]), "chi2S_O_muB2": float(a1_c2S * x0_r400),
+                "chi2S_O_muB2_frac": float((a1_c2S * x0_r400) / real_pts["400"]["dT_proxy_c2S"]),
+                "rS_total": float(real_pts["400"]["dT_proxy_rS"]), "rS_O_muB2": float(a1_rS * x0_r400),
+            },
+            "real_500": {
+                "x0": float(x0_r500),
+                "chi2S_total": float(real_pts["500"]["dT_proxy_c2S"]), "chi2S_O_muB2": float(a1_c2S * x0_r500),
+                "chi2S_O_muB2_frac": float((a1_c2S * x0_r500) / real_pts["500"]["dT_proxy_c2S"]),
+                "rS_total": float(real_pts["500"]["dT_proxy_rS"]), "rS_O_muB2": float(a1_rS * x0_r500),
+            },
+        }
 
         chiral_results[name] = {
-            "Tc0": r0["T_pk"], "rS0_muQ0": r0["rS"], "rS0_HIC": r0H["rS"], "chi2S0": r0["chi2S"],
+            "Tc0": Tc0_m, "rS0_muQ0": r0["rS"], "rS0_HIC": r0H["rS"], "chi2S0": r0["chi2S"],
             "kappa2_nS0": k2_sn, "kappa2_muS0": k2_0, "kappa2_ratio": k2_rat,
+            "kappa2_proxy_rS": k2_rS, "kappa2_proxy_chi2S": k2_c2S,
+            "drS_dT_at_Tc0": drS_dT0, "dchi2S_dT_at_Tc0": dc2S_dT0,
+            "o_muB2_decomposition": o_muB2_decomp,
             "real": real_pts, "imag": imag_pts, "collapse_curves": collapse_curves,
         }
-        p4, p5, p55 = real_pts["400"], real_pts["500"], real_pts["550"]
-        print(f"  {name:20s} ({time.time()-tm:4.1f}s): Tc0={r0['T_pk']:5.1f} | k2={k2_sn:.4f} (rat {k2_rat:.3f}) | "
-              f"muB=500: Tchi={p5['Tchi_muQ0']:5.1f}, dT_rS={p5['dT_proxy_rS']:+6.2f}, dT_c2S={p5['dT_proxy_c2S']:+6.2f}, "
-              f"HIC dT={p5['dT_Q']:+.2f}, drS={p5['drS_Q']:+.4f}", flush=True)
+        p5 = real_pts["500"]
+        print(f"  {name:20s} ({time.time()-tm:4.1f}s): Tc0={Tc0_m:5.1f} | k2(chi/rS/c2S)={k2_sn:.4f}/{k2_rS:.4f}/{k2_c2S:.4f} | "
+              f"imag2.75: dT_rS={im275['dT_proxy_rS']:+6.2f}, dT_c2S={im275['dT_proxy_c2S']:+6.2f} | "
+              f"real500: dT_rS={p5['dT_proxy_rS']:+6.2f}, dT_c2S={p5['dT_proxy_c2S']:+6.2f} (O(mu2) {100*o_muB2_decomp['real_500']['chi2S_O_muB2_frac']:.0f}%)", flush=True)
+
+    # Calibration cross-check: flavor-singlet vector repulsion gVs = 0.10, 0.25 inside lattice-Tc(0)-matched PQM500+PS-LFKRS
+    pqm500_gvs_check = {}
+    for gv_val in [0.10, 0.25]:
+        mgv = ChiralModel2p1(arch="PQM", ptype=2, T0_zero=172.05, m_sigma_pqm=500.0,
+                             include_mesons=True, gv_ratio=gv_val, vec_mode="singlet", Np=160)
+        r0g = mgv.find_Tc_real(0.0, "muQ0", 140.0, 175.0, 25)
+        Tc0_g = r0g["T_pk"]
+        k2_chi_g, _, _ = compute_kappa2_ratio(mgv, Tc0_g)
+        k2_rS_g = compute_contour_kappa2(
+            lambda m: mgv.contour_T_real(m, r0g["rS"], "rS", "muQ0", Tc0_g - 25.0, Tc0_g + 15.0), Tc0_g)
+        r4g = mgv.find_Tc_real(400.0, "muQ0", 90.0, 165.0, 30)
+        r5g = mgv.find_Tc_real(500.0, "muQ0", 80.0, 165.0, 30)
+        rts4g = mgv.contour_T_real_all(400.0, r0g["rS"], "rS", "muQ0", 80.0, 215.0)
+        rts5g = mgv.contour_T_real_all(500.0, r0g["rS"], "rS", "muQ0", 80.0, 215.0)
+        # Check imaginary muB at thB = 2.75 with exact golden-section Tchi refinement
+        Ts_g = np.linspace(145.0, 205.0, 25)
+        scan_g = []; Yc_g = None
+        for T in Ts_g:
+            rg_i = mgv.solve_imag(float(T), 2.75, Y_init=Yc_g)
+            if rg_i is not None:
+                Yc_g = rg_i["Y"]; scan_g.append((float(T), rg_i["rS"], rg_i["chi_l"], rg_i["Y"].copy()))
+        ip_g = int(np.argmax([s[2] for s in scan_g]))
+        a_g, b_g = max(145.0, scan_g[ip_g][0] - 2.5), min(205.0, scan_g[ip_g][0] + 2.5)
+        Ys_g = scan_g[max(0, ip_g - 1)][3]
+        gr = (np.sqrt(5.0) - 1.0) / 2.0
+        def _fn_g(T, _Ys=Ys_g):
+            rx = mgv.solve_imag(float(T), 2.75, Y_init=_Ys)
+            return rx["chi_l"] if (rx is not None and rx["chi_l"] > 0) else -1e30
+        c_g, d_g = b_g - gr * (b_g - a_g), a_g + gr * (b_g - a_g)
+        fc_g, fd_g = _fn_g(c_g), _fn_g(d_g)
+        for _ in range(18):
+            if fc_g < fd_g:
+                a_g = c_g; c_g = d_g; fc_g = fd_g; d_g = a_g + gr * (b_g - a_g); fd_g = _fn_g(d_g)
+            else:
+                b_g = d_g; d_g = c_g; fd_g = fc_g; c_g = b_g - gr * (b_g - a_g); fc_g = _fn_g(c_g)
+        Tchi_im_g = float(0.5 * (a_g + b_g))
+        rS_im_roots_g = []
+        for ii in range(len(scan_g) - 1):
+            if (scan_g[ii][1] - r0g["rS"]) * (scan_g[ii + 1][1] - r0g["rS"]) <= 0.0:
+                rt = float(brentq(
+                    lambda T, _Y=scan_g[ii][3]: mgv.solve_imag(T, 2.75, Y_init=_Y)["rS"] - r0g["rS"],
+                    scan_g[ii][0], scan_g[ii + 1][0], xtol=1e-4))
+                rS_im_roots_g.append(rt)
+        TrS_im_g = rS_im_roots_g[0] if rS_im_roots_g else float("nan")
+        pqm500_gvs_check[f"gVs={gv_val:.2f}"] = {
+            "Tc0": Tc0_g, "rS0_muQ0": r0g["rS"], "kappa2_nS0": k2_chi_g, "kappa2_proxy_rS": k2_rS_g,
+            "real_400": {"Tchi": r4g["T_pk"], "rS": r4g["rS"], "T_proxy_rS_roots": rts4g,
+                         "dT_proxy_rS_lo": rts4g[0] - r4g["T_pk"] if rts4g else float("nan")},
+            "real_500": {"Tchi": r5g["T_pk"], "rS": r5g["rS"], "T_proxy_rS_roots": rts5g,
+                         "dT_proxy_rS_lo": rts5g[0] - r5g["T_pk"] if rts5g else float("nan")},
+            "imag_2.75": {"Tchi": Tchi_im_g, "max_rS_on_grid": float(max(s[1] for s in scan_g)),
+                          "T_proxy_rS_roots": rS_im_roots_g,
+                          "dT_proxy_rS_lo": TrS_im_g - Tchi_im_g if np.isfinite(TrS_im_g) else float("nan")},
+        }
+        print(f"  PQM500+PS calibration check [gVs={gv_val:.2f}]: Tc0={Tc0_g:.2f}, rS0={r0g['rS']:.4f}, k2(chi/rS)={k2_chi_g:.4f}/{k2_rS_g:.4f} | "
+              f"imag2.75 Tchi={Tchi_im_g:.2f}, max_rS={max(s[1] for s in scan_g):.4f}, roots={[round(x,2) for x in rS_im_roots_g]} | "
+              f"real500 Tchi={r5g['T_pk']:.2f}, roots={[round(x,2) for x in rts5g]}, dT_lo={rts5g[0]-r5g['T_pk']:+.2f}", flush=True)
 
     # Cross-check: thermal inflection peak T_inf (-d sigma_x / dT) vs susceptibility peak T_chi in PQM500+PS-LFKRS
     m500 = chiral_objs["PQM500+PS-LFKRS"]
@@ -1474,6 +1841,34 @@ def main():
     cep_info = {"muB_CEP_approx": cep_est[0], "T_CEP_approx": cep_est[1], "rS_CEP": cep_est[3], "chi_l_max": cep_est[2]}
     print(f"  PQM500+PS-LFKRS CEP neighborhood: (T, muB) ~= ({cep_info['T_CEP_approx']:.1f}, {cep_info['muB_CEP_approx']:.1f}) MeV, rS={cep_info['rS_CEP']:.4f}")
 
+    # Quantitative strange-baryon vs. kaon d^2(chi2S)/d(muB/T)^2 budget at T_c(0) = 157.5 MeV, r_S = 0.25
+    T_bud = chiral_results["PQM500+PS-LFKRS"]["Tc0"]
+    dchi_dT_500 = chiral_results["PQM500+PS-LFKRS"]["dchi2S_dT_at_Tc0"]
+    d2_pqm_cur = float(2.0 * chiral_results["PQM500+PS-LFKRS"]["kappa2_proxy_chi2S"] * T_bud * dchi_dT_500)
+    d2_pqm_req = float(2.0 * chiral_results["PQM500+PS-LFKRS"]["kappa2_nS0"] * T_bud * dchi_dT_500)
+    rS_ref = 0.25
+    gs_sb = [(1115.7, 2, 1, -1), (1193.2, 6, 1, -1), (1318.3, 4, 1, -2),
+             (1384.6, 12, 1, -1), (1533.4, 8, 1, -2), (1672.5, 4, 1, -3)]
+    d2_gs_sb = float(sum((2.0 * g * (m**2) * (T_bud**2) / (2.0 * np.pi**2) * kve(2, m / T_bud) * np.exp(-m / T_bud) / (T_bud**4))
+                         * (S**2) * ((B + S * rS_ref)**2) for m, g, B, S in gs_sb))
+    d2_kaons = float((2.0 * 2.0 * (496.0**2) * (T_bud**2) / (2.0 * np.pi**2) * kve(2, 496.0 / T_bud) * np.exp(-496.0 / T_bud) / (T_bud**4))
+                     * (rS_ref**2))
+    qm_sp = lists["QMHRG2020"]
+    qm_sb_idx = np.where((qm_sp["B"] != 0) & (qm_sp["S"] != 0))[0]
+    d2_qm_sb = float(sum((qm_sp["g"][i] * (qm_sp["m"][i]**2) * (T_bud**2) / (2.0 * np.pi**2)
+                          * kve(2, qm_sp["m"][i] / T_bud) * np.exp(-qm_sp["m"][i] / T_bud) / (T_bud**4))
+                         * (qm_sp["S"][i]**2) * ((qm_sp["B"][i] + qm_sp["S"][i] * rS_ref)**2) for i in qm_sb_idx))
+    chi2S_curvature_budget = {
+        "T_MeV": T_bud, "rS_ref": rS_ref,
+        "PQM500_d2_chi2S_current": d2_pqm_cur, "PQM500_d2_chi2S_needed_for_k2_Tchi": d2_pqm_req,
+        "PQM500_d2_chi2S_deficit": d2_pqm_req - d2_pqm_cur,
+        "ground_state_6_strange_baryons_d2": d2_gs_sb,
+        "QMHRG2020_all_strange_baryons_d2": d2_qm_sb,
+        "kaons_496_d2": d2_kaons,
+    }
+    print(f"  chi2S curvature budget (T={T_bud:.1f} MeV): PQM500 cur={d2_pqm_cur:.4f}, need={d2_pqm_req:.4f}, deficit={d2_pqm_req-d2_pqm_cur:.4f} | "
+          f"GS-6 strange baryons={d2_gs_sb:.4f}, QMHRG2020 strange baryons={d2_qm_sb:.4f}, kaons={d2_kaons:.4f}")
+
     # --------------------------------------------------------------------------
     # MODULE 3: UNIFIED SEPARATION TABLE & THREE-TERM mu_S/mu_B DECOMPOSITION
     # --------------------------------------------------------------------------
@@ -1488,16 +1883,20 @@ def main():
 
     for mB in muB_eval:
         ks = f"{int(mB)}"
-        # Freeze-out temperatures
-        T_and = T_andronic2018(mB)
+        # Freeze-out temperatures & published uncertainties
+        T_and, e_and_lim = T_andronic2018_with_err(mB)
         T_cley, e_cley = T_cleymans2006(mB)
         T_lu_m, T_lu_lo, T_lu_hi = T_lu2026_band(mB)
+        e_lu_up = T_lu_hi - T_lu_m    # upward FO error (reduces Delta T)
+        e_lu_dn = T_lu_m - T_lu_lo    # downward FO error (increases Delta T)
         lp = lysenko_curves["points"][ks]
         T_lys, T_lys_lo, T_lys_hi = lp["T_HIC_951"], lp["T_HIC_940"], lp["T_HIC_960"]
+        e_lys_up = T_lys_hi - T_lys
+        e_lys_dn = T_lys - T_lys_lo
 
         # Crossover temperatures
         T_frg_0, e_frg = T_frg2026(mB)
-        # Apply calibrated HIC electric-charge shift from lattice-Tc(0)-matched PQM500+PS-LFKRS
+        # Apply model-calibrated HIC electric-charge shift from lattice-Tc(0)-matched PQM500+PS-LFKRS
         dTQ_chiral = chiral_results["PQM500+PS-LFKRS"]["real"][ks]["dT_Q"]
         T_frg_H = T_frg_0 + dTQ_chiral
         T_wb, e_wb = T_wb2020_lat(mB)
@@ -1507,16 +1906,23 @@ def main():
         T_qmhrg_H = hrg_results["Ideal_QMHRG2020"]["contours"][ks]["T_rS_HIC"]
         T_pdghrg_H = hrg_results["Ideal_PDG2020_TF"]["contours"][ks]["T_rS_HIC"]
 
+        def sym_diff(Tc, ec, Tf, ef):
+            return {"val": float(Tc - Tf), "err": float(np.hypot(ec, ef))}
+
+        def asym_diff(Tc, ec, Tf, ef_dn, ef_up):
+            # Delta T = Tc - Tf: higher Tf (ef_up) lowers Delta T (err_lo); lower Tf (ef_dn) raises Delta T (err_hi)
+            return {"val": float(Tc - Tf), "err_lo": float(np.hypot(ec, ef_up)), "err_hi": float(np.hypot(ec, ef_dn))}
+
         separation_table[ks] = {
             "FO": {
-                "Andronic2018": T_and,
+                "Andronic2018": {"val": T_and, "err_lim_T": e_and_lim},
                 "Cleymans2006": {"val": T_cley, "err": e_cley},
                 "Lysenko2025_HIC": {"val": T_lys, "lo": T_lys_lo, "hi": T_lys_hi},
                 "Lu2026_BES": {"mean": T_lu_m, "lo": T_lu_lo, "hi": T_lu_hi},
             },
             "Crossover": {
                 "fRG2026_muQ0": {"val": T_frg_0, "err": e_frg},
-                "fRG2026_HIC_shifted": {"val": T_frg_H, "err": e_frg},
+                "fRG2026_HIC_shifted": {"val": T_frg_H, "err": e_frg, "dT_Q_applied": dTQ_chiral},
                 "Lattice_WB2020_muQ0": {"val": T_wb, "err": e_wb},
                 "PQM500_PS_HIC": T_pqm500_H,
                 "PQM600_PS_HIC": T_pqm600_H,
@@ -1524,9 +1930,23 @@ def main():
                 "QMHRG2020_rS_HIC": T_qmhrg_H,
                 "PDG2020_rS_HIC": T_pdghrg_H,
             },
+            "DeltaT_with_uncertainties": {
+                "fRG_HIC_minus_Andronic_limT": sym_diff(T_frg_H, e_frg, T_and, e_and_lim),
+                "fRG_muQ0_minus_Andronic_limT": sym_diff(T_frg_0, e_frg, T_and, e_and_lim),
+                "fRG_HIC_minus_Lu2026": asym_diff(T_frg_H, e_frg, T_lu_m, e_lu_dn, e_lu_up),
+                "fRG_HIC_minus_Lysenko": asym_diff(T_frg_H, e_frg, T_lys, e_lys_dn, e_lys_up),
+                "fRG_HIC_minus_Cleymans": sym_diff(T_frg_H, e_frg, T_cley, e_cley),
+                "PQM500_HIC_minus_Andronic_limT": sym_diff(T_pqm500_H, 0.0, T_and, e_and_lim),
+                "PQM500_HIC_minus_Lu2026": asym_diff(T_pqm500_H, 0.0, T_lu_m, e_lu_dn, e_lu_up),
+                "PQM500_HIC_minus_Lysenko": asym_diff(T_pqm500_H, 0.0, T_lys, e_lys_dn, e_lys_up),
+                "PQM500_HIC_minus_Cleymans": sym_diff(T_pqm500_H, 0.0, T_cley, e_cley),
+                "WB2020_muQ0_minus_Andronic_limT": sym_diff(T_wb, e_wb, T_and, e_and_lim),
+                "WB2020_muQ0_minus_Cleymans": sym_diff(T_wb, e_wb, T_cley, e_cley),
+            },
             "DeltaT_fRG_HIC_minus_Andronic": T_frg_H - T_and,
             "DeltaT_fRG_HIC_minus_Lu2026_mean": T_frg_H - T_lu_m,
             "DeltaT_fRG_HIC_minus_Lysenko": T_frg_H - T_lys,
+            "DeltaT_fRG_HIC_minus_Cleymans": T_frg_H - T_cley,
             "DeltaT_PQM500_HIC_minus_Andronic": T_pqm500_H - T_and,
             "DeltaT_PQM600_HIC_minus_Andronic": T_pqm600_H - T_and,
             "DeltaT_QMHRG_HIC_minus_Andronic": T_qmhrg_H - T_and,
@@ -1564,85 +1984,105 @@ def main():
                 "QMHRG2020_at_Lu2026_HIC": r_fo_lu_qm_H,
             },
         }
-        print(f"  muB={ks}: T_fRG(HIC)={T_frg_H:5.1f}+/-{e_frg:.1f}, PQM500={T_pqm500_H:5.1f}, PQM600={T_pqm600_H:5.1f} | "
-              f"FO: Andr={T_and:5.1f}, Lu26={T_lu_m:5.1f} [{T_lu_lo:.1f}-{T_lu_hi:.1f}], Lys={T_lys:5.1f} | "
-              f"dT(fRG-Andr)={T_frg_H-T_and:+5.1f}, dT(PQM500-Andr)={T_pqm500_H-T_and:+5.1f} MeV", flush=True)
+        du = separation_table[ks]["DeltaT_with_uncertainties"]
+        print(f"  muB={ks}: fRG+HIC={T_frg_H:5.1f}+/-{e_frg:.1f}, PQM500={T_pqm500_H:5.1f} | "
+              f"dT(fRG+HIC-Andr)={du['fRG_HIC_minus_Andronic_limT']['val']:+5.1f}+/-{du['fRG_HIC_minus_Andronic_limT']['err']:.1f}, "
+              f"dT(fRG+HIC-Cley)={du['fRG_HIC_minus_Cleymans']['val']:+5.1f}+/-{du['fRG_HIC_minus_Cleymans']['err']:.1f}, "
+              f"dT(fRG+HIC-Lu)={du['fRG_HIC_minus_Lu2026']['val']:+5.1f}(+{du['fRG_HIC_minus_Lu2026']['err_hi']:.1f}/-{du['fRG_HIC_minus_Lu2026']['err_lo']:.1f}) MeV", flush=True)
 
     # --------------------------------------------------------------------------
     # MODULE 4: DIAGNOSTIC FIGURES
     # --------------------------------------------------------------------------
     plt.rcParams.update({"font.size": 9.5, "axes.grid": True, "grid.alpha": 0.25})
 
-    # Figure 1: QCD Phase Diagram & Separation Delta T(muB)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.0))
+    # Figure 1: Published Crossover vs Freeze-Out Curves & Separation Delta T(muB) with Uncertainties
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 5.1))
     m_fine = np.linspace(0.0, 650.0, 131)
     T_f_c, e_f_c = T_frg2026(m_fine)
-    ax1.fill_between(m_fine, T_f_c - e_f_c, T_f_c + e_f_c, color="#2980b9", alpha=0.18, label="fRG $N_f=2+1$ ($n_S=0, \\mu_Q=0$, 2603.13455)")
-    ax1.plot(m_fine, T_f_c, color="#2980b9", lw=2.0)
-
-    # Chiral PQM500+PS-LFKRS true Tchi vs proxies
     m_ch = np.array(muB_grid_chiral)
     p500 = chiral_results["PQM500+PS-LFKRS"]["real"]
+    p600 = chiral_results["PQM600+PS-LFKRS"]["real"]
+    dTQ_fine = np.interp(m_fine, m_ch, [p500[f"{int(x)}"]["dT_Q"] for x in m_ch])
+    T_f_H = T_f_c + dTQ_fine
+    ax1.fill_between(m_fine, T_f_H - e_f_c, T_f_H + e_f_c, color="#2980b9", alpha=0.18,
+                     label="fRG $N_f=2+1$ (2603.13455) + HIC shift")
+    ax1.plot(m_fine, T_f_H, color="#2980b9", lw=2.0)
+
+    # Chiral PQM500+PS-LFKRS true Tchi vs const muS/muB
     ax1.plot(m_ch, [p500[f"{int(x)}"]["Tchi_HIC"] for x in m_ch], "k-", lw=2.0, label="PQM500+PS true $T_\\chi$ (HIC)")
-    ax1.plot(m_ch, [p500[f"{int(x)}"]["T_proxy_rS"] for x in m_ch], "k--", lw=1.4, label="PQM500+PS const $\\mu_S/\\mu_B$")
-    ax1.plot(m_ch, [p500[f"{int(x)}"]["T_proxy_c2S"] for x in m_ch], "m-.", lw=1.6, label="PQM500+PS const $\\chi_2^S$ (overshoots)")
+    ax1.plot(m_ch, [p500[f"{int(x)}"]["T_proxy_rS"] for x in m_ch], "k--", lw=1.4, label="PQM500+PS const $\\mu_S/\\mu_B$ ($\\mu_Q=0$)")
 
     # Ideal QMHRG2020 vs PDG2020 const muS/muB
     m_hrg = np.array(muB_grid_hrg)
-    ax1.plot(m_hrg, [hrg_results["Ideal_QMHRG2020"]["contours"][f"{int(x)}"]["T_rS_muQ0"] for x in m_hrg],
-             color="#16a085", ls=":", lw=1.8, label="Ideal QMHRG2020 const $\\mu_S/\\mu_B$")
-    ax1.plot(m_hrg, [hrg_results["Ideal_PDG2020_TF"]["contours"][f"{int(x)}"]["T_rS_muQ0"] for x in m_hrg],
-             color="#7f8c8d", ls=":", lw=1.6, label="Ideal PDG2020 const $\\mu_S/\\mu_B$")
+    ax1.plot(m_hrg, [hrg_results["Ideal_QMHRG2020"]["contours"][f"{int(x)}"]["T_rS_HIC"] for x in m_hrg],
+             color="#16a085", ls=":", lw=1.8, label="Ideal QMHRG2020 const $\\mu_S/\\mu_B$ (HIC)")
+    ax1.plot(m_hrg, [hrg_results["Ideal_PDG2020_TF"]["contours"][f"{int(x)}"]["T_rS_HIC"] for x in m_hrg],
+             color="#7f8c8d", ls=":", lw=1.6, label="Ideal PDG2020 const $\\mu_S/\\mu_B$ (HIC)")
 
-    # Freeze-out curves
+    # Published freeze-out curves with uncertainties
     m_fo = np.linspace(0.0, 620.0, 125)
-    ax1.plot(m_fo, T_andronic2018(m_fo), color="#c0392b", lw=2.0, label="Freeze-out: Andronic (2018)")
+    Ta_fo, ea_fo = T_andronic2018_with_err(m_fo)
+    ax1.fill_between(m_fo, Ta_fo - ea_fo, Ta_fo + ea_fo, color="#c0392b", alpha=0.14)
+    ax1.plot(m_fo, Ta_fo, color="#c0392b", lw=2.0, label="Freeze-out: Andronic (2018) [lim-$T$ err]")
+    Tc_fo, ec_fo = T_cleymans2006(m_fo)
+    ax1.fill_between(m_fo, Tc_fo - ec_fo, Tc_fo + ec_fo, color="#7f8c8d", alpha=0.14)
+    ax1.plot(m_fo, Tc_fo, color="#555555", lw=1.3, ls="-.", label="Freeze-out: Cleymans (2006)")
     lu_m, lu_lo, lu_hi = T_lu2026_band(m_fo)
-    ax1.fill_between(m_fo, lu_lo, lu_hi, color="#e67e22", alpha=0.22, label="Freeze-out: Lu et al. STAR BES (2603.09336)")
+    ax1.fill_between(m_fo, lu_lo, lu_hi, color="#e67e22", alpha=0.20, label="Freeze-out: Lu et al. STAR BES (2603.09336)")
     ax1.plot(m_fo, lu_m, color="#d35400", lw=1.4, ls="--")
     ax1.plot(m_hrg, [lysenko_curves["points"][f"{int(x)}"]["T_HIC_951"] for x in m_hrg],
-             color="#8e44ad", lw=1.4, ls="-.", label="Freeze-out: Lysenko $\\varepsilon/n=0.951$ GeV")
+             color="#8e44ad", lw=1.4, ls=":", marker=".", ms=3.5, label="Freeze-out: Lysenko $\\varepsilon/n=0.951$ GeV")
 
     # CPs (opened sources: 2603.13455, 2610.20806)
     ax1.errorbar([645.8], [114.9], xerr=[71.8], yerr=[7.0], fmt="D", color="#27ae60", ms=6, capsize=3, label="CP: 4D-EoS HIC (2610.20806)")
     ax1.plot([696.0], [92.0], "*", color="#2980b9", ms=9, label="CP: fRG $n_S=0$ (2603.13455)")
     ax1.axvspan(400.0, 500.0, color="gold", alpha=0.12)
-    ax1.set_xlim(0.0, 720.0); ax1.set_ylim(75.0, 168.0)
+    ax1.set_xlim(0.0, 720.0); ax1.set_ylim(75.0, 170.0)
     ax1.set_xlabel("$\\mu_B$ [MeV]"); ax1.set_ylabel("$T$ [MeV]")
-    ax1.set_title("QCD Chiral Crossover, Strangeness Proxies & Freeze-Out")
-    ax1.legend(fontsize=7.3, loc="lower left", ncol=1)
+    ax1.set_title("(a) Published Crossover & Freeze-Out Curves ($n_S=0$)")
+    ax1.legend(fontsize=7.0, loc="lower left", ncol=1)
 
-    # Right panel: Separation Delta T(muB) = T_crossover - T_FO
+    # Right panel: Separation Delta T(muB) = T_crossover - T_FO with combined crossover + FO uncertainties
     m_sep = np.linspace(200.0, 560.0, 73)
     Tf_s, ef_s = T_frg2026(m_sep)
-    Ta_s = T_andronic2018(m_sep)
+    dTQ_s = np.interp(m_sep, m_ch, [p500[f"{int(x)}"]["dT_Q"] for x in m_ch])
+    Tf_sH = Tf_s + dTQ_s
+    Ta_s, ea_s = T_andronic2018_with_err(m_sep)
+    Tc_s, ec_s = T_cleymans2006(m_sep)
     lu_ms, lu_los, lu_his = T_lu2026_band(m_sep)
-    ax2.fill_between(m_sep, (Tf_s - Ta_s) - np.hypot(ef_s, 1.4), (Tf_s - Ta_s) + np.hypot(ef_s, 1.4),
-                     color="#2980b9", alpha=0.20)
-    ax2.plot(m_sep, Tf_s - Ta_s, color="#2980b9", lw=2.0, label="fRG (2603.13455, $\\mu_Q=0$) $-$ Andronic")
-    ax2.fill_between(m_sep, Tf_s - lu_his, Tf_s - lu_los, color="#e67e22", alpha=0.22, label="fRG $-$ Lu et al. STAR BES band")
-    ax2.plot(m_sep, Tf_s - lu_ms, color="#d35400", lw=1.6, ls="--")
+    e_and_comb = np.hypot(ef_s, ea_s)
+    e_cley_comb = np.hypot(ef_s, ec_s)
+    e_lu_lo_comb = np.hypot(ef_s, lu_his - lu_ms)
+    e_lu_hi_comb = np.hypot(ef_s, lu_ms - lu_los)
+    ax2.fill_between(m_sep, (Tf_sH - Ta_s) - e_and_comb, (Tf_sH - Ta_s) + e_and_comb, color="#2980b9", alpha=0.20)
+    ax2.plot(m_sep, Tf_sH - Ta_s, color="#2980b9", lw=2.0, label="fRG+HIC $-$ Andronic (lim-$T$ err)")
+    ax2.fill_between(m_sep, (Tf_sH - lu_ms) - e_lu_lo_comb, (Tf_sH - lu_ms) + e_lu_hi_comb, color="#e67e22", alpha=0.18,
+                     label="fRG+HIC $-$ Lu et al. (combined band)")
+    ax2.plot(m_sep, Tf_sH - lu_ms, color="#d35400", lw=1.6, ls="--")
+    ax2.fill_between(m_sep, (Tf_sH - Tc_s) - e_cley_comb, (Tf_sH - Tc_s) + e_cley_comb, color="#7f8c8d", alpha=0.18,
+                     label="fRG+HIC $-$ Cleymans (combined err)")
+    ax2.plot(m_sep, Tf_sH - Tc_s, color="#555555", lw=1.5, ls="-.")
     m_sub = np.array([200.0, 300.0, 350.0, 400.0, 450.0, 500.0, 550.0])
-    ax2.plot(m_sub, [p500[f"{int(x)}"]["Tchi_HIC"] - T_andronic2018(x) for x in m_sub],
-             "ko-", lw=1.8, ms=4, label="PQM500+PS (HIC) $-$ Andronic (2018)")
-    p600 = chiral_results["PQM600+PS-LFKRS"]["real"]
-    ax2.plot(m_sub, [hrg_results["Ideal_PDG2020_TF"]["contours"][f"{int(x)}"]["T_rS_HIC"] - T_andronic2018(x) for x in m_sub],
-             "^:", color="#7f8c8d", lw=1.5, ms=4, label="Ideal PDG2020 $\\mu_S/\\mu_B$ $-$ Andronic")
-    ax2.plot(m_sub, [hrg_results["Ideal_QMHRG2020"]["contours"][f"{int(x)}"]["T_rS_HIC"] - T_andronic2018(x) for x in m_sub],
-             "v:", color="#16a085", lw=1.5, ms=4, label="Ideal QMHRG2020 $\\mu_S/\\mu_B$ $-$ Andronic")
+    Ta_sub, ea_sub = T_andronic2018_with_err(m_sub)
+    ax2.errorbar(m_sub, [p500[f"{int(x)}"]["Tchi_HIC"] - Ta_sub[i] for i, x in enumerate(m_sub)],
+                 yerr=ea_sub, fmt="ko-", lw=1.7, ms=4, capsize=2.5, label="PQM500+PS (HIC) $-$ Andronic (lim-$T$ err)")
+    ax2.plot(m_sub, [hrg_results["Ideal_PDG2020_TF"]["contours"][f"{int(x)}"]["T_rS_HIC"] - Ta_sub[i] for i, x in enumerate(m_sub)],
+             "^:", color="#95a5a6", lw=1.4, ms=4, label="Ideal PDG2020 $\\mu_S/\\mu_B$ $-$ Andronic")
+    ax2.plot(m_sub, [hrg_results["Ideal_QMHRG2020"]["contours"][f"{int(x)}"]["T_rS_HIC"] - Ta_sub[i] for i, x in enumerate(m_sub)],
+             "v:", color="#16a085", lw=1.4, ms=4, label="Ideal QMHRG2020 $\\mu_S/\\mu_B$ $-$ Andronic")
     ax2.axhline(0.0, color="k", lw=1.0)
     ax2.axvspan(400.0, 500.0, color="gold", alpha=0.12)
-    ax2.set_xlim(200.0, 560.0); ax2.set_ylim(-5.0, 30.0)
+    ax2.set_xlim(200.0, 560.0); ax2.set_ylim(-8.0, 36.0)
     ax2.set_xlabel("$\\mu_B$ [MeV]"); ax2.set_ylabel("$\\Delta T = T_{\\mathrm{crossover}} - T_{\\mathrm{FO}}$ [MeV]")
-    ax2.set_title("Crossover–Freeze-Out Separation ($\\mu_B = 200\\text{–}560$ MeV)")
-    ax2.legend(fontsize=7.6, loc="upper left")
+    ax2.set_title("(b) Separation $\\Delta T(\\mu_B)$ with Combined Uncertainties")
+    ax2.legend(fontsize=7.1, loc="upper left")
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig1_phase_diagram_separation.png", dpi=160)
     plt.close(fig)
 
-    # Figure 2: Proxy Audit (Imaginary-muB Collapse, Real-muB Drift, HRG Baryon-Repulsion Turnover)
-    fig, axes = plt.subplots(1, 3, figsize=(13.5, 4.4))
-    # Panel A: Imaginary-muB collapse in PQM500+PS-LFKRS
+    # Figure 2: Proxy Audit (Imaginary-muB Collapse, Continuous Imag-to-Real Drift vs (muB/T)^2, HRG Turnover)
+    fig, axes = plt.subplots(1, 3, figsize=(13.8, 4.6))
+    # Panel A: Imaginary-muB collapse of chi_l vs muS/muB in PQM500+PS-LFKRS
     cc = chiral_results["PQM500+PS-LFKRS"]["collapse_curves"]
     cols = ["#000000", "#8e44ad", "#2980b9", "#e67e22", "#c0392b"]
     for col, thk in zip(cols, ["0.00", "1.50", "2.00", "2.50", "2.75"]):
@@ -1652,11 +2092,12 @@ def main():
     axes[0].axvline(chiral_results["PQM500+PS-LFKRS"]["rS0_muQ0"], color="k", ls=":", lw=1.0)
     axes[0].set_xlim(0.20, 0.31); axes[0].set_ylim(0.25, 1.05)
     axes[0].set_xlabel("$\\mu_S / \\mu_B$"); axes[0].set_ylabel("Normalized $\\chi_l / \\chi_l^{\\max}$")
-    axes[0].set_title("(a) Imaginary-$\\mu_B$ Collapse (PQM500+PS)")
-    axes[0].legend(fontsize=7.8, loc="lower left")
+    axes[0].set_title("(a) Imag-$\\mu_B$ Collapse of $\\mu_S/\\mu_B$ (PQM500+PS)")
+    axes[0].legend(fontsize=7.6, loc="lower left")
 
-    # Panel B: Real-muB proxy temperature drift across chiral models
-    m_p = np.array([0, 200, 300, 350, 400, 450, 500, 550, 600])
+    # Panel B: Continuous imaginary-to-real proxy drift vs (muB/Tchi)^2 (exposes imag-muB chi2S failure!)
+    im_keys = ["2.75", "2.50", "2.00", "1.50", "1.00", "0.00"]
+    re_keys = ["200", "300", "350", "400", "450", "500"]
     styles = [
         ("PQM500+PS-LFKRS", "#2980b9", "o"),
         ("PQM600+PS-LFKRS", "#27ae60", "s"),
@@ -1665,15 +2106,24 @@ def main():
         ("PNJL-Poly(gVd=0.25)", "#e67e22", "v"),
     ]
     for nm, col, mk in styles:
-        rp = chiral_results[nm]["real"]
-        axes[1].plot(m_p, [rp[f"{int(x)}"]["dT_proxy_c2S"] for x in m_p], color=col, ls="--", marker=mk, ms=3.5, lw=1.4, label=f"{nm} ($\\chi_2^S$)")
-        axes[1].plot(m_p, [rp[f"{int(x)}"]["dT_proxy_rS"] for x in m_p], color=col, ls="-", marker=mk, ms=3.5, lw=1.6, label=f"{nm} ($\\mu_S/\\mu_B$)")
-    axes[1].axhline(0.0, color="k", lw=1.0)
-    axes[1].axvspan(400.0, 500.0, color="gold", alpha=0.12)
-    axes[1].set_xlim(0.0, 610.0); axes[1].set_ylim(-8.0, 34.0)
-    axes[1].set_xlabel("$\\mu_B$ [MeV]"); axes[1].set_ylabel("$\\Delta T_{\\mathrm{proxy}} = T_{\\mathrm{proxy}} - T_\\chi$ [MeV]")
-    axes[1].set_title("(b) Real-$\\mu_B$ Proxy Error (Solid: $\\mu_S/\\mu_B$, Dash: $\\chi_2^S$)")
-    axes[1].legend(fontsize=6.3, loc="upper left", ncol=2)
+        im_d = chiral_results[nm]["imag"]
+        re_d = chiral_results[nm]["real"]
+        xs = [-(float(k) ** 2) for k in im_keys] + [(float(k) / re_d[k]["Tchi_muQ0"]) ** 2 for k in re_keys]
+        ys_rS = [im_d[k]["dT_proxy_rS"] for k in im_keys] + [re_d[k]["dT_proxy_rS"] for k in re_keys]
+        ys_c2S = [im_d[k]["dT_proxy_c2S"] for k in im_keys] + [re_d[k]["dT_proxy_c2S"] for k in re_keys]
+        axes[1].plot(xs, ys_c2S, color=col, ls="--", marker=mk, ms=3.2, lw=1.3, label=f"{nm} ($\\chi_2^S$)")
+        axes[1].plot(xs, ys_rS, color=col, ls="-", marker=mk, ms=3.2, lw=1.6, label=f"{nm} ($\\mu_S/\\mu_B$)")
+    axes[1].axhline(0.0, color="k", lw=0.9)
+    axes[1].axvline(0.0, color="k", ls=":", lw=1.0)
+    axes[1].axvspan(-8.2, 0.0, color="#d6eaf8", alpha=0.28)
+    axes[1].axvspan(8.0, 16.8, color="gold", alpha=0.14)
+    axes[1].set_xlim(-8.2, 17.5); axes[1].set_ylim(-15.5, 30.5)
+    axes[1].text(-7.6, -14.2, "Imag $\\mu_B$", fontsize=7.5, color="#1f618d")
+    axes[1].text(9.0, -14.2, "Real $\\mu_B = 400\\text{–}500$ MeV", fontsize=7.3, color="#9a7d0a")
+    axes[1].set_xlabel("$(\\mu_B / T_\\chi)^2$  [Imag $< 0$, Real $> 0$]")
+    axes[1].set_ylabel("$\\Delta T_{\\mathrm{proxy}} = T_{\\mathrm{proxy}} - T_\\chi$ [MeV]")
+    axes[1].set_title("(b) Imag-to-Real Drift (Solid: $\\mu_S/\\mu_B$, Dash: $\\chi_2^S$)")
+    axes[1].legend(fontsize=5.8, loc="upper left", ncol=2, framealpha=0.95)
 
     # Panel C: HRG muS/muB(T) at muB=500 MeV — Spectrum & Baryon-Repulsion Non-Monotonicity
     for nm, col, ls in [
@@ -1688,7 +2138,7 @@ def main():
         axes[2].axhline(hr["rS0_muQ0"], color=col, ls=":", lw=0.8, alpha=0.55)
     axes[2].set_xlim(90.0, 190.0); axes[2].set_ylim(0.08, 0.31)
     axes[2].set_xlabel("$T$ [MeV] (at $\\mu_B = 500$ MeV, $\\mu_Q=0$)"); axes[2].set_ylabel("$\\mu_S / \\mu_B$")
-    axes[2].set_title("(c) HRG Repulsion Destroys $\\mu_S/\\mu_B$ Monotonicity")
+    axes[2].set_title("(c) HRG Repulsion Breaks $\\mu_S/\\mu_B$ Monotonicity")
     axes[2].legend(fontsize=7.3, loc="lower right")
     fig.tight_layout()
     fig.savefig(FIG_DIR / "fig2_proxy_audit_imag_to_real.png", dpi=160)
@@ -1751,8 +2201,12 @@ def main():
             "thermo_variational_audit": thermo_variational_audit,
         },
         "hrg_audit": hrg_results,
+        "hrg_imag_audit": hrg_imag_audit,
+        "bw_width_sensitivity": bw_width_sensitivity,
         "lysenko2025_freezeout": lysenko_curves,
         "chiral_suite": chiral_results,
+        "pqm500_gvs_calibration_check": pqm500_gvs_check,
+        "chi2S_curvature_budget": chi2S_curvature_budget,
         "inflection_vs_susc_check": inflection_check,
         "pqm500_cep_approx": cep_info,
         "separation_table": separation_table,
