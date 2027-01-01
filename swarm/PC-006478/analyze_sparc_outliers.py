@@ -31,7 +31,7 @@ Components:
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-      python3 submission/PC-006478/analyze_sparc_outliers.py
+      python3 analyze_sparc_outliers.py --n-mc 20000 --n-pop-rep 500 --mcmc-steps 6000
 """
 from __future__ import annotations
 import argparse
@@ -42,6 +42,7 @@ import numpy as np
 import pandas as pd
 from scipy.interpolate import PchipInterpolator, CubicSpline
 from scipy.optimize import minimize, brentq
+from scipy.stats import fisher_exact, mannwhitneyu, spearmanr, chi2 as chi2_dist
 import emcee
 
 from halo_physics import (
@@ -405,6 +406,26 @@ def calibrate_halo_m200_for_vmax(
         return 10.0 ** np.clip(9.5 + 3.0 * np.log10(max(Vmax_target, 15.0) / 30.0), 8.5, 12.2)
 
 
+def exact_ks_batch(samples_2d: np.ndarray, pool_sorted: np.ndarray) -> np.ndarray:
+    """Exact vectorized 2-sample KS statistic of each row of samples_2d (R, m)
+    against sorted pooled reference array pool_sorted (M,), handling ties exactly
+    (matches scipy.stats.ks_2samp to < 1e-14).
+    """
+    x = np.sort(samples_2d, axis=1)
+    R, m = x.shape
+    M = len(pool_sorted)
+    fy_right = np.searchsorted(pool_sorted, x, side="right") / M
+    fy_left = np.searchsorted(pool_sorted, x, side="left") / M
+    k = np.arange(m, dtype=float)[None, :]
+    is_last = np.ones((R, m), dtype=bool)
+    is_last[:, :-1] = x[:, :-1] != x[:, 1:]
+    is_first = np.ones((R, m), dtype=bool)
+    is_first[:, 1:] = x[:, 1:] != x[:, :-1]
+    d1 = np.where(is_last, np.abs((k + 1.0) / m - fy_right), 0.0)
+    d2 = np.where(is_first, np.abs(k / m - fy_left), 0.0)
+    return np.maximum(np.max(d1, axis=1), np.max(d2, axis=1))
+
+
 def run_population_forward_mocks(
     dwarfs: pd.DataFrame,
     rc_groups: dict,
@@ -412,11 +433,13 @@ def run_population_forward_mocks(
     n_rep: int = 500,
     seed: int = 4242,
     verbose: bool = True,
+    sbeff_map: dict | None = None,
 ) -> dict:
     """Generate N_rep synthetic SPARC-matched dwarf catalogs (94 galaxies each)
     from true equilibrium LCDM halos (NFW, coreNFW r_c=1.75 R_e, DC14),
-    with exact per-scenario M_200 calibration, noiseless baselines, and
-    SS20 re-cut sensitivity tracking.
+    with exact per-scenario M_200 calibration, noiseless baselines,
+    SS20 re-cut sensitivity tracking, Q-stratified counts (Q=1 vs Q>=2),
+    and exploratory Q-stratified / V_max-scaled diagnostic checks.
     """
     scenarios = [
         ("NFW_sym_only",          dict(prof="NFW",     nlo=0.0, nhi=0.0, thick=False, ad_omit=False, yd_true=0.50, anc=0.0,  diseq=0.0)),
@@ -437,11 +460,38 @@ def run_population_forward_mocks(
         ("DC14_thAD_nc10",        dict(prof="DC14",    nlo=0.0, nhi=0.0, thick=True,  ad_omit=True,  yd_true=0.50, anc=10.0, diseq=0.0)),
     ]
 
+    # Exploratory Q-stratified & V_max-scaled diagnostic scenarios (appended after
+    # the 16 uniform-Q scenarios so RNG streams for scenarios 0..15 stay identical)
+    q_strat_scenarios = [
+        (
+            "Qstrat_mix_q1nc0_q23nc10",
+            dict(prof="coreNFW", nlo=0.0, nhi=1.0, thick=True, ad_omit=True, yd_true=0.50,
+                 anc=0.0, diseq=0.0, anc_q23=10.0, diseq_q23=0.0),
+        ),
+        (
+            "Qstrat_mix_q1sym_q23nc10",
+            dict(prof="coreNFW", nlo=0.0, nhi=1.0, thick=False, ad_omit=False, yd_true=0.50,
+                 anc=0.0, diseq=0.0, thick_q23=True, ad_omit_q23=True, anc_q23=10.0, diseq_q23=0.0),
+        ),
+        (
+            "Qstrat_mix_q1nc0_q23f15",
+            dict(prof="coreNFW", nlo=0.0, nhi=1.0, thick=True, ad_omit=True, yd_true=0.50,
+                 anc=0.0, diseq=0.0, anc_q23=0.0, fnc_q23=0.15, diseq_q23=0.0),
+        ),
+        (
+            "Qstrat_mix_q1nc0_q23f15d10",
+            dict(prof="coreNFW", nlo=0.0, nhi=1.0, thick=True, ad_omit=True, yd_true=0.50,
+                 anc=0.0, diseq=0.0, anc_q23=0.0, fnc_q23=0.15, diseq_q23=0.10),
+        ),
+    ]
+
     # Unique calibration keys (prof, n_mean, thick, yd_true) + noiseless keys
     cal_keys = set()
-    for _, cfg in scenarios:
+    for _, cfg in scenarios + q_strat_scenarios:
         n_mean = 0.5 * (cfg["nlo"] + cfg["nhi"])
         cal_keys.add((cfg["prof"], round(n_mean, 4), bool(cfg["thick"]), round(cfg["yd_true"], 4)))
+        if "thick_q23" in cfg:
+            cal_keys.add((cfg["prof"], round(n_mean, 4), bool(cfg["thick_q23"]), round(cfg["yd_true"], 4)))
     for nl_key in [
         ("NFW", 0.0, False, 0.5),
         ("DC14", 0.0, False, 0.5),
@@ -490,6 +540,7 @@ def run_population_forward_mocks(
             "einc": float(row["e_Inc"]),
             "Reff": Reff,
             "L36": L36,
+            "Vmax": Vmax,
             "Q": int(row["Q"]),
             "ad_in_sparc": bool(row["ad_in_sparc"]),
             "m200_map": m200_map,
@@ -544,6 +595,7 @@ def run_population_forward_mocks(
         noiseless_out[nl_name] = {
             "all94_etadm038": c_all,
             "Q1_etadm038": c_q1,
+            "Q23_etadm038": c_all - c_q1,
             "Q12_etadm038": c_q12,
             "all94_box_r055_b040": c_box,
             "all94_reg2_r045_b040": c_reg2,
@@ -553,7 +605,7 @@ def run_population_forward_mocks(
         }
         if verbose:
             print(
-                f"  [Noiseless {nl_name:20s}] All94={c_all:2d} | Q1={c_q1:2d} | "
+                f"  [Noiseless {nl_name:20s}] All94={c_all:2d} | Q1={c_q1:2d} | Q>=2={c_all-c_q1:2d} | "
                 f"Box={c_box:2d} | Reg2={c_reg2:2d} | eb>1={c_gt1} | "
                 f"min_er_box={noiseless_out[nl_name]['min_eta_rot_in_box']}"
             )
@@ -561,48 +613,118 @@ def run_population_forward_mocks(
     # Observed counts for exact comparison
     obs_all = int(((dwarfs["eta_dm"] < 0.38) & (dwarfs["eta_rot"] < 0.65)).sum())
     obs_q1 = int(((dwarfs["eta_dm"] < 0.38) & (dwarfs["eta_rot"] < 0.65) & (dwarfs["Q"] == 1)).sum())
+    obs_q23 = obs_all - obs_q1
     obs_q12 = int(((dwarfs["eta_dm"] < 0.38) & (dwarfs["eta_rot"] < 0.65) & (dwarfs["Q"] <= 2)).sum())
     obs_box = int(((dwarfs["eta_rot"] < 0.55) & (dwarfs["eta_bar"] > 0.40)).sum())
     obs_reg2 = int(((dwarfs["eta_rot"] < 0.45) & (dwarfs["eta_bar"] > 0.40)).sum())
     obs_reg2_q1 = int(((dwarfs["eta_rot"] < 0.45) & (dwarfs["eta_bar"] > 0.40) & (dwarfs["Q"] == 1)).sum())
     obs_gt1 = int((dwarfs["eta_bar"] > 1.0).sum())
+    obs_gt1_q1 = int(((dwarfs["eta_bar"] > 1.0) & (dwarfs["Q"] == 1)).sum())
+
+    n_q1_tot = int((dwarfs["Q"] == 1).sum())
+    n_q23_tot = int((dwarfs["Q"] >= 2).sum())
+    q_odds, q_fisher_p = fisher_exact([[obs_q1, n_q1_tot - obs_q1], [obs_q23, n_q23_tot - obs_q23]])
+
+    # Observed bulk eta_DM distributions and confounder-controlled Q=1 vs Q>=2 audit
+    q_arr = dwarfs["Q"].values.astype(int)
+    obs_edm_all = dwarfs["eta_dm"].values.astype(float)
+    obs_edm_q1 = obs_edm_all[q_arr == 1]
+    obs_edm_q23 = obs_edm_all[q_arr >= 2]
+    _, mw_q1_q23_p = mannwhitneyu(obs_edm_q1, obs_edm_q23, alternative="two-sided")
+
+    confounder_audit = {
+        "eta_dm_med_all": float(np.median(obs_edm_all)),
+        "eta_dm_iqr_all": [float(np.percentile(obs_edm_all, 25)), float(np.percentile(obs_edm_all, 75))],
+        "eta_dm_med_Q1": float(np.median(obs_edm_q1)),
+        "eta_dm_iqr_Q1": [float(np.percentile(obs_edm_q1, 25)), float(np.percentile(obs_edm_q1, 75))],
+        "eta_dm_med_Q23": float(np.median(obs_edm_q23)),
+        "eta_dm_iqr_Q23": [float(np.percentile(obs_edm_q23, 25)), float(np.percentile(obs_edm_q23, 75))],
+        "mannwhitney_q1_vs_q23_p": float(mw_q1_q23_p),
+    }
+    if sbeff_map is not None:
+        sbeff_arr = np.array([float(sbeff_map[g]) for g in gal_list])
+        rho_all, p_all_sb = spearmanr(sbeff_arr, obs_edm_all)
+        rho_q1, p_q1_sb = spearmanr(sbeff_arr[q_arr == 1], obs_edm_q1)
+        y_out = ((dwarfs["eta_dm"] < 0.38) & (dwarfs["eta_rot"] < 0.65)).astype(float).values
+        log_vm = np.log10(dwarfs["Vmax"].values.astype(float))
+        log_sb = np.log10(np.maximum(sbeff_arr, 1e-3))
+        log_re = np.log10(np.maximum(dwarfs["Reff"].values.astype(float), 1e-3))
+        is_q23_f = (q_arr >= 2).astype(float)
+        X_full = np.column_stack([np.ones(len(gal_list)), is_q23_f, log_vm, log_sb, log_re])
+        X_red = np.column_stack([np.ones(len(gal_list)), log_vm, log_sb, log_re])
+
+        def _fit_logit(X_mat):
+            res_l = minimize(lambda b: float(np.sum(np.logaddexp(0.0, X_mat @ b) - y_out * (X_mat @ b))),
+                             np.zeros(X_mat.shape[1]), method="BFGS")
+            return res_l.x, float(res_l.fun)
+
+        b_full, nll_full = _fit_logit(X_full)
+        _, nll_red = _fit_logit(X_red)
+        lr_stat = float(2.0 * (nll_red - nll_full))
+        lr_p = float(1.0 - chi2_dist.cdf(lr_stat, df=1))
+        confounder_audit.update({
+            "spearman_SBeff_etadm_all": {"rho": float(rho_all), "p": float(p_all_sb)},
+            "spearman_SBeff_etadm_Q1": {"rho": float(rho_q1), "p": float(p_q1_sb)},
+            "logistic_q23_controlling_Vmax_SBeff_Reff": {
+                "beta_q23": float(b_full[1]),
+                "odds_ratio": float(np.exp(b_full[1])),
+                "lr_stat": lr_stat,
+                "lr_p": lr_p,
+            },
+        })
 
     results = {
         "n_rep": n_rep,
         "observed": {
-            "all94_etadm038": obs_all, "Q1_etadm038": obs_q1, "Q12_etadm038": obs_q12,
+            "all94_etadm038": obs_all, "Q1_etadm038": obs_q1, "Q23_etadm038": obs_q23, "Q12_etadm038": obs_q12,
             "all94_box_r055_b040": obs_box, "all94_reg2_r045_b040": obs_reg2,
-            "Q1_reg2_r045_b040": obs_reg2_q1, "all94_etabar_gt1": obs_gt1,
+            "Q1_reg2_r045_b040": obs_reg2_q1, "all94_etabar_gt1": obs_gt1, "Q1_etabar_gt1": obs_gt1_q1,
+            "Q1_total": n_q1_tot, "Q23_total": n_q23_tot,
+            "fisher_q1_vs_q23_odds": float(q_odds), "fisher_q1_vs_q23_p": float(q_fisher_p),
+            "bulk_and_confounder_audit": confounder_audit,
         },
         "noiseless": noiseless_out,
         "scenarios": {},
+        "q_stratified_diagnostics": {},
     }
 
-    for s_idx, (s_name, cfg) in enumerate(scenarios):
+    def run_one_scenario(s_idx: int, s_name: str, cfg: dict) -> dict:
         rng = np.random.default_rng(seed + s_idx * 131)
         cnt_all = np.zeros(n_rep, dtype=int)
         cnt_q1 = np.zeros(n_rep, dtype=int)
+        cnt_q23 = np.zeros(n_rep, dtype=int)
         cnt_q12 = np.zeros(n_rep, dtype=int)
         cnt_box = np.zeros(n_rep, dtype=int)
         cnt_reg2 = np.zeros(n_rep, dtype=int)
         cnt_reg2_q1 = np.zeros(n_rep, dtype=int)
         cnt_gt1 = np.zeros(n_rep, dtype=int)
+        cnt_gt1_q1 = np.zeros(n_rep, dtype=int)
+        edm_mat = np.empty((n_rep, len(gal_list)), dtype=float)
 
         # SS20 selection re-cut counters (inc_obs > 30, R_last_obs >= 2 r_fid_obs, Vmax_obs < 150)
         rc_pass = np.zeros(n_rep, dtype=int)
         rc_all = np.zeros(n_rep, dtype=int)
         rc_q1 = np.zeros(n_rep, dtype=int)
+        rc_q23 = np.zeros(n_rep, dtype=int)
         rc_box = np.zeros(n_rep, dtype=int)
         rc_reg2 = np.zeros(n_rep, dtype=int)
 
         n_mean = round(0.5 * (cfg["nlo"] + cfg["nhi"]), 4)
-        ck = (cfg["prof"], n_mean, bool(cfg["thick"]), round(cfg["yd_true"], 4))
 
-        for g in gal_list:
+        for gi, g in enumerate(gal_list):
             pc = precal[g]
             R0 = pc["R"]
             n_r = len(R0)
             eV = pc["eV"]
+            is_q23 = pc["Q"] >= 2
+            thick_g = bool(cfg.get("thick_q23", cfg["thick"]) if is_q23 else cfg["thick"])
+            ad_omit_g = bool(cfg.get("ad_omit_q23", cfg["ad_omit"]) if is_q23 else cfg["ad_omit"])
+            anc_g = float(cfg.get("anc_q23", cfg["anc"]) if is_q23 else cfg["anc"])
+            fnc_g = float(cfg.get("fnc_q23", cfg.get("fnc", 0.0)) if is_q23 else cfg.get("fnc", 0.0))
+            diseq_g = float(cfg.get("diseq_q23", cfg["diseq"]) if is_q23 else cfg["diseq"])
+            amp_nc_g = anc_g + fnc_g * pc["Vmax"]
+
+            ck = (cfg["prof"], n_mean, thick_g, round(cfg["yd_true"], 4))
             m200 = pc["m200_map"][ck]
 
             c_med = c200_dutton_maccio(m200)
@@ -626,7 +748,7 @@ def run_population_forward_mocks(
                 Vdm_mat = dc14_vcirc_batch(R0, m200, c_draws, logX)
 
             yd_true_s = cfg["yd_true"] * (10.0 ** rng.normal(0.0, 0.11, size=n_rep))
-            if cfg["thick"]:
+            if thick_g:
                 q_s = rng.uniform(0.15, 0.40, size=n_rep)
                 pts_y = np.broadcast_to(pc["y_c"][None, :], (n_rep, n_r))
                 pts_q = np.broadcast_to(q_s[:, None], (n_rep, n_r))
@@ -639,17 +761,17 @@ def run_population_forward_mocks(
             Vcirc_true = np.sqrt(np.maximum(1.0, Vdm_mat ** 2 + vb2_true))
 
             Vrot_mat = Vcirc_true.copy()
-            if cfg["ad_omit"] and (not pc["ad_in_sparc"]):
+            if ad_omit_g and (not pc["ad_in_sparc"]):
                 sig_hi = np.clip(rng.normal(8.0, 2.0, size=n_rep), 4.0, 14.0)
                 Vrot_mat = np.sqrt(np.maximum(1.0, Vrot_mat ** 2 - (sig_hi[:, None] ** 2) * pc["y_ad"][None, :]))
 
             rfid_nom = 2.0 * (float(np.max(Vcirc_true[0])) / 70.0)
             w_r = np.exp(-0.5 * (R0 / max(2.0 * rfid_nom, 1.0)) ** 2)
-            if cfg["anc"] > 0.0:
+            if amp_nc_g > 0.0:
                 phi_b = rng.uniform(0.0, np.pi, size=n_rep)
-                Vrot_mat = np.maximum(1.0, Vrot_mat + cfg["anc"] * np.cos(2.0 * phi_b)[:, None] * w_r[None, :])
-            if cfg["diseq"] > 0.0:
-                Vrot_mat = np.maximum(1.0, Vrot_mat * (1.0 - cfg["diseq"] * w_r[None, :]))
+                Vrot_mat = np.maximum(1.0, Vrot_mat + amp_nc_g * np.cos(2.0 * phi_b)[:, None] * w_r[None, :])
+            if diseq_g > 0.0:
+                Vrot_mat = np.maximum(1.0, Vrot_mat * (1.0 - diseq_g * w_r[None, :]))
 
             lam_D_obs = np.clip(rng.normal(pc["D0"], pc["eD"], size=n_rep), 0.25 * pc["D0"], 3.0 * pc["D0"]) / pc["D0"]
             inc_obs = np.clip(rng.normal(pc["inc0"], pc["einc"], size=n_rep), 15.0, 89.5)
@@ -676,6 +798,7 @@ def run_population_forward_mocks(
             er_o = Vfid_o / np.maximum(Vmax_o, 1e-6)
             eb_o = np.sign(Vbfid_o) * (Vbfid_o / np.maximum(Vfid_o, 1e-6)) ** 2
             edm_o = er_o * np.sqrt(np.maximum(0.0, 1.0 - np.maximum(0.0, eb_o)))
+            edm_mat[:, gi] = edm_o
 
             is_out = (edm_o < 0.38) & (er_o < 0.65)
             is_box = (er_o < 0.55) & (eb_o > 0.40)
@@ -684,6 +807,9 @@ def run_population_forward_mocks(
             if pc["Q"] == 1:
                 cnt_q1 += is_out.astype(int)
                 cnt_reg2_q1 += is_reg2.astype(int)
+                cnt_gt1_q1 += (eb_o > 1.0).astype(int)
+            else:
+                cnt_q23 += is_out.astype(int)
             if pc["Q"] <= 2:
                 cnt_q12 += is_out.astype(int)
             cnt_box += is_box.astype(int)
@@ -696,6 +822,8 @@ def run_population_forward_mocks(
             rc_all += (pass_ss20 & is_out).astype(int)
             if pc["Q"] == 1:
                 rc_q1 += (pass_ss20 & is_out).astype(int)
+            else:
+                rc_q23 += (pass_ss20 & is_out).astype(int)
             rc_box += (pass_ss20 & is_box).astype(int)
             rc_reg2 += (pass_ss20 & is_reg2).astype(int)
 
@@ -708,34 +836,68 @@ def run_population_forward_mocks(
                 "p84": float(np.percentile(arr, 84)),
                 "p95": float(np.percentile(arr, 95)),
                 "p_ge_obs": float(np.mean(arr >= obs_val)),
+                "p_le_obs": float(np.mean(arr <= obs_val)),
             }
 
-        results["scenarios"][s_name] = {
+        def bulk_summ(mat_sub: np.ndarray, obs_sub: np.ndarray) -> dict:
+            meds = np.median(mat_sub, axis=1)
+            pool_s = np.sort(mat_sub.ravel())
+            d_obs = float(exact_ks_batch(obs_sub[None, :], pool_s)[0])
+            d_mock = exact_ks_batch(mat_sub, pool_s)
+            pct_grid = np.linspace(0.0, 100.0, 101)
+            return {
+                "med_mean": float(np.mean(meds)),
+                "med_std": float(np.std(meds)),
+                "ks_stat": d_obs,
+                "ks_p_mc": float(np.mean(d_mock >= d_obs)),
+                "cdf_quantiles_0_100": [round(float(v), 4) for v in np.percentile(pool_s, pct_grid)],
+            }
+
+        sc = {
             "all94_etadm038": summ(cnt_all, obs_all),
             "Q1_etadm038": summ(cnt_q1, obs_q1),
+            "Q23_etadm038": summ(cnt_q23, obs_q23),
             "Q12_etadm038": summ(cnt_q12, obs_q12),
             "all94_box_r055_b040": summ(cnt_box, obs_box),
             "all94_reg2_r045_b040": summ(cnt_reg2, obs_reg2),
             "Q1_reg2_r045_b040": summ(cnt_reg2_q1, obs_reg2_q1),
             "all94_etabar_gt1": summ(cnt_gt1, obs_gt1),
+            "Q1_etabar_gt1": summ(cnt_gt1_q1, obs_gt1_q1),
+            "bulk_eta_dm": {
+                "all94": bulk_summ(edm_mat, obs_edm_all),
+                "Q1": bulk_summ(edm_mat[:, q_arr == 1], obs_edm_q1),
+                "Q23": bulk_summ(edm_mat[:, q_arr >= 2], obs_edm_q23),
+            },
             "ss20_recut": {
                 "n_pass_mean": float(np.mean(rc_pass)),
                 "all_etadm038": summ(rc_all, obs_all),
                 "Q1_etadm038": summ(rc_q1, obs_q1),
+                "Q23_etadm038": summ(rc_q23, obs_q23),
                 "box_r055_b040": summ(rc_box, obs_box),
                 "reg2_r045_b040": summ(rc_reg2, obs_reg2),
             },
         }
-        sc = results["scenarios"][s_name]
         if verbose:
+            ba, b1, b23 = sc["bulk_eta_dm"]["all94"], sc["bulk_eta_dm"]["Q1"], sc["bulk_eta_dm"]["Q23"]
             print(
-                f"  [PopMock {s_name:22s}] All94={sc['all94_etadm038']['mean']:4.1f}±{sc['all94_etadm038']['std']:3.1f} "
-                f"(obs={obs_all}, p>={obs_all}:{sc['all94_etadm038']['p_ge_obs']:.3f}; recut:{sc['ss20_recut']['all_etadm038']['mean']:4.1f}) | "
-                f"Q1={sc['Q1_etadm038']['mean']:4.1f}±{sc['Q1_etadm038']['std']:3.1f} (obs={obs_q1}) | "
-                f"Box={sc['all94_box_r055_b040']['mean']:4.1f} (obs={obs_box}) | "
-                f"Reg2={sc['all94_reg2_r045_b040']['mean']:4.1f} (obs={obs_reg2}, p:{sc['all94_reg2_r045_b040']['p_ge_obs']:.3f}) | "
-                f"eb>1={sc['all94_etabar_gt1']['mean']:3.1f} (obs={obs_gt1})"
+                f"  [PopMock {s_name:27s}] All={sc['all94_etadm038']['mean']:4.1f}±{sc['all94_etadm038']['std']:3.1f} "
+                f"(p>={obs_all}:{sc['all94_etadm038']['p_ge_obs']:.3f}; rc:{sc['ss20_recut']['all_etadm038']['mean']:4.1f}) | "
+                f"Q1={sc['Q1_etadm038']['mean']:4.1f}±{sc['Q1_etadm038']['std']:3.1f} (p<={obs_q1}:{sc['Q1_etadm038']['p_le_obs']:.3f}) | "
+                f"Q>=2={sc['Q23_etadm038']['mean']:4.1f}±{sc['Q23_etadm038']['std']:3.1f} (p>={obs_q23}:{sc['Q23_etadm038']['p_ge_obs']:.3f}) | "
+                f"Box={sc['all94_box_r055_b040']['mean']:4.1f} | "
+                f"Reg2={sc['all94_reg2_r045_b040']['mean']:4.1f} (p:{sc['all94_reg2_r045_b040']['p_ge_obs']:.3f}) | "
+                f"eb>1={sc['all94_etabar_gt1']['mean']:3.1f}±{sc['all94_etabar_gt1']['std']:3.1f} | "
+                f"med(A/1/23)={ba['med_mean']:.3f}({ba['ks_p_mc']:.3f})/{b1['med_mean']:.3f}({b1['ks_p_mc']:.3f})/{b23['med_mean']:.3f}({b23['ks_p_mc']:.3f})"
             )
+        return sc
+
+    for s_idx, (s_name, cfg) in enumerate(scenarios):
+        results["scenarios"][s_name] = run_one_scenario(s_idx, s_name, cfg)
+
+    n_base = len(scenarios)
+    for d_idx, (s_name, cfg) in enumerate(q_strat_scenarios):
+        results["q_stratified_diagnostics"][s_name] = run_one_scenario(n_base + d_idx, s_name, cfg)
+
     return results
 
 
@@ -1168,9 +1330,10 @@ def fit_galaxy_mcmc_dc14(
 # 5. Main pipeline
 # ---------------------------------------------------------------------------
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
     parser = argparse.ArgumentParser(description="PC-006478 SPARC dwarf outlier forward-modeling pipeline")
-    parser.add_argument("--data-dir", default="submission/PC-006478/data")
-    parser.add_argument("--out-dir", default="submission/PC-006478/results")
+    parser.add_argument("--data-dir", default=os.path.join(script_dir, "data"))
+    parser.add_argument("--out-dir", default=os.path.join(script_dir, "results"))
     parser.add_argument("--n-mc", type=int, default=20000)
     parser.add_argument("--n-pop-rep", type=int, default=500)
     parser.add_argument("--mcmc-steps", type=int, default=6000)
@@ -1305,7 +1468,8 @@ def main():
 
     # 4. Population-level forward mock-observation experiment
     print(f"\n[PopMock] Running forward mock catalogs (N_rep={args.n_pop_rep} x 94 SPARC dwarfs)...")
-    pop_mocks = run_population_forward_mocks(dwarfs, rc_groups, thick_exp, n_rep=args.n_pop_rep, seed=4242, verbose=True)
+    sbeff_map = dict(zip(meta["Galaxy"], meta["SBeff"]))
+    pop_mocks = run_population_forward_mocks(dwarfs, rc_groups, thick_exp, n_rep=args.n_pop_rep, seed=4242, verbose=True, sbeff_map=sbeff_map)
 
     # 5. Full Rotation-Curve Bayesian MCMC with cosmological c(M) + Moster+13 SHMR (sigma=0.25 dex)
     n_burn_main = max(1200, args.mcmc_steps // 3)
@@ -1487,12 +1651,19 @@ def main():
                     "n_rep": nr_test,
                     "NFW_sym_only_mean": pm_t["scenarios"]["NFW_sym_only"]["all94_etadm038"]["mean"],
                     "NFW_thAD_nc10_mean": pm_t["scenarios"]["NFW_thAD_nc10"]["all94_etadm038"]["mean"],
+                    "coreNFW175_sym_only_mean": pm_t["scenarios"]["coreNFW175_sym_only"]["all94_etadm038"]["mean"],
+                    "coreNFW175_sym_only_reg2": pm_t["scenarios"]["coreNFW175_sym_only"]["all94_reg2_r045_b040"]["mean"],
+                    "coreNFW175_sym_only_q1": pm_t["scenarios"]["coreNFW175_sym_only"]["Q1_etadm038"]["mean"],
+                    "DC14_sym_only_mean": pm_t["scenarios"]["DC14_sym_only"]["all94_etadm038"]["mean"],
+                    "DC14_sym_only_reg2": pm_t["scenarios"]["DC14_sym_only"]["all94_reg2_r045_b040"]["mean"],
                     "coreNFW_mix_thAD_nc10_mean": pm_t["scenarios"]["coreNFW_mix_thAD_nc10"]["all94_etadm038"]["mean"],
                     "coreNFW_mix_thAD_nc10_pge19": pm_t["scenarios"]["coreNFW_mix_thAD_nc10"]["all94_etadm038"]["p_ge_obs"],
                     "coreNFW_mix_thAD_nc10_reg2": pm_t["scenarios"]["coreNFW_mix_thAD_nc10"]["all94_reg2_r045_b040"]["mean"],
                     "coreNFW_mix_thAD_blue_mean": pm_t["scenarios"]["coreNFW_mix_thAD_blue"]["all94_etadm038"]["mean"],
                     "coreNFW_mix_thAD_blue_pge19": pm_t["scenarios"]["coreNFW_mix_thAD_blue"]["all94_etadm038"]["p_ge_obs"],
                     "coreNFW_mix_thAD_blue_reg2": pm_t["scenarios"]["coreNFW_mix_thAD_blue"]["all94_reg2_r045_b040"]["mean"],
+                    "Qstrat_mix_q1nc0_q23nc10_mean": pm_t["q_stratified_diagnostics"]["Qstrat_mix_q1nc0_q23nc10"]["all94_etadm038"]["mean"],
+                    "Qstrat_mix_q1nc0_q23nc10_q1": pm_t["q_stratified_diagnostics"]["Qstrat_mix_q1nc0_q23nc10"]["Q1_etadm038"]["mean"],
                 }
             )
         conv["pop_mock_nrep"] = conv_pop
