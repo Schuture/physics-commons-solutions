@@ -4,10 +4,10 @@ PC-007890 Pillar 1: Exact Analytical Theory & Converged 1D Space-Momentum
 Parker-Fokker-Planck PDE Solver with Machine-Precision-Conserving Regional
 Energy-Gain Attribution, Coulomb Losses, and Magnetic-Bottle Trapping.
 
-Produces:
-  - submission/PC-007890/pillar1_results.json  (limiting cases, convergence table,
+Produces (in the script's directory):
+  - pillar1_results.json  (limiting cases, convergence table,
     regime boundaries, Coulomb sweeps, and 2021-2026 literature benchmark placements)
-  - submission/PC-007890/regime_map_1d.csv     (full 2D regime grid)
+  - regime_map_1d.csv     (full 2D regime grid)
 """
 
 import os
@@ -454,7 +454,8 @@ def fit_energy_index(E_c, F_prof, p_c, E_lo, E_hi):
 
 
 def main():
-    os.makedirs('submission/PC-007890', exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
     t_start = time.time()
     out = {
         'limiting_cases': {},
@@ -586,12 +587,13 @@ def main():
                         'trapping_illusion_100keV': bool((f100 < 0.5) and (Rn100 > 3.0)),
                     })
 
-    with open('submission/PC-007890/regime_map_1d.csv', 'w', newline='') as f:
+    csv_path = os.path.join(out_dir, 'regime_map_1d.csv')
+    with open(csv_path, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(csv_rows[0].keys()))
         w.writeheader()
         w.writerows(csv_rows)
     n_ill = sum(1 for r in csv_rows if r['trapping_illusion_100keV'])
-    print(f"  Wrote {len(csv_rows)} regime points to submission/PC-007890/regime_map_1d.csv ({n_ill} in Trapping-Illusion zone: F_base<0.5 yet Rn>3)")
+    print(f"  Wrote {len(csv_rows)} regime points to {csv_path} ({n_ill} in Trapping-Illusion zone: F_base<0.5 yet Rn>3)")
 
     # 5. COULOMB COLLISIONALITY SWEEP (n_e from 0 to 3e10 cm^-3)
     print("\n=== 5. COULOMB LOSS EFFECT ON CS vs ALT/TS DOMINANCE ===")
@@ -677,9 +679,10 @@ def main():
         print(f"    real_Coulomb(n={n_real:6.1e}): F_base(30,100,300)=({rc['f_base_30keV']:.3f},{rc['f_base_100keV']:.3f},{rc['f_base_300keV']:.3f}), Rn100={rc['Rn_100keV']:.1f}, dALT={rc['delta_ALT_30_300']}, dCS={rc['delta_CS_30_300']}")
 
     out['wall_time_s'] = round(time.time() - t_start, 2)
-    with open('submission/PC-007890/pillar1_results.json', 'w') as f:
+    json_path = os.path.join(out_dir, 'pillar1_results.json')
+    with open(json_path, 'w') as f:
         json.dump(out, f, indent=2, allow_nan=False)
-    print(f"\nDone in {out['wall_time_s']}s. Saved submission/PC-007890/pillar1_results.json")
+    print(f"\nDone in {out['wall_time_s']}s. Saved {json_path}")
 
 
 if __name__ == '__main__':

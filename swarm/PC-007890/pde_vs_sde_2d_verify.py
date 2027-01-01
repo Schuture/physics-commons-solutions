@@ -210,7 +210,8 @@ def run_1d_sde_steady(
 
 
 def main():
-    os.makedirs('submission/PC-007890', exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
     t0_all = time.time()
 
     # Case 1: Collisionless QLT kappa(p) coupled CS + smooth TS + ALT bottle
@@ -384,9 +385,10 @@ def main():
         },
         'wall_time_s': round(time.time() - t0_all, 2),
     }
-    with open('submission/PC-007890/pillar2_sde_verify.json', 'w') as f:
+    json_path = os.path.join(out_dir, 'pillar2_sde_verify.json')
+    with open(json_path, 'w') as f:
         json.dump(out, f, indent=2, allow_nan=False)
-    print(f"\nDone in {out['wall_time_s']}s. Saved submission/PC-007890/pillar2_sde_verify.json")
+    print(f"\nDone in {out['wall_time_s']}s. Saved {json_path}")
 
 
 if __name__ == '__main__':

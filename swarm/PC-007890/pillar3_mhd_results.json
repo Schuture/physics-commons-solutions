@@ -506,6 +506,93 @@
       "n0_cgs": 0.0,
       "N_p": 100000,
       "dt_norm": 0.0005,
+      "y_split": 0.3907,
+      "y_inj_lo": 0.4307,
+      "sde_wall_s": 12.68,
+      "f_base_net_20_40": 0.5529,
+      "f_base_net_50_100": 0.643,
+      "f_base_net_100_300": 0.9853,
+      "f_base_pos_20_40": 0.5969,
+      "f_base_pos_50_100": 0.6589,
+      "f_base_pos_100_300": 0.9805,
+      "Rn_20_40": 1.801,
+      "Rn_50_100": 4.431,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": 6.768,
+      "delta_CS_20_120": 7.12,
+      "frac_gt30keV": 0.04048,
+      "frac_gt100keV": 3.8e-05,
+      "sum_rule_err": 0.017851,
+      "n_hit_20_40_base": 11638,
+      "n_hit_20_40_cs": 9697,
+      "n_eff_20_40_base": 7035.8,
+      "case": "Bg0.50_beta0.04",
+      "dy_split_offset": 0.02
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
+      "y_split": 0.4107,
+      "y_inj_lo": 0.4507,
+      "sde_wall_s": 12.46,
+      "f_base_net_20_40": 0.6088,
+      "f_base_net_50_100": 0.7681,
+      "f_base_net_100_300": null,
+      "f_base_pos_20_40": 0.6583,
+      "f_base_pos_50_100": 0.792,
+      "f_base_pos_100_300": null,
+      "Rn_20_40": 2.505,
+      "Rn_50_100": 12.763,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": 6.124,
+      "delta_CS_20_120": 7.408,
+      "frac_gt30keV": 0.03857,
+      "frac_gt100keV": 0.0,
+      "sum_rule_err": 0.018473,
+      "n_hit_20_40_base": 12259,
+      "n_hit_20_40_cs": 7414,
+      "n_eff_20_40_base": 7633.7,
+      "case": "Bg0.50_beta0.04",
+      "dy_split_offset": 0.04
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
+      "y_split": 0.4307,
+      "y_inj_lo": 0.4707,
+      "sde_wall_s": 12.31,
+      "f_base_net_20_40": 0.6528,
+      "f_base_net_50_100": 0.7688,
+      "f_base_net_100_300": 0.1453,
+      "f_base_pos_20_40": 0.7043,
+      "f_base_pos_50_100": 0.7902,
+      "f_base_pos_100_300": 0.1753,
+      "Rn_20_40": 3.488,
+      "Rn_50_100": 31.321,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": 6.564,
+      "delta_CS_20_120": 8.589,
+      "frac_gt30keV": 0.03762,
+      "frac_gt100keV": 9e-06,
+      "sum_rule_err": 0.010926,
+      "n_hit_20_40_base": 12215,
+      "n_hit_20_40_cs": 5759,
+      "n_eff_20_40_base": 7998.6,
+      "case": "Bg0.50_beta0.04",
+      "dy_split_offset": 0.06
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
       "y_split": 0.4464,
       "y_inj_lo": 0.4864,
       "sde_wall_s": 18.3,
@@ -654,6 +741,93 @@
       "frac_gt100keV": 0.0,
       "sum_rule_err": 0.019089,
       "case": "Bg1.00_beta0.04",
+      "dy_split_offset": 0.06
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
+      "y_split": 0.4022,
+      "y_inj_lo": 0.4422,
+      "sde_wall_s": 12.68,
+      "f_base_net_20_40": 0.1084,
+      "f_base_net_50_100": null,
+      "f_base_net_100_300": null,
+      "f_base_pos_20_40": 0.1162,
+      "f_base_pos_50_100": null,
+      "f_base_pos_100_300": null,
+      "Rn_20_40": 1.135,
+      "Rn_50_100": null,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": null,
+      "delta_CS_20_120": null,
+      "frac_gt30keV": 0.0,
+      "frac_gt100keV": 0.0,
+      "sum_rule_err": null,
+      "n_hit_20_40_base": 77,
+      "n_hit_20_40_cs": 79,
+      "n_eff_20_40_base": 48.2,
+      "case": "Bg1.20_beta0.04",
+      "dy_split_offset": 0.02
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
+      "y_split": 0.4222,
+      "y_inj_lo": 0.4622,
+      "sde_wall_s": 12.59,
+      "f_base_net_20_40": 0.2812,
+      "f_base_net_50_100": null,
+      "f_base_net_100_300": null,
+      "f_base_pos_20_40": 0.2868,
+      "f_base_pos_50_100": null,
+      "f_base_pos_100_300": null,
+      "Rn_20_40": 2.18,
+      "Rn_50_100": null,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": null,
+      "delta_CS_20_120": null,
+      "frac_gt30keV": 0.0,
+      "frac_gt100keV": 0.0,
+      "sum_rule_err": 0.038493,
+      "n_hit_20_40_base": 104,
+      "n_hit_20_40_cs": 59,
+      "n_eff_20_40_base": 66.4,
+      "case": "Bg1.20_beta0.04",
+      "dy_split_offset": 0.04
+    },
+    {
+      "kappa0_norm": 0.003,
+      "k_perp_ratio": 0.01,
+      "n0_cgs": 0.0,
+      "N_p": 100000,
+      "dt_norm": 0.0005,
+      "y_split": 0.4422,
+      "y_inj_lo": 0.4822,
+      "sde_wall_s": 12.41,
+      "f_base_net_20_40": 0.3461,
+      "f_base_net_50_100": null,
+      "f_base_net_100_300": null,
+      "f_base_pos_20_40": 0.3489,
+      "f_base_pos_50_100": null,
+      "f_base_pos_100_300": null,
+      "Rn_20_40": 5.424,
+      "Rn_50_100": null,
+      "Rn_100_300": null,
+      "delta_ALT_20_120": null,
+      "delta_CS_20_120": null,
+      "frac_gt30keV": 0.0,
+      "frac_gt100keV": 0.0,
+      "sum_rule_err": null,
+      "n_hit_20_40_base": 122,
+      "n_hit_20_40_cs": 35,
+      "n_eff_20_40_base": 85.8,
+      "case": "Bg1.20_beta0.04",
       "dy_split_offset": 0.06
     }
   ],
@@ -1708,5 +1882,1740 @@
       "sum_rule_err": 0.043647
     }
   ],
-  "total_wall_time_s": 2596.38
+  "total_wall_time_s": 2596.38,
+  "crossover_multiseed_256": {
+    "k3e3_off04": {
+      "Bg0.50": {
+        "nx": 256,
+        "B_g": 0.5,
+        "M_fast_jet": 0.9718,
+        "r_s_rho_jump": 1.4378,
+        "y_ts_mean": 0.3707,
+        "y_split": 0.4107,
+        "y_inj_lo": 0.4507,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_per_seed": [
+          12259,
+          12273,
+          12327,
+          12190,
+          12241,
+          12441,
+          12135,
+          12305
+        ],
+        "n_hit_base_total": 98171,
+        "n_hit_cs_total": 59182,
+        "n_eff_base_per_seed": [
+          7633.7,
+          7635.9,
+          7784.1,
+          7680.0,
+          7680.3,
+          7778.5,
+          7602.6,
+          7723.1
+        ],
+        "f_base_net_per_seed": [
+          0.6088,
+          0.6172,
+          0.6108,
+          0.6159,
+          0.6083,
+          0.6152,
+          0.6163,
+          0.6154
+        ],
+        "f_base_pos_per_seed": [
+          0.6583,
+          0.6628,
+          0.6583,
+          0.6629,
+          0.6544,
+          0.6616,
+          0.6629,
+          0.6647
+        ],
+        "Rn_per_seed": [
+          2.505,
+          2.483,
+          2.521,
+          2.561,
+          2.482,
+          2.512,
+          2.513,
+          2.514
+        ],
+        "mean_f_base_net": 0.6135,
+        "sd_f_base_net": 0.0036,
+        "sem_f_base_net": 0.0013,
+        "mean_f_base_pos": 0.6607,
+        "pooled_f_base_net": 0.6135,
+        "jackknife_se": 0.0013,
+        "pooled_Rn": 2.511
+      },
+      "Bg0.80": {
+        "nx": 256,
+        "B_g": 0.8,
+        "M_fast_jet": 0.5471,
+        "r_s_rho_jump": 1.1384,
+        "y_ts_mean": 0.4264,
+        "y_split": 0.4664,
+        "y_inj_lo": 0.5064,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_per_seed": [
+          2217,
+          2251,
+          2340,
+          2294,
+          2277,
+          2273,
+          2291,
+          2279
+        ],
+        "n_hit_base_total": 18222,
+        "n_hit_cs_total": 5001,
+        "n_eff_base_per_seed": [
+          1415.0,
+          1431.9,
+          1499.4,
+          1434.1,
+          1439.6,
+          1454.5,
+          1450.1,
+          1459.5
+        ],
+        "f_base_net_per_seed": [
+          0.5487,
+          0.5556,
+          0.5423,
+          0.5495,
+          0.5372,
+          0.5409,
+          0.5423,
+          0.549
+        ],
+        "f_base_pos_per_seed": [
+          0.5833,
+          0.5921,
+          0.5787,
+          0.5859,
+          0.5723,
+          0.5759,
+          0.5796,
+          0.5845
+        ],
+        "Rn_per_seed": [
+          6.033,
+          7.014,
+          6.105,
+          5.964,
+          6.347,
+          6.287,
+          5.981,
+          6.224
+        ],
+        "mean_f_base_net": 0.5457,
+        "sd_f_base_net": 0.006,
+        "sem_f_base_net": 0.0021,
+        "mean_f_base_pos": 0.5815,
+        "pooled_f_base_net": 0.5457,
+        "jackknife_se": 0.0021,
+        "pooled_Rn": 6.23
+      },
+      "Bg1.00": {
+        "nx": 256,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3717,
+        "r_s_rho_jump": 1.0563,
+        "y_ts_mean": 0.36,
+        "y_split": 0.4,
+        "y_inj_lo": 0.44,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_per_seed": [
+          354,
+          383,
+          392,
+          382,
+          372,
+          379,
+          389,
+          380
+        ],
+        "n_hit_base_total": 3031,
+        "n_hit_cs_total": 2872,
+        "n_eff_base_per_seed": [
+          243.7,
+          265.2,
+          272.2,
+          245.9,
+          264.8,
+          250.7,
+          248.9,
+          258.0
+        ],
+        "f_base_net_per_seed": [
+          0.1805,
+          0.2063,
+          0.2183,
+          0.221,
+          0.204,
+          0.2101,
+          0.2218,
+          0.2226
+        ],
+        "f_base_pos_per_seed": [
+          0.1929,
+          0.2174,
+          0.2299,
+          0.2319,
+          0.2148,
+          0.221,
+          0.232,
+          0.2336
+        ],
+        "Rn_per_seed": [
+          1.336,
+          1.457,
+          1.556,
+          1.314,
+          1.396,
+          1.35,
+          1.372,
+          1.412
+        ],
+        "mean_f_base_net": 0.2106,
+        "sd_f_base_net": 0.0142,
+        "sem_f_base_net": 0.005,
+        "mean_f_base_pos": 0.2217,
+        "pooled_f_base_net": 0.2109,
+        "jackknife_se": 0.0049,
+        "pooled_Rn": 1.399
+      },
+      "Bg1.20": {
+        "nx": 256,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2641,
+        "r_s_rho_jump": 1.0252,
+        "y_ts_mean": 0.3822,
+        "y_split": 0.4222,
+        "y_inj_lo": 0.4622,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_per_seed": [
+          104,
+          105,
+          92,
+          103,
+          99,
+          118,
+          100,
+          98
+        ],
+        "n_hit_base_total": 819,
+        "n_hit_cs_total": 470,
+        "n_eff_base_per_seed": [
+          66.4,
+          72.3,
+          62.7,
+          67.9,
+          66.0,
+          83.6,
+          63.2,
+          61.4
+        ],
+        "f_base_net_per_seed": [
+          0.2812,
+          0.2264,
+          0.2636,
+          0.2687,
+          0.2345,
+          0.279,
+          0.2454,
+          0.2653
+        ],
+        "f_base_pos_per_seed": [
+          0.2868,
+          0.2326,
+          0.2683,
+          0.2734,
+          0.2388,
+          0.2843,
+          0.25,
+          0.27
+        ],
+        "Rn_per_seed": [
+          2.18,
+          2.762,
+          2.313,
+          2.099,
+          3.099,
+          2.974,
+          1.799,
+          1.838
+        ],
+        "mean_f_base_net": 0.258,
+        "sd_f_base_net": 0.0203,
+        "sem_f_base_net": 0.0072,
+        "mean_f_base_pos": 0.263,
+        "pooled_f_base_net": 0.2585,
+        "jackknife_se": 0.0075,
+        "pooled_Rn": 2.314
+      }
+    },
+    "k3e3_off02": {
+      "Bg0.50": {
+        "nx": 256,
+        "B_g": 0.5,
+        "M_fast_jet": 0.9718,
+        "r_s_rho_jump": 1.4378,
+        "y_ts_mean": 0.3707,
+        "y_split": 0.3907,
+        "y_inj_lo": 0.4307,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.02,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          11638,
+          11711,
+          11720,
+          11810,
+          12035
+        ],
+        "n_hit_base_total": 58914,
+        "n_hit_cs_total": 49147,
+        "n_eff_base_per_seed": [
+          7035.8,
+          7094.4,
+          7050.9,
+          7171.9,
+          7269.8
+        ],
+        "f_base_net_per_seed": [
+          0.5529,
+          0.5498,
+          0.5569,
+          0.5556,
+          0.5589
+        ],
+        "f_base_pos_per_seed": [
+          0.5969,
+          0.5937,
+          0.6014,
+          0.6005,
+          0.6027
+        ],
+        "Rn_per_seed": [
+          1.801,
+          1.844,
+          1.819,
+          1.86,
+          1.837
+        ],
+        "mean_f_base_net": 0.5548,
+        "sd_f_base_net": 0.0036,
+        "sem_f_base_net": 0.0016,
+        "mean_f_base_pos": 0.599,
+        "pooled_f_base_net": 0.5548,
+        "jackknife_se": 0.0016,
+        "pooled_Rn": 1.832
+      },
+      "Bg0.80": {
+        "nx": 256,
+        "B_g": 0.8,
+        "M_fast_jet": 0.5471,
+        "r_s_rho_jump": 1.1384,
+        "y_ts_mean": 0.4264,
+        "y_split": 0.4464,
+        "y_inj_lo": 0.4864,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.02,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          2513,
+          2437,
+          2591,
+          2436,
+          2495
+        ],
+        "n_hit_base_total": 12472,
+        "n_hit_cs_total": 5082,
+        "n_eff_base_per_seed": [
+          1537.2,
+          1527.5,
+          1581.4,
+          1503.1,
+          1528.9
+        ],
+        "f_base_net_per_seed": [
+          0.47,
+          0.4689,
+          0.4627,
+          0.4654,
+          0.4807
+        ],
+        "f_base_pos_per_seed": [
+          0.5069,
+          0.5053,
+          0.5006,
+          0.5024,
+          0.5186
+        ],
+        "Rn_per_seed": [
+          2.826,
+          2.812,
+          2.867,
+          2.721,
+          2.987
+        ],
+        "mean_f_base_net": 0.4695,
+        "sd_f_base_net": 0.0069,
+        "sem_f_base_net": 0.0031,
+        "mean_f_base_pos": 0.5068,
+        "pooled_f_base_net": 0.4696,
+        "jackknife_se": 0.0031,
+        "pooled_Rn": 2.841
+      },
+      "Bg1.00": {
+        "nx": 256,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3717,
+        "r_s_rho_jump": 1.0563,
+        "y_ts_mean": 0.36,
+        "y_split": 0.38,
+        "y_inj_lo": 0.42,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.02,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          325,
+          303,
+          272,
+          320,
+          328
+        ],
+        "n_hit_base_total": 1548,
+        "n_hit_cs_total": 1855,
+        "n_eff_base_per_seed": [
+          208.1,
+          211.9,
+          166.8,
+          207.1,
+          216.7
+        ],
+        "f_base_net_per_seed": [
+          0.1611,
+          0.1623,
+          0.1555,
+          0.1595,
+          0.1692
+        ],
+        "f_base_pos_per_seed": [
+          0.1745,
+          0.1741,
+          0.1669,
+          0.1733,
+          0.1818
+        ],
+        "Rn_per_seed": [
+          0.959,
+          0.769,
+          0.722,
+          0.82,
+          0.753
+        ],
+        "mean_f_base_net": 0.1615,
+        "sd_f_base_net": 0.005,
+        "sem_f_base_net": 0.0022,
+        "mean_f_base_pos": 0.1741,
+        "pooled_f_base_net": 0.1618,
+        "jackknife_se": 0.0022,
+        "pooled_Rn": 0.802
+      },
+      "Bg1.20": {
+        "nx": 256,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2641,
+        "r_s_rho_jump": 1.0252,
+        "y_ts_mean": 0.3822,
+        "y_split": 0.4022,
+        "y_inj_lo": 0.4422,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.02,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          77,
+          74,
+          73,
+          88,
+          86
+        ],
+        "n_hit_base_total": 398,
+        "n_hit_cs_total": 407,
+        "n_eff_base_per_seed": [
+          48.2,
+          48.0,
+          48.0,
+          53.9,
+          55.0
+        ],
+        "f_base_net_per_seed": [
+          0.1084,
+          0.1423,
+          0.124,
+          0.1564,
+          0.1399
+        ],
+        "f_base_pos_per_seed": [
+          0.1162,
+          0.1491,
+          0.1306,
+          0.1625,
+          0.147
+        ],
+        "Rn_per_seed": [
+          1.135,
+          1.199,
+          0.97,
+          1.077,
+          1.178
+        ],
+        "mean_f_base_net": 0.1342,
+        "sd_f_base_net": 0.0184,
+        "sem_f_base_net": 0.0082,
+        "mean_f_base_pos": 0.1411,
+        "pooled_f_base_net": 0.135,
+        "jackknife_se": 0.008,
+        "pooled_Rn": 1.112
+      }
+    },
+    "k3e3_off06": {
+      "Bg0.50": {
+        "nx": 256,
+        "B_g": 0.5,
+        "M_fast_jet": 0.9718,
+        "r_s_rho_jump": 1.4378,
+        "y_ts_mean": 0.3707,
+        "y_split": 0.4307,
+        "y_inj_lo": 0.4707,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.06,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          12215,
+          12187,
+          12035,
+          12237,
+          12272
+        ],
+        "n_hit_base_total": 60946,
+        "n_hit_cs_total": 28495,
+        "n_eff_base_per_seed": [
+          7998.6,
+          7974.3,
+          7876.0,
+          8026.2,
+          8075.7
+        ],
+        "f_base_net_per_seed": [
+          0.6528,
+          0.6564,
+          0.6595,
+          0.6554,
+          0.6577
+        ],
+        "f_base_pos_per_seed": [
+          0.7043,
+          0.709,
+          0.7086,
+          0.7068,
+          0.7072
+        ],
+        "Rn_per_seed": [
+          3.488,
+          3.576,
+          3.608,
+          3.589,
+          3.582
+        ],
+        "mean_f_base_net": 0.6564,
+        "sd_f_base_net": 0.0025,
+        "sem_f_base_net": 0.0011,
+        "mean_f_base_pos": 0.7072,
+        "pooled_f_base_net": 0.6564,
+        "jackknife_se": 0.0011,
+        "pooled_Rn": 3.568
+      },
+      "Bg0.80": {
+        "nx": 256,
+        "B_g": 0.8,
+        "M_fast_jet": 0.5471,
+        "r_s_rho_jump": 1.1384,
+        "y_ts_mean": 0.4264,
+        "y_split": 0.4864,
+        "y_inj_lo": 0.5264,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.06,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          2041,
+          1976,
+          1975,
+          1956,
+          1905
+        ],
+        "n_hit_base_total": 9853,
+        "n_hit_cs_total": 1100,
+        "n_eff_base_per_seed": [
+          1336.5,
+          1248.2,
+          1298.4,
+          1249.3,
+          1227.0
+        ],
+        "f_base_net_per_seed": [
+          0.6454,
+          0.6396,
+          0.6441,
+          0.6323,
+          0.6484
+        ],
+        "f_base_pos_per_seed": [
+          0.6786,
+          0.6724,
+          0.6777,
+          0.6662,
+          0.6816
+        ],
+        "Rn_per_seed": [
+          12.812,
+          11.054,
+          12.406,
+          11.253,
+          12.162
+        ],
+        "mean_f_base_net": 0.642,
+        "sd_f_base_net": 0.0063,
+        "sem_f_base_net": 0.0028,
+        "mean_f_base_pos": 0.6753,
+        "pooled_f_base_net": 0.642,
+        "jackknife_se": 0.0027,
+        "pooled_Rn": 11.916
+      },
+      "Bg1.00": {
+        "nx": 256,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3717,
+        "r_s_rho_jump": 1.0563,
+        "y_ts_mean": 0.36,
+        "y_split": 0.42,
+        "y_inj_lo": 0.46,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.06,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          436,
+          423,
+          387,
+          436,
+          427
+        ],
+        "n_hit_base_total": 2109,
+        "n_hit_cs_total": 1155,
+        "n_eff_base_per_seed": [
+          307.8,
+          301.2,
+          272.3,
+          299.2,
+          291.9
+        ],
+        "f_base_net_per_seed": [
+          0.3172,
+          0.3129,
+          0.3009,
+          0.3278,
+          0.2963
+        ],
+        "f_base_pos_per_seed": [
+          0.3235,
+          0.3198,
+          0.3071,
+          0.3335,
+          0.3035
+        ],
+        "Rn_per_seed": [
+          3.074,
+          2.906,
+          2.668,
+          3.058,
+          2.536
+        ],
+        "mean_f_base_net": 0.311,
+        "sd_f_base_net": 0.0127,
+        "sem_f_base_net": 0.0057,
+        "mean_f_base_pos": 0.3175,
+        "pooled_f_base_net": 0.3116,
+        "jackknife_se": 0.0056,
+        "pooled_Rn": 2.844
+      },
+      "Bg1.20": {
+        "nx": 256,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2641,
+        "r_s_rho_jump": 1.0252,
+        "y_ts_mean": 0.3822,
+        "y_split": 0.4422,
+        "y_inj_lo": 0.4822,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.06,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          122,
+          118,
+          120,
+          124,
+          112
+        ],
+        "n_hit_base_total": 596,
+        "n_hit_cs_total": 160,
+        "n_eff_base_per_seed": [
+          85.8,
+          85.3,
+          87.5,
+          94.5,
+          76.9
+        ],
+        "f_base_net_per_seed": [
+          0.3461,
+          0.4027,
+          0.4091,
+          0.3391,
+          0.3751
+        ],
+        "f_base_pos_per_seed": [
+          0.3489,
+          0.4064,
+          0.4113,
+          0.3423,
+          0.3785
+        ],
+        "Rn_per_seed": [
+          5.424,
+          7.362,
+          7.618,
+          9.482,
+          7.653
+        ],
+        "mean_f_base_net": 0.3744,
+        "sd_f_base_net": 0.0318,
+        "sem_f_base_net": 0.0142,
+        "mean_f_base_pos": 0.3775,
+        "pooled_f_base_net": 0.3746,
+        "jackknife_se": 0.0147,
+        "pooled_Rn": 7.306
+      }
+    },
+    "k1e3_off04": {
+      "Bg0.50": {
+        "nx": 256,
+        "B_g": 0.5,
+        "M_fast_jet": 0.9718,
+        "r_s_rho_jump": 1.4378,
+        "y_ts_mean": 0.3707,
+        "y_split": 0.4107,
+        "y_inj_lo": 0.4507,
+        "kappa0_norm": 0.001,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          11291,
+          11507,
+          11114,
+          11188,
+          11178
+        ],
+        "n_hit_base_total": 56278,
+        "n_hit_cs_total": 36418,
+        "n_eff_base_per_seed": [
+          6999.0,
+          7182.9,
+          6834.0,
+          6922.9,
+          6921.6
+        ],
+        "f_base_net_per_seed": [
+          0.6063,
+          0.6045,
+          0.6058,
+          0.6017,
+          0.6081
+        ],
+        "f_base_pos_per_seed": [
+          0.6534,
+          0.6528,
+          0.6558,
+          0.6491,
+          0.6545
+        ],
+        "Rn_per_seed": [
+          2.239,
+          2.278,
+          2.206,
+          2.219,
+          2.226
+        ],
+        "mean_f_base_net": 0.6053,
+        "sd_f_base_net": 0.0024,
+        "sem_f_base_net": 0.0011,
+        "mean_f_base_pos": 0.6531,
+        "pooled_f_base_net": 0.6053,
+        "jackknife_se": 0.0011,
+        "pooled_Rn": 2.234
+      },
+      "Bg0.80": {
+        "nx": 256,
+        "B_g": 0.8,
+        "M_fast_jet": 0.5471,
+        "r_s_rho_jump": 1.1384,
+        "y_ts_mean": 0.4264,
+        "y_split": 0.4664,
+        "y_inj_lo": 0.5064,
+        "kappa0_norm": 0.001,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          1858,
+          1858,
+          1984,
+          1894,
+          1831
+        ],
+        "n_hit_base_total": 9425,
+        "n_hit_cs_total": 2208,
+        "n_eff_base_per_seed": [
+          1190.3,
+          1201.1,
+          1257.4,
+          1204.2,
+          1182.8
+        ],
+        "f_base_net_per_seed": [
+          0.4998,
+          0.5074,
+          0.4828,
+          0.4836,
+          0.4837
+        ],
+        "f_base_pos_per_seed": [
+          0.5505,
+          0.5566,
+          0.5338,
+          0.5321,
+          0.5341
+        ],
+        "Rn_per_seed": [
+          8.857,
+          8.813,
+          7.385,
+          8.935,
+          8.335
+        ],
+        "mean_f_base_net": 0.4915,
+        "sd_f_base_net": 0.0114,
+        "sem_f_base_net": 0.0051,
+        "mean_f_base_pos": 0.5414,
+        "pooled_f_base_net": 0.4914,
+        "jackknife_se": 0.0051,
+        "pooled_Rn": 8.415
+      },
+      "Bg1.00": {
+        "nx": 256,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3717,
+        "r_s_rho_jump": 1.0563,
+        "y_ts_mean": 0.36,
+        "y_split": 0.4,
+        "y_inj_lo": 0.44,
+        "kappa0_norm": 0.001,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          175,
+          164,
+          147,
+          165,
+          191
+        ],
+        "n_hit_base_total": 842,
+        "n_hit_cs_total": 1016,
+        "n_eff_base_per_seed": [
+          130.0,
+          123.2,
+          109.9,
+          119.4,
+          145.2
+        ],
+        "f_base_net_per_seed": [
+          0.0681,
+          0.094,
+          0.0754,
+          0.0637,
+          0.0757
+        ],
+        "f_base_pos_per_seed": [
+          0.0839,
+          0.109,
+          0.0902,
+          0.0773,
+          0.0908
+        ],
+        "Rn_per_seed": [
+          1.214,
+          1.296,
+          1.289,
+          1.365,
+          1.43
+        ],
+        "mean_f_base_net": 0.0754,
+        "sd_f_base_net": 0.0116,
+        "sem_f_base_net": 0.0052,
+        "mean_f_base_pos": 0.0902,
+        "pooled_f_base_net": 0.075,
+        "jackknife_se": 0.0049,
+        "pooled_Rn": 1.318
+      },
+      "Bg1.20": {
+        "nx": 256,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2641,
+        "r_s_rho_jump": 1.0252,
+        "y_ts_mean": 0.3822,
+        "y_split": 0.4222,
+        "y_inj_lo": 0.4622,
+        "kappa0_norm": 0.001,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          21,
+          21,
+          33,
+          32,
+          20
+        ],
+        "n_hit_base_total": 127,
+        "n_hit_cs_total": 86,
+        "n_eff_base_per_seed": [
+          16.6,
+          15.1,
+          24.0,
+          20.0,
+          14.9
+        ],
+        "f_base_net_per_seed": [
+          0.145,
+          0.223,
+          0.1852,
+          0.1541,
+          0.1631
+        ],
+        "f_base_pos_per_seed": [
+          0.1483,
+          0.2276,
+          0.1884,
+          0.1576,
+          0.1672
+        ],
+        "Rn_per_seed": [
+          2.776,
+          2.403,
+          1.578,
+          1.828,
+          1.984
+        ],
+        "mean_f_base_net": 0.1741,
+        "sd_f_base_net": 0.0312,
+        "sem_f_base_net": 0.0139,
+        "mean_f_base_pos": 0.1778,
+        "pooled_f_base_net": 0.173,
+        "jackknife_se": 0.013,
+        "pooled_Rn": 1.988
+      }
+    },
+    "k12e3_off04": {
+      "Bg0.50": {
+        "nx": 256,
+        "B_g": 0.5,
+        "M_fast_jet": 0.9718,
+        "r_s_rho_jump": 1.4378,
+        "y_ts_mean": 0.3707,
+        "y_split": 0.4107,
+        "y_inj_lo": 0.4507,
+        "kappa0_norm": 0.012,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0003,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          13041,
+          13126,
+          13237,
+          13200,
+          13060
+        ],
+        "n_hit_base_total": 65664,
+        "n_hit_cs_total": 36068,
+        "n_eff_base_per_seed": [
+          8538.7,
+          8498.2,
+          8564.4,
+          8439.7,
+          8442.1
+        ],
+        "f_base_net_per_seed": [
+          0.6459,
+          0.6427,
+          0.6463,
+          0.6411,
+          0.6486
+        ],
+        "f_base_pos_per_seed": [
+          0.675,
+          0.6708,
+          0.6752,
+          0.67,
+          0.6762
+        ],
+        "Rn_per_seed": [
+          3.027,
+          2.889,
+          2.961,
+          2.852,
+          2.974
+        ],
+        "mean_f_base_net": 0.6449,
+        "sd_f_base_net": 0.003,
+        "sem_f_base_net": 0.0013,
+        "mean_f_base_pos": 0.6734,
+        "pooled_f_base_net": 0.6449,
+        "jackknife_se": 0.0013,
+        "pooled_Rn": 2.94
+      },
+      "Bg0.80": {
+        "nx": 256,
+        "B_g": 0.8,
+        "M_fast_jet": 0.5471,
+        "r_s_rho_jump": 1.1384,
+        "y_ts_mean": 0.4264,
+        "y_split": 0.4664,
+        "y_inj_lo": 0.5064,
+        "kappa0_norm": 0.012,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0003,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          2529,
+          2651,
+          2573,
+          2511,
+          2634
+        ],
+        "n_hit_base_total": 12898,
+        "n_hit_cs_total": 2318,
+        "n_eff_base_per_seed": [
+          1678.2,
+          1742.2,
+          1678.3,
+          1676.0,
+          1738.7
+        ],
+        "f_base_net_per_seed": [
+          0.7338,
+          0.7108,
+          0.7204,
+          0.7256,
+          0.7139
+        ],
+        "f_base_pos_per_seed": [
+          0.7411,
+          0.7197,
+          0.7296,
+          0.7325,
+          0.7216
+        ],
+        "Rn_per_seed": [
+          11.598,
+          9.849,
+          11.576,
+          11.078,
+          10.401
+        ],
+        "mean_f_base_net": 0.7209,
+        "sd_f_base_net": 0.0092,
+        "sem_f_base_net": 0.0041,
+        "mean_f_base_pos": 0.7289,
+        "pooled_f_base_net": 0.7208,
+        "jackknife_se": 0.0041,
+        "pooled_Rn": 10.848
+      },
+      "Bg1.00": {
+        "nx": 256,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3717,
+        "r_s_rho_jump": 1.0563,
+        "y_ts_mean": 0.36,
+        "y_split": 0.4,
+        "y_inj_lo": 0.44,
+        "kappa0_norm": 0.012,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0003,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          685,
+          666,
+          675,
+          647,
+          616
+        ],
+        "n_hit_base_total": 3289,
+        "n_hit_cs_total": 1975,
+        "n_eff_base_per_seed": [
+          416.7,
+          386.3,
+          414.5,
+          401.3,
+          356.8
+        ],
+        "f_base_net_per_seed": [
+          0.3974,
+          0.3678,
+          0.3737,
+          0.3958,
+          0.4024
+        ],
+        "f_base_pos_per_seed": [
+          0.4007,
+          0.3704,
+          0.3759,
+          0.3986,
+          0.4042
+        ],
+        "Rn_per_seed": [
+          1.885,
+          1.883,
+          1.752,
+          1.793,
+          1.477
+        ],
+        "mean_f_base_net": 0.3874,
+        "sd_f_base_net": 0.0156,
+        "sem_f_base_net": 0.007,
+        "mean_f_base_pos": 0.39,
+        "pooled_f_base_net": 0.3873,
+        "jackknife_se": 0.0068,
+        "pooled_Rn": 1.753
+      },
+      "Bg1.20": {
+        "nx": 256,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2641,
+        "r_s_rho_jump": 1.0252,
+        "y_ts_mean": 0.3822,
+        "y_split": 0.4222,
+        "y_inj_lo": 0.4622,
+        "kappa0_norm": 0.012,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0003,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4
+        ],
+        "n_valid_seeds": 5,
+        "n_hit_base_per_seed": [
+          176,
+          151,
+          176,
+          155,
+          174
+        ],
+        "n_hit_base_total": 832,
+        "n_hit_cs_total": 569,
+        "n_eff_base_per_seed": [
+          105.9,
+          93.1,
+          116.0,
+          93.0,
+          111.9
+        ],
+        "f_base_net_per_seed": [
+          0.3295,
+          0.3148,
+          0.3335,
+          0.3174,
+          0.3016
+        ],
+        "f_base_pos_per_seed": [
+          0.3331,
+          0.3187,
+          0.3377,
+          0.3225,
+          0.3063
+        ],
+        "Rn_per_seed": [
+          1.514,
+          1.492,
+          2.474,
+          1.607,
+          1.702
+        ],
+        "mean_f_base_net": 0.3194,
+        "sd_f_base_net": 0.0127,
+        "sem_f_base_net": 0.0057,
+        "mean_f_base_pos": 0.3237,
+        "pooled_f_base_net": 0.3195,
+        "jackknife_se": 0.0063,
+        "pooled_Rn": 1.722
+      }
+    }
+  },
+  "crossover_multiseed_192": {
+    "k3e3_off04": {
+      "Bg0.50": {
+        "nx": 192,
+        "B_g": 0.5,
+        "M_fast_jet": 0.8719,
+        "r_s_rho_jump": 1.4832,
+        "y_ts_mean": 0.3908,
+        "y_split": 0.4308,
+        "y_inj_lo": 0.4708,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_seed2026": 6222,
+        "n_hit_cs_seed2026": 2205,
+        "n_eff_base_seed2026": 3874.8,
+        "f_base_net_per_seed": [
+          0.6309,
+          0.6401,
+          0.6449,
+          0.6363,
+          0.6338,
+          0.63,
+          0.6449,
+          0.64
+        ],
+        "f_base_pos_per_seed": [
+          0.6662,
+          0.6739,
+          0.6773,
+          0.6731,
+          0.6689,
+          0.6661,
+          0.6793,
+          0.6757
+        ],
+        "Rn_per_seed": [
+          4.571,
+          4.825,
+          4.807,
+          4.639,
+          4.489,
+          4.552,
+          4.756,
+          4.626
+        ],
+        "mean_f_base_net": 0.6376,
+        "sd_f_base_net": 0.0058,
+        "sem_f_base_net": 0.0021,
+        "mean_f_base_pos": 0.6726
+      },
+      "Bg0.80": {
+        "nx": 192,
+        "B_g": 0.8,
+        "M_fast_jet": 0.4866,
+        "r_s_rho_jump": 1.1675,
+        "y_ts_mean": 0.3988,
+        "y_split": 0.4388,
+        "y_inj_lo": 0.4788,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_seed2026": 320,
+        "n_hit_cs_seed2026": 80,
+        "n_eff_base_seed2026": 206.6,
+        "f_base_net_per_seed": [
+          0.4536,
+          0.4667,
+          0.4273,
+          0.441,
+          0.4428,
+          0.4382,
+          0.4392,
+          0.4286
+        ],
+        "f_base_pos_per_seed": [
+          0.4648,
+          0.4775,
+          0.4348,
+          0.4477,
+          0.4496,
+          0.4439,
+          0.4482,
+          0.4349
+        ],
+        "Rn_per_seed": [
+          10.437,
+          7.177,
+          8.763,
+          9.256,
+          7.576,
+          9.01,
+          10.305,
+          6.413
+        ],
+        "mean_f_base_net": 0.4422,
+        "sd_f_base_net": 0.0129,
+        "sem_f_base_net": 0.0046,
+        "mean_f_base_pos": 0.4502
+      },
+      "Bg1.00": {
+        "nx": 192,
+        "B_g": 1.0,
+        "M_fast_jet": 0.3241,
+        "r_s_rho_jump": 1.0876,
+        "y_ts_mean": 0.3634,
+        "y_split": 0.4034,
+        "y_inj_lo": 0.4434,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 8,
+        "n_hit_base_per_seed": [
+          21,
+          17,
+          21,
+          18,
+          17,
+          21,
+          21,
+          23
+        ],
+        "n_hit_base_total": 159,
+        "n_hit_cs_total": 70,
+        "n_eff_base_per_seed": [
+          15.0,
+          10.3,
+          10.8,
+          8.2,
+          11.3,
+          12.9,
+          13.3,
+          11.9
+        ],
+        "f_base_net_per_seed": [
+          0.4976,
+          0.5513,
+          0.4609,
+          0.4243,
+          0.4869,
+          0.521,
+          0.5706,
+          0.6624
+        ],
+        "f_base_pos_per_seed": [
+          0.5059,
+          0.5614,
+          0.4713,
+          0.4361,
+          0.4955,
+          0.5319,
+          0.5788,
+          0.6697
+        ],
+        "Rn_per_seed": [
+          1.201,
+          1.195,
+          1.289,
+          0.973,
+          2.797,
+          1.452,
+          1.628,
+          3.422
+        ],
+        "mean_f_base_net": 0.5219,
+        "sd_f_base_net": 0.0737,
+        "sem_f_base_net": 0.0261,
+        "mean_f_base_pos": 0.5313,
+        "pooled_f_base_net": 0.5252,
+        "jackknife_se": 0.0258,
+        "pooled_Rn": 1.489
+      },
+      "Bg1.20": {
+        "nx": 192,
+        "B_g": 1.2,
+        "M_fast_jet": 0.2366,
+        "r_s_rho_jump": 1.0601,
+        "y_ts_mean": 0.3811,
+        "y_split": 0.4211,
+        "y_inj_lo": 0.4611,
+        "kappa0_norm": 0.003,
+        "dy_split_offset": 0.04,
+        "N_p_per_seed": 100000,
+        "dt_norm": 0.0005,
+        "seeds": [
+          2026,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "n_valid_seeds": 2,
+        "n_hit_base_seed2026": 0,
+        "n_hit_cs_seed2026": 0,
+        "n_eff_base_seed2026": 0.0,
+        "f_base_net_per_seed": [
+          null,
+          0.9529,
+          null,
+          null,
+          0.843,
+          null,
+          null,
+          null
+        ],
+        "f_base_pos_per_seed": [
+          null,
+          0.9541,
+          null,
+          null,
+          0.8446,
+          null,
+          null,
+          null
+        ],
+        "Rn_per_seed": [
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "mean_f_base_net": 0.898,
+        "sd_f_base_net": 0.0777,
+        "sem_f_base_net": 0.0549,
+        "mean_f_base_pos": 0.8993
+      }
+    }
+  },
+  "crossover_summary": {
+    "256_k3e3_off02": {
+      "bracket_Bg": [
+        0.5,
+        0.8
+      ],
+      "Bg_cross": 0.6927,
+      "Bg_cross_se": 0.0073,
+      "Bg_cross_seed_mean": 0.6936,
+      "Bg_cross_seed_se": 0.0082,
+      "M_fast_cross": 0.699,
+      "M_fast_cross_se": 0.0103,
+      "sustained_cs_majority_at_Bg1_1p2": true
+    },
+    "256_k3e3_off04": {
+      "bracket_Bg": [
+        0.8,
+        1.0
+      ],
+      "Bg_cross": 0.8273,
+      "Bg_cross_se": 0.0012,
+      "Bg_cross_seed_mean": 0.8273,
+      "Bg_cross_seed_se": 0.0011,
+      "M_fast_cross": 0.5232,
+      "M_fast_cross_se": 0.001,
+      "sustained_cs_majority_at_Bg1_1p2": true
+    },
+    "256_k3e3_off06": {
+      "bracket_Bg": [
+        0.8,
+        1.0
+      ],
+      "Bg_cross": 0.8858,
+      "Bg_cross_se": 0.0018,
+      "Bg_cross_seed_mean": 0.8858,
+      "Bg_cross_seed_se": 0.0009,
+      "M_fast_cross": 0.4719,
+      "M_fast_cross_se": 0.0015,
+      "sustained_cs_majority_at_Bg1_1p2": true
+    },
+    "256_k1e3_off04": {
+      "bracket_Bg": [
+        0.5,
+        0.8
+      ],
+      "Bg_cross": 0.7776,
+      "Bg_cross_se": 0.0124,
+      "Bg_cross_seed_mean": 0.7799,
+      "Bg_cross_seed_se": 0.0133,
+      "M_fast_cross": 0.5788,
+      "M_fast_cross_se": 0.0176,
+      "sustained_cs_majority_at_Bg1_1p2": true
+    },
+    "256_k12e3_off04": {
+      "bracket_Bg": [
+        0.8,
+        1.0
+      ],
+      "Bg_cross": 0.9325,
+      "Bg_cross_se": 0.0029,
+      "Bg_cross_seed_mean": 0.9326,
+      "Bg_cross_seed_se": 0.0032,
+      "M_fast_cross": 0.4309,
+      "M_fast_cross_se": 0.0025,
+      "sustained_cs_majority_at_Bg1_1p2": true
+    },
+    "192_k3e3_off04_first_crossing_only": {
+      "bracket_Bg": [
+        0.5,
+        0.8
+      ],
+      "Bg_cross": 0.7113,
+      "Bg_cross_se": 0.0051,
+      "Bg_cross_seed_mean": 0.7121,
+      "Bg_cross_seed_se": 0.005,
+      "M_fast_cross": 0.6006,
+      "M_fast_cross_se": 0.0065,
+      "sustained_cs_majority_at_Bg1_1p2": false,
+      "note": "At 192^2, Bg=1.00 gives 0.5219 +- 0.0261 (only 17-23 hits/seed) and Bg=1.20 is unpopulated (0 hits in 6/8 seeds); no sustained CS majority is established at 192^2."
+    }
+  }
 }

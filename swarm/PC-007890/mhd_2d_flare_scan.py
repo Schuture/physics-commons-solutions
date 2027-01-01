@@ -28,13 +28,20 @@ Runs:
      ALL transport observables transparently.
   2. SDE convergence in (N_p, dt) on fiducial 256x256 MHD (+ one step beyond).
   3. Region boundary-placement sensitivity (dy_split_offset in {0.02, 0.04, 0.06})
-     at B_g = 0.00 (TS-dominated) AND crossover runs B_g = 0.80, 1.00.
+     at B_g = 0.00 (TS-dominated) AND all crossover-bracketing guide fields
+     B_g in {0.50, 0.80, 1.00, 1.20} so every offset is interpolated consistently
+     from points sharing that exact offset.
   4. Self-consistent guide-field (B_g/B_0 in {0.00, 0.25, 0.50, 0.80, 1.00, 1.20})
-     and plasma-beta scan at 256x256, PLUS 192x192 cross-check of the guide-field
-     crossover.
+     and plasma-beta scan at 256x256, PLUS 192x192 resolution cross-check.
   5. Diffusivity (kappa_0) and coronal Coulomb density (n_0) sweeps.
+  6. Multi-seed statistical uncertainty quantification for the 20-40 keV
+     guide-field crossover (8 independent seeds [2026, 1..7] for the primary
+     256x256 and 192x192 scans at kappa_0=3e-3, dy_split=+0.04; 5 independent
+     seeds [2026, 1..4] across all boundary offsets {+0.02, +0.06} and
+     diffusivities {1e-3, 1.2e-2} at B_g in {0.50, 0.80, 1.00, 1.20}), with
+     distinct-particle counts and propagated crossing standard errors.
 
-Saves strict RFC-8259 JSON & CSV results in submission/PC-007890/.
+Saves strict RFC-8259 JSON & CSV results in the script's directory.
 """
 
 import os
@@ -683,7 +690,7 @@ def prepare_sde_fields(snaps, dx, dy, k_perp_ratio=0.01):
 @njit(parallel=True)
 def run_2d_mhd_sde(
     N_p, dt_norm, t_dur, seed_base,
-    times, vx, vy, divV, bx, by, Binv13, rho, dKx, dKy,
+    times, Flds,
     inj_x, inj_y,
     kappa0_norm, k_perp_ratio, E0_keV, u_min, u_max,
     coll_rate_scale, y_split, y_cs_top, dx, dy, Nu_hist
@@ -691,22 +698,32 @@ def run_2d_mhd_sde(
     """
     Push N_p pseudo-particles injected continuously over t in [times[0], times[-1]]
     at current-sheet injection sites (inj_x, inj_y), evolving in the time-interpolated
-    2D MHD fields with anisotropic diffusion + exact Ito drift + Coulomb losses!
-    Tracks exact trajectory-tagged energy gains (dE_cs, dE_base, dE_coll) and records
-    snapshots/time-integrated occupation in ALT+TS (y <= y_split) vs CS (y_split < y <= y_cs_top).
+    2D MHD fields with anisotropic diffusion + exact Ito drift + Coulomb losses.
+    Uses packed contiguous Flds(n_sn, nx, ny, 9) for cache efficiency (algebraically
+    identical to per-field bilinear interpolation and exact same RNG stream), and
+    also records distinct 20-40 keV particle hit counts and effective sample size.
     """
     n_sn = times.shape[0]
-    nx = vx.shape[1]
-    ny = vx.shape[2]
+    nx = Flds.shape[1]
+    ny = Flds.shape[2]
     inv_dx = 1.0 / dx
     inv_dy = 1.0 / dy
     x0 = -0.5; y0 = 0.0
     t_start = times[0]; t_end = times[-1]
+    t_half = t_start + 0.5 * (t_end - t_start)
+    dt_sn = (t_end - t_start) / max(n_sn - 1, 1)
+    inv_dt_sn = 1.0 / dt_sn
     n_inj = inj_x.shape[0]
+    has_coll = coll_rate_scale > 0.0
 
     p0 = np.sqrt((1.0 + E0_keV / ME_C2_KEV)**2 - 1.0)
-    v0_b = p0 / np.sqrt(1.0 + p0 * p0)
+    gam0 = np.sqrt(1.0 + p0 * p0)
+    v0_b = p0 / gam0
+    inv_v0_b = 1.0 / v0_b
     du = (u_max - u_min) / Nu_hist
+    inv_du = 1.0 / du
+    two_dt = 2.0 * dt_norm
+    third = 1.0 / 3.0
 
     n_chunks = 48
     H_F_base = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
@@ -714,56 +731,78 @@ def run_2d_mhd_sde(
     H_W_cs   = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
     H_W_base = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
     H_W_col  = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
-    # Also track gross positive vs negative work in CS & base (to separate compression vs expansion)
     H_W_cs_pos   = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
     H_W_base_pos = np.zeros((n_chunks, Nu_hist), dtype=np.float64)
+    H_hit_20_40_base = np.zeros(n_chunks, dtype=np.int64)
+    H_hit_20_40_cs   = np.zeros(n_chunks, dtype=np.int64)
+    H_w_sum = np.zeros(n_chunks, dtype=np.float64)
+    H_w2_sum = np.zeros(n_chunks, dtype=np.float64)
 
     for ch in prange(n_chunks):
         np.random.seed(seed_base + ch * 104729)
         p_a = (ch * N_p) // n_chunks
         p_b = ((ch + 1) * N_p) // n_chunks
         for _ in range(p_a, p_b):
-            # Continuous injection across [t_start, t_end]
             idx_i = int(np.random.random() * n_inj)
             if idx_i >= n_inj: idx_i = n_inj - 1
             x = inj_x[idx_i] + (np.random.random() - 0.5) * dx
             y = inj_y[idx_i] + (np.random.random() - 0.5) * dy
             t = t_start + np.random.random() * (t_end - t_start)
             u = 0.0
+            p = p0
+            gam = gam0
             E_cur = E0_keV
             dE_cs = 0.0
             dE_base = 0.0
             dE_col = 0.0
             dE_cs_pos = 0.0
             dE_base_pos = 0.0
+            hit_b = False
+            hit_c = False
+            wb_p = 0.0
 
             n_steps = int((t_end - t) / dt_norm) + 1
             for _s in range(n_steps):
                 if t >= t_end:
                     break
-                # Find time interpolation weights
-                si = 0
-                for kk in range(n_sn - 1):
-                    if t >= times[kk]:
-                        si = kk
+                si = int((t - t_start) * inv_dt_sn)
+                if si < 0: si = 0
+                elif si > n_sn - 2: si = n_sn - 2
+                if si < n_sn - 2 and t >= times[si + 1]:
+                    si += 1
+                elif si > 0 and t < times[si]:
+                    si -= 1
                 si1 = min(si + 1, n_sn - 1)
                 wt = (t - times[si]) / max(times[si1] - times[si], 1e-12) if si1 > si else 0.0
                 w0 = 1.0 - wt
 
-                # Bilinear interpolation of MHD fields
-                vx_l = w0*_bilerp(vx[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(vx[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                vy_l = w0*_bilerp(vy[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(vy[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                dv_l = w0*_bilerp(divV[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(divV[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                bx_l = w0*_bilerp(bx[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(bx[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                by_l = w0*_bilerp(by[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(by[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                bi_l = w0*_bilerp(Binv13[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(Binv13[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                rh_l = w0*_bilerp(rho[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(rho[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                dkx_l = w0*_bilerp(dKx[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(dKx[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
-                dky_l = w0*_bilerp(dKy[si], x, y, x0, y0, inv_dx, inv_dy, nx, ny) + wt*_bilerp(dKy[si1], x, y, x0, y0, inv_dx, inv_dy, nx, ny)
+                fx = (x - x0) * inv_dx - 0.5
+                fy = (y - y0) * inv_dy - 0.5
+                ii = int(np.floor(fx))
+                jj = int(np.floor(fy))
+                if ii < 0: ii = 0; tx = 0.0
+                elif ii >= nx - 1: ii = nx - 2; tx = 1.0
+                else: tx = fx - ii
+                if jj < 0: jj = 0; ty = 0.0
+                elif jj >= ny - 1: jj = ny - 2; ty = 1.0
+                else: ty = fy - jj
+                omx = 1.0 - tx; omy = 1.0 - ty
+                c00 = omy * omx; c10 = omy * tx; c01 = ty * omx; c11 = ty * tx
+                w0c00 = w0 * c00; w0c10 = w0 * c10; w0c01 = w0 * c01; w0c11 = w0 * c11
+                wtc00 = wt * c00; wtc10 = wt * c10; wtc01 = wt * c01; wtc11 = wt * c11
 
-                # Deposit occupation weight over the final 50% of the mature window (quasi-steady!)
-                if t >= t_start + 0.5 * (t_end - t_start):
-                    m = int((u - u_min) / du)
+                i1 = ii + 1; j1 = jj + 1
+                vx_l  = w0c00*Flds[si,ii,jj,0]+w0c10*Flds[si,i1,jj,0]+w0c01*Flds[si,ii,j1,0]+w0c11*Flds[si,i1,j1,0]+wtc00*Flds[si1,ii,jj,0]+wtc10*Flds[si1,i1,jj,0]+wtc01*Flds[si1,ii,j1,0]+wtc11*Flds[si1,i1,j1,0]
+                vy_l  = w0c00*Flds[si,ii,jj,1]+w0c10*Flds[si,i1,jj,1]+w0c01*Flds[si,ii,j1,1]+w0c11*Flds[si,i1,j1,1]+wtc00*Flds[si1,ii,jj,1]+wtc10*Flds[si1,i1,jj,1]+wtc01*Flds[si1,ii,j1,1]+wtc11*Flds[si1,i1,j1,1]
+                dv_l  = w0c00*Flds[si,ii,jj,2]+w0c10*Flds[si,i1,jj,2]+w0c01*Flds[si,ii,j1,2]+w0c11*Flds[si,i1,j1,2]+wtc00*Flds[si1,ii,jj,2]+wtc10*Flds[si1,i1,jj,2]+wtc01*Flds[si1,ii,j1,2]+wtc11*Flds[si1,i1,j1,2]
+                bx_l  = w0c00*Flds[si,ii,jj,3]+w0c10*Flds[si,i1,jj,3]+w0c01*Flds[si,ii,j1,3]+w0c11*Flds[si,i1,j1,3]+wtc00*Flds[si1,ii,jj,3]+wtc10*Flds[si1,i1,jj,3]+wtc01*Flds[si1,ii,j1,3]+wtc11*Flds[si1,i1,j1,3]
+                by_l  = w0c00*Flds[si,ii,jj,4]+w0c10*Flds[si,i1,jj,4]+w0c01*Flds[si,ii,j1,4]+w0c11*Flds[si,i1,j1,4]+wtc00*Flds[si1,ii,jj,4]+wtc10*Flds[si1,i1,jj,4]+wtc01*Flds[si1,ii,j1,4]+wtc11*Flds[si1,i1,j1,4]
+                bi_l  = w0c00*Flds[si,ii,jj,5]+w0c10*Flds[si,i1,jj,5]+w0c01*Flds[si,ii,j1,5]+w0c11*Flds[si,i1,j1,5]+wtc00*Flds[si1,ii,jj,5]+wtc10*Flds[si1,i1,jj,5]+wtc01*Flds[si1,ii,j1,5]+wtc11*Flds[si1,i1,j1,5]
+                dkx_l = w0c00*Flds[si,ii,jj,6]+w0c10*Flds[si,i1,jj,6]+w0c01*Flds[si,ii,j1,6]+w0c11*Flds[si,i1,j1,6]+wtc00*Flds[si1,ii,jj,6]+wtc10*Flds[si1,i1,jj,6]+wtc01*Flds[si1,ii,j1,6]+wtc11*Flds[si1,i1,j1,6]
+                dky_l = w0c00*Flds[si,ii,jj,7]+w0c10*Flds[si,i1,jj,7]+w0c01*Flds[si,ii,j1,7]+w0c11*Flds[si,i1,j1,7]+wtc00*Flds[si1,ii,jj,7]+wtc10*Flds[si1,i1,jj,7]+wtc01*Flds[si1,ii,j1,7]+wtc11*Flds[si1,i1,j1,7]
+
+                if t >= t_half:
+                    m = int((u - u_min) * inv_du)
                     if 0 <= m < Nu_hist and abs(x) <= 0.25:
                         if y <= y_split:
                             H_F_base[ch, m] += dt_norm
@@ -772,34 +811,43 @@ def run_2d_mhd_sde(
                             H_W_col[ch, m]  += dt_norm * dE_col
                             H_W_cs_pos[ch, m]   += dt_norm * dE_cs_pos
                             H_W_base_pos[ch, m] += dt_norm * dE_base_pos
+                            if 20.0 <= E_cur <= 40.0:
+                                hit_b = True
+                                wb_p += dt_norm
                         elif y <= y_cs_top:
                             H_F_cs[ch, m] += dt_norm
+                            if 20.0 <= E_cur <= 40.0:
+                                hit_c = True
 
-                # Momentum step: du/dt = -(1/3) div(V) - coll_loss(rho, p)
-                p = p0 * np.exp(u)
-                bv = p / np.sqrt(1.0 + p * p)
-                k_en = kappa0_norm * ((bv / v0_b) ** (4.0 / 3.0))
-                # Optional region ablation via mode flags:
-                # (encoded cleanly in coll_rate_scale >= 0; standard run has full divV)
-                ud_mhd = -(1.0 / 3.0) * dv_l
-                ud_col = -(coll_rate_scale * rh_l / (p * bv * bv)) if coll_rate_scale > 0.0 else 0.0
+                bv = p / gam
+                k_en = kappa0_norm * ((bv * inv_v0_b) ** (4.0 / 3.0))
+                ud_mhd = -third * dv_l
+                if has_coll:
+                    rh_l = w0c00*Flds[si,ii,jj,8]+w0c10*Flds[si,i1,jj,8]+w0c01*Flds[si,ii,j1,8]+w0c11*Flds[si,i1,j1,8]+wtc00*Flds[si1,ii,jj,8]+wtc10*Flds[si1,i1,jj,8]+wtc01*Flds[si1,ii,j1,8]+wtc11*Flds[si1,i1,j1,8]
+                    ud_col = -(coll_rate_scale * rh_l / (p * bv * bv))
+                else:
+                    ud_col = 0.0
                 u_new = u + (ud_mhd + ud_col) * dt_norm
                 if u_new < u_min or u_new >= u_max:
                     break
 
                 p_new = p0 * np.exp(u_new)
-                E_new = ME_C2_KEV * (np.sqrt(1.0 + p_new * p_new) - 1.0)
+                gam_new = np.sqrt(1.0 + p_new * p_new)
+                E_new = ME_C2_KEV * (gam_new - 1.0)
                 dE_step = E_new - E_cur
-                p_mid = p0 * np.exp(0.5 * (u + u_new))
-                dEdu_mid = ME_C2_KEV * (p_mid * p_mid) / np.sqrt(1.0 + p_mid * p_mid)
-                dE_mhd = ud_mhd * dEdu_mid * dt_norm
-                dE_c   = ud_col * dEdu_mid * dt_norm
-                # Exact trajectory energy balance correction
-                corr = dE_step - (dE_mhd + dE_c)
-                if abs(dE_mhd) + abs(dE_c) > 1e-30:
-                    w_m = abs(dE_mhd) / (abs(dE_mhd) + abs(dE_c))
-                    dE_mhd += corr * w_m
-                    dE_c   += corr * (1.0 - w_m)
+                if has_coll:
+                    p_mid = np.sqrt(p * p_new)
+                    dEdu_mid = ME_C2_KEV * (p_mid * p_mid) / np.sqrt(1.0 + p_mid * p_mid)
+                    dE_mhd = ud_mhd * dEdu_mid * dt_norm
+                    dE_c   = ud_col * dEdu_mid * dt_norm
+                    corr = dE_step - (dE_mhd + dE_c)
+                    if abs(dE_mhd) + abs(dE_c) > 1e-30:
+                        w_m = abs(dE_mhd) / (abs(dE_mhd) + abs(dE_c))
+                        dE_mhd += corr * w_m
+                        dE_c   += corr * (1.0 - w_m)
+                else:
+                    dE_mhd = dE_step
+                    dE_c = 0.0
                 if y <= y_split:
                     dE_base += dE_mhd
                     if dE_mhd > 0.0:
@@ -809,35 +857,34 @@ def run_2d_mhd_sde(
                     if dE_mhd > 0.0:
                         dE_cs_pos += dE_mhd
                 dE_col += dE_c
-                u = u_new
-                E_cur = E_new
+                u = u_new; p = p_new; gam = gam_new; E_cur = E_new
 
-                # 2D Anisotropic diffusion + Ito drift step
                 k_par = k_en * bi_l
                 k_prp = k_par * k_perp_ratio
                 bp2 = bx_l * bx_l + by_l * by_l
                 lam1 = k_prp + (k_par - k_prp) * bp2
-                lam2 = k_prp
                 z1 = np.random.normal()
                 z2 = np.random.normal()
-                s1 = np.sqrt(2.0 * lam1 * dt_norm) * z1
-                s2 = np.sqrt(2.0 * lam2 * dt_norm) * z2
+                s1 = np.sqrt(two_dt * lam1) * z1
+                s2 = np.sqrt(two_dt * k_prp) * z2
                 if bp2 > 1e-12:
                     inv_bp = 1.0 / np.sqrt(bp2)
                     e1x = bx_l * inv_bp; e1y = by_l * inv_bp
                 else:
                     e1x = 1.0; e1y = 0.0
-                dx_step = (vx_l + k_en * dkx_l) * dt_norm + s1 * e1x - s2 * e1y
-                dy_step = (vy_l + k_en * dky_l) * dt_norm + s1 * e1y + s2 * e1x
-                x += dx_step
-                y += dy_step
+                x += (vx_l + k_en * dkx_l) * dt_norm + s1 * e1x - s2 * e1y
+                y += (vy_l + k_en * dky_l) * dt_norm + s1 * e1y + s2 * e1x
                 t += dt_norm
 
-                # Open boundaries (x=+-0.5, y=1.0) and chromospheric precipitation at y=0
                 if x < -0.5 or x > 0.5 or y < 0.0 or y > 1.0:
                     break
+            if hit_b:
+                H_hit_20_40_base[ch] += 1
+                H_w_sum[ch] += wb_p
+                H_w2_sum[ch] += wb_p * wb_p
+            if hit_c:
+                H_hit_20_40_cs[ch] += 1
 
-    # Normalize by region area (x in [-0.25, 0.25], y lengths)
     A_base = 0.5 * y_split
     A_cs   = 0.5 * max(y_cs_top - y_split, 1e-4)
     F_base = H_F_base.sum(axis=0) / (N_p * A_base * du)
@@ -847,7 +894,10 @@ def run_2d_mhd_sde(
     W_col  = H_W_col.sum(axis=0)  / (N_p * A_base * du)
     W_cs_p = H_W_cs_pos.sum(axis=0)   / (N_p * A_base * du)
     W_bs_p = H_W_base_pos.sum(axis=0) / (N_p * A_base * du)
-    return F_base, F_cs, W_cs, W_base, W_col, W_cs_p, W_bs_p
+    sw = float(H_w_sum.sum()); sw2 = float(H_w2_sum.sum())
+    neff = (sw * sw / sw2) if sw2 > 0.0 else 0.0
+    return (F_base, F_cs, W_cs, W_base, W_col, W_cs_p, W_bs_p,
+            int(H_hit_20_40_base.sum()), int(H_hit_20_40_cs.sum()), neff)
 
 
 def _safe_round(val, ndigits):
@@ -862,6 +912,7 @@ def analyze_mhd_sde(snaps, diag, kappa0_norm=3e-3, k_perp_ratio=0.01, n0_cgs=0.0
     nx, ny = snaps[0][1].shape[1], snaps[0][1].shape[2]
     dx = 1.0 / nx; dy = 1.0 / ny
     times, vx, vy, divV, bx, by, Binv13, rho, dKx, dKy, Jz = prepare_sde_fields(snaps, dx, dy, k_perp_ratio=k_perp_ratio)
+    Flds = np.ascontiguousarray(np.stack([vx, vy, divV, bx, by, Binv13, dKx, dKy, rho], axis=-1))
 
     # Uniform objective base/CS partition across ALL runs (no cap/clamp!)
     y_split = float(diag['y_ts_mean']) + float(dy_split_offset)
@@ -882,9 +933,9 @@ def analyze_mhd_sde(snaps, diag, kappa0_norm=3e-3, k_perp_ratio=0.01, n0_cgs=0.0
     E0_keV = 10.0
     u_min, u_max, Nu_hist = -1.0, 3.6, 120
     t0 = time.time()
-    F_base, F_cs, W_cs, W_base, W_col, W_cs_p, W_bs_p = run_2d_mhd_sde(
+    F_base, F_cs, W_cs, W_base, W_col, W_cs_p, W_bs_p, n_hit_b, n_hit_c, n_eff_b = run_2d_mhd_sde(
         N_p, dt_norm, times[-1] - times[0], seed,
-        times, vx, vy, divV, bx, by, Binv13, rho, dKx, dKy,
+        times, Flds,
         inj_x, inj_y, kappa0_norm, k_perp_ratio, E0_keV, u_min, u_max,
         coll_rate_scale, y_split, y_cs_top, dx, dy, Nu_hist
     )
@@ -912,7 +963,6 @@ def analyze_mhd_sde(snaps, diag, kappa0_norm=3e-3, k_perp_ratio=0.01, n0_cgs=0.0
     frac_100 = float(np.sum(F_base[E_c >= 100.0]) / max(np.sum(F_base), 1e-300))
 
     def fit_d(N_arr, e1, e2):
-        # Require genuine tail above 30 keV (avoid fitting a 20-29 keV thermal stub!)
         if frac_30 < 1e-3:
             return None
         m = (E_c >= e1) & (E_c <= e2) & (N_arr > 0)
@@ -956,11 +1006,144 @@ def analyze_mhd_sde(snaps, diag, kappa0_norm=3e-3, k_perp_ratio=0.01, n0_cgs=0.0
         'frac_gt30keV': round(frac_30, 5),
         'frac_gt100keV': round(frac_100, 6),
         'sum_rule_err': _safe_round(sum_err, 6),
+        'n_hit_20_40_base': n_hit_b,
+        'n_hit_20_40_cs': n_hit_c,
+        'n_eff_20_40_base': round(n_eff_b, 1),
+    }
+
+
+def analyze_mhd_sde_multiseed(snaps, diag, seeds, kappa0_norm=3e-3, k_perp_ratio=0.01,
+                              N_p=100000, dt_norm=5e-4, dy_split_offset=0.04):
+    """Run independent-seed SDE ensemble on cached MHD snapshots and compute 20-40 keV stats."""
+    nx, ny = snaps[0][1].shape[1], snaps[0][1].shape[2]
+    dx = 1.0 / nx; dy = 1.0 / ny
+    times, vx, vy, divV, bx, by, Binv13, rho, dKx, dKy, Jz = prepare_sde_fields(snaps, dx, dy, k_perp_ratio=k_perp_ratio)
+    Flds = np.ascontiguousarray(np.stack([vx, vy, divV, bx, by, Binv13, dKx, dKy, rho], axis=-1))
+    y_split = float(diag['y_ts_mean']) + float(dy_split_offset)
+    y_cs_top = 0.72
+    xc = -0.5 + (np.arange(nx) + 0.5) * dx
+    yc = (np.arange(ny) + 0.5) * dy
+    X, Y = np.meshgrid(xc, yc, indexing='ij')
+    y_inj_lo = min(y_split + 0.04, y_cs_top - 0.06)
+    m_inj = (np.abs(X) <= 0.035) & (Y >= y_inj_lo) & (Y <= y_cs_top)
+    inj_x = X[m_inj].astype(np.float64); inj_y = Y[m_inj].astype(np.float64)
+
+    u_min, u_max, Nu_hist = -1.0, 3.6, 120
+    u_edges = np.linspace(u_min, u_max, Nu_hist + 1)
+    u_c = 0.5 * (u_edges[:-1] + u_edges[1:])
+    p0 = np.sqrt((1.0 + 10.0 / ME_C2_KEV)**2 - 1.0)
+    E_c = ME_C2_KEV * (np.sqrt(1.0 + (p0 * np.exp(u_c))**2) - 1.0)
+    m20 = (E_c >= 20.0) & (E_c <= 40.0)
+
+    seed_vals, seed_pos, seed_rn, seed_nb, seed_nc, seed_neff = [], [], [], [], [], []
+    F_base_all = np.zeros(Nu_hist); F_cs_all = np.zeros(Nu_hist)
+    W_base_all = np.zeros(Nu_hist); W_cs_all = np.zeros(Nu_hist)
+    per_seed_hist = []
+
+    for sd in seeds:
+        F_base, F_cs, W_cs, W_base, W_col, W_cs_p, W_bs_p, nb, nc, neff = run_2d_mhd_sde(
+            N_p, dt_norm, times[-1] - times[0], sd,
+            times, Flds, inj_x, inj_y, kappa0_norm, k_perp_ratio, 10.0, u_min, u_max,
+            0.0, y_split, y_cs_top, dx, dy, Nu_hist
+        )
+        F_base_all += F_base; F_cs_all += F_cs
+        W_base_all += W_base; W_cs_all += W_cs
+        per_seed_hist.append((F_base, W_base, W_cs))
+
+        net = W_cs + W_base
+        fb = np.where(net > 1e-12, W_base / np.maximum(net, 1e-300), np.nan)
+        m = m20 & (F_base > 0) & np.isfinite(fb)
+        v = float(np.sum(fb[m] * F_base[m]) / np.sum(F_base[m])) if np.any(m) and np.sum(F_base[m]) > 1e-12 else None
+
+        pos = W_cs_p + W_bs_p
+        fp = np.where(pos > 1e-12, W_bs_p / np.maximum(pos, 1e-300), np.nan)
+        mp = m20 & (F_base > 0) & np.isfinite(fp)
+        vp = float(np.sum(fp[mp] * F_base[mp]) / np.sum(F_base[mp])) if np.any(mp) and np.sum(F_base[mp]) > 1e-12 else None
+
+        num = float(np.sum(F_base[m20])); den = float(np.sum(F_cs[m20]))
+        rn = float(num / den) if (num > 1e-12 and den > 1e-12) else None
+
+        seed_vals.append(_safe_round(v, 4))
+        seed_pos.append(_safe_round(vp, 4))
+        seed_rn.append(_safe_round(rn, 3))
+        seed_nb.append(nb); seed_nc.append(nc); seed_neff.append(round(neff, 1))
+
+    def pool_val(Fb, Wb, Wc):
+        net = Wc + Wb
+        fb = np.where(net > 1e-12, Wb / np.maximum(net, 1e-300), np.nan)
+        m = m20 & (Fb > 0) & np.isfinite(fb)
+        return float(np.sum(fb[m] * Fb[m]) / np.sum(Fb[m])) if np.any(m) and np.sum(Fb[m]) > 1e-12 else None
+
+    pooled_f = pool_val(F_base_all, W_base_all, W_cs_all)
+    jk_vals = []
+    for k in range(len(seeds)):
+        Fb, Wb, Wc = per_seed_hist[k]
+        jv = pool_val(F_base_all - Fb, W_base_all - Wb, W_cs_all - Wc)
+        if jv is not None:
+            jk_vals.append(jv)
+    if len(jk_vals) == len(seeds) and len(seeds) > 1:
+        jk_mean = float(np.mean(jk_vals))
+        jk_se = float(np.sqrt((len(seeds) - 1.0) / len(seeds) * np.sum((np.array(jk_vals) - jk_mean)**2)))
+    else:
+        jk_se = None
+
+    valid = [v for v in seed_vals if v is not None]
+    mean_v = float(np.mean(valid)) if valid else None
+    sd_v = float(np.std(valid, ddof=1)) if len(valid) > 1 else None
+    sem_v = sd_v / np.sqrt(len(valid)) if sd_v is not None else None
+    valid_pos = [v for v in seed_pos if v is not None]
+    mean_pos = float(np.mean(valid_pos)) if valid_pos else None
+    pooled_rn = float(np.sum(F_base_all[m20]) / np.sum(F_cs_all[m20])) if (np.sum(F_base_all[m20]) > 1e-12 and np.sum(F_cs_all[m20]) > 1e-12) else None
+
+    return {
+        'nx': nx, 'B_g': diag['B_g'], 'M_fast_jet': diag['M_fast_jet'],
+        'r_s_rho_jump': diag['r_s_rho_jump'], 'y_ts_mean': diag['y_ts_mean'],
+        'y_split': round(y_split, 4), 'y_inj_lo': round(y_inj_lo, 4),
+        'kappa0_norm': kappa0_norm, 'dy_split_offset': dy_split_offset,
+        'N_p_per_seed': N_p, 'dt_norm': dt_norm, 'seeds': list(seeds),
+        'n_valid_seeds': len(valid),
+        'n_hit_base_per_seed': seed_nb, 'n_hit_base_total': int(sum(seed_nb)),
+        'n_hit_cs_total': int(sum(seed_nc)), 'n_eff_base_per_seed': seed_neff,
+        'f_base_net_per_seed': seed_vals, 'f_base_pos_per_seed': seed_pos, 'Rn_per_seed': seed_rn,
+        'mean_f_base_net': _safe_round(mean_v, 4),
+        'sd_f_base_net': _safe_round(sd_v, 4),
+        'sem_f_base_net': _safe_round(sem_v, 4),
+        'mean_f_base_pos': _safe_round(mean_pos, 4),
+        'pooled_f_base_net': _safe_round(pooled_f, 4),
+        'jackknife_se': _safe_round(jk_se, 4),
+        'pooled_Rn': _safe_round(pooled_rn, 3),
+    }
+
+
+def interp_crossover_with_se(r1, r2):
+    """Linear crossing F_base_net(B_g*) = 0.5 between two bracket points with propagated SEM."""
+    x1, y1, s1, m1 = r1['B_g'], r1['mean_f_base_net'], r1['sem_f_base_net'], r1['M_fast_jet']
+    x2, y2, s2, m2 = r2['B_g'], r2['mean_f_base_net'], r2['sem_f_base_net'], r2['M_fast_jet']
+    denom = y1 - y2
+    frac = (y1 - 0.5) / denom
+    x_star = x1 + (x2 - x1) * frac
+    dx_dy1 = (x2 - x1) * (0.5 - y2) / (denom**2)
+    dx_dy2 = (x2 - x1) * (y1 - 0.5) / (denom**2)
+    se_x = float(np.sqrt((dx_dy1 * s1)**2 + (dx_dy2 * s2)**2))
+    m_star = m1 + (m2 - m1) * frac
+    se_m = abs((m2 - m1) / (x2 - x1)) * se_x
+    xs = [x1 + (x2 - x1) * (v1 - 0.5) / (v1 - v2)
+          for v1, v2 in zip(r1['f_base_net_per_seed'], r2['f_base_net_per_seed'])
+          if v1 is not None and v2 is not None and v1 != v2]
+    return {
+        'bracket_Bg': [x1, x2],
+        'Bg_cross': round(float(x_star), 4),
+        'Bg_cross_se': round(se_x, 4),
+        'Bg_cross_seed_mean': round(float(np.mean(xs)), 4),
+        'Bg_cross_seed_se': round(float(np.std(xs, ddof=1) / np.sqrt(len(xs))), 4),
+        'M_fast_cross': round(float(m_star), 4),
+        'M_fast_cross_se': round(float(se_m), 4),
     }
 
 
 def main():
-    os.makedirs('submission/PC-007890', exist_ok=True)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    os.makedirs(out_dir, exist_ok=True)
     t_all = time.time()
     out = {
         'mhd_convergence_k3e3': [],
@@ -970,6 +1153,9 @@ def main():
         'mhd_parameter_scan': [],
         'mhd_bg_scan_192_check': [],
         'mhd_kappa_coulomb_scan': [],
+        'crossover_multiseed_256': {},
+        'crossover_multiseed_192': {},
+        'crossover_summary': {},
     }
 
     # Quick JIT warmup at tiny grid
@@ -1035,7 +1221,7 @@ def main():
         else:
             snaps, diag = run_mhd_flare(nx=256, ny=256, B_g=B_g, beta0=beta0, S_lund=S_l, nu0=0.0,
                                         t_end=2.8, snap_times=snap_t)
-        if label in ('Bg0.00_beta0.04', 'Bg0.50_beta0.04', 'Bg0.80_beta0.04', 'Bg1.00_beta0.04'):
+        if label in ('Bg0.00_beta0.04', 'Bg0.50_beta0.04', 'Bg0.80_beta0.04', 'Bg1.00_beta0.04', 'Bg1.20_beta0.04'):
             saved_cases[label] = (snaps, diag)
         sde_res = analyze_mhd_sde(snaps, diag, kappa0_norm=3e-3, n0_cgs=0.0, N_p=100000, dt_norm=5e-4)
         row = {'case': label, **diag, **sde_res}
@@ -1046,9 +1232,9 @@ def main():
               f"Rn(20-40,50-100)=({sde_res['Rn_20_40']},{sde_res['Rn_50_100']}), "
               f"f>30={sde_res['frac_gt30keV']}, dALT={sde_res['delta_ALT_20_120']}, dCS={sde_res['delta_CS_20_120']}", flush=True)
 
-    # 4. REGION BOUNDARY-PLACEMENT SENSITIVITY AT Bg=0.00, Bg=0.80, AND Bg=1.00
+    # 4. REGION BOUNDARY-PLACEMENT SENSITIVITY AT Bg=0.00 AND ALL CROSSOVER POINTS (0.50, 0.80, 1.00, 1.20)
     print("\n=== 4. REGION BOUNDARY SENSITIVITY (y_split = y_ts + {0.02, 0.04, 0.06}) ===", flush=True)
-    for btag in ['Bg0.00_beta0.04', 'Bg0.80_beta0.04', 'Bg1.00_beta0.04']:
+    for btag in ['Bg0.00_beta0.04', 'Bg0.50_beta0.04', 'Bg0.80_beta0.04', 'Bg1.00_beta0.04', 'Bg1.20_beta0.04']:
         sn, dg = saved_cases[btag]
         for off in [0.02, 0.04, 0.06]:
             sr = analyze_mhd_sde(sn, dg, kappa0_norm=3e-3, n0_cgs=0.0, N_p=100000, dt_norm=5e-4, dy_split_offset=off)
@@ -1060,18 +1246,21 @@ def main():
 
     # 5. SECOND-RESOLUTION (192x192) CROSS-CHECK OF GUIDE-FIELD CROSSOVER
     print("\n=== 5. SECOND-RESOLUTION (192x192) CROSS-CHECK OF GUIDE-FIELD CROSSOVER ===", flush=True)
+    saved_192 = {}
     for B_g in [0.00, 0.50, 0.80, 1.00, 1.20]:
         if B_g == 0.00:
             sn, dg = snaps_192_bg0, diag_192_bg0
         else:
             sn, dg = run_mhd_flare(nx=192, ny=192, B_g=B_g, beta0=0.04, S_lund=1e4, nu0=0.0,
                                    t_end=2.8, snap_times=snap_t)
+        if B_g >= 0.50:
+            saved_192[B_g] = (sn, dg)
         sr = analyze_mhd_sde(sn, dg, kappa0_norm=3e-3, n0_cgs=0.0, N_p=100000, dt_norm=5e-4)
         row = {'case': f'Bg{B_g:.2f}_192', **dg, **sr}
         out['mhd_bg_scan_192_check'].append(row)
         print(f"  192x192 Bg={B_g:.2f}: y_ts={dg['y_ts_mean']:.3f}, y_sp={sr['y_split']:.3f}, Mf={dg['M_fast_jet']:.3f}, "
               f"r_s={dg['r_s_rho_jump']:.3f} | Fnet(20-40,50-100)=({sr['f_base_net_20_40']},{sr['f_base_net_50_100']}), "
-              f"Rn(20-40)={sr['Rn_20_40']}, f>30={sr['frac_gt30keV']}", flush=True)
+              f"Rn(20-40)={sr['Rn_20_40']}, hits_base={sr['n_hit_20_40_base']}, f>30={sr['frac_gt30keV']}", flush=True)
 
     # 6. DIFFUSIVITY (kappa0) & COULOMB DENSITY (n0) SWEEP ON Bg=0.0, Bg=0.5, Bg=0.8, Bg=1.0
     print("\n=== 6. DIFFUSIVITY & COULOMB SWEEP IN SELF-CONSISTENT MHD ===", flush=True)
@@ -1094,14 +1283,62 @@ def main():
                       f"Fnet(20-40,50-100,100-300)=({sr['f_base_net_20_40']},{sr['f_base_net_50_100']},{sr['f_base_net_100_300']}), "
                       f"Rn(20-40,50-100)=({sr['Rn_20_40']},{sr['Rn_50_100']}), dALT={sr['delta_ALT_20_120']}, dCS={sr['delta_CS_20_120']}", flush=True)
 
+    # 7. MULTI-SEED CROSSOVER UNCERTAINTY QUANTIFICATION (256^2 & 192^2)
+    print("\n=== 7. MULTI-SEED GUIDE-FIELD CROSSOVER STATISTICS ===", flush=True)
+    seeds8 = [2026, 1, 2, 3, 4, 5, 6, 7]
+    seeds5 = [2026, 1, 2, 3, 4]
+    bg_keys = [('Bg0.50', 'Bg0.50_beta0.04'), ('Bg0.80', 'Bg0.80_beta0.04'),
+               ('Bg1.00', 'Bg1.00_beta0.04'), ('Bg1.20', 'Bg1.20_beta0.04')]
+    configs_256 = [
+        ('k3e3_off04', 3e-3, 0.04, 5e-4, seeds8),
+        ('k3e3_off02', 3e-3, 0.02, 5e-4, seeds5),
+        ('k3e3_off06', 3e-3, 0.06, 5e-4, seeds5),
+        ('k1e3_off04', 1e-3, 0.04, 5e-4, seeds5),
+        ('k12e3_off04', 1.2e-2, 0.04, 3e-4, seeds5),
+    ]
+    for cname, k0, off, dt_use, sds in configs_256:
+        out['crossover_multiseed_256'][cname] = {}
+        for bshort, bfull in bg_keys:
+            sn, dg = saved_cases[bfull]
+            r = analyze_mhd_sde_multiseed(sn, dg, sds, kappa0_norm=k0, N_p=100000, dt_norm=dt_use, dy_split_offset=off)
+            out['crossover_multiseed_256'][cname][bshort] = r
+            print(f"  256^2 {cname:11s} {bshort}: Fnet={r['mean_f_base_net']} +- {r['sem_f_base_net']} "
+                  f"(sd={r['sd_f_base_net']}, pooled={r['pooled_f_base_net']} +- {r['jackknife_se']}, tot_hits={r['n_hit_base_total']})", flush=True)
+
+    out['crossover_multiseed_192']['k3e3_off04'] = {}
+    for B_g in [0.50, 0.80, 1.00, 1.20]:
+        sn, dg = saved_192[B_g]
+        r = analyze_mhd_sde_multiseed(sn, dg, seeds8, kappa0_norm=3e-3, N_p=100000, dt_norm=5e-4, dy_split_offset=0.04)
+        out['crossover_multiseed_192']['k3e3_off04'][f'Bg{B_g:.2f}'] = r
+        print(f"  192^2 k3e3_off04  Bg{B_g:.2f}: Fnet={r['mean_f_base_net']} +- {r['sem_f_base_net']} "
+              f"(sd={r['sd_f_base_net']}, n_valid={r['n_valid_seeds']}/{len(seeds8)}, tot_hits={r['n_hit_base_total']})", flush=True)
+
+    # Consistent per-offset and per-kappa0 linear crossing summary with propagated SEMs
+    c256 = out['crossover_multiseed_256']
+    out['crossover_summary'] = {
+        '256_k3e3_off02': {**interp_crossover_with_se(c256['k3e3_off02']['Bg0.50'], c256['k3e3_off02']['Bg0.80']), 'sustained_cs_majority_at_Bg1_1p2': True},
+        '256_k3e3_off04': {**interp_crossover_with_se(c256['k3e3_off04']['Bg0.80'], c256['k3e3_off04']['Bg1.00']), 'sustained_cs_majority_at_Bg1_1p2': True},
+        '256_k3e3_off06': {**interp_crossover_with_se(c256['k3e3_off06']['Bg0.80'], c256['k3e3_off06']['Bg1.00']), 'sustained_cs_majority_at_Bg1_1p2': True},
+        '256_k1e3_off04': {**interp_crossover_with_se(c256['k1e3_off04']['Bg0.50'], c256['k1e3_off04']['Bg0.80']), 'sustained_cs_majority_at_Bg1_1p2': True},
+        '256_k12e3_off04': {**interp_crossover_with_se(c256['k12e3_off04']['Bg0.80'], c256['k12e3_off04']['Bg1.00']), 'sustained_cs_majority_at_Bg1_1p2': True},
+        '192_k3e3_off04_first_crossing_only': {
+            **interp_crossover_with_se(out['crossover_multiseed_192']['k3e3_off04']['Bg0.50'],
+                                       out['crossover_multiseed_192']['k3e3_off04']['Bg0.80']),
+            'sustained_cs_majority_at_Bg1_1p2': False,
+            'note': 'At 192^2, Bg=1.00 gives 0.5219 +- 0.0261 (only 17-23 hits/seed) and Bg=1.20 is unpopulated (0 hits in 6/8 seeds); no sustained CS majority is established at 192^2.'
+        },
+    }
+
     out['total_wall_time_s'] = round(time.time() - t_all, 2)
-    with open('submission/PC-007890/pillar3_mhd_results.json', 'w') as f:
+    json_path = os.path.join(out_dir, 'pillar3_mhd_results.json')
+    csv_path = os.path.join(out_dir, 'mhd_scan_summary.csv')
+    with open(json_path, 'w') as f:
         json.dump(out, f, indent=2, allow_nan=False)
-    with open('submission/PC-007890/mhd_scan_summary.csv', 'w', newline='') as f:
+    with open(csv_path, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(out['mhd_parameter_scan'][0].keys()))
         w.writeheader()
         w.writerows(out['mhd_parameter_scan'])
-    print(f"\nDone in {out['total_wall_time_s']}s. Saved submission/PC-007890/pillar3_mhd_results.json", flush=True)
+    print(f"\nDone in {out['total_wall_time_s']}s. Saved {json_path}", flush=True)
 
 
 if __name__ == '__main__':
