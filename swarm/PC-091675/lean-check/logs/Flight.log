@@ -1,0 +1,32 @@
+def Verification.driftRate : (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → E3 → ℝ → ℝ :=
+fun B s a q y w =>
+  inner ℝ
+    ((2 * q / a ^ 2 * w ^ 2 / ‖B y‖) • perpCurl B y + (q / ‖B y‖) • cross (unitB B y) (gradient (fun x => ‖B x‖) y))
+    (gradient s y)
+def Verification.acceleration : (E3 → E3) → ℝ → E3 → ℝ :=
+fun B a y => -(a ^ 2 / 2) * (fderiv ℝ (fun x => ‖B x‖) y) (unitB B y)
+def Verification.Leg : Set E3 → (E3 → E3) → ℝ → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a T z v =>
+  ∀ t ∈ Icc 0 T,
+    z t ∈ S ∧
+      HasDerivWithinAt z (v t • unitB B (z t)) (Icc 0 T) t ∧
+        HasDerivWithinAt v (Verification.acceleration B a (z t)) (Icc 0 T) t
+def Verification.PeriodTests : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (T : ℝ),
+    0 < T →
+      ∀ (z y : ℝ → E3) (v w : ℝ → ℝ),
+        Verification.Leg S B a T z v →
+          Verification.Leg S B a T y w →
+            z T = y 0 →
+              v T = w 0 →
+                y T = z 0 →
+                  w T = v 0 →
+                    ((∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (z t) (v t)) +
+                          ∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (y t) (w t)) /
+                        (2 * T) =
+                      0
+'Verification.reverse_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.rate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]

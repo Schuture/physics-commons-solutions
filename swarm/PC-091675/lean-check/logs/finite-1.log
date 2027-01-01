@@ -1,0 +1,196 @@
+2026-12-28T04:48:23 base .tmp/build output .tmp/conditional cuts ['clock', 'quartic', 'star'] changed graph 77
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T04:48:25 RUN QS.Data.QuarticRigidityBoundQ4 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Data/QuarticRigidityBoundQ4.olean .tmp/conditional/src/QS/Data/QuarticRigidityBoundQ4.lean
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundQ4.lean:3947:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.Quartic.Tables.QuarticTest : Prop
+number of parameters: 0
+fields:
+  QS.Quartic.Tables.QuarticTest.bq4_check : finalCheck 64 64 bq4 180 (4 * 256 ^ 2) 3 0
+        (terminalO 4 deepIns (advT 4 deepIns 4 bounded) 4) =
+      true
+constructor:
+  QS.Quartic.Tables.QuarticTest.mk
+    (bq4_check : finalCheck 64 64 bq4 180 (4 * 256 ^ 2) 3 0 (terminalO 4 deepIns (advT 4 deepIns 4 bounded) 4) = true) :
+    QuarticTest
+
+2026-12-28T04:48:37 OK QS.Data.QuarticRigidityBoundQ4 sec 12.738
+2026-12-28T04:48:38 RUN QS.Data.QuarticRigidityBoundSum lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Data/QuarticRigidityBoundSum.olean .tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3952:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.brest_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3952:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3955:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bp7_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3955:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3956:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bp8_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3956:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3957:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.brest_short`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3957:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3959:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bsum_check`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Data/QuarticRigidityBoundSum.lean:3959:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T04:48:55 OK QS.Data.QuarticRigidityBoundSum sec 16.444
+2026-12-28T04:48:56 RUN QS.Proofs.QuarticRigidityBounded lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/QuarticRigidityBounded.olean .tmp/conditional/src/QS/Proofs/QuarticRigidityBounded.lean
+.tmp/conditional/src/QS/Proofs/QuarticRigidityBounded.lean:28:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityBounded.lean:43:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityBounded.lean:62:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T04:49:00 OK QS.Proofs.QuarticRigidityBounded sec 4.421
+2026-12-28T04:49:00 RUN QS.Proofs.QuarticRigidityLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/QuarticRigidityLine.olean .tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean
+.tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean:22:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.QuarticRigidityLine.0.QS.Quartic.FixedK.lower_degree`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean:22:16: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean:35:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.QuarticRigidityLine.0.QS.Quartic.FixedK.vanish`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean:35:16: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityLine.lean:44:15: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T04:49:04 OK QS.Proofs.QuarticRigidityLine sec 3.869
+2026-12-28T04:49:05 RUN QS.Proofs.QuarticRigidityConstant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/QuarticRigidityConstant.olean .tmp/conditional/src/QS/Proofs/QuarticRigidityConstant.lean
+.tmp/conditional/src/QS/Proofs/QuarticRigidityConstant.lean:28:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityConstant.lean:34:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/QuarticRigidityConstant.lean:48:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T04:49:09 OK QS.Proofs.QuarticRigidityConstant sec 4.255
+2026-12-28T04:49:10 RUN QS.Proofs.PressureP5Assembly lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/PressureP5Assembly.olean .tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:29:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.PressureP5Assembly.0.QS.PressureP5Rigidity.exclude_half`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:29:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:43:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:54:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.PressureP5Assembly.0.QS.PressureP5Rigidity.zero_wave`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:54:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:65:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:80:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:90:15: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/PressureP5Assembly.lean:100:15: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T04:49:14 OK QS.Proofs.PressureP5Assembly sec 4.35
+2026-12-28T04:49:14 compiled 6 of 77 pending ['QS.Lib.ClockMixedPoleProjection', 'QS.Proofs.AlgFastBranchFinish', 'QS.Proofs.AlgFastBranchSecondary', 'QS.Proofs.AlgFastBranchSelection', 'QS.Proofs.AlgFastBranchStar', 'QS.Proofs.AlgFastBranchStarTests', 'QS.Proofs.AlgSecondaryCompare', 'QS.Proofs.AlgSecondaryEliminate', 'QS.Proofs.AlgSecondarySection', 'QS.Proofs.AlgSecondaryTransport', 'QS.Proofs.AlgStarApplication', 'QS.Proofs.AlgStarDirect', 'QS.Proofs.AlgStarTests', 'QS.Proofs.AngularHOneVBand', 'QS.Proofs.AngularHOneVChart', 'QS.Proofs.AngularHOneVCoeff', 'QS.Proofs.AngularHOneVProof', 'QS.Proofs.AngularHOneVScale', 'QS.Proofs.AngularRigidity', 'QS.Proofs.ClockCurveExclusionBranch', 'QS.Proofs.ClockCurveExclusionFullExclude', 'QS.Proofs.ClockCurveExclusionLocalP5', 'QS.Proofs.ClockCurveExclusionMixed', 'QS.Proofs.ClockCurveExclusionSpin', 'QS.Proofs.ClockProfileDirect', 'QS.Proofs.ClockProfileIdentity', 'QS.Proofs.CubicFirstConic', 'QS.Proofs.CubicPairConic', 'QS.Proofs.DefiniteCircle', 'QS.Proofs.EarlyPairConic', 'QS.Proofs.ParticularAlgPositive', 'QS.Proofs.ParticularAlgSurface', 'QS.Proofs.ParticularAlgebraicity', 'QS.Proofs.ParticularConics', 'QS.Proofs.PressureP5Rigidity', 'QS.Proofs.RankOneCircle', 'QS.Proofs.RankTransverseOpen', 'QS.Proofs.Rigidity', 'QS.Proofs.TransverseCenterBand', 'QS.Proofs.TransverseCenterBridge', 'QS.Proofs.TransverseCenterHOne', 'QS.Proofs.TransverseCenterMiddleCubic', 'QS.Proofs.TransverseCenterMiddleHigh', 'QS.Proofs.TransverseCenterNJets', 'QS.Proofs.TransverseCenterPlane', 'QS.Proofs.TransverseCenterPressure', 'QS.Proofs.TransverseCenterProducts', 'QS.Proofs.TransverseCenterProjection', 'QS.Proofs.TransverseCenterResidual', 'QS.Proofs.TransverseCenterResultant', 'QS.Proofs.TransverseCenterRightCompare', 'QS.Proofs.TransverseCenterRightInput', 'QS.Proofs.TransverseCenterRightOutputs', 'QS.Proofs.TransverseCenterSectionRows', 'QS.Proofs.TransverseCenterTilt', 'QS.Proofs.TransverseCenterTransfer', 'QS.Proofs.TransverseFixedVertical', 'QS.Proofs.TransverseInvMoving', 'QS.Proofs.TransverseInvPath', 'QS.Proofs.TransverseInvTests', 'QS.Proofs.TransverseIsotropicLimit', 'QS.Proofs.TransverseIsotropicSystem', 'QS.Proofs.TransverseKernelRigidity', 'QS.Proofs.TransverseLargeTilt', 'QS.Proofs.TransverseLargeTiltEnd', 'QS.Proofs.TransverseSeventh', 'QS.Proofs.TransverseSeventhCheck', 'QS.Proofs.TransverseSeventhJets', 'QS.Proofs.TransverseSeventhLower', 'QS.Proofs.TransverseSeventhProject', 'QS.Proofs.TransverseSeventhRead']

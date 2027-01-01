@@ -1,0 +1,228 @@
+2026-12-28T07:35:40 SOURCE PullClaim_qSlow 
+module
+public import QS.Proofs.PlaceMixtureJCheck
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+open SpinEnd Face
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem PullClaim_qSlow : slow.slowCheck rowQ (3528^10) (3*3528^9)
+    Case2.p0 Case2.p1 Case2.p2 Case2.p3 = true := by decide +kernel
+
+#print axioms PullClaim_qSlow
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE PullClaim_qMain 
+module
+public import QS.Proofs.PlaceMixtureJCheck
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+open SpinEnd Face
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem PullClaim_qMain : main.Qcheck rowQ true (784*3528^5) (392*3528^5)
+    Case0.p0 Case0.p1 Case0.p2 = true := by decide +kernel
+
+#print axioms PullClaim_qMain
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE PullClaim_qExc 
+module
+public import QS.Proofs.PlaceMixtureJCheck
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+open SpinEnd Face
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem PullClaim_qExc : exceptional.Qcheck rowQ false (196*3528^5) (196*3528^5)
+    Case1.p0 Case1.p1 Case1.p2 = true := by decide +kernel
+
+#print axioms PullClaim_qExc
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE PullClaim_detMain 
+module
+public import QS.Proofs.PlaceMixtureJCheck
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+open SpinEnd Face
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem PullClaim_detMain : main.detCheck rowC cleanM true (-196608*3528^26) 5 2 Case0.p3 = true := by decide +kernel
+
+#print axioms PullClaim_detMain
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE PullClaim_detExc 
+module
+public import QS.Proofs.PlaceMixtureJCheck
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+open SpinEnd Face
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem PullClaim_detExc : exceptional.detCheck rowC cleanM false (-393216*3528^26) 0 0 Case1.p3 = true := by decide +kernel
+
+#print axioms PullClaim_detExc
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE PullFields 
+module
+public import PullClaim_qSlow
+public import PullClaim_qMain
+public import PullClaim_qExc
+public import PullClaim_detMain
+public import PullClaim_detExc
+
+public section
+namespace QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+theorem all_Pull : PullTest := ⟨PullClaim_qSlow, PullClaim_qMain, PullClaim_qExc, PullClaim_detMain, PullClaim_detExc⟩
+#print all_Pull
+#print axioms all_Pull
+end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+
+2026-12-28T07:35:40 SOURCE LineClaim_left_ok 
+module
+public import QS.Proofs.PlaceMixtureLineCheck
+public section
+namespace QS.PressurePlace.LiftJet.Line.Mix.Slope
+open HalfUnit
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem LineClaim_left_ok : left.test [LinearLeft.p0,LinearLeft.p1,LinearLeft.p2,LinearLeft.p3] = true := by decide +kernel
+
+#print axioms LineClaim_left_ok
+end QS.PressurePlace.LiftJet.Line.Mix.Slope
+
+2026-12-28T07:35:40 SOURCE LineClaim_right_ok 
+module
+public import QS.Proofs.PlaceMixtureLineCheck
+public section
+namespace QS.PressurePlace.LiftJet.Line.Mix.Slope
+open HalfUnit
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem LineClaim_right_ok : right.test
+    [guarded LinearRight.p0,guarded LinearRight.p1,guarded LinearRight.p2] = true := by decide +kernel
+
+#print axioms LineClaim_right_ok
+end QS.PressurePlace.LiftJet.Line.Mix.Slope
+
+2026-12-28T07:35:40 SOURCE LineFields 
+module
+public import LineClaim_left_ok
+public import LineClaim_right_ok
+
+public section
+namespace QS.PressurePlace.LiftJet.Line.Mix.Slope
+
+theorem all_Line : LineTest := ⟨LineClaim_left_ok, LineClaim_right_ok⟩
+#print all_Line
+#print axioms all_Line
+end QS.PressurePlace.LiftJet.Line.Mix.Slope
+
+2026-12-28T07:35:40 SOURCE HalfClaim_fast_ok 
+module
+public import QS.Proofs.PlaceMixtureHalfCheck
+public section
+namespace QS.PressurePlace.Pole.HalfSeries.Partner
+open HalfUnit
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem HalfClaim_fast_ok : fast.test [Fast.p0,Fast.p1,Fast.p2] = true := by decide +kernel
+
+#print axioms HalfClaim_fast_ok
+end QS.PressurePlace.Pole.HalfSeries.Partner
+
+2026-12-28T07:35:40 SOURCE HalfClaim_left_ok 
+module
+public import QS.Proofs.PlaceMixtureHalfCheck
+public section
+namespace QS.PressurePlace.Pole.HalfSeries.Partner
+open HalfUnit
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem HalfClaim_left_ok : left.test [Left.p0,Left.p1,Left.p2,Left.p3] = true := by decide +kernel
+
+#print axioms HalfClaim_left_ok
+end QS.PressurePlace.Pole.HalfSeries.Partner
+
+2026-12-28T07:35:40 SOURCE HalfClaim_right_ok 
+module
+public import QS.Proofs.PlaceMixtureHalfCheck
+public section
+namespace QS.PressurePlace.Pole.HalfSeries.Partner
+open HalfUnit
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem HalfClaim_right_ok : right.test [Right.p0,Right.p1,Right.p2,Right.p3] = true := by decide +kernel
+
+#print axioms HalfClaim_right_ok
+end QS.PressurePlace.Pole.HalfSeries.Partner
+
+2026-12-28T07:35:40 SOURCE HalfFields 
+module
+public import HalfClaim_fast_ok
+public import HalfClaim_left_ok
+public import HalfClaim_right_ok
+
+public section
+namespace QS.PressurePlace.Pole.HalfSeries.Partner
+
+theorem all_Half : HalfTest := ⟨HalfClaim_fast_ok, HalfClaim_left_ok, HalfClaim_right_ok⟩
+#print all_Half
+#print axioms all_Half
+end QS.PressurePlace.Pole.HalfSeries.Partner
+
+2026-12-28T07:35:40 RUN PullClaim_detMain ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/PullClaim_detMain.olean .tmp/placetests/PullClaim_detMain.lean
+2026-12-28T07:35:41 RUN PullClaim_detExc ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/PullClaim_detExc.olean .tmp/placetests/PullClaim_detExc.lean
+2026-12-28T07:36:10 RUN LineClaim_left_ok ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/LineClaim_left_ok.olean .tmp/placetests/LineClaim_left_ok.lean
+2026-12-28T07:36:35 RUN LineClaim_right_ok ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/LineClaim_right_ok.olean .tmp/placetests/LineClaim_right_ok.lean
+whnf misses 8388608, entries 1215348
+whnf misses 16777216, entries 2328854
+whnf misses 25165824, entries 1202882
+whnf misses 33554432, entries 1418582
+'QS.PressurePlace.LiftJet.Line.Mix.Slope.LineClaim_right_ok' depends on axioms: [propext]
+
+2026-12-28T07:48:47 OK LineClaim_right_ok
+2026-12-28T07:48:47 RUN HalfClaim_fast_ok ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/HalfClaim_fast_ok.olean .tmp/placetests/HalfClaim_fast_ok.lean
+whnf misses 8388608, entries 1385253
+whnf misses 16777216, entries 2410169
+whnf misses 25165824, entries 1677182
+'QS.PressurePlace.LiftJet.Line.Mix.Slope.LineClaim_left_ok' depends on axioms: [propext]
+
+2026-12-28T07:49:30 OK LineClaim_left_ok
+2026-12-28T07:49:30 RUN LineFields lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/LineFields.olean .tmp/placetests/LineFields.lean
+theorem QS.PressurePlace.LiftJet.Line.Mix.Slope.all_Line : LineTest :=
+{ left_ok := LineClaim_left_ok, right_ok := LineClaim_right_ok }
+'QS.PressurePlace.LiftJet.Line.Mix.Slope.all_Line' depends on axioms: [propext]
+
+2026-12-28T07:49:34 OK LineFields
+2026-12-28T07:49:34 RUN HalfClaim_left_ok ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/placetests -o .tmp/placetests/HalfClaim_left_ok.olean .tmp/placetests/HalfClaim_left_ok.lean
+whnf misses 8388608, entries 2113409
+whnf misses 16777216, entries 2154072
+whnf misses 25165824, entries 439058
+
+2026-12-28T07:52:21 FAIL PullClaim_detMain -15
+whnf misses 8388608, entries 2113409
+whnf misses 16777216, entries 2154072
+whnf misses 25165824, entries 439058
+
+2026-12-28T07:52:21 FAIL PullClaim_detExc -15
+whnf misses 8388608, entries 655415
+
+2026-12-28T07:52:21 FAIL HalfClaim_fast_ok -15
+
+2026-12-28T07:52:21 FAIL HalfClaim_left_ok -15
+2026-12-28T07:52:21 SUMMARY ['PullClaim_detMain', 'PullClaim_detExc', 'HalfClaim_fast_ok', 'HalfClaim_left_ok'] unrun ['HalfClaim_right_ok', 'PullClaim_qSlow', 'PullClaim_qMain', 'PullClaim_qExc']

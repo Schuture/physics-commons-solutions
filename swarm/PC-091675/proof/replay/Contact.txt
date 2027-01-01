@@ -1,0 +1,3 @@
+'Contact.onComponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Contact.constantOrders.{u_1} {Z : Type u_1} [TopologicalSpace Z] (A B : Side Z) (h : FixedSum A B) :
+  IsLocallyConstant A.m ∧ IsLocallyConstant B.m

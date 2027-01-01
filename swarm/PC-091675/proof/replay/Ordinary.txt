@@ -1,0 +1,23 @@
+def Bounce.kernel : (ℝ → ℝ) → (ℝ → ℝ) → ℝ → ℝ → ℝ :=
+fun f g h z => g z / f z ^ 2 * ((2 * h - f z) / √(h - f z))
+def Bounce.Tests : (ℝ → ℝ) → (ℝ → ℝ) → Prop :=
+fun f g =>
+  ∀ (h : ℝ),
+    0 < h →
+      ∀ (l r : ℝ),
+        l < r →
+          f l = h →
+            f r = h →
+              deriv f l ≠ 0 → deriv f r ≠ 0 → (∀ z ∈ Ioo l r, f z < h) → ∫ (z : ℝ) in Ioo l r, Bounce.kernel f g h z = 0
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.one_phase {f : Plane → ℝ} {X Y : Plane} (smooth : ContDiff ℝ ∞ f) (p : Periodic f e₁) (r : Periodic f e₂)
+  (pos : ∀ (x : Plane), 0 < f x) (ind : X.1 * Y.2 - X.2 * Y.1 ≠ 0)
+  (irr : ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b))
+  (along : ∀ (x : Plane), AnalyticOnNhd ℝ (fun t => f (x + t • X)) univ)
+  (tests : ∀ (x : Plane), Bounce.Tests (fun t => f (x + t • X)) fun t => (fderiv ℝ f (x + t • X)) Y) :
+  ∃ m n b, IsCoprime m n ∧ AnalyticOnNhd ℝ b univ ∧ Periodic b 1 ∧ ∀ (x : Plane), f x = b (↑m * x.1 + ↑n * x.2)
+Angles.family.{u_1} {D : Type u_1} [TopologicalSpace D] {G : D → Plane → ℝ} {A : Set D} (dense : Dense A)
+  (ct : Continuous (uncurry G)) (smooth : ∀ (y : D), ContDiff ℝ ∞ (G y)) (p : ∀ (y : D), Periodic (G y) e₁)
+  (r : ∀ (y : D), Periodic (G y) e₂) (tests : ∀ y ∈ A, ∃ X Y, Conditions (G y) X Y) (y : D) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), G y x = b (↑m * x.1 + ↑n * x.2)

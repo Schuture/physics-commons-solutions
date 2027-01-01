@@ -1,0 +1,4 @@
+'Angles.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.before' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.reach {X : Plane} (hx : IrrationalWinding X) (z w : Torus) (U : Set Torus) (hu : U ∈ 𝓝 w) (r : ℝ) :
+  ∃ t > r, z + q (t • X) ∈ U

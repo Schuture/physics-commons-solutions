@@ -1,0 +1,3 @@
+'Directions.of_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.of_period {f : Plane → ℝ} {X : Plane} (ct : Continuous f) (hx : IrrationalWinding X) (h1 : Periodic f e₁)
+  (h2 : Periodic f e₂) {t : ℝ} (ht : 0 < t) (h : Periodic f (t • X)) : UnitPeriod f

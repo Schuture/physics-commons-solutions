@@ -1,0 +1,147 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28 07:00:10.097128 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=submission/conditional -o .tmp/conicrows/ClockCases.olean submission/conditional/ClockCases.lean
+@[expose] def Verification.ClockCases : Prop :=
+∀ (u : ClockCurve.Curve),
+  Pressure.HasIncrementsOn u.d u.J → u.Half5 ∧ u.Conic (1 / 2) ∨ u.Matched5 ∧ u.Conic 0 ∨ u.Calm5 ∧ u.Conic (1 / 4)
+
+2026-12-28 07:00:18.257808 OK ClockCases
+--- QS/Proofs/ParticularConics.lean
++++ LocalParticularConics.lean
+@@ -5,8 +5,6 @@
+ public import QS.Statements.ParticularPlaces
+ public import QS.Statements.PressureRows
+ import QS.Proofs.PressureRows
+-import QS.Proofs.ParticularAlgebraicity
+-import QS.Proofs.ParticularPlaces
+ import QS.Lib.PressureRowModelVars
+ import QS.Lib.ParticularConicAt
+ import QS.Lib.ParticularConicExtend
+@@ -94,8 +92,4 @@
+     (ParticularConic.patches h19 h20 h21 h hp h5 hw hn hwb)
+   exact ⟨a, A, w, l₀, hconic⟩
+ 
+-public theorem ParticularConics.proof : ParticularConics :=
+-  ParticularConics.of_dependencies PressureRows.proof ParticularAlgebraicity.proof
+-    ParticularPlaces.proof
+-
+ end QS
+
+2026-12-28 07:00:18.263348 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conicrows -o .tmp/conicrows/LocalParticularConics.olean .tmp/conicrows/LocalParticularConics.lean
+
+2026-12-28 07:00:28.691499 OK LocalParticularConics
+--- QS/Proofs/CubicFirstConic.lean
++++ LocalCubicFirstConic.lean
+@@ -11,10 +11,7 @@
+ import QS.Proofs.CubicFirstExclusionArc
+ import QS.Proofs.CubicFirstExclusionTaylor
+ import QS.Proofs.ActiveClockField
+-import QS.Proofs.ParticularAlgebraicity
+ import QS.Proofs.PressureRows
+-import QS.Proofs.CubicPairConic
+-import QS.Proofs.ThirdSpeedExclusion
+ import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+ import Mathlib.Tactic.NormNum
+ 
+@@ -74,8 +71,4 @@
+   · have h₂ := (ActiveClock.active_support hc (hS ht) (hj3.trans (by decide)) hslot hact).1
+     exact (h26 d S ⟨t,ht⟩ hjS hrS h₂ A w l₀ U V hcon hw hv (h5.mono hS)).elim
+ 
+-public theorem CubicFirstConic.proof : CubicFirstConic :=
+-  CubicFirstConic.of_companions ParticularAlgebraicity.proof ActiveClockField.proof
+-    CubicPairConic.proof ThirdSpeedExclusion.proof PressureRows.proof.2
+-
+ end QS
+
+2026-12-28 07:00:28.695934 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conicrows -o .tmp/conicrows/LocalCubicFirstConic.olean .tmp/conicrows/LocalCubicFirstConic.lean
+
+2026-12-28 07:00:33.763291 OK LocalCubicFirstConic
+--- QS/Proofs/EarlyPairConic.lean
++++ LocalEarlyPairConic.lean
+@@ -2,7 +2,7 @@
+ 
+ public import QS.Statements.EarlyPairConic
+ import QS.Lib.PressureSubarc
+-import QS.Proofs.ClockCurveExclusionLocalP5
++public import ClockCases
+ import QS.Proofs.ActiveClockField
+ import QS.Proofs.PressureRows
+ 
+@@ -21,11 +21,11 @@
+   · exact (h₁ hp).elim
+   · exact hp
+ 
+-public theorem EarlyPairConic.proof : EarlyPairConic := by
++public theorem EarlyPairConic.with_clock (table : Verification.ClockCases) : EarlyPairConic := by
+   intro d J hr hc s hs h ha hk
+   obtain ⟨u, rfl, rfl, rfl, _⟩ := reduce_at ActiveClockField.proof (by decide)
+     (by decide) hr hc hs h (ha.mono (by decide)) hk
+-  rcases u.conics5 (PressureRows.proof.2 u.d u.J hr) with ⟨h, _⟩ | ⟨h, c⟩ | ⟨h, _⟩
++  rcases table u (PressureRows.proof.2 u.d u.J hr) with ⟨h, _⟩ | ⟨h, c⟩ | ⟨h, _⟩
+   · exact (h.2.2.1 (early_pair ha h.2.1)).elim
+   · refine ⟨h.2.1, h.2.2, ?_, ?_⟩
+     · simpa only [Curve.p, map_zero, zero_mul] using c.speed
+
+2026-12-28 07:00:33.767509 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conicrows -o .tmp/conicrows/LocalEarlyPairConic.olean .tmp/conicrows/LocalEarlyPairConic.lean
+
+2026-12-28 07:00:43.674641 OK LocalEarlyPairConic
+--- QS/Proofs/CubicPairConic.lean
++++ LocalCubicPairConic.lean
+@@ -4,7 +4,7 @@
+ import QS.Lib.ClockConicArc
+ import QS.Lib.ClockConicWave
+ import QS.Lib.PressureRowModelVars
+-import QS.Proofs.ClockCurveExclusionLocalP5
++public import ClockCases
+ import QS.Proofs.CubicFirstExclusionTaylor
+ import QS.Proofs.ActiveClockField
+ import QS.Proofs.PressureRows
+@@ -22,7 +22,7 @@
+ 
+ variable {d : PressureData} {J : Set ℝ} {s : ℝ}
+ 
+-private theorem center (hj : IsPreconnected J) (hr : d.RegularOn J)
++private theorem center (table : Verification.ClockCases) (hj : IsPreconnected J) (hr : d.RegularOn J)
+     (hc : d.CompatibleOn J) (hp : d.ParticularThrough J 2) (h5 : P5 d J)
+     (hn : ¬d.ParticularThrough J 3) (hs : s ∈ J) (halg : d.LowerAlgebraicAt s) :
+     Relations d s ∧ ((slope d = 1/2 ∧ ¬ d.modes.ActiveAt s 3 3) ∨
+@@ -37,7 +37,7 @@
+   obtain ⟨u, rfl, rfl, rfl, _⟩ := reduce_at ActiveClockField.proof (by decide)
+     (by decide) hr hc hs ht act hk
+   have he := u.slope_eq
+-  rcases u.conics5 hi with ⟨h, hf⟩ | ⟨h, hf⟩ | ⟨h, hf⟩
++  rcases table u hi with ⟨h, hf⟩ | ⟨h, hf⟩ | ⟨h, hf⟩
+   · rw [h.1.2.2.1, zero_add] at he
+     refine ⟨u.relations (by rw [he]; exact hf), .inl ⟨?_, h.2.2.2⟩⟩
+     exact Complex.ofReal_injective (by push_cast; exact he)
+@@ -48,9 +48,9 @@
+     refine ⟨u.relations (by rw [he]; exact hf), .inr (.inr ?_)⟩
+     exact Complex.ofReal_injective (by push_cast; exact he)
+ 
+-public theorem _root_.QS.CubicPairConic.proof : QS.CubicPairConic := by
++public theorem _root_.QS.CubicPairConic.with_clock (table : Verification.ClockCases) : QS.CubicPairConic := by
+   intro d J hne hj hr hc _ hd _ halg hp h5 hn
+-  have hh := fun s hs => center hj hr hc hp h5 hn hs (halg s hs)
++  have hh := fun s hs => center table hj hr hc hp h5 hn hs (halg s hs)
+   have hrel := fun s hs => (hh s hs).1
+   have hfreq := fun a A w l₀ (h : d.HasConicTypeOn J a A w l₀) =>
+     ConicCubicFrequency.proof d J hne hj hr a A w l₀ h
+
+2026-12-28 07:00:43.677475 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conicrows -o .tmp/conicrows/LocalCubicPairConic.olean .tmp/conicrows/LocalCubicPairConic.lean
+
+2026-12-28 07:00:50.798804 OK LocalCubicPairConic
+2026-12-28 07:00:50.798950 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=submission/conditional -o .tmp/conicrows/ConicRows.olean submission/conditional/ConicRows.lean
+theorem Verification.ConicRows.assemble : ParticularAlgebraicity →
+  ParticularPlaces → ClockCases → ThirdSpeedExclusion → ParticularConics ∧ EarlyPairConic ∧ CubicFirstConic :=
+fun alg places clock third =>
+  ⟨ParticularConics.of_dependencies PressureRows.proof alg places,
+    ⟨EarlyPairConic.with_clock clock,
+      CubicFirstConic.of_companions alg ActiveClockField.proof (CubicPairConic.with_clock clock) third
+        PressureRows.proof.right⟩⟩
+'QS.ParticularConics.of_dependencies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.EarlyPairConic.with_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.CubicPairConic.with_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.CubicFirstConic.of_companions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.ConicRows.assemble' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 07:01:10.285916 OK ConicRows

@@ -1,0 +1,5 @@
+{
+  "verdict": "partial",
+  "statement": "On the specified nested torus with regular-level pressure law and dense irrational winding, zero long-time mean first-order radial drift on every complete zeroth-order trajectory implies QS.IsQuasisymmetricFilling on the same data. Ordinary bounce tests on a dense set of irrational leaves already suffice. The stock build also derives a circular axis, finite rotation symmetry of the domain, vector field and regular leaves, and pressure invariance conditional on QS.TransverseKernelRigidity and QS.PressureP5Rigidity. In a supplementary build, Verification.Boundary.application proves the physical implication with only one additional hypothesis, the truth of an explicit closed Boolean expression of finite arithmetic tests.",
+  "weakest_step": "Unfinished kernel reductions in the geometry, including the star, section matrix and profile calculations. The stock run hit memory guards. QS.Rigidity.proof, its axiom report and the unconditional Verification.axisymmetry remain unchecked. The modified-cache run still needs the concrete equality in verified/best/Boundary.lean."
+}

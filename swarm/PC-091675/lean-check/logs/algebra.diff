@@ -1,0 +1,980 @@
+--- QS/Lib/IndependentClockDimensionCurves.lean
++++ conditional/QS/Lib/IndependentClockDimensionCurves.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.IndependentClockDimensionLie
+ public import QS.Lib.IndependentClockDimensionProjective
+ import QS.Lib.ShellDirectionClassify
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The projective classification uses ten integer Lie equations.
+ The finite spanning calculation is isolated in `ShellDirectionCut`. -/
+--- QS/Lib/ShellCutCheck.lean
++++ conditional/QS/Lib/ShellCutCheck.lean
+@@ -8,8 +8,11 @@
+ 
+ namespace QS.IndependentClock.Shell.CutTest
+ 
+--- Ten integer jets, followed by 2160 exact elimination steps on 2579 rows.
+-set_option maxHeartbeats 32000000 in
+-public theorem verified : check = true := by decide +kernel
++public class ShellTest : Prop where
++  verified : check = true
++
++public theorem verified [h : ShellTest] : check = true := h.verified
++
++#print QS.IndependentClock.Shell.CutTest.ShellTest
+ 
+ end QS.IndependentClock.Shell.CutTest
+--- QS/Lib/ShellDirectionClassify.lean
++++ conditional/QS/Lib/ShellDirectionClassify.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Descend the sign in the isotropic parametrization over the original
+ field and apply the invariant-space argument outside the three cones. -/
+--- QS/Lib/ShellDirectionCut.lean
++++ conditional/QS/Lib/ShellDirectionCut.lean
+@@ -2,9 +2,12 @@
+ 
+ public import QS.Lib.IndependentClockDimensionLie
+ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+-import QS.Lib.ShellCutCheck
++public import QS.Lib.ShellCutCheck
+ import Mathlib.Algebra.BigOperators.Fin
+ import Mathlib.Tactic.Ring
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The finite calculation for the eight-point section. Use the ten jets (quartic through ninth
+ derivative), with the doubled vector field. Only after differentiation impose b = x + v. The
+--- QS/Lib/ShellDirectionDescent.lean
++++ conditional/QS/Lib/ShellDirectionDescent.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.ShellDirectionDivision
+ import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! A single weight suffices. If some form in the vanishing subspace
+ has nonzero evaluation, division shows that every coordinate ratio
+--- QS/Lib/ShellDirectionDivision.lean
++++ conditional/QS/Lib/ShellDirectionDivision.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.ShellDirectionParam
+ import QS.Lib.ShellDirectionFlow
+ import QS.Lib.ShellDirectionPoints
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Division on the vanishing subspace in just one weight. This
+ uses neither a Hilbert polynomial nor a Jacobian criterion. -/
+--- QS/Lib/ShellDirectionFlow.lean
++++ conditional/QS/Lib/ShellDirectionFlow.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.ShellDirectionParam
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Tangency along each parametrized cone. The speed of the polynomial
+ parameter includes the change of scale. The coefficient `m` in `System`
+--- QS/Lib/ShellDirectionGrade.lean
++++ conditional/QS/Lib/ShellDirectionGrade.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.ShellDirectionLift
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Homogeneity in the six slots, and graded division by H modulo
+ the jets. Only the integer Lie recurrence is used here. -/
+--- QS/Lib/ShellDirectionLast.lean
++++ conditional/QS/Lib/ShellDirectionLast.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.ShellDirectionCut
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The sixth coordinate has weight two. Once all five ordinary
+ coordinates are algebraic, the quartic itself suffices. -/
+--- QS/Lib/ShellDirectionLift.lean
++++ conditional/QS/Lib/ShellDirectionLift.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.FinCases
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Lift the weight-15 spanning identity to six variables. The only new
+ generator is the linear section H. Take the homogeneous component *after*
+--- QS/Lib/ShellDirectionParam.lean
++++ conditional/QS/Lib/ShellDirectionParam.lean
+@@ -4,6 +4,10 @@
+ public import Mathlib.Algebra.Polynomial.Derivation
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Polynomial curves on the principal cones. Their coordinate rings
+ are domains, so H can be cancelled there. The charts need not cover
+--- QS/Lib/ShellDirectionPoints.lean
++++ conditional/QS/Lib/ShellDirectionPoints.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Independence of the eight remainders on H = 0. Evaluate first on
+ the two vertical points, then the angular pair, then the two pairs on I.
+--- QS/Lib/ShellDirectionTests.lean
++++ conditional/QS/Lib/ShellDirectionTests.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.IndependentClockDimensionProjective
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Small rational equations that separate the complement of each
+ family. On I we record proportionality without choosing a sign in the
+--- QS/Proofs/AlgFastBranchFinish.lean
++++ conditional/QS/Proofs/AlgFastBranchFinish.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.AlgFastBranchPrincipal
+ public import QS.Proofs.AlgFastBranchSelection
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! From a generic norm pole to the fast frame. -/
+ 
+--- QS/Proofs/AlgFastBranchPoleTests.lean
++++ conditional/QS/Proofs/AlgFastBranchPoleTests.lean
+@@ -12,6 +12,10 @@
+ import QS.Proofs.AlgStation
+ import QS.Proofs.AlgIsolatedParticular
+ import Mathlib.Tactic.NormNum
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Projective tests for the particular case, including two stationary leading terms. All the
+ exclusions except these leading terms use only the first three
+--- QS/Proofs/AlgFastBranchPrincipal.lean
++++ conditional/QS/Proofs/AlgFastBranchPrincipal.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.AlgFastBranchPoleTests
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Assemble P. The projective calculation and the local tests
+ are kept separate from residue arithmetic and the two applications
+--- QS/Proofs/AlgFastBranchSecondary.lean
++++ conditional/QS/Proofs/AlgFastBranchSecondary.lean
+@@ -6,6 +6,12 @@
+ import QS.Proofs.TransverseCenterRightDirect
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Secondary series. The middle system only requires orders three and four, with the modified
+ residual D. The two outer systems end on the angular lines. -/
+--- QS/Proofs/AlgFastBranchSelection.lean
++++ conditional/QS/Proofs/AlgFastBranchSelection.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.AlgFastBranchModel
+ public import QS.Proofs.AlgFastBranchSecondary
+ import QS.Proofs.AlgSignedLift
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Select the desired invariant curve on the signed surface and
+ produce the fast frame, starting from the principal directions. -/
+--- QS/Proofs/AlgFastBranchStar.lean
++++ conditional/QS/Proofs/AlgFastBranchStar.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.AlgFastBranchStarTests
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Follow the branch at the star. A moving angular branch with
+ nonzero Y goes directly to the fast chart. The other survivors
+--- QS/Proofs/AlgFastBranchStarTests.lean
++++ conditional/QS/Proofs/AlgFastBranchStarTests.lean
+@@ -7,6 +7,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
+ import QS.Proofs.AlgStarApplication
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Series and rank calculations at the first site. The free slots use powers 2 and 4 of the
+ rate-one parameter. The relation for W is recovered from the third row, so W is unnecessary
+--- QS/Proofs/AlgFastConicFinish.lean
++++ conditional/QS/Proofs/AlgFastConicFinish.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.AlgFastConicResolve
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Read the p chart of the original residue. No algebraicity
+ assumption is needed on its coordinates. The sign of an isotropic
+--- QS/Proofs/AlgFastConicFixed.lean
++++ conditional/QS/Proofs/AlgFastConicFixed.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.NormNum
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Stationarity with arbitrary Euler multiplier. Keep the
+ homogeneous equation in all six coordinates until a case has
+--- QS/Proofs/AlgFastConicResolve.lean
++++ conditional/QS/Proofs/AlgFastConicResolve.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.AlgFastConicAngular
+ public import QS.Proofs.AlgFastConicPatch
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Equations at the generic point hold at the chosen centre.
+ Specialize the stationary system before doing any case splits.
+--- QS/Proofs/AlgFixedVertical.lean
++++ conditional/QS/Proofs/AlgFixedVertical.lean
+@@ -6,6 +6,10 @@
+ import QS.Proofs.AlgVerticalLine
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The radial chart of `ParticularAlgebraicity`. At any component through the fixed
+ point the angular coordinate is nonzero. This rules out the stationary
+--- QS/Proofs/AlgSecondaryCompare.lean
++++ conditional/QS/Proofs/AlgSecondaryCompare.lean
+@@ -6,6 +6,12 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Read the six-slot comparison of `TransverseKernelRigidity` without setting any N
+ coefficient to zero. The differentiated equation supplies two
+--- QS/Proofs/AlgSecondaryEliminate.lean
++++ conditional/QS/Proofs/AlgSecondaryEliminate.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.AlgSecondaryCompare
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Elimination in the right-side equations of `ParticularAlgebraicity`.
+ 
+--- QS/Proofs/AlgSecondarySection.lean
++++ conditional/QS/Proofs/AlgSecondarySection.lean
+@@ -5,6 +5,12 @@
+ public import QS.Proofs.TransverseCenterMiddleHigh
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The eight generators on the signed horizon of `ParticularAlgebraicity` carry the same section as
+ in `TransverseKernelRigidity`. Only the two profile combinations in Q, C and M
+--- QS/Proofs/AlgSecondaryTransport.lean
++++ conditional/QS/Proofs/AlgSecondaryTransport.lean
+@@ -5,6 +5,12 @@
+ import QS.Proofs.AlgStarN
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The right site of `ParticularAlgebraicity`. The logarithmic laws make M vanish below
+ index ten and N below index eight. Retain the resonant coefficient
+--- QS/Proofs/AlgStarApplication.lean
++++ conditional/QS/Proofs/AlgStarApplication.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.AlgStarTests
+ public import QS.Proofs.AlgStarPath
+ public import QS.Proofs.AlgStarN
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Apply the common star tests to the actual germs of `ParticularAlgebraicity`. -/
+ 
+--- QS/Proofs/AlgStarDirect.lean
++++ conditional/QS/Proofs/AlgStarDirect.lean
+@@ -36,13 +36,12 @@
+   funext e
+   induction e <;> simp only [applyForm,conv_eq,SeriesJet.subst, *]
+ 
+--- Substitute six jets into the complete vector field, the transported
+--- pressure rows through rate-one order 22, and the pole pivot at order 12.
+-set_option maxHeartbeats 200000000 in
+-public theorem direct : (check 23 && pole) = true := by
+-  unfold check pole fields pressure transport modelW modelM modelN state expand extend solve
+-  simp only [← applyForm_eq,← conv_eq]
+-  decide +kernel
++public class StarTest : Prop where
++  direct : (check 23 && pole) = true
++
++public theorem direct [h : StarTest] : (check 23 && pole) = true := h.direct
++
++#print QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest
+ 
+ end
+ 
+--- QS/Proofs/AlgStarTests.lean
++++ conditional/QS/Proofs/AlgStarTests.lean
+@@ -4,6 +4,9 @@
+ public import QS.Proofs.AlgStarDirect
+ public import QS.Proofs.AlgStarAxes
+ public import QS.Proofs.AlgStarMixed
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Common star tests for `TransverseKernelRigidity` and `ParticularAlgebraicity`. Both use the
+ same section laws. The axis proof does not depend on the mixed matrices. -/
+--- QS/Proofs/ParticularAlgPositive.lean
++++ conditional/QS/Proofs/ParticularAlgPositive.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.ParticularAlgRadial
+ public import QS.Proofs.ParticularAlgSurface
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The moving, positive-norm part of `ParticularAlgebraicity`. Work at a fixed
+ center. The Fourier hypothesis supplies the pole estimate used by the
+--- QS/Proofs/ParticularAlgSurface.lean
++++ conditional/QS/Proofs/ParticularAlgSurface.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.ParticularAlgVariation
+ import QS.Proofs.AlgFastBranchFinish
+ import QS.Proofs.AlgFastRowsFinish
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The angular branch is excluded by the order-four and order-fourteen comparisons. Only the pole
+ estimate is needed from the Fourier condition. -/
+--- QS/Proofs/ParticularAlgebraicity.lean
++++ conditional/QS/Proofs/ParticularAlgebraicity.lean
+@@ -2,10 +2,16 @@
+ 
+ public import QS.Statements.ParticularAlgebraicity
+ import QS.Proofs.ParticularAlgPositive
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ open QS QS.ParticularAlg QS.PressureRowModel
+ 
+-public theorem QS.ParticularAlgebraicity.proof : QS.ParticularAlgebraicity := by
++public theorem QS.ParticularAlgebraicity.with_tests : QS.ParticularAlgebraicity := by
+   intro d J hj hr hm hp h4 hf
+   obtain ⟨U, hu, hne, ho, hc, hk, hg⟩ := subarc hj hr hm
+   have hru := regular_restrict hr hu ho
+@@ -21,3 +27,6 @@
+   intro ha
+   obtain ⟨s, hs⟩ := hne
+   exact propagate hj hr hm ha (hu hs) (hu'.2 s hs)
++
++#print QS.ParticularAlgebraicity.with_tests
++#print axioms QS.ParticularAlgebraicity.with_tests
+--- QS/Proofs/TransverseAlgFamilies.lean
++++ conditional/QS/Proofs/TransverseAlgFamilies.lean
+@@ -5,6 +5,10 @@
+ import QS.Proofs.TransverseMotion
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Separate the homogeneous degree problem from passage to the compact chart. Formal motion uses
+ the principal field before subtracting the rate of the scale. -/
+--- QS/Proofs/TransverseAlgTerms.lean
++++ conditional/QS/Proofs/TransverseAlgTerms.lean
+@@ -7,6 +7,10 @@
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Weights for the polar equations before taking a place. Errors have smaller weight or contain a
+ factor of 1/G. Differentiation raises the weight by one and preserves the errors. -/
+--- QS/Proofs/TransverseCenterBand.lean
++++ conditional/QS/Proofs/TransverseCenterBand.lean
+@@ -4,6 +4,12 @@
+ import QS.Proofs.TransverseSeventh
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Comparison with the signed weight-seven row of `TransverseKernelRigidity`.
+ Use the full corrected N before specializing c and ℓ to zero. -/
+--- QS/Proofs/TransverseCenterBridge.lean
++++ conditional/QS/Proofs/TransverseCenterBridge.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.AlgStarM
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Specialization to the common p chart of `TransverseKernelRigidity` and
+ `ParticularAlgebraicity`. The scalar in front of R is three because the corrected equation
+--- QS/Proofs/TransverseCenterFlow.lean
++++ conditional/QS/Proofs/TransverseCenterFlow.lean
+@@ -7,6 +7,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The derivative D/p on the eight coordinates. Q and C also give the
+ two remaining polynomial rules modulo (c,ℓ). -/
+--- QS/Proofs/TransverseCenterHOne.lean
++++ conditional/QS/Proofs/TransverseCenterHOne.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.AlgFastBranchStarTests
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! H1. Take a finite fibre of (x-1)²(1+a) on the tilted solution.
+ Only the quadratic calculation at that fibre depends on the raw rows. -/
+--- QS/Proofs/TransverseCenterIdeal.lean
++++ conditional/QS/Proofs/TransverseCenterIdeal.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.TransverseCenterM
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Reduction of M in the possibly nonreduced quotient by x,c,ℓ.
+ This quotient also tests the middle tangent. -/
+--- QS/Proofs/TransverseCenterJets.lean
++++ conditional/QS/Proofs/TransverseCenterJets.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterReduce
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Scale the second and third polar jets without choosing a square
+ root of K. These formulas identify the corrected row with mValue
+--- QS/Proofs/TransverseCenterM.lean
++++ conditional/QS/Proofs/TransverseCenterM.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterWeight
+ public import QS.Proofs.AlgFastBranchMSpecial
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The three highest homogeneous parts of the corrected M row.
+ A term with
+--- QS/Proofs/TransverseCenterMiddleCubic.lean
++++ conditional/QS/Proofs/TransverseCenterMiddleCubic.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.TransverseCenterCubic
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! M through degree three at the middle site. The profile coefficient
+ is (2-e) in the two field equations. We keep it in the quartic as well. -/
+--- QS/Proofs/TransverseCenterMiddleHigh.lean
++++ conditional/QS/Proofs/TransverseCenterMiddleHigh.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.TransverseCenterMiddleCubic
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The fourth slot forces the angular coordinate to move.
+ The pole relation therefore makes the undifferentiated quartic
+--- QS/Proofs/TransverseCenterNJets.lean
++++ conditional/QS/Proofs/TransverseCenterNJets.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.AlgSignedLiftJets
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The two signed families of jets in the corrected V chart.
+ One factor 1±t is retained outside each recurrence, with no need
+--- QS/Proofs/TransverseCenterNormal.lean
++++ conditional/QS/Proofs/TransverseCenterNormal.lean
+@@ -5,6 +5,10 @@
+ public import QS.Proofs.AlgFastBranchExtra
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The isolated angular curve cannot occur. Apply the normal rank
+ calculation from `ParticularAlgebraicity` in the quotient by the square of the curve ideal,
+--- QS/Proofs/TransverseCenterPlane.lean
++++ conditional/QS/Proofs/TransverseCenterPlane.lean
+@@ -5,6 +5,12 @@
+ public import QS.Proofs.TransverseCenterNormal
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The derivative of W recovers the M law in either coordinate
+ plane, and also on an infinitesimal neighbourhood where x Y = 0. -/
+--- QS/Proofs/TransverseCenterPole.lean
++++ conditional/QS/Proofs/TransverseCenterPole.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterJets
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The auxiliary pole term is regular by the corrected pressure
+ equation. No assumption on its multiplier is required. -/
+--- QS/Proofs/TransverseCenterProducts.lean
++++ conditional/QS/Proofs/TransverseCenterProducts.lean
+@@ -4,6 +4,12 @@
+ import QS.Proofs.AlgStarTests
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The shared product tests at the star.
+ V implies the full differentiated residual law, and the pole
+--- QS/Proofs/TransverseCenterReduce.lean
++++ conditional/QS/Proofs/TransverseCenterReduce.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterFlow
+ public import QS.Proofs.TransverseCenterIdeal
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Interpretation of the degree and the vanishing factors in M. -/
+ 
+--- QS/Proofs/TransverseCenterResidual.lean
++++ conditional/QS/Proofs/TransverseCenterResidual.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.TransverseCenterBand
+ public import QS.Proofs.AlgStarN
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The second residual on the p chart. After the signed lift
+ the undifferentiated polynomial vanishes for V, including its resonant
+--- QS/Proofs/TransverseCenterRightCompare.lean
++++ conditional/QS/Proofs/TransverseCenterRightCompare.lean
+@@ -5,6 +5,12 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Compare the trial series with the actual series, before using
+ the four residuals. The comparison only cancels powers of the
+--- QS/Proofs/TransverseCenterRightInput.lean
++++ conditional/QS/Proofs/TransverseCenterRightInput.lean
+@@ -5,6 +5,12 @@
+ public import QS.Proofs.TransverseCenterRightVariation
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The finite input at the right site. Keep the pressure equation
+ differentiated at order ten, while the actual second residual
+--- QS/Proofs/TransverseCenterRows.lean
++++ conditional/QS/Proofs/TransverseCenterRows.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterWeight
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Principal parts of Q and C for `TransverseKernelRigidity` at c = ℓ = 0. Keep the
+ terms divisible by K before applying the two weight bounds. -/
+--- QS/Proofs/TransverseCenterScale.lean
++++ conditional/QS/Proofs/TransverseCenterScale.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterChart
+ public import QS.Proofs.TransversePolarRadial
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The two weights for the chart at p = K = ∞. Strict inequality in
+ either weight gives a member of the ideal (1/p,1/K). -/
+--- QS/Proofs/TransverseCenterSectionRows.lean
++++ conditional/QS/Proofs/TransverseCenterSectionRows.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.TransverseCenterPlane
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Common inputs for the remaining tilted recurrences. The profile
+ coefficient is fixed in Q and C, and the complete pressure polynomial
+--- QS/Proofs/TransverseCenterTilt.lean
++++ conditional/QS/Proofs/TransverseCenterTilt.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.AlgFastBranchMSpecial
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The three deviations from H1 and their resonant coefficients.
+ The scalar laws are those of AlgFastBranchTilt, applied to the
+--- QS/Proofs/TransverseCenterTransfer.lean
++++ conditional/QS/Proofs/TransverseCenterTransfer.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.TransverseCenterSectionRows
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Common power series input for the product tests of `TransverseKernelRigidity` and
+ `ParticularAlgebraicity`. The pressure polynomial below is 48 R₀, where R₀ omits the
+--- QS/Proofs/TransverseCenterWeight.lean
++++ conditional/QS/Proofs/TransverseCenterWeight.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransverseCenterScale
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Bidegrees before substituting the Laurent germ. The weight records
+ one occurrence of K separately, so a degree-three term in C with no
+--- QS/Proofs/TransverseMotion.lean
++++ conditional/QS/Proofs/TransverseMotion.lean
+@@ -12,6 +12,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Apply the common ten-jet test to a moving formal point. The principal field acts before
+ dividing by the projective scale. -/
+--- QS/Proofs/TransversePolarJets.lean
++++ conditional/QS/Proofs/TransversePolarJets.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.TransverseAlgTerms
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Common polar calculation for the corrected C and M rows. We keep both third derivatives free
+ until the two highest weights in each row have been collected. In particular no derivative of
+--- QS/Proofs/TransversePolarRadial.lean
++++ conditional/QS/Proofs/TransversePolarRadial.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.TransversePolarJets
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Differentiate the actual Q equation, before using the angular equation or the quartic. In
+ particular this calculation does not use the differentiation lemma that takes a full Polar
+--- QS/Proofs/TransverseSeventh.lean
++++ conditional/QS/Proofs/TransverseSeventh.lean
+@@ -1,6 +1,12 @@
+ module
+ 
+ public import QS.Proofs.TransverseSeventhLower
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The comparison at the actual inputs. The V hypothesis gives the
+ undifferentiated equation. Passing to the boundary removes exactly the
+--- QS/Proofs/TransverseSeventhCheck.lean
++++ conditional/QS/Proofs/TransverseSeventhCheck.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.TransverseCenterBridge
+ import QS.Lib.CertSum
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The finite comparison for the signed p chart for `TransverseKernelRigidity` and
+ `ParticularAlgebraicity`. Read the corrected V row at 360 times its original scale. Its first
+--- QS/Proofs/TransverseSeventhJets.lean
++++ conditional/QS/Proofs/TransverseSeventhJets.lean
+@@ -4,6 +4,12 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! The two sets of inputs use the same normalized jets. Limit the
+ scaling hypothesis to the fourteen actual slots. Neither 1+t nor
+--- QS/Proofs/TransverseSeventhLower.lean
++++ conditional/QS/Proofs/TransverseSeventhLower.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.TransverseSeventhProject
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! A strict bound kills each term of the difference. A positive
+ curvature power and a matched pair of jets both supply the same
+--- QS/Proofs/TransverseSeventhProject.lean
++++ conditional/QS/Proofs/TransverseSeventhProject.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.TransverseSeventhJets
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Recover the value of the ordinary and paired sections at c = ℓ = 0.
+ The projected polynomial is in the original jets, with the exponent
+--- QS/Proofs/TransverseSeventhRead.lean
++++ conditional/QS/Proofs/TransverseSeventhRead.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.TransverseSeventhCheck
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++public import QS.Proofs.AlgStarDirect
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++variable [test1 : QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest]
++
+ 
+ /-! Read the *actual* corrected V row without generating a second table of
+ coefficients. The simp rules move the multiplier 360 through sums and to

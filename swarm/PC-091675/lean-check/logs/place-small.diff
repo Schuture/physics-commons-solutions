@@ -1,0 +1,1901 @@
+--- QS/Proofs/ParticularPlaceBound.lean
++++ conditional/QS/Proofs/ParticularPlaceBound.lean
+@@ -6,6 +6,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ public section
+ 
+--- QS/Proofs/ParticularPlaceFast.lean
++++ conditional/QS/Proofs/ParticularPlaceFast.lean
+@@ -6,6 +6,12 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The fast entry of H and its local lift in I. -/
+ 
+--- QS/Proofs/ParticularPlaceHalf.lean
++++ conditional/QS/Proofs/ParticularPlaceHalf.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.ParticularPlaceHalf
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ public section
+ 
+--- QS/Proofs/ParticularPlaceLocal.lean
++++ conditional/QS/Proofs/ParticularPlaceLocal.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.ParticularPlaceC
+ public import QS.Lib.ParticularPlaceRegular
+ public import QS.Lib.ParticularPlaceSignedFace
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The finite coefficient tests. -/
+ 
+--- QS/Proofs/ParticularPlaceN.lean
++++ conditional/QS/Proofs/ParticularPlaceN.lean
+@@ -8,6 +8,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The unrestricted quartic bridge used for the two finite tests and
+ the bounded speed selection. This needs only the indicated projection
+--- QS/Proofs/ParticularPlaceOptions.lean
++++ conditional/QS/Proofs/ParticularPlaceOptions.lean
+@@ -9,6 +9,12 @@
+ import QS.Proofs.PlaceTiltLiftBothConflict
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Local obligations at poles of k. -/
+ 
+--- QS/Proofs/ParticularPlacePole.lean
++++ conditional/QS/Proofs/ParticularPlacePole.lean
+@@ -7,6 +7,18 @@
+ import QS.Proofs.PlaceMixtureJEnd
+ import QS.Proofs.PlaceMixturePEnd
+ import QS.Proofs.PlaceMixtureKEnd
++public import QS.Proofs.PlaceMixtureHalfCheck
++public import QS.Proofs.PlaceMixtureJCheck
++public import QS.Proofs.PlaceMixtureLineCheck
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.Pole.HalfSeries.Partner.HalfTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Pull.Branch.PullTest]
++variable [test2 : QS.PressurePlace.LiftJet.Line.Mix.Slope.LineTest]
++variable [test3 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test4 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The global comparison, using the common shifts and compactness. -/
+ 
+--- QS/Proofs/ParticularPlaceSpin.lean
++++ conditional/QS/Proofs/ParticularPlaceSpin.lean
+@@ -8,6 +8,12 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Spin poles with bounded speed. Project the first correction at a spin pole
+ and lower C₄₂ before extracting the exceptional obstruction. -/
+--- QS/Proofs/ParticularPlaceTilts.lean
++++ conditional/QS/Proofs/ParticularPlaceTilts.lean
+@@ -4,6 +4,12 @@
+ public import QS.Lib.ParticularPlaceShapeSelect
+ public import QS.Lib.ParticularPlaceShapeDouble
+ import QS.Proofs.PlaceAffineChecks
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Compactness for the two types of poles with bounded spin. -/
+ 
+--- QS/Proofs/ParticularPlaceZero.lean
++++ conditional/QS/Proofs/ParticularPlaceZero.lean
+@@ -8,6 +8,10 @@
+ public import QS.Lib.ParticularPlaceInitial
+ public import QS.Lib.ParticularPlaceSecondRoot
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Local reductions at curvature zeros. -/
+ 
+--- QS/Proofs/ParticularPlaces.lean
++++ conditional/QS/Proofs/ParticularPlaces.lean
+@@ -2,10 +2,22 @@
+ 
+ public import QS.Statements.ParticularPlaces
+ import QS.Proofs.ParticularPlacePole
++public import QS.Proofs.PlaceMixtureHalfCheck
++public import QS.Proofs.PlaceMixtureJCheck
++public import QS.Proofs.PlaceMixtureLineCheck
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.Pole.HalfSeries.Partner.HalfTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Pull.Branch.PullTest]
++variable [test2 : QS.PressurePlace.LiftJet.Line.Mix.Slope.LineTest]
++variable [test3 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test4 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ open QS QS.PressurePlace
+ 
+-public theorem QS.ParticularPlaces.proof : QS.ParticularPlaces := by
++public theorem QS.ParticularPlaces.with_test : QS.ParticularPlaces := by
+   intro d U hu hr hm hp h5 ha s hs halg v hv
+   dsimp only
+   by_cases hg : d.coord s 2 ^ 2 + d.coord s 3 ^ 2 = 0
+@@ -20,3 +32,6 @@
+   · have a : Orbit d U s := ⟨hu, hr, hm, hp, h5, ha, hs, halg, hg⟩
+     exact ⟨a.finite hv, a.zero hv, fun hk => ⟨infinity_types_of_bounded hk (a.pole hv hk),
+       a.pole hv hk⟩⟩
++
++#print QS.ParticularPlaces.with_test
++#print axioms QS.ParticularPlaces.with_test
+--- QS/Proofs/PlaceMixtureAdvance.lean
++++ conditional/QS/Proofs/PlaceMixtureAdvance.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No fractional error at either step in J. The scalar identities
+ are separate from the valuation argument. -/
+--- QS/Proofs/PlaceMixtureBoundAdvance.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundAdvance.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceMixtureBoundData
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No fractional correction intervenes at a half-speed pole.
+ Use the three triangular indicial equations only at strictly
+--- QS/Proofs/PlaceMixtureBoundData.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundData.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceMixtureBoundTest
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Free Taylor coefficients at a half-speed pole.
+ The independent variables are the coefficients of x, p−x and T in z=1/k.
+--- QS/Proofs/PlaceMixtureBoundFit.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundFit.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceMixtureBoundRow
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two-column expansion for the bounded half-speed pole. See also `PlaceTiltLiftTrackFit`.
+ Both the Laurent variable z=1/k and the variable order for the homogeneous test use k. -/
+--- QS/Proofs/PlaceMixtureBoundRow.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundRow.lean
+@@ -5,6 +5,10 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Apply `PlaceTiltLiftTrackRow` with the bounded weight at the half-speed pole. The same step
+ controls arbitrarily many coefficients. Here D preserves order. -/
+--- QS/Proofs/PlaceMixtureBoundSeries.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundSeries.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureBoundAdvance
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Any finite number of coefficients of the actual half-speed jet
+ exists, and the original equations vanish on those coefficients.
+--- QS/Proofs/PlaceMixtureBoundTest.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundTest.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureBoundFit
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The three diagonal entries of the bounded indicial system. Exponents in 1/K double in the
+ coordinate 1/k since K = k². No restriction on the spin value. -/
+--- QS/Proofs/PlaceMixtureBoundUse.lean
++++ conditional/QS/Proofs/PlaceMixtureBoundUse.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceMixtureBoundSeries
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Scalar input to the bounded half-speed test. The trace here includes all of Q,C,M
+ and Riccati through h⁵ in z = 1/k, where h = z². The unknown t at
+--- QS/Proofs/PlaceMixtureCoeff.lean
++++ conditional/QS/Proofs/PlaceMixtureCoeff.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureSubstFit
+ import QS.Lib.RowLiftSound
+ import Mathlib.Algebra.Polynomial.Roots
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Extract any coefficient of the sinusoid parameter. The two
+ excluded fibers are dealt with by multiplying by the guard polynomial,
+--- QS/Proofs/PlaceMixtureCompare.lean
++++ conditional/QS/Proofs/PlaceMixtureCompare.lean
+@@ -4,6 +4,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Uniqueness of the second jet from the norm and mixed-term identities. This is a comparison
+ of scalar equations. The two places need not agree on either sign. -/
+--- QS/Proofs/PlaceMixtureCrossElim.lean
++++ conditional/QS/Proofs/PlaceMixtureCrossElim.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureCrossRows
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Reject both first fractional terms. The two higher equations
+ at 5/2 are used together, without dividing by the variation. -/
+--- QS/Proofs/PlaceMixtureCrossFit.lean
++++ conditional/QS/Proofs/PlaceMixtureCrossFit.lean
+@@ -7,6 +7,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the fractional projection symbols in the
+ original field. Neither the order nor the scale is assumed integral. -/
+--- QS/Proofs/PlaceMixtureCrossRows.lean
++++ conditional/QS/Proofs/PlaceMixtureCrossRows.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureResidual
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Small residuals for both fractional tests at spin poles. Each
+ identity is checked on the actual symbolic arclength jets. -/
+--- QS/Proofs/PlaceMixtureDerivative.lean
++++ conditional/QS/Proofs/PlaceMixtureDerivative.lean
+@@ -5,6 +5,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Regularity of Df at finite curvature. At a zero either the signed error is O(K), or the norm
+ identity controls Df directly. -/
+--- QS/Proofs/PlaceMixtureFastRows.lean
++++ conditional/QS/Proofs/PlaceMixtureFastRows.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureLow
+ public import QS.Proofs.PlaceMixtureVariation
+ public import QS.Proofs.PlaceSpinLiftFastFinish
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The C equation at order four at a fast pole. Weighting Y by zero saves one
+ column. The last spin coefficient is resonant, and drops out.
+--- QS/Proofs/PlaceMixtureFastStep.lean
++++ conditional/QS/Proofs/PlaceMixtureFastStep.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Raise the spin by one more order at a fast pole. The other two columns are available already
+ from the third-order expansion in `PlaceSpinLiftFast`. -/
+--- QS/Proofs/PlaceMixtureFastUse.lean
++++ conditional/QS/Proofs/PlaceMixtureFastUse.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the C equation used to compare a fast pole with linear and bounded poles.
+ In particular the fast limit appearing here is never replaced by a
+--- QS/Proofs/PlaceMixtureFirst.lean
++++ conditional/QS/Proofs/PlaceMixtureFirst.lean
+@@ -6,6 +6,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Local data retained in both regular cases of J. We keep the
+ projected first coefficients even before ruling out fractional orders. -/
+--- QS/Proofs/PlaceMixtureFirstCheck.lean
++++ conditional/QS/Proofs/PlaceMixtureFirstCheck.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceSpinLiftSpinIdentity
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! First-order equations at the two regular speeds. For r = −1
+ the extra M equations are needed only at g = −1/2 (to fix P) and
+--- QS/Proofs/PlaceMixtureHalfChart.lean
++++ conditional/QS/Proofs/PlaceMixtureHalfChart.lean
+@@ -5,6 +5,12 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The half-speed test in variables Z,L,B,N,F,j⁻¹c₂₁. The next three pairs
+ are n,j and a numeric denominator with their respective inverses.
+--- QS/Proofs/PlaceMixtureHalfCheck.lean
++++ conditional/QS/Proofs/PlaceMixtureHalfCheck.lean
+@@ -4,6 +4,12 @@
+ public import QS.Data.PlaceMixtureHalfFast
+ public import QS.Data.PlaceMixtureHalfLeft
+ public import QS.Data.PlaceMixtureHalfRight
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Direct checks of the initial half-speed equations. The inputs
+ come from Bounded.formal on the original rows. The target equations
+@@ -20,10 +26,15 @@
+ set_option maxRecDepth 100000
+ set_option maxHeartbeats 6000000 -- Check all Taylor slots and pivots through order ten.
+ 
+-theorem fast_ok : fast.test [Fast.p0,Fast.p1,Fast.p2] = true := by decide +kernel
++class HalfTest : Prop where
++  fast_ok : fast.test [Fast.p0,Fast.p1,Fast.p2] = true
++  left_ok : left.test [Left.p0,Left.p1,Left.p2,Left.p3] = true
++  right_ok : right.test [Right.p0,Right.p1,Right.p2,Right.p3] = true
+ 
+-theorem left_ok : left.test [Left.p0,Left.p1,Left.p2,Left.p3] = true := by decide +kernel
++theorem fast_ok [h : HalfTest] : fast.test [Fast.p0,Fast.p1,Fast.p2] = true := h.fast_ok
++theorem left_ok [h : HalfTest] : left.test [Left.p0,Left.p1,Left.p2,Left.p3] = true := h.left_ok
++theorem right_ok [h : HalfTest] : right.test [Right.p0,Right.p1,Right.p2,Right.p3] = true := h.right_ok
+ 
+-theorem right_ok : right.test [Right.p0,Right.p1,Right.p2,Right.p3] = true := by decide +kernel
++#print QS.PressurePlace.Pole.HalfSeries.Partner.HalfTest
+ 
+ end QS.PressurePlace.Pole.HalfSeries.Partner
+--- QS/Proofs/PlaceMixtureHalfLower.lean
++++ conditional/QS/Proofs/PlaceMixtureHalfLower.lean
+@@ -1,6 +1,12 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixturePartner
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Reduction of the scaled equations for the half-speed test. Use all Taylor
+ slots in z = 1/k including the odd slots. Convert numeric fractions,
+--- QS/Proofs/PlaceMixtureHalfSchedule.lean
++++ conditional/QS/Proofs/PlaceMixtureHalfSchedule.lean
+@@ -1,6 +1,12 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureHalfLower
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Order of substitution in the half-speed test. The Riccati coefficient
+ at z⁴ and the Q coefficient at z⁶ are retained as equations. The
+--- QS/Proofs/PlaceMixtureJCheck.lean
++++ conditional/QS/Proofs/PlaceMixtureJCheck.lean
+@@ -4,6 +4,12 @@
+ public import QS.Data.PlaceMixtureEnd0
+ public import QS.Data.PlaceMixtureEnd1
+ public import QS.Data.PlaceMixtureEnd2
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Direct checks of the initial equations in the three Bézout eliminations, from the actual Q,C,M
+ rows. Constants here are the contents left after clearing numeric denominators by 3528. -/
+@@ -17,22 +23,25 @@
+ set_option maxRecDepth 100000
+ set_option maxHeartbeats 6000000 -- Pull back all three rows and check their leading coefficients.
+ 
+-theorem qSlow : slow.slowCheck rowQ (3528^10) (3*3528^9)
+-    Case2.p0 Case2.p1 Case2.p2 Case2.p3 = true := by decide +kernel
++class PullTest : Prop where
++  qSlow : slow.slowCheck rowQ (3528^10) (3*3528^9)
++    Case2.p0 Case2.p1 Case2.p2 Case2.p3 = true
++  qMain : main.Qcheck rowQ true (784*3528^5) (392*3528^5)
++    Case0.p0 Case0.p1 Case0.p2 = true
++  qExc : exceptional.Qcheck rowQ false (196*3528^5) (196*3528^5)
++    Case1.p0 Case1.p1 Case1.p2 = true
++  detMain : main.detCheck rowC cleanM true (-196608*3528^26) 5 2 Case0.p3 = true
++  detExc : exceptional.detCheck rowC cleanM false (-393216*3528^26) 0 0 Case1.p3 = true
+ 
+-theorem qMain : main.Qcheck rowQ true (784*3528^5) (392*3528^5)
+-    Case0.p0 Case0.p1 Case0.p2 = true := by decide +kernel
++theorem qSlow [h : PullTest] : slow.slowCheck rowQ (3528^10) (3*3528^9)
++    Case2.p0 Case2.p1 Case2.p2 Case2.p3 = true := h.qSlow
++theorem qMain [h : PullTest] : main.Qcheck rowQ true (784*3528^5) (392*3528^5)
++    Case0.p0 Case0.p1 Case0.p2 = true := h.qMain
++theorem qExc [h : PullTest] : exceptional.Qcheck rowQ false (196*3528^5) (196*3528^5)
++    Case1.p0 Case1.p1 Case1.p2 = true := h.qExc
++theorem detMain [h : PullTest] : main.detCheck rowC cleanM true (-196608*3528^26) 5 2 Case0.p3 = true := h.detMain
++theorem detExc [h : PullTest] : exceptional.detCheck rowC cleanM false (-393216*3528^26) 0 0 Case1.p3 = true := h.detExc
+ 
+-theorem qExc : exceptional.Qcheck rowQ false (196*3528^5) (196*3528^5)
+-    Case1.p0 Case1.p1 Case1.p2 = true := by decide +kernel
+-
+--- The C and M determinant checks use more than six million heartbeats.
+-set_option maxHeartbeats 1000000000
+-
+-theorem detMain : main.detCheck rowC cleanM true (-196608*3528^26) 5 2 Case0.p3 = true := by
+-  decide +kernel
+-
+-theorem detExc : exceptional.detCheck rowC cleanM false (-393216*3528^26) 0 0 Case1.p3 = true := by
+-  decide +kernel
++#print QS.PressurePlace.LiftJet.Spin.Pull.Branch.PullTest
+ 
+ end QS.PressurePlace.LiftJet.Spin.Pull.Branch
+--- QS/Proofs/PlaceMixtureJEnd.lean
++++ conditional/QS/Proofs/PlaceMixtureJEnd.lean
+@@ -2,6 +2,14 @@
+ 
+ public import QS.Proofs.PlaceMixtureJRows
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceMixtureJCheck
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Pull.Branch.PullTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test2 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The final spin test on the sinusoid. In the generic case the two
+ additional denominator guards follow from the speed relation alone. -/
+--- QS/Proofs/PlaceMixtureJRows.lean
++++ conditional/QS/Proofs/PlaceMixtureJRows.lean
+@@ -2,6 +2,13 @@
+ 
+ public import QS.Proofs.PlaceMixtureJCheck
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Pull.Branch.PullTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test2 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The three scalar pullbacks for the spin test. All three are over ℂ. The four target
+ polynomials in each case are the starting rows of the corresponding elimination in
+--- QS/Proofs/PlaceMixtureK.lean
++++ conditional/QS/Proofs/PlaceMixtureK.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The fast limit is already eliminated in FastFourth. Z is the independent linear limit
+ multiplied by n. -/
+--- QS/Proofs/PlaceMixtureKEnd.lean
++++ conditional/QS/Proofs/PlaceMixtureKEnd.lean
+@@ -3,6 +3,13 @@
+ public import QS.Proofs.PlaceMixtureLineSelect
+ public import QS.Proofs.PlaceMixtureLineCheck
+ public import QS.Proofs.PlaceMixtureLineUse
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Line.Mix.Slope.LineTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test2 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The fast and linear pole comparison uses the higher M equations instead of an auxiliary
+ fourth-order Q residual. The spin limit t belongs to the linear
+--- QS/Proofs/PlaceMixtureLift.lean
++++ conditional/QS/Proofs/PlaceMixtureLift.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.PlaceMixtureLocal
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Common first residues. Only the two cross-order scalar identities
+ are parameters of the argument. All choices of signs remain local. -/
+--- QS/Proofs/PlaceMixtureLineChart.lean
++++ conditional/QS/Proofs/PlaceMixtureLineChart.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceMixtureK
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Scale the unknowns in the linear-tilt series of K.
+ Write W,b₂₀,Z,N,F,c₂₁/n² in slots 0 to 5. Slot 2 is needed only
+--- QS/Proofs/PlaceMixtureLineCheck.lean
++++ conditional/QS/Proofs/PlaceMixtureLineCheck.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureLineLower
+ public import QS.Data.PlaceMixtureLinearLeft
+ public import QS.Data.PlaceMixtureLinearRight
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Initial polynomials of the two K eliminations, from the linear
+ Taylor equations. The Bézout certificates are in `QS.Data.PlaceMixtureLinearLeft` and
+@@ -17,11 +23,15 @@
+ set_option maxRecDepth 100000
+ set_option maxHeartbeats 6000000 -- Check all Taylor slots and pivots through order eight.
+ 
+-theorem left_ok : left.test [LinearLeft.p0,LinearLeft.p1,LinearLeft.p2,LinearLeft.p3] = true :=
+-  by decide +kernel
++class LineTest : Prop where
++  left_ok : left.test [LinearLeft.p0,LinearLeft.p1,LinearLeft.p2,LinearLeft.p3] = true
++  right_ok : right.test
++    [guarded LinearRight.p0,guarded LinearRight.p1,guarded LinearRight.p2] = true
+ 
+-theorem right_ok : right.test
+-    [guarded LinearRight.p0,guarded LinearRight.p1,guarded LinearRight.p2] = true :=
+-  by decide +kernel
++theorem left_ok [h : LineTest] : left.test [LinearLeft.p0,LinearLeft.p1,LinearLeft.p2,LinearLeft.p3] = true := h.left_ok
++theorem right_ok [h : LineTest] : right.test
++    [guarded LinearRight.p0,guarded LinearRight.p1,guarded LinearRight.p2] = true := h.right_ok
++
++#print QS.PressurePlace.LiftJet.Line.Mix.Slope.LineTest
+ 
+ end QS.PressurePlace.LiftJet.Line.Mix.Slope
+--- QS/Proofs/PlaceMixtureLineFit.lean
++++ conditional/QS/Proofs/PlaceMixtureLineFit.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceTiltLiftBounded
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The second-order linear pole in K and P. We need the value of
+ the spin here, as well as both compatibility equations. -/
+--- QS/Proofs/PlaceMixtureLineLift.lean
++++ conditional/QS/Proofs/PlaceMixtureLineLift.lean
+@@ -7,6 +7,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Higher linear tilt coefficients for the shorter K test.
+ Use the homogeneous pencil of PlaceTiltLiftPencil at any strictly
+--- QS/Proofs/PlaceMixtureLineLower.lean
++++ conditional/QS/Proofs/PlaceMixtureLineLower.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.PlaceMixtureLineChart
+ public import QS.Proofs.PlaceMixtureHalfLower
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! A higher order test for the linear pole. The Riccati equation solves for V, then Q solves for
+ X. At the negative square we leave the fifth spin coefficient free and use the C equation as a
+--- QS/Proofs/PlaceMixtureLineRows.lean
++++ conditional/QS/Proofs/PlaceMixtureLineRows.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureLineFit
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Second-order M and N at either linear pole. Clear denominators in both rows. The multipliers
+ use Riccati, the tilt from Q, and the spin from C. Adding 12 A M to N removes I₄. -/
+--- QS/Proofs/PlaceMixtureLineSelect.lean
++++ conditional/QS/Proofs/PlaceMixtureLineSelect.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureLineChart
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the two K charts on an actual linear pole.
+ Only the values of the shared profiles are used from the fast pole. -/
+--- QS/Proofs/PlaceMixtureLineSeries.lean
++++ conditional/QS/Proofs/PlaceMixtureLineSeries.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceMixtureLineLift
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Lift the scaled triple to any finite order. As at the half-speed
+ pole, all three residuals and Riccati are supplied to the checker
+--- QS/Proofs/PlaceMixtureLineUse.lean
++++ conditional/QS/Proofs/PlaceMixtureLineUse.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureLineRows
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the two order-two identities on the linear jet.
+ The same three scalar equations serve K and P with no appeal to a
+--- QS/Proofs/PlaceMixtureLinear.lean
++++ conditional/QS/Proofs/PlaceMixtureLinear.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureFastUse
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Common local data for the linear partner in the fast and half-speed comparisons. The limit
+ Z is n times the actual spin limit at this pole. B = b₂₀, F = n I₄
+--- QS/Proofs/PlaceMixtureLocal.lean
++++ conditional/QS/Proofs/PlaceMixtureLocal.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.ParticularPlaceTilts
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Recover the local equations directly from the actual pole and
+ the real-profile comparisons, without invoking spin_fine again. -/
+--- QS/Proofs/PlaceMixtureP.lean
++++ conditional/QS/Proofs/PlaceMixtureP.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureLinear
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The three inputs to the half-speed series test. Keep the linear value λ free. No value at the
+ other pole is identified with n times the bounded half-speed spin. -/
+--- QS/Proofs/PlaceMixturePEnd.lean
++++ conditional/QS/Proofs/PlaceMixturePEnd.lean
+@@ -2,6 +2,13 @@
+ 
+ public import QS.Proofs.PlaceMixtureHalfCheck
+ public import QS.Proofs.PlaceMixtureLineUse
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.Pole.HalfSeries.Partner.HalfTest]
++variable [test1 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test2 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two finite elimination problems of the half-speed test. The fast branch uses M₁ through M₅
+ and the resonant equations. The linear branches also have both second-order partner
+--- QS/Proofs/PlaceMixtureParity.lean
++++ conditional/QS/Proofs/PlaceMixtureParity.lean
+@@ -7,6 +7,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Compactness gives a possibly nonzero constant for the differential expression `diffPart`. If
+ nonzero it would select the same j at every pole. Then K x − j n (K − f/2) is constant.
+--- QS/Proofs/PlaceMixturePartner.lean
++++ conditional/QS/Proofs/PlaceMixturePartner.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureHalfChart
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two partner equations. Here J₁ is the original N₂ normalization. Both equations are
+ obtained from the actual linear pole, with its own leading spin L. -/
+--- QS/Proofs/PlaceMixturePivot.lean
++++ conditional/QS/Proofs/PlaceMixturePivot.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureCoeff
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Division-free substitution of one linear equation. If U X = V,
+ multiplying each row by U to the necessary power allows X to be
+--- QS/Proofs/PlaceMixturePolar.lean
++++ conditional/QS/Proofs/PlaceMixturePolar.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The three pole parts at a spin pole, retaining their constant terms for the quadratic comparison.
+ Here z = 1/k. The dimensionless second coefficients A, B and W are
+--- QS/Proofs/PlaceMixturePull.lean
++++ conditional/QS/Proofs/PlaceMixturePull.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureSpinEnd
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Algebraic substitution on the sinusoid. Differentiate using D t = n r z, D z = n r (1−2t)/2
+ and D k = k(p−x). Torsion comes from Riccati, with no division by a turning speed. All
+--- QS/Proofs/PlaceMixtureQuadratic.lean
++++ conditional/QS/Proofs/PlaceMixtureQuadratic.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureUniform
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Quadratic pole comparison. -/
+ 
+--- QS/Proofs/PlaceMixtureQuarter.lean
++++ conditional/QS/Proofs/PlaceMixtureQuarter.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureFirst
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The special b₂₀ value required for J's 5/2 projection. -/
+ 
+--- QS/Proofs/PlaceMixtureResidual.lean
++++ conditional/QS/Proofs/PlaceMixtureResidual.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceMixtureTransfer
+ public import QS.Proofs.PlaceMixtureCheck
+ public import QS.Proofs.PlaceSpinLiftSpinIdentity
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The projected rows at spin poles at 6/5 (false) and 5/2 (true). Slots 13,14 hold the incoming
+ fractional variation of V,U. Slots 9,10,11 hold the three unknown projected coefficients. The
+--- QS/Proofs/PlaceMixtureSamples.lean
++++ conditional/QS/Proofs/PlaceMixtureSamples.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.PlaceMixturePull
+ import QS.Lib.CertSum
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! All but at most two values of the parameter give actual zeros
+ of the scalar pullback. This removes Laurent fields and valuations
+--- QS/Proofs/PlaceMixtureSecond.lean
++++ conditional/QS/Proofs/PlaceMixtureSecond.lean
+@@ -4,6 +4,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two rows that compare the resonant coefficient across
+ different places. Their inhomogeneous parts use only common profiles. -/
+--- QS/Proofs/PlaceMixtureSecondRows.lean
++++ conditional/QS/Proofs/PlaceMixtureSecondRows.lean
+@@ -1,6 +1,12 @@
+ module
+ 
+ public import QS.Proofs.PlaceMixtureLift
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Order two in the resonant r = −1 chart. Slots 9,10,11 give
+ dimensionless second coefficients and 13 gives the common P. -/
+--- QS/Proofs/PlaceMixtureSequence.lean
++++ conditional/QS/Proofs/PlaceMixtureSequence.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.PlaceMixturePivot
+ import QS.Lib.CertSum
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! A sequence of linear substitutions on vanishing polynomials.
+ The final comparison allows either sign of each primitive equation.
+--- QS/Proofs/PlaceMixtureSinusoid.lean
++++ conditional/QS/Proofs/PlaceMixtureSinusoid.lean
+@@ -5,6 +5,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! From the two compactness relations to the exact sinusoid. The two coordinate identities avoid
+ square roots of curvature. -/
+--- QS/Proofs/PlaceMixtureSlopes.lean
++++ conditional/QS/Proofs/PlaceMixtureSlopes.lean
+@@ -4,6 +4,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Principal parts of the differential expression `diffPart`, with the constant term retained.
+ The second comparison uses the unscaled derivative D. -/
+--- QS/Proofs/PlaceMixtureSpinEnd.lean
++++ conditional/QS/Proofs/PlaceMixtureSpinEnd.lean
+@@ -4,6 +4,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Exact inputs to the last polynomial test. All poles have disappeared from the input. The proof
+ recovers those inputs from one arbitrary pole and the global compactness equations. -/
+--- QS/Proofs/PlaceMixtureSpinM.lean
++++ conditional/QS/Proofs/PlaceMixtureSpinM.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.PlaceMixtureCompare
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two order-one M equations of J. These identify the scalar
+ profiles needed by the last sinusoid elimination. -/
+--- QS/Proofs/PlaceMixtureSubstFit.lean
++++ conditional/QS/Proofs/PlaceMixtureSubstFit.lean
+@@ -4,6 +4,12 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the table on the three scalar classes. -/
+ 
+--- QS/Proofs/PlaceMixtureSubstitute.lean
++++ conditional/QS/Proofs/PlaceMixtureSubstitute.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.PlaceMixtureSamples
+ public import QS.Proofs.PlaceMixtureReduce
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The table of substitutions for the spin test. Slots 0,1,2 are exactly the
+ arguments of SpinEnd.point, 3 is the sinusoidal parameter, 4 and 5 are
+--- QS/Proofs/PlaceMixtureSum.lean
++++ conditional/QS/Proofs/PlaceMixtureSum.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.PlaceMixtureCoeff
+ public import QS.Lib.PlaceMixtureBezout
+ import QS.Lib.CertSum
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The seven scalar combinations in the spin test. Given four vanishing coefficients, use an
+ arbitrary linear combination of them to recover one equation in V,M,W (or V,M,d). For Q we
+--- QS/Proofs/PlaceMixtureThird.lean
++++ conditional/QS/Proofs/PlaceMixtureThird.lean
+@@ -4,6 +4,12 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No fractional powers between two and three. Only tilt needs
+ a third coefficient to regularize the quadratic pole relation. -/
+--- QS/Proofs/PlaceMixtureTwo.lean
++++ conditional/QS/Proofs/PlaceMixtureTwo.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceMixtureAdvance
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Advance the actual three errors to the second integer power.
+ The projected first coefficient is unique once the error is O(z). -/
+--- QS/Proofs/PlaceMixtureUniform.lean
++++ conditional/QS/Proofs/PlaceMixtureUniform.lean
+@@ -4,6 +4,12 @@
+ public import QS.Proofs.PlaceMixtureCompare
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Compactness gives the norm and mixed-term identities with arbitrary coefficients. Read off the
+ principal parts first, then compare the constants using the two equations
+--- QS/Proofs/PlaceMixtureVariation.lean
++++ conditional/QS/Proofs/PlaceMixtureVariation.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceSpinLiftSpinHigh
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Discard the two intermediate columns at a noninteger order.
+ Their products do not reach the last column. This allows exactly
+--- QS/Proofs/PlaceSpinLiftDropBase.lean
++++ conditional/QS/Proofs/PlaceSpinLiftDropBase.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceSpinLiftInput
+ public import QS.Data.PlaceSpinLift
+ public import QS.Data.ClockDiskInputRow42
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The projection of 120 C₄₂. Here Q,C,M are already multiplied by 3,24,12. The last two
+ subtractions with the multipliers in `QS.Data.PlaceSpinLift` remove weights six and five. The
+--- QS/Proofs/PlaceSpinLiftDropInterval.lean
++++ conditional/QS/Proofs/PlaceSpinLiftDropInterval.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceSpinLiftDropBase
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! All differential subtractions are made on the original open
+ interval, before taking Taylor germs. The oscillator zeros apply to
+--- QS/Proofs/PlaceSpinLiftDropOrder.lean
++++ conditional/QS/Proofs/PlaceSpinLiftDropOrder.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceSpinLiftSpinFit
+ import QS.Lib.ParticularPlaceSpinReady
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The discarded weights at most two cannot affect the projection
+ of the band at weight four. This comparison uses the actual place. -/
+--- QS/Proofs/PlaceSpinLiftDropTransfer.lean
++++ conditional/QS/Proofs/PlaceSpinLiftDropTransfer.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceSpinLiftDropInterval
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.IntervalCases
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No seventh derivative is needed in the germ comparison. The only
+ new slot beyond the coefficients of `PlaceProjection` is the constant B₄₀ at 39. -/
+--- QS/Proofs/PlaceSpinLiftDropVerify.lean
++++ conditional/QS/Proofs/PlaceSpinLiftDropVerify.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceSpinLiftDropBase
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The band and the residual are checked directly against the
+ particular quartic polynomial and the actual lower rows. -/
+@@ -12,20 +16,15 @@
+ open Cert Face Rows
+ 
+ -- Long coefficient lists are traversed by kernel reduction.
+-set_option maxRecDepth 1000000
++class DropTest : Prop where
++  admissible : (ready qs (trim rowQ) && ready cc (trim rowC) && ready ms (trim cleanM)) = true
++  checked : (RowLift.suppOk (List.range 40 ++ [44,45,46,47]) 48 (orAll residual) &&
++      good (weight 1 0 1) flat 2 0 residual) = true
+ 
+--- The kernel traverses all three derivative chains through Q⁽⁵⁾, C⁽³⁾ and M⁽²⁾.
+-set_option maxHeartbeats 2000000 in
+-theorem admissible :
+-    (ready qs (trim rowQ) && ready cc (trim rowC) && ready ms (trim cleanM)) = true := by
+-  decide +kernel
++theorem admissible [h : DropTest] : (ready qs (trim rowQ) && ready cc (trim rowC) && ready ms (trim cleanM)) = true := h.admissible
++theorem checked [h : DropTest] : (RowLift.suppOk (List.range 40 ++ [44,45,46,47]) 48 (orAll residual) &&
++      good (weight 1 0 1) flat 2 0 residual) = true := h.checked
+ 
+--- The kernel reduces 120 C₄₂ against thirteen multiples of the lower rows
+--- and their derivatives and the 986-term band before checking support and weight.
+-set_option maxHeartbeats 24000000 in
+-theorem checked :
+-    (RowLift.suppOk (List.range 40 ++ [44,45,46,47]) 48 (orAll residual) &&
+-      good (weight 1 0 1) flat 2 0 residual) = true := by
+-  decide +kernel
++#print QS.PressurePlace.LiftJet.Spin.Drop.DropTest
+ 
+ end QS.PressurePlace.LiftJet.Spin.Drop
+--- QS/Proofs/PlaceSpinLiftFastEqs.lean
++++ conditional/QS/Proofs/PlaceSpinLiftFastEqs.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the first three resonant equations. -/
+ 
+--- QS/Proofs/PlaceSpinLiftFastFinish.lean
++++ conditional/QS/Proofs/PlaceSpinLiftFastFinish.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The sign A/n is imaginary. Reality removes the two odd terms,
+ so t is independent of every local choice, including the place. -/
+--- QS/Proofs/PlaceSpinLiftFastFit.lean
++++ conditional/QS/Proofs/PlaceSpinLiftFastFit.lean
+@@ -6,6 +6,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the symbolic inputs and the homogeneous pencil.
+ Only the coefficient in the last column is tested at a fractional step.
+--- QS/Proofs/PlaceSpinLiftFastSteps.lean
++++ conditional/QS/Proofs/PlaceSpinLiftFastSteps.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Advancing through the possible resonances. The hypotheses on the
+ errors are strict relative to the preceding power. If one dominates the
+--- QS/Proofs/PlaceSpinLiftInput.lean
++++ conditional/QS/Proofs/PlaceSpinLiftInput.lean
+@@ -5,6 +5,10 @@
+ public import QS.Proofs.PlaceProjection
+ public import QS.Lib.ParticularPlaceFastShift
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Local row hypotheses with the profile slot meanings retained.
+ `PlaceProjection` supplies the *same* remainder for both charts. -/
+--- QS/Proofs/PlaceSpinLiftSeven.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSeven.lean
+@@ -3,6 +3,11 @@
+ public import QS.Proofs.PlaceSpinLiftSevenData
+ public import QS.Proofs.PlaceSpinLiftSevenCheck
+ public import QS.Proofs.PlaceSpinLiftDropVerify
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.LiftJet.Spin.Drop.DropTest]
++variable [test1 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No pole of ratio −7/16. The first projection of the lowered
+ quartic already contradicts the other rows. -/
+--- QS/Proofs/PlaceSpinLiftSevenCheck.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSevenCheck.lean
+@@ -5,6 +5,10 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The spin test at r = −7/16. Slot 8 carries X₁ = 32/25. `QS.Data.PlaceSpinLift` supplies the
+ band. -/
+--- QS/Proofs/PlaceSpinLiftSevenData.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSevenData.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceSpinLiftDropOrder
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! All the equations now hold at a common tuple of coefficients,
+ including the unrestricted C₄₃ residual. -/
+--- QS/Proofs/PlaceSpinLiftSpinApply.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinApply.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceSpinLiftSpinRegular
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Specialization to the common orbit data. -/
+ 
+--- QS/Proofs/PlaceSpinLiftSpinCoeff.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinCoeff.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! First coefficients in the spin normalization. The local coordinate
+ here stays 1/k. The factors t/n convert to the scaled coordinate. -/
+--- QS/Proofs/PlaceSpinLiftSpinData.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinData.lean
+@@ -6,6 +6,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of J with z = 1/k and the original signed n. -/
+ 
+--- QS/Proofs/PlaceSpinLiftSpinFit.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinFit.lean
+@@ -4,6 +4,10 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Extend the parameters by the slots of `PlaceProjection`. All four equations then
+ use one and the same jet, also after linear projection. -/
+--- QS/Proofs/PlaceSpinLiftSpinHigh.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinHigh.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! No early spin errors. The test stops at 1/2 for the first two
+ speeds, before the first possible fractional resonance. -/
+--- QS/Proofs/PlaceSpinLiftSpinIdentity.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinIdentity.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceSpinLiftSpinCoeff
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Order-one combinations at a spin pole. All terms have the common
+ factor n²t after normalization. A multiple of M at order zero
+--- QS/Proofs/PlaceSpinLiftSpinRegular.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinRegular.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceSpinLiftSpinFit
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Recover the profile conditions from first projections, with the
+ order-two Riccati constraint used only at the unit speed. -/
+--- QS/Proofs/PlaceSpinLiftSpinRes.lean
++++ conditional/QS/Proofs/PlaceSpinLiftSpinRes.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The resonant Riccati step at r = −1. Write a = jn, H = L+a,
+ T = zY, W = (x−a)/z. Then
+--- QS/Proofs/PlaceTiltLiftBase.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBase.lean
+@@ -8,6 +8,10 @@
+ import QS.Lib.RowLiftSound
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Common inputs for linear poles with bounded or divergent spin. The coordinate is z = 1/k.
+ All rows use the same extended profile vector, including the four
+--- QS/Proofs/PlaceTiltLiftBothAdvance.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothAdvance.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.LinearCombination
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Any proposed Taylor series solving the three evolution equations
+ through order j agrees with the actual series through order j.
+--- QS/Proofs/PlaceTiltLiftBothConflict.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothConflict.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceTiltLiftBothOrder
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! In the simultaneous case the calibrated M and N rows suffice.
+ After the second compatibility test, `BothHigh` verifies the proposed
+--- QS/Proofs/PlaceTiltLiftBothFirst.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothFirst.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothLeading
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Order one of K. We use M and N alone for compatibility. In N
+ we isolate the multiple of Q and the multiple of M first. The remaining
+--- QS/Proofs/PlaceTiltLiftBothHigh.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothHigh.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothSecond
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Three more terms of the simultaneous series. After extracting
+ the power of n/A and the imaginary unit S where needed, these are
+--- QS/Proofs/PlaceTiltLiftBothInput.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothInput.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.ParticularPlaceLargeBound
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Initial limits for the simultaneous case. The nonzero residue
+ of x/k fixes its order, hence also the residue of (p−x)/k. -/
+--- QS/Proofs/PlaceTiltLiftBothLast.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothLast.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothThird
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Eliminate W b₁₂ between the third and the last two M coefficients.
+ After multiplying by W and clearing denominators the forms are
+--- QS/Proofs/PlaceTiltLiftBothLeading.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothLeading.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftBothPencil
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Initial profile identities in the simultaneous case, including
+ the nonzero b₁₁ terms before the two real-part tests. -/
+--- QS/Proofs/PlaceTiltLiftBothOrder.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothOrder.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftBothSecond
+ public import QS.Proofs.PlaceTiltLiftBothParams
+ import Mathlib.Tactic.IntervalCases
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Finish order two and instantiate the plan for all remaining orders. -/
+ 
+--- QS/Proofs/PlaceTiltLiftBothParams.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothParams.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftBothSeries
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the finite checks. The two arguments D and H of
+ a plan stand for the profile difference and the fourth current. -/
+--- QS/Proofs/PlaceTiltLiftBothPencil.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothPencil.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The simultaneous branch of linear tilt and spin. Write the limiting spin as A S.
+ The same indicial test works at every positive rational order. -/
+--- QS/Proofs/PlaceTiltLiftBothRoot.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothRoot.lean
+@@ -6,6 +6,10 @@
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The irrational cubic for simultaneous linear tilt and spin. Modulo 31 its homogenization
+ has no zero except the origin. This excludes every positive rational
+--- QS/Proofs/PlaceTiltLiftBothSecond.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothSecond.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothSeries
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Second-order compatibility. The coefficient of M determines I₄.
+ After eliminating it, N gives an affine formula for D in χ. -/
+--- QS/Proofs/PlaceTiltLiftBothSeries.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothSeries.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothTest
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Coordinates for K. W = n I₂, χ = W²/n⁴, D = b₀₂ − b₂₀.
+ Use one common denominator for the rational constants in the five
+--- QS/Proofs/PlaceTiltLiftBothSolve.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothSolve.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Multiply C by S. Subtracting the Q and M multiples from N
+ leaves a linear system in X = n X₁, Y = S n U₁ and S G. Its third
+--- QS/Proofs/PlaceTiltLiftBothStart.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothStart.lean
+@@ -4,6 +4,10 @@
+ public import QS.Proofs.PlaceTiltLiftBothSolve
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the first K test, keeping real profiles
+ separate from the complex local amplitudes. -/
+--- QS/Proofs/PlaceTiltLiftBothTest.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothTest.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceTiltLiftBothAdvance
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Reading a compatibility condition on the now certified series.
+ The zero error column contributes nothing to any row. -/
+--- QS/Proofs/PlaceTiltLiftBothThird.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBothThird.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Proofs.PlaceTiltLiftBothHigh
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! M₃ contains W b₁₂. Eliminate this term in N₃, whose coefficient
+ of S now has only Wχ, W and the constant term. Since S is imaginary,
+--- QS/Proofs/PlaceTiltLiftBounded.lean
++++ conditional/QS/Proofs/PlaceTiltLiftBounded.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.ParticularPlaceTilt
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The error estimates used by compactness. After determining two
+ coefficients, advance once more to exclude any remaining order below
+--- QS/Proofs/PlaceTiltLiftChart.lean
++++ conditional/QS/Proofs/PlaceTiltLiftChart.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftBase
+ public import QS.Proofs.PlaceTiltLiftCheck
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The three normalized unknowns are x/k, (p−x)/k and Y/k.
+ A chart keeps two earlier columns and a final error scale f.
+--- QS/Proofs/PlaceTiltLiftCompare.lean
++++ conditional/QS/Proofs/PlaceTiltLiftCompare.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two lifts at bounded spin. At a fixed square of the leading amplitude all poles have the
+ same spin limit and the same correction to k²(x−L), whether or not the signs agree. -/
+--- QS/Proofs/PlaceTiltLiftCompat.lean
++++ conditional/QS/Proofs/PlaceTiltLiftCompat.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftFirst
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Interpretation of the first compatibility test on the actual
+ extended profile vector. -/
+--- QS/Proofs/PlaceTiltLiftFirst.lean
++++ conditional/QS/Proofs/PlaceTiltLiftFirst.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftPencil
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! First-order compatibility at a bounded-spin pole. Riccati gives
+ V₁ = 2 X₁ and Q expresses n b₁₁ in terms of X₁. Thus both M and N
+--- QS/Proofs/PlaceTiltLiftNext.lean
++++ conditional/QS/Proofs/PlaceTiltLiftNext.lean
+@@ -3,6 +3,10 @@
+ public import QS.Proofs.PlaceTiltLiftPencil
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Common coefficients at fixed y = A². The first C coefficient fixes
+ the spin limit, and at order two Q fixes A X₂, where X₂ refers to
+--- QS/Proofs/PlaceTiltLiftPencil.lean
++++ conditional/QS/Proofs/PlaceTiltLiftPencil.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Linear tilt at a pole with bounded spin. After eliminating the speed
+ using Riccati the homogeneous equations separate. Of the four possible
+--- QS/Proofs/PlaceTiltLiftSteps.lean
++++ conditional/QS/Proofs/PlaceTiltLiftSteps.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceTiltLiftChart
+ import Mathlib.Tactic.Linarith
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Advancing by a power of z = 1/k without assuming unramifiedness.
+ The indicial calculation is used only if one of the three errors
+--- QS/Proofs/PlaceTiltLiftTaylor.lean
++++ conditional/QS/Proofs/PlaceTiltLiftTaylor.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceTiltLiftChart
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Ordinary Taylor columns, truncated by valuation. The simultaneous
+ tilt calculation goes beyond the three steps in the bounded chart.
+--- QS/Proofs/PlaceTiltLiftTrack.lean
++++ conditional/QS/Proofs/PlaceTiltLiftTrack.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceTiltLiftTaylor
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Simultaneous evaluation in true Taylor series and in the homogeneous
+ linearization. The d-column of the latter measures the difference from
+--- QS/Proofs/PlaceTiltLiftTrackFit.lean
++++ conditional/QS/Proofs/PlaceTiltLiftTrackFit.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Proofs.PlaceTiltLiftTrackRow
+ import Mathlib.Tactic.Ring
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! The two-column expansion for the normalized motion and its jet.
+ The first column is a proposed series. The second uses the same
+--- QS/Proofs/PlaceTiltLiftTrackRow.lean
++++ conditional/QS/Proofs/PlaceTiltLiftTrackRow.lean
+@@ -4,6 +4,10 @@
+ import QS.Lib.CertSum
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Proofs.PlaceZeroSignedQuarticCheck
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Transfer calibrated rows, with all weights retained, to Taylor
+ coefficients plus the independent homogeneous column. -/
+--- QS/Proofs/PlaceZeroSignedComplete.lean
++++ conditional/QS/Proofs/PlaceZeroSignedComplete.lean
+@@ -3,6 +3,9 @@
+ public import QS.Proofs.PlaceZeroSignedQuarticCheck
+ public import QS.Proofs.PlaceZeroSignedQuarticApply
+ public import QS.Proofs.ClockDiskInput
++
++variable [test0 : QS.PressurePlace.SignedZero.Quartic.PlaceTest]
++
+ 
+ /-! Use C₄₂ only on the surviving opposite-sign candidate. -/
+ 
+--- QS/Proofs/PlaceZeroSignedQuarticCheck.lean
++++ conditional/QS/Proofs/PlaceZeroSignedQuarticCheck.lean
+@@ -11,9 +11,11 @@
+ 
+ namespace QS.PressurePlace.SignedZero.Quartic
+ 
+-set_option maxRecDepth 1000000 in
+--- The substitution uses all 7811 terms of the unrestricted row.
+-set_option maxHeartbeats 8000000 in
+-theorem exceptional_check : checkE QS.PressurePlace.Quartic.row42 = true := by decide +kernel
++class PlaceTest : Prop where
++  exceptional_check : checkE QS.PressurePlace.Quartic.row42 = true
++
++theorem exceptional_check [h : PlaceTest] : checkE QS.PressurePlace.Quartic.row42 = true := h.exceptional_check
++
++#print QS.PressurePlace.SignedZero.Quartic.PlaceTest
+ 
+ end QS.PressurePlace.SignedZero.Quartic

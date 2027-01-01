@@ -1,0 +1,1215 @@
+2026-12-28T07:08:53 base .tmp/mix/build output .tmp/ranktwo cuts ['shell', 'star'] changed graph 69
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T07:08:55 RUN QS.Proofs.AlgFastBranchStar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchStar.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchStar.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchStar.lean:26:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:09:01 OK QS.Proofs.AlgFastBranchStar sec 6.321
+2026-12-28T07:09:01 RUN QS.Proofs.AlgFastConicFixed lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastConicFixed.olean .tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:44:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.quart_value`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:44:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:61:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:101:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFastConicFixed.0.QS.Conic20.Fixed.tilt`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:101:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:129:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:156:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.Fixed.constant`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:156:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:208:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFastConicFixed.0.QS.Conic20.Fixed.angular_eq`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:208:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:217:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:240:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:275:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFixed.lean:300:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:09:19 OK QS.Proofs.AlgFastConicFixed sec 17.517
+2026-12-28T07:09:21 RUN QS.Proofs.AlgFastConicResolve lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastConicResolve.olean .tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:28:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.sign`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:28:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:41:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.Projection.down`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:41:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:44:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:56:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:62:8: warning: The instance assumption `[CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicResolve.lean:92:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:09:40 OK QS.Proofs.AlgFastConicResolve sec 19.363
+2026-12-28T07:09:40 RUN QS.Proofs.AlgFastConicFinish lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastConicFinish.olean .tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:30:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.Seen.atVal`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:30:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:34:0: warning: automatically included section variable(s) unused in theorem `QS.Conic20.Seen.vanish`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:34:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:47:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:69:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:93:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:136:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFastConicFinish.0.QS.Conic20.View.active`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:136:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:142:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:148:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:156:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:170:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:180:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:189:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:198:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:230:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastConicFinish.lean:242:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:09:53 OK QS.Proofs.AlgFastConicFinish sec 12.441
+2026-12-28T07:09:53 RUN QS.Proofs.AlgFixedVertical lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFixedVertical.olean .tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:33:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFixedVertical.0.QS.Conic20.Fixed.bounds`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:33:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:42:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:59:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFixedVertical.0.QS.Conic20.Fixed.included`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:59:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:83:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:126:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgFixedVertical.0.QS.Conic20.Fixed.reciprocal`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:126:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:135:16: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFixedVertical.lean:167:8: warning: The instance assumption `[Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:10:28 OK QS.Proofs.AlgFixedVertical sec 34.805
+2026-12-28T07:10:39 RUN QS.Proofs.AlgSecondarySection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgSecondarySection.olean .tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:57:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Side.angular`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:57:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:57:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:60:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Regular.angular_remainder`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:60:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:60:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:67:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.angular_third_eq`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:67:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:67:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:72:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:72:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:85:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.SecondaryRows.profile`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:85:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:85:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:89:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:89:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:115:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Regular.angular_rows`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:115:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:115:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:123:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:123:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:136:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:136:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:157:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:157:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:192:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Path.side_pole`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:192:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:192:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:219:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:219:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:228:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondarySection.lean:228:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:11:30 OK QS.Proofs.AlgSecondarySection sec 51.729
+2026-12-28T07:11:30 RUN QS.Proofs.AlgSecondaryTransport lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgSecondaryTransport.olean .tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:39:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.AlgSecondaryTransport.0.QS.RankTransverse.V.Fast.Angle.Right.early`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:39:16: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:39:16: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:59:16: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:59:16: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:78:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:78:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:119:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryTransport.lean:119:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:11:39 OK QS.Proofs.AlgSecondaryTransport sec 8.506
+2026-12-28T07:11:39 RUN QS.Proofs.AlgSecondaryCompare lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgSecondaryCompare.olean .tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:40:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Reads.eq`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:40:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:40:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:47:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:47:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:51:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Reads.neg`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:51:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:51:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:55:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:55:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:59:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:59:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:63:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Reads.target`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:63:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:63:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:75:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:75:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:81:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:81:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:86:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:86:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:100:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:100:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:121:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryCompare.lean:121:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:11:44 OK QS.Proofs.AlgSecondaryCompare sec 5.589
+2026-12-28T07:11:44 RUN QS.Proofs.AlgSecondaryEliminate lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgSecondaryEliminate.olean .tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:66:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Eliminate.project`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:66:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:66:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:107:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Eliminate.determinants`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:107:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:107:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:131:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Eliminate.zero_angle`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:131:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:131:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:159:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Angle.Right.Compute.Eliminate.moving_angle`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:159:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:159:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:195:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:195:8: warning: The instance assumption `[Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:214:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgSecondaryEliminate.lean:214:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:11:58 OK QS.Proofs.AlgSecondaryEliminate sec 13.245
+2026-12-28T07:11:59 RUN QS.Proofs.AlgFastBranchPoleTests lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchPoleTests.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:38:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:42:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:49:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Angle.axis`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:49:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:54:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Isotropic.tilt`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:54:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:59:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Isolated.exclude`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:59:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:62:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.LargeTilt.exclude`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:62:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:67:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Vertical.line`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:67:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:76:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:91:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:98:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Vertical.beta`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:98:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:103:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Station.first`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:103:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:112:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Station.second`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPoleTests.lean:112:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:06 OK QS.Proofs.AlgFastBranchPoleTests sec 6.187
+2026-12-28T07:12:06 RUN QS.Proofs.AlgFastBranchSecondary lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchSecondary.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:29:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Path.incompatible`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:29:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:29:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:43:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Path.base_zero`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:43:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:43:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:47:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Path.at_center`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:47:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:47:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:56:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:56:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:65:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:65:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:78:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.Path.no_neg_two`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:78:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:78:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:83:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:83:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:102:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:102:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:131:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:131:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:149:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:149:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:170:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:170:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:205:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:205:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:228:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:228:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:234:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:234:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:239:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:239:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:246:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSecondary.lean:246:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:24 OK QS.Proofs.AlgFastBranchSecondary sec 18.122
+2026-12-28T07:12:24 RUN QS.Proofs.AlgFastBranchPrincipal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchPrincipal.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean:24:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Angle.unit`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean:24:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean:35:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Vertical.sign`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean:35:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchPrincipal.lean:53:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:28 OK QS.Proofs.AlgFastBranchPrincipal sec 3.957
+2026-12-28T07:12:28 RUN QS.Proofs.AlgFastBranchSelection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchSelection.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:28:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.Fast.Branch.Signed.signed_lift`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:28:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:28:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:34:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:34:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:40:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchSelection.lean:40:8: warning: The instance assumption `[StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:31 OK QS.Proofs.AlgFastBranchSelection sec 3.698
+2026-12-28T07:12:31 RUN QS.Proofs.AlgFastBranchFinish lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/AlgFastBranchFinish.olean .tmp/ranktwo/src/QS/Proofs/AlgFastBranchFinish.lean
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchFinish.lean:22:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/AlgFastBranchFinish.lean:22:8: warning: The instance assumption `[Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:36 OK QS.Proofs.AlgFastBranchFinish sec 4.986
+2026-12-28T07:12:37 RUN QS.Proofs.ParticularAlgSurface lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/ParticularAlgSurface.olean .tmp/ranktwo/src/QS/Proofs/ParticularAlgSurface.lean
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgSurface.lean:28:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgSurface.lean:28:8: warning: The instance assumption `[Branch.Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Branch.Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgSurface.lean:37:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgSurface.lean:37:8: warning: The instance assumption `[Branch.Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Branch.Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:42 OK QS.Proofs.ParticularAlgSurface sec 4.815
+2026-12-28T07:12:43 RUN QS.Proofs.ParticularAlgPositive lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/ParticularAlgPositive.olean .tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean:28:0: warning: automatically included section variable(s) unused in theorem `QS.ParticularAlg.tilt_of_components`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean:28:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean:28:8: warning: The instance assumption `[Fast.Branch.Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Fast.Branch.Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean:49:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgPositive.lean:49:8: warning: The instance assumption `[Fast.Branch.Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Fast.Branch.Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:12:49 OK QS.Proofs.ParticularAlgPositive sec 5.32
+2026-12-28T07:12:49 RUN QS.Proofs.ParticularAlgebraicity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/ranktwo/src -o .tmp/ranktwo/build/QS/Proofs/ParticularAlgebraicity.olean .tmp/ranktwo/src/QS/Proofs/ParticularAlgebraicity.lean
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgebraicity.lean:14:15: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/ranktwo/src/QS/Proofs/ParticularAlgebraicity.lean:14:15: warning: The instance assumption `[Fast.Branch.Signed.StarSeries.Compute.StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Fast.Branch.Signed.StarSeries.Compute.StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+theorem QS.ParticularAlgebraicity.with_tests : ∀ [test0 : IndependentClock.Shell.CutTest.ShellTest]
+  [test1 : Fast.Branch.Signed.StarSeries.Compute.StarTest], ParticularAlgebraicity :=
+fun [IndependentClock.Shell.CutTest.ShellTest] [Fast.Branch.Signed.StarSeries.Compute.StarTest] d J hj hr hm hp h4 hf =>
+  Exists.casesOn (subarc hj hr hm) fun U h =>
+    And.casesOn h fun hu right =>
+      And.casesOn right fun hne right =>
+        And.casesOn right fun ho right =>
+          And.casesOn right fun hc right =>
+            And.casesOn right fun hk hg =>
+              have hru := regular_restrict hr hu ho;
+              have h4u := p4_restrict hu h4;
+              have hu' :=
+                Or.casesOn hg
+                  (fun hpos =>
+                    have ha := Rows.regular_analytic hru h4u hpos;
+                    ⟨ha, fun s hs =>
+                      regular_algebraic
+                        { connected := hc, regular := hru, center := hs, moving := hk, positive := hpos,
+                          particular := particular_restrict hu hp, rows := h4u, analytic := ha }
+                        (trig_restrict hu hf)⟩)
+                  fun hz =>
+                  have hR := ratesOn_of_riccatiOn hru h4u.left;
+                  ⟨zero_analytic hru hR hz, fun x hs => zero_algebraic hru hR hz hs⟩;
+              ⟨fun ha =>
+                Exists.casesOn (motive := fun x => ∀ s ∈ J, d.LowerAlgebraicAt s) hne fun s hs =>
+                  propagate hj hr hm ha (hu hs) (hu'.right s hs),
+                Exists.intro U ⟨hu, ⟨hne, ⟨ho, ⟨hc, ⟨hk, ⟨hg, hu'⟩⟩⟩⟩⟩⟩⟩
+'QS.ParticularAlgebraicity.with_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:12:54 OK QS.Proofs.ParticularAlgebraicity sec 5.247
+2026-12-28T07:12:54 compiled 69 of 69 pending []

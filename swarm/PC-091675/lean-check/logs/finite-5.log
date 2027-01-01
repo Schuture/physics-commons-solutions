@@ -1,0 +1,64 @@
+2026-12-28T05:31:23 base .tmp/build output .tmp/conditional3 cuts ['angular', 'clock', 'endpoint', 'mixed', 'quartic', 'right', 'shell', 'star', 'tilt'] changed graph 189
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T05:31:26 RUN QS.Proofs.LargeTiltEndpointCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional3/src -o .tmp/conditional3/build/QS/Proofs/LargeTiltEndpointCheck.olean .tmp/conditional3/src/QS/Proofs/LargeTiltEndpointCheck.lean
+.tmp/conditional3/src/QS/Proofs/LargeTiltEndpointCheck.lean:19:8: warning: The instance assumption `[EndpointTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : EndpointTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Proofs/LargeTiltEndpointCheck.lean:20:8: warning: The instance assumption `[EndpointTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : EndpointTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.LargeTilt.Endpoint.Rows.EndpointTest : Prop
+number of parameters: 0
+fields:
+  QS.LargeTilt.Endpoint.Rows.EndpointTest.first_checked : firstTest = true
+  QS.LargeTilt.Endpoint.Rows.EndpointTest.last_checked : lastTest = true
+constructor:
+  QS.LargeTilt.Endpoint.Rows.EndpointTest.mk (first_checked : firstTest = true) (last_checked : lastTest = true) :
+    EndpointTest
+
+2026-12-28T05:31:38 OK QS.Proofs.LargeTiltEndpointCheck sec 11.833
+2026-12-28T05:31:38 RUN QS.Proofs.LargeTiltEndpoint lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional3/src -o .tmp/conditional3/build/QS/Proofs/LargeTiltEndpoint.olean .tmp/conditional3/src/QS/Proofs/LargeTiltEndpoint.lean
+.tmp/conditional3/src/QS/Proofs/LargeTiltEndpoint.lean:20:15: warning: The instance assumption `[Endpoint.Rows.EndpointTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Endpoint.Rows.EndpointTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:31:42 OK QS.Proofs.LargeTiltEndpoint sec 3.95
+2026-12-28T05:31:43 RUN QS.Proofs.TransverseLargeTiltRowsCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional3/src -o .tmp/conditional3/build/QS/Proofs/TransverseLargeTiltRowsCheck.olean .tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:33:4: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:34:4: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:35:4: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:36:4: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:43:2: error: Tactic `simp` failed with a nested error:
+maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+.tmp/conditional3/src/QS/Proofs/TransverseLargeTiltRowsCheck.lean:42:8: warning: The instance assumption `[IndependentClock.Shell.CutTest.ShellTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Shell.CutTest.ShellTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:31:49 FAIL QS.Proofs.TransverseLargeTiltRowsCheck 1

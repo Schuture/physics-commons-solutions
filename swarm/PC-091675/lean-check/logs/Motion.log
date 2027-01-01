@@ -1,0 +1,13 @@
+Verification.Paper.motion {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (result : Conclusion U Γ B p s) :
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      (∀ (v w : ℝ) (x : E3), rotatePoint o e (v + w) x = rotatePoint o e v (rotatePoint o e w x)) ∧
+        (∀ (v : ℝ) (x : E3), rotatePoint o e (v + 2 * Real.pi) x = rotatePoint o e v x) ∧
+          (∀ (v : ℝ), Isometry (rotatePoint o e v) ∧ Function.Surjective (rotatePoint o e v)) ∧
+            (∀ (v a : ℝ), rotatePoint o e v (o + a • e) = o + a • e) ∧
+              (∀ x ∈ Γ, rotatePoint o e Real.pi x ≠ x) ∧
+                ∀ (v : ℝ),
+                  rotatePoint o e v '' U = U ∧
+                    (∀ x ∈ U, B (rotatePoint o e v x) = rotateVector e v (B x) ∧ p (rotatePoint o e v x) = p x) ∧
+                      ∀ x ∈ U \ Γ, rotatePoint o e v x ∈ U \ Γ ∧ s (rotatePoint o e v x) = s x
+'Verification.Paper.motion' depends on axioms: [propext, Classical.choice, Quot.sound]

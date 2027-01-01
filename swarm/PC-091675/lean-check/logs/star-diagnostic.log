@@ -1,0 +1,61 @@
++++ dirname ../../submission/diagnostic/check-star.sh
+++ cd ../../submission/diagnostic
+++ pwd
++ here=submission/diagnostic
++ mkdir -p ../diagnostic-stars
+++ realpath ../diagnostic-stars
++ work=.tmp/diagnostic-stars
+++ realpath ../build
++ export LEAN_PATH=.tmp/diagnostic-stars:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean LEAN_NUM_THREADS=1
++ LEAN_PATH=.tmp/diagnostic-stars:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
++ LEAN_NUM_THREADS=1
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ ulimit -s 65536
++ for layer in StarPoly StarJet StarTest
++ date -Is
+2026-12-28T06:21:44-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic-stars/StarPoly.olean submission/diagnostic/StarPoly.lean
++ for layer in StarPoly StarJet StarTest
++ date -Is
+2026-12-28T06:21:56-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic-stars/StarJet.olean submission/diagnostic/StarJet.lean
++ for layer in StarPoly StarJet StarTest
++ date -Is
+2026-12-28T06:22:04-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic-stars/StarTest.olean submission/diagnostic/StarTest.lean
+'Diagnostic.Star.test_eq' depends on axioms: [propext, Quot.sound]
++ date -Is
+2026-12-28T06:22:11-05:00
++ /usr/bin/time -v lean -j1 -s65536 submission/diagnostic/TestStar.lean
+Diagnostic.Star.test_eq :
+  Diagnostic.Star.test =
+    (QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.check 23 &&
+      QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.pole)
+'Diagnostic.Star.test_eq' depends on axioms: [propext, Quot.sound]
+true
+	Command being timed: "lean -j1 -s65536 submission/diagnostic/TestStar.lean"
+	User time (seconds): 181.12
+	System time (seconds): 6.66
+	Percent of CPU this job got: 96%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:14.91
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3901064
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 11122
+	Minor (reclaiming a frame) page faults: 239126
+	Voluntary context switches: 41651
+	Involuntary context switches: 41043
+	Swaps: 0
+	File system inputs: 124112
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T06:25:26-05:00

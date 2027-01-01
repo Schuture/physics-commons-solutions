@@ -1,0 +1,4 @@
+'Orbit.Surface.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.twice.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z)
+  (I : GapReturn.Inverse S.Peak) {M : ℕ} (hm : 0 < M) (law : S.Law I M) :
+  ∃ P Q, (∃ u > 0, ↑Q = S.T u ↑P) ∧ I.m Q = I.m P ∧ I.g Q =ᶠ[𝓝 0] I.g P

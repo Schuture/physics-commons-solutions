@@ -1,0 +1,74 @@
++ date
+Mon Dec 28 04:55:39 EST 2026
++ /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o ../extra/QS/Proofs/AlgStarDirect.olean QS/Proofs/AlgStarDirect.lean
+whnf misses 8388608, entries 2107014
+whnf misses 16777216, entries 1898392
+whnf misses 25165824, entries 1548689
+whnf misses 33554432, entries 1363888
+whnf misses 41943040, entries 1209329
+whnf misses 50331648, entries 990262
+whnf misses 58720256, entries 656740
+whnf misses 67108864, entries 2572973
+whnf misses 75497472, entries 2469167
+whnf misses 83886080, entries 2335951
+whnf misses 92274688, entries 2217854
+whnf misses 100663296, entries 2104397
+whnf misses 109051904, entries 1804543
+whnf misses 117440512, entries 1493243
+whnf misses 125829120, entries 3493359
+whnf misses 134217728, entries 3321397
+whnf misses 142606336, entries 3177920
+whnf misses 150994944, entries 3085035
+whnf misses 159383552, entries 3006364
+whnf misses 167772160, entries 2866816
+whnf misses 176160768, entries 2788903
+whnf misses 184549376, entries 2631853
+whnf misses 192937984, entries 2570424
+whnf misses 201326592, entries 4510857
+whnf misses 209715200, entries 4508264
+whnf misses 218103808, entries 4475700
+whnf misses 226492416, entries 3630746
+whnf misses 234881024, entries 3590936
+whnf misses 243269632, entries 3524380
+whnf misses 251658240, entries 3448784
+whnf misses 260046848, entries 5347853
+whnf misses 268435456, entries 5191881
+whnf misses 276824064, entries 5031111
+whnf misses 285212672, entries 4935962
+whnf misses 293601280, entries 4823990
+whnf misses 301989888, entries 4819668
+whnf misses 310378496, entries 4724837
+whnf misses 318767104, entries 4562564
+whnf misses 327155712, entries 4456570
+whnf misses 335544320, entries 6443434
+whnf misses 343932928, entries 6389584
+whnf misses 352321536, entries 6226854
+whnf misses 360710144, entries 6120821
+whnf misses 369098752, entries 6086520
+whnf misses 377487360, entries 5977607
+whnf misses 385875968, entries 5892397
+whnf misses 394264576, entries 5714767
+Command terminated by signal 9
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o ../extra/QS/Proofs/AlgStarDirect.olean QS/Proofs/AlgStarDirect.lean"
+	User time (seconds): 6245.71
+	System time (seconds): 406.74
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:51:46
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 19581816
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 10486
+	Minor (reclaiming a frame) page faults: 80185683
+	Voluntary context switches: 44270
+	Involuntary context switches: 141371
+	Swaps: 0
+	File system inputs: 571352
+	File system outputs: 376
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

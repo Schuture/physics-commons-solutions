@@ -1,0 +1,345 @@
+query https://api.openalex.org/works?search=omnigenous&filter=from_publication_date%3A2026-09-01%2Cto_publication_date%3A2026-12-28&select=id%2Cpublication_date%2Cdoi%2Ctitle&sort=publication_date%3Adesc&per_page=100
+sha256 701fc9da6f3012c147cc91c3da6eee2b36214757682b12c8eb6f1f638c30d4ea
+OpenAlex results 32
+2026-12-25 https://doi.org/10.5281/zenodo.25632671 Aériel III - A Unified Theory of Finite Echoes in Energy Conversion and Quantum Charging: Sharp Finite-Duration Thermodynamic Bounds, Hidden Entanglement Sampling, Reciprocal Scattering Synthesis, Phase-Error Cancellation and Cross-Domain Physical Optimization
+2026-12-24 https://doi.org/10.5281/zenodo.25574478 Axisymmetry of exactly quasisymmetric magnetic fields without a magnetic axis: vacuum, force-free and sheared equilibria
+2026-12-24 https://doi.org/10.5281/zenodo.25586360 Rigidity of exactly quasisymmetric magnetohydrostatic equilibria on toroidal shells
+2026-12-21 https://doi.org/10.1088/1741-4326/aec88f Quasi-single-stage optimization for advanced stellarators
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28230 Optimization of Non-stellarator-symmetric Omnigenous Magnetic Fields
+2026-12-16 https://doi.org/10.48550/arxiv.2612.26303 Low-collisionality radial neoclassical transport in piecewise omnigenous stellarators
+2026-12-14 https://doi.org/10.1017/s0022377826102682 Deflation techniques for stellarator equilibrium and optimisation
+2026-12-12 https://doi.org/10.48550/arxiv.2612.20126 The ability to build vacuum stellarators is predetermined
+2026-12-08 https://doi.org/10.5281/zenodo.24973679 New Conjectures in Postmodern Physics Via the Hamzah Equation, Formally Verified in Lean 4 with Zero sorry Statements. (15).
+2026-12-08 https://doi.org/10.5281/zenodo.24972194 New Conjectures in Postmodern Physics Via the Hamzah Equation, Formally Verified in Lean 4 with Zero sorry Statements. (14).
+2026-12-06 https://doi.org/10.83249/qpf9-2p98 Verification and Ideal-MHD Stability of Analytic Non-Axisymmetric Toroidal Equilibria
+2026-12-04 https://doi.org/10.1088/1741-4326/aec575 Bayesian optimization of stellarator alpha-particle confinement using data-informed parameter spaces and dimensionality reduction
+2026-11-30 https://doi.org/10.48550/arxiv.2611.40936 Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers
+2026-11-27 https://doi.org/10.1088/1741-4326/aec30b Optimized finite- β tokamak-stellarator hybrid configurations achieved by planar dipole-field coils
+2026-11-18 https://doi.org/10.1103/wtg3-5jdv Control of the bootstrap current in approximately quasi-axisymmetric magnetic fields
+2026-11-17 https://doi.org/10.1103/jcks-2bzg Piecewise Omnigenous Magnetohydrodynamic Equilibria as Fusion Reactor Candidates
+2026-11-09 https://doi.org/10.1088/1741-4326/aeb81a The bootstrap current in the standard and strongly inward-shifted LHD configurations in the 1/ ν and plateau regimes
+2026-11-09 https://doi.org/10.48550/arxiv.2611.12689 CoilStellaration: A Dataset and Benchmark for Engineering-Aware Stellarator Coilset Generation
+2026-10-30 https://doi.org/10.1088/1741-4326/ae78e5 Summary of the theory and modelling contributions at the 30th IAEA Fusion Energy Conference (FEC 2025)
+2026-10-28 https://doi.org/10.5281/zenodo.23721356 Integrated Engineering Design of Compact ι=1 Omnigenous Analytical Stellarator Magnetic Confinement Device
+2026-10-27 https://doi.org/10.1016/j.susmat.2026.e02309 Multiscale porous structured carbon: Synthesis, design and multifunctional applications
+2026-10-27 https://doi.org/10.48550/arxiv.2610.37910 Generative modeling for fusion: a large-scale benchmark of stellarator fast-ion simulations
+2026-10-16 https://doi.org/10.1017/s0022377826102414 On the Shafranov shift in stellarators
+2026-10-13 https://doi.org/10.48550/arxiv.2610.18190 Controlling writhe in stellarator optimization
+2026-10-06 https://doi.org/10.1088/1741-4326/aea918 Systems analysis of reactor-scale stellarators with optimised plasma–coil spacing
+2026-10-05 https://doi.org/10.48550/arxiv.2610.06085 Stellarators Linking Axisymmetric Mirrors Part 1: Coil Design, MHD Equilibrium, and Physics Metrics
+2026-10-01 https://doi.org/10.1088/1361-6587/aeb1f8 Stellarator island divertor shape optimization for reduced peak heat fluxes
+2026-09-28 https://doi.org/10.1017/s0022377826102062 The geometry of flux surfaces with quasi-poloidal symmetry
+2026-09-08 https://doi.org/10.48550/arxiv.2609.09517 All field strengths are possible locally in Boozer coordinates
+2026-09-01 https://doi.org/10.1016/j.apenergy.2026.128701 Nuclear energy adoption pathways for SDG 7 in newcomer countries: Readiness barriers, technology options, and policy frameworks
+2026-09-01 https://doi.org/10.48550/arxiv.2609.01890 A novel objective function minimizes resonant trapped energetic particle losses in stellarators
+2026-09-01 https://doi.org/10.1063/5.0341763 Periodic Korteweg–de Vries potentials generate quasisymmetric magnetic fields
+query https://api.openalex.org/works?search=omnigenity&filter=from_publication_date%3A2026-09-01%2Cto_publication_date%3A2026-12-28&select=id%2Cpublication_date%2Cdoi%2Ctitle&sort=publication_date%3Adesc&per_page=100
+sha256 c961fa473569af42456bccc6c0ade7dfdc522d74ba6ceac0180229d90463a356
+OpenAlex results 223
+2026-12-25 https://doi.org/10.5281/zenodo.25632671 Aériel III - A Unified Theory of Finite Echoes in Energy Conversion and Quantum Charging: Sharp Finite-Duration Thermodynamic Bounds, Hidden Entanglement Sampling, Reciprocal Scattering Synthesis, Phase-Error Cancellation and Cross-Domain Physical Optimization
+2026-12-24 https://doi.org/10.5281/zenodo.25574478 Axisymmetry of exactly quasisymmetric magnetic fields without a magnetic axis: vacuum, force-free and sheared equilibria
+2026-12-24 https://doi.org/10.5281/zenodo.25586360 Rigidity of exactly quasisymmetric magnetohydrostatic equilibria on toroidal shells
+2026-12-21 https://doi.org/10.1088/1741-4326/aec88f Quasi-single-stage optimization for advanced stellarators
+2026-12-20 https://doi.org/10.48550/arxiv.2612.32816 Mixture of Primitives: Fine-Grained Expert Sharing for Generative Visual Perception in Unified Multimodal Models
+2026-12-19 https://doi.org/10.48550/arxiv.2612.32502 Caladan: Multimodal 3D World Generation
+2026-12-18 https://doi.org/10.1017/s0022377826102736 Low-dimensional geometry learning for turbulence prediction in optimised stellarators
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28015 From Quasisymmetry Rigidity to a Penalty Theory for Magnetic-Axis Design
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28230 Optimization of Non-stellarator-symmetric Omnigenous Magnetic Fields
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28461 GMWorld: Geometry-Aware Multimodal Generation for Autonomous Driving
+2026-12-16 https://doi.org/10.48550/arxiv.2612.27231 Noisy Latent Semantics Matter: Pushing the Reconstruction-Diffusability Frontier of VAEs for Multimodal Synthesis
+2026-12-16 https://doi.org/10.48550/arxiv.2612.27180 Quasisymmetry Rigidity Theorem: From strong quasisymmetry to axisymmetry in toroidal magnetohydrostatic equilibria
+2026-12-16 https://doi.org/10.48550/arxiv.2612.26303 Low-collisionality radial neoclassical transport in piecewise omnigenous stellarators
+2026-12-14 https://doi.org/10.1017/s0022377826102682 Deflation techniques for stellarator equilibrium and optimisation
+2026-12-13 https://doi.org/10.48550/arxiv.2612.20349 UniDriveDreamer2: Geometry-Guided Dual-Stream Diffusion for Joint Driving Video and LiDAR Generation
+2026-12-13 https://doi.org/10.48550/arxiv.2612.20806 Minimax H3 Restyle: Taming 33B Video Generation Models for Content-Preserving Style Transfer
+2026-12-11 https://doi.org/10.48550/arxiv.2612.18943 Qwen-Image-2.1: A General, Fast, and Strong Open Image Generation Foundation Model
+2026-12-10 https://doi.org/10.21203/rs.3.rs-11783626/v1 Design and experimental assessment of flexible HTS cable coils for stellarators
+2026-12-10 https://doi.org/10.48550/arxiv.2612.16110 Unknown Sources, Known Ancestors: Benchmarking Hierarchical Open-Set Synthetic Image Source Attribution
+2026-12-10 https://doi.org/10.48550/arxiv.2612.16496 Unlocking Compositional Visual Generation via Reinforcement Learning
+2026-12-09 https://doi.org/10.48550/arxiv.2612.14313 DeSMo: Unlocking the Potential of Image Data for Video DiTs via Decoupling Subject-Motion
+2026-12-09 https://doi.org/10.48550/arxiv.2612.14528 Mask-Free Defect Image Generation with Defect Prior Distillation
+2026-12-09 https://doi.org/10.48550/arxiv.2612.14843 Multi-Reference Steering of Frozen Image Generators via Learned Feedback and Spatial Composition
+2026-12-08 https://doi.org/10.1088/1361-6587/aecba0 Alpha Particle and Heat Flux to the First Wall and Divertor of the Quasi-Axisymmetric Helios Fusion Power Plant
+2026-12-08 https://doi.org/10.5281/zenodo.24972194 New Conjectures in Postmodern Physics Via the Hamzah Equation, Formally Verified in Lean 4 with Zero sorry Statements. (14).
+2026-12-08 https://doi.org/10.48550/arxiv.2612.12872 Alters: Unifying Remote Sensing Generation and Dense Prediction via Image Editing
+2026-12-08 https://doi.org/10.48550/arxiv.2612.14085 ReCAST: Long-Horizon Multi-Turn Image Editing via Sequential Resampling
+2026-12-07 https://doi.org/10.48550/arxiv.2612.11545 SpyCraft: Learning Image Retouching Agents through Asymmetric-Information Self-Play
+2026-12-07 https://doi.org/10.48550/arxiv.2612.10653 TRACE: Training-Free Activation-Steered Concept Erasure for Single-Stream Diffusion Transformers
+2026-12-07 https://doi.org/10.48550/arxiv.2612.10368 Post-Hoc Domain-Specific Subject Refinement for Generated Commercial Imagery
+2026-12-07 https://doi.org/10.48550/arxiv.2612.10450 Toward Semantically-Consistent Tuning-Free Customization for Rectified Flow Transformers
+2026-12-06 https://doi.org/10.48550/arxiv.2612.09674 Fuxi: Conflict-Aware Tri-Level Coordination for Unified Multimodal Understanding and Generation
+2026-12-06 https://doi.org/10.48550/arxiv.2612.09421 Beyond Encoder Tokens: Learning Query Prefixes for Autoregressive Editing
+2026-12-04 https://doi.org/10.1088/1741-4326/aec575 Bayesian optimization of stellarator alpha-particle confinement using data-informed parameter spaces and dimensionality reduction
+2026-12-04 https://doi.org/10.48550/arxiv.2612.07254 Characterizing the Aesthetic Defaults of Generative Image Models
+2026-12-03 https://doi.org/10.48550/arxiv.2612.04811 MLLM-Edit: Benchmarking Image Forgery Detection and Localization under MLLM-based Editing
+2026-12-03 https://doi.org/10.48550/arxiv.2612.06298 DDMD-V: Distilling Uniform Discrete Diffusion Models into a One-Step Video Generator
+2026-12-03 https://doi.org/10.48550/arxiv.2612.05429 Vidu S3: Real-Time Interaction, Editing, and Code-Driven Gaming
+2026-12-03 https://doi.org/10.48550/arxiv.2612.06311 Sphere Encoders for One-Step Text-to-Image Generation
+2026-12-02 https://openalex.org/W7248334880 Lean 4 formalization of "Magnetic Fields with General Omnigenity" (arXiv:2305.08026)
+2026-12-01 https://doi.org/10.48550/arxiv.2612.01730 Xiaomi-Robotics-U1: Controllable Multi-View Generation and Editing for Embodied Intelligence
+2026-12-01 https://doi.org/10.2147/opth.s660842 Retrospective, Single-Center, 12-Month Assessment of Shelf-Stable Cryopreserved Amniotic Membrane for Dry Eye Disease and Neurotrophic Keratitis
+2026-12-01 https://doi.org/10.48550/arxiv.2612.01618 WeGen2: Native Pixel-Space Modeling for Unified Multimodal Creation
+2026-12-01 https://doi.org/10.48550/arxiv.2612.01780 ScaleTrojan: Uncovering Backdoor Vulnerability in Visual Autoregressive Text-to-Image Generation
+2026-11-30 https://doi.org/10.1145/3829340.3842194 CanvasComposer: Personalized Group Photo Generation via a Multi-Reference Canvas
+2026-11-30 https://doi.org/10.1145/3829340.3842168 Smart-Insertion-V: Photorealistic Video Insertion via a Closed-Loop Feedback Dual-Stream Framework
+2026-11-30 https://doi.org/10.1145/3829340.3842238 CRAFT: Constrained Reward via Attention Fine-Tuning for Subject Personalization without Composed Targets
+2026-11-30 https://doi.org/10.48550/arxiv.2611.40936 Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers
+2026-11-29 https://doi.org/10.48550/arxiv.2611.39838 Rethinking On-Policy Distillation in Diffusion Models: Phenomenology and Insights
+2026-11-28 https://doi.org/10.48550/arxiv.2611.38945 LandV: Multimodal World Modeling for Autonomous Driving via Modality-Aligned Asymmetric Dual-Stream Architecture
+2026-11-27 https://doi.org/10.1088/1741-4326/aec30b Optimized finite- β tokamak-stellarator hybrid configurations achieved by planar dipole-field coils
+2026-11-27 https://doi.org/10.48550/arxiv.2611.36977 Fingerprints Run in the Family: Open-World Lineage Attribution of Generative Models
+2026-11-26 https://doi.org/10.1007/978-981-92-8134-3_11 PASTA: Prompt-Aware Shared-Latent Training-Free Annealed Diffusion Sampling
+2026-11-25 https://doi.org/10.1103/t12b-ccjk Runaway electrons in stellarators: Unlikely or unavoidable?
+2026-11-25 https://doi.org/10.5281/zenodo.24530332 Code and Data Package: Direct Optimization of Stellarator Omnigenity from the Second Adiabatic Invariant
+2026-11-25 https://doi.org/10.48550/arxiv.2611.34719 Reading, Not Adapting: Unlocking Frozen Visual Knowledge for AI-Generated Image Detection
+2026-11-24 https://doi.org/10.48550/arxiv.2611.32462 MAGPIE: Agentic Multi-Reference Image Generation via Executable Scene Construction
+2026-11-23 https://doi.org/10.48550/arxiv.2611.31237 Let Vision-Language Models Generate Images through Their Representations
+2026-11-23 https://doi.org/10.48550/arxiv.2611.30236 AIGI-26: A Benchmark for AI-Generated Image Detection Across Diverse Modern Generators
+2026-11-21 https://doi.org/10.48550/arxiv.2611.29090 Single-Shot Single-Stage Stellarators
+2026-11-21 https://doi.org/10.48550/arxiv.2611.29064 Single-Transformer Latent Diffusion
+2026-11-20 https://doi.org/10.48550/arxiv.2611.27446 GenPA: Image Generators as Efficient Robot Policies
+2026-11-18 https://doi.org/10.1103/wtg3-5jdv Control of the bootstrap current in approximately quasi-axisymmetric magnetic fields
+2026-11-17 https://doi.org/10.1103/jcks-2bzg Piecewise Omnigenous Magnetohydrodynamic Equilibria as Fusion Reactor Candidates
+2026-11-17 https://doi.org/10.1007/s44163-026-02141-y A unified model for image understanding and generation based on cross-modal representation learning
+2026-11-17 https://doi.org/10.48550/arxiv.2611.22724 ConserveEdit: Source-Anchored Transactions for Drift-Bounded Iterative Image Editing
+2026-11-15 https://doi.org/10.48550/arxiv.2611.19955 Equal Dose, Different Coverage:Tracing Rate and Duration in Image Editing
+2026-11-14 https://doi.org/10.48550/arxiv.2611.19121 DecoEdit: Beyond Flat Control for 3D-Aware Unified Image Editing
+2026-11-13 https://doi.org/10.48550/arxiv.2611.17695 Open-World Scene Deocclusion
+2026-11-11 https://doi.org/10.48550/arxiv.2611.16010 Iris-Z: Scaling One Generative Model Past Specialist Geometry Models
+2026-11-11 https://doi.org/10.48550/arxiv.2611.15844 Open Vision Banana: A Fully Open Recipe for Generative Visual Perception
+2026-11-10 https://doi.org/10.48550/arxiv.2611.13784 Marrying Capacity and Precision for Efficient 2D Gaussian Image Representation
+2026-11-10 https://doi.org/10.48550/arxiv.2611.14608 FreeDeshadow: Shadow Removal for User-Specified Objects With Multimodal Prompts
+2026-11-09 https://doi.org/10.1145/3767308.3835388 Disentangling Instruction Influence in Diffusion Transformers for Parallel Multi-Instruction-Guided Image Editing
+2026-11-09 https://doi.org/10.1145/3767308.3835258 OmniAlpha: Aligning Transparency-Aware Generation via Multi-Task Unified Reinforcement Learning
+2026-11-09 https://doi.org/10.1145/3767308.3836218 TIQA: Human-Aligned Perceptual Text Quality Assessment in Generated Images
+2026-11-09 https://doi.org/10.1145/3767308.3835797 Rethinking Where to Edit: Task-Aware Localization for Instruction-Based Image Editing
+2026-11-09 https://doi.org/10.1145/3767308.3836275 RAVA: Retrieval-Augmented Viewpoint Alignment for Subject-Driven Image Generation
+2026-11-09 https://doi.org/10.1145/3767308.3834927 StructGen: Disambiguating Multi-Reference Image Generation via Structured Context Modeling
+2026-11-09 https://doi.org/10.1145/3767308.3835473 DreamStyle3D: Efficient 3D Stylized Asset Generation via Dual-Attention Disentanglement
+2026-11-09 https://doi.org/10.1145/3767308.3836491 MIND: Multimodal Intent-Driven Network via Diffusion Transformers for Medical Image Fusion
+2026-11-09 https://doi.org/10.1145/3767308.3835398 CameraEditor: Camera-Controlled Image Editing via Video-Prior Sequential Modeling
+2026-11-09 https://doi.org/10.1145/3767308.3835726 PrismGPT: Proxy-Guided Learning for Region-Aware Photo Editing with Self-Synthesized Reasoning
+2026-11-09 https://doi.org/10.1088/1741-4326/aeb81a The bootstrap current in the standard and strongly inward-shifted LHD configurations in the 1/ ν and plateau regimes
+2026-11-09 https://doi.org/10.1145/3767308.3835833 AttriHuman: Controllable Human Image Generation with Spatial Alignment and Attribute Consistency
+2026-11-09 https://doi.org/10.1145/3767308.3835522 SAIL-Unify: Hierarchical Interleaving Augmented Holistic Bilateral Synergy in Unified Multimodal Models
+2026-11-09 https://doi.org/10.1145/3767308.3834745 HiDream-O1-Image: An Open-Source Pixel-Level Unified Transformer for General Image Generation
+2026-11-09 https://doi.org/10.48550/arxiv.2611.12689 CoilStellaration: A Dataset and Benchmark for Engineering-Aware Stellarator Coilset Generation
+2026-11-09 https://doi.org/10.48550/arxiv.2611.12791 Large Language Models as a Universal Searcher for Open-World Automated Machine Learning
+2026-11-09 https://doi.org/10.48550/arxiv.2611.12426 dNaViT: Discrete Codes are General-Purpose Visual Representations
+2026-11-09 https://doi.org/10.1145/3767308.3836563 Unified Multimodal Model Proficient in Continued Training
+2026-11-09 https://doi.org/10.1145/3767308.3835944 PriCo: Prior-Guided Bidirectional Branch Cooperation in ControlNet for Fine-Grained Pose Generation
+2026-11-09 https://doi.org/10.1145/3767308.3836175 SVIE: Stitching Video Priors for Physics-Aware Image Editing
+2026-11-09 https://doi.org/10.1145/3767308.3835339 CoT-RC: Self-Improving UMMs via CoT-based Reflecting and Correcting Intermediate Visual Representations
+2026-11-08 https://doi.org/10.48550/arxiv.2611.13004 G-STAR: Group-Scaled Token Capacity for Deeply Compressed Autoregressive Generation
+2026-11-07 https://doi.org/10.48550/arxiv.2611.10786 Exact analytic anisotropic three-dimensional equilibria with nested magnetic surfaces, confined drift orbits and without spatial symmetry
+2026-11-05 https://doi.org/10.1017/s0022377826102359 Collisional passing alpha energy transport in nearly quasisymmetric stellarators
+2026-11-05 https://doi.org/10.48550/arxiv.2611.07392 WeLM-Image: A Unified Image Generation Model towards Visual Intelligence
+2026-11-03 https://doi.org/10.48550/arxiv.2611.04418 VidUEU-Agent: A Data-Curation Agent for Multimodal Understanding, Editing, and Unified Tasks
+2026-11-03 https://doi.org/10.48550/arxiv.2611.05280 YANAMI: A Large-Scale Multimodal Dataset and Benchmark for Multiturn Stateful Interaction
+query https://api.openalex.org/works?search=omnigeneity&filter=from_publication_date%3A2026-09-01%2Cto_publication_date%3A2026-12-28&select=id%2Cpublication_date%2Cdoi%2Ctitle&sort=publication_date%3Adesc&per_page=100
+sha256 93deab3fe78f7b3b28483381b4b7f520c7b17025074b473c18c96025ad820aea
+OpenAlex results 76
+2026-12-25 https://doi.org/10.1080/19490976.2026.2777051 Gut microbiota dysbiosis in adrenoleukodystrophy: a new piece in the puzzle?
+2026-12-21 https://doi.org/10.1111/acer.70485 Maternal Gut and Vaginal Microbiota, Alcohol Use During Pregnancy, and Infant Fetal Alcohol Spectrum Disorder Diagnosis in a South African Cohort
+2026-12-21 https://doi.org/10.3389/frmbi.2026.1955266 From the garden to the gut: fresh produce and human fecal microbiomes are associated with food supply chain length
+2026-12-21 https://doi.org/10.1136/bmjopen-2026-121272 Protocol for the ENDO1000 study: a UK-wide multimodal, longitudinal, endometriosis cohort research initiative
+2026-12-16 https://doi.org/10.48550/arxiv.2612.26303 Low-collisionality radial neoclassical transport in piecewise omnigenous stellarators
+2026-12-14 https://doi.org/10.3389/fmicb.2026.1988909 Nanopore sequencing workflows shape gut microbiome profiling: full-length 16S versus shotgun metagenomics in a breast cancer cohort
+2026-12-12 https://doi.org/10.48550/arxiv.2612.20118 XCoil: Stellarator coil optimization with thousand-fold speedups
+2026-12-11 https://doi.org/10.1038/s41538-026-01251-2 Metagenomic gut flagellin signatures associate with sugar-sweetened beverage intake, age, and metabolic dysfunction-associated steatotic liver disease
+2026-12-10 https://doi.org/10.3390/biomedicines14122924 Oral vs. Fecal Microbiome in Pancreatic Cancer Management: Comparative Evidence, Challenges, and Clinical Perspectives
+2026-12-08 https://doi.org/10.5281/zenodo.24973679 New Conjectures in Postmodern Physics Via the Hamzah Equation, Formally Verified in Lean 4 with Zero sorry Statements. (15).
+2026-12-02 https://doi.org/10.5281/zenodo.24757781 Manual de Interpretação de Exames Ômicos — Aplicação Clínica de IgG, Metabolômica, Microbiota e Genômica Nutricional
+2026-12-01 https://doi.org/10.1016/j.jcf.2026.12.007 Antibiotics, CFTR modulators and the gut microbiota in adults with cystic fibrosis
+2026-11-30 https://doi.org/10.21203/rs.3.rs-11787899/v1 Gut microbiota trajectories and treatment response in anxiety and depressive disorders: a prospective primary care cohort
+2026-11-30 https://doi.org/10.3390/nu18234033 Advancing Gut Microbiota Profiling: From Genetic Potential to Clinical Actionability
+2026-11-27 https://doi.org/10.15482/usda.adc/33358998 Data from: From the garden to the gut: Fresh produce and human fecal microbiomes are associated with food supply chain length
+2026-11-27 https://doi.org/10.3389/frmbi.2026.2022224 16S rRNA gene amplicon sequencing: reference materials, quality control, and harmonization in microbiome research
+2026-11-25 https://doi.org/10.2196/101497 Effects of Milk or Yogurt Supplementation on Bone Health, Body Composition, and Gut Microbiota in Canadian Young Adults: Protocol for a Three-Arm Parallel-Group Randomized Controlled Trial
+2026-11-25 https://doi.org/10.64898/2026.11.24.769077 Effects of Antiretroviral/ Cotrimoxazole Treatment on Metabolic Markers are Linked to Immune Reconstitution and Depletion of the Gut Protist Blastocystis
+2026-11-19 https://doi.org/10.64898/2026.11.17.767253 EFFECT OF A LACTOBACILLUS POSTBIOTIC ON DIGESTIVE HEALTH IN DOGS RAISED IN CONDITIONS AT RISK OF GIARDIA DUODENALIS INFECTION
+2026-11-17 https://doi.org/10.64898/2026.11.13.26368051 CONSORTiUM-IO: A Phase 1 Study Evaluating VE800 Plus Nivolumab in Treatment of Select Refractory or Metastatic Cancers
+2026-11-16 https://doi.org/10.1371/journal.pone.0362308 Cohort profile: Assessment of factors impacting on foetal and infant immunity, growth, and neurodevelopment in HIV and antiretroviral drug exposed uninfected children: The Siyakhula Study
+2026-11-16 https://openalex.org/W7236512851 Simulating Electromagnetic In-situ Pumping of Liquid Metal for Fusion Environments
+2026-11-14 https://doi.org/10.1016/j.job.2026.100836 Longitudinal dynamics of the oral microbiota during allogeneic hematopoietic stem cell transplantation: an exploratory study with complementary gut microbiota analysis
+2026-11-12 https://doi.org/10.1136/bmjopen-2026-127619 Infant RSV immunity study (IRIS): protocol for a prospective birth cohort in Vancouver, Canada examining how age at respiratory syncytial virus exposure affects how infants respond to the virus immunologically
+2026-11-07 https://doi.org/10.48550/arxiv.2611.10786 Exact analytic anisotropic three-dimensional equilibria with nested magnetic surfaces, confined drift orbits and without spatial symmetry
+2026-11-05 https://doi.org/10.1017/s0022377826102359 Collisional passing alpha energy transport in nearly quasisymmetric stellarators
+2026-11-05 https://doi.org/10.1016/j.conctc.2026.101707 Non-Sugar Sweetener Consumption and Glycemic Control in Middle-Aged and Older Adults with Prediabetes: Background, Design, and Methods of a Controlled Feeding Trial
+2026-11-04 https://doi.org/10.1186/s12866-026-05859-y Longitudinal gut microbiome dynamics in rectal cancer: associations with neoadjuvant therapy and tumor regression
+2026-11-04 https://doi.org/10.1136/bmjgast-2026-002501 Open-IBD: protocol for a longitudinal multi-omics inception cohort in inflammatory bowel disease
+2026-11-01 https://doi.org/10.1016/j.jff.2026.107575 Natural orange extract supplementation and its effects on gastrointestinal discomfort and gut microbiota in healthy adults: a randomized, double-blind, placebo-controlled clinical trial
+2026-10-31 https://doi.org/10.1136/bmjpo-2026-005152 Probiotics and diarrhoea morbidity among infants in Tanzania: secondary analysis of a randomised clinical trial
+2026-10-28 https://doi.org/10.1016/j.isci.2026.117981 Mediterranean-ketogenic vs. medium-chain triglyceride supplemented Mediterranean diet: Effects on the gut-brain-immune axis in Parkinson’s disease
+2026-10-27 https://doi.org/10.3390/nu18213538 Examining the Gastrointestinal Effects of Solnul®, a Prebiotic Resistant Potato Starch: A Replication Randomized, Double-Blind, Placebo-Controlled Clinical Trial in Healthy Adults
+2026-10-26 https://doi.org/10.1371/journal.pone.0360619 Oral versus vaginal Lactobacillus supplementation for endometrial dysbiosis: A paired pre and post–endometrial microbiome study
+2026-10-26 https://doi.org/10.1017/s0022377826102451 Characterising fast ion losses in tokamaks with quasisymmetry metrics
+2026-10-25 https://doi.org/10.1016/j.diabres.2026.113626 Gut microbiome-mediated associations between dietary intake and type 2 diabetes in a Korean population
+2026-10-23 https://doi.org/10.1016/j.isci.2026.117988 Microbial dynamics across commercial spaceflights of varying duration
+2026-10-21 https://doi.org/10.5281/zenodo.23529254 D7.1 – Study Initiation Package - Final Version of the Study Protocol
+2026-10-21 https://doi.org/10.36568/jone.v4i4.788 Effects of the Mediterranean Diet on Gut Microbiota and Cardiometabolic Outcomes in Adults with Overweight or Obesity: A Systematic Review of Randomized Controlled Trials (RCT)
+2026-10-20 https://doi.org/10.64898/2026.10.18.26365823 Heart rate rises most during REM sleep after semaglutide initiation: a matched longitudinal cohort study
+2026-10-20 https://doi.org/10.64898/2026.10.15.26365107 Persistent gut microbiota alterations after ischemic stroke are modifiable by probiotic intervention
+2026-10-20 https://doi.org/10.48550/arxiv.2610.28466 Exact Nonsymmetric Vacuum Magnetic Fields with Nested Toroidal Surfaces
+2026-10-16 https://doi.org/10.1017/s0022377826102414 On the Shafranov shift in stellarators
+2026-10-16 https://doi.org/10.1038/s41598-026-76464-2 Untargeted metabolomics in microbiome-immune crosstalk in cancer: challenges and recommendations for functional interpretation
+2026-10-13 https://doi.org/10.1071/rd26056 Systemic complement C3 reduction in infertile women with endometrial dysbiosis: preliminary observations
+2026-10-13 https://doi.org/10.48550/arxiv.2610.18190 Controlling writhe in stellarator optimization
+2026-10-09 https://doi.org/10.2196/92589 Incorporating Objective Behavioral and Biological Measures in a Large-Scale Decentralized Mobile Health Trial for Depression: Randomized Controlled Trial
+2026-10-08 https://doi.org/10.1016/j.eurox.2026.100497 Effect of pHyph, A novel antibiotic-free treatment, on bacterial vaginosis symptoms and vaginal microbiome composition
+2026-10-07 https://doi.org/10.21203/rs.3.rs-11342661/v1 Does gut microbial richness lost with industrialisation matter for infection? A two-direction test in Gambian toddlers
+2026-10-06 https://doi.org/10.1016/j.jpsychires.2026.10.006 Gut microbiota composition in adolescents with ADHD: associations with fatty acid and micronutrient intakes
+2026-10-01 https://doi.org/10.1016/j.lanmic.2026.101525 Importance of faecal sample collection in prospective cohort studies to evaluate the effect of the gut microbiome on cancer development
+2026-10-01 https://doi.org/10.1088/1361-6587/aeb15b Neutron wall loading in stellarator optimization
+2026-09-30 https://doi.org/10.48550/arxiv.2609.39376 Phase-Space Non-Integrability of Alpha Particles in Near-Omnigeneous Stellarators
+2026-09-28 https://doi.org/10.1017/s0022377826102062 The geometry of flux surfaces with quasi-poloidal symmetry
+2026-09-28 https://doi.org/10.1016/j.ynstr.2026.100855 Not all stress is equal: Examination stress and cortisol reactivity are associated with exploratory species-level variation but not broad restructuring of the gut microbiome
+2026-09-28 https://doi.org/10.3390/medsci14060611 Thymus serpyllum Extract Improves Gastrointestinal Symptoms and Modulates Fecal Gut Microbiome Composition in a Multicenter, Randomized, Placebo-Controlled Clinical Trial
+2026-09-24 https://doi.org/10.1038/s44161-026-00854-y Gut microbiome shifts in chronic systolic heart failure are associated with disease severity and clinical improvement
+2026-09-23 https://doi.org/10.3390/v18101054 Assessing the Incidence, Persistence and Clearance of Oral HPV Detection Among Metropolitan and Non-Metropolitan Indigenous Australian Adults
+2026-09-18 https://doi.org/10.1177/07067437261487782 Investigation of the Gut Microbiome in Treatment-Resistant Schizophrenia Compared to Healthy Controls: A Cross-Sectional Pilot Study: Étude du microbiome intestinal chez les patients atteints de schizophrénie résistante au traitement par rapport aux témoins sains : étude pilote transversale
+2026-09-18 https://doi.org/10.3389/fpsyg.2026.1884214 A study design for modulating two components of the risk architecture of chronic pain: adverse life events and pain catastrophising
+2026-09-18 https://doi.org/10.5281/zenodo.22842323 Personalized Periodontics: Review
+2026-09-17 https://doi.org/10.64898/2026.09.11.26362754 Clinical and mechanistic responses to a music-based intervention for pain in adults with irritable bowel syndrome: Protocol for a single-arm pilot study
+2026-09-16 https://doi.org/10.1016/j.bbih.2026.101363 A dense-sampling investigation of interoceptive variation across the menstrual cycle: the Cyclic Hormones and Interoception with Repeated Profiling (CHIRP) Study
+2026-09-15 https://doi.org/10.82444/warw.33803239 The isolation and characterisation of conditional (Outs[superscript ts]) and null (Out[superscript -]) secretion mutants of Erwinia carotovora subspecies carotovora (SCRI193)
+2026-09-14 https://doi.org/10.82444/warw.33767092 Analysis of microbial diversity in polluted and non-polluted soils : a comparison of genetic, functional and culture based techniques
+2026-09-13 https://doi.org/10.82444/warw.33715822 The molecular genetics of curd morphology and the domestication of cauliflower (Brassica oleracea L. var. botrytis L.)
+2026-09-11 https://doi.org/10.1111/1462-2920.70414 Urbanization‐Associated Microbial Diversity Loss and Its Impact on Elderly Health: Integrating Environmental and Host Microbiome Dynamics
+2026-09-10 https://doi.org/10.1097/mpa.0000000000002709 The Effect of Pancreatic Exocrine Insufficiency and Pancreatic Enzyme Replacement Therapy on Gut Microbiome Composition in Pancreatic Disease: A Prospective Cohort Study
+2026-09-09 https://doi.org/10.82444/warw.33491359 Vaccine trials against canine leishmaniasis
+2026-09-08 https://doi.org/10.1002/alz.71815 Alterations of gut microbiota in Down syndrome and their association with Alzheimer's disease
+2026-09-08 https://doi.org/10.1038/s41430-026-01800-8 Dietary macronutrient intake and the gut microbiome in adults undergoing bariatric surgery
+2026-09-03 https://doi.org/10.1016/j.alcohol.2026.09.001 Within- and between-visit variability and reproducibility of the oral microbiome in young adults with alcohol use disorder
+2026-09-02 https://doi.org/10.3390/microorganisms14091939 A Postbiotic Containing Limosilactobacillus fermentum CNCM I-2998 and Lactobacillus delbrueckii subsp. lactis CNCM I-4831 Reduces Bowel Movement Frequency in Healthy Adults with Self-Reported Unusually Frequent and Soft Stools
+2026-09-01 https://doi.org/10.60110/medforum.370814 The Role of the Gut Microbiome in Urinary Tract Infections and Recurrent Cystitis
+2026-09-01 https://doi.org/10.5223/pghn.2026.29.5.359 New Insights into the Composition of the Early-Life Gut Microbiome: A Metagenomic Analysis of Fecal Samples in Children Up to 18 Months of Age
+2026-09-01 https://doi.org/10.55126/ijzab.2026.v11.i05.005 Precision periodontics: A critical review of personalized approaches
+query https://api.openalex.org/works?search=quasisymmetry&filter=from_publication_date%3A2026-09-01%2Cto_publication_date%3A2026-12-28&select=id%2Cpublication_date%2Cdoi%2Ctitle&sort=publication_date%3Adesc&per_page=100
+sha256 08328dbf4c150b17afd4ba43782d6b870acf011caf2c6b2e4e11a3578e3345ac
+OpenAlex results 201
+2026-12-24 https://doi.org/10.5281/zenodo.25574478 Axisymmetry of exactly quasisymmetric magnetic fields without a magnetic axis: vacuum, force-free and sheared equilibria
+2026-12-24 https://doi.org/10.5281/zenodo.25586360 Rigidity of exactly quasisymmetric magnetohydrostatic equilibria on toroidal shells
+2026-12-24 https://doi.org/10.48550/arxiv.2612.40563 The standard Sierpiński carpet does not attain its Ahlfors regular conformal dimension
+2026-12-24 https://doi.org/10.48550/arxiv.2612.41019 Quasisymmetric Parametrizations and Ambient Extensions for Chord-Arc Hypersurfaces with Small Constant
+2026-12-24 https://doi.org/10.48550/arxiv.2612.41159 Ubiquitous domain-wall magnetization in altermagnets
+2026-12-23 https://doi.org/10.48550/arxiv.2612.39691 Three-dimensional steady Euler flows with irrational invariant tori: non-flat walls and water waves
+2026-12-23 https://doi.org/10.48550/arxiv.2612.39369 Grafting, cosmological levels, harmonic maps, and the universal Teichmüller space
+2026-12-23 https://doi.org/10.48550/arxiv.2612.38852 Quasisymmetric MHD equilibria with nested flux surfaces are axisymmetric
+2026-12-22 https://doi.org/10.5281/zenodo.25501921 Code and certificates for "Rigidity of strong quasisymmetry near axisymmetric magnetic fields on toroidal shells"
+2026-12-22 https://doi.org/10.5281/zenodo.25502018 Rigidity of strong quasisymmetry near axisymmetric magnetic fields on toroidal shells
+2026-12-22 https://doi.org/10.48550/arxiv.2612.36141 Dyadic Turning Angles and $p$-Weil-Petersson Curves
+2026-12-21 https://doi.org/10.1088/1741-4326/aec88f Quasi-single-stage optimization for advanced stellarators
+2026-12-21 https://doi.org/10.48550/arxiv.2612.34314 A second tower of quantum many-body scar states from local commutators
+2026-12-21 https://doi.org/10.48550/arxiv.2612.35611 Integrable Quantum Invisibility in Two Dimensions
+2026-12-20 https://doi.org/10.5281/zenodo.25438330 The Mandelbrot set is locally connected
+2026-12-20 https://doi.org/10.48550/arxiv.2612.33123 Dimension-free distortion of quasiconformal mappings and rigidity on annuli
+2026-12-20 https://doi.org/10.48550/arxiv.2612.32697 Chataland: Pure Noncrossing Spaces
+2026-12-20 https://doi.org/10.48550/arxiv.2612.33183 Bi-Hölder extensions of quasi-isometries of invariant metrics
+2026-12-19 https://doi.org/10.61359/11.2206-2659 Curvature-Stabilised Fusion Reactor (CSFR): A Geometry-Based Alternative to Force-Dominated Confinement
+2026-12-19 https://doi.org/10.48550/arxiv.2612.31916 Computability of conformal welding
+2026-12-19 https://doi.org/10.48550/arxiv.2612.32622 Near-Degenerate Regime in Transcendental Dynamics
+2026-12-19 https://openalex.org/W7254091186 Exterior vacuum magnetic fields cannot be exactly quasisymmetric and twisted
+2026-12-18 https://doi.org/10.1017/s0022377826102736 Low-dimensional geometry learning for turbulence prediction in optimised stellarators
+2026-12-17 https://doi.org/10.5281/zenodo.25334427 One shared channel can hide a whole database: exact delay, sharp rates, and rigidity
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28015 From Quasisymmetry Rigidity to a Penalty Theory for Magnetic-Axis Design
+2026-12-17 https://doi.org/10.48550/arxiv.2612.28230 Optimization of Non-stellarator-symmetric Omnigenous Magnetic Fields
+2026-12-17 https://doi.org/10.48550/arxiv.2612.27232 Bi-Lipschitz distortion and finite metric criteria for chord-arc hypersurfaces
+2026-12-17 https://doi.org/10.48550/arxiv.2612.29168 A theory for $p_c$-harmonic conjugates on the standard Sierpiński carpet
+2026-12-16 https://doi.org/10.48550/arxiv.2612.25698 Hyperbolic harmonic extensions of circle homeomorphisms
+2026-12-16 https://doi.org/10.48550/arxiv.2612.27180 Quasisymmetry Rigidity Theorem: From strong quasisymmetry to axisymmetry in toroidal magnetohydrostatic equilibria
+2026-12-15 https://doi.org/10.5281/zenodo.25245674 What a winding-surface offset says about stellarator coil distance
+2026-12-15 https://doi.org/10.48550/arxiv.2612.23496 Cantor Julia sets
+2026-12-15 https://doi.org/10.48550/arxiv.2612.23835 Non-attainment of the Ahlfors regular conformal dimension of the Sierpiński carpet
+2026-12-14 https://doi.org/10.1017/s0022377826102682 Deflation techniques for stellarator equilibrium and optimisation
+2026-12-14 https://doi.org/10.5281/zenodo.25203983 Critical sets and rigidity of homogeneous $p$-harmonic functions in three dimensions
+2026-12-14 https://doi.org/10.48550/arxiv.2612.23286 Exactly quasisymmetric magnetohydrostatic equilibria are axisymmetric
+2026-12-12 https://doi.org/10.5281/zenodo.25134659 Generic walls carry no smooth nested equilibrium: nonexistence of smooth nested magnetohydrostatic equilibria with fixed sheared profiles at a residual set of edge rotational transforms
+2026-12-12 https://doi.org/10.5281/zenodo.25135158 How close is a stellarator computation to an exact equilibrium? A rigorous error certificate for a three-dimensional DESC benchmark, and why its exact computed surfaces cannot carry an active magnetic core
+2026-12-12 https://doi.org/10.5281/zenodo.25127496 XCoil Dataset: 2.04 million stellarator coil sets and vacuum flux surfaces for the QUASR and ConStellaration configurations
+2026-12-12 https://doi.org/10.48550/arxiv.2612.20118 XCoil: Stellarator coil optimization with thousand-fold speedups
+2026-12-12 https://doi.org/10.48550/arxiv.2612.20126 The ability to build vacuum stellarators is predetermined
+2026-12-12 https://doi.org/10.48550/arxiv.2612.20023 A metric doubling deformation of the Heisenberg group without a $(1,1)$-Poincaré inequality
+2026-12-11 https://doi.org/10.1088/1741-4326/aec6af Heat and particle loading of SPARC PFCs by lost fusion alphas
+2026-12-11 https://doi.org/10.1088/1741-4326/aec725 Effect of the plasma fueling and heating pattern on the stability of core density collapses in LHD
+2026-12-11 https://doi.org/10.66147/lnaa.202644102 Scale and distortion in b-suprametric spaces
+2026-12-11 https://doi.org/10.5281/zenodo.25075985 Disproof of Chino's Conjecture 1 (2012) on Sequential Likelihood Ratio Tests for Asymmetric MDS
+2026-12-11 https://doi.org/10.48550/arxiv.2612.17832 Harmonic Extension, Bergman projection, and Besov Traces on Bounded Chord-Arc Domains
+2026-12-10 https://doi.org/10.48550/arxiv.2612.16491 On the inverse problem of weakly quasisymmetric mappings in quasiconvex metric spaces
+2026-12-09 https://doi.org/10.1093/nsr/nwag761 Quasisymmetry enrichment of continuous topological phase transitions
+2026-12-09 https://doi.org/10.1103/1khn-jwd9 Simple slow operators and quantum thermalization
+2026-12-09 https://doi.org/10.1017/s0022377826102633 Sheet currents at the last closed flux surface in numerical free-boundary equilibria
+2026-12-09 https://doi.org/10.48550/arxiv.2612.14274 Quantum computation of monoenergetic neoclassical transport in stellarators
+2026-12-08 https://doi.org/10.1007/s11854-026-0467-7 Liouville’s theorem in calibrated geometries
+2026-12-08 https://doi.org/10.1088/1361-6587/aecba0 Alpha Particle and Heat Flux to the First Wall and Divertor of the Quasi-Axisymmetric Helios Fusion Power Plant
+2026-12-04 https://doi.org/10.1088/1741-4326/aec575 Bayesian optimization of stellarator alpha-particle confinement using data-informed parameter spaces and dimensionality reduction
+2026-12-04 https://doi.org/10.5281/zenodo.24830702 A power-law improvement of the Tammes bound and coordination defects on curved surfaces
+2026-12-04 https://doi.org/10.5281/zenodo.24812011 Exact Double-Null Divertor Grad-Shafranov Tokamak Equilibria, Global Suydam Interchange Stability, Boozer Quasisymmetric Drift Cancellation, and Driverless 993 TFLOP/s Blackwell GB10 Verification
+2026-12-04 https://doi.org/10.48550/arxiv.2612.06939 How the geometry of a QI equilibrium sets coil feasibility: learnings from a dataset of filamentary coils
+2026-12-04 https://doi.org/10.48550/arxiv.2612.07897 Quasicircles are not Julia sets in higher dimensions, but line segments are
+2026-12-03 https://doi.org/10.1090/tran/9764 Maps between boundaries of relatively hyperbolic groups
+2026-12-03 https://doi.org/10.1103/s4p3-j84n Berry curvature activation by loop-current order in a kagome altermagnet
+2026-12-02 https://doi.org/10.1016/j.aim.2026.111443 Local connectivity of polynomial Julia sets at bounded type Siegel boundaries
+2026-12-02 https://doi.org/10.1073/pnas.2624533123 Competing magnetic states in a non-coplanar Kagome magnet
+2026-12-02 https://doi.org/10.48550/arxiv.2612.03976 Local Nonlinear Rigidity of Quasi-Axisymmetric Magnetohydrostatic Equilibria Near a Circular Axis
+2026-12-02 https://doi.org/10.48550/arxiv.2612.04557 Methods For Improved RDS Estimation
+2026-12-02 https://openalex.org/W7248442181 Lean 4 formalization of "Quasi-symmetries in complex networks: a dynamical model approach" (arXiv:2109.00413)
+2026-12-01 https://doi.org/10.21468/scipostphys.21.6.140 Scar subspaces stabilized by algebraic closure: Beyond equally-spaced spectra and exact solvability
+2026-11-30 https://doi.org/10.13140/rg.2.2.30191.68008 Conformal uniformization of uniformly non-collinear domains
+2026-11-30 https://doi.org/10.48550/arxiv.2611.40936 Efficient Single-Stage Stellarator Optimization via a Modified Alternating Direction Method of Multipliers
+2026-11-28 https://doi.org/10.48550/arxiv.2611.38826 Rigidity for Quasisymmetric Actions and $n$-Sphere Bowditch Boundaries
+2026-11-27 https://doi.org/10.1088/1741-4326/aec30b Optimized finite- β tokamak-stellarator hybrid configurations achieved by planar dipole-field coils
+2026-11-27 https://doi.org/10.1017/jnw.2026.10057 Unmediated Activation of Bound States in the Continuum via Geometry–Nonlinearity Coupling
+2026-11-25 https://doi.org/10.1103/gsmy-z1md Effect of polar distortions on the linear and nonlinear anomalous Hall conductivity of altermagnetic α -MnTe
+2026-11-25 https://doi.org/10.1103/t12b-ccjk Runaway electrons in stellarators: Unlikely or unavoidable?
+2026-11-25 https://doi.org/10.1080/0889311x.2026.2759002 Molecular structure through the lens of continuous symmetry and chirality measures
+2026-11-25 https://doi.org/10.48550/arxiv.2611.34606 A Finite Automaton Translating Geometric Addresses into Dynamical Itineraries on the Basilica
+2026-11-25 https://doi.org/10.48550/arxiv.2611.34076 Quantum Geometric Origin of Néel-Order-Driven Magneto-Optical Response in MnTe
+2026-11-24 https://doi.org/10.48550/arxiv.2611.32577 Optimal polynomial meshes on quasicircles via conformal scale comparison
+2026-11-23 https://doi.org/10.48550/arxiv.2611.30261 Sierpiński Gaskets Julia set and Postcritically finite fractals
+2026-11-23 https://doi.org/10.48550/arxiv.2611.30143 Projecting Fermions into Exact Scar Towers: Local Protection across Phase Transitions
+2026-11-23 https://doi.org/10.48550/arxiv.2611.31486 CHORD: Learning Latent Spaces for Constrained Stellarator Design
+2026-11-22 https://doi.org/10.48550/arxiv.2611.29192 Bruhat Shellings of the Quasisymmetric Flag Moment Complex
+2026-11-21 https://doi.org/10.48550/arxiv.2611.29090 Single-Shot Single-Stage Stellarators
+2026-11-20 https://doi.org/10.21203/rs.3.rs-11665290/v1 Discrete Noether Quasi-Symmetries of Non-shifted Generalized Birkhoffian Systems on Time Scales
+2026-11-19 https://doi.org/10.48550/arxiv.2611.26471 A constructive inverse for the Jordan--von Neumann operator on abelian groups
+2026-11-18 https://doi.org/10.1016/j.cpc.2026.110481 CATAPULT: A CUDA-accelerated timestepper for alpha particles using local tricubics
+2026-11-18 https://doi.org/10.1103/wtg3-5jdv Control of the bootstrap current in approximately quasi-axisymmetric magnetic fields
+2026-11-18 https://doi.org/10.48550/arxiv.2611.24875 Cameron--Martin theorem for SLE welding measures
+2026-11-18 https://doi.org/10.48550/arxiv.2611.23692 Linear Connectivity of Boundaries of Right-Angled Coxeter Groups
+2026-11-17 https://doi.org/10.1103/jcks-2bzg Piecewise Omnigenous Magnetohydrodynamic Equilibria as Fusion Reactor Candidates
+2026-11-17 https://doi.org/10.48550/arxiv.2611.22522 Coordinating integration of multidisciplinary design analysis and optimisation codes with design structure matrices
+2026-11-16 https://doi.org/10.48550/arxiv.2611.20601 Cold stellarator coils that outlast power plant lifetime
+2026-11-12 https://doi.org/10.1016/j.aim.2026.111378 Quasisymmetric divided differences
+2026-11-12 https://doi.org/10.48550/arxiv.2611.17113 Quasi-isometry classes of automorphism groups of K3 surfaces via Sierpiński spaces
+2026-11-12 https://doi.org/10.48550/arxiv.2611.16688 An Analytic Toroidal MHD Equilibrium with Trivial Euclidean Symmetry Group
+2026-11-10 https://doi.org/10.48550/arxiv.2611.13725 Quasisymmetry of self-similar carpets
+2026-11-10 https://doi.org/10.48550/arxiv.2611.13476 Hopfion Superlattices in 3D Twisted Moiré Light Fields
+2026-11-09 https://doi.org/10.48550/arxiv.2611.12689 CoilStellaration: A Dataset and Benchmark for Engineering-Aware Stellarator Coilset Generation
+2026-11-09 https://doi.org/10.48550/arxiv.2611.11844 Compact branch sets and injectivity of proper branched coverings
+2026-11-08 https://doi.org/10.48550/arxiv.2611.11385 Hausdorff Dimension of Escaping Sets of Transcendental Entire Functions in the Speiser Class
+query https://api.crossref.org/works?query.title=omnigenous&filter=from-pub-date%3A2026-09-01%2Cuntil-pub-date%3A2026-12-28&select=DOI%2Ctitle%2Cissued&sort=published&order=desc&rows=100
+sha256 cf60405b6795d8be46971a4a4ca03461ee91b8843059fc3a7bda2c9ce59c2e5e
+Crossref results 1
+[[2026, 11, 17]] 10.1103/jcks-2bzg ['Piecewise Omnigenous Magnetohydrodynamic Equilibria as Fusion Reactor Candidates']
+query https://api.crossref.org/works?query.title=omnigenity&filter=from-pub-date%3A2026-09-01%2Cuntil-pub-date%3A2026-12-28&select=DOI%2Ctitle%2Cissued&sort=published&order=desc&rows=100
+sha256 b057219f9b26c515f4fd142293923aee20766ba07fda3805ef6baa28bb42bf44
+Crossref results 0
+query https://api.crossref.org/works?query.title=omnigeneity&filter=from-pub-date%3A2026-09-01%2Cuntil-pub-date%3A2026-12-28&select=DOI%2Ctitle%2Cissued&sort=published&order=desc&rows=100
+sha256 b057219f9b26c515f4fd142293923aee20766ba07fda3805ef6baa28bb42bf44
+Crossref results 0
+query https://api.crossref.org/works?query.title=quasisymmetry&filter=from-pub-date%3A2026-09-01%2Cuntil-pub-date%3A2026-12-28&select=DOI%2Ctitle%2Cissued&sort=published&order=desc&rows=100
+sha256 fe0fff19e44549952d8eb0aaabba87489dfac4f81a50eecedf35a00466ed61a3
+Crossref results 3
+[[2026, 12, 9]] 10.1093/nsr/nwag761 ['Quasisymmetry enrichment of continuous topological phase transitions']
+[[2026, 11]] 10.1090/conm/851/16999 ['Uniform quasisymmetry and martingales']
+[[2026, 10]] 10.1017/s0022377826102451 ['Characterising fast ion losses in tokamaks with quasisymmetry metrics']
+query https://api.datacite.org/dois/10.5281/zenodo.25502019
+sha256 980bf366b1463adb1a5be59f49d80eb48351e3d9cbf68416709206eeb4d38a6e
+[{'date': '2026-12-22', 'dateType': 'Issued'}] Rigidity of strong quasisymmetry near axisymmetric magnetic fields on toroidal shells
+query https://api.datacite.org/dois/10.5281/zenodo.25574459
+sha256 4e44365ded4da6d7cb65d2f5e347cd7659818dde5932a85a2d0886a8d4754691
+[{'date': '2026-12-24', 'dateType': 'Issued'}] Code for "Axisymmetry of exactly quasisymmetric magnetic fields without a magnetic axis: vacuum, force-free and sheared equilibria"
+query https://api.datacite.org/dois/10.5281/zenodo.25586394
+sha256 ad213ea0953bf4c4b8d92a8a23e4d71fb5d9cab13efd265f7c63f28a9319dba3
+[{'date': '2026-12-24', 'dateType': 'Issued'}] Code for "Rigidity of exactly quasisymmetric magnetohydrostatic equilibria on toroidal shells"

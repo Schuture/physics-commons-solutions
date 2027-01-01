@@ -1,0 +1,8 @@
+'Critical.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+Critical.strip {a b : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} {H o : ℝ} (reg : Segment.Data F G) (yo : IsOpen Y)
+  (yc : IsPreconnected Y) (noatoms : ∀ y ∈ Y, ∀ r ∈ Ioo 0 H, ∀ᵐ (z : ℝ) ∂volume.restrict (Icc a b), F y z ≠ r)
+  (sum :
+    ∀ y ∈ Y, ∀ᵐ (h : ℝ), 0 < h → h < H → ∫ (z : ℝ) in Icc a b, G y z / F y z ^ 2 * ((2 * h - F y z) / √(h - F y z)) = 0)
+  (ho : o ∈ Y) (d : Differentiable ℝ (F o)) (finite : {z | z ∈ Icc a b ∧ deriv (F o) z = 0}.Finite) :
+  {u | u ∈ Ioo 0 H ∧ ∃ y ∈ Y, ∃ x ∈ Ioo a b, F y x = u ∧ HasDerivAt (F y) 0 x}.Finite

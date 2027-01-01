@@ -1,0 +1,6 @@
+'Drift.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.norm_analytic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.line_analytic' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.line_analytic {V : Set E3} {B : E3 → E3} {p : E3 → ℝ} {x : ℝ → E3} (eq : IsEquilibrium V B p)
+  (mem : ∀ (u : ℝ), x u ∈ V) (follows : Follows B x) : AnalyticOnNhd ℝ (fun u => ‖B (x u)‖) univ

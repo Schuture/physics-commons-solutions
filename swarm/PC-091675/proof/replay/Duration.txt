@@ -1,0 +1,3 @@
+'Duration.Simple.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Duration.Simple.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+Duration.Simple.positive {l r h : ℝ} {f : ℝ → ℝ} (s : Simple f h l r) : 0 < ∫ (u : ℝ) in Ioo l r, 1 / (f u * √(h - f u))

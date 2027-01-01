@@ -1,0 +1,452 @@
+remaining in place branch 128 of 583
+SUPPLEMENTARY BUILD. Memoization patch and split ClockProfileIdentity. Variant modules ['FastIdentity', 'LinearIdentity', 'QS.Data.AlgStarMixed', 'QS.Data.ClockRationalProjectionRealCheck', 'QS.Data.ClockRationalProjectionWindowChecks', 'QS.Data.ClockSylvesterTests', 'QS.Data.FifthBridgeFull', 'QS.Data.FifthBridgeHalf', 'QS.Data.FifthShapeFull', 'QS.Data.FifthShapeHalf', 'QS.Data.HalfSpeedLowerJets', 'QS.Data.LargeTiltSeries', 'QS.Data.QuarticRigidityBoundQ4', 'QS.Data.ThirdSpeedLowerJets', 'QS.Data.TransverseEndSliceFour', 'QS.Data.TransverseInvScaledRows', 'QS.Lib.ClockCurveBranchLate', 'QS.Lib.ClockCurveExclusionShiftChecks', 'QS.Lib.ClockDiskInputCompare', 'QS.Lib.ClockDiskInputJac', 'QS.Lib.ClockDiskInputLong', 'QS.Lib.ClockDiskInputWeightFour', 'QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockEndBalanceCoupledLarge', 'QS.Lib.ClockEndBalanceFullLarge', 'QS.Lib.ClockEndBalanceInnerLarge', 'QS.Lib.ClockLeadingMatchCheck', 'QS.Lib.ClockOrdinaryPoleComboCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck', 'QS.Lib.ClockOrdinaryPoleLinearCheck', 'QS.Lib.ClockOrdinaryPoleProfile', 'QS.Lib.ClockOrdinaryPoleSignedCheck', 'QS.Lib.ClockPhaseSlowChecks', 'QS.Lib.ClockUnitPlaceChecks', 'QS.Lib.ClockUnitPlaceLiftChecks', 'QS.Lib.ClockZeroPlaceInitialChecks', 'QS.Lib.ClockZeroPlaceSmallChecks', 'QS.Lib.ClockZeroPlaceSteepChecks', 'QS.Lib.IndependentClockExclusionLinearLast', 'QS.Lib.IndependentClockExclusionSeriesInitial', 'QS.Lib.ShellCutCheck', 'QS.Proofs.AlgFastConicScale', 'QS.Proofs.AlgFastRowsFirst', 'QS.Proofs.AlgSecondaryDirect', 'QS.Proofs.AlgStarDirect', 'QS.Proofs.AngularHOneCheck', 'QS.Proofs.ClockProfileCached', 'QS.Proofs.ClockProfileSteps', 'QS.Proofs.LargeTiltEndpointCheck', 'QS.Proofs.PlaceAffineChecks', 'QS.Proofs.PlaceMixtureBoundTest', 'QS.Proofs.PlaceMixtureCrossRows', 'QS.Proofs.PlaceMixtureFastRows', 'QS.Proofs.PlaceMixtureFirstCheck', 'QS.Proofs.PlaceMixtureHalfCheck', 'QS.Proofs.PlaceMixtureJCheck', 'QS.Proofs.PlaceMixtureKEnd', 'QS.Proofs.PlaceMixtureLineCheck', 'QS.Proofs.PlaceMixtureLineLift', 'QS.Proofs.PlaceMixtureLineLower', 'QS.Proofs.PlaceMixtureLineRows', 'QS.Proofs.PlaceMixtureSecondRows', 'QS.Proofs.PlaceMixtureSpinM', 'QS.Proofs.PlaceSpinLiftDropInterval', 'QS.Proofs.PlaceSpinLiftDropOrder', 'QS.Proofs.PlaceSpinLiftDropTransfer', 'QS.Proofs.PlaceSpinLiftDropVerify', 'QS.Proofs.PlaceSpinLiftSevenCheck', 'QS.Proofs.PlaceSpinLiftSpinFit', 'QS.Proofs.PlaceSpinLiftSpinIdentity', 'QS.Proofs.PlaceTiltLiftBase', 'QS.Proofs.PlaceTiltLiftBothFirst', 'QS.Proofs.PlaceTiltLiftBothHigh', 'QS.Proofs.PlaceTiltLiftBothLast', 'QS.Proofs.PlaceTiltLiftBothLeading', 'QS.Proofs.PlaceTiltLiftBothPencil', 'QS.Proofs.PlaceTiltLiftBothRoot', 'QS.Proofs.PlaceTiltLiftBothSecond', 'QS.Proofs.PlaceTiltLiftBothSeries', 'QS.Proofs.PlaceTiltLiftBothThird', 'QS.Proofs.PlaceTiltLiftFirst', 'QS.Proofs.PlaceTiltLiftNext', 'QS.Proofs.PlaceTiltLiftPencil', 'QS.Proofs.PlaceZeroSignedHighplus', 'QS.Proofs.PlaceZeroSignedQuarticCheck', 'QS.Proofs.PlaceZeroSignedSlowH', 'QS.Proofs.TransverseCenterRightDirect']
+2026-12-28T07:34:24 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Proofs.ParticularPlaces'] modules 583
+2026-12-28T07:34:24 LEAN_PATH .tmp/mix/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T07:34:25 already built 455
+2026-12-28T07:34:25 limits {'jobs': 15, 'guard': 48000, 'pause': False, 'slow': []} control path .tmp/mix/control.json
+2026-12-28T07:34:25 limits {'jobs': 2, 'guard': 14000, 'pause': False, 'slow': []}
+2026-12-28T07:34:25 STATUS 455 ok 0 failed 1 ready 0 running
+2026-12-28T07:34:25 RUN QS.Proofs.PlaceZeroSignedComplete lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedComplete.olean QS/Proofs/PlaceZeroSignedComplete.lean
+2026-12-28T07:34:33 OK QS.Proofs.PlaceZeroSignedComplete sec 8.18 peakAnonMiB 183
+2026-12-28T07:34:33 RUN QS.Proofs.ParticularPlaceZero lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ParticularPlaceZero.olean QS/Proofs/ParticularPlaceZero.lean
+2026-12-28T07:34:35 STATUS 456 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:41 OK QS.Proofs.ParticularPlaceZero sec 7.46 peakAnonMiB 193
+2026-12-28T07:34:41 RUN QS.Proofs.ParticularPlaceN lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ParticularPlaceN.olean QS/Proofs/ParticularPlaceN.lean
+2026-12-28T07:34:45 STATUS 457 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:45 OK QS.Proofs.ParticularPlaceN sec 4.57 peakAnonMiB 192
+2026-12-28T07:34:45 RUN QS.Proofs.ParticularPlaceLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ParticularPlaceLocal.olean QS/Proofs/ParticularPlaceLocal.lean
+2026-12-28T07:34:49 OK QS.Proofs.ParticularPlaceLocal sec 3.85 peakAnonMiB 181
+2026-12-28T07:34:49 RUN QS.Proofs.ParticularPlaceBound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ParticularPlaceBound.olean QS/Proofs/ParticularPlaceBound.lean
+2026-12-28T07:34:53 OK QS.Proofs.ParticularPlaceBound sec 3.37 peakAnonMiB 187
+2026-12-28T07:34:53 RUN QS.Proofs.PlaceSpinLiftInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftInput.olean QS/Proofs/PlaceSpinLiftInput.lean
+2026-12-28T07:34:53 RUN QS.Proofs.ParticularPlaceHalf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ParticularPlaceHalf.olean QS/Proofs/ParticularPlaceHalf.lean
+2026-12-28T07:34:56 STATUS 460 ok 0 failed 0 ready 2 running
+2026-12-28T07:34:57 OK QS.Proofs.ParticularPlaceHalf sec 3.85 peakAnonMiB 185
+2026-12-28T07:34:59 OK QS.Proofs.PlaceSpinLiftInput sec 6.27 peakAnonMiB 231
+2026-12-28T07:34:59 RUN QS.Proofs.PlaceTiltLiftBase ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBase.olean QS/Proofs/PlaceTiltLiftBase.lean
+2026-12-28T07:34:59 RUN QS.Proofs.PlaceSpinLiftSpinData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinData.olean QS/Proofs/PlaceSpinLiftSpinData.lean
+2026-12-28T07:35:06 STATUS 462 ok 0 failed 2 ready 2 running
+2026-12-28T07:35:06 OK QS.Proofs.PlaceSpinLiftSpinData sec 6.74 peakAnonMiB 197
+2026-12-28T07:35:06 RUN QS.Proofs.PlaceSpinLiftSpinHigh lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinHigh.olean QS/Proofs/PlaceSpinLiftSpinHigh.lean
+2026-12-28T07:35:16 STATUS 463 ok 0 failed 2 ready 2 running
+--- QS.Proofs.PlaceSpinLiftSpinHigh ---
+QS/Proofs/PlaceSpinLiftSpinHigh.lean:58:15: warning: This simp argument is unused:
+  map_neg
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_one, map_ofNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/PlaceSpinLiftSpinHigh.lean:58:23: warning: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_neg, map_ofNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.PlaceSpinLiftSpinHigh
+2026-12-28T07:35:20 OK QS.Proofs.PlaceSpinLiftSpinHigh sec 14.2 peakAnonMiB 215
+2026-12-28T07:35:20 RUN QS.Proofs.PlaceSpinLiftSpinRes lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinRes.olean QS/Proofs/PlaceSpinLiftSpinRes.lean
+2026-12-28T07:35:26 STATUS 464 ok 0 failed 3 ready 2 running
+2026-12-28T07:35:30 OK QS.Proofs.PlaceSpinLiftSpinRes sec 10.11 peakAnonMiB 215
+2026-12-28T07:35:30 RUN QS.Proofs.PlaceSpinLiftDropBase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftDropBase.olean QS/Proofs/PlaceSpinLiftDropBase.lean
+2026-12-28T07:35:34 OK QS.Proofs.PlaceSpinLiftDropBase sec 4.33 peakAnonMiB 181
+2026-12-28T07:35:34 RUN QS.Proofs.PlaceSpinLiftSpinCoeff lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinCoeff.olean QS/Proofs/PlaceSpinLiftSpinCoeff.lean
+2026-12-28T07:35:36 STATUS 466 ok 0 failed 4 ready 2 running
+2026-12-28T07:35:42 OK QS.Proofs.PlaceSpinLiftSpinCoeff sec 7.22 peakAnonMiB 210
+2026-12-28T07:35:42 RUN QS.Proofs.PlaceSpinLiftSpinIdentity ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinIdentity.olean QS/Proofs/PlaceSpinLiftSpinIdentity.lean
+2026-12-28T07:35:46 STATUS 467 ok 0 failed 4 ready 2 running
+2026-12-28T07:35:51 OK QS.Proofs.PlaceTiltLiftBase sec 51.83 peakAnonMiB 752
+2026-12-28T07:35:51 RUN QS.Proofs.PlaceTiltLiftChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftChart.olean QS/Proofs/PlaceTiltLiftChart.lean
+2026-12-28T07:35:56 STATUS 468 ok 0 failed 5 ready 2 running
+2026-12-28T07:35:58 OK QS.Proofs.PlaceTiltLiftChart sec 7.46 peakAnonMiB 212
+2026-12-28T07:35:58 RUN QS.Proofs.PlaceTiltLiftSteps lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftSteps.olean QS/Proofs/PlaceTiltLiftSteps.lean
+2026-12-28T07:36:06 STATUS 469 ok 0 failed 6 ready 2 running
+2026-12-28T07:36:09 OK QS.Proofs.PlaceTiltLiftSteps sec 11.07 peakAnonMiB 210
+2026-12-28T07:36:09 RUN QS.Proofs.PlaceTiltLiftPencil ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftPencil.olean QS/Proofs/PlaceTiltLiftPencil.lean
+2026-12-28T07:36:17 STATUS 470 ok 0 failed 6 ready 2 running
+2026-12-28T07:36:19 OK QS.Proofs.PlaceTiltLiftPencil sec 9.39 peakAnonMiB 235
+2026-12-28T07:36:19 RUN QS.Proofs.PlaceTiltLiftBothRoot ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothRoot.olean QS/Proofs/PlaceTiltLiftBothRoot.lean
+2026-12-28T07:36:25 OK QS.Proofs.PlaceTiltLiftBothRoot sec 6.02 peakAnonMiB 205
+2026-12-28T07:36:25 RUN QS.Proofs.PlaceTiltLiftBothPencil ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothPencil.olean QS/Proofs/PlaceTiltLiftBothPencil.lean
+2026-12-28T07:36:27 STATUS 472 ok 0 failed 7 ready 2 running
+2026-12-28T07:36:34 OK QS.Proofs.PlaceTiltLiftBothPencil sec 9.15 peakAnonMiB 223
+2026-12-28T07:36:34 RUN QS.Proofs.PlaceTiltLiftTaylor lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftTaylor.olean QS/Proofs/PlaceTiltLiftTaylor.lean
+2026-12-28T07:36:37 STATUS 473 ok 0 failed 8 ready 2 running
+2026-12-28T07:36:47 STATUS 473 ok 0 failed 8 ready 2 running
+2026-12-28T07:36:48 OK QS.Proofs.PlaceTiltLiftTaylor sec 14.45 peakAnonMiB 213
+2026-12-28T07:36:48 RUN QS.Proofs.PlaceTiltLiftTrack lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftTrack.olean QS/Proofs/PlaceTiltLiftTrack.lean
+2026-12-28T07:36:57 STATUS 474 ok 0 failed 8 ready 2 running
+2026-12-28T07:36:57 OK QS.Proofs.PlaceTiltLiftTrack sec 8.91 peakAnonMiB 209
+2026-12-28T07:36:57 RUN QS.Proofs.PlaceTiltLiftBothLeading ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothLeading.olean QS/Proofs/PlaceTiltLiftBothLeading.lean
+2026-12-28T07:37:07 STATUS 475 ok 0 failed 8 ready 2 running
+2026-12-28T07:37:10 OK QS.Proofs.PlaceSpinLiftSpinIdentity sec 88.66 peakAnonMiB 498
+2026-12-28T07:37:10 RUN QS.Proofs.PlaceTiltLiftTrackRow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftTrackRow.olean QS/Proofs/PlaceTiltLiftTrackRow.lean
+2026-12-28T07:37:12 OK QS.Proofs.PlaceTiltLiftBothLeading sec 14.69 peakAnonMiB 272
+2026-12-28T07:37:12 RUN QS.Proofs.PlaceTiltLiftBothSolve lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothSolve.olean QS/Proofs/PlaceTiltLiftBothSolve.lean
+2026-12-28T07:37:17 OK QS.Proofs.PlaceTiltLiftBothSolve sec 5.06 peakAnonMiB 201
+2026-12-28T07:37:17 RUN QS.Proofs.PlaceTiltLiftBothFirst ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothFirst.olean QS/Proofs/PlaceTiltLiftBothFirst.lean
+2026-12-28T07:37:17 STATUS 478 ok 0 failed 10 ready 2 running
+2026-12-28T07:37:18 OK QS.Proofs.PlaceTiltLiftTrackRow sec 7.96 peakAnonMiB 204
+2026-12-28T07:37:18 RUN QS.Proofs.PlaceTiltLiftTrackFit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftTrackFit.olean QS/Proofs/PlaceTiltLiftTrackFit.lean
+2026-12-28T07:37:27 STATUS 479 ok 0 failed 11 ready 2 running
+2026-12-28T07:37:34 OK QS.Proofs.PlaceTiltLiftTrackFit sec 15.66 peakAnonMiB 228
+2026-12-28T07:37:34 RUN QS.Proofs.PlaceSpinLiftDropInterval ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftDropInterval.olean QS/Proofs/PlaceSpinLiftDropInterval.lean
+2026-12-28T07:37:38 STATUS 480 ok 0 failed 10 ready 2 running
+2026-12-28T07:37:41 OK QS.Proofs.PlaceSpinLiftDropInterval sec 6.5 peakAnonMiB 219
+2026-12-28T07:37:41 RUN QS.Proofs.PlaceSpinLiftSpinFit ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinFit.olean QS/Proofs/PlaceSpinLiftSpinFit.lean
+2026-12-28T07:37:48 STATUS 481 ok 0 failed 10 ready 2 running
+2026-12-28T07:37:52 OK QS.Proofs.PlaceTiltLiftBothFirst sec 34.73 peakAnonMiB 419
+2026-12-28T07:37:52 RUN QS.Proofs.PlaceTiltLiftBothStart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothStart.olean QS/Proofs/PlaceTiltLiftBothStart.lean
+2026-12-28T07:37:58 STATUS 482 ok 0 failed 10 ready 2 running
+2026-12-28T07:38:00 OK QS.Proofs.PlaceTiltLiftBothStart sec 7.95 peakAnonMiB 218
+2026-12-28T07:38:00 RUN QS.Proofs.PlaceTiltLiftBothAdvance lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothAdvance.olean QS/Proofs/PlaceTiltLiftBothAdvance.lean
+2026-12-28T07:38:08 OK QS.Proofs.PlaceTiltLiftBothAdvance sec 7.7 peakAnonMiB 225
+2026-12-28T07:38:08 RUN QS.Proofs.PlaceTiltLiftBothTest lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothTest.olean QS/Proofs/PlaceTiltLiftBothTest.lean
+2026-12-28T07:38:08 STATUS 484 ok 0 failed 11 ready 2 running
+2026-12-28T07:38:15 OK QS.Proofs.PlaceTiltLiftBothTest sec 6.98 peakAnonMiB 199
+2026-12-28T07:38:15 RUN QS.Proofs.PlaceTiltLiftBothSeries ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothSeries.olean QS/Proofs/PlaceTiltLiftBothSeries.lean
+2026-12-28T07:38:18 STATUS 485 ok 0 failed 11 ready 2 running
+2026-12-28T07:38:25 OK QS.Proofs.PlaceTiltLiftBothSeries sec 10.6 peakAnonMiB 245
+2026-12-28T07:38:25 RUN QS.Proofs.PlaceSpinLiftDropTransfer ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftDropTransfer.olean QS/Proofs/PlaceSpinLiftDropTransfer.lean
+2026-12-28T07:38:28 STATUS 486 ok 0 failed 12 ready 2 running
+2026-12-28T07:38:31 OK QS.Proofs.PlaceSpinLiftDropTransfer sec 6.02 peakAnonMiB 207
+2026-12-28T07:38:31 RUN QS.Proofs.PlaceTiltLiftBothSecond ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothSecond.olean QS/Proofs/PlaceTiltLiftBothSecond.lean
+2026-12-28T07:38:33 OK QS.Proofs.PlaceSpinLiftSpinFit sec 52.08 peakAnonMiB 745
+2026-12-28T07:38:33 RUN QS.Proofs.PlaceSpinLiftFastFit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftFastFit.olean QS/Proofs/PlaceSpinLiftFastFit.lean
+2026-12-28T07:38:38 STATUS 488 ok 0 failed 12 ready 2 running
+2026-12-28T07:38:45 OK QS.Proofs.PlaceSpinLiftFastFit sec 12.53 peakAnonMiB 228
+2026-12-28T07:38:45 RUN QS.Proofs.PlaceSpinLiftDropOrder ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftDropOrder.olean QS/Proofs/PlaceSpinLiftDropOrder.lean
+2026-12-28T07:38:49 STATUS 489 ok 0 failed 12 ready 2 running
+2026-12-28T07:38:50 OK QS.Proofs.PlaceSpinLiftDropOrder sec 5.06 peakAnonMiB 195
+2026-12-28T07:38:50 RUN QS.Proofs.PlaceSpinLiftSpinRegular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinRegular.olean QS/Proofs/PlaceSpinLiftSpinRegular.lean
+2026-12-28T07:38:54 OK QS.Proofs.PlaceSpinLiftSpinRegular sec 4.09 peakAnonMiB 199
+2026-12-28T07:38:54 RUN QS.Proofs.PlaceSpinLiftSpinApply lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSpinApply.olean QS/Proofs/PlaceSpinLiftSpinApply.lean
+2026-12-28T07:38:58 OK QS.Proofs.PlaceSpinLiftSpinApply sec 3.37 peakAnonMiB 188
+2026-12-28T07:38:58 RUN QS.Proofs.PlaceSpinLiftFastSteps lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftFastSteps.olean QS/Proofs/PlaceSpinLiftFastSteps.lean
+2026-12-28T07:38:59 STATUS 492 ok 0 failed 11 ready 2 running
+2026-12-28T07:39:08 OK QS.Proofs.PlaceSpinLiftFastSteps sec 10.6 peakAnonMiB 218
+2026-12-28T07:39:08 RUN QS.Proofs.PlaceSpinLiftSevenCheck ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSevenCheck.olean QS/Proofs/PlaceSpinLiftSevenCheck.lean
+2026-12-28T07:39:09 limits {'jobs': 1, 'guard': 14000, 'pause': False, 'slow': []}
+2026-12-28T07:39:09 STATUS 493 ok 0 failed 11 ready 2 running
+2026-12-28T07:39:19 STATUS 493 ok 0 failed 11 ready 2 running
+2026-12-28T07:39:25 OK QS.Proofs.PlaceTiltLiftBothSecond sec 54.24 peakAnonMiB 567
+2026-12-28T07:39:29 STATUS 494 ok 0 failed 12 ready 1 running
+2026-12-28T07:39:39 STATUS 494 ok 0 failed 12 ready 1 running
+2026-12-28T07:39:49 STATUS 494 ok 0 failed 12 ready 1 running
+2026-12-28T07:39:59 STATUS 494 ok 0 failed 12 ready 1 running
+2026-12-28T07:40:01 OK QS.Proofs.PlaceSpinLiftSevenCheck sec 52.24 peakAnonMiB 739
+2026-12-28T07:40:01 RUN QS.Proofs.PlaceTiltLiftBothHigh ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothHigh.olean QS/Proofs/PlaceTiltLiftBothHigh.lean
+2026-12-28T07:40:09 STATUS 495 ok 0 failed 11 ready 1 running
+2026-12-28T07:40:20 STATUS 495 ok 0 failed 11 ready 1 running
+2026-12-28T07:40:30 STATUS 495 ok 0 failed 11 ready 1 running
+2026-12-28T07:40:40 STATUS 495 ok 0 failed 11 ready 1 running
+2026-12-28T07:40:40 OK QS.Proofs.PlaceTiltLiftBothHigh sec 39.47 peakAnonMiB 433
+2026-12-28T07:40:40 RUN QS.Proofs.PlaceTiltLiftFirst ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftFirst.olean QS/Proofs/PlaceTiltLiftFirst.lean
+2026-12-28T07:40:50 STATUS 496 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:00 STATUS 496 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:10 STATUS 496 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:20 STATUS 496 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:30 STATUS 496 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:32 OK QS.Proofs.PlaceTiltLiftFirst sec 52.47 peakAnonMiB 359
+2026-12-28T07:41:32 RUN QS.Proofs.PlaceMixtureFirstCheck ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureFirstCheck.olean QS/Proofs/PlaceMixtureFirstCheck.lean
+2026-12-28T07:41:40 STATUS 497 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:51 STATUS 497 ok 0 failed 11 ready 1 running
+2026-12-28T07:41:53 OK QS.Proofs.PlaceMixtureFirstCheck sec 20.7 peakAnonMiB 285
+2026-12-28T07:41:53 RUN QS.Proofs.PlaceSpinLiftSevenData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftSevenData.olean QS/Proofs/PlaceSpinLiftSevenData.lean
+2026-12-28T07:41:57 OK QS.Proofs.PlaceSpinLiftSevenData sec 4.09 peakAnonMiB 183
+2026-12-28T07:41:57 RUN QS.Proofs.PlaceSpinLiftDropVerify ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftDropVerify.olean QS/Proofs/PlaceSpinLiftDropVerify.lean
+2026-12-28T07:42:01 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:42:11 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:42:21 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:42:31 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:42:41 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:42:51 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:43:01 STATUS 499 ok 0 failed 10 ready 1 running
+2026-12-28T07:43:03 FAIL QS.Proofs.PlaceSpinLiftDropVerify exit -15 sec 65.23 peakAnonMiB 795
+2026-12-28T07:43:03 RUN QS.Proofs.PlaceMixtureFirst lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureFirst.olean QS/Proofs/PlaceMixtureFirst.lean
+2026-12-28T07:43:11 STATUS 499 ok 1 failed 9 ready 1 running
+2026-12-28T07:43:22 STATUS 499 ok 1 failed 9 ready 1 running
+2026-12-28T07:43:22 OK QS.Proofs.PlaceMixtureFirst sec 19.74 peakAnonMiB 898
+2026-12-28T07:43:22 RUN QS.Proofs.PlaceTiltLiftCompat lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftCompat.olean QS/Proofs/PlaceTiltLiftCompat.lean
+2026-12-28T07:43:32 STATUS 500 ok 1 failed 9 ready 1 running
+2026-12-28T07:43:34 OK QS.Proofs.PlaceTiltLiftCompat sec 11.31 peakAnonMiB 197
+2026-12-28T07:43:34 RUN QS.Proofs.PlaceSpinLiftFastEqs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftFastEqs.olean QS/Proofs/PlaceSpinLiftFastEqs.lean
+2026-12-28T07:43:42 STATUS 501 ok 1 failed 8 ready 1 running
+2026-12-28T07:43:45 OK QS.Proofs.PlaceSpinLiftFastEqs sec 11.07 peakAnonMiB 192
+2026-12-28T07:43:45 RUN QS.Proofs.PlaceTiltLiftBothParams lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothParams.olean QS/Proofs/PlaceTiltLiftBothParams.lean
+2026-12-28T07:43:52 STATUS 502 ok 1 failed 8 ready 1 running
+2026-12-28T07:43:59 OK QS.Proofs.PlaceTiltLiftBothParams sec 14.44 peakAnonMiB 189
+2026-12-28T07:43:59 RUN QS.Proofs.PlaceTiltLiftNext ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftNext.olean QS/Proofs/PlaceTiltLiftNext.lean
+2026-12-28T07:44:02 STATUS 503 ok 1 failed 8 ready 1 running
+2026-12-28T07:44:12 OK QS.Proofs.PlaceTiltLiftNext sec 12.76 peakAnonMiB 223
+2026-12-28T07:44:12 RUN QS.Proofs.PlaceTiltLiftBothThird ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothThird.olean QS/Proofs/PlaceTiltLiftBothThird.lean
+2026-12-28T07:44:12 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:44:22 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:44:32 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:44:42 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:44:53 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:03 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:13 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:23 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:33 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:43 STATUS 504 ok 1 failed 8 ready 1 running
+2026-12-28T07:45:52 OK QS.Proofs.PlaceTiltLiftBothThird sec 99.64 peakAnonMiB 812
+2026-12-28T07:45:52 RUN QS.Proofs.PlaceMixtureVariation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureVariation.olean QS/Proofs/PlaceMixtureVariation.lean
+2026-12-28T07:45:53 STATUS 505 ok 1 failed 8 ready 1 running
+2026-12-28T07:46:00 OK QS.Proofs.PlaceMixtureVariation sec 7.96 peakAnonMiB 212
+2026-12-28T07:46:00 RUN QS.Proofs.PlaceSpinLiftFastFinish lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceSpinLiftFastFinish.olean QS/Proofs/PlaceSpinLiftFastFinish.lean
+2026-12-28T07:46:03 STATUS 506 ok 1 failed 7 ready 1 running
+2026-12-28T07:46:08 OK QS.Proofs.PlaceSpinLiftFastFinish sec 8.91 peakAnonMiB 190
+2026-12-28T07:46:08 RUN QS.Proofs.PlaceMixtureResidual lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureResidual.olean QS/Proofs/PlaceMixtureResidual.lean
+2026-12-28T07:46:13 STATUS 507 ok 1 failed 7 ready 1 running
+2026-12-28T07:46:15 OK QS.Proofs.PlaceMixtureResidual sec 6.5 peakAnonMiB 171
+2026-12-28T07:46:15 RUN QS.Proofs.PlaceTiltLiftCompare lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftCompare.olean QS/Proofs/PlaceTiltLiftCompare.lean
+2026-12-28T07:46:24 STATUS 508 ok 1 failed 7 ready 1 running
+2026-12-28T07:46:28 OK QS.Proofs.PlaceTiltLiftCompare sec 12.76 peakAnonMiB 199
+2026-12-28T07:46:28 RUN QS.Proofs.PlaceTiltLiftBothOrder lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothOrder.olean QS/Proofs/PlaceTiltLiftBothOrder.lean
+2026-12-28T07:46:34 STATUS 509 ok 1 failed 7 ready 1 running
+2026-12-28T07:46:34 OK QS.Proofs.PlaceTiltLiftBothOrder sec 6.74 peakAnonMiB 188
+2026-12-28T07:46:34 RUN QS.Proofs.PlaceTiltLiftBothLast ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothLast.olean QS/Proofs/PlaceTiltLiftBothLast.lean
+2026-12-28T07:46:44 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:46:54 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:04 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:14 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:24 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:34 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:45 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:47:55 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:05 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:15 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:25 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:35 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:45 STATUS 510 ok 1 failed 6 ready 1 running
+2026-12-28T07:48:49 OK QS.Proofs.PlaceTiltLiftBothLast sec 134.53 peakAnonMiB 846
+2026-12-28T07:48:49 RUN QS.Proofs.PlaceMixtureQuarter lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureQuarter.olean QS/Proofs/PlaceMixtureQuarter.lean
+2026-12-28T07:48:53 OK QS.Proofs.PlaceMixtureQuarter sec 4.09 peakAnonMiB 188
+2026-12-28T07:48:53 RUN QS.Proofs.PlaceTiltLiftBounded lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBounded.olean QS/Proofs/PlaceTiltLiftBounded.lean
+2026-12-28T07:48:55 STATUS 512 ok 1 failed 6 ready 1 running
+2026-12-28T07:49:01 OK QS.Proofs.PlaceTiltLiftBounded sec 7.94 peakAnonMiB 221
+2026-12-28T07:49:01 RUN QS.Proofs.PlaceMixtureCrossFit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureCrossFit.olean QS/Proofs/PlaceMixtureCrossFit.lean
+2026-12-28T07:49:05 STATUS 513 ok 1 failed 5 ready 1 running
+2026-12-28T07:49:16 STATUS 513 ok 1 failed 5 ready 1 running
+2026-12-28T07:49:24 OK QS.Proofs.PlaceMixtureCrossFit sec 22.86 peakAnonMiB 231
+2026-12-28T07:49:24 RUN QS.Proofs.PlaceTiltLiftBothConflict lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothConflict.olean QS/Proofs/PlaceTiltLiftBothConflict.lean
+2026-12-28T07:49:26 STATUS 514 ok 1 failed 5 ready 1 running
+2026-12-28T07:49:30 OK QS.Proofs.PlaceTiltLiftBothConflict sec 6.26 peakAnonMiB 197
+2026-12-28T07:49:30 RUN QS.Proofs.PlaceTiltLiftBothInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceTiltLiftBothInput.olean QS/Proofs/PlaceTiltLiftBothInput.lean
+2026-12-28T07:49:34 OK QS.Proofs.PlaceTiltLiftBothInput sec 4.09 peakAnonMiB 202
+2026-12-28T07:49:34 RUN QS.Proofs.PlaceMixtureAdvance lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureAdvance.olean QS/Proofs/PlaceMixtureAdvance.lean
+2026-12-28T07:49:36 STATUS 516 ok 1 failed 3 ready 1 running
+2026-12-28T07:49:43 OK QS.Proofs.PlaceMixtureAdvance sec 8.66 peakAnonMiB 228
+2026-12-28T07:49:43 RUN QS.Proofs.PlaceMixtureTwo lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureTwo.olean QS/Proofs/PlaceMixtureTwo.lean
+2026-12-28T07:49:46 STATUS 517 ok 1 failed 3 ready 1 running
+2026-12-28T07:49:53 OK QS.Proofs.PlaceMixtureTwo sec 10.35 peakAnonMiB 212
+2026-12-28T07:49:53 RUN QS.Proofs.PlaceMixturePolar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixturePolar.olean QS/Proofs/PlaceMixturePolar.lean
+2026-12-28T07:49:56 STATUS 518 ok 1 failed 3 ready 1 running
+2026-12-28T07:50:06 STATUS 518 ok 1 failed 3 ready 1 running
+--- QS.Proofs.PlaceMixturePolar ---
+QS/Proofs/PlaceMixturePolar.lean:46:2: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:46:6: warning: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:46:6: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/PlaceMixturePolar.lean:103:4: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:107:12: warning: Unused tactic linter: `try` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:108:20: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:103:4: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/PlaceMixturePolar.lean:108:20: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/PlaceMixturePolar.lean:118:15: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:118:19: warning: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:121:23: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:122:2: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:118:19: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/PlaceMixturePolar.lean:122:20: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/PlaceMixturePolar.lean:134:15: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:134:19: warning: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:137:23: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:138:20: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixturePolar.lean:134:19: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/PlaceMixturePolar.lean:137:23: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/PlaceMixturePolar.lean:138:20: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.PlaceMixturePolar
+2026-12-28T07:50:12 OK QS.Proofs.PlaceMixturePolar sec 18.29 peakAnonMiB 235
+2026-12-28T07:50:12 RUN QS.Proofs.PlaceMixtureBoundRow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundRow.olean QS/Proofs/PlaceMixtureBoundRow.lean
+2026-12-28T07:50:16 STATUS 519 ok 1 failed 2 ready 1 running
+--- QS.Proofs.PlaceMixtureBoundRow ---
+QS/Proofs/PlaceMixtureBoundRow.lean:91:2: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixtureBoundRow.lean:91:2: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.PlaceMixtureBoundRow
+2026-12-28T07:50:18 OK QS.Proofs.PlaceMixtureBoundRow sec 6.74 peakAnonMiB 199
+2026-12-28T07:50:18 RUN QS.Proofs.PlaceMixtureBoundFit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundFit.olean QS/Proofs/PlaceMixtureBoundFit.lean
+2026-12-28T07:50:26 STATUS 520 ok 1 failed 2 ready 1 running
+2026-12-28T07:50:31 OK QS.Proofs.PlaceMixtureBoundFit sec 12.52 peakAnonMiB 224
+2026-12-28T07:50:31 RUN QS.Proofs.PlaceMixtureFastRows ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureFastRows.olean QS/Proofs/PlaceMixtureFastRows.lean
+2026-12-28T07:50:36 STATUS 521 ok 1 failed 2 ready 1 running
+2026-12-28T07:50:43 OK QS.Proofs.PlaceMixtureFastRows sec 11.79 peakAnonMiB 257
+2026-12-28T07:50:43 RUN QS.Proofs.PlaceMixtureFastStep lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureFastStep.olean QS/Proofs/PlaceMixtureFastStep.lean
+2026-12-28T07:50:47 STATUS 522 ok 1 failed 2 ready 1 running
+--- QS.Proofs.PlaceMixtureFastStep ---
+QS/Proofs/PlaceMixtureFastStep.lean:76:4: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixtureFastStep.lean:76:8: warning: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixtureFastStep.lean:76:8: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+--- end QS.Proofs.PlaceMixtureFastStep
+2026-12-28T07:50:51 OK QS.Proofs.PlaceMixtureFastStep sec 7.94 peakAnonMiB 199
+2026-12-28T07:50:51 RUN QS.Proofs.PlaceMixtureBoundTest ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundTest.olean QS/Proofs/PlaceMixtureBoundTest.lean
+2026-12-28T07:50:57 STATUS 523 ok 1 failed 2 ready 1 running
+2026-12-28T07:51:02 OK QS.Proofs.PlaceMixtureBoundTest sec 11.07 peakAnonMiB 249
+2026-12-28T07:51:02 RUN QS.Proofs.PlaceMixtureFastUse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureFastUse.olean QS/Proofs/PlaceMixtureFastUse.lean
+2026-12-28T07:51:07 STATUS 524 ok 1 failed 2 ready 1 running
+--- QS.Proofs.PlaceMixtureFastUse ---
+QS/Proofs/PlaceMixtureFastUse.lean:137:2: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/PlaceMixtureFastUse.lean:137:2: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.PlaceMixtureFastUse
+2026-12-28T07:51:14 OK QS.Proofs.PlaceMixtureFastUse sec 12.51 peakAnonMiB 540
+2026-12-28T07:51:14 RUN QS.Proofs.PlaceMixtureBoundData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundData.olean QS/Proofs/PlaceMixtureBoundData.lean
+2026-12-28T07:51:17 STATUS 525 ok 1 failed 2 ready 1 running
+--- QS.Proofs.PlaceMixtureBoundData ---
+QS/Proofs/PlaceMixtureBoundData.lean:35:8: warning: This simp argument is unused:
+  Nat.mul_add_mod
+
+Hint: Omit it from the simp argument list.
+  [apply] simp [Nat.mul_add_div (by decide : 0 < 4)]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.PlaceMixtureBoundData
+2026-12-28T07:51:23 OK QS.Proofs.PlaceMixtureBoundData sec 8.91 peakAnonMiB 207
+2026-12-28T07:51:23 RUN QS.Proofs.PlaceMixtureLinear lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLinear.olean QS/Proofs/PlaceMixtureLinear.lean
+2026-12-28T07:51:27 STATUS 526 ok 1 failed 2 ready 1 running
+2026-12-28T07:51:28 OK QS.Proofs.PlaceMixtureLinear sec 5.05 peakAnonMiB 188
+2026-12-28T07:51:28 RUN QS.Proofs.PlaceMixtureBoundAdvance lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundAdvance.olean QS/Proofs/PlaceMixtureBoundAdvance.lean
+2026-12-28T07:51:35 OK QS.Proofs.PlaceMixtureBoundAdvance sec 6.5 peakAnonMiB 197
+2026-12-28T07:51:35 RUN QS.Proofs.PlaceMixtureBoundSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundSeries.olean QS/Proofs/PlaceMixtureBoundSeries.lean
+2026-12-28T07:51:37 STATUS 528 ok 1 failed 4 ready 1 running
+--- QS.Proofs.PlaceMixtureBoundSeries ---
+QS/Proofs/PlaceMixtureBoundSeries.lean:48:49: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/PlaceMixtureBoundSeries.lean:49:30: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+--- end QS.Proofs.PlaceMixtureBoundSeries
+2026-12-28T07:51:43 OK QS.Proofs.PlaceMixtureBoundSeries sec 8.18 peakAnonMiB 200
+2026-12-28T07:51:43 RUN QS.Proofs.PlaceMixtureP lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureP.olean QS/Proofs/PlaceMixtureP.lean
+2026-12-28T07:51:47 STATUS 529 ok 1 failed 3 ready 1 running
+2026-12-28T07:51:48 OK QS.Proofs.PlaceMixtureP sec 5.06 peakAnonMiB 198
+2026-12-28T07:51:48 RUN QS.Proofs.PlaceMixtureLineFit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineFit.olean QS/Proofs/PlaceMixtureLineFit.lean
+2026-12-28T07:51:54 OK QS.Proofs.PlaceMixtureLineFit sec 6.26 peakAnonMiB 212
+2026-12-28T07:51:54 RUN QS.Proofs.PlaceMixtureBoundUse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureBoundUse.olean QS/Proofs/PlaceMixtureBoundUse.lean
+2026-12-28T07:51:58 STATUS 531 ok 1 failed 4 ready 1 running
+2026-12-28T07:51:59 OK QS.Proofs.PlaceMixtureBoundUse sec 4.57 peakAnonMiB 190
+2026-12-28T07:51:59 RUN QS.Proofs.PlaceMixtureLineLift ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineLift.olean QS/Proofs/PlaceMixtureLineLift.lean
+2026-12-28T07:52:08 STATUS 532 ok 1 failed 3 ready 1 running
+2026-12-28T07:52:10 OK QS.Proofs.PlaceMixtureLineLift sec 10.59 peakAnonMiB 230
+2026-12-28T07:52:10 RUN QS.Proofs.PlaceMixtureLineSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineSeries.olean QS/Proofs/PlaceMixtureLineSeries.lean
+2026-12-28T07:52:18 STATUS 533 ok 1 failed 3 ready 1 running
+2026-12-28T07:52:20 OK QS.Proofs.PlaceMixtureLineSeries sec 10.35 peakAnonMiB 206
+2026-12-28T07:52:20 RUN QS.Proofs.PlaceMixtureK lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureK.olean QS/Proofs/PlaceMixtureK.lean
+2026-12-28T07:52:24 OK QS.Proofs.PlaceMixtureK sec 4.33 peakAnonMiB 211
+2026-12-28T07:52:24 RUN QS.Proofs.PlaceMixtureLineChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineChart.olean QS/Proofs/PlaceMixtureLineChart.lean
+2026-12-28T07:52:28 STATUS 535 ok 1 failed 2 ready 1 running
+2026-12-28T07:52:30 OK QS.Proofs.PlaceMixtureLineChart sec 6.02 peakAnonMiB 204
+2026-12-28T07:52:30 RUN QS.Proofs.PlaceMixtureLineRows ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineRows.olean QS/Proofs/PlaceMixtureLineRows.lean
+2026-12-28T07:52:38 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:52:48 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:52:58 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:08 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:18 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:29 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:39 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:49 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:53:59 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:54:09 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:54:19 STATUS 536 ok 1 failed 2 ready 1 running
+2026-12-28T07:54:22 OK QS.Proofs.PlaceMixtureLineRows sec 112.14 peakAnonMiB 522
+2026-12-28T07:54:22 RUN QS.Proofs.PlaceMixtureLineUse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineUse.olean QS/Proofs/PlaceMixtureLineUse.lean
+2026-12-28T07:54:29 STATUS 537 ok 1 failed 2 ready 1 running
+2026-12-28T07:54:39 STATUS 537 ok 1 failed 2 ready 1 running
+2026-12-28T07:54:49 STATUS 537 ok 1 failed 2 ready 1 running
+2026-12-28T07:55:00 STATUS 537 ok 1 failed 2 ready 1 running
+2026-12-28T07:55:10 STATUS 537 ok 1 failed 2 ready 1 running
+2026-12-28T07:55:14 OK QS.Proofs.PlaceMixtureLineUse sec 51.27 peakAnonMiB 3261
+2026-12-28T07:55:14 RUN QS.Proofs.PlaceMixtureLineSelect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureLineSelect.olean QS/Proofs/PlaceMixtureLineSelect.lean
+2026-12-28T07:55:19 OK QS.Proofs.PlaceMixtureLineSelect sec 5.05 peakAnonMiB 199
+2026-12-28T07:55:19 RUN QS.Proofs.PlaceMixtureCrossRows ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureCrossRows.olean QS/Proofs/PlaceMixtureCrossRows.lean
+2026-12-28T07:55:20 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:55:30 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:55:40 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:55:50 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:00 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:10 STATUS 539 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:16 OK QS.Proofs.PlaceMixtureCrossRows sec 57.05 peakAnonMiB 425
+2026-12-28T07:56:16 RUN QS.Proofs.PlaceMixtureCrossElim lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceMixtureCrossElim.olean QS/Proofs/PlaceMixtureCrossElim.lean
+2026-12-28T07:56:20 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:31 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:41 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:56:51 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:01 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:11 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:21 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:31 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:41 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:57:51 STATUS 540 ok 1 failed 0 ready 1 running
+2026-12-28T07:58:00 OK QS.Proofs.PlaceMixtureCrossElim sec 104.24 peakAnonMiB 3490
+2026-12-28T07:58:00 SUMMARY 541 of 583 ok 1 failed 41 blocked/unrun
+2026-12-28T07:58:00 failure QS.Proofs.PlaceSpinLiftDropVerify
+2026-12-28T07:58:00 target QS.Proofs.ParticularPlaces INCOMPLETE 42 remaining

@@ -1,0 +1,21 @@
+def Drift.Ordinary : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 →
+                        (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) →
+                          ∫ (u : ℝ) in Ioo l r, radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖)) = 0
+'Drift.y_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.conditions' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.conditions {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) (eq : IsEquilibrium V B p) (nr : NoReturn (leaf V s t) B)
+  (ord : Ordinary (leaf V s t) B s) : Angles.Conditions (strength B A) (wind B s A e₁) (wind B s A e₂)

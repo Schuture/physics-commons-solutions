@@ -1,0 +1,15 @@
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ lean -j1 --root=submission/memo submission/memo/Checked.lean
+'QS.Quartic.Tables.bq4_check' depends on axioms: [propext]
+'QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Mixed.zeroV_check' depends on axioms: [propext]
+'QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Mixed.withPole_check' depends on axioms: [propext]
+'QS.AngularHOne.System.direct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.LargeTilt.Endpoint.Rows.first_checked' depends on axioms: [propext]
+'QS.LargeTilt.Endpoint.Rows.last_checked' depends on axioms: [propext]
+'QS.RankTransverse.V.Fast.Angle.Right.Compute.direct' depends on axioms: [propext, Quot.sound]
+'QS.LargeTilt.Series.Data.tests' depends on axioms: [propext]
+'QS.LargeTilt.Series.Data.flow' depends on axioms: [propext]
+'QS.LargeTilt.Series.Data.pressure' depends on axioms: [propext]
+'QS.LargeTilt.Series.Data.verified' depends on axioms: [propext]
+'QS.PressureP5Rigidity.of_companions' depends on axioms: [propext, Classical.choice, Quot.sound]

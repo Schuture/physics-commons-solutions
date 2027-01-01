@@ -1,0 +1,4 @@
+'Abel.invert' depends on axioms: [propext, Classical.choice, Quot.sound]
+Abel.invert.{u_1} {Z : Type u_1} [MeasurableSpace Z] {μ : Measure Z} [SFinite μ] {r : ℝ} (hr : 0 < r) (f w : Z → ℝ)
+  (pos : ∀ (z : Z), 0 < f z) (fm : Measurable f) (wm : Measurable w) (wi : Integrable w μ)
+  (summed : ∀ᵐ (h : ℝ), 0 < h → h < r → ∫ (z : Z), w z * drift (f z) h ∂μ = 0) : ∫ (z : Z) in {z | f z < r}, w z ∂μ = 0

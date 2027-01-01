@@ -1,0 +1,27 @@
+def Drift.Rotation : Set E3 → Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun U Γ B s => ∃ o e r, IsAxisCircle Γ o e r ∧ IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.by_rank_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (av : DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+Drift.axisymmetry {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (rigidity : Rigidity) (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (av : DenseMeans (U \ Γ) B s) : Rotation U Γ B s
+Drift.by_rank_cases {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (rankOne : RankOneCircle) (definite : DefiniteCircle)
+  (h : IsNestedEquilibrium U Γ B p s) (law : PressureOn (U \ Γ) p s) (av : DenseMeans (U \ Γ) B s) : Rotation U Γ B s
+Drift.witness {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (rigidity : Rigidity) (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (many : s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ NoReturn (leaf (U \ Γ) s t) B})
+  (none : ¬Rotation U Γ B s) :
+  ∃ t ∈ s '' (U \ Γ),
+    NoReturn (leaf (U \ Γ) s t) B ∧
+      ∃ x,
+        (∀ (u : ℝ), x u ∈ leaf (U \ Γ) s t) ∧
+          Follows B x ∧
+            ∃ h₀ > 0,
+              ∃ l r,
+                l < r ∧
+                  ‖B (x l)‖ = h₀ ∧
+                    ‖B (x r)‖ = h₀ ∧
+                      deriv (fun u => ‖B (x u)‖) l ≠ 0 ∧
+                        deriv (fun u => ‖B (x u)‖) r ≠ 0 ∧ (∀ u ∈ Ioo l r, ‖B (x u)‖ < h₀) ∧ mean B s x h₀ l r ≠ 0

@@ -1,0 +1,900 @@
++ PYTHONPATH=../../submission
++ python3 -B ../preparts.py
+1611 total 1595 reused ['AllOrbits', 'Axioms', 'Bridge', 'Exact', 'Flight', 'Fresh', 'Motion', 'Orbit', 'Paper', 'Pressure', 'Rate', 'Statements', 'TimeChange', 'TimeDomain', 'TimeFresh', 'WindingCheck']
++ JOBS=1
++ GUARD=3500
++ lake env python3 -Bu ../../submission/frontier.py ../newParts
+<path> -Bu submission/compile.py .tmp/newParts/build Axioms Endpoint Exact QS.Data.QuarticRigidityBoundQ3 QS.Lib.ConicType QS.Lib.PressureQuarticChain QS.Lib.PressureRowModelVars QS.Lib.PressureSubarc QS.Lib.QuarticRigidityProject QS.Lib.QuarticRigidityWeight QS.Proofs.BinormalSliceRigidity QS.Proofs.ClosedFrenetCircle QS.Proofs.ConicCubicFrequency QS.Proofs.DefiniteBoozerDisk QS.Proofs.DefiniteCircleAssembly QS.Proofs.OneCircleMain QS.Proofs.PressureP5Early QS.Proofs.PressureRows QS.Proofs.QuarticRigidityArc QS.Proofs.QuarticRigidityCircle QS.Proofs.QuarticRigidityDeepInput QS.Proofs.QuarticRigidityPole QS.Proofs.RadialTransport QS.Proofs.RankOneDisk QS.Proofs.RankTransverseMain QS.Statements.CubicFirstConic QS.Statements.HalfSpeedTest QS.Statements.ParticularConics QS.Statements.PressureP5Rigidity
+2026-12-28T05:36:38 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['Axioms', 'Endpoint', 'Exact', 'QS.Data.QuarticRigidityBoundQ3', 'QS.Lib.ConicType', 'QS.Lib.PressureQuarticChain', 'QS.Lib.PressureRowModelVars', 'QS.Lib.PressureSubarc', 'QS.Lib.QuarticRigidityProject', 'QS.Lib.QuarticRigidityWeight', 'QS.Proofs.BinormalSliceRigidity', 'QS.Proofs.ClosedFrenetCircle', 'QS.Proofs.ConicCubicFrequency', 'QS.Proofs.DefiniteBoozerDisk', 'QS.Proofs.DefiniteCircleAssembly', 'QS.Proofs.OneCircleMain', 'QS.Proofs.PressureP5Early', 'QS.Proofs.PressureRows', 'QS.Proofs.QuarticRigidityArc', 'QS.Proofs.QuarticRigidityCircle', 'QS.Proofs.QuarticRigidityDeepInput', 'QS.Proofs.QuarticRigidityPole', 'QS.Proofs.RadialTransport', 'QS.Proofs.RankOneDisk', 'QS.Proofs.RankTransverseMain', 'QS.Statements.CubicFirstConic', 'QS.Statements.HalfSpeedTest', 'QS.Statements.ParticularConics', 'QS.Statements.PressureP5Rigidity'] modules 1611
+2026-12-28T05:36:38 LEAN_PATH .tmp/newParts/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T05:36:39 already built 1595
+2026-12-28T05:36:39 limits {'jobs': 1, 'guard': 3500, 'pause': False, 'slow': []} control path .tmp/newParts/control.json
+2026-12-28T05:36:39 STATUS 1595 ok 0 failed 4 ready 0 running
+2026-12-28T05:36:39 RUN TimeChange lean -j1 --root=submission -o .tmp/newParts/build/TimeChange.olean submission/TimeChange.lean
+2026-12-28T05:36:49 STATUS 1595 ok 0 failed 3 ready 1 running
+--- TimeChange ---
+'Verification.extend_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.time_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeChange
+2026-12-28T05:36:56 OK TimeChange sec 16.37 peakAnonMiB 183
+2026-12-28T05:36:56 RUN Pressure lean -j1 --root=submission -o .tmp/newParts/build/Pressure.olean submission/Pressure.lean
+2026-12-28T05:37:00 STATUS 1596 ok 0 failed 3 ready 1 running
+--- Pressure ---
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Pressure
+2026-12-28T05:37:03 OK Pressure sec 7.46 peakAnonMiB 164
+2026-12-28T05:37:03 RUN Bridge lean -j1 --root=submission -o .tmp/newParts/build/Bridge.olean submission/Bridge.lean
+2026-12-28T05:37:10 STATUS 1597 ok 0 failed 3 ready 1 running
+--- Bridge ---
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Drift.Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (Drift.unitB B) x - inner ℝ (curl (Drift.unitB B) x) (Drift.unitB B x) • Drift.unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (Drift.perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (Drift.unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, Drift.radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Drift.Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → Drift.mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ Drift.NoReturn (leaf V s t) B ∧ Drift.ZeroMeans (leaf V s t) B s}
+def Verification.Conclusion : Set E3 → Set E3 → (E3 → E3) → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun U Γ B p s =>
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧ ∀ (v : ℝ), ∀ x ∈ U, p (rotatePoint o e v x) = p x
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (geometry : Rigidity)
+  (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Conclusion U Γ B p s
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_of_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Bridge
+2026-12-28T05:37:13 OK Bridge sec 10.11 peakAnonMiB 171
+2026-12-28T05:37:13 RUN Flight lean -j1 --root=submission -o .tmp/newParts/build/Flight.olean submission/Flight.lean
+2026-12-28T05:37:20 STATUS 1598 ok 0 failed 2 ready 1 running
+--- Flight ---
+def Verification.driftRate : (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → E3 → ℝ → ℝ :=
+fun B s a q y w =>
+  inner ℝ
+    ((2 * q / a ^ 2 * w ^ 2 / ‖B y‖) • perpCurl B y + (q / ‖B y‖) • cross (unitB B y) (gradient (fun x => ‖B x‖) y))
+    (gradient s y)
+def Verification.acceleration : (E3 → E3) → ℝ → E3 → ℝ :=
+fun B a y => -(a ^ 2 / 2) * (fderiv ℝ (fun x => ‖B x‖) y) (unitB B y)
+def Verification.Leg : Set E3 → (E3 → E3) → ℝ → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a T z v =>
+  ∀ t ∈ Icc 0 T,
+    z t ∈ S ∧
+      HasDerivWithinAt z (v t • unitB B (z t)) (Icc 0 T) t ∧
+        HasDerivWithinAt v (Verification.acceleration B a (z t)) (Icc 0 T) t
+def Verification.PeriodTests : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (T : ℝ),
+    0 < T →
+      ∀ (z y : ℝ → E3) (v w : ℝ → ℝ),
+        Verification.Leg S B a T z v →
+          Verification.Leg S B a T y w →
+            z T = y 0 →
+              v T = w 0 →
+                y T = z 0 →
+                  w T = v 0 →
+                    ((∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (z t) (v t)) +
+                          ∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (y t) (w t)) /
+                        (2 * T) =
+                      0
+'Verification.reverse_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.rate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Flight
+2026-12-28T05:37:23 OK Flight sec 9.14 peakAnonMiB 194
+2026-12-28T05:37:23 RUN TimeDomain lean -j1 --root=submission -o .tmp/newParts/build/TimeDomain.olean submission/TimeDomain.lean
+2026-12-28T05:37:30 STATUS 1599 ok 0 failed 2 ready 1 running
+--- TimeDomain ---
+def Verification.TimeHypotheses : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ NoReturn (leaf V s t) B} ∧
+    ∀ t ∈ s '' V, PeriodTests (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.physical_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (av : TimeHypotheses (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeDomain
+2026-12-28T05:37:35 OK TimeDomain sec 12.03 peakAnonMiB 173
+2026-12-28T05:37:35 RUN Statements lean -j1 --root=submission -o .tmp/newParts/build/Statements.olean submission/Statements.lean
+2026-12-28T05:37:40 STATUS 1600 ok 0 failed 3 ready 1 running
+--- Statements ---
+@[reducible] def QS.E3 : Type :=
+EuclideanSpace ℝ (Fin 3)
+def QS.cross : QS.E3 → QS.E3 → QS.E3 :=
+fun v w => WithLp.toLp 2 ((crossProduct v.ofLp) w.ofLp)
+def QS.partialDeriv : (QS.E3 → QS.E3) → QS.E3 → Fin 3 → Fin 3 → ℝ :=
+fun F x j i => ((fderiv ℝ F x) (EuclideanSpace.single j 1)).ofLp i
+def QS.divergence : (QS.E3 → QS.E3) → QS.E3 → ℝ :=
+fun F x => ∑ i, QS.partialDeriv F x i i
+def QS.curl : (QS.E3 → QS.E3) → QS.E3 → QS.E3 :=
+fun F x =>
+  !₂[QS.partialDeriv F x 1 2 - QS.partialDeriv F x 2 1, QS.partialDeriv F x 2 0 - QS.partialDeriv F x 0 2,
+    QS.partialDeriv F x 0 1 - QS.partialDeriv F x 1 0]
+structure QS.IsMagnetohydrostatic (U : Set QS.E3) (B : QS.E3 → QS.E3) (p : QS.E3 → ℝ) : Prop
+number of parameters: 3
+fields:
+  QS.IsMagnetohydrostatic.isOpen : IsOpen U
+  QS.IsMagnetohydrostatic.field_smooth : ContDiffOn ℝ (↑⊤) B U
+  QS.IsMagnetohydrostatic.pressure_smooth : ContDiffOn ℝ (↑⊤) p U
+  QS.IsMagnetohydrostatic.solenoidal : ∀ x ∈ U, QS.divergence B x = 0
+  QS.IsMagnetohydrostatic.balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x
+constructor:
+  QS.IsMagnetohydrostatic.mk {U : Set QS.E3} {B : QS.E3 → QS.E3} {p : QS.E3 → ℝ} (isOpen : IsOpen U)
+    (field_smooth : ContDiffOn ℝ (↑⊤) B U) (pressure_smooth : ContDiffOn ℝ (↑⊤) p U)
+    (solenoidal : ∀ x ∈ U, QS.divergence B x = 0) (balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x) :
+    QS.IsMagnetohydrostatic U B p
+def QS.solidCover : Set (ℝ × ℝ × ℝ) :=
+{u | u.2.1 ^ 2 + u.2.2 ^ 2 < 1}
+def QS.IsOpenSolidTorus : Set QS.E3 → Prop :=
+fun U =>
+  ∃ F,
+    ContDiffOn ℝ (↑⊤) F QS.solidCover ∧
+      F '' QS.solidCover = U ∧
+        (∀ u ∈ QS.solidCover, Function.Bijective ⇑(fderiv ℝ F u)) ∧
+          ∀ u ∈ QS.solidCover, ∀ v ∈ QS.solidCover, F u = F v ↔ u.2 = v.2 ∧ QS.SameAngle u.1 v.1
+structure QS.IsClosedCurve (γ : ℝ → QS.E3) (L : ℝ) : Prop
+number of parameters: 2
+fields:
+  QS.IsClosedCurve.period_pos : 0 < L
+  QS.IsClosedCurve.periodic : Function.Periodic γ L
+  QS.IsClosedCurve.contDiff : ContDiff ℝ 1 γ
+  QS.IsClosedCurve.injOn : Set.InjOn γ (Set.Ico 0 L)
+  QS.IsClosedCurve.deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0
+constructor:
+  QS.IsClosedCurve.mk {γ : ℝ → QS.E3} {L : ℝ} (period_pos : 0 < L) (periodic : Function.Periodic γ L)
+    (contDiff : ContDiff ℝ 1 γ) (injOn : Set.InjOn γ (Set.Ico 0 L)) (deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0) :
+    QS.IsClosedCurve γ L
+def QS.IsMagneticAxis : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → Prop :=
+fun U Γ B => Γ ⊆ U ∧ ∃ γ L, QS.IsClosedCurve γ L ∧ Set.range γ = Γ ∧ ∀ (t : ℝ), deriv γ t = B (γ t)
+def QS.leaf : Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun V s t => {x | x ∈ V ∧ s x = t}
+def QS.inside : Set QS.E3 → Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun U Γ s t => Γ ∪ {x | x ∈ U \ Γ ∧ s x ≤ t}
+structure QS.IsFluxLabel (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) : Prop
+number of parameters: 4
+fields:
+  QS.IsFluxLabel.smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ)
+  QS.IsFluxLabel.pos : ∀ x ∈ U \ Γ, 0 < s x
+  QS.IsFluxLabel.bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c
+  QS.IsFluxLabel.regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0
+  QS.IsFluxLabel.tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0
+  QS.IsFluxLabel.compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsFluxLabel.small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε
+  QS.IsFluxLabel.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W
+constructor:
+  QS.IsFluxLabel.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} (smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ))
+    (pos : ∀ x ∈ U \ Γ, 0 < s x) (bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c) (regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0)
+    (compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t))
+    (connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t))
+    (enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε)
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W) :
+    QS.IsFluxLabel U Γ B s
+structure QS.IsNestedEquilibrium (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsNestedEquilibrium.solid : QS.IsOpenSolidTorus U
+  QS.IsNestedEquilibrium.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsNestedEquilibrium.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsNestedEquilibrium.axis : QS.IsMagneticAxis U Γ B
+  QS.IsNestedEquilibrium.label : QS.IsFluxLabel U Γ B s
+constructor:
+  QS.IsNestedEquilibrium.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s) : QS.IsNestedEquilibrium U Γ B p s
+def QS.SameAngle : ℝ → ℝ → Prop :=
+fun u v => ∃ k, u - v = ↑k * (2 * Real.pi)
+def QS.HasBoozerCoefficients : (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℝ × ℝ → ℝ → ℝ → Prop :=
+fun B s X v b c =>
+  ∀ (u : ℝ × ℝ),
+    have x := X u;
+    have w := (fderiv ℝ X u) v;
+    inner ℝ (B x) w = b ∧ inner ℝ (gradient s x) (QS.cross (B x) w) / ‖gradient s x‖ ^ 2 = c
+structure QS.IsJointChart (S : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) (X : ℝ × ℝ → QS.E3) : Prop
+number of parameters: 4
+fields:
+  QS.IsJointChart.contDiff : ContDiff ℝ 1 X
+  QS.IsJointChart.range_eq : Set.range X = S
+  QS.IsJointChart.fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2
+  QS.IsJointChart.immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u)
+  QS.IsJointChart.coefficients : ∃ bθ bφ cθ cφ,
+      QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ
+constructor:
+  QS.IsJointChart.mk {S : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} {X : ℝ × ℝ → QS.E3} (contDiff : ContDiff ℝ 1 X)
+    (range_eq : Set.range X = S) (fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2)
+    (immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u))
+    (coefficients :
+      ∃ bθ bφ cθ cφ, QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ) :
+    QS.IsJointChart S B s X
+def QS.IsQuasisymmetricOn : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    QS.IsJointChart S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ (↑⊤) b ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.HasPrimitivePhase : (QS.E3 → QS.E3) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun B X M N b =>
+  M.natAbs.Coprime N.natAbs ∧
+    Function.Periodic b (2 * Real.pi) ∧ (∃ u v, b u ≠ b v) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.IsPrimitiveRepresentation : Set QS.E3 →
+  (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun S B s X M N b => QS.IsJointChart S B s X ∧ QS.HasPrimitivePhase B X M N b
+structure QS.IsRegularLabel (V : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsRegularLabel.isOpen : IsOpen V
+  QS.IsRegularLabel.interval_open : IsOpen I
+  QS.IsRegularLabel.interval_connected : I.OrdConnected
+  QS.IsRegularLabel.interval_nonempty : I.Nonempty
+  QS.IsRegularLabel.image_eq : s '' V = I
+  QS.IsRegularLabel.smooth : ContDiffOn ℝ (↑⊤) s V
+  QS.IsRegularLabel.regular : ∀ x ∈ V, gradient s x ≠ 0
+  QS.IsRegularLabel.tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0
+  QS.IsRegularLabel.compact : ∀ t ∈ I, IsCompact (QS.leaf V s t)
+  QS.IsRegularLabel.connected : ∀ t ∈ I, IsConnected (QS.leaf V s t)
+  QS.IsRegularLabel.pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y
+constructor:
+  QS.IsRegularLabel.mk {V : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ} (isOpen : IsOpen V)
+    (interval_open : IsOpen I) (interval_connected : I.OrdConnected) (interval_nonempty : I.Nonempty)
+    (image_eq : s '' V = I) (smooth : ContDiffOn ℝ (↑⊤) s V) (regular : ∀ x ∈ V, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0) (compact : ∀ t ∈ I, IsCompact (QS.leaf V s t))
+    (connected : ∀ t ∈ I, IsConnected (QS.leaf V s t))
+    (pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y) : QS.IsRegularLabel V B p s I
+structure QS.IsAngularFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 6
+fields:
+  QS.IsAngularFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsAngularFilling.equilibrium : QS.IsEquilibrium U B p
+  QS.IsAngularFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsAngularFilling.label : QS.IsRegularLabel (U \ Γ) B p s I
+  QS.IsAngularFilling.enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsAngularFilling.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W
+  QS.IsAngularFilling.angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b
+constructor:
+  QS.IsAngularFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ}
+    (solid : QS.IsOpenSolidTorus U) (equilibrium : QS.IsEquilibrium U B p) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsRegularLabel (U \ Γ) B p s I)
+    (enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W)
+    (angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b) :
+    QS.IsAngularFilling U Γ B p s I
+structure QS.IsQuasisymmetricFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsQuasisymmetricFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsQuasisymmetricFilling.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsQuasisymmetricFilling.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsQuasisymmetricFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsQuasisymmetricFilling.label : QS.IsFluxLabel U Γ B s
+  QS.IsQuasisymmetricFilling.quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s
+constructor:
+  QS.IsQuasisymmetricFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s)
+    (quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s) :
+    QS.IsQuasisymmetricFilling U Γ B p s
+def QS.IsAxisCircle : Set QS.E3 → QS.E3 → QS.E3 → ℝ → Prop :=
+fun Γ o e r => ‖e‖ = 1 ∧ 0 < r ∧ Γ = {x | inner ℝ (x - o) e = 0 ∧ ‖x - o‖ = r}
+def QS.rotateVector : QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun e v y => Real.cos v • y + Real.sin v • QS.cross e y + ((1 - Real.cos v) * inner ℝ y e) • e
+def QS.rotatePoint : QS.E3 → QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun o e v x => o + QS.rotateVector e v (x - o)
+def QS.IsRotationSymmetry : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → QS.E3 → QS.E3 → Prop :=
+fun U Γ B s I o e =>
+  ∀ (v : ℝ),
+    QS.rotatePoint o e v '' U = U ∧
+      (∀ x ∈ U, B (QS.rotatePoint o e v x) = QS.rotateVector e v (B x)) ∧
+        ∀ t ∈ I, QS.rotatePoint o e v '' QS.leaf (U \ Γ) s t = QS.leaf (U \ Γ) s t
+def QS.HasPreferredHelicity : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  (∃ X M N b, QS.IsPrimitiveRepresentation S B s X M N b ∧ QS.IsPreferredMarking B o e r X) ∧
+    ∀ (X : ℝ × ℝ → QS.E3) (M N : ℤ) (b : ℝ → ℝ),
+      QS.IsPrimitiveRepresentation S B s X M N b →
+        (QS.HasWindingPair (QS.coreProjection o e r) X M (-N) ∨ QS.HasWindingPair (QS.coreProjection o e r) X (-M) N) ∧
+          (QS.IsPreferredMarking B o e r X → (M = 1 ∨ M = -1) ∧ N = 0)
+def QS.HasPreferredPhase : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  ∃ X b,
+    QS.IsJointChart S B s X ∧
+      QS.IsPreferredMarking B o e r X ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b u.1
+def QS.ForceFreeProfileOn : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → Prop :=
+fun U Γ B s I =>
+  ∀ (μ : QS.E3 → ℝ), (∀ x ∈ U, QS.curl B x = μ x • B x) → ∃ L, ContDiffOn ℝ (↑⊤) L I ∧ ∀ x ∈ U \ Γ, μ x = L (s x)
+def QS.Rigidity : Prop :=
+∀ (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ),
+  QS.IsQuasisymmetricFilling U Γ B p s →
+    ∃ o e r,
+      QS.IsAxisCircle Γ o e r ∧
+        QS.IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧
+          (∃ t₀ ∈ s '' (U \ Γ), ∀ t ∈ s '' (U \ Γ), t ≤ t₀ → ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B) ∧
+            (∀ t ∈ s '' (U \ Γ),
+                ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                  QS.HasPreferredHelicity (QS.leaf (U \ Γ) s t) B s o e r) ∧
+              (∀ t ∈ s '' (U \ Γ),
+                  QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                    QS.HasPreferredPhase (QS.leaf (U \ Γ) s t) B s o e r) ∧
+                QS.ForceFreeProfileOn U Γ B s (s '' (U \ Γ))
+def QS.Rigidity_witness : Prop :=
+(∀ (p₀ : ℝ),
+    QS.IsQuasisymmetricFilling QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant (fun x => p₀)
+      QS.FillingExample.s) ∧
+  QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ) = QS.FillingExample.I ∧
+    QS.IsAxisCircle QS.FillingExample.Γ 0 QS.FillingExample.north 1 ∧
+      QS.IsRotationSymmetry QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant QS.FillingExample.s
+          (QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ)) 0 QS.FillingExample.north ∧
+        ∀ t ∈ QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ),
+          ¬QS.HasConstantStrength (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+                QS.FillingExample.resonant ∧
+            QS.HasPreferredPhase (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+              QS.FillingExample.resonant QS.FillingExample.s 0 QS.FillingExample.north 1
+def QS.FillingExample.U : Set QS.E3 :=
+{x | QS.FillingExample.s x < 1 / 4}
+def QS.FillingExample.Γ : Set QS.E3 :=
+{x | QS.FillingExample.q x = 1 ∧ x.ofLp 2 = 0}
+def QS.FillingExample.s : QS.E3 → ℝ :=
+fun x => (QS.FillingExample.q x - 1) ^ 2 + QS.FillingExample.q x * x.ofLp 2 ^ 2
+def QS.FillingExample.resonant : QS.E3 → QS.E3 :=
+fun x => !₂[-x.ofLp 1 / QS.FillingExample.q x, x.ofLp 0 / QS.FillingExample.q x, 0]
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Statements
+2026-12-28T05:37:42 OK Statements sec 6.98 peakAnonMiB 150
+2026-12-28T05:37:42 RUN Orbit lean -j1 --root=submission -o .tmp/newParts/build/Orbit.olean submission/Orbit.lean
+2026-12-28T05:37:50 STATUS 1601 ok 0 failed 3 ready 1 running
+2026-12-28T05:37:52 OK Orbit sec 10.83 peakAnonMiB 169
+2026-12-28T05:37:52 RUN WindingCheck lean -j1 --root=submission -o .tmp/newParts/build/WindingCheck.olean submission/WindingCheck.lean
+--- WindingCheck ---
+def Directions.IrrationalWinding : Plane → Prop :=
+fun X => ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b)
+def QS.JointBoozer.angleStep : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+fun B s X =>
+  linAngles (rowC B s X (0, 1) / rowDet B s X) (-rowB B X (0, 1) / rowDet B s X) (-rowC B s X (1, 0) / rowDet B s X)
+    (rowB B X (1, 0) / rowDet B s X)
+def QS.JointBoozer.rowDet : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ :=
+fun B s X => rowB B X (1, 0) * rowC B s X (0, 1) - rowB B X (0, 1) * rowC B s X (1, 0)
+def Drift.wind : (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Plane → ℝ × ℝ :=
+fun B s A v => turn⁻¹ • (angleStep B s A) v
+def Verification.DenseAngularTests : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆
+    closure
+      {t |
+        t ∈ s '' V ∧
+          (∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)) ∧ ZeroMeans (leaf V s t) B s}
+QS.JointBoozer.rowDet_ne_zero {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {X : ℝ × ℝ → E3} (hF : FrameHyp V B s)
+  (hX : IsJointChart (leaf V s t) B s X) : rowDet B s X ≠ 0
+Verification.noReturn_iff {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) : NoReturn (leaf V s t) B ↔ IrrationalWinding (wind B s A e₁)
+Verification.dense_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) : DenseMeans (U \ Γ) B s ↔ DenseAngularTests (U \ Γ) B s
+'QS.JointBoozer.rowDet_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end WindingCheck
+2026-12-28T05:37:58 OK WindingCheck sec 5.53 peakAnonMiB 179
+2026-12-28T05:37:58 RUN Rate lean -j1 --root=submission -o .tmp/newParts/build/Rate.olean submission/Rate.lean
+2026-12-28T05:38:00 STATUS 1603 ok 0 failed 1 ready 1 running
+--- Rate ---
+'Verification.rate_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Rate
+2026-12-28T05:38:03 OK Rate sec 5.29 peakAnonMiB 173
+2026-12-28T05:38:03 RUN Fresh lean -j1 --root=submission -o .tmp/newParts/build/Fresh.olean submission/Fresh.lean
+--- Fresh ---
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+Drift.filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (h : QS.IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : QS.IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (geometry : QS.Rigidity)
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Verification.Conclusion U Γ B p s
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Fresh
+2026-12-28T05:38:08 OK Fresh sec 4.81 peakAnonMiB 167
+2026-12-28T05:38:08 RUN AllOrbits lean -j1 --root=submission -o .tmp/newParts/build/AllOrbits.olean submission/AllOrbits.lean
+2026-12-28T05:38:10 STATUS 1605 ok 0 failed 1 ready 1 running
+--- AllOrbits ---
+def Verification.Trajectory : Set E3 → (E3 → E3) → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a z v => ∀ (t : ℝ), z t ∈ S ∧ HasDerivAt z (v t • unitB B (z t)) t ∧ HasDerivAt v (acceleration B a (z t)) t
+def Verification.AllMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (z : ℝ → E3) (v : ℝ → ℝ),
+    Trajectory S B a z v → Tendsto (fun u => (∫ (t : ℝ) in 0..u, driftRate B s a q (z t) (v t)) / u) atTop (𝓝 0)
+def Verification.Omnigenous : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e => ∀ t ∈ s '' V, AllMeans (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.exact_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (many : s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ NoReturn (leaf (U \ Γ) s t) B})
+  (omni : Omnigenous (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.Orbit.periodic_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_orbits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end AllOrbits
+2026-12-28T05:38:14 OK AllOrbits sec 5.77 peakAnonMiB 181
+2026-12-28T05:38:14 RUN TimeFresh lean -j1 --root=submission -o .tmp/newParts/build/TimeFresh.olean submission/TimeFresh.lean
+--- TimeFresh ---
+Verification.physical_filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ}
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (av : Verification.TimeHypotheses (U \ Γ) B s m μ e) :
+  QS.IsQuasisymmetricFilling U Γ B p s
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeFresh
+2026-12-28T05:38:20 OK TimeFresh sec 6.5 peakAnonMiB 165
+2026-12-28T05:38:20 RUN Exact lean -j1 --root=submission -o .tmp/newParts/build/Exact.olean submission/Exact.lean
+2026-12-28T05:38:21 STATUS 1607 ok 0 failed 0 ready 1 running
+--- Exact ---
+def Verification.DenseIrrational : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ ∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)}
+theorem Verification.exact_input : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  IsNestedEquilibrium U Γ B p s →
+    PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m →
+          0 < μ →
+            e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → IsQuasisymmetricFilling U Γ B p s :=
+fun {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  filling h law (test_reduction h law mass moment charge many omni)
+theorem Verification.cite : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  Rigidity →
+    IsNestedEquilibrium U Γ B p s →
+      PressureOn (U \ Γ) p s →
+        ∀ {m μ e : ℝ},
+          0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} geometry h law {m μ e} mass moment charge many omni =>
+  apply_rigidity geometry h law (test_reduction h law mass moment charge many omni)
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Exact
+2026-12-28T05:38:27 OK Exact sec 6.74 peakAnonMiB 171
+2026-12-28T05:38:27 RUN Paper lean -j1 --root=submission -o .tmp/newParts/build/Paper.olean submission/Paper.lean
+2026-12-28T05:38:31 STATUS 1608 ok 0 failed 0 ready 1 running
+--- Paper ---
+def Verification.Paper.angles : Set E3 → (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Prop :=
+fun S B s X =>
+  ContDiff ℝ 1 X ∧
+    range X = S ∧
+      (∀ (u v : Plane), X u = X v ↔ ∃ m n, u - v = (2 * Real.pi * ↑m, 2 * Real.pi * ↑n)) ∧
+        (∀ (u : Plane), Function.Injective ⇑(fderiv ℝ X u)) ∧
+          ∃ I G O R,
+            ∀ (u v : Plane),
+              have x := X u;
+              have w := (fderiv ℝ X u) v;
+              inner ℝ (B x) w = I * v.1 + G * v.2 ∧
+                inner ℝ (cross (gradient s x) (B x)) w / ‖gradient s x‖ ^ 2 = O * v.2 - R * v.1
+def Verification.Paper.strength : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    angles S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ ∞ b ∧ (∀ (w : ℝ), b (w + 2 * Real.pi) = b w) ∧ ∀ (θ φ : ℝ), ‖B (X (θ, φ))‖ = b (↑M * θ - ↑N * φ)
+Verification.Paper.angle_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} {X : Plane → E3} :
+  IsJointChart S B s X ↔ angles S B s X
+Verification.Paper.strength_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} : IsQuasisymmetricOn S B s ↔ strength S B s
+Verification.Paper.filling_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} :
+  IsQuasisymmetricFilling U Γ B p s ↔
+    IsNestedEquilibrium U Γ B p s ∧ ∀ t ∈ s '' (U \ Γ), strength (leaf (U \ Γ) s t) B s
+'Verification.Paper.angle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Paper
+2026-12-28T05:38:35 OK Paper sec 7.7 peakAnonMiB 183
+2026-12-28T05:38:35 RUN Motion lean -j1 --root=submission -o .tmp/newParts/build/Motion.olean submission/Motion.lean
+2026-12-28T05:38:41 STATUS 1609 ok 0 failed 0 ready 1 running
+--- Motion ---
+Verification.Paper.motion {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (result : Conclusion U Γ B p s) :
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      (∀ (v w : ℝ) (x : E3), rotatePoint o e (v + w) x = rotatePoint o e v (rotatePoint o e w x)) ∧
+        (∀ (v : ℝ) (x : E3), rotatePoint o e (v + 2 * Real.pi) x = rotatePoint o e v x) ∧
+          (∀ (v : ℝ), Isometry (rotatePoint o e v) ∧ Function.Surjective (rotatePoint o e v)) ∧
+            (∀ (v a : ℝ), rotatePoint o e v (o + a • e) = o + a • e) ∧
+              (∀ x ∈ Γ, rotatePoint o e Real.pi x ≠ x) ∧
+                ∀ (v : ℝ),
+                  rotatePoint o e v '' U = U ∧
+                    (∀ x ∈ U, B (rotatePoint o e v x) = rotateVector e v (B x) ∧ p (rotatePoint o e v x) = p x) ∧
+                      ∀ x ∈ U \ Γ, rotatePoint o e v x ∈ U \ Γ ∧ s (rotatePoint o e v x) = s x
+'Verification.Paper.motion' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Motion
+2026-12-28T05:38:41 OK Motion sec 6.5 peakAnonMiB 182
+2026-12-28T05:38:41 RUN Axioms lean -j1 --root=submission -o .tmp/newParts/build/Axioms.olean submission/Axioms.lean
+2026-12-28T05:38:51 STATUS 1610 ok 0 failed 0 ready 1 running
+2026-12-28T05:39:01 STATUS 1610 ok 0 failed 0 ready 1 running
+2026-12-28T05:39:11 STATUS 1610 ok 0 failed 0 ready 1 running
+--- Axioms ---
+'QS.Rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.FillingBand.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.InnerVariation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.InnerFilling.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.IsodynamicContinuation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.QuasisymmetricMarking.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.CircleRotation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ZeroHessianCircle.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PropagateRotation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PrimitiveRanks.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Replay.rigidityReduction : QS.RankOneCircle → QS.DefiniteCircle → QS.Rigidity :=
+fun rankOne definite =>
+  QS.Rigidity_of
+    (QS.angularRigidity_of_parts QS.RegularAngularAction.proof QS.CoreActionExtension.proof QS.PrimitiveRanks.proof
+      QS.ZeroHessianCircle.proof rankOne definite QS.CircleRotation.proof QS.PropagateRotation.proof)
+    QS.FillingBand.proof QS.InnerVariation.proof QS.InnerFilling.proof QS.IsodynamicContinuation.proof
+    QS.QuasisymmetricMarking.proof
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.by_rank_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.angle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.motion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Axioms
+2026-12-28T05:39:15 OK Axioms sec 33.93 peakAnonMiB 180
+2026-12-28T05:39:15 SUMMARY 1611 of 1611 ok 0 failed 0 blocked/unrun
+2026-12-28T05:39:15 target Axioms OK 0 remaining
+2026-12-28T05:39:15 target Endpoint OK 0 remaining
+2026-12-28T05:39:15 target Exact OK 0 remaining
+2026-12-28T05:39:15 target QS.Data.QuarticRigidityBoundQ3 OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.ConicType OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.PressureQuarticChain OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.PressureRowModelVars OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.PressureSubarc OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.QuarticRigidityProject OK 0 remaining
+2026-12-28T05:39:15 target QS.Lib.QuarticRigidityWeight OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.BinormalSliceRigidity OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.ClosedFrenetCircle OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.ConicCubicFrequency OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.DefiniteBoozerDisk OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.DefiniteCircleAssembly OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.OneCircleMain OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.PressureP5Early OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.PressureRows OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.QuarticRigidityArc OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.QuarticRigidityCircle OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.QuarticRigidityDeepInput OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.QuarticRigidityPole OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.RadialTransport OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.RankOneDisk OK 0 remaining
+2026-12-28T05:39:15 target QS.Proofs.RankTransverseMain OK 0 remaining
+2026-12-28T05:39:15 target QS.Statements.CubicFirstConic OK 0 remaining
+2026-12-28T05:39:15 target QS.Statements.HalfSpeedTest OK 0 remaining
+2026-12-28T05:39:15 target QS.Statements.ParticularConics OK 0 remaining
+2026-12-28T05:39:15 target QS.Statements.PressureP5Rigidity OK 0 remaining
+<path> -Bu submission/certificates.py .tmp/newParts/build .tmp/newParts/quartic quartic
+2026-12-28T05:39:23 base .tmp/newParts/build output .tmp/newParts/quartic cuts ['quartic'] changed graph 6
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T05:39:24 RUN QS.Data.QuarticRigidityBoundQ4 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Data/QuarticRigidityBoundQ4.olean .tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundQ4.lean
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundQ4.lean:3947:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.Quartic.Tables.QuarticTest : Prop
+number of parameters: 0
+fields:
+  QS.Quartic.Tables.QuarticTest.bq4_check : finalCheck 64 64 bq4 180 (4 * 256 ^ 2) 3 0
+        (terminalO 4 deepIns (advT 4 deepIns 4 bounded) 4) =
+      true
+constructor:
+  QS.Quartic.Tables.QuarticTest.mk
+    (bq4_check : finalCheck 64 64 bq4 180 (4 * 256 ^ 2) 3 0 (terminalO 4 deepIns (advT 4 deepIns 4 bounded) 4) = true) :
+    QuarticTest
+
+2026-12-28T05:39:42 OK QS.Data.QuarticRigidityBoundQ4 sec 18.018
+2026-12-28T05:39:44 RUN QS.Data.QuarticRigidityBoundSum lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Data/QuarticRigidityBoundSum.olean .tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3952:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.brest_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3952:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3955:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bp7_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3955:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3956:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bp8_weight`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3956:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3957:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.brest_short`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3957:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3959:0: warning: automatically included section variable(s) unused in theorem `QS.Quartic.Tables.bsum_check`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Data/QuarticRigidityBoundSum.lean:3959:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:41:59 OK QS.Data.QuarticRigidityBoundSum sec 135.103
+2026-12-28T05:42:01 RUN QS.Proofs.QuarticRigidityBounded lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Proofs/QuarticRigidityBounded.olean .tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityBounded.lean
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityBounded.lean:28:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityBounded.lean:43:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityBounded.lean:62:8: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:42:05 OK QS.Proofs.QuarticRigidityBounded sec 4.376
+2026-12-28T05:42:07 RUN QS.Proofs.QuarticRigidityLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Proofs/QuarticRigidityLine.olean .tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean:22:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.QuarticRigidityLine.0.QS.Quartic.FixedK.lower_degree`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean:22:16: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean:35:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.QuarticRigidityLine.0.QS.Quartic.FixedK.vanish`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean:35:16: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityLine.lean:44:15: warning: The instance assumption `[QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:42:11 OK QS.Proofs.QuarticRigidityLine sec 4.476
+2026-12-28T05:42:12 RUN QS.Proofs.QuarticRigidityConstant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Proofs/QuarticRigidityConstant.olean .tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityConstant.lean
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityConstant.lean:28:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityConstant.lean:34:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/QuarticRigidityConstant.lean:48:8: warning: The instance assumption `[Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:42:16 OK QS.Proofs.QuarticRigidityConstant sec 4.144
+2026-12-28T05:42:17 RUN QS.Proofs.PressureP5Assembly lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/newParts/quartic/src -o .tmp/newParts/quartic/build/QS/Proofs/PressureP5Assembly.olean .tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:29:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.PressureP5Assembly.0.QS.PressureP5Rigidity.exclude_half`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:29:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:43:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:54:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.PressureP5Assembly.0.QS.PressureP5Rigidity.zero_wave`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:54:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:65:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:80:16: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:90:15: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/quartic/src/QS/Proofs/PressureP5Assembly.lean:100:15: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T05:42:22 OK QS.Proofs.PressureP5Assembly sec 4.448
+2026-12-28T05:42:22 compiled 6 of 6 pending []
+<path> -Bu submission/parts.py .tmp/newParts/parts .tmp/newParts/build .tmp/newParts/build .tmp/newParts/quartic/build --quartic --target Parts
+2026-12-28 05:42:33.397449 Stock + explicit QuarticTest .tmp/newParts/build .tmp/newParts/build .tmp/newParts/quartic/build
+pressure QS.Data.QuarticRigidityBoundQ4 .tmp/newParts/quartic/build
+pressure QS.Data.QuarticRigidityBoundSum .tmp/newParts/quartic/build
+pressure QS.Proofs.QuarticRigidityBounded .tmp/newParts/quartic/build
+pressure QS.Proofs.QuarticRigidityLine .tmp/newParts/quartic/build
+pressure QS.Proofs.QuarticRigidityConstant .tmp/newParts/quartic/build
+pressure QS.Proofs.PressureP5Assembly .tmp/newParts/quartic/build
+linked 1614 verified ancestors
+2026-12-28 05:43:09.275697 lean -j1 --root=.tmp/newParts/parts -o .tmp/newParts/parts/Parts.olean .tmp/newParts/parts/Parts.lean
+class QS.Quartic.Tables.QuarticTest : Prop
+number of parameters: 0
+fields:
+  QS.Quartic.Tables.QuarticTest.bq4_check : PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+        (PressureInput.terminalO 4 Quartic.Tables.deepIns
+          (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+      true
+constructor:
+  QS.Quartic.Tables.QuarticTest.mk
+    (bq4_check :
+      PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+          (PressureInput.terminalO 4 Quartic.Tables.deepIns
+            (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+        true) :
+    Quartic.Tables.QuarticTest
+.tmp/newParts/parts/Parts.lean:22:0: warning: automatically included section variable(s) unused in theorem `Verification.Parts.rank`:
+  testQuartic
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit testQuartic in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/newParts/parts/Parts.lean:22:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/parts/Parts.lean:29:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/parts/Parts.lean:38:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/newParts/parts/Parts.lean:47:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+theorem Verification.Parts.geometry : ∀ [testQuartic : Quartic.Tables.QuarticTest],
+  BinormalMixedRigidity →
+    RankTransverse.MovingInvariants →
+      RankTransverse.ConstantInvariants →
+        ConicFifthSlots →
+          ParticularConics →
+            FullSpeedTest →
+              HalfSpeedTest →
+                ActiveClockField → EarlyPairConic → CubicFirstConic → IndependentClockExclusion → Rigidity :=
+fun [Quartic.Tables.QuarticTest] mixed moving fixed slots conics full half clock pair cubic indep =>
+  Replay.rigidityReduction (rank mixed moving fixed) (definite slots conics full half clock pair cubic indep)
+Verification.Parts.application [testQuartic : Quartic.Tables.QuarticTest] (mixed : BinormalMixedRigidity)
+  (moving : RankTransverse.MovingInvariants) (fixed : RankTransverse.ConstantInvariants) (slots : ConicFifthSlots)
+  (conics : ParticularConics) (full : FullSpeedTest) (half : HalfSpeedTest) (clock : ActiveClockField)
+  (pair : EarlyPairConic) (cubic : CubicFirstConic) (indep : IndependentClockExclusion) {U Γ : Set E3} {B : E3 → E3}
+  {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+  Conclusion U Γ B p s
+'QS.PressureP5Rigidity.of_companions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RankTransverse.rigidity_of_invariants' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ConicCubicFrequency.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.definite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 05:43:57.807024 OK Parts

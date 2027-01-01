@@ -1,0 +1,7 @@
+Verification.irrational_transform {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3}
+  (frame : FrameHyp V B s) (chart : IsJointChart (leaf V s t) B s A) :
+  NoReturn (leaf V s t) B ↔
+    have X := wind B s A e₁;
+    X.2 ≠ 0 ∧ Irrational (X.1 / X.2)
+'Verification.slope_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.irrational_transform' depends on axioms: [propext, Classical.choice, Quot.sound]

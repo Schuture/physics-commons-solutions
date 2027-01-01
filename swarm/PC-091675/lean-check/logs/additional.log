@@ -1,0 +1,61 @@
+2026-12-28T06:54:00 base .tmp/build out .tmp/extra variant ../bench/bin/low6 workers 2
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T06:54:00 RUN QS.Data.ClockRationalProjectionWindowChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockRationalProjectionWindowChecks.olean QS/Data/ClockRationalProjectionWindowChecks.lean
+2026-12-28T06:54:01 RUN QS.Lib.ClockCurveBranchLate /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveBranchLate.olean QS/Lib/ClockCurveBranchLate.lean
+2026-12-28T06:58:18 OUTPUT QS.Lib.ClockCurveBranchLate 
+whnf misses 8388608, entries 1003437
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveBranchLate.olean QS/Lib/ClockCurveBranchLate.lean"
+	User time (seconds): 235.65
+	System time (seconds): 19.58
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:16.17
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2058544
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 19
+	Minor (reclaiming a frame) page faults: 379802
+	Voluntary context switches: 20502
+	Involuntary context switches: 8057
+	Swaps: 0
+	File system inputs: 1768
+	File system outputs: 56
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:58:18 OK QS.Lib.ClockCurveBranchLate sec 256.3
+2026-12-28T06:59:25 OUTPUT QS.Data.ClockRationalProjectionWindowChecks 
+whnf misses 8388608, entries 326961
+whnf misses 16777216, entries 662693
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockRationalProjectionWindowChecks.olean QS/Data/ClockRationalProjectionWindowChecks.lean"
+	User time (seconds): 303.47
+	System time (seconds): 18.50
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:23.98
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2101752
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 81
+	Minor (reclaiming a frame) page faults: 510405
+	Voluntary context switches: 21952
+	Involuntary context switches: 10941
+	Swaps: 0
+	File system inputs: 4408
+	File system outputs: 72
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:59:25 OK QS.Data.ClockRationalProjectionWindowChecks sec 324.4
+2026-12-28T06:59:25 SUMMARY 0 failed

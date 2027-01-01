@@ -1,0 +1,5 @@
+2026-12-28T05:46:58-05:00 pause supplemental retry of TransverseEndSliceFour to limit overlap with serial ring job
+2026-12-28T05:51:14-05:00 GUARD total_rss 52433 MiB stopping supplementary ClockProfileSteps after    4246 s
+2026-12-28T05:53:01-05:00 GUARD total_rss 52982 MiB stopping supplementary LinearIdentity after    4316 s
+2026-12-28T05:53:43-05:00 resumed TransverseEndSliceFour after RankMixedQuartic completed
+2026-12-28T06:03:35-05:00 GUARD total_rss 52817 MiB stopping supplementary FastIdentity after    4949 s

@@ -1,0 +1,4 @@
+'Powers.coord_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.CoeffCont.jets' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.coord_law {d : ℕ} {a : ℕ → ℝ} {f : ℝ → ℝ} (r : UnitRoot d) (ef : Expands f a) (ha : Leading a d) (zero : f 0 = 0)
+  (hd : 0 < d) (lead : 0 < a d) : ∀ᶠ (t : ℝ) in 𝓝 0, coord r f a t ^ d = f t ∧ 0 < root0 a d * r.r (scaled f a d t)

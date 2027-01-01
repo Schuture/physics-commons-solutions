@@ -1,0 +1,70 @@
+Root set 4318 total
+absent - 9
+changed clockfew/build 14
+changed independent/build 33
+changed placefront/build 129
+changed ranktwo/build 119
+original .tmp/build 3772
+original .tmp/extra 42
+original mix/build 200
+source categories Counter({'original': 4014, 'changed': 295, 'absent': 9})
+original decision sites before transformation 2 QS.Lib.ClockOrdinaryPoleDivergentCheck
+original decision sites before transformation 1 QS.Lib.ClockZeroPlaceSlowChecks
+original decision sites before transformation 1 QS.Lib.HorizonSectionCheck
+original decision sites before transformation 2 QS.Lib.HorizonSectionRows
+original decision sites before transformation 4 QS.Lib.HorizonVelocityScale
+original decision sites before transformation 1 QS.Lib.ShellCutCheck
+original decision sites before transformation 1 QS.Lib.ShellDirectionGrade
+original decision sites before transformation 1 QS.Lib.ShellDirectionLast
+original decision sites before transformation 1 QS.Proofs.AlgFastConicResolve
+original decision sites before transformation 7 QS.Proofs.AlgSecondaryCompare
+original decision sites before transformation 1 QS.Proofs.AlgStarDirect
+absent QS.Proofs.AngularRigidity
+original decision sites before transformation 2 QS.Proofs.ClockProfileIdentity
+absent QS.Proofs.ClockProfileSteps
+absent QS.Proofs.CubicFirstConic
+absent QS.Proofs.CubicPairConic
+absent QS.Proofs.DefiniteCircle
+absent QS.Proofs.EarlyPairConic
+absent QS.Proofs.ParticularConics
+original decision sites before transformation 6 QS.Proofs.PlaceMixtureBoundTest
+original decision sites before transformation 11 QS.Proofs.PlaceMixtureCrossRows
+original decision sites before transformation 4 QS.Proofs.PlaceMixtureFastRows
+original decision sites before transformation 5 QS.Proofs.PlaceMixtureFirstCheck
+original decision sites before transformation 3 QS.Proofs.PlaceMixtureHalfCheck
+original decision sites before transformation 5 QS.Proofs.PlaceMixtureJCheck
+original decision sites before transformation 3 QS.Proofs.PlaceMixtureKEnd
+original decision sites before transformation 2 QS.Proofs.PlaceMixtureLineCheck
+original decision sites before transformation 4 QS.Proofs.PlaceMixtureLineLift
+original decision sites before transformation 1 QS.Proofs.PlaceMixtureLineLower
+original decision sites before transformation 4 QS.Proofs.PlaceMixtureLineRows
+original decision sites before transformation 2 QS.Proofs.PlaceMixtureSecondRows
+original decision sites before transformation 2 QS.Proofs.PlaceMixtureSpinM
+original decision sites before transformation 3 QS.Proofs.PlaceSpinLiftDropInterval
+original decision sites before transformation 1 QS.Proofs.PlaceSpinLiftDropOrder
+original decision sites before transformation 1 QS.Proofs.PlaceSpinLiftDropTransfer
+original decision sites before transformation 2 QS.Proofs.PlaceSpinLiftDropVerify
+original decision sites before transformation 2 QS.Proofs.PlaceSpinLiftSevenCheck
+original decision sites before transformation 4 QS.Proofs.PlaceSpinLiftSpinFit
+original decision sites before transformation 5 QS.Proofs.PlaceSpinLiftSpinIdentity
+original decision sites before transformation 6 QS.Proofs.PlaceTiltLiftBase
+original decision sites before transformation 4 QS.Proofs.PlaceTiltLiftBothFirst
+original decision sites before transformation 3 QS.Proofs.PlaceTiltLiftBothHigh
+original decision sites before transformation 2 QS.Proofs.PlaceTiltLiftBothLast
+original decision sites before transformation 2 QS.Proofs.PlaceTiltLiftBothLeading
+original decision sites before transformation 2 QS.Proofs.PlaceTiltLiftBothPencil
+original decision sites before transformation 1 QS.Proofs.PlaceTiltLiftBothRoot
+original decision sites before transformation 2 QS.Proofs.PlaceTiltLiftBothSecond
+original decision sites before transformation 1 QS.Proofs.PlaceTiltLiftBothSeries
+original decision sites before transformation 2 QS.Proofs.PlaceTiltLiftBothThird
+original decision sites before transformation 5 QS.Proofs.PlaceTiltLiftFirst
+original decision sites before transformation 4 QS.Proofs.PlaceTiltLiftNext
+original decision sites before transformation 4 QS.Proofs.PlaceTiltLiftPencil
+original decision sites before transformation 1 QS.Proofs.PlaceZeroSignedQuarticCheck
+absent QS.Proofs.PressureP5Rigidity
+absent QS.Proofs.Rigidity
+original decision sites before transformation 4 QS.Proofs.TransverseCenterRightOutputs
+original decision sites before transformation 1 QS.Proofs.TransverseLargeTiltRowsCheck
+original decision sites before transformation 1 QS.Proofs.TransverseSeventhCheck
+original decision sites before transformation 1 QS.Proofs.TransverseSeventhRead
+inventory SHA256 42a2e2eb35168ce8d46951e9f42684a986fca63e009ffc10528e79ecddb639f9

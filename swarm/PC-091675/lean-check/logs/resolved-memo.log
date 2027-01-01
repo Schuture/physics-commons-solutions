@@ -1,0 +1,70 @@
+2026-12-28 05:55:54.624908 Supplementary memoization build .tmp/build .tmp/small/build .tmp/mix/build
+subset QS.Proofs.CubicFirstExclusionArc
+pressure QS.Data.QuarticRigidityBoundQ4 .tmp/mix/build
+pressure QS.Data.QuarticRigidityBoundSum .tmp/mix/build
+subset QS.Proofs.ConicCubicFrequency
+pressure QS.Proofs.QuarticRigidityBounded .tmp/mix/build
+pressure QS.Proofs.QuarticRigidityLine .tmp/mix/build
+pressure QS.Proofs.QuarticRigidityConstant .tmp/mix/build
+pressure QS.Proofs.PressureP5Assembly .tmp/mix/build
+subset QS.Proofs.ActiveClockField
+linked 1838 verified ancestors
+2026-12-28 05:56:19.473064 lean -j1 --root=.tmp/resolvedMemo -o .tmp/resolvedMemo/Parts.olean .tmp/resolvedMemo/Parts.lean
+theorem Verification.Parts.geometry : BinormalMixedRigidity →
+  RankTransverse.MovingInvariants →
+    RankTransverse.ConstantInvariants →
+      ConicFifthSlots →
+        ParticularConics →
+          FullSpeedTest →
+            HalfSpeedTest →
+              ActiveClockField → EarlyPairConic → CubicFirstConic → IndependentClockExclusion → Rigidity :=
+fun mixed moving fixed slots conics full half clock pair cubic indep =>
+  Replay.rigidityReduction (rank mixed moving fixed) (definite slots conics full half clock pair cubic indep)
+Verification.Parts.application (mixed : BinormalMixedRigidity) (moving : RankTransverse.MovingInvariants)
+  (fixed : RankTransverse.ConstantInvariants) (slots : ConicFifthSlots) (conics : ParticularConics)
+  (full : FullSpeedTest) (half : HalfSpeedTest) (clock : ActiveClockField) (pair : EarlyPairConic)
+  (cubic : CubicFirstConic) (indep : IndependentClockExclusion) {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ}
+  (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ)
+  (charge : e ≠ 0) (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) : Conclusion U Γ B p s
+'QS.PressureP5Rigidity.of_companions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RankTransverse.rigidity_of_invariants' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ConicCubicFrequency.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.definite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 05:56:31.948396 OK Parts
+2026-12-28 05:56:31.951157 lean -j1 --root=.tmp/resolvedMemo -o .tmp/resolvedMemo/Resolved.olean .tmp/resolvedMemo/Resolved.lean
+theorem Verification.Resolved.geometry : RankTransverse.MovingInvariants →
+  RankTransverse.ConstantInvariants →
+    ConicFifthSlots →
+      ParticularConics →
+        FullSpeedTest → HalfSpeedTest → EarlyPairConic → CubicFirstConic → IndependentClockExclusion → Rigidity :=
+fun moving fixed slots conics full half pair cubic indep =>
+  Parts.geometry BinormalMixedRigidity.proof moving fixed slots conics full half ActiveClockField.proof pair cubic indep
+theorem Verification.Resolved.application : RankTransverse.MovingInvariants →
+  RankTransverse.ConstantInvariants →
+    ConicFifthSlots →
+      ParticularConics →
+        FullSpeedTest →
+          HalfSpeedTest →
+            EarlyPairConic →
+              CubicFirstConic →
+                IndependentClockExclusion →
+                  ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+                    IsNestedEquilibrium U Γ B p s →
+                      Drift.PressureOn (U \ Γ) p s →
+                        ∀ {m μ e : ℝ},
+                          0 < m →
+                            0 < μ →
+                              e ≠ 0 →
+                                DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving fixed slots conics full half pair cubic indep {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving fixed slots conics full half pair cubic indep) h law mass moment charge many omni
+'QS.BinormalMixedRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ActiveClockField.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Resolved.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Resolved.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 05:56:42.440940 OK Resolved

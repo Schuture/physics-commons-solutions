@@ -1,0 +1,5 @@
+'Powers.CoeffCont.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.CoeffCont.inverse.{u_1} {X : Type u_1} [TopologicalSpace X] {A B : X → ℕ → ℝ} {F G : X → ℝ → ℝ}
+  (hA : CoeffCont A) (ef : ∀ (x : X), Expands (F x) (A x)) (eg : ∀ (x : X), Expands (G x) (B x))
+  (ne : ∀ (x : X), A x 1 ≠ 0) (zero : ∀ (x : X), G x 0 = 0) (inv : ∀ (x : X), ∀ᶠ (u : ℝ) in 𝓝 0, F x (G x u) = u) :
+  CoeffCont B

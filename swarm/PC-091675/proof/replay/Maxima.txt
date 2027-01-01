@@ -1,0 +1,8 @@
+'Maxima.graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+Maxima.graph.{u_1} {Y : Type u_1} [TopologicalSpace Y] {a b F : ℝ} {u : ℕ → ℝ} {G : Y → ℝ → ℝ} [PreconnectedSpace Y]
+  (hc : Continuous (Function.uncurry G)) (dc : Continuous fun z => deriv (G z.1) z.2)
+  (prof : ∀ (y : Y), Bounce.Profile (G y)) (bound : ∀ (y : Y), ∀ x ∈ Icc a b, G y x ≤ F) (tend : Tendsto u atTop (𝓝 F))
+  (under : ∀ (i : ℕ), u i < F) (ends : ∀ (i : ℕ) (y : Y), G y a < u i ∧ G y b < u i)
+  (reg : ∀ (i : ℕ) (y : Y), ∀ x ∈ Icc a b, G y x = u i → deriv (G y) x ≠ 0) (o : Y)
+  (ct : ∀ (i : ℕ), two (G o) a b (u i)) :
+  ∃ g, Continuous g ∧ (∀ (y : Y), g y ∈ Ioo a b ∧ G y (g y) = F) ∧ ∀ (y : Y), ∀ x ∈ Icc a b, G y x = F → x = g y

@@ -1,0 +1,1279 @@
+2026-12-28T04:58:48 base .tmp/build out .tmp/extra variant ../bench/bin/low6 workers 3
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T04:59:47 RUN QS.Data.AlgStarMixed /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/AlgStarMixed.olean QS/Data/AlgStarMixed.lean
+2026-12-28T05:03:13 RUN QS.Proofs.AngularHOneCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/AngularHOneCheck.olean QS/Proofs/AngularHOneCheck.lean
+2026-12-28T05:05:30 OUTPUT QS.Data.AlgStarMixed 
+whnf misses 8388608, entries 2037335
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/AlgStarMixed.olean QS/Data/AlgStarMixed.lean"
+	User time (seconds): 273.40
+	System time (seconds): 44.47
+	Percent of CPU this job got: 92%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:42.07
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4177256
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 96
+	Minor (reclaiming a frame) page faults: 3053160
+	Voluntary context switches: 24944
+	Involuntary context switches: 27201
+	Swaps: 0
+	File system inputs: 2144
+	File system outputs: 76864
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:05:30 OK QS.Data.AlgStarMixed sec 343.7
+2026-12-28T05:06:55 RUN QS.Lib.ShellCutCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ShellCutCheck.olean QS/Lib/ShellCutCheck.lean
+2026-12-28T05:15:42 RUN QS.Data.LargeTiltSeries /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/LargeTiltSeries.olean QS/Data/LargeTiltSeries.lean
+2026-12-28T05:21:35 OUTPUT QS.Proofs.AngularHOneCheck 
+whnf misses 8388608, entries 660322
+whnf misses 16777216, entries 1170790
+whnf misses 25165824, entries 1670916
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/AngularHOneCheck.olean QS/Proofs/AngularHOneCheck.lean"
+	User time (seconds): 769.11
+	System time (seconds): 53.82
+	Percent of CPU this job got: 74%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:19.08
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2581792
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1010
+	Minor (reclaiming a frame) page faults: 8923321
+	Voluntary context switches: 17949
+	Involuntary context switches: 88175
+	Swaps: 0
+	File system inputs: 100008
+	File system outputs: 144
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:21:35 OK QS.Proofs.AngularHOneCheck sec 1102.0
+2026-12-28T05:24:23 RUN QS.Proofs.LargeTiltEndpointCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/LargeTiltEndpointCheck.olean QS/Proofs/LargeTiltEndpointCheck.lean
+2026-12-28T05:28:32 OUTPUT QS.Proofs.LargeTiltEndpointCheck 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/LargeTiltEndpointCheck.olean QS/Proofs/LargeTiltEndpointCheck.lean"
+	User time (seconds): 237.27
+	System time (seconds): 5.77
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:05.85
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2663252
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 8
+	Minor (reclaiming a frame) page faults: 252279
+	Voluntary context switches: 18763
+	Involuntary context switches: 4169
+	Swaps: 0
+	File system inputs: 784
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:28:32 OK QS.Proofs.LargeTiltEndpointCheck sec 248.5
+2026-12-28T05:30:25 RUN QS.Proofs.TransverseCenterRightDirect /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/TransverseCenterRightDirect.olean QS/Proofs/TransverseCenterRightDirect.lean
+2026-12-28T05:31:42 OUTPUT QS.Proofs.TransverseCenterRightDirect 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/TransverseCenterRightDirect.olean QS/Proofs/TransverseCenterRightDirect.lean"
+	User time (seconds): 61.00
+	System time (seconds): 6.48
+	Percent of CPU this job got: 91%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:13.81
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2474116
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1888
+	Minor (reclaiming a frame) page faults: 206301
+	Voluntary context switches: 28742
+	Involuntary context switches: 15993
+	Swaps: 0
+	File system inputs: 147968
+	File system outputs: 280
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:31:42 OK QS.Proofs.TransverseCenterRightDirect sec 76.7
+2026-12-28T05:33:06 RUN QS.Data.TransverseInvRawNormal /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseInvRawNormal.olean QS/Data/TransverseInvRawNormal.lean
+2026-12-28T05:41:33 OUTPUT QS.Data.TransverseInvRawNormal 
+Command terminated by signal 9
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseInvRawNormal.olean QS/Data/TransverseInvRawNormal.lean"
+	User time (seconds): 340.37
+	System time (seconds): 124.99
+	Percent of CPU this job got: 91%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:25.97
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 12788160
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 16528
+	Minor (reclaiming a frame) page faults: 3571121
+	Voluntary context switches: 63623
+	Involuntary context switches: 64887
+	Swaps: 0
+	File system inputs: 1672240
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:41:33 FAIL QS.Data.TransverseInvRawNormal exit 137 sec 507.8
+2026-12-28T05:43:09 OUTPUT QS.Data.LargeTiltSeries 
+whnf misses 8388608, entries 14660685
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/LargeTiltSeries.olean QS/Data/LargeTiltSeries.lean"
+	User time (seconds): 1488.18
+	System time (seconds): 111.67
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 27:24.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6569364
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 10328
+	Minor (reclaiming a frame) page faults: 11903666
+	Voluntary context switches: 35898
+	Involuntary context switches: 50572
+	Swaps: 0
+	File system inputs: 712248
+	File system outputs: 11408
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:43:09 OK QS.Data.LargeTiltSeries sec 1647.0
+2026-12-28T05:46:39 RUN QS.Data.TransverseEndSliceFour /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseEndSliceFour.olean QS/Data/TransverseEndSliceFour.lean
+2026-12-28T05:47:28 RUN QS.Lib.ClockDiskInputCompare /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputCompare.olean QS/Lib/ClockDiskInputCompare.lean
+2026-12-28T05:55:54 OUTPUT QS.Lib.ClockDiskInputCompare 
+whnf misses 8388608, entries 312572
+whnf misses 16777216, entries 2348672
+whnf misses 25165824, entries 2193932
+whnf misses 33554432, entries 2020735
+whnf misses 41943040, entries 1883597
+whnf misses 50331648, entries 1730149
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputCompare.olean QS/Lib/ClockDiskInputCompare.lean"
+	User time (seconds): 467.09
+	System time (seconds): 30.57
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:23.30
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3093908
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 7748
+	Minor (reclaiming a frame) page faults: 1698148
+	Voluntary context switches: 29005
+	Involuntary context switches: 10768
+	Swaps: 0
+	File system inputs: 201928
+	File system outputs: 88
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T05:55:54 OK QS.Lib.ClockDiskInputCompare sec 506.1
+2026-12-28T05:55:54 RUN QS.Lib.ClockDiskInputLong /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputLong.olean QS/Lib/ClockDiskInputLong.lean
+2026-12-28T06:01:00 OUTPUT QS.Lib.ClockDiskInputLong 
+whnf misses 8388608, entries 2180080
+whnf misses 16777216, entries 1897423
+whnf misses 25165824, entries 1546636
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputLong.olean QS/Lib/ClockDiskInputLong.lean"
+	User time (seconds): 292.56
+	System time (seconds): 10.39
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:05.56
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2908716
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1020
+	Minor (reclaiming a frame) page faults: 282421
+	Voluntary context switches: 20870
+	Involuntary context switches: 4371
+	Swaps: 0
+	File system inputs: 108928
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:01:00 OK QS.Lib.ClockDiskInputLong sec 305.7
+2026-12-28T06:01:00 RUN QS.Data.TransverseInvScaledRows /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseInvScaledRows.olean QS/Data/TransverseInvScaledRows.lean
+2026-12-28T06:05:05 OUTPUT QS.Data.TransverseEndSliceFour 
+QS/Data/TransverseEndSliceFour.lean:106:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:109:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:111:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:111:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:250:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:253:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:255:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:255:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:502:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:506:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:508:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:508:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:705:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:708:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:710:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:710:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:779:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:782:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:784:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:784:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:1192:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1196:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1198:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1198:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:1833:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1837:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1839:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:1839:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:2563:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2567:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2569:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2569:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:2746:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2749:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2751:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2751:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:2938:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2941:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2943:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:2943:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:3138:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3142:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3144:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3144:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:3503:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3507:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3509:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3509:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:3822:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3826:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:3828:2: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4312:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4316:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4318:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4318:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:4806:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4810:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4812:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:4812:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Data/TransverseEndSliceFour.lean:5331:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:5335:4: warning: Unused tactic linter: `all_goals` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:5337:2: warning: Unused tactic linter: there are no goals left for `all_goals ring`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndSliceFour.lean:5337:12: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseEndSliceFour.olean QS/Data/TransverseEndSliceFour.lean"
+	User time (seconds): 612.45
+	System time (seconds): 48.80
+	Percent of CPU this job got: 59%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:23.26
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 9062544
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 114844
+	Minor (reclaiming a frame) page faults: 4316408
+	Voluntary context switches: 196975
+	Involuntary context switches: 51412
+	Swaps: 0
+	File system inputs: 1964280
+	File system outputs: 634152
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:05:05 OK QS.Data.TransverseEndSliceFour sec 1106.1
+2026-12-28T06:05:05 RUN QS.Lib.ClockDiskInputJac /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputJac.olean QS/Lib/ClockDiskInputJac.lean
+2026-12-28T06:06:12 OUTPUT QS.Data.TransverseInvScaledRows 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/TransverseInvScaledRows.olean QS/Data/TransverseInvScaledRows.lean"
+	User time (seconds): 283.72
+	System time (seconds): 22.78
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:10.28
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7505900
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1047
+	Minor (reclaiming a frame) page faults: 2010543
+	Voluntary context switches: 31956
+	Involuntary context switches: 10761
+	Swaps: 0
+	File system inputs: 135128
+	File system outputs: 371512
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:06:12 OK QS.Data.TransverseInvScaledRows sec 312.2
+2026-12-28T06:06:12 RUN QS.Proofs.PlaceZeroSignedHighplus /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedHighplus.olean QS/Proofs/PlaceZeroSignedHighplus.lean
+2026-12-28T06:07:35 OUTPUT QS.Proofs.PlaceZeroSignedHighplus 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedHighplus.olean QS/Proofs/PlaceZeroSignedHighplus.lean"
+	User time (seconds): 62.53
+	System time (seconds): 17.63
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:20.94
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2461884
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 43
+	Minor (reclaiming a frame) page faults: 258717
+	Voluntary context switches: 21264
+	Involuntary context switches: 5947
+	Swaps: 0
+	File system inputs: 3120
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:07:35 OK QS.Proofs.PlaceZeroSignedHighplus sec 82.8
+2026-12-28T06:07:35 RUN QS.Proofs.PlaceZeroSignedSlowH /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedSlowH.olean QS/Proofs/PlaceZeroSignedSlowH.lean
+2026-12-28T06:11:33 OUTPUT QS.Proofs.PlaceZeroSignedSlowH 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedSlowH.olean QS/Proofs/PlaceZeroSignedSlowH.lean"
+	User time (seconds): 198.68
+	System time (seconds): 34.69
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:55.82
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2798168
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 252
+	Minor (reclaiming a frame) page faults: 1167153
+	Voluntary context switches: 24173
+	Involuntary context switches: 18343
+	Swaps: 0
+	File system inputs: 11952
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:11:33 OK QS.Proofs.PlaceZeroSignedSlowH sec 238.4
+2026-12-28T06:11:33 RUN QS.Proofs.PlaceZeroSignedQuarticCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedQuarticCheck.olean QS/Proofs/PlaceZeroSignedQuarticCheck.lean
+2026-12-28T06:11:55 OUTPUT QS.Lib.ClockDiskInputJac 
+whnf misses 8388608, entries 129068
+whnf misses 16777216, entries 2084944
+whnf misses 25165824, entries 1967472
+whnf misses 33554432, entries 1636876
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputJac.olean QS/Lib/ClockDiskInputJac.lean"
+	User time (seconds): 377.29
+	System time (seconds): 27.84
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:47.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3293640
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2050
+	Minor (reclaiming a frame) page faults: 781759
+	Voluntary context switches: 21345
+	Involuntary context switches: 18525
+	Swaps: 0
+	File system inputs: 187488
+	File system outputs: 72
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:11:55 OK QS.Lib.ClockDiskInputJac sec 410.0
+2026-12-28T06:11:55 RUN QS.Data.FifthShapeHalf /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/FifthShapeHalf.olean QS/Data/FifthShapeHalf.lean
+2026-12-28T06:24:15 OUTPUT QS.Data.FifthShapeHalf 
+whnf misses 8388608, entries 269730
+whnf misses 16777216, entries 2206875
+whnf misses 25165824, entries 1962555
+whnf misses 33554432, entries 1615513
+whnf misses 41943040, entries 1312925
+whnf misses 50331648, entries 1027444
+whnf misses 58720256, entries 734320
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/FifthShapeHalf.olean QS/Data/FifthShapeHalf.lean"
+	User time (seconds): 707.89
+	System time (seconds): 29.26
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 12:19.27
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4090144
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 6189
+	Minor (reclaiming a frame) page faults: 1487602
+	Voluntary context switches: 30927
+	Involuntary context switches: 17030
+	Swaps: 0
+	File system inputs: 85496
+	File system outputs: 55776
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:24:15 OK QS.Data.FifthShapeHalf sec 740.4
+2026-12-28T06:24:15 RUN QS.Data.FifthShapeFull /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/FifthShapeFull.olean QS/Data/FifthShapeFull.lean
+2026-12-28T06:27:45 OUTPUT QS.Data.FifthShapeFull 
+whnf misses 8388608, entries 2173538
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/FifthShapeFull.olean QS/Data/FifthShapeFull.lean"
+	User time (seconds): 189.02
+	System time (seconds): 17.71
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:29.55
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2490116
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 127
+	Minor (reclaiming a frame) page faults: 369062
+	Voluntary context switches: 23048
+	Involuntary context switches: 16036
+	Swaps: 0
+	File system inputs: 4800
+	File system outputs: 27456
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:27:45 OK QS.Data.FifthShapeFull sec 209.9
+2026-12-28T06:27:45 RUN QS.Data.ThirdSpeedLowerJets /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ThirdSpeedLowerJets.olean QS/Data/ThirdSpeedLowerJets.lean
+2026-12-28T06:29:48 OUTPUT QS.Proofs.PlaceZeroSignedQuarticCheck 
+whnf misses 8388608, entries 99260
+whnf misses 16777216, entries 1414515
+whnf misses 25165824, entries 4260370
+whnf misses 33554432, entries 5029721
+whnf misses 41943040, entries 7848929
+whnf misses 50331648, entries 10665439
+whnf misses 58720256, entries 13491810
+whnf misses 67108864, entries 14285232
+Command terminated by signal 9
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedQuarticCheck.olean QS/Proofs/PlaceZeroSignedQuarticCheck.lean"
+	User time (seconds): 987.93
+	System time (seconds): 91.53
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 18:13.66
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 8245160
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 341
+	Minor (reclaiming a frame) page faults: 4172191
+	Voluntary context switches: 24609
+	Involuntary context switches: 114157
+	Swaps: 0
+	File system inputs: 12200
+	File system outputs: 64
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:29:48 FAIL QS.Proofs.PlaceZeroSignedQuarticCheck exit 137 sec 1094.3
+2026-12-28T06:29:48 RUN QS.Lib.ClockLeadingMatchCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockLeadingMatchCheck.olean QS/Lib/ClockLeadingMatchCheck.lean
+2026-12-28T06:32:28 OUTPUT QS.Lib.ClockLeadingMatchCheck 
+whnf misses 8388608, entries 168960
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockLeadingMatchCheck.olean QS/Lib/ClockLeadingMatchCheck.lean"
+	User time (seconds): 151.79
+	System time (seconds): 3.71
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:37.14
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2876072
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 126716
+	Voluntary context switches: 20126
+	Involuntary context switches: 10881
+	Swaps: 0
+	File system inputs: 16
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:32:28 OK QS.Lib.ClockLeadingMatchCheck sec 160.0
+2026-12-28T06:32:28 RUN QS.Proofs.PlaceAffineChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceAffineChecks.olean QS/Proofs/PlaceAffineChecks.lean
+2026-12-28T06:35:21 OUTPUT QS.Proofs.PlaceAffineChecks 
+whnf misses 8388608, entries 1363505
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceAffineChecks.olean QS/Proofs/PlaceAffineChecks.lean"
+	User time (seconds): 165.39
+	System time (seconds): 4.29
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:52.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2618992
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 33
+	Minor (reclaiming a frame) page faults: 162709
+	Voluntary context switches: 20503
+	Involuntary context switches: 19241
+	Swaps: 0
+	File system inputs: 2504
+	File system outputs: 128
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:35:21 OK QS.Proofs.PlaceAffineChecks sec 173.0
+2026-12-28T06:35:29 RUN QS.Lib.ClockOrdinaryPoleProfile /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockOrdinaryPoleProfile.olean QS/Lib/ClockOrdinaryPoleProfile.lean
+2026-12-28T06:35:51 OUTPUT QS.Lib.ClockOrdinaryPoleProfile 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockOrdinaryPoleProfile.olean QS/Lib/ClockOrdinaryPoleProfile.lean"
+	User time (seconds): 18.18
+	System time (seconds): 1.72
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:20.74
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2072116
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 61
+	Minor (reclaiming a frame) page faults: 64316
+	Voluntary context switches: 26764
+	Involuntary context switches: 3093
+	Swaps: 0
+	File system inputs: 2880
+	File system outputs: 3648
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:35:51 OK QS.Lib.ClockOrdinaryPoleProfile sec 21.4
+2026-12-28T06:36:39 OUTPUT QS.Data.ThirdSpeedLowerJets 
+whnf misses 8388608, entries 175088
+whnf misses 16777216, entries 2071340
+whnf misses 25165824, entries 1863274
+whnf misses 33554432, entries 1613549
+whnf misses 41943040, entries 1335500
+whnf misses 50331648, entries 1075061
+Command terminated by signal 9
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ThirdSpeedLowerJets.olean QS/Data/ThirdSpeedLowerJets.lean"
+	User time (seconds): 509.74
+	System time (seconds): 19.00
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 8:52.64
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3964856
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 1014640
+	Voluntary context switches: 20494
+	Involuntary context switches: 35041
+	Swaps: 0
+	File system inputs: 8
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:36:39 FAIL QS.Data.ThirdSpeedLowerJets exit 137 sec 534.1
+2026-12-28T06:37:20 RUN QS.Lib.ClockPhaseSlowChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockPhaseSlowChecks.olean QS/Lib/ClockPhaseSlowChecks.lean
+2026-12-28T06:37:23 RUN QS.Proofs.AlgFastConicScale /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/AlgFastConicScale.olean QS/Proofs/AlgFastConicScale.lean
+2026-12-28T06:38:12 OUTPUT QS.Proofs.AlgFastConicScale 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/AlgFastConicScale.olean QS/Proofs/AlgFastConicScale.lean"
+	User time (seconds): 39.70
+	System time (seconds): 7.12
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:48.95
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2114708
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 46
+	Minor (reclaiming a frame) page faults: 140302
+	Voluntary context switches: 26131
+	Involuntary context switches: 57286
+	Swaps: 0
+	File system inputs: 4240
+	File system outputs: 872
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:38:12 OK QS.Proofs.AlgFastConicScale sec 49.2
+2026-12-28T06:38:17 OUTPUT QS.Lib.ClockPhaseSlowChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockPhaseSlowChecks.olean QS/Lib/ClockPhaseSlowChecks.lean"
+	User time (seconds): 44.57
+	System time (seconds): 10.75
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:56.02
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2251464
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3
+	Minor (reclaiming a frame) page faults: 114025
+	Voluntary context switches: 21743
+	Involuntary context switches: 6414
+	Swaps: 0
+	File system inputs: 328
+	File system outputs: 248
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:38:17 OK QS.Lib.ClockPhaseSlowChecks sec 56.4
+2026-12-28T06:38:17 RUN QS.Lib.ClockDiskInputWeightFour /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputWeightFour.olean QS/Lib/ClockDiskInputWeightFour.lean
+2026-12-28T06:38:20 RUN QS.Lib.IndependentClockExclusionSeriesInitial /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/IndependentClockExclusionSeriesInitial.olean QS/Lib/IndependentClockExclusionSeriesInitial.lean
+2026-12-28T06:38:47 OUTPUT QS.Lib.ClockDiskInputWeightFour 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockDiskInputWeightFour.olean QS/Lib/ClockDiskInputWeightFour.lean"
+	User time (seconds): 26.66
+	System time (seconds): 1.78
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:28.74
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 1893792
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2
+	Minor (reclaiming a frame) page faults: 55464
+	Voluntary context switches: 18648
+	Involuntary context switches: 5054
+	Swaps: 0
+	File system inputs: 8
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:38:47 OK QS.Lib.ClockDiskInputWeightFour sec 30.7
+2026-12-28T06:38:47 RUN QS.Lib.ClockCurveExclusionShiftChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveExclusionShiftChecks.olean QS/Lib/ClockCurveExclusionShiftChecks.lean
+2026-12-28T06:39:12 OUTPUT QS.Lib.IndependentClockExclusionSeriesInitial 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/IndependentClockExclusionSeriesInitial.olean QS/Lib/IndependentClockExclusionSeriesInitial.lean"
+	User time (seconds): 48.68
+	System time (seconds): 2.58
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:51.84
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2239232
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 86206
+	Voluntary context switches: 22412
+	Involuntary context switches: 4572
+	Swaps: 0
+	File system inputs: 8
+	File system outputs: 80
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:39:12 OK QS.Lib.IndependentClockExclusionSeriesInitial sec 52.1
+2026-12-28T06:39:24 OUTPUT QS.Lib.ClockCurveExclusionShiftChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveExclusionShiftChecks.olean QS/Lib/ClockCurveExclusionShiftChecks.lean"
+	User time (seconds): 34.32
+	System time (seconds): 1.90
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:36.43
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2143484
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 64827
+	Voluntary context switches: 19694
+	Involuntary context switches: 398
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 48
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:39:24 OK QS.Lib.ClockCurveExclusionShiftChecks sec 36.7
+2026-12-28T06:39:28 RUN QS.Data.ClockSylvesterTests /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockSylvesterTests.olean QS/Data/ClockSylvesterTests.lean
+2026-12-28T06:39:31 RUN QS.Proofs.ClockProfileCached /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/ClockProfileCached.olean QS/Proofs/ClockProfileCached.lean
+2026-12-28T06:44:06 OUTPUT QS.Proofs.ClockProfileCached 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/ClockProfileCached.olean QS/Proofs/ClockProfileCached.lean"
+	User time (seconds): 259.21
+	System time (seconds): 8.57
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 4:34.14
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2773352
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 223153
+	Voluntary context switches: 20211
+	Involuntary context switches: 44770
+	Swaps: 0
+	File system inputs: 432
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:44:06 OK QS.Proofs.ClockProfileCached sec 275.1
+2026-12-28T06:44:31 RUN QS.Lib.ClockZeroPlaceInitialChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceInitialChecks.olean QS/Lib/ClockZeroPlaceInitialChecks.lean
+2026-12-28T06:45:27 OUTPUT QS.Lib.ClockZeroPlaceInitialChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceInitialChecks.olean QS/Lib/ClockZeroPlaceInitialChecks.lean"
+	User time (seconds): 54.06
+	System time (seconds): 1.62
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:56.02
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2018316
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 139708
+	Voluntary context switches: 20378
+	Involuntary context switches: 561
+	Swaps: 0
+	File system inputs: 24
+	File system outputs: 96
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:45:27 OK QS.Lib.ClockZeroPlaceInitialChecks sec 56.1
+2026-12-28T06:45:27 RUN QS.Lib.ClockZeroPlaceSmallChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceSmallChecks.olean QS/Lib/ClockZeroPlaceSmallChecks.lean
+2026-12-28T06:54:46 OUTPUT QS.Lib.ShellCutCheck 
+Command terminated by signal 9
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ShellCutCheck.olean QS/Lib/ShellCutCheck.lean"
+	User time (seconds): 6029.77
+	System time (seconds): 150.82
+	Percent of CPU this job got: 95%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:47:50
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 31199084
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 10272
+	Minor (reclaiming a frame) page faults: 17764390
+	Voluntary context switches: 35796
+	Involuntary context switches: 463618
+	Swaps: 0
+	File system inputs: 465712
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:54:46 FAIL QS.Lib.ShellCutCheck exit 137 sec 6471.1
+2026-12-28T06:54:46 RUN QS.Lib.ClockZeroPlaceSteepChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceSteepChecks.olean QS/Lib/ClockZeroPlaceSteepChecks.lean
+2026-12-28T06:59:53 OUTPUT QS.Lib.ClockZeroPlaceSteepChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceSteepChecks.olean QS/Lib/ClockZeroPlaceSteepChecks.lean"
+	User time (seconds): 255.69
+	System time (seconds): 25.38
+	Percent of CPU this job got: 91%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 5:05.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2491900
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 18480
+	Minor (reclaiming a frame) page faults: 989627
+	Voluntary context switches: 51593
+	Involuntary context switches: 57671
+	Swaps: 0
+	File system inputs: 531432
+	File system outputs: 88
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:59:53 OK QS.Lib.ClockZeroPlaceSteepChecks sec 306.3
+2026-12-28T06:59:53 RUN QS.Data.ClockRationalProjectionRealCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockRationalProjectionRealCheck.olean QS/Data/ClockRationalProjectionRealCheck.lean
+2026-12-28T07:00:31 OUTPUT QS.Lib.ClockZeroPlaceSmallChecks 
+whnf misses 8388608, entries 1326080
+whnf misses 8388608, entries 3546002
+whnf misses 16777216, entries 4296845
+whnf misses 25165824, entries 5449396
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockZeroPlaceSmallChecks.olean QS/Lib/ClockZeroPlaceSmallChecks.lean"
+	User time (seconds): 839.22
+	System time (seconds): 52.66
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 15:03.67
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3705532
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 29784
+	Minor (reclaiming a frame) page faults: 2973667
+	Voluntary context switches: 52196
+	Involuntary context switches: 48748
+	Swaps: 0
+	File system inputs: 306856
+	File system outputs: 112
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:00:31 OK QS.Lib.ClockZeroPlaceSmallChecks sec 904.0
+2026-12-28T07:00:31 RUN QS.Lib.ClockEndBalanceFullLarge /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceFullLarge.olean QS/Lib/ClockEndBalanceFullLarge.lean
+2026-12-28T07:00:58 OUTPUT QS.Lib.ClockEndBalanceFullLarge 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceFullLarge.olean QS/Lib/ClockEndBalanceFullLarge.lean"
+	User time (seconds): 17.48
+	System time (seconds): 8.61
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.63
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2053752
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 125866
+	Voluntary context switches: 20054
+	Involuntary context switches: 2603
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:00:58 OK QS.Lib.ClockEndBalanceFullLarge sec 27.0
+2026-12-28T07:01:14 RUN QS.Lib.ClockEndBalanceCoupledLarge /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceCoupledLarge.olean QS/Lib/ClockEndBalanceCoupledLarge.lean
+2026-12-28T07:01:41 OUTPUT QS.Lib.ClockEndBalanceCoupledLarge 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceCoupledLarge.olean QS/Lib/ClockEndBalanceCoupledLarge.lean"
+	User time (seconds): 24.35
+	System time (seconds): 1.33
+	Percent of CPU this job got: 97%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.37
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2138320
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 339
+	Minor (reclaiming a frame) page faults: 61507
+	Voluntary context switches: 20565
+	Involuntary context switches: 363
+	Swaps: 0
+	File system inputs: 11600
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:01:41 OK QS.Lib.ClockEndBalanceCoupledLarge sec 27.0
+2026-12-28T07:01:41 RUN QS.Lib.ClockUnitPlaceLiftChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockUnitPlaceLiftChecks.olean QS/Lib/ClockUnitPlaceLiftChecks.lean
+2026-12-28T07:02:00 OUTPUT QS.Data.ClockRationalProjectionRealCheck 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockRationalProjectionRealCheck.olean QS/Data/ClockRationalProjectionRealCheck.lean"
+	User time (seconds): 117.82
+	System time (seconds): 7.51
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:06.20
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2246892
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 42
+	Minor (reclaiming a frame) page faults: 312406
+	Voluntary context switches: 91591
+	Involuntary context switches: 8412
+	Swaps: 0
+	File system inputs: 3152
+	File system outputs: 440
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:02:00 OK QS.Data.ClockRationalProjectionRealCheck sec 127.2
+2026-12-28T07:02:00 RUN QS.Lib.ClockEndBalanceInnerLarge /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceInnerLarge.olean QS/Lib/ClockEndBalanceInnerLarge.lean
+2026-12-28T07:02:27 OUTPUT QS.Lib.ClockEndBalanceInnerLarge 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockEndBalanceInnerLarge.olean QS/Lib/ClockEndBalanceInnerLarge.lean"
+	User time (seconds): 24.33
+	System time (seconds): 1.49
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:26.13
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2089084
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 62880
+	Voluntary context switches: 19815
+	Involuntary context switches: 459
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:02:27 OK QS.Lib.ClockEndBalanceInnerLarge sec 27.0
+2026-12-28T07:02:27 RUN QS.Lib.ClockUnitPlaceChecks /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockUnitPlaceChecks.olean QS/Lib/ClockUnitPlaceChecks.lean
+2026-12-28T07:04:46 OUTPUT QS.Lib.ClockUnitPlaceLiftChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockUnitPlaceLiftChecks.olean QS/Lib/ClockUnitPlaceLiftChecks.lean"
+	User time (seconds): 177.95
+	System time (seconds): 6.02
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 3:04.29
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2530792
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 8
+	Minor (reclaiming a frame) page faults: 196079
+	Voluntary context switches: 20869
+	Involuntary context switches: 3367
+	Swaps: 0
+	File system inputs: 448
+	File system outputs: 56
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:04:46 OK QS.Lib.ClockUnitPlaceLiftChecks sec 185.2
+2026-12-28T07:04:46 resume QS.Proofs.AlgSecondaryDirect
+2026-12-28T07:04:46 resume QS.Lib.ClockCurveBranchLate
+2026-12-28T07:04:46 RUN QS.Lib.ClockCurveBranchTest /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveBranchTest.olean QS/Lib/ClockCurveBranchTest.lean
+2026-12-28T07:04:59 OUTPUT QS.Lib.ClockUnitPlaceChecks 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockUnitPlaceChecks.olean QS/Lib/ClockUnitPlaceChecks.lean"
+	User time (seconds): 139.23
+	System time (seconds): 11.90
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:31.64
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2539464
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 5
+	Minor (reclaiming a frame) page faults: 294582
+	Voluntary context switches: 26844
+	Involuntary context switches: 5182
+	Swaps: 0
+	File system inputs: 96
+	File system outputs: 104
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:04:59 OK QS.Lib.ClockUnitPlaceChecks sec 152.2
+2026-12-28T07:04:59 resume QS.Data.ClockRationalProjectionWindowChecks
+2026-12-28T07:04:59 resume QS.Lib.IndependentClockExclusionLinearLast
+2026-12-28T07:04:59 resume QS.Proofs.AlgFastRowsFirst
+2026-12-28T07:11:37 OUTPUT QS.Lib.ClockCurveBranchTest 
+whnf misses 8388608, entries 980121
+QS/Lib/ClockCurveBranchTest.lean:12:58: error: (kernel) deterministic timeout
+Command exited with non-zero status 1
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/ClockCurveBranchTest.olean QS/Lib/ClockCurveBranchTest.lean"
+	User time (seconds): 383.68
+	System time (seconds): 25.03
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 6:49.54
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3104608
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 20
+	Minor (reclaiming a frame) page faults: 1491720
+	Voluntary context switches: 21700
+	Involuntary context switches: 11147
+	Swaps: 0
+	File system inputs: 3200
+	File system outputs: 16
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 1
+
+2026-12-28T07:11:37 FAIL QS.Lib.ClockCurveBranchTest exit 1 sec 410.4
+2026-12-28T07:29:13 OUTPUT QS.Data.ClockSylvesterTests 
+whnf misses 8388608, entries 1147859
+whnf misses 8388608, entries 1143085
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ClockSylvesterTests.olean QS/Data/ClockSylvesterTests.lean"
+	User time (seconds): 2865.01
+	System time (seconds): 90.03
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 49:44.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 6898600
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 51637
+	Minor (reclaiming a frame) page faults: 21547910
+	Voluntary context switches: 77255
+	Involuntary context switches: 221096
+	Swaps: 0
+	File system inputs: 486232
+	File system outputs: 29488
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:29:13 OK QS.Data.ClockSylvesterTests sec 2984.6
+2026-12-28T07:29:13 SUMMARY 5 failed

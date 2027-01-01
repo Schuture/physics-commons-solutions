@@ -1,0 +1,46 @@
+% Schematic only. Equal-height crossings are explicit vertices of the path.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=0.452in,y=0.432in,>=Stealth,font=\small]
+\definecolor{warm}{HTML}{AB4623}
+\definecolor{rulegray}{HTML}{97A9B7}
+\draw[rulegray,->] (0,-.18)--(13.1,-.18) node[below,ink] {$u$};
+\draw[rulegray,->] (0,-.18)--(0,4.1) node[above,ink] {$f$};
+\draw[rulegray,densely dashed] (0,3.5)--(12.7,3.5);
+\node[left] at (0,3.5) {$F$};
+\node[left,sea] at (0,2.76) {$r$};
+\node[left,warm] at (0,1.35) {$h$};
+\draw[sea!60,densely dashed] (0,2.76)--(12.7,2.76);
+\draw[warm!56,densely dashed] (0,1.35)--(12.7,1.35);
+\foreach \a/\b in {1.65/3.84,5.27/6.92,8.58/10.03} {
+\draw[warm,line width=1.9pt] (\a,1.35)--(\b,1.35);
+}
+\draw[sea,line width=1.9pt] (1.03,2.76)--(10.96,2.76);
+\draw[ink,line width=1.1pt,line join=round]
+(.15,3.14) .. controls (.32,3.4) and (.36,3.5) .. (.49,3.5)
+.. controls (.73,3.5) and (.90,3.04) .. (1.03,2.76)
+.. controls (1.26,2.25) and (1.48,1.68) .. (1.65,1.35)
+.. controls (1.93,.80) and (2.20,.14) .. (2.75,.14)
+.. controls (3.25,.14) and (3.53,.73) .. (3.84,1.35)
+.. controls (4.04,1.75) and (4.24,2.21) .. (4.6,2.21)
+.. controls (4.92,2.21) and (5.07,1.78) .. (5.27,1.35)
+.. controls (5.54,.77) and (5.70,.57) .. (6.04,.57)
+.. controls (6.40,.57) and (6.63,.87) .. (6.92,1.35)
+.. controls (7.20,1.81) and (7.43,2.45) .. (7.8,2.45)
+.. controls (8.15,2.45) and (8.28,1.92) .. (8.58,1.35)
+.. controls (8.87,.80) and (9.04,.36) .. (9.38,.36)
+.. controls (9.67,.36) and (9.85,.90) .. (10.03,1.35)
+.. controls (10.26,1.93) and (10.56,2.43) .. (10.96,2.76)
+.. controls (11.55,3.25) and (11.78,3.5) .. (12.14,3.5)
+.. controls (12.42,3.5) and (12.59,3.43) .. (12.86,3.20);
+\foreach \x/\a in {.49/P,12.14/Q} {
+\fill[ink] (\x,3.5) circle (1.5pt);
+\node[above] at (\x,3.52) {$\a$};
+}
+\node[above,sea,fill=white,inner sep=1.5pt] at (6.1,2.92) {one bounce at $r$};
+\node[above,warm] at (2.75,1.38) {$I_1$};
+\node[above,warm] at (6.04,1.38) {$I_2$};
+\node[above,warm] at (9.38,1.38) {$I_3$};
+\end{tikzpicture}
+\caption{\textbf{One field line, two energy ratios.} The schematic shows the three complete bounces to be summed at $h$ inside a segment from $P$ to $Q$. As $r$ approaches $F$, the missing width at $r$ is the sum of the two horizontal distances from the maxima to the ends of the teal bar.}
+\end{figure}

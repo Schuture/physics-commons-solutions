@@ -1,0 +1,10 @@
+'Orbit.Surface.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.one_phase.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z)
+  (ct : S.TaylorContinuous) (L : Lift S) :
+  ∃ m n b, IsCoprime m n ∧ AnalyticOnNhd ℝ b univ ∧ Periodic b 1 ∧ ∀ (x : Plane), S.f (L.pi x) = b (phase m n x)
+Orbit.family.{u_1, u_2} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] {Y : Type u_2} [TopologicalSpace Y]
+  {G : Y → Plane → ℝ} {A : Set Y} (dense : Dense A) (ct : Continuous (uncurry G))
+  (smooth : ∀ (y : Y), ContDiff ℝ ∞ (G y)) (p : ∀ (y : Y), Periodic (G y) e₁) (q : ∀ (y : Y), Periodic (G y) e₂)
+  (tests : ∀ y ∈ A, Tested Z (G y)) (y : Y) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), G y x = b (phase m n x)

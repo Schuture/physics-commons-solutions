@@ -1,0 +1,11 @@
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Replay.auxiliary' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Replay.regularOrCircle' depends on axioms: [propext, Classical.choice, Quot.sound]
+Replay.regularOrCircle {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} (fill : IsAngularFilling U Γ B p s I) :
+  (∃ o e r, IsAxisCircle Γ o e r) ∨
+    ∃ Φ K Ψ A a F₀ A₀ Ψ₀ σ,
+      HasCoreData U Γ B p s I Φ K Ψ A a F₀ A₀ Ψ₀ ∧
+        HasCoreProducts U Γ B Φ K Ψ ∧ (σ = 1 ∨ σ = -1) ∧ HasSignedLabel U Γ B p s I K Ψ a Ψ₀ σ
+'Replay.fromCircle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Replay.rigidityReduction (rankOne : RankOneCircle) (definite : DefiniteCircle) : Rigidity

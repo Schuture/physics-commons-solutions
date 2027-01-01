@@ -1,0 +1,276 @@
+2026-12-28T07:34:15 SOURCE SlowCheck_q 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_q : Input.valid Input.Q₂ = true := by decide +kernel
+#print axioms split_q
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_r 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_r : Input.valid Input.R = true := by decide +kernel
+#print axioms split_r
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_e 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_e : Input.valid Input.E = true := by decide +kernel
+#print axioms split_e
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_qa 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_qa : test middle pole (2,1,1) first start openQ = true := by decide +kernel
+#print axioms split_qa
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_qb 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_qb : test cap rangeS (2,3,0) first edge edgeQ = true := by decide +kernel
+#print axioms split_qb
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_ra 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_ra : test middle pole (0,3,1) second lowR (mul (num (-19872)) n) = true := by decide +kernel
+#print axioms split_ra
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_rb 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_rb : test cap rangeS (0,5,0) second highR (mul (num (-375840)) J) = true := by decide +kernel
+#print axioms split_rb
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_qc 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_qc : test reg rangeS (2,1,0) first (normal (num 0)) q0 = true := by decide +kernel
+#print axioms split_qc
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_rc 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_rc : test reg rangeS (0,3,0) second (normal (num 0)) r0 = true := by decide +kernel
+#print axioms split_rc
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_qd 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_qd : test middle small (2,1,1) (cut first) start openQ = true := by decide +kernel
+#print axioms split_qd
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_qe 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_qe : test endW rangeS (2,0,0) (cut first) (normal (num (-1))) q1 = true := by decide +kernel
+#print axioms split_qe
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_re 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_re : test endW rangeS (0,2,0) (cut second) (normal (num (-1))) r1 = true := by decide +kernel
+#print axioms split_re
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowCheck_ee 
+module
+public import QS.Lib.ClockZeroPlaceSlowCode
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+open PressurePlace PressurePlace.Face Cert RowLift ActiveClock Formula
+
+set_option maxRecDepth 1000000 in
+set_option maxHeartbeats 16000000 in
+theorem split_ee : test endW rangeS (2,3,0) (cut third) (normal (num (-1))) e1 = true := by decide +kernel
+#print axioms split_ee
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 SOURCE SlowFields 
+module
+public import SlowCheck_q
+public import SlowCheck_r
+public import SlowCheck_e
+public import SlowCheck_qa
+public import SlowCheck_qb
+public import SlowCheck_ra
+public import SlowCheck_rb
+public import SlowCheck_qc
+public import SlowCheck_rc
+public import SlowCheck_qd
+public import SlowCheck_qe
+public import SlowCheck_re
+public import SlowCheck_ee
+
+public section
+namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+theorem split_all : Checks :=
+  ⟨split_q, split_r, split_e, split_qa, split_qb, split_ra, split_rb, split_qc, split_rc, split_qd, split_qe, split_re, split_ee⟩
+#print split_all
+#print axioms split_all
+end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+
+2026-12-28T07:34:15 RUN SlowCheck_e ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_e.olean .tmp/slowsplit/SlowCheck_e.lean
+2026-12-28T07:34:16 RUN SlowCheck_qe ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_qe.olean .tmp/slowsplit/SlowCheck_qe.lean
+2026-12-28T07:34:17 RUN SlowCheck_rb ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_rb.olean .tmp/slowsplit/SlowCheck_rb.lean
+2026-12-28T07:34:18 RUN SlowCheck_ra ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_ra.olean .tmp/slowsplit/SlowCheck_ra.lean
+2026-12-28T07:34:19 RUN SlowCheck_rc ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_rc.olean .tmp/slowsplit/SlowCheck_rc.lean
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_qe' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:34:37 OK SlowCheck_qe
+2026-12-28T07:34:37 RUN SlowCheck_re ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_re.olean .tmp/slowsplit/SlowCheck_re.lean
+whnf misses 8388608, entries 3274793
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_rb' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:36:35 OK SlowCheck_rb
+2026-12-28T07:36:35 RUN SlowCheck_ee ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_ee.olean .tmp/slowsplit/SlowCheck_ee.lean
+whnf misses 8388608, entries 3275244
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_ra' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:36:48 OK SlowCheck_ra
+2026-12-28T07:36:48 RUN SlowCheck_qa ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_qa.olean .tmp/slowsplit/SlowCheck_qa.lean
+whnf misses 8388608, entries 3276736
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_re' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:36:56 OK SlowCheck_re
+2026-12-28T07:36:56 RUN SlowCheck_qb ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_qb.olean .tmp/slowsplit/SlowCheck_qb.lean
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_qa' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:36:57 OK SlowCheck_qa
+2026-12-28T07:36:57 RUN SlowCheck_qc ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_qc.olean .tmp/slowsplit/SlowCheck_qc.lean
+whnf misses 8388608, entries 3274820
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_rc' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:37:00 OK SlowCheck_rc
+2026-12-28T07:37:00 RUN SlowCheck_qd ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_qd.olean .tmp/slowsplit/SlowCheck_qd.lean
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_qb' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:37:05 OK SlowCheck_qb
+2026-12-28T07:37:05 RUN SlowCheck_q ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_q.olean .tmp/slowsplit/SlowCheck_q.lean
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_qc' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:37:06 OK SlowCheck_qc
+2026-12-28T07:37:06 RUN SlowCheck_r ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/slowsplit -o .tmp/slowsplit/SlowCheck_r.olean .tmp/slowsplit/SlowCheck_r.lean
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_qd' depends on axioms: [propext, Quot.sound]
+
+2026-12-28T07:37:09 OK SlowCheck_qd
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_q' depends on axioms: [propext]
+
+2026-12-28T07:37:14 OK SlowCheck_q
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_r' depends on axioms: [propext]
+
+2026-12-28T07:38:13 OK SlowCheck_r
+whnf misses 8388608, entries 467506
+'QS.ClockCurve.Curve.ZeroPlace.Code.Slow.split_e' depends on axioms: [propext]
+
+2026-12-28T07:38:55 OK SlowCheck_e
+whnf misses 8388608, entries 1690255
+whnf misses 16777216, entries 2298425
+whnf misses 25165824, entries 5095593
+whnf misses 33554432, entries 7894223
+whnf misses 41943040, entries 10689966
+whnf misses 50331648, entries 11408349
+whnf misses 58720256, entries 14212229
+whnf misses 67108864, entries 17010492
+whnf misses 75497472, entries 19808441
+whnf misses 83886080, entries 22605581
+whnf misses 92274688, entries 25405401
+whnf misses 100663296, entries 28206156
+
+2026-12-28T08:03:22 FAIL SlowCheck_ee -15
+2026-12-28T08:03:22 SUMMARY 1 failed ['SlowCheck_ee'] unrun []

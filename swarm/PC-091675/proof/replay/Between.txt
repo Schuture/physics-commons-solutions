@@ -1,0 +1,3 @@
+'Orbit.Surface.nearby' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.nearby.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z) (P : S.Peak) :
+  ∀ᶠ (Q : S.Peak) in 𝓝 P, S.time Q = S.time P ∧ ∀ h ∈ Ioo 0 S.F, S.mass h Q = S.mass h P

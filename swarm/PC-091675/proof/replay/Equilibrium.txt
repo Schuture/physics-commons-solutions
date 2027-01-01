@@ -1,0 +1,21 @@
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (unitB B) x - inner ℝ (curl (unitB B) x) (unitB B x) • unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+'Drift.charts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.all_surfaces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.quasisymmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.all_surfaces {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} (h : IsRegularBand V B p s I)
+  (tests : DenseTests V B s I) (t : ℝ) : t ∈ I → IsQuasisymmetricOn (leaf V s t) B s
+Drift.quasisymmetric {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (tests : DenseTests (U \ Γ) B s (s '' (U \ Γ))) : IsQuasisymmetricFilling U Γ B p s

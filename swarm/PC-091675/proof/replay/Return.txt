@@ -1,0 +1,5 @@
+'GapReturn.return_germ' depends on axioms: [propext, Classical.choice, Quot.sound]
+GapReturn.return_germ.{u_1} {Z : Type u_1} [TopologicalSpace Z] [PreconnectedSpace Z] [CompactSpace Z] (k : ℕ)
+  (hk : 0 < k) (T : Z → Z) (X : ℕ → Inverse Z) (laws : ∀ i < k, Same (X i) (X (i + 1)))
+  (back_m : ∀ (x : Z), (X k).m x = (X 0).m (T x)) (back_c : ∀ (x : Z), (X k).c x = (X 0).c (T x)) (x : Z) :
+  (X 0).m (T (T x)) = (X 0).m x ∧ (X 0).g (T (T x)) =ᶠ[𝓝 0] (X 0).g x

@@ -1,0 +1,27 @@
+def Verification.Paper.angles : Set E3 → (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Prop :=
+fun S B s X =>
+  ContDiff ℝ 1 X ∧
+    range X = S ∧
+      (∀ (u v : Plane), X u = X v ↔ ∃ m n, u - v = (2 * Real.pi * ↑m, 2 * Real.pi * ↑n)) ∧
+        (∀ (u : Plane), Function.Injective ⇑(fderiv ℝ X u)) ∧
+          ∃ I G O R,
+            ∀ (u v : Plane),
+              have x := X u;
+              have w := (fderiv ℝ X u) v;
+              inner ℝ (B x) w = I * v.1 + G * v.2 ∧
+                inner ℝ (cross (gradient s x) (B x)) w / ‖gradient s x‖ ^ 2 = O * v.2 - R * v.1
+def Verification.Paper.strength : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    angles S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ ∞ b ∧ (∀ (w : ℝ), b (w + 2 * Real.pi) = b w) ∧ ∀ (θ φ : ℝ), ‖B (X (θ, φ))‖ = b (↑M * θ - ↑N * φ)
+Verification.Paper.angle_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} {X : Plane → E3} :
+  IsJointChart S B s X ↔ angles S B s X
+Verification.Paper.strength_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} : IsQuasisymmetricOn S B s ↔ strength S B s
+Verification.Paper.filling_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} :
+  IsQuasisymmetricFilling U Γ B p s ↔
+    IsNestedEquilibrium U Γ B p s ∧ ∀ t ∈ s '' (U \ Γ), strength (leaf (U \ Γ) s t) B s
+'Verification.Paper.angle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

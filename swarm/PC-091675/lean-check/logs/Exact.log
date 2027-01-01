@@ -1,0 +1,24 @@
+def Verification.DenseIrrational : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ ∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)}
+theorem Verification.exact_input : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  IsNestedEquilibrium U Γ B p s →
+    PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m →
+          0 < μ →
+            e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → IsQuasisymmetricFilling U Γ B p s :=
+fun {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  filling h law (test_reduction h law mass moment charge many omni)
+theorem Verification.cite : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  Rigidity →
+    IsNestedEquilibrium U Γ B p s →
+      PressureOn (U \ Γ) p s →
+        ∀ {m μ e : ℝ},
+          0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} geometry h law {m μ e} mass moment charge many omni =>
+  apply_rigidity geometry h law (test_reduction h law mass moment charge many omni)
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]

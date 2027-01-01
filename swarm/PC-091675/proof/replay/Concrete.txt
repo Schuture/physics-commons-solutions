@@ -1,0 +1,3 @@
+'Angles.Conditions.model' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.Conditions.model {f : Plane → ℝ} {X Y : Plane} (h : Conditions f X Y) (nc : ¬∀ (x : Plane), f x = f 0) :
+  ∃ S L, S.TaylorContinuous ∧ f = S.f ∘ L.pi

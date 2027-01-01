@@ -1,0 +1,4 @@
+'Powers.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.compare {g f : ℝ → ℝ} {c b : ℕ → ℝ} {m n : ℕ} {g' f' : ℝ → ℝ} {c' b' : ℕ → ℝ} {m' n' : ℕ} (eg : Expands g c)
+  (ef : Expands f b) (eg' : Expands g' c') (ef' : Expands f' b') (hm : 0 < m) (hn : 0 < n) (hm' : 0 < m') (hn' : 0 < n')
+  (same : ∀ᶠ (t : ℝ) in 𝓝[>] 0, deficit g f m n t = deficit g' f' m' n' t) : diff c b m n = diff c' b' m' n'

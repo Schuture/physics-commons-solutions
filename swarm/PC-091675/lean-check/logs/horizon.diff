@@ -1,0 +1,648 @@
+--- QS/Lib/HorizonSectionApply.lean
++++ conditional/QS/Lib/HorizonSectionApply.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionIdeals
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Return from the two fixed-section quotients to OnSection, including
+ the original normal order before imposing t=0. -/
+--- QS/Lib/HorizonSectionCheck.lean
++++ conditional/QS/Lib/HorizonSectionCheck.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.HorizonSectionProjection
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Direct kernel check of residual jets 0 through 6 at H1. The input
+ is the reduced polar flow, including all phase and profile terms.
+@@ -12,7 +16,11 @@
+ 
+ -- Seven Leibniz jets of the full 904-term lowered scalar row, with the
+ -- three pivot rows, normal reduction and five elimination steps.
+-set_option maxHeartbeats 320000000 in
+-theorem verified : verify = true := by decide +kernel
++class HorizonTest : Prop where
++  verified : verify = true
++
++theorem verified [h : HorizonTest] : verify = true := h.verified
++
++#print QS.IndependentClock.Horizon.Fiber.Test.HorizonTest
+ 
+ end QS.IndependentClock.Horizon.Fiber.Test
+--- QS/Lib/HorizonSectionCoordinates.lean
++++ conditional/QS/Lib/HorizonSectionCoordinates.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonSectionRows
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Lift the compact coordinates into the specified subring.
+ No inversion in that ring is required for the derivative of L. -/
+--- QS/Lib/HorizonSectionEval.lean
++++ conditional/QS/Lib/HorizonSectionEval.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionJet
+ public import QS.Lib.HorizonSectionFlow
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Evaluate the given rows and the polynomial vector field on jets.
+ Applying the product rule before projecting is essential. -/
+--- QS/Lib/HorizonSectionFlow.lean
++++ conditional/QS/Lib/HorizonSectionFlow.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionCoordinates
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The polynomial vector field for 14400δ in the compact coordinates.
+ Slots 44, 45 and 46 are evaluated by the three triangular rows. -/
+--- QS/Lib/HorizonSectionIdeals.lean
++++ conditional/QS/Lib/HorizonSectionIdeals.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonSectionNormals
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.NormNum
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Ideal arithmetic in the specified patch. In particular we use
+ exactly E*N for the final error, without a bound on the relative
+--- QS/Lib/HorizonSectionIterate.lean
++++ conditional/QS/Lib/HorizonSectionIterate.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.HorizonSectionEval
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Simultaneous Lie jets from an initial value on the section. The
+ recursion first evaluates L,B,DL at the current precision, then
+--- QS/Lib/HorizonSectionNormals.lean
++++ conditional/QS/Lib/HorizonSectionNormals.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonSectionOrders
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Change between the polynomial normals A,B,S,G and the four
+ deviations used by the projection. Only 2 and 5 are cancelled. -/
+--- QS/Lib/HorizonSectionOrders.lean
++++ conditional/QS/Lib/HorizonSectionOrders.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionSlots
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The two normal orders on a section in an arbitrary commutative
+ ring. In this file N, E and J already include the section ideal.
+--- QS/Lib/HorizonSectionProjection.lean
++++ conditional/QS/Lib/HorizonSectionProjection.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.HorizonSectionSeed
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Fraction-free elimination of the five old columns. The last column
+ is tracked by the coefficient of W times the inverse frequency and
+--- QS/Lib/HorizonSectionRows.lean
++++ conditional/QS/Lib/HorizonSectionRows.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionScale
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The compact equations from the actual packed rows. These are
+ identities over the field, before passing to any ideal quotient. -/
+--- QS/Lib/HorizonSectionScale.lean
++++ conditional/QS/Lib/HorizonSectionScale.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.IndependentClockDimensionShellM
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Rescale the four lowered polar rows on the tilt chart.
+ Use z = 25c so all five initial coordinates are integral on H1.
+--- QS/Lib/HorizonSectionSeed.lean
++++ conditional/QS/Lib/HorizonSectionSeed.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.HorizonSectionIterate
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Initial conditions for the two quotients. Our seven slots are
+ the four residuals from the linear solution, c, w/24 and y/3648.
+--- QS/Lib/HorizonSectionSlots.lean
++++ conditional/QS/Lib/HorizonSectionSlots.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonSectionSound
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Coordinates used by the projection. Work over the original ring
+ with a single lift j of the isotropic sign in both quotients.
+--- QS/Lib/HorizonSectionSound.lean
++++ conditional/QS/Lib/HorizonSectionSound.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonSectionProjection
+ import QS.Lib.RowLiftAltLaurent
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Interpretation of the fixed projection. The checks use integer
+ linear combinations of actual vanishing jets. The four leading
+--- QS/Lib/HorizonVelocityChart.lean
++++ conditional/QS/Lib/HorizonVelocityChart.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.IndependentClockDimensionPatch
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Arithmetic in the image of the H1 normal ideal in the orbit field.
+ We keep the subring arbitrary, without assuming closure under differentiation. -/
+--- QS/Lib/HorizonVelocityCoordinates.lean
++++ conditional/QS/Lib/HorizonVelocityCoordinates.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.HorizonVelocityPivots
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The fifteen coordinate tests and the second derivative of u.
+ The elements of R with one regular derivative form a subring.
+--- QS/Lib/HorizonVelocityFlow.lean
++++ conditional/QS/Lib/HorizonVelocityFlow.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonVelocityChart
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Identities for the tilt chart. In particular the auxiliary variable
+ w carries no profile factor. Write the two polar pivots separately. -/
+--- QS/Lib/HorizonVelocityNormal.lean
++++ conditional/QS/Lib/HorizonVelocityNormal.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonVelocityPivots
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Tangency to the moving H1 curve. Clear u to express the
+ derivatives of A, B and S by polynomial identities, keeping both
+--- QS/Lib/HorizonVelocityPivots.lean
++++ conditional/QS/Lib/HorizonVelocityPivots.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.HorizonVelocityScale
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Compare the two scaled pivots with their homogeneous expressions,
+ in the original field modulo the normal ideal. -/
+--- QS/Lib/HorizonVelocityScale.lean
++++ conditional/QS/Lib/HorizonVelocityScale.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.HorizonVelocityFlow
+ public import QS.Lib.IndependentClockDimensionShellChecks
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Regularity of the scaled terms outside the principal part.
+ After lowering the guard, each copy of Z and each pair of unused
+--- QS/Lib/IndependentClockDimensionAtOne.lean
++++ conditional/QS/Lib/IndependentClockDimensionAtOne.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.IndependentClockDimensionPatch
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Bounded coordinates and transversality at u=1. The value
+ of the derivative of u is −3 on both branches. -/
+--- QS/Lib/IndependentClockDimensionCurves.lean
++++ conditional/QS/Lib/IndependentClockDimensionCurves.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.IndependentClockDimensionLie
+ public import QS.Lib.IndependentClockDimensionProjective
+ import QS.Lib.ShellDirectionClassify
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The projective classification uses ten integer Lie equations.
+ The finite spanning calculation is isolated in `ShellDirectionCut`. -/
+--- QS/Lib/IndependentClockDimensionFamilies.lean
++++ conditional/QS/Lib/IndependentClockDimensionFamilies.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.IndependentClockDimensionCurves
+ public import QS.Lib.IndependentClockDimensionAngularPole
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Return from the homogeneous system to the three normalized
+ charts. In the isotropic case we eliminate the sign j to obtain
+--- QS/Lib/IndependentClockDimensionFiniteRing.lean
++++ conditional/QS/Lib/IndependentClockDimensionFiniteRing.lean
+@@ -4,6 +4,10 @@
+ public import Mathlib.RingTheory.Adjoin.FG
+ import QS.Lib.HorizonVelocityCoordinates
+ import QS.Lib.HorizonVelocityNormal
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Construct the Noetherian ring needed for transverse restriction
+ from finitely many bounded generators. Only derivatives of the listed
+--- QS/Lib/IndependentClockDimensionLocus.lean
++++ conditional/QS/Lib/IndependentClockDimensionLocus.lean
+@@ -3,9 +3,14 @@
+ public import QS.Lib.IndependentClockDimensionFiniteRing
+ import QS.Lib.IndependentClockDimensionPartial
+ import QS.Lib.HorizonSectionApply
+-import QS.Lib.HorizonSectionCheck
++public import QS.Lib.HorizonSectionCheck
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.NormNum
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
++variable [test1 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The two H1 calculations are regularity in the tilt chart and
+ linear and quadratic ideal membership at the fixed section u=1.
+--- QS/Lib/IndependentClockDimensionNormalIdeal.lean
++++ conditional/QS/Lib/IndependentClockDimensionNormalIdeal.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.IndependentClockDimensionTangent
+ public import QS.Lib.IndependentClockDimensionSection
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Compare two normal orders at the specialized point. Membership
+ on a transverse section is enough. The section parameter can vanish
+--- QS/Lib/IndependentClockDimensionPatch.lean
++++ conditional/QS/Lib/IndependentClockDimensionPatch.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.IndependentClockDimensionNormalIdeal
+ public import QS.Lib.IndependentClockDimensionAngular
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The small ideals on the tilt chart. The extra generator w
+ omits the constant profile factor. This allows that factor to
+--- QS/Lib/IndependentClockDimensionTangent.lean
++++ conditional/QS/Lib/IndependentClockDimensionTangent.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.IndependentClockDimensionFamilies
+ public import QS.Lib.IndependentClockDimensionLift
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The four functions A,B,S,G have independent differentials in the
+ normal variables at u=1 on either branch. In particular G includes
+--- QS/Lib/IndependentClockDimensionVertical.lean
++++ conditional/QS/Lib/IndependentClockDimensionVertical.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.IndependentClockDimensionVerticalLevel
+ public import QS.Lib.IndependentClockDimensionThin
+ public import QS.Lib.IndependentClockDimensionFamilies
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Exclusion of the moving vertical family. A nonzero normal
+ coordinate survives in the differential quotient. The three
+--- QS/Lib/ShellCutCheck.lean
++++ conditional/QS/Lib/ShellCutCheck.lean
+@@ -8,8 +8,11 @@
+ 
+ namespace QS.IndependentClock.Shell.CutTest
+ 
+--- Ten integer jets, followed by 2160 exact elimination steps on 2579 rows.
+-set_option maxHeartbeats 32000000 in
+-public theorem verified : check = true := by decide +kernel
++public class ShellTest : Prop where
++  verified : check = true
++
++public theorem verified [h : ShellTest] : check = true := h.verified
++
++#print QS.IndependentClock.Shell.CutTest.ShellTest
+ 
+ end QS.IndependentClock.Shell.CutTest
+--- QS/Lib/ShellDirectionClassify.lean
++++ conditional/QS/Lib/ShellDirectionClassify.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Descend the sign in the isotropic parametrization over the original
+ field and apply the invariant-space argument outside the three cones. -/
+--- QS/Lib/ShellDirectionCut.lean
++++ conditional/QS/Lib/ShellDirectionCut.lean
+@@ -2,9 +2,12 @@
+ 
+ public import QS.Lib.IndependentClockDimensionLie
+ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
+-import QS.Lib.ShellCutCheck
++public import QS.Lib.ShellCutCheck
+ import Mathlib.Algebra.BigOperators.Fin
+ import Mathlib.Tactic.Ring
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The finite calculation for the eight-point section. Use the ten jets (quartic through ninth
+ derivative), with the doubled vector field. Only after differentiation impose b = x + v. The
+--- QS/Lib/ShellDirectionDescent.lean
++++ conditional/QS/Lib/ShellDirectionDescent.lean
+@@ -2,6 +2,10 @@
+ 
+ public import QS.Lib.ShellDirectionDivision
+ import Mathlib.RingTheory.IntegralClosure.Algebra.Basic
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! A single weight suffices. If some form in the vanishing subspace
+ has nonzero evaluation, division shows that every coordinate ratio
+--- QS/Lib/ShellDirectionDivision.lean
++++ conditional/QS/Lib/ShellDirectionDivision.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.ShellDirectionParam
+ import QS.Lib.ShellDirectionFlow
+ import QS.Lib.ShellDirectionPoints
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Division on the vanishing subspace in just one weight. This
+ uses neither a Hilbert polynomial nor a Jacobian criterion. -/
+--- QS/Lib/ShellDirectionFlow.lean
++++ conditional/QS/Lib/ShellDirectionFlow.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.ShellDirectionParam
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Tangency along each parametrized cone. The speed of the polynomial
+ parameter includes the change of scale. The coefficient `m` in `System`
+--- QS/Lib/ShellDirectionGrade.lean
++++ conditional/QS/Lib/ShellDirectionGrade.lean
+@@ -1,6 +1,10 @@
+ module
+ 
+ public import QS.Lib.ShellDirectionLift
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Homogeneity in the six slots, and graded division by H modulo
+ the jets. Only the integer Lie recurrence is used here. -/
+--- QS/Lib/ShellDirectionLast.lean
++++ conditional/QS/Lib/ShellDirectionLast.lean
+@@ -3,6 +3,10 @@
+ public import QS.Lib.ShellDirectionCut
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! The sixth coordinate has weight two. Once all five ordinary
+ coordinates are algebraic, the quartic itself suffices. -/
+--- QS/Lib/ShellDirectionLift.lean
++++ conditional/QS/Lib/ShellDirectionLift.lean
+@@ -4,6 +4,10 @@
+ import Mathlib.Tactic.FinCases
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Lift the weight-15 spanning identity to six variables. The only new
+ generator is the linear section H. Take the homogeneous component *after*
+--- QS/Lib/ShellDirectionParam.lean
++++ conditional/QS/Lib/ShellDirectionParam.lean
+@@ -4,6 +4,10 @@
+ public import Mathlib.Algebra.Polynomial.Derivation
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Polynomial curves on the principal cones. Their coordinate rings
+ are domains, so H can be cancelled there. The charts need not cover
+--- QS/Lib/ShellDirectionPoints.lean
++++ conditional/QS/Lib/ShellDirectionPoints.lean
+@@ -5,6 +5,10 @@
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.FieldSimp
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Independence of the eight remainders on H = 0. Evaluate first on
+ the two vertical points, then the angular pair, then the two pairs on I.
+--- QS/Lib/ShellDirectionTests.lean
++++ conditional/QS/Lib/ShellDirectionTests.lean
+@@ -4,6 +4,10 @@
+ public import QS.Lib.IndependentClockDimensionProjective
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.LinearCombination
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Small rational equations that separate the complement of each
+ family. On I we record proportionality without choosing a sign in the
+--- QS/Proofs/IndependentClockDimension.lean
++++ conditional/QS/Proofs/IndependentClockDimension.lean
+@@ -5,6 +5,12 @@
+ import QS.Proofs.IndependentClockDimensionConic
+ import QS.Proofs.IndependentClockDimensionNorm
+ import QS.Proofs.IndependentClockDimensionThirdBound
++public import QS.Lib.HorizonSectionCheck
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
++variable [test1 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ open QS.IndependentClock in
+ public theorem QS.IndependentClockDimension.proof : QS.IndependentClockDimension :=
+--- QS/Proofs/IndependentClockDimensionIsotropic.lean
++++ conditional/QS/Proofs/IndependentClockDimensionIsotropic.lean
+@@ -3,6 +3,12 @@
+ public import QS.Proofs.IndependentClockDimensionPhasePlace
+ public import QS.Lib.IndependentClockDimensionLocus
+ import Mathlib.Tactic.Ring
++public import QS.Lib.HorizonSectionCheck
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
++variable [test1 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Specialize the first two harmonics and the tilt normal coordinates
+ in the refined valuation ring. -/
+--- QS/Proofs/IndependentClockDimensionNorm.lean
++++ conditional/QS/Proofs/IndependentClockDimensionNorm.lean
+@@ -2,6 +2,12 @@
+ 
+ public import QS.Proofs.IndependentClockDimensionIsotropic
+ import QS.Lib.IndependentClockDimensionVertical
++public import QS.Lib.HorizonSectionCheck
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
++variable [test1 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Bound the transcendence degree over the norm field by excluding
+ the three possible moving projective directions at a norm pole. -/
+--- QS/Proofs/IndependentClockExclusion.lean
++++ conditional/QS/Proofs/IndependentClockExclusion.lean
+@@ -5,6 +5,12 @@
+ import QS.Proofs.IndependentClockExclusionGrowing
+ import QS.Proofs.IndependentClockExclusionProjection
+ import QS.Lib.IndependentClockExclusionFastEnd
++public import QS.Lib.HorizonSectionCheck
++public import QS.Lib.ShellCutCheck
++
++variable [test0 : QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
++variable [test1 : QS.IndependentClock.Shell.CutTest.ShellTest]
++
+ 
+ /-! Invoke `IndependentClockDimension` at exactly the given Taylor center.
+ Select a place of its finite field and exclude the three possible
+@@ -23,7 +29,7 @@
+ end QS.ClockExclusion
+ 
+ open QS QS.Pressure QS.ClockExclusion in
+-public theorem QS.IndependentClockExclusion.proof : QS.IndependentClockExclusion := by
++public theorem QS.IndependentClockExclusion.with_test : QS.IndependentClockExclusion := by
+   intro d J hr hc s hs h hn ha
+   obtain ⟨_,clocks,dim⟩ := IndependentClockDimension.proof d J hr hc s hs h ha
+   have hk : IsAlgebraic (d.pairClockField s) (taylorAt d.k s) := by
+@@ -35,3 +41,6 @@
+   refine ⟨hk,?_⟩
+   by_contra ht
+   exact clocks.mp ht hk
++
++#print QS.IndependentClockExclusion.with_test
++#print axioms QS.IndependentClockExclusion.with_test

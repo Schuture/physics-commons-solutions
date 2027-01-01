@@ -1,0 +1,6 @@
+'Segment.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+Segment.distribution.{u_1} {Z : Type u_1} [MeasurableSpace Z] {μ : Measure Z} [IsFiniteMeasure μ] {f g : ℝ → Z → ℝ}
+  (reg : Data f g) {Y : Set ℝ} {H : ℝ} (yo : IsOpen Y) (yc : IsPreconnected Y)
+  (noatoms : ∀ y ∈ Y, ∀ r ∈ Ioo 0 H, ∀ᵐ (z : Z) ∂μ, f y z ≠ r)
+  (sum : ∀ y ∈ Y, ∀ᵐ (h : ℝ), 0 < h → h < H → ∫ (z : Z), g y z / f y z ^ 2 * ((2 * h - f y z) / √(h - f y z)) ∂μ = 0)
+  {a b r : ℝ} (ha : a ∈ Y) (hb : b ∈ Y) (hr : r ∈ Ioo 0 H) : μ.real {z | f a z < r} = μ.real {z | f b z < r}

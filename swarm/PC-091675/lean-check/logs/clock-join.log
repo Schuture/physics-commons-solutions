@@ -1,0 +1,468 @@
+2026-12-28T07:23:46 target Clock roots ['QS.Proofs.RankOneCircle', 'RowReduction', 'QS.Data.ClockProfileSteps', 'QS.Proofs.AlgStarCompute', 'QS.Lib.ShellCutMatrix', 'QS.Proofs.IndependentClockExclusion', 'PressurePart', 'QS.Proofs.ParticularAlgebraicity', 'QS.Proofs.ThirdSpeedExclusion', 'QS.Lib.ActiveClockFieldActivity', 'QS.Lib.ClockConicArc', 'QS.Lib.ClockConicWave', 'QS.Lib.ClockCurveExclusionCasesP5', 'QS.Lib.ParticularConicAt', 'QS.Lib.ParticularConicExtend', 'QS.Lib.PressureRowModelVars', 'QS.Lib.PressureSubarc', 'QS.Proofs.ActiveClockField', 'QS.Proofs.ConicCubicFrequency', 'QS.Proofs.CubicFirstExclusionArc', 'QS.Proofs.CubicFirstExclusionTaylor', 'QS.Proofs.PressureRows', 'QS.Statements.ActiveClockField', 'QS.Statements.CubicFirstConic', 'QS.Statements.CubicPairConic', 'QS.Statements.EarlyPairConic', 'QS.Statements.ParticularAlgebraicity', 'QS.Statements.ParticularConics', 'QS.Statements.ParticularPlaces', 'QS.Statements.PressureRows', 'QS.Statements.ThirdSpeedExclusion', 'QS.Proofs.ClockCurveExclusionLocalP5'] branches [PosixPath('.tmp/ranktwo'), PosixPath('.tmp/horizon'), PosixPath('.tmp/clockall')] base .tmp/mix/build
+2026-12-28T07:24:53 linked 4106 changed 170 equal public overlaps 13
+2026-12-28T07:24:54 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+2026-12-28T07:24:54 RUN Joined lean -j1 --root=submission/conditional -o .tmp/sumClock/Joined.olean submission/conditional/Joined.lean
+submission/conditional/Joined.lean:11:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+submission/conditional/Joined.lean:12:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+def Diagnostic.transverseTests : Bool :=
+Diagnostic.Star.test && Diagnostic.Shell.test
+theorem Verification.Joined.rank : Diagnostic.transverseTests = true → TransverseKernelRigidity :=
+fun h =>
+  have a := Diagnostic.transverse h;
+  TransverseKernelRigidity.with_tests
+theorem Verification.Joined.geometry : Diagnostic.transverseTests = true → PressureP5Rigidity → Rigidity :=
+fun h fifth => from_rows (rank h) fifth
+theorem Verification.Joined.application : Diagnostic.transverseTests = true →
+  PressureP5Rigidity →
+    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun finite fifth {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry finite fifth) h law mass moment charge many omni
+'Verification.Joined.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Joined.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Joined.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:25:39 OK Joined
+2026-12-28T07:25:39 RUN Moving lean -j1 --root=submission -o .tmp/sumClock/Moving.olean submission/Moving.lean
+def QS.RankTransverse.V.FormalMoving : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K ≠ 0 → z.D z.rad = 0 ∧ z.D z.mom = 0 ∨ V.Repeated z.K (z.D z.K)
+def QS.RankTransverse.V.FormalConstant : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K = 0 → z.D z.T = 0
+theorem Verification.Moving.fixed : ConstantInvariants :=
+V.constant_of_formal V.formalConstant
+theorem Verification.Moving.rank : V.FormalMoving → TransverseKernelRigidity :=
+fun moving => rigidity_of_invariants (V.moving_of_formal moving) fixed
+theorem Verification.Moving.application : V.FormalMoving →
+  PressureP5Rigidity →
+    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving fifth {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving fifth) h law mass moment charge many omni
+'QS.RankTransverse.V.formalConstant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:25:58 OK Moving
+2026-12-28T07:25:58 RUN PressurePart lean -j1 --root=submission -o .tmp/sumClock/PressurePart.olean submission/PressurePart.lean
+theorem Verification.PressurePart.pressure : ParticularConics →
+  EarlyPairConic → CubicFirstConic → IndependentClockExclusion → PressureP5Rigidity :=
+fun conics pair cubic indep =>
+  PressureP5Rigidity.of_companions ConicFifthSlots.proof conics FullSpeedTest.proof HalfSpeedTest.proof
+    ActiveClockField.proof pair ConicCubicFrequency.proof cubic indep
+theorem Verification.PressurePart.application : RankTransverse.V.FormalMoving →
+  ParticularConics →
+    EarlyPairConic →
+      CubicFirstConic →
+        IndependentClockExclusion →
+          ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+            IsNestedEquilibrium U Γ B p s →
+              Drift.PressureOn (U \ Γ) p s →
+                ∀ {m μ e : ℝ},
+                  0 < m →
+                    0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving conics pair cubic indep {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving conics pair cubic indep) h law mass moment charge many omni
+'QS.ConicFifthSlots.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.FullSpeedTest.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.HalfSpeedTest.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:26:18 OK PressurePart
+2026-12-28T07:26:18 SOURCE Narrow 
+import Joined
+import PressurePart
+import ConicRows
+import QS.Proofs.IndependentClockExclusion
+import QS.Proofs.ParticularAlgebraicity
+import QS.Proofs.ThirdSpeedExclusion
+
+open QS
+namespace Verification.Narrow
+#print QS.IndependentClock.Horizon.Fiber.Test.HorizonTest
+variable [QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
+
+theorem geometry (finite : Diagnostic.transverseTests = true)
+    (clock : ClockCases) (places : ParticularPlaces) : QS.Rigidity := by
+  have a := Diagnostic.transverse finite
+  letI : ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest := ⟨a.1⟩
+  letI : IndependentClock.Shell.CutTest.ShellTest := ⟨a.2⟩
+  have rows := ConicRows.assemble ParticularAlgebraicity.with_tests places clock ThirdSpeedExclusion.proof
+  exact Joined.geometry finite
+    (PressurePart.pressure rows.1 rows.2.1 rows.2.2 IndependentClockExclusion.with_test)
+
+theorem application (finite : Diagnostic.transverseTests = true)
+    (clock : ClockCases) (places : ParticularPlaces)
+    {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ}
+    (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s)
+    {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+    (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+    Conclusion U Γ B p s :=
+  cite (geometry finite clock places) h law mass moment charge many omni
+
+#print ParticularAlgebraicity.with_tests
+#print IndependentClockExclusion.with_test
+#print axioms ThirdSpeedExclusion.proof
+#print axioms ParticularAlgebraicity.with_tests
+#print axioms IndependentClockExclusion.with_test
+#print geometry
+#print application
+#print axioms geometry
+#print axioms application
+end Verification.Narrow
+
+2026-12-28T07:26:18 RUN Narrow lean -j1 --root=.tmp/sumClock -o .tmp/sumClock/Narrow.olean .tmp/sumClock/Narrow.lean
+class QS.IndependentClock.Horizon.Fiber.Test.HorizonTest : Prop
+number of parameters: 0
+fields:
+  QS.IndependentClock.Horizon.Fiber.Test.HorizonTest.verified : IndependentClock.Horizon.Fiber.Test.verify = true
+constructor:
+  QS.IndependentClock.Horizon.Fiber.Test.HorizonTest.mk (verified : IndependentClock.Horizon.Fiber.Test.verify = true) :
+    IndependentClock.Horizon.Fiber.Test.HorizonTest
+.tmp/sumClock/Narrow.lean:16:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+.tmp/sumClock/Narrow.lean:17:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+.tmp/sumClock/Narrow.lean:13:8: warning: The instance assumption `[IndependentClock.Horizon.Fiber.Test.HorizonTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Horizon.Fiber.Test.HorizonTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/Narrow.lean:22:8: warning: The instance assumption `[IndependentClock.Horizon.Fiber.Test.HorizonTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Horizon.Fiber.Test.HorizonTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+theorem QS.ParticularAlgebraicity.with_tests : ∀ [test0 : IndependentClock.Shell.CutTest.ShellTest]
+  [test1 : ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest], ParticularAlgebraicity :=
+fun [IndependentClock.Shell.CutTest.ShellTest] [ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest] d J hj hr
+    hm hp h4 hf =>
+  Exists.casesOn (ParticularAlg.subarc hj hr hm) fun U h =>
+    And.casesOn h fun hu right =>
+      And.casesOn right fun hne right =>
+        And.casesOn right fun ho right =>
+          And.casesOn right fun hc right =>
+            And.casesOn right fun hk hg =>
+              have hru := ParticularAlg.regular_restrict hr hu ho;
+              have h4u := ParticularAlg.p4_restrict hu h4;
+              have hu' :=
+                Or.casesOn hg
+                  (fun hpos =>
+                    have ha := ParticularAlg.Rows.regular_analytic hru h4u hpos;
+                    ⟨ha, fun s hs =>
+                      ParticularAlg.regular_algebraic
+                        { connected := hc, regular := hru, center := hs, moving := hk, positive := hpos,
+                          particular := ParticularAlg.particular_restrict hu hp, rows := h4u, analytic := ha }
+                        (ParticularAlg.trig_restrict hu hf)⟩)
+                  fun hz =>
+                  have hR := PressureRowModel.ratesOn_of_riccatiOn hru h4u.left;
+                  ⟨ParticularAlg.zero_analytic hru hR hz, fun x hs => ParticularAlg.zero_algebraic hru hR hz hs⟩;
+              ⟨fun ha =>
+                Exists.casesOn (motive := fun x => ∀ s ∈ J, d.LowerAlgebraicAt s) hne fun s hs =>
+                  ParticularAlg.propagate hj hr hm ha (hu hs) (hu'.right s hs),
+                Exists.intro U ⟨hu, ⟨hne, ⟨ho, ⟨hc, ⟨hk, ⟨hg, hu'⟩⟩⟩⟩⟩⟩⟩
+theorem QS.IndependentClockExclusion.with_test : ∀ [test0 : IndependentClock.Horizon.Fiber.Test.HorizonTest]
+  [test1 : IndependentClock.Shell.CutTest.ShellTest], IndependentClockExclusion :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] [IndependentClock.Shell.CutTest.ShellTest] d J hr hc s hs h hn
+    ha =>
+  And.casesOn (IndependentClockDimension.proof d J hr hc s hs h ha) fun left right =>
+    And.casesOn right fun clocks dim =>
+      have hk :=
+        Classical.byContradiction fun ht =>
+          have hd := { toChart := IndependentClock.chart hr hc hs h ha ht, fourth := hn };
+          have hf := Or.imp And.right And.right (dim ht).right;
+          Nonempty.casesOn (ClockExclusion.site hd hf) fun u => QS.ClockExclusion.Site.impossible✝ u;
+      ⟨hk, Classical.byContradiction fun ht => clocks.mp ht hk⟩
+'QS.ThirdSpeedExclusion.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ParticularAlgebraicity.with_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.IndependentClockExclusion.with_test' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Verification.Narrow.geometry : ∀ [IndependentClock.Horizon.Fiber.Test.HorizonTest],
+  Diagnostic.transverseTests = true → ClockCases → ParticularPlaces → Rigidity :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] finite clock places =>
+  have a := Diagnostic.transverse finite;
+  have rows := ConicRows.assemble ParticularAlgebraicity.with_tests places clock ThirdSpeedExclusion.proof;
+  Joined.geometry finite
+    (PressurePart.pressure rows.left rows.right.left rows.right.right IndependentClockExclusion.with_test)
+theorem Verification.Narrow.application : ∀ [IndependentClock.Horizon.Fiber.Test.HorizonTest],
+  Diagnostic.transverseTests = true →
+    ClockCases →
+      ParticularPlaces →
+        ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+          IsNestedEquilibrium U Γ B p s →
+            Drift.PressureOn (U \ Γ) p s →
+              ∀ {m μ e : ℝ},
+                0 < m →
+                  0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] finite clock places {U Γ} {B} {p s} h law {m μ e} mass moment
+    charge many omni =>
+  cite (geometry finite clock places) h law mass moment charge many omni
+'Verification.Narrow.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Narrow.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:26:51 OK Narrow
+2026-12-28T07:26:51 SOURCE ClockJoin 
+import Narrow
+import QS.Proofs.ClockCurveExclusionLocalP5
+
+/-! The profile Boolean is the same one as in the exact test equivalences.
+The build script inserts the still-required finite instances from conics5. -/
+open QS
+namespace Verification.ClockJoin
+#print QS.IndependentClock.Horizon.Fiber.Test.HorizonTest
+variable [QS.IndependentClock.Horizon.Fiber.Test.HorizonTest]
+#print QS.ClockProfile.Witness.SylvesterTest
+variable [QS.ClockProfile.Witness.SylvesterTest]
+#print QS.ClockCurve.Curve.Divergent.DivergentTest
+variable [QS.ClockCurve.Curve.Divergent.DivergentTest]
+#print QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest
+variable [QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
+#print QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest
+variable [QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
+
+theorem cases_of_profile (profile : Diagnostic.profileTests = true) : ClockCases := by
+  have hp := Diagnostic.profiles profile
+  letI : ClockProfile.Kind.ProfileTest := ⟨hp.1, hp.2⟩
+  exact fun u inc => u.conics5 inc
+
+theorem geometry (finite : Diagnostic.transverseTests = true)
+    (profile : Diagnostic.profileTests = true) (places : ParticularPlaces) : QS.Rigidity :=
+  Narrow.geometry finite (cases_of_profile profile) places
+
+theorem application (finite : Diagnostic.transverseTests = true)
+    (profile : Diagnostic.profileTests = true) (places : ParticularPlaces)
+    {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ}
+    (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s)
+    {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+    (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+    Conclusion U Γ B p s :=
+  cite (geometry finite profile places) h law mass moment charge many omni
+
+#check @ClockCurve.Curve.conics5
+#print cases_of_profile
+#print axioms ClockCurve.Curve.conics5
+#print axioms cases_of_profile
+#print geometry
+#print application
+#print axioms geometry
+#print axioms application
+end Verification.ClockJoin
+
+2026-12-28T07:26:51 RUN ClockJoin lean -j1 --root=.tmp/sumClock -o .tmp/sumClock/ClockJoin.olean .tmp/sumClock/ClockJoin.lean
+class QS.IndependentClock.Horizon.Fiber.Test.HorizonTest : Prop
+number of parameters: 0
+fields:
+  QS.IndependentClock.Horizon.Fiber.Test.HorizonTest.verified : IndependentClock.Horizon.Fiber.Test.verify = true
+constructor:
+  QS.IndependentClock.Horizon.Fiber.Test.HorizonTest.mk (verified : IndependentClock.Horizon.Fiber.Test.verify = true) :
+    IndependentClock.Horizon.Fiber.Test.HorizonTest
+class QS.ClockProfile.Witness.SylvesterTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockProfile.Witness.SylvesterTest.fastTests : ClockProfile.Kind.fast.tests ClockProfile.Kind.fast.cachedRow
+      ClockProfile.Witness.fastData
+  QS.ClockProfile.Witness.SylvesterTest.linearTests : ClockProfile.Kind.linear.tests ClockProfile.Kind.linear.cachedRow
+      ClockProfile.Witness.linearData
+constructor:
+  QS.ClockProfile.Witness.SylvesterTest.mk
+    (fastTests : ClockProfile.Kind.fast.tests ClockProfile.Kind.fast.cachedRow ClockProfile.Witness.fastData)
+    (linearTests : ClockProfile.Kind.linear.tests ClockProfile.Kind.linear.cachedRow ClockProfile.Witness.linearData) :
+    ClockProfile.Witness.SylvesterTest
+class QS.ClockCurve.Curve.Divergent.DivergentTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockCurve.Curve.Divergent.DivergentTest.tests : ClockCurve.Curve.Divergent.third.test = true ∧
+      ClockCurve.Curve.Divergent.second.test = true ∧ ClockCurve.Curve.Divergent.seven.test = true
+constructor:
+  QS.ClockCurve.Curve.Divergent.DivergentTest.mk
+    (tests :
+      ClockCurve.Curve.Divergent.third.test = true ∧
+        ClockCurve.Curve.Divergent.second.test = true ∧ ClockCurve.Curve.Divergent.seven.test = true) :
+    ClockCurve.Curve.Divergent.DivergentTest
+class QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest.frac_verified : ClockCurve.Curve.OrdinaryPole.Series.Divergent.fracTests =
+      true
+  QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest.verified : ClockCurve.Curve.OrdinaryPole.Series.Divergent.checkAll =
+      true
+constructor:
+  QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest.mk
+    (frac_verified : ClockCurve.Curve.OrdinaryPole.Series.Divergent.fracTests = true)
+    (verified : ClockCurve.Curve.OrdinaryPole.Series.Divergent.checkAll = true) :
+    ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest
+class QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest.verified : ClockCurve.Curve.ZeroPlace.Code.Slow.Checks
+constructor:
+  QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest.mk (verified : ClockCurve.Curve.ZeroPlace.Code.Slow.Checks) :
+    ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest
+.tmp/sumClock/ClockJoin.lean:21:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+.tmp/sumClock/ClockJoin.lean:19:0: warning: automatically included section variable(s) unused in theorem `Verification.ClockJoin.cases_of_profile`:
+  [IndependentClock.Horizon.Fiber.Test.HorizonTest]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [IndependentClock.Horizon.Fiber.Test.HorizonTest] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/sumClock/ClockJoin.lean:19:8: warning: The instance assumption `[IndependentClock.Horizon.Fiber.Test.HorizonTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Horizon.Fiber.Test.HorizonTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:19:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:19:8: warning: The instance assumption `[ClockCurve.Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:19:8: warning: The instance assumption `[ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:19:8: warning: The instance assumption `[ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:24:8: warning: The instance assumption `[IndependentClock.Horizon.Fiber.Test.HorizonTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Horizon.Fiber.Test.HorizonTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:24:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:24:8: warning: The instance assumption `[ClockCurve.Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:24:8: warning: The instance assumption `[ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:24:8: warning: The instance assumption `[ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:28:8: warning: The instance assumption `[IndependentClock.Horizon.Fiber.Test.HorizonTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : IndependentClock.Horizon.Fiber.Test.HorizonTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:28:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:28:8: warning: The instance assumption `[ClockCurve.Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:28:8: warning: The instance assumption `[ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/sumClock/ClockJoin.lean:28:8: warning: The instance assumption `[ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+@ClockCurve.Curve.conics5 : ∀ [test0 : ClockProfile.Witness.SylvesterTest]
+  [test1 : ClockCurve.Curve.Divergent.DivergentTest] [test2 : ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
+  [test3 : ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest] [test4 : ClockProfile.Kind.ProfileTest]
+  (u : ClockCurve.Curve),
+  Pressure.HasIncrementsOn u.d u.J → u.Half5 ∧ u.Conic (1 / 2) ∨ u.Matched5 ∧ u.Conic 0 ∨ u.Calm5 ∧ u.Conic (1 / 4)
+theorem Verification.ClockJoin.cases_of_profile : ∀ [IndependentClock.Horizon.Fiber.Test.HorizonTest]
+  [ClockProfile.Witness.SylvesterTest] [ClockCurve.Curve.Divergent.DivergentTest]
+  [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest] [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest],
+  Diagnostic.profileTests = true → ClockCases :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] [ClockProfile.Witness.SylvesterTest]
+    [ClockCurve.Curve.Divergent.DivergentTest] [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
+    [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest] profile =>
+  have hp := Diagnostic.profiles profile;
+  fun u inc => ClockCurve.Curve.conics5 u inc
+'QS.ClockCurve.Curve.conics5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.ClockJoin.cases_of_profile' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Verification.ClockJoin.geometry : ∀ [IndependentClock.Horizon.Fiber.Test.HorizonTest]
+  [ClockProfile.Witness.SylvesterTest] [ClockCurve.Curve.Divergent.DivergentTest]
+  [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest] [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest],
+  Diagnostic.transverseTests = true → Diagnostic.profileTests = true → ParticularPlaces → Rigidity :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] [ClockProfile.Witness.SylvesterTest]
+    [ClockCurve.Curve.Divergent.DivergentTest] [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
+    [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest] finite profile places =>
+  Narrow.geometry finite (cases_of_profile profile) places
+theorem Verification.ClockJoin.application : ∀ [IndependentClock.Horizon.Fiber.Test.HorizonTest]
+  [ClockProfile.Witness.SylvesterTest] [ClockCurve.Curve.Divergent.DivergentTest]
+  [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest] [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest],
+  Diagnostic.transverseTests = true →
+    Diagnostic.profileTests = true →
+      ParticularPlaces →
+        ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+          IsNestedEquilibrium U Γ B p s →
+            Drift.PressureOn (U \ Γ) p s →
+              ∀ {m μ e : ℝ},
+                0 < m →
+                  0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun [IndependentClock.Horizon.Fiber.Test.HorizonTest] [ClockProfile.Witness.SylvesterTest]
+    [ClockCurve.Curve.Divergent.DivergentTest] [ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
+    [ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest] finite profile places {U Γ} {B} {p s} h law {m μ e} mass moment
+    charge many omni =>
+  cite (geometry finite profile places) h law mass moment charge many omni
+'Verification.ClockJoin.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.ClockJoin.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:27:36 OK ClockJoin

@@ -1,0 +1,7 @@
+clang: warning: future releases of the clang compiler will prefer GCC installations containing libstdc++ include directories; '/usr/lib/gcc/x86_64-linux-gnu/11' would be chosen over '/usr/lib/gcc/x86_64-linux-gnu/12' [-Wgcc-install-dir-libstdcxx]
+clang: warning: argument unused during compilation: '-stdlib=libc++' [-Wunused-command-line-argument]
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+99.40 s 2112296 KiB 98% cpu
+Data/QuarticRigidityBoundQ3 MATCH
+21.58 s 1316140 KiB 96% cpu
+Lib/RowLiftRowN MATCH

@@ -1,0 +1,3 @@
+'Directions.integer_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.integer_pair {g : ℝ → ℝ} {a b : ℝ} (ct : Continuous g) (ne : ∃ x y, g x ≠ g y) (ha : Periodic g a)
+  (hb : Periodic g b) (nz : a ≠ 0 ∨ b ≠ 0) : ∃ m n c, IsCoprime m n ∧ Periodic g c ∧ ↑m * c = a ∧ ↑n * c = b

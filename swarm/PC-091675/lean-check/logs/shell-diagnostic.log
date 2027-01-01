@@ -1,0 +1,57 @@
++++ dirname ../../submission/diagnostic/check-shell.sh
+++ cd ../../submission/diagnostic
+++ pwd
++ here=submission/diagnostic
++ mkdir -p ../diagnostic-shell
+++ realpath ../diagnostic-shell
++ work=.tmp/diagnostic-shell
+++ realpath ../build
++ export LEAN_PATH=.tmp/diagnostic-shell:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean LEAN_NUM_THREADS=1
++ LEAN_PATH=.tmp/diagnostic-shell:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
++ LEAN_NUM_THREADS=1
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ ulimit -s 65536
++ for layer in StarPoly ShellTest
++ date -Is
+2026-12-28T06:17:50-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic-shell/StarPoly.olean submission/diagnostic/StarPoly.lean
++ for layer in StarPoly ShellTest
++ date -Is
+2026-12-28T06:17:59-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic-shell/ShellTest.olean submission/diagnostic/ShellTest.lean
+'Diagnostic.Shell.test_eq' depends on axioms: [propext, Quot.sound]
++ date -Is
+2026-12-28T06:18:05-05:00
++ /usr/bin/time -v lean -j1 -s65536 submission/diagnostic/TestShell.lean
+Diagnostic.Shell.test_eq : test = QS.IndependentClock.Shell.CutTest.check
+'Diagnostic.Shell.test_eq' depends on axioms: [propext, Quot.sound]
+[(34, true), (62, true), (104, true), (161, true), (242, true), (350, true), (491, true), (670, true), (894, true),
+  (1170, true)]
+2579
+true
+	Command being timed: "lean -j1 -s65536 submission/diagnostic/TestShell.lean"
+	User time (seconds): 79.31
+	System time (seconds): 3.01
+	Percent of CPU this job got: 96%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:24.99
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3821476
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 14
+	Minor (reclaiming a frame) page faults: 120665
+	Voluntary context switches: 28989
+	Involuntary context switches: 19251
+	Swaps: 0
+	File system inputs: 568
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T06:19:30-05:00

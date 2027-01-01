@@ -1,0 +1,21 @@
+Observation time 2026-12-28T06:41:32.523174-05:00
+https://export.arxiv.org/api/query?id_list=2612.38852,2612.23286,2612.27180
+sha256 a8fa4c796064299d553b82b69376343dca8cf054c06cd70e10f882ee00626a57
+http://arxiv.org/abs/2612.38852v1 2026-12-23T11:13:21Z 2026-12-23T11:13:21Z
+http://arxiv.org/abs/2612.27180v1 2026-12-16T18:48:27Z 2026-12-16T18:48:27Z
+http://arxiv.org/abs/2612.23286v1 2026-12-14T20:22:56Z 2026-12-14T20:22:56Z
+https://arxiv.org/pdf/2612.38852
+sha256 a499de98e4ba546022b7b3d65de115ded656d3272bc228be11306114e069af28
+Syntax Warning: Mismatch between font type and embedded font file
+arXiv stamp ['2612.38852v1']
+counts [('omnigen', 0), ('radialdrift', 0), ('bounce', 0), ('trapped', 0)]
+https://arxiv.org/pdf/2612.23286
+sha256 61e84792e7affb19f04626f1a8157f647abd7b4dc606d9b4cdf1f95998b38917
+Syntax Warning: Mismatch between font type and embedded font file
+arXiv stamp ['2612.23286v1']
+counts [('omnigen', 0), ('radialdrift', 0), ('bounce', 0), ('trapped', 0)]
+https://arxiv.org/pdf/2612.27180
+sha256 f599a98b5934acb732810761ebe32418ae11a7bb145649bdf1f91e27180ec26b
+Syntax Warning: Mismatch between font type and embedded font file
+arXiv stamp ['2612.27180v1']
+counts [('omnigen', 5), ('radialdrift', 1), ('bounce', 1), ('trapped', 0)]

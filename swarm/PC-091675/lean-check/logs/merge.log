@@ -1,0 +1,1194 @@
+2026-12-28T05:09:43 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) from .tmp/build .tmp/extra into .tmp/mix/build resume 0 of 4406
+2026-12-28T05:10:03 LINK retry QS.Data.AlgStarMixed
+2026-12-28T05:10:30 STATUS 2482 of 4406 stock links this run 2481 ready 5 failed []
+2026-12-28T05:10:30 RUN Pressure lean -j1 --root=submission -o .tmp/mix/build/Pressure.olean submission/Pressure.lean
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:10:40 OK Pressure sec 10.467
+2026-12-28T05:10:40 RUN Statements lean -j1 --root=submission -o .tmp/mix/build/Statements.olean submission/Statements.lean
+@[reducible] def QS.E3 : Type :=
+EuclideanSpace ℝ (Fin 3)
+def QS.cross : QS.E3 → QS.E3 → QS.E3 :=
+fun v w => WithLp.toLp 2 ((crossProduct v.ofLp) w.ofLp)
+def QS.partialDeriv : (QS.E3 → QS.E3) → QS.E3 → Fin 3 → Fin 3 → ℝ :=
+fun F x j i => ((fderiv ℝ F x) (EuclideanSpace.single j 1)).ofLp i
+def QS.divergence : (QS.E3 → QS.E3) → QS.E3 → ℝ :=
+fun F x => ∑ i, QS.partialDeriv F x i i
+def QS.curl : (QS.E3 → QS.E3) → QS.E3 → QS.E3 :=
+fun F x =>
+  !₂[QS.partialDeriv F x 1 2 - QS.partialDeriv F x 2 1, QS.partialDeriv F x 2 0 - QS.partialDeriv F x 0 2,
+    QS.partialDeriv F x 0 1 - QS.partialDeriv F x 1 0]
+structure QS.IsMagnetohydrostatic (U : Set QS.E3) (B : QS.E3 → QS.E3) (p : QS.E3 → ℝ) : Prop
+number of parameters: 3
+fields:
+  QS.IsMagnetohydrostatic.isOpen : IsOpen U
+  QS.IsMagnetohydrostatic.field_smooth : ContDiffOn ℝ (↑⊤) B U
+  QS.IsMagnetohydrostatic.pressure_smooth : ContDiffOn ℝ (↑⊤) p U
+  QS.IsMagnetohydrostatic.solenoidal : ∀ x ∈ U, QS.divergence B x = 0
+  QS.IsMagnetohydrostatic.balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x
+constructor:
+  QS.IsMagnetohydrostatic.mk {U : Set QS.E3} {B : QS.E3 → QS.E3} {p : QS.E3 → ℝ} (isOpen : IsOpen U)
+    (field_smooth : ContDiffOn ℝ (↑⊤) B U) (pressure_smooth : ContDiffOn ℝ (↑⊤) p U)
+    (solenoidal : ∀ x ∈ U, QS.divergence B x = 0) (balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x) :
+    QS.IsMagnetohydrostatic U B p
+def QS.solidCover : Set (ℝ × ℝ × ℝ) :=
+{u | u.2.1 ^ 2 + u.2.2 ^ 2 < 1}
+def QS.IsOpenSolidTorus : Set QS.E3 → Prop :=
+fun U =>
+  ∃ F,
+    ContDiffOn ℝ (↑⊤) F QS.solidCover ∧
+      F '' QS.solidCover = U ∧
+        (∀ u ∈ QS.solidCover, Function.Bijective ⇑(fderiv ℝ F u)) ∧
+          ∀ u ∈ QS.solidCover, ∀ v ∈ QS.solidCover, F u = F v ↔ u.2 = v.2 ∧ QS.SameAngle u.1 v.1
+structure QS.IsClosedCurve (γ : ℝ → QS.E3) (L : ℝ) : Prop
+number of parameters: 2
+fields:
+  QS.IsClosedCurve.period_pos : 0 < L
+  QS.IsClosedCurve.periodic : Function.Periodic γ L
+  QS.IsClosedCurve.contDiff : ContDiff ℝ 1 γ
+  QS.IsClosedCurve.injOn : Set.InjOn γ (Set.Ico 0 L)
+  QS.IsClosedCurve.deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0
+constructor:
+  QS.IsClosedCurve.mk {γ : ℝ → QS.E3} {L : ℝ} (period_pos : 0 < L) (periodic : Function.Periodic γ L)
+    (contDiff : ContDiff ℝ 1 γ) (injOn : Set.InjOn γ (Set.Ico 0 L)) (deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0) :
+    QS.IsClosedCurve γ L
+def QS.IsMagneticAxis : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → Prop :=
+fun U Γ B => Γ ⊆ U ∧ ∃ γ L, QS.IsClosedCurve γ L ∧ Set.range γ = Γ ∧ ∀ (t : ℝ), deriv γ t = B (γ t)
+def QS.leaf : Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun V s t => {x | x ∈ V ∧ s x = t}
+def QS.inside : Set QS.E3 → Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun U Γ s t => Γ ∪ {x | x ∈ U \ Γ ∧ s x ≤ t}
+structure QS.IsFluxLabel (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) : Prop
+number of parameters: 4
+fields:
+  QS.IsFluxLabel.smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ)
+  QS.IsFluxLabel.pos : ∀ x ∈ U \ Γ, 0 < s x
+  QS.IsFluxLabel.bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c
+  QS.IsFluxLabel.regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0
+  QS.IsFluxLabel.tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0
+  QS.IsFluxLabel.compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsFluxLabel.small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε
+  QS.IsFluxLabel.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W
+constructor:
+  QS.IsFluxLabel.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} (smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ))
+    (pos : ∀ x ∈ U \ Γ, 0 < s x) (bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c) (regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0)
+    (compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t))
+    (connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t))
+    (enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε)
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W) :
+    QS.IsFluxLabel U Γ B s
+structure QS.IsNestedEquilibrium (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsNestedEquilibrium.solid : QS.IsOpenSolidTorus U
+  QS.IsNestedEquilibrium.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsNestedEquilibrium.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsNestedEquilibrium.axis : QS.IsMagneticAxis U Γ B
+  QS.IsNestedEquilibrium.label : QS.IsFluxLabel U Γ B s
+constructor:
+  QS.IsNestedEquilibrium.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s) : QS.IsNestedEquilibrium U Γ B p s
+def QS.SameAngle : ℝ → ℝ → Prop :=
+fun u v => ∃ k, u - v = ↑k * (2 * Real.pi)
+def QS.HasBoozerCoefficients : (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℝ × ℝ → ℝ → ℝ → Prop :=
+fun B s X v b c =>
+  ∀ (u : ℝ × ℝ),
+    have x := X u;
+    have w := (fderiv ℝ X u) v;
+    inner ℝ (B x) w = b ∧ inner ℝ (gradient s x) (QS.cross (B x) w) / ‖gradient s x‖ ^ 2 = c
+structure QS.IsJointChart (S : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) (X : ℝ × ℝ → QS.E3) : Prop
+number of parameters: 4
+fields:
+  QS.IsJointChart.contDiff : ContDiff ℝ 1 X
+  QS.IsJointChart.range_eq : Set.range X = S
+  QS.IsJointChart.fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2
+  QS.IsJointChart.immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u)
+  QS.IsJointChart.coefficients : ∃ bθ bφ cθ cφ,
+      QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ
+constructor:
+  QS.IsJointChart.mk {S : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} {X : ℝ × ℝ → QS.E3} (contDiff : ContDiff ℝ 1 X)
+    (range_eq : Set.range X = S) (fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2)
+    (immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u))
+    (coefficients :
+      ∃ bθ bφ cθ cφ, QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ) :
+    QS.IsJointChart S B s X
+def QS.IsQuasisymmetricOn : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    QS.IsJointChart S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ (↑⊤) b ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.HasPrimitivePhase : (QS.E3 → QS.E3) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun B X M N b =>
+  M.natAbs.Coprime N.natAbs ∧
+    Function.Periodic b (2 * Real.pi) ∧ (∃ u v, b u ≠ b v) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.IsPrimitiveRepresentation : Set QS.E3 →
+  (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun S B s X M N b => QS.IsJointChart S B s X ∧ QS.HasPrimitivePhase B X M N b
+structure QS.IsRegularLabel (V : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsRegularLabel.isOpen : IsOpen V
+  QS.IsRegularLabel.interval_open : IsOpen I
+  QS.IsRegularLabel.interval_connected : I.OrdConnected
+  QS.IsRegularLabel.interval_nonempty : I.Nonempty
+  QS.IsRegularLabel.image_eq : s '' V = I
+  QS.IsRegularLabel.smooth : ContDiffOn ℝ (↑⊤) s V
+  QS.IsRegularLabel.regular : ∀ x ∈ V, gradient s x ≠ 0
+  QS.IsRegularLabel.tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0
+  QS.IsRegularLabel.compact : ∀ t ∈ I, IsCompact (QS.leaf V s t)
+  QS.IsRegularLabel.connected : ∀ t ∈ I, IsConnected (QS.leaf V s t)
+  QS.IsRegularLabel.pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y
+constructor:
+  QS.IsRegularLabel.mk {V : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ} (isOpen : IsOpen V)
+    (interval_open : IsOpen I) (interval_connected : I.OrdConnected) (interval_nonempty : I.Nonempty)
+    (image_eq : s '' V = I) (smooth : ContDiffOn ℝ (↑⊤) s V) (regular : ∀ x ∈ V, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0) (compact : ∀ t ∈ I, IsCompact (QS.leaf V s t))
+    (connected : ∀ t ∈ I, IsConnected (QS.leaf V s t))
+    (pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y) : QS.IsRegularLabel V B p s I
+structure QS.IsAngularFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 6
+fields:
+  QS.IsAngularFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsAngularFilling.equilibrium : QS.IsEquilibrium U B p
+  QS.IsAngularFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsAngularFilling.label : QS.IsRegularLabel (U \ Γ) B p s I
+  QS.IsAngularFilling.enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsAngularFilling.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W
+  QS.IsAngularFilling.angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b
+constructor:
+  QS.IsAngularFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ}
+    (solid : QS.IsOpenSolidTorus U) (equilibrium : QS.IsEquilibrium U B p) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsRegularLabel (U \ Γ) B p s I)
+    (enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W)
+    (angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b) :
+    QS.IsAngularFilling U Γ B p s I
+structure QS.IsQuasisymmetricFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsQuasisymmetricFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsQuasisymmetricFilling.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsQuasisymmetricFilling.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsQuasisymmetricFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsQuasisymmetricFilling.label : QS.IsFluxLabel U Γ B s
+  QS.IsQuasisymmetricFilling.quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s
+constructor:
+  QS.IsQuasisymmetricFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s)
+    (quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s) :
+    QS.IsQuasisymmetricFilling U Γ B p s
+def QS.IsAxisCircle : Set QS.E3 → QS.E3 → QS.E3 → ℝ → Prop :=
+fun Γ o e r => ‖e‖ = 1 ∧ 0 < r ∧ Γ = {x | inner ℝ (x - o) e = 0 ∧ ‖x - o‖ = r}
+def QS.rotateVector : QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun e v y => Real.cos v • y + Real.sin v • QS.cross e y + ((1 - Real.cos v) * inner ℝ y e) • e
+def QS.rotatePoint : QS.E3 → QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun o e v x => o + QS.rotateVector e v (x - o)
+def QS.IsRotationSymmetry : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → QS.E3 → QS.E3 → Prop :=
+fun U Γ B s I o e =>
+  ∀ (v : ℝ),
+    QS.rotatePoint o e v '' U = U ∧
+      (∀ x ∈ U, B (QS.rotatePoint o e v x) = QS.rotateVector e v (B x)) ∧
+        ∀ t ∈ I, QS.rotatePoint o e v '' QS.leaf (U \ Γ) s t = QS.leaf (U \ Γ) s t
+def QS.HasPreferredHelicity : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  (∃ X M N b, QS.IsPrimitiveRepresentation S B s X M N b ∧ QS.IsPreferredMarking B o e r X) ∧
+    ∀ (X : ℝ × ℝ → QS.E3) (M N : ℤ) (b : ℝ → ℝ),
+      QS.IsPrimitiveRepresentation S B s X M N b →
+        (QS.HasWindingPair (QS.coreProjection o e r) X M (-N) ∨ QS.HasWindingPair (QS.coreProjection o e r) X (-M) N) ∧
+          (QS.IsPreferredMarking B o e r X → (M = 1 ∨ M = -1) ∧ N = 0)
+def QS.HasPreferredPhase : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  ∃ X b,
+    QS.IsJointChart S B s X ∧
+      QS.IsPreferredMarking B o e r X ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b u.1
+def QS.ForceFreeProfileOn : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → Prop :=
+fun U Γ B s I =>
+  ∀ (μ : QS.E3 → ℝ), (∀ x ∈ U, QS.curl B x = μ x • B x) → ∃ L, ContDiffOn ℝ (↑⊤) L I ∧ ∀ x ∈ U \ Γ, μ x = L (s x)
+def QS.Rigidity : Prop :=
+∀ (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ),
+  QS.IsQuasisymmetricFilling U Γ B p s →
+    ∃ o e r,
+      QS.IsAxisCircle Γ o e r ∧
+        QS.IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧
+          (∃ t₀ ∈ s '' (U \ Γ), ∀ t ∈ s '' (U \ Γ), t ≤ t₀ → ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B) ∧
+            (∀ t ∈ s '' (U \ Γ),
+                ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                  QS.HasPreferredHelicity (QS.leaf (U \ Γ) s t) B s o e r) ∧
+              (∀ t ∈ s '' (U \ Γ),
+                  QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                    QS.HasPreferredPhase (QS.leaf (U \ Γ) s t) B s o e r) ∧
+                QS.ForceFreeProfileOn U Γ B s (s '' (U \ Γ))
+def QS.Rigidity_witness : Prop :=
+(∀ (p₀ : ℝ),
+    QS.IsQuasisymmetricFilling QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant (fun x => p₀)
+      QS.FillingExample.s) ∧
+  QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ) = QS.FillingExample.I ∧
+    QS.IsAxisCircle QS.FillingExample.Γ 0 QS.FillingExample.north 1 ∧
+      QS.IsRotationSymmetry QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant QS.FillingExample.s
+          (QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ)) 0 QS.FillingExample.north ∧
+        ∀ t ∈ QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ),
+          ¬QS.HasConstantStrength (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+                QS.FillingExample.resonant ∧
+            QS.HasPreferredPhase (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+              QS.FillingExample.resonant QS.FillingExample.s 0 QS.FillingExample.north 1
+def QS.FillingExample.U : Set QS.E3 :=
+{x | QS.FillingExample.s x < 1 / 4}
+def QS.FillingExample.Γ : Set QS.E3 :=
+{x | QS.FillingExample.q x = 1 ∧ x.ofLp 2 = 0}
+def QS.FillingExample.s : QS.E3 → ℝ :=
+fun x => (QS.FillingExample.q x - 1) ^ 2 + QS.FillingExample.q x * x.ofLp 2 ^ 2
+def QS.FillingExample.resonant : QS.E3 → QS.E3 :=
+fun x => !₂[-x.ofLp 1 / QS.FillingExample.q x, x.ofLp 0 / QS.FillingExample.q x, 0]
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:10:48 OK Statements sec 7.798
+2026-12-28T05:10:48 RUN Bridge lean -j1 --root=submission -o .tmp/mix/build/Bridge.olean submission/Bridge.lean
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Drift.Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (Drift.unitB B) x - inner ℝ (curl (Drift.unitB B) x) (Drift.unitB B x) • Drift.unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (Drift.perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (Drift.unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, Drift.radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Drift.Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → Drift.mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ Drift.NoReturn (leaf V s t) B ∧ Drift.ZeroMeans (leaf V s t) B s}
+def Verification.Conclusion : Set E3 → Set E3 → (E3 → E3) → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun U Γ B p s =>
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧ ∀ (v : ℝ), ∀ x ∈ U, p (rotatePoint o e v x) = p x
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (geometry : Rigidity)
+  (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Conclusion U Γ B p s
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_of_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:10:54 OK Bridge sec 6.121
+2026-12-28T05:10:54 RUN TimeChange lean -j1 --root=submission -o .tmp/mix/build/TimeChange.olean submission/TimeChange.lean
+'Verification.extend_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.time_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:07 OK TimeChange sec 12.343
+2026-12-28T05:11:07 RUN WindingCheck lean -j1 --root=submission -o .tmp/mix/build/WindingCheck.olean submission/WindingCheck.lean
+def Directions.IrrationalWinding : Plane → Prop :=
+fun X => ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b)
+def QS.JointBoozer.angleStep : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+fun B s X =>
+  linAngles (rowC B s X (0, 1) / rowDet B s X) (-rowB B X (0, 1) / rowDet B s X) (-rowC B s X (1, 0) / rowDet B s X)
+    (rowB B X (1, 0) / rowDet B s X)
+def QS.JointBoozer.rowDet : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ :=
+fun B s X => rowB B X (1, 0) * rowC B s X (0, 1) - rowB B X (0, 1) * rowC B s X (1, 0)
+def Drift.wind : (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Plane → ℝ × ℝ :=
+fun B s A v => turn⁻¹ • (angleStep B s A) v
+def Verification.DenseAngularTests : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆
+    closure
+      {t |
+        t ∈ s '' V ∧
+          (∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)) ∧ ZeroMeans (leaf V s t) B s}
+QS.JointBoozer.rowDet_ne_zero {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {X : ℝ × ℝ → E3} (hF : FrameHyp V B s)
+  (hX : IsJointChart (leaf V s t) B s X) : rowDet B s X ≠ 0
+Verification.noReturn_iff {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) : NoReturn (leaf V s t) B ↔ IrrationalWinding (wind B s A e₁)
+Verification.dense_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) : DenseMeans (U \ Γ) B s ↔ DenseAngularTests (U \ Γ) B s
+'QS.JointBoozer.rowDet_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:19 OK WindingCheck sec 12.308
+2026-12-28T05:11:19 RUN Fresh lean -j1 --root=submission -o .tmp/mix/build/Fresh.olean submission/Fresh.lean
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+Drift.filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (h : QS.IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : QS.IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (geometry : QS.Rigidity)
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Verification.Conclusion U Γ B p s
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:28 OK Fresh sec 8.627
+2026-12-28T05:11:28 RUN Flight lean -j1 --root=submission -o .tmp/mix/build/Flight.olean submission/Flight.lean
+def Verification.driftRate : (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → E3 → ℝ → ℝ :=
+fun B s a q y w =>
+  inner ℝ
+    ((2 * q / a ^ 2 * w ^ 2 / ‖B y‖) • perpCurl B y + (q / ‖B y‖) • cross (unitB B y) (gradient (fun x => ‖B x‖) y))
+    (gradient s y)
+def Verification.acceleration : (E3 → E3) → ℝ → E3 → ℝ :=
+fun B a y => -(a ^ 2 / 2) * (fderiv ℝ (fun x => ‖B x‖) y) (unitB B y)
+def Verification.Leg : Set E3 → (E3 → E3) → ℝ → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a T z v =>
+  ∀ t ∈ Icc 0 T,
+    z t ∈ S ∧
+      HasDerivWithinAt z (v t • unitB B (z t)) (Icc 0 T) t ∧
+        HasDerivWithinAt v (Verification.acceleration B a (z t)) (Icc 0 T) t
+def Verification.PeriodTests : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (T : ℝ),
+    0 < T →
+      ∀ (z y : ℝ → E3) (v w : ℝ → ℝ),
+        Verification.Leg S B a T z v →
+          Verification.Leg S B a T y w →
+            z T = y 0 →
+              v T = w 0 →
+                y T = z 0 →
+                  w T = v 0 →
+                    ((∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (z t) (v t)) +
+                          ∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (y t) (w t)) /
+                        (2 * T) =
+                      0
+'Verification.reverse_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.rate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:35 OK Flight sec 6.463
+2026-12-28T05:11:35 RUN TimeDomain lean -j1 --root=submission -o .tmp/mix/build/TimeDomain.olean submission/TimeDomain.lean
+def Verification.TimeHypotheses : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ NoReturn (leaf V s t) B} ∧
+    ∀ t ∈ s '' V, PeriodTests (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.physical_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (av : TimeHypotheses (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:38 OK TimeDomain sec 3.753
+2026-12-28T05:11:38 RUN TimeFresh lean -j1 --root=submission -o .tmp/mix/build/TimeFresh.olean submission/TimeFresh.lean
+Verification.physical_filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ}
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (av : Verification.TimeHypotheses (U \ Γ) B s m μ e) :
+  QS.IsQuasisymmetricFilling U Γ B p s
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:11:42 OK TimeFresh sec 3.416
+2026-12-28T05:11:42 RUN QS.Proofs.AlgStarMixed lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgStarMixed.olean QS/Proofs/AlgStarMixed.lean
+2026-12-28T05:11:46 OK QS.Proofs.AlgStarMixed sec 3.811
+2026-12-28T05:12:36 STATUS 2519 of 4406 stock links this run 2508 ready 0 failed []
+2026-12-28T05:14:37 STATUS 2534 of 4406 stock links this run 2523 ready 0 failed []
+2026-12-28T05:14:37 SUMMARY 2534 of 4406 failed []
+2026-12-28T05:14:37 target QS.Proofs.Rigidity INCOMPLETE 1870 remaining
+2026-12-28T05:14:37 target QS.Proofs.Rigidity_witness OK 0 remaining
+2026-12-28T05:14:37 target Endpoint OK 0 remaining
+2026-12-28T05:14:37 target TimeFresh OK 0 remaining
+2026-12-28T05:14:37 target RowReduction INCOMPLETE 6 remaining
+2026-12-28T05:14:37 target Closed INCOMPLETE 1871 remaining
+2026-12-28T05:16:04 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) from .tmp/build .tmp/extra into .tmp/mix/build resume 2534 of 4410
+2026-12-28T05:16:04 STATUS 2535 of 4410 stock links this run 1 ready 2 failed []
+2026-12-28T05:16:04 RUN Rate lean -j1 --root=submission -o .tmp/mix/build/Rate.olean submission/Rate.lean
+'Verification.rate_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:16:16 OK Rate sec 11.846
+2026-12-28T05:16:16 RUN Orbit lean -j1 --root=submission -o .tmp/mix/build/Orbit.olean submission/Orbit.lean
+2026-12-28T05:16:29 OK Orbit sec 12.707
+2026-12-28T05:16:29 RUN AllOrbits lean -j1 --root=submission -o .tmp/mix/build/AllOrbits.olean submission/AllOrbits.lean
+def Verification.Trajectory : Set E3 → (E3 → E3) → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a z v => ∀ (t : ℝ), z t ∈ S ∧ HasDerivAt z (v t • unitB B (z t)) t ∧ HasDerivAt v (acceleration B a (z t)) t
+def Verification.AllMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (z : ℝ → E3) (v : ℝ → ℝ),
+    Trajectory S B a z v → Tendsto (fun u => (∫ (t : ℝ) in 0..u, driftRate B s a q (z t) (v t)) / u) atTop (𝓝 0)
+def Verification.Omnigenous : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e => ∀ t ∈ s '' V, AllMeans (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.exact_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (many : s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ NoReturn (leaf (U \ Γ) s t) B})
+  (omni : Omnigenous (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.Orbit.periodic_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_orbits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:16:38 OK AllOrbits sec 9.262
+2026-12-28T05:16:38 RUN Exact lean -j1 --root=submission -o .tmp/mix/build/Exact.olean submission/Exact.lean
+def Verification.DenseIrrational : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ ∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)}
+theorem Verification.exact_input : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  IsNestedEquilibrium U Γ B p s →
+    PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m →
+          0 < μ →
+            e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → IsQuasisymmetricFilling U Γ B p s :=
+fun {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  filling h law (test_reduction h law mass moment charge many omni)
+theorem Verification.cite : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  Rigidity →
+    IsNestedEquilibrium U Γ B p s →
+      PressureOn (U \ Γ) p s →
+        ∀ {m μ e : ℝ},
+          0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} geometry h law {m μ e} mass moment charge many omni =>
+  apply_rigidity geometry h law (test_reduction h law mass moment charge many omni)
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:16:49 OK Exact sec 10.742
+2026-12-28T05:18:11 STATUS 2566 of 4410 stock links this run 28 ready 0 failed []
+2026-12-28T05:20:12 STATUS 2583 of 4410 stock links this run 45 ready 0 failed []
+2026-12-28T05:21:42 LINK retry QS.Proofs.AngularHOneCheck
+2026-12-28T05:21:42 RUN QS.Proofs.AngularHOne lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AngularHOne.olean QS/Proofs/AngularHOne.lean
+2026-12-28T05:21:53 OK QS.Proofs.AngularHOne sec 10.392
+2026-12-28T05:22:13 STATUS 2588 of 4410 stock links this run 48 ready 1 failed []
+2026-12-28T05:22:23 RUN QS.Proofs.AngularHOneBranch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AngularHOneBranch.olean QS/Proofs/AngularHOneBranch.lean
+2026-12-28T05:22:39 OK QS.Proofs.AngularHOneBranch sec 15.553
+2026-12-28T05:22:39 LINK retry QS.Data.QuarticRigidityBoundQ4
+2026-12-28T05:22:39 RUN QS.Data.QuarticRigidityBoundSum lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/QuarticRigidityBoundSum.olean QS/Data/QuarticRigidityBoundSum.lean
+2026-12-28T05:23:06 OK QS.Data.QuarticRigidityBoundSum sec 26.932
+2026-12-28T05:23:06 RUN QS.Proofs.QuarticRigidityBounded lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/QuarticRigidityBounded.olean QS/Proofs/QuarticRigidityBounded.lean
+2026-12-28T05:23:12 OK QS.Proofs.QuarticRigidityBounded sec 6.755
+2026-12-28T05:23:12 RUN QS.Proofs.QuarticRigidityLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/QuarticRigidityLine.olean QS/Proofs/QuarticRigidityLine.lean
+2026-12-28T05:23:19 OK QS.Proofs.QuarticRigidityLine sec 6.525
+2026-12-28T05:24:19 STATUS 2598 of 4410 stock links this run 53 ready 2 failed []
+2026-12-28T05:24:19 RUN QS.Proofs.QuarticRigidityConstant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/QuarticRigidityConstant.olean QS/Proofs/QuarticRigidityConstant.lean
+2026-12-28T05:24:24 OK QS.Proofs.QuarticRigidityConstant sec 4.254
+2026-12-28T05:24:24 RUN QS.Proofs.PressureP5Assembly lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PressureP5Assembly.olean QS/Proofs/PressureP5Assembly.lean
+2026-12-28T05:24:29 OK QS.Proofs.PressureP5Assembly sec 5.604
+2026-12-28T05:24:30 RUN QS.Proofs.AlgIsotropicBranch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsotropicBranch.olean QS/Proofs/AlgIsotropicBranch.lean
+2026-12-28T05:25:03 OK QS.Proofs.AlgIsotropicBranch sec 33.773
+2026-12-28T05:25:04 RUN QS.Proofs.AlgIsotropicLimit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsotropicLimit.olean QS/Proofs/AlgIsotropicLimit.lean
+2026-12-28T05:25:11 OK QS.Proofs.AlgIsotropicLimit sec 7.722
+2026-12-28T05:25:12 RUN QS.Proofs.AlgLargeTiltParticular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgLargeTiltParticular.olean QS/Proofs/AlgLargeTiltParticular.lean
+2026-12-28T05:25:17 OK QS.Proofs.AlgLargeTiltParticular sec 5.426
+2026-12-28T05:26:28 STATUS 2649 of 4410 stock links this run 99 ready 0 failed []
+2026-12-28T05:28:29 STATUS 2653 of 4410 stock links this run 103 ready 0 failed []
+2026-12-28T05:28:39 LINK retry QS.Proofs.LargeTiltEndpointCheck
+2026-12-28T05:28:49 RUN QS.Proofs.LargeTiltEndpoint lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/LargeTiltEndpoint.olean QS/Proofs/LargeTiltEndpoint.lean
+2026-12-28T05:28:58 OK QS.Proofs.LargeTiltEndpoint sec 8.624
+2026-12-28T05:30:38 STATUS 2668 of 4410 stock links this run 116 ready 0 failed []
+2026-12-28T05:31:49 LINK retry QS.Proofs.TransverseCenterRightDirect
+2026-12-28T05:32:39 STATUS 2674 of 4410 stock links this run 121 ready 0 failed []
+2026-12-28T05:34:40 STATUS 2677 of 4410 stock links this run 124 ready 0 failed []
+2026-12-28T05:36:41 STATUS 2689 of 4410 stock links this run 136 ready 0 failed []
+2026-12-28T05:38:43 STATUS 2721 of 4410 stock links this run 168 ready 0 failed []
+2026-12-28T05:40:44 STATUS 2724 of 4410 stock links this run 171 ready 0 failed []
+2026-12-28T05:42:47 STATUS 2746 of 4410 stock links this run 193 ready 0 failed []
+2026-12-28T05:43:17 LINK retry QS.Data.LargeTiltSeries
+2026-12-28T05:43:18 RUN QS.Proofs.LargeTiltSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/LargeTiltSeries.olean QS/Proofs/LargeTiltSeries.lean
+2026-12-28T05:43:22 OK QS.Proofs.LargeTiltSeries sec 4.487
+2026-12-28T05:43:22 RUN QS.Proofs.AlgLargeTiltInputs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgLargeTiltInputs.olean QS/Proofs/AlgLargeTiltInputs.lean
+2026-12-28T05:43:30 OK QS.Proofs.AlgLargeTiltInputs sec 7.925
+2026-12-28T05:44:52 STATUS 2823 of 4410 stock links this run 267 ready 0 failed []
+2026-12-28T05:46:54 STATUS 2865 of 4410 stock links this run 309 ready 0 failed []
+2026-12-28T05:48:55 STATUS 2870 of 4410 stock links this run 314 ready 0 failed []
+2026-12-28T05:50:56 STATUS 2890 of 4410 stock links this run 334 ready 0 failed []
+2026-12-28T05:52:56 STATUS 2890 of 4410 stock links this run 334 ready 0 failed []
+2026-12-28T05:53:57 RUN RowReduction lean -j1 --root=submission -o .tmp/mix/build/RowReduction.olean submission/RowReduction.lean
+Verification.all_row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ}
+  (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0) (many : DenseIrrational (U \ Γ) B s)
+  (omni : Omnigenous (U \ Γ) B s m μ e) : Conclusion U Γ B p s
+'Verification.all_row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verification.time_row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ}
+  (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0) (av : TimeHypotheses (U \ Γ) B s m μ e) : Conclusion U Γ B p s
+'Verification.time_row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+def QS.TransverseKernelRigidity : Prop :=
+∀ (d : RankOne.Data) (L : ℝ),
+  d.c.InV →
+    d.RegularOn Set.univ → d.HasPeriod L → d.RiccatiOn Set.univ → d.TransverseRowsOn Set.univ → d.ConstantOn Set.univ
+def QS.PressureP5Rigidity : Prop :=
+∀ (d : PressureData) (J : Set ℝ),
+  J.Nonempty → IsPreconnected J → d.RegularOn J → d.CompatibleOn J → Pressure.P5 d J ∧ Pressure.Pi d J → d.ConstantOn J
+theorem Verification.from_rows : TransverseKernelRigidity → PressureP5Rigidity → Rigidity :=
+fun transverse fifth =>
+  Replay.rigidityReduction
+    (OneCircle.rankOneCircle_of RankOneDisk.proof transverse BinormalMixedRigidity.proof BinormalSliceRigidity.proof)
+    (DefiniteCircle.of_companions ClosedFrenetCircle.proof DefiniteBoozerDisk.proof RadialTransport.proof
+      PressureRows.proof fifth)
+Verification.row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s)
+  (av : Drift.DenseMeans (U \ Γ) B s) : Conclusion U Γ B p s
+'QS.RankOneDisk.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.BinormalMixedRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.BinormalSliceRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.DefiniteBoozerDisk.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ClosedFrenetCircle.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PressureRows.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RadialTransport.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T05:54:27 OK RowReduction sec 30.023
+2026-12-28T05:54:58 STATUS 2926 of 4410 stock links this run 369 ready 0 failed []
+2026-12-28T05:55:59 LINK retry QS.Lib.ClockDiskInputCompare
+2026-12-28T05:56:59 STATUS 2942 of 4410 stock links this run 384 ready 0 failed []
+2026-12-28T05:59:01 STATUS 2975 of 4410 stock links this run 417 ready 0 failed []
+2026-12-28T06:01:02 LINK retry QS.Lib.ClockDiskInputLong
+2026-12-28T06:01:02 STATUS 2992 of 4410 stock links this run 433 ready 0 failed []
+2026-12-28T06:03:04 STATUS 3024 of 4410 stock links this run 465 ready 0 failed []
+2026-12-28T06:05:05 LINK retry QS.Data.TransverseEndSliceFour
+2026-12-28T06:05:05 STATUS 3033 of 4410 stock links this run 473 ready 1 failed []
+2026-12-28T06:05:05 RUN QS.Data.TransverseEndMeetingRaw lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/TransverseEndMeetingRaw.olean QS/Data/TransverseEndMeetingRaw.lean
+QS/Data/TransverseEndMeetingRaw.lean:2173:81: warning: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndMeetingRaw.lean:2173:178: warning: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Data/TransverseEndMeetingRaw.lean:2173:276: warning: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+
+2026-12-28T06:08:12 OK QS.Data.TransverseEndMeetingRaw sec 187.384
+2026-12-28T06:08:13 LINK retry QS.Data.TransverseInvScaledRows
+2026-12-28T06:08:13 LINK retry QS.Proofs.PlaceZeroSignedHighplus
+2026-12-28T06:08:13 STATUS 3039 of 4410 stock links this run 476 ready 2 failed []
+2026-12-28T06:08:13 RUN QS.Proofs.TransverseEndBounded lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseEndBounded.olean QS/Proofs/TransverseEndBounded.lean
+2026-12-28T06:08:35 OK QS.Proofs.TransverseEndBounded sec 22.69
+2026-12-28T06:08:35 RUN QS.Proofs.PlaceZeroSignedBoundary lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedBoundary.olean QS/Proofs/PlaceZeroSignedBoundary.lean
+2026-12-28T06:08:43 OK QS.Proofs.PlaceZeroSignedBoundary sec 7.53
+2026-12-28T06:08:43 RUN QS.Proofs.PlaceZeroSignedOne lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedOne.olean QS/Proofs/PlaceZeroSignedOne.lean
+2026-12-28T06:09:01 OK QS.Proofs.PlaceZeroSignedOne sec 18.498
+2026-12-28T06:09:01 RUN QS.Proofs.PlaceZeroSignedQuarticApply lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedQuarticApply.olean QS/Proofs/PlaceZeroSignedQuarticApply.lean
+2026-12-28T06:09:07 OK QS.Proofs.PlaceZeroSignedQuarticApply sec 5.841
+2026-12-28T06:10:18 STATUS 3047 of 4410 stock links this run 480 ready 0 failed []
+2026-12-28T06:11:38 LINK retry QS.Proofs.PlaceZeroSignedSlowH
+2026-12-28T06:11:38 RUN QS.Proofs.PlaceZeroSignedLower lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedLower.olean QS/Proofs/PlaceZeroSignedLower.lean
+2026-12-28T06:11:50 OK QS.Proofs.PlaceZeroSignedLower sec 12.032
+2026-12-28T06:11:50 RUN QS.Proofs.PlaceZeroSignedSlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/PlaceZeroSignedSlow.olean QS/Proofs/PlaceZeroSignedSlow.lean
+2026-12-28T06:12:00 OK QS.Proofs.PlaceZeroSignedSlow sec 9.484
+2026-12-28T06:12:00 LINK retry QS.Lib.ClockDiskInputJac
+2026-12-28T06:12:00 RUN QS.Proofs.ClockDiskInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockDiskInput.olean QS/Proofs/ClockDiskInput.lean
+2026-12-28T06:12:05 OK QS.Proofs.ClockDiskInput sec 4.909
+2026-12-28T06:12:25 STATUS 3056 of 4410 stock links this run 484 ready 0 failed []
+2026-12-28T06:13:05 LINK retry QS.Data.TransverseInvRawNormal
+2026-12-28T06:13:05 RUN QS.Data.TransverseInvRawArea lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/TransverseInvRawArea.olean QS/Data/TransverseInvRawArea.lean
+2026-12-28T06:19:40 OK QS.Data.TransverseInvRawArea sec 394.514
+2026-12-28T06:19:43 STATUS 3223 of 4410 stock links this run 649 ready 1 failed []
+2026-12-28T06:19:43 SUMMARY 3223 of 4410 failed []
+2026-12-28T06:19:43 target QS.Proofs.Rigidity INCOMPLETE 1186 remaining
+2026-12-28T06:19:43 target QS.Proofs.Rigidity_witness OK 0 remaining
+2026-12-28T06:19:43 target Endpoint OK 0 remaining
+2026-12-28T06:19:43 target Exact OK 0 remaining
+2026-12-28T06:19:43 target RowReduction OK 0 remaining
+2026-12-28T06:19:43 target Closed INCOMPLETE 1187 remaining
+2026-12-28T06:20:07 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) from .tmp/build .tmp/extra into .tmp/mix/build resume 3223 of 4410
+2026-12-28T06:20:07 simultaneous downstream workers 3
+2026-12-28T06:20:08 STATUS 3245 of 4410 stock links this run 22 ready 3 failed []
+2026-12-28T06:20:08 RUN QS.Data.TransverseInvRawR43 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/TransverseInvRawR43.olean QS/Data/TransverseInvRawR43.lean
+2026-12-28T06:20:08 RUN QS.Lib.ClockLeadingMatchInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockLeadingMatchInput.olean QS/Lib/ClockLeadingMatchInput.lean
+2026-12-28T06:20:08 RUN QS.Proofs.ClockDiskInputCurve lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockDiskInputCurve.olean QS/Proofs/ClockDiskInputCurve.lean
+2026-12-28T06:20:16 OK QS.Proofs.ClockDiskInputCurve sec 7.669
+2026-12-28T06:20:20 OK QS.Lib.ClockLeadingMatchInput sec 12.051
+2026-12-28T06:20:29 RUN QS.Lib.ClockLeadingMatchSlots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockLeadingMatchSlots.olean QS/Lib/ClockLeadingMatchSlots.lean
+2026-12-28T06:20:37 OK QS.Lib.ClockLeadingMatchSlots sec 8.226
+2026-12-28T06:20:37 RUN QS.Lib.ClockLeadingMatchRead lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockLeadingMatchRead.olean QS/Lib/ClockLeadingMatchRead.lean
+2026-12-28T06:20:44 OK QS.Lib.ClockLeadingMatchRead sec 7.206
+2026-12-28T06:22:15 STATUS 3337 of 4410 stock links this run 110 ready 0 failed []
+2026-12-28T06:22:31 RUN QS.Lib.ClockLeadingMatchApply lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockLeadingMatchApply.olean QS/Lib/ClockLeadingMatchApply.lean
+2026-12-28T06:22:40 OK QS.Lib.ClockLeadingMatchApply sec 8.169
+2026-12-28T06:24:18 LINK retry QS.Data.FifthShapeHalf
+2026-12-28T06:24:18 STATUS 3411 of 4410 stock links this run 182 ready 2 failed []
+2026-12-28T06:24:18 RUN QS.Data.HalfSpeedLowerJets lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/HalfSpeedLowerJets.olean QS/Data/HalfSpeedLowerJets.lean
+2026-12-28T06:26:13 RUN QS.Data.FifthBridgeHalf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/FifthBridgeHalf.olean QS/Data/FifthBridgeHalf.lean
+2026-12-28T06:26:21 STATUS 3479 of 4410 stock links this run 250 ready 0 failed []
+2026-12-28T06:26:54 FAIL QS.Data.HalfSpeedLowerJets -9
+2026-12-28T06:27:34 FAIL QS.Data.FifthBridgeHalf -9
+2026-12-28T06:27:50 LINK retry QS.Data.FifthShapeFull
+2026-12-28T06:28:23 STATUS 3520 of 4410 stock links this run 290 ready 1 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:30:24 STATUS 3534 of 4410 stock links this run 304 ready 1 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:32:27 STATUS 3617 of 4410 stock links this run 387 ready 1 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:32:35 LINK retry QS.Lib.ClockLeadingMatchCheck
+2026-12-28T06:34:32 STATUS 3716 of 4410 stock links this run 485 ready 2 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:35:28 LINK retry QS.Proofs.PlaceAffineChecks
+2026-12-28T06:35:52 LINK retry QS.Lib.ClockOrdinaryPoleProfile
+2026-12-28T06:36:32 STATUS 3722 of 4410 stock links this run 489 ready 4 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:38:18 LINK retry QS.Lib.ClockPhaseSlowChecks
+2026-12-28T06:38:18 LINK retry QS.Proofs.AlgFastConicScale
+2026-12-28T06:38:34 STATUS 3751 of 4410 stock links this run 516 ready 8 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:38:51 LINK retry QS.Lib.ClockDiskInputWeightFour
+2026-12-28T06:39:15 LINK retry QS.Lib.IndependentClockExclusionSeriesInitial
+2026-12-28T06:39:31 OK QS.Data.TransverseInvRawR43 sec 1163.356
+2026-12-28T06:39:31 LINK retry QS.Lib.ClockCurveExclusionShiftChecks
+2026-12-28T06:39:32 SUMMARY 3769 of 4410 failed ['QS.Data.FifthBridgeHalf', 'QS.Data.HalfSpeedLowerJets']
+2026-12-28T06:39:32 target QS.Proofs.Rigidity INCOMPLETE 640 remaining
+2026-12-28T06:39:32 target QS.Proofs.Rigidity_witness OK 0 remaining
+2026-12-28T06:39:32 target Endpoint OK 0 remaining
+2026-12-28T06:39:32 target Exact OK 0 remaining
+2026-12-28T06:39:32 target RowReduction OK 0 remaining
+2026-12-28T06:39:32 target Closed INCOMPLETE 641 remaining
+2026-12-28T06:39:53 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) from .tmp/build .tmp/extra into .tmp/mix/build resume 3769 of 4410
+2026-12-28T06:39:54 simultaneous downstream workers 3
+2026-12-28T06:39:54 STATUS 3782 of 4410 stock links this run 13 ready 15 failed []
+2026-12-28T06:39:54 RUN QS.Data.TransverseInvN lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/TransverseInvN.olean QS/Data/TransverseInvN.lean
+2026-12-28T06:41:58 STATUS 3861 of 4410 stock links this run 92 ready 14 failed []
+2026-12-28T06:42:38 OK QS.Data.TransverseInvN sec 164.499
+2026-12-28T06:42:38 RUN QS.Proofs.TransverseInvCorrect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseInvCorrect.olean QS/Proofs/TransverseInvCorrect.lean
+QS/Proofs/TransverseInvCorrect.lean:41:8: warning: The instance assumption `[CharZero (LaurentSeries ℂ)]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero (LaurentSeries ℂ) := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:42:42 OK QS.Proofs.TransverseInvCorrect sec 3.673
+2026-12-28T06:42:42 RUN QS.Proofs.TransverseAlgEmbedding lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseAlgEmbedding.olean QS/Proofs/TransverseAlgEmbedding.lean
+QS/Proofs/TransverseAlgEmbedding.lean:26:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.log_support`:
+  [Algebra ℝ F]
+  [IsScalarTower ℝ ℂ F]
+  [CharZero F⸨X⸩]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [Algebra ℝ F] [IsScalarTower ℝ ℂ F] [CharZero F⸨X⸩] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseAlgEmbedding.lean:103:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.inclusion`:
+  [CharZero LField]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero LField] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseAlgEmbedding.lean:103:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+QS/Proofs/TransverseAlgEmbedding.lean:107:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:42:53 OK QS.Proofs.TransverseAlgEmbedding sec 10.867
+2026-12-28T06:43:01 RUN QS.Proofs.TransverseGradingRoot lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseGradingRoot.olean QS/Proofs/TransverseGradingRoot.lean
+2026-12-28T06:43:08 OK QS.Proofs.TransverseGradingRoot sec 7.287
+2026-12-28T06:43:15 RUN QS.Proofs.TransverseGradingLift lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseGradingLift.olean QS/Proofs/TransverseGradingLift.lean
+QS/Proofs/TransverseGradingLift.lean:29:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+QS/Proofs/TransverseGradingLift.lean:60:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:43:21 OK QS.Proofs.TransverseGradingLift sec 5.434
+2026-12-28T06:43:21 RUN QS.Proofs.TransverseAlgBranch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseAlgBranch.olean QS/Proofs/TransverseAlgBranch.lean
+QS/Proofs/TransverseAlgBranch.lean:32:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Fast.Moments.book`:
+  [CharZero F⸨X⸩]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero F⸨X⸩] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseAlgBranch.lean:38:49: warning: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [m5, m7, j7, map_div₀, map_add, map_mul, map_neg, map_pow, map_ofNat, map_one] at m5r m7r ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/TransverseAlgBranch.lean:39:6: warning: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [m5, m7, j7, map_div₀, map_add, map_mul, map_sub, map_neg, map_pow, map_ofNat] at m5r m7r ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/TransverseAlgBranch.lean:41:50: warning: This simp argument is unused:
+  map_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [n6, l6, m7, m5, map_div₀, map_add, map_mul, map_neg, map_pow, map_ofNat, map_one] at m5r m7r n6r ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/TransverseAlgBranch.lean:42:4: warning: This simp argument is unused:
+  map_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [n6, l6, m7, m5, map_div₀, map_add, map_mul, map_sub, map_neg, map_pow, map_ofNat] at m5r m7r n6r ⊢
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/TransverseAlgBranch.lean:61:4: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:43:31 OK QS.Proofs.TransverseAlgBranch sec 9.996
+2026-12-28T06:44:00 STATUS 3918 of 4410 stock links this run 143 ready 16 failed []
+2026-12-28T06:44:07 LINK retry QS.Proofs.ClockProfileCached
+2026-12-28T06:44:35 RUN QS.Proofs.TransverseAlgComponents lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseAlgComponents.olean QS/Proofs/TransverseAlgComponents.lean
+QS/Proofs/TransverseAlgComponents.lean:25:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Tilt.euler_zero`:
+  [CharZero F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseAlgComponents.lean:80:6: warning: Unused tactic linter: `apply A.neg_mem` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/TransverseAlgComponents.lean:94:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Tilt.real_speed`:
+  [CharZero LField]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero LField] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseAlgComponents.lean:94:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+QS/Proofs/TransverseAlgComponents.lean:107:8: warning: The instance assumption `[CharZero LField]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : CharZero LField := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:44:44 OK QS.Proofs.TransverseAlgComponents sec 8.817
+2026-12-28T06:44:44 RUN QS.Data.HalfSpeedLowerJets ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/HalfSpeedLowerJets.olean QS/Data/HalfSpeedLowerJets.lean
+2026-12-28T06:45:00 RUN QS.Data.FifthBridgeFull ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/FifthBridgeFull.olean QS/Data/FifthBridgeFull.lean
+2026-12-28T06:45:00 RUN QS.Data.FifthBridgeHalf ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/FifthBridgeHalf.olean QS/Data/FifthBridgeHalf.lean
+2026-12-28T06:45:32 LINK retry QS.Lib.ClockZeroPlaceInitialChecks
+2026-12-28T06:45:40 LINK retry QS.Lib.IndependentClockExclusionLinearLast
+2026-12-28T06:45:45 OK QS.Data.FifthBridgeFull sec 45.338
+2026-12-28T06:46:02 STATUS 3925 of 4410 stock links this run 145 ready 13 failed []
+2026-12-28T06:46:26 OK QS.Data.FifthBridgeHalf sec 85.393
+2026-12-28T06:46:26 RUN QS.Proofs.TransverseInvConstant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/TransverseInvConstant.olean QS/Proofs/TransverseInvConstant.lean
+QS/Proofs/TransverseInvConstant.lean:22:0: warning: automatically included section variable(s) unused in theorem `QS.RankTransverse.V.Equations.bounded`:
+  [CharZero F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [CharZero F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Proofs/TransverseInvConstant.lean:75:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+QS/Proofs/TransverseInvConstant.lean:90:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+
+2026-12-28T06:46:30 OK QS.Proofs.TransverseInvConstant sec 4.871
+2026-12-28T06:47:27 RUN QS.Proofs.ConicFifthSlots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ConicFifthSlots.olean QS/Proofs/ConicFifthSlots.lean
+2026-12-28T06:47:27 RUN QS.Lib.ClockEndBalanceStationaryEnd lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceStationaryEnd.olean QS/Lib/ClockEndBalanceStationaryEnd.lean
+2026-12-28T06:47:30 OK QS.Proofs.ConicFifthSlots sec 2.884
+2026-12-28T06:47:30 RUN QS.Proofs.FullSpeedTest lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/FullSpeedTest.olean QS/Proofs/FullSpeedTest.lean
+QS/Lib/ClockEndBalanceStationaryEnd.lean:31:45: warning: Variable name `hk` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hk
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+
+2026-12-28T06:47:33 OK QS.Lib.ClockEndBalanceStationaryEnd sec 5.87
+2026-12-28T06:47:33 RUN QS.Lib.ClockEndBalanceCoupledRow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledRow.olean QS/Lib/ClockEndBalanceCoupledRow.lean
+2026-12-28T06:47:34 OK QS.Proofs.FullSpeedTest sec 3.998
+2026-12-28T06:47:34 RUN QS.Lib.ClockEndBalanceFast lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceFast.olean QS/Lib/ClockEndBalanceFast.lean
+2026-12-28T06:47:37 OK QS.Lib.ClockEndBalanceCoupledRow sec 4.771
+2026-12-28T06:47:37 RUN QS.Lib.ClockEndBalanceCoupledHigh lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledHigh.olean QS/Lib/ClockEndBalanceCoupledHigh.lean
+2026-12-28T06:47:38 OK QS.Lib.ClockEndBalanceFast sec 4.219
+2026-12-28T06:47:38 RUN QS.Lib.ClockEndBalanceFullRules lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceFullRules.olean QS/Lib/ClockEndBalanceFullRules.lean
+2026-12-28T06:47:44 OK QS.Lib.ClockEndBalanceFullRules sec 6.261
+2026-12-28T06:47:44 RUN QS.Lib.ClockEndBalanceFullBounds lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceFullBounds.olean QS/Lib/ClockEndBalanceFullBounds.lean
+2026-12-28T06:47:44 OK QS.Lib.ClockEndBalanceCoupledHigh sec 6.902
+2026-12-28T06:47:44 RUN QS.Lib.ClockEndBalanceCoupledPilot lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledPilot.olean QS/Lib/ClockEndBalanceCoupledPilot.lean
+2026-12-28T06:47:49 OK QS.Lib.ClockEndBalanceCoupledPilot sec 4.623
+2026-12-28T06:47:49 RUN QS.Lib.ClockEndBalanceCoupledWave lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledWave.olean QS/Lib/ClockEndBalanceCoupledWave.lean
+2026-12-28T06:47:49 OK QS.Lib.ClockEndBalanceFullBounds sec 4.978
+2026-12-28T06:47:49 RUN QS.Lib.ClockEndBalanceFullLinear lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceFullLinear.olean QS/Lib/ClockEndBalanceFullLinear.lean
+2026-12-28T06:47:54 OK QS.Lib.ClockEndBalanceFullLinear sec 4.744
+2026-12-28T06:47:54 RUN QS.Lib.ClockOrdinaryPoleLinearCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleLinearCode.olean QS/Lib/ClockOrdinaryPoleLinearCode.lean
+2026-12-28T06:47:55 OK QS.Lib.ClockEndBalanceCoupledWave sec 5.867
+2026-12-28T06:47:55 RUN QS.Lib.ClockEndBalanceCoupledNegative lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledNegative.olean QS/Lib/ClockEndBalanceCoupledNegative.lean
+2026-12-28T06:47:57 OK QS.Lib.ClockOrdinaryPoleLinearCode sec 3.396
+2026-12-28T06:47:57 RUN QS.Lib.ClockEndBalanceCalmRules lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmRules.olean QS/Lib/ClockEndBalanceCalmRules.lean
+2026-12-28T06:48:01 OK QS.Lib.ClockEndBalanceCoupledNegative sec 5.683
+2026-12-28T06:48:01 RUN QS.Lib.ClockEndBalanceCoupledLimit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledLimit.olean QS/Lib/ClockEndBalanceCoupledLimit.lean
+QS/Lib/ClockEndBalanceCalmRules.lean:78:15: warning: This simp argument is unused:
+  map_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_sub, map_pow, map_div₀, map_one, map_ofNat, map_mul] at hd
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Lib/ClockEndBalanceCalmRules.lean:78:31: warning: This simp argument is unused:
+  map_pow
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, map_sub, map_div₀, map_one, map_ofNat, map_mul] at hd
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Lib/ClockEndBalanceCalmRules.lean:78:66: warning: This simp argument is unused:
+  map_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_add, map_sub, map_pow, map_div₀, map_one, map_ofNat] at hd
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+
+2026-12-28T06:48:04 OK QS.Lib.ClockEndBalanceCalmRules sec 6.598
+2026-12-28T06:48:04 STATUS 3941 of 4410 stock links this run 145 ready 18 failed []
+2026-12-28T06:48:04 RUN QS.Lib.ClockPhaseSlowEval lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseSlowEval.olean QS/Lib/ClockPhaseSlowEval.lean
+2026-12-28T06:48:05 OK QS.Lib.ClockEndBalanceCoupledLimit sec 4.206
+2026-12-28T06:48:05 RUN QS.Lib.ClockEndBalanceCoupledEnd lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledEnd.olean QS/Lib/ClockEndBalanceCoupledEnd.lean
+2026-12-28T06:48:08 OK QS.Lib.ClockEndBalanceCoupledEnd sec 3.235
+2026-12-28T06:48:08 RUN QS.Lib.ClockEndBalanceCoupledAlgebra lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCoupledAlgebra.olean QS/Lib/ClockEndBalanceCoupledAlgebra.lean
+2026-12-28T06:48:09 OK QS.Lib.ClockPhaseSlowEval sec 5.202
+2026-12-28T06:48:09 RUN QS.Lib.ClockOrdinaryPoleIntegerCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleIntegerCode.olean QS/Lib/ClockOrdinaryPoleIntegerCode.lean
+2026-12-28T06:48:13 OK QS.Lib.ClockEndBalanceCoupledAlgebra sec 5.156
+2026-12-28T06:48:13 RUN QS.Lib.ClockEndBalanceEdge lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceEdge.olean QS/Lib/ClockEndBalanceEdge.lean
+2026-12-28T06:48:13 OK QS.Lib.ClockOrdinaryPoleIntegerCode sec 4.21
+2026-12-28T06:48:13 RUN QS.Lib.ClockOrdinaryPoleIntegerData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleIntegerData.olean QS/Lib/ClockOrdinaryPoleIntegerData.lean
+QS/Lib/ClockEndBalanceEdge.lean:93:57: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Lib/ClockEndBalanceEdge.lean:103:71: warning: Variable name `hb` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hb
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+
+2026-12-28T06:48:19 OK QS.Lib.ClockEndBalanceEdge sec 6.072
+2026-12-28T06:48:19 RUN QS.Lib.ClockEndBalanceIndicialBase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialBase.olean QS/Lib/ClockEndBalanceIndicialBase.lean
+2026-12-28T06:48:21 OK QS.Lib.ClockOrdinaryPoleIntegerData sec 7.392
+2026-12-28T06:48:21 RUN QS.Lib.ClockEndBalanceInnerRates lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerRates.olean QS/Lib/ClockEndBalanceInnerRates.lean
+2026-12-28T06:48:25 OK QS.Lib.ClockEndBalanceIndicialBase sec 5.953
+2026-12-28T06:48:25 OK QS.Lib.ClockEndBalanceInnerRates sec 4.589
+2026-12-28T06:48:25 RUN QS.Lib.ClockEndBalanceIndicialInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialInput.olean QS/Lib/ClockEndBalanceIndicialInput.lean
+2026-12-28T06:48:37 OK QS.Lib.ClockEndBalanceIndicialInput sec 11.911
+2026-12-28T06:48:37 RUN QS.Lib.ClockEndBalanceIndicialRead lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialRead.olean QS/Lib/ClockEndBalanceIndicialRead.lean
+2026-12-28T06:48:44 OK QS.Lib.ClockEndBalanceIndicialRead sec 6.167
+2026-12-28T06:49:56 RUN QS.Lib.ClockEndBalanceIndicialWaves lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialWaves.olean QS/Lib/ClockEndBalanceIndicialWaves.lean
+2026-12-28T06:49:56 RUN QS.Lib.ClockEndBalanceInnerBase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerBase.olean QS/Lib/ClockEndBalanceInnerBase.lean
+2026-12-28T06:50:02 OK QS.Lib.ClockEndBalanceIndicialWaves sec 6.588
+2026-12-28T06:50:03 RUN QS.Proofs.AlgFastConicChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicChart.olean QS/Proofs/AlgFastConicChart.lean
+2026-12-28T06:50:03 OK QS.Lib.ClockEndBalanceInnerBase sec 7.052
+2026-12-28T06:50:03 RUN QS.Lib.ClockDivergentCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentCode.olean QS/Lib/ClockDivergentCode.lean
+2026-12-28T06:50:07 OK QS.Lib.ClockDivergentCode sec 3.679
+2026-12-28T06:50:07 STATUS 3955 of 4410 stock links this run 145 ready 26 failed []
+2026-12-28T06:50:07 RUN QS.Lib.ClockZeroPlaceSlowCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowCode.olean QS/Lib/ClockZeroPlaceSlowCode.lean
+2026-12-28T06:50:09 OK QS.Proofs.AlgFastConicChart sec 6.61
+2026-12-28T06:50:09 RUN QS.Lib.ClockEndBalanceCalmBounds lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmBounds.olean QS/Lib/ClockEndBalanceCalmBounds.lean
+2026-12-28T06:50:10 OK QS.Lib.ClockZeroPlaceSlowCode sec 3.798
+2026-12-28T06:50:11 RUN QS.Lib.ClockEndBalanceMatchedBase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedBase.olean QS/Lib/ClockEndBalanceMatchedBase.lean
+2026-12-28T06:50:14 OK QS.Lib.ClockEndBalanceCalmBounds sec 4.466
+2026-12-28T06:50:14 RUN QS.Lib.IndependentClockExclusionSeriesApply lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesApply.olean QS/Lib/IndependentClockExclusionSeriesApply.lean
+2026-12-28T06:50:15 OK QS.Lib.ClockEndBalanceMatchedBase sec 4.206
+2026-12-28T06:50:15 RUN QS.Lib.ClockOrdinaryPoleDivergentCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentCode.olean QS/Lib/ClockOrdinaryPoleDivergentCode.lean
+2026-12-28T06:50:18 OK QS.Lib.ClockOrdinaryPoleDivergentCode sec 2.989
+2026-12-28T06:50:18 RUN QS.Lib.ClockZeroPlaceSlowInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowInput.olean QS/Lib/ClockZeroPlaceSlowInput.lean
+2026-12-28T06:50:18 OK QS.Lib.IndependentClockExclusionSeriesApply sec 4.396
+2026-12-28T06:50:18 RUN QS.Lib.ClockEndBalanceInnerInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerInput.olean QS/Lib/ClockEndBalanceInnerInput.lean
+2026-12-28T06:50:26 OK QS.Lib.ClockZeroPlaceSlowInput sec 8.276
+2026-12-28T06:50:26 RUN QS.Lib.ClockOrdinaryPoleSigned lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleSigned.olean QS/Lib/ClockOrdinaryPoleSigned.lean
+2026-12-28T06:50:31 OK QS.Lib.ClockOrdinaryPoleSigned sec 5.276
+2026-12-28T06:50:31 RUN QS.Proofs.AlgFastConicPrime lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicPrime.olean QS/Proofs/AlgFastConicPrime.lean
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+Try this:
+  [apply] ring_nf
+  
+  The `ring` tactic failed to close the goal. Use `ring_nf` to obtain a normal form.
+    
+  Note that `ring` works primarily in *commutative* rings. If you have a noncommutative ring, abelian group or module, consider using `noncomm_ring`, `abel` or `module` instead.
+QS/Lib/ClockEndBalanceInnerInput.lean:50:14: warning: Unused tactic linter: `rfl` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Lib/ClockEndBalanceInnerInput.lean:50:27: warning: Unused tactic linter: `field_simp [u.nk]` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Lib/ClockEndBalanceInnerInput.lean:50:27: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+
+2026-12-28T06:50:35 OK QS.Lib.ClockEndBalanceInnerInput sec 16.514
+2026-12-28T06:50:35 RUN QS.Lib.ClockOrdinaryPoleRules lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleRules.olean QS/Lib/ClockOrdinaryPoleRules.lean
+2026-12-28T06:50:40 OK QS.Proofs.AlgFastConicPrime sec 8.239
+2026-12-28T06:50:40 RUN QS.Lib.ClockDivergentAxis lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentAxis.olean QS/Lib/ClockDivergentAxis.lean
+2026-12-28T06:50:40 OK QS.Lib.ClockOrdinaryPoleRules sec 5.493
+2026-12-28T06:50:40 RUN QS.Lib.ClockEndBalanceMatchedRate lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedRate.olean QS/Lib/ClockEndBalanceMatchedRate.lean
+2026-12-28T06:50:45 OK QS.Lib.ClockDivergentAxis sec 5.468
+2026-12-28T06:50:45 RUN QS.Lib.ClockEndBalanceCalmSpeed lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmSpeed.olean QS/Lib/ClockEndBalanceCalmSpeed.lean
+2026-12-28T06:50:46 OK QS.Lib.ClockEndBalanceMatchedRate sec 5.394
+2026-12-28T06:50:46 RUN QS.Lib.ClockOrdinaryPoleDivergentJets lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentJets.olean QS/Lib/ClockOrdinaryPoleDivergentJets.lean
+whnf misses 8388608, entries 2069731
+whnf misses 16777216, entries 1893693
+whnf misses 25165824, entries 1637727
+
+2026-12-28T06:50:46 OK QS.Data.HalfSpeedLowerJets sec 362.143
+2026-12-28T06:50:46 RUN QS.Data.HalfSpeedPivots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/HalfSpeedPivots.olean QS/Data/HalfSpeedPivots.lean
+2026-12-28T06:50:49 OK QS.Lib.ClockOrdinaryPoleDivergentJets sec 3.544
+2026-12-28T06:50:49 RUN QS.Lib.ClockEndBalanceIndicialThree lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialThree.olean QS/Lib/ClockEndBalanceIndicialThree.lean
+2026-12-28T06:50:51 OK QS.Lib.ClockEndBalanceCalmSpeed sec 5.895
+2026-12-28T06:50:51 RUN QS.Lib.IndependentClockExclusionSeriesClear lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesClear.olean QS/Lib/IndependentClockExclusionSeriesClear.lean
+2026-12-28T06:50:54 OK QS.Lib.ClockEndBalanceIndicialThree sec 4.39
+2026-12-28T06:50:54 RUN QS.Proofs.AlgFastConicImage lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicImage.olean QS/Proofs/AlgFastConicImage.lean
+2026-12-28T06:50:56 OK QS.Lib.IndependentClockExclusionSeriesClear sec 4.71
+2026-12-28T06:50:56 RUN QS.Lib.ClockZeroPlaceSlowScale lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowScale.olean QS/Lib/ClockZeroPlaceSlowScale.lean
+2026-12-28T06:50:56 OK QS.Data.HalfSpeedPivots sec 9.793
+2026-12-28T06:50:56 RUN QS.Proofs.HalfSpeedTest lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/HalfSpeedTest.olean QS/Proofs/HalfSpeedTest.lean
+2026-12-28T06:50:59 OK QS.Proofs.HalfSpeedTest sec 3.337
+2026-12-28T06:50:59 RUN QS.Lib.ClockOrdinaryPoleDivergentData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentData.olean QS/Lib/ClockOrdinaryPoleDivergentData.lean
+2026-12-28T06:51:02 OK QS.Lib.ClockZeroPlaceSlowScale sec 5.988
+2026-12-28T06:51:02 RUN QS.Lib.ClockOrdinaryPoleDivergentRoots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentRoots.olean QS/Lib/ClockOrdinaryPoleDivergentRoots.lean
+2026-12-28T06:51:08 OK QS.Lib.ClockOrdinaryPoleDivergentData sec 8.242
+2026-12-28T06:51:08 RUN QS.Lib.ClockEndBalanceInnerRead lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerRead.olean QS/Lib/ClockEndBalanceInnerRead.lean
+2026-12-28T06:51:08 OK QS.Proofs.AlgFastConicImage sec 14.232
+2026-12-28T06:51:08 RUN QS.Proofs.AlgFastConicLayers lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicLayers.olean QS/Proofs/AlgFastConicLayers.lean
+2026-12-28T06:51:09 OK QS.Lib.ClockOrdinaryPoleDivergentRoots sec 6.622
+2026-12-28T06:51:09 RUN QS.Lib.ClockEndBalanceIndicialMissing lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialMissing.olean QS/Lib/ClockEndBalanceIndicialMissing.lean
+2026-12-28T06:51:13 OK QS.Proofs.AlgFastConicLayers sec 5.509
+2026-12-28T06:51:13 RUN QS.Lib.ClockEndBalanceInnerWave lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerWave.olean QS/Lib/ClockEndBalanceInnerWave.lean
+2026-12-28T06:51:14 OK QS.Lib.ClockEndBalanceInnerRead sec 6.038
+2026-12-28T06:51:14 RUN QS.Lib.ClockEndBalanceSlowSelect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceSlowSelect.olean QS/Lib/ClockEndBalanceSlowSelect.lean
+2026-12-28T06:51:15 OK QS.Lib.ClockEndBalanceIndicialMissing sec 6.88
+2026-12-28T06:51:15 RUN QS.Lib.ClockDivergentWave lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentWave.olean QS/Lib/ClockDivergentWave.lean
+2026-12-28T06:51:19 OK QS.Lib.ClockEndBalanceSlowSelect sec 5.552
+2026-12-28T06:51:19 RUN QS.Lib.ClockOrdinaryPoleDivergentPlan lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentPlan.olean QS/Lib/ClockOrdinaryPoleDivergentPlan.lean
+2026-12-28T06:51:21 OK QS.Lib.ClockDivergentWave sec 5.331
+2026-12-28T06:51:21 RUN QS.Lib.ClockOrdinaryPoleSignedCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleSignedCode.olean QS/Lib/ClockOrdinaryPoleSignedCode.lean
+2026-12-28T06:51:22 OK QS.Lib.ClockEndBalanceInnerWave sec 8.122
+2026-12-28T06:51:22 RUN QS.Lib.ClockEndBalanceCalmSecond lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmSecond.olean QS/Lib/ClockEndBalanceCalmSecond.lean
+2026-12-28T06:51:24 OK QS.Lib.ClockOrdinaryPoleDivergentPlan sec 4.09
+2026-12-28T06:51:24 RUN QS.Lib.ClockOrdinaryPoleLinearRoots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleLinearRoots.olean QS/Lib/ClockOrdinaryPoleLinearRoots.lean
+2026-12-28T06:51:25 OK QS.Lib.ClockOrdinaryPoleSignedCode sec 4.013
+2026-12-28T06:51:25 RUN QS.Lib.ClockEndBalanceMatchedTrial lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedTrial.olean QS/Lib/ClockEndBalanceMatchedTrial.lean
+QS/Lib/ClockEndBalanceCalmSecond.lean:35:39: warning: This simp argument is unused:
+  Nat.cast_ofNat
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [map_mul, map_neg, map_ofNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+
+2026-12-28T06:51:27 OK QS.Lib.ClockEndBalanceCalmSecond sec 4.972
+2026-12-28T06:51:27 RUN QS.Proofs.ClockDiskInputCharts lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockDiskInputCharts.olean QS/Proofs/ClockDiskInputCharts.lean
+2026-12-28T06:51:30 OK QS.Lib.ClockOrdinaryPoleLinearRoots sec 6.047
+2026-12-28T06:51:30 RUN QS.Lib.IndependentClockExclusionSeriesCubic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesCubic.olean QS/Lib/IndependentClockExclusionSeriesCubic.lean
+2026-12-28T06:51:30 OK QS.Lib.ClockEndBalanceMatchedTrial sec 4.963
+2026-12-28T06:51:30 RUN QS.Proofs.AlgFastConicFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicFrame.olean QS/Proofs/AlgFastConicFrame.lean
+2026-12-28T06:51:31 OK QS.Proofs.ClockDiskInputCharts sec 4.843
+2026-12-28T06:51:32 RUN QS.Lib.ClockZeroPlaceSlowRegular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowRegular.olean QS/Lib/ClockZeroPlaceSlowRegular.lean
+2026-12-28T06:51:37 OK QS.Lib.ClockZeroPlaceSlowRegular sec 5.91
+2026-12-28T06:51:38 RUN QS.Lib.ClockDivergentSlots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentSlots.olean QS/Lib/ClockDivergentSlots.lean
+2026-12-28T06:51:39 OK QS.Proofs.AlgFastConicFrame sec 8.578
+2026-12-28T06:51:39 RUN QS.Proofs.AlgFastConicSystem lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicSystem.olean QS/Proofs/AlgFastConicSystem.lean
+2026-12-28T06:51:46 OK QS.Lib.ClockDivergentSlots sec 8.579
+2026-12-28T06:51:46 RUN QS.Proofs.AlgFastConicCover lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicCover.olean QS/Proofs/AlgFastConicCover.lean
+2026-12-28T06:51:50 OK QS.Lib.IndependentClockExclusionSeriesCubic sec 20.242
+2026-12-28T06:51:50 RUN QS.Lib.ClockOrdinaryPoleLinear lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleLinear.olean QS/Lib/ClockOrdinaryPoleLinear.lean
+2026-12-28T06:51:50 OK QS.Proofs.AlgFastConicSystem sec 11.378
+2026-12-28T06:51:50 RUN QS.Lib.ClockOrdinaryPoleSignedSlots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleSignedSlots.olean QS/Lib/ClockOrdinaryPoleSignedSlots.lean
+2026-12-28T06:51:53 OK QS.Proofs.AlgFastConicCover sec 6.476
+2026-12-28T06:51:53 RUN QS.Lib.ClockOrdinaryPoleDivergentProfile lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentProfile.olean QS/Lib/ClockOrdinaryPoleDivergentProfile.lean
+2026-12-28T06:51:59 OK QS.Lib.ClockOrdinaryPoleLinear sec 9.317
+2026-12-28T06:51:59 RUN QS.Lib.ClockEndBalanceCalmFirst lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmFirst.olean QS/Lib/ClockEndBalanceCalmFirst.lean
+2026-12-28T06:52:00 OK QS.Lib.ClockOrdinaryPoleSignedSlots sec 10.286
+2026-12-28T06:52:00 RUN QS.Lib.ClockDivergentRead lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentRead.olean QS/Lib/ClockDivergentRead.lean
+2026-12-28T06:52:01 OK QS.Lib.ClockOrdinaryPoleDivergentProfile sec 8.474
+2026-12-28T06:52:01 RUN QS.Lib.ClockEndBalanceIndicialIntegral lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialIntegral.olean QS/Lib/ClockEndBalanceIndicialIntegral.lean
+2026-12-28T06:52:05 OK QS.Lib.ClockDivergentRead sec 4.361
+2026-12-28T06:52:05 RUN QS.Lib.ClockEndBalanceCalmSpin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmSpin.olean QS/Lib/ClockEndBalanceCalmSpin.lean
+2026-12-28T06:52:06 OK QS.Lib.ClockEndBalanceCalmFirst sec 7.126
+2026-12-28T06:52:06 RUN QS.Lib.ClockOrdinaryPoleDivergentSound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentSound.olean QS/Lib/ClockOrdinaryPoleDivergentSound.lean
+2026-12-28T06:52:08 OK QS.Lib.ClockEndBalanceIndicialIntegral sec 6.656
+2026-12-28T06:52:08 STATUS 4003 of 4410 stock links this run 145 ready 31 failed []
+2026-12-28T06:52:08 RUN QS.Lib.ClockEndBalanceMatchedPolar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedPolar.olean QS/Lib/ClockEndBalanceMatchedPolar.lean
+2026-12-28T06:52:11 OK QS.Lib.ClockEndBalanceCalmSpin sec 6.201
+2026-12-28T06:52:11 RUN QS.Lib.ClockEndBalanceSlowScale lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceSlowScale.olean QS/Lib/ClockEndBalanceSlowScale.lean
+2026-12-28T06:52:11 OK QS.Lib.ClockOrdinaryPoleDivergentSound sec 4.599
+2026-12-28T06:52:11 RUN QS.Lib.ClockEndBalanceInnerEven lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerEven.olean QS/Lib/ClockEndBalanceInnerEven.lean
+2026-12-28T06:52:14 OK QS.Lib.ClockEndBalanceMatchedPolar sec 6.302
+2026-12-28T06:52:14 RUN QS.Lib.ClockEndBalanceMatchedPick lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedPick.olean QS/Lib/ClockEndBalanceMatchedPick.lean
+2026-12-28T06:52:15 OK QS.Lib.ClockEndBalanceInnerEven sec 4.245
+2026-12-28T06:52:15 RUN QS.Lib.ClockDivergentCubic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentCubic.olean QS/Lib/ClockDivergentCubic.lean
+2026-12-28T06:52:16 OK QS.Lib.ClockEndBalanceSlowScale sec 5.467
+2026-12-28T06:52:16 RUN QS.Lib.IndependentClockExclusionSeriesCurl lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesCurl.olean QS/Lib/IndependentClockExclusionSeriesCurl.lean
+2026-12-28T06:52:19 OK QS.Lib.ClockEndBalanceMatchedPick sec 4.983
+2026-12-28T06:52:19 RUN QS.Lib.IndependentClockExclusionSeriesRelation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesRelation.olean QS/Lib/IndependentClockExclusionSeriesRelation.lean
+2026-12-28T06:52:20 OK QS.Lib.ClockDivergentCubic sec 5.077
+2026-12-28T06:52:21 RUN QS.Proofs.AlgIsolatedChecks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsolatedChecks.olean QS/Proofs/AlgIsolatedChecks.lean
+2026-12-28T06:52:24 OK QS.Lib.IndependentClockExclusionSeriesRelation sec 4.878
+2026-12-28T06:52:24 RUN QS.Lib.IndependentClockExclusionSeriesThirdTilt lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesThirdTilt.olean QS/Lib/IndependentClockExclusionSeriesThirdTilt.lean
+2026-12-28T06:52:29 OK QS.Lib.IndependentClockExclusionSeriesThirdTilt sec 4.924
+2026-12-28T06:52:29 RUN QS.Lib.ClockDivergentGuards lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentGuards.olean QS/Lib/ClockDivergentGuards.lean
+2026-12-28T06:52:38 OK QS.Lib.ClockDivergentGuards sec 9.215
+2026-12-28T06:52:38 RUN QS.Proofs.AlgFastConicAngular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicAngular.olean QS/Proofs/AlgFastConicAngular.lean
+2026-12-28T06:52:42 OK QS.Lib.IndependentClockExclusionSeriesCurl sec 25.657
+2026-12-28T06:52:42 LINK retry QS.Proofs.AlgFastRowsFirst
+2026-12-28T06:52:42 RUN QS.Lib.ClockZeroPlaceSlowLast lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowLast.olean QS/Lib/ClockZeroPlaceSlowLast.lean
+2026-12-28T06:52:46 OK QS.Proofs.AlgIsolatedChecks sec 25.137
+2026-12-28T06:52:46 RUN QS.Proofs.AlgIsolatedLayers lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsolatedLayers.olean QS/Proofs/AlgIsolatedLayers.lean
+2026-12-28T06:52:48 OK QS.Lib.ClockZeroPlaceSlowLast sec 6.043
+2026-12-28T06:52:48 RUN QS.Proofs.AlgFastConicPatch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastConicPatch.olean QS/Proofs/AlgFastConicPatch.lean
+2026-12-28T06:52:51 OK QS.Proofs.AlgIsolatedLayers sec 5.507
+2026-12-28T06:52:51 RUN QS.Lib.ClockOrdinaryPoleSignedBound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleSignedBound.olean QS/Lib/ClockOrdinaryPoleSignedBound.lean
+2026-12-28T06:52:53 OK QS.Proofs.AlgFastConicPatch sec 4.74
+2026-12-28T06:52:53 RUN QS.Lib.ClockOrdinaryPoleIntegerRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleIntegerRows.olean QS/Lib/ClockOrdinaryPoleIntegerRows.lean
+2026-12-28T06:52:57 OK QS.Lib.ClockOrdinaryPoleIntegerRows sec 3.548
+2026-12-28T06:52:57 RUN QS.Lib.IndependentClockExclusionSeriesFourth lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionSeriesFourth.olean QS/Lib/IndependentClockExclusionSeriesFourth.lean
+2026-12-28T06:52:59 OK QS.Lib.ClockOrdinaryPoleSignedBound sec 8.088
+2026-12-28T06:52:59 RUN QS.Lib.ClockOrdinaryPoleTable lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleTable.olean QS/Lib/ClockOrdinaryPoleTable.lean
+2026-12-28T06:53:01 OK QS.Lib.IndependentClockExclusionSeriesFourth sec 4.094
+2026-12-28T06:53:01 RUN QS.Lib.ClockEndBalanceInnerThird lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInnerThird.olean QS/Lib/ClockEndBalanceInnerThird.lean
+2026-12-28T06:53:04 OK QS.Lib.ClockOrdinaryPoleTable sec 4.548
+2026-12-28T06:53:04 RUN QS.Lib.ClockEndBalanceCalmPrecision lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceCalmPrecision.olean QS/Lib/ClockEndBalanceCalmPrecision.lean
+2026-12-28T06:53:07 OK QS.Lib.ClockEndBalanceInnerThird sec 5.841
+2026-12-28T06:53:07 RUN QS.Lib.ClockEndBalanceSlowFirst lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceSlowFirst.olean QS/Lib/ClockEndBalanceSlowFirst.lean
+2026-12-28T06:53:08 OK QS.Lib.ClockEndBalanceCalmPrecision sec 3.638
+2026-12-28T06:53:08 RUN QS.Lib.ClockDivergentRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentRows.olean QS/Lib/ClockDivergentRows.lean
+2026-12-28T06:53:11 OK QS.Lib.ClockEndBalanceSlowFirst sec 4.803
+2026-12-28T06:53:11 RUN QS.Lib.ClockEndBalanceIndicialPrecision lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIndicialPrecision.olean QS/Lib/ClockEndBalanceIndicialPrecision.lean
+2026-12-28T06:53:12 OK QS.Lib.ClockDivergentRows sec 3.955
+2026-12-28T06:53:12 RUN QS.Lib.ClockOrdinaryPoleDivergent lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergent.olean QS/Lib/ClockOrdinaryPoleDivergent.lean
+2026-12-28T06:53:16 OK QS.Lib.ClockEndBalanceIndicialPrecision sec 4.475
+2026-12-28T06:53:16 RUN QS.Lib.ClockEndBalanceMatchedMissing lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedMissing.olean QS/Lib/ClockEndBalanceMatchedMissing.lean
+2026-12-28T06:53:16 OK QS.Lib.ClockOrdinaryPoleDivergent sec 4.44
+2026-12-28T06:53:16 RUN QS.Lib.ClockOrdinaryPoleComboCode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleComboCode.olean QS/Lib/ClockOrdinaryPoleComboCode.lean
+2026-12-28T06:53:16 OK QS.Proofs.AlgFastConicAngular sec 38.025
+2026-12-28T06:53:16 RUN QS.Lib.ClockEndBalanceMatch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatch.olean QS/Lib/ClockEndBalanceMatch.lean
+2026-12-28T06:53:20 OK QS.Lib.ClockOrdinaryPoleComboCode sec 3.75
+2026-12-28T06:53:20 RUN QS.Lib.ClockOrdinaryPoleDivergentCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleDivergentCheck.olean QS/Lib/ClockOrdinaryPoleDivergentCheck.lean
+2026-12-28T06:53:20 OK QS.Lib.ClockEndBalanceMatch sec 3.617
+2026-12-28T06:53:20 RUN QS.Lib.ClockOrdinaryPoleIntegerCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleIntegerCheck.olean QS/Lib/ClockOrdinaryPoleIntegerCheck.lean
+2026-12-28T06:53:21 OK QS.Lib.ClockEndBalanceMatchedMissing sec 4.861
+2026-12-28T06:53:21 RUN QS.Proofs.AlgAngleAxisLayers lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgAngleAxisLayers.olean QS/Proofs/AlgAngleAxisLayers.lean
+2026-12-28T06:53:42 OK QS.Proofs.AlgAngleAxisLayers sec 21.164
+2026-12-28T06:53:42 RUN QS.Proofs.AlgIsolatedRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsolatedRows.olean QS/Proofs/AlgIsolatedRows.lean
+2026-12-28T06:53:50 OK QS.Proofs.AlgIsolatedRows sec 7.81
+2026-12-28T06:54:14 STATUS 4035 of 4410 stock links this run 145 ready 24 failed []
+2026-12-28T06:54:38 LINK retry QS.Proofs.AlgSecondaryDirect
+2026-12-28T06:54:46 RUN QS.Lib.ClockOrdinaryPoleCombo lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleCombo.olean QS/Lib/ClockOrdinaryPoleCombo.lean
+2026-12-28T06:56:00 OK QS.Lib.ClockOrdinaryPoleCombo sec 74.146
+2026-12-28T06:56:00 RUN QS.Lib.ClockEndBalanceSlowLast lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceSlowLast.olean QS/Lib/ClockEndBalanceSlowLast.lean
+2026-12-28T06:56:16 STATUS 4037 of 4410 stock links this run 145 ready 22 failed []
+2026-12-28T06:56:20 OK QS.Lib.ClockEndBalanceSlowLast sec 19.714
+2026-12-28T06:56:20 RUN QS.Lib.IndependentClockExclusionPulse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulse.olean QS/Lib/IndependentClockExclusionPulse.lean
+2026-12-28T06:56:30 OK QS.Lib.IndependentClockExclusionPulse sec 9.695
+2026-12-28T06:56:30 RUN QS.Lib.ClockEndBalanceFullEnd lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceFullEnd.olean QS/Lib/ClockEndBalanceFullEnd.lean
+2026-12-28T06:56:41 OK QS.Lib.ClockEndBalanceFullEnd sec 11.185
+2026-12-28T06:56:41 RUN QS.Lib.ClockZeroPlaceConclusion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceConclusion.olean QS/Lib/ClockZeroPlaceConclusion.lean
+2026-12-28T06:56:52 OK QS.Lib.ClockZeroPlaceConclusion sec 10.561
+2026-12-28T06:56:52 RUN QS.Lib.ClockPhaseSlowBound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseSlowBound.olean QS/Lib/ClockPhaseSlowBound.lean
+2026-12-28T06:57:03 OK QS.Lib.ClockPhaseSlowBound sec 11.353
+2026-12-28T06:57:03 RUN QS.Lib.ClockEndBalanceOpposite lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceOpposite.olean QS/Lib/ClockEndBalanceOpposite.lean
+2026-12-28T06:57:13 OK QS.Lib.ClockEndBalanceOpposite sec 9.866
+2026-12-28T06:57:13 RUN QS.Lib.ClockDivergentApply lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentApply.olean QS/Lib/ClockDivergentApply.lean
+2026-12-28T06:57:23 OK QS.Lib.ClockDivergentApply sec 10.093
+2026-12-28T06:57:23 RUN QS.Lib.ClockEndBalanceIntegerInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceIntegerInput.olean QS/Lib/ClockEndBalanceIntegerInput.lean
+2026-12-28T06:57:35 OK QS.Lib.ClockEndBalanceIntegerInput sec 12.45
+2026-12-28T06:57:35 RUN QS.Lib.ClockEndBalanceMatchedPrecision lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceMatchedPrecision.olean QS/Lib/ClockEndBalanceMatchedPrecision.lean
+2026-12-28T06:57:43 OK QS.Lib.ClockEndBalanceMatchedPrecision sec 7.442
+2026-12-28T06:57:43 RUN QS.Lib.ClockCurveExclusionShiftRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockCurveExclusionShiftRows.olean QS/Lib/ClockCurveExclusionShiftRows.lean
+2026-12-28T06:57:51 OK QS.Lib.ClockCurveExclusionShiftRows sec 7.993
+2026-12-28T06:57:51 RUN QS.Proofs.AlgLargeTiltRowsCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgLargeTiltRowsCheck.olean QS/Proofs/AlgLargeTiltRowsCheck.lean
+2026-12-28T06:58:23 LINK retry QS.Lib.ClockCurveBranchLate
+2026-12-28T06:58:23 STATUS 4048 of 4410 stock links this run 145 ready 19 failed []
+2026-12-28T06:59:27 LINK retry QS.Data.ClockRationalProjectionWindowChecks
+2026-12-28T07:00:00 LINK retry QS.Lib.ClockZeroPlaceSteepChecks
+2026-12-28T07:00:24 STATUS 4050 of 4410 stock links this run 145 ready 19 failed []
+2026-12-28T07:00:32 LINK retry QS.Lib.ClockZeroPlaceSmallChecks
+2026-12-28T07:01:04 LINK retry QS.Lib.ClockEndBalanceFullLarge
+2026-12-28T07:01:12 FAIL QS.Lib.ClockOrdinaryPoleDivergentCheck -9
+2026-12-28T07:01:12 RUN QS.Lib.ClockEndBalanceInner lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceInner.olean QS/Lib/ClockEndBalanceInner.lean
+2026-12-28T07:01:18 OK QS.Lib.ClockEndBalanceInner sec 5.992
+2026-12-28T07:01:18 RUN QS.Lib.ClockDivergentCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockDivergentCheck.olean QS/Lib/ClockDivergentCheck.lean
+2026-12-28T07:01:21 OK QS.Proofs.AlgLargeTiltRowsCheck sec 210.166
+2026-12-28T07:01:21 RUN QS.Lib.ClockZeroPlaceSlowChecks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockZeroPlaceSlowChecks.olean QS/Lib/ClockZeroPlaceSlowChecks.lean
+2026-12-28T07:01:42 OK QS.Lib.ClockOrdinaryPoleIntegerCheck sec 501.781
+2026-12-28T07:01:42 LINK retry QS.Lib.ClockEndBalanceCoupledLarge
+2026-12-28T07:02:06 LINK retry QS.Data.ClockRationalProjectionRealCheck
+2026-12-28T07:02:30 LINK retry QS.Lib.ClockEndBalanceInnerLarge
+2026-12-28T07:02:30 STATUS 4058 of 4410 stock links this run 145 ready 18 failed ['QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:04:31 STATUS 4058 of 4410 stock links this run 145 ready 18 failed ['QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:04:47 LINK retry QS.Lib.ClockUnitPlaceLiftChecks
+2026-12-28T07:05:03 LINK retry QS.Lib.ClockUnitPlaceChecks
+2026-12-28T07:06:31 STATUS 4060 of 4410 stock links this run 145 ready 18 failed ['QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:07:19 FAIL QS.Lib.ClockDivergentCheck -9
+2026-12-28T07:08:31 LINK retry QS.Data.ThirdSpeedLowerJets
+2026-12-28T07:08:31 LINK retry QS.Proofs.PlaceZeroSignedQuarticCheck
+2026-12-28T07:08:31 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:10:31 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:12:32 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:14:32 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:16:33 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:18:33 STATUS 4062 of 4410 stock links this run 145 ready 20 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:19:13 LINK retry QS.Lib.ClockCurveBranchTest
+2026-12-28T07:20:33 STATUS 4063 of 4410 stock links this run 145 ready 21 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:22:34 STATUS 4063 of 4410 stock links this run 145 ready 21 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:24:34 STATUS 4063 of 4410 stock links this run 145 ready 21 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:26:34 STATUS 4063 of 4410 stock links this run 145 ready 21 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:28:35 STATUS 4063 of 4410 stock links this run 145 ready 21 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:29:15 LINK retry QS.Data.ClockSylvesterTests
+2026-12-28T07:30:35 STATUS 4064 of 4410 stock links this run 145 ready 22 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:32:36 STATUS 4064 of 4410 stock links this run 145 ready 22 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck']
+2026-12-28T07:33:59 FAIL QS.Lib.ClockZeroPlaceSlowChecks -9
+2026-12-28T07:33:59 SUMMARY 4064 of 4410 failed ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck', 'QS.Lib.ClockZeroPlaceSlowChecks']
+2026-12-28T07:33:59 target QS.Proofs.Rigidity INCOMPLETE 345 remaining
+2026-12-28T07:33:59 target QS.Proofs.Rigidity_witness OK 0 remaining
+2026-12-28T07:33:59 target Endpoint OK 0 remaining
+2026-12-28T07:33:59 target Exact OK 0 remaining
+2026-12-28T07:33:59 target RowReduction OK 0 remaining
+2026-12-28T07:33:59 target Closed INCOMPLETE 346 remaining

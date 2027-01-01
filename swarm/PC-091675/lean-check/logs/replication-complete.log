@@ -1,0 +1,771 @@
++ cd .tmp/crosscheck
++ date -Is
+2026-12-28T05:24:38-05:00
++ <lean-env>/elan/bin/elan toolchain install leanprover/lean4:v4.36.0
+info: toolchain 'leanprover/lean4:v4.36.0' is already installed
++ prefix=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0
++ test -x .tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean
++ export PATH=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/bin:<path>:<path>:<path>:<path>:<path>:<lean-env>/elan/toolchains/leanprover--lean4---v4.35.0/bin:<lean-env>/bin:<path>:<path>:.runner/bin:.local/bin:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/bin:<path>:<path>:<path>:<path>:<path>:<lean-env>/elan/toolchains/leanprover--lean4---v4.35.0/bin:<lean-env>/bin:<path>:<path>:.runner/bin:.local/bin:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+++ lean -g
++ test 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 = 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
++ lake --version
+Lake version 5.0.0-src+611c117 (Lean version 4.36.0)
++ [[ ! -d qs/.git ]]
++ cd qs
+++ git rev-parse HEAD
++ test 0cf8fd578b51f12e71214f2035cbcd991de359fc = 0cf8fd578b51f12e71214f2035cbcd991de359fc
++ git show -s '--format=%H %T %s'
+0cf8fd578b51f12e71214f2035cbcd991de359fc c249a4ee31818a3a18850ef9f2bf52d330b28fba README: Lean's own kernel has rechecked all five theorems
++ python3 -Bu submission/fetch.py
+fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+054b228ce0ac61d767c6e71ba73a24728f191b72
+4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9
+8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0
+2f0f3520daeac2d9310ff25b7a877a0e5cdaa203
+66ff77cf0c4c898799e4b94d14db55f7a02d0c5a
+mathlibplausible 054b228ce0ac61d767c6e71ba73a24728f191b72 b3bc794fc8b303c36ad1dc166f506bec9fc6e5d9
+ fc4f59e577feb1a4956671bc04ac18aaaf8cd842 501eafb7ebff36206265263f5ef70166d6d7f9c7
+aesop 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a 5c6c19d2bb3ebb3782040a6c365c646e57b3ee54
+ff055a2fcc835935e0ae607339b455a5f5896b4b
+proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 b74dbe730e1d934137b62ea0715cc56d0faad8bc
+importGraph 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0 15f04b2b5ca7d37157d5107972f9b558f7c0f2ad
+LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 90ef0ff8b8a89217ae89192040537b69134750da
+b4b25a3886a16daacaf6615c2eea7170a6e8f458
+50810f72af7618bee62fe9800dc26e806c188703
+Qq ff055a2fcc835935e0ae607339b455a5f5896b4b 4dc3640943a28d477af64e37b4acb4c2bfb10906
+batteries b4b25a3886a16daacaf6615c2eea7170a6e8f458 4e8e144160181b85e3c81c18afdb78a026a0b0dd
+Cli 50810f72af7618bee62fe9800dc26e806c188703 4b16d89b2945e965b45f505d85772ba9ef0c2aed
++ python3 -Bu submission/audit.py
+verified Git files 0cf8fd578b51f12e71214f2035cbcd991de359fc c249a4ee31818a3a18850ef9f2bf52d330b28fba 4844 [('.gitignore', 1), ('.json', 2), ('.lean', 4696), ('.md', 79), ('.py', 63), ('.toml', 1), ('LICENSE', 1), ('lean-toolchain', 1)]
+manifest and toolchain match copies
+
+QS 4696 Lean files
+bytes 100578724 decide +kernel literal matches 2077
+imports by prefix [('Mathlib', 13246), ('QS', 10976)]
+attributes [('elab_as_elim', 1), ('expose', 3571), ('ext', 1), ('refl', 1), ('simp', 44), ('symm', 1)] commands []
+format/control characters besides tab and line breaks []
+option linter.all 7 ['false']
+option linter.deprecated 1 ['false']
+option linter.unusedSectionVars 151 ['false']
+option linter.unusedSimpArgs 237 ['false']
+option linter.unusedTactic 87 ['false']
+option linter.unusedVariables 223 ['false']
+option maxHeartbeats 4543 min 350000 max 1000000000
+option maxRecDepth 804 min 8192 max 1000000
+option maxSynthPendingDepth 1 min 3 max 3
+flags (raw text including comment matches) 10
+QS/Lib/IndependentClockExclusionJetRegular.lean 6 admit /-! All terms independent of the pairs in a row admit a scalar
+QS/Lib/ParticularAlgBounded.lean 15 admit itself admit the stable residues of ParticularAlgResidues. -/
+QS/Lib/ParticularPlaceSublineTest.lean 6 admit profile after using Q. The remaining cubic and quartic admit a direct
+QS/Lib/PressureInputTable.lean 1283 unseal modules. The soundness proofs unseal it locally. -/
+QS/Proofs/FifthResponse.lean 8 opaque Everything is in the orthonormal frame. Keep the four input arrays opaque. -/
+QS/Proofs/JointBoozerLocal.lean 405 admit /-- Two continuous periods that form a basis at `t₀` admit no extra period in the closed unit
+QS/Proofs/RankOneCircle_witness.lean 9 admit in physical coordinates. The reflected examples admit the same disks. -/
+QS/Statements/ConicFifthSlots.lean 13 admit admit representations realizing the stated polynomials in the lower inputs.
+QS/Statements/PeriodicMomentRigidity_witness.lean 9 admit /-- Arbitrary forcing coefficients admit stationary data when both means are
+QS/Statements/Rigidity.lean 19 admit Levels of constant strength also admit preferred angles. If `curl B = μ B` throughout
+
+replay 45 Lean files
+bytes 212224 decide +kernel literal matches 0
+imports by prefix [('Abel', 2), ('Angular', 2), ('Band', 1), ('Between', 1), ('Bounce', 3), ('Composed', 1), ('Concrete', 1), ('Contact', 1), ('Critical', 1), ('Crossings', 1), ('Current', 1), ('Cycle', 1), ('Deficit', 1), ('Directions', 1), ('Duration', 1), ('Equilibrium', 1), ('Factor', 1), ('FieldTime', 1), ('Gap', 1), ('Inversion', 1), ('Jets', 1), ('Lap', 1), ('Lifted', 1), ('Mathlib', 72), ('Maxima', 1), ('Means', 1), ('OnePhase', 1), ('Orders', 1), ('Ordinary', 1), ('Peaks', 1), ('Periodic', 1), ('Physical', 1), ('Powers', 2), ('Primitive', 1), ('QS', 29), ('Radial', 2), ('Reduction', 1), ('Return', 1), ('Root', 1), ('Section', 1), ('Segment', 1), ('Surface', 1), ('SurfacePeriod', 2), ('Torus', 2), ('Winding', 1), ('Window', 1)]
+attributes [('simp', 6)] commands [('#check', 56), ('#print', 95)]
+format/control characters besides tab and line breaks []
+flags (raw text including comment matches) 0
+sha256 3fb131d6a580b55885e3f976172f68647a1cb2e9490a682826400ce55ed9b249 Abel.lean
+sha256 265dee69d4e28b37a5357354df4c7c3ab354b89e39d94ea8a513cd297cd9ccb8 Angular.lean
+sha256 2567e900a7616c7b81d9ab5db8e37c710d5335a083c9f5f502d45743806cd992 Band.lean
+sha256 6419e03d13875e294596952430ff0c7c013a3327f5a0ef69377d4aebc35cb5ae Between.lean
+sha256 0b817c41f1d3f123918fa9827609cfff82cf7dc566701f520c21facbd2629639 Bounce.lean
+sha256 6849e389400a72ea4c06940b557f0b6c7f81b799d03295e870ec2957edd98a79 Composed.lean
+sha256 8571842887ad319fc6581b9288c0c88e6ddb447849968d704dafcea91ba70bf6 Concrete.lean
+sha256 69e8f8176dc610b607fba36dffdc809afe6277569c97be0afff26015b1ae3d52 Contact.lean
+sha256 057afd45ca25364fb02e967b5bd14e5035aad9e7ca3c1b78c7651a664a68a578 Critical.lean
+sha256 d7809dfa3dd044eb4e7c8981b8d8c554fce4281d217a435a2ef482df4c3bb25c Crossings.lean
+sha256 f0c08de5d9b9c52de92f1cbf42f9b64cff415381c15b2ceb374e38978c16ced7 Current.lean
+sha256 b92385bf0c89d56d9593a4a1a2df5efadd6178eb7a138a915693cc138288db59 Cycle.lean
+sha256 f1226f7ca14911e56de8946f310690675c90b3d409af91bba379a162aa30363e Deficit.lean
+sha256 55d783de44a789c3f084c660cdebdc23c7852f8756d4badeb40e337a3c574790 Directions.lean
+sha256 dd7843cb7f76aee8063d9cfb3c78087f365b57e9d35eaf83f78121a419f29418 Duration.lean
+sha256 002a14cf1827a9ac54cef25103b27e4263de266ab3242d01eab24c00a9b180b2 Endpoint.lean
+sha256 3f1e82e0b5d9dbef62e7f311ca458178ebdfba575f748989a9665dbbfbfd6827 Equilibrium.lean
+sha256 5af1fe224c9cdf0905b62802dc017cdc87703e5599fb161610b594787b32906b Factor.lean
+sha256 6144e587cc30c849831b366483bca2858c770067e66066bdf9ce4c5acdae8f54 FieldTime.lean
+sha256 572181cb037760bf4c728dbc07b152796df89876612b411f9cee0feb637f95b6 Gap.lean
+sha256 fd5db11ba80e42607756bbd553d09d1054aba74cab37e09fc2e4f23009581a2f Inversion.lean
+sha256 932c654628f9957d4041a6443ff1303d66bd5bfdded43476dc3063ec75957675 Jets.lean
+sha256 d4bb800924a613f02ed0d525c004b6fb36d5205ef0b27428f98cbf3468ca506a Lap.lean
+sha256 7a25c33014ff500850000ff96281df94bb6aa04d485f858c34cce1ffc76d4489 Lifted.lean
+sha256 c1116750b273129ec3b560c737e286c5bd462ecefbdae18b6ac6d0a170ffd5cf Maxima.lean
+sha256 37d123e5a0f133a774d1509df85d03c58b668dd3e09124f4b8e7df7402c46101 Means.lean
+sha256 1a2e9d9633777d79c08bb3590d44bff19f989e656d54464f43d55ed1f2ca6424 OnePhase.lean
+sha256 83654529197eb715345caa33e4eda467a1dc604ae2952afa1c773c6f9400a727 Orders.lean
+sha256 3a00fde80dfb555f7d72d1f447ccdf53d918d178eb51609e44616455c73ee5d0 Ordinary.lean
+sha256 045c701b2e89483180a0d865ce3ce093575a5b8e675a4c2fa966de1cd4207ac5 Peaks.lean
+sha256 4585fa556cb89dab172e20993cbd36c7e856a307627476ff655aa44656d677e3 Periodic.lean
+sha256 0e6358876562e8df3356d6508dab95771a2995a085488bf613313b0e5c21bd5f Physical.lean
+sha256 5fae57aecb08d726f7f6f9d3e7e084dae9c158764a3a30828173d18576f4c36a Powers.lean
+sha256 942b51429ee42b4fc1be0da1a5612cf207cdc815d5be97276f1d2d2a23b85c67 Primitive.lean
+sha256 8766474d5f73057acd83c49fad622cf4b80a22cc8fcf25c40cbf21000119b19d Radial.lean
+sha256 5446f0a8f9e245fa256b1033d96d38d89a8bcdbfef8098dcac38a6532ab2b38e Reduction.lean
+sha256 b124fa3a3c49584da6462f8b959ff8350daad4c57a9ab4d74c61702ff197c542 Return.lean
+sha256 fd054a98d910063337748e065c79c0c8fc761c8c01174b7b2f1b3258bc850cd4 Root.lean
+sha256 82212fb6f4533a0a67c96da00b795629bc5db482d62530bf773f9e4c618b2651 Section.lean
+sha256 19e4f8b4f166ec371288c6ad609996178727682d7e1e6e01c2d7fbb7cfdb7989 Segment.lean
+sha256 c5317f4414d02fc8c772d790912f5c276354162a86fedeb7292c5de98cee11e4 Surface.lean
+sha256 b3502c7192858270f5c993f45693ec64f05531ecbd5e944e44143c72e8586a25 SurfacePeriod.lean
+sha256 466728d59f56a9e15a6929f0eaa65e618b63b77450912c165b8f2ac7b1d15fef Torus.lean
+sha256 41848c8419cd33bb18d231c990afadfdab5c40b75171537183eb5acc861ed9db Winding.lean
+sha256 461c4b5c02c8c792b65da3122cc3ae6de9b804a5969ae7ba9abf12267d6b240c Window.lean
+
+application 21 Lean files
+bytes 56176 decide +kernel literal matches 2
+imports by prefix [('AllOrbits', 1), ('Bridge', 2), ('Endpoint', 2), ('Exact', 3), ('FastIdentity', 1), ('Flight', 1), ('Fresh', 1), ('LinearIdentity', 1), ('Mathlib', 7), ('Means', 3), ('Motion', 1), ('Orbit', 1), ('Paper', 1), ('Pressure', 1), ('QS', 24), ('Rate', 1), ('Statements', 1), ('TimeChange', 1), ('TimeDomain', 3), ('TimeFresh', 1), ('WindingCheck', 1)]
+attributes [] commands [('#check', 19), ('#print', 172)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 3 min 600000 max 1000000000
+option maxRecDepth 2 min 1000000 max 1000000
+flags (raw text including comment matches) 0
+replay sources on disk 45
+all replay .lean inputs match supplied files byte for byte
+End of inventory
++ python3 -Bu submission/graph.py
+total 4758 505
+QS.Proofs.Rigidity 4318 147 98117857 2066 510
+QS.Proofs.Rigidity_witness 24 10 129758 0 0
+Means 104 20 877311 0 0
+Endpoint 1235 134 8714361 0 0
+QS.Proofs.DefiniteCircle 2749 145 75202888 2061 508
+QS.Proofs.RankOneCircle 1476 109 66087345 445 169
+QS.Proofs.PressureP5Rigidity 2680 144 74608115 2061 508
+QS.Proofs.PressureRows 99 26 717234 0 0
+QS.Proofs.AlgStarDirect 445 78 21209738 333 118
+QS.Proofs.ClockProfileIdentity 313 82 21267915 136 61
+QS.Proofs.DefiniteBoozerDisk 75 22 620309 0 0
+QS.Proofs.BinormalMixedRigidity 222 43 2249976 0 0
+QS.Proofs.BinormalSliceRigidity 167 22 1730977 0 0
+QS.Proofs.TransverseKernelRigidity 1225 108 63712167 445 169
+in both ranks 963
+union 4393
+decide +kernel files (number, downstream count, module)
+2 62 QS.Data.AlgStarMixed
+14 14 QS.Data.ClockRationalProjectionComplexCheck
+48 14 QS.Data.ClockRationalProjectionRealCheck
+3 13 QS.Data.ClockRationalProjectionWindowChecks
+12 15 QS.Data.ClockSylvesterTests
+12 8 QS.Data.FifthBridgeFull
+12 8 QS.Data.FifthBridgeHalf
+87 11 QS.Data.FifthKinematics1
+87 11 QS.Data.FifthKinematics2
+5 10 QS.Data.FifthScalarsFull
+5 10 QS.Data.FifthScalarsHalf
+1 9 QS.Data.FifthShapeFull
+1 11 QS.Data.FifthShapeHalf
+128 11 QS.Data.FifthSlots1
+96 10 QS.Data.FifthSlots2
+16 9 QS.Data.FifthSumB
+13 9 QS.Data.FifthSumH
+18 9 QS.Data.FifthSumL
+3 7 QS.Data.FullSpeedLowerJets
+19 6 QS.Data.FullSpeedPivots
+2 10 QS.Data.FullSpeedTestCert
+20 9 QS.Data.FullSpeedTestConvert
+2 8 QS.Data.FullSpeedTestPole
+3 7 QS.Data.HalfSpeedLowerJets
+11 6 QS.Data.HalfSpeedPivots
+1 9 QS.Data.HalfSpeedTestCert
+6 8 QS.Data.HalfSpeedTestConvert
+11 23 QS.Data.LargeTiltSeries
+9 11 QS.Data.PlaceMixtureEnd0
+9 11 QS.Data.PlaceMixtureEnd1
+6 11 QS.Data.PlaceMixtureEnd2
+3 10 QS.Data.PlaceMixtureHalfFast
+9 10 QS.Data.PlaceMixtureHalfLeft
+9 10 QS.Data.PlaceMixtureHalfRight
+4 10 QS.Data.PlaceMixtureLinearLeft
+3 10 QS.Data.PlaceMixtureLinearRight
+1 11 QS.Data.QuarticRigidityBoundQ3
+1 10 QS.Data.QuarticRigidityBoundQ4
+5 9 QS.Data.QuarticRigidityBoundSum
+19 18 QS.Data.QuarticRigidityCircleCert
+6 13 QS.Data.QuarticRigidityEdges
+19 16 QS.Data.QuarticRigidityFlow
+1 24 QS.Data.QuarticRigidityJetC32
+1 25 QS.Data.QuarticRigidityJetQ2
+1 10 QS.Data.ThirdSpeedExclusionCert
+6 9 QS.Data.ThirdSpeedExclusionConvert
+3 8 QS.Data.ThirdSpeedLowerJets
+11 7 QS.Data.ThirdSpeedPivots
+1 320 QS.Lib.ActiveClockFieldAngularCheck
+2 324 QS.Lib.ActiveClockFieldCorrection
+1 321 QS.Lib.ActiveClockFieldCorrectionCheck
+2 1136 QS.Lib.ActiveClockFieldDifferentials
+1 326 QS.Lib.ActiveClockFieldDirectionCheck
+3 846 QS.Lib.ActiveClockFieldForms
+1 519 QS.Lib.ActiveClockFieldLayerExpansion
+2 575 QS.Lib.ActiveClockFieldLayers
+1 320 QS.Lib.ActiveClockFieldNormalize
+3 560 QS.Lib.ActiveClockFieldOrbit
+5 580 QS.Lib.ActiveClockFieldPolar
+2 524 QS.Lib.ActiveClockFieldPolarDerivatives
+1 542 QS.Lib.ActiveClockFieldPole
+4 521 QS.Lib.ActiveClockFieldPrincipal
+1 523 QS.Lib.ActiveClockFieldProlong
+1 331 QS.Lib.ActiveClockFieldRadial
+3 500 QS.Lib.ActiveClockFieldScaledFlow
+1 323 QS.Lib.ActiveClockFieldSecondC
+1 322 QS.Lib.ActiveClockFieldSecondF
+2 322 QS.Lib.ActiveClockFieldSecondM
+1 327 QS.Lib.ActiveClockFieldSignRules
+2 1135 QS.Lib.ActiveClockFieldSpecialize
+2 559 QS.Lib.ActiveClockFieldSupports
+2 325 QS.Lib.ActiveClockFieldSurfaceTail
+5 330 QS.Lib.ActiveClockFieldTorsionChecks
+3 337 QS.Lib.ActiveClockFieldTorsionPoint
+1 323 QS.Lib.ActiveClockFieldTruncateM
+1 341 QS.Lib.ActiveClockFieldUnscaled
+1 2215 QS.Lib.CertCheck
+12 23 QS.Lib.ClockColumnDirect
+4 24 QS.Lib.ClockColumnTable
+1 82 QS.Lib.ClockCurveBranchInput
+2 13 QS.Lib.ClockCurveBranchLate
+6 82 QS.Lib.ClockCurveBranchShort
+5 13 QS.Lib.ClockCurveBranchTest
+5 19 QS.Lib.ClockCurveExclusionFaces
+2 208 QS.Lib.ClockCurveExclusionFractionCode
+1 206 QS.Lib.ClockCurveExclusionFractionRows
+2 208 QS.Lib.ClockCurveExclusionIndicial
+2 242 QS.Lib.ClockCurveExclusionLeadingCode
+4 416 QS.Lib.ClockCurveExclusionLiftCheck
+1 417 QS.Lib.ClockCurveExclusionLiftData
+1 26 QS.Lib.ClockCurveExclusionLow
+1 206 QS.Lib.ClockCurveExclusionMinorCode
+1 37 QS.Lib.ClockCurveExclusionPull
+2 16 QS.Lib.ClockCurveExclusionShiftChecks
+3 32 QS.Lib.ClockCurveExclusionShiftEquation
+1 213 QS.Lib.ClockDiskInputCompare
+1 213 QS.Lib.ClockDiskInputJac
+1 213 QS.Lib.ClockDiskInputLong
+3 25 QS.Lib.ClockDiskInputWeightFour
+12 22 QS.Lib.ClockDiskInputWide
+1 15 QS.Lib.ClockDivergentCheck
+2 17 QS.Lib.ClockDivergentGuards
+3 16 QS.Lib.ClockDivergentRows
+3 128 QS.Lib.ClockEndBalanceBoundaryCode
+3 24 QS.Lib.ClockEndBalanceCalmTest
+2 58 QS.Lib.ClockEndBalanceCoupledCode
+2 52 QS.Lib.ClockEndBalanceCoupledHigh
+1 14 QS.Lib.ClockEndBalanceCoupledLarge
+6 51 QS.Lib.ClockEndBalanceCoupledPilot
+2 126 QS.Lib.ClockEndBalanceEnvelope
+3 102 QS.Lib.ClockEndBalanceEnvelopeRows
+3 18 QS.Lib.ClockEndBalanceFifthCode
+1 16 QS.Lib.ClockEndBalanceFifthSlots
+1 14 QS.Lib.ClockEndBalanceFullLarge
+2 27 QS.Lib.ClockEndBalanceFullTest
+4 32 QS.Lib.ClockEndBalanceIndicialTest
+1 14 QS.Lib.ClockEndBalanceInnerLarge
+3 20 QS.Lib.ClockEndBalanceInnerTest
+1 22 QS.Lib.ClockEndBalanceMatchedRoot
+3 80 QS.Lib.ClockEndBalanceMiddleCode
+3 15 QS.Lib.ClockEndBalanceMiddleRows
+1 67 QS.Lib.ClockEndBalanceMiddleSingular
+5 117 QS.Lib.ClockEndBalanceRatesCode
+3 93 QS.Lib.ClockEndBalanceRatesEval
+2 93 QS.Lib.ClockEndBalanceRatesM
+1 77 QS.Lib.ClockEndBalanceReverseLarge
+1 65 QS.Lib.ClockEndBalanceSlowCode
+1 36 QS.Lib.ClockEndBalanceSlowLinearInput
+3 18 QS.Lib.ClockEndBalanceSlowLinearTest
+1 57 QS.Lib.ClockEndBalanceSlowPoint
+2 77 QS.Lib.ClockEndBalanceStationaryLarge
+1 77 QS.Lib.ClockEndBalanceStationaryTest
+3 149 QS.Lib.ClockEndBalanceSteep
+1 76 QS.Lib.ClockLeadingMatchCheck
+4 79 QS.Lib.ClockLeadingMatchInput
+3 54 QS.Lib.ClockMixedJetCode
+3 44 QS.Lib.ClockMixedJetCurrent
+2 47 QS.Lib.ClockMixedJetSymbol
+3 15 QS.Lib.ClockMixedPoleClean
+4 70 QS.Lib.ClockMixedPoleRoot
+1 15 QS.Lib.ClockOrdinaryPoleCombo
+1 15 QS.Lib.ClockOrdinaryPoleComboCheck
+1 19 QS.Lib.ClockOrdinaryPoleCubic
+2 16 QS.Lib.ClockOrdinaryPoleDivergentCheck
+2 16 QS.Lib.ClockOrdinaryPoleIndicialCheck
+2 16 QS.Lib.ClockOrdinaryPoleIntegerCheck
+2 53 QS.Lib.ClockOrdinaryPoleLeading
+1 15 QS.Lib.ClockOrdinaryPoleLinearCheck
+2 43 QS.Lib.ClockOrdinaryPoleProfile
+1 15 QS.Lib.ClockOrdinaryPoleSignedCheck
+11 65 QS.Lib.ClockPhaseChecks
+2 28 QS.Lib.ClockPhaseSlowChecks
+4 35 QS.Lib.ClockProfileCells
+1 40 QS.Lib.ClockProfileInput
+2 43 QS.Lib.ClockProfileOrder
+1 38 QS.Lib.ClockProfileSolve
+6 24 QS.Lib.ClockRationalProjectionBridge
+1 15 QS.Lib.ClockRationalProjectionComplex
+2 23 QS.Lib.ClockRationalProjectionJets
+1 22 QS.Lib.ClockRationalProjectionProfiles
+4 16 QS.Lib.ClockRationalProjectionQuad
+3 14 QS.Lib.ClockRationalProjectionQuadModel
+1 40 QS.Lib.ClockSpinCode
+2 30 QS.Lib.ClockSpinFullCheck
+4 26 QS.Lib.ClockSpinHighCheck
+6 37 QS.Lib.ClockSpinInput
+8 25 QS.Lib.ClockSpinSlowCheck
+3 21 QS.Lib.ClockSpinVariation
+14 14 QS.Lib.ClockUnitPlaceChecks
+1 32 QS.Lib.ClockUnitPlaceFaces
+5 14 QS.Lib.ClockUnitPlaceLiftChecks
+1 22 QS.Lib.ClockUnitPlaceLiftCode
+2 15 QS.Lib.ClockZeroPlaceInitialChecks
+1 15 QS.Lib.ClockZeroPlaceSlowChecks
+7 19 QS.Lib.ClockZeroPlaceSlowInput
+2 15 QS.Lib.ClockZeroPlaceSmallChecks
+2 15 QS.Lib.ClockZeroPlaceSteepChecks
+1 19 QS.Lib.ConicFifth
+8 31 QS.Lib.ConicWaves
+1 10 QS.Lib.HorizonSectionCheck
+2 23 QS.Lib.HorizonSectionRows
+4 29 QS.Lib.HorizonVelocityScale
+1 344 QS.Lib.IndependentClockDimensionAngular
+3 201 QS.Lib.IndependentClockDimensionChecks
+1 11 QS.Lib.IndependentClockDimensionCoordinates
+1 75 QS.Lib.IndependentClockDimensionDoublePoint
+4 76 QS.Lib.IndependentClockDimensionDoubleScale
+2 164 QS.Lib.IndependentClockDimensionFace
+1 54 QS.Lib.IndependentClockDimensionFrameControl
+2 318 QS.Lib.IndependentClockDimensionGrading
+2 154 QS.Lib.IndependentClockDimensionLie
+2 83 QS.Lib.IndependentClockDimensionMChecks
+1 10 QS.Lib.IndependentClockDimensionOffset
+1 12 QS.Lib.IndependentClockDimensionPole
+1 149 QS.Lib.IndependentClockDimensionProjective
+3 188 QS.Lib.IndependentClockDimensionShellChecks
+1 183 QS.Lib.IndependentClockDimensionShellControl
+2 186 QS.Lib.IndependentClockDimensionShellFlow
+1 183 QS.Lib.IndependentClockDimensionShellM
+1 140 QS.Lib.IndependentClockDimensionShellProject
+2 184 QS.Lib.IndependentClockDimensionShellSite
+3 223 QS.Lib.IndependentClockDimensionWeights
+6 227 QS.Lib.IndependentClockExclusionBoundedFace
+2 17 QS.Lib.IndependentClockExclusionFastC
+2 208 QS.Lib.IndependentClockExclusionFastForms
+2 93 QS.Lib.IndependentClockExclusionFibreFaces
+1 107 QS.Lib.IndependentClockExclusionFibreRows
+5 215 QS.Lib.IndependentClockExclusionGrowingFace
+3 194 QS.Lib.IndependentClockExclusionHeavyFace
+2 293 QS.Lib.IndependentClockExclusionHighForms
+4 185 QS.Lib.IndependentClockExclusionJetFaces
+2 203 QS.Lib.IndependentClockExclusionJointFace
+2 14 QS.Lib.IndependentClockExclusionLinearFirst
+2 8 QS.Lib.IndependentClockExclusionLinearLast
+1 10 QS.Lib.IndependentClockExclusionLinearMotion
+4 82 QS.Lib.IndependentClockExclusionLoss
+9 80 QS.Lib.IndependentClockExclusionLossTerms
+1 199 QS.Lib.IndependentClockExclusionMixedFace
+5 32 QS.Lib.IndependentClockExclusionRapidEquations
+4 27 QS.Lib.IndependentClockExclusionResonance
+2 8 QS.Lib.IndependentClockExclusionSecondFace
+1 21 QS.Lib.IndependentClockExclusionSeriesCubic
+2 19 QS.Lib.IndependentClockExclusionSeriesCurl
+4 25 QS.Lib.IndependentClockExclusionSeriesInitial
+2 11 QS.Lib.IndependentClockExclusionSignedC
+7 209 QS.Lib.IndependentClockExclusionSignedFace
+2 154 QS.Lib.IndependentClockExclusionSmoothRows
+3 55 QS.Lib.IndependentClockExclusionSquare
+4 86 QS.Lib.IndependentClockExclusionStationTable
+3 8 QS.Lib.IndependentClockExclusionTopN
+3 210 QS.Lib.IndependentClockExclusionTrim
+7 17 QS.Lib.IndependentClockExclusionTripleChecks
+1 13 QS.Lib.IndependentClockExclusionTripleN
+3 57 QS.Lib.IndependentClockSupportCore
+1 25 QS.Lib.LargeTiltSeriesElim
+1 26 QS.Lib.LargeTiltSeriesFinite
+6 50 QS.Lib.ParticularAlgBandC
+6 51 QS.Lib.ParticularAlgBandM
+1 625 QS.Lib.ParticularAlgC
+3 39 QS.Lib.ParticularAlgCorner
+1 299 QS.Lib.ParticularAlgCubicFinalU
+1 298 QS.Lib.ParticularAlgCubicFinalV
+1 297 QS.Lib.ParticularAlgCubicQ
+1 302 QS.Lib.ParticularAlgCubicU
+1 301 QS.Lib.ParticularAlgCubicV
+2 300 QS.Lib.ParticularAlgCubicW
+4 81 QS.Lib.ParticularAlgDecompose
+3 14 QS.Lib.ParticularAlgEqualJets
+1 630 QS.Lib.ParticularAlgEuler
+4 357 QS.Lib.ParticularAlgFastTop
+1 628 QS.Lib.ParticularAlgJac
+2 73 QS.Lib.ParticularAlgJetScale
+1 629 QS.Lib.ParticularAlgLong
+4 294 QS.Lib.ParticularAlgM
+3 295 QS.Lib.ParticularAlgMCheck
+1 627 QS.Lib.ParticularAlgPU
+1 626 QS.Lib.ParticularAlgPV
+6 321 QS.Lib.ParticularAlgPivots
+1 631 QS.Lib.ParticularAlgQ
+1 632 QS.Lib.ParticularAlgShape
+7 31 QS.Lib.ParticularAlgSigned
+6 32 QS.Lib.ParticularAlgSlopes
+1 349 QS.Lib.ParticularAlgSpeed
+12 615 QS.Lib.ParticularAlgSymbols
+4 149 QS.Lib.ParticularPlaceBoundTest
+1 623 QS.Lib.ParticularPlaceCC
+1 628 QS.Lib.ParticularPlaceCEuler
+5 493 QS.Lib.ParticularPlaceCFinite
+1 626 QS.Lib.ParticularPlaceCJac
+1 627 QS.Lib.ParticularPlaceCLong
+1 625 QS.Lib.ParticularPlaceCPU
+1 624 QS.Lib.ParticularPlaceCPV
+1 629 QS.Lib.ParticularPlaceCShape
+2 514 QS.Lib.ParticularPlaceCWeight
+2 181 QS.Lib.ParticularPlaceCZero
+1 599 QS.Lib.ParticularPlaceCubicPu
+1 598 QS.Lib.ParticularPlaceCubicPv
+1 597 QS.Lib.ParticularPlaceCubicQ
+1 602 QS.Lib.ParticularPlaceCubicU
+1 601 QS.Lib.ParticularPlaceCubicV
+1 600 QS.Lib.ParticularPlaceCubicW
+4 372 QS.Lib.ParticularPlaceCut
+5 345 QS.Lib.ParticularPlaceDrop
+4 344 QS.Lib.ParticularPlaceDropC
+2 403 QS.Lib.ParticularPlaceFirst
+2 399 QS.Lib.ParticularPlaceFour
+12 300 QS.Lib.ParticularPlaceHighEnd
+12 304 QS.Lib.ParticularPlaceHighTest
+1 684 QS.Lib.ParticularPlaceInputs
+2 309 QS.Lib.ParticularPlaceLargeSpinC
+8 314 QS.Lib.ParticularPlaceLargeTest
+7 271 QS.Lib.ParticularPlaceLinear
+1 89 QS.Lib.ParticularPlaceLinearShift
+4 93 QS.Lib.ParticularPlaceLinearTest
+4 497 QS.Lib.ParticularPlaceM
+2 180 QS.Lib.ParticularPlaceMZero
+2 348 QS.Lib.ParticularPlaceMove
+3 308 QS.Lib.ParticularPlaceN
+3 145 QS.Lib.ParticularPlaceNFixed
+3 138 QS.Lib.ParticularPlaceNSign
+2 473 QS.Lib.ParticularPlaceOpenBounds
+6 166 QS.Lib.ParticularPlacePairTest
+2 492 QS.Lib.ParticularPlacePolarBounds
+3 489 QS.Lib.ParticularPlacePolarC
+2 488 QS.Lib.ParticularPlacePolarM
+2 549 QS.Lib.ParticularPlaceQ
+3 48 QS.Lib.ParticularPlaceQuadratic
+3 481 QS.Lib.ParticularPlaceRaw
+4 401 QS.Lib.ParticularPlaceSecond
+1 495 QS.Lib.ParticularPlaceSignC
+1 493 QS.Lib.ParticularPlaceSignM
+2 432 QS.Lib.ParticularPlaceSignedBound
+2 431 QS.Lib.ParticularPlaceSignedEval
+4 165 QS.Lib.ParticularPlaceSix
+2 164 QS.Lib.ParticularPlaceSixH
+8 357 QS.Lib.ParticularPlaceSpeedLow
+2 351 QS.Lib.ParticularPlaceSpeedSigned
+10 59 QS.Lib.ParticularPlaceSpinHigh
+7 55 QS.Lib.ParticularPlaceSpinLow
+3 53 QS.Lib.ParticularPlaceSpinMix
+1 47 QS.Lib.ParticularPlaceSpinShift
+7 286 QS.Lib.ParticularPlaceSubline
+3 96 QS.Lib.ParticularPlaceSublineTest
+7 289 QS.Lib.ParticularPlaceSuper
+2 278 QS.Lib.PlaceProjectionBefore
+1 278 QS.Lib.PlaceProjectionCompare
+5 263 QS.Lib.PlaceProjectionDegrees
+2 368 QS.Lib.PlaceProjectionEuler
+1 360 QS.Lib.PlaceProjectionInputs
+4 284 QS.Lib.PlaceProjectionJac
+3 264 QS.Lib.PlaceProjectionLift
+5 286 QS.Lib.PlaceProjectionLong
+5 285 QS.Lib.PlaceProjectionMinors
+12 287 QS.Lib.PlaceProjectionProducts
+5 280 QS.Lib.PlaceProjectionPu
+5 279 QS.Lib.PlaceProjectionPv
+1 357 QS.Lib.PlaceProjectionShape
+3 281 QS.Lib.PlaceProjectionWL
+3 282 QS.Lib.PlaceProjectionWN
+3 288 QS.Lib.PlaceProjectionXl
+2 1137 QS.Lib.PressureInputQ2
+2 1716 QS.Lib.PressureInputRow3
+1 1886 QS.Lib.PressureInputRow3BF
+1 1888 QS.Lib.PressureInputRow3EU
+1 1887 QS.Lib.PressureInputRow3LO
+1 1874 QS.Lib.PressureInputRow3PU
+1 1719 QS.Lib.PressureInputRow3PUX
+1 1718 QS.Lib.PressureInputRow3T
+1 1717 QS.Lib.PressureInputRow3TV
+1 1889 QS.Lib.PressureInputRow3X2
+1 1873 QS.Lib.PressureInputRow3X3
+1 1042 QS.Lib.PressureQuarticChain
+3 730 QS.Lib.PressureQuarticFinal
+5 730 QS.Lib.PressureQuarticKeyA
+4 730 QS.Lib.PressureQuarticKeyB
+1 729 QS.Lib.PressureQuarticKeyChecks
+5 730 QS.Lib.PressureQuarticKeyM
+4 730 QS.Lib.PressureQuarticKeyPL
+4 730 QS.Lib.PressureQuarticKeyPN
+4 730 QS.Lib.PressureQuarticKeyPT
+3 730 QS.Lib.PressureQuarticKeyWL
+3 730 QS.Lib.PressureQuarticKeyWN
+1 730 QS.Lib.PressureQuarticKeyXL
+1 730 QS.Lib.PressureQuarticKeyXN
+3 730 QS.Lib.PressureQuarticKeyXT
+1 730 QS.Lib.PressureQuarticStagePuD
+1 730 QS.Lib.PressureQuarticStagePuL
+1 730 QS.Lib.PressureQuarticStagePuN
+1 730 QS.Lib.PressureQuarticStagePuT
+1 730 QS.Lib.PressureQuarticStagePvD
+1 730 QS.Lib.PressureQuarticStagePvL
+1 730 QS.Lib.PressureQuarticStagePvN
+1 730 QS.Lib.PressureQuarticStagePvT
+1 1044 QS.Lib.PressureQuarticVars
+1 1950 QS.Lib.RowLiftRowC
+1 1950 QS.Lib.RowLiftRowM
+1 1950 QS.Lib.RowLiftRowN
+4 1951 QS.Lib.RowLiftStepsC
+2 1951 QS.Lib.RowLiftStepsC32
+2 1951 QS.Lib.RowLiftStepsM
+8 1953 QS.Lib.RowLiftStepsQ2
+1 151 QS.Lib.ShellCutCheck
+1 154 QS.Lib.ShellCutColumns
+1 152 QS.Lib.ShellCutMatrix
+1 144 QS.Lib.ShellDirectionGrade
+1 141 QS.Lib.ShellDirectionLast
+1 13 QS.Proofs.AlgAngleAxis
+3 15 QS.Proofs.AlgAngleAxisLayers
+3 218 QS.Proofs.AlgFastBranchHigh
+2 164 QS.Proofs.AlgFastBranchMBands
+4 163 QS.Proofs.AlgFastBranchMScale
+12 165 QS.Proofs.AlgFastBranchMTests
+1 64 QS.Proofs.AlgFastBranchRank
+6 235 QS.Proofs.AlgFastBranchTests
+1 17 QS.Proofs.AlgFastConicAngular
+3 32 QS.Proofs.AlgFastConicChart
+2 19 QS.Proofs.AlgFastConicCover
+1 19 QS.Proofs.AlgFastConicFrame
+1 21 QS.Proofs.AlgFastConicLayers
+1 15 QS.Proofs.AlgFastConicResolve
+3 39 QS.Proofs.AlgFastConicRows
+5 38 QS.Proofs.AlgFastConicScale
+1 19 QS.Proofs.AlgFastConicSystem
+3 22 QS.Proofs.AlgFastRowsChecks
+1 11 QS.Proofs.AlgFastRowsFirst
+3 13 QS.Proofs.AlgFastRowsHigh
+1 152 QS.Proofs.AlgFastRowsLowJet
+4 14 QS.Proofs.AlgFastRowsModel
+7 158 QS.Proofs.AlgFastRowsRead
+1 138 QS.Proofs.AlgFastRowsRemainder
+1 11 QS.Proofs.AlgFastRowsScalarChecks
+5 171 QS.Proofs.AlgFastRowsScaled
+3 134 QS.Proofs.AlgFastRowsSource
+3 159 QS.Proofs.AlgFastRowsTable
+1 164 QS.Proofs.AlgFastRowsTransfer
+1 16 QS.Proofs.AlgFastRowsVanishing
+5 135 QS.Proofs.AlgFastRowsWithout
+3 17 QS.Proofs.AlgIsolatedChecks
+1 23 QS.Proofs.AlgIsotropicCheck
+1 14 QS.Proofs.AlgLargeTiltRows
+1 15 QS.Proofs.AlgLargeTiltRowsCheck
+7 14 QS.Proofs.AlgSecondaryCompare
+1 13 QS.Proofs.AlgSecondaryDirect
+1 128 QS.Proofs.AlgSignedLiftBands
+3 12 QS.Proofs.AlgSignedLimitFormula
+10 61 QS.Proofs.AlgStarAxes
+4 70 QS.Proofs.AlgStarBand
+1 61 QS.Proofs.AlgStarDirect
+1 62 QS.Proofs.AlgStarInitial
+2 61 QS.Proofs.AlgStarNIdentity
+1 69 QS.Proofs.AlgStarPole
+1 16 QS.Proofs.AlgStationFlow
+1 15 QS.Proofs.AlgStationSeven
+3 13 QS.Proofs.AlgVerticalBeta
+4 73 QS.Proofs.AngularHOneBands
+1 68 QS.Proofs.AngularHOneCheck
+1 68 QS.Proofs.AngularHOneLift
+4 70 QS.Proofs.AngularHOneResidues
+1 70 QS.Proofs.AngularHOneTiltWeight
+2 15 QS.Proofs.ClockProfileCached
+2 15 QS.Proofs.ClockProfileIdentity
+12 16 QS.Proofs.ClockProfileSteps
+8 15 QS.Proofs.FifthChart
+6 14 QS.Proofs.FifthOscillators
+1 16 QS.Proofs.FifthRecode
+7 5 QS.Proofs.FullSpeedTest
+3 5 QS.Proofs.HalfSpeedTest
+1 9 QS.Proofs.IndependentClockExclusionPulse
+2 23 QS.Proofs.LargeTiltEndpointCheck
+1 320 QS.Proofs.ParticularAlgRegular
+3 44 QS.Proofs.PlaceAffineBezout
+3 43 QS.Proofs.PlaceAffineChecks
+2 44 QS.Proofs.PlaceAffineExceptional
+2 50 QS.Proofs.PlaceAffineModels
+2 49 QS.Proofs.PlaceAffineRows
+6 25 QS.Proofs.PlaceMixtureBoundTest
+11 9 QS.Proofs.PlaceMixtureCrossRows
+1 33 QS.Proofs.PlaceMixtureEndpoint
+4 30 QS.Proofs.PlaceMixtureFastRows
+5 48 QS.Proofs.PlaceMixtureFirstCheck
+3 9 QS.Proofs.PlaceMixtureHalfCheck
+5 10 QS.Proofs.PlaceMixtureJCheck
+3 8 QS.Proofs.PlaceMixtureKEnd
+2 9 QS.Proofs.PlaceMixtureLineCheck
+4 14 QS.Proofs.PlaceMixtureLineLift
+1 10 QS.Proofs.PlaceMixtureLineLower
+4 11 QS.Proofs.PlaceMixtureLineRows
+2 37 QS.Proofs.PlaceMixtureSecondRows
+2 29 QS.Proofs.PlaceMixtureSpinM
+1 277 QS.Proofs.PlaceProjectionQuartic
+2 262 QS.Proofs.PlaceProjectionResidual
+3 50 QS.Proofs.PlaceSpinLiftDropInterval
+1 48 QS.Proofs.PlaceSpinLiftDropOrder
+1 49 QS.Proofs.PlaceSpinLiftDropTransfer
+2 47 QS.Proofs.PlaceSpinLiftDropVerify
+8 129 QS.Proofs.PlaceSpinLiftFast
+4 63 QS.Proofs.PlaceSpinLiftFastRes
+2 47 QS.Proofs.PlaceSpinLiftSevenCheck
+4 57 QS.Proofs.PlaceSpinLiftSpinFit
+5 63 QS.Proofs.PlaceSpinLiftSpinIdentity
+8 85 QS.Proofs.PlaceSpinLiftSpinMinor
+6 87 QS.Proofs.PlaceTiltLiftBase
+4 56 QS.Proofs.PlaceTiltLiftBothFirst
+3 47 QS.Proofs.PlaceTiltLiftBothHigh
+2 45 QS.Proofs.PlaceTiltLiftBothLast
+2 57 QS.Proofs.PlaceTiltLiftBothLeading
+2 59 QS.Proofs.PlaceTiltLiftBothPencil
+1 60 QS.Proofs.PlaceTiltLiftBothRoot
+2 49 QS.Proofs.PlaceTiltLiftBothSecond
+1 51 QS.Proofs.PlaceTiltLiftBothSeries
+2 46 QS.Proofs.PlaceTiltLiftBothThird
+5 54 QS.Proofs.PlaceTiltLiftFirst
+4 53 QS.Proofs.PlaceTiltLiftNext
+4 72 QS.Proofs.PlaceTiltLiftPencil
+4 142 QS.Proofs.PlaceZeroSignedChange
+4 143 QS.Proofs.PlaceZeroSignedDeriv
+2 137 QS.Proofs.PlaceZeroSignedHighminus
+2 137 QS.Proofs.PlaceZeroSignedHighplus
+1 134 QS.Proofs.PlaceZeroSignedQuarticCheck
+6 137 QS.Proofs.PlaceZeroSignedSlowC
+8 140 QS.Proofs.PlaceZeroSignedSlowForms
+3 135 QS.Proofs.PlaceZeroSignedSlowH
+14 138 QS.Proofs.PlaceZeroSignedTests
+5 11 QS.Proofs.QuarticRigidityDeepInput
+1 6 QS.Proofs.ThirdSpeedExclusion
+1 20 QS.Proofs.TransverseCenterRightDirect
+4 11 QS.Proofs.TransverseCenterRightOutputs
+1 11 QS.Proofs.TransverseLargeTiltRowsCheck
+1 35 QS.Proofs.TransverseSeventhCheck
+1 32 QS.Proofs.TransverseSeventhRead
++ mapfile -t roots
++ lake exe cache get Mathlib.Algebra.Algebra.Basic Mathlib.Algebra.Algebra.Pi Mathlib.Algebra.Algebra.Shrink Mathlib.Algebra.Algebra.Subalgebra.Basic Mathlib.Algebra.Algebra.Subalgebra.Lattice Mathlib.Algebra.AlgebraicCard Mathlib.Algebra.BigOperators.Field Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Algebra.BigOperators.Group.Finset.Piecewise Mathlib.Algebra.BigOperators.Group.List.Basic Mathlib.Algebra.BigOperators.GroupWithZero.Action Mathlib.Algebra.BigOperators.Intervals Mathlib.Algebra.BigOperators.NatAntidiagonal Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Category.Grp.Injective Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.IntermediateField Mathlib.Algebra.DualNumber Mathlib.Algebra.Field.Basic Mathlib.Algebra.Field.Defs Mathlib.Algebra.Field.Periodic Mathlib.Algebra.Field.Shrink Mathlib.Algebra.Field.ZMod Mathlib.Algebra.Group.Hom.Defs Mathlib.Algebra.Group.Int.Units Mathlib.Algebra.Module.NatInt Mathlib.Algebra.Module.Rat Mathlib.Algebra.Module.ZLattice.Basic Mathlib.Algebra.MvPolynomial.Basic Mathlib.Algebra.MvPolynomial.CommRing Mathlib.Algebra.MvPolynomial.Derivation Mathlib.Algebra.MvPolynomial.Eval Mathlib.Algebra.MvPolynomial.Funext Mathlib.Algebra.MvPolynomial.PDeriv Mathlib.Algebra.Order.Antidiag.Prod Mathlib.Algebra.Order.Archimedean.Basic Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.Order.BigOperators.Ring.Finset Mathlib.Algebra.Order.Chebyshev Mathlib.Algebra.Order.Field.Basic Mathlib.Algebra.Order.Field.Rat Mathlib.Algebra.Order.Floor.Ring Mathlib.Algebra.Order.Floor.Semiring Mathlib.Algebra.Order.GroupWithZero.Basic Mathlib.Algebra.Order.GroupWithZero.Canonical Mathlib.Algebra.Order.Interval.Finset.SuccPred Mathlib.Algebra.Order.Ring.Abs Mathlib.Algebra.Order.Ring.Defs Mathlib.Algebra.Order.ToIntervalMod Mathlib.Algebra.Polynomial.AlgebraMap Mathlib.Algebra.Polynomial.BigOperators Mathlib.Algebra.Polynomial.Coeff Mathlib.Algebra.Polynomial.Degree.Defs Mathlib.Algebra.Polynomial.Degree.Domain Mathlib.Algebra.Polynomial.Degree.Lemmas Mathlib.Algebra.Polynomial.Degree.Operations Mathlib.Algebra.Polynomial.Degree.SmallDegree Mathlib.Algebra.Polynomial.Derivation Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.Div Mathlib.Algebra.Polynomial.EraseLead Mathlib.Algebra.Polynomial.Eval.Coeff Mathlib.Algebra.Polynomial.Eval.Defs Mathlib.Algebra.Polynomial.Eval.Degree Mathlib.Algebra.Polynomial.Inductions Mathlib.Algebra.Polynomial.Lifts Mathlib.Algebra.Polynomial.Monic Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.QuadraticAlgebra.Defs Mathlib.Algebra.QuadraticDiscriminant Mathlib.Algebra.Ring.Basic Mathlib.Algebra.Ring.Defs Mathlib.Algebra.Ring.GeomSum Mathlib.Algebra.Ring.Hom.Defs Mathlib.Algebra.Ring.Hom.InjSurj Mathlib.Algebra.Ring.Int.Defs Mathlib.Algebra.Ring.Periodic Mathlib.Algebra.Ring.Subring.Basic Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected Mathlib.Analysis.Analytic.Basic Mathlib.Analysis.Analytic.ChangeOrigin Mathlib.Analysis.Analytic.Composition Mathlib.Analysis.Analytic.Constructions Mathlib.Analysis.Analytic.Inverse Mathlib.Analysis.Analytic.IsolatedZeros Mathlib.Analysis.Analytic.IteratedFDeriv Mathlib.Analysis.Analytic.Linear Mathlib.Analysis.Analytic.OfScalars Mathlib.Analysis.Analytic.Order Mathlib.Analysis.Analytic.Uniqueness Mathlib.Analysis.Asymptotics.Arith Mathlib.Analysis.Asymptotics.AsymptoticEquivalent Mathlib.Analysis.Asymptotics.Basic Mathlib.Analysis.Asymptotics.Lemmas Mathlib.Analysis.Asymptotics.Ring Mathlib.Analysis.Asymptotics.Theta Mathlib.Analysis.Calculus.BumpFunction.InnerProduct Mathlib.Analysis.Calculus.ContDiff.Basic Mathlib.Analysis.Calculus.ContDiff.Bounds Mathlib.Analysis.Calculus.ContDiff.Comp Mathlib.Analysis.Calculus.ContDiff.Defs Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries Mathlib.Analysis.Calculus.ContDiff.FiniteDimension Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Calculus.ContDiff.RCLike Mathlib.Analysis.Calculus.ContDiff.WithLp Mathlib.Analysis.Calculus.DSlope Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Basic Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.CompMul Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Polynomial Mathlib.Analysis.Calculus.Deriv.Pow Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Shift Mathlib.Analysis.Calculus.Deriv.Slope Mathlib.Analysis.Calculus.Deriv.Star Mathlib.Analysis.Calculus.Deriv.ZPow Mathlib.Analysis.Calculus.DerivativeTest Mathlib.Analysis.Calculus.FDeriv.Add Mathlib.Analysis.Calculus.FDeriv.Analytic Mathlib.Analysis.Calculus.FDeriv.Basic Mathlib.Analysis.Calculus.FDeriv.Bilinear Mathlib.Analysis.Calculus.FDeriv.Comp Mathlib.Analysis.Calculus.FDeriv.CompCLM Mathlib.Analysis.Calculus.FDeriv.Const Mathlib.Analysis.Calculus.FDeriv.Equiv Mathlib.Analysis.Calculus.FDeriv.Linear Mathlib.Analysis.Calculus.FDeriv.Measurable Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Analysis.Calculus.FDeriv.Partial Mathlib.Analysis.Calculus.FDeriv.Pow Mathlib.Analysis.Calculus.FDeriv.Prod Mathlib.Analysis.Calculus.FDeriv.Star Mathlib.Analysis.Calculus.FDeriv.Symmetric Mathlib.Analysis.Calculus.FDeriv.WithLp Mathlib.Analysis.Calculus.Gradient.Basic Mathlib.Analysis.Calculus.ImplicitContDiff Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv Mathlib.Analysis.Calculus.IteratedDeriv.Defs Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas Mathlib.Analysis.Calculus.LHopital Mathlib.Analysis.Calculus.LagrangeMultipliers Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts Mathlib.Analysis.Calculus.LocalExtr.Basic Mathlib.Analysis.Calculus.LocalExtr.Rolle Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Calculus.ParametricIntegral Mathlib.Analysis.Calculus.ParametricIntervalIntegral Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.Calculus.TangentCone.Prod Mathlib.Analysis.Calculus.TangentCone.Real Mathlib.Analysis.Calculus.Taylor Mathlib.Analysis.Calculus.VectorField Mathlib.Analysis.Complex.Basic Mathlib.Analysis.Complex.BranchLogRoot Mathlib.Analysis.Complex.Circle Mathlib.Analysis.Complex.CoveringMap Mathlib.Analysis.Complex.Exponential Mathlib.Analysis.Complex.ExponentialBounds Mathlib.Analysis.Complex.Norm Mathlib.Analysis.Complex.Polynomial.Basic Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.Complex.Trigonometric Mathlib.Analysis.Convex.Basic Mathlib.Analysis.Convex.Contractible Mathlib.Analysis.Convex.PathConnected Mathlib.Analysis.Convex.Segment Mathlib.Analysis.Convex.Topology Mathlib.Analysis.Fourier.AddCircle Mathlib.Analysis.InnerProductSpace.Adjoint Mathlib.Analysis.InnerProductSpace.Basic Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.InnerProductSpace.Continuous Mathlib.Analysis.InnerProductSpace.Dual Mathlib.Analysis.InnerProductSpace.LinearMap Mathlib.Analysis.InnerProductSpace.PiL2 Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional Mathlib.Analysis.LocallyConvex.WithSeminorms Mathlib.Analysis.Meromorphic.NormalForm Mathlib.Analysis.Normed.Field.Basic Mathlib.Analysis.Normed.Group.Basic Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Group.Constructions Mathlib.Analysis.Normed.Group.InfiniteSum Mathlib.Analysis.Normed.Group.Real Mathlib.Analysis.Normed.Module.Basic Mathlib.Analysis.Normed.Module.Connected Mathlib.Analysis.Normed.Module.Convex Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Analysis.Normed.Module.Multilinear.Basic Mathlib.Analysis.Normed.Module.Multilinear.Curry Mathlib.Analysis.Normed.Module.RCLike.Basic Mathlib.Analysis.Normed.Operator.Banach Mathlib.Analysis.Normed.Operator.Basic Mathlib.Analysis.Normed.Operator.Bilinear Mathlib.Analysis.Normed.Operator.BoundedLinearMaps Mathlib.Analysis.Normed.Operator.Mul Mathlib.Analysis.Normed.Operator.NormedSpace Mathlib.Analysis.Normed.Operator.Prod Mathlib.Analysis.Normed.Ring.InfiniteSum Mathlib.Analysis.ODE.Basic Mathlib.Analysis.ODE.ExistUnique Mathlib.Analysis.ODE.Gronwall Mathlib.Analysis.ODE.PicardLindelof Mathlib.Analysis.PSeries Mathlib.Analysis.RCLike.Basic Mathlib.Analysis.Real.Sqrt Mathlib.Analysis.SpecialFunctions.Complex.Analytic Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.Analysis.SpecialFunctions.Complex.Log Mathlib.Analysis.SpecialFunctions.Exp Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.SpecialFunctions.Integrability.Basic Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Analysis.SpecialFunctions.Log.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Complex Mathlib.Analysis.SpecialFunctions.Pow.Continuity Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Analysis.SpecialFunctions.SmoothTransition Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Series Mathlib.Analysis.SpecificLimits.Basic Mathlib.Analysis.SpecificLimits.Normed Mathlib.Basic.Complex.Basic Mathlib.Basic.Real.Basic Mathlib.Combinatorics.Enumerative.Catalan.Basic Mathlib.Combinatorics.Matroid.Rank.ENat Mathlib.Data.Fin.VecNotation Mathlib.Data.Finset.Lattice.Fold Mathlib.Data.Finset.Max Mathlib.Data.Finset.NatAntidiagonal Mathlib.Data.Finsupp.Weight Mathlib.Data.Int.GCD Mathlib.Data.Matrix.Mul Mathlib.Data.Nat.Bitwise Mathlib.Data.Nat.Cast.Basic Mathlib.Data.Nat.Choose.Bounds Mathlib.Data.Nat.Choose.Central Mathlib.Data.Nat.Choose.Sum Mathlib.Data.Nat.Choose.Vandermonde Mathlib.Data.Nat.Factorial.Basic Mathlib.Data.Nat.GCD.Basic Mathlib.Data.Rat.Cast.CharZero Mathlib.Data.Rat.Cast.Lemmas Mathlib.Data.Rat.Lemmas Mathlib.Data.Rat.Sqrt Mathlib.Data.Real.Basic Mathlib.Data.Set.Finite.Lemmas Mathlib.Data.ZMod.Basic Mathlib.FieldTheory.AlgebraicClosure Mathlib.FieldTheory.Galois.Basic Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra Mathlib.FieldTheory.IntermediateField.Adjoin.Basic Mathlib.FieldTheory.IntermediateField.Adjoin.Defs Mathlib.FieldTheory.IntermediateField.Algebraic Mathlib.FieldTheory.IntermediateField.Basic Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure Mathlib.FieldTheory.IsAlgClosed.Basic Mathlib.FieldTheory.Minpoly.Field Mathlib.FieldTheory.Minpoly.Finite Mathlib.FieldTheory.Perfect Mathlib.FieldTheory.PrimitiveElement Mathlib.FieldTheory.RatFunc.AsPolynomial Mathlib.FieldTheory.RatFunc.Basic Mathlib.FieldTheory.RatFunc.Degree Mathlib.FieldTheory.Separable Mathlib.GroupTheory.Perm.Fin Mathlib.GroupTheory.Perm.Sign Mathlib.LinearAlgebra.Basis.Fin Mathlib.LinearAlgebra.Basis.VectorSpace Mathlib.LinearAlgebra.Complex.FiniteDimensional Mathlib.LinearAlgebra.Complex.Module Mathlib.LinearAlgebra.CrossProduct Mathlib.LinearAlgebra.Determinant Mathlib.LinearAlgebra.Dimension.Constructions Mathlib.LinearAlgebra.Dimension.Finite Mathlib.LinearAlgebra.Dimension.Finrank Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition Mathlib.LinearAlgebra.Dual.Lemmas Mathlib.LinearAlgebra.Eigenspace.Basic Mathlib.LinearAlgebra.Eigenspace.Minpoly Mathlib.LinearAlgebra.Eigenspace.Triangularizable Mathlib.LinearAlgebra.FiniteDimensional.Basic Mathlib.LinearAlgebra.FiniteDimensional.Defs Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.LinearAlgebra.Finsupp.LinearCombination Mathlib.LinearAlgebra.LinearIndependent.Lemmas Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.LinearAlgebra.Matrix.Nondegenerate Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.Matrix.Notation Mathlib.LinearAlgebra.Projection Mathlib.Logic.Equiv.Fin.Basic Mathlib.Logic.Function.Iterate Mathlib.MeasureTheory.Function.LocallyIntegrable Mathlib.MeasureTheory.Group.Integral Mathlib.MeasureTheory.Group.Measure Mathlib.MeasureTheory.Integral.Bochner.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.MeasureTheory.Integral.Bochner.Set Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.IntegrableOn Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Continuity Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.MeasureTheory.Measure.Haar.NormedSpace Mathlib.MeasureTheory.Measure.Lebesgue.Basic Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass Mathlib.NumberTheory.Real.Irrational Mathlib.Order.ConditionallyCompleteLattice.Basic Mathlib.Order.Filter.AtTopBot.Field Mathlib.Order.Filter.Basic Mathlib.Order.Filter.Finite Mathlib.Order.Hom.Set Mathlib.Order.Interval.Set.Defs Mathlib.Order.Interval.Set.Infinite Mathlib.Order.Interval.Set.OrdConnected Mathlib.Order.Monotone.Basic Mathlib.RingTheory.AdicCompletion.Completeness Mathlib.RingTheory.Adjoin.FG Mathlib.RingTheory.Adjoin.Polynomial.Transcendental Mathlib.RingTheory.Algebraic.Basic Mathlib.RingTheory.Algebraic.Defs Mathlib.RingTheory.Algebraic.Integral Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure Mathlib.RingTheory.AlgebraicIndependent.Basic Mathlib.RingTheory.AlgebraicIndependent.Defs Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis Mathlib.RingTheory.AlgebraicIndependent.Transcendental Mathlib.RingTheory.Coprime.Basic Mathlib.RingTheory.Coprime.Lemmas Mathlib.RingTheory.Derivation.Basic Mathlib.RingTheory.Filtration Mathlib.RingTheory.FiniteType Mathlib.RingTheory.Finiteness.Ideal Mathlib.RingTheory.Finiteness.Nakayama Mathlib.RingTheory.Henselian Mathlib.RingTheory.Ideal.Basic Mathlib.RingTheory.Ideal.Maps Mathlib.RingTheory.Ideal.Maximal Mathlib.RingTheory.Ideal.MinimalPrime.Basic Mathlib.RingTheory.Ideal.MinimalPrime.Localization Mathlib.RingTheory.Ideal.Operations Mathlib.RingTheory.Ideal.Quotient.Basic Mathlib.RingTheory.Ideal.Quotient.Defs Mathlib.RingTheory.Ideal.Quotient.Operations Mathlib.RingTheory.Ideal.UFD Mathlib.RingTheory.Int.Basic Mathlib.RingTheory.IntegralClosure.Algebra.Basic Mathlib.RingTheory.IntegralClosure.GoingDown Mathlib.RingTheory.IntegralClosure.IntegrallyClosed Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic Mathlib.RingTheory.Jacobson.Ring Mathlib.RingTheory.LaurentSeries Mathlib.RingTheory.LocalRing.LocalSubring Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs Mathlib.RingTheory.LocalRing.ResidueField.Basic Mathlib.RingTheory.LocalRing.ResidueField.Defs Mathlib.RingTheory.Localization.AtPrime.Basic Mathlib.RingTheory.Localization.FractionRing Mathlib.RingTheory.Localization.Integral Mathlib.RingTheory.Localization.Submodule Mathlib.RingTheory.MvPolynomial.Basic Mathlib.RingTheory.MvPolynomial.Homogeneous Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous Mathlib.RingTheory.MvPowerSeries.LinearTopology Mathlib.RingTheory.Nakayama Mathlib.RingTheory.Nilpotent.Basic Mathlib.RingTheory.NoetherNormalization Mathlib.RingTheory.Noetherian.Basic Mathlib.RingTheory.Polynomial.Basic Mathlib.RingTheory.Polynomial.RationalRoot Mathlib.RingTheory.Polynomial.Resultant.Basic Mathlib.RingTheory.Polynomial.UniqueFactorization Mathlib.RingTheory.PowerSeries.Basic Mathlib.RingTheory.PowerSeries.Derivative Mathlib.RingTheory.PowerSeries.Evaluation Mathlib.RingTheory.PowerSeries.Expand Mathlib.RingTheory.PowerSeries.Inverse Mathlib.RingTheory.PowerSeries.NoZeroDivisors Mathlib.RingTheory.ReesAlgebra Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity Mathlib.RingTheory.Valuation.Algebraic Mathlib.RingTheory.Valuation.Basic Mathlib.RingTheory.Valuation.LocalSubring Mathlib.RingTheory.Valuation.ValuationSubring Mathlib.SetTheory.Cardinal.Finite Mathlib.Tactic.Abel Mathlib.Tactic.Choose Mathlib.Tactic.ComputeDegree Mathlib.Tactic.DefEqTransformations Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Tactic.FunProp Mathlib.Tactic.GCongr Mathlib.Tactic.IntervalCases Mathlib.Tactic.Lift Mathlib.Tactic.Linarith Mathlib.Tactic.LinearCombination Mathlib.Tactic.Module Mathlib.Tactic.NormNum Mathlib.Tactic.NormNum.Irrational Mathlib.Tactic.NormNum.IsSquare Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.Positivity Mathlib.Tactic.Ring Mathlib.Topology.Algebra.ConstMulAction Mathlib.Topology.Algebra.Group.Quotient Mathlib.Topology.Algebra.Group.SubmonoidClosure Mathlib.Topology.Algebra.InfiniteSum.ENNReal Mathlib.Topology.Algebra.InfiniteSum.Module Mathlib.Topology.Algebra.InfiniteSum.Order Mathlib.Topology.Algebra.InfiniteSum.Ring Mathlib.Topology.Algebra.MetricSpace.Lipschitz Mathlib.Topology.Algebra.Module.Basic Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible Mathlib.Topology.Algebra.Module.Equiv.Basic Mathlib.Topology.Algebra.Module.FiniteDimension Mathlib.Topology.Algebra.Module.LocallyConvex Mathlib.Topology.Algebra.Module.Multilinear.Topology Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap Mathlib.Topology.Algebra.Order.Archimedean Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete Mathlib.Topology.Algebra.Order.Field Mathlib.Topology.Algebra.Order.Floor Mathlib.Topology.Algebra.Polynomial Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Baire.CompleteMetrizable Mathlib.Topology.Baire.Lemmas Mathlib.Topology.ClusterPt Mathlib.Topology.Compactness.Compact Mathlib.Topology.Compactness.Lindelof Mathlib.Topology.Compactness.LocallyCompact Mathlib.Topology.Connected.Basic Mathlib.Topology.Connected.Clopen Mathlib.Topology.Connected.LocallyConnected Mathlib.Topology.Connected.TotallyDisconnected Mathlib.Topology.ContinuousOn Mathlib.Topology.Covering.AddCircle Mathlib.Topology.Covering.Quotient Mathlib.Topology.Defs.Filter Mathlib.Topology.DiscreteSubset Mathlib.Topology.EMetricSpace.Lipschitz Mathlib.Topology.Homeomorph.Lemmas Mathlib.Topology.Homotopy.Lifting Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Topology.Instances.AddCircle.Real Mathlib.Topology.Instances.Matrix Mathlib.Topology.Instances.Real.Lemmas Mathlib.Topology.LocallyConstant.Basic Mathlib.Topology.MetricSpace.Bounded Mathlib.Topology.MetricSpace.Cauchy Mathlib.Topology.MetricSpace.HausdorffDimension Mathlib.Topology.MetricSpace.HausdorffDistance Mathlib.Topology.MetricSpace.ProperSpace Mathlib.Topology.MetricSpace.Pseudo.Defs Mathlib.Topology.MetricSpace.Pseudo.Lemmas Mathlib.Topology.MetricSpace.Pseudo.Real Mathlib.Topology.MetricSpace.Thickening Mathlib.Topology.OpenPartialHomeomorph.IsImage Mathlib.Topology.Order.Basic Mathlib.Topology.Order.Compact Mathlib.Topology.Order.DenselyOrdered Mathlib.Topology.Order.IntermediateValue Mathlib.Topology.Order.LeftRightNhds Mathlib.Topology.Order.LocalExtr Mathlib.Topology.Order.MonotoneContinuity Mathlib.Topology.Order.OrderClosed Mathlib.Topology.Order.Real Mathlib.Topology.Separation.Basic Mathlib.Topology.Separation.CompletelyRegular Mathlib.Topology.Separation.Connected Mathlib.Topology.Separation.Regular Mathlib.Topology.Sequences Mathlib.Topology.UniformSpace.Cauchy Mathlib.Topology.UnitInterval
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+No files to download
+Already decompressed 3794 file(s)
++ case "$mode" in
++ targets=(Paper)
++ lake env python3 -Bu submission/compile.py .tmp/crosscheck/build Paper
+2026-12-28T05:26:56 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['Paper'] modules 133
+2026-12-28T05:26:56 LEAN_PATH .tmp/crosscheck/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T05:26:56 already built 128
+2026-12-28T05:26:56 limits {'jobs': 1, 'guard': 48000, 'pause': False, 'slow': []} control path .tmp/crosscheck/control.json
+2026-12-28T05:26:56 STATUS 128 ok 0 failed 2 ready 0 running
+2026-12-28T05:26:56 RUN Orbit lean -j1 --root=submission -o .tmp/crosscheck/build/Orbit.olean submission/Orbit.lean
+2026-12-28T05:27:07 STATUS 128 ok 0 failed 1 ready 1 running
+2026-12-28T05:27:11 OK Orbit sec 14.2 peakAnonMiB 162
+2026-12-28T05:27:11 RUN Rate lean -j1 --root=submission -o .tmp/crosscheck/build/Rate.olean submission/Rate.lean
+2026-12-28T05:27:17 STATUS 129 ok 0 failed 0 ready 1 running
+--- Rate ---
+'Verification.rate_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Rate
+2026-12-28T05:27:24 OK Rate sec 13.48 peakAnonMiB 163
+2026-12-28T05:27:24 RUN AllOrbits lean -j1 --root=submission -o .tmp/crosscheck/build/AllOrbits.olean submission/AllOrbits.lean
+2026-12-28T05:27:27 STATUS 130 ok 0 failed 0 ready 1 running
+2026-12-28T05:27:37 STATUS 130 ok 0 failed 0 ready 1 running
+--- AllOrbits ---
+def Verification.Trajectory : Set E3 → (E3 → E3) → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a z v => ∀ (t : ℝ), z t ∈ S ∧ HasDerivAt z (v t • unitB B (z t)) t ∧ HasDerivAt v (acceleration B a (z t)) t
+def Verification.AllMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (z : ℝ → E3) (v : ℝ → ℝ),
+    Trajectory S B a z v → Tendsto (fun u => (∫ (t : ℝ) in 0..u, driftRate B s a q (z t) (v t)) / u) atTop (𝓝 0)
+def Verification.Omnigenous : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e => ∀ t ∈ s '' V, AllMeans (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.exact_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (many : s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ NoReturn (leaf (U \ Γ) s t) B})
+  (omni : Omnigenous (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.Orbit.periodic_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_orbits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end AllOrbits
+2026-12-28T05:27:39 OK AllOrbits sec 14.68 peakAnonMiB 161
+2026-12-28T05:27:39 RUN Exact lean -j1 --root=submission -o .tmp/crosscheck/build/Exact.olean submission/Exact.lean
+2026-12-28T05:27:47 STATUS 131 ok 0 failed 0 ready 1 running
+--- Exact ---
+def Verification.DenseIrrational : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ ∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)}
+theorem Verification.exact_input : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  IsNestedEquilibrium U Γ B p s →
+    PressureOn (U \ Γ) p s →
+      ∀ {m μ e : ℝ},
+        0 < m →
+          0 < μ →
+            e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → IsQuasisymmetricFilling U Γ B p s :=
+fun {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  filling h law (test_reduction h law mass moment charge many omni)
+theorem Verification.cite : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  Rigidity →
+    IsNestedEquilibrium U Γ B p s →
+      PressureOn (U \ Γ) p s →
+        ∀ {m μ e : ℝ},
+          0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} geometry h law {m μ e} mass moment charge many omni =>
+  apply_rigidity geometry h law (test_reduction h law mass moment charge many omni)
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Exact
+2026-12-28T05:27:54 OK Exact sec 15.4 peakAnonMiB 157
+2026-12-28T05:27:54 RUN Paper lean -j1 --root=submission -o .tmp/crosscheck/build/Paper.olean submission/Paper.lean
+2026-12-28T05:27:57 STATUS 132 ok 0 failed 0 ready 1 running
+2026-12-28T05:28:07 STATUS 132 ok 0 failed 0 ready 1 running
+--- Paper ---
+def Verification.Paper.angles : Set E3 → (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Prop :=
+fun S B s X =>
+  ContDiff ℝ 1 X ∧
+    range X = S ∧
+      (∀ (u v : Plane), X u = X v ↔ ∃ m n, u - v = (2 * Real.pi * ↑m, 2 * Real.pi * ↑n)) ∧
+        (∀ (u : Plane), Function.Injective ⇑(fderiv ℝ X u)) ∧
+          ∃ I G O R,
+            ∀ (u v : Plane),
+              have x := X u;
+              have w := (fderiv ℝ X u) v;
+              inner ℝ (B x) w = I * v.1 + G * v.2 ∧
+                inner ℝ (cross (gradient s x) (B x)) w / ‖gradient s x‖ ^ 2 = O * v.2 - R * v.1
+def Verification.Paper.strength : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    angles S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ ∞ b ∧ (∀ (w : ℝ), b (w + 2 * Real.pi) = b w) ∧ ∀ (θ φ : ℝ), ‖B (X (θ, φ))‖ = b (↑M * θ - ↑N * φ)
+Verification.Paper.angle_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} {X : Plane → E3} :
+  IsJointChart S B s X ↔ angles S B s X
+Verification.Paper.strength_iff {S : Set E3} {B : E3 → E3} {s : E3 → ℝ} : IsQuasisymmetricOn S B s ↔ strength S B s
+Verification.Paper.filling_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} :
+  IsQuasisymmetricFilling U Γ B p s ↔
+    IsNestedEquilibrium U Γ B p s ∧ ∀ t ∈ s '' (U \ Γ), strength (leaf (U \ Γ) s t) B s
+'Verification.Paper.angle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Paper
+2026-12-28T05:28:10 OK Paper sec 15.64 peakAnonMiB 165
+2026-12-28T05:28:10 SUMMARY 133 of 133 ok 0 failed 0 blocked/unrun
+2026-12-28T05:28:10 target Paper OK 0 remaining

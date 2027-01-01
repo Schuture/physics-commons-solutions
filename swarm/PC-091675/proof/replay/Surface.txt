@@ -1,0 +1,5 @@
+'Orbit.Surface.heights' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.heights.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z] {c : ℝ}
+  (hc : c < S.F) :
+  ∃ h,
+    StrictMono h ∧ Tendsto h atTop (𝓝 S.F) ∧ (∀ (i : ℕ), h i ∈ Ioo c S.F) ∧ ∀ (i : ℕ) (z : Z), S.f z = h i → S.D z ≠ 0

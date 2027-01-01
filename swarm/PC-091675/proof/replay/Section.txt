@@ -1,0 +1,4 @@
+'Orbit.Surface.section_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.section_at.{u_1} {a b t : ℝ} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z) (z : Z)
+  (he : S.line z t = S.F) (inside : t ∈ Ioo a b) :
+  ∃ l ∈ Ioo a t, ∃ r ∈ Ioo t b, ∃ p, p 0 = t ∧ ∀ᶠ (y : ℝ) in 𝓝 0, S.GraphAt z l r p y

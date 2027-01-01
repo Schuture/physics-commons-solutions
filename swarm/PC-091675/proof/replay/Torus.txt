@@ -1,0 +1,4 @@
+'Angles.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.Repeats.cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.box {X Y : Plane} (ind : Independent X Y) (z : Torus) (I J : Set ℝ) (u : I ∈ 𝓝 0) (v : J ∈ 𝓝 0) :
+  {w | ∃ y ∈ J, ∃ t ∈ I, w = z + q (y • Y) + q (t • X)} ∈ 𝓝 z

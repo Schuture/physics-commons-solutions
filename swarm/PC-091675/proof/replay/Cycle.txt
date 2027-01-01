@@ -1,0 +1,4 @@
+'Cycle.twoTurns' depends on axioms: [propext, Classical.choice, Quot.sound]
+Cycle.twoTurns.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (k : ℕ) (v : ℕ → Z → ℝ) (T : Z → Z)
+  (steps : ∀ i < k, Step (v i) (v (i + 1))) (cycle : ∀ (x : Z), v k x = v 0 (T x)) (cont : Continuous (v 0)) (x : Z) :
+  v 0 (T (T x)) = v 0 x

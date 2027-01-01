@@ -1,0 +1,46 @@
++++ dirname ../../submission/diagnostic/check-cached.sh
+++ cd ../../submission/diagnostic
+++ pwd
++ here=submission/diagnostic
+++ realpath ../diagnostic
++ work=.tmp/diagnostic
+++ realpath ../build
++ export LEAN_PATH=.tmp/diagnostic:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean LEAN_NUM_THREADS=1
++ LEAN_PATH=.tmp/diagnostic:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
++ LEAN_NUM_THREADS=1
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ ulimit -s 65536
++ date -Is
+2026-12-28T06:36:35-05:00
++ lean -j1 -s65536 --root=submission/diagnostic -o .tmp/diagnostic/CachedTest.olean submission/diagnostic/CachedTest.lean
+Diagnostic.profile_checked (s : Kind) (steps : (valid s && finalRows s) = true) (tests : recombinations s = true) :
+  s.Checked
+'Diagnostic.profile_checked' depends on axioms: [propext, Classical.choice, Quot.sound]
++ date -Is
+2026-12-28T06:36:51-05:00
++ /usr/bin/time -v lean -j1 -s65536 submission/diagnostic/TestCached.lean
+Command terminated by signal 15
+	Command being timed: "lean -j1 -s65536 submission/diagnostic/TestCached.lean"
+	User time (seconds): 3557.71
+	System time (seconds): 15.20
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 59:39.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 3681220
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 41
+	Minor (reclaiming a frame) page faults: 98919
+	Voluntary context switches: 27621
+	Involuntary context switches: 8547
+	Swaps: 0
+	File system inputs: 2768
+	File system outputs: 0
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

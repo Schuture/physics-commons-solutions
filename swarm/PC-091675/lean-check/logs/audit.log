@@ -1,0 +1,155 @@
+verified Git files 0cf8fd578b51f12e71214f2035cbcd991de359fc c249a4ee31818a3a18850ef9f2bf52d330b28fba 4844 [('.gitignore', 1), ('.json', 2), ('.lean', 4696), ('.md', 79), ('.py', 63), ('.toml', 1), ('LICENSE', 1), ('lean-toolchain', 1)]
+manifest and toolchain match copies
+
+QS 4696 Lean files
+bytes 100578724 decide +kernel literal matches 2077
+imports by prefix [('Mathlib', 13246), ('QS', 10976)]
+attributes [('elab_as_elim', 1), ('expose', 3571), ('ext', 1), ('refl', 1), ('simp', 44), ('symm', 1)] commands []
+format/control characters besides tab and line breaks []
+option linter.all 7 ['false']
+option linter.deprecated 1 ['false']
+option linter.unusedSectionVars 151 ['false']
+option linter.unusedSimpArgs 237 ['false']
+option linter.unusedTactic 87 ['false']
+option linter.unusedVariables 223 ['false']
+option maxHeartbeats 4543 min 350000 max 1000000000
+option maxRecDepth 804 min 8192 max 1000000
+option maxSynthPendingDepth 1 min 3 max 3
+flags (raw text including comment matches) 10
+QS/Lib/IndependentClockExclusionJetRegular.lean 6 admit /-! All terms independent of the pairs in a row admit a scalar
+QS/Lib/ParticularAlgBounded.lean 15 admit itself admit the stable residues of ParticularAlgResidues. -/
+QS/Lib/ParticularPlaceSublineTest.lean 6 admit profile after using Q. The remaining cubic and quartic admit a direct
+QS/Lib/PressureInputTable.lean 1283 unseal modules. The soundness proofs unseal it locally. -/
+QS/Proofs/FifthResponse.lean 8 opaque Everything is in the orthonormal frame. Keep the four input arrays opaque. -/
+QS/Proofs/JointBoozerLocal.lean 405 admit /-- Two continuous periods that form a basis at `t₀` admit no extra period in the closed unit
+QS/Proofs/RankOneCircle_witness.lean 9 admit in physical coordinates. The reflected examples admit the same disks. -/
+QS/Statements/ConicFifthSlots.lean 13 admit admit representations realizing the stated polynomials in the lower inputs.
+QS/Statements/PeriodicMomentRigidity_witness.lean 9 admit /-- Arbitrary forcing coefficients admit stationary data when both means are
+QS/Statements/Rigidity.lean 19 admit Levels of constant strength also admit preferred angles. If `curl B = μ B` throughout
+
+replay 45 Lean files
+bytes 212224 decide +kernel literal matches 0
+imports by prefix [('Abel', 2), ('Angular', 2), ('Band', 1), ('Between', 1), ('Bounce', 3), ('Composed', 1), ('Concrete', 1), ('Contact', 1), ('Critical', 1), ('Crossings', 1), ('Current', 1), ('Cycle', 1), ('Deficit', 1), ('Directions', 1), ('Duration', 1), ('Equilibrium', 1), ('Factor', 1), ('FieldTime', 1), ('Gap', 1), ('Inversion', 1), ('Jets', 1), ('Lap', 1), ('Lifted', 1), ('Mathlib', 72), ('Maxima', 1), ('Means', 1), ('OnePhase', 1), ('Orders', 1), ('Ordinary', 1), ('Peaks', 1), ('Periodic', 1), ('Physical', 1), ('Powers', 2), ('Primitive', 1), ('QS', 29), ('Radial', 2), ('Reduction', 1), ('Return', 1), ('Root', 1), ('Section', 1), ('Segment', 1), ('Surface', 1), ('SurfacePeriod', 2), ('Torus', 2), ('Winding', 1), ('Window', 1)]
+attributes [('simp', 6)] commands [('#check', 56), ('#print', 95)]
+format/control characters besides tab and line breaks []
+flags (raw text including comment matches) 0
+sha256 3fb131d6a580b55885e3f976172f68647a1cb2e9490a682826400ce55ed9b249 Abel.lean
+sha256 265dee69d4e28b37a5357354df4c7c3ab354b89e39d94ea8a513cd297cd9ccb8 Angular.lean
+sha256 2567e900a7616c7b81d9ab5db8e37c710d5335a083c9f5f502d45743806cd992 Band.lean
+sha256 6419e03d13875e294596952430ff0c7c013a3327f5a0ef69377d4aebc35cb5ae Between.lean
+sha256 0b817c41f1d3f123918fa9827609cfff82cf7dc566701f520c21facbd2629639 Bounce.lean
+sha256 6849e389400a72ea4c06940b557f0b6c7f81b799d03295e870ec2957edd98a79 Composed.lean
+sha256 8571842887ad319fc6581b9288c0c88e6ddb447849968d704dafcea91ba70bf6 Concrete.lean
+sha256 69e8f8176dc610b607fba36dffdc809afe6277569c97be0afff26015b1ae3d52 Contact.lean
+sha256 057afd45ca25364fb02e967b5bd14e5035aad9e7ca3c1b78c7651a664a68a578 Critical.lean
+sha256 d7809dfa3dd044eb4e7c8981b8d8c554fce4281d217a435a2ef482df4c3bb25c Crossings.lean
+sha256 f0c08de5d9b9c52de92f1cbf42f9b64cff415381c15b2ceb374e38978c16ced7 Current.lean
+sha256 b92385bf0c89d56d9593a4a1a2df5efadd6178eb7a138a915693cc138288db59 Cycle.lean
+sha256 f1226f7ca14911e56de8946f310690675c90b3d409af91bba379a162aa30363e Deficit.lean
+sha256 55d783de44a789c3f084c660cdebdc23c7852f8756d4badeb40e337a3c574790 Directions.lean
+sha256 dd7843cb7f76aee8063d9cfb3c78087f365b57e9d35eaf83f78121a419f29418 Duration.lean
+sha256 002a14cf1827a9ac54cef25103b27e4263de266ab3242d01eab24c00a9b180b2 Endpoint.lean
+sha256 3f1e82e0b5d9dbef62e7f311ca458178ebdfba575f748989a9665dbbfbfd6827 Equilibrium.lean
+sha256 5af1fe224c9cdf0905b62802dc017cdc87703e5599fb161610b594787b32906b Factor.lean
+sha256 6144e587cc30c849831b366483bca2858c770067e66066bdf9ce4c5acdae8f54 FieldTime.lean
+sha256 572181cb037760bf4c728dbc07b152796df89876612b411f9cee0feb637f95b6 Gap.lean
+sha256 fd5db11ba80e42607756bbd553d09d1054aba74cab37e09fc2e4f23009581a2f Inversion.lean
+sha256 932c654628f9957d4041a6443ff1303d66bd5bfdded43476dc3063ec75957675 Jets.lean
+sha256 d4bb800924a613f02ed0d525c004b6fb36d5205ef0b27428f98cbf3468ca506a Lap.lean
+sha256 7a25c33014ff500850000ff96281df94bb6aa04d485f858c34cce1ffc76d4489 Lifted.lean
+sha256 c1116750b273129ec3b560c737e286c5bd462ecefbdae18b6ac6d0a170ffd5cf Maxima.lean
+sha256 37d123e5a0f133a774d1509df85d03c58b668dd3e09124f4b8e7df7402c46101 Means.lean
+sha256 1a2e9d9633777d79c08bb3590d44bff19f989e656d54464f43d55ed1f2ca6424 OnePhase.lean
+sha256 83654529197eb715345caa33e4eda467a1dc604ae2952afa1c773c6f9400a727 Orders.lean
+sha256 3a00fde80dfb555f7d72d1f447ccdf53d918d178eb51609e44616455c73ee5d0 Ordinary.lean
+sha256 045c701b2e89483180a0d865ce3ce093575a5b8e675a4c2fa966de1cd4207ac5 Peaks.lean
+sha256 4585fa556cb89dab172e20993cbd36c7e856a307627476ff655aa44656d677e3 Periodic.lean
+sha256 0e6358876562e8df3356d6508dab95771a2995a085488bf613313b0e5c21bd5f Physical.lean
+sha256 5fae57aecb08d726f7f6f9d3e7e084dae9c158764a3a30828173d18576f4c36a Powers.lean
+sha256 942b51429ee42b4fc1be0da1a5612cf207cdc815d5be97276f1d2d2a23b85c67 Primitive.lean
+sha256 8766474d5f73057acd83c49fad622cf4b80a22cc8fcf25c40cbf21000119b19d Radial.lean
+sha256 5446f0a8f9e245fa256b1033d96d38d89a8bcdbfef8098dcac38a6532ab2b38e Reduction.lean
+sha256 b124fa3a3c49584da6462f8b959ff8350daad4c57a9ab4d74c61702ff197c542 Return.lean
+sha256 fd054a98d910063337748e065c79c0c8fc761c8c01174b7b2f1b3258bc850cd4 Root.lean
+sha256 82212fb6f4533a0a67c96da00b795629bc5db482d62530bf773f9e4c618b2651 Section.lean
+sha256 19e4f8b4f166ec371288c6ad609996178727682d7e1e6e01c2d7fbb7cfdb7989 Segment.lean
+sha256 c5317f4414d02fc8c772d790912f5c276354162a86fedeb7292c5de98cee11e4 Surface.lean
+sha256 b3502c7192858270f5c993f45693ec64f05531ecbd5e944e44143c72e8586a25 SurfacePeriod.lean
+sha256 466728d59f56a9e15a6929f0eaa65e618b63b77450912c165b8f2ac7b1d15fef Torus.lean
+sha256 41848c8419cd33bb18d231c990afadfdab5c40b75171537183eb5acc861ed9db Winding.lean
+sha256 461c4b5c02c8c792b65da3122cc3ae6de9b804a5969ae7ba9abf12267d6b240c Window.lean
+
+application 26 Lean files
+bytes 66065 decide +kernel literal matches 2
+imports by prefix [('AllOrbits', 1), ('Bridge', 2), ('Endpoint', 3), ('Exact', 5), ('FastIdentity', 1), ('Flight', 1), ('Fresh', 1), ('LinearIdentity', 1), ('Mathlib', 8), ('Means', 3), ('Motion', 1), ('Moving', 1), ('Orbit', 1), ('Paper', 1), ('Parts', 1), ('Pressure', 1), ('QS', 46), ('Rate', 1), ('RowReduction', 1), ('Statements', 1), ('TimeChange', 1), ('TimeDomain', 3), ('TimeFresh', 1), ('WindingCheck', 1)]
+attributes [] commands [('#check', 21), ('#print', 206)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 3 min 600000 max 1000000000
+option maxRecDepth 2 min 1000000 max 1000000
+flags (raw text including comment matches) 0
+
+memo checks 1 Lean files
+bytes 952 decide +kernel literal matches 0
+imports by prefix [('QS', 7)]
+attributes [] commands [('#print', 12)]
+format/control characters besides tab and line breaks []
+flags (raw text including comment matches) 0
+
+diagnostics and conditional implications 16 Lean files
+bytes 28604 decide +kernel literal matches 0
+imports by prefix [('CachedTest', 1), ('ClockTest', 4), ('Lean', 2), ('QS', 6), ('ShellTest', 2), ('StarJet', 1), ('StarPoly', 2), ('StarTest', 2)]
+attributes [] commands [('#check', 5), ('#eval', 14), ('#print', 10)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 1 min 2000000 max 2000000
+flags (raw text including comment matches) 27
+diagnostic/Clock.lean 3 axiom /- Diagnostic only. No theorem, axiom or proof export. Compute the
+diagnostic/Clock.lean 9 #eval #eval compareClock .fast
+diagnostic/Clock.lean 10 #eval #eval compareClock .linear
+diagnostic/Inspect.lean 3 axiom This separate read-only program does not consult the exported axiom cache.
+diagnostic/Inspect.lean 29 Import   let env ← importModules (names.map fun n => ({ module := n } : Import)) {}
+diagnostic/Inspect.lean 47 unsafe           IO.println s!"local unsafe {m} {c.name} generated tag {tag}"
+diagnostic/Inspect.lean 56 axiom           IO.println s!"local axiom {m} {c.name}"
+diagnostic/Inspect.lean 59 unsafe   IO.println s!"local constants {allConstants} safe roots {work.size} theorems {theorems} unsafe {localUnsafe} partial {localPartial} axioms {localAxiom}"
+diagnostic/Inspect.lean 82 unsafe   IO.println s!"visited {seen.size} missing {missing} unsafe-or-partial dependencies {bad} axioms {axioms}"
+diagnostic/Steps.lean 9 #eval #eval checkStepList .fast
+diagnostic/Steps.lean 10 #eval #eval checkStepList .linear
+diagnostic/Strict.lean 3 axiom This separate read-only program does not consult the exported axiom cache.
+diagnostic/Strict.lean 14 Import   let env ← importModules (names.map fun n => ({ module := n } : Import)) {}
+diagnostic/Strict.lean 31 unsafe           if localUnsafe < 30 then IO.println s!"local unsafe {m} {c.name}"
+diagnostic/Strict.lean 39 axiom           IO.println s!"local axiom {m} {c.name}"
+diagnostic/Strict.lean 42 unsafe   IO.println s!"local constants {allConstants} safe roots {work.size} theorems {theorems} unsafe {localUnsafe} partial {localPartial} axioms {localAxiom}"
+diagnostic/Strict.lean 65 unsafe   IO.println s!"visited {seen.size} missing {missing} unsafe-or-partial dependencies {bad} axioms {axioms}"
+diagnostic/TestCached.lean 2 #eval #eval Diagnostic.recombinations .fast
+diagnostic/TestCached.lean 3 #eval #eval Diagnostic.recombinations .linear
+diagnostic/TestFast.lean 3 #eval #eval Diagnostic.valid .fast
+diagnostic/TestFast.lean 4 #eval #eval Diagnostic.finalRows .fast
+diagnostic/TestLinear.lean 3 #eval #eval Diagnostic.valid .linear
+diagnostic/TestLinear.lean 4 #eval #eval Diagnostic.finalRows .linear
+diagnostic/TestShell.lean 6 #eval #eval (List.range 10).map (fun i => ((sectionInput i).terms.length, valid i))
+diagnostic/TestShell.lean 7 #eval #eval matrixInput.length
+diagnostic/TestShell.lean 8 #eval #eval test
+diagnostic/TestStar.lean 5 #eval #eval Diagnostic.Star.test
+
+additional conditional applications 10 Lean files
+bytes 12499 decide +kernel literal matches 1
+imports by prefix [('Calculations', 1), ('ClockCases', 1), ('ClockJoin', 1), ('ConicRows', 1), ('Joined', 2), ('LocalCubicFirstConic', 1), ('LocalCubicPairConic', 1), ('LocalEarlyPairConic', 1), ('LocalParticularConics', 1), ('Narrow', 1), ('PlaceProof', 1), ('PressurePart', 2), ('QS', 13), ('RankChecks', 1), ('RowReduction', 2)]
+attributes [('expose', 1)] commands [('#check', 2), ('#print', 71)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 1 min 8000000 max 8000000
+option maxRecDepth 1 min 1000000 max 1000000
+flags (raw text including comment matches) 0
+
+collected application sources 22 Lean files
+bytes 35368 decide +kernel literal matches 14
+imports by prefix [('ClockJoin', 2), ('FiniteConclusion', 3), ('LineClaim_left_ok', 1), ('LineClaim_right_ok', 1), ('Narrow', 2), ('PlaceProof', 2), ('QS', 19), ('RowReduction', 1), ('SlowCheck_e', 2), ('SlowCheck_q', 2), ('SlowCheck_qa', 2), ('SlowCheck_qb', 2), ('SlowCheck_qc', 2), ('SlowCheck_qd', 2), ('SlowCheck_qe', 2), ('SlowCheck_r', 2), ('SlowCheck_ra', 2), ('SlowCheck_rb', 2), ('SlowCheck_rc', 2), ('SlowCheck_re', 2)]
+attributes [] commands [('#check', 4), ('#print', 126)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 17 min 1500000 max 1000000000
+option maxRecDepth 17 min 16384 max 1000000
+flags (raw text including comment matches) 3
+verified/best/Boundary.lean 17 native It contains no proof by native evaluation. -/
+verified/first/Boundary.lean 5 native It contains no proof by native evaluation. -/
+verified/side/Boundary.lean 19 native It contains no proof by native evaluation. -/
+replay sources on disk 45
+all replay .lean inputs match supplied files byte for byte
+End of inventory

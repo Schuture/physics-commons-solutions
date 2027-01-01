@@ -1,0 +1,29 @@
++++ dirname ../../submission/diagnostic/join.sh
+++ cd ../../submission/diagnostic
+++ pwd
++ here=submission/diagnostic
+++ realpath ../diagnostic-stars
++ star=.tmp/diagnostic-stars
++ cmp .tmp/diagnostic-stars/StarPoly.olean ../diagnostic-shell/StarPoly.olean
+++ realpath ../diagnostic-shell
+++ realpath ../diagnostic
+++ realpath ../build
++ export LEAN_PATH=.tmp/diagnostic-stars:.tmp/diagnostic-shell:.tmp/diagnostic:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean LEAN_NUM_THREADS=1
++ LEAN_PATH=.tmp/diagnostic-stars:.tmp/diagnostic-shell:.tmp/diagnostic:.tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
++ LEAN_NUM_THREADS=1
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ date -Is
+2026-12-28T06:26:56-05:00
++ lean -j1 --root=submission/diagnostic -o .tmp/diagnostic-stars/Calculations.olean submission/diagnostic/Calculations.lean
+def Diagnostic.transverseTests : Bool :=
+Star.test && Shell.test
+def Diagnostic.profileTests : Bool :=
+valid Kind.fast && finalRows Kind.fast && (valid Kind.linear && finalRows Kind.linear)
+Diagnostic.transverse (checked : transverseTests = true) :
+  (Compute.check 23 && Compute.pole) = true ∧ IndependentClock.Shell.CutTest.check = true
+Diagnostic.profiles (checked : profileTests = true) : Kind.fast.Agrees ∧ Kind.linear.Agrees
+'Diagnostic.transverse' depends on axioms: [propext, Quot.sound]
+'Diagnostic.profiles' depends on axioms: [propext, Classical.choice, Quot.sound]
++ date -Is
+2026-12-28T06:27:09-05:00

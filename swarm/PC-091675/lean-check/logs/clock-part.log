@@ -1,0 +1,37 @@
+2026-12-28T06:49:24 base .tmp/mix/build output .tmp/clockpartial cuts ['clock'] changed graph 10
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T06:49:29 RUN QS.Proofs.ClockProfileIdentity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockpartial/src -o .tmp/clockpartial/build/QS/Proofs/ClockProfileIdentity.olean .tmp/clockpartial/src/QS/Proofs/ClockProfileIdentity.lean
+.tmp/clockpartial/src/QS/Proofs/ClockProfileIdentity.lean:17:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockpartial/src/QS/Proofs/ClockProfileIdentity.lean:18:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.ClockProfile.Kind.ProfileTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockProfile.Kind.ProfileTest.fast_agrees : fast.Agrees
+  QS.ClockProfile.Kind.ProfileTest.linear_agrees : linear.Agrees
+constructor:
+  QS.ClockProfile.Kind.ProfileTest.mk (fast_agrees : fast.Agrees) (linear_agrees : linear.Agrees) : ProfileTest
+
+2026-12-28T06:49:35 OK QS.Proofs.ClockProfileIdentity sec 6.292
+2026-12-28T06:49:37 RUN QS.Proofs.ClockProfileDirect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockpartial/src -o .tmp/clockpartial/build/QS/Proofs/ClockProfileDirect.olean .tmp/clockpartial/src/QS/Proofs/ClockProfileDirect.lean
+.tmp/clockpartial/src/QS/Proofs/ClockProfileDirect.lean:16:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockpartial/src/QS/Proofs/ClockProfileDirect.lean:18:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T06:49:44 OK QS.Proofs.ClockProfileDirect sec 7.244
+2026-12-28T06:49:44 compiled 2 of 10 pending ['QS.Lib.ClockMixedPoleProjection', 'QS.Proofs.ClockCurveExclusionBranch', 'QS.Proofs.ClockCurveExclusionFullExclude', 'QS.Proofs.ClockCurveExclusionLocalP5', 'QS.Proofs.ClockCurveExclusionMixed', 'QS.Proofs.ClockCurveExclusionSpin', 'QS.Proofs.CubicPairConic', 'QS.Proofs.EarlyPairConic']

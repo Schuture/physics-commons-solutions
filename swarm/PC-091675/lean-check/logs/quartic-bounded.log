@@ -1,0 +1,57 @@
++ date
+Mon Dec 28 04:41:19 EST 2026
++ /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o ../extra/QS/Data/QuarticRigidityBoundQ4.olean QS/Data/QuarticRigidityBoundQ4.lean
+whnf misses 8388608, entries 2205782
+whnf misses 16777216, entries 2087216
+whnf misses 25165824, entries 1942085
+whnf misses 33554432, entries 1830342
+whnf misses 41943040, entries 1665982
+whnf misses 50331648, entries 1488308
+whnf misses 58720256, entries 1227204
+whnf misses 67108864, entries 971501
+whnf misses 75497472, entries 2766259
+whnf misses 83886080, entries 2423331
+whnf misses 92274688, entries 2154099
+whnf misses 100663296, entries 1864611
+whnf misses 109051904, entries 1595913
+whnf misses 117440512, entries 1308786
+whnf misses 125829120, entries 3122055
+whnf misses 134217728, entries 2868699
+whnf misses 142606336, entries 2621041
+whnf misses 150994944, entries 2311115
+whnf misses 159383552, entries 1968086
+whnf misses 167772160, entries 1741999
+whnf misses 176160768, entries 3541078
+whnf misses 184549376, entries 3265557
+whnf misses 192937984, entries 2972552
+whnf misses 201326592, entries 2690226
+whnf misses 209715200, entries 2432826
+whnf misses 218103808, entries 2203190
+whnf misses 226492416, entries 3993891
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o ../extra/QS/Data/QuarticRigidityBoundQ4.olean QS/Data/QuarticRigidityBoundQ4.lean"
+	User time (seconds): 2253.79
+	System time (seconds): 178.48
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 41:05.33
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 8765708
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 66940
+	Minor (reclaiming a frame) page faults: 20994065
+	Voluntary context switches: 93253
+	Involuntary context switches: 124595
+	Swaps: 0
+	File system inputs: 568872
+	File system outputs: 28152
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date
+Mon Dec 28 05:22:24 EST 2026
++ echo OK
+OK

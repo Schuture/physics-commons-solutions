@@ -1,0 +1,110 @@
+2026-12-28T06:44:51 base .tmp/build out .tmp/extra variant ../bench/bin/low6 workers 1
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T06:44:51 RUN QS.Lib.IndependentClockExclusionLinearLast /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/IndependentClockExclusionLinearLast.olean QS/Lib/IndependentClockExclusionLinearLast.lean
+2026-12-28T06:45:38 OUTPUT QS.Lib.IndependentClockExclusionLinearLast 
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Lib/IndependentClockExclusionLinearLast.olean QS/Lib/IndependentClockExclusionLinearLast.lean"
+	User time (seconds): 41.42
+	System time (seconds): 4.91
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:47.01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 2343876
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 1
+	Minor (reclaiming a frame) page faults: 80527
+	Voluntary context switches: 21817
+	Involuntary context switches: 1755
+	Swaps: 0
+	File system inputs: 64
+	File system outputs: 552
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T06:45:38 OK QS.Lib.IndependentClockExclusionLinearLast sec 47.1
+2026-12-28T06:45:38 SUMMARY 0 failed
+2026-12-28T06:47:29 base .tmp/build out .tmp/extra variant ../bench/bin/low6 workers 2
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T06:47:29 RUN QS.Data.ThirdSpeedLowerJets /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ThirdSpeedLowerJets.olean QS/Data/ThirdSpeedLowerJets.lean
+2026-12-28T06:47:30 RUN QS.Proofs.PlaceZeroSignedQuarticCheck /usr/bin/time -v ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedQuarticCheck.olean QS/Proofs/PlaceZeroSignedQuarticCheck.lean
+2026-12-28T07:08:23 OUTPUT QS.Data.ThirdSpeedLowerJets 
+whnf misses 8388608, entries 175088
+whnf misses 16777216, entries 2071340
+whnf misses 25165824, entries 1863274
+whnf misses 33554432, entries 1613549
+whnf misses 41943040, entries 1335500
+whnf misses 50331648, entries 1075061
+whnf misses 58720256, entries 808434
+whnf misses 67108864, entries 2568932
+whnf misses 75497472, entries 2320482
+whnf misses 83886080, entries 2061732
+whnf misses 92274688, entries 1799374
+whnf misses 100663296, entries 1527105
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Data/ThirdSpeedLowerJets.olean QS/Data/ThirdSpeedLowerJets.lean"
+	User time (seconds): 1191.65
+	System time (seconds): 59.44
+	Percent of CPU this job got: 99%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 20:53.79
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4489328
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 2662
+	Minor (reclaiming a frame) page faults: 2742553
+	Voluntary context switches: 24933
+	Involuntary context switches: 23758
+	Swaps: 0
+	File system inputs: 36016
+	File system outputs: 30352
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:08:23 OK QS.Data.ThirdSpeedLowerJets sec 1254.3
+2026-12-28T07:08:30 OUTPUT QS.Proofs.PlaceZeroSignedQuarticCheck 
+whnf misses 8388608, entries 99260
+whnf misses 16777216, entries 1414515
+whnf misses 25165824, entries 4260370
+whnf misses 33554432, entries 5029721
+whnf misses 41943040, entries 7848929
+whnf misses 50331648, entries 10665439
+whnf misses 58720256, entries 13491810
+whnf misses 67108864, entries 14285232
+whnf misses 75497472, entries 15127697
+	Command being timed: "../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/extra/QS/Proofs/PlaceZeroSignedQuarticCheck.olean QS/Proofs/PlaceZeroSignedQuarticCheck.lean"
+	User time (seconds): 1124.45
+	System time (seconds): 117.30
+	Percent of CPU this job got: 98%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 20:59.68
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7148000
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 51561
+	Minor (reclaiming a frame) page faults: 4298401
+	Voluntary context switches: 74476
+	Involuntary context switches: 73980
+	Swaps: 0
+	File system inputs: 560240
+	File system outputs: 112
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+
+2026-12-28T07:08:30 OK QS.Proofs.PlaceZeroSignedQuarticCheck sec 1260.3
+2026-12-28T07:08:30 SUMMARY 0 failed

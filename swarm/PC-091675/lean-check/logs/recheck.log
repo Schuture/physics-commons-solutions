@@ -1,0 +1,80 @@
++++ dirname ../../submission/diagnostic/recheck.sh
+++ cd ../../submission/diagnostic/..
+++ pwd
++ here=submission
+++ realpath ../mix/build
++ base=.tmp/mix/build
+++ mktemp -d .tmp/recheck.XXXXXX
++ out=.tmp/recheck.N0so78
++ shift
++ PYTHONPATH=submission
++ python3 -B - .tmp/mix/build .tmp/recheck.N0so78 QS.Data.TransverseInvScaledRows QS.Data.TransverseEndSliceFour
++ export LEAN_PATH=.tmp/recheck.N0so78:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean LEAN_NUM_THREADS=1
++ LEAN_PATH=.tmp/recheck.N0so78:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
++ LEAN_NUM_THREADS=1
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ for m in "$@"
++ date -Is
+2026-12-28T06:23:50-05:00
++ /usr/bin/time -v leanchecker -v QS.Data.TransverseInvScaledRows
+replaying QS.Data.TransverseInvScaledRows
+	Command being timed: "leanchecker -v QS.Data.TransverseInvScaledRows"
+	User time (seconds): 47.48
+	System time (seconds): 43.69
+	Percent of CPU this job got: 76%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:59.35
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4379596
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 3794
+	Minor (reclaiming a frame) page faults: 621675
+	Voluntary context switches: 79837
+	Involuntary context switches: 33238
+	Swaps: 0
+	File system inputs: 455328
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T06:25:49-05:00
++ echo 'REPLAYED QS.Data.TransverseInvScaledRows'
+REPLAYED QS.Data.TransverseInvScaledRows
++ for m in "$@"
++ date -Is
+2026-12-28T06:25:49-05:00
++ /usr/bin/time -v leanchecker -v QS.Data.TransverseEndSliceFour
+replaying QS.Data.TransverseEndSliceFour
+	Command being timed: "leanchecker -v QS.Data.TransverseEndSliceFour"
+	User time (seconds): 71.35
+	System time (seconds): 43.51
+	Percent of CPU this job got: 77%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:27.88
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 4345292
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 6238
+	Minor (reclaiming a frame) page faults: 1242340
+	Voluntary context switches: 83394
+	Involuntary context switches: 24032
+	Swaps: 0
+	File system inputs: 731040
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T06:28:17-05:00
++ echo 'REPLAYED QS.Data.TransverseEndSliceFour'
+REPLAYED QS.Data.TransverseEndSliceFour

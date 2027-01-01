@@ -1,0 +1,4 @@
+'Powers.Family.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.Surface.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.period.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z]
+  (ct : S.TaylorContinuous) : ∃ u > 0, ∀ (z : Z), S.f (S.T u z) = S.f z

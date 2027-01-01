@@ -1,0 +1,6 @@
+'Crossings.crossings' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crossings.crossings.{u_1} {Y : Type u_1} [TopologicalSpace Y] {f : Y → ℝ → ℝ} {h a b : ℝ} [PreconnectedSpace Y]
+  (hc : Continuous (Function.uncurry f)) (dc : Continuous fun z => deriv (f z.1) z.2)
+  (prof : ∀ (y : Y), Bounce.Profile (f y)) (ends : ∀ (y : Y), f y a < h ∧ f y b < h)
+  (reg : ∀ (y : Y), ∀ x ∈ Icc a b, f y x = h → deriv (f y) x ≠ 0) (y y' : Y) :
+  Nat.card { x // x ∈ Icc a b ∧ f y x = h } = Nat.card { x // x ∈ Icc a b ∧ f y' x = h }

@@ -1,0 +1,141 @@
+2026-12-28 05:54:39.707737 Stock + explicit QuarticTest .tmp/build .tmp/small/build .tmp/newParts/quartic/build
+subset QS.Proofs.CubicFirstExclusionArc
+pressure QS.Data.QuarticRigidityBoundQ4 .tmp/newParts/quartic/build
+pressure QS.Data.QuarticRigidityBoundSum .tmp/newParts/quartic/build
+subset QS.Proofs.ConicCubicFrequency
+pressure QS.Proofs.QuarticRigidityBounded .tmp/newParts/quartic/build
+pressure QS.Proofs.QuarticRigidityLine .tmp/newParts/quartic/build
+pressure QS.Proofs.QuarticRigidityConstant .tmp/newParts/quartic/build
+pressure QS.Proofs.PressureP5Assembly .tmp/newParts/quartic/build
+subset QS.Proofs.ActiveClockField
+linked 1838 verified ancestors
+2026-12-28 05:55:01.898544 lean -j1 --root=.tmp/resolvedStock -o .tmp/resolvedStock/Parts.olean .tmp/resolvedStock/Parts.lean
+class QS.Quartic.Tables.QuarticTest : Prop
+number of parameters: 0
+fields:
+  QS.Quartic.Tables.QuarticTest.bq4_check : PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+        (PressureInput.terminalO 4 Quartic.Tables.deepIns
+          (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+      true
+constructor:
+  QS.Quartic.Tables.QuarticTest.mk
+    (bq4_check :
+      PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+          (PressureInput.terminalO 4 Quartic.Tables.deepIns
+            (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+        true) :
+    Quartic.Tables.QuarticTest
+.tmp/resolvedStock/Parts.lean:22:0: warning: automatically included section variable(s) unused in theorem `Verification.Parts.rank`:
+  testQuartic
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit testQuartic in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/resolvedStock/Parts.lean:22:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/resolvedStock/Parts.lean:29:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/resolvedStock/Parts.lean:38:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/resolvedStock/Parts.lean:47:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+theorem Verification.Parts.geometry : ∀ [testQuartic : Quartic.Tables.QuarticTest],
+  BinormalMixedRigidity →
+    RankTransverse.MovingInvariants →
+      RankTransverse.ConstantInvariants →
+        ConicFifthSlots →
+          ParticularConics →
+            FullSpeedTest →
+              HalfSpeedTest →
+                ActiveClockField → EarlyPairConic → CubicFirstConic → IndependentClockExclusion → Rigidity :=
+fun [Quartic.Tables.QuarticTest] mixed moving fixed slots conics full half clock pair cubic indep =>
+  Replay.rigidityReduction (rank mixed moving fixed) (definite slots conics full half clock pair cubic indep)
+Verification.Parts.application [testQuartic : Quartic.Tables.QuarticTest] (mixed : BinormalMixedRigidity)
+  (moving : RankTransverse.MovingInvariants) (fixed : RankTransverse.ConstantInvariants) (slots : ConicFifthSlots)
+  (conics : ParticularConics) (full : FullSpeedTest) (half : HalfSpeedTest) (clock : ActiveClockField)
+  (pair : EarlyPairConic) (cubic : CubicFirstConic) (indep : IndependentClockExclusion) {U Γ : Set E3} {B : E3 → E3}
+  {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+  Conclusion U Γ B p s
+'QS.PressureP5Rigidity.of_companions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RankTransverse.rigidity_of_invariants' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ConicCubicFrequency.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.definite' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Parts.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 05:55:21.589225 OK Parts
+2026-12-28 05:55:21.592974 lean -j1 --root=.tmp/resolvedStock -o .tmp/resolvedStock/Resolved.olean .tmp/resolvedStock/Resolved.lean
+class QS.Quartic.Tables.QuarticTest : Prop
+number of parameters: 0
+fields:
+  QS.Quartic.Tables.QuarticTest.bq4_check : PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+        (PressureInput.terminalO 4 Quartic.Tables.deepIns
+          (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+      true
+constructor:
+  QS.Quartic.Tables.QuarticTest.mk
+    (bq4_check :
+      PressureInput.finalCheck 64 64 Quartic.Tables.bq4 180 (4 * 256 ^ 2) 3 0
+          (PressureInput.terminalO 4 Quartic.Tables.deepIns
+            (PressureInput.advT 4 Quartic.Tables.deepIns 4 Quartic.Tables.bounded) 4) =
+        true) :
+    Quartic.Tables.QuarticTest
+.tmp/resolvedStock/Resolved.lean:11:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/resolvedStock/Resolved.lean:20:8: warning: The instance assumption `[Quartic.Tables.QuarticTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Quartic.Tables.QuarticTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+theorem Verification.Resolved.geometry : ∀ [testQuartic : Quartic.Tables.QuarticTest],
+  RankTransverse.MovingInvariants →
+    RankTransverse.ConstantInvariants →
+      ConicFifthSlots →
+        ParticularConics →
+          FullSpeedTest → HalfSpeedTest → EarlyPairConic → CubicFirstConic → IndependentClockExclusion → Rigidity :=
+fun [Quartic.Tables.QuarticTest] moving fixed slots conics full half pair cubic indep =>
+  Parts.geometry BinormalMixedRigidity.proof moving fixed slots conics full half ActiveClockField.proof pair cubic indep
+theorem Verification.Resolved.application : ∀ [testQuartic : Quartic.Tables.QuarticTest],
+  RankTransverse.MovingInvariants →
+    RankTransverse.ConstantInvariants →
+      ConicFifthSlots →
+        ParticularConics →
+          FullSpeedTest →
+            HalfSpeedTest →
+              EarlyPairConic →
+                CubicFirstConic →
+                  IndependentClockExclusion →
+                    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+                      IsNestedEquilibrium U Γ B p s →
+                        Drift.PressureOn (U \ Γ) p s →
+                          ∀ {m μ e : ℝ},
+                            0 < m →
+                              0 < μ →
+                                e ≠ 0 →
+                                  DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun [Quartic.Tables.QuarticTest] moving fixed slots conics full half pair cubic indep {U Γ} {B} {p s} h law {m μ e} mass
+    moment charge many omni =>
+  cite (geometry moving fixed slots conics full half pair cubic indep) h law mass moment charge many omni
+'QS.BinormalMixedRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ActiveClockField.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Resolved.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Resolved.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 05:55:43.898592 OK Resolved

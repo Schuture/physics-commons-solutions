@@ -1,0 +1,6 @@
+'Gap.Pair.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gap.Pair.time' depends on axioms: [propext, Classical.choice, Quot.sound]
+Gap.Pair.distribution {F G : ℝ → ℝ → ℝ} {p q : ℝ → ℝ} {Y : Set ℝ} {H h : ℝ} (s : Pair F G Y p q H) (hh : h ∈ Ioo 0 H)
+  {y z : ℝ} (hy : y ∈ Y) (hz : z ∈ Y) : width F p q h y = width F p q h z
+Gap.Pair.time {F G : ℝ → ℝ → ℝ} {p q : ℝ → ℝ} {Y : Set ℝ} {y H : ℝ} (s : Pair F G Y p q H) {z : ℝ} (hy : y ∈ Y)
+  (hz : z ∈ Y) : q y - p y = q z - p z

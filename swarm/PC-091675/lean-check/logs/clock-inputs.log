@@ -1,0 +1,383 @@
+selected 1125 remaining ['QS.Data.ThirdSpeedPivots', 'QS.Lib.ClockCurveExclusionShiftEnd', 'QS.Lib.ClockEndBalanceBoundedCore', 'QS.Lib.ClockEndBalanceBoundedP5', 'QS.Lib.ClockOrdinaryPoleComboCheck', 'QS.Lib.ClockOrdinaryPoleLinearCheck', 'QS.Lib.ClockOrdinaryPoleSignedCheck', 'QS.Lib.ClockPhaseBranches', 'QS.Lib.ClockPhaseSlowChart', 'QS.Lib.ClockPhaseSlowRead', 'QS.Lib.ClockPhaseSlowResult', 'QS.Lib.ClockRationalProjectionReal', 'QS.Proofs.ClockCurveExclusionAngular', 'QS.Proofs.ClockCurveExclusionElimination', 'QS.Proofs.ClockProfileSteps', 'QS.Proofs.ThirdSpeedExclusion']
+SUPPLEMENTARY BUILD. Memoization patch and split ClockProfileIdentity. Variant modules ['FastIdentity', 'LinearIdentity', 'QS.Data.AlgStarMixed', 'QS.Data.ClockRationalProjectionRealCheck', 'QS.Data.ClockRationalProjectionWindowChecks', 'QS.Data.ClockSylvesterTests', 'QS.Data.FifthBridgeFull', 'QS.Data.FifthBridgeHalf', 'QS.Data.FifthShapeFull', 'QS.Data.FifthShapeHalf', 'QS.Data.HalfSpeedLowerJets', 'QS.Data.LargeTiltSeries', 'QS.Data.QuarticRigidityBoundQ4', 'QS.Data.ThirdSpeedLowerJets', 'QS.Data.TransverseEndSliceFour', 'QS.Data.TransverseInvScaledRows', 'QS.Lib.ClockCurveBranchLate', 'QS.Lib.ClockCurveBranchTest', 'QS.Lib.ClockCurveExclusionShiftChecks', 'QS.Lib.ClockDiskInputCompare', 'QS.Lib.ClockDiskInputJac', 'QS.Lib.ClockDiskInputLong', 'QS.Lib.ClockDiskInputWeightFour', 'QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockEndBalanceCoupledLarge', 'QS.Lib.ClockEndBalanceFullLarge', 'QS.Lib.ClockEndBalanceInnerLarge', 'QS.Lib.ClockLeadingMatchCheck', 'QS.Lib.ClockOrdinaryPoleComboCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck', 'QS.Lib.ClockOrdinaryPoleLinearCheck', 'QS.Lib.ClockOrdinaryPoleProfile', 'QS.Lib.ClockOrdinaryPoleSignedCheck', 'QS.Lib.ClockPhaseSlowChecks', 'QS.Lib.ClockUnitPlaceChecks', 'QS.Lib.ClockUnitPlaceLiftChecks', 'QS.Lib.ClockZeroPlaceInitialChecks', 'QS.Lib.ClockZeroPlaceSmallChecks', 'QS.Lib.ClockZeroPlaceSteepChecks', 'QS.Lib.IndependentClockExclusionLinearLast', 'QS.Lib.IndependentClockExclusionSeriesInitial', 'QS.Lib.ShellCutCheck', 'QS.Proofs.AlgFastConicScale', 'QS.Proofs.AlgFastRowsFirst', 'QS.Proofs.AlgSecondaryDirect', 'QS.Proofs.AlgStarDirect', 'QS.Proofs.AngularHOneCheck', 'QS.Proofs.ClockProfileCached', 'QS.Proofs.ClockProfileSteps', 'QS.Proofs.LargeTiltEndpointCheck', 'QS.Proofs.PlaceAffineChecks', 'QS.Proofs.PlaceZeroSignedHighplus', 'QS.Proofs.PlaceZeroSignedQuarticCheck', 'QS.Proofs.PlaceZeroSignedSlowH', 'QS.Proofs.TransverseCenterRightDirect']
+2026-12-28T07:12:22 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Data.ThirdSpeedPivots', 'QS.Lib.ClockCurveExclusionShiftEnd', 'QS.Lib.ClockEndBalanceBoundedCore', 'QS.Lib.ClockEndBalanceBoundedP5', 'QS.Lib.ClockOrdinaryPoleComboCheck', 'QS.Lib.ClockOrdinaryPoleLinearCheck', 'QS.Lib.ClockOrdinaryPoleSignedCheck', 'QS.Lib.ClockPhaseBranches', 'QS.Lib.ClockPhaseSlowChart', 'QS.Lib.ClockPhaseSlowRead', 'QS.Lib.ClockPhaseSlowResult', 'QS.Lib.ClockRationalProjectionReal', 'QS.Proofs.ClockCurveExclusionAngular', 'QS.Proofs.ClockCurveExclusionElimination', 'QS.Proofs.ClockProfileSteps', 'QS.Proofs.ThirdSpeedExclusion'] modules 694
+2026-12-28T07:12:22 LEAN_PATH .tmp/mix/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T07:12:22 already built 678
+2026-12-28T07:12:22 limits {'jobs': 3, 'guard': 14000, 'pause': False, 'slow': []} control path .tmp/mix/control.json
+2026-12-28T07:12:22 limits {'jobs': 3, 'guard': 20800, 'pause': False, 'slow': []}
+2026-12-28T07:12:22 STATUS 678 ok 0 failed 10 ready 0 running
+2026-12-28T07:12:22 RUN QS.Proofs.ClockProfileSteps ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockProfileSteps.olean QS/Proofs/ClockProfileSteps.lean
+2026-12-28T07:12:22 RUN QS.Lib.ClockPhaseSlowChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseSlowChart.olean QS/Lib/ClockPhaseSlowChart.lean
+2026-12-28T07:12:22 RUN QS.Lib.ClockPhaseSlowRead lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseSlowRead.olean QS/Lib/ClockPhaseSlowRead.lean
+2026-12-28T07:12:27 OK QS.Lib.ClockPhaseSlowChart sec 5.07 peakAnonMiB 191
+2026-12-28T07:12:27 RUN QS.Lib.ClockRationalProjectionReal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockRationalProjectionReal.olean QS/Lib/ClockRationalProjectionReal.lean
+2026-12-28T07:12:28 OK QS.Lib.ClockPhaseSlowRead sec 5.55 peakAnonMiB 189
+2026-12-28T07:12:28 RUN QS.Data.ThirdSpeedPivots lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Data/ThirdSpeedPivots.olean QS/Data/ThirdSpeedPivots.lean
+2026-12-28T07:12:32 OK QS.Lib.ClockRationalProjectionReal sec 4.83 peakAnonMiB 187
+2026-12-28T07:12:32 RUN QS.Proofs.ClockCurveExclusionElimination lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockCurveExclusionElimination.olean QS/Proofs/ClockCurveExclusionElimination.lean
+2026-12-28T07:12:33 STATUS 681 ok 0 failed 6 ready 3 running
+2026-12-28T07:12:36 OK QS.Data.ThirdSpeedPivots sec 8.47 peakAnonMiB 313
+2026-12-28T07:12:36 RUN QS.Lib.ClockPhaseSlowResult lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseSlowResult.olean QS/Lib/ClockPhaseSlowResult.lean
+2026-12-28T07:12:37 OK QS.Proofs.ClockCurveExclusionElimination sec 4.36 peakAnonMiB 179
+2026-12-28T07:12:37 RUN QS.Lib.ClockEndBalanceBoundedCore lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceBoundedCore.olean QS/Lib/ClockEndBalanceBoundedCore.lean
+2026-12-28T07:12:42 OK QS.Lib.ClockEndBalanceBoundedCore sec 4.82 peakAnonMiB 187
+2026-12-28T07:12:42 RUN QS.Proofs.ThirdSpeedExclusion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ThirdSpeedExclusion.olean QS/Proofs/ThirdSpeedExclusion.lean
+2026-12-28T07:12:42 OK QS.Lib.ClockPhaseSlowResult sec 5.58 peakAnonMiB 191
+2026-12-28T07:12:42 RUN QS.Lib.ClockCurveExclusionShiftEnd lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockCurveExclusionShiftEnd.olean QS/Lib/ClockCurveExclusionShiftEnd.lean
+2026-12-28T07:12:43 STATUS 685 ok 0 failed 6 ready 3 running
+2026-12-28T07:12:45 OK QS.Proofs.ThirdSpeedExclusion sec 3.39 peakAnonMiB 152
+2026-12-28T07:12:45 RUN QS.Lib.ClockPhaseBranches lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockPhaseBranches.olean QS/Lib/ClockPhaseBranches.lean
+2026-12-28T07:12:47 OK QS.Lib.ClockCurveExclusionShiftEnd sec 5.1 peakAnonMiB 183
+2026-12-28T07:12:47 RUN QS.Proofs.ClockCurveExclusionAngular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/ClockCurveExclusionAngular.olean QS/Proofs/ClockCurveExclusionAngular.lean
+2026-12-28T07:12:50 OK QS.Lib.ClockPhaseBranches sec 4.86 peakAnonMiB 185
+2026-12-28T07:12:50 RUN QS.Lib.ClockEndBalanceBoundedP5 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockEndBalanceBoundedP5.olean QS/Lib/ClockEndBalanceBoundedP5.lean
+2026-12-28T07:12:52 OK QS.Proofs.ClockCurveExclusionAngular sec 4.83 peakAnonMiB 181
+2026-12-28T07:12:52 RUN QS.Lib.ClockOrdinaryPoleLinearCheck ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleLinearCheck.olean QS/Lib/ClockOrdinaryPoleLinearCheck.lean
+2026-12-28T07:12:53 STATUS 689 ok 0 failed 2 ready 3 running
+2026-12-28T07:12:54 OK QS.Lib.ClockEndBalanceBoundedP5 sec 4.12 peakAnonMiB 184
+2026-12-28T07:12:54 RUN QS.Lib.ClockOrdinaryPoleSignedCheck ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleSignedCheck.olean QS/Lib/ClockOrdinaryPoleSignedCheck.lean
+2026-12-28T07:13:03 STATUS 690 ok 0 failed 1 ready 3 running
+2026-12-28T07:13:05 OK QS.Lib.ClockOrdinaryPoleSignedCheck sec 11.32 peakAnonMiB 270
+2026-12-28T07:13:05 RUN QS.Lib.ClockOrdinaryPoleComboCheck ../bench/bin/low6 -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/ClockOrdinaryPoleComboCheck.olean QS/Lib/ClockOrdinaryPoleComboCheck.lean
+2026-12-28T07:13:13 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:13:23 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:13:34 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:13:44 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:13:54 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:14:04 STATUS 691 ok 0 failed 0 ready 3 running
+2026-12-28T07:14:10 OK QS.Lib.ClockOrdinaryPoleLinearCheck sec 77.62 peakAnonMiB 636
+2026-12-28T07:14:14 STATUS 692 ok 0 failed 0 ready 2 running
+2026-12-28T07:14:24 STATUS 692 ok 0 failed 0 ready 2 running
+2026-12-28T07:14:34 STATUS 692 ok 0 failed 0 ready 2 running
+2026-12-28T07:14:44 STATUS 692 ok 0 failed 0 ready 2 running
+2026-12-28T07:14:54 OK QS.Lib.ClockOrdinaryPoleComboCheck sec 108.85 peakAnonMiB 802
+2026-12-28T07:14:54 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:15 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:35 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:15:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:15 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:36 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:46 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:16:56 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:06 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:16 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:26 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:36 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:46 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:17:56 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:06 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:17 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:27 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:37 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:47 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:18:57 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:07 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:17 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:27 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:37 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:48 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:19:58 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:08 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:18 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:28 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:38 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:48 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:20:58 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:08 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:18 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:29 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:39 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:49 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:21:59 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:22:09 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:22:19 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:22:29 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:22:39 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:22:49 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:00 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:10 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:20 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:30 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:40 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:23:50 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:00 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:10 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:20 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:31 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:41 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:24:51 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:01 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:11 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:21 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:31 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:41 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:25:51 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:02 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:12 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:22 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:32 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:42 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:26:52 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:02 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:12 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:22 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:33 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:43 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:27:53 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:03 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:13 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:23 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:33 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:43 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:28:53 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:03 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:14 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:24 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:34 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:44 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:29:54 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:04 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:14 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:24 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:34 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:30:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:15 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:35 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:31:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:16 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:26 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:36 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:46 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:32:56 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:06 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:16 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:26 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:36 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:47 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:33:57 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:07 limits {'jobs': 2, 'guard': 14000, 'pause': False, 'slow': []}
+2026-12-28T07:34:07 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:17 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:27 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:37 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:47 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:34:57 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:07 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:17 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:28 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:38 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:48 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:35:58 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:08 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:18 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:28 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:38 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:48 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:36:59 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:09 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:19 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:29 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:39 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:49 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:37:59 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:38:09 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:38:19 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:38:30 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:38:40 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:38:50 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:00 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:10 limits {'jobs': 1, 'guard': 14000, 'pause': False, 'slow': []}
+2026-12-28T07:39:10 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:20 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:30 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:40 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:39:50 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:00 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:11 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:21 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:31 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:41 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:40:51 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:01 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:11 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:21 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:31 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:42 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:41:52 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:02 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:12 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:22 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:32 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:42 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:42:52 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:02 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:13 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:23 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:33 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:43 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:43:53 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:03 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:13 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:23 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:33 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:44 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:44:54 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:04 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:14 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:24 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:34 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:44 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:45:54 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:04 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:14 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:35 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:46:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:15 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:35 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:47:56 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:06 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:16 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:26 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:36 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:46 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:48:56 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:06 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:16 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:27 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:37 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:47 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:49:57 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:07 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:17 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:27 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:37 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:47 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:50:57 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:08 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:18 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:28 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:38 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:48 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:51:58 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:08 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:18 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:28 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:39 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:49 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:52:59 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:09 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:19 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:29 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:39 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:49 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:53:59 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:54:10 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:54:20 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:54:30 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:54:40 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:54:50 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:00 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:10 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:20 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:30 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:41 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:55:51 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:01 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:11 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:21 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:31 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:41 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:56:51 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:01 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:11 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:22 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:32 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:42 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:57:52 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:02 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:12 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:22 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:32 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:42 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:58:53 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:03 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:13 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:23 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:33 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:43 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T07:59:53 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:03 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:13 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:24 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:34 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:44 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:00:54 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:04 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:14 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:24 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:34 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:44 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:01:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:15 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:25 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:35 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:45 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:02:55 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:03:05 STATUS 693 ok 0 failed 0 ready 1 running
+2026-12-28T08:03:15 STATUS 693 ok 0 failed 0 ready 1 running
+--- QS.Proofs.ClockProfileSteps ---
+whnf misses 8388608, entries 295842
+whnf misses 16777216, entries 380497
+whnf misses 8388608, entries 2119505
+whnf misses 16777216, entries 1881824
+whnf misses 25165824, entries 1939010
+whnf misses 33554432, entries 2044937
+whnf misses 41943040, entries 2141003
+whnf misses 50331648, entries 2249975
+whnf misses 58720256, entries 2156005
+whnf misses 67108864, entries 2429053
+whnf misses 8388608, entries 2016453
+whnf misses 16777216, entries 1792805
+whnf misses 25165824, entries 1556467
+whnf misses 33554432, entries 1308064
+whnf misses 41943040, entries 1118187
+whnf misses 50331648, entries 919578
+whnf misses 58720256, entries 2760845
+whnf misses 67108864, entries 2675495
+whnf misses 75497472, entries 2820806
+--- end QS.Proofs.ClockProfileSteps
+2026-12-28T08:03:20 FAIL QS.Proofs.ClockProfileSteps exit -15 sec 3057.56 peakAnonMiB 2917
+2026-12-28T08:03:20 SUMMARY 693 of 694 ok 1 failed 0 blocked/unrun
+2026-12-28T08:03:20 failure QS.Proofs.ClockProfileSteps
+2026-12-28T08:03:20 target QS.Data.ThirdSpeedPivots OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockCurveExclusionShiftEnd OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockEndBalanceBoundedCore OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockEndBalanceBoundedP5 OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockOrdinaryPoleComboCheck OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockOrdinaryPoleLinearCheck OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockOrdinaryPoleSignedCheck OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockPhaseBranches OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockPhaseSlowChart OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockPhaseSlowRead OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockPhaseSlowResult OK 0 remaining
+2026-12-28T08:03:20 target QS.Lib.ClockRationalProjectionReal OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ClockCurveExclusionAngular OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ClockCurveExclusionElimination OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ClockProfileSteps INCOMPLETE 1 remaining
+2026-12-28T08:03:20 target QS.Proofs.ThirdSpeedExclusion OK 0 remaining

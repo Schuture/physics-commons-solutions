@@ -1,0 +1,77 @@
+2026-12-28 06:51:17.483522 Supplementary memoization build .tmp/build .tmp/small/build .tmp/mix/build
+mixed QS.Data.FifthShapeFull
+mixed QS.Data.FifthShapeHalf
+mixed QS.Data.HalfSpeedLowerJets
+mixed QS.Data.TransverseInvRawNormal
+mixed QS.Data.HalfSpeedPivots
+mixed QS.Data.TransverseInvRawArea
+pressure QS.Data.QuarticRigidityBoundQ4 .tmp/mix/build
+mixed QS.Data.TransverseInvRawR43
+mixed QS.Data.TransverseInvN
+mixed QS.Data.TransverseInvScaledRows
+mixed QS.Proofs.TransverseInvCorrect
+mixed QS.Proofs.TransverseInvConstant
+pressure QS.Data.QuarticRigidityBoundSum .tmp/mix/build
+pressure QS.Proofs.QuarticRigidityBounded .tmp/mix/build
+mixed QS.Data.FifthBridgeHalf
+mixed QS.Data.FifthBridgeFull
+pressure QS.Proofs.QuarticRigidityLine .tmp/mix/build
+mixed QS.Proofs.ConicFifthSlots
+pressure QS.Proofs.QuarticRigidityConstant .tmp/mix/build
+mixed QS.Proofs.HalfSpeedTest
+mixed QS.Proofs.FullSpeedTest
+pressure QS.Proofs.PressureP5Assembly .tmp/mix/build
+mixed RowReduction
+linked 1934 verified ancestors
+2026-12-28 06:51:48.139891 lean -j1 --root=.tmp/pressurepart -o .tmp/pressurepart/Moving.olean .tmp/pressurepart/Moving.lean
+def QS.RankTransverse.V.FormalMoving : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K ≠ 0 → z.D z.rad = 0 ∧ z.D z.mom = 0 ∨ V.Repeated z.K (z.D z.K)
+def QS.RankTransverse.V.FormalConstant : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K = 0 → z.D z.T = 0
+theorem Verification.Moving.fixed : ConstantInvariants :=
+V.constant_of_formal V.formalConstant
+theorem Verification.Moving.rank : V.FormalMoving → TransverseKernelRigidity :=
+fun moving => rigidity_of_invariants (V.moving_of_formal moving) fixed
+theorem Verification.Moving.application : V.FormalMoving →
+  PressureP5Rigidity →
+    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving fifth {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving fifth) h law mass moment charge many omni
+'QS.RankTransverse.V.formalConstant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 06:51:59.435461 OK Moving
+2026-12-28 06:51:59.440471 lean -j1 --root=.tmp/pressurepart -o .tmp/pressurepart/PressurePart.olean .tmp/pressurepart/PressurePart.lean
+theorem Verification.PressurePart.pressure : ParticularConics →
+  EarlyPairConic → CubicFirstConic → IndependentClockExclusion → PressureP5Rigidity :=
+fun conics pair cubic indep =>
+  PressureP5Rigidity.of_companions ConicFifthSlots.proof conics FullSpeedTest.proof HalfSpeedTest.proof
+    ActiveClockField.proof pair ConicCubicFrequency.proof cubic indep
+theorem Verification.PressurePart.application : RankTransverse.V.FormalMoving →
+  ParticularConics →
+    EarlyPairConic →
+      CubicFirstConic →
+        IndependentClockExclusion →
+          ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+            IsNestedEquilibrium U Γ B p s →
+              Drift.PressureOn (U \ Γ) p s →
+                ∀ {m μ e : ℝ},
+                  0 < m →
+                    0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving conics pair cubic indep {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving conics pair cubic indep) h law mass moment charge many omni
+'QS.ConicFifthSlots.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.FullSpeedTest.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.HalfSpeedTest.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.PressurePart.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28 06:52:13.476348 OK PressurePart

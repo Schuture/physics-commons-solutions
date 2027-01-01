@@ -1,0 +1,4 @@
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.radial_formula {B : E3 → E3} {s : E3 → ℝ} {x : E3} (nz : B x ≠ 0) (d : DifferentiableAt ℝ B x)
+  (tangent : inner ℝ (B x) (gradient s x) = 0) (current : inner ℝ (curl B x) (gradient s x) = 0) (h : ℝ) :
+  radial B s h x = (2 * h / ‖B x‖ - 1) * transverse B s x

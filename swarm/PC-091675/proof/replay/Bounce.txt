@@ -1,0 +1,7 @@
+'Bounce.Strip.lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Strip.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Bounce.Strip.lengths {a b H : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} (s : Strip F G Y a b H) {y y' r : ℝ} (hy : y ∈ Y)
+  (hy' : y' ∈ Y) (hr : r ∈ Ioo 0 H) :
+  (volume.restrict (Icc a b)).real {z | F y z < r} = (volume.restrict (Icc a b)).real {z | F y' z < r}
+Bounce.Strip.finite {a b H : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} (s : Strip F G Y a b H) (hne : Y.Nonempty) :
+  {u | u ∈ Ioo 0 H ∧ ∃ y ∈ Y, ∃ x ∈ Ioo a b, F y x = u ∧ HasDerivAt (F y) 0 x}.Finite

@@ -1,0 +1,34 @@
+Verification.all_row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ}
+  (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0) (many : DenseIrrational (U \ Γ) B s)
+  (omni : Omnigenous (U \ Γ) B s m μ e) : Conclusion U Γ B p s
+'Verification.all_row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+Verification.time_row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ}
+  (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0) (av : TimeHypotheses (U \ Γ) B s m μ e) : Conclusion U Γ B p s
+'Verification.time_row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+def QS.TransverseKernelRigidity : Prop :=
+∀ (d : RankOne.Data) (L : ℝ),
+  d.c.InV →
+    d.RegularOn Set.univ → d.HasPeriod L → d.RiccatiOn Set.univ → d.TransverseRowsOn Set.univ → d.ConstantOn Set.univ
+def QS.PressureP5Rigidity : Prop :=
+∀ (d : PressureData) (J : Set ℝ),
+  J.Nonempty → IsPreconnected J → d.RegularOn J → d.CompatibleOn J → Pressure.P5 d J ∧ Pressure.Pi d J → d.ConstantOn J
+theorem Verification.from_rows : TransverseKernelRigidity → PressureP5Rigidity → Rigidity :=
+fun transverse fifth =>
+  Replay.rigidityReduction
+    (OneCircle.rankOneCircle_of RankOneDisk.proof transverse BinormalMixedRigidity.proof BinormalSliceRigidity.proof)
+    (DefiniteCircle.of_companions ClosedFrenetCircle.proof DefiniteBoozerDisk.proof RadialTransport.proof
+      PressureRows.proof fifth)
+Verification.row_reduction (transverse : TransverseKernelRigidity) (fifth : PressureP5Rigidity) {U Γ : Set E3}
+  {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s)
+  (av : Drift.DenseMeans (U \ Γ) B s) : Conclusion U Γ B p s
+'QS.RankOneDisk.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.BinormalMixedRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.BinormalSliceRigidity.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.DefiniteBoozerDisk.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ClosedFrenetCircle.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PressureRows.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RadialTransport.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.row_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]

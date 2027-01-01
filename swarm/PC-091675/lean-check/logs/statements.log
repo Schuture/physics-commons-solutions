@@ -1,0 +1,242 @@
+@[reducible] def QS.E3 : Type :=
+EuclideanSpace ℝ (Fin 3)
+def QS.cross : QS.E3 → QS.E3 → QS.E3 :=
+fun v w => WithLp.toLp 2 ((crossProduct v.ofLp) w.ofLp)
+def QS.partialDeriv : (QS.E3 → QS.E3) → QS.E3 → Fin 3 → Fin 3 → ℝ :=
+fun F x j i => ((fderiv ℝ F x) (EuclideanSpace.single j 1)).ofLp i
+def QS.divergence : (QS.E3 → QS.E3) → QS.E3 → ℝ :=
+fun F x => ∑ i, QS.partialDeriv F x i i
+def QS.curl : (QS.E3 → QS.E3) → QS.E3 → QS.E3 :=
+fun F x =>
+  !₂[QS.partialDeriv F x 1 2 - QS.partialDeriv F x 2 1, QS.partialDeriv F x 2 0 - QS.partialDeriv F x 0 2,
+    QS.partialDeriv F x 0 1 - QS.partialDeriv F x 1 0]
+structure QS.IsMagnetohydrostatic (U : Set QS.E3) (B : QS.E3 → QS.E3) (p : QS.E3 → ℝ) : Prop
+number of parameters: 3
+fields:
+  QS.IsMagnetohydrostatic.isOpen : IsOpen U
+  QS.IsMagnetohydrostatic.field_smooth : ContDiffOn ℝ (↑⊤) B U
+  QS.IsMagnetohydrostatic.pressure_smooth : ContDiffOn ℝ (↑⊤) p U
+  QS.IsMagnetohydrostatic.solenoidal : ∀ x ∈ U, QS.divergence B x = 0
+  QS.IsMagnetohydrostatic.balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x
+constructor:
+  QS.IsMagnetohydrostatic.mk {U : Set QS.E3} {B : QS.E3 → QS.E3} {p : QS.E3 → ℝ} (isOpen : IsOpen U)
+    (field_smooth : ContDiffOn ℝ (↑⊤) B U) (pressure_smooth : ContDiffOn ℝ (↑⊤) p U)
+    (solenoidal : ∀ x ∈ U, QS.divergence B x = 0) (balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x) :
+    QS.IsMagnetohydrostatic U B p
+def QS.solidCover : Set (ℝ × ℝ × ℝ) :=
+{u | u.2.1 ^ 2 + u.2.2 ^ 2 < 1}
+def QS.IsOpenSolidTorus : Set QS.E3 → Prop :=
+fun U =>
+  ∃ F,
+    ContDiffOn ℝ (↑⊤) F QS.solidCover ∧
+      F '' QS.solidCover = U ∧
+        (∀ u ∈ QS.solidCover, Function.Bijective ⇑(fderiv ℝ F u)) ∧
+          ∀ u ∈ QS.solidCover, ∀ v ∈ QS.solidCover, F u = F v ↔ u.2 = v.2 ∧ QS.SameAngle u.1 v.1
+structure QS.IsClosedCurve (γ : ℝ → QS.E3) (L : ℝ) : Prop
+number of parameters: 2
+fields:
+  QS.IsClosedCurve.period_pos : 0 < L
+  QS.IsClosedCurve.periodic : Function.Periodic γ L
+  QS.IsClosedCurve.contDiff : ContDiff ℝ 1 γ
+  QS.IsClosedCurve.injOn : Set.InjOn γ (Set.Ico 0 L)
+  QS.IsClosedCurve.deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0
+constructor:
+  QS.IsClosedCurve.mk {γ : ℝ → QS.E3} {L : ℝ} (period_pos : 0 < L) (periodic : Function.Periodic γ L)
+    (contDiff : ContDiff ℝ 1 γ) (injOn : Set.InjOn γ (Set.Ico 0 L)) (deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0) :
+    QS.IsClosedCurve γ L
+def QS.IsMagneticAxis : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → Prop :=
+fun U Γ B => Γ ⊆ U ∧ ∃ γ L, QS.IsClosedCurve γ L ∧ Set.range γ = Γ ∧ ∀ (t : ℝ), deriv γ t = B (γ t)
+def QS.leaf : Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun V s t => {x | x ∈ V ∧ s x = t}
+def QS.inside : Set QS.E3 → Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun U Γ s t => Γ ∪ {x | x ∈ U \ Γ ∧ s x ≤ t}
+structure QS.IsFluxLabel (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) : Prop
+number of parameters: 4
+fields:
+  QS.IsFluxLabel.smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ)
+  QS.IsFluxLabel.pos : ∀ x ∈ U \ Γ, 0 < s x
+  QS.IsFluxLabel.bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c
+  QS.IsFluxLabel.regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0
+  QS.IsFluxLabel.tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0
+  QS.IsFluxLabel.compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsFluxLabel.small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε
+  QS.IsFluxLabel.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W
+constructor:
+  QS.IsFluxLabel.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} (smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ))
+    (pos : ∀ x ∈ U \ Γ, 0 < s x) (bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c) (regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0)
+    (compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t))
+    (connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t))
+    (enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε)
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W) :
+    QS.IsFluxLabel U Γ B s
+structure QS.IsNestedEquilibrium (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsNestedEquilibrium.solid : QS.IsOpenSolidTorus U
+  QS.IsNestedEquilibrium.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsNestedEquilibrium.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsNestedEquilibrium.axis : QS.IsMagneticAxis U Γ B
+  QS.IsNestedEquilibrium.label : QS.IsFluxLabel U Γ B s
+constructor:
+  QS.IsNestedEquilibrium.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s) : QS.IsNestedEquilibrium U Γ B p s
+def QS.SameAngle : ℝ → ℝ → Prop :=
+fun u v => ∃ k, u - v = ↑k * (2 * Real.pi)
+def QS.HasBoozerCoefficients : (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℝ × ℝ → ℝ → ℝ → Prop :=
+fun B s X v b c =>
+  ∀ (u : ℝ × ℝ),
+    have x := X u;
+    have w := (fderiv ℝ X u) v;
+    inner ℝ (B x) w = b ∧ inner ℝ (gradient s x) (QS.cross (B x) w) / ‖gradient s x‖ ^ 2 = c
+structure QS.IsJointChart (S : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) (X : ℝ × ℝ → QS.E3) : Prop
+number of parameters: 4
+fields:
+  QS.IsJointChart.contDiff : ContDiff ℝ 1 X
+  QS.IsJointChart.range_eq : Set.range X = S
+  QS.IsJointChart.fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2
+  QS.IsJointChart.immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u)
+  QS.IsJointChart.coefficients : ∃ bθ bφ cθ cφ,
+      QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ
+constructor:
+  QS.IsJointChart.mk {S : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} {X : ℝ × ℝ → QS.E3} (contDiff : ContDiff ℝ 1 X)
+    (range_eq : Set.range X = S) (fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2)
+    (immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u))
+    (coefficients :
+      ∃ bθ bφ cθ cφ, QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ) :
+    QS.IsJointChart S B s X
+def QS.IsQuasisymmetricOn : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    QS.IsJointChart S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ (↑⊤) b ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.HasPrimitivePhase : (QS.E3 → QS.E3) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun B X M N b =>
+  M.natAbs.Coprime N.natAbs ∧
+    Function.Periodic b (2 * Real.pi) ∧ (∃ u v, b u ≠ b v) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.IsPrimitiveRepresentation : Set QS.E3 →
+  (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun S B s X M N b => QS.IsJointChart S B s X ∧ QS.HasPrimitivePhase B X M N b
+structure QS.IsRegularLabel (V : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsRegularLabel.isOpen : IsOpen V
+  QS.IsRegularLabel.interval_open : IsOpen I
+  QS.IsRegularLabel.interval_connected : I.OrdConnected
+  QS.IsRegularLabel.interval_nonempty : I.Nonempty
+  QS.IsRegularLabel.image_eq : s '' V = I
+  QS.IsRegularLabel.smooth : ContDiffOn ℝ (↑⊤) s V
+  QS.IsRegularLabel.regular : ∀ x ∈ V, gradient s x ≠ 0
+  QS.IsRegularLabel.tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0
+  QS.IsRegularLabel.compact : ∀ t ∈ I, IsCompact (QS.leaf V s t)
+  QS.IsRegularLabel.connected : ∀ t ∈ I, IsConnected (QS.leaf V s t)
+  QS.IsRegularLabel.pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y
+constructor:
+  QS.IsRegularLabel.mk {V : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ} (isOpen : IsOpen V)
+    (interval_open : IsOpen I) (interval_connected : I.OrdConnected) (interval_nonempty : I.Nonempty)
+    (image_eq : s '' V = I) (smooth : ContDiffOn ℝ (↑⊤) s V) (regular : ∀ x ∈ V, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0) (compact : ∀ t ∈ I, IsCompact (QS.leaf V s t))
+    (connected : ∀ t ∈ I, IsConnected (QS.leaf V s t))
+    (pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y) : QS.IsRegularLabel V B p s I
+structure QS.IsAngularFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 6
+fields:
+  QS.IsAngularFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsAngularFilling.equilibrium : QS.IsEquilibrium U B p
+  QS.IsAngularFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsAngularFilling.label : QS.IsRegularLabel (U \ Γ) B p s I
+  QS.IsAngularFilling.enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsAngularFilling.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W
+  QS.IsAngularFilling.angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b
+constructor:
+  QS.IsAngularFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ}
+    (solid : QS.IsOpenSolidTorus U) (equilibrium : QS.IsEquilibrium U B p) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsRegularLabel (U \ Γ) B p s I)
+    (enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W)
+    (angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b) :
+    QS.IsAngularFilling U Γ B p s I
+structure QS.IsQuasisymmetricFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsQuasisymmetricFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsQuasisymmetricFilling.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsQuasisymmetricFilling.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsQuasisymmetricFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsQuasisymmetricFilling.label : QS.IsFluxLabel U Γ B s
+  QS.IsQuasisymmetricFilling.quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s
+constructor:
+  QS.IsQuasisymmetricFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s)
+    (quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s) :
+    QS.IsQuasisymmetricFilling U Γ B p s
+def QS.IsAxisCircle : Set QS.E3 → QS.E3 → QS.E3 → ℝ → Prop :=
+fun Γ o e r => ‖e‖ = 1 ∧ 0 < r ∧ Γ = {x | inner ℝ (x - o) e = 0 ∧ ‖x - o‖ = r}
+def QS.rotateVector : QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun e v y => Real.cos v • y + Real.sin v • QS.cross e y + ((1 - Real.cos v) * inner ℝ y e) • e
+def QS.rotatePoint : QS.E3 → QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun o e v x => o + QS.rotateVector e v (x - o)
+def QS.IsRotationSymmetry : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → QS.E3 → QS.E3 → Prop :=
+fun U Γ B s I o e =>
+  ∀ (v : ℝ),
+    QS.rotatePoint o e v '' U = U ∧
+      (∀ x ∈ U, B (QS.rotatePoint o e v x) = QS.rotateVector e v (B x)) ∧
+        ∀ t ∈ I, QS.rotatePoint o e v '' QS.leaf (U \ Γ) s t = QS.leaf (U \ Γ) s t
+def QS.HasPreferredHelicity : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  (∃ X M N b, QS.IsPrimitiveRepresentation S B s X M N b ∧ QS.IsPreferredMarking B o e r X) ∧
+    ∀ (X : ℝ × ℝ → QS.E3) (M N : ℤ) (b : ℝ → ℝ),
+      QS.IsPrimitiveRepresentation S B s X M N b →
+        (QS.HasWindingPair (QS.coreProjection o e r) X M (-N) ∨ QS.HasWindingPair (QS.coreProjection o e r) X (-M) N) ∧
+          (QS.IsPreferredMarking B o e r X → (M = 1 ∨ M = -1) ∧ N = 0)
+def QS.HasPreferredPhase : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  ∃ X b,
+    QS.IsJointChart S B s X ∧
+      QS.IsPreferredMarking B o e r X ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b u.1
+def QS.ForceFreeProfileOn : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → Prop :=
+fun U Γ B s I =>
+  ∀ (μ : QS.E3 → ℝ), (∀ x ∈ U, QS.curl B x = μ x • B x) → ∃ L, ContDiffOn ℝ (↑⊤) L I ∧ ∀ x ∈ U \ Γ, μ x = L (s x)
+def QS.Rigidity : Prop :=
+∀ (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ),
+  QS.IsQuasisymmetricFilling U Γ B p s →
+    ∃ o e r,
+      QS.IsAxisCircle Γ o e r ∧
+        QS.IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧
+          (∃ t₀ ∈ s '' (U \ Γ), ∀ t ∈ s '' (U \ Γ), t ≤ t₀ → ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B) ∧
+            (∀ t ∈ s '' (U \ Γ),
+                ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                  QS.HasPreferredHelicity (QS.leaf (U \ Γ) s t) B s o e r) ∧
+              (∀ t ∈ s '' (U \ Γ),
+                  QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                    QS.HasPreferredPhase (QS.leaf (U \ Γ) s t) B s o e r) ∧
+                QS.ForceFreeProfileOn U Γ B s (s '' (U \ Γ))
+def QS.Rigidity_witness : Prop :=
+(∀ (p₀ : ℝ),
+    QS.IsQuasisymmetricFilling QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant (fun x => p₀)
+      QS.FillingExample.s) ∧
+  QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ) = QS.FillingExample.I ∧
+    QS.IsAxisCircle QS.FillingExample.Γ 0 QS.FillingExample.north 1 ∧
+      QS.IsRotationSymmetry QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant QS.FillingExample.s
+          (QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ)) 0 QS.FillingExample.north ∧
+        ∀ t ∈ QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ),
+          ¬QS.HasConstantStrength (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+                QS.FillingExample.resonant ∧
+            QS.HasPreferredPhase (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+              QS.FillingExample.resonant QS.FillingExample.s 0 QS.FillingExample.north 1
+def QS.FillingExample.U : Set QS.E3 :=
+{x | QS.FillingExample.s x < 1 / 4}
+def QS.FillingExample.Γ : Set QS.E3 :=
+{x | QS.FillingExample.q x = 1 ∧ x.ofLp 2 = 0}
+def QS.FillingExample.s : QS.E3 → ℝ :=
+fun x => (QS.FillingExample.q x - 1) ^ 2 + QS.FillingExample.q x * x.ofLp 2 ^ 2
+def QS.FillingExample.resonant : QS.E3 → QS.E3 :=
+fun x => !₂[-x.ofLp 1 / QS.FillingExample.q x, x.ofLp 0 / QS.FillingExample.q x, 0]
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]

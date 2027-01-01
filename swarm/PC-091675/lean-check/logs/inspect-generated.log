@@ -1,0 +1,189 @@
++ date -Is
+2026-12-28T05:58:07-05:00
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ sha256sum ../../submission/logs/modules-stock.txt
+d263f593fe24580bbbdc3af0648c793f2fdc728812c8411baaae6652982deeae  ../../submission/logs/modules-stock.txt
++ /usr/bin/time -v lean -j1 --run ../../submission/diagnostic/Inspect.lean ../../submission/logs/modules-stock.txt
+local partial QS.Lib.DoubleSeries QS.DS.mpow._unsafe_rec
+local partial Jets Angles.jet._unsafe_rec
+local unsafe QS.Proofs.ZeroJoinFixedData QS.Meridian.Fixed.Branch.ctorIdx._impl generated tag true
+local partial QS.Proofs.IsoFixedRows QS.Meridian.Fixed.Scale.Pick.Tracks._unsafe_rec
+local partial QS.Proofs.IsoTestTower QS.Meridian.High.Join.Tower._unsafe_rec
+local partial QS.Proofs.IsodynamicJoinLayer QS.IsoJoin.Zp._unsafe_rec
+local partial QS.Proofs.FlatFrontierKernel QS.FrontierRows.Kernel.row._unsafe_rec
+local partial QS.Proofs.FlatFrontierKernel QS.FrontierRows.Kernel.column._unsafe_rec
+local partial QS.Proofs.FlatFrontierInput QS.FrontierRows.Input.rem._unsafe_rec
+local partial QS.Proofs.FlatFrontierKernelShape QS.FrontierRows.Kernel.iterateRow._unsafe_rec
+local partial QS.Proofs.CoreFormalJets QS.CoreFormal.Tube.rep._unsafe_rec
+local partial QS.Proofs.CoreZeroVanishing QS.CoreZero.Van._unsafe_rec
+local partial QS.Proofs.CoreZeroPeaks QS.CoreZero.Background.rowF._unsafe_rec
+local partial QS.Proofs.CoreZeroGenerated QS.CoreZero.Cylinder.cartList._unsafe_rec
+local partial QS.Proofs.CoreZeroGainWords QS.CoreZero.Orbit.word._unsafe_rec
+local partial QS.Proofs.CoreZeroGainFrozen QS.CoreZero.Orbit.plain._unsafe_rec
+local partial QS.Proofs.CoreZeroElimFrozen QS.CoreZero.Elim.swaps._unsafe_rec
+local partial QS.Proofs.CoreZeroElimFrozen QS.CoreZero.Elim.fr._unsafe_rec
+local partial QS.Proofs.CoreZeroElimFrozen QS.CoreZero.Elim.frozen._unsafe_rec
+local partial QS.Proofs.CoreZeroElimLeibniz QS.CoreZero.Elim.divide._unsafe_rec
+local partial QS.Proofs.CoreZeroElimTest QS.CoreZero.Elim.miss._unsafe_rec
+local partial QS.Defs.PressureSources QS.Pressure.harmonic._unsafe_rec
+local partial QS.Defs.PressureShape QS.Pressure.shape._unsafe_rec
+local unsafe QS.Lib.ParticularPlaceFormula QS.PressurePlace.Formula.ctorIdx._impl generated tag true
+local partial QS.Lib.ParticularPlaceFormula QS.PressurePlace.Formula.val._unsafe_rec
+local partial QS.Lib.ParticularPlaceFormula QS.PressurePlace.Formula.safe._unsafe_rec
+local partial QS.Lib.ParticularPlaceFormula QS.PressurePlace.Formula.poly._unsafe_rec
+local unsafe QS.Lib.ClockProfileOrder QS.ClockProfile.Kind.ctorIdx._impl generated tag true
+local partial QS.Lib.ClockProfileSparse QS.ClockProfile.P.mulAux._unsafe_rec
+local partial QS.Lib.ClockProfileSparse QS.ClockProfile.P.merge._unsafe_rec
+local partial QS.Lib.ClockProfileSparse QS.ClockProfile.P.pow._unsafe_rec
+local partial QS.Lib.ClockProfileSparse QS.ClockProfile.P.sum._unsafe_rec
+local partial QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.val._unsafe_rec
+local partial QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.code._unsafe_rec
+local partial QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.sum._unsafe_rec
+local partial QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.ok._unsafe_rec
+local partial QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.prod._unsafe_rec
+local unsafe QS.Lib.ActiveClockFieldForms QS.ActiveClock.Form.ctorIdx._impl generated tag true
+local partial QS.Lib.ActiveClockFieldPacked QS.ActiveClock.Packed.prod._unsafe_rec
+local partial QS.Lib.ActiveClockFieldRewrite QS.ActiveClock.Packed.strip._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionJetCore QS.ClockCurve.Curve.Slice.degree._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionJetCore QS.ClockCurve.Curve.Slice.Pair.powP._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionJetCore QS.ClockCurve.Curve.Slice.reduce._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionJetCore QS.ClockCurve.Curve.Slice.mon._unsafe_rec
+local partial QS.Lib.PressureInputTable QS.PressureInput.powO._unsafe_rec
+local partial QS.Lib.PressureInputTable QS.PressureInput.sumO._unsafe_rec
+local partial QS.Lib.PressureInputTable QS.PressureInput.insT._unsafe_rec
+local partial QS.Lib.PressureInputShape QS.PressureInput.shapeO._unsafe_rec
+local partial QS.Lib.PressureInputSources QS.PressureInput.harmonicO._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionLiftCode QS.ClockCurve.Curve.Slice.Lift.raised._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionFractionCode QS.ClockCurve.Curve.Slice.Lift.Frac.response._unsafe_rec
+local partial QS.Lib.ClockCurveExclusionFractionModes QS.ClockCurve.Curve.Fraction.response._unsafe_rec
+local partial QS.Lib.ClockMixedJetCode QS.ClockCurve.Curve.Mixed.Jet.indices._unsafe_rec
+local partial QS.Lib.ClockMixedJetCode QS.ClockCurve.Curve.Mixed.Jet.total._unsafe_rec
+local partial QS.Lib.ClockMixedJetSymbol QS.ClockCurve.Curve.Mixed.Jet.Symbol.compute._unsafe_rec
+local partial QS.Lib.ClockMixedJetSymbol QS.ClockCurve.Curve.Mixed.Jet.Symbol.mon._unsafe_rec
+local partial QS.Lib.ClockMixedJetCurrent QS.ClockCurve.Curve.Mixed.Jet.Current.loss._unsafe_rec
+local partial QS.Lib.ClockProfileSeries QS.ClockProfile.J.prod._unsafe_rec
+local partial QS.Lib.ClockProfileSeries QS.ClockProfile.J.read._unsafe_rec
+local partial QS.Lib.ClockProfileSeries QS.ClockProfile.J.pow._unsafe_rec
+local partial QS.Lib.ClockProfileRows QS.ClockProfile.State.geom._unsafe_rec
+local partial QS.Lib.ClockProfileReduction QS.ClockProfile.P.coeff._unsafe_rec
+local partial QS.Lib.ClockProfileReduction QS.ClockProfile.P.quot._unsafe_rec
+local partial QS.Lib.ClockProfileReduction QS.ClockProfile.P.plug._unsafe_rec
+local partial QS.Lib.ClockProfileCells QS.ClockProfile.P.denom._unsafe_rec
+local partial QS.Lib.ClockProfileCells QS.ClockProfile.Cell.sparse._unsafe_rec
+local partial QS.Lib.ClockProfileCells QS.ClockProfile.P.collect._unsafe_rec
+local unsafe QS.Lib.ClockProfileMatrix QS.ClockProfile.Minor.ctorIdx._impl generated tag true
+local partial QS.Lib.ClockProfileReplace QS.ClockProfile.Plan.run._unsafe_rec
+local partial QS.Lib.ClockProfileReplace QS.ClockProfile.Plan.cost._unsafe_rec
+local partial QS.Lib.ClockProfileReplace QS.ClockProfile.Cell.get._unsafe_rec
+local unsafe QS.Lib.ClockProfileBounds QS.ClockProfile.Mode.ctorIdx._impl generated tag true
+local partial QS.Lib.ClockProfileStages QS.ClockProfile.J.product._unsafe_rec
+local partial QS.Lib.ClockProfileStages QS.ClockProfile.J.packed._unsafe_rec
+local partial QS.Lib.ClockProfileStages QS.ClockProfile.Steps.state._unsafe_rec
+local partial QS.Lib.MixedArcWeight QS.MixedArc.Scale.Chain._unsafe_rec
+local partial QS.Lib.MixedArcLead QS.MixedArc.Scale.ThinAt._unsafe_rec
+local partial QS.Defs.RankOneSources QS.RankOne.Data.sources._unsafe_rec
+local partial QS.Defs.RankOneRows QS.RankOne.Data.shape._unsafe_rec
+local partial QS.Lib.MixedArcRise QS.MixedArc.Rise.Seq._unsafe_rec
+local partial QS.Proofs.TransverseAlgTower QS.RankTransverse.V.Boundary.seq._unsafe_rec
+local partial QS.Proofs.TransverseAlgWindow QS.RankTransverse.V.Fast.Four.pow._unsafe_rec
+local partial QS.Proofs.TransverseAlgTape QS.RankTransverse.V.Fast.Tape.pow._unsafe_rec
+local partial QS.Proofs.TransverseInvFalling QS.RankTransverse.V.falling._unsafe_rec
+local partial QS.Proofs.TransverseEndRows QS.RankTransverse.V.nominal._unsafe_rec
+local partial QS.Lib.ActiveClockFieldEuler QS.ActiveClock.Euler.Below._unsafe_rec
+local unsafe QS.Lib.AlgLargeTiltForms QS.LargeTilt.Slot.ctorIdx._impl generated tag true
+local partial QS.Lib.AlgStarJet QS.PressurePlace.SeriesJet.subst._unsafe_rec
+local partial QS.Lib.ParticularPlaceWeight QS.PressurePlace.Face.degN._unsafe_rec
+local partial QS.Lib.ParticularPlaceSubstitute QS.PressurePlace.Face.substitute._unsafe_rec
+local partial QS.Lib.ParticularPlaceSubstitute QS.PressurePlace.Face.substituteM._unsafe_rec
+local partial QS.Lib.ParticularPlaceSubstitute QS.PressurePlace.Face.power._unsafe_rec
+local partial QS.Lib.AlgStarVariation QS.PressurePlace.SeriesJet.variation._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionGuard QS.IndependentClock.Shell.lower._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionSlice QS.IndependentClock.Slice.horner._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionChecks QS.IndependentClock.Pole.Formula.add._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionChecks QS.IndependentClock.Pole.Formula.mul._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionChecks QS.IndependentClock.Pole.Formula.pack._unsafe_rec
+local unsafe QS.Lib.IndependentClockDimensionChecks QS.IndependentClock.Pole.Formula.Term.ctorIdx._impl generated tag true
+local partial QS.Lib.IndependentClockDimensionChecks QS.IndependentClock.Pole.Formula.value._unsafe_rec
+local unsafe QS.Lib.AngularHOneDiff QS.AngularHOne.Form.ctorIdx._impl generated tag true
+local partial QS.Lib.AngularHOneDiff QS.AngularHOne.Form.diff._unsafe_rec
+local partial QS.Lib.AngularHOneDiff QS.AngularHOne.Form.init._unsafe_rec
+local partial QS.Lib.AngularHOneDiff QS.AngularHOne.Form.val._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionBoundary QS.IndependentClock.Direction.Jet._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionLie QS.IndependentClock.Shell.Lie.shape._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionLie QS.IndependentClock.Shell.Lie.homogeneous._unsafe_rec
+local partial QS.Lib.IndependentClockDimensionLie QS.IndependentClock.Shell.Lie.next._unsafe_rec
+local partial QS.Lib.IndependentClockExclusionLead QS.ClockExclusion.Site.Ordinary.product._unsafe_rec
+local partial QS.Lib.IndependentClockExclusionProxy QS.ClockExclusion.Edge.factor._unsafe_rec
+local partial QS.Lib.IndependentClockExclusionBoundedFace QS.ClockExclusion.Edge.prod._unsafe_rec
+local partial QS.Lib.IndependentClockExclusionBoundedFace QS.ClockExclusion.Edge.sum._unsafe_rec
+local unsafe QS.Lib.IndependentClockExclusionLine QS.ClockExclusion.Site.LinearSpin.ctorIdx._impl generated tag true
+local partial QS.Lib.ParticularPlaceSignPoly QS.PressurePlace.Face.lower._unsafe_rec
+local unsafe QS.Lib.LargeTiltSeriesRows QS.LargeTilt.Series.Axis.ctorIdx._impl generated tag true
+local unsafe QS.Lib.LargeTiltSeriesRows QS.LargeTilt.Series.Form.ctorIdx._impl generated tag true
+local partial QS.Lib.LargeTiltSeriesRows QS.LargeTilt.Series.Form.val._unsafe_rec
+local partial QS.Lib.LargeTiltSeriesUnique QS.LargeTilt.Series.Form.lin._unsafe_rec
+local partial QS.Lib.LargeTiltSeriesJet QS.LargeTilt.Series.Jet.power._unsafe_rec
+local partial QS.Lib.LargeTiltSeriesJet QS.LargeTilt.Series.Jet.run._unsafe_rec
+local partial QS.Lib.LargeTiltEndpointTrial QS.LargeTilt.Endpoint.trial._unsafe_rec
+local partial QS.Lib.LargeTiltRowsCheck QS.LargeTilt.Rows.high._unsafe_rec
+local partial QS.Lib.LargeTiltRowsCheck QS.LargeTilt.Rows.fits._unsafe_rec
+local partial QS.Lib.LargeTiltSeriesTrial QS.LargeTilt.Series.trial._unsafe_rec
+local partial QS.Lib.LargeTiltSeriesElim QS.LargeTilt.Series.Elim.power._unsafe_rec
+local partial QS.Lib.ParticularAlgSymbols QS.ParticularAlg.Symbols.Form.value._unsafe_rec
+local partial QS.Lib.ParticularAlgSymbols QS.ParticularAlg.Symbols.Form.poly._unsafe_rec
+local unsafe QS.Lib.ParticularAlgSymbols QS.ParticularAlg.Symbols.Form.ctorIdx._impl generated tag true
+local partial QS.Lib.ParticularAlgSymbols QS.ParticularAlg.Symbols.Form.ok._unsafe_rec
+local partial QS.Lib.ParticularAlgFastTop QS.ParticularAlg.Fast.sum._unsafe_rec
+local partial QS.Lib.ParticularPlaceJet QS.PressurePlace.Face.rise._unsafe_rec
+local partial QS.Lib.ParticularPlaceNominal QS.PressurePlace.Face.jetF._unsafe_rec
+local partial QS.Lib.ShellCutJets QS.IndependentClock.Shell.CutTest.full._unsafe_rec
+local partial QS.Lib.ShellCutJets QS.IndependentClock.Shell.CutTest.encode._unsafe_rec
+local partial QS.Proofs.AlgFastBranchRank QS.ParticularAlg.Fast.Branch.Signed.Normal.add._unsafe_rec
+local partial QS.Proofs.AlgFastBranchRank QS.ParticularAlg.Fast.Branch.Signed.Normal.step._unsafe_rec
+local partial QS.Proofs.AlgFastBranchRank QS.ParticularAlg.Fast.Branch.Signed.Normal.value._unsafe_rec
+local unsafe QS.Proofs.AlgFastRowsBound QS.ParticularAlg.Fast.Rows.Budget.ctorIdx._impl generated tag true
+local partial QS.Proofs.AlgFastRowsScaled QS.ParticularAlg.Fast.Rows.norm._unsafe_rec
+local partial QS.Proofs.AlgFastRowsScaled QS.ParticularAlg.Fast.Rows.Triple.jet._unsafe_rec
+local partial QS.Proofs.AlgFastRowsProbe QS.ParticularAlg.Fast.Rows.linJet._unsafe_rec
+local partial QS.Proofs.AlgFastRowsEuler QS.ParticularAlg.Fast.Rows.Code.jets._unsafe_rec
+local partial QS.Proofs.AlgFastRowsLowJet QS.ParticularAlg.Fast.Rows.Code.Low.jet._unsafe_rec
+local partial QS.Proofs.AlgSignedLiftJets QS.ParticularAlg.Fast.Branch.Signed.NRow.jet._unsafe_rec
+local partial QS.Proofs.AlgIsotropicCheck _private.QS.Proofs.AlgIsotropicCheck.0.QS.Isotropic.Check.applyForm._unsafe_rec
+local partial QS.Proofs.AlgStarAxes QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Axis.mask._unsafe_rec
+local partial QS.Proofs.AlgStarNJets QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Normalization.integral._unsafe_rec
+local partial QS.Proofs.AlgStarNJets QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Normalization.power._unsafe_rec
+local partial QS.Proofs.AlgStarNBand QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Normalization.monomial._unsafe_rec
+local unsafe QS.Proofs.AngularHOneSystem QS.AngularHOne.Coord.ctorIdx._impl generated tag true
+local partial QS.Proofs.PlaceZeroSignedDeriv QS.PressurePlace.SignedZero.Slow.jetsOk._unsafe_rec
+local partial QS.Proofs.PlaceZeroSignedQuarticFace QS.PressurePlace.SignedZero.Quartic.plug._unsafe_rec
+local partial QS.Proofs.PlaceZeroSignedTriangular QS.PressurePlace.SignedZero.Slow.eliminate._unsafe_rec
+local partial QS.Proofs.PlaceZeroSignedTriangular QS.PressurePlace.SignedZero.Slow.elimOk._unsafe_rec
+modules requested 2899 inspected 2899 total imported 8396
+local constants 88379 safe roots 88225 theorems 66859 unsafe 15 partial 139 axioms 0
+visited 166642 missing 0 unsafe-or-partial dependencies 0 axioms #[propext, Classical.choice, Quot.sound]
+	Command being timed: "lean -j1 --run ../../submission/diagnostic/Inspect.lean ../../submission/logs/modules-stock.txt"
+	User time (seconds): 82.14
+	System time (seconds): 9.09
+	Percent of CPU this job got: 89%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:41.72
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 9765312
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 50
+	Minor (reclaiming a frame) page faults: 1011735
+	Voluntary context switches: 56181
+	Involuntary context switches: 1354
+	Swaps: 0
+	File system inputs: 1224
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T05:59:48-05:00

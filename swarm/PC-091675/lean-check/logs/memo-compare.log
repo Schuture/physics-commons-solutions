@@ -1,0 +1,79 @@
+++ command -v lean
++ sha256sum .tmp/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean ../bench/bin/low6
+db7f559d05795e7af52e42bc966c90240a39dcb9712161c54c97afa546e20c00  .tmp/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean
+1a6ef508ca005ee734277f3d3a733d6f2ab470817f8847e791722b1ecc6d97b1  ../bench/bin/low6
++ for bin in lean ../bench/bin/low6
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ lean -j1 --stdin
+<stdin>:1:39: error: Tactic `decide` proved that the proposition
+  299 * 8 = 2391
+is false
++ lean -j1 --stdin
+'testMemRecompute' does not depend on any axioms
++ for bin in lean ../bench/bin/low6
++ ../bench/bin/low6 --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ ../bench/bin/low6 -j1 --stdin
+<stdin>:1:39: error: Tactic `decide` proved that the proposition
+  299 * 8 = 2391
+is false
++ ../bench/bin/low6 -j1 --stdin
+'testMemRecompute' does not depend on any axioms
++ mkdir -p ../bench/low6
++ for f in Data/QuarticRigidityBoundQ3 Lib/RowLiftRowN
++ prefix=../bench/low6/QuarticRigidityBoundQ3
++ [[ 1 != 1 ]]
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/QuarticRigidityBoundQ3.olean ../build/QS/Data/QuarticRigidityBoundQ3.olean
++ sha256sum ../bench/low6/QuarticRigidityBoundQ3.olean ../build/QS/Data/QuarticRigidityBoundQ3.olean
+c4865cd45d46cabe5b88ad3a5f64267dfb4a39110a7edf77ac619c5651519391  ../bench/low6/QuarticRigidityBoundQ3.olean
+c4865cd45d46cabe5b88ad3a5f64267dfb4a39110a7edf77ac619c5651519391  ../build/QS/Data/QuarticRigidityBoundQ3.olean
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/QuarticRigidityBoundQ3.olean.private ../build/QS/Data/QuarticRigidityBoundQ3.olean.private
++ sha256sum ../bench/low6/QuarticRigidityBoundQ3.olean.private ../build/QS/Data/QuarticRigidityBoundQ3.olean.private
+2a1ea2036d1e310504440d7ff0f2499e991493148c3a32f8eca3ed8570d03de1  ../bench/low6/QuarticRigidityBoundQ3.olean.private
+2a1ea2036d1e310504440d7ff0f2499e991493148c3a32f8eca3ed8570d03de1  ../build/QS/Data/QuarticRigidityBoundQ3.olean.private
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/QuarticRigidityBoundQ3.olean.server ../build/QS/Data/QuarticRigidityBoundQ3.olean.server
++ sha256sum ../bench/low6/QuarticRigidityBoundQ3.olean.server ../build/QS/Data/QuarticRigidityBoundQ3.olean.server
+db02a7447a17669d7d86210d69581e4677b4fee5e6e931f52b1e88c4d999b3ca  ../bench/low6/QuarticRigidityBoundQ3.olean.server
+db02a7447a17669d7d86210d69581e4677b4fee5e6e931f52b1e88c4d999b3ca  ../build/QS/Data/QuarticRigidityBoundQ3.olean.server
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/QuarticRigidityBoundQ3.ir ../build/QS/Data/QuarticRigidityBoundQ3.ir
++ sha256sum ../bench/low6/QuarticRigidityBoundQ3.ir ../build/QS/Data/QuarticRigidityBoundQ3.ir
+25949e0cc580fe9b0fce661c81c0738fa1b918b959af4f36cd24f247010d6543  ../bench/low6/QuarticRigidityBoundQ3.ir
+25949e0cc580fe9b0fce661c81c0738fa1b918b959af4f36cd24f247010d6543  ../build/QS/Data/QuarticRigidityBoundQ3.ir
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/QuarticRigidityBoundQ3.ir.sig ../build/QS/Data/QuarticRigidityBoundQ3.ir.sig
++ sha256sum ../bench/low6/QuarticRigidityBoundQ3.ir.sig ../build/QS/Data/QuarticRigidityBoundQ3.ir.sig
+5cee854b7f1af973589b3d99a144cc84c8eabeed9e418435d2c7a67f5a58f2e0  ../bench/low6/QuarticRigidityBoundQ3.ir.sig
+5cee854b7f1af973589b3d99a144cc84c8eabeed9e418435d2c7a67f5a58f2e0  ../build/QS/Data/QuarticRigidityBoundQ3.ir.sig
++ for f in Data/QuarticRigidityBoundQ3 Lib/RowLiftRowN
++ prefix=../bench/low6/RowLiftRowN
++ [[ 1 != 1 ]]
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/RowLiftRowN.olean ../build/QS/Lib/RowLiftRowN.olean
++ sha256sum ../bench/low6/RowLiftRowN.olean ../build/QS/Lib/RowLiftRowN.olean
+8ae28edc167fc551ae2fd35ea50181942d6b87ef119e9b0620036b9e7f3b133a  ../bench/low6/RowLiftRowN.olean
+8ae28edc167fc551ae2fd35ea50181942d6b87ef119e9b0620036b9e7f3b133a  ../build/QS/Lib/RowLiftRowN.olean
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/RowLiftRowN.olean.private ../build/QS/Lib/RowLiftRowN.olean.private
++ sha256sum ../bench/low6/RowLiftRowN.olean.private ../build/QS/Lib/RowLiftRowN.olean.private
+bacc357c40d6448368ee8f20a38c69b97e9b71b9f423bad700ee8210596e8ac5  ../bench/low6/RowLiftRowN.olean.private
+bacc357c40d6448368ee8f20a38c69b97e9b71b9f423bad700ee8210596e8ac5  ../build/QS/Lib/RowLiftRowN.olean.private
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/RowLiftRowN.olean.server ../build/QS/Lib/RowLiftRowN.olean.server
++ sha256sum ../bench/low6/RowLiftRowN.olean.server ../build/QS/Lib/RowLiftRowN.olean.server
+3c4ad0051fc4a632bcdf69c1e4fc0152cb8a9b4679c5d3e6c0a3167d088e4b51  ../bench/low6/RowLiftRowN.olean.server
+3c4ad0051fc4a632bcdf69c1e4fc0152cb8a9b4679c5d3e6c0a3167d088e4b51  ../build/QS/Lib/RowLiftRowN.olean.server
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/RowLiftRowN.ir ../build/QS/Lib/RowLiftRowN.ir
++ sha256sum ../bench/low6/RowLiftRowN.ir ../build/QS/Lib/RowLiftRowN.ir
+d369469e8d8de3cb276653b3ce6dad15bc270c0f444e32b76b06165dd46fc051  ../bench/low6/RowLiftRowN.ir
+d369469e8d8de3cb276653b3ce6dad15bc270c0f444e32b76b06165dd46fc051  ../build/QS/Lib/RowLiftRowN.ir
++ for suffix in olean olean.private olean.server ir ir.sig
++ cmp ../bench/low6/RowLiftRowN.ir.sig ../build/QS/Lib/RowLiftRowN.ir.sig
++ sha256sum ../bench/low6/RowLiftRowN.ir.sig ../build/QS/Lib/RowLiftRowN.ir.sig
+0db313bee8e935dade19f4fd0dafe5fff3ae29e8424355d1037aba379047aadc  ../bench/low6/RowLiftRowN.ir.sig
+0db313bee8e935dade19f4fd0dafe5fff3ae29e8424355d1037aba379047aadc  ../build/QS/Lib/RowLiftRowN.ir.sig

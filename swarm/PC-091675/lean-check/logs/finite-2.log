@@ -1,0 +1,38 @@
+2026-12-28T04:57:08 base .tmp/build output .tmp/conditional cuts ['clock', 'quartic', 'star'] changed graph 77
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T04:57:14 RUN QS.Proofs.AlgStarDirect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/AlgStarDirect.olean .tmp/conditional/src/QS/Proofs/AlgStarDirect.lean
+.tmp/conditional/src/QS/Proofs/AlgStarDirect.lean:42:15: warning: The instance assumption `[StarTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : StarTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest : Prop
+number of parameters: 0
+fields:
+  QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest.direct : (check 23 && pole) = true
+constructor:
+  QS.ParticularAlg.Fast.Branch.Signed.StarSeries.Compute.StarTest.mk (direct : (check 23 && pole) = true) : StarTest
+
+2026-12-28T04:57:22 OK QS.Proofs.AlgStarDirect sec 7.873
+2026-12-28T04:57:25 RUN QS.Proofs.ClockProfileIdentity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional/src -o .tmp/conditional/build/QS/Proofs/ClockProfileIdentity.olean .tmp/conditional/src/QS/Proofs/ClockProfileIdentity.lean
+.tmp/conditional/src/QS/Proofs/ClockProfileIdentity.lean:17:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional/src/QS/Proofs/ClockProfileIdentity.lean:18:8: warning: The instance assumption `[ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.ClockProfile.Kind.ProfileTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockProfile.Kind.ProfileTest.fast_agrees : fast.Agrees
+  QS.ClockProfile.Kind.ProfileTest.linear_agrees : linear.Agrees
+constructor:
+  QS.ClockProfile.Kind.ProfileTest.mk (fast_agrees : fast.Agrees) (linear_agrees : linear.Agrees) : ProfileTest
+
+2026-12-28T04:57:33 OK QS.Proofs.ClockProfileIdentity sec 8.057
+2026-12-28T04:57:33 compiled 8 of 77 pending ['QS.Lib.ClockMixedPoleProjection', 'QS.Proofs.AlgFastBranchFinish', 'QS.Proofs.AlgFastBranchSecondary', 'QS.Proofs.AlgFastBranchSelection', 'QS.Proofs.AlgFastBranchStar', 'QS.Proofs.AlgFastBranchStarTests', 'QS.Proofs.AlgSecondaryCompare', 'QS.Proofs.AlgSecondaryEliminate', 'QS.Proofs.AlgSecondarySection', 'QS.Proofs.AlgSecondaryTransport', 'QS.Proofs.AlgStarApplication', 'QS.Proofs.AlgStarTests', 'QS.Proofs.AngularHOneVBand', 'QS.Proofs.AngularHOneVChart', 'QS.Proofs.AngularHOneVCoeff', 'QS.Proofs.AngularHOneVProof', 'QS.Proofs.AngularHOneVScale', 'QS.Proofs.AngularRigidity', 'QS.Proofs.ClockCurveExclusionBranch', 'QS.Proofs.ClockCurveExclusionFullExclude', 'QS.Proofs.ClockCurveExclusionLocalP5', 'QS.Proofs.ClockCurveExclusionMixed', 'QS.Proofs.ClockCurveExclusionSpin', 'QS.Proofs.ClockProfileDirect', 'QS.Proofs.CubicFirstConic', 'QS.Proofs.CubicPairConic', 'QS.Proofs.DefiniteCircle', 'QS.Proofs.EarlyPairConic', 'QS.Proofs.ParticularAlgPositive', 'QS.Proofs.ParticularAlgSurface', 'QS.Proofs.ParticularAlgebraicity', 'QS.Proofs.ParticularConics', 'QS.Proofs.PressureP5Rigidity', 'QS.Proofs.RankOneCircle', 'QS.Proofs.RankTransverseOpen', 'QS.Proofs.Rigidity', 'QS.Proofs.TransverseCenterBand', 'QS.Proofs.TransverseCenterBridge', 'QS.Proofs.TransverseCenterHOne', 'QS.Proofs.TransverseCenterMiddleCubic', 'QS.Proofs.TransverseCenterMiddleHigh', 'QS.Proofs.TransverseCenterNJets', 'QS.Proofs.TransverseCenterPlane', 'QS.Proofs.TransverseCenterPressure', 'QS.Proofs.TransverseCenterProducts', 'QS.Proofs.TransverseCenterProjection', 'QS.Proofs.TransverseCenterResidual', 'QS.Proofs.TransverseCenterResultant', 'QS.Proofs.TransverseCenterRightCompare', 'QS.Proofs.TransverseCenterRightInput', 'QS.Proofs.TransverseCenterRightOutputs', 'QS.Proofs.TransverseCenterSectionRows', 'QS.Proofs.TransverseCenterTilt', 'QS.Proofs.TransverseCenterTransfer', 'QS.Proofs.TransverseFixedVertical', 'QS.Proofs.TransverseInvMoving', 'QS.Proofs.TransverseInvPath', 'QS.Proofs.TransverseInvTests', 'QS.Proofs.TransverseIsotropicLimit', 'QS.Proofs.TransverseIsotropicSystem', 'QS.Proofs.TransverseKernelRigidity', 'QS.Proofs.TransverseLargeTilt', 'QS.Proofs.TransverseLargeTiltEnd', 'QS.Proofs.TransverseSeventh', 'QS.Proofs.TransverseSeventhCheck', 'QS.Proofs.TransverseSeventhJets', 'QS.Proofs.TransverseSeventhLower', 'QS.Proofs.TransverseSeventhProject', 'QS.Proofs.TransverseSeventhRead']

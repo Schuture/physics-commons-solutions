@@ -1,0 +1,56 @@
+--- a/src/kernel/type_checker.cpp
++++ b/src/kernel/type_checker.cpp
+@@ -541,7 +541,7 @@
+     }
+ 
+     if (!cheap_rec && !cheap_proj) {
+-        m_st->m_whnf_core.insert(mk_pair(e, r));
++        if (m_st->m_whnf_core.size() < 32768) m_st->m_whnf_core.insert(mk_pair(e, r));
+     }
+     return r;
+ }
+@@ -722,17 +722,42 @@
+     if (it != m_st->m_whnf.end())
+         return it->second;
+ 
++    // Limit memoization during a long reduction. Keep costly results
++    // and periodically expire a batch of cheaper ones.
++    struct cache_window {
++        std::vector<expr> keys;
++        uint64_t ticks = 0;
++    };
++    static thread_local cache_window * active = nullptr;
++    cache_window local;
++    flet<cache_window *> save(active, active ? active : &local);
++    auto start = ++active->ticks;
++    if (start % 8388608 == 0)
++        std::fprintf(stderr, "whnf misses %llu, entries %zu\n", (unsigned long long)start, m_st->m_whnf.size());
++    auto remember = [&](expr const & result) {
++        if (start == active->ticks && m_st->m_whnf.size() >= 65536)
++            return;
++        if (active->ticks - start < 512) {
++            if (active->keys.size() >= 2097152) {
++                for (auto const & key : active->keys)
++                    m_st->m_whnf.erase(key);
++                active->keys.clear();
++            }
++            active->keys.push_back(e);
++        }
++        m_st->m_whnf.insert(mk_pair(e, result));
++    };
+     expr t = e;
+     while (true) {
+         expr t1 = whnf_core(t);
+         if (auto v = reduce_nat(t1)) {
+-            m_st->m_whnf.insert(mk_pair(e, *v));
++            remember(*v);
+             return *v;
+         } else if (auto next_t = unfold_definition(t1)) {
+             t = *next_t;
+         } else {
+             auto r = t1;
+-            m_st->m_whnf.insert(mk_pair(e, r));
++            remember(r);
+             return r;
+         }
+     }

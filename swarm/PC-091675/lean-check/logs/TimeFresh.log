@@ -1,0 +1,10 @@
+Verification.physical_filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ}
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (av : Verification.TimeHypotheses (U \ Γ) B s m μ e) :
+  QS.IsQuasisymmetricFilling U Γ B p s
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]

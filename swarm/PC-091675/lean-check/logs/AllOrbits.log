@@ -1,0 +1,16 @@
+def Verification.Trajectory : Set E3 → (E3 → E3) → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a z v => ∀ (t : ℝ), z t ∈ S ∧ HasDerivAt z (v t • unitB B (z t)) t ∧ HasDerivAt v (acceleration B a (z t)) t
+def Verification.AllMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (z : ℝ → E3) (v : ℝ → ℝ),
+    Trajectory S B a z v → Tendsto (fun u => (∫ (t : ℝ) in 0..u, driftRate B s a q (z t) (v t)) / u) atTop (𝓝 0)
+def Verification.Omnigenous : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e => ∀ t ∈ s '' V, AllMeans (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.exact_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (many : s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ NoReturn (leaf (U \ Γ) s t) B})
+  (omni : Omnigenous (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.Orbit.periodic_solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_orbits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_filling' depends on axioms: [propext, Classical.choice, Quot.sound]

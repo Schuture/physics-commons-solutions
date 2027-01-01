@@ -1,0 +1,43 @@
+import QS.Statements.Rigidity
+import QS.Proofs.Rigidity_witness
+import QS.Defs.NestedEquilibrium
+
+/-! Print what the pinned environment actually elaborates. -/
+#print QS.E3
+#print QS.cross
+#print QS.partialDeriv
+#print QS.divergence
+#print QS.curl
+#print QS.IsMagnetohydrostatic
+#print QS.solidCover
+#print QS.IsOpenSolidTorus
+#print QS.IsClosedCurve
+#print QS.IsMagneticAxis
+#print QS.leaf
+#print QS.inside
+#print QS.IsFluxLabel
+#print QS.IsNestedEquilibrium
+#print QS.SameAngle
+#print QS.HasBoozerCoefficients
+#print QS.IsJointChart
+#print QS.IsQuasisymmetricOn
+#print QS.HasPrimitivePhase
+#print QS.IsPrimitiveRepresentation
+#print QS.IsRegularLabel
+#print QS.IsAngularFilling
+#print QS.IsQuasisymmetricFilling
+#print QS.IsAxisCircle
+#print QS.rotateVector
+#print QS.rotatePoint
+#print QS.IsRotationSymmetry
+#print QS.HasPreferredHelicity
+#print QS.HasPreferredPhase
+#print QS.ForceFreeProfileOn
+#print QS.Rigidity
+#print QS.Rigidity_witness
+#print QS.FillingExample.U
+#print QS.FillingExample.Γ
+#print QS.FillingExample.s
+#print QS.FillingExample.resonant
+#check QS.Rigidity_witness.proof
+#print axioms QS.Rigidity_witness.proof

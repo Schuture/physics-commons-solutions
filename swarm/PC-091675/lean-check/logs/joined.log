@@ -1,0 +1,42 @@
+2026-12-28T07:08:53 target Joined roots ['QS.Proofs.RankOneCircle', 'RowReduction', 'QS.Data.ClockProfileSteps', 'QS.Proofs.AlgStarCompute', 'QS.Lib.ShellCutMatrix'] branches [PosixPath('.tmp/ranktwo')] base .tmp/mix/build
+2026-12-28T07:09:31 linked 2823 changed 102 equal public overlaps 0
+2026-12-28T07:09:31 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+2026-12-28T07:09:31 RUN Joined lean -j1 --root=submission/conditional -o .tmp/sumJoined/Joined.olean submission/conditional/Joined.lean
+submission/conditional/Joined.lean:11:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+submission/conditional/Joined.lean:12:2: warning: Try this: 
+  letI̵
+
+The goal is a proposition, so `let` is preferred over `letI`.
+The difference between `let` and `letI` is that `letI` inlines the value.
+But this is not relevant for proofs because of proof irrelevance.
+
+Note: This linter can be disabled with `set_option linter.style.haveILetI false`
+def Diagnostic.transverseTests : Bool :=
+Diagnostic.Star.test && Diagnostic.Shell.test
+theorem Verification.Joined.rank : Diagnostic.transverseTests = true → TransverseKernelRigidity :=
+fun h =>
+  have a := Diagnostic.transverse h;
+  TransverseKernelRigidity.with_tests
+theorem Verification.Joined.geometry : Diagnostic.transverseTests = true → PressureP5Rigidity → Rigidity :=
+fun h fifth => from_rows (rank h) fifth
+theorem Verification.Joined.application : Diagnostic.transverseTests = true →
+  PressureP5Rigidity →
+    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun finite fifth {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry finite fifth) h law mass moment charge many omni
+'Verification.Joined.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Joined.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Joined.application' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+2026-12-28T07:10:11 OK Joined

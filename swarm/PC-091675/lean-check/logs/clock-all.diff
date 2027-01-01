@@ -1,0 +1,407 @@
+--- QS/Data/ClockSylvesterTests.lean
++++ conditional/QS/Data/ClockSylvesterTests.lean
+@@ -295,16 +295,6 @@
+       11129,44387,26845,61880,2304,61211,27767,52802,38945,21444,12856,8570,47615,60206,15056,59667,7870,34346,
+       2066,23880,57248,48449,42848,26964,36029,14955,48605,21690,36866,22227,50599,38529,1814]
+ 
+--- Each minor is interpolated from the actual 20 by 20 matrices.
+--- The other checks evaluate fixed-size resultants and test coprimality.
+-set_option maxRecDepth 32768 in
+--- Check all determinants and the final nonzero resultant without splitting grids.
+-set_option maxHeartbeats 1000000000 in
+-theorem fastTests : fast.tests fast.cachedRow fastData := by
+-  unfold Kind.tests
+-  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel,
+-    by decide +kernel, by decide +kernel, by decide +kernel⟩
+-
+ -- Descending lists contain up to 1249 coefficient slots.
+ set_option maxRecDepth 32768 in
+ def linearData : Candidates where
+@@ -588,14 +578,14 @@
+       12715,55145,17728,55865,59699,23798,8591,3642,12039,50226,34672,20882,59440,33443,9657,40793,39163,33800,
+       41915,15616,2490,13716,9395,50524,51227,36720,6033,5085,1122,29239,32157,21276,18329]
+ 
+--- Each minor is interpolated from the actual 20 by 20 matrices.
+--- The other checks evaluate fixed-size resultants and test coprimality.
+-set_option maxRecDepth 32768 in
+--- Check all determinants and the final nonzero resultant without splitting grids.
+-set_option maxHeartbeats 1000000000 in
+-theorem linearTests : linear.tests linear.cachedRow linearData := by
+-  unfold Kind.tests
+-  exact ⟨by decide +kernel, by decide +kernel, by decide +kernel,
+-    by decide +kernel, by decide +kernel, by decide +kernel⟩
++class SylvesterTest : Prop where
++  fastTests : fast.tests fast.cachedRow fastData
++  linearTests : linear.tests linear.cachedRow linearData
++
++theorem fastTests [h : SylvesterTest] : fast.tests fast.cachedRow fastData := h.fastTests
++theorem linearTests [h : SylvesterTest] : linear.tests linear.cachedRow linearData := h.linearTests
++
++#print QS.ClockProfile.Witness.SylvesterTest
+ 
+ end QS.ClockProfile.Witness
++
+--- QS/Lib/ClockDivergentCheck.lean
++++ conditional/QS/Lib/ClockDivergentCheck.lean
+@@ -11,9 +11,11 @@
+ 
+ -- Project the two raw quartic rows through order three and check the whole
+ -- triangular reduction, including all polynomial multiplication guards.
+-set_option maxHeartbeats 1000000000 in
+-set_option maxRecDepth 1000000 in
+-theorem tests : third.test = true ∧ second.test = true ∧ seven.test = true := by
+-  decide +kernel
++class DivergentTest : Prop where
++  tests : third.test = true ∧ second.test = true ∧ seven.test = true
++
++theorem tests [h : DivergentTest] : third.test = true ∧ second.test = true ∧ seven.test = true := h.tests
++
++#print QS.ClockCurve.Curve.Divergent.DivergentTest
+ 
+ end QS.ClockCurve.Curve.Divergent
+--- QS/Lib/ClockEndBalanceDivergent.lean
++++ conditional/QS/Lib/ClockEndBalanceDivergent.lean
+@@ -7,10 +7,13 @@
+ public import QS.Lib.ClockEndBalanceMiddleRows
+ public import QS.Lib.ClockEndBalanceSlowLast
+ import QS.Lib.ClockDivergentApply
+-import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockDivergentCheck
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.NormNum
++
++variable [test0 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++
+ 
+ /-! Select the pole with nonzero limiting spin ratio. In the three positive exceptional integer
+ expansions, the obstructions come from the order-three coefficients in H=1/k. -/
+--- QS/Lib/ClockMixedPoleProjection.lean
++++ conditional/QS/Lib/ClockMixedPoleProjection.lean
+@@ -5,6 +5,12 @@
+ import QS.Proofs.ClockProfileDirect
+ import QS.Lib.ClockSylvesterApplication
+ import Mathlib.Tactic.NormNum
++public import QS.Data.ClockSylvesterTests
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-!
+ # Order-six tests for the two mixed profiles
+--- QS/Lib/ClockOrdinaryPoleComparison.lean
++++ conditional/QS/Lib/ClockOrdinaryPoleComparison.lean
+@@ -6,6 +6,10 @@
+ public import QS.Lib.ClockOrdinaryPoleSignedCheck
+ public import QS.Lib.ClockOrdinaryPoleCorrections
+ import Mathlib.Tactic.Ring
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++
++variable [test0 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++
+ 
+ /-! Use the common leading balance once, then read the required
+ coefficient table or cancel the polar terms with the correct F. -/
+--- QS/Lib/ClockOrdinaryPoleCorrections.lean
++++ conditional/QS/Lib/ClockOrdinaryPoleCorrections.lean
+@@ -12,6 +12,9 @@
+ import Mathlib.Tactic.NormNum
+ import Mathlib.Tactic.Linarith
+ import Mathlib.Tactic.Ring
++
++variable [test0 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++
+ 
+ /-! Finite comparisons after the leading balances.
+ All local residues may be complex. The profile parameters are real. -/
+--- QS/Lib/ClockOrdinaryPoleDivergentCheck.lean
++++ conditional/QS/Lib/ClockOrdinaryPoleDivergentCheck.lean
+@@ -5,13 +5,13 @@
+ namespace QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent
+ 
+ /-- Fractional coefficient test in the two indicial equations. -/
+-public theorem frac_verified : fracTests = true := by decide +kernel
++public class PoleTest : Prop where
++  frac_verified : fracTests = true
++  verified : checkAll = true
+ 
+--- Raise the heartbeat limit for computing the four rows through M₆ and N₃
+--- and eliminating the degree-eight and degree-eleven polynomials in one
+--- reduction.
+-set_option maxHeartbeats 1000000000 in
+-/-- Direct kernel computation from the existing four rows. -/
+-public theorem verified : checkAll = true := by decide +kernel
++public theorem frac_verified [h : PoleTest] : fracTests = true := h.frac_verified
++public theorem verified [h : PoleTest] : checkAll = true := h.verified
++
++#print QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest
+ 
+ end QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent
+--- QS/Lib/ClockSylvesterApplication.lean
++++ conditional/QS/Lib/ClockSylvesterApplication.lean
+@@ -3,7 +3,10 @@
+ public import QS.Lib.ClockProfileApplication
+ public import QS.Lib.ClockProfileShared
+ import QS.Lib.ClockSylvesterSound
+-import QS.Data.ClockSylvesterTests
++public import QS.Data.ClockSylvesterTests
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++
+ 
+ /-! The two mixed-profile projections for `EarlyPairConic` and `CubicPairConic`.
+ `QS.Data.ClockSylvesterTests` supplies the polynomial witnesses. `Kind.tests.projection`
+--- QS/Lib/ClockZeroPlaceSlowChecks.lean
++++ conditional/QS/Lib/ClockZeroPlaceSlowChecks.lean
+@@ -6,10 +6,11 @@
+ 
+ namespace QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+ 
+-set_option maxRecDepth 1000000 in
+--- Substitute the full differential rows before selecting their slow faces.
+-set_option maxHeartbeats 16000000 in
+-theorem verified : Checks := by
+-  constructor <;> decide +kernel
++class SlowTest : Prop where
++  verified : Checks
++
++theorem verified [h : SlowTest] : Checks := h.verified
++
++#print QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest
+ 
+ end QS.ClockCurve.Curve.ZeroPlace.Code.Slow
+--- QS/Lib/ClockZeroPlaceWitness.lean
++++ conditional/QS/Lib/ClockZeroPlaceWitness.lean
+@@ -4,10 +4,13 @@
+ import QS.Lib.ClockZeroPlaceInitialChecks
+ import QS.Lib.ClockZeroPlaceSteepChecks
+ import QS.Lib.ClockZeroPlaceSmallChecks
+-import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Lib.ClockZeroPlaceSlowChecks
+ import QS.Lib.ClockDiskInputLong
+ import QS.Lib.ClockDiskInputJac
+ import QS.Lib.ClockDiskInputCompare
++
++variable [test0 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++
+ 
+ public section
+ 
+--- QS/Proofs/ClockCurveExclusionBranch.lean
++++ conditional/QS/Proofs/ClockCurveExclusionBranch.lean
+@@ -11,6 +11,18 @@
+ import QS.Lib.ClockPhaseBranches
+ import Mathlib.Tactic.LinearCombination
+ import Mathlib.Tactic.NormNum
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Isolate the two exceptional profiles and the quadratic radical. After the comparison gives a
+ common profile at the ends, test rationality. -/
+--- QS/Proofs/ClockCurveExclusionFullExclude.lean
++++ conditional/QS/Proofs/ClockCurveExclusionFullExclude.lean
+@@ -1,6 +1,18 @@
+ module
+ 
+ public import QS.Proofs.ClockCurveExclusionSpin
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Exclude the full-speed divergent case with or without an early pair. -/
+ 
+--- QS/Proofs/ClockCurveExclusionLocal.lean
++++ conditional/QS/Proofs/ClockCurveExclusionLocal.lean
+@@ -25,6 +25,14 @@
+ import Mathlib.Tactic.NormNum
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++
++variable [test0 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test1 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test2 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++
+ 
+ /-!
+ # Local tests used in the comparison on the curve
+--- QS/Proofs/ClockCurveExclusionLocalP5.lean
++++ conditional/QS/Proofs/ClockCurveExclusionLocalP5.lean
+@@ -3,6 +3,18 @@
+ public import QS.Lib.ClockEndBalanceBoundedP5
+ public import QS.Proofs.ClockCurveExclusionFullExclude
+ import Mathlib.Tactic.NormNum
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Local classification with rows through order four, followed by
+ comparison at all places. The full and slow exclusions are unchanged. -/
+--- QS/Proofs/ClockCurveExclusionMixed.lean
++++ conditional/QS/Proofs/ClockCurveExclusionMixed.lean
+@@ -7,6 +7,18 @@
+ public import QS.Lib.ClockMixedPoleProjection
+ import QS.Lib.ClockCurveBranchExpand
+ import QS.Proofs.PressureRows
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Principal parts and final tests for the two surviving ordinary rows.
+ Every remaining ordinary pole is a pole of k above a unit of the phase. -/
+--- QS/Proofs/ClockCurveExclusionSpin.lean
++++ conditional/QS/Proofs/ClockCurveExclusionSpin.lean
+@@ -11,6 +11,18 @@
+ import Mathlib.Tactic.NormNum
+ import Mathlib.Tactic.Ring
+ import Mathlib.Tactic.FieldSimp
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! The case with no early pair. Ordinary estimates and the remaining indicial calculations are
+ separated from compactness and the finite projections. -/
+--- QS/Proofs/ClockProfileDirect.lean
++++ conditional/QS/Proofs/ClockProfileDirect.lean
+@@ -2,6 +2,9 @@
+ 
+ public import QS.Proofs.ClockProfileCached
+ public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! The original degree bounds, recombinations and leading factors.
+ The profile and Sylvester checks now share the same seven polynomials.
+--- QS/Proofs/ClockProfileIdentity.lean
++++ conditional/QS/Proofs/ClockProfileIdentity.lean
+@@ -1,6 +1,6 @@
+ module
+ 
+-public import QS.Proofs.ClockProfileSteps
++public import QS.Data.ClockProfileSteps
+ 
+ /-! Identify the seven witnesses in `QS.Data.ClockProfileShared` with
+ the original recurrence and check the Q₃ and M₃ pivots. After rewriting
+@@ -10,22 +10,13 @@
+ public section
+ namespace QS.ClockProfile.Kind
+ 
+--- The nested reads of the packed terms exceed the default depth.
+-set_option maxRecDepth 1000000 in
+--- Compute all eight residuals from the verified state and compare every term.
+-set_option maxHeartbeats 1000000000 in
+-theorem fast_agrees : fast.Agrees := by
+-  simp only [Agrees,pivotTest,rcTest,rows,project,lower,energy,solution,rest,
+-    pivotR,pivotRc,H4,fast_steps.quad,fast_steps.mixed,fast_steps.full]
+-  decide +kernel
++class ProfileTest : Prop where
++  fast_agrees : fast.Agrees
++  linear_agrees : linear.Agrees
+ 
+--- The linear case has the same nested reads.
+-set_option maxRecDepth 1000000 in
+--- Compute the residuals and projections in the second quadratic field.
+-set_option maxHeartbeats 1000000000 in
+-theorem linear_agrees : linear.Agrees := by
+-  simp only [Agrees,pivotTest,rcTest,rows,project,lower,energy,solution,rest,
+-    pivotR,pivotRc,H4,linear_steps.quad,linear_steps.mixed,linear_steps.full]
+-  decide +kernel
++theorem fast_agrees [h : ProfileTest] : fast.Agrees := h.fast_agrees
++theorem linear_agrees [h : ProfileTest] : linear.Agrees := h.linear_agrees
++
++#print QS.ClockProfile.Kind.ProfileTest
+ 
+ end QS.ClockProfile.Kind
+--- QS/Proofs/CubicPairConic.lean
++++ conditional/QS/Proofs/CubicPairConic.lean
+@@ -11,6 +11,18 @@
+ import QS.Proofs.ConicCubicFrequency
+ import Mathlib.Tactic.NormNum
+ import Mathlib.Tactic.Ring
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Apply the clock reduction at every center of the algebraic arc.
+ The profile difference fixes the speed globally, so the two scalar
+--- QS/Proofs/EarlyPairConic.lean
++++ conditional/QS/Proofs/EarlyPairConic.lean
+@@ -5,6 +5,18 @@
+ import QS.Proofs.ClockCurveExclusionLocalP5
+ import QS.Proofs.ActiveClockField
+ import QS.Proofs.PressureRows
++public import QS.Data.ClockSylvesterTests
++public import QS.Lib.ClockDivergentCheck
++public import QS.Lib.ClockOrdinaryPoleDivergentCheck
++public import QS.Lib.ClockZeroPlaceSlowChecks
++public import QS.Proofs.ClockProfileIdentity
++
++variable [test0 : QS.ClockProfile.Witness.SylvesterTest]
++variable [test1 : QS.ClockCurve.Curve.Divergent.DivergentTest]
++variable [test2 : QS.ClockCurve.Curve.OrdinaryPole.Series.Divergent.PoleTest]
++variable [test3 : QS.ClockCurve.Curve.ZeroPlace.Code.Slow.SlowTest]
++variable [test4 : QS.ClockProfile.Kind.ProfileTest]
++
+ 
+ /-! Initial activity leaves only the unit-speed conic. Both shifted
+ variables therefore vanish as series at the original center. -/

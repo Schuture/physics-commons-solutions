@@ -1,0 +1,2055 @@
++ cd .tmp/crosscheck
++ date -Is
+2026-12-28T04:59:10-05:00
++ <lean-env>/elan/bin/elan toolchain install leanprover/lean4:v4.36.0
+info: toolchain 'leanprover/lean4:v4.36.0' is already installed
++ prefix=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0
++ test -x .tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin/lean
++ export PATH=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin:<path>:<path>:<path>:<path>:<path>:<lean-env>/elan/toolchains/leanprover--lean4---v4.35.0/bin:<lean-env>/bin:<path>:<path>:.runner/bin:.local/bin:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ PATH=.tmp/crosscheck/elan/toolchains/leanprover--lean4---v4.36.0/bin:<path>:<path>:<path>:<path>:<path>:<lean-env>/elan/toolchains/leanprover--lean4---v4.35.0/bin:<lean-env>/bin:<path>:<path>:.runner/bin:.local/bin:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:<path>:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+++ lean -g
++ test 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9 = 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9
++ lake --version
+Lake version 5.0.0-src+611c117 (Lean version 4.36.0)
++ [[ ! -d qs/.git ]]
++ cd qs
+++ git rev-parse HEAD
++ test 0cf8fd578b51f12e71214f2035cbcd991de359fc = 0cf8fd578b51f12e71214f2035cbcd991de359fc
++ git show -s '--format=%H %T %s'
+0cf8fd578b51f12e71214f2035cbcd991de359fc c249a4ee31818a3a18850ef9f2bf52d330b28fba README: Lean's own kernel has rechecked all five theorems
++ python3 -Bu submission/fetch.py
+fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9
+054b228ce0ac61d767c6e71ba73a24728f191b72
+2f0f3520daeac2d9310ff25b7a877a0e5cdaa203
+8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0
+66ff77cf0c4c898799e4b94d14db55f7a02d0c5a
+plausiblemathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842 501eafb7ebff36206265263f5ef70166d6d7f9c7
+ 054b228ce0ac61d767c6e71ba73a24728f191b72 b3bc794fc8b303c36ad1dc166f506bec9fc6e5d9
+LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 90ef0ff8b8a89217ae89192040537b69134750da
+proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 b74dbe730e1d934137b62ea0715cc56d0faad8bc
+importGraph 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0 15f04b2b5ca7d37157d5107972f9b558f7c0f2ad
+aesop 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a 5c6c19d2bb3ebb3782040a6c365c646e57b3ee54
+ff055a2fcc835935e0ae607339b455a5f5896b4b
+b4b25a3886a16daacaf6615c2eea7170a6e8f458
+50810f72af7618bee62fe9800dc26e806c188703
+batteries b4b25a3886a16daacaf6615c2eea7170a6e8f458 4e8e144160181b85e3c81c18afdb78a026a0b0dd
+Qq ff055a2fcc835935e0ae607339b455a5f5896b4b 4dc3640943a28d477af64e37b4acb4c2bfb10906
+Cli 50810f72af7618bee62fe9800dc26e806c188703 4b16d89b2945e965b45f505d85772ba9ef0c2aed
++ python3 -Bu submission/audit.py
+verified Git files 0cf8fd578b51f12e71214f2035cbcd991de359fc c249a4ee31818a3a18850ef9f2bf52d330b28fba 4844 [('.gitignore', 1), ('.json', 2), ('.lean', 4696), ('.md', 79), ('.py', 63), ('.toml', 1), ('LICENSE', 1), ('lean-toolchain', 1)]
+manifest and toolchain match copies
+
+QS 4696 Lean files
+bytes 100578724 decide +kernel literal matches 2077
+imports by prefix [('Mathlib', 13246), ('QS', 10976)]
+attributes [('elab_as_elim', 1), ('expose', 3571), ('ext', 1), ('refl', 1), ('simp', 44), ('symm', 1)] commands []
+format/control characters besides tab and line breaks []
+option linter.all 7 ['false']
+option linter.deprecated 1 ['false']
+option linter.unusedSectionVars 151 ['false']
+option linter.unusedSimpArgs 237 ['false']
+option linter.unusedTactic 87 ['false']
+option linter.unusedVariables 223 ['false']
+option maxHeartbeats 4543 min 350000 max 1000000000
+option maxRecDepth 804 min 8192 max 1000000
+option maxSynthPendingDepth 1 min 3 max 3
+flags (raw text including comment matches) 10
+QS/Lib/IndependentClockExclusionJetRegular.lean 6 admit /-! All terms independent of the pairs in a row admit a scalar
+QS/Lib/ParticularAlgBounded.lean 15 admit itself admit the stable residues of ParticularAlgResidues. -/
+QS/Lib/ParticularPlaceSublineTest.lean 6 admit profile after using Q. The remaining cubic and quartic admit a direct
+QS/Lib/PressureInputTable.lean 1283 unseal modules. The soundness proofs unseal it locally. -/
+QS/Proofs/FifthResponse.lean 8 opaque Everything is in the orthonormal frame. Keep the four input arrays opaque. -/
+QS/Proofs/JointBoozerLocal.lean 405 admit /-- Two continuous periods that form a basis at `t₀` admit no extra period in the closed unit
+QS/Proofs/RankOneCircle_witness.lean 9 admit in physical coordinates. The reflected examples admit the same disks. -/
+QS/Statements/ConicFifthSlots.lean 13 admit admit representations realizing the stated polynomials in the lower inputs.
+QS/Statements/PeriodicMomentRigidity_witness.lean 9 admit /-- Arbitrary forcing coefficients admit stationary data when both means are
+QS/Statements/Rigidity.lean 19 admit Levels of constant strength also admit preferred angles. If `curl B = μ B` throughout
+
+replay 45 Lean files
+bytes 212224 decide +kernel literal matches 0
+imports by prefix [('Abel', 2), ('Angular', 2), ('Band', 1), ('Between', 1), ('Bounce', 3), ('Composed', 1), ('Concrete', 1), ('Contact', 1), ('Critical', 1), ('Crossings', 1), ('Current', 1), ('Cycle', 1), ('Deficit', 1), ('Directions', 1), ('Duration', 1), ('Equilibrium', 1), ('Factor', 1), ('FieldTime', 1), ('Gap', 1), ('Inversion', 1), ('Jets', 1), ('Lap', 1), ('Lifted', 1), ('Mathlib', 72), ('Maxima', 1), ('Means', 1), ('OnePhase', 1), ('Orders', 1), ('Ordinary', 1), ('Peaks', 1), ('Periodic', 1), ('Physical', 1), ('Powers', 2), ('Primitive', 1), ('QS', 29), ('Radial', 2), ('Reduction', 1), ('Return', 1), ('Root', 1), ('Section', 1), ('Segment', 1), ('Surface', 1), ('SurfacePeriod', 2), ('Torus', 2), ('Winding', 1), ('Window', 1)]
+attributes [('simp', 6)] commands [('#check', 56), ('#print', 95)]
+format/control characters besides tab and line breaks []
+flags (raw text including comment matches) 0
+sha256 3fb131d6a580b55885e3f976172f68647a1cb2e9490a682826400ce55ed9b249 Abel.lean
+sha256 265dee69d4e28b37a5357354df4c7c3ab354b89e39d94ea8a513cd297cd9ccb8 Angular.lean
+sha256 2567e900a7616c7b81d9ab5db8e37c710d5335a083c9f5f502d45743806cd992 Band.lean
+sha256 6419e03d13875e294596952430ff0c7c013a3327f5a0ef69377d4aebc35cb5ae Between.lean
+sha256 0b817c41f1d3f123918fa9827609cfff82cf7dc566701f520c21facbd2629639 Bounce.lean
+sha256 6849e389400a72ea4c06940b557f0b6c7f81b799d03295e870ec2957edd98a79 Composed.lean
+sha256 8571842887ad319fc6581b9288c0c88e6ddb447849968d704dafcea91ba70bf6 Concrete.lean
+sha256 69e8f8176dc610b607fba36dffdc809afe6277569c97be0afff26015b1ae3d52 Contact.lean
+sha256 057afd45ca25364fb02e967b5bd14e5035aad9e7ca3c1b78c7651a664a68a578 Critical.lean
+sha256 d7809dfa3dd044eb4e7c8981b8d8c554fce4281d217a435a2ef482df4c3bb25c Crossings.lean
+sha256 f0c08de5d9b9c52de92f1cbf42f9b64cff415381c15b2ceb374e38978c16ced7 Current.lean
+sha256 b92385bf0c89d56d9593a4a1a2df5efadd6178eb7a138a915693cc138288db59 Cycle.lean
+sha256 f1226f7ca14911e56de8946f310690675c90b3d409af91bba379a162aa30363e Deficit.lean
+sha256 55d783de44a789c3f084c660cdebdc23c7852f8756d4badeb40e337a3c574790 Directions.lean
+sha256 dd7843cb7f76aee8063d9cfb3c78087f365b57e9d35eaf83f78121a419f29418 Duration.lean
+sha256 002a14cf1827a9ac54cef25103b27e4263de266ab3242d01eab24c00a9b180b2 Endpoint.lean
+sha256 3f1e82e0b5d9dbef62e7f311ca458178ebdfba575f748989a9665dbbfbfd6827 Equilibrium.lean
+sha256 5af1fe224c9cdf0905b62802dc017cdc87703e5599fb161610b594787b32906b Factor.lean
+sha256 6144e587cc30c849831b366483bca2858c770067e66066bdf9ce4c5acdae8f54 FieldTime.lean
+sha256 572181cb037760bf4c728dbc07b152796df89876612b411f9cee0feb637f95b6 Gap.lean
+sha256 fd5db11ba80e42607756bbd553d09d1054aba74cab37e09fc2e4f23009581a2f Inversion.lean
+sha256 932c654628f9957d4041a6443ff1303d66bd5bfdded43476dc3063ec75957675 Jets.lean
+sha256 d4bb800924a613f02ed0d525c004b6fb36d5205ef0b27428f98cbf3468ca506a Lap.lean
+sha256 7a25c33014ff500850000ff96281df94bb6aa04d485f858c34cce1ffc76d4489 Lifted.lean
+sha256 c1116750b273129ec3b560c737e286c5bd462ecefbdae18b6ac6d0a170ffd5cf Maxima.lean
+sha256 37d123e5a0f133a774d1509df85d03c58b668dd3e09124f4b8e7df7402c46101 Means.lean
+sha256 1a2e9d9633777d79c08bb3590d44bff19f989e656d54464f43d55ed1f2ca6424 OnePhase.lean
+sha256 83654529197eb715345caa33e4eda467a1dc604ae2952afa1c773c6f9400a727 Orders.lean
+sha256 3a00fde80dfb555f7d72d1f447ccdf53d918d178eb51609e44616455c73ee5d0 Ordinary.lean
+sha256 045c701b2e89483180a0d865ce3ce093575a5b8e675a4c2fa966de1cd4207ac5 Peaks.lean
+sha256 4585fa556cb89dab172e20993cbd36c7e856a307627476ff655aa44656d677e3 Periodic.lean
+sha256 0e6358876562e8df3356d6508dab95771a2995a085488bf613313b0e5c21bd5f Physical.lean
+sha256 5fae57aecb08d726f7f6f9d3e7e084dae9c158764a3a30828173d18576f4c36a Powers.lean
+sha256 942b51429ee42b4fc1be0da1a5612cf207cdc815d5be97276f1d2d2a23b85c67 Primitive.lean
+sha256 8766474d5f73057acd83c49fad622cf4b80a22cc8fcf25c40cbf21000119b19d Radial.lean
+sha256 5446f0a8f9e245fa256b1033d96d38d89a8bcdbfef8098dcac38a6532ab2b38e Reduction.lean
+sha256 b124fa3a3c49584da6462f8b959ff8350daad4c57a9ab4d74c61702ff197c542 Return.lean
+sha256 fd054a98d910063337748e065c79c0c8fc761c8c01174b7b2f1b3258bc850cd4 Root.lean
+sha256 82212fb6f4533a0a67c96da00b795629bc5db482d62530bf773f9e4c618b2651 Section.lean
+sha256 19e4f8b4f166ec371288c6ad609996178727682d7e1e6e01c2d7fbb7cfdb7989 Segment.lean
+sha256 c5317f4414d02fc8c772d790912f5c276354162a86fedeb7292c5de98cee11e4 Surface.lean
+sha256 b3502c7192858270f5c993f45693ec64f05531ecbd5e944e44143c72e8586a25 SurfacePeriod.lean
+sha256 466728d59f56a9e15a6929f0eaa65e618b63b77450912c165b8f2ac7b1d15fef Torus.lean
+sha256 41848c8419cd33bb18d231c990afadfdab5c40b75171537183eb5acc861ed9db Winding.lean
+sha256 461c4b5c02c8c792b65da3122cc3ae6de9b804a5969ae7ba9abf12267d6b240c Window.lean
+
+application 13 Lean files
+bytes 31800 decide +kernel literal matches 2
+imports by prefix [('Bridge', 2), ('Endpoint', 1), ('Flight', 1), ('Fresh', 1), ('Mathlib', 5), ('Means', 3), ('Pressure', 1), ('QS', 19), ('Statements', 1), ('TimeChange', 1), ('TimeDomain', 3), ('WindingCheck', 3)]
+attributes [] commands [('#check', 13), ('#print', 112)]
+format/control characters besides tab and line breaks []
+option maxHeartbeats 3 min 600000 max 1000000000
+option maxRecDepth 2 min 1000000 max 1000000
+flags (raw text including comment matches) 0
+replay sources on disk 45
+all replay .lean inputs match supplied files byte for byte
+End of inventory
++ python3 -Bu submission/graph.py
+total 4751 505
+QS.Proofs.Rigidity 4318 147 98117857 2066 510
+QS.Proofs.Rigidity_witness 24 10 129758 0 0
+Means 104 20 877311 0 0
+Endpoint 1235 134 8714361 0 0
+QS.Proofs.DefiniteCircle 2749 145 75202888 2061 508
+QS.Proofs.RankOneCircle 1476 109 66087345 445 169
+QS.Proofs.PressureP5Rigidity 2680 144 74608115 2061 508
+QS.Proofs.PressureRows 99 26 717234 0 0
+QS.Proofs.AlgStarDirect 445 78 21209738 333 118
+QS.Proofs.ClockProfileIdentity 313 82 21267915 136 61
+QS.Proofs.DefiniteBoozerDisk 75 22 620309 0 0
+QS.Proofs.BinormalMixedRigidity 222 43 2249976 0 0
+QS.Proofs.BinormalSliceRigidity 167 22 1730977 0 0
+QS.Proofs.TransverseKernelRigidity 1225 108 63712167 445 169
+in both ranks 963
+union 4393
+decide +kernel files (number, downstream count, module)
+2 62 QS.Data.AlgStarMixed
+14 14 QS.Data.ClockRationalProjectionComplexCheck
+48 14 QS.Data.ClockRationalProjectionRealCheck
+3 13 QS.Data.ClockRationalProjectionWindowChecks
+12 15 QS.Data.ClockSylvesterTests
+12 8 QS.Data.FifthBridgeFull
+12 8 QS.Data.FifthBridgeHalf
+87 11 QS.Data.FifthKinematics1
+87 11 QS.Data.FifthKinematics2
+5 10 QS.Data.FifthScalarsFull
+5 10 QS.Data.FifthScalarsHalf
+1 9 QS.Data.FifthShapeFull
+1 11 QS.Data.FifthShapeHalf
+128 11 QS.Data.FifthSlots1
+96 10 QS.Data.FifthSlots2
+16 9 QS.Data.FifthSumB
+13 9 QS.Data.FifthSumH
+18 9 QS.Data.FifthSumL
+3 7 QS.Data.FullSpeedLowerJets
+19 6 QS.Data.FullSpeedPivots
+2 10 QS.Data.FullSpeedTestCert
+20 9 QS.Data.FullSpeedTestConvert
+2 8 QS.Data.FullSpeedTestPole
+3 7 QS.Data.HalfSpeedLowerJets
+11 6 QS.Data.HalfSpeedPivots
+1 9 QS.Data.HalfSpeedTestCert
+6 8 QS.Data.HalfSpeedTestConvert
+11 23 QS.Data.LargeTiltSeries
+9 11 QS.Data.PlaceMixtureEnd0
+9 11 QS.Data.PlaceMixtureEnd1
+6 11 QS.Data.PlaceMixtureEnd2
+3 10 QS.Data.PlaceMixtureHalfFast
+9 10 QS.Data.PlaceMixtureHalfLeft
+9 10 QS.Data.PlaceMixtureHalfRight
+4 10 QS.Data.PlaceMixtureLinearLeft
+3 10 QS.Data.PlaceMixtureLinearRight
+1 11 QS.Data.QuarticRigidityBoundQ3
+1 10 QS.Data.QuarticRigidityBoundQ4
+5 9 QS.Data.QuarticRigidityBoundSum
+19 18 QS.Data.QuarticRigidityCircleCert
+6 13 QS.Data.QuarticRigidityEdges
+19 16 QS.Data.QuarticRigidityFlow
+1 24 QS.Data.QuarticRigidityJetC32
+1 25 QS.Data.QuarticRigidityJetQ2
+1 10 QS.Data.ThirdSpeedExclusionCert
+6 9 QS.Data.ThirdSpeedExclusionConvert
+3 8 QS.Data.ThirdSpeedLowerJets
+11 7 QS.Data.ThirdSpeedPivots
+1 320 QS.Lib.ActiveClockFieldAngularCheck
+2 324 QS.Lib.ActiveClockFieldCorrection
+1 321 QS.Lib.ActiveClockFieldCorrectionCheck
+2 1136 QS.Lib.ActiveClockFieldDifferentials
+1 326 QS.Lib.ActiveClockFieldDirectionCheck
+3 846 QS.Lib.ActiveClockFieldForms
+1 519 QS.Lib.ActiveClockFieldLayerExpansion
+2 575 QS.Lib.ActiveClockFieldLayers
+1 320 QS.Lib.ActiveClockFieldNormalize
+3 560 QS.Lib.ActiveClockFieldOrbit
+5 580 QS.Lib.ActiveClockFieldPolar
+2 524 QS.Lib.ActiveClockFieldPolarDerivatives
+1 542 QS.Lib.ActiveClockFieldPole
+4 521 QS.Lib.ActiveClockFieldPrincipal
+1 523 QS.Lib.ActiveClockFieldProlong
+1 331 QS.Lib.ActiveClockFieldRadial
+3 500 QS.Lib.ActiveClockFieldScaledFlow
+1 323 QS.Lib.ActiveClockFieldSecondC
+1 322 QS.Lib.ActiveClockFieldSecondF
+2 322 QS.Lib.ActiveClockFieldSecondM
+1 327 QS.Lib.ActiveClockFieldSignRules
+2 1135 QS.Lib.ActiveClockFieldSpecialize
+2 559 QS.Lib.ActiveClockFieldSupports
+2 325 QS.Lib.ActiveClockFieldSurfaceTail
+5 330 QS.Lib.ActiveClockFieldTorsionChecks
+3 337 QS.Lib.ActiveClockFieldTorsionPoint
+1 323 QS.Lib.ActiveClockFieldTruncateM
+1 341 QS.Lib.ActiveClockFieldUnscaled
+1 2215 QS.Lib.CertCheck
+12 23 QS.Lib.ClockColumnDirect
+4 24 QS.Lib.ClockColumnTable
+1 82 QS.Lib.ClockCurveBranchInput
+2 13 QS.Lib.ClockCurveBranchLate
+6 82 QS.Lib.ClockCurveBranchShort
+5 13 QS.Lib.ClockCurveBranchTest
+5 19 QS.Lib.ClockCurveExclusionFaces
+2 208 QS.Lib.ClockCurveExclusionFractionCode
+1 206 QS.Lib.ClockCurveExclusionFractionRows
+2 208 QS.Lib.ClockCurveExclusionIndicial
+2 242 QS.Lib.ClockCurveExclusionLeadingCode
+4 416 QS.Lib.ClockCurveExclusionLiftCheck
+1 417 QS.Lib.ClockCurveExclusionLiftData
+1 26 QS.Lib.ClockCurveExclusionLow
+1 206 QS.Lib.ClockCurveExclusionMinorCode
+1 37 QS.Lib.ClockCurveExclusionPull
+2 16 QS.Lib.ClockCurveExclusionShiftChecks
+3 32 QS.Lib.ClockCurveExclusionShiftEquation
+1 213 QS.Lib.ClockDiskInputCompare
+1 213 QS.Lib.ClockDiskInputJac
+1 213 QS.Lib.ClockDiskInputLong
+3 25 QS.Lib.ClockDiskInputWeightFour
+12 22 QS.Lib.ClockDiskInputWide
+1 15 QS.Lib.ClockDivergentCheck
+2 17 QS.Lib.ClockDivergentGuards
+3 16 QS.Lib.ClockDivergentRows
+3 128 QS.Lib.ClockEndBalanceBoundaryCode
+3 24 QS.Lib.ClockEndBalanceCalmTest
+2 58 QS.Lib.ClockEndBalanceCoupledCode
+2 52 QS.Lib.ClockEndBalanceCoupledHigh
+1 14 QS.Lib.ClockEndBalanceCoupledLarge
+6 51 QS.Lib.ClockEndBalanceCoupledPilot
+2 126 QS.Lib.ClockEndBalanceEnvelope
+3 102 QS.Lib.ClockEndBalanceEnvelopeRows
+3 18 QS.Lib.ClockEndBalanceFifthCode
+1 16 QS.Lib.ClockEndBalanceFifthSlots
+1 14 QS.Lib.ClockEndBalanceFullLarge
+2 27 QS.Lib.ClockEndBalanceFullTest
+4 32 QS.Lib.ClockEndBalanceIndicialTest
+1 14 QS.Lib.ClockEndBalanceInnerLarge
+3 20 QS.Lib.ClockEndBalanceInnerTest
+1 22 QS.Lib.ClockEndBalanceMatchedRoot
+3 80 QS.Lib.ClockEndBalanceMiddleCode
+3 15 QS.Lib.ClockEndBalanceMiddleRows
+1 67 QS.Lib.ClockEndBalanceMiddleSingular
+5 117 QS.Lib.ClockEndBalanceRatesCode
+3 93 QS.Lib.ClockEndBalanceRatesEval
+2 93 QS.Lib.ClockEndBalanceRatesM
+1 77 QS.Lib.ClockEndBalanceReverseLarge
+1 65 QS.Lib.ClockEndBalanceSlowCode
+1 36 QS.Lib.ClockEndBalanceSlowLinearInput
+3 18 QS.Lib.ClockEndBalanceSlowLinearTest
+1 57 QS.Lib.ClockEndBalanceSlowPoint
+2 77 QS.Lib.ClockEndBalanceStationaryLarge
+1 77 QS.Lib.ClockEndBalanceStationaryTest
+3 149 QS.Lib.ClockEndBalanceSteep
+1 76 QS.Lib.ClockLeadingMatchCheck
+4 79 QS.Lib.ClockLeadingMatchInput
+3 54 QS.Lib.ClockMixedJetCode
+3 44 QS.Lib.ClockMixedJetCurrent
+2 47 QS.Lib.ClockMixedJetSymbol
+3 15 QS.Lib.ClockMixedPoleClean
+4 70 QS.Lib.ClockMixedPoleRoot
+1 15 QS.Lib.ClockOrdinaryPoleCombo
+1 15 QS.Lib.ClockOrdinaryPoleComboCheck
+1 19 QS.Lib.ClockOrdinaryPoleCubic
+2 16 QS.Lib.ClockOrdinaryPoleDivergentCheck
+2 16 QS.Lib.ClockOrdinaryPoleIndicialCheck
+2 16 QS.Lib.ClockOrdinaryPoleIntegerCheck
+2 53 QS.Lib.ClockOrdinaryPoleLeading
+1 15 QS.Lib.ClockOrdinaryPoleLinearCheck
+2 43 QS.Lib.ClockOrdinaryPoleProfile
+1 15 QS.Lib.ClockOrdinaryPoleSignedCheck
+11 65 QS.Lib.ClockPhaseChecks
+2 28 QS.Lib.ClockPhaseSlowChecks
+4 35 QS.Lib.ClockProfileCells
+1 40 QS.Lib.ClockProfileInput
+2 43 QS.Lib.ClockProfileOrder
+1 38 QS.Lib.ClockProfileSolve
+6 24 QS.Lib.ClockRationalProjectionBridge
+1 15 QS.Lib.ClockRationalProjectionComplex
+2 23 QS.Lib.ClockRationalProjectionJets
+1 22 QS.Lib.ClockRationalProjectionProfiles
+4 16 QS.Lib.ClockRationalProjectionQuad
+3 14 QS.Lib.ClockRationalProjectionQuadModel
+1 40 QS.Lib.ClockSpinCode
+2 30 QS.Lib.ClockSpinFullCheck
+4 26 QS.Lib.ClockSpinHighCheck
+6 37 QS.Lib.ClockSpinInput
+8 25 QS.Lib.ClockSpinSlowCheck
+3 21 QS.Lib.ClockSpinVariation
+14 14 QS.Lib.ClockUnitPlaceChecks
+1 32 QS.Lib.ClockUnitPlaceFaces
+5 14 QS.Lib.ClockUnitPlaceLiftChecks
+1 22 QS.Lib.ClockUnitPlaceLiftCode
+2 15 QS.Lib.ClockZeroPlaceInitialChecks
+1 15 QS.Lib.ClockZeroPlaceSlowChecks
+7 19 QS.Lib.ClockZeroPlaceSlowInput
+2 15 QS.Lib.ClockZeroPlaceSmallChecks
+2 15 QS.Lib.ClockZeroPlaceSteepChecks
+1 19 QS.Lib.ConicFifth
+8 31 QS.Lib.ConicWaves
+1 10 QS.Lib.HorizonSectionCheck
+2 23 QS.Lib.HorizonSectionRows
+4 29 QS.Lib.HorizonVelocityScale
+1 344 QS.Lib.IndependentClockDimensionAngular
+3 201 QS.Lib.IndependentClockDimensionChecks
+1 11 QS.Lib.IndependentClockDimensionCoordinates
+1 75 QS.Lib.IndependentClockDimensionDoublePoint
+4 76 QS.Lib.IndependentClockDimensionDoubleScale
+2 164 QS.Lib.IndependentClockDimensionFace
+1 54 QS.Lib.IndependentClockDimensionFrameControl
+2 318 QS.Lib.IndependentClockDimensionGrading
+2 154 QS.Lib.IndependentClockDimensionLie
+2 83 QS.Lib.IndependentClockDimensionMChecks
+1 10 QS.Lib.IndependentClockDimensionOffset
+1 12 QS.Lib.IndependentClockDimensionPole
+1 149 QS.Lib.IndependentClockDimensionProjective
+3 188 QS.Lib.IndependentClockDimensionShellChecks
+1 183 QS.Lib.IndependentClockDimensionShellControl
+2 186 QS.Lib.IndependentClockDimensionShellFlow
+1 183 QS.Lib.IndependentClockDimensionShellM
+1 140 QS.Lib.IndependentClockDimensionShellProject
+2 184 QS.Lib.IndependentClockDimensionShellSite
+3 223 QS.Lib.IndependentClockDimensionWeights
+6 227 QS.Lib.IndependentClockExclusionBoundedFace
+2 17 QS.Lib.IndependentClockExclusionFastC
+2 208 QS.Lib.IndependentClockExclusionFastForms
+2 93 QS.Lib.IndependentClockExclusionFibreFaces
+1 107 QS.Lib.IndependentClockExclusionFibreRows
+5 215 QS.Lib.IndependentClockExclusionGrowingFace
+3 194 QS.Lib.IndependentClockExclusionHeavyFace
+2 293 QS.Lib.IndependentClockExclusionHighForms
+4 185 QS.Lib.IndependentClockExclusionJetFaces
+2 203 QS.Lib.IndependentClockExclusionJointFace
+2 14 QS.Lib.IndependentClockExclusionLinearFirst
+2 8 QS.Lib.IndependentClockExclusionLinearLast
+1 10 QS.Lib.IndependentClockExclusionLinearMotion
+4 82 QS.Lib.IndependentClockExclusionLoss
+9 80 QS.Lib.IndependentClockExclusionLossTerms
+1 199 QS.Lib.IndependentClockExclusionMixedFace
+5 32 QS.Lib.IndependentClockExclusionRapidEquations
+4 27 QS.Lib.IndependentClockExclusionResonance
+2 8 QS.Lib.IndependentClockExclusionSecondFace
+1 21 QS.Lib.IndependentClockExclusionSeriesCubic
+2 19 QS.Lib.IndependentClockExclusionSeriesCurl
+4 25 QS.Lib.IndependentClockExclusionSeriesInitial
+2 11 QS.Lib.IndependentClockExclusionSignedC
+7 209 QS.Lib.IndependentClockExclusionSignedFace
+2 154 QS.Lib.IndependentClockExclusionSmoothRows
+3 55 QS.Lib.IndependentClockExclusionSquare
+4 86 QS.Lib.IndependentClockExclusionStationTable
+3 8 QS.Lib.IndependentClockExclusionTopN
+3 210 QS.Lib.IndependentClockExclusionTrim
+7 17 QS.Lib.IndependentClockExclusionTripleChecks
+1 13 QS.Lib.IndependentClockExclusionTripleN
+3 57 QS.Lib.IndependentClockSupportCore
+1 25 QS.Lib.LargeTiltSeriesElim
+1 26 QS.Lib.LargeTiltSeriesFinite
+6 50 QS.Lib.ParticularAlgBandC
+6 51 QS.Lib.ParticularAlgBandM
+1 625 QS.Lib.ParticularAlgC
+3 39 QS.Lib.ParticularAlgCorner
+1 299 QS.Lib.ParticularAlgCubicFinalU
+1 298 QS.Lib.ParticularAlgCubicFinalV
+1 297 QS.Lib.ParticularAlgCubicQ
+1 302 QS.Lib.ParticularAlgCubicU
+1 301 QS.Lib.ParticularAlgCubicV
+2 300 QS.Lib.ParticularAlgCubicW
+4 81 QS.Lib.ParticularAlgDecompose
+3 14 QS.Lib.ParticularAlgEqualJets
+1 630 QS.Lib.ParticularAlgEuler
+4 357 QS.Lib.ParticularAlgFastTop
+1 628 QS.Lib.ParticularAlgJac
+2 73 QS.Lib.ParticularAlgJetScale
+1 629 QS.Lib.ParticularAlgLong
+4 294 QS.Lib.ParticularAlgM
+3 295 QS.Lib.ParticularAlgMCheck
+1 627 QS.Lib.ParticularAlgPU
+1 626 QS.Lib.ParticularAlgPV
+6 321 QS.Lib.ParticularAlgPivots
+1 631 QS.Lib.ParticularAlgQ
+1 632 QS.Lib.ParticularAlgShape
+7 31 QS.Lib.ParticularAlgSigned
+6 32 QS.Lib.ParticularAlgSlopes
+1 349 QS.Lib.ParticularAlgSpeed
+12 615 QS.Lib.ParticularAlgSymbols
+4 149 QS.Lib.ParticularPlaceBoundTest
+1 623 QS.Lib.ParticularPlaceCC
+1 628 QS.Lib.ParticularPlaceCEuler
+5 493 QS.Lib.ParticularPlaceCFinite
+1 626 QS.Lib.ParticularPlaceCJac
+1 627 QS.Lib.ParticularPlaceCLong
+1 625 QS.Lib.ParticularPlaceCPU
+1 624 QS.Lib.ParticularPlaceCPV
+1 629 QS.Lib.ParticularPlaceCShape
+2 514 QS.Lib.ParticularPlaceCWeight
+2 181 QS.Lib.ParticularPlaceCZero
+1 599 QS.Lib.ParticularPlaceCubicPu
+1 598 QS.Lib.ParticularPlaceCubicPv
+1 597 QS.Lib.ParticularPlaceCubicQ
+1 602 QS.Lib.ParticularPlaceCubicU
+1 601 QS.Lib.ParticularPlaceCubicV
+1 600 QS.Lib.ParticularPlaceCubicW
+4 372 QS.Lib.ParticularPlaceCut
+5 345 QS.Lib.ParticularPlaceDrop
+4 344 QS.Lib.ParticularPlaceDropC
+2 403 QS.Lib.ParticularPlaceFirst
+2 399 QS.Lib.ParticularPlaceFour
+12 300 QS.Lib.ParticularPlaceHighEnd
+12 304 QS.Lib.ParticularPlaceHighTest
+1 684 QS.Lib.ParticularPlaceInputs
+2 309 QS.Lib.ParticularPlaceLargeSpinC
+8 314 QS.Lib.ParticularPlaceLargeTest
+7 271 QS.Lib.ParticularPlaceLinear
+1 89 QS.Lib.ParticularPlaceLinearShift
+4 93 QS.Lib.ParticularPlaceLinearTest
+4 497 QS.Lib.ParticularPlaceM
+2 180 QS.Lib.ParticularPlaceMZero
+2 348 QS.Lib.ParticularPlaceMove
+3 308 QS.Lib.ParticularPlaceN
+3 145 QS.Lib.ParticularPlaceNFixed
+3 138 QS.Lib.ParticularPlaceNSign
+2 473 QS.Lib.ParticularPlaceOpenBounds
+6 166 QS.Lib.ParticularPlacePairTest
+2 492 QS.Lib.ParticularPlacePolarBounds
+3 489 QS.Lib.ParticularPlacePolarC
+2 488 QS.Lib.ParticularPlacePolarM
+2 549 QS.Lib.ParticularPlaceQ
+3 48 QS.Lib.ParticularPlaceQuadratic
+3 481 QS.Lib.ParticularPlaceRaw
+4 401 QS.Lib.ParticularPlaceSecond
+1 495 QS.Lib.ParticularPlaceSignC
+1 493 QS.Lib.ParticularPlaceSignM
+2 432 QS.Lib.ParticularPlaceSignedBound
+2 431 QS.Lib.ParticularPlaceSignedEval
+4 165 QS.Lib.ParticularPlaceSix
+2 164 QS.Lib.ParticularPlaceSixH
+8 357 QS.Lib.ParticularPlaceSpeedLow
+2 351 QS.Lib.ParticularPlaceSpeedSigned
+10 59 QS.Lib.ParticularPlaceSpinHigh
+7 55 QS.Lib.ParticularPlaceSpinLow
+3 53 QS.Lib.ParticularPlaceSpinMix
+1 47 QS.Lib.ParticularPlaceSpinShift
+7 286 QS.Lib.ParticularPlaceSubline
+3 96 QS.Lib.ParticularPlaceSublineTest
+7 289 QS.Lib.ParticularPlaceSuper
+2 278 QS.Lib.PlaceProjectionBefore
+1 278 QS.Lib.PlaceProjectionCompare
+5 263 QS.Lib.PlaceProjectionDegrees
+2 368 QS.Lib.PlaceProjectionEuler
+1 360 QS.Lib.PlaceProjectionInputs
+4 284 QS.Lib.PlaceProjectionJac
+3 264 QS.Lib.PlaceProjectionLift
+5 286 QS.Lib.PlaceProjectionLong
+5 285 QS.Lib.PlaceProjectionMinors
+12 287 QS.Lib.PlaceProjectionProducts
+5 280 QS.Lib.PlaceProjectionPu
+5 279 QS.Lib.PlaceProjectionPv
+1 357 QS.Lib.PlaceProjectionShape
+3 281 QS.Lib.PlaceProjectionWL
+3 282 QS.Lib.PlaceProjectionWN
+3 288 QS.Lib.PlaceProjectionXl
+2 1137 QS.Lib.PressureInputQ2
+2 1716 QS.Lib.PressureInputRow3
+1 1886 QS.Lib.PressureInputRow3BF
+1 1888 QS.Lib.PressureInputRow3EU
+1 1887 QS.Lib.PressureInputRow3LO
+1 1874 QS.Lib.PressureInputRow3PU
+1 1719 QS.Lib.PressureInputRow3PUX
+1 1718 QS.Lib.PressureInputRow3T
+1 1717 QS.Lib.PressureInputRow3TV
+1 1889 QS.Lib.PressureInputRow3X2
+1 1873 QS.Lib.PressureInputRow3X3
+1 1042 QS.Lib.PressureQuarticChain
+3 730 QS.Lib.PressureQuarticFinal
+5 730 QS.Lib.PressureQuarticKeyA
+4 730 QS.Lib.PressureQuarticKeyB
+1 729 QS.Lib.PressureQuarticKeyChecks
+5 730 QS.Lib.PressureQuarticKeyM
+4 730 QS.Lib.PressureQuarticKeyPL
+4 730 QS.Lib.PressureQuarticKeyPN
+4 730 QS.Lib.PressureQuarticKeyPT
+3 730 QS.Lib.PressureQuarticKeyWL
+3 730 QS.Lib.PressureQuarticKeyWN
+1 730 QS.Lib.PressureQuarticKeyXL
+1 730 QS.Lib.PressureQuarticKeyXN
+3 730 QS.Lib.PressureQuarticKeyXT
+1 730 QS.Lib.PressureQuarticStagePuD
+1 730 QS.Lib.PressureQuarticStagePuL
+1 730 QS.Lib.PressureQuarticStagePuN
+1 730 QS.Lib.PressureQuarticStagePuT
+1 730 QS.Lib.PressureQuarticStagePvD
+1 730 QS.Lib.PressureQuarticStagePvL
+1 730 QS.Lib.PressureQuarticStagePvN
+1 730 QS.Lib.PressureQuarticStagePvT
+1 1044 QS.Lib.PressureQuarticVars
+1 1950 QS.Lib.RowLiftRowC
+1 1950 QS.Lib.RowLiftRowM
+1 1950 QS.Lib.RowLiftRowN
+4 1951 QS.Lib.RowLiftStepsC
+2 1951 QS.Lib.RowLiftStepsC32
+2 1951 QS.Lib.RowLiftStepsM
+8 1953 QS.Lib.RowLiftStepsQ2
+1 151 QS.Lib.ShellCutCheck
+1 154 QS.Lib.ShellCutColumns
+1 152 QS.Lib.ShellCutMatrix
+1 144 QS.Lib.ShellDirectionGrade
+1 141 QS.Lib.ShellDirectionLast
+1 13 QS.Proofs.AlgAngleAxis
+3 15 QS.Proofs.AlgAngleAxisLayers
+3 218 QS.Proofs.AlgFastBranchHigh
+2 164 QS.Proofs.AlgFastBranchMBands
+4 163 QS.Proofs.AlgFastBranchMScale
+12 165 QS.Proofs.AlgFastBranchMTests
+1 64 QS.Proofs.AlgFastBranchRank
+6 235 QS.Proofs.AlgFastBranchTests
+1 17 QS.Proofs.AlgFastConicAngular
+3 32 QS.Proofs.AlgFastConicChart
+2 19 QS.Proofs.AlgFastConicCover
+1 19 QS.Proofs.AlgFastConicFrame
+1 21 QS.Proofs.AlgFastConicLayers
+1 15 QS.Proofs.AlgFastConicResolve
+3 39 QS.Proofs.AlgFastConicRows
+5 38 QS.Proofs.AlgFastConicScale
+1 19 QS.Proofs.AlgFastConicSystem
+3 22 QS.Proofs.AlgFastRowsChecks
+1 11 QS.Proofs.AlgFastRowsFirst
+3 13 QS.Proofs.AlgFastRowsHigh
+1 152 QS.Proofs.AlgFastRowsLowJet
+4 14 QS.Proofs.AlgFastRowsModel
+7 158 QS.Proofs.AlgFastRowsRead
+1 138 QS.Proofs.AlgFastRowsRemainder
+1 11 QS.Proofs.AlgFastRowsScalarChecks
+5 171 QS.Proofs.AlgFastRowsScaled
+3 134 QS.Proofs.AlgFastRowsSource
+3 159 QS.Proofs.AlgFastRowsTable
+1 164 QS.Proofs.AlgFastRowsTransfer
+1 16 QS.Proofs.AlgFastRowsVanishing
+5 135 QS.Proofs.AlgFastRowsWithout
+3 17 QS.Proofs.AlgIsolatedChecks
+1 23 QS.Proofs.AlgIsotropicCheck
+1 14 QS.Proofs.AlgLargeTiltRows
+1 15 QS.Proofs.AlgLargeTiltRowsCheck
+7 14 QS.Proofs.AlgSecondaryCompare
+1 13 QS.Proofs.AlgSecondaryDirect
+1 128 QS.Proofs.AlgSignedLiftBands
+3 12 QS.Proofs.AlgSignedLimitFormula
+10 61 QS.Proofs.AlgStarAxes
+4 70 QS.Proofs.AlgStarBand
+1 61 QS.Proofs.AlgStarDirect
+1 62 QS.Proofs.AlgStarInitial
+2 61 QS.Proofs.AlgStarNIdentity
+1 69 QS.Proofs.AlgStarPole
+1 16 QS.Proofs.AlgStationFlow
+1 15 QS.Proofs.AlgStationSeven
+3 13 QS.Proofs.AlgVerticalBeta
+4 73 QS.Proofs.AngularHOneBands
+1 68 QS.Proofs.AngularHOneCheck
+1 68 QS.Proofs.AngularHOneLift
+4 70 QS.Proofs.AngularHOneResidues
+1 70 QS.Proofs.AngularHOneTiltWeight
+2 15 QS.Proofs.ClockProfileCached
+2 15 QS.Proofs.ClockProfileIdentity
+12 16 QS.Proofs.ClockProfileSteps
+8 15 QS.Proofs.FifthChart
+6 14 QS.Proofs.FifthOscillators
+1 16 QS.Proofs.FifthRecode
+7 5 QS.Proofs.FullSpeedTest
+3 5 QS.Proofs.HalfSpeedTest
+1 9 QS.Proofs.IndependentClockExclusionPulse
+2 23 QS.Proofs.LargeTiltEndpointCheck
+1 320 QS.Proofs.ParticularAlgRegular
+3 44 QS.Proofs.PlaceAffineBezout
+3 43 QS.Proofs.PlaceAffineChecks
+2 44 QS.Proofs.PlaceAffineExceptional
+2 50 QS.Proofs.PlaceAffineModels
+2 49 QS.Proofs.PlaceAffineRows
+6 25 QS.Proofs.PlaceMixtureBoundTest
+11 9 QS.Proofs.PlaceMixtureCrossRows
+1 33 QS.Proofs.PlaceMixtureEndpoint
+4 30 QS.Proofs.PlaceMixtureFastRows
+5 48 QS.Proofs.PlaceMixtureFirstCheck
+3 9 QS.Proofs.PlaceMixtureHalfCheck
+5 10 QS.Proofs.PlaceMixtureJCheck
+3 8 QS.Proofs.PlaceMixtureKEnd
+2 9 QS.Proofs.PlaceMixtureLineCheck
+4 14 QS.Proofs.PlaceMixtureLineLift
+1 10 QS.Proofs.PlaceMixtureLineLower
+4 11 QS.Proofs.PlaceMixtureLineRows
+2 37 QS.Proofs.PlaceMixtureSecondRows
+2 29 QS.Proofs.PlaceMixtureSpinM
+1 277 QS.Proofs.PlaceProjectionQuartic
+2 262 QS.Proofs.PlaceProjectionResidual
+3 50 QS.Proofs.PlaceSpinLiftDropInterval
+1 48 QS.Proofs.PlaceSpinLiftDropOrder
+1 49 QS.Proofs.PlaceSpinLiftDropTransfer
+2 47 QS.Proofs.PlaceSpinLiftDropVerify
+8 129 QS.Proofs.PlaceSpinLiftFast
+4 63 QS.Proofs.PlaceSpinLiftFastRes
+2 47 QS.Proofs.PlaceSpinLiftSevenCheck
+4 57 QS.Proofs.PlaceSpinLiftSpinFit
+5 63 QS.Proofs.PlaceSpinLiftSpinIdentity
+8 85 QS.Proofs.PlaceSpinLiftSpinMinor
+6 87 QS.Proofs.PlaceTiltLiftBase
+4 56 QS.Proofs.PlaceTiltLiftBothFirst
+3 47 QS.Proofs.PlaceTiltLiftBothHigh
+2 45 QS.Proofs.PlaceTiltLiftBothLast
+2 57 QS.Proofs.PlaceTiltLiftBothLeading
+2 59 QS.Proofs.PlaceTiltLiftBothPencil
+1 60 QS.Proofs.PlaceTiltLiftBothRoot
+2 49 QS.Proofs.PlaceTiltLiftBothSecond
+1 51 QS.Proofs.PlaceTiltLiftBothSeries
+2 46 QS.Proofs.PlaceTiltLiftBothThird
+5 54 QS.Proofs.PlaceTiltLiftFirst
+4 53 QS.Proofs.PlaceTiltLiftNext
+4 72 QS.Proofs.PlaceTiltLiftPencil
+4 142 QS.Proofs.PlaceZeroSignedChange
+4 143 QS.Proofs.PlaceZeroSignedDeriv
+2 137 QS.Proofs.PlaceZeroSignedHighminus
+2 137 QS.Proofs.PlaceZeroSignedHighplus
+1 134 QS.Proofs.PlaceZeroSignedQuarticCheck
+6 137 QS.Proofs.PlaceZeroSignedSlowC
+8 140 QS.Proofs.PlaceZeroSignedSlowForms
+3 135 QS.Proofs.PlaceZeroSignedSlowH
+14 138 QS.Proofs.PlaceZeroSignedTests
+5 11 QS.Proofs.QuarticRigidityDeepInput
+1 6 QS.Proofs.ThirdSpeedExclusion
+1 20 QS.Proofs.TransverseCenterRightDirect
+4 11 QS.Proofs.TransverseCenterRightOutputs
+1 11 QS.Proofs.TransverseLargeTiltRowsCheck
+1 35 QS.Proofs.TransverseSeventhCheck
+1 32 QS.Proofs.TransverseSeventhRead
++ mapfile -t roots
++ lake exe cache get Mathlib.Algebra.Algebra.Basic Mathlib.Algebra.Algebra.Pi Mathlib.Algebra.Algebra.Shrink Mathlib.Algebra.Algebra.Subalgebra.Basic Mathlib.Algebra.Algebra.Subalgebra.Lattice Mathlib.Algebra.AlgebraicCard Mathlib.Algebra.BigOperators.Field Mathlib.Algebra.BigOperators.Fin Mathlib.Algebra.BigOperators.Group.Finset.Basic Mathlib.Algebra.BigOperators.Group.Finset.Piecewise Mathlib.Algebra.BigOperators.Group.List.Basic Mathlib.Algebra.BigOperators.GroupWithZero.Action Mathlib.Algebra.BigOperators.Intervals Mathlib.Algebra.BigOperators.NatAntidiagonal Mathlib.Algebra.BigOperators.Ring.Finset Mathlib.Algebra.Category.Grp.Injective Mathlib.Algebra.CharP.Algebra Mathlib.Algebra.CharP.IntermediateField Mathlib.Algebra.DualNumber Mathlib.Algebra.Field.Basic Mathlib.Algebra.Field.Defs Mathlib.Algebra.Field.Periodic Mathlib.Algebra.Field.Shrink Mathlib.Algebra.Field.ZMod Mathlib.Algebra.Group.Hom.Defs Mathlib.Algebra.Group.Int.Units Mathlib.Algebra.Module.NatInt Mathlib.Algebra.Module.Rat Mathlib.Algebra.Module.ZLattice.Basic Mathlib.Algebra.MvPolynomial.Basic Mathlib.Algebra.MvPolynomial.CommRing Mathlib.Algebra.MvPolynomial.Derivation Mathlib.Algebra.MvPolynomial.Eval Mathlib.Algebra.MvPolynomial.Funext Mathlib.Algebra.MvPolynomial.PDeriv Mathlib.Algebra.Order.Antidiag.Prod Mathlib.Algebra.Order.Archimedean.Basic Mathlib.Algebra.Order.BigOperators.Group.Finset Mathlib.Algebra.Order.BigOperators.Ring.Finset Mathlib.Algebra.Order.Chebyshev Mathlib.Algebra.Order.Field.Basic Mathlib.Algebra.Order.Field.Rat Mathlib.Algebra.Order.Floor.Ring Mathlib.Algebra.Order.Floor.Semiring Mathlib.Algebra.Order.GroupWithZero.Basic Mathlib.Algebra.Order.GroupWithZero.Canonical Mathlib.Algebra.Order.Interval.Finset.SuccPred Mathlib.Algebra.Order.Ring.Abs Mathlib.Algebra.Order.Ring.Defs Mathlib.Algebra.Order.ToIntervalMod Mathlib.Algebra.Polynomial.AlgebraMap Mathlib.Algebra.Polynomial.BigOperators Mathlib.Algebra.Polynomial.Coeff Mathlib.Algebra.Polynomial.Degree.Defs Mathlib.Algebra.Polynomial.Degree.Domain Mathlib.Algebra.Polynomial.Degree.Lemmas Mathlib.Algebra.Polynomial.Degree.Operations Mathlib.Algebra.Polynomial.Degree.SmallDegree Mathlib.Algebra.Polynomial.Derivation Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.Div Mathlib.Algebra.Polynomial.EraseLead Mathlib.Algebra.Polynomial.Eval.Coeff Mathlib.Algebra.Polynomial.Eval.Defs Mathlib.Algebra.Polynomial.Eval.Degree Mathlib.Algebra.Polynomial.Inductions Mathlib.Algebra.Polynomial.Lifts Mathlib.Algebra.Polynomial.Monic Mathlib.Algebra.Polynomial.Roots Mathlib.Algebra.QuadraticAlgebra.Defs Mathlib.Algebra.QuadraticDiscriminant Mathlib.Algebra.Ring.Basic Mathlib.Algebra.Ring.Defs Mathlib.Algebra.Ring.GeomSum Mathlib.Algebra.Ring.Hom.Defs Mathlib.Algebra.Ring.Hom.InjSurj Mathlib.Algebra.Ring.Int.Defs Mathlib.Algebra.Ring.Periodic Mathlib.Algebra.Ring.Subring.Basic Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected Mathlib.Analysis.Analytic.Basic Mathlib.Analysis.Analytic.ChangeOrigin Mathlib.Analysis.Analytic.Composition Mathlib.Analysis.Analytic.Constructions Mathlib.Analysis.Analytic.Inverse Mathlib.Analysis.Analytic.IsolatedZeros Mathlib.Analysis.Analytic.IteratedFDeriv Mathlib.Analysis.Analytic.Linear Mathlib.Analysis.Analytic.OfScalars Mathlib.Analysis.Analytic.Order Mathlib.Analysis.Analytic.Uniqueness Mathlib.Analysis.Asymptotics.Arith Mathlib.Analysis.Asymptotics.AsymptoticEquivalent Mathlib.Analysis.Asymptotics.Basic Mathlib.Analysis.Asymptotics.Lemmas Mathlib.Analysis.Asymptotics.Ring Mathlib.Analysis.Asymptotics.Theta Mathlib.Analysis.Calculus.BumpFunction.InnerProduct Mathlib.Analysis.Calculus.ContDiff.Basic Mathlib.Analysis.Calculus.ContDiff.Bounds Mathlib.Analysis.Calculus.ContDiff.Comp Mathlib.Analysis.Calculus.ContDiff.Defs Mathlib.Analysis.Calculus.ContDiff.Deriv Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries Mathlib.Analysis.Calculus.ContDiff.FiniteDimension Mathlib.Analysis.Calculus.ContDiff.Operations Mathlib.Analysis.Calculus.ContDiff.RCLike Mathlib.Analysis.Calculus.ContDiff.WithLp Mathlib.Analysis.Calculus.DSlope Mathlib.Analysis.Calculus.Deriv.Add Mathlib.Analysis.Calculus.Deriv.Basic Mathlib.Analysis.Calculus.Deriv.Comp Mathlib.Analysis.Calculus.Deriv.CompMul Mathlib.Analysis.Calculus.Deriv.Inv Mathlib.Analysis.Calculus.Deriv.Inverse Mathlib.Analysis.Calculus.Deriv.MeanValue Mathlib.Analysis.Calculus.Deriv.Mul Mathlib.Analysis.Calculus.Deriv.Polynomial Mathlib.Analysis.Calculus.Deriv.Pow Mathlib.Analysis.Calculus.Deriv.Prod Mathlib.Analysis.Calculus.Deriv.Shift Mathlib.Analysis.Calculus.Deriv.Slope Mathlib.Analysis.Calculus.Deriv.Star Mathlib.Analysis.Calculus.Deriv.ZPow Mathlib.Analysis.Calculus.DerivativeTest Mathlib.Analysis.Calculus.FDeriv.Add Mathlib.Analysis.Calculus.FDeriv.Analytic Mathlib.Analysis.Calculus.FDeriv.Basic Mathlib.Analysis.Calculus.FDeriv.Bilinear Mathlib.Analysis.Calculus.FDeriv.Comp Mathlib.Analysis.Calculus.FDeriv.CompCLM Mathlib.Analysis.Calculus.FDeriv.Const Mathlib.Analysis.Calculus.FDeriv.Equiv Mathlib.Analysis.Calculus.FDeriv.Linear Mathlib.Analysis.Calculus.FDeriv.Measurable Mathlib.Analysis.Calculus.FDeriv.Mul Mathlib.Analysis.Calculus.FDeriv.Partial Mathlib.Analysis.Calculus.FDeriv.Pow Mathlib.Analysis.Calculus.FDeriv.Prod Mathlib.Analysis.Calculus.FDeriv.Star Mathlib.Analysis.Calculus.FDeriv.Symmetric Mathlib.Analysis.Calculus.FDeriv.WithLp Mathlib.Analysis.Calculus.Gradient.Basic Mathlib.Analysis.Calculus.ImplicitContDiff Mathlib.Analysis.Calculus.InverseFunctionTheorem.Analytic Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv Mathlib.Analysis.Calculus.IteratedDeriv.Defs Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas Mathlib.Analysis.Calculus.LHopital Mathlib.Analysis.Calculus.LagrangeMultipliers Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts Mathlib.Analysis.Calculus.LocalExtr.Basic Mathlib.Analysis.Calculus.LocalExtr.Rolle Mathlib.Analysis.Calculus.MeanValue Mathlib.Analysis.Calculus.ParametricIntegral Mathlib.Analysis.Calculus.ParametricIntervalIntegral Mathlib.Analysis.Calculus.SmoothSeries Mathlib.Analysis.Calculus.TangentCone.Prod Mathlib.Analysis.Calculus.TangentCone.Real Mathlib.Analysis.Calculus.Taylor Mathlib.Analysis.Calculus.VectorField Mathlib.Analysis.Complex.Basic Mathlib.Analysis.Complex.BranchLogRoot Mathlib.Analysis.Complex.Circle Mathlib.Analysis.Complex.CoveringMap Mathlib.Analysis.Complex.Exponential Mathlib.Analysis.Complex.ExponentialBounds Mathlib.Analysis.Complex.Norm Mathlib.Analysis.Complex.Polynomial.Basic Mathlib.Analysis.Complex.RealDeriv Mathlib.Analysis.Complex.Trigonometric Mathlib.Analysis.Convex.Basic Mathlib.Analysis.Convex.Contractible Mathlib.Analysis.Convex.PathConnected Mathlib.Analysis.Convex.Segment Mathlib.Analysis.Convex.Topology Mathlib.Analysis.Fourier.AddCircle Mathlib.Analysis.InnerProductSpace.Adjoint Mathlib.Analysis.InnerProductSpace.Basic Mathlib.Analysis.InnerProductSpace.Calculus Mathlib.Analysis.InnerProductSpace.Continuous Mathlib.Analysis.InnerProductSpace.Dual Mathlib.Analysis.InnerProductSpace.LinearMap Mathlib.Analysis.InnerProductSpace.PiL2 Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional Mathlib.Analysis.LocallyConvex.WithSeminorms Mathlib.Analysis.Meromorphic.NormalForm Mathlib.Analysis.Normed.Field.Basic Mathlib.Analysis.Normed.Group.Basic Mathlib.Analysis.Normed.Group.Bounded Mathlib.Analysis.Normed.Group.Constructions Mathlib.Analysis.Normed.Group.InfiniteSum Mathlib.Analysis.Normed.Group.Real Mathlib.Analysis.Normed.Module.Basic Mathlib.Analysis.Normed.Module.Connected Mathlib.Analysis.Normed.Module.Convex Mathlib.Analysis.Normed.Module.FiniteDimension Mathlib.Analysis.Normed.Module.Multilinear.Basic Mathlib.Analysis.Normed.Module.Multilinear.Curry Mathlib.Analysis.Normed.Module.RCLike.Basic Mathlib.Analysis.Normed.Operator.Banach Mathlib.Analysis.Normed.Operator.Basic Mathlib.Analysis.Normed.Operator.Bilinear Mathlib.Analysis.Normed.Operator.BoundedLinearMaps Mathlib.Analysis.Normed.Operator.Mul Mathlib.Analysis.Normed.Operator.NormedSpace Mathlib.Analysis.Normed.Operator.Prod Mathlib.Analysis.Normed.Ring.InfiniteSum Mathlib.Analysis.ODE.Basic Mathlib.Analysis.ODE.ExistUnique Mathlib.Analysis.ODE.Gronwall Mathlib.Analysis.ODE.PicardLindelof Mathlib.Analysis.PSeries Mathlib.Analysis.RCLike.Basic Mathlib.Analysis.Real.Sqrt Mathlib.Analysis.SpecialFunctions.Complex.Analytic Mathlib.Analysis.SpecialFunctions.Complex.Arg Mathlib.Analysis.SpecialFunctions.Complex.Circle Mathlib.Analysis.SpecialFunctions.Complex.Log Mathlib.Analysis.SpecialFunctions.Exp Mathlib.Analysis.SpecialFunctions.ExpDeriv Mathlib.Analysis.SpecialFunctions.Integrability.Basic Mathlib.Analysis.SpecialFunctions.Integrals.Basic Mathlib.Analysis.SpecialFunctions.Log.Basic Mathlib.Analysis.SpecialFunctions.Log.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Complex Mathlib.Analysis.SpecialFunctions.Pow.Continuity Mathlib.Analysis.SpecialFunctions.Pow.Deriv Mathlib.Analysis.SpecialFunctions.Pow.Real Mathlib.Analysis.SpecialFunctions.SmoothTransition Mathlib.Analysis.SpecialFunctions.Sqrt Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv Mathlib.Analysis.SpecialFunctions.Trigonometric.Series Mathlib.Analysis.SpecificLimits.Basic Mathlib.Analysis.SpecificLimits.Normed Mathlib.Basic.Complex.Basic Mathlib.Basic.Real.Basic Mathlib.Combinatorics.Enumerative.Catalan.Basic Mathlib.Combinatorics.Matroid.Rank.ENat Mathlib.Data.Fin.VecNotation Mathlib.Data.Finset.Lattice.Fold Mathlib.Data.Finset.Max Mathlib.Data.Finset.NatAntidiagonal Mathlib.Data.Finsupp.Weight Mathlib.Data.Int.GCD Mathlib.Data.Matrix.Mul Mathlib.Data.Nat.Bitwise Mathlib.Data.Nat.Cast.Basic Mathlib.Data.Nat.Choose.Bounds Mathlib.Data.Nat.Choose.Central Mathlib.Data.Nat.Choose.Sum Mathlib.Data.Nat.Choose.Vandermonde Mathlib.Data.Nat.Factorial.Basic Mathlib.Data.Nat.GCD.Basic Mathlib.Data.Rat.Cast.CharZero Mathlib.Data.Rat.Cast.Lemmas Mathlib.Data.Rat.Lemmas Mathlib.Data.Rat.Sqrt Mathlib.Data.Real.Basic Mathlib.Data.Set.Finite.Lemmas Mathlib.Data.ZMod.Basic Mathlib.FieldTheory.AlgebraicClosure Mathlib.FieldTheory.Galois.Basic Mathlib.FieldTheory.IntermediateField.Adjoin.Algebra Mathlib.FieldTheory.IntermediateField.Adjoin.Basic Mathlib.FieldTheory.IntermediateField.Adjoin.Defs Mathlib.FieldTheory.IntermediateField.Algebraic Mathlib.FieldTheory.IntermediateField.Basic Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure Mathlib.FieldTheory.IsAlgClosed.Basic Mathlib.FieldTheory.Minpoly.Field Mathlib.FieldTheory.Minpoly.Finite Mathlib.FieldTheory.Perfect Mathlib.FieldTheory.PrimitiveElement Mathlib.FieldTheory.RatFunc.AsPolynomial Mathlib.FieldTheory.RatFunc.Basic Mathlib.FieldTheory.RatFunc.Degree Mathlib.FieldTheory.Separable Mathlib.GroupTheory.Perm.Fin Mathlib.GroupTheory.Perm.Sign Mathlib.LinearAlgebra.Basis.Fin Mathlib.LinearAlgebra.Basis.VectorSpace Mathlib.LinearAlgebra.Complex.FiniteDimensional Mathlib.LinearAlgebra.Complex.Module Mathlib.LinearAlgebra.CrossProduct Mathlib.LinearAlgebra.Determinant Mathlib.LinearAlgebra.Dimension.Constructions Mathlib.LinearAlgebra.Dimension.Finite Mathlib.LinearAlgebra.Dimension.Finrank Mathlib.LinearAlgebra.Dimension.FreeAndStrongRankCondition Mathlib.LinearAlgebra.Dual.Lemmas Mathlib.LinearAlgebra.Eigenspace.Basic Mathlib.LinearAlgebra.Eigenspace.Minpoly Mathlib.LinearAlgebra.Eigenspace.Triangularizable Mathlib.LinearAlgebra.FiniteDimensional.Basic Mathlib.LinearAlgebra.FiniteDimensional.Defs Mathlib.LinearAlgebra.FiniteDimensional.Lemmas Mathlib.LinearAlgebra.Finsupp.LinearCombination Mathlib.LinearAlgebra.LinearIndependent.Lemmas Mathlib.LinearAlgebra.Matrix.Determinant.Basic Mathlib.LinearAlgebra.Matrix.Nondegenerate Mathlib.LinearAlgebra.Matrix.NonsingularInverse Mathlib.LinearAlgebra.Matrix.Notation Mathlib.LinearAlgebra.Projection Mathlib.Logic.Equiv.Fin.Basic Mathlib.Logic.Function.Iterate Mathlib.MeasureTheory.Function.LocallyIntegrable Mathlib.MeasureTheory.Group.Integral Mathlib.MeasureTheory.Group.Measure Mathlib.MeasureTheory.Integral.Bochner.Basic Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap Mathlib.MeasureTheory.Integral.Bochner.Set Mathlib.MeasureTheory.Integral.DominatedConvergence Mathlib.MeasureTheory.Integral.IntegrableOn Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic Mathlib.MeasureTheory.Integral.Prod Mathlib.MeasureTheory.Measure.Continuity Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace Mathlib.MeasureTheory.Measure.Haar.NormedSpace Mathlib.MeasureTheory.Measure.Lebesgue.Basic Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass Mathlib.NumberTheory.Real.Irrational Mathlib.Order.ConditionallyCompleteLattice.Basic Mathlib.Order.Filter.AtTopBot.Field Mathlib.Order.Filter.Basic Mathlib.Order.Filter.Finite Mathlib.Order.Hom.Set Mathlib.Order.Interval.Set.Defs Mathlib.Order.Interval.Set.Infinite Mathlib.Order.Interval.Set.OrdConnected Mathlib.Order.Monotone.Basic Mathlib.RingTheory.AdicCompletion.Completeness Mathlib.RingTheory.Adjoin.FG Mathlib.RingTheory.Adjoin.Polynomial.Transcendental Mathlib.RingTheory.Algebraic.Basic Mathlib.RingTheory.Algebraic.Defs Mathlib.RingTheory.Algebraic.Integral Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure Mathlib.RingTheory.AlgebraicIndependent.Basic Mathlib.RingTheory.AlgebraicIndependent.Defs Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis Mathlib.RingTheory.AlgebraicIndependent.Transcendental Mathlib.RingTheory.Coprime.Basic Mathlib.RingTheory.Coprime.Lemmas Mathlib.RingTheory.Derivation.Basic Mathlib.RingTheory.Filtration Mathlib.RingTheory.FiniteType Mathlib.RingTheory.Finiteness.Ideal Mathlib.RingTheory.Finiteness.Nakayama Mathlib.RingTheory.Henselian Mathlib.RingTheory.Ideal.Basic Mathlib.RingTheory.Ideal.Maps Mathlib.RingTheory.Ideal.Maximal Mathlib.RingTheory.Ideal.MinimalPrime.Basic Mathlib.RingTheory.Ideal.MinimalPrime.Localization Mathlib.RingTheory.Ideal.Operations Mathlib.RingTheory.Ideal.Quotient.Basic Mathlib.RingTheory.Ideal.Quotient.Defs Mathlib.RingTheory.Ideal.Quotient.Operations Mathlib.RingTheory.Ideal.UFD Mathlib.RingTheory.Int.Basic Mathlib.RingTheory.IntegralClosure.Algebra.Basic Mathlib.RingTheory.IntegralClosure.GoingDown Mathlib.RingTheory.IntegralClosure.IntegrallyClosed Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic Mathlib.RingTheory.Jacobson.Ring Mathlib.RingTheory.LaurentSeries Mathlib.RingTheory.LocalRing.LocalSubring Mathlib.RingTheory.LocalRing.MaximalIdeal.Defs Mathlib.RingTheory.LocalRing.ResidueField.Basic Mathlib.RingTheory.LocalRing.ResidueField.Defs Mathlib.RingTheory.Localization.AtPrime.Basic Mathlib.RingTheory.Localization.FractionRing Mathlib.RingTheory.Localization.Integral Mathlib.RingTheory.Localization.Submodule Mathlib.RingTheory.MvPolynomial.Basic Mathlib.RingTheory.MvPolynomial.Homogeneous Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous Mathlib.RingTheory.MvPowerSeries.LinearTopology Mathlib.RingTheory.Nakayama Mathlib.RingTheory.Nilpotent.Basic Mathlib.RingTheory.NoetherNormalization Mathlib.RingTheory.Noetherian.Basic Mathlib.RingTheory.Polynomial.Basic Mathlib.RingTheory.Polynomial.RationalRoot Mathlib.RingTheory.Polynomial.Resultant.Basic Mathlib.RingTheory.Polynomial.UniqueFactorization Mathlib.RingTheory.PowerSeries.Basic Mathlib.RingTheory.PowerSeries.Derivative Mathlib.RingTheory.PowerSeries.Evaluation Mathlib.RingTheory.PowerSeries.Expand Mathlib.RingTheory.PowerSeries.Inverse Mathlib.RingTheory.PowerSeries.NoZeroDivisors Mathlib.RingTheory.ReesAlgebra Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity Mathlib.RingTheory.Valuation.Algebraic Mathlib.RingTheory.Valuation.Basic Mathlib.RingTheory.Valuation.LocalSubring Mathlib.RingTheory.Valuation.ValuationSubring Mathlib.SetTheory.Cardinal.Finite Mathlib.Tactic.Abel Mathlib.Tactic.Choose Mathlib.Tactic.ComputeDegree Mathlib.Tactic.DefEqTransformations Mathlib.Tactic.FieldSimp Mathlib.Tactic.FinCases Mathlib.Tactic.FunProp Mathlib.Tactic.GCongr Mathlib.Tactic.IntervalCases Mathlib.Tactic.Lift Mathlib.Tactic.Linarith Mathlib.Tactic.LinearCombination Mathlib.Tactic.Module Mathlib.Tactic.NormNum Mathlib.Tactic.NormNum.Irrational Mathlib.Tactic.NormNum.IsSquare Mathlib.Tactic.NormNum.Prime Mathlib.Tactic.Positivity Mathlib.Tactic.Ring Mathlib.Topology.Algebra.ConstMulAction Mathlib.Topology.Algebra.Group.Quotient Mathlib.Topology.Algebra.Group.SubmonoidClosure Mathlib.Topology.Algebra.InfiniteSum.ENNReal Mathlib.Topology.Algebra.InfiniteSum.Module Mathlib.Topology.Algebra.InfiniteSum.Order Mathlib.Topology.Algebra.InfiniteSum.Ring Mathlib.Topology.Algebra.MetricSpace.Lipschitz Mathlib.Topology.Algebra.Module.Basic Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible Mathlib.Topology.Algebra.Module.Equiv.Basic Mathlib.Topology.Algebra.Module.FiniteDimension Mathlib.Topology.Algebra.Module.LocallyConvex Mathlib.Topology.Algebra.Module.Multilinear.Topology Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap Mathlib.Topology.Algebra.Order.Archimedean Mathlib.Topology.Algebra.Order.ArchimedeanDiscrete Mathlib.Topology.Algebra.Order.Field Mathlib.Topology.Algebra.Order.Floor Mathlib.Topology.Algebra.Polynomial Mathlib.Topology.Algebra.Ring.Real Mathlib.Topology.Baire.CompleteMetrizable Mathlib.Topology.Baire.Lemmas Mathlib.Topology.ClusterPt Mathlib.Topology.Compactness.Compact Mathlib.Topology.Compactness.Lindelof Mathlib.Topology.Compactness.LocallyCompact Mathlib.Topology.Connected.Basic Mathlib.Topology.Connected.Clopen Mathlib.Topology.Connected.LocallyConnected Mathlib.Topology.Connected.TotallyDisconnected Mathlib.Topology.ContinuousOn Mathlib.Topology.Covering.AddCircle Mathlib.Topology.Covering.Quotient Mathlib.Topology.Defs.Filter Mathlib.Topology.DiscreteSubset Mathlib.Topology.EMetricSpace.Lipschitz Mathlib.Topology.Homeomorph.Lemmas Mathlib.Topology.Homotopy.Lifting Mathlib.Topology.Instances.AddCircle.DenseSubgroup Mathlib.Topology.Instances.AddCircle.Real Mathlib.Topology.Instances.Matrix Mathlib.Topology.Instances.Real.Lemmas Mathlib.Topology.LocallyConstant.Basic Mathlib.Topology.MetricSpace.Bounded Mathlib.Topology.MetricSpace.Cauchy Mathlib.Topology.MetricSpace.HausdorffDimension Mathlib.Topology.MetricSpace.HausdorffDistance Mathlib.Topology.MetricSpace.ProperSpace Mathlib.Topology.MetricSpace.Pseudo.Defs Mathlib.Topology.MetricSpace.Pseudo.Lemmas Mathlib.Topology.MetricSpace.Pseudo.Real Mathlib.Topology.MetricSpace.Thickening Mathlib.Topology.OpenPartialHomeomorph.IsImage Mathlib.Topology.Order.Basic Mathlib.Topology.Order.Compact Mathlib.Topology.Order.DenselyOrdered Mathlib.Topology.Order.IntermediateValue Mathlib.Topology.Order.LeftRightNhds Mathlib.Topology.Order.LocalExtr Mathlib.Topology.Order.MonotoneContinuity Mathlib.Topology.Order.OrderClosed Mathlib.Topology.Order.Real Mathlib.Topology.Separation.Basic Mathlib.Topology.Separation.CompletelyRegular Mathlib.Topology.Separation.Connected Mathlib.Topology.Separation.Regular Mathlib.Topology.Sequences Mathlib.Topology.UniformSpace.Cauchy Mathlib.Topology.UnitInterval
+Current branch: HEAD
+Using cache from origin: (some leanprover-community/mathlib4)
+No files to download
+Already decompressed 3794 file(s)
++ case "$mode" in
++ targets=(TimeFresh)
++ lake env python3 -Bu submission/compile.py .tmp/crosscheck/build TimeFresh
+2026-12-28T05:01:27 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['TimeFresh'] modules 128
+2026-12-28T05:01:27 LEAN_PATH .tmp/crosscheck/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T05:01:27 limits {'jobs': 1, 'guard': 48000, 'pause': False, 'slow': []} control path .tmp/crosscheck/control.json
+2026-12-28T05:01:27 STATUS 0 ok 0 failed 18 ready 0 running
+2026-12-28T05:01:27 RUN Abel lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Abel.olean submission/replay/Abel.lean
+2026-12-28T05:01:37 STATUS 0 ok 0 failed 17 ready 1 running
+2026-12-28T05:01:47 STATUS 0 ok 0 failed 17 ready 1 running
+--- Abel ---
+'Abel.invert' depends on axioms: [propext, Classical.choice, Quot.sound]
+Abel.invert.{u_1} {Z : Type u_1} [MeasurableSpace Z] {μ : Measure Z} [SFinite μ] {r : ℝ} (hr : 0 < r) (f w : Z → ℝ)
+  (pos : ∀ (z : Z), 0 < f z) (fm : Measurable f) (wm : Measurable w) (wi : Integrable w μ)
+  (summed : ∀ᵐ (h : ℝ), 0 < h → h < r → ∫ (z : Z), w z * drift (f z) h ∂μ = 0) : ∫ (z : Z) in {z | f z < r}, w z ∂μ = 0
+--- end Abel
+2026-12-28T05:01:55 OK Abel sec 28.39 peakAnonMiB 174
+2026-12-28T05:01:55 RUN Window lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Window.olean submission/replay/Window.lean
+2026-12-28T05:01:57 STATUS 1 ok 0 failed 17 ready 1 running
+2026-12-28T05:02:07 STATUS 1 ok 0 failed 17 ready 1 running
+--- Window ---
+'Window.segment' depends on axioms: [propext, Classical.choice, Quot.sound]
+Window.segment.{u_1} {Z : Type u_1} [MeasurableSpace Z] {μ : Measure Z} [IsFiniteMeasure μ] {q w : ℝ → Z → ℝ}
+  (reg : Regular μ q w) {Y H : Set ℝ} (yo : IsOpen Y) (yc : IsPreconnected Y) (ho : IsOpen H)
+  (nz : ∀ y ∈ Y, ∀ r ∈ H, ∀ᵐ (z : Z) ∂μ, r * q y z - 1 ≠ 0)
+  (cut : ∀ y ∈ Y, ∀ r ∈ H, ∫ (z : Z) in {z | 0 < r * q y z - 1}, w y z ∂μ = 0) {a b r : ℝ} (ha : a ∈ Y) (hb : b ∈ Y)
+  (hr : r ∈ H) : μ.real {z | 0 < r * q a z - 1} = μ.real {z | 0 < r * q b z - 1}
+--- end Window
+2026-12-28T05:02:10 OK Window sec 14.43 peakAnonMiB 156
+2026-12-28T05:02:10 RUN Segment lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Segment.olean submission/replay/Segment.lean
+2026-12-28T05:02:17 STATUS 2 ok 0 failed 17 ready 1 running
+--- Segment ---
+'Segment.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+Segment.distribution.{u_1} {Z : Type u_1} [MeasurableSpace Z] {μ : Measure Z} [IsFiniteMeasure μ] {f g : ℝ → Z → ℝ}
+  (reg : Data f g) {Y : Set ℝ} {H : ℝ} (yo : IsOpen Y) (yc : IsPreconnected Y)
+  (noatoms : ∀ y ∈ Y, ∀ r ∈ Ioo 0 H, ∀ᵐ (z : Z) ∂μ, f y z ≠ r)
+  (sum : ∀ y ∈ Y, ∀ᵐ (h : ℝ), 0 < h → h < H → ∫ (z : Z), g y z / f y z ^ 2 * ((2 * h - f y z) / √(h - f y z)) ∂μ = 0)
+  {a b r : ℝ} (ha : a ∈ Y) (hb : b ∈ Y) (hr : r ∈ Ioo 0 H) : μ.real {z | f a z < r} = μ.real {z | f b z < r}
+--- end Segment
+2026-12-28T05:02:24 OK Segment sec 14.2 peakAnonMiB 162
+2026-12-28T05:02:24 RUN Critical lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Critical.olean submission/replay/Critical.lean
+2026-12-28T05:02:27 STATUS 3 ok 0 failed 17 ready 1 running
+2026-12-28T05:02:37 STATUS 3 ok 0 failed 17 ready 1 running
+--- Critical ---
+'Critical.transfer' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Critical.strip' depends on axioms: [propext, Classical.choice, Quot.sound]
+Critical.strip {a b : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} {H o : ℝ} (reg : Segment.Data F G) (yo : IsOpen Y)
+  (yc : IsPreconnected Y) (noatoms : ∀ y ∈ Y, ∀ r ∈ Ioo 0 H, ∀ᵐ (z : ℝ) ∂volume.restrict (Icc a b), F y z ≠ r)
+  (sum :
+    ∀ y ∈ Y, ∀ᵐ (h : ℝ), 0 < h → h < H → ∫ (z : ℝ) in Icc a b, G y z / F y z ^ 2 * ((2 * h - F y z) / √(h - F y z)) = 0)
+  (ho : o ∈ Y) (d : Differentiable ℝ (F o)) (finite : {z | z ∈ Icc a b ∧ deriv (F o) z = 0}.Finite) :
+  {u | u ∈ Ioo 0 H ∧ ∃ y ∈ Y, ∃ x ∈ Ioo a b, F y x = u ∧ HasDerivAt (F y) 0 x}.Finite
+--- end Critical
+2026-12-28T05:02:39 OK Critical sec 15.4 peakAnonMiB 174
+2026-12-28T05:02:39 RUN Bounce lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Bounce.olean submission/replay/Bounce.lean
+2026-12-28T05:02:48 STATUS 4 ok 0 failed 17 ready 1 running
+--- Bounce ---
+'Bounce.Strip.lengths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Bounce.Strip.finite' depends on axioms: [propext, Classical.choice, Quot.sound]
+Bounce.Strip.lengths {a b H : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} (s : Strip F G Y a b H) {y y' r : ℝ} (hy : y ∈ Y)
+  (hy' : y' ∈ Y) (hr : r ∈ Ioo 0 H) :
+  (volume.restrict (Icc a b)).real {z | F y z < r} = (volume.restrict (Icc a b)).real {z | F y' z < r}
+Bounce.Strip.finite {a b H : ℝ} {F G : ℝ → ℝ → ℝ} {Y : Set ℝ} (s : Strip F G Y a b H) (hne : Y.Nonempty) :
+  {u | u ∈ Ioo 0 H ∧ ∃ y ∈ Y, ∃ x ∈ Ioo a b, F y x = u ∧ HasDerivAt (F y) 0 x}.Finite
+--- end Bounce
+2026-12-28T05:02:51 OK Bounce sec 11.79 peakAnonMiB 167
+2026-12-28T05:02:51 RUN Crossings lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Crossings.olean submission/replay/Crossings.lean
+2026-12-28T05:02:58 STATUS 5 ok 0 failed 19 ready 1 running
+--- Crossings ---
+'Crossings.crossings' depends on axioms: [propext, Classical.choice, Quot.sound]
+Crossings.crossings.{u_1} {Y : Type u_1} [TopologicalSpace Y] {f : Y → ℝ → ℝ} {h a b : ℝ} [PreconnectedSpace Y]
+  (hc : Continuous (Function.uncurry f)) (dc : Continuous fun z => deriv (f z.1) z.2)
+  (prof : ∀ (y : Y), Bounce.Profile (f y)) (ends : ∀ (y : Y), f y a < h ∧ f y b < h)
+  (reg : ∀ (y : Y), ∀ x ∈ Icc a b, f y x = h → deriv (f y) x ≠ 0) (y y' : Y) :
+  Nat.card { x // x ∈ Icc a b ∧ f y x = h } = Nat.card { x // x ∈ Icc a b ∧ f y' x = h }
+--- end Crossings
+2026-12-28T05:03:02 OK Crossings sec 11.55 peakAnonMiB 164
+2026-12-28T05:03:02 RUN Maxima lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Maxima.olean submission/replay/Maxima.lean
+2026-12-28T05:03:08 STATUS 6 ok 0 failed 19 ready 1 running
+--- Maxima ---
+'Maxima.graph' depends on axioms: [propext, Classical.choice, Quot.sound]
+Maxima.graph.{u_1} {Y : Type u_1} [TopologicalSpace Y] {a b F : ℝ} {u : ℕ → ℝ} {G : Y → ℝ → ℝ} [PreconnectedSpace Y]
+  (hc : Continuous (Function.uncurry G)) (dc : Continuous fun z => deriv (G z.1) z.2)
+  (prof : ∀ (y : Y), Bounce.Profile (G y)) (bound : ∀ (y : Y), ∀ x ∈ Icc a b, G y x ≤ F) (tend : Tendsto u atTop (𝓝 F))
+  (under : ∀ (i : ℕ), u i < F) (ends : ∀ (i : ℕ) (y : Y), G y a < u i ∧ G y b < u i)
+  (reg : ∀ (i : ℕ) (y : Y), ∀ x ∈ Icc a b, G y x = u i → deriv (G y) x ≠ 0) (o : Y)
+  (ct : ∀ (i : ℕ), two (G o) a b (u i)) :
+  ∃ g, Continuous g ∧ (∀ (y : Y), g y ∈ Ioo a b ∧ G y (g y) = F) ∧ ∀ (y : Y), ∀ x ∈ Icc a b, G y x = F → x = g y
+--- end Maxima
+2026-12-28T05:03:16 OK Maxima sec 13.47 peakAnonMiB 167
+2026-12-28T05:03:16 RUN Surface lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Surface.olean submission/replay/Surface.lean
+2026-12-28T05:03:18 STATUS 7 ok 0 failed 18 ready 1 running
+--- Surface ---
+'Orbit.Surface.heights' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.heights.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z] {c : ℝ}
+  (hc : c < S.F) :
+  ∃ h,
+    StrictMono h ∧ Tendsto h atTop (𝓝 S.F) ∧ (∀ (i : ℕ), h i ∈ Ioo c S.F) ∧ ∀ (i : ℕ) (z : Z), S.f z = h i → S.D z ≠ 0
+--- end Surface
+2026-12-28T05:03:22 OK Surface sec 6.25 peakAnonMiB 175
+2026-12-28T05:03:22 RUN Powers lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Powers.olean submission/replay/Powers.lean
+--- Powers ---
+'Powers.compare' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.compare {g f : ℝ → ℝ} {c b : ℕ → ℝ} {m n : ℕ} {g' f' : ℝ → ℝ} {c' b' : ℕ → ℝ} {m' n' : ℕ} (eg : Expands g c)
+  (ef : Expands f b) (eg' : Expands g' c') (ef' : Expands f' b') (hm : 0 < m) (hn : 0 < n) (hm' : 0 < m') (hn' : 0 < n')
+  (same : ∀ᶠ (t : ℝ) in 𝓝[>] 0, deficit g f m n t = deficit g' f' m' n' t) : diff c b m n = diff c' b' m' n'
+--- end Powers
+2026-12-28T05:03:27 OK Powers sec 4.33 peakAnonMiB 148
+2026-12-28T05:03:27 RUN Section lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Section.olean submission/replay/Section.lean
+2026-12-28T05:03:28 STATUS 9 ok 0 failed 18 ready 1 running
+--- Section ---
+'Orbit.Surface.section_at' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.section_at.{u_1} {a b t : ℝ} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z) (z : Z)
+  (he : S.line z t = S.F) (inside : t ∈ Ioo a b) :
+  ∃ l ∈ Ioo a t, ∃ r ∈ Ioo t b, ∃ p, p 0 = t ∧ ∀ᶠ (y : ℝ) in 𝓝 0, S.GraphAt z l r p y
+--- end Section
+2026-12-28T05:03:31 OK Section sec 4.81 peakAnonMiB 174
+2026-12-28T05:03:31 RUN Gap lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Gap.olean submission/replay/Gap.lean
+--- Gap ---
+'Gap.Pair.distribution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Gap.Pair.time' depends on axioms: [propext, Classical.choice, Quot.sound]
+Gap.Pair.distribution {F G : ℝ → ℝ → ℝ} {p q : ℝ → ℝ} {Y : Set ℝ} {H h : ℝ} (s : Pair F G Y p q H) (hh : h ∈ Ioo 0 H)
+  {y z : ℝ} (hy : y ∈ Y) (hz : z ∈ Y) : width F p q h y = width F p q h z
+Gap.Pair.time {F G : ℝ → ℝ → ℝ} {p q : ℝ → ℝ} {Y : Set ℝ} {y H : ℝ} (s : Pair F G Y p q H) {z : ℝ} (hy : y ∈ Y)
+  (hz : z ∈ Y) : q y - p y = q z - p z
+--- end Gap
+2026-12-28T05:03:36 OK Gap sec 5.05 peakAnonMiB 173
+2026-12-28T05:03:36 RUN Peaks lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Peaks.olean submission/replay/Peaks.lean
+2026-12-28T05:03:38 STATUS 11 ok 0 failed 17 ready 1 running
+--- Peaks ---
+'Orbit.Surface.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.Surface.component_nhds' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.component_nhds.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z] (P : S.Peak) :
+  connectedComponent P ∈ 𝓝 P
+--- end Peaks
+2026-12-28T05:03:44 OK Peaks sec 7.46 peakAnonMiB 168
+2026-12-28T05:03:44 RUN Composed lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Composed.olean submission/replay/Composed.lean
+2026-12-28T05:03:48 STATUS 12 ok 0 failed 17 ready 1 running
+--- Composed ---
+'Powers.CoeffCont.inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.CoeffCont.inverse.{u_1} {X : Type u_1} [TopologicalSpace X] {A B : X → ℕ → ℝ} {F G : X → ℝ → ℝ}
+  (hA : CoeffCont A) (ef : ∀ (x : X), Expands (F x) (A x)) (eg : ∀ (x : X), Expands (G x) (B x))
+  (ne : ∀ (x : X), A x 1 ≠ 0) (zero : ∀ (x : X), G x 0 = 0) (inv : ∀ (x : X), ∀ᶠ (u : ℝ) in 𝓝 0, F x (G x u) = u) :
+  CoeffCont B
+--- end Composed
+2026-12-28T05:03:50 OK Composed sec 6.26 peakAnonMiB 152
+2026-12-28T05:03:50 RUN Contact lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Contact.olean submission/replay/Contact.lean
+--- Contact ---
+'Contact.onComponent' depends on axioms: [propext, Classical.choice, Quot.sound]
+Contact.constantOrders.{u_1} {Z : Type u_1} [TopologicalSpace Z] (A B : Side Z) (h : FixedSum A B) :
+  IsLocallyConstant A.m ∧ IsLocallyConstant B.m
+--- end Contact
+2026-12-28T05:03:54 OK Contact sec 4.09 peakAnonMiB 135
+2026-12-28T05:03:54 RUN Cycle lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Cycle.olean submission/replay/Cycle.lean
+2026-12-28T05:03:58 STATUS 14 ok 0 failed 16 ready 1 running
+--- Cycle ---
+'Cycle.twoTurns' depends on axioms: [propext, Classical.choice, Quot.sound]
+Cycle.twoTurns.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (k : ℕ) (v : ℕ → Z → ℝ) (T : Z → Z)
+  (steps : ∀ i < k, Step (v i) (v (i + 1))) (cycle : ∀ (x : Z), v k x = v 0 (T x)) (cont : Continuous (v 0)) (x : Z) :
+  v 0 (T (T x)) = v 0 x
+--- end Cycle
+2026-12-28T05:03:59 OK Cycle sec 5.05 peakAnonMiB 129
+2026-12-28T05:03:59 RUN QS.Defs.Space lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Space.olean QS/Defs/Space.lean
+2026-12-28T05:04:04 OK QS.Defs.Space sec 4.81 peakAnonMiB 146
+2026-12-28T05:04:04 RUN Return lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Return.olean submission/replay/Return.lean
+2026-12-28T05:04:09 STATUS 16 ok 0 failed 26 ready 1 running
+--- Return ---
+'GapReturn.return_germ' depends on axioms: [propext, Classical.choice, Quot.sound]
+GapReturn.return_germ.{u_1} {Z : Type u_1} [TopologicalSpace Z] [PreconnectedSpace Z] [CompactSpace Z] (k : ℕ)
+  (hk : 0 < k) (T : Z → Z) (X : ℕ → Inverse Z) (laws : ∀ i < k, Same (X i) (X (i + 1)))
+  (back_m : ∀ (x : Z), (X k).m x = (X 0).m (T x)) (back_c : ∀ (x : Z), (X k).c x = (X 0).c (T x)) (x : Z) :
+  (X 0).m (T (T x)) = (X 0).m x ∧ (X 0).g (T (T x)) =ᶠ[𝓝 0] (X 0).g x
+--- end Return
+2026-12-28T05:04:11 OK Return sec 6.74 peakAnonMiB 142
+2026-12-28T05:04:11 RUN Between lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Between.olean submission/replay/Between.lean
+2026-12-28T05:04:19 STATUS 17 ok 0 failed 25 ready 1 running
+--- Between ---
+'Orbit.Surface.nearby' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.nearby.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z) (P : S.Peak) :
+  ∀ᶠ (Q : S.Peak) in 𝓝 P, S.time Q = S.time P ∧ ∀ h ∈ Ioo 0 S.F, S.mass h Q = S.mass h P
+--- end Between
+2026-12-28T05:04:22 OK Between sec 10.83 peakAnonMiB 160
+2026-12-28T05:04:22 RUN Factor lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Factor.olean submission/replay/Factor.lean
+2026-12-28T05:04:29 STATUS 18 ok 0 failed 25 ready 1 running
+--- Factor ---
+'Powers.data' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.data {f : ℝ → ℝ} {a : ℕ → ℝ} {d : ℕ} (e : Expands f a) (zero : f 0 = 0) (positive : ∀ (t : ℝ), 0 ≤ f t)
+  (first : Leading a d) : 0 < d ∧ 0 < a d ∧ (-1) ^ d = 1
+--- end Factor
+2026-12-28T05:04:30 OK Factor sec 8.42 peakAnonMiB 142
+2026-12-28T05:04:30 RUN QS.Defs.LeafAngles lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/LeafAngles.olean QS/Defs/LeafAngles.lean
+2026-12-28T05:04:36 OK QS.Defs.LeafAngles sec 5.77 peakAnonMiB 145
+2026-12-28T05:04:36 RUN QS.Lib.MagneticTimeTaylor lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeTaylor.olean QS/Lib/MagneticTimeTaylor.lean
+2026-12-28T05:04:39 STATUS 20 ok 0 failed 26 ready 1 running
+2026-12-28T05:04:46 OK QS.Lib.MagneticTimeTaylor sec 10.34 peakAnonMiB 156
+2026-12-28T05:04:46 RUN QS.Defs.MagneticTime lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/MagneticTime.olean QS/Defs/MagneticTime.lean
+2026-12-28T05:04:49 STATUS 21 ok 0 failed 25 ready 1 running
+2026-12-28T05:04:52 OK QS.Defs.MagneticTime sec 6.02 peakAnonMiB 141
+2026-12-28T05:04:52 RUN QS.Defs.Equilibrium lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Equilibrium.olean QS/Defs/Equilibrium.lean
+2026-12-28T05:04:59 OK QS.Defs.Equilibrium sec 6.5 peakAnonMiB 145
+2026-12-28T05:04:59 RUN QS.Defs.Curves lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Curves.olean QS/Defs/Curves.lean
+2026-12-28T05:04:59 STATUS 23 ok 0 failed 24 ready 1 running
+2026-12-28T05:05:05 OK QS.Defs.Curves sec 5.77 peakAnonMiB 136
+2026-12-28T05:05:05 RUN QS.Lib.MagneticTimeFormal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeFormal.olean QS/Lib/MagneticTimeFormal.lean
+2026-12-28T05:05:09 STATUS 24 ok 0 failed 24 ready 1 running
+--- QS.Lib.MagneticTimeFormal ---
+QS/Lib/MagneticTimeFormal.lean:140:13: warning: `ContinuousLinearMap.coe_sum'` has been deprecated: Use `FunLike.coe_sum` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_sum'` to `FunLike.coe_sum x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵u̵m̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲u̲m̲
+QS/Lib/MagneticTimeFormal.lean:140:61: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeFormal.lean:141:4: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeFormal.lean:370:13: warning: `ContinuousLinearMap.coe_sum'` has been deprecated: Use `FunLike.coe_sum` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_sum'` to `FunLike.coe_sum x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵u̵m̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲u̲m̲
+QS/Lib/MagneticTimeFormal.lean:370:61: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeFormal.lean:371:4: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeFormal.lean:408:55: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Lib/MagneticTimeFormal.lean:408:55: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Lib/MagneticTimeFormal.lean:492:14: warning: `ContinuousLinearMap.zero_apply` has been deprecated: Use `zero_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.zero_apply` to `zero_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵zero_apply
+--- end QS.Lib.MagneticTimeFormal
+2026-12-28T05:05:18 OK QS.Lib.MagneticTimeFormal sec 12.75 peakAnonMiB 207
+2026-12-28T05:05:18 RUN Lap lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Lap.olean submission/replay/Lap.lean
+2026-12-28T05:05:19 STATUS 25 ok 0 failed 24 ready 1 running
+2026-12-28T05:05:30 STATUS 25 ok 0 failed 24 ready 1 running
+--- Lap ---
+'Orbit.Surface.twice' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.twice.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z)
+  (I : GapReturn.Inverse S.Peak) {M : ℕ} (hm : 0 < M) (law : S.Law I M) :
+  ∃ P Q, (∃ u > 0, ↑Q = S.T u ↑P) ∧ I.m Q = I.m P ∧ I.g Q =ᶠ[𝓝 0] I.g P
+--- end Lap
+2026-12-28T05:05:32 OK Lap sec 14.2 peakAnonMiB 160
+2026-12-28T05:05:32 RUN Root lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Root.olean submission/replay/Root.lean
+2026-12-28T05:05:40 STATUS 26 ok 0 failed 24 ready 1 running
+--- Root ---
+'Powers.coord_law' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.CoeffCont.jets' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.coord_law {d : ℕ} {a : ℕ → ℝ} {f : ℝ → ℝ} (r : UnitRoot d) (ef : Expands f a) (ha : Leading a d) (zero : f 0 = 0)
+  (hd : 0 < d) (lead : 0 < a d) : ∀ᶠ (t : ℝ) in 𝓝 0, coord r f a t ^ d = f t ∧ 0 < root0 a d * r.r (scaled f a d t)
+--- end Root
+2026-12-28T05:05:42 OK Root sec 10.58 peakAnonMiB 149
+2026-12-28T05:05:42 RUN QS.Defs.Filling lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Filling.olean QS/Defs/Filling.lean
+2026-12-28T05:05:49 OK QS.Defs.Filling sec 6.74 peakAnonMiB 148
+2026-12-28T05:05:49 RUN QS.Lib.DoubleSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/DoubleSeries.olean QS/Lib/DoubleSeries.lean
+2026-12-28T05:05:50 STATUS 28 ok 0 failed 25 ready 1 running
+2026-12-28T05:06:00 STATUS 28 ok 0 failed 25 ready 1 running
+--- QS.Lib.DoubleSeries ---
+QS/Lib/DoubleSeries.lean:225:0: warning: automatically included section variable(s) unused in theorem `QS.DS.AgreeBelow.add`:
+  [NormedSpace ℝ F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Lib/DoubleSeries.lean:251:0: warning: automatically included section variable(s) unused in theorem `QS.DS.wnorm_le_of_agreeBelow`:
+  [NormedSpace ℝ F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+--- end QS.Lib.DoubleSeries
+2026-12-28T05:06:05 OK QS.Lib.DoubleSeries sec 16.36 peakAnonMiB 192
+2026-12-28T05:06:05 RUN QS.Lib.MagneticTimeNorms lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeNorms.olean QS/Lib/MagneticTimeNorms.lean
+2026-12-28T05:06:10 STATUS 29 ok 0 failed 25 ready 1 running
+2026-12-28T05:06:11 OK QS.Lib.MagneticTimeNorms sec 5.05 peakAnonMiB 141
+2026-12-28T05:06:11 RUN QS.Proofs.MagneticTimeRecurrence lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/MagneticTimeRecurrence.olean QS/Proofs/MagneticTimeRecurrence.lean
+--- QS.Proofs.MagneticTimeRecurrence ---
+QS/Proofs/MagneticTimeRecurrence.lean:116:15: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MagneticTimeRecurrence.lean:117:6: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MagneticTimeRecurrence.lean:185:13: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MagneticTimeRecurrence.lean:185:44: warning: `ContinuousLinearMap.coe_sum'` has been deprecated: Use `FunLike.coe_sum` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_sum'` to `FunLike.coe_sum x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵u̵m̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲u̲m̲
+QS/Proofs/MagneticTimeRecurrence.lean:186:4: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MagneticTimeRecurrence.lean:244:40: warning: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+--- end QS.Proofs.MagneticTimeRecurrence
+2026-12-28T05:06:20 OK QS.Proofs.MagneticTimeRecurrence sec 9.38 peakAnonMiB 171
+2026-12-28T05:06:20 RUN QS.Lib.SmoothFlowBasic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/SmoothFlowBasic.olean QS/Lib/SmoothFlowBasic.lean
+2026-12-28T05:06:20 STATUS 31 ok 0 failed 24 ready 1 running
+2026-12-28T05:06:27 OK QS.Lib.SmoothFlowBasic sec 6.98 peakAnonMiB 176
+2026-12-28T05:06:27 RUN Deficit lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Deficit.olean submission/replay/Deficit.lean
+2026-12-28T05:06:30 STATUS 32 ok 0 failed 24 ready 1 running
+--- Deficit ---
+'Orbit.Surface.law' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.law.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) (I : GapReturn.Inverse S.Peak) (M : ℕ)
+  [CompactSpace Z] (hm : 0 < M) (roots : S.Roots I M) : S.Law I M
+--- end Deficit
+2026-12-28T05:06:40 OK Deficit sec 12.99 peakAnonMiB 163
+2026-12-28T05:06:40 RUN Directions lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Directions.olean submission/replay/Directions.lean
+2026-12-28T05:06:40 STATUS 33 ok 0 failed 24 ready 1 running
+2026-12-28T05:06:51 STATUS 33 ok 0 failed 24 ready 1 running
+--- Directions ---
+'Directions.of_period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.of_period {f : Plane → ℝ} {X : Plane} (ct : Continuous f) (hx : IrrationalWinding X) (h1 : Periodic f e₁)
+  (h2 : Periodic f e₂) {t : ℝ} (ht : 0 < t) (h : Periodic f (t • X)) : UnitPeriod f
+--- end Directions
+2026-12-28T05:06:55 OK Directions sec 14.68 peakAnonMiB 147
+2026-12-28T05:06:55 RUN Inversion lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Inversion.olean submission/replay/Inversion.lean
+2026-12-28T05:07:01 STATUS 34 ok 0 failed 23 ready 1 running
+--- Inversion ---
+'Powers.IsBranch.both' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.continuity' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.continuity.{u_1} {d : ℕ} {X : Type u_1} [TopologicalSpace X] (r : UnitRoot d) {F G : X → ℝ → ℝ} {A C : X → ℕ → ℝ}
+  (ef : ∀ (x : X), Expands (F x) (A x)) (first : ∀ (x : X), Leading (A x) d) (pos : ∀ (x : X), 0 < A x d)
+  (cont : CoeffCont A) (inverse : ∀ (x : X), IsBranch r (F x) (A x) (G x) (C x)) : CoeffCont C
+--- end Inversion
+2026-12-28T05:07:04 OK Inversion sec 9.14 peakAnonMiB 154
+2026-12-28T05:07:04 RUN Primitive lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Primitive.olean submission/replay/Primitive.lean
+2026-12-28T05:07:11 STATUS 35 ok 0 failed 23 ready 1 running
+--- Primitive ---
+'Directions.integer_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.integer_pair {g : ℝ → ℝ} {a b : ℝ} (ct : Continuous g) (ne : ∃ x y, g x ≠ g y) (ha : Periodic g a)
+  (hb : Periodic g b) (nz : a ≠ 0 ∨ b ≠ 0) : ∃ m n c, IsCoprime m n ∧ Periodic g c ∧ ↑m * c = a ∧ ↑n * c = b
+--- end Primitive
+2026-12-28T05:07:13 OK Primitive sec 9.14 peakAnonMiB 158
+2026-12-28T05:07:13 RUN QS.Lib.FrenetCross lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/FrenetCross.olean QS/Lib/FrenetCross.lean
+2026-12-28T05:07:21 OK QS.Lib.FrenetCross sec 7.7 peakAnonMiB 191
+2026-12-28T05:07:21 RUN QS.Defs.RegularBand lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/RegularBand.olean QS/Defs/RegularBand.lean
+2026-12-28T05:07:21 STATUS 37 ok 0 failed 23 ready 1 running
+2026-12-28T05:07:24 OK QS.Defs.RegularBand sec 3.61 peakAnonMiB 156
+2026-12-28T05:07:24 RUN QS.Proofs.FillingExampleCalculus lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleCalculus.olean QS/Proofs/FillingExampleCalculus.lean
+2026-12-28T05:07:31 STATUS 38 ok 0 failed 23 ready 1 running
+2026-12-28T05:07:32 OK QS.Proofs.FillingExampleCalculus sec 7.7 peakAnonMiB 180
+2026-12-28T05:07:32 RUN QS.Defs.Marking lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Marking.olean QS/Defs/Marking.lean
+2026-12-28T05:07:37 OK QS.Defs.Marking sec 4.57 peakAnonMiB 148
+2026-12-28T05:07:37 RUN Angular lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Angular.olean submission/replay/Angular.lean
+2026-12-28T05:07:41 STATUS 40 ok 0 failed 23 ready 1 running
+2026-12-28T05:07:51 STATUS 40 ok 0 failed 23 ready 1 running
+--- Angular ---
+'Directions.restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Directions.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Directions.limit_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.smooth {f : Plane → ℝ} (cf : ContDiff ℝ ∞ f) (h1 : Periodic f e₁) (h2 : Periodic f e₂)
+  (invariant : UnitPeriod f) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), f x = b (phase m n x)
+Directions.limit_set.{u_1} {Y : Type u_1} [TopologicalSpace Y] {G : Y → Plane → ℝ} (ct : Continuous (uncurry G)) :
+  IsClosed {y | UnitPeriod (G y)}
+--- end Angular
+2026-12-28T05:07:52 OK Angular sec 15.4 peakAnonMiB 172
+2026-12-28T05:07:52 RUN QS.Lib.CauchyKovalevskayaDefs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/CauchyKovalevskayaDefs.olean QS/Lib/CauchyKovalevskayaDefs.lean
+2026-12-28T05:07:57 OK QS.Lib.CauchyKovalevskayaDefs sec 5.29 peakAnonMiB 144
+2026-12-28T05:07:57 RUN QS.Lib.MagneticTimeEmbedding lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeEmbedding.olean QS/Lib/MagneticTimeEmbedding.lean
+2026-12-28T05:08:01 STATUS 42 ok 0 failed 23 ready 1 running
+2026-12-28T05:08:11 STATUS 42 ok 0 failed 23 ready 1 running
+2026-12-28T05:08:22 STATUS 42 ok 0 failed 23 ready 1 running
+--- QS.Lib.MagneticTimeEmbedding ---
+QS/Lib/MagneticTimeEmbedding.lean:137:34: warning: `ContinuousLinearMap.coe_sum'` has been deprecated: Use `FunLike.coe_sum` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_sum'` to `FunLike.coe_sum x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵u̵m̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲u̲m̲
+QS/Lib/MagneticTimeEmbedding.lean:138:6: warning: `ContinuousLinearMap.coe_smul'` has been deprecated: Use `FunLike.coe_smul` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_smul'` to `FunLike.coe_smul x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵m̵u̵l̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲m̲u̲l̲
+--- end QS.Lib.MagneticTimeEmbedding
+2026-12-28T05:08:23 OK QS.Lib.MagneticTimeEmbedding sec 25.5 peakAnonMiB 220
+2026-12-28T05:08:23 RUN QS.Lib.DoubleSeriesEval lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/DoubleSeriesEval.olean QS/Lib/DoubleSeriesEval.lean
+2026-12-28T05:08:32 STATUS 43 ok 0 failed 22 ready 1 running
+2026-12-28T05:08:42 STATUS 43 ok 0 failed 22 ready 1 running
+--- QS.Lib.DoubleSeriesEval ---
+QS/Lib/DoubleSeriesEval.lean:57:69: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Lib/DoubleSeriesEval.lean:70:0: warning: automatically included section variable(s) unused in theorem `QS.DS.tsum_antidiagonal_eq`:
+  [NormedSpace ℝ F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Lib/DoubleSeriesEval.lean:289:0: warning: automatically included section variable(s) unused in theorem `QS.DS.wnorm_mono'`:
+  [NormedSpace ℝ F]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ F] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+--- end QS.Lib.DoubleSeriesEval
+2026-12-28T05:08:49 OK QS.Lib.DoubleSeriesEval sec 26.46 peakAnonMiB 209
+2026-12-28T05:08:49 RUN QS.Lib.MagneticTimeDivCurl lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeDivCurl.olean QS/Lib/MagneticTimeDivCurl.lean
+2026-12-28T05:08:52 STATUS 44 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:02 STATUS 44 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:12 STATUS 44 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:16 OK QS.Lib.MagneticTimeDivCurl sec 26.94 peakAnonMiB 212
+2026-12-28T05:09:16 RUN QS.Lib.SmoothFlowDeriv lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/SmoothFlowDeriv.olean QS/Lib/SmoothFlowDeriv.lean
+2026-12-28T05:09:22 STATUS 45 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:32 STATUS 45 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:32 OK QS.Lib.SmoothFlowDeriv sec 16.12 peakAnonMiB 172
+2026-12-28T05:09:32 RUN QS.Proofs.MagneticTimeBounds lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/MagneticTimeBounds.olean QS/Proofs/MagneticTimeBounds.lean
+2026-12-28T05:09:40 OK QS.Proofs.MagneticTimeBounds sec 7.94 peakAnonMiB 159
+2026-12-28T05:09:40 RUN Orders lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Orders.olean submission/replay/Orders.lean
+2026-12-28T05:09:42 STATUS 47 ok 0 failed 22 ready 1 running
+2026-12-28T05:09:53 STATUS 47 ok 0 failed 22 ready 1 running
+--- Orders ---
+'Powers.Family.orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.Family.orders.{u_1} {X : Type u_1} [TopologicalSpace X] {F : X → ℝ → ℝ} (h : Family F) :
+  ∃ d,
+    (∀ (x : X), Leading (taylor (F x)) (d x)) ∧
+      (∀ (x : X), 0 < d x ∧ 0 < taylor (F x) (d x)) ∧ ∀ (x : X), ∀ᶠ (y : X) in 𝓝 x, d y ≤ d x
+--- end Orders
+2026-12-28T05:09:53 OK Orders sec 12.51 peakAnonMiB 145
+2026-12-28T05:09:53 RUN Periodic lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Periodic.olean submission/replay/Periodic.lean
+2026-12-28T05:10:03 STATUS 48 ok 0 failed 21 ready 1 running
+--- Periodic ---
+'Orbit.Surface.period_of_inverse' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.period_of_inverse.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z]
+  (I : GapReturn.Inverse S.Peak) {M : ℕ} (hm : 0 < M) (roots : S.Roots I M) : ∃ u > 0, ∀ (z : Z), S.f (S.T u z) = S.f z
+--- end Periodic
+2026-12-28T05:10:06 OK Periodic sec 13.47 peakAnonMiB 151
+2026-12-28T05:10:06 RUN QS.Lib.Vector3 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/Vector3.olean QS/Lib/Vector3.lean
+2026-12-28T05:10:13 STATUS 49 ok 0 failed 21 ready 1 running
+2026-12-28T05:10:23 STATUS 49 ok 0 failed 21 ready 1 running
+2026-12-28T05:10:30 OK QS.Lib.Vector3 sec 23.82 peakAnonMiB 200
+2026-12-28T05:10:30 RUN QS.Proofs.JointBoozerFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerFrame.olean QS/Proofs/JointBoozerFrame.lean
+2026-12-28T05:10:33 STATUS 50 ok 0 failed 22 ready 1 running
+2026-12-28T05:10:41 OK QS.Proofs.JointBoozerFrame sec 11.07 peakAnonMiB 207
+2026-12-28T05:10:41 RUN QS.Proofs.FillingExampleBoozer lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleBoozer.olean QS/Proofs/FillingExampleBoozer.lean
+2026-12-28T05:10:43 STATUS 51 ok 0 failed 22 ready 1 running
+2026-12-28T05:10:46 OK QS.Proofs.FillingExampleBoozer sec 4.57 peakAnonMiB 163
+2026-12-28T05:10:46 RUN SurfacePeriod lean -j1 --root=submission/replay -o .tmp/crosscheck/build/SurfacePeriod.olean submission/replay/SurfacePeriod.lean
+--- SurfacePeriod ---
+'Powers.Family.construct' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.Surface.period' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.period.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z]
+  (ct : S.TaylorContinuous) : ∃ u > 0, ∀ (z : Z), S.f (S.T u z) = S.f z
+--- end SurfacePeriod
+2026-12-28T05:10:50 OK SurfacePeriod sec 4.33 peakAnonMiB 173
+2026-12-28T05:10:50 RUN Torus lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Torus.olean submission/replay/Torus.lean
+2026-12-28T05:10:53 STATUS 53 ok 0 failed 22 ready 1 running
+--- Torus ---
+'Angles.box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.Repeats.cont' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.box {X Y : Plane} (ind : Independent X Y) (z : Torus) (I J : Set ℝ) (u : I ∈ 𝓝 0) (v : J ∈ 𝓝 0) :
+  {w | ∃ y ∈ J, ∃ t ∈ I, w = z + q (y • Y) + q (t • X)} ∈ 𝓝 z
+--- end Torus
+2026-12-28T05:10:56 OK Torus sec 6.26 peakAnonMiB 168
+2026-12-28T05:10:56 RUN QS.Lib.MagneticTimeSobolev lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeSobolev.olean QS/Lib/MagneticTimeSobolev.lean
+2026-12-28T05:11:03 STATUS 54 ok 0 failed 23 ready 1 running
+2026-12-28T05:11:13 STATUS 54 ok 0 failed 23 ready 1 running
+2026-12-28T05:11:24 STATUS 54 ok 0 failed 23 ready 1 running
+2026-12-28T05:11:34 STATUS 54 ok 0 failed 23 ready 1 running
+2026-12-28T05:11:44 STATUS 54 ok 0 failed 23 ready 1 running
+--- QS.Lib.MagneticTimeSobolev ---
+QS/Lib/MagneticTimeSobolev.lean:317:15: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeSobolev.lean:432:4: warning: `ContinuousLinearMap.coe_comp'` has been deprecated: Use `ContinuousLinearMap.coe_comp` instead
+
+Hint: Replace the deprecated name:
+  ContinuousLinearMap.coe_comp'̵
+QS/Lib/MagneticTimeSobolev.lean:444:61: warning: `ContinuousLinearMap.coe_sum'` has been deprecated: Use `FunLike.coe_sum` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.coe_sum'` to `FunLike.coe_sum x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵c̵o̵e̵_̵s̵u̵m̵'̵F̲u̲n̲L̲i̲k̲e̲.̲c̲o̲e̲_̲s̲u̲m̲
+QS/Lib/MagneticTimeSobolev.lean:445:22: warning: `ContinuousLinearMap.coe_comp'` has been deprecated: Use `ContinuousLinearMap.coe_comp` instead
+
+Hint: Replace the deprecated name:
+  ContinuousLinearMap.coe_comp'̵
+QS/Lib/MagneticTimeSobolev.lean:461:61: warning: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeSobolev.lean:462:4: warning: `ContinuousLinearMap.coe_comp'` has been deprecated: Use `ContinuousLinearMap.coe_comp` instead
+
+Hint: Replace the deprecated name:
+  ContinuousLinearMap.coe_comp'̵
+QS/Lib/MagneticTimeSobolev.lean:641:13: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeSobolev.lean:641:44: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Lib/MagneticTimeSobolev.lean:683:17: warning: This simp argument is unused:
+  mul_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [Finset.sum_add_distrib, Finset.mul_sum, Finset.sum_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Lib.MagneticTimeSobolev
+2026-12-28T05:11:47 OK QS.Lib.MagneticTimeSobolev sec 50.52 peakAnonMiB 282
+2026-12-28T05:11:47 RUN QS.Lib.CauchyKovalevskayaKernel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/CauchyKovalevskayaKernel.olean QS/Lib/CauchyKovalevskayaKernel.lean
+2026-12-28T05:11:54 STATUS 55 ok 0 failed 22 ready 1 running
+--- QS.Lib.CauchyKovalevskayaKernel ---
+QS/Lib/CauchyKovalevskayaKernel.lean:61:0: warning: automatically included section variable(s) unused in theorem `QS.DS.AgreeBelow.lift`:
+  [NormedAddCommGroup E]
+  [NormedSpace ℝ E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedAddCommGroup E] [NormedSpace ℝ E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Lib/CauchyKovalevskayaKernel.lean:107:0: warning: automatically included section variable(s) unused in theorem `QS.CK.wnorm_lift_le'`:
+  [NormedSpace ℝ E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Lib/CauchyKovalevskayaKernel.lean:248:0: warning: automatically included section variable(s) unused in theorem `QS.CK.lift_zero`:
+  [NormedSpace ℝ E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+QS/Lib/CauchyKovalevskayaKernel.lean:313:0: warning: automatically included section variable(s) unused in theorem `QS.CK.wnorm_zw_mul_le`:
+  [NormedSpace ℝ E]
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit [NormedSpace ℝ E] in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+--- end QS.Lib.CauchyKovalevskayaKernel
+2026-12-28T05:12:00 OK QS.Lib.CauchyKovalevskayaKernel sec 12.75 peakAnonMiB 201
+2026-12-28T05:12:00 RUN QS.Lib.CauchyKovalevskayaUnique lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/CauchyKovalevskayaUnique.olean QS/Lib/CauchyKovalevskayaUnique.lean
+2026-12-28T05:12:04 STATUS 56 ok 0 failed 21 ready 1 running
+2026-12-28T05:12:05 OK QS.Lib.CauchyKovalevskayaUnique sec 5.77 peakAnonMiB 167
+2026-12-28T05:12:05 RUN QS.Lib.MagneticTimeMajorant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeMajorant.olean QS/Lib/MagneticTimeMajorant.lean
+2026-12-28T05:12:14 STATUS 57 ok 0 failed 21 ready 1 running
+2026-12-28T05:12:24 STATUS 57 ok 0 failed 21 ready 1 running
+2026-12-28T05:12:34 OK QS.Lib.MagneticTimeMajorant sec 28.16 peakAnonMiB 224
+2026-12-28T05:12:34 RUN QS.Proofs.MagneticTimeSteps lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/MagneticTimeSteps.olean QS/Proofs/MagneticTimeSteps.lean
+2026-12-28T05:12:34 STATUS 58 ok 0 failed 20 ready 1 running
+2026-12-28T05:12:43 OK QS.Proofs.MagneticTimeSteps sec 9.62 peakAnonMiB 171
+2026-12-28T05:12:43 RUN QS.Lib.SmoothFlowLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/SmoothFlowLocal.olean QS/Lib/SmoothFlowLocal.lean
+2026-12-28T05:12:44 STATUS 59 ok 0 failed 20 ready 1 running
+2026-12-28T05:12:49 OK QS.Lib.SmoothFlowLocal sec 5.77 peakAnonMiB 179
+2026-12-28T05:12:49 RUN QS.Proofs.JointBoozerChange lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerChange.olean QS/Proofs/JointBoozerChange.lean
+2026-12-28T05:12:55 STATUS 60 ok 0 failed 20 ready 1 running
+2026-12-28T05:12:57 OK QS.Proofs.JointBoozerChange sec 7.7 peakAnonMiB 206
+2026-12-28T05:12:57 RUN QS.Lib.SmoothFlowGlobal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/SmoothFlowGlobal.olean QS/Lib/SmoothFlowGlobal.lean
+2026-12-28T05:13:05 STATUS 61 ok 0 failed 22 ready 1 running
+2026-12-28T05:13:08 OK QS.Lib.SmoothFlowGlobal sec 11.55 peakAnonMiB 192
+2026-12-28T05:13:08 RUN QS.Defs.FillingExamples lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/FillingExamples.olean QS/Defs/FillingExamples.lean
+2026-12-28T05:13:12 OK QS.Defs.FillingExamples sec 3.37 peakAnonMiB 151
+2026-12-28T05:13:12 RUN QS.Lib.CauchyKovalevskayaLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/CauchyKovalevskayaLocal.olean QS/Lib/CauchyKovalevskayaLocal.lean
+2026-12-28T05:13:15 STATUS 63 ok 0 failed 23 ready 1 running
+2026-12-28T05:13:25 STATUS 63 ok 0 failed 23 ready 1 running
+2026-12-28T05:13:30 OK QS.Lib.CauchyKovalevskayaLocal sec 18.53 peakAnonMiB 234
+2026-12-28T05:13:30 RUN QS.Proofs.MagneticTimeCore lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/MagneticTimeCore.olean QS/Proofs/MagneticTimeCore.lean
+2026-12-28T05:13:35 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:13:45 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:13:55 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:14:05 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:14:16 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:14:26 STATUS 64 ok 0 failed 23 ready 1 running
+2026-12-28T05:14:28 OK QS.Proofs.MagneticTimeCore sec 57.26 peakAnonMiB 239
+2026-12-28T05:14:28 RUN QS.Lib.MagneticTimeSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/MagneticTimeSeries.olean QS/Lib/MagneticTimeSeries.lean
+2026-12-28T05:14:35 OK QS.Lib.MagneticTimeSeries sec 7.46 peakAnonMiB 188
+2026-12-28T05:14:35 RUN Winding lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Winding.olean submission/replay/Winding.lean
+2026-12-28T05:14:36 STATUS 66 ok 0 failed 21 ready 1 running
+2026-12-28T05:14:46 STATUS 66 ok 0 failed 21 ready 1 running
+--- Winding ---
+'Angles.reach' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.before' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.reach {X : Plane} (hx : IrrationalWinding X) (z w : Torus) (U : Set Torus) (hu : U ∈ 𝓝 w) (r : ℝ) :
+  ∃ t > r, z + q (t • X) ∈ U
+--- end Winding
+2026-12-28T05:14:47 OK Winding sec 12.27 peakAnonMiB 170
+2026-12-28T05:14:47 RUN QS.Proofs.ZeroMomentBracketCross lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/ZeroMomentBracketCross.olean QS/Proofs/ZeroMomentBracketCross.lean
+2026-12-28T05:14:54 OK QS.Proofs.ZeroMomentBracketCross sec 6.51 peakAnonMiB 172
+2026-12-28T05:14:54 RUN OnePhase lean -j1 --root=submission/replay -o .tmp/crosscheck/build/OnePhase.olean submission/replay/OnePhase.lean
+2026-12-28T05:14:56 STATUS 68 ok 0 failed 20 ready 1 running
+2026-12-28T05:15:06 STATUS 68 ok 0 failed 20 ready 1 running
+--- OnePhase ---
+'Orbit.Surface.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.one_phase.{u_1} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] (S : Surface Z)
+  (ct : S.TaylorContinuous) (L : Lift S) :
+  ∃ m n b, IsCoprime m n ∧ AnalyticOnNhd ℝ b univ ∧ Periodic b 1 ∧ ∀ (x : Plane), S.f (L.pi x) = b (phase m n x)
+Orbit.family.{u_1, u_2} {Z : Type u_1} [TopologicalSpace Z] [CompactSpace Z] {Y : Type u_2} [TopologicalSpace Y]
+  {G : Y → Plane → ℝ} {A : Set Y} (dense : Dense A) (ct : Continuous (uncurry G))
+  (smooth : ∀ (y : Y), ContDiff ℝ ∞ (G y)) (p : ∀ (y : Y), Periodic (G y) e₁) (q : ∀ (y : Y), Periodic (G y) e₂)
+  (tests : ∀ y ∈ A, Tested Z (G y)) (y : Y) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), G y x = b (phase m n x)
+--- end OnePhase
+2026-12-28T05:15:07 OK OnePhase sec 13.47 peakAnonMiB 158
+2026-12-28T05:15:07 RUN Jets lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Jets.olean submission/replay/Jets.lean
+2026-12-28T05:15:16 STATUS 69 ok 0 failed 19 ready 1 running
+--- Jets ---
+'Angles.torus_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.continuous_jets' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.continuous_jets {f : Plane → ℝ} (cf : ContDiff ℝ ∞ f) (r : Repeats f) (X : Plane) (F : ℝ) (n : ℕ) :
+  Continuous fun z => iteratedDeriv n (fun t => F - down f (z + q (t • X))) 0
+--- end Jets
+2026-12-28T05:15:18 OK Jets sec 10.35 peakAnonMiB 159
+2026-12-28T05:15:18 RUN QS.Statements.MagneticTimeAnalytic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Statements/MagneticTimeAnalytic.olean QS/Statements/MagneticTimeAnalytic.lean
+2026-12-28T05:15:23 OK QS.Statements.MagneticTimeAnalytic sec 5.29 peakAnonMiB 136
+2026-12-28T05:15:23 RUN QS.Defs.Rotation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/Rotation.olean QS/Defs/Rotation.lean
+2026-12-28T05:15:26 STATUS 71 ok 0 failed 19 ready 1 running
+2026-12-28T05:15:29 OK QS.Defs.Rotation sec 6.02 peakAnonMiB 135
+2026-12-28T05:15:29 RUN QS.Proofs.JointBoozerFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerFlow.olean QS/Proofs/JointBoozerFlow.lean
+2026-12-28T05:15:36 STATUS 72 ok 0 failed 21 ready 1 running
+2026-12-28T05:15:39 OK QS.Proofs.JointBoozerFlow sec 9.63 peakAnonMiB 156
+2026-12-28T05:15:39 RUN QS.Proofs.JointBoozerFamily lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerFamily.olean QS/Proofs/JointBoozerFamily.lean
+2026-12-28T05:15:47 STATUS 73 ok 0 failed 20 ready 1 running
+2026-12-28T05:15:51 OK QS.Proofs.JointBoozerFamily sec 12.03 peakAnonMiB 221
+2026-12-28T05:15:51 RUN QS.Proofs.AnalyticRigidityBracket lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/AnalyticRigidityBracket.olean QS/Proofs/AnalyticRigidityBracket.lean
+2026-12-28T05:15:57 STATUS 74 ok 0 failed 19 ready 1 running
+2026-12-28T05:16:00 OK QS.Proofs.AnalyticRigidityBracket sec 8.9 peakAnonMiB 204
+2026-12-28T05:16:00 RUN QS.Proofs.FillingExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleGeometry.olean QS/Proofs/FillingExampleGeometry.lean
+2026-12-28T05:16:07 STATUS 75 ok 0 failed 19 ready 1 running
+2026-12-28T05:16:17 STATUS 75 ok 0 failed 19 ready 1 running
+2026-12-28T05:16:23 OK QS.Proofs.FillingExampleGeometry sec 23.1 peakAnonMiB 192
+2026-12-28T05:16:23 RUN QS.Proofs.JointBoozerCompose lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerCompose.olean QS/Proofs/JointBoozerCompose.lean
+2026-12-28T05:16:27 STATUS 76 ok 0 failed 18 ready 1 running
+2026-12-28T05:16:28 OK QS.Proofs.JointBoozerCompose sec 5.53 peakAnonMiB 181
+2026-12-28T05:16:28 RUN QS.Lib.AnalyticODE lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/AnalyticODE.olean QS/Lib/AnalyticODE.lean
+2026-12-28T05:16:32 OK QS.Lib.AnalyticODE sec 4.09 peakAnonMiB 165
+2026-12-28T05:16:32 RUN QS.Proofs.MagneticTimeAnalytic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/MagneticTimeAnalytic.olean QS/Proofs/MagneticTimeAnalytic.lean
+2026-12-28T05:16:36 OK QS.Proofs.MagneticTimeAnalytic sec 3.85 peakAnonMiB 163
+2026-12-28T05:16:36 RUN Concrete lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Concrete.olean submission/replay/Concrete.lean
+2026-12-28T05:16:37 STATUS 79 ok 0 failed 17 ready 1 running
+--- Concrete ---
+'Angles.Conditions.model' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.Conditions.model {f : Plane → ℝ} {X Y : Plane} (h : Conditions f X Y) (nc : ¬∀ (x : Plane), f x = f 0) :
+  ∃ S L, S.TaylorContinuous ∧ f = S.f ∘ L.pi
+--- end Concrete
+2026-12-28T05:16:42 OK Concrete sec 5.29 peakAnonMiB 187
+2026-12-28T05:16:42 RUN QS.Proofs.FillingExampleAngles lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleAngles.olean QS/Proofs/FillingExampleAngles.lean
+2026-12-28T05:16:46 OK QS.Proofs.FillingExampleAngles sec 4.57 peakAnonMiB 165
+2026-12-28T05:16:46 RUN QS.Defs.QuasisymmetricFilling lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/QuasisymmetricFilling.olean QS/Defs/QuasisymmetricFilling.lean
+2026-12-28T05:16:47 STATUS 81 ok 0 failed 17 ready 1 running
+2026-12-28T05:16:50 OK QS.Defs.QuasisymmetricFilling sec 3.61 peakAnonMiB 154
+2026-12-28T05:16:50 RUN QS.Proofs.JointBoozerLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerLocal.olean QS/Proofs/JointBoozerLocal.lean
+2026-12-28T05:16:57 STATUS 82 ok 0 failed 18 ready 1 running
+2026-12-28T05:16:59 OK QS.Proofs.JointBoozerLocal sec 9.62 peakAnonMiB 227
+2026-12-28T05:16:59 RUN QS.Proofs.FillingExampleChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleChart.olean QS/Proofs/FillingExampleChart.lean
+2026-12-28T05:17:08 STATUS 83 ok 0 failed 17 ready 1 running
+2026-12-28T05:17:08 OK QS.Proofs.FillingExampleChart sec 8.42 peakAnonMiB 198
+2026-12-28T05:17:08 RUN QS.Proofs.FillingExampleReparam lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleReparam.olean QS/Proofs/FillingExampleReparam.lean
+2026-12-28T05:17:13 OK QS.Proofs.FillingExampleReparam sec 4.81 peakAnonMiB 165
+2026-12-28T05:17:13 RUN QS.Proofs.AnalyticRigidityCurrent lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/AnalyticRigidityCurrent.olean QS/Proofs/AnalyticRigidityCurrent.lean
+2026-12-28T05:17:18 STATUS 85 ok 0 failed 17 ready 1 running
+2026-12-28T05:17:18 OK QS.Proofs.AnalyticRigidityCurrent sec 5.05 peakAnonMiB 175
+2026-12-28T05:17:18 RUN FieldTime lean -j1 --root=submission/replay -o .tmp/crosscheck/build/FieldTime.olean submission/replay/FieldTime.lean
+2026-12-28T05:17:28 STATUS 86 ok 0 failed 16 ready 1 running
+--- FieldTime ---
+'Drift.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.norm_analytic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.line_analytic' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.line_analytic {V : Set E3} {B : E3 → E3} {p : E3 → ℝ} {x : ℝ → E3} (eq : IsEquilibrium V B p)
+  (mem : ∀ (u : ℝ), x u ∈ V) (follows : Follows B x) : AnalyticOnNhd ℝ (fun u => ‖B (x u)‖) univ
+--- end FieldTime
+2026-12-28T05:17:29 OK FieldTime sec 11.79 peakAnonMiB 181
+2026-12-28T05:17:29 RUN Ordinary lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Ordinary.olean submission/replay/Ordinary.lean
+2026-12-28T05:17:38 STATUS 87 ok 0 failed 15 ready 1 running
+--- Ordinary ---
+def Bounce.kernel : (ℝ → ℝ) → (ℝ → ℝ) → ℝ → ℝ → ℝ :=
+fun f g h z => g z / f z ^ 2 * ((2 * h - f z) / √(h - f z))
+def Bounce.Tests : (ℝ → ℝ) → (ℝ → ℝ) → Prop :=
+fun f g =>
+  ∀ (h : ℝ),
+    0 < h →
+      ∀ (l r : ℝ),
+        l < r →
+          f l = h →
+            f r = h →
+              deriv f l ≠ 0 → deriv f r ≠ 0 → (∀ z ∈ Ioo l r, f z < h) → ∫ (z : ℝ) in Ioo l r, Bounce.kernel f g h z = 0
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.one_phase {f : Plane → ℝ} {X Y : Plane} (smooth : ContDiff ℝ ∞ f) (p : Periodic f e₁) (r : Periodic f e₂)
+  (pos : ∀ (x : Plane), 0 < f x) (ind : X.1 * Y.2 - X.2 * Y.1 ≠ 0)
+  (irr : ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b))
+  (along : ∀ (x : Plane), AnalyticOnNhd ℝ (fun t => f (x + t • X)) univ)
+  (tests : ∀ (x : Plane), Bounce.Tests (fun t => f (x + t • X)) fun t => (fderiv ℝ f (x + t • X)) Y) :
+  ∃ m n b, IsCoprime m n ∧ AnalyticOnNhd ℝ b univ ∧ Periodic b 1 ∧ ∀ (x : Plane), f x = b (↑m * x.1 + ↑n * x.2)
+Angles.family.{u_1} {D : Type u_1} [TopologicalSpace D] {G : D → Plane → ℝ} {A : Set D} (dense : Dense A)
+  (ct : Continuous (uncurry G)) (smooth : ∀ (y : D), ContDiff ℝ ∞ (G y)) (p : ∀ (y : D), Periodic (G y) e₁)
+  (r : ∀ (y : D), Periodic (G y) e₂) (tests : ∀ y ∈ A, ∃ X Y, Conditions (G y) X Y) (y : D) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), G y x = b (↑m * x.1 + ↑n * x.2)
+--- end Ordinary
+2026-12-28T05:17:40 OK Ordinary sec 10.34 peakAnonMiB 169
+2026-12-28T05:17:40 RUN QS.Defs.RotationMatch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/RotationMatch.olean QS/Defs/RotationMatch.lean
+2026-12-28T05:17:43 OK QS.Defs.RotationMatch sec 3.37 peakAnonMiB 152
+2026-12-28T05:17:43 RUN QS.Proofs.FillingExampleResonant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleResonant.olean QS/Proofs/FillingExampleResonant.lean
+2026-12-28T05:17:48 STATUS 89 ok 0 failed 15 ready 1 running
+2026-12-28T05:17:51 OK QS.Proofs.FillingExampleResonant sec 7.7 peakAnonMiB 182
+2026-12-28T05:17:51 RUN Radial lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Radial.olean submission/replay/Radial.lean
+2026-12-28T05:17:58 STATUS 90 ok 0 failed 16 ready 1 running
+--- Radial ---
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.radial_formula {B : E3 → E3} {s : E3 → ℝ} {x : E3} (nz : B x ≠ 0) (d : DifferentiableAt ℝ B x)
+  (tangent : inner ℝ (B x) (gradient s x) = 0) (current : inner ℝ (curl B x) (gradient s x) = 0) (h : ℝ) :
+  radial B s h x = (2 * h / ‖B x‖ - 1) * transverse B s x
+--- end Radial
+2026-12-28T05:18:02 OK Radial sec 11.55 peakAnonMiB 176
+2026-12-28T05:18:02 RUN QS.Defs.NestedEquilibrium lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Defs/NestedEquilibrium.olean QS/Defs/NestedEquilibrium.lean
+2026-12-28T05:18:05 OK QS.Defs.NestedEquilibrium sec 2.89 peakAnonMiB 151
+2026-12-28T05:18:05 RUN QS.Proofs.JointBoozerPhase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerPhase.olean QS/Proofs/JointBoozerPhase.lean
+2026-12-28T05:18:08 STATUS 92 ok 0 failed 15 ready 1 running
+2026-12-28T05:18:10 OK QS.Proofs.JointBoozerPhase sec 4.57 peakAnonMiB 180
+2026-12-28T05:18:10 RUN QS.Lib.SmoothFlowBand lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/SmoothFlowBand.olean QS/Lib/SmoothFlowBand.lean
+2026-12-28T05:18:15 OK QS.Lib.SmoothFlowBand sec 5.54 peakAnonMiB 182
+2026-12-28T05:18:15 RUN QS.Lib.RadialFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/RadialFrame.olean QS/Lib/RadialFrame.lean
+2026-12-28T05:18:18 STATUS 94 ok 0 failed 13 ready 1 running
+2026-12-28T05:18:23 OK QS.Lib.RadialFrame sec 7.22 peakAnonMiB 168
+2026-12-28T05:18:23 RUN Lifted lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Lifted.olean submission/replay/Lifted.lean
+2026-12-28T05:18:28 STATUS 95 ok 0 failed 13 ready 1 running
+--- Lifted ---
+'Drift.strength_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.independent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.follows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.irrational' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.follows {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) (z : Plane) : Follows B fun u => point A (z + u • wind B s A e₁)
+--- end Lifted
+2026-12-28T05:18:38 OK Lifted sec 15.65 peakAnonMiB 163
+2026-12-28T05:18:38 RUN QS.Statements.JointBoozerAtlas lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Statements/JointBoozerAtlas.olean QS/Statements/JointBoozerAtlas.lean
+2026-12-28T05:18:39 STATUS 96 ok 0 failed 13 ready 1 running
+2026-12-28T05:18:44 OK QS.Statements.JointBoozerAtlas sec 5.78 peakAnonMiB 133
+2026-12-28T05:18:44 RUN QS.Proofs.NestedRegion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/NestedRegion.olean QS/Proofs/NestedRegion.lean
+2026-12-28T05:18:49 STATUS 97 ok 0 failed 13 ready 1 running
+2026-12-28T05:18:52 OK QS.Proofs.NestedRegion sec 7.94 peakAnonMiB 151
+2026-12-28T05:18:52 RUN QS.Proofs.FillingExampleResonantChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleResonantChart.olean QS/Proofs/FillingExampleResonantChart.lean
+2026-12-28T05:18:59 STATUS 98 ok 0 failed 12 ready 1 running
+2026-12-28T05:19:03 OK QS.Proofs.FillingExampleResonantChart sec 11.31 peakAnonMiB 181
+2026-12-28T05:19:03 RUN QS.Proofs.AnalyticRigidityFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/AnalyticRigidityFlow.olean QS/Proofs/AnalyticRigidityFlow.lean
+2026-12-28T05:19:09 STATUS 99 ok 0 failed 11 ready 1 running
+2026-12-28T05:19:12 OK QS.Proofs.AnalyticRigidityFlow sec 8.91 peakAnonMiB 156
+2026-12-28T05:19:12 RUN QS.Proofs.FillingExampleVarying lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleVarying.olean QS/Proofs/FillingExampleVarying.lean
+2026-12-28T05:19:19 STATUS 100 ok 0 failed 10 ready 1 running
+2026-12-28T05:19:25 OK QS.Proofs.FillingExampleVarying sec 13.0 peakAnonMiB 175
+2026-12-28T05:19:25 RUN QS.Lib.LevelDeriv lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/LevelDeriv.olean QS/Lib/LevelDeriv.lean
+2026-12-28T05:19:29 STATUS 101 ok 0 failed 10 ready 1 running
+2026-12-28T05:19:34 OK QS.Lib.LevelDeriv sec 8.18 peakAnonMiB 146
+2026-12-28T05:19:34 RUN QS.Lib.PlanePeriods lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/PlanePeriods.olean QS/Lib/PlanePeriods.lean
+2026-12-28T05:19:39 STATUS 102 ok 0 failed 10 ready 1 running
+2026-12-28T05:19:42 OK QS.Lib.PlanePeriods sec 8.66 peakAnonMiB 147
+2026-12-28T05:19:42 RUN Physical lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Physical.olean submission/replay/Physical.lean
+2026-12-28T05:19:49 STATUS 103 ok 0 failed 9 ready 1 running
+2026-12-28T05:20:00 STATUS 103 ok 0 failed 9 ready 1 running
+--- Physical ---
+def Drift.Ordinary : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 →
+                        (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) →
+                          ∫ (u : ℝ) in Ioo l r, radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖)) = 0
+'Drift.y_slope' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.conditions' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.conditions {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) (eq : IsEquilibrium V B p) (nr : NoReturn (leaf V s t) B)
+  (ord : Ordinary (leaf V s t) B s) : Angles.Conditions (strength B A) (wind B s A e₁) (wind B s A e₂)
+--- end Physical
+2026-12-28T05:20:00 OK Physical sec 17.33 peakAnonMiB 160
+2026-12-28T05:20:00 RUN QS.Lib.LevelImmersion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Lib/LevelImmersion.olean QS/Lib/LevelImmersion.lean
+2026-12-28T05:20:09 OK QS.Lib.LevelImmersion sec 9.15 peakAnonMiB 141
+2026-12-28T05:20:09 RUN QS.Proofs.JointBoozerAtlas lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/JointBoozerAtlas.olean QS/Proofs/JointBoozerAtlas.lean
+2026-12-28T05:20:10 STATUS 105 ok 0 failed 8 ready 1 running
+2026-12-28T05:20:16 OK QS.Proofs.JointBoozerAtlas sec 6.75 peakAnonMiB 143
+2026-12-28T05:20:16 RUN QS.Proofs.FillingExampleSolid lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleSolid.olean QS/Proofs/FillingExampleSolid.lean
+2026-12-28T05:20:20 STATUS 106 ok 0 failed 8 ready 1 running
+2026-12-28T05:20:30 OK QS.Proofs.FillingExampleSolid sec 14.2 peakAnonMiB 169
+2026-12-28T05:20:30 RUN QS.Proofs.FillingExampleVaryingChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleVaryingChart.olean QS/Proofs/FillingExampleVaryingChart.lean
+2026-12-28T05:20:30 STATUS 107 ok 0 failed 7 ready 1 running
+2026-12-28T05:20:40 STATUS 107 ok 0 failed 7 ready 1 running
+2026-12-28T05:20:41 OK QS.Proofs.FillingExampleVaryingChart sec 10.83 peakAnonMiB 196
+2026-12-28T05:20:41 RUN QS.Proofs.AnalyticRigidityChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/AnalyticRigidityChart.olean QS/Proofs/AnalyticRigidityChart.lean
+2026-12-28T05:20:50 STATUS 108 ok 0 failed 7 ready 1 running
+2026-12-28T05:20:52 OK QS.Proofs.AnalyticRigidityChart sec 11.31 peakAnonMiB 157
+2026-12-28T05:20:52 RUN Band lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Band.olean submission/replay/Band.lean
+2026-12-28T05:21:00 STATUS 109 ok 0 failed 6 ready 1 running
+--- Band ---
+def Drift.DenseTests : Set E3 → (E3 → E3) → (E3 → ℝ) → Set ℝ → Prop :=
+fun V B s I => I ⊆ closure {t | t ∈ I ∧ NoReturn (leaf V s t) B ∧ Ordinary (leaf V s t) B s}
+'Drift.radians' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.band' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.band {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} (h : IsRegularBand V B p s I)
+  (charts : HasJointCharts V B s I) (tests : DenseTests V B s I) (t : ℝ) : t ∈ I → IsQuasisymmetricOn (leaf V s t) B s
+--- end Band
+2026-12-28T05:21:06 OK Band sec 13.96 peakAnonMiB 173
+2026-12-28T05:21:06 RUN Current lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Current.olean submission/replay/Current.lean
+2026-12-28T05:21:10 STATUS 110 ok 0 failed 5 ready 1 running
+--- Current ---
+'Drift.current' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.current {V : Set E3} {B : E3 → E3} {s p : E3 → ℝ} {I : Set ℝ} (h : IsRegularBand V B p s I) (x : E3)
+  (hx : x ∈ V) : inner ℝ (curl B x) (gradient s x) = 0
+--- end Current
+2026-12-28T05:21:18 OK Current sec 12.28 peakAnonMiB 172
+2026-12-28T05:21:18 RUN QS.Proofs.FillingExampleFillings lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/FillingExampleFillings.olean QS/Proofs/FillingExampleFillings.lean
+2026-12-28T05:21:21 STATUS 111 ok 0 failed 5 ready 1 running
+2026-12-28T05:21:26 OK QS.Proofs.FillingExampleFillings sec 8.18 peakAnonMiB 145
+2026-12-28T05:21:26 RUN Duration lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Duration.olean submission/replay/Duration.lean
+2026-12-28T05:21:31 STATUS 112 ok 0 failed 5 ready 1 running
+2026-12-28T05:21:41 STATUS 112 ok 0 failed 5 ready 1 running
+2026-12-28T05:21:51 STATUS 112 ok 0 failed 5 ready 1 running
+--- Duration ---
+'Duration.Simple.weighted' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Duration.Simple.positive' depends on axioms: [propext, Classical.choice, Quot.sound]
+Duration.Simple.positive {l r h : ℝ} {f : ℝ → ℝ} (s : Simple f h l r) : 0 < ∫ (u : ℝ) in Ioo l r, 1 / (f u * √(h - f u))
+--- end Duration
+2026-12-28T05:21:52 OK Duration sec 25.76 peakAnonMiB 182
+2026-12-28T05:21:52 RUN Equilibrium lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Equilibrium.olean submission/replay/Equilibrium.lean
+2026-12-28T05:22:01 STATUS 113 ok 0 failed 4 ready 1 running
+--- Equilibrium ---
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (unitB B) x - inner ℝ (curl (unitB B) x) (unitB B x) • unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+'Drift.charts' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.all_surfaces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.quasisymmetric' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.all_surfaces {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} (h : IsRegularBand V B p s I)
+  (tests : DenseTests V B s I) (t : ℝ) : t ∈ I → IsQuasisymmetricOn (leaf V s t) B s
+Drift.quasisymmetric {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (tests : DenseTests (U \ Γ) B s (s '' (U \ Γ))) : IsQuasisymmetricFilling U Γ B p s
+--- end Equilibrium
+2026-12-28T05:22:01 OK Equilibrium sec 9.15 peakAnonMiB 156
+2026-12-28T05:22:01 RUN Means lean -j1 --root=submission/replay -o .tmp/crosscheck/build/Means.olean submission/replay/Means.lean
+2026-12-28T05:22:11 STATUS 114 ok 0 failed 4 ready 1 running
+--- Means ---
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ NoReturn (leaf V s t) B ∧ ZeroMeans (leaf V s t) B s}
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.from_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.well_defined {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} {x : ℝ → E3} (band : IsRegularBand V B p s I)
+  (mem : ∀ (u : ℝ), x u ∈ V) (vel : Follows B x) {h l r : ℝ} (lr : l < r) (low : ‖B (x l)‖ = h) (high : ‖B (x r)‖ = h)
+  (dl : deriv (fun u => ‖B (x u)‖) l ≠ 0) (dr : deriv (fun u => ‖B (x u)‖) r ≠ 0)
+  (inside : ∀ u ∈ Ioo l r, ‖B (x u)‖ < h) :
+  IntegrableOn (fun u => radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) (Ioo l r) volume ∧
+    IntegrableOn (fun u => 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))) (Ioo l r) volume ∧
+      0 < ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (av : DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+--- end Means
+2026-12-28T05:22:17 OK Means sec 16.13 peakAnonMiB 169
+2026-12-28T05:22:17 RUN QS.Proofs.RigidityScope lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/RigidityScope.olean QS/Proofs/RigidityScope.lean
+2026-12-28T05:22:21 STATUS 115 ok 0 failed 5 ready 1 running
+2026-12-28T05:22:22 OK QS.Proofs.RigidityScope sec 4.09 peakAnonMiB 155
+2026-12-28T05:22:22 RUN QS.Statements.Rigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Statements/Rigidity_witness.olean QS/Statements/Rigidity_witness.lean
+2026-12-28T05:22:25 OK QS.Statements.Rigidity_witness sec 3.37 peakAnonMiB 151
+2026-12-28T05:22:25 RUN QS.Statements.Rigidity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Statements/Rigidity.olean QS/Statements/Rigidity.lean
+2026-12-28T05:22:28 OK QS.Statements.Rigidity sec 3.13 peakAnonMiB 151
+2026-12-28T05:22:28 RUN QS.Proofs.Rigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/crosscheck/build/QS/Proofs/Rigidity_witness.olean QS/Proofs/Rigidity_witness.lean
+2026-12-28T05:22:31 STATUS 118 ok 0 failed 3 ready 1 running
+2026-12-28T05:22:32 OK QS.Proofs.Rigidity_witness sec 3.85 peakAnonMiB 161
+2026-12-28T05:22:32 RUN TimeChange lean -j1 --root=submission -o .tmp/crosscheck/build/TimeChange.olean submission/TimeChange.lean
+--- TimeChange ---
+'Verification.extend_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.time_change' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeChange
+2026-12-28T05:22:41 OK TimeChange sec 9.15 peakAnonMiB 188
+2026-12-28T05:22:41 RUN Pressure lean -j1 --root=submission -o .tmp/crosscheck/build/Pressure.olean submission/Pressure.lean
+2026-12-28T05:22:42 STATUS 120 ok 0 failed 3 ready 1 running
+--- Pressure ---
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Pressure
+2026-12-28T05:22:49 OK Pressure sec 8.18 peakAnonMiB 153
+2026-12-28T05:22:49 RUN Bridge lean -j1 --root=submission -o .tmp/crosscheck/build/Bridge.olean submission/Bridge.lean
+2026-12-28T05:22:52 STATUS 121 ok 0 failed 3 ready 1 running
+--- Bridge ---
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Drift.Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (Drift.unitB B) x - inner ℝ (curl (Drift.unitB B) x) (Drift.unitB B x) • Drift.unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (Drift.perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (Drift.unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, Drift.radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Drift.Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → Drift.mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ Drift.NoReturn (leaf V s t) B ∧ Drift.ZeroMeans (leaf V s t) B s}
+def Verification.Conclusion : Set E3 → Set E3 → (E3 → E3) → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun U Γ B p s =>
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧ ∀ (v : ℝ), ∀ x ∈ U, p (rotatePoint o e v x) = p x
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (geometry : Rigidity)
+  (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Conclusion U Γ B p s
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_of_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Bridge
+2026-12-28T05:22:59 OK Bridge sec 10.11 peakAnonMiB 153
+2026-12-28T05:22:59 RUN Flight lean -j1 --root=submission -o .tmp/crosscheck/build/Flight.olean submission/Flight.lean
+2026-12-28T05:23:02 STATUS 122 ok 0 failed 2 ready 1 running
+2026-12-28T05:23:12 STATUS 122 ok 0 failed 2 ready 1 running
+--- Flight ---
+def Verification.driftRate : (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → E3 → ℝ → ℝ :=
+fun B s a q y w =>
+  inner ℝ
+    ((2 * q / a ^ 2 * w ^ 2 / ‖B y‖) • perpCurl B y + (q / ‖B y‖) • cross (unitB B y) (gradient (fun x => ‖B x‖) y))
+    (gradient s y)
+def Verification.acceleration : (E3 → E3) → ℝ → E3 → ℝ :=
+fun B a y => -(a ^ 2 / 2) * (fderiv ℝ (fun x => ‖B x‖) y) (unitB B y)
+def Verification.Leg : Set E3 → (E3 → E3) → ℝ → ℝ → (ℝ → E3) → (ℝ → ℝ) → Prop :=
+fun S B a T z v =>
+  ∀ t ∈ Icc 0 T,
+    z t ∈ S ∧
+      HasDerivWithinAt z (v t • unitB B (z t)) (Icc 0 T) t ∧
+        HasDerivWithinAt v (Verification.acceleration B a (z t)) (Icc 0 T) t
+def Verification.PeriodTests : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → Prop :=
+fun S B s a q =>
+  ∀ (T : ℝ),
+    0 < T →
+      ∀ (z y : ℝ → E3) (v w : ℝ → ℝ),
+        Verification.Leg S B a T z v →
+          Verification.Leg S B a T y w →
+            z T = y 0 →
+              v T = w 0 →
+                y T = z 0 →
+                  w T = v 0 →
+                    ((∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (z t) (v t)) +
+                          ∫ (t : ℝ) in 0..T, Verification.driftRate B s a q (y t) (w t)) /
+                        (2 * T) =
+                      0
+'Verification.reverse_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.outbound_leg' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.rate_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Flight
+2026-12-28T05:23:12 OK Flight sec 12.51 peakAnonMiB 179
+2026-12-28T05:23:12 RUN Statements lean -j1 --root=submission -o .tmp/crosscheck/build/Statements.olean submission/Statements.lean
+2026-12-28T05:23:22 STATUS 123 ok 0 failed 2 ready 1 running
+--- Statements ---
+@[reducible] def QS.E3 : Type :=
+EuclideanSpace ℝ (Fin 3)
+def QS.cross : QS.E3 → QS.E3 → QS.E3 :=
+fun v w => WithLp.toLp 2 ((crossProduct v.ofLp) w.ofLp)
+def QS.partialDeriv : (QS.E3 → QS.E3) → QS.E3 → Fin 3 → Fin 3 → ℝ :=
+fun F x j i => ((fderiv ℝ F x) (EuclideanSpace.single j 1)).ofLp i
+def QS.divergence : (QS.E3 → QS.E3) → QS.E3 → ℝ :=
+fun F x => ∑ i, QS.partialDeriv F x i i
+def QS.curl : (QS.E3 → QS.E3) → QS.E3 → QS.E3 :=
+fun F x =>
+  !₂[QS.partialDeriv F x 1 2 - QS.partialDeriv F x 2 1, QS.partialDeriv F x 2 0 - QS.partialDeriv F x 0 2,
+    QS.partialDeriv F x 0 1 - QS.partialDeriv F x 1 0]
+structure QS.IsMagnetohydrostatic (U : Set QS.E3) (B : QS.E3 → QS.E3) (p : QS.E3 → ℝ) : Prop
+number of parameters: 3
+fields:
+  QS.IsMagnetohydrostatic.isOpen : IsOpen U
+  QS.IsMagnetohydrostatic.field_smooth : ContDiffOn ℝ (↑⊤) B U
+  QS.IsMagnetohydrostatic.pressure_smooth : ContDiffOn ℝ (↑⊤) p U
+  QS.IsMagnetohydrostatic.solenoidal : ∀ x ∈ U, QS.divergence B x = 0
+  QS.IsMagnetohydrostatic.balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x
+constructor:
+  QS.IsMagnetohydrostatic.mk {U : Set QS.E3} {B : QS.E3 → QS.E3} {p : QS.E3 → ℝ} (isOpen : IsOpen U)
+    (field_smooth : ContDiffOn ℝ (↑⊤) B U) (pressure_smooth : ContDiffOn ℝ (↑⊤) p U)
+    (solenoidal : ∀ x ∈ U, QS.divergence B x = 0) (balance : ∀ x ∈ U, QS.cross (QS.curl B x) (B x) = gradient p x) :
+    QS.IsMagnetohydrostatic U B p
+def QS.solidCover : Set (ℝ × ℝ × ℝ) :=
+{u | u.2.1 ^ 2 + u.2.2 ^ 2 < 1}
+def QS.IsOpenSolidTorus : Set QS.E3 → Prop :=
+fun U =>
+  ∃ F,
+    ContDiffOn ℝ (↑⊤) F QS.solidCover ∧
+      F '' QS.solidCover = U ∧
+        (∀ u ∈ QS.solidCover, Function.Bijective ⇑(fderiv ℝ F u)) ∧
+          ∀ u ∈ QS.solidCover, ∀ v ∈ QS.solidCover, F u = F v ↔ u.2 = v.2 ∧ QS.SameAngle u.1 v.1
+structure QS.IsClosedCurve (γ : ℝ → QS.E3) (L : ℝ) : Prop
+number of parameters: 2
+fields:
+  QS.IsClosedCurve.period_pos : 0 < L
+  QS.IsClosedCurve.periodic : Function.Periodic γ L
+  QS.IsClosedCurve.contDiff : ContDiff ℝ 1 γ
+  QS.IsClosedCurve.injOn : Set.InjOn γ (Set.Ico 0 L)
+  QS.IsClosedCurve.deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0
+constructor:
+  QS.IsClosedCurve.mk {γ : ℝ → QS.E3} {L : ℝ} (period_pos : 0 < L) (periodic : Function.Periodic γ L)
+    (contDiff : ContDiff ℝ 1 γ) (injOn : Set.InjOn γ (Set.Ico 0 L)) (deriv_ne_zero : ∀ (t : ℝ), deriv γ t ≠ 0) :
+    QS.IsClosedCurve γ L
+def QS.IsMagneticAxis : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → Prop :=
+fun U Γ B => Γ ⊆ U ∧ ∃ γ L, QS.IsClosedCurve γ L ∧ Set.range γ = Γ ∧ ∀ (t : ℝ), deriv γ t = B (γ t)
+def QS.leaf : Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun V s t => {x | x ∈ V ∧ s x = t}
+def QS.inside : Set QS.E3 → Set QS.E3 → (QS.E3 → ℝ) → ℝ → Set QS.E3 :=
+fun U Γ s t => Γ ∪ {x | x ∈ U \ Γ ∧ s x ≤ t}
+structure QS.IsFluxLabel (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) : Prop
+number of parameters: 4
+fields:
+  QS.IsFluxLabel.smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ)
+  QS.IsFluxLabel.pos : ∀ x ∈ U \ Γ, 0 < s x
+  QS.IsFluxLabel.bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c
+  QS.IsFluxLabel.regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0
+  QS.IsFluxLabel.tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0
+  QS.IsFluxLabel.compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t)
+  QS.IsFluxLabel.enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsFluxLabel.small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε
+  QS.IsFluxLabel.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W
+constructor:
+  QS.IsFluxLabel.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} (smooth : ContDiffOn ℝ (↑⊤) s (U \ Γ))
+    (pos : ∀ x ∈ U \ Γ, 0 < s x) (bounded : ∃ c, ∀ x ∈ U \ Γ, s x ≤ c) (regular : ∀ x ∈ U \ Γ, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ U \ Γ, inner ℝ (B x) (gradient s x) = 0)
+    (compact : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.leaf (U \ Γ) s t))
+    (connected : ∀ t ∈ s '' (U \ Γ), IsConnected (QS.leaf (U \ Γ) s t))
+    (enclosed : ∀ t ∈ s '' (U \ Γ), IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (small : ∀ (ε : ℝ), 0 < ε → ∃ x ∈ U \ Γ, s x < ε)
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ ε, 0 < ε ∧ ∀ x ∈ U \ Γ, s x < ε → x ∈ W) :
+    QS.IsFluxLabel U Γ B s
+structure QS.IsNestedEquilibrium (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsNestedEquilibrium.solid : QS.IsOpenSolidTorus U
+  QS.IsNestedEquilibrium.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsNestedEquilibrium.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsNestedEquilibrium.axis : QS.IsMagneticAxis U Γ B
+  QS.IsNestedEquilibrium.label : QS.IsFluxLabel U Γ B s
+constructor:
+  QS.IsNestedEquilibrium.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s) : QS.IsNestedEquilibrium U Γ B p s
+def QS.SameAngle : ℝ → ℝ → Prop :=
+fun u v => ∃ k, u - v = ↑k * (2 * Real.pi)
+def QS.HasBoozerCoefficients : (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℝ × ℝ → ℝ → ℝ → Prop :=
+fun B s X v b c =>
+  ∀ (u : ℝ × ℝ),
+    have x := X u;
+    have w := (fderiv ℝ X u) v;
+    inner ℝ (B x) w = b ∧ inner ℝ (gradient s x) (QS.cross (B x) w) / ‖gradient s x‖ ^ 2 = c
+structure QS.IsJointChart (S : Set QS.E3) (B : QS.E3 → QS.E3) (s : QS.E3 → ℝ) (X : ℝ × ℝ → QS.E3) : Prop
+number of parameters: 4
+fields:
+  QS.IsJointChart.contDiff : ContDiff ℝ 1 X
+  QS.IsJointChart.range_eq : Set.range X = S
+  QS.IsJointChart.fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2
+  QS.IsJointChart.immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u)
+  QS.IsJointChart.coefficients : ∃ bθ bφ cθ cφ,
+      QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ
+constructor:
+  QS.IsJointChart.mk {S : Set QS.E3} {B : QS.E3 → QS.E3} {s : QS.E3 → ℝ} {X : ℝ × ℝ → QS.E3} (contDiff : ContDiff ℝ 1 X)
+    (range_eq : Set.range X = S) (fibers : ∀ (u v : ℝ × ℝ), X u = X v ↔ QS.SameAngle u.1 v.1 ∧ QS.SameAngle u.2 v.2)
+    (immersion : ∀ (u : ℝ × ℝ), Function.Injective ⇑(fderiv ℝ X u))
+    (coefficients :
+      ∃ bθ bφ cθ cφ, QS.HasBoozerCoefficients B s X (1, 0) bθ cθ ∧ QS.HasBoozerCoefficients B s X (0, 1) bφ cφ) :
+    QS.IsJointChart S B s X
+def QS.IsQuasisymmetricOn : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Prop :=
+fun S B s =>
+  ∃ X M N b,
+    QS.IsJointChart S B s X ∧
+      M.natAbs.Coprime N.natAbs ∧
+        ContDiff ℝ (↑⊤) b ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.HasPrimitivePhase : (QS.E3 → QS.E3) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun B X M N b =>
+  M.natAbs.Coprime N.natAbs ∧
+    Function.Periodic b (2 * Real.pi) ∧ (∃ u v, b u ≠ b v) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b (↑M * u.1 - ↑N * u.2)
+def QS.IsPrimitiveRepresentation : Set QS.E3 →
+  (QS.E3 → QS.E3) → (QS.E3 → ℝ) → (ℝ × ℝ → QS.E3) → ℤ → ℤ → (ℝ → ℝ) → Prop :=
+fun S B s X M N b => QS.IsJointChart S B s X ∧ QS.HasPrimitivePhase B X M N b
+structure QS.IsRegularLabel (V : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsRegularLabel.isOpen : IsOpen V
+  QS.IsRegularLabel.interval_open : IsOpen I
+  QS.IsRegularLabel.interval_connected : I.OrdConnected
+  QS.IsRegularLabel.interval_nonempty : I.Nonempty
+  QS.IsRegularLabel.image_eq : s '' V = I
+  QS.IsRegularLabel.smooth : ContDiffOn ℝ (↑⊤) s V
+  QS.IsRegularLabel.regular : ∀ x ∈ V, gradient s x ≠ 0
+  QS.IsRegularLabel.tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0
+  QS.IsRegularLabel.compact : ∀ t ∈ I, IsCompact (QS.leaf V s t)
+  QS.IsRegularLabel.connected : ∀ t ∈ I, IsConnected (QS.leaf V s t)
+  QS.IsRegularLabel.pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y
+constructor:
+  QS.IsRegularLabel.mk {V : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ} (isOpen : IsOpen V)
+    (interval_open : IsOpen I) (interval_connected : I.OrdConnected) (interval_nonempty : I.Nonempty)
+    (image_eq : s '' V = I) (smooth : ContDiffOn ℝ (↑⊤) s V) (regular : ∀ x ∈ V, gradient s x ≠ 0)
+    (tangent : ∀ x ∈ V, inner ℝ (B x) (gradient s x) = 0) (compact : ∀ t ∈ I, IsCompact (QS.leaf V s t))
+    (connected : ∀ t ∈ I, IsConnected (QS.leaf V s t))
+    (pressure : ∀ t ∈ I, ∀ x ∈ QS.leaf V s t, ∀ y ∈ QS.leaf V s t, p x = p y) : QS.IsRegularLabel V B p s I
+structure QS.IsAngularFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) (I : Set ℝ) : Prop
+number of parameters: 6
+fields:
+  QS.IsAngularFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsAngularFilling.equilibrium : QS.IsEquilibrium U B p
+  QS.IsAngularFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsAngularFilling.label : QS.IsRegularLabel (U \ Γ) B p s I
+  QS.IsAngularFilling.enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t)
+  QS.IsAngularFilling.shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W
+  QS.IsAngularFilling.angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b
+constructor:
+  QS.IsAngularFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} {I : Set ℝ}
+    (solid : QS.IsOpenSolidTorus U) (equilibrium : QS.IsEquilibrium U B p) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsRegularLabel (U \ Γ) B p s I)
+    (enclosed : ∀ t ∈ I, IsCompact (QS.inside U Γ s t) ∧ Γ ⊆ interior (QS.inside U Γ s t))
+    (shrinking : ∀ (W : Set QS.E3), IsOpen W → Γ ⊆ W → ∃ t ∈ I, QS.inside U Γ s t ⊆ W)
+    (angular : ∀ t ∈ I, ∃ X M N b, QS.IsPrimitiveRepresentation (QS.leaf (U \ Γ) s t) B s X M N b) :
+    QS.IsAngularFilling U Γ B p s I
+structure QS.IsQuasisymmetricFilling (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ) : Prop
+number of parameters: 5
+fields:
+  QS.IsQuasisymmetricFilling.solid : QS.IsOpenSolidTorus U
+  QS.IsQuasisymmetricFilling.equilibrium : QS.IsMagnetohydrostatic U B p
+  QS.IsQuasisymmetricFilling.nonzero : ∀ x ∈ U, B x ≠ 0
+  QS.IsQuasisymmetricFilling.axis : QS.IsMagneticAxis U Γ B
+  QS.IsQuasisymmetricFilling.label : QS.IsFluxLabel U Γ B s
+  QS.IsQuasisymmetricFilling.quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s
+constructor:
+  QS.IsQuasisymmetricFilling.mk {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (solid : QS.IsOpenSolidTorus U)
+    (equilibrium : QS.IsMagnetohydrostatic U B p) (nonzero : ∀ x ∈ U, B x ≠ 0) (axis : QS.IsMagneticAxis U Γ B)
+    (label : QS.IsFluxLabel U Γ B s)
+    (quasisymmetric : ∀ t ∈ s '' (U \ Γ), QS.IsQuasisymmetricOn (QS.leaf (U \ Γ) s t) B s) :
+    QS.IsQuasisymmetricFilling U Γ B p s
+def QS.IsAxisCircle : Set QS.E3 → QS.E3 → QS.E3 → ℝ → Prop :=
+fun Γ o e r => ‖e‖ = 1 ∧ 0 < r ∧ Γ = {x | inner ℝ (x - o) e = 0 ∧ ‖x - o‖ = r}
+def QS.rotateVector : QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun e v y => Real.cos v • y + Real.sin v • QS.cross e y + ((1 - Real.cos v) * inner ℝ y e) • e
+def QS.rotatePoint : QS.E3 → QS.E3 → ℝ → QS.E3 → QS.E3 :=
+fun o e v x => o + QS.rotateVector e v (x - o)
+def QS.IsRotationSymmetry : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → QS.E3 → QS.E3 → Prop :=
+fun U Γ B s I o e =>
+  ∀ (v : ℝ),
+    QS.rotatePoint o e v '' U = U ∧
+      (∀ x ∈ U, B (QS.rotatePoint o e v x) = QS.rotateVector e v (B x)) ∧
+        ∀ t ∈ I, QS.rotatePoint o e v '' QS.leaf (U \ Γ) s t = QS.leaf (U \ Γ) s t
+def QS.HasPreferredHelicity : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  (∃ X M N b, QS.IsPrimitiveRepresentation S B s X M N b ∧ QS.IsPreferredMarking B o e r X) ∧
+    ∀ (X : ℝ × ℝ → QS.E3) (M N : ℤ) (b : ℝ → ℝ),
+      QS.IsPrimitiveRepresentation S B s X M N b →
+        (QS.HasWindingPair (QS.coreProjection o e r) X M (-N) ∨ QS.HasWindingPair (QS.coreProjection o e r) X (-M) N) ∧
+          (QS.IsPreferredMarking B o e r X → (M = 1 ∨ M = -1) ∧ N = 0)
+def QS.HasPreferredPhase : Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → QS.E3 → QS.E3 → ℝ → Prop :=
+fun S B s o e r =>
+  ∃ X b,
+    QS.IsJointChart S B s X ∧
+      QS.IsPreferredMarking B o e r X ∧ Function.Periodic b (2 * Real.pi) ∧ ∀ (u : ℝ × ℝ), ‖B (X u)‖ = b u.1
+def QS.ForceFreeProfileOn : Set QS.E3 → Set QS.E3 → (QS.E3 → QS.E3) → (QS.E3 → ℝ) → Set ℝ → Prop :=
+fun U Γ B s I =>
+  ∀ (μ : QS.E3 → ℝ), (∀ x ∈ U, QS.curl B x = μ x • B x) → ∃ L, ContDiffOn ℝ (↑⊤) L I ∧ ∀ x ∈ U \ Γ, μ x = L (s x)
+def QS.Rigidity : Prop :=
+∀ (U Γ : Set QS.E3) (B : QS.E3 → QS.E3) (p s : QS.E3 → ℝ),
+  QS.IsQuasisymmetricFilling U Γ B p s →
+    ∃ o e r,
+      QS.IsAxisCircle Γ o e r ∧
+        QS.IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧
+          (∃ t₀ ∈ s '' (U \ Γ), ∀ t ∈ s '' (U \ Γ), t ≤ t₀ → ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B) ∧
+            (∀ t ∈ s '' (U \ Γ),
+                ¬QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                  QS.HasPreferredHelicity (QS.leaf (U \ Γ) s t) B s o e r) ∧
+              (∀ t ∈ s '' (U \ Γ),
+                  QS.HasConstantStrength (QS.leaf (U \ Γ) s t) B →
+                    QS.HasPreferredPhase (QS.leaf (U \ Γ) s t) B s o e r) ∧
+                QS.ForceFreeProfileOn U Γ B s (s '' (U \ Γ))
+def QS.Rigidity_witness : Prop :=
+(∀ (p₀ : ℝ),
+    QS.IsQuasisymmetricFilling QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant (fun x => p₀)
+      QS.FillingExample.s) ∧
+  QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ) = QS.FillingExample.I ∧
+    QS.IsAxisCircle QS.FillingExample.Γ 0 QS.FillingExample.north 1 ∧
+      QS.IsRotationSymmetry QS.FillingExample.U QS.FillingExample.Γ QS.FillingExample.resonant QS.FillingExample.s
+          (QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ)) 0 QS.FillingExample.north ∧
+        ∀ t ∈ QS.FillingExample.s '' (QS.FillingExample.U \ QS.FillingExample.Γ),
+          ¬QS.HasConstantStrength (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+                QS.FillingExample.resonant ∧
+            QS.HasPreferredPhase (QS.leaf (QS.FillingExample.U \ QS.FillingExample.Γ) QS.FillingExample.s t)
+              QS.FillingExample.resonant QS.FillingExample.s 0 QS.FillingExample.north 1
+def QS.FillingExample.U : Set QS.E3 :=
+{x | QS.FillingExample.s x < 1 / 4}
+def QS.FillingExample.Γ : Set QS.E3 :=
+{x | QS.FillingExample.q x = 1 ∧ x.ofLp 2 = 0}
+def QS.FillingExample.s : QS.E3 → ℝ :=
+fun x => (QS.FillingExample.q x - 1) ^ 2 + QS.FillingExample.q x * x.ofLp 2 ^ 2
+def QS.FillingExample.resonant : QS.E3 → QS.E3 :=
+fun x => !₂[-x.ofLp 1 / QS.FillingExample.q x, x.ofLp 0 / QS.FillingExample.q x, 0]
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Statements
+2026-12-28T05:23:24 OK Statements sec 11.79 peakAnonMiB 147
+2026-12-28T05:23:24 RUN WindingCheck lean -j1 --root=submission -o .tmp/crosscheck/build/WindingCheck.olean submission/WindingCheck.lean
+2026-12-28T05:23:32 STATUS 124 ok 0 failed 2 ready 1 running
+--- WindingCheck ---
+def Directions.IrrationalWinding : Plane → Prop :=
+fun X => ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b)
+def QS.JointBoozer.angleStep : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+fun B s X =>
+  linAngles (rowC B s X (0, 1) / rowDet B s X) (-rowB B X (0, 1) / rowDet B s X) (-rowC B s X (1, 0) / rowDet B s X)
+    (rowB B X (1, 0) / rowDet B s X)
+def QS.JointBoozer.rowDet : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ :=
+fun B s X => rowB B X (1, 0) * rowC B s X (0, 1) - rowB B X (0, 1) * rowC B s X (1, 0)
+def Drift.wind : (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Plane → ℝ × ℝ :=
+fun B s A v => turn⁻¹ • (angleStep B s A) v
+def Verification.DenseAngularTests : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆
+    closure
+      {t |
+        t ∈ s '' V ∧
+          (∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)) ∧ ZeroMeans (leaf V s t) B s}
+QS.JointBoozer.rowDet_ne_zero {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {X : ℝ × ℝ → E3} (hF : FrameHyp V B s)
+  (hX : IsJointChart (leaf V s t) B s X) : rowDet B s X ≠ 0
+Verification.noReturn_iff {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) : NoReturn (leaf V s t) B ↔ IrrationalWinding (wind B s A e₁)
+Verification.dense_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) : DenseMeans (U \ Γ) B s ↔ DenseAngularTests (U \ Γ) B s
+'QS.JointBoozer.rowDet_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end WindingCheck
+2026-12-28T05:23:38 OK WindingCheck sec 14.68 peakAnonMiB 158
+2026-12-28T05:23:38 RUN TimeDomain lean -j1 --root=submission -o .tmp/crosscheck/build/TimeDomain.olean submission/TimeDomain.lean
+2026-12-28T05:23:42 STATUS 125 ok 0 failed 1 ready 1 running
+--- TimeDomain ---
+def Verification.TimeHypotheses : Set E3 → (E3 → E3) → (E3 → ℝ) → ℝ → ℝ → ℝ → Prop :=
+fun V B s m μ e =>
+  s '' V ⊆ closure {t | t ∈ s '' V ∧ NoReturn (leaf V s t) B} ∧
+    ∀ t ∈ s '' V, PeriodTests (leaf V s t) B s (√(2 * μ / m)) (μ / e)
+Verification.physical_filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+  (av : TimeHypotheses (U \ Γ) B s m μ e) : IsQuasisymmetricFilling U Γ B p s
+'Verification.scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_time' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeDomain
+2026-12-28T05:23:50 OK TimeDomain sec 11.79 peakAnonMiB 175
+2026-12-28T05:23:50 RUN Fresh lean -j1 --root=submission -o .tmp/crosscheck/build/Fresh.olean submission/Fresh.lean
+2026-12-28T05:23:52 STATUS 126 ok 0 failed 0 ready 1 running
+--- Fresh ---
+QS.Rigidity_witness.proof : QS.Rigidity_witness
+Drift.filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (h : QS.IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : QS.IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ} (geometry : QS.Rigidity)
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Verification.Conclusion U Γ B p s
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end Fresh
+2026-12-28T05:24:01 OK Fresh sec 10.34 peakAnonMiB 147
+2026-12-28T05:24:01 RUN TimeFresh lean -j1 --root=submission -o .tmp/crosscheck/build/TimeFresh.olean submission/TimeFresh.lean
+2026-12-28T05:24:03 STATUS 127 ok 0 failed 0 ready 1 running
+--- TimeFresh ---
+Verification.physical_filling {U Γ : Set QS.E3} {B : QS.E3 → QS.E3} {p s : QS.E3 → ℝ}
+  (h : QS.IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) {m μ e : ℝ} (mass : 0 < m)
+  (moment : 0 < μ) (charge : e ≠ 0) (av : Verification.TimeHypotheses (U \ Γ) B s m μ e) :
+  QS.IsQuasisymmetricFilling U Γ B p s
+'Verification.physical_filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+--- end TimeFresh
+2026-12-28T05:24:12 OK TimeFresh sec 11.79 peakAnonMiB 149
+2026-12-28T05:24:12 SUMMARY 128 of 128 ok 0 failed 0 blocked/unrun
+2026-12-28T05:24:12 target TimeFresh OK 0 remaining
++ idity
+submission/build.sh: line 67: idity: command not found

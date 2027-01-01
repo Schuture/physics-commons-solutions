@@ -1,0 +1,40 @@
+'QS.Rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_witness.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.Rigidity_of' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.FillingBand.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.InnerVariation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.InnerFilling.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.IsodynamicContinuation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.QuasisymmetricMarking.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.CircleRotation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.ZeroHessianCircle.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PropagateRotation.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.PrimitiveRanks.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Replay.rigidityReduction : QS.RankOneCircle → QS.DefiniteCircle → QS.Rigidity :=
+fun rankOne definite =>
+  QS.Rigidity_of
+    (QS.angularRigidity_of_parts QS.RegularAngularAction.proof QS.CoreActionExtension.proof QS.PrimitiveRanks.proof
+      QS.ZeroHessianCircle.proof rankOne definite QS.CircleRotation.proof QS.PropagateRotation.proof)
+    QS.FillingBand.proof QS.InnerVariation.proof QS.InnerFilling.proof QS.IsodynamicContinuation.proof
+    QS.QuasisymmetricMarking.proof
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.by_rank_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.angle_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.strength_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.filling_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Paper.motion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_winding' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.all_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.from_periods' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.test_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.exact_input' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.cite' depends on axioms: [propext, Classical.choice, Quot.sound]

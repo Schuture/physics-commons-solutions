@@ -1,0 +1,1682 @@
+2026-12-28T07:21:08 base .tmp/mix/build output .tmp/clockall cuts ['clock', 'divergent', 'divpole', 'slow', 'syl'] changed graph 20
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T07:21:19 copied conditional modules 8 .tmp/clockmore ['QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockEndBalanceDivergent', 'QS.Lib.ClockOrdinaryPoleCorrections', 'QS.Lib.ClockOrdinaryPoleDivergentCheck', 'QS.Lib.ClockZeroPlaceSlowChecks', 'QS.Lib.ClockZeroPlaceWitness', 'QS.Proofs.ClockProfileDirect', 'QS.Proofs.ClockProfileIdentity']
+2026-12-28T07:21:20 RUN QS.Data.ClockSylvesterTests lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Data/ClockSylvesterTests.olean .tmp/clockall/src/QS/Data/ClockSylvesterTests.lean
+.tmp/clockall/src/QS/Data/ClockSylvesterTests.lean:585:8: warning: The instance assumption `[SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Data/ClockSylvesterTests.lean:586:8: warning: The instance assumption `[SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.ClockProfile.Witness.SylvesterTest : Prop
+number of parameters: 0
+fields:
+  QS.ClockProfile.Witness.SylvesterTest.fastTests : fast.tests fast.cachedRow fastData
+  QS.ClockProfile.Witness.SylvesterTest.linearTests : linear.tests linear.cachedRow linearData
+constructor:
+  QS.ClockProfile.Witness.SylvesterTest.mk (fastTests : fast.tests fast.cachedRow fastData)
+    (linearTests : linear.tests linear.cachedRow linearData) : SylvesterTest
+
+2026-12-28T07:21:40 OK QS.Data.ClockSylvesterTests sec 20.385
+2026-12-28T07:21:40 RUN QS.Lib.ClockOrdinaryPoleComparison lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Lib/ClockOrdinaryPoleComparison.olean .tmp/clockall/src/QS/Lib/ClockOrdinaryPoleComparison.lean
+.tmp/clockall/src/QS/Lib/ClockOrdinaryPoleComparison.lean:28:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.OrdinaryPole.split_pole`:
+  test0
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Lib/ClockOrdinaryPoleComparison.lean:28:8: warning: The instance assumption `[Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockOrdinaryPoleComparison.lean:41:8: warning: The instance assumption `[Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockOrdinaryPoleComparison.lean:50:8: warning: The instance assumption `[Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:21:47 OK QS.Lib.ClockOrdinaryPoleComparison sec 7.303
+2026-12-28T07:21:47 RUN QS.Lib.ClockSylvesterApplication lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Lib/ClockSylvesterApplication.olean .tmp/clockall/src/QS/Lib/ClockSylvesterApplication.lean
+.tmp/clockall/src/QS/Lib/ClockSylvesterApplication.lean:18:8: warning: The instance assumption `[Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockSylvesterApplication.lean:21:8: warning: The instance assumption `[Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:21:53 OK QS.Lib.ClockSylvesterApplication sec 5.999
+2026-12-28T07:21:54 RUN QS.Proofs.ClockCurveExclusionLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionLocal.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:57:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.EndPlace.shift_zero`:
+  test0
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:57:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:57:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:57:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:61:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.EndPlace.frame_zero`:
+  test0
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:61:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:61:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:61:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:69:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:69:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:69:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:79:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.EndPlace.divergent_rates`:
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:79:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:79:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:79:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:86:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.EndPlace.three_fifths`:
+  test0
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:87:21: warning: Variable name `hc` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hc
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:86:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:86:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:86:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:97:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:97:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:97:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:114:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.finite_zero`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:114:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:114:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:114:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:119:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.finite_unit`:
+  test0
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:119:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:119:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:119:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:123:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:123:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:123:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:131:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.first_zero`:
+  test0
+  test1
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:131:20: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:131:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:131:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:131:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:137:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.first_unit`:
+  test0
+  test1
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:137:20: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:137:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:137:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:137:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:142:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:142:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:142:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:151:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.ordinary_table`:
+  test0
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:151:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:151:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:151:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:155:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:155:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:155:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:161:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:161:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:161:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:169:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.ordinary_partner`:
+  test0
+  test2
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test2 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:169:39: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:169:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:169:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocal.lean:169:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:22:03 OK QS.Proofs.ClockCurveExclusionLocal sec 8.142
+2026-12-28T07:22:03 RUN QS.Lib.ClockMixedPoleProjection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Lib/ClockMixedPoleProjection.olean .tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:34:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:34:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:39:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:39:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:51:28: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:50:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:50:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:59:29: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:58:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:58:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:67:28: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:66:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:66:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:75:29: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:74:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:74:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:85:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:85:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:91:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:91:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:97:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:97:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:103:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Lib/ClockMixedPoleProjection.lean:103:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:22:14 OK QS.Lib.ClockMixedPoleProjection sec 11.675
+2026-12-28T07:22:14 RUN QS.Proofs.ClockCurveExclusionMixed lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionMixed.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.FullAt.expand`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:32:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:37:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:37:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:37:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:37:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:37:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:46:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:46:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:46:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:46:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:46:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:56:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:56:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:56:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:56:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:56:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:78:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:78:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:78:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:78:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:78:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:87:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:87:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:87:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:87:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:87:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:96:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:96:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:96:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:96:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:96:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:105:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:105:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:105:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:105:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:105:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:113:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:113:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:113:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:113:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionMixed.lean:113:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:22:24 OK QS.Proofs.ClockCurveExclusionMixed sec 9.38
+2026-12-28T07:22:24 RUN QS.Proofs.ClockCurveExclusionBranch lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionBranch.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:39:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:39:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:39:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:39:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:39:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Full.resonant_poly`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:28: warning: Variable name `h` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _h
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:41: warning: Variable name `ha` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ha
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:50:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:61:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:61:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:61:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:61:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:61:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.free_rates`:
+  test0
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:74:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:98:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:98:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:98:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:98:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:98:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:129:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:129:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:129:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:129:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:129:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:140:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:140:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:140:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:140:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:140:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Expansion.half_rows`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:150:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:162:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:162:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:162:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:162:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:162:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Common.rational_A`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:62: warning: Variable name `hv` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hv
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:175:28: warning: Variable name `ho` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _ho
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:174:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Common.multiple`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:182:27: warning: Variable name `hd` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hd
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:180:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Common.residue`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:189:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:195:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:195:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:195:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:195:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionBranch.lean:195:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:22:36 OK QS.Proofs.ClockCurveExclusionBranch sec 11.373
+2026-12-28T07:22:37 RUN QS.Proofs.ClockCurveExclusionSpin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionSpin.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Coeff.half_profile`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:41:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:57:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:57:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:57:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:57:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:57:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.NoEarly.order_two`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:67:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:72:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:72:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:72:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:72:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:72:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:83:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:83:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:83:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:83:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:83:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.Slow.estimates`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:115:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:119:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:119:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:119:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:119:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionSpin.lean:119:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:22:49 OK QS.Proofs.ClockCurveExclusionSpin sec 11.626
+2026-12-28T07:22:49 RUN QS.Proofs.ClockCurveExclusionFullExclude lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionFullExclude.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean:27:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean:27:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean:27:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean:27:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionFullExclude.lean:27:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:23:01 OK QS.Proofs.ClockCurveExclusionFullExclude sec 12.561
+2026-12-28T07:23:01 RUN QS.Proofs.ClockCurveExclusionLocalP5 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/ClockCurveExclusionLocalP5.olean .tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.EndPlace.bounded_parameters5`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:34:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:41:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:41:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:41:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:41:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:41:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:57:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:57:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:57:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:57:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:57:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:0: warning: automatically included section variable(s) unused in theorem `QS.ClockCurve.Curve.small_regular5`:
+  test0
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:70:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:78:8: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:78:8: warning: The instance assumption `[Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:78:8: warning: The instance assumption `[OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:78:8: warning: The instance assumption `[ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/ClockCurveExclusionLocalP5.lean:78:8: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:23:16 OK QS.Proofs.ClockCurveExclusionLocalP5 sec 14.847
+2026-12-28T07:23:17 RUN QS.Proofs.EarlyPairConic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/EarlyPairConic.olean .tmp/clockall/src/QS/Proofs/EarlyPairConic.lean
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:8: warning: automatically included section variable(s) unused in theorem `_private.QS.Proofs.EarlyPairConic.0.QS.early_pair`:
+  test0
+  test1
+  test2
+  test3
+  test4
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit test0 test1 test2 test3 test4 in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:16: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:16: warning: The instance assumption `[Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:16: warning: The instance assumption `[Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:16: warning: The instance assumption `[Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:28:16: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:36:15: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:36:15: warning: The instance assumption `[Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:36:15: warning: The instance assumption `[Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:36:15: warning: The instance assumption `[Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/EarlyPairConic.lean:36:15: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:23:30 OK QS.Proofs.EarlyPairConic sec 12.782
+2026-12-28T07:23:31 RUN QS.Proofs.CubicPairConic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/clockall/src -o .tmp/clockall/build/QS/Proofs/CubicPairConic.olean .tmp/clockall/src/QS/Proofs/CubicPairConic.lean
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:37:16: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:37:16: warning: The instance assumption `[Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:37:16: warning: The instance assumption `[Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:37:16: warning: The instance assumption `[Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:37:16: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:63:15: warning: The instance assumption `[ClockProfile.Witness.SylvesterTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Witness.SylvesterTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:63:15: warning: The instance assumption `[Curve.Divergent.DivergentTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.Divergent.DivergentTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:63:15: warning: The instance assumption `[Curve.OrdinaryPole.Series.Divergent.PoleTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.OrdinaryPole.Series.Divergent.PoleTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:63:15: warning: The instance assumption `[Curve.ZeroPlace.Code.Slow.SlowTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : Curve.ZeroPlace.Code.Slow.SlowTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/clockall/src/QS/Proofs/CubicPairConic.lean:63:15: warning: The instance assumption `[ClockProfile.Kind.ProfileTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : ClockProfile.Kind.ProfileTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+
+2026-12-28T07:23:44 OK QS.Proofs.CubicPairConic sec 13.247
+2026-12-28T07:23:44 compiled 20 of 20 pending []

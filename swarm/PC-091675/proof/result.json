@@ -1,0 +1,5 @@
+{
+  "verdict": "proved",
+  "statement": "Under the specified nested-torus, dense irrational winding and smooth scalar-pressure hypotheses, exact omnigenity forces axisymmetry. In fact, zero mean first-order radial drift for ordinary bounces on a dense set of irrational tori suffices. The proof recovers the distribution of field strengths on a segment without continuing individual wells, then uses analyticity along a single line to force a single integer phase. Every nonaxisymmetric equilibrium in this class has trapped drifts of both signs on a common open range of labels and energy-to-moment ratios. A separate interval certificate gives explicit two-sided drift bounds in a sheared example.",
+  "weakest_step": "The final rotation conclusion invokes Rudolph's Theorem 1 (arXiv:2612.38852v1). The new implication from normalized bounce means to its exact geometric input is proved in Lean. The full external build was not repeated. The alternative reduction uses a recompiled subset and Zhang's Theorem A (arXiv:2612.23286v1), whose algebra certificates were replayed. The physical interpretation and the additional all-orbit and sign results have written proofs."
+}

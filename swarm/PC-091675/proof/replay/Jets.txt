@@ -1,0 +1,4 @@
+'Angles.torus_deriv' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.continuous_jets' depends on axioms: [propext, Classical.choice, Quot.sound]
+Angles.continuous_jets {f : Plane → ℝ} (cf : ContDiff ℝ ∞ f) (r : Repeats f) (X : Plane) (F : ℝ) (n : ℕ) :
+  Continuous fun z => iteratedDeriv n (fun t => F - down f (z + q (t • X))) 0

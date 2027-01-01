@@ -1,0 +1,26 @@
+def Directions.IrrationalWinding : Plane → Prop :=
+fun X => ∀ (t : ℝ), 0 < t → ∀ (a b : ℤ), t • X ≠ (↑a, ↑b)
+def QS.JointBoozer.angleStep : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ × ℝ →L[ℝ] ℝ × ℝ :=
+fun B s X =>
+  linAngles (rowC B s X (0, 1) / rowDet B s X) (-rowB B X (0, 1) / rowDet B s X) (-rowC B s X (1, 0) / rowDet B s X)
+    (rowB B X (1, 0) / rowDet B s X)
+def QS.JointBoozer.rowDet : (E3 → E3) → (E3 → ℝ) → (ℝ × ℝ → E3) → ℝ :=
+fun B s X => rowB B X (1, 0) * rowC B s X (0, 1) - rowB B X (0, 1) * rowC B s X (1, 0)
+def Drift.wind : (E3 → E3) → (E3 → ℝ) → (Plane → E3) → Plane → ℝ × ℝ :=
+fun B s A v => turn⁻¹ • (angleStep B s A) v
+def Verification.DenseAngularTests : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s =>
+  s '' V ⊆
+    closure
+      {t |
+        t ∈ s '' V ∧
+          (∃ A, IsJointChart (leaf V s t) B s A ∧ IrrationalWinding (wind B s A e₁)) ∧ ZeroMeans (leaf V s t) B s}
+QS.JointBoozer.rowDet_ne_zero {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {X : ℝ × ℝ → E3} (hF : FrameHyp V B s)
+  (hX : IsJointChart (leaf V s t) B s X) : rowDet B s X ≠ 0
+Verification.noReturn_iff {V : Set E3} {B : E3 → E3} {s : E3 → ℝ} {t : ℝ} {A : Plane → E3} (frame : FrameHyp V B s)
+  (chart : IsJointChart (leaf V s t) B s A) : NoReturn (leaf V s t) B ↔ IrrationalWinding (wind B s A e₁)
+Verification.dense_iff {U Γ : Set E3} {B : E3 → E3} {s p : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) : DenseMeans (U \ Γ) B s ↔ DenseAngularTests (U \ Γ) B s
+'QS.JointBoozer.rowDet_ne_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.noReturn_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

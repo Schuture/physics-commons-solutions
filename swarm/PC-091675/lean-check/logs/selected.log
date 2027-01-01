@@ -1,0 +1,108 @@
+selected 1458 remaining ['QS.Lib.IndependentClockExclusionLinearFinal', 'QS.Lib.IndependentClockExclusionPulseEnd', 'QS.Lib.IndependentClockExclusionPulseInput', 'QS.Lib.IndependentClockExclusionPulseModes', 'QS.Lib.IndependentClockExclusionPulseRange', 'QS.Lib.IndependentClockExclusionPulseRows', 'QS.Lib.IndependentClockExclusionPulseSound', 'QS.Lib.IndependentClockExclusionPulseTilt', 'QS.Proofs.AlgAngleAxis', 'QS.Proofs.AlgAngleAxisFrame', 'QS.Proofs.AlgFastRowsFinish', 'QS.Proofs.AlgIsolatedFrame', 'QS.Proofs.AlgIsolatedParticular', 'QS.Proofs.AlgLargeTiltRows', 'QS.Proofs.AlgLargeTiltTest', 'QS.Proofs.AlgVerticalBeta', 'QS.Proofs.AlgVerticalLine', 'QS.Proofs.IndependentClockExclusionFast', 'QS.Proofs.IndependentClockExclusionFastChecks', 'QS.Proofs.IndependentClockExclusionGrowing', 'QS.Proofs.IndependentClockExclusionPulse']
+SUPPLEMENTARY BUILD. Memoization patch and split ClockProfileIdentity. Variant modules ['FastIdentity', 'LinearIdentity', 'QS.Data.AlgStarMixed', 'QS.Data.ClockRationalProjectionRealCheck', 'QS.Data.ClockRationalProjectionWindowChecks', 'QS.Data.ClockSylvesterTests', 'QS.Data.FifthBridgeFull', 'QS.Data.FifthBridgeHalf', 'QS.Data.FifthShapeFull', 'QS.Data.FifthShapeHalf', 'QS.Data.HalfSpeedLowerJets', 'QS.Data.LargeTiltSeries', 'QS.Data.QuarticRigidityBoundQ4', 'QS.Data.ThirdSpeedLowerJets', 'QS.Data.TransverseEndSliceFour', 'QS.Data.TransverseInvScaledRows', 'QS.Lib.ClockCurveBranchLate', 'QS.Lib.ClockCurveBranchTest', 'QS.Lib.ClockCurveExclusionShiftChecks', 'QS.Lib.ClockDiskInputCompare', 'QS.Lib.ClockDiskInputJac', 'QS.Lib.ClockDiskInputLong', 'QS.Lib.ClockDiskInputWeightFour', 'QS.Lib.ClockDivergentCheck', 'QS.Lib.ClockEndBalanceCoupledLarge', 'QS.Lib.ClockEndBalanceFullLarge', 'QS.Lib.ClockEndBalanceInnerLarge', 'QS.Lib.ClockLeadingMatchCheck', 'QS.Lib.ClockOrdinaryPoleDivergentCheck', 'QS.Lib.ClockOrdinaryPoleProfile', 'QS.Lib.ClockPhaseSlowChecks', 'QS.Lib.ClockUnitPlaceChecks', 'QS.Lib.ClockUnitPlaceLiftChecks', 'QS.Lib.ClockZeroPlaceInitialChecks', 'QS.Lib.ClockZeroPlaceSmallChecks', 'QS.Lib.ClockZeroPlaceSteepChecks', 'QS.Lib.IndependentClockExclusionLinearLast', 'QS.Lib.IndependentClockExclusionSeriesInitial', 'QS.Lib.ShellCutCheck', 'QS.Proofs.AlgFastConicScale', 'QS.Proofs.AlgFastRowsFirst', 'QS.Proofs.AlgSecondaryDirect', 'QS.Proofs.AlgStarDirect', 'QS.Proofs.AngularHOneCheck', 'QS.Proofs.ClockProfileCached', 'QS.Proofs.ClockProfileSteps', 'QS.Proofs.LargeTiltEndpointCheck', 'QS.Proofs.PlaceAffineChecks', 'QS.Proofs.PlaceZeroSignedHighplus', 'QS.Proofs.PlaceZeroSignedQuarticCheck', 'QS.Proofs.PlaceZeroSignedSlowH', 'QS.Proofs.TransverseCenterRightDirect']
+2026-12-28T07:07:40 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Lib.IndependentClockExclusionLinearFinal', 'QS.Lib.IndependentClockExclusionPulseEnd', 'QS.Lib.IndependentClockExclusionPulseInput', 'QS.Lib.IndependentClockExclusionPulseModes', 'QS.Lib.IndependentClockExclusionPulseRange', 'QS.Lib.IndependentClockExclusionPulseRows', 'QS.Lib.IndependentClockExclusionPulseSound', 'QS.Lib.IndependentClockExclusionPulseTilt', 'QS.Proofs.AlgAngleAxis', 'QS.Proofs.AlgAngleAxisFrame', 'QS.Proofs.AlgFastRowsFinish', 'QS.Proofs.AlgIsolatedFrame', 'QS.Proofs.AlgIsolatedParticular', 'QS.Proofs.AlgLargeTiltRows', 'QS.Proofs.AlgLargeTiltTest', 'QS.Proofs.AlgVerticalBeta', 'QS.Proofs.AlgVerticalLine', 'QS.Proofs.IndependentClockExclusionFast', 'QS.Proofs.IndependentClockExclusionFastChecks', 'QS.Proofs.IndependentClockExclusionGrowing', 'QS.Proofs.IndependentClockExclusionPulse'] modules 1033
+2026-12-28T07:07:40 LEAN_PATH .tmp/mix/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T07:07:40 already built 1012
+2026-12-28T07:07:40 limits {'jobs': 3, 'guard': 9500, 'pause': False, 'slow': []} control path .tmp/mix/control.json
+2026-12-28T07:07:40 STATUS 1012 ok 0 failed 10 ready 0 running
+2026-12-28T07:07:40 RUN QS.Lib.IndependentClockExclusionPulseSound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseSound.olean QS/Lib/IndependentClockExclusionPulseSound.lean
+2026-12-28T07:07:40 RUN QS.Lib.IndependentClockExclusionPulseModes lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseModes.olean QS/Lib/IndependentClockExclusionPulseModes.lean
+2026-12-28T07:07:40 RUN QS.Proofs.IndependentClockExclusionPulse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/IndependentClockExclusionPulse.olean QS/Proofs/IndependentClockExclusionPulse.lean
+2026-12-28T07:07:45 OK QS.Lib.IndependentClockExclusionPulseSound sec 4.6 peakAnonMiB 194
+2026-12-28T07:07:45 RUN QS.Lib.IndependentClockExclusionPulseRange lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseRange.olean QS/Lib/IndependentClockExclusionPulseRange.lean
+2026-12-28T07:07:46 OK QS.Lib.IndependentClockExclusionPulseModes sec 5.8 peakAnonMiB 197
+2026-12-28T07:07:46 RUN QS.Lib.IndependentClockExclusionPulseTilt lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseTilt.olean QS/Lib/IndependentClockExclusionPulseTilt.lean
+2026-12-28T07:07:49 OK QS.Lib.IndependentClockExclusionPulseRange sec 4.35 peakAnonMiB 181
+2026-12-28T07:07:49 RUN QS.Proofs.AlgAngleAxisFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgAngleAxisFrame.olean QS/Proofs/AlgAngleAxisFrame.lean
+2026-12-28T07:07:50 STATUS 1015 ok 0 failed 6 ready 3 running
+2026-12-28T07:07:51 OK QS.Lib.IndependentClockExclusionPulseTilt sec 5.31 peakAnonMiB 199
+2026-12-28T07:07:51 RUN QS.Lib.IndependentClockExclusionPulseRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseRows.olean QS/Lib/IndependentClockExclusionPulseRows.lean
+2026-12-28T07:07:55 OK QS.Lib.IndependentClockExclusionPulseRows sec 3.85 peakAnonMiB 185
+2026-12-28T07:07:55 RUN QS.Lib.IndependentClockExclusionPulseInput lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseInput.olean QS/Lib/IndependentClockExclusionPulseInput.lean
+2026-12-28T07:07:59 OK QS.Lib.IndependentClockExclusionPulseInput sec 4.33 peakAnonMiB 185
+2026-12-28T07:07:59 RUN QS.Lib.IndependentClockExclusionPulseEnd lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionPulseEnd.olean QS/Lib/IndependentClockExclusionPulseEnd.lean
+2026-12-28T07:08:00 STATUS 1018 ok 0 failed 6 ready 3 running
+2026-12-28T07:08:05 OK QS.Lib.IndependentClockExclusionPulseEnd sec 5.3 peakAnonMiB 201
+2026-12-28T07:08:05 RUN QS.Proofs.AlgIsolatedFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsolatedFrame.olean QS/Proofs/AlgIsolatedFrame.lean
+2026-12-28T07:08:06 OK QS.Proofs.AlgAngleAxisFrame sec 17.38 peakAnonMiB 266
+2026-12-28T07:08:06 RUN QS.Proofs.AlgLargeTiltRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgLargeTiltRows.olean QS/Proofs/AlgLargeTiltRows.lean
+2026-12-28T07:08:11 STATUS 1020 ok 0 failed 5 ready 3 running
+2026-12-28T07:08:12 OK QS.Proofs.AlgLargeTiltRows sec 5.78 peakAnonMiB 201
+2026-12-28T07:08:12 RUN QS.Lib.IndependentClockExclusionLinearFinal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Lib/IndependentClockExclusionLinearFinal.olean QS/Lib/IndependentClockExclusionLinearFinal.lean
+2026-12-28T07:08:14 OK QS.Proofs.AlgIsolatedFrame sec 9.44 peakAnonMiB 202
+2026-12-28T07:08:14 RUN QS.Proofs.AlgVerticalBeta lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgVerticalBeta.olean QS/Proofs/AlgVerticalBeta.lean
+2026-12-28T07:08:19 OK QS.Lib.IndependentClockExclusionLinearFinal sec 6.53 peakAnonMiB 211
+2026-12-28T07:08:19 RUN QS.Proofs.AlgAngleAxis lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgAngleAxis.olean QS/Proofs/AlgAngleAxis.lean
+2026-12-28T07:08:21 STATUS 1023 ok 0 failed 4 ready 3 running
+2026-12-28T07:08:28 OK QS.Proofs.AlgVerticalBeta sec 13.98 peakAnonMiB 234
+2026-12-28T07:08:28 RUN QS.Proofs.AlgVerticalLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgVerticalLine.olean QS/Proofs/AlgVerticalLine.lean
+2026-12-28T07:08:31 STATUS 1024 ok 0 failed 3 ready 3 running
+2026-12-28T07:08:36 OK QS.Proofs.AlgVerticalLine sec 7.71 peakAnonMiB 205
+2026-12-28T07:08:36 RUN QS.Proofs.AlgIsolatedParticular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgIsolatedParticular.olean QS/Proofs/AlgIsolatedParticular.lean
+2026-12-28T07:08:41 STATUS 1025 ok 0 failed 2 ready 3 running
+2026-12-28T07:08:41 OK QS.Proofs.AlgAngleAxis sec 22.67 peakAnonMiB 226
+2026-12-28T07:08:41 RUN QS.Proofs.AlgFastRowsFinish lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgFastRowsFinish.olean QS/Proofs/AlgFastRowsFinish.lean
+2026-12-28T07:08:44 OK QS.Proofs.AlgIsolatedParticular sec 8.44 peakAnonMiB 206
+2026-12-28T07:08:44 RUN QS.Proofs.AlgLargeTiltTest lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/AlgLargeTiltTest.olean QS/Proofs/AlgLargeTiltTest.lean
+2026-12-28T07:08:49 OK QS.Proofs.AlgFastRowsFinish sec 7.23 peakAnonMiB 171
+2026-12-28T07:08:51 STATUS 1028 ok 0 failed 0 ready 2 running
+2026-12-28T07:08:51 OK QS.Proofs.AlgLargeTiltTest sec 6.74 peakAnonMiB 174
+2026-12-28T07:09:01 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:09:11 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:09:21 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:09:32 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:09:42 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:09:52 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:02 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:12 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:22 limits {'jobs': 3, 'guard': 20800, 'pause': False, 'slow': []}
+2026-12-28T07:10:22 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:32 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:42 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:10:52 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:02 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:13 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:23 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:33 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:43 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:11:53 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:03 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:13 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:23 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:33 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:44 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:12:54 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:04 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:14 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:24 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:34 STATUS 1029 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:38 OK QS.Proofs.IndependentClockExclusionPulse sec 357.81 peakAnonMiB 19246
+2026-12-28T07:13:38 RUN QS.Proofs.IndependentClockExclusionFastChecks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/IndependentClockExclusionFastChecks.olean QS/Proofs/IndependentClockExclusionFastChecks.lean
+2026-12-28T07:13:42 OK QS.Proofs.IndependentClockExclusionFastChecks sec 4.33 peakAnonMiB 186
+2026-12-28T07:13:42 RUN QS.Proofs.IndependentClockExclusionFast lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/IndependentClockExclusionFast.olean QS/Proofs/IndependentClockExclusionFast.lean
+2026-12-28T07:13:44 STATUS 1031 ok 0 failed 0 ready 1 running
+2026-12-28T07:13:48 OK QS.Proofs.IndependentClockExclusionFast sec 5.54 peakAnonMiB 185
+2026-12-28T07:13:48 RUN QS.Proofs.IndependentClockExclusionGrowing lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/mix/build/QS/Proofs/IndependentClockExclusionGrowing.olean QS/Proofs/IndependentClockExclusionGrowing.lean
+2026-12-28T07:13:52 OK QS.Proofs.IndependentClockExclusionGrowing sec 4.09 peakAnonMiB 181
+2026-12-28T07:13:52 SUMMARY 1033 of 1033 ok 0 failed 0 blocked/unrun
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionLinearFinal OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseEnd OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseInput OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseModes OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseRange OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseRows OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseSound OK 0 remaining
+2026-12-28T07:13:52 target QS.Lib.IndependentClockExclusionPulseTilt OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgAngleAxis OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgAngleAxisFrame OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgFastRowsFinish OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgIsolatedFrame OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgIsolatedParticular OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgLargeTiltRows OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgLargeTiltTest OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgVerticalBeta OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.AlgVerticalLine OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.IndependentClockExclusionFast OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.IndependentClockExclusionFastChecks OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.IndependentClockExclusionGrowing OK 0 remaining
+2026-12-28T07:13:52 target QS.Proofs.IndependentClockExclusionPulse OK 0 remaining

@@ -1,0 +1,8 @@
+'Directions.restriction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Directions.smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Directions.limit_set' depends on axioms: [propext, Classical.choice, Quot.sound]
+Directions.smooth {f : Plane → ℝ} (cf : ContDiff ℝ ∞ f) (h1 : Periodic f e₁) (h2 : Periodic f e₂)
+  (invariant : UnitPeriod f) :
+  ∃ m n b, IsCoprime m n ∧ ContDiff ℝ ∞ b ∧ Periodic b 1 ∧ ∀ (x : Plane), f x = b (phase m n x)
+Directions.limit_set.{u_1} {Y : Type u_1} [TopologicalSpace Y] {G : Y → Plane → ℝ} (ct : Continuous (uncurry G)) :
+  IsClosed {y | UnitPeriod (G y)}

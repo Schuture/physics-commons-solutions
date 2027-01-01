@@ -1,0 +1,52 @@
+def Drift.Follows : (E3 → E3) → (ℝ → E3) → Prop :=
+fun B x => ∀ (u : ℝ), HasDerivAt x ((‖B (x u)‖ ^ 2)⁻¹ • B (x u)) u
+def Drift.NoReturn : Set E3 → (E3 → E3) → Prop :=
+fun S B => ∀ (x : ℝ → E3), (∀ (u : ℝ), x u ∈ S) → Drift.Follows B x → ∀ (u : ℝ), 0 < u → x u ≠ x 0
+def Drift.PressureOn : Set E3 → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun V p s => ∀ x ∈ V, ∀ y ∈ V, s x = s y → p x = p y
+def Drift.unitB : (E3 → E3) → E3 → E3 :=
+fun B x => ‖B x‖⁻¹ • B x
+def Drift.perpCurl : (E3 → E3) → E3 → E3 :=
+fun B x => curl (Drift.unitB B) x - inner ℝ (curl (Drift.unitB B) x) (Drift.unitB B x) • Drift.unitB B x
+def Drift.radial : (E3 → E3) → (E3 → ℝ) → ℝ → E3 → ℝ :=
+fun B s h x =>
+  2 * (h - ‖B x‖) / ‖B x‖ * inner ℝ (Drift.perpCurl B x) (gradient s x) +
+    1 / ‖B x‖ * inner ℝ (cross (Drift.unitB B x) (gradient (fun y => ‖B y‖) x)) (gradient s x)
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, Drift.radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Drift.Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → Drift.mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ Drift.NoReturn (leaf V s t) B ∧ Drift.ZeroMeans (leaf V s t) B s}
+def Verification.Conclusion : Set E3 → Set E3 → (E3 → E3) → (E3 → ℝ) → (E3 → ℝ) → Prop :=
+fun U Γ B p s =>
+  ∃ o e r,
+    IsAxisCircle Γ o e r ∧
+      IsRotationSymmetry U Γ B s (s '' (U \ Γ)) o e ∧ ∀ (v : ℝ), ∀ x ∈ U, p (rotatePoint o e v x) = p x
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s
+Verification.apply_rigidity {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (geometry : Rigidity)
+  (h : IsNestedEquilibrium U Γ B p s) (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+  Conclusion U Γ B p s
+'Angles.one_phase' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Angles.family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.MagneticTimeAnalytic.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.radial_formula' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.pressure' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.dense_of_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.apply_rigidity' depends on axioms: [propext, Classical.choice, Quot.sound]

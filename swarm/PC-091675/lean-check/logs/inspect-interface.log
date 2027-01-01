@@ -1,0 +1,34 @@
+2026-12-28T05:55:16-05:00
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+d060a9d0596a543c24591a20883f1c9c050b0ca2b50b2f8b2212a321007bc48a  submission/logs/modules-interface.txt
++ /usr/bin/time -v lean -j1 --run submission/diagnostic/Inspect.lean submission/logs/modules-interface.txt
+local partial QS.Lib.DoubleSeries QS.DS.mpow._unsafe_rec
+local partial Jets Angles.jet._unsafe_rec
+modules requested 133 inspected 133 total imported 4823
+local constants 2447 safe roots 2445 theorems 1890 unsafe 0 partial 2 axioms 0
+visited 56875 missing 0 unsafe-or-partial dependencies 0 axioms #[propext, Classical.choice, Quot.sound]
+	Command being timed: "lean -j1 --run submission/diagnostic/Inspect.lean submission/logs/modules-interface.txt"
+	User time (seconds): 10.12
+	System time (seconds): 6.42
+	Percent of CPU this job got: 84%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:19.63
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 5044744
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 503007
+	Voluntary context switches: 36377
+	Involuntary context switches: 5494
+	Swaps: 0
+	File system inputs: 120
+	File system outputs: 8
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
++ date -Is
+2026-12-28T05:55:36-05:00

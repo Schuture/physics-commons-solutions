@@ -1,0 +1,26 @@
+subset reusing 128 stock ancestors. Need 3 ['QS.Proofs.ConicCubicFrequency', 'QS.Proofs.CubicFirstExclusionArc', 'QS.Proofs.RankTransverseMain']
+2026-12-28T05:24:47 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Proofs.RankTransverseMain', 'QS.Proofs.ConicCubicFrequency'] modules 131
+2026-12-28T05:24:47 LEAN_PATH .tmp/small/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T05:24:47 already built 128
+2026-12-28T05:24:47 limits {'jobs': 1, 'guard': 6000, 'pause': False, 'slow': []} control path .tmp/small/control.json
+2026-12-28T05:24:47 STATUS 128 ok 0 failed 2 ready 0 running
+2026-12-28T05:24:47 RUN QS.Proofs.RankTransverseMain lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/small/build/QS/Proofs/RankTransverseMain.olean QS/Proofs/RankTransverseMain.lean
+2026-12-28T05:24:52 OK QS.Proofs.RankTransverseMain sec 4.57 peakAnonMiB 151
+2026-12-28T05:24:52 RUN QS.Proofs.CubicFirstExclusionArc lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/small/build/QS/Proofs/CubicFirstExclusionArc.olean QS/Proofs/CubicFirstExclusionArc.lean
+2026-12-28T05:24:56 OK QS.Proofs.CubicFirstExclusionArc sec 4.57 peakAnonMiB 181
+2026-12-28T05:24:56 RUN QS.Proofs.ConicCubicFrequency lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/small/build/QS/Proofs/ConicCubicFrequency.olean QS/Proofs/ConicCubicFrequency.lean
+2026-12-28T05:24:57 STATUS 130 ok 0 failed 0 ready 1 running
+2026-12-28T05:25:03 OK QS.Proofs.ConicCubicFrequency sec 6.74 peakAnonMiB 208
+2026-12-28T05:25:03 SUMMARY 131 of 131 ok 0 failed 0 blocked/unrun
+2026-12-28T05:25:03 target QS.Proofs.RankTransverseMain OK 0 remaining
+2026-12-28T05:25:03 target QS.Proofs.ConicCubicFrequency OK 0 remaining
+subset reusing 275 stock ancestors. Need 1 ['QS.Proofs.ActiveClockField']
+2026-12-28T05:54:08 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Proofs.ActiveClockField'] modules 276
+2026-12-28T05:54:08 LEAN_PATH .tmp/small/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T05:54:08 already built 275
+2026-12-28T05:54:08 limits {'jobs': 1, 'guard': 2900, 'pause': False, 'slow': []} control path .tmp/small/control.json
+2026-12-28T05:54:08 STATUS 275 ok 0 failed 1 ready 0 running
+2026-12-28T05:54:08 RUN QS.Proofs.ActiveClockField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/small/build/QS/Proofs/ActiveClockField.olean QS/Proofs/ActiveClockField.lean
+2026-12-28T05:54:13 OK QS.Proofs.ActiveClockField sec 4.57 peakAnonMiB 191
+2026-12-28T05:54:13 SUMMARY 276 of 276 ok 0 failed 0 blocked/unrun
+2026-12-28T05:54:13 target QS.Proofs.ActiveClockField OK 0 remaining

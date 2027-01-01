@@ -1,0 +1,3 @@
+'Powers.data' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.data {f : ℝ → ℝ} {a : ℕ → ℝ} {d : ℕ} (e : Expands f a) (zero : f 0 = 0) (positive : ∀ (t : ℝ), 0 ≤ f t)
+  (first : Leading a d) : 0 < d ∧ 0 < a d ∧ (-1) ^ d = 1

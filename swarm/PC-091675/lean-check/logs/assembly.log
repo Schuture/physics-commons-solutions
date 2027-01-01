@@ -1,0 +1,248 @@
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+--- QS/Proofs/RankOneCircle.lean
++++ WithRankOneCircle.lean
+@@ -3,7 +3,7 @@
+ public import QS.Statements.RankOneCircle
+ import QS.Proofs.OneCircleMain
+ import QS.Proofs.RankOneDisk
+-import QS.Proofs.TransverseKernelRigidity
++public import QS.Statements.TransverseKernelRigidity
+ import QS.Proofs.BinormalMixedRigidity
+ import QS.Proofs.BinormalSliceRigidity
+ 
+@@ -11,6 +11,6 @@
+ `QS.OneCircle.rankOneCircle_of` applies the three rigidity results to the disk and then
+ `ClosedFrenetCircle` to the physical curve. -/
+ 
+-public theorem QS.RankOneCircle.proof : QS.RankOneCircle :=
+-  QS.OneCircle.rankOneCircle_of QS.RankOneDisk.proof QS.TransverseKernelRigidity.proof
++public theorem QS.RankOneCircle.withRows (transverse : QS.TransverseKernelRigidity) : QS.RankOneCircle :=
++  QS.OneCircle.rankOneCircle_of QS.RankOneDisk.proof transverse
+     QS.BinormalMixedRigidity.proof QS.BinormalSliceRigidity.proof
+
+lean -j1 --root=.tmp/assembly -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/assembly/WithRankOneCircle.olean .tmp/assembly/WithRankOneCircle.lean
+
+Checked WithRankOneCircle
+--- QS/Proofs/DefiniteCircle.lean
++++ WithDefiniteCircle.lean
+@@ -5,13 +5,13 @@
+ import QS.Proofs.DefiniteBoozerDisk
+ import QS.Proofs.RadialTransport
+ import QS.Proofs.PressureRows
+-import QS.Proofs.PressureP5Rigidity
++public import QS.Statements.PressureP5Rigidity
+ 
+ namespace QS
+ 
+ /-- The physical rows supply P5 and Π for `PressureP5Rigidity` on the whole axis. -/
+-public theorem DefiniteCircle.proof : DefiniteCircle :=
++public theorem DefiniteCircle.withRows (fifth : QS.PressureP5Rigidity) : DefiniteCircle :=
+   DefiniteCircle.of_companions ClosedFrenetCircle.proof DefiniteBoozerDisk.proof
+-    RadialTransport.proof PressureRows.proof PressureP5Rigidity.proof
++    RadialTransport.proof PressureRows.proof fifth
+ 
+ end QS
+
+lean -j1 --root=.tmp/assembly -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/assembly/WithDefiniteCircle.olean .tmp/assembly/WithDefiniteCircle.lean
+
+Checked WithDefiniteCircle
+--- QS/Proofs/AngularRigidity.lean
++++ WithAngularRigidity.lean
+@@ -6,15 +6,15 @@
+ import QS.Proofs.CoreActionExtension
+ import QS.Proofs.PrimitiveRanks
+ import QS.Proofs.ZeroHessianCircle
+-import QS.Proofs.RankOneCircle
+-import QS.Proofs.DefiniteCircle
++public import WithRankOneCircle
++public import WithDefiniteCircle
+ import QS.Proofs.CircleRotation
+ import QS.Proofs.PropagateRotation
+ 
+ /-! The eight ingredients of `AngularRigidity` are combined by `angularRigidity_of_parts` in
+ `QS.Proofs.AngularAssembly`. -/
+ 
+-public theorem QS.AngularRigidity.proof : QS.AngularRigidity :=
++public theorem QS.AngularRigidity.withRows (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity) : QS.AngularRigidity :=
+   QS.angularRigidity_of_parts QS.RegularAngularAction.proof QS.CoreActionExtension.proof
+-    QS.PrimitiveRanks.proof QS.ZeroHessianCircle.proof QS.RankOneCircle.proof
+-    QS.DefiniteCircle.proof QS.CircleRotation.proof QS.PropagateRotation.proof
++    QS.PrimitiveRanks.proof QS.ZeroHessianCircle.proof (QS.RankOneCircle.withRows transverse)
++    (QS.DefiniteCircle.withRows fifth) QS.CircleRotation.proof QS.PropagateRotation.proof
+
+lean -j1 --root=.tmp/assembly -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/assembly/WithAngularRigidity.olean .tmp/assembly/WithAngularRigidity.lean
+
+Checked WithAngularRigidity
+--- QS/Proofs/Rigidity.lean
++++ WithRigidity.lean
+@@ -2,7 +2,7 @@
+ 
+ public import QS.Statements.Rigidity
+ import QS.Proofs.RigidityAssembly
+-import QS.Proofs.AngularRigidity
++public import WithAngularRigidity
+ import QS.Proofs.FillingBand
+ import QS.Proofs.InnerVariation
+ import QS.Proofs.InnerFilling
+@@ -12,6 +12,6 @@
+ /-! Proof of `QS.Rigidity` (`statements/Rigidity.md`). This module supplies the six results used by
+ `QS.Rigidity_of` in `RigidityAssembly`. -/
+ 
+-public theorem QS.Rigidity.proof : QS.Rigidity :=
+-  QS.Rigidity_of QS.AngularRigidity.proof QS.FillingBand.proof QS.InnerVariation.proof
++public theorem QS.Rigidity.withRows (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity) : QS.Rigidity :=
++  QS.Rigidity_of (QS.AngularRigidity.withRows transverse fifth) QS.FillingBand.proof QS.InnerVariation.proof
+     QS.InnerFilling.proof QS.IsodynamicContinuation.proof QS.QuasisymmetricMarking.proof
+
+lean -j1 --root=.tmp/assembly -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/assembly/WithRigidity.olean .tmp/assembly/WithRigidity.lean
+
+Checked WithRigidity
+--- submission/Closed.lean
++++ WithApplication.lean
+@@ -1,55 +1,64 @@
+ import Exact
+-import QS.Proofs.Rigidity
++import WithRigidity
+ 
+ open QS Set
+-namespace Verification
++namespace Verification.WithRows
+ variable {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ}
+ 
+-/-- The geometric proof is the pinned theorem, with no geometry premise. -/
+-theorem complete (h : IsNestedEquilibrium U Γ B p s)
++/-- Conditional check of the four pinned upstream applications. -/
++theorem complete (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+     Conclusion U Γ B p s :=
+-  apply_rigidity QS.Rigidity.proof h law av
++  apply_rigidity (QS.Rigidity.withRows transverse fifth) h law av
+ 
+ /-- Identical hypothesis in torus coordinates, with the winding in turns. -/
+-theorem angular (h : IsNestedEquilibrium U Γ B p s)
++theorem angular (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s) (av : DenseAngularTests (U \ Γ) B s) :
+     Conclusion U Γ B p s :=
+-  complete h law ((dense_iff h law).mpr av)
++  complete transverse fifth h law ((dense_iff h law).mpr av)
+ 
+ /-- In particular, it suffices to assume every ordinary bounce has zero mean. -/
+-theorem all_bounces (h : IsNestedEquilibrium U Γ B p s)
++theorem all_bounces (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     (many : s '' (U \ Γ) ⊆ closure {t ∈ s '' (U \ Γ) | Drift.NoReturn (leaf (U \ Γ) s t) B})
+     (all : ∀ t ∈ s '' (U \ Γ), Drift.ZeroMeans (leaf (U \ Γ) s t) B s) :
+     Conclusion U Γ B p s :=
+-  complete h law (dense_of_all many all)
++  complete transverse fifth h law (dense_of_all many all)
+ 
+ /-- Time averages over closed zeroth-order motions, with physical constants. -/
+-theorem physical (h : IsNestedEquilibrium U Γ B p s)
++theorem physical (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+     (av : TimeHypotheses (U \ Γ) B s m μ e) : Conclusion U Γ B p s :=
+-  complete h law (dense_time h law mass moment charge av)
++  complete transverse fifth h law (dense_time h law mass moment charge av)
+ 
+ /-- Exact omnigenity on all complete time trajectories, with dense irrational winding. -/
+-theorem axisymmetry (h : IsNestedEquilibrium U Γ B p s)
++theorem axisymmetry (transverse : QS.TransverseKernelRigidity) (fifth : QS.PressureP5Rigidity)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+     (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+     Conclusion U Γ B p s :=
+-  complete h law (test_reduction h law mass moment charge many omni)
++  complete transverse fifth h law (test_reduction h law mass moment charge many omni)
+ 
+-#print Verification.axisymmetry
+-#print axioms Verification.axisymmetry
+-#print Verification.physical
+-#print axioms Verification.physical
+-#print QS.Rigidity.proof
+-#print Verification.complete
+-#print Verification.all_bounces
+-#print Verification.angular
+-#print axioms QS.Rigidity.proof
+-#print axioms Verification.complete
+-#print axioms Verification.all_bounces
+-#print axioms Verification.angular
+-end Verification
++#print Verification.WithRows.axisymmetry
++#print axioms Verification.WithRows.axisymmetry
++#print Verification.WithRows.physical
++#print axioms Verification.WithRows.physical
++#print QS.Rigidity.withRows
++#print Verification.WithRows.complete
++#print Verification.WithRows.all_bounces
++#print Verification.WithRows.angular
++#print axioms QS.Rigidity.withRows
++#print axioms Verification.WithRows.complete
++#print axioms Verification.WithRows.all_bounces
++#print axioms Verification.WithRows.angular
++end Verification.WithRows
++
++#print axioms QS.AngularRigidity.withRows
++#print axioms QS.RankOneCircle.withRows
++#print axioms QS.DefiniteCircle.withRows
+
+lean -j1 --root=.tmp/assembly -o .tmp/assembly/WithApplication.olean .tmp/assembly/WithApplication.lean
+theorem Verification.WithRows.axisymmetry : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  TransverseKernelRigidity →
+    PressureP5Rigidity →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} transverse fifth h law {m μ e} mass moment charge many omni =>
+  complete transverse fifth h law (test_reduction h law mass moment charge many omni)
+'Verification.WithRows.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Verification.WithRows.physical : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  TransverseKernelRigidity →
+    PressureP5Rigidity →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ}, 0 < m → 0 < μ → e ≠ 0 → TimeHypotheses (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} transverse fifth h law {m μ e} mass moment charge av =>
+  complete transverse fifth h law (dense_time h law mass moment charge av)
+'Verification.WithRows.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem QS.Rigidity.withRows : TransverseKernelRigidity → PressureP5Rigidity → Rigidity :=
+fun transverse fifth =>
+  Rigidity_of (AngularRigidity.withRows transverse fifth) FillingBand.proof InnerVariation.proof InnerFilling.proof
+    IsodynamicContinuation.proof QuasisymmetricMarking.proof
+theorem Verification.WithRows.complete : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  TransverseKernelRigidity →
+    PressureP5Rigidity →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s → Drift.DenseMeans (U \ Γ) B s → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} transverse fifth h law av => apply_rigidity (Rigidity.withRows transverse fifth) h law av
+theorem Verification.WithRows.all_bounces : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  TransverseKernelRigidity →
+    PressureP5Rigidity →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ Drift.NoReturn (leaf (U \ Γ) s t) B} →
+            (∀ t ∈ s '' (U \ Γ), Drift.ZeroMeans (leaf (U \ Γ) s t) B s) → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} transverse fifth h law many all => complete transverse fifth h law (dense_of_all many all)
+theorem Verification.WithRows.angular : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  TransverseKernelRigidity →
+    PressureP5Rigidity →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s → DenseAngularTests (U \ Γ) B s → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} transverse fifth h law av => complete transverse fifth h law ((dense_iff h law).mpr av)
+'QS.Rigidity.withRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.WithRows.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.WithRows.all_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.WithRows.angular' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.AngularRigidity.withRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.RankOneCircle.withRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'QS.DefiniteCircle.withRows' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Checked WithApplication
+All four assemblies and five applications checked with ordinary row parameters.

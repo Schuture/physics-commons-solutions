@@ -1,0 +1,3 @@
+'Drift.current' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.current {V : Set E3} {B : E3 → E3} {s p : E3 → ℝ} {I : Set ℝ} (h : IsRegularBand V B p s I) (x : E3)
+  (hx : x ∈ V) : inner ℝ (curl B x) (gradient s x) = 0

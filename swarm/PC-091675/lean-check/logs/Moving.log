@@ -1,0 +1,27 @@
++ date -Is
+2026-12-28T06:46:38-05:00
++ lean --version
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
++ lean -j1 --root=submission -o .tmp/mix/Moving.olean submission/Moving.lean
+def QS.RankTransverse.V.FormalMoving : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K ≠ 0 → z.D z.rad = 0 ∧ z.D z.mom = 0 ∨ V.Repeated z.K (z.D z.K)
+def QS.RankTransverse.V.FormalConstant : Prop :=
+∀ (z : V.Jet (PowerSeries ℝ)), V.Germ z → z.D z.K = 0 → z.D z.T = 0
+theorem Verification.Moving.fixed : ConstantInvariants :=
+V.constant_of_formal V.formalConstant
+theorem Verification.Moving.rank : V.FormalMoving → TransverseKernelRigidity :=
+fun moving => rigidity_of_invariants (V.moving_of_formal moving) fixed
+theorem Verification.Moving.application : V.FormalMoving →
+  PressureP5Rigidity →
+    ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun moving fifth {U Γ} {B} {p s} h law {m μ e} mass moment charge many omni =>
+  cite (geometry moving fifth) h law mass moment charge many omni
+'QS.RankTransverse.V.formalConstant' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.fixed' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.rank' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.geometry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.Moving.application' depends on axioms: [propext, Classical.choice, Quot.sound]

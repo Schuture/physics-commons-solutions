@@ -1,0 +1,4 @@
+'Orbit.Surface.first' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Orbit.Surface.component_nhds' depends on axioms: [propext, Classical.choice, Quot.sound]
+Orbit.Surface.component_nhds.{u_1} {Z : Type u_1} [TopologicalSpace Z] (S : Surface Z) [CompactSpace Z] (P : S.Peak) :
+  connectedComponent P ∈ 𝓝 P

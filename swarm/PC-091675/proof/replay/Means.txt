@@ -1,0 +1,31 @@
+def Drift.mean : (E3 → E3) → (E3 → ℝ) → (ℝ → E3) → ℝ → ℝ → ℝ → ℝ :=
+fun B s x h l r =>
+  (∫ (u : ℝ) in Ioo l r, radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) /
+    ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+def Drift.ZeroMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun S B s =>
+  ∀ (x : ℝ → E3),
+    (∀ (u : ℝ), x u ∈ S) →
+      Follows B x →
+        ∀ (h : ℝ),
+          0 < h →
+            ∀ (l r : ℝ),
+              l < r →
+                ‖B (x l)‖ = h →
+                  ‖B (x r)‖ = h →
+                    deriv (fun u => ‖B (x u)‖) l ≠ 0 →
+                      deriv (fun u => ‖B (x u)‖) r ≠ 0 → (∀ u ∈ Ioo l r, ‖B (x u)‖ < h) → mean B s x h l r = 0
+def Drift.DenseMeans : Set E3 → (E3 → E3) → (E3 → ℝ) → Prop :=
+fun V B s => s '' V ⊆ closure {t | t ∈ s '' V ∧ NoReturn (leaf V s t) B ∧ ZeroMeans (leaf V s t) B s}
+'Drift.well_defined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.from_means' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Drift.filling' depends on axioms: [propext, Classical.choice, Quot.sound]
+Drift.well_defined {V : Set E3} {B : E3 → E3} {p s : E3 → ℝ} {I : Set ℝ} {x : ℝ → E3} (band : IsRegularBand V B p s I)
+  (mem : ∀ (u : ℝ), x u ∈ V) (vel : Follows B x) {h l r : ℝ} (lr : l < r) (low : ‖B (x l)‖ = h) (high : ‖B (x r)‖ = h)
+  (dl : deriv (fun u => ‖B (x u)‖) l ≠ 0) (dr : deriv (fun u => ‖B (x u)‖) r ≠ 0)
+  (inside : ∀ u ∈ Ioo l r, ‖B (x u)‖ < h) :
+  IntegrableOn (fun u => radial B s h (x u) / (‖B (x u)‖ * √(h - ‖B (x u)‖))) (Ioo l r) volume ∧
+    IntegrableOn (fun u => 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))) (Ioo l r) volume ∧
+      0 < ∫ (u : ℝ) in Ioo l r, 1 / (‖B (x u)‖ * √(h - ‖B (x u)‖))
+Drift.filling {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ} (h : IsNestedEquilibrium U Γ B p s)
+  (law : PressureOn (U \ Γ) p s) (av : DenseMeans (U \ Γ) B s) : IsQuasisymmetricFilling U Γ B p s

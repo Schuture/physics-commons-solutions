@@ -1,0 +1,6 @@
++ date -Is
+2026-12-28T07:14:55-05:00
++ lean -j1 --root=submission -o .tmp/build/Closed.olean submission/Closed.lean
+submission/Closed.lean:1:0: error: object file '.tmp/build/QS/Proofs/Rigidity.olean' of module QS.Proofs.Rigidity does not exist
++ echo 'Exit status 1'
+Exit status 1

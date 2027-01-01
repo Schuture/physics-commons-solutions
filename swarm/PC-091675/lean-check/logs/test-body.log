@@ -1,0 +1,142 @@
+--- Closed.lean
++++ TestBody.lean
+@@ -1,55 +1,60 @@
+ import Exact
+-import QS.Proofs.Rigidity
++import Endpoint
+ 
+ open QS Set
+-namespace Verification
++namespace Verification.BodyTest
+ variable {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ}
+ 
+-/-- The geometric proof is the pinned theorem, with no geometry premise. -/
+-theorem complete (h : IsNestedEquilibrium U Γ B p s)
++/-- Application test with the two circle statements as parameters. -/
++theorem complete (one : RankOneCircle) (definite : DefiniteCircle)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s) (av : Drift.DenseMeans (U \ Γ) B s) :
+     Conclusion U Γ B p s :=
+-  apply_rigidity QS.Rigidity.proof h law av
++  apply_rigidity (Replay.rigidityReduction one definite) h law av
+ 
+ /-- Identical hypothesis in torus coordinates, with the winding in turns. -/
+-theorem angular (h : IsNestedEquilibrium U Γ B p s)
++theorem angular (one : RankOneCircle) (definite : DefiniteCircle)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s) (av : DenseAngularTests (U \ Γ) B s) :
+     Conclusion U Γ B p s :=
+-  complete h law ((dense_iff h law).mpr av)
++  complete one definite h law ((dense_iff h law).mpr av)
+ 
+ /-- In particular, it suffices to assume every ordinary bounce has zero mean. -/
+-theorem all_bounces (h : IsNestedEquilibrium U Γ B p s)
++theorem all_bounces (one : RankOneCircle) (definite : DefiniteCircle)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     (many : s '' (U \ Γ) ⊆ closure {t ∈ s '' (U \ Γ) | Drift.NoReturn (leaf (U \ Γ) s t) B})
+     (all : ∀ t ∈ s '' (U \ Γ), Drift.ZeroMeans (leaf (U \ Γ) s t) B s) :
+     Conclusion U Γ B p s :=
+-  complete h law (dense_of_all many all)
++  complete one definite h law (dense_of_all many all)
+ 
+ /-- Time averages over closed zeroth-order motions, with physical constants. -/
+-theorem physical (h : IsNestedEquilibrium U Γ B p s)
++theorem physical (one : RankOneCircle) (definite : DefiniteCircle)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+     (av : TimeHypotheses (U \ Γ) B s m μ e) : Conclusion U Γ B p s :=
+-  complete h law (dense_time h law mass moment charge av)
++  complete one definite h law (dense_time h law mass moment charge av)
+ 
+ /-- Exact omnigenity on all complete time trajectories, with dense irrational winding. -/
+-theorem axisymmetry (h : IsNestedEquilibrium U Γ B p s)
++theorem axisymmetry (one : RankOneCircle) (definite : DefiniteCircle)
++    (h : IsNestedEquilibrium U Γ B p s)
+     (law : Drift.PressureOn (U \ Γ) p s)
+     {m μ e : ℝ} (mass : 0 < m) (moment : 0 < μ) (charge : e ≠ 0)
+     (many : DenseIrrational (U \ Γ) B s) (omni : Omnigenous (U \ Γ) B s m μ e) :
+     Conclusion U Γ B p s :=
+-  complete h law (test_reduction h law mass moment charge many omni)
++  complete one definite h law (test_reduction h law mass moment charge many omni)
+ 
+-#print Verification.axisymmetry
+-#print axioms Verification.axisymmetry
+-#print Verification.physical
+-#print axioms Verification.physical
+-#print QS.Rigidity.proof
+-#print Verification.complete
+-#print Verification.all_bounces
+-#print Verification.angular
+-#print axioms QS.Rigidity.proof
+-#print axioms Verification.complete
+-#print axioms Verification.all_bounces
+-#print axioms Verification.angular
+-end Verification
++#print Verification.BodyTest.axisymmetry
++#print axioms Verification.BodyTest.axisymmetry
++#print Verification.BodyTest.physical
++#print axioms Verification.BodyTest.physical
++#print Replay.rigidityReduction
++#print Verification.BodyTest.complete
++#print Verification.BodyTest.all_bounces
++#print Verification.BodyTest.angular
++#print axioms Replay.rigidityReduction
++#print axioms Verification.BodyTest.complete
++#print axioms Verification.BodyTest.all_bounces
++#print axioms Verification.BodyTest.angular
++end Verification.BodyTest
+
+lean -j1 --root=.tmp/body .tmp/body/TestBody.lean
+theorem Verification.BodyTest.axisymmetry : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  RankOneCircle →
+    DefiniteCircle →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ},
+            0 < m → 0 < μ → e ≠ 0 → DenseIrrational (U \ Γ) B s → Omnigenous (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} one definite h law {m μ e} mass moment charge many omni =>
+  complete one definite h law (test_reduction h law mass moment charge many omni)
+'Verification.BodyTest.axisymmetry' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Verification.BodyTest.physical : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  RankOneCircle →
+    DefiniteCircle →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          ∀ {m μ e : ℝ}, 0 < m → 0 < μ → e ≠ 0 → TimeHypotheses (U \ Γ) B s m μ e → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} one definite h law {m μ e} mass moment charge av =>
+  complete one definite h law (dense_time h law mass moment charge av)
+'Verification.BodyTest.physical' depends on axioms: [propext, Classical.choice, Quot.sound]
+theorem Replay.rigidityReduction : RankOneCircle → DefiniteCircle → Rigidity :=
+fun rankOne definite =>
+  Rigidity_of
+    (angularRigidity_of_parts RegularAngularAction.proof CoreActionExtension.proof PrimitiveRanks.proof
+      ZeroHessianCircle.proof rankOne definite CircleRotation.proof PropagateRotation.proof)
+    FillingBand.proof InnerVariation.proof InnerFilling.proof IsodynamicContinuation.proof QuasisymmetricMarking.proof
+theorem Verification.BodyTest.complete : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  RankOneCircle →
+    DefiniteCircle →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s → Drift.DenseMeans (U \ Γ) B s → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} one definite h law av => apply_rigidity (Replay.rigidityReduction one definite) h law av
+theorem Verification.BodyTest.all_bounces : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  RankOneCircle →
+    DefiniteCircle →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s →
+          s '' (U \ Γ) ⊆ closure {t | t ∈ s '' (U \ Γ) ∧ Drift.NoReturn (leaf (U \ Γ) s t) B} →
+            (∀ t ∈ s '' (U \ Γ), Drift.ZeroMeans (leaf (U \ Γ) s t) B s) → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} one definite h law many all => complete one definite h law (dense_of_all many all)
+theorem Verification.BodyTest.angular : ∀ {U Γ : Set E3} {B : E3 → E3} {p s : E3 → ℝ},
+  RankOneCircle →
+    DefiniteCircle →
+      IsNestedEquilibrium U Γ B p s →
+        Drift.PressureOn (U \ Γ) p s → DenseAngularTests (U \ Γ) B s → Conclusion U Γ B p s :=
+fun {U Γ} {B} {p s} one definite h law av => complete one definite h law ((dense_iff h law).mpr av)
+'Replay.rigidityReduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.BodyTest.complete' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.BodyTest.all_bounces' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Verification.BodyTest.angular' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+Success with the two explicit circle parameters

@@ -1,0 +1,2173 @@
+all QS submodules 4695 already targeted 4348 other targets reachable 342 other blocked 5
+unavailable QS.Proofs.AnalyticAxisymmetry
+unavailable QS.Proofs.AnalyticIntervalRigidity
+unavailable QS.Proofs.AnalyticOpenLine
+unavailable QS.Proofs.AnalyticRigidity
+unavailable QS.Proofs.PressureP5Rigidity_witness
+RUN ['lean', '-j1', '-DautoImplicit=false', '-DrelaxedAutoImplicit=false', '-o', '.tmp/build/QS.olean', 'QS.lean']
+OK QS
+2026-12-28T07:45:54 Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release) cwd .tmp/qs targets ['QS.Proofs.ActiveClockField_witness', 'QS.Proofs.AnalyticAxisymmetryReduction', 'QS.Proofs.AnalyticOpenLine_witness', 'QS.Proofs.AnalyticRigidity_witness', 'QS.Proofs.AngularDefect_witness', 'QS.Proofs.AngularRigidity_witness_resonant', 'QS.Proofs.AngularRigidity_witness_varying', 'QS.Proofs.AxialStrength_witness', 'QS.Proofs.BinormalKernelRotation_witness', 'QS.Proofs.BinormalMixedRigidity_witness', 'QS.Proofs.BinormalSliceRigidity_witness', 'QS.Proofs.BinormalTraceRotation_witness', 'QS.Proofs.CircleRotation_witness', 'QS.Proofs.DefiniteCircle_witness', 'QS.Proofs.FiniteOrderFrontier_of_witness', 'QS.Proofs.FormalRotation_witness', 'QS.Proofs.IndependentClockDimension_witness', 'QS.Proofs.IndependentClockExclusion_witness', 'QS.Proofs.InnerFilling_witness', 'QS.Proofs.InnerVariation_witness', 'QS.Proofs.IsodynamicContinuation_of_witness', 'QS.Proofs.IsodynamicJoinGeometry_witness', 'QS.Proofs.IsodynamicJoinShear_witness', 'QS.Proofs.IsodynamicJoinTests_witness', 'QS.Proofs.IsodynamicNonzeroPairingJoin_witness', 'QS.Proofs.IsodynamicZeroPairingJoin_witness', 'QS.Proofs.MagneticTimeAnalytic_witness', 'QS.Proofs.NonzeroPairingJoin_witness', 'QS.Proofs.PeriodicMomentRigidity_witness', 'QS.Proofs.PressureRows_witness', 'QS.Proofs.PrimitiveRanks_witness', 'QS.Proofs.PropagateRotation_witness', 'QS.Proofs.QuarticExampleHelix', 'QS.Proofs.QuasisymmetricMarking_witness', 'QS.Proofs.RadialTransport_witness', 'QS.Proofs.RankOneCircle_witness', 'QS.Proofs.RotationIsTranslation_witness', 'QS.Proofs.SingularDefectBounds_witness', 'QS.Proofs.SymmetryOfMatch_witness', 'QS.Proofs.TranslationDefect_witness', 'QS.Proofs.TransverseKernelRigidity_witness', 'QS.Proofs.VaryingFrontier_witness', 'QS.Proofs.ZeroHessianRotation_witness', 'QS.Proofs.ZeroHessianRotation_witness_quartic', 'QS.Proofs.ZeroPairingJoin_witness', 'QS.Statements.PressureP5Rigidity_witness'] modules 1224
+2026-12-28T07:45:54 LEAN_PATH .tmp/build:.tmp/qs/.lake/packages/Cli/.lake/build/lib/lean:.tmp/qs/.lake/packages/batteries/.lake/build/lib/lean:.tmp/qs/.lake/packages/Qq/.lake/build/lib/lean:.tmp/qs/.lake/packages/aesop/.lake/build/lib/lean:.tmp/qs/.lake/packages/proofwidgets/.lake/build/lib/lean:.tmp/qs/.lake/packages/importGraph/.lake/build/lib/lean:.tmp/qs/.lake/packages/LeanSearchClient/.lake/build/lib/lean:.tmp/qs/.lake/packages/plausible/.lake/build/lib/lean:.tmp/qs/.lake/packages/mathlib/.lake/build/lib/lean:.tmp/qs/.lake/build/lib/lean:.tmp/elan/toolchains/leanprover--lean4---v4.36.0/lib/lean
+2026-12-28T07:45:54 already built 882
+2026-12-28T07:45:54 limits {'jobs': 15, 'guard': 48000, 'pause': False, 'slow': []} control path .tmp/control.json
+2026-12-28T07:45:54 limits {'jobs': 2, 'guard': 9000, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:45:54 STATUS 882 ok 0 failed 86 ready 0 running
+2026-12-28T07:45:54 RUN QS.Proofs.RotationExampleAction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationExampleAction.olean QS/Proofs/RotationExampleAction.lean
+2026-12-28T07:45:54 RUN QS.Defs.RankExamples lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Defs/RankExamples.olean QS/Defs/RankExamples.lean
+2026-12-28T07:46:00 OK QS.Defs.RankExamples sec 5.78 peakAnonMiB 142
+2026-12-28T07:46:00 RUN QS.Lib.AnalyticFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/AnalyticFlow.olean QS/Lib/AnalyticFlow.lean
+2026-12-28T07:46:04 limits {'jobs': 4, 'guard': 10000, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:46:04 STATUS 883 ok 0 failed 92 ready 2 running
+2026-12-28T07:46:04 RUN QS.Lib.ConstantDirection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/ConstantDirection.olean QS/Lib/ConstantDirection.lean
+2026-12-28T07:46:04 RUN QS.Lib.PeriodicProfile lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/PeriodicProfile.olean QS/Lib/PeriodicProfile.lean
+2026-12-28T07:46:06 OK QS.Proofs.RotationExampleAction sec 12.34 peakAnonMiB 173
+2026-12-28T07:46:06 RUN QS.Proofs.RotationExampleOrbit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationExampleOrbit.olean QS/Proofs/RotationExampleOrbit.lean
+2026-12-28T07:46:11 OK QS.Lib.PeriodicProfile sec 6.76 peakAnonMiB 148
+2026-12-28T07:46:11 RUN QS.Statements.AnalyticRigidity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticRigidity.olean QS/Statements/AnalyticRigidity.lean
+2026-12-28T07:46:12 OK QS.Lib.ConstantDirection sec 8.48 peakAnonMiB 150
+2026-12-28T07:46:12 RUN QS.Proofs.AnalyticRigidityDefect lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticRigidityDefect.olean QS/Proofs/AnalyticRigidityDefect.lean
+2026-12-28T07:46:13 OK QS.Proofs.RotationExampleOrbit sec 6.52 peakAnonMiB 152
+2026-12-28T07:46:13 RUN QS.Proofs.RotationExampleFillings lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationExampleFillings.olean QS/Proofs/RotationExampleFillings.lean
+2026-12-28T07:46:13 OK QS.Lib.AnalyticFlow sec 13.32 peakAnonMiB 187
+2026-12-28T07:46:13 RUN QS.Lib.InvariantFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/InvariantFlow.olean QS/Lib/InvariantFlow.lean
+2026-12-28T07:46:14 limits {'jobs': 4, 'guard': 9500, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:46:14 STATUS 888 ok 0 failed 91 ready 4 running
+2026-12-28T07:46:16 OK QS.Statements.AnalyticRigidity sec 4.85 peakAnonMiB 146
+2026-12-28T07:46:16 RUN QS.Lib.AccumulatingLevels lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/AccumulatingLevels.olean QS/Lib/AccumulatingLevels.lean
+2026-12-28T07:46:20 OK QS.Lib.InvariantFlow sec 6.77 peakAnonMiB 161
+2026-12-28T07:46:20 RUN QS.Proofs.OpenLineFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineFlow.olean QS/Proofs/OpenLineFlow.lean
+2026-12-28T07:46:20 OK QS.Proofs.AnalyticRigidityDefect sec 7.78 peakAnonMiB 170
+2026-12-28T07:46:20 RUN QS.Proofs.AnalyticRigiditySurface lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticRigiditySurface.olean QS/Proofs/AnalyticRigiditySurface.lean
+2026-12-28T07:46:21 OK QS.Lib.AccumulatingLevels sec 5.34 peakAnonMiB 134
+2026-12-28T07:46:21 RUN QS.Proofs.Innermost lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/Innermost.olean QS/Proofs/Innermost.lean
+2026-12-28T07:46:24 OK QS.Proofs.RotationExampleFillings sec 10.92 peakAnonMiB 210
+2026-12-28T07:46:24 RUN QS.Proofs.RotationExampleCore lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationExampleCore.olean QS/Proofs/RotationExampleCore.lean
+2026-12-28T07:46:24 STATUS 893 ok 0 failed 93 ready 4 running
+2026-12-28T07:46:26 OK QS.Proofs.AnalyticRigiditySurface sec 5.58 peakAnonMiB 151
+2026-12-28T07:46:26 RUN QS.Proofs.CoreExampleRanks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleRanks.olean QS/Proofs/CoreExampleRanks.lean
+2026-12-28T07:46:27 OK QS.Proofs.Innermost sec 6.54 peakAnonMiB 163
+2026-12-28T07:46:27 RUN QS.Proofs.AnalyticRigidityReduction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticRigidityReduction.olean QS/Proofs/AnalyticRigidityReduction.lean
+2026-12-28T07:46:30 OK QS.Proofs.RotationExampleCore sec 6.53 peakAnonMiB 160
+2026-12-28T07:46:30 RUN QS.Proofs.CoreExampleSolid lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleSolid.olean QS/Proofs/CoreExampleSolid.lean
+2026-12-28T07:46:30 OK QS.Proofs.OpenLineFlow sec 10.7 peakAnonMiB 182
+2026-12-28T07:46:30 RUN QS.Proofs.OpenLinePeriods lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLinePeriods.olean QS/Proofs/OpenLinePeriods.lean
+2026-12-28T07:46:33 OK QS.Proofs.CoreExampleRanks sec 7.51 peakAnonMiB 161
+2026-12-28T07:46:33 OK QS.Proofs.AnalyticRigidityReduction sec 5.81 peakAnonMiB 153
+2026-12-28T07:46:33 RUN QS.Proofs.CoreExampleAxisym lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleAxisym.olean QS/Proofs/CoreExampleAxisym.lean
+2026-12-28T07:46:33 RUN QS.Proofs.ClosedData lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedData.olean QS/Proofs/ClosedData.lean
+2026-12-28T07:46:34 limits {'jobs': 5, 'guard': 9500, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:46:34 STATUS 899 ok 0 failed 93 ready 4 running
+2026-12-28T07:46:34 RUN QS.Lib.HypersurfaceSeparation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/HypersurfaceSeparation.olean QS/Lib/HypersurfaceSeparation.lean
+2026-12-28T07:46:35 OK QS.Proofs.CoreExampleSolid sec 5.33 peakAnonMiB 159
+2026-12-28T07:46:35 RUN QS.Proofs.CoreControlInverse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreControlInverse.olean QS/Proofs/CoreControlInverse.lean
+2026-12-28T07:46:39 OK QS.Proofs.OpenLinePeriods sec 8.24 peakAnonMiB 170
+2026-12-28T07:46:39 RUN QS.Proofs.OpenLineVariation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineVariation.olean QS/Proofs/OpenLineVariation.lean
+2026-12-28T07:46:40 OK QS.Proofs.ClosedData sec 6.56 peakAnonMiB 153
+2026-12-28T07:46:40 RUN QS.Proofs.AnalyticConstantStrength lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticConstantStrength.olean QS/Proofs/AnalyticConstantStrength.lean
+2026-12-28T07:46:41 OK QS.Lib.HypersurfaceSeparation sec 6.08 peakAnonMiB 151
+2026-12-28T07:46:41 OK QS.Proofs.CoreControlInverse sec 5.09 peakAnonMiB 146
+2026-12-28T07:46:41 RUN QS.Lib.CauchyKovalevskayaGlue lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/CauchyKovalevskayaGlue.olean QS/Lib/CauchyKovalevskayaGlue.lean
+2026-12-28T07:46:41 RUN QS.Proofs.InnerLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerLine.olean QS/Proofs/InnerLine.lean
+2026-12-28T07:46:45 STATUS 904 ok 0 failed 89 ready 5 running
+--- QS.Proofs.CoreExampleAxisym ---
+QS/Proofs/CoreExampleAxisym.lean:180:64: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [field, cross_apply0, cross_apply1, cross_apply2, vec3_apply1, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:180:77: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [field, cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:181:6: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [field, cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply1, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:222:28: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, rotatePoint_apply0, rotatePoint_apply1, rotatePoint_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:222:41: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, rotatePoint_apply0, rotatePoint_apply1, rotatePoint_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:222:54: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, rotatePoint_apply0, rotatePoint_apply1, rotatePoint_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:223:24: warning: This simp argument is unused:
+  rotatePoint_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, vec3_apply2, rotatePoint_apply0, rotatePoint_apply1, fin3_apply0,
+    fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:287:15: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [fin3_apply0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:290:15: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [fin3_apply1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleAxisym.lean:293:15: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.CoreExampleAxisym
+2026-12-28T07:46:45 OK QS.Proofs.CoreExampleAxisym sec 11.43 peakAnonMiB 209
+2026-12-28T07:46:45 RUN QS.Proofs.CoreExampleRankOneFill lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleRankOneFill.olean QS/Proofs/CoreExampleRankOneFill.lean
+2026-12-28T07:46:47 OK QS.Proofs.InnerLine sec 6.76 peakAnonMiB 177
+2026-12-28T07:46:47 RUN QS.Defs.CircularVacuum lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Defs/CircularVacuum.olean QS/Defs/CircularVacuum.lean
+2026-12-28T07:46:48 OK QS.Lib.CauchyKovalevskayaGlue sec 7.78 peakAnonMiB 157
+2026-12-28T07:46:48 RUN QS.Lib.CauchyKovalevskaya lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/CauchyKovalevskaya.olean QS/Lib/CauchyKovalevskaya.lean
+2026-12-28T07:46:51 OK QS.Proofs.OpenLineVariation sec 12.15 peakAnonMiB 174
+2026-12-28T07:46:51 RUN QS.Proofs.OpenLineSpread lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineSpread.olean QS/Proofs/OpenLineSpread.lean
+2026-12-28T07:46:51 OK QS.Proofs.CoreExampleRankOneFill sec 6.32 peakAnonMiB 158
+2026-12-28T07:46:51 RUN QS.Proofs.CoreExampleStar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleStar.olean QS/Proofs/CoreExampleStar.lean
+2026-12-28T07:46:52 OK QS.Proofs.AnalyticConstantStrength sec 12.41 peakAnonMiB 165
+2026-12-28T07:46:52 OK QS.Defs.CircularVacuum sec 4.86 peakAnonMiB 130
+2026-12-28T07:46:52 OK QS.Lib.CauchyKovalevskaya sec 3.88 peakAnonMiB 126
+2026-12-28T07:46:52 RUN QS.Proofs.MeridianLabelSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MeridianLabelSeries.olean QS/Proofs/MeridianLabelSeries.lean
+2026-12-28T07:46:52 RUN QS.Proofs.ZeroMomentExampleLabel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleLabel.olean QS/Proofs/ZeroMomentExampleLabel.lean
+2026-12-28T07:46:52 RUN QS.Proofs.InnerProfile lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerProfile.olean QS/Proofs/InnerProfile.lean
+2026-12-28T07:46:55 limits {'jobs': 5, 'guard': 9000, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:46:55 STATUS 912 ok 0 failed 90 ready 5 running
+2026-12-28T07:46:58 OK QS.Proofs.OpenLineSpread sec 6.79 peakAnonMiB 159
+2026-12-28T07:46:58 RUN QS.Proofs.ClosedPeriods lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedPeriods.olean QS/Proofs/ClosedPeriods.lean
+2026-12-28T07:46:58 OK QS.Proofs.ZeroMomentExampleLabel sec 5.81 peakAnonMiB 143
+2026-12-28T07:46:58 RUN QS.Lib.UnitFourier lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/UnitFourier.olean QS/Lib/UnitFourier.lean
+--- QS.Proofs.MeridianLabelSeries ---
+QS/Proofs/MeridianLabelSeries.lean:4:0: warning: 
+'Mathlib.Data.Real.Basic' has been deprecated: please replace this import by
+
+import Mathlib.Basic.Real.Basic
+QS/Proofs/MeridianLabelSeries.lean:97:25: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:105:10: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:107:22: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:109:12: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:109:23: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:110:12: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:110:23: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:113:16: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:119:16: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:176:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:178:10: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:182:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:257:45: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/MeridianLabelSeries.lean:271:18: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:284:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:284:18: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelSeries.lean:285:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+QS/Proofs/MeridianLabelSeries.lean:285:18: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+--- end QS.Proofs.MeridianLabelSeries
+2026-12-28T07:47:01 OK QS.Proofs.MeridianLabelSeries sec 8.48 peakAnonMiB 136
+2026-12-28T07:47:01 RUN QS.Proofs.ZeroMomentExampleField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleField.olean QS/Proofs/ZeroMomentExampleField.lean
+2026-12-28T07:47:01 OK QS.Proofs.InnerProfile sec 8.74 peakAnonMiB 178
+2026-12-28T07:47:01 RUN QS.Defs.CircularVacuumOne lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Defs/CircularVacuumOne.olean QS/Defs/CircularVacuumOne.lean
+2026-12-28T07:47:05 STATUS 916 ok 0 failed 93 ready 5 running
+2026-12-28T07:47:05 OK QS.Proofs.ClosedPeriods sec 7.54 peakAnonMiB 169
+2026-12-28T07:47:05 RUN QS.Lib.CauchyKovalevskayaTube lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/CauchyKovalevskayaTube.olean QS/Lib/CauchyKovalevskayaTube.lean
+--- QS.Proofs.CoreExampleStar ---
+QS/Proofs/CoreExampleStar.lean:297:15: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleStar.lean:297:28: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleStar.lean:297:41: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.CoreExampleStar
+2026-12-28T07:47:05 OK QS.Proofs.CoreExampleStar sec 14.35 peakAnonMiB 200
+2026-12-28T07:47:05 RUN QS.Proofs.CoreExampleMeridian lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleMeridian.olean QS/Proofs/CoreExampleMeridian.lean
+2026-12-28T07:47:06 OK QS.Defs.CircularVacuumOne sec 4.85 peakAnonMiB 132
+2026-12-28T07:47:06 RUN QS.Proofs.CoreExampleBoozer lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleBoozer.olean QS/Proofs/CoreExampleBoozer.lean
+2026-12-28T07:47:07 OK QS.Lib.UnitFourier sec 9.02 peakAnonMiB 163
+2026-12-28T07:47:07 RUN QS.Proofs.UnitShell lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShell.olean QS/Proofs/UnitShell.lean
+--- QS.Proofs.ZeroMomentExampleField ---
+QS/Proofs/ZeroMomentExampleField.lean:117:43: warning: This simp argument is unused:
+  pow_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [nsmul_eq_mul, Nat.cast_ofNat]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleField.lean:142:54: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+--- end QS.Proofs.ZeroMomentExampleField
+2026-12-28T07:47:08 OK QS.Proofs.ZeroMomentExampleField sec 7.57 peakAnonMiB 160
+2026-12-28T07:47:08 RUN QS.Proofs.InnerJacobian lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerJacobian.olean QS/Proofs/InnerJacobian.lean
+2026-12-28T07:47:12 OK QS.Proofs.UnitShell sec 5.07 peakAnonMiB 127
+2026-12-28T07:47:12 RUN QS.Proofs.MeridianLabelCalculus lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MeridianLabelCalculus.olean QS/Proofs/MeridianLabelCalculus.lean
+2026-12-28T07:47:15 OK QS.Proofs.CoreExampleMeridian sec 9.49 peakAnonMiB 168
+2026-12-28T07:47:15 RUN QS.Proofs.CoreControlMeridian lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreControlMeridian.olean QS/Proofs/CoreControlMeridian.lean
+2026-12-28T07:47:15 limits {'jobs': 3, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:47:15 STATUS 923 ok 0 failed 94 ready 5 running
+2026-12-28T07:47:16 OK QS.Lib.CauchyKovalevskayaTube sec 10.96 peakAnonMiB 185
+2026-12-28T07:47:17 OK QS.Proofs.InnerJacobian sec 8.49 peakAnonMiB 181
+--- QS.Proofs.CoreExampleBoozer ---
+QS/Proofs/CoreExampleBoozer.lean:55:15: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:55:28: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:55:41: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:118:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:118:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:118:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:143:4: warning: This simp argument is unused:
+  fin3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [field, hZ, hP, hqx, vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, mul_zero,
+    zero_mul, sub_zero, zero_add, zero_div]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CoreExampleBoozer.lean:143:27: warning: This simp argument is unused:
+  zero_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [field, hZ, hP, hqx, vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2,
+    mul_zero, sub_zero, zero_add, zero_div]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.CoreExampleBoozer
+2026-12-28T07:47:17 OK QS.Proofs.CoreExampleBoozer sec 11.18 peakAnonMiB 185
+2026-12-28T07:47:17 RUN QS.Proofs.MeridianLabelBound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MeridianLabelBound.olean QS/Proofs/MeridianLabelBound.lean
+2026-12-28T07:47:25 limits {'jobs': 4, 'guard': 32800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:47:25 STATUS 926 ok 0 failed 96 ready 3 running
+2026-12-28T07:47:25 RUN QS.Proofs.MeridianLabelPlanar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MeridianLabelPlanar.olean QS/Proofs/MeridianLabelPlanar.lean
+2026-12-28T07:47:30 OK QS.Proofs.CoreControlMeridian sec 15.44 peakAnonMiB 228
+2026-12-28T07:47:30 RUN QS.Proofs.CoreControlLevel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreControlLevel.olean QS/Proofs/CoreControlLevel.lean
+--- QS.Proofs.MeridianLabelPlanar ---
+QS/Proofs/MeridianLabelPlanar.lean:177:4: warning: This simp argument is unused:
+  FunLike.coe_smul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, dPlanar_apply, smul_eq_mul,
+    ContinuousLinearMap.coe_fst', Pi.smul_apply]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/MeridianLabelPlanar.lean:177:22: warning: This simp argument is unused:
+  Pi.smul_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [add_apply, smul_apply, ContinuousLinearMap.comp_apply, dPlanar_apply, smul_eq_mul,
+    ContinuousLinearMap.coe_fst', FunLike.coe_smul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.MeridianLabelPlanar
+2026-12-28T07:47:32 OK QS.Proofs.MeridianLabelPlanar sec 6.75 peakAnonMiB 173
+2026-12-28T07:47:32 RUN QS.Proofs.CircularVacuumMap lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumMap.olean QS/Proofs/CircularVacuumMap.lean
+2026-12-28T07:47:35 OK QS.Proofs.CoreControlLevel sec 4.58 peakAnonMiB 173
+2026-12-28T07:47:35 RUN QS.Proofs.CoreControlLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreControlLeaf.olean QS/Proofs/CoreControlLeaf.lean
+--- QS.Proofs.MeridianLabelCalculus ---
+QS/Proofs/MeridianLabelCalculus.lean:93:19: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:93:50: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:99:24: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:99:55: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:159:38: warning: Variable name `hρ` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hρ
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/MeridianLabelCalculus.lean:444:8: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:489:6: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:489:37: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:490:4: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/MeridianLabelCalculus.lean:613:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelCalculus.lean:618:8: warning: `if_neg` has been deprecated: Use `ite_eq_right` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵n̵e̵g̵i̲t̲e̲_̲e̲q̲_̲r̲i̲g̲h̲t̲
+--- end QS.Proofs.MeridianLabelCalculus
+2026-12-28T07:47:35 OK QS.Proofs.MeridianLabelCalculus sec 22.95 peakAnonMiB 230
+2026-12-28T07:47:35 RUN QS.Proofs.ClosedModes lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedModes.olean QS/Proofs/ClosedModes.lean
+2026-12-28T07:47:35 limits {'jobs': 3, 'guard': 32300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:47:35 STATUS 930 ok 0 failed 93 ready 4 running
+--- QS.Proofs.CircularVacuumMap ---
+QS/Proofs/CircularVacuumMap.lean:110:10: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CircularVacuumMap.lean:110:10: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.CircularVacuumMap
+2026-12-28T07:47:37 OK QS.Proofs.CircularVacuumMap sec 5.32 peakAnonMiB 171
+2026-12-28T07:47:41 OK QS.Proofs.ClosedModes sec 6.03 peakAnonMiB 171
+2026-12-28T07:47:41 RUN QS.Lib.CauchyKovalevskayaCurve lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/CauchyKovalevskayaCurve.olean QS/Lib/CauchyKovalevskayaCurve.lean
+2026-12-28T07:47:43 OK QS.Proofs.MeridianLabelBound sec 26.31 peakAnonMiB 254
+2026-12-28T07:47:43 RUN QS.Proofs.ZeroMomentExampleBalance lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleBalance.olean QS/Proofs/ZeroMomentExampleBalance.lean
+2026-12-28T07:47:45 OK QS.Proofs.CoreControlLeaf sec 9.68 peakAnonMiB 223
+2026-12-28T07:47:45 RUN QS.Proofs.CircularVacuumField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumField.olean QS/Proofs/CircularVacuumField.lean
+2026-12-28T07:47:46 limits {'jobs': 4, 'guard': 32800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:47:46 STATUS 934 ok 0 failed 94 ready 3 running
+2026-12-28T07:47:46 RUN QS.Proofs.UnitShellField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellField.olean QS/Proofs/UnitShellField.lean
+--- QS.Proofs.ZeroMomentExampleBalance ---
+QS/Proofs/ZeroMomentExampleBalance.lean:67:30: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/ZeroMomentExampleBalance.lean:67:30: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/ZeroMomentExampleBalance.lean:100:55: warning: This simp argument is unused:
+  cross_north_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, inner_zero_right, sub_zero, add_zero, inner_smul_right,
+    inner_eq3, north]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleBalance.lean:181:17: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleBalance.lean:182:20: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleBalance.lean:183:17: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+--- end QS.Proofs.ZeroMomentExampleBalance
+2026-12-28T07:47:51 OK QS.Proofs.ZeroMomentExampleBalance sec 7.48 peakAnonMiB 188
+2026-12-28T07:47:51 RUN QS.Lib.QuarticExampleSubstitution lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/QuarticExampleSubstitution.olean QS/Lib/QuarticExampleSubstitution.lean
+2026-12-28T07:47:51 OK QS.Lib.CauchyKovalevskayaCurve sec 10.16 peakAnonMiB 204
+2026-12-28T07:47:51 RUN QS.Proofs.CircularVacuumOneCoef lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneCoef.olean QS/Proofs/CircularVacuumOneCoef.lean
+--- QS.Proofs.UnitShellField ---
+QS/Proofs/UnitShellField.lean:104:6: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/UnitShellField.lean:134:40: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/UnitShellField.lean:145:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:145:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:145:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:165:6: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PiLp.smul_apply, PiLp.add_apply, cross_apply0, cross_apply1, cross_apply2, vec3_apply1,
+    vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, smul_eq_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:165:19: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PiLp.smul_apply, PiLp.add_apply, cross_apply0, cross_apply1, cross_apply2, vec3_apply0,
+    vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, smul_eq_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:165:32: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [PiLp.smul_apply, PiLp.add_apply, cross_apply0, cross_apply1, cross_apply2, vec3_apply0,
+    vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2, smul_eq_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:179:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:179:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:179:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:196:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:196:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:196:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:220:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:220:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:220:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:234:59: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:234:72: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:234:85: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:249:15: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, rotatePoint_apply0,
+    rotatePoint_apply1, rotatePoint_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:249:28: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, rotatePoint_apply0,
+    rotatePoint_apply1, rotatePoint_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:249:41: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2, rotatePoint_apply0,
+    rotatePoint_apply1, rotatePoint_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:251:6: warning: This simp argument is unused:
+  rotatePoint_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, rotatePoint_apply0,
+    rotatePoint_apply1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:264:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:264:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellField.lean:264:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.UnitShellField
+2026-12-28T07:47:52 OK QS.Proofs.UnitShellField sec 6.77 peakAnonMiB 193
+2026-12-28T07:47:52 RUN QS.Proofs.BinormalMixedRigidityWitnessRays lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessRays.olean QS/Proofs/BinormalMixedRigidityWitnessRays.lean
+2026-12-28T07:47:54 OK QS.Lib.QuarticExampleSubstitution sec 2.91 peakAnonMiB 120
+2026-12-28T07:47:54 RUN QS.Proofs.MeridianLabelExists lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MeridianLabelExists.olean QS/Proofs/MeridianLabelExists.lean
+--- QS.Proofs.CircularVacuumField ---
+QS/Proofs/CircularVacuumField.lean:302:44: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/CircularVacuumField.lean:345:69: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CircularVacuumField.lean:345:69: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.CircularVacuumField
+2026-12-28T07:47:55 OK QS.Proofs.CircularVacuumField sec 10.66 peakAnonMiB 199
+2026-12-28T07:47:55 RUN QS.Proofs.OpenLineCurrent lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineCurrent.olean QS/Proofs/OpenLineCurrent.lean
+2026-12-28T07:47:56 limits {'jobs': 3, 'guard': 32800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:47:56 STATUS 939 ok 0 failed 97 ready 4 running
+2026-12-28T07:47:56 OK QS.Proofs.CircularVacuumOneCoef sec 4.37 peakAnonMiB 167
+2026-12-28T07:47:59 OK QS.Proofs.BinormalMixedRigidityWitnessRays sec 6.53 peakAnonMiB 176
+2026-12-28T07:47:59 RUN QS.Proofs.InnerRank lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerRank.olean QS/Proofs/InnerRank.lean
+--- QS.Proofs.MeridianLabelExists ---
+QS/Proofs/MeridianLabelExists.lean:88:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelExists.lean:98:8: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+
+Hint: Replace the deprecated name:
+  i̵f̵_̵p̵o̵s̵i̲t̲e̲_̲e̲q̲_̲l̲e̲f̲t̲
+QS/Proofs/MeridianLabelExists.lean:170:4: warning: Unused tactic linter: `beta_reduce` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+--- end QS.Proofs.MeridianLabelExists
+2026-12-28T07:47:59 OK QS.Proofs.MeridianLabelExists sec 5.56 peakAnonMiB 174
+2026-12-28T07:47:59 RUN QS.Proofs.ClosedLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedLeaf.olean QS/Proofs/ClosedLeaf.lean
+2026-12-28T07:48:01 OK QS.Proofs.OpenLineCurrent sec 5.32 peakAnonMiB 175
+2026-12-28T07:48:01 RUN QS.Defs.RankOneExamples lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Defs/RankOneExamples.olean QS/Defs/RankOneExamples.lean
+2026-12-28T07:48:04 OK QS.Proofs.ClosedLeaf sec 4.59 peakAnonMiB 165
+2026-12-28T07:48:04 OK QS.Defs.RankOneExamples sec 3.37 peakAnonMiB 157
+2026-12-28T07:48:04 RUN QS.Proofs.CoreExampleControls lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleControls.olean QS/Proofs/CoreExampleControls.lean
+2026-12-28T07:48:04 RUN QS.Proofs.UnitShellChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellChart.olean QS/Proofs/UnitShellChart.lean
+2026-12-28T07:48:06 limits {'jobs': 3, 'guard': 32300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:06 STATUS 945 ok 0 failed 103 ready 3 running
+2026-12-28T07:48:06 OK QS.Proofs.InnerRank sec 7.02 peakAnonMiB 185
+2026-12-28T07:48:06 RUN QS.Proofs.InnerBox lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerBox.olean QS/Proofs/InnerBox.lean
+--- QS.Proofs.UnitShellChart ---
+QS/Proofs/UnitShellChart.lean:27:48: warning: This simp argument is unused:
+  fin3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [q, lift, vec3_apply0, vec3_apply1, fin3_apply1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:27:61: warning: This simp argument is unused:
+  fin3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [q, lift, vec3_apply0, vec3_apply1, fin3_apply0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:54:21: warning: Variable name `hS` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hS
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/UnitShellChart.lean:81:41: warning: This simp argument is unused:
+  fin3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, merid, vec3_apply0]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:83:41: warning: This simp argument is unused:
+  fin3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, merid, vec3_apply1]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:133:50: warning: This simp argument is unused:
+  fin3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [χ, lift, vec3_apply0, vec3_apply1, fin3_apply1, hY] at h0 h1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:133:63: warning: This simp argument is unused:
+  fin3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [χ, lift, vec3_apply0, vec3_apply1, fin3_apply0, hY] at h0 h1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:297:71: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply1, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:297:84: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply0, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:298:6: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply0, vec3_apply1, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:342:60: warning: This simp argument is unused:
+  fin3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply1, fin3_apply2, Real.cos_zero,
+    Real.sin_zero, mul_one, mul_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:342:73: warning: This simp argument is unused:
+  fin3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply2, Real.cos_zero,
+    Real.sin_zero, mul_one, mul_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellChart.lean:343:6: warning: This simp argument is unused:
+  fin3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, vec3_apply0, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, Real.cos_zero,
+    Real.sin_zero, mul_one, mul_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.UnitShellChart
+2026-12-28T07:48:12 OK QS.Proofs.UnitShellChart sec 8.2 peakAnonMiB 199
+2026-12-28T07:48:12 RUN QS.Proofs.ZeroMomentExampleMeridian lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleMeridian.olean QS/Proofs/ZeroMomentExampleMeridian.lean
+--- QS.Proofs.CoreExampleControls ---
+QS/Proofs/CoreExampleControls.lean:69:72: warning: Unused tactic linter: `<;>` can be removed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:69:76: warning: Unused tactic linter: `ring` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:71:31: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:72:97: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:77:86: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:79:68: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CoreExampleControls.lean:69:76: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/CoreExampleControls.lean:71:31: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/CoreExampleControls.lean:72:97: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/CoreExampleControls.lean:77:86: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/CoreExampleControls.lean:79:68: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.CoreExampleControls
+2026-12-28T07:48:13 OK QS.Proofs.CoreExampleControls sec 9.18 peakAnonMiB 187
+2026-12-28T07:48:13 RUN QS.Proofs.UnitShellEquilibrium lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellEquilibrium.olean QS/Proofs/UnitShellEquilibrium.lean
+2026-12-28T07:48:15 OK QS.Proofs.InnerBox sec 8.94 peakAnonMiB 189
+2026-12-28T07:48:15 RUN QS.Data.ClockQuadraticExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Data/ClockQuadraticExample.olean QS/Data/ClockQuadraticExample.lean
+2026-12-28T07:48:16 limits {'jobs': 3, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:16 STATUS 949 ok 0 failed 104 ready 3 running
+2026-12-28T07:48:17 OK QS.Data.ClockQuadraticExample sec 2.41 peakAnonMiB 105
+2026-12-28T07:48:17 RUN QS.Lib.ConnectedFills lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/ConnectedFills.olean QS/Lib/ConnectedFills.lean
+2026-12-28T07:48:19 OK QS.Lib.ConnectedFills sec 2.17 peakAnonMiB 107
+2026-12-28T07:48:19 RUN QS.Lib.QuarticExampleChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/QuarticExampleChart.olean QS/Lib/QuarticExampleChart.lean
+2026-12-28T07:48:20 OK QS.Proofs.ZeroMomentExampleMeridian sec 7.74 peakAnonMiB 190
+2026-12-28T07:48:20 RUN QS.Proofs.UnitShellMeridianCurve lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellMeridianCurve.olean QS/Proofs/UnitShellMeridianCurve.lean
+--- QS.Proofs.UnitShellEquilibrium ---
+QS/Proofs/UnitShellEquilibrium.lean:43:6: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/UnitShellEquilibrium.lean:176:57: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellEquilibrium.lean:176:70: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellEquilibrium.lean:176:83: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellEquilibrium.lean:182:6: warning: Unused tactic linter: `(
+  linear_combination (norm := skip) ((c * x 0) / (x 0 ^ 2 + x 1 ^ 2)) * hGS
+  field_simp
+  ring)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/UnitShellEquilibrium.lean:189:6: warning: Unused tactic linter: `(
+  linear_combination (norm := skip) ((c * x 1) / (x 0 ^ 2 + x 1 ^ 2)) * hGS
+  field_simp
+  ring)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/UnitShellEquilibrium.lean:196:6: warning: Unused tactic linter: `(
+  linear_combination (norm := skip) ((dz S.ψ (merid x)) / (x 0 ^ 2 + x 1 ^ 2)) * hGS
+  field_simp
+  ring)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/UnitShellEquilibrium.lean:182:6: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/UnitShellEquilibrium.lean:189:6: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/UnitShellEquilibrium.lean:196:6: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+--- end QS.Proofs.UnitShellEquilibrium
+2026-12-28T07:48:21 OK QS.Proofs.UnitShellEquilibrium sec 7.74 peakAnonMiB 213
+2026-12-28T07:48:21 RUN QS.Proofs.CircularVacuumJoin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumJoin.olean QS/Proofs/CircularVacuumJoin.lean
+2026-12-28T07:48:24 OK QS.Lib.QuarticExampleChart sec 4.35 peakAnonMiB 153
+2026-12-28T07:48:24 RUN QS.Proofs.ForceFreeExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleGeometry.olean QS/Proofs/ForceFreeExampleGeometry.lean
+2026-12-28T07:48:26 limits {'jobs': 3, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:26 STATUS 954 ok 0 failed 104 ready 3 running
+2026-12-28T07:48:30 OK QS.Proofs.CircularVacuumJoin sec 8.92 peakAnonMiB 198
+2026-12-28T07:48:30 RUN QS.Proofs.ClosedBand lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedBand.olean QS/Proofs/ClosedBand.lean
+2026-12-28T07:48:33 OK QS.Proofs.UnitShellMeridianCurve sec 13.06 peakAnonMiB 215
+2026-12-28T07:48:33 RUN QS.Proofs.CircularVacuumOneMap lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneMap.olean QS/Proofs/CircularVacuumOneMap.lean
+2026-12-28T07:48:35 OK QS.Proofs.ClosedBand sec 5.31 peakAnonMiB 171
+2026-12-28T07:48:35 RUN QS.Proofs.BinormalMixedRigidityWitnessScale lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessScale.olean QS/Proofs/BinormalMixedRigidityWitnessScale.lean
+2026-12-28T07:48:36 limits {'jobs': 3, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:36 STATUS 957 ok 0 failed 104 ready 3 running
+--- QS.Proofs.CircularVacuumOneMap ---
+QS/Proofs/CircularVacuumOneMap.lean:120:10: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CircularVacuumOneMap.lean:120:10: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+--- end QS.Proofs.CircularVacuumOneMap
+2026-12-28T07:48:40 OK QS.Proofs.CircularVacuumOneMap sec 6.51 peakAnonMiB 177
+2026-12-28T07:48:40 RUN QS.Proofs.OpenLineDense lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineDense.olean QS/Proofs/OpenLineDense.lean
+2026-12-28T07:48:41 OK QS.Proofs.ForceFreeExampleGeometry sec 17.41 peakAnonMiB 201
+2026-12-28T07:48:41 RUN QS.Data.QuarticExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Data/QuarticExample.olean QS/Data/QuarticExample.lean
+2026-12-28T07:48:42 OK QS.Proofs.BinormalMixedRigidityWitnessScale sec 6.55 peakAnonMiB 184
+2026-12-28T07:48:42 RUN QS.Proofs.OpenLineAccumulation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineAccumulation.olean QS/Proofs/OpenLineAccumulation.lean
+2026-12-28T07:48:44 OK QS.Data.QuarticExample sec 2.66 peakAnonMiB 105
+2026-12-28T07:48:44 RUN QS.Proofs.RankOneDiskWitnessJets lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessJets.olean QS/Proofs/RankOneDiskWitnessJets.lean
+2026-12-28T07:48:44 OK QS.Proofs.OpenLineDense sec 4.62 peakAnonMiB 169
+2026-12-28T07:48:44 RUN QS.Lib.ClockQuadraticExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/ClockQuadraticExample.olean QS/Lib/ClockQuadraticExample.lean
+2026-12-28T07:48:46 OK QS.Proofs.OpenLineAccumulation sec 4.35 peakAnonMiB 165
+2026-12-28T07:48:46 RUN QS.Statements.RankOneDisk_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/RankOneDisk_witness.olean QS/Statements/RankOneDisk_witness.lean
+2026-12-28T07:48:47 limits {'jobs': 2, 'guard': 29300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:47 STATUS 963 ok 0 failed 103 ready 3 running
+2026-12-28T07:48:48 OK QS.Lib.ClockQuadraticExample sec 3.38 peakAnonMiB 145
+2026-12-28T07:48:50 OK QS.Statements.RankOneDisk_witness sec 3.62 peakAnonMiB 155
+2026-12-28T07:48:50 RUN QS.Proofs.CircularVacuumCollar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumCollar.olean QS/Proofs/CircularVacuumCollar.lean
+2026-12-28T07:48:56 OK QS.Proofs.CircularVacuumCollar sec 6.02 peakAnonMiB 185
+2026-12-28T07:48:56 RUN QS.Proofs.CircularVacuumOneField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneField.olean QS/Proofs/CircularVacuumOneField.lean
+2026-12-28T07:48:57 limits {'jobs': 3, 'guard': 33300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:48:57 STATUS 966 ok 0 failed 106 ready 2 running
+2026-12-28T07:48:57 RUN QS.Proofs.CircularVacuumExistence lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumExistence.olean QS/Proofs/CircularVacuumExistence.lean
+2026-12-28T07:49:03 OK QS.Proofs.CircularVacuumExistence sec 6.5 peakAnonMiB 167
+2026-12-28T07:49:03 RUN QS.Proofs.QuarticExampleRoot lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuarticExampleRoot.olean QS/Proofs/QuarticExampleRoot.lean
+2026-12-28T07:49:05 OK QS.Proofs.RankOneDiskWitnessJets sec 21.25 peakAnonMiB 197
+2026-12-28T07:49:05 RUN QS.Proofs.RankOneDiskWitnessMeridian lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessMeridian.olean QS/Proofs/RankOneDiskWitnessMeridian.lean
+2026-12-28T07:49:07 limits {'jobs': 3, 'guard': 32800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:49:07 STATUS 968 ok 0 failed 105 ready 3 running
+2026-12-28T07:49:07 OK QS.Proofs.QuarticExampleRoot sec 3.86 peakAnonMiB 136
+2026-12-28T07:49:07 RUN QS.Defs.DefiniteExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Defs/DefiniteExample.olean QS/Defs/DefiniteExample.lean
+--- QS.Proofs.CircularVacuumOneField ---
+QS/Proofs/CircularVacuumOneField.lean:332:44: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/CircularVacuumOneField.lean:389:69: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CircularVacuumOneField.lean:389:69: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/CircularVacuumOneField.lean:426:31: warning: This simp argument is unused:
+  zero_sub
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [inner_zero_right, inner_eq3, PiLp.add_apply, WithLp.ofLp_add, Pi.add_apply, cross_apply0,
+    cross_apply1, cross_apply2, cross_north_apply, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneField.lean:426:68: warning: This simp argument is unused:
+  WithLp.ofLp_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [inner_zero_right, zero_sub, inner_eq3, PiLp.add_apply, Pi.add_apply, cross_apply0, cross_apply1,
+    cross_apply2, cross_north_apply, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneField.lean:427:4: warning: This simp argument is unused:
+  Pi.add_apply
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [inner_zero_right, zero_sub, inner_eq3, PiLp.add_apply, WithLp.ofLp_add, cross_apply0, cross_apply1,
+    cross_apply2, cross_north_apply, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.CircularVacuumOneField
+2026-12-28T07:49:08 OK QS.Proofs.CircularVacuumOneField sec 11.83 peakAnonMiB 218
+2026-12-28T07:49:08 RUN QS.Statements.BinormalMixedRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/BinormalMixedRigidity_witness.olean QS/Statements/BinormalMixedRigidity_witness.lean
+2026-12-28T07:49:10 OK QS.Defs.DefiniteExample sec 2.9 peakAnonMiB 153
+2026-12-28T07:49:10 RUN QS.Proofs.UnitShellMeridianHodograph lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellMeridianHodograph.olean QS/Proofs/UnitShellMeridianHodograph.lean
+2026-12-28T07:49:11 OK QS.Proofs.RankOneDiskWitnessMeridian sec 5.33 peakAnonMiB 185
+2026-12-28T07:49:11 RUN QS.Proofs.UnitShellBoozer lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellBoozer.olean QS/Proofs/UnitShellBoozer.lean
+2026-12-28T07:49:11 OK QS.Statements.BinormalMixedRigidity_witness sec 3.63 peakAnonMiB 155
+2026-12-28T07:49:11 RUN QS.Proofs.ZeroMomentExampleStar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleStar.olean QS/Proofs/ZeroMomentExampleStar.lean
+2026-12-28T07:49:17 STATUS 973 ok 0 failed 107 ready 3 running
+2026-12-28T07:49:19 OK QS.Proofs.UnitShellMeridianHodograph sec 8.69 peakAnonMiB 244
+2026-12-28T07:49:19 RUN QS.Proofs.CircularVacuumOneReparam lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneReparam.olean QS/Proofs/CircularVacuumOneReparam.lean
+--- QS.Proofs.UnitShellBoozer ---
+QS/Proofs/UnitShellBoozer.lean:85:2: warning: `push_neg` has been deprecated. Prefer using `push Not` instead.
+If you'd rather continue using `push_neg` in your project, you can implement it as follows:
+```
+open Lean.Parser.Tactic in
+macro "push_neg" cfg:optConfig loc:(location)? : tactic =>
+  `(tactic| push $cfg:optConfig Not $[$loc]?)
+```
+QS/Proofs/UnitShellBoozer.lean:325:39: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/UnitShellBoozer.lean:329:30: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/UnitShellBoozer.lean:333:9: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+--- end QS.Proofs.UnitShellBoozer
+2026-12-28T07:49:21 OK QS.Proofs.UnitShellBoozer sec 10.88 peakAnonMiB 229
+2026-12-28T07:49:21 RUN QS.Lib.ConeDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/ConeDisk.olean QS/Lib/ConeDisk.lean
+--- QS.Proofs.ZeroMomentExampleStar ---
+QS/Proofs/ZeroMomentExampleStar.lean:111:8: warning: `ContinuousLinearMap.sub_apply` has been deprecated: Use `sub_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.sub_apply` to `sub_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵u̵b̵_̵a̵p̵p̵l̵y̵s̲u̲b̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleStar.lean:305:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleStar.lean:305:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleStar.lean:305:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2, PiLp.zero_apply] at h0' h1' h2'
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.ZeroMomentExampleStar
+2026-12-28T07:49:23 OK QS.Proofs.ZeroMomentExampleStar sec 11.84 peakAnonMiB 207
+2026-12-28T07:49:23 RUN QS.Proofs.ClosedInvariants lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedInvariants.olean QS/Proofs/ClosedInvariants.lean
+--- QS.Proofs.CircularVacuumOneReparam ---
+QS/Proofs/CircularVacuumOneReparam.lean:122:0: warning: automatically included section variable(s) unused in theorem `QS.CircularVacuumOne.Reparam.continuous_nprim`:
+  hpos
+consider restructuring your `variable` declarations so that the variables are not in scope or explicitly omit them:
+  omit hpos in theorem ...
+
+Note: This linter can be disabled with `set_option linter.unusedSectionVars false`
+--- end QS.Proofs.CircularVacuumOneReparam
+2026-12-28T07:49:24 OK QS.Proofs.CircularVacuumOneReparam sec 5.08 peakAnonMiB 180
+2026-12-28T07:49:24 RUN QS.Proofs.ForceFreeExampleField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleField.olean QS/Proofs/ForceFreeExampleField.lean
+2026-12-28T07:49:26 OK QS.Lib.ConeDisk sec 4.11 peakAnonMiB 152
+2026-12-28T07:49:26 RUN QS.Proofs.BinormalMixedRigidityWitnessInverse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessInverse.olean QS/Proofs/BinormalMixedRigidityWitnessInverse.lean
+2026-12-28T07:49:27 limits {'jobs': 2, 'guard': 32300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:49:27 STATUS 978 ok 0 failed 107 ready 3 running
+2026-12-28T07:49:29 OK QS.Proofs.ClosedInvariants sec 6.28 peakAnonMiB 174
+2026-12-28T07:49:31 OK QS.Proofs.ForceFreeExampleField sec 6.76 peakAnonMiB 221
+2026-12-28T07:49:31 RUN QS.Proofs.InnerRegular lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerRegular.olean QS/Proofs/InnerRegular.lean
+2026-12-28T07:49:32 OK QS.Proofs.BinormalMixedRigidityWitnessInverse sec 6.28 peakAnonMiB 176
+2026-12-28T07:49:32 RUN QS.Proofs.OpenLineRank lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineRank.olean QS/Proofs/OpenLineRank.lean
+2026-12-28T07:49:35 OK QS.Proofs.InnerRegular sec 4.58 peakAnonMiB 185
+2026-12-28T07:49:35 RUN QS.Proofs.CircularVacuumIsoJoin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumIsoJoin.olean QS/Proofs/CircularVacuumIsoJoin.lean
+2026-12-28T07:49:37 OK QS.Proofs.OpenLineRank sec 4.82 peakAnonMiB 164
+2026-12-28T07:49:37 RUN QS.Proofs.CoreExampleRelabel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleRelabel.olean QS/Proofs/CoreExampleRelabel.lean
+2026-12-28T07:49:37 limits {'jobs': 2, 'guard': 33800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:49:37 STATUS 983 ok 0 failed 108 ready 2 running
+2026-12-28T07:49:40 OK QS.Proofs.CircularVacuumIsoJoin sec 5.07 peakAnonMiB 193
+2026-12-28T07:49:40 RUN QS.Lib.ClockLinearExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/ClockLinearExample.olean QS/Lib/ClockLinearExample.lean
+2026-12-28T07:49:42 OK QS.Proofs.CoreExampleRelabel sec 5.31 peakAnonMiB 177
+2026-12-28T07:49:42 RUN QS.Proofs.QuarticExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuarticExampleGeometry.olean QS/Proofs/QuarticExampleGeometry.lean
+2026-12-28T07:49:43 OK QS.Lib.ClockLinearExample sec 3.14 peakAnonMiB 147
+2026-12-28T07:49:43 RUN QS.Proofs.ZeroMomentExampleChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleChart.olean QS/Proofs/ZeroMomentExampleChart.lean
+2026-12-28T07:49:47 OK QS.Proofs.QuarticExampleGeometry sec 4.82 peakAnonMiB 163
+2026-12-28T07:49:47 RUN QS.Proofs.OpenLineCriterion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineCriterion.olean QS/Proofs/OpenLineCriterion.lean
+2026-12-28T07:49:48 limits {'jobs': 2, 'guard': 32800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:49:48 STATUS 987 ok 0 failed 107 ready 2 running
+2026-12-28T07:49:52 OK QS.Proofs.OpenLineCriterion sec 5.54 peakAnonMiB 169
+2026-12-28T07:49:52 RUN QS.Proofs.ClockQuadraticExampleSound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleSound.olean QS/Proofs/ClockQuadraticExampleSound.lean
+2026-12-28T07:49:56 OK QS.Proofs.ClockQuadraticExampleSound sec 3.61 peakAnonMiB 148
+2026-12-28T07:49:56 RUN QS.Proofs.FillingBandExamples lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FillingBandExamples.olean QS/Proofs/FillingBandExamples.lean
+2026-12-28T07:49:58 limits {'jobs': 3, 'guard': 32300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:49:58 STATUS 989 ok 0 failed 108 ready 2 running
+2026-12-28T07:49:58 RUN QS.Statements.AnalyticIntervalRigidity lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticIntervalRigidity.olean QS/Statements/AnalyticIntervalRigidity.lean
+2026-12-28T07:50:00 OK QS.Proofs.FillingBandExamples sec 3.86 peakAnonMiB 155
+2026-12-28T07:50:00 RUN QS.Proofs.UnitShellFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellFlow.olean QS/Proofs/UnitShellFlow.lean
+2026-12-28T07:50:01 OK QS.Statements.AnalyticIntervalRigidity sec 3.38 peakAnonMiB 151
+2026-12-28T07:50:01 RUN QS.Proofs.CircularVacuumOneJoin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneJoin.olean QS/Proofs/CircularVacuumOneJoin.lean
+2026-12-28T07:50:02 OK QS.Proofs.ZeroMomentExampleChart sec 18.35 peakAnonMiB 228
+2026-12-28T07:50:02 RUN QS.Proofs.CircularVacuumOneBoozer lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneBoozer.olean QS/Proofs/CircularVacuumOneBoozer.lean
+2026-12-28T07:50:08 limits {'jobs': 2, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:08 STATUS 992 ok 0 failed 107 ready 3 running
+--- QS.Proofs.CircularVacuumOneBoozer ---
+QS/Proofs/CircularVacuumOneBoozer.lean:185:13: warning: `ContinuousLinearMap.coe_comp'` has been deprecated: Use `ContinuousLinearMap.coe_comp` instead
+
+Hint: Replace the deprecated name:
+  ContinuousLinearMap.coe_comp'̵
+QS/Proofs/CircularVacuumOneBoozer.lean:186:4: warning: `ContinuousLinearMap.zero_apply` has been deprecated: Use `zero_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.zero_apply` to `zero_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵zero_apply
+QS/Proofs/CircularVacuumOneBoozer.lean:186:36: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/CircularVacuumOneBoozer.lean:186:68: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/CircularVacuumOneBoozer.lean:286:27: warning: This simp argument is unused:
+  mul_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mul_zero, zero_add, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneBoozer.lean:286:36: warning: This simp argument is unused:
+  zero_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [mul_zero, mul_one, add_zero]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneBoozer.lean:297:59: warning: This simp argument is unused:
+  mul_one
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [chartB, G, dG, cross_north_frame, mul_zero, zero_add, add_zero, zero_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneBoozer.lean:297:68: warning: This simp argument is unused:
+  zero_add
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [chartB, G, dG, cross_north_frame, mul_zero, mul_one, add_zero, zero_mul]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.CircularVacuumOneBoozer
+2026-12-28T07:50:09 OK QS.Proofs.CircularVacuumOneBoozer sec 7.47 peakAnonMiB 204
+--- QS.Proofs.CircularVacuumOneJoin ---
+QS/Proofs/CircularVacuumOneJoin.lean:78:20: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/CircularVacuumOneJoin.lean:78:20: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/CircularVacuumOneJoin.lean:385:17: warning: This simp argument is unused:
+  Nat.cast_ofNat
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [rJ]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/CircularVacuumOneJoin.lean:475:13: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+--- end QS.Proofs.CircularVacuumOneJoin
+2026-12-28T07:50:12 OK QS.Proofs.CircularVacuumOneJoin sec 11.33 peakAnonMiB 208
+2026-12-28T07:50:12 RUN QS.Proofs.UnitShellFamily lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellFamily.olean QS/Proofs/UnitShellFamily.lean
+2026-12-28T07:50:18 limits {'jobs': 2, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:18 STATUS 994 ok 0 failed 106 ready 2 running
+--- QS.Proofs.UnitShellFamily ---
+QS/Proofs/UnitShellFamily.lean:57:4: warning: Unused tactic linter: `(
+  linear_combination (norm := skip) (-(w.1 * dz S.ψ y / y.1)) * hsc
+  field_simp
+  ring)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/UnitShellFamily.lean:57:4: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/UnitShellFamily.lean:72:4: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, cross_apply0, cross_apply1, cross_apply2, vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1,
+    fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellFamily.lean:78:4: warning: Unused tactic linter: `(
+  linear_combination (norm := skip) (S.A (S.ψ y) * (dz S.ψ y * w.1 - dρ S.ψ y * w.2) / y.1) * hsc
+  field_simp
+  ring)` is never executed.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/UnitShellFamily.lean:78:4: warning: this tactic is never executed
+
+Note: This linter can be disabled with `set_option linter.unreachableTactic false`
+QS/Proofs/UnitShellFamily.lean:201:55: warning: This simp argument is unused:
+  fin3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hX, lift, vec3_apply0, vec3_apply1, fin3_apply1, hW', hνe] at h0 h1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellFamily.lean:201:68: warning: This simp argument is unused:
+  fin3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [hX, lift, vec3_apply0, vec3_apply1, fin3_apply0, hW', hνe] at h0 h1
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellFamily.lean:229:73: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply1, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellFamily.lean:229:86: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply0, vec3_apply2, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/UnitShellFamily.lean:230:8: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [lift, PiLp.add_apply, PiLp.smul_apply, PiLp.zero_apply, vec3_apply0, vec3_apply1, fin3_apply0,
+    fin3_apply1, fin3_apply2, smul_eq_mul] at e0 e1 e2
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.UnitShellFamily
+2026-12-28T07:50:20 OK QS.Proofs.UnitShellFamily sec 7.46 peakAnonMiB 203
+2026-12-28T07:50:20 RUN QS.Proofs.UnitShellMeridianLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellMeridianLocal.olean QS/Proofs/UnitShellMeridianLocal.lean
+2026-12-28T07:50:22 OK QS.Proofs.UnitShellFlow sec 21.96 peakAnonMiB 366
+2026-12-28T07:50:22 RUN QS.Proofs.ForceFreeExampleSolid lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleSolid.olean QS/Proofs/ForceFreeExampleSolid.lean
+2026-12-28T07:50:27 OK QS.Proofs.UnitShellMeridianLocal sec 6.99 peakAnonMiB 203
+2026-12-28T07:50:27 RUN QS.Proofs.CircularVacuumOneExistence lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneExistence.olean QS/Proofs/CircularVacuumOneExistence.lean
+2026-12-28T07:50:28 limits {'jobs': 2, 'guard': 28800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:28 STATUS 997 ok 0 failed 105 ready 2 running
+2026-12-28T07:50:31 OK QS.Proofs.ForceFreeExampleSolid sec 9.16 peakAnonMiB 186
+2026-12-28T07:50:31 RUN QS.Lib.RadialDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/RadialDisk.olean QS/Lib/RadialDisk.lean
+--- QS.Proofs.CircularVacuumOneExistence ---
+QS/Proofs/CircularVacuumOneExistence.lean:158:45: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/CircularVacuumOneExistence.lean:159:4: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/CircularVacuumOneExistence.lean:159:36: warning: `ContinuousLinearMap.neg_apply` has been deprecated: Use `neg_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.neg_apply` to `neg_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵n̵e̵g̵_̵a̵p̵p̵l̵y̵n̲e̲g̲_̲a̲p̲p̲l̲y̲
+--- end QS.Proofs.CircularVacuumOneExistence
+2026-12-28T07:50:31 OK QS.Proofs.CircularVacuumOneExistence sec 4.58 peakAnonMiB 175
+2026-12-28T07:50:31 RUN QS.Proofs.JointBoozerReparam lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/JointBoozerReparam.olean QS/Proofs/JointBoozerReparam.lean
+2026-12-28T07:50:36 OK QS.Lib.RadialDisk sec 5.3 peakAnonMiB 172
+2026-12-28T07:50:36 RUN QS.Proofs.DefiniteExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteExampleGeometry.olean QS/Proofs/DefiniteExampleGeometry.lean
+2026-12-28T07:50:37 OK QS.Proofs.JointBoozerReparam sec 5.54 peakAnonMiB 169
+2026-12-28T07:50:37 RUN QS.Proofs.ClosedPhase lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedPhase.olean QS/Proofs/ClosedPhase.lean
+2026-12-28T07:50:38 limits {'jobs': 3, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:38 STATUS 1001 ok 0 failed 104 ready 2 running
+2026-12-28T07:50:38 RUN QS.Proofs.BinormalMixedRigidityWitnessField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessField.olean QS/Proofs/BinormalMixedRigidityWitnessField.lean
+2026-12-28T07:50:45 OK QS.Proofs.ClosedPhase sec 7.49 peakAnonMiB 181
+2026-12-28T07:50:45 RUN QS.Proofs.InnerSides lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerSides.olean QS/Proofs/InnerSides.lean
+2026-12-28T07:50:45 OK QS.Proofs.DefiniteExampleGeometry sec 8.72 peakAnonMiB 188
+2026-12-28T07:50:45 RUN QS.Proofs.InnerShift lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerShift.olean QS/Proofs/InnerShift.lean
+2026-12-28T07:50:48 limits {'jobs': 3, 'guard': 32300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:48 STATUS 1003 ok 0 failed 103 ready 3 running
+2026-12-28T07:50:49 OK QS.Proofs.InnerSides sec 4.83 peakAnonMiB 177
+2026-12-28T07:50:49 RUN QS.Proofs.RankOneCircleWitnessScale lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircleWitnessScale.olean QS/Proofs/RankOneCircleWitnessScale.lean
+2026-12-28T07:50:50 OK QS.Proofs.InnerShift sec 4.59 peakAnonMiB 179
+2026-12-28T07:50:50 RUN QS.Proofs.RankOneDiskWitnessSection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessSection.olean QS/Proofs/RankOneDiskWitnessSection.lean
+2026-12-28T07:50:50 OK QS.Proofs.BinormalMixedRigidityWitnessField sec 11.85 peakAnonMiB 181
+2026-12-28T07:50:50 RUN QS.Lib.PuncturedSection lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/PuncturedSection.olean QS/Lib/PuncturedSection.lean
+2026-12-28T07:50:55 OK QS.Lib.PuncturedSection sec 4.58 peakAnonMiB 171
+2026-12-28T07:50:55 RUN QS.Lib.BrouwerDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/BrouwerDisk.olean QS/Lib/BrouwerDisk.lean
+2026-12-28T07:50:55 OK QS.Proofs.RankOneDiskWitnessSection sec 5.32 peakAnonMiB 173
+2026-12-28T07:50:55 RUN QS.Proofs.RankOneDiskWitnessFrame lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessFrame.olean QS/Proofs/RankOneDiskWitnessFrame.lean
+2026-12-28T07:50:56 OK QS.Proofs.RankOneCircleWitnessScale sec 6.79 peakAnonMiB 168
+2026-12-28T07:50:56 RUN QS.Proofs.BinormalMixedRigidityWitnessLevel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessLevel.olean QS/Proofs/BinormalMixedRigidityWitnessLevel.lean
+2026-12-28T07:50:58 OK QS.Lib.BrouwerDisk sec 3.63 peakAnonMiB 147
+2026-12-28T07:50:58 RUN QS.Proofs.ClockQuadraticExampleRoot lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleRoot.olean QS/Proofs/ClockQuadraticExampleRoot.lean
+2026-12-28T07:50:59 limits {'jobs': 3, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:50:59 STATUS 1010 ok 0 failed 102 ready 3 running
+2026-12-28T07:51:00 OK QS.Proofs.BinormalMixedRigidityWitnessLevel sec 4.1 peakAnonMiB 163
+2026-12-28T07:51:00 RUN QS.Proofs.QuarticExampleModes lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuarticExampleModes.olean QS/Proofs/QuarticExampleModes.lean
+2026-12-28T07:51:01 OK QS.Proofs.RankOneDiskWitnessFrame sec 5.56 peakAnonMiB 165
+2026-12-28T07:51:01 RUN QS.Lib.FrenetVec3 lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/FrenetVec3.olean QS/Lib/FrenetVec3.lean
+2026-12-28T07:51:02 OK QS.Proofs.ClockQuadraticExampleRoot sec 3.39 peakAnonMiB 136
+2026-12-28T07:51:02 RUN QS.Statements.FillingBand_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FillingBand_witness.olean QS/Statements/FillingBand_witness.lean
+2026-12-28T07:51:04 OK QS.Proofs.QuarticExampleModes sec 3.39 peakAnonMiB 149
+2026-12-28T07:51:04 RUN QS.Proofs.CoreExampleControlsGeo lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleControlsGeo.olean QS/Proofs/CoreExampleControlsGeo.lean
+2026-12-28T07:51:04 OK QS.Lib.FrenetVec3 sec 3.63 peakAnonMiB 157
+2026-12-28T07:51:04 RUN QS.Proofs.CoreExampleSigned lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleSigned.olean QS/Proofs/CoreExampleSigned.lean
+2026-12-28T07:51:05 OK QS.Statements.FillingBand_witness sec 3.39 peakAnonMiB 151
+2026-12-28T07:51:05 RUN QS.Proofs.JointBoozerWitness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/JointBoozerWitness.olean QS/Proofs/JointBoozerWitness.lean
+2026-12-28T07:51:09 limits {'jobs': 2, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:51:09 STATUS 1016 ok 0 failed 101 ready 3 running
+2026-12-28T07:51:10 OK QS.Proofs.CoreExampleSigned sec 5.31 peakAnonMiB 167
+2026-12-28T07:51:10 OK QS.Proofs.JointBoozerWitness sec 4.82 peakAnonMiB 167
+2026-12-28T07:51:10 RUN QS.Statements.FiniteOrderCommonLine_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FiniteOrderCommonLine_witness.olean QS/Statements/FiniteOrderCommonLine_witness.lean
+2026-12-28T07:51:13 OK QS.Statements.FiniteOrderCommonLine_witness sec 3.13 peakAnonMiB 149
+2026-12-28T07:51:13 RUN QS.Proofs.FillingBand_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FillingBand_witness.olean QS/Proofs/FillingBand_witness.lean
+2026-12-28T07:51:16 OK QS.Proofs.FillingBand_witness sec 3.13 peakAnonMiB 155
+2026-12-28T07:51:16 RUN QS.Proofs.QuarticExampleInputs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuarticExampleInputs.olean QS/Proofs/QuarticExampleInputs.lean
+2026-12-28T07:51:19 limits {'jobs': 3, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:51:19 STATUS 1020 ok 0 failed 100 ready 2 running
+2026-12-28T07:51:19 RUN QS.Proofs.DefiniteExampleField lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteExampleField.olean QS/Proofs/DefiniteExampleField.lean
+2026-12-28T07:51:22 OK QS.Proofs.QuarticExampleInputs sec 5.31 peakAnonMiB 165
+2026-12-28T07:51:22 RUN QS.Lib.FlowBarrier lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/FlowBarrier.olean QS/Lib/FlowBarrier.lean
+2026-12-28T07:51:26 OK QS.Lib.FlowBarrier sec 4.82 peakAnonMiB 178
+2026-12-28T07:51:26 RUN QS.Proofs.ClosedTransverse lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedTransverse.olean QS/Proofs/ClosedTransverse.lean
+2026-12-28T07:51:28 OK QS.Proofs.DefiniteExampleField sec 9.41 peakAnonMiB 210
+2026-12-28T07:51:28 RUN QS.Proofs.ClockQuadraticExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleGeometry.olean QS/Proofs/ClockQuadraticExampleGeometry.lean
+2026-12-28T07:51:29 limits {'jobs': 3, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:51:29 STATUS 1023 ok 0 failed 98 ready 3 running
+2026-12-28T07:51:32 OK QS.Proofs.ClosedTransverse sec 6.03 peakAnonMiB 175
+2026-12-28T07:51:32 RUN QS.Proofs.BinormalMixedRigidityWitnessExpansion lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessExpansion.olean QS/Proofs/BinormalMixedRigidityWitnessExpansion.lean
+2026-12-28T07:51:34 OK QS.Proofs.ClockQuadraticExampleGeometry sec 5.57 peakAnonMiB 182
+2026-12-28T07:51:34 RUN QS.Proofs.RankOneDiskWitnessAssembly lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessAssembly.olean QS/Proofs/RankOneDiskWitnessAssembly.lean
+2026-12-28T07:51:37 OK QS.Proofs.BinormalMixedRigidityWitnessExpansion sec 4.82 peakAnonMiB 173
+2026-12-28T07:51:37 RUN QS.Statements.AnalyticAxisymmetry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticAxisymmetry.olean QS/Statements/AnalyticAxisymmetry.lean
+2026-12-28T07:51:38 OK QS.Proofs.RankOneDiskWitnessAssembly sec 4.1 peakAnonMiB 167
+2026-12-28T07:51:38 RUN QS.Proofs.ZeroMomentExampleLevel lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleLevel.olean QS/Proofs/ZeroMomentExampleLevel.lean
+2026-12-28T07:51:39 STATUS 1027 ok 0 failed 98 ready 3 running
+2026-12-28T07:51:40 OK QS.Statements.AnalyticAxisymmetry sec 3.14 peakAnonMiB 151
+2026-12-28T07:51:40 RUN QS.Proofs.UnitShellExistence lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellExistence.olean QS/Proofs/UnitShellExistence.lean
+2026-12-28T07:51:49 OK QS.Proofs.UnitShellExistence sec 8.19 peakAnonMiB 204
+2026-12-28T07:51:49 RUN QS.Proofs.CircularVacuumOneIsoJoin lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircularVacuumOneIsoJoin.olean QS/Proofs/CircularVacuumOneIsoJoin.lean
+2026-12-28T07:51:49 limits {'jobs': 3, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:51:49 STATUS 1029 ok 0 failed 97 ready 3 running
+2026-12-28T07:51:50 OK QS.Proofs.CoreExampleControlsGeo sec 46.44 peakAnonMiB 292
+2026-12-28T07:51:50 RUN QS.Proofs.ForceFreeExampleChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleChart.olean QS/Proofs/ForceFreeExampleChart.lean
+2026-12-28T07:51:51 OK QS.Proofs.ZeroMomentExampleLevel sec 12.58 peakAnonMiB 243
+2026-12-28T07:51:51 RUN QS.Proofs.BinormalMixedRigidityWitnessWeights lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessWeights.olean QS/Proofs/BinormalMixedRigidityWitnessWeights.lean
+2026-12-28T07:51:54 OK QS.Proofs.CircularVacuumOneIsoJoin sec 5.56 peakAnonMiB 180
+2026-12-28T07:51:54 RUN QS.Proofs.InnerShell lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerShell.olean QS/Proofs/InnerShell.lean
+2026-12-28T07:51:57 OK QS.Proofs.BinormalMixedRigidityWitnessWeights sec 6.53 peakAnonMiB 181
+2026-12-28T07:51:57 RUN QS.Proofs.ClockLinearExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockLinearExampleGeometry.olean QS/Proofs/ClockLinearExampleGeometry.lean
+2026-12-28T07:51:59 OK QS.Proofs.InnerShell sec 4.82 peakAnonMiB 185
+2026-12-28T07:51:59 RUN QS.Proofs.ZeroMomentExampleCurrent lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleCurrent.olean QS/Proofs/ZeroMomentExampleCurrent.lean
+2026-12-28T07:52:00 limits {'jobs': 3, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:52:00 STATUS 1034 ok 0 failed 94 ready 3 running
+2026-12-28T07:52:00 OK QS.Proofs.ForceFreeExampleChart sec 9.45 peakAnonMiB 206
+2026-12-28T07:52:00 RUN QS.Lib.AnalyticCriticalValues lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/AnalyticCriticalValues.olean QS/Lib/AnalyticCriticalValues.lean
+--- QS.Proofs.ZeroMomentExampleCurrent ---
+QS/Proofs/ZeroMomentExampleCurrent.lean:46:32: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:67:54: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:96:34: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:96:72: warning: Variable name `y` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _y
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:117:78: warning: Unused tactic linter: `<;>` can be replaced with `;`.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:117:78: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+QS/Proofs/ZeroMomentExampleCurrent.lean:141:15: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleCurrent.lean:141:46: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleCurrent.lean:158:13: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleCurrent.lean:158:44: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleCurrent.lean:160:35: warning: `ContinuousLinearMap.zero_apply` has been deprecated: Use `zero_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.zero_apply` to `zero_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵zero_apply
+--- end QS.Proofs.ZeroMomentExampleCurrent
+2026-12-28T07:52:06 OK QS.Proofs.ZeroMomentExampleCurrent sec 6.75 peakAnonMiB 171
+2026-12-28T07:52:06 OK QS.Lib.AnalyticCriticalValues sec 6.26 peakAnonMiB 171
+2026-12-28T07:52:06 RUN QS.Proofs.InnerZeroMode lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerZeroMode.olean QS/Proofs/InnerZeroMode.lean
+2026-12-28T07:52:06 RUN QS.Proofs.InnerTrapped lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerTrapped.olean QS/Proofs/InnerTrapped.lean
+2026-12-28T07:52:06 OK QS.Proofs.ClockLinearExampleGeometry sec 8.96 peakAnonMiB 217
+2026-12-28T07:52:06 RUN QS.Proofs.InnerTube lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerTube.olean QS/Proofs/InnerTube.lean
+2026-12-28T07:52:10 limits {'jobs': 3, 'guard': 28800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:52:10 STATUS 1038 ok 0 failed 92 ready 3 running
+2026-12-28T07:52:11 OK QS.Proofs.InnerTrapped sec 5.31 peakAnonMiB 181
+2026-12-28T07:52:11 RUN QS.Proofs.ClockLinearExampleSound lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockLinearExampleSound.olean QS/Proofs/ClockLinearExampleSound.lean
+2026-12-28T07:52:12 OK QS.Proofs.InnerZeroMode sec 6.04 peakAnonMiB 187
+2026-12-28T07:52:12 OK QS.Proofs.InnerTube sec 5.79 peakAnonMiB 187
+2026-12-28T07:52:12 RUN QS.Proofs.SectionDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/SectionDisk.olean QS/Proofs/SectionDisk.lean
+2026-12-28T07:52:12 RUN QS.Proofs.RankOneCircleWitnessFilling lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircleWitnessFilling.olean QS/Proofs/RankOneCircleWitnessFilling.lean
+2026-12-28T07:52:15 OK QS.Proofs.ClockLinearExampleSound sec 3.88 peakAnonMiB 154
+2026-12-28T07:52:15 RUN QS.Proofs.OpenLineTrace lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineTrace.olean QS/Proofs/OpenLineTrace.lean
+2026-12-28T07:52:16 OK QS.Proofs.SectionDisk sec 4.11 peakAnonMiB 167
+2026-12-28T07:52:16 RUN QS.Proofs.ZeroMomentExampleQuartic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleQuartic.olean QS/Proofs/ZeroMomentExampleQuartic.lean
+2026-12-28T07:52:17 OK QS.Proofs.RankOneCircleWitnessFilling sec 5.32 peakAnonMiB 165
+2026-12-28T07:52:17 RUN QS.Proofs.OpenLineTransport lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineTransport.olean QS/Proofs/OpenLineTransport.lean
+2026-12-28T07:52:20 STATUS 1044 ok 0 failed 90 ready 3 running
+2026-12-28T07:52:20 OK QS.Proofs.OpenLineTrace sec 5.08 peakAnonMiB 179
+2026-12-28T07:52:20 RUN QS.Lib.DiskFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/DiskFlow.olean QS/Lib/DiskFlow.lean
+--- QS.Proofs.ZeroMomentExampleQuartic ---
+QS/Proofs/ZeroMomentExampleQuartic.lean:83:15: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:92:15: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:92:47: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:102:15: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:102:47: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:115:15: warning: `ContinuousLinearMap.smul_apply` has been deprecated: Use `smul_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.smul_apply` to `smul_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵s̵m̵u̵l̵_̵a̵p̵p̵l̵y̵s̲m̲u̲l̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:115:47: warning: `ContinuousLinearMap.add_apply` has been deprecated: Use `add_apply` instead
+
+Note: The updated constant is in a different namespace. Dot notation may need to be changed (e.g., from `x.add_apply` to `add_apply x`).
+
+Hint: Replace the deprecated name:
+  C̵o̵n̵t̵i̵n̵u̵o̵u̵s̵L̵i̵n̵e̵a̵r̵M̵a̵p̵.̵a̵d̵d̵_̵a̵p̵p̵l̵y̵a̲d̲d̲_̲a̲p̲p̲l̲y̲
+QS/Proofs/ZeroMomentExampleQuartic.lean:116:6: warning: This simp argument is unused:
+  nsmul_eq_mul
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.add_apply, smul_eq_mul, fderiv_apply_eq_dirD]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleQuartic.lean:117:4: warning: Unused tactic linter: `push_cast` does not change the goal.
+
+Note: This linter can be disabled with `set_option linter.unusedTactic false`
+--- end QS.Proofs.ZeroMomentExampleQuartic
+2026-12-28T07:52:22 OK QS.Proofs.ZeroMomentExampleQuartic sec 6.04 peakAnonMiB 173
+2026-12-28T07:52:22 RUN QS.Proofs.UnitShellCollar lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/UnitShellCollar.olean QS/Proofs/UnitShellCollar.lean
+2026-12-28T07:52:22 OK QS.Proofs.OpenLineTransport sec 5.08 peakAnonMiB 167
+2026-12-28T07:52:22 RUN QS.Proofs.RankOneDiskWitnessGauges lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessGauges.olean QS/Proofs/RankOneDiskWitnessGauges.lean
+2026-12-28T07:52:24 OK QS.Lib.DiskFlow sec 4.11 peakAnonMiB 167
+2026-12-28T07:52:24 RUN QS.Proofs.ZeroMomentExampleCircle lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleCircle.olean QS/Proofs/ZeroMomentExampleCircle.lean
+2026-12-28T07:52:26 OK QS.Proofs.UnitShellCollar sec 4.35 peakAnonMiB 167
+2026-12-28T07:52:26 RUN QS.Proofs.BinormalSliceRigidityWitnessFlow lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidityWitnessFlow.olean QS/Proofs/BinormalSliceRigidityWitnessFlow.lean
+2026-12-28T07:52:27 OK QS.Proofs.RankOneDiskWitnessGauges sec 4.83 peakAnonMiB 178
+2026-12-28T07:52:27 RUN QS.Lib.CircleOrbit lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/CircleOrbit.olean QS/Lib/CircleOrbit.lean
+2026-12-28T07:52:30 limits {'jobs': 7, 'guard': 34300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:52:30 STATUS 1050 ok 0 failed 86 ready 3 running
+2026-12-28T07:52:30 OK QS.Lib.CircleOrbit sec 2.89 peakAnonMiB 153
+2026-12-28T07:52:30 RUN QS.Proofs.CubicExampleGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CubicExampleGeometry.olean QS/Proofs/CubicExampleGeometry.lean
+2026-12-28T07:52:30 RUN QS.Proofs.RankOneDiskWitnessFree lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDiskWitnessFree.olean QS/Proofs/RankOneDiskWitnessFree.lean
+2026-12-28T07:52:30 RUN QS.Statements.AnalyticIntervalRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticIntervalRigidity_witness.olean QS/Statements/AnalyticIntervalRigidity_witness.lean
+2026-12-28T07:52:30 RUN QS.Statements.DefiniteBoozerDisk_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/DefiniteBoozerDisk_witness.olean QS/Statements/DefiniteBoozerDisk_witness.lean
+2026-12-28T07:52:30 RUN QS.Statements.JointBoozerAtlas_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/JointBoozerAtlas_witness.olean QS/Statements/JointBoozerAtlas_witness.lean
+2026-12-28T07:52:31 OK QS.Proofs.ZeroMomentExampleCircle sec 6.32 peakAnonMiB 173
+2026-12-28T07:52:31 RUN QS.Statements.FiniteOrderFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FiniteOrderFrontier_witness.olean QS/Statements/FiniteOrderFrontier_witness.lean
+2026-12-28T07:52:31 OK QS.Proofs.BinormalSliceRigidityWitnessFlow sec 4.39 peakAnonMiB 165
+2026-12-28T07:52:31 RUN QS.Statements.FlatFrontierEstimates_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FlatFrontierEstimates_witness.olean QS/Statements/FlatFrontierEstimates_witness.lean
+2026-12-28T07:52:33 OK QS.Proofs.CubicExampleGeometry sec 3.18 peakAnonMiB 171
+2026-12-28T07:52:33 RUN QS.Statements.IsodynamicJoinInputs_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicJoinInputs_witness.olean QS/Statements/IsodynamicJoinInputs_witness.lean
+2026-12-28T07:52:34 OK QS.Statements.AnalyticIntervalRigidity_witness sec 3.43 peakAnonMiB 151
+2026-12-28T07:52:34 OK QS.Statements.DefiniteBoozerDisk_witness sec 3.43 peakAnonMiB 151
+2026-12-28T07:52:34 OK QS.Statements.JointBoozerAtlas_witness sec 3.42 peakAnonMiB 151
+2026-12-28T07:52:34 RUN QS.Proofs.ForceFreeExampleLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleLeaf.olean QS/Proofs/ForceFreeExampleLeaf.lean
+2026-12-28T07:52:34 RUN QS.Proofs.RankOneCircleWitnessAction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircleWitnessAction.olean QS/Proofs/RankOneCircleWitnessAction.lean
+2026-12-28T07:52:34 RUN QS.Proofs.AnalyticIntervalRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticIntervalRigidity_witness.olean QS/Proofs/AnalyticIntervalRigidity_witness.lean
+2026-12-28T07:52:34 OK QS.Proofs.RankOneDiskWitnessFree sec 3.94 peakAnonMiB 159
+2026-12-28T07:52:34 OK QS.Statements.FiniteOrderFrontier_witness sec 3.42 peakAnonMiB 159
+2026-12-28T07:52:34 RUN QS.Proofs.RankOneDisk_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneDisk_witness.olean QS/Proofs/RankOneDisk_witness.lean
+2026-12-28T07:52:34 RUN QS.Statements.IndependentClockDimension_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IndependentClockDimension_witness.olean QS/Statements/IndependentClockDimension_witness.lean
+2026-12-28T07:52:34 OK QS.Statements.FlatFrontierEstimates_witness sec 3.46 peakAnonMiB 163
+2026-12-28T07:52:34 RUN QS.Statements.AnalyticOpenLine lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticOpenLine.olean QS/Statements/AnalyticOpenLine.lean
+2026-12-28T07:52:37 OK QS.Statements.IsodynamicJoinInputs_witness sec 3.47 peakAnonMiB 153
+2026-12-28T07:52:37 RUN QS.Proofs.IsodynamicJoinInputs_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicJoinInputs_witness.olean QS/Proofs/IsodynamicJoinInputs_witness.lean
+2026-12-28T07:52:38 OK QS.Proofs.AnalyticIntervalRigidity_witness sec 3.95 peakAnonMiB 173
+2026-12-28T07:52:38 RUN QS.Statements.BinormalSliceRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/BinormalSliceRigidity_witness.olean QS/Statements/BinormalSliceRigidity_witness.lean
+2026-12-28T07:52:38 OK QS.Statements.AnalyticOpenLine sec 3.41 peakAnonMiB 151
+2026-12-28T07:52:38 RUN QS.Statements.IsodynamicContinuation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicContinuation_witness.olean QS/Statements/IsodynamicContinuation_witness.lean
+2026-12-28T07:52:38 OK QS.Proofs.RankOneCircleWitnessAction sec 4.47 peakAnonMiB 161
+2026-12-28T07:52:38 OK QS.Statements.IndependentClockDimension_witness sec 3.93 peakAnonMiB 171
+2026-12-28T07:52:38 RUN QS.Proofs.ZeroMomentExampleLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleLeaf.olean QS/Proofs/ZeroMomentExampleLeaf.lean
+2026-12-28T07:52:38 RUN QS.Proofs.RotationExamplePoloidal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationExamplePoloidal.olean QS/Proofs/RotationExamplePoloidal.lean
+2026-12-28T07:52:39 OK QS.Proofs.RankOneDisk_witness sec 4.7 peakAnonMiB 157
+2026-12-28T07:52:39 RUN QS.Proofs.DefiniteBoozerDisk_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteBoozerDisk_witness.olean QS/Proofs/DefiniteBoozerDisk_witness.lean
+2026-12-28T07:52:40 limits {'jobs': 6, 'guard': 33800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:52:40 STATUS 1066 ok 0 failed 80 ready 7 running
+2026-12-28T07:52:40 OK QS.Statements.BinormalSliceRigidity_witness sec 2.69 peakAnonMiB 156
+2026-12-28T07:52:40 OK QS.Proofs.IsodynamicJoinInputs_witness sec 3.68 peakAnonMiB 155
+2026-12-28T07:52:40 RUN QS.Proofs.BinormalMixedRigidityWitnessLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessLeaf.olean QS/Proofs/BinormalMixedRigidityWitnessLeaf.lean
+2026-12-28T07:52:41 OK QS.Statements.IsodynamicContinuation_witness sec 3.2 peakAnonMiB 149
+2026-12-28T07:52:41 RUN QS.Proofs.DefiniteExampleChart lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteExampleChart.olean QS/Proofs/DefiniteExampleChart.lean
+2026-12-28T07:52:47 OK QS.Proofs.DefiniteBoozerDisk_witness sec 7.75 peakAnonMiB 183
+2026-12-28T07:52:47 OK QS.Proofs.BinormalMixedRigidityWitnessLeaf sec 6.03 peakAnonMiB 192
+2026-12-28T07:52:47 RUN QS.Proofs.ClockLinearExampleInputs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockLinearExampleInputs.olean QS/Proofs/ClockLinearExampleInputs.lean
+2026-12-28T07:52:47 RUN QS.Proofs.ZeroMomentExampleFilling lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleFilling.olean QS/Proofs/ZeroMomentExampleFilling.lean
+2026-12-28T07:52:48 OK QS.Proofs.DefiniteExampleChart sec 6.78 peakAnonMiB 191
+2026-12-28T07:52:48 RUN QS.Proofs.PhaseCircle lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/PhaseCircle.olean QS/Proofs/PhaseCircle.lean
+2026-12-28T07:52:49 OK QS.Proofs.ForceFreeExampleLeaf sec 15.19 peakAnonMiB 228
+2026-12-28T07:52:49 RUN QS.Proofs.BinormalSliceRigidityWitnessFree lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidityWitnessFree.olean QS/Proofs/BinormalSliceRigidityWitnessFree.lean
+2026-12-28T07:52:49 OK QS.Proofs.RotationExamplePoloidal sec 10.95 peakAnonMiB 204
+2026-12-28T07:52:49 RUN QS.Proofs.InnerAxis lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerAxis.olean QS/Proofs/InnerAxis.lean
+2026-12-28T07:52:50 limits {'jobs': 6, 'guard': 33300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:52:50 STATUS 1074 ok 0 failed 78 ready 6 running
+--- QS.Proofs.ZeroMomentExampleFilling ---
+QS/Proofs/ZeroMomentExampleFilling.lean:94:21: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:193:46: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:194:9: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:194:44: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:195:9: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:195:48: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+QS/Proofs/ZeroMomentExampleFilling.lean:196:9: warning: Variable name `x` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _x
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+--- end QS.Proofs.ZeroMomentExampleFilling
+2026-12-28T07:52:51 OK QS.Proofs.ZeroMomentExampleFilling sec 4.87 peakAnonMiB 173
+2026-12-28T07:52:51 RUN QS.Proofs.ClockQuadraticExampleInputs lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleInputs.olean QS/Proofs/ClockQuadraticExampleInputs.lean
+2026-12-28T07:52:53 OK QS.Proofs.PhaseCircle sec 5.6 peakAnonMiB 171
+2026-12-28T07:52:53 OK QS.Proofs.BinormalSliceRigidityWitnessFree sec 4.63 peakAnonMiB 165
+2026-12-28T07:52:53 RUN QS.Proofs.InnerSequence lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerSequence.olean QS/Proofs/InnerSequence.lean
+2026-12-28T07:52:53 RUN QS.Proofs.InnerSolid lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerSolid.olean QS/Proofs/InnerSolid.lean
+2026-12-28T07:52:55 OK QS.Proofs.InnerAxis sec 5.83 peakAnonMiB 187
+2026-12-28T07:52:55 RUN QS.Proofs.ClockTurnExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockTurnExample.olean QS/Proofs/ClockTurnExample.lean
+2026-12-28T07:52:58 OK QS.Proofs.InnerSequence sec 4.84 peakAnonMiB 183
+2026-12-28T07:52:58 RUN QS.Lib.IndependentExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/IndependentExample.olean QS/Lib/IndependentExample.lean
+2026-12-28T07:52:59 OK QS.Proofs.InnerSolid sec 5.58 peakAnonMiB 185
+2026-12-28T07:52:59 RUN QS.Proofs.CoreExampleSquare lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreExampleSquare.olean QS/Proofs/CoreExampleSquare.lean
+2026-12-28T07:53:00 limits {'jobs': 6, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:53:00 STATUS 1080 ok 0 failed 73 ready 6 running
+2026-12-28T07:53:00 OK QS.Proofs.ClockTurnExample sec 5.6 peakAnonMiB 191
+2026-12-28T07:53:00 RUN QS.Proofs.BinormalSliceRigidityWitnessJets lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidityWitnessJets.olean QS/Proofs/BinormalSliceRigidityWitnessJets.lean
+--- QS.Proofs.ZeroMomentExampleLeaf ---
+QS/Proofs/ZeroMomentExampleLeaf.lean:153:13: warning: This simp argument is unused:
+  vec3_apply0
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply1, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleLeaf.lean:153:26: warning: This simp argument is unused:
+  vec3_apply1
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply2, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+QS/Proofs/ZeroMomentExampleLeaf.lean:153:39: warning: This simp argument is unused:
+  vec3_apply2
+
+Hint: Omit it from the simp argument list.
+  [apply] simp only [vec3_apply0, vec3_apply1, fin3_apply0, fin3_apply1, fin3_apply2]
+
+Note: This linter can be disabled with `set_option linter.unusedSimpArgs false`
+--- end QS.Proofs.ZeroMomentExampleLeaf
+2026-12-28T07:53:02 OK QS.Proofs.ZeroMomentExampleLeaf sec 24.37 peakAnonMiB 213
+2026-12-28T07:53:02 OK QS.Proofs.ClockQuadraticExampleInputs sec 10.95 peakAnonMiB 237
+2026-12-28T07:53:02 RUN QS.Proofs.ZeroMomentExampleMoments lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroMomentExampleMoments.olean QS/Proofs/ZeroMomentExampleMoments.lean
+2026-12-28T07:53:02 RUN QS.Proofs.BinormalMixedRigidityWitnessPositive lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessPositive.olean QS/Proofs/BinormalMixedRigidityWitnessPositive.lean
+2026-12-28T07:53:04 OK QS.Proofs.ClockLinearExampleInputs sec 17.57 peakAnonMiB 235
+2026-12-28T07:53:04 OK QS.Proofs.CoreExampleSquare sec 5.09 peakAnonMiB 173
+2026-12-28T07:53:04 RUN QS.Proofs.ClosedDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedDisk.olean QS/Proofs/ClosedDisk.lean
+2026-12-28T07:53:04 RUN QS.Proofs.TransverseKernelRigidityWitnessArc lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/TransverseKernelRigidityWitnessArc.olean QS/Proofs/TransverseKernelRigidityWitnessArc.lean
+2026-12-28T07:53:06 OK QS.Lib.IndependentExample sec 7.82 peakAnonMiB 215
+2026-12-28T07:53:06 RUN QS.Proofs.OpenLineMinimum lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineMinimum.olean QS/Proofs/OpenLineMinimum.lean
+2026-12-28T07:53:08 OK QS.Proofs.ZeroMomentExampleMoments sec 5.13 peakAnonMiB 182
+2026-12-28T07:53:08 RUN QS.Proofs.FiniteOrderFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FiniteOrderFrontier_witness.olean QS/Proofs/FiniteOrderFrontier_witness.lean
+2026-12-28T07:53:10 OK QS.Proofs.ClosedDisk sec 5.35 peakAnonMiB 167
+2026-12-28T07:53:10 RUN QS.Proofs.ClockQuadraticExampleClocks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleClocks.olean QS/Proofs/ClockQuadraticExampleClocks.lean
+2026-12-28T07:53:10 OK QS.Proofs.TransverseKernelRigidityWitnessArc sec 5.6 peakAnonMiB 153
+2026-12-28T07:53:10 OK QS.Proofs.OpenLineMinimum sec 3.66 peakAnonMiB 157
+2026-12-28T07:53:10 RUN QS.Proofs.FlatFrontierEstimates_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FlatFrontierEstimates_witness.olean QS/Proofs/FlatFrontierEstimates_witness.lean
+2026-12-28T07:53:10 RUN QS.Proofs.JointBoozerAtlas_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/JointBoozerAtlas_witness.olean QS/Proofs/JointBoozerAtlas_witness.lean
+2026-12-28T07:53:10 OK QS.Proofs.BinormalMixedRigidityWitnessPositive sec 7.61 peakAnonMiB 177
+2026-12-28T07:53:10 RUN QS.Statements.ZeroHessianMoments_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ZeroHessianMoments_witness.olean QS/Statements/ZeroHessianMoments_witness.lean
+2026-12-28T07:53:11 limits {'jobs': 6, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:53:11 STATUS 1091 ok 0 failed 68 ready 6 running
+2026-12-28T07:53:12 OK QS.Proofs.FiniteOrderFrontier_witness sec 4.17 peakAnonMiB 161
+2026-12-28T07:53:12 RUN QS.Statements.CoreActionExtension_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/CoreActionExtension_witness.olean QS/Statements/CoreActionExtension_witness.lean
+2026-12-28T07:53:13 OK QS.Proofs.JointBoozerAtlas_witness sec 3.4 peakAnonMiB 155
+2026-12-28T07:53:13 RUN QS.Statements.AnalyticAxisymmetry_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticAxisymmetry_witness.olean QS/Statements/AnalyticAxisymmetry_witness.lean
+2026-12-28T07:53:13 OK QS.Proofs.FlatFrontierEstimates_witness sec 3.67 peakAnonMiB 155
+2026-12-28T07:53:13 RUN QS.Statements.RegularAngularAction_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/RegularAngularAction_witness.olean QS/Statements/RegularAngularAction_witness.lean
+2026-12-28T07:53:14 OK QS.Statements.ZeroHessianMoments_witness sec 3.67 peakAnonMiB 155
+2026-12-28T07:53:14 RUN QS.Statements.ZeroHessianCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ZeroHessianCircle_witness.olean QS/Statements/ZeroHessianCircle_witness.lean
+2026-12-28T07:53:14 OK QS.Proofs.BinormalSliceRigidityWitnessJets sec 13.73 peakAnonMiB 228
+2026-12-28T07:53:14 RUN QS.Proofs.ClockLinearExampleChecks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockLinearExampleChecks.olean QS/Proofs/ClockLinearExampleChecks.lean
+2026-12-28T07:53:15 OK QS.Proofs.ClockQuadraticExampleClocks sec 5.44 peakAnonMiB 173
+2026-12-28T07:53:15 OK QS.Statements.CoreActionExtension_witness sec 3.22 peakAnonMiB 151
+2026-12-28T07:53:15 RUN QS.Statements.ResonantAzimuthal_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ResonantAzimuthal_witness.olean QS/Statements/ResonantAzimuthal_witness.lean
+2026-12-28T07:53:15 RUN QS.Statements.FamilyTranslation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FamilyTranslation_witness.olean QS/Statements/FamilyTranslation_witness.lean
+2026-12-28T07:53:17 OK QS.Statements.AnalyticAxisymmetry_witness sec 3.7 peakAnonMiB 151
+2026-12-28T07:53:17 OK QS.Statements.RegularAngularAction_witness sec 3.43 peakAnonMiB 151
+2026-12-28T07:53:17 RUN QS.Proofs.ClockQuadraticExampleChecks lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockQuadraticExampleChecks.olean QS/Proofs/ClockQuadraticExampleChecks.lean
+2026-12-28T07:53:17 RUN QS.Statements.FlatFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FlatFrontier_witness.olean QS/Statements/FlatFrontier_witness.lean
+2026-12-28T07:53:17 OK QS.Statements.ZeroHessianCircle_witness sec 3.44 peakAnonMiB 151
+2026-12-28T07:53:17 RUN QS.Statements.IsodynamicJoinFixedModes_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicJoinFixedModes_witness.olean QS/Statements/IsodynamicJoinFixedModes_witness.lean
+2026-12-28T07:53:18 OK QS.Statements.ResonantAzimuthal_witness sec 3.19 peakAnonMiB 151
+2026-12-28T07:53:18 OK QS.Statements.FamilyTranslation_witness sec 3.18 peakAnonMiB 160
+2026-12-28T07:53:18 RUN QS.Proofs.AnalyticIntervalReduction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticIntervalReduction.olean QS/Proofs/AnalyticIntervalReduction.lean
+2026-12-28T07:53:18 RUN QS.Proofs.IsodynamicContinuation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicContinuation_witness.olean QS/Proofs/IsodynamicContinuation_witness.lean
+2026-12-28T07:53:20 OK QS.Statements.FlatFrontier_witness sec 3.19 peakAnonMiB 160
+2026-12-28T07:53:20 RUN QS.Proofs.FamilyTranslation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FamilyTranslation_witness.olean QS/Proofs/FamilyTranslation_witness.lean
+2026-12-28T07:53:20 OK QS.Statements.IsodynamicJoinFixedModes_witness sec 3.17 peakAnonMiB 153
+2026-12-28T07:53:20 RUN QS.Proofs.RadialTransportWitnessDisk lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RadialTransportWitnessDisk.olean QS/Proofs/RadialTransportWitnessDisk.lean
+2026-12-28T07:53:21 limits {'jobs': 5, 'guard': 33300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:53:21 STATUS 1105 ok 0 failed 66 ready 6 running
+2026-12-28T07:53:22 OK QS.Proofs.AnalyticIntervalReduction sec 3.4 peakAnonMiB 153
+2026-12-28T07:53:22 OK QS.Proofs.IsodynamicContinuation_witness sec 3.63 peakAnonMiB 155
+2026-12-28T07:53:22 RUN QS.Proofs.FlatFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FlatFrontier_witness.olean QS/Proofs/FlatFrontier_witness.lean
+2026-12-28T07:53:24 OK QS.Proofs.FamilyTranslation_witness sec 3.39 peakAnonMiB 155
+2026-12-28T07:53:24 RUN QS.Proofs.ResonantAzimuthal_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ResonantAzimuthal_witness.olean QS/Proofs/ResonantAzimuthal_witness.lean
+2026-12-28T07:53:25 OK QS.Proofs.RadialTransportWitnessDisk sec 4.11 peakAnonMiB 163
+2026-12-28T07:53:25 RUN QS.Proofs.RegularAngularAction_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RegularAngularAction_witness.olean QS/Proofs/RegularAngularAction_witness.lean
+2026-12-28T07:53:25 OK QS.Proofs.FlatFrontier_witness sec 2.9 peakAnonMiB 158
+2026-12-28T07:53:25 RUN QS.Proofs.TransverseKernelRigidityWitnessRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/TransverseKernelRigidityWitnessRows.olean QS/Proofs/TransverseKernelRigidityWitnessRows.lean
+2026-12-28T07:53:26 OK QS.Proofs.ResonantAzimuthal_witness sec 2.91 peakAnonMiB 155
+2026-12-28T07:53:26 RUN QS.Proofs.DefiniteExampleLeaf lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteExampleLeaf.olean QS/Proofs/DefiniteExampleLeaf.lean
+2026-12-28T07:53:28 OK QS.Proofs.RegularAngularAction_witness sec 3.39 peakAnonMiB 155
+2026-12-28T07:53:28 RUN QS.Proofs.ClosedCases lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClosedCases.olean QS/Proofs/ClosedCases.lean
+2026-12-28T07:53:31 limits {'jobs': 6, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:53:31 STATUS 1112 ok 0 failed 60 ready 5 running
+2026-12-28T07:53:31 RUN QS.Proofs.DefiniteExampleAxis lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteExampleAxis.olean QS/Proofs/DefiniteExampleAxis.lean
+2026-12-28T07:53:32 OK QS.Proofs.DefiniteExampleLeaf sec 5.8 peakAnonMiB 173
+2026-12-28T07:53:32 RUN QS.Proofs.ClockTurnExampleRows lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ClockTurnExampleRows.olean QS/Proofs/ClockTurnExampleRows.lean
+2026-12-28T07:53:33 OK QS.Proofs.ClosedCases sec 5.32 peakAnonMiB 177
+2026-12-28T07:53:33 RUN QS.Proofs.InnerFoliation lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerFoliation.olean QS/Proofs/InnerFoliation.lean
+2026-12-28T07:53:38 OK QS.Proofs.DefiniteExampleAxis sec 6.77 peakAnonMiB 179
+2026-12-28T07:53:38 OK QS.Proofs.InnerFoliation sec 4.34 peakAnonMiB 177
+2026-12-28T07:53:38 RUN QS.Proofs.BinormalMixedRigidityWitnessJets lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessJets.olean QS/Proofs/BinormalMixedRigidityWitnessJets.lean
+2026-12-28T07:53:38 RUN QS.Proofs.AnalyticAxisymmetry_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticAxisymmetry_witness.olean QS/Proofs/AnalyticAxisymmetry_witness.lean
+2026-12-28T07:53:41 STATUS 1116 ok 0 failed 55 ready 6 running
+2026-12-28T07:53:41 OK QS.Proofs.AnalyticAxisymmetry_witness sec 3.86 peakAnonMiB 165
+2026-12-28T07:53:41 RUN QS.Proofs.BinormalSliceRigidityWitnessLocal lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidityWitnessLocal.olean QS/Proofs/BinormalSliceRigidityWitnessLocal.lean
+2026-12-28T07:53:45 OK QS.Proofs.BinormalSliceRigidityWitnessLocal sec 3.62 peakAnonMiB 164
+2026-12-28T07:53:45 RUN QS.Proofs.BinormalMixedRigidityWitnessGeometry lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidityWitnessGeometry.olean QS/Proofs/BinormalMixedRigidityWitnessGeometry.lean
+2026-12-28T07:53:45 OK QS.Proofs.ClockTurnExampleRows sec 13.06 peakAnonMiB 511
+2026-12-28T07:53:45 RUN QS.Proofs.IndependentExample lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IndependentExample.olean QS/Proofs/IndependentExample.lean
+2026-12-28T07:53:49 OK QS.Proofs.BinormalMixedRigidityWitnessGeometry sec 3.86 peakAnonMiB 169
+2026-12-28T07:53:49 RUN QS.Proofs.RankOneCircleWitnessCover lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircleWitnessCover.olean QS/Proofs/RankOneCircleWitnessCover.lean
+2026-12-28T07:53:51 OK QS.Proofs.IndependentExample sec 5.33 peakAnonMiB 196
+2026-12-28T07:53:51 RUN QS.Proofs.OpenLineReduction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/OpenLineReduction.olean QS/Proofs/OpenLineReduction.lean
+2026-12-28T07:53:51 STATUS 1121 ok 0 failed 50 ready 6 running
+2026-12-28T07:53:53 OK QS.Proofs.RankOneCircleWitnessCover sec 4.11 peakAnonMiB 173
+2026-12-28T07:53:53 RUN QS.Proofs.RankOneCircleWitnessCore lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircleWitnessCore.olean QS/Proofs/RankOneCircleWitnessCore.lean
+2026-12-28T07:53:54 OK QS.Proofs.OpenLineReduction sec 3.63 peakAnonMiB 163
+2026-12-28T07:53:54 RUN QS.Proofs.ForceFreeExampleFilling lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ForceFreeExampleFilling.olean QS/Proofs/ForceFreeExampleFilling.lean
+2026-12-28T07:53:57 OK QS.Proofs.RankOneCircleWitnessCore sec 3.87 peakAnonMiB 159
+2026-12-28T07:53:57 RUN QS.Lib.PressureInputFourth lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Lib/PressureInputFourth.olean QS/Lib/PressureInputFourth.lean
+2026-12-28T07:53:59 OK QS.Proofs.ForceFreeExampleFilling sec 4.59 peakAnonMiB 165
+2026-12-28T07:53:59 RUN QS.Proofs.BinormalSliceRigidityWitnessRadial lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidityWitnessRadial.olean QS/Proofs/BinormalSliceRigidityWitnessRadial.lean
+2026-12-28T07:54:00 OK QS.Lib.PressureInputFourth sec 3.38 peakAnonMiB 145
+2026-12-28T07:54:00 RUN QS.Proofs.IsodynamicJoinFixedModes_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicJoinFixedModes_witness.olean QS/Proofs/IsodynamicJoinFixedModes_witness.lean
+2026-12-28T07:54:01 limits {'jobs': 6, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:01 STATUS 1126 ok 0 failed 47 ready 6 running
+2026-12-28T07:54:03 OK QS.Proofs.BinormalSliceRigidityWitnessRadial sec 3.63 peakAnonMiB 159
+2026-12-28T07:54:03 RUN QS.Proofs.ZeroHessianMoments_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroHessianMoments_witness.olean QS/Proofs/ZeroHessianMoments_witness.lean
+2026-12-28T07:54:04 OK QS.Proofs.IsodynamicJoinFixedModes_witness sec 3.86 peakAnonMiB 159
+2026-12-28T07:54:04 RUN QS.Proofs.ZeroHessianCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroHessianCircle_witness.olean QS/Proofs/ZeroHessianCircle_witness.lean
+2026-12-28T07:54:06 OK QS.Proofs.ZeroHessianMoments_witness sec 3.15 peakAnonMiB 157
+2026-12-28T07:54:06 RUN QS.Statements.IndependentClockExclusion_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IndependentClockExclusion_witness.olean QS/Statements/IndependentClockExclusion_witness.lean
+2026-12-28T07:54:08 OK QS.Proofs.ZeroHessianCircle_witness sec 3.38 peakAnonMiB 161
+2026-12-28T07:54:08 RUN QS.Statements.NonzeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/NonzeroPairingJoin_witness.olean QS/Statements/NonzeroPairingJoin_witness.lean
+2026-12-28T07:54:09 OK QS.Proofs.TransverseKernelRigidityWitnessRows sec 44.09 peakAnonMiB 342
+2026-12-28T07:54:09 RUN QS.Statements.PropagateRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/PropagateRotation_witness.olean QS/Statements/PropagateRotation_witness.lean
+2026-12-28T07:54:09 OK QS.Statements.IndependentClockExclusion_witness sec 3.63 peakAnonMiB 171
+2026-12-28T07:54:09 RUN QS.Statements.QuasisymmetricMarking_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/QuasisymmetricMarking_witness.olean QS/Statements/QuasisymmetricMarking_witness.lean
+2026-12-28T07:54:11 OK QS.Statements.NonzeroPairingJoin_witness sec 2.91 peakAnonMiB 151
+2026-12-28T07:54:11 RUN QS.Statements.AnalyticOpenLine_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticOpenLine_witness.olean QS/Statements/AnalyticOpenLine_witness.lean
+2026-12-28T07:54:12 limits {'jobs': 6, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:12 STATUS 1133 ok 0 failed 42 ready 6 running
+2026-12-28T07:54:12 OK QS.Statements.PropagateRotation_witness sec 2.91 peakAnonMiB 151
+2026-12-28T07:54:12 RUN QS.Statements.ZeroHessianRotation_witness_quartic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ZeroHessianRotation_witness_quartic.olean QS/Statements/ZeroHessianRotation_witness_quartic.lean
+2026-12-28T07:54:12 OK QS.Statements.QuasisymmetricMarking_witness sec 2.93 peakAnonMiB 149
+2026-12-28T07:54:12 RUN QS.Statements.AxialStrength_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AxialStrength_witness.olean QS/Statements/AxialStrength_witness.lean
+2026-12-28T07:54:14 OK QS.Statements.AnalyticOpenLine_witness sec 3.41 peakAnonMiB 151
+2026-12-28T07:54:14 RUN QS.Statements.AngularDefect_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AngularDefect_witness.olean QS/Statements/AngularDefect_witness.lean
+2026-12-28T07:54:15 OK QS.Statements.ZeroHessianRotation_witness_quartic sec 3.15 peakAnonMiB 153
+2026-12-28T07:54:15 RUN QS.Statements.TransverseKernelRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/TransverseKernelRigidity_witness.olean QS/Statements/TransverseKernelRigidity_witness.lean
+2026-12-28T07:54:15 OK QS.Statements.AxialStrength_witness sec 2.91 peakAnonMiB 151
+2026-12-28T07:54:15 RUN QS.Statements.FormalRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FormalRotation_witness.olean QS/Statements/FormalRotation_witness.lean
+2026-12-28T07:54:17 OK QS.Statements.AngularDefect_witness sec 3.15 peakAnonMiB 153
+2026-12-28T07:54:17 RUN QS.Statements.ActiveClockField_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ActiveClockField_witness.olean QS/Statements/ActiveClockField_witness.lean
+2026-12-28T07:54:18 OK QS.Statements.TransverseKernelRigidity_witness sec 3.15 peakAnonMiB 155
+2026-12-28T07:54:18 RUN QS.Statements.BinormalTraceRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/BinormalTraceRotation_witness.olean QS/Statements/BinormalTraceRotation_witness.lean
+2026-12-28T07:54:18 OK QS.Statements.FormalRotation_witness sec 3.17 peakAnonMiB 151
+2026-12-28T07:54:18 RUN QS.Statements.PrimitiveRanks_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/PrimitiveRanks_witness.olean QS/Statements/PrimitiveRanks_witness.lean
+2026-12-28T07:54:21 OK QS.Statements.ActiveClockField_witness sec 3.41 peakAnonMiB 169
+2026-12-28T07:54:21 RUN QS.Statements.MagneticTimeAnalytic_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/MagneticTimeAnalytic_witness.olean QS/Statements/MagneticTimeAnalytic_witness.lean
+2026-12-28T07:54:21 OK QS.Statements.BinormalTraceRotation_witness sec 2.91 peakAnonMiB 151
+2026-12-28T07:54:21 RUN QS.Statements.ZeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ZeroPairingJoin_witness.olean QS/Statements/ZeroPairingJoin_witness.lean
+2026-12-28T07:54:22 limits {'jobs': 5, 'guard': 29300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:22 STATUS 1143 ok 0 failed 41 ready 6 running
+2026-12-28T07:54:22 OK QS.Statements.PrimitiveRanks_witness sec 3.15 peakAnonMiB 153
+2026-12-28T07:54:24 OK QS.Statements.MagneticTimeAnalytic_witness sec 3.15 peakAnonMiB 151
+2026-12-28T07:54:24 RUN QS.Statements.AngularRigidity_witness_resonant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AngularRigidity_witness_resonant.olean QS/Statements/AngularRigidity_witness_resonant.lean
+2026-12-28T07:54:24 OK QS.Statements.ZeroPairingJoin_witness sec 2.91 peakAnonMiB 151
+2026-12-28T07:54:24 RUN QS.Statements.PressureRows_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/PressureRows_witness.olean QS/Statements/PressureRows_witness.lean
+2026-12-28T07:54:27 OK QS.Statements.AngularRigidity_witness_resonant sec 2.9 peakAnonMiB 151
+2026-12-28T07:54:27 RUN QS.Statements.CircleRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/CircleRotation_witness.olean QS/Statements/CircleRotation_witness.lean
+2026-12-28T07:54:27 OK QS.Statements.PressureRows_witness sec 3.38 peakAnonMiB 155
+2026-12-28T07:54:27 RUN QS.Statements.RadialTransport_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/RadialTransport_witness.olean QS/Statements/RadialTransport_witness.lean
+2026-12-28T07:54:30 OK QS.Statements.CircleRotation_witness sec 3.38 peakAnonMiB 151
+2026-12-28T07:54:30 RUN QS.Statements.ZeroHessianRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/ZeroHessianRotation_witness.olean QS/Statements/ZeroHessianRotation_witness.lean
+2026-12-28T07:54:31 OK QS.Statements.RadialTransport_witness sec 3.62 peakAnonMiB 155
+2026-12-28T07:54:31 RUN QS.Statements.SymmetryOfMatch_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/SymmetryOfMatch_witness.olean QS/Statements/SymmetryOfMatch_witness.lean
+2026-12-28T07:54:32 limits {'jobs': 6, 'guard': 27800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:32 STATUS 1150 ok 0 failed 42 ready 5 running
+2026-12-28T07:54:32 RUN QS.Statements.DefiniteCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/DefiniteCircle_witness.olean QS/Statements/DefiniteCircle_witness.lean
+2026-12-28T07:54:33 OK QS.Statements.ZeroHessianRotation_witness sec 3.15 peakAnonMiB 151
+2026-12-28T07:54:33 RUN QS.Statements.AnalyticRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AnalyticRigidity_witness.olean QS/Statements/AnalyticRigidity_witness.lean
+2026-12-28T07:54:34 OK QS.Statements.SymmetryOfMatch_witness sec 3.15 peakAnonMiB 149
+2026-12-28T07:54:34 RUN QS.Statements.VaryingFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/VaryingFrontier_witness.olean QS/Statements/VaryingFrontier_witness.lean
+2026-12-28T07:54:35 OK QS.Statements.DefiniteCircle_witness sec 3.16 peakAnonMiB 151
+2026-12-28T07:54:35 RUN QS.Statements.SingularDefectBounds_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/SingularDefectBounds_witness.olean QS/Statements/SingularDefectBounds_witness.lean
+2026-12-28T07:54:36 OK QS.Statements.AnalyticRigidity_witness sec 3.16 peakAnonMiB 151
+2026-12-28T07:54:36 RUN QS.Statements.RotationIsTranslation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/RotationIsTranslation_witness.olean QS/Statements/RotationIsTranslation_witness.lean
+2026-12-28T07:54:37 OK QS.Statements.VaryingFrontier_witness sec 3.16 peakAnonMiB 151
+2026-12-28T07:54:37 RUN QS.Statements.IsodynamicJoinGeometry_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicJoinGeometry_witness.olean QS/Statements/IsodynamicJoinGeometry_witness.lean
+2026-12-28T07:54:38 OK QS.Statements.SingularDefectBounds_witness sec 2.67 peakAnonMiB 151
+2026-12-28T07:54:38 RUN QS.Statements.IsodynamicJoinShear_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicJoinShear_witness.olean QS/Statements/IsodynamicJoinShear_witness.lean
+2026-12-28T07:54:40 OK QS.Statements.RotationIsTranslation_witness sec 3.15 peakAnonMiB 151
+2026-12-28T07:54:40 RUN QS.Statements.InnerVariation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/InnerVariation_witness.olean QS/Statements/InnerVariation_witness.lean
+2026-12-28T07:54:40 OK QS.Statements.IsodynamicJoinGeometry_witness sec 3.15 peakAnonMiB 149
+2026-12-28T07:54:40 OK QS.Statements.IsodynamicJoinShear_witness sec 2.9 peakAnonMiB 152
+2026-12-28T07:54:40 RUN QS.Statements.TranslationDefect_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/TranslationDefect_witness.olean QS/Statements/TranslationDefect_witness.lean
+2026-12-28T07:54:40 RUN QS.Statements.PeriodicMomentRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/PeriodicMomentRigidity_witness.olean QS/Statements/PeriodicMomentRigidity_witness.lean
+2026-12-28T07:54:42 limits {'jobs': 6, 'guard': 26300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:42 STATUS 1159 ok 0 failed 41 ready 6 running
+2026-12-28T07:54:43 OK QS.Statements.InnerVariation_witness sec 3.15 peakAnonMiB 149
+2026-12-28T07:54:43 RUN QS.Statements.BinormalKernelRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/BinormalKernelRotation_witness.olean QS/Statements/BinormalKernelRotation_witness.lean
+2026-12-28T07:54:43 OK QS.Statements.TranslationDefect_witness sec 2.9 peakAnonMiB 151
+2026-12-28T07:54:43 OK QS.Statements.PeriodicMomentRigidity_witness sec 2.9 peakAnonMiB 137
+2026-12-28T07:54:43 RUN QS.Statements.InnerFilling_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/InnerFilling_witness.olean QS/Statements/InnerFilling_witness.lean
+2026-12-28T07:54:43 RUN QS.Statements.IsodynamicContinuation_of_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicContinuation_of_witness.olean QS/Statements/IsodynamicContinuation_of_witness.lean
+2026-12-28T07:54:48 OK QS.Statements.BinormalKernelRotation_witness sec 4.84 peakAnonMiB 147
+2026-12-28T07:54:48 OK QS.Statements.InnerFilling_witness sec 4.11 peakAnonMiB 146
+2026-12-28T07:54:48 RUN QS.Statements.IsodynamicNonzeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicNonzeroPairingJoin_witness.olean QS/Statements/IsodynamicNonzeroPairingJoin_witness.lean
+2026-12-28T07:54:48 RUN QS.Statements.AngularRigidity_witness_varying lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/AngularRigidity_witness_varying.olean QS/Statements/AngularRigidity_witness_varying.lean
+2026-12-28T07:54:48 OK QS.Statements.IsodynamicContinuation_of_witness sec 4.6 peakAnonMiB 143
+2026-12-28T07:54:48 RUN QS.Statements.IsodynamicJoinTests_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicJoinTests_witness.olean QS/Statements/IsodynamicJoinTests_witness.lean
+2026-12-28T07:54:51 OK QS.Statements.AngularRigidity_witness_varying sec 3.14 peakAnonMiB 150
+2026-12-28T07:54:51 RUN QS.Proofs.CoreActionExtension_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CoreActionExtension_witness.olean QS/Proofs/CoreActionExtension_witness.lean
+2026-12-28T07:54:51 OK QS.Statements.IsodynamicNonzeroPairingJoin_witness sec 3.4 peakAnonMiB 151
+2026-12-28T07:54:51 RUN QS.Statements.FiniteOrderFrontier_of_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/FiniteOrderFrontier_of_witness.olean QS/Statements/FiniteOrderFrontier_of_witness.lean
+2026-12-28T07:54:51 OK QS.Statements.IsodynamicJoinTests_witness sec 3.39 peakAnonMiB 151
+2026-12-28T07:54:51 RUN QS.Statements.RankOneCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/RankOneCircle_witness.olean QS/Statements/RankOneCircle_witness.lean
+2026-12-28T07:54:52 limits {'jobs': 6, 'guard': 27800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:54:52 STATUS 1168 ok 0 failed 41 ready 6 running
+2026-12-28T07:54:54 OK QS.Proofs.CoreActionExtension_witness sec 3.39 peakAnonMiB 157
+2026-12-28T07:54:54 OK QS.Statements.FiniteOrderFrontier_of_witness sec 3.14 peakAnonMiB 153
+2026-12-28T07:54:54 RUN QS.Statements.IsodynamicZeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/IsodynamicZeroPairingJoin_witness.olean QS/Statements/IsodynamicZeroPairingJoin_witness.lean
+2026-12-28T07:54:54 RUN QS.Proofs.FiniteOrderCommonLine_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FiniteOrderCommonLine_witness.olean QS/Proofs/FiniteOrderCommonLine_witness.lean
+2026-12-28T07:54:55 OK QS.Statements.RankOneCircle_witness sec 3.39 peakAnonMiB 155
+2026-12-28T07:54:55 RUN QS.Proofs.MagneticTimeAnalytic_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/MagneticTimeAnalytic_witness.olean QS/Proofs/MagneticTimeAnalytic_witness.lean
+2026-12-28T07:54:58 OK QS.Statements.IsodynamicZeroPairingJoin_witness sec 4.35 peakAnonMiB 146
+2026-12-28T07:54:58 OK QS.Proofs.FiniteOrderCommonLine_witness sec 4.35 peakAnonMiB 147
+2026-12-28T07:54:58 RUN QS.Proofs.AnalyticOpenLine_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticOpenLine_witness.olean QS/Proofs/AnalyticOpenLine_witness.lean
+2026-12-28T07:54:58 RUN QS.Proofs.QuarticExampleHelix lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuarticExampleHelix.olean QS/Proofs/QuarticExampleHelix.lean
+2026-12-28T07:55:02 limits {'jobs': 6, 'guard': 27300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:55:02 STATUS 1173 ok 0 failed 40 ready 6 running
+2026-12-28T07:55:04 OK QS.Proofs.MagneticTimeAnalytic_witness sec 9.42 peakAnonMiB 169
+2026-12-28T07:55:04 RUN QS.Proofs.TranslationDefect_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/TranslationDefect_witness.olean QS/Proofs/TranslationDefect_witness.lean
+2026-12-28T07:55:05 OK QS.Proofs.AnalyticOpenLine_witness sec 7.01 peakAnonMiB 174
+2026-12-28T07:55:05 RUN QS.Proofs.RadialTransport_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RadialTransport_witness.olean QS/Proofs/RadialTransport_witness.lean
+2026-12-28T07:55:12 OK QS.Proofs.TranslationDefect_witness sec 7.48 peakAnonMiB 158
+2026-12-28T07:55:12 RUN QS.Proofs.AnalyticAxisymmetryReduction lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticAxisymmetryReduction.olean QS/Proofs/AnalyticAxisymmetryReduction.lean
+2026-12-28T07:55:12 limits {'jobs': 6, 'guard': 26300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:55:12 STATUS 1176 ok 0 failed 37 ready 6 running
+2026-12-28T07:55:13 OK QS.Proofs.RadialTransport_witness sec 7.73 peakAnonMiB 146
+2026-12-28T07:55:13 RUN QS.Proofs.DefiniteCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/DefiniteCircle_witness.olean QS/Proofs/DefiniteCircle_witness.lean
+2026-12-28T07:55:16 OK QS.Proofs.AnalyticAxisymmetryReduction sec 4.11 peakAnonMiB 168
+2026-12-28T07:55:16 RUN QS.Proofs.IsodynamicJoinTests_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicJoinTests_witness.olean QS/Proofs/IsodynamicJoinTests_witness.lean
+2026-12-28T07:55:17 OK QS.Proofs.DefiniteCircle_witness sec 3.87 peakAnonMiB 159
+2026-12-28T07:55:17 RUN QS.Proofs.IsodynamicNonzeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicNonzeroPairingJoin_witness.olean QS/Proofs/IsodynamicNonzeroPairingJoin_witness.lean
+2026-12-28T07:55:19 OK QS.Proofs.BinormalMixedRigidityWitnessJets sec 100.94 peakAnonMiB 380
+2026-12-28T07:55:19 RUN QS.Proofs.PressureRows_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/PressureRows_witness.olean QS/Proofs/PressureRows_witness.lean
+2026-12-28T07:55:20 OK QS.Proofs.IsodynamicJoinTests_witness sec 4.61 peakAnonMiB 163
+2026-12-28T07:55:20 RUN QS.Proofs.QuasisymmetricMarking_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/QuasisymmetricMarking_witness.olean QS/Proofs/QuasisymmetricMarking_witness.lean
+2026-12-28T07:55:21 OK QS.Proofs.IsodynamicNonzeroPairingJoin_witness sec 3.88 peakAnonMiB 159
+2026-12-28T07:55:21 RUN QS.Proofs.RankOneCircle_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RankOneCircle_witness.olean QS/Proofs/RankOneCircle_witness.lean
+2026-12-28T07:55:23 limits {'jobs': 7, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:55:23 STATUS 1182 ok 0 failed 32 ready 6 running
+2026-12-28T07:55:23 OK QS.Proofs.PressureRows_witness sec 4.12 peakAnonMiB 164
+2026-12-28T07:55:23 RUN QS.Proofs.TransverseKernelRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/TransverseKernelRigidity_witness.olean QS/Proofs/TransverseKernelRigidity_witness.lean
+2026-12-28T07:55:23 RUN QS.Proofs.BinormalTraceRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalTraceRotation_witness.olean QS/Proofs/BinormalTraceRotation_witness.lean
+2026-12-28T07:55:26 OK QS.Proofs.QuasisymmetricMarking_witness sec 5.1 peakAnonMiB 155
+2026-12-28T07:55:26 RUN QS.Proofs.BinormalMixedRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalMixedRigidity_witness.olean QS/Proofs/BinormalMixedRigidity_witness.lean
+2026-12-28T07:55:26 OK QS.Proofs.RankOneCircle_witness sec 5.1 peakAnonMiB 148
+2026-12-28T07:55:26 RUN QS.Proofs.PeriodicMomentRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/PeriodicMomentRigidity_witness.olean QS/Proofs/PeriodicMomentRigidity_witness.lean
+2026-12-28T07:55:27 OK QS.Proofs.BinormalTraceRotation_witness sec 4.12 peakAnonMiB 152
+2026-12-28T07:55:27 RUN QS.Statements.PressureP5Rigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Statements/PressureP5Rigidity_witness.olean QS/Statements/PressureP5Rigidity_witness.lean
+2026-12-28T07:55:28 OK QS.Proofs.TransverseKernelRigidity_witness sec 4.87 peakAnonMiB 156
+2026-12-28T07:55:28 RUN QS.Proofs.VaryingFrontier_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/VaryingFrontier_witness.olean QS/Proofs/VaryingFrontier_witness.lean
+2026-12-28T07:55:30 OK QS.Proofs.BinormalMixedRigidity_witness sec 4.87 peakAnonMiB 161
+2026-12-28T07:55:30 RUN QS.Proofs.ZeroHessianRotation_witness_quartic lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroHessianRotation_witness_quartic.olean QS/Proofs/ZeroHessianRotation_witness_quartic.lean
+2026-12-28T07:55:31 OK QS.Proofs.PeriodicMomentRigidity_witness sec 5.11 peakAnonMiB 135
+2026-12-28T07:55:31 RUN QS.Proofs.AxialStrength_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AxialStrength_witness.olean QS/Proofs/AxialStrength_witness.lean
+2026-12-28T07:55:32 OK QS.Statements.PressureP5Rigidity_witness sec 5.35 peakAnonMiB 138
+2026-12-28T07:55:32 RUN QS.Proofs.BinormalSliceRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalSliceRigidity_witness.olean QS/Proofs/BinormalSliceRigidity_witness.lean
+2026-12-28T07:55:33 STATUS 1190 ok 0 failed 23 ready 7 running
+2026-12-28T07:55:33 OK QS.Proofs.VaryingFrontier_witness sec 5.82 peakAnonMiB 150
+2026-12-28T07:55:33 RUN QS.Proofs.PropagateRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/PropagateRotation_witness.olean QS/Proofs/PropagateRotation_witness.lean
+2026-12-28T07:55:37 OK QS.Proofs.ZeroHessianRotation_witness_quartic sec 6.07 peakAnonMiB 149
+2026-12-28T07:55:37 RUN QS.Proofs.BinormalKernelRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/BinormalKernelRotation_witness.olean QS/Proofs/BinormalKernelRotation_witness.lean
+2026-12-28T07:55:37 OK QS.Proofs.AxialStrength_witness sec 6.07 peakAnonMiB 148
+2026-12-28T07:55:37 RUN QS.Proofs.FormalRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FormalRotation_witness.olean QS/Proofs/FormalRotation_witness.lean
+2026-12-28T07:55:39 OK QS.Proofs.BinormalSliceRigidity_witness sec 6.31 peakAnonMiB 140
+2026-12-28T07:55:39 RUN QS.Proofs.NonzeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/NonzeroPairingJoin_witness.olean QS/Proofs/NonzeroPairingJoin_witness.lean
+2026-12-28T07:55:39 OK QS.Proofs.PropagateRotation_witness sec 5.58 peakAnonMiB 143
+2026-12-28T07:55:39 RUN QS.Proofs.IsodynamicContinuation_of_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicContinuation_of_witness.olean QS/Proofs/IsodynamicContinuation_of_witness.lean
+2026-12-28T07:55:43 limits {'jobs': 7, 'guard': 29300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:55:43 STATUS 1195 ok 0 failed 18 ready 7 running
+2026-12-28T07:55:43 OK QS.Proofs.FormalRotation_witness sec 5.82 peakAnonMiB 149
+2026-12-28T07:55:43 RUN QS.Proofs.PrimitiveRanks_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/PrimitiveRanks_witness.olean QS/Proofs/PrimitiveRanks_witness.lean
+2026-12-28T07:55:43 OK QS.Proofs.BinormalKernelRotation_witness sec 6.81 peakAnonMiB 157
+2026-12-28T07:55:43 RUN QS.Proofs.AnalyticRigidity_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AnalyticRigidity_witness.olean QS/Proofs/AnalyticRigidity_witness.lean
+2026-12-28T07:55:45 OK QS.Proofs.IsodynamicContinuation_of_witness sec 5.81 peakAnonMiB 141
+2026-12-28T07:55:45 RUN QS.Proofs.ZeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroPairingJoin_witness.olean QS/Proofs/ZeroPairingJoin_witness.lean
+2026-12-28T07:55:46 OK QS.Proofs.NonzeroPairingJoin_witness sec 7.04 peakAnonMiB 139
+2026-12-28T07:55:46 RUN QS.Proofs.SingularDefectBounds_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/SingularDefectBounds_witness.olean QS/Proofs/SingularDefectBounds_witness.lean
+2026-12-28T07:55:46 OK QS.Proofs.QuarticExampleHelix sec 47.84 peakAnonMiB 2253
+2026-12-28T07:55:46 RUN QS.Proofs.RotationIsTranslation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/RotationIsTranslation_witness.olean QS/Proofs/RotationIsTranslation_witness.lean
+2026-12-28T07:55:48 OK QS.Proofs.PrimitiveRanks_witness sec 4.38 peakAnonMiB 147
+2026-12-28T07:55:48 OK QS.Proofs.AnalyticRigidity_witness sec 4.13 peakAnonMiB 147
+2026-12-28T07:55:48 RUN QS.Proofs.AngularDefect_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AngularDefect_witness.olean QS/Proofs/AngularDefect_witness.lean
+2026-12-28T07:55:48 RUN QS.Proofs.SymmetryOfMatch_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/SymmetryOfMatch_witness.olean QS/Proofs/SymmetryOfMatch_witness.lean
+2026-12-28T07:55:49 OK QS.Proofs.ZeroPairingJoin_witness sec 4.15 peakAnonMiB 163
+2026-12-28T07:55:49 RUN QS.Proofs.AngularRigidity_witness_resonant lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AngularRigidity_witness_resonant.olean QS/Proofs/AngularRigidity_witness_resonant.lean
+2026-12-28T07:55:49 OK QS.Proofs.SingularDefectBounds_witness sec 3.67 peakAnonMiB 150
+2026-12-28T07:55:49 RUN QS.Proofs.AngularRigidity_witness_varying lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/AngularRigidity_witness_varying.olean QS/Proofs/AngularRigidity_witness_varying.lean
+2026-12-28T07:55:50 OK QS.Proofs.RotationIsTranslation_witness sec 3.19 peakAnonMiB 153
+2026-12-28T07:55:50 RUN QS.Proofs.FiniteOrderFrontier_of_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/FiniteOrderFrontier_of_witness.olean QS/Proofs/FiniteOrderFrontier_of_witness.lean
+2026-12-28T07:55:51 OK QS.Proofs.AngularDefect_witness sec 3.18 peakAnonMiB 157
+2026-12-28T07:55:51 OK QS.Proofs.SymmetryOfMatch_witness sec 3.17 peakAnonMiB 155
+2026-12-28T07:55:51 RUN QS.Proofs.ZeroHessianRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ZeroHessianRotation_witness.olean QS/Proofs/ZeroHessianRotation_witness.lean
+2026-12-28T07:55:51 RUN QS.Proofs.InnerFilling_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerFilling_witness.olean QS/Proofs/InnerFilling_witness.lean
+2026-12-28T07:55:53 OK QS.Proofs.AngularRigidity_witness_resonant sec 3.66 peakAnonMiB 155
+2026-12-28T07:55:53 OK QS.Proofs.AngularRigidity_witness_varying sec 3.41 peakAnonMiB 155
+2026-12-28T07:55:53 OK QS.Proofs.FiniteOrderFrontier_of_witness sec 3.16 peakAnonMiB 149
+2026-12-28T07:55:53 RUN QS.Proofs.InnerVariation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/InnerVariation_witness.olean QS/Proofs/InnerVariation_witness.lean
+2026-12-28T07:55:53 RUN QS.Proofs.CircleRotation_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/CircleRotation_witness.olean QS/Proofs/CircleRotation_witness.lean
+2026-12-28T07:55:53 RUN QS.Proofs.IsodynamicJoinGeometry_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicJoinGeometry_witness.olean QS/Proofs/IsodynamicJoinGeometry_witness.lean
+2026-12-28T07:55:53 limits {'jobs': 8, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:55:53 STATUS 1210 ok 0 failed 3 ready 7 running
+2026-12-28T07:55:53 RUN QS.Proofs.ActiveClockField_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/ActiveClockField_witness.olean QS/Proofs/ActiveClockField_witness.lean
+2026-12-28T07:55:54 OK QS.Proofs.ZeroHessianRotation_witness sec 2.94 peakAnonMiB 157
+2026-12-28T07:55:54 RUN QS.Proofs.IsodynamicJoinShear_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicJoinShear_witness.olean QS/Proofs/IsodynamicJoinShear_witness.lean
+2026-12-28T07:55:54 OK QS.Proofs.InnerFilling_witness sec 3.42 peakAnonMiB 155
+2026-12-28T07:55:54 RUN QS.Proofs.IsodynamicZeroPairingJoin_witness lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false -o .tmp/build/QS/Proofs/IsodynamicZeroPairingJoin_witness.olean QS/Proofs/IsodynamicZeroPairingJoin_witness.lean
+2026-12-28T07:55:58 OK QS.Proofs.InnerVariation_witness sec 5.11 peakAnonMiB 151
+2026-12-28T07:55:58 OK QS.Proofs.CircleRotation_witness sec 5.1 peakAnonMiB 151
+2026-12-28T07:55:58 OK QS.Proofs.IsodynamicJoinGeometry_witness sec 5.09 peakAnonMiB 142
+2026-12-28T07:55:59 OK QS.Proofs.ActiveClockField_witness sec 5.58 peakAnonMiB 167
+2026-12-28T07:55:59 OK QS.Proofs.IsodynamicJoinShear_witness sec 4.85 peakAnonMiB 148
+2026-12-28T07:55:59 OK QS.Proofs.IsodynamicZeroPairingJoin_witness sec 4.84 peakAnonMiB 157
+2026-12-28T07:56:03 limits {'jobs': 8, 'guard': 28300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:03 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:56:13 limits {'jobs': 5, 'guard': 27800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:13 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:56:23 limits {'jobs': 5, 'guard': 26800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:23 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:56:33 limits {'jobs': 6, 'guard': 26300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:33 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:56:44 limits {'jobs': 6, 'guard': 25800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:44 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:56:54 limits {'jobs': 5, 'guard': 24800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:56:54 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:04 limits {'jobs': 5, 'guard': 24300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:04 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:14 limits {'jobs': 6, 'guard': 24300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:14 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:24 limits {'jobs': 6, 'guard': 26800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:24 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:34 limits {'jobs': 6, 'guard': 28800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:34 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:44 limits {'jobs': 6, 'guard': 27800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:44 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:57:54 limits {'jobs': 7, 'guard': 27800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:57:54 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:04 limits {'jobs': 8, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:58:04 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:15 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:25 limits {'jobs': 7, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:58:25 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:35 limits {'jobs': 8, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:58:35 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:45 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:58:55 limits {'jobs': 8, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:58:55 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:05 limits {'jobs': 9, 'guard': 31800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:59:05 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:15 limits {'jobs': 9, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:59:15 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:25 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:35 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:45 limits {'jobs': 9, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T07:59:45 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T07:59:56 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T08:00:06 limits {'jobs': 9, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:00:06 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T08:00:16 STATUS 1218 ok 0 failed 0 ready 2 running
+2026-12-28T08:00:23 GUARD totalAnonMiB 30307 kill QS.Proofs.ClockLinearExampleChecks workerAnonMiB 20224 workers {'QS.Proofs.ClockLinearExampleChecks': 20224, 'QS.Proofs.ClockQuadraticExampleChecks': 10082}
+2026-12-28T08:00:25 FAIL QS.Proofs.ClockLinearExampleChecks exit -9 sec 430.55 peakAnonMiB 20224
+2026-12-28T08:00:26 limits {'jobs': 9, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:00:26 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:00:36 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:00:46 limits {'jobs': 10, 'guard': 29300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:00:46 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:00:56 limits {'jobs': 10, 'guard': 29800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:00:56 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:06 limits {'jobs': 10, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:01:06 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:16 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:26 limits {'jobs': 10, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:01:26 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:36 limits {'jobs': 11, 'guard': 31300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:01:36 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:47 limits {'jobs': 10, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:01:47 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:01:57 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:07 limits {'jobs': 11, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:02:07 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:17 limits {'jobs': 10, 'guard': 30800, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:02:17 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:27 limits {'jobs': 10, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:02:27 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:37 limits {'jobs': 11, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:02:37 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:47 limits {'jobs': 10, 'guard': 30300, 'pause': False, 'slow': ['AlgStarDirect', 'ClockProfileIdentity']}
+2026-12-28T08:02:47 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:02:57 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:03:07 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:03:18 STATUS 1218 ok 1 failed 0 ready 1 running
+2026-12-28T08:03:20 FAIL QS.Proofs.ClockQuadraticExampleChecks exit -15 sec 602.99 peakAnonMiB 10197
+2026-12-28T08:03:20 SUMMARY 1218 of 1224 ok 2 failed 4 blocked/unrun
+2026-12-28T08:03:20 failure QS.Proofs.ClockLinearExampleChecks
+2026-12-28T08:03:20 failure QS.Proofs.ClockQuadraticExampleChecks
+2026-12-28T08:03:20 target QS.Proofs.ActiveClockField_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AnalyticAxisymmetryReduction OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AnalyticOpenLine_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AnalyticRigidity_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AngularDefect_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AngularRigidity_witness_resonant OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AngularRigidity_witness_varying OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.AxialStrength_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.BinormalKernelRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.BinormalMixedRigidity_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.BinormalSliceRigidity_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.BinormalTraceRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.CircleRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.DefiniteCircle_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.FiniteOrderFrontier_of_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.FormalRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IndependentClockDimension_witness INCOMPLETE 3 remaining
+2026-12-28T08:03:20 target QS.Proofs.IndependentClockExclusion_witness INCOMPLETE 5 remaining
+2026-12-28T08:03:20 target QS.Proofs.InnerFilling_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.InnerVariation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicContinuation_of_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicJoinGeometry_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicJoinShear_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicJoinTests_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicNonzeroPairingJoin_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.IsodynamicZeroPairingJoin_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.MagneticTimeAnalytic_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.NonzeroPairingJoin_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.PeriodicMomentRigidity_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.PressureRows_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.PrimitiveRanks_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.PropagateRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.QuarticExampleHelix OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.QuasisymmetricMarking_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.RadialTransport_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.RankOneCircle_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.RotationIsTranslation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.SingularDefectBounds_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.SymmetryOfMatch_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.TranslationDefect_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.TransverseKernelRigidity_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.VaryingFrontier_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ZeroHessianRotation_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ZeroHessianRotation_witness_quartic OK 0 remaining
+2026-12-28T08:03:20 target QS.Proofs.ZeroPairingJoin_witness OK 0 remaining
+2026-12-28T08:03:20 target QS.Statements.PressureP5Rigidity_witness OK 0 remaining

@@ -1,0 +1,6 @@
+'Powers.Family.orders' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Powers.denominator' depends on axioms: [propext, Classical.choice, Quot.sound]
+Powers.Family.orders.{u_1} {X : Type u_1} [TopologicalSpace X] {F : X → ℝ → ℝ} (h : Family F) :
+  ∃ d,
+    (∀ (x : X), Leading (taylor (F x)) (d x)) ∧
+      (∀ (x : X), 0 < d x ∧ 0 < taylor (F x) (d x)) ∧ ∀ (x : X), ∀ᶠ (y : X) in 𝓝 x, d y ≤ d x

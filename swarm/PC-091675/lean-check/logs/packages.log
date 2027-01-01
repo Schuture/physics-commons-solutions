@@ -1,0 +1,36 @@
+From https://github.com/leanprover-community/import-graph
+ * branch            8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0 -> FETCH_HEAD
+From https://github.com/leanprover-community/aesop
+ * branch            66ff77cf0c4c898799e4b94d14db55f7a02d0c5a -> FETCH_HEAD
+From https://github.com/leanprover-community/LeanSearchClient
+ * branch            4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 -> FETCH_HEAD
+From https://github.com/leanprover-community/ProofWidgets4
+ * branch            2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 -> FETCH_HEAD
+HEAD is now at 4fb58e7 chore: bump toolchain to v4.36.0 (#51)
+LeanSearchClient 4fb58e749ef3fc0395fe274f6cab70c2ea85f1c9 90ef0ff8b8a89217ae89192040537b69134750da
+From https://github.com/leanprover-community/plausible
+ * branch            054b228ce0ac61d767c6e71ba73a24728f191b72 -> FETCH_HEAD
+HEAD is now at 054b228 chore: bump toolchain to v4.36.0 (#110)
+HEAD is now at 8370c64 chore: bump toolchain to v4.36.0 (#196)
+plausible 054b228ce0ac61d767c6e71ba73a24728f191b72 b3bc794fc8b303c36ad1dc166f506bec9fc6e5d9
+importGraph 8370c640afcd1cc3fb1cb9bf1560cc66eafee5e0 15f04b2b5ca7d37157d5107972f9b558f7c0f2ad
+HEAD is now at 2f0f352 chore: bump toolchain to v4.36.0 (#207)
+proofwidgets 2f0f3520daeac2d9310ff25b7a877a0e5cdaa203 b74dbe730e1d934137b62ea0715cc56d0faad8bc
+From https://github.com/leanprover-community/mathlib4
+ * branch            fc4f59e577feb1a4956671bc04ac18aaaf8cd842 -> FETCH_HEAD
+From https://github.com/leanprover-community/quote4
+ * branch            ff055a2fcc835935e0ae607339b455a5f5896b4b -> FETCH_HEAD
+From https://github.com/leanprover/lean4-cli
+ * branch            50810f72af7618bee62fe9800dc26e806c188703 -> FETCH_HEAD
+HEAD is now at 66ff77c chore: bump toolchain to v4.36.0 (#367)
+aesop 66ff77cf0c4c898799e4b94d14db55f7a02d0c5a 5c6c19d2bb3ebb3782040a6c365c646e57b3ee54
+HEAD is now at 50810f7 chore: bump toolchain to v4.36.0 (#106)
+From https://github.com/leanprover-community/batteries
+ * branch            b4b25a3886a16daacaf6615c2eea7170a6e8f458 -> FETCH_HEAD
+Cli 50810f72af7618bee62fe9800dc26e806c188703 4b16d89b2945e965b45f505d85772ba9ef0c2aed
+HEAD is now at ff055a2 chore: bump toolchain to v4.36.0 (#179)
+Qq ff055a2fcc835935e0ae607339b455a5f5896b4b 4dc3640943a28d477af64e37b4acb4c2bfb10906
+HEAD is now at b4b25a3 chore: bump toolchain to v4.36.0 (#2067)
+batteries b4b25a3886a16daacaf6615c2eea7170a6e8f458 4e8e144160181b85e3c81c18afdb78a026a0b0dd
+HEAD is now at fc4f59e chore: bump toolchain to v4.36.0 (#46085)
+mathlib fc4f59e577feb1a4956671bc04ac18aaaf8cd842 501eafb7ebff36206265263f5ef70166d6d7f9c7

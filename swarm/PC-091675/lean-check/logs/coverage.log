@@ -1,0 +1,187 @@
+Stock root targets and prerequisites. Order and local import dependencies checked for each RUN.
+unique launched 3893 OK 3847 failed 46 no result line 0 unlaunched 500 total 4393
+literal decide +kernel sites in successful QS modules 1636
+target QS.Proofs.Rigidity checked 3772 of 4318 remaining 546 unmet with all direct local imports checked 46
+target QS.Proofs.Rigidity_witness checked 24 of 24 remaining 0 unmet with all direct local imports checked 0
+target Endpoint checked 1235 of 1235 remaining 0 unmet with all direct local imports checked 0
+target Means checked 104 of 104 remaining 0 unmet with all direct local imports checked 0
+target QS.Proofs.RankOneCircle checked 1348 of 1476 remaining 128 unmet with all direct local imports checked 10
+target QS.Proofs.DefiniteCircle checked 2270 of 2749 remaining 479 unmet with all direct local imports checked 43
+target QS.Proofs.TransverseKernelRigidity checked 1098 of 1225 remaining 127 unmet with all direct local imports checked 10
+target QS.Proofs.PressureP5Rigidity checked 2202 of 2680 remaining 478 unmet with all direct local imports checked 43
+stock guards per log 41 resource watcher 3 individual 2
+no matching guard in logs []
+stock failure QS.Data.AlgStarMixed exit -9 sec 465.11 peakAnonMiB 14214
+stock failure QS.Data.ClockRationalProjectionRealCheck exit -9 sec 151.05 peakAnonMiB 1626
+stock failure QS.Data.ClockRationalProjectionWindowChecks exit -9 sec 115.51 peakAnonMiB 3689
+stock failure QS.Data.ClockSylvesterTests exit -9 sec 41.49 peakAnonMiB 3181
+stock failure QS.Data.FifthShapeFull exit -9 sec 102.11 peakAnonMiB 5442
+stock failure QS.Data.FifthShapeHalf exit -9 sec 251.34 peakAnonMiB 8713
+stock failure QS.Data.LargeTiltSeries exit -9 sec 885.78 peakAnonMiB 24885
+stock failure QS.Data.QuarticRigidityBoundQ4 exit -9 sec 1529.03 peakAnonMiB 39766
+stock failure QS.Data.ThirdSpeedLowerJets exit -9 sec 276.43 peakAnonMiB 11118
+stock failure QS.Data.TransverseEndSliceFour exit -9 sec 582.89 peakAnonMiB 7401
+stock failure QS.Data.TransverseInvRawNormal exit -9 sec 1226.91 peakAnonMiB 16709
+stock failure QS.Data.TransverseInvScaledRows exit -9 sec 264.79 peakAnonMiB 4632
+stock failure QS.Lib.ClockCurveBranchLate exit -9 sec 58.67 peakAnonMiB 3255
+stock failure QS.Lib.ClockCurveBranchTest exit -9 sec 111.14 peakAnonMiB 2639
+stock failure QS.Lib.ClockCurveExclusionShiftChecks exit -9 sec 26.6 peakAnonMiB 1836
+stock failure QS.Lib.ClockDiskInputCompare exit -9 sec 83.67 peakAnonMiB 4346
+stock failure QS.Lib.ClockDiskInputJac exit -9 sec 150.67 peakAnonMiB 6712
+stock failure QS.Lib.ClockDiskInputLong exit -9 sec 103.18 peakAnonMiB 4878
+stock failure QS.Lib.ClockDiskInputWeightFour exit -9 sec 38.95 peakAnonMiB 1612
+stock failure QS.Lib.ClockEndBalanceCoupledLarge exit -9 sec 26.28 peakAnonMiB 1154
+stock failure QS.Lib.ClockEndBalanceFullLarge exit -9 sec 21.08 peakAnonMiB 1223
+stock failure QS.Lib.ClockEndBalanceInnerLarge exit -9 sec 50.5 peakAnonMiB 2069
+stock failure QS.Lib.ClockLeadingMatchCheck exit -9 sec 137.45 peakAnonMiB 6848
+stock failure QS.Lib.ClockOrdinaryPoleProfile exit -9 sec 54.78 peakAnonMiB 1634
+stock failure QS.Lib.ClockPhaseSlowChecks exit -9 sec 24.72 peakAnonMiB 804
+stock failure QS.Lib.ClockUnitPlaceChecks exit -9 sec 108.93 peakAnonMiB 1991
+stock failure QS.Lib.ClockUnitPlaceLiftChecks exit -9 sec 37.35 peakAnonMiB 1489
+stock failure QS.Lib.ClockZeroPlaceInitialChecks exit -9 sec 23.49 peakAnonMiB 963
+stock failure QS.Lib.ClockZeroPlaceSmallChecks exit -9 sec 121.34 peakAnonMiB 2558
+stock failure QS.Lib.ClockZeroPlaceSteepChecks exit -9 sec 131.1 peakAnonMiB 2054
+stock failure QS.Lib.IndependentClockExclusionLinearLast exit -9 sec 36.08 peakAnonMiB 2839
+stock failure QS.Lib.IndependentClockExclusionSeriesInitial exit -9 sec 63.96 peakAnonMiB 2349
+stock failure QS.Lib.ShellCutCheck exit -9 sec 805.83 peakAnonMiB 17705
+stock failure QS.Proofs.AlgFastConicScale exit -9 sec 18.45 peakAnonMiB 822
+stock failure QS.Proofs.AlgFastRowsFirst exit -9 sec 28.23 peakAnonMiB 2568
+stock failure QS.Proofs.AlgSecondaryDirect exit -9 sec 41.58 peakAnonMiB 2474
+stock failure QS.Proofs.AlgStarDirect exit -9 sec 31.94 peakAnonMiB 1613
+stock failure QS.Proofs.AngularHOneCheck exit -9 sec 629.28 peakAnonMiB 17113
+stock failure QS.Proofs.ClockProfileCached exit -9 sec 20.7 peakAnonMiB 1374
+stock failure QS.Proofs.ClockProfileSteps exit -9 sec 1217.88 peakAnonMiB 30449
+stock failure QS.Proofs.LargeTiltEndpointCheck exit -9 sec 364.69 peakAnonMiB 13183
+stock failure QS.Proofs.PlaceAffineChecks exit -9 sec 209.72 peakAnonMiB 6059
+stock failure QS.Proofs.PlaceZeroSignedHighplus exit -9 sec 96.93 peakAnonMiB 4400
+stock failure QS.Proofs.PlaceZeroSignedQuarticCheck exit -9 sec 58.73 peakAnonMiB 3730
+stock failure QS.Proofs.PlaceZeroSignedSlowH exit -9 sec 130.28 peakAnonMiB 4895
+stock failure QS.Proofs.TransverseCenterRightDirect exit -9 sec 232.89 peakAnonMiB 4645
+largest sampled anon MiB per stock worker [(39766, 'QS.Data.QuarticRigidityBoundQ4'), (30449, 'QS.Proofs.ClockProfileSteps'), (24885, 'QS.Data.LargeTiltSeries'), (17705, 'QS.Lib.ShellCutCheck'), (17113, 'QS.Proofs.AngularHOneCheck'), (16709, 'QS.Data.TransverseInvRawNormal'), (14737, 'QS.Data.FullSpeedLowerJets'), (14214, 'QS.Data.AlgStarMixed')]
+absent with at least one failed ancestor or failed themselves 546 other absent 0
+checked separately in the smaller stock jobs
+137 including duplicates of primary results 123
+target QS.Proofs.Rigidity checked 3772 of 4318 remaining 546 unmet with all direct local imports checked 46
+target Paper checked 133 of 133 remaining 0 unmet with all direct local imports checked 0
+outside original roots, stock 336 other submodules, 1 documentation root
+other failures ['QS.Proofs.ClockLinearExampleChecks', 'QS.Proofs.ClockQuadraticExampleChecks']
+whole QS source count, stock primary plus other targets 4139 of 4696
+Supplementary run. This section includes memo-limited Lean and the two split computations.
+interrupted QS.Proofs.AlgStarDirect
+resource guard interrupted QS.Proofs.ClockProfileSteps
+resource guard interrupted FastIdentity
+resource guard interrupted LinearIdentity
+alternative compiler success QS.Data.AlgStarMixed
+alternative compiler success QS.Data.ClockRationalProjectionRealCheck
+alternative compiler success QS.Data.ClockRationalProjectionWindowChecks
+alternative compiler success QS.Data.ClockSylvesterTests
+alternative compiler success QS.Data.FifthShapeFull
+alternative compiler success QS.Data.FifthShapeHalf
+alternative compiler success QS.Data.LargeTiltSeries
+alternative compiler success QS.Data.QuarticRigidityBoundQ4
+alternative compiler success QS.Data.ThirdSpeedLowerJets
+alternative compiler success QS.Data.TransverseEndSliceFour
+alternative compiler success QS.Data.TransverseInvScaledRows
+alternative compiler success QS.Lib.ClockCurveBranchLate
+alternative compiler success QS.Lib.ClockCurveExclusionShiftChecks
+alternative compiler success QS.Lib.ClockDiskInputCompare
+alternative compiler success QS.Lib.ClockDiskInputJac
+alternative compiler success QS.Lib.ClockDiskInputLong
+alternative compiler success QS.Lib.ClockDiskInputWeightFour
+alternative compiler success QS.Lib.ClockEndBalanceCoupledLarge
+alternative compiler success QS.Lib.ClockEndBalanceFullLarge
+alternative compiler success QS.Lib.ClockEndBalanceInnerLarge
+alternative compiler success QS.Lib.ClockLeadingMatchCheck
+alternative compiler success QS.Lib.ClockOrdinaryPoleProfile
+alternative compiler success QS.Lib.ClockPhaseSlowChecks
+alternative compiler success QS.Lib.ClockUnitPlaceChecks
+alternative compiler success QS.Lib.ClockUnitPlaceLiftChecks
+alternative compiler success QS.Lib.ClockZeroPlaceInitialChecks
+alternative compiler success QS.Lib.ClockZeroPlaceSmallChecks
+alternative compiler success QS.Lib.ClockZeroPlaceSteepChecks
+alternative compiler success QS.Lib.IndependentClockExclusionLinearLast
+alternative compiler success QS.Lib.IndependentClockExclusionSeriesInitial
+alternative compiler success QS.Proofs.AlgFastConicScale
+alternative compiler success QS.Proofs.AlgFastRowsFirst
+alternative compiler success QS.Proofs.AlgSecondaryDirect
+alternative compiler success QS.Proofs.AngularHOneCheck
+alternative compiler success QS.Proofs.ClockProfileCached
+alternative compiler success QS.Proofs.LargeTiltEndpointCheck
+alternative compiler success QS.Proofs.PlaceAffineChecks
+alternative compiler success QS.Proofs.PlaceZeroSignedHighplus
+alternative compiler success QS.Proofs.PlaceZeroSignedQuarticCheck
+alternative compiler success QS.Proofs.PlaceZeroSignedSlowH
+alternative compiler success QS.Proofs.TransverseCenterRightDirect
+serial, stock toolchain success QS.Data.TransverseInvRawNormal
+serial, stock toolchain success QS.Lib.ClockCurveBranchTest
+no additional success shown here FastIdentity
+no additional success shown here LinearIdentity
+no additional success shown here QS.Lib.ShellCutCheck
+no additional success shown here QS.Proofs.AlgStarDirect
+no additional success shown here QS.Proofs.ClockProfileSteps
+downstream and application successes in merge and selection logs 300
+successful main interventions with limited-cache compiler upstream, original source 41
+target QS.Proofs.Rigidity checked 4101 of 4320 remaining 219 unmet with all direct local imports checked 8
+  next FastIdentity, LinearIdentity, QS.Lib.ClockOrdinaryPoleDivergentCheck, QS.Lib.ClockZeroPlaceSlowChecks, QS.Lib.ShellCutCheck, QS.Proofs.AlgStarDirect, QS.Proofs.ClockProfileSteps, QS.Proofs.PlaceSpinLiftDropVerify
+target Closed checked 4187 of 4407 remaining 220 unmet with all direct local imports checked 8
+target QS.Proofs.RankOneCircle checked 1374 of 1476 remaining 102 unmet with all direct local imports checked 2
+target QS.Proofs.DefiniteCircle checked 2584 of 2751 remaining 167 unmet with all direct local imports checked 8
+target QS.Proofs.TransverseKernelRigidity checked 1124 of 1225 remaining 101 unmet with all direct local imports checked 2
+target QS.Proofs.PressureP5Rigidity checked 2516 of 2682 remaining 166 unmet with all direct local imports checked 8
+Successful modules among the original 4318, excluding the two additional split inputs 4101
+Omissions with complete local imports in this mixed compilation:
+  at boundary QS.Lib.ClockOrdinaryPoleDivergentCheck
+  at boundary QS.Lib.ClockZeroPlaceSlowChecks
+  at boundary QS.Lib.ShellCutCheck
+  at boundary QS.Proofs.AlgStarDirect
+  at boundary QS.Proofs.ClockProfileSteps
+  at boundary QS.Proofs.PlaceSpinLiftDropVerify
+Stock including serial elaboration and stock replay of variant modules, with ordinary descendants
+standalone stock replays ['QS.Data.AlgStarMixed', 'QS.Data.TransverseEndSliceFour', 'QS.Data.TransverseInvScaledRows', 'QS.Lib.ClockCurveExclusionShiftChecks', 'QS.Lib.ClockDiskInputWeightFour', 'QS.Lib.ClockEndBalanceCoupledLarge', 'QS.Lib.ClockEndBalanceFullLarge', 'QS.Lib.ClockEndBalanceInnerLarge', 'QS.Lib.ClockOrdinaryPoleProfile', 'QS.Lib.ClockPhaseSlowChecks', 'QS.Lib.ClockZeroPlaceInitialChecks', 'QS.Lib.IndependentClockExclusionLinearLast', 'QS.Lib.IndependentClockExclusionSeriesInitial', 'QS.Proofs.AlgFastConicScale', 'QS.Proofs.LargeTiltEndpointCheck', 'QS.Proofs.PlaceZeroSignedHighplus', 'QS.Proofs.TransverseCenterRightDirect']
+successful original main modules 3888 out of 4318
+Named collected axiom reports
+dependencies reported checklist-side.log 9 outside whitelist []
+dependencies reported rankfour.log 4 outside whitelist []
+dependencies reported conics.log 5 outside whitelist []
+dependencies reported alg.log 1 outside whitelist []
+dependencies reported slow-split.log 12 outside whitelist []
+dependencies reported place-tests.log 3 outside whitelist []
+dependencies reported clockfew.log 0 outside whitelist []
+dependencies reported placefront.log 1 outside whitelist []
+dependencies reported checklist-best.log 7 outside whitelist []
+dependencies reported checklist-progress.log 9 outside whitelist []
+dependencies reported other.log 0 outside whitelist []
+dependencies reported best-join.log 27 outside whitelist []
+dependencies reported checklist-clock.log 7 outside whitelist []
+dependencies reported checklist-final.log 9 outside whitelist []
+dependencies reported clock-all.log 0 outside whitelist []
+dependencies reported clock-more.log 0 outside whitelist []
+dependencies reported place-small.log 1 outside whitelist []
+dependencies reported horizon-join.log 19 outside whitelist []
+dependencies reported narrow-join.log 19 outside whitelist []
+dependencies reported final-join.log 27 outside whitelist []
+dependencies reported clock-join.log 23 outside whitelist []
+dependencies reported place-proof.log 2 outside whitelist []
+dependencies reported assembly.log 9 outside whitelist []
+dependencies reported Slope.log 2 outside whitelist []
+dependencies reported Moving.log 5 outside whitelist []
+dependencies reported pressure-part.log 11 outside whitelist []
+dependencies reported rank-replayed.log 4 outside whitelist []
+dependencies reported ranktwo.log 4 outside whitelist []
+dependencies reported independent.log 1 outside whitelist []
+dependencies reported place.log 0 outside whitelist []
+dependencies reported joined.log 3 outside whitelist []
+dependencies reported calculations.log 2 outside whitelist []
+dependencies reported Axioms.log 33 outside whitelist []
+dependencies reported test-body.log 6 outside whitelist []
+dependencies reported memo-axioms.log 12 outside whitelist []
+dependencies reported frontier.log 86 outside whitelist []
+dependencies reported resolved-stock.log 11 outside whitelist []
+dependencies reported resolved-memo.log 11 outside whitelist []
+dependencies reported parts-stock.log 7 outside whitelist []
+dependencies reported parts-memo.log 7 outside whitelist []
+dependencies reported RowReduction.log 11 outside whitelist []
+dependencies reported Closed.log 0 outside whitelist []
+dependencies reported merge.log 53 outside whitelist []
+dependencies reported build.log 81 outside whitelist []
+dependencies reported replication-complete.log 12 outside whitelist []

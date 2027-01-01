@@ -1,0 +1,82 @@
+2026-12-28T05:19:42 base .tmp/build output .tmp/conditional3 cuts ['angular', 'clock', 'mixed', 'quartic', 'shell', 'star', 'tilt'] changed graph 186
+Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9, Release)
+
+2026-12-28T05:19:43 RUN QS.Proofs.AngularHOneCheck lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional3/src -o .tmp/conditional3/build/QS/Proofs/AngularHOneCheck.olean .tmp/conditional3/src/QS/Proofs/AngularHOneCheck.lean
+.tmp/conditional3/src/QS/Proofs/AngularHOneCheck.lean:23:8: warning: The instance assumption `[AngularTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : AngularTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.AngularHOne.System.AngularTest : Prop
+number of parameters: 0
+fields:
+  QS.AngularHOne.System.AngularTest.direct : test = true
+constructor:
+  QS.AngularHOne.System.AngularTest.mk (direct : test = true) : AngularTest
+
+2026-12-28T05:19:49 OK QS.Proofs.AngularHOneCheck sec 5.099
+2026-12-28T05:19:49 RUN QS.Data.LargeTiltSeries lean -j1 -DautoImplicit=false -DrelaxedAutoImplicit=false --root=.tmp/conditional3/src -o .tmp/conditional3/build/QS/Data/LargeTiltSeries.olean .tmp/conditional3/src/QS/Data/LargeTiltSeries.lean
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1494:35: error(lean.unknownIdentifier): Unknown identifier `times`
+
+Note: It is not possible to treat `times` as an implicitly bound variable here because the `autoImplicit` option is set to `false`.
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1495:35: error(lean.unknownIdentifier): Unknown identifier `times`
+
+Note: It is not possible to treat `times` as an implicitly bound variable here because the `autoImplicit` option is set to `false`.
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1497:46: error(lean.unknownIdentifier): Unknown identifier `v`
+
+Note: It is not possible to treat `v` as an implicitly bound variable here because the `autoImplicit` option is set to `false`.
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1499:34: error(lean.unknownIdentifier): Unknown identifier `times`
+
+Note: It is not possible to treat `times` as an implicitly bound variable here because the `autoImplicit` option is set to `false`.
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1502:43: error(lean.unknownIdentifier): Unknown identifier `v`
+
+Note: It is not possible to treat `v` as an implicitly bound variable here because the `autoImplicit` option is set to `false`.
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1504:8: warning: The instance assumption `[TiltTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : TiltTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1505:8: warning: The instance assumption `[TiltTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : TiltTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1513:16: error: maximum recursion depth has been reached
+use `set_option maxRecDepth <num>` to increase limit
+use `set_option diagnostics true` to get diagnostic information
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1506:8: warning: The instance assumption `[TiltTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : TiltTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+.tmp/conditional3/src/QS/Data/LargeTiltSeries.lean:1518:8: warning: The instance assumption `[TiltTest]` does not contain free variables.
+Instead of assuming it locally, please add a global instance with
+`instance : TiltTest := ...`
+
+Note: This linter can be disabled with `set_option linter.concreteInstances false`
+class QS.LargeTilt.Series.Data.TiltTest : Prop
+number of parameters: 0
+fields:
+  QS.LargeTilt.Series.Data.TiltTest.flow : testThrough (trial 22) 22 = true
+  QS.LargeTilt.Series.Data.TiltTest.pressure : checkRows rows (trial 22) = true
+  QS.LargeTilt.Series.Data.TiltTest.check_oddB : test rows [] false sorry oddB = true
+  QS.LargeTilt.Series.Data.TiltTest.check_oddW : test rows [] false sorry oddW = true
+  QS.LargeTilt.Series.Data.TiltTest.check_face : test rows [4] false (power normPoly 6) face = true
+  QS.LargeTilt.Series.Data.TiltTest.check_odd : test rows [1, 2, 5] false (power sorry 10) odd = true
+  QS.LargeTilt.Series.Data.TiltTest.check_mixed : test rows [3, 5] false (power normPoly 8) mixed = true
+  QS.LargeTilt.Series.Data.TiltTest.check_iso : test rows [3] true sorry iso = true
+  QS.LargeTilt.Series.Data.TiltTest.check_horiz : test rows [4] true horizontalB horiz = true
+  QS.LargeTilt.Series.Data.TiltTest.check_vert : test rows [0, 1] false verticalB vert = true
+  QS.LargeTilt.Series.Data.TiltTest.check_vertJ : test rows [0, 1] false sorry vertJ = true
+constructor:
+  QS.LargeTilt.Series.Data.TiltTest.mk (flow : testThrough (trial 22) 22 = true)
+    (pressure : checkRows rows (trial 22) = true) (check_oddB : test rows [] false sorry oddB = true)
+    (check_oddW : test rows [] false sorry oddW = true)
+    (check_face : test rows [4] false (power normPoly 6) face = true)
+    (check_odd : test rows [1, 2, 5] false (power sorry 10) odd = true)
+    (check_mixed : test rows [3, 5] false (power normPoly 8) mixed = true)
+    (check_iso : test rows [3] true sorry iso = true) (check_horiz : test rows [4] true horizontalB horiz = true)
+    (check_vert : test rows [0, 1] false verticalB vert = true)
+    (check_vertJ : test rows [0, 1] false sorry vertJ = true) : TiltTest
+
+2026-12-28T05:20:01 FAIL QS.Data.LargeTiltSeries 1
