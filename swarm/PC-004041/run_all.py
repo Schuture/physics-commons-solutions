@@ -2,7 +2,7 @@
 """
 End-to-end single-core reproduction script for PC-004041.
 Runs:
-  1. build_catalog.py          -> bh_nsc_dynamical_catalog.csv
+  1. build_catalog.py          -> bh_nsc_dynamical_catalog.csv, sigma_star_catalog.csv, gsh20_host_sigma_catalog.csv
   2. censored_demographics.py  -> demographics_results.json
   3. coevolution_model.py      -> coevolution_results.json
   4. make_figures.py           -> fig1_demographics_censored.png, fig2_coevolution_channels.png

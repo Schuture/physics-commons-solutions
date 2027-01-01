@@ -28,41 +28,102 @@ from scipy.special import logsumexp, ndtr, log_ndtr
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 CATALOG_CSV = os.path.join(SCRIPT_DIR, "bh_nsc_dynamical_catalog.csv")
 SIGMA_CSV = os.path.join(SCRIPT_DIR, "sigma_star_catalog.csv")
+GSH20_SIGMA_CSV = os.path.join(SCRIPT_DIR, "gsh20_host_sigma_catalog.csv")
 OUT_JSON = os.path.join(SCRIPT_DIR, "coevolution_results.json")
 
 _SIGMA_FIT_CACHE = None
 
 
-def fit_sigma_mstar_relation(csv_path=SIGMA_CSV):
+def fit_sigma_mstar_relation(csv_path=SIGMA_CSV, s0_clean=False):
     """
-    Deterministic OLS fit of log10(sigma_*/km s^-1) = a + b * (log10(M_*/Msun) - 10)
-    separately for ETGs (N=25) and LTGs (N=15) from archived sigma_star_catalog.csv.
+    Deterministic joint common-slope OLS fit of like-for-like host velocity dispersions:
+      log10(sigma_*/km s^-1) = a_ETG + delta_LTG * 1_LTG + slope * (log10(M_*/Msun) - 10)
+    from archived host-only dispersion catalogs (sigma_star_catalog.csv: N=38 catalog hosts,
+    32 ETGs + 6 bulge-bearing LTGs; or gsh20_host_sigma_catalog.csv: N=111 GSH20 Tables 6-8).
     """
     global _SIGMA_FIT_CACHE
-    if _SIGMA_FIT_CACHE is not None and csv_path == SIGMA_CSV:
+    if _SIGMA_FIT_CACHE is not None and csv_path == SIGMA_CSV and not s0_clean:
         return _SIGMA_FIT_CACHE
-    by_type = {1: [], 2: []}
+    s0_fix = {"NGC2787", "NGC3489", "NGC4371", "NGC4762"}
+    rows_all = []
     with open(csv_path, newline="") as f:
         for row in csv.DictReader(f):
             gt = int(row["galtype"])
-            by_type[gt].append((float(row["log_mstar"]), float(row["sigma_star_kms"])))
-    fit = {}
-    for gt, key in [(1, "LTG"), (2, "ETG")]:
-        x = np.array([r[0] - 10.0 for r in by_type[gt]], dtype=float)
-        y = np.log10(np.array([r[1] for r in by_type[gt]], dtype=float))
-        slope, intercept = np.polyfit(x, y, 1)
-        scatter = float(np.std(y - (intercept + slope * x)))
-        fit[key] = {
-            "N": len(by_type[gt]),
-            "intercept_log10": float(intercept),
-            "sig10_kms": float(10.0 ** intercept),
-            "slope": float(slope),
-            "scatter_dex": scatter,
-        }
-    fit["common_slope"] = 0.5 * (fit["ETG"]["slope"] + fit["LTG"]["slope"])
-    if csv_path == SIGMA_CSV:
+            if s0_clean and row["object"] in s0_fix:
+                gt = 2
+            rows_all.append((gt, float(row["log_mstar"]), float(row["sigma_star_kms"])))
+
+    x = np.array([r[1] - 10.0 for r in rows_all], dtype=float)
+    y = np.log10(np.array([r[2] for r in rows_all], dtype=float))
+    is_ltg = np.array([1.0 if r[0] == 1 else 0.0 for r in rows_all], dtype=float)
+    X = np.vstack([np.ones(len(rows_all)), is_ltg, x]).T
+    beta, *_ = np.linalg.lstsq(X, y, rcond=None)
+    resid = y - X @ beta
+    dof = max(len(rows_all) - 3, 1)
+    se = np.sqrt(np.diag(np.linalg.inv(X.T @ X) * float(np.sum(resid ** 2)) / dof))
+    rms = float(np.std(resid))
+
+    n_etg = int(np.sum(is_ltg == 0.0))
+    n_ltg = int(np.sum(is_ltg == 1.0))
+    a_etg, d_ltg, slope = float(beta[0]), float(beta[1]), float(beta[2])
+    a_ltg = a_etg + d_ltg
+    fit = {
+        "N_total": len(rows_all),
+        "ETG": {
+            "N": n_etg,
+            "intercept_log10": a_etg,
+            "sig10_kms": float(10.0 ** a_etg),
+            "slope": slope,
+            "scatter_dex": float(np.std(resid[is_ltg == 0.0])),
+        },
+        "LTG": {
+            "N": n_ltg,
+            "intercept_log10": a_ltg,
+            "sig10_kms": float(10.0 ** a_ltg),
+            "slope": slope,
+            "scatter_dex": float(np.std(resid[is_ltg == 1.0])),
+        },
+        "common_slope": slope,
+        "se_slope": float(se[2]),
+        "delta_log_sig_LTG_minus_ETG": d_ltg,
+        "se_delta_log_sig": float(se[1]),
+        "rms_dex": rms,
+    }
+    if csv_path == SIGMA_CSV and not s0_clean:
         _SIGMA_FIT_CACHE = fit
     return fit
+
+
+def get_sami_oh2020_host_sigma_fit():
+    """
+    Published unbiased IFU like-for-like host velocity dispersion scaling from the
+    SAMI Galaxy Survey (Oh et al. 2020, MNRAS 495:4638, arXiv:2005.06474, Eq. 9 & Table 1):
+      Fiducial FJ_0.8 (B/T > 0.8): log10(sigma_e) = 0.285 * log10(M*/Msun) - 0.845
+        -> at 10^10 Msun: 2.005 (101.16 km/s)
+      Whole-galaxy offsets from FJ_0.8 (Table 1):
+        ETG: -0.034 +- 0.005 dex (MAD = 0.066 -> std ~ 0.098 dex)
+        LTG: -0.149 +- 0.006 dex (MAD = 0.057 -> std ~ 0.085 dex)
+      Component offsets from FJ_0.8 (Table 1):
+        ETG bulge: +0.046 +- 0.005 dex; LTG bulge: -0.006 +- 0.014 dex
+        LTG disk:  -0.244 +- 0.008 dex.
+    """
+    fj_10 = 0.285 * 10.0 - 0.845  # 2.005
+    a_etg = fj_10 - 0.034
+    a_ltg = fj_10 - 0.149
+    d_whole = -0.149 - (-0.034)
+    se_whole = math.hypot(0.006, 0.005)
+    return {
+        "source": "Oh et al. (2020, MNRAS 495:4638, arXiv:2005.06474, Eq. 9 & Table 1)",
+        "ETG": {"intercept_log10": a_etg, "sig10_kms": float(10.0 ** a_etg), "slope": 0.285, "scatter_dex": 0.098},
+        "LTG": {"intercept_log10": a_ltg, "sig10_kms": float(10.0 ** a_ltg), "slope": 0.285, "scatter_dex": 0.085},
+        "common_slope": 0.285,
+        "delta_log_sig_LTG_minus_ETG": d_whole,
+        "se_delta_log_sig": se_whole,
+        "bulge_vs_disk_delta_log_sig": -0.244 - 0.046,
+        "bulge_vs_disk_se": math.hypot(0.008, 0.005),
+        "bulge_vs_bulge_delta_log_sig": -0.006 - 0.046,
+        "bulge_vs_bulge_se": math.hypot(0.014, 0.005),
+    }
 
 # Physical constants (IAU/CODATA)
 G_PC_MSUN_KMS2 = 4.300917270e-3  # pc (km/s)^2 / Msun
@@ -118,34 +179,49 @@ def verify_analytical_propositions():
         }
     out["proposition_1_insitu_ode"] = prop1_errors
 
-    # --- Proposition 2: Momentum-cap transition mass M_trans and tidal disruption threshold ---
-    # M_sigma = 1.3e8 * (sigma / 200 km/s)^4 (King 2003 / KH13)
-    # M_NSC = M_NSC,10 * (M_star / 1e10)^0.48 (Neumayer+2020 Eq. 1: log M_NSC = 0.48 log(M*/1e9) + 6.51 -> at 1e10: 6.99)
-    # Deterministically OLS-fitted to archived sigma_star_catalog.csv (N=25 ETG, N=15 LTG):
-    sig_fit = fit_sigma_mstar_relation()
-    M_sig_200 = 1.3e8
-    M_nsc_10 = 10.0 ** 6.99
+    # --- Proposition 2 (Revised): Like-for-like host-dispersion King-cap bound & GC tidal cutoff ---
+    # M_sigma = 1.3e8 * (sigma_host / 200 km/s)^4 (King 2003 / KH13)
+    # M_NSC = 10^6.99 * (M_star / 1e10)^0.48 (Neumayer+2020 Eq. 1)
+    # Evaluated across three strictly like-for-like HOST velocity-dispersion benchmarks
+    # (explicitly excluding nuclear star cluster dispersions in bulgeless spirals):
+    sig_cat = fit_sigma_mstar_relation(SIGMA_CSV)
+    sig_gsh = fit_sigma_mstar_relation(GSH20_SIGMA_CSV, s0_clean=False)
+    sig_gsh_clean = fit_sigma_mstar_relation(GSH20_SIGMA_CSV, s0_clean=True)
+    sig_sami = get_sami_oh2020_host_sigma_fit()
+
     gamma_nsc = 0.48
-    delta_sig = sig_fit["common_slope"]
-    sig10_etg = sig_fit["ETG"]["sig10_kms"]
-    sig10_ltg = sig_fit["LTG"]["sig10_kms"]
-    q10_etg = (M_sig_200 * (sig10_etg / 200.0) ** 4) / M_nsc_10
-    q10_ltg = (M_sig_200 * (sig10_ltg / 200.0) ** 4) / M_nsc_10
-    slope_q = 4.0 * delta_sig - gamma_nsc
-    log_Mtrans_etg = 10.0 - math.log10(q10_etg) / slope_q
-    log_Mtrans_ltg = 10.0 - math.log10(q10_ltg) / slope_q
-    delta_log_q_morph = 4.0 * math.log10(sig10_ltg / sig10_etg)
+    def king_pred(sfit):
+        d_sig = sfit["delta_log_sig_LTG_minus_ETG"]
+        se_d = sfit["se_delta_log_sig"]
+        sl = sfit["common_slope"]
+        return {
+            "sig10_ETG_kms": float(sfit["ETG"]["sig10_kms"]),
+            "sig10_LTG_kms": float(sfit["LTG"]["sig10_kms"]),
+            "delta_log_sig_dex": float(d_sig),
+            "se_delta_log_sig_dex": float(se_d),
+            "king_4x_delta_log_q_dex": float(4.0 * d_sig),
+            "se_king_4x_delta_log_q_dex": float(4.0 * se_d),
+            "sigma_slope": float(sl),
+            "king_equilibrium_beta_q": float(4.0 * sl - gamma_nsc),
+        }
+
     # Tidal disruption threshold q_tid = (lambda_dep^3 / 2) * (rho_GC / rho_NSC)
-    # With lambda_dep = 2, rho_GC = 2.5e3 Msun/pc^3, rho_NSC = 1.8e4 Msun/pc^3
+    # With lambda_dep = 2, rho_GC = 2.5e3 Msun/pc^3, rho_NSC = 1.8e4 Msun/pc^3 (independent of sigma_*)
     q_tid = (2.0 ** 3 / 2.0) * (2.5e3 / 1.8e4)
+    p2_cat = king_pred(sig_cat)
+    p2_gsh = king_pred(sig_gsh)
+    p2_gsh_clean = king_pred(sig_gsh_clean)
+    p2_sami = king_pred(sig_sami)
+    p2_sami["etg_bulge_vs_ltg_disk_4x_dex"] = float(4.0 * sig_sami["bulge_vs_disk_delta_log_sig"])
+    p2_sami["etg_bulge_vs_ltg_disk_se_dex"] = float(4.0 * sig_sami["bulge_vs_disk_se"])
+    p2_sami["etg_bulge_vs_ltg_bulge_4x_dex"] = float(4.0 * sig_sami["bulge_vs_bulge_delta_log_sig"])
+    p2_sami["etg_bulge_vs_ltg_bulge_se_dex"] = float(4.0 * sig_sami["bulge_vs_bulge_se"])
+
     out["proposition_2_scaling"] = {
-        "sigma_mstar_ols_fit": sig_fit,
-        "q_at_1e10_ETG": float(q10_etg),
-        "q_at_1e10_LTG": float(q10_ltg),
-        "delta_log_q_LTG_minus_ETG_dex": float(delta_log_q_morph),
-        "slope_dlogq_dlogMstar_equilibrium": float(slope_q),
-        "log_Mtrans_ETG": float(log_Mtrans_etg),
-        "log_Mtrans_LTG": float(log_Mtrans_ltg),
+        "catalog_host_only_N38": {"fit": sig_cat, "king_prediction": p2_cat},
+        "gsh20_tables6to8_N111": {"fit": sig_gsh, "king_prediction": p2_gsh},
+        "gsh20_tables6to8_s0cleaned_N111": {"fit": sig_gsh_clean, "king_prediction": p2_gsh_clean},
+        "sami_oh2020_whole_galaxy": {"fit": sig_sami, "king_prediction": p2_sami},
         "q_tidal_disruption_threshold": float(q_tid),
     }
 
@@ -180,7 +256,10 @@ def verify_analytical_propositions():
     print("=== PART A: ANALYTICAL PROPOSITION VERIFICATION ===")
     for k, v in prop1_errors.items():
         print(f"  Prop 1 [{k:15s}]: max rel err = {v['max_rel_err_vs_DOP853']:.2e}")
-    print(f"  Prop 2: dlogq(LTG-ETG)={delta_log_q_morph:+.2f} dex, logM_trans(ETG)={log_Mtrans_etg:.2f}, logM_trans(LTG)={log_Mtrans_ltg:.2f}, q_tid={q_tid:.2f}")
+    print(f"  Prop 2 [Catalog host N=38]:   4*dlogsig = {p2_cat['king_4x_delta_log_q_dex']:+.2f}+-{p2_cat['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_cat['king_equilibrium_beta_q']:.2f}")
+    print(f"  Prop 2 [GSH20 T6-8 N=111]:    4*dlogsig = {p2_gsh['king_4x_delta_log_q_dex']:+.2f}+-{p2_gsh['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_gsh['king_equilibrium_beta_q']:.2f}")
+    print(f"  Prop 2 [SAMI Oh+2020 whole]:  4*dlogsig = {p2_sami['king_4x_delta_log_q_dex']:+.2f}+-{p2_sami['se_king_4x_delta_log_q_dex']:.2f} dex, beta_eq={p2_sami['king_equilibrium_beta_q']:.2f} (bulge-vs-disk: {p2_sami['etg_bulge_vs_ltg_disk_4x_dex']:+.2f} dex)")
+    print(f"  Prop 2 [GC tidal cutoff]:     q_tid = {q_tid:.2f}")
     for k, v in prop3_checks.items():
         print(f"  Prop 3 [{k:22s}]: exact={v['f_exact']:.4f}, MC={v['f_mc']:.4f} (z={v['z_score']:+.2f}), f*={v['f_asymptotic']:.3f}")
     return out
@@ -257,13 +336,13 @@ def simulate_galaxy_population(
     M_star_final = 10.0 ** np.asarray(log_mstar_grid, dtype=float)  # (G,)
     dt = (T_HUBBLE_GYR - 0.5) / n_steps
 
-    # Empirical host scaling relations deterministically OLS-fitted from archived sigma_star_catalog.csv
-    # (N=25 ETG, N=15 LTG from Greene+2020 Tables 1,3,5-7, NW12 Tables 0-1, KH13 Table 1, Thater+23, Nguyen+22):
-    sig_fit = fit_sigma_mstar_relation()
+    # Empirical host scaling relations deterministically OLS-fitted from audited host-only sigma_star_catalog.csv
+    # (or optional override via params["sigma_fit_override"] for SAMI Oh+2020 / GSH20 Tables 6-8 sensitivity checks):
+    sig_fit = params.get("sigma_fit_override") or fit_sigma_mstar_relation()
     key_t = "ETG" if galtype == 2 else "LTG"
     sig10 = sig_fit[key_t]["sig10_kms"]
     delta_sig = sig_fit[key_t]["slope"]
-    sig_scatter = sig_fit[key_t]["scatter_dex"]
+    sig_scatter = sig_fit.get("rms_dex", sig_fit[key_t]["scatter_dex"])
     sig_star_z0 = sig10 * (M_star_final[:, None] / 1e10) ** delta_sig * 10.0 ** rng.normal(0.0, sig_scatter, size=(G, n_pop))
     sig_star_z0 = np.clip(sig_star_z0, 10.0, 420.0)
 
@@ -822,10 +901,49 @@ def main():
             "ll_scope1_44": ll1, "ll_scope2_55": ll2,
             "etg_9p4_q50": se[4]["log_q_50"], "etg_9p4_f": se[4]["f_bh_given_nsc"],
             "ltg_9p4_q50": sl[4]["log_q_50"], "ltg_9p4_f": sl[4]["f_bh_given_nsc"],
-            "etg_11p5_fnsc": se[18]["f_nsc"],
+            "etg_10p6_q50": se[12]["log_q_50"], "ltg_10p6_q50": sl[12]["log_q_50"],
+            "etg_11p5_fnsc": se[18]["f_nsc"], "ltg_11p5_fnsc": sl[18]["f_nsc"],
         }
-        print(f"  [Ablation {ab_name:18s}] lnL(44)={ll1:7.2f} | lnL(55)={ll2:7.2f} | ETG9.4 q50={se[4]['log_q_50']:+.2f} f={se[4]['f_bh_given_nsc']:.2f} | LTG9.4 q50={sl[4]['log_q_50']:+.2f} f={sl[4]['f_bh_given_nsc']:.2f} | ETG11.5 f_nsc={se[18]['f_nsc']:.2f}")
+        print(f"  [Ablation {ab_name:18s}] lnL(44)={ll1:7.2f} | lnL(55)={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f} | ETG11.5 f_nsc={se[18]['f_nsc']:.2f}")
     results["ablation_study"] = ablation
+
+    # 5. Host-Dispersion Prescription Sensitivity Check (SAMI Oh+2020 whole-galaxy, extreme bulge-vs-disk, & GSH20 Tables 6-8)
+    print("\n=== PART F: HOST-DISPERSION PRESCRIPTION SENSITIVITY CHECK (SAMI OH+2020 & GSH20 T6-8) ===")
+    sami_bd = {
+        "ETG": {"sig10_kms": float(10.0 ** (2.005 + 0.046)), "slope": 0.285, "scatter_dex": 0.082},
+        "LTG": {"sig10_kms": float(10.0 ** (2.005 - 0.244)), "slope": 0.285, "scatter_dex": 0.085},
+        "common_slope": 0.285,
+    }
+    host_sens = {}
+    for hname, sfit_alt in [
+        ("sami_oh2020_whole",         get_sami_oh2020_host_sigma_fit()),
+        ("sami_oh2020_bulge_vs_disk", sami_bd),
+        ("gsh20_tables6to8",          fit_sigma_mstar_relation(GSH20_SIGMA_CSV)),
+    ]:
+        h_out = {}
+        for ab_name, overrides in [
+            ("full_coupled",    {}),
+            ("no_binary_scour", {"use_scouring": False}),
+            ("no_agn_mom_cap",  {"use_agn_cap": False}),
+            ("no_gw_recoil",    {"use_recoil": False}),
+        ]:
+            p_h = dict(p_conv)
+            p_h["sigma_fit_override"] = sfit_alt
+            p_h.update(overrides)
+            mb_l, mn_l = simulate_galaxy_population(log_mstar_grid, 1, p_h, mode=best_mode, n_pop=8000, n_steps=100, seed=31415)
+            mb_e, mn_e = simulate_galaxy_population(log_mstar_grid, 2, p_h, mode=best_mode, n_pop=8000, n_steps=100, seed=31415)
+            ll1, ll2 = score_model_censored_likelihood(mb_l, mn_l, mb_e, mn_e, log_mstar_grid, catalog)
+            sl = summarize_population(mb_l, mn_l, log_mstar_grid)
+            se = summarize_population(mb_e, mn_e, log_mstar_grid)
+            h_out[ab_name] = {
+                "ll_scope1_44": ll1, "ll_scope2_55": ll2,
+                "etg_9p4_q50": se[4]["log_q_50"], "ltg_9p4_q50": sl[4]["log_q_50"],
+                "etg_10p6_q50": se[12]["log_q_50"], "ltg_10p6_q50": sl[12]["log_q_50"],
+                "etg_11p5_fnsc": se[18]["f_nsc"],
+            }
+            print(f"  [{hname:18s} | {ab_name:15s}] lnL44={ll1:7.2f} lnL55={ll2:7.2f} | ETG9.4={se[4]['log_q_50']:+.2f} LTG9.4={sl[4]['log_q_50']:+.2f} | ETG10.6={se[12]['log_q_50']:+.2f} LTG10.6={sl[12]['log_q_50']:+.2f}")
+        host_sens[hname] = h_out
+    results["host_sigma_sensitivity"] = host_sens
 
     with open(OUT_JSON, "w") as f:
         json.dump(results, f, indent=2)

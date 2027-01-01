@@ -69,7 +69,7 @@ def load_catalog(variant="baseline"):
                 "object": obj, "galtype": gt, "log_mstar": lm,
                 "log_mbh": lbh, "err_log_mbh": ebh, "bh_ulimit": bul,
                 "log_mnsc": lnsc, "err_log_mnsc": ensc, "nsc_ulimit": nul,
-                "log_q": lbh - lnsc, "ul_type": ult
+                "log_q": lbh - lnsc, "ul_type": ult, "in_nsb20": int(r["in_nsb20"])
             })
     return rows
 
@@ -118,18 +118,29 @@ def reverse_kaplan_meier_left(y_vals, is_ul):
             median_y = y_pt
             break
         prev_S = s_after
-    if median_y is None:
+    n_det = int(np.sum(event == 1))
+    n_ul = int(np.sum(event == 0))
+    unidentified_no_det = (n_det == 0)
+    if unidentified_no_det:
+        median_y = None
+        median_is_ul = True
+    elif median_y is None:
         # Even at the lowest detection, F >= 0.5 -> at least 50% of mass lies at or below min detection!
         median_is_ul = True
-        median_y = min(y_vals[event == 1]) if np.any(event == 1) else float(np.median(y_vals))
+        median_y = float(np.min(y_vals[event == 1]))
+    else:
+        median_y = float(median_y)
     return {
         "n_total": int(n),
-        "n_det": int(np.sum(event == 1)),
-        "n_ul": int(np.sum(event == 0)),
+        "n_det": n_det,
+        "n_ul": n_ul,
+        "unidentified_no_detections": bool(unidentified_no_det),
         "S_tail_below_min_det": float(S_min),
-        "km_median_log_q": float(median_y),
+        "km_median_log_q": median_y,
         "km_median_is_upper_bound": bool(median_is_ul),
-        "det_only_median_log_q": float(np.median(y_vals[event == 1])) if np.any(event == 1) else None,
+        "det_only_median_log_q": float(np.median(y_vals[event == 1])) if n_det > 0 else None,
+        "ul_median_log_q": float(np.median(y_vals[event == 0])) if n_ul > 0 else None,
+        "ul_min_log_q": float(np.min(y_vals[event == 0])) if n_ul > 0 else None,
         "curve": [(float(p[0]), float(p[1]), float(p[2])) for p in points],
     }
 
@@ -759,15 +770,288 @@ def fit_global_models(rows, scope="nucleated", k_cl=None, n_gh=64, n_steps=30000
     return out
 
 
+def reverse_gehan_peto_test(y, is_ul, group, n_perm=20000, seed=42):
+    """
+    Distribution-free two-sample tests for LEFT-censored data (mapping Z = -Y to right-censored).
+    Computes exact Gehan-Wilcoxon U-statistic and reverse Peto-Prentice generalized Wilcoxon score
+    statistic with exact permutation two-sided p-values (zero parametric/log-normal assumptions).
+    group: 1 = LTG, 0 = ETG. Negative Z => LTG systematically lower than ETG in Y.
+    """
+    y = np.asarray(y, dtype=float)
+    ul = np.asarray(is_ul, dtype=int)
+    g = np.asarray(group, dtype=int)
+    n = len(y)
+    z = -y
+    e = 1 - ul
+
+    # 1. Exact Gehan-Wilcoxon scores on left-censored Y
+    scores_g = np.zeros(n)
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                continue
+            i_lt_j = (e[j] == 1) and ((z[i] > z[j]) or (z[i] == z[j] and e[i] == 0))
+            i_gt_j = (e[i] == 1) and ((z[j] > z[i]) or (z[j] == z[i] and e[j] == 0))
+            if i_lt_j:
+                scores_g[i] -= 1.0
+            elif i_gt_j:
+                scores_g[i] += 1.0
+
+    # 2. Reverse Peto-Prentice scores on Z = -Y using modified KM S_tilde
+    uniq_ev = np.unique(z[e == 1])
+    S_map = {}
+    S_cur = 1.0
+    for t in uniq_ev:
+        at_risk = np.sum(z >= t)
+        d = np.sum((z == t) & (e == 1))
+        S_cur *= (1.0 - d / (at_risk + 1.0))
+        S_map[t] = S_cur
+    scores_pp = np.zeros(n)
+    ev_sorted = np.sort(uniq_ev)
+    for i in range(n):
+        if e[i] == 1:
+            idx = np.searchsorted(ev_sorted, z[i], side="left")
+            s_prev = 1.0 if idx == 0 else S_map[ev_sorted[idx - 1]]
+            s_cur = S_map[z[i]]
+            scores_pp[i] = (s_prev + s_cur) - 1.0
+        else:
+            idx = np.searchsorted(ev_sorted, z[i], side="right")
+            s_prev = 1.0 if idx == 0 else S_map[ev_sorted[idx - 1]]
+            scores_pp[i] = s_prev - 1.0
+
+    obs_g = float(np.sum(scores_g[g == 1]))
+    obs_pp = float(np.sum(scores_pp[g == 1]))
+    rng = np.random.default_rng(seed)
+    n1 = int(np.sum(g == 1))
+    cnt_g = cnt_pp = 0
+    for _ in range(n_perm):
+        idx = rng.choice(n, size=n1, replace=False)
+        tg = float(np.sum(scores_g[idx]))
+        tp = float(np.sum(scores_pp[idx]))
+        if abs(tg) >= abs(obs_g) - 1e-12:
+            cnt_g += 1
+        if abs(tp) >= abs(obs_pp) - 1e-12:
+            cnt_pp += 1
+
+    def perm_z(sc, obs):
+        m = float(np.mean(sc))
+        v = float(np.var(sc, ddof=1)) * n1 * (n - n1) / n
+        return float((obs - n1 * m) / math.sqrt(max(v, 1e-12)))
+
+    return {
+        "n_total": int(n), "n_etg": int(n - n1), "n_ltg": int(n1),
+        "gehan_z": perm_z(scores_g, obs_g), "gehan_p_two_sided": float((cnt_g + 1) / (n_perm + 1)),
+        "peto_prentice_z": perm_z(scores_pp, obs_pp), "peto_prentice_p_two_sided": float((cnt_pp + 1) / (n_perm + 1)),
+    }
+
+
+def compare_with_gsh20_nsb20(rows_base):
+    """
+    Quantitative comparison with the closest prior scaling relations:
+    - Greene, Strader & Ho (2020, arXiv:1911.09678, Sec. 8.2 & Supplemental Table 9):
+      M_BH - M_* with upper limits at M0 = 3e10 Msun:
+        Early: alpha = 7.89 +- 0.09, beta = 1.33 +- 0.12, eps = 0.65 +- 0.05
+        Late (limits): alpha = 6.70 +- 0.13, beta = 1.61 +- 0.24, eps = 0.65 +- 0.09
+    - Neumayer, Seth & Boker (2020, arXiv:2001.03626, Eq. 1):
+      log M_NSC = 6.51 + 0.48 * log(M*/1e9) = 6.99 + 0.48 * log(M*/1e10), scatter ~ 0.60 dex.
+    Also fits M_BH(M*, type) (censored Bayesian) and M_NSC(M*, type) (OLS) directly on the
+    EXACT same N=44 nucleated dynamical sample, tests within-galaxy residual correlation on
+    the N=23 coexisting detections, and compares pre-2020 (in_nsb20==1) vs post-2020 updated samples.
+    """
+    from scipy.stats import pearsonr, spearmanr
+
+    # 1. Exact algebraic prediction from GSH20 Table 9 minus NSB20 Eq. 1
+    log_3 = math.log10(3.0)
+    etg_a3, etg_ea3, etg_b, etg_eb = 7.89, 0.09, 1.33, 0.12
+    ltg_a3, ltg_ea3, ltg_b, ltg_eb = 6.70, 0.13, 1.61, 0.24
+    # At 1e10 Msun: log(M*/3e10) = -log10(3)
+    etg_a10 = etg_a3 - etg_b * log_3
+    etg_ea10 = math.hypot(etg_ea3, etg_eb * log_3)
+    ltg_a10 = ltg_a3 - ltg_b * log_3
+    ltg_ea10 = math.hypot(ltg_ea3, ltg_eb * log_3)
+    delta_3e10 = ltg_a3 - etg_a3
+    edelta_3e10 = math.hypot(ltg_ea3, etg_ea3)
+    delta_1e10 = ltg_a10 - etg_a10
+    edelta_1e10 = math.hypot(ltg_ea10, etg_ea10)
+    # Subtract NSB20 Eq. 1 (log M_NSC = 6.99 +- 0.04 + (0.48 +- 0.04) * log(M*/1e10))
+    nsc_a10, nsc_b = 6.99, 0.48
+    pred_q_etg_1e10 = etg_a10 - nsc_a10
+    pred_q_ltg_1e10 = ltg_a10 - nsc_a10
+    pred_slope_etg = etg_b - nsc_b
+    pred_slope_ltg = ltg_b - nsc_b
+
+    # 2. Direct M_NSC(M*, type) OLS and censored Bayesian M_BH(M*, type) on the SAME N=44 nucleated sample
+    sub = [r for r in rows_base if r["galtype"] in (1, 2) and r["nsc_ulimit"] == 0]
+    x = np.array([r["log_mstar"] - 10.0 for r in sub], dtype=float)
+    is_ltg = np.array([1.0 if r["galtype"] == 1 else 0.0 for r in sub], dtype=float)
+    y_bh = np.array([r["log_mbh"] for r in sub], dtype=float)
+    e_bh = np.array([r["err_log_mbh"] for r in sub], dtype=float)
+    y_nsc = np.array([r["log_mnsc"] for r in sub], dtype=float)
+    bh_ul = np.array([r["bh_ulimit"] for r in sub], dtype=int)
+    n_obs = len(sub)
+
+    # OLS M_NSC(M*, type) on N=44
+    X = np.vstack([np.ones(n_obs), is_ltg, x]).T
+    b_nsc, *_ = np.linalg.lstsq(X, y_nsc, rcond=None)
+    res_nsc = y_nsc - X @ b_nsc
+    se_nsc = np.sqrt(np.diag(np.linalg.inv(X.T @ X) * float(np.sum(res_nsc ** 2)) / (n_obs - 3)))
+    nsc_fit = {
+        "n_obs": n_obs,
+        "alpha_ETG_1e10": float(b_nsc[0]), "se_alpha_ETG": float(se_nsc[0]),
+        "delta_LTG": float(b_nsc[1]), "se_delta_LTG": float(se_nsc[1]),
+        "beta": float(b_nsc[2]), "se_beta": float(se_nsc[2]),
+        "rms_dex": float(np.std(res_nsc)),
+    }
+
+    # Censored Bayesian M_BH(M*, type) on the SAME N=44 nucleated sample
+    def ll_mbh(mu, sigma):
+        ll = np.empty(n_obs)
+        det_m = (bh_ul == 0)
+        ul_m = (bh_ul == 1)
+        var = sigma * sigma + e_bh[det_m] ** 2
+        ll[det_m] = -0.5 * (np.log(2.0 * np.pi * var) + (y_bh[det_m] - mu[det_m]) ** 2 / var)
+        ll[ul_m] = log_ndtr((y_bh[ul_m] - mu[ul_m]) / sigma)
+        return ll
+
+    b_m1 = [(4.0, 9.5), (-0.5, 3.5), (0.15, 2.5)]
+    lp_m1 = -sum(math.log(b[1] - b[0]) for b in b_m1)
+    r_mbh_e1 = run_adaptive_mcmc(
+        lambda th: lp_m1 + float(np.sum(ll_mbh(th[0] + th[1] * x, th[2]))),
+        [6.5, 1.5, 0.9], b_m1, n_chains=4, n_steps=20000, burn=7000, seed=501
+    )
+    b_m4 = [(4.0, 9.5), (-3.5, 1.5), (-0.5, 3.5), (0.15, 2.5)]
+    lp_m4 = -sum(math.log(b[1] - b[0]) for b in b_m4)
+    r_mbh_e4 = run_adaptive_mcmc(
+        lambda th: lp_m4 + float(np.sum(ll_mbh(th[0] + th[1] * is_ltg + th[2] * x, th[3]))),
+        [6.8, -1.6, 1.6, 0.9], b_m4, n_chains=4, n_steps=20000, burn=7000, seed=502
+    )
+    mbh_fit = {
+        "n_obs": n_obs,
+        "E1_log_Z": r_mbh_e1["log_Z"],
+        "E4_log_Z": r_mbh_e4["log_Z"],
+        "lnB_E4_vs_E1": float(r_mbh_e4["log_Z"] - r_mbh_e1["log_Z"]),
+        "E4_alpha_ETG_1e10": r_mbh_e4["quantiles"][0],
+        "E4_delta_LTG": r_mbh_e4["quantiles"][1],
+        "E4_beta": r_mbh_e4["quantiles"][2],
+        "E4_sigma": r_mbh_e4["quantiles"][3],
+        "E4_rhat_max": r_mbh_e4["rhat_max"],
+    }
+
+    # 3. Full censored partial regression log(M_BH) ~ (M*, type, log M_NSC) on ALL N=44 nucleated galaxies
+    #    Tests directly on the SAME observable log(M_BH) whether normalizing by M_NSC (beta_NSC=1)
+    #    outperforms M_BH(M*, type) alone (beta_NSC=0) and measures partial elasticity beta_NSC.
+    m_nsc_c = y_nsc - 7.0
+    e_nsc = np.array([r["err_log_mnsc"] for r in sub], dtype=float)
+    partial_reg = {}
+    for err_mode in ["with_e_nsc", "no_e_nsc"]:
+        def ll_mbh_partial(mu, sigma, b_nsc_val):
+            ll = np.empty(n_obs)
+            dm = (bh_ul == 0)
+            um = (bh_ul == 1)
+            en = (b_nsc_val * e_nsc) if err_mode == "with_e_nsc" else np.zeros(n_obs)
+            vd = sigma * sigma + e_bh[dm] ** 2 + en[dm] ** 2
+            ll[dm] = -0.5 * (np.log(2.0 * np.pi * vd) + (y_bh[dm] - mu[dm]) ** 2 / vd)
+            su = np.sqrt(sigma * sigma + en[um] ** 2)
+            ll[um] = log_ndtr((y_bh[um] - mu[um]) / su)
+            return ll
+
+        b_p0 = [(4.0, 9.5), (-3.5, 1.5), (-0.5, 3.5), (0.15, 2.5)]
+        lp_p0 = -sum(math.log(b[1] - b[0]) for b in b_p0)
+        b_pf = [(4.0, 9.5), (-3.5, 1.5), (-0.5, 3.5), (-1.0, 2.0), (0.15, 2.5)]
+        lp_pf = -sum(math.log(b[1] - b[0]) for b in b_pf)
+
+        r_p0 = run_adaptive_mcmc(
+            lambda th: lp_p0 + float(np.sum(ll_mbh_partial(th[0] + th[1] * is_ltg + th[2] * x, th[3], 0.0))),
+            [6.7, -1.7, 1.6, 1.0], b_p0, n_chains=4, n_steps=30000, burn=10000, seed=601
+        )
+        r_p1 = run_adaptive_mcmc(
+            lambda th: lp_p0 + float(np.sum(ll_mbh_partial(th[0] + th[1] * is_ltg + th[2] * x + m_nsc_c, th[3], 1.0))),
+            [6.3, -1.5, 1.2, 1.0], b_p0, n_chains=4, n_steps=30000, burn=10000, seed=602
+        )
+        r_pf = run_adaptive_mcmc(
+            lambda th: lp_pf + float(np.sum(ll_mbh_partial(th[0] + th[1] * is_ltg + th[2] * x + th[3] * m_nsc_c, th[4], th[3]))),
+            [6.5, -1.6, 1.4, 0.5, 1.0], b_pf, n_chains=4, n_steps=30000, burn=10000, seed=603
+        )
+        mll0 = r_p0["max_log_post"] - lp_p0
+        mll1 = r_p1["max_log_post"] - lp_p0
+        mllf = r_pf["max_log_post"] - lp_pf
+        p_pos = float(np.mean(r_pf["samples"][:, 3] > 0.0))
+        partial_reg[err_mode] = {
+            "beta_nsc_0": {"max_log_lik": float(mll0), "BIC": float(4 * math.log(n_obs) - 2 * mll0), "log_Z": r_p0["log_Z"], "log_Z_se": r_p0["log_Z_se"]},
+            "beta_nsc_1": {"max_log_lik": float(mll1), "BIC": float(4 * math.log(n_obs) - 2 * mll1), "log_Z": r_p1["log_Z"], "log_Z_se": r_p1["log_Z_se"]},
+            "beta_nsc_free": {
+                "max_log_lik": float(mllf), "BIC": float(5 * math.log(n_obs) - 2 * mllf),
+                "log_Z": r_pf["log_Z"], "log_Z_se": r_pf["log_Z_se"], "rhat_max": r_pf["rhat_max"],
+                "beta_nsc_quantiles": r_pf["quantiles"][3], "delta_ltg_quantiles": r_pf["quantiles"][1],
+                "beta_star_quantiles": r_pf["quantiles"][2], "sigma_quantiles": r_pf["quantiles"][4],
+                "P_beta_nsc_gt_0": p_pos, "two_delta_lnL_vs_0": float(2.0 * (mllf - mll0)),
+            },
+            "lnB_ratio_vs_mbh_only": float(r_p1["log_Z"] - r_p0["log_Z"]),
+            "dBIC_ratio_vs_mbh_only": float((4 * math.log(n_obs) - 2 * mll1) - (4 * math.log(n_obs) - 2 * mll0)),
+        }
+        print(f"  [Partial M_BH~M_NSC ({err_mode:10s})] b_NSC={r_pf['quantiles'][3][2]:+.2f} [{r_pf['quantiles'][3][1]:+.2f},{r_pf['quantiles'][3][3]:+.2f}], P(>0)={p_pos:.4f}, 2dlnL={2*(mllf-mll0):.2f} | lnB(b=1 vs b=0)={r_p1['log_Z']-r_p0['log_Z']:+.2f}")
+
+    # 4. Within-galaxy residual correlation between delta log(M_BH) and delta log(M_NSC) on N=23 detections
+    det = [r for r in sub if r["bh_ulimit"] == 0]
+    xd = np.array([r["log_mstar"] - 10.0 for r in det], dtype=float)
+    ld = np.array([1.0 if r["galtype"] == 1 else 0.0 for r in det], dtype=float)
+    Xd = np.vstack([np.ones(len(det)), ld, xd]).T
+    ybhd = np.array([r["log_mbh"] for r in det], dtype=float)
+    ynscd = np.array([r["log_mnsc"] for r in det], dtype=float)
+    rbh = ybhd - Xd @ np.linalg.lstsq(Xd, ybhd, rcond=None)[0]
+    rnsc = ynscd - Xd @ np.linalg.lstsq(Xd, ynscd, rcond=None)[0]
+    rp, pp = pearsonr(rbh, rnsc)
+    rs, ps = spearmanr(rbh, rnsc)
+
+    # 5. Pre-2020 NSB20-only nucleated subset (N=37, in_nsb20==1) vs full updated N=44
+    pre20_rows = [r for r in rows_base if r["in_nsb20"] == 1]
+    pre20_fit = fit_global_models(
+        pre20_rows, scope="nucleated", n_steps=20000, burn=7000,
+        subset={"E1_powlaw_f1", "E3_broken_f1", "E4_morph_f1", "E5b_sharedmu_morphfocc"}
+    )
+
+    print(f"  [GSH20 T9 - NSB20 Eq1] Delta_LTG(3e10)={delta_3e10:+.2f}+-{edelta_3e10:.2f}, Delta_LTG(1e10)={delta_1e10:+.2f}+-{edelta_1e10:.2f} dex; pred log q(1e10): ETG={pred_q_etg_1e10:+.2f}, LTG={pred_q_ltg_1e10:+.2f}")
+    print(f"  [Same N=44 M_NSC OLS]  alpha_ETG={b_nsc[0]:.2f}+-{se_nsc[0]:.2f}, Delta_LTG={b_nsc[1]:+.2f}+-{se_nsc[1]:.2f}, beta={b_nsc[2]:.2f}+-{se_nsc[2]:.2f}")
+    print(f"  [Same N=44 M_BH MCMC]  alpha_ETG={r_mbh_e4['quantiles'][0][2]:.2f}, Delta_LTG={r_mbh_e4['quantiles'][1][2]:+.2f}, beta={r_mbh_e4['quantiles'][2][2]:.2f}, lnB(E4/E1)={r_mbh_e4['log_Z']-r_mbh_e1['log_Z']:+.2f}")
+    print(f"  [Det N=23 residuals]   Pearson r={rp:+.3f} (p={pp:.3f}), Spearman rho={rs:+.3f} (p={ps:.3f})")
+    print(f"  [Pre-2020 N=37 E4]     Delta_LTG={pre20_fit['E4_morph_f1']['params']['delta_LTG']['q05_16_50_84_95'][2]:+.2f}, lnB(E4/E1)={pre20_fit['E4_morph_f1']['log_Z']-pre20_fit['E1_powlaw_f1']['log_Z']:+.2f}, lnB(E4/E3)={pre20_fit['E4_morph_f1']['log_Z']-pre20_fit['E3_broken_f1']['log_Z']:+.2f}")
+
+    return {
+        "gsh20_table9_minus_nsb20_eq1": {
+            "etg_log_mbh_at_3e10": etg_a3, "ltg_log_mbh_at_3e10": ltg_a3,
+            "delta_mbh_at_3e10": delta_3e10, "se_delta_3e10": edelta_3e10,
+            "etg_log_mbh_at_1e10": etg_a10, "se_etg_1e10": etg_ea10,
+            "ltg_log_mbh_at_1e10": ltg_a10, "se_ltg_1e10": ltg_ea10,
+            "delta_mbh_at_1e10": delta_1e10, "se_delta_1e10": edelta_1e10,
+            "implied_log_q_etg_1e10": pred_q_etg_1e10,
+            "implied_log_q_ltg_1e10": pred_q_ltg_1e10,
+            "implied_slope_etg": pred_slope_etg,
+            "implied_slope_ltg": pred_slope_ltg,
+        },
+        "same_N44_mnsc_ols": nsc_fit,
+        "same_N44_mbh_censored_mcmc": mbh_fit,
+        "same_N44_partial_mnsc_regression": partial_reg,
+        "det_N23_residual_correlation": {
+            "n_det": len(det), "pearson_r": float(rp), "pearson_p": float(pp),
+            "spearman_rho": float(rs), "spearman_p": float(ps),
+            "std_resid_mbh": float(np.std(rbh)), "std_resid_mnsc": float(np.std(rnsc)),
+            "std_resid_logq": float(np.std(rbh - rnsc)),
+        },
+        "pre2020_nsb20_subset_N37": pre20_fit,
+    }
+
+
 def main():
     rows_base = load_catalog("baseline")
+    rows_best = load_catalog("nw12_best")
     results = {}
 
-    # 1. Non-parametric Reverse Kaplan-Meier across bins & morphology
+    # 1. Non-parametric Reverse Kaplan-Meier across bins & morphology (baseline and NW12 best-fit M/L)
     print("=== 1. EXACT REVERSE KAPLAN-MEIER SURVIVAL ANALYSIS ===")
-    km_res = {}
-    for label, filt in [
+    km_specs = [
         ("low_9p0_10p0_all",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 9.0 <= r["log_mstar"] <= 10.0),
+        ("low_9p0_10p0_ETG",   lambda r: r["galtype"]==2 and r["nsc_ulimit"]==0 and 9.0 <= r["log_mstar"] <= 10.0),
+        ("low_9p0_10p0_LTG",   lambda r: r["galtype"]==1 and r["nsc_ulimit"]==0 and 9.0 <= r["log_mstar"] <= 10.0),
         ("low_8p8_10p0_all",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.0),
         ("low_8p8_10p3_all",   lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.3),
         ("low_8p8_10p0_ETG",   lambda r: r["galtype"]==2 and r["nsc_ulimit"]==0 and 8.8 <= r["log_mstar"] <= 10.0),
@@ -776,16 +1060,49 @@ def main():
         ("all_nucleated_ETG",  lambda r: r["galtype"]==2 and r["nsc_ulimit"]==0),
         ("all_nucleated_LTG",  lambda r: r["galtype"]==1 and r["nsc_ulimit"]==0),
         ("ucds_9",             lambda r: r["galtype"]==0),
-    ]:
+    ]
+    km_res = {}
+    km_res_best = {}
+    for label, filt in km_specs:
         sub = [r for r in rows_base if filt(r)]
         y = np.array([r["log_q"] for r in sub])
         u = np.array([r["bh_ulimit"] for r in sub])
         km = reverse_kaplan_meier_left(y, u)
         km_res[label] = km
         det_m = f"{km['det_only_median_log_q']:+.3f}" if km['det_only_median_log_q'] is not None else "  None"
-        ul_flag = "<=" if km["km_median_is_upper_bound"] else " ="
-        print(f"  {label:20s}: N={km['n_total']:2d} (det={km['n_det']:2d}, UL={km['n_ul']:2d}) | det_med={det_m} | KM_med {ul_flag} {km['km_median_log_q']:+.3f} | S_tail={km['S_tail_below_min_det']:.3f}")
+        if km["unidentified_no_detections"]:
+            km_str = f"UNIDENTIFIED (0 det; UL med={km['ul_median_log_q']:+.3f})"
+        else:
+            ul_flag = "<=" if km["km_median_is_upper_bound"] else " ="
+            km_str = f"{ul_flag} {km['km_median_log_q']:+.3f} (q={10**km['km_median_log_q']:.4f})"
+        print(f"  [base] {label:20s}: N={km['n_total']:2d} (det={km['n_det']:2d}, UL={km['n_ul']:2d}) | det_med={det_m} | KM_med {km_str} | S_tail={km['S_tail_below_min_det']:.3f}")
+
+        sub_b = [r for r in rows_best if filt(r)]
+        km_b = reverse_kaplan_meier_left(np.array([r["log_q"] for r in sub_b]), np.array([r["bh_ulimit"] for r in sub_b]))
+        km_res_best[label] = km_b
+    print(f"  [nw12_best] low_9p0_10p0_all: KM_med = {km_res_best['low_9p0_10p0_all']['km_median_log_q']:+.3f} (q={10**km_res_best['low_9p0_10p0_all']['km_median_log_q']:.5f}), S_tail={km_res_best['low_9p0_10p0_all']['S_tail_below_min_det']:.3f}")
     results["kaplan_meier"] = km_res
+    results["kaplan_meier_nw12_best"] = km_res_best
+
+    # 1b. Distribution-free two-sample censored permutation tests (ETG vs LTG; zero parametric assumptions)
+    print("\n=== 1b. DISTRIBUTION-FREE CENSORED TWO-SAMPLE PERMUTATION TESTS (ETG vs LTG) ===")
+    np_tests = {}
+    for vname, rw_use in [("baseline", rows_base), ("nw12_best", rows_best)]:
+        for lbl, filt, detrend in [
+            ("9p0_10p0_raw",       lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 9.0<=r["log_mstar"]<=10.0, 0.0),
+            ("8p8_10p0_raw",       lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0 and 8.8<=r["log_mstar"]<=10.0, 0.0),
+            ("all44_raw",          lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 0.0),
+            ("all44_detrend_1p23", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 1.23),
+            ("all44_detrend_1p16", lambda r: r["galtype"] in (1,2) and r["nsc_ulimit"]==0, 1.16),
+        ]:
+            sub_t = [r for r in rw_use if filt(r)]
+            yt = np.array([r["log_q"] - detrend * (r["log_mstar"] - 10.0) for r in sub_t])
+            ut = np.array([r["bh_ulimit"] for r in sub_t])
+            gt = np.array([1 if r["galtype"] == 1 else 0 for r in sub_t])
+            tres = reverse_gehan_peto_test(yt, ut, gt, n_perm=20000, seed=42)
+            np_tests[f"{vname}_{lbl}"] = tres
+            print(f"  [{vname:9s} | {lbl:18s}] Gehan Z={tres['gehan_z']:+.2f} (p={tres['gehan_p_two_sided']:.4f}) | Peto-Prentice Z={tres['peto_prentice_z']:+.2f} (p={tres['peto_prentice_p_two_sided']:.4f})")
+    results["nonparametric_two_sample_tests"] = np_tests
 
     # 2. Exact 2D Identifiability Frontier + Quadrature Convergence Table
     print("\n=== 2. EXACT 2D IDENTIFIABILITY FRONTIER IN 10^9-10^10 Msun (+ CONVERGENCE) ===")
@@ -796,17 +1113,21 @@ def main():
         print(f"  [Conv 9-10] grid=({ng}x{ns}): logZ={g['log_Z']:.6f}, f50={g['f_quantiles_5_16_50_84_95'][2]:.4f}, mu50={g['mu_quantiles_5_16_50_84_95'][2]:.4f}, mu50(f=1)={g['cond_mu_at_f']['f=1.0'][2]:.4f}")
 
     # Primary high-res grids across bins & morphologies
-    for label, lo, hi, gt_f in [
-        ("bin_9p0_10p0_all", 9.0, 10.0, None),
-        ("bin_8p8_10p0_all", 8.8, 10.0, None),
-        ("bin_8p8_10p3_all", 8.8, 10.3, None),
-        ("bin_8p8_10p0_ETG", 8.8, 10.0, 2),
-        ("bin_8p8_10p0_LTG", 8.8, 10.0, 1),
-        ("bin_8p8_10p3_LTG", 8.8, 10.3, 1),
+    for label, rw_use, lo, hi, gt_f in [
+        ("bin_9p0_10p0_all",           rows_base, 9.0, 10.0, None),
+        ("bin_9p0_10p0_ETG",           rows_base, 9.0, 10.0, 2),
+        ("bin_9p0_10p0_LTG",           rows_base, 9.0, 10.0, 1),
+        ("bin_9p0_10p0_LTG_nw12_best", rows_best, 9.0, 10.0, 1),
+        ("bin_8p8_10p0_all",           rows_base, 8.8, 10.0, None),
+        ("bin_8p8_10p3_all",           rows_base, 8.8, 10.3, None),
+        ("bin_8p8_10p0_ETG",           rows_base, 8.8, 10.0, 2),
+        ("bin_8p8_10p0_LTG",           rows_base, 8.8, 10.0, 1),
+        ("bin_8p8_10p0_LTG_nw12_best", rows_best, 8.8, 10.0, 1),
+        ("bin_8p8_10p3_LTG",           rows_base, 8.8, 10.3, 1),
     ]:
-        g = low_mass_identifiability_grid(rows_base, lo, hi, n_grid=200, n_sig=80, galtype_filter=gt_f)
+        g = low_mass_identifiability_grid(rw_use, lo, hi, n_grid=200, n_sig=80, galtype_filter=gt_f)
         id_res[label] = g
-        print(f"  {label:18s} (N={g['n_total']:2d},d={g['n_det']},u={g['n_ul']}): f=[{g['f_quantiles_5_16_50_84_95'][1]:.2f},{g['f_quantiles_5_16_50_84_95'][2]:.2f},{g['f_quantiles_5_16_50_84_95'][3]:.2f}] | mu(f=1)=[{g['cond_mu_at_f']['f=1.0'][1]:.2f},{g['cond_mu_at_f']['f=1.0'][2]:.2f},{g['cond_mu_at_f']['f=1.0'][3]:.2f}] | f(mu=-1.35)=[{g['cond_f_at_mu']['mu=-1.35'][1]:.2f},{g['cond_f_at_mu']['mu=-1.35'][2]:.2f},{g['cond_f_at_mu']['mu=-1.35'][3]:.2f}]")
+        print(f"  {label:26s} (N={g['n_total']:2d},d={g['n_det']},u={g['n_ul']}): f=[{g['f_quantiles_5_16_50_84_95'][1]:.2f},{g['f_quantiles_5_16_50_84_95'][2]:.2f},{g['f_quantiles_5_16_50_84_95'][3]:.2f}] | mu(f=1)=[{g['cond_mu_at_f']['f=1.0'][1]:.2f},{g['cond_mu_at_f']['f=1.0'][2]:.2f},{g['cond_mu_at_f']['f=1.0'][3]:.2f}] | f(mu=-1.35)=[{g['cond_f_at_mu']['mu=-1.35'][1]:.2f},{g['cond_f_at_mu']['mu=-1.35'][2]:.2f},{g['cond_f_at_mu']['mu=-1.35'][3]:.2f}]")
     results["identifiability"] = id_res
 
     # 3. Global Hierarchical Bayesian Models (Scope I: N=44 nucleated; Scope II: N=55 all intact)
@@ -889,6 +1210,10 @@ def main():
     det_only_rows = [r for r in rows_base if r["galtype"] in (1,2) and r["bh_ulimit"]==0 and r["nsc_ulimit"]==0]
     results["det_only_fit"] = fit_global_models(det_only_rows, scope="nucleated", n_steps=20000, burn=7000,
                                                 subset={"E0_const_f1", "E1_powlaw_f1", "E4_morph_f1"})
+
+    # 7. Quantitative comparison with Greene+2020 Sec. 8.2 / Table 9 + Neumayer+2020 Eq. 1
+    print("\n=== 8. COMPARISON WITH GREENE+2020 (SEC 8.2 / TABLE 9) + NEUMAYER+2020 (EQ 1) ===")
+    results["gsh20_nsb20_comparison"] = compare_with_gsh20_nsb20(rows_base)
 
     with open(OUT_JSON, "w") as f:
         json.dump(results, f, indent=2)
