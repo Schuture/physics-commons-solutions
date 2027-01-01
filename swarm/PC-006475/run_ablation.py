@@ -2,14 +2,18 @@
 run_ablation.py — Full controlled factorial ablation & evolved-CDM refit of GD-1
 radial-velocity dispersion kinematics (PC-006475).
 
-Runs all 19 factorial cells across Nibauer+26 (D0_nib26) and homogeneous DESI DR2
-(D1_ap, D2_pm1 velocity-blind astrometric cocoon-cleaned, D3_pm2d, and no-binary
-upper bounds), plus the Carlberg+26 age-heating calibration curve and Model II
-prior-vs-posterior decomposition (Model I, Model II monotonic, Model II-Free).
+Runs 24 factorial cells across exact Nibauer+26 Fig. 10 marginal posteriors
+(`D0_fig10`, calibrated static control), legacy split-normal approximation
+(`D0_nib26`), and homogeneous DESI DR2 (`D1_ap`, `D2_pm1` velocity-blind
+astrometric cocoon-cleaned, `D3_pm2d`, and no-binary upper bounds) for BOTH
+progenitor locations (`p20` = Nibauer+25 App. A +20 deg and `m21` = StreamSculptor
+GD1_progenitor.npy -21 deg), plus the Carlberg+26 age-heating calibration curve
+and exact prior-vs-posterior decomposition (Model I, Model II monotonic
+sequential & triangle-uniform, and Model II-Free).
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-006475/run_ablation.py
+    python3 submission/run_ablation.py
 """
 import os
 import sys
@@ -39,7 +43,7 @@ def summarize_dataset_fits(
     sv_m2f, sw_m2f, cnt_m2f, cu_m2f, pr_m2f,
     obs_grid, obs_dict, ref_profile,
     width_mode='rms', w_max=0.75, cnt_ratio_min=0.30, eps_abc=0.30, permute_bins=True,
-    datasets=('D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d')
+    datasets=('D0_fig10', 'D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d')
 ):
     """Evaluate fixed-CDM, Model I, Model I (CDM SHMF), Model II, and Model II-Free on all datasets."""
     out = {}
@@ -158,9 +162,9 @@ def summarize_dataset_fits(
                 'c2_95LL_eqHern_cdmnorm': float(ae.ar_to_c_m2_at_M200(M200, Ar1c_cdmnorm_q[5], eq_prof)),
             }
 
-        # Cocoon-allowing width check (w_max=1.25 deg) for D0_nib26 & D2_pm1
+        # Cocoon-allowing width check (w_max=1.25 deg) for D0_fig10, D0_nib26 & D2_pm1
         coc_check = None
-        if dname in ('D0_nib26', 'D2_pm1'):
+        if dname in ('D0_fig10', 'D0_nib26', 'D2_pm1'):
             ev_c_w = ae.evaluate_abc_and_exact(sv_cdm, sw_cdm, cnt_cdm, obs_grid, pdf3,
                                                w_max=1.25, cnt_ratio_min=cnt_ratio_min, eps_abc=eps_abc,
                                                permute_bins=permute_bins, width_mode=width_mode, cnt_unpert=cu_cdm, rng=rng)
@@ -207,7 +211,7 @@ def run_cell_on_pools(
     obs_grid, obs_dict, ref_profile,
     N_cdm_per=10000, N_prior_per=20000,
     disk_scale=1.0, use_spur_key=None,
-    datasets=('D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d'),
+    datasets=('D0_fig10', 'D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d'),
     seed_base=10000
 ):
     """Run batched forward simulations across all base stream models in `model_specs` and pool them."""
@@ -283,26 +287,42 @@ def run_cell_on_pools(
         'ref_profile': ref_profile,
         'elapsed_s': round(time.time() - t0, 1),
     }
-    # Quick diagnostic summary line
-    d0 = res['D0_nib26']
+    # Quick diagnostic summary line on calibrated D0_fig10 & D2_pm1
+    d0 = res['D0_fig10']
+    d2 = res['D2_pm1']
     print(f"[{cell_name:24s}] {res['meta']['elapsed_s']:5.1f}s | <N_enc>={res['meta']['mean_N_enc_cdm']:5.1f} | "
-          f"CDM max_vr q50/84/95={np.round(res['cdm_kinematics']['max_vr_q'][1:],2)} | "
-          f"D0: BF(cmp/cdm)={d0['BF_compact0p35_vs_cdm']:5.2f}, M1c Ar_med={d0['m1c_Ar_cdmnorm_q'][2]:.2f} (q68={d0['m1c_Ar_cdmnorm_q'][3]:.2f}), "
-          f"M2 c2_68LL=[{d0['m2_c2']['1e5']['c2_68LL']:.0f},{d0['m2_c2']['1e6']['c2_68LL']:.0f},{d0['m2_c2']['1e7']['c2_68LL']:.0f}], "
-          f"M2F c2_68LL=[{d0['m2f_c2']['1e5']['c2_68LL']:.0f},{d0['m2f_c2']['1e6']['c2_68LL']:.0f},{d0['m2f_c2']['1e7']['c2_68LL']:.0f}]",
+          f"CDM max={np.round(res['cdm_kinematics']['max_vr_q'][1:],2)} | "
+          f"D0_f10: BF={d0['BF_compact0p35_vs_cdm']:5.2f}, M1c68={d0['m1c_Ar_cdmnorm_q'][3]:.2f}, "
+          f"M2=[{d0['m2_c2']['1e5']['c2_68LL']:.0f},{d0['m2_c2']['1e6']['c2_68LL']:.0f},{d0['m2_c2']['1e7']['c2_68LL']:.0f}] | "
+          f"D2: BF={d2['BF_compact0p35_vs_cdm']:4.2f}, M2=[{d2['m2_c2']['1e5']['c2_68LL']:.0f},{d2['m2_c2']['1e6']['c2_68LL']:.0f},{d2['m2_c2']['1e7']['c2_68LL']:.0f}]",
           flush=True)
     return res
 
 
 def compute_prior_only_baselines():
-    """Exact prior-only 68%/95% lower limits on c_-2 for Model II (monotonic) and Model II-Free."""
+    """Exact prior-only 68%/95% lower limits on c_-2 for Model I, Model II (seq & tri), and Model II-Free."""
     rng = np.random.default_rng(777)
     N = 400000
+    l_min, l_max = np.log10(0.1), np.log10(2.0)
+    lm_eval = np.array([5.0, 6.0, 7.0, 8.0])[None, :]
     out = {}
     for ref_prof in ['vlii_hern', 'ch26_hern', 'ch26_tnfw']:
         out[ref_prof] = {}
-        for mtype in ['model1_cdm_shmf', 'model2', 'model2_free']:
-            pr = ae.sample_prior(mtype, N, rng)
+        for mtype in ['model1_cdm_shmf', 'model2', 'model2_tri', 'model2_free']:
+            if mtype == 'model2_tri':
+                a1 = rng.uniform(l_min, l_max, N)
+                a2 = rng.uniform(5.0, 9.0, N)
+                u1 = rng.uniform(0.0, 1.0, N)
+                u2 = rng.uniform(0.0, 1.0, N)
+                alp1 = np.maximum(u1, u2)
+                alp2 = np.minimum(u1, u2)
+                lar_dec = np.clip(np.where(lm_eval < a2[:, None],
+                                           a1[:, None] + alp1[:, None] * (lm_eval - a2[:, None]),
+                                           a1[:, None] + alp2[:, None] * (lm_eval - a2[:, None])),
+                                  l_min, l_max)
+                pr = {'log_ar_dec': lar_dec}
+            else:
+                pr = ae.sample_prior(mtype, N, rng)
             out[ref_prof][mtype] = {}
             for di, logM in enumerate([5, 6, 7, 8]):
                 M200 = 10.0**logM
@@ -350,7 +370,10 @@ def main():
             prog_w0 = gp.GD1_PROG_P20 if ptag == 'p20' else gp.GD1_PROG_M21
             # For 3.5 Gyr 2e4 at +20 deg, use N_arm=2500 and t_diss=-1500 Myr so [-60,-40] is populated;
             # For phi1_prog=-21 deg, use t_diss=-500 Myr (matches StreamSculptor GD1_progenitor.npy cleanly)
-            if ptag == 'm21':
+            if ptag == 'm21_200':
+                td = -200.0
+                na = N_arm
+            elif ptag == 'm21':
                 td = -500.0
                 na = N_arm
             elif age <= 3.6 and Msat < 5e4:
@@ -382,7 +405,7 @@ def main():
     # Pool 1: Unstripped VLII Hernquist (no scatter)
     pools_H0_vlii = build_pools(adjs_H0, specs_H0_all, profile='vlii_hern', sigma_ln_r=0.0,
                                 disk_factor=1.0, gamma_evol=0.0, lmc_boost=1.0, b_max_fac=5.0, L_per_bin=450)
-    all_dsets = ('D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d', 'D1_ap_nobin', 'D2_pm1_nobin')
+    all_dsets = ('D0_fig10', 'D0_nib26', 'D1_ap', 'D2_pm1', 'D3_pm2d', 'D1_ap_nobin', 'D2_pm1_nobin')
     results['cells']['A0_baseline'] = run_cell_on_pools(
         'A0_baseline', specs_H0_nib, adjs_H0, pools_H0_vlii, {},
         obs_grid, obs_dict, 'vlii_hern', N_cdm_per=8000, N_prior_per=18000,
@@ -607,10 +630,67 @@ def main():
     )
     del pools_H2_joint, adjs_H2; gc.collect()
 
+    # =========================================================================
+    # BLOCK 4: PROGENITOR AT phi1=-21 DEG (GD1_progenitor.npy, t_diss=-200 Myr)
+    # Full Static Control & Evolved-CDM Suite (M0..M4)
+    # =========================================================================
+    print("\n--- BLOCK 4: m21 Progenitor (GD1_progenitor.npy, t_diss=-200 Myr) Static & Evolved-CDM Suite ---", flush=True)
+    specs_m21_H0 = [(0, a, m, 'm21_200') for a in [3.5, 5.0, 8.0] for m in [2e4, 1e5]]
+    adjs_m21_H0 = build_adjs(specs_m21_H0)
+    pools_m21_vlii = build_pools(adjs_m21_H0, specs_m21_H0, profile='vlii_hern', sigma_ln_r=0.0,
+                                 disk_factor=1.0, gamma_evol=0.0, lmc_boost=1.0, b_max_fac=5.0, L_per_bin=450)
+    results['cells']['M0_m21_baseline'] = run_cell_on_pools(
+        'M0_m21_baseline', specs_m21_H0, adjs_m21_H0, pools_m21_vlii, {},
+        obs_grid, obs_dict, 'vlii_hern', N_cdm_per=8000, N_prior_per=20000,
+        datasets=all_dsets, seed_base=31000
+    )
+    del pools_m21_vlii; gc.collect()
+
+    pools_m21_tnfw = build_pools(adjs_m21_H0, specs_m21_H0, profile='ch26_tnfw', sigma_ln_r=0.4,
+                                 disk_factor=0.70, gamma_evol=0.0, lmc_boost=1.0, b_max_fac=5.0, L_per_bin=450)
+    results['cells']['M1_m21_ch26_tnfw_d70'] = run_cell_on_pools(
+        'M1_m21_ch26_tnfw_d70', specs_m21_H0, adjs_m21_H0, pools_m21_tnfw, {},
+        obs_grid, obs_dict, 'ch26_tnfw', N_cdm_per=8000, N_prior_per=16000,
+        datasets=all_dsets, seed_base=32000
+    )
+    del pools_m21_tnfw, adjs_m21_H0; gc.collect()
+
+    specs_m21_H1_nib = [(1, a, m, 'm21_200') for a in [3.5, 5.0, 8.0] for m in [2e4, 1e5]]
+    specs_m21_H1_10 = specs_m21_H1_nib + [(1, 10.0, m, 'm21_200') for m in [2e4, 1e5]]
+    adjs_m21_H1 = build_adjs(specs_m21_H1_10)
+    pools_m21_j1b = build_pools(adjs_m21_H1, specs_m21_H1_nib, profile='ch26_tnfw', sigma_ln_r=0.4,
+                                disk_factor=0.70, gamma_evol=0.259, lmc_boost=1.3, b_max_fac=5.0, L_per_bin=450)
+    results['cells']['M2_m21_J1b_ages3p5_8'] = run_cell_on_pools(
+        'M2_m21_J1b_ages3p5_8', specs_m21_H1_nib, adjs_m21_H1, pools_m21_j1b, {},
+        obs_grid, obs_dict, 'ch26_tnfw', N_cdm_per=8000, N_prior_per=16000,
+        datasets=all_dsets, seed_base=33000
+    )
+    del pools_m21_j1b; gc.collect()
+
+    pools_m21_j2 = build_pools(adjs_m21_H1, specs_m21_H1_10, profile='ch26_tnfw', sigma_ln_r=0.4,
+                               disk_factor=0.70, gamma_evol=0.15, lmc_boost=1.0, b_max_fac=5.0, L_per_bin=450)
+    results['cells']['M3_m21_J2_conservative'] = run_cell_on_pools(
+        'M3_m21_J2_conservative', specs_m21_H1_10, adjs_m21_H1, pools_m21_j2, {},
+        obs_grid, obs_dict, 'ch26_tnfw', N_cdm_per=6000, N_prior_per=14000,
+        datasets=all_dsets, seed_base=34000
+    )
+    del pools_m21_j2, adjs_m21_H1; gc.collect()
+
+    specs_m21_H2 = [(2, a, m, 'm21_200') for a in [5.0, 8.0, 10.0] for m in [2e4, 1e5]]
+    adjs_m21_H2 = build_adjs(specs_m21_H2)
+    pools_m21_j3 = build_pools(adjs_m21_H2, specs_m21_H2, profile='ch26_tnfw', sigma_ln_r=0.4,
+                               disk_factor=0.70, gamma_evol=0.259, lmc_boost=1.3, b_max_fac=5.0, L_per_bin=450)
+    results['cells']['M4_m21_J3_triax'] = run_cell_on_pools(
+        'M4_m21_J3_triax', specs_m21_H2, adjs_m21_H2, pools_m21_j3, {},
+        obs_grid, obs_dict, 'ch26_tnfw', N_cdm_per=6000, N_prior_per=14000,
+        datasets=all_dsets, seed_base=35000
+    )
+    del pools_m21_j3, adjs_m21_H2; gc.collect()
+
     results['total_elapsed_s'] = round(time.time() - t_start, 1)
     with open(OUT_JSON, 'w') as f:
         json.dump(results, f, indent=2)
-    print(f"\n=== ALL 19 FACTORIAL CELLS COMPLETED in {results['total_elapsed_s']:.1f}s -> {OUT_JSON} ===", flush=True)
+    print(f"\n=== ALL {len(results['cells'])} FACTORIAL CELLS COMPLETED in {results['total_elapsed_s']:.1f}s -> {OUT_JSON} ===", flush=True)
 
 
 if __name__ == '__main__':

@@ -148,26 +148,41 @@ def run_impulse_unit_tests():
     return max_rel
 
 
-# Precompute fast 1D lookup for TNFW (r_s, tau) given (M_sub, r_50) using cached exact solver
-def tnfw_rs_tau_fast(M_sub, r50, mu=0.06):
-    """Solve exact (r_s, tau) for a stripped TNFW halo of bound mass M_sub and half-mass radius r50."""
+# Fast exact Numba solver for TNFW (r_s, tau) given (M_sub, r_50) (matches scipy.brentq to <1e-11!)
+@njit(fastmath=False)
+def tnfw_rs_tau_nb(M_sub, r50, mu=0.06):
     M_peak = M_sub / mu
     R200_peak = (3.0 * M_peak / (4.0 * np.pi * gp.RHO_200))**(1.0 / 3.0)
     c_infall = 10.0**(0.905 - 0.101 * (np.log10(M_peak) - 12.171))
-    r_s = min(R200_peak / c_infall, 2.0 * r50)
+    r_s = R200_peak / c_infall
+    if r_s > 2.0 * r50:
+        r_s = 2.0 * r50
     x50 = r50 / r_s
-    # Solve tnfw_mass_func_nb(x50, tau) / tnfw_mass_inf_nb(tau) = 0.5
-    def obj(lt):
-        tau = np.exp(lt)
-        return gp.tnfw_mass_func_nb(x50, tau) / gp.tnfw_mass_inf_nb(tau) - 0.5
-    lo, hi = -6.0, 6.0
-    if obj(lo) < 0.0:
-        tau = np.exp(lo)
-    elif obj(hi) > 0.0:
-        tau = np.exp(hi)
-    else:
-        tau = np.exp(brentq(obj, lo, hi, rtol=1e-9))
-    return r_s, tau
+    lo = -6.0
+    hi = 6.0
+    t_lo = np.exp(lo)
+    f_lo = gp.tnfw_mass_func_nb(x50, t_lo) / gp.tnfw_mass_inf_nb(t_lo) - 0.5
+    if f_lo <= 0.0:
+        return r_s, t_lo
+    t_hi = np.exp(hi)
+    f_hi = gp.tnfw_mass_func_nb(x50, t_hi) / gp.tnfw_mass_inf_nb(t_hi) - 0.5
+    if f_hi >= 0.0:
+        return r_s, t_hi
+    # Note: f(x50, tau)/f_inf(tau) is strictly decreasing in tau (larger tau => more mass at large r => smaller fraction inside x50)
+    for _ in range(52):
+        mid = 0.5 * (lo + hi)
+        tm = np.exp(mid)
+        fm = gp.tnfw_mass_func_nb(x50, tm) / gp.tnfw_mass_inf_nb(tm) - 0.5
+        if fm > 0.0:
+            lo = mid
+        else:
+            hi = mid
+    return r_s, np.exp(0.5 * (lo + hi))
+
+
+def tnfw_rs_tau_fast(M_sub, r50, mu=0.06):
+    """Solve exact (r_s, tau) for a stripped TNFW halo of bound mass M_sub and half-mass radius r50."""
+    return tnfw_rs_tau_nb(float(M_sub), float(r50), float(mu))
 
 
 # =============================================================================

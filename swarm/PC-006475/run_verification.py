@@ -5,7 +5,7 @@ validation, mass-decade variance decomposition, and inference-robustness checks 
 
 Run with:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-006475/run_verification.py
+    python3 submission/run_verification.py
 """
 import os
 import sys
@@ -60,31 +60,38 @@ def run_nonlinear_6d_verification(lmc, obs_grid, obs_d0):
     print("\n--- PART 1: Direct Full Simultaneous 6D Nonlinear Multi-Subhalo Verification ---", flush=True)
     lut = ae.get_tnfw_f2d_lut()
     regimes = [
-        # (name, mode, age, Msat, prof, Ar, scat, gamma, dfac, lmc_boost, add_spur, n_trials)
-        ('H0_VLII_CDM_Ar1.0',      0,  5.0, 2e4, 'vlii_hern', 1.00, 0.0, 0.0,   1.0, 1.0, False, 25),
-        ('H0_VLII_Compact_Ar0.25', 0,  5.0, 2e4, 'vlii_hern', 0.25, 0.0, 0.0,   1.0, 1.0, False, 25),
-        ('H0_Ch26_TNFW_scat0.4',   0,  5.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.0,   0.7, 1.0, False, 25),
-        ('H0_Bonaca_CompactSpur',  0,  5.0, 2e4, 'vlii_hern', 1.00, 0.0, 0.0,   1.0, 1.0, True,  20),
-        ('J1b_H1_5Gyr_g259',       1,  5.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 16),
-        ('H1_Evolved_TNFW_8Gyr',   1,  8.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 16),
-        ('J2_H1_10Gyr_g150',       1, 10.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.150, 0.7, 1.0, False, 14),
-        ('J1_H1_10Gyr_g259',       1, 10.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 14),
-        ('J1_H1_12Gyr_g259',       1, 12.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 12),
-        ('J3_H2_8Gyr_g259',        2,  8.0, 2e4, 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 14),
+        # (name, mode, age, Msat, ptag, prof, Ar, scat, gamma, dfac, lmc_boost, add_spur, n_trials)
+        ('H0_VLII_CDM_Ar1.0',      0,  5.0, 2e4, 'p20', 'vlii_hern', 1.00, 0.0, 0.0,   1.0, 1.0, False, 20),
+        ('H0_VLII_Compact_Ar0.25', 0,  5.0, 2e4, 'p20', 'vlii_hern', 0.25, 0.0, 0.0,   1.0, 1.0, False, 20),
+        ('H0_Ch26_TNFW_scat0.4',   0,  5.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.0,   0.7, 1.0, False, 20),
+        ('H0_Bonaca_CompactSpur',  0,  5.0, 2e4, 'p20', 'vlii_hern', 1.00, 0.0, 0.0,   1.0, 1.0, True,  18),
+        ('J1b_H1_5Gyr_g259',       1,  5.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 16),
+        ('H1_Evolved_TNFW_8Gyr',   1,  8.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 16),
+        ('J2_H1_10Gyr_g150',       1, 10.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.150, 0.7, 1.0, False, 14),
+        ('J1_H1_10Gyr_g259',       1, 10.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 14),
+        ('J1_H1_12Gyr_g259',       1, 12.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 12),
+        ('J3_H2_8Gyr_g259',        2,  8.0, 2e4, 'p20', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 14),
+        ('H0_m21_CDM_Ar1.0',       0,  5.0, 2e4, 'm21', 'vlii_hern', 1.00, 0.0, 0.0,   1.0, 1.0, False, 16),
+        ('H0_m21_Compact_Ar0.25',  0,  5.0, 2e4, 'm21', 'vlii_hern', 0.25, 0.0, 0.0,   1.0, 1.0, False, 16),
+        ('M2_m21_H1_8Gyr_g259',    1,  8.0, 2e4, 'm21', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 14),
+        ('M4_m21_H2_8Gyr_g259',    2,  8.0, 2e4, 'm21', 'ch26_tnfw', 1.00, 0.4, 0.259, 0.7, 1.3, False, 12),
     ]
     out = {'unperturbed_diagnostics': {}}
     base_cache = {}
-    for reg_idx, (name, mode, age, Msat, prof, Ar, scat, gamma, dfac, lmc_b, add_spur, n_trials) in enumerate(regimes):
+    for reg_idx, (name, mode, age, Msat, ptag, prof, Ar, scat, gamma, dfac, lmc_b, add_spur, n_trials) in enumerate(regimes):
         t0 = time.time()
-        key = (mode, age, Msat)
+        key = (mode, age, Msat, ptag)
         if key not in base_cache:
             # Use N_arm=1200 (2400 particles) & dt=0.5 Myr for exact simultaneous 6D integrations
-            st = gp.build_base_stream(age, Msat, mode, lmc, N_arm=1200, dt=0.5, t_dissolve_myr=-500.0, seed=42)
+            prog_w0 = gp.GD1_PROG_P20 if ptag == 'p20' else gp.GD1_PROG_M21
+            td = -500.0 if ptag == 'p20' else -200.0
+            st = gp.build_base_stream(age, Msat, mode, lmc, N_arm=1200, dt=0.5, t_dissolve_myr=td, seed=42, prog_w0=prog_w0)
             adj = ae.build_adjoint_cache(st, lmc, M_slices=81, dt=0.5)
             base_cache[key] = (st, adj)
             m0 = st['primary_mask']
             sv0, sw0, cnt0 = gp.measure_stream_stats(st['phi1'][m0], st['phi2'][m0], st['vgsr'][m0], st['poly_v'], st['poly_p2'], 30.0)
-            out['unperturbed_diagnostics'][f'H{mode}_age{age:.0f}_M{Msat:.0e}'] = {
+            diag_key = f'H{mode}_age{age:.0f}_M{Msat:.0e}' + ('' if ptag == 'p20' else '_m21')
+            out['unperturbed_diagnostics'][diag_key] = {
                 'sv_unpert': [round(float(x), 3) for x in sv0],
                 'sw_unpert': [round(float(x), 3) for x in sw0],
                 'rms_w_unpert': round(float(np.sqrt(np.mean(sw0**2))), 3),
@@ -207,12 +214,12 @@ def run_convergence_tables(lmc, obs_grid, obs_d0):
     """
     PART 2: Explicit convergence tables across EVERY numerical parameter,
     strictly including ONE RESOLUTION / SAMPLE SIZE BEYOND PRODUCTION!
-    Test benchmark: H0, 5 Gyr, M=2e4, vlii_hern, Model I (M_hm=0) & pure CDM on D0_nib26.
+    Test benchmark: H0, 5 Gyr, M=2e4, vlii_hern, Model I (M_hm=0) & pure CDM on D0_fig10.
     """
-    print("\n--- PART 2: Explicit Convergence Tables (Including One Step Beyond Production) ---", flush=True)
+    print("\n--- PART 2: Explicit Convergence Tables (Including One Step Beyond Production; D0_fig10) ---", flush=True)
     conv = {}
 
-    def eval_config(N_arm=1800, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=30000, seed=42):
+    def eval_config(N_arm=1800, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=40000, seed=42):
         st = gp.build_base_stream(5.0, 2e4, 0, lmc, N_arm=N_arm, dt=dt, t_dissolve_myr=-500.0, seed=seed)
         adj = ae.build_adjoint_cache(st, lmc, M_slices=M_slices, dt=dt)
         pd = ae.build_encounter_pool(adj, profile='vlii_hern', b_max_fac=b_max_fac, L_per_bin=L_per_bin, seed=101)
@@ -254,31 +261,31 @@ def run_convergence_tables(lmc, obs_grid, obs_d0):
     # 1. Particle count N_arm (prod=1500, beyond=3000 & 4500)
     conv['N_arm'] = {}
     for na in [1000, 1500, 3000, 4500]:
-        conv['N_arm'][str(na)] = eval_config(N_arm=na, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=30000)
+        conv['N_arm'][str(na)] = eval_config(N_arm=na, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=40000)
         print(f"  [conv N_arm={na:4d}] {conv['N_arm'][str(na)]}", flush=True)
 
     # 2. Timestep dt [Myr] (prod=0.5, beyond=0.25)
     conv['dt_myr'] = {}
     for dt in [2.0, 1.0, 0.5, 0.25]:
-        conv['dt_myr'][str(dt)] = eval_config(N_arm=1500, dt=dt, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=30000)
+        conv['dt_myr'][str(dt)] = eval_config(N_arm=1500, dt=dt, M_slices=81, b_max_fac=5.0, L_per_bin=450, N_sim=40000)
         print(f"  [conv dt={dt:4.2f}]   {conv['dt_myr'][str(dt)]}", flush=True)
 
     # 3. Adjoint time slices M_slices (prod=81, beyond=161)
     conv['M_slices'] = {}
     for ms in [21, 41, 81, 161]:
-        conv['M_slices'][str(ms)] = eval_config(N_arm=1500, dt=0.5, M_slices=ms, b_max_fac=5.0, L_per_bin=450, N_sim=30000)
+        conv['M_slices'][str(ms)] = eval_config(N_arm=1500, dt=0.5, M_slices=ms, b_max_fac=5.0, L_per_bin=450, N_sim=40000)
         print(f"  [conv slices={ms:3d}] {conv['M_slices'][str(ms)]}", flush=True)
 
     # 4. Impact cylinder cutoff b_max_fac (prod=5.0, beyond=8.0 & 10.0)
     conv['b_max_fac'] = {}
     for bm in [3.0, 5.0, 8.0, 10.0]:
-        conv['b_max_fac'][str(bm)] = eval_config(N_arm=1500, dt=0.5, M_slices=81, b_max_fac=bm, L_per_bin=450, N_sim=30000)
+        conv['b_max_fac'][str(bm)] = eval_config(N_arm=1500, dt=0.5, M_slices=81, b_max_fac=bm, L_per_bin=450, N_sim=40000)
         print(f"  [conv bmax={bm:4.1f}]  {conv['b_max_fac'][str(bm)]}", flush=True)
 
     # 5. Pool size L_per_bin (prod=450, beyond=900)
     conv['L_per_bin'] = {}
     for lp in [200, 450, 900]:
-        conv['L_per_bin'][str(lp)] = eval_config(N_arm=1500, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=lp, N_sim=30000)
+        conv['L_per_bin'][str(lp)] = eval_config(N_arm=1500, dt=0.5, M_slices=81, b_max_fac=5.0, L_per_bin=lp, N_sim=40000)
         print(f"  [conv Lbin={lp:4d}]  {conv['L_per_bin'][str(lp)]}", flush=True)
 
     # 6. ABC sample size N_sim (up to 400k beyond prod!) & ABC tolerance eps -> 0 vs Exact RB
@@ -397,9 +404,10 @@ def main():
     lmc = gp.load_lmc_tracks(os.path.join(DATA_DIR, 'lmc_mw_tracks.npz'))
     obs = np.load(os.path.join(DATA_DIR, 'obs_posteriors.npz'))
     obs_grid = obs['sgrid']
-    obs_d0 = obs['D0_nib26']
+    obs_d0 = obs['D0_fig10']
 
     out = {
+        'benchmark_dataset': 'D0_fig10',
         'profile_unit_tests': True,
         'tnfw_lut_max_rel_err': float(max_rel),
         'zero_mass_limit': run_zero_mass_limit_check(lmc),

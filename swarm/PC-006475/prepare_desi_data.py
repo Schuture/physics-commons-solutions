@@ -26,6 +26,39 @@ BINS = [(-60.0, -40.0), (-40.0, -20.0), (-20.0, 0.0)]
 SGRID = np.linspace(0.02, 15.0, 1500)
 
 
+# Exact Nibauer+26 (arXiv:2510.02247) Fig. 10 (top panel, |Delta v_r| < 30 km/s)
+# 1D marginal posterior histograms P(sigma_{Delta v_r} | D), extracted directly from the
+# published vector PDF (raw_area = 1.0000 in all three bins; medians 1.68, 4.76, 3.68 km/s;
+# middle bin strictly zero below 1.604 km/s).
+FIG10_HIST = [
+    (
+        np.array([0.000, 0.498, 0.995, 1.493, 1.991, 2.489, 2.986, 3.484,
+                  3.982, 4.479, 4.977, 5.475, 5.973, 6.470, 6.968, 7.466]),
+        np.array([0.2967, 0.3094, 0.2927, 0.2954, 0.2759, 0.2317, 0.1581, 0.0757,
+                  0.0429, 0.0214, 0.0067, 0.0007, 0.0007, 0.0007, 0.0007]),
+    ),
+    (
+        np.array([1.604, 1.983, 2.362, 2.741, 3.120, 3.499, 3.878, 4.257,
+                  4.636, 5.014, 5.393, 5.772, 6.151, 6.530, 6.909, 7.288]),
+        np.array([0.0246, 0.0405, 0.0695, 0.0977, 0.1126, 0.1936, 0.2507, 0.3722,
+                  0.4672, 0.4522, 0.2859, 0.1522, 0.0862, 0.0264, 0.0079]),
+    ),
+    (
+        np.array([0.003, 0.565, 1.127, 1.688, 2.250, 2.812, 3.374, 3.936,
+                  4.498, 5.060, 5.622, 6.183, 6.745, 7.307, 7.869, 8.431]),
+        np.array([0.1098, 0.0546, 0.0890, 0.1026, 0.1554, 0.2237, 0.2800, 0.2996,
+                  0.2450, 0.1299, 0.0659, 0.0172, 0.0053, 0.0012, 0.0006]),
+    ),
+]
+
+
+def hist_pdf(x, edges, heights):
+    p = np.zeros_like(x, dtype=np.float64)
+    for j in range(len(heights)):
+        p[(x >= edges[j]) & (x < edges[j + 1])] = heights[j]
+    return p / max(np.trapezoid(p, x), 1e-30)
+
+
 def split_normal_pdf(x, mu, sig_lo, sig_hi):
     s = np.where(x < mu, sig_lo, sig_hi)
     p = np.exp(-0.5 * ((x - mu) / s) ** 2)
@@ -94,7 +127,11 @@ def main():
     pm2_err = df['PM_PHI2_ERR'].values
     p_coc = df['P_COCOON'].values
 
-    # Exact Nibauer+26 Sec. II benchmark posteriors (split-normal matching 1.7+-1.2, 4.8+0.7/-1.2, 3.7+1.2/-1.8)
+    # Exact Nibauer+26 Fig. 10 marginal posteriors (primary benchmark: zero support below 1.604 km/s in Bin 1)
+    D0_fig10 = np.vstack([hist_pdf(SGRID, edges, heights) for edges, heights in FIG10_HIST])
+
+    # Legacy split-normal approximation (1.7+-1.2, 4.8+0.7/-1.2, 3.7+1.2/-1.8) retained for
+    # explicit before/after static-control ablation (leaks Gaussian tail below 1.604 km/s & shifts medians -0.3 km/s).
     D0 = np.vstack([
         split_normal_pdf(SGRID, 1.7, 1.2, 1.2),
         split_normal_pdf(SGRID, 4.8, 1.2, 0.7),
@@ -111,8 +148,12 @@ def main():
     chi2_pm = (dpm1 / np.hypot(pm1_err, 0.25)) ** 2 + (dpm2 / np.hypot(pm2_err, 0.15)) ** 2
     m_D3 = m_base & (chi2_pm < 4.0)
 
-    out_npz = {'sgrid': SGRID, 'D0_nib26': D0}
-    audit = {'D0_nib26': [posterior_summary(SGRID, D0[b]) for b in range(3)], 'cuts': {}}
+    out_npz = {'sgrid': SGRID, 'D0_fig10': D0_fig10, 'D0_nib26': D0}
+    audit = {
+        'D0_fig10': [posterior_summary(SGRID, D0_fig10[b]) for b in range(3)],
+        'D0_nib26': [posterior_summary(SGRID, D0[b]) for b in range(3)],
+        'cuts': {},
+    }
 
     for name, mask in [('D1_ap', m_D1), ('D2_pm1', m_D2), ('D3_pm2d', m_D3)]:
         p_int_3 = np.empty((3, len(SGRID)))
