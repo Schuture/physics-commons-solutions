@@ -80,6 +80,7 @@ typedef struct {
     double kx_wave;
     double ky_wave;
     double delta_sheet;
+    double bx0_uniform;
     double v_guide_shear;
     double fpc_tstart;
     double fpc_tend;
@@ -725,6 +726,7 @@ static void parse_args(int argc, char **argv, Params *P) {
     P->kx_wave = 0.5;
     P->ky_wave = 0.0;
     P->delta_sheet = 1.5;
+    P->bx0_uniform = 1.0;
     P->v_guide_shear = 0.0;
     P->fpc_tstart = 10.0;
     P->fpc_tend = 25.0;
@@ -752,6 +754,7 @@ static void parse_args(int argc, char **argv, Params *P) {
         else if (!strcmp(argv[i], "--kx") && i+1<argc) P->kx_wave = atof(argv[++i]);
         else if (!strcmp(argv[i], "--ky") && i+1<argc) P->ky_wave = atof(argv[++i]);
         else if (!strcmp(argv[i], "--delta") && i+1<argc) P->delta_sheet = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--bx0") && i+1<argc) P->bx0_uniform = atof(argv[++i]);
         else if (!strcmp(argv[i], "--fpc_t0") && i+1<argc) P->fpc_tstart = atof(argv[++i]);
         else if (!strcmp(argv[i], "--fpc_t1") && i+1<argc) P->fpc_tend = atof(argv[++i]);
         else if (!strcmp(argv[i], "--out") && i+1<argc) strncpy(P->out_prefix, argv[++i], 255);
@@ -847,14 +850,16 @@ int main(int argc, char **argv) {
     double *uz0 = calloc(N, sizeof(double));
 
     if (!strcmp(P.mode, "test_icw")) {
-        /* Uniform B0 = xhat + small-amplitude LH parallel ICW: k = kx xhat
-         * Exact Hall-MHD cold LH dispersion: omega = kx*(sqrt(1 + (kx/2)^2) - kx/2)
-         * Exact LH forward (+x) eigenvector (rotates with +ion gyration around +x):
-         *   By =  dB cos(kx x - wt), Bz = +dB sin(kx x - wt)
-         *   uy = -(kx/omega) By,     uz = -(kx/omega) Bz
+        /* Uniform B0 = Bx0 xhat (Bx0 = +1 or -1 via --bx0) + small-amplitude LH parallel ICW: k = kx xhat
+         * Exact Hall-MHD cold LH dispersion for B_y + i B_z = dB exp(i(kx x - omega t)):
+         *   omega^2 + sgn(Bx0)*kx^2*omega - kx^2 = 0  =>  omega = sgn(Bx0) * omega_icw,
+         *   where omega_icw = kx*(sqrt(1 + (kx/2)^2) - kx/2) > 0.
+         * Exact LH eigenvector propagating along B0 (+x for Bx0=+1, -x for Bx0=-1):
+         *   By =  dB cos(kx x - omega t), Bz = +dB sin(kx x - omega t)
+         *   uy = -(kx/omega_icw) By,      uz = -(kx/omega_icw) Bz  (identical for Bx0 = +1 and -1!)
          *   Az = -(dB/kx) sin(kx x) so By = -dAz/dx = dB cos(kx x)
          */
-        Bx0 = 1.0; By0 = 0.0;
+        Bx0 = P.bx0_uniform; By0 = 0.0;
         double kx = P.kx_wave;
         double omega = kx * (sqrt(1.0 + 0.25 * kx * kx) - 0.5 * kx);
         double inv_vph = kx / omega;
@@ -975,16 +980,17 @@ int main(int argc, char **argv) {
                 Az[k] = azs_1d[iy];
                 Bz[k] = bzs;
                 if (is_icw) {
-                    /* Left-hand circularly polarized ICW eigenvector relative to local Bx_sheet sign:
-                     * dBy = dB cos(kx x), dBz = +dB sin(kx x) -> LH propagating along +x where Bx=+1
-                     * and LH propagating along -x where Bx=-1 when u_perp = -(kx/omega)*bxs*dB_perp!
+                    /* Left-hand circularly polarized ICW eigenvector in both uniform-field regions:
+                     * dBy = dB cos(kx x), dBz = +dB sin(kx x) with u_perp = -(kx/omega_icw)*dB_perp
+                     * (NO bxs factor!) launches a pure LH-ICW travelling along +B0 in both lobes:
+                     * omega = +omega_icw (+x) where Bx=+1, and omega = -omega_icw (-x) where Bx=-1.
                      */
                     double dBy = P.dB_wave * cos(kx * x);
                     double dBz = +P.dB_wave * sin(kx * x);
                     Az[k] += -(P.dB_wave / kx) * sin(kx * x);
                     Bz[k] += dBz;
-                    uy0[k] = -bxs * inv_vph_icw * dBy;
-                    uz0[k] = -bxs * inv_vph_icw * dBz;
+                    uy0[k] = -inv_vph_icw * dBy;
+                    uz0[k] = -inv_vph_icw * dBz;
                 } else if (is_kaw) {
                     /* Symmetric oblique KAW pair (+ky, -ky) with matched magnetic energy <dB^2> = dB_wave^2 */
                     double amp = P.dB_wave; /* <(cos(ph1)+cos(ph2))^2> = 0.5 + 0.5 = 1.0 EXACTLY! */
@@ -1275,18 +1281,33 @@ int main(int argc, char **argv) {
             }
             double sheet_width = (j_peak > 1e-9) ? (j_int / (2.0 * j_peak)) : P.ly;
 
-            /* Fourier mode tracker for test_icw / test_kaw dispersion verification */
+            /* Fourier mode tracker for test_icw / test_kaw dispersion verification
+             * For test_icw: project complex circularly polarized field (By + i Bz) onto exp(-i kx x)
+             *   so a pure LH-ICW gives mode_re + i mode_im = dB * exp(-i omega t) with
+             *   omega = +omega_icw (Bx0=+1) or -omega_icw (Bx0=-1), and constant modulus |mode| = dB.
+             */
             double mode_re = 0.0, mode_im = 0.0;
-            if (!strcmp(P.mode, "test_icw") || !strcmp(P.mode, "test_kaw")) {
+            if (!strcmp(P.mode, "test_icw")) {
+                for (int ix = 0; ix < nx; ix++) {
+                    double x = ix * P.dx;
+                    double c = cos(P.kx_wave * x), s = sin(P.kx_wave * x);
+                    for (int iy = 0; iy < ny; iy++) {
+                        int k = idx2(ix, iy, ny);
+                        mode_re += By[k] * c + Bz[k] * s;
+                        mode_im += Bz[k] * c - By[k] * s;
+                    }
+                }
+                mode_re /= (double)N;
+                mode_im /= (double)N;
+            } else if (!strcmp(P.mode, "test_kaw")) {
                 for (int ix = 0; ix < nx; ix++) {
                     double x = ix * P.dx;
                     for (int iy = 0; iy < ny; iy++) {
                         double y = iy * P.dy;
                         int k = idx2(ix, iy, ny);
                         double ph = P.kx_wave * x + P.ky_wave * y;
-                        double sig = (!strcmp(P.mode, "test_icw")) ? By[k] : Bz[k];
-                        mode_re += sig * cos(ph);
-                        mode_im -= sig * sin(ph);
+                        mode_re += Bz[k] * cos(ph);
+                        mode_im -= Bz[k] * sin(ph);
                     }
                 }
                 mode_re /= (double)N;

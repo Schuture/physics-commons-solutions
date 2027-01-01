@@ -171,10 +171,15 @@ def analyze_run(out_prefix, meta):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--bin", default=".tmp/PC-003159/hybrid2d")
-    ap.add_argument("--sim_dir", default=".tmp/PC-003159/sim_out")
-    ap.add_argument("--out_dir", default="submission/PC-003159/hybrid_results")
+    ap.add_argument("--bin", default=".tmp/hybrid2d")
+    ap.add_argument("--sim_dir", default=".tmp/sim_out")
+    ap.add_argument("--out_dir", default="submission/hybrid_results")
     ap.add_argument("--nthreads", type=int, default=2)
+    ap.add_argument("--only", default="", help="Optional comma-separated subset of case names to run")
+    ap.add_argument("--merge_csv", default="", help="Optional existing summary CSV for untouched cases when --only is set")
+    ap.add_argument("--no_skip", action="store_true", help="Re-run even if diag CSV exists")
+    ap.add_argument("--t30_controls", action="store_true",
+                    help="Run extended t in [0,30] saturation controls for icw_dB0.30_b0.3 and kaw_Ematched_b0.3")
     args = ap.parse_args()
     os.makedirs(args.sim_dir, exist_ok=True)
     os.makedirs(args.out_dir, exist_ok=True)
@@ -242,10 +247,10 @@ def main():
                 "nx": nx, "ny": ny, "ppc": ppc, "dt": dt, "nsteps": nsteps, "eta4": eta4,
             })
 
-    # 6. Extra controls: (a) total-wave-energy-matched KAW (E_wave_0 = 0.113 matching icw_dB0.30_b0.3),
+    # 6. Extra controls: (a) total-wave-energy-matched KAW (E_wave_0 = 0.118 matching corrected icw_dB0.30_b0.3),
     #                    (b) sheet-free uniform-B0 finite-amplitude KAW pair (nosheet_kaw)
     cases.append({
-        "group": "control_extra", "mode": "sheet_wave", "name": "kaw_Ematched_b0.3", "wave": "kaw", "dB": 0.385,
+        "group": "control_extra", "mode": "sheet_wave", "name": "kaw_Ematched_b0.3", "wave": "kaw", "dB": 0.394,
         "beta_i": 0.3, "beta_e": 0.3, "kx": KX_KAW, "ky": KY_KAW,
         "nx": 128, "ny": 128, "ppc": 64, "dt": 0.015, "nsteps": 1000, "eta4": 5e-4,
     })
@@ -255,8 +260,60 @@ def main():
         "nx": 128, "ny": 128, "ppc": 64, "dt": 0.015, "nsteps": 1000, "eta4": 5e-4,
     })
 
+    if args.t30_controls:
+        t30_cases = [
+            {"group": "t30_control", "mode": "sheet_wave", "name": "icw_dB0.30_b0.3_t30", "wave": "icw", "dB": 0.30,
+             "beta_i": 0.3, "beta_e": 0.3, "kx": KX_ICW, "ky": 0.0,
+             "nx": 128, "ny": 128, "ppc": 64, "dt": 0.015, "nsteps": 2000, "eta4": 5e-4},
+            {"group": "t30_control", "mode": "sheet_wave", "name": "kaw_Ematched_b0.3_t30", "wave": "kaw", "dB": 0.394,
+             "beta_i": 0.3, "beta_e": 0.3, "kx": KX_KAW, "ky": KY_KAW,
+             "nx": 128, "ny": 128, "ppc": 64, "dt": 0.015, "nsteps": 2000, "eta4": 5e-4},
+        ]
+        t30_out = {}
+        for c in t30_cases:
+            out_p = os.path.join(args.sim_dir, c["name"])
+            flags = [
+                "--mode", c["mode"], "--wave", c["wave"], "--dB", c["dB"],
+                "--kx", c["kx"], "--ky", c["ky"],
+                "--nx", c["nx"], "--ny", c["ny"], "--lx", LX, "--ly", LY,
+                "--delta", DELTA, "--beta_i", c["beta_i"], "--beta_e", c["beta_e"],
+                "--ppc", c["ppc"], "--dt", c["dt"], "--subcycles", 4,
+                "--nsteps", c["nsteps"], "--diag", 15,
+                "--fpc_t0", 3.0, "--fpc_t1", 30.0,
+                "--eta", 1e-4, "--eta4", c["eta4"], "--smooth", 1,
+            ]
+            run_case(args.bin, out_p, flags, nthreads=args.nthreads, skip_existing=(not args.no_skip))
+            rec = analyze_run(out_p, c)
+            dd = pd.read_csv(out_p + "_diag.csv")
+            s15 = dd[dd["t"] >= 15.0]
+            rec["dln_Tperp_in_15_30"] = float(np.log(s15["Tperp_in"][s15["mu_in"] > 0].mean() / dd["Tperp_out"].iloc[0]))
+            rec["dln_Tperp_out_15_30"] = float(np.log(s15["Tperp_out"].mean() / dd["Tperp_out"].iloc[0]))
+            ff = pd.read_csv(out_p + "_fpc.csv")
+            vp = ff["vpar"].values; vth = np.sqrt(c["beta_i"]); vres = rec["vres_theory"]
+            mn = np.abs(vp + vres) <= 0.6 * vth; mp = np.abs(vp - vres) <= 0.6 * vth
+            for tag, cpc, fc in [("in", "Cperp_in", "f_in"), ("out", "Cperp_out", "f_out")]:
+                ft = float(ff[fc].sum()) + 1e-30
+                rec[f"FPC_neg_vres_dens_{tag}"] = float(ff[cpc].values[mn].sum() / ft)
+                rec[f"FPC_pos_vres_dens_{tag}"] = float(ff[cpc].values[mp].sum() / ft)
+            t30_out[c["name"]] = rec
+        with open(os.path.join(args.out_dir, "long_time_t30_check.json"), "w") as f:
+            json.dump(t30_out, f, indent=2)
+        print("Saved long_time_t30_check.json")
+        return
+
+    only_set = set(x.strip() for x in args.only.split(",") if x.strip()) if args.only else None
+    existing_map = {}
+    if args.merge_csv and os.path.exists(args.merge_csv):
+        df_old = pd.read_csv(args.merge_csv)
+        for _, r in df_old.iterrows():
+            existing_map[r["name"]] = r.to_dict()
+
     rows = []
     for c in cases:
+        if only_set is not None and c["name"] not in only_set:
+            if c["name"] in existing_map:
+                rows.append(existing_map[c["name"]])
+            continue
         out_p = os.path.join(args.sim_dir, c["name"])
         diag_every = max(1, int(round(0.225 / c["dt"])))  # fine diagnostic cadence for <3% pressure-strain closure!
         subc = 8 if c["nx"] >= 256 else 4
@@ -270,8 +327,10 @@ def main():
             "--fpc_t0", 3.0, "--fpc_t1", 15.0,
             "--eta", 1e-4, "--eta4", c["eta4"], "--smooth", 1,
         ]
-        run_case(args.bin, out_p, flags, nthreads=args.nthreads, skip_existing=True)
+        run_case(args.bin, out_p, flags, nthreads=args.nthreads, skip_existing=(not args.no_skip))
         rows.append(analyze_run(out_p, c))
+        # Save incrementally so partial results are always persisted
+        pd.DataFrame(rows).to_csv(os.path.join(args.out_dir, "hybrid_suite_summary.csv"), index=False)
 
     df_res = pd.DataFrame(rows)
     df_res.to_csv(os.path.join(args.out_dir, "hybrid_suite_summary.csv"), index=False)

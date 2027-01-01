@@ -29,7 +29,10 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import psp_conditional_budget as pcb
+try:
+    import psp_conditional_budget as pcb
+except ImportError:
+    pcb = None
 
 
 def block_boot(vals, bids, stat="median", n_boot=600, seed=42):
@@ -153,6 +156,8 @@ def compute_signed_fpc_profiles(sim_dir, h_df):
         "icw_dB0.30_b0.1", "kaw_dB0.30_b0.1", "icw_dB0.30_b1.0", "kaw_dB0.30_b1.0",
     ]
     bins_v = [(0.0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 2.0), (2.0, 3.0)]
+    bins_signed = [(-2.0, -1.5), (-1.5, -1.0), (-1.0, -0.5), (-0.5, 0.0),
+                   (0.0, 0.5), (0.5, 1.0), (1.0, 1.5), (1.5, 2.0)]
     profiles = {}
     for name in target_runs:
         sub = h_df[h_df["name"] == name]
@@ -178,10 +183,13 @@ def compute_signed_fpc_profiles(sim_dir, h_df):
         }
         if os.path.exists(fpc_csv):
             ff = pd.read_csv(fpc_csv)
-            avp = np.abs(ff["vpar"].values)
+            vp = ff["vpar"].values
+            avp = np.abs(vp)
             vth = np.sqrt(float(row["beta_i"]))
             vres = float(row["vres_theory"])
             band_res = np.abs(avp - vres) <= 0.6 * vth
+            band_neg_res = np.abs(vp + vres) <= 0.6 * vth
+            band_pos_res = np.abs(vp - vres) <= 0.6 * vth
             for tag, cp_col, ca_col, f_col in [("in", "Cperp_in", "Cpar_in", "f_in"),
                                                ("out", "Cperp_out", "Cpar_out", "f_out")]:
                 cp = ff[cp_col].values
@@ -198,20 +206,65 @@ def compute_signed_fpc_profiles(sim_dir, h_df):
                     s_ca = float(np.sum(ca[m]))
                     prof_cp[lbl] = {"dens": s_cp / ft, "signed_share": s_cp / tot_cp if abs(tot_cp) > 1e-12 else np.nan}
                     prof_ca[lbl] = {"dens": s_ca / ft, "signed_share": s_ca / tot_ca if abs(tot_ca) > 1e-12 else np.nan}
+                prof_cp_signed = {}
+                for v0, v1 in bins_signed:
+                    m = (vp >= v0) & (vp < v1)
+                    lbl = f"{v0:+.1f}_{v1:+.1f}"
+                    s_cp = float(np.sum(cp[m]))
+                    prof_cp_signed[lbl] = {"dens": s_cp / ft, "signed_share": s_cp / tot_cp if abs(tot_cp) > 1e-12 else np.nan}
                 rec[f"Cperp_profile_{tag}"] = prof_cp
                 rec[f"Cpar_profile_{tag}"]  = prof_ca
+                rec[f"Cperp_unfolded_{tag}"] = prof_cp_signed
                 s_res_cp = float(np.sum(cp[band_res]))
                 s_res_ca = float(np.sum(ca[band_res]))
+                s_neg_cp = float(np.sum(cp[band_neg_res]))
+                s_pos_cp = float(np.sum(cp[band_pos_res]))
                 rec[f"res_band_Cperp_signed_share_{tag}"] = s_res_cp / tot_cp if abs(tot_cp) > 1e-12 else np.nan
                 rec[f"res_band_Cpar_signed_share_{tag}"]  = s_res_ca / tot_ca if abs(tot_ca) > 1e-12 else np.nan
                 rec[f"res_band_Cperp_dens_{tag}"] = s_res_cp / ft
                 rec[f"res_band_Cpar_dens_{tag}"]  = s_res_ca / ft
+                rec[f"neg_vres_Cperp_signed_share_{tag}"] = s_neg_cp / tot_cp if abs(tot_cp) > 1e-12 else np.nan
+                rec[f"pos_vres_Cperp_signed_share_{tag}"] = s_pos_cp / tot_cp if abs(tot_cp) > 1e-12 else np.nan
+                rec[f"neg_vres_Cperp_dens_{tag}"] = s_neg_cp / ft
+                rec[f"pos_vres_Cperp_dens_{tag}"] = s_pos_cp / ft
         profiles[name] = rec
     return profiles
 
 
 def main():
-    res_dir = "submission/PC-003159/psp_results"
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--hybrid_only", action="store_true",
+                    help="Update only Hybrid-PIC sections of postprocessed_summary.json from sim_dir and hybrid_csv")
+    ap.add_argument("--res_dir", default="submission/psp_results")
+    ap.add_argument("--hybrid_csv", default="submission/hybrid_results/hybrid_suite_summary.csv")
+    ap.add_argument("--sim_dir", default=".tmp/sim_new")
+    args = ap.parse_args()
+
+    res_dir = args.res_dir
+    if args.hybrid_only:
+        json_path = os.path.join(res_dir, "postprocessed_summary.json")
+        with open(json_path) as f:
+            out = json.load(f)
+        h_df = pd.read_csv(args.hybrid_csv)
+        new_profiles = compute_signed_fpc_profiles(args.sim_dir, h_df)
+        merged_profiles = dict(out.get("hybrid_fpc_signed_profiles", {}))
+        for k, v in new_profiles.items():
+            # Replace if fpc_csv existed (has Cperp_profile_in) or if key was missing
+            if "Cperp_profile_in" in v or k not in merged_profiles:
+                merged_profiles[k] = v
+        out["hybrid_fpc_signed_profiles"] = merged_profiles
+        cv = h_df[(h_df["group"] == "conv") | (h_df["name"].isin(["icw_dB0.30_b0.3", "kaw_dB0.30_b0.3"]))]
+        conv_cols = ["name", "nx", "ppc", "dt", "eta4", "rel_dEtot", "closure_err_rel", "w_ratio",
+                     "f_pvi3_late", "dEth_i", "int_PiD_all", "irrev_PiD", "irrev_ptheta",
+                     "frac_PiD_in", "conc_PiD_in", "dln_mu_in", "dln_mu_out", "dS_maxw",
+                     "FPC_perp_res_signed_frac_in", "FPC_perp_res_signed_frac_out"]
+        out["hybrid_convergence_table"] = cv[conv_cols].to_dict(orient="records")
+        with open(json_path, "w") as f:
+            json.dump(out, f, indent=2)
+        print("Updated Hybrid-PIC sections of", json_path)
+        return
+
     dfi = pd.read_csv(os.path.join(res_dir, "intervals_w224.csv"))
     dfe = pd.read_csv(os.path.join(res_dir, "pvi_events_w224.csv"))
 
@@ -369,8 +422,8 @@ def main():
     print(json.dumps(conv_cal, indent=2))
 
     print("\n================ 5. HYBRID-PIC SIGNED 1D FOLDED FPC PROFILES & CONVERGENCE ================")
-    h_df = pd.read_csv("submission/PC-003159/hybrid_results/hybrid_suite_summary.csv")
-    fpc_profiles = compute_signed_fpc_profiles(".tmp/PC-003159/sim_out", h_df)
+    h_df = pd.read_csv(args.hybrid_csv)
+    fpc_profiles = compute_signed_fpc_profiles(args.sim_dir, h_df)
     out["hybrid_fpc_signed_profiles"] = fpc_profiles
     for name in ["ctrl_b0.3", "icw_dB0.30_b0.3", "conv_icw_grid256",
                  "kaw_dB0.30_b0.3", "conv_kaw_grid256", "kaw_Ematched_b0.3", "nosheet_kaw_dB0.30_b0.3"]:
