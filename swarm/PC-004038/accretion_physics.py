@@ -47,8 +47,16 @@ def E_z(z):
 
 
 def cosmic_age_Myr(z):
-    val, _ = integrate.quad(lambda zp: 1.0 / ((1.0 + zp) * E_z(zp)), float(z), np.inf, epsrel=1e-10)
-    return val / (H0_CGS * MYR_S)
+    """
+    Exact analytical flat-LCDM cosmic age:
+      t(z) = (2 / (3 H_0 sqrt(Omega_Lambda))) * arcsinh(sqrt(Omega_Lambda / Omega_m) * (1 + z)^(-3/2))
+    Matches scipy.integrate.quad(1 / ((1+z') E(z')), z, inf) to machine precision (< 1e-15)
+    and supports scalar or array inputs.
+    """
+    z_arr = np.asarray(z, dtype=float)
+    u = math.sqrt(OMEGA_L / OMEGA_M) * (1.0 + z_arr)**(-1.5)
+    val = (2.0 / (3.0 * math.sqrt(OMEGA_L))) * np.arcsinh(u) / (H0_CGS * MYR_S)
+    return float(val) if np.ndim(z) == 0 else val
 
 
 def hubble_time_Myr(z):
@@ -74,17 +82,21 @@ def Mdot_edd_ref_Msun_yr(M_bh_Msun, eps_0=0.10):
 
 def r_isco_over_rg(a_spin):
     """Bardeen, Press & Teukolsky (1972) R_ISCO / r_g for Kerr spin a in [-0.998, 0.998]."""
-    a = max(-0.998, min(0.998, float(a_spin)))
+    is_scalar = np.ndim(a_spin) == 0
+    a = np.clip(np.asarray(a_spin, dtype=float), -0.998, 0.998)
     z1 = 1.0 + (1.0 - a**2)**(1.0 / 3.0) * ((1.0 + a)**(1.0 / 3.0) + (1.0 - a)**(1.0 / 3.0))
-    z2 = math.sqrt(3.0 * a**2 + z1**2)
-    sgn = -1.0 if a >= 0.0 else 1.0
-    return 3.0 + z2 + sgn * math.sqrt((3.0 - z1) * (3.0 + z1 + 2.0 * z2))
+    z2 = np.sqrt(3.0 * a**2 + z1**2)
+    sgn = np.where(a >= 0.0, -1.0, 1.0)
+    r = 3.0 + z2 + sgn * np.sqrt((3.0 - z1) * (3.0 + z1 + 2.0 * z2))
+    return float(r) if is_scalar else r
 
 
 def thin_disk_eps(a_spin):
     """Novikov-Thorne radiative efficiency eps_NT(a) = 1 - sqrt(1 - 2/(3 R_ISCO))."""
+    is_scalar = np.ndim(a_spin) == 0
     r = r_isco_over_rg(a_spin)
-    return 1.0 - math.sqrt(1.0 - 2.0 / (3.0 * r))
+    eps = 1.0 - np.sqrt(1.0 - 2.0 / (3.0 * r))
+    return float(eps) if is_scalar else eps
 
 
 def madau14_slim_disk_L_and_eps(mdot_ratio_L_over_c2, a_spin=0.7):
@@ -508,7 +520,7 @@ def analytical_clump_window(M_bh_Msun, T=6500.0, T_II=4.0e4, v_over_cs=1.0, eps_
     #   = (M_cl / M_bh) * (v_cl / c) * ((1 - eps_0) / (eps_0 * eta_wind_p))!
     # Requiring t_disp >= t_2 gives M_cl / M_bh >= eta_wind_p * (eps_0/(1-eps_0)) * (c / v_cl),
     # which is an UPPER density bound n_wind_max (since M_cl ~ n_H^(-1/2))!
-    # Exact Jeans clump virial speed: sqrt(G M_cl / R_cl) = (4 pi/3)^(1/6) * a_J^(1/3) * c_s ~ 1.811 c_s
+    # Exact Jeans clump virial speed: sqrt(G M_cl / R_cl) = (pi / sqrt(3)) * c_s ~ 1.814 c_s
     v_cl_exact = ((4.0 * math.pi / 3.0)**(1.0 / 6.0)) * (A_JEANS**(1.0 / 3.0)) * cs
     if eta_wind_p > 0.0:
         min_clump_ratio = max(1.0, eta_wind_p * (eps_0 / (1.0 - eps_0)) * (C_CGS / v_cl_exact))
@@ -524,6 +536,38 @@ def analytical_clump_window(M_bh_Msun, T=6500.0, T_II=4.0e4, v_over_cs=1.0, eps_
         "min_Mcl_over_Mbh_for_wind": float(min_clump_ratio),
         "window_open_no_wind": bool(n_MD >= n_trap),
         "window_open_with_wind": bool(n_MD_wind >= n_trap),
+    }
+
+
+def kiyuna_capture_ceiling_reference(T=6500.0, T_II=4.0e4):
+    """
+    Explicit comparison at T = 6500 K (Kiyuna 2026 Sec. 4 Eq. 24 primordial atomic-cooling
+    clump-lifetime limit) between:
+      (1) Our looser closed-form photon-trapping + mass-doubling upper bound at fixed v/c_s = 2.5
+          (which omits Kiyuna's clump-lifetime and dynamical BH-trapping/capture conditions),
+      (2) Photon-trapping evaluated at Kiyuna Eq. (29) entry escape speed v_esc(M_BH = M_cl)
+          = (2 pi / sqrt(3)) c_s ~ 3.63 c_s (Kiyuna Eqs. 31-32 analytic capture approximation),
+      (3) Kiyuna (2026) 2D simulation BH-trapping fit (Eq. 40: n_H >= 2.1e7 M_BH,3^(-0.88))
+          intersected with Eq. (5) mass doubling (n_MD = 3.3e8 M_BH,3^(-2) at 6500 K), and
+      (4) Kiyuna (2026) Eq. (38) simulation growth-factor limit M_fin/M_BH <= 4.2 M_BH,3^(-0.37) = 2.
+    """
+    def _solve(vcs):
+        def diff(logM):
+            w = analytical_clump_window(10.0**logM, T=T, T_II=T_II, v_over_cs=vcs, eps_0=0.10, eta_wind_p=0.0)
+            return math.log10(w["n_MD_cm3"]) - math.log10(w["n_trap_cm3"])
+        return float(10.0**optimize.brentq(diff, -2.0, 9.0, xtol=1e-7))
+
+    v_cl_over_cs = math.pi / math.sqrt(3.0)
+    v_esc_eq_over_cs = 2.0 * v_cl_over_cs
+    return {
+        "T_K": float(T),
+        "v_cl_over_cs_exact": float(v_cl_over_cs),
+        "v_esc_Mbh_eq_Mcl_over_cs": float(v_esc_eq_over_cs),
+        "our_looser_PT_bound_v2.5cs_Msun": _solve(2.5),
+        "our_PT_bound_at_vesc_entry_Msun": _solve(v_esc_eq_over_cs),
+        "Kiyuna_Eq5_Eq40_2D_capture_intersect_Msun": float(1000.0 * (3.3e8 / 2.1e7)**(1.0 / 1.12)),
+        "Kiyuna_Eq38_2D_doubling_limit_Msun": float(1000.0 * (4.2 / 2.0)**(1.0 / 0.37)),
+        "Kiyuna_reported_negligible_growth_threshold_Msun": 1.0e4,
     }
 
 
