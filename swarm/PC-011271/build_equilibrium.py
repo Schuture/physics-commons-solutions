@@ -458,7 +458,7 @@ def build_iter_wall(eq):
     return pts, tags, areas
 
 def main():
-    out_dir = "submission/PC-011271"
+    out_dir = os.path.dirname(os.path.abspath(__file__))
     os.makedirs(out_dir, exist_ok=True)
     print("--- Scanning (alpha_j, beta_p_frac) for ITER Q=10 (q0~0.98, q95~3.0-3.2, W_gs~350 MJ) ---")
     for aj, bp in [(0.75, 0.52), (0.85, 0.55), (0.95, 0.58), (0.80, 0.62)]:

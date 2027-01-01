@@ -464,9 +464,54 @@ struct Equilibrium {
         }
     }
 
+    // Fast 1st-derivative-only evaluation (for ZOW, Boris, rho_pol)
+    inline void eval_psi_F1(double R, double Z, double &psi, double &pR, double &pZ,
+                            double &F) const {
+        if (device == "iter") {
+            double Rc = std::clamp(R, R_min_g + 1e-4, R_max_g - 1e-4);
+            double Zc = std::clamp(Z, Z_min_g + 1e-4, Z_max_g - 1e-4);
+            spl.eval1(Rc, Zc, psi, pR, pZ);
+            if (psi < 0.0 && Z > Z_X) {
+                double u = std::min(1.0, -psi * idpsi_tot);
+                double fu = u * NF_TAB;
+                int k = std::min(NF_TAB - 1, (int)fu);
+                double fr = fu - k;
+                F = F_tab[k] + fr * (F_tab[k+1] - F_tab[k]);
+            } else {
+                F = F_edge_val;
+            }
+        } else {
+            double dx = R - R0, dz = Z;
+            double r2 = dx*dx + dz*dz;
+            double a2 = a_min * a_min;
+            double c0 = q0_c, c1 = q1_c;
+            double g = c0 + c1 * r2 / a2;
+            double ga = c0 + c1;
+            double pref = B0 * a2 / (2.0 * c1);
+            psi = pref * std::log(g / ga);
+            double dpsi_dr2 = pref * (c1 / a2) / g;
+            pR = 2.0 * dx * dpsi_dr2;
+            pZ = 2.0 * dz * dpsi_dr2;
+            F = F_c;
+        }
+    }
+
+    inline double psi_to_s_pol(double psi, double R, double Z) const {
+        if (device == "iter") {
+            if (psi >= 0.0 || Z < Z_X) {
+                double r = 1.0 + std::sqrt(std::max(0.0, psi * idpsi_tot));
+                return r * r;
+            }
+            return std::clamp(1.0 - psi / psi_ax, 0.0, 1.0);
+        } else {
+            double dx = R - R0, dz = Z;
+            return (dx*dx + dz*dz) / (a_min * a_min);
+        }
+    }
+
     inline double rho_pol(double R, double Z) const {
-        double psi, pR, pZ, pRR, pRZ, pZZ, F, dF;
-        eval_psi_F(R, Z, psi, pR, pZ, pRR, pRZ, pZZ, F, dF);
+        double psi, pR, pZ, F;
+        eval_psi_F1(R, Z, psi, pR, pZ, F);
         if (device == "iter") {
             if (psi >= 0.0 || Z < Z_X) return 1.0 + std::sqrt(std::max(0.0, psi / std::abs(psi_ax)));
             return std::sqrt(std::clamp(1.0 - psi / psi_ax, 0.0, 1.0));
@@ -512,6 +557,10 @@ struct Field3D {
     std::vector<MHDMode> modes;
     std::vector<int> active_n;
     std::vector<BSpline2D> spl_C, spl_S; // indexed matching active_n
+    // Packed interleaved coefficients across all active_n for fast fused evaluation
+    int nrg_p = 0, nzg_p = 0, stride_p = 0, n_cs = 0;
+    double idr_p = 1.0, idz_p = 1.0;
+    std::vector<double> cp_cs;
     double global_amp = 0.0;
     double dB_target = 0.0;
     double dB_actual = 0.0;
@@ -691,6 +740,20 @@ struct Field3D {
             spl_C[idx_n].build(nrg, nzg, R_min_p, R_max_p, Z_min_p, Z_max_p, Cg[idx_n]);
             spl_S[idx_n].build(nrg, nzg, R_min_p, R_max_p, Z_min_p, Z_max_p, Sg[idx_n]);
         }
+        // Pack interleaved (C_0, S_0, C_1, S_1, ...) per padded grid node for fused spline eval
+        nrg_p = nrg; nzg_p = nzg; stride_p = nzg + 2; n_cs = 2 * Nn;
+        idr_p = 1.0 / dr; idz_p = 1.0 / dz;
+        cp_cs.assign((nrg + 2) * stride_p * n_cs, 0.0);
+        for (int i = 0; i < nrg + 2; ++i) {
+            for (int j = 0; j < nzg + 2; ++j) {
+                double *dst = cp_cs.data() + (i * stride_p + j) * n_cs;
+                int src_idx = i * stride_p + j;
+                for (int idx_n = 0; idx_n < Nn; ++idx_n) {
+                    dst[2 * idx_n]     = spl_C[idx_n].cp[src_idx];
+                    dst[2 * idx_n + 1] = spl_S[idx_n].cp[src_idx];
+                }
+            }
+        }
 
         // Auto-calibrate global_amp by TRUE RMS radial field dB_r / B0 at plateau t = 0.5*t_TQ!
         global_amp = 1.0;
@@ -765,7 +828,6 @@ struct Field3D {
         double om1 = TWOPI * f_rot_Hz;
         double phi_e = phi + om1 * t;
         double c1 = std::cos(phi_e), s1 = std::sin(phi_e);
-        // Chebyshev recursion for cos(k*phi_e), sin(k*phi_e) up to n=6!
         double cn_a[8], sn_a[8];
         cn_a[0] = 1.0; sn_a[0] = 0.0;
         cn_a[1] = c1;  sn_a[1] = s1;
@@ -774,35 +836,199 @@ struct Field3D {
             sn_a[k] = sn_a[k-1]*c1 + cn_a[k-1]*s1;
         }
 
-        for (size_t idx = 0; idx < active_n.size(); ++idx) {
+        const int Nn = (int)active_n.size();
+        double wv[16], wp[16];
+        for (int idx = 0; idx < Nn; ++idx) {
             int n = active_n[idx];
             double cn = cn_a[n], sn = sn_a[n];
-            double C, CR, CZ, CRR=0, CRZ=0, CZZ=0;
-            double S, SR, SZ, SRR=0, SRZ=0, SZZ=0;
-            if (need_2nd) {
-                spl_C[idx].eval(Rc, Zc, C, CR, CZ, CRR, CRZ, CZZ);
-                spl_S[idx].eval(Rc, Zc, S, SR, SZ, SRR, SRZ, SZZ);
-            } else {
-                spl_C[idx].eval1(Rc, Zc, C, CR, CZ);
-                spl_S[idx].eval1(Rc, Zc, S, SR, SZ);
-            }
-            double v   = C * cn + S * sn;
-            double vR  = CR * cn + SR * sn;
-            double vZ  = CZ * cn + SZ * sn;
-            double vPh = n * (-C * sn + S * cn);
-            pt    += pref * v;
-            ptR   += pref * vR;
-            ptZ   += pref * vZ;
-            ptPhi += pref * vPh;
-            pt_t  += pref_t * v + pref * (om1 * vPh);
-            if (need_2nd) {
-                ptRR   += pref * (CRR * cn + SRR * sn);
-                ptRZ   += pref * (CRZ * cn + SRZ * sn);
-                ptZZ   += pref * (CZZ * cn + SZZ * sn);
-                ptRPhi += pref * n * (-CR * sn + SR * cn);
-                ptZPhi += pref * n * (-CZ * sn + SZ * cn);
-            }
+            wv[2*idx]     = cn;
+            wv[2*idx + 1] = sn;
+            wp[2*idx]     = -n * sn;
+            wp[2*idx + 1] =  n * cn;
         }
+
+        double u = (Rc - R_min_p) * idr_p;
+        double v = (Zc - Z_min_p) * idz_p;
+        int ii = (int)u; if (u < 0.0) ii = 0; else if (ii > nrg_p - 2) ii = nrg_p - 2;
+        int jj = (int)v; if (v < 0.0) jj = 0; else if (jj > nzg_p - 2) jj = nzg_p - 2;
+        double tr = u - ii, tz = v - jj;
+        double wr[4], dwr[4], ddwr[4], wz[4], dwz[4], ddwz[4];
+        BSpline2D::b3_all(tr, wr, dwr, ddwr);
+        BSpline2D::b3_all(tz, wz, dwz, ddwz);
+
+        const int ncs = n_cs;
+        const bool need_phi = need_2nd || (om1 != 0.0);
+        double V = 0.0, VR = 0.0, VZ = 0.0, VRR = 0.0, VRZ = 0.0, VZZ = 0.0;
+        double P = 0.0, PR = 0.0, PZ = 0.0;
+        const double *base = cp_cs.data() + (ii * stride_p + jj) * ncs;
+
+        if (need_2nd) {
+            if (ncs == 10) {
+                for (int a = 0; a < 4; ++a) {
+                    const double *row = base + a * stride_p * 10;
+                    double sv0 = 0.0, sv1 = 0.0, sv2 = 0.0;
+                    double sp0 = 0.0, sp1 = 0.0;
+                    for (int b = 0; b < 4; ++b) {
+                        const double *p = row + b * 10;
+                        double cv  = p[0]*wv[0] + p[1]*wv[1] + p[2]*wv[2] + p[3]*wv[3] + p[4]*wv[4]
+                                   + p[5]*wv[5] + p[6]*wv[6] + p[7]*wv[7] + p[8]*wv[8] + p[9]*wv[9];
+                        double cp_ = p[0]*wp[0] + p[1]*wp[1] + p[2]*wp[2] + p[3]*wp[3] + p[4]*wp[4]
+                                   + p[5]*wp[5] + p[6]*wp[6] + p[7]*wp[7] + p[8]*wp[8] + p[9]*wp[9];
+                        sv0 += cv * wz[b];
+                        sv1 += cv * dwz[b];
+                        sv2 += cv * ddwz[b];
+                        sp0 += cp_ * wz[b];
+                        sp1 += cp_ * dwz[b];
+                    }
+                    V   += wr[a]   * sv0;
+                    VR  += dwr[a]  * sv0;
+                    VZ  += wr[a]   * sv1;
+                    VRR += ddwr[a] * sv0;
+                    VRZ += dwr[a]  * sv1;
+                    VZZ += wr[a]   * sv2;
+                    P   += wr[a]   * sp0;
+                    PR  += dwr[a]  * sp0;
+                    PZ  += wr[a]   * sp1;
+                }
+            } else {
+                for (int a = 0; a < 4; ++a) {
+                    const double *row = base + a * stride_p * ncs;
+                    double sv0 = 0.0, sv1 = 0.0, sv2 = 0.0;
+                    double sp0 = 0.0, sp1 = 0.0;
+                    for (int b = 0; b < 4; ++b) {
+                        const double *p = row + b * ncs;
+                        double cv = 0.0, cp_ = 0.0;
+                        for (int m = 0; m < ncs; ++m) {
+                            cv  += p[m] * wv[m];
+                            cp_ += p[m] * wp[m];
+                        }
+                        sv0 += cv * wz[b];
+                        sv1 += cv * dwz[b];
+                        sv2 += cv * ddwz[b];
+                        sp0 += cp_ * wz[b];
+                        sp1 += cp_ * dwz[b];
+                    }
+                    V   += wr[a]   * sv0;
+                    VR  += dwr[a]  * sv0;
+                    VZ  += wr[a]   * sv1;
+                    VRR += ddwr[a] * sv0;
+                    VRZ += dwr[a]  * sv1;
+                    VZZ += wr[a]   * sv2;
+                    P   += wr[a]   * sp0;
+                    PR  += dwr[a]  * sp0;
+                    PZ  += wr[a]   * sp1;
+                }
+            }
+            pt     = pref * V;
+            ptR    = pref * VR * idr_p;
+            ptZ    = pref * VZ * idz_p;
+            ptRR   = pref * VRR * idr_p * idr_p;
+            ptRZ   = pref * VRZ * idr_p * idz_p;
+            ptZZ   = pref * VZZ * idz_p * idz_p;
+            ptPhi  = pref * P;
+            ptRPhi = pref * PR * idr_p;
+            ptZPhi = pref * PZ * idz_p;
+            pt_t   = pref_t * V + pref * (om1 * P);
+        } else {
+            if (ncs == 10 && !need_phi) {
+                for (int a = 0; a < 4; ++a) {
+                    const double *row = base + a * stride_p * 10;
+                    double sv0 = 0.0, sv1 = 0.0;
+                    for (int b = 0; b < 4; ++b) {
+                        const double *p = row + b * 10;
+                        double cv  = p[0]*wv[0] + p[1]*wv[1] + p[2]*wv[2] + p[3]*wv[3] + p[4]*wv[4]
+                                   + p[5]*wv[5] + p[6]*wv[6] + p[7]*wv[7] + p[8]*wv[8] + p[9]*wv[9];
+                        sv0 += cv * wz[b];
+                        sv1 += cv * dwz[b];
+                    }
+                    V  += wr[a]  * sv0;
+                    VR += dwr[a] * sv0;
+                    VZ += wr[a]  * sv1;
+                }
+            } else {
+                for (int a = 0; a < 4; ++a) {
+                    const double *row = base + a * stride_p * ncs;
+                    double sv0 = 0.0, sv1 = 0.0, sp0 = 0.0;
+                    for (int b = 0; b < 4; ++b) {
+                        const double *p = row + b * ncs;
+                        double cv = 0.0;
+                        for (int m = 0; m < ncs; ++m) cv += p[m] * wv[m];
+                        sv0 += cv * wz[b];
+                        sv1 += cv * dwz[b];
+                        if (need_phi) {
+                            double cp_ = 0.0;
+                            for (int m = 0; m < ncs; ++m) cp_ += p[m] * wp[m];
+                            sp0 += cp_ * wz[b];
+                        }
+                    }
+                    V  += wr[a]  * sv0;
+                    VR += dwr[a] * sv0;
+                    VZ += wr[a]  * sv1;
+                    if (need_phi) P += wr[a] * sp0;
+                }
+            }
+            pt    = pref * V;
+            ptR   = pref * VR * idr_p;
+            ptZ   = pref * VZ * idz_p;
+            ptPhi = pref * P;
+            pt_t  = pref_t * V + pref * (om1 * P);
+        }
+    }
+
+    struct BEFull {
+        double BR, Bphi, BZ, ER, Ephi, EZ, Bmag;
+        double curl_bR, curl_bphi, curl_bZ;
+        double gBR, gBphi, gBZ;
+        double s_pol;
+    };
+
+    inline void eval_BE_full(double R, double phi, double Z, double t, BEFull &o) const {
+        double psi, pR, pZ, pRR, pRZ, pZZ, F, dF;
+        eq->eval_psi_F(R, Z, psi, pR, pZ, pRR, pRZ, pZZ, F, dF);
+        o.s_pol = eq->psi_to_s_pol(psi, R, Z);
+        double pt=0, ptR=0, ptZ=0, ptPhi=0, ptRR=0, ptRZ=0, ptZZ=0, ptRPhi=0, ptZPhi=0, pt_t=0;
+        if (global_amp != 0.0) {
+            eval_psi_tilde(R, phi, Z, t, pt, ptR, ptZ, ptPhi,
+                           ptRR, ptRZ, ptZZ, ptRPhi, ptZPhi, pt_t, true);
+        }
+        double iR = 1.0 / R;
+        double psiR = pR + ptR, psiZ = pZ + ptZ;
+        o.BR   = -psiZ * iR;
+        o.BZ   =  psiR * iR;
+        o.Bphi =  F * iR;
+        o.Bmag = std::sqrt(o.BR*o.BR + o.Bphi*o.Bphi + o.BZ*o.BZ);
+
+        o.ER = 0.0; o.EZ = 0.0;
+        double E3d = (use_E3d && global_amp != 0.0) ? (-pt_t * iR) : 0.0;
+        double E0  = 0.0;
+        if (E_phi0_max != 0.0) {
+            double ramp = 1.0 - std::exp(-std::max(0.0, t) / t_TQ);
+            E0 = -E_phi0_max * ramp;
+        }
+        o.Ephi = E3d + E0;
+
+        double iR2 = iR * iR;
+        double dBR_dR   =  psiZ * iR2 - (pRZ + ptRZ) * iR;
+        double dBR_dZ   = -(pZZ + ptZZ) * iR;
+        double dBR_dphi = -ptZPhi * iR;
+        double dBZ_dR   = -psiR * iR2 + (pRR + ptRR) * iR;
+        double dBZ_dZ   =  (pRZ + ptRZ) * iR;
+        double dBZ_dphi =  ptRPhi * iR;
+        double dBphi_dR = -F * iR2 + dF * pR * iR;
+        double dBphi_dZ =  dF * pZ * iR;
+
+        double iB = 1.0 / o.Bmag;
+        double bR = o.BR * iB, bphi = o.Bphi * iB, bZ = o.BZ * iB;
+        o.gBR   = bR * dBR_dR   + bphi * dBphi_dR + bZ * dBZ_dR;
+        o.gBZ   = bR * dBR_dZ   + bphi * dBphi_dZ + bZ * dBZ_dZ;
+        o.gBphi = (bR * dBR_dphi + bZ * dBZ_dphi) * iR;
+
+        double cBR   = iR * dBZ_dphi - dBphi_dZ;
+        double cBphi = dBR_dZ - dBZ_dR;
+        double cBZ   = (o.Bphi + R * dBphi_dR - dBR_dphi) * iR;
+        o.curl_bR   = (cBR   + (bphi * o.gBZ - bZ * o.gBphi)) * iB;
+        o.curl_bphi = (cBphi + (bZ * o.gBR   - bR * o.gBZ))   * iB;
+        o.curl_bZ   = (cBZ   + (bR * o.gBphi - bphi * o.gBR)) * iB;
     }
 
     inline void eval_BE(double R, double phi, double Z, double t,
@@ -810,8 +1036,9 @@ struct Field3D {
                         double &ER, double &Ephi, double &EZ,
                         double &Bmag, double &curl_bR, double &curl_bphi, double &curl_bZ,
                         double &gBR, double &gBphi, double &gBZ, bool need_derivs) const {
-        double psi, pR, pZ, pRR, pRZ, pZZ, F, dF;
-        eq->eval_psi_F(R, Z, psi, pR, pZ, pRR, pRZ, pZZ, F, dF);
+        double psi=0, pR=0, pZ=0, pRR=0, pRZ=0, pZZ=0, F=0, dF=0;
+        if (need_derivs) eq->eval_psi_F(R, Z, psi, pR, pZ, pRR, pRZ, pZZ, F, dF);
+        else             eq->eval_psi_F1(R, Z, psi, pR, pZ, F);
         double pt=0, ptR=0, ptZ=0, ptPhi=0, ptRR=0, ptRZ=0, ptZZ=0, ptRPhi=0, ptZPhi=0, pt_t=0;
         if (global_amp != 0.0) {
             eval_psi_tilde(R, phi, Z, t, pt, ptR, ptZ, ptPhi,
@@ -975,42 +1202,45 @@ static double bosch_hale_dt(double T_keV) {
 // ---------------------------------------------------------------------------
 struct GCState { double R, phi, Z, upar; };
 
-static inline GCState gc_rhs(const Field3D &fld, const GCState &y, double mu, double t,
-                             double q_m, bool rel, double &E_dot_v) {
-    double BR, Bphi, BZ, ER, Ephi, EZ, Bmag, cbR, cbphi, cbZ, gBR, gBphi, gBZ;
-    fld.eval_BE(y.R, y.phi, y.Z, t, BR, Bphi, BZ, ER, Ephi, EZ,
-                Bmag, cbR, cbphi, cbZ, gBR, gBphi, gBZ, true);
-    double iB = 1.0 / Bmag;
-    double bR = BR * iB, bphi = Bphi * iB, bZ = BZ * iB;
-    double gamma = rel ? std::sqrt(1.0 + (y.upar * y.upar + 2.0 * mu * Bmag / MA) / C2) : 1.0;
+static inline GCState gc_rhs_from_be(const Field3D::BEFull &be, double R, double upar,
+                                     double mu, double q_m, bool rel, double &E_dot_v) {
+    double iB = 1.0 / be.Bmag;
+    double bR = be.BR * iB, bphi = be.Bphi * iB, bZ = be.BZ * iB;
+    double gamma = rel ? std::sqrt(1.0 + (upar * upar + 2.0 * mu * be.Bmag / MA) / C2) : 1.0;
     double ig = 1.0 / gamma;
-    double fac = y.upar / q_m; // m * u_par / q
-    double BsR   = BR   + fac * cbR;
-    double Bsphi = Bphi + fac * cbphi;
-    double BsZ   = BZ   + fac * cbZ;
+    double fac = upar / q_m; // m * u_par / q
+    double BsR   = be.BR   + fac * be.curl_bR;
+    double Bsphi = be.Bphi + fac * be.curl_bphi;
+    double BsZ   = be.BZ   + fac * be.curl_bZ;
     double Bspar = bR * BsR + bphi * Bsphi + bZ * BsZ;
     double iBsp = 1.0 / Bspar;
 
-    // E x b
-    double ExbR   = Ephi * bZ - EZ * bphi;
-    double Exbphi = EZ * bR   - ER * bZ;
-    double ExbZ   = ER * bphi - Ephi * bR;
-    // b x grad B
-    double bxgR   = bphi * gBZ - bZ * gBphi;
-    double bxgphi = bZ * gBR   - bR * gBZ;
-    double bxgZ   = bR * gBphi - bphi * gBR;
+    double ExbR   = be.Ephi * bZ - be.EZ * bphi;
+    double Exbphi = be.EZ * bR   - be.ER * bZ;
+    double ExbZ   = be.ER * bphi - be.Ephi * bR;
 
-    double mgq = (mu * ig) / (2.0 * QE); // mu / (gamma * q)
-    double vR   = iBsp * (y.upar * ig * BsR   + ExbR   + mgq * bxgR);
-    double vphi = iBsp * (y.upar * ig * Bsphi + Exbphi + mgq * bxgphi);
-    double vZ   = iBsp * (y.upar * ig * BsZ   + ExbZ   + mgq * bxgZ);
+    double bxgR   = bphi * be.gBZ - bZ * be.gBphi;
+    double bxgphi = bZ * be.gBR   - bR * be.gBZ;
+    double bxgZ   = bR * be.gBphi - bphi * be.gBR;
 
-    double fR   = 2.0 * QE * ER   - mu * ig * gBR;
-    double fphi = 2.0 * QE * Ephi - mu * ig * gBphi;
-    double fZ   = 2.0 * QE * EZ   - mu * ig * gBZ;
+    double mgq = (mu * ig) / (2.0 * QE);
+    double vR   = iBsp * (upar * ig * BsR   + ExbR   + mgq * bxgR);
+    double vphi = iBsp * (upar * ig * Bsphi + Exbphi + mgq * bxgphi);
+    double vZ   = iBsp * (upar * ig * BsZ   + ExbZ   + mgq * bxgZ);
+
+    double fR   = 2.0 * QE * be.ER   - mu * ig * be.gBR;
+    double fphi = 2.0 * QE * be.Ephi - mu * ig * be.gBphi;
+    double fZ   = 2.0 * QE * be.EZ   - mu * ig * be.gBZ;
     double dupar = (iBsp / MA) * (BsR * fR + Bsphi * fphi + BsZ * fZ);
-    E_dot_v = 2.0 * QE * (vR * ER + vphi * Ephi + vZ * EZ);
-    return {vR, vphi / y.R, vZ, dupar};
+    E_dot_v = 2.0 * QE * (vR * be.ER + vphi * be.Ephi + vZ * be.EZ);
+    return {vR, vphi / R, vZ, dupar};
+}
+
+static inline GCState gc_rhs(const Field3D &fld, const GCState &y, double mu, double t,
+                             double q_m, bool rel, double &E_dot_v) {
+    Field3D::BEFull be;
+    fld.eval_BE_full(y.R, y.phi, y.Z, t, be);
+    return gc_rhs_from_be(be, y.R, y.upar, mu, q_m, rel, E_dot_v);
 }
 
 // ---------------------------------------------------------------------------
@@ -1028,7 +1258,7 @@ struct AlphaSampler {
     double N_alpha_total = 0.0, W_alpha_total = 0.0, P_alpha_total = 0.0, W_th_total = 0.0;
     double v_a0 = 0.0;
 
-    void build(const Equilibrium &eq, bool mono_35) {
+    void build(const Equilibrium &eq, bool mono_35, bool bulk_thermal = false) {
         v_a0 = std::sqrt(2.0 * E_ALPHA0 / MA);
         R_lo = (eq.device == "iter") ? 4.15 : (eq.R0 - eq.a_min);
         R_hi = (eq.device == "iter") ? 8.25 : (eq.R0 + eq.a_min);
@@ -1078,12 +1308,13 @@ struct AlphaSampler {
                 }
                 double w_a = R_DT * tau_s * E_ALPHA0 * IE;
                 vc_tab[k] = vc; ne_tab[k] = ne; Te_tab[k] = Te_eV;
-                double wt = mono_35 ? (w_a / E_ALPHA0) : n_a;
+                double ni = (eq.device == "iter" ? 0.90 : 1.0) * ne;
+                double w_th = 1.5 * (ne * Te_eV + ni * Ti_eV) * QE;
+                double wt = bulk_thermal ? (w_th / E_ALPHA0) : (mono_35 ? (w_a / E_ALPHA0) : n_a);
                 sum_n += wt * dV;
                 sum_w += w_a * dV;
                 sum_p += R_DT * E_ALPHA0 * dV;
-                double ni = (eq.device == "iter" ? 0.90 : 1.0) * ne;
-                sum_th += 1.5 * (ne * Te_eV + ni * Ti_eV) * QE * dV;
+                sum_th += w_th * dV;
                 cdf[k] = sum_n;
             }
         }
@@ -1094,7 +1325,7 @@ struct AlphaSampler {
         for (auto &v : cdf) v /= sum_n;
     }
 
-    AlphaInit sample(RNG &rng, const Equilibrium &eq, bool mono_35) const {
+    AlphaInit sample(RNG &rng, const Equilibrium &eq, bool mono_35, bool bulk_thermal = false) const {
         double u = rng.uni();
         int k = (int)(std::lower_bound(cdf.begin(), cdf.end(), u) - cdf.begin());
         if (k >= nr * nz) k = nr * nz - 1;
@@ -1106,7 +1337,11 @@ struct AlphaSampler {
         double xi = 2.0 * rng.uni() - 1.0;
         double gyro = TWOPI * rng.uni();
         double v = v_a0;
-        if (!mono_35) {
+        if (bulk_thermal) {
+            // Relativistic thermal electron speed at local Te(R,Z) for conductive bulk-TQ proxy
+            double g_te = 1.0 + (Te_tab[k] * QE) / (ME * C2);
+            v = CLIGHT * std::sqrt(std::max(0.0, 1.0 - 1.0 / (g_te * g_te)));
+        } else if (!mono_35) {
             // Exact inverse-CDF of f(v) ~ v^2 / (v^3 + vc^3) on [0, v_a0]!
             double vc = vc_tab[k];
             double vc3 = vc * vc * vc;
@@ -1155,6 +1390,7 @@ struct Config {
     double init_rho = -1.0;            // for rr_bench / single-radius tests
     double init_E_keV = -1.0;          // for rr_bench (e.g. test electrons/ions)
     bool test_electron = false;
+    bool bulk_thermal = false;
 };
 
 static Config parse_args(int argc, char **argv) {
@@ -1190,6 +1426,7 @@ static Config parse_args(int argc, char **argv) {
         else if (a == "--init_rho") c.init_rho = std::stod(next());
         else if (a == "--init_E_keV") c.init_E_keV = std::stod(next());
         else if (a == "--test_electron") c.test_electron = true;
+        else if (a == "--bulk_thermal") c.bulk_thermal = true;
         else { std::cerr << "Unknown arg: " << a << "\n"; std::exit(1); }
     }
     return c;
@@ -1470,7 +1707,7 @@ int main(int argc, char **argv) {
     if (cfg.dump_poincare) dump_poincare(eq, fld, cfg.out_prefix + "_poincare.csv");
 
     AlphaSampler sampler;
-    sampler.build(eq, cfg.mono_35);
+    sampler.build(eq, cfg.mono_35, cfg.bulk_thermal);
     double m_part = cfg.test_electron ? ME : MA;
     double q_part = cfg.test_electron ? (-QE) : (2.0 * QE);
     double q_m = q_part / m_part;
@@ -1482,14 +1719,15 @@ int main(int argc, char **argv) {
               << " Tf=" << cfg.Tf_eV << "eV ne_post=" << cfg.ne_post
               << " Ephi0=" << cfg.E_phi0 << " frot=" << cfg.f_rot
               << " W_th=" << sampler.W_th_total/1e6 << "MJ P_a=" << sampler.P_alpha_total/1e6
-              << "MW W_a=" << sampler.W_alpha_total/1e6 << "MJ\n";
+              << "MW W_a=" << sampler.W_alpha_total/1e6 << "MJ"
+              << (cfg.bulk_thermal ? " [BULK_THERMAL]" : "") << "\n";
 
     // Precompute initial conditions deterministically so GC/Boris/ZOW share identical starts!
     std::vector<AlphaInit> inits(cfg.N_particles);
     {
         RNG rng(cfg.seed);
         for (int p = 0; p < cfg.N_particles; ++p) {
-            inits[p] = sampler.sample(rng, eq, cfg.mono_35);
+            inits[p] = sampler.sample(rng, eq, cfg.mono_35, cfg.bulk_thermal);
             if (cfg.init_rho > 0.0) {
                 double th = TWOPI * rng.uni();
                 inits[p].R = eq.R_ax + cfg.init_rho * eq.a_min * std::cos(th);
@@ -1507,9 +1745,12 @@ int main(int argc, char **argv) {
     // Multi-resolution 2D wall fluence histograms: (36x18), (72x36), (144x72)
     const int NS[3] = {36, 72, 144};
     const int NP[3] = {18, 36, 72};
-    std::vector<double> flu[3], bin_area[3];
+    std::vector<double> flu[3], flu_e2[3], bin_area[3];
+    std::vector<int> flu_cnt[3];
     for (int r = 0; r < 3; ++r) {
         flu[r].assign(NS[r] * NP[r], 0.0);
+        flu_e2[r].assign(NS[r] * NP[r], 0.0);
+        flu_cnt[r].assign(NS[r] * NP[r], 0);
         bin_area[r].assign(NS[r], 0.0);
         // Integrate exact 3D area per poloidal arc-length bin
         int nsub = 16;
@@ -1534,14 +1775,16 @@ int main(int argc, char **argv) {
     double sum_r2 = 0.0, sum_r_abs = 0.0, sum_dt_alive = 0.0, sum_inc = 0.0;
     int n_rr_samples = 0;
 
-    // Physical weight per marker [alphas / marker]
-    double w_marker = sampler.N_alpha_total / (double)cfg.N_particles;
+    // Physical weight per marker [alphas / marker] (or [E_ALPHA0-packets / marker] for bulk_thermal)
+    double w_marker = cfg.bulk_thermal
+        ? (sampler.W_th_total / (E_ALPHA0 * (double)cfg.N_particles))
+        : (sampler.N_alpha_total / (double)cfg.N_particles);
     if (cfg.rr_bench || cfg.test_electron) w_marker = 1.0;
 
-    // Hit log sample (up to 25000 hits)
+    // Hit log sample (up to 250000 hits)
     struct HitRec { float s_wall, phi, t_ms, E_MeV, R, Z, inc_deg, rho0, E0_MeV; int tag; };
     std::vector<HitRec> hits;
-    if (cfg.dump_hits) hits.reserve(std::min(cfg.N_particles, 25000));
+    if (cfg.dump_hits) hits.reserve(std::min(cfg.N_particles, 250000));
 
     int nsteps = (int)std::llround(cfg.t_end / cfg.dt);
     double dt = cfg.dt;
@@ -1554,8 +1797,13 @@ int main(int argc, char **argv) {
     std::cout << "[OMP] threads=" << nthreads << ", nsteps=" << nsteps << "\n";
 
     // Per-thread accumulators
-    std::vector<std::vector<double>> t_flu[3];
-    for (int r = 0; r < 3; ++r) t_flu[r].assign(nthreads, std::vector<double>(NS[r]*NP[r], 0.0));
+    std::vector<std::vector<double>> t_flu[3], t_flu_e2[3];
+    std::vector<std::vector<int>> t_flu_cnt[3];
+    for (int r = 0; r < 3; ++r) {
+        t_flu[r].assign(nthreads, std::vector<double>(NS[r]*NP[r], 0.0));
+        t_flu_e2[r].assign(nthreads, std::vector<double>(NS[r]*NP[r], 0.0));
+        t_flu_cnt[r].assign(nthreads, std::vector<int>(NS[r]*NP[r], 0));
+    }
     std::vector<std::vector<double>> t_Pt(nthreads, std::vector<double>(NT_BIN, 0.0));
     std::vector<std::vector<double>> t_Nt(nthreads, std::vector<double>(NT_BIN, 0.0));
     std::vector<std::vector<double>> t_Es(nthreads, std::vector<double>(NE_BIN, 0.0));
@@ -1569,14 +1817,14 @@ int main(int argc, char **argv) {
 #endif
         double E_tag_l[4] = {0,0,0,0}, N_tag_l[4] = {0,0,0,0};
 
-        #pragma omp for schedule(static)
+        #pragma omp for schedule(dynamic, 16)
         for (int p = 0; p < cfg.N_particles; ++p) {
             const auto &in = inits[p];
             RNG prng(cfg.seed + 1000003ULL * (uint64_t)(p + 1));
             double R = in.R, phi = in.phi, Z = in.Z;
             double v0 = in.v, xi = in.xi;
             double gamma0 = 1.0 / std::sqrt(std::max(1e-12, 1.0 - (v0*v0)/C2));
-            double E0 = (gamma0 - 1.0) * m_part * C2;
+            double E0 = cfg.bulk_thermal ? E_ALPHA0 : ((gamma0 - 1.0) * m_part * C2);
             E_init_tot += E0;
 
             double BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3;
@@ -1599,7 +1847,10 @@ int main(int argc, char **argv) {
                 for (int r = 0; r < 3; ++r) {
                     int ib = std::min(NS[r]-1, (int)(s_hit / eq.total_wall_s * NS[r]));
                     int jb = std::min(NP[r]-1, (int)(pm / TWOPI * NP[r]));
-                    t_flu[r][tid][ib * NP[r] + jb] += E_hit;
+                    int idx_b = ib * NP[r] + jb;
+                    t_flu[r][tid][idx_b] += E_hit;
+                    t_flu_e2[r][tid][idx_b] += E_hit * E_hit;
+                    t_flu_cnt[r][tid][idx_b] += 1;
                 }
                 int itb = std::min(NT_BIN-1, std::max(0, (int)(t_hit / cfg.t_end * NT_BIN)));
                 t_Pt[tid][itb] += E_hit;
@@ -1613,7 +1864,7 @@ int main(int argc, char **argv) {
                 double inc_deg = std::asin(std::clamp(vn / vm, 0.0, 1.0)) * (180.0 / PI);
                 sum_inc += inc_deg;
                 N_loss_tot += 1.0;
-                if (cfg.dump_hits && (int)t_hits[tid].size() * nthreads < 25000) {
+                if (cfg.dump_hits && (int)t_hits[tid].size() * nthreads < 250000) {
                     t_hits[tid].push_back({(float)s_hit, (float)pm, (float)(t_hit*1e3),
                         (float)(E_hit/(1e6*QE)), (float)rh, (float)zh, (float)inc_deg,
                         (float)rho0, (float)(E0/(1e6*QE)), tg});
@@ -1627,12 +1878,14 @@ int main(int argc, char **argv) {
                 double mu = 0.5 * m_part * uperp * uperp / Bm;
                 GCState st = {R, phi, Z, upar};
                 double t = 0.0;
+                Field3D::BEFull be_cur;
+                if (cfg.pusher == "gc") fld.eval_BE_full(st.R, st.phi, st.Z, 0.0, be_cur);
                 for (int step = 0; step < nsteps; ++step) {
                     double R_prev = st.R, Z_prev = st.Z, phi_prev = st.phi;
                     double edv_avg = 0.0;
                     if (cfg.pusher == "gc") {
                         double e1, e2, e3, e4;
-                        auto k1 = gc_rhs(fld, st, mu, t, q_m, cfg.rel_gc, e1);
+                        auto k1 = gc_rhs_from_be(be_cur, st.R, st.upar, mu, q_m, cfg.rel_gc, e1);
                         auto k2 = gc_rhs(fld, {st.R+0.5*dt*k1.R, st.phi+0.5*dt*k1.phi, st.Z+0.5*dt*k1.Z, st.upar+0.5*dt*k1.upar}, mu, t+0.5*dt, q_m, cfg.rel_gc, e2);
                         auto k3 = gc_rhs(fld, {st.R+0.5*dt*k2.R, st.phi+0.5*dt*k2.phi, st.Z+0.5*dt*k2.Z, st.upar+0.5*dt*k2.upar}, mu, t+0.5*dt, q_m, cfg.rel_gc, e3);
                         auto k4 = gc_rhs(fld, {st.R+dt*k3.R, st.phi+dt*k3.phi, st.Z+dt*k3.Z, st.upar+dt*k3.upar}, mu, t+dt, q_m, cfg.rel_gc, e4);
@@ -1663,13 +1916,12 @@ int main(int argc, char **argv) {
                     double frac, rh, zh; int seg_idx;
                     if (eq.hit_wall(R_prev, Z_prev, st.R, st.Z, frac, seg_idx, rh, zh)) {
                         dE_elec += edv_avg * frac * dt;
-                        fld.eval_BE(rh, phi_prev + frac*(st.phi - phi_prev), zh, t + frac*dt,
-                                    BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3, false);
                         double E_h;
                         if (cfg.pusher == "zow") {
-                            double u2 = st.upar*st.upar + 2*mu*Bm/m_part; // recalibrated on coll below
                             E_h = E_end;
                         } else {
+                            fld.eval_BE(rh, phi_prev + frac*(st.phi - phi_prev), zh, t + frac*dt,
+                                        BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3, false);
                             double gm_h = cfg.rel_gc ? std::sqrt(1.0 + (st.upar*st.upar + 2*mu*Bm/m_part)/C2) : 1.0;
                             E_h = cfg.rel_gc ? (gm_h - 1.0) * m_part * C2 : (0.5*m_part*st.upar*st.upar + mu*Bm);
                         }
@@ -1680,10 +1932,21 @@ int main(int argc, char **argv) {
                     dE_elec += edv_avg * dt;
                     double t_next = t + dt;
 
+                    // Pre-evaluate BEFull at t_next for GC (reused by collisions AND next step's k1!)
+                    double s_p_next = 0.0;
+                    if (cfg.pusher == "gc") {
+                        fld.eval_BE_full(st.R, st.phi, st.Z, t_next, be_cur);
+                        Bm = be_cur.Bmag;
+                        s_p_next = be_cur.s_pol;
+                    }
+
                     // Collisions (drag + pitch-angle deflection)
                     if (cm.enable) {
-                        fld.eval_BE(st.R, st.phi, st.Z, t_next, BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3, false);
-                        double u2 = (cfg.pusher == "zow") ? (gamma0*gamma0*v0*v0 - 0.0) : (st.upar*st.upar + 2.0*mu*Bm/m_part);
+                        if (cfg.pusher == "zow") {
+                            fld.eval_BE(st.R, st.phi, st.Z, t_next, BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3, false);
+                            s_p_next = std::pow(eq.rho_pol(st.R, st.Z), 2);
+                        }
+                        double u2 = (cfg.pusher == "zow") ? 0.0 : (st.upar*st.upar + 2.0*mu*Bm/m_part);
                         if (cfg.pusher == "zow") {
                             double gm_z = 1.0 + E_end / (m_part * C2);
                             u2 = (gm_z*gm_z - 1.0) * C2;
@@ -1691,9 +1954,8 @@ int main(int argc, char **argv) {
                         double gm_c = cfg.rel_gc ? std::sqrt(1.0 + u2 / C2) : 1.0;
                         double E_bef = cfg.rel_gc ? (gm_c - 1.0)*m_part*C2 : 0.5*m_part*u2;
                         double v_now = std::sqrt(u2) / gm_c;
-                        double s_p = std::pow(eq.rho_pol(st.R, st.Z), 2);
                         double nu_v, nu_D, Te_n, ne_n;
-                        cm.rates(eq, s_p, t_next, v_now, nu_v, nu_D, Te_n, ne_n);
+                        cm.rates(eq, s_p_next, t_next, v_now, nu_v, nu_D, Te_n, ne_n);
                         double v_th = std::sqrt(3.0 * Te_n * QE / m_part);
                         if (v_now <= 2.0 * v_th && t_next > 0.5 * cfg.t_TQ) {
                             therm = true; E_end = E_bef; N_therm_tot += 1.0; break;
@@ -1715,7 +1977,7 @@ int main(int argc, char **argv) {
                 }
                 if (!lost && !therm) {
                     if (cfg.pusher != "zow") {
-                        fld.eval_BE(st.R, st.phi, st.Z, cfg.t_end, BR, Bp, BZ, ER, Ep, EZ, Bm, c1, c2, c3, g1, g2, g3, false);
+                        Bm = be_cur.Bmag;
                         double u2 = st.upar*st.upar + 2.0*mu*Bm/m_part;
                         double gm_e = cfg.rel_gc ? std::sqrt(1.0 + u2 / C2) : 1.0;
                         E_end = cfg.rel_gc ? (gm_e - 1.0)*m_part*C2 : 0.5*m_part*u2;
@@ -1864,7 +2126,11 @@ int main(int argc, char **argv) {
     // Merge thread histograms
     for (int tid = 0; tid < nthreads; ++tid) {
         for (int r = 0; r < 3; ++r)
-            for (size_t k = 0; k < flu[r].size(); ++k) flu[r][k] += t_flu[r][tid][k];
+            for (size_t k = 0; k < flu[r].size(); ++k) {
+                flu[r][k]     += t_flu[r][tid][k];
+                flu_e2[r][k]  += t_flu_e2[r][tid][k];
+                flu_cnt[r][k] += t_flu_cnt[r][tid][k];
+            }
         for (int k = 0; k < NT_BIN; ++k) { P_wall_t[k] += t_Pt[tid][k]; N_wall_t[k] += t_Nt[tid][k]; }
         for (int k = 0; k < NE_BIN; ++k) E_loss_spec[k] += t_Es[tid][k];
         if (cfg.dump_hits) hits.insert(hits.end(), t_hits[tid].begin(), t_hits[tid].end());
@@ -1885,8 +2151,10 @@ int main(int argc, char **argv) {
     double A_fw = eq.area_by_tag[0] + eq.area_by_tag[1] + eq.area_by_tag[2];
     double mean_inc = (N_loss_tot > 0) ? (sum_inc / N_loss_tot) : 0.0;
 
-    // Peak local wall energy density [MJ/m^2] and peaking factor at 3 bin resolutions!
-    double u_peak_MJ[3] = {0,0,0}, PF_all[3] = {0,0,0}, PF_fw[3] = {0,0,0}, u_peak_fw[3] = {0,0,0};
+    // Peak local wall energy density [MJ/m^2], peak bin counts, exact MC SE, and peaking factor at 3 bin resolutions!
+    double u_peak_MJ[3] = {0,0,0}, u_peak_se[3] = {0,0,0}, peak_area[3] = {0,0,0};
+    int peak_cnt[3] = {0,0,0}, peak_ib[3] = {-1,-1,-1}, peak_jb[3] = {-1,-1,-1};
+    double PF_all[3] = {0,0,0}, PF_fw[3] = {0,0,0}, u_peak_fw[3] = {0,0,0};
     double u_mean_all = W_loss_MJ / std::max(1.0, A_grand);
     for (int r = 0; r < 3; ++r) {
         double pmax = 0.0, pfmax = 0.0;
@@ -1895,8 +2163,15 @@ int main(int argc, char **argv) {
             int tg = 0;
             for (const auto &seg : eq.wall) if (s_mid >= seg.s0 && s_mid <= seg.s0 + seg.ds) { tg = seg.tag; break; }
             for (int jb = 0; jb < NP[r]; ++jb) {
-                double u = flu[r][ib * NP[r] + jb] * w_marker / (1e6 * bin_area[r][ib]);
-                if (u > pmax) pmax = u;
+                int idx_b = ib * NP[r] + jb;
+                double u = flu[r][idx_b] * w_marker / (1e6 * bin_area[r][ib]);
+                if (u > pmax) {
+                    pmax = u;
+                    peak_cnt[r] = flu_cnt[r][idx_b];
+                    peak_area[r] = bin_area[r][ib];
+                    peak_ib[r] = ib; peak_jb[r] = jb;
+                    u_peak_se[r] = std::sqrt(flu_e2[r][idx_b]) * w_marker / (1e6 * bin_area[r][ib]);
+                }
                 if (tg != 3 && u > pfmax) pfmax = u;
             }
         }
@@ -1918,7 +2193,8 @@ int main(int argc, char **argv) {
        << "  \"Tf_eV\": " << cfg.Tf_eV << ", \"ne_post\": " << cfg.ne_post << ", \"Z_imp\": " << cfg.Z_imp << ",\n"
        << "  \"E_phi0_Vm\": " << cfg.E_phi0 << ", \"f_rot_Hz\": " << cfg.f_rot << ",\n"
        << "  \"const_B\": " << (cfg.const_B?"true":"false") << ", \"use_E3d\": " << (cfg.use_E3d?"true":"false")
-       << ", \"collisions\": " << (cfg.collisions?"true":"false") << ", \"mono_35\": " << (cfg.mono_35?"true":"false") << ",\n"
+       << ", \"collisions\": " << (cfg.collisions?"true":"false") << ", \"mono_35\": " << (cfg.mono_35?"true":"false")
+       << ", \"bulk_thermal\": " << (cfg.bulk_thermal?"true":"false") << ",\n"
        << "  \"W_th_MJ\": " << sampler.W_th_total/1e6 << ", \"P_alpha_MW\": " << sampler.P_alpha_total/1e6 << ",\n"
        << "  \"W_alpha_inventory_MJ\": " << sampler.W_alpha_total/1e6 << ", \"W_init_run_MJ\": " << W_init_MJ << ", \"W_loss_MJ\": " << W_loss_MJ << ",\n"
        << "  \"fE_loss\": " << fE_loss << ", \"fN_loss\": " << fN_loss << ", \"fE_coll\": " << fE_coll
@@ -1931,6 +2207,10 @@ int main(int argc, char **argv) {
        << "  \"D_eff_m2s\": " << D_eff << ", \"mean_inc_deg\": " << mean_inc << ",\n"
        << "  \"u_mean_all_MJm2\": " << u_mean_all << ",\n"
        << "  \"u_peak_MJm2_36x18\": " << u_peak_MJ[0] << ", \"u_peak_MJm2_72x36\": " << u_peak_MJ[1] << ", \"u_peak_MJm2_144x72\": " << u_peak_MJ[2] << ",\n"
+       << "  \"u_peak_se_MJm2_36x18\": " << u_peak_se[0] << ", \"u_peak_se_MJm2_72x36\": " << u_peak_se[1] << ", \"u_peak_se_MJm2_144x72\": " << u_peak_se[2] << ",\n"
+       << "  \"peak_count_36x18\": " << peak_cnt[0] << ", \"peak_count_72x36\": " << peak_cnt[1] << ", \"peak_count_144x72\": " << peak_cnt[2] << ",\n"
+       << "  \"peak_area_m2_36x18\": " << peak_area[0] << ", \"peak_area_m2_72x36\": " << peak_area[1] << ", \"peak_area_m2_144x72\": " << peak_area[2] << ",\n"
+       << "  \"peak_ij_36x18\": [" << peak_ib[0] << "," << peak_jb[0] << "], \"peak_ij_72x36\": [" << peak_ib[1] << "," << peak_jb[1] << "], \"peak_ij_144x72\": [" << peak_ib[2] << "," << peak_jb[2] << "],\n"
        << "  \"u_peak_fw_MJm2_72x36\": " << u_peak_fw[1] << ",\n"
        << "  \"PF_all_36x18\": " << PF_all[0] << ", \"PF_all_72x36\": " << PF_all[1] << ", \"PF_all_144x72\": " << PF_all[2] << ",\n"
        << "  \"PF_fw_36x18\": " << PF_fw[0] << ", \"PF_fw_72x36\": " << PF_fw[1] << ", \"PF_fw_144x72\": " << PF_fw[2] << ",\n"
@@ -1944,16 +2224,34 @@ int main(int argc, char **argv) {
     for (int k = 0; k < NE_BIN; ++k) js << (k?",":"") << (E_loss_spec[k] / E_init_tot);
     js << "]\n}\n";
 
-    // Write compact 2D wall fluence CSV at 72x36 if dump_hits requested
+    // Write compact 2D wall fluence CSV at 72x36 (and 36x18) if dump_hits requested
     if (cfg.dump_hits) {
         std::ofstream fc(cfg.out_prefix + "_fluence_72x36.csv");
-        fc << "ib,jb,s_mid_m,phi_mid_rad,area_m2,u_MJm2\n";
+        fc << "ib,jb,s_mid_m,phi_mid_rad,area_m2,u_MJm2,count,u_se_MJm2\n";
         for (int ib = 0; ib < NS[1]; ++ib) {
             double s_m = (ib + 0.5) / NS[1] * eq.total_wall_s;
             for (int jb = 0; jb < NP[1]; ++jb) {
-                double p_m = (jb + 0.5) / NP[1] * TWOPI;
-                double u = flu[1][ib * NP[1] + jb] * w_marker / (1e6 * bin_area[1][ib]);
-                if (u > 0.0) fc << ib << "," << jb << "," << s_m << "," << p_m << "," << bin_area[1][ib] << "," << u << "\n";
+                int idx_b = ib * NP[1] + jb;
+                double u = flu[1][idx_b] * w_marker / (1e6 * bin_area[1][ib]);
+                if (u > 0.0) {
+                    double use = std::sqrt(flu_e2[1][idx_b]) * w_marker / (1e6 * bin_area[1][ib]);
+                    fc << ib << "," << jb << "," << s_m << "," << ((jb + 0.5) / NP[1] * TWOPI) << ","
+                       << bin_area[1][ib] << "," << u << "," << flu_cnt[1][idx_b] << "," << use << "\n";
+                }
+            }
+        }
+        std::ofstream fc36(cfg.out_prefix + "_fluence_36x18.csv");
+        fc36 << "ib,jb,s_mid_m,phi_mid_rad,area_m2,u_MJm2,count,u_se_MJm2\n";
+        for (int ib = 0; ib < NS[0]; ++ib) {
+            double s_m = (ib + 0.5) / NS[0] * eq.total_wall_s;
+            for (int jb = 0; jb < NP[0]; ++jb) {
+                int idx_b = ib * NP[0] + jb;
+                double u = flu[0][idx_b] * w_marker / (1e6 * bin_area[0][ib]);
+                if (u > 0.0) {
+                    double use = std::sqrt(flu_e2[0][idx_b]) * w_marker / (1e6 * bin_area[0][ib]);
+                    fc36 << ib << "," << jb << "," << s_m << "," << ((jb + 0.5) / NP[0] * TWOPI) << ","
+                         << bin_area[0][ib] << "," << u << "," << flu_cnt[0][idx_b] << "," << use << "\n";
+                }
             }
         }
         std::ofstream fh(cfg.out_prefix + "_hits.csv");
@@ -1971,7 +2269,9 @@ int main(int argc, char **argv) {
               << "bal=" << std::scientific << std::setprecision(2) << fE_bal << std::fixed << std::setprecision(4)
               << " | OUT=" << E_tag[0]/E_init_tot*100 << "% TOP=" << E_tag[1]/E_init_tot*100
               << "% IN=" << E_tag[2]/E_init_tot*100 << "% DIV=" << E_tag[3]/E_init_tot*100 << "%\n"
-              << "      u_peak[72x36]=" << u_peak_MJ[1] << " MJ/m2 (PF_all=" << PF_all[1]
-              << ", PF_fw=" << PF_fw[1] << ") D_eff=" << D_eff << " m2/s inc=" << mean_inc << " deg\n";
+              << "      u_peak[36x18]=" << u_peak_MJ[0] << "+-" << u_peak_se[0] << " (k=" << peak_cnt[0] << ", A=" << peak_area[0] << " m2)"
+              << " u_peak[72x36]=" << u_peak_MJ[1] << "+-" << u_peak_se[1] << " (k=" << peak_cnt[1] << ", A=" << peak_area[1] << " m2)"
+              << " u_peak[144x72]=" << u_peak_MJ[2] << "+-" << u_peak_se[2] << " (k=" << peak_cnt[2] << ")\n"
+              << "      PF_all[72x36]=" << PF_all[1] << " D_eff=" << D_eff << " m2/s inc=" << mean_inc << " deg\n";
     return 0;
 }

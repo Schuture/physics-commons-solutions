@@ -4,19 +4,19 @@ Production simulation suite for PC-011271:
 Extra first-wall heating by 3.52 MeV fusion alpha particles during ITER Q=10 disruptions.
 
 Resume-safe (skips outputs whose *_summary.json already exists).
-Strictly respects OMP_NUM_THREADS=3.
-Saves compact summary JSONs + selected hit/fluence CSVs to submission/PC-011271/data/.
+Strictly respects OMP_NUM_THREADS=2.
+Saves compact summary JSONs + selected hit/fluence CSVs to data/.
 """
 import json, os, subprocess, sys, time
 
-BASE = "submission/PC-011271"
+BASE = os.path.dirname(os.path.abspath(__file__))
 BIN = os.path.join(BASE, "alpha_tq")
 EQ  = os.path.join(BASE, "iter_eq.bin")
 OUT = os.path.join(BASE, "data")
 os.makedirs(OUT, exist_ok=True)
 
 ENV = os.environ.copy()
-ENV["OMP_NUM_THREADS"] = "3"
+ENV["OMP_NUM_THREADS"] = "2"
 ENV["OPENBLAS_NUM_THREADS"] = "1"
 ENV["MKL_NUM_THREADS"] = "1"
 
@@ -211,6 +211,10 @@ def main():
         topo = "axisym" if db == "0" else "global"
         run_case(f"f_tftr_{db}", ["--device", "tftr", "--pusher", "gc", "--topo", topo, "--dB", db,
                                   "--tTQ", "1.0e-3", "--tend", "2.0e-3", "--dt", "1e-7", "--N", "2500"])
+
+    # Revision suites R1-R4 (high-N peak fluence convergence, 5-seed phase ensemble, bulk-TQ proxy)
+    import run_revision_suite
+    run_revision_suite.main(["R4a", "R1", "R2", "R4b", "R3"])
 
     print(f"\n[ALL DONE] Total wall time: {(time.time() - t_all)/60.0:.2f} min")
 
