@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-make_figures.py - Generates 4 clean publication-grade figures for PC-006655
-from submission/PC-006655/data/campaign_summary.json and validation_summary.json.
+make_figures.py - Generates 4 publication-grade figures for PC-006655
+from data/campaign_summary.json and data/validation_summary.json.
 """
 import os, json, math
 import numpy as np
@@ -16,25 +16,26 @@ FIG_DIR    = os.path.join(ROOT_DIR, "figures")
 os.makedirs(FIG_DIR, exist_ok=True)
 
 plt.rcParams.update({
-    "font.size": 10,
-    "axes.labelsize": 11,
-    "axes.titlesize": 11,
-    "legend.fontsize": 8.5,
+    "font.size": 9.8,
+    "axes.labelsize": 10.5,
+    "axes.titlesize": 10.8,
+    "legend.fontsize": 7.8,
     "lines.linewidth": 1.8,
     "figure.dpi": 160,
 })
+
 
 def main():
     camp = json.load(open(os.path.join(DATA_DIR, "campaign_summary.json")))
     val  = json.load(open(os.path.join(DATA_DIR, "validation_summary.json")))
     rows = {r["key"]: r for r in camp["rows"]}
+    fits = camp["scaling_fits"]
 
     # =========================================================================
     # Fig 1: Pre-production exact validations (V1, V2, V3a, V3b)
     # =========================================================================
     fig, axs = plt.subplots(2, 2, figsize=(10.2, 7.6))
 
-    # (a) V1 Linear KAW Dispersion
     ax = axs[0, 0]
     vk = val["V1_dispersion"]["KREHM"]
     vh = val["V1_dispersion"]["HALL4"]
@@ -49,7 +50,6 @@ def main():
     ax.legend(loc="upper left", frameon=True)
     ax.grid(alpha=0.3)
 
-    # (b) V2 Inviscid Conservation + RK4 order
     ax = axs[0, 1]
     dts = [0.016, 0.008, 0.004, 0.002]
     kw = [val["V2_conservation"]["KREHM"]["runs"][str(d)]["dW_rel"] for d in dts]
@@ -59,26 +59,24 @@ def main():
     ax.loglog(dts, ka, "g^--", label=r"KREHM $|\Delta A_g|/A_{g0}$")
     ax.loglog(dts[:-1], hw[:-1], "bs-", label=r"HALL4 $|\Delta W|/W_0$ (order 5.0)")
     ref_x = np.array([0.002, 0.016])
-    ax.loglog(ref_x, 2e-8 * (ref_x / 0.016)**4.5, "k:", label=r"$\propto \Delta t^{4.5}$ reference")
+    ax.loglog(ref_x, 2e-8 * (ref_x / 0.016) ** 4.5, "k:", label=r"$\propto \Delta t^{4.5}$ reference")
     ax.set_xlabel(r"Timestep $\Delta t$")
     ax.set_ylabel("Relative Invariant Error")
     ax.set_title("(b) V2: Exact Inviscid Conservation & RK4 Order")
     ax.legend(loc="lower right", frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (c) V3a Exact Collisionless Tearing Growth Rate
     ax = axs[1, 0]
     vt = val["V3_tearing"]
     ris = [x["rho_i"] for x in vt]
     ax.plot(ris, [x["gamma_exact"] for x in vt], "k-", lw=2, label="Exact 1D Fourier-Galerkin eigenvalue")
-    ax.plot(ris, [x["gamma_num"] for x in vt], "ro", ms=7, label="2D nonlinear solver (err $7\\times 10^{-5}$–$2\\times 10^{-3}$)")
+    ax.plot(ris, [x["gamma_num"] for x in vt], "ro", ms=7, label=r"2D nonlinear solver (err $7\times 10^{-5}$–$2\times 10^{-3}$)")
     ax.set_xlabel(r"Ion gyroradius $\rho_i$ ($k_0=2, k_y=1$)")
     ax.set_ylabel(r"Tearing growth rate $\gamma_{\rm tear}$")
     ax.set_title("(c) V3a: Collisionless Tearing Eigenvalue Check")
     ax.legend(loc="upper left", frameon=True)
     ax.grid(alpha=0.3)
 
-    # (d) V3b Finite-beta Coalescence Validation (Liu+2025 SM Eq. 3)
     ax = axs[1, 1]
     vc_h = val["V3_coal_hall4"]
     x_h = np.array([x["rho_beta_over_R"] for x in vc_h])
@@ -100,73 +98,73 @@ def main():
     plt.close()
 
     # =========================================================================
-    # Fig 2: Universal Scaling Collapse + Orthogonal Axes + Static vs Dynamical Reversal
+    # Fig 2: Cadence Convergence, Cutoff-Dependent Scaling Collapse, & Cutoff Sensitivity
     # =========================================================================
-    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.2))
+    fig, axs = plt.subplots(1, 3, figsize=(13.4, 4.3))
 
-    # (a) Universal Collapse across all forced KREHM + HALL4 runs
+    # (a) 16x Cadence Convergence: Topological Tracker vs Legacy Active-Only
     ax = axs[0]
-    fit = camp["scaling_fit"]["M2_theory_plus_de_3param"]
+    ca_eo = camp["cadence_audit"]["A_cad_eonly_s101"]
+    ca_ic = camp["cadence_audit"]["A_cad_ioncp_s101"]
+    sts = sorted(ca_eo["topo"].keys(), key=lambda s: int(s.split("_")[1]))
+    dts_eo = [ca_eo["topo"][s]["dt"] for s in sts]
+    ax.semilogx(dts_eo, [ca_eo["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "ro-", ms=6, label=r"Topo $\Delta\psi\geq 0.05\,b\lambda_c$ (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["topo"][s]["flux_cutoffs"]["0.05"]["n_dot"] for s in sts], "bs-", ms=6, label=r"Topo $\Delta\psi\geq 0.05\,b\lambda_c$ (ion-cpl)")
+    ax.semilogx(dts_eo, [ca_eo["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "r^--", ms=5.5, alpha=0.85, label=r"Topo $\tau_{\rm act}\geq 0.04$ (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["topo"][s]["Tmin_cutoffs"]["0.04"]["n_dot"] for s in sts], "bv--", ms=5.5, alpha=0.85, label=r"Topo $\tau_{\rm act}\geq 0.04$ (ion-cpl)")
+    ax.semilogx(dts_eo, [ca_eo["legacy_active_only"][s]["minF_2"] for s in sts], "r:", lw=1.6, label="Legacy 2-frame active-only (e-only)")
+    ax.semilogx(dts_eo, [ca_ic["legacy_active_only"][s]["minF_2"] for s in sts], "b:", lw=1.6, label="Legacy 2-frame active-only (ion-cpl)")
+    ax.invert_xaxis()
+    ax.set_xlabel(r"Snapshot Interval $\Delta t_{\rm snap}$ (refined $\rightarrow$)")
+    ax.set_ylabel(r"Measured Birth Rate $\dot{n}_{\rm rec}$")
+    ax.set_title(r"(a) $16\times$ Sampling Convergence ($N=256$)")
+    ax.legend(loc="upper left", fontsize=7.0, frameon=True)
+    ax.grid(True, which="both", alpha=0.25)
+
+    # (b) Scaling Collapse for Clock-Free Flux Cutoff eta=0.05 (N=19 independent runs)
+    ax = axs[1]
+    fit = fits["flux_cutoffs"]["eta_0.05"]["M2"]
     C0, cr, ad = fit["C0"], fit["c_rho"], fit["alpha_de"]
     groups = [
-        ("B1_", "ro", r"KREHM $\rho_i$ scan (B1)"),
-        ("B2_", "gs", r"KREHM $\lambda_c$ scan (B2)"),
-        ("B3fix_", "cP", r"KREHM $b_{\rm rms}$ fixed-$\nu$ (B3f)"),
-        ("B4_", "yD", r"KREHM $d_e$ scan (B4)"),
-        ("C_hall4_", "b*", r"HALL4 $\beta$ scan (C)"),
-        ("B3_", "m^", r"Rescaling check (B3, excl.)"),
+        ("B1", "ro", r"KREHM $\rho_i$ scan (B1)"),
+        ("B2", "gs", r"KREHM $\lambda_c$ scan (B2)"),
+        ("B3", "cP", r"KREHM $b_{\rm rms}$ fixed-$\nu$ (B3)"),
+        ("B4", "yD", r"KREHM $d_e$ scan (B4)"),
+        ("C",  "b*", r"HALL4 $\beta$ scan (C)"),
     ]
     all_x, all_y = [], []
-    for pref, fmt, lbl in groups:
-        sub = [r for k, r in rows.items() if k.startswith(pref) and r["n_dot"] > 0]
-        if not sub: continue
+    for su, fmt, lbl in groups:
+        sub = [r for r in camp["rows"] if r["suite"] == su]
         xp = [C0 * (r["b_rms"] / r["lc"]**3) * math.sqrt(1.0 + (cr * r["rho_star"] / r["lc"])**2) * (r["lc"] / r["d_e"])**ad for r in sub]
-        yp = [r["n_dot"] for r in sub]
-        ye = [r["n_dot_se"] for r in sub]
-        mfc = "none" if pref == "B3_" else None
-        ax.errorbar(xp, yp, yerr=ye, fmt=fmt, ms=6.5, mfc=mfc, capsize=2.5, label=lbl)
+        yp = [r["n_dot_dpsi05"] for r in sub]
+        ye = [r["n_dot_dpsi05_se"] for r in sub]
+        ax.errorbar(xp, yp, yerr=ye, fmt=fmt, ms=6.0, capsize=2.5, label=lbl)
         all_x.extend(xp); all_y.extend(yp)
     lo, hi = min(all_x + all_y) * 0.7, max(all_x + all_y) * 1.4
     ax.loglog([lo, hi], [lo, hi], "k--", lw=1.4, label=rf"1:1 ($N=19, R^2_{{\log}}={fit['R2_log']:.3f}$)")
-    ax.set_xlabel(r"Predicted $\dot{n}_{\rm rec}^{\rm M2}$")
-    ax.set_ylabel(r"Measured Birth Rate $\dot{n}_{\rm rec}$")
-    ax.set_title("(a) Universal Collapse (KREHM + HALL4)")
-    ax.legend(loc="upper left", fontsize=7.5, frameon=True)
+    ax.set_xlabel(r"Predicted $\dot{n}_{\rm rec}^{\rm M2}$ ($\Delta\psi \geq 0.05\,b_{\rm rms}\lambda_c$)")
+    ax.set_ylabel(r"Measured $\dot{n}_{\rm rec}$ ($\Delta\psi \geq 0.05\,b_{\rm rms}\lambda_c$)")
+    ax.set_title(rf"(b) Clock-Free Collapse ($\alpha_d={ad:.2f}, c_\rho={cr:.2f}$)")
+    ax.legend(loc="upper left", fontsize=7.2, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (b) Static Count vs Dynamical Birth Rate Sign Reversal across B1
-    ax = axs[1]
-    b1_keys = ["B1_ri0.44", "B1_ri0.22", "B1_ri0.11", "B1_ri0.055", "B1_ri0.0275", "B1_ri0.014"]
-    b1 = [rows[k] for k in b1_keys if k in rows]
-    xr = [r["lc_over_rhostar"] for r in b1]
-    nd = np.array([r["n_dot"] for r in b1])
-    na = np.array([r["n_active"] for r in b1])
-    tl = np.array([r["tau_life"] for r in b1])
-    ax.semilogx(xr, nd / nd[-1], "ro-", ms=6.5, label=r"Dynamical birth rate $\dot{n}_{\rm rec} / \dot{n}_{\rm MHD}$")
-    ax.semilogx(xr, na / na[-1], "bs--", ms=6.5, label=r"Static snapshot density $n_{\rm active} / n_{\rm MHD}$")
-    ax.semilogx(xr, tl / tl[-1], "g^:", ms=6.0, label=r"Sheet lifetime $\tau_{\rm life} / \tau_{\rm MHD}$")
-    ax.axhline(1.0, color="gray", lw=0.8, ls="-.")
-    ax.axvline(1.0, color="k", lw=0.8, ls=":")
-    ax.set_xlabel(r"Driving Scale Ratio $\lambda_c / \rho_i$")
-    ax.set_ylabel("Ratio to Ion-Coupled Limit")
-    ax.set_title("(b) Static vs. Dynamical Sign Reversal")
-    ax.legend(loc="lower right", fontsize=8, frameon=True)
-    ax.grid(True, which="both", alpha=0.25)
-
-    # (c) Scale separation d_e scaling (B4) normalized by dispersive clock
+    # (c) Cutoff Dependence of alpha_d and e-only/ion-coupled ratio
     ax = axs[2]
-    b4 = [rows[k] for k in ["B4_de0.060", "B1_ri0.22", "B4_de0.018"] if k in rows]
-    x4 = np.array([r["lc"] / r["d_e"] for r in b4])
-    y4 = np.array([r["n_dot"] / ((r["b_rms"] / r["lc"]**3) * math.sqrt(1.0 + (cr * r["rho_star"] / r["lc"])**2)) for r in b4])
-    sl4 = np.polyfit(np.log(x4), np.log(y4), 1)[0]
-    ax.loglog(x4, y4, "ro-", ms=7, label=rf"B4 ($d_e$ scan): slope $\alpha_d = {sl4:.2f}$")
-    xf = np.linspace(min(x4)*0.85, max(x4)*1.15, 30)
-    ax.loglog(xf, y4[1] * (xf / x4[1])**ad, "k--", label=rf"Global M2 fit $\propto (\lambda_c/d_e)^{{{ad:.2f}}}$")
-    ax.set_xlabel(r"Scale Separation $\lambda_c / d_e$")
-    ax.set_ylabel(r"Multiplicity $\dot{n}_{\rm rec}\lambda_c^3 / [b_{\rm rms}\sqrt{1+(c_\rho\rho_i/\lambda_c)^2}]$")
-    ax.set_title(r"(c) Multiplicity Scaling vs. $\lambda_c / d_e$")
-    ax.legend(loc="upper left", frameon=True)
-    ax.grid(True, which="both", alpha=0.25)
+    etas = [0.05, 0.10, 0.15, 0.20]
+    ad_flux = [fits["flux_cutoffs"][f"eta_{e:.2f}"]["M2"]["alpha_de"] for e in etas]
+    ad_lo   = [fits["flux_cutoffs"][f"eta_{e:.2f}"]["M2"]["alpha_de_ci95"][0] for e in etas]
+    ad_hi   = [fits["flux_cutoffs"][f"eta_{e:.2f}"]["M2"]["alpha_de_ci95"][1] for e in etas]
+    eo_flux = [fits["flux_cutoffs"][f"eta_{e:.2f}"]["ratio_B1_eonly_over_ioncp"] for e in etas]
+    ax.errorbar(etas, ad_flux, yerr=[np.array(ad_flux) - np.array(ad_lo), np.array(ad_hi) - np.array(ad_flux)],
+                fmt="ro-", ms=6.5, capsize=3, label=r"Multiplicity $\alpha_d(\eta_\psi)$ (95% CI)")
+    ax.plot(etas, eo_flux, "bs--", ms=6.5, label=r"Ratio $\dot{n}_{\rm e-only}/\dot{n}_{\rm ion-cpl}$ (B1)")
+    ax.axhline(0.0, color="gray", ls=":", lw=1.0)
+    ax.axhline(1.0, color="b", ls=":", lw=0.9, alpha=0.6)
+    ax.set_xlabel(r"Flux Cutoff $\eta_\psi = \Delta\psi_{\min} / (b_{\rm rms}\lambda_c)$")
+    ax.set_ylabel(r"Exponent $\alpha_d$  /  Birth-Rate Ratio")
+    ax.set_title(r"(c) Cutoff Dependence vs. Event Flux $\eta_\psi$")
+    ax.legend(loc="upper right", fontsize=7.5, frameon=True)
+    ax.grid(alpha=0.3)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig2_scaling_collapse.png"), dpi=160)
@@ -175,12 +173,14 @@ def main():
     # =========================================================================
     # Fig 3: Electron-Only <-> Ion-Coupled Regime Transition (KREHM & Finite-Beta HALL4)
     # =========================================================================
-    fig, axs = plt.subplots(1, 3, figsize=(13.0, 4.1))
+    fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.1))
+    b1_keys = ["B1_ri0.44", "B1_ri0.22", "B1_ri0.11", "B1_ri0.055", "B1_ri0.0275", "B1_ri0.014"]
+    b1 = [rows[k] for k in b1_keys if k in rows]
+    xr = [r["lc_over_rhostar"] for r in b1]
     c_keys = ["C_hall4_b0.05", "C_hall4_b0.20", "C_hall4_b0.50", "C_hall4_b1.00", "C_hall4_b2.00", "C_hall4_b5.00"]
     c_rows = [rows[k] for k in c_keys if k in rows]
     xc = [r["lc_over_rhostar"] for r in c_rows]
 
-    # (a) Ion outflow decoupling chi_ion
     ax = axs[0]
     ax.semilogx(xr, [r["chi_ion"] for r in b1], "ro-", ms=6.5, label=r"KREHM ($\rho_*=\rho_i$)")
     ax.semilogx(xc, [r["chi_ion"] for r in c_rows], "bs--", ms=6.5, label=r"HALL4 ($\rho_*=\sqrt{\frac{\beta}{2+\beta}}d_i$)")
@@ -191,28 +191,34 @@ def main():
     ax.legend(loc="upper left", frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (b) Local Reconnection Rate R_loc
     ax = axs[1]
     ax.loglog(xr, [r["R_loc"] for r in b1], "ro-", ms=6.5, label="KREHM (B1)")
     ax.loglog(xc, [r["R_loc"] for r in c_rows], "bs--", ms=6.5, label="HALL4 (C)")
     xg = np.geomspace(0.45, 14.0, 50)
-    ax.loglog(xg, 0.46 * np.sqrt(1.0 + (1.45 / xg)**2), "k:", lw=1.5, label=r"$0.46\sqrt{1 + (1.45\rho_*/\lambda_c)^2}$")
+    ax.loglog(xg, 0.40 * np.sqrt(1.0 + (2.0 / xg)**2), "k:", lw=1.5, label=r"$0.40\sqrt{1 + (2.0\,\rho_*/\lambda_c)^2}$")
     ax.set_xlabel(r"$\lambda_c / \rho_*$")
     ax.set_ylabel(r"Median Local Rate $R_{\rm loc} = |E_z^{\rm rec}| / b_{\rm up}^2$")
     ax.set_title("(b) Turbulent Reconnection Rate Surge")
     ax.legend(loc="upper right", frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (c) Finite-beta HALL4 transition directly vs beta
+    # (c) Static vs Dynamical Sign Reversal & Fixed-Duration Cutoff Comparison on B1
     ax = axs[2]
-    betas = [r["beta"] for r in c_rows]
-    ax.semilogx(betas, [r["chi_ion"] for r in c_rows], "bs-", ms=6.5, label=r"$\chi_{\rm ion}$")
-    ax.semilogx(betas, [r["R_loc"] for r in c_rows], "ro--", ms=6.5, label=r"$R_{\rm loc}$")
-    ax.semilogx(betas, [10.0 * r["f_area"] for r in c_rows], "g^:", ms=6.0, label=r"$10 \times f_{\rm area}$")
-    ax.set_xlabel(r"Plasma $\beta = \beta_i + \beta_e$ (fixed $\lambda_c / d_i \approx 0.67$)")
-    ax.set_ylabel("Regime Observable")
-    ax.set_title(r"(c) $\beta$-Controlled Regime Shift (HALL4)")
-    ax.legend(loc="center right", frameon=True)
+    nd05 = np.array([r["n_dot_dpsi05"] for r in b1])
+    nt04 = np.array([r["n_dot_T04"] for r in b1])
+    nt09 = np.array([r["n_dot_T09"] for r in b1])
+    fa   = np.array([r["f_area"] for r in b1])
+    tl   = np.array([r["tau_dpsi05"] for r in b1])
+    ax.semilogx(xr, nd05 / nd05[-1], "ro-", ms=6.0, label=r"$\dot{n}_{\rm rec}(\Delta\psi\geq 0.05\,b\lambda_c)$")
+    ax.semilogx(xr, nt04 / nt04[-1], "m^--", ms=5.5, label=r"$\dot{n}_{\rm rec}(\tau_{\rm act}\geq 0.04)$")
+    ax.semilogx(xr, nt09 / nt09[-1], "cD:", ms=5.5, label=r"$\dot{n}_{\rm rec}(\tau_{\rm act}\geq 0.09)$")
+    ax.semilogx(xr, fa / fa[-1], "bs--", ms=6.0, label=r"Static area fraction $f_{\rm area}$")
+    ax.semilogx(xr, tl / tl[-1], "g+-", ms=6.5, label=r"Sheet lifetime $\tau_{\rm life}$")
+    ax.axhline(1.0, color="gray", lw=0.8, ls="-.")
+    ax.set_xlabel(r"Driving Scale Ratio $\lambda_c / \rho_i$")
+    ax.set_ylabel("Ratio to Ion-Coupled Limit")
+    ax.set_title("(c) Static Drop vs. Cutoff-Dependent Births")
+    ax.legend(loc="upper right", fontsize=7.0, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
     plt.tight_layout()
@@ -225,9 +231,8 @@ def main():
     fig, axs = plt.subplots(1, 3, figsize=(13.2, 4.2))
     aluie_map = camp.get("aluie_profiles", {})
 
-    # (a) Electron-only (B1_ri0.44) vs Ion-coupled (B1_ri0.014) total & sheet-conditioned transfer
     ax = axs[0]
-    for key, col, lbl in [("B1_ri0.44", "r", r"e-only ($\lambda_c/\rho_i=0.48$)"), ("B1_ri0.014", "b", r"ion-coupled ($\lambda_c/\rho_i=13.7$)")]:
+    for key, col, lbl in [("B1_ri0.44", "r", r"e-only ($\lambda_c/\rho_i=0.48$)"), ("B1_ri0.014", "b", r"ion-coupled ($\lambda_c/\rho_i=13.8$)")]:
         if key not in aluie_map: continue
         sc = aluie_map[key]["scales"]
         ks = [s["k_l"] for s in sc]
@@ -245,9 +250,8 @@ def main():
     ax.legend(loc="upper left", fontsize=7.3, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (b) Magnetic dual cascade Pi_B & Pi_Hall (showing inverse transfer surge & spatially separated dual sign at k_f)
     ax = axs[1]
-    for key, col, lbl in [("B1_ri0.44", "r", r"e-only ($\lambda_c/\rho_i=0.48$)"), ("B1_ri0.014", "b", r"ion-coupled ($\lambda_c/\rho_i=13.7$)")]:
+    for key, col, lbl in [("B1_ri0.44", "r", r"e-only ($\lambda_c/\rho_i=0.48$)"), ("B1_ri0.014", "b", r"ion-coupled ($\lambda_c/\rho_i=13.8$)")]:
         if key not in aluie_map: continue
         sc = aluie_map[key]["scales"]
         ks = [s["k_l"] for s in sc]
@@ -257,41 +261,28 @@ def main():
         ax.semilogx(ks, ph, f"{col}:", lw=1.8, label=rf"$\Pi_{{\rm Hall}}$ {lbl}")
     ax.axhline(0.0, color="k", lw=0.8)
     ax.axvline(4.5, color="gray", ls=":", lw=1.0)
-    ax.set_ylim(-0.65, 4.6)
+    ax.set_ylim(-0.85, 4.9)
     ax.set_xlabel(r"Filter Wavenumber $k_\ell$")
     ax.set_ylabel(r"Magnetic Flux ($\times 10^{-3}$)")
     ax.set_title(r"(b) Magnetic & Hall Dual Cascade ($\Pi_B, \Pi_{\rm Hall}$)")
     ax.legend(loc="upper left", fontsize=7.5, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
-    # (c) Concentration Factor & Dissipation Fraction across B1
     ax = axs[2]
-    f_pi_sub = []
-    conc_sub = []
-    for r in b1:
-        k_key = r["key"]
-        if k_key in aluie_map:
-            sc = aluie_map[k_key]["scales"]
-            s_hi = sc[-2] # k ~ 55 (d_e scale)
-            frac = s_hi["Pi_tot_rec"] / max(abs(s_hi["Pi_tot"]), 1e-30)
-            f_pi_sub.append(100.0 * frac)
-            conc_sub.append(frac / max(r["f_area"], 1e-12))
-        else:
-            f_pi_sub.append(100.0 * r["fwd_Pi_rec_frac"])
-            conc_sub.append(r["fwd_conc"])
-    ax.semilogx(xr, f_pi_sub, "ro-", ms=6.5, label=r"$\Pi_{\rm rec}/\Pi_{\rm tot}$ at $k_\ell\approx 1.7/d_e$ (%)")
+    ax.semilogx(xr, [100.0 * r["subion_Pi_rec_frac"] for r in b1], "ro-", ms=6.5, label=r"$\Pi_{\rm rec}/\Pi_{\rm tot}$ at $k_\ell\approx 1.7/d_e$ (%)")
     ax.semilogx(xr, [100.0 * r["diss_hyp_rec"] for r in b1], "bs--", ms=6.5, label=r"Hyper-dissipation in $\mathcal{R}_{\rm rec}$ (%)")
     ax.semilogx(xr, [100.0 * r["diss_J2_rec"] for r in b1], "g^:", ms=6.0, label=r"$J_z^2$ in $\mathcal{R}_{\rm rec}$ (%)")
     ax.semilogx(xr, [100.0 * r["f_area"] for r in b1], "k.-", ms=5.5, label=r"Active area fraction $f_{\rm area}$ (%)")
     ax.set_xlabel(r"Driving Scale Ratio $\lambda_c / \rho_i$")
     ax.set_ylabel("Percentage of Global Total (%)")
-    ax.set_title("c) Cascade & Dissipation Concentration (8–10×)".replace("c)", "(c)"))
+    ax.set_title(r"(c) Cascade & Dissipation Concentration ($7$–$12\times$)")
     ax.legend(loc="upper left", fontsize=7.5, frameon=True)
     ax.grid(True, which="both", alpha=0.25)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig4_aluie_feedback.png"), dpi=160)
     plt.close()
+
 
 if __name__ == "__main__":
     main()

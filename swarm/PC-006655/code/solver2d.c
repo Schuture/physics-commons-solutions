@@ -1385,6 +1385,9 @@ int main(int argc, char **argv) {
             dt = dt_cfl;
         }
         double dt_step = dt;
+        if (P.dt_snap > 0.0 && snap_id < P.max_snaps && next_snap > t + 1e-12 && t + dt_step > next_snap) {
+            dt_step = next_snap - t;
+        }
         if (t + dt_step > P.t_end) dt_step = P.t_end - t;
         step_ifrk4(&S, &P, dt_step);
         t += dt_step;
