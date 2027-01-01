@@ -1,0 +1,1 @@
+geom=qsl mode=relax nx=32 ny=32 nz=32 dmin=0.0574766 B0=1.74236 bg=0.3 beta=0.05 p0=0.025 eta=0.005 nu=0.05 a0=0.25 u0=0.05 num_damp=0 EB0=86.8482 EK0=0 Ei0=1.35 divB0=8.24341e-15

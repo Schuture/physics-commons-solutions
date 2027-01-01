@@ -1,0 +1,1 @@
+geom=sep mode=relax nx=64 ny=64 nz=64 beta=0.05 eta=0.005 nu=0.005 num_damp=0 EB0=165.952 EK0=0 Ei0=1.35

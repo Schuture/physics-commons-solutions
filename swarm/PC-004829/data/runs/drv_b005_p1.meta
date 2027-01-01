@@ -1,0 +1,1 @@
+geom=sep mode=driven nx=48 ny=48 nz=48 dmin=0.0382729 B0=1.25933 bg=1 beta=0.05 p0=0.025 eta=0.005 nu=0.005 a0=0.15 u0=0.05 num_damp=0 EB0=165.755 EK0=0 Ei0=1.35 divB0=0

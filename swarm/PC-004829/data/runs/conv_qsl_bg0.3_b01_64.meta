@@ -1,0 +1,1 @@
+geom=qsl mode=relax nx=64 ny=64 nz=64 bg=0.3 beta=0.1 eta=0.005 nu=0.005 num_damp=0 EB0=86.9359 EK0=0 Ei0=2.7

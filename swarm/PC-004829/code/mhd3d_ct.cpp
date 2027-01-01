@@ -53,6 +53,7 @@ struct Params {
     int n_seed = 31;                     // Phi = max|int E_par dl| seed grid (n_seed x n_seed)
     std::string out_csv = "diag.csv";
     std::string out_meta = "meta.txt";
+    std::string out_prof = "";           // optional 1D z-profile of cumulative H_ohm(z), H_visc(z)
     int n_threads = 1;
 };
 
@@ -95,12 +96,14 @@ Params parse_args(int argc, char** argv) {
         else if (k == "--n_seed") p.n_seed = arg_i(v);
         else if (k == "--out_csv") p.out_csv = v;
         else if (k == "--out_meta") p.out_meta = v;
+        else if (k == "--out_prof") p.out_prof = v;
         else if (k == "--threads") p.n_threads = arg_i(v);
         else { std::cerr << "Unknown arg: " << k << "\n"; std::exit(1); }
     }
     if (p.geom == "null") p.geom_id = 0;
     else if (p.geom == "sep") p.geom_id = 1;
     else if (p.geom == "qsl") p.geom_id = 2;
+    else if (p.geom == "uniform") p.geom_id = 4;
     else p.geom_id = 3;
     if (p.mode == "relax") p.mode_id = 0;
     else if (p.mode == "driven") p.mode_id = 1;
@@ -196,7 +199,7 @@ static inline void B_pot(const Params& p, double x, double y, double z, double& 
         bx = p.B0 * y;
         by = p.B0 * x;
         bz = p.B0 * p.bg;
-    } else { // alfven test: uniform Bz=1
+    } else { // alfven test or uniform control: uniform Bz=1
         bx = 0.0; by = 0.0; bz = 1.0;
     }
 }
@@ -255,6 +258,8 @@ struct Aux {
     std::vector<double> Ex, Ey, Ez, Jx, Jy, Jz;
     // Cell-centered J and heating rates
     std::vector<double> Jcx, Jcy, Jcz, q_ohm, q_visc;
+    std::vector<double> q_ohm_par, q_visc_comp, q_visc_vort;
+    double Jmax_cur = 0.0;
     // Viscous stress components at cell centers (for div tau) & face fluxes
     std::vector<double> txx, tyy, tzz, txy, txz, tyz;
     void alloc(const Grid& g) {
@@ -267,6 +272,7 @@ struct Aux {
         Jx.assign(Ex.size(), 0.0); Jy.assign(Ey.size(), 0.0); Jz.assign(Ez.size(), 0.0);
         Jcx.assign(n, 0.0); Jcy.assign(n, 0.0); Jcz.assign(n, 0.0);
         q_ohm.assign(n, 0.0); q_visc.assign(n, 0.0);
+        q_ohm_par.assign(n, 0.0); q_visc_comp.assign(n, 0.0); q_visc_vort.assign(n, 0.0);
         txx.assign(n, 0.0); tyy.assign(n, 0.0); tzz.assign(n, 0.0);
         txy.assign(n, 0.0); txz.assign(n, 0.0); tyz.assign(n, 0.0);
     }
@@ -491,7 +497,8 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
             }
 
     // Cell-centered J, Q_Ohm, viscous stress tensor tau, and Q_visc
-    #pragma omp parallel for collapse(2)
+    double jm_cur = 0.0;
+    #pragma omp parallel for collapse(2) reduction(max:jm_cur)
     for (int i = 1; i <= nx; ++i)
         for (int j = 1; j <= ny; ++j)
             for (int k = 1; k <= nz; ++k) {
@@ -500,7 +507,12 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 double jy = 0.25 * (a.Jy[a.iey(g, i, j, k)] + a.Jy[a.iey(g, i + 1, j, k)] + a.Jy[a.iey(g, i, j, k + 1)] + a.Jy[a.iey(g, i + 1, j, k + 1)]);
                 double jz = 0.25 * (a.Jz[a.iez(g, i, j, k)] + a.Jz[a.iez(g, i + 1, j, k)] + a.Jz[a.iez(g, i, j + 1, k)] + a.Jz[a.iez(g, i + 1, j + 1, k)]);
                 a.Jcx[c] = jx; a.Jcy[c] = jy; a.Jcz[c] = jz;
-                a.q_ohm[c] = p.eta * (jx * jx + jy * jy + jz * jz);
+                double j2 = jx * jx + jy * jy + jz * jz;
+                a.q_ohm[c] = p.eta * j2;
+                double b2 = a.bccx[c] * a.bccx[c] + a.bccy[c] * a.bccy[c] + a.bccz[c] * a.bccz[c];
+                double jdotb = jx * a.bccx[c] + jy * a.bccy[c] + jz * a.bccz[c];
+                a.q_ohm_par[c] = (b2 > 1e-16) ? (p.eta * jdotb * jdotb / b2) : 0.0;
+                jm_cur = std::max(jm_cur, std::sqrt(j2));
 
                 // Central non-uniform velocity gradients
                 double idx2 = 1.0 / (g.xc[i + 1] - g.xc[i - 1]);
@@ -526,7 +538,11 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 a.txx[c] = mu * sxx; a.tyy[c] = mu * syy; a.tzz[c] = mu * szz;
                 a.txy[c] = mu * sxy; a.txz[c] = mu * sxz; a.tyz[c] = mu * syz;
                 a.q_visc[c] = 0.5 * mu * (sxx * sxx + syy * syy + szz * szz + 2.0 * (sxy * sxy + sxz * sxz + syz * syz));
+                a.q_visc_comp[c] = (4.0 / 3.0) * mu * divu * divu;
+                double wx = duzdy - duydz, wy = duxdz - duzdx, wz = duydx - duxdy;
+                a.q_visc_vort[c] = mu * (wx * wx + wy * wy + wz * wz);
             }
+    a.Jmax_cur = jm_cur;
     if (p.mode == "alfven") {
         // Fill periodic ghost viscous stresses so face fluxes are consistent across periodic boundaries
         auto copy_tau = [&](size_t d, size_t q) {
@@ -551,11 +567,51 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
     }
 }
 
+struct SiteDiag {
+    double ho_core = 0, hv_core = 0;   // |x|,|y|,|z| <= core_r
+    double ho_rz = 0, hv_rz = 0;       // |x|,|y| <= core_r, |z| <= 0.8 (spans separator nulls +-0.7)
+    double ho_wall = 0, hv_wall = 0;   // |z| >= Lz - 0.35 (z-wall boundary sheath)
+    double ho_cs = 0, hv_cs = 0;       // |J| >= 0.5 * Jmax(t) (instantaneous current sheet)
+    double ho_exc = 0, hv_exc = 0;     // |J| > Jmax(0) (above-initial current intensification)
+    double ho_par = 0, ho_par_core = 0;// parallel Ohmic heating eta*J_par^2
+    double hv_comp = 0, hv_vort = 0;   // compressible (4/3)mu(div u)^2 and vortical mu|curl u|^2
+    std::vector<double> ho_z, hv_z;    // cumulative per z-slice (size nz)
+    void init(int nz) { ho_z.assign(nz, 0.0); hv_z.assign(nz, 0.0); }
+    void add_scaled(const SiteDiag& d1, const SiteDiag& d2, double half_dt) {
+        ho_core += half_dt * (d1.ho_core + d2.ho_core);
+        hv_core += half_dt * (d1.hv_core + d2.hv_core);
+        ho_rz += half_dt * (d1.ho_rz + d2.ho_rz);
+        hv_rz += half_dt * (d1.hv_rz + d2.hv_rz);
+        ho_wall += half_dt * (d1.ho_wall + d2.ho_wall);
+        hv_wall += half_dt * (d1.hv_wall + d2.hv_wall);
+        ho_cs += half_dt * (d1.ho_cs + d2.ho_cs);
+        hv_cs += half_dt * (d1.hv_cs + d2.hv_cs);
+        ho_exc += half_dt * (d1.ho_exc + d2.ho_exc);
+        hv_exc += half_dt * (d1.hv_exc + d2.hv_exc);
+        ho_par += half_dt * (d1.ho_par + d2.ho_par);
+        ho_par_core += half_dt * (d1.ho_par_core + d2.ho_par_core);
+        hv_comp += half_dt * (d1.hv_comp + d2.hv_comp);
+        hv_vort += half_dt * (d1.hv_vort + d2.hv_vort);
+        for (size_t k = 0; k < ho_z.size(); ++k) {
+            ho_z[k] += half_dt * (d1.ho_z[k] + d2.ho_z[k]);
+            hv_z[k] += half_dt * (d1.hv_z[k] + d2.hv_z[k]);
+        }
+    }
+};
+
 void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, State& rhs,
-                 double t, double& dH_ohm, double& dH_visc, double& dP_wave_core, double& dP_bndy) {
+                 double t, double Jmax_init,
+                 double& dH_ohm, double& dH_visc, double& dP_wave_core, double& dP_bndy,
+                 SiteDiag& sd) {
     int nx = g.nx, ny = g.ny, nz = g.nz;
     // Conservative flux divergence via 3 race-free single-pass sweeps (each face flux computed ONCE!)
     double h_ohm = 0.0, h_visc = 0.0, p_bndy = 0.0, p_wave = 0.0;
+    double ho_core = 0, hv_core = 0, ho_rz = 0, hv_rz = 0, ho_wall = 0, hv_wall = 0;
+    double ho_cs = 0, hv_cs = 0, ho_exc = 0, hv_exc = 0, ho_par = 0, ho_par_core = 0;
+    double hv_comp = 0, hv_vort = 0;
+    sd.init(nz);
+    const double j_cs_thr = 0.5 * a.Jmax_cur;
+    const double z_wall_thr = p.Lz - 0.35;
     const double nd = p.num_damp;
     const bool wall_zero = (p.mode_id != 3);
 
@@ -745,7 +801,7 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
             }
         }
     // Pass 4: source terms (J x B, -p div u + Q_Ohm + Q_visc, boundary & core Poynting flux)
-    #pragma omp parallel for collapse(2) reduction(+:h_ohm,h_visc,p_bndy,p_wave)
+    #pragma omp parallel for collapse(2) reduction(+:h_ohm,h_visc,p_bndy,p_wave,ho_core,hv_core,ho_rz,hv_rz,ho_wall,hv_wall,ho_cs,hv_cs,ho_exc,hv_exc,ho_par,ho_par_core,hv_comp,hv_vort)
     for (int i = 1; i <= nx; ++i)
         for (int j = 1; j <= ny; ++j)
             for (int k = 1; k <= nz; ++k) {
@@ -760,8 +816,25 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                 rhs.eint[c] += -a.pres[c] * divu + a.q_ohm[c] + a.q_visc[c];
 
                 double vol = g.dx[i] * g.dy[j] * g.dz[k];
-                h_ohm += a.q_ohm[c] * vol;
-                h_visc += a.q_visc[c] * vol;
+                double qo_v = a.q_ohm[c] * vol;
+                double qv_v = a.q_visc[c] * vol;
+                h_ohm += qo_v;
+                h_visc += qv_v;
+                ho_par += a.q_ohm_par[c] * vol;
+                hv_comp += a.q_visc_comp[c] * vol;
+                hv_vort += a.q_visc_vort[c] * vol;
+
+                bool in_xy_core = (std::abs(g.xc[i]) <= p.core_r && std::abs(g.yc[j]) <= p.core_r);
+                bool in_core = (in_xy_core && std::abs(g.zc[k]) <= p.core_r);
+                if (in_core) {
+                    ho_core += qo_v; hv_core += qv_v;
+                    ho_par_core += a.q_ohm_par[c] * vol;
+                }
+                if (in_xy_core && std::abs(g.zc[k]) <= 0.8) { ho_rz += qo_v; hv_rz += qv_v; }
+                if (std::abs(g.zc[k]) >= z_wall_thr) { ho_wall += qo_v; hv_wall += qv_v; }
+                double jmag = std::sqrt(a.Jcx[c] * a.Jcx[c] + a.Jcy[c] * a.Jcy[c] + a.Jcz[c] * a.Jcz[c]);
+                if (j_cs_thr > 1e-10 && jmag >= j_cs_thr) { ho_cs += qo_v; hv_cs += qv_v; }
+                if (Jmax_init > 1e-10 && jmag > Jmax_init) { ho_exc += qo_v; hv_exc += qv_v; }
 
                 // Boundary Poynting + viscous work injected at z = +/- Lz for driven mode
                 if (p.mode_id == 1 && (k == 1 || k == nz)) {
@@ -787,7 +860,6 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                     p_bndy += (-sgn * Sz + sgn * Wv) * g.dx[i] * g.dy[j];
                 }
                 // Outward perturbed Poynting flux leaving core cube [-core_r, core_r]^3
-                bool in_core = (std::abs(g.xc[i]) <= p.core_r && std::abs(g.yc[j]) <= p.core_r && std::abs(g.zc[k]) <= p.core_r);
                 if (in_core) {
                     auto S_vec = [&](int ii, int jj, int kk, double& Sx, double& Sy, double& Sz) {
                         size_t cc = g.id(ii, jj, kk);
@@ -835,6 +907,27 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                 rhs.Bz[rhs.ibz(g, i, j, k)] = -(dEydx - dExdy);
             }
 
+    if (!p.out_prof.empty()) {
+        for (int k = 1; k <= nz; ++k) {
+            double oz = 0.0, vz = 0.0;
+            for (int i = 1; i <= nx; ++i)
+                for (int j = 1; j <= ny; ++j) {
+                    size_t c = g.id(i, j, k);
+                    double area = g.dx[i] * g.dy[j];
+                    oz += a.q_ohm[c] * area;
+                    vz += a.q_visc[c] * area;
+                }
+            sd.ho_z[k - 1] = oz;
+            sd.hv_z[k - 1] = vz;
+        }
+    }
+    sd.ho_core = ho_core; sd.hv_core = hv_core;
+    sd.ho_rz = ho_rz; sd.hv_rz = hv_rz;
+    sd.ho_wall = ho_wall; sd.hv_wall = hv_wall;
+    sd.ho_cs = ho_cs; sd.hv_cs = hv_cs;
+    sd.ho_exc = ho_exc; sd.hv_exc = hv_exc;
+    sd.ho_par = ho_par; sd.ho_par_core = ho_par_core;
+    sd.hv_comp = hv_comp; sd.hv_vort = hv_vort;
     dH_ohm = h_ohm; dH_visc = h_visc; dP_wave_core = p_wave; dP_bndy = p_bndy;
 }
 
@@ -1020,7 +1113,7 @@ int main(int argc, char** argv) {
 #ifdef _OPENMP
     omp_set_num_threads(p.n_threads);
 #endif
-    double brms = (p.geom == "alfven") ? 1.0 : compute_Brms_core(p);
+    double brms = (p.geom == "alfven" || p.geom == "uniform") ? 1.0 : compute_Brms_core(p);
     p.B0 = 1.0 / brms; // normalize so B_rms_core = 1.0 across null, sep, qsl!
     double p0 = 0.5 * p.beta * 1.0;
 
@@ -1076,16 +1169,19 @@ int main(int argc, char** argv) {
 
     std::ofstream meta(p.out_meta);
     meta << "geom=" << p.geom << " mode=" << p.mode << " nx=" << p.nx << " ny=" << p.ny << " nz=" << p.nz
-         << " dmin=" << g.dmin << " B0=" << p.B0 << " beta=" << p.beta << " p0=" << p0
-         << " eta=" << p.eta << " nu=" << p.nu << " num_damp=" << p.num_damp
+         << " dmin=" << g.dmin << " B0=" << p.B0 << " bg=" << p.bg << " beta=" << p.beta << " p0=" << p0
+         << " eta=" << p.eta << " nu=" << p.nu << " a0=" << p.a0 << " u0=" << p.u0 << " num_damp=" << p.num_damp
          << " EB0=" << EB0 << " EK0=" << EK0 << " Ei0=" << Ei0 << " divB0=" << divB0 << "\n";
     meta.close();
 
     std::ofstream csv(p.out_csv);
-    csv << "t,EB,EK,Eint,Etot,dEtot_rel,H_ohm,H_visc,E_wave_core,W_bndy,P_ohm,P_visc,Jmax,Phi_max,L,w,d,divB_max,umax\n";
+    csv << "t,EB,EK,Eint,Etot,dEtot_rel,H_ohm,H_visc,E_wave_core,W_bndy,P_ohm,P_visc,Jmax,Phi_max,L,w,d,divB_max,umax,"
+        << "H_ohm_core,H_visc_core,H_ohm_rz,H_visc_rz,H_ohm_wall,H_visc_wall,H_ohm_cs,H_visc_cs,H_ohm_exc,H_visc_exc,H_ohm_par,H_ohm_par_core,H_visc_comp,H_visc_vort\n";
 
     double t = 0.0, t_next = 0.0;
     double H_ohm = 0.0, H_visc = 0.0, E_wave = 0.0, W_bndy = 0.0;
+    SiteDiag sd_tot, sd1, sd2;
+    sd_tot.init(g.nz);
     int step = 0;
 
     while (true) {
@@ -1099,11 +1195,19 @@ int main(int argc, char** argv) {
             csv << t << "," << EB << "," << EK << "," << Ei << "," << Etot << "," << dE_rel << ","
                 << H_ohm << "," << H_visc << "," << E_wave << "," << W_bndy << ","
                 << po << "," << pv << "," << jm << "," << phi << ","
-                << Ld << "," << wd << "," << dd << "," << db << "," << um << "\n";
+                << Ld << "," << wd << "," << dd << "," << db << "," << um << ","
+                << sd_tot.ho_core << "," << sd_tot.hv_core << ","
+                << sd_tot.ho_rz << "," << sd_tot.hv_rz << ","
+                << sd_tot.ho_wall << "," << sd_tot.hv_wall << ","
+                << sd_tot.ho_cs << "," << sd_tot.hv_cs << ","
+                << sd_tot.ho_exc << "," << sd_tot.hv_exc << ","
+                << sd_tot.ho_par << "," << sd_tot.ho_par_core << ","
+                << sd_tot.hv_comp << "," << sd_tot.hv_vort << "\n";
             csv.flush();
             if (step == 0 || t >= p.t_end - 1e-12) {
-                std::printf("[step %5d t=%.3f] EB=%.6f EK=%.6e Ei=%.6f Ho=%.4e Hv=%.4e dEr=%.2e Jm=%.3f Phi=%.4e divB=%.2e\n",
-                            step, t, EB, EK, Ei, H_ohm, H_visc, dE_rel, jm, phi, db);
+                std::printf("[step %5d t=%.3f] EB=%.6f EK=%.6e Ei=%.6f Ho=%.4e Hv=%.4e dEr=%.2e Jm=%.3f Phi=%.4e divB=%.2e | core:(%.4e,%.4e) wall:(%.4e,%.4e) cs:(%.4e,%.4e)\n",
+                            step, t, EB, EK, Ei, H_ohm, H_visc, dE_rel, jm, phi, db,
+                            sd_tot.ho_core, sd_tot.hv_core, sd_tot.ho_wall, sd_tot.hv_wall, sd_tot.ho_cs, sd_tot.hv_cs);
                 std::fflush(stdout);
             }
             t_next += p.dt_out;
@@ -1115,11 +1219,11 @@ int main(int argc, char** argv) {
         if (t + dt > p.t_end) dt = p.t_end - t;
         // RK2 Heun
         double o1, v1, w1, b1, o2, v2, w2, b2;
-        compute_rhs(g, p, s, a, k1, t, o1, v1, w1, b1);
+        compute_rhs(g, p, s, a, k1, t, Jmax0, o1, v1, w1, b1, sd1);
         add_scaled(s1, s, k1, dt);
         apply_bcs(g, p, s1, t + dt);
         compute_aux(g, p, s1, a, t + dt);
-        compute_rhs(g, p, s1, a, k2, t + dt, o2, v2, w2, b2);
+        compute_rhs(g, p, s1, a, k2, t + dt, Jmax0, o2, v2, w2, b2, sd2);
         // Average k1 and k2
         size_t n = s.rho.size();
         #pragma omp parallel for
@@ -1143,8 +1247,16 @@ int main(int argc, char** argv) {
         H_visc += 0.5 * dt * (v1 + v2);
         E_wave += 0.5 * dt * (w1 + w2);
         W_bndy += 0.5 * dt * (b1 + b2);
+        sd_tot.add_scaled(sd1, sd2, 0.5 * dt);
         t += dt;
         step++;
+    }
+    if (!p.out_prof.empty()) {
+        std::ofstream pf(p.out_prof);
+        pf << "zc,dz,H_ohm_per_z,H_visc_per_z\n";
+        for (int k = 1; k <= g.nz; ++k) {
+            pf << g.zc[k] << "," << g.dz[k] << "," << sd_tot.ho_z[k - 1] << "," << sd_tot.hv_z[k - 1] << "\n";
+        }
     }
     return 0;
 }
