@@ -28,7 +28,7 @@ Includes:
 import json
 import time
 import numpy as np
-from scipy import optimize
+from scipy import optimize, stats
 from numba import njit
 
 from data_tables import (
@@ -400,9 +400,18 @@ class PulsarHaloModel:
         self.n_los = n_los
         self.ct = CoolingTable(B_uG=B_uG, isrf=ISRF_DEFAULT)
         self._template_bank = {}
+        self._Q0_unit = injection_norm_Q0(
+            self.edot, self.t_age_kyr, self.tau0_kyr, self.alpha_e, self.Ec_GeV, eta=1.0
+        )
+        self._time_quad_base = {}
+        self._cumI_cache = None
 
-    def _build_time_quadrature(self, E_e_GeV, D_par_1GeV, delta_par, M_A, eta=1.0):
-        t_cool = self.ct.t_cool_s(E_e_GeV)
+    def _get_time_quad_base(self, E_e_GeV):
+        key = float(E_e_GeV)
+        cached = self._time_quad_base.get(key)
+        if cached is not None:
+            return cached
+        t_cool = self.ct.t_cool_s(key)
         dt_max = min(self.t_age_s, 0.9995 * t_cool)
         dt_min = min(1e-4 * dt_max, 1e6)
         ln_dt = np.linspace(np.log(dt_min), np.log(dt_max), self.n_time)
@@ -412,23 +421,45 @@ class PulsarHaloModel:
         w_dt[0] *= 0.5
         w_dt[-1] *= 0.5
 
-        E_s = self.ct.E_initial(E_e_GeV, dt_arr)
+        E_s = self.ct.E_initial(key, dt_arr)
         valid = np.isfinite(E_s) & (E_s < self.ct.E_grid[-1])
         dt_arr = dt_arr[valid]
         w_dt = w_dt[valid]
         E_s = E_s[valid]
 
-        b_E = self.ct.b(E_e_GeV)
+        b_E = self.ct.b(key)
         b_Es = self.ct.b(E_s)
-        Q0 = injection_norm_Q0(self.edot, self.t_age_kyr, self.tau0_kyr, self.alpha_e, self.Ec_GeV, eta=eta)
         t0_arr = self.t_age_s - dt_arr
         L_fac = (1.0 + t0_arr / self.tau0_s) ** (-2.0)
-        Q_Es = Q0 * L_fac * (E_s ** (-self.alpha_e)) * np.exp(-E_s / self.Ec_GeV)
-        Q_weight = (b_Es / b_E) * Q_Es
-
-        lam_par2 = self.ct.syrovatskii_lambda2_cm2(E_e_GeV, E_s, D_par_1GeV, delta_par)
-        lam_perp2 = (M_A ** 4) * lam_par2
+        Q_Es_unit = self._Q0_unit * L_fac * (E_s ** (-self.alpha_e)) * np.exp(-E_s / self.Ec_GeV)
+        Q_weight_unit = (b_Es / b_E) * Q_Es_unit
         c_dt = C_LIGHT * dt_arr
+        lnE_e = float(np.log(key))
+        lnE_s_clip = np.log(np.minimum(E_s, self.ct.E_grid[-1]))
+        res = (dt_arr, w_dt, Q_weight_unit, c_dt, lnE_e, lnE_s_clip)
+        self._time_quad_base[key] = res
+        return res
+
+    def _get_cumI(self, D_par_1GeV, delta_par):
+        key = (float(D_par_1GeV), float(delta_par))
+        if self._cumI_cache is not None and self._cumI_cache[0] == key:
+            return self._cumI_cache[1]
+        D_grid = D_par_1GeV * (self.ct.E_grid ** delta_par)
+        integ = 4.0 * D_grid * self.ct.E_grid / self.ct.b_grid
+        dI = 0.5 * (integ[:-1] + integ[1:]) * np.diff(self.ct.lnE_grid)
+        cumI = np.zeros_like(self.ct.E_grid)
+        cumI[1:] = np.cumsum(dI)
+        self._cumI_cache = (key, cumI)
+        return cumI
+
+    def _build_time_quadrature(self, E_e_GeV, D_par_1GeV, delta_par, M_A, eta=1.0):
+        dt_arr, w_dt, Q_weight_unit, c_dt, lnE_e, lnE_s_clip = self._get_time_quad_base(E_e_GeV)
+        cumI = self._get_cumI(D_par_1GeV, delta_par)
+        I_E = np.interp(lnE_e, self.ct.lnE_grid, cumI)
+        I_Es = np.interp(lnE_s_clip, self.ct.lnE_grid, cumI)
+        lam_par2 = np.maximum(I_Es - I_E, 0.0)
+        lam_perp2 = (M_A ** 4) * lam_par2
+        Q_weight = Q_weight_unit if eta == 1.0 else (eta * Q_weight_unit)
         return dt_arr, w_dt, Q_weight, lam_perp2, lam_par2, c_dt
 
     def isotropic_profile_1e(self, theta_deg, E_e_GeV, D_1GeV, delta=DELTA_GAL, eta=1.0,
@@ -656,8 +687,48 @@ def analyze_isotropic_ballistic_recchia():
     return results
 
 
+def _make_simplex(x0, steps):
+    x0 = np.asarray(x0, dtype=np.float64)
+    n = x0.size
+    S = np.tile(x0, (n + 1, 1))
+    for i in range(n):
+        S[i + 1, i] += steps[i]
+    return S
+
+
+def _select_diverse(candidates, n_keep, scales, chi_idx=-1):
+    """Select up to n_keep lowest-cost candidates separated in parameter space."""
+    selected = []
+    for cand in candidates:
+        vec = np.asarray(cand[1:], dtype=np.float64)
+        too_close = False
+        for sel in selected:
+            v2 = np.asarray(sel[1:], dtype=np.float64)
+            diff = np.abs(vec - v2)
+            if chi_idx is not None:
+                dchi = diff[chi_idx] % 360.0
+                diff[chi_idx] = min(dchi, 360.0 - dchi)
+            if np.all(diff < scales):
+                too_close = True
+                break
+        if not too_close:
+            selected.append(cand)
+        if len(selected) >= n_keep:
+            break
+    return selected
+
+
+def _attach_gof(res, k_params, n_data=11):
+    dof = int(n_data - k_params)
+    res["n_data"] = int(n_data)
+    res["k_params"] = int(k_params)
+    res["dof"] = dof
+    res["chi2_p_value"] = float(stats.chi2.sf(res["chi2_total"], dof)) if dof > 0 else float("nan")
+    return res
+
+
 def analyze_anisotropic_joint():
-    print("\n=== TEST 1B: ANISOTROPIC + BALLISTIC JOINT FITS (100 TeV PIVOT) ===")
+    print("\n=== TEST 1B: ANISOTROPIC + BALLISTIC JOINT FITS (100 TeV PIVOT, MULTI-START) ===")
     th_fast = np.geomspace(0.3, 10.0, 18)
     ze_fast = np.concatenate([np.linspace(a, b, 4, endpoint=False) + (b - a) / 8.0 for (a, b) in HAWC24_TABLE6["quadrant_zeta_deg"]])
 
@@ -675,8 +746,104 @@ def analyze_anisotropic_joint():
         t5 = HAWC24_TABLE5[name]
         t6 = HAWC24_TABLE6[name]
 
+        # 0) Properly fitted isotropic null baselines on all 11 HAWC data points
+        print(f"\n  --- {name}: Fitted Isotropic Null Baselines (11 HAWC points) ---")
+        def eval_iso_null(f_sup_100, delta_iso, use_juttner=False):
+            D0_in = D1GeV_from_fpar100(f_sup_100, delta_iso)
+            D_app_E = np.zeros(3)
+            D0_100 = 0.0
+            eta_u = 1.0
+            for idx_e, Ee_TeV in enumerate([24.0, 100.0, 160.0]):
+                prof = halo_hi.isotropic_profile_1e(th_hi, Ee_TeV * 1e3, D0_in, delta=delta_iso,
+                                                    eta=1.0, r_max_pc=500.0, use_juttner=use_juttner)
+                D0_f, DE_f, eta_f, _ = halo_hi.fit_isotropic_template_fast(th_hi, prof, Ee_TeV * 1e3)
+                D_app_E[idx_e] = DE_f
+                if idx_e == 1:
+                    D0_100 = D0_f
+                    eta_u = eta_f
+            eta_opt = float(np.sum(eta_u * t6["eta"] / (t6["eta_err"] ** 2)) /
+                            np.sum((eta_u / t6["eta_err"]) ** 2))
+            sig5 = np.where(D_app_E >= t5["D_E"], t5["D_E_err_p"], t5["D_E_err_m"])
+            c5 = float(np.sum(((D_app_E - t5["D_E"]) / sig5) ** 2))
+            sig6 = np.where(D0_100 >= t6["D0_1GeV"], t6["D0_err_p"], t6["D0_err_m"])
+            c6D = float(np.sum(((D0_100 - t6["D0_1GeV"]) / sig6) ** 2))
+            c6e = float(np.sum(((eta_opt * eta_u - t6["eta"]) / t6["eta_err"]) ** 2))
+            return {
+                "f_sup_100": float(f_sup_100), "delta": float(delta_iso),
+                "D0_1GeV_100TeV_equiv": float(D0_100), "D_app_E": D_app_E.tolist(),
+                "eta_true": eta_opt, "use_juttner": bool(use_juttner),
+                "chi2_T5": c5, "chi2_Q_D": c6D, "chi2_Q_eta": c6e, "chi2_total": c5 + c6D + c6e,
+            }
+
+        # Table 6 independent isotropic best fit (D0_T6, eta_T6) for decoupled separate-table baselines
+        opt_qD = optimize.minimize_scalar(
+            lambda lD: float(np.sum(((10.0**lD - t6["D0_1GeV"]) /
+                                     np.where(10.0**lD >= t6["D0_1GeV"], t6["D0_err_p"], t6["D0_err_m"]))**2)),
+            bounds=(25.0, 27.0), method="bounded"
+        )
+        c6D_sep = float(opt_qD.fun)
+        D0_T6_sep = float(10.0 ** opt_qD.x)
+        w_e6 = 1.0 / (t6["eta_err"] ** 2)
+        eta_T6_sep = float(np.sum(t6["eta"] * w_e6) / np.sum(w_e6))
+        c6e_sep = float(np.sum(((eta_T6_sep - t6["eta"]) / t6["eta_err"]) ** 2))
+
+        iso_null = {}
+        # Joint fixed delta = 1/3 (k=2: D0, eta) - diffusive and Juttner
+        for tag_j, uj in [("joint_kolm_diff", False), ("joint_kolm_juttner", True)]:
+            rj = optimize.minimize_scalar(lambda lf: eval_iso_null(10.0**lf, DELTA_GAL, uj)["chi2_total"],
+                                          bounds=(-3.2, -2.0), method="bounded")
+            iso_null[tag_j] = _attach_gof(eval_iso_null(10.0**rj.x, DELTA_GAL, uj), k_params=2)
+            # Separate-table fixed delta = 1/3 (k=3: D0_T5, D0_T6, eta)
+            rt5 = optimize.minimize_scalar(lambda lf: eval_iso_null(10.0**lf, DELTA_GAL, uj)["chi2_T5"],
+                                           bounds=(-3.2, -2.0), method="bounded")
+            r_t5_best = eval_iso_null(10.0**rt5.x, DELTA_GAL, uj)
+            tag_s = "separate_kolm_diff" if not uj else "separate_kolm_juttner"
+            iso_null[tag_s] = _attach_gof({
+                "f_sup_100_T5": float(10.0**rt5.x), "delta": float(DELTA_GAL),
+                "D0_T5": float(r_t5_best["D0_1GeV_100TeV_equiv"]), "D0_T6": D0_T6_sep,
+                "eta_T6": eta_T6_sep, "use_juttner": bool(uj),
+                "chi2_T5": r_t5_best["chi2_T5"], "chi2_Q_D": c6D_sep, "chi2_Q_eta": c6e_sep,
+                "chi2_total": r_t5_best["chi2_T5"] + c6D_sep + c6e_sep,
+            }, k_params=3)
+
+        # Joint free delta (k=3: D100, delta, eta) - diffusive
+        best_jf = (1e30, None)
+        for lf0 in [-2.65, -2.55, -2.45]:
+            for dp0 in [0.35, 0.55, 0.70]:
+                rf = optimize.minimize(
+                    lambda v: eval_iso_null(10.0**v[0], v[1], False)["chi2_total"] if (0.05 <= v[1] <= 1.5 and -3.5 <= v[0] <= -1.5) else 1e9,
+                    np.array([lf0, dp0]), method="Nelder-Mead", options={"maxfev": 200}
+                )
+                if rf.fun < best_jf[0]:
+                    best_jf = (rf.fun, rf.x)
+        iso_null["joint_free_delta_diff"] = _attach_gof(
+            eval_iso_null(10.0**best_jf[1][0], best_jf[1][1], False), k_params=3
+        )
+
+        # Separate-table free delta (k=4: D100_T5, delta, D0_T6, eta) - diffusive
+        best_sf = (1e30, None)
+        for lf0 in [-2.65, -2.50]:
+            for dp0 in [0.40, 0.65]:
+                rf = optimize.minimize(
+                    lambda v: eval_iso_null(10.0**v[0], v[1], False)["chi2_T5"] if (0.05 <= v[1] <= 1.5 and -3.5 <= v[0] <= -1.5) else 1e9,
+                    np.array([lf0, dp0]), method="Nelder-Mead", options={"maxfev": 200}
+                )
+                if rf.fun < best_sf[0]:
+                    best_sf = (rf.fun, rf.x)
+        r_sf_t5 = eval_iso_null(10.0**best_sf[1][0], best_sf[1][1], False)
+        iso_null["separate_free_delta_diff"] = _attach_gof({
+            "f_sup_100_T5": float(10.0**best_sf[1][0]), "delta": float(best_sf[1][1]),
+            "D0_T6": D0_T6_sep, "eta_T6": eta_T6_sep, "use_juttner": False,
+            "chi2_T5": r_sf_t5["chi2_T5"], "chi2_Q_D": c6D_sep, "chi2_Q_eta": c6e_sep,
+            "chi2_total": r_sf_t5["chi2_T5"] + c6D_sep + c6e_sep,
+        }, k_params=4)
+
+        for k_iso, v_iso in iso_null.items():
+            print(f"    {k_iso:26s} (k={v_iso['k_params']}, dof={v_iso['dof']}): chi2={v_iso['chi2_total']:5.2f} "
+                  f"(T5={v_iso['chi2_T5']:4.2f}, QD={v_iso['chi2_Q_D']:5.2f}, Qe={v_iso['chi2_Q_eta']:5.2f}), p={v_iso['chi2_p_value']:.2e}", flush=True)
+
         def eval_core(halo_obj, th_arr, ze_arr, n_per_q, f_par_100, delta_par, M_A, phi_deg, chi_deg,
-                      r_max_pc, use_bal, smooth_Lc_pc=0.0, full_diag=False):
+                      r_max_pc, use_bal, smooth_Lc_pc=0.0, full_diag=False, need_dampe=False):
             D_par_0 = D1GeV_from_fpar100(f_par_100, delta_par)
             D_app_E = np.zeros(3)
             D0_q = np.zeros(4)
@@ -718,7 +885,7 @@ def analyze_anisotropic_joint():
                 "chi2_T5": chi2_T5, "chi2_Q_D": chi2_Q_D, "chi2_Q_eta": chi2_Q_eta,
                 "chi2_total": chi2_T5 + chi2_Q_D + chi2_Q_eta,
             }
-            if full_diag:
+            if need_dampe or full_diag:
                 E3J = halo_obj.earth_electron_flux_E3J(LOCAL_ELECTRON_CEILING["E_GeV"], D_par_0, delta_par,
                                                        M_A, phi_deg, eta=eta_true_opt)
                 ratios_mean = E3J / LOCAL_ELECTRON_CEILING["E3J_GeV2_m2_s_sr"]
@@ -727,6 +894,7 @@ def analyze_anisotropic_joint():
                 res["dampe_max_ratio"] = float(ratios_mean[i_pk])
                 res["dampe_max_ratio_1sig_ul"] = float(np.max(ratios_ul))
                 res["dampe_peak_E_GeV"] = float(LOCAL_ELECTRON_CEILING["E_GeV"][i_pk])
+            if full_diag:
                 if 400e3 in halo_obj._template_bank:
                     m400 = halo_obj.anisotropic_map_1e(th_arr, ze_arr, 400.0e3, D_par_0, delta_par,
                                                        M_A, phi_deg, chi_deg, r_max_pc=r_max_pc,
@@ -774,103 +942,182 @@ def analyze_anisotropic_joint():
                 ("Wu26_rmax200_bal",  1.0, 1/3, 0.22, 11.0, 239.0, 200.0, True,  0.0),
             ]
 
-        print(f"\n  --- {name}: Testing Wu+2026 Table 1 Solutions ---")
+        print(f"\n  --- {name}: Testing Wu+2026 Table 1 Solutions (k=1 fitted param: eta_true) ---")
         wu_out = {}
         for tag, fp, dp, ma, ph, ch, rm, ub, slc in wu_cases:
-            r = eval_core(halo_hi, th_hi, ze_hi, 8, fp, dp, ma, ph, ch, rm, ub, slc, full_diag=True)
+            r = _attach_gof(eval_core(halo_hi, th_hi, ze_hi, 8, fp, dp, ma, ph, ch, rm, ub, slc, full_diag=True), k_params=1)
             wu_out[tag] = r
             print(f"    {tag:20s}: delta_app={r['delta_app']:.3f} | chi2={r['chi2_total']:5.1f} "
                   f"(T5={r['chi2_T5']:5.1f}, QD={r['chi2_Q_D']:5.1f}, Qeta={r['chi2_Q_eta']:4.1f}) | "
-                  f"eta={r['eta_true']:.3f}, DAMPE={r['dampe_max_ratio']:.2f}")
+                  f"eta={r['eta_true']:.3f}, DAMPE={r['dampe_max_ratio']:.2f}", flush=True)
 
-        # 2) Clean finite-coherence-length L_c scan (50, 100, 200, 500 pc + smooth Gaussian escape L_c=100 pc)
-        # at unsuppressed Galactic Kolmogorov D_par(100 TeV) = D_Gal(100 TeV), delta_par = 1/3!
-        print(f"  --- {name}: Finite-Coherence-Length L_c Scan (Unsuppressed Kolm D_par=D_Gal, delta_par=1/3, bal=True) ---")
+        # 2) Clean finite-coherence-length L_c scan (multi-start across full 360 deg + mid/hi polish)
+        print(f"  --- {name}: Finite-Coherence-Length L_c Scan (Multi-Start, bal=True) ---")
         lc_scan = {}
-        for tag, rm, slc, dp_fix, enf_dampe in [
-            ("Kolm_Lc50_hard",        50.0,   0.0,  1/3,  False),
-            ("Kolm_Lc100_hard",      100.0,   0.0,  1/3,  False),
-            ("Kolm_Lc100_smooth",    500.0, 100.0,  1/3,  False),
-            ("Kolm_Lc200_hard",      200.0,   0.0,  1/3,  False),
-            ("Kolm_Lc500_inf",       500.0,   0.0,  1/3,  False),
-            ("FreeDelta_Lc100_hard", 100.0,   0.0,  None, False),
-            ("FreeDelta_Lc200_hard", 200.0,   0.0,  None, False),
-            ("FreeDelta_Lc500_inf",  500.0,   0.0,  None, False),
+        for tag, rm, slc, dp_fix in [
+            ("Kolm_Lc50_hard",        50.0,   0.0,  1/3),
+            ("Kolm_Lc100_hard",      100.0,   0.0,  1/3),
+            ("Kolm_Lc100_smooth",    500.0, 100.0,  1/3),
+            ("Kolm_Lc200_hard",      200.0,   0.0,  1/3),
+            ("Kolm_Lc500_inf",       500.0,   0.0,  1/3),
+            ("FreeDelta_Lc100_hard", 100.0,   0.0,  None),
+            ("FreeDelta_Lc200_hard", 200.0,   0.0,  None),
+            ("FreeDelta_Lc500_inf",  500.0,   0.0,  None),
         ]:
-            best_c = 1e30
-            best_x0 = None
-            chi_starts = [195.0, 235.0, 265.0] if name == "Geminga" else [235.0, 255.0, 275.0]
-            for ph0 in [2.5, 8.0, 18.0]:
-                for ch0 in chi_starts:
-                    for ma0 in [0.18, 0.23]:
-                        dp0 = 0.65 if dp_fix is None else dp_fix
-                        r0 = eval_core(halo_fast, th_fast, ze_fast, 4, 1.0, dp0, ma0, ph0, ch0, rm, True, slc, False)
-                        if r0["chi2_total"] < best_c:
-                            best_c = r0["chi2_total"]
-                            best_x0 = (dp0, ma0, ph0, ch0)
+            dp_grid = [dp_fix] if dp_fix is not None else [0.35, 0.65]
+            cands = []
+            for dp0 in dp_grid:
+                for ma0 in [0.18, 0.23]:
+                    for ph0 in [2.0, 7.0, 16.0]:
+                        for ch0 in [60.0, 150.0, 210.0, 245.0, 270.0]:
+                            r0 = eval_core(halo_fast, th_fast, ze_fast, 4, 1.0, dp0, ma0, ph0, ch0, rm, True, slc)
+                            cands.append((r0["chi2_total"], dp0, ma0, ph0, ch0) if dp_fix is None else (r0["chi2_total"], ma0, ph0, ch0))
+            cands.sort(key=lambda x: x[0])
+            scales_lc = np.array([0.15, 0.03, 4.0, 25.0]) if dp_fix is None else np.array([0.03, 4.0, 25.0])
+            starts = _select_diverse(cands, 3, scales_lc)
 
-            def obj_lc(vec):
-                idx = 0
-                if dp_fix is None:
-                    dp = vec[idx]; idx += 1
-                    if dp < 0.20 or dp > 1.20: return 1e9
-                else:
-                    dp = dp_fix
-                ma, ph, ch = vec[idx], vec[idx + 1], vec[idx + 2]
-                if ma < 0.08 or ma > 0.85 or ph < 0.5 or ph > 75.0: return 1e9
-                return eval_core(halo_fast, th_fast, ze_fast, 4, 1.0, dp, ma, ph, ch % 360.0, rm, True, slc, False)["chi2_total"]
+            def make_obj_lc(h_obj, th_a, ze_a, npq):
+                def obj_lc(vec):
+                    if dp_fix is None:
+                        dp, ma, ph, ch = vec
+                        if dp < 0.20 or dp > 1.20:
+                            return 1e9
+                    else:
+                        dp = dp_fix
+                        ma, ph, ch = vec
+                    if ma < 0.08 or ma > 0.85 or ph < 0.5 or ph > 75.0:
+                        return 1e9
+                    return eval_core(h_obj, th_a, ze_a, npq, 1.0, dp, ma, ph, ch % 360.0, rm, True, slc)["chi2_total"]
+                return obj_lc
 
-            xi = ([best_x0[0]] if dp_fix is None else []) + list(best_x0[1:])
-            opt = optimize.minimize(obj_lc, np.array(xi), method="Nelder-Mead", options={"maxiter": 85})
-            v = opt.x
+            st_med = [0.08, 0.02, 1.5, 8.0] if dp_fix is None else [0.02, 1.5, 8.0]
+            st_hi = [0.02, 0.006, 0.35, 1.5] if dp_fix is None else [0.006, 0.35, 1.5]
+            obj_f = make_obj_lc(halo_fast, th_fast, ze_fast, 4)
+            fast_opts = []
+            for s in starts:
+                x0 = np.array(s[1:], dtype=np.float64)
+                op = optimize.minimize(obj_f, x0, method="Nelder-Mead",
+                                       options={"initial_simplex": _make_simplex(x0, st_med), "maxfev": 160, "xatol": 1e-3, "fatol": 1e-2})
+                fast_opts.append((op.fun, op.x))
+            fast_opts.sort(key=lambda x: x[0])
+
+            obj_h = make_obj_lc(halo_hi, th_hi, ze_hi, 8)
+            oh = optimize.minimize(obj_h, fast_opts[0][1], method="Nelder-Mead",
+                                   options={"initial_simplex": _make_simplex(fast_opts[0][1], st_hi), "maxfev": 30, "xatol": 5e-4, "fatol": 5e-3})
+            v = oh.x
             dp = v[0] if dp_fix is None else dp_fix
             off = 1 if dp_fix is None else 0
             ma, ph, ch = v[off], v[off + 1], v[off + 2] % 360.0
-            r_hi = eval_core(halo_hi, th_hi, ze_hi, 8, 1.0, dp, ma, ph, ch, rm, True, slc, full_diag=True)
+            k_p = 5 if dp_fix is None else 4
+            r_hi = _attach_gof(eval_core(halo_hi, th_hi, ze_hi, 8, 1.0, dp, ma, ph, ch, rm, True, slc, full_diag=True), k_params=k_p)
             lc_scan[tag] = r_hi
             hstr = f", HESS_th68={[round(x,2) for x in r_hi['hess_theta68_deg']]}, XMM={r_hi['xray_ratio_to_XMM_UL']:.2f}" if name == "Geminga" else ""
-            print(f"    {tag:22s}: d_par={dp:.2f}, M_A={ma:.3f}, phi={ph:4.1f}°, chi={ch:5.1f}° | "
-                  f"d_app={r_hi['delta_app']:.3f} | chi2={r_hi['chi2_total']:5.1f} "
-                  f"(T5={r_hi['chi2_T5']:4.1f}, QD={r_hi['chi2_Q_D']:4.1f}, Qeta={r_hi['chi2_Q_eta']:4.1f}) | "
-                  f"eta={r_hi['eta_true']:.3f}, DAMPE={r_hi['dampe_max_ratio']:5.1f}{hstr}")
+            print(f"    {tag:22s} (k={k_p}, dof={r_hi['dof']}): d_par={dp:.2f}, M_A={ma:.3f}, phi={ph:4.1f}°, chi={ch:5.1f}° | "
+                  f"d_app={r_hi['delta_app']:.3f} | chi2={r_hi['chi2_total']:5.2f} "
+                  f"(T5={r_hi['chi2_T5']:4.2f}, QD={r_hi['chi2_Q_D']:4.2f}, Qeta={r_hi['chi2_Q_eta']:4.2f}, p={r_hi['chi2_p_value']:.2e}) | "
+                  f"eta={r_hi['eta_true']:.3f}, DAMPE={r_hi['dampe_max_ratio']:5.1f}{hstr}", flush=True)
 
-        # 3) Clean 100 TeV-pivoted profile likelihood scan over f_par_100 = D_par(100 TeV) / D_Gal(100 TeV)
-        # under SINGLE COHERENT DOMAIN TO EARTH (r_max = 500 pc, verbatim DAMPE 2017 Table 1 ceiling <= 1 enforced!)
-        print(f"  --- {name}: Single-Domain (L_c > d) Profile Likelihood over f_par_100 (DAMPE 2017 <= 1 enforced) ---")
-        prof_scan = []
-        for f_par_val in [1.0, 0.3, 0.1, 0.05, 0.03, 0.01, 0.005, 0.0025]:
-            # Because D_perp(100) = f_par_val * M_A^4 * D_Gal(100) ~ 5e27 = 0.0027 * D_Gal(100),
-            # physical M_A scales cleanly as (0.0027 / f_par_val)^(1/4) independent of delta_par!
+        # 3) Single-domain (L_c > d) profile likelihood over f_par_100 (free delta_par + fixed Kolm check)
+        # Multi-start across full 360 deg + continuation + two-stage DAMPE penalty + mid/hi polish
+        def fit_single_domain_point(f_par_val, dp_fix=None, prev_sol=None):
             ma_phys = min(0.98, max(0.10, (0.0027 / f_par_val) ** 0.25))
-            best_c = 1e30
-            best_x0 = None
-            chi_starts = [210.0, 245.0] if name == "Geminga" else [245.0, 265.0]
-            for ph0 in [10.0, 22.0, 40.0]:
-                for ch0 in chi_starts:
-                    for ma0 in [max(0.10, 0.75 * ma_phys), ma_phys]:
-                        r0 = eval_core(halo_fast, th_fast, ze_fast, 4, f_par_val, 0.65, ma0, ph0, ch0, 500.0, True, 0.0, full_diag=True)
-                        c = r0["chi2_total"] + 80.0 * (max(0.0, r0["dampe_max_ratio_1sig_ul"] - 1.0) ** 2)
-                        if c < best_c:
-                            best_c = c
-                            best_x0 = (0.65, ma0, ph0, ch0)
+            dp_grid = [dp_fix] if dp_fix is not None else [0.40, 0.65, 0.90]
+            ma_grid = sorted(set([min(0.99, max(0.085, ma_phys * m)) for m in [0.65, 0.85, 1.05]]))
+            cands = []
+            for dp0 in dp_grid:
+                for ma0 in ma_grid:
+                    for ph0 in [10.0, 16.0, 26.0, 45.0]:
+                        for ch0 in [45.0, 135.0, 210.0, 250.0, 270.0, 315.0]:
+                            r0 = eval_core(halo_fast, th_fast, ze_fast, 4, f_par_val, dp0, ma0, ph0, ch0, 500.0, True, 0.0, need_dampe=True)
+                            ex = max(0.0, r0["dampe_max_ratio_1sig_ul"] - 1.0)
+                            c = r0["chi2_total"] + 120.0 * ex * ex
+                            cands.append((c, dp0, ma0, ph0, ch0) if dp_fix is None else (c, ma0, ph0, ch0))
+            cands.sort(key=lambda x: x[0])
+            scales_sd = np.array([0.15, 0.04, 6.0, 25.0]) if dp_fix is None else np.array([0.04, 6.0, 25.0])
+            starts = []
+            if prev_sol is not None:
+                dp_p, ma_p, ph_p, ch_p, fp_p = prev_sol
+                ma_sc = min(0.99, max(0.085, ma_p * ((fp_p / f_par_val) ** 0.25)))
+                starts.append((0.0, dp_p, ma_sc, ph_p, ch_p) if dp_fix is None else (0.0, ma_sc, ph_p, ch_p))
+            for cand in _select_diverse(cands, 4, scales_sd):
+                if len(starts) < 5:
+                    starts.append(cand)
 
-            def obj_p(vec):
-                dp, ma, ph, ch = vec
-                if dp < 0.20 or dp > 1.20 or ma < 0.08 or ma > 1.0 or ph < 0.5 or ph > 85.0:
-                    return 1e9
-                r = eval_core(halo_fast, th_fast, ze_fast, 4, f_par_val, dp, ma, ph, ch % 360.0, 500.0, True, 0.0, full_diag=True)
-                return r["chi2_total"] + 80.0 * (max(0.0, r["dampe_max_ratio_1sig_ul"] - 1.0) ** 2)
+            def make_obj_sd(h_obj, th_a, ze_a, npq, pw):
+                def obj_sd(vec):
+                    if dp_fix is None:
+                        dp, ma, ph, ch = vec
+                        if dp < 0.20 or dp > 1.20:
+                            return 1e9
+                    else:
+                        dp = dp_fix
+                        ma, ph, ch = vec
+                    if ma < 0.08 or ma > 1.0 or ph < 0.5 or ph > 85.0:
+                        return 1e9
+                    r = eval_core(h_obj, th_a, ze_a, npq, f_par_val, dp, ma, ph, ch % 360.0, 500.0, True, 0.0, need_dampe=True)
+                    ex = max(0.0, r["dampe_max_ratio_1sig_ul"] - 1.0)
+                    return r["chi2_total"] + pw * (ex ** 2)
+                return obj_sd
 
-            op = optimize.minimize(obj_p, np.array(best_x0), method="Nelder-Mead", options={"maxiter": 95})
-            dp, ma, ph, ch = op.x
-            r_hi = eval_core(halo_hi, th_hi, ze_hi, 8, f_par_val, dp, ma, ph, ch % 360.0, 500.0, True, 0.0, full_diag=True)
+            st_med = [0.08, 0.025, 2.0, 8.0] if dp_fix is None else [0.025, 2.0, 8.0]
+            st_tight = [0.04, 0.012, 0.8, 3.0] if dp_fix is None else [0.012, 0.8, 3.0]
+            st_hi = [0.02, 0.006, 0.4, 1.5] if dp_fix is None else [0.006, 0.4, 1.5]
+
+            obj_f_soft = make_obj_sd(halo_fast, th_fast, ze_fast, 4, 150.0)
+            obj_f_strict = make_obj_sd(halo_fast, th_fast, ze_fast, 4, 5000.0)
+            fast_opts = []
+            for s in starts:
+                x0 = np.array(s[1:], dtype=np.float64)
+                r1 = optimize.minimize(obj_f_soft, x0, method="Nelder-Mead",
+                                       options={"initial_simplex": _make_simplex(x0, st_med), "maxfev": 220, "xatol": 1e-3, "fatol": 1e-2})
+                r2 = optimize.minimize(obj_f_strict, r1.x, method="Nelder-Mead",
+                                       options={"initial_simplex": _make_simplex(r1.x, st_tight), "maxfev": 160, "xatol": 5e-4, "fatol": 5e-3})
+                fast_opts.append((r2.fun, r2.x))
+            fast_opts.sort(key=lambda x: x[0])
+
+            obj_h = make_obj_sd(halo_hi, th_hi, ze_hi, 8, 5000.0)
+            oh1 = optimize.minimize(obj_h, fast_opts[0][1], method="Nelder-Mead",
+                                    options={"initial_simplex": _make_simplex(fast_opts[0][1], st_hi), "maxfev": 80, "xatol": 3e-4, "fatol": 3e-3})
+            oh2 = optimize.minimize(obj_h, oh1.x, method="Nelder-Mead",
+                                    options={"initial_simplex": _make_simplex(oh1.x, [0.4 * s for s in st_hi]), "maxfev": 45, "xatol": 2e-4, "fatol": 2e-3})
+            v = oh2.x if oh2.fun < oh1.fun else oh1.x
+            dp = v[0] if dp_fix is None else dp_fix
+            off = 1 if dp_fix is None else 0
+            ma, ph, ch = v[off], v[off + 1], v[off + 2] % 360.0
+            k_p = 5 if dp_fix is None else 4
+            return _attach_gof(eval_core(halo_hi, th_hi, ze_hi, 8, f_par_val, dp, ma, ph, ch, 500.0, True, 0.0, full_diag=True), k_params=k_p)
+
+        print(f"  --- {name}: Single-Domain (L_c > d) Profile Likelihood over f_par_100 (DAMPE 2017 1sUL <= 1, k=5) ---")
+        prof_scan = []
+        prev_sd = None
+        for f_par_val in [1.0, 0.3, 0.1, 0.05, 0.03, 0.01, 0.005, 0.0025]:
+            r_hi = fit_single_domain_point(f_par_val, dp_fix=None, prev_sol=prev_sd)
+            prev_sd = (r_hi["delta_par"], r_hi["M_A"], r_hi["phi_deg"], r_hi["chi_deg"], f_par_val)
             prof_scan.append(r_hi)
-            print(f"    f_par_100={f_par_val:6.4f}: d_par={dp:.2f}, M_A={ma:.3f}, D_perp/D_Gal={f_par_val*ma**4:.4f}, "
-                  f"phi={ph:4.1f}°, chi={ch%360:5.1f}° | chi2={r_hi['chi2_total']:5.1f} "
-                  f"(T5={r_hi['chi2_T5']:4.1f}, QD={r_hi['chi2_Q_D']:4.1f}, Qeta={r_hi['chi2_Q_eta']:4.1f}), "
-                  f"DAMPE_mean={r_hi['dampe_max_ratio']:.2f} (1sUL={r_hi['dampe_max_ratio_1sig_ul']:.2f} @ {r_hi['dampe_peak_E_GeV']:.0f} GeV)")
+            print(f"    f_par_100={f_par_val:6.4f}: d_par={r_hi['delta_par']:.3f}, M_A={r_hi['M_A']:.3f}, D_perp/D_Gal={r_hi['D_perp_100_over_DGal']:.5f}, "
+                  f"phi={r_hi['phi_deg']:4.1f}°, chi={r_hi['chi_deg']:5.1f}°, eta={r_hi['eta_true']:.3f} | chi2={r_hi['chi2_total']:5.2f} "
+                  f"(T5={r_hi['chi2_T5']:4.2f}, QD={r_hi['chi2_Q_D']:4.2f}, Qeta={r_hi['chi2_Q_eta']:4.2f}, p={r_hi['chi2_p_value']:.2e}), "
+                  f"DAMPE_mean={r_hi['dampe_max_ratio']:.3f} (1sUL={r_hi['dampe_max_ratio_1sig_ul']:.3f} @ {r_hi['dampe_peak_E_GeV']:.0f} GeV)", flush=True)
 
-        summary[name] = {"wu26_check": wu_out, "lc_scan": lc_scan, "single_domain_fpar_profile": prof_scan}
+        print(f"  --- {name}: Single-Domain Fixed-Kolmogorov (delta_par = 1/3, DAMPE 1sUL <= 1, k=4) ---")
+        prof_kolm = []
+        prev_k = None
+        for f_par_val in [1.0, 0.3, 0.1]:
+            r_hi = fit_single_domain_point(f_par_val, dp_fix=DELTA_GAL, prev_sol=prev_k)
+            prev_k = (r_hi["delta_par"], r_hi["M_A"], r_hi["phi_deg"], r_hi["chi_deg"], f_par_val)
+            prof_kolm.append(r_hi)
+            print(f"    f_par_100={f_par_val:6.4f} (dp=1/3): M_A={r_hi['M_A']:.3f}, D_perp/D_Gal={r_hi['D_perp_100_over_DGal']:.5f}, "
+                  f"phi={r_hi['phi_deg']:4.1f}°, chi={r_hi['chi_deg']:5.1f}°, eta={r_hi['eta_true']:.3f} | chi2={r_hi['chi2_total']:5.2f} "
+                  f"(T5={r_hi['chi2_T5']:4.2f}, QD={r_hi['chi2_Q_D']:4.2f}, Qeta={r_hi['chi2_Q_eta']:4.2f}, p={r_hi['chi2_p_value']:.2e}), "
+                  f"DAMPE_1sUL={r_hi['dampe_max_ratio_1sig_ul']:.3f}", flush=True)
+
+        summary[name] = {
+            "isotropic_null": iso_null,
+            "wu26_check": wu_out,
+            "lc_scan": lc_scan,
+            "single_domain_fpar_profile": prof_scan,
+            "single_domain_kolm_profile": prof_kolm,
+        }
 
     # 4) 4-level resolution convergence table (including 1 resolution BEYOND production!)
     print("\n=== MODULE 1 RESOLUTION CONVERGENCE TABLE (Geminga Kolm_Lc100_hard) ===")
@@ -908,5 +1155,7 @@ if __name__ == "__main__":
     rec = analyze_isotropic_ballistic_recchia()
     ani = analyze_anisotropic_joint()
     print(f"\nModule 1 completed in {time.time() - t0:.1f} s")
-    with open(".tmp/PC-004797/module1_final.json", "w") as f:
+    from pathlib import Path
+    Path(".tmp").mkdir(exist_ok=True)
+    with open(".tmp/module1_final.json", "w") as f:
         json.dump({"verifications": ver, "recchia": rec, "anisotropic": ani}, f, indent=2)
