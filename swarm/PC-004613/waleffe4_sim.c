@@ -73,6 +73,8 @@ typedef struct {
     int n_patches;     /* for test_mode=3 ensemble */
     double init_amp;
     char out_prefix[512];
+    char dump_file[512];
+    int dump_nfields;
 } Params;
 
 /* Exact wall-normal basis tables on NQ=8 midpoint nodes */
@@ -556,6 +558,8 @@ static void parse_args(int argc, char **argv, Params *p) {
     p->dt = 0.025; p->t_burn = 250.0; p->t_total = 1250.0; p->t_samp = 2.0;
     p->seed = 42; p->test_mode = 0; p->n_patches = 1; p->init_amp = 0.45;
     strcpy(p->out_prefix, "wf");
+    p->dump_file[0] = '\0';
+    p->dump_nfields = 3;
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--Nx") && i+1<argc) p->Nx = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--Nz") && i+1<argc) p->Nz = atoi(argv[++i]);
@@ -578,6 +582,8 @@ static void parse_args(int argc, char **argv, Params *p) {
             else p->test_mode = 0;
         }
         else if (!strcmp(argv[i], "--out") && i+1<argc) strncpy(p->out_prefix, argv[++i], 500);
+        else if (!strcmp(argv[i], "--dump") && i+1<argc) { strncpy(p->dump_file, argv[++i], 500); p->dump_nfields = 3; }
+        else if (!strcmp(argv[i], "--dump4") && i+1<argc) { strncpy(p->dump_file, argv[++i], 500); p->dump_nfields = 4; }
     }
     if (p->alpha0 < 0.0) p->alpha0 = p->alpha;
 }
@@ -651,10 +657,20 @@ int main(int argc, char **argv) {
     double *q_now = (double*)fftw_malloc(sizeof(double) * w.N2);
     double *qf_cur[3], *qlap_cur[3];
     double *qf_hist[3][5]; /* ring buffer of length 5 */
+    double *qlap_hist[3][5]; /* causal pre-point Laplacian history */
     for (int f = 0; f < NF; f++) {
         qf_cur[f] = (double*)fftw_malloc(sizeof(double) * w.N2);
         qlap_cur[f] = (double*)fftw_malloc(sizeof(double) * w.N2);
-        for (int h = 0; h < 5; h++) qf_hist[f][h] = (double*)fftw_malloc(sizeof(double) * w.N2);
+        for (int h = 0; h < 5; h++) {
+            qf_hist[f][h] = (double*)fftw_malloc(sizeof(double) * w.N2);
+            qlap_hist[f][h] = (double*)fftw_malloc(sizeof(double) * w.N2);
+        }
+    }
+    FILE *fdump = NULL;
+    float *dump_buf = NULL;
+    if (p.dump_file[0]) {
+        fdump = fopen(p.dump_file, "wb");
+        dump_buf = (float*)malloc(sizeof(float) * (size_t)p.dump_nfields * w.N2);
     }
 
     /* KM accumulators [f][lag][bin] */
@@ -717,6 +733,16 @@ int main(int argc, char **argv) {
             if (st >= burn_steps && Ep > 1e-8) {
                 sum_Ft += ft01; sum_Ep += Ep; sum_Eu0 += Eu0; n_prod_samp++;
 
+                if (fdump) {
+                    for (int i = 0; i < w.N2; i++) {
+                        dump_buf[i] = (float)q_now[i];
+                        dump_buf[w.N2 + i] = (float)w.ur[0][i];
+                        dump_buf[2 * w.N2 + i] = (float)w.wr[0][i];
+                        if (p.dump_nfields >= 4) dump_buf[3 * w.N2 + i] = (float)w.ur[1][i];
+                    }
+                    fwrite(dump_buf, sizeof(float), (size_t)p.dump_nfields * w.N2, fdump);
+                }
+
                 /* Accumulate u0 and q radial spectra */
                 fftw_execute_dft_r2c(w.p_r2c, q_now, w.c_tmp);
                 double inv = w.invN2;
@@ -737,6 +763,7 @@ int main(int argc, char **argv) {
                 for (int f = 0; f < NF; f++) {
                     gaussian_filter(&w, q_now, ELL[f], qf_cur[f], qlap_cur[f]);
                     memcpy(qf_hist[f][cur_slot], qf_cur[f], sizeof(double) * w.N2);
+                    memcpy(qlap_hist[f][cur_slot], qlap_cur[f], sizeof(double) * w.N2);
 
                     for (int lg = 0; lg < NLAG; lg++) {
                         int Lstep = LAG_STEPS[lg];
@@ -768,7 +795,7 @@ int main(int argc, char **argv) {
                          * Here we correlate dq = q(t) - q(t-dtau) with q_prev = q(t-dtau) and lap q(t). */
                         const double *qp = qf_hist[f][prev_slot];
                         const double *qc = qf_cur[f];
-                        const double *lc = qlap_cur[f];
+                        const double *lc = qlap_hist[f][prev_slot];
                         for (int i = 0; i < w.N2; i += 2) { /* stride 2 for speed, still N2/2 samples */
                             double q0 = qp[i];
                             if (q0 <= 1e-4 || q0 >= 0.25) continue;
@@ -844,10 +871,11 @@ int main(int argc, char **argv) {
     printf("DONE %s | Re=%.1f a0=%.4f Nx=%d Nz=%d | samp=%d Ft=%.4f Ep=%.4e Eu0=%.4e\n",
            p.out_prefix, p.Re, p.alpha0, p.Nx, p.Nz, n_prod_samp, sum_Ft/np, sum_Ep/np, sum_Eu0/np);
 
+    if (fdump) { fclose(fdump); free(dump_buf); }
     fftw_free(q_now); fftw_free(res_r); free(res_spec); free(u0_spec); free(q0_spec);
     for (int f = 0; f < NF; f++) {
         fftw_free(qf_cur[f]); fftw_free(qlap_cur[f]);
-        for (int h = 0; h < 5; h++) fftw_free(qf_hist[f][h]);
+        for (int h = 0; h < 5; h++) { fftw_free(qf_hist[f][h]); fftw_free(qlap_hist[f][h]); }
     }
     free_work(&w);
     return 0;

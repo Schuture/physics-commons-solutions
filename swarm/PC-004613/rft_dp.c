@@ -112,7 +112,9 @@ int main(int argc, char **argv) {
     double c_flow = 0.0, alpha0 = 0.01, nu0 = 0.01;
     double q0_init = 0.5;
     int seed = 42, n_ens = 1, test_det = 0;
+    double t_burn = 100.0, t_samp = 1.0;
     char out_file[512] = "rft_out.csv";
+    char dump_file[512] = "";
 
     for (int i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--L") && i+1<argc) L = atoi(argv[++i]);
@@ -131,6 +133,9 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--seed") && i+1<argc) seed = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--test_det")) test_det = 1;
         else if (!strcmp(argv[i], "--out") && i+1<argc) strncpy(out_file, argv[++i], 500);
+        else if (!strcmp(argv[i], "--dump") && i+1<argc) strncpy(dump_file, argv[++i], 500);
+        else if (!strcmp(argv[i], "--t_burn") && i+1<argc) t_burn = atof(argv[++i]);
+        else if (!strcmp(argv[i], "--t_samp") && i+1<argc) t_samp = atof(argv[++i]);
     }
 
     if (test_det) {
@@ -185,7 +190,7 @@ int main(int argc, char **argv) {
     }
 
     int nsteps = (int)round(T / dt);
-    int log_every = (int)fmax(1.0, round(1.0 / dt));
+    int log_every = (int)fmax(1.0, round(t_samp / dt));
     int n_rec = nsteps / log_every + 1;
     double *sum_q = (double*)calloc(n_rec, sizeof(double));
     double *sum_q2 = (double*)calloc(n_rec, sizeof(double));
@@ -199,6 +204,12 @@ int main(int argc, char **argv) {
     double dts = dt / (double)n_sub;
     double alpha_d = D * dts / (dx * dx);
 
+    FILE *fdump = NULL;
+    float *dump_buf = NULL;
+    if (dump_file[0]) {
+        fdump = fopen(dump_file, "wb");
+        dump_buf = (float*)malloc(sizeof(float) * N2);
+    }
     for (int en = 0; en < n_ens; en++) {
         rng_s = (uint64_t)((seed + en * 7919) * 6364136223846793005ULL + 1442695040888963407ULL);
         for (int i = 0; i < N2; i++) q[i] = q0_init;
@@ -221,6 +232,10 @@ int main(int argc, char **argv) {
                     }
                 }
                 t_rec[rec_i] = st * dt;
+                if (fdump && en == 0 && st * dt >= t_burn - 1e-9) {
+                    for (int i = 0; i < N2; i++) dump_buf[i] = (float)q[i];
+                    fwrite(dump_buf, sizeof(float), N2, fdump);
+                }
                 sum_q[rec_i] += mq;
                 sum_q2[rec_i] += mq * mq;
                 sum_act[rec_i] += act;
@@ -308,6 +323,7 @@ int main(int argc, char **argv) {
            out_file, L, r, u, Gamma, c_flow, alpha0,
            sum_q[n_rec-1]/n_ens, sum_act[n_rec-1]/n_ens, sum_eu0[n_rec-1]/n_ens);
 
+    if (fdump) { fclose(fdump); free(dump_buf); }
     free(sum_q); free(sum_q2); free(sum_act); free(sum_eu0); free(t_rec);
     fftw_free(q); fftw_free(q_new);
     if (use_flow) {
