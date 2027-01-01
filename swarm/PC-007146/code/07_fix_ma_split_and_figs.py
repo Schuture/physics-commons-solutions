@@ -11,13 +11,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(CODE_DIR, "../../.."))
+SUB_DIR = os.path.abspath(os.path.join(CODE_DIR, ".."))
 import importlib.util
 spec = importlib.util.spec_from_file_location("geom", os.path.join(CODE_DIR, "03_geometry_theory.py"))
 geom = importlib.util.module_from_spec(spec); spec.loader.exec_module(geom)
 
-data_dir = os.path.join(ROOT, "submission/PC-007146/data")
-fig_dir = os.path.join(ROOT, "submission/PC-007146/figures")
+data_dir = os.path.join(SUB_DIR, "data")
+fig_dir = os.path.join(SUB_DIR, "figures")
 
 df_l26 = pd.read_csv(os.path.join(data_dir, "events_L26.csv.gz"))
 df_sum = pd.read_csv(os.path.join(data_dir, "encounter_summary.csv"))
@@ -99,8 +99,9 @@ ax1.axvline(6.5, color="#377eb8", ls="--", lw=1, alpha=0.75, label="Wyper/Laker 
 ax1.set_title("(a) Profile likelihood: spheroid vs cylinder vs ring")
 ax1.legend(fontsize=7.0, loc="lower left", ncol=2)
 
-ax2.plot(df_sum["enc"], df_sum["paper_sb_count"], "ko-", ms=4, label="Li et al. (2026) Table 1 (4,982)")
-ax2.plot(df_sum["enc"], df_sum["our_L26_total"], "s--", color="#1b9e77", ms=4, label="Our L26 rebuild (4,451; $r=0.996$)")
+ax2.plot(df_sum["enc"], df_sum["paper_sb_count"], "ko-", ms=4, label=f"Li et al. (2026) Table 1 ({int(df_sum['paper_sb_count'].sum()):,})")
+r_corr = float(np.corrcoef(df_sum["paper_sb_count"], df_sum["our_L26_total"])[0, 1])
+ax2.plot(df_sum["enc"], df_sum["our_L26_total"], "s--", color="#1b9e77", ms=4, label=f"Our L26 rebuild ({int(df_sum['our_L26_total'].sum()):,}; $r={r_corr:.3f}$)")
 ax2.set_xlabel("PSP Encounter"); ax2.set_ylabel("Identified switchbacks")
 ax2.set_title("(b) Catalog reproduction across E01–E24")
 ax2.legend(fontsize=8)
@@ -119,19 +120,24 @@ Wpar_med = Wp_med * ci["M1_const"]["A0"]["est"]
 Wp_lo, Wp_hi = np.nanquantile(Wp_boot, [0.025, 0.975], axis=0)
 Wpar_lo, Wpar_hi = np.nanquantile(Wpar_boot, [0.025, 0.975], axis=0)
 
+bL_m1 = ci["M1_const"]["b_L"]["est"]
+d_over_r_med = float(np.median(q["D_vc1"] / (q["r_Rsun"] * 695700.0)))
 ax1.fill_between(rg, Wp_lo / 1e3, Wp_hi / 1e3, color="#1b9e77", alpha=0.16, label=r"$W_\perp$ 95% boot (M1_const)")
-ax1.plot(rg, Wp_med / 1e3, "-", color="#1b9e77", lw=2, label=r"$W_\perp$ M1_const ($R^{1.08}$)")
+ax1.plot(rg, Wp_med / 1e3, "-", color="#1b9e77", lw=2, label=rf"$W_\perp$ M1_const ($R^{{{bL_m1:.2f}}}$)")
 ax1.fill_between(rg, Wpar_lo / 1e3, Wpar_hi / 1e3, color="#d95f02", alpha=0.22, label=r"$W_\parallel$ 95% boot (M1_const)")
-ax1.plot(rg, Wpar_med / 1e3, "--", color="#d95f02", lw=2, label=r"$W_\parallel$ M1_const ($R^{1.08}$)")
-ax1.plot(rg, 0.00309 * rg * 695.7, "k:", lw=1.6, label=r"Median $D_{SB} = 0.0031\,R$")
-ax1.plot(rg, 12.0 * (rg / 30.0) ** 2.0, "r-.", lw=1.3, alpha=0.75, label=r"Mozer+2021 $L_\parallel\propto R^2$ slope")
+ax1.plot(rg, Wpar_med / 1e3, "--", color="#d95f02", lw=2, label=rf"$W_\parallel$ M1_const ($R^{{{bL_m1:.2f}}}$)")
+ax1.plot(rg, d_over_r_med * rg * 695.7, "k:", lw=1.6, label=rf"Median $D_{{SB}} = {d_over_r_med:.4f}\,R$")
+ax1.plot(rg, (Wpar_med[np.argmin(np.abs(rg - 30.0))] / 1e3) * (rg / 30.0) ** 2.0, "r-.", lw=1.3, alpha=0.75, label=r"Mozer+2021 $L_\parallel\propto R^2$ slope")
 ax1.set_xlabel(r"Heliocentric distance $R$ [$R_\odot$]"); ax1.set_ylabel(r"Characteristic scale [$10^3$ km]")
 ax1.set_yscale("log"); ax1.set_ylim(2, 600); ax1.set_title(r"(a) Best-BIC scaling ($M_A=3, V_R=350$ km/s)")
 ax1.legend(fontsize=7.1, loc="upper left")
 
 # Panel (b): A0 95% bootstrap CIs (M1_const, M3_full, M5_chord) + theta<=45 + E01-E02 PS vs literature
+df_sub = pd.read_csv(os.path.join(data_dir, "subset_angle_and_laker.csv")).set_index("tag")
+a_th45 = float(df_sub.loc["th<=45deg", "A0_joint"])
+a_e12ps = float(df_sub.loc["E01_E02_ps", "A0_joint"])
 labels = ["M1_const\n(joint, best BIC)", "M3_full\n(joint, @30$R_\\odot$)", "M5_chord\n(chord-only)", r"$\theta\leq 45^\circ$" + "\n(joint)", "E01–E02\n(Parker axis)"]
-ests = [ci["M1_const"]["A0"]["est"], ci["M3_full"]["A0"]["est"], ci["M5_chord"]["A0"]["est"], 1.04, 7.41]
+ests = [ci["M1_const"]["A0"]["est"], ci["M3_full"]["A0"]["est"], ci["M5_chord"]["A0"]["est"], a_th45, a_e12ps]
 los = [ci["M1_const"]["A0"]["lo95"], ci["M3_full"]["A0"]["lo95"], ci["M5_chord"]["A0"]["lo95"], np.nan, np.nan]
 his = [ci["M1_const"]["A0"]["hi95"], ci["M3_full"]["A0"]["hi95"], ci["M5_chord"]["A0"]["hi95"], np.nan, np.nan]
 xp = np.arange(len(labels))
@@ -152,4 +158,18 @@ ax2.legend(fontsize=7.2, loc="lower right")
 fig.tight_layout()
 fig.savefig(os.path.join(fig_dir, "fig3_radial_mach_scaling.png"))
 plt.close(fig)
-print("Updated fig2 and fig3 successfully.")
+# Export encounter-blocked bootstrap ridge correlation diagnostics (M1_const, M3_full, M5_chord)
+df_bc = pd.read_csv(os.path.join(data_dir, "bootstrap_M5_chord.csv.gz"))
+ridge_rows = []
+for mname, dbf in [("M1_const", df_bs), ("M3_full", df_bf), ("M5_chord", df_bc)]:
+    c_wa = float(np.corrcoef(np.log(dbf["W_perp_med_km"]), np.log(dbf["A0"]))[0, 1])
+    c_b = float(np.corrcoef(dbf["b_L"], dbf["b_A"])[0, 1]) if dbf["b_A"].std() > 0 else np.nan
+    c_g = float(np.corrcoef(dbf["g_L"], dbf["g_A"])[0, 1]) if dbf["g_A"].std() > 0 else np.nan
+    ridge_rows.append({
+        "model": mname, "n_boot": len(dbf),
+        "corr_logWp_logA0": c_wa, "corr_bL_bA": c_b, "corr_gL_gA": c_g,
+        "std_bL": float(dbf["b_L"].std()), "std_bA": float(dbf["b_A"].std()), "std_bpar": float(dbf["b_par"].std()),
+        "std_gL": float(dbf["g_L"].std()), "std_gA": float(dbf["g_A"].std()), "std_gpar": float(dbf["g_par"].std()),
+    })
+pd.DataFrame(ridge_rows).to_csv(os.path.join(data_dir, "bootstrap_ridge_correlations.csv"), index=False)
+print("Saved bootstrap_ridge_correlations.csv and updated fig2/fig3 successfully.")

@@ -20,10 +20,12 @@ import urllib.request
 import numpy as np
 
 # Ensure local cdflib is importable if installed into .tmp/pylib
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
-PYLIB = os.path.join(ROOT, ".tmp/pylib")
-if os.path.isdir(PYLIB) and PYLIB not in sys.path:
-    sys.path.insert(0, PYLIB)
+CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+SUB_DIR = os.path.abspath(os.path.join(CODE_DIR, ".."))
+ROOT = os.path.abspath(os.path.join(SUB_DIR, ".."))
+for cand in (os.path.join(ROOT, ".tmp/pylib"), os.path.join(SUB_DIR, ".tmp/pylib"), os.path.abspath(".tmp/pylib")):
+    if os.path.isdir(cand) and cand not in sys.path:
+        sys.path.insert(0, cand)
 import cdflib
 
 # Exact UTC windows from Table 1 of Li, Shi & Ding (2026), arXiv:2607.10516
@@ -55,7 +57,7 @@ ENCOUNTERS = [
     (24, "2025-06-14 11:57", "2025-06-24 07:06", 213),
 ]
 
-BASE_URLS = {
+BASE_URLS_SPDF = {
     "mag4": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l2/mag_rtn_4_per_cycle/{year}/",
     "sqtn": "https://spdf.gsfc.nasa.gov/pub/data/psp/fields/l3/sqtn_rfs_v1v2/{year}/",
     "spi":  "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spi/l3/spi_sf00_l3_mom/{year}/",
@@ -63,34 +65,80 @@ BASE_URLS = {
     "spc":  "https://spdf.gsfc.nasa.gov/pub/data/psp/sweap/spc/l3/l3i/{year}/",
 }
 
+# Official instrument-team archives (SSL Berkeley for FIELDS, CfA Harvard for SWEAP), organized by YYYY/MM/
+BASE_URLS_TEAM = {
+    "mag4": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l2/mag_RTN_4_Sa_per_Cyc/{year}/{month:02d}/",
+    "sqtn": "https://research.ssl.berkeley.edu/data/psp/data/sci/fields/l3/sqtn_rfs_V1V2/{year}/{month:02d}/",
+    "spi":  "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spi/L3/spi_sf00/{year}/{month:02d}/",
+    "spe":  "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spe/L3/spe_sf0_pad/{year}/{month:02d}/",
+    "spc":  "https://sweap.cfa.harvard.edu/pub/data/sci/sweap/spc/L3/{year}/{month:02d}/",
+}
+
+FILENAME_PREFIX = {
+    "mag4": "psp_fld_l2_mag_RTN_4_Sa_per_Cyc_",
+    "sqtn": "psp_fld_l3_sqtn_rfs_V1V2_",
+    "spi":  "psp_swp_spi_sf00_L3_mom_",
+    "spe":  "psp_swp_spe_sf0_L3_pad_",
+    "spc":  "psp_swp_spc_l3i_",
+}
+
 def parse_utc(s):
     return dt.datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=dt.timezone.utc)
 
-def fetch_index(inst, year, tries=4):
-    url = BASE_URLS[inst].format(year=year)
-    html = None
-    for a in range(tries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "PSP-Analysis/1.0"})
-            with urllib.request.urlopen(req, timeout=30) as r:
-                html = r.read().decode("utf-8", errors="replace")
-            break
-        except Exception as e:
-            print(f"  WARN index retry {a+1}/{tries} for {inst} {year}: {e}", flush=True)
-            time.sleep(1.5 * (a + 1))
-    if html is None:
-        return {}
+def _parse_cdf_index(url, inst, html):
     cdfs = re.findall(r'href="([^"]+\.cdf)"', html)
+    pref = FILENAME_PREFIX[inst].lower()
     by_day = {}
     for fn in cdfs:
-        m = re.search(r'_(\d{8})_v([0-9.]+)\.cdf$', fn)
+        base = os.path.basename(fn)
+        if not base.lower().startswith(pref):
+            continue
+        m = re.search(r'_(\d{8})_v([0-9.]+)\.cdf$', base)
         if not m:
             continue
         day, ver = m.group(1), m.group(2)
         ver_t = tuple(int(x) for x in ver.split(".") if x.isdigit())
+        full_u = fn if fn.startswith("http") else (url + fn)
         if day not in by_day or ver_t > by_day[day][0]:
-            by_day[day] = (ver_t, url + fn)
+            by_day[day] = (ver_t, full_u)
     return {k: v[1] for k, v in by_day.items()}
+
+def fetch_index_spdf(inst, year, tries=2):
+    url = BASE_URLS_SPDF[inst].format(year=year)
+    html = None
+    for a in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "PSP-Analysis/1.0"})
+            with urllib.request.urlopen(req, timeout=12) as r:
+                html = r.read().decode("utf-8", errors="replace")
+            break
+        except Exception as e:
+            print(f"  WARN spdf index retry {a+1}/{tries} for {inst} {year}: {e}", flush=True)
+            time.sleep(1.0 * (a + 1))
+    if html is None:
+        return {}
+    return _parse_cdf_index(url, inst, html)
+
+def fetch_index_team(inst, year, month, tries=3):
+    url = BASE_URLS_TEAM[inst].format(year=year, month=month)
+    html = None
+    for a in range(tries):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "PSP-Analysis/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                html = r.read().decode("utf-8", errors="replace")
+            break
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return {}
+            print(f"  WARN team index retry {a+1}/{tries} for {inst} {year}-{month:02d}: {e}", flush=True)
+            time.sleep(1.5 * (a + 1))
+        except Exception as e:
+            print(f"  WARN team index retry {a+1}/{tries} for {inst} {year}-{month:02d}: {e}", flush=True)
+            time.sleep(1.5 * (a + 1))
+    if html is None:
+        return {}
+    return _parse_cdf_index(url, inst, html)
 
 def dl_with_retry(url, dst, tries=3):
     for a in range(tries):
@@ -293,29 +341,61 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--encs", type=str, default="all", help="Comma-separated encounter numbers or 'all'")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--source", type=str, default="auto", choices=["auto", "spdf", "team"],
+                    help="Data archive: 'spdf' (NASA SPDF), 'team' (SSL Berkeley FIELDS + CfA SWEAP), or 'auto'")
     ap.add_argument("--outdir", type=str, default=os.path.join(ROOT, ".tmp/pc007146/enc_1s"))
     ap.add_argument("--overwrite", action="store_true")
     args = ap.parse_args()
 
     os.makedirs(args.outdir, exist_ok=True)
-    tmpdir = os.path.join(ROOT, ".tmp/pc007146/cdf_tmp")
+    tmpdir = os.path.join(os.path.dirname(args.outdir), "cdf_tmp")
     os.makedirs(tmpdir, exist_ok=True)
 
     wanted = [e[0] for e in ENCOUNTERS] if args.encs == "all" else [int(x) for x in args.encs.split(",")]
     enc_list = [e for e in ENCOUNTERS if e[0] in wanted]
 
-    # Cache SPDF directory listings per (inst, year)
-    years = sorted({parse_utc(e[1]).year for e in enc_list} | {parse_utc(e[2]).year for e in enc_list}
-                   | {(parse_utc(e[1]) - dt.timedelta(hours=6)).year for e in enc_list}
-                   | {(parse_utc(e[2]) + dt.timedelta(hours=6)).year for e in enc_list})
-    print(f"Indexing SPDF directories for years {years}...", flush=True)
-    idx_cache = {}
-    for inst in BASE_URLS:
-        for yr in years:
-            idx_cache[(inst, yr)] = fetch_index(inst, yr)
-            print(f"  indexed {inst:4s} {yr}: {len(idx_cache[(inst, yr)])} days", flush=True)
-            if inst in ("mag4", "spi", "spe") and len(idx_cache[(inst, yr)]) == 0:
-                raise RuntimeError(f"Empty SPDF index for {inst} {yr}!")
+    # Collect required (year, month) pairs across all requested encounters
+    ym_needed = set()
+    years_needed = set()
+    for enc, s_str, e_str, _ in enc_list:
+        t0 = parse_utc(s_str) - dt.timedelta(hours=6)
+        t1 = parse_utc(e_str) + dt.timedelta(hours=6)
+        d = t0.date()
+        while d <= t1.date():
+            ym_needed.add((d.year, d.month))
+            years_needed.add(d.year)
+            d += dt.timedelta(days=1)
+
+    source = args.source
+    if source == "auto":
+        # Quick probe of SPDF; fall back to official team archives (Berkeley SSL + CfA) if unreachable
+        probe = fetch_index_spdf("mag4", sorted(years_needed)[0], tries=1)
+        source = "spdf" if len(probe) > 0 else "team"
+        print(f"Auto-selected archive source: {source}", flush=True)
+
+    idx_cache = {}  # inst -> {day_str: url}
+    for inst in BASE_URLS_SPDF:
+        idx_cache[inst] = {}
+    if source == "spdf":
+        print(f"Indexing SPDF directories for years {sorted(years_needed)}...", flush=True)
+        for inst in BASE_URLS_SPDF:
+            for yr in sorted(years_needed):
+                dmap = fetch_index_spdf(inst, yr)
+                idx_cache[inst].update(dmap)
+                print(f"  indexed {inst:4s} {yr}: {len(dmap)} days", flush=True)
+                if inst in ("mag4", "spi", "spe") and len(dmap) == 0:
+                    raise RuntimeError(f"Empty SPDF index for {inst} {yr}!")
+    else:
+        print(f"Indexing official team archives (SSL Berkeley FIELDS + CfA SWEAP) for {len(ym_needed)} months...", flush=True)
+        for inst in BASE_URLS_TEAM:
+            for yr, mo in sorted(ym_needed):
+                if inst == "spc" and yr > 2020:
+                    continue
+                dmap = fetch_index_team(inst, yr, mo)
+                idx_cache[inst].update(dmap)
+            print(f"  indexed {inst:4s}: {len(idx_cache[inst])} total days", flush=True)
+            if inst in ("mag4", "spi", "spe") and len(idx_cache[inst]) == 0:
+                raise RuntimeError(f"Empty team archive index for {inst}!")
 
     t_all = time.time()
     for enc, s_str, e_str, sb_cnt in enc_list:
@@ -345,9 +425,8 @@ def main():
         tasks = []
         for d in days:
             ds = d.strftime("%Y%m%d")
-            yr = d.year
             for inst in insts:
-                u = idx_cache.get((inst, yr), {}).get(ds)
+                u = idx_cache.get(inst, {}).get(ds)
                 if u:
                     tasks.append((inst, ds, u, t0, nsec, tmpdir))
 

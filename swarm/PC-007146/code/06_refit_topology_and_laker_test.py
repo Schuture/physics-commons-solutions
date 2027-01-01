@@ -23,7 +23,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(CODE_DIR, "../../.."))
+SUB_DIR = os.path.abspath(os.path.join(CODE_DIR, ".."))
 RSUN_KM = 695700.0
 import importlib.util
 spec = importlib.util.spec_from_file_location("geom", os.path.join(CODE_DIR, "03_geometry_theory.py"))
@@ -115,7 +115,7 @@ def fit_table_lbfgs(tab, ev_D, ev_th, ev_r, ev_MA, ev_VR, ev_vc, ex_comp, tau_mi
 
 
 def main():
-    data_dir = os.path.join(ROOT, "submission/PC-007146/data")
+    data_dir = os.path.join(SUB_DIR, "data")
     df_l26 = pd.read_csv(os.path.join(data_dir, "events_L26.csv.gz"))
     df_var = pd.read_csv(os.path.join(data_dir, "events_variants.csv.gz"))
     ex = dict(np.load(os.path.join(data_dir, "exposure_30s.npz")))

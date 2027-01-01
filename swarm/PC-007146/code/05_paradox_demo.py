@@ -20,8 +20,10 @@ import sys
 import numpy as np
 import pandas as pd
 
+from scipy.optimize import minimize
+
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(CODE_DIR, "../../.."))
+SUB_DIR = os.path.abspath(os.path.join(CODE_DIR, ".."))
 import importlib.util
 spec = importlib.util.spec_from_file_location("geom", os.path.join(CODE_DIR, "03_geometry_theory.py"))
 geom = importlib.util.module_from_spec(spec); spec.loader.exec_module(geom)
@@ -153,5 +155,247 @@ def run_paradox_demo(data_dir, seed=42):
     print(f"Saved {out}")
 
 
+def _ols_a1(y, X):
+    b, *_ = np.linalg.lstsq(X, y, rcond=None)
+    return float(b[1])
+
+
+def run_real_psp_forward_mc(data_dir, n_reps=150, seed=2026):
+    """
+    Forward Monte Carlo ablation on the REAL PSP hourly exposure (hourly_stats_L26.csv.gz)
+    using Li et al. (2026)'s exact rate (full hourly path ds_km, conditional on N_SB >= 1)
+    and geometric-mean D_SB regression.
+    Separates:
+      (1) Zero-truncation x |V_cross|-theta anticorrelation (even for homogeneous sphere A=1!)
+      (2) Patchiness + geometry direction (oblate A<1 pushes gamma_nu up toward 1 -> prod > 1;
+          prolate A=6 pulls gamma_nu down toward 1 -> prod < 1!)
+      (3) Empirical (r, M_A, V_R) confounding from fitted M1_const -> reproduces Li Table 2
+          prod > 1 on the correct side of 1, and collapses back to ~1 upon (r, M_A, V_R) control.
+    """
+    hr_path = os.path.join(data_dir, "hourly_stats_L26.csv.gz")
+    if not os.path.isfile(hr_path):
+        print(f"Skipping real-PSP forward MC: {hr_path} not found.")
+        return
+    hr = pd.read_csv(hr_path)
+    # Read best-BIC M1_const parameters if available, else fall back to nominal E01-E24 values
+    m1_bL, m1_gL, m1_dL = 1.075, 0.011, -0.368
+    m1_bn, m1_gn, m1_dn = -2.390, 1.043, 0.964
+    m1_Wpar, m1_s = 12415.0, 1.019
+    t3_path = os.path.join(data_dir, "table3_model_comparison.csv")
+    if os.path.isfile(t3_path):
+        t3 = pd.read_csv(t3_path)
+        m1 = t3[t3["model"] == "M1_const_spheroid"]
+        if len(m1) == 1:
+            row = m1.iloc[0]
+            m1_bL, m1_gL, m1_dL = float(row["b_L"]), float(row["g_L"]), float(row["d_L"])
+            m1_bn, m1_gn, m1_dn = float(row["b_n"]), float(row["g_n"]), float(row["d_n"])
+            m1_Wpar = float(row["W_perp_med_km"] * row["A0"])
+            m1_s = float(row["s_ln"])
+
+    rng = np.random.default_rng(seed)
+    scenarios = [
+        ("Homog_Sphere_A1.0",        1.0,  False, 0.0),
+        ("Homog_Patchy_Sphere_A1",   1.0,  False, 1.35),
+        ("Homog_Patchy_Oblate_A0.5", 0.5,  False, 1.35),
+        ("Homog_Patchy_Prolate_A6",  6.0,  False, 1.35),
+        ("Confound_Sphere_A1.0",     1.0,  True,  1.35),
+        ("Confound_Oblate_A0.5",     0.5,  True,  1.35),
+        ("Confound_Oblate_A0.17",    0.17, True,  1.35),
+        ("Confound_Prolate_A6",      6.0,  True,  1.35),
+    ]
+    rows = []
+    print(f"\n=== Real-PSP hourly exposure forward MC ({n_reps} reps/scenario, Li exact nu_tot) ===")
+    for r0, r1 in [(10.0, 25.0), (25.0, 40.0), (40.0, 55.0)]:
+        hs = hr[
+            (hr["r_Rsun"] >= r0) & (hr["r_Rsun"] < r1)
+            & np.isfinite(hr["th_b0_vc1"]) & np.isfinite(hr["MA"]) & (hr["MA"] > 0)
+            & np.isfinite(hr["VR"]) & (hr["VR"] > 0) & (hr["ds_km"] > 0) & (hr["vc1_mag"] > 0)
+        ].copy()
+        r = hs["r_Rsun"].to_numpy()
+        ma = hs["MA"].to_numpy()
+        vr = hs["VR"].to_numpy()
+        th = hs["th_b0_vc1"].to_numpy()
+        ds = hs["ds_km"].to_numpy()
+        vc = hs["vc1_mag"].to_numpy()
+        sin_th = np.sin(np.radians(th))
+        N_target = int(hs["n_sb"].sum())
+        for sname, A_tr, use_conf, sig_p in scenarios:
+            g_nus, g_Ds, prods, prods_c, fpos_l = [], [], [], [], []
+            for _ in range(n_reps):
+                if use_conf:
+                    L = (m1_Wpar / (2.0 * A_tr)) * (r / 30.0) ** m1_bL * (ma / 3.0) ** m1_gL * (vr / 350.0) ** m1_dL
+                    n_rel = (r / 30.0) ** m1_bn * (ma / 3.0) ** m1_gn * (vr / 350.0) ** m1_dn
+                else:
+                    L = np.full(len(r), m1_Wpar / (2.0 * A_tr))
+                    n_rel = np.ones(len(r))
+                sig = geom.spheroid_sigma(L, A_tr, sin_th) * np.exp(2.0 * m1_s * m1_s)
+                pf = np.exp(rng.normal(0.0, sig_p, len(r))) if sig_p > 0 else np.ones(len(r))
+                lam = n_rel * sig * ds * pf
+                lam = lam * (N_target / np.sum(lam))
+                cnt = rng.poisson(lam)
+                fpos_l.append(float(np.mean(cnt > 0)))
+                pos = cnt > 0
+                if np.sum(pos) < 10:
+                    continue
+                nu_tot = cnt[pos] / (ds[pos] / 1e6)
+                f_nu = an.fit_eq4(th[pos], nu_tot)
+                idx = np.repeat(np.arange(len(r)), cnt)
+                Z = rng.normal(2.0 * m1_s, 1.0, len(idx))
+                u2 = rng.uniform(0.0, 1.0, len(idx))
+                D = geom.spheroid_dmax(L[idx] * np.exp(m1_s * Z), A_tr, sin_th[idx]) * np.sqrt(1.0 - u2)
+                ok = D >= 2.0 * vc[idx]
+                idx, D = idx[ok], D[ok]
+                if len(D) < 10:
+                    continue
+                f_D = an.fit_eq4(th[idx], D)
+                if not (np.isfinite(f_nu["gamma"]) and np.isfinite(f_D["gamma"])):
+                    continue
+                g_nus.append(f_nu["gamma"])
+                g_Ds.append(f_D["gamma"])
+                prods.append(f_nu["gamma"] * f_D["gamma"])
+                Xh = np.column_stack([np.ones(np.sum(pos)), -np.cos(np.radians(2.0 * th[pos])),
+                                      np.log10(r[pos]), np.log10(ma[pos]), np.log10(vr[pos])])
+                Xe = np.column_stack([np.ones(len(idx)), -np.cos(np.radians(2.0 * th[idx])),
+                                      np.log10(r[idx]), np.log10(ma[idx]), np.log10(vr[idx])])
+                prods_c.append(10.0 ** (2.0 * (_ols_a1(np.log10(nu_tot), Xh) + _ols_a1(np.log10(D), Xe))))
+            row = {
+                "r_bin": f"{int(r0)}-{int(r1)}",
+                "scenario": sname,
+                "A_true": A_tr,
+                "use_conf": int(use_conf),
+                "sig_patch": sig_p,
+                "n_reps": len(prods),
+                "mean_frac_pos": float(np.mean(fpos_l)),
+                "med_gam_nu": float(np.median(g_nus)),
+                "med_gam_D": float(np.median(g_Ds)),
+                "med_prod": float(np.median(prods)),
+                "p25_prod": float(np.quantile(prods, 0.25)),
+                "p75_prod": float(np.quantile(prods, 0.75)),
+                "p05_prod": float(np.quantile(prods, 0.05)),
+                "p95_prod": float(np.quantile(prods, 0.95)),
+                "frac_gt1": float(np.mean(np.array(prods) > 1.0)),
+                "med_ctrl_prod": float(np.median(prods_c)),
+                "p25_ctrl_prod": float(np.quantile(prods_c, 0.25)),
+                "p75_ctrl_prod": float(np.quantile(prods_c, 0.75)),
+            }
+            rows.append(row)
+            print(f"  r={row['r_bin']:5s} {sname:25s}: f+={row['mean_frac_pos']:.2f} | "
+                  f"g_nu={row['med_gam_nu']:5.2f} g_D={row['med_gam_D']:4.2f} "
+                  f"prod={row['med_prod']:5.2f} [{row['p05_prod']:.2f},{row['p95_prod']:.2f}] | "
+                  f"ctrl={row['med_ctrl_prod']:4.2f}")
+    out_mc = os.path.join(data_dir, "paradox_forward_mc_real_psp.csv")
+    pd.DataFrame(rows).to_csv(out_mc, index=False)
+    print(f"Saved {out_mc}")
+
+
+def _fit_poisson_glm(n_arr, ds_arr, th_arr, covars=None):
+    """Exact unbinned Poisson log-likelihood GLM: log E[N_i] = log(ds_i) + b0 - b1*cos(2*th_i) [+ covars]."""
+    ok = np.isfinite(th_arr) & np.isfinite(ds_arr) & (ds_arr > 0) & np.isfinite(n_arr)
+    if covars is not None:
+        for c in covars:
+            ok &= np.isfinite(c)
+    y = n_arr[ok].astype(np.float64)
+    off = np.log(ds_arr[ok].astype(np.float64) / 1e6)
+    x_th = -np.cos(np.radians(2.0 * th_arr[ok]))
+    cols = [np.ones_like(y), x_th]
+    if covars is not None:
+        cols.extend([c[ok] for c in covars])
+    X = np.column_stack(cols)
+
+    def nll(b):
+        eta = np.clip(off + X @ b, -20.0, 20.0)
+        return float(np.sum(np.exp(eta) - y * eta))
+
+    def grad(b):
+        eta = np.clip(off + X @ b, -20.0, 20.0)
+        return X.T @ (np.exp(eta) - y)
+
+    b0 = np.zeros(X.shape[1])
+    b0[0] = np.log(max(float(np.sum(y)) / float(np.sum(np.exp(off))), 1e-6))
+    res = minimize(nll, b0, jac=grad, method="BFGS")
+    return float(np.exp(2.0 * res.x[1])), bool(res.success)
+
+
+def run_poisson_glm_and_joint_boot(data_dir, n_boot=1000, seed=2026):
+    """
+    Exact unbinned unconditional Poisson GLM on ALL valid hours (including N=0)
+    plus 1000-resample joint encounter-blocked bootstrap for gamma_nu * gamma_D
+    (capturing the exact cross-correlation between a1_nu and a1_D across encounters).
+    """
+    ev_path = os.path.join(data_dir, "events_L26.csv.gz")
+    hr_path = os.path.join(data_dir, "hourly_stats_L26.csv.gz")
+    if not (os.path.isfile(ev_path) and os.path.isfile(hr_path)):
+        print("Skipping Poisson GLM / joint bootstrap: input files missing.")
+        return
+    ev = pd.read_csv(ev_path)
+    hr = pd.read_csv(hr_path)
+    q = ev[(ev["has_qtn"] == 1) & np.isfinite(ev["D_vc1"]) & np.isfinite(ev["MA"]) & (ev["MA"] > 0) & np.isfinite(ev["VR"]) & (ev["VR"] > 0)].copy()
+
+    rng = np.random.default_rng(seed)
+    rows = []
+    print(f"\n=== Unbinned unconditional Poisson GLM & {n_boot}-rep joint encounter bootstrap ===")
+    for r0, r1 in [(10.0, 25.0), (25.0, 40.0), (40.0, 55.0)]:
+        er = q[(q["r_Rsun"] >= r0) & (q["r_Rsun"] < r1)].copy()
+        hs = hr[(hr["r_Rsun"] >= r0) & (hr["r_Rsun"] < r1) & np.isfinite(hr["MA"]) & (hr["MA"] > 0) & np.isfinite(hr["VR"]) & (hr["VR"] > 0)].copy()
+        hp = hs[hs["n_sb"] > 0].copy()
+
+        g_pois_u, _ = _fit_poisson_glm(hs["n_sb"].to_numpy(), hs["ds_km"].to_numpy(), hs["th_b0_vc1"].to_numpy())
+        cov_h = [np.log10(hs["r_Rsun"].to_numpy()), np.log10(hs["MA"].to_numpy()), np.log10(hs["VR"].to_numpy())]
+        g_pois_uc, _ = _fit_poisson_glm(hs["n_sb"].to_numpy(), hs["ds_km"].to_numpy(), hs["th_b0_vc1"].to_numpy(), covars=cov_h)
+
+        # Conditional OLS (Li exact nu_tot)
+        Xh0 = np.column_stack([np.ones(len(hp)), -np.cos(np.radians(2.0 * hp["th_b0_vc1"].to_numpy()))])
+        bh0, *_ = np.linalg.lstsq(Xh0, np.log10(hp["nu_per_1e6km_tot"].to_numpy()), rcond=None)
+        g_cond = float(10.0 ** (2.0 * bh0[1]))
+
+        e_encs = sorted(set(er["enc"].unique()) | set(hp["enc"].unique()))
+        eb_map = {e: er[er["enc"] == e] for e in e_encs}
+        hb_map = {e: hp[hp["enc"] == e] for e in e_encs}
+        a_nus, a_Ds, prods, prods_ctrl = [], [], [], []
+        for _ in range(n_boot):
+            pick = rng.choice(e_encs, size=len(e_encs), replace=True)
+            eb = pd.concat([eb_map[e] for e in pick], ignore_index=True)
+            hb = pd.concat([hb_map[e] for e in pick], ignore_index=True)
+            if len(eb) < 10 or len(hb) < 10:
+                continue
+            Xh = np.column_stack([np.ones(len(hb)), -np.cos(np.radians(2.0 * hb["th_b0_vc1"].to_numpy()))])
+            Xe = np.column_stack([np.ones(len(eb)), -np.cos(np.radians(2.0 * eb["th_b0_vc1"].to_numpy()))])
+            bh, *_ = np.linalg.lstsq(Xh, np.log10(hb["nu_per_1e6km_tot"].to_numpy()), rcond=None)
+            be, *_ = np.linalg.lstsq(Xe, np.log10(eb["D_vc1"].to_numpy()), rcond=None)
+            a_nus.append(bh[1]); a_Ds.append(be[1]); prods.append(10.0 ** (2.0 * (bh[1] + be[1])))
+            Xhc = np.column_stack([Xh, np.log10(hb["r_Rsun"]), np.log10(hb["MA"]), np.log10(hb["VR"])])
+            Xec = np.column_stack([Xe, np.log10(eb["r_Rsun"]), np.log10(eb["MA"]), np.log10(eb["VR"])])
+            bhc, *_ = np.linalg.lstsq(Xhc, np.log10(hb["nu_per_1e6km_tot"].to_numpy()), rcond=None)
+            bec, *_ = np.linalg.lstsq(Xec, np.log10(eb["D_vc1"].to_numpy()), rcond=None)
+            prods_ctrl.append(10.0 ** (2.0 * (bhc[1] + bec[1])))
+
+        corr_a = float(np.corrcoef(a_nus, a_Ds)[0, 1])
+        lo99, hi99 = [float(v) for v in np.quantile(prods, [0.005, 0.995])]
+        lo95, hi95 = [float(v) for v in np.quantile(prods, [0.025, 0.975])]
+        clo99, chi99 = [float(v) for v in np.quantile(prods_ctrl, [0.005, 0.995])]
+        row = {
+            "r_bin": f"{int(r0)}-{int(r1)}",
+            "n_hr_all": len(hs), "n_hr_pos": len(hp), "n_ev": len(er),
+            "gam_nu_cond_tot": g_cond,
+            "gam_nu_uncond_poisson": g_pois_u,
+            "gam_nu_uncond_poisson_ctrl": g_pois_uc,
+            "boot_n": len(prods),
+            "corr_a1nu_a1D": corr_a,
+            "boot_prod_lo99": lo99, "boot_prod_hi99": hi99,
+            "boot_prod_lo95": lo95, "boot_prod_hi95": hi95,
+            "boot_ctrl_prod_med": float(np.median(prods_ctrl)),
+            "boot_ctrl_prod_lo99": clo99, "boot_ctrl_prod_hi99": chi99,
+        }
+        rows.append(row)
+        print(f"  r={row['r_bin']:5s}: cond={g_cond:5.2f} -> Pois_uncond={g_pois_u:4.2f} -> Pois+ctrl={g_pois_uc:4.2f} | "
+              f"corr(a1_nu,a1_D)={corr_a:+.3f}, boot99=[{lo99:.2f},{hi99:.2f}], ctrl_boot99=[{clo99:.2f},{chi99:.2f}]")
+    out_p = os.path.join(data_dir, "table2_poisson_glm_and_joint_boot.csv")
+    pd.DataFrame(rows).to_csv(out_p, index=False)
+    print(f"Saved {out_p}")
+
+
 if __name__ == "__main__":
-    run_paradox_demo(os.path.join(ROOT, "submission/PC-007146/data"))
+    ddir = os.path.join(SUB_DIR, "data")
+    run_paradox_demo(ddir)
+    run_real_psp_forward_mc(ddir, n_reps=150, seed=2026)
+    run_poisson_glm_and_joint_boot(ddir, n_boot=1000, seed=2026)

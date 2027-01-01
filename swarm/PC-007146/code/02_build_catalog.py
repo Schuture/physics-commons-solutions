@@ -17,7 +17,9 @@ import time
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+CODE_DIR = os.path.dirname(os.path.abspath(__file__))
+SUB_DIR = os.path.abspath(os.path.join(CODE_DIR, ".."))
+ROOT = os.path.abspath(os.path.join(SUB_DIR, ".."))
 RSUN_KM = 695700.0
 MU0 = 4e-7 * np.pi
 M_H = 1.67262192369e-27
@@ -499,7 +501,7 @@ def process_encounter(path, def_specs, exposures_acc, events_L26_all, events_var
         nev = len(ev_by_hr.get(hi, []))
         sb_sec = int(np.sum(m & in_sb_mask))
         ds_sb_km = float(np.sum(sp_vc1[m & in_sb_mask]))
-        # Ambient path length outside SBs (as in 2607.10516 nu_SB definition)
+        # Path length outside SBs (diagnostic comparison; 2607.10516 Sec. III divides by full hourly path ds_km -> nu_per_1e6km_tot)
         ds_amb_km = max(ds_km - ds_sb_km, 1.0)
         hourly_all.append({
             "enc": enc,
@@ -580,7 +582,7 @@ def process_encounter(path, def_specs, exposures_acc, events_L26_all, events_var
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--indir", type=str, default=os.path.join(ROOT, ".tmp/pc007146/enc_1s"))
-    ap.add_argument("--outdir", type=str, default=os.path.join(ROOT, "submission/PC-007146/data"))
+    ap.add_argument("--outdir", type=str, default=os.path.join(SUB_DIR, "data"))
     args = ap.parse_args()
     os.makedirs(args.outdir, exist_ok=True)
 

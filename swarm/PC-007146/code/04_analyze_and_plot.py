@@ -30,8 +30,53 @@ spec = importlib.util.spec_from_file_location("geom", os.path.join(CODE_DIR, "03
 geom = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(geom)
 
-ROOT = os.path.abspath(os.path.join(CODE_DIR, "../../.."))
+ROOT = os.path.abspath(os.path.join(CODE_DIR, ".."))
 RSUN_KM = 695700.0
+
+
+def fit_eq4_ols_cr(theta_deg, y, clusters, covars=None, min_pts=6):
+    """
+    OLS fit of log10(y) = a0 - a1 * cos(2*theta) [+ covars] returning both i.i.d.
+    and Liang-Zeger CR1 encounter-clustered standard errors on a1.
+    """
+    ok = np.isfinite(theta_deg) & np.isfinite(y) & (y > 0)
+    if covars is not None:
+        for c in covars:
+            ok &= np.isfinite(c)
+    if np.sum(ok) < min_pts:
+        return dict(n=int(np.sum(ok)), a0=np.nan, a1=np.nan, se_iid=np.nan, se_cr=np.nan,
+                    gamma=np.nan, g_lo99_iid=np.nan, g_hi99_iid=np.nan, g_lo99_cr=np.nan, g_hi99_cr=np.nan)
+    ly = np.log10(y[ok])
+    x_th = -np.cos(np.radians(2.0 * theta_deg[ok]))
+    cols = [np.ones_like(ly), x_th]
+    if covars is not None:
+        cols.extend([c[ok] for c in covars])
+    X = np.column_stack(cols)
+    beta, *_ = np.linalg.lstsq(X, ly, rcond=None)
+    resid = ly - X @ beta
+    XtXi = np.linalg.pinv(X.T @ X)
+    n, k = X.shape
+    s2 = float(np.sum(resid * resid)) / max(n - k, 1)
+    se_iid = float(np.sqrt(max(XtXi[1, 1] * s2, 0.0)))
+    cl = clusters[ok]
+    uniq_c = np.unique(cl)
+    G = len(uniq_c)
+    meat = np.zeros((k, k))
+    for uc in uniq_c:
+        m = cl == uc
+        s = X[m].T @ resid[m]
+        meat += np.outer(s, s)
+    scale = (G / max(G - 1, 1)) * ((n - 1) / max(n - k, 1))
+    cov_cr = scale * (XtXi @ meat @ XtXi)
+    se_cr = float(np.sqrt(max(cov_cr[1, 1], 0.0)))
+    a0, a1 = float(beta[0]), float(beta[1])
+    z99 = 2.5758
+    gam = 10.0 ** (2.0 * a1)
+    return dict(
+        n=int(n), a0=a0, a1=a1, se_iid=se_iid, se_cr=se_cr, gamma=gam,
+        g_lo99_iid=10.0 ** (2.0 * (a1 - z99 * se_iid)), g_hi99_iid=10.0 ** (2.0 * (a1 + z99 * se_iid)),
+        g_lo99_cr=10.0 ** (2.0 * (a1 - z99 * se_cr)), g_hi99_cr=10.0 ** (2.0 * (a1 + z99 * se_cr)),
+    )
 
 
 def fit_eq4(theta_deg, y, weights=None, min_pts=4):
@@ -127,9 +172,10 @@ def fit_eq4_fillfrac(ex_sub, col_th="th_b0_vc1", col_sp="sp_vc1", n_bins=9):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--data_dir", type=str, default=os.path.join(ROOT, "submission/PC-007146/data"))
-    ap.add_argument("--fig_dir", type=str, default=os.path.join(ROOT, "submission/PC-007146/figures"))
+    ap.add_argument("--data_dir", type=str, default=os.path.join(ROOT, "data"))
+    ap.add_argument("--fig_dir", type=str, default=os.path.join(ROOT, "figures"))
     ap.add_argument("--n_boot", type=int, default=200)
+    ap.add_argument("--n_synth_reps", type=int, default=30)
     args = ap.parse_args()
     os.makedirs(args.fig_dir, exist_ok=True)
     t_start = time.time()
@@ -164,32 +210,124 @@ def main():
               f"median|VT_spc|={np.median(np.abs(spc_sub['VT_spc'])):.1f}, median|diff|={np.median(np.abs(spc_sub['VT_spi']-spc_sub['VT_spc'])):.1f} km/s")
 
     # 2. Table 2: Resolution of 2607.10516 Table 2 paradox (gamma_nu * gamma_D > 1)
-    print("\n[TABLE 2] Ablation of Li, Shi & Ding (2026) Eq. (4) anisotropy & volume-fraction identity:")
+    print("\n[TABLE 2] Ablation of Li, Shi & Ding (2026) Eq. (4) anisotropy & covariate controls:")
     r_ranges = [(10.0, 25.0), (25.0, 40.0), (40.0, 55.0)]
     ablation_rows = []
-    # Fit empirical M_A_tilde(r) = c * r^p
-    ex_ma_ok = np.isfinite(ex["MA"]) & (ex["MA"] > 0) & np.isfinite(ex["r_Rsun"])
-    p_ma = np.polyfit(np.log(ex["r_Rsun"][ex_ma_ok]), np.log(ex["MA"][ex_ma_ok]), 1)
+    ctrl_rows = []
+    # Fit empirical M_A_tilde(r) = c * r^p using float64 bin medians (avoids float32 polyfit RankWarning)
+    r_x64 = ex["r_Rsun"].astype(np.float64)
+    ma_x64 = ex["MA"].astype(np.float64)
+    ex_ma_ok = np.isfinite(ma_x64) & (ma_x64 > 0) & np.isfinite(r_x64) & (r_x64 > 0)
+    ma_edges = np.linspace(10.0, 55.0, 19)
+    mr_b, mm_b = [], []
+    for i in range(18):
+        kb = ex_ma_ok & (r_x64 >= ma_edges[i]) & (r_x64 < ma_edges[i + 1])
+        if np.sum(kb) > 50:
+            mr_b.append(0.5 * (ma_edges[i] + ma_edges[i + 1]))
+            mm_b.append(float(np.median(ma_x64[kb])))
+    p_ma = np.polyfit(np.log(mr_b), np.log(mm_b), 1)
     ma_c, ma_p = float(np.exp(p_ma[1])), float(p_ma[0])
-    print(f"  Fitted median background MA(r) = {ma_c:.4f} * (r/Rsun)^{ma_p:.2f} (2607.10516: 0.04 * (r/Rsun)^1.19)")
+    print(f"  Fitted median background MA(r) = {ma_c:.4f} * (r/Rsun)^{ma_p:.3f} (2607.10516: 0.04 * (r/Rsun)^1.19)")
+
+    z99 = 2.5758
+    df_hr_is_hi = df_hr["MA"] > (ma_c * df_hr["r_Rsun"] ** ma_p)
+    q_ev_is_hi = q_ev["MA"] > (ma_c * q_ev["r_Rsun"] ** ma_p)
 
     for r0, r1 in r_ranges:
-        ev_r = q_ev[(q_ev["r_Rsun"] >= r0) & (q_ev["r_Rsun"] < r1)]
-        hr_r = df_hr[(df_hr["r_Rsun"] >= r0) & (df_hr["r_Rsun"] < r1)]
-        hr_pos = hr_r[hr_r["n_sb"] > 0]
+        ev_r = q_ev[(q_ev["r_Rsun"] >= r0) & (q_ev["r_Rsun"] < r1)].copy()
+        hr_r = df_hr[(df_hr["r_Rsun"] >= r0) & (df_hr["r_Rsun"] < r1)].copy()
+        hr_pos = hr_r[hr_r["n_sb"] > 0].copy()
         m_ex = (ex["r_Rsun"] >= r0) & (ex["r_Rsun"] < r1)
         ex_r = {k: v[m_ex] for k, v in ex.items()}
 
-        # Exact 2607.10516 recipe: conditional nu_SB (n_sb>0 only, ambient ds), geom-mean D_SB (log10 OLS)
-        f_nu_cond = fit_eq4(hr_pos["th_b0_vc1"].to_numpy(), hr_pos["nu_per_1e6km_amb"].to_numpy())
-        f_nu_cond_tot = fit_eq4(hr_pos["th_b0_vc1"].to_numpy(), hr_pos["nu_per_1e6km_tot"].to_numpy())
+        # Exact 2607.10516 Sec. III recipe: conditional nu_SB on N_SB >= 1 dividing by FULL hourly path ds_km!
+        f_nu_cond_tot = fit_eq4_ols_cr(hr_pos["th_b0_vc1"].to_numpy(), hr_pos["nu_per_1e6km_tot"].to_numpy(), hr_pos["enc"].to_numpy())
+        # Diagnostic: dividing by ambient path outside SBs (ds_amb = ds_km - ds_sb_km)
+        f_nu_cond_amb = fit_eq4(hr_pos["th_b0_vc1"].to_numpy(), hr_pos["nu_per_1e6km_amb"].to_numpy())
         f_nu_uncond = fit_eq4_rate_uncond(hr_r, "th_b0_vc1", "ds_km", n_bins=9)
-        f_D_geom = fit_eq4(ev_r["th_b0_vc1"].to_numpy(), ev_r["D_vc1"].to_numpy() / RSUN_KM)
+        f_D_geom = fit_eq4_ols_cr(ev_r["th_b0_vc1"].to_numpy(), ev_r["D_vc1"].to_numpy() / RSUN_KM, ev_r["enc"].to_numpy())
         f_D_arith = fit_eq4_arith_mean(ev_r["th_b0_vc1"].to_numpy(), ev_r["D_vc1"].to_numpy() / RSUN_KM, n_bins=9)
         f_tau_geom = fit_eq4(ev_r["th_b0_vc1"].to_numpy(), ev_r["tau_s"].to_numpy())
         f_vc_geom = fit_eq4(ev_r["th_b0_vc1"].to_numpy(), ev_r["vc1_mag"].to_numpy())
         f_fwhm_geom = fit_eq4(ev_r["th_b0_vc1"].to_numpy(), (ev_r["tau_fwhm_s"] * ev_r["vc1_mag"]).to_numpy() / RSUN_KM)
         f_fv = fit_eq4_fillfrac(ex_r, "th_b0_vc1", "sp_vc1", n_bins=9)
+
+        # Propagated 99% CI on prod_L26_tot = gam_nu_cond_tot * gam_D_geom (both i.i.d. and encounter-clustered CR1)
+        a_sum = f_nu_cond_tot["a1"] + f_D_geom["a1"]
+        se_sum_iid = float(np.hypot(f_nu_cond_tot["se_iid"], f_D_geom["se_iid"]))
+        se_sum_cr = float(np.hypot(f_nu_cond_tot["se_cr"], f_D_geom["se_cr"]))
+        prod_tot = float(10.0 ** (2.0 * a_sum))
+        prod_tot_lo_iid, prod_tot_hi_iid = float(10.0 ** (2.0 * (a_sum - z99 * se_sum_iid))), float(10.0 ** (2.0 * (a_sum + z99 * se_sum_iid)))
+        prod_tot_lo_cr, prod_tot_hi_cr = float(10.0 ** (2.0 * (a_sum - z99 * se_sum_cr))), float(10.0 ** (2.0 * (a_sum + z99 * se_sum_cr)))
+
+        # Covariate-controlled Eq. (4) (+ log r, log MA, log VR) on Li's exact nu_tot and D_geom
+        hp_ok = hr_pos[np.isfinite(hr_pos["MA"]) & (hr_pos["MA"] > 0) & np.isfinite(hr_pos["VR"]) & (hr_pos["VR"] > 0)].copy()
+        ev_ok = ev_r[np.isfinite(ev_r["MA"]) & (ev_r["MA"] > 0) & np.isfinite(ev_r["VR"]) & (ev_r["VR"] > 0)].copy()
+        for cname, cols in [
+            ("uncontrolled_all", []),
+            ("ctrl_r",           ["r_Rsun"]),
+            ("ctrl_MA",          ["MA"]),
+            ("ctrl_VR",          ["VR"]),
+            ("ctrl_r_MA",        ["r_Rsun", "MA"]),
+            ("ctrl_r_MA_VR",     ["r_Rsun", "MA", "VR"]),
+        ]:
+            cov_h = [np.log10(hp_ok[c].to_numpy()) for c in cols] if cols else None
+            cov_e = [np.log10(ev_ok[c].to_numpy()) for c in cols] if cols else None
+            fn_c = fit_eq4_ols_cr(hp_ok["th_b0_vc1"].to_numpy(), hp_ok["nu_per_1e6km_tot"].to_numpy(), hp_ok["enc"].to_numpy(), covars=cov_h)
+            fd_c = fit_eq4_ols_cr(ev_ok["th_b0_vc1"].to_numpy(), ev_ok["D_vc1"].to_numpy() / RSUN_KM, ev_ok["enc"].to_numpy(), covars=cov_e)
+            as_c = fn_c["a1"] + fd_c["a1"]
+            sei_c = float(np.hypot(fn_c["se_iid"], fd_c["se_iid"]))
+            sec_c = float(np.hypot(fn_c["se_cr"], fd_c["se_cr"]))
+            ctrl_rows.append({
+                "r_bin": f"{int(r0)}-{int(r1)}", "spec": cname,
+                "n_hr_pos": fn_c["n"], "n_ev": fd_c["n"],
+                "gam_nu": fn_c["gamma"], "gam_nu_lo99_iid": fn_c["g_lo99_iid"], "gam_nu_hi99_iid": fn_c["g_hi99_iid"],
+                "gam_D": fd_c["gamma"], "gam_D_lo99_iid": fd_c["g_lo99_iid"], "gam_D_hi99_iid": fd_c["g_hi99_iid"],
+                "prod": float(10.0 ** (2.0 * as_c)),
+                "prod_lo99_iid": float(10.0 ** (2.0 * (as_c - z99 * sei_c))),
+                "prod_hi99_iid": float(10.0 ** (2.0 * (as_c + z99 * sei_c))),
+                "prod_lo99_cr": float(10.0 ** (2.0 * (as_c - z99 * sec_c))),
+                "prod_hi99_cr": float(10.0 ** (2.0 * (as_c + z99 * sec_c))),
+            })
+        # Also low-MA / high-MA split matching Li et al. (2026) Table 2 exactly!
+        for lbl, is_hi in [("low_MA_split", False), ("high_MA_split", True)]:
+            hm = hp_ok[(hp_ok["MA"] > (ma_c * hp_ok["r_Rsun"] ** ma_p)) == is_hi]
+            em = ev_ok[(ev_ok["MA"] > (ma_c * ev_ok["r_Rsun"] ** ma_p)) == is_hi]
+            fn_m = fit_eq4_ols_cr(hm["th_b0_vc1"].to_numpy(), hm["nu_per_1e6km_tot"].to_numpy(), hm["enc"].to_numpy())
+            fd_m = fit_eq4_ols_cr(em["th_b0_vc1"].to_numpy(), em["D_vc1"].to_numpy() / RSUN_KM, em["enc"].to_numpy())
+            # Product with ALL-MA D (as in Li Table 2) and with split-MA D
+            as_allD = fn_m["a1"] + f_D_geom["a1"]
+            sei_allD = float(np.hypot(fn_m["se_iid"], f_D_geom["se_iid"]))
+            sec_allD = float(np.hypot(fn_m["se_cr"], f_D_geom["se_cr"]))
+            ctrl_rows.append({
+                "r_bin": f"{int(r0)}-{int(r1)}", "spec": lbl + "_vs_allD",
+                "n_hr_pos": fn_m["n"], "n_ev": f_D_geom["n"],
+                "gam_nu": fn_m["gamma"], "gam_nu_lo99_iid": fn_m["g_lo99_iid"], "gam_nu_hi99_iid": fn_m["g_hi99_iid"],
+                "gam_D": f_D_geom["gamma"], "gam_D_lo99_iid": f_D_geom["g_lo99_iid"], "gam_D_hi99_iid": f_D_geom["g_hi99_iid"],
+                "prod": float(10.0 ** (2.0 * as_allD)),
+                "prod_lo99_iid": float(10.0 ** (2.0 * (as_allD - z99 * sei_allD))),
+                "prod_hi99_iid": float(10.0 ** (2.0 * (as_allD + z99 * sei_allD))),
+                "prod_lo99_cr": float(10.0 ** (2.0 * (as_allD - z99 * sec_allD))),
+                "prod_hi99_cr": float(10.0 ** (2.0 * (as_allD + z99 * sec_allD))),
+            })
+            as_spD = fn_m["a1"] + fd_m["a1"]
+            sei_spD = float(np.hypot(fn_m["se_iid"], fd_m["se_iid"]))
+            sec_spD = float(np.hypot(fn_m["se_cr"], fd_m["se_cr"]))
+            ctrl_rows.append({
+                "r_bin": f"{int(r0)}-{int(r1)}", "spec": lbl + "_vs_splitD",
+                "n_hr_pos": fn_m["n"], "n_ev": fd_m["n"],
+                "gam_nu": fn_m["gamma"], "gam_nu_lo99_iid": fn_m["g_lo99_iid"], "gam_nu_hi99_iid": fn_m["g_hi99_iid"],
+                "gam_D": fd_m["gamma"], "gam_D_lo99_iid": fd_m["g_lo99_iid"], "gam_D_hi99_iid": fd_m["g_hi99_iid"],
+                "prod": float(10.0 ** (2.0 * as_spD)),
+                "prod_lo99_iid": float(10.0 ** (2.0 * (as_spD - z99 * sei_spD))),
+                "prod_hi99_iid": float(10.0 ** (2.0 * (as_spD + z99 * sei_spD))),
+                "prod_lo99_cr": float(10.0 ** (2.0 * (as_spD - z99 * sec_spD))),
+                "prod_hi99_cr": float(10.0 ** (2.0 * (as_spD + z99 * sec_spD))),
+            })
+
+        # Grab full-control row for summary table
+        full_c = [x for x in ctrl_rows if x["r_bin"] == f"{int(r0)}-{int(r1)}" and x["spec"] == "ctrl_r_MA_VR"][0]
+
         # Also test vc0 (no V_A!) and tau >= 10s
         ev_r10 = ev_r[ev_r["tau_s"] >= 10]
         f_D_t10 = fit_eq4(ev_r10["th_b0_vc1"].to_numpy(), ev_r10["D_vc1"].to_numpy() / RSUN_KM)
@@ -197,20 +335,26 @@ def main():
         f_nu_uncond_vc0 = fit_eq4_rate_uncond(hr_r, "th_b0_vc0", "ds0_km", n_bins=9)
         f_D_ps = fit_eq4(ev_r["th_ps_vc1"].to_numpy(), ev_r["D_vc1"].to_numpy() / RSUN_KM)
         f_nu_uncond_ps = fit_eq4_rate_uncond(hr_r, "th_ps_vc1", "ds_km", n_bins=9)
-        # Separate by M_A split
         row = {
             "r_bin": f"{int(r0)}-{int(r1)}",
             "n_ev": len(ev_r), "n_hr_all": len(hr_r), "n_hr_pos": len(hr_pos),
-            "gam_nu_cond_amb": f_nu_cond["gamma"], "gam_nu_cond_amb_pm": f_nu_cond["g_pm99"],
             "gam_nu_cond_tot": f_nu_cond_tot["gamma"],
+            "gam_nu_cond_tot_lo99": f_nu_cond_tot["g_lo99_iid"], "gam_nu_cond_tot_hi99": f_nu_cond_tot["g_hi99_iid"],
+            "gam_nu_cond_amb": f_nu_cond_amb["gamma"], "gam_nu_cond_amb_pm": f_nu_cond_amb["g_pm99"],
             "gam_nu_uncond": f_nu_uncond["gamma"], "gam_nu_uncond_pm": f_nu_uncond["g_pm99"],
-            "gam_D_geom": f_D_geom["gamma"], "gam_D_geom_pm": f_D_geom["g_pm99"],
+            "gam_D_geom": f_D_geom["gamma"],
+            "gam_D_geom_lo99": f_D_geom["g_lo99_iid"], "gam_D_geom_hi99": f_D_geom["g_hi99_iid"],
             "gam_D_arith": f_D_arith["gamma"], "gam_D_arith_pm": f_D_arith["g_pm99"],
             "gam_tau_geom": f_tau_geom["gamma"], "gam_tau_geom_pm": f_tau_geom["g_pm99"],
             "gam_vc_geom": f_vc_geom["gamma"],
             "gam_fwhm_geom": f_fwhm_geom["gamma"],
             "gam_fV": f_fv["gamma"], "gam_fV_pm": f_fv["g_pm99"],
-            "prod_L26_cond_geom": f_nu_cond["gamma"] * f_D_geom["gamma"],
+            "prod_L26_tot_geom": prod_tot,
+            "prod_L26_tot_lo99_iid": prod_tot_lo_iid, "prod_L26_tot_hi99_iid": prod_tot_hi_iid,
+            "prod_L26_tot_lo99_cr": prod_tot_lo_cr, "prod_L26_tot_hi99_cr": prod_tot_hi_cr,
+            "prod_L26_ctrl_rMAVR": full_c["prod"],
+            "prod_L26_ctrl_lo99_iid": full_c["prod_lo99_iid"], "prod_L26_ctrl_hi99_iid": full_c["prod_hi99_iid"],
+            "prod_L26_amb_geom": f_nu_cond_amb["gamma"] * f_D_geom["gamma"],
             "prod_uncond_arith": f_nu_uncond["gamma"] * f_D_arith["gamma"],
             "gam_D_t10": f_D_t10["gamma"],
             "gam_D_vc0": f_D_vc0["gamma"], "gam_nu_uncond_vc0": f_nu_uncond_vc0["gamma"],
@@ -219,11 +363,14 @@ def main():
         }
         ablation_rows.append(row)
         print(f"  r={row['r_bin']:5s} (N={row['n_ev']:4d}, hr={row['n_hr_pos']:4d}/{row['n_hr_all']:4d}): "
-              f"nu_cond={row['gam_nu_cond_amb']:.2f}, nu_uncond={row['gam_nu_uncond']:.2f} | "
-              f"D_geom={row['gam_D_geom']:.2f}, D_arith={row['gam_D_arith']:.2f}, tau={row['gam_tau_geom']:.2f}, |Vc|={row['gam_vc_geom']:.2f} | "
-              f"fV={row['gam_fV']:.2f} | prod_cond={row['prod_L26_cond_geom']:.2f}, prod_uncond_arith={row['prod_uncond_arith']:.2f}")
+              f"nu_tot={row['gam_nu_cond_tot']:.2f}, nu_uncond={row['gam_nu_uncond']:.2f} | "
+              f"D_geom={row['gam_D_geom']:.2f}, |Vc|={row['gam_vc_geom']:.3f}, fV={row['gam_fV']:.2f} | "
+              f"prod_Li_tot={row['prod_L26_tot_geom']:.2f} iid99=[{prod_tot_lo_iid:.2f},{prod_tot_hi_iid:.2f}] "
+              f"CR99=[{prod_tot_lo_cr:.2f},{prod_tot_hi_cr:.2f}] | ctrl(r,MA,VR)={full_c['prod']:.2f}")
     df_abl = pd.DataFrame(ablation_rows)
     df_abl.to_csv(os.path.join(args.data_dir, "table2_paradox_ablation.csv"), index=False)
+    df_ctrl = pd.DataFrame(ctrl_rows)
+    df_ctrl.to_csv(os.path.join(args.data_dir, "table2_li_ablation_controlled.csv"), index=False)
 
     # Also test empirical filling-fraction P_SB(theta) and binned nu(theta), <D>(theta) at r in [40, 55] & [25, 40]
     bin_profile_rows = []
@@ -536,48 +683,101 @@ def main():
     df_sens = pd.DataFrame(sens_rows)
     df_sens.to_csv(os.path.join(args.data_dir, "table4_sensitivity.csv"), index=False)
 
-    # 6. Synthetic Ground-Truth Recovery + Replication of 2607.10516 Paradox!
-    print("\n[SYNTHETIC] Ground-truth recovery & Table 2 paradox replication using REAL PSP exposure:")
-    synth_rows = []
-    ex_use = geom.compress_exposure(ex["w_s"], ex["th_b0_vc1"], ex["r_Rsun"], ex["MA"], ex["VR"], ex["sp_vc1"], n_bins=(8, 7, 4, 12))
-    for label, L0, s_ln, A0, bL, gL, bA, gA, tmin in [
+    # 6. Synthetic Ground-Truth Recovery + Multi-Seed Identifiability Ensemble on REAL PSP Exposure
+    print("\n[SYNTHETIC] Ground-truth recovery & multi-seed identifiability ensemble using REAL PSP exposure:")
+    synth_cases = [
         ("Prolate_A8_Wyper_Laker", 15000.0, 0.9, 8.0, 1.0, 0.0, 0.0, 0.0, 2.0),
         ("Oblate_A0.5_L26",        30000.0, 0.9, 0.5, 1.0, 0.0, 0.0, 0.0, 2.0),
         ("Sphere_A1.0",            25000.0, 0.9, 1.0, 1.0, 0.0, 0.0, 0.0, 2.0),
         ("Mozer_bL1_bA1",          15000.0, 0.8, 4.0, 1.0, 0.0, 1.0, 0.0, 2.0),
         ("Prolate_A6_gL05",        15000.0, 0.85,6.0, 0.8, 0.5, 0.0,-0.3, 2.0),
-    ]:
+    ]
+    synth_rows = []
+    ens_rows = []
+    ex_use = geom.compress_exposure(ex["w_s"], ex["th_b0_vc1"], ex["r_Rsun"], ex["MA"], ex["VR"], ex["sp_vc1"], n_bins=(8, 7, 4, 12))
+    sx_u = np.sin(np.radians(ex_use["th"]))
+    for label, L0, s_ln, A0, bL, gL, bA, gA, tmin in synth_cases:
         Lx = L0 * (ex_use["r"] / 30.0) ** bL * (ex_use["MA"] / 3.0) ** gL
         Ax = A0 * (ex_use["r"] / 30.0) ** bA * (ex_use["MA"] / 3.0) ** gA
-        sx = np.sin(np.radians(ex_use["th"]))
-        sig_x = geom.spheroid_sigma(Lx, Ax, sx) * np.exp(2.0 * s_ln * s_ln)
+        sig_x = geom.spheroid_sigma(Lx, Ax, sx_u) * np.exp(2.0 * s_ln * s_ln)
         n_rel = (ex_use["r"] / 30.0) ** 0.3 * (ex_use["MA"] / 3.0) ** 0.5
         lam = n_rel * sig_x * ex_use["ds"]
         lam *= (len(q_ev) * 1.1 / np.sum(lam))
-        cnt = rng.poisson(lam)
-        idx = np.repeat(np.arange(len(lam)), cnt)
-        Z = rng.normal(2.0 * s_ln, 1.0, len(idx))
-        u2 = rng.uniform(0.0, 1.0, len(idx))
-        D_s = geom.spheroid_dmax(Lx[idx] * np.exp(s_ln * Z), Ax[idx], sx[idx]) * np.sqrt(1.0 - u2)
-        ok = D_s >= tmin * ex_use["vc"][idx]
-        idx, D_s = idx[ok], D_s[ok]
-        fs = geom.fit_spheroid_ppp(D_s, ex_use["th"][idx], ex_use["r"][idx], ex_use["MA"][idx], ex_use["VR"][idx], ex_use["vc"][idx],
-                                   ex["w_s"], ex["th_b0_vc1"], ex["r_Rsun"], ex["MA"], ex["VR"], ex["sp_vc1"],
-                                   tau_min=tmin, ex_comp=ex_use, n_starts=2)
-        # Naive Eq. (4) check on this synthetic truth!
-        fD_naive = fit_eq4(ex_use["th"][idx], D_s / RSUN_KM)
-        f_rat = fit_eq4_arith_mean(ex_use["th"][idx], D_s / RSUN_KM, n_bins=9)
-        synth_rows.append({
-            "case": label, "true_W_km": 2 * L0, "est_W_km": fs["W_perp_med_km"],
-            "true_A0": A0, "est_A0": fs["A0"], "true_bL": bL, "est_bL": fs["b_L"],
-            "true_gL": gL, "est_gL": fs["g_L"], "true_bA": bA, "est_bA": fs["b_A"],
-            "true_gA": gA, "est_gA": fs["g_A"], "naive_gam_D_geom": fD_naive["gamma"],
-            "naive_gam_D_arith": f_rat["gamma"], "n_ev": fs["n_events"],
-        })
-        print(f"  {label:23s}: Wp={fs['W_perp_med_km']/1e3:5.1f} ({2*L0/1e3:5.1f}) A0={fs['A0']:4.2f} ({A0:4.2f}) "
-              f"bL={fs['b_L']:+.2f} ({bL:+.2f}) gL={fs['g_L']:+.2f} ({gL:+.2f}) "
-              f"bA={fs['b_A']:+.2f} ({bA:+.2f}) gA={fs['g_A']:+.2f} ({gA:+.2f}) | naive_gamD={fD_naive['gamma']:.2f}")
+        W_tr = 2.0 * L0
+        Wpar_tr = W_tr * A0
+        bpar_tr = bL + bA
+        gpar_tr = gL + gA
+        # Run n_synth_reps realizations (rep 0 saved to synthetic_recovery.csv for single-draw audit)
+        m3_recs, m1_recs = [], []
+        run_m1 = (bA == 0.0 and gA == 0.0)
+        for rep in range(max(args.n_synth_reps, 1)):
+            cnt = rng.poisson(lam)
+            idx = np.repeat(np.arange(len(lam)), cnt)
+            Z = rng.normal(2.0 * s_ln, 1.0, len(idx))
+            u2 = rng.uniform(0.0, 1.0, len(idx))
+            D_s = geom.spheroid_dmax(Lx[idx] * np.exp(s_ln * Z), Ax[idx], sx_u[idx]) * np.sqrt(1.0 - u2)
+            ok = D_s >= tmin * ex_use["vc"][idx]
+            idx, D_s = idx[ok], D_s[ok]
+            fs = geom.fit_spheroid_ppp(D_s, ex_use["th"][idx], ex_use["r"][idx], ex_use["MA"][idx], ex_use["VR"][idx], ex_use["vc"][idx],
+                                       ex["w_s"], ex["th_b0_vc1"], ex["r_Rsun"], ex["MA"], ex["VR"], ex["sp_vc1"],
+                                       tau_min=tmin, ex_comp=ex_use, n_starts=2)
+            m3_recs.append(fs)
+            if rep == 0:
+                fD_naive = fit_eq4(ex_use["th"][idx], D_s / RSUN_KM)
+                f_rat = fit_eq4_arith_mean(ex_use["th"][idx], D_s / RSUN_KM, n_bins=9)
+                synth_rows.append({
+                    "case": label, "true_W_km": W_tr, "est_W_km": fs["W_perp_med_km"],
+                    "true_Wpar_km": Wpar_tr, "est_Wpar_km": fs["W_perp_med_km"] * fs["A0"],
+                    "true_A0": A0, "est_A0": fs["A0"], "true_bL": bL, "est_bL": fs["b_L"],
+                    "true_gL": gL, "est_gL": fs["g_L"], "true_bA": bA, "est_bA": fs["b_A"],
+                    "true_gA": gA, "est_gA": fs["g_A"],
+                    "true_bpar": bpar_tr, "est_bpar": fs["b_par"],
+                    "true_gpar": gpar_tr, "est_gpar": fs["g_par"],
+                    "naive_gam_D_geom": fD_naive["gamma"], "naive_gam_D_arith": f_rat["gamma"],
+                    "n_ev": fs["n_events"],
+                })
+                print(f"  [rep0] {label:23s}: Wp={fs['W_perp_med_km']/1e3:5.1f}({W_tr/1e3:4.1f}) "
+                      f"Wpar={fs['W_perp_med_km']*fs['A0']/1e3:5.1f}({Wpar_tr/1e3:5.1f}) A0={fs['A0']:4.2f}({A0:4.2f}) | "
+                      f"bL={fs['b_L']:+.2f}({bL:+.2f}) bA={fs['b_A']:+.2f}({bA:+.2f}) bpar={fs['b_par']:+.2f}({bpar_tr:+.2f})")
+            if run_m1:
+                f1 = geom.fit_spheroid_ppp(D_s, ex_use["th"][idx], ex_use["r"][idx], ex_use["MA"][idx], ex_use["VR"][idx], ex_use["vc"][idx],
+                                           ex["w_s"], ex["th_b0_vc1"], ex["r_Rsun"], ex["MA"], ex["VR"], ex["sp_vc1"],
+                                           tau_min=tmin, fix_bA=0.0, fix_gA=0.0, fix_dA=0.0, ex_comp=ex_use, n_starts=2)
+                m1_recs.append(f1)
+
+        def summarize_ens(recs, fit_mode):
+            df_r = pd.DataFrame(recs)
+            df_r["W_par_med_km"] = df_r["W_perp_med_km"] * df_r["A0"]
+            row_e = {
+                "case": label, "fit_mode": fit_mode, "n_reps": len(df_r),
+                "true_W_km": W_tr, "true_Wpar_km": Wpar_tr, "true_A0": A0,
+                "true_bL": bL, "true_bA": bA, "true_bpar": bpar_tr,
+                "true_gL": gL, "true_gA": gA, "true_gpar": gpar_tr,
+            }
+            for col, tru in [
+                ("W_perp_med_km", W_tr), ("W_par_med_km", Wpar_tr), ("A0", A0),
+                ("b_L", bL), ("b_A", bA), ("b_par", bpar_tr),
+                ("g_L", gL), ("g_A", gA), ("g_par", gpar_tr),
+            ]:
+                arr = df_r[col].to_numpy()
+                row_e[f"{col}_med"] = float(np.median(arr))
+                row_e[f"{col}_p10"] = float(np.quantile(arr, 0.10))
+                row_e[f"{col}_p90"] = float(np.quantile(arr, 0.90))
+                row_e[f"{col}_rmse"] = float(np.sqrt(np.mean((arr - tru) ** 2)))
+            ens_rows.append(row_e)
+            print(f"  [ENS {fit_mode:8s} n={len(df_r):2d}] {label:23s}: "
+                  f"Wp={row_e['W_perp_med_km_med']/1e3:5.1f}[{row_e['W_perp_med_km_p10']/1e3:4.1f},{row_e['W_perp_med_km_p90']/1e3:5.1f}] "
+                  f"Wpar={row_e['W_par_med_km_med']/1e3:5.1f}[{row_e['W_par_med_km_p10']/1e3:4.1f},{row_e['W_par_med_km_p90']/1e3:5.1f}] "
+                  f"A0={row_e['A0_med']:4.2f}[{row_e['A0_p10']:4.2f},{row_e['A0_p90']:4.2f}] | "
+                  f"bL={row_e['b_L_med']:+.2f}(rmse {row_e['b_L_rmse']:.2f}) bA={row_e['b_A_med']:+.2f}(rmse {row_e['b_A_rmse']:.2f}) "
+                  f"bpar={row_e['b_par_med']:+.2f}(rmse {row_e['b_par_rmse']:.2f})")
+
+        summarize_ens(m3_recs, "M3_full")
+        if run_m1:
+            summarize_ens(m1_recs, "M1_const")
+
     pd.DataFrame(synth_rows).to_csv(os.path.join(args.data_dir, "synthetic_recovery.csv"), index=False)
+    pd.DataFrame(ens_rows).to_csv(os.path.join(args.data_dir, "synthetic_recovery_ensemble.csv"), index=False)
 
     # 7. Figures
     make_figures(args.fig_dir, df_prof, df_abl, df_prof_A, df_gmc, fits, ci_summary, df_sens, df_sum, q_ev)
@@ -587,8 +787,8 @@ def main():
 def make_figures(fig_dir, df_prof, df_abl, df_prof_A, df_gmc, fits, ci_summary, df_sens, df_sum, q_ev):
     plt.rcParams.update({"font.size": 9.5, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})
 
-    # Fig 1: Paradox ablation — nu(theta), D(theta), f_V(theta), and gamma_nu * gamma_D
-    fig, axes = plt.subplots(2, 2, figsize=(10.5, 7.6))
+    # Fig 1: Paradox ablation — nu(theta), D(theta), f_V(theta), and corrected Li-recipe product with 99% CIs
+    fig, axes = plt.subplots(2, 2, figsize=(10.8, 7.8))
     colors = {"10-25": "#d95f02", "25-40": "#7570b3", "40-55": "#1b9e77"}
     for rb, c in colors.items():
         s = df_prof[(df_prof["r_bin"] == rb) & (df_prof["n_ev"] >= 5)]
@@ -599,21 +799,32 @@ def make_figures(fig_dir, df_prof, df_abl, df_prof_A, df_gmc, fits, ci_summary, 
     axes[0, 0].set_ylabel(r"Uncond. rate $\nu_{SB}$ [per $10^6$ km]"); axes[0, 0].set_yscale("log"); axes[0, 0].set_title("(a) Exposure-weighted crossing rate")
     axes[0, 0].legend(fontsize=8)
     axes[0, 1].set_ylabel(r"Intercept length $D_{SB}$ [$10^3$ km]"); axes[0, 1].set_yscale("log"); axes[0, 1].set_title("(b) Mean vs median chord length")
-    axes[1, 0].set_ylabel(r"Filling fraction $f_V(\theta_{VB})$"); axes[1, 0].set_xlabel(r"$\theta_{VB}$ [deg]"); axes[1, 0].set_title(r"(c) Volume-fraction identity $f_V=\nu\langle D\rangle$")
+    axes[0, 1].legend(fontsize=7.2, ncol=2)
+    axes[1, 0].set_ylabel(r"Filling fraction $f_V(\theta_{VB})$"); axes[1, 0].set_xlabel(r"$\theta_{VB}$ [deg]")
+    axes[1, 0].set_title(r"(c) Empirical path filling fraction $f_V(\theta_{VB})$ (non-constant)")
     axes[1, 0].legend(fontsize=8)
     for ax in (axes[0, 0], axes[0, 1]):
         ax.set_xlabel(r"$\theta_{VB}$ [deg]")
 
     x = np.arange(len(df_abl))
-    w = 0.25
-    axes[1, 1].bar(x - w, df_abl["prod_L26_cond_geom"], w, color="#e41a1c", label=r"L26 recipe ($\nu_{\rm cond}\cdot D_{\rm geom}$)")
-    axes[1, 1].bar(x, df_abl["prod_uncond_arith"], w, color="#377eb8", label=r"Exact ($\nu_{\rm uncond}\cdot\langle D\rangle$)")
-    axes[1, 1].bar(x + w, df_abl["gam_fV"], w, color="#4daf4a", label=r"Direct $f_V$ ratio $\gamma_{f_V}$")
-    axes[1, 1].axhline(1.0, color="k", ls="--", lw=1.2)
-    axes[1, 1].set_xticks(x); axes[1, 1].set_xticklabels([f"{r} $R_\\odot$" for r in df_abl["r_bin"]])
-    axes[1, 1].set_ylabel(r"Product $\gamma_\nu \cdot \gamma_D$ or $\gamma_{f_V}$")
-    axes[1, 1].set_title("(d) Resolution of Table 2 paradox")
-    axes[1, 1].legend(fontsize=7.5)
+    axd = axes[1, 1]
+    # Plot corrected Li-recipe product (nu_tot * D_geom) with i.i.d. and CR1 99% CIs vs (r, MA, VR)-controlled product
+    p_li = df_abl["prod_L26_tot_geom"].to_numpy()
+    lo_i = df_abl["prod_L26_tot_lo99_iid"].to_numpy(); hi_i = df_abl["prod_L26_tot_hi99_iid"].to_numpy()
+    lo_c = df_abl["prod_L26_tot_lo99_cr"].to_numpy(); hi_c = df_abl["prod_L26_tot_hi99_cr"].to_numpy()
+    p_ct = df_abl["prod_L26_ctrl_rMAVR"].to_numpy()
+    lo_ct = df_abl["prod_L26_ctrl_lo99_iid"].to_numpy(); hi_ct = df_abl["prod_L26_ctrl_hi99_iid"].to_numpy()
+    axd.errorbar(x - 0.16, p_li, yerr=[p_li - lo_c, hi_c - p_li], fmt="none", ecolor="#e41a1c", alpha=0.35, lw=4.0, label=r"Li recipe CR1 99% CI")
+    axd.errorbar(x - 0.16, p_li, yerr=[p_li - lo_i, hi_i - p_li], fmt="o", color="#e41a1c", ms=6.5, capsize=4, lw=1.6, label=r"Li recipe ($\nu_{\rm tot}\cdot D_{\rm geom}$, i.i.d. 99% CI)")
+    axd.errorbar(x + 0.16, p_ct, yerr=[p_ct - lo_ct, hi_ct - p_ct], fmt="s", color="#377eb8", ms=6.5, capsize=4, lw=1.6, label=r"+ $(r, M_A, V_R)$ controls (i.i.d. 99% CI)")
+    # Overlay Li+2026 Table 2 high-MA published products (6.61, 3.16, 2.29)
+    axd.plot(x, [6.61, 3.16, 2.29], "D", color="k", ms=5.5, mfc="none", mew=1.5, label=r"Li+2026 Table 2 (high-$M_A$)")
+    axd.axhline(1.0, color="k", ls="--", lw=1.2)
+    axd.set_yscale("log"); axd.set_ylim(0.05, 120.0)
+    axd.set_xticks(x); axd.set_xticklabels([f"{r} $R_\\odot$" for r in df_abl["r_bin"]])
+    axd.set_ylabel(r"Product $\gamma_\nu \cdot \gamma_D$")
+    axd.set_title(r"(d) Li-recipe ablation ($\nu_{\rm tot}$) & covariate control")
+    axd.legend(fontsize=7.0, loc="upper right")
     fig.tight_layout()
     fig.savefig(os.path.join(fig_dir, "fig1_paradox_ablation.png"))
     plt.close(fig)
@@ -679,12 +890,13 @@ def make_figures(fig_dir, df_prof, df_abl, df_prof_A, df_gmc, fits, ci_summary, 
     ss = df_sens[df_sens["tag"].isin(sel_tags)].copy()
     ss["ord"] = ss["tag"].apply(lambda t: sel_tags.index(t))
     ss = ss.sort_values("ord", ascending=False)
-    fig, axes = plt.subplots(1, 4, figsize=(12.0, 6.2), sharey=True)
+    fig, axes = plt.subplots(1, 5, figsize=(13.8, 6.2), sharey=True)
     y = np.arange(len(ss))
     panels = [("A0", r"$A_0$ (@ $30R_\odot, M_A=3$)", True, 1.0),
               ("b_L", r"$\beta_\perp$ ($W_\perp\propto R^{\beta_\perp}$)", False, 1.0),
-              ("g_L", r"$\gamma_\perp$ ($W_\perp\propto M_A^{\gamma_\perp}$)", False, 0.0),
-              ("b_A", r"$\beta_A$ ($A\propto R^{\beta_A}$)", False, 0.0)]
+              ("b_A", r"$\beta_A$ ($A\propto R^{\beta_A}$)", False, 0.0),
+              ("b_par", r"$\beta_\parallel = \beta_\perp + \beta_A$", False, 1.0),
+              ("g_par", r"$\gamma_\parallel = \gamma_\perp + \gamma_A$", False, 0.0)]
     for ax, (col, title, is_log, ref) in zip(axes, panels):
         ax.plot(ss[col], y, "o", color="#1b9e77", ms=6)
         ax.axvline(ref, color="k", ls="--", lw=1, alpha=0.6)
