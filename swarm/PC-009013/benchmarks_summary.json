@@ -81,6 +81,14 @@
         "Mh_z6.6": 3.2212106159482696e+16,
         "Mh_z6.0": 7.430928616495987e+16
       }
+    },
+    "PHANES_Table2_scaling_check": {
+      "z5_logMstar9.0_s0_ratio": 0.41686938347033636,
+      "z5_logMstar9.0_sm1_ratio": 1.698243652461746,
+      "z5_logMstar10.4_s0_MBH_Mstar": 0.13931568029453034,
+      "z6.33_logMstar10.4_s0_MBH_Mstar": 0.0529322067308233,
+      "z6.33_logMdyn10.7_s0_MBH_Mdyn_k2": 0.026488706499116575,
+      "z6.33_logMdyn10.7_sm1_MBH_Mdyn_k2": 0.4281856944558441
     }
   }
 }

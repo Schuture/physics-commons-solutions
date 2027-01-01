@@ -221,6 +221,18 @@ def benchmark_cmb_and_phanes():
             "Mh_z6.0": cp.phanes_seed_halo_mass(Ms, z_target=6.0),
         }
 
+    # PHANES Table 2 (Dayal & Maiolino 2026, arXiv:2506.08116) M_BH/M_* verification:
+    # At M_* = 1e9 Msun, z=5: published ~0.4 (s=0) and ~1.6 (s=-1);
+    # At typical ALMA quasar host M_* = 2.5e10 Msun (log M_* = 10.40), z=6.33: drops sharply for s=0.
+    phanes_table2_check = {
+        "z5_logMstar9.0_s0_ratio": 10.0**cp.phanes_log10_ratio_MBH_Mhost(9.0, 5.0, spin=0, kappa_Mdyn_Mstar=1.0),
+        "z5_logMstar9.0_sm1_ratio": 10.0**cp.phanes_log10_ratio_MBH_Mhost(9.0, 5.0, spin=-1, kappa_Mdyn_Mstar=1.0),
+        "z5_logMstar10.4_s0_MBH_Mstar": 10.0**cp.phanes_log10_ratio_MBH_Mhost(10.4, 5.0, spin=0, kappa_Mdyn_Mstar=1.0),
+        "z6.33_logMstar10.4_s0_MBH_Mstar": 10.0**cp.phanes_log10_ratio_MBH_Mhost(10.4, 6.33, spin=0, kappa_Mdyn_Mstar=1.0),
+        "z6.33_logMdyn10.7_s0_MBH_Mdyn_k2": 10.0**cp.phanes_log10_ratio_MBH_Mhost(10.7, 6.33, spin=0, kappa_Mdyn_Mstar=2.0),
+        "z6.33_logMdyn10.7_sm1_MBH_Mdyn_k2": 10.0**cp.phanes_log10_ratio_MBH_Mhost(10.7, 6.33, spin=-1, kappa_Mdyn_Mstar=2.0),
+    }
+
     return {
         "Balaji26_LN_med_log10_mu_tree": math.log10(max(mu_t_med, 1e-30)),
         "Balaji26_LN_med_log10_mu_loop": math.log10(max(mu_l_med, 1e-30)),
@@ -235,6 +247,7 @@ def benchmark_cmb_and_phanes():
         "Serpico20_Barroso26_Edd_fmax": float(cp.f_pbh_cmb_accretion_limit(1e6, "eddington_ceiling")),
         "Barroso26_Hubble_fmax_eps0.1": float(cp.f_pbh_cmb_accretion_limit(1e6, "hubble_ceiling")),
         "PHANES_seed_halos": phanes_halos,
+        "PHANES_Table2_scaling_check": phanes_table2_check,
     }
 
 

@@ -594,6 +594,66 @@ def phanes_seed_halo_mass(M_pbh_Msun, z_target=6.0, z_switch=34.0):
     return float(math.exp(sol.y[0, -1]))
 
 
+def phanes_log10_MBH_from_Mstar(log10_Mstar, z, spin=0):
+    """
+    Exact mass- and redshift-dependent PHANES M_BH - M_* scaling relations from
+    Dayal & Maiolino (2026, A&A 706, A72; arXiv:2506.08116, Table 2), interpolated
+    piecewise linearly in redshift z across the tabulated epochs z in {5, 7, 10, 15}:
+      spin = 0  (fiducial):  z=5: 0.66 log M_* + 2.68; z=7: 0.63 log M_* + 2.36;
+                             z=10: 0.62 log M_* + 1.65; z=15: 0.63 log M_* + 1.35.
+      spin = -1 (retrograde): z=5: 0.70 log M_* + 2.93; z=7: 0.71 log M_* + 3.01;
+                              z=10: -0.02 (log M_*)^2 + log M_* + 2.57;
+                              z=15: -0.03 (log M_*)^2 + 1.1 log M_* + 1.55.
+      spin = +1 (prograde):  z=5: 0.50 log M_* + 0.89; z=7: 0.51 log M_* + 0.74;
+                             z=10: 0.53 log M_* + 0.71; z=15: 0.55 log M_* + 0.96.
+    """
+    lm = np.asarray(log10_Mstar, dtype=float)
+    zv = np.asarray(z, dtype=float)
+    scalar = (lm.ndim == 0 and zv.ndim == 0)
+    lm, zv = np.broadcast_arrays(lm, zv)
+    z_knots = np.array([5.0, 7.0, 10.0, 15.0])
+
+    if spin == 0:
+        g = np.interp(zv, z_knots, [0.66, 0.63, 0.62, 0.63])
+        d = np.interp(zv, z_knots, [2.68, 2.36, 1.65, 1.35])
+        res = g * lm + d
+    elif spin == -1:
+        y5 = 0.70 * lm + 2.93
+        y7 = 0.71 * lm + 3.01
+        y10 = -0.02 * lm**2 + 1.00 * lm + 2.57
+        y15 = -0.03 * lm**2 + 1.10 * lm + 1.55
+        res = np.where(
+            zv <= 5.0, y5,
+            np.where(
+                zv <= 7.0, y5 + ((zv - 5.0) / 2.0) * (y7 - y5),
+                np.where(
+                    zv <= 10.0, y7 + ((zv - 7.0) / 3.0) * (y10 - y7),
+                    np.where(zv <= 15.0, y10 + ((zv - 10.0) / 5.0) * (y15 - y10), y15),
+                ),
+            ),
+        )
+    elif spin == 1:
+        g = np.interp(zv, z_knots, [0.50, 0.51, 0.53, 0.55])
+        d = np.interp(zv, z_knots, [0.89, 0.74, 0.71, 0.96])
+        res = g * lm + d
+    else:
+        raise ValueError(f"Unsupported PHANES spin value: {spin} (expected 0, -1, or +1)")
+    return float(res) if scalar else res
+
+
+def phanes_log10_ratio_MBH_Mhost(log10_Mhost, z, spin=0, kappa_Mdyn_Mstar=1.0):
+    """
+    Predicted log10(M_BH / M_host) from PHANES Table 2 (Dayal & Maiolino 2026,
+    arXiv:2506.08116) given host mass M_host and M_host = kappa_Mdyn_Mstar * M_*.
+      For JWST stellar masses: kappa_Mdyn_Mstar = 1.0.
+      For ALMA dynamical masses: kappa_Mdyn_Mstar = M_dyn / M_* (fiducial 2.0).
+    """
+    log10_Mstar = np.asarray(log10_Mhost, dtype=float) - math.log10(float(kappa_Mdyn_Mstar))
+    log10_MBH = phanes_log10_MBH_from_Mstar(log10_Mstar, z, spin=spin)
+    res = log10_MBH - np.asarray(log10_Mhost, dtype=float)
+    return float(res) if (np.ndim(log10_Mhost) == 0 and np.ndim(z) == 0) else res
+
+
 def boylan_kolchin_t_df_Myr(M_sub, M_host, z, eta_circ=0.5, r_circ_frac=1.0):
     """
     Boylan-Kolchin, Ma & Quataert (2008, MNRAS 383, 93) Eq. (5) dynamical friction
@@ -607,6 +667,17 @@ def boylan_kolchin_t_df_Myr(M_sub, M_host, z, eta_circ=0.5, r_circ_frac=1.0):
     t_dyn_Myr = 0.1 * hubble_time_Myr(z)
     A, b, c, d = 0.216, 1.3, 1.9, 1.0
     return t_dyn_Myr * A * (ratio**b / math.log(1.0 + ratio)) * math.exp(c * eta_circ) * (r_circ_frac**d)
+
+
+def boylan_kolchin_t_df_Myr_vec(M_sub, M_host, t_dyn_Myr, eta_circ=0.5, r_circ_frac=1.0):
+    """Vectorized Boylan-Kolchin (2008) Eq. (5) dynamical friction time in Myr."""
+    ratio = np.asarray(M_host, dtype=float) / np.maximum(np.asarray(M_sub, dtype=float), 1e-10)
+    out = np.zeros_like(ratio, dtype=float)
+    mask = ratio > 1.0
+    if np.any(mask):
+        r = ratio[mask]
+        out[mask] = t_dyn_Myr * 0.216 * (r**1.3 / np.log(1.0 + r)) * math.exp(1.9 * eta_circ) * (r_circ_frac**1.0)
+    return out
 
 
 def salpeter_growth_efolds(M_final, M_seed):

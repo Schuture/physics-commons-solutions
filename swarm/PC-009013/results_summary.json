@@ -855,24 +855,31 @@
       "log10_Ms": 2.0,
       "f_PBH_max_disk_halo": 3.0199517204020193e-06,
       "f_PBH_max_sph_halo": 0.00039810717055349735,
-      "M_cap_eff_infall_Msun": 1011426.2492889375,
-      "z_cap_infall": 27.307035175879395,
-      "M_cap_eff_EPS_multibranch_Msun": 4768078700.154684,
-      "z_cap_EPS": 29.02310924369748,
-      "EPS_boost_over_single_branch": 4714.212928037792,
+      "M_cap_eff_infall_Msun": 1033530.5366475207,
+      "z_cap_infall": 27.276150627615063,
+      "M_cap_eff_EPS_multibranch_Msun": 15338725762.981258,
+      "z_cap_EPS": 27.47071129707113,
+      "min_M1_over_Mp_EPS_nocut": 0.01144640539276638,
+      "EPS_boost_over_single_branch": 14841.095854541198,
+      "M_cap_eff_EPS_cut0025_Msun": 10620996253.900627,
+      "M_cap_eff_EPS_cut010_Msun": 4757920787.178764,
       "p_cap_full_disk": 1.0,
       "p_cap_full_hubble": 0.9999644801018078,
-      "p_cap_core_disk": 0.025384156860092766,
-      "p_cap_core_sph": 0.9662740455457632,
+      "p_cap_core_disk": 0.025931661490336877,
+      "p_cap_core_sph": 0.9686820347059447,
       "p_cap_EPS_disk": 1.0,
       "p_cap_EPS_sph": 1.0,
-      "f_QSO_P2_max_equal_fduty_core_disk": 0.025384156860092766,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.6346039215023191,
+      "f_QSO_P2_max_equal_fduty_core_disk": 0.025931661490336877,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.6482915372584219,
       "f_QSO_P2_max_fduty1.0_core_disk": 1.0,
       "f_QSO_P2_max_equal_fduty_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty0.1_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_EPS_sph": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 1.0,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 1.0,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 1.0,
       "f_QSO_P2_max_fduty1.0_full_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_full_hubble": 1.0,
       "req_fduty_lambda_eps0.1_to_1e9": 1.1123575284960394,
@@ -883,24 +890,31 @@
       "log10_Ms": 3.0,
       "f_PBH_max_disk_halo": 5.011872336272725e-08,
       "f_PBH_max_sph_halo": 5.011872336272725e-06,
-      "M_cap_eff_infall_Msun": 9246786.036287941,
-      "z_cap_infall": 24.145728643216078,
-      "M_cap_eff_EPS_multibranch_Msun": 6069268014.654251,
-      "z_cap_EPS": 24.92016806722689,
-      "EPS_boost_over_single_branch": 656.3651403672704,
+      "M_cap_eff_infall_Msun": 9134515.443213532,
+      "z_cap_infall": 24.163179916317993,
+      "M_cap_eff_EPS_multibranch_Msun": 19164685470.150307,
+      "z_cap_EPS": 23.482217573221757,
+      "min_M1_over_Mp_EPS_nocut": 0.015211273892396085,
+      "EPS_boost_over_single_branch": 2098.051679839095,
+      "M_cap_eff_EPS_cut0025_Msun": 14845541937.353313,
+      "M_cap_eff_EPS_cut010_Msun": 6060319445.491358,
       "p_cap_full_disk": 1.0,
       "p_cap_full_hubble": 0.641039078653026,
-      "p_cap_core_disk": 0.0003900371056957397,
-      "p_cap_core_sph": 0.03826017684369676,
-      "p_cap_EPS_disk": 0.22590192279279497,
-      "p_cap_EPS_sph": 0.9999999999924212,
-      "f_QSO_P2_max_equal_fduty_core_disk": 0.0003900371056957397,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.009750927642393492,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.09750927642393492,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.22590192279279497,
+      "p_cap_core_disk": 0.00038530235139533353,
+      "p_cap_core_sph": 0.037804532167925564,
+      "p_cap_EPS_disk": 0.5544919763436734,
+      "p_cap_EPS_sph": 1.0,
+      "f_QSO_P2_max_equal_fduty_core_disk": 0.00038530235139533353,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.009632558784883338,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.09632558784883338,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.5544919763436734,
       "f_QSO_P2_max_fduty0.1_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_EPS_sph": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 1.0,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 1.0,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 1.0,
       "f_QSO_P2_max_fduty1.0_full_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_full_hubble": 1.0,
       "req_fduty_lambda_eps0.1_to_1e9": 0.9534493101394622,
@@ -911,24 +925,31 @@
       "log10_Ms": 4.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 1e-07,
-      "M_cap_eff_infall_Msun": 84537109.90890405,
-      "z_cap_infall": 20.984422110552764,
-      "M_cap_eff_EPS_multibranch_Msun": 8985765255.747976,
-      "z_cap_EPS": 20.817226890756302,
-      "EPS_boost_over_single_branch": 106.2937361524531,
+      "M_cap_eff_infall_Msun": 86421447.21471883,
+      "z_cap_infall": 20.952928870292887,
+      "M_cap_eff_EPS_multibranch_Msun": 26280143248.449596,
+      "z_cap_EPS": 20.077405857740587,
+      "min_M1_over_Mp_EPS_nocut": 0.02009659982174779,
+      "EPS_boost_over_single_branch": 304.09283916705465,
+      "M_cap_eff_EPS_cut0025_Msun": 23836165542.115265,
+      "M_cap_eff_EPS_cut010_Msun": 8948016475.340841,
       "p_cap_full_disk": 0.3855804178684963,
       "p_cap_full_hubble": 0.097380488710335,
-      "p_cap_core_disk": 2.0636723193079298e-05,
-      "p_cap_core_sph": 0.0007113653469649206,
-      "p_cap_EPS_disk": 0.0021911729124136636,
-      "p_cap_EPS_sph": 0.07285062446027213,
-      "f_QSO_P2_max_equal_fduty_core_disk": 2.0636723193079298e-05,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.0005159180798269825,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.0051591807982698246,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.0021911729124136636,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.05477932281034159,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.5477932281034159,
+      "p_cap_core_disk": 2.1096712152113284e-05,
+      "p_cap_core_sph": 0.0007272159567948133,
+      "p_cap_EPS_disk": 0.006394891854451301,
+      "p_cap_EPS_sph": 0.19846097061078294,
+      "f_QSO_P2_max_equal_fduty_core_disk": 2.1096712152113284e-05,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.0005274178038028321,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.005274178038028321,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.006394891854451301,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.15987229636128253,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_EPS_sph": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 0.1450478511973552,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 1.0,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 0.054549448679613866,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.5454944867961387,
       "f_QSO_P2_max_fduty1.0_full_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_full_hubble": 1.0,
       "req_fduty_lambda_eps0.1_to_1e9": 0.7945410917828852,
@@ -939,24 +960,31 @@
       "log10_Ms": 5.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 2.899999999999997e-09,
-      "M_cap_eff_infall_Msun": 712048040.9249091,
-      "z_cap_infall": 17.940201005025123,
-      "M_cap_eff_EPS_multibranch_Msun": 15996867221.149345,
-      "z_cap_EPS": 17.495798319327733,
-      "EPS_boost_over_single_branch": 22.46599428933242,
+      "M_cap_eff_infall_Msun": 763807179.5811259,
+      "z_cap_infall": 17.839958158995817,
+      "M_cap_eff_EPS_multibranch_Msun": 39682971441.85678,
+      "z_cap_EPS": 17.061715481171547,
+      "min_M1_over_Mp_EPS_nocut": 0.02744978018751536,
+      "EPS_boost_over_single_branch": 51.95417443394423,
+      "M_cap_eff_EPS_cut0025_Msun": 39682971441.85678,
+      "M_cap_eff_EPS_cut010_Msun": 16001948842.77427,
       "p_cap_full_disk": 0.04754052857327684,
       "p_cap_full_hubble": 0.010193111999112658,
-      "p_cap_core_disk": 1.7382144065436478e-05,
-      "p_cap_core_sph": 1.7382144065436478e-05,
-      "p_cap_EPS_disk": 0.00039043430395646617,
-      "p_cap_EPS_sph": 0.00039043430395646617,
-      "f_QSO_P2_max_equal_fduty_core_disk": 1.7382144065436478e-05,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.00043455360163591195,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.0043455360163591195,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.00039043430395646617,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.009760857598911654,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.09760857598911654,
-      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.09760857598911654,
+      "p_cap_core_disk": 1.86456492862197e-05,
+      "p_cap_core_sph": 1.86456492862197e-05,
+      "p_cap_EPS_disk": 0.0009682592809340251,
+      "p_cap_EPS_sph": 0.0009682592809340251,
+      "f_QSO_P2_max_equal_fduty_core_disk": 1.86456492862197e-05,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.0004661412321554925,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.004661412321554925,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.0009682592809340251,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.02420648202335063,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.24206482023350628,
+      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.24206482023350628,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 0.02420648202335063,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 0.24206482023350628,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 0.009763957662009548,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.09763957662009548,
       "f_QSO_P2_max_fduty1.0_full_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_full_hubble": 1.0,
       "req_fduty_lambda_eps0.1_to_1e9": 0.6356328734263083,
@@ -967,24 +995,31 @@
       "log10_Ms": 6.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 2.899999999999997e-09,
-      "M_cap_eff_infall_Msun": 5997512963.612655,
-      "z_cap_infall": 14.895979899497487,
-      "M_cap_eff_EPS_multibranch_Msun": 36437121902.67523,
-      "z_cap_EPS": 14.17436974789916,
-      "EPS_boost_over_single_branch": 6.075371928954866,
+      "M_cap_eff_infall_Msun": 6306263584.06702,
+      "z_cap_infall": 14.824267782426778,
+      "M_cap_eff_EPS_multibranch_Msun": 67455948609.14172,
+      "z_cap_EPS": 14.143305439330543,
+      "min_M1_over_Mp_EPS_nocut": 0.041435613609200554,
+      "EPS_boost_over_single_branch": 10.696658601389794,
+      "M_cap_eff_EPS_cut0025_Msun": 67455948609.14172,
+      "M_cap_eff_EPS_cut010_Msun": 36242958511.32275,
       "p_cap_full_disk": 0.004858929281735036,
       "p_cap_full_hubble": 0.0010240170869014742,
-      "p_cap_core_disk": 1.4640834784751533e-05,
-      "p_cap_core_sph": 1.4640834784751533e-05,
-      "p_cap_EPS_disk": 8.89452119543499e-05,
-      "p_cap_EPS_sph": 8.89452119543499e-05,
-      "f_QSO_P2_max_equal_fduty_core_disk": 1.4640834784751533e-05,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.0003660208696187883,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.0036602086961878832,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 8.89452119543499e-05,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.0022236302988587475,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.022236302988587475,
-      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.022236302988587475,
+      "p_cap_core_disk": 1.5394535869961423e-05,
+      "p_cap_core_sph": 1.5394535869961423e-05,
+      "p_cap_EPS_disk": 0.00016465780446572875,
+      "p_cap_EPS_sph": 0.00016465780446572875,
+      "f_QSO_P2_max_equal_fduty_core_disk": 1.5394535869961423e-05,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.0003848633967490356,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.003848633967490356,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 0.00016465780446572875,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.004116445111643219,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.04116445111643219,
+      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.04116445111643219,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 0.004116445111643219,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 0.04116445111643219,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 0.002211781709338112,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.02211781709338112,
       "f_QSO_P2_max_fduty1.0_full_disk": 1.0,
       "f_QSO_P2_max_fduty1.0_full_hubble": 0.25600427172536855,
       "req_fduty_lambda_eps0.1_to_1e9": 0.4767246550697311,
@@ -995,24 +1030,31 @@
       "log10_Ms": 7.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 2.899999999999997e-09,
-      "M_cap_eff_infall_Msun": 46541288907.420555,
-      "z_cap_infall": 11.968844221105527,
-      "M_cap_eff_EPS_multibranch_Msun": 100460769403.4163,
-      "z_cap_EPS": 11.439075630252102,
-      "EPS_boost_over_single_branch": 2.158530022734261,
+      "M_cap_eff_infall_Msun": 45437336373.81165,
+      "z_cap_infall": 12.003138075313807,
+      "M_cap_eff_EPS_multibranch_Msun": 132731971580.55768,
+      "z_cap_EPS": 12.10041841004184,
+      "min_M1_over_Mp_EPS_nocut": 0.053715285527606085,
+      "EPS_boost_over_single_branch": 2.921209343975967,
+      "M_cap_eff_EPS_cut0025_Msun": 132731971580.55768,
+      "M_cap_eff_EPS_cut010_Msun": 100608221650.86253,
       "p_cap_full_disk": 0.00048695862284287017,
       "p_cap_full_hubble": 0.000102448926810772,
-      "p_cap_core_disk": 1.1361450037772336e-05,
-      "p_cap_core_sph": 1.1361450037772336e-05,
-      "p_cap_EPS_disk": 2.4523869608605864e-05,
-      "p_cap_EPS_sph": 2.4523869608605864e-05,
-      "f_QSO_P2_max_equal_fduty_core_disk": 1.1361450037772336e-05,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.0002840362509443084,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.002840362509443084,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 2.4523869608605864e-05,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.0006130967402151466,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.006130967402151466,
-      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.006130967402151466,
+      "p_cap_core_disk": 1.1091959607023583e-05,
+      "p_cap_core_sph": 1.1091959607023583e-05,
+      "p_cap_EPS_disk": 3.2401590805974934e-05,
+      "p_cap_EPS_sph": 3.2401590805974934e-05,
+      "f_QSO_P2_max_equal_fduty_core_disk": 1.1091959607023583e-05,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.00027729899017558957,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.0027729899017558957,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 3.2401590805974934e-05,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.0008100397701493733,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.008100397701493733,
+      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.008100397701493733,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 0.0008100397701493733,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 0.008100397701493733,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 0.0006139966077206571,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.006139966077206571,
       "f_QSO_P2_max_fduty1.0_full_disk": 0.12173965571071754,
       "f_QSO_P2_max_fduty1.0_full_hubble": 0.025612231702693,
       "req_fduty_lambda_eps0.1_to_1e9": 0.3178164367131541,
@@ -1023,24 +1065,31 @@
       "log10_Ms": 8.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 2.899999999999997e-09,
-      "M_cap_eff_infall_Msun": 260211726157.06476,
-      "z_cap_infall": 9.510050251256281,
-      "M_cap_eff_EPS_multibranch_Msun": 293954848397.0371,
-      "z_cap_EPS": 9.680672268907562,
-      "EPS_boost_over_single_branch": 1.1296756404421409,
+      "M_cap_eff_infall_Msun": 266889908648.51086,
+      "z_cap_infall": 9.473849372384937,
+      "M_cap_eff_EPS_multibranch_Msun": 293346942263.0954,
+      "z_cap_EPS": 9.668410041841003,
+      "min_M1_over_Mp_EPS_nocut": 0.10693313258030145,
+      "EPS_boost_over_single_branch": 1.0991308878951582,
+      "M_cap_eff_EPS_cut0025_Msun": 293346942263.0954,
+      "M_cap_eff_EPS_cut010_Msun": 293346942263.0954,
       "p_cap_full_disk": 4.870653636790401e-05,
       "p_cap_full_hubble": 1.0245365021921415e-05,
-      "p_cap_core_disk": 6.35218748790134e-06,
-      "p_cap_core_sph": 6.35218748790134e-06,
-      "p_cap_EPS_disk": 7.175908513068485e-06,
-      "p_cap_EPS_sph": 7.175908513068485e-06,
-      "f_QSO_P2_max_equal_fduty_core_disk": 6.35218748790134e-06,
-      "f_QSO_P2_max_fduty0.1_core_disk": 0.0001588046871975335,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.001588046871975335,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 7.175908513068485e-06,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.00017939771282671213,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.0017939771282671213,
-      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.0017939771282671213,
+      "p_cap_core_disk": 6.515212151336769e-06,
+      "p_cap_core_sph": 6.515212151336769e-06,
+      "p_cap_EPS_disk": 7.1610686041001514e-06,
+      "p_cap_EPS_sph": 7.1610686041001514e-06,
+      "f_QSO_P2_max_equal_fduty_core_disk": 6.515212151336769e-06,
+      "f_QSO_P2_max_fduty0.1_core_disk": 0.00016288030378341922,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.0016288030378341922,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 7.1610686041001514e-06,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 0.00017902671510250379,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.0017902671510250379,
+      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.0017902671510250379,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 0.00017902671510250379,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 0.0017902671510250379,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 0.00017902671510250379,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.0017902671510250379,
       "f_QSO_P2_max_fduty1.0_full_disk": 0.012176634091976002,
       "f_QSO_P2_max_fduty1.0_full_hubble": 0.002561341255480354,
       "req_fduty_lambda_eps0.1_to_1e9": 0.15890821835657706,
@@ -1051,24 +1100,31 @@
       "log10_Ms": 9.0,
       "f_PBH_max_disk_halo": 2.899999999999997e-09,
       "f_PBH_max_sph_halo": 2.899999999999997e-09,
-      "M_cap_eff_infall_Msun": 889707374464.5828,
-      "z_cap_infall": 7.753768844221105,
-      "M_cap_eff_EPS_multibranch_Msun": 889707374464.5828,
-      "z_cap_EPS": 8.117647058823529,
+      "M_cap_eff_infall_Msun": 909203065650.9377,
+      "z_cap_infall": 7.722803347280335,
+      "M_cap_eff_EPS_multibranch_Msun": 909203065650.9377,
+      "z_cap_EPS": 8.111924686192468,
+      "min_M1_over_Mp_EPS_nocut": 0.2554972811239838,
       "EPS_boost_over_single_branch": 1.0,
+      "M_cap_eff_EPS_cut0025_Msun": 909203065650.9377,
+      "M_cap_eff_EPS_cut010_Msun": 909203065650.9377,
       "p_cap_full_disk": 4.870760394792839e-06,
       "p_cap_full_hubble": 1.0245412257470221e-06,
-      "p_cap_core_disk": 2.1719235900885536e-06,
-      "p_cap_core_sph": 2.1719235900885536e-06,
-      "p_cap_EPS_disk": 2.1719235900885536e-06,
-      "p_cap_EPS_sph": 2.1719235900885536e-06,
-      "f_QSO_P2_max_equal_fduty_core_disk": 2.1719235900885536e-06,
-      "f_QSO_P2_max_fduty0.1_core_disk": 5.429808975221384e-05,
-      "f_QSO_P2_max_fduty1.0_core_disk": 0.0005429808975221384,
-      "f_QSO_P2_max_equal_fduty_EPS_disk": 2.1719235900885536e-06,
-      "f_QSO_P2_max_fduty0.1_EPS_disk": 5.429808975221384e-05,
-      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.0005429808975221384,
-      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.0005429808975221384,
+      "p_cap_core_disk": 2.219515760071289e-06,
+      "p_cap_core_sph": 2.219515760071289e-06,
+      "p_cap_EPS_disk": 2.219515760071289e-06,
+      "p_cap_EPS_sph": 2.219515760071289e-06,
+      "f_QSO_P2_max_equal_fduty_core_disk": 2.219515760071289e-06,
+      "f_QSO_P2_max_fduty0.1_core_disk": 5.548789400178222e-05,
+      "f_QSO_P2_max_fduty1.0_core_disk": 0.0005548789400178222,
+      "f_QSO_P2_max_equal_fduty_EPS_disk": 2.219515760071289e-06,
+      "f_QSO_P2_max_fduty0.1_EPS_disk": 5.548789400178222e-05,
+      "f_QSO_P2_max_fduty1.0_EPS_disk": 0.0005548789400178222,
+      "f_QSO_P2_max_fduty1.0_EPS_sph": 0.0005548789400178222,
+      "f_QSO_P2_max_fduty0.1_EPS_cut0025": 5.548789400178222e-05,
+      "f_QSO_P2_max_fduty1.0_EPS_cut0025": 0.0005548789400178222,
+      "f_QSO_P2_max_fduty0.1_EPS_cut010": 5.548789400178222e-05,
+      "f_QSO_P2_max_fduty1.0_EPS_cut010": 0.0005548789400178222,
       "f_QSO_P2_max_fduty1.0_full_disk": 0.0012176900986982098,
       "f_QSO_P2_max_fduty1.0_full_hubble": 0.00025613530643675553,
       "req_fduty_lambda_eps0.1_to_1e9": 0.0,
@@ -1081,39 +1137,171 @@
       "N_total": 26,
       "N_det": 21,
       "N_lower_Mdyn": 5,
-      "median_log10_MBH_Mdyn_det": -1.4685210829577449,
-      "max_log10_MBH_Mdyn_det": -0.5333441789585025,
-      "std_log10_MBH_Mdyn_det": 0.5802356224255503
+      "median_z": 6.33215,
+      "z_range": [
+        5.7788,
+        7.541
+      ],
+      "median_log10_Mdyn": 10.622756333907075,
+      "median_log10_MBH_Mdyn_det": -1.4685210829577446,
+      "max_log10_MBH_Mdyn_det": -0.5333441789585027,
+      "std_log10_MBH_Mdyn_det": 0.5802356224255504,
+      "OLS_det_dlogMBH_dlogMdyn": -0.02377937812877767,
+      "OLS_det_r": -0.023071633423912705,
+      "OLS_det_p": 0.9209269068426535
     },
-    "ALMA_vs_PHANES_s0_Mdyn2Mstar_logm0.70": {
+    "ALMA_PHANES_Table2_zi_s0_Mdyn2Mstar_fixedAstro": {
+      "median_mu_P": -1.5687860361400334,
+      "min_mu_P": -1.9876795125530666,
+      "max_mu_P": -1.306437126218384,
+      "f_best": 0.8526,
+      "delta_2lnL_best_vs_f0": 7.12524396643979,
+      "f95_upper_bayes_flat": 0.9386840007385174,
+      "f95_upper_profile_3.84": 0.9783022749856747
+    },
+    "ALMA_PHANES_Table2_zi_s0_Mdyn2Mstar_freeAstroSlope": {
+      "median_mu_P": -1.5687860361400334,
+      "min_mu_P": -1.9876795125530666,
+      "max_mu_P": -1.306437126218384,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.23487135516575447,
-      "f95_upper_profile_3.84": 0.20010983238573746
+      "f95_upper_bayes_flat": 0.6304140283929407,
+      "f95_upper_profile_3.84": 0.6410378080695939
     },
-    "ALMA_vs_PHANES_sm1_Mdyn2Mstar_logm0.10": {
+    "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_fixedAstro": {
+      "median_mu_P": -1.130416950666632,
+      "min_mu_P": -1.5764092705610402,
+      "max_mu_P": -0.9456014207944197,
+      "f_best": 0.7545999999999999,
+      "delta_2lnL_best_vs_f0": 3.394973498887296,
+      "f95_upper_bayes_flat": 0.8474244241158151,
+      "f95_upper_profile_3.84": 0.9111121915717869
+    },
+    "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_freeAstroSlope": {
+      "median_mu_P": -1.130416950666632,
+      "min_mu_P": -1.5764092705610402,
+      "max_mu_P": -0.9456014207944197,
+      "f_best": 0.049,
+      "delta_2lnL_best_vs_f0": 0.0455722498914497,
+      "f95_upper_bayes_flat": 0.49226243027980743,
+      "f95_upper_profile_3.84": 0.504907778885446
+    },
+    "ALMA_PHANES_Table2_z7_s0_Mdyn2Mstar_freeAstroSlope": {
+      "median_mu_P": -1.7600687408139262,
+      "min_mu_P": -2.245413324228428,
+      "max_mu_P": -1.5589459583059302,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.1254296053471495,
-      "f95_upper_profile_3.84": 0.08799097843685125
+      "f95_upper_bayes_flat": 0.6356183442452167,
+      "f95_upper_profile_3.84": 0.6691141553691166
     },
-    "ALMA_vs_PHANES_s0_conservative_Mdyn4Mstar_logm1.00": {
-      "f_best": 0.06,
-      "delta_2lnL_best_vs_f0": 0.034561730797790347,
-      "f95_upper_bayes_flat": 0.49652227530335863,
-      "f95_upper_profile_3.84": 0.5385987493545423
+    "ALMA_PHANES_Table2_zi_s0_Mdyn1Mstar_freeAstroSlope": {
+      "median_mu_P": -1.3767351452788237,
+      "min_mu_P": -1.7945514611098723,
+      "max_mu_P": -1.112279552190019,
+      "f_best": 0.0882,
+      "delta_2lnL_best_vs_f0": 0.05000002579011564,
+      "f95_upper_bayes_flat": 0.7045130400302688,
+      "f95_upper_profile_3.84": 0.7059359694712609
     },
-    "JWST_EIGER_vs_PHANES_s0_logm0.40": {
+    "ALMA_PHANES_Table2_zi_s0_Mdyn4Mstar_freeAstroSlope": {
+      "median_mu_P": -1.760836927001244,
+      "min_mu_P": -2.1808075639962627,
+      "max_mu_P": -1.500594700246749,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.7166894308018668,
-      "f95_upper_profile_3.84": 0.6630033262275503
+      "f95_upper_bayes_flat": 0.5584340767021196,
+      "f95_upper_profile_3.84": 0.46892612166791225
     },
-    "JWST_EIGER_vs_PHANES_sm1_logp0.20": {
+    "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_fixedAstro": {
+      "median_mu_P": -0.3507335146635473,
+      "min_mu_P": -0.7403737850071828,
+      "max_mu_P": -0.1355918229760551,
       "f_best": 0.0,
       "delta_2lnL_best_vs_f0": 0.0,
-      "f95_upper_bayes_flat": 0.532797476978396,
-      "f95_upper_profile_3.84": 0.47786306181506016
+      "f95_upper_bayes_flat": 0.1409489584969255,
+      "f95_upper_profile_3.84": 0.10176483876610969
+    },
+    "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_freeAstroSlope": {
+      "median_mu_P": -0.3507335146635473,
+      "min_mu_P": -0.7403737850071828,
+      "max_mu_P": -0.1355918229760551,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.12884035950567505,
+      "f95_upper_profile_3.84": 0.088489395666259
+    },
+    "ALMA_PHANES_Table2_z5_sm1_Mdyn2Mstar_fixedAstro": {
+      "median_mu_P": -0.46754789713691025,
+      "min_mu_P": -0.8610705323378589,
+      "max_mu_P": -0.30447537077907505,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.16226690461383214,
+      "f95_upper_profile_3.84": 0.12424533203025555
+    },
+    "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_fixedAstro": {
+      "median_mu_P": -4.605225036769555,
+      "min_mu_P": -5.248459976123099,
+      "max_mu_P": -4.349710573052784,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.13676561246325747,
+      "f95_upper_profile_3.84": 0.0950827151338773
+    },
+    "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_freeAstroSlope": {
+      "median_mu_P": -4.605225036769555,
+      "min_mu_P": -5.248459976123099,
+      "max_mu_P": -4.349710573052784,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.140835993332433,
+      "f95_upper_profile_3.84": 0.09818645454205949
+    },
+    "JWST_EIGER_PHANES_Table2_zi_s0_fixedAstro": {
+      "median_mu_P": -1.3253210000378601,
+      "min_mu_P": -1.7000201481865442,
+      "max_mu_P": -1.1985664846512236,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.5614368708373355,
+      "f95_upper_profile_3.84": 0.46292362598237086
+    },
+    "JWST_EIGER_PHANES_Table2_zi_s0_freeAstroSlope": {
+      "median_mu_P": -1.3253210000378601,
+      "min_mu_P": -1.7000201481865442,
+      "max_mu_P": -1.1985664846512236,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.5954121087212343,
+      "f95_upper_profile_3.84": 0.4931589919456648
+    },
+    "JWST_EIGER_PHANES_Table2_z5_s0_fixedAstro": {
+      "median_mu_P": -0.9393000340872826,
+      "min_mu_P": -1.2572002344602726,
+      "max_mu_P": -0.6554790561183275,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.826502003906077,
+      "f95_upper_profile_3.84": 0.8887687018811634
+    },
+    "JWST_EIGER_PHANES_Table2_zi_sm1_fixedAstro": {
+      "median_mu_P": -0.15717281654611437,
+      "min_mu_P": -0.414086902301289,
+      "max_mu_P": 0.17863693847191264,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.5556846521160153,
+      "f95_upper_profile_3.84": 0.4994364893688283
+    },
+    "JWST_EIGER_PHANES_Table2_zi_sm1_freeAstroSlope": {
+      "median_mu_P": -0.15717281654611437,
+      "min_mu_P": -0.414086902301289,
+      "max_mu_P": 0.17863693847191264,
+      "f_best": 0.0,
+      "delta_2lnL_best_vs_f0": 0.0,
+      "f95_upper_bayes_flat": 0.5755236888280904,
+      "f95_upper_profile_3.84": 0.5220008886582094
     }
   },
   "result5_discriminant_matrix": {
@@ -1237,49 +1425,209 @@
         }
       }
     },
-    "3_Host_MBH_Mstar_z6": {
+    "3_Host_MBH_Mstar_z6.5_lumQSO_PHANES_s0": {
       "breaks_embedded_P2": false,
-      "notes": "Single-epoch virial+SED scatter ~0.45 dex. Strong against Pop III, moderate against heavy DCBHs (Chon+2026 overlap).",
+      "notes": "PHANES Table 2 (s=0) at z=6.5, logM*=10.4 gives log10(M_BH/M_*)=-1.330 (vs DCBH -1.00, Pop III -1.30; sigma=0.45 dex). Shallow PHANES slope (gamma~0.64) washes out the overmassive excess at luminous quasar host masses, leaving s=0 weak vs DCBH and nearly degenerate vs Pop III.",
       "vs_DCBH": {
         "f=0.10": {
-          "E_2dll_per_QSO": 0.03261,
-          "N_QSO_3sigma": 276
+          "E_2dll_per_QSO": 0.00663,
+          "N_QSO_3sigma": 1357
         },
         "f=0.25": {
-          "E_2dll_per_QSO": 0.16095,
-          "N_QSO_3sigma": 56
+          "E_2dll_per_QSO": 0.03855,
+          "N_QSO_3sigma": 234
         },
         "f=0.50": {
-          "E_2dll_per_QSO": 0.5231,
-          "N_QSO_3sigma": 18
+          "E_2dll_per_QSO": 0.14278,
+          "N_QSO_3sigma": 64
         },
         "f=1.00": {
-          "E_2dll_per_QSO": 1.77778,
-          "N_QSO_3sigma": 6
+          "E_2dll_per_QSO": 0.53778,
+          "N_QSO_3sigma": 17
         }
       },
       "vs_PopIII": {
         "f=0.10": {
-          "E_2dll_per_QSO": 0.11596,
-          "N_QSO_3sigma": 78
+          "E_2dll_per_QSO": 4e-05,
+          "N_QSO_3sigma": 202136
         },
         "f=0.25": {
-          "E_2dll_per_QSO": 0.46869,
-          "N_QSO_3sigma": 20
+          "E_2dll_per_QSO": 0.00028,
+          "N_QSO_3sigma": 32360
         },
         "f=0.50": {
-          "E_2dll_per_QSO": 1.32634,
+          "E_2dll_per_QSO": 0.00111,
+          "N_QSO_3sigma": 8096
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 0.00444,
+          "N_QSO_3sigma": 2026
+        }
+      }
+    },
+    "3b_Host_MBH_Mstar_z5_lumQSO_PHANES_s0": {
+      "breaks_embedded_P2": false,
+      "notes": "z=5 sensitivity at logM*=10.4: PHANES s=0 gives log10(M_BH/M_*)=-0.856.",
+      "vs_DCBH": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.00107,
+          "N_QSO_3sigma": 8434
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.00658,
+          "N_QSO_3sigma": 1368
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 0.02592,
+          "N_QSO_3sigma": 348
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 0.1024,
+          "N_QSO_3sigma": 88
+        }
+      },
+      "vs_PopIII": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.01401,
+          "N_QSO_3sigma": 643
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.0766,
+          "N_QSO_3sigma": 118
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 0.2692,
+          "N_QSO_3sigma": 34
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 0.97351,
+          "N_QSO_3sigma": 10
+        }
+      }
+    },
+    "3c_Host_MBH_Mstar_z6.5_lumQSO_PHANES_sm1": {
+      "breaks_embedded_P2": false,
+      "notes": "Maximally retrograde PHANES (s=-1) at z=6.5, logM*=10.4 stays strongly overmassive (log10(M_BH/M_*)=-0.052), retaining strong discriminant power.",
+      "vs_DCBH": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.13729,
+          "N_QSO_3sigma": 66
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.53954,
+          "N_QSO_3sigma": 17
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 1.49797,
           "N_QSO_3sigma": 7
         },
         "f=1.00": {
-          "E_2dll_per_QSO": 4.0,
+          "E_2dll_per_QSO": 4.43804,
+          "N_QSO_3sigma": 3
+        }
+      },
+      "vs_PopIII": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.33424,
+          "N_QSO_3sigma": 27
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 1.13801,
+          "N_QSO_3sigma": 8
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 2.86382,
+          "N_QSO_3sigma": 4
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 7.69138,
+          "N_QSO_3sigma": 2
+        }
+      }
+    },
+    "3d_Host_MBH_Mstar_z6.5_lowMass_logMstar9_PHANES_s0": {
+      "breaks_embedded_P2": false,
+      "notes": "Lower-mass reference (M_*=1e9 Msun at z=6.5): PHANES s=0 gives log10(M_BH/M_*)=-0.822 (rising to -0.380 at z=5).",
+      "vs_DCBH": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.00166,
+          "N_QSO_3sigma": 5435
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.01015,
+          "N_QSO_3sigma": 887
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 0.03963,
+          "N_QSO_3sigma": 228
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 0.15559,
+          "N_QSO_3sigma": 58
+        }
+      },
+      "vs_PopIII": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.01703,
+          "N_QSO_3sigma": 529
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.09125,
+          "N_QSO_3sigma": 99
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 0.3154,
+          "N_QSO_3sigma": 29
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 1.12596,
+          "N_QSO_3sigma": 8
+        }
+      }
+    },
+    "4_Host_Metallicity_Z_z6_7_lumQSO_PHANES": {
+      "breaks_embedded_P2": false,
+      "notes": "Mass-consistent PHANES s=0 metallicity at M_BH~1e9 Msun, z~7 (Z~0.1 Zsun vs >=0.5 Zsun astrophysical, Dayal 2026 Sec. 4.2). Remains the #1 galactic probe for Channel P1, blind to P2.",
+      "vs_DCBH": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.05207,
+          "N_QSO_3sigma": 173
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.23972,
+          "N_QSO_3sigma": 38
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 0.74168,
+          "N_QSO_3sigma": 13
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 2.41975,
+          "N_QSO_3sigma": 4
+        }
+      },
+      "vs_PopIII": {
+        "f=0.10": {
+          "E_2dll_per_QSO": 0.13289,
+          "N_QSO_3sigma": 68
+        },
+        "f=0.25": {
+          "E_2dll_per_QSO": 0.50939,
+          "N_QSO_3sigma": 18
+        },
+        "f=0.50": {
+          "E_2dll_per_QSO": 1.39408,
+          "N_QSO_3sigma": 7
+        },
+        "f=1.00": {
+          "E_2dll_per_QSO": 4.03006,
           "N_QSO_3sigma": 3
         }
       }
     },
-    "4_Host_Metallicity_Z_z6_7": {
+    "4b_Host_Metallicity_Z_z6_7_ultraMetalPoor": {
       "breaks_embedded_P2": false,
-      "notes": "Strongest per-object galactic discriminant for Channel P1 (isolated PBHs suppressing early SF); does not catch P2 embedded PBHs.",
+      "notes": "Lower-mass / QSO1-like ultra-metal-poor regime (Z<=1e-2 Zsun vs 0.3-0.5 Zsun astrophysical; Dayal & Maiolino 2026 Sec. 3.4, Zhang+2025).",
       "vs_DCBH": {
         "f=0.10": {
           "E_2dll_per_QSO": 0.72084,
@@ -1398,11 +1746,15 @@
         "n_gh": 40,
         "n_r_proj": 60,
         "n_cyl": 24,
+        "n_z_eps": 60,
+        "n_M_eps": 300,
         "b_EIGER_1siglo": 14.668903017468628,
         "f_max_EIGER_1siglo": 0.4109698078782535,
         "ll_ASPIRE_mix_test": -64.96774219412964,
         "w_tophat_0.33deg": 0.8589744490263524,
-        "chi_cyl_EIGER_bin6": 12.272296656997087
+        "chi_cyl_EIGER_bin6": 12.272296656997087,
+        "f_P2_EPS_nocut_1e5": 0.24022508727511438,
+        "f_P2_EPS_nocut_1e6": 0.040337454971811626
       },
       {
         "grid_level": "Baseline",
@@ -1411,11 +1763,15 @@
         "n_gh": 80,
         "n_r_proj": 120,
         "n_cyl": 48,
+        "n_z_eps": 240,
+        "n_M_eps": 1200,
         "b_EIGER_1siglo": 14.676061951256806,
         "f_max_EIGER_1siglo": 0.4109741109826132,
         "ll_ASPIRE_mix_test": -64.99781279416604,
         "w_tophat_0.33deg": 0.8571179118631552,
-        "chi_cyl_EIGER_bin6": 12.272296657001599
+        "chi_cyl_EIGER_bin6": 12.272296657001599,
+        "f_P2_EPS_nocut_1e5": 0.24206482023350628,
+        "f_P2_EPS_nocut_1e6": 0.04116445111643219
       },
       {
         "grid_level": "Refined+1",
@@ -1424,11 +1780,15 @@
         "n_gh": 160,
         "n_r_proj": 200,
         "n_cyl": 80,
+        "n_z_eps": 480,
+        "n_M_eps": 2400,
         "b_EIGER_1siglo": 14.67801096306418,
         "f_max_EIGER_1siglo": 0.4109670230283961,
         "ll_ASPIRE_mix_test": -64.99727948237356,
         "w_tophat_0.33deg": 0.8568443422335152,
-        "chi_cyl_EIGER_bin6": 12.272296657001588
+        "chi_cyl_EIGER_bin6": 12.272296657001588,
+        "f_P2_EPS_nocut_1e5": 0.24204801359800632,
+        "f_P2_EPS_nocut_1e6": 0.041078346621675754
       }
     ],
     "rel_diff_baseline_vs_refined": {
@@ -1436,7 +1796,9 @@
       "f_max_EIGER_1siglo": 1.7247014529000784e-05,
       "ll_ASPIRE_mix_test": 8.205140226295855e-06,
       "w_tophat_0.33deg": 0.00031927576125072266,
-      "chi_cyl_EIGER_bin6": 8.68471593727391e-16
+      "chi_cyl_EIGER_bin6": 8.68471593727391e-16,
+      "f_P2_EPS_nocut_1e5": 6.943513086572481e-05,
+      "f_P2_EPS_nocut_1e6": 0.002096104196924984
     }
   }
 }

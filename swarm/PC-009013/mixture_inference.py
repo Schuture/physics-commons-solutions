@@ -12,7 +12,7 @@ mixture_inference.py — Main computational engine for PC-009013:
 
 Run with:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-009013/mixture_inference.py
+      python3 mixture_inference.py
 """
 import os
 import math
@@ -459,107 +459,159 @@ def run_result2_joint_mixture(lps, n_gh=80, n_r_proj=120, n_f_grid=101):
 
 
 # ===========================================================================
-# RESULT 3: CHANNEL P2 CLOSURE THEOREM (EMBEDDED PBHs IN MASSIVE LCDM HALOS)
+# RESULT 3: CHANNEL P2 MODEL BOUNDS (EMBEDDED PBHs IN MASSIVE LCDM HALOS)
 # ===========================================================================
-def run_result3_channel_p2(lps=None):
+def compute_eps_multibranch_capture(lps, M_s, z_obs=6.60, M_h_obs=10.0**12.3,
+                                    dress_mode="infall", alpha_mah=0.70, eta_circ=0.5,
+                                    maj_frac=0.0, use_eps_N1_Mp=False, n_z=240, n_M=1200,
+                                    _precomp=None):
     """
-    Exact Poisson Halo-Capture + Boylan-Kolchin Dynamical Friction (both single main-progenitor
-    branch AND EPS multi-branch hierarchical progenitor tree) + Planck CMB Accretion
-    + COBE/FIRAS mu-distortion + Salpeter Growth closure for Channel P2 (PBHs embedded
-    inside massive M_h = 10^{12.3} Msun LCDM quasar halos at z = 6.6).
+    EPS multi-branch hierarchical dynamical-friction capture integral (Lacey & Cole 1993):
+    At each epoch z_1 in [z_obs + 0.15, 30], integrate M_0 * f_EPS(M_1, z_1 | M_0, z_obs) dlnM_1
+    over all progenitor branches M_1 >= maj_frac * M_prog(z_1) satisfying two-stage
+    Boylan-Kolchin (2008) dynamical friction sinking into the central nucleus before z_obs:
+      t_df(M_sub(M_s, z_1), M_1, z_1) + t_df(M_1, M_prog(z_1), z_1) * 1_{M_1 < M_prog} <= t(z_obs) - t(z_1).
+    Setting maj_frac = 0.0 (headline) removes any artificial progenitor mass-ratio cut so that
+    dynamical friction alone determines the minimum captured M_1 / M_prog.
+    Floored at the single main-progenitor branch DF capture mass for monotonicity at high M_s.
     """
-    if lps is None:
-        lps = cp.LinearPowerSpectrum(n_k=2400)
-    z_obs = 6.60
-    t_obs = cp.cosmic_age_Myr(z_obs)
-    M_h_obs = 10.0**12.3  # Representative ASPIRE/EIGER luminous quasar host halo
-    f_cdm_m = cp.OMEGA_CDM / cp.OMEGA_M  # 0.8418
+    t_obs = cp.cosmic_age_Myr(z_obs) if _precomp is None else _precomp["t_obs"]
+    if _precomp is None:
+        D0 = cp.linear_growth_factor(z_obs)
+        sig0, _ = lps.sigma_and_dlnsigma_dlnM(M_h_obs, z=0.0)
+        S0 = sig0**2
+        dc0 = cp.DELTA_C / D0
+        lnM_eps = np.linspace(math.log(1e4), math.log(0.9999 * M_h_obs), n_M)
+        M_eps_arr = np.exp(lnM_eps)
+        dln = lnM_eps[1] - lnM_eps[0]
+        sig_eps, dlnsig_eps = lps.sigma_and_dlnsigma_dlnM(M_eps_arr, z=0.0)
+        S_eps = sig_eps**2
+        dS_dlnM_eps = 2.0 * S_eps * dlnsig_eps
+        dS_eps = np.maximum(S_eps - S0, 1e-12)
+        zs = np.linspace(z_obs + 0.15, 30.0, n_z)
+        dts = np.array([t_obs - cp.cosmic_age_Myr(z1) for z1 in zs])
+        D1s = np.array([cp.linear_growth_factor(z1) for z1 in zs])
+        t_dyns = np.array([0.1 * cp.hubble_time_Myr(z1) for z1 in zs])
+        f_eps_list = []
+        Mp_N1_list = []
+        for iz in range(n_z):
+            dw = cp.DELTA_C / D1s[iz] - dc0
+            f_eps = (1.0 / math.sqrt(2.0 * math.pi)) * (dw / dS_eps**1.5) * np.exp(-0.5 * dw**2 / dS_eps) * dS_dlnM_eps
+            f_eps_list.append(f_eps)
+            dN_dlnM = (M_h_obs / M_eps_arr) * f_eps
+            N_gt = np.cumsum((0.5 * (dN_dlnM[::-1][:-1] + dN_dlnM[::-1][1:]) * dln))[::-1]
+            N_gt = np.append(N_gt, 0.0)
+            Mp_N1_list.append(float(M_eps_arr[int(np.argmin(np.abs(N_gt - 1.0)))]))
+    else:
+        lnM_eps = _precomp["lnM_eps"]
+        M_eps_arr = _precomp["M_eps_arr"]
+        zs = _precomp["zs"]
+        dts = _precomp["dts"]
+        t_dyns = _precomp["t_dyns"]
+        f_eps_list = _precomp["f_eps_list"]
+        Mp_N1_list = _precomp["Mp_N1_list"]
 
-    # Precompute EPS conditional progenitor mass-fraction grid (Lacey & Cole 1993)
+    Mp_arr = np.array(Mp_N1_list) if use_eps_N1_Mp else M_h_obs * np.exp(-alpha_mah * (zs - z_obs))
+
+    # Single main-progenitor branch DF capture mass (evaluated on the same z grid)
+    M_1b = float(Mp_arr[-1])
+    z_1b = float(zs[-1])
+    for iz, z1 in enumerate(zs):
+        Mp = float(Mp_arr[iz])
+        if dress_mode == "infall":
+            M_sub = cp.pbh_dressed_halo_mass_infall(M_s, z1)
+        elif dress_mode == "phanes_capped":
+            M_sub = min(Mp, cp.phanes_seed_halo_mass(M_s, z_target=z1)) if M_s <= 1e4 else min(Mp, cp.pbh_dressed_halo_mass_infall(M_s, z1) * 10.0)
+        else:
+            M_sub = M_s
+        if cp.boylan_kolchin_t_df_Myr(M_sub, Mp, z1, eta_circ=eta_circ) <= dts[iz] and Mp > M_1b:
+            M_1b = Mp
+            z_1b = float(z1)
+    M_1b = float(min(M_1b, M_h_obs))
+
+    # Multi-branch EPS integral
+    best_M = float(Mp_arr[-1])
+    best_z = float(zs[-1])
+    best_min_ratio = 1.0
+    for iz, z1 in enumerate(zs):
+        Mp = float(Mp_arr[iz])
+        dt = float(dts[iz])
+        if dress_mode == "infall":
+            M_sub = cp.pbh_dressed_halo_mass_infall(M_s, z1)
+        elif dress_mode == "phanes_capped":
+            M_sub = cp.phanes_seed_halo_mass(M_s, z_target=z1) if M_s <= 1e4 else cp.pbh_dressed_halo_mass_infall(M_s, z1) * 10.0
+        else:
+            M_sub = M_s
+        t1 = cp.boylan_kolchin_t_df_Myr_vec(M_sub, M_eps_arr, t_dyns[iz], eta_circ=eta_circ)
+        t2 = np.where(M_eps_arr >= Mp, 0.0, cp.boylan_kolchin_t_df_Myr_vec(M_eps_arr, Mp, t_dyns[iz], eta_circ=eta_circ))
+        elig = (M_eps_arr >= maj_frac * Mp) & ((t1 + t2) <= dt)
+        if not np.any(elig):
+            continue
+        M_tot_z1 = M_h_obs * float(np.trapezoid(np.where(elig, f_eps_list[iz], 0.0), lnM_eps))
+        if M_tot_z1 > best_M:
+            best_M = M_tot_z1
+            best_z = float(z1)
+            best_min_ratio = float(M_eps_arr[elig][0] / Mp)
+
+    M_eps_final = float(max(min(best_M, M_h_obs), M_1b))
+    return {
+        "M_eff_1b": M_1b,
+        "z_cap_1b": z_1b,
+        "M_eff_eps": M_eps_final,
+        "z_cap_eps": best_z,
+        "min_M1_over_Mp": best_min_ratio,
+    }
+
+
+def precompute_eps_grid(lps, z_obs=6.60, M_h_obs=10.0**12.3, n_z=240, n_M=1200):
+    """Precompute EPS conditional progenitor grids once for fast vectorized capture sweeps."""
+    t_obs = cp.cosmic_age_Myr(z_obs)
     D0 = cp.linear_growth_factor(z_obs)
     sig0, _ = lps.sigma_and_dlnsigma_dlnM(M_h_obs, z=0.0)
     S0 = sig0**2
     dc0 = cp.DELTA_C / D0
-    lnM_eps = np.linspace(math.log(1e4), math.log(0.9999 * M_h_obs), 600)
+    lnM_eps = np.linspace(math.log(1e4), math.log(0.9999 * M_h_obs), n_M)
     M_eps_arr = np.exp(lnM_eps)
+    dln = lnM_eps[1] - lnM_eps[0]
     sig_eps, dlnsig_eps = lps.sigma_and_dlnsigma_dlnM(M_eps_arr, z=0.0)
     S_eps = sig_eps**2
     dS_dlnM_eps = 2.0 * S_eps * dlnsig_eps
     dS_eps = np.maximum(S_eps - S0, 1e-12)
+    zs = np.linspace(z_obs + 0.15, 30.0, n_z)
+    dts = np.array([t_obs - cp.cosmic_age_Myr(z1) for z1 in zs])
+    D1s = np.array([cp.linear_growth_factor(z1) for z1 in zs])
+    t_dyns = np.array([0.1 * cp.hubble_time_Myr(z1) for z1 in zs])
+    f_eps_list = []
+    Mp_N1_list = []
+    for iz in range(n_z):
+        dw = cp.DELTA_C / D1s[iz] - dc0
+        f_eps = (1.0 / math.sqrt(2.0 * math.pi)) * (dw / dS_eps**1.5) * np.exp(-0.5 * dw**2 / dS_eps) * dS_dlnM_eps
+        f_eps_list.append(f_eps)
+        dN_dlnM = (M_h_obs / M_eps_arr) * f_eps
+        N_gt = np.cumsum((0.5 * (dN_dlnM[::-1][:-1] + dN_dlnM[::-1][1:]) * dln))[::-1]
+        N_gt = np.append(N_gt, 0.0)
+        Mp_N1_list.append(float(M_eps_arr[int(np.argmin(np.abs(N_gt - 1.0)))]))
+    return {
+        "t_obs": t_obs, "lnM_eps": lnM_eps, "M_eps_arr": M_eps_arr,
+        "zs": zs, "dts": dts, "t_dyns": t_dyns,
+        "f_eps_list": f_eps_list, "Mp_N1_list": Mp_N1_list,
+    }
 
-    # Main-progenitor halo mass assembly history M_prog(z) backward from M_h(6.6) = 10^{12.3} Msun
-    # using standard exponential MAH M(z) = M_0 * exp(-alpha_mah * (z - z_obs)),
-    # calibrated to Behroozi+2013 / Correa+2015 / Trac+2015 at z~6-15: alpha_mah ~ 0.65-0.80
-    def M_prog(z, alpha_mah=0.70):
-        return M_h_obs * math.exp(-alpha_mah * (z - z_obs))
 
-    def effective_df_capture_mass(M_s, dress_mode="infall", alpha_mah=0.70):
-        """
-        Single main-progenitor branch DF capture mass M_prog(z_m) along z_m in [z_obs, 30]
-        such that t_df(M_sub(M_s, z_m), M_prog(z_m), z_m) <= t(z_obs) - t(z_m).
-        """
-        zs = np.linspace(z_obs + 0.1, 30.0, 200)
-        M_eff = 0.0
-        z_best = 30.0
-        for zm in zs:
-            dt_avail = t_obs - cp.cosmic_age_Myr(zm)
-            Mp = M_prog(zm, alpha_mah=alpha_mah)
-            if dress_mode == "infall":
-                M_sub = cp.pbh_dressed_halo_mass_infall(M_s, zm)
-            elif dress_mode == "phanes_capped":
-                M_sub = min(Mp, cp.phanes_seed_halo_mass(M_s, z_target=zm)) if M_s <= 3e4 else min(Mp, cp.pbh_dressed_halo_mass_infall(M_s, zm) * 10.0)
-            else:
-                M_sub = M_s
-            t_df = cp.boylan_kolchin_t_df_Myr(M_sub, Mp, zm, eta_circ=0.5, r_circ_frac=1.0)
-            if t_df <= dt_avail and Mp > M_eff:
-                M_eff = Mp
-                z_best = float(zm)
-        M_core_30 = M_prog(30.0, alpha_mah=alpha_mah)
-        if M_eff < M_core_30:
-            M_eff = M_core_30
-            z_best = 30.0
-        return float(min(M_eff, M_h_obs)), z_best
-
-    def effective_eps_multibranch_capture_mass(M_s, dress_mode="infall", alpha_mah=0.70, eta_circ=0.5, maj_frac=0.10):
-        """
-        EPS multi-branch hierarchical capture integral (Lacey & Cole 1993):
-        At each epoch z_1 in [z_obs+0.15, 30], integrate M_0 * f_EPS(M_1, z_1 | M_0, z_obs) dlnM_1
-        over ALL major-merger progenitor branches M_1 >= maj_frac * M_prog(z_1) satisfying two-stage
-        dynamical friction sinking into the final central nucleus before z_obs:
-          t_df(M_sub(M_s, z_1), M_1, z_1) + t_df(M_1, M_prog(z_1), z_1) * 1_{M_1 < M_prog} <= t(z_obs) - t(z_1).
-        Taking max over z_1 avoids double-counting the same Lagrangian mass across epochs; floored at
-        single-branch M_eff for exact monotonicity at high M_s.
-        """
-        zs = np.linspace(z_obs + 0.15, 30.0, 120)
-        best_M = M_prog(30.0, alpha_mah=alpha_mah)
-        best_z = 30.0
-        for z1 in zs:
-            dt = t_obs - cp.cosmic_age_Myr(z1)
-            D1 = cp.linear_growth_factor(z1)
-            dw = cp.DELTA_C / D1 - dc0
-            f_eps = (1.0 / math.sqrt(2.0 * math.pi)) * (dw / dS_eps**1.5) * np.exp(-0.5 * dw**2 / dS_eps) * dS_dlnM_eps
-            Mp = M_prog(z1, alpha_mah=alpha_mah)
-            if dress_mode == "infall":
-                M_sub = cp.pbh_dressed_halo_mass_infall(M_s, z1)
-            elif dress_mode == "phanes_capped":
-                M_sub = cp.phanes_seed_halo_mass(M_s, z_target=z1) if M_s <= 3e4 else cp.pbh_dressed_halo_mass_infall(M_s, z1) * 10.0
-            else:
-                M_sub = M_s
-            elig = np.zeros_like(M_eps_arr, dtype=bool)
-            for i, M1 in enumerate(M_eps_arr):
-                if M1 < maj_frac * Mp:
-                    continue
-                t1 = 0.0 if M1 <= M_sub else cp.boylan_kolchin_t_df_Myr(M_sub, M1, z1, eta_circ=eta_circ)
-                if t1 > dt:
-                    continue
-                t2 = 0.0 if M1 >= Mp else cp.boylan_kolchin_t_df_Myr(M1, Mp, z1, eta_circ=eta_circ)
-                if t1 + t2 <= dt:
-                    elig[i] = True
-            M_tot_z1 = M_h_obs * float(np.trapezoid(np.where(elig, f_eps, 0.0), lnM_eps))
-            if M_tot_z1 > best_M:
-                best_M = M_tot_z1
-                best_z = float(z1)
-        return float(min(best_M, M_h_obs)), best_z
+def run_result3_channel_p2(lps=None, n_z=240, n_M=1200):
+    """
+    Poisson Halo-Capture + Boylan-Kolchin Dynamical Friction (single main-progenitor branch,
+    cut-free EPS multi-branch hierarchical progenitor tree [headline: maj_frac=0.0, plus
+    maj_frac=0.025 and 0.10 comparison], and DF-free full-halo upper envelope) + Planck CMB
+    Accretion + COBE/FIRAS mu-distortion + Salpeter Growth bounds for Channel P2 (PBHs
+    embedded inside massive M_h = 10^{12.3} Msun LCDM quasar halos at z = 6.6).
+    """
+    if lps is None:
+        lps = cp.LinearPowerSpectrum(n_k=2400)
+    z_obs = 6.60
+    M_h_obs = 10.0**12.3  # Representative ASPIRE/EIGER luminous quasar host halo
+    f_cdm_m = cp.OMEGA_CDM / cp.OMEGA_M  # 0.8418
+    precomp = precompute_eps_grid(lps, z_obs=z_obs, M_h_obs=M_h_obs, n_z=n_z, n_M=n_M)
 
     rows = []
     f_duty_obs = 0.004  # EIGER/ASPIRE luminous UV-bright duty cycle (~0.3-0.4%)
@@ -569,30 +621,29 @@ def run_result3_channel_p2(lps=None):
         f_sph = float(cp.f_pbh_cmb_accretion_limit(Ms, "spherical_halo"))
         f_hub = float(cp.f_pbh_cmb_accretion_limit(Ms, "hubble_ceiling"))
 
-        # Full Lagrangian capture (ignoring dynamical friction — absolute conservative upper bound)
-        lam_full_disk = f_disk * f_cdm_m * (M_h_obs / Ms)
-        p_full_disk = 1.0 - math.exp(-lam_full_disk)
-        lam_full_hub = f_hub * f_cdm_m * (M_h_obs / Ms)
-        p_full_hub = 1.0 - math.exp(-lam_full_hub)
+        # Tier 3: DF-free full-halo upper envelope (independent of merger-tree dynamics)
+        p_full_disk = 1.0 - math.exp(-f_disk * f_cdm_m * (M_h_obs / Ms))
+        p_full_hub = 1.0 - math.exp(-f_hub * f_cdm_m * (M_h_obs / Ms))
 
-        # Tier 1: Single main-branch DF core capture (exact Bertschinger/Carr-Silk infall dress)
-        M_eff_infall, z_cap_infall = effective_df_capture_mass(Ms, dress_mode="infall")
-        lam_core_disk = f_disk * f_cdm_m * (M_eff_infall / Ms)
-        p_core_disk = 1.0 - math.exp(-lam_core_disk)
-        lam_core_sph = f_sph * f_cdm_m * (M_eff_infall / Ms)
-        p_core_sph = 1.0 - math.exp(-lam_core_sph)
+        # Tier 2 (Headline): Cut-free EPS multi-branch hierarchical progenitor DF (maj_frac = 0.0)
+        res_nocut = compute_eps_multibranch_capture(lps, Ms, z_obs, M_h_obs, maj_frac=0.0, _precomp=precomp)
+        # Comparison cuts: maj_frac = 0.025 (BK08 calibration limit) and 0.10 (major-merger-only)
+        res_0025 = compute_eps_multibranch_capture(lps, Ms, z_obs, M_h_obs, maj_frac=0.025, _precomp=precomp)
+        res_010 = compute_eps_multibranch_capture(lps, Ms, z_obs, M_h_obs, maj_frac=0.10, _precomp=precomp)
 
-        # Tier 2: EPS multi-branch hierarchical progenitor DF capture (floored at single-branch)
-        M_eff_eps_raw, z_cap_eps = effective_eps_multibranch_capture_mass(Ms, dress_mode="infall")
-        M_eff_eps = max(M_eff_eps_raw, M_eff_infall)
-        lam_eps_disk = f_disk * f_cdm_m * (M_eff_eps / Ms)
-        p_eps_disk = 1.0 - math.exp(-lam_eps_disk)
-        lam_eps_sph = f_sph * f_cdm_m * (M_eff_eps / Ms)
-        p_eps_sph = 1.0 - math.exp(-lam_eps_sph)
+        M_eff_infall = res_nocut["M_eff_1b"]
+        z_cap_infall = res_nocut["z_cap_1b"]
+        M_eff_eps = res_nocut["M_eff_eps"]
+        z_cap_eps = res_nocut["z_cap_eps"]
 
-        # Required <f_duty * lambda_Edd> to grow Ms -> 1e9 Msun from z=30 to z=6.6 at eps=0.1
+        p_core_disk = 1.0 - math.exp(-f_disk * f_cdm_m * (M_eff_infall / Ms))
+        p_core_sph = 1.0 - math.exp(-f_sph * f_cdm_m * (M_eff_infall / Ms))
+        p_eps_disk = 1.0 - math.exp(-f_disk * f_cdm_m * (M_eff_eps / Ms))
+        p_eps_sph = 1.0 - math.exp(-f_sph * f_cdm_m * (M_eff_eps / Ms))
+        p_eps_0025 = 1.0 - math.exp(-f_disk * f_cdm_m * (res_0025["M_eff_eps"] / Ms))
+        p_eps_010 = 1.0 - math.exp(-f_disk * f_cdm_m * (res_010["M_eff_eps"] / Ms))
+
         flam_req_eps01 = cp.required_duty_lambda_product(1e9, Ms, z_obs, z_start=30.0, eps=0.1)
-        # Gaussian mu-distortion check (A = 0.03 needed for Gaussian beta ~ 1e-12 -> f_PBH ~ 1e-9)
         kp = cp.pbh_mass_to_k_Mpc_inv(Ms)
         _, _, mu_gauss = cp.mu_distortion_lognormal(0.03, kp, 0.5, f_nl_tilde=0.0, include_lcdm=False)
         gauss_mu_excluded = bool(mu_gauss > 4.7e-5)
@@ -605,14 +656,17 @@ def run_result3_channel_p2(lps=None):
             "z_cap_infall": z_cap_infall,
             "M_cap_eff_EPS_multibranch_Msun": M_eff_eps,
             "z_cap_EPS": z_cap_eps,
+            "min_M1_over_Mp_EPS_nocut": res_nocut["min_M1_over_Mp"],
             "EPS_boost_over_single_branch": M_eff_eps / max(M_eff_infall, 1.0),
+            "M_cap_eff_EPS_cut0025_Msun": res_0025["M_eff_eps"],
+            "M_cap_eff_EPS_cut010_Msun": res_010["M_eff_eps"],
             "p_cap_full_disk": p_full_disk,
             "p_cap_full_hubble": p_full_hub,
             "p_cap_core_disk": p_core_disk,
             "p_cap_core_sph": p_core_sph,
             "p_cap_EPS_disk": p_eps_disk,
             "p_cap_EPS_sph": p_eps_sph,
-            # Channel P2 upper bound on f_QSO^{P2}:
+            # Channel P2 upper bounds on f_QSO^{P2}:
             "f_QSO_P2_max_equal_fduty_core_disk": p_core_disk,
             "f_QSO_P2_max_fduty0.1_core_disk": min(1.0, (0.1 / f_duty_obs) * p_core_disk),
             "f_QSO_P2_max_fduty1.0_core_disk": min(1.0, (1.0 / f_duty_obs) * p_core_disk),
@@ -620,6 +674,10 @@ def run_result3_channel_p2(lps=None):
             "f_QSO_P2_max_fduty0.1_EPS_disk": min(1.0, (0.1 / f_duty_obs) * p_eps_disk),
             "f_QSO_P2_max_fduty1.0_EPS_disk": min(1.0, (1.0 / f_duty_obs) * p_eps_disk),
             "f_QSO_P2_max_fduty1.0_EPS_sph": min(1.0, (1.0 / f_duty_obs) * p_eps_sph),
+            "f_QSO_P2_max_fduty0.1_EPS_cut0025": min(1.0, (0.1 / f_duty_obs) * p_eps_0025),
+            "f_QSO_P2_max_fduty1.0_EPS_cut0025": min(1.0, (1.0 / f_duty_obs) * p_eps_0025),
+            "f_QSO_P2_max_fduty0.1_EPS_cut010": min(1.0, (0.1 / f_duty_obs) * p_eps_010),
+            "f_QSO_P2_max_fduty1.0_EPS_cut010": min(1.0, (1.0 / f_duty_obs) * p_eps_010),
             "f_QSO_P2_max_fduty1.0_full_disk": min(1.0, (1.0 / f_duty_obs) * p_full_disk),
             "f_QSO_P2_max_fduty1.0_full_hubble": min(1.0, (1.0 / f_duty_obs) * p_full_hub),
             "req_fduty_lambda_eps0.1_to_1e9": max(0.0, flam_req_eps01),
@@ -631,108 +689,180 @@ def run_result3_channel_p2(lps=None):
 
 # ===========================================================================
 # RESULT 4: CENSORED HOST DYNAMICAL & STELLAR MASS MIXTURE LIKELIHOOD
+#           (USING MASS- AND REDSHIFT-DEPENDENT PHANES TABLE 2 RELATIONS)
 # ===========================================================================
+def censored_host_mixture_ll(log_r, log_Mhost, flags, mu_P_arr, sigma_P=0.35,
+                             f_grid=None, free_astro_slope=False, sigA_min=None):
+    """
+    Exact censored two-component log-normal mixture profile log-likelihood on f_grid:
+      - flags == 'det':   exact density N(mu_i, sigma^2)
+      - flags == 'lower': lower limit on M_host => upper limit on log(M_BH/M_host) -> Phi((r_i - mu_i)/sigma)
+      - flags == 'upper': upper limit on M_host => lower limit on log(M_BH/M_host) -> 1 - Phi((r_i - mu_i)/sigma)
+    Because gamma_P > 0 in log M_BH = gamma_P log M_* + delta_P + eps, censoring on M_host at
+    fixed M_BH yields the exact same event eps <= r_lim - mu_P(M_host,lim) (lower limit) or
+    eps >= r_lim - mu_P(M_host,lim) (upper limit).
+    Uses multi-start L-BFGS-B optimization at every f to avoid local-minimum jumps.
+    If free_astro_slope=True, the astrophysical component allows a linear mass trend
+    mu_A(M_host) = mu_A0 + beta_A * (log_Mhost - median(log_Mhost)) to absorb UV-luminosity
+    selection (Lauer/Malmquist) flattening, with a physical scatter floor sigA_min=0.30 dex
+    (single-epoch virial M_BH measurement floor, preventing 2-point Gaussian mixture collapse).
+    """
+    if f_grid is None:
+        f_grid = np.linspace(0.0, 0.98, 101)
+    if sigA_min is None:
+        sigA_min = 0.30 if free_astro_slope else 0.15
+    log_r = np.asarray(log_r, dtype=float)
+    log_Mhost = np.asarray(log_Mhost, dtype=float)
+    log_Mh_c = log_Mhost - float(np.median(log_Mhost))
+    mu_P_arr = np.broadcast_to(np.asarray(mu_P_arr, dtype=float), log_r.shape)
+    is_det = (flags == "det")
+    is_low = (flags == "lower")
+
+    pP = np.where(is_det, stats.norm.pdf(log_r, mu_P_arr, sigma_P),
+         np.where(is_low, stats.norm.cdf(log_r, mu_P_arr, sigma_P),
+                          stats.norm.sf(log_r, mu_P_arr, sigma_P)))
+
+    ll_prof = np.zeros_like(f_grid)
+    if not free_astro_slope:
+        base_starts = [(-1.5, 0.45), (-2.5, max(0.30, sigA_min)), (-2.5, sigA_min), (-1.0, 0.35), (-1.7, 0.65)]
+        prev_x = None
+        for idx, f in enumerate(f_grid):
+            def neg_ll(p):
+                muA, sigA = p
+                pA = np.where(is_det, stats.norm.pdf(log_r, muA, sigA),
+                     np.where(is_low, stats.norm.cdf(log_r, muA, sigA),
+                                      stats.norm.sf(log_r, muA, sigA)))
+                return -float(np.sum(np.log(np.maximum((1.0 - f) * pA + f * pP, 1e-300))))
+            best_fun = 1e30
+            best_x = None
+            starts = ([prev_x] + base_starts) if prev_x is not None else base_starts
+            for st in starts:
+                res = optimize.minimize(neg_ll, st, bounds=[(-3.0, 0.0), (sigA_min, 1.0)], method="L-BFGS-B")
+                if res.fun < best_fun:
+                    best_fun = float(res.fun)
+                    best_x = list(res.x)
+            prev_x = best_x
+            ll_prof[idx] = -best_fun
+    else:
+        base_starts = [
+            (-1.5, -0.8, 0.35), (-1.5, -0.3, 0.40), (-1.5, 0.0, 0.50),
+            (-2.5, 0.0, sigA_min), (-2.5, -0.4, 0.35), (-1.0, -0.5, 0.35),
+        ]
+        prev_x = None
+        for idx, f in enumerate(f_grid):
+            def neg_ll(p):
+                muA0, betaA, sigA = p
+                muA = muA0 + betaA * log_Mh_c
+                pA = np.where(is_det, stats.norm.pdf(log_r, muA, sigA),
+                     np.where(is_low, stats.norm.cdf(log_r, muA, sigA),
+                                      stats.norm.sf(log_r, muA, sigA)))
+                return -float(np.sum(np.log(np.maximum((1.0 - f) * pA + f * pP, 1e-300))))
+            best_fun = 1e30
+            best_x = None
+            starts = ([prev_x] + base_starts) if prev_x is not None else base_starts
+            for st in starts:
+                res = optimize.minimize(neg_ll, st, bounds=[(-3.0, 0.0), (-1.2, 0.5), (sigA_min, 1.0)], method="L-BFGS-B")
+                if res.fun < best_fun:
+                    best_fun = float(res.fun)
+                    best_x = list(res.x)
+            prev_x = best_x
+            ll_prof[idx] = -best_fun
+    return f_grid, ll_prof
+
+
+def summarize_host_profile(f_grid, ll_prof, mu_P_arr):
+    ll_max = float(np.max(ll_prof))
+    imax = int(np.argmax(ll_prof))
+    dll = ll_prof - ll_max
+    post = np.exp(dll)
+    post /= np.trapezoid(post, f_grid)
+    cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(post, f_grid)])
+    f95_bayes = float(np.interp(0.95, cdf, f_grid))
+    f95_prof = 1.0
+    for j in range(imax, len(f_grid) - 1):
+        if dll[j] >= -1.9207 and dll[j + 1] < -1.9207:
+            frac = (-1.9207 - dll[j]) / (dll[j + 1] - dll[j])
+            f95_prof = float(f_grid[j] + frac * (f_grid[j + 1] - f_grid[j]))
+            break
+    return {
+        "median_mu_P": float(np.median(mu_P_arr)),
+        "min_mu_P": float(np.min(mu_P_arr)),
+        "max_mu_P": float(np.max(mu_P_arr)),
+        "f_best": float(f_grid[imax]),
+        "delta_2lnL_best_vs_f0": float(2.0 * (ll_max - ll_prof[0])),
+        "f95_upper_bayes_flat": f95_bayes,
+        "f95_upper_profile_3.84": f95_prof,
+    }
+
+
 def run_result4_host_masses():
     """
     Censored two-component mixture likelihood on:
-      (a) 26 ALMA [C II] z>=6 luminous quasars (Neeleman+2021 Table 17): 21 det + 5 lower limits on M_dyn
-          (i.e. upper limits on M_BH / M_dyn!).
-      (b) 6 JWST EIGER z=6-7 luminous quasars (Yue+2024 Table 6): 3 det + 3 upper limits on M_*
-          (i.e. lower limits on M_BH / M_*!).
-    Tests an astrophysical component N(mu_A, sigma_A^2) mixed with a PHANES PBH-seeded component
-    (Dayal & Maiolino 2026 arXiv:2506.08116: M_BH/M_* = 0.4 [s=0] to 1.6 [s=-1], i.e. log10 ratio = -0.40 to +0.20).
+      (a) 26 ALMA [C II] z~5.8-7.5 luminous quasars (Neeleman+2021 Tables 1, 2, 17):
+          21 M_dyn detections + 5 lower limits on M_dyn.
+      (b) 6 JWST EIGER z=6.0-7.1 luminous quasars (Yue+2024 Tables 1, 6):
+          3 M_* detections + 3 upper limits on M_*.
+    Uses the mass- and redshift-dependent PHANES M_BH - M_* scaling relations from
+    Dayal & Maiolino (2026, A&A 706, A72; arXiv:2506.08116, Table 2) for s = 0, -1, +1,
+    evaluated at both per-object redshift z_i and reference epochs z = 5 and z = 7,
+    under both constant-ratio and free-slope astrophysical nulls.
     """
     df = pd.read_csv(os.path.join(DATA_DIR, "hosts_alma_jwst.csv"), comment="#")
     df_alma = df[df["sample"] == "ALMA_N21"].copy()
     df_jwst = df[df["sample"] == "JWST_Y24"].copy()
 
-    # log10(M_BH / M_host): note M_BH is in 1e9, M_host is in 1e10 => ratio = 0.1 * M_BH_1e9 / M_host_1e10
-    df_alma["log_ratio"] = np.log10(0.1 * df_alma["M_BH_1e9"] / df_alma["M_host_1e10"])
-    df_jwst["log_ratio"] = np.log10(0.1 * df_jwst["M_BH_1e9"] / df_jwst["M_host_1e10"])
+    for d in (df_alma, df_jwst):
+        d["log_Mhost"] = np.log10(d["M_host_1e10"] * 1.0e10)
+        d["log_MBH"] = np.log10(d["M_BH_1e9"] * 1.0e9)
+        d["log_ratio"] = d["log_MBH"] - d["log_Mhost"]
 
-    def censored_mixture_profile(log_r, flags, mu_P, sigma_P, is_upper_on_ratio_flag):
-        """
-        flags == 'det': exact log-normal density N(mu, sigma^2)
-        flags == is_upper_on_ratio_flag: left-censored on log_ratio (ratio <= log_r) -> Phi((log_r - mu)/sigma)
-        otherwise: right-censored on log_ratio (ratio >= log_r) -> 1 - Phi((log_r - mu)/sigma)
-        """
-        f_grid = np.linspace(0.0, 0.99, 100)
-        ll_prof = np.zeros_like(f_grid)
-        x0 = [-1.4, 0.45]
-        for idx, f in enumerate(f_grid):
-            def neg_ll(p):
-                muA, sigA = p
-                tot = 0.0
-                for lr, fl in zip(log_r, flags):
-                    if fl == "det":
-                        pA = stats.norm.pdf(lr, muA, sigA)
-                        pP = stats.norm.pdf(lr, mu_P, sigma_P)
-                    elif fl == is_upper_on_ratio_flag:
-                        pA = stats.norm.cdf(lr, muA, sigA)
-                        pP = stats.norm.cdf(lr, mu_P, sigma_P)
-                    else:
-                        pA = stats.norm.sf(lr, muA, sigA)
-                        pP = stats.norm.sf(lr, mu_P, sigma_P)
-                    tot += math.log(max((1.0 - f) * pA + f * pP, 1e-300))
-                return -tot
-            res = optimize.minimize(neg_ll, x0, bounds=[(-3.0, 0.0), (0.15, 1.0)], method="L-BFGS-B")
-            x0 = list(res.x)
-            ll_prof[idx] = -float(res.fun)
+    alma_det = df_alma[df_alma["host_limit_flag"] == "det"]
+    ols_slope, ols_int, ols_r, ols_p, _ = stats.linregress(alma_det["log_Mhost"], alma_det["log_MBH"])
 
-        ll_max = float(np.max(ll_prof))
-        imax = int(np.argmax(ll_prof))
-        dll = ll_prof - ll_max
-        post = np.exp(dll)
-        post /= np.trapezoid(post, f_grid)
-        cdf = np.concatenate([[0.0], integrate.cumulative_trapezoid(post, f_grid)])
-        f95_bayes = float(np.interp(0.95, cdf, f_grid))
-        f95_prof = 1.0
-        for j in range(imax, len(f_grid) - 1):
-            if dll[j] >= -1.9207 and dll[j + 1] < -1.9207:
-                frac = (-1.9207 - dll[j]) / (dll[j + 1] - dll[j])
-                f95_prof = float(f_grid[j] + frac * (f_grid[j + 1] - f_grid[j]))
-                break
-        return {
-            "f_best": float(f_grid[imax]),
-            "delta_2lnL_best_vs_f0": float(2.0 * (ll_max - ll_prof[0])),
-            "f95_upper_bayes_flat": f95_bayes,
-            "f95_upper_profile_3.84": f95_prof,
-        }
+    def eval_case(df_sub, z_arg, spin, kappa, free_astro_slope=False, sig_P=0.35):
+        z_eval = df_sub["z"].values if z_arg == "zi" else float(z_arg)
+        mu_P = cp.phanes_log10_ratio_MBH_Mhost(df_sub["log_Mhost"].values, z_eval, spin=spin, kappa_Mdyn_Mstar=kappa)
+        fg, ll = censored_host_mixture_ll(
+            df_sub["log_ratio"].values, df_sub["log_Mhost"].values,
+            df_sub["host_limit_flag"].values, mu_P, sigma_P=sig_P,
+            free_astro_slope=free_astro_slope,
+        )
+        return summarize_host_profile(fg, ll, mu_P)
 
-    # For ALMA M_dyn (which includes stars + gas + inner DM within 2*R_half):
-    # Even conservatively assuming M_dyn = 2 * M_* (50% gas/DM), PHANES s=0 (M_BH/M_* = 0.4) -> M_BH/M_dyn = 0.20 (log=-0.70)
-    # and PHANES s=-1 (M_BH/M_* = 1.6) -> M_BH/M_dyn = 0.80 (log=-0.10).
-    # Also test extreme conservative M_dyn = 4 * M_* -> s=0 gives log(M_BH/M_dyn) = -1.00.
-    alma_det = df_alma[df_alma["host_limit_flag"] == "det"]["log_ratio"].values
     out = {
         "ALMA_summary": {
             "N_total": int(len(df_alma)),
             "N_det": int(len(alma_det)),
             "N_lower_Mdyn": int(np.sum(df_alma["host_limit_flag"] == "lower")),
-            "median_log10_MBH_Mdyn_det": float(np.median(alma_det)),
-            "max_log10_MBH_Mdyn_det": float(np.max(alma_det)),
-            "std_log10_MBH_Mdyn_det": float(np.std(alma_det, ddof=1)),
+            "median_z": float(np.median(df_alma["z"])),
+            "z_range": [float(np.min(df_alma["z"])), float(np.max(df_alma["z"]))],
+            "median_log10_Mdyn": float(np.median(df_alma["log_Mhost"])),
+            "median_log10_MBH_Mdyn_det": float(np.median(alma_det["log_ratio"])),
+            "max_log10_MBH_Mdyn_det": float(np.max(alma_det["log_ratio"])),
+            "std_log10_MBH_Mdyn_det": float(np.std(alma_det["log_ratio"], ddof=1)),
+            "OLS_det_dlogMBH_dlogMdyn": float(ols_slope),
+            "OLS_det_r": float(ols_r),
+            "OLS_det_p": float(ols_p),
         },
-        "ALMA_vs_PHANES_s0_Mdyn2Mstar_logm0.70": censored_mixture_profile(
-            df_alma["log_ratio"].values, df_alma["host_limit_flag"].values,
-            mu_P=-0.70, sigma_P=0.35, is_upper_on_ratio_flag="lower"
-        ),
-        "ALMA_vs_PHANES_sm1_Mdyn2Mstar_logm0.10": censored_mixture_profile(
-            df_alma["log_ratio"].values, df_alma["host_limit_flag"].values,
-            mu_P=-0.10, sigma_P=0.35, is_upper_on_ratio_flag="lower"
-        ),
-        "ALMA_vs_PHANES_s0_conservative_Mdyn4Mstar_logm1.00": censored_mixture_profile(
-            df_alma["log_ratio"].values, df_alma["host_limit_flag"].values,
-            mu_P=-1.00, sigma_P=0.35, is_upper_on_ratio_flag="lower"
-        ),
-        "JWST_EIGER_vs_PHANES_s0_logm0.40": censored_mixture_profile(
-            df_jwst["log_ratio"].values, df_jwst["host_limit_flag"].values,
-            mu_P=-0.40, sigma_P=0.35, is_upper_on_ratio_flag="lower"  # 'upper' on M_* => lower limit on M_BH/M_*
-        ),
-        "JWST_EIGER_vs_PHANES_sm1_logp0.20": censored_mixture_profile(
-            df_jwst["log_ratio"].values, df_jwst["host_limit_flag"].values,
-            mu_P=+0.20, sigma_P=0.35, is_upper_on_ratio_flag="lower"
-        ),
+        # Mass- and redshift-dependent PHANES Table 2 (Dayal & Maiolino 2026) — ALMA N=26:
+        "ALMA_PHANES_Table2_zi_s0_Mdyn2Mstar_fixedAstro": eval_case(df_alma, "zi", 0, 2.0, False),
+        "ALMA_PHANES_Table2_zi_s0_Mdyn2Mstar_freeAstroSlope": eval_case(df_alma, "zi", 0, 2.0, True),
+        "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_fixedAstro": eval_case(df_alma, 5.0, 0, 2.0, False),
+        "ALMA_PHANES_Table2_z5_s0_Mdyn2Mstar_freeAstroSlope": eval_case(df_alma, 5.0, 0, 2.0, True),
+        "ALMA_PHANES_Table2_z7_s0_Mdyn2Mstar_freeAstroSlope": eval_case(df_alma, 7.0, 0, 2.0, True),
+        "ALMA_PHANES_Table2_zi_s0_Mdyn1Mstar_freeAstroSlope": eval_case(df_alma, "zi", 0, 1.0, True),
+        "ALMA_PHANES_Table2_zi_s0_Mdyn4Mstar_freeAstroSlope": eval_case(df_alma, "zi", 0, 4.0, True),
+        "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_fixedAstro": eval_case(df_alma, "zi", -1, 2.0, False),
+        "ALMA_PHANES_Table2_zi_sm1_Mdyn2Mstar_freeAstroSlope": eval_case(df_alma, "zi", -1, 2.0, True),
+        "ALMA_PHANES_Table2_z5_sm1_Mdyn2Mstar_fixedAstro": eval_case(df_alma, 5.0, -1, 2.0, False),
+        "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_fixedAstro": eval_case(df_alma, "zi", +1, 2.0, False),
+        "ALMA_PHANES_Table2_zi_sp1_Mdyn2Mstar_freeAstroSlope": eval_case(df_alma, "zi", +1, 2.0, True),
+        # JWST EIGER N=6 (direct stellar masses, kappa=1):
+        "JWST_EIGER_PHANES_Table2_zi_s0_fixedAstro": eval_case(df_jwst, "zi", 0, 1.0, False),
+        "JWST_EIGER_PHANES_Table2_zi_s0_freeAstroSlope": eval_case(df_jwst, "zi", 0, 1.0, True),
+        "JWST_EIGER_PHANES_Table2_z5_s0_fixedAstro": eval_case(df_jwst, 5.0, 0, 1.0, False),
+        "JWST_EIGER_PHANES_Table2_zi_sm1_fixedAstro": eval_case(df_jwst, "zi", -1, 1.0, False),
+        "JWST_EIGER_PHANES_Table2_zi_sm1_freeAstroSlope": eval_case(df_jwst, "zi", -1, 1.0, True),
     }
     return out
 
@@ -845,22 +975,63 @@ def run_result5_discriminant_matrix(lps):
         notes="Full Poisson-lognormal count distribution; captures lonely-field excess beyond mean bias."
     )
 
-    # 3. Host M_BH / M_* (JWST, s=0 PHANES log=-0.40 vs DCBH -1.00 vs PopIII -1.30, sigma=0.45 dex)
-    discriminants["3_Host_MBH_Mstar_z6"] = build_row(
-        "Host log10(M_BH/M_*) at z=6",
-        lambda f: mix_expected_2dll_gauss(f, -0.40, 0.45, -1.00, 0.45),
-        lambda f: mix_expected_2dll_gauss(f, -0.40, 0.45, -1.30, 0.45),
+    # 3. Host M_BH / M_* using mass- and redshift-appropriate PHANES Table 2 (Dayal & Maiolino 2026, arXiv:2506.08116)
+    # Evaluated at luminous z = 6.5 quasar host mass log10(M_*/Msun) = 10.4 (matching median ALMA M_dyn/2 = 2.45e10 Msun):
+    #   PHANES s=0  (z=6.5, logM*=10.4): log10(M_BH/M_*) = -1.330  (z=5: -0.856; z=7: -1.488)
+    #   PHANES s=-1 (z=6.5, logM*=10.4): log10(M_BH/M_*) = -0.052  (strongly overmassive even at massive hosts)
+    #   Reference lower-mass AGN (z=6.5, logM*=9.0, s=0): log10(M_BH/M_*) = -0.822 (z=5: -0.380)
+    muP_lum_z65_s0 = cp.phanes_log10_ratio_MBH_Mhost(10.4, 6.5, spin=0, kappa_Mdyn_Mstar=1.0)
+    muP_lum_z5_s0 = cp.phanes_log10_ratio_MBH_Mhost(10.4, 5.0, spin=0, kappa_Mdyn_Mstar=1.0)
+    muP_lum_z65_sm1 = cp.phanes_log10_ratio_MBH_Mhost(10.4, 6.5, spin=-1, kappa_Mdyn_Mstar=1.0)
+    muP_low_z65_s0 = cp.phanes_log10_ratio_MBH_Mhost(9.0, 6.5, spin=0, kappa_Mdyn_Mstar=1.0)
+
+    discriminants["3_Host_MBH_Mstar_z6.5_lumQSO_PHANES_s0"] = build_row(
+        "Host log10(M_BH/M_*) at z=6.5, logM*=10.4 (PHANES s=0)",
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z65_s0, 0.45, -1.00, 0.45),
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z65_s0, 0.45, -1.30, 0.45),
         breaks_P2=False,
-        notes="Single-epoch virial+SED scatter ~0.45 dex. Strong against Pop III, moderate against heavy DCBHs (Chon+2026 overlap)."
+        notes=f"PHANES Table 2 (s=0) at z=6.5, logM*=10.4 gives log10(M_BH/M_*)={muP_lum_z65_s0:.3f} (vs DCBH -1.00, Pop III -1.30; sigma=0.45 dex). Shallow PHANES slope (gamma~0.64) washes out the overmassive excess at luminous quasar host masses, leaving s=0 weak vs DCBH and nearly degenerate vs Pop III."
+    )
+    discriminants["3b_Host_MBH_Mstar_z5_lumQSO_PHANES_s0"] = build_row(
+        "Host log10(M_BH/M_*) at z=5, logM*=10.4 (PHANES s=0)",
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z5_s0, 0.45, -1.00, 0.45),
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z5_s0, 0.45, -1.30, 0.45),
+        breaks_P2=False,
+        notes=f"z=5 sensitivity at logM*=10.4: PHANES s=0 gives log10(M_BH/M_*)={muP_lum_z5_s0:.3f}."
+    )
+    discriminants["3c_Host_MBH_Mstar_z6.5_lumQSO_PHANES_sm1"] = build_row(
+        "Host log10(M_BH/M_*) at z=6.5, logM*=10.4 (PHANES s=-1)",
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z65_sm1, 0.45, -1.00, 0.45),
+        lambda f: mix_expected_2dll_gauss(f, muP_lum_z65_sm1, 0.45, -1.30, 0.45),
+        breaks_P2=False,
+        notes=f"Maximally retrograde PHANES (s=-1) at z=6.5, logM*=10.4 stays strongly overmassive (log10(M_BH/M_*)={muP_lum_z65_sm1:.3f}), retaining strong discriminant power."
+    )
+    discriminants["3d_Host_MBH_Mstar_z6.5_lowMass_logMstar9_PHANES_s0"] = build_row(
+        "Host log10(M_BH/M_*) at z=6.5, logM*=9.0 (PHANES s=0 ref)",
+        lambda f: mix_expected_2dll_gauss(f, muP_low_z65_s0, 0.45, -1.00, 0.45),
+        lambda f: mix_expected_2dll_gauss(f, muP_low_z65_s0, 0.45, -1.30, 0.45),
+        breaks_P2=False,
+        notes=f"Lower-mass reference (M_*=1e9 Msun at z=6.5): PHANES s=0 gives log10(M_BH/M_*)={muP_low_z65_s0:.3f} (rising to -0.380 at z=5)."
     )
 
-    # 4. Host Metallicity log10(Z/Zsun) at z=6-7 (PHANES/QSO1 -2.1 +/- 0.4 vs DCBH -0.5 +/- 0.4 vs PopIII -0.3 +/- 0.35)
-    discriminants["4_Host_Metallicity_Z_z6_7"] = build_row(
-        "Host log10(Z/Zsun) at z=6-7",
+    # 4. Host Metallicity log10(Z/Zsun) at z=6-7:
+    #   (4a) Luminous M_BH ~ 1e9 Msun PHANES s=0 hosts (Dayal & Maiolino 2026 Sec. 3.4 & Dayal 2026 Sec. 4.2):
+    #        PHANES predicts Z ~ 0.1 Zsun (log = -1.0 +/- 0.45) vs astrophysical Z ~ 0.5-0.6 Zsun (-0.3 DCBH / -0.2 Pop III).
+    #   (4b) Ultra-metal-poor / strong-feedback limit (QSO1-like / lower-mass PBH hosts):
+    #        log10(Z/Zsun) = -2.1 +/- 0.45 vs -0.5 +/- 0.45 (DCBH) / -0.3 +/- 0.40 (Pop III).
+    discriminants["4_Host_Metallicity_Z_z6_7_lumQSO_PHANES"] = build_row(
+        "Host log10(Z/Zsun) at z=6-7, M_BH~1e9 (PHANES s=0)",
+        lambda f: mix_expected_2dll_gauss(f, -1.0, 0.45, -0.3, 0.45),
+        lambda f: mix_expected_2dll_gauss(f, -1.0, 0.45, -0.2, 0.40),
+        breaks_P2=False,
+        notes="Mass-consistent PHANES s=0 metallicity at M_BH~1e9 Msun, z~7 (Z~0.1 Zsun vs >=0.5 Zsun astrophysical, Dayal 2026 Sec. 4.2). Remains the #1 galactic probe for Channel P1, blind to P2."
+    )
+    discriminants["4b_Host_Metallicity_Z_z6_7_ultraMetalPoor"] = build_row(
+        "Host log10(Z/Zsun) at z=6-7 (ultra-metal-poor / QSO1-like limit)",
         lambda f: mix_expected_2dll_gauss(f, -2.1, 0.45, -0.5, 0.45),
         lambda f: mix_expected_2dll_gauss(f, -2.1, 0.45, -0.3, 0.40),
         breaks_P2=False,
-        notes="Strongest per-object galactic discriminant for Channel P1 (isolated PBHs suppressing early SF); does not catch P2 embedded PBHs."
+        notes="Lower-mass / QSO1-like ultra-metal-poor regime (Z<=1e-2 Zsun vs 0.3-0.5 Zsun astrophysical; Dayal & Maiolino 2026 Sec. 3.4, Zhang+2025)."
     )
 
     # 5. Halo-Mass Slope alpha_h = d ln(M_BH/M_*) / d ln M_h (Dayal 2026 arXiv:2604.20966: -0.4 PBH vs +0.2 DCBH / +0.3 PopIII)
@@ -925,12 +1096,13 @@ def run_convergence_audit():
       4) Cylindrical volume projection (n_R, n_pi) -> EIGER chi_QG(1.0, 1.77) power-law integral
     """
     configs = [
-        ("Coarse",    1200, 300, 40,  60,  24),
-        ("Baseline",  2400, 600, 80,  120, 48),
-        ("Refined+1", 4800, 1200, 160, 200, 80),
+        ("Coarse",    1200, 300,  40,  60,  24,  60,  300),
+        ("Baseline",  2400, 600,  80,  120, 48, 240, 1200),
+        ("Refined+1", 4800, 1200, 160, 200, 80, 480, 2400),
     ]
     rows = []
-    for label, nk, nM, ngh, nr, ncyl in configs:
+    f_cdm_m = cp.OMEGA_CDM / cp.OMEGA_M
+    for label, nk, nM, ngh, nr, ncyl, nz_eps, nM_eps in configs:
         lps = cp.LinearPowerSpectrum(n_k=nk)
         # 1. Bias-abundance ceiling at EIGER 1-sigma low (logM=12.28, b_P=1, f_duty_max=1.0)
         _, b_e1 = cp.halo_cumul_n_and_bias(12.28, 6.25, lps, model="tinker", n_grid=nM)
@@ -946,22 +1118,33 @@ def run_convergence_audit():
                                                  lambda s: np.where(s <= 76.0, 2.1, 0.0), n_r=nr)
         # 4. Cylindrical integral chi_QG(1.00, 1.77, pi_max=6.654, r0=9.1, gamma=2.0)
         chi_val = cp.chi_cylindrical_powerlaw(1.00, 1.77, 6.6541716, 9.1, 2.0, n_R=ncyl, n_pi=ncyl)
+        # 5. Cut-free EPS multi-branch Channel P2 bound at M_s = 1e5 and 1e6 Msun (f_duty=1.0)
+        pre_eps = precompute_eps_grid(lps, n_z=nz_eps, n_M=nM_eps)
+        r_1e5 = compute_eps_multibranch_capture(lps, 1e5, maj_frac=0.0, _precomp=pre_eps)
+        r_1e6 = compute_eps_multibranch_capture(lps, 1e6, maj_frac=0.0, _precomp=pre_eps)
+        f_disk_5 = float(cp.f_pbh_cmb_accretion_limit(1e5, "disk_halo"))
+        f_p2_1e5 = min(1.0, (1.0 / 0.004) * (1.0 - math.exp(-f_disk_5 * f_cdm_m * (r_1e5["M_eff_eps"] / 1e5))))
+        f_p2_1e6 = min(1.0, (1.0 / 0.004) * (1.0 - math.exp(-f_disk_5 * f_cdm_m * (r_1e6["M_eff_eps"] / 1e6))))
 
         rows.append({
             "grid_level": label,
             "n_k": nk, "n_M": nM, "n_gh": ngh, "n_r_proj": nr, "n_cyl": ncyl,
+            "n_z_eps": nz_eps, "n_M_eps": nM_eps,
             "b_EIGER_1siglo": b_e1,
             "f_max_EIGER_1siglo": fmax_eiger,
             "ll_ASPIRE_mix_test": ll_asp,
             "w_tophat_0.33deg": w_th_033,
             "chi_cyl_EIGER_bin6": chi_val,
+            "f_P2_EPS_nocut_1e5": f_p2_1e5,
+            "f_P2_EPS_nocut_1e6": f_p2_1e6,
         })
 
     # Compute relative diffs Baseline vs Refined+1
     base, ref = rows[1], rows[2]
     rel_diffs = {
         k: abs(base[k] - ref[k]) / max(abs(ref[k]), 1e-15)
-        for k in ["b_EIGER_1siglo", "f_max_EIGER_1siglo", "ll_ASPIRE_mix_test", "w_tophat_0.33deg", "chi_cyl_EIGER_bin6"]
+        for k in ["b_EIGER_1siglo", "f_max_EIGER_1siglo", "ll_ASPIRE_mix_test",
+                  "w_tophat_0.33deg", "chi_cyl_EIGER_bin6", "f_P2_EPS_nocut_1e5", "f_P2_EPS_nocut_1e6"]
     }
     return {"levels": rows, "rel_diff_baseline_vs_refined": rel_diffs}
 
@@ -972,7 +1155,7 @@ def main():
     r1 = run_result1_bias_ceilings(lps, n_grid=600)
     print("Running Result 2: Joint Two-Component Mixture Likelihood (ASPIRE+EIGER+SHELLQs)...", flush=True)
     r2 = run_result2_joint_mixture(lps, n_gh=80, n_r_proj=120, n_f_grid=101)
-    print("Running Result 3: Channel P2 Closure Theorem (Capture + DF + EPS Multi-Branch + CMB)...", flush=True)
+    print("Running Result 3: Channel P2 Model Bounds (Capture + DF + Cut-Free EPS Multi-Branch + CMB)...", flush=True)
     r3 = run_result3_channel_p2(lps=lps)
     print("Running Result 4: Censored Host Mass Mixture Likelihood (ALMA + JWST)...", flush=True)
     r4 = run_result4_host_masses()

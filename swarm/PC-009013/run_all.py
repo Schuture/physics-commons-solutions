@@ -4,7 +4,7 @@ run_all.py — Single-command end-to-end reproduction script for PC-009013.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-      python3 submission/PC-009013/run_all.py
+      python3 run_all.py
 """
 import os
 import sys
@@ -32,6 +32,6 @@ def run_step(label, script, stdout_file=None):
 if __name__ == "__main__":
     t_start = time.time()
     run_step("Step 1/3: Literature Benchmarks", "benchmarks.py", stdout_file="benchmarks_summary.json")
-    run_step("Step 2/3: Mixture Inference, Channel P2 Closure, Discriminant Matrix & Convergence Audit", "mixture_inference.py")
+    run_step("Step 2/3: Mixture Inference, Channel P2 Model Bounds, Discriminant Matrix & Convergence Audit", "mixture_inference.py")
     run_step("Step 3/3: Sensitivity Sweeps, Deduplicated Combined Bound & Figures", "sensitivity_and_plots.py")
     print(f"[run_all] All PC-009013 calculations and figures reproduced cleanly in {time.time() - t_start:.1f}s.")
