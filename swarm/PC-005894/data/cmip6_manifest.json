@@ -15,21 +15,21 @@
             ]
           },
           {
-            "member_id": "r1i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r1i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r3i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r3i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r3i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r1i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r1i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -42,21 +42,12 @@
             ]
           },
           {
-            "member_id": "r8i1p2f1",
+            "member_id": "r7i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r8i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r8i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
-            "member_id": "r5i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r5i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r5i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r7i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r7i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -69,21 +60,21 @@
             ]
           },
           {
-            "member_id": "r7i1p2f1",
+            "member_id": "r5i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r7i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r7i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r5i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r5i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
-            "member_id": "r11i1p2f1",
+            "member_id": "r8i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r11i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r11i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r8i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r8i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -96,12 +87,12 @@
             ]
           },
           {
-            "member_id": "r12i1p2f1",
+            "member_id": "r11i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r12i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r12i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r11i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r11i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -114,6 +105,15 @@
             ]
           },
           {
+            "member_id": "r12i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r12i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r12i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
             "member_id": "r16i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -123,21 +123,21 @@
             ]
           },
           {
-            "member_id": "r13i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r13i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r17i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r17i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r13i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r13i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -177,12 +177,12 @@
             ]
           },
           {
-            "member_id": "r20i1p2f1",
+            "member_id": "r22i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r20i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r20i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r22i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r22i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -195,12 +195,12 @@
             ]
           },
           {
-            "member_id": "r22i1p2f1",
+            "member_id": "r20i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r22i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r22i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-nat/r20i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-nat_r20i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -251,21 +251,21 @@
             ]
           },
           {
-            "member_id": "r3i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r3i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r3i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r4i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r3i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r3i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r3i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -287,15 +287,6 @@
             ]
           },
           {
-            "member_id": "r8i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r8i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r8i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r9i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -305,12 +296,12 @@
             ]
           },
           {
-            "member_id": "r11i1p2f1",
+            "member_id": "r8i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r11i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r8i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r8i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -323,12 +314,12 @@
             ]
           },
           {
-            "member_id": "r12i1p2f1",
+            "member_id": "r11i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r12i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r11i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r11i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -341,12 +332,12 @@
             ]
           },
           {
-            "member_id": "r7i1p2f1",
+            "member_id": "r12i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r7i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r7i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r12i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r12i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -359,6 +350,15 @@
             ]
           },
           {
+            "member_id": "r7i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r7i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r7i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
             "member_id": "r14i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -368,12 +368,12 @@
             ]
           },
           {
-            "member_id": "r17i1p2f1",
+            "member_id": "r18i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r17i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r18i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r18i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -386,12 +386,12 @@
             ]
           },
           {
-            "member_id": "r18i1p2f1",
+            "member_id": "r17i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r18i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r18i1p2f1_gn_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r17i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -413,21 +413,21 @@
             ]
           },
           {
-            "member_id": "r20i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r20i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r20i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r23i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r23i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r23i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r20i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-GHG/r20i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-GHG_r20i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -487,15 +487,6 @@
             ]
           },
           {
-            "member_id": "r4i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r4i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r6i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -511,6 +502,15 @@
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r5i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r5i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r4i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r4i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -532,15 +532,6 @@
             ]
           },
           {
-            "member_id": "r9i1p2f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r9i1p2f1_gn_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r8i1p2f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -556,6 +547,15 @@
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r10i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r10i1p2f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r9i1p2f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CCCma/CanESM5/hist-aer/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_hist-aer_r9i1p2f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -597,16 +597,6 @@
         ],
         "historical+ssp245": [
           {
-            "member_id": "r2i1p2f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r2i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r2i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r2i1p2f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r1i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -617,16 +607,6 @@
             ]
           },
           {
-            "member_id": "r4i1p2f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r4i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r4i1p2f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r3i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -634,6 +614,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r3i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r3i1p2f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r3i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r3i1p2f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r4i1p2f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r4i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r4i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r4i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -677,16 +667,6 @@
             ]
           },
           {
-            "member_id": "r9i1p2f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r9i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r9i1p2f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r11i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -697,23 +677,13 @@
             ]
           },
           {
-            "member_id": "r10i1p2f1",
+            "member_id": "r9i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r10i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r10i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r10i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r10i1p2f1_gn_201501-210012.nc"
-            ]
-          },
-          {
-            "member_id": "r14i1p2f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r14i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r14i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r14i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r14i1p2f1_gn_201501-210012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r9i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r9i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r9i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -727,13 +697,33 @@
             ]
           },
           {
-            "member_id": "r13i1p2f1",
+            "member_id": "r10i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r13i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r13i1p2f1_gn_201501-210012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r10i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r10i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r10i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r10i1p2f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r2i1p2f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r2i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r2i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r2i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r2i1p2f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r14i1p2f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r14i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r14i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r14i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r14i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -747,13 +737,13 @@
             ]
           },
           {
-            "member_id": "r17i1p2f1",
+            "member_id": "r13i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r17i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r17i1p2f1_gn_201501-210012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r13i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r13i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r13i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -767,13 +757,13 @@
             ]
           },
           {
-            "member_id": "r19i1p2f1",
+            "member_id": "r17i1p2f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r19i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r19i1p2f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r19i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r19i1p2f1_gn_201501-210012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r17i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r17i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r17i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -794,6 +784,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r22i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r22i1p2f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r22i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r22i1p2f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r19i1p2f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r19i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r19i1p2f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CCCma/CanESM5/ssp245/r19i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_ssp245_r19i1p2f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -894,21 +894,21 @@
             ]
           },
           {
-            "member_id": "r30i1p2f1",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r30i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r30i1p2f1_gn_185001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r32i1p2f1",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r32i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r32i1p2f1_gn_185001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r30i1p2f1",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r30i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r30i1p2f1_gn_185001-201412.nc"
             ]
           },
           {
@@ -930,15 +930,6 @@
             ]
           },
           {
-            "member_id": "r38i1p2f1",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r38i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r38i1p2f1_gn_185001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r35i1p2f1",
             "start": "1850-01",
             "end": "2014-12",
@@ -954,6 +945,15 @@
             "n_months": 1980,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r36i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r36i1p2f1_gn_185001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r38i1p2f1",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CCCma/CanESM5/historical/r38i1p2f1/Amon/ts/gn/v20190429/ts_Amon_CanESM5_historical_r38i1p2f1_gn_185001-201412.nc"
             ]
           },
           {
@@ -1000,11 +1000,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6217591577135335,
-        0.1067552885739783
+        0.6217591585702139,
+        0.1067552883636409
       ],
-      "eof1_pat_corr_obs": 0.862835841835691,
-      "eof2_pat_corr_obs": 0.7075464451530078
+      "eof1_pat_corr_obs": 0.8628358432167536,
+      "eof2_pat_corr_obs": 0.7075464424539514
     },
     "MIROC6": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r17i1p1f1/fx/sftlf/gn/v20200519/sftlf_fx_MIROC6_historical_r17i1p1f1_gn.nc",
@@ -1122,16 +1122,6 @@
             ]
           },
           {
-            "member_id": "r12i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r12i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r12i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r12i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r12i1p1f1_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r14i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -1142,13 +1132,13 @@
             ]
           },
           {
-            "member_id": "r13i1p1f1",
+            "member_id": "r12i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r13i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r13i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r13i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r13i1p1f1_gn_195001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r12i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r12i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r12i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r12i1p1f1_gn_195001-202012.nc"
             ]
           },
           {
@@ -1159,6 +1149,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r15i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r15i1p1f1_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r15i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r15i1p1f1_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r13i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r13i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r13i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r13i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r13i1p1f1_gn_195001-202012.nc"
             ]
           },
           {
@@ -1202,16 +1202,6 @@
             ]
           },
           {
-            "member_id": "r20i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r20i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r20i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r20i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r20i1p1f1_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r21i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -1219,6 +1209,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r21i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r21i1p1f1_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r21i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r21i1p1f1_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r20i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r20i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r20i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-nat/r20i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-nat_r20i1p1f1_gn_195001-202012.nc"
             ]
           },
           {
@@ -1484,16 +1484,6 @@
             ]
           },
           {
-            "member_id": "r19i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r19i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r19i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r19i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r19i1p1f1_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r21i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -1501,6 +1491,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r21i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r21i1p1f1_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r21i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r21i1p1f1_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r19i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r19i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r19i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-GHG/r19i1p1f1/Amon/ts/gn/v20220523/ts_Amon_MIROC6_hist-GHG_r19i1p1f1_gn_195001-202012.nc"
             ]
           },
           {
@@ -1616,16 +1616,6 @@
             ]
           },
           {
-            "member_id": "r9i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r9i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r9i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r9i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r9i1p1f1_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r10i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -1634,20 +1624,19 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r10i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r10i1p1f1_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r10i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r10i1p1f1_gn_195001-202012.nc"
             ]
+          },
+          {
+            "member_id": "r9i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r9i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r9i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MIROC/MIROC6/hist-aer/r9i1p1f1/Amon/ts/gn/v20201228/ts_Amon_MIROC6_hist-aer_r9i1p1f1_gn_195001-202012.nc"
+            ]
           }
         ],
         "historical+ssp245": [
-          {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r1i1p1f1_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r1i1p1f1_gn_195001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MIROC/MIROC6/ssp245/r1i1p1f1/Amon/ts/gn/v20190627/ts_Amon_MIROC6_ssp245_r1i1p1f1_gn_201501-210012.nc"
-            ]
-          },
           {
             "member_id": "r2i1p1f1",
             "start": "1850-01",
@@ -1657,6 +1646,17 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r2i1p1f1_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r2i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r2i1p1f1_gn_195001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MIROC/MIROC6/ssp245/r2i1p1f1/Amon/ts/gn/v20190627/ts_Amon_MIROC6_ssp245_r2i1p1f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r1i1p1f1_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MIROC/MIROC6/historical/r1i1p1f1/Amon/ts/gn/v20181212/ts_Amon_MIROC6_historical_r1i1p1f1_gn_195001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MIROC/MIROC6/ssp245/r1i1p1f1/Amon/ts/gn/v20190627/ts_Amon_MIROC6_ssp245_r1i1p1f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -2096,11 +2096,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6822133626601445,
-        0.07920140038442583
+        0.6822133618300333,
+        0.07920140087303848
       ],
-      "eof1_pat_corr_obs": 0.9078971245422411,
-      "eof2_pat_corr_obs": 0.7761622131121038
+      "eof1_pat_corr_obs": 0.9078971239493543,
+      "eof2_pat_corr_obs": 0.7761622120263991
     },
     "GISS-E2-1-G": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/piControl/r1i1p3f1/fx/sftlf/gn/v20180824/sftlf_fx_GISS-E2-1-G_piControl_r1i1p3f1_gn.nc",
@@ -2230,15 +2230,15 @@
             ]
           },
           {
-            "member_id": "r6i1p1f2",
+            "member_id": "r10i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_200001-201412.nc"
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_200001-201412.nc"
             ]
           },
           {
@@ -2254,30 +2254,6 @@
             ]
           },
           {
-            "member_id": "r10i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r10i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r10i1p1f2_gn_200001-201412.nc"
-            ]
-          },
-          {
-            "member_id": "r8i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_200001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r13i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2287,6 +2263,18 @@
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r13i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r13i1p1f2_gn_190001-194912.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r13i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r13i1p1f2_gn_195001-199912.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r13i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r13i1p1f2_gn_200001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r6i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r6i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r6i1p1f2_gn_200001-201412.nc"
             ]
           },
           {
@@ -2302,15 +2290,15 @@
             ]
           },
           {
-            "member_id": "r11i1p1f2",
+            "member_id": "r8i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_200001-201412.nc"
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r8i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r8i1p1f2_gn_200001-201412.nc"
             ]
           },
           {
@@ -2326,18 +2314,6 @@
             ]
           },
           {
-            "member_id": "r15i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_200001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r17i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2350,15 +2326,27 @@
             ]
           },
           {
-            "member_id": "r12i1p1f2",
+            "member_id": "r11i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_200001-201412.nc"
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r11i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r11i1p1f2_gn_200001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r15i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r15i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r15i1p1f2_gn_200001-201412.nc"
             ]
           },
           {
@@ -2374,6 +2362,18 @@
             ]
           },
           {
+            "member_id": "r16i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_200001-201412.nc"
+            ]
+          },
+          {
             "member_id": "r19i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2386,15 +2386,15 @@
             ]
           },
           {
-            "member_id": "r16i1p1f2",
+            "member_id": "r12i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_185001-189912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_190001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_195001-199912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r16i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r16i1p1f2_gn_200001-201412.nc"
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_185001-189912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_190001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_195001-199912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-GHG/r12i1p1f2/Amon/ts/gn/v20230628/ts_Amon_GISS-E2-1-G_hist-GHG_r12i1p1f2_gn_200001-201412.nc"
             ]
           },
           {
@@ -2438,19 +2438,6 @@
             ]
           },
           {
-            "member_id": "r3i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_185001-190012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_190101-195012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_194101-199012.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_195101-200012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_200101-201412.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2461,6 +2448,15 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r4i1p1f2_gn_194101-199012.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r4i1p1f2_gn_195101-200012.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r4i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r4i1p1f2_gn_200101-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r6i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r6i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r6i1p1f2_gn_185001-201412.nc"
             ]
           },
           {
@@ -2477,21 +2473,25 @@
             ]
           },
           {
-            "member_id": "r6i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r6i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r6i1p1f2_gn_185001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r8i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r8i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r8i1p1f2_gn_185001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r3i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_185001-190012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_190101-195012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_194101-199012.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_195101-200012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r3i1p1f2/Amon/ts/gn/v20191226/ts_Amon_GISS-E2-1-G_hist-aer_r3i1p1f2_gn_200101-201412.nc"
             ]
           },
           {
@@ -2522,21 +2522,21 @@
             ]
           },
           {
-            "member_id": "r12i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r12i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r12i1p1f2_gn_185001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r11i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
             "n_months": 1980,
             "urls": [
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r11i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r11i1p1f2_gn_185001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r12i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r12i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r12i1p1f2_gn_185001-201412.nc"
             ]
           },
           {
@@ -2567,15 +2567,6 @@
             ]
           },
           {
-            "member_id": "r17i1p1f2",
-            "start": "1850-01",
-            "end": "2014-12",
-            "n_months": 1980,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r17i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r17i1p1f2_gn_185001-201412.nc"
-            ]
-          },
-          {
             "member_id": "r19i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2591,6 +2582,15 @@
             "n_months": 1980,
             "urls": [
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r20i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r20i1p1f2_gn_185001-201412.nc"
+            ]
+          },
+          {
+            "member_id": "r17i1p1f2",
+            "start": "1850-01",
+            "end": "2014-12",
+            "n_months": 1980,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/DAMIP/NASA-GISS/GISS-E2-1-G/hist-aer/r17i1p1f2/Amon/ts/gn/v20230910/ts_Amon_GISS-E2-1-G_hist-aer_r17i1p1f2_gn_185001-201412.nc"
             ]
           },
           {
@@ -2692,6 +2692,26 @@
             ]
           },
           {
+            "member_id": "r301i1p1f2",
+            "start": "1990-01",
+            "end": "2019-12",
+            "n_months": 360,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r301i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r301i1p1f2_gn_199001-201412.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r301i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r301i1p1f2_gn_201501-201912.nc"
+            ]
+          },
+          {
+            "member_id": "r302i1p1f2",
+            "start": "1990-01",
+            "end": "2019-12",
+            "n_months": 360,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r302i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r302i1p1f2_gn_199001-201412.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r302i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r302i1p1f2_gn_201501-201912.nc"
+            ]
+          },
+          {
             "member_id": "r9i1p1f2",
             "start": "1850-01",
             "end": "2025-12",
@@ -2702,6 +2722,16 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r9i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r9i1p1f2_gn_195101-200012.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r9i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r9i1p1f2_gn_200101-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r9i1p1f2/Amon/ts/gn/v20200115/ts_Amon_GISS-E2-1-G_ssp245_r9i1p1f2_gn_201501-205012.nc"
+            ]
+          },
+          {
+            "member_id": "r303i1p1f2",
+            "start": "1990-01",
+            "end": "2019-12",
+            "n_months": 360,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r303i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r303i1p1f2_gn_199001-201412.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r303i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r303i1p1f2_gn_201501-201912.nc"
             ]
           },
           {
@@ -2718,46 +2748,13 @@
             ]
           },
           {
-            "member_id": "r301i1p1f2",
+            "member_id": "r305i1p1f2",
             "start": "1990-01",
             "end": "2019-12",
             "n_months": 360,
             "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r301i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r301i1p1f2_gn_199001-201412.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r301i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r301i1p1f2_gn_201501-201912.nc"
-            ]
-          },
-          {
-            "member_id": "r8i1p1f2",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_185001-190012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_190101-195012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_195101-200012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_200101-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r8i1p1f2/Amon/ts/gn/v20200115/ts_Amon_GISS-E2-1-G_ssp245_r8i1p1f2_gn_201501-205012.nc"
-            ]
-          },
-          {
-            "member_id": "r302i1p1f2",
-            "start": "1990-01",
-            "end": "2019-12",
-            "n_months": 360,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r302i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r302i1p1f2_gn_199001-201412.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r302i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r302i1p1f2_gn_201501-201912.nc"
-            ]
-          },
-          {
-            "member_id": "r303i1p1f2",
-            "start": "1990-01",
-            "end": "2019-12",
-            "n_months": 360,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r303i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r303i1p1f2_gn_199001-201412.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r303i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r303i1p1f2_gn_201501-201912.nc"
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r305i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r305i1p1f2_gn_199001-201412.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r305i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r305i1p1f2_gn_201501-201912.nc"
             ]
           },
           {
@@ -2768,16 +2765,6 @@
             "urls": [
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r306i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r306i1p1f2_gn_199001-201412.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r306i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r306i1p1f2_gn_201501-201912.nc"
-            ]
-          },
-          {
-            "member_id": "r305i1p1f2",
-            "start": "1990-01",
-            "end": "2019-12",
-            "n_months": 360,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r305i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r305i1p1f2_gn_199001-201412.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r305i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r305i1p1f2_gn_201501-201912.nc"
             ]
           },
           {
@@ -2798,6 +2785,19 @@
             "urls": [
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r309i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_historical_r309i1p1f2_gn_199001-201412.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r309i1p1f2/Amon/ts/gn/v20231201/ts_Amon_GISS-E2-1-G_ssp245_r309i1p1f2_gn_201501-201912.nc"
+            ]
+          },
+          {
+            "member_id": "r8i1p1f2",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_185001-190012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_190101-195012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_195101-200012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r8i1p1f2/Amon/ts/gn/v20190903/ts_Amon_GISS-E2-1-G_historical_r8i1p1f2_gn_200101-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NASA-GISS/GISS-E2-1-G/ssp245/r8i1p1f2/Amon/ts/gn/v20200115/ts_Amon_GISS-E2-1-G_ssp245_r8i1p1f2_gn_201501-205012.nc"
             ]
           },
           {
@@ -2880,6 +2880,20 @@
             ]
           },
           {
+            "member_id": "r17i1p1f2",
+            "start": "1870-01",
+            "end": "2014-12",
+            "n_months": 1260,
+            "urls": [
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_187001-188912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_189001-190912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_191001-192912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_193001-194912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_195001-196912.nc",
+              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_201001-201412.nc"
+            ]
+          },
+          {
             "member_id": "r15i1p1f2",
             "start": "1850-01",
             "end": "2014-12",
@@ -2892,20 +2906,6 @@
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r15i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r15i1p1f2_gn_197001-198912.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r15i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r15i1p1f2_gn_199001-200912.nc",
               "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r15i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r15i1p1f2_gn_201001-201412.nc"
-            ]
-          },
-          {
-            "member_id": "r17i1p1f2",
-            "start": "1870-01",
-            "end": "2014-12",
-            "n_months": 1260,
-            "urls": [
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_187001-188912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_189001-190912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_191001-192912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_193001-194912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_195001-196912.nc",
-              "https://dpesgf03.nccs.nasa.gov/thredds/fileServer/CMIP6/CMIP/NASA-GISS/GISS-E2-1-G/historical/r17i1p1f2/Amon/ts/gn/v20250225/ts_Amon_GISS-E2-1-G_historical_r17i1p1f2_gn_201001-201412.nc"
             ]
           },
           {
@@ -2947,11 +2947,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.7925167347699812,
-        0.0758913167755573
+        0.7925167347368446,
+        0.07589131670926967
       ],
-      "eof1_pat_corr_obs": 0.9337053644752191,
-      "eof2_pat_corr_obs": 0.8338528537786425
+      "eof1_pat_corr_obs": 0.9337053645253512,
+      "eof2_pat_corr_obs": 0.833852854520301
     },
     "IPSL-CM6A-LR": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r14i1p1f1/fx/sftlf/gr/v20180803/sftlf_fx_IPSL-CM6A-LR_historical_r14i1p1f1_gr.nc",
@@ -2995,17 +2995,6 @@
             ]
           },
           {
-            "member_id": "r5i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_185001-192512.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_192601-192612.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_192701-202012.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -3014,6 +3003,17 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-nat_r4i1p1f1_gr_185001-192512.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-nat_r4i1p1f1_gr_192601-192612.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-nat_r4i1p1f1_gr_192701-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r5i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_185001-192512.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_192601-192612.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r5i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r5i1p1f1_gr_192701-202012.nc"
             ]
           },
           {
@@ -3035,21 +3035,21 @@
             ]
           },
           {
-            "member_id": "r10i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r10i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r10i1p1f1_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r8i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r8i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r8i1p1f1_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r10i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-nat/r10i1p1f1/Amon/ts/gr/v20180925/ts_Amon_IPSL-CM6A-LR_hist-nat_r10i1p1f1_gr_185001-202012.nc"
             ]
           }
         ],
@@ -3073,21 +3073,21 @@
             ]
           },
           {
-            "member_id": "r3i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-GHG_r3i1p1f1_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-GHG_r4i1p1f1_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r3i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r3i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-GHG_r3i1p1f1_gr_185001-202012.nc"
             ]
           },
           {
@@ -3118,21 +3118,21 @@
             ]
           },
           {
-            "member_id": "r9i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r9i1p1f1/Amon/ts/gr/v20180926/ts_Amon_IPSL-CM6A-LR_hist-GHG_r9i1p1f1_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r8i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r8i1p1f1/Amon/ts/gr/v20180926/ts_Amon_IPSL-CM6A-LR_hist-GHG_r8i1p1f1_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r9i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-GHG/r9i1p1f1/Amon/ts/gr/v20180926/ts_Amon_IPSL-CM6A-LR_hist-GHG_r9i1p1f1_gr_185001-202012.nc"
             ]
           },
           {
@@ -3146,6 +3146,15 @@
           }
         ],
         "hist-aer": [
+          {
+            "member_id": "r2i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-aer_r2i1p1f1_gr_185001-202012.nc"
+            ]
+          },
           {
             "member_id": "r3i1p1f1",
             "start": "1850-01",
@@ -3165,12 +3174,12 @@
             ]
           },
           {
-            "member_id": "r2i1p1f1",
+            "member_id": "r4i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r2i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-aer_r2i1p1f1_gr_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-aer_r4i1p1f1_gr_185001-202012.nc"
             ]
           },
           {
@@ -3180,15 +3189,6 @@
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r6i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-aer_r6i1p1f1_gr_185001-202012.nc"
-            ]
-          },
-          {
-            "member_id": "r4i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/IPSL/IPSL-CM6A-LR/hist-aer/r4i1p1f1/Amon/ts/gr/v20180914/ts_Amon_IPSL-CM6A-LR_hist-aer_r4i1p1f1_gr_185001-202012.nc"
             ]
           },
           {
@@ -3309,16 +3309,6 @@
             ]
           },
           {
-            "member_id": "r11i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r11i1p1f1/Amon/ts/gr/v20180803/ts_Amon_IPSL-CM6A-LR_historical_r11i1p1f1_gr_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/IPSL/IPSL-CM6A-LR/ssp245/r11i1p1f1/Amon/ts/gr/v20191003/ts_Amon_IPSL-CM6A-LR_ssp245_r11i1p1f1_gr_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r14i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -3326,6 +3316,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r14i1p1f1/Amon/ts/gr/v20180803/ts_Amon_IPSL-CM6A-LR_historical_r14i1p1f1_gr_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/IPSL/IPSL-CM6A-LR/ssp245/r14i1p1f1/Amon/ts/gr/v20191121/ts_Amon_IPSL-CM6A-LR_ssp245_r14i1p1f1_gr_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r11i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/IPSL/IPSL-CM6A-LR/historical/r11i1p1f1/Amon/ts/gr/v20180803/ts_Amon_IPSL-CM6A-LR_historical_r11i1p1f1_gr_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/IPSL/IPSL-CM6A-LR/ssp245/r11i1p1f1/Amon/ts/gr/v20191003/ts_Amon_IPSL-CM6A-LR_ssp245_r11i1p1f1_gr_201501-210012.nc"
             ]
           },
           {
@@ -3402,14 +3402,14 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6737827036266106,
-        0.097187097039137
+        0.6737827040030513,
+        0.0971870967793358
       ],
-      "eof1_pat_corr_obs": 0.871248221093828,
-      "eof2_pat_corr_obs": 0.7881954456517495
+      "eof1_pat_corr_obs": 0.8712482244029942,
+      "eof2_pat_corr_obs": 0.7881954474124067
     },
     "CNRM-CM6-1": {
-      "sftlf_url": null,
+      "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r7i1p1f2/fx/sftlf/gr/v20190125/sftlf_fx_CNRM-CM6-1_historical_r7i1p1f2_gr.nc",
       "phys_filter": "p1f2",
       "experiments": {
         "hist-nat": [
@@ -3450,12 +3450,12 @@
             ]
           },
           {
-            "member_id": "r4i1p1f2",
+            "member_id": "r9i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-nat_r4i1p1f2_gr_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r9i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-nat_r9i1p1f2_gr_185001-202012.nc"
             ]
           },
           {
@@ -3468,12 +3468,12 @@
             ]
           },
           {
-            "member_id": "r9i1p1f2",
+            "member_id": "r4i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r9i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-nat_r9i1p1f2_gr_185001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r4i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-nat_r4i1p1f2_gr_185001-202012.nc"
             ]
           },
           {
@@ -3524,21 +3524,21 @@
             ]
           },
           {
-            "member_id": "r1i1p1f2",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r1i1p1f2_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r4i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r4i1p1f2_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f2",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r1i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r1i1p1f2_gr_185001-202012.nc"
             ]
           },
           {
@@ -3569,21 +3569,21 @@
             ]
           },
           {
-            "member_id": "r8i1p1f2",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r8i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r8i1p1f2_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r9i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r9i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r9i1p1f2_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r8i1p1f2",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-GHG/r8i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-GHG_r8i1p1f2_gr_185001-202012.nc"
             ]
           },
           {
@@ -3607,21 +3607,21 @@
             ]
           },
           {
-            "member_id": "r1i1p1f2",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-aer_r1i1p1f2_gr_185001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r5i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r5i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-aer_r5i1p1f2_gr_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f2",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-aer/r1i1p1f2/Amon/ts/gr/v20190308/ts_Amon_CNRM-CM6-1_hist-aer_r1i1p1f2_gr_185001-202012.nc"
             ]
           },
           {
@@ -3730,16 +3730,6 @@
             ]
           },
           {
-            "member_id": "r5i1p1f2",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/ts/gr/v20190125/ts_Amon_CNRM-CM6-1_historical_r5i1p1f2_gr_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CNRM-CERFACS/CNRM-CM6-1/ssp245/r5i1p1f2/Amon/ts/gr/v20190410/ts_Amon_CNRM-CM6-1_ssp245_r5i1p1f2_gr_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r7i1p1f2",
             "start": "1850-01",
             "end": "2020-12",
@@ -3747,6 +3737,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r7i1p1f2/Amon/ts/gr/v20190125/ts_Amon_CNRM-CM6-1_historical_r7i1p1f2_gr_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CNRM-CERFACS/CNRM-CM6-1/ssp245/r7i1p1f2/Amon/ts/gr/v20200212/ts_Amon_CNRM-CM6-1_ssp245_r7i1p1f2_gr_201501-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r5i1p1f2",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CNRM-CERFACS/CNRM-CM6-1/historical/r5i1p1f2/Amon/ts/gr/v20190125/ts_Amon_CNRM-CM6-1_historical_r5i1p1f2_gr_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CNRM-CERFACS/CNRM-CM6-1/ssp245/r5i1p1f2/Amon/ts/gr/v20190410/ts_Amon_CNRM-CM6-1_ssp245_r5i1p1f2_gr_201501-210012.nc"
             ]
           },
           {
@@ -3804,11 +3804,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.5508880000079831,
-        0.0988431567483359
+        0.5647419813233844,
+        0.10213011287728763
       ],
-      "eof1_pat_corr_obs": 0.9030713085998937,
-      "eof2_pat_corr_obs": 0.855207157923891
+      "eof1_pat_corr_obs": 0.9100317230156535,
+      "eof2_pat_corr_obs": 0.8857346783595331
     },
     "HadGEM3-GC31-LL": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/piControl/r1i1p1f1/fx/sftlf/gn/v20190709/sftlf_fx_HadGEM3-GC31-LL_piControl_r1i1p1f1_gn.nc",
@@ -3856,16 +3856,6 @@
             ]
           },
           {
-            "member_id": "r6i1p1f3",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r6i1p1f3/Amon/ts/gn/v20211201/ts_Amon_HadGEM3-GC31-LL_hist-nat_r6i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r6i1p1f3/Amon/ts/gn/v20211201/ts_Amon_HadGEM3-GC31-LL_hist-nat_r6i1p1f3_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r5i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
@@ -3876,13 +3866,13 @@
             ]
           },
           {
-            "member_id": "r7i1p1f3",
+            "member_id": "r6i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r7i1p1f3/Amon/ts/gn/v20211206/ts_Amon_HadGEM3-GC31-LL_hist-nat_r7i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r7i1p1f3/Amon/ts/gn/v20211206/ts_Amon_HadGEM3-GC31-LL_hist-nat_r7i1p1f3_gn_195001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r6i1p1f3/Amon/ts/gn/v20211201/ts_Amon_HadGEM3-GC31-LL_hist-nat_r6i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r6i1p1f3/Amon/ts/gn/v20211201/ts_Amon_HadGEM3-GC31-LL_hist-nat_r6i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -3893,6 +3883,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r8i1p1f3/Amon/ts/gn/v20211209/ts_Amon_HadGEM3-GC31-LL_hist-nat_r8i1p1f3_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r8i1p1f3/Amon/ts/gn/v20211209/ts_Amon_HadGEM3-GC31-LL_hist-nat_r8i1p1f3_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r7i1p1f3",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r7i1p1f3/Amon/ts/gn/v20211206/ts_Amon_HadGEM3-GC31-LL_hist-nat_r7i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-nat/r7i1p1f3/Amon/ts/gn/v20211206/ts_Amon_HadGEM3-GC31-LL_hist-nat_r7i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -3938,16 +3938,6 @@
             ]
           },
           {
-            "member_id": "r3i1p1f3",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/ts/gn/v20190802/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r3i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/ts/gn/v20190802/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r3i1p1f3_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
@@ -3955,6 +3945,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/ts/gn/v20190805/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r4i1p1f3_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r4i1p1f3/Amon/ts/gn/v20190805/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r4i1p1f3_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r3i1p1f3",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/ts/gn/v20190802/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r3i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-GHG/r3i1p1f3/Amon/ts/gn/v20190802/ts_Amon_HadGEM3-GC31-LL_hist-GHG_r3i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -3980,13 +3980,13 @@
             ]
           },
           {
-            "member_id": "r2i1p1f3",
+            "member_id": "r1i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/ts/gn/v20190815/ts_Amon_HadGEM3-GC31-LL_hist-aer_r2i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/ts/gn/v20190815/ts_Amon_HadGEM3-GC31-LL_hist-aer_r2i1p1f3_gn_195001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/ts/gn/v20190814/ts_Amon_HadGEM3-GC31-LL_hist-aer_r1i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/ts/gn/v20190814/ts_Amon_HadGEM3-GC31-LL_hist-aer_r1i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -4000,13 +4000,13 @@
             ]
           },
           {
-            "member_id": "r1i1p1f3",
+            "member_id": "r2i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
             "n_months": 2052,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/ts/gn/v20190814/ts_Amon_HadGEM3-GC31-LL_hist-aer_r1i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r1i1p1f3/Amon/ts/gn/v20190814/ts_Amon_HadGEM3-GC31-LL_hist-aer_r1i1p1f3_gn_195001-202012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/ts/gn/v20190815/ts_Amon_HadGEM3-GC31-LL_hist-aer_r2i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r2i1p1f3/Amon/ts/gn/v20190815/ts_Amon_HadGEM3-GC31-LL_hist-aer_r2i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -4030,16 +4030,6 @@
             ]
           },
           {
-            "member_id": "r13i1p1f3",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r13i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r13i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r13i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r13i1p1f3_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r12i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
@@ -4047,6 +4037,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r12i1p1f3/Amon/ts/gn/v20221128/ts_Amon_HadGEM3-GC31-LL_hist-aer_r12i1p1f3_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r12i1p1f3/Amon/ts/gn/v20221128/ts_Amon_HadGEM3-GC31-LL_hist-aer_r12i1p1f3_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r13i1p1f3",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r13i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r13i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r13i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r13i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -4060,16 +4060,6 @@
             ]
           },
           {
-            "member_id": "r14i1p1f3",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r14i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r14i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r14i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r14i1p1f3_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r17i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
@@ -4077,6 +4067,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r17i1p1f3/Amon/ts/gn/v20221129/ts_Amon_HadGEM3-GC31-LL_hist-aer_r17i1p1f3_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r17i1p1f3/Amon/ts/gn/v20221129/ts_Amon_HadGEM3-GC31-LL_hist-aer_r17i1p1f3_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r14i1p1f3",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r14i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r14i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r14i1p1f3/Amon/ts/gn/v20221124/ts_Amon_HadGEM3-GC31-LL_hist-aer_r14i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -4140,16 +4140,6 @@
             ]
           },
           {
-            "member_id": "r23i1p1f3",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r23i1p1f3/Amon/ts/gn/v20230205/ts_Amon_HadGEM3-GC31-LL_hist-aer_r23i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r23i1p1f3/Amon/ts/gn/v20230205/ts_Amon_HadGEM3-GC31-LL_hist-aer_r23i1p1f3_gn_195001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r24i1p1f3",
             "start": "1850-01",
             "end": "2020-12",
@@ -4157,6 +4147,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r24i1p1f3/Amon/ts/gn/v20230123/ts_Amon_HadGEM3-GC31-LL_hist-aer_r24i1p1f3_gn_185001-194912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r24i1p1f3/Amon/ts/gn/v20230123/ts_Amon_HadGEM3-GC31-LL_hist-aer_r24i1p1f3_gn_195001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r23i1p1f3",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r23i1p1f3/Amon/ts/gn/v20230205/ts_Amon_HadGEM3-GC31-LL_hist-aer_r23i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MOHC/HadGEM3-GC31-LL/hist-aer/r23i1p1f3/Amon/ts/gn/v20230205/ts_Amon_HadGEM3-GC31-LL_hist-aer_r23i1p1f3_gn_195001-202012.nc"
             ]
           },
           {
@@ -4195,18 +4195,6 @@
             ]
           },
           {
-            "member_id": "r2i1p1f3",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/ts/gn/v20190624/ts_Amon_HadGEM3-GC31-LL_historical_r2i1p1f3_gn_185001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/ts/gn/v20190624/ts_Amon_HadGEM3-GC31-LL_historical_r2i1p1f3_gn_195001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r2i1p1f3/Amon/ts/gn/v20211117/ts_Amon_HadGEM3-GC31-LL_ssp245_r2i1p1f3_gn_201501-202012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r2i1p1f3/Amon/ts/gn/v20211117/ts_Amon_HadGEM3-GC31-LL_ssp245_r2i1p1f3_gn_202101-204912.nc"
-            ]
-          },
-          {
             "member_id": "r4i1p1f3",
             "start": "1850-01",
             "end": "2025-12",
@@ -4216,6 +4204,18 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r4i1p1f3/Amon/ts/gn/v20190624/ts_Amon_HadGEM3-GC31-LL_historical_r4i1p1f3_gn_195001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r4i1p1f3/Amon/ts/gn/v20211130/ts_Amon_HadGEM3-GC31-LL_ssp245_r4i1p1f3_gn_201501-202012.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r4i1p1f3/Amon/ts/gn/v20211130/ts_Amon_HadGEM3-GC31-LL_ssp245_r4i1p1f3_gn_202101-204912.nc"
+            ]
+          },
+          {
+            "member_id": "r2i1p1f3",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/ts/gn/v20190624/ts_Amon_HadGEM3-GC31-LL_historical_r2i1p1f3_gn_185001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MOHC/HadGEM3-GC31-LL/historical/r2i1p1f3/Amon/ts/gn/v20190624/ts_Amon_HadGEM3-GC31-LL_historical_r2i1p1f3_gn_195001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r2i1p1f3/Amon/ts/gn/v20211117/ts_Amon_HadGEM3-GC31-LL_ssp245_r2i1p1f3_gn_201501-202012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MOHC/HadGEM3-GC31-LL/ssp245/r2i1p1f3/Amon/ts/gn/v20211117/ts_Amon_HadGEM3-GC31-LL_ssp245_r2i1p1f3_gn_202101-204912.nc"
             ]
           },
           {
@@ -4248,11 +4248,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.5971438138230303,
-        0.08964911782442243
+        0.5971438132777473,
+        0.08964911857729517
       ],
-      "eof1_pat_corr_obs": 0.9456056892958391,
-      "eof2_pat_corr_obs": 0.9203469123057744
+      "eof1_pat_corr_obs": 0.9456056899721781,
+      "eof2_pat_corr_obs": 0.9203469122622105
     },
     "MRI-ESM2-0": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r10i1p1f1/fx/sftlf/gn/v20210813/sftlf_fx_MRI-ESM2-0_historical_r10i1p1f1_gn.nc",
@@ -4369,6 +4369,15 @@
             ]
           },
           {
+            "member_id": "r4i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r4i1p1f1/Amon/ts/gn/v20200327/ts_Amon_MRI-ESM2-0_hist-aer_r4i1p1f1_gn_185001-202012.nc"
+            ]
+          },
+          {
             "member_id": "r3i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -4376,15 +4385,6 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/ts/gn/v20190320/ts_Amon_MRI-ESM2-0_hist-aer_r3i1p1f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r3i1p1f1/Amon/ts/gn/v20190320/ts_Amon_MRI-ESM2-0_hist-aer_r3i1p1f1_gn_201501-202012.nc"
-            ]
-          },
-          {
-            "member_id": "r4i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/MRI/MRI-ESM2-0/hist-aer/r4i1p1f1/Amon/ts/gn/v20200327/ts_Amon_MRI-ESM2-0_hist-aer_r4i1p1f1_gn_185001-202012.nc"
             ]
           },
           {
@@ -4410,16 +4410,6 @@
         ],
         "historical+ssp245": [
           {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/ts/gn/v20190222/ts_Amon_MRI-ESM2-0_historical_r1i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MRI/MRI-ESM2-0/ssp245/r1i1p1f1/Amon/ts/gn/v20190222/ts_Amon_MRI-ESM2-0_ssp245_r1i1p1f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r3i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -4437,6 +4427,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r2i1p1f1/Amon/ts/gn/v20190222/ts_Amon_MRI-ESM2-0_historical_r2i1p1f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MRI/MRI-ESM2-0/ssp245/r2i1p1f1/Amon/ts/gn/v20210830/ts_Amon_MRI-ESM2-0_ssp245_r2i1p1f1_gn_201501-203012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MRI/MRI-ESM2-0/historical/r1i1p1f1/Amon/ts/gn/v20190222/ts_Amon_MRI-ESM2-0_historical_r1i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MRI/MRI-ESM2-0/ssp245/r1i1p1f1/Amon/ts/gn/v20190222/ts_Amon_MRI-ESM2-0_ssp245_r1i1p1f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -4512,11 +4512,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6753207316417059,
-        0.062111024231491535
+        0.6753207321683498,
+        0.062111024449482063
       ],
-      "eof1_pat_corr_obs": 0.9482408564218691,
-      "eof2_pat_corr_obs": 0.7904104360040088
+      "eof1_pat_corr_obs": 0.9482408567027676,
+      "eof2_pat_corr_obs": 0.7904104406827246
     },
     "ACCESS-ESM1-5": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r14i1p1f1/fx/sftlf/gn/v20200803/sftlf_fx_ACCESS-ESM1-5_historical_r14i1p1f1_gn.nc",
@@ -4751,26 +4751,6 @@
             ]
           },
           {
-            "member_id": "r15i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r15i1p1f1/Amon/ts/gn/v20200803/ts_Amon_ACCESS-ESM1-5_historical_r15i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r15i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r15i1p1f1_gn_201501-210012.nc"
-            ]
-          },
-          {
-            "member_id": "r17i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r17i1p1f1/Amon/ts/gn/v20200803/ts_Amon_ACCESS-ESM1-5_historical_r17i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r17i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r17i1p1f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r16i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -4778,6 +4758,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r16i1p1f1/Amon/ts/gn/v20200803/ts_Amon_ACCESS-ESM1-5_historical_r16i1p1f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r16i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r16i1p1f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r15i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r15i1p1f1/Amon/ts/gn/v20200803/ts_Amon_ACCESS-ESM1-5_historical_r15i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r15i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r15i1p1f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -4791,13 +4781,13 @@
             ]
           },
           {
-            "member_id": "r21i1p1f1",
+            "member_id": "r17i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r21i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r21i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r21i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r21i1p1f1_gn_201501-210012.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r17i1p1f1/Amon/ts/gn/v20200803/ts_Amon_ACCESS-ESM1-5_historical_r17i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r17i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r17i1p1f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -4831,6 +4821,26 @@
             ]
           },
           {
+            "member_id": "r21i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r21i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r21i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r21i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r21i1p1f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r26i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r26i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r26i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r26i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r26i1p1f1_gn_201501-210012.nc"
+            ]
+          },
+          {
             "member_id": "r25i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -4861,16 +4871,6 @@
             ]
           },
           {
-            "member_id": "r26i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r26i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r26i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r26i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r26i1p1f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r27i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -4881,16 +4881,6 @@
             ]
           },
           {
-            "member_id": "r30i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r30i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r30i1p1f1_gn_185001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r30i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r30i1p1f1_gn_201501-210012.nc"
-            ]
-          },
-          {
             "member_id": "r28i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -4898,6 +4888,16 @@
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r28i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r28i1p1f1_gn_185001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r28i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r28i1p1f1_gn_201501-210012.nc"
+            ]
+          },
+          {
+            "member_id": "r30i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CSIRO/ACCESS-ESM1-5/historical/r30i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_historical_r30i1p1f1_gn_185001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CSIRO/ACCESS-ESM1-5/ssp245/r30i1p1f1/Amon/ts/gn/v20200922/ts_Amon_ACCESS-ESM1-5_ssp245_r30i1p1f1_gn_201501-210012.nc"
             ]
           },
           {
@@ -4926,26 +4926,17 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.5379706160203305,
-        0.12893034229765366
+        0.5379706166141002,
+        0.12893034238239853
       ],
-      "eof1_pat_corr_obs": 0.85571130036644,
-      "eof2_pat_corr_obs": 0.6023039690997082
+      "eof1_pat_corr_obs": 0.8557113001549241,
+      "eof2_pat_corr_obs": 0.6023039728721886
     },
     "BCC-CSM2-MR": {
-      "sftlf_url": null,
+      "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/GMMIP/BCC/BCC-CSM2-MR/hist-resIPO/r1i1p1f1/fx/sftlf/gn/v20190613/sftlf_fx_BCC-CSM2-MR_hist-resIPO_r1i1p1f1_gn.nc",
       "phys_filter": "p1f1",
       "experiments": {
         "hist-nat": [
-          {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/ts/gn/v20190426/ts_Amon_BCC-CSM2-MR_hist-nat_r1i1p1f1_gn_185001-202012.nc"
-            ]
-          },
           {
             "member_id": "r3i1p1f1",
             "start": "1850-01",
@@ -4962,6 +4953,15 @@
             "n_months": 2052,
             "urls": [
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r2i1p1f1/Amon/ts/gn/v20190507/ts_Amon_BCC-CSM2-MR_hist-nat_r2i1p1f1_gn_185001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Amon/ts/gn/v20190426/ts_Amon_BCC-CSM2-MR_hist-nat_r1i1p1f1_gn_185001-202012.nc"
             ]
           }
         ],
@@ -5069,11 +5069,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6081183686093683,
-        0.10563135733435788
+        0.6121201643312868,
+        0.10703592966514164
       ],
-      "eof1_pat_corr_obs": 0.870420299324351,
-      "eof2_pat_corr_obs": 0.6891628683139684
+      "eof1_pat_corr_obs": 0.8758648354423177,
+      "eof2_pat_corr_obs": 0.7077312368914864
     },
     "CESM2": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCAR/CESM2/historical/r3i1p1f1/fx/sftlf/gn/v20190308/sftlf_fx_CESM2_historical_r3i1p1f1_gn.nc",
@@ -5308,11 +5308,11 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.7051876578034106,
-        0.06892678205506249
+        0.7051876576676191,
+        0.06892678144122415
       ],
-      "eof1_pat_corr_obs": 0.9263781066375644,
-      "eof2_pat_corr_obs": 0.8123916156747477
+      "eof1_pat_corr_obs": 0.9263781068788087,
+      "eof2_pat_corr_obs": 0.8123916126807206
     },
     "NorESM2-LM": {
       "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r13i1p1f1/fx/sftlf/gn/v20231030/sftlf_fx_NorESM2-LM_historical_r13i1p1f1_gn.nc",
@@ -5560,33 +5560,6 @@
         ],
         "historical+ssp245": [
           {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_185001-185912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_186001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_187001-187912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_188001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_189001-189912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_190001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_191001-191912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_192001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_193001-193912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_194001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_195001-195912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_196001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_197001-197912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_198001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_199001-199912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_200001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r1i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r1i1p1f1_gn_201501-202012.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r1i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r1i1p1f1_gn_202101-203012.nc"
-            ]
-          },
-          {
             "member_id": "r2i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -5611,6 +5584,33 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r2i1p1f1/Amon/ts/gn/v20190920/ts_Amon_NorESM2-LM_historical_r2i1p1f1_gn_201001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r2i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r2i1p1f1_gn_201501-202012.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r2i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r2i1p1f1_gn_202101-203012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_185001-185912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_186001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_187001-187912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_188001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_189001-189912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_190001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_191001-191912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_192001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_193001-193912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_194001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_195001-195912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_196001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_197001-197912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_198001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_199001-199912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_200001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/NCC/NorESM2-LM/historical/r1i1p1f1/Amon/ts/gn/v20190815/ts_Amon_NorESM2-LM_historical_r1i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r1i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r1i1p1f1_gn_201501-202012.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/NCC/NorESM2-LM/ssp245/r1i1p1f1/Amon/ts/gn/v20191108/ts_Amon_NorESM2-LM_ssp245_r1i1p1f1_gn_202101-203012.nc"
             ]
           },
           {
@@ -5705,42 +5705,17 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.6375262045321582,
-        0.07819810765923123
+        0.6375262043769606,
+        0.07819810746043919
       ],
-      "eof1_pat_corr_obs": 0.9182599990395071,
-      "eof2_pat_corr_obs": 0.6444835194900255
+      "eof1_pat_corr_obs": 0.9182599991614039,
+      "eof2_pat_corr_obs": 0.6444835255572157
     },
     "FGOALS-g3": {
-      "sftlf_url": null,
+      "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r6i1p1f1/fx/sftlf/gn/v20200410/sftlf_fx_FGOALS-g3_historical_r6i1p1f1_gn.nc",
       "phys_filter": "p1f1",
       "experiments": {
         "hist-nat": [
-          {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_185001-185912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_186001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_187001-187912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_188001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_189001-189912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_190001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_191001-191912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_192001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_193001-193912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_194001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_195001-195912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_196001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_197001-197912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_198001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_199001-199912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_200001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_201001-202012.nc"
-            ]
-          },
           {
             "member_id": "r2i1p1f1",
             "start": "1850-01",
@@ -5764,6 +5739,31 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r2i1p1f1_gn_199001-199912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r2i1p1f1_gn_200001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r2i1p1f1_gn_201001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_185001-185912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_186001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_187001-187912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_188001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_189001-189912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_190001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_191001-191912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_192001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_193001-193912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_194001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_195001-195912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_196001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_197001-197912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_198001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_199001-199912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_200001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-nat_r1i1p1f1_gn_201001-202012.nc"
             ]
           },
           {
@@ -5794,31 +5794,6 @@
         ],
         "hist-GHG": [
           {
-            "member_id": "r1i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_185001-185912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_186001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_187001-187912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_188001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_189001-189912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_190001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_191001-191912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_192001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_193001-193912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_194001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_195001-195912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_196001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_197001-197912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_198001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_199001-199912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_200001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_201001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r2i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -5841,6 +5816,31 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r2i1p1f1_gn_199001-199912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r2i1p1f1_gn_200001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r2i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r2i1p1f1_gn_201001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r1i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_185001-185912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_186001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_187001-187912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_188001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_189001-189912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_190001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_191001-191912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_192001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_193001-193912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_194001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_195001-195912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_196001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_197001-197912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_198001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_199001-199912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_200001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-GHG/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-GHG_r1i1p1f1_gn_201001-202012.nc"
             ]
           },
           {
@@ -5871,31 +5871,6 @@
         ],
         "hist-aer": [
           {
-            "member_id": "r3i1p1f1",
-            "start": "1850-01",
-            "end": "2020-12",
-            "n_months": 2052,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_185001-185912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_186001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_187001-187912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_188001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_189001-189912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_190001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_191001-191912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_192001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_193001-193912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_194001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_195001-195912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_196001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_197001-197912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_198001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_199001-199912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_200001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_201001-202012.nc"
-            ]
-          },
-          {
             "member_id": "r1i1p1f1",
             "start": "1850-01",
             "end": "2020-12",
@@ -5918,6 +5893,31 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r1i1p1f1_gn_199001-199912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r1i1p1f1_gn_200001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r1i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r1i1p1f1_gn_201001-202012.nc"
+            ]
+          },
+          {
+            "member_id": "r3i1p1f1",
+            "start": "1850-01",
+            "end": "2020-12",
+            "n_months": 2052,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_185001-185912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_186001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_187001-187912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_188001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_189001-189912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_190001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_191001-191912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_192001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_193001-193912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_194001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_195001-195912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_196001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_197001-197912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_198001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_199001-199912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_200001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-aer/r3i1p1f1/Amon/ts/gn/v20200411/ts_Amon_FGOALS-g3_hist-aer_r3i1p1f1_gn_201001-202012.nc"
             ]
           },
           {
@@ -6004,34 +6004,6 @@
             ]
           },
           {
-            "member_id": "r4i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_185001-185912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_186001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_187001-187912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_188001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_189001-189912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_190001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_191001-191912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_192001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_193001-193912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_194001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_195001-195912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_196001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_197001-197912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_198001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_199001-199912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_200001-200912.nc",
-              "https://esg.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_201001-201612.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r4i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r4i1p1f1_gn_201501-202412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r4i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r4i1p1f1_gn_202501-203412.nc"
-            ]
-          },
-          {
             "member_id": "r2i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -6057,6 +6029,34 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r2i1p1f1/Amon/ts/gn/v20190828/ts_Amon_FGOALS-g3_historical_r2i1p1f1_gn_201001-201612.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r2i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r2i1p1f1_gn_201501-202412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r2i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r2i1p1f1_gn_202501-203412.nc"
+            ]
+          },
+          {
+            "member_id": "r4i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_185001-185912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_186001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_187001-187912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_188001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_189001-189912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_190001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_191001-191912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_192001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_193001-193912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_194001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_195001-195912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_196001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_197001-197912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_198001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_199001-199912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_200001-200912.nc",
+              "https://esg.iap.ac.cn/thredds/fileServer/esg_dataroot/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/CAS/FGOALS-g3/historical/r4i1p1f1/Amon/ts/gn/v20191027/ts_Amon_FGOALS-g3_historical_r4i1p1f1_gn_201001-201612.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r4i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r4i1p1f1_gn_201501-202412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/CAS/FGOALS-g3/ssp245/r4i1p1f1/Amon/ts/gn/v20191211/ts_Amon_FGOALS-g3_ssp245_r4i1p1f1_gn_202501-203412.nc"
             ]
           }
         ],
@@ -6177,14 +6177,14 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.7445170444149869,
-        0.07702768727333421
+        0.7532555345454301,
+        0.07771717301711942
       ],
-      "eof1_pat_corr_obs": 0.9190147338241865,
-      "eof2_pat_corr_obs": 0.6790841003462728
+      "eof1_pat_corr_obs": 0.9290913581440297,
+      "eof2_pat_corr_obs": 0.7047860416623374
     },
     "MPI-ESM1-2-LR": {
-      "sftlf_url": null,
+      "sftlf_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r33i1p1f1/fx/sftlf/gn/v20190815/sftlf_fx_MPI-ESM1-2-LR_historical_r33i1p1f1_gn.nc",
       "phys_filter": "p1f1",
       "experiments": {
         "historical+ssp245": [
@@ -6258,6 +6258,23 @@
             ]
           },
           {
+            "member_id": "r11i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 1872,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_185001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_191001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_193001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r11i1p1f1_gn_201501-203412.nc"
+            ]
+          },
+          {
             "member_id": "r9i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -6276,38 +6293,19 @@
             ]
           },
           {
-            "member_id": "r11i1p1f1",
+            "member_id": "r14i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
-            "n_months": 1872,
+            "n_months": 1632,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_185001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_191001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_193001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r11i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r11i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r11i1p1f1_gn_201501-203412.nc"
-            ]
-          },
-          {
-            "member_id": "r12i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 2112,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_185001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_191001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_193001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_195001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r12i1p1f1_gn_201501-203412.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_185001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_195001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r14i1p1f1_gn_201501-203412.nc"
             ]
           },
           {
@@ -6328,37 +6326,21 @@
             ]
           },
           {
-            "member_id": "r14i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 1632,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_185001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_195001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r14i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r14i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r14i1p1f1_gn_201501-203412.nc"
-            ]
-          },
-          {
-            "member_id": "r15i1p1f1",
+            "member_id": "r12i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
             "n_months": 2112,
             "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_185001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_191001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_193001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_195001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r15i1p1f1_gn_201501-203412.nc"
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_185001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_191001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_193001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_195001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r12i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r12i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r12i1p1f1_gn_201501-203412.nc"
             ]
           },
           {
@@ -6394,6 +6376,24 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r17i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r17i1p1f1_gn_199001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r17i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r17i1p1f1_gn_201001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r17i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r17i1p1f1_gn_201501-203412.nc"
+            ]
+          },
+          {
+            "member_id": "r15i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 2112,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_185001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_191001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_193001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_195001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r15i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r15i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r15i1p1f1_gn_201501-203412.nc"
             ]
           },
           {
@@ -6447,6 +6447,23 @@
             ]
           },
           {
+            "member_id": "r22i1p1f1",
+            "start": "1850-01",
+            "end": "2025-12",
+            "n_months": 1872,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_185001-186912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_191001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_195001-196912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_201001-201412.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r22i1p1f1_gn_201501-203412.nc"
+            ]
+          },
+          {
             "member_id": "r21i1p1f1",
             "start": "1850-01",
             "end": "2025-12",
@@ -6462,23 +6479,6 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r21i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r21i1p1f1_gn_199001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r21i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r21i1p1f1_gn_201001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r21i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r21i1p1f1_gn_201501-203412.nc"
-            ]
-          },
-          {
-            "member_id": "r22i1p1f1",
-            "start": "1850-01",
-            "end": "2025-12",
-            "n_months": 1872,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_185001-186912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_191001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_195001-196912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r22i1p1f1_gn_201001-201412.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r22i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r22i1p1f1_gn_201501-203412.nc"
             ]
           },
           {
@@ -6498,21 +6498,6 @@
             ]
           },
           {
-            "member_id": "r24i1p1f1",
-            "start": "1870-01",
-            "end": "2025-12",
-            "n_months": 1572,
-            "urls": [
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_187001-188912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_189001-190912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_191001-192912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_193001-194912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_197001-198912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_199001-200912.nc",
-              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r24i1p1f1_gn_201501-203412.nc"
-            ]
-          },
-          {
             "member_id": "r26i1p1f1",
             "start": "1870-01",
             "end": "2025-12",
@@ -6525,6 +6510,21 @@
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r26i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r26i1p1f1_gn_199001-200912.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r26i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r26i1p1f1_gn_201001-201412.nc",
               "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r26i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r26i1p1f1_gn_201501-203412.nc"
+            ]
+          },
+          {
+            "member_id": "r24i1p1f1",
+            "start": "1870-01",
+            "end": "2025-12",
+            "n_months": 1572,
+            "urls": [
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_187001-188912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_189001-190912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_191001-192912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_193001-194912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_197001-198912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/CMIP/MPI-M/MPI-ESM1-2-LR/historical/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_historical_r24i1p1f1_gn_199001-200912.nc",
+              "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/ScenarioMIP/MPI-M/MPI-ESM1-2-LR/ssp245/r24i1p1f1/Amon/ts/gn/v20210901/ts_Amon_MPI-ESM1-2-LR_ssp245_r24i1p1f1_gn_201501-203412.nc"
             ]
           },
           {
@@ -6651,12 +6651,12 @@
       },
       "eof_source": "piControl",
       "eof_var_exp": [
-        0.584253845906207,
-        0.09151464675013295
+        0.5863827772130502,
+        0.09313020045944517
       ],
-      "eof1_pat_corr_obs": 0.9048529117113027,
-      "eof2_pat_corr_obs": 0.8542750151112856
+      "eof1_pat_corr_obs": 0.9175560104766157,
+      "eof2_pat_corr_obs": 0.877859518256416
     }
   },
-  "created_utc": "2026-12-26T23:12:34Z"
+  "created_utc": "2027-01-01T01:35:10Z"
 }

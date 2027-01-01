@@ -22,7 +22,8 @@ warnings.filterwarnings("ignore")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA_DIR = os.path.join(ROOT, "data")
-RAW_DIR = os.path.abspath(os.path.join(ROOT, "..", "..", ".tmp", "PC-005894", "raw"))
+TMP_BASE = os.environ.get("TMPDIR", os.path.join(ROOT, "..", ".tmp"))
+RAW_DIR = os.path.abspath(os.path.join(TMP_BASE, "PC-005894", "raw"))
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(RAW_DIR, exist_ok=True)
 

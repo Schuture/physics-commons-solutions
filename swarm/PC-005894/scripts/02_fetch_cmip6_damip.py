@@ -9,7 +9,7 @@ Takahashi E/C indices), and delete raw global NetCDF files immediately.
 
 CPU & I/O hygiene: OMP_NUM_THREADS=1, max 4 concurrent HTTP download threads.
 """
-import os, sys, json, time, math, warnings, traceback
+import os, sys, json, time, math, warnings, traceback, argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import numpy as np
 import pandas as pd
@@ -21,12 +21,15 @@ warnings.filterwarnings("ignore")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA_DIR = os.path.join(ROOT, "data")
-TMP_DIR = os.path.abspath(os.path.join(ROOT, "..", "..", ".tmp", "PC-005894"))
+TMP_BASE = os.environ.get("TMPDIR", os.path.join(ROOT, "..", ".tmp"))
+TMP_DIR = os.path.abspath(os.path.join(TMP_BASE, "PC-005894"))
 RAW_DIR = os.path.join(TMP_DIR, "raw")
 STRIP_DIR = os.path.join(TMP_DIR, "eq_strips")
+PARTS_DIR = os.path.join(TMP_DIR, "parts")
 os.makedirs(DATA_DIR, exist_ok=True)
 os.makedirs(RAW_DIR, exist_ok=True)
 os.makedirs(STRIP_DIR, exist_ok=True)
+os.makedirs(PARTS_DIR, exist_ok=True)
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; research-pc005894/1.0)"}
 ESGF_API = "https://esgf-node.ornl.gov/esgf-1-5-bridge"
@@ -99,11 +102,12 @@ def query_esgf_files(source_id, experiment_id, variable_id="ts", table_id="Amon"
         "format": "application/solr+json",
         "project": "CMIP6",
         "source_id": source_id,
-        "experiment_id": experiment_id,
         "variable_id": variable_id,
         "table_id": table_id,
         "latest": "true",
     }
+    if experiment_id is not None:
+        params["experiment_id"] = experiment_id
     for attempt in range(3):
         try:
             r = requests.get(ESGF_API, params=params, headers=HEADERS, timeout=25)
@@ -205,8 +209,8 @@ def sort_member_ids(mids):
     return sorted(mids, key=key)
 
 
-def download_with_retry(url, dest, timeout=45):
-    for attempt in range(3):
+def download_with_retry(url, dest, timeout=90, retries=5):
+    for attempt in range(retries):
         try:
             with requests.get(url, headers=HEADERS, stream=True, timeout=timeout) as r:
                 r.raise_for_status()
@@ -222,7 +226,7 @@ def download_with_retry(url, dest, timeout=45):
                     os.remove(dest)
                 except Exception:
                     pass
-            time.sleep(1.5 * (attempt + 1))
+            time.sleep(2.0 * (attempt + 1))
     return False
 
 
@@ -270,17 +274,32 @@ def years_months_from_filename_and_len(start_ym, n_months):
     return idx // 12, (idx % 12) + 1
 
 
-def fetch_sftlf_mask(model):
-    """Fetch fx/sftlf for model and return boolean ocean mask (True where ocean: land_frac < 5%), sorted to lat asc, lon [0,360) asc."""
-    docs = query_esgf_files(model, "historical", variable_id="sftlf", table_id="fx", limit=20)
-    if not docs:
-        docs = query_esgf_files(model, "piControl", variable_id="sftlf", table_id="fx", limit=20)
-    url = None
-    for d in docs:
-        u = pick_best_http_url(d.get("url", []))
-        if u:
-            url = u
-            break
+def fetch_sftlf_mask(model, preferred_url=None):
+    """Fetch fx/sftlf for model (searching historical, piControl, or any experiment) and return boolean ocean mask (True where ocean: land_frac < 5%), sorted to lat asc, lon [0,360) asc."""
+    url = preferred_url
+    if not url:
+        for exp_q in ("historical", "piControl", None):
+            docs = query_esgf_files(model, exp_q, variable_id="sftlf", table_id="fx", limit=50)
+            if not docs:
+                continue
+            # Prefer FAST_HOSTS (especially Globus ORNL)
+            best_rank = 999
+            best_u = None
+            for d in docs:
+                u = pick_best_http_url(d.get("url", []))
+                if not u:
+                    continue
+                rank = 998
+                for idx, h in enumerate(FAST_HOSTS):
+                    if h in u:
+                        rank = idx
+                        break
+                if rank < best_rank:
+                    best_rank = rank
+                    best_u = u
+            if best_u:
+                url = best_u
+                break
     if not url:
         return None, None, None, None
     dest = os.path.join(RAW_DIR, f"sftlf_{model}.nc")
@@ -357,23 +376,209 @@ def regrid_eq_strip(sst, ocean_mask, lat, lon):
     return np.where(den > 0.25, num / den, np.nan).astype(np.float32)
 
 
+BOX_SPECS = [
+    ("nino12", -10, 0, 270, 280),
+    ("nino3", -5, 5, 210, 270),
+    ("nino4", -5, 5, 160, 210),
+    ("nino34", -5, 5, 190, 240),
+    ("emi_a", -10, 10, 165, 220),
+    ("emi_b", -15, 5, 250, 290),
+    ("emi_c", -10, 20, 125, 145),
+    ("trop_sst", -20, 20, 0, 360),
+    ("gmsst", -60, 60, 0, 360),
+    ("wp_std", -5, 5, 120, 170),
+    ("ep_std", -5, 5, 190, 280),
+    ("wp_gan", -5, 5, 135, 165),
+    ("cp_gan1", -5, 5, 185, 215),
+    ("cp_gan2", -5, 5, 195, 215),
+    ("natl_sst", 0, 60, 280, 360),
+    ("ipo_r1", 25, 45, 140, 215),
+    ("ipo_r2", -10, 10, 170, 270),
+    ("ipo_r3", -50, -15, 150, 200),
+]
+
+
+def build_box_weight_matrix(ocean_mask, lat, lon):
+    """Precompute normalized (nlat*nlon, 18) area-weighted ocean box projection matrix."""
+    ny, nx = len(lat), len(lon)
+    w_lat = np.cos(np.deg2rad(lat))[:, None] * ocean_mask.astype(np.float64)
+    W = np.zeros((ny * nx, len(BOX_SPECS)), dtype=np.float64)
+    for b_idx, (_, lat_min, lat_max, lon_min, lon_max) in enumerate(BOX_SPECS):
+        jm = (lat >= lat_min) & (lat <= lat_max)
+        if lon_min <= lon_max:
+            im = (lon >= lon_min) & (lon <= lon_max)
+        else:
+            im = (lon >= lon_min) | (lon <= lon_max)
+        w2 = np.where(jm[:, None] & im[None, :], w_lat, 0.0)
+        s = float(w2.sum())
+        if s > 0:
+            W[:, b_idx] = (w2 / s).reshape(-1)
+    return W
+
+
+def extract_boxes_and_strip(ts, om, lat, lon360, model, exp, mid, years, months, W_pre=None):
+    """Fast low-memory extraction of all 18 boxes + 9x33 equatorial strip on a time slice."""
+    flat = ts.reshape(ts.shape[0], -1)
+    om_flat = om.reshape(-1)
+    if W_pre is not None and np.all(np.isfinite(flat[:, om_flat])):
+        # Replace any non-ocean NaNs with 0 (their weight in W_pre is identically 0)
+        if not np.all(np.isfinite(flat)):
+            flat_clean = np.where(np.isfinite(flat), flat, 0.0).astype(np.float64)
+        else:
+            flat_clean = flat.astype(np.float64)
+        res = flat_clean @ W_pre
+        box_map = {name: res[:, bi] for bi, (name, *_) in enumerate(BOX_SPECS)}
+    else:
+        box_map = {name: area_weighted_box(ts, om, lat, lon360, a, b, c, d) for (name, a, b, c, d) in BOX_SPECS}
+    tpi_ipo = box_map["ipo_r2"] - 0.5 * (box_map["ipo_r1"] + box_map["ipo_r3"])
+    strip = regrid_eq_strip(ts, om, lat, lon360)
+    df = pd.DataFrame({
+        "model": model, "experiment": exp, "member_id": mid,
+        "year": years, "month": months,
+        "nino12": box_map["nino12"], "nino3": box_map["nino3"], "nino4": box_map["nino4"], "nino34": box_map["nino34"],
+        "emi_a": box_map["emi_a"], "emi_b": box_map["emi_b"], "emi_c": box_map["emi_c"],
+        "trop_sst": box_map["trop_sst"], "gmsst": box_map["gmsst"],
+        "wp_std": box_map["wp_std"], "ep_std": box_map["ep_std"],
+        "wp_gan": box_map["wp_gan"], "cp_gan1": box_map["cp_gan1"], "cp_gan2": box_map["cp_gan2"],
+        "natl_sst": box_map["natl_sst"], "tpi_ipo": tpi_ipo,
+    })
+    return df, strip
+
+
+def iter_ts_file_chunks(path, start_ym, exp, chunk_size=360):
+    """Stream (ts_slice_f32_C, lat_asc, lon360_asc, years, months) in bounded memory (~30-60 MB/slice)."""
+    try:
+        with h5py.File(path, "r") as hf:
+            lat = np.array(hf["lat"][:], dtype=np.float64)
+            lon = np.array(hf["lon"][:], dtype=np.float64)
+            ds = hf["ts"]
+            n_tot = int(ds.shape[0])
+            fill = ds.attrs.get("_FillValue", ds.attrs.get("missing_value", None))
+            if isinstance(fill, np.ndarray): fill = fill.flat[0]
+            lon360 = np.mod(lon, 360.0)
+            lon_idx = np.argsort(lon360)
+            lon360 = lon360[lon_idx]
+            flip_lat = bool(lat[0] > lat[-1])
+            lat_asc = lat[::-1] if flip_lat else lat
+            all_y, all_m = years_months_from_filename_and_len(start_ym, n_tot)
+            # Determine K->C offset from first timestep
+            t0_arr = np.array(ds[0], dtype=np.float64)
+            if fill is not None:
+                t0_arr[np.isclose(t0_arr, float(fill))] = np.nan
+            is_kelvin = bool(np.nanmean(t0_arr) > 150.0)
+
+            for i0 in range(0, n_tot, chunk_size):
+                i1 = min(i0 + chunk_size, n_tot)
+                ys, ms = all_y[i0:i1], all_m[i0:i1]
+                if exp != "piControl":
+                    keep = (ys >= 1850) & (ys <= 2025)
+                    if not np.any(keep):
+                        continue
+                else:
+                    keep = None
+                sl = np.array(ds[i0:i1], dtype=np.float32)
+                if fill is not None:
+                    sl[np.isclose(sl, float(fill))] = np.nan
+                if is_kelvin:
+                    sl -= np.float32(273.15)
+                sl = sl[:, :, lon_idx]
+                if flip_lat:
+                    sl = sl[:, ::-1, :]
+                if keep is not None:
+                    sl = sl[keep]; ys = ys[keep]; ms = ms[keep]
+                yield sl, lat_asc, lon360, ys, ms
+        return
+    except Exception:
+        pass
+    # Fallback to NetCDF3
+    with netcdf_file(path, "r", mmap=False) as nf:
+        lat = np.array(nf.variables["lat"].data, dtype=np.float64)
+        lon = np.array(nf.variables["lon"].data, dtype=np.float64)
+        v = nf.variables["ts"]
+        n_tot = int(v.data.shape[0])
+        fill = getattr(v, "_FillValue", getattr(v, "missing_value", None))
+        lon360 = np.mod(lon, 360.0)
+        lon_idx = np.argsort(lon360)
+        lon360 = lon360[lon_idx]
+        flip_lat = bool(lat[0] > lat[-1])
+        lat_asc = lat[::-1] if flip_lat else lat
+        all_y, all_m = years_months_from_filename_and_len(start_ym, n_tot)
+        t0_arr = np.array(v.data[0], dtype=np.float64)
+        if fill is not None:
+            t0_arr[np.isclose(t0_arr, float(fill))] = np.nan
+        is_kelvin = bool(np.nanmean(t0_arr) > 150.0)
+        for i0 in range(0, n_tot, chunk_size):
+            i1 = min(i0 + chunk_size, n_tot)
+            ys, ms = all_y[i0:i1], all_m[i0:i1]
+            if exp != "piControl":
+                keep = (ys >= 1850) & (ys <= 2025)
+                if not np.any(keep):
+                    continue
+            else:
+                keep = None
+            sl = np.array(v.data[i0:i1], dtype=np.float32)
+            if fill is not None:
+                sl[np.isclose(sl, float(fill))] = np.nan
+            if is_kelvin:
+                sl -= np.float32(273.15)
+            sl = sl[:, :, lon_idx]
+            if flip_lat:
+                sl = sl[:, ::-1, :]
+            if keep is not None:
+                sl = sl[keep]; ys = ys[keep]; ms = ms[keep]
+            yield sl, lat_asc, lon360, ys, ms
+
+
 def process_one_realization(task):
-    """Download chunk(s) for one (model, exp, member_id), extract indices + eq_strip, delete raw files."""
-    model, exp, mid, chunks, ocean_mask, mask_lat, mask_lon = task
+    """Download chunk(s) for one (model, exp, member_id), stream-extract indices + eq_strip, checkpoint to disk, delete raw files."""
+    model, exp, mid, chunks, ocean_mask, mask_lat, mask_lon, also_unmasked = task
+    part_csv = os.path.join(PARTS_DIR, f"{model}__{exp}__{mid}.csv.gz")
+    part_unm_csv = os.path.join(PARTS_DIR, f"UNM__{model}__{exp}__{mid}.csv.gz") if also_unmasked else None
+    strip_file = os.path.join(STRIP_DIR, f"{model}__{exp}__{mid}.npz")
+    strip_unm_file = os.path.join(STRIP_DIR, f"UNM__{model}__{exp}__{mid}.npz") if also_unmasked else None
+    meta_file = os.path.join(PARTS_DIR, f"{model}__{exp}__{mid}.json")
+
+    # Resume cleanly if already checkpointed on disk
+    if os.path.exists(meta_file) and os.path.exists(part_csv) and os.path.exists(strip_file):
+        if (not also_unmasked) or (os.path.exists(part_unm_csv) and os.path.exists(strip_unm_file)):
+            return json.load(open(meta_file))
+
     all_dfs = []
     all_strips = []
+    all_dfs_unm = []
+    all_strips_unm = []
     all_years = []
     all_months = []
     used_urls = []
+    W_mk = None
+    W_unm = None
 
     for ci, ch in enumerate(chunks):
         tmp_nc = os.path.join(RAW_DIR, f"{model}_{exp}_{mid}_{ci}_{os.getpid()}.nc")
-        ok = download_with_retry(ch["url"], tmp_nc, timeout=60)
+        ok = download_with_retry(ch["url"], tmp_nc, timeout=90)
         if not ok:
             return None
         used_urls.append(ch["url"])
         try:
-            ts, lat, lon, _, _, _ = read_var_h5_or_nc3(tmp_nc, "ts")
+            for ts_sl, lat, lon360, years, months in iter_ts_file_chunks(tmp_nc, ch["start_ym"], exp, chunk_size=360):
+                om = ocean_mask
+                if om is None or om.shape != (len(lat), len(lon360)):
+                    om = np.ones((len(lat), len(lon360)), dtype=bool)
+                if W_mk is None:
+                    W_mk = build_box_weight_matrix(om, lat, lon360)
+                df_c, strip_c = extract_boxes_and_strip(ts_sl, om, lat, lon360, model, exp, mid, years, months, W_pre=W_mk)
+                all_dfs.append(df_c)
+                all_strips.append(strip_c)
+                all_years.append(years)
+                all_months.append(months)
+
+                if also_unmasked:
+                    om_all = np.ones((len(lat), len(lon360)), dtype=bool)
+                    if W_unm is None:
+                        W_unm = build_box_weight_matrix(om_all, lat, lon360)
+                    df_u, strip_u = extract_boxes_and_strip(ts_sl, om_all, lat, lon360, model, exp, mid, years, months, W_pre=W_unm)
+                    all_dfs_unm.append(df_u)
+                    all_strips_unm.append(strip_u)
         except Exception as e:
             if os.path.exists(tmp_nc):
                 os.remove(tmp_nc)
@@ -381,69 +586,6 @@ def process_one_realization(task):
         finally:
             if os.path.exists(tmp_nc):
                 os.remove(tmp_nc)
-
-        # Convert K -> C
-        if np.nanmean(ts[0]) > 150.0:
-            ts = ts - 273.15
-        # Sort lon to [0, 360) and lat ascending
-        lon360 = np.mod(lon, 360.0)
-        lon_idx = np.argsort(lon360)
-        lon360 = lon360[lon_idx]
-        ts = ts[:, :, lon_idx]
-        if lat[0] > lat[-1]:
-            lat = lat[::-1]
-            ts = ts[:, ::-1, :]
-
-        # Verify ocean mask shape matches (if not, fallback to all True except NaN)
-        om = ocean_mask
-        if om is None or om.shape != (len(lat), len(lon360)):
-            om = np.ones((len(lat), len(lon360)), dtype=bool)
-
-        years, months = years_months_from_filename_and_len(ch["start_ym"], ts.shape[0])
-        # For non-piControl, restrict to <= 2025-12 to match obs & keep compact
-        if exp != "piControl":
-            keep = (years >= 1850) & (years <= 2025)
-            if not np.any(keep):
-                continue
-            ts = ts[keep]
-            years = years[keep]
-            months = months[keep]
-
-        # Extract all boxes
-        nino12 = area_weighted_box(ts, om, lat, lon360, -10, 0, 270, 280)
-        nino3  = area_weighted_box(ts, om, lat, lon360, -5, 5, 210, 270)
-        nino4  = area_weighted_box(ts, om, lat, lon360, -5, 5, 160, 210)
-        nino34 = area_weighted_box(ts, om, lat, lon360, -5, 5, 190, 240)
-        emi_a  = area_weighted_box(ts, om, lat, lon360, -10, 10, 165, 220)
-        emi_b  = area_weighted_box(ts, om, lat, lon360, -15, 5, 250, 290)
-        emi_c  = area_weighted_box(ts, om, lat, lon360, -10, 20, 125, 145)
-        trop   = area_weighted_box(ts, om, lat, lon360, -20, 20, 0, 360)
-        gmsst  = area_weighted_box(ts, om, lat, lon360, -60, 60, 0, 360)
-        wp_std = area_weighted_box(ts, om, lat, lon360, -5, 5, 120, 170)
-        ep_std = area_weighted_box(ts, om, lat, lon360, -5, 5, 190, 280)
-        wp_gan = area_weighted_box(ts, om, lat, lon360, -5, 5, 135, 165)
-        cp_gan1 = area_weighted_box(ts, om, lat, lon360, -5, 5, 185, 215)
-        cp_gan2 = area_weighted_box(ts, om, lat, lon360, -5, 5, 195, 215)
-        natl   = area_weighted_box(ts, om, lat, lon360, 0, 60, 280, 360)
-        ipo_r1 = area_weighted_box(ts, om, lat, lon360, 25, 45, 140, 215)
-        ipo_r2 = area_weighted_box(ts, om, lat, lon360, -10, 10, 170, 270)
-        ipo_r3 = area_weighted_box(ts, om, lat, lon360, -50, -15, 150, 200)
-        tpi_ipo = ipo_r2 - 0.5 * (ipo_r1 + ipo_r3)
-
-        strip = regrid_eq_strip(ts, om, lat, lon360)
-        all_strips.append(strip)
-        all_years.append(years)
-        all_months.append(months)
-        all_dfs.append(pd.DataFrame({
-            "model": model, "experiment": exp, "member_id": mid,
-            "year": years, "month": months,
-            "nino12": nino12, "nino3": nino3, "nino4": nino4, "nino34": nino34,
-            "emi_a": emi_a, "emi_b": emi_b, "emi_c": emi_c,
-            "trop_sst": trop, "gmsst": gmsst,
-            "wp_std": wp_std, "ep_std": ep_std,
-            "wp_gan": wp_gan, "cp_gan1": cp_gan1, "cp_gan2": cp_gan2,
-            "natl_sst": natl, "tpi_ipo": tpi_ipo,
-        }))
 
     if not all_dfs:
         return None
@@ -456,18 +598,31 @@ def process_one_realization(task):
     yrs_all = np.concatenate(all_years, axis=0)[keep_idx.values]
     mos_all = np.concatenate(all_months, axis=0)[keep_idx.values]
 
+    df_unm = None
+    strip_unm = None
+    if also_unmasked and all_dfs_unm:
+        df_unm = pd.concat(all_dfs_unm, ignore_index=True).loc[keep_idx.values].reset_index(drop=True)
+        strip_unm = np.concatenate(all_strips_unm, axis=0)[keep_idx.values]
+
     # For piControl cap at last 500 years (6000 months) for consistent size
     if exp == "piControl" and len(df) > 6000:
         df = df.iloc[-6000:].reset_index(drop=True)
         strip_all = strip_all[-6000:]
         yrs_all = yrs_all[-6000:]
         mos_all = mos_all[-6000:]
+        if df_unm is not None:
+            df_unm = df_unm.iloc[-6000:].reset_index(drop=True)
+            strip_unm = strip_unm[-6000:]
 
-    # Save compact eq_strip temporarily for per-model EOF computation
-    strip_file = os.path.join(STRIP_DIR, f"{model}__{exp}__{mid}.npz")
+    # Checkpoint to disk and release memory immediately!
+    df.to_csv(part_csv, index=False, compression="gzip", float_format="%.5f")
     np.savez(strip_file, sst=strip_all, year=yrs_all.astype(np.int32), month=mos_all.astype(np.int32))
-    return {
-        "df": df,
+    if df_unm is not None and strip_unm is not None:
+        df_unm.to_csv(part_unm_csv, index=False, compression="gzip", float_format="%.5f")
+        np.savez(strip_unm_file, sst=strip_unm, year=yrs_all.astype(np.int32), month=mos_all.astype(np.int32))
+    rec_meta = {
+        "part_csv": part_csv,
+        "part_unm_csv": part_unm_csv if df_unm is not None else None,
         "model": model,
         "experiment": exp,
         "member_id": mid,
@@ -476,7 +631,11 @@ def process_one_realization(task):
         "end": f"{int(df['year'].iloc[-1]):04d}-{int(df['month'].iloc[-1]):02d}",
         "urls": used_urls,
         "strip_file": strip_file,
+        "strip_unm_file": strip_unm_file if strip_unm is not None else None,
     }
+    with open(meta_file, "w") as mf:
+        json.dump(rec_meta, mf)
+    return rec_meta
 
 
 def compute_obs_eof_on_strip():
@@ -604,8 +763,14 @@ def project_onto_eof(strip, years, months, eof_obj, mode="linear_detrend"):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Fetch CMIP6 DAMIP + SMILE + piControl indices with fx/sftlf ocean masking.")
+    parser.add_argument("--from-manifest", type=str, default=None, help="Replay exact realizations and URLs from an existing cmip6_manifest.json")
+    parser.add_argument("--save-unmasked-3damip", action="store_true", help="Also extract unmasked indices for BCC-CSM2-MR, CNRM-CM6-1, FGOALS-g3 to separate masking vs model-removal effects")
+    args = parser.parse_args()
+
     t_start = time.time()
     print("=== Step 2: CMIP6 DAMIP + SMILE + piControl Fetch & Extraction ===", flush=True)
+    UNMASKED_COMPARE_MODELS = {"BCC-CSM2-MR", "CNRM-CM6-1", "FGOALS-g3"}
 
     # First compute observed ERSSTv5 EOF1/EOF2 on the 9x33 strip
     obs_eof = compute_obs_eof_on_strip()
@@ -614,51 +779,67 @@ def main():
     all_tasks = []
     manifest = {"models": {}, "created_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
-    for model, plan in MODEL_PLAN.items():
-        print(f"\n--- Discovering {model} ---", flush=True)
-        ocean_mask, mlat, mlon, sftlf_url = fetch_sftlf_mask(model)
-        print(f"  sftlf mask: {ocean_mask.shape if ocean_mask is not None else None} (ocean frac={ocean_mask.mean():.3f})" if ocean_mask is not None else "  sftlf mask: NONE", flush=True)
-        manifest["models"][model] = {"sftlf_url": sftlf_url, "phys_filter": plan["phys_filter"], "experiments": {}}
+    if args.from_manifest:
+        print(f"Replaying exact realization manifest from: {args.from_manifest}", flush=True)
+        src_man = json.load(open(args.from_manifest))
+        for model, minfo in src_man["models"].items():
+            print(f"\n--- Loading manifest for {model} ---", flush=True)
+            ocean_mask, mlat, mlon, sftlf_url = fetch_sftlf_mask(model, preferred_url=minfo.get("sftlf_url"))
+            print(f"  sftlf mask: {ocean_mask.shape if ocean_mask is not None else None} (ocean frac={ocean_mask.mean():.3f}) url={sftlf_url}" if ocean_mask is not None else "  sftlf mask: NONE", flush=True)
+            manifest["models"][model] = {"sftlf_url": sftlf_url, "phys_filter": minfo.get("phys_filter"), "experiments": {}}
+            also_unm = bool(args.save_unmasked_3damip and model in UNMASKED_COMPARE_MODELS)
+            for exp_label, mlist in minfo["experiments"].items():
+                for rec in mlist:
+                    chunks = []
+                    for u in rec["urls"]:
+                        s_ym, e_ym = parse_file_timerange(os.path.basename(u))
+                        chunks.append({"url": u, "start_ym": s_ym, "end_ym": e_ym})
+                    all_tasks.append((model, exp_label, rec["member_id"], chunks, ocean_mask, mlat, mlon, also_unm))
+                print(f"  {exp_label:18s}: queued {len(mlist):2d} members", flush=True)
+    else:
+        for model, plan in MODEL_PLAN.items():
+            print(f"\n--- Discovering {model} ---", flush=True)
+            ocean_mask, mlat, mlon, sftlf_url = fetch_sftlf_mask(model)
+            print(f"  sftlf mask: {ocean_mask.shape if ocean_mask is not None else None} (ocean frac={ocean_mask.mean():.3f})" if ocean_mask is not None else "  sftlf mask: NONE", flush=True)
+            manifest["models"][model] = {"sftlf_url": sftlf_url, "phys_filter": plan["phys_filter"], "experiments": {}}
+            also_unm = bool(args.save_unmasked_3damip and model in UNMASKED_COMPARE_MODELS)
 
-        pfilt = plan["phys_filter"]
-        # Discover ssp245 files first so historical members are spliced with matching ssp245 (2015-2025) whenever available!
-        ssp_docs = query_esgf_files(model, "ssp245", "ts", "Amon", limit=500)
-        ssp_by_m = group_member_files(ssp_docs, phys_filter=pfilt, max_end_ym=202612)
-        if not ssp_by_m:
-            ssp_by_m = group_member_files(ssp_docs, phys_filter=None, max_end_ym=202612)
+            pfilt = plan["phys_filter"]
+            # Discover ssp245 files first so historical members are spliced with matching ssp245 (2015-2025) whenever available!
+            ssp_docs = query_esgf_files(model, "ssp245", "ts", "Amon", limit=500)
+            ssp_by_m = group_member_files(ssp_docs, phys_filter=pfilt, max_end_ym=202612)
+            if not ssp_by_m:
+                ssp_by_m = group_member_files(ssp_docs, phys_filter=None, max_end_ym=202612)
 
-        for exp in ["hist-nat", "hist-GHG", "hist-aer", "historical", "piControl"]:
-            cap = plan[exp]
-            if cap <= 0:
-                continue
-            docs = query_esgf_files(model, exp, "ts", "Amon", limit=500)
-            by_m = group_member_files(docs, phys_filter=pfilt, max_end_ym=202612, is_picontrol=(exp == "piControl"))
-            if not by_m:
-                # Fallback without physics filter (e.g. if model uses p1f1 in some exps)
-                by_m = group_member_files(docs, phys_filter=None, max_end_ym=202612, is_picontrol=(exp == "piControl"))
+            for exp in ["hist-nat", "hist-GHG", "hist-aer", "historical", "piControl"]:
+                cap = plan[exp]
+                if cap <= 0:
+                    continue
+                docs = query_esgf_files(model, exp, "ts", "Amon", limit=500)
+                by_m = group_member_files(docs, phys_filter=pfilt, max_end_ym=202612, is_picontrol=(exp == "piControl"))
+                if not by_m:
+                    by_m = group_member_files(docs, phys_filter=None, max_end_ym=202612, is_picontrol=(exp == "piControl"))
 
-            mids = sort_member_ids(list(by_m.keys()))
-            if exp == "historical":
-                # Prioritize members that have matching ssp245 extension!
-                with_ssp = [m for m in mids if m in ssp_by_m]
-                without_ssp = [m for m in mids if m not in ssp_by_m]
-                chosen = (with_ssp + without_ssp)[:cap]
-            else:
-                chosen = mids[:cap]
+                mids = sort_member_ids(list(by_m.keys()))
+                if exp == "historical":
+                    with_ssp = [m for m in mids if m in ssp_by_m]
+                    without_ssp = [m for m in mids if m not in ssp_by_m]
+                    chosen = (with_ssp + without_ssp)[:cap]
+                else:
+                    chosen = mids[:cap]
 
-            n_spliced = 0
-            for mid in chosen:
-                chunks = list(by_m[mid])
-                exp_label = exp
-                if exp == "historical" and mid in ssp_by_m:
-                    # Append ssp245 chunk(s) covering 2015-2025
-                    ssp_chunks = [c for c in ssp_by_m[mid] if c["start_ym"] <= 202512 and c["end_ym"] >= 201501]
-                    if ssp_chunks:
-                        chunks = chunks + ssp_chunks
-                        exp_label = "historical+ssp245"
-                        n_spliced += 1
-                all_tasks.append((model, exp_label, mid, chunks, ocean_mask, mlat, mlon))
-            print(f"  {exp:12s}: queued {len(chosen):2d} members" + (f" ({n_spliced} spliced with ssp245)" if exp == "historical" else ""), flush=True)
+                n_spliced = 0
+                for mid in chosen:
+                    chunks = list(by_m[mid])
+                    exp_label = exp
+                    if exp == "historical" and mid in ssp_by_m:
+                        ssp_chunks = [c for c in ssp_by_m[mid] if c["start_ym"] <= 202512 and c["end_ym"] >= 201501]
+                        if ssp_chunks:
+                            chunks = chunks + ssp_chunks
+                            exp_label = "historical+ssp245"
+                            n_spliced += 1
+                    all_tasks.append((model, exp_label, mid, chunks, ocean_mask, mlat, mlon, also_unm))
+                print(f"  {exp:12s}: queued {len(chosen):2d} members" + (f" ({n_spliced} spliced with ssp245)" if exp == "historical" else ""), flush=True)
 
     print(f"\nTotal CMIP6 realizations queued: {len(all_tasks)}", flush=True)
 
@@ -677,8 +858,10 @@ def main():
                     done_cnt += 1
                 else:
                     fail_cnt += 1
+                    print(f"  FAILED: {t[0]} {t[1]} {t[2]}", flush=True)
             except Exception as e:
                 fail_cnt += 1
+                print(f"  EXCEPTION: {t[0]} {t[1]} {t[2]}: {e}", flush=True)
             if (done_cnt + fail_cnt) % 25 == 0 or (done_cnt + fail_cnt) == len(all_tasks):
                 elapsed = time.time() - t_start
                 print(f"  Progress: {done_cnt} ok, {fail_cnt} failed / {len(all_tasks)} total ({elapsed:.1f}s)", flush=True)
@@ -695,6 +878,8 @@ def main():
     eof_save = {"strip_lat": STRIP_LAT, "strip_lon": STRIP_LON,
                 "obs_pat1": obs_eof["pat1"], "obs_pat2": obs_eof["pat2"]}
     final_dfs = []
+    unm_dfs = []
+    unm_eof_save = {"strip_lat": STRIP_LAT, "strip_lon": STRIP_LON}
 
     for model, mres in sorted(by_model_res.items()):
         # Fit model-native EOF on its piControl (if >= 200 yr) else concatenated hist-nat/historical 1950-2020
@@ -717,6 +902,25 @@ def main():
         fit_s = np.concatenate(fit_strips, axis=0)
         fit_m = np.concatenate(fit_months, axis=0)
         mod_eof = fit_takahashi_eofs(fit_s, fit_m)
+
+        # Optional unmasked EOF for the 3 comparison models
+        has_unm = any(r.get("strip_unm_file") is not None for r in mres)
+        mod_eof_unm = None
+        if has_unm:
+            fit_su, fit_mu = [], []
+            if pic_list and pic_list[0].get("strip_unm_file") and pic_list[0]["n_months"] >= 2400:
+                zu = np.load(pic_list[0]["strip_unm_file"])
+                fit_su.append(zu["sst"]); fit_mu.append(zu["month"])
+            else:
+                for r in mres:
+                    if r.get("strip_unm_file") and r["experiment"] in ("historical+ssp245", "historical", "hist-nat"):
+                        zu = np.load(r["strip_unm_file"])
+                        sel = (zu["year"] >= 1950) & (zu["year"] <= 2020)
+                        if np.any(sel):
+                            fit_su.append(zu["sst"][sel]); fit_mu.append(zu["month"][sel])
+            mod_eof_unm = fit_takahashi_eofs(np.concatenate(fit_su, axis=0), np.concatenate(fit_mu, axis=0))
+            unm_eof_save[f"{model}_pat1"] = mod_eof_unm["pat1"].astype(np.float32)
+            unm_eof_save[f"{model}_pat2"] = mod_eof_unm["pat2"].astype(np.float32)
 
         # Pattern correlations with observed ERSSTv5 EOF1/EOF2 (key ENSO diversity realism metric!)
         valid_both = np.isfinite(mod_eof["pat1"]) & np.isfinite(obs_eof["pat1"])
@@ -741,7 +945,7 @@ def main():
             _, _, e_rel, c_rel = project_onto_eof(st, yr, mo, mod_eof, mode="relative")
             _, _, e_raw, c_raw = project_onto_eof(st, yr, mo, mod_eof, mode="raw_1951_1980")
 
-            df = r["df"]
+            df = pd.read_csv(r["part_csv"])
             df["pc1_mod"] = np.round(pc1_m, 4)
             df["pc2_mod"] = np.round(pc2_m, 4)
             df["e_mod"] = np.round(e_m, 4)
@@ -753,6 +957,23 @@ def main():
             df["e_raw"] = np.round(e_raw, 4)
             df["c_raw"] = np.round(c_raw, 4)
             final_dfs.append(df)
+
+            if r.get("strip_unm_file") and r.get("part_unm_csv") and mod_eof_unm is not None:
+                zu = np.load(r["strip_unm_file"])
+                stu, yru, mou = zu["sst"], zu["year"], zu["month"]
+                pc1_u, pc2_u, e_u, c_u = project_onto_eof(stu, yru, mou, mod_eof_unm, mode="linear_detrend")
+                _, _, eo_u, co_u = project_onto_eof(stu, yru, mou, obs_eof, mode="linear_detrend")
+                _, _, er_u, cr_u = project_onto_eof(stu, yru, mou, mod_eof_unm, mode="relative")
+                _, _, ew_u, cw_u = project_onto_eof(stu, yru, mou, mod_eof_unm, mode="raw_1951_1980")
+                dfu = pd.read_csv(r["part_unm_csv"])
+                dfu["pc1_mod"] = np.round(pc1_u, 4); dfu["pc2_mod"] = np.round(pc2_u, 4)
+                dfu["e_mod"] = np.round(e_u, 4); dfu["c_mod"] = np.round(c_u, 4)
+                dfu["e_obs_eof"] = np.round(eo_u, 4); dfu["c_obs_eof"] = np.round(co_u, 4)
+                dfu["e_rel"] = np.round(er_u, 4); dfu["c_rel"] = np.round(cr_u, 4)
+                dfu["e_raw"] = np.round(ew_u, 4); dfu["c_raw"] = np.round(cw_u, 4)
+                unm_dfs.append(dfu)
+                if os.path.exists(r["strip_unm_file"]):
+                    os.remove(r["strip_unm_file"])
 
             manifest["models"][model]["experiments"].setdefault(r["experiment"], []).append({
                 "member_id": r["member_id"],
@@ -776,6 +997,15 @@ def main():
 
     print(f"\nSaved {csv_out} ({os.path.getsize(csv_out)/1e6:.2f} MB, {len(full_df)} rows)", flush=True)
     print(f"Saved {eof_out} ({os.path.getsize(eof_out)/1e3:.1f} KB) and {man_out}", flush=True)
+
+    if unm_dfs:
+        unm_full = pd.concat(unm_dfs, ignore_index=True)
+        unm_csv = os.path.join(DATA_DIR, "cmip6_unmasked_3damip.csv.gz")
+        unm_full.to_csv(unm_csv, index=False, compression="gzip", float_format="%.4f")
+        unm_eof_out = os.path.join(DATA_DIR, "cmip6_unmasked_3damip_eofs.npz")
+        np.savez_compressed(unm_eof_out, **unm_eof_save)
+        print(f"Saved unmasked 3-DAMIP comparison: {unm_csv} ({os.path.getsize(unm_csv)/1e6:.2f} MB, {len(unm_full)} rows)", flush=True)
+
     print(f"Total elapsed: {time.time()-t_start:.1f}s", flush=True)
 
 

@@ -3,9 +3,10 @@
 Step 4 for PC-005894: Complete, self-contained, offline-reproducible attribution analysis
 for the historical shift toward Central-Pacific (CP) vs Eastern-Pacific (EP) El Nino events.
 
-Reads ONLY local compact data in submission/PC-005894/data/:
+Reads ONLY local compact data in data/:
   - obs_monthly_indices.csv, obs_trop_pac_sst.npz
   - cmip6_monthly_indices.csv.gz, cmip6_eofs.npz, cmip6_manifest.json
+  - cmip6_unmasked_3damip.csv.gz, cmip6_unmasked_3damip_eofs.npz (optional masking comparison)
   - ts_vs_tos_validation.json (optional)
 
 Outputs:
@@ -15,7 +16,7 @@ Outputs:
   - figures/fig3_gradient_paradox_and_gan_audit.png
   - figures/fig4_convergence_and_jackknife.png
 """
-import os, json, time, warnings
+import os, json, time, warnings, itertools
 import numpy as np
 import pandas as pd
 from scipy import stats
@@ -448,6 +449,105 @@ def model_weighted_stats(df_metrics, val_col, n_boot=2000):
     }
 
 
+def paired_contrast_stats(df_a, df_b, val_col, models, n_boot=10000):
+    """
+    Compute equal-model-weighted paired contrast (A - B) across a matched set of models,
+    reporting:
+      - ci95_model_boot: cluster bootstrap resampling the K per-model contrasts d_m (primary,
+        unbiased for total between-model + finite-ensemble variance without double-counting)
+      - ci95_t: Student-t_{K-1} interval on the K per-model contrasts d_m
+      - ci95_fixed_models: within-model member bootstrap holding the K models fixed
+      - ci95_hier: two-stage hierarchical bootstrap (models + members)
+    """
+    per_a = {}
+    per_b = {}
+    valid_models = []
+    for m in sorted(models):
+        aa = df_a[df_a["model"] == m][val_col].dropna().values
+        bb = df_b[df_b["model"] == m][val_col].dropna().values
+        if len(aa) > 0 and len(bb) > 0:
+            per_a[m] = aa
+            per_b[m] = bb
+            valid_models.append(m)
+    K = len(valid_models)
+    if K == 0:
+        return None
+    diffs = np.array([float(np.mean(per_a[m]) - np.mean(per_b[m])) for m in valid_models], dtype=np.float64)
+    eq_mean = float(np.mean(diffs))
+    se_between = float(np.std(diffs, ddof=1) / np.sqrt(K)) if K >= 2 else 0.0
+    t_crit = float(stats.t.ppf(0.975, df=K - 1)) if K >= 2 else 0.0
+    ci_t = [eq_mean - t_crit * se_between, eq_mean + t_crit * se_between]
+
+    # 1) Model-level cluster bootstrap (resampling K per-model contrasts)
+    m_idx = RNG.integers(0, K, size=(n_boot, K))
+    b_mod = diffs[m_idx].mean(axis=1)
+
+    # 2) Within-model member bootstrap (fixed model set) & 3) Two-stage hierarchical bootstrap
+    boot_mat = np.empty((n_boot, K), dtype=np.float64)
+    for k, m in enumerate(valid_models):
+        aa, bb = per_a[m], per_b[m]
+        ia = RNG.integers(0, len(aa), size=(n_boot, len(aa)))
+        ib = RNG.integers(0, len(bb), size=(n_boot, len(bb)))
+        boot_mat[:, k] = aa[ia].mean(axis=1) - bb[ib].mean(axis=1)
+    b_fixed = boot_mat.mean(axis=1)
+    b_hier = boot_mat[np.arange(n_boot)[:, None], m_idx].mean(axis=1)
+
+    # Exact 2^K paired sign-flip permutation p-value (when K <= 14)
+    p_perm_two = None
+    if 2 <= K <= 14:
+        signs = np.array(list(itertools.product([-1.0, 1.0], repeat=K)), dtype=np.float64)
+        perm_abs = np.abs((signs * diffs[None, :]).mean(axis=1))
+        p_perm_two = float(np.mean(perm_abs >= abs(eq_mean) - 1e-12))
+
+    return {
+        "n_models": int(K),
+        "eq_mean": eq_mean,
+        "se_model": se_between,
+        "p_perm_two_sided": p_perm_two,
+        "ci95_model_boot": [float(np.percentile(b_mod, 2.5)), float(np.percentile(b_mod, 97.5))],
+        "ci95_t": [float(ci_t[0]), float(ci_t[1])],
+        "ci95_fixed_models": [float(np.percentile(b_fixed, 2.5)), float(np.percentile(b_fixed, 97.5))],
+        "ci95_hier": [float(np.percentile(b_hier, 2.5)), float(np.percentile(b_hier, 97.5))],
+        "per_model_diff": {m: float(d) for m, d in zip(valid_models, diffs)},
+    }
+
+
+def five_def_paired_summary(sub_ep_mode, obs_ep_mode, models, defns, n_boot=10000):
+    """
+    Compute paired 5-definition mean for ALL, NAT, GHG, AER and contrasts (ALL-NAT, GHG-NAT, AER-NAT)
+    preserving cross-definition correlation within each model and realization.
+    """
+    obs_5 = float(np.mean([obs_ep_mode[obs_ep_mode["defn"] == d]["d_fcp"].mean() for d in defns]))
+    # Average d_fcp across the 5 definitions for every individual realization (model, exp, member_id)
+    piv = sub_ep_mode[sub_ep_mode["defn"].isin(defns)].pivot_table(
+        index=["model", "exp", "member_id"], columns="defn", values="d_fcp", aggfunc="mean"
+    )
+    piv["d_fcp_5def"] = piv[defns].mean(axis=1)
+    real_5 = piv.reset_index()
+
+    out = {"obs_mean_d_fcp": obs_5, "experiments": {}}
+    for eg in ["ALL", "hist-nat", "hist-GHG", "hist-aer"]:
+        out["experiments"][eg] = model_weighted_stats(real_5[real_5["exp"] == eg], "d_fcp_5def", n_boot=n_boot)
+
+    c_all = paired_contrast_stats(real_5[real_5["exp"] == "ALL"], real_5[real_5["exp"] == "hist-nat"], "d_fcp_5def", models, n_boot=n_boot)
+    c_ghg = paired_contrast_stats(real_5[real_5["exp"] == "hist-GHG"], real_5[real_5["exp"] == "hist-nat"], "d_fcp_5def", models, n_boot=n_boot)
+    c_aer = paired_contrast_stats(real_5[real_5["exp"] == "hist-aer"], real_5[real_5["exp"] == "hist-nat"], "d_fcp_5def", models, n_boot=n_boot)
+    out["forced_all_minus_nat"] = c_all
+    out["forced_ghg_minus_nat"] = c_ghg
+    out["forced_aer_minus_nat"] = c_aer
+    if c_all is not None and abs(obs_5) > 1e-4:
+        out["forced_fraction_of_obs"] = {
+            "point": float(c_all["eq_mean"] / obs_5),
+            "ci95_model_boot": [float(c_all["ci95_model_boot"][0] / obs_5), float(c_all["ci95_model_boot"][1] / obs_5)],
+            "ci95_t": [float(c_all["ci95_t"][0] / obs_5), float(c_all["ci95_t"][1] / obs_5)],
+            "ci95_fixed_models": [float(c_all["ci95_fixed_models"][0] / obs_5), float(c_all["ci95_fixed_models"][1] / obs_5)],
+            "ci95_hier": [float(c_all["ci95_hier"][0] / obs_5), float(c_all["ci95_hier"][1] / obs_5)],
+        }
+    else:
+        out["forced_fraction_of_obs"] = None
+    return out
+
+
 def equal_model_exceedance(df_metrics, val_col, obs_val):
     """Equal-model-weighted empirical P(X >= obs_val) + smooth Gaussian-mixture P(X >= obs_val)."""
     sub = df_metrics.dropna(subset=[val_col])
@@ -808,7 +908,7 @@ def main():
                         "d_cont": es_cont,
                     }
 
-                # Forced contrast ALL - NAT, GHG - NAT, AER - NAT, additivity check
+                # Forced contrast ALL - NAT, GHG - NAT, AER - NAT WITH paired uncertainty intervals
                 mu_all = exp_stats["ALL"]["d_fcp"]["eq_mean"]
                 mu_nat = exp_stats["hist-nat"]["d_fcp"]["eq_mean"]
                 mu_ghg = exp_stats["hist-GHG"]["d_fcp"]["eq_mean"]
@@ -819,6 +919,10 @@ def main():
                 forced_aer = mu_aer - mu_nat
                 snr = forced_all / max(sd_nat, 1e-6)
 
+                c_all_nat = paired_contrast_stats(sub[sub["exp"] == "ALL"], sub[sub["exp"] == "hist-nat"], "d_fcp", damip_models, n_boot=10000)
+                c_ghg_nat = paired_contrast_stats(sub[sub["exp"] == "hist-GHG"], sub[sub["exp"] == "hist-nat"], "d_fcp", damip_models, n_boot=5000)
+                c_aer_nat = paired_contrast_stats(sub[sub["exp"] == "hist-aer"], sub[sub["exp"] == "hist-nat"], "d_fcp", damip_models, n_boot=5000)
+
                 # Exceedance probabilities, PR, FAR (use None if empirical denominator == 0 to avoid 1e6 blowup; Gaussian PR always well-defined)
                 p_all_emp, p_all_g = equal_model_exceedance(sub[sub["exp"] == "ALL"], "d_fcp", obs_mean_dfcp)
                 p_nat_emp, p_nat_g = equal_model_exceedance(sub[sub["exp"] == "hist-nat"], "d_fcp", obs_mean_dfcp)
@@ -827,6 +931,10 @@ def main():
                 far_emp = (1.0 - 1.0 / pr_emp) if (pr_emp is not None and pr_emp > 1e-6) else None
                 far_g = 1.0 - 1.0 / max(pr_g, 1e-6)
                 af_direct = forced_all / obs_mean_dfcp if abs(obs_mean_dfcp) > 1e-4 else None
+                af_ci_mod = ([float(c_all_nat["ci95_model_boot"][0] / obs_mean_dfcp), float(c_all_nat["ci95_model_boot"][1] / obs_mean_dfcp)]
+                             if (c_all_nat is not None and abs(obs_mean_dfcp) > 1e-4) else None)
+                af_ci_t = ([float(c_all_nat["ci95_t"][0] / obs_mean_dfcp), float(c_all_nat["ci95_t"][1] / obs_mean_dfcp)]
+                           if (c_all_nat is not None and abs(obs_mean_dfcp) > 1e-4) else None)
 
                 # High-ENSO-skill model subset check
                 hs_mods = [m for m in high_skill_models if m in damip_models]
@@ -835,6 +943,7 @@ def main():
                 hs_nat = model_weighted_stats(sub_hs[sub_hs["exp"] == "hist-nat"], "d_fcp", n_boot=1000)
                 hs_ghg = model_weighted_stats(sub_hs[sub_hs["exp"] == "hist-GHG"], "d_fcp", n_boot=1000)
                 hs_aer = model_weighted_stats(sub_hs[sub_hs["exp"] == "hist-aer"], "d_fcp", n_boot=1000)
+                hs_all_nat = paired_contrast_stats(sub_hs[sub_hs["exp"] == "ALL"], sub_hs[sub_hs["exp"] == "hist-nat"], "d_fcp", hs_mods, n_boot=5000)
 
                 damip_summary[ep_name][mode][defn] = {
                     "obs_mean_d_fcp": obs_mean_dfcp,
@@ -842,8 +951,11 @@ def main():
                     "obs_mean_d_cont": obs_mean_dcont,
                     "experiments": exp_stats,
                     "forced_all_minus_nat": float(forced_all),
+                    "forced_all_minus_nat_stats": c_all_nat,
                     "forced_ghg_minus_nat": float(forced_ghg),
+                    "forced_ghg_minus_nat_stats": c_ghg_nat,
                     "forced_aer_minus_nat": float(forced_aer),
+                    "forced_aer_minus_nat_stats": c_aer_nat,
                     "additivity_residual": float(forced_all - (forced_ghg + forced_aer)),
                     "internal_sd_nat": float(sd_nat),
                     "snr": float(snr),
@@ -856,6 +968,8 @@ def main():
                     "pr_gauss": float(pr_g),
                     "far_gauss": float(far_g),
                     "direct_forced_fraction_of_obs": float(af_direct) if af_direct is not None else None,
+                    "direct_forced_fraction_ci95_model_boot": af_ci_mod,
+                    "direct_forced_fraction_ci95_t": af_ci_t,
                     "high_skill_subset": {
                         "models": hs_mods,
                         "ALL": hs_all["eq_mean"] if hs_all else None,
@@ -863,19 +977,29 @@ def main():
                         "GHG": hs_ghg["eq_mean"] if hs_ghg else None,
                         "AER": hs_aer["eq_mean"] if hs_aer else None,
                         "forced_all_minus_nat": float(hs_all["eq_mean"] - hs_nat["eq_mean"]) if (hs_all and hs_nat) else None,
+                        "forced_all_minus_nat_stats": hs_all_nat,
                     },
                 }
 
+            # Add paired 5-definition mean summary with full uncertainty intervals!
+            sub_em = cmip_m_df[(cmip_m_df["epoch"] == ep_name) & (cmip_m_df["mode"] == mode) &
+                               (cmip_m_df["model"].isin(damip_models))]
+            obs_em = obs_mat_df[(obs_mat_df["epoch"] == ep_name) & (obs_mat_df["mode"] == mode)]
+            damip_summary[ep_name][mode]["five_def_mean"] = five_def_paired_summary(sub_em, obs_em, damip_models, DEFNS, n_boot=10000)
+
     results["damip_attribution"] = damip_summary
 
-    print("\nKEY DAMIP ATTRIBUTION TABLE (1950-1984 vs 1985-2019, Equal-Model Weighted):")
-    for mode in ["rel_sst", "lin_detrend", "raw_1951_1980"]:
+    print("\nKEY DAMIP ATTRIBUTION TABLE (1950-1984 vs 1985-2019, Equal-Model Weighted, with ALL-NAT 95% CI):")
+    for mode in ["rel_sst", "lin_detrend", "quad_detrend", "run30_clim", "raw_1951_1980"]:
         print(f"  Mode = {mode}:")
         for defn in DEFNS:
             r = damip_summary["damip_35v35"][mode][defn]
-            pr_s = f"{r['pr_emp']:.2f}" if r['pr_emp'] is not None else f">{r['pr_gauss']:.2f}(g)"
-            far_s = f"{r['far_emp']:+.2f}" if r['far_emp'] is not None else f"{r['far_gauss']:+.2f}(g)"
-            print(f"    {defn:18s} | Obs={r['obs_mean_d_fcp']:+.3f} | ALL={r['experiments']['ALL']['d_fcp']['eq_mean']:+.3f} NAT={r['experiments']['hist-nat']['d_fcp']['eq_mean']:+.3f} GHG={r['experiments']['hist-GHG']['d_fcp']['eq_mean']:+.3f} AER={r['experiments']['hist-aer']['d_fcp']['eq_mean']:+.3f} | ALL-NAT={r['forced_all_minus_nat']:+.3f} | p_NAT={r['p_exceed_obs_nat_emp']:.3f} PR={pr_s} FAR={far_s}")
+            ci_m = r["forced_all_minus_nat_stats"]["ci95_model_boot"]
+            ci_t = r["forced_all_minus_nat_stats"]["ci95_t"]
+            print(f"    {defn:18s} | Obs={r['obs_mean_d_fcp']:+.3f} | ALL={r['experiments']['ALL']['d_fcp']['eq_mean']:+.3f} NAT={r['experiments']['hist-nat']['d_fcp']['eq_mean']:+.3f} | ALL-NAT={r['forced_all_minus_nat']:+.3f} boot95=[{ci_m[0]:+.3f},{ci_m[1]:+.3f}] t95=[{ci_t[0]:+.3f},{ci_t[1]:+.3f}]")
+        r5 = damip_summary["damip_35v35"][mode]["five_def_mean"]
+        c5 = r5["forced_all_minus_nat"]
+        print(f"    {'5-DEF MEAN':18s} | Obs={r5['obs_mean_d_fcp']:+.3f} | ALL={r5['experiments']['ALL']['eq_mean']:+.3f} NAT={r5['experiments']['hist-nat']['eq_mean']:+.3f} | ALL-NAT={c5['eq_mean']:+.3f} boot95=[{c5['ci95_model_boot'][0]:+.3f},{c5['ci95_model_boot'][1]:+.3f}] t95=[{c5['ci95_t'][0]:+.3f},{c5['ci95_t'][1]:+.3f}] fixed95=[{c5['ci95_fixed_models'][0]:+.3f},{c5['ci95_fixed_models'][1]:+.3f}]")
 
     # 12-model 1950-1981 vs 1982-2013 verification (includes CESM2 & GISS-E2-1-G)
     damip12_check = {}
@@ -887,11 +1011,16 @@ def main():
             n12 = model_weighted_stats(sub12[sub12["exp"] == "hist-nat"], "d_fcp", n_boot=1000)
             g12 = model_weighted_stats(sub12[sub12["exp"] == "hist-GHG"], "d_fcp", n_boot=1000)
             ae12 = model_weighted_stats(sub12[sub12["exp"] == "hist-aer"], "d_fcp", n_boot=1000)
+            c12 = paired_contrast_stats(sub12[sub12["exp"] == "ALL"], sub12[sub12["exp"] == "hist-nat"], "d_fcp", damip_models_2013, n_boot=5000)
             damip12_check[mode][defn] = {
                 "n_models": a12["n_models"],
                 "ALL": a12["eq_mean"], "NAT": n12["eq_mean"], "GHG": g12["eq_mean"], "AER": ae12["eq_mean"],
                 "ALL_minus_NAT": float(a12["eq_mean"] - n12["eq_mean"]),
+                "ALL_minus_NAT_stats": c12,
             }
+        sub12_em = cmip_m_df[(cmip_m_df["epoch"] == "damip12_32v32") & (cmip_m_df["mode"] == mode)]
+        obs12_dummy = obs_mat_df[(obs_mat_df["epoch"] == "damip_35v35") & (obs_mat_df["mode"] == mode)]
+        damip12_check[mode]["five_def_mean"] = five_def_paired_summary(sub12_em, obs12_dummy, damip_models_2013, DEFNS, n_boot=5000)
     results["damip12_2013_check"] = damip12_check
 
     # Also check ALL-forcing including ALL 13 models (adding MPI-ESM1-2-LR SMILE) on damip_35v35 & ext_30v45
@@ -935,12 +1064,22 @@ def main():
             st = model_weighted_stats(real_df[real_df["exp"] == exp_grp], gcol, n_boot=1000)
             p_ex, _ = equal_model_exceedance(real_df[real_df["exp"] == exp_grp], gcol, obs_gval)
             grad_damip[gcol][exp_grp] = {**st, "p_exceed_obs": p_ex}
+        grad_damip[gcol]["ALL_minus_NAT"] = paired_contrast_stats(
+            real_df[real_df["exp"] == "ALL"], real_df[real_df["exp"] == "hist-nat"], gcol, damip_models, n_boot=10000
+        )
+        grad_damip[gcol]["GHG_minus_NAT"] = paired_contrast_stats(
+            real_df[real_df["exp"] == "hist-GHG"], real_df[real_df["exp"] == "hist-nat"], gcol, damip_models, n_boot=5000
+        )
+        grad_damip[gcol]["AER_minus_NAT"] = paired_contrast_stats(
+            real_df[real_df["exp"] == "hist-aer"], real_df[real_df["exp"] == "hist-nat"], gcol, damip_models, n_boot=5000
+        )
     results["zonal_gradient_paradox"] = grad_damip
     print(f"Zonal Gradient Change (1985-2019 minus 1950-1984):")
-    print(f"  Grad_WE (120-170E minus 170W-80W): Obs={obs_dgrad_we_mean:+.3f}C | ALL={grad_damip['d_grad_we']['ALL']['eq_mean']:+.3f}C (p_obs={grad_damip['d_grad_we']['ALL']['p_exceed_obs']:.3f}) | GHG={grad_damip['d_grad_we']['hist-GHG']['eq_mean']:+.3f}C | AER={grad_damip['d_grad_we']['hist-aer']['eq_mean']:+.3f}C | NAT={grad_damip['d_grad_we']['hist-nat']['eq_mean']:+.3f}C")
+    gw_an = grad_damip['d_grad_we']['ALL_minus_NAT']
+    print(f"  Grad_WE (120-170E minus 170W-80W): Obs={obs_dgrad_we_mean:+.3f}C | ALL={grad_damip['d_grad_we']['ALL']['eq_mean']:+.3f}C (p_obs={grad_damip['d_grad_we']['ALL']['p_exceed_obs']:.3f}) | NAT={grad_damip['d_grad_we']['hist-nat']['eq_mean']:+.3f}C | ALL-NAT={gw_an['eq_mean']:+.3f}C boot95=[{gw_an['ci95_model_boot'][0]:+.3f},{gw_an['ci95_model_boot'][1]:+.3f}] | GHG={grad_damip['d_grad_we']['hist-GHG']['eq_mean']:+.3f}C | AER={grad_damip['d_grad_we']['hist-aer']['eq_mean']:+.3f}C")
     print(f"  Grad_Gan (135-165E minus 175-145W): Obs={obs_dgrad_gan_mean:+.3f}C | ALL={grad_damip['d_grad_gan']['ALL']['eq_mean']:+.3f}C (p_obs={grad_damip['d_grad_gan']['ALL']['p_exceed_obs']:.3f}) | GHG={grad_damip['d_grad_gan']['hist-GHG']['eq_mean']:+.3f}C | AER={grad_damip['d_grad_gan']['hist-aer']['eq_mean']:+.3f}C | NAT={grad_damip['d_grad_gan']['hist-nat']['eq_mean']:+.3f}C")
 
-    # 4B. Within-ensemble dynamical coupling beta = d(Delta f_CP) / d(Delta Grad) across ALL N=445 realizations (exact FE df=N-G-1 & model-clustered CR1 SE!)
+    # 4B. Within-ensemble dynamical coupling beta = d(Delta f_CP) / d(Delta Grad) across ALL realizations (exact FE df=N-G-1 & model-clustered CR1 SE!)
     def fe_ols_and_cluster(sub_df, x_col, y_col, grp_cols=("model", "exp"), cluster_col="model"):
         x = sub_df[x_col].values
         y = sub_df[y_col].values
@@ -955,18 +1094,81 @@ def main():
         p_fe = float(2.0 * stats.t.sf(abs(t_fe), df=df_fe))
         r_val = float(np.corrcoef(x, y)[0, 1])
         # Cluster-robust (CR1) SE clustered by climate model (M clusters)
-        clusters = sub_df[cluster_col].unique()
+        clusters = sorted(sub_df[cluster_col].unique())
         M = len(clusters)
         meat = 0.0
+        cl_sxx, cl_sxy = [], []
         for cl in clusters:
             idx = (sub_df[cluster_col].values == cl)
-            s_c = float(np.dot(x[idx], resid[idx]))
+            xc, yc = x[idx], y[idx]
+            s_c = float(np.dot(xc, resid[idx]))
             meat += s_c * s_c
+            cl_sxx.append(float(np.dot(xc, xc)))
+            cl_sxy.append(float(np.dot(xc, yc)))
         bread = 1.0 / float(np.dot(x, x))
         cr1_scale = (M / max(M - 1, 1)) * ((N - 1) / df_fe)
         se_cl = float(np.sqrt(cr1_scale * (bread ** 2) * meat))
         p_cl = float(2.0 * stats.t.sf(abs(beta / max(se_cl, 1e-12)), df=max(M - 1, 1)))
-        return {"slope": beta, "se_fe": se_fe, "p_fe": p_fe, "r": r_val, "df_fe": int(df_fe), "n_groups": int(G), "se_cluster": se_cl, "p_cluster": p_cl, "n_clusters": int(M)}
+        return {
+            "slope": beta, "se_fe": se_fe, "p_fe": p_fe, "r": r_val,
+            "df_fe": int(df_fe), "n_groups": int(G), "se_cluster": se_cl, "p_cluster": p_cl,
+            "n_clusters": int(M), "cl_sxx": np.array(cl_sxx), "cl_sxy": np.array(cl_sxy),
+        }
+
+    # Per-model ALL-NAT zonal gradient contrasts (same model order as damip_models)
+    per_mod_dgrad_we = np.array([grad_damip["d_grad_we"]["ALL_minus_NAT"]["per_model_diff"][m] for m in sorted(damip_models)], dtype=np.float64)
+    obs_grad_we_ds_vals = np.array([obs_grad[ds]["d_grad_we"] for ds in OBS_DS], dtype=np.float64)
+
+    def linear_gradient_adjustment_calc(per_mod_dfcp, per_mod_dgrad, sl_info, obs_dfcp_val, obs_grad_mean, obs_grad_ds_arr, n_boot=10000):
+        """
+        Compute conditional linear gradient-adjusted forced shift under the assumption that
+        100% of observed zonal SST gradient strengthening is externally forced:
+            d_fCP_adj = (ALL - NAT)_fCP + beta_WE * (Delta G_obs - (ALL - NAT)_Grad)
+        Propagates joint uncertainty in (ALL - NAT)_fCP, (ALL - NAT)_Grad (paired model-cluster
+        bootstrap), and beta_WE (model-cluster bootstrap over M=13 models), reporting both
+        fixed 4-dataset-mean obs gradient and including obs-dataset spread.
+        """
+        K = len(per_mod_dfcp)
+        M = len(sl_info["cl_sxx"])
+        f_an = float(np.mean(per_mod_dfcp))
+        g_an = float(np.mean(per_mod_dgrad))
+        beta = float(sl_info["slope"])
+        grad_gap = obs_grad_mean - g_an
+        adj_pt = f_an + beta * grad_gap
+
+        m_idx = RNG.integers(0, K, size=(n_boot, K))
+        f_an_b = per_mod_dfcp[m_idx].mean(axis=1)
+        g_an_b = per_mod_dgrad[m_idx].mean(axis=1)
+        c_idx = RNG.integers(0, M, size=(n_boot, M))
+        beta_b = sl_info["cl_sxy"][c_idx].sum(axis=1) / np.maximum(sl_info["cl_sxx"][c_idx].sum(axis=1), 1e-12)
+        adj_b = f_an_b + beta_b * (obs_grad_mean - g_an_b)
+
+        # Also incorporate observational gradient spread across the 4 SST products
+        o_idx = RNG.integers(0, len(obs_grad_ds_arr), size=(n_boot, len(obs_grad_ds_arr)))
+        obs_g_b = obs_grad_ds_arr[o_idx].mean(axis=1)
+        adj_b_obs = f_an_b + beta_b * (obs_g_b - g_an_b)
+
+        # Range across the 4 individual observational SST products' gradient values (holding point model estimates fixed)
+        adj_by_obs_g = [float(f_an + beta * (og - g_an)) for og in obs_grad_ds_arr]
+
+        frac_pt = float(adj_pt / obs_dfcp_val) if abs(obs_dfcp_val) > 1e-4 else None
+        frac_ci = [float(np.percentile(adj_b, 2.5) / obs_dfcp_val), float(np.percentile(adj_b, 97.5) / obs_dfcp_val)] if abs(obs_dfcp_val) > 1e-4 else None
+        frac_ci_obs = [float(np.percentile(adj_b_obs, 2.5) / obs_dfcp_val), float(np.percentile(adj_b_obs, 97.5) / obs_dfcp_val)] if abs(obs_dfcp_val) > 1e-4 else None
+        return {
+            "all_minus_nat_d_fcp": f_an,
+            "all_minus_nat_d_grad_we": g_an,
+            "obs_minus_model_d_grad_we": float(grad_gap),
+            "beta_times_obs_grad_only": float(beta * obs_grad_mean),
+            "beta_times_grad_discrepancy": float(beta * grad_gap),
+            "linear_adjusted_d_fcp": float(adj_pt),
+            "linear_adjusted_ci95": [float(np.percentile(adj_b, 2.5)), float(np.percentile(adj_b, 97.5))],
+            "linear_adjusted_ci95_with_obs_grad_spread": [float(np.percentile(adj_b_obs, 2.5)), float(np.percentile(adj_b_obs, 97.5))],
+            "linear_adjusted_range_across_4obs_grad": [float(min(adj_by_obs_g)), float(max(adj_by_obs_g))],
+            "obs_mean_d_fcp": float(obs_dfcp_val),
+            "linear_adjusted_frac_of_obs": frac_pt,
+            "linear_adjusted_frac_of_obs_ci95": frac_ci,
+            "linear_adjusted_frac_of_obs_ci95_with_obs_grad_spread": frac_ci_obs,
+        }
 
     coupling = {}
     for mode in ["rel_sst", "lin_detrend"]:
@@ -984,6 +1186,13 @@ def main():
             q85 = float(np.percentile(sub["d_grad_we"], 85))
             top_sub = sub[sub["d_grad_we"] >= q85]
             bot_sub = sub[sub["d_grad_we"] <= float(np.percentile(sub["d_grad_we"], 15))]
+
+            d_an_stats = damip_summary["damip_35v35"][mode][defn]["forced_all_minus_nat_stats"]
+            per_mod_f = np.array([d_an_stats["per_model_diff"][m] for m in sorted(damip_models)], dtype=np.float64)
+            obs_f_val = damip_summary["damip_35v35"][mode][defn]["obs_mean_d_fcp"]
+            lin_adj = linear_gradient_adjustment_calc(
+                per_mod_f, per_mod_dgrad_we, sl_we, obs_f_val, obs_dgrad_we_mean, obs_grad_we_ds_vals, n_boot=10000
+            )
             coupling[mode][defn] = {
                 "n_realizations": int(len(sub)),
                 "n_groups": sl_we["n_groups"],
@@ -995,14 +1204,81 @@ def main():
                 "beta_cont_we_per_C": sl_cont_we["slope"], "p_cont_we_fe": sl_cont_we["p_fe"],
                 "top15pct_grad_mean_d_fcp": float(top_sub["d_fcp"].mean()),
                 "bot15pct_grad_mean_d_fcp": float(bot_sub["d_fcp"].mean()),
-                "thermostat_upper_bound_d_fcp_from_obs_grad_we": float(sl_we["slope"] * obs_dgrad_we_mean),
-                "thermostat_upper_bound_d_fcp_from_obs_grad_gan": float(sl_gan["slope"] * obs_dgrad_gan_mean),
+                "linear_gradient_adjustment": lin_adj,
             }
+
+        # Also compute 5-definition mean within-ensemble coupling & linear gradient adjustment
+        sub_m = cmip_m_df[(cmip_m_df["epoch"] == "damip_35v35") & (cmip_m_df["mode"] == mode) &
+                          (cmip_m_df["defn"].isin(DEFNS))]
+        piv_m = sub_m.pivot_table(index=["model", "exp", "member_id"], columns="defn", values="d_fcp", aggfunc="mean")
+        piv_m["d_fcp"] = piv_m[DEFNS].mean(axis=1)
+        g_meta = sub_m.groupby(["model", "exp", "member_id"])[["d_grad_we", "d_grad_gan", "d_amv"]].first()
+        sub5 = piv_m[["d_fcp"]].join(g_meta).reset_index().dropna(subset=["d_fcp", "d_grad_we"]).copy()
+        for col in ["d_fcp", "d_grad_we", "d_amv"]:
+            sub5[col + "_dm"] = sub5[col] - sub5.groupby(["model", "exp"])[col].transform("mean")
+        sl5_we = fe_ols_and_cluster(sub5, "d_grad_we_dm", "d_fcp_dm")
+        sl5_amv = fe_ols_and_cluster(sub5, "d_amv_dm", "d_fcp_dm")
+        d5_an = damip_summary["damip_35v35"][mode]["five_def_mean"]["forced_all_minus_nat"]
+        per_mod_f5 = np.array([d5_an["per_model_diff"][m] for m in sorted(damip_models)], dtype=np.float64)
+        obs_f5 = damip_summary["damip_35v35"][mode]["five_def_mean"]["obs_mean_d_fcp"]
+        lin_adj5 = linear_gradient_adjustment_calc(
+            per_mod_f5, per_mod_dgrad_we, sl5_we, obs_f5, obs_dgrad_we_mean, obs_grad_we_ds_vals, n_boot=10000
+        )
+        coupling[mode]["five_def_mean"] = {
+            "n_realizations": int(len(sub5)),
+            "n_groups": sl5_we["n_groups"],
+            "df_fe": sl5_we["df_fe"],
+            "beta_we_per_C": sl5_we["slope"], "se_we_fe": sl5_we["se_fe"], "se_we_cluster": sl5_we["se_cluster"],
+            "r_we": sl5_we["r"], "p_we_fe": sl5_we["p_fe"], "p_we_cluster": sl5_we["p_cluster"],
+            "beta_amv_per_C": sl5_amv["slope"], "se_amv_fe": sl5_amv["se_fe"], "r_amv": sl5_amv["r"], "p_amv_fe": sl5_amv["p_fe"],
+            "linear_gradient_adjustment": lin_adj5,
+        }
     results["within_ensemble_gradient_coupling"] = coupling
-    print("\nWithin-Ensemble Dynamical Coupling beta = d(d_fCP)/d(d_Grad) (N=445, exact FE df=N-G-1 & model-clustered SE):")
-    for defn in DEFNS:
+    print("\nWithin-Ensemble Dynamical Coupling & Linear Gradient Adjustment (rel_sst, N=445):")
+    for defn in DEFNS + ["five_def_mean"]:
         c = coupling["rel_sst"][defn]
-        print(f"  {defn:18s}: beta_WE={c['beta_we_per_C']:+.3f} +/- {c['se_we_fe']:.3f} (FE p={c['p_we_fe']:.2e}; cl_SE={c['se_we_cluster']:.3f}, cl_p={c['p_we_cluster']:.2e}) | beta_AMV={c['beta_amv_per_C']:+.3f} (p={c['p_amv_fe']:.2e}) | top15%={c['top15pct_grad_mean_d_fcp']:+.3f} vs bot15%={c['bot15pct_grad_mean_d_fcp']:+.3f}")
+        la = c["linear_gradient_adjustment"]
+        ci = la["linear_adjusted_ci95"]
+        f_s = f"{la['linear_adjusted_frac_of_obs']*100:.0f}%" if la["linear_adjusted_frac_of_obs"] is not None else "NA"
+        print(f"  {defn:18s}: beta_WE={c['beta_we_per_C']:+.3f} (cl_SE={c['se_we_cluster']:.3f}, p_cl={c['p_we_cluster']:.2e}) | ALL-NAT={la['all_minus_nat_d_fcp']:+.3f} + beta*(obs-mod)={la['beta_times_grad_discrepancy']:+.3f} => adj={la['linear_adjusted_d_fcp']:+.3f} [{ci[0]:+.3f},{ci[1]:+.3f}] ({f_s} of obs {la['obs_mean_d_fcp']:+.3f})")
+
+    # Also save cross-regime beta_WE transferability check (piControl, per-experiment within-ensemble, and cross-model forced slopes)
+    beta_transfer = {"by_experiment_rel_sst": {}, "cross_model_forced_rel_sst": {}}
+    sub_all_rel = cmip_m_df[(cmip_m_df["epoch"] == "damip_35v35") & (cmip_m_df["mode"] == "rel_sst") &
+                            (cmip_m_df["defn"].isin(DEFNS))]
+    piv_tr = sub_all_rel.pivot_table(index=["model", "exp", "member_id"], columns="defn", values="d_fcp", aggfunc="mean")
+    piv_tr["five_def_mean"] = piv_tr[DEFNS].mean(axis=1)
+    g_tr = sub_all_rel.groupby(["model", "exp", "member_id"])[["d_grad_we"]].first()
+    tr_df = piv_tr.join(g_tr).reset_index().dropna(subset=["d_grad_we", "five_def_mean"])
+    for exp_lbl in ["hist-nat", "ALL", "hist-GHG", "hist-aer"]:
+        se_df = tr_df[tr_df["exp"] == exp_lbl].copy()
+        se_df["g_dm"] = se_df["d_grad_we"] - se_df.groupby("model")["d_grad_we"].transform("mean")
+        se_df["f_dm"] = se_df["five_def_mean"] - se_df.groupby("model")["five_def_mean"].transform("mean")
+        sl_e = fe_ols_and_cluster(se_df, "g_dm", "f_dm", grp_cols=("model",))
+        beta_transfer["by_experiment_rel_sst"][exp_lbl] = {
+            "n": int(len(se_df)), "beta_we_5def": sl_e["slope"], "se_fe": sl_e["se_fe"], "p_fe": sl_e["p_fe"],
+        }
+    # Cross-model forced slopes across the 10 matched DAMIP models (ALL-NAT and AER-GHG)
+    tr10 = tr_df[tr_df["model"].isin(damip_models)]
+    for cname, e_hi, e_lo in [("ALL_minus_NAT", "ALL", "hist-nat"), ("AER_minus_GHG", "hist-aer", "hist-GHG")]:
+        m_hi = tr10[tr10["exp"] == e_hi].groupby("model")[DEFNS + ["five_def_mean", "d_grad_we"]].mean()
+        m_lo = tr10[tr10["exp"] == e_lo].groupby("model")[DEFNS + ["five_def_mean", "d_grad_we"]].mean()
+        dm = m_hi - m_lo
+        beta_transfer["cross_model_forced_rel_sst"][cname] = {}
+        for col in DEFNS + ["five_def_mean"]:
+            lr = stats.linregress(dm["d_grad_we"], dm[col])
+            pred_obs = float(lr.intercept + lr.slope * obs_dgrad_we_mean) if cname == "ALL_minus_NAT" else None
+            beta_transfer["cross_model_forced_rel_sst"][cname][col] = {
+                "slope": float(lr.slope), "se": float(lr.stderr), "r": float(lr.rvalue), "p": float(lr.pvalue),
+                "intercept": float(lr.intercept), "pred_at_obs_grad": pred_obs,
+            }
+    results["beta_we_transferability_check"] = beta_transfer
+    print("\nCross-Regime beta_WE Transferability Check (rel_sst 5-def mean):")
+    for e_lbl, ev in beta_transfer["by_experiment_rel_sst"].items():
+        print(f"  Within {e_lbl:9s} (N={ev['n']:3d}): beta_WE={ev['beta_we_5def']:+.3f} +/- {ev['se_fe']:.3f} (p={ev['p_fe']:.2e})")
+    for cname in ["ALL_minus_NAT", "AER_minus_GHG"]:
+        cv = beta_transfer["cross_model_forced_rel_sst"][cname]["five_def_mean"]
+        print(f"  Cross-model forced {cname:13s} (10 models): slope={cv['slope']:+.3f} +/- {cv['se']:.3f} (r={cv['r']:+.2f}, p={cv['p']:.3f})" + (f", pred@obs={cv['pred_at_obs_grad']:+.3f}" if cv["pred_at_obs_grad"] is not None else ""))
 
     # 4C. SYNTHETIC GROUND-TRUTH AUDIT OF GAN ET AL. (2023) GMSST-REGRESSION ATTRIBUTION (1871-2017)
     print("\n--- Part 4C: Synthetic Ground-Truth Audit of Gan et al. (2023) Estimator (1871-2017) ---", flush=True)
@@ -1119,11 +1395,19 @@ def main():
     q85_neg = float(np.percentile(neg_models_df["tot_gan"], 85))
     neg_top15 = neg_models_df[neg_models_df["tot_gan"] >= q85_neg]
     obs_like_strong = gan_df[gan_df["tot_gan"] >= 0.5 * obs_gan_tot_mean]
+    per_model_leak = {}
+    for mod, mg in gan_df.groupby("model"):
+        lr_m = stats.linregress(mg["true_iv_gan"], mg["err_ex_gan"])
+        per_model_leak[mod] = {
+            "n": int(len(mg)), "true_ex_gan_C": float(mg["true_ex_gan"].iloc[0]),
+            "leakage_slope": float(lr_m.slope), "leakage_se": float(lr_m.stderr), "r": float(lr_m.rvalue),
+        }
     gan_audit_summary = {
         "obs_reproduction": obs_gan_rep,
         "n_models_audited": int(gan_df["model"].nunique()),
         "models_audited": sorted(gan_df["model"].unique().tolist()),
         "per_model_true_ex_gan_C": {m: float(g["true_ex_gan"].iloc[0]) for m, g in gan_df.groupby("model")},
+        "per_model_leakage_gan": per_model_leak,
         "n_realizations_audited": int(len(gan_df)),
         "rmse_ex_hat_gan_C": float(np.sqrt(np.mean(gan_df["err_ex_gan"] ** 2))),
         "rmse_ex_hat_we_C": float(np.sqrt(np.mean(gan_df["err_ex_we"] ** 2))),
@@ -1161,7 +1445,26 @@ def main():
         },
         "obs_like_half_obs_threshold": {
             "n": int(len(obs_like_strong)),
+            "n_total": int(len(gan_df)),
+            "obs_mean_tot_gan_C": float(obs_gan_tot_mean),
             "threshold_C": float(0.5 * obs_gan_tot_mean),
+            "n_exceed_full_obs": int(np.sum(gan_df["tot_gan"] >= obs_gan_tot_mean)),
+            "max_tot_gan_C": float(gan_df["tot_gan"].max()),
+            "max_tot_gan_run": {
+                "model": str(gan_df.loc[gan_df["tot_gan"].idxmax(), "model"]),
+                "member_id": str(gan_df.loc[gan_df["tot_gan"].idxmax(), "member_id"]),
+                "tot_gan": float(gan_df.loc[gan_df["tot_gan"].idxmax(), "tot_gan"]),
+                "true_ex_gan": float(gan_df.loc[gan_df["tot_gan"].idxmax(), "true_ex_gan"]),
+                "gan_ex_hat": float(gan_df.loc[gan_df["tot_gan"].idxmax(), "gan_ex_hat"]),
+            },
+            "runs": [
+                {
+                    "model": str(rw["model"]), "member_id": str(rw["member_id"]),
+                    "tot_gan": float(rw["tot_gan"]), "true_ex_gan": float(rw["true_ex_gan"]),
+                    "gan_ex_hat": float(rw["gan_ex_hat"]),
+                }
+                for _, rw in obs_like_strong.iterrows()
+            ],
             "mean_true_ex_gan_C": float(obs_like_strong["true_ex_gan"].mean()) if len(obs_like_strong) else None,
             "mean_gan_ex_hat_C": float(obs_like_strong["gan_ex_hat"].mean()) if len(obs_like_strong) else None,
             "frac_gan_ex_gt_0": float(np.mean(obs_like_strong["gan_ex_hat"] > 0)) if len(obs_like_strong) else None,
@@ -1170,9 +1473,11 @@ def main():
     results["gan_2023_synthetic_audit"] = gan_audit_summary
     t15 = gan_audit_summary["top15pct_strengthening_realizations"]
     nt15 = gan_audit_summary["neg_truth_models_top15pct"]
-    print(f"Gan et al. Ground-Truth Audit (N={len(gan_df)} realizations across {gan_df['model'].nunique()} models):")
-    print(f"  Internal-to-forced leakage slope (Grad_Gan): {leak_gan.slope*100:.1f}% +/- {leak_gan.stderr*100:.1f}% (LOO: {leak_gan_loo.slope*100:.1f}% +/- {leak_gan_loo.stderr*100:.1f}%; r={leak_gan.rvalue:.3f}, p={leak_gan.pvalue:.2e})!")
-    print(f"  In top-15% strengthening (N={t15['n']}): EX_hat>0 in {t15['n_gan_ex_gt_0']}/{t15['n']} ({t15['frac_gan_ex_gt_0']*100:.1f}%); strict false-positive sign flips: {t15['n_strict_false_positive']}/{t15['n']} ({t15['frac_false_positive_of_all_top15']*100:.1f}%) overall, {t15['n_strict_false_positive']}/{t15['n_neg_truth_in_top15']} ({t15['frac_false_positive_among_neg_truth_in_top15']*100:.1f}%) among neg-truth models (and {nt15['n_false_positive']}/{nt15['n']} = {nt15['frac_false_positive']*100:.1f}% in top-15% of neg-truth models alone)!")
+    hobs = gan_audit_summary["obs_like_half_obs_threshold"]
+    print(f"Gan et al. Synthetic Audit (N={len(gan_df)} realizations across {gan_df['model'].nunique()} models):")
+    print(f"  Internal-to-forced leakage slope (Grad_Gan): {leak_gan.slope*100:.1f}% +/- {leak_gan.stderr*100:.1f}% (LOO: {leak_gan_loo.slope*100:.1f}% +/- {leak_gan_loo.stderr*100:.1f}%; r={leak_gan.rvalue:.3f}, p={leak_gan.pvalue:.2e})")
+    print(f"  Realizations reaching >= 0.5x obs ({hobs['threshold_C']:+.3f}C): {hobs['n']}/{hobs['n_total']} (max run = {hobs['max_tot_gan_C']:+.3f}C; >= 1.0x obs = {hobs['n_exceed_full_obs']}/{hobs['n_total']})")
+    print(f"  In top-15% strengthening (N={t15['n']}, mean tot={t15['mean_tot_gan_C']:+.3f}C): EX_hat>0 in {t15['n_gan_ex_gt_0']}/{t15['n']} ({t15['frac_gan_ex_gt_0']*100:.1f}%); strict false-positive sign flips: {t15['n_strict_false_positive']}/{t15['n']} ({t15['frac_false_positive_of_all_top15']*100:.1f}%) overall, {t15['n_strict_false_positive']}/{t15['n_neg_truth_in_top15']} ({t15['frac_false_positive_among_neg_truth_in_top15']*100:.1f}%) among neg-truth models (and {nt15['n_false_positive']}/{nt15['n']} = {nt15['frac_false_positive']*100:.1f}% in top-15% of neg-truth models alone)")
 
     # -----------------------------------------------------------------------
     # PART 5: CONVERGENCE, JACKKNIFE & THRESHOLD SENSITIVITY TABLES
@@ -1231,21 +1536,119 @@ def main():
     }
     print(f"Leave-One-Model-Out Jackknife (ALL-NAT, rel_sst, D2_YehKug_std): range=[{np.min(j_vals):+.4f}, {np.max(j_vals):+.4f}], jackknife SE={results['leave_one_model_out_jackknife']['jackknife_se']:.4f}")
 
-    # 5B2. Explicit 7-masked-DAMIP sensitivity (dropping all 3 unmasked DAMIP models simultaneously: BCC-CSM2-MR, CNRM-CM6-1, FGOALS-g3)
-    masked_damip_models = [m for m in damip_models if manifest["models"][m].get("sftlf_url") is not None]
-    sftlf_sens = {"masked_models": masked_damip_models, "dropped_unmasked": [m for m in damip_models if m not in masked_damip_models]}
+    # 5B2. Explicit Ocean-Masking vs Model-Removal Decomposition for the 3 formerly unmasked DAMIP models
+    #      (BCC-CSM2-MR, CNRM-CM6-1, FGOALS-g3)
+    formerly_unmasked = ["BCC-CSM2-MR", "CNRM-CM6-1", "FGOALS-g3"]
+    subset7_models = [m for m in damip_models if m not in formerly_unmasked]
+    mask_decomp = {
+        "formerly_unmasked_models": formerly_unmasked,
+        "subset7_models": subset7_models,
+        "all10_sftlf_urls": {m: manifest["models"][m].get("sftlf_url") for m in sorted(damip_models)},
+    }
+    unm_csv = os.path.join(DATA_DIR, "cmip6_unmasked_3damip.csv.gz")
+    unm_eof_path = os.path.join(DATA_DIR, "cmip6_unmasked_3damip_eofs.npz")
+    unm_m_df = None
+    if os.path.exists(unm_csv) and os.path.exists(unm_eof_path):
+        unm_raw = pd.read_csv(unm_csv)
+        unm_eof_npz = np.load(unm_eof_path)
+        unm_raw = attach_cmip_trop_rel_ec(unm_raw, unm_eof_npz)
+        unm_rows = []
+        trop_warming_cmp = {}
+        for (mod, exp, mid), g in unm_raw.groupby(["model", "experiment", "member_id"], sort=False):
+            if exp == "piControl":
+                continue
+            exp_grp = "ALL" if exp == "historical+ssp245" else exp
+            if exp_grp not in ("ALL", "hist-nat", "hist-GHG", "hist-aer"):
+                continue
+            wdf = build_winter_series(g, "DJF")
+            if int(wdf["ey"].min()) > 1950 or int(wdf["ey"].max()) < 2019:
+                continue
+            w50 = wdf[(wdf["ey"] >= 1950) & (wdf["ey"] <= 2019)]
+            m1 = w50["ey"] <= 1984; m2 = w50["ey"] >= 1985
+            if exp_grp == "ALL":
+                dt_unm = float(w50.loc[m2, "trop_sst"].mean() - w50.loc[m1, "trop_sst"].mean())
+                w_mk = cmip_win[(mod, exp, mid)]
+                wm50 = w_mk[(w_mk["ey"] >= 1950) & (w_mk["ey"] <= 2019)]
+                dt_mk = float(wm50.loc[wm50["ey"] >= 1985, "trop_sst"].mean() - wm50.loc[wm50["ey"] <= 1984, "trop_sst"].mean())
+                trop_warming_cmp.setdefault(mod, []).append((dt_unm, dt_mk))
+            for mode in ["rel_sst", "lin_detrend"]:
+                an = detrend_winter(wdf, mode=mode, y_start=1950, y_end=2019)
+                if an is None:
+                    continue
+                for defn in DEFNS:
+                    labs, cont = classify_events(an, defn=defn)
+                    m = epoch_shift_metrics(an["ey"].values, labs, cont, (1950, 1984), (1985, 2019))
+                    unm_rows.append({"model": mod, "exp": exp_grp, "member_id": mid, "mode": mode, "defn": defn, **m})
+        unm_m_df = pd.DataFrame(unm_rows)
+        mask_decomp["trop_sst_warming_ALL_1985_2019_vs_1950_1984"] = {
+            m: {
+                "unmasked_land_plus_ocean_C": float(np.mean([x[0] for x in vals])),
+                "masked_ocean_only_C": float(np.mean([x[1] for x in vals])),
+                "diff_masked_minus_unmasked_C": float(np.mean([x[1] - x[0] for x in vals])),
+            }
+            for m, vals in sorted(trop_warming_cmp.items())
+        }
+
     for mode in ["rel_sst", "lin_detrend"]:
-        sftlf_sens[mode] = {}
+        mask_decomp[mode] = {"by_defn": {}, "per_formerly_unmasked_model": {}}
+        all10_mk_5 = []; all10_unm_5 = []; sub7_5 = []
         for defn in DEFNS:
             sub_mk = cmip_m_df[(cmip_m_df["epoch"] == "damip_35v35") & (cmip_m_df["mode"] == mode) &
-                               (cmip_m_df["defn"] == defn) & (cmip_m_df["model"].isin(masked_damip_models))]
-            am = float(np.mean([sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "ALL")]["d_fcp"].mean() for m in masked_damip_models]))
-            nm = float(np.mean([sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "hist-nat")]["d_fcp"].mean() for m in masked_damip_models]))
-            gm = float(np.mean([sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "hist-GHG")]["d_fcp"].mean() for m in masked_damip_models]))
-            aem = float(np.mean([sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "hist-aer")]["d_fcp"].mean() for m in masked_damip_models]))
-            sftlf_sens[mode][defn] = {"ALL": am, "NAT": nm, "GHG": gm, "AER": aem, "ALL_minus_NAT": float(am - nm)}
-    results["sftlf_7masked_damip_sensitivity"] = sftlf_sens
-    print("7-Masked DAMIP Sensitivity (rel_sst ALL-NAT):", {d: round(sftlf_sens["rel_sst"][d]["ALL_minus_NAT"], 3) for d in DEFNS})
+                               (cmip_m_df["defn"] == defn) & (cmip_m_df["model"].isin(damip_models))]
+            per_mk = {}
+            for m in damip_models:
+                am = float(sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "ALL")]["d_fcp"].mean())
+                nm = float(sub_mk[(sub_mk["model"] == m) & (sub_mk["exp"] == "hist-nat")]["d_fcp"].mean())
+                per_mk[m] = am - nm
+            v_all10_mk = float(np.mean([per_mk[m] for m in damip_models]))
+            v_sub7 = float(np.mean([per_mk[m] for m in subset7_models]))
+            all10_mk_5.append(v_all10_mk); sub7_5.append(v_sub7)
+
+            v_all10_unm = None; pure_mask = None; mod_rem = float(v_sub7 - v_all10_mk)
+            if unm_m_df is not None:
+                per_unm = dict(per_mk)
+                sub_u = unm_m_df[(unm_m_df["mode"] == mode) & (unm_m_df["defn"] == defn)]
+                for m in formerly_unmasked:
+                    au = float(sub_u[(sub_u["model"] == m) & (sub_u["exp"] == "ALL")]["d_fcp"].mean())
+                    nu = float(sub_u[(sub_u["model"] == m) & (sub_u["exp"] == "hist-nat")]["d_fcp"].mean())
+                    per_unm[m] = au - nu
+                    mask_decomp[mode]["per_formerly_unmasked_model"].setdefault(m, {})[defn] = {
+                        "unmasked_ALL_minus_NAT": float(au - nu),
+                        "masked_ALL_minus_NAT": float(per_mk[m]),
+                        "masking_diff": float(per_mk[m] - (au - nu)),
+                    }
+                v_all10_unm = float(np.mean([per_unm[m] for m in damip_models]))
+                pure_mask = float(v_all10_mk - v_all10_unm)
+                all10_unm_5.append(v_all10_unm)
+            mask_decomp[mode]["by_defn"][defn] = {
+                "all10_unmasked_ALL_minus_NAT": v_all10_unm,
+                "all10_masked_ALL_minus_NAT": v_all10_mk,
+                "subset7_ALL_minus_NAT": v_sub7,
+                "pure_masking_effect": pure_mask,
+                "model_removal_effect": mod_rem,
+            }
+        # 5-definition means
+        m_all10_mk = float(np.mean(all10_mk_5))
+        m_sub7 = float(np.mean(sub7_5))
+        m_all10_unm = float(np.mean(all10_unm_5)) if all10_unm_5 else None
+        mask_decomp[mode]["five_def_mean"] = {
+            "all10_unmasked_ALL_minus_NAT": m_all10_unm,
+            "all10_masked_ALL_minus_NAT": m_all10_mk,
+            "subset7_ALL_minus_NAT": m_sub7,
+            "pure_masking_effect": float(m_all10_mk - m_all10_unm) if m_all10_unm is not None else None,
+            "model_removal_effect": float(m_sub7 - m_all10_mk),
+        }
+        if unm_m_df is not None:
+            for m in formerly_unmasked:
+                md = mask_decomp[mode]["per_formerly_unmasked_model"][m]
+                md["five_def_mean"] = {
+                    "unmasked_ALL_minus_NAT": float(np.mean([md[d]["unmasked_ALL_minus_NAT"] for d in DEFNS])),
+                    "masked_ALL_minus_NAT": float(np.mean([md[d]["masked_ALL_minus_NAT"] for d in DEFNS])),
+                    "masking_diff": float(np.mean([md[d]["masking_diff"] for d in DEFNS])),
+                }
+    results["sftlf_masking_vs_removal_decomposition"] = mask_decomp
+    md5 = mask_decomp["rel_sst"]["five_def_mean"]
+    print(f"Ocean-Masking vs Model-Removal Decomposition (rel_sst 5-def mean ALL-NAT): 10-mod unmasked={md5['all10_unmasked_ALL_minus_NAT']} -> 10-mod masked={md5['all10_masked_ALL_minus_NAT']:+.4f} (masking={md5['pure_masking_effect']}) -> 7-mod subset={md5['subset7_ALL_minus_NAT']:+.4f} (model removal={md5['model_removal_effect']:+.4f})")
 
     # 5C. Threshold sensitivity (0.4, 0.5, 0.6 C for D1; 0.5, 0.75, 1.0 sigma for D2 & D3)
     thresh_sens = {}
@@ -1345,25 +1748,45 @@ def make_figures(obs_mat_df, cmip_m_df, damip_summary, damip_models, grad_damip,
     plt.savefig(os.path.join(FIG_DIR, "fig1_obs_shift_sensitivity.png"))
     plt.close()
 
-    # --- Figure 2: Direct CMIP6 DAMIP Attribution (ALL vs NAT vs GHG vs AER) ---
-    fig, axes = plt.subplots(1, 2, figsize=(13, 5.0), dpi=160)
-    x = np.arange(len(DEFNS))
-    w = 0.18
+    # --- Figure 2: Direct CMIP6 DAMIP Attribution (ALL - NAT with 95% CI, plus ALL/NAT/GHG/AER) ---
+    fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.0), dpi=160)
+    x = np.arange(len(DEFNS) + 1)
+    x_labels = DEF_LABELS + ["5-Def\nMean"]
+    w = 0.16
+    # Plot ALL, hist-nat, ALL-NAT (paired 95% model-cluster bootstrap CI), hist-GHG, hist-aer
+    def get_exp_vals(eg):
+        ms, lo, hi = [], [], []
+        for d in DEFNS:
+            st = damip_summary["damip_35v35"]["rel_sst"][d]["experiments"][eg]["d_fcp"]
+            ms.append(st["eq_mean"]); lo.append(st["eq_mean"] - st["ci95_hier"][0]); hi.append(st["ci95_hier"][1] - st["eq_mean"])
+        st5 = damip_summary["damip_35v35"]["rel_sst"]["five_def_mean"]["experiments"][eg]
+        ms.append(st5["eq_mean"]); lo.append(st5["eq_mean"] - st5["ci95_hier"][0]); hi.append(st5["ci95_hier"][1] - st5["eq_mean"])
+        return ms, lo, hi
     exps = [("ALL", "#d62728"), ("hist-nat", "#1f77b4"), ("hist-GHG", "#ff7f0e"), ("hist-aer", "#2ca02c")]
-    for k, (eg, col) in enumerate(exps):
-        means = [damip_summary["damip_35v35"]["rel_sst"][d]["experiments"][eg]["d_fcp"]["eq_mean"] for d in DEFNS]
-        lo = [means[i] - damip_summary["damip_35v35"]["rel_sst"][d]["experiments"][eg]["d_fcp"]["ci95_hier"][0] for i, d in enumerate(DEFNS)]
-        hi = [damip_summary["damip_35v35"]["rel_sst"][d]["experiments"][eg]["d_fcp"]["ci95_hier"][1] - means[i] for i, d in enumerate(DEFNS)]
-        axes[0].bar(x + (k - 1.5) * w, means, width=w, color=col, alpha=0.85, label=eg, yerr=[lo, hi], capsize=2.5, error_kw={"lw": 0.9})
-    obs_m = [damip_summary["damip_35v35"]["rel_sst"][d]["obs_mean_d_fcp"] for d in DEFNS]
-    obs_lo = [obs_m[i] - damip_summary["damip_35v35"]["rel_sst"][d]["obs_range_d_fcp"][0] for i, d in enumerate(DEFNS)]
-    obs_hi = [damip_summary["damip_35v35"]["rel_sst"][d]["obs_range_d_fcp"][1] - obs_m[i] for i, d in enumerate(DEFNS)]
-    axes[0].errorbar(x, obs_m, yerr=[obs_lo, obs_hi], fmt="kD", ms=6, capsize=3, lw=1.4, label="Obs (4-ds mean & range)", zorder=5)
+    offsets = [-1.8, -0.9, 0.9, 1.8]
+    for off, (eg, col) in zip(offsets, exps):
+        means, lo, hi = get_exp_vals(eg)
+        axes[0].bar(x + off * w, means, width=w, color=col, alpha=0.80, label=eg, yerr=[lo, hi], capsize=2.0, error_kw={"lw": 0.8})
+    # Central highlighted bar: paired ALL - NAT with model-cluster bootstrap 95% CI
+    an_m, an_lo, an_hi = [], [], []
+    for d in DEFNS:
+        st = damip_summary["damip_35v35"]["rel_sst"][d]["forced_all_minus_nat_stats"]
+        an_m.append(st["eq_mean"]); an_lo.append(st["eq_mean"] - st["ci95_model_boot"][0]); an_hi.append(st["ci95_model_boot"][1] - st["eq_mean"])
+    st5 = damip_summary["damip_35v35"]["rel_sst"]["five_def_mean"]["forced_all_minus_nat"]
+    an_m.append(st5["eq_mean"]); an_lo.append(st5["eq_mean"] - st5["ci95_model_boot"][0]); an_hi.append(st5["ci95_model_boot"][1] - st5["eq_mean"])
+    axes[0].bar(x, an_m, width=w * 1.15, color="#6a3d9a", edgecolor="k", lw=0.8, alpha=0.92, label="ALL $-$ NAT (95% CI)", yerr=[an_lo, an_hi], capsize=2.8, error_kw={"lw": 1.2, "ecolor": "k"}, zorder=4)
+
+    obs_m = [damip_summary["damip_35v35"]["rel_sst"][d]["obs_mean_d_fcp"] for d in DEFNS] + [damip_summary["damip_35v35"]["rel_sst"]["five_def_mean"]["obs_mean_d_fcp"]]
+    obs_lo = [obs_m[i] - damip_summary["damip_35v35"]["rel_sst"][d]["obs_range_d_fcp"][0] for i, d in enumerate(DEFNS)] + [0.0]
+    obs_hi = [damip_summary["damip_35v35"]["rel_sst"][d]["obs_range_d_fcp"][1] - obs_m[i] for i, d in enumerate(DEFNS)] + [0.0]
+    axes[0].errorbar(x[:5], obs_m[:5], yerr=[obs_lo[:5], obs_hi[:5]], fmt="kD", ms=6, capsize=3, lw=1.4, label="Obs (4-ds mean & range)", zorder=6)
+    axes[0].plot(x[5], obs_m[5], "kD", ms=6.5, zorder=6)
+    axes[0].axvline(4.5, color="gray", lw=0.8, ls="--")
     axes[0].axhline(0, color="k", lw=0.8, ls=":")
-    axes[0].set_xticks(x); axes[0].set_xticklabels(DEF_LABELS, fontsize=8.5)
+    axes[0].set_xticks(x); axes[0].set_xticklabels(x_labels, fontsize=8.5)
     axes[0].set_ylabel("$\\Delta f_{\\mathrm{CP}}$ (1985–2019 minus 1950–1984)")
-    axes[0].set_title("(a) CMIP6 DAMIP Forced vs Obs $\\Delta f_{\\mathrm{CP}}$ (Relative SST)", fontsize=10)
-    axes[0].legend(fontsize=7.5, loc="upper right")
+    axes[0].set_title("(a) CMIP6 DAMIP Forced (ALL $-$ NAT) vs Obs $\\Delta f_{\\mathrm{CP}}$ (Rel-SST)", fontsize=9.8)
+    axes[0].legend(fontsize=7.0, loc="upper right", ncol=2)
     axes[0].grid(alpha=0.25)
 
     # Right panel: Distribution of internal + ALL realizations vs Obs for D2_YehKug_std (rel_sst)
@@ -1417,16 +1840,18 @@ def make_figures(obs_mat_df, cmip_m_df, damip_summary, damip_models, grad_damip,
     axes[1].legend(fontsize=8)
     axes[1].grid(alpha=0.25)
 
-    # (c) Gan et al. (2023) Ground-Truth Synthetic Audit: True Internal Gradient vs Error in Gan EX_hat
-    axes[2].scatter(gan_df["true_iv_gan"], gan_df["err_ex_gan"], s=20, alpha=0.55, color="#9467bd", label=f"CMIP6 ALL members (N={len(gan_df)})")
+    # (c) Gan et al. (2023) CMIP6 Synthetic Audit: True Internal Gradient vs Error in Gan EX_hat
+    hobs = gan_audit_summary["obs_like_half_obs_threshold"]
+    axes[2].scatter(gan_df["true_iv_gan"], gan_df["err_ex_gan"], s=20, alpha=0.55, color="#9467bd",
+                    label=f"CMIP6 ALL runs (N={len(gan_df)}; {hobs['n']}/{hobs['n_total']} $\\geq$ 0.5$\\times$ obs)")
     xg = np.linspace(gan_df["true_iv_gan"].min(), gan_df["true_iv_gan"].max(), 50)
     lk = gan_audit_summary["internal_to_forced_leakage_slope_gan"]
     axes[2].plot(xg, lk * xg, "crimson", lw=2.0, label=f"Leakage slope = {lk*100:.1f}% (r={gan_audit_summary['internal_to_forced_leakage_r_gan']:.2f})")
-    axes[2].axhline(0, color="k", lw=0.9, ls="--", label="Ideal unbiased estimator (0%)")
-    axes[2].set_xlabel("True Internal Gradient $\\Delta G_{\\mathrm{IV}}^{\\mathrm{true}}$ (°C, 1981–2017)")
-    axes[2].set_ylabel("Gan Estimator Error $\\widehat{\\Delta G}_{\\mathrm{EX}}^{\\mathrm{Gan}} - \\Delta G_{\\mathrm{EX}}^{\\mathrm{true}}$ (°C)")
-    axes[2].set_title("(c) Ground-Truth Audit of Gan et al. (2023)", fontsize=9.5)
-    axes[2].legend(fontsize=7.5)
+    axes[2].axhline(0, color="k", lw=0.9, ls="--", label="Zero-leakage reference (0%)")
+    axes[2].set_xlabel("Model Internal Gradient $\\Delta G_{\\mathrm{IV}}^{\\mathrm{true}}$ (°C, 1981–2017)")
+    axes[2].set_ylabel("GMSST Estimator Error $\\widehat{\\Delta G}_{\\mathrm{EX}}^{\\mathrm{Gan}} - \\Delta G_{\\mathrm{EX}}^{\\mathrm{true}}$ (°C)")
+    axes[2].set_title("(c) CMIP6 Synthetic Audit of GMSST Regression", fontsize=9.5)
+    axes[2].legend(fontsize=7.2)
     axes[2].grid(alpha=0.25)
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig3_gradient_paradox_and_gan_audit.png"))

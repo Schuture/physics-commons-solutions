@@ -15,7 +15,8 @@ warnings.filterwarnings("ignore")
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DATA_DIR = os.path.join(ROOT, "data")
-RAW_DIR = os.path.abspath(os.path.join(ROOT, "..", "..", ".tmp", "PC-005894", "raw"))
+TMP_BASE = os.environ.get("TMPDIR", os.path.join(ROOT, "..", ".tmp"))
+RAW_DIR = os.path.abspath(os.path.join(TMP_BASE, "PC-005894", "raw"))
 os.makedirs(RAW_DIR, exist_ok=True)
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; research-pc005894/1.0)"}
@@ -84,6 +85,7 @@ def extract_tos_boxes(path):
         "nino3": box(-5, 5, 210, 270),
         "nino4": box(-5, 5, 160, 210),
         "nino34": box(-5, 5, 190, 240),
+        "trop_sst": box(-20, 20, 0, 360),
         "wp_std": box(-5, 5, 120, 170),
         "ep_std": box(-5, 5, 190, 280),
         "wp_gan": box(-5, 5, 135, 165),
@@ -93,11 +95,14 @@ def extract_tos_boxes(path):
 
 def main():
     cmip_df = pd.read_csv(os.path.join(DATA_DIR, "cmip6_monthly_indices.csv.gz"))
-    # Pick 3 diverse models with native Omon/tos on fast mirrors
+    # Validate original 3 models + all 3 newly ocean-masked DAMIP models against native Omon/tos
     targets = [
         ("CanESM5", "hist-nat"),
         ("MIROC6", "hist-nat"),
         ("GISS-E2-1-G", "hist-nat"),
+        ("BCC-CSM2-MR", "hist-nat"),
+        ("CNRM-CM6-1", "hist-nat"),
+        ("FGOALS-g3", "hist-nat"),
     ]
     report = {}
     for model, exp in targets:
@@ -155,7 +160,7 @@ def main():
         mdf = sub_m[sub_m["member_id"] == chosen_mid].merge(tdf, on=["year", "month"], how="inner")
         # Compare anomalies (remove monthly climatology over common overlap)
         metrics = {}
-        for k in ["nino3", "nino4", "nino34"]:
+        for k in ["nino3", "nino4", "nino34", "trop_sst"]:
             a_ts = mdf[k].values - mdf.groupby("month")[k].transform("mean").values
             a_tos = mdf[f"tos_{k}"].values - mdf.groupby("month")[f"tos_{k}"].transform("mean").values
             r_val = float(np.corrcoef(a_ts, a_tos)[0, 1])

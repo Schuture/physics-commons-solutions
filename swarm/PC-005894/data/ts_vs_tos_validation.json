@@ -20,6 +20,11 @@
         "corr_anom": 0.99963,
         "rmse_anom_C": 0.0251,
         "mean_offset_C": 0.2355
+      },
+      "trop_sst": {
+        "corr_anom": 0.99067,
+        "rmse_anom_C": 0.0353,
+        "mean_offset_C": -0.1884
       }
     },
     "djf_all_years_agreement": 0.9942,
@@ -47,6 +52,11 @@
         "corr_anom": 0.99962,
         "rmse_anom_C": 0.0341,
         "mean_offset_C": 0.0857
+      },
+      "trop_sst": {
+        "corr_anom": 0.99731,
+        "rmse_anom_C": 0.0268,
+        "mean_offset_C": -0.2439
       }
     },
     "djf_all_years_agreement": 0.9901,
@@ -74,9 +84,110 @@
         "corr_anom": 0.99998,
         "rmse_anom_C": 0.0145,
         "mean_offset_C": -0.0969
+      },
+      "trop_sst": {
+        "corr_anom": 0.99928,
+        "rmse_anom_C": 0.0113,
+        "mean_offset_C": -0.1219
       }
     },
     "djf_all_years_agreement": 1.0,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 18
+  },
+  "BCC-CSM2-MR": {
+    "experiment": "hist-nat",
+    "member_id": "r1i1p1f1",
+    "tos_file": "tos_Omon_BCC-CSM2-MR_hist-nat_r1i1p1f1_gn_185001-202012.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/BCC/BCC-CSM2-MR/hist-nat/r1i1p1f1/Omon/tos/gn/v20190429/tos_Omon_BCC-CSM2-MR_hist-nat_r1i1p1f1_gn_185001-202012.nc",
+    "n_months_overlap": 2052,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.99967,
+        "rmse_anom_C": 0.0538,
+        "mean_offset_C": -0.1701
+      },
+      "nino4": {
+        "corr_anom": 0.9997,
+        "rmse_anom_C": 0.0371,
+        "mean_offset_C": -0.1069
+      },
+      "nino34": {
+        "corr_anom": 0.99968,
+        "rmse_anom_C": 0.0448,
+        "mean_offset_C": -0.1576
+      },
+      "trop_sst": {
+        "corr_anom": 0.99711,
+        "rmse_anom_C": 0.0245,
+        "mean_offset_C": -0.2396
+      }
+    },
+    "djf_all_years_agreement": 0.9767,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 69
+  },
+  "CNRM-CM6-1": {
+    "experiment": "hist-nat",
+    "member_id": "r10i1p1f2",
+    "tos_file": "tos_Omon_CNRM-CM6-1_hist-nat_r10i1p1f2_gn_185001-202012.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CNRM-CERFACS/CNRM-CM6-1/hist-nat/r10i1p1f2/Omon/tos/gn/v20190308/tos_Omon_CNRM-CM6-1_hist-nat_r10i1p1f2_gn_185001-202012.nc",
+    "n_months_overlap": 2052,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.99953,
+        "rmse_anom_C": 0.0633,
+        "mean_offset_C": 0.198
+      },
+      "nino4": {
+        "corr_anom": 0.9995,
+        "rmse_anom_C": 0.0533,
+        "mean_offset_C": 0.1181
+      },
+      "nino34": {
+        "corr_anom": 0.99964,
+        "rmse_anom_C": 0.0512,
+        "mean_offset_C": 0.1746
+      },
+      "trop_sst": {
+        "corr_anom": 0.99123,
+        "rmse_anom_C": 0.0511,
+        "mean_offset_C": -0.2247
+      }
+    },
+    "djf_all_years_agreement": 0.9884,
+    "djf_elnino_cp_ep_agreement": 1.0,
+    "n_common_elnino_years": 67
+  },
+  "FGOALS-g3": {
+    "experiment": "hist-nat",
+    "member_id": "r1i1p1f1",
+    "tos_file": "tos_Omon_FGOALS-g3_hist-nat_r1i1p1f1_gn_190001-194912.nc",
+    "tos_url": "https://g-52ba3.fd635.8443.data.globus.org/css03_data/CMIP6/DAMIP/CAS/FGOALS-g3/hist-nat/r1i1p1f1/Omon/tos/gn/v20200428/tos_Omon_FGOALS-g3_hist-nat_r1i1p1f1_gn_190001-194912.nc",
+    "n_months_overlap": 600,
+    "index_comparison": {
+      "nino3": {
+        "corr_anom": 0.99928,
+        "rmse_anom_C": 0.0632,
+        "mean_offset_C": -0.2324
+      },
+      "nino4": {
+        "corr_anom": 0.99942,
+        "rmse_anom_C": 0.039,
+        "mean_offset_C": -0.1382
+      },
+      "nino34": {
+        "corr_anom": 0.99923,
+        "rmse_anom_C": 0.0543,
+        "mean_offset_C": -0.2057
+      },
+      "trop_sst": {
+        "corr_anom": 0.99755,
+        "rmse_anom_C": 0.0187,
+        "mean_offset_C": -0.1987
+      }
+    },
+    "djf_all_years_agreement": 0.9804,
     "djf_elnino_cp_ep_agreement": 1.0,
     "n_common_elnino_years": 18
   }
