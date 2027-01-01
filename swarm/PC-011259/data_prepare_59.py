@@ -20,9 +20,8 @@ import struct
 from collections import Counter
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-WS = os.path.abspath(os.path.join(ROOT, "..", ".."))
-TMP = os.path.join(WS, ".tmp", "pc011259")
-PAPERS = os.path.join(WS, ".tmp", "papers")
+TMP = os.environ.get("RAW_DATA_DIR", os.path.join(ROOT, "raw_inputs"))
+PAPERS = os.environ.get("RAW_PAPERS_DIR", TMP)
 DATA = os.path.join(ROOT, "data")
 os.makedirs(DATA, exist_ok=True)
 
@@ -152,7 +151,7 @@ def build_4lac():
 
     # Load Doppler priors from 2408.11624 (26 nearby AGNs) + Rodrigues 2024 (324 blazars)
     dop24 = parse_2408_doppler()
-    rod_path = os.path.join(ROOT, "..", "PC-011257", "data", "rodrigues2024_324_clean.csv")
+    rod_path = os.environ.get("RODRIGUES2024_CSV", os.path.join(TMP, "rodrigues2024_324_clean.csv"))
     rod_rows = []
     if os.path.exists(rod_path):
         with open(rod_path) as f:
