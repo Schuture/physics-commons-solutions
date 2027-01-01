@@ -27,7 +27,7 @@ burst-statistics pipeline. Computes 2-sample KS, Wasserstein-1, 8D standardized
 chi^2, Gaussian log-likelihood, AIC, left-truncated CV(>1), single-site winking
 period (vs Ting Li+2026), and 3D spatial clustering R_CE (vs Hayes+2026).
 
-Outputs strict RFC-8259 JSON/CSV ONLY to submission/PC-007888/:
+Outputs strict RFC-8259 JSON/CSV into this script's directory (submission/):
   - pillar2_models_results.json
   - model_discrimination_table.csv
 """
@@ -44,13 +44,21 @@ from scipy import stats
 from scipy.fft import dstn, idstn
 from numba import njit
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+TMP_DIR = os.path.join(os.getcwd(), '.tmp', 'PC-007888')
+sys.path.insert(0, SCRIPT_DIR)
 from flare_hxr_data_analysis import (
     sanitize_json,
     exact_poisson_deconvolved_sf,
+    exact_residual_sf,
     compute_psd_slope,
     detect_bursts_local_poisson,
     time_rescale_bursts,
+    phase_random_gaussian_surrogates_batch,
+    fit_single_fred,
+    fit_multi_fred,
+    fit_multi_norris,
+    eval_surrogate_batch_stats,
 )
 
 
@@ -610,14 +618,137 @@ def summarize_model_ensemble(name, res_list, tau_all, obs_summary, obs_tau, k_pa
     return rec
 
 
+def run_identifiability_benchmark(n_trials=30, n_surr=199, seed=20261231):
+    """
+    6-class synthetic identifiability benchmark comparing non-turbulent smooth/discrete
+    profiles against turbulent log-Poisson cascades on 102.4 s (0.256 s cadence) light curves.
+    Quantifies K_1s, gamma_K, ESS, and detection rates under legacy phase-randomized vs.
+    deterministic 1-FRED and Multi-FRED (tr >= 1.0 s and tr >= 0.5 s) Poisson nulls.
+    """
+    rng = np.random.default_rng(seed)
+    dt = 0.256
+    n_bins = 400
+    t = np.arange(n_bins) * dt
+    dur = n_bins * dt
+    lags = np.array([1, 2, 3, 4, 6, 9, 14, 21])
+    taus = lags * dt
+
+    env_sharp = np.where(t < 20.0, np.exp(-0.5 * ((t - 20.0) / 2.0) ** 2), np.exp(-(t - 20.0) / 30.0))
+    env_slow = np.where(t < 25.0, np.exp(-0.5 * ((t - 25.0) / 10.0) ** 2), np.exp(-(t - 25.0) / 30.0))
+    lam_3p = (
+        85.0
+        + 500.0 * np.where(t < 20.0, np.exp(-0.5 * ((t - 20.0) / 1.5) ** 2), np.exp(-(t - 20.0) / 12.0))
+        + 800.0 * np.where(t < 45.0, np.exp(-0.5 * ((t - 45.0) / 2.0) ** 2), np.exp(-(t - 45.0) / 18.0))
+        + 400.0 * np.where(t < 75.0, np.exp(-0.5 * ((t - 75.0) / 1.0) ** 2), np.exp(-(t - 75.0) / 10.0))
+    )
+
+    def gen_A1(_i):
+        env = np.where(t < 30.0, np.exp(-0.5 * ((t - 30.0) / 15.0) ** 2), np.exp(-(t - 30.0) / 30.0))
+        env /= np.trapezoid(env, t)
+        lam_t = 12.0 * env
+        lam_max = float(np.max(lam_t))
+        n_cand = rng.poisson(lam_max * dur)
+        t_cand = np.sort(rng.uniform(0.0, dur, size=n_cand))
+        t_ev = t_cand[rng.random(n_cand) < np.interp(t_cand, t, lam_t) / max(lam_max, 1e-12)]
+        P = np.zeros(n_bins)
+        for te in t_ev:
+            a = rng.gamma(1.5, 1.0)
+            w = 1.05 * rng.uniform(0.65, 1.35)
+            d = t - te
+            P += a * np.where(d < 0, np.exp(-0.5 * (d / (0.55 * w)) ** 2), np.exp(-d / (1.35 * w)))
+        P += 0.18 * max(float(np.max(P)), 1e-6) * (env / np.max(env))
+        return rng.poisson(85.0 + 1000.0 * P / max(float(np.max(P)), 1e-6)).astype(np.float64)
+
+    def gen_C(i, use_casc, base_seed):
+        P, _, _, _ = simulate_3d_plasmoid_sheet_single(dur, 0.01, dt, 4, 0.35, 14.0, 0.08, use_casc, 11, 0.5, 0.6931, base_seed + i)
+        sig_b = 0.65 / dt; kx = np.arange(-8, 9); kern = np.exp(-0.5 * (kx / sig_b) ** 2); kern /= kern.sum()
+        P = np.convolve(P, kern, mode='same')
+        return rng.poisson(85.0 + 1000.0 * P / max(float(np.max(P)), 1e-6)).astype(np.float64)
+
+    def gen_turb_fred(i):
+        casc = _log_poisson_cascade(n_bins, 11, 0.5, 0.6931, 7000 + i)
+        sig_b = 0.35 / dt; kx = np.arange(-5, 6); kern = np.exp(-0.5 * (kx / sig_b) ** 2); kern /= kern.sum()
+        P = np.convolve(env_slow * (0.2 + 0.8 * casc), kern, mode='same')
+        return rng.poisson(85.0 + 1000.0 * P / max(float(np.max(P)), 1e-6)).astype(np.float64)
+
+    classes = [
+        ('Reviewer_FRED_2s_30s', False, lambda i: rng.poisson(85.0 + 600.0 * env_sharp).astype(np.float64)),
+        ('Three_Smooth_FREDs', False, lambda i: rng.poisson(lam_3p).astype(np.float64)),
+        ('Model_A1_PoissonPulses', False, gen_A1),
+        ('Model_C2_4SecPlasmoid_NoTurb', False, lambda i: gen_C(i, False, 5000)),
+        ('Model_C3a_4SecPlasmoid_LogPois', True, lambda i: gen_C(i, True, 6000)),
+        ('SlowFRED_x_LogPois_Cascade', True, gen_turb_fred),
+    ]
+
+    bench_rows = []
+    for cname, is_turb, gen in classes:
+        f_leg = f_1f = f_m1 = f_m05 = f_mn = 0
+        K_l, gK_l, ess_l, K_m1_l, ess_m1_l, resK_l = [], [], [], [], [], []
+        n_res_sig = 0
+        for i in range(n_trials):
+            C = gen(i)
+            S2, _, S4, K_t, S2_z = exact_poisson_deconvolved_sf(C, lags)
+            idx_1s = 3
+            vz = np.where((S2_z >= 4.0) & np.isfinite(K_t))[0]
+            idx_test = idx_1s if (S2_z[idx_1s] >= 4.0 and np.isfinite(K_t[idx_1s])) else (int(vz[0]) if len(vz) > 0 else idx_1s)
+            K_test = float(K_t[idx_test]) if (S2_z[idx_test] >= 4.0 and np.isfinite(K_t[idx_test])) else np.nan
+            mk = (S2_z >= 4.0) & np.isfinite(K_t) & (K_t > 0.5) & (taus <= 8.5)
+            gK_o = float(-np.polyfit(np.log(taus[mk]), np.log(K_t[mk]), 1)[0]) if np.sum(mk) >= 3 else np.nan
+            ms = (S2_z >= 4.0) & np.isfinite(S2) & np.isfinite(S4) & (S2 > 0) & (S4 > 0) & (taus <= 8.5)
+            ess_o = float(np.polyfit(np.log(S2[ms]), np.log(S4[ms]), 1)[0]) if np.sum(ms) >= 3 else np.nan
+            K_l.append(K_test); gK_l.append(gK_o); ess_l.append(ess_o)
+
+            st_leg = eval_surrogate_batch_stats(phase_random_gaussian_surrogates_batch(C, n_surr, rng), lags, taus, dur, dt, idx_test, K_test, ess_o)
+            if np.isfinite(st_leg['p_K']) and st_leg['p_K'] <= 0.01 and K_test > 4.0: f_leg += 1
+
+            l1, _, _ = fit_single_fred(t, C, dt_bin=dt, min_tr=0.25, min_td=0.5)
+            st_1f = eval_surrogate_batch_stats(rng.poisson(np.maximum(l1[None, :], 0.1), size=(n_surr, n_bins)).astype(np.float64), lags, taus, dur, dt, idx_test, K_test, ess_o)
+            if np.isfinite(st_1f['p_K']) and st_1f['p_K'] <= 0.01 and K_test > 4.0: f_1f += 1
+
+            lM1, _, _, _ = fit_multi_fred(t, C, dt_bin=dt, max_pulses=10, min_tr=1.0, min_td=1.5)
+            st_m1 = eval_surrogate_batch_stats(rng.poisson(np.maximum(lM1[None, :], 0.1), size=(n_surr, n_bins)).astype(np.float64), lags, taus, dur, dt, idx_test, K_test, ess_o)
+            if np.isfinite(st_m1['p_K']) and st_m1['p_K'] <= 0.01 and K_test > 4.0: f_m1 += 1
+            K_m1_l.append(st_m1['K_med']); ess_m1_l.append(st_m1['ess_med'])
+
+            lM05, _, _, _ = fit_multi_fred(t, C, dt_bin=dt, max_pulses=10, min_tr=0.5, min_td=0.8)
+            st_m05 = eval_surrogate_batch_stats(rng.poisson(np.maximum(lM05[None, :], 0.1), size=(n_surr, n_bins)).astype(np.float64), lags, taus, dur, dt, idx_test, K_test, ess_o)
+            if np.isfinite(st_m05['p_K']) and st_m05['p_K'] <= 0.01 and K_test > 4.0: f_m05 += 1
+
+            lMN, _, _, _ = fit_multi_norris(t, C, dt_bin=dt, max_pulses=10, min_t1=0.25, min_t2=0.8)
+            st_mn = eval_surrogate_batch_stats(rng.poisson(np.maximum(lMN[None, :], 0.1), size=(n_surr, n_bins)).astype(np.float64), lags, taus, dur, dt, idx_test, K_test, ess_o)
+            if np.isfinite(st_mn['p_K']) and st_mn['p_K'] <= 0.01 and K_test > 4.0: f_mn += 1
+            _, _, _, kr, zr = exact_residual_sf(C, lMN, lags)
+            if np.isfinite(zr[idx_test]) and zr[idx_test] >= 4.0:
+                n_res_sig += 1
+                if np.isfinite(kr[idx_test]):
+                    resK_l.append(float(kr[idx_test]))
+
+        bench_rows.append({
+            'class': cname, 'has_turbulent_cascade': is_turb, 'trials': n_trials,
+            'K_1s_med': round(float(np.nanmedian(K_l)), 3),
+            'gamma_K_med': round(float(np.nanmedian(gK_l)), 4),
+            'ess_42_med': round(float(np.nanmedian(ess_l)), 4),
+            'K_mfred1_med': round(float(np.nanmedian(K_m1_l)), 3),
+            'ess_mfred1_med': round(float(np.nanmedian(ess_m1_l)), 4),
+            'flag_p01_legacy_phase_rand': int(f_leg),
+            'flag_p01_1fred': int(f_1f),
+            'flag_p01_mfred1': int(f_m1),
+            'flag_p01_mfred05': int(f_m05),
+            'flag_p01_mnorris': int(f_mn),
+            'n_res_S2_ge4SE_mnorris': int(n_res_sig),
+            'res_K_mnorris_med': round(float(np.median(resK_l)), 3) if len(resK_l) >= 3 else np.nan,
+        })
+    return bench_rows
+
+
 def main():
-    os.makedirs('submission/PC-007888', exist_ok=True)
+    os.makedirs(SCRIPT_DIR, exist_ok=True)
     t0_all = time.time()
 
-    with open('submission/PC-007888/pillar1_obs_results.json') as f:
+    with open(os.path.join(SCRIPT_DIR, 'pillar1_obs_results.json')) as f:
         obs_json = json.load(f)
     obs_pop = obs_json['population_summary']
-    obs_npz = np.load('.tmp/PC-007888/obs_pooled_arrays.npz')
+    obs_npz = np.load(os.path.join(TMP_DIR, 'obs_pooled_arrays.npz'))
     obs_arrays = {k: obs_npz[k] for k in obs_npz.files}
     obs_tau = obs_arrays['tau_all']
 
@@ -627,6 +758,7 @@ def main():
 
     out = {
         'obs_reference': obs_pop,
+        'identifiability_benchmark': [],
         'model_B_SOC_convergence_L': [],
         'model_B_SOC_dt_sensitivity': [],
         'model_C_convergence_dt': [],
@@ -827,9 +959,17 @@ def main():
               f"{m['L_V_med']:5.3f} | {m['CV_tau_med']:5.3f} | {m['CV_excess_gt1'] if np.isfinite(m['CV_excess_gt1']) else -1:5.3f} | "
               f"{m['M_tau_med']:+6.3f} | {m['amp_cv_med']:5.3f} | {m['WTD_KS_D_vs_obs']:5.3f} | {m['chi2_8D']:6.2f} | {m['dAIC_8D']:6.2f} | {m['spatial_R_CE']:4.2f}", flush=True)
 
+    print("\n=== 4. 6-CLASS NON-TURBULENT vs TURBULENT IDENTIFIABILITY BENCHMARK ===", flush=True)
+    out['identifiability_benchmark'] = run_identifiability_benchmark(n_trials=30, n_surr=199, seed=20261231)
+    for b in out['identifiability_benchmark']:
+        print(f"  {b['class']:32s} (turb={str(b['has_turbulent_cascade']):5s}): K={b['K_1s_med']:5.2f}, gK={b['gamma_K_med']:.3f}, "
+              f"ESS={b['ess_42_med']:.3f} | leg={b['flag_p01_legacy_phase_rand']:2d}/30, 1F={b['flag_p01_1fred']:2d}/30, "
+              f"MF1={b['flag_p01_mfred1']:2d}/30, MF05={b['flag_p01_mfred05']:2d}/30, MN={b['flag_p01_mnorris']:2d}/30 | "
+              f"res_sig={b['n_res_S2_ge4SE_mnorris']:2d}/30, resK={b['res_K_mnorris_med']}", flush=True)
+
     out['wall_time_s'] = round(time.time() - t0_all, 2)
     out_clean = sanitize_json(out)
-    with open('submission/PC-007888/pillar2_models_results.json', 'w') as f:
+    with open(os.path.join(SCRIPT_DIR, 'pillar2_models_results.json'), 'w') as f:
         json.dump(out_clean, f, indent=2, allow_nan=False)
 
     cols = ['model', 'k_params', 'n_realizations', 'n_flares_ge6', 'n_intervals',
@@ -837,13 +977,13 @@ def main():
             'L_V_med', 'CV_tau_med', 'CV_excess_gt1', 'M_tau_med', 'r_Adt_med', 'amp_cv_med',
             'dt_med_s', 'fwhm_med_s', 'WTD_KS_D_vs_obs', 'WTD_W1_vs_obs',
             'chi2_8D', 'rms_z_8D', 'AIC_8D', 'dAIC_8D', 'spatial_R_CE', 'single_sector_dt_med_s']
-    with open('submission/PC-007888/model_discrimination_table.csv', 'w', newline='') as f:
+    with open(os.path.join(SCRIPT_DIR, 'model_discrimination_table.csv'), 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction='ignore')
         w.writeheader()
         for m in out_clean['model_discrimination']:
             w.writerow(m)
 
-    print(f"\nDone in {out_clean['wall_time_s']}s. Saved strict RFC-8259 JSON to submission/PC-007888/pillar2_models_results.json", flush=True)
+    print(f"\nDone in {out_clean['wall_time_s']}s. Saved strict RFC-8259 JSON to {os.path.join(SCRIPT_DIR, 'pillar2_models_results.json')}", flush=True)
 
 
 if __name__ == '__main__':

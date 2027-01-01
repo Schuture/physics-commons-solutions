@@ -1,39 +1,29 @@
 #!/usr/bin/env python3
 """
-PC-007888 Pillar 1: Multi-Spacecraft High-Cadence Nonthermal HXR Intermittency
-and Time-Rescaled Inter-Burst Organization Analysis
+PC-007888 Pillar 1: Multi-Spacecraft High-Cadence Nonthermal HXR Structure
+Functions, Deterministic-Shape Null Tests, and Time-Rescaled Burst Organization
 (Fermi/GBM CTIME + Solar Orbiter STIX L1 SCI Cross-Validation).
 
-Implements:
-  1. Pure-solar, SAA-free, deduplicated selection of strong impulsive GOES M/X
-     flares (N ~ 90-100) from the public Solar Orbiter STIX science catalog
-     (2021-2026) and live Fermi/GBM daily CTIME (0.256s/0.064s, 27-102 keV, NaI n5)
-     cached in ./.tmp/PC-007888/gbm/, with multi-detector (n0/n3/n5) cross-check.
-  2. Native-integer-count Solar Orbiter STIX L1 SCI cross-validation using
-     FITS PRIMARY EAR_TDEL alignment, excluding BKG/CFL calibration detectors
-     (indices 8, 9), enforcing contiguous constant-timedel (<=2.05s) & constant-rcr
-     segments, correcting STIX onboard compression variance, and binning GBM
-     counts into STIX native bin edges (zero fractional splitting of STIX counts!).
-  3. Exact unbiased Poisson shot-noise-deconvolved 2nd-, 3rd-, and 4th-order
-     structure functions S2_true(tau), S3_true(tau), S4_true(tau), flatness
-     K_true(tau) = S4_true / S2_true^2, flatness scaling gamma_K, and ESS
-     zeta(4)/zeta(2), strictly gated by S2_true >= 4*SE_shot(S2_true) to
-     eliminate low-SNR ratio-estimator bias, plus white-noise-subtracted PSD
-     slope beta_PSD. Validated against:
-       (a) constant-rate Poisson unbiasedness check,
-       (b) 100 synthetic pure-Poisson smooth FRED flares (0% false positives),
-       (c) 100 synthetic matched-PSD Gaussian+Poisson red-noise flares,
-       (d) per-flare phase-randomized matched-envelope+PSD Gaussian+Poisson surrogates.
-  4. Zero-false-positive local-prominence Poisson burst detector (local wlen,
-     two-sample Poisson z_loc >= z_thr, z_bkg >= 4.0, calibrated to 0.0% false
-     multi-burst flares on pure flat and smooth-FRED+Poisson nulls), measuring:
-     elementary peak FWHM, bandwidth-free Local Variation L_V, adaptive wide-bw
-     time-rescaled CV_tau, Goh-Barabasi burstiness B, sequential memory M,
-     amplitude-wait correlation r_Adt, burst-amplitude CV_A, pooled WTD MLE fits,
-     AND the exact deadtime-immune left-truncated memorylessness test CV_>(tau_cut),
-     plus full sensitivity tables over z_thr, bandwidth, and cadence coarsening.
+Revised after Review Round 1:
+  1. Reproduces the sharp-rise FRED false-positive failure of the original
+     wide-kernel phase-randomized Gaussian surrogate (50/50 flagged at p<=0.01
+     for a smooth 2 s Gaussian rise, 30 s decay FRED, peak 600 over bkg 85) and
+     fixes the original run_null_validation() n_surr=80 bug (where min p = 1/81
+     could never reach <=0.01).
+  2. Implements exact analytical-gradient Poisson-MLE deterministic smooth-pulse
+     nulls: single/multi-FRED (Gaussian rise + exponential decay, min rise
+     tr >= 1.0 s and tr >= 0.5 s) and C^infty-smooth single/multi-Norris (2005)
+     superpositions (up to 12 pulses, n_surr = 199), plus SymPy-verified exact
+     unbiased residual structure functions. Validated against sharp 2 s/30 s
+     FREDs, slow 20 s/55 s FREDs, 3-pulse smooth FREDs, and out-of-family sharp
+     lognormal, Norris, and power-law-decay pulses, then rerun on all 54 flares.
+  3. Redoes Solar Orbiter STIX L1 SCI cross-validation strictly on flares from
+     the 54-flare catalog, on exact matched main-catalog impulsive core windows
+     and exact matched lags (removing all 5 non-catalog flares and the wide-
+     window fallback that inflated 2410250728 and 2411060304), adding matched
+     smooth-pulse null checks and cross-spacecraft residual correlations.
 
-Outputs strict RFC-8259 JSON/CSV ONLY to submission/PC-007888/:
+Outputs strict RFC-8259 JSON/CSV into this script's directory (submission/):
   - flare_hxr_catalog_stats.csv
   - stix_gbm_crossval.csv
   - pillar1_obs_results.json
@@ -48,13 +38,29 @@ import time
 import glob
 import struct
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
-from scipy import stats, signal
+from scipy import stats, signal, optimize
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+TMP_DIR = os.path.join(os.getcwd(), '.tmp', 'PC-007888')
 T2001 = datetime(2001, 1, 1, tzinfo=timezone.utc).timestamp()
 CTX = ssl.create_default_context()
+
+# Exact deterministic list of the 41 UTC dates hosting the 54 pure-solar catalog flares
+CATALOG_DATES_54 = [
+    '2022-04-18', '2022-09-30', '2022-11-11', '2023-02-12', '2023-02-24',
+    '2023-03-29', '2023-11-05', '2024-02-04', '2024-02-09', '2024-02-10',
+    '2024-03-18', '2024-03-20', '2024-03-22', '2024-03-23', '2024-03-24',
+    '2024-09-05', '2024-10-16', '2024-10-17', '2024-10-25', '2024-10-26',
+    '2024-10-28', '2024-11-06', '2024-11-18', '2024-12-08', '2024-12-13',
+    '2024-12-22', '2024-12-23', '2024-12-29', '2025-01-04', '2025-02-02',
+    '2025-02-03', '2025-02-04', '2025-04-13', '2025-09-27', '2025-09-29',
+    '2025-10-14', '2025-10-18', '2025-11-03', '2025-11-04', '2025-11-05',
+    '2025-12-10',
+]
 
 
 def sanitize_json(obj):
@@ -133,9 +139,6 @@ def parse_gbm_ctime(path):
 def parse_stix_cpd(path, exclude_bkg_cfl=True):
     """
     Parse Solar Orbiter STIX L1 SCI CPD FITS directly from BINTABLEs.
-    Returns:
-      t_sec (SCET UTC s), dt_sec, rcr, ear_tdel_hdr, e_lo, e_hi,
-      cts_e (N, n_en) integer counts, comp_var_e (N, n_en) compression variance.
     Excludes detector indices 8 (CFL) and 9 (BKG, Ba-133 calibration monitor)
     when exclude_bkg_cfl=True so only the 30 imaging solar detectors are summed.
     """
@@ -172,7 +175,6 @@ def parse_stix_cpd(path, exclude_bkg_cfl=True):
     cts = arr['counts'].astype(np.int64) + tzeros.get('counts', 0)
     ce = arr['counts_comp_err'].astype(np.float64)
     n_rows = len(arr)
-    # TDIM9 = (32, 12, 32) -> C-order (N, 32_det, 12_pix, 32_en) when 12288 entries
     if cts.shape[1] == 32 * 12 * n_en and exclude_bkg_cfl:
         det_mask = np.ones(32, dtype=bool)
         det_mask[8] = False
@@ -188,13 +190,7 @@ def parse_stix_cpd(path, exclude_bkg_cfl=True):
 
 
 def rebin_gbm_native_0256(t0, t1, dt, exp, qual, cts_all, w_lo, w_hi):
-    """
-    Exact hardware-clock-aligned 0.256s GBM CTIME rebinning:
-      - Keeps native 0.256s bins directly (zero clock beating!).
-      - Sums every 4 strictly contiguous native 0.064s triggered bins into one exact 0.256s integer-count bin!
-      - Filters Q==0, exp>0, and enforces contiguous 0.256s spacing (breaks segment on gaps/transitions).
-    Returns (t_mid, dt_bin, exp_bin, cts_8ch) for the longest contiguous segment containing the flare peak.
-    """
+    """Hardware-clock-aligned 0.256 s GBM CTIME rebinning (sums exact groups of 4 x 0.064 s)."""
     m = (t0 >= w_lo) & (t1 <= w_hi) & (qual == 0) & (exp > 0.0)
     idx = np.where(m)[0]
     if len(idx) < 40:
@@ -229,7 +225,6 @@ def rebin_gbm_native_0256(t0, t1, dt, exp, qual, cts_all, w_lo, w_hi):
     dtg = np.array(out_dt, dtype=np.float64)
     expg = np.array(out_exp, dtype=np.float64)
     ctsg = np.array(out_c, dtype=np.float64)
-    # Identify contiguous uniform 0.256s runs (step == 0.256 +/- 0.015s and live-time >= 0.65*dt)
     valid_step = np.ones(len(tg), dtype=bool)
     valid_step[1:] = np.abs(np.diff(tg) - 0.256) < 0.015
     valid_exp = (expg >= 0.65 * dtg) & (expg <= 1.05 * dtg)
@@ -237,7 +232,7 @@ def rebin_gbm_native_0256(t0, t1, dt, exp, qual, cts_all, w_lo, w_hi):
 
 
 def bin_gbm_to_edges(t_mid, exp, cts_1d, t_edges):
-    """Assign each fine (0.256s/0.064s) GBM integer count bin into target STIX native bin edges."""
+    """Assign fine GBM integer count bins directly into target STIX native bin edges."""
     n_out = len(t_edges) - 1
     idx = np.searchsorted(t_edges, t_mid, side='right') - 1
     m = (idx >= 0) & (idx < n_out) & (exp > 0.0)
@@ -247,19 +242,17 @@ def bin_gbm_to_edges(t_mid, exp, cts_1d, t_edges):
 
 
 # =============================================================================
-# PART 2: EXACT POISSON-DECONVOLVED STRUCTURE FUNCTIONS & PSD
+# PART 2: EXACT POISSON-DECONVOLVED STRUCTURE FUNCTIONS (SINGLE & VECTORIZED)
 # =============================================================================
 
 def exact_poisson_deconvolved_sf(C, lags, extra_var=None):
     """
     Exact unbiased Poisson shot-noise-deconvolved structure functions:
-      S2_true = <(C_j - C_i)^2 - (C_j + C_i)>               (exact E = <(l_j - l_i)^2>)
-      S3_true = <dC^3 - 3*dC*S + 2*dC>                      (exact E = <(l_j - l_i)^3>)
-      S4_true = <dC^4 - 6*dC^2*S + 3*S^2 + 8*dC^2 - 6*S>    (exact E = <(l_j - l_i)^4>)
+      S2_true = <(C_j - C_i)^2 - (C_j + C_i)>
+      S3_true = <dC^3 - 3*dC*S + 2*dC>
+      S4_true = <dC^4 - 6*dC^2*S + 3*S^2 + 8*dC^2 - 6*S>
       K_true  = S4_true / S2_true^2
-    Also computes shot-noise standard error SE_shot(S2_true) and SNR ratio S2_z = S2_true / SE_shot,
-    so K_true and ESS are strictly gated to lags with S2_z >= 4.0 (zero low-SNR ratio blowup!).
-    Optional extra_var (length N) accounts for small independent compression variance (STIX).
+    Strictly gated by S2_z = S2_true / SE_shot >= 4.0 to eliminate ratio-estimator bias.
     """
     C = np.asarray(C, dtype=np.float64)
     ev = np.zeros_like(C) if extra_var is None else np.asarray(extra_var, dtype=np.float64)
@@ -278,12 +271,10 @@ def exact_poisson_deconvolved_sf(C, lags, extra_var=None):
         dC2 = dC * dC
         s2_t = float(np.mean(dC2 - S - V_ex))
         s3_t = float(np.mean(dC * dC2 - 3.0 * dC * S + 2.0 * dC))
-        # Exact 4th-order deconvolution + small extra compression variance correction (-6*S2*V_ex - 3*V_ex^2)
         s4_raw = dC2 * dC2 - 6.0 * dC2 * S + 3.0 * S * S + 8.0 * dC2 - 6.0 * S
         if extra_var is not None:
             s4_raw = s4_raw - 6.0 * np.maximum(dC2 - S, 0.0) * V_ex - 3.0 * V_ex * V_ex
         s4_t = float(np.mean(s4_raw))
-        # Shot-noise SE of S2_true under pure Poisson fluctuations (2*<S^2>/N_pairs)
         se_shot = float(np.sqrt(2.0 * np.mean((S + V_ex) ** 2) / len(dC)))
         S2[i] = s2_t
         S3[i] = s3_t
@@ -292,6 +283,41 @@ def exact_poisson_deconvolved_sf(C, lags, extra_var=None):
         if s2_t > 0.0 and s4_t > 0.0:
             K[i] = s4_t / (s2_t * s2_t)
     return S2, S3, S4, K, S2_z
+
+
+def exact_poisson_deconvolved_sf_batch(C_batch, lags, extra_var=None):
+    """Vectorized batch evaluation over shape (M, N) surrogate arrays -> (M, n_lags)."""
+    C_batch = np.asarray(C_batch, dtype=np.float64)
+    M, N = C_batch.shape
+    ev = None if extra_var is None else np.asarray(extra_var, dtype=np.float64)
+    n_l = len(lags)
+    S2 = np.full((M, n_l), np.nan)
+    S4 = np.full((M, n_l), np.nan)
+    K = np.full((M, n_l), np.nan)
+    S2_z = np.full((M, n_l), np.nan)
+    for i, k in enumerate(lags):
+        if k >= N - 5:
+            continue
+        dC = C_batch[:, k:] - C_batch[:, :-k]
+        S = C_batch[:, k:] + C_batch[:, :-k]
+        dC2 = dC * dC
+        if ev is not None:
+            V_ex = (ev[k:] + ev[:-k])[None, :]
+            s2_t = np.mean(dC2 - S - V_ex, axis=1)
+            s4_raw = (dC2 * dC2 - 6.0 * dC2 * S + 3.0 * S * S + 8.0 * dC2 - 6.0 * S
+                      - 6.0 * np.maximum(dC2 - S, 0.0) * V_ex - 3.0 * V_ex * V_ex)
+            se_shot = np.sqrt(2.0 * np.mean((S + V_ex) ** 2, axis=1) / dC.shape[1])
+        else:
+            s2_t = np.mean(dC2 - S, axis=1)
+            s4_raw = dC2 * dC2 - 6.0 * dC2 * S + 3.0 * S * S + 8.0 * dC2 - 6.0 * S
+            se_shot = np.sqrt(2.0 * np.mean(S * S, axis=1) / dC.shape[1])
+        s4_t = np.mean(s4_raw, axis=1)
+        S2[:, i] = s2_t
+        S4[:, i] = s4_t
+        S2_z[:, i] = s2_t / np.maximum(se_shot, 1e-12)
+        ok = (s2_t > 0.0) & (s4_t > 0.0)
+        K[ok, i] = s4_t[ok] / (s2_t[ok] * s2_t[ok])
+    return S2, S4, K, S2_z
 
 
 def compute_psd_slope(C, dt, f_lo=0.03, f_hi=0.80):
@@ -303,7 +329,7 @@ def compute_psd_slope(C, dt, f_lo=0.03, f_hi=0.80):
     win = np.hanning(n)
     psd = (np.abs(np.fft.rfft(x * win)) ** 2) / np.sum(win * win)
     freqs = np.fft.rfftfreq(n, d=dt)
-    wn = float(np.mean(C))  # exact Poisson white-noise floor for Hann-normalized periodogram
+    wn = float(np.mean(C))
     p_net = psd - wn
     m = (freqs >= f_lo) & (freqs <= min(f_hi, 0.45 / dt)) & (p_net > 0.5 * wn)
     if np.sum(m) < 5:
@@ -311,8 +337,13 @@ def compute_psd_slope(C, dt, f_lo=0.03, f_hi=0.80):
     return float(-np.polyfit(np.log(freqs[m]), np.log(p_net[m]), 1)[0])
 
 
-def phase_random_gaussian_surrogate_poisson(C, rng):
-    """Matched smooth flare envelope + matched Wiener-filtered red-noise PSD + random phases + Poisson noise."""
+def phase_random_gaussian_surrogates_batch(C, n_surr, rng):
+    """
+    LEGACY phase-randomized Gaussian+Poisson surrogate (diagnostic only).
+    Retained solely to quantify its sharp-rise false-positive failure (50/50 on
+    2 s/30 s FREDs) and allow direct side-by-side comparison with deterministic
+    smooth-pulse nulls.
+    """
     n = len(C)
     sig = max(8.0, min(50.0, n / 7.0))
     half = int(min(n // 2 - 1, round(3.0 * sig)))
@@ -327,17 +358,364 @@ def phase_random_gaussian_surrogate_poisson(C, rng):
     psd = np.abs(f_res) ** 2
     noise_floor = n * np.mean(lam_env)
     wiener = np.maximum(1.0 - noise_floor / np.maximum(psd, 1e-12), 0.0)
-    rand_ph = rng.uniform(0.0, 2.0 * np.pi, size=len(f_res))
-    rand_ph[0] = 0.0
+    amp = np.sqrt(wiener) * np.abs(f_res)
+
+    rand_ph = rng.uniform(0.0, 2.0 * np.pi, size=(n_surr, len(f_res)))
+    rand_ph[:, 0] = 0.0
     if n % 2 == 0:
-        rand_ph[-1] = 0.0
-    f_lat = np.sqrt(wiener) * np.abs(f_res) * np.exp(1j * rand_ph)
-    delta_lat = np.fft.irfft(f_lat, n=n)
+        rand_ph[:, -1] = 0.0
+    delta_lat = np.fft.irfft(amp[None, :] * np.exp(1j * rand_ph), n=n, axis=1)
     act = np.maximum(lam_env - np.percentile(lam_env, 10), 0.0)
     w_act = np.sqrt(act / max(np.mean(act), 1e-6))
-    delta_lat *= w_act / max(np.sqrt(np.mean(w_act ** 2)), 1e-6)
-    lam_surr = np.maximum(lam_env + delta_lat, 0.1)
+    w_norm = w_act / max(np.sqrt(np.mean(w_act ** 2)), 1e-6)
+    lam_surr = np.maximum(lam_env[None, :] + delta_lat * w_norm[None, :], 0.1)
     return rng.poisson(lam_surr).astype(np.float64)
+
+
+# =============================================================================
+# PART 2B: DETERMINISTIC SMOOTH-PULSE (FRED & NORRIS 2005) POISSON NULLS + EXACT RESIDUAL SF
+# =============================================================================
+
+def exact_residual_sf(C, mu, lags):
+    """
+    SymPy-verified exact unbiased Poisson-deconvolved residual structure functions
+    for C_i ~ Poisson(mu_i + delta_i) given deterministic smooth profile mu_i:
+      X  = (C_j - C_i) - (mu_j - mu_i), S = C_j + C_i, dC = C_j - C_i
+      S2_res = <X^2 - S>                             (exact E = <(delta_j - delta_i)^2>)
+      S3_res = <X^3 - 3*X*S + 2*dC>                  (exact E = <(delta_j - delta_i)^3>)
+      S4_res = <X^4 - 6*X^2*S + 3*S^2 + 8*X*dC - 6*S> (exact E = <(delta_j - delta_i)^4>)
+    """
+    C = np.asarray(C, dtype=np.float64)
+    mu = np.asarray(mu, dtype=np.float64)
+    n_l = len(lags)
+    S2 = np.full(n_l, np.nan); S3 = np.full(n_l, np.nan)
+    S4 = np.full(n_l, np.nan); K = np.full(n_l, np.nan); S2_z = np.full(n_l, np.nan)
+    for i, k in enumerate(lags):
+        if k >= len(C) - 5:
+            continue
+        dC = C[k:] - C[:-k]
+        X = dC - (mu[k:] - mu[:-k])
+        S = C[k:] + C[:-k]
+        X2 = X * X
+        s2_t = float(np.mean(X2 - S))
+        s3_t = float(np.mean(X * X2 - 3.0 * X * S + 2.0 * dC))
+        s4_t = float(np.mean(X2 * X2 - 6.0 * X2 * S + 3.0 * S * S + 8.0 * X * dC - 6.0 * S))
+        se_shot = float(np.sqrt(2.0 * np.mean(S * S) / len(dC)))
+        S2[i] = s2_t; S3[i] = s3_t; S4[i] = s4_t
+        S2_z[i] = s2_t / max(se_shot, 1e-12)
+        if s2_t > 0.0 and s4_t > 0.0:
+            K[i] = s4_t / (s2_t * s2_t)
+    return S2, S3, S4, K, S2_z
+
+
+def norris_val_and_grad(tr_rel, dt_bin, C, p, m, n_sub=1):
+    """Exact Poisson deviance and analytical gradient for C^infty Norris (2005) pulse sum."""
+    if n_sub > 1:
+        offs = (np.arange(n_sub) + 0.5) / n_sub - 0.5
+        t_eval = tr_rel[:, None] + offs[None, :] * dt_bin
+    else:
+        t_eval = tr_rel[:, None]
+    b = p[0]
+    lam_sub = np.full_like(t_eval, b, dtype=np.float64)
+    comps = []
+    for k in range(m):
+        A = p[1 + 4 * k]
+        tp = p[2 + 4 * k]
+        t1 = np.exp(p[3 + 4 * k])
+        t2 = np.exp(p[4 + 4 * k])
+        s = np.sqrt(t1 * t2)
+        u = t_eval - (tp - s)
+        pos_u = u > 1e-6
+        f = np.zeros_like(t_eval)
+        if np.any(pos_u):
+            up = u[pos_u]
+            expo = 2.0 * np.sqrt(t1 / t2) - t1 / up - up / t2
+            f[pos_u] = np.exp(np.clip(expo, -500.0, 50.0))
+        lam_sub += A * f
+        comps.append((A, t1, t2, s, u, pos_u, f))
+    lam = np.mean(lam_sub, axis=1)
+    lam_safe = np.maximum(lam, 1e-9)
+    pos_c = C > 0
+    dev = 2.0 * float(np.sum(lam_safe - C) + np.sum(C[pos_c] * np.log(C[pos_c] / lam_safe[pos_c])))
+    w = (2.0 * (1.0 - C / lam_safe))[:, None] / float(n_sub)
+    g = np.empty_like(p)
+    g[0] = np.sum(w) * n_sub
+    for k, (A, t1, t2, s, u, pos_u, f) in enumerate(comps):
+        wf = w * f
+        g[1 + 4 * k] = np.sum(wf)
+        if np.any(pos_u):
+            up = u[pos_u]
+            wfp = wf[pos_u]
+            dexpo_du = t1 / (up * up) - 1.0 / t2
+            g[2 + 4 * k] = A * np.sum(wfp * (-dexpo_du))
+            g[3 + 4 * k] = A * np.sum(wfp * (np.sqrt(t1 / t2) - t1 / up + dexpo_du * (0.5 * s)))
+            g[4 + 4 * k] = A * np.sum(wfp * (-np.sqrt(t1 / t2) + up / t2 + dexpo_du * (0.5 * s)))
+        else:
+            g[2 + 4 * k] = g[3 + 4 * k] = g[4 + 4 * k] = 0.0
+    return dev, g
+
+
+def eval_norris_p(tr_rel, dt_bin, p, m, n_sub=1):
+    if n_sub > 1:
+        offs = (np.arange(n_sub) + 0.5) / n_sub - 0.5
+        t_eval = tr_rel[:, None] + offs[None, :] * dt_bin
+    else:
+        t_eval = tr_rel[:, None]
+    lam_sub = np.full_like(t_eval, p[0], dtype=np.float64)
+    for k in range(m):
+        A, tp, t1, t2 = p[1+4*k], p[2+4*k], np.exp(p[3+4*k]), np.exp(p[4+4*k])
+        u = t_eval - (tp - np.sqrt(t1 * t2))
+        pos_u = u > 1e-6
+        if np.any(pos_u):
+            up = u[pos_u]
+            lam_sub[pos_u] += A * np.exp(np.clip(2.0 * np.sqrt(t1 / t2) - t1 / up - up / t2, -500.0, 50.0))
+    return np.maximum(np.mean(lam_sub, axis=1), 1e-3)
+
+
+def fit_single_norris(t, C, dt_bin=0.256, min_t1=0.1, min_t2=0.5):
+    n_sub = 1 if dt_bin <= 0.35 else 5
+    tr_rel = t - t[0]
+    dur = float(tr_rel[-1])
+    bkg0 = max(1.0, float(np.percentile(C, 15)))
+    sm_k = 5 if len(C) >= 50 else 3
+    sm = np.convolve(C, np.ones(sm_k) / sm_k, mode='same')
+    ipk = int(np.argmax(sm))
+    A0 = max(10.0, float(sm[ipk] - bkg0))
+    tp0 = float(tr_rel[ipk])
+    cmax = float(np.max(C))
+    bounds = [
+        (0.5, max(bkg0 * 3.0, 50.0)), (1.0, cmax * 3.0), (0.0, dur),
+        (np.log(min_t1), np.log(max(dur * 4.0, 20.0))),
+        (np.log(min_t2), np.log(max(dur * 2.0, 20.0))),
+    ]
+    best = None
+    for t1_0, t2_0 in [(1.5, 20.0), (0.5, 8.0), (6.0, 30.0), (20.0, 10.0)]:
+        x0 = np.array([bkg0, A0, tp0, np.log(max(t1_0, min_t1)), np.log(max(t2_0, min_t2))])
+        res = optimize.minimize(
+            lambda p: norris_val_and_grad(tr_rel, dt_bin, C, p, 1, n_sub),
+            x0, jac=True, method='L-BFGS-B', bounds=bounds
+        )
+        if best is None or res.fun < best.fun:
+            best = res
+    return eval_norris_p(tr_rel, dt_bin, best.x, 1, n_sub), float(best.fun), best.x
+
+
+def fit_multi_norris(t, C, dt_bin=0.256, max_pulses=12, min_t1=0.25, min_t2=0.8, bic_margin=10.0):
+    """Greedy-initialized + joint analytical-gradient Poisson-MLE C^infty multi-Norris fit with BIC."""
+    n_sub = 1 if dt_bin <= 0.35 else 5
+    tr_rel = t - t[0]
+    dur = float(tr_rel[-1])
+    n = len(C)
+    bkg0 = max(1.0, float(np.percentile(C, 15)))
+    cmax = float(np.max(C))
+    sm_k = 5 if n >= 50 else 1
+
+    lam, dev, p_cur = fit_single_norris(t, C, dt_bin=dt_bin, min_t1=min_t1, min_t2=min_t2)
+    m_cur = 1
+    bic = dev + (1 + 4 * m_cur) * np.log(n)
+    max_p_eff = min(max_pulses, max(1, (n - 4) // 5))
+
+    for m in range(2, max_p_eff + 1):
+        resid = C - lam
+        sm_r = np.convolve(resid, np.ones(sm_k) / sm_k, mode='same') if sm_k > 1 else resid
+        ipk = int(np.argmax(sm_r))
+        if sm_r[ipk] <= 2.0 * np.sqrt(max(lam[ipk], 1.0) / sm_k):
+            break
+        x0 = np.concatenate([p_cur, [max(5.0, float(sm_r[ipk])), float(tr_rel[ipk]),
+                                     np.log(max(1.5, min_t1)), np.log(max(4.0, min_t2))]])
+        bounds = [(0.5, max(bkg0 * 3.0, 50.0))] + [
+            (0.5, cmax * 3.0), (0.0, dur),
+            (np.log(min_t1), np.log(max(dur * 4.0, 20.0))),
+            (np.log(min_t2), np.log(max(dur * 2.0, 20.0))),
+        ] * m
+        res = optimize.minimize(
+            lambda p: norris_val_and_grad(tr_rel, dt_bin, C, p, m, n_sub),
+            x0, jac=True, method='L-BFGS-B', bounds=bounds, options={'maxiter': 200}
+        )
+        new_bic = float(res.fun) + (1 + 4 * m) * np.log(n)
+        if new_bic < bic - bic_margin:
+            p_cur = res.x
+            m_cur = m
+            dev = float(res.fun)
+            bic = new_bic
+            lam = eval_norris_p(tr_rel, dt_bin, p_cur, m_cur, n_sub)
+        else:
+            break
+    return lam, dev, p_cur, m_cur
+
+
+def fred_val_and_grad(tr_rel, dt_bin, C, p, m, n_sub=1):
+    """Exact Poisson deviance and analytical gradient for b + sum_k A_k * FRED(t; tp_k, tr_k, td_k)."""
+    if n_sub > 1:
+        offs = (np.arange(n_sub) + 0.5) / n_sub - 0.5
+        t_eval = tr_rel[:, None] + offs[None, :] * dt_bin
+    else:
+        t_eval = tr_rel[:, None]
+    b = p[0]
+    lam_sub = np.full_like(t_eval, b, dtype=np.float64)
+    comps = []
+    for k in range(m):
+        A = p[1 + 4 * k]
+        tp = p[2 + 4 * k]
+        tr = np.exp(p[3 + 4 * k])
+        td = np.exp(p[4 + 4 * k])
+        dt = t_eval - tp
+        neg = dt < 0.0
+        z = np.empty_like(dt)
+        u_neg = dt[neg] / tr
+        z[neg] = -0.5 * np.minimum(u_neg * u_neg, 500.0)
+        z[~neg] = -np.minimum(dt[~neg] / td, 500.0)
+        f = np.exp(z)
+        lam_sub += A * f
+        comps.append((A, tr, td, dt, neg, f))
+
+    lam = np.mean(lam_sub, axis=1)
+    lam_safe = np.maximum(lam, 1e-9)
+    pos = C > 0
+    dev = 2.0 * float(np.sum(lam_safe - C) + np.sum(C[pos] * np.log(C[pos] / lam_safe[pos])))
+    w = (2.0 * (1.0 - C / lam_safe))[:, None] / float(n_sub)
+
+    g = np.empty_like(p)
+    g[0] = np.sum(w) * n_sub
+    for k, (A, tr, td, dt, neg, f) in enumerate(comps):
+        wf = w * f
+        g[1 + 4 * k] = np.sum(wf)
+        df_dtp = np.where(neg, dt / (tr * tr), 1.0 / td)
+        g[2 + 4 * k] = A * np.sum(wf * df_dtp)
+        g[3 + 4 * k] = A * np.sum(wf[neg] * (dt[neg] / tr) ** 2)
+        g[4 + 4 * k] = A * np.sum(wf[~neg] * (dt[~neg] / td))
+    return dev, g
+
+
+def eval_fred_p(tr_rel, dt_bin, p, m, n_sub=1):
+    if n_sub > 1:
+        offs = (np.arange(n_sub) + 0.5) / n_sub - 0.5
+        t_eval = tr_rel[:, None] + offs[None, :] * dt_bin
+    else:
+        t_eval = tr_rel[:, None]
+    lam_sub = np.full_like(t_eval, p[0], dtype=np.float64)
+    for k in range(m):
+        A, tp, tr, td = p[1+4*k], p[2+4*k], np.exp(p[3+4*k]), np.exp(p[4+4*k])
+        dt = t_eval - tp
+        neg = dt < 0.0
+        z = np.empty_like(dt)
+        z[neg] = -0.5 * np.minimum((dt[neg] / tr) ** 2, 500.0)
+        z[~neg] = -np.minimum(dt[~neg] / td, 500.0)
+        lam_sub += A * np.exp(z)
+    return np.maximum(np.mean(lam_sub, axis=1), 1e-3)
+
+
+def fit_single_fred(t, C, dt_bin=0.256, min_tr=0.25, min_td=0.5):
+    n_sub = 1 if dt_bin <= 0.35 else 5
+    tr_rel = t - t[0]
+    dur = float(tr_rel[-1])
+    bkg0 = max(1.0, float(np.percentile(C, 15)))
+    sm_k = 5 if len(C) >= 50 else 3
+    sm = np.convolve(C, np.ones(sm_k) / sm_k, mode='same')
+    ipk = int(np.argmax(sm))
+    A0 = max(10.0, float(sm[ipk] - bkg0))
+    tp0 = float(tr_rel[ipk])
+    cmax = float(np.max(C))
+    bounds = [
+        (0.5, max(bkg0 * 3.0, 50.0)),
+        (1.0, cmax * 3.0),
+        (0.0, dur),
+        (np.log(min_tr), np.log(max(dur, 10.0))),
+        (np.log(min_td), np.log(max(dur * 2.0, 20.0))),
+    ]
+    best = None
+    for tr0, td0 in [(1.5, 15.0), (5.0, 35.0), (0.8, 5.0), (12.0, 12.0)]:
+        x0 = np.array([bkg0, A0, tp0, np.log(max(tr0, min_tr)), np.log(max(td0, min_td))])
+        res = optimize.minimize(
+            lambda p: fred_val_and_grad(tr_rel, dt_bin, C, p, 1, n_sub),
+            x0, jac=True, method='L-BFGS-B', bounds=bounds
+        )
+        if best is None or res.fun < best.fun:
+            best = res
+    lam = eval_fred_p(tr_rel, dt_bin, best.x, 1, n_sub)
+    return lam, float(best.fun), best.x
+
+
+def fit_multi_fred(t, C, dt_bin=0.256, max_pulses=12, min_tr=1.0, min_td=1.5, bic_margin=10.0):
+    """Greedy-initialized + joint analytical-gradient Poisson-MLE multi-FRED fit with BIC selection."""
+    n_sub = 1 if dt_bin <= 0.35 else 5
+    tr_rel = t - t[0]
+    dur = float(tr_rel[-1])
+    n = len(C)
+    bkg0 = max(1.0, float(np.percentile(C, 15)))
+    cmax = float(np.max(C))
+    sm_k = 5 if n >= 50 else 1
+
+    lam, dev, p_cur = fit_single_fred(t, C, dt_bin=dt_bin, min_tr=min_tr, min_td=min_td)
+    m_cur = 1
+    bic = dev + (1 + 4 * m_cur) * np.log(n)
+    max_p_eff = min(max_pulses, max(1, (n - 4) // 5))
+
+    for m in range(2, max_p_eff + 1):
+        resid = C - lam
+        sm_r = np.convolve(resid, np.ones(sm_k) / sm_k, mode='same') if sm_k > 1 else resid
+        ipk = int(np.argmax(sm_r))
+        if sm_r[ipk] <= 2.0 * np.sqrt(max(lam[ipk], 1.0) / sm_k):
+            break
+        A_new = max(5.0, float(sm_r[ipk]))
+        tp_new = float(tr_rel[ipk])
+        x0 = np.concatenate([p_cur, [A_new, tp_new, np.log(max(1.5, min_tr)), np.log(max(4.0, min_td))]])
+        bounds = [(0.5, max(bkg0 * 3.0, 50.0))] + [
+            (0.5, cmax * 3.0),
+            (0.0, dur),
+            (np.log(min_tr), np.log(max(dur, 10.0))),
+            (np.log(min_td), np.log(max(dur * 2.0, 20.0))),
+        ] * m
+        res = optimize.minimize(
+            lambda p: fred_val_and_grad(tr_rel, dt_bin, C, p, m, n_sub),
+            x0, jac=True, method='L-BFGS-B', bounds=bounds, options={'maxiter': 200}
+        )
+        new_bic = float(res.fun) + (1 + 4 * m) * np.log(n)
+        if new_bic < bic - bic_margin:
+            p_cur = res.x
+            m_cur = m
+            dev = float(res.fun)
+            bic = new_bic
+            lam = eval_fred_p(tr_rel, dt_bin, p_cur, m_cur, n_sub)
+        else:
+            break
+    return lam, dev, p_cur, m_cur
+
+
+def eval_surrogate_batch_stats(C_batch, lags, taus, dur_imp, dt, idx_test, K_test, ess_obs,
+                               extra_var=None):
+    """Evaluate K_null, gamma_K_null, ESS_null, p_K, and p_ess from a batch of surrogates."""
+    S2s, S4s, Ks, S2zs = exact_poisson_deconvolved_sf_batch(C_batch, lags, extra_var=extra_var)
+    ok_k = (S2zs[:, idx_test] >= 3.0) & np.isfinite(Ks[:, idx_test])
+    K_vals = Ks[ok_k, idx_test]
+    if np.isfinite(K_test) and len(K_vals) >= 15:
+        K_med = float(np.median(K_vals))
+        p_K = float((1 + np.sum(K_vals >= K_test)) / (1 + len(K_vals)))
+    else:
+        K_med = np.nan
+        p_K = np.nan
+
+    t_mask = (taus >= max(0.25, dt)) & (taus <= min(8.5, dur_imp / 5.0))
+    log_t = np.log(taus)
+    ess_vals, gK_vals = [], []
+    for r in range(C_batch.shape[0]):
+        mk = (S2zs[r] >= 3.0) & np.isfinite(Ks[r]) & (Ks[r] > 0.5) & t_mask
+        if np.sum(mk) >= 3:
+            gK_vals.append(float(-np.polyfit(log_t[mk], np.log(Ks[r, mk]), 1)[0]))
+        ms = (S2zs[r] >= 3.0) & np.isfinite(S2s[r]) & np.isfinite(S4s[r]) & (S2s[r] > 0) & (S4s[r] > 0) & t_mask
+        if np.sum(ms) >= 3:
+            ess_vals.append(float(np.polyfit(np.log(S2s[r, ms]), np.log(S4s[r, ms]), 1)[0]))
+
+    gK_med = float(np.median(gK_vals)) if len(gK_vals) >= 15 else np.nan
+    ess_med = float(np.median(ess_vals)) if len(ess_vals) >= 15 else np.nan
+    p_ess = (
+        float((1 + np.sum(np.array(ess_vals) <= ess_obs)) / (1 + len(ess_vals)))
+        if (np.isfinite(ess_obs) and len(ess_vals) >= 15) else np.nan
+    )
+    return {
+        'K_med': K_med, 'p_K': p_K, 'n_valid_K': int(len(K_vals)),
+        'gK_med': gK_med, 'ess_med': ess_med, 'p_ess': p_ess,
+    }
 
 
 # =============================================================================
@@ -345,15 +723,7 @@ def phase_random_gaussian_surrogate_poisson(C, rng):
 # =============================================================================
 
 def detect_bursts_local_poisson(t_grid, C, dt, z_thr=3.5, smooth_bins=3, wlen_s=25.0, min_sep_s=1.2, bkg_cts=None):
-    """
-    Zero-false-positive local-prominence Poisson burst detector:
-      1. Exact Poisson-preserving boxcar sum of `smooth_bins` integer bins.
-      2. Local prominence computed strictly within `wlen = round(wlen_s/dt)` (prevents
-         global-minimum false positives on smooth flare domes!).
-      3. Two-sample Poisson significance z_loc = (C_pk - B_tr) / sqrt(C_pk + B_tr) >= z_thr
-         AND above-background cut z_bkg = (C_pk - bkg_s) / sqrt(C_pk + bkg_s) >= 4.0.
-    Returns (t_pk, A_pk_rate, pk_idx, fwhm_s_array).
-    """
+    """Zero-false-positive local-prominence two-sample Poisson burst detector."""
     if bkg_cts is None:
         bkg_cts = float(np.percentile(C, 15))
     if smooth_bins > 1:
@@ -380,11 +750,7 @@ def detect_bursts_local_poisson(t_grid, C, dt, z_thr=3.5, smooth_bins=3, wlen_s=
 
 
 def local_variation_LV(raw_dt):
-    """
-    Shinomoto et al. (2003) bandwidth-free Local Variation:
-      L_V = (3 / (n - 1)) * sum ((dt_i - dt_{i+1}) / (dt_i + dt_{i+1}))^2.
-    EXACT analytical expectation E[L_V] == 1.000 for ANY smooth inhomogeneous Poisson process!
-    """
+    """Shinomoto et al. (2003) bandwidth-free Local Variation (E[L_V] == 1.000 for inhom. Poisson)."""
     if len(raw_dt) < 3:
         return np.nan
     d1, d2 = raw_dt[:-1], raw_dt[1:]
@@ -392,10 +758,7 @@ def local_variation_LV(raw_dt):
 
 
 def time_rescale_bursts(t_pk, t_lo, t_hi, bw_s=None, bw_mult=3.5):
-    """
-    Exact Time-Rescaling Theorem using adaptive wide Gaussian-reflected KDE
-    bw = max(60.0s, bw_mult * median(raw_dt), 0.25 * dur) unless fixed bw_s is passed.
-    """
+    """Exact Time-Rescaling Theorem using adaptive wide Gaussian-reflected KDE."""
     if len(t_pk) < 6:
         return None
     raw_dt = np.diff(t_pk)
@@ -433,11 +796,7 @@ def time_rescale_bursts(t_pk, t_lo, t_hi, bw_s=None, bw_mult=3.5):
 
 
 def left_truncated_memorylessness_table(tau_all, cuts=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5)):
-    """
-    Deadtime-immune memorylessness test: for any Type-I/blending deadtime <= tau_cut,
-    excess waiting times tau' = tau - tau_cut (given tau > tau_cut) of a Poisson process
-    are EXACTLY Exponential with CV_excess == 1.000!
-    """
+    """Deadtime-immune left-truncated Exponential tail test for tau' = tau - tau_cut | tau > tau_cut."""
     x = np.asarray(tau_all, dtype=np.float64)
     rows = []
     for c in cuts:
@@ -512,13 +871,15 @@ def fit_wtd_models(tau_all):
 
 
 # =============================================================================
-# PART 4: RIGOROUS NULL VALIDATIONS (POISSON UNBIASEDNESS, ZERO-FP BURSTS, SURROGATES)
+# PART 4: RIGOROUS NULL VALIDATIONS (INCLUDING SHARP-RISE DETERMINISTIC PROFILES)
 # =============================================================================
 
 def run_null_validation():
     rng = np.random.default_rng(20261227)
     dt = 0.256
     lags = np.array([1, 2, 3, 4, 6, 9, 14, 21])
+    taus = lags * dt
+    n_surr = 199  # min p = 1/200 = 0.005 <= 0.01 (fixes original n_surr=80 bug!)
 
     # (a) Constant-rate Poisson unbiasedness for S2, S3, S4
     s2_c, s3_c, s4_c = [], [], []
@@ -527,64 +888,161 @@ def run_null_validation():
         s2, s3, s4, _, _ = exact_poisson_deconvolved_sf(C, np.array([1, 4]))
         s2_c.append(s2[0]); s3_c.append(s3[0]); s4_c.append(s4[0])
 
-    # (b) 100 synthetic pure-Poisson smooth FRED flares -> check BOTH intermittency FP & burst-detector FP!
-    n_null = 100
-    t = np.arange(800) * dt
-    env = 85.0 + 1200.0 * np.where(t < 60.0, np.exp(-0.5*((t - 60.0)/20.0)**2), np.exp(-(t - 60.0)/55.0))
-    n_fp_int_fred = 0
+    # (b) Flat Poisson burst-detector FP (100 realizations)
+    t = np.arange(800) * dt  # 204.8 s
     fp_flat_peaks = []
-    fp_fred_extra = []
-    for _ in range(n_null):
+    for _ in range(100):
         C_flat = rng.poisson(85.0, size=800).astype(np.float64)
         tp_f, _, _, _ = detect_bursts_local_poisson(t, C_flat, dt, z_thr=3.5, bkg_cts=85.0)
         fp_flat_peaks.append(len(tp_f))
 
-        C = rng.poisson(env).astype(np.float64)
-        tp_fr, _, _, _ = detect_bursts_local_poisson(t, C, dt, z_thr=3.5, bkg_cts=85.0)
-        fp_fred_extra.append(max(0, len(tp_fr) - 1))
+    # (c) Sharp-rise & smooth deterministic profile suite (50 trials each, n_surr=199)
+    # 1. Reviewer's exact sharp FRED (2 s Gaussian rise, 30 s decay, peak 600 over bkg 85)
+    lam_rev = 85.0 + 600.0 * np.where(t < 30.0, np.exp(-0.5 * ((t - 30.0) / 2.0) ** 2), np.exp(-(t - 30.0) / 30.0))
+    # Exact noiseless SF of reviewer FRED on its active core (~105 s) and full 204.8 s window
+    m_rev_core = (t >= 20.0) & (t <= 125.0)
+    S2_ex = np.array([np.mean((lam_rev[m_rev_core][k:] - lam_rev[m_rev_core][:-k]) ** 2) for k in lags])
+    S4_ex = np.array([np.mean((lam_rev[m_rev_core][k:] - lam_rev[m_rev_core][:-k]) ** 4) for k in lags])
+    K_ex = S4_ex / (S2_ex ** 2)
+    rev_noiseless_core = {
+        'K_1s_exact': round(float(K_ex[3]), 3),
+        'gamma_K_exact': round(float(-np.polyfit(np.log(taus), np.log(K_ex), 1)[0]), 4),
+        'ess_42_exact': round(float(np.polyfit(np.log(S2_ex), np.log(S4_ex), 1)[0]), 4),
+    }
 
-        _, _, _, K_obs, s2z = exact_poisson_deconvolved_sf(C, lags)
-        # Check lag ~ 1.024s (idx 3) strictly gated by s2z >= 4.0
-        idx_ref = 3
-        if s2z[idx_ref] >= 4.0 and np.isfinite(K_obs[idx_ref]):
-            K_surr = []
-            for _ in range(80):
-                Cs = phase_random_gaussian_surrogate_poisson(C, rng)
-                _, _, _, Ks, s2zs = exact_poisson_deconvolved_sf(Cs, lags)
-                if s2zs[idx_ref] >= 4.0 and np.isfinite(Ks[idx_ref]):
-                    K_surr.append(Ks[idx_ref])
-            if len(K_surr) >= 20:
-                pv = (1 + np.sum(np.array(K_surr) >= K_obs[idx_ref])) / (1 + len(K_surr))
-                if pv <= 0.01 and K_obs[idx_ref] > 4.0:
-                    n_fp_int_fred += 1
+    # 2. Original slow FRED (20 s rise, 55 s decay, peak 1200 over bkg 85)
+    lam_slow = 85.0 + 1200.0 * np.where(t < 60.0, np.exp(-0.5 * ((t - 60.0) / 20.0) ** 2), np.exp(-(t - 60.0) / 55.0))
+    # 3. Three-pulse smooth deterministic FRED superposition
+    lam_3fred = (
+        85.0
+        + 500.0 * np.where(t < 25.0, np.exp(-0.5 * ((t - 25.0) / 1.5) ** 2), np.exp(-(t - 25.0) / 15.0))
+        + 800.0 * np.where(t < 65.0, np.exp(-0.5 * ((t - 65.0) / 2.0) ** 2), np.exp(-(t - 65.0) / 25.0))
+        + 400.0 * np.where(t < 110.0, np.exp(-0.5 * ((t - 110.0) / 1.0) ** 2), np.exp(-(t - 110.0) / 12.0))
+    )
+    # 4. Out-of-family sharp skewed lognormal pulse
+    u = np.maximum(t - 20.0, 1e-6)
+    ln_raw = np.where(t > 20.0, np.exp(-0.5 * ((np.log(u) - np.log(8.0)) / 0.8) ** 2) / u, 0.0)
+    lam_lognorm = 85.0 + 600.0 * ln_raw / np.max(ln_raw)
+    # 5. Out-of-family extreme sharp-onset Norris (2005) pulse
+    norris_raw = np.where(t > 20.0, np.exp(-1.5 / u - u / 25.0), 0.0)
+    lam_norris = 85.0 + 600.0 * norris_raw / np.max(norris_raw)
+    # 6. Out-of-family sharp fast-rise power-law-decay pulse (neither Gaussian-rise FRED nor Norris)
+    pl_raw = np.where(t > 20.0, ((u / 3.0) ** 2) / (1.0 + (u / 12.0) ** 3), 0.0)
+    lam_powerlaw = 85.0 + 600.0 * pl_raw / np.max(pl_raw)
 
-    # (c) 80 synthetic red-noise (f^-2) Gaussian+Poisson flares -> verify calibrated surrogate FP rate!
-    n_rn = 80
-    n_fp_rn = 0
+    profile_suite = {}
+    n_tr = 50
+    for pname, lam_true, use_core in [
+        ('reviewer_sharp_FRED_2s_30s_full', lam_rev, False),
+        ('reviewer_sharp_FRED_2s_30s_core', lam_rev, True),
+        ('slow_FRED_20s_55s', lam_slow, False),
+        ('three_smooth_FREDs', lam_3fred, False),
+        ('out_of_family_lognormal_sharp', lam_lognorm, False),
+        ('out_of_family_norris_sharp', lam_norris, False),
+        ('out_of_family_powerlaw_sharp', lam_powerlaw, False),
+    ]:
+        fp_leg, fp_1f, fp_mf1, fp_mf05, fp_1n, fp_mn = 0, 0, 0, 0, 0, 0
+        extra_pks, K_obs_l, K_leg_l, ess_obs_l = [], [], [], []
+        for _ in range(n_tr):
+            C_full = rng.poisson(lam_true).astype(np.float64)
+            tp_b, _, _, _ = detect_bursts_local_poisson(t, C_full, dt, z_thr=3.5, bkg_cts=85.0)
+            if pname != 'three_smooth_FREDs':
+                extra_pks.append(max(0, len(tp_b) - 1))
+            else:
+                extra_pks.append(max(0, len(tp_b) - 3))
+            if use_core:
+                ti, Ci = extract_contiguous_impulsive_core(t, C_full, 85.0, dt=dt)
+                if ti is None:
+                    ti, Ci = t, C_full
+            else:
+                ti, Ci = t, C_full
+            dur_i = len(Ci) * dt
+            S2, _, S4, K_t, S2_z = exact_poisson_deconvolved_sf(Ci, lags)
+            idx_1s = 3
+            valid_z = np.where((S2_z >= 4.0) & np.isfinite(K_t))[0]
+            idx_test = idx_1s if (S2_z[idx_1s] >= 4.0 and np.isfinite(K_t[idx_1s])) else (int(valid_z[0]) if len(valid_z) > 0 else idx_1s)
+            K_test = float(K_t[idx_test]) if (S2_z[idx_test] >= 4.0 and np.isfinite(K_t[idx_test])) else np.nan
+            ms = (S2_z >= 4.0) & np.isfinite(S2) & np.isfinite(S4) & (S2 > 0) & (S4 > 0) & (taus <= min(8.5, dur_i / 5.0))
+            ess_obs = float(np.polyfit(np.log(S2[ms]), np.log(S4[ms]), 1)[0]) if np.sum(ms) >= 3 else np.nan
+            K_obs_l.append(K_test)
+            ess_obs_l.append(ess_obs)
+
+            # Legacy phase-randomized surrogate (n_surr=199)
+            Cb_leg = phase_random_gaussian_surrogates_batch(Ci, n_surr, rng)
+            st_leg = eval_surrogate_batch_stats(Cb_leg, lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            K_leg_l.append(st_leg['K_med'])
+            if np.isfinite(st_leg['p_K']) and st_leg['p_K'] <= 0.01 and K_test > 4.0:
+                fp_leg += 1
+
+            # 1-FRED + Poisson
+            l1, _, _ = fit_single_fred(ti, Ci, dt_bin=dt, min_tr=0.25, min_td=0.5)
+            st_1f = eval_surrogate_batch_stats(rng.poisson(np.maximum(l1[None, :], 0.1), size=(n_surr, len(Ci))).astype(np.float64),
+                                               lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            if np.isfinite(st_1f['p_K']) and st_1f['p_K'] <= 0.01 and K_test > 4.0:
+                fp_1f += 1
+
+            # Multi-FRED (tr >= 1.0 s) + Poisson
+            lM1, _, _, _ = fit_multi_fred(ti, Ci, dt_bin=dt, max_pulses=8, min_tr=1.0, min_td=1.5)
+            st_mf1 = eval_surrogate_batch_stats(rng.poisson(np.maximum(lM1[None, :], 0.1), size=(n_surr, len(Ci))).astype(np.float64),
+                                                lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            if np.isfinite(st_mf1['p_K']) and st_mf1['p_K'] <= 0.01 and K_test > 4.0:
+                fp_mf1 += 1
+
+            # Multi-FRED (tr >= 0.5 s) + Poisson
+            lM05, _, _, _ = fit_multi_fred(ti, Ci, dt_bin=dt, max_pulses=8, min_tr=0.5, min_td=0.8)
+            st_mf05 = eval_surrogate_batch_stats(rng.poisson(np.maximum(lM05[None, :], 0.1), size=(n_surr, len(Ci))).astype(np.float64),
+                                                 lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            if np.isfinite(st_mf05['p_K']) and st_mf05['p_K'] <= 0.01 and K_test > 4.0:
+                fp_mf05 += 1
+
+            # C^infty 1-Norris (2005) + Poisson
+            ln1, _, _ = fit_single_norris(ti, Ci, dt_bin=dt, min_t1=0.1, min_t2=0.5)
+            st_1n = eval_surrogate_batch_stats(rng.poisson(np.maximum(ln1[None, :], 0.1), size=(n_surr, len(Ci))).astype(np.float64),
+                                               lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            if np.isfinite(st_1n['p_K']) and st_1n['p_K'] <= 0.01 and K_test > 4.0:
+                fp_1n += 1
+
+            # C^infty Multi-Norris (2005) + Poisson
+            lnM, _, _, _ = fit_multi_norris(ti, Ci, dt_bin=dt, max_pulses=8, min_t1=0.25, min_t2=0.8)
+            st_mn = eval_surrogate_batch_stats(rng.poisson(np.maximum(lnM[None, :], 0.1), size=(n_surr, len(Ci))).astype(np.float64),
+                                               lags, taus, dur_i, dt, idx_test, K_test, ess_obs)
+            if np.isfinite(st_mn['p_K']) and st_mn['p_K'] <= 0.01 and K_test > 4.0:
+                fp_mn += 1
+
+        profile_suite[pname] = {
+            'trials': n_tr,
+            'K_obs_median': round(float(np.nanmedian(K_obs_l)), 3),
+            'K_legacy_surr_median': round(float(np.nanmedian(K_leg_l)), 3),
+            'ess_obs_median': round(float(np.nanmedian(ess_obs_l)), 4),
+            'fp_p01_legacy_phase_rand': int(fp_leg),
+            'fp_p01_1fred_poisson': int(fp_1f),
+            'fp_p01_mfred1_poisson': int(fp_mf1),
+            'fp_p01_mfred05_poisson': int(fp_mf05),
+            'fp_p01_1norris_poisson': int(fp_1n),
+            'fp_p01_mnorris_poisson': int(fp_mn),
+            'burst_detector_mean_extra_peaks': round(float(np.mean(extra_pks)), 4),
+            'burst_detector_frac_ge2_extra': round(float(np.mean([x >= 2 for x in extra_pks])), 4),
+        }
+
+    # (d) Red-noise f^-2 Gaussian+Poisson check with fixed n_surr=199
     freqs = np.fft.rfftfreq(len(t), d=dt)
     spec_amp = np.where(freqs > 0, (np.maximum(freqs, 0.02)) ** (-1.0), 0.0)
-    for _ in range(n_rn):
-        ph = rng.uniform(0, 2*np.pi, size=len(freqs)); ph[0] = 0.0; ph[-1] = 0.0
+    fp_rn_leg = 0
+    for _ in range(50):
+        ph = rng.uniform(0, 2 * np.pi, size=len(freqs)); ph[0] = 0.0; ph[-1] = 0.0
         g_rn = np.fft.irfft(spec_amp * np.exp(1j * ph), n=len(t))
         g_rn /= max(np.std(g_rn), 1e-9)
-        act = np.maximum(env - 85.0, 0.0)
-        lam = np.maximum(env + 0.25 * act * g_rn, 10.0)
+        act = np.maximum(lam_slow - 85.0, 0.0)
+        lam = np.maximum(lam_slow + 0.25 * act * g_rn, 10.0)
         C = rng.poisson(lam).astype(np.float64)
-        _, _, _, K_obs, s2z = exact_poisson_deconvolved_sf(C, lags)
-        idx_ref = 3
-        if s2z[idx_ref] >= 4.0 and np.isfinite(K_obs[idx_ref]):
-            K_surr = []
-            for _ in range(80):
-                Cs = phase_random_gaussian_surrogate_poisson(C, rng)
-                _, _, _, Ks, s2zs = exact_poisson_deconvolved_sf(Cs, lags)
-                if s2zs[idx_ref] >= 4.0 and np.isfinite(Ks[idx_ref]):
-                    K_surr.append(Ks[idx_ref])
-            if len(K_surr) >= 20:
-                pv = (1 + np.sum(np.array(K_surr) >= K_obs[idx_ref])) / (1 + len(K_surr))
-                if pv <= 0.01 and K_obs[idx_ref] > 4.0:
-                    n_fp_rn += 1
+        S2, _, S4, K_t, S2_z = exact_poisson_deconvolved_sf(C, lags)
+        if S2_z[3] >= 4.0 and np.isfinite(K_t[3]):
+            Cb = phase_random_gaussian_surrogates_batch(C, n_surr, rng)
+            st = eval_surrogate_batch_stats(Cb, lags, taus, len(C)*dt, dt, 3, float(K_t[3]), np.nan)
+            if np.isfinite(st['p_K']) and st['p_K'] <= 0.01 and K_t[3] > 4.0:
+                fp_rn_leg += 1
 
-    # (d) Exact point-process inhomogeneous-Poisson calibration for L_V and adaptive CV_tau
+    # (e) Inhomogeneous-Poisson point-process calibration for L_V and adaptive CV_tau
     cal = {}
     for tag, lam_peak in [('dense_N35', 0.30), ('sparse_N12', 0.10)]:
         lvs, cvs, ms = [], [], []
@@ -607,16 +1065,12 @@ def run_null_validation():
         'const_poisson_mean_S2_norm': round(float(np.mean(s2_c) / 100.0), 5),
         'const_poisson_mean_S3_norm': round(float(np.mean(s3_c) / (100.0 ** 1.5)), 5),
         'const_poisson_mean_S4_norm': round(float(np.mean(s4_c) / (100.0 ** 2)), 5),
-        'smooth_poisson_flares_tested': n_null,
-        'smooth_poisson_intermittency_fp_count': int(n_fp_int_fred),
-        'smooth_poisson_intermittency_fp_rate': round(n_fp_int_fred / n_null, 4),
         'burst_detector_z3p5_flat_mean_fp_peaks': round(float(np.mean(fp_flat_peaks)), 4),
         'burst_detector_z3p5_flat_frac_ge6': round(float(np.mean([x >= 6 for x in fp_flat_peaks])), 4),
-        'burst_detector_z3p5_fred_mean_extra_peaks': round(float(np.mean(fp_fred_extra)), 4),
-        'burst_detector_z3p5_fred_frac_ge2_extra': round(float(np.mean([x >= 2 for x in fp_fred_extra])), 4),
-        'rednoise_gauss_flares_tested': n_rn,
-        'rednoise_gauss_intermittency_fp_count': int(n_fp_rn),
-        'rednoise_gauss_intermittency_fp_rate': round(n_fp_rn / n_rn, 4),
+        'reviewer_sharp_FRED_noiseless_core': rev_noiseless_core,
+        'smooth_profile_null_suite': profile_suite,
+        'rednoise_f2_legacy_phase_rand_fp_p01_50trials': int(fp_rn_leg),
+        'n_surr_null_suite': n_surr,
         'inhom_poisson_calibration': cal,
     }
 
@@ -625,7 +1079,9 @@ def run_null_validation():
 # PART 5: LIVE DATA ACCESS & SINGLE-FLARE ANALYZER
 # =============================================================================
 
-def download_gbm_day(date_str, det='n5', out_dir='.tmp/PC-007888/gbm'):
+def download_gbm_day(date_str, det='n5', out_dir=None):
+    if out_dir is None:
+        out_dir = os.path.join(TMP_DIR, 'gbm')
     os.makedirs(out_dir, exist_ok=True)
     y, m, d = date_str.split('-')
     yymmdd = y[2:] + m + d
@@ -635,23 +1091,80 @@ def download_gbm_day(date_str, det='n5', out_dir='.tmp/PC-007888/gbm'):
     base = f'https://heasarc.gsfc.nasa.gov/FTP/fermi/data/gbm/daily/{y}/{m}/{d}/current/'
     try:
         req = urllib.request.Request(base, headers={'User-Agent': 'Mozilla/5.0'})
-        html = urllib.request.urlopen(req, timeout=15, context=CTX).read().decode('utf-8', errors='replace')
+        html = urllib.request.urlopen(req, timeout=20, context=CTX).read().decode('utf-8', errors='replace')
         matches = re.findall(rf'href="(glg_ctime_{det}_{yymmdd}_v\d+\.pha)"', html)
         if not matches:
             return None
         fn = sorted(matches)[-1]
         out_path = os.path.join(out_dir, fn)
         req2 = urllib.request.Request(base + fn, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req2, timeout=30, context=CTX) as r:
+        with urllib.request.urlopen(req2, timeout=45, context=CTX) as r:
             open(out_path, 'wb').write(r.read())
         return out_path
     except Exception:
         return None
 
 
+def ensure_stix_files_for_flares(df_flares, df_cat):
+    """Ensure science-cadence STIX L1 SCI CPD FITS files overlapping the 54 catalog flares are cached."""
+    stix_dir = os.path.join(TMP_DIR, 'stix')
+    os.makedirs(stix_dir, exist_ok=True)
+    if len(glob.glob(os.path.join(stix_dir, '*.fits'))) >= 25:
+        return sorted(glob.glob(os.path.join(stix_dir, '*.fits')))
+    fids = set(df_flares['flare_id'].astype(str))
+    sub = df_cat[df_cat['flare_id'].astype(str).isin(fids)].copy()
+    dates = sorted(sub['start_UTC'].str[:10].unique())
+
+    def list_day(date_str):
+        y, m, d = date_str.split('-')
+        url = f'https://pub099.cs.technik.fhnw.ch/data/fits/L1/{y}/{m}/{d}/SCI/'
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            html = urllib.request.urlopen(req, timeout=15, context=CTX).read().decode('utf-8', errors='replace')
+            return (date_str, url, sorted(set(re.findall(r'href="(solo_L1_stix-sci-xray-cpd_[^"]+\.fits)"', html))))
+        except Exception:
+            return (date_str, url, [])
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        day_map = {d: (u, fls) for d, u, fls in ex.map(list_day, dates)}
+    to_dl = set()
+    for _, row in sub.iterrows():
+        t_pk = pd.Timestamp(row['peak_UTC']).tz_localize('UTC').timestamp()
+        for ds in sorted(set([row['start_UTC'][:10], row['peak_UTC'][:10], row['end_UTC'][:10]])):
+            if ds not in day_map:
+                continue
+            url, fls = day_map[ds]
+            for fn in fls:
+                m = re.search(r'_(\d{8}T\d{6})-(\d{8}T\d{6})_', fn)
+                if not m:
+                    continue
+                fs = pd.Timestamp(m.group(1), tz='UTC').timestamp()
+                fe = pd.Timestamp(m.group(2), tz='UTC').timestamp()
+                # Skip coarse 60 s multi-hour background orbit files (> 10,000 s span)
+                if fs <= t_pk + 60 and fe >= t_pk - 60 and (fe - fs) < 10000:
+                    to_dl.add((url + fn, fn))
+
+    def dl_one(item):
+        url, fn = item
+        out = os.path.join(stix_dir, fn)
+        if os.path.exists(out) and os.path.getsize(out) > 1000:
+            return out
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=45, context=CTX) as r:
+                open(out, 'wb').write(r.read())
+            return out
+        except Exception:
+            return None
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        list(ex.map(dl_one, sorted(to_dl)))
+    return sorted(glob.glob(os.path.join(stix_dir, '*.fits')))
+
+
 def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=None,
-                                n_surr=120, z_thr=3.5, bw_s=None):
-    """Run exact SNR-gated Poisson-deconvolved SF + PSD + zero-FP burst analysis on an impulsive window."""
+                                n_surr=199, z_thr=3.5, bw_s=None, run_fred_nulls=True):
+    """Run exact SNR-gated Poisson-deconvolved SF + deterministic FRED nulls + PSD + burst analysis."""
     if len(C_imp) < 25:
         return None
     if bkg_cts is None:
@@ -672,9 +1185,7 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
 
     S2, S3, S4, K_true, S2_z = exact_poisson_deconvolved_sf(C_imp, lags, extra_var=extra_var)
 
-    # Reference small lag ~ 1.024s (or >= dt if coarser), strictly gated by S2_z >= 4.0!
     idx_1s = int(np.argmin(np.abs(taus - max(1.024, dt))))
-    # Also check first lag with S2_z >= 4.0
     valid_z = np.where((S2_z >= 4.0) & np.isfinite(K_true))[0]
     K_1s = float(K_true[idx_1s]) if (S2_z[idx_1s] >= 4.0 and np.isfinite(K_true[idx_1s])) else np.nan
     S3_norm_1s = (
@@ -682,12 +1193,10 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
         if (S2_z[idx_1s] >= 4.0 and np.isfinite(S3[idx_1s]) and S2[idx_1s] > 0)
         else np.nan
     )
-    # Reference lag for surrogate p-value: prefer idx_1s if S2_z>=4 else smallest lag with S2_z>=4
     idx_test = idx_1s if (S2_z[idx_1s] >= 4.0 and np.isfinite(K_true[idx_1s])) else (int(valid_z[0]) if len(valid_z) > 0 else idx_1s)
     K_test = float(K_true[idx_test]) if (S2_z[idx_test] >= 4.0 and np.isfinite(K_true[idx_test])) else np.nan
     tau_test_s = float(taus[idx_test])
 
-    # Strictly gated flatness scaling gamma_K and ESS zeta(4)/zeta(2)
     m_k = (S2_z >= 4.0) & np.isfinite(K_true) & (K_true > 0.5) & (taus >= max(0.25, dt)) & (taus <= min(8.5, dur_imp / 5.0))
     gamma_K = float(-np.polyfit(np.log(taus[m_k]), np.log(K_true[m_k]), 1)[0]) if np.sum(m_k) >= 3 else np.nan
 
@@ -701,25 +1210,91 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
 
     beta_psd = compute_psd_slope(C_imp, dt)
 
-    # Matched-envelope + matched-PSD random-phase Gaussian+Poisson surrogate test!
-    K_surr_vals = []
-    ess_surr_vals = []
-    for _ in range(n_surr):
-        Cs = phase_random_gaussian_surrogate_poisson(C_imp, rng)
-        s2s, _, s4s, Ks, s2zs = exact_poisson_deconvolved_sf(Cs, lags)
-        if s2zs[idx_test] >= 3.0 and np.isfinite(Ks[idx_test]):
-            K_surr_vals.append(float(Ks[idx_test]))
-        mss = (s2zs >= 3.0) & np.isfinite(s2s) & np.isfinite(s4s) & (s2s > 0) & (s4s > 0) & (taus >= max(0.25, dt)) & (taus <= min(8.5, dur_imp / 5.0))
-        if np.sum(mss) >= 3:
-            ess_surr_vals.append(float(np.polyfit(np.log(s2s[mss]), np.log(s4s[mss]), 1)[0]))
+    # Legacy phase-randomized surrogate (diagnostic comparison only)
+    Cb_leg = phase_random_gaussian_surrogates_batch(C_imp, n_surr, rng)
+    st_leg = eval_surrogate_batch_stats(Cb_leg, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
 
-    if np.isfinite(K_test) and len(K_surr_vals) >= 15:
-        K_surr_med = float(np.median(K_surr_vals))
-        p_K = float((1 + np.sum(np.array(K_surr_vals) >= K_test)) / (1 + len(K_surr_vals)))
-    else:
-        K_surr_med = p_K = np.nan
-    ess_surr_med = float(np.median(ess_surr_vals)) if len(ess_surr_vals) >= 15 else np.nan
-    p_ess = float((1 + np.sum(np.array(ess_surr_vals) <= ess_42)) / (1 + len(ess_surr_vals))) if (np.isfinite(ess_42) and len(ess_surr_vals) >= 15) else np.nan
+    # Deterministic smooth-pulse Poisson nulls (1-FRED, Multi-FRED tr>=1.0s, Multi-FRED tr>=0.5s)
+    fred_out = {}
+    if run_fred_nulls:
+        n = len(C_imp)
+        # 1. Single sharp-rise FRED + Poisson
+        l1, d1, _ = fit_single_fred(t_imp, C_imp, dt_bin=dt, min_tr=0.25, min_td=0.5)
+        k_t = int(lags[idx_test])
+        dL1 = l1[k_t:] - l1[:-k_t]
+        s2_1ex = float(np.mean(dL1 * dL1))
+        K_1f_ex = float(np.mean(dL1 ** 4) / (s2_1ex * s2_1ex)) if s2_1ex > 0 else np.nan
+        Cb_1f = rng.poisson(np.maximum(l1[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
+        st_1f = eval_surrogate_batch_stats(Cb_1f, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
+
+        # 2. Multi-FRED (tr >= 1.0 s) + Poisson
+        lM1, dM1, _, m1 = fit_multi_fred(t_imp, C_imp, dt_bin=dt, max_pulses=12, min_tr=1.0, min_td=1.5)
+        Cb_M1 = rng.poisson(np.maximum(lM1[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
+        st_M1 = eval_surrogate_batch_stats(Cb_M1, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
+
+        # 3. Multi-FRED (tr >= 0.5 s) + Poisson
+        lM05, dM05, _, m05 = fit_multi_fred(t_imp, C_imp, dt_bin=dt, max_pulses=12, min_tr=0.5, min_td=0.8)
+        Cb_M05 = rng.poisson(np.maximum(lM05[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
+        st_M05 = eval_surrogate_batch_stats(Cb_M05, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
+
+        # 4. C^infty 1-Norris (2005) & Multi-Norris (2005) + Poisson + Exact Residual SF
+        ln1, dn1, _ = fit_single_norris(t_imp, C_imp, dt_bin=dt, min_t1=0.1, min_t2=0.5)
+        Cb_n1 = rng.poisson(np.maximum(ln1[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
+        st_n1 = eval_surrogate_batch_stats(Cb_n1, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
+
+        lnM, dnM, _, mN = fit_multi_norris(t_imp, C_imp, dt_bin=dt, max_pulses=12, min_t1=0.25, min_t2=0.8)
+        Cb_nM = rng.poisson(np.maximum(lnM[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
+        st_nM = eval_surrogate_batch_stats(Cb_nM, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
+
+        # Exact SymPy-verified residual SF after subtracting Multi-Norris
+        s2r, _, s4r, kr, zr = exact_residual_sf(C_imp, lnM, lags)
+        res_s2z = float(zr[idx_test]) if np.isfinite(zr[idx_test]) else np.nan
+        res_vfrac = float(s2r[idx_test] / max(S2[idx_test], 1e-6)) if (np.isfinite(s2r[idx_test]) and np.isfinite(S2[idx_test]) and S2[idx_test] > 0) else np.nan
+        res_K = float(kr[idx_test]) if (np.isfinite(zr[idx_test]) and zr[idx_test] >= 4.0 and np.isfinite(kr[idx_test])) else np.nan
+
+        fred_out = {
+            'rchi2_1fred': round(d1 / max(1, n - 5), 2),
+            'K_1fred_exact': round(K_1f_ex, 3) if np.isfinite(K_1f_ex) else np.nan,
+            'K_1fred_med': round(st_1f['K_med'], 3) if np.isfinite(st_1f['K_med']) else np.nan,
+            'gK_1fred_med': round(st_1f['gK_med'], 4) if np.isfinite(st_1f['gK_med']) else np.nan,
+            'ess_1fred_med': round(st_1f['ess_med'], 4) if np.isfinite(st_1f['ess_med']) else np.nan,
+            'p_K_1fred': round(st_1f['p_K'], 4) if np.isfinite(st_1f['p_K']) else np.nan,
+            'flag_1fred_p01': bool(np.isfinite(st_1f['p_K']) and st_1f['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+            'flag_1fred_p05': bool(np.isfinite(st_1f['p_K']) and st_1f['p_K'] <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+            'M_mfred1': int(m1),
+            'rchi2_mfred1': round(dM1 / max(1, n - (1 + 4 * m1)), 2),
+            'K_mfred1_med': round(st_M1['K_med'], 3) if np.isfinite(st_M1['K_med']) else np.nan,
+            'gK_mfred1_med': round(st_M1['gK_med'], 4) if np.isfinite(st_M1['gK_med']) else np.nan,
+            'ess_mfred1_med': round(st_M1['ess_med'], 4) if np.isfinite(st_M1['ess_med']) else np.nan,
+            'p_K_mfred1': round(st_M1['p_K'], 4) if np.isfinite(st_M1['p_K']) else np.nan,
+            'p_ess_mfred1': round(st_M1['p_ess'], 4) if np.isfinite(st_M1['p_ess']) else np.nan,
+            'flag_mfred1_p01': bool(np.isfinite(st_M1['p_K']) and st_M1['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+            'flag_mfred1_p05': bool(np.isfinite(st_M1['p_K']) and st_M1['p_K'] <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+            'M_mfred05': int(m05),
+            'rchi2_mfred05': round(dM05 / max(1, n - (1 + 4 * m05)), 2),
+            'K_mfred05_med': round(st_M05['K_med'], 3) if np.isfinite(st_M05['K_med']) else np.nan,
+            'gK_mfred05_med': round(st_M05['gK_med'], 4) if np.isfinite(st_M05['gK_med']) else np.nan,
+            'ess_mfred05_med': round(st_M05['ess_med'], 4) if np.isfinite(st_M05['ess_med']) else np.nan,
+            'p_K_mfred05': round(st_M05['p_K'], 4) if np.isfinite(st_M05['p_K']) else np.nan,
+            'p_ess_mfred05': round(st_M05['p_ess'], 4) if np.isfinite(st_M05['p_ess']) else np.nan,
+            'flag_mfred05_p01': bool(np.isfinite(st_M05['p_K']) and st_M05['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+            'flag_mfred05_p05': bool(np.isfinite(st_M05['p_K']) and st_M05['p_K'] <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+            'rchi2_1norris': round(dn1 / max(1, n - 5), 2),
+            'p_K_1norris': round(st_n1['p_K'], 4) if np.isfinite(st_n1['p_K']) else np.nan,
+            'flag_1norris_p01': bool(np.isfinite(st_n1['p_K']) and st_n1['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+            'M_mnorris': int(mN),
+            'rchi2_mnorris': round(dnM / max(1, n - (1 + 4 * mN)), 2),
+            'K_mnorris_med': round(st_nM['K_med'], 3) if np.isfinite(st_nM['K_med']) else np.nan,
+            'gK_mnorris_med': round(st_nM['gK_med'], 4) if np.isfinite(st_nM['gK_med']) else np.nan,
+            'ess_mnorris_med': round(st_nM['ess_med'], 4) if np.isfinite(st_nM['ess_med']) else np.nan,
+            'p_K_mnorris': round(st_nM['p_K'], 4) if np.isfinite(st_nM['p_K']) else np.nan,
+            'p_ess_mnorris': round(st_nM['p_ess'], 4) if np.isfinite(st_nM['p_ess']) else np.nan,
+            'flag_mnorris_p01': bool(np.isfinite(st_nM['p_K']) and st_nM['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+            'flag_mnorris_p05': bool(np.isfinite(st_nM['p_K']) and st_nM['p_K'] <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+            'res_S2_z_mnorris': round(res_s2z, 2) if np.isfinite(res_s2z) else np.nan,
+            'res_var_frac_mnorris': round(res_vfrac, 4) if np.isfinite(res_vfrac) else np.nan,
+            'res_K_mnorris': round(res_K, 3) if np.isfinite(res_K) else np.nan,
+        }
 
     # Zero-FP local-prominence elementary burst analysis
     sm_bins = 3 if dt < 0.35 else 1
@@ -740,18 +1315,19 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
         'K_1s': round(K_1s, 3) if np.isfinite(K_1s) else np.nan,
         'K_test': round(K_test, 3) if np.isfinite(K_test) else np.nan,
         'tau_test_s': round(tau_test_s, 3),
-        'K_surr_med': round(K_surr_med, 3) if np.isfinite(K_surr_med) else np.nan,
         'S3_norm_1s': round(S3_norm_1s, 4) if np.isfinite(S3_norm_1s) else np.nan,
         'gamma_K': round(gamma_K, 4) if np.isfinite(gamma_K) else np.nan,
         'zeta2': round(zeta2, 4) if np.isfinite(zeta2) else np.nan,
         'zeta4': round(zeta4, 4) if np.isfinite(zeta4) else np.nan,
         'ess_42': round(ess_42, 4) if np.isfinite(ess_42) else np.nan,
-        'ess_surr_med': round(ess_surr_med, 4) if np.isfinite(ess_surr_med) else np.nan,
         'beta_psd': round(beta_psd, 4) if np.isfinite(beta_psd) else np.nan,
-        'p_K_surr': round(p_K, 4) if np.isfinite(p_K) else np.nan,
-        'p_ess_surr': round(p_ess, 4) if np.isfinite(p_ess) else np.nan,
-        'intermittent_p01': bool(np.isfinite(p_K) and p_K <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
-        'intermittent_p05': bool(np.isfinite(p_K) and p_K <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+        'K_surr_phase_rand': round(st_leg['K_med'], 3) if np.isfinite(st_leg['K_med']) else np.nan,
+        'ess_surr_phase_rand': round(st_leg['ess_med'], 4) if np.isfinite(st_leg['ess_med']) else np.nan,
+        'p_K_phase_rand': round(st_leg['p_K'], 4) if np.isfinite(st_leg['p_K']) else np.nan,
+        'p_ess_phase_rand': round(st_leg['p_ess'], 4) if np.isfinite(st_leg['p_ess']) else np.nan,
+        'flag_phase_rand_p01': bool(np.isfinite(st_leg['p_K']) and st_leg['p_K'] <= 0.01 and np.isfinite(K_test) and K_test > 4.0),
+        'flag_phase_rand_p05': bool(np.isfinite(st_leg['p_K']) and st_leg['p_K'] <= 0.05 and np.isfinite(K_test) and K_test > 3.5),
+        **fred_out,
         'n_bursts': int(len(t_pk)),
         'fwhm_med_s': round(float(np.median(fwhms)), 3) if len(fwhms) else np.nan,
         'dt_med_s': round(tr['dt_med_s'], 3) if tr else np.nan,
@@ -770,7 +1346,7 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
 
 
 def extract_contiguous_impulsive_core(t_seg, C_seg, bkg, dt=0.256):
-    """Extract contiguous active impulsive core using 2s-smoothed excess >= max(0.05*pk, 4*sig), bridging <=15s gaps."""
+    """Extract contiguous active impulsive core using 2 s-smoothed excess >= max(0.05*pk, 4*sig), bridging <=15 s gaps."""
     exc = C_seg - bkg
     sm_n = max(1, int(round(2.0 / dt)))
     exc_sm = np.convolve(exc, np.ones(sm_n) / sm_n, mode='same')
@@ -809,26 +1385,26 @@ def extract_contiguous_impulsive_core(t_seg, C_seg, bkg, dt=0.256):
 
 
 def main():
-    os.makedirs('submission/PC-007888', exist_ok=True)
-    os.makedirs('.tmp/PC-007888/gbm', exist_ok=True)
-    os.makedirs('.tmp/PC-007888/stix', exist_ok=True)
+    os.makedirs(SCRIPT_DIR, exist_ok=True)
+    os.makedirs(os.path.join(TMP_DIR, 'gbm'), exist_ok=True)
+    os.makedirs(os.path.join(TMP_DIR, 'stix'), exist_ok=True)
     t0_all = time.time()
     rng = np.random.default_rng(20261227)
 
-    print("=== 1. EXACT POISSON, RED-NOISE GAUSSIAN, & ZERO-FP BURST NULL VALIDATIONS ===", flush=True)
+    print("=== 1. EXACT POISSON, SHARP-RISE DETERMINISTIC FRED, & ZERO-FP BURST NULL VALIDATIONS ===", flush=True)
     null_val = run_null_validation()
     print(f"  Const-Poisson bias: S2/mu={null_val['const_poisson_mean_S2_norm']}, "
           f"S3/mu^1.5={null_val['const_poisson_mean_S3_norm']}, S4/mu^2={null_val['const_poisson_mean_S4_norm']}")
-    print(f"  Smooth-FRED Poisson null: int_FP={null_val['smooth_poisson_intermittency_fp_count']}/{null_val['smooth_poisson_flares_tested']} "
-          f"({null_val['smooth_poisson_intermittency_fp_rate']:.1%}), "
-          f"flat_mean_fp_peaks={null_val['burst_detector_z3p5_flat_mean_fp_peaks']}, "
-          f"FRED_frac>=2_extra={null_val['burst_detector_z3p5_fred_frac_ge2_extra']:.1%}")
-    print(f"  Red-noise Gaussian+Poisson null: int_FP={null_val['rednoise_gauss_intermittency_fp_count']}/{null_val['rednoise_gauss_flares_tested']} "
-          f"({null_val['rednoise_gauss_intermittency_fp_rate']:.1%})")
-    print(f"  Inhom-Poisson calibration: {null_val['inhom_poisson_calibration']}", flush=True)
+    print(f"  Reviewer 2s/30s FRED noiseless core: {null_val['reviewer_sharp_FRED_noiseless_core']}")
+    for pname, pv in null_val['smooth_profile_null_suite'].items():
+        print(f"  {pname:34s}: legacy={pv['fp_p01_legacy_phase_rand']:2d}/50, "
+              f"1-FRED={pv['fp_p01_1fred_poisson']:2d}/50, MF(1s)={pv['fp_p01_mfred1_poisson']:2d}/50, "
+              f"MF(0.5s)={pv['fp_p01_mfred05_poisson']:2d}/50, 1-Norris={pv['fp_p01_1norris_poisson']:2d}/50, "
+              f"M-Norris={pv['fp_p01_mnorris_poisson']:2d}/50 | K={pv['K_obs_median']:.2f} (leg={pv['K_legacy_surr_median']:.2f})", flush=True)
+    print(f"  Red-noise f^-2 legacy surrogate FP (n_surr=199): {null_val['rednoise_f2_legacy_phase_rand_fp_p01_50trials']}/50", flush=True)
 
     # Load STIX science flare catalog (download if absent)
-    csv_path = '.tmp/PC-007888/stix_flarelist.csv'
+    csv_path = os.path.join(TMP_DIR, 'stix_flarelist.csv')
     if not os.path.exists(csv_path):
         url = 'https://raw.githubusercontent.com/hayesla/stix_flarelist_science/main/STIX_flarelist_w_locations_20210214_20260228_version1_python.csv'
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
@@ -842,24 +1418,22 @@ def main():
     df_cat['date'] = df_cat['start_UTC'].str[:10]
     cand = df_cat[df_cat['vis'] & df_cat['is_MX'] & (df_cat['net25'] > 250)].copy()
 
-    # Use all cached GBM n5 files (or fetch top 90 flare-rich + brightest X/M dates if empty)
-    gbm_files = sorted(glob.glob('.tmp/PC-007888/gbm/glg_ctime_n5_*.pha'))
-    if len(gbm_files) < 50:
-        top_d = list(cand['date'].value_counts().head(70).index)
-        bright_d = list(cand[cand['net25'] > 1500].sort_values('net25', ascending=False)['date'].unique()[:35])
-        for d in sorted(set(top_d + bright_d)):
-            download_gbm_day(d, det='n5')
-        gbm_files = sorted(glob.glob('.tmp/PC-007888/gbm/glg_ctime_n5_*.pha'))
+    # Ensure exact 41 catalog dates of Fermi/GBM CTIME n5 files are present
+    gbm_files = []
+    for d in CATALOG_DATES_54:
+        p = download_gbm_day(d, det='n5', out_dir=os.path.join(TMP_DIR, 'gbm'))
+        if p is not None:
+            gbm_files.append(p)
+    gbm_files = sorted(gbm_files)
 
-    print(f"\n=== 2. ANALYZING PURE-SOLAR DEDUPLICATED M/X FLARES ACROSS {len(gbm_files)} FERMI/GBM DATES ===", flush=True)
+    print(f"\n=== 2. RERUNNING ALL 54 PURE-SOLAR M/X FLARES ACROSS {len(gbm_files)} FERMI/GBM DATES ===", flush=True)
     flare_rows = []
-    pooled_tau = []
-    pooled_raw_dt = []
-    pooled_fwhm = []
+    pooled_tau, pooled_raw_dt, pooled_fwhm = [], [], []
     saved_lc = []
     seen_peaks = []
     saa_rejected = 0
     gbm_day_cache = {}
+    flare_lc_map = {}
 
     for gp in gbm_files:
         ym = os.path.basename(gp).split('_')[3]
@@ -892,7 +1466,6 @@ def main():
             tpk_obs = float(tg[i_pk])
             if any(abs(tpk_obs - tp) < 240.0 for tp in seen_peaks):
                 continue
-            # Longest strictly contiguous uniform 0.256s segment (valid_step & valid_exp) containing i_pk!
             v0, v1 = i_pk, i_pk
             while v0 > 0 and valid_step[v0] and valid_exp[v0 - 1]: v0 -= 1
             while v1 < len(tg) - 1 and valid_step[v1 + 1] and valid_exp[v1 + 1]: v1 += 1
@@ -907,14 +1480,12 @@ def main():
             snr23 = pk23 / np.sqrt(max(bkg23, 1.0))
             if snr23 < 15.0:
                 continue
-            # Strict pure-solar purity filter (rules out SAA/trapped electrons & GRBs!)
             if bkg23 > 145.0 or pk1 < 0.35 * pk23 or pk56 > 0.25 * pk23:
                 saa_rejected += 1
                 continue
             t_imp, C_imp = extract_contiguous_impulsive_core(t_seg, C_seg, bkg23, dt=0.256)
             if t_imp is None:
                 continue
-            # Reject SAA HV turn-on zero-count ramps (min < 0.35*bkg) and deadtime-cliff edge-truncated peaks!
             if float(np.min(C_imp)) < 0.35 * bkg23:
                 saa_rejected += 1
                 continue
@@ -926,7 +1497,7 @@ def main():
                 continue
             seen_peaks.append(tpk_obs)
             res = analyze_single_flare_counts(
-                t_imp, C_imp, 0.256, rng, bkg_cts=bkg23, n_surr=120, z_thr=3.5, bw_s=None
+                t_imp, C_imp, 0.256, rng, bkg_cts=bkg23, n_surr=199, z_thr=3.5, bw_s=None, run_fred_nulls=True
             )
             if res is None:
                 continue
@@ -946,131 +1517,203 @@ def main():
             if len(res['_fwhms']) > 0:
                 pooled_fwhm.append(res['_fwhms'])
             saved_lc.append((fid, res['_t_imp'], res['_C_imp'], res['_bkg']))
+            flare_lc_map[fid] = (res['_t_imp'], res['_C_imp'], res['_bkg'], rec)
 
     df_out = pd.DataFrame(flare_rows)
-    df_out.to_csv('submission/PC-007888/flare_hxr_catalog_stats.csv', index=False)
+    df_out.to_csv(os.path.join(SCRIPT_DIR, 'flare_hxr_catalog_stats.csv'), index=False)
     print(f"  Pure-solar deduplicated population: N = {len(df_out)} (X={df_out['goes_class'].str.startswith('X').sum()}, "
-          f"M={df_out['goes_class'].str.startswith('M').sum()}; rejected {saa_rejected} SAA/hard-bkg events)", flush=True)
+          f"M={df_out['goes_class'].str.startswith('M').sum()}; rejected {saa_rejected} events on the 41 catalog dates)", flush=True)
+    print(f"  Excess-K counts (p<=0.01 / p<=0.05): "
+          f"legacy_phase_rand={df_out['flag_phase_rand_p01'].sum()}/{df_out['flag_phase_rand_p05'].sum()} | "
+          f"1-FRED={df_out['flag_1fred_p01'].sum()}/{df_out['flag_1fred_p05'].sum()} (tested={df_out['p_K_1fred'].notna().sum()}) | "
+          f"MF(1s)={df_out['flag_mfred1_p01'].sum()}/{df_out['flag_mfred1_p05'].sum()} (tested={df_out['p_K_mfred1'].notna().sum()}) | "
+          f"MF(0.5s)={df_out['flag_mfred05_p01'].sum()}/{df_out['flag_mfred05_p05'].sum()} (tested={df_out['p_K_mfred05'].notna().sum()}) | "
+          f"M-Norris={df_out['flag_mnorris_p01'].sum()}/{df_out['flag_mnorris_p05'].sum()} (tested={df_out['p_K_mnorris'].notna().sum()})", flush=True)
 
     # =========================================================================
-    # PART 2B: NATIVE-INTEGER-COUNT SOLAR ORBITER STIX L1 SCI CROSS-VALIDATION
+    # PART 3: STRICT IN-CATALOG (54) MATCHED-WINDOW MATCHED-LAG STIX CROSS-CHECK
     # =========================================================================
-    print("\n=== 3. NATIVE-INTEGER-COUNT SOLAR ORBITER STIX vs FERMI/GBM CROSS-VALIDATION ===", flush=True)
-    stix_files = sorted(glob.glob('.tmp/PC-007888/stix/*.fits'))
-    cat_tpk = pd.to_datetime(df_cat['peak_UTC'], utc=True).astype('int64').values / 1e9
-    stix_cv_rows = []
-    seen_stix_peaks = []
+    print("\n=== 3. STRICT IN-CATALOG (54) MATCHED-WINDOW MATCHED-LAG STIX vs FERMI/GBM CROSS-CHECK ===", flush=True)
+    stix_files = ensure_stix_files_for_flares(df_out, df_cat)
+    stix_parsed = []
     for sf in stix_files:
         try:
             ts, dts, rcr, ear_tdel, elo, ehi, ctse, cvare = parse_stix_cpd(sf, exclude_bkg_cfl=True)
             m25 = (elo >= 24.0) & (ehi <= 85.0)
             c25 = ctse[:, m25].sum(axis=1).astype(np.float64)
             v25 = cvare[:, m25].sum(axis=1).astype(np.float64)
-            ipk = int(np.argmax(c25))
-            dt_pk = float(dts[ipk])
-            rcr_pk = int(rcr[ipk])
-            if dt_pk > 4.05 or c25[ipk] < 120.0:
-                continue
-            tpk_earth = float(ts[ipk] + ear_tdel)
-            if any(abs(tpk_earth - tp) < 180.0 for tp in seen_stix_peaks):
-                continue
-            # Longest contiguous constant-timedel, constant-rcr native integer segment around peak!
-            i0 = ipk
-            while i0 > 0 and abs(dts[i0-1] - dt_pk) < 0.05 and rcr[i0-1] == rcr_pk and (ts[i0] - ts[i0-1]) < 1.5 * dt_pk + 0.2:
-                i0 -= 1
-            i1 = ipk
-            while i1 < len(ts) - 1 and abs(dts[i1+1] - dt_pk) < 0.05 and rcr[i1+1] == rcr_pk and (ts[i1+1] - ts[i1]) < 1.5 * dt_pk + 0.2:
-                i1 += 1
-            if (i1 - i0 + 1) < 25:
-                continue
-            ts_e = ts[i0:i1+1] + ear_tdel
-            cs = c25[i0:i1+1]
-            vs = v25[i0:i1+1]
-            date_s = pd.Timestamp(tpk_earth, unit='s', tz='UTC').strftime('%Y-%m-%d')
-            ym = date_s[2:4] + date_s[5:7] + date_s[8:10]
-            if ym not in gbm_day_cache:
-                continue
-            tm, dtg, expg, ctsg, _, _, qualg = gbm_day_cache[ym]
-            c23 = (ctsg[:, 2] + ctsg[:, 3]).astype(np.float64)
-            # Bin GBM fine (0.256s/0.064s, Q==0) integer counts directly into STIX NATIVE bin edges!
-            mq = (qualg == 0)
-            t_edges = np.empty(len(ts_e) + 1)
-            t_edges[:-1] = ts_e - 0.5 * dt_pk
-            t_edges[-1] = ts_e[-1] + 0.5 * dt_pk
-            cg, eg = bin_gbm_to_edges(tm[mq], expg[mq], c23[mq], t_edges)
-            val = (eg >= 0.65 * dt_pk) & (eg <= 1.35 * dt_pk)
-            # Longest contiguous valid GBM+STIX overlap containing peak
-            ipk_loc = int(np.argmax(cs))
-            if not val[ipk_loc]:
-                continue
-            j0, j1 = ipk_loc, ipk_loc
-            while j0 > 0 and val[j0 - 1]: j0 -= 1
-            while j1 < len(val) - 1 and val[j1 + 1]: j1 += 1
-            if (j1 - j0 + 1) < 25:
-                continue
-            t_ov = ts_e[j0:j1+1]; cs_ov = cs[j0:j1+1]; vs_ov = vs[j0:j1+1]; cg_ov = cg[j0:j1+1]
-            r_corr = float(np.corrcoef(cs_ov, cg_ov)[0, 1])
-            if not np.isfinite(r_corr) or r_corr < 0.75:
-                continue
-            # Check quiet GBM background on this cadence
-            bkg_g = float(np.percentile(cg_ov, 15))
-            if bkg_g / (dt_pk / 0.256) > 260.0:
-                continue
-            # Restrict BOTH instruments to the EXACT SAME contiguous impulsive core (from GBM+STIX normalized sum)
-            bkg_s = float(np.percentile(cs_ov, 15))
-            sn_s = (cs_ov - bkg_s) / max(np.max(cs_ov - bkg_s), 1.0)
-            sn_g = (cg_ov - bkg_g) / max(np.max(cg_ov - bkg_g), 1.0)
-            comb = 0.5 * (sn_s + sn_g)
-            t_core, _ = extract_contiguous_impulsive_core(t_ov, comb * 1000.0 + 50.0, 50.0, dt=dt_pk)
-            if t_core is not None and len(t_core) >= 25:
-                mc = (t_ov >= t_core[0] - 1e-3) & (t_ov <= t_core[-1] + 1e-3)
-                t_use, cs_use, vs_use, cg_use = t_ov[mc], cs_ov[mc], vs_ov[mc], cg_ov[mc]
-            else:
-                t_use, cs_use, vs_use, cg_use = t_ov, cs_ov, vs_ov, cg_ov
-            if len(t_use) < 25:
-                continue
-            r_core = float(np.corrcoef(cs_use, cg_use)[0, 1])
-            if r_core < 0.75:
-                continue
-            an_g = analyze_single_flare_counts(t_use, cg_use, dt_pk, rng, bkg_cts=bkg_g, n_surr=100, z_thr=3.5)
-            an_s = analyze_single_flare_counts(t_use, cs_use, dt_pk, rng, bkg_cts=bkg_s, extra_var=vs_use, n_surr=100, z_thr=3.5)
-            if an_g is None or an_s is None:
-                continue
-            # Match catalog metadata
-            ic = int(np.argmin(np.abs(cat_tpk - float(ts[ipk]))))
-            crow = df_cat.iloc[ic]
-            seen_stix_peaks.append(tpk_earth)
-            stix_cv_rows.append({
-                'flare_id': str(crow['flare_id']), 'date': date_s, 'goes_class': str(crow['GOES_class_time_of_flare']),
-                'att_in': bool(crow['att_in']), 'rcr': rcr_pk, 'dt_native_s': round(dt_pk, 3),
-                'n_bins': int(len(t_use)), 'ear_tdel_hdr_s': round(ear_tdel, 2),
-                'comp_var_frac': round(float(np.mean(vs_use) / max(np.mean(cs_use), 1.0)), 4),
-                'pearson_r': round(r_core, 4),
-                'gbm_K_test': an_g['K_test'], 'stix_K_test': an_s['K_test'],
-                'gbm_gamma_K': an_g['gamma_K'], 'stix_gamma_K': an_s['gamma_K'],
-                'gbm_ess42': an_g['ess_42'], 'stix_ess42': an_s['ess_42'],
-                'gbm_beta_psd': an_g['beta_psd'], 'stix_beta_psd': an_s['beta_psd'],
-                'gbm_intermittent': an_g['intermittent_p01'], 'stix_intermittent': an_s['intermittent_p01'],
-                'gbm_LV': an_g['L_V'], 'stix_LV': an_s['L_V'],
-                'gbm_CV': an_g['CV_tau'], 'stix_CV': an_s['CV_tau'],
-                'gbm_n_bursts': an_g['n_bursts'], 'stix_n_bursts': an_s['n_bursts'],
-            })
+            stix_parsed.append((os.path.basename(sf), ts + ear_tdel, dts, rcr, ear_tdel, c25, v25))
         except Exception:
             continue
 
+    stix_cv_rows = []
+    for _, row_54 in df_out.iterrows():
+        fid = str(row_54['flare_id'])
+        if bool(row_54['att_in']):
+            continue
+        date_s = str(row_54['date'])
+        ym = date_s[2:4] + date_s[5:7] + date_s[8:10]
+        if ym not in gbm_day_cache:
+            continue
+        t_imp, C_imp, bkg_cat, rec_cat = flare_lc_map[fid]
+        t_lo, t_hi = float(t_imp[0]), float(t_imp[-1])
+        tm, dtg, expg, ctsg, _, _, qualg = gbm_day_cache[ym]
+        c23 = (ctsg[:, 2] + ctsg[:, 3]).astype(np.float64)
+        mq = (qualg == 0)
+
+        best = None
+        for fn, ts_e, dts, rcr, ear_tdel, c25, v25 in stix_parsed:
+            m = (ts_e >= t_lo - 0.5 * dts - 0.5) & (ts_e <= t_hi + 0.5 * dts + 0.5)
+            if np.sum(m) < 18:
+                continue
+            ts_m, dts_m, rcr_m, c_m, v_m = ts_e[m], dts[m], rcr[m], c25[m], v25[m]
+            ipk = int(np.argmax(c_m))
+            dt_pk = float(dts_m[ipk])
+            rcr_pk = int(rcr_m[ipk])
+            if dt_pk > 4.05 or rcr_pk != 0 or c_m[ipk] < 120.0:
+                continue
+            i0, i1 = ipk, ipk
+            while i0 > 0 and abs(dts_m[i0-1] - dt_pk) < 0.05 and rcr_m[i0-1] == 0 and (ts_m[i0] - ts_m[i0-1]) < 1.5*dt_pk + 0.2:
+                i0 -= 1
+            while i1 < len(ts_m) - 1 and abs(dts_m[i1+1] - dt_pk) < 0.05 and rcr_m[i1+1] == 0 and (ts_m[i1+1] - ts_m[i1]) < 1.5*dt_pk + 0.2:
+                i1 += 1
+            n_seg = i1 - i0 + 1
+            cov = (ts_m[i1] - ts_m[i0] + dt_pk) / max(t_hi - t_lo, 1.0)
+            if n_seg < 18 or cov < 0.75:
+                continue
+            cand_s = (dt_pk, -cov, fn, ts_m[i0:i1+1], c_m[i0:i1+1], v_m[i0:i1+1], dt_pk, ear_tdel, cov)
+            if best is None or cand_s[:2] < best[:2]:
+                best = cand_s
+        if best is None:
+            continue
+
+        _, _, fn, ts_use, cs_use, vs_use, dt_pk, ear_tdel, cov = best
+        t_edges = np.empty(len(ts_use) + 1)
+        t_edges[:-1] = ts_use - 0.5 * dt_pk
+        t_edges[-1] = ts_use[-1] + 0.5 * dt_pk
+        cg_use, eg_use = bin_gbm_to_edges(tm[mq], expg[mq], c23[mq], t_edges)
+        if np.mean((eg_use >= 0.65 * dt_pk) & (eg_use <= 1.35 * dt_pk)) < 0.95:
+            continue
+        r_corr = float(np.corrcoef(cs_use, cg_use)[0, 1])
+        if not np.isfinite(r_corr) or r_corr < 0.75:
+            continue
+
+        lags_c = np.array([1, 2, 3, 4, 6, 9, 14])
+        lags_c = lags_c[lags_c < len(ts_use) // 4]
+        taus_c = lags_c * dt_pk
+        dur_u = len(ts_use) * dt_pk
+        S2g, _, S4g, Kg, s2zg = exact_poisson_deconvolved_sf(cg_use, lags_c)
+        S2s, _, S4s, Ks, s2zs = exact_poisson_deconvolved_sf(cs_use, lags_c, extra_var=vs_use)
+        both_ok = np.where((s2zg >= 4.0) & (s2zs >= 4.0) & np.isfinite(Kg) & np.isfinite(Ks))[0]
+        if len(both_ok) == 0:
+            continue
+        j_m = int(both_ok[int(np.argmin(np.abs(taus_c[both_ok] - max(1.024, dt_pk))))])
+        tau_m = float(taus_c[j_m])
+        Kg_m = float(Kg[j_m])
+        Ks_m = float(Ks[j_m])
+
+        # Native 0.256 s GBM K on the EXACT same window and lag tau_m
+        m_nat = (t_imp >= t_edges[0] - 0.01) & (t_imp <= t_edges[-1] + 0.01)
+        C_nat = C_imp[m_nat]
+        k_nat = max(1, int(round(tau_m / 0.256)))
+        _, _, _, K_nat_arr, s2z_nat = exact_poisson_deconvolved_sf(C_nat, np.array([k_nat]))
+        K_nat_m = float(K_nat_arr[0]) if (s2z_nat[0] >= 4.0 and np.isfinite(K_nat_arr[0])) else np.nan
+
+        # Paired matched-lag ESS on identical lag range valid in both instruments
+        ms_both = (s2zg >= 4.0) & (s2zs >= 4.0) & (S2g > 0) & (S4g > 0) & (S2s > 0) & (S4s > 0) & (taus_c <= min(8.5, dur_u / 5.0))
+        if np.sum(ms_both) >= 3:
+            ess_g = float(np.polyfit(np.log(S2g[ms_both]), np.log(S4g[ms_both]), 1)[0])
+            ess_s = float(np.polyfit(np.log(S2s[ms_both]), np.log(S4s[ms_both]), 1)[0])
+        else:
+            ess_g = ess_s = np.nan
+
+        # Evaluate STIX Multi-FRED (tr >= 1.0 s and tr >= 0.5 s) nulls on the exact matched window & lag!
+        ls_M1, _, _, _ = fit_multi_fred(ts_use, cs_use, dt_bin=dt_pk, max_pulses=10, min_tr=1.0, min_td=1.5)
+        st_s_M1 = eval_surrogate_batch_stats(
+            rng.poisson(np.maximum(ls_M1[None, :], 0.1), size=(199, len(cs_use))).astype(np.float64),
+            lags_c, taus_c, dur_u, dt_pk, j_m, Ks_m, ess_s, extra_var=vs_use
+        )
+        ls_M05, _, _, _ = fit_multi_fred(ts_use, cs_use, dt_bin=dt_pk, max_pulses=10, min_tr=0.5, min_td=0.8)
+        st_s_M05 = eval_surrogate_batch_stats(
+            rng.poisson(np.maximum(ls_M05[None, :], 0.1), size=(199, len(cs_use))).astype(np.float64),
+            lags_c, taus_c, dur_u, dt_pk, j_m, Ks_m, ess_s, extra_var=vs_use
+        )
+        # C^infty Multi-Norris null on STIX + cross-spacecraft residual correlations (1-Norris & Multi-Norris)!
+        lg_n1, _, _ = fit_single_norris(ts_use, cg_use, dt_bin=dt_pk, min_t1=0.1, min_t2=0.5)
+        ls_n1, _, _ = fit_single_norris(ts_use, cs_use, dt_bin=dt_pk, min_t1=0.1, min_t2=0.5)
+        lg_nM, _, _, _ = fit_multi_norris(ts_use, cg_use, dt_bin=dt_pk, max_pulses=10, min_t1=0.25, min_t2=0.8)
+        ls_nM, _, _, _ = fit_multi_norris(ts_use, cs_use, dt_bin=dt_pk, max_pulses=10, min_t1=0.25, min_t2=0.8)
+        st_s_nM = eval_surrogate_batch_stats(
+            rng.poisson(np.maximum(ls_nM[None, :], 0.1), size=(199, len(cs_use))).astype(np.float64),
+            lags_c, taus_c, dur_u, dt_pk, j_m, Ks_m, ess_s, extra_var=vs_use
+        )
+        rg1 = (cg_use - lg_n1) / np.sqrt(np.maximum(lg_n1, 1.0))
+        rs1 = (cs_use - ls_n1) / np.sqrt(np.maximum(ls_n1, 1.0))
+        rgM = (cg_use - lg_nM) / np.sqrt(np.maximum(lg_nM, 1.0))
+        rsM = (cs_use - ls_nM) / np.sqrt(np.maximum(ls_nM, 1.0))
+        r_res1, p_res1 = stats.pearsonr(rg1, rs1)
+        r_resM, p_resM = stats.pearsonr(rgM, rsM)
+
+        # Diagnostic: legacy phase-randomized surrogate on the exact matched window & lag (n_bins >= 25)
+        if len(ts_use) >= 25:
+            st_g_leg = eval_surrogate_batch_stats(
+                phase_random_gaussian_surrogates_batch(cg_use, 199, rng),
+                lags_c, taus_c, dur_u, dt_pk, j_m, Kg_m, ess_g
+            )
+            st_s_leg = eval_surrogate_batch_stats(
+                phase_random_gaussian_surrogates_batch(cs_use, 199, rng),
+                lags_c, taus_c, dur_u, dt_pk, j_m, Ks_m, ess_s, extra_var=vs_use
+            )
+            gbm_leg_f = bool(np.isfinite(st_g_leg['p_K']) and st_g_leg['p_K'] <= 0.01 and Kg_m > 4.0)
+            stix_leg_f = bool(np.isfinite(st_s_leg['p_K']) and st_s_leg['p_K'] <= 0.01 and Ks_m > 4.0)
+        else:
+            gbm_leg_f = None
+            stix_leg_f = None
+
+        stix_cv_rows.append({
+            'flare_id': fid, 'date': date_s, 'goes_class': str(row_54['goes_class']),
+            'in_main_54': True, 'att_in': False, 'rcr': 0,
+            'dt_native_s': round(dt_pk, 3), 'n_bins': int(len(ts_use)),
+            'window_cov': round(cov, 3), 'ear_tdel_hdr_s': round(ear_tdel, 2),
+            'comp_var_frac': round(float(np.mean(vs_use) / max(np.mean(cs_use), 1.0)), 4),
+            'pearson_r': round(r_corr, 4), 'tau_match_s': round(tau_m, 3),
+            'gbm_0256_K_match': round(K_nat_m, 3) if np.isfinite(K_nat_m) else np.nan,
+            'gbm_K_match': round(Kg_m, 3), 'stix_K_match': round(Ks_m, 3),
+            'gbm_ess42_match': round(ess_g, 4) if np.isfinite(ess_g) else np.nan,
+            'stix_ess42_match': round(ess_s, 4) if np.isfinite(ess_s) else np.nan,
+            'resid_r_1norris': round(float(r_res1), 4), 'resid_p_1norris': float(p_res1),
+            'resid_r_mnorris': round(float(r_resM), 4), 'resid_p_mnorris': float(p_resM),
+            'cat_flag_mfred1_p01': bool(rec_cat['flag_mfred1_p01']),
+            'stix_p_K_mfred1': round(st_s_M1['p_K'], 4) if np.isfinite(st_s_M1['p_K']) else np.nan,
+            'stix_flag_mfred1_p01': bool(np.isfinite(st_s_M1['p_K']) and st_s_M1['p_K'] <= 0.01 and Ks_m > 4.0),
+            'cat_flag_mfred05_p01': bool(rec_cat['flag_mfred05_p01']),
+            'stix_p_K_mfred05': round(st_s_M05['p_K'], 4) if np.isfinite(st_s_M05['p_K']) else np.nan,
+            'stix_flag_mfred05_p01': bool(np.isfinite(st_s_M05['p_K']) and st_s_M05['p_K'] <= 0.01 and Ks_m > 4.0),
+            'cat_flag_mnorris_p01': bool(rec_cat['flag_mnorris_p01']),
+            'stix_p_K_mnorris': round(st_s_nM['p_K'], 4) if np.isfinite(st_s_nM['p_K']) else np.nan,
+            'stix_flag_mnorris_p01': bool(np.isfinite(st_s_nM['p_K']) and st_s_nM['p_K'] <= 0.01 and Ks_m > 4.0),
+            'cat_flag_phase_rand_p01': bool(rec_cat['flag_phase_rand_p01']),
+            'gbm_matched_flag_phase_rand_p01': gbm_leg_f,
+            'stix_matched_flag_phase_rand_p01': stix_leg_f,
+        })
+
     df_cv = pd.DataFrame(stix_cv_rows)
     if len(df_cv) > 0:
-        df_cv = df_cv.sort_values(['date', 'flare_id'])
-        df_cv.to_csv('submission/PC-007888/stix_gbm_crossval.csv', index=False)
-    print(f"  Cross-validated N_co = {len(df_cv)} native-integer STIX+GBM flares!", flush=True)
+        df_cv = df_cv.sort_values(['dt_native_s', 'flare_id'])
+        df_cv.to_csv(os.path.join(SCRIPT_DIR, 'stix_gbm_crossval.csv'), index=False)
+    print(f"  Strict in-catalog co-observed STIX+GBM pairs: N_co = {len(df_cv)} (100% from the 54!)", flush=True)
     if len(df_cv) > 0:
-        print(df_cv[['flare_id','date','goes_class','dt_native_s','pearson_r','gbm_K_test','stix_K_test','gbm_ess42','stix_ess42','gbm_intermittent','stix_intermittent']].to_string(index=False))
+        print(df_cv[['flare_id','date','goes_class','dt_native_s','n_bins','pearson_r','tau_match_s',
+                     'gbm_K_match','stix_K_match','gbm_ess42_match','stix_ess42_match',
+                     'cat_flag_mfred1_p01','stix_flag_mfred1_p01','cat_flag_mfred05_p01','stix_flag_mfred05_p01']].to_string(index=False))
 
-    # Multi-detector Fermi/GBM check (n0 vs n3 vs n5 on 2024-03-23, strictly on shared unclipped exp>=0.175s overlap!)
+    # Multi-detector Fermi/GBM check (n0 vs n3 vs n5 on 2024-03-23)
     det_check = {}
-    det_files = {d: f'.tmp/PC-007888/glg_ctime_{d}_240323_v00.pha' for d in ['n0', 'n3', 'n5']}
-    if all(os.path.exists(p) for p in det_files.values()):
-        # Use clean unclipped M1.1 flare 2403230649 (or shared unclipped core of 2403230702 where all 3 dets have exp>=0.175s)
+    for d in ['n0', 'n3', 'n5']:
+        download_gbm_day('2024-03-23', det=d, out_dir=TMP_DIR)
+    det_files = {d: sorted(glob.glob(os.path.join(TMP_DIR, f'glg_ctime_{d}_240323_v*.pha')))[-1]
+                 for d in ['n0', 'n3', 'n5'] if glob.glob(os.path.join(TMP_DIR, f'glg_ctime_{d}_240323_v*.pha'))}
+    if len(det_files) == 3:
         f_ref = df_cat[df_cat['flare_id'].astype(str) == '2403230702']
         if len(f_ref) > 0:
             rr = f_ref.iloc[0]
@@ -1086,7 +1729,6 @@ def main():
                     ve_strict = (exp_b >= 0.175) & (exp_b <= 0.268)
                     raw_d[d] = (tg_d, cts8_d[:, 2] + cts8_d[:, 3], vs_d & ve_strict)
             if len(raw_d) == 3:
-                # Find shared unclipped time range where ALL 3 detectors are simultaneously valid!
                 t_g0 = raw_d['n5'][0]
                 m_sh = raw_d['n5'][2].copy()
                 c_sh = {'n5': raw_d['n5'][1]}
@@ -1100,19 +1742,17 @@ def main():
                     c_d[ok] = raw_d[d][1][idx_m[ok]]
                     m_sh &= v_d
                     c_sh[d] = c_d
-                # Take longest contiguous shared unclipped segment containing the n3 peak
                 ipk_sh = int(np.argmax(np.where(m_sh, c_sh['n3'], -1.0)))
                 a0, a1 = ipk_sh, ipk_sh
                 while a0 > 0 and m_sh[a0 - 1]: a0 -= 1
                 while a1 < len(m_sh) - 1 and m_sh[a1 + 1]: a1 += 1
-                # Trim 12 bins off right edge if near deadtime cliff so all 3 dets share identical unclipped rise/peak
                 if a1 < len(m_sh) - 1 and (a1 - a0) > 80:
                     a1 -= 12
                 t_u = t_g0[a0:a1+1]
                 for d in ['n0', 'n3', 'n5']:
                     C_u = c_sh[d][a0:a1+1]
                     bkg_u = float(np.percentile(C_u, 15))
-                    an_d = analyze_single_flare_counts(t_u, C_u, 0.256, rng, bkg_cts=bkg_u, n_surr=80, z_thr=3.5)
+                    an_d = analyze_single_flare_counts(t_u, C_u, 0.256, rng, bkg_cts=bkg_u, n_surr=199, z_thr=3.5, run_fred_nulls=False)
                     if an_d is not None:
                         det_check[d] = {
                             'peak_snr': an_d['peak_snr'], 'K_test': an_d['K_test'],
@@ -1161,10 +1801,6 @@ def main():
                 'fwhm_med_s': round(float(np.median(fwhms_p)), 3) if fwhms_p else np.nan,
             }
             sens_snr_bw.append(row_s)
-            if bw_label == 'adapt_3.5dt':
-                print(f"  z={zt:.1f} {bw_label}: Nfl={row_s['n_flares_ge6bursts']:2d} (Nint={row_s['total_intervals']:4d}), "
-                      f"L_V={row_s['L_V_median']:.3f}, CV={row_s['CV_median_per_flare']:.3f}, CV>1={row_s['CV_excess_gt1']}, "
-                      f"M={row_s['M_median']:+.3f}, r_Adt={row_s['r_Adt_median']:+.3f}, dt={row_s['dt_med_s']:.2f}s, FWHM={row_s['fwhm_med_s']:.2f}s", flush=True)
 
     sens_cadence = []
     for factor in [1, 2, 4, 8]:
@@ -1182,7 +1818,6 @@ def main():
                 continue
             S2, _, S4, Kc, s2z = exact_poisson_deconvolved_sf(C_rb, lags_c)
             taus_c = lags_c * dt_c
-            # Reference lag ~ max(1.024s, dt_c)
             ir = int(np.argmin(np.abs(taus_c - max(1.024, dt_c))))
             if s2z[ir] >= 4.0 and np.isfinite(Kc[ir]):
                 ks_s.append(float(Kc[ir]))
@@ -1199,7 +1834,7 @@ def main():
                 lvs.append(tr['L_V']); cvs.append(tr['CV'])
                 if np.isfinite(tr['M']): ms.append(tr['M'])
             n_tot_c += 1
-        row_c = {
+        sens_cadence.append({
             'cadence_s': round(dt_c, 3), 'n_flares': n_tot_c, 'n_flares_ge6bursts': len(cvs),
             'K_ref_median': round(float(np.median(ks_s)), 3) if ks_s else np.nan,
             'gamma_K_median': round(float(np.median(gks)), 4) if gks else np.nan,
@@ -1207,13 +1842,8 @@ def main():
             'L_V_median': round(float(np.median(lvs)), 4) if lvs else np.nan,
             'CV_median': round(float(np.median(cvs)), 4) if cvs else np.nan,
             'M_median': round(float(np.median(ms)), 4) if ms else np.nan,
-        }
-        sens_cadence.append(row_c)
-        print(f"  Cadence={dt_c:.3f}s: N={n_tot_c}, N>=6={len(cvs)}, K_ref={row_c['K_ref_median']}, "
-              f"gK={row_c['gamma_K_median']}, ESS42={row_c['ess_42_median']}, "
-              f"L_V={row_c['L_V_median']}, CV={row_c['CV_median']}, M={row_c['M_median']}", flush=True)
+        })
 
-    # Bootstrap 95% CIs & Population Summary
     def boot_ci(arr, n_b=2000):
         arr = np.asarray(arr, dtype=np.float64); arr = arr[np.isfinite(arr)]
         if len(arr) < 3: return [np.nan, np.nan]
@@ -1227,27 +1857,65 @@ def main():
         vlv = sub_df['L_V'].dropna(); vcv = sub_df['CV_tau'].dropna()
         vM = sub_df['M_tau'].dropna(); vrA = sub_df['r_Adt'].dropna()
         vAcv = sub_df['amp_cv'].dropna(); vdt = sub_df['dt_med_s'].dropna()
-        n_test = int(sub_df['p_K_surr'].notna().sum())
-        n_p01 = int(sub_df['intermittent_p01'].sum())
-        n_p05 = int(sub_df['intermittent_p05'].sum())
+        n_all = max(len(sub_df), 1)
         return {
             'N_flares': int(len(sub_df)),
-            'N_tested_K': n_test,
             'N_flares_ge6_bursts': int(len(vcv)),
-            'intermittent_p01_count': n_p01,
-            'intermittent_p01_frac_all': round(n_p01 / max(len(sub_df), 1), 4),
-            'intermittent_p01_frac_tested': round(n_p01 / max(n_test, 1), 4),
-            'intermittent_p05_frac_tested': round(n_p05 / max(n_test, 1), 4),
+            # Deterministic smooth-pulse null results (primary!)
+            'N_tested_1fred': int(sub_df['p_K_1fred'].notna().sum()),
+            'flag_1fred_p01_count': int(sub_df['flag_1fred_p01'].sum()),
+            'flag_1fred_p05_count': int(sub_df['flag_1fred_p05'].sum()),
+            'K_1fred_median': round(float(sub_df['K_1fred_med'].dropna().median()), 3) if len(sub_df['K_1fred_med'].dropna()) else np.nan,
+            'rchi2_1fred_median': round(float(sub_df['rchi2_1fred'].dropna().median()), 2) if len(sub_df['rchi2_1fred'].dropna()) else np.nan,
+            'N_tested_mfred1': int(sub_df['p_K_mfred1'].notna().sum()),
+            'flag_mfred1_p01_count': int(sub_df['flag_mfred1_p01'].sum()),
+            'flag_mfred1_p01_frac': round(float(sub_df['flag_mfred1_p01'].sum()) / n_all, 4),
+            'flag_mfred1_p05_count': int(sub_df['flag_mfred1_p05'].sum()),
+            'flag_mfred1_p05_frac': round(float(sub_df['flag_mfred1_p05'].sum()) / n_all, 4),
+            'K_mfred1_median': round(float(sub_df['K_mfred1_med'].dropna().median()), 3) if len(sub_df['K_mfred1_med'].dropna()) else np.nan,
+            'gK_mfred1_median': round(float(sub_df['gK_mfred1_med'].dropna().median()), 4) if len(sub_df['gK_mfred1_med'].dropna()) else np.nan,
+            'ess_mfred1_median': round(float(sub_df['ess_mfred1_med'].dropna().median()), 4) if len(sub_df['ess_mfred1_med'].dropna()) else np.nan,
+            'rchi2_mfred1_median': round(float(sub_df['rchi2_mfred1'].dropna().median()), 2) if len(sub_df['rchi2_mfred1'].dropna()) else np.nan,
+            'N_tested_mfred05': int(sub_df['p_K_mfred05'].notna().sum()),
+            'flag_mfred05_p01_count': int(sub_df['flag_mfred05_p01'].sum()),
+            'flag_mfred05_p01_frac': round(float(sub_df['flag_mfred05_p01'].sum()) / n_all, 4),
+            'flag_mfred05_p05_count': int(sub_df['flag_mfred05_p05'].sum()),
+            'flag_mfred05_p05_frac': round(float(sub_df['flag_mfred05_p05'].sum()) / n_all, 4),
+            'K_mfred05_median': round(float(sub_df['K_mfred05_med'].dropna().median()), 3) if len(sub_df['K_mfred05_med'].dropna()) else np.nan,
+            'gK_mfred05_median': round(float(sub_df['gK_mfred05_med'].dropna().median()), 4) if len(sub_df['gK_mfred05_med'].dropna()) else np.nan,
+            'ess_mfred05_median': round(float(sub_df['ess_mfred05_med'].dropna().median()), 4) if len(sub_df['ess_mfred05_med'].dropna()) else np.nan,
+            'rchi2_mfred05_median': round(float(sub_df['rchi2_mfred05'].dropna().median()), 2) if len(sub_df['rchi2_mfred05'].dropna()) else np.nan,
+            # C^infty Multi-Norris (2005) deterministic null + Exact Residual SF
+            'N_tested_1norris': int(sub_df['p_K_1norris'].notna().sum()),
+            'flag_1norris_p01_count': int(sub_df['flag_1norris_p01'].sum()),
+            'N_tested_mnorris': int(sub_df['p_K_mnorris'].notna().sum()),
+            'flag_mnorris_p01_count': int(sub_df['flag_mnorris_p01'].sum()),
+            'flag_mnorris_p01_frac': round(float(sub_df['flag_mnorris_p01'].sum()) / n_all, 4),
+            'flag_mnorris_p05_count': int(sub_df['flag_mnorris_p05'].sum()),
+            'flag_mnorris_p05_frac': round(float(sub_df['flag_mnorris_p05'].sum()) / n_all, 4),
+            'flag_mnorris_ess_p01_count': int((sub_df['p_ess_mnorris'] <= 0.01).sum()),
+            'flag_mnorris_ess_p05_count': int((sub_df['p_ess_mnorris'] <= 0.05).sum()),
+            'K_mnorris_median': round(float(sub_df['K_mnorris_med'].dropna().median()), 3) if len(sub_df['K_mnorris_med'].dropna()) else np.nan,
+            'gK_mnorris_median': round(float(sub_df['gK_mnorris_med'].dropna().median()), 4) if len(sub_df['gK_mnorris_med'].dropna()) else np.nan,
+            'ess_mnorris_median': round(float(sub_df['ess_mnorris_med'].dropna().median()), 4) if len(sub_df['ess_mnorris_med'].dropna()) else np.nan,
+            'rchi2_mnorris_median': round(float(sub_df['rchi2_mnorris'].dropna().median()), 2) if len(sub_df['rchi2_mnorris'].dropna()) else np.nan,
+            'N_res_S2_ge4SE_mnorris': int((sub_df['res_S2_z_mnorris'] >= 4.0).sum()),
+            'res_var_frac_mnorris_median': round(float(sub_df['res_var_frac_mnorris'].dropna().median()), 4) if len(sub_df['res_var_frac_mnorris'].dropna()) else np.nan,
+            'res_K_mnorris_median': round(float(sub_df['res_K_mnorris'].dropna().median()), 3) if len(sub_df['res_K_mnorris'].dropna()) else np.nan,
+            # Legacy phase-randomized surrogate (diagnostic reference only; uncalibrated for sharp rises)
+            'legacy_phase_rand_p01_count': int(sub_df['flag_phase_rand_p01'].sum()),
+            'legacy_phase_rand_p05_count': int(sub_df['flag_phase_rand_p05'].sum()),
+            'K_surr_phase_rand_median': round(float(sub_df['K_surr_phase_rand'].dropna().median()), 3) if len(sub_df['K_surr_phase_rand'].dropna()) else np.nan,
+            'ess_surr_phase_rand_median': round(float(sub_df['ess_surr_phase_rand'].dropna().median()), 4) if len(sub_df['ess_surr_phase_rand'].dropna()) else np.nan,
+            # Descriptive shot-noise-deconvolved HXR observables
             'K_1s_median': round(float(vK.median()), 3) if len(vK) else np.nan,
             'K_1s_CI95': boot_ci(vK),
             'K_test_median': round(float(vKt.median()), 3) if len(vKt) else np.nan,
-            'K_surr_median': round(float(sub_df['K_surr_med'].dropna().median()), 3) if len(sub_df['K_surr_med'].dropna()) else np.nan,
             'S3_norm_1s_median': round(float(vs3.median()), 4) if len(vs3) else np.nan,
             'gamma_K_median': round(float(vgK.median()), 4) if len(vgK) else np.nan,
             'gamma_K_CI95': boot_ci(vgK),
             'ess_42_median': round(float(vess.median()), 4) if len(vess) else np.nan,
             'ess_42_CI95': boot_ci(vess),
-            'ess_surr_median': round(float(sub_df['ess_surr_med'].dropna().median()), 4) if len(sub_df['ess_surr_med'].dropna()) else np.nan,
             'p_ess_vs_2': float(stats.wilcoxon(vess - 2.0).pvalue) if len(vess) >= 5 else np.nan,
             'beta_psd_median': round(float(vpsd.median()), 4) if len(vpsd) else np.nan,
             'beta_psd_CI95': boot_ci(vpsd),
@@ -1271,7 +1939,7 @@ def main():
     pop_summary = summarize_subset(df_out)
     pop_summary['N_X_class'] = int(df_out['goes_class'].str.startswith('X').sum())
     pop_summary['N_M_class'] = int(df_out['goes_class'].str.startswith('M').sum())
-    pop_summary['saa_hard_rejected'] = int(saa_rejected)
+    pop_summary['rejected_on_41_catalog_dates'] = int(saa_rejected)
     pop_summary['N_total_rescaled_intervals'] = int(len(tau_all))
     pop_summary['CV_tau_pooled'] = round(float(np.std(tau_all, ddof=1) / np.mean(tau_all)), 4) if len(tau_all) > 5 else np.nan
     pop_summary['fwhm_pooled_median_s'] = round(float(np.median(fwhm_all)), 3) if len(fwhm_all) else np.nan
@@ -1289,32 +1957,52 @@ def main():
 
     cv_summary = {}
     if len(df_cv) > 0:
-        valid_k_both = df_cv.dropna(subset=['gbm_K_test', 'stix_K_test'])
-        valid_e_both = df_cv.dropna(subset=['gbm_ess42', 'stix_ess42'])
-        valid_lv_both = df_cv.dropna(subset=['gbm_LV', 'stix_LV'])
+        valid_k = df_cv.dropna(subset=['gbm_K_match', 'stix_K_match'])
+        hi_k = valid_k[valid_k['dt_native_s'] <= 2.05]
+        valid_e = df_cv.dropna(subset=['gbm_ess42_match', 'stix_ess42_match'])
+        valid_leg = df_cv.dropna(subset=['stix_matched_flag_phase_rand_p01'])
+        rho_all = stats.spearmanr(valid_k['gbm_K_match'], valid_k['stix_K_match']) if len(valid_k) >= 4 else None
+        rho_hi = stats.spearmanr(hi_k['gbm_K_match'], hi_k['stix_K_match']) if len(hi_k) >= 4 else None
         cv_summary = {
-            'n_coobserved': int(len(df_cv)),
+            'n_coobserved_in_54': int(len(df_cv)),
             'n_att_in_false': int((~df_cv['att_in']).sum()),
+            'n_rcr_zero': int((df_cv['rcr'] == 0).sum()),
             'median_pearson_r': round(float(df_cv['pearson_r'].median()), 4),
             'min_pearson_r': round(float(df_cv['pearson_r'].min()), 4),
             'max_pearson_r': round(float(df_cv['pearson_r'].max()), 4),
             'median_comp_var_frac': round(float(df_cv['comp_var_frac'].median()), 4),
-            'intermittency_classification_agreement': round(float((df_cv['gbm_intermittent'] == df_cv['stix_intermittent']).mean()), 4),
-            'n_pairs_both_K': int(len(valid_k_both)),
-            'gbm_K_med_paired': round(float(valid_k_both['gbm_K_test'].median()), 3) if len(valid_k_both) else None,
-            'stix_K_med_paired': round(float(valid_k_both['stix_K_test'].median()), 3) if len(valid_k_both) else None,
-            'K_spearman_r': round(float(stats.spearmanr(valid_k_both['gbm_K_test'], valid_k_both['stix_K_test']).statistic), 4) if len(valid_k_both) >= 4 else None,
-            'n_pairs_both_ess': int(len(valid_e_both)),
-            'gbm_ess42_med_paired': round(float(valid_e_both['gbm_ess42'].median()), 4) if len(valid_e_both) else None,
-            'stix_ess42_med_paired': round(float(valid_e_both['stix_ess42'].median()), 4) if len(valid_e_both) else None,
-            'n_pairs_both_LV': int(len(valid_lv_both)),
-            'gbm_LV_med_paired': round(float(valid_lv_both['gbm_LV'].median()), 4) if len(valid_lv_both) else None,
-            'stix_LV_med_paired': round(float(valid_lv_both['stix_LV'].median()), 4) if len(valid_lv_both) else None,
+            'gbm_K_med_matched_all': round(float(valid_k['gbm_K_match'].median()), 3),
+            'stix_K_med_matched_all': round(float(valid_k['stix_K_match'].median()), 3),
+            'K_spearman_r_all': round(float(rho_all.statistic), 4) if rho_all is not None else None,
+            'K_spearman_p_all': float(rho_all.pvalue) if rho_all is not None else None,
+            'n_high_cadence_le2s': int(len(hi_k)),
+            'gbm_K_med_matched_le2s': round(float(hi_k['gbm_K_match'].median()), 3) if len(hi_k) else None,
+            'stix_K_med_matched_le2s': round(float(hi_k['stix_K_match'].median()), 3) if len(hi_k) else None,
+            'K_spearman_r_le2s': round(float(rho_hi.statistic), 4) if rho_hi is not None else None,
+            'K_spearman_p_le2s': float(rho_hi.pvalue) if rho_hi is not None else None,
+            'n_pairs_both_ess': int(len(valid_e)),
+            'gbm_ess42_med_paired': round(float(valid_e['gbm_ess42_match'].median()), 4) if len(valid_e) else None,
+            'stix_ess42_med_paired': round(float(valid_e['stix_ess42_match'].median()), 4) if len(valid_e) else None,
+            'cat_vs_stix_mfred05_flagged': f"{int(df_cv['cat_flag_mfred05_p01'].sum())}/{len(df_cv)} vs {int(df_cv['stix_flag_mfred05_p01'].sum())}/{len(df_cv)}",
+            'cat_vs_stix_mfred1_flagged': f"{int(df_cv['cat_flag_mfred1_p01'].sum())}/{len(df_cv)} vs {int(df_cv['stix_flag_mfred1_p01'].sum())}/{len(df_cv)}",
+            'cat_vs_stix_mnorris_flagged': f"{int(df_cv['cat_flag_mnorris_p01'].sum())}/{len(df_cv)} vs {int(df_cv['stix_flag_mnorris_p01'].sum())}/{len(df_cv)}",
+            'median_resid_r_1norris_le2s': round(float(hi_k['resid_r_1norris'].median()), 4) if len(hi_k) else None,
+            'min_resid_r_1norris_le2s': round(float(hi_k['resid_r_1norris'].min()), 4) if len(hi_k) else None,
+            'max_resid_r_1norris_le2s': round(float(hi_k['resid_r_1norris'].max()), 4) if len(hi_k) else None,
+            'median_resid_r_mnorris_le2s': round(float(hi_k['resid_r_mnorris'].median()), 4) if len(hi_k) else None,
+            'n_sig_resid_r_mnorris_p05_le2s': int((hi_k['resid_p_mnorris'] <= 0.05).sum()) if len(hi_k) else 0,
+            'legacy_phase_rand_n_ge25': int(len(valid_leg)),
+            'legacy_phase_rand_stix_vs_cat_agree': int((valid_leg['stix_matched_flag_phase_rand_p01'] == valid_leg['cat_flag_phase_rand_p01']).sum()) if len(valid_leg) else 0,
+            'legacy_phase_rand_stix_vs_cat_TP_FP_FN_TN': [
+                int(((valid_leg['stix_matched_flag_phase_rand_p01'] == True) & (valid_leg['cat_flag_phase_rand_p01'] == True)).sum()),
+                int(((valid_leg['stix_matched_flag_phase_rand_p01'] == True) & (valid_leg['cat_flag_phase_rand_p01'] == False)).sum()),
+                int(((valid_leg['stix_matched_flag_phase_rand_p01'] == False) & (valid_leg['cat_flag_phase_rand_p01'] == True)).sum()),
+                int(((valid_leg['stix_matched_flag_phase_rand_p01'] == False) & (valid_leg['cat_flag_phase_rand_p01'] == False)).sum()),
+            ] if len(valid_leg) else [0, 0, 0, 0],
         }
 
-    # Save empirical flare parameter arrays for Pillar 2 exact matched forward-modeling!
     np.savez_compressed(
-        '.tmp/PC-007888/obs_pooled_arrays.npz',
+        os.path.join(TMP_DIR, 'obs_pooled_arrays.npz'),
         tau_all=tau_all, raw_dt_all=raw_dt_all, fwhm_all=fwhm_all,
         dur_arr=df_out['dur_imp_s'].values,
         pk_exc_arr=df_out['peak_exc_cts_bin'].values,
@@ -1334,19 +2022,20 @@ def main():
         'sensitivity_cadence': sens_cadence,
         'wall_time_s': round(time.time() - t0_all, 2),
     })
-    with open('submission/PC-007888/pillar1_obs_results.json', 'w') as f:
+    with open(os.path.join(SCRIPT_DIR, 'pillar1_obs_results.json'), 'w') as f:
         json.dump(out_json, f, indent=2, allow_nan=False)
 
-    print("\n=== 5. FINAL POPULATION SUMMARY (ALL vs SNR>=35 vs SNR>=80) ===", flush=True)
-    for lbl, d in [('ALL(SNR>=15)', pop_summary), ('SNR>=35', strat['SNR_ge_35']), ('SNR>=80', strat['SNR_ge_80'])]:
-        print(f"  {lbl:12s}: N={d['N_flares']:2d} (N>=6={d['N_flares_ge6_bursts']:2d}) | "
-              f"int_p01={d['intermittent_p01_frac_tested']:.3f} ({d['intermittent_p01_count']}/{d['N_tested_K']}), "
-              f"K_1s={d['K_1s_median']} (surr={d['K_surr_median']}), gK={d['gamma_K_median']}, ESS={d['ess_42_median']}, "
-              f"beta_psd={d['beta_psd_median']} | L_V={d['L_V_median']}, CV={d['CV_tau_median']}, M={d['M_tau_median']}, amp_cv={d['amp_cv_median']}", flush=True)
-    print("\n=== 6. LEFT-TRUNCATED MEMORYLESSNESS TEST ===", flush=True)
-    for r in left_trunc:
-        print(f"  tau>{r['tau_cut']:4.2f} (N={r['n_excess']:3d}): CV_ex={r['CV_excess']:.4f}, KS_D={r['KS_D_vs_Exp']:.4f} (p={r['KS_p_vs_Exp']:.3e})")
-    print(f"\nDone in {out_json['wall_time_s']}s. Saved strict RFC-8259 JSON to submission/PC-007888/pillar1_obs_results.json", flush=True)
+    print(f"\n=== 5. DONE IN {out_json['wall_time_s']}s ===", flush=True)
+    print(f"  Pop medians (N=54): K_test={pop_summary['K_test_median']} | 1-FRED={pop_summary['K_1fred_median']} | "
+          f"MF(1s)={pop_summary['K_mfred1_median']} | MF(0.5s)={pop_summary['K_mfred05_median']} | "
+          f"M-Norris={pop_summary['K_mnorris_median']} | legacy={pop_summary['K_surr_phase_rand_median']}")
+    print(f"  Pop ESS (N=54):     obs={pop_summary['ess_42_median']} | MF(1s)={pop_summary['ess_mfred1_median']} | "
+          f"MF(0.5s)={pop_summary['ess_mfred05_median']} | M-Norris={pop_summary['ess_mnorris_median']}")
+    print(f"  Pop gamma_K (N=54): obs={pop_summary['gamma_K_median']} | MF(1s)={pop_summary['gK_mfred1_median']} | "
+          f"MF(0.5s)={pop_summary['gK_mfred05_median']} | M-Norris={pop_summary['gK_mnorris_median']}")
+    print(f"  Exact res SF (M-Norris): N_ge4SE={pop_summary['N_res_S2_ge4SE_mnorris']}/54, "
+          f"med_var_frac={pop_summary['res_var_frac_mnorris_median']}, med_res_K={pop_summary['res_K_mnorris_median']}")
+    print(f"  STIX in-54 summary: {cv_summary}", flush=True)
 
 
 if __name__ == '__main__':
