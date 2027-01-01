@@ -1,0 +1,7 @@
+
+\head{Four synchronized slices.} At 128 poles and 1,470 km, divide the signal between four overlapping bands \cite{drayss}. Each requires $\pm41.84$ GHz at baseband, 1,920 complex samples and signed eight-bit control. The receiver spans the combined bandwidth of about 320 GHz. With alignment and 5\% receiver noise we obtain $.40948\pm.02413,.07909\pm.00441$. Adding 10\% launch noise and random phase and delay errors (standard deviations $.02$ rad and $.25$ ps) gives $.38748\pm.02891,.07824\pm.00488$. The latter shifts from the paired reference are $-.01790\pm.01745,-.00038\pm.00273$. The signs survive, with substantial uncertainty about the magnitude of the changes. On the first four noisy pairs a joint grid refinement changes the received contrasts by RMS below $.000019,.000006$.
+\begin{figure}[htbp]
+\centering\plot{optics}
+\caption{\textbf{Optical simulations.} Downstream contrasts with $1.96$ standard errors over paired draws. Open squares are the reference fields. The 32-pole rows use 128 pairs, the 128-pole rows 32 pairs, and the 256-pole rows 12 pairs. The 15 GHz rows include receiver models. The four-slice rows include 5\% receiver noise. The 10\% case adds transmitter noise and errors in synchronization. The other cutoff tests use the propagated samples before receiver noise.}
+\label{fig:optics}
+\end{figure}

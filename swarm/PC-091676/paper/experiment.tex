@@ -1,0 +1,89 @@
+
+\section{A null experiment with identical global spectra}\label{sec:test}
+
+\subsection{Two launch patterns}
+Here is a finite-radius example designed so a failure of the free model can be seen in a single contrast. Index the streams by $j=0,1,2$, with centers $c_j=(j-1)/2+\ii$ and radius $a=1/5$. Define
+\[
+ g_j(z)=\frac{3}{\pi a^2}(1-|z-c_j|^2/a^2)_+^2,\quad
+ f_0=\sum_{j=0}^2\rho_j(X) g_j(z),\quad
+ C=\begin{pmatrix}-1&1&0\\1&0&-1\\0&-1&1\end{pmatrix}.
+\]
+Write $b_{d,w}$ for a symmetric cap equal to one up to radius $d$, then falling to zero over width $w$ as $1-10u^3+15u^4-6u^5$ in fractional distance $u$. Take $b=b_{0,0.5}$ and $B=b_{1.65,0.7}$. The signs $+,-$ give patterns A and B,
+\begin{align*}
+ \rho_j(X)&=\alpha_j B(X)+\gamma_j b(X-d_j)
+             \ \pm\ .066\sum_{k=0}^2 C_{jk} b(X-(k-1)),\\
+ \alpha&=(.082,.088,.076),\qquad \gamma=(.011,.013,.014),
+   \qquad d=(.57,-.48,.31).
+\end{align*}
+These smooth caps give independent order-one changes in the three coexisting populations. The three patch masses are $.3335,.3585,.311$, so $M=1.003$. On the occupied spectrum the certificate bounds $Kf_0$ by $.720$. For example at $z=c_0$ and launch $X=0$, pattern A gives $K f_0>0.60$ by the radial formula in the certificate. The collision correction is large.
+
+Rows of $C$ sum to zero, keeping $m$ fixed. Columns sum to zero, keeping the launch mean intensity fixed at every $X$. At $T=1/2$ a freely moving label with $z=c_j+a\omega$ carries the bump center $k-1$ to $k-j-2a\Re\omega$. The sum of coefficients on each diagonal $k-j=\text{constant}$ also vanishes. The normalized internal distribution and height weight are common to the three patches. Consequently the free intensities agree \emph{pointwise}, even with the full velocity spread.
+
+\begin{figure}[htbp]
+\centering\plot{profiles}
+\caption{\textbf{The design and a finite realization.} Top, the three prescribed launch populations on each disk. Bottom, the actual amplitude profiles of a single 128-pole pair sharing the entire spectrum, ranks and microscopic factors. The IQ arrays and complex fields are in \texttt{launch\_pair.npz}.}
+\label{fig:profile}
+\end{figure}
+
+\subsection{Prediction without fields}
+Let $I[a,b]$ denote the integral of the local mean intensity $4\int\eta f\,dA$ from $X=a$ to $X=b$, and $n_j[a,b]$ the analogous population on disk $j$. Denote subtraction of B from A by $\Delta_{AB}$. Use
+\begin{align*}
+ \mathcal C&=\Delta_{AB}\big(I[-1,0]-I[0,1]\big),&
+ \mathcal S&=\Delta_{AB}\big(n_2[-1,0]-n_0[0,1]\big).
+\end{align*}
+The primary statistic $\mathcal C$ was fixed before the field simulations. $\mathcal S$ is a second statistic suggested by the target-only spectral pattern. Both vanish for free streaming at $T=1/2$. For $\mathcal S$ the two signed bumps of stream 2 reach the two ends of the left cell with a symmetric internal velocity spread, giving identical integrals, and likewise for stream 0 in the right cell. At launch $\mathcal C=0$ and $\mathcal S=-.066$.
+
+\head{Computer-assisted result.} The predictions from \eqref{flow} at $T=1/2$ obey
+\begin{equation}
+       \boxed{\quad .442552\le\mathcal C\le .444125,\qquad
+                     .083153\le\mathcal S\le .083562.\quad}                  \label{cert}
+\end{equation}
+The numerical values are $.4433452$ and $.0833583$. To certify the contrasts take a trial cumulative $\widehat F$, set $\widehat h=X-K(\widehat F-m/2)$ and $e=\widehat F-H(\widehat h-vT,\cdot)$. For a nonnegative secant $p$ the error $d=\widehat F-F$ solves $d+pKd=e$. For a test $\psi$, let $(I+Kp)w=\psi/\eta$. Symmetry in $\eta\,dA$ gives $\int \psi d\,dA=\int\eta we\,dA$. For $\psi=\eta$, $0<w\le1$ by the argument in Sec.~\ref{sec:rule}. For $0\le\psi\le1$ on these patches, $G(pw)$ solves
+$(-\Delta+2\pi p/\eta)G(pw)=(2\pi p/\eta)\psi$.
+Barriers $0$ and $5\eta/4$ give $|w|\le5/4$ on the patches. Thus a weighted absolute residual suffices even if direct fixed-point iteration would not contract. The directory \texttt{certificate/} contains integer trial coefficients and two standalone verifiers. The sharper one, \texttt{precise.cpp}, gives \eqref{cert}. It integrates the disk potentials analytically, combines two signed errors by the mean-value theorem and bounds the residual on each square by a quadratic expansion with outward-rounded integer arithmetic. No accuracy of the candidate solver is assumed.
+
+\subsection{Direct field readout and controls}
+\head{Numerical experiment.} We generated one field per pattern per draw by \eqref{dress}, evaluated through \eqref{res} with a convenient orientation. A direct spatial integration with just the sampled $q_N$ and mesh spacing as data provides $a$ on a probe set. Define $m_r(c)$ as the angular mean of $\log|a(c+r\ee^{\ii\theta})|$. Then
+\begin{equation}
+        \frac{m_{r_2}(c)-m_{r_1}(c)}{\log(r_2/r_1)}
+        =\sum_{a(w)=0}
+          \left[\frac{\log(r_2/|w-c|)}{\log(r_2/r_1)}\right]_{[0,1]} . \label{jensen}
+\end{equation}
+Here brackets clip to the indicated range, with value one at the center. This is Jensen's formula. Use radii $(.20,.29)$ about each disk, which isolate the population in the limit. The transition annulus also accepts some cut-induced roots at finite $N$. Smaller radii $(.073,.154)$ probe the interior. Measure intensity by spatial integration of $|q_N|^2$. Convert integrated counts and intensities to densities by dividing by physical cell length. The isolated-position control inverts the same data with $Y_i=U_i$, so the comparison isolates the compression rule.
+
+\begin{figure}[htbp]
+\centering\plot{readout}
+\caption{\textbf{Field-only spectroscopy and transport.} Top, density in disk 2 at launch. Middle, the same left-moving population at $T=1/2$. Bottom, mean intensity at that time. Stairs represent quarter-unit averages. Dots show the average over \countPairs{} pairs at $N=4{,}096$ with $1.96$ standard errors, often smaller than the marker. The orange control is the isolated-position launch measurement in the top row and free transport of the targets in the lower two rows.}
+\label{fig:readout}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\caption{Paired field results at $T=1/2$. Uncertainties are one standard error across independent pairs. The last two columns are RMS errors of the ensemble mean, pooling quarter-unit cells in $[-2,2]$, both patterns and all three bands, against kinetic and free propagation.}
+\label{tab:results}
+\begin{tabular}{rrrrrr}
+\toprule
+$N$ & Pairs & $\mathcal C$ & $\mathcal S$ & Kinetic & Free\\
+\midrule
+\csname @@input\endcsname table.tex 
+\bottomrule
+\end{tabular}
+\end{table}
+
+A finite-size offset can exceed the sampling error at small $N$. We keep all sizes, both signs and all trials. Table~\ref{tab:results} uses the paired uncertainty, since the two waveforms share the same entire pole list. \resultscomment{}
+The mesh, contour resolution, taper, field synthesis and ensemble checks are in \refdoc{numerics}. Spectral imaging using the Laplacian in \eqref{count} also resolves redistribution \emph{inside} a band. At $N=2{,}048$ projecting the maps off the three original radial shapes gives a measured coefficient $0.977\pm0.013$ along the predicted shape change from the launch templates, normalized to one for the kinetic prediction. The test uses 64 paired fields.
+
+\begin{figure}[htbp]
+\centering\plot{maps}
+\caption{\textbf{Spectral information inside the bands.} A minus B at $T=1/2$, averaged over cells of width $0.5$ with the indicated centers. Vertical coordinate $\Im z$, horizontal coordinate $\Re z$. Each pixel uses the same smooth test for all three rows. The field row averages 64 pairs at $N=2{,}048$. The scattering reader takes only complex samples and their spacing. See \texttt{meter.py}.}
+\label{fig:maps}
+\end{figure}
+
+\head{Finite checks with rigorous error bounds.}
+For specified binary inputs we separately enclose the exact cut-field observables with complex ball arithmetic. In one check using the first pair at each of $N=512,2{,}048,4{,}096$, all three integer counts at radius $.245$ in both unit cells, both patterns and at both times agree with the independent direct readout. These 72 comparisons also agree using only 16 angular samples on each of two nearby circles with rounding. In contrast, direct winding at 32 angles missed every count. At sufficiently many angles winding agrees. The verification evaluates the window transfer at the cuts, counts roots by analytic enclosures and bounds the effect of every omitted residue. It is separate from the receiver. \input{certified}\ See \refdoc{large-pairs} and \refdoc{gap}.
+
+\subsection{A second pair invisible to every free intensity measurement}
+Even all free propagation distances can fail. Take an inner disk and outer annulus around each of $\ii$ and $2\ii$. Exchange the local populations of the two radial shapes at the first height and make the opposite exchange at half strength at the second. Use the same radial shapes at both heights. The circular mean property keeps \emph{every} local harmonic spectral moment fixed. The projected changes in $\int\eta f\,d\eta$ at each $\xi$ cancel because the height weights differ by a factor of two after the odd part is integrated out. This keeps all freely propagated intensity profiles identical. Choose a spatial modulation of zero integral, keeping $m$ unchanged. The exact test is in \texttt{shell-cert/}.
+
+At $T=1.5$ the interacting A-minus-B mean intensity on $[-.5,.5]$ lies in $[.2396,.2759]$ by a separate residual certificate. The direct fields give $.2418\pm.0150$, $.2645\pm.0080$ and $.2665\pm.0078$ at $N=256,1{,}024,2{,}048$ on 128, 96 and 64 pairs respectively. The local spectra distinguish preparations whose entire free intensity movies would agree. An exact construction in \refdoc{invisible} goes further. It preserves all local harmonic currents and the initial fourth moment as well. For that pair the first nonzero intensity difference is of fourth order in propagation time.
+

@@ -1,0 +1,34 @@
+
+\section{Finite waveforms and optical scales}
+\input{optical}
+
+\section{Resolution, fluctuations and limitations}\label{sec:scope}
+Theorems~\ref{th:main} and~\ref{th:transfer} and the two null tests are the main results. The following refinements have separate derivations in the indicated supplements. They distinguish the behavior of a prescribed local spectrum from that of a particular optical waveform.
+
+\head{Every growing cell.} For the independent launch the local convergence holds in probability whenever $\ell\to\infty$ and $\ell/L\to0$. Let $Y_\psi$ be a cut-field sum with a smooth or two-circle spectral test $\psi$, or the intensity integral with $\psi=4\eta$. At a limiting observation point,
+\[
+ \frac{Y_\psi-L\int\psi\,\delta F\,dA}{\sqrt\ell}
+ \ \Rightarrow\ {\cal N}\left(0,\int f(\mathcal D\psi)^2\,dA\right),
+ \qquad
+ \mathcal D\psi=\eta(I+Kp)^{-1}(\psi/\eta),\quad p=\frac{f}{1-Kf}.
+\]
+Here $f(\mathcal D\psi)^2$ denotes the density times a squared weight. For intensity the weight is $4\eta(1-Kf)$, as in the ballistic-correlation prediction \cite{char}. The proof in \refdoc{mesoscopic} conditions on the optimal channel assignment at a common cut and counts only new crossings. The joint covariance is the weighted overlap of the windows transported at speed $s(z)$. For macroscopic cells the fixed pole count and common samples across patterns matter. The covariance includes those corrections in \refdoc{fluctuations}. The leading error of a particular draw is predictable from its labels. The next layer of crossings has scale $L^{1/4}$, with a Gaussian mixture limit proved in \refdoc{second-order}. At 4,096 poles the downstream intensity contrast correlates at .959 with the label prediction. Subtracting the linear response leaves .285 of the original RMS error. For the population contrast the figures are .960 and .289. See \refdoc{numerics}, Sec.~7.
+
+\head{Suppressing sampling fluctuations.} There is also a deterministic choice of the common labels for a finite list of prescribed planes and patterns. For every spatial cut on those planes the two errors in \eqref{loga}--\eqref{int} are $O(\log^7(2+N))$ for $\ell\gg\log^7(2+N)$, uniformly over all phases. To obtain this, balance simultaneous box counts in $(\xi,\eta,X(T))$, where $h(X(T),T,z)=Y+vT$ for each design plane. A rounding argument gives $O(\log^6(2+N))$ box discrepancy. Integrating that error against the truncated logarithm costs one further logarithm. A local analytic small-value estimate replaces the random scalar projection at a probe. See \refdoc{balanced}. In a separate numerical heuristic, adjusting Sobol ranks using only the target thresholds at launch and $T=1/2$ reduces the RMS single-draw error of $\mathcal C$ at 4,096 poles from .0234 for independent labels to .0017 in 16 adjusted pairs. The improvement is weaker at a held-out intermediate time. This is a different microscopic sampling law.
+
+\head{Fixed windows.} In the independent protocol the local complex field itself converges in distribution, including its derivatives on compact space-time sets. The limit is stationary. To sample it, use signed Poisson points $(z_i,s_i,d_i)$ with intensity $p(z)\,dA\,dd/(2\eta)$ for each sign, $d\ge0$. Condition on
+\[
+        \sum_{i\in J}d_i+\sum_{i\ne j\in J}s_i s_jG(z_i,z_j)\ge0
+              \quad\text{for every finite subset }J .
+\]
+This is precisely nonnegative cost of a simultaneous reversal of channels at the maximum of the Cauchy weight. The acceptance probability is
+$\det_2(I+\sqrt{p/\eta}\,G\sqrt{p/\eta})>0$, the Hilbert--Schmidt regularized determinant. Use independent uniform phases with the residue magnitudes in \eqref{res}. See \refdoc{local-law}, \refdoc{normalization} and \refdoc{local-tests} for the infinite reconstruction, sampling checks and proof of the intensity and fourth-moment formulas \cite{moments} for this law.
+
+\head{A warning about unweighted counts.} The two terms in \eqref{cut} can compete at spectral height $O(1/\ell)$. A rectangular cut can then add a random number of shallow poles of order $\ell$ while their combined contribution to the integrated intensity stays tight. The limit measure on the closed half-plane in \refdoc{edges} includes a random term on the line. For two finite examples we certify 29 and 118 shallow zeros. Use compact spectral tests around the occupied bands or a threshold below the support but above zero. An analysis of the real-frequency delay response in \refdoc{delay} gives another positive spectral measure with controlled boundary error.
+
+\head{Locating a pole.} With the full-line field, use the normalized squared norm of a pole's decaying eigenfunction as its position density. Its mean, fixed quantiles and maxima follow $X(T)$ to vanishing Euler error, simultaneously for all poles. A further pole can be pinned to physical accuracy $O_{\prob}(1)$ by balancing the two background column norms at the desired point. Its sub-Euler displacement has diffusive fluctuations in the dressed relative-speed form of quasiparticle diffusion \cite{diffusion}. In a symmetric plateau, inserting it at $\ii$ gives a predicted variance rate $1.028$ against $0.781$ with undressed inputs. Shooting the measured field gave $1.026\pm0.050$ and $1.092\pm0.053$ with 512 and 1,024 background poles. See \refdoc{tracers}. The continuum speed as a function over the whole spectral plane above the line even determines $f$ by differential inversion, as shown in \refdoc{velocity}.
+
+\head{Range of the conclusion.} The measured long-window limits persist with arbitrary phase choices and bounded position errors, as proved in \refdoc{phases}. Such freedom can change rare peaks and higher moments. The local random field law is a property of the specified independent preparation. The sharp admissibility test for robust weak preparation is $G f\le\eta$. The supplements \refdoc{admissibility}, \refdoc{wide} and \refdoc{boundary} address equality and spectral distributions approaching the line. Their general transport assertion uses a monotone cumulative and is weaker than a smooth velocity PDE.
+
+For the laboratory the main uncertainty is how a calibrated transmitter and receiver preserve the contrast over long propagation. The most informative next test is a paired replay with both quadratures recorded immediately after synthesis, again at the output, and a matched run at low power for the linear response. Compare the measured launch populations first. Then use the actual transmitted envelope in a separate forward propagation calculation. This separates a miss in preparation from a failure of collective transport under the measured fiber dynamics.
+

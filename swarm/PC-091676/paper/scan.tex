@@ -1,0 +1,41 @@
+
+\subsection{One scan from a fixed endpoint}\label{sec:scan}
+There is a substantial reduction in the measurements needed in Theorem~\ref{th:transfer}.
+
+\begin{theorem}[One fixed endpoint]\label{th:prefix}
+Choose any $a<b$ strictly enclosing the spatial support in slow coordinates. Use only the launch spectra of $[La,LU]$ for $U$ in a fixed countable dense subset of $(a,b)$ and at $U=b$. Suppose these measures divided by $L$ converge vaguely in the open upper half-plane to $F_0(U)\,dA$. It suffices also to check the \emph{upper} bound on limiting total energy in Theorem~\ref{th:transfer}. All its conclusions follow.
+\end{theorem}
+
+This uses one forward integration per probe. Even the complementary half of the scan can be omitted. The proof is in \refdoc{prefix}. We include the main steps because exponential cancellation of a scalar component could otherwise invalidate this reduction.
+
+\head{Detecting projection loss.} Truncate to the record. Denote the limiting negative log of the left column norm by $p_U$ and that of the scalar by $\lambda_U$. By the zero data, $\lambda_U=\Phi_U+h_U$ with $h_U$ nonnegative harmonic. At $b$ the energy budget forces $h_b=0$, so $p_U\le V$. The norm log is $2\eta$-Lipschitz in $U$. If $p_U<\Phi_U$ on a set of positive area, a uniform positive gap between $\lambda$ and $p$ on a set of positive area persists at neighboring measured ends. If $p_U>\Phi_U$, then at neighboring ends $h$ is bounded below at some interior probes. The family of these harmonic remainders has compact closure by \eqref{budget}. No member of that closure is dominated everywhere by $V$, by the maximum principle. A finite cover gives a finite choice of disks on which $h>V$ by a fixed margin. One choice must occur densely in a subinterval. Thus in both cases, near a discrepancy there is a spatial subinterval with $\lambda-p$ strictly positive by a uniform margin on a common bounded set of probes of positive area at a dense set of ends.
+
+Consider two such ends, very close. Since the first component is exponentially suppressed at both, the 12 entry of the unnormalized transfer between them is exponentially small on a fixed fraction of that spectral set. The submean inequality and growth bound $\exp(L|\Im z|\,\Delta U)$ give the same on a fixed disk. By three circles and reflection both off-diagonal entries are exponentially small on any disk $|z|\le R$ \emph{with exponent bounded away from zero independently of $R$}, by requiring the spatial gap sufficiently short depending on $R$. Use a third radius proportional to $R^2$.
+
+Subdivide between observed ends this finely. The determinant gives zero-free diagonal entries on the disk. At high probes, fixed independently of $R$, $\lambda=O(1/\eta)$ by \eqref{budget} and harmonicity, so each scalar propagates by its diagonal entry with exponentially negligible relative error. The sum of negative logs of the normalized 11 entries is harmonic on the disk, at most $o(1)$ in its lower half by the determinant, with uniformly bounded horizontal integrals upstairs by the \emph{sum} of segment energies. The area mean gives an upper bound $O(1/R)+o(1)$ at the high probes. Thus $\lambda$ is unchanged there. By harmonic continuation outside the occupied spectrum and zero boundary data of the potential difference, the change in $h$ vanishes everywhere. Positivity of the Green kernel forces zero target mass between the ends. Consequently $p_U=\Phi_U$ wherever the spatial density is positive, and monotonicity gives equality elsewhere.
+
+\head{Recovering the opposite direction.} If the sum of the two column norm losses is strictly below $V$, the two unit directions are exponentially close up to phase. The deficit then has spatial derivative $2\eta-2\partial_U\Phi_U>0$ by the column equations. It cannot return to zero at the right end. Hence the second loss is $V-\Phi_U$. As in the proof above, this determines even the normalized transfer norm between any two inner cuts, allowing removal of truncation through the two short margins.
+
+\head{An alternative using one window length.} Choose any fixed $W>0$ in slow units. The same conclusion follows if we know only the spectra on translates of length $W$, for starts in $\mathbb Q+W\mathbb Z$, with the same total energy bound. Lower bounds on nonnegative spectral tests near the target suffice here. Indeed each translated tiling exhausts the energy budget. Start with prefixes in the left margin and advance their known scalar logs a short distance at a time. For $a<A<C<B$, $B-A=W$, the determinant-one identity
+\[
+ S(a,B)_{11}S(A,C)_{11}= S(a,C)_{11}S(A,B)_{11}+S(C,B)_{12}S(a,A)_{21}
+\]
+for unnormalized transfers gives the new log. The prefix proof on $[a,C]$ and scalar detection give both the overlap log and the norm on $[a,A]$. If $B-C<cW/4$, strict subcriticality makes the first summand exponentially dominant. See \refdoc{fixed-length}. This argument needs a fixed number of steps. For two shrinking mesoscopic lengths and an accuracy hypothesis see \refdoc{two-lengths}.
+
+
+\subsection{Measuring just one local scale}
+Here is a sufficient condition for finer scans, proved in \refdoc{two-lengths}. For a record of length $O(L)$, zero extended, take stride $b=L^\alpha$ with any $0<\alpha<1$. Use every translate by this stride of just two lengths $kb,(k+1)b$, with an integer $k\ge8/c$ where $1-Kf_0\ge c$. Weight the ordinary zero measure by a compact cutoff between zero and one equal to one near $S$. Divide by the actual length. Suppose the error from the corresponding cell average of $f_0$ is $O(L^{-p})$ for some $p>0$ in bounded Lipschitz distance averaged over the scanning windows. Require the energy budget of Theorem~\ref{th:transfer} from above at the same accuracy. Then the conclusion of that theorem holds. The independent prescription satisfies this test with a Lipschitz cutoff.
+
+The reason for the two lengths is a determinant identity for $A(x,y)=(S_{xy})_{11}$ in the unnormalized spatial transfer. For $x<r<s<y$ one has
+\[
+ A(x,y)A(r,s)=A(x,s)A(r,y)+(S_{sy})_{12}(S_{xr})_{21}.
+\]
+If the product of the crossing entries is sufficiently large the logarithms give an approximate additive law. A first difference in the length propagates without geometric amplification. Control of the small-value sets in this step uses mean oscillation estimates and an average over starts. The result concerns the actual two-dimensional spectra. Coarse band measurements only check projections of its hypotheses.
+
+\subsection{Forecast from measured spectra} On a square spectral grid measure continuous bilinear hat weights of the zeros by integrating the scalar log on grid edges. Project the cumulative lists to be nondecreasing. Place the mass of each hat on a circle of radius half the grid spacing about its node. The resulting symmetric Green matrix $G_d$ is positive definite. Tabulate the cumulative mass at each node against $U-(G_d F_0)_k/\eta_k$, imposing a small positive floor on its coordinate slope. Denote the resulting interpolants by $H_k$. At a query $X,T$ solve
+\[
+             u_k=H_k(X+4\xi_k T-(G_d u)_k/\eta_k).
+\]
+This is the optimality condition for a strictly convex objective, with separable terms given by primitives of the inverse graphs. The forecast converges in ordered limits, first with exact measurements and increasing $L$, then refining the two grids and lowering the floor. See \refdoc{forecast} for the proof and algorithm.
+\input{forecast}
+

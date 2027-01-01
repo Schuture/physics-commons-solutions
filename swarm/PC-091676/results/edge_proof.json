@@ -1,0 +1,20 @@
+[
+ {
+  "n": 128,
+  "index": 3,
+  "ell": 127.617148554337,
+  "certified_disks": 29,
+  "scaled_radius": "1/1000000",
+  "total_by_argument_principle": 29,
+  "polygon_segments": 1302
+ },
+ {
+  "n": 512,
+  "index": 15,
+  "ell": 510.468594217348,
+  "certified_disks": 118,
+  "scaled_radius": "1/1000000",
+  "total_by_argument_principle": 118,
+  "polygon_segments": 5738
+ }
+]

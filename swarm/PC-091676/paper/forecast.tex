@@ -1,0 +1,8 @@
+
+\head{Numerical prediction of individual pairs.} The scanner uses complex samples of the launch and the length scale. It receives no pole lists, target density or output traces. We use the first 64 pairs at 512 poles. The spatial stride and spectral grid step are both $1/16$ in their respective scaled units. The forecast predicts variation \emph{between draws}, with correlations $.922,.899$ for $\mathcal C,\mathcal S$. RMS errors are $.02609,.00453$, compared with $.06205,.00993$ for the fixed kinetic limit of the requested pattern and $.44796,.08317$ under free motion of the measured input. Mean errors $-.01064\pm.00300,-.00151\pm.00054$ indicate systematic bias. This exploratory test followed the target-only experiment. On a finer grid (spatial stride $1/32$, spectral step $1/24$, also refining field and log quadratures), RMS errors are $.02277,.00370$, with correlations $.931,.926$. The changes of forecast themselves have RMS $.01926,.00250$. This refinement was extended to 64 after a 12-pair check. See \refdoc{forecast}.
+\begin{figure}[htbp]
+\centering\plot{comparison}
+\caption{\textbf{Predicting fluctuations from complex launch data.} Each point corresponds to one pair of fields at $N=512$. Vertical axes use only a scan of the launch. Horizontal axes use independent direct measurements at $T=1/2$. The horizontal lines assume the specified continuum input pattern without observing a realization.}
+\label{fig:forecast}
+\end{figure}
+

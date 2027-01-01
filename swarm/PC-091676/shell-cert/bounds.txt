@@ -1,0 +1,16 @@
+All bounds in units 1/100000000. Knots 193 modes 65 angular grid 1024 exterior order 36 precision 144
+sign 1
+  patch 0 Kf upper 85862460 weighted error upper at knots, radial, angular 241 16176 7543
+  patch 1 Kf upper 80058770 weighted error upper at knots, radial, angular 1165 7829 66945
+  patch 2 Kf upper 34426409 weighted error upper at knots, radial, angular 6 861 543
+  patch 3 Kf upper 34244542 weighted error upper at knots, radial, angular 68 863 6043
+ weighted CDF 122036549 122253081 core CDF 27402551 27711882
+sign -1
+  patch 0 Kf upper 85862460 weighted error upper at knots, radial, angular 676 22143 13839
+  patch 1 Kf upper 80058770 weighted error upper at knots, radial, angular 1052 8032 64399
+  patch 2 Kf upper 34426409 weighted error upper at knots, radial, angular 12 805 501
+  patch 3 Kf upper 34244542 weighted error upper at knots, radial, angular 73 855 6068
+ weighted CDF 118804519 119041393 core CDF 31017886 31356277
+central intensity difference A-B 23961266 27588475
+height-one inner difference B-A 6612013 7907447
+PASS

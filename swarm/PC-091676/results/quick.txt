@@ -1,0 +1,13 @@
+Exact arithmetic comparison of archived bounds agrees
+N     C          SE         S          SE         RMS differences vs midpoints
+128   0.42491453 0.0095064645 0.080653976 0.0016353431 1.5576623e-05 3.354497e-05
+512   0.43403537 0.0040581425 0.081674599 0.00068762862 3.402872e-06 1.3941976e-05
+2048  0.44340084 0.0020160799 0.083292779 0.00034021292 9.6062448e-07 3.4359543e-06
+4096  0.44221616 0.0014667527 0.083538213 0.0002180496 4.2363131e-07 1.5975388e-06
+Launch forecast main RMS 0.026087629 0.0045302509 correlation 0.92244174 0.89929421
+Launch forecast refine RMS 0.022765449 0.0037009702 correlation 0.93086904 0.92586184
+Time stepper coarse 24 counts agree at both angular spacings, output 0.36462416 0.080318365
+Time stepper base 24 counts agree at both angular spacings, output 0.36458726 0.080318397
+Time stepper fine 24 counts agree at both angular spacings, output 0.36465294 0.080318394
+Four slices / combined errors, C SE S SE 0.38747709 0.028910369 0.078239119 0.0048845035
+PASS

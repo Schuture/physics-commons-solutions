@@ -1,0 +1,36 @@
+{
+ "verified": true,
+ "N": 128,
+ "g": 8,
+ "bits": 4096,
+ "central_cells": [
+  {
+   "T": 0,
+   "changed_phase": false,
+   "energy_center": 512,
+   "energy_error_under_2_to": -1280,
+   "band_count": 128
+  },
+  {
+   "T": 0,
+   "changed_phase": true,
+   "energy_center": 0,
+   "energy_error_under_2_to": -1280,
+   "band_count": 0
+  },
+  {
+   "T": 1,
+   "changed_phase": false,
+   "energy_center": 512,
+   "energy_error_under_2_to": -1280,
+   "band_count": 128
+  },
+  {
+   "T": 1,
+   "changed_phase": true,
+   "energy_center": 0,
+   "energy_error_under_2_to": -1280,
+   "band_count": 0
+  }
+ ]
+}

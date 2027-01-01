@@ -1,0 +1,150 @@
+
+\section{What the field actually measures}\label{sec:proof}
+
+At time $LT$ retain $q_N$ on $[LA,LB]$ of length $\ell=L(B-A)$ and set it to zero outside. Solve the spatial Zakharov--Shabat system
+\[
+ \Phi_x=(-\ii z\sigma_3+R)\Phi,\qquad R=
+   \begin{pmatrix}0&q_N\\-\bar q_N&0\end{pmatrix},\qquad
+ \sigma_3=\diag(1,-1),\quad \Phi(LA)=I .
+\]
+The vacuum-matched coefficient is $a(z)=\ee^{\ii z\ell}\Phi_{11}(LB,z)$. Its upper-half-plane zeros with multiplicity are the measured discrete spectrum. No assigned positions enter this definition.
+
+\begin{theorem}[Independent preparation]\label{th:main}
+Under the hypotheses of Sec.~\ref{sec:rule} write $\delta F=F(B,T,\cdot)-F(A,T,\cdot)$ and $r_N=\sqrt{N\log(2+N)}$. Take bounded deterministic $A,B,T$ possibly depending on $N$, with $\ell/r_N\to\infty$. For any fixed compact $D\Subset\HH$ and any fixed $p_0>0$, except with probability $O(N^{-p_0})$,
+\begin{align}
+ \|\log|a|+L G\delta F\|_{L^1(D)}&\le C r_N,                          \label{loga}\\
+ \left|\int_{LA}^{LB}|q_N(x,LT)|^2\,dx-4L\int\eta\,\delta F\,dA\right|
+      &\le C r_N .                                                       \label{int}
+\end{align}
+The constant can depend on the target, compacts and $p_0$. It is uniform on prescribed bounded parameter sets once $\ell/r_N$ is sufficiently large. The log bound also holds in normalized angle on any fixed finite list of circles inside $\HH$.
+\end{theorem}
+
+For $\phi\in C_c^2(\HH)$ supported in $D$, $\Delta\log|a|$ counts the zeros with weight $2\pi$. Thus \eqref{loga} implies
+\begin{equation}
+ \left|\sum_{a(w)=0,\,w\in\HH}\phi(w)- L\int\phi\,\delta F\,dA\right|
+       \le C r_N\|\Delta\phi\|_\infty/(2\pi).                           \label{count}
+\end{equation}
+Dividing by $\ell$ gives a cell average. At $\ell/L\to0$ the difference between the predicted average and the local value is $O(\ell/L)$ by the Lipschitz bound. This proves the requested local recovery, almost surely on prescribed sequences by summability. Vague convergence gives ordinary counts per length in compact bins with null-area boundaries. In particular this resolves distinct populations even when they contribute the same intensity. It excludes a strip next to the continuous spectrum. Counting every arbitrarily shallow eigenvalue can fail. See Sec.~\ref{sec:scope} and the question about truncation in \cite[Sec.~3.4.3]{fache}.
+
+\subsection{Finite identities}
+Here is a direct proof of Theorem~\ref{th:main}. The accompanying \refdoc{proof} gives another proof using volumes in a Cauchy Gram determinant with one extra logarithmic loss as specified there. The argument here uses small residues and one random complex variable.
+
+Let $Z=\diag(z_i)$, $V=(v_1,\ldots,v_N)$ and $Q_{ij}=\ii v_i^*v_j/(z_j-\bar z_i)$. The exact wave and dressing matrix are
+\begin{equation}
+   q_N=2(VQ^{-1}V^*)_{12},\qquad
+   D(z)=I-\ii VQ^{-1}(z-Z^*)^{-1}V^* .                                 \label{dress}
+\end{equation}
+The letter $D$ now denotes a matrix. $Q$ is the positive Gram matrix of $v_j\ee^{\ii z_j s}$ in $L^2(s>0)$ by independence of distinct exponentials. Nonzero column scalings have no effect. Direct multiplication using $QZ-Z^*Q=\ii V^*V$ and the determinant lemma give
+\[
+ D(z_j)v_j=0,\quad D(\bar z)^*=D(z)^{-1},\quad
+ \det D=\mathcal B=\prod_j\beta_j,\qquad
+ \beta_j(z)=\frac{z-z_j}{z-\bar z_j}.
+\]
+If $D_-$ omits label $j$, one can reconstruct recursively by
+\begin{equation}
+ D(z)=\big[I+(\beta_j(z)-1)yy^*/\|y\|^2\big]D_-(z),\qquad
+                 y=D_-(z_j)v_j.                                        \label{one}
+\end{equation}
+Indeed the right side has the same kernels, symmetry, determinant and limit at infinity. Its right quotient by $D$ and the inverse quotient have removable poles at the simple upper zeros by the kernel conditions. Symmetry removes the lower poles, so the quotient is identity.
+
+For completeness write $D=I+D_1/z+\cdots$ and $\Psi=D\exp[-\ii(zx+2z^2t)\sigma_3]$. Its kernel at each $z_j$ is constant in space and time. Hence the logarithmic derivatives $\Psi_x\Psi^{-1},\Psi_t\Psi^{-1}$ have removable poles there, and by symmetry at the conjugate points. Expansion at infinity gives $U=-\ii z\sigma_3+R$ and $2zU-2D_{1x}$, respectively, where $R=\ii[\sigma_3,D_1]$. Comparing terms of order $z^{-1}$ in the first equation gives $-2D_{1x}=\ii\sigma_3(R_x-R^2)$. Compatibility gives (1). At $x\to-\infty,+\infty$ rescale columns by their dominant entry, giving $D\to\diag(1,\mathcal B),\diag(\mathcal B,1)$ exponentially. This proves reflectionlessness and the stated norming convention. The diagonal part of the derivative formula and the fundamental matrix across the cell give
+\begin{align}
+ \int_{-\infty}^x |q_N|^2\,dx'&=2\ii(D_1)_{11},                        \label{cumul}\\
+ a(z)&=\frac{(D_B)_{11}(D_A)_{22}
+        -\ee^{2\ii z\ell}(D_B)_{12}(D_A)_{21}}{\mathcal B(z)} .       \label{cut}
+\end{align}
+Here $D_A,D_B$ are evaluated at the two ends. The apparent poles in \eqref{cut} are removable by the spatial initial value problem. The anti-Hermitian $R$ gives the entire-function bound
+\begin{equation}
+              \log|a(z)|\le 2\ell\max(0,-\Im z).                       \label{entire}
+\end{equation}
+
+\subsection{Orienting the poles at one cut}
+At a cut $(LX,LT)$ set $r_i=(v_i)_1/(v_i)_2$ and choose two channels by
+\[
+ d_i^0=h(X,T,z_i)-Y_i-v(z_i)T,\qquad
+ s_i=\sgn d_i^0\in\{+1,-1\}.
+\]
+A tie can use either sign. The speed $s(z)$ is distinct from a channel sign. Let $\mathcal B_\pm$ be the products over the two channels. Define the determinant-one matrix
+\[
+ E=D\diag(1/\mathcal B_+,1/\mathcal B_-),\qquad
+ d_i=s_i\Big(\log|r_i|-\sum_{j\ne i}s_jG(z_i,z_j)\Big).
+\]
+The algebra below holds for any signs, including negative $d_i$. The point of the reference signs is to make almost all $d_i$ large and positive.
+
+\head{Residue identity.} The columns of $E=(F_1,F_2)$ obey
+\begin{equation}
+ F_1(z)=e_1+\sum_i\frac{c_i F_2(\alpha_i)}{z-\alpha_i},\qquad
+ F_2(z)=e_2-\sum_i\frac{\bar c_i F_1(\bar\alpha_i)}{z-\bar\alpha_i},
+ \quad \alpha_i=\xi_i+\ii s_i\eta_i,\quad |c_i|=2\eta_i\ee^{-d_i}.      \label{res}
+\end{equation}
+Indeed determinant one and real unitarity give $F_2(z)=(-\overline{(F_1)_2(\bar z)},\overline{(F_1)_1(\bar z)})^{\mathsf t}$. For $s_i=1$ the kernel condition gives $c_i=-2\ii\eta_i\mathcal B_-(z_i)/(r_i\mathcal B_+^{(i)}(z_i))$, where the superscript omits $i$. For $s_i=-1$ the second-column residue coefficient is $-\bar c_i=-2\ii\eta_i r_i\mathcal B_+(z_i)/\mathcal B_-^{(i)}(z_i)$. These are all possible poles, proving \eqref{res}.
+
+For any subset, retaining its $c_i$ unchanged in \eqref{res} again gives such a matrix. Solve the preceding scalar formulas for the new nonzero $r_i$ on the subset and use \eqref{dress}. Call this matrix $E_0$ and let $J$ be the complementary list. The quotient $W=E E_0^{-1}$ has poles only at the points of $J$ and their conjugates. At each shared $\alpha_i$ both matrices factor on the right by $I+c_i e_2 e_1^{\mathsf t}/(z-\alpha_i)$ with a regular determinant-one left factor, and likewise at the conjugate. Thus $W$ has at most simple poles at the remaining points.
+
+Multiplying $W$ by the scalar $\prod_{i\in J}\beta_i$ gives a rational matrix analytic upstairs, unitary on the line, with determinant the square of that product. It factors into $2|J|$ elementary matrices of the form in \eqref{one}. At each determinant zero take a unit kernel vector and divide on the right by its factor, removing one zero with no pole there. When the determinant is one, symmetry removes all remaining poles. Each factor is contractive upstairs, with first coefficient at infinity uniformly bounded. Hence
+\begin{equation}
+  \log\|W(z)\|\le\sum_{i\in J}G(z,z_i),\qquad
+                 \|[z^{-1}]W\|\le C |J| .                              \label{quot}
+\end{equation}
+This step avoids a lower bound on a large oscillatory determinant.
+
+
+\subsection{Only a thin layer can interfere}
+Fix a deterministic probe $z$ on a compact subset of $\HH$. High probability means failure $O(N^{-p_0})$ for any prescribed $p_0$ by choice of constants. The events in this paragraph depend only on $(U_i,z_i)$. With high probability mutual distances and distances from the probe exceed $N^{-b}$ for a sufficiently large fixed $b$ by the bounded area density. Put $g_+(z)=\sum_{s_i=1}G(z,z_i)$ and similarly for channel two. Then
+\begin{equation}
+    g_+=L GF(X,T,\cdot)+O(r_N),\qquad
+    g_-=L G(m-F(X,T,\cdot))+O(r_N).                                    \label{ref}
+\end{equation}
+The same estimates hold at all sample probes $z_i$ with the self term omitted. Indeed the joint law restricted to $s_i=1$ has spectral marginal $F/M$ by \eqref{flow}. Each Green variable has a uniform exponential moment, since exceeding $s>0$ requires distance $O(\ee^{-s})$. Its centered moment generating function is bounded by $\exp(C\theta^2)$ near zero by Taylor's formula. Apply exponential Markov with $\theta$ proportional to $r_N/N$, conditioning first on the omitted point and taking a union bound. The omitted expectation is bounded. The same argument gives the estimate with the weight $\eta_i$.
+
+As $\log|r_i|=2\eta_i L(X-Y_i-v(z_i)T)-\log|\zeta_i|$, it follows that
+\[
+                    d_i=2\eta_i L|d_i^0|+O(r_N).
+\]
+Call $J=\{i:L|d_i^0|\le C_0 r_N\}$ active, with $C_0$ sufficiently large. On its complement $d_i\ge r_N$. The density in $(z_i,d_i^0)$ is bounded by $\|H_y\|_\infty/M$, so with high probability
+\begin{equation}
+ |J|\le C r_N,\qquad \sum_{i\in J} G(w,z_i)\le C r_N                 \label{active}
+\end{equation}
+at $w=z$ and each $w=z_j$ with the self term omitted. For a direct check each independent factor $1+1_{\{i\in J\}}(\ee^{G(w,z_i)}-1)$ has expectation at most $1+C r_N/L$ by integrability of inverse distance in two dimensions. Multiply and use exponential Markov, also with a constant weight for the count.
+
+Retain the inactive labels in $E_0$. In \eqref{res}, the equations for $F_2(\alpha_i),F_1(\bar\alpha_i)$ have off-identity row sums bounded by $C N^{1+b}\exp(-r_N)$ by separation. A Neumann series gives $E_0-I$ exponentially small at the probe and in its first Laurent coefficient. Thus \eqref{quot}--\eqref{active} give
+\begin{equation}
+ \|E(z)\|=\|E(z)^{-1}\|\le\ee^{C r_N},\qquad
+                \|[z^{-1}]E\|\le C r_N .                               \label{E}
+\end{equation}
+This includes all problems with a single label deleted, keeping the original signs, and their evaluation at the omitted pole. In fact deletion changes all remaining margins by at most $C\log N$, so the inactive estimate still holds with $r_N/2$. The proof is uniform over all annular variables.
+
+In $D_{11}=E_{11}\mathcal B_+$ the product contributes $-2\ii\sum_{s_i=1}\eta_i$ to the first Laurent coefficient. Thus \eqref{cumul} and the height estimate give \eqref{int} by subtraction. We also have the correct upper bounds on each column in \eqref{cut}, and matching lower bounds in \emph{norm}, by \eqref{E}.
+
+\subsection{The scalar projection}
+For $a_0=1,2$ we need the lower bound
+\begin{equation}
+     \log|D_{a_0a_0}(z)|\ge -g_{\pm}(z)-C r_N                         \label{scalar}
+\end{equation}
+for the respective channel. If $J$ is empty this follows from $E=E_0$. Otherwise choose its first member $j$ and condition on everything except $\zeta_j$. In \eqref{one} set
+\[
+ \theta_j=z_j x+2z_j^2t,\quad
+ A_j=D_-(z_j)\diag(\ee^{-\ii\theta_j},\ee^{2\eta_j L Y_j+\ii\theta_j}),
+ \qquad y=A_j(1,\zeta_j)^{\mathsf t}.
+\]
+The condition number of $A_j$ is at most $\exp(C r_N)$. Indeed after the deleted matrix is factored as $E_-$ times its two channel products, the ratio of the resulting diagonal moduli has logarithm
+$2\eta_j L d_j^0+O(r_N)$ by \eqref{ref}, and \eqref{E} controls $E_-$ and its inverse. Let $p=D_-(z)e_{a_0}$. Then $\|p\|\ge\exp(-g_{\pm}(z)-C r_N)$, also by \eqref{E}. From \eqref{one},
+\[
+ \|y\|^2 D_{a_0a_0}(z) =
+ (1,\bar\zeta_j)A_j^*
+      [\,p_{a_0}I+(\beta_j(z)-1)p e_{a_0}^*\,]A_j
+ (1,\zeta_j)^{\mathsf t}.
+\]
+The bracket has norm at least $c\|p\|$. Use the other diagonal entry $p_{a_0}$ and the off-diagonal entry with $|\beta_j-1|\ge c$ on the compact. At least one real or imaginary polynomial coefficient in the two real coordinates of $\zeta_j$ thus has modulus at least $c\,s_{\min}(A_j)^2\|p\|$. Indeed the coefficients recover both diagonal entries and the sum and difference of the two off-diagonal entries of the conjugated bracket.
+
+In a fixed square the area where a real quadratic has magnitude less than $\eps$ times a nonzero coefficient is $O(\eps^{1/4})$. In one variable use interpolation at three points separated by a quarter of the small-value set's length, giving $O(\sqrt\eps)$. Apply this first to the coefficient polynomial at threshold $\sqrt\eps$, then in the other variable on the remaining slices. With $\eps=\exp(-r_N)$ and the bounded annular density this gives \eqref{scalar}, since $\|y\|^2\le5\|A_j\|^2$. All conditions used for this step were independent of $\zeta_j$.
+
+\subsection{The two propagation exponents}
+In \eqref{cut} the first term with denominator has log modulus $-L G\delta F+O(r_N)$ by \eqref{ref}, \eqref{E} and \eqref{scalar}. The second has log modulus at most $-2\eta\ell+L G\delta F+O(r_N)$. The separation is extensive because
+\[
+       \eta\ell-LG\delta F=\eta L\,[h(B,T,z)-h(A,T,z)]\ge c_D\ell .
+\]
+The second term is therefore exponentially smaller. This proves the estimate at a deterministic probe. A uniform pointwise lower bound in $z$ would be false at a measured eigenvalue.
+
+Enlarge the compact by an auxiliary disk inside $\HH$. Fubini and Markov give exceptional area and normalized angular measures at most $N^{-6}$ with high probability, by increasing the starting probability exponent. Find a good center in the auxiliary disk, where $\log|a|\ge-C\ell$. Take $R$ large enough that the disk of radius $R$ around any such center contains all probes. On radius $4R$ the log is at most $C_R\ell$ by \eqref{entire}. Jensen's formula bounds the number of zeros up to radius $3R$ by $C_R\ell$. Inside a zero-free circumference between $2R$ and $3R$ remove the zeros by disk Blaschke factors. The remaining harmonic log is at most $C_R\ell$ and at the center at least $-C_R\ell$. Harnack applied to its difference from the upper bound gives an absolute $O(\ell)$ estimate inside radius $R$. Each removed log has uniformly bounded $L^2$ norm there, also on the prescribed circles, by integrability of squared logarithms. Thus $\log|a|$ has $L^2$ norm $O(\ell)$. The discarded error is $O(\ell N^{-3})$ by Cauchy--Schwarz and $0\le LG\delta F\le\eta\ell$. This proves \eqref{loga} and completes the proof.\hfill$\square$
+

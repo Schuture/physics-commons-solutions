@@ -1,0 +1,39 @@
+\section{Finite commands with prescribed discrete data}\label{sec:commands}
+
+Truncating or band limiting a reflectionless wave generally changes its eigenvalues. For fixed real-valued analog controls the correction below can impose them exactly. A different construction of time-limited signals starts from an entire scattering coefficient and adds compatible bound states \cite{shep}.
+
+\head{Growing trains.}
+With probability $1-O(N^{-p_0})$ for any fixed $p_0$, a list of $O(N\log^2 N)$ complex samples and fixed interpolation to angular bandwidth $O(\log^2 N)$ suffices to impose \emph{both} $z_j$ and $b_j$ exactly. One may instead apply a further smooth gate to duration $O(N)$ and impose the same data after gating. One can also require any fixed inverse-power accuracy in $L^1\cap H^1$ relative to the ideal launch. The output can have a continuous spectrum. Here and in \refdoc{exact-drive} actual real numbers are allowed as controls. Rounding to sufficiently many $O(\log N)$ bits gives inverse-power accuracy.
+
+The main point is conditioning. At the most heavily weighted channel assignment let $g_x=\sum_{s_i(x)=1} G(z,z_i)$. Outside inverse-power disks about the poles, for the normalized spatial transfer of the ideal wave,
+\[
+          \|T(x,y;z)\|\le N^C \exp(g_x-g_y), \qquad x\le y .
+\]
+The exponent telescopes in an ordered perturbation expansion, even when the transmission $\mathcal B$ of the whole wave is exponentially small. For an $L^1$ field error of sufficiently small inverse-power norm $\epsilon$ this gives $|a_\infty/\mathcal B-1|\le N^{C'}\epsilon$ there. Rouché controls the new roots. At each one the proportionality is read at a cut where the corresponding channel switches. There the two rescaled column norms are comparable up to polynomial factors. This avoids the exponential sensitivity of substituting a slightly erroneous eigenvalue in a one-sided norming calculation \cite{gelash}.
+
+Consequently the direct discrete data, in pole and local log-norming coordinates, and reflectionless synthesis have polynomial first and second derivative bounds in inverse-power neighborhoods. The interpolant of an exact neighboring wave has arbitrarily small inverse-power error there by bounds on all spatial derivatives from \eqref{res}. Iterate by subtracting the error of the interpolant's actual discrete data from the parameters used to synthesize the next sample list. The derivative of this correction map is small by a difference quotient bound. The iteration contracts. Proofs and precision requirements are in \refdoc{exact-drive}, \refdoc{propagation} and \refdoc{synthesis}.
+
+\head{A propagation bound that includes radiation.}
+Take any wave matching a finite selection of discrete data, and compare with the reflectionless wave $D$ of just those data. At any cut and time set
+\[
+    H=\mathcal D D^{-1}-I,\qquad
+    \delta=\int |q_{\rm actual}|^2\,dx-4\sum_j\eta_j .
+\]
+For an integrable square-integrable wave at that time,
+\begin{equation}
+  \int_{\mathbb R}\|\mathcal D(u)-D(u)\|_F^2\,du
+       =\int_{\mathbb R}\|H(u)\|_F^2\,du=\pi\delta,\qquad
+       \|H(z)\|_F\le\sqrt{\delta/(4\eta)}.                             \label{surplus}
+\end{equation}
+In fact $H$ is bounded analytic upstairs. At the selected simple roots the kernels match, so the singularities are removable. On the line $D$ is unitary and both columns of $\mathcal D$ have norm one, giving $\|H\|_F^2=-2\Re\operatorname{tr} H$. Also $-2Y\Re\operatorname{tr}H(\ii Y)\to\delta$ by the half-line expansions. The integral identity follows by Poisson and monotone convergence, and the evaluation bound by the Cauchy integral. Smooth approximation passes the interior estimate to $L^2$ solutions for all times.
+
+On a given interval the normalized transfers satisfy $T_a(I+H_{\rm left})=(I+H_{\rm right})T_s$ for actual and soliton data. For $d=\sqrt{\delta/(4\eta)}<1$, this bounds the absolute change in transmission by $2d\|T_s\|/(1-d)$. If this is less than the modulus on a contour, the hard count is unchanged. Also, with $J=\int |D_{21}(u)|^2\,du/\pi$, the change in intensity integrated to any cut is in
+\[
+           [-2\sqrt{2J\delta},\,\delta+2\sqrt{2J\delta}]
+\]
+by the first diagonal entry of $H$ and Cauchy--Schwarz. See \refdoc{radiation}. Even a surplus $o(L)$ with no rate preserves the macroscopic result. The column losses can decrease by at most a subextensive amount by \eqref{surplus}, and the log budget of $a_\infty/\mathcal B$ is just $\delta$.
+
+\head{Computer-assisted finite test.}
+A separate device has zero outside a finite record and interpolates linearly between complex knots. At each prescribed eigenvalue we enforce equality up to the prescribed factor of the two decaying vectors at a chosen knot. The resulting $4N$ real equations are solved on selected controls by a ball-verified contraction. The surplus times the record length is less than $1/4$, excluding all additional eigenvalues. Using \eqref{surplus} and polynomial enclosures on the test contours then certifies ordinary cut counts and intensity contrasts \emph{after} NLS propagation. This result requires exact analog settings in the specified small intervals. It makes no approximation of the pulse by a reflectionless evolution. See \refdoc{compact}.
+\input{concrete}
+

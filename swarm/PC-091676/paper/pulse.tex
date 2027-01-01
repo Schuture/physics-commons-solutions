@@ -1,0 +1,14 @@
+\subsection{A strict bandwidth alternative}
+An alternative permits an arbitrarily slowly growing bandwidth. It needs many independent settings and a linear shaper. Suppose $D\to\infty$, $D\le\log(2+L)$, and take spacing $h=1/D$. Average a candidate record with preexisting error at most $\sqrt{L/D}$ in $L^2$ in bins of width $h$, clip at amplitude $\sqrt D$ and round to resolution $1/D$. Write $c_j$ for these samples on a record strictly enclosing the target. Send
+\[
+ p_*(x)=\sum_j(c_j+D^{-1}Z_j)\,g(x/h-j),\qquad
+ g(u)=\tfrac34\left(\frac{\sin(\pi u/2)}{\pi u/2}\right)^4 .
+\]
+The real and imaginary parts of $Z_j$ are independent uniforms on $[-1,1]$, independent over $j$ and of the base. Both patterns can use the same settings. Each pulse is band limited to angular frequency $2\pi D$. They sum to unity on the infinite grid. Theorem~\ref{th:transfer}'s output conclusions hold for these inputs. Decrease $D$ if necessary to accommodate a given bandwidth limit growing arbitrarily slowly and a preexisting RMS error vanishing arbitrarily slowly. The proof in \refdoc{pulse} also permits $O(\log L)$ bits per final control and sufficiently small inverse-power rounding after the extra settings. The perturbed fields need no longer have identical poles.
+
+\head{Why the tails of the pulses are allowed.} For a cut inside an interval $[a,b]$, use the maximum
+\[
+      M=\max_x \|P T(x,b)\|\,\|T(a,x)R\|
+\]
+with $T$ the normalized transfer and $P,R$ either identity or projection onto the first coordinate. When $\|P T(a,b)R\|\ll M$, the maximizing cut has a pair of nearly orthogonal directions. At least one of the two quadrature generators couples them. The corresponding derivative of some entry with respect to the nearest setting is of order at least $D^{-2}M$. Indeed the pointwise variation integrand without the pulse factor is bounded everywhere by $M$, and its derivative by $O(\sqrt D\,M)$, whereas the pulse width is $1/D$. For a single conditioned setting the transfer has a rapidly convergent polynomial expansion by contractivity. A small ratio of value to derivative forces proximity to a root of the approximating polynomial. Counting all possible settings near the maximizing cut gives an expected log loss at a join of at most $C\log(2+nD)$ for intervals of length $n\ge1$ and identity projections. With projections one gets high-probability bounds on the additional scalar loss. Join blocks of length $b_0\asymp(1+\log D)^2$ by doubling. The log loss per unit length is bounded in expectation by $C\sum_{j\ge1}\log(2+2^jb_0D)/(2^jb_0)=o(1)$. This allows local stability, which only has to work on length $b_0$, to imply recovery on the full train. The example in \texttt{pulse.py} checks a finite encoding and field receiver.
+

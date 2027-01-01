@@ -1,0 +1,74 @@
+
+\section{Is the measured initial spectrum enough?}\label{sec:transfer}
+
+So far we have used a particular microscopic ensemble. Suppose instead a laboratory prepares the same pattern by some other method. Does the output prediction still follow? A second argument gives an affirmative answer with a check on total energy. It allows reflection.
+
+\begin{theorem}[Transport from measurements]\label{th:transfer}
+Use a target as in Sec.~\ref{sec:rule}. Let $q^{(L)}$ be any sequence of square-integrable fNLS waves with
+\[
+ L^{-1}\int_{\mathbb R}|q^{(L)}(x,0)|^2\dd x\longrightarrow
+                        4\int_{\HH}\eta m\,dA .
+\]
+Suppose the measured zero measures divided by $L$ on every fixed rational macroscopic interval at launch converge vaguely in $\HH$ to the prescribed integrated DOS on it. Then, for every $A<B$ and $T$, the corresponding output measures on $[LA,LB]$ at $LT$ converge to $[F(B,T)-F(A,T)]\,dA$ with $F$ from \eqref{flow}. The measured intensity integral divided by $L$ converges to $4\int\eta[F(B,T)-F(A,T)]\,dA$. This holds also for varying bounded parameters with distinct limiting spatial ends and in probability given hypotheses in probability.
+\end{theorem}
+
+The input hypothesis concerns all prescribed macroscopic intervals. Agreement on a single partition is a weaker experimental check. No distribution of phases, randomness, separation or simplicity of poles is imposed. Here is the proof, with analytic details and the extension from smooth data to $L^2$ in \refdoc{transfer}.
+
+\subsection{Input columns and the conserved budget}
+Write $\mathcal D=(l,r)$ for the left and right decaying Jost columns normalized by the respective free exponentials, so $l_1,r_2$ are the left and right half-line transmissions at a cut. They obey
+\[
+ l_x=\begin{pmatrix}0&q\\-\bar q&2\ii z\end{pmatrix}l,\quad
+ l(-\infty)=e_1,\qquad
+ r_x=\begin{pmatrix}-2\ii z&q\\-\bar q&0\end{pmatrix}r,\quad
+ r(+\infty)=e_2 .
+\]
+Both have norm at most one. Their determinant $a_\infty$ is the conserved full-line transmission by the Lax equations. Use the potentials
+\[
+  \Phi_U=G F_0(U),\qquad V=Gm,\qquad P=G F(X,T).
+\]
+A negative log below means $-L^{-1}\log$ of a modulus or norm. It is nonnegative superharmonic for these columns. For a scalar transmission $a$ of a piece of the field of energy $E=\int |q|^2\dd x$,
+\begin{equation}
+       \int_{\mathbb R}-\log|a(u+\ii y)|\,du\le \pi E/2\qquad(y>0).
+                                                                         \label{budget}
+\end{equation}
+Indeed $-2Y\log|a(\ii Y)|\to E$ by the ordered series. Its first pair integrates $-\bar q(x)q(x+h)\exp(-2Yh)$ in $x$ and $h>0$, giving $-E/(2Y)+o(1/Y)$ by translation continuity. Each pair costs at most $E/(2Y)$ in absolute integrals after dropping the ordering between pairs. Apply the supermean inequality at $\ii Y$ with Poisson measure on the line of height $y$ and take $Y\to\infty$ by Fatou. The same estimate holds for the column norms with their respective half-line energies. These bounds give compactness of the scaled logs in local $L^1$ by the Riesz decomposition. On smaller disks the localized log potentials have bounded source masses and the harmonic remainders are locally bounded in $L^1$. The log kernel is continuous in the source point into local $L^1$, also on fixed probe circles.
+
+For each launch interval its limiting negative log dominates the Green potential of the prescribed zero measure, with a nonnegative harmonic remainder by positive Green decomposition. Since $\int_{\mathbb R}G(u+\ii y,w)\,du=2\pi\min(y,\Im w)$, \eqref{budget} forces at least the prescribed energy on every interval. Apply this to a finite partition covering the whole target. It exhausts the budget. The remainder then has zero integral on almost every horizontal line above the support, hence vanishes. Thus at launch the negative scalar log on each rational interval $[A,B]$ converges to $\Phi_B-\Phi_A$.
+
+This also implies that at every rational launch cut $U$ the negative column logs converge to $\Phi_U,V-\Phi_U$ and the negative full log to $V$. For the key step, first truncate the field to a rational record containing the target with padding. Take almost everywhere subsequential limits $p_U$ of the left negative column log on this record, simultaneously on rational cuts. Then $d_U=\Phi_U-p_U\ge0$ by the scalar result. If $d_B>0$, choose $A<B$ close enough that $\Phi_B-\Phi_A<d_B$. Write $T_{AB}$ for the vacuum-normalized spatial transfer, of norm at most one. In
+\[
+ e^{2\ii zL(B-A)}l_2(A)=
+                     a_{AB}\,l_2(B)-(T_{AB})_{21}l_1(B)
+\]
+the first term dominates exponentially, since $l_2(B)$ has negative log tending to $p_B$ and the second term has lower limit at least $\Phi_B$ in negative log. Thus $p_A+2\eta(B-A)\le p_B+\Phi_B-\Phi_A$, so $d_A\ge d_B$ by $\Phi_B-\Phi_A\le\eta(B-A)$. Iterate backward on a rational partition of sufficiently fine mesh, contradicting zero at the left boundary. The right argument is identical using the adjugate transfer and switching components.
+
+To remove truncation use inner and outer rational records enclosing the target. Each tail beyond the inner record has energy $o(L)$, so the true and truncated left columns both have subexponential norms at the left inner end by \eqref{budget}, along a further subsequence almost everywhere. Their mutual determinant there is at most $\exp(-2\eta L d)$ in modulus by transfer across a pad of macroscopic width $d$. Orthogonal projection thus makes one a multiple of the other, of modulus $\exp(o(L))$, with error at most $\exp(-2\eta Ld+o(L))$. This error cannot grow under normalized propagation to the right. Use the corresponding argument from the right. Choose $2\eta d>V$, possible uniformly since $V/\eta$ is bounded. The errors are negligible even in the determinant, proving the stated input limits.
+
+
+\subsection{Two complementary inequalities from analyticity}
+Let $p_-,p_+$ denote subsequential limits of the negative column logs at an arbitrary event $(LX,LT)$. The determinant gives $p_-+p_+\le V$. For every initial cut $U$ the propagator to that event is
+\[
+ \mathcal R_U=\mathcal D(LX,LT)
+       \diag(e^{-\ii L\theta},e^{\ii L\theta})\mathcal D(LU,0)^{-1},
+ \qquad \theta=z(X-U)+2z^2T .
+\]
+This matrix is entire by integrating the polynomial Lax generators along a path. Applying it to the two unit directions of the initial columns gives the following subharmonic limit of $L^{-1}\log\|\mathcal R_U\|$,
+\begin{equation}
+  \max(B_U-p_-,V-B_U-p_+),\qquad B_U=\eta(X-U-vT)+\Phi_U .              \label{max}
+\end{equation}
+Indeed the larger output norm is a lower bound, and twice that norm divided by the modulus of the determinant of the two unit inputs is an upper bound. This latter determinant has vanishing negative log in local $L^1$ by the input limits.
+
+At almost every point where one branch strictly wins, its Laplacian has nonnegative absolutely continuous density. To justify locality even for rough potentials, both branches are locally in $W^{1,3/2}$ by the gradient of the log kernel. The mean fourth power of oscillation about the point value in radius $s$ is $O_z(s^4)$ at almost every point by Sobolev--Poincaré and telescoping means. At a strict winner the disk mean of the maximum therefore differs from that of this branch by $O_z(s^4)$, using the positive gap there. The disk mean of the branch minus its value is $s^2/8$ times the density of its Laplacian plus $o_z(s^2)$ by the log mean formula and differentiation of measures. Apply the submean inequality.
+
+At a fixed probe let $U'$ solve $B_{U'}=(V+p_--p_+)/2$. This is unique since $B_U$ decreases strictly from $+\infty$ to $-\infty$. The first branch wins for rational $U<U'$ and the second for $U>U'$. Apply the locality result simultaneously for this countable family, taking $U$ to $U'$ on both sides. The two nonnegative Riesz measures must satisfy
+\[
+    -\Delta p_-/(2\pi)\ge F_0(U'(z),z)\,dA,\qquad
+    -\Delta p_+/(2\pi)\ge [m(z)-F_0(U'(z),z)]\,dA .
+\]
+Thus their potentials sum to at least $V$, forcing equality by the determinant bound. In particular $B_{U'}=p_-=G[F_0(U'(\cdot),\cdot)]$. This is precisely \eqref{flow}, so $p_-=P,\ p_+=V-P$.
+
+\subsection{Scalar detection}
+The limiting negative logs of $l_1,r_2$ are $P+d,V-P+e$, with $d,e\ge0$. Their sum again exhausts \eqref{budget} above the support. Hence $d,e$ vanish on this open strip, and the energy on each side equals the prescribed height moment in the limit. To move inside, apply \eqref{max} to the first row of $\mathcal R_U$. Replace $p_-$ by $P+d$ and $p_+$ by the limiting negative log of $r_1$, at least $V-P$. The switch now has $B_{U_1}\le P+d/2$. If $r_1$ is superexponentially small the first branch wins everywhere. Otherwise $U_1\ge U_*-C d$ on $S$, where $B_{U_*}=P$, by strict subcriticality. Thus the Riesz measure of $P+d$ is at least $[F_0(U_*,z)-C'd]\,dA$ by the same strict-branch argument. We obtain $(-\Delta+C'')d\ge0$ distributionally. Mollification and the strong minimum principle force $d=0$ throughout. The second row gives $e=0$. Compactness and the divergent-component alternative are detailed in \refdoc{transfer}.
+
+Now use \eqref{cut} with $\mathcal D$ and $a_\infty$ replacing $D$ and $\mathcal B$. The propagation gap is again $2\eta[h(B,T,z)-h(A,T,z)]>0$ on division by $L$. The same dominant term gives the desired log limit almost everywhere along a further subsequence, and \eqref{budget} gives compactness. The Laplacian proves Theorem~\ref{th:transfer}.\hfill$\square$
+

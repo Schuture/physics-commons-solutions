@@ -1,0 +1,9 @@
+
+\head{Bandwidth and noise.}
+For 32 pairs of 128-pole inputs, the unfiltered time stepper differs from the dressing reference in downstream $\mathcal C$ by $.0000002\pm.0000278$ and in $\mathcal S$ by $-.0000029\pm.0000032$. Filtering to $K=14$ and adding 5\% in-band complex RMS noise gives $.4112\pm.0251$ and $.07878\pm.00404$. Despite the large mean relative field error of 1.42 downstream, the quarter-cell band measurements differ from the kinetic prediction by .00629 RMS in their mean and from free transport by .02160.
+
+With 12 pairs at 256 poles, $K=14$ and 1\% noise, the measured contrasts are $.4352\pm.0131$ and $.07970\pm.00418$. The paired changes from the dressed reference are $.00091\pm.00313$ and $.00025\pm.00107$. The 128-pole convergence checks on six pairs include the same time step with doubled guard duration, halving the time step and increasing spatial resolution. For the 1\% setting, increasing both resolutions changes the contrasts by RMS below .000065 and .000006. Changing the guard also changes the noise grid, with RMS changes .01394 and .00350 in that test.
+
+
+\head{An independent long propagation.} In the first 512-pole pair the time stepper operates solely on the sampled launch, its spacing and the requested distance. With $65{,}536$ samples on an $8L$ period and $393{,}216$ fourth-order steps, the downstream contrasts are $.364653,.0803184$, compared with $.364670,.0803184$ on the certified full-line waves. At $262{,}144$ steps on the same grid the results are $.364587,.0803184$. The larger of the two relative central field errors decreases from $.03431$ to $.00674$ on time refinement. All 24 hard counts agree at both resolutions and on a coarser spatial grid. This is a single numerical cross-check against a rigorous reference, including a receiver independent of the reference calculation.
+

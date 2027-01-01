@@ -1,0 +1,77 @@
+
+\section{Is the position correction necessary?}\label{sec:inverse}
+
+The field determines the limiting joint law of spectral points and log normings under a restriction on clustering. This result concerns macroscopic measurements. It allows all phases, deterministic sampling and reflected radiation. There is an explicit failure mechanism when poles form exponentially close pairs.
+
+\begin{theorem}[Inverse characterization]\label{th:inverse}
+Use the target of Sec.~\ref{sec:rule} and the upper energy bound in Theorem~\ref{th:prefix}. Select distinct simple full-line eigenvalues $z_i$ in a fixed compact subset of $\HH$, with empirical measure divided by $L$ converging weakly to $m\,dA$. Suppose that for every $\eps>0$,
+\[
+  \lim_{R\to\infty}\limsup_{L\to\infty}\frac1L\#
+      \left\{ i: \ \sum_{j\ne i}(G(z_i,z_j)-R)_+>\eps L\right\}=0.
+\]
+Write $l(x,z_i)=-b_i\ee^{2\ii z_i x}r(x,z_i)$ at launch and $Y_i=\log|b_i|/(2\eta_iL)$. The successful scan in Theorem~\ref{th:prefix} is equivalent to
+\begin{equation}
+ \frac1L\sum_i\delta_{(z_i,Y_i)}\ \Longrightarrow\
+   [(z,U)\mapsto(z,h_0(U,z))]_\#\big[f_0(U,z)\,dA(z)\,dU\big].        \label{joint}
+\end{equation}
+\end{theorem}
+
+The row condition holds almost surely for the independent launch. Convergence of the off-diagonal Green energy divided by $L^2$ to $\int mGm\,dA$ also suffices. The proof is given in \refdoc{inverse}. Here are the main steps.
+
+\head{Necessity.} For any launch cut $U$ the normalized scalar and column logs have the limits proved in Sec.~\ref{sec:transfer}. Submean bounds give uniform upper bounds for $L^{-1}\log\|l\|$ and $L^{-1}\log\|r\|$ on the spectral compact by $-\Phi_U+o(1)$ and $\Phi_U-V+o(1)$ respectively. Consequently
+\[
+   Y_i<h_0(U,z_i)-\delta\quad\Longrightarrow\quad
+       L^{-1}\log|l_1(z_i)|\le -\Phi_U(z_i)-2\eta_i\delta+o(1).
+\]
+A single zero can explain many exponentially small values if the points cluster. To control this, take a small fixed disk where the oscillation of $\Phi_U$ is much less than the strict margin. Discard $o(L)$ exceptional rows. On a sufficiently small disk the row sums of $\log(1/|z_i-z_j|)$ within it are less than an arbitrarily small constant times $L$, by truncation, the row condition and bounded limiting density. Subtract the Lagrange polynomial interpolating $l_1$ at the indicated points in the disk. Its sup norm remains exponentially smaller than $\exp(-L\Phi_U)$ by the denominator bounds. The scaled log of the resulting analytic function still converges to $-\Phi_U$ in measure, hence in local $L^1$ by subharmonic compactness. But the new function vanishes at all those points. Taking its distributional Laplacian gives a lower bound on $F_0(U)\,dA$ by their limiting measure. Interchanging the roles using $r_2$ gives the complementary bound for $Y_i>h_0(U,z_i)+\delta$. Send $\delta$ to zero and use neighboring cuts to resolve ties. The cumulative measures then give \eqref{joint}.
+
+\head{Sufficiency.} Select the signs by $h_0(U,z_i)-Y_i$. The two spectral measures have the prescribed limits. Divide the columns by the corresponding Blaschke products as in \eqref{res}. After multiplying both columns by the product of exceptional poles and poles within $\delta$ of the sign boundary, all remaining residue coefficients are exponentially small by the row condition. Subtract the principal parts upstairs. Their regular opposite-column values are bounded by the maximum principle and subexponential separation of the remaining rows. This bounds the column losses from below by the predicted potentials up to a local $L^1$ cost $O(\delta)+o(1)$ after scaling. The determinant and energy budget force equality in the limit. The transport argument finishes the proof.
+
+\subsection{An exception controlled by relative phase}
+
+The isolated two-soliton is sensitive to relative phase near coinciding poles \cite[Sec.~9]{kt}. For an extensive number of pairs we obtain a phase-dependent change of the effective \emph{distribution} driving the kinetic equation. Take independent centers $(Y,z)$ with bounded compactly supported density $p(Y,z)/M$ in $\mathbb R\times\HH$, $C^1$ with bounded derivative in $Y$. Use $N/2$ centers, $L=N/M$. At each use
+\[
+ z_1=z,\quad z_2=z+\ee^{-2\eta Ld},\qquad
+ b_1=\ee^{2\eta L Y},\quad b_2=b_1\ee^{\ii\theta},\qquad
+       \theta=\ee^{-2\eta Lk},\quad d>0,\quad k\ge0 .
+\]
+Include $\theta=0$ as $k=\infty$. The measured spectra and intensities converge almost surely on macroscopic intervals at bounded slow times to \eqref{flow}, with $H$ the integral in the first coordinate of
+\begin{equation}
+             p_s(y,z)=\tfrac12[p(y+s,z)+p(y-s,z)],\qquad s=(d-k)_+ .\label{pairshift}
+\end{equation}
+Thus a change in phase alone can split each effective position into two. In \refdoc{pairs} the two residues are treated together. For equal channel signs, interpolation on the pair introduces a slope of exponential order at most $\exp(2\eta Ls)$. For opposite signs the solved two-residue system has denominator $1-\ee^{-\ii\theta}+O(L^5\ee^{-2\eta Ld})$. In that case $k<d$, and the denominator reduces the two decay margins by $2\eta L k+O(1)$. The resulting boundary test is precisely the one for positions $Y\pm s$ in the common gas.
+
+For instance choose uniform spectra on $|z-\ii|\le1/4$, total mass one, with independent $Y$ of density $15(1-Y^2)_+^2/16$. Set $d=20$. Between $\theta=0$ and $k=2$ every eigenvalue and norming magnitude agrees, and all relative changes of normings are bounded by $\ee^{-3L}$. Yet the limiting mean intensity in $[-8L,8L]$ changes from $1/4$ to zero throughout $|T|\le1$. Indeed $|K(F-m/2)|<6$ there on the spectral support, $|v|\le1$ and the two shifts have size 18. At 128 poles on a fixed rational grid a separate ball verification gives 128 versus zero cut eigenvalues inside $|z-\ii|<1/2$ at both $T=0,1$. The energy in the interval agrees with 512 versus zero to within $2^{-1280}$. This sensitivity is in scattering parameters. The launched waveforms already differ macroscopically.
+
+
+\subsection{A criterion with no separation hypothesis}
+
+One can account for arbitrary clusters of simple poles by changing the variable used for their positions. Take a dyadic grid of half-open spectral squares $Q$ of side $h$ and center $z_Q$. On the selected poles in each nonempty box use the positive Cauchy Gram matrix
+\[
+     C_{ij}=\frac{\ii}{z_i-\bar z_j},\qquad
+     \sigma_j=\text{singular values of }\ C^{-1/2}\diag(b_i) C^{1/2}.
+\]
+Here $\sigma_j$ denotes a singular value, distinct from the continuous spectral scaling function.
+
+\begin{theorem}[Arbitrary clusters]\label{th:singular}
+Keep all hypotheses of Theorem~\ref{th:inverse} except the logarithmic row condition. Denote the target measure on the right of \eqref{joint} by $\nu_*$. The successful scan is equivalent to
+\[
+ \lim_{h\downarrow0}\limsup_{L\to\infty}
+ d_{\rm w}\left(\frac1L\sum_Q\sum_{j=1}^{n_Q}
+   \delta_{(z_Q,\log\sigma_j/(2L\Im z_Q))},\nu_*\right)=0 ,
+\]
+where $n_Q$ is the number in the box. Use weak convergence with marks compactified by $\arctan$.
+\end{theorem}
+
+Thus the order of limits matters. Shrinking boxes at fixed $L$ would return the individual log magnitudes, which fail in the example above. For a single pair in its own box, divide the two singular values by $|b_1|$. Their product is one and the sum of their squares is
+\[
+        2+4\eta^2\frac{|1-\ee^{\ii\theta}|^2}{|z_1-z_2|^2}.
+\]
+This recovers the shifts in \eqref{pairshift} directly.
+
+\head{Proof mechanism.} Write $M_g=\diag(g(z_i))$ in the norm with squared length $u^*C^{-1}u$. For every Blaschke factor $\beta_a$ the matrix $C-M_{\beta_a}CM_{\beta_a}^*$ is positive of rank one. Thus a single scalar zero can cause loss of norm in only one singular direction. Also, on a small box, analytic multiplication costs at most its sup norm on a slightly larger box times $\exp[O(n_Q|\log h|)]$. Use Cauchy integration of the diagonal resolvent, controlled by the inverse singular value of a single Blaschke factor. The extra cost in scaled logs vanishes since $n_Q/L$ tends to the target mass there.
+
+Let $P,R$ be limits of the two negative column logs at a launch cut $U$. At a Lebesgue point put $a=U+(R-P)/(2\eta)$. On singular directions with marks strictly below $a$ by a fixed margin, the relation $M_l=-M_b M_{\exp(2\ii zLU)}M_r$ for matching scalar projections forces exponential suppression relative to $\exp(-LP)$. Divide the left projection by the Blaschke factors of its local zeros. The inverse of the remaining scalar multiplication costs at most $\exp[L(P+o(1))]$ by harmonic averaging in a slightly enlarged box. Hence at least as many local zeros as suppressed directions are required. A projection with the column log limit exists by averaging over unit functionals. The other column gives the bound above $a$. The full proof in \refdoc{singular} handles bad boxes, overlap and the order of limits. These complementary bounds prove necessity as before. Conversely, if the marks have the specified law, its absence of ties makes the two bounds exhaust $P+R\le V$, forcing $P=G[H(a,\cdot)]$ and $R=V-P$. This is precisely the implicit law at launch. Transfer then gives the measured evolution.
+
+There is a single-grid version. Fix $A>\|m\|_\infty$ and use the finest dyadic side $h$ for which every dyadic square of side $h^2$ has at most $ALh^4$ selected poles. This controls the total loss from discarding nodes near box boundaries. Weak convergence of the marked measures on just these grids is equivalent to the same scan. Repeated roots can be included by replacing evaluation by Taylor coefficients up to their multiplicities, with the corresponding differentiated Gram matrix. See \refdoc{singular}, Secs.~6--7.
+

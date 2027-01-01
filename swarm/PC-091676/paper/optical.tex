@@ -1,0 +1,33 @@
+\subsection{One phase control for arbitrary vanishing errors}
+For errors in the launched field, smallness relative to the full delivery length is important. A theorem in \refdoc{rms} covers arbitrary errors bounded in RMS by $O(\exp[-(\log\log L)^3])$ on a finite record strictly enclosing the spatial support. This includes any inverse power of $L$. It controls the actual measured spectra and intensity after propagation. Recovery of the detailed waveform of the same draw requires much stricter control in our proof, see \refdoc{propagation}.
+
+There is also a way of tolerating error tending to zero at \emph{any} rate. Suppose the preexisting error has $L^2$ norm at most $\epsilon\sqrt L$ on $[a,a+l]$, $l=2CL$, zero extending the record. It can be chosen after seeing the ideal launch. Partition the actual record $p$ into
+\[
+ m=\max(1,\lfloor l/(1+\log(1/\epsilon))^2\rfloor)
+\]
+equal blocks of length $b=l/m$. Draw one independent real $\theta$ uniformly on $[-\epsilon,\epsilon]$. Send
+\begin{equation}
+                p_\theta(x)=p(x)\exp[-\ii\theta\{(x-a)/b\}],
+\end{equation}
+with braces denoting fractional part. This preserves instantaneous intensity. The \emph{same} setting works for both arms in probability. Their spectra and intensity converge as in Theorem~\ref{th:transfer}. This is a theorem for the final phase applied to the erroneous field. Arbitrary errors added after this control are outside this result.
+
+To see the mechanism, remove the common carrier, which just translates the spectral argument by $O(\epsilon/b)$. On block $j$ starting from zero, the remaining extra phase is $j\theta$. Write $T_j$ for the original normalized transfers and $B(u)=\diag(1,u)$. The full transmission becomes
+\[
+  P(\ee^{\ii\theta}),\qquad P(u)=e_1^t T_{m-1} B(u) T_{m-2}\cdots B(u)T_0e_1 .
+\]
+This polynomial has degree at most $m-1$ and constant coefficient $\prod_j (T_j)_{11}$. Factoring it shows that the expected negative log is at most the sum of the individual scalar losses plus $(m-1)\log(C'/\epsilon)=o(L)$. In fact each factor $1-\ee^{\ii\theta}/\alpha$ lies within modulus $s<1/2$ with probability at most $C's/\epsilon$. The full loss is at least $\sum_j-\log\|T_j\|$ by submultiplicativity. The two sums have the same limit after division by $L$ in local spectral area. Short-block stability applies since $\epsilon b^p\to0$ for every $p$, and faulty blocks have a negligible energy budget. The argument in \refdoc{one-phase} also works with $O(\log L)$ random bits for the common phase index. The example in \texttt{reset.py} uses polar commands and dyadic phase increments. An analog implementation must resolve the small phase resets. The theorem imposes no strict Fourier cutoff.
+
+\input{pulse}
+
+\subsection{Numerical transmitter and receiver tests}
+The numerical experiments here test concrete device models with no extra phase law. Starting from complex samples, we propagate on a periodic interval by a fourth-order symmetric split step. The time stepper has no access to poles, normings, or target populations. It is checked against the independent dressing evolution, with further grid, method and period tests. We report one standard error over paired launches. Filtering and noise can move eigenvalues. We use the nominal isospectral design for reference and measure how the signal survives these changes.
+
+With the scales $|\beta_2|=22\,{\rm ps}^2/{\rm km}$, $\gamma=1.3\,{\rm W}^{-1}{\rm km}^{-1}$ of \cite{char}, take retarded time $\tau x$, envelope $\sqrt{P_*}q$ and distance $2t/(\gamma P_*)$, with $\tau^2=|\beta_2|/(\gamma P_*)$. A one-sided angular cutoff $K$ requires baseband bandwidth $K/(2\pi\tau)$. For the 128-pole example, \texttt{launch\_pair.npz} gives 8,192 complex samples for $K=14$ with trigonometric reconstruction. At 100 GHz baseband limit this uses $\tau=22.28$ ps, $P_*=34.09$ mW and a 22.75 ns period, reaching $T=1/2$ at about 2,880 km. Stretching this design to fit 15 GHz would instead take about 128,000 km.
+\input{tx}
+
+\head{A lower-bandwidth visibility test.}
+The synchronized amplitude and phase demonstration of \cite{fache} motivates a 15 GHz pilot, shortened to 32 poles and 1,470 km. We model 384 signed 9-bit commands per quadrature or modulator over 8.126 ns. At 128 pairs the dressed reference gives $\mathcal C=.3872\pm.0240$ and $\mathcal S=.0719\pm.0043$. Plain IQ truncation and a 20 GHz coherent receiver give $.2117\pm.0237$ and $.0372\pm.0046$. Signed Mach--Zehnder transmission and phase control, optimized on input waveform error alone, give $.3392\pm.0205$ and $.0513\pm.0043$ even with 1\% launch noise and 2 ps relative delay in the model. Another design changes the normings to reduce energy outside 15 GHz. With IQ control, 1\% launch noise, real heterodyne digitization and an independent direct intensity detector we obtain $.2693\pm.0224$ for direct intensity contrast and $.0562\pm.0045$ for spectral contrast. The signal is visible in the simulations, with substantial finite-size and bandwidth bias.
+\input{stitched}
+
+The detailed tolerance tests, error models, waveforms and calibration assumptions are in \refdoc{optics}. They describe a scalar model and are not an experimental validation.
+

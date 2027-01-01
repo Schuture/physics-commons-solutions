@@ -1,0 +1,194 @@
+[
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 10,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 17,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 6,
+    "guard_bits": 9,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 10,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 10,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 12,
+    "guard_bits": 9,
+    "depth": 2
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 5,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 17,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 12,
+    "guard_bits": 9,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 7,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 12,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 9,
+    "guard_bits": 8,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 7,
+    "guard_bits": 8,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 9,
+    "guard_bits": 8,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 14,
+    "guard_bits": 9,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 8,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 18,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 9,
+    "guard_bits": 10,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 6,
+    "guard_bits": 8,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 10,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 6,
+    "guard_bits": 8,
+    "depth": 3
+   }
+  ]
+ },
+ {
+  "block_steps": 24,
+  "steps": 3072,
+  "probes": [
+   {
+    "j": -1,
+    "count": 12,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 0,
+    "count": 14,
+    "guard_bits": 9,
+    "depth": 3
+   },
+   {
+    "j": 1,
+    "count": 8,
+    "guard_bits": 9,
+    "depth": 3
+   }
+  ]
+ }
+]

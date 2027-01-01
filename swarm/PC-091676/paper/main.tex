@@ -1,0 +1,120 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1in,top=1.02in,bottom=1in,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,lmodern,xcolor}
+\usepackage{titlesec,fancyhdr,enumitem,caption}
+\usepackage[colorlinks=true,linkcolor=deep,citecolor=deep,urlcolor=deep]{hyperref}
+\definecolor{deep}{HTML}{005E67}
+\definecolor{ink}{HTML}{102F43}
+\definecolor{grayink}{HTML}{435767}
+\definecolor{ochre}{HTML}{A7441E}
+\hypersetup{pdftitle={Programming and reading a dense optical soliton gas},pdfauthor={Research submission}}
+\setlength{\parindent}{1.25em}
+\setlength{\parskip}{1pt}
+\setlength{\emergencystretch}{1.5em}
+\setlist[itemize]{leftmargin=1.55em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=2pt,topsep=3pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{grayink}Dense optical soliton gases}
+\fancyhead[R]{\sffamily\small\color{grayink}Preparation and local scattering}
+\fancyfoot[C]{\sffamily\small\color{grayink}\thepage}
+\renewcommand{\headrulewidth}{.2pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{ink}}{\thesection}{.6em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{deep}}{\thesubsection}{.6em}{}
+\titlespacing{\section}{0pt}{15pt plus 2pt minus 2pt}{6pt}
+\titlespacing{\subsection}{0pt}{10pt plus 2pt minus 2pt}{4pt}
+\captionsetup{font=small,labelfont={bf,sf},labelsep=period}
+\newcommand{\head}[1]{\par\smallskip\noindent{\bfseries\color{deep}#1}\enspace}
+\newcommand{\HH}{\mathbb H}
+\newcommand{\dd}{\,d}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\prob}{\mathbb P}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\refdoc}[1]{\texttt{#1.md}}
+\newcommand{\plot}[1]{\IfFileExists{#1.pdf}{\includegraphics[width=\linewidth]{#1.pdf}}{\rule{0pt}{5cm}}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\input{numbers}
+\begin{document}
+\thispagestyle{plain}
+\noindent{\color{deep}\sffamily\bfseries FOCUSING NONLINEAR SCHRÖDINGER EQUATION}\par
+\vspace{6pt}
+\noindent{\fontsize{25}{28}\selectfont\sffamily\bfseries\color{ink}
+Programming and reading a dense\\ optical soliton gas\par}
+\vspace{9pt}
+\noindent{\small\sffamily\color{grayink}Research report \quad $\cdot$ \quad 28 December 2026 \quad $\cdot$ \quad Theory, certificates and simulations}\par
+\vspace{3pt}
+\noindent{\color{deep}\rule{\linewidth}{.9pt}}\par
+\begingroup\small
+\noindent\textbf{Abstract.}
+We give an inverse prescription for a spatially varying density of states in the focusing nonlinear Schrödinger equation. Sample desired positions and poles together, subtract a centered integral of the two-soliton shift, and use the result as the logarithmic norming coordinate. For bounded spatially smooth areal spectra strictly below saturation we prove that ordinary direct scattering on windows of one reflectionless field recovers the prescribed populations. After propagation on the length scale of the train the same observable converges to the soliton kinetic prediction. More generally, for arbitrary square-integrable waves, matching the spectra on a nested family of intervals from a single fixed endpoint, with an upper bound on total intensity at launch, forces the same macroscopic evolution. Analyticity of the Lax transfer supplies complementary lower bounds on the two spectral populations. When simple poles carry the leading energy, log singular values of the norming data in a local Cauchy metric give a necessary and sufficient test even for arbitrarily close poles. We design two overlapping three-stream patterns with identical pole lists, the same initial mean intensity and the same freely propagated mean intensity at the readout time. The interacting intensity contrast lies in $[0.442552,0.444125]$ by a residual certificate. Independent direct scattering and intensity measurements give $\mainContrast$ at $4{,}096$ poles. The numerical optical tests include bandwidth, control errors, receiver noise and independent time stepping.
+\par\endgroup
+\vspace{3pt}\noindent{\color{deep}\rule{\linewidth}{.45pt}}\par
+
+\section{A preparation question}
+A bright soliton of spectral parameter $z=\xi+\ii\eta$, $\eta>0$, has height $2\eta$ and speed $v=-4\xi$ in
+\begin{equation}
+              \ii q_t+q_{xx}+2|q|^2q=0 .
+\end{equation}
+In a fiber $x$ is retarded time and $t$ is propagation distance, both in scaled units. In a dense gas many solitons overlap. The waveform can have few visible peaks near a pole's assigned position or one peak far higher than its soliton. A specification by local spectral populations therefore needs both a launch rule and a local measurement of the wave it creates. This is the question of Suret et al.\ \cite{review}, Sec.~VIII.C.
+
+Full-line nonlinear Fourier synthesis already sets the poles and norming constants \cite{aref}. Uniform gases have been prepared in water, jets collided and dense step problems tested against kinetic plateaus \cite{uniform,jets,step}. Optical measurements give access to the complex field and windowed scattering \cite{char}. The missing link for the present test is quantitative. Starting from a desired distribution in \emph{physical} space, which norming constants give that distribution in \emph{cut-field scattering}, and what does the same instrument see farther down the fiber?
+
+The collision-rate law \cite{ek} and free-coordinate transformation of generalized hydrodynamics \cite{hd} motivate our answer. Doyon \cite{kdv} proves microscopic projection and conserved-density results for KdV and discusses the reach of that method. For focusing NLS, the complex amplitudes in a determinant can cancel. Even measuring a conserved density everywhere would leave an inverse problem for a two-dimensional spectral distribution. We work with the zeros of the actual complex transmission coefficient after cutting the field. Large-$N$ limits in a different scaling of the residue data \cite{girotti} need not have the same spatial law.
+
+\section{Inverse rule and predicted transport}\label{sec:rule}
+Use slow coordinates $X=x/L$, $T=t/L$. The desired $f_0(X,z)$ has units of number per unit $x$ per unit spectral area. Integrals of density in the spectral plane use $dA=d\xi\,d\eta$. With $\HH=\{\eta>0\}$, set
+\begin{align}
+ G(z,w)&=\log\left|\frac{z-\bar w}{z-w}\right|,
+ &Gg(z)&=\int_\HH G(z,w)g(w)\,dA(w),& Kg&=Gg/\eta .                 \label{green}
+\end{align}
+Thus $-\Delta Gg=2\pi g$. The kernel of $K$ is the magnitude of the displacement of a soliton at $z$ in a collision with one at $w$.
+
+\head{Range.} Assume $f_0\ge0$ bounded with compact support in $\mathbb R\times S$, $S\Subset\HH$, measurable in spectrum and $C^1$ in space with uniformly bounded derivative. Require $1-K f_0\ge c>0$ on $S$ at every $X$. This gives positive spectral scaling $\sigma=\eta(1-Kf_0)/f_0$ on the occupied spectrum \cite{review,et}. The local filling $Kf_0$ may be of order one. Put
+\[
+ F_0(X,z)=\int_{-\infty}^X f_0(U,z)\,dU,\quad m(z)=F_0(\infty,z),
+ \quad M=\int m\,dA>0,\qquad L=N/M .
+\]
+\head{Launch.} Draw $N$ independent labels $(U_i,z_i)$ with density $f_0/M$. For profiles sharing $m$ use identical poles drawn with density $m/M$, and a common uniform rank in each conditional spatial CDF. For each label take
+\begin{equation}
+ \boxed{\quad Y_i=h_0(U_i,z_i),\qquad
+ h_0(X,z)=X-K[F_0(X,\cdot)-m/2](z),\qquad
+ b_i=\zeta_i\ee^{2\eta_i L Y_i}.\quad}                                \label{launch}
+\end{equation}
+Independently take $\zeta_i$ uniform in area on $1/2<|\zeta_i|<2$. One can share these too. At $z_i$ the kernel vector for Darboux synthesis is
+\[
+ v_i=\big(\ee^{-\ii(z_i x+2z_i^2t)},\
+            b_i\ee^{\ii(z_i x+2z_i^2t)}\big)^{\mathsf t}.
+\]
+This fixes the convention. The left and right decaying Jost columns are proportional with factor $-b_i$ at launch. For a uniform state centered on zero the map has slope $1-Kf_0$ within the occupied interval, giving the spectrum-dependent compression used for uniform bound states \cite{congyel}. For a varying state, the left-right imbalance in \eqref{launch} includes shifts from all the populated streams. The factor $1/2$ centers the convention between the two scattering ends.
+
+\head{Transport from the target.} Let $H(y,z)$ be the cumulative in $y$ of the pushforward of $f_0(U,z)\,dU$ by $h_0(\cdot,z)$. Its total mass is $m(z)$. Solve at each $(X,T)$
+\begin{equation}
+       h=X-K(F-m/2),\qquad F=H(h-vT,z),\qquad f=F_X .                 \label{flow}
+\end{equation}
+These equations involve no realization. They give
+\begin{equation}
+      f_T+(sf)_X=0,\qquad s=v+sKf-K(sf),\qquad f(X,0)=f_0(X).       \label{kin}
+\end{equation}
+
+To see this, $h_{0X}\ge c$ makes $H_y$ bounded and uniformly Lipschitz in $y$. The right side for $h$ is a continuous compact map of a fixed ball into itself in $C(S)$, by $0\le F\le m$ and truncation of the integrable logarithm. Schauder gives existence. For two solutions with difference $d$ the equation is $\eta d+G(pd)=0$ with $p\ge0$ a bounded secant slope. Multiply by $pd$ and integrate. The Green energy $\int gGg=\int|\nabla Gg|^2/(2\pi)$ is nonnegative by the zero boundary data and decay. Thus $pd=0$ and $d=0$. This also inverts $I+Kp$ by the Fredholm alternative, where $p$ acts by multiplication. The implicit function theorem gives $C^1$ dependence with locally Lipschitz derivatives. Extend $h$ off the support by \eqref{flow}.
+
+Now put $p=H_y(h-vT,z)$ and $u=\eta h_X$. Then $u=\eta-G[(p/\eta)u]$, so
+\[
+    (-\Delta+2\pi p/\eta)u=0,\qquad u|_{\partial\HH}=0,\qquad
+                    u/\eta\longrightarrow 1 \ \text{at infinity}.
+\]
+The coefficient vanishes off $S$, and the last limit follows from $G(z,w)/\eta\le2\Im w/|z-w|^2$ there. The maximum principles give $u>0$ inside. Hence $0<h_X=1-K f\le1$, bounded below on any compact probe and parameter set. Differentiation gives $f=p h_X$, $-F_T=p(v-h_T)$ and $h_T=K(-F_T)$. Taking $s=(v-h_T)/h_X$ proves \eqref{kin}. At zero time uniqueness recovers \eqref{launch}.
+\input{measurement}
+\input{experiment}
+\input{transfer}
+\input{scan}
+\input{inverse}
+\input{commands}
+\input{outlook}
+\input{references}
+\end{document}
