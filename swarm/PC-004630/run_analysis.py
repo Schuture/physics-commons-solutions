@@ -633,6 +633,7 @@ def run_zexp_fit(
     xi_min: float = 0.45,
     mu_f: float = 1.5,
     th_err_dsig: float = 0.30,
+    enforce_monotone_Ag: bool = False,
     n_walkers: int = 36,
     n_chains: int = 4,
     n_burn: int = 1800,
@@ -644,7 +645,8 @@ def run_zexp_fit(
       A_g(t) = A_g(0) + sum_{k=1}^{k_max} a_k (z(t)^k - z(0)^k)
       C_g(t) = C_g(0) + sum_{k=1}^{k_max} c_k (z(t)^k - z(0)^k)
     with bounded analyticity priors a_k ~ N(0, (prior_sigma_z * A_g(0))^2) and
-    c_k ~ N(0, (prior_sigma_z * 1.0)^2), plus physical monotonicity/positivity A_g(t) > 0 on [0, 2] GeV^2.
+    c_k ~ N(0, (prior_sigma_z * 0.8)^2), positivity A_g(t) > 0 on [0, 2] GeV^2,
+    and optional monotonicity A_g(t_i) >= A_g(t_{i+1}) on T_GRID (diagnostic check).
     """
     mask = np.ones(len(exp["mt"]), dtype=bool) if model_type.startswith("hQCD") else (exp["xi"] > xi_min)
     mt = exp["mt"][mask]
@@ -727,9 +729,11 @@ def run_zexp_fit(
         lp += -0.5 * np.sum((c_h / sig_c) ** 2, axis=1)
         lp += -0.5 * (((ng - 1.0) / 0.195) ** 2 + ((nc - 1.0) / 0.1113) ** 2)
 
-        # Enforce basic physical positivity of Ag(t) on 0 <= -t <= 2 GeV^2
+        # Enforce basic physical positivity of Ag(t) on 0 <= -t <= 2 GeV^2 (and optional monotonicity)
         Ag_g = Ag0[:, None] + a_h @ B_grid
         valid = np.all(Ag_g > 0.0, axis=1)
+        if enforce_monotone_Ag:
+            valid = valid & np.all(np.diff(Ag_g, axis=1) <= 0.0, axis=1)
         lp = np.where(valid, lp, -np.inf)
 
         Ag_t = Ag0[:, None] + a_h @ B_data
@@ -785,6 +789,7 @@ def run_zexp_fit(
         "k_max": k_max,
         "mpi_cut": mpi_cut,
         "prior_sigma_z": prior_sigma_z,
+        "enforce_monotone_Ag": enforce_monotone_Ag,
         "n_pts": n_pts,
         "n_params": ndim,
         "diagnostics": mc["diagnostics"],
@@ -924,6 +929,8 @@ def main():
         ("Joint_NLO_HackettFull", "NLO_GPD",        "Hackett24", 2, 3, 0.45, 1.5, 0.30, True,  False, False, lat_lik_full, 29),
         ("Joint_NLO_ETMC_HShape", "NLO_GPD",        "ETMC26",    2, 3, 0.45, 1.5, 0.30, True,  False, False, lat_lik_shape, 30),
         ("Joint_hQCD_ETMC_HShape","hQCD_marg",      "ETMC26",    2, 3, 0.00, 1.5, 0.00, True,  False, False, lat_lik_shape, 31),
+        # --- Factorial hQCD normalization vs A_g multipole-power check (fixed N*e=2.549 with dipole A_g) ---
+        ("hQCD_fixed_CT18_diptrip","hQCD_fixed",    "CT18",      2, 3, 0.00, 1.5, 0.00, True,  False, False, None, 118),
     ]
 
     for sp in specs:
@@ -1008,6 +1015,13 @@ def main():
         {"label": "kmax4_mpi_phys_135MeV", "res": rz_phys_pi},
         {"label": "kmax4_prior_sigma5", "res": rz_wide_pr},
     ]
+    # Supplementary diagnostic: enforce monotonic A_g(t) on k_max=4 to isolate non-monotonic bulge vs error inflation
+    rz_nlo_mono4 = run_zexp_fit(exp, "NLO_GPD", ANCHORS["CT18"], k_max=4, mpi_cut=MPI_HACKETT, prior_sigma_z=3.0, xi_min=0.45, th_err_dsig=0.30, enforce_monotone_Ag=True, n_burn=1300, n_steps=1900, seed=704)
+    rz_hq_mono4 = run_zexp_fit(exp, "hQCD_marg", ANCHORS["CT18"], k_max=4, mpi_cut=MPI_HACKETT, prior_sigma_z=3.0, xi_min=0.0, th_err_dsig=0.0, enforce_monotone_Ag=True, n_burn=1300, n_steps=1900, seed=804)
+    zexp_conv["monotone_Ag_kmax4_checks"] = {
+        "NLO_GPD_CT18": rz_nlo_mono4,
+        "hQCD_marg_CT18": rz_hq_mono4,
+    }
 
     # 5. Convergence Table 2: MCMC length & independent seed convergence (N_steps = 800, 1600, 3200, 6400)
     print("\n[Stage 5] Running MCMC convergence table (N_steps = 800, 1600, 3200, 6400 + independent seed)...", flush=True)
@@ -1040,10 +1054,15 @@ def main():
         "NLO_GPD_CT18_th60": models_out["NLO_GPD_CT18_th60"]["gff"],
         "NLO_GPD_ETMC26_th30": models_out["NLO_GPD_ETMC26_th30"]["gff"],
         "NLO_GPD_zexp_k4_CT18": zexp_conv["NLO_GPD_CT18"][2]["gff"],
+        "NLO_GPD_zexp_k4_mono_CT18": rz_nlo_mono4["gff"],
         "hQCD_fixed_CT18_trip": models_out["hQCD_fixed_CT18_trip"]["gff"],
+        "hQCD_fixed_CT18_diptrip": models_out["hQCD_fixed_CT18_diptrip"]["gff"],
+        "hQCD_marg_CT18_trip": models_out["hQCD_marg_CT18_trip"]["gff"],
         "hQCD_marg_CT18_diptrip": models_out["hQCD_marg_CT18_diptrip"]["gff"],
+        "hQCD_mz19_CT18_diptrip": models_out["hQCD_mz19_CT18_diptrip"]["gff"],
         "hQCD_marg_ETMC26": models_out["hQCD_marg_ETMC26"]["gff"],
         "hQCD_zexp_k4_CT18": zexp_conv["hQCD_marg_CT18"][2]["gff"],
+        "hQCD_zexp_k4_mono_CT18": rz_hq_mono4["gff"],
     }
     pairs_to_test = [
         ("LO_GPD_CT18_trip", "Hackett24_zexp"),
@@ -1059,10 +1078,15 @@ def main():
         ("NLO_GPD_CT18_th30", "hQCD_marg_CT18_diptrip"),
         ("NLO_GPD_ETMC26_th30", "hQCD_marg_ETMC26"),
         ("NLO_GPD_zexp_k4_CT18", "hQCD_zexp_k4_CT18"),
+        ("NLO_GPD_zexp_k4_mono_CT18", "hQCD_zexp_k4_mono_CT18"),
         ("NLO_GPD_zexp_k4_CT18", "Hackett24_zexp"),
         ("NLO_GPD_zexp_k4_CT18", "ETMC26_Ag0_HShape"),
+        ("hQCD_zexp_k4_CT18", "Hackett24_zexp"),
         ("hQCD_fixed_CT18_trip", "Hackett24_zexp"),
+        ("hQCD_fixed_CT18_diptrip", "Hackett24_zexp"),
+        ("hQCD_marg_CT18_trip", "Hackett24_zexp"),
         ("hQCD_marg_CT18_diptrip", "Hackett24_zexp"),
+        ("hQCD_mz19_CT18_diptrip", "Hackett24_zexp"),
         ("hQCD_marg_ETMC26", "ETMC26_Ag0_HShape"),
         ("Hackett24_zexp", "ETMC26_Ag0_HShape"),
     ]
@@ -1074,21 +1098,209 @@ def main():
         t_Ag = mahalanobis_tension(ga["_Ag_mahal_mu"], ga["_Ag_mahal_cov"], gb["_Ag_mahal_mu"], gb["_Ag_mahal_cov"], rel_eig_tol=1e-2)
         t_Dg = mahalanobis_tension(ga["_Dg_mahal_mu"], ga["_Dg_mahal_cov"], gb["_Dg_mahal_mu"], gb["_Dg_mahal_cov"], rel_eig_tol=1e-2)
         t_Dg_nf = mahalanobis_tension(ga["_Dg_nf_mu"], ga["_Dg_nf_cov"], gb["_Dg_nf_mu"], gb["_Dg_nf_cov"], rel_eig_tol=1e-2)
-        # Also exact pointwise 1D Z-scores at -t = [0.0, 0.5, 1.0, 1.5, 2.0] GeV^2
+        # Also exact pointwise 1D Z-scores at -t = [0.0, 0.5, 1.0, 1.5, 2.0] GeV^2 and full T_GRID differences with errors
         pt_idx = (0, 2, 4, 5, 6)
         z_pt_A = [float((ga["Ag_mean"][i] - gb["Ag_mean"][i]) / np.hypot(ga["Ag_std"][i], gb["Ag_std"][i])) for i in pt_idx]
         z_pt_D = [float((ga["Dg_mean"][i] - gb["Dg_mean"][i]) / np.hypot(ga["Dg_std"][i], gb["Dg_std"][i])) for i in pt_idx]
+        diff_A_all = [float(ga["Ag_mean"][i] - gb["Ag_mean"][i]) for i in range(len(T_GRID))]
+        err_A_all = [float(np.hypot(ga["Ag_std"][i], gb["Ag_std"][i])) for i in range(len(T_GRID))]
+        diff_D_all = [float(ga["Dg_mean"][i] - gb["Dg_mean"][i]) for i in range(len(T_GRID))]
+        err_D_all = [float(np.hypot(ga["Dg_std"][i], gb["Dg_std"][i])) for i in range(len(T_GRID))]
         tensions[f"{a}__vs__{b}"] = {
             "joint_0_0.5_1.5": t_all, "joint_nonforward_0.5_1.5": t_nf,
             "Ag_0_0.5_1.5": t_Ag, "Dg_0_0.5_1.5": t_Dg, "Dg_nonforward_0.5_1.5": t_Dg_nf,
             "pointwise_Z_Ag_0_0.5_1_1.5_2": z_pt_A,
             "pointwise_Z_Dg_0_0.5_1_1.5_2": z_pt_D,
+            "pointwise_t_grid": [float(v) for v in T_GRID],
+            "pointwise_diff_Ag": diff_A_all,
+            "pointwise_err_Ag": err_A_all,
+            "pointwise_diff_Dg": diff_D_all,
+            "pointwise_err_Dg": err_D_all,
         }
         print(
-            f"  {a:23s} vs {b:23s}: "
+            f"  {a:25s} vs {b:23s}: "
             f"Joint Z={t_all['z_sigma']:.2f}s (chi2/dof={t_all['chi2_per_dof']:.2f}, dof={t_all['dof']}), "
             f"NF Z={t_nf['z_sigma']:.2f}s, Ag Z={t_Ag['z_sigma']:.2f}s, Dg_nf Z={t_Dg_nf['z_sigma']:.2f}s"
         )
+
+    # Diagnostic summary 1: Multipole vs z-expansion (k_max=2..6 + monotonic k_max=4) NLO_GPD - hQCD differences & error inflation
+    g_nlo_m = models_out["NLO_GPD_CT18_th30"]["gff"]
+    g_hq_m = models_out["hQCD_marg_CT18_diptrip"]["gff"]
+    zexp_diag = {"t_grid": [float(v) for v in T_GRID], "comparisons": []}
+    diag_pairs = [("multipole_diptrip", g_nlo_m, g_hq_m)]
+    for idx_k, km in enumerate((2, 3, 4, 5, 6)):
+        diag_pairs.append((f"zexp_k{km}", zexp_conv["NLO_GPD_CT18"][idx_k]["gff"], zexp_conv["hQCD_marg_CT18"][idx_k]["gff"]))
+    diag_pairs.append(("zexp_k4_monotone_Ag", rz_nlo_mono4["gff"], rz_hq_mono4["gff"]))
+    for lbl, ga, gb in diag_pairs:
+        tm_all = mahalanobis_tension(ga["_mahal_mu"], ga["_mahal_cov"], gb["_mahal_mu"], gb["_mahal_cov"], rel_eig_tol=1e-2)
+        tm_Ag = mahalanobis_tension(ga["_Ag_mahal_mu"], ga["_Ag_mahal_cov"], gb["_Ag_mahal_mu"], gb["_Ag_mahal_cov"], rel_eig_tol=1e-2)
+        tm_Dg_nf = mahalanobis_tension(ga["_Dg_nf_mu"], ga["_Dg_nf_cov"], gb["_Dg_nf_mu"], gb["_Dg_nf_cov"], rel_eig_tol=1e-2)
+        dA = [float(ga["Ag_mean"][i] - gb["Ag_mean"][i]) for i in range(len(T_GRID))]
+        eA = [float(np.hypot(ga["Ag_std"][i], gb["Ag_std"][i])) for i in range(len(T_GRID))]
+        zA = [float(dA[i] / eA[i]) for i in range(len(T_GRID))]
+        dD = [float(ga["Dg_mean"][i] - gb["Dg_mean"][i]) for i in range(len(T_GRID))]
+        eD = [float(np.hypot(ga["Dg_std"][i], gb["Dg_std"][i])) for i in range(len(T_GRID))]
+        zD = [float(dD[i] / eD[i]) for i in range(len(T_GRID))]
+        eA_mult = [float(np.hypot(g_nlo_m["Ag_std"][i], g_hq_m["Ag_std"][i])) for i in range(len(T_GRID))]
+        eD_mult = [float(np.hypot(g_nlo_m["Dg_std"][i], g_hq_m["Dg_std"][i])) for i in range(len(T_GRID))]
+        tol_scan = {}
+        for tol_v in (1e-3, 1e-2, 2e-2, 5e-2):
+            ts_j = mahalanobis_tension(ga["_mahal_mu"], ga["_mahal_cov"], gb["_mahal_mu"], gb["_mahal_cov"], rel_eig_tol=tol_v)
+            tol_scan[f"{tol_v:.0e}"] = {"z_sigma": ts_j["z_sigma"], "dof": ts_j["dof"], "chi2_per_dof": ts_j["chi2_per_dof"]}
+        zexp_diag["comparisons"].append({
+            "label": lbl,
+            "joint_Z": tm_all["z_sigma"], "joint_chi2_dof": tm_all["chi2_per_dof"], "joint_dof": tm_all["dof"],
+            "joint_rel_eig_tol_scan": tol_scan,
+            "Ag_Z": tm_Ag["z_sigma"], "Dg_nf_Z": tm_Dg_nf["z_sigma"],
+            "Ag_NLO_std": ga["Ag_std"], "Ag_hQCD_std": gb["Ag_std"],
+            "Dg_NLO_std": ga["Dg_std"], "Dg_hQCD_std": gb["Dg_std"],
+            "diff_Ag": dA, "err_Ag": eA, "Z_Ag": zA,
+            "diff_Dg": dD, "err_Dg": eD, "Z_Dg": zD,
+            "err_inflation_Ag_vs_mult": [float(eA[i] / eA_mult[i]) for i in range(len(T_GRID))],
+            "err_inflation_Dg_vs_mult": [float(eD[i] / eD_mult[i]) for i in range(len(T_GRID))],
+            "nlo_Ag_err_ratio_vs_mult": [float(ga["Ag_std"][i] / g_nlo_m["Ag_std"][i]) for i in range(len(T_GRID))],
+            "hqcd_Ag_err_ratio_vs_mult": [float(gb["Ag_std"][i] / g_hq_m["Ag_std"][i]) for i in range(len(T_GRID))],
+        })
+    results["zexp_vs_multipole_diagnostic"] = zexp_diag
+
+    # Diagnostic summary 2: 2x2 factorial hQCD vs Hackett24_zexp decomposition (fixed vs free N*e x tripole vs dipole A_g)
+    hqcd_decomp = []
+    for mk, ne_mode, ag_form in (
+        ("hQCD_fixed_CT18_trip", "fixed_2.549", "tripole"),
+        ("hQCD_fixed_CT18_diptrip", "fixed_2.549", "dipole"),
+        ("hQCD_marg_CT18_trip", "free", "tripole"),
+        ("hQCD_marg_CT18_diptrip", "free", "dipole"),
+    ):
+        t_rec = tensions[f"{mk}__vs__Hackett24_zexp"]
+        pm = models_out[mk]["params"]
+        hqcd_decomp.append({
+            "model": mk,
+            "norm_ne_mode": ne_mode,
+            "Ag_form": ag_form,
+            "norm_ne_mean": float(pm["norm_ne"]["mean"]) if "norm_ne" in pm else 2.549,
+            "norm_ne_std": float(pm["norm_ne"]["std"]) if "norm_ne" in pm else 0.0,
+            "chi2_exp_per_pt": models_out[mk]["chi2_exp_per_pt"],
+            "Dg_nf_Z": t_rec["Dg_nonforward_0.5_1.5"]["z_sigma"],
+            "Dg_nf_chi2_dof": t_rec["Dg_nonforward_0.5_1.5"]["chi2_per_dof"],
+            "NF_Z": t_rec["joint_nonforward_0.5_1.5"]["z_sigma"],
+            "Joint_Z": t_rec["joint_0_0.5_1.5"]["z_sigma"],
+            "Joint_dof": t_rec["joint_0_0.5_1.5"]["dof"],
+            "pointwise_Z_Dg_0_0.5_1_1.5_2": t_rec["pointwise_Z_Dg_0_0.5_1_1.5_2"],
+            "diff_Dg_0.5": [t_rec["pointwise_diff_Dg"][2], t_rec["pointwise_err_Dg"][2]],
+            "diff_Dg_1.0": [t_rec["pointwise_diff_Dg"][4], t_rec["pointwise_err_Dg"][4]],
+        })
+    results["hqcd_norm_shape_decomposition"] = hqcd_decomp
+
+    # Diagnostic summary 3: Sampler-independent Laplace-Hessian & exact profile-likelihood verification for hQCD D_g(-0.5)
+    print("\n[Stage 6a] Running sampler-independent Laplace-Hessian & exact profile-likelihood checks for hQCD...")
+    mt_h, eg_h, y_h, stat_h, syst_h, dsid_h = exp["mt"], exp["eg"], exp["y"], exp["stat"], exp["syst"], exp["dsid"]
+    clas_pt_h = np.sqrt(np.maximum(syst_h**2 - (0.1113 * y_h) ** 2, 0.0))
+    err_h = np.where(dsid_h == 0, np.hypot(stat_h, syst_h), np.hypot(stat_h, clas_pt_h))
+    hackett_dg05 = float(lat_summary_z["Dg_mean"][2])
+    laplace_prof = []
+    for mk_lp, mtype_lp, pA_lp in (
+        ("hQCD_fixed_CT18_trip", "hQCD_fixed", 3),
+        ("hQCD_fixed_CT18_diptrip", "hQCD_fixed", 2),
+        ("hQCD_marg_CT18_trip", "hQCD_marg", 3),
+        ("hQCD_marg_CT18_diptrip", "hQCD_marg", 2),
+        ("hQCD_mz19_CT18_diptrip", "hQCD_mz19_marg", 2),
+    ):
+        is_m_lp = (mtype_lp != "hQCD_fixed")
+        var_lp = "mz19" if mtype_lp == "hQCD_mz19_marg" else "mz22"
+        pm_lp = models_out[mk_lp]["params"]
+        if is_m_lp:
+            xs_lp = np.array([pm_lp["Ag0"]["map"], pm_lp["mA"]["map"], pm_lp["Cg0"]["map"], pm_lp["mC"]["map"], pm_lp["norm_ne"]["map"], pm_lp["n_gluex"]["map"], pm_lp["n_clas12"]["map"]])
+            b_lp = [(0.15, 0.75), (0.6, 4.0), (-3.5, 1.5), (0.45, 3.5), (5.0, 60.0) if var_lp == "mz19" else (0.5, 8.0), (0.4, 1.8), (0.5, 1.6)]
+        else:
+            xs_lp = np.array([pm_lp["Ag0"]["map"], pm_lp["mA"]["map"], pm_lp["Cg0"]["map"], pm_lp["mC"]["map"], pm_lp["n_gluex"]["map"], pm_lp["n_clas12"]["map"]])
+            b_lp = [(0.15, 0.75), (0.6, 4.0), (-3.5, 1.5), (0.45, 3.5), (0.4, 1.8), (0.5, 1.6)]
+
+        def _neg_lp_hq(x, is_m=is_m_lp, var=var_lp, pA_v=pA_lp):
+            Ag0, mA, Cg0, mC = x[0], x[1], x[2], x[3]
+            ne = x[4] if is_m else 2.549
+            ng, nc = (x[5], x[6]) if is_m else (x[4], x[5])
+            pr = dsig_hqcd(eg_h, mt_h, multipole_ff(mt_h, Ag0, mA, pA_v), multipole_ff(mt_h, Cg0, mC, 3), Ag0, norm_ne=ne, variant=var) * np.where(dsid_h == 0, ng, nc)
+            lp_v = -0.5 * ((Ag0 - 0.414) / 0.008) ** 2 - 0.5 * (((ng - 1.0) / 0.195) ** 2 + ((nc - 1.0) / 0.1113) ** 2) - 0.5 * np.sum(((pr - y_h) / err_h) ** 2)
+            return float(-lp_v)
+
+        opt_lp = minimize(_neg_lp_hq, xs_lp, method="L-BFGS-B", bounds=b_lp, options={"ftol": 1e-13, "gtol": 1e-9})
+        xm_lp, fm_lp = opt_lp.x, float(opt_lp.fun)
+        nd_lp = len(xm_lp)
+        eps_lp = 1e-4 * np.maximum(np.abs(xm_lp), 0.1)
+        H_lp = np.zeros((nd_lp, nd_lp))
+        for i in range(nd_lp):
+            ei = np.zeros(nd_lp); ei[i] = eps_lp[i]
+            H_lp[i, i] = (_neg_lp_hq(xm_lp + ei) - 2.0 * fm_lp + _neg_lp_hq(xm_lp - ei)) / (eps_lp[i] ** 2)
+            for j in range(i + 1, nd_lp):
+                ej = np.zeros(nd_lp); ej[j] = eps_lp[j]
+                H_lp[i, j] = H_lp[j, i] = (_neg_lp_hq(xm_lp + ei + ej) - _neg_lp_hq(xm_lp + ei - ej) - _neg_lp_hq(xm_lp - ei + ej) + _neg_lp_hq(xm_lp - ei - ej)) / (4.0 * eps_lp[i] * eps_lp[j])
+        cov_lp = np.linalg.inv(H_lp)
+
+        def _dg_tv(x, tv):
+            return 4.0 * x[2] / (1.0 + tv / (x[3] ** 2)) ** 3
+
+        def _lap_sig(tv):
+            g_v = np.zeros(nd_lp)
+            for i in range(nd_lp):
+                ei = np.zeros(nd_lp); ei[i] = eps_lp[i]
+                g_v[i] = (_dg_tv(xm_lp + ei, tv) - _dg_tv(xm_lp - ei, tv)) / (2.0 * eps_lp[i])
+            return float(np.sqrt(g_v @ cov_lp @ g_v))
+
+        dg05_map = float(_dg_tv(xm_lp, 0.5))
+        s05_lap = _lap_sig(0.5)
+        s10_lap = _lap_sig(1.0)
+
+        def _prof_dg05(target_dg, is_m=is_m_lp, bnds=b_lp, xm=xm_lp, fm=fm_lp, nd=nd_lp):
+            idx_k = [0, 1, 3] + ([4, 5, 6] if is_m else [4, 5])
+            x0_p = xm[idx_k]
+            bp = [bnds[i] for i in idx_k]
+            def _fp(xp):
+                mC = xp[2]
+                Cg0 = (target_dg / 4.0) * (1.0 + 0.5 / (mC ** 2)) ** 3
+                if Cg0 < -3.5 or Cg0 > 1.5:
+                    return 1e12 + 1e4 * abs(Cg0)
+                xf = np.empty(nd)
+                xf[0], xf[1], xf[2], xf[3] = xp[0], xp[1], Cg0, mC
+                if is_m:
+                    xf[4], xf[5], xf[6] = xp[3], xp[4], xp[5]
+                else:
+                    xf[4], xf[5] = xp[3], xp[4]
+                return _neg_lp_hq(xf)
+            best_v = 1e30
+            for mC_t in (0.7, 1.1, 1.5, 2.2):
+                xt = x0_p.copy(); xt[2] = mC_t
+                rp = minimize(_fp, xt, method="L-BFGS-B", bounds=bp)
+                if rp.fun < best_v:
+                    best_v = float(rp.fun)
+            return float(2.0 * (best_v - fm))
+
+        dchi2_hack = _prof_dg05(hackett_dg05)
+        grid_dg = np.linspace(dg05_map - 0.35, min(-0.05, dg05_map + 0.45), 41)
+        dchi2_arr = np.array([_prof_dg05(v) for v in grid_dg])
+        left_g = grid_dg[grid_dg <= dg05_map]; d_l = dchi2_arr[grid_dg <= dg05_map]
+        right_g = grid_dg[grid_dg >= dg05_map]; d_r = dchi2_arr[grid_dg >= dg05_map]
+        lo_1s = float(np.interp(1.0, d_l[::-1], left_g[::-1])) if np.max(d_l) >= 1.0 else float(left_g[0])
+        hi_1s = float(np.interp(1.0, d_r, right_g)) if np.max(d_r) >= 1.0 else float(right_g[-1])
+        s05_prof = 0.5 * (hi_1s - lo_1s)
+        g_mc = models_out[mk_lp]["gff"]
+        laplace_prof.append({
+            "model": mk_lp,
+            "Dg05_map": dg05_map,
+            "Dg05_mcmc_mean": float(g_mc["Dg_mean"][2]),
+            "sigma_Dg05_mcmc": float(g_mc["Dg_std"][2]),
+            "sigma_Dg05_laplace_hessian": s05_lap,
+            "sigma_Dg05_profile_1s": s05_prof,
+            "profile_1s_interval": [lo_1s, hi_1s],
+            "sigma_Dg10_mcmc": float(g_mc["Dg_std"][4]),
+            "sigma_Dg10_laplace_hessian": s10_lap,
+            "profile_delta_chi2_at_hackett_Dg05": dchi2_hack,
+            "profile_sqrt_delta_chi2_at_hackett": float(np.sqrt(max(dchi2_hack, 0.0))),
+        })
+        print(
+            f"  {mk_lp:24s}: sig(Dg(-0.5)) MCMC={g_mc['Dg_std'][2]:.4f} vs Hessian={s05_lap:.4f} vs Profile={s05_prof:.4f} | "
+            f"Profile Delta_chi2 at Hackett={dchi2_hack:.2f} ({np.sqrt(max(dchi2_hack, 0.0)):.2f}s)"
+        )
+    results["hqcd_laplace_profile_verification"] = laplace_prof
 
     # 6b. Independent Out-of-Sample Total Cross-Section Predictive Check (28 verbatim GlueX+CLAS12 points)
     print("\n[Stage 6b] Out-of-sample total cross-section check (28 verbatim points) + GL quadrature convergence...")
@@ -1121,7 +1333,7 @@ def main():
         gl_conv.append({"N_GL": nq, "max_rel_diff": float(np.max(np.abs(cur_gl - ref_gl) / ref_gl))})
 
     oos_total = {"n_points": int(len(eg_tot)), "quadrature_convergence": gl_conv, "models": {}}
-    for mk, pA_m in (("hQCD_fixed_CT18_trip", 3), ("hQCD_marg_CT18_diptrip", 2), ("hQCD_marg_ETMC26", 2), ("Joint_hQCD_ETMC_HShape", 2)):
+    for mk, pA_m in (("hQCD_fixed_CT18_trip", 3), ("hQCD_fixed_CT18_diptrip", 2), ("hQCD_marg_CT18_trip", 3), ("hQCD_marg_CT18_diptrip", 2), ("hQCD_marg_ETMC26", 2), ("Joint_hQCD_ETMC_HShape", 2)):
         pm = models_out[mk]["params"]
         sp_bare = _eval_tot_hqcd(pm, pA_m, nq=64)
         sp_norm = sp_bare * np.where(ds_tot == 0, pm["n_gluex"]["map"], pm["n_clas12"]["map"])

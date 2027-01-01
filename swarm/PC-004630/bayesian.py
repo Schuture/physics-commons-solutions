@@ -116,34 +116,63 @@ def _run_single_ensemble(
     a_stretch = 2.0
     gamma_de = 2.38 / np.sqrt(2.0 * ndim)
 
-    centers = [map_x]
+    map_lp0 = float(log_prob_batch(map_x[None, :])[0])
+    centers = [(map_x, map_lp0)]
     if extra_centers:
         for ec in extra_centers:
             ec_c = np.clip(np.asarray(ec, dtype=float), lo + 1e-3 * span, hi - 1e-3 * span)
-            if np.isfinite(float(log_prob_batch(ec_c[None, :])[0])):
-                centers.append(ec_c)
+            v = float(log_prob_batch(ec_c[None, :])[0])
+            if np.isfinite(v) and (map_lp0 - v) <= 12.0:
+                centers.append((ec_c, v))
+    lp_tol = max(12.0, 2.0 * ndim)
 
-    # Dispersed initialization across global MAP and any secondary-valley centers
+    # Dispersed initialization across global MAP and viable secondary-valley centers,
+    # requiring each walker to start within lp_tol of its seed mode so walkers are never
+    # stranded at Delta(log P) << -50 across zero-amplitude walls.
     pos = np.empty((n_walkers, ndim), dtype=float)
     for w in range(n_walkers):
-        ctr = centers[w % len(centers)]
-        for _ in range(200):
-            cand = ctr + rng.normal(0.0, init_scale * span)
-            if np.all(cand > lo) and np.all(cand < hi):
-                val = float(log_prob_batch(cand[None, :])[0])
-                if np.isfinite(val):
-                    pos[w] = cand
-                    break
-        else:
-            pos[w] = np.clip(ctr + rng.normal(0.0, 0.005 * span), lo + 1e-4 * span, hi - 1e-4 * span)
+        ctr, clp = centers[w % len(centers)]
+        placed = False
+        for sc in (init_scale, init_scale * 0.3, init_scale * 0.1, init_scale * 0.03, 1e-3, 2e-4):
+            for _ in range(80):
+                cand = ctr + rng.normal(0.0, sc * span)
+                if np.all(cand > lo) and np.all(cand < hi):
+                    val = float(log_prob_batch(cand[None, :])[0])
+                    if np.isfinite(val) and (val >= clp - lp_tol):
+                        pos[w] = cand
+                        placed = True
+                        break
+            if placed:
+                break
+        if not placed:
+            pos[w] = np.clip(ctr + rng.normal(0.0, 1e-4 * span), lo + 1e-5 * span, hi - 1e-5 * span)
 
     lp = log_prob_batch(pos)
     chain = np.empty((n_walkers, n_steps, ndim), dtype=float)
     lp_chain = np.empty((n_walkers, n_steps), dtype=float)
     accepted = 0
     proposals = 0
+    rescue_steps = {n_burn // 3, (2 * n_burn) // 3}
+    stuck_thr = max(30.0, 4.0 * ndim)
 
     for step in range(n_burn + n_steps):
+        # Strictly during first two-thirds of burn-in only: relocate any unthermalized walker
+        # stranded > max(30, 4*ndim) log-prob units below the ensemble peak; final third of
+        # burn-in and all production steps run pure untouched affine-invariant MCMC.
+        if step in rescue_steps:
+            lp_max = float(np.max(lp))
+            stuck = lp < (lp_max - stuck_thr)
+            if np.any(stuck) and np.any(~stuck):
+                good_idx = np.where(~stuck)[0]
+                for wi in np.where(stuck)[0]:
+                    donor = pos[good_idx[rng.integers(0, len(good_idx))]]
+                    for sc in (1e-2, 3e-3, 1e-3, 2e-4):
+                        cand = np.clip(donor + rng.normal(0.0, sc * span), lo + 1e-5 * span, hi - 1e-5 * span)
+                        v = float(log_prob_batch(cand[None, :])[0])
+                        if np.isfinite(v) and v >= lp_max - max(20.0, 3.0 * ndim):
+                            pos[wi] = cand
+                            lp[wi] = v
+                            break
         move_u = rng.random()
         for active, comp in ((idx_a, idx_b), (idx_b, idx_a)):
             if move_u < 0.45:
@@ -249,10 +278,9 @@ def run_ensemble_mcmc(
                     map_x = x_pol
                 polished_modes.append((lp_val, x_pol))
 
-    # Include any secondary modes within delta(log p) <= 8 of global MAP to guarantee full multi-valley coverage
+    # Include only genuinely viable secondary modes within delta(log p) <= 8 of global MAP
+    # (note: all extra_init_centers[:4] were already polished into polished_modes above).
     sec_centers = []
-    if extra_init_centers:
-        sec_centers.extend(extra_init_centers)
     for lp_val, x_pol in polished_modes:
         if (best_lp - lp_val) <= 8.0 and np.linalg.norm((x_pol - map_x) / span) > 0.08:
             sec_centers.append(x_pol)
@@ -277,6 +305,10 @@ def run_ensemble_mcmc(
 
     diag = multi_chain_diagnostics(chains)
     diag["acceptance_rate"] = float(np.mean(accs))
+    dlp = flat_lp - map_lp
+    diag["min_delta_log_prob"] = float(np.min(dlp))
+    diag["q01_delta_log_prob"] = float(np.percentile(dlp, 1))
+    diag["frac_stuck_dlp_lt_4ndim"] = float(np.mean(dlp < -max(30.0, 4.0 * ndim)))
     return {
         "samples": flat_samples,
         "log_prob": flat_lp,
