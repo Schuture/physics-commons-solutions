@@ -222,6 +222,18 @@
         ],
         "PD_2_8_mean_pct": 40.38,
         "dPD_dE_pct_per_keV": -9.179
+      },
+      "tophat_six_footprint_summary_pct": {
+        "min": 67.38,
+        "max": 88.54,
+        "by_footprint": {
+          "cap_0.06_1pole": 67.38,
+          "cap_0.10_1pole": 76.32,
+          "ring_0.06_0.10_1pole": 81.42,
+          "arc90_0.10_1pole": 80.94,
+          "cap_0.10_2poles": 77.92,
+          "cap_0.20_2poles": 88.54
+        }
       }
     },
     "Cen_X_3": {
@@ -440,6 +452,18 @@
         ],
         "PD_2_8_mean_pct": 30.61,
         "dPD_dE_pct_per_keV": -8.373
+      },
+      "tophat_six_footprint_summary_pct": {
+        "min": 38.01,
+        "max": 77.12,
+        "by_footprint": {
+          "cap_0.06_1pole": 38.01,
+          "cap_0.10_1pole": 56.92,
+          "ring_0.06_0.10_1pole": 67.13,
+          "arc90_0.10_1pole": 61.16,
+          "cap_0.10_2poles": 61.14,
+          "cap_0.20_2poles": 77.12
+        }
       }
     },
     "Polar_XRP": {
@@ -658,6 +682,18 @@
         ],
         "PD_2_8_mean_pct": 3.72,
         "dPD_dE_pct_per_keV": -1.491
+      },
+      "tophat_six_footprint_summary_pct": {
+        "min": 7.52,
+        "max": 32.46,
+        "by_footprint": {
+          "cap_0.06_1pole": 7.52,
+          "cap_0.10_1pole": 21.37,
+          "ring_0.06_0.10_1pole": 29.23,
+          "arc90_0.10_1pole": 19.02,
+          "cap_0.10_2poles": 21.37,
+          "cap_0.20_2poles": 32.46
+        }
       }
     }
   },
@@ -887,5 +923,49 @@
       "dPD_dE_pct_per_keV": -8.692898637069389
     }
   ],
-  "elapsed_s": 393.2
+  "footprint_matched_ratios_vs_Polar_XRP": {
+    "cap_0.06_1pole": {
+      "Polar_XRP_pct": 7.52,
+      "Cen_X_3_pct": 38.01,
+      "Her_X_1_pct": 67.38,
+      "CenX3_over_Polar": 5.05,
+      "HerX1_over_Polar": 8.96
+    },
+    "cap_0.10_1pole": {
+      "Polar_XRP_pct": 21.37,
+      "Cen_X_3_pct": 56.92,
+      "Her_X_1_pct": 76.32,
+      "CenX3_over_Polar": 2.66,
+      "HerX1_over_Polar": 3.57
+    },
+    "ring_0.06_0.10_1pole": {
+      "Polar_XRP_pct": 29.23,
+      "Cen_X_3_pct": 67.13,
+      "Her_X_1_pct": 81.42,
+      "CenX3_over_Polar": 2.3,
+      "HerX1_over_Polar": 2.79
+    },
+    "arc90_0.10_1pole": {
+      "Polar_XRP_pct": 19.02,
+      "Cen_X_3_pct": 61.16,
+      "Her_X_1_pct": 80.94,
+      "CenX3_over_Polar": 3.22,
+      "HerX1_over_Polar": 4.26
+    },
+    "cap_0.10_2poles": {
+      "Polar_XRP_pct": 21.37,
+      "Cen_X_3_pct": 61.14,
+      "Her_X_1_pct": 77.92,
+      "CenX3_over_Polar": 2.86,
+      "HerX1_over_Polar": 3.65
+    },
+    "cap_0.20_2poles": {
+      "Polar_XRP_pct": 32.46,
+      "Cen_X_3_pct": 77.12,
+      "Her_X_1_pct": 88.54,
+      "CenX3_over_Polar": 2.38,
+      "HerX1_over_Polar": 2.73
+    }
+  },
+  "elapsed_s": 447.95
 }

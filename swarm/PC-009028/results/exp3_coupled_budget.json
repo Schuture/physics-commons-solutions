@@ -1438,7 +1438,9 @@
       "PD_avg_pct": 48.49,
       "d_absPD_dE": -7.491,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 45.63,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 2.5,
@@ -1456,7 +1458,9 @@
       "PD_avg_pct": 45.56,
       "d_absPD_dE": -7.756,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 42.79,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 2.5,
@@ -1474,7 +1478,9 @@
       "PD_avg_pct": 42.21,
       "d_absPD_dE": -8.261,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 39.61,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 2.5,
@@ -1492,7 +1498,9 @@
       "PD_avg_pct": 36.4,
       "d_absPD_dE": -7.314,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 34.11,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 2.5,
@@ -1510,7 +1518,9 @@
       "PD_avg_pct": 30.84,
       "d_absPD_dE": -5.999,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 28.85,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 4.0,
@@ -1528,7 +1538,9 @@
       "PD_avg_pct": 46.96,
       "d_absPD_dE": -7.246,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 44.11,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 4.0,
@@ -1546,7 +1558,9 @@
       "PD_avg_pct": 41.17,
       "d_absPD_dE": -7.577,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 38.51,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 4.0,
@@ -1564,7 +1578,9 @@
       "PD_avg_pct": 35.42,
       "d_absPD_dE": -7.658,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 33.04,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 4.0,
@@ -1582,7 +1598,9 @@
       "PD_avg_pct": 26.77,
       "d_absPD_dE": -4.867,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 24.83,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 4.0,
@@ -1600,7 +1618,9 @@
       "PD_avg_pct": 20.12,
       "d_absPD_dE": -2.413,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 18.57,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 5.5,
@@ -1618,7 +1638,9 @@
       "PD_avg_pct": 45.86,
       "d_absPD_dE": -7.094,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 43.02,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 5.5,
@@ -1636,7 +1658,9 @@
       "PD_avg_pct": 38.02,
       "d_absPD_dE": -7.386,
       "flip": false,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 35.45,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 5.5,
@@ -1654,7 +1678,9 @@
       "PD_avg_pct": 30.25,
       "d_absPD_dE": -6.795,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 28.05,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 5.5,
@@ -1672,7 +1698,9 @@
       "PD_avg_pct": 20.1,
       "d_absPD_dE": -2.686,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 18.41,
+      "meets_HerX1_gr2p": false
     },
     {
       "T_hot_keV": 5.5,
@@ -1690,7 +1718,9 @@
       "PD_avg_pct": 13.42,
       "d_absPD_dE": 0.407,
       "flip": true,
-      "meets_HerX1": false
+      "meets_HerX1": false,
+      "PD_gr2p_avg_pct": 12.14,
+      "meets_HerX1_gr2p": false
     }
   ],
   "coupled_moderate_cap_benchmarks": {
@@ -2555,5 +2585,945 @@
       ]
     }
   },
-  "elapsed_s": 229.8
+  "coupled_coolbase_hydrostatic_benchmarks": {
+    "HerX1_MainOn_HydroX": {
+      "name": "HerX1_MainOn_HydroX_Tc0p7_Th4_y1p5_w1",
+      "atm_params": {
+        "T_cool_keV": 0.7,
+        "T_hot_keV": 4.0,
+        "y_tr": 1.5,
+        "width_dln": 1.0
+      },
+      "stages": {
+        "L1_1pole": {
+          "PD_2_8_pct": 9.4,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            10.53,
+            7.82,
+            9.54,
+            8.9
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.162,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L2_2pole": {
+          "PD_2_8_pct": 9.12,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            9.7,
+            7.59,
+            9.97,
+            9.36
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": 0.121,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L4_stream": {
+          "PD_2_8_pct": 7.52,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            8.16,
+            6.09,
+            7.69,
+            8.29
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": 0.188,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L5_wind": {
+          "PD_2_8_pct": 6.12,
+          "PA_2_8_deg": 51.76,
+          "PD_by_E_pct": [
+            6.82,
+            4.74,
+            6.2,
+            6.78
+          ],
+          "PA_by_E_deg": [
+            52.39,
+            49.99,
+            51.66,
+            52.57
+          ],
+          "dPD_dE_pct_per_keV": 0.145,
+          "dPA_dE_deg_per_keV": 0.216
+        }
+      },
+      "occultation_Tdir_sweep": [
+        {
+          "T_dir": 1.0,
+          "PD_2_8_pct": 6.12,
+          "PA_2_8_deg": 51.76
+        },
+        {
+          "T_dir": 0.4,
+          "PD_2_8_pct": 4.83,
+          "PA_2_8_deg": 41.69
+        },
+        {
+          "T_dir": 0.25,
+          "PD_2_8_pct": 4.43,
+          "PA_2_8_deg": 30.33
+        },
+        {
+          "T_dir": 0.1,
+          "PD_2_8_pct": 6.56,
+          "PA_2_8_deg": 6.16
+        }
+      ],
+      "L5_phase_PD_min_max_pct": [
+        5.81,
+        7.14
+      ],
+      "L5_max_phase_Delta_PA_deg": 0.97,
+      "L5_phase_resolved": [
+        {
+          "phase": 0.0,
+          "PD_2_8_pct": 6.99,
+          "PA_2_8_deg": 52.69,
+          "Delta_PA_7_minus_2p5_deg": -0.76
+        },
+        {
+          "phase": 0.071,
+          "PD_2_8_pct": 6.69,
+          "PA_2_8_deg": 59.22,
+          "Delta_PA_7_minus_2p5_deg": -0.44
+        },
+        {
+          "phase": 0.143,
+          "PD_2_8_pct": 6.32,
+          "PA_2_8_deg": 64.38,
+          "Delta_PA_7_minus_2p5_deg": -0.06
+        },
+        {
+          "phase": 0.214,
+          "PD_2_8_pct": 5.96,
+          "PA_2_8_deg": 67.12,
+          "Delta_PA_7_minus_2p5_deg": 0.15
+        },
+        {
+          "phase": 0.286,
+          "PD_2_8_pct": 5.81,
+          "PA_2_8_deg": 66.92,
+          "Delta_PA_7_minus_2p5_deg": 0.26
+        },
+        {
+          "phase": 0.357,
+          "PD_2_8_pct": 5.88,
+          "PA_2_8_deg": 63.8,
+          "Delta_PA_7_minus_2p5_deg": 0.33
+        },
+        {
+          "phase": 0.429,
+          "PD_2_8_pct": 6.08,
+          "PA_2_8_deg": 58.4,
+          "Delta_PA_7_minus_2p5_deg": 0.36
+        },
+        {
+          "phase": 0.5,
+          "PD_2_8_pct": 6.36,
+          "PA_2_8_deg": 51.86,
+          "Delta_PA_7_minus_2p5_deg": 0.31
+        },
+        {
+          "phase": 0.571,
+          "PD_2_8_pct": 6.57,
+          "PA_2_8_deg": 45.47,
+          "Delta_PA_7_minus_2p5_deg": 0.61
+        },
+        {
+          "phase": 0.643,
+          "PD_2_8_pct": 6.74,
+          "PA_2_8_deg": 40.53,
+          "Delta_PA_7_minus_2p5_deg": 0.86
+        },
+        {
+          "phase": 0.714,
+          "PD_2_8_pct": 6.87,
+          "PA_2_8_deg": 37.91,
+          "Delta_PA_7_minus_2p5_deg": 0.97
+        },
+        {
+          "phase": 0.786,
+          "PD_2_8_pct": 7.0,
+          "PA_2_8_deg": 38.05,
+          "Delta_PA_7_minus_2p5_deg": 0.53
+        },
+        {
+          "phase": 0.857,
+          "PD_2_8_pct": 7.14,
+          "PA_2_8_deg": 40.99,
+          "Delta_PA_7_minus_2p5_deg": -0.14
+        },
+        {
+          "phase": 0.929,
+          "PD_2_8_pct": 7.14,
+          "PA_2_8_deg": 46.17,
+          "Delta_PA_7_minus_2p5_deg": -0.71
+        }
+      ]
+    },
+    "HerX1_MainOn_HydroO": {
+      "name": "HerX1_MainOn_HydroO_Tc0p7_Th2p5_y1p5_w0p7",
+      "atm_params": {
+        "T_cool_keV": 0.7,
+        "T_hot_keV": 2.5,
+        "y_tr": 1.5,
+        "width_dln": 0.7
+      },
+      "stages": {
+        "L1_1pole": {
+          "PD_2_8_pct": 13.91,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            11.51,
+            17.91,
+            15.14,
+            11.14
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.479,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L2_2pole": {
+          "PD_2_8_pct": 13.66,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            11.88,
+            17.53,
+            14.0,
+            10.32
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.738,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L4_stream": {
+          "PD_2_8_pct": 11.16,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            10.05,
+            14.07,
+            10.59,
+            9.11
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.53,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L5_wind": {
+          "PD_2_8_pct": 12.5,
+          "PA_2_8_deg": 59.68,
+          "PD_by_E_pct": [
+            11.38,
+            15.35,
+            11.98,
+            10.55
+          ],
+          "PA_by_E_deg": [
+            59.89,
+            59.23,
+            59.86,
+            60.09
+          ],
+          "dPD_dE_pct_per_keV": -0.5,
+          "dPA_dE_deg_per_keV": 0.1
+        }
+      },
+      "occultation_Tdir_sweep": [
+        {
+          "T_dir": 1.0,
+          "PD_2_8_pct": 12.5,
+          "PA_2_8_deg": 59.68
+        },
+        {
+          "T_dir": 0.4,
+          "PD_2_8_pct": 14.28,
+          "PA_2_8_deg": 62.36
+        },
+        {
+          "T_dir": 0.25,
+          "PD_2_8_pct": 15.8,
+          "PA_2_8_deg": 64.07
+        },
+        {
+          "T_dir": 0.1,
+          "PD_2_8_pct": 19.95,
+          "PA_2_8_deg": 67.29
+        }
+      ],
+      "L5_phase_PD_min_max_pct": [
+        12.11,
+        13.75
+      ],
+      "L5_max_phase_Delta_PA_deg": 0.54,
+      "L5_phase_resolved": [
+        {
+          "phase": 0.0,
+          "PD_2_8_pct": 12.11,
+          "PA_2_8_deg": 59.7,
+          "Delta_PA_7_minus_2p5_deg": -0.06
+        },
+        {
+          "phase": 0.071,
+          "PD_2_8_pct": 12.49,
+          "PA_2_8_deg": 64.25,
+          "Delta_PA_7_minus_2p5_deg": 0.0
+        },
+        {
+          "phase": 0.143,
+          "PD_2_8_pct": 13.03,
+          "PA_2_8_deg": 67.78,
+          "Delta_PA_7_minus_2p5_deg": 0.04
+        },
+        {
+          "phase": 0.214,
+          "PD_2_8_pct": 13.5,
+          "PA_2_8_deg": 69.64,
+          "Delta_PA_7_minus_2p5_deg": 0.07
+        },
+        {
+          "phase": 0.286,
+          "PD_2_8_pct": 13.75,
+          "PA_2_8_deg": 69.54,
+          "Delta_PA_7_minus_2p5_deg": 0.09
+        },
+        {
+          "phase": 0.357,
+          "PD_2_8_pct": 13.66,
+          "PA_2_8_deg": 67.55,
+          "Delta_PA_7_minus_2p5_deg": 0.14
+        },
+        {
+          "phase": 0.429,
+          "PD_2_8_pct": 13.38,
+          "PA_2_8_deg": 63.99,
+          "Delta_PA_7_minus_2p5_deg": 0.18
+        },
+        {
+          "phase": 0.5,
+          "PD_2_8_pct": 13.14,
+          "PA_2_8_deg": 59.52,
+          "Delta_PA_7_minus_2p5_deg": 0.28
+        },
+        {
+          "phase": 0.571,
+          "PD_2_8_pct": 13.0,
+          "PA_2_8_deg": 54.99,
+          "Delta_PA_7_minus_2p5_deg": 0.36
+        },
+        {
+          "phase": 0.643,
+          "PD_2_8_pct": 12.97,
+          "PA_2_8_deg": 51.31,
+          "Delta_PA_7_minus_2p5_deg": 0.52
+        },
+        {
+          "phase": 0.714,
+          "PD_2_8_pct": 12.89,
+          "PA_2_8_deg": 49.25,
+          "Delta_PA_7_minus_2p5_deg": 0.54
+        },
+        {
+          "phase": 0.786,
+          "PD_2_8_pct": 12.65,
+          "PA_2_8_deg": 49.23,
+          "Delta_PA_7_minus_2p5_deg": 0.43
+        },
+        {
+          "phase": 0.857,
+          "PD_2_8_pct": 12.35,
+          "PA_2_8_deg": 51.28,
+          "Delta_PA_7_minus_2p5_deg": 0.16
+        },
+        {
+          "phase": 0.929,
+          "PD_2_8_pct": 12.11,
+          "PA_2_8_deg": 55.03,
+          "Delta_PA_7_minus_2p5_deg": -0.01
+        }
+      ]
+    },
+    "HerX1_ShortOn_HydroO": {
+      "name": "HerX1_ShortOn_HydroO_Tc0p7_Th2p5_y1p5_w0p7",
+      "atm_params": {
+        "T_cool_keV": 0.7,
+        "T_hot_keV": 2.5,
+        "y_tr": 1.5,
+        "width_dln": 0.7
+      },
+      "stages": {
+        "L1_1pole": {
+          "PD_2_8_pct": 13.91,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            11.51,
+            17.91,
+            15.14,
+            11.14
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.479,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L2_2pole": {
+          "PD_2_8_pct": 13.66,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            11.88,
+            17.53,
+            14.0,
+            10.32
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.738,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L4_stream": {
+          "PD_2_8_pct": 11.16,
+          "PA_2_8_deg": 56.9,
+          "PD_by_E_pct": [
+            10.05,
+            14.07,
+            10.59,
+            9.11
+          ],
+          "PA_by_E_deg": [
+            56.9,
+            56.9,
+            56.9,
+            56.9
+          ],
+          "dPD_dE_pct_per_keV": -0.53,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L5_wind": {
+          "PD_2_8_pct": 15.8,
+          "PA_2_8_deg": 64.07,
+          "PD_by_E_pct": [
+            14.67,
+            18.49,
+            15.4,
+            14.09
+          ],
+          "PA_by_E_deg": [
+            64.48,
+            63.19,
+            64.41,
+            64.74
+          ],
+          "dPD_dE_pct_per_keV": -0.427,
+          "dPA_dE_deg_per_keV": 0.166
+        }
+      },
+      "occultation_Tdir_sweep": [
+        {
+          "T_dir": 1.0,
+          "PD_2_8_pct": 12.5,
+          "PA_2_8_deg": 59.68
+        },
+        {
+          "T_dir": 0.4,
+          "PD_2_8_pct": 14.28,
+          "PA_2_8_deg": 62.36
+        },
+        {
+          "T_dir": 0.25,
+          "PD_2_8_pct": 15.8,
+          "PA_2_8_deg": 64.07
+        },
+        {
+          "T_dir": 0.1,
+          "PD_2_8_pct": 19.95,
+          "PA_2_8_deg": 67.29
+        }
+      ],
+      "L5_phase_PD_min_max_pct": [
+        15.19,
+        17.3
+      ],
+      "L5_max_phase_Delta_PA_deg": 0.82,
+      "L5_phase_resolved": [
+        {
+          "phase": 0.0,
+          "PD_2_8_pct": 15.65,
+          "PA_2_8_deg": 64.03,
+          "Delta_PA_7_minus_2p5_deg": -0.13
+        },
+        {
+          "phase": 0.071,
+          "PD_2_8_pct": 16.2,
+          "PA_2_8_deg": 67.18,
+          "Delta_PA_7_minus_2p5_deg": -0.03
+        },
+        {
+          "phase": 0.143,
+          "PD_2_8_pct": 16.78,
+          "PA_2_8_deg": 69.63,
+          "Delta_PA_7_minus_2p5_deg": 0.05
+        },
+        {
+          "phase": 0.214,
+          "PD_2_8_pct": 17.19,
+          "PA_2_8_deg": 70.94,
+          "Delta_PA_7_minus_2p5_deg": 0.09
+        },
+        {
+          "phase": 0.286,
+          "PD_2_8_pct": 17.3,
+          "PA_2_8_deg": 70.87,
+          "Delta_PA_7_minus_2p5_deg": 0.12
+        },
+        {
+          "phase": 0.357,
+          "PD_2_8_pct": 17.04,
+          "PA_2_8_deg": 69.46,
+          "Delta_PA_7_minus_2p5_deg": 0.18
+        },
+        {
+          "phase": 0.429,
+          "PD_2_8_pct": 16.56,
+          "PA_2_8_deg": 66.97,
+          "Delta_PA_7_minus_2p5_deg": 0.24
+        },
+        {
+          "phase": 0.5,
+          "PD_2_8_pct": 16.07,
+          "PA_2_8_deg": 63.85,
+          "Delta_PA_7_minus_2p5_deg": 0.4
+        },
+        {
+          "phase": 0.571,
+          "PD_2_8_pct": 15.66,
+          "PA_2_8_deg": 60.69,
+          "Delta_PA_7_minus_2p5_deg": 0.53
+        },
+        {
+          "phase": 0.643,
+          "PD_2_8_pct": 15.42,
+          "PA_2_8_deg": 58.1,
+          "Delta_PA_7_minus_2p5_deg": 0.8
+        },
+        {
+          "phase": 0.714,
+          "PD_2_8_pct": 15.28,
+          "PA_2_8_deg": 56.63,
+          "Delta_PA_7_minus_2p5_deg": 0.82
+        },
+        {
+          "phase": 0.786,
+          "PD_2_8_pct": 15.19,
+          "PA_2_8_deg": 56.64,
+          "Delta_PA_7_minus_2p5_deg": 0.61
+        },
+        {
+          "phase": 0.857,
+          "PD_2_8_pct": 15.2,
+          "PA_2_8_deg": 58.11,
+          "Delta_PA_7_minus_2p5_deg": 0.18
+        },
+        {
+          "phase": 0.929,
+          "PD_2_8_pct": 15.33,
+          "PA_2_8_deg": 60.77,
+          "Delta_PA_7_minus_2p5_deg": -0.08
+        }
+      ]
+    },
+    "CenX3_Bright_HydroX_y1p5": {
+      "name": "CenX3_Bright_HydroX_Tc0p7_Th4_y1p5_w1",
+      "atm_params": {
+        "T_cool_keV": 0.7,
+        "T_hot_keV": 4.0,
+        "y_tr": 1.5,
+        "width_dln": 1.0
+      },
+      "stages": {
+        "L1_1pole": {
+          "PD_2_8_pct": 9.85,
+          "PA_2_8_deg": 49.0,
+          "PD_by_E_pct": [
+            12.4,
+            7.98,
+            7.4,
+            9.01
+          ],
+          "PA_by_E_deg": [
+            49.0,
+            49.0,
+            49.0,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": -0.57,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L2_2pole": {
+          "PD_2_8_pct": 9.05,
+          "PA_2_8_deg": 49.0,
+          "PD_by_E_pct": [
+            10.62,
+            7.12,
+            7.8,
+            9.99
+          ],
+          "PA_by_E_deg": [
+            49.0,
+            49.0,
+            49.0,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": 0.045,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L4_stream": {
+          "PD_2_8_pct": 6.48,
+          "PA_2_8_deg": 48.96,
+          "PD_by_E_pct": [
+            8.27,
+            5.21,
+            4.93,
+            5.59
+          ],
+          "PA_by_E_deg": [
+            48.94,
+            48.97,
+            48.99,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": -0.462,
+          "dPA_dE_deg_per_keV": 0.013
+        },
+        "L5_wind": {
+          "PD_2_8_pct": 4.45,
+          "PA_2_8_deg": 31.38,
+          "PD_by_E_pct": [
+            5.84,
+            3.68,
+            3.54,
+            4.03
+          ],
+          "PA_by_E_deg": [
+            33.9,
+            27.05,
+            28.92,
+            33.36
+          ],
+          "dPD_dE_pct_per_keV": -0.306,
+          "dPA_dE_deg_per_keV": 0.262
+        }
+      },
+      "occultation_Tdir_sweep": [],
+      "L5_phase_PD_min_max_pct": [
+        2.62,
+        7.57
+      ],
+      "L5_max_phase_Delta_PA_deg": 13.36,
+      "L5_phase_resolved": [
+        {
+          "phase": 0.0,
+          "PD_2_8_pct": 5.84,
+          "PA_2_8_deg": 37.39,
+          "Delta_PA_7_minus_2p5_deg": -13.36
+        },
+        {
+          "phase": 0.071,
+          "PD_2_8_pct": 5.06,
+          "PA_2_8_deg": 49.33,
+          "Delta_PA_7_minus_2p5_deg": -10.92
+        },
+        {
+          "phase": 0.143,
+          "PD_2_8_pct": 4.64,
+          "PA_2_8_deg": 59.08,
+          "Delta_PA_7_minus_2p5_deg": -4.33
+        },
+        {
+          "phase": 0.214,
+          "PD_2_8_pct": 3.85,
+          "PA_2_8_deg": 62.85,
+          "Delta_PA_7_minus_2p5_deg": -0.83
+        },
+        {
+          "phase": 0.286,
+          "PD_2_8_pct": 2.82,
+          "PA_2_8_deg": 58.85,
+          "Delta_PA_7_minus_2p5_deg": 3.64
+        },
+        {
+          "phase": 0.357,
+          "PD_2_8_pct": 2.62,
+          "PA_2_8_deg": 48.48,
+          "Delta_PA_7_minus_2p5_deg": 10.9
+        },
+        {
+          "phase": 0.429,
+          "PD_2_8_pct": 3.23,
+          "PA_2_8_deg": 38.67,
+          "Delta_PA_7_minus_2p5_deg": 11.1
+        },
+        {
+          "phase": 0.5,
+          "PD_2_8_pct": 4.13,
+          "PA_2_8_deg": 29.04,
+          "Delta_PA_7_minus_2p5_deg": 10.69
+        },
+        {
+          "phase": 0.571,
+          "PD_2_8_pct": 5.13,
+          "PA_2_8_deg": 21.81,
+          "Delta_PA_7_minus_2p5_deg": 8.96
+        },
+        {
+          "phase": 0.643,
+          "PD_2_8_pct": 6.09,
+          "PA_2_8_deg": 17.23,
+          "Delta_PA_7_minus_2p5_deg": 6.31
+        },
+        {
+          "phase": 0.714,
+          "PD_2_8_pct": 6.99,
+          "PA_2_8_deg": 14.89,
+          "Delta_PA_7_minus_2p5_deg": 3.86
+        },
+        {
+          "phase": 0.786,
+          "PD_2_8_pct": 7.56,
+          "PA_2_8_deg": 16.11,
+          "Delta_PA_7_minus_2p5_deg": -0.3
+        },
+        {
+          "phase": 0.857,
+          "PD_2_8_pct": 7.57,
+          "PA_2_8_deg": 20.12,
+          "Delta_PA_7_minus_2p5_deg": -4.69
+        },
+        {
+          "phase": 0.929,
+          "PD_2_8_pct": 6.83,
+          "PA_2_8_deg": 27.03,
+          "Delta_PA_7_minus_2p5_deg": -9.52
+        }
+      ]
+    },
+    "CenX3_Bright_HydroX_y2p0": {
+      "name": "CenX3_Bright_HydroX_Tc0p7_Th4_y2p0_w1",
+      "atm_params": {
+        "T_cool_keV": 0.7,
+        "T_hot_keV": 4.0,
+        "y_tr": 2.0,
+        "width_dln": 1.0
+      },
+      "stages": {
+        "L1_1pole": {
+          "PD_2_8_pct": 12.25,
+          "PA_2_8_deg": 49.0,
+          "PD_by_E_pct": [
+            14.95,
+            10.52,
+            9.43,
+            11.18
+          ],
+          "PA_by_E_deg": [
+            49.0,
+            49.0,
+            49.0,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": -0.674,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L2_2pole": {
+          "PD_2_8_pct": 11.32,
+          "PA_2_8_deg": 49.0,
+          "PD_by_E_pct": [
+            12.99,
+            9.5,
+            9.67,
+            12.2
+          ],
+          "PA_by_E_deg": [
+            49.0,
+            49.0,
+            49.0,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": -0.013,
+          "dPA_dE_deg_per_keV": 0.0
+        },
+        "L4_stream": {
+          "PD_2_8_pct": 8.1,
+          "PA_2_8_deg": 48.96,
+          "PD_by_E_pct": [
+            10.13,
+            6.99,
+            6.05,
+            6.76
+          ],
+          "PA_by_E_deg": [
+            48.94,
+            48.97,
+            48.99,
+            49.0
+          ],
+          "dPD_dE_pct_per_keV": -0.637,
+          "dPA_dE_deg_per_keV": 0.013
+        },
+        "L5_wind": {
+          "PD_2_8_pct": 5.78,
+          "PA_2_8_deg": 35.9,
+          "PD_by_E_pct": [
+            7.45,
+            5.08,
+            4.44,
+            5.06
+          ],
+          "PA_by_E_deg": [
+            37.5,
+            34.0,
+            33.58,
+            36.79
+          ],
+          "dPD_dE_pct_per_keV": -0.444,
+          "dPA_dE_deg_per_keV": -0.02
+        }
+      },
+      "occultation_Tdir_sweep": [],
+      "L5_phase_PD_min_max_pct": [
+        4.25,
+        9.1
+      ],
+      "L5_max_phase_Delta_PA_deg": 9.66,
+      "L5_phase_resolved": [
+        {
+          "phase": 0.0,
+          "PD_2_8_pct": 7.31,
+          "PA_2_8_deg": 40.0,
+          "Delta_PA_7_minus_2p5_deg": -9.66
+        },
+        {
+          "phase": 0.071,
+          "PD_2_8_pct": 6.65,
+          "PA_2_8_deg": 51.54,
+          "Delta_PA_7_minus_2p5_deg": -7.08
+        },
+        {
+          "phase": 0.143,
+          "PD_2_8_pct": 6.36,
+          "PA_2_8_deg": 60.56,
+          "Delta_PA_7_minus_2p5_deg": -2.78
+        },
+        {
+          "phase": 0.214,
+          "PD_2_8_pct": 5.64,
+          "PA_2_8_deg": 64.2,
+          "Delta_PA_7_minus_2p5_deg": -0.6
+        },
+        {
+          "phase": 0.286,
+          "PD_2_8_pct": 4.55,
+          "PA_2_8_deg": 61.72,
+          "Delta_PA_7_minus_2p5_deg": 1.76
+        },
+        {
+          "phase": 0.357,
+          "PD_2_8_pct": 4.25,
+          "PA_2_8_deg": 54.06,
+          "Delta_PA_7_minus_2p5_deg": 5.22
+        },
+        {
+          "phase": 0.429,
+          "PD_2_8_pct": 4.76,
+          "PA_2_8_deg": 44.81,
+          "Delta_PA_7_minus_2p5_deg": 5.97
+        },
+        {
+          "phase": 0.5,
+          "PD_2_8_pct": 5.57,
+          "PA_2_8_deg": 34.81,
+          "Delta_PA_7_minus_2p5_deg": 6.57
+        },
+        {
+          "phase": 0.571,
+          "PD_2_8_pct": 6.56,
+          "PA_2_8_deg": 26.63,
+          "Delta_PA_7_minus_2p5_deg": 6.04
+        },
+        {
+          "phase": 0.643,
+          "PD_2_8_pct": 7.56,
+          "PA_2_8_deg": 21.13,
+          "Delta_PA_7_minus_2p5_deg": 4.44
+        },
+        {
+          "phase": 0.714,
+          "PD_2_8_pct": 8.49,
+          "PA_2_8_deg": 18.13,
+          "Delta_PA_7_minus_2p5_deg": 2.81
+        },
+        {
+          "phase": 0.786,
+          "PD_2_8_pct": 9.1,
+          "PA_2_8_deg": 18.84,
+          "Delta_PA_7_minus_2p5_deg": -0.46
+        },
+        {
+          "phase": 0.857,
+          "PD_2_8_pct": 9.07,
+          "PA_2_8_deg": 22.62,
+          "Delta_PA_7_minus_2p5_deg": -3.95
+        },
+        {
+          "phase": 0.929,
+          "PD_2_8_pct": 8.28,
+          "PA_2_8_deg": 29.61,
+          "Delta_PA_7_minus_2p5_deg": -7.53
+        }
+      ]
+    }
+  },
+  "elapsed_s": 345.47
 }

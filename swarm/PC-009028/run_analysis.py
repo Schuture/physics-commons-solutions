@@ -12,13 +12,15 @@ Her X-1 and Cen X-3 data.
 
 Usage (<=2 CPU cores):
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMBA_NUM_THREADS=2 \
-    python3 submission/PC-009028/run_analysis.py
+    python3 run_analysis.py
 """
 
 import json
+import multiprocessing as mp_mod
 import os
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 
 # Enforce 2-thread limit inside script as well
@@ -34,6 +36,185 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(BASE_DIR, "data", "ixpe_benchmarks.json")
 OUT_DIR = os.path.join(BASE_DIR, "results")
 os.makedirs(OUT_DIR, exist_ok=True)
+
+
+def _precompute_gr_2pole_weights(geo, i_p_deg, theta_m_deg, n_ph=14):
+    """Precompute exact 2-pole Schwarzschild GR emission cosines, lensing weights, and RVM cos(2*chi) across spin phase."""
+    ip_r, tm_r = np.deg2rad(i_p_deg), np.deg2rad(theta_m_deg)
+    phases = np.linspace(0.0, 1.0, n_ph, endpoint=False)
+    psi_max = geo["psi_max"]
+    rows = []
+    for ph in phases:
+        phi_r = 2.0 * np.pi * ph
+        cos_p1 = np.cos(ip_r) * np.cos(tm_r) + np.sin(ip_r) * np.sin(tm_r) * np.cos(phi_r)
+        psi1 = float(np.arccos(np.clip(cos_p1, -1.0, 1.0)))
+        psi2 = np.pi - psi1
+        num = np.sin(tm_r) * np.sin(phi_r)
+        den = np.sin(ip_r) * np.cos(tm_r) - np.cos(ip_r) * np.sin(tm_r) * np.cos(phi_r)
+        c2 = float(np.cos(2.0 * np.arctan2(num, den)))
+        poles = []
+        for ps in (psi1, psi2):
+            if ps < psi_max - 1.0e-4:
+                a_em = float(np.interp(ps, geo["psi_grid"], geo["alpha_grid"]))
+                J = float(np.interp(ps, geo["psi_grid"], geo["lensing_J"]))
+                poles.append((float(np.cos(a_em)), J))
+        rows.append((c2, poles))
+    return rows
+
+
+def _eval_gr_2pole_pd(atm_list, gr_rows):
+    """Compute exact 2-pole Schwarzschild GR phase-averaged Stage-1 signed PD(E) (%) from solved atmosphere list."""
+    pds = []
+    for atm in atm_list:
+        I_tot = Q_tot = 0.0
+        for c2, poles in gr_rows:
+            I_ph = Q_mag = 0.0
+            for mu_em, J in poles:
+                I_ph += float(np.interp(mu_em, atm["mu"], atm["I_tot"])) * J
+                Q_mag += float(np.interp(mu_em, atm["mu"], atm["Q_tot"])) * J
+            I_tot += I_ph
+            Q_tot += Q_mag * c2
+        pds.append(100.0 * Q_tot / max(I_tot, 1.0e-30))
+    return pds
+
+
+def _eval_extended_atm_worker(task):
+    """Top-level worker for 2-process extended 4D Stage-1 hydrostatic atmosphere scan."""
+    Tc, w_dln, Th, yt, B_G, E_inf_list, E_loc_list, mu_p1, mu_p2, gr_rows, N_y = task
+    E_inf_arr = np.asarray(E_inf_list, dtype=np.float64)
+    wts = E_inf_arr ** (-1.2)
+
+    atms = []
+    pd_p1, pd_p2, pd_fl, I_p1, yV_list = [], [], [], [], []
+    for E_loc in E_loc_list:
+        r = art.solve_atmosphere_energy(
+            float(E_loc), B_G=float(B_G), profile_type="overheated",
+            T_cool_keV=float(Tc), T_hot_keV=float(Th), y_tr=float(yt),
+            width_dln=float(w_dln), N_y=int(N_y), N_mu=16, include_vacuum=True
+        )
+        atms.append(r)
+        pd_p1.append(100.0 * float(np.interp(mu_p1, r["mu"], r["PD_mu"])))
+        pd_p2.append(100.0 * float(np.interp(mu_p2, r["mu"], r["PD_mu"])))
+        pd_fl.append(100.0 * float(r["PD_flux"]))
+        I_p1.append(float(np.interp(mu_p1, r["mu"], r["I_tot"])))
+        yV_list.append(float(r["y_V"]))
+    pd_gr = _eval_gr_2pole_pd(atms, gr_rows)
+
+    def _metrics(vals):
+        arr = np.asarray(vals, dtype=np.float64)
+        flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
+        abs_arr = np.abs(arr)
+        avg = float(np.sum(wts * arr) / np.sum(wts))
+        sl_abs = float(np.polyfit(E_inf_arr, abs_arr, 1)[0])
+        sl_sgn = float(np.polyfit(E_inf_arr, arr, 1)[0])
+        in_range = bool(5.0 <= abs(avg) <= 15.0)
+        sl_ok = bool(abs(sl_abs) <= 1.5)
+        ok = bool(in_range and (not flip) and sl_ok)
+        return avg, sl_abs, sl_sgn, flip, in_range, sl_ok, ok
+
+    avg1, sl1, sls1, fl1, rng1, slok1, ok1 = _metrics(pd_p1)
+    avg2, sl2, _, fl2, _, _, ok2 = _metrics(pd_p2)
+    avgf, slf, _, flf, _, _, okf = _metrics(pd_fl)
+    avgg, slg, _, flg, _, _, okg = _metrics(pd_gr)
+    I_arr = np.asarray(I_p1, dtype=np.float64)
+    avg1_Iwt = float(np.sum(I_arr * np.asarray(pd_p1)) / max(np.sum(I_arr), 1.0e-30))
+
+    return {
+        "T_cool_keV": float(Tc),
+        "width_dln": float(w_dln),
+        "T_hot_keV": float(Th),
+        "y_tr": float(yt),
+        "PD_signed_by_E_pct": [round(x, 2) for x in pd_p1],
+        "PD_band_avg_signed_pct": round(avg1, 2),
+        "PD_band_avg_Iweighted_pct": round(avg1_Iwt, 2),
+        "d_absPD_dE_pct_per_keV": round(sl1, 3),
+        "d_signedPD_dE_pct_per_keV": round(sls1, 3),
+        "pa_90deg_flip_in_2_8keV": fl1,
+        "in_5_15_band": rng1,
+        "slope_le_1p5": slok1,
+        "meets_HerX1_criteria": ok1,
+        "PD_band_avg_mu_p2_pct": round(avg2, 2),
+        "d_absPD_dE_mu_p2": round(sl2, 3),
+        "pa_flip_mu_p2": fl2,
+        "meets_HerX1_mu_p2": ok2,
+        "PD_band_avg_gr2p_pct": round(avgg, 2),
+        "d_absPD_dE_gr2p": round(slg, 3),
+        "pa_flip_gr2p": flg,
+        "meets_gr2p_criteria": okg,
+        "PD_band_avg_flux_pct": round(avgf, 2),
+        "d_absPD_dE_flux": round(slf, 3),
+        "pa_flip_flux": flf,
+        "meets_HerX1_flux": okf,
+        "y_V_2_8_range": [round(yV_list[0], 3), round(yV_list[-1], 3)],
+    }
+
+
+def _eval_orig_warm_worker(task):
+    """Parallel worker for original warm-base slice (single-zone + inhomogeneous) with 2-pole GR phase average."""
+    kind, Th, y_val, sig, E_inf_list, E_loc_list, mu_p1, gr_rows = task
+    E_inf_arr = np.asarray(E_inf_list, dtype=np.float64)
+    wts = E_inf_arr ** (-1.2)
+    atms, pd_p1, pd_fl, yV_list = [], [], [], []
+    for E_loc in E_loc_list:
+        if kind == "sz":
+            r = art.solve_atmosphere_energy(
+                float(E_loc), B_G=4.0e12, profile_type="overheated",
+                T_cool_keV=1.5, T_hot_keV=float(Th), y_tr=float(y_val), width_dln=0.4,
+                N_y=200, N_mu=16, include_vacuum=True
+            )
+        else:
+            r = art.solve_atmosphere_inhomogeneous(
+                float(E_loc), B_G=4.0e12, profile_type="overheated",
+                T_cool_keV=1.5, T_hot_keV=float(Th), y_tr_med=float(y_val),
+                sigma_lny=float(sig), n_zones=9, width_dln=0.4, N_y=160, N_mu=16
+            )
+        atms.append(r)
+        pd_p1.append(100.0 * float(np.interp(mu_p1, r["mu"], r["PD_mu"])))
+        pd_fl.append(100.0 * float(r["PD_flux"]))
+        yV_list.append(float(r["y_V"]))
+    pd_gr = _eval_gr_2pole_pd(atms, gr_rows)
+
+    def _m(vals):
+        arr = np.asarray(vals, dtype=np.float64)
+        fl = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
+        abs_arr = np.abs(arr)
+        avg = float(np.sum(wts * arr) / np.sum(wts))
+        sl = float(np.polyfit(E_inf_arr, abs_arr, 1)[0])
+        sls = float(np.polyfit(E_inf_arr, arr, 1)[0])
+        ok = bool((5.0 <= abs(avg) <= 15.0) and (not fl) and (abs(sl) <= 1.5))
+        return arr, abs_arr, avg, sl, sls, fl, ok
+
+    arr, abs_arr, avg, sl, sls, fl, ok = _m(pd_p1)
+    _, _, avgg, slg, _, flg, okg = _m(pd_gr)
+    _, _, avgf, _, _, _, okf = _m(pd_fl)
+    if kind == "sz":
+        gamma_pd = float(-np.polyfit(np.log(E_inf_arr), np.log(abs_arr), 1)[0]) if np.min(abs_arr) > 0.5 else float("nan")
+        return {
+            "T_hot_keV": float(Th), "y_tr": float(y_val),
+            "PD_signed_by_E_pct": [round(x, 2) for x in pd_p1],
+            "PD_band_avg_signed_pct": round(avg, 2),
+            "abs_PD_min_max_pct": [round(float(np.min(abs_arr)), 2), round(float(np.max(abs_arr)), 2)],
+            "d_absPD_dE_pct_per_keV": round(sl, 3),
+            "d_signedPD_dE_pct_per_keV": round(sls, 3),
+            "Gamma_PD": None if np.isnan(gamma_pd) else round(gamma_pd, 3),
+            "pa_90deg_flip_in_2_8keV": fl,
+            "meets_HerX1_criteria": ok,
+            "PD_band_avg_gr2p_pct": round(avgg, 2),
+            "meets_HerX1_gr2p": okg,
+            "meets_HerX1_flux": okf,
+            "y_V_2_8_range": [round(yV_list[0], 3), round(yV_list[-1], 3)],
+        }
+    return {
+        "sigma_lny": float(sig), "y_tr_med": float(y_val),
+        "PD_signed_by_E_pct": [round(x, 2) for x in pd_p1],
+        "PD_band_avg_signed_pct": round(avg, 2),
+        "d_absPD_dE_pct_per_keV": round(sl, 3),
+        "pa_90deg_flip_in_2_8keV": fl,
+        "meets_HerX1_criteria": ok,
+        "PD_band_avg_gr2p_pct": round(avgg, 2),
+        "meets_HerX1_gr2p": okg,
+        "meets_HerX1_flux": okf,
+    }
 
 
 def run_exp0_verification_and_convergence(geo):
@@ -107,8 +288,33 @@ def run_exp0_verification_and_convergence(geo):
         s1_conv_nmu.append({"N_y": 240, "N_mu": nm, "PD_flux_pct": float(100.0 * r["PD_flux"])})
     out["stage1"]["convergence_N_y"] = s1_conv_ny
     out["stage1"]["convergence_N_mu"] = s1_conv_nmu
+
+    # --- Stage 1 Convergence Table for Cool-Base Broad-Transition Passing Model ---
+    # (T_cool=0.7 keV, T_hot=4.0 keV, y_tr=1.5 g/cm^2, width_dln=1.0, E_inf=4.0 keV, B=4e12 G)
+    alpha_85 = float(np.interp(np.deg2rad(85.0), geo["psi_grid"], geo["alpha_grid"]))
+    mu_her_p1 = float(np.cos(alpha_85))
+    E_loc_4 = 4.0 / geo["z_factor"]
+    s1_cb_ny = []
+    for ny in [80, 160, 200, 320, 640]:
+        r = art.solve_atmosphere_energy(
+            E_loc_4, B_G=4.0e12, profile_type="overheated",
+            T_cool_keV=0.7, T_hot_keV=4.0, y_tr=1.5, width_dln=1.0, N_y=ny, N_mu=16
+        )
+        pd_p1 = 100.0 * float(np.interp(mu_her_p1, r["mu"], r["PD_mu"]))
+        s1_cb_ny.append({"N_y": ny, "N_mu": 16, "PD_mu_p1_pct": round(pd_p1, 5), "PD_flux_pct": round(float(100.0 * r["PD_flux"]), 5), "y_V": float(r["y_V"])})
+    s1_cb_nmu = []
+    for nm in [8, 16, 32, 64]:
+        r = art.solve_atmosphere_energy(
+            E_loc_4, B_G=4.0e12, profile_type="overheated",
+            T_cool_keV=0.7, T_hot_keV=4.0, y_tr=1.5, width_dln=1.0, N_y=200, N_mu=nm
+        )
+        pd_p1 = 100.0 * float(np.interp(mu_her_p1, r["mu"], r["PD_mu"]))
+        s1_cb_nmu.append({"N_y": 200, "N_mu": nm, "PD_mu_p1_pct": round(pd_p1, 5), "PD_flux_pct": round(float(100.0 * r["PD_flux"]), 5)})
+    out["stage1"]["convergence_coolbase_N_y"] = s1_cb_ny
+    out["stage1"]["convergence_coolbase_N_mu"] = s1_cb_nmu
     print(f"  Stage 1 done: Chandrasekhar={ch_limb_pct:.4f}%, LTE={out['stage1']['limiting_cases']['isothermal_LTE_max_PD']:.2e}, "
-          f"N_y(240->640): {s1_conv_ny[2]['PD_flux_pct']:.4f}% -> {s1_conv_ny[4]['PD_flux_pct']:.4f}%")
+          f"N_y(240->640): {s1_conv_ny[2]['PD_flux_pct']:.4f}% -> {s1_conv_ny[4]['PD_flux_pct']:.4f}%, "
+          f"coolbase N_y(200->640): {s1_cb_ny[2]['PD_mu_p1_pct']:.4f}% -> {s1_cb_ny[4]['PD_mu_p1_pct']:.4f}%")
 
     # --- Stage 2 Limiting Cases & Mushtukov+26 Benchmarks ---
     u_rs = geo["r_s"] / geo["R_cm"]
@@ -349,10 +555,32 @@ def run_exp1_magnetospheric_bounds(geo):
             "PD_2_8_mean_pct": round(float(np.mean(std_pd_by_E)), 2),
             "dPD_dE_pct_per_keV": round(float(np.polyfit(E_bands, std_pd_by_E, 1)[0]), 3),
         }
+        tophat_means = {k: v["PD_2_8_mean_pct"] for k, v in s_res["footprints_100pct_seed"].items()}
+        s_res["tophat_six_footprint_summary_pct"] = {
+            "min": round(float(min(tophat_means.values())), 2),
+            "max": round(float(max(tophat_means.values())), 2),
+            "by_footprint": tophat_means,
+        }
         results["sources"][sname] = s_res
-        print(f"  {sname}: 100%-seed cap_0.10_2poles(tophat) PD={s_res['footprints_100pct_seed']['cap_0.10_2poles']['PD_phase_avg_by_E_pct']} "
+        print(f"  {sname}: top-hat 6-footprint range=[{s_res['tophat_six_footprint_summary_pct']['min']}, {s_res['tophat_six_footprint_summary_pct']['max']}]%, "
+              f"cap_0.10_2poles(tophat) PD={s_res['footprints_100pct_seed']['cap_0.10_2poles']['PD_phase_avg_by_E_pct']} "
               f"(triang={s_res['footprints_100pct_seed_triangular']['cap_0.10_2poles']['PD_phase_avg_by_E_pct']}); "
               f"std-atm+mag={s_res['standard_atm_plus_mag']['PD_phase_avg_by_E_pct']}", flush=True)
+
+    # Footprint-matched ratios (Her X-1 / Polar_XRP and Cen X-3 / Polar_XRP)
+    pol_fp = results["sources"]["Polar_XRP"]["tophat_six_footprint_summary_pct"]["by_footprint"]
+    her_fp = results["sources"]["Her_X_1"]["tophat_six_footprint_summary_pct"]["by_footprint"]
+    cen_fp = results["sources"]["Cen_X_3"]["tophat_six_footprint_summary_pct"]["by_footprint"]
+    results["footprint_matched_ratios_vs_Polar_XRP"] = {
+        fp: {
+            "Polar_XRP_pct": pol_fp[fp],
+            "Cen_X_3_pct": cen_fp[fp],
+            "Her_X_1_pct": her_fp[fp],
+            "CenX3_over_Polar": round(cen_fp[fp] / pol_fp[fp], 2),
+            "HerX1_over_Polar": round(her_fp[fp] / pol_fp[fp], 2),
+        }
+        for fp in pol_fp
+    }
 
     results["elapsed_s"] = round(time.time() - t0, 2)
     with open(os.path.join(OUT_DIR, "exp1_magnetospheric_bounds.json"), "w") as f:
@@ -392,81 +620,69 @@ def run_exp2_atmosphere_finetuning(geo):
     }
 
     y_tr_vals = [0.2, 0.5, 1.0, 1.5, 2.0, 3.0, 4.5, 7.0, 12.0, 20.0]
-
-    # 2A. Single-zone scan for Her X-1 (B_p = 4.0e12 G) across T_hot in [8, 15, 25] keV
-    for T_hot in [8.0, 15.0, 25.0]:
-        for y_tr in y_tr_vals:
-            pd_p1 = []
-            pd_flux = []
-            yV_list = []
-            for E_loc in E_loc_grid:
-                r = art.solve_atmosphere_energy(
-                    float(E_loc), B_G=4.0e12, profile_type="overheated",
-                    T_cool_keV=1.5, T_hot_keV=T_hot, y_tr=y_tr, width_dln=0.4,
-                    N_y=200, N_mu=16, include_vacuum=True
-                )
-                pd_at_mu = float(np.interp(mu_her_p1, r["mu"], r["PD_mu"]))
-                pd_p1.append(100.0 * pd_at_mu)
-                pd_flux.append(100.0 * r["PD_flux"])
-                yV_list.append(float(r["y_V"]))
-            arr = np.array(pd_p1)
-            # Check sign flip (90 deg PA switch inside 2-8 keV!)
-            pa_flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
-            abs_arr = np.abs(arr)
-            # Band-averaged Stokes PD (weighted smoothly by E^-1.2 IXPE effective count spectrum)
-            wts = E_inf_grid ** (-1.2)
-            pd_band_signed = float(np.sum(wts * arr) / np.sum(wts))
-            slope_abs = float(np.polyfit(E_inf_grid, abs_arr, 1)[0])
-            slope_signed = float(np.polyfit(E_inf_grid, arr, 1)[0])
-            # Fit power-law index Gamma_PD for |PD| ~ E^(-Gamma_PD) if no flip
-            if np.min(abs_arr) > 0.5:
-                gamma_pd = float(-np.polyfit(np.log(E_inf_grid), np.log(abs_arr), 1)[0])
-            else:
-                gamma_pd = float("nan")
-            meets_her = (5.0 <= abs(pd_band_signed) <= 15.0) and (not pa_flip) and (abs(slope_abs) <= 1.5)
-            out["single_zone_scan_HerX1"].append({
-                "T_hot_keV": T_hot, "y_tr": y_tr,
-                "PD_signed_by_E_pct": [round(x, 2) for x in pd_p1],
-                "PD_band_avg_signed_pct": round(pd_band_signed, 2),
-                "abs_PD_min_max_pct": [round(float(np.min(abs_arr)), 2), round(float(np.max(abs_arr)), 2)],
-                "d_absPD_dE_pct_per_keV": round(slope_abs, 3),
-                "d_signedPD_dE_pct_per_keV": round(slope_signed, 3),
-                "Gamma_PD": None if np.isnan(gamma_pd) else round(gamma_pd, 3),
-                "pa_90deg_flip_in_2_8keV": pa_flip,
-                "meets_HerX1_criteria": meets_her,
-                "y_V_2_8_range": [round(yV_list[0], 3), round(yV_list[-1], 3)],
-            })
-
-    # 2B. Laterally inhomogeneous polar-cap scan (sigma_lny = 0.0, 0.5, 1.0, 1.5) at T_hot=15 keV
-    for sig in [0.0, 0.5, 1.0, 1.5]:
-        for y_med in [0.5, 1.0, 2.0, 3.5, 6.0, 10.0]:
-            pd_p1 = []
-            for E_loc in E_loc_grid:
-                r = art.solve_atmosphere_inhomogeneous(
-                    float(E_loc), B_G=4.0e12, profile_type="overheated",
-                    T_cool_keV=1.5, T_hot_keV=15.0, y_tr_med=y_med,
-                    sigma_lny=sig, n_zones=9, width_dln=0.4, N_y=160, N_mu=16
-                )
-                pd_p1.append(100.0 * float(np.interp(mu_her_p1, r["mu"], r["PD_mu"])))
-            arr = np.array(pd_p1)
-            pa_flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
-            abs_arr = np.abs(arr)
-            wts = E_inf_grid ** (-1.2)
-            pd_band_signed = float(np.sum(wts * arr) / np.sum(wts))
-            slope_abs = float(np.polyfit(E_inf_grid, abs_arr, 1)[0])
-            meets_her = (5.0 <= abs(pd_band_signed) <= 15.0) and (not pa_flip) and (abs(slope_abs) <= 1.5)
-            out["inhomogeneous_scan_HerX1"].append({
-                "sigma_lny": sig, "y_tr_med": y_med,
-                "PD_signed_by_E_pct": [round(x, 2) for x in pd_p1],
-                "PD_band_avg_signed_pct": round(pd_band_signed, 2),
-                "d_absPD_dE_pct_per_keV": round(slope_abs, 3),
-                "pa_90deg_flip_in_2_8keV": pa_flip,
-                "meets_HerX1_criteria": meets_her,
-            })
-
-    # 2C. Cen X-3 single-zone scan (B_p = 3.3e12 G, psi~70 deg -> mu~0.60)
+    gr_her_rows = _precompute_gr_2pole_weights(geo, 85.0, 12.1, n_ph=14)
+    gr_cen_rows = _precompute_gr_2pole_weights(geo, 70.2, 17.0, n_ph=14)
     alpha_70 = float(np.interp(np.deg2rad(70.2), geo["psi_grid"], geo["alpha_grid"]))
     mu_cen = float(np.cos(alpha_70))
+    alpha_110 = float(np.interp(np.deg2rad(109.8), geo["psi_grid"], geo["alpha_grid"]))
+    mu_cen_p2 = float(np.cos(alpha_110))
+    out["Cen_X_3_mu_p1_p2"] = [round(mu_cen, 4), round(mu_cen_p2, 4)]
+
+    # Pin spawned workers to 1 thread each so 2 workers stay strictly within 2 CPU cores
+    prev_env = {v: os.environ.get(v) for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMBA_NUM_THREADS")}
+    for v in prev_env:
+        os.environ[v] = "1"
+    try:
+        ctx = mp_mod.get_context("spawn")
+        with ProcessPoolExecutor(max_workers=2, mp_context=ctx) as ex:
+            # 2A & 2B. Original fixed-parameter warm-base slice (T_cool=1.5 keV, width=0.4)
+            # evaluated at mu_p1=0.4632, 2-pole Schwarzschild GR phase average, and flux average!
+            sz_tasks = [
+                ("sz", T_hot, y_tr, 0.0, E_inf_grid.tolist(), E_loc_grid.tolist(), mu_her_p1, gr_her_rows)
+                for T_hot in [8.0, 15.0, 25.0]
+                for y_tr in y_tr_vals
+            ]
+            inh_tasks = [
+                ("inh", 15.0, y_med, sig, E_inf_grid.tolist(), E_loc_grid.tolist(), mu_her_p1, gr_her_rows)
+                for sig in [0.0, 0.5, 1.0, 1.5]
+                for y_med in [0.5, 1.0, 2.0, 3.5, 6.0, 10.0]
+            ]
+            out["single_zone_scan_HerX1"] = list(ex.map(_eval_orig_warm_worker, sz_tasks))
+            out["inhomogeneous_scan_HerX1"] = list(ex.map(_eval_orig_warm_worker, inh_tasks))
+
+            # 2D. Extended 4D Hydrostatic Overheated-Atmosphere Scan for Her X-1 (B_p = 4.0e12 G, N_y=200, N_mu=16)
+            print("  Running extended 4D hydrostatic scan for Her X-1 (480 models, N_y=200, N_mu=16, 2 workers)...", flush=True)
+            T_cools_ext = [0.5, 0.7, 1.0, 1.5]
+            widths_ext = [0.4, 0.7, 1.0, 1.5]
+            T_hots_ext = [2.5, 4.0, 6.0, 10.0, 15.0]
+            y_trs_ext = [0.3, 0.7, 1.5, 3.0, 6.0, 12.0]
+            ext_tasks_her = [
+                (Tc, w_dln, Th, yt, 4.0e12, E_inf_grid.tolist(), E_loc_grid.tolist(), mu_her_p1, mu_her_p2, gr_her_rows, 200)
+                for Tc in T_cools_ext
+                for w_dln in widths_ext
+                for Th in T_hots_ext
+                for yt in y_trs_ext
+            ]
+            ext_results = list(ex.map(_eval_extended_atm_worker, ext_tasks_her))
+
+            # 2F. Full 480-Model Extended 4D Scan for Cen X-3 (B_p = 3.3e12 G, N_y=160, N_mu=16)
+            print("  Running extended 4D hydrostatic scan for Cen X-3 (480 models, N_y=160, N_mu=16, 2 workers)...", flush=True)
+            ext_tasks_cen = [
+                (Tc, w_dln, Th, yt, 3.3e12, E_inf_grid.tolist(), E_loc_grid.tolist(), mu_cen, mu_cen_p2, gr_cen_rows, 160)
+                for Tc in T_cools_ext
+                for w_dln in widths_ext
+                for Th in T_hots_ext
+                for yt in y_trs_ext
+            ]
+            ext_results_cen = list(ex.map(_eval_extended_atm_worker, ext_tasks_cen))
+    finally:
+        for v, old_val in prev_env.items():
+            if old_val is None:
+                os.environ.pop(v, None)
+            else:
+                os.environ[v] = old_val
+
+    # 2C. Cen X-3 warm-base single-zone scan (B_p = 3.3e12 G, T_cool=1.5 keV, width=0.4, mu_cen=0.6117)
     for y_tr in [0.5, 1.0, 2.0, 3.0, 5.0, 8.0, 12.0]:
         pd_c = []
         for E_loc in E_loc_grid:
@@ -490,10 +706,215 @@ def run_exp2_atmosphere_finetuning(geo):
     n_ok_sz = sum(1 for r in out["single_zone_scan_HerX1"] if r["meets_HerX1_criteria"])
     n_tot_sz = len(out["single_zone_scan_HerX1"])
     n_ok_inh = sum(1 for r in out["inhomogeneous_scan_HerX1"] if r["meets_HerX1_criteria"])
-    print(f"  Her X-1 viable fraction: single-zone = {n_ok_sz}/{n_tot_sz}; inhomogeneous scan = {n_ok_inh}/{len(out['inhomogeneous_scan_HerX1'])}")
-    for r in out["single_zone_scan_HerX1"]:
-        if r["T_hot_keV"] == 15.0:
-            print(f"    T_hot=15 y_tr={r['y_tr']:4.1f}: PD(2..8)={r['PD_signed_by_E_pct']} flip={r['pa_90deg_flip_in_2_8keV']} ok={r['meets_HerX1_criteria']}")
+    n_ok_gr_orig = sum(1 for r in out["single_zone_scan_HerX1"] if r["meets_HerX1_gr2p"]) + sum(1 for r in out["inhomogeneous_scan_HerX1"] if r["meets_HerX1_gr2p"])
+    print(f"  Original fixed slice (T_cool=1.5 keV, width=0.4, mu=0.4632): sz={n_ok_sz}/{n_tot_sz}; inh={n_ok_inh}/{len(out['inhomogeneous_scan_HerX1'])}; 2-pole GR phase-avg={n_ok_gr_orig}/54")
+
+    out["original_fixed_slice_metadata"] = {
+        "B_p_G": 4.0e12,
+        "fixed_T_cool_keV": 1.5,
+        "fixed_width_dln": 0.4,
+        "fixed_mu_eval": round(mu_her_p1, 4),
+        "single_zone_high_Thot_runs": n_tot_sz,
+        "single_zone_low_Thot_runs_in_exp3": 15,
+        "inhomogeneous_runs": len(out["inhomogeneous_scan_HerX1"]),
+        "total_runs": n_tot_sz + 15 + len(out["inhomogeneous_scan_HerX1"]),
+        "duplicate_zero_spread_y_tr_at_Thot15": [0.5, 1.0, 2.0],
+        "distinct_parameter_sets": n_tot_sz + 15 + len(out["inhomogeneous_scan_HerX1"]) - 3,
+        "passing_distinct": 0,
+        "passing_runs": 0,
+        "passing_2pole_GR_phase_avg_in_exp2": n_ok_gr_orig,
+    }
+
+    out["extended_4d_scan_HerX1"] = ext_results
+    pass_p1 = [r for r in ext_results if r["meets_HerX1_criteria"]]
+    pass_p2 = [r for r in ext_results if r["meets_HerX1_mu_p2"]]
+    pass_both_mu = [r for r in ext_results if r["meets_HerX1_criteria"] and r["meets_HerX1_mu_p2"]]
+    pass_gr = [r for r in ext_results if r["meets_gr2p_criteria"]]
+    pass_fl = [r for r in ext_results if r["meets_HerX1_flux"]]
+    pass_by_Tc_w = {}
+    for Tc in T_cools_ext:
+        for w_dln in widths_ext:
+            sub = [r for r in ext_results if r["T_cool_keV"] == Tc and r["width_dln"] == w_dln]
+            pass_by_Tc_w[f"Tcool_{Tc}_width_{w_dln}"] = {
+                "passing": sum(1 for r in sub if r["meets_HerX1_criteria"]),
+                "passing_gr2p": sum(1 for r in sub if r["meets_gr2p_criteria"]),
+                "total": len(sub),
+            }
+    out["extended_4d_summary"] = {
+        "grid_T_cool_keV": T_cools_ext,
+        "grid_width_dln": widths_ext,
+        "grid_T_hot_keV": T_hots_ext,
+        "grid_y_tr_g_cm2": y_trs_ext,
+        "resolution": {"N_y": 200, "N_mu": 16},
+        "total_distinct_models": len(ext_results),
+        "passing_mu_p1": len(pass_p1),
+        "passing_mu_p1_Xmode": sum(1 for r in pass_p1 if r["PD_band_avg_signed_pct"] < 0.0),
+        "passing_mu_p1_Omode": sum(1 for r in pass_p1 if r["PD_band_avg_signed_pct"] > 0.0),
+        "passing_mu_p2": len(pass_p2),
+        "passing_both_mu_p1_and_mu_p2": len(pass_both_mu),
+        "passing_gr2p_phase_avg": len(pass_gr),
+        "passing_gr2p_Xmode": sum(1 for r in pass_gr if r["PD_band_avg_gr2p_pct"] < 0.0),
+        "passing_gr2p_Omode": sum(1 for r in pass_gr if r["PD_band_avg_gr2p_pct"] > 0.0),
+        "passing_flux": len(pass_fl),
+        "passing_Tcool_1p5_all_widths": sum(1 for r in pass_p1 if r["T_cool_keV"] == 1.5),
+        "passing_Tcool_1p5_gr2p_all_widths": sum(1 for r in pass_gr if r["T_cool_keV"] == 1.5),
+        "total_Tcool_1p5_all_widths": sum(1 for r in ext_results if r["T_cool_keV"] == 1.5),
+        "failure_breakdown_mu_p1": {
+            "fail_pd_range": sum(1 for r in ext_results if not r["in_5_15_band"]),
+            "fail_90deg_flip": sum(1 for r in ext_results if r["pa_90deg_flip_in_2_8keV"]),
+            "fail_slope_gt_1p5": sum(1 for r in ext_results if not r["slope_le_1p5"]),
+            "in_pd_range_but_flips": sum(1 for r in ext_results if r["in_5_15_band"] and r["pa_90deg_flip_in_2_8keV"]),
+            "in_pd_range_no_flip_but_steep": sum(1 for r in ext_results if r["in_5_15_band"] and (not r["pa_90deg_flip_in_2_8keV"]) and (not r["slope_le_1p5"])),
+        },
+        "passing_by_Tcool_width": pass_by_Tc_w,
+        "passing_models_mu_p1": pass_p1,
+    }
+    print(f"  Extended 4D Her X-1 done: {len(pass_p1)}/{len(ext_results)} pass at mu_p1=0.4632 "
+          f"(X={out['extended_4d_summary']['passing_mu_p1_Xmode']}, O={out['extended_4d_summary']['passing_mu_p1_Omode']}); "
+          f"2-pole GR phase-avg={len(pass_gr)}/{len(ext_results)}; T_cool=1.5: {out['extended_4d_summary']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
+
+    # Summarize full 480-model Cen X-3 4D scan
+    pass_cen_p1 = [r for r in ext_results_cen if r["meets_HerX1_criteria"]]
+    pass_cen_gr = [r for r in ext_results_cen if r["meets_gr2p_criteria"]]
+    pass_cen_by_Tc_w = {}
+    for Tc in T_cools_ext:
+        for w_dln in widths_ext:
+            sub = [r for r in ext_results_cen if r["T_cool_keV"] == Tc and r["width_dln"] == w_dln]
+            pass_cen_by_Tc_w[f"Tcool_{Tc}_width_{w_dln}"] = {
+                "passing_mu_cen": sum(1 for r in sub if r["meets_HerX1_criteria"]),
+                "passing_gr2p": sum(1 for r in sub if r["meets_gr2p_criteria"]),
+                "total": len(sub),
+            }
+    out["extended_4d_summary_CenX3"] = {
+        "B_p_G": 3.3e12,
+        "mu_cen": round(mu_cen, 4),
+        "resolution": {"N_y": 160, "N_mu": 16},
+        "total_distinct_models": len(ext_results_cen),
+        "passing_mu_cen": len(pass_cen_p1),
+        "passing_mu_cen_Xmode": sum(1 for r in pass_cen_p1 if r["PD_band_avg_signed_pct"] < 0.0),
+        "passing_mu_cen_Omode": sum(1 for r in pass_cen_p1 if r["PD_band_avg_signed_pct"] > 0.0),
+        "passing_gr2p_phase_avg": len(pass_cen_gr),
+        "passing_gr2p_Xmode": sum(1 for r in pass_cen_gr if r["PD_band_avg_gr2p_pct"] < 0.0),
+        "passing_gr2p_Omode": sum(1 for r in pass_cen_gr if r["PD_band_avg_gr2p_pct"] > 0.0),
+        "passing_Tcool_1p5_all_widths": sum(1 for r in pass_cen_p1 if r["T_cool_keV"] == 1.5),
+        "passing_Tcool_1p5_gr2p_all_widths": sum(1 for r in pass_cen_gr if r["T_cool_keV"] == 1.5),
+        "passing_by_Tcool_width": pass_cen_by_Tc_w,
+        "passing_models_mu_cen": pass_cen_p1,
+    }
+    print(f"  Extended 4D Cen X-3 done: {len(pass_cen_p1)}/{len(ext_results_cen)} pass at mu_cen={mu_cen:.4f} "
+          f"(X={out['extended_4d_summary_CenX3']['passing_mu_cen_Xmode']}, O={out['extended_4d_summary_CenX3']['passing_mu_cen_Omode']}); "
+          f"2-pole GR phase-avg={len(pass_cen_gr)}/{len(ext_results_cen)}; T_cool=1.5: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_all_widths']}/120 (GR: {out['extended_4d_summary_CenX3']['passing_Tcool_1p5_gr2p_all_widths']}/120)", flush=True)
+
+    # 2G. Vacuum-resonance ablation (include_vacuum=False vs True) on representative passing models
+    vac_ablation = []
+    wts = E_inf_grid ** (-1.2)
+    for lbl, Tc, Th, yt, wd in [
+        ("CoolBase_Xmode_Tc0p7_Th4_y1p5_w1", 0.7, 4.0, 1.5, 1.0),
+        ("CoolBase_Omode_Tc0p7_Th2p5_y1p5_w0p7", 0.7, 2.5, 1.5, 0.7),
+        ("Corner_Omode_Tc1p0_Th15_y1p5_w0p4", 1.0, 15.0, 1.5, 0.4),
+    ]:
+        entry = {"label": lbl, "params": {"T_cool_keV": Tc, "T_hot_keV": Th, "y_tr": yt, "width_dln": wd}}
+        for iv, key_iv in [(False, "no_vacuum"), (True, "with_vacuum")]:
+            atms_ab = [
+                art.solve_atmosphere_energy(
+                    float(El), B_G=4.0e12, profile_type="overheated",
+                    T_cool_keV=Tc, T_hot_keV=Th, y_tr=yt, width_dln=wd,
+                    N_y=200, N_mu=16, include_vacuum=iv
+                )
+                for El in E_loc_grid
+            ]
+            p1_ab = np.asarray([100.0 * float(np.interp(mu_her_p1, a["mu"], a["PD_mu"])) for a in atms_ab])
+            gr_ab = np.asarray(_eval_gr_2pole_pd(atms_ab, gr_her_rows))
+            fl1 = bool((np.max(p1_ab) > 2.0) and (np.min(p1_ab) < -2.0))
+            avg1 = float(np.sum(wts * p1_ab) / np.sum(wts))
+            sl1 = float(np.polyfit(E_inf_grid, np.abs(p1_ab), 1)[0])
+            flg = bool((np.max(gr_ab) > 2.0) and (np.min(gr_ab) < -2.0))
+            avgg = float(np.sum(wts * gr_ab) / np.sum(wts))
+            slg = float(np.polyfit(E_inf_grid, np.abs(gr_ab), 1)[0])
+            entry[key_iv] = {
+                "PD_mu_p1_by_E_pct": [round(float(x), 2) for x in p1_ab],
+                "PD_mu_p1_avg_pct": round(avg1, 2),
+                "d_absPD_dE_mu_p1": round(sl1, 3),
+                "pa_flip_mu_p1": fl1,
+                "meets_mu_p1": bool((5.0 <= abs(avg1) <= 15.0) and (not fl1) and (abs(sl1) <= 1.5)),
+                "PD_gr2p_avg_pct": round(avgg, 2),
+                "d_absPD_dE_gr2p": round(slg, 3),
+                "pa_flip_gr2p": flg,
+                "meets_gr2p": bool((5.0 <= abs(avgg) <= 15.0) and (not flg) and (abs(slg) <= 1.5)),
+            }
+        vac_ablation.append(entry)
+    out["vacuum_resonance_ablation_HerX1"] = vac_ablation
+
+    # 2E. Fine y_tr & lateral inhomogeneity sensitivity around cool-base benchmark (T_cool=0.7, T_hot=4.0, width=1.0)
+    # and Cen X-3 check on all passing Her X-1 parameter sets (B_p = 3.3e12 G, mu_cen = 0.6117)
+    cb_ytr_sens = []
+    wts = E_inf_grid ** (-1.2)
+    for yt in [0.3, 0.5, 0.7, 1.0, 1.2, 1.5, 2.0, 3.0, 4.5, 6.0, 10.0]:
+        pds = []
+        for E_loc in E_loc_grid:
+            r = art.solve_atmosphere_energy(
+                float(E_loc), B_G=4.0e12, profile_type="overheated",
+                T_cool_keV=0.7, T_hot_keV=4.0, y_tr=yt, width_dln=1.0, N_y=200, N_mu=16
+            )
+            pds.append(100.0 * float(np.interp(mu_her_p1, r["mu"], r["PD_mu"])))
+        arr = np.asarray(pds)
+        flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
+        avg = float(np.sum(wts * arr) / np.sum(wts))
+        sl = float(np.polyfit(E_inf_grid, np.abs(arr), 1)[0])
+        ok = bool((5.0 <= abs(avg) <= 15.0) and (not flip) and (abs(sl) <= 1.5))
+        cb_ytr_sens.append({
+            "y_tr": yt, "PD_signed_by_E_pct": [round(x, 2) for x in pds],
+            "PD_band_avg_signed_pct": round(avg, 2), "d_absPD_dE_pct_per_keV": round(sl, 3),
+            "pa_90deg_flip_in_2_8keV": flip, "meets_HerX1_criteria": ok,
+        })
+    out["coolbase_sensitivity_y_tr_HerX1"] = cb_ytr_sens
+
+    cb_inh = []
+    for sig in [0.0, 0.5, 1.0, 1.5]:
+        pds = []
+        for E_loc in E_loc_grid:
+            r = art.solve_atmosphere_inhomogeneous(
+                float(E_loc), B_G=4.0e12, profile_type="overheated",
+                T_cool_keV=0.7, T_hot_keV=4.0, y_tr_med=1.5, sigma_lny=sig,
+                n_zones=9, width_dln=1.0, N_y=160, N_mu=16
+            )
+            pds.append(100.0 * float(np.interp(mu_her_p1, r["mu"], r["PD_mu"])))
+        arr = np.asarray(pds)
+        flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
+        avg = float(np.sum(wts * arr) / np.sum(wts))
+        sl = float(np.polyfit(E_inf_grid, np.abs(arr), 1)[0])
+        ok = bool((5.0 <= abs(avg) <= 15.0) and (not flip) and (abs(sl) <= 1.5))
+        cb_inh.append({
+            "sigma_lny": sig, "y_tr_med": 1.5, "PD_signed_by_E_pct": [round(x, 2) for x in pds],
+            "PD_band_avg_signed_pct": round(avg, 2), "d_absPD_dE_pct_per_keV": round(sl, 3),
+            "pa_90deg_flip_in_2_8keV": flip, "meets_HerX1_criteria": ok,
+        })
+    out["coolbase_inhomogeneous_HerX1"] = cb_inh
+
+    cen_pass_checks = []
+    for pm in pass_p1:
+        pds = []
+        for E_loc in E_loc_grid:
+            r = art.solve_atmosphere_energy(
+                float(E_loc), B_G=3.3e12, profile_type="overheated",
+                T_cool_keV=pm["T_cool_keV"], T_hot_keV=pm["T_hot_keV"],
+                y_tr=pm["y_tr"], width_dln=pm["width_dln"], N_y=200, N_mu=16
+            )
+            pds.append(100.0 * float(np.interp(mu_cen, r["mu"], r["PD_mu"])))
+        arr = np.asarray(pds)
+        flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
+        avg = float(np.sum(wts * arr) / np.sum(wts))
+        sl = float(np.polyfit(E_inf_grid, np.abs(arr), 1)[0])
+        ok = bool((5.0 <= abs(avg) <= 15.0) and (not flip) and (abs(sl) <= 1.5))
+        cen_pass_checks.append({
+            "T_cool_keV": pm["T_cool_keV"], "width_dln": pm["width_dln"],
+            "T_hot_keV": pm["T_hot_keV"], "y_tr": pm["y_tr"],
+            "mu_cen": round(mu_cen, 4),
+            "PD_signed_by_E_pct": [round(x, 2) for x in pds],
+            "PD_band_avg_signed_pct": round(avg, 2), "d_absPD_dE_pct_per_keV": round(sl, 3),
+            "pa_90deg_flip_in_2_8keV": flip, "meets_criteria_CenX3": ok,
+        })
+    out["extended_passing_checked_CenX3"] = cen_pass_checks
 
     out["elapsed_s"] = round(time.time() - t0, 2)
     with open(os.path.join(OUT_DIR, "exp2_atmosphere_finetuning.json"), "w") as f:
@@ -782,16 +1203,19 @@ def run_exp3_coupled_budget_and_ixpe(geo):
     E_loc_grid = E_inf_grid / geo["z_factor"]
     alpha_85 = float(np.interp(np.deg2rad(85.0), geo["psi_grid"], geo["alpha_grid"]))
     mu_her = float(np.cos(alpha_85))
+    gr_her_rows = _precompute_gr_2pole_weights(geo, 85.0, 12.1, n_ph=14)
     low_Thot_scan = []
     for T_hot in [2.5, 4.0, 5.5]:
         for y_tr in [0.5, 1.5, 3.0, 7.0, 15.0]:
             pds = []
+            atms_lt = []
             for E_loc in E_loc_grid:
                 r = art.solve_atmosphere_energy(
                     float(E_loc), B_G=4.0e12, profile_type="overheated",
                     T_cool_keV=1.5, T_hot_keV=T_hot, y_tr=y_tr, width_dln=0.4,
                     N_y=160, N_mu=16, include_vacuum=True
                 )
+                atms_lt.append(r)
                 pds.append(100.0 * float(np.interp(mu_her, r["mu"], r["PD_mu"])))
             arr = np.array(pds)
             flip = bool((np.max(arr) > 2.0) and (np.min(arr) < -2.0))
@@ -799,11 +1223,17 @@ def run_exp3_coupled_budget_and_ixpe(geo):
             avg = float(np.sum(wts * arr) / np.sum(wts))
             slope = float(np.polyfit(E_inf_grid, np.abs(arr), 1)[0])
             ok = (5.0 <= abs(avg) <= 15.0) and (not flip) and (abs(slope) <= 1.5)
+            arr_g = np.array(_eval_gr_2pole_pd(atms_lt, gr_her_rows))
+            flip_g = bool((np.max(arr_g) > 2.0) and (np.min(arr_g) < -2.0))
+            avg_g = float(np.sum(wts * arr_g) / np.sum(wts))
+            sl_g = float(np.polyfit(E_inf_grid, np.abs(arr_g), 1)[0])
+            ok_g = (5.0 <= abs(avg_g) <= 15.0) and (not flip_g) and (abs(sl_g) <= 1.5)
             low_Thot_scan.append({
                 "T_hot_keV": T_hot, "y_tr": y_tr, "PD_by_E_pct": [round(x, 2) for x in pds],
-                "PD_avg_pct": round(avg, 2), "d_absPD_dE": round(slope, 3), "flip": flip, "meets_HerX1": ok
+                "PD_avg_pct": round(avg, 2), "d_absPD_dE": round(slope, 3), "flip": flip, "meets_HerX1": ok,
+                "PD_gr2p_avg_pct": round(avg_g, 2), "meets_HerX1_gr2p": ok_g
             })
-            print(f"    low-T_hot={T_hot:3.1f} y_tr={y_tr:4.1f}: avg={avg:+6.2f}%, byE={[round(x,1) for x in pds]}, flip={flip}, ok={ok}", flush=True)
+            print(f"    low-T_hot={T_hot:3.1f} y_tr={y_tr:4.1f}: avg={avg:+6.2f}%, gr2p={avg_g:+6.2f}%, flip={flip}, ok={ok}, ok_gr={ok_g}", flush=True)
 
     # --- Supplemental Check 3E: Moderately Polarized Energy-Flat Comptonized Cap (PD_cap = +18% O-mode,
     # e.g. Sokolova-Lapa+26 thermal Comptonization + plasma ellipticity) coupled to Stage 2 + Stage 3
@@ -940,6 +1370,176 @@ def run_exp3_coupled_budget_and_ixpe(geo):
         abs_table=None
     )
 
+    # --- Supplemental Check 3F: Coupled Cool-Base Broad-Transition Hydrostatic Atmospheres
+    # + Stage 2 (2-pole GR QED + top-hat stream) + Stage 3 (tilted wind + partial covering) ---
+    print("\n  Running coupled cool-base broad-transition hydrostatic-cap + Stage 2 + Stage 3 benchmarks...", flush=True)
+    def run_coolbase_hydro_coupled(name, B_p, i_p, theta_m, chi_p, Mdot, T_cool, T_hot, y_tr, width_dln, wind_params, abs_table=None):
+        ip_r, tm_r = np.deg2rad(i_p), np.deg2rad(theta_m)
+        atm_cb = {}
+        for E_inf in E_bands:
+            E_loc = E_inf / geo["z_factor"]
+            atm_cb[E_inf] = art.solve_atmosphere_energy(
+                E_loc, B_G=B_p, profile_type="overheated",
+                T_cool_keV=T_cool, T_hot_keV=T_hot, y_tr=y_tr, width_dln=width_dln,
+                N_y=200, N_mu=16, include_vacuum=True
+            )
+        btag_cb = ("cb", B_p, T_cool, T_hot, y_tr, width_dln)
+        beam_cb = {}
+        for E_inf in E_bands:
+            beam_cb[E_inf] = build_beam_pattern_12(
+                E_inf, B_p, atm_cb[E_inf], Mdot, 1, True, True, theta_out=0.10, cache_tag=btag_cb
+            )
+        E_wts = [E ** (-1.2) for E in E_bands]
+        stages_cb = {}
+        stokes_l5_pe = {}
+        dir_wind_pe = {}
+        w_norms_l5 = [0.0] * len(E_bands)
+        s2_cache = {}
+        for s_lbl, bp, uqed, md, pm, uw in [
+            ("L1_1pole", False, False, 0.0, 0, False),
+            ("L2_2pole", True, False, 0.0, 0, False),
+            ("L4_stream", True, True, Mdot, 1, False),
+            ("L5_wind", True, True, Mdot, 1, True),
+        ]:
+            I_all = Q_all = U_all = 0.0
+            pd_E, pa_E = [], []
+            for e_idx, E_inf in enumerate(E_bands):
+                I_e = Q_e = U_e = I_un = 0.0
+                for p_idx, ph in enumerate(phases):
+                    phi_r = 2.0 * np.pi * ph
+                    cos_psi = np.cos(ip_r) * np.cos(tm_r) + np.sin(ip_r) * np.sin(tm_r) * np.cos(phi_r)
+                    psi_deg = float(np.rad2deg(np.arccos(np.clip(cos_psi, -1.0, 1.0))))
+                    ck = (bp, uqed, md, pm, e_idx, round(psi_deg, 4))
+                    if ck not in s2_cache:
+                        s2_cache[ck] = mp.compute_cap_polarization(
+                            psi_deg, E_inf_keV=E_inf, B_p=B_p, theta_out=0.10, both_poles=bp,
+                            Mdot=md, profile_mode=pm, use_qed=uqed,
+                            mu_tab=atm_cb[E_inf]["mu"], I_tab=atm_cb[E_inf]["I_tot"], Q_tab=atm_cb[E_inf]["Q_tot"],
+                            geo_table=geo, n_th=28, n_ph=28, n_geo_steps=250, ang_tol_B=0.015, ang_tol_Om=0.012
+                        )
+                    r = s2_cache[ck]
+                    Qd, Ud, _ = mp.rotate_magnetic_to_spin_sky(r["Q"], r["U"], i_p, theta_m, phi_r, chi_p)
+                    Id = r["I"]
+                    I_un += Id
+                    if uw:
+                        if abs_table is not None:
+                            ab = abs_table[p_idx % len(abs_table)]
+                            T_dir = ws.partial_covering_transmission(E_inf, ab["N_H_22"], ab["f_cov"])
+                        else:
+                            T_dir = wind_params.get("T_dir_const", 1.0)
+                        pg, Ig, Qg = beam_cb[E_inf]
+                        wsc = ws.compute_wind_scattering(
+                            i_p_deg=i_p, theta_m_deg=theta_m, phi_spin_rad=phi_r, chi_p_deg=chi_p,
+                            th_half_deg=wind_params["th_half_deg"], tau_w=wind_params["tau_w"],
+                            wind_tilt_deg=wind_params["wind_tilt_deg"], wind_azim_deg=wind_params["wind_azim_deg"],
+                            psi_beam_grid=pg, I_beam_grid=Ig, Q_beam_grid=Qg, n_th=20, n_ph=48
+                        )
+                        It, Qt, Ut = T_dir * Id + wsc["I_sc"], T_dir * Qd + wsc["Q_sc"], T_dir * Ud + wsc["U_sc"]
+                        stokes_l5_pe[(p_idx, e_idx)] = (It, Qt, Ut)
+                        dir_wind_pe[(p_idx, e_idx)] = (Id, Qd, Ud, wsc["I_sc"], wsc["Q_sc"], wsc["U_sc"])
+                    else:
+                        It, Qt, Ut = Id, Qd, Ud
+                    I_e += It; Q_e += Qt; U_e += Ut
+                pd_E.append(round(float(100.0 * np.hypot(Q_e, U_e) / max(I_e, 1.0e-30)), 2))
+                pa_val = float(np.rad2deg(0.5 * np.arctan2(U_e, Q_e)))
+                if pa_val < -10.0:
+                    pa_val += 180.0
+                pa_E.append(round(pa_val, 2))
+                wn = E_wts[e_idx] / max(I_un, 1.0e-30)
+                if uw:
+                    w_norms_l5[e_idx] = wn
+                I_all += wn * I_e; Q_all += wn * Q_e; U_all += wn * U_e
+            pa_unw = np.rad2deg(np.unwrap(2.0 * np.deg2rad(pa_E)) / 2.0)
+            stages_cb[s_lbl] = {
+                "PD_2_8_pct": round(float(100.0 * np.hypot(Q_all, U_all) / max(I_all, 1.0e-30)), 2),
+                "PA_2_8_deg": round(float((np.rad2deg(0.5 * np.arctan2(U_all, Q_all)) + 180.0) % 180.0), 2),
+                "PD_by_E_pct": pd_E,
+                "PA_by_E_deg": pa_E,
+                "dPD_dE_pct_per_keV": round(float(np.polyfit(E_bands, pd_E, 1)[0]), 3),
+                "dPA_dE_deg_per_keV": round(float(np.polyfit(E_bands, pa_unw, 1)[0]), 3),
+            }
+        # Evaluate warped-disk occultation sweep across T_dir in [1.0, 0.40, 0.25, 0.10] when abs_table is None
+        occult_sweep = []
+        if abs_table is None:
+            for T_d in [1.0, 0.40, 0.25, 0.10]:
+                Ia = Qa = Ua = 0.0
+                for e_idx in range(len(E_bands)):
+                    Ie = sum(T_d * dir_wind_pe[(p, e_idx)][0] + dir_wind_pe[(p, e_idx)][3] for p in range(len(phases)))
+                    Qe = sum(T_d * dir_wind_pe[(p, e_idx)][1] + dir_wind_pe[(p, e_idx)][4] for p in range(len(phases)))
+                    Ue = sum(T_d * dir_wind_pe[(p, e_idx)][2] + dir_wind_pe[(p, e_idx)][5] for p in range(len(phases)))
+                    wn = w_norms_l5[e_idx]
+                    Ia += wn * Ie; Qa += wn * Qe; Ua += wn * Ue
+                occult_sweep.append({
+                    "T_dir": T_d,
+                    "PD_2_8_pct": round(float(100.0 * np.hypot(Qa, Ua) / max(Ia, 1.0e-30)), 2),
+                    "PA_2_8_deg": round(float((np.rad2deg(0.5 * np.arctan2(Ua, Qa)) + 180.0) % 180.0), 2),
+                })
+        ph_rows = []
+        for p_idx, ph in enumerate(phases):
+            Ip = Qp = Up = 0.0
+            pa_ph_E = []
+            for e_idx in range(len(E_bands)):
+                It, Qt, Ut = stokes_l5_pe[(p_idx, e_idx)]
+                we = w_norms_l5[e_idx]
+                Ip += we * It; Qp += we * Qt; Up += we * Ut
+                pe = float(np.rad2deg(0.5 * np.arctan2(Ut, Qt)))
+                if pe < -10.0:
+                    pe += 180.0
+                pa_ph_E.append(round(pe, 2))
+            dpa = pa_ph_E[-1] - pa_ph_E[0]
+            while dpa > 90.0: dpa -= 180.0
+            while dpa < -90.0: dpa += 180.0
+            ph_rows.append({
+                "phase": round(float(ph), 3),
+                "PD_2_8_pct": round(float(100.0 * np.hypot(Qp, Up) / max(Ip, 1.0e-30)), 2),
+                "PA_2_8_deg": round(float((np.rad2deg(0.5 * np.arctan2(Up, Qp)) + 180.0) % 180.0), 2),
+                "Delta_PA_7_minus_2p5_deg": round(float(dpa), 2),
+            })
+        res_cb = {
+            "name": name,
+            "atm_params": {"T_cool_keV": T_cool, "T_hot_keV": T_hot, "y_tr": y_tr, "width_dln": width_dln},
+            "stages": stages_cb,
+            "occultation_Tdir_sweep": occult_sweep,
+            "L5_phase_PD_min_max_pct": [min(r["PD_2_8_pct"] for r in ph_rows), max(r["PD_2_8_pct"] for r in ph_rows)],
+            "L5_max_phase_Delta_PA_deg": round(float(max(abs(r["Delta_PA_7_minus_2p5_deg"]) for r in ph_rows)), 2),
+            "L5_phase_resolved": ph_rows,
+        }
+        print(f"    {name}: L1={stages_cb['L1_1pole']['PD_2_8_pct']}% -> L4={stages_cb['L4_stream']['PD_2_8_pct']}% {stages_cb['L4_stream']['PD_by_E_pct']} "
+              f"-> L5={stages_cb['L5_wind']['PD_2_8_pct']}% {stages_cb['L5_wind']['PD_by_E_pct']}, "
+              f"dPD/dE={stages_cb['L5_wind']['dPD_dE_pct_per_keV']:+.2f}, dPA/dE={stages_cb['L5_wind']['dPA_dE_deg_per_keV']:+.2f}, max|dPA_ph|={res_cb['L5_max_phase_Delta_PA_deg']}d", flush=True)
+        return res_cb
+
+    cb_her_X = run_coolbase_hydro_coupled(
+        "HerX1_MainOn_HydroX_Tc0p7_Th4_y1p5_w1", B_p=4.0e12, i_p=85.0, theta_m=12.1, chi_p=146.9, Mdot=1.0e17,
+        T_cool=0.7, T_hot=4.0, y_tr=1.5, width_dln=1.0,
+        wind_params={"th_half_deg": 25.0, "tau_w": 0.18, "wind_tilt_deg": 25.0, "wind_azim_deg": 40.0, "T_dir_const": 1.0},
+        abs_table=None
+    )
+    cb_her_O = run_coolbase_hydro_coupled(
+        "HerX1_MainOn_HydroO_Tc0p7_Th2p5_y1p5_w0p7", B_p=4.0e12, i_p=85.0, theta_m=12.1, chi_p=56.9, Mdot=1.0e17,
+        T_cool=0.7, T_hot=2.5, y_tr=1.5, width_dln=0.7,
+        wind_params={"th_half_deg": 25.0, "tau_w": 0.18, "wind_tilt_deg": 25.0, "wind_azim_deg": 40.0, "T_dir_const": 1.0},
+        abs_table=None
+    )
+    cb_her_O_short = run_coolbase_hydro_coupled(
+        "HerX1_ShortOn_HydroO_Tc0p7_Th2p5_y1p5_w0p7", B_p=4.0e12, i_p=85.0, theta_m=12.1, chi_p=56.9, Mdot=1.0e17,
+        T_cool=0.7, T_hot=2.5, y_tr=1.5, width_dln=0.7,
+        wind_params={"th_half_deg": 25.0, "tau_w": 0.18, "wind_tilt_deg": 25.0, "wind_azim_deg": 40.0, "T_dir_const": 0.25},
+        abs_table=None
+    )
+    cb_cen_X15 = run_coolbase_hydro_coupled(
+        "CenX3_Bright_HydroX_Tc0p7_Th4_y1p5_w1", B_p=3.3e12, i_p=70.2, theta_m=17.0, chi_p=139.0, Mdot=2.0e17,
+        T_cool=0.7, T_hot=4.0, y_tr=1.5, width_dln=1.0,
+        wind_params={"th_half_deg": 25.0, "tau_w": 0.25, "wind_tilt_deg": 25.0, "wind_azim_deg": 115.0},
+        abs_table=t5_14
+    )
+    cb_cen_X20 = run_coolbase_hydro_coupled(
+        "CenX3_Bright_HydroX_Tc0p7_Th4_y2p0_w1", B_p=3.3e12, i_p=70.2, theta_m=17.0, chi_p=139.0, Mdot=2.0e17,
+        T_cool=0.7, T_hot=4.0, y_tr=2.0, width_dln=1.0,
+        wind_params={"th_half_deg": 25.0, "tau_w": 0.25, "wind_tilt_deg": 25.0, "wind_azim_deg": 115.0},
+        abs_table=t5_14
+    )
+
     out = {
         "E_bands_inf_keV": E_bands,
         "Her_X_1_MainOn_overheat": her_main,
@@ -952,6 +1552,13 @@ def run_exp3_coupled_budget_and_ixpe(geo):
             "CenX3_O14_Wind": cen_flat_O,
             "HerX1_MainOn_O12_Wind": her_flat_main,
             "HerX1_ShortOn_O12_Wind": her_flat_short,
+        },
+        "coupled_coolbase_hydrostatic_benchmarks": {
+            "HerX1_MainOn_HydroX": cb_her_X,
+            "HerX1_MainOn_HydroO": cb_her_O,
+            "HerX1_ShortOn_HydroO": cb_her_O_short,
+            "CenX3_Bright_HydroX_y1p5": cb_cen_X15,
+            "CenX3_Bright_HydroX_y2p0": cb_cen_X20,
         },
         "elapsed_s": round(time.time() - t0, 2),
     }
@@ -972,17 +1579,30 @@ def main():
     t_start = time.time()
     skip_exp0 = ("--skip-exp0" in sys.argv)
     skip_exp2 = ("--skip-exp2" in sys.argv)
+    only_exp0 = ("--only-exp0" in sys.argv)
+    only_exp1 = ("--only-exp1" in sys.argv)
+    only_exp2 = ("--only-exp2" in sys.argv)
     only_exp3 = ("--only-exp3" in sys.argv)
+    any_only = only_exp0 or only_exp1 or only_exp2 or only_exp3
     print("Building exact Schwarzschild geodesic table (M=1.4 Msun, R=10 km)...", flush=True)
     geo = mp.build_geodesic_table(M_msun=1.4, R_km=10.0, n_grid=2000)
 
-    if not only_exp3:
+    if any_only:
+        if only_exp0:
+            run_exp0_verification_and_convergence(geo)
+        if only_exp1:
+            run_exp1_magnetospheric_bounds(geo)
+        if only_exp2:
+            run_exp2_atmosphere_finetuning(geo)
+        if only_exp3:
+            run_exp3_coupled_budget_and_ixpe(geo)
+    else:
         if not skip_exp0:
             run_exp0_verification_and_convergence(geo)
         run_exp1_magnetospheric_bounds(geo)
         if not skip_exp2:
             run_exp2_atmosphere_finetuning(geo)
-    run_exp3_coupled_budget_and_ixpe(geo)
+        run_exp3_coupled_budget_and_ixpe(geo)
 
     print(f"\nALL EXPERIMENTS FINISHED in {time.time() - t_start:.1f} s. Outputs saved to {OUT_DIR}/", flush=True)
 
