@@ -520,23 +520,349 @@ def run_exp2_and_3b_sdm1d(pool, n_ens=6):
     return agg2, agg3b
 
 
+# =============================================================================
+# EXPERIMENT 4: EQUAL-SIZE (a2/a1 in (0.9, 1.0]) SENSITIVITY, 1D PINSKY SCHEMES,
+#               EXTENDED-ENSEMBLE PRECISION CHECK (n=15), AND PAIR-RATIO AUDIT
+# =============================================================================
+
+def _compute_pair_ratio_diagnostics():
+    """
+    Compute instantaneous droplet spectrum moments and pair-ratio (a2/a1)
+    collision-rate breakdown at t = 800, 1000, 1200 s for Clean (Na=50) and
+    Moderate (Na=100) Thick Sc (M_gccn=0, eps=50 cm^2/s^3) using Bin-SCE.
+    """
+    diag = {"spectrum_pair_breakdown": [], "kernel_ratio_profile_eps50": []}
+
+    # 1. Exact kernel profile across a2/a1 at eps = 50 cm^2/s^3
+    schemes = [
+        ("Grav_Hall",       Kmod.MODE_GRAV_HALL,         0.0),
+        ("Turb_Ayala_Hall", Kmod.MODE_TURB_AYALA_HALL,  50.0),
+        ("WG_cap09",        Kmod.MODE_TURB_WG_CAP09,    50.0),
+        ("WG_narrow98",     Kmod.MODE_TURB_WG_NARROW98, 50.0),
+        ("WG_narrow95",     Kmod.MODE_TURB_WG_NARROW95, 50.0),
+        ("WG_log_09_10",    Kmod.MODE_TURB_WG_LOG_09_10,50.0),
+        ("Turb_Full_WG",    Kmod.MODE_TURB_FULL_WG,     50.0),
+        ("Turb_FullWG_sqrt",Kmod.MODE_TURB_FULL_WG_SQRT,50.0),
+        ("WG_sqrt_cap09",   Kmod.MODE_TURB_WG_SQRT_CAP09,50.0),
+        ("Pinsky_Sc_eps50", Kmod.MODE_TURB_PINSKY_SC,   50.0),
+        ("Pinsky_Cb_eps50", Kmod.MODE_TURB_PINSKY_CB,   50.0),
+    ]
+    for R_um in [12.0, 15.0, 20.0, 30.0]:
+        for rat in [0.80, 0.90, 0.92, 0.95, 0.98, 0.99, 1.00]:
+            r1, r2 = R_um * 1e-6, R_um * rat * 1e-6
+            row = {"R_um": R_um, "ratio": rat}
+            k_ayala = Kmod.collection_kernel(
+                r1, r2, Kmod.MODE_TURB_AYALA_HALL, 50e-4, 75.0,
+                Kmod.HALL_TAB, Kmod.PINSKY_GRAV_TAB, Kmod.PINSKY_SC_TAB, Kmod.PINSKY_CB_TAB
+            )
+            for sname, smode, seps in schemes:
+                kv = Kmod.collection_kernel(
+                    r1, r2, smode, seps * 1e-4, 75.0,
+                    Kmod.HALL_TAB, Kmod.PINSKY_GRAV_TAB, Kmod.PINSKY_SC_TAB, Kmod.PINSKY_CB_TAB
+                )
+                row[f"K_{sname}"] = float(kv)
+                row[f"ratio_to_AyalaHall_{sname}"] = float(kv / k_ayala) if k_ayala > 0 else float("nan")
+            diag["kernel_ratio_profile_eps50"].append(row)
+
+    # 2. Spectrum right after lifting/projection (t = 860 s) and during early coalescence (1000, 1200 s)
+    for rname, Na in [("Clean_Thick_Sc", 50.0), ("Moderate_Thick_Sc", 100.0)]:
+        for t_snap in [860.0, 1000.0, 1200.0]:
+            res = Smod.run_bin_parcel(
+                Na_cm3=Na, M_gccn_ug_m3=0.0, De_dry_um=4.0,
+                kernel_mode=Kmod.MODE_TURB_FULL_WG, eps=50e-4, R_l=75.0,
+                w0=1.0, t_lift=800.0, duration=t_snap, dt=1.0, n_bins=240
+            )
+            M_bin = res["M_final"]
+            r_c = res["r_c"]
+            m_c = (4.0 / 3.0) * math.pi * Kmod.RHO_W * r_c**3
+            N_c = M_bin / m_c
+            N_tot = float(np.sum(N_c))
+            r_mean = float(np.sum(N_c * r_c) / N_tot)
+            r_std = float(math.sqrt(max(0.0, np.sum(N_c * (r_c - r_mean)**2) / N_tot)))
+            r_mode = float(r_c[int(np.argmax(N_c))])
+
+            # Pair ratio matrix a2/a1 = min(r_i, r_j)/max(r_i, r_j)
+            r_max = np.maximum(r_c[:, None], r_c[None, :])
+            r_min = np.minimum(r_c[:, None], r_c[None, :])
+            rat_mat = r_min / r_max
+            nn_mat = np.outer(N_c, N_c)
+            nn_tot = float(np.sum(nn_mat))
+
+            entry = {
+                "regime": rname, "Na_cm3": Na, "t_s": t_snap,
+                "N_tot_cm3": N_tot * 1e-6,
+                "r_mean_um": r_mean * 1e6,
+                "r_mode_um": r_mode * 1e6,
+                "r_std_um": r_std * 1e6,
+                "rel_dispersion": r_std / r_mean if r_mean > 0 else 0.0,
+                "pair_frac_gt_090": float(np.sum(nn_mat[rat_mat > 0.90]) / nn_tot),
+                "pair_frac_090_095": float(np.sum(nn_mat[(rat_mat > 0.90) & (rat_mat <= 0.95)]) / nn_tot),
+                "pair_frac_095_098": float(np.sum(nn_mat[(rat_mat > 0.95) & (rat_mat <= 0.98)]) / nn_tot),
+                "pair_frac_gt_098": float(np.sum(nn_mat[rat_mat > 0.98]) / nn_tot),
+                "collision_rates": {},
+            }
+            for sname, smode, seps in schemes:
+                K_mat = Kmod.build_kernel_matrix(r_c, smode, seps * 1e-4, 75.0)
+                R_mat = 0.5 * K_mat * nn_mat
+                R_tot = float(np.sum(R_mat))
+                entry["collision_rates"][sname] = {
+                    "R_tot_m3_s": R_tot,
+                    "frac_gt_090": float(np.sum(R_mat[rat_mat > 0.90]) / R_tot) if R_tot > 0 else 0.0,
+                    "frac_090_095": float(np.sum(R_mat[(rat_mat > 0.90) & (rat_mat <= 0.95)]) / R_tot) if R_tot > 0 else 0.0,
+                    "frac_095_098": float(np.sum(R_mat[(rat_mat > 0.95) & (rat_mat <= 0.98)]) / R_tot) if R_tot > 0 else 0.0,
+                    "frac_gt_098": float(np.sum(R_mat[rat_mat > 0.98]) / R_tot) if R_tot > 0 else 0.0,
+                }
+            diag["spectrum_pair_breakdown"].append(entry)
+    return diag
+
+
+def run_exp4_sensitivity(pool, n_ens=5, n_ens_headline=15):
+    """
+    Run Experiment 4:
+      4A. 1D Column SDM equal-size (a2/a1 in (0.9, 1.0]) sensitivity suite,
+          1D Turb_Ayala_Hall eps-sweep, and 1D Hall-Pinsky-Khain schemes (seeds 2000..2004).
+      4B. Extended-ensemble (n=15, seeds 2000..2014) precision check for headline 1D comparisons.
+      4C. 0D Bin-SCE equal-size sensitivity maps for crossover & interaction comparisons.
+      4D. Droplet spectrum & pair-ratio (a2/a1) collision-rate breakdown diagnostics.
+    """
+    t_start = time.time()
+    print(f"[Exp 4] Running equal-size sensitivity, 1D Pinsky schemes, n={n_ens_headline} headline check & diagnostics...", flush=True)
+
+    # 4D. Diagnostics (fast, ~10 s)
+    diag = _compute_pair_ratio_diagnostics()
+    with open(os.path.join(DIR, "exp4_diagnostics.json"), "w") as f:
+        json.dump(diag, f, indent=2)
+    print(f"  [4D] Diagnostics saved -> exp4_diagnostics.json ({time.time() - t_start:.1f}s)", flush=True)
+
+    # 4C. 0D Bin-SCE equal-size sensitivity maps (~40 s)
+    bin_tasks = []
+    eq_schemes_bin = [
+        ("WG_cap09",      Kmod.MODE_TURB_WG_CAP09),
+        ("WG_sqrt_cap09", Kmod.MODE_TURB_WG_SQRT_CAP09),
+        ("WG_log_09_10",  Kmod.MODE_TURB_WG_LOG_09_10),
+        ("WG_narrow95",   Kmod.MODE_TURB_WG_NARROW95),
+        ("WG_narrow98",   Kmod.MODE_TURB_WG_NARROW98),
+    ]
+    for rname, Na, w0 in [("Clean_Thick_Sc", 50.0, 1.00), ("Moderate_Thick_Sc", 100.0, 1.00)]:
+        for kname, kmode in eq_schemes_bin:
+            for eps_cgs in [1.0, 5.0, 10.0, 25.0, 50.0, 100.0, 200.0, 400.0]:
+                bin_tasks.append({
+                    "meta": {"study": "eqsize_crossover", "regime": rname, "Na_cm3": Na, "w0": w0,
+                             "M_gccn": 0.0, "De_dry_um": 4.0, "eps_cgs": eps_cgs, "R_l": 75.0, "kernel": kname},
+                    "kw": dict(Na_cm3=Na, M_gccn_ug_m3=0.0, De_dry_um=4.0, kernel_mode=kmode, eps=eps_cgs * 1e-4,
+                               R_l=75.0, w0=w0, n_bins=240, dt=1.0),
+                })
+        for kname, kmode in [("WG_cap09", Kmod.MODE_TURB_WG_CAP09), ("WG_log_09_10", Kmod.MODE_TURB_WG_LOG_09_10)]:
+            for eps_cgs in [10.0, 50.0, 100.0, 400.0]:
+                for Mg in [0.5, 3.0, 10.0]:
+                    bin_tasks.append({
+                        "meta": {"study": "eqsize_factorial", "regime": rname, "Na_cm3": Na, "w0": w0,
+                                 "M_gccn": Mg, "De_dry_um": 4.0, "eps_cgs": eps_cgs, "R_l": 75.0, "kernel": kname},
+                        "kw": dict(Na_cm3=Na, M_gccn_ug_m3=Mg, De_dry_um=4.0, kernel_mode=kmode, eps=eps_cgs * 1e-4,
+                                   R_l=75.0, w0=w0, n_bins=240, dt=1.0),
+                    })
+    bin_rows = list(pool.map(_bin_worker, bin_tasks))
+    df_bin4 = pd.DataFrame(bin_rows)
+    df_bin4.to_csv(os.path.join(DIR, "exp4_bin_eqsize_maps.csv"), index=False)
+    print(f"  [4C] Bin-SCE equal-size maps saved -> exp4_bin_eqsize_maps.csv ({len(df_bin4)} rows, {time.time() - t_start:.1f}s)", flush=True)
+
+    # 4A + 4B. Deduplicated 1D Column SDM tasks
+    # Registry keyed by (regime, Na, w0, Mg, kname, eps_cgs, n_lut, seed)
+    sdm_registry = {}
+
+    def add_sdm_seeds(tag, regime, Na, w0, Mg, kname, kmode, eps_cgs, seeds, n_lut=512):
+        for s in seeds:
+            key = (regime, float(Na), float(w0), float(Mg), kname, float(eps_cgs), int(n_lut), int(s))
+            if key not in sdm_registry:
+                sdm_registry[key] = {
+                    "tags": set(),
+                    "meta": {"regime": regime, "Na_cm3": Na, "w0": w0, "M_gccn": Mg,
+                             "kernel": kname, "eps_cgs": eps_cgs, "n_lut": n_lut, "seed": s},
+                    "kw": dict(Na_cm3=Na, M_gccn_ug_m3=Mg, De_dry_um=4.0, kernel_mode=kmode, eps=eps_cgs * 1e-4,
+                               R_l=75.0, w0=w0, t_lift=800.0, duration=3600.0, dt=1.0, Lz=400.0, n_cells=16,
+                               N_sd=20000, do_sediment=True, sigma_g=1.835, r_d_max_um=20.0,
+                               seed=s, use_lut=True, n_lut=n_lut),
+                }
+            sdm_registry[key]["tags"].add(tag)
+
+    seeds_5 = [2000 + i for i in range(n_ens)]
+    seeds_head = [2000 + i for i in range(n_ens_headline)]
+
+    for regime, Na, w0 in [("Clean_Thick_Sc", 50.0, 1.00), ("Moderate_Thick_Sc", 100.0, 1.00)]:
+        # WG equal-size sensitivity family at eps=50
+        for Mg in [0.0, 3.0, 10.0]:
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "WG_cap09", Kmod.MODE_TURB_WG_CAP09, 50.0, seeds_5, n_lut=512)
+        for Mg in [0.0, 10.0]:
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "WG_sqrt_cap09", Kmod.MODE_TURB_WG_SQRT_CAP09, 50.0, seeds_5, n_lut=512)
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "WG_log_09_10", Kmod.MODE_TURB_WG_LOG_09_10, 50.0, seeds_5, n_lut=512)
+        add_sdm_seeds("exp4a", regime, Na, w0, 0.0, "WG_narrow95", Kmod.MODE_TURB_WG_NARROW95, 50.0, seeds_5, n_lut=2048)
+        add_sdm_seeds("exp4a", regime, Na, w0, 0.0, "WG_narrow98", Kmod.MODE_TURB_WG_NARROW98, 50.0, seeds_5, n_lut=2048)
+
+        # WG_cap09 eps sweep (for 1D crossover eps_* and Moderate Sc eps=100 synergy check)
+        for eps_cgs in [10.0, 100.0, 400.0]:
+            add_sdm_seeds("exp4a", regime, Na, w0, 0.0, "WG_cap09", Kmod.MODE_TURB_WG_CAP09, eps_cgs, seeds_5, n_lut=512)
+        if regime == "Moderate_Thick_Sc":
+            for Mg in [0.5, 3.0, 10.0]:
+                add_sdm_seeds("exp4a", regime, Na, w0, Mg, "WG_cap09", Kmod.MODE_TURB_WG_CAP09, 100.0, seeds_5, n_lut=512)
+
+        # Turb_Ayala_Hall (geometric only, eta_E=1) eps sweep (eps=50 already in exp2)
+        for eps_cgs in [10.0, 100.0, 400.0]:
+            add_sdm_seeds("exp4a", regime, Na, w0, 0.0, "5_Turb_Ayala_Hall", Kmod.MODE_TURB_AYALA_HALL, eps_cgs, seeds_5, n_lut=512)
+
+        # 1D Hall-Pinsky-Khain schemes
+        for Mg in [0.0, 10.0]:
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "Pinsky_Grav", Kmod.MODE_GRAV_PINSKY, 0.0, seeds_5, n_lut=512)
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "Pinsky_Sc_eps10", Kmod.MODE_TURB_PINSKY_SC, 10.0, seeds_5, n_lut=512)
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "Pinsky_Sc_eps50", Kmod.MODE_TURB_PINSKY_SC, 50.0, seeds_5, n_lut=512)
+            add_sdm_seeds("exp4a", regime, Na, w0, Mg, "Pinsky_Cb_eps100", Kmod.MODE_TURB_PINSKY_CB, 100.0, seeds_5, n_lut=512)
+        add_sdm_seeds("exp4a", regime, Na, w0, 0.0, "Pinsky_Cb_eps50", Kmod.MODE_TURB_PINSKY_CB, 50.0, seeds_5, n_lut=512)
+
+        # 4B. Extended-ensemble (n=15, seeds 2000..2014) headline precision check
+        add_sdm_seeds("exp4b", regime, Na, w0, 0.0,  "4_Grav_Hall",         Kmod.MODE_GRAV_HALL,       0.0,  seeds_head, n_lut=512)
+        add_sdm_seeds("exp4b", regime, Na, w0, 10.0, "4_Grav_Hall",         Kmod.MODE_GRAV_HALL,       0.0,  seeds_head, n_lut=512)
+        add_sdm_seeds("exp4b", regime, Na, w0, 0.0,  "5_Turb_Ayala_Hall50", Kmod.MODE_TURB_AYALA_HALL, 50.0, seeds_head, n_lut=512)
+        add_sdm_seeds("exp4b", regime, Na, w0, 0.0,  "WG_cap09",            Kmod.MODE_TURB_WG_CAP09,   50.0, seeds_head, n_lut=512)
+        add_sdm_seeds("exp4b", regime, Na, w0, 0.0,  "6_Turb_FullWG",       Kmod.MODE_TURB_FULL_WG,    50.0, seeds_head, n_lut=512)
+
+    sdm_tasks = []
+    for entry in sdm_registry.values():
+        meta = dict(entry["meta"])
+        meta["tags"] = ",".join(sorted(entry["tags"]))
+        sdm_tasks.append({"meta": meta, "kw": entry["kw"]})
+
+    print(f"  [4A + 4B] Submitting {len(sdm_tasks)} deduplicated 1D-SDM runs...", flush=True)
+    sdm_rows = list(pool.map(_sdm_worker, sdm_tasks))
+
+    rows_4a = [r for r in sdm_rows if "exp4a" in r["tags"]]
+    rows_4b = [r for r in sdm_rows if "exp4b" in r["tags"]]
+
+    agg_4a = aggregate_sdm_rows(rows_4a, ["regime", "Na_cm3", "w0", "M_gccn", "kernel", "eps_cgs", "n_lut"])
+    agg_4a.to_csv(os.path.join(DIR, "exp4_eqsize_and_1d_schemes.csv"), index=False)
+
+    df_4b_raw = pd.DataFrame(rows_4b).drop(columns=["tags"])
+    df_4b_raw.to_csv(os.path.join(DIR, "exp4_headline_n15_raw.csv"), index=False)
+    agg_4b = aggregate_sdm_rows(rows_4b, ["regime", "Na_cm3", "w0", "M_gccn", "kernel", "eps_cgs", "n_lut"])
+    agg_4b.to_csv(os.path.join(DIR, "exp4_headline_n15_summary.csv"), index=False)
+
+    print(f"[Exp 4] Done in {(time.time() - t_start)/60.0:.2f} min -> exp4a ({len(agg_4a)} rows), exp4b ({len(agg_4b)} rows, {len(df_4b_raw)} raw)", flush=True)
+    return agg_4a, agg_4b, df_bin4, diag
+
+
+def run_exp4_extended(pool, n_ens=5, n_ens_headline=15):
+    """
+    Run Experiment 4 extended checks:
+      - Continuous equal-size (a2/a1=1.0) blend sweep alpha in {0.10, 0.25, 0.50, 0.75}
+        at eps=50 cm^2/s^3 (n=10 at Na=100, n=5 at Na=50) to determine the critical
+        equal-size enhancement factor eta_E_crit where turbulence matches 10 ug/m^3 GCCN.
+      - Native libcloudphxx gravitational-sweep Pinsky_Sc_grav and Pinsky_Cb_grav in 1D SDM.
+      - WG_cap09 at eps=400 cm^2/s^3 in Polluted_Thick_Sc (Na=200) and Thin_LowLWP_Sc (LWP=100).
+      - Extended n=15 (seeds 2000..2014) precision check for Pinsky_Sc_eps50 (merged into exp4_headline_n15_*).
+    """
+    t_start = time.time()
+    print(f"[Exp 4 Ext] Running blend curve, native grav-sweep Pinsky, Polluted/Thin WG_cap09 & Pinsky_Sc n={n_ens_headline}...", flush=True)
+
+    seeds_5 = [2000 + i for i in range(n_ens)]
+    seeds_10 = [2000 + i for i in range(max(10, n_ens))]
+    seeds_head = [2000 + i for i in range(n_ens_headline)]
+
+    def _make_task(tag, regime, Na, w0, Mg, kname, kmode, eps_cgs, seed, n_lut=512, extra=None):
+        meta = {"tag": tag, "regime": regime, "Na_cm3": Na, "w0": w0, "M_gccn": Mg,
+                "kernel": kname, "eps_cgs": eps_cgs, "n_lut": n_lut, "seed": seed}
+        if extra:
+            meta.update(extra)
+        kw = dict(Na_cm3=Na, M_gccn_ug_m3=Mg, De_dry_um=4.0, kernel_mode=kmode, eps=eps_cgs * 1e-4,
+                  R_l=75.0, w0=w0, t_lift=800.0, duration=3600.0, dt=1.0, Lz=400.0, n_cells=16,
+                  N_sd=20000, do_sediment=True, sigma_g=1.835, r_d_max_um=20.0,
+                  seed=seed, use_lut=True, n_lut=n_lut)
+        return {"meta": meta, "kw": kw}
+
+    tasks = []
+    # 1. Continuous equal-size blend curve alpha in {0.10, 0.25, 0.50, 0.75} at eps=50
+    blend_specs = [
+        ("WG_blend10", Kmod.MODE_TURB_WG_BLEND10, 0.10),
+        ("WG_blend25", Kmod.MODE_TURB_WG_BLEND25, 0.25),
+        ("WG_blend50", Kmod.MODE_TURB_WG_BLEND50, 0.50),
+        ("WG_blend75", Kmod.MODE_TURB_WG_BLEND75, 0.75),
+    ]
+    for kname, kmode, alpha in blend_specs:
+        eta_eq_50 = 1.285 + 9.365 * alpha
+        for s in seeds_5:
+            tasks.append(_make_task("blend", "Clean_Thick_Sc", 50.0, 1.00, 0.0, kname, kmode, 50.0, s,
+                                    extra={"alpha": alpha, "eta_eq_50": eta_eq_50}))
+        for s in seeds_10:
+            tasks.append(_make_task("blend", "Moderate_Thick_Sc", 100.0, 1.00, 0.0, kname, kmode, 50.0, s,
+                                    extra={"alpha": alpha, "eta_eq_50": eta_eq_50}))
+
+    # 2. Native gravitational-sweep Pinsky_Sc_grav & Pinsky_Cb_grav (Clean & Moderate, Mg=0)
+    for regime, Na in [("Clean_Thick_Sc", 50.0), ("Moderate_Thick_Sc", 100.0)]:
+        for kname, kmode in [("Pinsky_Sc_grav", Kmod.MODE_GRAV_PINSKY_SC), ("Pinsky_Cb_grav", Kmod.MODE_GRAV_PINSKY_CB)]:
+            for s in seeds_5:
+                tasks.append(_make_task("ext", regime, Na, 1.00, 0.0, kname, kmode, 0.0, s))
+
+    # 3. Polluted_Thick_Sc (Na=200) and Thin_LowLWP_Sc (LWP=100) WG_cap09 at eps=400
+    for regime, Na, w0 in [("Polluted_Thick_Sc", 200.0, 1.00), ("Thin_LowLWP_Sc", 50.0, 0.26)]:
+        for Mg in [0.0, 10.0]:
+            for s in seeds_5:
+                tasks.append(_make_task("ext", regime, Na, w0, Mg, "WG_cap09", Kmod.MODE_TURB_WG_CAP09, 400.0, s))
+
+    # 4. Extended n=15 for Pinsky_Sc_eps50 (Clean & Moderate, Mg=0)
+    for regime, Na in [("Clean_Thick_Sc", 50.0), ("Moderate_Thick_Sc", 100.0)]:
+        for s in seeds_head:
+            tasks.append(_make_task("pinsky_n15", regime, Na, 1.00, 0.0, "Pinsky_Sc_eps50", Kmod.MODE_TURB_PINSKY_SC, 50.0, s))
+
+    print(f"  [4 Ext] Submitting {len(tasks)} 1D-SDM runs...", flush=True)
+    rows = list(pool.map(_sdm_worker, tasks))
+
+    blend_rows = [r for r in rows if r["tag"] == "blend"]
+    agg_blend = aggregate_sdm_rows(blend_rows, ["regime", "Na_cm3", "w0", "M_gccn", "kernel", "eps_cgs", "n_lut", "alpha", "eta_eq_50"])
+    agg_blend.to_csv(os.path.join(DIR, "exp4_eqsize_blend_curve.csv"), index=False)
+
+    ext_rows = [r for r in rows if r["tag"] == "ext"]
+    agg_ext = aggregate_sdm_rows(ext_rows, ["regime", "Na_cm3", "w0", "M_gccn", "kernel", "eps_cgs", "n_lut"])
+    agg_ext.to_csv(os.path.join(DIR, "exp4_extended_checks.csv"), index=False)
+
+    # Merge Pinsky_Sc_eps50 n=15 rows into exp4_headline_n15_raw.csv & summary
+    p15_rows = [{k: v for k, v in r.items() if k != "tag"} for r in rows if r["tag"] == "pinsky_n15"]
+    raw_path = os.path.join(DIR, "exp4_headline_n15_raw.csv")
+    if os.path.isfile(raw_path):
+        df_prev = pd.read_csv(raw_path)
+        df_prev = df_prev[df_prev["kernel"] != "Pinsky_Sc_eps50"]
+        df_merged = pd.concat([df_prev, pd.DataFrame(p15_rows)], ignore_index=True)
+    else:
+        df_merged = pd.DataFrame(p15_rows)
+    df_merged.to_csv(raw_path, index=False)
+    agg_head = aggregate_sdm_rows(df_merged.to_dict(orient="records"), ["regime", "Na_cm3", "w0", "M_gccn", "kernel", "eps_cgs", "n_lut"])
+    agg_head.to_csv(os.path.join(DIR, "exp4_headline_n15_summary.csv"), index=False)
+
+    print(f"[Exp 4 Ext] Done in {(time.time() - t_start)/60.0:.2f} min -> blend ({len(agg_blend)} rows), ext ({len(agg_ext)} rows), headline_n15 ({len(agg_head)} rows)", flush=True)
+    return agg_blend, agg_ext, agg_head
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--workers", type=int, default=3, help="Max CPU cores (default 3)")
+    parser.add_argument("--workers", type=int, default=2, help="Max CPU cores (default 2)")
     parser.add_argument("--n-ens", type=int, default=5, help="SDM ensemble replicates per point")
+    parser.add_argument("--n-ens-headline", type=int, default=15, help="SDM ensemble replicates for Exp 4B headline precision check")
     parser.add_argument("--refresh-bin", action="store_true", help="Refresh only Bin-SCE parts of Exp1 + Exp3A + fixed-SD/cell nz=64 check")
+    parser.add_argument("--exp4-only", action="store_true", help="Run only Experiment 4 (equal-size sensitivity, 1D Pinsky, n=15 headline check, diagnostics)")
+    parser.add_argument("--exp4-ext", action="store_true", help="Run only Experiment 4 extended checks (blend curve, grav-sweep Pinsky, Polluted/Thin WG_cap09, Pinsky_Sc n=15)")
     args = parser.parse_args()
 
-    n_workers = min(max(1, args.workers), 3)
+    n_workers = min(max(1, args.workers), os.cpu_count() or 2)
     t0 = time.time()
-    print(f"Starting PC-005904 production suite with {n_workers} workers (n_ens={args.n_ens}, refresh_bin={args.refresh_bin})...", flush=True)
+    print(f"Starting PC-005904 production suite with {n_workers} workers (n_ens={args.n_ens}, refresh_bin={args.refresh_bin}, exp4_only={args.exp4_only}, exp4_ext={args.exp4_ext})...", flush=True)
 
     # Pre-warm Numba JIT cache on main process before forking workers
     _ = Smod.run_bin_parcel(50.0, 0.0, 4.0, Kmod.MODE_GRAV_HALL, 0.0, duration=10.0, n_bins=60)
     _ = Smod.run_sdm_simulation(50.0, 0.0, 4.0, Kmod.MODE_GRAV_HALL, 0.0, duration=10.0, N_sd=500, n_cells=4, seed=0)
 
     with ProcessPoolExecutor(max_workers=n_workers, initializer=_init_worker) as pool:
-        if args.refresh_bin:
+        if args.exp4_ext:
+            run_exp4_extended(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
+        elif args.exp4_only:
+            run_exp4_sensitivity(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
+            run_exp4_extended(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
+        elif args.refresh_bin:
             # Update only Bin-SCE entries in exp1_validation.json + add fixed-SD/cell nz=64 check + re-run Exp 3A
             e1_path = os.path.join(DIR, "exp1_validation.json")
             with open(e1_path) as f:
@@ -617,6 +943,8 @@ def main():
             run_exp1_validation(pool)
             run_exp3a_bin_maps(pool)
             run_exp2_and_3b_sdm1d(pool, n_ens=args.n_ens)
+            run_exp4_sensitivity(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
+            run_exp4_extended(pool, n_ens=args.n_ens, n_ens_headline=args.n_ens_headline)
 
     print(f"ALL EXPERIMENTS COMPLETE in {(time.time() - t0)/60.0:.2f} min.", flush=True)
 

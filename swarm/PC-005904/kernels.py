@@ -77,6 +77,19 @@ MODE_TURB_AYALA_BARR_FIT = 6  # Corrected Ayala (2008) * E_Barr (no 10um cutoff)
 MODE_TURB_PINSKY_SC = 7       # Corrected Ayala (2008) * Hall-Pinsky Stratocumulus E_c
 MODE_TURB_PINSKY_CB = 8       # Corrected Ayala (2008) * Hall-Pinsky Cumulonimbus E_c
 MODE_GRAV_PINSKY = 9          # Gravitational * Hall-Pinsky 1000mb grav E_c
+# Equal-size (a2/a1 in (0.9, 1.0]) sensitivity modes for WG09 Table 1
+MODE_TURB_WG_CAP09 = 10       # WG09 with a2/a1=1.0 row replaced by a2/a1=0.9 row (linear eps)
+MODE_TURB_WG_SQRT_CAP09 = 11  # WG09 with a2/a1=1.0 row replaced by a2/a1=0.9 row (sqrt eps)
+MODE_TURB_WG_LOG_09_10 = 12   # WG09 with log-linear (geometric) interp on a2/a1 in [0.9, 1.0]
+MODE_TURB_WG_NARROW95 = 13    # WG09 holding 0.9 row flat to 0.95, ramping linearly over [0.95, 1.0]
+MODE_TURB_WG_NARROW98 = 14    # WG09 holding 0.9 row flat to 0.98, ramping linearly over [0.98, 1.0]
+# Native libcloudphxx gravitational-sweep Pinsky modes & continuous equal-size blend modes
+MODE_GRAV_PINSKY_SC = 15      # Gravitational sweep * Hall-Pinsky Stratocumulus E_c (native libcloudphxx)
+MODE_GRAV_PINSKY_CB = 16      # Gravitational sweep * Hall-Pinsky Cumulonimbus E_c (native libcloudphxx)
+MODE_TURB_WG_BLEND10 = 17     # WG09 with a2/a1=1.0 row blended 10% from 0.9 row to 1.0 row
+MODE_TURB_WG_BLEND25 = 18     # WG09 with a2/a1=1.0 row blended 25% from 0.9 row to 1.0 row
+MODE_TURB_WG_BLEND50 = 19     # WG09 with a2/a1=1.0 row blended 50% from 0.9 row to 1.0 row
+MODE_TURB_WG_BLEND75 = 20     # WG09 with a2/a1=1.0 row blended 75% from 0.9 row to 1.0 row
 
 
 @nb.njit(cache=True)
@@ -185,14 +198,35 @@ def eff_barr_fit(r1, r2):
 
 
 @nb.njit(cache=True)
-def _bilinear_wg(R, ratio, eta_mat):
-    """Bilinear interpolation in (R, r/R) on Wang & Grabowski (2009) Table 1."""
+def _bilinear_wg(R, ratio, eta_mat, eq_variant=0, eq_blend=1.0):
+    """
+    Bilinear interpolation in (R, r/R) on Wang & Grabowski (2009) Table 1.
+    eq_variant controls treatment of the jump between a2/a1 = 0.9 and 1.0:
+      0: standard linear interpolation across [0.9, 1.0] (with row 1.0 blended by eq_blend in [0, 1])
+      1: cap09 — replace a2/a1 = 1.0 row with a2/a1 = 0.9 row (clamp ratio <= 0.9)
+      2: log_09_10 — geometric (log-linear) interpolation across [0.9, 1.0], linear elsewhere
+      3: narrow95 — hold 0.9 row flat across [0.9, 0.95], ramp linearly over [0.95, 1.0]
+      4: narrow98 — hold 0.9 row flat across [0.9, 0.98], ramp linearly over [0.98, 1.0]
+    """
     if R >= 100e-6:
         return 1.0
     if ratio < 0.0:
         ratio = 0.0
     elif ratio > 1.0:
         ratio = 1.0
+
+    if eq_variant == 1 and ratio > 0.9:
+        ratio = 0.9
+    elif eq_variant == 3 and ratio > 0.9:
+        if ratio <= 0.95:
+            ratio = 0.9
+        else:
+            ratio = 0.9 + 0.1 * (ratio - 0.95) / 0.05
+    elif eq_variant == 4 and ratio > 0.9:
+        if ratio <= 0.98:
+            ratio = 0.9
+        else:
+            ratio = 0.9 + 0.1 * (ratio - 0.98) / 0.02
 
     # Ratio index in [0..10]
     rf = ratio * 10.0
@@ -201,8 +235,16 @@ def _bilinear_wg(R, ratio, eta_mat):
         ir = 9
     fr = rf - ir
 
+    use_log = (eq_variant == 2 and ir == 9)
+
     if R <= 10e-6:
-        return eta_mat[ir, 0] * (1.0 - fr) + eta_mat[ir + 1, 0] * fr
+        v0 = eta_mat[ir, 0]
+        v1 = eta_mat[ir + 1, 0]
+        if ir == 9 and eq_blend < 1.0:
+            v1 = v0 + eq_blend * (v1 - v0)
+        if use_log:
+            return math.exp(math.log(v0) * (1.0 - fr) + math.log(v1) * fr)
+        return v0 * (1.0 - fr) + v1 * fr
 
     # Radius index in WG_R0
     iR = 0
@@ -215,11 +257,18 @@ def _bilinear_wg(R, ratio, eta_mat):
     v10 = eta_mat[ir + 1, iR]
     v01 = eta_mat[ir, iR + 1]
     v11 = eta_mat[ir + 1, iR + 1]
+    if ir == 9 and eq_blend < 1.0:
+        v10 = v00 + eq_blend * (v10 - v00)
+        v11 = v01 + eq_blend * (v11 - v01)
+    if use_log:
+        r0 = math.exp(math.log(v00) * (1.0 - fr) + math.log(v10) * fr)
+        r1 = math.exp(math.log(v01) * (1.0 - fr) + math.log(v11) * fr)
+        return r0 * (1.0 - fR) + r1 * fR
     return (v00 * (1.0 - fr) + v10 * fr) * (1.0 - fR) + (v01 * (1.0 - fr) + v11 * fr) * fR
 
 
 @nb.njit(cache=True)
-def eta_E_wg(r1, r2, eps, sqrt_scaling=False):
+def eta_E_wg(r1, r2, eps, sqrt_scaling=False, eq_variant=0, eq_blend=1.0):
     """
     Turbulent collision-efficiency enhancement factor eta_E(r1, r2, eps) from
     Wang & Grabowski (2009) Table 1 & Wyszogrodzki et al. (2013) ACP p. 8473.
@@ -234,12 +283,12 @@ def eta_E_wg(r1, r2, eps, sqrt_scaling=False):
         return 1.0
     ratio = r / R
 
-    e100 = _bilinear_wg(R, ratio, WG_ETA_100)
+    e100 = _bilinear_wg(R, ratio, WG_ETA_100, eq_variant, eq_blend)
     if eps <= 0.01:
         frac = math.sqrt(eps / 0.01) if sqrt_scaling else (eps / 0.01)
         return 1.0 + (e100 - 1.0) * frac
 
-    e400 = _bilinear_wg(R, ratio, WG_ETA_400)
+    e400 = _bilinear_wg(R, ratio, WG_ETA_400, eq_variant, eq_blend)
     eps_cap = eps if eps <= 0.06 else 0.06
     return e100 + (e400 - e100) * (eps_cap - 0.01) / (0.04 - 0.01)
 
@@ -482,7 +531,7 @@ def collection_kernel(r1, r2, mode, eps, R_l, hall_tab, pg_tab, psc_tab, pcb_tab
         if Eg >= 1.0:
             E = Eg
         else:
-            E = Eg * eta_E_wg(r1, r2, eps, False)
+            E = Eg * eta_E_wg(r1, r2, eps, False, 0)
             if E > 1.0:
                 E = 1.0
         return E * ayala_geom_exact(r1, r2, eps, R_l)
@@ -491,7 +540,52 @@ def collection_kernel(r1, r2, mode, eps, R_l, hall_tab, pg_tab, psc_tab, pcb_tab
         if Eg >= 1.0:
             E = Eg
         else:
-            E = Eg * eta_E_wg(r1, r2, eps, True)
+            E = Eg * eta_E_wg(r1, r2, eps, True, 0)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
+    elif mode == MODE_TURB_WG_CAP09:
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, False, 1)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
+    elif mode == MODE_TURB_WG_SQRT_CAP09:
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, True, 1)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
+    elif mode == MODE_TURB_WG_LOG_09_10:
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, False, 2)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
+    elif mode == MODE_TURB_WG_NARROW95:
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, False, 3)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
+    elif mode == MODE_TURB_WG_NARROW98:
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, False, 4)
             if E > 1.0:
                 E = 1.0
         return E * ayala_geom_exact(r1, r2, eps, R_l)
@@ -504,6 +598,29 @@ def collection_kernel(r1, r2, mode, eps, R_l, hall_tab, pg_tab, psc_tab, pcb_tab
     elif mode == MODE_GRAV_PINSKY:
         E = interp_eff_table(r1, r2, pg_tab)
         return math.pi * E * (r1 + r2)**2 * abs(v_terminal(r1) - v_terminal(r2))
+    elif mode == MODE_GRAV_PINSKY_SC:
+        E = interp_eff_table(r1, r2, psc_tab)
+        return math.pi * E * (r1 + r2)**2 * abs(v_terminal(r1) - v_terminal(r2))
+    elif mode == MODE_GRAV_PINSKY_CB:
+        E = interp_eff_table(r1, r2, pcb_tab)
+        return math.pi * E * (r1 + r2)**2 * abs(v_terminal(r1) - v_terminal(r2))
+    elif mode >= MODE_TURB_WG_BLEND10 and mode <= MODE_TURB_WG_BLEND75:
+        if mode == MODE_TURB_WG_BLEND10:
+            bl = 0.10
+        elif mode == MODE_TURB_WG_BLEND25:
+            bl = 0.25
+        elif mode == MODE_TURB_WG_BLEND50:
+            bl = 0.50
+        else:
+            bl = 0.75
+        Eg = interp_eff_table(r1, r2, hall_tab)
+        if Eg >= 1.0:
+            E = Eg
+        else:
+            E = Eg * eta_E_wg(r1, r2, eps, False, 0, bl)
+            if E > 1.0:
+                E = 1.0
+        return E * ayala_geom_exact(r1, r2, eps, R_l)
     return 0.0
 
 

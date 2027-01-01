@@ -1,0 +1,18 @@
+Revised claim: In idealized 400 m 1D stratocumulus columns (LWP 385 g m^-2), the 1 h rainfall ranking between turbulence at 50 cm^2 s^-3 and 10 ug m^-3 of giant CCN remains conditional on the turbulent collision-efficiency scheme—specifically near-equal-size (a2/a1 in (0.9, 1.0]) efficiencies—rather than overturning Mifsud et al. (2026), while low-LWP giant-CCN dominance, onset-vs-collector decoupling, onset redundancy, and fixed-mass De_dry sensitivity remain robust.
+
+Thank you for the helpful review and sensitivity test. We addressed both points as follows:
+
+1. **Equal-size (a2/a1 = 1) row and [0.9, 1.0] interpolation sensitivity:** We added WG09 variants (`WG_cap09`, `WG_sqrt_cap09`, `WG_log_09_10`, `WG_narrow95`, `WG_narrow98`, and row-blends `WG_blend10`/`25`/`50`/`75`) in `kernels.py`, ran them in 1D SDM and 0D Bin-SCE (`run_experiments.py` Experiment 4; `exp4_*.csv`, `exp4_diagnostics.json`; `analyze_results.py`), added Section 4.2 (Tables 4b–4c), and updated Tables 5a–5b and 6 in `solution.md`.
+   - On seeds 2000–2004, `WG_cap09` (a2/a1 = 1 row replaced by 0.9) reproduces your rerun: eps = 50 cm^2 s^-3 turbulent rain drops from 0.1841 +/- 0.0047 to 0.1220 +/- 0.0129 mm at Na = 50 (giant CCN 0.0761 +/- 0.0141 mm; N_{>25}(1200 s) falls 60.2 to 11.8 L^-1) and from 0.0265 +/- 0.0065 to 0.0075 +/- 0.0017 mm at Na = 100 (giant CCN 0.0129 +/- 0.0018 mm; peak collectors fall 109.4 to 32.6 L^-1), reversing Na = 100 to giant CCN. At n = 15 (seeds 2000–2014, Table 4c), `WG_cap09` gives 0.1037 +/- 0.0075 vs 0.1752 +/- 0.0045 mm (Na = 50), and 0.0090 +/- 0.0014 (median 0.0073) vs 0.0127 +/- 0.0009 mm (median 0.0114) giant CCN at Na = 100 (Welch t = -2.25, p = 0.035).
+   - Diagnostics at t = 860 s (`exp4_diagnostics.json`) show >97.7% of post-lifting pairs lie in a2/a1 > 0.90, generating 84.3% (Na = 50) and 93.7% (Na = 100) of initial `Turb_FullWG` collisions (71.6% in the interpolated interior (0.95, 0.98] at Na = 100). Retaining exact eta_E(1.0) = 20.3 with log-linear interpolation or ramps on [0.95, 1.0] and [0.98, 1.0] (`lut2048`) yields 0.1730, 0.1565, 0.1320 mm (Na = 50) and 0.0207, 0.0208, 0.0191 mm (Na = 100); even a 50% equal-size blend (eta_E(1.0) = 5.97 at eps = 50) gives 0.0138 +/- 0.0019 mm at Na = 100 (n = 10). Under `WG_cap09`, 1D Moderate Sc eps_*^{rain} shifts from ~14–22 to ~78 cm^2 s^-3 (~268 for `Turb_Ayala_Hall`), and Polluted (Na = 200) shifts from ~150 to >400 cm^2 s^-3.
+
+2. **Narrowed conclusions, 1D Pinsky runs, and Na = 50 control:** We revised `solution.md` (Sections 1, 4.1–4.5, 5), `result.json`, and `ISSUE.md` to remove claims of resolving or overturning Mifsud et al. (2026) or bracketing every result across four schemes:
+   - `WG_sqrt_cap09` (Table 4b) lowers sqrt-epsilon rain from 0.2022 to 0.1177 +/- 0.0095 mm (Na = 50) and 0.0377 to 0.0074 +/- 0.0025 mm (Na = 100).
+   - 1D SDM Hall–Pinsky–Khain runs (Table 4b) yield 0.0777 (Na = 50) and 0.0064 mm (Na = 100) for native gravitational-sweep `Pinsky_Sc`, and 0.0814 / 0.0056 mm paired with Ayala at eps = 50 (n = 15: 0.0052 +/- 0.0007 mm at Na = 100, p = 3.5e-7 below giant CCN), whereas convective `Pinsky_Cb` gives 0.1653 / 0.0572 mm (grav) and 0.1938 / 0.0803 mm (Ayala eps = 50).
+   - Sections 1, 4.1–4.2, and Table 4c highlight that `Turb_Ayala_Hall` shows no Na = 100 advantage (n = 15: 0.0081 vs 0.0127 mm), and at Na = 50 giant-CCN rain (0.0761 +/- 0.0141; n = 15: 0.0684 +/- 0.0069 mm) is indistinguishable from control (0.0714 +/- 0.0119, p = 0.80; n = 15: 0.0683 +/- 0.0052 mm, p = 0.992) despite halving onset time.
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

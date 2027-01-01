@@ -11,6 +11,7 @@ import json
 import math
 import numpy as np
 import pandas as pd
+from scipy import stats
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -236,6 +237,161 @@ def main():
     for _, r in df3a[df3a["study"] == "R_lambda_sweep"].iterrows():
         tq1 = f"{r['t_q1']:.1f}" if not math.isnan(r["t_q1"]) else ">3600"
         print(f"  R_l={r['R_l']:6.1f} eps={r['eps_cgs']:3.0f} Mg={r['M_gccn']:3.1f}: t_q1={tq1:>6s}s N25(1200)={r['N25_at_1200s_L']:6.1f}/L qf={r['q_frac_final']:.3f}")
+
+    # 4. Experiment 4: Equal-Size (a2/a1 in (0.9, 1.0]) Sensitivity, 1D Pinsky, n=15 Precision & Pair-Ratio Audit
+    exp4a_path = os.path.join(DIR, "exp4_eqsize_and_1d_schemes.csv")
+    exp4b_raw_path = os.path.join(DIR, "exp4_headline_n15_raw.csv")
+    exp4b_sum_path = os.path.join(DIR, "exp4_headline_n15_summary.csv")
+    exp4c_path = os.path.join(DIR, "exp4_bin_eqsize_maps.csv")
+    exp4d_path = os.path.join(DIR, "exp4_diagnostics.json")
+
+    if os.path.isfile(exp4a_path):
+        print("\n" + "=" * 80)
+        print("4. EQUAL-SIZE (a2/a1 in (0.9, 1.0]) SENSITIVITY, 1D PINSKY & n=15 PRECISION CHECK")
+        print("=" * 80)
+        df4a = pd.read_csv(exp4a_path)
+        df4b_raw = pd.read_csv(exp4b_raw_path)
+        df4b_sum = pd.read_csv(exp4b_sum_path)
+        df4c = pd.read_csv(exp4c_path)
+        with open(exp4d_path) as f:
+            diag4 = json.load(f)
+
+        # 4A: 1D scheme comparison at eps=50 (plus Pinsky_Sc_eps10 and Pinsky_Cb_eps100)
+        exp4_1d_table = []
+        for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc"]:
+            print(f"\n  1D SDM Scheme Sensitivity — {reg} (seeds 2000..2004, n=5):")
+            sub4 = df4a[(df4a["regime"] == reg) & (df4a["M_gccn"] == 0.0)].sort_values(["eps_cgs", "kernel"])
+            for _, r in sub4.iterrows():
+                tq1 = f"{r['t_q1_mean']:.0f}+/-{r['t_q1_sem']:.0f}" if not math.isnan(r["t_q1_mean"]) else ">3600"
+                print(f"    {r['kernel']:18s} eps={r['eps_cgs']:3.0f} (lut{int(r['n_lut']):4d}): rain={r['rain_final_mm_mean']:.4f}+/-{r['rain_final_mm_sem']:.4f}mm | t_q1={tq1:>10s}s | N25(1200)={r['N25_at_1200s_L_mean']:5.1f} | N25_pk={r['N25_peak_L_mean']:5.1f}/L")
+                exp4_1d_table.append({
+                    "regime": reg, "M_gccn": float(r["M_gccn"]), "kernel": r["kernel"],
+                    "eps_cgs": float(r["eps_cgs"]), "n_lut": int(r["n_lut"]), "n_ens": int(r["n_ens"]),
+                    "rain_mean_mm": float(r["rain_final_mm_mean"]), "rain_sem_mm": float(r["rain_final_mm_sem"]),
+                    "t_q1_mean_s": None if math.isnan(r["t_q1_mean"]) else float(r["t_q1_mean"]),
+                    "t_q1_sem_s": None if math.isnan(r["t_q1_sem"]) else float(r["t_q1_sem"]),
+                    "N25_1200_mean_L": float(r["N25_at_1200s_L_mean"]), "N25_1200_sem_L": float(r["N25_at_1200s_L_sem"]),
+                    "N25_peak_mean_L": float(r["N25_peak_L_mean"]), "N25_peak_sem_L": float(r["N25_peak_L_sem"]),
+                    "q_frac_final_mean": float(r["q_frac_final_mean"]),
+                })
+
+        # 4B: Extended ensemble (n=15) & Welch t-tests
+        welch_tests = []
+        print("\n  Headline Welch t-tests (n=5 seeds 2000..2004 vs n=15 seeds 2000..2014):")
+        for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc"]:
+            for label, sub in [
+                ("n5_2000_2004", df4b_raw[(df4b_raw["regime"] == reg) & (df4b_raw["seed"] < 2005)]),
+                ("n15_2000_2014", df4b_raw[df4b_raw["regime"] == reg]),
+            ]:
+                def _arr(k, mg):
+                    return sub[(sub["kernel"] == k) & (sub["M_gccn"] == mg)]["rain_final_mm"].to_numpy(dtype=np.float64)
+                g0 = _arr("4_Grav_Hall", 0.0)
+                g10 = _arr("4_Grav_Hall", 10.0)
+                ay = _arr("5_Turb_Ayala_Hall50", 0.0)
+                c09 = _arr("WG_cap09", 0.0)
+                fwg = _arr("6_Turb_FullWG", 0.0)
+                psc = _arr("Pinsky_Sc_eps50", 0.0)
+                comp_list = [
+                    ("GCCN10_vs_Ctrl", g10, g0),
+                    ("Ayala50_vs_Ctrl", ay, g0),
+                    ("Ayala50_vs_GCCN10", ay, g10),
+                    ("WG_cap09_vs_Ctrl", c09, g0),
+                    ("WG_cap09_vs_GCCN10", c09, g10),
+                    ("FullWG_vs_GCCN10", fwg, g10),
+                    ("FullWG_vs_WG_cap09", fwg, c09),
+                ]
+                if len(psc) >= 2:
+                    comp_list.extend([
+                        ("PinskySc50_vs_Ctrl", psc, g0),
+                        ("PinskySc50_vs_GCCN10", psc, g10),
+                    ])
+                for pname, a, b in comp_list:
+                    t_stat, p_val = stats.ttest_ind(a, b, equal_var=False)
+                    diff = float(np.mean(a) - np.mean(b))
+                    se = float(math.sqrt(np.var(a, ddof=1) / len(a) + np.var(b, ddof=1) / len(b)))
+                    welch_tests.append({
+                        "regime": reg, "ensemble": label, "comparison": pname,
+                        "mean_a_mm": float(np.mean(a)), "sem_a_mm": float(np.std(a, ddof=1) / math.sqrt(len(a))),
+                        "mean_b_mm": float(np.mean(b)), "sem_b_mm": float(np.std(b, ddof=1) / math.sqrt(len(b))),
+                        "diff_mm": diff, "diff_sem_mm": se,
+                        "ratio_a_over_b": float(np.mean(a) / np.mean(b)),
+                        "welch_t": float(t_stat), "welch_p": float(p_val),
+                    })
+                    print(f"    {reg:17s} {label:13s} {pname:20s}: {np.mean(a):.4f} vs {np.mean(b):.4f} ({np.mean(a)/np.mean(b):.2f}x, t={t_stat:+.2f}, p={p_val:.4g})")
+
+        # 4C: 0D Bin-SCE equal-size crossovers & 1D SDM crossovers across schemes
+        eq_bin_crossovers = []
+        for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc"]:
+            sub0 = core[(core["regime"] == reg) & (core["eps_cgs"] == 0.0)]
+            for kname in ["WG_log_09_10", "WG_narrow95", "WG_narrow98", "WG_cap09", "WG_sqrt_cap09"]:
+                sub_k = pd.concat([sub0, df4c[(df4c["regime"] == reg) & (df4c["kernel"] == kname)]], ignore_index=True)
+                for Mg in [0.5, 3.0, 10.0]:
+                    rg = sub0[sub0["M_gccn"] == Mg].iloc[0]
+                    e_q1, s_q1 = interp_crossover_eps(sub_k, "t_q1", rg["t_q1"], decreasing=True)
+                    e_n25, s_n25 = interp_crossover_eps(sub_k, "N25_at_1200s_L", rg["N25_at_1200s_L"], decreasing=False)
+                    e_qf, s_qf = interp_crossover_eps(sub_k, "q_frac_final", rg["q_frac_final"], decreasing=False)
+                    eq_bin_crossovers.append({
+                        "regime": reg, "kernel": kname, "M_gccn": Mg,
+                        "eps_star_tq1": None if math.isnan(e_q1) else float(e_q1), "status_tq1": s_q1,
+                        "eps_star_N25_1200": None if math.isnan(e_n25) else float(e_n25), "status_N25_1200": s_n25,
+                        "eps_star_qf": None if math.isnan(e_qf) else float(e_qf), "status_qf": s_qf,
+                    })
+
+        sdm1d_crossovers = []
+        for reg in ["Clean_Thick_Sc", "Moderate_Thick_Sc"]:
+            r0_all = df3b[(df3b["regime"] == reg) & (df3b["eps_cgs"] == 0.0)]
+            s_fwg = pd.concat([r0_all[r0_all["M_gccn"] == 0.0], df3b[(df3b["regime"] == reg) & (df3b["M_gccn"] == 0.0) & (df3b["eps_cgs"] > 0)]], ignore_index=True)
+            s_c09 = pd.concat([r0_all[r0_all["M_gccn"] == 0.0], df4a[(df4a["regime"] == reg) & (df4a["M_gccn"] == 0.0) & (df4a["kernel"] == "WG_cap09")]], ignore_index=True)
+            ay50 = df2[(df2["regime"] == reg) & (df2["M_gccn"] == 0.0) & (df2["kernel"] == "5_Turb_Ayala_Hall50")]
+            s_ay = pd.concat([r0_all[r0_all["M_gccn"] == 0.0], ay50, df4a[(df4a["regime"] == reg) & (df4a["M_gccn"] == 0.0) & (df4a["kernel"] == "5_Turb_Ayala_Hall")]], ignore_index=True)
+            for Mg in [0.5, 3.0, 10.0]:
+                rg = r0_all[r0_all["M_gccn"] == Mg].iloc[0]
+                for sname, sdf in [("Turb_Full_WG", s_fwg), ("WG_cap09", s_c09), ("Turb_Ayala_Hall", s_ay)]:
+                    er, sr = interp_crossover_eps(sdf, "rain_final_mm_mean", rg["rain_final_mm_mean"], decreasing=False)
+                    et, st = interp_crossover_eps(sdf, "t_q1_mean", rg["t_q1_mean"], decreasing=True)
+                    en, sn = interp_crossover_eps(sdf, "N25_at_1200s_L_mean", rg["N25_at_1200s_L_mean"], decreasing=False)
+                    sdm1d_crossovers.append({
+                        "regime": reg, "kernel": sname, "M_gccn": Mg,
+                        "eps_star_rain": None if math.isnan(er) else float(er), "status_rain": sr,
+                        "eps_star_tq1": None if math.isnan(et) else float(et), "status_tq1": st,
+                        "eps_star_N25_1200": None if math.isnan(en) else float(en), "status_N25_1200": sn,
+                    })
+
+        # 1D WG_cap09 factorial interactions
+        fact_sdm_cap09 = []
+        for reg, eps_list, mg_list in [("Clean_Thick_Sc", [50.0], [3.0, 10.0]), ("Moderate_Thick_Sc", [50.0, 100.0], [0.5, 3.0, 10.0])]:
+            r0_all = df3b[(df3b["regime"] == reg) & (df3b["eps_cgs"] == 0.0)]
+            for eps_cgs in eps_list:
+                for Mg in mg_list:
+                    sub11 = df4a[(df4a["regime"] == reg) & (df4a["kernel"] == "WG_cap09") & (df4a["eps_cgs"] == eps_cgs) & (df4a["M_gccn"] == Mg)]
+                    if len(sub11) == 0:
+                        continue
+                    r00 = r0_all[r0_all["M_gccn"] == 0.0].iloc[0]
+                    r01 = r0_all[r0_all["M_gccn"] == Mg].iloc[0]
+                    r10 = df4a[(df4a["regime"] == reg) & (df4a["kernel"] == "WG_cap09") & (df4a["eps_cgs"] == eps_cgs) & (df4a["M_gccn"] == 0.0)].iloc[0]
+                    r11 = sub11.iloc[0]
+                    fact_sdm_cap09.append({
+                        "regime": reg, "kernel": "WG_cap09", "eps_cgs": eps_cgs, "M_gccn": Mg,
+                        "t_q1": factorial_decomp(r00["t_q1_mean"], r10["t_q1_mean"], r01["t_q1_mean"], r11["t_q1_mean"]),
+                        "N25_1200": factorial_decomp(r00["N25_at_1200s_L_mean"], r10["N25_at_1200s_L_mean"], r01["N25_at_1200s_L_mean"], r11["N25_at_1200s_L_mean"]),
+                        "rain_mm": factorial_decomp(r00["rain_final_mm_mean"], r10["rain_final_mm_mean"], r01["rain_final_mm_mean"], r11["rain_final_mm_mean"]),
+                    })
+
+        summary["exp4_sensitivity"] = {
+            "sdm1d_scheme_table": exp4_1d_table,
+            "headline_n15_summary": df4b_sum.to_dict(orient="records"),
+            "headline_welch_tests": welch_tests,
+            "bin_eqsize_crossovers": eq_bin_crossovers,
+            "sdm1d_crossovers": sdm1d_crossovers,
+            "factorial_sdm1d_cap09": fact_sdm_cap09,
+            "spectrum_pair_breakdown_t860": [e for e in diag4["spectrum_pair_breakdown"] if e["t_s"] == 860.0],
+        }
+        blend_path = os.path.join(DIR, "exp4_eqsize_blend_curve.csv")
+        ext_path = os.path.join(DIR, "exp4_extended_checks.csv")
+        if os.path.isfile(blend_path):
+            summary["exp4_sensitivity"]["eqsize_blend_curve"] = pd.read_csv(blend_path).to_dict(orient="records")
+        if os.path.isfile(ext_path):
+            summary["exp4_sensitivity"]["extended_checks"] = pd.read_csv(ext_path).to_dict(orient="records")
 
     with open(os.path.join(DIR, "summary_metrics.json"), "w") as f:
         json.dump(summary, f, indent=2)
