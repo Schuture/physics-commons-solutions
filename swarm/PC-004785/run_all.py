@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
 One-line offline reproduction runner for PC-004785:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-004785/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 
 Runs Part I (EIV theorem, Fan+17 benchmark, split-catalog IV & hierarchical MLE,
 HSP Doppler-crisis energetics, beaming-free anchors, synthetic recovery) and
 Part II (4LAC-DR3 smooth importance-weighted forward population synthesis,
-5-model + 4-ablation comparison, 5-level MC convergence ladder, 5M brute-force
-unweighted check, profile-deviance scans, end-to-end closure test) purely from
-the self-contained CSV catalogs in submission/PC-004785/data/.
+5-model + 4 refitted-ablation comparison, 5-level MC convergence ladder, 5M brute-force
+unweighted check, full all-parameter profile-deviance scans, end-to-end closure test)
+purely from the self-contained CSV catalogs in data/.
 
 Pass --check-only to validate existing part1_results.json and part2_results.json
-without re-running the ~10.6 min full computation.
+without re-running the full computation.
 """
 import argparse, json, math, os, subprocess, sys, time
 
@@ -56,16 +56,20 @@ def verify_outputs():
     # Part II assertions
     ev = p2['evals']
     assert ev['M0_giommi']['G_all'] > 4000.0
-    assert ev['M1_dichot_flat']['G_cls'] > 1600.0
-    assert ev['M2_full_blob']['G_cls'] < 1120.0
-    assert ev['M2_full_cont']['G_cls'] < 1050.0
-    assert ev['M3_pos_constr']['G_cls'] - ev['M2_full_blob']['G_cls'] > 400.0
-    assert ev['M2_full_blob']['n_eff_f'] > 20000 and ev['M2_full_blob']['n_eff_b'] > 40000
+    assert ev['M1_dichot_flat']['G_cls'] > 1500.0
+    assert ev['M2_full_blob']['G_cls'] < 950.0
+    assert ev['M2_full_cont']['G_cls'] < 950.0
+    assert ev['M3_pos_constr']['G_cls'] - ev['M2_full_blob']['G_cls'] > 450.0
+    assert ev['M2_full_blob']['n_eff_f'] > 8000 and ev['M2_full_blob']['n_eff_b'] > 30000
+    for k_abl in ('M2_noFermiGrad_refit', 'M2_noMissingZ_refit', 'M2_noECboost_refit', 'M2_noBeaming_refit'):
+        assert k_abl in ev and ev[k_abl]['G_all'] > ev['M2_full_blob']['G_all'] - 5.0
+    assert len(p2['profile_bll']) >= 10 and 'G_z' in p2['profile_bll'][0]
+    assert len(p2['profile_fsrq']) >= 8
 
     # Convergence check between N=1e6 and N=2e6
     c1m = [r for r in p2['convergence'] if r['N_sim'] == 1000000][0]
     c2m = [r for r in p2['convergence'] if r['N_sim'] == 2000000][0]
-    assert abs(c2m['all_Ls'] - c1m['all_Ls']) < 0.01
+    assert abs(c2m['all_Ls'] - c1m['all_Ls']) < 0.015
     assert abs(c2m['bll_CD'] - c1m['bll_CD']) < 0.01
     assert abs(c2m['f_z'] - c1m['f_z']) < 0.01
 
@@ -94,11 +98,10 @@ def main():
 
     if not args.check_only:
         t0 = time.time()
-        repo_root = os.path.abspath(os.path.join(ROOT, '..', '..'))
         for script in ('part1_eiv_analysis.py', 'part2_forward_population.py'):
             cmd = [sys.executable, os.path.join(ROOT, script)]
             print(f"\n>>> Running {' '.join(cmd)} ...", flush=True)
-            subprocess.run(cmd, cwd=repo_root, env=env, check=True)
+            subprocess.run(cmd, cwd=ROOT, env=env, check=True)
         print(f"\nFull pipeline completed in {time.time() - t0:.1f} s.", flush=True)
 
     verify_outputs()

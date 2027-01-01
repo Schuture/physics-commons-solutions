@@ -6,10 +6,14 @@ Beaming-Free Anchors, Redshift-Imputation Sensitivity, & Synthetic Recovery Benc
 
 Runs strictly single-threaded (<15 s). Uses only local CSVs in submission/PC-004785/data/.
 """
-import json, time
+import json, os, sys, time
 import numpy as np
 import pandas as pd
 from scipy import stats, optimize
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
 
 def ols_stats(x, y):
     m = np.isfinite(x) & np.isfinite(y)
@@ -170,8 +174,8 @@ def hierarchical_mle_latent(x_obs, y_obs, d1, d2, p_y, p_x=1.0, sig_phys=0.0, n_
 
 def main():
     t0 = time.time()
-    df = pd.read_csv('submission/PC-004785/data/4lac_dr3_master.csv')
-    f17 = pd.read_csv('submission/PC-004785/data/fan17_benchmark.csv')
+    df = pd.read_csv(os.path.join(ROOT, 'data', '4lac_dr3_master.csv'))
+    f17 = pd.read_csv(os.path.join(ROOT, 'data', 'fan17_benchmark.csv'))
     blz = df[df['cls'].isin(['fsrq', 'bll'])].copy()
     blz['log_d1'] = np.log10(blz['delta_mojave'])
     blz['log_d2'] = np.log10(blz['delta_ovro'])
@@ -413,9 +417,10 @@ def main():
         print(f"  {k}: analytic_naive={v['analytic_naive']:+.3f} | sim_naive={v['sim_naive_mean']:+.3f}±{v['sim_naive_sd']:.3f} | IV={v['iv_mean']:+.3f}±{v['iv_sd']:.3f} | MLE={v['mle_mean']:+.3f}±{v['mle_sd']:.3f}")
 
     out_all['runtime_sec'] = time.time() - t0
-    with open('submission/PC-004785/part1_results.json', 'w') as fh:
+    out_path = os.path.join(ROOT, 'part1_results.json')
+    with open(out_path, 'w') as fh:
         json.dump(out_all, fh, indent=2)
-    print(f"\nPart I complete in {out_all['runtime_sec']:.1f} s. Saved submission/PC-004785/part1_results.json.")
+    print(f"\nPart I complete in {out_all['runtime_sec']:.1f} s. Saved {out_path}.")
 
 if __name__ == '__main__':
     main()
