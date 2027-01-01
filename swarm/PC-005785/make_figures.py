@@ -1,85 +1,21 @@
 """
-Final diagnostics + publication figures for PC-005785:
-  1. Exact relativistic slow-mode heating split Q_{i,S}/Q_{e,S} (using compressive |B_z| > |B_perp| ID).
-  2. Print full EMIC resonant vs total transfer eta_e_res / eta_e at high sigma_i (verifying
-     relativistic electron cyclotron/Landau resonance!).
-  3. Generate 3 crisp figures in submission/PC-005785/:
-     - fig1_heating_partition.png (Howes10 recovery + Gorbunov25 theta_e & beta_i bridge)
-     - fig2_riaf_2d_map.png (2D (beta_i, sigma_i) heating partition + superluminal boundary + fit check)
-     - fig3_collisionless_equilibration.png (EMIC/Mirror/Firehose thresholds + nu_aniso vs Coulomb & Omega_in)
+Publication figures for PC-005785 (reads partA_results.json and partB_results.json):
+  - fig1_heating_partition.png (Howes10 recovery + Gorbunov25 theta_e & beta_i bridge)
+  - fig2_riaf_2d_map.png (2D (beta_i, sigma_i) heating partition + superluminal boundary)
+  - fig3_collisionless_equilibration.png (Anisotropy transfer vs Sgr A*/M87* Coulomb & Omega_in)
+  - fig4_slow_mode_damping.png (Corrected aperiodic compressive slow mode TTD share & FLR scan)
 """
 import os, json, numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 
 from run_partA_heating import (
-    SCRIPT_DIR, OUT_JSON as PARTA_JSON, MU_PE, disp_full, mj_enthalpy,
-    _schur_y, _secant_complex, _null_and_poynting, howes2010, kawazura2020, gorbunov2025
+    SCRIPT_DIR, OUT_JSON as PARTA_JSON, MU_PE, howes2010, analytic_slow_mode_ttd_fe
 )
 
 PARTB_JSON = os.path.join(SCRIPT_DIR, "partB_results.json")
-
-
-def compute_slow_modes():
-    """
-    Compute exact Barnes-damped compressive slow magnetosonic mode at k_perp*rho_i = 0.05
-    using the exact kinetic slow-mode polarization criterion |delta B_par| > |delta B_perp|.
-    """
-    out = []
-    for TiTe in [1.0, 3.0, 10.0]:
-        for beta_i in [1.0, 10.0]:
-            for th_e in [1e-3, 1.0, 5.0, 19.1266, 40.0]:
-                th_i = th_e * TiTe / MU_PE
-                if th_i > 0.35:
-                    continue
-                sigma_i = 2.0 * th_i / beta_i
-                hi = mj_enthalpy(th_i)
-                rho_i = np.sqrt(2.0 * th_i * hi)
-                kperp = 0.05 / rho_i
-                kpar = 1e-2 * kperp
-                vti = np.sqrt(2.0 * th_i / hi)
-                w_ti = kpar * vti
-
-                def f_slow(wh):
-                    D, _, _ = disp_full(MU_PE, sigma_i, th_i, th_e, wh * w_ti, kperp, kpar,
-                                        n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0)
-                    return _schur_y(D)
-
-                best = None
-                for z0 in [0.9 - 0.55j, 1.3 - 0.50j, 1.6 - 0.35j, 0.65 - 0.40j, 0.45 - 0.25j]:
-                    wh, ok, _ = _secant_complex(f_slow, z0, max_it=45, tol=1e-11, max_step_rel=0.12, min_re=0.05)
-                    if not ok or wh.imag >= -1e-4 or wh.real * vti >= 0.99 or wh.real > 4.0:
-                        continue
-                    w_sol = wh * w_ti
-                    D, ci, ce = disp_full(MU_PE, sigma_i, th_i, th_e, w_sol, kperp, kpar,
-                                          n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0)
-                    E, sv, perr, _, _ = _null_and_poynting(D, ci, ce, w_sol, kperp, kpar)
-                    kvec = np.array([kperp, 0.0, kpar], dtype=np.complex128)
-                    B = np.cross(kvec, E) / w_sol
-                    # Compressive slow mode: |B_z| > |B_perp|!
-                    if perr < 1e-6 and sv < 1e-8 and abs(B[2]) > np.hypot(abs(B[0]), abs(B[1])):
-                        _, cir, cer = disp_full(MU_PE, sigma_i, th_i, th_e, w_sol.real + 0j, kperp, kpar,
-                                                n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0, real_i0=1)
-                        Qi = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cir - cir.conj().T) / (2j)) @ E))))
-                        Qe = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E))))
-                        if Qi > 1e-30:
-                            if best is None or wh.imag > best[0]:
-                                best = (wh.imag, wh, Qi, Qe, perr, float(abs(B[2]) / (np.hypot(abs(B[0]), abs(B[1])) + 1e-30)))
-                if best is not None:
-                    _, wh, Qi, Qe, perr, comp_rat = best
-                    rec = {
-                        "beta_i": float(beta_i), "sigma_i": float(sigma_i), "TiTe": float(TiTe),
-                        "theta_i": float(th_i), "theta_e": float(th_e),
-                        "w_over_kpar_vti": [float(wh.real), float(wh.imag)],
-                        "Bpar_over_Bperp": comp_rat,
-                        "Qi_over_Qe_slow": float(Qi / max(Qe, 1e-30)),
-                        "f_e_slow": float(Qe / max(Qi + Qe, 1e-30)),
-                        "poynt": float(perr),
-                    }
-                    out.append(rec)
-                    print(f"  Slow Ti/Te={TiTe:4.1f} b={beta_i:4.1f} th_e={th_e:6.2f}: w/kvti={wh.real:.3f}{wh.imag:+.3f}j | |Bz/Bperp|={comp_rat:.1f} | f_e,S={rec['f_e_slow']:.4f} (Qi/Qe_S={rec['Qi_over_Qe_slow']:7.2f}) | p={perr:.1e}")
-    return out
 
 
 def make_all_figures(dataA, dataB):
@@ -154,26 +90,36 @@ def make_all_figures(dataA, dataB):
     fig.savefig(os.path.join(SCRIPT_DIR, "fig2_riaf_2d_map.png"), dpi=160)
     plt.close(fig)
 
-    # --- Figure 3: Collective collisionless equilibration nu_aniso vs Coulomb & Omega_in ---
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.4, 4.8))
+    # --- Figure 3: Collective collisionless equilibration nu_aniso vs Sgr A* & M87* Coulomb & Omega_in ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.0))
     gB = dataB["instability_equilibration_grid"]
     sig_cols = {1e-4: "#1f77b4", 1e-2: "#ff7f0e", 0.1: "#d62728"}
     for sig in [1e-4, 1e-2, 0.1]:
         pts = sorted([r for r in gB if abs(r["TiTe"] - 10.0) < 0.01 and abs(r["sigma_i"] - sig) < 1e-6], key=lambda x: x["beta_i"])
         bs = [r["beta_i"] for r in pts]
-        ax1.loglog(bs, [max(r["nu_aniso_dom_over_Omin"], 1e-8) for r in pts], "o-", lw=2.0, color=sig_cols[sig],
-                   label=rf"Fastest mode, $\sigma_i={sig:.0e}$")
+        ax1.loglog(bs, [max(r["nu_aniso_dom_over_Omin"], 1e-8) for r in pts], "o-", lw=2.0, color=sig_cols[sig])
         obl_pts = [r for r in pts if r["nu_aniso_obl30_over_Omin"] > 0]
         if obl_pts:
             ax1.loglog([r["beta_i"] for r in obl_pts], [r["nu_aniso_obl30_over_Omin"] for r in obl_pts],
-                       "s--", lw=1.4, ms=5, alpha=0.85, color=sig_cols[sig])
-        ax1.loglog(bs, [r["nu_Coul_SgrA_over_Omin"] for r in pts], ":", lw=1.3, color=sig_cols[sig])
-    ax1.axhline(1.0, color="k", ls="--", lw=1.5, label=r"Inflow rate ($\nu/\Omega_{\rm in}=1$)")
+                       "s--", lw=1.4, ms=4.8, alpha=0.85, color=sig_cols[sig])
+        ax1.loglog(bs, [r["nu_Coul_M87_over_Omin"] for r in pts], "-.", lw=1.2, alpha=0.85, color=sig_cols[sig])
+        ax1.loglog(bs, [r["nu_Coul_SgrA_over_Omin"] for r in pts], ":", lw=1.2, alpha=0.85, color=sig_cols[sig])
+    ax1.axhline(1.0, color="k", ls="--", lw=1.5)
+    legend_handles = [
+        Line2D([0], [0], color="#1f77b4", lw=2.0, label=r"$\sigma_i = 10^{-4}$"),
+        Line2D([0], [0], color="#ff7f0e", lw=2.0, label=r"$\sigma_i = 10^{-2}$"),
+        Line2D([0], [0], color="#d62728", lw=2.0, label=r"$\sigma_i = 10^{-1}$"),
+        Line2D([0], [0], color="0.25", marker="o", ls="-", lw=1.8, ms=4.5, label="Fastest linear mode"),
+        Line2D([0], [0], color="0.25", marker="s", ls="--", lw=1.3, ms=4.2, label=r"Oblique EMIC ($30^\circ$)"),
+        Line2D([0], [0], color="0.25", ls="-.", lw=1.2, label=r"Coulomb M87* ($\dot{m}=10^{-6}$)"),
+        Line2D([0], [0], color="0.25", ls=":", lw=1.2, label=r"Coulomb Sgr A* ($\dot{m}=10^{-8}$)"),
+        Line2D([0], [0], color="k", ls="--", lw=1.5, label=r"Inflow ($\nu/\Omega_{\rm in}=1$)"),
+    ]
     ax1.set_xlabel(r"Ion plasma beta $\beta_i$")
     ax1.set_ylabel(r"Equilibration rate / Inflow ($\nu_{i\to e}/\Omega_{\rm in}$)")
-    ax1.set_title(r"(a) Anisotropy Transfer vs Sgr A* Coulomb ($T_i/T_e=10$)", fontsize=10.5)
-    ax1.set_ylim(1e-7, 25)
-    ax1.legend(fontsize=7.8, loc="lower left")
+    ax1.set_title(r"(a) Anisotropy Transfer vs Sgr A* & M87* Coulomb ($T_i/T_e=10$)", fontsize=10.2)
+    ax1.set_ylim(2e-9, 25)
+    ax1.legend(handles=legend_handles, fontsize=7.2, loc="lower left", ncol=2, framealpha=0.94)
 
     # Panel (b): Growth-rate-matched oblique-EMIC (30 deg, solid) vs Mirror (dashed) transfer eta_{i->e}
     for tau, col in [(1.0, "#d62728"), (3.0, "#ff7f0e"), (10.0, "#2ca02c"), (30.0, "#1f77b4")]:
@@ -193,19 +139,54 @@ def make_all_figures(dataA, dataB):
     fig.tight_layout(w_pad=2.4)
     fig.savefig(os.path.join(SCRIPT_DIR, "fig3_collisionless_equilibration.png"), dpi=160)
     plt.close(fig)
-    print("Saved 3 figures in", SCRIPT_DIR)
+
+    # --- Figure 4: Corrected Aperiodic Compressive Slow Mode (TTD electron share & FLR scan) ---
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.6))
+    sm = dataA["slow_mode_partition"]
+    th_grid = np.geomspace(1e-3, 45.0, 200)
+    tau_styles = [(1.0, "#1f77b4", "o"), (3.0, "#ff7f0e", "s"), (10.0, "#2ca02c", "^")]
+    for tau, col, mk in tau_styles:
+        ana_curve = [analytic_slow_mode_ttd_fe(th * tau / MU_PE, th, tau)[0] for th in th_grid]
+        ax1.semilogx(th_grid, ana_curve, "-", lw=1.8, color=col, alpha=0.85)
+        pts = sorted([r for r in sm if abs(r["TiTe"] - tau) < 0.01 and abs(r["beta_i"] - 10.0) < 0.01], key=lambda x: x["theta_e"])
+        ax1.semilogx([r["theta_e"] for r in pts], [r["f_e_slow_ttd"] for r in pts], mk, ms=6.2, color=col,
+                     label=rf"$T_i/T_e={int(tau)}$ ($\omega_r\to 0^+$ & analytic)")
+        if abs(tau - 1.0) < 0.01 and all("f_e_slow_ttd_wA" in r for r in pts):
+            ax1.semilogx([r["theta_e"] for r in pts], [r["f_e_slow_ttd_wA"] for r in pts], "x", ms=6.5, mew=1.6,
+                         color="#d62728", label=r"$T_i/T_e=1$ at $\omega_r = k_\parallel v_A$")
+    ax1.axhline(0.5, color="0.4", ls="--", lw=1.2, label="Equal heating ($f_{e,S}=0.5$)")
+    ax1.axvline(19.1266, color="gray", ls="-.", alpha=0.7)
+    ax1.text(15.5, 0.41, r"Gorbunov+25" + "\n" + r"($\theta_e=19.1$)", ha="right", fontsize=8.2, color="0.3")
+    ax1.set_xlabel(r"Electron temperature $\theta_e = T_e/(m_e c^2)$")
+    ax1.set_ylabel(r"Linear slow-mode electron TTD share $f_{e,S}^{\rm TTD}$")
+    ax1.set_title(r"(a) Aperiodic Slow Mode Remains Ion-Dominated ($\beta_i=10$)", fontsize=10.2)
+    ax1.set_ylim(-0.01, 0.56)
+    ax1.legend(fontsize=7.8, loc="upper left", framealpha=0.92)
+
+    kp_scan = dataA.get("slow_mode_kperp_scan", [])
+    for th_val, col, lbl in [(1e-3, "#2ca02c", r"$\theta_e=10^{-3}$ (nonrel)"), (19.1266, "#1f77b4", r"$\theta_e=19.13$ (Gorbunov+25)")]:
+        pts = sorted([r for r in kp_scan if abs(r["theta_e"] - th_val) < 1e-3 and r["kperp_rhoi"] <= 1.05], key=lambda x: x["kperp_rhoi"])
+        kps = [r["kperp_rhoi"] for r in pts]
+        ax2.semilogx(kps, [r["f_e_slow_ttd"] for r in pts], "o-", lw=2.0, color=col, label=lbl + r" ($f_{e,S}^{\rm TTD}$)")
+        ax2.semilogx(kps, [abs(r["w_over_kpar_vti"][1]) for r in pts], "s--", lw=1.4, ms=4.5, alpha=0.8, color=col,
+                     label=lbl + r" ($|\gamma|/(k_\parallel v_{ti})$)")
+    ax2.axhline(0.5, color="0.4", ls="--", lw=1.2)
+    ax2.set_xlabel(r"Perpendicular wavenumber $k_\perp \rho_i$")
+    ax2.set_ylabel(r"$f_{e,S}^{\rm TTD}$ (solid) and $|\gamma|/(k_\parallel v_{ti})$ (dashed)")
+    ax2.set_title(r"(b) Ion-FLR Scan of Aperiodic Slow Mode ($\beta_i=10, T_i=T_e$)", fontsize=10.2)
+    ax2.set_ylim(-0.01, 0.56)
+    ax2.legend(fontsize=7.5, loc="upper left", framealpha=0.92)
+    fig.tight_layout(w_pad=2.2)
+    fig.savefig(os.path.join(SCRIPT_DIR, "fig4_slow_mode_damping.png"), dpi=160)
+    plt.close(fig)
+    print("Saved 4 figures in", SCRIPT_DIR)
 
 
 if __name__ == "__main__":
     dataA = json.load(open(PARTA_JSON))
     dataB = json.load(open(PARTB_JSON))
-    print("=== Computing Exact Relativistic Slow-Mode Partition ===")
-    slow = compute_slow_modes()
-    dataA["slow_mode_partition"] = slow
-    with open(PARTA_JSON, "w") as f:
-        json.dump(dataA, f, indent=2)
 
-    print("\n=== Checking EMIC Parallel vs Oblique30 & Resonant Transfer at beta_i=1.5 ===")
+    print("=== Checking EMIC Parallel vs Oblique30 & Resonant Transfer at beta_i=1.5 ===")
     for r in dataB["instability_equilibration_grid"]:
         if abs(r["beta_i"] - 1.5) < 0.01 and r["TiTe"] in [1.0, 10.0, 30.0]:
             ep = r["emic_par"]; eo = r["emic_obl30"]

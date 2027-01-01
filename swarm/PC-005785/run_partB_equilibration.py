@@ -12,9 +12,10 @@ Exact mathematical optimizations (zero loss of accuracy):
   - Full 2-core multiprocessing across grid points & electron-whistler scan.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-005785/run_partB_equilibration.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_partB_equilibration.py
 """
 import os
+import sys
 import json
 import time
 import ctypes
@@ -330,36 +331,55 @@ def _ewhistler_one(args):
     he = mj_enthalpy(theta_e)
     wc_e_eff = MU_PE / he
     de_rel = np.sqrt(sigma_e * he) / MU_PE
+    rho_e = np.sqrt(2.0 * theta_e * he) / MU_PE
     wp_e2 = MU_PE * MU_PE / sigma_e  # = mu / sigma_i
+    wpi2 = MU_PE / sigma_e
+
+    def _eval_k(kp_z, A_e, w_start, w_fallback):
+        out = np.empty(18)
+        def f_wh(w):
+            # Strictly parallel e-Whistler (nmax_e=1 exact, cold ion RH term -wpi^2/(w*(w+wci)) exact!)
+            lib.c_species_chi(-1.0, 1.0 / MU_PE, theta_e, theta_e * (1.0 + A_e), wp_e2,
+                              w.real, w.imag, 0.0, kp_z, 32, 18, 1, 22.0, 0, out.ctypes.data_as(p))
+            ce_xx = complex(out[0], out[1])
+            ce_xy = complex(out[2], out[3])
+            ci_rh = -wpi2 / (w * (w + 1.0))
+            return 1.0 - (kp_z / w)**2 + ce_xx + 1j * ce_xy + ci_rh
+
+        w_sol, ok = _secant(f_wh, w_start, max_it=35, tol=1e-9, max_step=0.15, min_re=0.002 * wc_e_eff)
+        if not ok or w_sol.imag <= 1e-6 * wc_e_eff or w_sol.real > 1.2 * wc_e_eff:
+            w_sol, ok = _secant(f_wh, w_fallback, max_it=35, tol=1e-9, max_step=0.15, min_re=0.002 * wc_e_eff)
+        if ok and w_sol.imag > 1e-6 * wc_e_eff and w_sol.real < 1.2 * wc_e_eff:
+            return float(w_sol.imag), w_sol
+        return 0.0, w_start
 
     def max_g_ew(A_e):
-        kpar_grid = np.geomspace(0.15, 1.8, 12) / de_rel
+        k_lo = min(0.03 / de_rel, 0.08 / rho_e)
+        k_hi = max(2.2 / de_rel, 1.5 / rho_e)
+        kpar_grid = np.geomspace(k_lo, k_hi, 20)
+        w_init = complex(min(0.6, max(0.025, 0.55 * A_e / (1.0 + A_e))) * wc_e_eff, 0.015 * wc_e_eff)
+        w_prev = w_init
         best_g = 0.0
-        w_prev = complex(0.32 * wc_e_eff, 0.025 * wc_e_eff)
-        out = np.empty(18)
+        best_k = None
+        best_w = w_init
         for kp_z in kpar_grid:
-            def f_wh(w):
-                # Strictly parallel e-Whistler (nmax_e=1 exact, cold ion term -wpi^2/(w*(w-wci)) exact!)
-                lib.c_species_chi(-1.0, 1.0 / MU_PE, theta_e, theta_e * (1.0 + A_e), wp_e2,
-                                  w.real, w.imag, 0.0, kp_z, 32, 18, 1, 22.0, 0, out.ctypes.data_as(p))
-                ce_xx = complex(out[0], out[1])
-                ce_xy = complex(out[2], out[3])
-                # Cold ion RH response: chi_i,xx + i chi_i,xy = -wpi^2 / (w*(w + wci))
-                wpi2 = MU_PE / sigma_e
-                ci_rh = -wpi2 / (w * (w + 1.0))
-                return 1.0 - (kp_z / w)**2 + ce_xx + 1j * ce_xy + ci_rh
-
-            w_sol, ok = _secant(f_wh, w_prev, max_it=30, tol=1e-9, max_step=0.15, min_re=0.01 * wc_e_eff)
-            if not ok or w_sol.imag <= 1e-6 * wc_e_eff or w_sol.real > 1.2 * wc_e_eff:
-                w_sol, ok = _secant(f_wh, complex(0.28 * wc_e_eff, 0.025 * wc_e_eff), max_it=30, tol=1e-9, max_step=0.15, min_re=0.01 * wc_e_eff)
-            if ok and w_sol.imag > 1e-6 * wc_e_eff and w_sol.real < 1.2 * wc_e_eff:
+            g_k, w_sol = _eval_k(kp_z, A_e, w_prev, w_init)
+            if g_k > 0.0:
                 w_prev = w_sol
-                if w_sol.imag > best_g:
-                    best_g = float(w_sol.imag)
+                if g_k > best_g:
+                    best_g = g_k
+                    best_k = kp_z
+                    best_w = w_sol
+        # Local 5-point refinement around peak k_par so peak growth rate is accurately resolved
+        if best_k is not None:
+            for kp_z in np.geomspace(best_k * 0.78, best_k * 1.28, 5):
+                g_k, _ = _eval_k(kp_z, A_e, best_w, w_init)
+                if g_k > best_g:
+                    best_g = g_k
         return best_g / wc_e_eff
 
-    # Bisect A_e in [0.02, 4.0]
-    a_lo, a_hi = 0.02, min(4.0, max(0.6, 2.5 / (beta_e**0.5)))
+    # Bisect A_e in [0.01, 4.0]
+    a_lo, a_hi = 0.01, min(4.0, max(0.6, 2.5 / (beta_e**0.5)))
     if max_g_ew(a_lo) >= gamma_crit:
         ae = a_lo
     else:
@@ -370,7 +390,7 @@ def _ewhistler_one(args):
         if max_g_ew(a_hi) < gamma_crit:
             ae = None
         else:
-            for _ in range(11):
+            for _ in range(12):
                 mid = 0.5 * (a_lo + a_hi)
                 if max_g_ew(mid) >= gamma_crit:
                     a_hi = mid
@@ -565,6 +585,10 @@ def _solve_grid_point(args):
     coul_sgra_in, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi_par, the)
     coul_m87_in, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi_par, the)
 
+    dom_over_sgra = float(nu_dom_over_Omin / max(coul_sgra_in, 1e-30))
+    obl_over_sgra = float(nu_obl30_over_Omin / max(coul_sgra_in, 1e-30))
+    dom_over_m87 = float(nu_dom_over_Omin / max(coul_m87_in, 1e-30))
+    obl_over_m87 = float(nu_obl30_over_Omin / max(coul_m87_in, 1e-30))
     return {
         "beta_i": float(beta_i),
         "sigma_i": float(sigma_i),
@@ -595,10 +619,111 @@ def _solve_grid_point(args):
         "nu_aniso_UB_over_Omin": float(nu_ub_over_Omin),
         "nu_Coul_SgrA_over_Omin": float(coul_sgra_in),
         "nu_Coul_M87_over_Omin": float(coul_m87_in),
-        "dom_over_Coul_SgrA": float(nu_dom_over_Omin / max(coul_sgra_in, 1e-30)),
-        "obl30_over_Coul_SgrA": float(nu_obl30_over_Omin / max(coul_sgra_in, 1e-30)),
-        "dom_over_Coul_M87": float(nu_dom_over_Omin / max(coul_m87_in, 1e-30)),
+        "dom_over_Coul_SgrA": dom_over_sgra,
+        "obl30_over_Coul_SgrA": obl_over_sgra,
+        "dom_over_Coul_M87": dom_over_m87,
+        "obl30_over_Coul_M87": obl_over_m87,
+        "mdot_crossover_dom": float(1e-8 * dom_over_sgra),
+        "mdot_crossover_obl30": float(1e-8 * obl_over_sgra),
     }
+
+
+def summarize_coulomb_comparison(grid_res):
+    """Exact summary of anisotropy-driven vs Stepney-Guilbert Coulomb ratios & mdot scaling."""
+    def _stats(rows):
+        d_s = [r["dom_over_Coul_SgrA"] for r in rows]
+        d_m = [r["dom_over_Coul_M87"] for r in rows]
+        o_s = [r["obl30_over_Coul_SgrA"] for r in rows]
+        o_m = [r["obl30_over_Coul_M87"] for r in rows]
+        return {
+            "count": len(rows),
+            "dom_over_Coul_SgrA_min": float(min(d_s)),
+            "dom_over_Coul_SgrA_max": float(max(d_s)),
+            "dom_SgrA_lt_1": int(sum(x < 1.0 for x in d_s)),
+            "dom_SgrA_lt_100": int(sum(x < 100.0 for x in d_s)),
+            "dom_over_Coul_M87_min": float(min(d_m)),
+            "dom_over_Coul_M87_max": float(max(d_m)),
+            "dom_M87_lt_1": int(sum(x < 1.0 for x in d_m)),
+            "dom_M87_lt_100": int(sum(x < 100.0 for x in d_m)),
+            "obl30_over_Coul_SgrA_min": float(min(o_s)),
+            "obl30_over_Coul_SgrA_max": float(max(o_s)),
+            "obl30_SgrA_lt_1": int(sum(x < 1.0 for x in o_s)),
+            "obl30_SgrA_lt_100": int(sum(x < 100.0 for x in o_s)),
+            "obl30_over_Coul_M87_min": float(min(o_m)),
+            "obl30_over_Coul_M87_max": float(max(o_m)),
+            "obl30_M87_lt_1": int(sum(x < 1.0 for x in o_m)),
+            "obl30_M87_lt_100": int(sum(x < 100.0 for x in o_m)),
+        }
+
+    sig_ge_001 = [r for r in grid_res if r["sigma_i"] >= 0.01 - 1e-12]
+    sig_1e4 = [r for r in grid_res if r["sigma_i"] < 0.01 - 1e-12]
+    mirror_ge_001_t10 = [r for r in sig_ge_001 if r["beta_i"] >= 5.0 and r["TiTe"] >= 10.0]
+    m87_lt_100_ge_001 = [
+        {
+            "TiTe": r["TiTe"], "beta_i": r["beta_i"], "sigma_i": r["sigma_i"],
+            "theta_e": r["theta_e"], "dominant_pos_mode": r["dominant_pos_mode"],
+            "dom_over_Coul_M87": r["dom_over_Coul_M87"],
+            "dom_over_Coul_SgrA": r["dom_over_Coul_SgrA"],
+            "obl30_over_Coul_M87": r["obl30_over_Coul_M87"],
+            "mdot_crossover_dom": r["mdot_crossover_dom"],
+        }
+        for r in sig_ge_001 if r["dom_over_Coul_M87"] < 100.0
+    ]
+    return {
+        "benchmark_closure": {
+            "mdot_SgrA": 1e-8, "mdot_M87": 1e-6,
+            "alpha": 0.1, "H_over_R": 0.4, "eta_rad": 0.1,
+            "f_B": 0.3, "s_shear": 1.5, "ln_Lambda": 20.0,
+            "scaling_note": "nu_aniso / nu_Coul scales strictly as mdot^(-1) * eta_rad * alpha * (H/R)^3 * f_B * s / ln_Lambda at fixed (beta_i, sigma_i, T_i/T_e).",
+        },
+        "all_56_states": _stats(grid_res),
+        "sigma_i_ge_001_36_states": _stats(sig_ge_001),
+        "sigma_i_1e4_20_states": _stats(sig_1e4),
+        "high_beta_ge5_TiTe_ge10_sigma_ge001_8_states": _stats(mirror_ge_001_t10),
+        "sigma_i_ge_001_dom_M87_below_100": m87_lt_100_ge_001,
+    }
+
+
+def _angle_scan_one(args):
+    bi, si, tt, ang = args
+    thi = 0.5 * bi * si
+    the = MU_PE * thi / tt
+    a_c = bisect_bool(
+        lambda a: max_emic_growth(bi, si, tt, a, angle_deg=ang, n_k=12, eval_poynt=False)[0] >= 3e-3,
+        0.05, min(5.2, max(2.2 / (bi**0.4), 1.0)), a_cap=5.5, iters=11
+    )
+    if a_c is None:
+        return None
+    phys = bimj_physical_anisotropy(thi, thi * (1.0 + a_c))
+    d_c = phys["Delta_phys"]
+    _, pw = max_emic_growth(bi, si, tt, a_c * 1.15, angle_deg=ang, n_k=14, eval_poynt=True)
+    fac = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * d_c) * 0.3 * 1.5 * d_c / 0.016
+    nu_in = fac * pw["eta_e"]
+    nu_res_in = fac * pw["eta_e_res"]
+    c_sgra, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi, the)
+    c_m87, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi, the)
+    return {
+        "beta_i": float(bi), "sigma_i": float(si), "TiTe": float(tt),
+        "theta_e": float(the), "angle_deg": float(ang),
+        "Delta_crit": float(d_c), "A_param_crit": float(a_c),
+        "gamma": float(pw["gamma"]), "eta_e": float(pw["eta_e"]),
+        "eta_e_res": float(pw["eta_e_res"]), "poynt": float(pw["poynt"]),
+        "nu_over_Omin": float(nu_in), "nu_res_over_Omin": float(nu_res_in),
+        "over_Coul_SgrA": float(nu_in / max(c_sgra, 1e-30)),
+        "over_Coul_M87": float(nu_in / max(c_m87, 1e-30)),
+    }
+
+
+def run_oblique_angle_scan():
+    """Verify oblique EMIC propagation-angle sensitivity (0-40 deg) at MAD & M87* exception states."""
+    tasks = [
+        (bi, si, tt, ang)
+        for (bi, si, tt) in [(0.5, 0.5, 10.0), (1.5, 0.1, 10.0), (0.5, 0.01, 30.0)]
+        for ang in [0.0, 10.0, 20.0, 30.0, 40.0]
+    ]
+    with ProcessPoolExecutor(max_workers=2) as ex:
+        rows = [r for r in ex.map(_angle_scan_one, tasks) if r is not None]
+    return rows
 
 
 def run_all_partB():
@@ -669,6 +794,9 @@ def run_all_partB():
             print(f"  Ti/Te={r['TiTe']:4.1f} b={r['beta_i']:4.1f} sig={r['sigma_i']:.0e} (th_e={r['theta_e']:5.2f}): dom={r['dominant_pos_mode']:8s} dE={ae_s:>5s} dEo={ao_s:>5s} dM={am_s:>5s} dF={af_s:>5s} | eta_d={r['eta_dom']:.4f} eta_o30={e_o:.4f}(g={g_o:.1e}) | nu_d={r['nu_aniso_dom_over_Omin']:.2e} nu_o30={r['nu_aniso_obl30_over_Omin']:.2e}")
 
     results["instability_equilibration_grid"] = grid_res
+    results["coulomb_comparison_summary"] = summarize_coulomb_comparison(grid_res)
+    print("\n[B5] Oblique EMIC propagation-angle scan (0-40 deg) at MAD & M87* exception states...")
+    results["oblique_angle_scan"] = run_oblique_angle_scan()
     results["elapsed_sec"] = float(time.time() - t0)
     with open(OUT_JSON, "w") as f:
         json.dump(results, f, indent=2)
@@ -676,4 +804,27 @@ def run_all_partB():
 
 
 if __name__ == "__main__":
-    run_all_partB()
+    if "--update-ewhistler" in sys.argv:
+        data = json.load(open(OUT_JSON))
+        t0 = time.time()
+        ew_tasks = [(th_e, beta_e, 3e-3) for th_e in [0.01, 0.5, 2.0, 10.0, 30.0] for beta_e in [0.5, 2.0, 5.0, 15.0]]
+        with ProcessPoolExecutor(max_workers=2) as ex:
+            ew_list = list(ex.map(_ewhistler_one, ew_tasks))
+        data["electron_whistler_thresholds"] = ew_list
+        with open(OUT_JSON, "w") as f:
+            json.dump(data, f, indent=2)
+        for r in ew_list:
+            print(f"  e-Whistler th_e={r['theta_e']:5.2f}, beta_e={r['beta_e']:4.1f}: Delta_e={r['Delta_e_crit']:.4f} (param A_e={r['A_e_param_crit']:.4f}, beta_par={r['beta_e_par_phys']:.2f})")
+        print(f"Updated electron_whistler_thresholds in {OUT_JSON} in {time.time() - t0:.1f} s.")
+    elif "--update-angle-scan" in sys.argv:
+        data = json.load(open(OUT_JSON))
+        t0 = time.time()
+        rows = run_oblique_angle_scan()
+        data["oblique_angle_scan"] = rows
+        with open(OUT_JSON, "w") as f:
+            json.dump(data, f, indent=2)
+        for r in rows:
+            print(f"  b={r['beta_i']:3.1f} s={r['sigma_i']:4.2f} Ti/Te={r['TiTe']:2.0f} ang={r['angle_deg']:4.1f}: dC={r['Delta_crit']:.3f} g={r['gamma']:.4f} eta={r['eta_e']:.4f}(res={r['eta_e_res']:.4f}) nu/Oin={r['nu_over_Omin']:.3f}(res={r['nu_res_over_Omin']:.3f}) /M87={r['over_Coul_M87']:.2f} p={r['poynt']:.1e}")
+        print(f"Updated oblique_angle_scan in {OUT_JSON} in {time.time() - t0:.1f} s.")
+    else:
+        run_all_partB()

@@ -14,7 +14,7 @@ Computes:
      a closed-form relativistic parametric prescription with verified error bounds.
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-005785/run_partA_heating.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 run_partA_heating.py
 """
 import os
 import json
@@ -23,7 +23,7 @@ import ctypes
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.special import wofz, ive
+from scipy.special import wofz, ive, kve
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 LIB_PATH = os.path.join(SCRIPT_DIR, "librelvlasov.so")
@@ -315,63 +315,201 @@ def run_kaw_cascade(beta_i, sigma_i, TiTe, mu=MU_PE, kpar_frac=1e-3,
     }
 
 
+def g_ttd_relativistic(theta):
+    """
+    Exact low-frequency (w -> 0+, k_perp*rho_s << 1) relativistic Maxwell-Juttner
+    transit-time damping factor:
+        g(theta) = exp(-1/theta) * (1 + 3*theta + 3*theta^2) / K_2(1/theta)
+                 = (1 + 3*theta + 3*theta^2) / kve(2, 1/theta).
+    Limits:
+        theta << 1: g(theta) -> sqrt(2/pi) * theta^(-1/2) = (2/sqrt(pi)) * (c / v_ts)
+        theta >> 1: g(theta) -> 3/2  (saturates due to relativistic speed cap c).
+    """
+    th = float(theta)
+    if th < 1e-5:
+        return float(np.sqrt(2.0 / np.pi) / np.sqrt(th) * (1.0 + 1.125 * th))
+    return float((1.0 + 3.0 * th + 3.0 * th**2) / kve(2, 1.0 / th))
+
+
+def analytic_slow_mode_ttd_fe(th_i, th_e, TiTe):
+    """
+    Exact analytic k_perp*rho_i -> 0, omega -> 0+ electron transit-time damping share
+    for the aperiodic compressive slow mode:
+        f_{e,S}^{TTD} = beta_e * g(th_e) / [ beta_i * g(th_i) + beta_e * g(th_e) ]
+                      = 1 / [ 1 + (T_i/T_e) * g(th_i) / g(th_e) ].
+    """
+    gi = g_ttd_relativistic(th_i)
+    ge = g_ttd_relativistic(th_e)
+    fe = 1.0 / (1.0 + TiTe * gi / ge)
+    return float(fe), float(gi), float(ge)
+
+
 def solve_slow_mode(beta_i, sigma_i, TiTe, mu=MU_PE, kpri=0.05, kpar_frac=1e-2,
                     n_ep=40, n_y=24, cut=22.0):
     """
-    Solve the exact semirelativistic kinetic slow magnetosonic mode at k_perp*rho_i << 1
-    (gyrokinetic / Barnes transit-time-damped compressive mode) and compute its exact
-    ion-to-electron heating ratio Q_{i,S} / Q_{e,S} and electron fraction f_{e,S}.
+    Solve the exact least-damped semirelativistic compressive slow magnetosonic mode
+    at k_perp*rho_i << 1 (|delta B_par| > |delta B_perp|), without excluding purely
+    imaginary (aperiodic) roots.
+
+    At beta_i >= 1, the least-damped compressive root is the purely imaginary,
+    delta B_par-dominated Barnes-damped aperiodic slow mode (generalizing Eq. 190
+    of Schekochihin et al. 2009, ApJS 182, 310):
+        omega / (k_par v_ti) ~ -i / [ (pi/2) * (v_ti/c) * (beta_i g(th_i) + beta_e g(th_e)) ]
+    (-> -i / [ sqrt(pi) * beta_i * (1 + sqrt(m_e T_e / (m_i T_i))) ] nonrelativistically).
+
+    Returns both the low-frequency (w_r -> 0+) anti-Hermitian TTD electron damping
+    share f_e_slow_ttd, its exact k_perp*rho_i -> 0 analytic limit, and the exact
+    complex-omega Poynting work share Pe/(Pi+Pe).
     """
     th_i = 0.5 * beta_i * sigma_i
     th_e = mu * th_i / TiTe
     hi = mj_enthalpy(th_i)
-    he = mj_enthalpy(th_e)
     rho_i = np.sqrt(2.0 * th_i * hi)
     kperp = kpri / rho_i
     kpar = kpar_frac * kperp
 
-    # Characteristic ion thermal frequency w_ti = kpar * sqrt(2*th_i / hi)
     vti = np.sqrt(2.0 * th_i / hi)
     w_ti = kpar * vti
+    ni = max(10, int(np.ceil(kpri * 10.0 + 10)))
+    ne = max(10, int(np.ceil(kpri * 4.0 + 10)))
+
+    fe_ana, gi, ge = analytic_slow_mode_ttd_fe(th_i, th_e, TiTe)
+    w_asym = -1.0 / (0.5 * np.pi * vti * (beta_i * gi + (beta_i / TiTe) * ge))
 
     def f_slow(wh):
         D, _, _ = disp_full(mu, sigma_i, th_i, th_e, wh * w_ti, kperp, kpar,
-                            n_ep=n_ep, n_y=n_y, nmax_i=12, nmax_e=12, cut=cut)
+                            n_ep=n_ep, n_y=n_y, nmax_i=ni, nmax_e=ne, cut=cut)
         return _schur_y(D)
 
-    # Try several initial guesses in the kinetic slow-mode / Barnes-damped quadrant
+    # Search purely imaginary (aperiodic) guesses around exact high-beta asymptote plus
+    # moderate-damping imaginary and oscillatory guesses, keeping the genuinely least-damped compressive root.
+    g_est = min(1.5, max(1e-4, abs(w_asym)))
+    guesses = [
+        complex(0.0, -g_est),
+        complex(0.0, -0.5 * g_est),
+        complex(0.0, -1.5 * g_est),
+        complex(0.0, -0.25),
+        complex(0.0, -0.7),
+        0.8 - 0.45j,
+        1.2 - 0.55j,
+    ]
     best = None
-    for z_try in [1.0 - 0.5j, 1.4 - 0.4j, 0.7 - 0.6j, 1.8 - 0.3j, 0.5 - 0.4j]:
-        wh, ok, _ = _secant_complex(f_slow, z_try, max_it=45, tol=1e-10, max_step_rel=0.15, min_re=0.05)
-        if wh.imag >= 0.0:
+    for z_try in guesses:
+        wh, ok, _ = _secant_complex(f_slow, z_try, max_it=50, tol=1e-10, max_step_rel=0.25, min_re=None)
+        if wh.imag >= -1e-7 or wh.real < -1e-4 or abs(wh) > 10.0:
+            continue
+        if wh.real * vti >= 0.99:
             continue
         w_sol = wh * w_ti
         D, ci, ce = disp_full(mu, sigma_i, th_i, th_e, w_sol, kperp, kpar,
-                              n_ep=n_ep, n_y=n_y, nmax_i=12, nmax_e=12, cut=cut)
-        E, sv, perr, _, _ = _null_and_poynting(D, ci, ce, w_sol, kperp, kpar)
-        # Verify it is compressive (E_y dominant over E_x, i.e., delta B_par dominant!)
-        if perr < 1e-6 and sv < 1e-8 and abs(E[1]) > abs(E[0]):
-            if best is None or wh.imag > best[0].imag:  # least-damped slow eigenmode!
-                best = (wh, w_sol, E, perr)
+                              n_ep=n_ep, n_y=n_y, nmax_i=ni, nmax_e=ne, cut=cut)
+        E, sv, perr, Pi_ex, Pe_ex = _null_and_poynting(D, ci, ce, w_sol, kperp, kpar)
+        kvec = np.array([kperp, 0.0, kpar], dtype=np.complex128)
+        B = np.cross(kvec, E) / w_sol
+        bpar_rat = float(abs(B[2]) / (np.hypot(abs(B[0]), abs(B[1])) + 1e-30))
+        ey_over_ex = float(abs(E[1]) / (abs(E[0]) + 1e-30))
+        # Verify compressive polarization (|delta B_par| > |delta B_perp|) and exact eigenmode
+        if perr < 1e-6 and sv < 1e-8 and (bpar_rat > 1.0 or kpri >= 1.5):
+            if best is None or wh.imag > best[0].imag:
+                best = (wh, w_sol, E, perr, Pi_ex, Pe_ex, bpar_rat, ey_over_ex)
 
     if best is None:
         return None
-    wh, w_sol, E, perr = best
-    _, cir, cer = disp_full(mu, sigma_i, th_i, th_e, w_sol.real + 0j, kperp, kpar,
-                            n_ep=n_ep, n_y=n_y, nmax_i=12, nmax_e=12, cut=cut, real_i0=1)
-    Qi = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cir - cir.conj().T) / (2j)) @ E))))
-    Qe = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E))))
+    wh, w_sol, E, perr, Pi_ex, Pe_ex, bpar_rat, ey_over_ex = best
+    he = mj_enthalpy(th_e)
+    vA = np.sqrt(sigma_i / (hi + he / mu + sigma_i))
+    w_alf = kpar * vA
+
+    is_aperiodic = abs(wh.real) < 1e-5 * max(abs(wh.imag), 1e-6)
+    wr_eval = 1e-5 * w_ti if is_aperiodic else abs(w_sol.real)
+    _, cir, cer = disp_full(mu, sigma_i, th_i, th_e, wr_eval + 0j, kperp, kpar,
+                            n_ep=n_ep, n_y=n_y, nmax_i=ni, nmax_e=ne, cut=cut, real_i0=1)
+    Qi = max(0.0, float(np.real(wr_eval * np.vdot(E, ((cir - cir.conj().T) / (2j)) @ E))))
+    Qe = max(0.0, float(np.real(wr_eval * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E))))
+    fe_ttd = float(Qe / max(Qi + Qe, 1e-30))
+    # Also evaluate linear TTD electron share at the Alfven driving frequency w_A = k_par*v_A + i0+
+    if vA < 0.99:
+        _, cir_a, cer_a = disp_full(mu, sigma_i, th_i, th_e, w_alf + 0j, kperp, kpar,
+                                    n_ep=n_ep, n_y=n_y, nmax_i=ni, nmax_e=ne, cut=cut, real_i0=1)
+        Qi_a = max(0.0, float(np.real(w_alf * np.vdot(E, ((cir_a - cir_a.conj().T) / (2j)) @ E))))
+        Qe_a = max(0.0, float(np.real(w_alf * np.vdot(E, ((cer_a - cer_a.conj().T) / (2j)) @ E))))
+        fe_ttd_wA = float(Qe_a / max(Qi_a + Qe_a, 1e-30))
+    else:
+        fe_ttd_wA = float("nan")
+    fe_exact_P = float(Pe_ex / (Pi_ex + Pe_ex)) if abs(Pi_ex + Pe_ex) > 1e-30 else float("nan")
     return {
         "beta_i": float(beta_i),
         "sigma_i": float(sigma_i),
         "TiTe": float(TiTe),
         "theta_i": float(th_i),
         "theta_e": float(th_e),
+        "kperp_rhoi": float(kpri),
+        "kpar_over_kperp": float(kpar_frac),
+        "is_aperiodic": bool(is_aperiodic),
         "w_over_kpar_vti": [float(wh.real), float(wh.imag)],
-        "Qi_over_Qe_slow": float(Qi / max(Qe, 1e-30)),
-        "f_e_slow": float(Qe / max(Qi + Qe, 1e-30)),
+        "w_asym_imag_over_kpar_vti": float(w_asym),
+        "Bpar_over_Bperp": float(bpar_rat),
+        "Ey_over_Ex": float(ey_over_ex),
+        "Qi_over_Qe_slow_ttd": float(Qi / max(Qe, 1e-30)),
+        "f_e_slow_ttd": fe_ttd,
+        "f_e_slow_ttd_wA": fe_ttd_wA,
+        "f_e_slow_ttd_analytic": fe_ana,
+        "f_e_slow_exact_P": fe_exact_P,
         "poynt": float(perr),
     }
+
+
+def run_slow_mode_suite():
+    """
+    Compute the complete corrected compressive slow-mode dataset:
+      - 30-point (Ti/Te, beta_i, theta_e) table at k_perp*rho_i = 0.05
+      - High-beta Schekochihin et al. (2009) Eq. (190) asymptotic verification (beta_i = 10, 30, 100)
+      - k_perp*rho_i scan at beta_i = 10, Ti/Te = 1 (theta_e = 1e-3 and 19.1266)
+      - Quadrature & k_par/k_perp convergence check at Gorbunov+25 point
+    """
+    slow_results = []
+    for TiTe in [1.0, 3.0, 10.0]:
+        for beta_i in [1.0, 10.0]:
+            for th_e in [1e-3, 1.0, 5.0, 19.1266, 40.0]:
+                th_i = th_e * TiTe / MU_PE
+                if th_i > 0.35:
+                    continue
+                sigma_i = 2.0 * th_i / beta_i
+                sr = solve_slow_mode(beta_i, sigma_i, TiTe)
+                if sr is not None:
+                    slow_results.append(sr)
+                    print(f"  Slow Ti/Te={TiTe:4.1f} b={beta_i:4.1f} th_e={th_e:6.2f}: wh={sr['w_over_kpar_vti'][0]:+.1e}{sr['w_over_kpar_vti'][1]:+.6f}j | |Bz/Bp|={sr['Bpar_over_Bperp']:4.1f} | f_e,TTD={sr['f_e_slow_ttd']:.4f} (ana={sr['f_e_slow_ttd_analytic']:.4f}, exP={sr['f_e_slow_exact_P']:+.4f}) | p={sr['poynt']:.1e}")
+
+    high_beta = []
+    for beta_i in [10.0, 30.0, 100.0]:
+        for th_e in [1e-3, 19.1266]:
+            th_i = th_e / MU_PE
+            sigma_i = 2.0 * th_i / beta_i
+            sr = solve_slow_mode(beta_i, sigma_i, 1.0, kpri=0.005, n_ep=48, n_y=28, cut=24.0)
+            if sr is not None:
+                high_beta.append(sr)
+
+    kperp_scan = []
+    for th_e in [1e-3, 19.1266]:
+        th_i = th_e / MU_PE
+        sigma_i = 2.0 * th_i / 10.0
+        for kpri in [0.005, 0.02, 0.05, 0.1, 0.3, 0.7, 1.0, 2.0]:
+            sr = solve_slow_mode(10.0, sigma_i, 1.0, kpri=kpri)
+            if sr is not None:
+                kperp_scan.append(sr)
+
+    conv_slow = []
+    th_e_g = 19.1266
+    th_i_g = th_e_g / MU_PE
+    sig_g = 2.0 * th_i_g / 10.0
+    for (nep, ny, kpf) in [(24, 14, 1e-2), (40, 24, 1e-2), (64, 36, 1e-2), (40, 24, 1e-3), (40, 24, 3e-4)]:
+        sr = solve_slow_mode(10.0, sig_g, 1.0, kpri=0.05, kpar_frac=kpf, n_ep=nep, n_y=ny)
+        if sr is not None:
+            sr["n_ep"] = nep
+            sr["n_y"] = ny
+            conv_slow.append(sr)
+
+    return slow_results, high_beta, kperp_scan, conv_slow
 
 
 def _worker_kaw(args):
@@ -461,12 +599,33 @@ def run_all_partA():
         conv_kcasc.append({"K_casc": float(kc), "Qi_over_Qe": r["Qi_over_Qe"]})
         print(f"  K_casc={kc:5.2f}:  Qi/Qe = {r['Qi_over_Qe']:.6f}")
 
+    # Low-beta / high-sigma superluminal KAW convergence check
+    conv_sup = []
+    for (bi_s, si_s) in [(0.1, 5.0), (1.0, 0.5)]:
+        for (nep, ny, nk_v, kpf, kpm) in [
+            (36, 20, 90, 1e-3, 40.0),
+            (48, 28, 90, 1e-3, 40.0),
+            (36, 20, 180, 1e-3, 40.0),
+            (36, 20, 90, 3e-4, 40.0),
+            (36, 20, 120, 1e-3, 80.0),
+        ]:
+            r = run_kaw_cascade(bi_s, si_s, 1.0, kpar_frac=kpf, nk=nk_v, kp_max=kpm, n_ep=nep, n_y=ny)
+            conv_sup.append({
+                "beta_i": bi_s, "sigma_i": si_s, "n_ep": nep, "n_y": ny,
+                "nk": nk_v, "kpar_over_kperp": kpf, "kp_max": kpm,
+                "Qi_over_Qe": r["Qi_over_Qe"], "f_e": r["f_e"],
+                "k_superluminal": r["k_superluminal"],
+                "frac_damped_resolved": r["frac_damped_resolved"],
+                "max_poynt": r["max_poynt"],
+            })
+
     results["convergence"] = {
         "quadrature": conv_quad,
         "nk_grid": conv_nk,
         "kpar_invariance": conv_kpar,
         "cutoff_and_harmonics": conv_cut,
         "K_casc_sensitivity": conv_kcasc,
+        "superluminal_jet_sheath": conv_sup,
     }
 
     # ------------------------------------------------------------------
@@ -505,22 +664,15 @@ def run_all_partA():
     }
 
     # ------------------------------------------------------------------
-    # 4. SEMIRELATIVISTIC COMPRESSIVE SLOW-MODE HEATING SPLIT
+    # 4. SEMIRELATIVISTIC COMPRESSIVE SLOW-MODE LINEAR DAMPING SPLIT
+    #    (True least-damped aperiodic delta B_par-dominated root!)
     # ------------------------------------------------------------------
-    print("\n[A4] Computing exact relativistic slow-mode heating partition...")
-    slow_results = []
-    for TiTe in [1.0, 3.0, 10.0]:
-        for beta_i in [1.0, 10.0]:
-            for th_e in [1e-3, 1.0, 5.0, 19.1266, 40.0]:
-                th_i = th_e * TiTe / MU_PE
-                if th_i > 0.35:
-                    continue
-                sigma_i = 2.0 * th_i / beta_i
-                sr = solve_slow_mode(beta_i, sigma_i, TiTe)
-                if sr is not None:
-                    slow_results.append(sr)
-                    print(f"  Slow Ti/Te={TiTe:4.1f} beta={beta_i:4.1f} th_e={th_e:6.2f}: f_e,S={sr['f_e_slow']:.4f} (Qi/Qe_S={sr['Qi_over_Qe_slow']:8.2f}), poynt={sr['poynt']:.1e}")
+    print("\n[A4] Computing exact least-damped aperiodic relativistic slow-mode damping split...")
+    slow_results, slow_high_beta, slow_kperp_scan, slow_conv = run_slow_mode_suite()
     results["slow_mode_partition"] = slow_results
+    results["slow_mode_high_beta_check"] = slow_high_beta
+    results["slow_mode_kperp_scan"] = slow_kperp_scan
+    results["slow_mode_convergence"] = slow_conv
 
     # ------------------------------------------------------------------
     # 5. FULL JET-PRODUCING RIAF (beta_i, sigma_i, T_i/T_e) GRID

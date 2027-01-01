@@ -1,10 +1,11 @@
 """
 Refines two Part A outputs in partA_results.json:
-  1. Exact semirelativistic kinetic slow-mode (Barnes transit-time damped)
-     heating ratio Q_{i,S}/Q_{e,S} and electron fraction f_{e,S}(beta_i, theta_e, T_i/T_e).
+  1. Exact semirelativistic least-damped compressive slow-mode (aperiodic Barnes-damped)
+     linear transit-time damping electron share f_{e,S}^{TTD}(beta_i, theta_e, T_i/T_e),
+     delegating directly to run_partA_heating.run_slow_mode_suite().
   2. Symmetry-respecting closed-form relativistic parametric prescription for
      Q_i/Q_e(beta_i, sigma_i, T_i/T_e, theta_e) that recovers:
-       - exact Howes (2010) nonrelativistic limit as theta_e, sigma_i -> 0,
+       - exact Howes (2010) nonrelativistic limit at M=1, v_A=0, tau=1,
        - exact pair-like symmetry Q_i/Q_e -> 1 as mu_eff = mu*h_i/h_e -> 1 at T_i = T_e,
        - Gorbunov et al. (2025) semirelativistic high-beta regime,
        - high-sigma_i jet-sheath relativistic rise at low beta_i.
@@ -12,65 +13,8 @@ Refines two Part A outputs in partA_results.json:
 import os, json, numpy as np
 from scipy.optimize import least_squares
 from run_partA_heating import (
-    OUT_JSON, MU_PE, disp_full, mj_enthalpy, _schur_y, _secant_complex,
-    _null_and_poynting, howes2010
+    OUT_JSON, MU_PE, howes2010, run_slow_mode_suite
 )
-
-
-def solve_slow_mode_exact(beta_i, sigma_i, TiTe, mu=MU_PE, kpri=0.05, kpar_frac=1e-2):
-    """
-    Exact gyrokinetic / Vlasov-Maxwell compressive slow magnetosonic mode
-    (Barnes 1966; Schekochihin et al. 2009 Eq. 74; relativistic Maxwell-Juttner generalization).
-    Tracked cleanly from the exact analytic slow-mode root in beta_i -> 1..30:
-      zeta_i = omega / (k_par v_{ti}) ~ (0.5 - 0.5j) to (1.5 - 0.6j), with Re(w) < k_par*c.
-    """
-    th_i = 0.5 * beta_i * sigma_i
-    th_e = mu * th_i / TiTe
-    hi = mj_enthalpy(th_i)
-    rho_i = np.sqrt(2.0 * th_i * hi)
-    kperp = kpri / rho_i
-    kpar = kpar_frac * kperp
-    vti = np.sqrt(2.0 * th_i / hi)
-    w_ti = kpar * vti
-
-    def f_slow(wh):
-        D, _, _ = disp_full(mu, sigma_i, th_i, th_e, wh * w_ti, kperp, kpar,
-                            n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0)
-        return _schur_y(D)
-
-    candidates = []
-    for z0 in [0.8 - 0.45j, 1.2 - 0.55j, 1.5 - 0.35j, 0.55 - 0.35j, 2.0 - 0.25j]:
-        wh, ok, _ = _secant_complex(f_slow, z0, max_it=45, tol=1e-11, max_step_rel=0.12, min_re=0.05)
-        if not ok or wh.imag >= -1e-5 or wh.real * vti >= 0.99:
-            continue
-        w_sol = wh * w_ti
-        D, ci, ce = disp_full(mu, sigma_i, th_i, th_e, w_sol, kperp, kpar,
-                              n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0)
-        E, sv, perr, _, _ = _null_and_poynting(D, ci, ce, w_sol, kperp, kpar)
-        # Must be compressive (|E_y| > |E_x|) and ion-scale phase speed (0.1 < Re(wh) < 4)
-        if perr < 1e-7 and sv < 1e-8 and abs(E[1]) > 2.0 * abs(E[0]) and 0.1 < wh.real < 4.0:
-            _, cir, cer = disp_full(mu, sigma_i, th_i, th_e, w_sol.real + 0j, kperp, kpar,
-                                    n_ep=40, n_y=24, nmax_i=8, nmax_e=8, cut=22.0, real_i0=1)
-            Qi = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cir - cir.conj().T) / (2j)) @ E))))
-            Qe = max(0.0, float(np.real(w_sol.real * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E))))
-            if Qi > 0.0:  # genuine ion-damped kinetic slow mode (not pure electron acoustic!)
-                candidates.append((wh.imag, wh, Qi, Qe, perr))
-    if not candidates:
-        return None
-    # Least-damped compressive slow mode
-    candidates.sort(key=lambda x: -x[0])
-    _, wh, Qi, Qe, perr = candidates[0]
-    return {
-        "beta_i": float(beta_i),
-        "sigma_i": float(sigma_i),
-        "TiTe": float(TiTe),
-        "theta_i": float(th_i),
-        "theta_e": float(th_e),
-        "w_over_kpar_vti": [float(wh.real), float(wh.imag)],
-        "Qi_over_Qe_slow": float(Qi / max(Qe, 1e-30)),
-        "f_e_slow": float(Qe / max(Qi + Qe, 1e-30)),
-        "poynt": float(perr),
-    }
 
 
 def refit_parametric_formula(grid_res):
@@ -140,20 +84,12 @@ def refit_parametric_formula(grid_res):
 
 if __name__ == "__main__":
     data = json.load(open(OUT_JSON))
-    print("=== Refining Slow-Mode Semirelativistic Heating Partition ===")
-    slow_res = []
-    for TiTe in [1.0, 3.0, 10.0]:
-        for beta_i in [1.0, 10.0]:
-            for th_e in [1e-3, 1.0, 5.0, 19.1266, 40.0]:
-                th_i = th_e * TiTe / MU_PE
-                if th_i > 0.35:
-                    continue
-                sigma_i = 2.0 * th_i / beta_i
-                sr = solve_slow_mode_exact(beta_i, sigma_i, TiTe)
-                if sr is not None:
-                    slow_res.append(sr)
-                    print(f"  Slow Ti/Te={TiTe:4.1f} beta={beta_i:4.1f} th_e={th_e:6.2f}: w/kpar_vti={sr['w_over_kpar_vti'][0]:.3f}{sr['w_over_kpar_vti'][1]:+.3f}j | f_e,S={sr['f_e_slow']:.4f} (Qi/Qe_S={sr['Qi_over_Qe_slow']:7.2f}) | poynt={sr['poynt']:.1e}")
+    print("=== Updating Exact Least-Damped Aperiodic Slow-Mode Suite ===")
+    slow_res, slow_high_beta, slow_kperp_scan, slow_conv = run_slow_mode_suite()
     data["slow_mode_partition"] = slow_res
+    data["slow_mode_high_beta_check"] = slow_high_beta
+    data["slow_mode_kperp_scan"] = slow_kperp_scan
+    data["slow_mode_convergence"] = slow_conv
 
     print("\n=== Refining Pair-Symmetry & Howes-Anchored Relativistic Parametric Fit ===")
     grid = data["riaf_2d3d_grid"]
