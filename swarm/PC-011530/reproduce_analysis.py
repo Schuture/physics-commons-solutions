@@ -5,9 +5,9 @@ ablations, mechanism medians, ML comparison (incl. zero-shot Tf=0.070 -> Tf=0.09
 paired glass-level bootstrap CIs, exact polar-polytope checks, and convergence
 summaries for PC-011530.
 
-Reads ONLY files in submission/PC-011530/data/ (zero .tmp/ dependencies).
+Reads ONLY files in data/ relative to this script (zero external dependencies).
 Usage:
-    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 submission/PC-011530/reproduce_analysis.py
+    OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python3 reproduce_analysis.py
 """
 import os, json, warnings
 import numpy as np
@@ -393,9 +393,31 @@ def main():
                 for nm in bundle
             }
 
+        r_0 = evaluate_dataset(dw, bundle, True, "is", "Eq_chord", 3*E_THR, 0.01, False, 1.0)
+        print_table(f"{tag} PRIMARY: STRICT IS_0 S1_c ({ng} glasses, n_tls={r_0['chi_SV_EXACT']['n_tls']}, n_hi={r_0['chi_SV_EXACT']['n_hi']}, R=1.0 rand 5%={r_0['chi_SV_EXACT']['Reg5%_rand']:.3f})", r_0,
+                    ["QLM_sum_cw", "QLM_sum_krz", "QLM_soft_02", "sigma_small", "coord_neg_z", "clamped_c1", "DW_factor", "void_EXACT", "s_min_CW26", "chi_SZ", "chi_CV", "chi_SV_EXACT", "chi_SV_theta", "chi_SVA_EXACT", "chi_anV_EXACT"])
+
+        # Paired glass-level bootstrap CIs on STRICT IS_0 (10,000 glass resamples)
+        boots_is0 = {}
+        print(f"\n--- {tag} STRICT IS_0 Paired Glass-Level Bootstrap (10,000 resamples) ---")
+        for cand in ["void_EXACT", "chi_SV_EXACT", "chi_SV_theta", "chi_SVA_EXACT", "chi_anV_EXACT", "s_min_CW26"]:
+            for ref in ["QLM_sum_cw", "QLM_sum_krz", "QLM_soft_02", "s_min_CW26", "chi_SZ", "chi_CV", "void_EXACT"]:
+                if cand == ref:
+                    continue
+                rc, rb = r_0[cand], r_0[ref]
+                dm, lo, hi, p = glass_bootstrap_ci(rc["_pos_g"], rb["_pos_rk"], rc["_pos_rk"], "mean", 10000, 42)
+                dr, l5, h5, p5 = glass_bootstrap_ci(rc["_pos_g"], (rc["_pos_rk"]<0.05).astype(float), (rb["_pos_rk"]<0.05).astype(float), "mean", 10000, 42)
+                boots_is0[f"{cand}_vs_{ref}"] = {
+                    "dMeanRk_pct": round(100*dm, 3), "ci95": [round(100*lo, 3), round(100*hi, 3)],
+                    "p_dMeanRk": p, "dR5": round(dr, 4), "dR5_ci95": [round(l5, 4), round(h5, 4)], "p_dR5": p5,
+                }
+                if (cand == "chi_SV_EXACT" and ref in ("QLM_sum_cw", "QLM_sum_krz", "QLM_soft_02", "s_min_CW26", "chi_SZ", "chi_CV", "void_EXACT")) or \
+                   (cand in ("s_min_CW26", "void_EXACT") and ref in ("QLM_sum_cw", "s_min_CW26")):
+                    print(f"  {cand:14s} vs {ref:12s}: dMeanRk={100*dm:+6.2f}% [{100*lo:+6.2f},{100*hi:+6.2f}] p={p:.2e} | dR@5%={dr:+.3f} [{l5:+.3f},{h5:+.3f}] p={p5:.2e}")
+
         r_a = evaluate_dataset(dw, bundle, False, "is", "Eq_chord", 3*E_THR, 0.01, False, 0.6, extra_scores=extra)
         show_tag = show + (["ML_Coop_5foldCV"] if tag == "Tf0070" else ["ML_Coop_zeroshot"])
-        print_table(f"{tag} IS_a S1_c ({ng} glasses, n_tls={r_a['chi_SV_EXACT']['n_tls']}, n_hi={r_a['chi_SV_EXACT']['n_hi']}, R=0.6 rand 1%/5%={r_a['chi_SV_EXACT']['Reg1%_rand']:.3f}/{r_a['chi_SV_EXACT']['Reg5%_rand']:.3f})", r_a, show_tag)
+        print_table(f"{tag} DIAGNOSTIC IS_a S1_c ({ng} glasses, n_tls={r_a['chi_SV_EXACT']['n_tls']}, n_hi={r_a['chi_SV_EXACT']['n_hi']}, R=0.6 rand 1%/5%={r_a['chi_SV_EXACT']['Reg1%_rand']:.3f}/{r_a['chi_SV_EXACT']['Reg5%_rand']:.3f})", r_a, show_tag)
 
         # Converged-only sensitivity check
         r_conv = evaluate_dataset(dw[dw["converged"] == 1].reset_index(drop=True), bundle, False, "is", "Eq_chord", 3*E_THR, 0.01, False, 0.6)
@@ -412,13 +434,9 @@ def main():
               f"s_min={r_m01['s_min_CW26']['med_rk_pct']:.2f}%/{r_m01['s_min_CW26']['R@5%']:.3f} | "
               f"QLM_cw={r_m01['QLM_sum_cw']['med_rk_pct']:.2f}%/{r_m01['QLM_sum_cw']['R@5%']:.3f}")
 
-        r_0 = evaluate_dataset(dw, bundle, True, "is", "Eq_chord", 3*E_THR, 0.01, False, 1.0)
-        print_table(f"{tag} STRICT IS_0 S1_c ({ng} glasses, n_tls={r_0['chi_SV_EXACT']['n_tls']}, n_hi={r_0['chi_SV_EXACT']['n_hi']}, R=1.0 rand 5%={r_0['chi_SV_EXACT']['Reg5%_rand']:.3f})", r_0,
-                    ["QLM_sum_cw", "QLM_sum_krz", "QLM_soft_02", "sigma_small", "coord_neg_z", "clamped_c1", "void_EXACT", "s_min_CW26", "chi_SV_EXACT", "chi_SVA_EXACT", "chi_anV_EXACT"])
-
-        # Paired bootstrap CIs (10,000 glass resamples)
+        # Paired bootstrap CIs on IS_a (10,000 glass resamples)
         boots = {}
-        print(f"\n--- {tag} Paired Glass-Level Bootstrap (10,000 resamples) ---")
+        print(f"\n--- {tag} DIAGNOSTIC IS_a Paired Glass-Level Bootstrap (10,000 resamples) ---")
         for cand in ["void_EXACT", "chi_SV_EXACT", "chi_SV_theta", "chi_SVA_EXACT", "chi_anV_EXACT"]:
             for ref in ["QLM_sum_cw", "QLM_sum_krz", "QLM_soft_02", "s_min_CW26", "chi_SZ", "chi_CV", "void_EXACT"]:
                 if cand == ref:
@@ -461,11 +479,20 @@ def main():
                   f"chi_SV={lock_res['chi_SV_EXACT']['med_rk_pct']:.2f}%/{lock_res['chi_SV_EXACT']['R@5%']:.3f}/{lock_res['chi_SV_EXACT']['AUC_all']:.4f} | "
                   f"ML_Coop={lock_res['ML_Coop_locked20']['med_rk_pct']:.2f}%/{lock_res['ML_Coop_locked20']['R@5%']:.3f}/{lock_res['ML_Coop_locked20']['AUC_all']:.4f} (TLSvHi={lock_res['ML_Coop_locked20']['TLSvHi_sc']:.4f})")
 
+        in_hull_ok = sum(int(bundle[nm]["in_hull_ok"]) for nm in bundle if "in_hull_ok" in bundle[nm])
+        in_hull_n = sum(int(bundle[nm]["in_hull_n"]) for nm in bundle if "in_hull_n" in bundle[nm])
+        if in_hull_n > 0:
+            print(f"  [{tag} polar-polytope in_hull across all {len(bundle)} bundled ISs: {in_hull_ok}/{in_hull_n}]")
+
         summary[tag] = {
             "n_glasses": ng, "n_dedup_dw": int(len(dw)),
+            "n_bundled_is": int(len(bundle)),
+            "in_hull_ok": int(in_hull_ok) if in_hull_n > 0 else None,
+            "in_hull_n": int(in_hull_n) if in_hull_n > 0 else None,
+            "IS_0_R1": strip_private(r_0), "bootstrap_IS0": boots_is0,
             "IS_a": strip_private(r_a), "IS_a_R1": strip_private(r_r1),
             "IS_a_converged_only": strip_private(r_conv),
-            "IS_0_R1": strip_private(r_0), "IS_a_m01_R1": strip_private(r_m01),
+            "IS_a_m01_R1": strip_private(r_m01),
             "bootstrap": boots, "alternate_cutoffs": alts,
             "mechanism_medians": mech,
             "locked_28_20": lock_res,
