@@ -604,11 +604,25 @@ def run_all():
     print(f"[Scan 1B] Completed {len(scan_Z)} high-Z species points in {time.time()-t0:.1f}s")
 
     # === Scan 1C: Two-Component (Cold + Hot) Magnetospheric Ions (mu=1836) ===
-    # Exact test of analytical cold-ion threshold formula!
+    # Exact verification of the drift-screened real-part existence condition
+    #   theta_{c,eff}(u_d) < phi_max = max_zeta [-Re(1 + zeta Z(zeta))] = 0.284749,
+    # branch-takeover threshold, and finite-k short-wavelength bifurcation.
+    res_phi = minimize_scalar(lambda z: (1.0 + z * Z_fd(z)).real, bounds=(0.5, 4.0), method="bounded")
+    phi_max_exact = float(-res_phi.fun)
+    zeta_star_exact = float(res_phi.x)
+
     mu_p = 1836.15
     cs0_p = 1.0 / math.sqrt(mu_p)
     scan_twopop = []
+    pure_hot_ud = {}
     for theta_h in [0.5, 1.0, 2.0]:
+        ud_h0, _, _ = find_marginal_drift(
+            e_max,
+            lambda v, th=theta_h: ion_Fprime_single(v, mu_p, th),
+            lambda v, th=theta_h: ion_chi_unscaled_single(v, mu_p, th),
+            mu_p,
+        )
+        pure_hot_ud[theta_h] = float(ud_h0)
         for theta_c in [1e-3, 1e-2, 5e-2]:
             for f_c in [0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0]:
                 if f_c == 0.0:
@@ -632,22 +646,116 @@ def run_all():
                         lambda v, fc=f_c, tc=theta_c, th=theta_h: ion_chi_unscaled_two_pop(v, mu_p, fc, tc, th),
                         mu_p,
                     )
-                # Analytical cold-ion-limit formula (valid when theta_c << f_c/(1+(1-f_c)/theta_h)):
-                if f_c > 0:
+                # Static and drift-screened effective cold-ion temperature ratios
+                if f_c > 0.0:
+                    th_eff_static = (theta_c / f_c) * (1.0 + (1.0 - f_c) / theta_h)
+                    chi_e_r = float(e_max["chi_unscaled"](vc - ud_c).real)
+                    chi_h_r = float((1.0 - f_c) * ion_chi_unscaled_single(vc, mu_p, theta_h).real)
+                    th_eff_screened = (theta_c / f_c) * (chi_e_r + chi_h_r)
                     vph_an = math.sqrt(f_c / (1.0 + (1.0 - f_c) / theta_h))
                     ud_an_cs0 = vph_an * (1.0 + (1.0 - f_c) * math.sqrt(mu_p) * (theta_h ** -1.5))
                     ud_an_vte = ud_an_cs0 * cs0_p
                 else:
+                    th_eff_static, th_eff_screened = None, None
                     vph_an, ud_an_cs0, ud_an_vte = np.nan, np.nan, np.nan
                 scan_twopop.append({
                     "theta_h": theta_h, "theta_c": theta_c, "f_c": f_c,
                     "ud_crit_vte": float(ud_c), "ud_crit_cs0": float(ud_c / cs0_p),
                     "vph_crit_cs0": float(vc / cs0_p), "k_crit_lde": float(kc),
+                    "theta_c_eff_static": None if th_eff_static is None else float(th_eff_static),
+                    "theta_c_eff_screened": None if th_eff_screened is None else float(th_eff_screened),
+                    "cold_branch_lowers_ud": bool(ud_c < 0.99 * pure_hot_ud[theta_h]),
                     "ud_analytic_vte": None if np.isnan(ud_an_vte) else float(ud_an_vte),
                     "ud_analytic_cs0": None if np.isnan(ud_an_cs0) else float(ud_an_cs0),
                 })
     results["scan_two_pop_ions"] = scan_twopop
-    print(f"[Scan 1C] Completed {len(scan_twopop)} cold+hot ion points in {time.time()-t0:.1f}s")
+
+    # Exact audit of cold-ion branch takeover and finite-k bifurcation boundaries
+    twopop_bounds = []
+    for theta_h in [0.5, 1.0, 2.0]:
+        ud_h0 = pure_hot_ud[theta_h]
+        vth_cs0 = math.sqrt(theta_h)
+        for theta_c in [1e-3, 1e-2, 5e-2]:
+            # Locate branch takeover (u_{d,crit} < 0.99 * u_{d,crit}^{(h)}) via scan + bisection
+            fcs = np.geomspace(5e-4, 0.95, 50)
+            fc_take, th_take_static, th_take_screened = None, None, None
+            fc_fk, th_fk_static = None, None
+            prev_f = 0.0
+            for fc in fcs:
+                ud_c, vc, kc = find_marginal_drift(
+                    e_max,
+                    lambda v, f=fc, tc=theta_c, th=theta_h: ion_Fprime_two_pop(v, mu_p, f, tc, th),
+                    lambda v, f=fc, tc=theta_c, th=theta_h: ion_chi_unscaled_two_pop(v, mu_p, f, tc, th),
+                    mu_p,
+                )
+                is_cold_lowered = (ud_c < 0.99 * ud_h0)
+                if fc_take is None and is_cold_lowered:
+                    # Refine takeover bracket [prev_f, fc] via bisection
+                    lo, hi = max(prev_f, 1e-5), float(fc)
+                    for _ in range(18):
+                        mid = 0.5 * (lo + hi)
+                        um, _, _ = find_marginal_drift(
+                            e_max,
+                            lambda v, f=mid, tc=theta_c, th=theta_h: ion_Fprime_two_pop(v, mu_p, f, tc, th),
+                            lambda v, f=mid, tc=theta_c, th=theta_h: ion_chi_unscaled_two_pop(v, mu_p, f, tc, th),
+                            mu_p,
+                        )
+                        if um < 0.99 * ud_h0:
+                            hi = mid
+                        else:
+                            lo = mid
+                    fc_take = hi
+                    ut, vt, _ = find_marginal_drift(
+                        e_max,
+                        lambda v, f=fc_take, tc=theta_c, th=theta_h: ion_Fprime_two_pop(v, mu_p, f, tc, th),
+                        lambda v, f=fc_take, tc=theta_c, th=theta_h: ion_chi_unscaled_two_pop(v, mu_p, f, tc, th),
+                        mu_p,
+                    )
+                    th_take_static = (theta_c / fc_take) * (1.0 + (1.0 - fc_take) / theta_h)
+                    th_take_screened = (theta_c / fc_take) * (
+                        float(e_max["chi_unscaled"](vt - ut).real)
+                        + float((1.0 - fc_take) * ion_chi_unscaled_single(vt, mu_p, theta_h).real)
+                    )
+                if fc_fk is None and is_cold_lowered and (vc / cs0_p < 0.8 * vth_cs0) and (kc > 0.05):
+                    lo, hi = max(prev_f, 1e-5), float(fc)
+                    for _ in range(16):
+                        mid = 0.5 * (lo + hi)
+                        um, vm, km = find_marginal_drift(
+                            e_max,
+                            lambda v, f=mid, tc=theta_c, th=theta_h: ion_Fprime_two_pop(v, mu_p, f, tc, th),
+                            lambda v, f=mid, tc=theta_c, th=theta_h: ion_chi_unscaled_two_pop(v, mu_p, f, tc, th),
+                            mu_p,
+                        )
+                        if (um < 0.99 * ud_h0) and (vm / cs0_p < 0.8 * vth_cs0) and (km > 0.05):
+                            hi = mid
+                        else:
+                            lo = mid
+                    fc_fk = hi
+                    th_fk_static = (theta_c / fc_fk) * (1.0 + (1.0 - fc_fk) / theta_h)
+                prev_f = float(fc)
+            twopop_bounds.append({
+                "theta_h": theta_h, "theta_c": theta_c,
+                "pure_hot_ud_crit_vte": ud_h0,
+                "fc_takeover": None if fc_take is None else float(fc_take),
+                "theta_c_eff_static_at_takeover": None if th_take_static is None else float(th_take_static),
+                "theta_c_eff_screened_at_takeover": None if th_take_screened is None else float(th_take_screened),
+                "fc_finite_k_onset": None if fc_fk is None else float(fc_fk),
+                "theta_c_eff_static_at_finite_k": None if th_fk_static is None else float(th_fk_static),
+            })
+    # Check that EVERY cold-ion-lowered point in scan_two_pop_ions satisfies theta_c_eff_screened < phi_max
+    cold_pts = [r for r in scan_twopop if 0.0 < r["f_c"] < 1.0 and r["cold_branch_lowers_ud"]]
+    max_screened_on_cold = max(r["theta_c_eff_screened"] for r in cold_pts)
+    assert max_screened_on_cold < phi_max_exact, f"Violation: {max_screened_on_cold} >= {phi_max_exact}"
+    results["two_pop_exact_audit"] = {
+        "phi_max_exact": phi_max_exact,
+        "zeta_star_exact": zeta_star_exact,
+        "num_cold_branch_points_checked": len(cold_pts),
+        "max_theta_c_eff_screened_on_cold_branch": float(max_screened_on_cold),
+        "all_satisfy_exact_necessary_bound": bool(max_screened_on_cold < phi_max_exact),
+        "boundaries": twopop_bounds,
+    }
+    print(f"[Scan 1C] Completed {len(scan_twopop)} cold+hot points + boundary audit "
+          f"(phi_max={phi_max_exact:.6f}, max screened={max_screened_on_cold:.4f}) in {time.time()-t0:.1f}s")
 
     # === Scan 1D: Non-Maxwellian Electrons (Kappa, Dum 3D flat-top, 1D flat-top) at mu=1836 ===
     nonmax_specs = [
@@ -698,13 +806,19 @@ def run_all():
     # For both out-of-plane EDR current drive (U_dz/c_s0 = sqrt(2/beta_e)*(d_i/delta))
     # and in-plane outflow drive (U_dx/c_s0 = 0.5*sqrt(mu)*sqrt(2/beta_e)),
     # evaluate N_e = (gamma_max/omega_pi) * (c/v_Ai) * (L_dr/d_i) * (v_Ai / max(v_out, v_g))
-    # across realistic regimes: Li+2025 PIC, magnetotail, solar wind, laser reconnection.
+    # with consistent density conventions for Li+2025 PIC (at n_0 and at n_b = 0.2 n_0).
+    s5 = math.sqrt(5.0)
     regimes = [
-        {"name": "Li+2025 PIC (Ti/Te=0.1)", "mu": 100.0, "theta": 0.1, "beta_e": 0.2,
-         "c_vAi": 20.0, "L_di": 8.0, "delta_di": 0.25, "v_out_vAi": 1.0},
-        {"name": "Li+2025 PIC (Ti/Te=0.02)", "mu": 100.0, "theta": 0.02, "beta_e": 0.2,
-         "c_vAi": 20.0, "L_di": 8.0, "delta_di": 0.25, "v_out_vAi": 1.0},
-        {"name": "Magnetotail (cold-ion fc=0.1, Tc/Te=0.01, Th/Te=1)", "mu": 1836.15, "theta": None,
+        {"name": "Li+2025 PIC at n_0 (Ti/Te=0.1, beta_e0=0.909)", "mu": 100.0, "theta": 0.1,
+         "beta_e": 1.0 / 1.1, "c_vAi": 20.0, "L_di": 8.0, "delta_di": 0.25, "v_out_vAi": 1.0},
+        {"name": "Li+2025 PIC at n_0 (Ti/Te=0.02, beta_e0=0.980)", "mu": 100.0, "theta": 0.02,
+         "beta_e": 1.0 / 1.02, "c_vAi": 20.0, "L_di": 8.0, "delta_di": 0.25, "v_out_vAi": 1.0},
+        {"name": "Li+2025 PIC at n_b=0.2 n_0 (Ti/Te=0.02, beta_eb=0.196)", "mu": 100.0, "theta": 0.02,
+         "beta_e": 0.2 / 1.02, "c_vAi": 20.0 / s5, "L_di": 8.0 / s5, "delta_di": 0.25 / s5, "v_out_vAi": 1.0},
+        {"name": "Magnetotail (cold-ion fc=0.1, Tc/Te=0.01, Th/Te=1, delta=0.10 d_i)", "mu": 1836.15, "theta": None,
+         "f_c": 0.1, "theta_c": 0.01, "theta_h": 1.0, "beta_e": 0.2,
+         "c_vAi": 300.0, "L_di": 20.0, "delta_di": 0.10, "v_out_vAi": 1.0},
+        {"name": "Magnetotail (cold-ion fc=0.1, Tc/Te=0.01, Th/Te=1, delta=0.05 d_i)", "mu": 1836.15, "theta": None,
          "f_c": 0.1, "theta_c": 0.01, "theta_h": 1.0, "beta_e": 0.2,
          "c_vAi": 300.0, "L_di": 20.0, "delta_di": 0.05, "v_out_vAi": 1.0},
         {"name": "Solar Wind CS (Ti/Te=0.1)", "mu": 1836.15, "theta": 0.1, "beta_e": 1.0,
@@ -728,8 +842,8 @@ def run_all():
             ion_fp = lambda v, m=mu, f=fc, t1=tc, t2=thh: ion_Fprime_two_pop(v, m, f, t1, t2)
             ion_ch = lambda v, m=mu, f=fc, t1=tc, t2=thh: ion_chi_unscaled_two_pop(v, m, f, t1, t2)
 
-        ud_c, _, _ = find_marginal_drift(e_max, ion_fp, ion_ch, mu)
-        # Out-of-plane current drift (capped at v_te for non-Buneman regime check, report raw too)
+        ud_c, vc, kc = find_marginal_drift(e_max, ion_fp, ion_ch, mu)
+        # Out-of-plane current drift (capped at 3 v_te for linear growth evaluation)
         ud_z_cs0 = math.sqrt(2.0 / be) * (1.0 / reg["delta_di"])
         ud_z_vte = ud_z_cs0 * cs0
         # In-plane outflow drift (~ 0.5 v_Ae)
@@ -750,14 +864,20 @@ def run_all():
         scan_persist.append({
             "name": reg["name"],
             "ud_crit_vte": float(ud_c),
+            "vph_crit_cs0": float(vc / cs0),
             "ud_z_vte": float(ud_z_vte),
             "ud_x_vte": float(ud_x_vte),
             "gamma_z_wpi": float(g_z),
+            "k_z_lde": None if np.isnan(k_z) else float(k_z),
+            "vph_z_cs0": None if (np.isnan(k_z) or np.isnan(wr_z)) else float(wr_z / k_z),
             "Ne_out_of_plane": float(calc_Ne(g_z, k_z)),
             "gamma_x_wpi": float(g_x),
+            "k_x_lde": None if np.isnan(k_x) else float(k_x),
+            "vph_x_cs0": None if (np.isnan(k_x) or np.isnan(wr_x)) else float(wr_x / k_x),
             "Ne_in_plane": float(calc_Ne(g_x, k_x)),
         })
-        print(f"  [Persist] {reg['name']}: ud_c={ud_c:.3f} vte | ud_z={ud_z_vte:.2f} (Ne={calc_Ne(g_z,k_z):.1f}) | ud_x={ud_x_vte:.2f} (Ne={calc_Ne(g_x,k_x):.1f})")
+        print(f"  [Persist] {reg['name']}: ud_c={ud_c:.3f} vte (vph_c={vc/cs0:.3f}) | "
+              f"ud_z={ud_z_vte:.2f} (Ne={calc_Ne(g_z,k_z):.1f}) | ud_x={ud_x_vte:.2f} (Ne={calc_Ne(g_x,k_x):.1f})")
     results["scan_persistence_regimes"] = scan_persist
 
     here = os.path.dirname(os.path.abspath(__file__))

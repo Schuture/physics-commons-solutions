@@ -2,18 +2,18 @@
 """
 PC-004848 Single-Command Full Reproduction Pipeline (100% Self-Contained).
 
-Runs all four components in sequence with zero external or .tmp/ path dependencies,
+Runs all four self-contained components in sequence,
 writing all JSON result tables into the directory containing this script:
-  1. part1_dispersion.py    -> part1_dispersion_results.json   (~35 s)
-  2. part2_regime_theory.py -> part2_regime_map.json           (~2 s)
-  3. part3_vlasov_suite.py  -> part3_vlasov_results.json       (~8-9 min, 2 cores)
-  4. part3_ql2d.py          -> part3_ql2d_results.json         (~15-20 min, 2 cores)
+  1. part1_dispersion.py    -> part1_dispersion_results.json   (~95 s)
+  2. part2_regime_theory.py -> part2_regime_map.json           (~48 s)
+  3. part3_vlasov_suite.py  -> part3_vlasov_results.json       (~19 min, 2 cores)
+  4. part3_ql2d.py          -> part3_ql2d_results.json         (~20 min, 2 cores)
 
 Usage:
-  Full bit-for-bit reproduction (all 4 parts + all convergence levels):
+  Full reproduction (all 4 parts + all convergence levels):
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 reproduce.py
 
-  Fast check (Parts 1 + 2 complete, plus linear Vlasov benchmark & L1 2D QL check, ~60 s):
+  Fast check (Parts 1 + 2 complete, plus Vlasov L2 & 2D QL L1 checks, ~3 min):
     OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 python3 reproduce.py --fast
 """
 
@@ -28,7 +28,7 @@ import time
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--fast", action="store_true",
-                        help="Run Parts 1 & 2 completely + quick Vlasov & 2D-QL verification (~60s)")
+                        help="Run Parts 1 & 2 completely + quick Vlasov & 2D-QL verification (~3 min)")
     args = parser.parse_args()
 
     here = os.path.dirname(os.path.abspath(__file__))
@@ -65,7 +65,7 @@ def main():
 
     steps = [
         ("Part 1: Exact Vlasov-Poisson Dispersion & Persistence", "part1_dispersion.py"),
-        ("Part 2: Conservation Bounds & Scale-Separation Regime Map", "part2_regime_theory.py"),
+        ("Part 2: Exact Balance Identity, Conditional Drag Estimates & Regime Map", "part2_regime_theory.py"),
         ("Part 3A: Converged 1D1V Continuum Vlasov-Poisson Suite", "part3_vlasov_suite.py"),
         ("Part 3B: Converged 2D Oblique-Cone Quasilinear Suite", "part3_ql2d.py"),
     ]
