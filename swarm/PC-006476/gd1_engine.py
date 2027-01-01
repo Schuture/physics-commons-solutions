@@ -456,6 +456,17 @@ def integrate_single_particle_to_time(w_today, t_target, p, lmc_pos, t_grid):
 
 
 @njit(parallel=True, fastmath=False)
+def integrate_particles_to_times(w_batch, t_targets, p, lmc_pos, t_grid):
+    n = w_batch.shape[0]
+    out = np.empty((n, 6), dtype=np.float64)
+    for j in prange(n):
+        res = integrate_single_particle_to_time(w_batch[j], t_targets[j], p, lmc_pos, t_grid)
+        for k in range(6):
+            out[j, k] = res[k]
+    return out
+
+
+@njit(parallel=True, fastmath=False)
 def integrate_stream_hybrid_exact(
     w_init, step_init, t_grid, p, lmc_pos,
     dir_m, dir_rs, dir_rt, dir_prof, dir_timp, dir_twin, dir_x0, dir_v0,
@@ -658,3 +669,244 @@ def run_hybrid_sim(wic, sic, tg, p, lmc_p, sub_tuple, m_split=1e7):
         m[is_dir], rs[is_dir], rt[is_dir], prof[is_dir], timp[is_dir], twin[is_dir], x0[is_dir], v0[is_dir],
         m[is_imp], rs[is_imp], rt[is_imp], prof[is_imp], imp_steps, x0[is_imp], v0[is_imp]
     )
+
+
+# Shifted present-day GD-1 progenitor state at phi1 = -40 deg along the fitted orbit
+W0_GD1_M40 = np.array([
+    -12.755049504457023, -0.6574789674003431, 6.015485175889992,
+    -0.06958470163032651, -0.23013804795823892, -0.12570190985072022
+], dtype=np.float64)
+
+# Four parametric 5-8 Gyr stream/host configurations and their prior weights
+CONFIG_SPECS = {
+    'A_static_5Gyr_2e4':    dict(w0=W0_GD1_M25, t_age=5000.0, m_sat=2.0e4, mw_mode='static',            weight=0.45,  l_obs=15.0, ic_seed=101),
+    'B_static_8Gyr_5e4':    dict(w0=W0_GD1_M25, t_age=8000.0, m_sat=5.0e4, mw_mode='static',            weight=0.20,  l_obs=15.0, ic_seed=202),
+    'C_prog40_6Gyr_3e4':    dict(w0=W0_GD1_M40, t_age=6000.0, m_sat=3.0e4, mw_mode='static',            weight=0.175, l_obs=15.0, ic_seed=303),
+    'D_evolLMC_triax_5Gyr': dict(w0=W0_GD1_M25, t_age=5000.0, m_sat=2.0e4, mw_mode='evolving_triax_lmc', weight=0.175, l_obs=15.0, ic_seed=404),
+}
+
+
+def measure_density_morphology(p1_in, dp2_in, weights=None, nbins=32, poly_deg=3):
+    """
+    Unified 1D longitudinal density power spectrum P_dd(k) and 2D stream morphology
+    extractor applied identically to real Gaia DR3 / DESI DR2 catalogs and simulated streams
+    over phi1 in [-64, 0] deg, |dp2| < 2.0 deg.
+    """
+    p1 = np.asarray(p1_in, dtype=np.float64)
+    dp2 = np.asarray(dp2_in, dtype=np.float64)
+    w = np.ones_like(p1) if weights is None else np.asarray(weights, dtype=np.float64)
+
+    m = (p1 >= -64.0) & (p1 < 0.0) & (np.abs(dp2) < 2.0) & np.isfinite(p1) & np.isfinite(dp2) & np.isfinite(w) & (w > 0)
+    p1, dp2, w = p1[m], dp2[m], w[m]
+    n_tot = len(p1)
+    if n_tot < 40:
+        return dict(
+            N_range=int(n_tot), P_lowk=np.nan, P_lowk_1621=np.nan, P_midk=np.nan, P_shot=np.nan,
+            P_lowk_raw=np.nan, P_midk_raw=np.nan,
+            gap_depth=np.nan, gap_narrow=np.nan, gap_phi1=np.nan,
+            max_spur=np.nan, spur_phi1=np.nan, mean_off=np.nan,
+            gd1_spur_asym=np.nan, gd1_spur_pos_frac=np.nan,
+            widths_3bin=[np.nan, np.nan, np.nan], wid_med=np.nan, wid_max=np.nan,
+            wiggle_rms=np.nan, freqs=[], P_raw=[], P_sub=[], core_frac=[], core_cen=[]
+        )
+
+    L = 64.0
+    dx = L / nbins
+    edges = np.linspace(-64.0, 0.0, nbins + 1)
+    cen = 0.5 * (edges[:-1] + edges[1:])
+    cnts, _ = np.histogram(p1, bins=edges, weights=w)
+    cnts_w2, _ = np.histogram(p1, bins=edges, weights=w * w)
+    sm = np.maximum(np.poly1d(np.polyfit(cen, cnts, poly_deg))(cen), 0.15 * max(np.mean(cnts), 1e-6))
+    delta = cnts / sm - 1.0
+    win = np.hanning(nbins)
+    wn = float(np.mean(win ** 2))
+    freqs = np.fft.rfftfreq(nbins, d=dx)
+    P_raw = (L / (nbins ** 2 * wn)) * (np.abs(np.fft.rfft(delta * win)) ** 2)
+    P_shot = float(dx * np.mean((win ** 2) * (cnts_w2 / (sm ** 2))) / wn)
+    P_sub = P_raw - P_shot
+
+    m_low = (freqs >= 1.0 / 32.0 - 1e-9) & (freqs <= 1.0 / 16.0 + 1e-9)
+    m_low1621 = (freqs >= 1.0 / 22.0) & (freqs <= 1.0 / 15.5)
+    m_mid = (freqs > 1.0 / 16.0 + 1e-9) & (freqs <= 1.0 / 6.4 + 1e-9)
+    P_lowk = float(np.mean(P_sub[m_low]))
+    P_lowk_1621 = float(np.mean(P_sub[m_low1621])) if np.any(m_low1621) else P_lowk
+    P_midk = float(np.mean(P_sub[m_mid]))
+
+    # Core (|dp2| < 0.6 deg) 6-deg smoothed and 2-deg unsmoothed gap depth
+    core = np.abs(dp2) < 0.6
+    c_core, _ = np.histogram(p1[core], bins=edges, weights=w[core])
+    base_cc = np.maximum(np.poly1d(np.polyfit(cen, c_core, poly_deg))(cen), 0.20 * max(np.mean(c_core), 1e-6))
+    c_frac = c_core / base_cc
+    sm3 = np.convolve(c_frac, np.ones(3) / 3.0, mode='same')
+    i_min = 2 + int(np.argmin(sm3[2:-2]))
+    gap_depth = float(1.0 - sm3[i_min])
+    gap_narrow = float(1.0 - np.min(c_frac[2:-2]))
+    gap_phi1 = float(cen[i_min])
+
+    # Sliding 12-deg window one-sided spur asymmetry (0.45 <= |dp2| < 1.8 deg)
+    best_sp, best_sp_p1 = 0.0, -36.0
+    off_fracs = []
+    for p1c in np.arange(-56.0, -7.9, 2.0):
+        mw = (p1 >= p1c - 6.0) & (p1 < p1c + 6.0)
+        wtot = float(np.sum(w[mw]))
+        if np.sum(mw) < 10 or wtot <= 0:
+            continue
+        wpos = float(np.sum(w[mw & (dp2 >= 0.45) & (dp2 < 1.8)]))
+        wneg = float(np.sum(w[mw & (dp2 <= -0.45) & (dp2 > -1.8)]))
+        asym = abs(wpos - wneg) / wtot
+        off_fracs.append((wpos + wneg) / wtot)
+        if asym > best_sp:
+            best_sp = asym
+            best_sp_p1 = float(p1c)
+    mean_off = float(np.mean(off_fracs)) if off_fracs else np.nan
+
+    # GD-1 nominal spur window [-42, -28] deg
+    mgd = (p1 >= -42.0) & (p1 < -28.0)
+    wgd = float(np.sum(w[mgd]))
+    if wgd > 0:
+        wgd_p = float(np.sum(w[mgd & (dp2 >= 0.45) & (dp2 < 1.8)]))
+        wgd_n = float(np.sum(w[mgd & (dp2 <= -0.45) & (dp2 > -1.8)]))
+        gd1_spur_asym = abs(wgd_p - wgd_n) / wgd
+        gd1_spur_pos_frac = wgd_p / wgd
+    else:
+        gd1_spur_asym, gd1_spur_pos_frac = np.nan, np.nan
+
+    # 3-bin thin MAD width (|dp2| < 1.5 deg)
+    widths_3bin = []
+    for a, b in [(-60.0, -40.0), (-40.0, -20.0), (-20.0, 0.0)]:
+        mb = (p1 >= a) & (p1 < b) & (np.abs(dp2) < 1.5)
+        if np.sum(mb) >= 8:
+            x = dp2[mb]
+            widths_3bin.append(float(1.4826 * np.median(np.abs(x - np.median(x)))))
+        else:
+            widths_3bin.append(np.nan)
+    wid_med = float(np.nanmedian(widths_3bin))
+    wid_max = float(np.nanmax(widths_3bin))
+
+    # 4-deg binned core centroid wiggle RMS (std of medians in |dp2| < 0.6 deg)
+    e4 = np.linspace(-64.0, 0.0, 17)
+    meds = []
+    for i in range(16):
+        mb = (p1 >= e4[i]) & (p1 < e4[i + 1]) & (np.abs(dp2) < 0.6)
+        if np.sum(mb) >= 5:
+            meds.append(float(np.median(dp2[mb])))
+    wiggle_rms = float(np.std(meds)) if len(meds) >= 6 else np.nan
+
+    return dict(
+        N_range=int(n_tot),
+        P_lowk=P_lowk, P_lowk_1621=P_lowk_1621, P_midk=P_midk, P_shot=P_shot,
+        P_lowk_raw=float(np.mean(P_raw[m_low])), P_midk_raw=float(np.mean(P_raw[m_mid])),
+        gap_depth=gap_depth, gap_narrow=gap_narrow, gap_phi1=gap_phi1,
+        max_spur=float(best_sp), spur_phi1=float(best_sp_p1), mean_off=mean_off,
+        gd1_spur_asym=float(gd1_spur_asym), gd1_spur_pos_frac=float(gd1_spur_pos_frac),
+        widths_3bin=widths_3bin, wid_med=wid_med, wid_max=wid_max,
+        wiggle_rms=wiggle_rms,
+        freqs=[float(x) for x in freqs], P_raw=[float(x) for x in P_raw], P_sub=[float(x) for x in P_sub],
+        core_frac=[float(x) for x in c_frac], core_cen=[float(x) for x in cen],
+    )
+
+
+def measure_stream_observables_full(w_fin, poly_p2_u, poly_v_u, rng_sub=None, n_gaia=952):
+    """
+    Full 35-observable kinematic + 1D P_dd(k) + 2D morphology extractor for simulated streams,
+    using the exact same measure_density_morphology() applied to real Gaia DR3 data, plus
+    exact N=952 Gaia finite-sample subsampling (_g suffix).
+    """
+    p1, p2, _, _, _, vg = galcen_to_gd1_obs(w_fin[:, :3], w_fin[:, 3:])
+    dv_u = vg - poly_v_u(p1)
+    dp2_u = p2 - poly_p2_u(p1)
+
+    bins3 = [(-60.0, -40.0), (-40.0, -20.0), (-20.0, 0.0)]
+    bins3_cen = [-50.0, -30.0, -10.0]
+
+    # Refit smooth 4th-order track to perturbed stream (as observers do)
+    in_r = (p1 >= -68.0) & (p1 <= 8.0) & (np.abs(dp2_u) < 4.0) & (np.abs(dv_u) < 35.0)
+    if np.sum(in_r) < 60:
+        return None
+    pp2 = np.poly1d(np.polyfit(p1[in_r], p2[in_r], 4))
+    pv_f = np.poly1d(np.polyfit(p1[in_r], vg[in_r], 4))
+    dp2 = p2 - pp2(p1)
+    dv_f = vg - pv_f(p1)
+
+    sv_unp, sv_fit, sv_thin, sv_thin15, wid_unp, cnts3 = [], [], [], [], [], []
+    for a, b in bins3:
+        m_u = (p1 >= a) & (p1 < b) & (np.abs(dv_u) < 30.0) & (np.abs(dp2_u) < 3.0)
+        m_f = (p1 >= a) & (p1 < b) & (np.abs(dv_f) < 30.0) & (dp2 > -0.75) & (dp2 < 2.0)
+        m_t = (p1 >= a) & (p1 < b) & (np.abs(dv_f) < 30.0) & (np.abs(dp2) < 0.75)
+        m_t15 = (p1 >= a) & (p1 < b) & (np.abs(dv_f) < 15.0) & (np.abs(dp2) < 0.75)
+        cnts3.append(int(np.sum(m_u)))
+        sv_unp.append(float(np.std(dv_u[m_u])) if np.sum(m_u) >= 8 else np.nan)
+        sv_fit.append(float(np.std(dv_f[m_f])) if np.sum(m_f) >= 8 else np.nan)
+        sv_thin.append(float(np.std(dv_f[m_t])) if np.sum(m_t) >= 8 else np.nan)
+        sv_thin15.append(float(np.std(dv_f[m_t15])) if np.sum(m_t15) >= 8 else np.nan)
+        if np.sum(m_u) >= 8:
+            x = dp2_u[m_u]
+            wid_unp.append(float(1.4826 * np.median(np.abs(x - np.median(x)))))
+        else:
+            wid_unp.append(np.nan)
+
+    bin_ratio = float(min(cnts3) / max(max(cnts3), 1))
+
+    def _rloc(sv_list):
+        if any(not np.isfinite(x) for x in sv_list):
+            return np.nan
+        s = sorted(sv_list)
+        return float(s[2] / max(0.5 * (s[0] + s[1]), 1e-6))
+
+    # 6-bin 10-deg dispersion localization
+    sv6 = []
+    for a in range(-60, 0, 10):
+        m6 = (p1 >= a) & (p1 < a + 10) & (np.abs(dv_u) < 30.0) & (np.abs(dp2_u) < 3.0)
+        sv6.append(float(np.std(dv_u[m6])) if np.sum(m6) >= 6 else np.nan)
+    R_loc_6 = float(np.nanmax(sv6) / max(np.nanmedian(sv6), 1e-6)) if np.any(np.isfinite(sv6)) else np.nan
+
+    # Intrinsic density & morphology
+    m_d = (p1 >= -64.0) & (p1 < 0.0) & (np.abs(dp2) < 2.0) & (np.abs(dv_u) < 30.0)
+    p1_d, dp2_d = p1[m_d], dp2[m_d]
+    dm = measure_density_morphology(p1_d, dp2_d)
+
+    # Gaia N=952 subsampled density & morphology
+    if rng_sub is not None and len(p1_d) > n_gaia:
+        idx_g = rng_sub.choice(len(p1_d), size=n_gaia, replace=False)
+        dmg = measure_density_morphology(p1_d[idx_g], dp2_d[idx_g])
+    else:
+        dmg = dm
+
+    i_svmax = int(np.nanargmax(sv_unp)) if np.any(np.isfinite(sv_unp)) else 1
+    p1_svmax = bins3_cen[i_svmax]
+
+    return {
+        'sv_unp': sv_unp,
+        'sv_fit': sv_fit,
+        'sv_thin': sv_thin,
+        'sv_thin15': sv_thin15,
+        'wid_mad': dm['widths_3bin'],
+        'wid_max': dm['wid_max'],
+        'wid_med': dm['wid_med'],
+        'wid_unp_max': float(np.nanmax(wid_unp)),
+        'bin_ratio': bin_ratio,
+        'R_loc_unp': _rloc(sv_unp),
+        'R_loc_fit': _rloc(sv_fit),
+        'R_loc_thin': _rloc(sv_thin),
+        'R_loc_6': R_loc_6,
+        'P_lowk': dm['P_lowk'],
+        'P_lowk_1621': dm['P_lowk_1621'],
+        'P_midk': dm['P_midk'],
+        'gap_depth': dm['gap_depth'],
+        'gap_narrow': dm['gap_narrow'],
+        'max_spur': dm['max_spur'],
+        'mean_off': dm['mean_off'],
+        'wiggle_rms': dm['wiggle_rms'],
+        'coloc_spur_sv': float(abs(dm['spur_phi1'] - p1_svmax)) if np.isfinite(dm['spur_phi1']) else np.nan,
+        'coloc_gap_sv': float(abs(dm['gap_phi1'] - p1_svmax)) if np.isfinite(dm['gap_phi1']) else np.nan,
+        'P_lowk_g': dmg['P_lowk'],
+        'P_lowk_1621_g': dmg['P_lowk_1621'],
+        'P_midk_g': dmg['P_midk'],
+        'gap_depth_g': dmg['gap_depth'],
+        'gap_narrow_g': dmg['gap_narrow'],
+        'max_spur_g': dmg['max_spur'],
+        'mean_off_g': dmg['mean_off'],
+        'wiggle_rms_g': dmg['wiggle_rms'],
+        'coloc_spur_sv_g': float(abs(dmg['spur_phi1'] - p1_svmax)) if np.isfinite(dmg['spur_phi1']) else np.nan,
+        'coloc_gap_sv_g': float(abs(dmg['gap_phi1'] - p1_svmax)) if np.isfinite(dmg['gap_phi1']) else np.nan,
+    }
