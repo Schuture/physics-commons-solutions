@@ -11,15 +11,17 @@ import pandas as pd
 
 # Reuse helpers from 03_harvest_esgf_core.py
 import sys
-sys.path.insert(0, "code")
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _THIS_DIR)
 import importlib.util
-spec = importlib.util.spec_from_file_location("esgf_core", "code/03_harvest_esgf_core.py")
+spec = importlib.util.spec_from_file_location("esgf_core", os.path.join(_THIS_DIR, "03_harvest_esgf_core.py"))
 ec = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ec)
 
-TMP = ".tmp/eei/esgf_raw"
-OUT = "data"
+TMP = os.environ.get("EEI_TMP", ".tmp/eei/esgf_raw")
+OUT = os.environ.get("EEI_OUT", "data")
 os.makedirs(TMP, exist_ok=True)
+os.makedirs(OUT, exist_ok=True)
 
 def fetch_var_verbose(model, exp_id, mem_hint, var, y0, y1):
     params = {

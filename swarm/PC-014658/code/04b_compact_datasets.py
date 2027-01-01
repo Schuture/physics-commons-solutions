@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """
 Convert verbose gzipped long-format CSVs & 3D CERES 5-deg monthly array into ultra-compact
-lossless float32 binary .npz bundles so submission/PC-014658/data/ shrinks from ~150 MB to ~18 MB
+lossless float32 binary .npz bundles so data/ stays compact (~45 MB)
 and offline reproduction runs in ~15 seconds instead of 8 minutes.
 """
 import os, json, time
 import numpy as np
 import pandas as pd
 
-DATA = "data"
+DATA = os.environ.get("EEI_STAGE", "data")
+OUT  = os.environ.get("EEI_OUT", DATA)
+os.makedirs(OUT, exist_ok=True)
 t0 = time.time()
 
 def pack_monthly_df(df, key_cols, out_path):
@@ -58,15 +60,16 @@ d1 = pd.read_csv(f"{DATA}/cmip6_gcs_regional_monthly.csv.gz")
 d2 = pd.read_csv(f"{DATA}/cmip6_esgf_core_regional_monthly.csv.gz")
 dc = pd.concat([d1, d2], ignore_index=True).drop_duplicates(
     subset=["model", "exp", "member", "year", "month", "var", "region"], keep="first")
-pack_monthly_df(dc, ["model", "exp", "member", "var", "region"], f"{DATA}/cmip6_monthly_bundle.npz")
+pack_monthly_df(dc, ["model", "exp", "member", "var", "region"], f"{OUT}/cmip6_monthly_bundle.npz")
 
 # 2. Pack piControl
 dp = pd.read_csv(f"{DATA}/cmip6_gcs_picontrol_monthly.csv.gz")
-pack_monthly_df(dp, ["model", "member", "var", "region"], f"{DATA}/cmip6_picontrol_bundle.npz")
+pack_monthly_df(dp, ["model", "member", "var", "region"], f"{OUT}/cmip6_picontrol_bundle.npz")
 
-# 3. Pack clisccp CRK
-dk = pd.read_csv(f"{DATA}/cmip6_clisccp_crk_monthly.csv.gz")
-pack_monthly_df(dk, ["model", "exp", "member", "var", "region"], f"{DATA}/cmip6_clisccp_crk_bundle.npz")
+# 3. Pack clisccp CRK (if raw monthly CSV is present; 04_clisccp_crk_decomp.py also packs directly)
+if os.path.exists(f"{DATA}/cmip6_clisccp_crk_monthly.csv.gz"):
+    dk = pd.read_csv(f"{DATA}/cmip6_clisccp_crk_monthly.csv.gz")
+    pack_monthly_df(dk, ["model", "exp", "member", "var", "region"], f"{OUT}/cmip6_clisccp_crk_bundle.npz")
 
 # 4. Pack CERES Ed4.2.1, Ed4.2, and ERSSTv5 5-deg trend maps + zonal series into ONE tiny 5-deg NPZ (<5 MB!)
 c5 = np.load(f"{DATA}/ceres_ebaf_4_2_1_5deg.npz")
@@ -98,6 +101,6 @@ for fn in ["cmip6_gcs_5deg_trends.npz", "cmip6_esgf_core_5deg_trends.npz"]:
     for k in z.files:
         if k not in maps_all:
             maps_all[k] = z[k].astype(np.float32)
-np.savez_compressed(f"{DATA}/maps_5deg_trends_bundle.npz", **maps_all)
-print(f"  Packed maps_5deg_trends_bundle.npz: {len(maps_all)} arrays -> {os.path.getsize(f'{DATA}/maps_5deg_trends_bundle.npz')/1e6:.2f} MB")
+np.savez_compressed(f"{OUT}/maps_5deg_trends_bundle.npz", **maps_all)
+print(f"  Packed maps_5deg_trends_bundle.npz: {len(maps_all)} arrays -> {os.path.getsize(f'{OUT}/maps_5deg_trends_bundle.npz')/1e6:.2f} MB")
 print(f"Done compacting in {time.time()-t0:.1f}s!")

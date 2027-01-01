@@ -7,23 +7,43 @@ Extracts:
   - 15+ models amip (2000-2014) [plus all other GCS amip models up to 30 total]
   - GFDL-CM4 RFMIP piClim-histall / histaer / histghg / histnat (2000-2025)
   - All 22 models piControl (up to 500 yrs, global+NH+SH+TROP monthly for drift & internal variability)
-Saves compact reduced CSV.GZ + 5-deg trend NPZ directly to submission/PC-014658/data/.
+Saves compact reduced CSV.GZ + 5-deg trend NPZ directly to data/.
 """
-import os, sys, ctypes, struct, json, time, re
+import os, sys, ctypes, struct, json, time, re, gc, gzip
 import requests
 import numpy as np
 import pandas as pd
 
-TMP = ".tmp/eei"
-OUT = "data"
+import glob
+from concurrent.futures import ThreadPoolExecutor
+
+TMP = os.environ.get("EEI_TMP", ".tmp/eei")
+OUT = os.environ.get("EEI_OUT", "data")
 os.makedirs(OUT, exist_ok=True)
 
-libblosc = ctypes.CDLL("<path>")
-libblosc.blosc_decompress.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
-libblosc.blosc_decompress.restype = ctypes.c_int
+_blosc_decode_fn = None
+try:
+    import imagecodecs as _imagecodecs
+    _blosc_decode_fn = _imagecodecs.blosc_decode
+except ImportError:
+    try:
+        import blosc as _blosc
+        _blosc_decode_fn = _blosc.decompress
+    except ImportError:
+        _libblosc = None
+        for _cand in ["libblosc.so", "libblosc.so.1"] + glob.glob("/usr/lib*/libblosc*.so*") + glob.glob(os.path.join(sys.prefix, "lib", "**", "*libblosc-*.so*"), recursive=True):
+            try:
+                _libblosc = ctypes.CDLL(_cand)
+                _libblosc.blosc_decompress.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t]
+                _libblosc.blosc_decompress.restype = ctypes.c_int
+                break
+            except OSError:
+                continue
+        if _libblosc is None:
+            raise RuntimeError("No blosc decoder found (install imagecodecs, blosc, or libblosc)")
 
 SESSION = requests.Session()
-adapter = requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8, max_retries=3)
+adapter = requests.adapters.HTTPAdapter(pool_connections=32, pool_maxsize=32, max_retries=3)
 SESSION.mount("https://", adapter)
 
 REGIONS = {
@@ -47,9 +67,11 @@ REGIONS = {
 PIC_REGIONS = ["GLB", "NH", "SH", "TROP", "NH_MID", "SH_MID"]
 
 def blosc_decompress(buf):
+    if _blosc_decode_fn is not None:
+        return bytes(_blosc_decode_fn(buf))
     nbytes = struct.unpack('<I', buf[4:8])[0]
     out = ctypes.create_string_buffer(nbytes)
-    ret = libblosc.blosc_decompress(buf, out, nbytes)
+    ret = _libblosc.blosc_decompress(buf, out, nbytes)
     if ret != nbytes:
         raise RuntimeError(f"blosc_decompress failed: {ret} != {nbytes}")
     return out.raw
@@ -168,8 +190,8 @@ def read_zarr_3d_slice(zurl, var, y_start, y_end, max_years=None):
     dtype = np.dtype(zm["dtype"])
     fv = zm.get("fill_value", None)
 
-    out_chunks = []
-    for ci in range(c0, c1 + 1):
+    out_chunks = [None] * (c1 - c0 + 1)
+    def _fetch_c(ci):
         t_chunk_start = ci * ct
         t_chunk_len = min(ct, nt - t_chunk_start)
         if nc_lat == 1 and nc_lon == 1:
@@ -188,10 +210,16 @@ def read_zarr_3d_slice(zurl, var, y_start, y_end, max_years=None):
                     jl = min(clat, nlat - j * clat)
                     kl = min(clon, nlon - k * clon)
                     full_c[:, j*clat:j*clat+jl, k*clon:k*clon+kl] = sub[:t_chunk_len, :jl, :kl]
-        # slice local bounds
         lo = max(0, i0 - t_chunk_start)
         hi = min(t_chunk_len, i1 - t_chunk_start)
-        out_chunks.append(full_c[lo:hi].astype(np.float32))
+        return ci - c0, full_c[lo:hi].astype(np.float32)
+
+    if c1 > c0:
+        with ThreadPoolExecutor(max_workers=min(4, c1 - c0 + 1)) as ex:
+            for idx_c, chunk_arr in ex.map(_fetch_c, range(c0, c1 + 1)):
+                out_chunks[idx_c] = chunk_arr
+    else:
+        _, out_chunks[0] = _fetch_c(c0)
     arr = np.concatenate(out_chunks, axis=0)
     if fv is not None and isinstance(fv, (int, float)) and np.isfinite(fv):
         arr[arr == fv] = np.nan
@@ -288,18 +316,43 @@ def main():
     m_amip = models_with("amip", toa6)
     m_pic  = models_with("piControl", toa5)
 
-    # Cap members per model: up to 3 for multi-member models (~38 runs across 22 models, finishes in ~6-7 min!)
+    # Cap members per model: up to 3 for multi-member models
     MAX_MEM = 3
 
-    all_rows = []
     trend_maps = {}
+    csv_path = f"{OUT}/cmip6_gcs_regional_monthly.csv.gz"
+    csv_f = gzip.open(csv_path, "wt", compresslevel=4)
+    csv_f.write("model,exp,member,year,month,var,region,val\n")
+    total_rows = 0
+
+    def combine_derived(d_in, keys_out):
+        out = {
+            "N_all": d_in["rsdt"] - d_in["rsut"] - d_in["rlut"],
+            "S_all": d_in["rsdt"] - d_in["rsut"],
+            "L_all": -d_in["rlut"],
+            "S_clr": d_in["rsdt"] - d_in["rsutcs"],
+            "L_clr": -d_in["rlutcs"],
+            "N_clr": d_in["rsdt"] - d_in["rsutcs"] - d_in["rlutcs"],
+            "S_cre": d_in["rsutcs"] - d_in["rsut"],
+            "L_cre": d_in["rlutcs"] - d_in["rlut"],
+            "N_cre": (d_in["rsutcs"] - d_in["rsut"]) + (d_in["rlutcs"] - d_in["rlut"]),
+        }
+        if "ts" in d_in:
+            out["ts"] = d_in["ts"]
+        return {k: out[k] for k in keys_out if k in out}
 
     def process_run(source_id, exp_label, member_id, exp_slices, do_map=True):
-        """exp_slices: list of (exp_id, y0, y1). Reads all 6 vars, computes derived fields + regional means."""
-        var_arrays = {}
-        lat = lon = yrs_all = mos_all = None
+        """Stream one variable at a time to keep peak RAM < 300 MB even on 360x720 HR models."""
+        nonlocal total_rows
+        rm_raw = {}       # var -> dict[reg -> (T,)]
+        m24_raw = {}      # var -> (36, 72)
+        m14_raw = {}      # var -> (36, 72)
+        yrs_all = mos_all = None
+        want_m24 = do_map and exp_label in ("hist_ssp245", "piClim-histall", "piClim-histaer", "piClim-histghg")
+
         for v in toa6:
-            parts = []; y_parts = []; m_parts = []
+            parts, y_parts, m_parts = [], [], []
+            lat = lon = None
             for exp_id, y0, y1 in exp_slices:
                 zurl = pick_zstore(df, source_id, exp_id, member_id, v)
                 if zurl is None:
@@ -309,52 +362,48 @@ def main():
                     return False
                 parts.append(arr); y_parts.append(ys); m_parts.append(ms)
                 lat, lon = lt, ln
-            var_arrays[v] = np.concatenate(parts, axis=0)
-            yrs_all = np.concatenate(y_parts)
-            mos_all = np.concatenate(m_parts)
-        # Verify alignment
-        nt = min(len(var_arrays[v]) for v in toa6)
-        yrs_all = yrs_all[:nt]; mos_all = mos_all[:nt]
-        rsdt = var_arrays["rsdt"][:nt]
-        rsut = var_arrays["rsut"][:nt]
-        rlut = var_arrays["rlut"][:nt]
-        rsutcs = var_arrays["rsutcs"][:nt]
-        rlutcs = var_arrays["rlutcs"][:nt]
-        ts = var_arrays["ts"][:nt]
+            arr_full = np.concatenate(parts, axis=0)
+            ys_v = np.concatenate(y_parts); ms_v = np.concatenate(m_parts)
+            del parts
+            if yrs_all is None:
+                yrs_all, mos_all = ys_v, ms_v
+            rm_raw[v] = region_means_fast(arr_full, lat, lon)
+            if want_m24:
+                t24 = compute_5deg_trend(arr_full, ys_v, ms_v, lat, lon, 2001, 2024)
+                if t24 is not None: m24_raw[v] = t24.astype(np.float64)
+            if do_map:
+                t14 = compute_5deg_trend(arr_full, ys_v, ms_v, lat, lon, 2001, 2014)
+                if t14 is not None: m14_raw[v] = t14.astype(np.float64)
+            del arr_full
 
-        derived = {
-            "N_all": rsdt - rsut - rlut,
-            "S_all": rsdt - rsut,
-            "L_all": -rlut,
-            "S_clr": rsdt - rsutcs,
-            "L_clr": -rlutcs,
-            "N_clr": rsdt - rsutcs - rlutcs,
-            "S_cre": rsutcs - rsut,
-            "L_cre": rlutcs - rlut,
-            "N_cre": (rsutcs - rsut) + (rlutcs - rlut),
-            "ts": ts,
-        }
-        # Physical sanity check on rsdt & ts
-        rm_rsdt = region_means_fast(rsdt, lat, lon, ["GLB"])["GLB"].mean()
-        rm_ts = region_means_fast(ts, lat, lon, ["GLB"])["GLB"].mean()
+        nt = min(len(rm_raw[v]["GLB"]) for v in toa6)
+        yrs_all = yrs_all[:nt]; mos_all = mos_all[:nt]
+        rm_rsdt = float(rm_raw["rsdt"]["GLB"][:nt].mean())
+        rm_ts = float(rm_raw["ts"]["GLB"][:nt].mean())
         if not (335 < rm_rsdt < 346 and 270 < rm_ts < 300):
             print(f"  WARN sanity {source_id} {exp_label} {member_id}: rsdt={rm_rsdt:.1f}, ts={rm_ts:.1f}")
 
-        # Regional time series
-        for k, arr in derived.items():
-            rm = region_means_fast(arr, lat, lon)
-            for reg, series in rm.items():
+        # Combine exact linear regional means and stream directly to gzip CSV
+        keys_ts = ["N_all", "S_all", "L_all", "S_clr", "L_clr", "N_clr", "S_cre", "L_cre", "N_cre", "ts"]
+        keys_mp = ["N_all", "S_all", "L_all", "S_clr", "L_clr", "S_cre", "L_cre", "ts"]
+        buf_lines = []
+        for reg in REGIONS.keys():
+            reg_in = {v: rm_raw[v][reg][:nt] for v in toa6}
+            der_reg = combine_derived(reg_in, keys_ts)
+            for k, series in der_reg.items():
                 for i in range(nt):
-                    all_rows.append((source_id, exp_label, member_id, int(yrs_all[i]), int(mos_all[i]), k, reg, float(series[i])))
-            # Save 5-deg trend maps for first member only (keeps NPZ compact!)
-            if do_map and k in ["N_all", "S_all", "L_all", "S_clr", "L_clr", "S_cre", "L_cre", "ts"]:
-                if exp_label in ("hist_ssp245", "piClim-histall", "piClim-histaer", "piClim-histghg"):
-                    tr24 = compute_5deg_trend(arr, yrs_all, mos_all, lat, lon, 2001, 2024)
-                    if tr24 is not None:
-                        trend_maps[f"{source_id}__{exp_label}__2001_2024__{k}"] = tr24
-                tr14 = compute_5deg_trend(arr, yrs_all, mos_all, lat, lon, 2001, 2014)
-                if tr14 is not None:
-                    trend_maps[f"{source_id}__{exp_label}__2001_2014__{k}"] = tr14
+                    buf_lines.append(f"{source_id},{exp_label},{member_id},{int(yrs_all[i])},{int(mos_all[i])},{k},{reg},{float(series[i]):.8g}\n")
+        csv_f.writelines(buf_lines)
+        total_rows += len(buf_lines)
+        del buf_lines
+
+        if want_m24 and len(m24_raw) == len(toa6):
+            for k, arr_m in combine_derived(m24_raw, keys_mp).items():
+                trend_maps[f"{source_id}__{exp_label}__2001_2024__{k}"] = arr_m.astype(np.float32)
+        if do_map and len(m14_raw) == len(toa6):
+            for k, arr_m in combine_derived(m14_raw, keys_mp).items():
+                trend_maps[f"{source_id}__{exp_label}__2001_2014__{k}"] = arr_m.astype(np.float32)
+        gc.collect()
         return True
 
     # 1. Historical + SSP2-4.5 (2000-2025) across all 22 GCS models!
@@ -362,7 +411,6 @@ def main():
     paired_245 = {m: mems for m, mems in paired_245.items() if mems}
     print(f"=== HARVESTING {len(paired_245)} MODELS historical+ssp245 (2000-2025) ===")
     for m, mems in paired_245.items():
-        # Pick r1i1p1f1/f2/f3 first, up to MAX_MEM
         mems_sorted = sorted(mems, key=lambda x: (int(re.search(r'r(\d+)', x).group(1)), x))[:MAX_MEM]
         ok_n = 0
         for idx_m, mem in enumerate(mems_sorted):
@@ -408,47 +456,47 @@ def main():
             except Exception as e:
                 print(f"  ERR GFDL-CM4 {exp}: {e}")
 
-    # Save main GCS regional monthly dataset right away!
-    df_out = pd.DataFrame(all_rows, columns=["model", "exp", "member", "year", "month", "var", "region", "val"])
-    df_out.to_csv(f"{OUT}/cmip6_gcs_regional_monthly.csv.gz", index=False, compression="gzip")
+    csv_f.close()
     np.savez_compressed(f"{OUT}/cmip6_gcs_5deg_trends.npz", **trend_maps)
-    print(f"\nSaved cmip6_gcs_regional_monthly.csv.gz ({len(df_out)} rows) and {len(trend_maps)} 5-deg trend maps in {time.time()-t_start:.0f}s!")
+    print(f"\nSaved cmip6_gcs_regional_monthly.csv.gz ({total_rows} rows) and {len(trend_maps)} 5-deg trend maps in {time.time()-t_start:.0f}s!", flush=True)
 
-    # 5. piControl (up to 300 yrs per model, 6 regions) for exact drift & internal-variability distributions!
-    print(f"\n=== HARVESTING piControl (up to 300 yrs) FOR {len(paired_245)} MODELS ===")
-    pic_rows = []
+    # 5. piControl (250 yrs per model, 6 regions) — stream 1 variable at a time (< 200 MB RAM!)
+    print(f"\n=== HARVESTING piControl (250 yrs) FOR {len(paired_245)} MODELS ===")
+    pic_path = f"{OUT}/cmip6_gcs_picontrol_monthly.csv.gz"
+    pic_f = gzip.open(pic_path, "wt", compresslevel=4)
+    pic_f.write("model,member,year,month,var,region,val\n")
+    pic_total = 0
+    keys_pic = ["N_all", "S_all", "L_all", "S_clr", "L_clr", "S_cre", "L_cre"]
     for m in sorted(paired_245.keys()):
         if m not in m_pic: continue
         mem = sorted(m_pic[m], key=lambda x: (int(re.search(r'r(\d+)', x).group(1)), x))[0]
         try:
-            va = {}
-            lat = lon = yrs = mos = None
+            rm_p = {}
+            yrs = mos = None
             for v in toa5:
                 zurl = pick_zstore(df, m, "piControl", mem, v)
                 arr, lt, ln, ys, ms = read_zarr_3d_slice(zurl, v, 0, 9999, max_years=250)
-                va[v] = arr; lat, lon, yrs, mos = lt, ln, ys, ms
-            nt = min(len(va[v]) for v in toa5)
+                rm_p[v] = region_means_fast(arr, lt, ln, PIC_REGIONS)
+                yrs, mos = ys, ms
+                del arr
+            nt = min(len(rm_p[v]["GLB"]) for v in toa5)
             yrs, mos = yrs[:nt], mos[:nt]
-            derived_p = {
-                "N_all": va["rsdt"][:nt] - va["rsut"][:nt] - va["rlut"][:nt],
-                "S_all": va["rsdt"][:nt] - va["rsut"][:nt],
-                "L_all": -va["rlut"][:nt],
-                "S_clr": va["rsdt"][:nt] - va["rsutcs"][:nt],
-                "L_clr": -va["rlutcs"][:nt],
-                "S_cre": va["rsutcs"][:nt] - va["rsut"][:nt],
-                "L_cre": va["rlutcs"][:nt] - va["rlut"][:nt],
-            }
-            for k, arr in derived_p.items():
-                rm = region_means_fast(arr, lat, lon, PIC_REGIONS)
-                for reg, s in rm.items():
+            buf_p = []
+            for reg in PIC_REGIONS:
+                reg_in = {v: rm_p[v][reg][:nt] for v in toa5}
+                der_p = combine_derived(reg_in, keys_pic)
+                for k, s in der_p.items():
                     for i in range(nt):
-                        pic_rows.append((m, mem, int(yrs[i]), int(mos[i]), k, reg, float(s[i])))
+                        buf_p.append(f"{m},{mem},{int(yrs[i])},{int(mos[i])},{k},{reg},{float(s[i]):.8g}\n")
+            pic_f.writelines(buf_p)
+            pic_total += len(buf_p)
+            del buf_p, rm_p
+            gc.collect()
             print(f"  [piControl]   {m:18s}: {nt//12} yrs OK ({time.time()-t_start:.0f}s)", flush=True)
         except Exception as e:
             print(f"  ERR {m} piControl: {e}")
-    df_pic = pd.DataFrame(pic_rows, columns=["model", "member", "year", "month", "var", "region", "val"])
-    df_pic.to_csv(f"{OUT}/cmip6_gcs_picontrol_monthly.csv.gz", index=False, compression="gzip")
-    print(f"DONE Pillar 2! piControl rows={len(df_pic)} | total time={time.time()-t_start:.0f}s")
+    pic_f.close()
+    print(f"DONE Pillar 2! piControl rows={pic_total} | total time={time.time()-t_start:.0f}s", flush=True)
 
 if __name__ == "__main__":
     main()

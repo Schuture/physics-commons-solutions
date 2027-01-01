@@ -16,8 +16,8 @@ from scipy.io import netcdf_file
 import numpy as np
 import pandas as pd
 
-TMP = ".tmp/eei/esgf_raw"
-OUT = "data"
+TMP = os.environ.get("EEI_TMP", ".tmp/eei/esgf_raw")
+OUT = os.environ.get("EEI_OUT", "data")
 os.makedirs(TMP, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Publication-grade figures for PC-014658 saved to submission/PC-014658/figures/.
+Publication-grade figures for PC-014658 saved to figures/.
 Reads ONLY compact bundles in data/ and CSV tables in results/ (~4 seconds).
 """
 import os
@@ -218,12 +218,17 @@ def main():
            yerr=[sp.loc[c, "std"] for c in cats], capsize=2.5, label="amip-piForcing CRK (2001–2014, N=3)")
     cm14 = df_cm[(df_cm.window == "2001_2014") & (df_cm.scheme == "central")].iloc[0]
     cm24 = df_cm[(df_cm.window == "2001_2024") & (df_cm.scheme == "central")].iloc[0]
+    cm14_35 = df_cm[(df_cm.window == "2001_2014") & (df_cm.scheme == "central_cTq035")].iloc[0]
+    cm24_35 = df_cm[(df_cm.window == "2001_2024") & (df_cm.scheme == "central_cTq035")].iloc[0]
     ax.scatter([0, 5], [cm14["SW_cld_obs"], cm14["LW_cld_obs"]], marker="D", s=65, color="#1b4f72", zorder=6, label="CERES True Cloud (mask-adj, 2001–2014)")
     ax.scatter([0, 5], [cm24["SW_cld_obs"], cm24["LW_cld_obs"]], marker="*", s=165, color="#922b21", zorder=7, label="CERES True Cloud (mask-adj, 2001–2024)")
+    # Show c_Tq = 0.35–0.55 sensitivity range on global CERES mask-adjusted LW cloud trend
+    ax.vlines(5.0, min(cm14["LW_cld_obs"], cm14_35["LW_cld_obs"]), max(cm14["LW_cld_obs"], cm14_35["LW_cld_obs"]), color="#1b4f72", lw=2.2, zorder=5)
+    ax.vlines(5.0, min(cm24["LW_cld_obs"], cm24_35["LW_cld_obs"]), max(cm24["LW_cld_obs"], cm24_35["LW_cld_obs"]), color="#922b21", lw=2.2, zorder=6)
     ax.axhline(0, color="black", lw=0.8)
     ax.set_xticks(xc); ax.set_xticklabels(clbls)
     ax.set_ylabel("Cloud Radiative Trend (W m⁻² decade⁻¹)")
-    ax.set_title("(b) Cloud-Type (CTP–τ) CRK Decomposition vs CERES True Cloud Response")
+    ax.set_title("(b) Model-Only Cloud-Type (CTP–τ) CRK Split vs Global CERES True Cloud")
     ax.legend(loc="upper right", fontsize=7.4, frameon=True)
     fig.tight_layout()
     fig.savefig(f"{FIG}/fig4_ecs_pattern_and_cloud_types.png", bbox_inches="tight")

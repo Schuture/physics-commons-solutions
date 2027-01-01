@@ -2,7 +2,7 @@
 """
 Pillar 1: Process CERES-EBAF Ed4.2.1 (2000-03 to 2025-09), CERES-EBAF Ed4.2 (2000-03 to 2023-10),
 NOAA ERSSTv5, NASA GISTEMP, IGCC ClimateIndicator ERF (1750-2025), and CICERO TOA Albedo/SurfT kernels.
-Saves compact, self-contained reduced datasets to submission/PC-014658/data/.
+Saves compact, self-contained reduced datasets to data/.
 """
 import os, glob, json
 import h5py
@@ -11,8 +11,8 @@ import pandas as pd
 from scipy.io import netcdf_file
 from scipy.interpolate import RegularGridInterpolator
 
-TMP = ".tmp/eei"
-OUT = "data"
+TMP = os.environ.get("EEI_TMP", ".tmp/eei")
+OUT = os.environ.get("EEI_OUT", "data")
 os.makedirs(OUT, exist_ok=True)
 
 # 16 Standardized Physical Regions (lon in [0, 360))
@@ -247,7 +247,7 @@ np.savez_compressed(f"{OUT}/ersstv5_5deg.npz", year=dates2000.year.values, month
                     lat=lat5, lon=lon5, sst=sst5)
 print(f"Saved ERSSTv5: {len(dates2000)} months ({dates2000[0].strftime('%Y-%m')} to {dates2000[-1].strftime('%Y-%m')})")
 
-# Copy compact IGCC ERF, GISTEMP, and Zelinka ECS/feedbacks JSON into submission/PC-014658/data/
+# Copy compact IGCC ERF, GISTEMP, and Zelinka ECS/feedbacks JSON into data/
 import shutil
 for src, dst in [
     (f"{TMP}/github/ERF_best.csv", f"{OUT}/igcc_ERF_best.csv"),
@@ -258,4 +258,4 @@ for src, dst in [
     (f"{TMP}/data_probe/zelinka_cmip56.json", f"{OUT}/zelinka_cmip56_ecs_fbks.json"),
 ]:
     shutil.copy2(src, dst)
-print("Copied IGCC ERF, GISTEMP, and Zelinka CMIP6 JSON to submission/PC-014658/data/")
+print("Copied IGCC ERF, GISTEMP, and Zelinka CMIP6 JSON to data/")

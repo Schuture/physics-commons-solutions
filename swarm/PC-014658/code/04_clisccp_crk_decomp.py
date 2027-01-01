@@ -21,9 +21,9 @@ import numpy as np
 import pandas as pd
 from scipy.interpolate import interp1d
 
-TMP = ".tmp/eei"
+TMP = os.environ.get("EEI_TMP", ".tmp/eei")
 RAW = f"{TMP}/clisccp_raw"
-OUT = "data"
+OUT = os.environ.get("EEI_OUT", "data")
 os.makedirs(RAW, exist_ok=True)
 os.makedirs(OUT, exist_ok=True)
 

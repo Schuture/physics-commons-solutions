@@ -3,8 +3,7 @@
 Master Statistical & Physical Attribution Engine for PC-014658:
 "Causes of the satellite-era model-observation gap in Earth's energy imbalance"
 
-100% offline, deterministic, fast (~15 s on <=2 threads) reproduction directly from the
-compact verified bundles in submission/PC-014658/data/.
+100% offline, deterministic reproduction directly from the compact verified bundles in data/.
 """
 import os, json, time
 import numpy as np
@@ -551,13 +550,22 @@ def main():
         lw_mask_ghg = -float(rf_g.loc["L_cre", "rf_ghg_mean"])
 
         # Central & sensitivity sweep over (alb_ratio, atm_mask_frac, lw_Tq_coeff, mod_sw_ratio_override, s_alb_override)
+        # Note: Raghuraman et al. (2023, J. Climate, Table 2 & Section 4d) show warming-induced T+q LW cloud masking
+        # makes raw LW CRE more negative (water-vapor masking exceeds Planck+lapse-rate masking), so recovering true
+        # LW cloud radiative change requires ADDING + c_tq * dTs alongside + lw_mask_ghg.
         for tag, r_alb, f_atm, c_tq, mod_sw_r_ovr, s_alb_ovr in [
             ("central", 0.67, 0.45, 0.55, None, None),
+            ("central_cTq045", 0.67, 0.45, 0.45, None, None),
+            ("central_cTq035", 0.67, 0.45, 0.35, None, None),
+            ("central_cTq020_5kern", 0.67, 0.45, 0.20, None, None),
             ("low_mask", 0.50, 0.35, 0.45, None, None),
+            ("low_mask_cTq035", 0.50, 0.35, 0.35, None, None),
             ("high_mask", 0.85, 0.55, 0.65, None, None),
             ("alb_low_010", 0.67, 0.45, 0.55, None, 0.10),
-            ("indep_low_mod050_cTq030", 0.50, 0.35, 0.30, 0.50, None),
-            ("indep_high_mod030_cTq065", 0.85, 0.55, 0.65, 0.30, None),
+            ("fixed_obs_mod050_cTq065", 0.67, 0.45, 0.65, 0.50, None),
+            ("fixed_obs_mod030_cTq030", 0.67, 0.45, 0.30, 0.30, None),
+            ("both_varied_low_mod050_cTq065", 0.50, 0.35, 0.65, 0.50, None),
+            ("both_varied_high_mod030_cTq030", 0.85, 0.55, 0.30, 0.30, None),
         ]:
             s_alb_use = s_alb_obs if s_alb_ovr is None else s_alb_ovr
             sw_m_alb_o = r_alb * s_alb_use
@@ -567,8 +575,8 @@ def main():
             eff_sw_ratio = sw_m_obs / g_w.loc["S_clr", "obs"] if g_w.loc["S_clr", "obs"] != 0 else 0.42
             eff_sw_ratio_mod = eff_sw_ratio if mod_sw_r_ovr is None else mod_sw_r_ovr
             sw_m_mod = eff_sw_ratio_mod * g_w.loc["S_clr", "mod_fam"]
-            lw_m_obs = lw_mask_ghg - c_tq * dTs_obs
-            lw_m_mod = lw_mask_ghg - c_tq * dTs_mod
+            lw_m_obs = lw_mask_ghg + c_tq * dTs_obs
+            lw_m_mod = lw_mask_ghg + c_tq * dTs_mod
 
             sw_cld_o = g_w.loc["S_cre", "obs"] + sw_m_obs
             sw_cld_m = g_w.loc["S_cre", "mod_fam"] + sw_m_mod
@@ -578,7 +586,9 @@ def main():
             noncld_o = g_w.loc["N_all", "obs"] - net_cld_o; noncld_m = g_w.loc["N_all", "mod_fam"] - net_cld_m
             gap_n = g_w.loc["N_all", "gap_fam"]
             cm_rows.append({
-                "window": wname, "scheme": tag, "dTs_obs": dTs_obs, "dTs_mod": dTs_mod,
+                "window": wname, "scheme": tag, "r_alb": r_alb, "f_atm": f_atm, "c_Tq": c_tq,
+                "eff_sw_ratio_obs": eff_sw_ratio, "eff_sw_ratio_mod": eff_sw_ratio_mod,
+                "dTs_obs": dTs_obs, "dTs_mod": dTs_mod,
                 "S_alb_all_k": s_alb_obs, "SW_mask_obs": sw_m_obs, "SW_mask_mod": sw_m_mod,
                 "LW_mask_ghg": lw_mask_ghg, "LW_mask_obs": lw_m_obs, "LW_mask_mod": lw_m_mod,
                 "SW_cld_obs": sw_cld_o, "SW_cld_mod": sw_cld_m, "SW_cld_gap": sw_cld_o - sw_cld_m,
@@ -592,6 +602,49 @@ def main():
             })
     df_cm = pd.DataFrame(cm_rows)
     df_cm.to_csv(f"{RES}/ceres_cloud_masking_budget.csv", index=False)
+
+    # LOFO (14-family) and 22-model piControl-drift-corrected robustness of corrected cloud-masking budget (2001-2024)
+    cm_rob_rows = []
+    m24_glb = df_mod[(df_mod.exp == "hist_ssp245") & (df_mod.window == "2001_2024") & (df_mod.region == "GLB")]
+    obs24_g = df_obs[(df_obs.edition == "Ed4.2.1") & (df_obs.window == "2001_2024") & (df_obs.region == "GLB")].set_index("var")["slope"]
+    rf24_g = df_rf[(df_rf.window == "2001_2024") & (df_rf.region == "GLB")].set_index("var")
+    lw_m_ghg24 = -float(rf24_g.loc["L_cre", "rf_ghg_mean"])
+    dTs_obs24 = compute_series_trend(df_gt, 2001, 2024)["slope"]
+    s_alb_obs24 = float(obs24_g["S_alb_k"])
+    pi_glb = df_drift[df_drift.region == "GLB"]
+    pi_mods22 = sorted(pi_glb["model"].unique())
+    drift22 = {v: dict(zip(pi_glb[pi_glb["var"] == v]["model"], pi_glb[pi_glb["var"] == v]["drift_slope"]))
+               for v in ["N_all", "S_clr", "S_cre", "L_cre", "ts"]}
+
+    def eval_cm_subset(label, sub_df, c_tq=0.55, r_alb=0.67, f_atm=0.45, dmap=None):
+        fm = {}
+        for v in ["N_all", "S_clr", "S_cre", "L_cre", "ts"]:
+            sv = sub_df[sub_df["var"] == v].copy()
+            if dmap is not None and v in dmap:
+                sv["slope"] = sv.apply(lambda r: r["slope"] - dmap[v].get(r["model"], 0.0), axis=1)
+            fm[v] = float(sv.groupby("family")["slope"].mean().mean())
+        sw_m_o = r_alb * s_alb_obs24 + f_atm * (obs24_g["S_clr"] - (s_alb_obs24 + r_alb * s_alb_obs24))
+        sw_m_m = (sw_m_o / obs24_g["S_clr"]) * fm["S_clr"]
+        sw_g = (obs24_g["S_cre"] + sw_m_o) - (fm["S_cre"] + sw_m_m)
+        lw_g = (obs24_g["L_cre"] + lw_m_ghg24 + c_tq * dTs_obs24) - (fm["L_cre"] + lw_m_ghg24 + c_tq * fm["ts"])
+        net_g = sw_g + lw_g
+        gap_n = float(obs24_g["N_all"] - fm["N_all"])
+        return {
+            "subset": label, "c_Tq": c_tq,
+            "n_models": int(sub_df["model"].nunique()), "n_families": int(sub_df["family"].nunique()),
+            "gap_N_all": gap_n, "SW_cld_gap": float(sw_g), "LW_cld_gap": float(lw_g),
+            "NET_cld_gap": float(net_g), "NONCLD_gap": float(gap_n - net_g),
+            "frac_net_gap_cld": float(net_g / gap_n), "frac_net_gap_noncld": float((gap_n - net_g) / gap_n),
+        }
+
+    cm_rob_rows.append(eval_cm_subset("full_26m_14f", m24_glb, c_tq=0.55))
+    for fam in sorted(m24_glb["family"].unique()):
+        cm_rob_rows.append(eval_cm_subset(f"lofo_drop_{fam}", m24_glb[m24_glb.family != fam], c_tq=0.55))
+    m24_pi22 = m24_glb[m24_glb.model.isin(pi_mods22)]
+    cm_rob_rows.append(eval_cm_subset("picontrol22_raw", m24_pi22, c_tq=0.55, dmap=None))
+    cm_rob_rows.append(eval_cm_subset("picontrol22_drift_corr", m24_pi22, c_tq=0.55, dmap=drift22))
+    cm_rob_rows.append(eval_cm_subset("picontrol22_drift_corr_cTq035", m24_pi22, c_tq=0.35, dmap=drift22))
+    pd.DataFrame(cm_rob_rows).to_csv(f"{RES}/cloud_masking_robustness.csv", index=False)
 
     # clisccp CRK trends
     k_vals = b_crk["vals"]; k_off = b_crk["offset"]; k_len = b_crk["length"]
@@ -609,6 +662,18 @@ def main():
     # =========================================================================
     # 8. ECS / FEEDBACK SCALING & 5-DEG SPATIAL COUPLING
     # =========================================================================
+    lat5, lon5 = b_maps["lat"].astype(np.float64), b_maps["lon"].astype(np.float64)
+    w5 = np.cos(np.deg2rad(lat5))[:, None] * np.ones((1, len(lon5)))
+    mask_oc60 = b_maps["ocean_mask"] & (np.abs(lat5)[:, None] <= 60.0)
+    mask_oc50 = b_maps["ocean_mask"] & (np.abs(lat5)[:, None] <= 50.0)
+    def wcorr_and_slope(X, Y, W):
+        valid = np.isfinite(X) & np.isfinite(Y)
+        x = X[valid]; y = Y[valid]; w = W[valid]; w = w / w.sum()
+        mx, my = np.sum(w * x), np.sum(w * y)
+        cov = np.sum(w * (x - mx) * (y - my))
+        vx, vy = np.sum(w * (x - mx)**2), np.sum(w * (y - my)**2)
+        return float(cov / np.sqrt(vx * vy)) if (vx > 0 and vy > 0) else np.nan, float(cov / vx) if vx > 0 else np.nan
+
     ecs_rows = []
     for mod in sorted(df_mod[(df_mod.exp == "hist_ssp245") & (df_mod.window == "2001_2024")]["model"].unique()):
         z_m = zel.get(mod, {})
@@ -626,22 +691,13 @@ def main():
             row["tr24_WP_minus_EP"] = float(sub_ts["WPAC"] - sub_ts["EPAC_SC"])
             row["tr24_NPAC_ts"] = float(sub_ts["NPAC"]); row["tr24_NATL_ts"] = float(sub_ts["NATL"])
             row["tr24_SO_ts"] = float(sub_ts["SO"]); row["tr24_NH_minus_SH_ts"] = float(sub_ts["NH"] - sub_ts["SH"])
+        ks50, kt50 = f"{mod}__hist_ssp245__2001_2024__S_cre", f"{mod}__hist_ssp245__2001_2024__ts"
+        row["local_dScre_dTs_50"] = wcorr_and_slope(b_maps[kt50].astype(np.float64)[mask_oc50], b_maps[ks50].astype(np.float64)[mask_oc50], w5[mask_oc50])[1] if (ks50 in b_maps.files and kt50 in b_maps.files) else np.nan
         ecs_rows.append(row)
     df_ecs = pd.DataFrame(ecs_rows)
     df_ecs.to_csv(f"{RES}/model_ecs_pattern_table.csv", index=False)
 
     # Spatial 5-deg pattern correlation & local dX/dTs coupling (60S-60N & ice-free 50S-50N ocean)
-    lat5, lon5 = b_maps["lat"].astype(np.float64), b_maps["lon"].astype(np.float64)
-    w5 = np.cos(np.deg2rad(lat5))[:, None] * np.ones((1, len(lon5)))
-    mask_oc60 = b_maps["ocean_mask"] & (np.abs(lat5)[:, None] <= 60.0)
-    mask_oc50 = b_maps["ocean_mask"] & (np.abs(lat5)[:, None] <= 50.0)
-    def wcorr_and_slope(X, Y, W):
-        valid = np.isfinite(X) & np.isfinite(Y)
-        x = X[valid]; y = Y[valid]; w = W[valid]; w = w / w.sum()
-        mx, my = np.sum(w * x), np.sum(w * y)
-        cov = np.sum(w * (x - mx) * (y - my))
-        vx, vy = np.sum(w * (x - mx)**2), np.sum(w * (y - my)**2)
-        return float(cov / np.sqrt(vx * vy)) if (vx > 0 and vy > 0) else np.nan, float(cov / vx) if vx > 0 else np.nan
 
     spatial_rows = []
     for wname in ["2001_2014", "2001_2024"]:
@@ -674,6 +730,84 @@ def main():
                     "mod_local_dXdTs_50_sd": float(np.std(b_mods50, ddof=1)) if len(b_mods50) > 1 else np.nan,
                 })
     pd.DataFrame(spatial_rows).to_csv(f"{RES}/spatial_pattern_and_local_coupling.csv", index=False)
+
+    # Spatial 5-deg SW-LW CRE gap co-variation diagnostic (2001-2024: CERES - CMIP6 coupled)
+    LAT2 = lat5[:, None] * np.ones((1, len(lon5)))
+    obs_s24 = b_maps["CERES__2001_2024__S_cre"].astype(np.float64)
+    obs_l24 = b_maps["CERES__2001_2024__L_cre"].astype(np.float64)
+    ks_s24 = [k for k in b_maps.files if "__hist_ssp245__2001_2024__S_cre" in k]
+    ks_l24 = [k for k in b_maps.files if "__hist_ssp245__2001_2024__L_cre" in k]
+    mod_s24 = np.nanmean(np.stack([b_maps[k].astype(np.float64) for k in ks_s24], axis=0), axis=0)
+    mod_l24 = np.nanmean(np.stack([b_maps[k].astype(np.float64) for k in ks_l24], axis=0), axis=0)
+    gap_s24, gap_l24 = obs_s24 - mod_s24, obs_l24 - mod_l24
+    cov_rows = []
+    for dname, dmask in [
+        ("Global", np.ones_like(w5, dtype=bool)),
+        ("60S_60N", np.abs(LAT2) <= 60.0),
+        ("60S_60N_ocean", b_maps["ocean_mask"] & (np.abs(LAT2) <= 60.0)),
+        ("50S_50N_ocean", b_maps["ocean_mask"] & (np.abs(LAT2) <= 50.0)),
+        ("30S_30N", np.abs(LAT2) <= 30.0),
+        ("30N_60N", (LAT2 >= 30.0) & (LAT2 <= 60.0)),
+        ("60S_30S", (LAT2 >= -60.0) & (LAT2 <= -30.0)),
+    ]:
+        r_g, sl_g = wcorr_and_slope(gap_s24[dmask], gap_l24[dmask], w5[dmask])
+        r_o, sl_o = wcorr_and_slope(obs_s24[dmask], obs_l24[dmask], w5[dmask])
+        r_m, sl_m = wcorr_and_slope(mod_s24[dmask], mod_l24[dmask], w5[dmask])
+        wm = w5[dmask]; wm = wm / wm.sum()
+        cov_rows.append({
+            "domain": dname,
+            "gap_S_cre_mean": float(np.sum(wm * gap_s24[dmask])),
+            "gap_L_cre_mean": float(np.sum(wm * gap_l24[dmask])),
+            "gap_r_S_vs_L": r_g, "gap_slope_dL_dS": sl_g,
+            "obs_r_S_vs_L": r_o, "obs_slope_dL_dS": sl_o,
+            "mod_r_S_vs_L": r_m, "mod_slope_dL_dS": sl_m,
+        })
+    pd.DataFrame(cov_rows).to_csv(f"{RES}/spatial_cre_covariation.csv", index=False)
+
+    # Regime-stratified 5-deg ocean local coupling (dS_cre/dTs, dL_cre/dTs, dN_cre/dTs, dN_all/dTs)
+    reg_bands = [
+        ("50S_50N_ocean", b_maps["ocean_mask"] & (np.abs(LAT2) <= 50.0)),
+        ("30S_30N_ocean", b_maps["ocean_mask"] & (np.abs(LAT2) <= 30.0)),
+        ("30_50_midlat_ocean", b_maps["ocean_mask"] & (np.abs(LAT2) > 30.0) & (np.abs(LAT2) <= 50.0)),
+        ("30N_60N_ocean", b_maps["ocean_mask"] & (LAT2 > 30.0) & (LAT2 <= 60.0)),
+        ("60S_30S_ocean", b_maps["ocean_mask"] & (LAT2 >= -60.0) & (LAT2 < -30.0)),
+    ]
+    reg_cpl_rows = []
+    for wname, exps in [("2001_2024", ["hist_ssp245"]), ("2001_2014", ["hist_ssp245", "amip"])]:
+        obs_sst = b_maps[f"ERSSTv5__{wname}__sst"].astype(np.float64)
+        obs_fields = {
+            "S_cre": b_maps[f"CERES__{wname}__S_cre"].astype(np.float64),
+            "L_cre": b_maps[f"CERES__{wname}__L_cre"].astype(np.float64),
+            "N_cre": b_maps[f"CERES__{wname}__S_cre"].astype(np.float64) + b_maps[f"CERES__{wname}__L_cre"].astype(np.float64),
+            "N_all": b_maps[f"CERES__{wname}__N_all"].astype(np.float64),
+        }
+        for bname, bm in reg_bands:
+            for exp_k in exps:
+                keys_s = sorted([k for k in b_maps.files if f"__{exp_k}__{wname}__S_cre" in k])
+                for vname in ["S_cre", "L_cre", "N_cre", "N_all"]:
+                    r_o, b_o = wcorr_and_slope(obs_sst[bm], obs_fields[vname][bm], w5[bm])
+                    b_mods = []
+                    for k in keys_s:
+                        mod = k.split("__")[0]
+                        kt = f"{mod}__{exp_k}__{wname}__ts"
+                        if kt not in b_maps.files: continue
+                        if vname == "N_cre":
+                            kl = f"{mod}__{exp_k}__{wname}__L_cre"
+                            if kl not in b_maps.files: continue
+                            fv = b_maps[k].astype(np.float64) + b_maps[kl].astype(np.float64)
+                        else:
+                            kv = f"{mod}__{exp_k}__{wname}__{vname}"
+                            if kv not in b_maps.files: continue
+                            fv = b_maps[kv].astype(np.float64)
+                        _, bm_val = wcorr_and_slope(b_maps[kt].astype(np.float64)[bm], fv[bm], w5[bm])
+                        if np.isfinite(bm_val): b_mods.append(bm_val)
+                    reg_cpl_rows.append({
+                        "window": wname, "exp": exp_k, "band": bname, "var": vname, "n_models": len(b_mods),
+                        "obs_dXdTs": b_o, "obs_r": r_o,
+                        "mod_dXdTs_mean": float(np.mean(b_mods)) if b_mods else np.nan,
+                        "mod_dXdTs_sd": float(np.std(b_mods, ddof=1)) if len(b_mods) > 1 else np.nan,
+                    })
+    pd.DataFrame(reg_cpl_rows).to_csv(f"{RES}/spatial_regime_coupling.csv", index=False)
 
     # =========================================================================
     # 9. CONVERGENCE SUITE & SYNTHETIC AR(1) VALIDATION
