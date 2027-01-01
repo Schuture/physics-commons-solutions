@@ -10,7 +10,7 @@ Reproducible end-to-end analysis on real public catalogs:
 
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-    python3 submission/PC-006490/reconcile_quasar_dipoles.py --data-dir .tmp/PC-006490 --aux-dir .tmp --out submission/PC-006490/results_pc006490.json
+    python3 reconcile_quasar_dipoles.py --data-dir .tmp/PC-006490 --aux-dir .tmp --out results_pc006490.json
 """
 
 import argparse
@@ -19,12 +19,14 @@ import os
 import time
 import numpy as np
 import healpy as hp
+import camb
+from camb.sources import SplinedSourceWindow
 from astropy.io import fits
 from astropy.coordinates import SkyCoord
 import astropy.units as u
 from scipy.spatial import cKDTree
 from scipy.optimize import minimize
-from scipy.special import gammaln
+from scipy.special import gammaln, spherical_jn
 from scipy.stats import chi2 as chi2_dist
 
 C_KMS = 299792.458
@@ -76,30 +78,33 @@ U_GC = np.array([1.0, 0.0, 0.0])
 def compute_ellis_baldwin(G, BP, RP, b_deg, ebv):
     """
     Compute x = d ln N(>S) / d ln S and spectral index alpha (S_nu ~ nu^-alpha)
-    using BOTH:
-      (a) Correct monochromatic flux density S_nu [Jy] via Riello et al. (2021, Table 3) AB offsets:
+    using:
+      (a) Monochromatic flux density S_nu [Jy] via Riello et al. (2021, Table 3) AB offsets:
           G_AB = G_Vega + 0.1136, BP_AB = BP_Vega + 0.0155, RP_AB = RP_Vega + 0.3561
           (ZP_G,Vega=25.6874, ZP_G,AB=25.8010; ZP_BP,Vega=25.3385, ZP_BP,AB=25.3540;
            ZP_RP,Vega=24.7479, ZP_RP,AB=25.1040)
           Pivot wavelengths: lambda_G = 621.79 nm, lambda_BP = 510.97 nm, lambda_RP = 776.91 nm
-      (b) Mittal+24 Eq. (5) / Singal 24 photoelectron-count ZP convention (k = ZP_G - ZP_BP = 0.3488)
-    Plus exact Mittal+24 Sec. 4.2.2 direct per-source flux-boosting test and faint-BP magnitude-bin check.
+          This confirms Mittal, Oayda & Lewis's published Correction (MNRAS 530, 4763, 2024;
+          arXiv:2311.14938v2: D_exp = 0.0048 for G<20.0, 0.0043 for G<20.5) and Williams et al. (2026).
+      (b) Pre-correction photoelectron-count ZP convention (k = ZP_G - ZP_BP = 0.3488), shown only
+          to reconcile Singal (2024)'s pre-correction alpha ~ 2.4 assumption.
+    Plus exact direct per-source flux-boosting test and faint-BP magnitude-bin bias check.
     """
     m_clean = (np.abs(b_deg) > 30.0) & (ebv < 0.05) & np.isfinite(G) & np.isfinite(BP) & np.isfinite(RP)
     dlog_gbp = 2.5 * np.log10(621.79 / 510.97)  # 0.21310
     dlog_bprp = 2.5 * np.log10(776.91 / 510.97)  # 0.45496
 
-    # Correct monochromatic flux density spectral indices (S_nu ~ nu^-alpha):
+    # Monochromatic flux density spectral indices (S_nu ~ nu^-alpha):
     # m_AB(nu) = -2.5 log10(S_nu / 3631 Jy) => m_AB(G) - m_AB(BP) = -2.5 log10(S_G / S_BP)
     # = -2.5 alpha log10(nu_BP / nu_G) => alpha = -(G_AB - BP_AB) / (2.5 log10(nu_BP / nu_G))
     k_ab_gbp = -(0.1136 - 0.0155)  # -0.0981 mag
     alpha_phys_gbp = (k_ab_gbp - (G - BP)) / dlog_gbp
     # From BP - RP: BP_AB - RP_AB = (BP - RP) + (0.0155 - 0.3561) = (BP - RP) - 0.3406 (Riello+21 Table 3)
-    # S_RP / S_BP = (nu_RP / nu_BP)^(-alpha) = (lambda_RP / lambda_BP)^(+alpha)
-    # BP_AB - RP_AB = 2.5 log10(S_RP / S_BP) = +alpha * 2.5 log10(lambda_RP / lambda_BP)
     alpha_phys_bprp = ((BP - RP) + (0.0155 - 0.3561)) / dlog_bprp
-    # Mittal+24 Eq. (5) photoelectron ZP convention:
-    alpha_m24 = (0.3488 - (G - BP)) / dlog_gbp
+    # Pre-correction photoelectron-unit ZP convention (Mittal+24 v1 / Singal 24 prior to MNRAS 530, 4763):
+    alpha_precorr_pe = (0.3488 - (G - BP)) / dlog_gbp
+
+    m24_corr_ref = {"G<20.0": 0.0048, "G<20.5": 0.0043, "G0<20.0": 0.0048}
 
     out = {}
     for label, g_arr, glim in [
@@ -119,8 +124,8 @@ def compute_ellis_baldwin(G, BP, RP, b_deg, ebv):
         a_gbp_all = float(np.mean(alpha_phys_gbp[sub]))
         a_gbp_near = float(np.mean(alpha_phys_gbp[near]))
         a_bprp_near = float(np.mean(alpha_phys_bprp[near]))
-        a_m24_all = float(np.mean(alpha_m24[sub]))
-        a_m24_near = float(np.mean(alpha_m24[near]))
+        a_pre_all = float(np.mean(alpha_precorr_pe[sub]))
+        a_pre_near = float(np.mean(alpha_precorr_pe[near]))
 
         # Direct forward flux-boost check (exact non-power-law Ellis-Baldwin):
         # For G<20.5, the catalog terminates sharply at G=20.5, so evaluate direct boost at glim_eval=20.42
@@ -139,11 +144,11 @@ def compute_ellis_baldwin(G, BP, RP, b_deg, ebv):
         n_bwd_bp = np.sum((g_arr[m_clean] + dG_bwd_bp) < glim_eval) * (1.0 - eps_b) ** 2
         D_direct_bprp = float(((n_fwd_bp - n_bwd_bp) / (n_fwd_bp + n_bwd_bp)) * (BETA_CMB_AMP / eps_b))
 
-        dG_fwd_m24 = -2.5 * (1.0 + alpha_m24[m_clean]) * np.log10(1.0 + eps_b)
-        dG_bwd_m24 = -2.5 * (1.0 + alpha_m24[m_clean]) * np.log10(1.0 - eps_b)
-        n_fwd_m24 = np.sum((g_arr[m_clean] + dG_fwd_m24) < glim_eval) * (1.0 + eps_b) ** 2
-        n_bwd_m24 = np.sum((g_arr[m_clean] + dG_bwd_m24) < glim_eval) * (1.0 - eps_b) ** 2
-        D_direct_m24 = float(((n_fwd_m24 - n_bwd_m24) / (n_fwd_m24 + n_bwd_m24)) * (BETA_CMB_AMP / eps_b))
+        dG_fwd_pre = -2.5 * (1.0 + alpha_precorr_pe[m_clean]) * np.log10(1.0 + eps_b)
+        dG_bwd_pre = -2.5 * (1.0 + alpha_precorr_pe[m_clean]) * np.log10(1.0 - eps_b)
+        n_fwd_pre = np.sum((g_arr[m_clean] + dG_fwd_pre) < glim_eval) * (1.0 + eps_b) ** 2
+        n_bwd_pre = np.sum((g_arr[m_clean] + dG_bwd_pre) < glim_eval) * (1.0 - eps_b) ** 2
+        D_direct_pre = float(((n_fwd_pre - n_bwd_pre) / (n_fwd_pre + n_bwd_pre)) * (BETA_CMB_AMP / eps_b))
 
         out[label] = {
             "N_clean": int(sub.sum()),
@@ -151,14 +156,15 @@ def compute_ellis_baldwin(G, BP, RP, b_deg, ebv):
             "alpha_phys_gbp_all": round(a_gbp_all, 4),
             "alpha_phys_gbp_near": round(a_gbp_near, 4),
             "alpha_phys_bprp_near": round(a_bprp_near, 4),
-            "alpha_m24_all": round(a_m24_all, 4),
-            "alpha_m24_near": round(a_m24_near, 4),
+            "alpha_precorr_pe_all": round(a_pre_all, 4),
+            "alpha_precorr_pe_near": round(a_pre_near, 4),
+            "D_kin_m24_corr": m24_corr_ref[label],
             "D_kin_analytic_phys_gbp": round((2.0 + x_loc * (1.0 + a_gbp_near)) * BETA_CMB_AMP, 6),
             "D_kin_analytic_phys_bprp": round((2.0 + x_loc * (1.0 + a_bprp_near)) * BETA_CMB_AMP, 6),
-            "D_kin_analytic_m24": round((2.0 + x_loc * (1.0 + a_m24_near)) * BETA_CMB_AMP, 6),
+            "D_kin_analytic_precorr_pe": round((2.0 + x_loc * (1.0 + a_pre_near)) * BETA_CMB_AMP, 6),
             "D_kin_direct_phys_gbp": round(D_direct_phys, 6),
             "D_kin_direct_phys_bprp": round(D_direct_bprp, 6),
-            "D_kin_direct_m24": round(D_direct_m24, 6),
+            "D_kin_direct_precorr_pe": round(D_direct_pre, 6),
         }
     # Magnitude-bin diagnostic of Gaia DR3 faint-BP flux overestimation bias (Riello+21 Sec. 8.1)
     mag_bins = {}
@@ -323,7 +329,7 @@ def build_pixel_templates(nside, ebv512):
     }
 
 
-def fit_count_dipole_joint(counts, pvec, mask, tpl_cols=None, d_kin_ref=0.0050, d_kin_bprp=0.0052, d_kin_m24=0.0080):
+def fit_count_dipole_joint(counts, pvec, mask, tpl_cols=None, d_kin_ref=0.00468, d_kin_bprp=0.00515, d_kin_m24_corr=0.0048):
     """
     Jointly fit monopole, dipole D, and optional template coefficients gamma in BOTH:
       (1) Poisson likelihood:   lambda_i = exp(a + gamma . T_i) * (1 + D . p_i)
@@ -447,7 +453,7 @@ def fit_count_dipole_joint(counts, pvec, mask, tpl_cols=None, d_kin_ref=0.0050, 
     c2_0 = float(D_nb @ inv_cov @ D_nb)
     c2_phys = float((D_nb - d_kin_ref * U_CMB) @ inv_cov @ (D_nb - d_kin_ref * U_CMB))
     c2_bprp = float((D_nb - d_kin_bprp * U_CMB) @ inv_cov @ (D_nb - d_kin_bprp * U_CMB))
-    c2_m24 = float((D_nb - d_kin_m24 * U_CMB) @ inv_cov @ (D_nb - d_kin_m24 * U_CMB))
+    c2_m24c = float((D_nb - d_kin_m24_corr * U_CMB) @ inv_cov @ (D_nb - d_kin_m24_corr * U_CMB))
     # Delta log L between NB and Poisson (using exact gammaln(c+1) cancellation)
     ll_p = float(np.sum(c * np.log(lam_p) - lam_p - gammaln(c + 1.0)))
     ll_nb = float(
@@ -475,8 +481,8 @@ def fit_count_dipole_joint(counts, pvec, mask, tpl_cols=None, d_kin_ref=0.0050, 
         "pval_vs_phys": round(float(chi2_dist.sf(c2_phys, 3)), 4),
         "chi2_vs_phys_bprp": round(c2_bprp, 2),
         "pval_vs_phys_bprp": round(float(chi2_dist.sf(c2_bprp, 3)), 4),
-        "chi2_vs_m24": round(c2_m24, 2),
-        "pval_vs_m24": round(float(chi2_dist.sf(c2_m24, 3)), 4),
+        "chi2_vs_m24_corr": round(c2_m24c, 2),
+        "pval_vs_m24_corr": round(float(chi2_dist.sf(c2_m24c, 3)), 4),
     }
 
 
@@ -495,8 +501,136 @@ def singal24_vector_dipole(n_vec, b_cut_deg):
 
 
 # ==============================================================================
-# 4. COMMON KINEMATIC-DIPOLE FORWARD-MODEL MOCK GENERATOR
+# 4. PHYSICAL LINEAR LCDM C_L & COMMON KINEMATIC-DIPOLE FORWARD-MODEL MOCKS
 # ==============================================================================
+def compute_lcdm_cl(z_sample, bg_scale=1.0, dlog10Ndm=0.515, lmax=191):
+    """
+    Compute the physical linear Planck-2018 flat-LCDM angular clustering power spectrum C_l
+    (l = 1..lmax) for the empirical Quaia redshift distribution n(z):
+      - Cosmology: Planck 2018 TT,TE,EE+lowE+lensing (H0=67.36, ombh2=0.02237, omch2=0.1200,
+        sum m_nu=0.06 eV, As=2.100e-9, ns=0.9649, linear matter power).
+      - Quasar bias: Laurent et al. (2017) / Alonso et al. (2023, Eq. 19) evolving bias
+        b(z) = bg_scale * [0.278 * ((1 + z)^2 - 6.565) + 2.393].
+      - l = 2..lmax: exact non-Limber CAMB SplinedSourceWindow including density, Kaiser RSD,
+        weak-lensing magnification (s = dlog10Ndm), and linear relativistic projection terms.
+      - l = 1: exact non-Limber spherical Bessel integral (comoving density + Kaiser RSD) from
+        CAMB's P_lin(k, z), since CAMB's source-window output starts at l=2.
+    """
+    edges = np.linspace(0.0, 4.5, 181)
+    hist, _ = np.histogram(z_sample, bins=edges, density=True)
+    zc = 0.5 * (edges[:-1] + edges[1:])
+    bz_c = bg_scale * (0.278 * ((1.0 + zc) ** 2 - 6.565) + 2.393)
+
+    pars = camb.CAMBparams()
+    pars.set_cosmology(H0=67.36, ombh2=0.02237, omch2=0.1200, mnu=0.06, omk=0.0, tau=0.0544)
+    pars.InitPower.set_params(As=2.100e-9, ns=0.9649)
+    pars.set_for_lmax(lmax + 20, lens_potential_accuracy=0)
+    pars.Want_CMB = False
+    pars.NonLinear = camb.model.NonLinear_none
+
+    pars.SourceWindows = [SplinedSourceWindow(z=zc, W=hist, bias_z=bz_c, dlog10Ndm=dlog10Ndm)]
+    pars.SourceTerms.counts_density = True
+    pars.SourceTerms.counts_redshift = True
+    pars.SourceTerms.counts_lensing = True
+    pars.SourceTerms.counts_velocity = True
+    pars.SourceTerms.counts_potential = True
+    pars.SourceTerms.counts_ISW = True
+    pars.SourceTerms.counts_timedelay = True
+    pars.SourceTerms.counts_evolve = False
+    pars.SourceTerms.limber_windows = False
+    res = camb.get_results(pars)
+    cl = res.get_source_cls_dict(raw_cl=True)["W1xW1"][: lmax + 1].copy()
+
+    # Exact non-Limber linear C_1 (comoving density + Kaiser RSD) from CAMB P_lin(k, z)
+    PK = camb.get_matter_power_interpolator(
+        pars, nonlinear=False, hubble_units=False, k_hunit=False,
+        kmax=2.0, zmax=5.0, var1="delta_nonu", var2="delta_nonu",
+    )
+    zs = np.linspace(0.01, 4.5, 3000)
+    nz = np.interp(zs, zc, hist, left=0.0, right=0.0)
+    nz /= np.trapezoid(nz, zs)
+    bz = bg_scale * (0.278 * ((1.0 + zs) ** 2 - 6.565) + 2.393)
+    b_eff = float(np.trapezoid(nz * bz, zs))
+    chi = res.comoving_radial_distance(zs)
+    Dz = np.sqrt(PK.P(zs, 0.01) / PK.P(0.0, 0.01))
+    fz = -np.gradient(np.log(Dz), np.log(1.0 + zs))
+    ks = np.geomspace(1e-5, 0.25, 900)
+    T_zk = np.sqrt(PK.P(zs, ks))
+    x = np.outer(chi, ks)
+    j1 = spherical_jn(1, x)
+    j2 = spherical_jn(2, x)
+    j1pp = -j1 + (2.0 / np.maximum(x, 1e-15)) * j2
+    W1_d = np.trapezoid((nz * bz)[:, None] * T_zk * j1, zs, axis=0)
+    W1_r = -np.trapezoid((nz * fz)[:, None] * T_zk * j1pp, zs, axis=0)
+    c1_d = float((2.0 / np.pi) * np.trapezoid(ks ** 2 * W1_d ** 2, ks))
+    c1_dr = float((2.0 / np.pi) * np.trapezoid(ks ** 2 * (W1_d + W1_r) ** 2, ks))
+    cl[0] = 0.0
+    cl[1] = c1_dr
+
+    wpix64 = hp.pixwin(64)[: lmax + 1]
+    ell = np.arange(lmax + 1, dtype=np.float64)
+    var_pix64 = float(np.sum((2.0 * ell[1:] + 1.0) / (4.0 * np.pi) * cl[1:] * wpix64[1:] ** 2))
+    info = {
+        "bg_scale": round(float(bg_scale), 3),
+        "b_eff": round(b_eff, 3),
+        "dlog10Ndm": round(float(dlog10Ndm), 3),
+        "C1_dens_only": float(f"{c1_d:.4e}"),
+        "C1_dens_rsd": float(f"{c1_dr:.4e}"),
+        "rms_dipole_dens_only": round(float(np.sqrt(9.0 * c1_d / (4.0 * np.pi))), 6),
+        "rms_dipole_dens_rsd": round(float(np.sqrt(9.0 * c1_dr / (4.0 * np.pi))), 6),
+        "C2": float(f"{cl[2]:.4e}"),
+        "C10": float(f"{cl[10]:.4e}"),
+        "C20": float(f"{cl[20]:.4e}"),
+        "C50": float(f"{cl[50]:.4e}"),
+        "C100": float(f"{cl[100]:.4e}"),
+        "C150": float(f"{cl[150]:.4e}"),
+        "var_pix_nside64": round(var_pix64, 6),
+    }
+    return cl, info
+
+
+def fit_empirical_quasar_bias(cnt64, tpl64, mask, cl_bg1, lmin=30, lmax=150):
+    """Fit overall bias scale b_g to template-cleaned Quaia pseudo-C_l over ell in [lmin, lmax]."""
+    nside = tpl64["nside"]
+    npix = tpl64["npix"]
+    T = np.column_stack([np.ones(npix), tpl64["tpl_raw"]])
+    c_m = cnt64[mask].astype(np.float64)
+    Tm = T[mask]
+    lam = Tm @ np.linalg.lstsq(Tm, c_m, rcond=None)[0]
+    delta = np.zeros(npix, dtype=np.float64)
+    delta[mask] = (c_m - lam) / lam
+    fsky = float(mask.mean())
+    cl_raw = hp.anafast(delta, lmax=len(cl_bg1) - 1) / fsky
+    shot = 4.0 * np.pi * fsky / float(c_m.sum())
+    wpix = hp.pixwin(nside)[: len(cl_bg1)]
+    cl_obs = (cl_raw - shot) / (wpix ** 2)
+    ell = np.arange(len(cl_bg1))
+    lsel = (ell >= lmin) & (ell <= lmax)
+    w_l = (2.0 * ell[lsel] + 1.0) * fsky / (2.0 * (cl_bg1[lsel] + shot / (wpix[lsel] ** 2)) ** 2)
+    A_hat = float(np.sum(w_l * cl_obs[lsel] * cl_bg1[lsel]) / np.sum(w_l * cl_bg1[lsel] ** 2))
+    A_se = float(1.0 / np.sqrt(np.sum(w_l * cl_bg1[lsel] ** 2)))
+    bg_hat = float(np.sqrt(max(A_hat, 0.01)))
+    bg_se = float(A_se / (2.0 * bg_hat))
+    return {
+        "lmin": int(lmin),
+        "lmax": int(lmax),
+        "shot_noise": float(f"{shot:.4e}"),
+        "A_bg2_hat": round(A_hat, 4),
+        "A_bg2_se": round(A_se, 4),
+        "bg_hat": round(bg_hat, 4),
+        "bg_se": round(bg_se, 4),
+    }
+
+
+def draw_gaussian_map(cl, nside, rng, ell_idx, m0_mask, mp_mask, sig_m0, sig_mp):
+    """Deterministic rng-driven spherical-harmonic Gaussian map with exact input C_l and pixel window."""
+    lmax = len(cl) - 1
+    alm = np.zeros(len(ell_idx), dtype=np.complex128)
+    alm[m0_mask] = rng.normal(0.0, sig_m0)
+    alm[mp_mask] = rng.normal(0.0, sig_mp) + 1j * rng.normal(0.0, sig_mp)
+    return hp.alm2map(alm, nside, lmax=lmax, pixwin=True)
+
+
 def run_common_mocks(
     G_clean,
     z_clean,
@@ -512,19 +646,19 @@ def run_common_mocks(
     apply_dust=True,
     apply_photoz=True,
     apply_clustering=True,
+    cl_phys=None,
     R_G=2.6,
     seed=20261227,
 ):
     """
-    Fast, exact, vectorized forward-model mocks at Nside=64 with:
+    Fast, exact, deterministic forward-model mocks at Nside=64 with:
       - Common rest-frame universe (G_0, z_0, alpha) drawn from clean high-|b|, low-dust Quaia
-      - Lognormal angular clustering field calibrated to measured Quaia pixel overdispersion (Fano~1.06)
+      - Physical Planck-2018 linear LCDM lognormal angular clustering field C_l (l=1..191)
       - Exact relativistic CMB boost: aberration, Doppler redshift shift, Doppler flux boost
       - Exact all-sky SFD98 extinction A_G = R_G * E(B-V) dimming G = G_0 + A_G before G < 20.5 / 20.0 cut
-      - Empirical SDSS-calibrated dust-dependent photo-z error model
+      - Empirical SDSS-calibrated linear dust-dependent photo-z error model
       - Empirical high-dust/crowding dropout S_drop(|b|, ebv, MCs) calibrated to Quaia counts
-    Runs BOTH count dipole (Singal 24 + Joint NB template + G0-cut) AND redshift dipole (Singal 25 OLS across masks)
-    on EVERY realization!
+    Runs BOTH count dipoles AND redshift dipoles across matched masks on EVERY realization.
     """
     rng = np.random.default_rng(seed)
     nside = 64
@@ -534,48 +668,26 @@ def run_common_mocks(
     mcs = tpl64["mcs_mask"]
     tpl_raw = tpl64["tpl_raw"]
 
-    # Precompute pixelwise expected count & mean redshift response from exact microphysics:
-    # For each pixel i with extinction A_i = R_G * ebv_i and boost factor b_i = beta . p_i:
-    #   An object with rest-frame (G_0, alpha) has observed G = G_0 + A_i - 2.5*(1+alpha)*log10(delta_i)
-    #   and solid-angle density boosted by delta_i^2.
-    # Calibrate intrinsic rest-frame luminosity function N_0(<G_0) & <z_0 | G_0 < G_cut> directly from clean pool!
-    # Also include empirical smooth completeness curve at high dust / low |b| (strictly symmetric in l except via SFD ebv & MCs!)
     ebv_p = ebv64
     A_p = R_G * ebv_p if apply_dust else np.zeros(npix)
 
-    # Fit symmetric non-dust crowding dropout on real G<20.5 ONLY as a function of (|sin b|, MCs, ebv)
-    # Using exact G_0 < 20.5 - A_p expected survival fraction f_ext(A_p):
-    # Note: clean pool only goes to G=20.5, so extrapolate dN/dG smoothly above 20.5 with power law (x=1.14)
-    # Wait: for A_p >= 0, G_0 < 20.5 - A_p <= 20.5 is 100% INSIDE the observed clean pool! No extrapolation needed for A_p >= 0!
     G_sort_idx = np.argsort(G_clean)
     Gs = G_clean[G_sort_idx]
     zs = z_clean[G_sort_idx]
     as_ = alpha_clean[G_sort_idx]
     N_pool = len(Gs)
-    # Precompute cumulative sums of z and z^2 vs G_cut for instant exact lookup!
     cz = np.concatenate([[0.0], np.cumsum(zs)])
     cz2 = np.concatenate([[0.0], np.cumsum(zs ** 2)])
-    # Also cumulative alpha for exact kinematic boost factor
-    ca = np.concatenate([[0.0], np.cumsum(as_)])
 
-    # For any effective cut G_eff(p):
-    #   fraction surviving = idx / N_pool, mean z = cz[idx]/idx, var z = cz2[idx]/idx - mean_z^2
-    # Calibration of clean sky surface density mu_0 (counts per Nside=64 pixel at ebv=0, |b|>40):
     clean_pix = (np.abs(pb) > 40.0) & mcs & (ebv_p < 0.03)
-    # Average extinction survival fraction on clean_pix for G<20.5:
     idx_clean = np.searchsorted(Gs, 20.5 - R_G * ebv_p[clean_pix])
     surv_clean = idx_clean / N_pool
     mu0_g205 = float(np.mean(counts_real_g205[clean_pix] / np.maximum(surv_clean, 0.05)))
 
-    # Calibrate empirical non-extinction completeness dropout S_crowd(ebv, |sin b|, MCs) at |b|>0:
     idx_all_205 = np.searchsorted(Gs, 20.5 - R_G * ebv_p)
     surv_all_205 = np.maximum(idx_all_205 / N_pool, 1e-4)
-    ratio_obs = counts_real_g205 / (mu0_g205 * surv_all_205)
-    # Fit strictly isotropic/symmetric completeness model on |b|>10 (no l-dependence except via ebv & MCs):
-    # Also handle |b|<10 strong Gaia crowding drop via |sin b|
     sin_b = np.abs(np.sin(np.deg2rad(pb)))
     ok_fit = (counts_real_g205 > 0) & mcs
-    # Smooth bin-free Poisson fit of log(S_crowd) as function of (ebv, ebv^2, 1/(sin_b+0.05), sin_b)
     X_cr = np.column_stack([np.ones(npix), ebv_p, np.minimum(ebv_p, 0.5) ** 2, 1.0 / (sin_b + 0.08), sin_b])
     def nll_cr(t):
         eta = np.clip(X_cr[ok_fit] @ t, -8.0, 2.0)
@@ -583,31 +695,23 @@ def run_common_mocks(
         return float(np.sum(lam - counts_real_g205[ok_fit] * np.log(lam)))
     rcr = minimize(nll_cr, np.zeros(X_cr.shape[1]), method="BFGS")
     S_crowd = np.clip(np.exp(np.clip(X_cr @ rcr.x, -8.0, 0.5)), 0.0, 1.2)
-    S_crowd[~mcs] *= 0.65  # empirical LMC/SMC crowding dip
+    S_crowd[~mcs] *= 0.65
     if not apply_dust:
         S_crowd = np.ones(npix)
 
-    # Exact relativistic boost per pixel:
     b_amp = float(np.linalg.norm(beta_vec))
     gam_b = np.sqrt(1.0 - b_amp ** 2)
-    bn = pvec @ beta_vec  # beta . n_obs
-    # Aberration + Doppler factor:
-    # delta = (1 + beta . n_obs) / sqrt(1 - beta^2)  [>1 in forward direction!]
+    bn = pvec @ beta_vec
     delta_p = (1.0 + bn) / gam_b
 
-    # Exact per-pixel expected count & mean/var redshift for G<20.5, G<20.0, and G0<20.0!
-    # Note: observed G = G_0 + A_p - 2.5*(1+alpha_eff)*log10(delta_p)
-    # Using local alpha_eff ~ 0.48 near cut (and exact aberration delta_p^2):
     a_eff = float(np.mean(as_[Gs > 19.8]))
-    dG_dop = -2.5 * (1.0 + a_eff) * np.log10(delta_p)  # negative (brighter) in forward direction!
+    dG_dop = -2.5 * (1.0 + a_eff) * np.log10(delta_p)
 
     def pixel_moments(glim, use_g0=False):
         if use_g0:
-            # Cut on G0 = G - A_p < glim => G_0 + dG_dop < glim (dust completely cancels!)
             g_cut_p = glim - dG_dop
         else:
             g_cut_p = glim - A_p - dG_dop
-        # Handle tiny positive dG_dop slightly above 20.5 smoothly via local power law x
         idx_p = np.searchsorted(Gs, np.minimum(g_cut_p, 20.5))
         idx_p = np.maximum(idx_p, 10)
         surv_p = idx_p / N_pool
@@ -615,13 +719,8 @@ def run_common_mocks(
         if np.any(over > 0):
             surv_p = surv_p * (10.0 ** (0.457 * over))
         lam_p = mu0_g205 * surv_p * (delta_p ** 2) * S_crowd
-        # Rest-frame mean & variance of z_0 in pixel p:
         mz0 = cz[idx_p] / idx_p
         vz0 = np.maximum(cz2[idx_p] / idx_p - mz0 ** 2, 0.05)
-        # Observed Doppler-shifted redshift: 1 + z_obs = (1 + z_0) / delta_p  [blueshift forward!]
-        # NOTE: z_clean = z_quaia[clean_pool] ALREADY includes intrinsic z variance + photo-z scatter sig_pz^2
-        # and the baseline mean photo-z offset at ebv_pool_mean. Therefore we do NOT double-count +sig_pz^2 or +c0_dz;
-        # we shift only by the differential dust-reddening photo-z slope c1_dz * (ebv_p - ebv_pool_mean)!
         mz_obs = (1.0 + mz0) / delta_p - 1.0
         vz_obs = vz0 / (delta_p ** 2)
         if apply_photoz and apply_dust:
@@ -633,23 +732,30 @@ def run_common_mocks(
     lam_200, mz_200, vz_200 = pixel_moments(20.0, use_g0=False)
     lam_g0_200, mz_g0_200, vz_g0_200 = pixel_moments(20.0, use_g0=True)
 
-    # Calibrate lognormal clustering field C_l at Nside=64 so Fano on clean sky matches observed 1.06!
-    # For Quaia (mean_lam ~ 14 at G0<20.0), Fano - 1 = 0.06 => pixel variance sigma_delta^2 = 0.06 / 14 = 0.0043!
-    # Standard LCDM quasar angular power spectrum shape C_l ~ A / (l + 20)^1.2 for l=1..191:
+    # Physical linear LCDM clustering power spectrum C_l (l=1..191):
+    # Because pixel variance var_g ~ 0.0016 << 1, ln(1 + xi_delta) = xi_delta + O(10^-6),
+    # so the lognormal Gaussian-field power spectrum C_l^g equals C_l^lin to <0.1%.
     lmax = 3 * nside - 1
     ell = np.arange(lmax + 1, dtype=np.float64)
-    cl_raw = np.zeros(lmax + 1)
-    cl_raw[1:] = 1.0 / (ell[1:] + 18.0) ** 1.15
-    # Exact pixel-window-convolved variance = sum_{l>=1} (2l+1)/(4pi) C_l W_l^2
     wpix = hp.pixwin(nside)[: lmax + 1]
-    var_raw = np.sum((2.0 * ell[1:] + 1.0) / (4.0 * np.pi) * cl_raw[1:] * wpix[1:] ** 2)
-    target_var = 0.0042 if apply_clustering else 0.0
-    cl_ln = cl_raw * (np.log(1.0 + target_var) / var_raw) if apply_clustering else np.zeros(lmax + 1)
-    # Note: lognormal field delta_LN = exp(g - 0.5*var_g) - 1 has exact mean 0 and variance target_var!
-    # Also track intrinsic clustering dipole amplitude C_1_clus:
-    c1_clus = float(cl_ln[1]) if apply_clustering else 0.0
+    if apply_clustering:
+        if cl_phys is None:
+            raise ValueError("cl_phys (physically computed LCDM C_l) is required when apply_clustering=True")
+        cl_ln = np.asarray(cl_phys[: lmax + 1], dtype=np.float64).copy()
+        cl_ln[0] = 0.0
+        var_g = float(np.sum((2.0 * ell[1:] + 1.0) / (4.0 * np.pi) * cl_ln[1:] * wpix[1:] ** 2))
+        c1_clus = float(cl_ln[1])
+        ell_idx, m_idx = hp.Alm.getlm(lmax)
+        m0_mask = m_idx == 0
+        mp_mask = m_idx > 0
+        sig_m0 = np.sqrt(np.maximum(cl_ln[ell_idx[m0_mask]], 0.0))
+        sig_mp = np.sqrt(0.5 * np.maximum(cl_ln[ell_idx[mp_mask]], 0.0))
+    else:
+        cl_ln = np.zeros(lmax + 1)
+        var_g = 0.0
+        c1_clus = 0.0
 
-    # Masks for mock evaluation (strictly matched 1-to-1 with real-data masks!)
+    # Masks for mock evaluation (strictly matched 1-to-1 with real-data masks)
     m_b0 = np.ones(npix, bool)
     m_b10 = np.abs(pb) > 10.0
     m_b20 = np.abs(pb) > 20.0
@@ -658,115 +764,114 @@ def run_common_mocks(
     m_ebv05_allsky = ebv_p < 0.05
     m_b30_ebv05_nomc = m_b30 & (ebv_p < 0.05)
     m_b30_mc = m_b30 & mcs
+    m_b40_mc = m_b40 & mcs
     m_b30_mcs_ebv05 = m_b30 & mcs & (ebv_p < 0.05)
     m_b30_ebv08 = m_b30 & mcs & (ebv_p < 0.08)
     m_b40_ebv08 = m_b40 & mcs & (ebv_p < 0.08)
 
-    # Fast exact vectorized OLS solver for redshift dipole from pixel counts N_p & pixel mean z_p!
-    # Mathematical identity: per-quasar OLS z_i = a + d . n_i using pixel centers is EXACT to O(theta_pix^2 ~ 2e-4)
-    # and solves N=1.3M objects in 0.5 ms per mock!
-    # Wait: even better, for pixel p with N_p quasars, sum_{i in p} z_i ~ Normal(N_p * mz_p, N_p * vz_p)!
-    # So we generate exact pixel counts N_p ~ Poisson(lam_p * (1 + delta_LN)) AND exact pixel redshift sum S_p ~ Normal(N_p * mz_p, N_p * vz_p)!
-    # Check: X^T W X = sum_p N_p [1, pvec_p]^T [1, pvec_p], X^T W y = sum_p S_p [1, pvec_p]^T!
-    # That is ALGEBRAICALLY IDENTICAL to per-quasar OLS (up to 0.9 deg pixelization)!
-
-    # Precompute matrices for fast linearized/Newton count dipole MLEs on mocks!
-    def fast_poisson_dipole(cnt, msk, tpl=None):
-        """Exact Poisson MLE via 4 Newton-Raphson iterations (~0.4 ms per mock!)."""
-        c = cnt[msk].astype(np.float64)
+    # Precompute masked pixel vectors & standardized template matrices ONCE outside the mock loop
+    def prep_count_fit(msk, use_tpl):
         p = pvec[msk]
-        if tpl is not None:
-            T = tpl[msk]
+        ones = np.ones(len(p), dtype=np.float64)
+        if use_tpl:
+            T = tpl_raw[msk]
             T = (T - T.mean(0)) / np.where(T.std(0) > 1e-12, T.std(0), 1.0)
-            kt = T.shape[1]
         else:
             T = None
-            kt = 0
+        return msk, p, ones, T
+
+    c_specs = {
+        "c_raw_g205_b30": ("n_205", *prep_count_fit(m_b30_mc, False)),
+        "c_raw_g200_b30": ("n_200", *prep_count_fit(m_b30_mc, False)),
+        "c_tpl_g205_b30": ("n_205", *prep_count_fit(m_b30_mc, True)),
+        "c_tpl_g205_b40": ("n_205", *prep_count_fit(m_b40_mc, True)),
+        "c_tpl_g205_b30_ebv05": ("n_205", *prep_count_fit(m_b30_mcs_ebv05, True)),
+        "c_tpl_g200_b30": ("n_200", *prep_count_fit(m_b30_mc, True)),
+        "c_tpl_g200_b40": ("n_200", *prep_count_fit(m_b40_mc, True)),
+        "c_g0_200_b30_ebv08_nosel": ("n_g0", *prep_count_fit(m_b30_ebv08, False)),
+        "c_g0_200_b30_ebv08_tpl": ("n_g0", *prep_count_fit(m_b30_ebv08, True)),
+        "c_g0_200_b30_ebv05_tpl": ("n_g0", *prep_count_fit(m_b30_mcs_ebv05, True)),
+        "c_g0_200_b40_ebv08_tpl": ("n_g0", *prep_count_fit(m_b40_ebv08, True)),
+    }
+
+    z_specs = {
+        "z_g205_b0": ("205", m_b0, np.column_stack([np.ones(m_b0.sum()), pvec[m_b0]])),
+        "z_g205_b10": ("205", m_b10, np.column_stack([np.ones(m_b10.sum()), pvec[m_b10]])),
+        "z_g205_b20": ("205", m_b20, np.column_stack([np.ones(m_b20.sum()), pvec[m_b20]])),
+        "z_g205_b30": ("205", m_b30, np.column_stack([np.ones(m_b30.sum()), pvec[m_b30]])),
+        "z_g205_b30_ebv05": ("205", m_b30_ebv05_nomc, np.column_stack([np.ones(m_b30_ebv05_nomc.sum()), pvec[m_b30_ebv05_nomc]])),
+        "z_g200_b30": ("200", m_b30, np.column_stack([np.ones(m_b30.sum()), pvec[m_b30]])),
+        "z_g0_200_ebv05_allsky": ("g0", m_ebv05_allsky, np.column_stack([np.ones(m_ebv05_allsky.sum()), pvec[m_ebv05_allsky]])),
+        "z_g0_200_b30_mcs_ebv05": ("g0", m_b30_mcs_ebv05, np.column_stack([np.ones(m_b30_mcs_ebv05.sum()), pvec[m_b30_mcs_ebv05]])),
+    }
+
+    def fast_poisson_dipole(cnt, msk, p, ones, T):
+        """Exact Poisson MLE via Newton-Raphson iterations using precomputed masked design."""
+        c = cnt[msk].astype(np.float64)
+        kt = T.shape[1] if T is not None else 0
         theta = np.zeros(4 + kt)
         theta[0] = np.log(max(c.mean(), 1e-3))
+        J = np.empty((len(c), 4 + kt), dtype=np.float64)
+        J[:, 0] = ones
+        if kt > 0:
+            J[:, 4:] = T
+        eye_reg = 1e-9 * np.eye(4 + kt)
         for _ in range(6):
             fac = np.maximum(1.0 + p @ theta[1:4], 0.1)
             eta = np.clip(theta[0] + (T @ theta[4:] if kt > 0 else 0.0), -12.0, 12.0)
             lam = np.exp(eta) * fac
-            J = np.column_stack([np.ones(len(c)), p / fac[:, None]] + ([T] if kt > 0 else []))
+            J[:, 1:4] = p / fac[:, None]
             g = J.T @ (lam - c)
             H = (J.T * lam) @ J
-            step = np.linalg.solve(H + 1e-9 * np.eye(len(theta)), g)
+            step = np.linalg.solve(H + eye_reg, g)
             theta -= step
             if np.max(np.abs(step)) < 1e-7:
                 break
         return theta[1:4]
 
-    def fast_z_ols(cnt, zsum, msk):
+    def fast_z_ols(cnt, zsum, msk, X):
         w = cnt[msk].astype(np.float64)
         s = zsum[msk]
-        p = pvec[msk]
-        X = np.column_stack([np.ones(len(w)), p])
-        XtW = X.T * w
-        coef = np.linalg.solve(XtW @ X, X.T @ s)
-        v_vec = -coef[1:4] / (1.0 + coef[0]) * C_KMS
-        return v_vec
+        coef = np.linalg.solve((X.T * w) @ X, X.T @ s)
+        return -coef[1:4] / (1.0 + coef[0]) * C_KMS
 
-    # Storage arrays
-    rec = {
-        "z_g205_b0": np.zeros((n_mocks, 3)),
-        "z_g205_b10": np.zeros((n_mocks, 3)),
-        "z_g205_b20": np.zeros((n_mocks, 3)),
-        "z_g205_b30": np.zeros((n_mocks, 3)),
-        "z_g205_b30_ebv05": np.zeros((n_mocks, 3)),
-        "z_g200_b30": np.zeros((n_mocks, 3)),
-        "z_g0_200_ebv05_allsky": np.zeros((n_mocks, 3)),
-        "z_g0_200_b30_mcs_ebv05": np.zeros((n_mocks, 3)),
-        "c_raw_g205_b30": np.zeros((n_mocks, 3)),
-        "c_raw_g200_b30": np.zeros((n_mocks, 3)),
-        "c_tpl_g205_b30": np.zeros((n_mocks, 3)),
-        "c_tpl_g200_b30": np.zeros((n_mocks, 3)),
-        "c_g0_200_b30_ebv08_nosel": np.zeros((n_mocks, 3)),
-        "c_g0_200_b30_ebv08_tpl": np.zeros((n_mocks, 3)),
-        "c_g0_200_b40_ebv08_tpl": np.zeros((n_mocks, 3)),
-    }
+    rec = {k: np.zeros((n_mocks, 3)) for k in list(z_specs.keys()) + list(c_specs.keys())}
+    lam_f = np.maximum(lam_205 - lam_200, 1e-6)
+    mz_f = (lam_205 * mz_205 - lam_200 * mz_200) / lam_f
 
     for i in range(n_mocks):
         if apply_clustering:
-            # Generate exact lognormal density field with healpy synfast
-            g_map = hp.synfast(cl_ln, nside, lmax=lmax, pixwin=True, new=True)
-            ln_fac = np.exp(g_map - 0.5 * np.var(g_map))
+            g_map = draw_gaussian_map(cl_ln, nside, rng, ell_idx, m0_mask, mp_mask, sig_m0, sig_mp)
+            ln_fac = np.exp(g_map - 0.5 * var_g)
         else:
             ln_fac = 1.0
 
-        # Draw counts (correlated nested subsets: G<20.0 subset of G<20.5!)
         n_200 = rng.poisson(np.maximum(lam_200 * ln_fac, 0.0))
         n_faint = rng.poisson(np.maximum((lam_205 - lam_200) * ln_fac, 0.0))
         n_205 = n_200 + n_faint
         n_g0 = rng.poisson(np.maximum(lam_g0_200 * ln_fac, 0.0))
 
-        # Draw pixel redshift sums (exact CLT distribution of sum of N_p i.i.d. redshifts!)
         s_200 = n_200 * mz_200 + np.sqrt(np.maximum(n_200 * vz_200, 0.0)) * rng.standard_normal(npix)
-        # Faint slice mean z
-        lam_f = np.maximum(lam_205 - lam_200, 1e-6)
-        mz_f = (lam_205 * mz_205 - lam_200 * mz_200) / lam_f
         s_faint = n_faint * mz_f + np.sqrt(np.maximum(n_faint * vz_205, 0.0)) * rng.standard_normal(npix)
         s_205 = s_200 + s_faint
         s_g0 = n_g0 * mz_g0_200 + np.sqrt(np.maximum(n_g0 * vz_g0_200, 0.0)) * rng.standard_normal(npix)
 
-        rec["z_g205_b0"][i] = fast_z_ols(n_205, s_205, m_b0)
-        rec["z_g205_b10"][i] = fast_z_ols(n_205, s_205, m_b10)
-        rec["z_g205_b20"][i] = fast_z_ols(n_205, s_205, m_b20)
-        rec["z_g205_b30"][i] = fast_z_ols(n_205, s_205, m_b30)
-        rec["z_g205_b30_ebv05"][i] = fast_z_ols(n_205, s_205, m_b30_ebv05_nomc)
-        rec["z_g200_b30"][i] = fast_z_ols(n_200, s_200, m_b30)
-        rec["z_g0_200_ebv05_allsky"][i] = fast_z_ols(n_g0, s_g0, m_ebv05_allsky)
-        rec["z_g0_200_b30_mcs_ebv05"][i] = fast_z_ols(n_g0, s_g0, m_b30_mcs_ebv05)
+        ns_map = {"n_205": n_205, "n_200": n_200, "n_g0": n_g0}
+        zs_map = {"205": (n_205, s_205), "200": (n_200, s_200), "g0": (n_g0, s_g0)}
 
-        rec["c_raw_g205_b30"][i] = fast_poisson_dipole(n_205, m_b30_mc, None)
-        rec["c_raw_g200_b30"][i] = fast_poisson_dipole(n_200, m_b30_mc, None)
-        rec["c_tpl_g205_b30"][i] = fast_poisson_dipole(n_205, m_b30_mc, tpl_raw)
-        rec["c_tpl_g200_b30"][i] = fast_poisson_dipole(n_200, m_b30_mc, tpl_raw)
-        rec["c_g0_200_b30_ebv08_nosel"][i] = fast_poisson_dipole(n_g0, m_b30_ebv08, None)
-        rec["c_g0_200_b30_ebv08_tpl"][i] = fast_poisson_dipole(n_g0, m_b30_ebv08, tpl_raw)
-        rec["c_g0_200_b40_ebv08_tpl"][i] = fast_poisson_dipole(n_g0, m_b40_ebv08, tpl_raw)
+        for k, (tag, msk, X) in z_specs.items():
+            cnt_z, sum_z = zs_map[tag]
+            rec[k][i] = fast_z_ols(cnt_z, sum_z, msk, X)
 
-    summary = {"n_mocks": n_mocks, "c1_clus": round(c1_clus, 8), "sqrt_c1_clus_dipole": round(float(np.sqrt(9.0 / (4.0 * np.pi) * c1_clus)), 6)}
+        for k, (tag, msk, p, ones, T) in c_specs.items():
+            rec[k][i] = fast_poisson_dipole(ns_map[tag], msk, p, ones, T)
+
+    summary = {
+        "n_mocks": n_mocks,
+        "c1_clus": float(f"{c1_clus:.4e}") if c1_clus > 0 else 0.0,
+        "sqrt_c1_clus_dipole": round(float(np.sqrt(9.0 / (4.0 * np.pi) * c1_clus)), 6),
+        "var_pix_clus_nside64": round(var_g, 6),
+    }
     for k, arr in rec.items():
         mv = arr.mean(axis=0)
         cov = np.cov(arr.T)
@@ -791,13 +896,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data-dir", default=".tmp/PC-006490")
     ap.add_argument("--aux-dir", default=".tmp")
-    ap.add_argument("--out", default="submission/PC-006490/results_pc006490.json")
+    ap.add_argument("--out", default="results_pc006490.json")
     ap.add_argument("--n-mocks", type=int, default=1000)
     ap.add_argument("--n-mocks-beyond", type=int, default=2000)
     ap.add_argument("--n-tomo-mocks", type=int, default=50)
     args = ap.parse_args()
 
-    os.makedirs(os.path.dirname(args.out), exist_ok=True)
+    out_dir = os.path.dirname(args.out)
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
     results = {"meta": {"n_mocks": args.n_mocks, "n_mocks_beyond": args.n_mocks_beyond, "n_tomo_mocks": args.n_tomo_mocks}}
 
     print("[1/6] Loading Quaia, SDSS/eBOSS, and SFD98 E(B-V) maps...", flush=True)
@@ -818,13 +925,13 @@ def main():
     ebv_q = ebv512[hp.ang2pix(512, l_q, b_q, nest=True, lonlat=True)]
 
     # 1. Ellis-Baldwin calibration
-    print("[2/6] Computing Ellis-Baldwin kinematic dipole calibration (Jy vs photoelectrons)...", flush=True)
+    print("[2/6] Computing Ellis-Baldwin kinematic dipole calibration (monochromatic Jy AB offsets)...", flush=True)
     eb_cal, alpha_phys_q = compute_ellis_baldwin(G_q, BP_q, RP_q, b_q, ebv_q)
     results["ellis_baldwin"] = eb_cal
     for k, v in eb_cal.items():
         if k == "faint_bp_mag_bins":
             continue
-        print(f"  {k}: x={v['x_local']}, alpha_phys(G-BP/BP-RP)={v['alpha_phys_gbp_near']}/{v['alpha_phys_bprp_near']} -> D_kin_phys={v['D_kin_direct_phys_gbp']:.5f}/{v['D_kin_direct_phys_bprp']:.5f} (vs M24 alpha={v['alpha_m24_near']} -> {v['D_kin_direct_m24']:.5f})")
+        print(f"  {k}: x={v['x_local']}, alpha_phys(G-BP/BP-RP)={v['alpha_phys_gbp_near']}/{v['alpha_phys_bprp_near']} -> D_kin_phys={v['D_kin_direct_phys_gbp']:.5f}/{v['D_kin_direct_phys_bprp']:.5f} (M24 Corr={v['D_kin_m24_corr']:.4f}; pre-corr e-/s={v['D_kin_direct_precorr_pe']:.5f})")
 
     # 2. Cross-matching Quaia x eBOSS LSS AND Quaia x ALL SDSS/BOSS/eBOSS
     print("[3/6] Cross-matching Quaia with eBOSS LSS (0.8-2.2) & full SDSS/BOSS/eBOSS (0.01-6)...", flush=True)
@@ -1210,37 +1317,38 @@ def main():
         count_real[label] = singal24_vector_dipole(n_q[ms], bcut)
 
     # Joint Poisson & Negative-Binomial MLE fits (both raw no-template AND strictly non-circular joint template!)
+    # Mittal+24 Correction (MNRAS 530, 4763, 2024; arXiv:2311.14938v2): D_exp = 0.0048 (G<20.0), 0.0043 (G<20.5)
     mask_30s_64 = (np.abs(pb64) > 30.0) & (cos_gc64 < (1.0 - 4.0 / (2.0 * np.pi)))
     cases_cnt = [
-        ("G<20.5 |b|>30 + MCs (raw)", cnt64_g205, (np.abs(pb64) > 30) & mcs64, None, D_phys_205, D_bprp_205, 0.0068),
-        ("G<20.5 |b|>30 + MCs (joint tpl)", cnt64_g205, (np.abs(pb64) > 30) & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0068),
-        ("G<20.5 |b|>30 + MCs EBV<0.05 (joint tpl)", cnt64_g205, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0068),
-        ("G<20.5 |b|>40 + MCs (joint tpl)", cnt64_g205, (np.abs(pb64) > 40) & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0068),
-        ("G<20.5 30* + MCs (joint tpl)", cnt64_g205, mask_30s_64 & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0068),
-        ("G<20.0 |b|>30 + MCs (raw)", cnt64_g200, (np.abs(pb64) > 30) & mcs64, None, D_phys_200, D_bprp_200, 0.0080),
-        ("G<20.0 |b|>30 + MCs (joint tpl)", cnt64_g200, (np.abs(pb64) > 30) & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0080),
-        ("G<20.0 |b|>40 + MCs (joint tpl)", cnt64_g200, (np.abs(pb64) > 40) & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0080),
-        ("G<20.0 30* + MCs (joint tpl)", cnt64_g200, mask_30s_64 & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0080),
-        ("G0<20.0 |b|>30 + MCs EBV<0.15 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.15), None, D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 |b|>30 + MCs EBV<0.08 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), None, D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 |b|>30 + MCs EBV<0.05 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), None, D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 |b|>30 + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 |b|>30 + MCs EBV<0.05 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 |b|>40 + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 40) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<20.0 30* + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, mask_30s_64 & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0080),
-        ("G0<19.8 |b|>30 + MCs EBV<0.08 (joint tpl)", cnt64_g0_198, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0080),
+        ("G<20.5 |b|>30 + MCs (raw)", cnt64_g205, (np.abs(pb64) > 30) & mcs64, None, D_phys_205, D_bprp_205, 0.0043),
+        ("G<20.5 |b|>30 + MCs (joint tpl)", cnt64_g205, (np.abs(pb64) > 30) & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0043),
+        ("G<20.5 |b|>30 + MCs EBV<0.05 (joint tpl)", cnt64_g205, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0043),
+        ("G<20.5 |b|>40 + MCs (joint tpl)", cnt64_g205, (np.abs(pb64) > 40) & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0043),
+        ("G<20.5 30* + MCs (joint tpl)", cnt64_g205, mask_30s_64 & mcs64, tpl64["tpl_raw"], D_phys_205, D_bprp_205, 0.0043),
+        ("G<20.0 |b|>30 + MCs (raw)", cnt64_g200, (np.abs(pb64) > 30) & mcs64, None, D_phys_200, D_bprp_200, 0.0048),
+        ("G<20.0 |b|>30 + MCs (joint tpl)", cnt64_g200, (np.abs(pb64) > 30) & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0048),
+        ("G<20.0 |b|>40 + MCs (joint tpl)", cnt64_g200, (np.abs(pb64) > 40) & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0048),
+        ("G<20.0 30* + MCs (joint tpl)", cnt64_g200, mask_30s_64 & mcs64, tpl64["tpl_raw"], D_phys_200, D_bprp_200, 0.0048),
+        ("G0<20.0 |b|>30 + MCs EBV<0.15 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.15), None, D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 |b|>30 + MCs EBV<0.08 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), None, D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 |b|>30 + MCs EBV<0.05 (raw)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), None, D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 |b|>30 + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 |b|>30 + MCs EBV<0.05 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.05), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 |b|>40 + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, (np.abs(pb64) > 40) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<20.0 30* + MCs EBV<0.08 (joint tpl)", cnt64_g0_200, mask_30s_64 & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0048),
+        ("G0<19.8 |b|>30 + MCs EBV<0.08 (joint tpl)", cnt64_g0_198, (np.abs(pb64) > 30) & mcs64 & (ebv64 < 0.08), tpl64["tpl_raw"], D_phys_g0, D_bprp_g0, 0.0048),
     ]
-    for name, cnt, msk, tpl, d_p, d_bp, d_m in cases_cnt:
-        r = fit_count_dipole_joint(cnt, tpl64["pvec"], msk, tpl, d_kin_ref=d_p, d_kin_bprp=d_bp, d_kin_m24=d_m)
+    for name, cnt, msk, tpl, d_p, d_bp, d_mc in cases_cnt:
+        r = fit_count_dipole_joint(cnt, tpl64["pvec"], msk, tpl, d_kin_ref=d_p, d_kin_bprp=d_bp, d_kin_m24_corr=d_mc)
         count_real[name] = r
-        print(f"  {name:42s}: D_nb={r['D_nb']:.4f}+/-{r['D_nb_err']:.4f} ({r['l_nb']:5.1f},{r['b_nb']:4.1f}) Fano={r['fano_poisson']:.2f} chi2_phys={r['chi2_vs_phys']:4.1f}/{r['chi2_vs_phys_bprp']:4.1f} (p={r['pval_vs_phys']:.3f}/{r['pval_vs_phys_bprp']:.3f})")
+        print(f"  {name:42s}: D_nb={r['D_nb']:.4f}+/-{r['D_nb_err']:.4f} ({r['l_nb']:5.1f},{r['b_nb']:4.1f}) Fano={r['fano_poisson']:.2f} chi2_phys={r['chi2_vs_phys']:4.1f}/{r['chi2_vs_phys_bprp']:4.1f}/M24c={r['chi2_vs_m24_corr']:4.1f} (p={r['pval_vs_phys']:.3f}/{r['pval_vs_phys_bprp']:.3f}/{r['pval_vs_m24_corr']:.3f})")
 
     # Matched eBOSS sky footprint count dipole comparison (Quaia vs eBOSS on IDENTICAL occupied Nside=64 pixels!)
     pix_eb_lss = hp.ang2pix(64, *hp.vec2ang(e_n, lonlat=True), lonlat=True)
     cnt_eb64 = np.bincount(pix_eb_lss, minlength=tpl64["npix"])
     eb_fp_mask = (cnt_eb64 >= 5) & (np.abs(pb64) > 30.0) & mcs64 & (ebv64 < 0.08)
-    count_real["Matched_eBOSS_footprint_Quaia_G0<20_tpl"] = fit_count_dipole_joint(cnt64_g0_200, tpl64["pvec"], eb_fp_mask, tpl64["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24=0.0080)
-    count_real["Matched_eBOSS_footprint_eBOSS_LSS_raw"] = fit_count_dipole_joint(cnt_eb64, tpl64["pvec"], eb_fp_mask, None, d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24=0.0080)
+    count_real["Matched_eBOSS_footprint_Quaia_G0<20_tpl"] = fit_count_dipole_joint(cnt64_g0_200, tpl64["pvec"], eb_fp_mask, tpl64["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24_corr=0.0048)
+    count_real["Matched_eBOSS_footprint_eBOSS_LSS_raw"] = fit_count_dipole_joint(cnt_eb64, tpl64["pvec"], eb_fp_mask, None, d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24_corr=0.0048)
 
     # Fixed-footprint Nside convergence (32, 64, 128) & R_G sensitivity (2.4, 2.6, 2.74, 2.9)
     t32_ref = build_pixel_templates(32, ebv512)
@@ -1253,8 +1361,8 @@ def main():
         m_b30_fix = hp.reorder(hp.ud_grade(m32_b30_nest, ns, order_in="NESTED", order_out="NESTED"), n2r=True) > 0.5
         c_g0_ns = np.bincount(hp.ang2pix(ns, l_q[G0_q < 20.0], b_q[G0_q < 20.0], lonlat=True), minlength=t_ns["npix"])
         c_205_ns = np.bincount(hp.ang2pix(ns, l_q, b_q, lonlat=True), minlength=t_ns["npix"])
-        r_g0 = fit_count_dipole_joint(c_g0_ns, t_ns["pvec"], m_g0_fix, t_ns["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24=0.0080)
-        r_205 = fit_count_dipole_joint(c_205_ns, t_ns["pvec"], m_b30_fix, t_ns["tpl_raw"], d_kin_ref=D_phys_205, d_kin_bprp=D_bprp_205, d_kin_m24=0.0069)
+        r_g0 = fit_count_dipole_joint(c_g0_ns, t_ns["pvec"], m_g0_fix, t_ns["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24_corr=0.0048)
+        r_205 = fit_count_dipole_joint(c_205_ns, t_ns["pvec"], m_b30_fix, t_ns["tpl_raw"], d_kin_ref=D_phys_205, d_kin_bprp=D_bprp_205, d_kin_m24_corr=0.0043)
         nside_conv[f"Nside_{ns}"] = {
             "G0<20_D_nb": r_g0["D_nb"], "G0<20_err": r_g0["D_nb_err"], "G0<20_lb": [r_g0["l_nb"], r_g0["b_nb"]], "G0<20_fano": r_g0["fano_poisson"],
             "G<20.5_D_nb": r_205["D_nb"], "G<20.5_err": r_205["D_nb_err"], "G<20.5_lb": [r_205["l_nb"], r_205["b_nb"]], "G<20.5_fano": r_205["fano_poisson"],
@@ -1265,8 +1373,8 @@ def main():
         g0_r = G_q - rg * ebv_q
         c_r = np.bincount(pix64_all[g0_r < 20.0], minlength=tpl64["npix"])
         m_r = (np.abs(pb64) > 30.0) & mcs64 & (ebv64 < 0.08)
-        r_no = fit_count_dipole_joint(c_r, tpl64["pvec"], m_r, None, d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24=0.0080)
-        r_tp = fit_count_dipole_joint(c_r, tpl64["pvec"], m_r, tpl64["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24=0.0080)
+        r_no = fit_count_dipole_joint(c_r, tpl64["pvec"], m_r, None, d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24_corr=0.0048)
+        r_tp = fit_count_dipole_joint(c_r, tpl64["pvec"], m_r, tpl64["tpl_raw"], d_kin_ref=D_phys_g0, d_kin_bprp=D_bprp_g0, d_kin_m24_corr=0.0048)
         rg_conv[f"RG_{rg:.2f}"] = {
             "raw_D": r_no["D_nb"], "raw_l": r_no["l_nb"], "raw_b": r_no["b_nb"],
             "tpl_D": r_tp["D_nb"], "tpl_err": r_tp["D_nb_err"], "tpl_l": r_tp["l_nb"], "tpl_b": r_tp["b_nb"], "chi2_phys": r_tp["chi2_vs_phys"],
@@ -1278,8 +1386,32 @@ def main():
         "RG_sensitivity": rg_conv,
     }
 
-    # 5. Common Kinematic-Dipole Forward-Model Mocks + Limiting Cases + N_mocks Convergence!
-    print(f"[6/6] Running common forward-model mocks (limiting cases + N_mocks={args.n_mocks_beyond} convergence)...", flush=True)
+    # 5. Physical Planck-2018 linear LCDM C_l & Common Kinematic-Dipole Forward-Model Mocks!
+    print(f"[6/6] Computing physical CAMB linear LCDM C_l & running common mocks (N_mocks={args.n_mocks_beyond})...", flush=True)
+    m_z_g0 = (G0_q < 20.0) & (np.abs(b_q) > 30.0) & (ebv_q < 0.08)
+    m_z_g200 = (G_q < 20.0) & (np.abs(b_q) > 30.0) & (ebv_q < 0.08)
+    m_z_g205 = (G_q < 20.5) & (np.abs(b_q) > 30.0) & (ebv_q < 0.08)
+    cl_g0_bg1, info_g0_bg1 = compute_lcdm_cl(z_q[m_z_g0], bg_scale=1.00, dlog10Ndm=0.515, lmax=191)
+    cl_g0_bg125, info_g0_bg125 = compute_lcdm_cl(z_q[m_z_g0], bg_scale=1.25, dlog10Ndm=0.515, lmax=191)
+    _, info_g200_bg1 = compute_lcdm_cl(z_q[m_z_g200], bg_scale=1.00, dlog10Ndm=0.515, lmax=191)
+    cl_g205_bg1, info_g205_bg1 = compute_lcdm_cl(z_q[m_z_g205], bg_scale=1.00, dlog10Ndm=0.404, lmax=191)
+
+    m_cl_emp = (np.abs(pb64) > 30.0) & mcs64 & (ebv64 < 0.08)
+    bg_fit_g0 = fit_empirical_quasar_bias(cnt64_g0_200, tpl64, m_cl_emp, cl_g0_bg1, lmin=30, lmax=150)
+    bg_fit_g205 = fit_empirical_quasar_bias(cnt64_g205, tpl64, m_cl_emp, cl_g205_bg1, lmin=30, lmax=150)
+    results["lcdm_clustering"] = {
+        "cosmology": "Planck 2018 flat LCDM (H0=67.36, ombh2=0.02237, omch2=0.1200, mnu=0.06, As=2.100e-9, ns=0.9649)",
+        "bias_model": "Laurent et al. (2017) / Alonso et al. (2023, Eq. 19): b(z) = bg * [0.278*((1+z)^2 - 6.565) + 2.393]",
+        "G0<20.0_bg1.00_fiducial": info_g0_bg1,
+        "G0<20.0_bg1.25_highbias": info_g0_bg125,
+        "G<20.0_bg1.00": info_g200_bg1,
+        "G<20.5_bg1.00": info_g205_bg1,
+        "empirical_bias_fit_G0<20.0": bg_fit_g0,
+        "empirical_bias_fit_G<20.5": bg_fit_g205,
+    }
+    print(f"  Physical LCDM C_1 (G0<20.0, bg=1.00): {info_g0_bg1['C1_dens_rsd']:.3e} (rms={info_g0_bg1['rms_dipole_dens_rsd']:.5f}); bg=1.25: {info_g0_bg125['C1_dens_rsd']:.3e} (rms={info_g0_bg125['rms_dipole_dens_rsd']:.5f})")
+    print(f"  Empirical ell=[30,150] bias fits: G0<20.0 bg={bg_fit_g0['bg_hat']:.3f}+/-{bg_fit_g0['bg_se']:.3f}; G<20.5 bg={bg_fit_g205['bg_hat']:.3f}+/-{bg_fit_g205['bg_se']:.3f}")
+
     clean_pool = (np.abs(b_q) > 50.0) & (ebv_q < 0.025) & np.isfinite(alpha_phys_q)
     G_pool = G_q[clean_pool]
     z_pool = z_q[clean_pool]
@@ -1308,19 +1440,30 @@ def main():
         cnt64_g205, cnt64_g200, n_mocks=200, beta_vec=2.0 * BETA_CMB_VEC,
         apply_dust=False, apply_photoz=False, apply_clustering=False, seed=1003,
     )
-    # Limiting case 4: Pure systematics null (beta=0, dust + SDSS photo-z + clustering ON)
+    # Limiting case 4: Pure systematics null (beta=0, dust + SDSS photo-z + physical LCDM clustering ON)
     lim_sys_only, _ = run_common_mocks(
         G_pool, z_pool, a_pool, ebv_pool_mean, ebv64, tpl64, sdss_dz_model,
         cnt64_g205, cnt64_g200, n_mocks=200, beta_vec=np.zeros(3),
-        apply_dust=True, apply_photoz=True, apply_clustering=True, seed=1004,
+        apply_dust=True, apply_photoz=True, apply_clustering=True, cl_phys=cl_g0_bg1, seed=1004,
     )
 
-    # Full realistic common CMB kinematic + dust + SDSS photo-z + lognormal clustering mocks
-    # Run N_mocks_beyond (2000) and slice at 50, 200, 500, 1000, 2000 for exact convergence table!
+    # Full realistic common CMB kinematic + dust + SDSS photo-z + physical linear LCDM clustering mocks (bg=1.00)
     full_sum, full_rec = run_common_mocks(
         G_pool, z_pool, a_pool, ebv_pool_mean, ebv64, tpl64, sdss_dz_model,
         cnt64_g205, cnt64_g200, n_mocks=args.n_mocks_beyond, beta_vec=BETA_CMB_VEC,
-        apply_dust=True, apply_photoz=True, apply_clustering=True, seed=20261227,
+        apply_dust=True, apply_photoz=True, apply_clustering=True, cl_phys=cl_g0_bg1, seed=20261227,
+    )
+
+    # Clustering-bias sensitivity runs: bg=1.25 (C1=3.83e-7, N=1000) and bg=0 (no clustering, N=400)
+    sens_bg125_sum, sens_bg125_rec = run_common_mocks(
+        G_pool, z_pool, a_pool, ebv_pool_mean, ebv64, tpl64, sdss_dz_model,
+        cnt64_g205, cnt64_g200, n_mocks=args.n_mocks, beta_vec=BETA_CMB_VEC,
+        apply_dust=True, apply_photoz=True, apply_clustering=True, cl_phys=cl_g0_bg125, seed=20261228,
+    )
+    sens_noclus_sum, sens_noclus_rec = run_common_mocks(
+        G_pool, z_pool, a_pool, ebv_pool_mean, ebv64, tpl64, sdss_dz_model,
+        cnt64_g205, cnt64_g200, n_mocks=min(400, args.n_mocks), beta_vec=BETA_CMB_VEC,
+        apply_dust=True, apply_photoz=True, apply_clustering=False, seed=20261229,
     )
 
     # Build N_mocks convergence table (50, 200, 500, 1000, 2000)
@@ -1347,42 +1490,48 @@ def main():
             "z_g0_200_b30_mcs_ebv05_std": round(float(np.mean(sub_zcm.std(0))), 1),
         }
 
-    # Exact mock-calibrated residuals & chi2 p-values comparing REAL Quaia against the N=1000 (and N=2000) common CMB+systematics ensemble!
+    # Exact mock-calibrated residuals & chi2 p-values comparing REAL Quaia against the N=1000 (and N=2000) common ensemble!
     mock_tests = {}
     pairs = [
-        ("count_raw_G205_b30", count_real["G<20.5 |b|>30 + MCs (raw)"]["D_nb_vec"], "c_raw_g205_b30"),
-        ("count_raw_G200_b30", count_real["G<20.0 |b|>30 + MCs (raw)"]["D_nb_vec"], "c_raw_g200_b30"),
-        ("count_tpl_G205_b30", count_real["G<20.5 |b|>30 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g205_b30"),
-        ("count_tpl_G200_b30", count_real["G<20.0 |b|>30 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g200_b30"),
-        ("count_G0_200_b30_ebv08_nosel", count_real["G0<20.0 |b|>30 + MCs EBV<0.08 (raw)"]["D_nb_vec"], "c_g0_200_b30_ebv08_nosel"),
-        ("count_G0_200_b30_ebv08_tpl", count_real["G0<20.0 |b|>30 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b30_ebv08_tpl"),
-        ("count_G0_200_b40_ebv08_tpl", count_real["G0<20.0 |b|>40 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b40_ebv08_tpl"),
-        ("z_G205_b0", zdip_real["G<20.5 |b|>0"]["v_vec"], "z_g205_b0"),
-        ("z_G205_b10", zdip_real["G<20.5 |b|>10"]["v_vec"], "z_g205_b10"),
-        ("z_G205_b20", zdip_real["G<20.5 |b|>20"]["v_vec"], "z_g205_b20"),
-        ("z_G205_b30", zdip_real["G<20.5 |b|>30"]["v_vec"], "z_g205_b30"),
-        ("z_G205_b30_ebv05", zdip_real["G<20.5 |b|>30 EBV<0.05"]["v_vec"], "z_g205_b30_ebv05"),
-        ("z_G200_b30", zdip_real["G<20.0 |b|>30"]["v_vec"], "z_g200_b30"),
-        ("z_G0_200_ebv05_allsky", zdip_real["G0<20.0 EBV<0.05"]["v_vec"], "z_g0_200_ebv05_allsky"),
-        ("z_G0_200_b30_mcs_ebv05", zdip_real["G0<20.0 |b|>30 MCs EBV<0.05"]["v_vec"], "z_g0_200_b30_mcs_ebv05"),
+        ("count_raw_G205_b30", count_real["G<20.5 |b|>30 + MCs (raw)"]["D_nb_vec"], "c_raw_g205_b30", (D_phys_205, D_bprp_205, 0.0043)),
+        ("count_raw_G200_b30", count_real["G<20.0 |b|>30 + MCs (raw)"]["D_nb_vec"], "c_raw_g200_b30", (D_phys_200, D_bprp_200, 0.0048)),
+        ("count_tpl_G205_b30", count_real["G<20.5 |b|>30 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g205_b30", (D_phys_205, D_bprp_205, 0.0043)),
+        ("count_tpl_G205_b40", count_real["G<20.5 |b|>40 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g205_b40", (D_phys_205, D_bprp_205, 0.0043)),
+        ("count_tpl_G205_b30_ebv05", count_real["G<20.5 |b|>30 + MCs EBV<0.05 (joint tpl)"]["D_nb_vec"], "c_tpl_g205_b30_ebv05", (D_phys_205, D_bprp_205, 0.0043)),
+        ("count_tpl_G200_b30", count_real["G<20.0 |b|>30 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g200_b30", (D_phys_200, D_bprp_200, 0.0048)),
+        ("count_tpl_G200_b40", count_real["G<20.0 |b|>40 + MCs (joint tpl)"]["D_nb_vec"], "c_tpl_g200_b40", (D_phys_200, D_bprp_200, 0.0048)),
+        ("count_G0_200_b30_ebv08_nosel", count_real["G0<20.0 |b|>30 + MCs EBV<0.08 (raw)"]["D_nb_vec"], "c_g0_200_b30_ebv08_nosel", (D_phys_g0, D_bprp_g0, 0.0048)),
+        ("count_G0_200_b30_ebv08_tpl", count_real["G0<20.0 |b|>30 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b30_ebv08_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
+        ("count_G0_200_b30_ebv05_tpl", count_real["G0<20.0 |b|>30 + MCs EBV<0.05 (joint tpl)"]["D_nb_vec"], "c_g0_200_b30_ebv05_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
+        ("count_G0_200_b40_ebv08_tpl", count_real["G0<20.0 |b|>40 + MCs EBV<0.08 (joint tpl)"]["D_nb_vec"], "c_g0_200_b40_ebv08_tpl", (D_phys_g0, D_bprp_g0, 0.0048)),
+        ("z_G205_b0", zdip_real["G<20.5 |b|>0"]["v_vec"], "z_g205_b0", None),
+        ("z_G205_b10", zdip_real["G<20.5 |b|>10"]["v_vec"], "z_g205_b10", None),
+        ("z_G205_b20", zdip_real["G<20.5 |b|>20"]["v_vec"], "z_g205_b20", None),
+        ("z_G205_b30", zdip_real["G<20.5 |b|>30"]["v_vec"], "z_g205_b30", None),
+        ("z_G205_b30_ebv05", zdip_real["G<20.5 |b|>30 EBV<0.05"]["v_vec"], "z_g205_b30_ebv05", None),
+        ("z_G200_b30", zdip_real["G<20.0 |b|>30"]["v_vec"], "z_g200_b30", None),
+        ("z_G0_200_ebv05_allsky", zdip_real["G0<20.0 EBV<0.05"]["v_vec"], "z_g0_200_ebv05_allsky", None),
+        ("z_G0_200_b30_mcs_ebv05", zdip_real["G0<20.0 |b|>30 MCs EBV<0.05"]["v_vec"], "z_g0_200_b30_mcs_ebv05", None),
     ]
-    for label, obs_vec, mk in pairs:
+    for label, obs_vec, mk, d_kin_tuple in pairs:
         obs_v = np.array(obs_vec, dtype=np.float64)
         arr1k = full_rec[mk][: args.n_mocks]
         arr2k = full_rec[mk]
         mv = arr1k.mean(axis=0)
+        mv2k = arr2k.mean(axis=0)
         cov1k = np.cov(arr1k.T)
         cov2k = np.cov(arr2k.T)
+        icov1k = np.linalg.inv(cov1k)
+        icov2k = np.linalg.inv(cov2k)
         diff = obs_v - mv
-        c2_1k = float(diff @ np.linalg.inv(cov1k) @ diff)
-        c2_2k = float((obs_v - arr2k.mean(0)) @ np.linalg.inv(cov2k) @ (obs_v - arr2k.mean(0)))
-        # Empirical rank p-value via Mahalanobis distance on mocks!
-        dm_mocks = np.einsum("ij,jk,ik->i", arr2k - arr2k.mean(0), np.linalg.inv(cov2k), arr2k - arr2k.mean(0))
+        c2_1k = float(diff @ icov1k @ diff)
+        c2_2k = float((obs_v - mv2k) @ icov2k @ (obs_v - mv2k))
+        dm_mocks = np.einsum("ij,jk,ik->i", arr2k - mv2k, icov2k, arr2k - mv2k)
         p_emp = float((np.sum(dm_mocks >= c2_2k) + 1) / (len(dm_mocks) + 1))
         a_obs, l_obs, b_obs = vec_to_lb(obs_v)
-        a_mk, l_mk, b_mk = vec_to_lb(mv)
-        a_res, l_res, b_res = vec_to_lb(diff)
-        mock_tests[label] = {
+        a_mk, l_mk, b_mk = vec_to_lb(mv2k)
+        a_res, l_res, b_res = vec_to_lb(obs_v - mv2k)
+        entry = {
             "obs_amp": round(a_obs, 5 if label.startswith("count") else 1),
             "obs_lb": [round(l_obs, 1), round(b_obs, 1)],
             "mock_mean_amp": round(a_mk, 5 if label.startswith("count") else 1),
@@ -1391,9 +1540,44 @@ def main():
             "residual_lb": [round(l_res, 1), round(b_res, 1)],
             "chi2_1k": round(c2_1k, 2),
             "chi2_2k": round(c2_2k, 2),
-            "pval_chi2_3dof": round(float(chi2_dist.sf(c2_1k, 3)), 4),
+            "pval_chi2_3dof": float(f"{chi2_dist.sf(c2_2k, 3):.4g}"),
             "pval_empirical_2k": round(p_emp, 4),
         }
+        if d_kin_tuple is not None:
+            d_gbp, d_bprp, d_m24c = d_kin_tuple
+            for bname, dref in [("gbp", d_gbp), ("bprp", d_bprp), ("m24corr", d_m24c)]:
+                c2_ref = float((obs_v - dref * U_CMB) @ icov2k @ (obs_v - dref * U_CMB))
+                entry[f"chi2_vs_{bname}_mockcov"] = round(c2_ref, 2)
+                entry[f"pval_vs_{bname}_mockcov"] = float(f"{chi2_dist.sf(c2_ref, 3):.4g}")
+        mock_tests[label] = entry
+
+    # Clustering-bias sensitivity comparison (bg=0 vs bg=1.00 vs bg=1.25) on key count samples
+    clus_sens = {}
+    for label, obs_vec, mk, d_kin_tuple in pairs:
+        if not label.startswith("count_tpl") and not label.startswith("count_G0_200_b"):
+            continue
+        obs_v = np.array(obs_vec, dtype=np.float64)
+        row = {}
+        for tag, rdict in [("bg0_noclus", sens_noclus_rec), ("bg1.00_fid", full_rec), ("bg1.25_high", sens_bg125_rec)]:
+            arr = rdict[mk]
+            mv_s = arr.mean(axis=0)
+            icov_s = np.linalg.inv(np.cov(arr.T))
+            c2_s = float((obs_v - mv_s) @ icov_s @ (obs_v - mv_s))
+            dm_s = np.einsum("ij,jk,ik->i", arr - mv_s, icov_s, arr - mv_s)
+            p_emp_s = float((np.sum(dm_s >= c2_s) + 1) / (len(dm_s) + 1))
+            d_gbp, d_bprp, d_m24c = d_kin_tuple
+            c2_bprp_s = float((obs_v - d_bprp * U_CMB) @ icov_s @ (obs_v - d_bprp * U_CMB))
+            c2_m24c_s = float((obs_v - d_m24c * U_CMB) @ icov_s @ (obs_v - d_m24c * U_CMB))
+            row[tag] = {
+                "chi2_mockmean": round(c2_s, 2),
+                "pval_chi2_mockmean": float(f"{chi2_dist.sf(c2_s, 3):.4g}"),
+                "pval_emp": round(p_emp_s, 4),
+                "chi2_bprp_mockcov": round(c2_bprp_s, 2),
+                "pval_bprp_mockcov": float(f"{chi2_dist.sf(c2_bprp_s, 3):.4g}"),
+                "chi2_m24corr_mockcov": round(c2_m24c_s, 2),
+                "pval_m24corr_mockcov": float(f"{chi2_dist.sf(c2_m24c_s, 3):.4g}"),
+            }
+        clus_sens[label] = row
 
     # Drop raw cov matrices from json summary for compactness
     def strip_cov(d):
@@ -1405,6 +1589,9 @@ def main():
         "limiting_clean_2CMB": strip_cov(lim_2cmb_clean),
         "limiting_sys_only_beta0": strip_cov(lim_sys_only),
         "realistic_CMB_plus_sys_2k": strip_cov(full_sum),
+        "sensitivity_bg1.25_1k": strip_cov(sens_bg125_sum),
+        "sensitivity_bg0_noclus": strip_cov(sens_noclus_sum),
+        "clustering_sensitivity": clus_sens,
         "nmocks_convergence": nmock_conv,
         "real_vs_mock_tests": mock_tests,
     }
@@ -1413,9 +1600,10 @@ def main():
     with open(args.out, "w") as f:
         json.dump(results, f, indent=2)
 
-    print("\n=== REAL vs COMMON CMB+SYSTEMATICS MOCKS SUMMARY ===")
+    print("\n=== REAL vs COMMON CMB+SYSTEMATICS MOCKS SUMMARY (PHYSICAL LCDM C_l, bg=1.00) ===")
     for k, v in mock_tests.items():
-        print(f"  {k:30s}: obs={v['obs_amp']} {v['obs_lb']} | mock={v['mock_mean_amp']} {v['mock_mean_lb']} | chi2(1k/2k)={v['chi2_1k']}/{v['chi2_2k']} (p_emp={v['pval_empirical_2k']:.4f})")
+        extra = f" | chi2_m24c={v['chi2_vs_m24corr_mockcov']}(p={v['pval_vs_m24corr_mockcov']}) chi2_bprp={v['chi2_vs_bprp_mockcov']}(p={v['pval_vs_bprp_mockcov']})" if "chi2_vs_m24corr_mockcov" in v else ""
+        print(f"  {k:30s}: obs={v['obs_amp']} {v['obs_lb']} | mock={v['mock_mean_amp']} {v['mock_mean_lb']} | chi2(1k/2k)={v['chi2_1k']}/{v['chi2_2k']} (p_chi2={v['pval_chi2_3dof']}, p_emp={v['pval_empirical_2k']:.4f}){extra}")
     print(f"\nSaved {args.out} in {results['meta']['elapsed_sec']}s.")
 
 
