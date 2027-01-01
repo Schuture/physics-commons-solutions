@@ -1,0 +1,11 @@
+{
+  "verdict": "proved",
+  "statement": "For arbitrary positive objects on a known disk of radius Delta, independent incident photons, fixed 0 < tau <= 1/10 and m tending to infinity, the minimax number for all m(m+3)/2 polynomial coordinates is comparable to m [k! (4/Delta)^k]^2 uniformly for 0 < Delta <= 1/4, k = ceil(m/2). A fixed passive network reaches this cost with the minimum possible number of single-photon categories. The photon converse covers joint measurements. A dyadic convex maximum and a rational Airy Gram matrix give the angular quantum and camera thresholds within constants. For Delta >= m^(-B) at any fixed B the full camera cost is comparable to Delta^(2/3) m^(-3/2) [m! (2/Delta)^m]^2. For arbitrary widths an explicit finite Gaussian posterior-variance maximum gives the full camera threshold to relative error O_tau(1/m), and the smaller Gram matrices alone bracket it within O_tau(m). The log ratio tends to two and the equal-exposure coordinate ratio tends to four when the attainable degrees diverge.",
+  "weakest_step": "The most delicate proof is the two-sided high-frequency Airy sampling argument for the extra polynomial-width power law. Uniformity for growing angular orders uses quantitative symbol and cutoff estimates. The unrestricted-width threshold is proved independently by a local Gaussian comparison. That formula can have a very large support bound. The formal checks cover two finite inequalities only.",
+  "precision_quantum": "constants",
+  "precision_camera": "constants",
+  "fixed_receiver_counters": "binom(m+2,2), including one pooled residual count category",
+  "errors_found_in_material": [
+    "The comment at disk_modes.py line 33 gives an incorrect omitted-term bound of 1e-24. At j=0 the term is 1/893739346051674931200, larger than 1e-24 but below the asserted 1e-20. This was previously flagged in the supplied review. No effect on the stated asymptotic results."
+  ]
+}

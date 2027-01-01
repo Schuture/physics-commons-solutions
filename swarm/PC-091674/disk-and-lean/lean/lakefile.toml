@@ -1,0 +1,21 @@
+name = "ImgLean"
+# $LEAN_ENV is substituted by build.sh (PhysLean checkout with prebuilt Mathlib v4.35.0 packages)
+packagesDir = "$LEAN_ENV/PhysLean/.lake/packages"
+
+[[require]]
+name = "Physlib"
+path = "$LEAN_ENV/PhysLean"
+
+[[lean_lib]]
+name = "ImgDefs"
+globs = ["ImgDefs", "ImgDefs.+"]
+
+[[lean_lib]]
+name = "ImgProofs"
+globs = ["ImgProofs", "ImgProofs.+"]
+
+[[lean_lib]]
+name = "ImgChallenge"
+
+[[lean_lib]]
+name = "ImgSolution"

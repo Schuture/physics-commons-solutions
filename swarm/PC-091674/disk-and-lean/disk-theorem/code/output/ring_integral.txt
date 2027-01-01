@@ -1,0 +1,4 @@
+ring   cases    largest absolute error
+1 13 4.03826e-64
+3 13 1.19465e-64
+7 13 1.15957e-65

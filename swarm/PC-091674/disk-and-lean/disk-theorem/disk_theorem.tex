@@ -1,0 +1,2772 @@
+\subsection{Circular pupil}
+
+Write $\mathbb B$ for the unit disk and $\lambda$ for its uniform probability
+measure. Use it in both planes. Thus $\psi_u(t)=\exp(-i\Delta t\cdot u)$,
+$u,t\in\mathbb B$, and the probability density of one position from the
+point $u$ is $f(|x-\Delta u|)^2/(4\pi)$, with $f(r)=2J_1(r)/r$, $f(0)=1$.
+The conventions of Sec.~\ref{sec:model} apply.
+The center and $\Delta$ are known. For an arbitrary probability density
+$\mu$ on the disk we have independent copies of
+$\int\ket{\psi_u}\bra{\psi_u}\,\dd\mu(u)$ or independent positions
+from the mixture $p_\mu$ on the full plane. All entering photons are
+charged. The thresholds are the least counts for minimax expected
+squared Euclidean error at most $\tau^2$, allowing bias.
+Write $s_j=(\Delta/4)^j/j!$. A two-object test at target distance
+$d$ and total variation at most $1/2$ forces risk at least $d^2/16$
+by choosing the nearer target, since the error probabilities sum to
+at least $1/2$. We estimate all the nonconstant orthonormal polynomial coefficients
+through total degree $m$, with no restriction on the remaining coefficients.
+An orthogonal change of coordinates in this space leaves the loss unchanged.
+There are $N_m-1$ real coordinates, where $N_m=\binom{m+2}2$.
+
+\begin{theorem}[Disk, quantum cost and ports]\label{thm:disk}
+For fixed $0<\tau\le 1/10$, uniformly for $0<\Delta\le 1/4$ as $m\to\infty$,
+\begin{equation}
+  \boxed{\displaystyle \nQ\asymp_\tau m\,s_k^{-2}
+          =m\,[k!(4/\Delta)^k]^2,\qquad k=\lceil m/2\rceil .}
+  \label{S:disk}
+\end{equation}
+One fixed passive linear network with vacuum inputs and $N_m$ count
+categories suffices. Every fixed single-photon measurement repeated
+independently needs at least $N_m$ categories even with unlimited exposure.
+The photon lower bound allows arbitrary joint measurements.
+
+For one real normalized Zernike coefficient at degree $m$ and absolute angular
+order $h\le C_0\sqrt m$, the cost is
+$\asymp_{\tau,C_0}\sqrt m\,s_k^{-2}$.
+This is also the order of the largest scalar cost among the real
+Zernike coordinates. The full threshold is comparable to the sum of the
+scalar thresholds of the real Zernike coordinates, counting each once,
+exceeding their maximum by a factor of order $\sqrt m$. These two scalar
+statements refer to the real Zernike basis; the full-vector loss is
+invariant under orthogonal changes of coordinates, while the scalar
+statements are not (order $\sqrt m$ orthonormal directions can each cost
+order $m s_k^{-2}$).
+\end{theorem}
+
+\noindent We give a formula also for the orders outside this band. A mode
+$A=(j,a)$ has signed order $a\in\{-j,-j+2,\ldots,j\}$. Put
+\begin{align}
+ p_A&=(j+a)/2,\qquad q_A=(j-a)/2,\qquad B_A=\binom j{q_A},
+ & w_A&=\frac{1+\min(p_A,q_A)}{j+1},\\
+ \lambda_A(c)&=\frac{(c/2)^j}{(j+1)!\,B_A},\qquad
+ \lambda_A=\lambda_A(\Delta),
+ & W_{j,a}&=j!\Delta^{-j}B_A .
+ \label{S:diskindices}
+\end{align}
+Below, $B_{j,a}=B_A$. A sum of two indices adds the degrees and the
+signed orders. For $M=(m,h)$ take ordered pairs $A=(i,a), B=(j,b)$ with
+\[
+ A+B=M,\quad 3m/8\le i,j\le 5m/8,\qquad
+ c_{AB}=\sqrt{\frac{(i+1)(j+1)}{m+1}}\,\frac{B_A B_B}{B_M}.
+\]
+In every case also allow the nearest halves
+$\{\lfloor m/2\rfloor,\lceil m/2\rceil\}$ as possible degrees, including at small $m$.
+In formulas with dyadic $w=1,1/2,1/4,\ldots$, write $x\sim_d w$ if
+$w/2<x\le w$. Define $L_M$ by the following finite maximization.
+\begin{equation}
+ \begin{split}
+ L_M&=\max_{z_{AB}\ge0}\ \sum_{A+B=M} c_{AB} z_{AB},\\
+ &\sum_{w_A\sim_d w}\frac{z_{AB}^2}{\lambda_B^2}\le w,\qquad
+ \sum_{w_B\sim_d w}\frac{z_{AB}^2}{\lambda_A^2}\le w
+                  \qquad(\text{every dyadic } w).
+ \end{split}
+ \label{S:diskL}
+\end{equation}
+All sums here use only the displayed pairs. This is a finite second-order
+cone problem with $O(m^2)$ entries and $O(\log(m+2))$ nonempty groups.
+
+\begin{theorem}[Angular cost, quantum]\label{thm:diskangle}
+Uniformly in $h=0,1,\ldots,m$ with $m-h$ even, a single real Zernike
+coefficient at $M$, or both real coefficients if $h>0$, costs
+\begin{equation}
+ n_{Q,M}\asymp_\tau L_M^{-2}
+ \quad\text{and}\quad
+ L_M^{-2}\equiv_p W_{m,h}^2/V_*^2,\qquad
+ V_*=\max_{r+s=q_M}\min\left\{
+  l!(2/\Delta)^l\binom lr,\ k!(2/\Delta)^k\binom ks\right\},
+ \label{S:sector}
+\end{equation}
+where $l=\lfloor m/2\rfloor$, $0\le r\le l$, $0\le s\le k$.
+Here $\equiv_p$ allows factors between $C^{-1}m^{-C}$ and $Cm^C$, with
+absolute exponents and no width dependence.
+For even $m$ the last cost is $\equiv_p W_{m,h}$.
+For either parity and $\Delta\ge m^{-B_0}$ one has
+$n_{Q,M}\equiv_p W_{m,h}$ with the powers now allowed to depend on $B_0$.
+\end{theorem}
+
+
+\emph{The camera quantities.}
+Use $\widehat p(y)=\int e^{-i y\cdot x}p(x)\,\dd x$ and define
+\[
+ H(y)=\frac{|\mathbb B\cap(\mathbb B+y)|}{\pi}
+     =H_0(|y|/2),\qquad H_0(r)=\tfrac2\pi(\arccos r-r\sqrt{1-r^2})
+\]
+for $r\le1$, zero outside. Let $Y=1$ or $\sqrt2\cos(h\theta)$ or
+$\sqrt2\sin(h\theta)$ be the chosen real angular shape. For a real disk
+polynomial $P$ of this shape with $P(0)=0$ define
+\begin{align}
+ \widehat{\mathcal C P}(y)&=(-i)^h H(y)P(y/2),&
+ \norm P_{\mathcal A}^2&=\int_{\mathbb R^2}
+ \frac{|\mathcal C P(x)|^2}{f(|x|)^2+\Delta^2(1+|x|)^{-3}}\,\dd x,
+ \nonumber\\
+ r_{m,h}&=\min_{\deg P\le m}
+   \left\{\norm P_{\mathcal A}:\ [r^m]P=\sqrt{m+1} B_{m,h}Y\right\},&
+ E_{m,h}&=\frac{(m+1)^2 W_{m,h}^2}{r_{m,h}^2}.
+ \label{S:diskGram}
+\end{align}
+The minimum uses just the indicated shape and zero value at the origin.
+It is the reciprocal square root of a diagonal inverse Gram entry when
+the basis consists of normalized Zernikes with their values at zero
+subtracted and the constant omitted. Put $W_*=m!(2/\Delta)^m$ and
+$T_m^{\rm cam}=\sum_{h\ge0}(2-\delta_{h0})E_{m,h}$ over the allowed orders.
+
+\begin{theorem}[Angular cost and full cost, camera]\label{thm:diskcam}
+In the same uniform range, with $q=(m-h)/2$,
+\begin{align}
+ n_{D,(m,h)}&\asymp_\tau E_{m,h},&
+ c(q+1)^{3/2}&\le r_{m,h}\le C(q+1)^{3/2}/\sqrt\Delta .
+ \label{S:diskcam1}\\
+ c_\tau\max\left\{\max_h E_{m,h},\,\Delta W_*^2/m^{3/2}\right\}
+ &\le \nD\le C_\tau T_m^{\rm cam}
+ \le C'_\tau W_*^2/m^{3/2}.
+ \label{S:diskcam2}
+\end{align}
+Thus the Gram calculation alone closes the width gap with a factor
+at most $C_\tau(m+1)$ in counts, and gives
+$\nD\asymp_{\tau,\Delta} W_*^2/m^{3/2}$ at fixed width.
+In fact, for every fixed $B>0$ the ring calculation below gives
+\[
+ \nD\asymp_{\tau,B}\Delta^{2/3}W_*^2/m^{3/2}
+     \quad(m^{-B}\le\Delta\le1/4).
+\]
+At all widths Eqs.~\eqref{S:diskradon} and \eqref{S:diskfinite}
+reduce each $r_{m,h}^2$ to a finite matrix within absolute factors.
+A second finite formula, Eq.~\eqref{S:diskGaussian} below, sharpens
+Eq.~\eqref{S:diskcam2} to relative error $O_\tau(1/m)$ uniformly in
+width. It involves a Gaussian integral and a maximization over a
+truncated moment body. Its support bound grows rapidly with the degree.
+\end{theorem}
+\noindent The single-order claims refer to one real coefficient, or
+both at positive order. For example at $h=m$,
+\begin{equation}
+ n_{Q,(m,m)}\asymp_\tau [(k+1)!(2/\Delta)^k]^2,\qquad
+ n_{D,(m,m)}\asymp_\tau m^2\Delta (m!/\Delta^m)^2.
+ \label{S:diskpure}
+\end{equation}
+At fixed width the near-radial to purely angular cost ratios, for one
+coefficient each, are of orders $4^k/m^{3/2}$ and $4^m/m^4$.
+The camera ratio for the least allowed $h$ grows to order $16^m/m^7$
+when $\Delta\le m^{-C m}$ for a sufficiently large absolute $C$.
+These statements distinguish angular multiplicity from the cost per
+coordinate. Proofs follow. The elementary Fourier and alternating-root
+constructions and the discrete ring calculation build on
+\file{SECTORS.md}, \file{PARITY.md}, \file{CAMERA.md} and \file{RINGS.md}.
+
+\subsubsection{Disk harmonics and conditioned Fourier synthesis}
+
+We supply the details, since the powers of the order in the proof matter.
+Complex disk harmonics and their conjugates are
+\[
+ Z_A=\sqrt{j+1}\,R_j^{|a|}(r)e^{ia\theta},\qquad
+ R_j^h(r)=r^h\frac{t^{-n_0}}{n!}
+       \frac{\dd^n}{\dd t^n}\{t^{n+n_0}(t-1)^n\},
+ \qquad t=r^2,\quad n_0=h,\quad n=(j-h)/2 .
+\]
+Take $\sqrt2$ times the real and imaginary parts at positive order for
+the real basis, and keep the radial harmonics. We sometimes use the complex
+means $\int Z_A\,\dd\mu$. Summing their squared errors over both signs
+is exactly the real loss for conjugate estimates. With $a$ fixed let $A'$ have
+degree $j'=j+2s$. Integration by parts and the beta integral give
+\begin{equation}
+ M_{j,j'}=\int_0^1\sqrt{j+1}R_j^{|a|}(r)r^{j'}2r\,\dd r
+ =\frac{\sqrt{j+1}\,p_{A'}!q_{A'}!}{(j+s+1)!\,s!}\quad (s\ge0).
+ \label{S:diskmom}
+\end{equation}
+For $j'$ of this order below $j$ the moment is zero. The leading coefficient
+of $R_j^{|a|}$ is $B_A$, so this gives orthonormality and the dimension
+count gives completeness through every degree. The $n$ zeros in the
+polynomial in $t$ after removing $r^h$ are simple and interior, by testing
+orthogonality against the product of its interior sign changes.
+
+Here are two useful identities. In the symmetric $j$th tensor power of
+$\mathbb C^2$ let the unit vector with $q$ ones be the normalized sum of all
+binary words with $q$ ones. The diagonal element on this vector of the
+tensor power of the rotation with diagonal $r$ and off-diagonal elements
+$\pm\sqrt{1-r^2}$ is
+$\sum_v(-1)^v\binom{j-q}v\binom qv r^{j-2v}(1-r^2)^v$.
+Counting exchanged letters proves the formula, which is $R_j^{|j-2q|}$
+by the product rule. In particular $|R_j^h|\le1$. Also, for signed $a$,
+\begin{equation}
+ rR_j^{|a|}=\frac{p_A+1}{j+1}R_{j+1}^{|a+1|}
+            +\frac{q_A}{j+1}R_{j-1}^{|a+1|}.
+ \label{S:diskshift}
+\end{equation}
+Indeed multiplication by $r e^{i\theta}$ can contribute only at these
+degrees by orthogonality applied also to the adjoint. Compare leading
+terms and evaluate at $r=1$. The conjugate rule interchanges $p_A,q_A$.
+Throughout, a term with zero prefactor can be omitted. Applying both
+rules shows that multiplication by $1-r^2$ is tridiagonal at fixed order,
+with absolute entries in column $A$ at most $Cw_A$ in the normalized basis.
+For example when $a\ge0$ the first step up and the conjugate step down
+have product $(p_A+1)^2/[(j+1)(j+2)]=1-O(w_A)$ and every other path
+has a factor $O(w_A)$. Neighboring normalizations cost bounded factors.
+
+\emph{Fourier blocks.}
+Pair opposite signed orders in the expansion of $\exp(-ic t\cdot u)$
+on two disks, $0<c\le1/2$. The radial matrix at a fixed order is
+\begin{align}
+ {\cal B}&=D E D,\qquad D_{jj}=\sqrt{\lambda_A(c)},\qquad E=XZX^{\mathsf T},
+ \qquad Z_{jj}=(-i)^j,\nonumber\\
+ X_{j,j+2s}
+ &=\frac{(c/2)^s\sqrt{(p_A+1)_s(q_A+1)_s}}{s!(j+2)_s}
+ \le\frac{(c/2)^s}{s!},\qquad s\ge0 .
+ \label{S:diskblock}
+\end{align}
+All other $X$ entries are zero and $(b)_s$ is the rising factorial.
+Indeed the two complex exponentials in the angular difference supply
+at degree $j'$ the radial term
+$(-ic/2)^{j'}(r r')^{j'}/(p_{A'}!q_{A'}!)$, and
+Eq.~\eqref{S:diskmom} gives the factorization. It works in the real basis
+as well. The matrix $E-Z$ has absolute row and column sums at most
+$e^c-1<1$. All principal inverses are bounded. The last diagonal entry
+of such an inverse is bounded away from zero in modulus, by the scalar
+Schur complement formula and the same bounds on the smaller section.
+In particular, writing $D_j=D_{jj}$ within a block,
+\begin{equation}
+ \frac{D_{j+2s}}{D_j}
+  =\frac{(c/2)^s\sqrt{(p_A+1)_s(q_A+1)_s}}
+          {(j+1)_{2s}}\sqrt{\frac{j+1}{j+2s+1}},
+ \qquad
+ \frac{c_1c}{(j+3)^{3/2}}\le\frac{D_{j+2}}{D_j}\le\frac{c}{j+1}.
+ \label{S:diskratio}
+\end{equation}
+
+We will need a stronger upper-tail estimate.
+\begin{equation}
+ \norm{E_{\le j,j+2s}}_2\le C\,2^s X_{j,j+2s}\qquad(s\ge1).
+ \label{S:diskcol}
+\end{equation}
+In $X_{j-2b,j+2s}$ split the rising products at $b$.
+The factorial quotient is at most $1/s!$ after division by
+$X_{j-2b,j}$, and $(j+2)_s/(j-b+2)_s\le2^s$.
+Thus $X_{j-2b,j+2s}\le 2^s X_{j-2b,j} X_{j,j+2s}$.
+Apply this also at $s+v$, using
+$X_{j,j+2s+2v}\le X_{j,j+2s}(c/2)^v/v!$,
+and sum the common tails in $E$. This proves Eq.~\eqref{S:diskcol}.
+
+\emph{Two uses of the block inverse.}
+First, a desired polynomial $F$ in one order through degree $j$ is
+synthesized as $\braket{v}{\psi_u}$ by imposing its coefficients through
+$T=j+2b$, padding by zeros, inverting the principal block through $T$
+and using the conjugate pupil order. Here and for optical synthesis
+$c=\Delta$. With $I$ the retained degrees, $J$ the rest, the higher output
+is $D_J E_{JI} E_{II}^{-1}D_I^{-1} F$ in coefficient notation. Thus
+\begin{equation}
+ \norm v\le\frac{C\norm F_2}{D_T D_j},\qquad
+ \sup_u|\braket{v}{\psi_u}-F(u)|
+      \le C \norm F_2 \sqrt{T+3}\,\frac{D_{T+2}}{D_j}.
+ \label{S:disksynth}
+\end{equation}
+The second inequality uses $|Z_A|\le\sqrt{j+1}$ and Eq.~\eqref{S:diskratio}.
+For $T=j$ and $\norm F_2\le C$, the error coefficient $e_s$ at $A'=(j+2s,a)$
+satisfies
+\begin{equation}
+ |e_s|\,\frac{B_{A'}}{B_A}
+ \le C\,2^s X_{j,j+2s}\frac{D_{j+2s}}{D_j}\frac{B_{A'}}{B_A}
+ \le C\,\frac{(C\Delta^2)^s}{s!(j+2)_s}.
+ \label{S:diskes}
+\end{equation}
+Moreover the vectors $\lambda_A v_A$, one such synthesis per $A$ with
+$T=j$, have bounded synthesis operator. Their coordinate at pupil
+degree $i\le j$ has modulus at most $C D_j/D_i$ by the inverse formula.
+Row and column sums are bounded by Eq.~\eqref{S:diskratio}, and distinct
+orders are orthogonal.
+
+Second, for a converse we use a common factorization. Project the wave
+in both variables through $6m$, denoting the result by $\widetilde\psi$.
+The uniform error is at most
+$\epsilon_m=Cm^C\Delta^{6m+1}/(6m+1)!$ since the Taylor polynomial is
+retained and either projection has polynomial supremum norm by the point
+bound. For each $u$ the two outer products differ by $O(\epsilon_m)$ in
+trace norm. This error times any $m^C[m!(2/\Delta)^m]^2/\Delta^2$ tends
+to zero faster than every inverse power, by Stirling. Eliminate the
+leading sections in Eq.~\eqref{S:diskblock} without pivoting. This gives
+\begin{equation}
+ \widetilde\psi_u=\sum_A \lambda_A v'_A G_A(u),
+ \qquad G_A=Z_A+\sum_{s\ge1} e_{A,s}Z_{j+2s,a},
+ \label{S:disklu}
+\end{equation}
+with the same cutoff and Eq.~\eqref{S:diskes} for $e_{A,s}$. The pupil
+columns $v'_A$ have bounded synthesis and the $G_A$ have a boundedly
+invertible coefficient matrix. To see this, write $E=L_0\Omega U_0$
+with unit triangular factors and diagonal pivots. Pivots and reciprocals
+are bounded by the principal-section bounds. Entry $(j,j+2s)$ of $U_0$
+is the last row of $E_{\le j,\le j}^{-1}$ applied to $E_{\le j,j+2s}$,
+and $L_0=U_0^{\mathsf T}$. The inverse upper row through any last index
+is bounded entrywise, since column $j$ of the inverse upper factor
+through $j$ is the last column of the inverse section times its pivot.
+Scaling gives $DL_0D^{-1}$ on the left and $D^{-1}U_0D$ on the right.
+The entries of each and its inverse are therefore bounded by $C D_{j'}/D_j$
+for $j'\ge j$ in the appropriate triangle. Use Eq.~\eqref{S:diskratio}
+to sum and Eq.~\eqref{S:diskcol} for the stronger estimate.
+
+\subsubsection{The allocation and the joint converse}
+
+We record size comparisons for Eq.~\eqref{S:diskL}. Maximizing over one
+pair or summing the individual maxima costs at most polynomial factors.
+For one pair the relevant quantity up to such factors is
+\begin{equation}
+ c_{AB}\min(\lambda_A,\lambda_B)
+ \equiv_p \frac{1}{B_M}
+ \min\left\{\frac{(\Delta/2)^i}{i!}B_B,\,
+              \frac{(\Delta/2)^j}{j!}B_A\right\}.
+ \label{S:diskmin}
+\end{equation}
+The maximum on the right is within polynomial factors of its maximum
+at $i=l,j=k$. Indeed replace $\log\binom ir$ by $iH(r/i)$, with $H$ the
+binary entropy in nats, and $\log i!$ by $i\log i-i$. Each error is
+$O(\log(m+2))$ by Stirling. In $(i,q_A,j,q_B)$ the logarithm of the minimum
+is then concave since the perspective of entropy is concave, and symmetric
+under interchange. Interpolate an allocation with its interchange to reach
+the nearest halves. Rounding $q_A,q_B$ with their sum fixed costs
+$O(\log(m+2))$ by the entropy formula, including at the endpoints.
+The degrees multiplying $\log\Delta$ require no rounding. At the halves
+Eq.~\eqref{S:diskmin} gives $V_*/W_{m,h}$ up to polynomial factors
+by $2^{-m}\binom ml\asymp m^{-1/2}$.
+Also $\binom lr\binom ks\le B_M$, with the reverse up to powers of $m$
+at $r=\lfloor q_M/2\rfloor$, $s=q_M-r$, by Stirling or the ratio of
+successive summands in Vandermonde's identity. At this choice the two
+binomials differ by at most powers of $m$. Consequently
+\begin{equation}
+ c m^{-C}\Delta^{m\bmod 2} W_{m,h}\le V_*^2\le C m^C W_{m,h}.
+ \label{S:diskV}
+\end{equation}
+In particular $L_M\ge e^{-Cm}(\Delta/m)^k$.
+
+We will use the consecutive-degree bound
+\begin{equation}
+ L_{m+2,h}\le \frac{C\Delta}{m+1} L_{m,h}.
+ \label{S:diskLratio}
+\end{equation}
+For large $m$, pairs at degree $m+2$ with larger degree exceeding
+$9(m+2)/16$ are negligible even compared with $\Delta L_{m,h}/m$.
+Indeed $c_{AB}\le C\sqrt{m+2}$ by Vandermonde, and the smaller $\lambda$
+is bounded above by the factorial at the larger degree, giving the claim
+by Stirling. From each remaining pair remove one letter from each mode,
+one of each kind in total (the two letter counts are $p_A,q_A$).
+Remove a $q$ from the one having more $q$ letters and a $p$ from the other.
+The former count is at least $(q_M+1)/2$ and the latter at least $c m$.
+The new degrees are permitted at $m$. Under this change the ratio
+\[
+ \frac{c_{AB}\lambda_B}{c_{A'B'}\lambda_{B'}}
+ \le C\frac{\Delta}{m}\,
+       \frac{m}{q_M+1}\frac{B_{m,h}}{B_{m+2,h}}
+ \le C\frac{\Delta}{m}
+\]
+holds with primes for the shortened modes and also with the two sides
+$A,B$ interchanged. This follows by cancelling $B_B$, using the
+one-letter binomial ratios and $B_{m,h}/B_{m+2,h}\le C(q_M+1)/m$.
+To transport a feasible array to the shorter pairs, give the new pair
+the entry $z_{AB}c_{AB}/c_{A'B'}$, summing collisions. The two displayed
+ratio bounds control the two sets of constraints, respectively.
+There are at most two preimages, and the widths $w$ change by bounded
+factors. Hence division by $C\Delta/m$ makes the transported array
+feasible. This proves Eq.~\eqref{S:diskLratio}. For bounded degrees it
+follows by comparing each $L$ with $\Delta^{\lceil m/2\rceil}$ at fixed $m$.
+
+\emph{A norm for the converse.} Work on the projected pupil and put
+\[
+ R(K)=\sup_{u\in\mathbb B}\norm{K\widetilde\psi_u},\qquad
+ D(g)=\int\ket{\widetilde\psi_u}\bra{\widetilde\psi_u}\,g(u)\,\dd\lambda(u).
+\]
+For a real normalized harmonic $g$ at $M$ we claim
+\begin{equation}
+ \left|\tr K D(g)\right|\le C L_M R(K) \qquad (K=K^\dagger).
+ \label{S:diskdual}
+\end{equation}
+We give a proof uniform over both indices. Suppose $R(K)=1$.
+Write $\bar A=(i,-a)$ and use Eq.~\eqref{S:disklu}.
+For any set $\mathcal A$ of modes of degrees between $m/3$ and $2m/3$
+and widths at most $w$, we have
+\begin{equation}
+ \sum_{A\in\mathcal A}\lambda_A^2\norm{K v'_A}^2\le C w.
+ \label{S:diskbessel}
+\end{equation}
+Indeed the dual functions to $G_A$ have bounded synthesis, and the
+dual at $A$ has coefficients only at degrees $i-2b$ of the same order,
+bounded by $C D_i/D_{i-2b}$ by the inverse upper triangle.
+To bound the norm after multiplication by $1-r^2$ by $Cw$,
+at degrees $\ge m/6$ use Eq.~\eqref{S:diskshift} twice, since the
+smaller letter count only decreases, and the terms below $m/6$ have
+exponentially small synthesis norm by Eq.~\eqref{S:diskratio}.
+Thus every unit combination $P$ of these dual functions satisfies
+$\int |P|^2(1+(1-r^2)^2/w^2)\,\dd\lambda\le C$.
+The reciprocal weight has integral at most $Cw$.
+Apply weighted Cauchy--Schwarz to the dual synthesis paired with
+$K\widetilde\psi_u$, using vector-valued coefficients of total squared
+norm one. This proves Eq.~\eqref{S:diskbessel}.
+
+For clarity use $g=\overline{Z_M}$ first. The angular rule in the
+trace selects $a+b=h$. Set
+\[
+ x_{AB}=\lambda_A\lambda_B
+          |\braket{v'_{\bar B}}{K v'_A}|.
+\]
+At any fixed sum of the degrees, keeping both in the middle third,
+these entries obey the two dyadic bounds of Eq.~\eqref{S:diskL} up to constants by
+Eq.~\eqref{S:diskbessel}, Hermiticity and bounded column synthesis.
+Indeed the fixed degree sum and angular sum specify one partner per
+index in either direction, even as the individual degrees vary.
+Without degree restrictions they obey $x_{AB}\le C\min(\lambda_A,\lambda_B)$
+by the unweighted bounded dual synthesis. In the expansion of
+$G_A\overline{G_{\bar B}}$ take shifts $\alpha,\beta\ge0$ with
+$e_{A,0}=1$. Denote the shifted modes by $I,J$, and put
+\[
+ P=\alpha+\beta,\quad t=(i+j-m)/2,\quad d=t+P.
+\]
+Only integral $t$ and $d\ge0$ need be considered. For $d=0$ the product
+coefficient onto $Z_M$ is exactly $c_{IJ}$ by leading terms. In general
+\begin{equation}
+ |\langle Z_M,Z_I Z_J\rangle|
+ \le\sqrt{\frac{(\deg I+1)(\deg J+1)}{m+1}}\,
+      \frac{B_I B_J}{B_M}\,\frac{[C(q_M+d)]^d}{d!}.
+ \label{S:diskprod}
+\end{equation}
+Use the convention $0^0=1$. Relative to the leading coefficient,
+descending $v$ radial steps in the product costs at most
+$\binom{q_M+d}{v}$ by the root bound and total number of radial zeros.
+Only $v\le d$ contributes. Raising the matched moment $d-v$ steps in
+Eq.~\eqref{S:diskmom} costs at most
+$(q_M+d)^{d-v}/(d-v)!$. Summation proves the assertion.
+
+If $\max(i,j)+2P>9m/16$, the entire contribution is $o(L_M)$.
+Indeed with $j=\max(i,j)$ after a possible interchange, the unweighted
+bound and Eq.~\eqref{S:diskes} give, including the shifts, at most
+$C(C\Delta)^{j+2P}/[j!(\alpha!\beta!)^2]$ per term before the product
+coefficient. The latter is at most $C\sqrt{m+1}$ by Cauchy--Schwarz
+and the cutoff. Use Stirling, the polynomial number of terms and
+$L_M\ge e^{-Cm}(\Delta/m)^k$. Otherwise $i,j\in[7m/16,9m/16]$ and
+$|t|\le m/16$. Change the original degrees to $i-t,j-t$ at the
+same sum of signed orders. For $t>0$ iterate the letter removal above,
+always taking the $q$ from the larger $q$ count. For $t<0$ add $-t$
+letters of one kind to the first mode and as many of the other kind to
+the second. Denote the resulting pair by $A',B'$. These degrees are
+admissible and every intermediate degree stays in the middle third.
+Push $x_{AB}$ to the new pair with multiplier
+\[
+ U=\frac{|e_{A,\alpha}e_{\bar B,\beta}|\,
+            |\langle Z_M,Z_I Z_J\rangle|}{c_{A'B'}} .
+\]
+The resulting estimate for each $F\in\{A,B\}$ is
+\begin{align}
+ U\frac{\lambda_F}{\lambda_{F'}}
+ &\le \frac{C(C\Delta^2/m)^P}{\alpha!\beta!}
+       \frac{[C(q_M+d)]^d}{d!}
+ \begin{cases}
+ (C\Delta)^t q_M!/(q_M+t)!,& t\ge0,\\
+ (Cm/\Delta)^{-t},&t<0
+ \end{cases}\nonumber\\
+ &\le \frac{C^{1+d+P}\Delta^{d+P}}{\alpha!\beta!d!}.
+ \label{S:disktransfer}
+\end{align}
+For the first line use Eq.~\eqref{S:diskes} to cancel the shifted
+binomials. In $\lambda_F$ the original binomial on that side cancels.
+For a removal at excess $v$ the factorial ratio costs at most
+$C\Delta/m$ and the other binomial ratio at most $Cm/(q_M+v)$.
+For an addition the other binomial cannot decrease. This gives the first
+line, including bounded square-root prefactors. For $t\ge0$ use
+$(q_M+d)^t q_M!/(q_M+t)!\le d^t/t!\le e^d$ for $d>0$ and
+$q_M+d\le Cm$. For $t<0$ use $d=P+t$.
+
+At fixed $\alpha,\beta,d$ each image pair has at most $1+|t|$
+preimages, since the number of $q$ letters removed from $A$ specifies
+the original pair. A width changes by at most a factor $C(1+|t|)$
+in either direction. To bound the norm of the pushed entries in any
+dyadic constraint, use Cauchy--Schwarz over collisions and sum the old
+dyadic bounds up to $C(1+|t|)w$. The resulting root norm, relative to
+$\sqrt w$, is bounded by the last line of Eq.~\eqref{S:disktransfer}
+times $C(1+|t|)$. The sum over $\alpha,\beta,d$ converges absolutely.
+The objective of the pushed array counts the absolute contributions,
+so Eq.~\eqref{S:diskL} proves Eq.~\eqref{S:diskdual}, also for either
+real combination.
+
+\emph{Testing with a common component.}
+There is a useful distinction between a bound for one harmonic and a
+bound for a sum. If a real contrast $g$ of mass zero obeys
+$|\tr K D(g)|\le b R(K)$ for all Hermitian $K$, then
+$D(g)$ lies in $b$ times the convex hull of
+$(\ket{v}\bra{\widetilde\psi_u}+\ket{\widetilde\psi_u}\bra v)/2$,
+$\norm v\le1$. This follows by finite-dimensional separation, since
+the support function of this compact hull is $R$. In particular, if a
+negative hypothesis contains a fixed fraction of the law of the $u$'s
+in a convex representation, the contrast admits the factorization
+\begin{equation}
+ R_-\ge VV^\dagger,\qquad
+ R_+-R_-=VY^\dagger+YV^\dagger+E_0,\qquad
+ \norm Y_{\rm HS}^2\le C b^2,\quad \norm{E_0}_1\le C(1+b)\epsilon_m .
+ \label{S:diskfact}
+\end{equation}
+Here $R_\pm$ are the true states, and the density difference is
+$g\,\dd\lambda$ with $\norm g_1\le C$. For convex weights $\pi_i$ and
+fraction $\gamma$, take columns $\sqrt{\gamma\pi_i}\psi_{u_i}$ and
+$b\sqrt{\pi_i}v_i/(2\sqrt\gamma)$, replacing the projected waves at the
+indicated cost. Append a square root of the unused part of $R_-$ and
+zero columns to $Y$. Read $V$ and the normalized $V+Y$ as purifications.
+Their distance is at most $2\norm Y_{\rm HS}$, and
+$(V+Y)(V+Y)^\dagger$ differs from $R_+$ by trace norm at most
+$\norm Y_{\rm HS}^2+\norm{E_0}_1$. Normalization costs at most as much
+again. The pure-state distance on $n$ copies and telescoping give
+\begin{equation}
+ {\rm TV}\le C\{\sqrt n\, b+n(b^2+\norm{E_0}_1)\}.
+ \label{S:diskTV}
+\end{equation}
+This argument applies to every joint measurement.
+
+For a single real normalized harmonic $g$ use objects having common
+component of mass $1/4$ from the convex representation, densities
+$(|g|\pm g)/2$ relative to $\lambda$ in addition, and fill the remaining
+mass with $\lambda$. They have separation one. At any fixed finite budget
+one can approximate the common atoms by densities in the disk, by continuity
+of the point projectors in trace norm (the target difference is unchanged).
+Equations~\eqref{S:diskdual} and \eqref{S:diskTV} with Lemma~\ref{lem:test}
+give $n_{Q,M}\ge cL_M^{-2}$. We next give the stronger simultaneous test.
+
+\subsubsection{Why a full degree costs more than one central coefficient}
+
+The following test uses the uniform component for all contrasts at once.
+For $h\le C_0\sqrt m$ we have
+\begin{equation}
+ \sum_{A+B=M} c_{AB}^2\min(\lambda_A^2,\lambda_B^2)
+ \le C_{C_0}\,s_k^2/\sqrt m .
+ \label{S:diskcentral}
+\end{equation}
+Here one may include all degrees. Take $i\le j$, bound by $\lambda_B$,
+and cancel $B_B$. By Stirling,
+$B_M\ge c_{C_0}2^m/\sqrt m$ and
+$B_A\le C 2^i(i+1)^{-1/2}\exp[-c a^2/(i+1)]$.
+The latter follows also by multiplying adjacent ratios from the center.
+The summand before squaring is bounded by
+$C_{C_0} s_j (j+1)^{-1/2}\exp[-c a^2/(i+1)]$.
+Sum the Gaussian in $a$ and then the squared factorials from $j=k$ up.
+Conversely the nearest halves with $|a-h/2|\le\sqrt m$ give
+$\asymp\sqrt m$ pairs, $w_A,w_B\asymp1$, $c_{AB}\asymp1$ and
+$\min(\lambda_A,\lambda_B)\asymp s_k/\sqrt m$. Thus
+$L_M\asymp s_k m^{-1/4}$ by Cauchy--Schwarz and equal allocation on these
+pairs (the two sets of constraints imply
+$\sum z_{AB}^2/\min(\lambda_A^2,\lambda_B^2)\le4$).
+
+In fact all allowed $h$ satisfy
+\[
+ L_{m,h}^{-2}\le C\sqrt m\,s_k^{-2}\exp(-c h^2/m).
+\]
+For $h\le m/2$ take the same $\asymp\sqrt m$ nearest-half pairs.
+At $|a-h/2|\le\sqrt m$ both allocation widths are bounded below.
+All four letter counts are bounded below by a fixed fraction of $m$.
+Stirling gives $B_A B_B/B_M\asymp m^{-1/2}$ by expanding the two
+entropies about equal letter proportions (the linear terms cancel and
+the quadratic losses are bounded). Hence $c_{AB}\asymp1$.
+The binomial upper bounds give
+$\min(\lambda_A,\lambda_B)\ge c s_k m^{-1/2}\exp(c' h^2/m)$,
+since $a^2,b^2\ge h^2/8-m$. Equal allocation proves the bound.
+For $h>m/2$ use Eqs.~\eqref{S:diskmin}--\eqref{S:diskV}.
+They give $L_{m,h}^{-2}\le C m^C\Delta^{-(m\bmod2)}W_{m,h}$.
+Here $B_M\le C2^m e^{-c h^2/m}$, and
+$\Delta^{-(m\bmod2)}W_*\le Cm^C s_k^{-2}$ by Stirling.
+Absorb all polynomial factors by decreasing $c$.
+Consequently the maximum scalar cost over the real Zernike coordinates is of order $\sqrt m/s_k^2$
+and the sum of their scalar costs with multiplicities of order $m/s_k^2$
+by Theorem~\ref{thm:diskangle}. The same orders hold if we include
+all positive degrees through $m$, by summing successive factorial
+gains in pairs of degrees. The next argument is needed because
+scalar lower bounds alone would justify only the maximum.
+
+
+For a real combination $g$ of these central harmonics, the matrix
+$J_{AB}=\int G_A\overline{G_B}g\,\dd\lambda$ obeys
+\begin{equation}
+ \sum_{A,B}\min(\lambda_A^2,\lambda_B^2)|J_{AB}|^2
+     \le C_{C_0}\,s_k^2 m^{-1/2}\norm g_2^2 .
+ \label{S:diskJ}
+\end{equation}
+For one signed harmonic, reverse the second order and apply
+Eq.~\eqref{S:disktransfer} with both choices of $F$ to bound the shifted
+coefficient times $\min(\lambda_A,\lambda_B)$ by its leading counterpart
+at $A',B'$ times the summable multiplier there. Sum in Euclidean norm
+using at most $1+|t|$ preimages and Eq.~\eqref{S:diskcentral}. The discarded
+far terms are negligible by the same factorial estimate, with the
+unweighted factor now exactly $\min(\lambda_A,\lambda_B)$. Distinct
+signed harmonics occupy disjoint entries by the angular rule, proving
+Eq.~\eqref{S:diskJ}.
+
+If both hypotheses contain a fixed fraction of $\lambda$, the right side
+of Eq.~\eqref{S:diskJ} controls the squared companion norm in
+Eq.~\eqref{S:diskfact}. Indeed the projected negative state dominates
+$c\sum_A\lambda_A^2\ket{v'_A}\bra{v'_A}$ by the boundedly invertible
+Gram factor of $G_A$. Use these scaled columns as $V$. Orient the entries
+of $J$ so that the larger $\lambda$ is on the $V$ side, with half the
+diagonal. In the companion column at $A$ put the sum of
+$c^{-1/2}\overline{J_{AB}}\lambda_B v'_B$ over entries so oriented.
+Bounded synthesis gives the asserted squared norm with no multiplicity
+loss. Append the positive remainder as before. Here the projected
+matrices can first be normalized by their traces $1+O(\epsilon_m)$,
+adding $O(\epsilon_m)$ trace error, and replacing both by the true
+states costs $O(n\epsilon_m)$ on $n$ copies. This proves the testing
+bound for this common component.
+
+We construct many positive alternatives. Take $p=\lfloor\sqrt m/100\rfloor$
+and write $b_a=\cos(\pi a/(4p))$ for $|a|\le2p$, zero otherwise,
+using signed orders of the parity of $m$. Define
+\[
+ g_0(r,\theta)=p^{-1}\sum_a b_a Z_{m,a}(r,\theta),\qquad
+ g_j(r,\theta)=g_0(r,\theta-j\pi/p),\qquad 0\le j<p .
+\]
+These functions are real. The sums of $b_a^2$ in each residue class
+of the allowed parity modulo $2p$ equal one. Finite Fourier orthogonality
+therefore gives $\langle g_i,g_j\rangle=\delta_{ij}/p$. We need
+\begin{equation}
+ p\norm{g_0}_1\le 5/2 .
+ \label{S:diskpacket}
+\end{equation}
+Subtract Eq.~\eqref{S:diskshift} for $a$ and its conjugate rule for
+$a+2$. The two coefficients in the difference are
+$\pm(a+1)/(m+1)$, so
+$\sqrt{m+1}\norm{r(R_m^{|a|}-R_m^{|a+2|})}_{L^2(2r\,\dd r)}
+ \le 2|a+1|/m$ for large $m$.
+Taking the angular Fourier coefficients of $p\,r\sin\theta\,g_0$ gives
+\[
+ \norm{p\,r\sin\theta\,g_0}_2
+ \le\tfrac12\left\{\sqrt{2p+2}\,\frac{\pi}{2p}
+              +\frac{2(2p+1)}m\sqrt p\right\}\le 1.2/\sqrt p .
+\]
+The inverse of $1+p^2r^2\sin^2\theta$ has disk integral at most $2/p$
+by integrating along the second coordinate. Cauchy--Schwarz now gives
+Eq.~\eqref{S:diskpacket}.
+
+Use all densities
+\[
+ 1-\tfrac13\sum_j\norm{g_j}_1+
+       \tfrac13\sum_{j=0}^{p-1}(|g_j|+\varepsilon_j g_j),
+ \qquad \varepsilon_j\in\{-1,1\}.
+\]
+They dominate $1/6$ relative to $\lambda$. A flip of one bit gives
+$\norm g_2^2=4/(9p)$ in Eq.~\eqref{S:diskJ}, so every neighboring
+pair has $\mathrm{TV}\le1/2$ at $n\le c m/s_k^2$ by
+Eq.~\eqref{S:diskTV}. Under uniform signs, testing each bit costs
+average error probability at least $1/4$. Project the estimated degree
+$m$ vector minus the common center onto the orthonormal directions
+$\sqrt p\,g_j$ and take signs. A wrong sign costs at least $1/(9p)$
+in that direction. Thus the average risk is at least $1/36>\tau^2$.
+This proves the full quantum converse.
+
+\subsubsection{Bounded amplitudes and auxiliary measurements}
+
+One construction controls the variance at the hardest orders. A second
+can spend powers of $m$ where there is a large margin in cost.
+
+\emph{A taper that preserves the leading coefficient.}
+For each $A=(i,a)$ there is a polynomial $F_A$ of that order with
+\begin{equation}
+ F_A=Z_A+d_1Z_{i-2,a}+d_2Z_{i-4,a},\qquad |d_1|+|d_2|\le C ,
+ \label{S:diskF}
+\end{equation}
+omitting nonexistent terms. If $n=\min(p_A,q_A)\ge2$ and $i\ge6$, then,
+with $x=(1-r^2)/w_A$,
+\begin{equation}
+ |F_A|\le C w_A^{-1/2}\min(\sqrt x,1/x).
+ \label{S:diskFbound}
+\end{equation}
+Otherwise use $F_A=Z_A$, bounded by $Cw_A^{-1/2}$.
+Choose conjugate functions at opposite orders.
+
+To prove this put $j=i-4$, $h=|a|$, $t=r^2$,
+$y(t)=\sqrt{j+1}R_j^h(\sqrt t)$, $J=j(j+2)$, $t_0=h^2/J$ and
+$w_0=1-t_0\asymp w_A$. The radial equation is
+\[
+ [t(1-t)y']'+\tfrac14(J-h^2/t)y=0 .
+\]
+For instance expand the Rodrigues polynomial in powers $t^{h/2+b}$.
+For $N=(j-h)/2$ the coefficients apart from normalization are
+$(-1)^{N-b}\binom Nb\binom{N+h+b}N$ and substitution gives the equation.
+Writing $Q=J(1-t)(t-t_0)/4$ we get
+\[
+ {\cal E}=[t(1-t)y']^2+Qy^2,\qquad {\cal E}'=Q'y^2 .
+\]
+On $t_0\le t\le1$, integrate from $1$ and use $\int y^2\,\dd t=1$ to get
+$Qy^2\le {\cal E}\le C J w_0$. Below $t_0$ (if positive), $\mathcal E(0)=0$
+and $Q'\ge0$. After a possible sign change $y$ is positive increasing
+there, since it starts as a positive multiple of $t^{h/2}$ and
+$[t(1-t)y']'>0$ while $y>0$. Thus with $z=t_0-t>0$,
+$|y(t)|\le z^{-1/2}$ and
+\[
+ \frac{y'}y\ge\frac{\sqrt{-Q}}{t(1-t)}
+    \ge c\sqrt J\quad (z\ge w_0).
+\]
+For $z\ge2w_0$ integrate to $t_0-z/2$ to obtain
+$|y(t)|\le (2/z)^{1/2}e^{-c\sqrt J z}$.
+Since $\sqrt J w_0\gtrsim1$, these three estimates imply
+Eq.~\eqref{S:diskFbound} for $(1-t)(t-t_0)y e^{ia\theta}/w_0^2$.
+Its leading coefficient relative to $Z_A$ has modulus comparable to
+one since $B_{j,a}/B_A\asymp w_0^2$. Divide by that signed ratio.
+The degree range and bounded coefficients in Eq.~\eqref{S:diskF}
+follow by applying the tridiagonal rule twice and writing
+$t-t_0=w_0-(1-t)$. This proves the claim.
+
+Use Eq.~\eqref{S:disksynth} through $i$ on $F_A$. Denote the pupil
+vectors by $v_A$, their responses by $f_A$, choosing conjugate responses
+at opposite orders. They satisfy
+\begin{equation}
+ |f_A-F_A|\le C\Delta/\sqrt{i+1},\qquad
+ \norm{v_A}\le C/\lambda_A ,
+ \label{S:diskfA}
+\end{equation}
+and Eq.~\eqref{S:diskes}. For any subset of the pairs in
+Eq.~\eqref{S:diskL} and feasible $z$, the real and imaginary parts of
+the operator
+\[
+ K=\sum z_{AB}\ket{v_{\bar B}}\bra{v_A}
+\]
+have point root second moments bounded by an absolute constant. Its
+complex mean is $\sum z_{AB} f_A f_B$. Indeed, by bounded synthesis
+of $\lambda_B v_{\bar B}$ and uniqueness of the partner,
+$\norm{K\psi_u}^2\le C\sum(z_{AB}/\lambda_B)^2|f_A(u)|^2$.
+For Eq.~\eqref{S:diskFbound} use the dyadic constraints and
+$\sum_w\min((1-r^2)/w,w^2/(1-r^2)^2)\le C$, with zero contribution
+from the taper at $r=1$. The exceptional $n\le1$ occupy only a bounded
+number of bins since $i\asymp m$. The error in Eq.~\eqref{S:diskfA}
+is bounded and $\sum_w w\le2$. For $K^\dagger$ use the other constraint.
+Every Hermitian observable used here can be read by its spectral
+measurement. Its raw conditional second moment is $\norm{K\psi_u}^2$
+when $K$ itself is Hermitian.
+
+
+\emph{Auxiliary estimates with polynomial overhead.}
+For each fixed $P>0$ and any real coordinate of degree $m/2\le u\le m$
+and order $h$, there are at most three two-vector interference tests
+giving point bias $O(m^{-P})$ and point second moment at most
+\begin{equation}
+ C_P m^{C_P}\Delta^{-(u\bmod2)} W_{u,h}.
+ \label{S:diskaux}
+\end{equation}
+For $u<m/2$ the same bias is available at second moment at most
+$(Cm/\Delta)^{3m/4}$. For $h>0$ a single product suffices. In that
+case one may also use a single positive output instead of the signed
+interference test, provided one subtracts the mean of a known radial
+polynomial of degree at most $2\lceil u/2\rceil$ and norm at most $Cm^{25}$.
+
+Here are details to make the polynomial losses and small widths explicit.
+For $n=(u-h)/2$ split the $n$ radial roots alternately in increasing
+order, putting $\lfloor n/2\rfloor,\lceil n/2\rceil$ roots in two factors.
+Include powers $r^{a_i} e^{ia_i\theta}$ to give degrees
+$u_1=\lfloor u/2\rfloor,u_2=\lceil u/2\rceil$.
+The $a_i$ are nonnegative and differ from $h/2$ by at most one except
+when $h=0$ and $n$ is odd. Split the leading multiplier equally.
+For the exception, write $P_n^*(t)=P_n(2t-1)$ for the shifted Legendre
+polynomial and use
+\[
+ nP_n^*=(2n-1)(2t-1)P_{n-1}^*-(n-1)P_{n-2}^* .
+\]
+Split the even number of roots for $P_{n-1}^*$, and for $tP_{n-1}^*$
+append $r e^{\pm i\theta}$ to the two factors. Split $P_{n-2}^*$
+with zero orders and degrees at most $n-1$. At $n=1$ just use
+$2t-1$. Constant summands can always be inserted directly.
+In each product the degrees are within a bounded distance of $u/2$
+and do not exceed $\lceil u/2\rceil$. For the two resulting indices $A_i$,
+$B_{A_i}^2\le Cm^C B_{u,h}$ by adjacent factorial ratios and
+$\binom ir\binom js\le\binom{i+j}{r+s}$.
+
+Both factors $H_i$ in each product are bounded by $C m^{10}$.
+Indeed the squared radial polynomial of the product is bounded on
+$[0,1]$ by $Cm$ and has degree at most $m$. At $t+\mathrm i m^{-4}$ it is
+still bounded by $Cm$ by Taylor's formula and the polynomial Markov
+inequality $\norm{P'}_\infty\le2m^2\norm P_\infty$ on this interval.
+In forming absolute values use $|t+\mathrm i m^{-4}|$ for $r^2$.
+The alternating sum of $\log|t+\mathrm i m^{-4}-\xi|$ over the ordered roots
+$\xi$ is bounded in modulus by $3\log(2m^4)$. Pair neighbors, use
+the decrease then increase and allow one unpaired term. The residual
+power of $|t+\mathrm i m^{-4}|$ in the ratio of factors has exponent at most one
+in modulus. Thus either ratio is at most $(2m^4)^4$. Each absolute
+factor on the real interval is no larger than the displaced one. This
+proves the bound including the harmless Legendre recurrence multipliers.
+
+For $u\ge m/2$, synthesize $H_1,\overline{H_2}$ by
+Eq.~\eqref{S:disksynth} with $b=0$ for $\Delta<m^{-P-40}$ and
+$b=\lceil P+40\rceil$ otherwise. The point errors are $O(m^{-P-15})$
+by Eq.~\eqref{S:diskratio}, and the larger pupil norm $M'$ is at most
+$C_P m^{C_P}\max_i \lambda_{A_i}^{-1}$. For $u<m/2$ take instead
+$b=\lfloor m/16\rfloor$ in both factors. The factorial decay gives
+the same error and $(M')^2\le (Cm/\Delta)^{5m/8+O(1)}$ since
+$T+u_i\le 5m/8+O(1)$.
+For the high degrees use $2^{2u_i}(u_i!)^2\le Cm^C u!$ by the
+central binomial estimate. This bounds $(M')^2$ by the scale in
+Eq.~\eqref{S:diskaux}. For synthesized responses $g_1,g_2$, the
+two probabilities $|g_1\pm e^{i\varphi}g_2|^2/(4(M')^2)$ are
+simultaneously feasible since their sum as effects is at most the
+identity. Their difference times $(M')^2$ gives the desired quadrature
+with a choice of phase. The bound on $|H_i|$ proves the second-moment
+claim, with polynomial factors absorbed. Alternatively twice the plus
+probability times $(M')^2$ gives that quadrature plus the radial term
+$(|H_1|^2+|H_2|^2)/2$ to the stated accuracy. The real-basis factors
+are bounded. All vectors have pupil degree at most $2m$ for large $m$.
+
+\subsubsection{A fixed interferometer with the minimum number of labels}
+
+We give details of the compression to $N_m$ counters. Counting both
+signs at every interference test would cost extra labels. Instead we
+measure the necessary radial terms first in the data reduction. In the
+central band we arrange that two overlapping angular sums can be
+separated by alternating the interferometer phase. All optical settings
+below operate at once. Only the order of processing the counts matters.
+
+Fix large absolute constants $D_0,A_0$. Let $m_0$ be the largest even
+integer at most $m-D_0$. Set
+\[
+ s=\lfloor\sqrt m/4\rfloor,\qquad p=4s+1,\qquad
+ B=\lceil A_0\sqrt{\log m}\rceil .
+\]
+At degree $u$ write $e=u\bmod2$ and $h=2r+e$. Use the special
+construction below for the central coordinates
+$m_0<u\le m,\ 0\le r<Bp$. They all exist for large $m$.
+We work at $n\ge N_0 m/s_k^2$ with $N_0\ge1$ fixed. Root errors of
+vectors below refer to $(\EE\norm{\cdot}^2)^{1/2}$, uniformly over
+objects. One can use indicators divided by the beam fraction on
+the entire sample, including photons counted elsewhere. This multiplies
+the raw second-moment bound by the inverse fraction just once.
+
+\emph{One label each for the other coordinates.} Give them half the
+input, split equally per real coordinate. For the radial coordinates
+$2j\le m_0$, synthesize
+$T_j(r)\exp(\mathrm i(j\bmod2)\theta)$, a polynomial of degree $j$
+and absolute value at most one. One projection onto the normalized
+pupil vector, rescaled by its squared norm, gives $T_j(r)^2$ to the
+synthesis accuracy. Use $2T_j(r)^2-1=T_j(2r^2-1)$ and the Legendre
+expansion in Chebyshev polynomials from Sec.~\ref{sec:sharpproof}
+to obtain the radial means through $m_0$. Before normalization the
+Chebyshev coefficients of a Legendre polynomial are nonnegative and
+sum to one. This also follows by expanding
+$(1-ze^{i\theta})^{-1/2}(1-ze^{-i\theta})^{-1/2}$ in $z$,
+pairing opposite frequencies and setting $\theta=0$ in the Legendre
+generating function. The synthesis padding in the proof of
+Eq.~\eqref{S:diskaux} with $P=80$ applies verbatim at $u=2j$,
+since $B_{j,j\bmod2}^2\le B_{2j,0}$.
+For each nonradial coordinate outside the central set use the single
+plus output of that proof with $P=80$.
+
+Each raw estimate about its prescribed mean (including its offset)
+has root error $O(m^{-70})$. Indeed $s_k^{-2}\ge c m^{-C}
+ \Delta^{-(m\bmod2)}m!(2/\Delta)^m$. Dropping $m-u$ degrees for
+$u\ge m/2$ saves at least $(m/2)^{m-u}$ in factorials, and
+$u+(u\bmod2)\le2k$. For $h\ge 2Bp$ the binomial saves
+$\exp(c h^2/m)$ by the Gaussian bound used in
+Eq.~\eqref{S:diskcentral}. For $u<m/2$ use the low-degree estimate.
+Choose $D_0$ and then $A_0$ so these savings absorb the $O(m^2)$
+inverse fractions and all fixed powers in Eq.~\eqref{S:diskaux}.
+Subtract the radial offsets using the estimates through $m_0$.
+When $u\le m_0$ the whole offset is covered since $m_0$ is even.
+For $u>m_0$ in this part of the construction the omitted radial
+coefficients are negligible. Indeed each $|H_i|^2$ is a polynomial in
+$t=r^2$ of degree $u_i$ with leading multiplier $\sqrt{u+1}B_{u,h}$,
+all roots in $[0,1]$. At any even $v>m_0$ only the top $D_0+3$
+monomials can contribute. Their coefficients are bounded by the leading
+one times $m^{D_0+3}$ by the roots. Their moments against $Z_{v,0}$
+are at most $m^{C(D_0+1)}/B_{v,0}$ by Eq.~\eqref{S:diskmom}.
+The ratio $B_{u,h}/B_{v,0}$ is at most
+$C_{D_0}\sqrt m\exp(-c h^2/m)$, so increasing $A_0$ makes even the
+point error $O(m^{-70})$. By the offset norm bound $Cm^{25}$ and
+the triangle inequality the total root error outside the central
+set is $O(m^{-40})$. All constant choices are independent of width.
+
+\emph{Uniform estimates for the central fields.} Degrees of the
+pupil factors now have the form $j=m/2+O(1)$ and signed orders satisfy
+$|a|\le C\sqrt{m\log m}$. Here $w_{j,a}\asymp1$, $F_{j,a}, f_{j,a}$
+are bounded, and any product of two fields (also with conjugations)
+satisfies the improved point estimate
+\begin{equation}
+ |f_{j,a} f_{j',a'}-F_{j,a} F_{j',a'}|
+           \le C(\log m)/m.
+ \label{S:diskfield}
+\end{equation}
+To see this, Eq.~\eqref{S:diskes} leaves just an $O(1/m)$ multiple
+of $Z_{j+2,a}$ and a remainder of size $O(m^{-3/2})$ in the first
+amplitude error. The product $Z_{j+2,a}F_{j',a'}$ is bounded by
+$C\log m$. At $t=r^2\le C'\log(m)/m$ use $|Z|\le C\sqrt m$ and the
+explicit taper with $t_0=O(\log(m)/m)$ to get
+$|F|\le C\log(m)/\sqrt m$. For larger $t$ choose $C'$ so that both
+turning points are below $t/2$. The energy estimate for the untapered
+polynomial gives $|Z|\le C/\sqrt{t(1-t)}$, while the tapered one has
+$|F|\le C\sqrt{t(1-t)}$. This also proves the conjugate versions.
+For leading products the uniform Stirling estimate is
+\begin{equation}
+ B_{j,a}\asymp 2^j j^{-1/2}e^{-a^2/(2j)},\qquad
+ c_{(j,a),(j',a')}\asymp
+    \exp\left[-\frac{jj'}{2(j+j')}(a/j-a'/j')^2\right].
+ \label{S:diskband}
+\end{equation}
+The fourth-order error in the logarithm is $O((\log m)^2/m)$.
+In particular if $a,a'$ differ by $O(p)$ then the leading multiplier
+is bounded above and away from zero.
+
+\emph{Groups and optical rows.}
+At each central degree put $j=\lceil u/2\rceil$, $j'=u-j$.
+Group $g=0,\ldots,B-1$ estimates $r=gp,\ldots,gp+p-1$.
+Give the groups the other half of the input with fractions proportional
+to $\exp(-c_2 g^2)$ over all groups and degrees. Define
+\[
+ \gamma=\gamma_{j,g}=c_1 s_j m^{-1/2}\exp(c_2g^2),\qquad
+ \rho=\begin{cases}1&e=0,\\ m^{3/8}&e=1.\end{cases}
+\]
+Here $c_1,c_2>0$ are small absolute constants. Below $\mathrm i$
+is the imaginary unit. Each displayed field corresponds to one counted
+output, with probability its intensity conditional on this beam split.
+
+For the initial group $g=0$ at an even degree take $N=2p-1$ fields
+on the grid $\theta_t=2\pi t/N,\ 0\le t<N$, given by
+\begin{equation}
+ \frac{\gamma}{\sqrt N}\sum_{v=0}^{p+s-1}
+       f_{j,a_0+2v}\,e^{\mathrm i v\theta_t},
+ \label{S:diskfirst}
+\end{equation}
+where $a_0$ of parity $j$ centers the list within one unit of zero.
+All other groups, including the initial odd group, have $N=2p$
+fields on the corresponding grid. Choose $a_0,b_0$ of parities
+$j,j'$ with $a_0+b_0=2(gp-s)+e$ and $|a_0-b_0|\le2$.
+Write $A_v=f_{j,a_0+2v}$ and $B_v=f_{j',b_0+2v}$ for $0\le v\le3s$.
+The fields are
+\begin{equation}
+ \frac{\gamma}{\sqrt N}\left[
+   e^{\mathrm i\varphi_g}
+       \sum_{v=0}^{3s} A_v e^{\mathrm i(v-s+1/2)\theta_t}
+     +\rho\sum_{v=0}^{3s}\overline{B_v} e^{-\mathrm i v\theta_t}
+                         \right],\qquad \varphi_g=g\pi/2 .
+ \label{S:diskarms}
+\end{equation}
+These rows are feasible. Within each arm the exponent differences
+are distinct from zero modulo $N$ for distinct indices, hence
+the discrete Fourier map preserves the column norm.
+Each arm uses distinct pupil orders. By Eq.~\eqref{S:diskband}
+its $\lambda$ values are bounded below by
+$c s_j m^{-1/2}\exp(c' g^2)$ for the first arm, with $s_{j'}$ in
+place of $s_j$ for the second. At odd degree $s_{j'}/s_j=4j/\Delta$
+absorbs $\rho$. By Eq.~\eqref{S:diskfA} the sum of the two arm
+operator norms is at most one for small enough $c_1,c_2$.
+The same argument applies to Eq.~\eqref{S:diskfirst}.
+
+
+\emph{Reading the cross terms.}
+Use the empirical output frequencies divided by their split fractions
+and by $p\gamma^2\rho$. Take the unnormalized discrete Fourier sums
+with multipliers $e^{-\mathrm i n\theta_t}$ for
+Eq.~\eqref{S:diskfirst} or $e^{-\mathrm i(n+1/2)\theta_t}$ for
+Eq.~\eqref{S:diskarms}, $0\le n<p$ (here $n$ inside a Fourier
+sum denotes its frequency). For Eq.~\eqref{S:diskarms}, first account
+for the two individual arm intensities, as detailed below. Their
+Fourier coefficients are at integer frequencies and the change to the
+complete half-integer grid is unitary, by discrete Fourier orthogonality.
+Keeping half the grid is a contraction. There is no assumption that
+the arm intensities drop out of a half-integer Fourier sum.
+
+For Eq.~\eqref{S:diskfirst} the mean at $n$ is the sum of products
+$f_{j,a_0+2v}\overline{f_{j,a_0+2w}}/p$ with $v-w=n$ modulo $2p-1$.
+For Eq.~\eqref{S:diskarms} divide the cross-term sum also by
+$e^{\mathrm i\varphi_g}$. The terms before folding are
+\[
+ C_d=p^{-1}\sum_{v+w-s=d} A_v B_w,\qquad -s\le d\le p-1+s .
+\]
+They have order $2(gp+d)+e$. The mean at $n$ is $C_n$ plus
+$(-1)^g\overline{C_d}$ for $d\equiv -1-n$ modulo $2p$ in the
+displayed interval, if present. The two ends of the interval have
+length $s$ each. Thus a frequency in the last $s$ of one group
+overlaps just its reflection in the first $s$ of the next. At the
+boundary between groups $g$ and $g+1$ the two absolute indices
+sum to $2(g+1)p-1$. This rule includes Eq.~\eqref{S:diskfirst}, whose
+extra lag at $n$ is $n-(2p-1)$ and its overlap sign is positive.
+At the left of the initial odd group the reflected order is the
+negative of the wanted order, so conjugation gives the same order
+and a positive sign. Beyond the final group the moments are among
+the other estimates already made.
+
+Replace the fields in these products by $F$ temporarily.
+Their polynomial means are linear combinations of the moments of
+the indicated order and degrees at most $u$. Each combination has
+bounded coefficient norm by the point bound and at most $O(p)$
+products divided by $p$. Its wanted leading coefficient is between
+positive constants because each wanted lag in Eq.~\eqref{S:diskfirst} and
+each wanted sum in Eq.~\eqref{S:diskarms} has at least $s+1$ terms,
+all with positive leading multipliers comparable to one by
+Eq.~\eqref{S:diskband}. The extra terms have nonnegative, bounded
+leading multipliers by the same estimate. Thus after lower-degree
+subtraction every overlap is a two-by-two system on one complex
+coordinate and the conjugate of its neighbor with matrix of the form
+\[
+ \begin{pmatrix} a&(-1)^g b\\(-1)^{g+1} c&d\end{pmatrix},
+ \qquad a,d\asymp1,\quad 0\le b,c\le C.
+\]
+The determinant $ad+bc$ is bounded below, so the inverse norm is
+bounded independently of the number of groups. The unpaired scalar
+equations, including the initial odd self-reflections, have the same
+stability. Across a whole degree the lower-degree subtractions have
+bounded operator norm because each order occurs in at most two such
+sums and each row uses at most two orders.
+
+\emph{Errors and the two individual arms.}
+For a group the total output probability conditional on the split
+is at most $C p\gamma^2\rho^2$ by Parseval and the field bounds.
+Each Fourier sum therefore has raw second moment before the inverse
+split fraction at most $C/(p\gamma^2)$. With the chosen split fractions,
+summing over all groups at a degree and taking the square root for
+the sample means costs at most
+\begin{equation}
+ C\,N_0^{-1/2}s_k/s_j .
+ \label{S:diskvariance}
+\end{equation}
+This holds before any subtractions, with no covariance assumption.
+Replacing the cross products or Eq.~\eqref{S:diskfirst} by their
+polynomials costs root error at most
+$C\sqrt{Bp}(\log m)/m$ by Eq.~\eqref{S:diskfield}.
+
+Process the even degrees first, in increasing order.
+In each, the first $3s+1$ moments ($0\le r\le3s$) follow from
+Eq.~\eqref{S:diskfirst} without overlap, since $p-s=3s+1$.
+The individual intensities of either arm of Eq.~\eqref{S:diskarms}
+have integer lags $|v-w|\le3s$ and even orders $2(v-w)$, up to sign.
+Their normalized integer Fourier coefficients are sums of products
+within that arm divided by $p$, since $\rho=1$. Predict them using
+the polynomials $F$ and the just measured moments, together with
+the lower even degrees, and subtract their half-integer transforms.
+At the current degree their multiplier at each lag is at most
+$C\exp(-c g^2)$ since in Eq.~\eqref{S:diskband} the orders in the product
+are $a_0+2v$ and $-a_0-2w$ (or the corresponding second-arm orders).
+Their difference has magnitude at least $2gp-O(p)$.
+The coefficient norm on all lower degrees at a given lag is at most
+$C$ by boundedness. Consequently the total propagated current-degree
+error is at most a constant times the error of the first $3s+1$
+moments by summing squared exponentials. The propagated lower-degree
+error is bounded by $C\sqrt B$ times their combined root error.
+These estimates use the unitary change of grid just described.
+The polynomial replacement in these arm terms adds at most another
+$C\sqrt{Bp}(\log m)/m$.
+
+The bounded inverse systems now complete each even degree.
+By induction over at most $D_0+1$ degrees, the combined error through
+any even degree strictly below $2k$ is
+$O(m^{-3/4}(1+\log m)^{C_{D_0}})$, since $s_k/s_j\le C/m$ there,
+$B=O(\sqrt{\log m})$, and the error through $m_0$ was $O(m^{-40})$.
+At $2k$ if present the bound is $C N_0^{-1/2}+o(1)$.
+
+For odd $u=2j-1$ the normalized first arm intensity has multiplier
+$\rho^{-1}=m^{-3/8}$ on its integer product sums divided by $p$.
+Ignore it entirely, including any unobserved degree $u+1$.
+The resulting root error is at most $C\sqrt{Bp}/\rho=o(1)$ by
+boundedness and the unitary grid change. The second arm has multiplier
+$\rho$ and uses just the even degrees through $2j-2<2k$ in its
+polynomial approximation. Subtract it using those estimates.
+Its propagated root error is bounded by
+\[
+ C\rho\left(\sqrt B\,m^{-3/4}(1+\log m)^{C_{D_0}}
+                     +\sqrt{Bp}(\log m)/m\right)=o(1).
+\]
+Process the odd cross terms in increasing degree. The bounded inverses,
+bounded lower-degree subtraction maps, Eq.~\eqref{S:diskvariance}
+and the fixed number of degrees give combined root error
+$C N_0^{-1/2}+o(1)$. Conversion to the real basis changes bounds by
+at most a constant. Taking $N_0$ large depending only on $\tau$ proves
+the required risk.
+
+\emph{Counters and necessity.}
+The initial even group has $2p-1$ real targets and outputs. Every
+other central group has $2p$, and each remaining real target has one.
+The rows of the entire device form a contraction on the finite pupil
+space through $2m$. Append the positive square root of the deficit
+and extend the isometry to a unitary with vacuum inputs. Pool unused
+intensity, including the orthogonal complement, in one multimode
+counter. This gives exactly
+\begin{equation}
+  (N_m-1)+1=\binom{m+2}{2}
+ \label{S:diskcounters}
+\end{equation}
+count categories. Only fixed fractions, phases and pupil modes
+depending on $m,\Delta$ are used.
+With fewer labels, a real unit polynomial $P$ of degree at most $m$
+is orthogonal in $L^2(\lambda)$ to all the point probabilities.
+It is orthogonal to their sum one. Its positive and negative parts have
+common integral $b\le1/2$. Divide them by $b$ to get two densities
+with identical data laws and target distance $1/b\ge2$ by orthonormality.
+Their average risk is at least one by the midpoint identity. This
+proves the full-vector assertions of Theorem~\ref{thm:disk}.
+
+
+\emph{If outcomes are counted once for the entire experiment.}
+There is also a different bound for a single joint measurement with
+a finite total record alphabet. Even with unlimited photons this
+alphabet must have at least $\exp(c m^2)$ elements to attain the
+specified risk. This is a bound on possible records across the
+whole sample.
+
+Indeed let $t=\lfloor m/100\rfloor$, partition $[-1/2,1/2]^2$ into
+$J=t^2$ equal squares, and in local unit-square coordinates $(v,w)$
+of each square put $b_i=\sin(2\pi v)\sin(\pi w)$ there and zero
+elsewhere. Each has integral zero, squared disk norm $1/(4\pi J)$
+and zero boundary values. Use densities $1+F$, $F=\sum_i\sigma_i b_i$,
+for uniform independent signs. Let $\Pi_m$ denote the orthogonal
+polynomial projection. The differential equation above gives
+\[
+ \norm{F-\Pi_m F}_2^2\le
+ \frac{\int|\nabla F|^2\,\dd\lambda}{(m+1)(m+3)}
+ =\frac{5\pi^2 t^2}{4\pi(m+1)(m+3)}<0.0004 .
+\]
+To verify the inequality, in polar coordinates the operator
+$-\operatorname{div}((I-xx^{\mathsf T})\nabla)$ acts radially as
+$-r^{-1}\partial_r(r(1-r^2)\partial_r)+h^2/r^2$ at order $h$,
+with eigenvalue $j(j+2)$ by the radial equation.
+Integration by parts gives orthonormal gradients of the harmonics
+of positive degree after multiplication by $(I-xx^{\mathsf T})^{1/2}$
+and division by $\sqrt{j(j+2)}$. The boundary flux vanishes.
+Pair these with $(I-xx^{\mathsf T})^{1/2}\nabla F$ using integration
+by parts on the small squares and apply Bessel's inequality.
+Completeness in $L^2$ follows by polynomial density.
+
+Reconstruct the polynomial from the estimated coefficients and
+decode signs by its inner products with the $b_i$. A wrong sign
+costs at least $1/(4\pi J)$ in squared distance to $F$.
+By orthogonality the expected distance squared is at most
+$\tau^2+0.0004$ (or arbitrarily close), so the expected fraction
+of errors is below $0.14$. With probability at least $0.4$ the
+record decodes within $J/4$ sign errors by Markov's inequality.
+Randomized processing may be replaced by the conditional mean action
+given each record. Each possible decoded vector covers at most
+$\exp(J H(1/4))$ sign vectors within this radius by the binomial
+theorem with success probability $1/4$. Consequently at least
+$0.4\exp(J(\log 2-H(1/4)))$ records are necessary.
+
+
+\subsubsection{A calibrated leakage law for the fixed disk network}
+
+Here is a consequence of attaining the minimum number of outputs.
+We specify a readout channel separately from the optical path channel
+in Sec.~\ref{sec:null}. With probability $z\le1/2$ replace the recorded
+label by a draw from a law $q$ on the $N_m$ labels. Otherwise retain
+the true label. The replacement event is unreported. The channel is
+independent across photons, and $z,q$ are known. For example a bypass
+of probability $f_0$ and a spurious path that must pass $l$ gates,
+independently conditional on a common random transmission $C\in[0,1/2]$
+redrawn per photon, give $z=f_0+(1-f_0)\EE C^l$. This assumes the same
+replacement law on the two events. The common strength need never be
+observed.
+
+\begin{theorem}[Correlated false counts]\label{thm:diskfalse}
+For the network just constructed let $n_{\rm rep}(q,z)$ be the cost
+with this channel, optimizing over all processing of the counts.
+In the uniform range of Theorem~\ref{thm:disk},
+\begin{equation}
+ \sup_q n_{\rm rep}(q,z)
+ \asymp_\tau \frac{m}{s_k^2}+
+             z\,\frac{m^{3/2}}{\rho_m^2s_k^4},\qquad
+ \rho_m=\begin{cases}1&m\ \text{even},\\ m^{3/8}&m\ \text{odd}.\end{cases}
+ \label{S:diskleak}
+\end{equation}
+A law on just two labels realizes the order of this worst cost.
+\end{theorem}
+
+\emph{Proof.}
+The ideal reduction is affine in the empirical distribution. Include
+the constant term in each score and write $b_i$ for the real vector
+returned on a single label $i$. Under the ideal channel the bias has
+norm $o(1)$ uniformly, as seen by retaining just the deterministic
+errors in the proof. The one-draw variance trace is at most
+$Cm/s_k^2$, by the risk bound there with $N_0=1$ and independence.
+The mean norm is at most $Cm^{3/2}$ by the polynomial point bounds.
+We show that the diameter satisfies
+\[
+ R=\max_{i,j}|b_i-b_j|\asymp m^{3/4}/(\rho_m s_k^2).
+\]
+
+Indeed consider the score difference relative to the pooled label.
+For a central group the raw Fourier vector due to one label has norm
+\[
+ \asymp \frac{1}{\sqrt p\,\gamma_{j,g}^2\,\rho\,\pi_{u,g}}
+ \asymp \frac{m^{3/4}}{s_j^2\,\rho}\exp(-c_2 g^2)
+\]
+where $\pi_{u,g}\asymp\exp(-c_2 g^2)$ is the beam fraction. This
+uses the $p$ complex Fourier sums of unit-modulus phases.
+For every auxiliary label the raw difference is at most $m^{-100}/s_k^2$
+upon taking the same cutoffs sufficiently large. Indeed the score
+before the radial subtraction is bounded by $C(M')^2$ times the inverse
+fraction, or by the corresponding squared synthesis norm for $T_j$.
+The very same bounds on these squared norms used with
+Eq.~\eqref{S:diskaux} give the claim by the factorial and binomial
+savings. Chebyshev conversion, taking all the radial offsets and
+changing basis costs less than $Cm^{32}$ by their stated bounds.
+
+The subsequent linear operations have the deterministic norm bounds
+already proved for error propagation. In more detail a contribution
+at even degree spreads within that degree at bounded cost by the
+summable self-intensity multipliers and the bounded pair inverses.
+Across strictly increasing even degrees it costs at most a fixed
+power of $1+\log m$. Into odd degrees the cost is at most
+$m^{3/8}$ times a fixed power of $1+\log m$, and between odd degrees
+it is bounded. Only even degrees strictly below $2k$ can contribute to
+odd estimates, since just the second individual arm is subtracted.
+For $j<k$ the saving $s_k^2/s_j^2\le C/m^2$ absorbs all these costs.
+This proves the upper diameter bound. For the reverse take a label in
+the initial group at $u=m$. Its difference from the pooled label
+has no effect on any required earlier estimates. The map from the
+degree $m$ estimates back to the raw Fourier vectors has bounded norm,
+by the bounded two-by-two matrices and, for even $m$, the summable
+squared self-intensity multipliers. Every raw Fourier entry is used.
+Thus the output difference has norm at least a fixed fraction of the
+raw norm above at $g=0$. This proves the claim.
+
+For the upper bound subtract $z\sum q_i b_i$ from each observed score
+and divide by $1-z$. This restores the ideal mean. The mixture variance
+is at most $C(m/s_k^2+z R^2)$, since the distance of any score from
+the ideal mean is at most $R$. For the lower bound let $A$ take the
+coefficient vector of a mass-zero real polynomial through $m$ to its
+vector of ideal label changes, by integration against $\lambda$.
+Its range lies in the zero-sum hyperplane. Let $B$ have columns $b_i$.
+Then $\norm{BA-I}_{\rm op}=o(1)$ by integrating the pointwise bias
+against a unit polynomial, whose $L^1$ norm is at most one.
+Both spaces have dimension $N_m-1$, so $A$ is onto that hyperplane.
+Choose $i,j$ realizing $R$. For $x=A^{-1}(e_i-e_j)$,
+$|x|\asymp R$ since $BAx=b_i-b_j$. Let $G$ be the real polynomial
+with coefficient vector $x/|x|$. Use densities
+$1-\norm G_1/2+(|G|\pm G)/2$. Their target separation is one and
+their ideal output difference is $(e_i-e_j)/|x|$ exactly.
+Take $q=(e_i+e_j)/2$. When $z>0$ the single-draw chi-squared divergence
+is at most $C/(zR^2)$ since both affected labels have probability at
+least $z/2$. Testing proves the second lower bound, and the first holds
+by the joint quantum converse since the channel is a postprocessing.
+This proves Eq.~\eqref{S:diskleak}. \hfill$\square$
+
+For the gate example the joint probability that can be tolerated in
+the worst calibrated readout is therefore of order
+$\rho_m^2s_k^2/\sqrt m$. This conclusion concerns label replacement.
+Coherent errors in synthesizing the modes, and access to the quantum
+path register before detection, define different experiments.
+
+\subsubsection{Attaining the individual angular costs}
+
+We prove the upper bound in Theorem~\ref{thm:diskangle}. The allocation
+already bounds shot noise. We must verify that the wanted response
+survives interference with nuisance moments. The following product fact
+will be used only for fixed excess degrees.
+
+\emph{Product fact.} Suppose $i+j=N$, both degrees comparable to $N$,
+$a+b=h\ge0$, $Q=(N-h)/2$, $r=q_A$, and put
+$\pi(r)=\binom ir\binom j{Q-r}/\binom NQ$ on the feasible integers.
+The coefficient of $Z_{N-2d,h}$ in $Z_A Z_B$, divided by $c_{AB}$,
+is
+\begin{equation}
+ \sqrt{\frac{N+1}{N-2d+1}}\ P_d(r)^2 ,
+ \label{S:diskHahn}
+\end{equation}
+where $P_d$ is the real degree-$d$ orthonormal polynomial for $\pi$.
+Use zero for absent indices. For fixed $d$ this ratio is at most
+\[
+ C_d\left(1+\frac{|r-iQ/N|}{\sqrt{Q+1}}\right)^{2d}.
+\]
+
+Here is a derivation. On the product of the two symmetric tensor
+spaces used above let $U$ change a zero to a one, summed over the
+$N$ positions, and let $U^*$ do the reverse. On a single factor of
+size $i$, $U$ has coefficients $\sqrt{(r+1)(i-r)}$.
+On the subspace of total count $s$, $[U^*,U]=N-2s$, so $U$ is
+injective below the middle. At each $0\le d\le\min(i,j)$ the kernel
+of $U^*$ in count $d$ has dimension one by subtraction of dimensions.
+Starting from a unit vector in this kernel, the normalized successive
+raises have coefficients $\sqrt{(v+1)(N-2d-v)}$ at step $v$ by the
+commutator. They stop after $N-2d$ raises. At count $Q$ these chains
+are orthogonal since $UU^*$ has distinct eigenvalues
+$(Q-d)(N-Q-d+1)$, and their number equals the dimension. The same
+counting works above the middle. Exponentiating the rotation generator
+$U-U^*$ shows that each chain carries exactly the rotation on a single
+symmetric power of size $N-2d$. Its diagonal element at count $Q$ is
+$R_{N-2d}^h$. Thus the product of the two diagonal elements is a sum of
+these radial polynomials with weights the squared coordinates of the
+chain vectors.
+
+At count $Q$ conjugate $UU^*$ by multiplication by $\sqrt{\pi(r)}$,
+putting it on $L^2(\pi)$. Its action on $P$ is
+\[
+ Q(N-Q+1)P(r)+r(j-Q+r)[P(r-1)-P(r)]
+          +(i-r)(Q-r)[P(r+1)-P(r)].
+\]
+It preserves each polynomial degree and has leading multiplier
+$(Q-d)(N-Q-d+1)$ at degree $d$ by expansion. Self-adjointness
+identifies the chain coordinates with $\sqrt{\pi(r)}P_d(r)$ up to
+sign. Restoring the radial normalizations proves Eq.~\eqref{S:diskHahn}.
+For the bound, when $Q$ grows, every integer within $\sqrt Q$ of
+$iQ/N$ has mass at least $c/\sqrt Q$ by Stirling. Indeed the four
+cell counts there are comparable to $Q,Q,N-Q,N-Q$ and the entropy
+loss is bounded by Taylor expansion about $iQ/N$. Thus the squared
+norm controls the sum of squares of the fixed-degree polynomial
+coefficients in $(r-iQ/N)/\sqrt{Q+1}$, by the Riemann sums on a fixed
+interior interval and positive definiteness of the limiting Gram
+matrix. For bounded $Q$ each feasible point has mass bounded away from
+zero when $N$ is large, giving the bound directly.
+
+\emph{Mean matrix.} In this proof $u,v$ denote degrees of the same
+angular order $h$, in steps of two. At $u>0$ use an optimizer for
+$L_{u,h}$ or a subset retaining at least half its objective, and let
+$L'_u$ denote the retained objective. The normalized mean
+\begin{equation}
+ B_u=\sum_{A+B=(u,h)} z_{AB} f_A f_B/L'_u
+       =\sum_{v\ge h} G_{uv} Z_{v,h}
+ \label{S:diskrow}
+\end{equation}
+is available with root second moment $C/L_{u,h}$ as proved above,
+reading the two quadratures separately. Equivalently this is a convex
+combination of products divided by their respective $c_{AB}$.
+Use the known constant as the row at zero if needed. Absolute uniform
+convergence follows from Eq.~\eqref{S:diskes} and the point bounds.
+
+First suppose $\Delta<m^{-B_0}$, for a sufficiently large fixed
+$B_0$. Use all pairs at every $u\le m$. There is an absolute $C$,
+independent of $B_0$, such that
+\begin{equation}
+ |G_{uv}-\delta_{uv}|\le
+ \begin{cases}
+ m^{C d},&v=u-2d,\ d>0,\\
+ m^C\Delta^2,&v=u,\\
+ (m^C\Delta^2)^d,&v=u+2d,\ d>0
+ \end{cases}
+ \qquad(v\le 12m).
+ \label{S:diskGtiny}
+\end{equation}
+For details, keep shifts through degree $6m$ in each factor temporarily.
+A product has a total upward shift $p$ and a total downward shift $b$
+from Eq.~\eqref{S:diskF}, in radial steps. Its projection has excess
+$e=p-b+(u-v)/2\ge0$. Use Eq.~\eqref{S:diskprod} at $v$ and divide
+by $c_{AB}$. Each adjacent binomial ratio or square-root degree ratio
+costs at most a fixed power of $m$, so with Eq.~\eqref{S:diskes} the
+bound is $m^{C(1+p+b+e+|u-v|)}\Delta^{2p}$.
+Here $b\le p+(u-v)/2$, the unshifted diagonal is exactly one
+and terms above the diagonal start at $p=(v-u)/2$. Summing the
+geometric bounds proves Eq.~\eqref{S:diskGtiny} for the truncation,
+which is what we use for $G$ in this case. Removed terms cost
+$e^{Cm}\Delta^{5m-2}$ or less uniformly in the mean by
+Eq.~\eqref{S:diskes}, $c_{AB}^{-1}\le e^{Cm}$ and the point bounds.
+
+Conjugate the section through $m$ on the left by
+$\operatorname{diag}(M^{-u/2})$ and on the right by its inverse, with
+$M=m^{C_1}$, $C_1>C+3$. Choose $B_0$ large after $C_1$.
+The absolute row sums of the difference from the identity are below
+$1/2$ by two geometric series. Thus the top inverse row has weights
+bounded by $2M^{(m-u)/2}$. By Eq.~\eqref{S:diskLratio} their weighted
+root second moments sum to $O(1/L_{m,h})$. Settings can be allocated
+proportionally to the absolute weights times their root bounds, since
+for probabilities $\pi_u$ the squared moment costs divide by $\pi_u$.
+For $v>m$ the weighted sum of errors is at most
+$C(m^C\Delta^2)^{(v-m)/2}$ by Eq.~\eqref{S:diskGtiny}, and
+$m M^{m/2}e^{Cm}\Delta^{5m-2}=o(m^{-3})$.
+The omitted bias is $o(1)$ even with the $\sqrt{v+1}$ point bounds.
+This proves attainment at small widths.
+
+
+\emph{The remaining widths.} Now $\Delta\ge m^{-B_0}$. For $m/2\le u\le m$
+we may retain just the pairs with $c_{AB}\ge m^{-C_2}$, for a sufficiently
+large fixed $C_2$. Indeed
+$c_{AB}\lambda_A\lambda_B\le m^C/W_{u,h}$ by cancellation of binomials
+and $\binom ui\le2^u$. Thus
+$c_{AB}z_{AB}\le m^C\sqrt{c_{AB}/W_{u,h}}$ and the lost objective
+is $o(L_{u,h})$ by Eqs.~\eqref{S:diskmin}--\eqref{S:diskV}.
+For every retained pair
+\begin{equation}
+ |q_A-iQ/u|\le C\sqrt{(Q+1)\log m},\qquad Q=(u-h)/2.
+ \label{S:disktypical}
+\end{equation}
+Indeed $\pi(q_A)\ge m^{-C}$, and the entropy approximation to its log
+has its maximum zero at $iQ/u$ and second derivative at most
+$-c/(Q+1)$ throughout the interior, by differentiating the two binomial
+entropies. Use continuity at the ends and the trivial case $Q=0$.
+
+For every fixed integer $D\ge1$, uniformly on retained pairs, the
+entries in Eq.~\eqref{S:diskrow} obey
+\begin{equation}
+ \begin{aligned}
+ |G_{u,u-2d}|&\le C_D(1+\log m)^{C_D} &&(1\le d\le D),\\
+ G_{uu}&=1+O_D((1+\log m)^{C_D}/m),\\
+ |G_{u,u+2d}|&\le C_D m^{-d} &&(1\le d\le D).
+ \end{aligned}
+ \label{S:diskGmed}
+\end{equation}
+In addition $|G_{uv}|\le m^{C_2+3}$ for all $v$ and
+$\sum_{v>u+2D}\sqrt{v+1}|G_{uv}|=O(m^{-3})$ if $D>C_2+12$.
+We justify the bounds. Terms of total upward shift $p>D+C_2+15$
+are negligible even for Eq.~\eqref{S:diskGmed}. Each positive shift
+of size $s$ has coefficient at most $C(C/m)^s/s!$ by
+Eq.~\eqref{S:diskes} (the binomial only increases). A product of degrees
+at most $u+2p$ has coefficient sum weighted by $\sqrt{v+1}$ at most
+$C(m+p)^2$ by Cauchy--Schwarz and the point bound, before division
+by $c_{AB}$. This proves both tail assertions and the coarse bound
+by summation. For bounded $p$ and $b$ as above, the shifted pair's
+leading coefficient divided by $c_{AB}$, including its shift multipliers,
+is at most $C_D m^{-p}$ in modulus. To see this, each upward step
+including its binomial ratio costs $C_D/m$ by Eq.~\eqref{S:diskes}.
+Each downward step costs at most $C_D(Q+1)/m$ by
+$B_{i-2,a}/B_{i,a}=p_A q_A/[i(i-1)]$.
+The remaining ratio $B_{u,h}/B_{u+2(p-b),h}$ is at most
+$C_D((Q+1)/m)^{p-b}$ by the same factorial formula, including when
+$p<b$ and the degree exists. These bounds imply the claim.
+For projection below that leading degree, Eq.~\eqref{S:disktypical}
+still holds with adjusted constants since only bounded shifts are involved.
+Equation~\eqref{S:diskHahn} therefore costs at most powers of $\log m$,
+and costs one at zero excess. For output $u+2d$ the terms with $p=d$
+necessarily have $b=0$ and zero excess. For output $u$ the term
+$p=0$ is exactly one. This proves Eq.~\eqref{S:diskGmed}.
+
+Use the rows through $m$ with $u>m-2D$, taking $D$ fixed and sufficiently
+large. If necessary increase the shift cutoff in the preceding proof
+when increasing $D$. Subtract the contributions at $v\le m-2D$ using
+Eq.~\eqref{S:diskaux} with $P>C_2+20$. Their total effect on the root
+error can be made $O(m^{-5})$ at $n\ge L_{m,h}^{-2}$, assigning half
+the light uniformly to these auxiliary settings. Indeed
+$W_{v,h}/W_{m,h}\le(2\Delta/m)^{m-v}$ for $m/2\le v\le m$
+by monotonicity of the binomial at fixed order. Equations
+\eqref{S:diskmin}--\eqref{S:diskV} bound $L_{m,h}^2 W_{m,h}$
+by a fixed polynomial. Thus $D$ can be chosen after $C_2,P$ to absorb
+all polynomial losses including $\Delta^{-1}\le m^{B_0}$, the coarse
+entry bound and allocation. The lower half of the degrees costs
+negligibly by the separate estimate. The mass is known.
+
+On the remaining section the strict lower triangle is at most
+polylogarithmic and the dimension is fixed. The unit lower triangular
+part therefore has inverse of polylogarithmic norm by the finite series.
+The rest has norm $O(m^{-1}(1+\log m)^{C_D})$, so the top inverse row
+has at most polylogarithmic entries and last entry $1+o(1)$.
+The bias from $v>m$ tends to zero even after this inversion, since the first
+$D$ upper steps per row cost $O_D(m^{-1/2})$ including the point
+bound, and the rest $O(m^{-3})$.
+By Eq.~\eqref{S:diskLratio} the polylogarithmic weights on lower rows
+are absorbed by the factorial gain. The final variance is
+$O(1/(nL_{m,h}^2))$. This proves Theorem~\ref{thm:diskangle}.
+
+For example, for odd $m$, $q_M/m\to t$, $\log(1/\Delta)/m\to b<\infty$,
+Eq.~\eqref{S:sector} gives
+\[
+ \lim\frac1m\log\frac{n_{Q,M}}{W_{m,h}}
+ =b+H(t)-\max_{0\le x\le 2t}\min\{H(x),\,2b+H(2t-x)\}.
+\]
+This follows by Stirling at $x=r/l$ and continuity on the limiting mesh.
+For $0<t<1/2$ and $b>0$ it lies strictly between zero and $b$.
+The minimum is at most the average, and equality with $b+H(t)$
+would require both $x=t$ by strict concavity and equality of the entries.
+Moving slightly above $t$ increases the minimum above $H(t)$.
+
+\subsubsection{The camera norm, its bulk and its rings}
+
+The disk transform of a point follows by taking the pupil
+autocorrelation, so $H$ in Eq.~\eqref{S:diskGram} is the transfer function.
+Write $\kappa(x)=(1+|x|)^{-3}$, $p_* = f^2+\Delta^2\kappa$ and
+$p_\lambda$ for the true image of the uniform disk object. Uniformly,
+\begin{equation}
+ p_\mu\le C p_*,\qquad p_\lambda\asymp p_* .
+ \label{S:diskfloor}
+\end{equation}
+In fact integrating the slices of the disk gives
+$f(r)=(2/\pi)\int_{-1}^1 e^{irt}\sqrt{1-t^2}\,\dd t$.
+Expansion gives $2J_1(r)/r$ and integration by parts gives
+$f''+3f'/r+f=0$. For $g=r^{3/2}f$,
+$g''+(1-3/(4r^2))g=0$. On $r\ge1$ the energy $g^2+(g')^2$ has
+logarithmic derivative bounded by $3/(4r^2)$ in modulus, so
+$f^2+(f')^2\asymp (1+r)^{-3}$ there. On the remaining interval
+$f\ge\cos 1$. The amplitude and its first two spatial derivatives
+are bounded by $C\sqrt\kappa$, by the equation and regularity at zero.
+This proves the upper bound in Eq.~\eqref{S:diskfloor} by translation.
+For the lower one restrict shifts to a uniform disk of radius
+$b\Delta$, for fixed small $b$. The mean square of the linear Taylor
+polynomial is $f^2+(b\Delta)^2(f')^2/4$, and the root mean square
+remainder is at most $C(b\Delta)^2\sqrt\kappa$. A sufficiently small
+$b$ gives the claim, including the fixed mass of this subdisk.
+
+Let $R_j$ be the positive zeros of $J_1$ in increasing order. They are
+simple and separated, and $R_{j+1}-R_j\to\pi$. Indeed the argument of
+$g'+i g$ has derivative
+$1-3g^2/(4r^2(g^2+(g')^2))$ on $r\ge1$. Thus $p_*/\kappa$ is comparable
+to the sum of $\Delta^2$ and the squared distance to the rings truncated
+at one. With $V=\mathcal C P$, define the bulk norm by
+$\mathcal B(P)^2=\int (1+|x|)^3 |V(x)|^2\,\dd x$. Then
+\begin{equation}
+ \norm P_{\mathcal A}^2\asymp \mathcal B(P)^2+
+       \frac1\Delta\sum_{j\ge1} R_j^4\int_0^{2\pi}
+                     |V(R_j,\theta)|^2\,\dd\theta ,
+ \qquad
+ \norm P_{\mathcal A}\le C\mathcal B(P)/\sqrt\Delta .
+ \label{S:diskrings}
+\end{equation}
+For the proof, $\int (1+|x|)^3|\nabla V|^2\le C\mathcal B(P)^2$
+since differentiation on the fixed band is convolution with a rapidly
+decreasing kernel (differentiate a smooth frequency cutoff).
+Use disjoint fixed small radial neighborhoods of the rings.
+Replacing $V(r,\theta)$ by $V(R_j,\theta)$ on them costs at most
+$C\mathcal B(P)$ in the image norm, by the preceding bound and
+$\int_0^b |v(s)-v(0)|^2 s^{-2}\,\dd s\le4\int_0^b |v'|^2\,\dd s$
+on each side, by integration by parts and Cauchy--Schwarz.
+Integrating the constant replacement gives the ring term. Without
+the factor $1/\Delta$ the sum is bounded by $C\mathcal B(P)^2$
+by the one-dimensional trace inequality on the same intervals
+(integrate $v(0)=v(s)-\int_0^s v'$). The bulk is controlled directly
+by the left side. This proves Eq.~\eqref{S:diskrings}.
+By Plancherel and fixed rescaling, $\mathcal B(P)$ is equivalent to the
+$H^{3/2}(\mathbb R^2)$ norm of $H_0P$ extended by zero. In this proof
+$H^s$ uses Fourier weight $(1+|\xi|^2)^s$ in the squared norm.
+
+\emph{A finite bulk form.}
+Write $W=1-r^2$, $\alpha=3/2$, and use
+\[
+ Q_n=r^h P_n^{(\alpha,h)}(2r^2-1)Y,\qquad j=2n+h,\qquad
+ A_n=\binom{n+\alpha}n .
+\]
+Here $P_n^{(\alpha,h)}$ is Jacobi with value $A_n$ at one.
+For $P=\sum_n b_n' Q_n$ we have, with absolute constants,
+\begin{equation}
+ \mathcal B(P)^2\asymp \mathcal B_0(P)^2
+       :=\sum_n \frac{A_n^2 (b_n')^2}{2n+h+5/2}.
+ \label{S:diskradon}
+\end{equation}
+No value restriction at zero is needed for this calculation.
+
+First, $H_0$ can be replaced by $W^{3/2}$ in the bulk norm.
+Indeed their ratio and its inverse can both be extended to compactly
+supported Lipschitz multipliers on $H^{3/2}(\mathbb R^2)$.
+The ratio is positive and smooth in $r$ through the boundary by
+$H_0'(r)=-(4/\pi)\sqrt{1-r^2}$, with positive limiting value there.
+Use smooth extensions in radius and a cutoff. At zero each gradient
+is bounded with derivatives $O(1/r)$ away from zero, so it belongs to
+$H^{1/2}$. To check this, use the seminorm squared
+\[
+ c\iint |V(x)-V(y)|^2|x-y|^{-3}\,\dd x\,\dd y
+\]
+given by Plancherel on differences and scaling the integral of
+$|1-e^{i\xi\cdot z}|^2/|z|^3$. For the gradient use its derivative
+bound on $|x-y|\le |x|/2$ and boundedness on the other pairs.
+This bounds the cost near zero by $C\int_{|x|\le1}|x|^{-1}\dd x$.
+Away from zero smoothness and compact support suffice.
+To see the multiplier assertion differentiate a product. A bounded
+Lipschitz multiplier on $H^{1/2}$ is bounded by the same difference
+formula. For the term with differentiated multiplier use the product
+difference again and $\norm U_\infty\le C\norm U_{H^{3/2}}$ by Fourier
+Cauchy--Schwarz.
+
+For $G=W^{3/2}P$ extended by zero, the homogeneous squared norm
+with weight $|\xi|^3$ already controls $\norm G_2^2$, since the
+transform is bounded by $C\norm G_2$ on a sufficiently small ball
+by compact support, and on the complement the weight is bounded
+below. For a unit vector $e$ let
+$\mathcal R G(s,e)=\int_{\mathbb R}G(se+y e^\perp)\,\dd y$.
+Its one-dimensional Fourier transform at frequency $v$ is the
+transform of $G$ at $ve$ by Fubini. Polar integration and Plancherel
+therefore identify the homogeneous squared norm, up to an absolute
+factor, with the integral of $|\partial_s^2\mathcal R G|^2$ in
+$\dd s$ averaged over $e$.
+
+For $P=Q_n$ substitute $y=\sqrt{1-s^2}\,t$. The projection divided
+by $c_0(1-s^2)^2$, $c_0=\int_{-1}^1(1-t^2)^{3/2}\,\dd t$, is a
+polynomial of degree at most $j$ by cancellation of odd powers.
+It has value $A_nY(e)$ at one. Under the weight $(1-s^2)^2$
+it is orthogonal to every smaller degree by the disk orthogonality
+of $Q_n$ for $W^\alpha$ (test against powers of $x\cdot e$).
+Thus it equals $A_nY(e)P_j^{(2,2)}(s)/\binom{j+2}2$.
+The second derivative of
+$(1-s^2)^2P_j^{(2,2)}(s)/\binom{j+2}2$ is $8P_{j+2}^{(0,0)}(s)$
+by Rodrigues, with no boundary distributions on extension by zero.
+The Legendre squared norm in $\dd s$ is $2/(2j+5)$ and the mean of
+$Y^2$ is one. This proves Eq.~\eqref{S:diskradon}.
+
+For clarity, our Jacobi convention at $s=2t-1$ is
+\[
+ P_n^{(\alpha,h)}(2t-1)=
+ \frac{(-1)^n}{n!\,(1-t)^\alpha t^h}
+       \frac{\dd^n}{\dd t^n}\{(1-t)^{n+\alpha}t^{n+h}\}.
+\]
+The product rule gives value $A_n$ at one and leading coefficient
+$\binom{j+\alpha}n$ in $t$ by Vandermonde's identity.
+Integration by parts gives the orthogonality and, testing the
+leading term and using the beta integral, the squared disk norm
+\[
+ d_n'=\int W^\alpha Q_n^2\,\dd\lambda
+ =\frac{\Gamma(n+\alpha+1)\Gamma(n+h+1)}
+        {(j+\alpha+1)n!\,\Gamma(n+h+\alpha+1)}
+ \asymp\frac{w^{3/2}}{j+1},\qquad w=\frac{n+1}{j+1}.
+\]
+The comparisons here and below follow by Stirling with the bounded
+indices included by enlarging constants.
+
+\emph{Uniform control near the last degree.}
+For each real normalized harmonic $Z_j$ of degree $j$ and order $h$
+let $Z_j^\circ=Z_j-Z_j(0)$, $a_j=((j-h)/2+1)^{3/2}$ within this order.
+We use $a_j$ only for this scale in the camera proof.
+For $P=\sum x_j Z_j^\circ$ in one shape through $m$ with the constant
+omitted and any fixed $d\ge0$,
+\begin{equation}
+ \mathcal B(Z_j^\circ)\le C a_j,\qquad
+ |x_{m-2d}|\le C_d\,\mathcal B(P)/a_m,\qquad
+ \norm P_{L^2(\lambda)}\le C(m+1)^5\mathcal B(P).
+ \label{S:diskbulk}
+\end{equation}
+Only existing positive indices are meant.
+The last bound follows by discarding a boundary strip of thickness
+$c(m+1)^{-3}$, since $\norm P_\infty\le C(m+1)^{3/2}\norm P_2$
+by the sum of the squared point bounds. The strip contains at most
+half the squared norm, and $H_0\asymp(1-r^2)^{3/2}$.
+
+In the orthonormal weighted basis $Q_n/\sqrt{d_n'}$, the squared
+bulk weight in Eq.~\eqref{S:diskradon} is comparable to
+$[(n+1)(j+1)]^{3/2}$ by the norm formula.
+The expansion of $Z_j$ in this basis has Euclidean norm at most
+$Cw^{3/4}$, since $\norm{W Z_j}_2\le Cw$ by Eq.~\eqref{S:diskshift}
+and $\int W^{3/2}Z_j^2\,\dd\lambda\le Cw^{3/2}$ by Hölder.
+Its last coefficient has modulus
+$\sqrt{(j+1)d_n'}B_{j,h}/\binom{j+\alpha}n\asymp w^{3/4}$
+by comparing leading terms, since $j-n\ge j/2$.
+The upper bound on $\mathcal B(Z_j)$ follows from the largest weight
+through $j$ and this norm bound. When $h=0$ subtracting $Z_j(0)$ costs
+only $O(\sqrt{j+1})$ by the finite norm of the constant.
+For the last $d+1$ indices through $m$ the widths $w$ are comparable
+up to constants depending on $d$. The same statements on the diagonal
+and the upper bounds on all entries therefore give the coefficient
+bound by triangular back substitution, since the subtracted constants
+are below all the positive indices. This proves Eq.~\eqref{S:diskbulk}.
+Together with Eq.~\eqref{S:diskrings} it proves both bounds on $r_{m,h}$.
+
+
+\subsubsection{From the camera Gram matrix to counts}
+
+Subtract the known image of $\lambda$ and expand in the real angular
+basis. At fixed angular shape the input coefficients are
+$\eta_j=\int Z_j\,\dd(\mu-\lambda)$, with $Z_j$ now normalized and real.
+Write the characteristic contrast at $2\Delta v$ in that shape as
+$(-i)^h\sum_{j>0} x_j Z_j^\circ(v)$. Then $x=DED\eta$ at $c=2\Delta$
+in Eq.~\eqref{S:diskblock}, absorbing the common phase into $E$ so
+it is real. At $h=0$ omit the constant row and column. The constant
+input vanishes and the constant output is fixed by the zero value at
+the origin, accounting for $Z_j^\circ$. The expansions converge
+absolutely even for a point input by Eq.~\eqref{S:diskratio},
+$|\eta_j|\le C\sqrt{j+1}$ and the uniform point bounds.
+
+Let $I$ be the positive degrees through $m$ at this shape and $J$ the
+remaining degrees. Use $\delta_m=D_m^2=1/[(m+1)W_{m,h}]$ within this
+block, with $D_j$ the Fourier diagonal. For $P=\sum_{j\in I}x_j Z_j^\circ$
+the input $v$ and its forced higher output are
+\begin{equation}
+ v=D_I^{-1}E_{II}^{-1}D_I^{-1}x,\qquad
+ x_J^{\rm forced}=D_J E_{JI} E_{II}^{-1}D_I^{-1}x .
+ \label{S:diskforced}
+\end{equation}
+Write $\mathcal JP$ for $P$ plus this tail.
+Equations~\eqref{S:diskratio} and \eqref{S:diskbulk} imply
+\begin{align}
+ \sum_{j<m}\frac{D_m}{D_j}|x_j|
+   &\le C\frac{\Delta}{m a_m}\norm P_{\mathcal A},&
+ |x_m|&\le \norm P_{\mathcal A}/r_{m,h},
+ \nonumber\\
+ \sum_{j\in J} a_j D_j
+   &\le C a_m D_{m+2},&
+ \norm{\mathcal JP-P}_{\mathcal A}
+   &\le C\frac{\sqrt\Delta}{m}\norm P_{\mathcal A}.
+ \label{S:diskcamest}
+\end{align}
+In the first sum use the near-last bounds for the first ten steps,
+then the crude polynomial bound and geometric decay after ten ratios
+of size $C\Delta/m$. The second sum uses at most polynomial growth
+in the number of steps. For the last bound each tail coefficient
+is at most $C(D_j/D_m)\sum_{i\le m}(D_m/D_i)|x_i|$.
+Apply $\norm{Z_j^\circ}_{\mathcal A}\le C a_j/\sqrt\Delta$
+and $r_{m,h}\ge c a_m$.
+In particular the map from $\mathcal C\mathcal JP$ in
+$L^2(\dd x/p_*)$ to $v$ has Hilbert--Schmidt norm bounded by
+\begin{equation}
+ \frac C{\delta_m}
+ \left(\sum_{i\in I}D_m/D_i\right)
+ \left(\frac1{r_{m,h}}+\frac{C\Delta}{m a_m}\right)
+ \le \frac C{\delta_m r_{m,h}} .
+ \label{S:diskR}
+\end{equation}
+Indeed expand Eq.~\eqref{S:diskforced} in matrix entries times
+coordinate functionals and sum the rank-one bounds, using the proof
+of the first sum in Eq.~\eqref{S:diskcamest} for the individual dual
+norms. Use also $r_{m,h}\le C a_m/\sqrt\Delta$.
+
+For estimation, project the empirical image contrast onto the span
+of these exact finite-input images in $L^2(\dd x/p_*)$.
+Precisely, for an orthonormal basis $V_i$ of this span take sample
+averages of $V_i(X)/p_*(X)$ minus their known means under $\lambda$,
+then apply the map to $v$. The covariance matrix of the averages is
+bounded by $CI/n$ as a form by Eq.~\eqref{S:diskfloor}.
+The summed variance is at most $C E_{m,h}/n$ by Eq.~\eqref{S:diskR}.
+Other angular shapes are orthogonal. Within the shape the unknown
+higher coefficients produce a false low input and a remaining high
+output, respectively
+\[
+ D_I^{-1}E_{II}^{-1}E_{IJ}D_J\eta_J,\qquad
+ D_J(E_{JJ}-E_{JI}E_{II}^{-1}E_{IJ})D_J\eta_J.
+\]
+Since $\norm{D_J\eta_J}\le C\sqrt m D_{m+2}$, the first has norm
+$O(\Delta/\sqrt m)$, and the second costs at most
+$C a_m\sqrt{m/\Delta}\,D_{m+2}^2$ in the $\mathcal A$ norm. By
+Eq.~\eqref{S:diskR} the total bias has norm $O(\Delta/\sqrt m)$.
+In particular the variance and bias assertions apply even to the
+whole column of input coefficients in this shape.
+
+For the converse take the minimizer with $x_m=1$.
+Equation~\eqref{S:diskcamest} yields
+\[
+ \delta_m v_m=(E_{II}^{-1})_{mm}+O(\sqrt\Delta/m),\qquad
+ \sum_{i<m}|v_i/v_m|\le C\Delta/m
+\]
+by Eq.~\eqref{S:diskforced} and the inverse pivot bound.
+Thus $G_{m,h}=\sum_{i\in I}(v_i/v_m)Z_i$ has norm $1+o(1)$,
+zero mass and unit last coefficient. Its image has squared
+$L^2(\dd x/p_*)$ norm at most $C/E_{m,h}$ by
+Eq.~\eqref{S:diskcamest}. Use the densities
+$1-\norm G_1/2+(|G|\pm G)/2$ relative to $\lambda$.
+They share a fixed uniform component, giving single-position
+$\chi^2\le C/E_{m,h}$ by Eq.~\eqref{S:diskfloor}. The product formula
+$1+\chi_n^2=(1+\chi^2)^n$, $\mathrm{TV}\le\sqrt{\chi_n^2}/2$ and
+Lemma~\ref{lem:test} prove Eq.~\eqref{S:diskcam1}.
+
+For the simultaneous lower bound replace each harmonic in the
+packets of Eq.~\eqref{S:diskpacket} by its corrected $G_{m,h}$,
+with conjugate symmetry at opposite orders. The top projections are
+unchanged. The correction per packet in $L^1$ is bounded by its
+$L^2$ norm $C\Delta/(m\sqrt p)$ by angular orthogonality, so the
+density construction still dominates a fixed positive constant.
+The image of each packet has squared norm at most
+$C/(p\min_{h\le 2p} E_{m,h})$ by the same orthogonality.
+Thus the bit tests give $\nD\ge c p\min_{h\le2p}E_{m,h}$,
+which is at least $c\Delta W_*^2/m^{3/2}$ by the bounds on $r_{m,h}$
+and the central binomial estimate.
+
+For the upper bound use the estimator in each shape through its
+last degree ($m$ or $m-1$). The sum of $E_{m,h}$ with multiplicities
+is at most $C W_*^2/m^{3/2}$, since for $h\le m/2$ each term is at most
+$C W_*^2 m^{-2}\exp(-c h^2/m)$ by Eq.~\eqref{S:diskcam1}, and the
+remaining binomials lose an exponential factor. The same estimate
+at $m-1$ gives $O((\Delta/m)^2 W_*^2/m^{3/2})$, absorbed by
+$T_m^{\rm cam}$ by the central lower bound.
+The summed squared bias is $O(\Delta^2)$, already sufficient if
+$\Delta<m^{-1}$. Otherwise keep these estimates just for
+$h\le A\sqrt{m\log m}$, where the bias norm is $o(1)$.
+For the other orders estimate each coordinate to bias $O(m^{-4})$
+by the following auxiliary statistic. At $|v|\le1$ use
+\[
+ \frac{\exp[-2i(1-1/m)v\cdot X]}{H(2(1-1/m)v)} .
+\]
+It has modulus at most $m^2$ by an inscribed overlap disk, and its
+mean is the object transform at $2(1-1/m)\Delta v$. Apply the
+synthesis proof of Eq.~\eqref{S:disksynth} to the target harmonic
+of degree $j$ with this bandwidth. Take $b=12$ for $j\ge m/2$,
+$b=\lfloor m/16\rfloor$ otherwise. By Eq.~\eqref{S:diskratio}
+the bias claim follows, and the second moment is bounded by
+$m^C W_{j,h}^2$ for $j\ge m/2$ and $(Cm/\Delta)^{3m/2}$ otherwise.
+For $A$ large the sum of these variances at $n\ge T_m^{\rm cam}$ is
+$o(1)$ by the binomial decay and $\Delta\ge m^{-1}$. This proves
+Eq.~\eqref{S:diskcam2}. In particular there is one linear estimate
+with uniform bias $o(1)$ and summed variance $\le C T_m^{\rm cam}/n$
+at every sample size. This last observation will permit inversion
+of a fixed tolerance without any continuity assumption on the threshold.
+
+\subsubsection{A finite camera law at arbitrary widths}
+\label{sec:disklocal}
+
+One can remove even the polynomial ambiguity in Eq.~\eqref{S:diskcam2}.
+We give a variational answer to avoid assuming that all the scalar
+minimizers can be packed simultaneously in the positive moment body.
+The input to this calculation is a single-photon Gram matrix and
+a compact convex hull, with no optimization over estimators and no
+product data. The size of the maximization can be large.
+
+Let $d=\binom{6m+2}2-1$ and let $\Theta\subset\mathbb R^d$ be the convex
+hull of evaluations of the nonconstant real disk basis through $6m$.
+Write $\beta(\theta)$ for the projection onto the requested coordinates.
+By elementary convexity each $\theta$ can be parametrized by at most
+$d+1$ points in $\mathbb B$ and probability weights (eliminate an
+affine dependence if there are more). For $\theta$ represented by $\mu$,
+let $\widetilde p_\theta$ have Fourier transform
+\[
+ H(y)\int\sum_{j=0}^{6m}(-i\Delta y\cdot u)^j/j!\,\dd\mu(u).
+\]
+This only uses $\theta$. Write
+$P_\theta=(1-\delta)\widetilde p_\theta+\delta\widetilde p_0$
+with $\delta=m^{-40}$ and $0$ denoting uniform moments.
+For all large $m$ these are probability densities.
+At each center $c\in\Theta$ use the inner product
+$\langle V,W\rangle_c=\int VW/P_c$ on the real difference space,
+of dimension $d$ (the Taylor coefficients recover every moment since
+$H>0$ in an open disk). Write $z_\theta=\sqrt e\,(P_\theta-P_c)$
+in orthonormal coordinates, for real exposure parameter $e\ge1$.
+
+For this $e$, maximize the following integral over $c$, over at most
+$(m+1)^{400(d+1)}$ points $\theta_i\in\Theta$ satisfying
+$|z_i|\le m^{60}$, and over probability weights $\pi_i$.
+Here $z_i=z_{\theta_i}$, $\beta_i=\beta(\theta_i)$ and
+$\phi_i$ is the standard $d$-variate normal density translated by $z_i$.
+Define
+\begin{equation}
+ \begin{split}
+ B(e)&=\max\left\{\sum_i\pi_i|\beta_i|^2
+       -\int_{\mathbb R^d}
+        \frac{|\sum_i\pi_i\beta_i\phi_i(y)|^2}
+             {\sum_i\pi_i\phi_i(y)}\,\dd y\right\},\\
+ E_D&=\inf\{e\ge1:B(e)\le\tau^2\},\qquad
+ \boxed{\displaystyle \nD=(1+O_\tau(m^{-1}))E_D.}
+ \end{split}
+ \label{S:diskGaussian}
+\end{equation}
+The maximum exists by compactness and continuity, using for instance
+the positive square root of the Gram matrix for coordinates. The integral
+is continuous by the common Gaussian tail at fixed $m$ and bounded
+translations. This is an alternative to evaluating the simpler
+scalar Gram bounds. The powers in this formula provide slack in a
+normal approximation and have no optical significance.
+
+\emph{Proof.}
+We will only need to compare risks for integer $n$ within a factor
+two of $\nD$, so Eqs.~\eqref{S:diskcam1}--\eqref{S:diskcam2} imply
+\begin{equation}
+ c_\tau\Delta W_*^2/m^{3/2}\le n\le C_\tau W_*^2 .
+ \label{S:disknrange}
+\end{equation}
+We give details on uniformity at very small widths.
+
+First, for any degree $b$ disk polynomial $Q$ (complex allowed), the
+inverse transform $V$ of $H(y)Q(y/2)$ satisfies
+\begin{equation}
+ |V(x)|\le C(b+1)^C \norm Q_2\,\kappa(x).
+ \label{S:diskpolytail}
+\end{equation}
+To see this, extend $Q$ out to radius $1+2/(b+1)^2$. On radial lines
+the Chebyshev expansion has coefficients bounded by twice the disk
+supremum and $|T_j|\le\cosh(2)$ on this enlarged interval for $j\le b$.
+The disk supremum is at most $C(b+1)^{3/2}\norm Q_2$. On the disk of
+radius $1+(b+1)^{-2}$ the partial derivatives through order eight are
+bounded by the same norm times a polynomial in $b+1$, by iterating
+Markov on coordinate intervals of length $c(b+1)^{-2}$ with a
+successively smaller margin. Multiply by a smooth cutoff equal to one
+on the unit disk and supported in this last enlargement, with
+polynomial derivative bounds by rescaling. Its product with $Q$ at
+$y/2$ has inverse transform bounded by
+$C(b+1)^C\norm Q_2(1+|x|)^{-8}$ by integration by parts.
+Convolution with $f^2/(4\pi)\le C\kappa$ proves
+Eq.~\eqref{S:diskpolytail} by $(1+|x|)/(1+|x-y|)\le1+|y|$.
+
+Applied term by term, this bounds the Taylor error in true image
+densities by $\epsilon'_m\kappa$ where
+$\epsilon'_m=Cm^C(2\Delta)^{6m+1}/(6m+1)!$.
+In particular $n\epsilon'_m$ and $\epsilon'_m/\Delta^2$ are smaller than
+any inverse power in Eq.~\eqref{S:disknrange}.
+Equation~\eqref{S:diskfloor} yields
+$c_1\delta p_*\le P_\theta\le C p_*$ and $P_0\asymp p_*$.
+The mass is exactly one by the transform at zero. For every difference
+$V$ in their linear span with zero mass,
+\begin{equation}
+ \norm{V/P_c}_\infty\le C m^C\Delta^{-2}\norm V_c .
+ \label{S:diskbounded}
+\end{equation}
+Indeed $\norm V_c$ controls $\norm V_2$ since $P_c$ is bounded,
+and hence the disk norm of its polynomial factor up to powers of $m$
+by the boundary-strip proof of Eq.~\eqref{S:diskbulk}. Apply
+Eq.~\eqref{S:diskpolytail} and the floor.
+
+Write $R_n$ for the true minimax risk and $\widetilde R_n$ for the
+risk with density $P_\theta$ and target $\beta(\theta)$.
+All actions can be projected onto the ball of radius $Cm^{3/2}$
+containing the target. Hence objects can be arbitrary probability laws
+for both risks, by approximating a law by densities and using continuity of its
+moments and of its finite-sample distribution in total variation
+(for the camera use translation continuity in $L^1$).
+In the true model replacing a photon independently by a uniform-object
+photon with probability $\delta$ can only increase risk. Conversely
+the contaminated law is a true object law, with target
+$(1-\delta)\beta(\theta)$, so division by $1-\delta$ bounds the
+increase. The truncation changes risk by at most $C m^3 n\epsilon'_m$
+by telescoping. In particular
+\begin{equation}
+ |\widetilde R_n-R_n|\le O(m^{-37}).
+ \label{S:diskmixrisk}
+\end{equation}
+
+We spell out a local risk comparison. At any center restrict to
+$|z_\theta|\le m^{60}$ with $e=n$. The local minimax risk for $n$
+draws of $P_\theta$ differs from that for one standard normal vector
+of mean $z_\theta$ by less than every inverse power of $m$, uniformly
+over centers. To prove this, let $\xi$ be the vector of the orthonormal
+image basis divided by $P_c$. It has mean zero and covariance identity
+at $c$, and $|\xi|\le K=C m^C\Delta^{-2}$ by Eq.~\eqref{S:diskbounded}.
+The likelihood ratio per observation is $1+z_\theta\cdot\xi/\sqrt n$.
+For a finite prior on this neighborhood the log likelihoods relative
+to the center at all its points satisfy
+\[
+ \ell_i=z_i\cdot S-|z_i|^2/2+e_i,\qquad
+ S=n^{-1/2}\sum_{j=1}^n\xi(X_j),\qquad
+ \sup_\theta\EE_\theta\max_i |e_i|\le C m^C(1+K)^C/\sqrt n .
+\]
+Indeed Taylor remainder costs $C m^{180} K^3/\sqrt n$ since the
+individual increments are uniformly small. The empirical matrix
+$n^{-1}\sum\xi\xi^{\mathsf T}$ differs from the identity in expected
+Hilbert--Schmidt norm by at most $(K^2+m^{60}K^3)/\sqrt n$ by the
+independent variance bound and the likelihood tilt. This proves the
+estimate with no factor for prior size.
+
+The Bayes risk under squared error is the average posterior variance.
+As a function of the logits $\ell_i$ this variance is $O(m^3)$-Lipschitz
+for maximum norm, since differentiating normalized weights
+$\pi_i e^{\ell_i}/\sum\pi_j e^{\ell_j}$ in any direction multiplies
+each by that direction minus its weighted mean. Replace $\ell_i$ by
+$z_i\cdot S-|z_i|^2/2$. The resulting function of $S$ has derivatives
+through order three bounded in operator norm by fixed powers of $m$.
+This follows by iterating the same differentiation rule with directions $z_i\cdot v$,
+$|v|\le1$. Under $P_\theta$, $S$ has mean exactly $z_\theta$ and
+covariance differing from identity by $O(m^C(1+K)^C/\sqrt n)$ in
+Hilbert--Schmidt norm. Replace the centered summands one at a time
+by independent Gaussians with matching covariances. Taylor expansion
+about the other terms cancels orders zero through two, leaving an
+expectation error at most $C m^C(1+K)^C/\sqrt n$ by the third moments.
+Replacing the resulting covariance by identity costs the same order
+by coupling with a common standard normal and using the positive
+square root (all eigenvalues are within $o(1)$ of one). This gives
+the stated error by Eq.~\eqref{S:disknrange}. For the normal means
+the new logits are exact. Thus the comparison is uniform for all
+finite-prior Bayes risks.
+
+For completeness the minimax risk here is the supremum of these Bayes
+risks. For a finite parameter set take a maximizing prior by compactness.
+The posterior mean for it has risk at each point at most that maximum.
+Indeed tilt the prior by mass $t$ at the point. The new posterior means
+converge pointwise as $t\downarrow0$ since the densities are positive.
+The old-prior risk of the new Bayes rule is at least the old optimum,
+so maximality, followed by bounded convergence, gives the assertion.
+For a compact set use successively finer finite nets. Risk continuity
+is uniform over bounded rules by continuity in total variation and
+of the targets. For the Gaussian comparisons one net of mesh $m^{-60}$
+in $(z,\beta)$ suffices to error $O(m^{-57})$ since normal translation TV
+is at most a constant times displacement by differentiating the density.
+Partition a containing box into cubes of diameter $m^{-60}$ and keep one
+point per occupied cube. Its cardinality is below the support bound in
+Eq.~\eqref{S:diskGaussian}. This proves that $B(n)$ is the supremum
+of the truncated local risks up to $O(m^{-57})$.
+
+The global lower bound now follows by restriction. For the upper
+bound use an extra $\lceil n/m\rceil$ preliminary draws to choose a
+center. In the difference basis at $0$, average the features $\xi$
+there. Their mean gives $P_\theta-P_0$ in coordinates and their
+summed variance is $O(dm/n)$ by $P_\theta\le C P_0$.
+Choose the nearest feasible center in this metric from a finite
+$n^{-1}$ net, breaking ties by index. Its expected squared error is
+$O(m^3/n)$. Since $\norm{\cdot}_c^2\le C m^{40}\norm{\cdot}_0^2$,
+the chance of missing the local ball is $O(m^{-77})$ by Markov.
+Use the corresponding local estimator on the remaining draws.
+The exceptional cost is bounded by $Cm^3$ times this probability.
+Combining with Eq.~\eqref{S:diskmixrisk} gives
+\begin{equation}
+ B(n)-m^{-30}\le R_n,\qquad
+ R_{n+\lceil n/m\rceil}\le B(n)+m^{-30}
+ \label{S:disklocalrisk}
+\end{equation}
+for large $m$ in the indicated range.
+
+Finally $B(e)$ is nonincreasing because neighborhoods shrink and the smaller
+Gaussian means can be simulated by attenuation and independent normal
+noise. To see why additive risk errors are harmless, use another
+$n'=\lceil n/m\rceil$ independent true draws for the linear estimator
+after Eq.~\eqref{S:diskcamest}. Its bias norm is $o(1)$. At the counts
+used here, within a factor two of $\nD$, Eq.~\eqref{S:diskcam2} gives
+$\max_h E_{m,h}\le C_\tau n$. Hence
+\[
+ T_m^{\rm cam}\le(m+1)\max_h E_{m,h}\le C'_\tau m n,\qquad
+ \tr\operatorname{Cov}(\widehat\beta_{\rm lin})
+ \le C T_m^{\rm cam}/n'=O_\tau(m^2).
+\]
+Give this estimate weight $m^{-4}$ and the complementary weight to any independent rule of risk
+at most $\tau^2+2m^{-30}$. The resulting risk is at most
+\[
+ (1-m^{-4})^2(\tau^2+2m^{-30})+m^{-4}o(1)+O_\tau(m^{-6})
+ \le\tau^2-c_\tau m^{-4},
+\]
+by independence and Cauchy--Schwarz. Starting at $\nD$ and using
+the first inequality of Eq.~\eqref{S:disklocalrisk} after this
+improvement gives $E_D\le \nD+\lceil \nD/m\rceil$.
+If $B(n)\le\tau^2$ for $n=\lfloor \nD/(1+3/m)\rfloor$, the second
+inequality followed by the same improvement would beat the threshold
+with strictly fewer than $\nD$ draws. Thus $E_D\ge n$.
+All sample sizes used lie within the comparison range, and this proves
+Eq.~\eqref{S:diskGaussian}.
+
+\subsubsection{Two extremes and an algebraic evaluation of the ring term}
+
+The purely angular quantum assertion in Eq.~\eqref{S:diskpure} follows
+directly from Eq.~\eqref{S:diskL}. Here $q_A=q_B=0$, so
+$c_{AB}\asymp\sqrt m$, $w_A,w_B\asymp1/m$, and every single
+contribution is at most $C(\Delta/2)^j/(j+1)!$ when $i\le j$,
+interchanging indices if needed. Summation is geometric and the
+nearest halves attain this order.
+
+\emph{Purely angular camera.} In this case the minimizing polynomial
+is forced to be $\sqrt{m+1}\,r^mY$. The bulk is bounded by an absolute
+constant. We show that the sum in Eq.~\eqref{S:diskrings}, before
+division by $\Delta$, is bounded below by an absolute constant as well.
+Up to a fixed nonzero factor the radial part of its inverse transform is
+\[
+ V_m(R)=\sqrt{m+1}\int_0^1 r^{m+1}H_0(r)J_m(2Rr)\,\dd r.
+\]
+This follows by angular integration, or by expanding the exponential.
+On $2\le z\le 11/5$ put $\Phi(z)=\sqrt{z^2-1}-\arccos(1/z)$.
+Uniformly on that interval we have
+\begin{equation}
+ V_m(mz/2)= m^{-5/2}
+   \Re\{A(z)e^{i(m\Phi(z)-\pi/4)}\}+o(m^{-5/2}),\qquad
+ A(z)=C_0(z^2-1)^{-1/4}(1+i\sqrt{z^2-1})^{-5/2}
+ \label{S:diskstation}
+\end{equation}
+for a positive constant $C_0$. Here is the justification.
+On compact subintervals of $s>1$,
+\[
+ J_m(ms)=\sqrt{2/(\pi m)}(s^2-1)^{-1/4}
+      \cos(m\Phi(s)-\pi/4)+O(m^{-1}).
+\]
+Indeed the Fourier coefficient integral of
+$\exp(i m(s\sin t-t))$ divided by $2\pi$ has stationary points
+$\pm\arccos(1/s)$ with second derivatives $\mp\sqrt{s^2-1}$.
+Outside fixed small moving neighborhoods integrate by parts once.
+Inside, use the signed square root of twice the absolute phase
+difference from the stationary value as local coordinate. Its inverse
+Jacobian at zero is $(s^2-1)^{-1/4}$. Subtract this value times a
+smooth cutoff equal to one near zero. The remaining amplitude is the
+coordinate times a smooth function with uniformly bounded first
+derivative, giving $O(m^{-1})$ by integration by parts. The cutoff
+Gaussian integral gives $\sqrt{2\pi/m}\exp(\mp i\pi/4)$ up to the
+same error by the Fresnel integral and integration by parts away
+from zero. This proves the stated uniform expansion.
+Now put $r=1-v/m$. The part $r<3/4$ is exponentially small by
+$|J_m|\le1$. On the rest,
+$m^{3/2}H_0(1-v/m)\to c_0 v^{3/2}$ with $c_0>0$ and bound $Cv^{3/2}$,
+and $m(\Phi(zr)-\Phi(z))\to-v\sqrt{z^2-1}$ uniformly for bounded $v$.
+Use $r^{m+1}\le e^{-v}$ and the gamma integral. This proves
+Eq.~\eqref{S:diskstation}.
+
+There are $\asymp m$ consecutive rings in this interval of $z=2R/m$.
+The increments of $m\Phi(2R_j/m)+\arg A(2R_j/m)$ equal
+$2\pi\sqrt{1-z^{{-2}}}+o(1)$ uniformly by the ring spacing.
+They stay away from $\pi\mathbb Z$. Two consecutive squared cosines
+therefore have sum bounded below. Since $|A|$ is bounded away from zero,
+the ring sum is at least $c m\cdot m^4 m^{-5}=c$.
+This proves $r_{m,m}^2\asymp1/\Delta$ and Eq.~\eqref{S:diskpure}.
+
+\emph{All orders.} The following algebraic form makes the very narrow
+regime explicit. Combined with Eq.~\eqref{S:diskradon} it gives a finite matrix
+with rational coefficients at constant precision in each shape. For $P=Y\sum b_j r^j$ write $T(P)=\sum b_j T_{j,h}$.
+Set $T_{1,1}=0$. With $p=(j+h)/2,n=(j-h)/2$, define
+\begin{align}
+ G_0&=G_1=0,\quad G_2=1/2,\nonumber\\
+ G_{s+3}(X)&=-(2s+6)G_{s+2}-(s+2)(s+3)G_{s+1}
+                 -X(G_{s+1}+(s+3/2)G_s),\nonumber\\
+ T_{j,h}(x)&=(-1)^n x^{j-2}\sum_{b=0}^n\binom pb\binom nb b!\,
+                       G_{j-b}(x^{-2})\qquad (j\ge2),\nonumber\\
+ L_{-1}(x)&=0,\qquad L_0(x)=1,\qquad
+ L_{\ell+1}(x)=2(\ell+2)xL_\ell(x)-L_{\ell-1}(x),\qquad
+ T(P)=\sum_\ell t_\ell L_\ell .
+ \label{S:disklommel}
+\end{align}
+Here $L_\ell(x)$ are Lommel polynomials, distinct from the optical
+maximum with a pair of indices. The recursion gives polynomials
+$T_{j,h}$ of parity $j$. We claim
+\begin{equation}
+ \norm P_{\mathcal A}^2\asymp\mathcal B(P)^2+
+     \Delta^{-1}\sum_{\ell=0}^{m-2}\frac{t_\ell^2}{\ell+2}.
+ \label{S:diskfinite}
+\end{equation}
+In particular replace $\mathcal B$ by $\mathcal B_0$ here.
+The entries in the monomial basis are rational affine functions of
+$1/\Delta$. One can impose leading coefficient $B_{m,h}$ and multiply
+the minimum squared value by $m+1$ to avoid square roots.
+The resulting Gram minimum is comparable to $r_{m,h}^2$ within
+absolute factors. Even replacing the squared bulk by
+$\sum_{i,j}2b_i b_j/(i+j+2)=\norm P_2^2$ costs at most powers of
+$m$ by Eq.~\eqref{S:diskbulk}, the triangle inequality and point bounds.
+
+For the proof let $X=|z|^2$ with $z=x_1+i x_2$, $A(X)=f(\sqrt X)$,
+$U=A^2$. The amplitude equation gives
+$XA''+2A'+A/4=0$, whence by differentiation
+$X^2U'''+6XU''+(6+X)U'+3U/2=0$.
+At a ring $R$, $U=U'=0$ and $U''=f'(R)^2/(2R^2)$.
+Successive derivatives give
+$U^{(s)}(R^2)= f'(R)^2 (R^2)^{1-s}G_s(R^2)$.
+For the positive complex angular order, multiplication on the Fourier
+side by the monomial at $y/2$ corresponds to
+$(-i)^j\partial_{\bar z}^p\partial_z^n$ with
+$\partial_z=(\partial_1-i\partial_2)/2$.
+Leibniz's rule gives terms
+$\binom pb\binom nb b!\,z^{p-b}\bar z^{n-b}U^{(j-b)}(X)$.
+Include the phase $(-i)^h$ and use conjugate angular factors for the
+real shapes. Thus
+\[
+ V(R,\theta)=(-1)^h f'(R)^2Y(\theta)T(P)(1/R)/(4\pi).
+\]
+Since $|f'(R)|\asymp R^{-3/2}$ by the energy estimate, it remains to show
+\[
+ 4\sum_{j\ge1} R_j^{-2}|T(P)(1/R_j)|^2=\sum_\ell t_\ell^2/(\ell+2).
+\]
+For a direct proof use the compact symmetric tridiagonal matrix on
+$\ell=0,1,\ldots$ with zero diagonal and off-diagonal entries
+$1/(2\sqrt{(\ell+2)(\ell+3)})$. It is Hilbert--Schmidt. At eigenvalue
+$x$ the formal vector has components $\sqrt{\ell+2} L_\ell(x)$.
+At zero it is not square summable. For $x\ne0$ the square summable
+solution at infinity is proportional to
+$\sqrt{\ell+2}J_{\ell+2}(1/x)$, since the Bessel series
+$J_n(r)=\sum_{v\ge0}(-1)^v(r/2)^{n+2v}/[v!(n+v)!]$ gives factorial
+decay, eventual nonvanishing and the recurrence
+$J_{n-1}+J_{n+1}=2nJ_n/r$. The adjacent determinant of two solutions
+times the off-diagonal entry is constant, hence zero for two square
+summable solutions. The first row requires $J_1(1/x)=0$, so
+$x=\pm1/R_j$. At such $R=1/x$ one obtains
+$\sum_{n\ge2} nJ_n(R)^2=R^2 J_2(R)^2/2$
+by taking consecutive differences of
+$R^2(J_{n-1}^2+J_n^2)/2-(2n-1)R J_{n-1}J_n/2$ using the recurrence.
+Thus the squared norm of the formal vector is $1/(2x^2)$.
+Apply the compact spectral theorem to the vector
+$(t_\ell/\sqrt{\ell+2})_\ell$ and use common parity.
+This proves Eq.~\eqref{S:diskfinite}.
+
+\emph{Very small widths.} The leading coefficient of $T_{j,h}$ is
+\begin{equation}
+ C_{j,h}=\frac{(-1)^{j+n}p!n!}{4}\,[(p+1)(n+1)-2],\qquad j\ge2 .
+ \label{S:disklead}
+\end{equation}
+Here are the coefficient bounds needed to control triangular elimination.
+For $X=R^2$ at a ring, set
+$B(w;X)=A(Xe^w)/(R f'(R))$. It solves
+$B''+B'=-Xe^w B/4$, $B(0)=0$, $B'(0)=1/2$, with derivatives in $w$.
+Use this initial value problem to define $B$ also near $X=0$.
+With $w=\log(1+s)+\log(1+t)$,
+\[
+ (-1)^n p!n!\,[s^p t^n] B(w;X)^2
+    =\sum_{a\ge0} [x^{j-2-2a}]T_{j,h}(x)\,X^a.
+\]
+This is the mixed derivative formula just proved, with
+$\bar z=R(1+s),z=R(1+t)$. Both sides are polynomials in $X$ by the
+differential equation at $w=0$, and agree at infinitely many rings.
+At $X=0$ use $B=(1-e^{-w})/2$ to obtain Eq.~\eqref{S:disklead}.
+On $|s|,|t|,|X|\le1/4$ the solution is uniformly bounded, by iteration
+of its linear first-order system along the segment from $0$ to $w$.
+For a sharper bound on its coefficients in $X$, write $B=\sum B_a X^a$.
+The equation gives
+\[
+ B_a(w)=-\tfrac14\int_0^w(1-e^{-(w-u)})e^u B_{a-1}(u)\,\dd u,\qquad a\ge1.
+\]
+On $\Re w\le\log4$, $|\Im w|\le\pi$ induction gives
+$|B_a(w)|\le C^{a+1}(1+e^{-\Re w})$.
+For $\Re w<0$ the ratio of
+$|1-e^{-(w-u)}|(1+e^{-\Re u})$ to $1+e^{-\Re w}$ is bounded on
+the straight segment, and $\int_0^w e^{\Re u}|\dd u|$ is bounded
+as well. For nonnegative real part the length is bounded.
+Use Cauchy integrals in $s,t$ at radii $1-1/(p+2)$ and $1-1/(n+2)$.
+Inverse radius powers are bounded and the mean of $(1+e^{-\Re w})^2$
+is at most $C(p+1)(n+1)$ by the geometric series for
+$|1+s|^{-2}$ and $|1+t|^{-2}$. Hence
+$|[x^{j-2-2a}]T_{j,h}|\le C^{a+1}|C_{j,h}|$.
+
+The leading coefficient of $L_\ell$ is $2^\ell(\ell+1)!$.
+Every candidate in Eq.~\eqref{S:diskGram} thus has
+\[
+ |t_{m-2}|=\sqrt{m+1}\,m[(m-q+1)(q+1)-2]\,2^{-m}.
+\]
+For $h=0,1,2,3$ of admissible parity we can achieve
+$T(P)=t_{m-2} L_{m-2}$ by the nonzero triangular diagonal
+in Eq.~\eqref{S:disklead}, setting $b_1=0$ if necessary.
+Indeed the available degrees $\ge2$ then include every such degree
+of the parity. This solution satisfies $\norm P_2\le C^m m!$.
+To see it, monic Lommel polynomials have uniformly bounded coefficient
+sums in absolute value by the recurrence
+$\ell_{\nu+1}=x\ell_\nu-\ell_{\nu-1}/[4(\nu+1)(\nu+2)]$
+for the monic polynomials $\ell_\nu$, since the multipliers of the
+previous maximum are summably close to one. For
+$u_a=|b_{m-2a} C_{m-2a,h}|$ the triangular system now implies
+$u_a\le C u_0+\sum_{b<a} C^{1+a-b}u_b$.
+A geometric majorant gives $u_a\le C_1^{a+1}u_0$.
+Use $u_0\le C^m m!$ and $|C_{j,h}|\ge1/4$.
+By Eq.~\eqref{S:diskbulk} the squared bulk is at most $C^{2m}(m!)^2$.
+It is absorbed by the last ring coefficient for
+$\Delta\le e^{-C' m}/(m!)^2$ with sufficiently large $C'$.
+Hence for these four orders
+$r_{m,h}^2\asymp m^6 4^{-m}/\Delta$ in this regime.
+At $h=0$ or $1$ this gives $E_{m,h}\asymp\Delta\,4^m W_*^2/m^5$.
+For all $h$, the last ring coefficient alone bounds
+$E_{m,h}$ above by a constant times this scale for $h\le m/2$,
+and up to a polynomial times an exponentially small factor for larger
+$h$, by binomial decay. In particular
+$\nD\equiv_p\Delta\,4^m W_*^2$ in this regime.
+The ratios following Eq.~\eqref{S:diskpure} follow by substitution.
+
+
+\subsubsection{The width power from the Airy rings}
+
+For a substantial range of varying widths the Gram minimum can be
+evaluated in order of magnitude. This gives a direct formula requiring
+neither the large Gaussian maximization nor a matrix inversion.
+
+\begin{theorem}[Airy rings at polynomial widths]\label{thm:diskfringes}
+For every fixed $B,C_0>0$ and $m^{-B}\le\Delta\le1/4$, uniformly in
+the allowed $0\le h\le C_0\sqrt{m\log m}$,
+\begin{equation}
+ r_{m,h}\asymp_{B,C_0} m^{3/2}\Delta^{-1/3},\qquad
+ \boxed{\displaystyle
+ \nD\asymp_{\tau,B} \Delta^{2/3}\frac{[m!(2/\Delta)^m]^2}{m^{3/2}} .}
+ \label{S:diskfringes}
+\end{equation}
+\end{theorem}
+
+The fraction $2/3$ comes from the angular length of
+$|\cos\theta|>1/2$, as in the slit calculation in \file{run1/FRINGES.md}.
+Here the reflection about $1/2$ is approximate. We prove the required
+accuracy, including for growing Bessel orders. The two facts behind
+the proof are that high ring samples allow cancellation between
+opposite radial frequencies at $r$ and $1-r$, and that the oscillation
+with phase $m\arccos r$ is faster on the outer half.
+
+Write $\vartheta(x)=\arccos x$, $a=1/\log m$,
+$\epsilon=10^{-5}$, $b=m^{-\epsilon}$, and
+$I=[b,1-b]$. All arguments are for sufficiently large $m$.
+By an error of arbitrary order we mean $O_N(m^{-N})$ for any
+prescribed fixed $N$. In constructions with a cutoff order, choose
+that order large enough for the prescribed $N$.
+Implicit constants here may depend on $B,C_0,N$.
+For a prescribed size $D$ between $m^{-C}$ and $m^C$ we use smooth
+amplitudes $u$ supported in $I$ satisfying
+\begin{equation}
+ \sup|u^{(s)}|\le C_s D m^{s/4}\qquad (s=0,1,\ldots).
+ \label{S:diskamp}
+\end{equation}
+Only finitely many such bounds are needed for any given error.
+A wave means $u(x)\exp(i m\vartheta(x))$ or its conjugate.
+On reflection about $1/2$ its phase becomes $\pm m\vartheta(1-x)$.
+Smooth partitions below can be made by scaling fixed smooth steps
+at widths $a$ and $b$. They preserve Eq.~\eqref{S:diskamp}.
+
+\emph{Radial sampling.}
+Suppress the angular factor and put $F(x)=\sqrt x\, H_0(x)P(x)$
+for the radial polynomial $P$. Define
+\[
+ K_j(x)=\sqrt{2 R_j x}\,J_h(2R_j x),\qquad
+ (\mathcal S F)_j=\int_0^1 K_j(x)F(x)\,\dd x .
+\]
+By angular integration the ring sum in Eq.~\eqref{S:diskrings}
+before division by $\Delta$ is a constant multiple of
+$\sum_j R_j^3|(\mathcal S F)_j|^2$.
+We first establish two rules for a wave $U=u\exp(i m\vartheta)$.
+\begin{enumerate}
+\item If $u$ is supported on $x\le1/2-a$, one can add a function
+$V(1-x)=v(x)\exp(i m\vartheta(x))$ with $v$ supported on
+$\operatorname{supp}u$, satisfying Eq.~\eqref{S:diskamp} with the
+same size, so that
+$\sum_j R_j^3|(\mathcal S(U+V))_j|^2$ is of arbitrary small order.
+\item If $u$ is supported on $x\ge1/2+a$, there are finitely many
+complex $d_j$, vanishing for $j<m/100$, with $\sum |d_j|^2\le C D^2$,
+such that on $[0,1]$
+\begin{equation}
+ \sum_j d_j K_j(x)=U(x)+V(x)+O_N(m^{-N}),
+ \qquad V(1-x)=v(x)\exp(i m\vartheta(x)),
+ \label{S:diskdualwave}
+\end{equation}
+where $v$ has the same support and size bounds as in the first rule.
+\end{enumerate}
+Both rules also apply to conjugates. For the first rule we will use
+that the leading operation giving $v$ is multiplication of $u$ by
+a bounded smooth function whose derivatives of order $s$ are bounded
+by $C_s m^{s/100}$. The remaining amplitude satisfies
+Eq.~\eqref{S:diskamp} with size $m^{-1/3}D$.
+
+Here are details proving the two rules.
+On $b/2\le x\le1$ and $j\ge m/100$ the kernel is
+\begin{equation}
+ K_j(x)=
+ A_+(x,j)e^{2\pi i jx}+A_-(x,j)e^{-2\pi i jx}
+               +O_N(m^{-N}(1+j)^{-5}).
+ \label{S:diskbesselwaves}
+\end{equation}
+$A_-=\overline{A_+}$, $|A_\pm|\asymp1$, and the functions can be
+taken smooth in a real variable $j$ with
+\begin{equation}
+ |\partial_x^s\partial_j^t A_\pm|\le C_{st}
+         m^{(s+t)/100}j^{-t}.
+ \label{S:disksymbol}
+\end{equation}
+To justify these statements put $y=2R_jx$, $\eta=h/y$.
+Use the integral for $J_h(y)$ with phase $y\cos t-ht$ and
+prefactor $i^{-h}/(2\pi)$. For $|\eta|\le1/4$ the two stationary
+points have uniformly nonzero second derivatives after dividing the
+phase by $y$. Near the maximum use the coordinate given by the signed
+square root of twice the phase drop in $\cos t-\eta t$, and a smooth
+cutoff. The resulting amplitude is smooth with all derivatives bounded
+uniformly, also in $\eta$. Integration against
+$\exp(-iyv^2/2)$ in this coordinate gives, after multiplication by
+$\sqrt y$, a series in $1/y$ through any fixed order, with smooth
+coefficients and remainder $O_L(y^{-L})$ if terms of orders $0$ through
+$L-1$ are retained. In fact Fourier inversion of the compact smooth
+amplitude gives the multiplier
+$\sqrt{2\pi}e^{-i\pi/4}\exp(i\xi^2/(2y))$ by the Gaussian integral
+(with a vanishing positive damping). Taylor's formula and rapid decay
+of the amplitude transform give the asserted remainder.
+The minimum gives the conjugate by $t\mapsto\pi-t$ for integer $h$.
+Off the two cutoffs repeated integration by parts gives arbitrary
+orders, with boundary cancellation by periodicity.
+At the maximum the leading term of $\sqrt y J_h(y)$ is
+\[
+ (2\pi)^{-1/2}(1-\eta^2)^{-1/4}
+ \exp\{i(y+y\omega(\eta)-h\pi/2-\pi/4)\},\qquad
+ \omega(\eta)=\sqrt{1-\eta^2}+\eta\arcsin\eta-1 .
+\]
+This argument also gives $R_j=\pi j+c_0+c_1/j+\cdots+c_L/j^L+
+O_L(j^{-L-1})$ to every order. Indeed at $h=1$ the real expansion
+has leading term a nonzero cosine with slope bounded away from
+zero near its zeros. The already proved spacing and the signs at
+the two sides give one root per such neighborhood for large $j$,
+allowing a fixed index shift. Substitute successively a constant
+shift and powers of $1/j$ in the expansion, canceling one order each
+time using the nonzero slope. The true derivative of $\sqrt y J_1(y)$
+is bounded away from zero there by the amplitude energy estimate
+after making the neighborhoods small. The mean value theorem gives
+the error. In the two stationary terms now replace $R_j$ by such
+a finite expansion, absorbing the error into
+Eq.~\eqref{S:diskbesselwaves} by increasing $L$.
+After removing $2\pi jx$ from the phase, the root shift is smooth and
+bounded, and $y\omega(h/y)=O(h^2/y)$ with the same bound for any
+fixed number of logarithmic $x,j$ derivatives, since $\omega$ has
+a double zero. Here $h^2/y\le C m^\epsilon\log m$.
+The chain rule gives Eq.~\eqref{S:disksymbol}, since
+$x^{-1}\le2m^\epsilon$. This proves the expansion and all stated
+symbol bounds.
+
+For the analysis of a wave on $I$, the only relevant indices have
+$m/50\le j\le m^{1.01}$, with positive exponential in
+Eq.~\eqref{S:diskbesselwaves}. The reflected wave uses the negative
+exponential. For $j<m/50$ use the original angular integral, since
+$2R_j\le m/2$ for large $m$, and the absolute phase derivative in
+$x$ is at least $m/2$. For $j\ge m^{1.01}$ the absolute derivative
+in either exponential is at least $c j$, since
+$|\vartheta'|\le C m^{\epsilon/2}$. The wrong sign always gives at
+least $c(m+j)$. The corresponding integrals are of arbitrary small
+order, including the weighted sums of their squares. Indeed in each
+integration by parts use the reciprocal phase derivative. Its $s$th
+derivative is at most $C_s(m+j)^{-1}m^{3\epsilon s}$ in the indicated
+regions, by $|\vartheta^{(s+1)}|\le C_s b^{-s-1/2}$.
+Differentiating the amplitudes costs at most $m^{1/4}$ per derivative
+up to constants by Eqs.~\eqref{S:diskamp} and \eqref{S:disksymbol},
+with an extra initial polynomial factor for the low-index angular
+integral. This proves the assertion.
+
+We record the elementary Fourier summation used in both directions.
+Insert a smooth frequency cutoff $\chi(j)$ equal to one on
+$[m/50,m^{1.01}]$ and supported on $[m/100,2m^{1.01}]$, with
+$|\chi^{(t)}|\le C_t j^{-t}$ on its support.
+Consider
+\begin{equation}
+ \sum_{j\in\mathbb Z}\int_0^1 e^{2\pi i j(x-y)}
+      A(y,x,j) u(x)e^{i m\vartheta(x)}\,\dd x ,
+ \label{S:disksum}
+\end{equation}
+where $A$ contains this cutoff and satisfies Eq.~\eqref{S:disksymbol}
+in both space variables, with $s$ the total number of spatial
+derivatives. Here an amplitude independent of one of the variables is
+allowed. For $y$ in the circle the result up to error of arbitrary
+order is $e^{i m\vartheta(y)}$ times a local linear differential
+expression in $u$, supported on $\operatorname{supp}u$.
+Its first term is
+\[
+ A(y,y,\nu(y))u(y),\qquad
+ \nu(y)=-m\vartheta'(y)/(2\pi),
+\]
+and the sum of the other terms satisfies Eq.~\eqref{S:diskamp}
+at size $m^{-1/3}D$. We use the formula where $A$ is defined near
+the diagonal. Off the diagonal only its frequency bounds are needed.
+
+To prove this use Poisson summation in $j$ (equivalently periodize
+the Fourier integral of the compactly supported smooth function of
+$j$ and compute its Fourier coefficients).
+At distance $t$ from any translate of the diagonal the corresponding
+integral kernel is bounded by $C_L m^{1.01}(1+m^{.99}|t|)^{-L}$
+by integration by parts in $j$. Keep just $|t|=|x-y|\le m^{-2/3}$,
+at arbitrary-order cost, since the support is inside $I$.
+Taylor expand
+\[
+ A(y,y+t,j)u(y+t)
+  \exp\{im[\vartheta(y+t)-\vartheta(y)-t\vartheta'(y)]\}
+\]
+in $t$ through degree $L-1$.
+On this interval derivatives of order $s$ cost at most
+$C_s D m^{.51s}$, since the first phase derivative costs
+$O(m^{1/3}b^{-3/2})$, and for $s\ge2$ use
+$C_s m b^{1/2-s}$. Thus the remainder after integration is at most
+$C_L D m^{1.01-(2/3-.51)L}$. For each polynomial term one may
+extend the $t$ integral to the line by the kernel estimate with
+arbitrarily many integrations by parts. Fourier inversion evaluates
+the coefficient of $t^s$ by $s$ frequency derivatives at $j=\nu(y)$
+times a constant of modulus $(2\pi)^{-s}$. This proves the leading
+term formula. More explicitly, after $k$ derivatives in $y$ the
+term of order $s$ is bounded by
+\[
+ C_{sk}D m^{-.99s+.51s+k/4}.
+\]
+Indeed derivatives of the exponential at zero are products of
+$m\vartheta^{(i)}(y)$ with $i\ge2$ and total index at most $s$.
+Each further derivative of these factors costs at most $m^\epsilon$
+in the bounds. Derivatives of $\nu$ of order $i$ are bounded by
+$C_i\nu b^{-i}$, so differentiating a symbol at $\nu$ costs at most
+$m^{.01+\epsilon}$ per derivative by Eq.~\eqref{S:disksymbol}.
+The other differentiated factors use Eq.~\eqref{S:diskamp}.
+This verifies the bound and proves the assertion. The leading
+multiplier when $A=\chi A_\pm$ at $y$ or $1-y$ is bounded away from
+zero on $I$, since $\chi(\nu)=1$. It and its reciprocal have derivatives
+of order $s$ at most $C_s m^{s/50}$ by the same proof (indeed
+$m^{s/100}$ by the phase estimate with room in the exponent).
+Thus the differential expression is invertible to arbitrary order
+on these waves. Divide by the leading multiplier, then cancel the
+residual by the same division repeatedly. Each step reduces the size
+by $m^{-1/3}$, all terms have the original support, and a fixed
+number of steps suffices for any prescribed power. Taylor cutoffs
+can be chosen after that number is fixed.
+
+To apply this calculation to the first rule, form the Fourier series
+with coefficients $\chi(j)(\mathcal S U)_j$ and exponent $-2\pi i j y$.
+Its expression in Eq.~\eqref{S:disksum} has symbol $\chi(j)A_+(x,j)$.
+For $V$ change variables $x\mapsto1-x$ to get symbol
+$\chi(j)A_-(1-x,j)$, since $j$ is an integer.
+Use the inverse just proved for this second symbol to cancel the
+first expression. The leading ratio of the symbols has the derivative
+bounds stated in the rule. Parseval gives the desired small error in
+the samples, even with the polynomial weight on this band. The discarded
+indices and the opposite signs were already controlled.
+For the second rule take
+\[
+ d_j=\chi(j)\int_0^1 e^{2\pi i jx}w(x)e^{im\vartheta(x)}\,\dd x .
+\]
+Choose $w$ by inversion of the expression with symbol
+$\chi(j)A_-(y,j)$ to give the desired $u$.
+The other sign gives, at $1-y$, the expression with symbol
+$\chi(j)A_+(1-y,j)$, hence the reflected wave.
+Parseval gives the squared norm bound. For evaluation at a point
+$0\le y<b/2$, where Eq.~\eqref{S:diskbesselwaves} was not used,
+insert the exact angular integral and replace $R_j$ by its expansion.
+Each frequency kernel has phase $2\pi j(x+y\cos t)$ with the smooth
+bounded shift in the amplitude, and factor $\sqrt{2R_j y}$.
+Its distance from the periodic diagonal is at least $b/2$ for
+$x\in I$. The same kernel estimate, with a further fixed polynomial
+factor, gives arbitrary small order there. This proves both rules.
+
+
+\emph{Separation by polynomial degree.}
+We need two elementary consequences of the radial differential
+operator
+\[
+ \mathcal L_h=-x^{-1}\partial_x\big(x(1-x^2)\partial_x\big)+h^2/x^2
+\]
+with eigenfunctions $R_j^h$ and eigenvalues $j(j+2)$, in the measure
+$2x\,\dd x$. On the inner interval $b\le x\le1/2-a$ the wave
+with reflected phase $\varphi=\pm\vartheta(1-x)$ pairs to arbitrary
+small order with every radial polynomial $P$ of this order and degree
+through $m$, times $\norm P_2$. On the outer interval
+$1/2+a\le x\le1-b$ the same wave can be projected onto degrees
+strictly below $m$ of order $h$, with arbitrary-order error in
+$C^2$ of the disk after including its angular factor.
+Both assertions hold for amplitudes as in Eq.~\eqref{S:diskamp}
+even with any fixed polynomial size, including multiplication by
+fixed powers of $x^{\pm1/2},H_0^{\pm1}$ on $I$.
+
+Indeed the principal phase multiplier is
+\[
+ m^2(1-x^2)(\varphi')^2=m^2(1-x^2)/(2x-x^2).
+\]
+It is above $m^2(1+c a)$ in the first case, below $m^2(1-c a)$
+in the second. For any eigenvalue on the unwanted side, the gap
+$G=m^2(1-x^2)(\varphi')^2-j(j+2)$ thus has absolute value at
+least $c a(m+j)^2$ for large $m$. Divide the amplitude by $G$
+and apply $\mathcal L_h-j(j+2)$ to the resulting wave. This gives
+the original wave plus another with amplitude of size at most
+$C D m^{-1/2}(m/(m+j))^2$ in Eq.~\eqref{S:diskamp}.
+To check the bound, derivatives of $1/G$ of order $s$ are bounded
+by $C_s (m+j)^{-2}m^{.01(1+s)}$ by the rational formula and
+$x\ge b$, $a^{-1}=\log m$. In the remainder the terms of order
+zero, one and two in derivatives of the divided amplitude have
+coefficients bounded respectively by
+$C m^{1.02}, C m^{1.02}, C$, using $h^2\le C_0^2 m\log m$.
+Their derivatives of order $s$ cost at most $C_s m^{.01s}$ extra.
+These bounds give the asserted gain also after any fixed number of
+derivatives. By self-adjointness the desired coefficient is the
+negative of the coefficient of this remainder, so iterate.
+In the second case summation over all $j\ge m$ is justified even in
+$C^2$, since the normalized polynomials and their first two Cartesian
+derivatives have polynomial point bounds by the argument of
+Eq.~\eqref{S:diskpolytail}, and the factor $(m/(m+j))^2$ is repeated.
+Completeness follows from polynomial density on the disk and angular
+projection. This proves both claims.
+
+For later use a wave on $I$ with the original phase and size $D$ has
+$H^{3/2}$ norm at most $C m^{3/2}D$ after multiplication by its
+angular factor and by $x^{-1/2}$, provided
+\begin{equation}
+ |u(x)|\le C D [x(1-x)]^4+C Dm^{-1/3}.
+ \label{S:diskend}
+\end{equation}
+Indeed its $L^2$ norm is $O(D)$ and its $H^2$ norm is $O(m^2D)$.
+For the term with two phase derivatives use
+$|\vartheta'|^2=(1-x^2)^{-1}$ with Eq.~\eqref{S:diskend}.
+Every other term has at most one phase derivative or incurs angular
+derivatives of order at most $h^2$ or amplitude derivatives bounded
+by Eq.~\eqref{S:diskamp}. The factors from polar coordinates and
+differentiating $x^{-1/2}$ cost at most $C b^{-4}$, so these terms
+also satisfy the bound. Use Fourier interpolation. The argument
+works equally well for a reflection satisfying the same bounds.
+In the other direction the $H^{-3/2}$ norm of an original wave with
+the same angular and $x^{-1/2}$ factors is at most $C m^{-3/2}D$
+without Eq.~\eqref{S:diskend}. Its $L^2$ norm is $O(D)$ and its
+Fourier transform on $|\xi|\le m/2$ has arbitrary-order decay
+by radial integration by parts as for the low ring indices above.
+
+\emph{Analytic weights on a band of Zernike degrees.}
+Put $L=\log(1/\Delta)\le B\log m$. On the circle with measure
+$\dd\theta/(2\pi)$ smooth the indicator of
+$|\cos\theta|\ge1/2+4a$ for the lower bound and $|\cos\theta|\ge1/2-4a$
+for the upper bound, using the Fejér kernel of order
+$d=\lceil a^{-2}\rceil$. Denote the smoothed function by $\chi_0$.
+Its mean is $p_0=2/3+O(a)$ and it is between zero and one.
+It differs from the indicator by at most $Ca$ at distance at least
+$a$ in $|\cos\theta|$ from the threshold. Indeed the kernel
+$d^{-1}|\sum_{v=0}^{d-1}e^{iv\theta}|^2$ has mass $O(1/(da))$
+beyond angular distance $a$. Use
+\[
+ A(\theta)=\exp\left(\pm L\sum_{s=1}^d
+                   \widehat{\chi_0}(s)e^{is\theta}\right)
+\]
+with positive sign for the lower bound and negative for the upper.
+Only nonnegative even frequencies occur, with real coefficients and
+constant one. Its modulus is $\exp(\pm L(\chi_0-p_0)/2)$.
+The global bound and the improved bound on the indicated interval
+are respectively
+\begin{align*}
+  &C_B\Delta^{-1/6},\quad C_B\Delta^{1/3}
+                      && (x\le1/2+3a,\ \text{lower}),\\
+  &C_B\Delta^{-1/3},\quad C_B\Delta^{1/6}
+                      && (x\ge1/2-3a,\ \text{upper}),
+\end{align*}
+where $x=|\cos\theta|$. We used $aL\le B$.
+Derivatives of any fixed order are bounded by the same sizes times
+powers of $\log m$, by the exponential formula.
+Truncate to $s\le m^{.01}$, writing the coefficients as $\alpha_s$.
+The error with any fixed number of derivatives is of arbitrary
+order. On the line $\Im\theta=-1/d$ the exponential has modulus at
+most $\exp(C L d)$, so shifting the coefficient integral gives this
+tail estimate. In particular $\sum|\alpha_s|\le m^C$.
+
+Write $z_j(x)=\sqrt{j+1}R_j^h(x)$ and $D_K(x)=[x^2(1-x^2)]^K$,
+where $K$ is a sufficiently large fixed integer to be chosen.
+Consider the real radial polynomials
+\begin{equation}
+ Q_\pm(x)=D_K(x)\sqrt{m+1}\sum_s
+           \alpha_s R_{m\pm(4K+s)}^h(x)
+ \label{S:diskseed}
+\end{equation}
+with the respective choices of weights.
+For any candidate $P$ for $r_{m,h}$, its pairing with $Q_+$
+in $2x\,\dd x$ has absolute value comparable to one.
+Indeed transfer $D_K$ to $P$ and use orthogonality, leaving just
+the leading coefficient ratio at $m+4K$. Likewise $Q_-$ has leading
+coefficient comparable in modulus to that of $z_m$ and vanishes at
+zero. The comparisons follow from the binomial ratios for fixed
+shifts with $h\le C_0\sqrt{m\log m}$.
+
+For the lower proof use $2\sqrt x\,Q_+/H_0$, and for the upper proof
+use $\sqrt x\, H_0 Q_-$. On applying a smooth cutoff supported in
+$I$ and equal to one on $[2b,1-2b]$, each is a sum of a wave and
+its conjugate with Eq.~\eqref{S:diskamp} at the respective global
+and improved sizes above, and Eq.~\eqref{S:diskend}.
+The omission at the endpoints costs arbitrary small order if $K$
+is chosen large depending on the desired accuracy. For the lower
+proof it suffices to estimate the omitted pairing by
+$m^{-N}\norm P_2$ using $|R_j^h|\le1$ and $D_K$.
+For the upper proof, the omitted polynomial times the complementary
+cutoff, with angular factor, is arbitrarily small in $C^2$ by
+the derivative point bounds for the polynomial sum and differentiation
+of $D_K$ and the cutoff. Its product with $H_0$ has correspondingly
+small $H^{3/2}$ norm by the multiplier proof of
+Eq.~\eqref{S:diskradon} (a bounded $C^2$ multiplier suffices).
+The same conclusion controls the ring sum by Eq.~\eqref{S:diskrings},
+whose proof applies to any band-supported transform of finite bulk.
+In using such multipliers one can extend a $C^2$ function on the disk
+to a neighborhood with bounded $C^2$ norm by a linear combination
+of its values at $1-s( r-1)$ for $s=1,2,3$ just outside the circle,
+matching the first three jets by a Vandermonde system, and cutting off.
+
+We verify the wave assertion. The trace on the symmetric tensor
+space gives the identity
+\[
+ R_j^h(x)=\int_{-\pi}^\pi
+ \frac{\sin((j+1)\arccos(x\cos t))}
+      {\sqrt{1-x^2\cos^2t}}e^{-iht}\,\frac{\dd t}{2\pi}.
+\]
+Indeed multiply the two-dimensional rotation used above by
+$\operatorname{diag}(e^{it},e^{-it})$ and take the trace of its
+symmetric power. The eigenvalues of the two-dimensional matrix are
+$e^{\pm i\arccos(x\cos t)}$, giving the sine quotient, and the
+diagonal elements give the Fourier series on the right.
+Thus the weight in the oscillatory integral for Eq.~\eqref{S:diskseed}
+is exactly the truncated $A$ evaluated at
+$\pm\arccos(x\cos t)$, with signs adjusted for the two exponentials.
+Use neighborhoods of radius $2m^{-.44}$ of $0,\pi$, with smooth
+cutoffs equal to one on half the radius. On the complement the
+integral, including any prescribed number of $x$ derivatives, is of
+arbitrary small order. In fact for $\theta_x(t)=\arccos(x\cos t)$
+the reciprocal of $m\partial_t\theta_x$ and its derivatives of
+order $s$ there are bounded by
+$C_s m^{-1+.44+\epsilon}m^{.45s}$ by
+$\partial_t\theta_x=x\sin t/\sqrt{1-x^2\cos^2t}$.
+In repeated integrations by parts the other factors cost at most
+$m^{.51}$ per derivative, including $h$ and the cutoff, and a
+fixed number of $x$ derivatives costs a fixed polynomial.
+Each integration thus gains a fixed positive power of $m$.
+
+Near zero demodulate by $\exp(\pm i m\vartheta(x))$ and use
+$|\partial_x^s(\theta_x(t)-\vartheta(x))|
+ \le C_s t^2[x(1-x)]^{-2s-2}$ by Taylor expansion.
+Near $\pi$ use $\pi-\vartheta(x)$ instead. The local integral
+with its $\sqrt{m+1}$ prefactor is bounded by a constant times
+$x^{-1/2}$ times the supremum and total variation of its amplitude
+in $t$, since the absolute second derivative of the phase
+$\pm m\theta_x(t)-ht$ is at least $c m x$ there with constant
+sign. This last estimate follows by splitting where the absolute
+first derivative is below $\sqrt{mx}$, of length $O((mx)^{-1/2})$,
+and integrating by parts elsewhere using monotonicity.
+For clarity, the undifferentiated amplitude before $D_K$ costs at
+most $C D[x(1-x)]^{-4}$ in supremum plus variation, with $D$ the
+applicable size. The sine denominator and its first derivative
+are bounded by $C(1-x)^{-3/2}$. The remaining fixed phase shift
+and $A$ have derivative bounded by $C D$ times a power of $\log m$
+and $(1-x)^{-1/2}$, integrated over length $O(m^{-.44})$.
+The improved bound for $A$ applies with constants also at points
+$O(m^{-.88})$ outside its specified interval, since the logarithm of its
+modulus has polylogarithmic derivative. For $s\ge1$, differentiating
+the demodulated amplitude $s$ times in $x$ costs at most
+$C_s D m^{.13s}[x(1-x)]^{-4s-5}$ in supremum plus variation.
+Indeed each derivative on the residual exponential costs at most
+$m t^2\le C m^{.12}$ times the indicated endpoint powers,
+and derivatives on the weights cost only polylogarithmic factors
+and endpoint powers by the chain rule. For variation a differentiated
+$t^2$ bound becomes $O(|t|)$ and is integrated over the same short
+interval. Differentiation of the demodulated integral can be done
+with the same phase by including these exponential derivatives as
+amplitude factors. Multiplying by $D_K$, the indicated powers of
+$x,H_0$ and the spatial cutoff gives Eqs.~\eqref{S:diskamp} and
+\eqref{S:diskend}, since $b=m^{-\epsilon}$, $H_0\asymp(1-x^2)^{3/2}$
+and its fixed-order derivatives have the corresponding power bounds.
+At zero and $\pi$ the exponentials reduce to the two stated radial
+phases, and conjugate terms can be taken by taking the real part.
+An arbitrary-order residual from the complementary integral can
+also be put in the amplitudes by demodulation. This proves the
+wave assertion.
+
+
+\emph{Lower bound on the minimum.}
+Take the pairing with $Q_+$, written as an integral of
+$F=\sqrt x H_0P$ against $2\sqrt x\,Q_+/H_0$ in $\dd x$.
+Partition the latter waves into the part $x\le1/2+3a$ and the part
+$x\ge1/2+2a$, with a smooth transition between these two thresholds.
+The first part costs at most $C m^{-3/2}\Delta^{1/3}\mathcal B(P)$
+by the negative Sobolev estimate, pairing $H_0P$ on the disk with
+the waves divided by $\sqrt x$ and the matching angular factor.
+For the other part use Eq.~\eqref{S:diskdualwave}. The reflected
+term contributes $O_N(m^{-N})\norm P_2$ by separation by degree,
+including the multiplier $H_0/(2\sqrt x)$ in the radial pairing.
+The ring samples give at most
+\[
+ C m^{-3/2}\Delta^{-1/6}
+          \left(\sum_j R_j^3|(\mathcal S F)_j|^2\right)^{1/2}
+ \le C m^{-3/2}\Delta^{1/3}\norm P_{\mathcal A}
+\]
+by Cauchy--Schwarz and Eq.~\eqref{S:diskrings}.
+By Eq.~\eqref{S:diskbulk} take $N>B+20$ so the remaining errors
+are absorbed. The pairing has modulus bounded below, giving the
+lower bound in Eq.~\eqref{S:diskfringes}.
+
+\emph{Upper bound on the minimum.}
+Start with $Q_-$ and partition the waves in $\sqrt x\, H_0 Q_-$
+into those on $x\le1/2-2a$ and those on $x\ge1/2-3a$, again
+using a smooth transition. The latter have bulk at most
+$C m^{3/2}\Delta^{1/6}$ by Eqs.~\eqref{S:diskamp} and
+\eqref{S:diskend} and the $H^{3/2}$ estimate, so the same bound
+holds for the weighted sample norm before the $1/\sqrt\Delta$
+multiplier by Eq.~\eqref{S:diskrings}. For the first part use the
+first sampling rule to cancel its ring samples by a reflected
+correction $V$ of size $\Delta^{-1/3}$. The waves and their
+corrections have bulk at most $C m^{3/2}\Delta^{-1/3}$ because
+Eq.~\eqref{S:diskend} is preserved by the leading multiplier
+and the $m^{-1/3}$ error of the rule. Replace
+$V/(\sqrt x\,H_0)$ by its degree projection strictly below $m$ in
+order $h$ by the second separation assertion. It is real on adding
+the conjugate. For $h=0$ subtract also the value at zero, of
+arbitrary small order because the correction before projection is
+supported on the outer part. Errors in $C^2$ of arbitrary order
+give arbitrary-order errors in bulk and weighted samples as above.
+Thus the resulting polynomial has the original leading term,
+and after normalization its image norm is at most
+$C m^{3/2}\Delta^{-1/3}$ by Eq.~\eqref{S:diskrings}.
+All errors require only fixed accuracy powers depending on $B$.
+This proves the scalar minimum formula.
+
+Finally, the corrected packet argument in the proof of
+Eq.~\eqref{S:diskcam2} gives the full lower bound in
+Eq.~\eqref{S:diskfringes} since $B_{m,h}\asymp2^m/\sqrt m$
+through the packet band. The sum of the scalar costs in
+$h\le C_0\sqrt{m\log m}$ is bounded above by the same order by
+Gaussian binomial decay. For larger $h$ apply the crude lower
+bound on $r_{m,h}$ in Eq.~\eqref{S:diskcam1}, choosing $C_0$
+large depending on $B$ so the binomial decay absorbs all remaining
+powers including $\Delta^{-2/3}$. Equation~\eqref{S:diskcam2}
+now gives the full upper bound. \hfill$\square$
+
+
+\subsubsection{Equal exposures}
+
+Write $F(x)=x\log(2x/(e\Delta))$ where $e$ is Euler's number.
+Stirling and the two full-vector estimates give
+\begin{equation}
+ \log\nQ=F(2k)+2\log m+O_\tau(1),\qquad
+ \log\nD=2F(m)-\tfrac12\log m+O_\tau(1+\log(1/\Delta)).
+ \label{S:disklogs}
+\end{equation}
+In the range of Theorem~\ref{thm:diskfringes} the error after
+$-\tfrac12\log m$ in the second equation is
+$\tfrac23\log\Delta+O_{\tau,B}(1)$.
+In particular $\log\nD/\log\nQ\to2$ uniformly.
+Let $M_X$ be the largest full degree attainable at exposure $n$,
+$L=\log n$ and $\mathcal W$ the positive Lambert function.
+Whenever either degree diverges,
+\[
+ M_Q=\frac L{\mathcal W(2L/(e\Delta))}+O_\tau(1),\qquad
+ M_D=\frac L{2\mathcal W(L/(e\Delta))}+O_\tau(1).
+\]
+Indeed each log error, including rounding $2k$ to $m$, is bounded by
+a constant times $F'(m)=\log(2m/\Delta)$, so bounded steps bracket
+the inverse by monotonicity. The two continuous inverses diverge
+together since $\mathcal W(2z)-\mathcal W(z)\le\log2$.
+For numbers of nonconstant real coordinates the refined statement is
+\begin{equation}
+ \frac{M_Q(M_Q+3)}{M_D(M_D+3)}
+ =4\left(\frac{\mathcal W(L/(e\Delta))}
+               {\mathcal W(2L/(e\Delta))}\right)^2+O_\tau(1/M_D)
+ \ \longrightarrow\ 4 .
+ \label{S:diskratiofinal}
+\end{equation}
+At fixed width the leading deficit from four is
+$8\log2/\mathcal W(L/(e\Delta))$ up to a relative $o(1)$, by
+$\dd\mathcal W(z)/\dd\log z=\mathcal W(z)/(1+\mathcal W(z))$.
+The bounded degree errors allow integer steps, so this is a statement
+about simultaneous full degrees.
+
+% Replacement in main.tex for the sentence beginning "For a circular pupil".
+% With a circular pupil there are $m(m+3)/2$ real coefficients through total
+% degree $m$. Their simultaneous quantum cost is $\nQ\asymp m/s_k^2$,
+% uniformly in width, and one fixed interferometer with
+% $\binom{m+2}2$ count categories attains it.
+% For each fixed $B>0$ and $m^{-B}\le\Delta\le1/4$ the Airy camera needs
+% $\nD\asymp_{\tau,B}\Delta^{2/3}m^{-3/2}[m!(2/\Delta)^m]^2$.
+% The logarithmic laws in Eq.~\eqref{eq:logs} remain uniform down to
+% arbitrarily small widths, giving asymptotically four times as many
+% coefficients at equal exposure as soon as the attainable degrees
+% diverge (SM, Sec.~S6).

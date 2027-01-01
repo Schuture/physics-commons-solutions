@@ -1,0 +1,1979 @@
+[
+  {
+    "name": "Img.minimum",
+    "paper": "S1, risk and thresholds",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.le_cam",
+    "paper": "S1, lem:test and thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.testing",
+    "paper": "S1, lem:test",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tv_tensor",
+    "paper": "S2, product laws in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.chi_tensor",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tv_chi",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.chi_test",
+    "paper": "S2, S:floor and S:chicam",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.bias_variance",
+    "paper": "S2, both upper bounds",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.ceiling_sufficient",
+    "paper": "S2, counting step",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sep_sq",
+    "paper": "S2, S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.binomial",
+    "paper": "S2, S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.binomial_norm",
+    "paper": "S2, S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cam_bound",
+    "paper": "S2, camera after S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.explicit_counts",
+    "paper": "thm:log, S:Qexplicit and S:Dexplicit",
+    "conditional_on": [
+      "HardPair.coordsPlus and coordsMinus identify two objects in the model with the tilted arcsine Legendre coordinates (S:state and S:sep)",
+      "HardPair.initial/telescope/helstrom (S2 short proof, trace-norm Taylor estimate and joint-measurement contraction)",
+      "HardPair.weight/floor/plancherel (S:floor and weighted Fourier estimate, finite quadrature form)",
+      "ExplicitInputs.obj and .target, probability measures on the scaled interval and the Legendre target identity from the model",
+      "ExplicitInputs.access, accessibility of finite pupil interval projections in arbitrary orthonormal bases with the complementary output and a randomized degree setting (S:O)",
+      "FourierData.valid/fourier (S:state, S:binom, finite camera channel with exact transfer values)"
+    ]
+  },
+  {
+    "name": "Img.qRate_eq",
+    "paper": "S:law and S:scales",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dRate_eq",
+    "paper": "S:law and S:scales",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.radius_bounds",
+    "paper": "S:rm and S:last",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)"
+    ]
+  },
+  {
+    "name": "Img.allocated_variance",
+    "paper": "S2, Step 2 allocation",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.quantum_readout",
+    "paper": "S2, Step 2",
+    "conditional_on": [
+      "QuantumBank.identity/leading/column (S:convert applied to the ideal Chebyshev products)",
+      "QuantumBank.valid/access/response/moment (S:fj and Step 2 spectral readout of S:O with gamma factors)"
+    ]
+  },
+  {
+    "name": "Img.purified_necessary",
+    "paper": "S:purif and S2 Step 3",
+    "conditional_on": [
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)"
+    ]
+  },
+  {
+    "name": "Img.camera_readout",
+    "paper": "S:camest, S:Rnorm",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "CameraFit.valid/directional (S:state, Step 4 weighted moment inequality)",
+      "CameraFit.hs (S:Rnorm), CameraFit.tail (Step 6 low-coordinate and remaining projection errors, S:sums and S:JP)"
+    ]
+  },
+  {
+    "name": "Img.camera_chi",
+    "paper": "S:chicam",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "CameraPair.separation/ac/pivot/approx/floor (Step 7 perturbed pair, S:pw, S:JP and S:chicam before scaling)"
+    ]
+  },
+  {
+    "name": "Img.sharp_counts",
+    "paper": "thm:sharp, S:law at finite order",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "QuantumBank.identity/leading/column (S:convert applied to the ideal Chebyshev products)",
+      "QuantumBank.valid/access/response/moment (S:fj and Step 2 spectral readout of S:O with gamma factors)",
+      "CameraFit.valid/directional (S:state, Step 4 weighted moment inequality)",
+      "CameraFit.hs (S:Rnorm), CameraFit.tail (Step 6 low-coordinate and remaining projection errors, S:sums and S:JP)",
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)",
+      "CameraPair.separation/ac/pivot/approx/floor (Step 7 perturbed pair, S:pw, S:JP and S:chicam before scaling)"
+    ]
+  },
+  {
+    "name": "Img.photon_counts",
+    "paper": "thm:sharp, S:law",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "QuantumBank.identity/leading/column (S:convert applied to the ideal Chebyshev products)",
+      "QuantumBank.valid/access/response/moment (S:fj and Step 2 spectral readout of S:O with gamma factors)",
+      "CameraFit.valid/directional (S:state, Step 4 weighted moment inequality)",
+      "CameraFit.hs (S:Rnorm), CameraFit.tail (Step 6 low-coordinate and remaining projection errors, S:sums and S:JP)",
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)",
+      "CameraPair.separation/ac/pivot/approx/floor (Step 7 perturbed pair, S:pw, S:JP and S:chicam before scaling)",
+      "Uniformity of SharpInputs with a common C ≥ 1 for all sufficiently large m and all widths, as in S2."
+    ]
+  },
+  {
+    "name": "Img.affinity_tensor",
+    "paper": "S2, measurement bound following S:purif, classical analogue",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.toy_hyp",
+    "paper": "S:law, consistency of the reduction",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.ports_card",
+    "paper": "S:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.port_law",
+    "paper": "S:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.diff_mean",
+    "paper": "S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sq_even",
+    "paper": "S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sq_odd",
+    "paper": "S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.diff_second",
+    "paper": "S:reduce, PORTS §4",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes"
+    ]
+  },
+  {
+    "name": "Img.sq_second",
+    "paper": "S:reduce, PORTS §4",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes"
+    ]
+  },
+  {
+    "name": "Img.port_second",
+    "paper": "S:reduce, PORTS §4",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes",
+      "|ell_j| ≤ C/s_j in S:N1, from the leading response"
+    ]
+  },
+  {
+    "name": "Img.port_error",
+    "paper": "S:reduce, PORTS §4",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes",
+      "|ell_j| ≤ C/s_j in S:N1, from the leading response"
+    ]
+  },
+  {
+    "name": "Img.stable_inverse",
+    "paper": "thm:ports, inverse after S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.inverse_parity",
+    "paper": "thm:ports, PORTS §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.calibrated_risk",
+    "paper": "thm:ports, error propagation after S:reduce",
+    "conditional_on": [
+      "Conversion.columns and target identity from S:convert, column growth weakened to the square of distance from the end plus one",
+      "Electronics.rows/parity (PORTS §4, PRECISION after P3), the Chebyshev product section preserves parity and differs from identity by less than 0.71 in row sum",
+      "Calibrated.residual/raw, a mean approximation at the first omitted scale of each parity and a second-moment bound. Both are proved for Receiver in MixedPorts."
+    ]
+  },
+  {
+    "name": "Img.receiver_calibrated",
+    "paper": "S:ports, S:reduce and PORTS §4",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes",
+      "|ell_j| ≤ C/s_j in S:N1, from the leading response",
+      "Conversion.columns and target identity from S:convert, column growth weakened to the square of distance from the end plus one",
+      "Electronics.rows/parity (PORTS §4, PRECISION after P3), the Chebyshev product section preserves parity and differs from identity by less than 0.71 in row sum",
+      "Receiver.μ/prob/meas and available, the object measures, measurable responses and physical access to the repeated network of S:ports",
+      "Receiver.Tmeas/Tmax and truncation, bounded Chebyshev functions and the omitted-coefficient estimate on ideal products from S:N1, PORTS §4"
+    ]
+  },
+  {
+    "name": "Img.fixed_receiver",
+    "paper": "thm:ports",
+    "conditional_on": [
+      "Bessel bound and |h_j| ≤ C s_j in S:N1, from orthonormal rotated modes",
+      "|ell_j| ≤ C/s_j in S:N1, from the leading response",
+      "Conversion.columns and target identity from S:convert, column growth weakened to the square of distance from the end plus one",
+      "Electronics.rows/parity (PORTS §4, PRECISION after P3), the Chebyshev product section preserves parity and differs from identity by less than 0.71 in row sum",
+      "Receiver.μ/prob/meas and available, the object measures, measurable responses and physical access to the repeated network of S:ports",
+      "Receiver.Tmeas/Tmax and truncation, bounded Chebyshev functions and the omitted-coefficient estimate on ideal products from S:N1, PORTS §4",
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)",
+      "A common C and threshold in ReceiverHyp, uniform in width."
+    ]
+  },
+  {
+    "name": "Img.label_pair",
+    "paper": "thm:labels, proof by Parseval",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.minimum_labels",
+    "paper": "thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.factorial_log",
+    "paper": "S2, elementary factorial estimate for thm:log and S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_precision",
+    "paper": "S:law to S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.log_laws",
+    "paper": "thm:log, uniform asymptotic statements",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "QuantumBank.identity/leading/column (S:convert applied to the ideal Chebyshev products)",
+      "QuantumBank.valid/access/response/moment (S:fj and Step 2 spectral readout of S:O with gamma factors)",
+      "CameraFit.valid/directional (S:state, Step 4 weighted moment inequality)",
+      "CameraFit.hs (S:Rnorm), CameraFit.tail (Step 6 low-coordinate and remaining projection errors, S:sums and S:JP)",
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)",
+      "CameraPair.separation/ac/pivot/approx/floor (Step 7 perturbed pair, S:pw, S:JP and S:chicam before scaling)",
+      "Uniformity of SharpInputs with a common C ≥ 1 for all sufficiently large m and all widths, as in S2."
+    ]
+  },
+  {
+    "name": "Img.lambert_spec",
+    "paper": "S:inverse, nonnegative Lambert function",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.lambert_unique",
+    "paper": "S:inverse, nonnegative Lambert function",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.inverse_law",
+    "paper": "S:inverse, inversion of log thresholds",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.exposure_ratio",
+    "paper": "S:inverse, equal exposure",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.inverse_slit",
+    "paper": "S:inverse and thm:sharp",
+    "conditional_on": [
+      "GramData.leading/direct for the matrix in S:rm (two endpoint bounds in S:last)",
+      "QuantumBank.identity/leading/column (S:convert applied to the ideal Chebyshev products)",
+      "QuantumBank.valid/access/response/moment (S:fj and Step 2 spectral readout of S:O with gamma factors)",
+      "CameraFit.valid/directional (S:state, Step 4 weighted moment inequality)",
+      "CameraFit.hs (S:Rnorm), CameraFit.tail (Step 6 low-coordinate and remaining projection errors, S:sums and S:JP)",
+      "PurifiedPair.separation/unit/distance/contraction (S:sep, S:purif and the measurement bound for n copies)",
+      "CameraPair.separation/ac/pivot/approx/floor (Step 7 perturbed pair, S:pw, S:JP and S:chicam before scaling)",
+      "Uniformity of SharpInputs with a common C ≥ 1 for all sufficiently large m and all widths, as in S2."
+    ]
+  },
+  {
+    "name": "Img.tilt_pos",
+    "paper": "S2, two hard objects before S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilt_mass",
+    "paper": "S2, two hard objects before S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilt_diff_bound",
+    "paper": "S2, trace norm Taylor estimate",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.arc_cancel",
+    "paper": "S2, cancellation before S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.arc_separation",
+    "paper": "S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.finite_log_errors",
+    "paper": "thm:log, end of short proof",
+    "conditional_on": [
+      "HardPair.coordsPlus and coordsMinus identify two objects in the model with the tilted arcsine Legendre coordinates (S:state and S:sep)",
+      "HardPair.initial/telescope/helstrom (S2 short proof, trace-norm Taylor estimate and joint-measurement contraction)",
+      "HardPair.weight/floor/plancherel (S:floor and weighted Fourier estimate, finite quadrature form)",
+      "ExplicitInputs.obj and .target, probability measures on the scaled interval and the Legendre target identity from the model",
+      "ExplicitInputs.access, accessibility of finite pupil interval projections in arbitrary orthonormal bases with the complementary output and a randomized degree setting (S:O)",
+      "FourierData.valid/fourier (S:state, S:binom, finite camera channel with exact transfer values)"
+    ]
+  },
+  {
+    "name": "Img.explicit_log_laws",
+    "paper": "thm:log, independent reduction in sec:logproof",
+    "conditional_on": [
+      "HardPair.coordsPlus and coordsMinus identify two objects in the model with the tilted arcsine Legendre coordinates (S:state and S:sep)",
+      "HardPair.initial/telescope/helstrom (S2 short proof, trace-norm Taylor estimate and joint-measurement contraction)",
+      "HardPair.weight/floor/plancherel (S:floor and weighted Fourier estimate, finite quadrature form)",
+      "ExplicitInputs.obj and .target, probability measures on the scaled interval and the Legendre target identity from the model",
+      "ExplicitInputs.access, accessibility of finite pupil interval projections in arbitrary orthonormal bases with the complementary output and a randomized degree setting (S:O)",
+      "FourierData.valid/fourier (S:state, S:binom, finite camera channel with exact transfer values)"
+    ]
+  },
+  {
+    "name": "Img.depth_characterization",
+    "paper": "thm:noise, S:noise",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.penalty_bounds",
+    "paper": "thm:noise, S:noise",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.programScale_sq",
+    "paper": "thm:noise, S:noise",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.stray_moments",
+    "paper": "thm:noise (b), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.geometric_power",
+    "paper": "thm:noise (c), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_routing",
+    "paper": "thm:noise (c), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.poisson_power",
+    "paper": "thm:noise (c), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sqrt_residual",
+    "paper": "thm:noise (c), SHARP §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_bound",
+    "paper": "thm:noise (c), SHARP §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.poisson_affinity",
+    "paper": "thm:noise (c), SHARP §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.poisson_array",
+    "paper": "thm:noise (c), SHARP §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.adaptive_affinity",
+    "paper": "thm:noise (c), SHARP §4",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.adaptive_necessary",
+    "paper": "thm:noise (c), SHARP §4 and lem:test",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.program_bounds",
+    "paper": "S:program and S:noise",
+    "conditional_on": [
+      "ProgramBounds.shot and .band, universal optical shot and band witness bounds from SHARP_TOOLS (L6), CUTOFF and BAND for feasible (S:program) observables.",
+      "ProgramBounds.design, one feasible observable with both norm estimates from the band construction of BAND and balanced products (L5)."
+    ]
+  },
+  {
+    "name": "Img.known_noise",
+    "paper": "thm:noise (a,b), S:noise",
+    "conditional_on": [
+      "ProgramBounds.shot and .band, universal optical shot and band witness bounds from SHARP_TOOLS (L6), CUTOFF and BAND for feasible (S:program) observables.",
+      "ProgramBounds.design, one feasible observable with both norm estimates from the band construction of BAND and balanced products (L5).",
+      "NoiseBank, physical per-setting laws, response and conversion with squared vector bias ≤ C/m and weighted sum of moment scales ≤ C T from SHARP §2, (L5), (L10).",
+      "KnownInputs.moment and .access, compensated per-setting moments with efficiency loss and access to the randomized readout for each known channel, SHARP §2 and SORTING §1.",
+      "KnownInputs.worstLaw, .gap and .distance, one common adverse channel and separated pair with joint measurement TV bounded by the two terms in SHARP §§3–4 via optical factorization."
+    ]
+  },
+  {
+    "name": "Img.dark_noise",
+    "paper": "thm:noise (c), S:noise",
+    "conditional_on": [
+      "ProgramBounds.shot and .band, universal optical shot and band witness bounds from SHARP_TOOLS (L6), CUTOFF and BAND for feasible (S:program) observables.",
+      "ProgramBounds.design, one feasible observable with both norm estimates from the band construction of BAND and balanced products (L5).",
+      "NoiseBank, physical per-setting laws, response and conversion with squared vector bias ≤ C/m and weighted sum of moment scales ≤ C T from SHARP §2, (L5), (L10).",
+      "DarkInputs.pos, .peak, .moment, .access, physical observable peak and shot bounds with access to finite splitting before the dark process, SHARP §2.",
+      "DarkInputs.gap and .budget, a common separated pair whose raw adaptive records are represented by a Poisson tree with bounded accumulated root cost, SHARP §§3–4 and DETECTION model P."
+    ]
+  },
+  {
+    "name": "Img.bessel_finite",
+    "paper": "disk_run, S:diskpacket and following bit tests",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.assouad",
+    "paper": "disk_run, S:diskpacket and following bit tests",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.packet_density",
+    "paper": "disk_run, S:diskpacket and following bit tests",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.packet_gap",
+    "paper": "disk_run, S:diskpacket and following bit tests",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.packet_chi",
+    "paper": "disk_run, S:diskcam2, corrected packet test",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_dimension",
+    "paper": "thm:disk and disk_run S:diskcounters",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_choose",
+    "paper": "disk_run, S:diskcam1 and S:diskcam2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_total_upper",
+    "paper": "disk_run, S:diskcam1 and S:diskcam2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_E_lower",
+    "paper": "disk_run, S:diskcam1 and S:diskcam2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.point_score_readout",
+    "paper": "disk_run, S:diskvariance and S:diskcamest, integration over objects",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_labels",
+    "paper": "disk_run, S:diskcounters and thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_counts",
+    "paper": "disk_run, thm:disk, S:diskcounters and S:diskcam2",
+    "conditional_on": [
+      "DiskInputs.width, .quantum, .contraction, a band with real orthogonal packet directions and L¹ bound, and neighboring optical TV estimate from S:diskpacket, S:diskJ and S:diskTV.",
+      "DiskInputs.ports, .accessible, .fixed, the accessible fixed network with binom(m+2,2) categories and point-source score bounds from S:diskvariance and the one-draw estimates after thm:diskfalse.",
+      "DiskInputs.r, .radii, squared Gram radius bounds of S:diskcam1, using the Airy norm in S:diskGram.",
+      "DiskInputs.corrected, .edge, .central, .image, .individual, corrected harmonics and corrected packets with top projections and L¹ bounds and weighted image norms from S:diskcamest and the converse for S:diskcam2.",
+      "DiskInputs.estimator, pointwise score error and moment estimates from the projection and high-order camera estimator in S:diskcam2."
+    ]
+  },
+  {
+    "name": "Img.disk_law",
+    "paper": "disk_run, thm:disk, thm:diskcam",
+    "conditional_on": [
+      "DiskInputs.width, .quantum, .contraction, a band with real orthogonal packet directions and L¹ bound, and neighboring optical TV estimate from S:diskpacket, S:diskJ and S:diskTV.",
+      "DiskInputs.ports, .accessible, .fixed, the accessible fixed network with binom(m+2,2) categories and point-source score bounds from S:diskvariance and the one-draw estimates after thm:diskfalse.",
+      "DiskInputs.r, .radii, squared Gram radius bounds of S:diskcam1, using the Airy norm in S:diskGram.",
+      "DiskInputs.corrected, .edge, .central, .image, .individual, corrected harmonics and corrected packets with top projections and L¹ bounds and weighted image norms from S:diskcamest and the converse for S:diskcam2.",
+      "DiskInputs.estimator, pointwise score error and moment estimates from the projection and high-order camera estimator in S:diskcam2.",
+      "DiskHyp, the same C for all widths and every sufficiently large m with any prescribed positive squared bias budget B."
+    ]
+  },
+  {
+    "name": "Img.factorial_fine",
+    "paper": "disk_run, Stirling estimate before S:disklogs",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_coarse",
+    "paper": "disk_run, S:disklogs to Supplement S:disk",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_coordinate_ratio",
+    "paper": "disk_run, S:diskratiofinal",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.disk_logs",
+    "paper": "thm:disk, S:disk and disk_run S:disklogs, S:diskratiofinal",
+    "conditional_on": [
+      "DiskInputs.width, .quantum, .contraction, a band with real orthogonal packet directions and L¹ bound, and neighboring optical TV estimate from S:diskpacket, S:diskJ and S:diskTV.",
+      "DiskInputs.ports, .accessible, .fixed, the accessible fixed network with binom(m+2,2) categories and point-source score bounds from S:diskvariance and the one-draw estimates after thm:diskfalse.",
+      "DiskInputs.r, .radii, squared Gram radius bounds of S:diskcam1, using the Airy norm in S:diskGram.",
+      "DiskInputs.corrected, .edge, .central, .image, .individual, corrected harmonics and corrected packets with top projections and L¹ bounds and weighted image norms from S:diskcamest and the converse for S:diskcam2.",
+      "DiskInputs.estimator, pointwise score error and moment estimates from the projection and high-order camera estimator in S:diskcam2.",
+      "DiskHyp, the same C for all widths and every sufficiently large m with any prescribed positive squared bias budget B."
+    ]
+  },
+  {
+    "name": "Img.poly_legendre",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.coeff_legendre",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.legendre_abs",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.legendre_lip",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.warp_arc",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.aperture_error",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.explicit_approx",
+    "paper": "S2, common approximation in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pair_symmetric",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pair_power",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.spectral_basis",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.grid_mode_norm",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.grid_overlap",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.spectral_grid",
+    "paper": "S:O, spectral measurement in sec:logproof",
+    "conditional_on": [
+      "GridAccess, the instrument permits repetition of arbitrary conditional orthonormal grid projections with one pooled complement, S:O."
+    ]
+  },
+  {
+    "name": "Img.density_le_cam",
+    "paper": "S1, lem:test",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.density_tv_chi",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.density_chi_tensor",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.density_necessary",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.density_average",
+    "paper": "S2, after S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.arc_integral",
+    "paper": "S2, S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.hard_sources",
+    "paper": "S2, S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.camera_floor",
+    "paper": "S2, S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilted_chi",
+    "paper": "S2, S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_monomial",
+    "paper": "S2, S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_sufficient",
+    "paper": "S:Dexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.taylor_cancel",
+    "paper": "S:state and S2, joint measurement lower bound in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.form_derivative",
+    "paper": "S:state and S2, joint measurement lower bound in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.povm_contraction",
+    "paper": "S:state and S2, joint measurement lower bound in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.hybrid",
+    "paper": "S:state and S2, joint measurement lower bound in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_tv",
+    "paper": "S:state and S2, joint measurement lower bound in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_valid",
+    "paper": "S:state",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.grid_bessel",
+    "paper": "S:O and S2, grid construction in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.projection_plane",
+    "paper": "S:O and S2, grid construction in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.grid_povm",
+    "paper": "S:O and S2, grid construction in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.grid_single",
+    "paper": "S:O and S2, grid construction in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.joint_sufficient",
+    "paper": "thm:log, S:Qexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.joint_explicit",
+    "paper": "thm:log, S:Qexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.base_transform",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.image_transform",
+    "paper": "S:state and S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_transfer",
+    "paper": "S2, S:binom",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_band_size",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_lipschitz",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_energy",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.energy_weight",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_power",
+    "paper": "S2, after S:floor",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.camera_explicit",
+    "paper": "thm:log, S:Dexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optical_errors",
+    "paper": "thm:log, end of sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optical_log_laws",
+    "paper": "thm:log",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.legendre_series",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cheb_conversion",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.chebCoeff_size",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.chebCoeff_diag",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.target_chebT",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.target_chebC",
+    "paper": "S:convert",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.passive_povm",
+    "paper": "S:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.port_plane",
+    "paper": "thm:ports, S:ports, S:reduce",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md."
+    ]
+  },
+  {
+    "name": "Img.network_born",
+    "paper": "thm:ports, S:ports, S:reduce",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md."
+    ]
+  },
+  {
+    "name": "Img.network_cost",
+    "paper": "thm:ports, S:ports, S:reduce",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md."
+    ]
+  },
+  {
+    "name": "Img.tv_affinity",
+    "paper": "S2 Step 3, S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cholesky_total",
+    "paper": "S2 Step 3, S:Fh and S:purif",
+    "conditional_on": [
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications."
+    ]
+  },
+  {
+    "name": "Img.sharp_test",
+    "paper": "S2 Step 3, S:Fh and S:purif",
+    "conditional_on": [
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications."
+    ]
+  },
+  {
+    "name": "Img.slit_receiver",
+    "paper": "thm:ports and quantum part of thm:sharp",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications."
+    ]
+  },
+  {
+    "name": "Img.arc_ortho",
+    "paper": "S2 Step 1, Chebyshev orthogonality",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.packet_moment",
+    "paper": "S2 Steps 6–7, S:coords",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_weight",
+    "paper": "S2 Step 4, before S:pw",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.base_floor",
+    "paper": "S:pw",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.line_diff_point",
+    "paper": "S:pw",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.mass_weight",
+    "paper": "S:pw",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.camera_weighted_chi",
+    "paper": "S:pw and S:chicam",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilted_sources",
+    "paper": "S2 Step 7",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.wPair_gram",
+    "paper": "S:camest",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.wGram_duals",
+    "paper": "S:camest and S:Rnorm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cam_bias_identity",
+    "paper": "S:camest",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.weighted_readout",
+    "paper": "S:camest",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.df_strict",
+    "paper": "S:ratio, S:sums",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.thetaC_diag",
+    "paper": "S:convert, S2 Step 7",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.theta_tail",
+    "paper": "S2 Step 6 after S:Rnorm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.radius_attained",
+    "paper": "S:rm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_direct",
+    "paper": "S:last",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_coordinate",
+    "paper": "S:last",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.band_definite",
+    "paper": "S:rm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.last_minimizer",
+    "paper": "S:rm, S:last",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.last_coord",
+    "paper": "S:last",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_radius_bounds",
+    "paper": "S:rm and S:last",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.section_sums",
+    "paper": "S:sums",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.section_dual",
+    "paper": "S:Rnorm",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP."
+    ]
+  },
+  {
+    "name": "Img.last_ratio",
+    "paper": "S2 Step 7, pivot after S:sums",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP."
+    ]
+  },
+  {
+    "name": "Img.section_chi",
+    "paper": "S:chicam",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP."
+    ]
+  },
+  {
+    "name": "Img.section_sufficient",
+    "paper": "S:camest and S:Rnorm",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.sharp_position",
+    "paper": "thm:sharp, S:law, camera part",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.optical_counts",
+    "paper": "thm:sharp, S:law and S:rm",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications.",
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.optical_precision",
+    "paper": "thm:sharp, Consequences",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optical_inverse",
+    "paper": "S2, Consequences, coefficients per exposure",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "SlitNetwork.amplitude and normalizer are the uniform response and inverse scale estimates from S:N1. Electronics.rows, parity and SlitNetwork.truncation give the parity preserving expansion after S:reduce, with max row deviation <0.71 and its first omitted scale. These use the higher harmonic estimates of PORTS.md.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications.",
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.exposure_log",
+    "paper": "S2 Consequences, coefficients per exposure",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optical_exposure",
+    "paper": "S2 Consequences, coefficients per exposure",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.uniform_pair",
+    "paper": "S1 and thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_labels",
+    "paper": "thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_lower_labels",
+    "paper": "thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.jump_product",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.mix_tail",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.harmonic_rows",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.harmonic_parity",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.finite_row_approx",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.harmonic_calibration",
+    "paper": "S:N1 to S:reduce, PORTS.md §4 and PRECISION.md after (P3)",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "The normalized mode expansions, amplitude and normalizer bounds of RotatedModes are S:N1. The two absolute coefficient moments come from the Fourier matrix and Gram–Schmidt estimates of PORTS.md §3. The series is evaluated by HasSum on each point."
+    ]
+  },
+  {
+    "name": "Img.harmonic_receiver",
+    "paper": "thm:ports, S:N1 and S:purif",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "The normalized mode expansions, amplitude and normalizer bounds of RotatedModes are S:N1. The two absolute coefficient moments come from the Fourier matrix and Gram–Schmidt estimates of PORTS.md §3. The series is evaluated by HasSum on each point.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications."
+    ]
+  },
+  {
+    "name": "Img.harmonic_counts",
+    "paper": "thm:sharp and thm:ports",
+    "conditional_on": [
+      "SlitNetwork.A, pass and realResponse give the passive mode functionals with real responses after phasing in thm:ports step 1. This is the Gram–Schmidt and Bessel input.",
+      "The normalized mode expansions, amplitude and normalizer bounds of RotatedModes are S:N1. The two absolute coefficient moments come from the Fourier matrix and Gram–Schmidt estimates of PORTS.md §3. The series is evaluated by HasSum on each point.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications.",
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.leg_bessel",
+    "paper": "thm:ports, construction of the modes and S:N1",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.rotation_orth",
+    "paper": "thm:ports, construction of the modes and S:N1",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.specified_network",
+    "paper": "thm:ports, construction of the modes and S:N1",
+    "conditional_on": [
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3."
+    ]
+  },
+  {
+    "name": "Img.specified_receiver",
+    "paper": "thm:ports, construction of the modes and S:N1",
+    "conditional_on": [
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications."
+    ]
+  },
+  {
+    "name": "Img.specified_counts",
+    "paper": "thm:sharp and thm:ports",
+    "conditional_on": [
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3.",
+      "CholeskyControl.early and late bound squared row differences of the infinite Cholesky factors by S:Fh and the Lipschitz and spectral bounds following it.",
+      "CholeskyControl.series, range and energy encode the convergent weighted row energy, normalized purification overlap and the bounded L and pivot comparison in S:LU and S:purif.",
+      "CholeskyControl.measurement assumes that classical affinity dominates the nth power of the absolute purification overlap for these two optical states. This is the measurement contraction after S:purif, by Cauchy–Schwarz for positive effects on purifications.",
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.factor_exists",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cholesky_lipschitz",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cholesky_row",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.contrast_matrix",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.contrast_support",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilt_condition",
+    "paper": "S2 Step 3 around S:Fh and S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.compressed_ratio",
+    "paper": "S:Fh",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.compress_hs",
+    "paper": "S:Fh",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.finite_purification",
+    "paper": "S:purif",
+    "conditional_on": [
+      "PupilLU is the phased finite Fourier factorization of S:LU for the slit. It needs the upper pivot bound, Euclidean norm bounds for L, U, U⁻¹, parity and the entrywise geometric decay with R=3/2. These follow from the moment estimates, scaled operator inversion and elimination in Step 1."
+    ]
+  },
+  {
+    "name": "Img.effect_pair_bound",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.measure_gram",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.measure_overlap",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.many_ortho",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.many_cut",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pupil_error",
+    "paper": "S:state and S:LU, convergence of pupil projections",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.uniform_pupil",
+    "paper": "S:state and S:LU, convergence of pupil projections",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.lu_test",
+    "paper": "S:purif and the following paragraph",
+    "conditional_on": [
+      "PupilLU is the phased finite Fourier factorization of S:LU for the slit. It needs the upper pivot bound, Euclidean norm bounds for L, U, U⁻¹, parity and the entrywise geometric decay with R=3/2. These follow from the moment estimates, scaled operator inversion and elimination in Step 1."
+    ]
+  },
+  {
+    "name": "Img.lu_necessary",
+    "paper": "thm:sharp, quantum lower bound",
+    "conditional_on": [
+      "PupilLU is the phased finite Fourier factorization of S:LU for the slit. It needs the upper pivot bound, Euclidean norm bounds for L, U, U⁻¹, parity and the entrywise geometric decay with R=3/2. These follow from the moment estimates, scaled operator inversion and elimination in Step 1."
+    ]
+  },
+  {
+    "name": "Img.mode_budget",
+    "paper": "thm:ports, upper bound",
+    "conditional_on": [
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3."
+    ]
+  },
+  {
+    "name": "Img.lu_receiver",
+    "paper": "thm:sharp and thm:ports, quantum part",
+    "conditional_on": [
+      "PupilLU is the phased finite Fourier factorization of S:LU for the slit. It needs the upper pivot bound, Euclidean norm bounds for L, U, U⁻¹, parity and the entrywise geometric decay with R=3/2. These follow from the moment estimates, scaled operator inversion and elimination in Step 1.",
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3."
+    ]
+  },
+  {
+    "name": "Img.slit_counts",
+    "paper": "thm:sharp and thm:ports",
+    "conditional_on": [
+      "PupilLU is the phased finite Fourier factorization of S:LU for the slit. It needs the upper pivot bound, Euclidean norm bounds for L, U, U⁻¹, parity and the entrywise geometric decay with R=3/2. These follow from the moment estimates, scaled operator inversion and elimination in Step 1.",
+      "ModeSeries is S:N1 on the actual phased Legendre projection and ordered Gram–Schmidt modes. It assumes normalizer bounds and a real Chebyshev series with two absolute moment estimates. These are the analytic rotation estimates of PORTS.md §3.",
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.pupil_lu",
+    "paper": "S:DED and S:LU",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pupil_inputs",
+    "paper": "S:LU",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_quantum_lower",
+    "paper": "thm:sharp, quantum lower bound",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.mode_series",
+    "paper": "S:N1",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pupil_mode_inputs",
+    "paper": "S:N1",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.rotated_network",
+    "paper": "S:ports and the calibration paragraph after S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_quantum",
+    "paper": "thm:sharp and thm:ports, quantum part",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_receiver",
+    "paper": "thm:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_via_camera",
+    "paper": "thm:sharp and thm:ports",
+    "conditional_on": [
+      "CameraSection.H, entry and pivot are the scaled inverse section estimates of S:DED and S:LU for the Chebyshev Fourier matrix at c=2Δ, with signs absorbed into the coefficients.",
+      "CameraSection.lower and upper compare the actual weighted energy of synthesis(Hx) with the explicit A Gram form of x. These are the weighted Fourier identity S:planch and high degree approximation S:JP.",
+      "CameraRemainder is the Step 6 estimate following S:Rnorm. The omitted infinite series is a low-column correction with envelope C√(Δ/m) d_m/d_i plus an image with weighted energy at most C m² S_{m+1}²/Δ, by S:coords, S:DED, S:sums and S:planch."
+    ]
+  },
+  {
+    "name": "Img.pass_entry_bound",
+    "paper": "S:DED, Chebyshev case",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cam_tail_sum",
+    "paper": "S:sums",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.pass_section",
+    "paper": "S:JP and Step 6",
+    "conditional_on": [
+      "PassbandBounds is the analytic comparison in S:planch with the S:coords Taylor expansion. Both a finite column combination and a source remainder have limiting derivative energy within a factor 64 of their weighted image energy."
+    ]
+  },
+  {
+    "name": "Img.pass_remainder",
+    "paper": "S:coords, Step 6 after S:Rnorm",
+    "conditional_on": [
+      "PassbandBounds is the analytic comparison in S:planch with the S:coords Taylor expansion. Both a finite column combination and a source remainder have limiting derivative energy within a factor 64 of their weighted image energy."
+    ]
+  },
+  {
+    "name": "Img.camera_inputs",
+    "paper": "S:planch to S:JP and S:Rnorm",
+    "conditional_on": [
+      "PassbandBounds is the analytic comparison in S:planch with the S:coords Taylor expansion. Both a finite column combination and a source remainder have limiting derivative energy within a factor 64 of their weighted image energy."
+    ]
+  },
+  {
+    "name": "Img.counts_passband",
+    "paper": "thm:sharp and thm:ports",
+    "conditional_on": [
+      "PassbandBounds is the analytic comparison in S:planch with the S:coords Taylor expansion. Both a finite column combination and a source remainder have limiting derivative energy within a factor 64 of their weighted image energy."
+    ]
+  },
+  {
+    "name": "Img.weighted_parseval",
+    "paper": "S:planch",
+    "conditional_on": [
+      "For this general identity the real signal is continuous and integrable with finite weighted square integral. Its scaled Fourier transform is supported on the passband, is Lipschitz, and has the given derivative almost everywhere (Slopes). These are the regularity requirements in S:planch, verified for the actual camera signals below."
+    ]
+  },
+  {
+    "name": "Img.weighted_compare",
+    "paper": "S:planch",
+    "conditional_on": [
+      "For this general identity the real signal is continuous and integrable with finite weighted square integral. Its scaled Fourier transform is supported on the passband, is Lipschitz, and has the given derivative almost everywhere (Slopes). These are the regularity requirements in S:planch, verified for the actual camera signals below."
+    ]
+  },
+  {
+    "name": "Img.passband_bounds",
+    "paper": "S:planch, S:coords",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_camera_inputs",
+    "paper": "S:last, S:JP and Step 6 after S:Rnorm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_camera",
+    "paper": "thm:sharp, S:law",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp",
+    "paper": "thm:sharp, thm:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.counts_precision",
+    "paper": "S:law, preceding S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.sharp_inverse",
+    "paper": "S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.arc_measure_ac",
+    "paper": "S:state, hard objects before S:sep",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.tilted_ac",
+    "paper": "Step 7 before S:chicam",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_test",
+    "paper": "lem:test, S:state",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_minimum",
+    "paper": "S:state, definition of the counts",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.class_minimum",
+    "paper": "S:state, definition of the counts",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_explicit",
+    "paper": "thm:log, S:Qexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.class_explicit",
+    "paper": "thm:log, S:Dexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_lower",
+    "paper": "thm:sharp, S:purif",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_sharp",
+    "paper": "thm:sharp, S:law",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_receiver",
+    "paper": "thm:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_precision",
+    "paper": "consequences of S:law",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_log",
+    "paper": "thm:log",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_inverse",
+    "paper": "S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.onesided_test",
+    "paper": "run2-extension/THEORY (8)–(9), SHARP §3",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.factor_limit",
+    "paper": "THEORY (9), S:diskTV",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.known_factored",
+    "paper": "thm:noise (a,b), S:noise and THEORY (8)",
+    "conditional_on": [
+      "ProgramBounds.shot and .band, universal optical shot and band witness bounds from SHARP_TOOLS (L6), CUTOFF and BAND for feasible (S:program) observables.",
+      "ProgramBounds.design, one feasible observable with both norm estimates from the band construction of BAND and balanced products (L5).",
+      "NoiseBank, physical per-setting laws, response and conversion with squared vector bias ≤ C/m and weighted sum of moment scales ≤ C T from SHARP §2, (L5), (L10).",
+      "KnownFactors.moment and .access, compensated per-setting moments with efficiency loss and access to the randomized readout for each known channel, SHARP §2 and SORTING §1.",
+      "KnownFactors.worstLaw, .gap and .factors. The dual contrast, shared hostile channel and one-copy decomposition with cost C η/T² are the optical inputs from SHARP §§3–4. Finite tensor readouts can converge to the original laws."
+    ]
+  },
+  {
+    "name": "Img.disk_factored",
+    "paper": "disk_run, S:diskJ, S:diskTV, S:diskcam2",
+    "conditional_on": [
+      "DiskFactors.width, .quantum and .factors. The packet directions, L¹ bound and one-copy matrix decomposition with cost C s_k²/(p√m) come from S:diskpacket, S:diskJ and the proof of S:diskTV. Finite tensor readouts may converge to the given laws.",
+      "DiskFactors.ports, .accessible, .fixed, the accessible fixed network with binom(m+2,2) categories and point-source score bounds from S:diskvariance and the one-draw estimates after thm:diskfalse.",
+      "DiskFactors.r, .radii, squared Gram radius bounds of S:diskcam1, using the Airy norm in S:diskGram.",
+      "DiskFactors.corrected, .edge, .central, .image, .individual, corrected harmonics and corrected packets with top projections and L¹ bounds and weighted image norms from S:diskcamest and the converse for S:diskcam2.",
+      "DiskFactors.estimator, pointwise score error and moment estimates from the projection and high-order camera estimator in S:diskcam2."
+    ]
+  },
+  {
+    "name": "Img.leakage_device",
+    "paper": "SHARP §§3–4, thm:noise (c)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.leakage_limit",
+    "paper": "SHARP §§3–4, thm:noise (c)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.schedule_test",
+    "paper": "SHARP §4, DETECTION model P",
+    "conditional_on": [
+      "SingleLeakage, the common-component decomposition of the contrast at one photon with squared factor norm and residual trace cost ≤ e and squared leakage trace norm ≤ ze, allowing finite truncation limits. This uses S5.5 of SHARP and the projection tail, before Poisson counting."
+    ]
+  },
+  {
+    "name": "Img.route_povm",
+    "paper": "SHARP §2, finite routing",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.protocol_noise",
+    "paper": "thm:noise (c), S:noise",
+    "conditional_on": [
+      "ProgramBounds.shot and .band, universal optical shot and band witness bounds from SHARP_TOOLS (L6), CUTOFF and BAND for feasible (S:program) observables.",
+      "ProgramBounds.design, one feasible observable with both norm estimates from the band construction of BAND and balanced products (L5).",
+      "NoiseBank, physical per-setting laws, response and conversion with squared vector bias ≤ C/m and weighted sum of moment scales ≤ C T from SHARP §2, (L5), (L10).",
+      "DarkOptics.born, .peak and .moment. The chosen clean observables are physical one-photon measurements with the spectral and moment bounds from SHARP §2.",
+      "DarkOptics.gap. The corrected positive contrast of SHARP §3 has target separation at least 0.7.",
+      "SingleLeakage, the common-component decomposition of the contrast at one photon with squared factor norm and residual trace cost ≤ e and squared leakage trace norm ≤ ze, allowing finite truncation limits. This uses S5.5 of SHARP and the projection tail, before Poisson counting. Here e = C/(40T²), absorbing 40 in the uniform constant."
+    ]
+  },
+  {
+    "name": "Img.observe",
+    "paper": "S:program and SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.shot_lower",
+    "paper": "S:purif, SHARP_TOOLS (L6)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.protocol_floor",
+    "paper": "S:purif and thm:noise (c)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.balanced_bank",
+    "paper": "thm:noise upper construction, SHARP_TOOLS",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_observable",
+    "paper": "thm:noise (c), SHARP §2",
+    "conditional_on": [
+      "ObservableBank. One chooses m Hermitian matrices with vector weights and offset. The operator norms are bounded by positive peaks, the sums of squared shot norm and z times squared peak by dᵢ², the weighted cost ∑‖wᵢ‖dᵢ by CT and the pointwise squared error by C/m. These are the optical design estimates in SHARP §2. The balanced version is proved in balanced_bank."
+    ]
+  },
+  {
+    "name": "Img.dark_balance",
+    "paper": "thm:noise (c), balanced products",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_small",
+    "paper": "thm:noise (c), S:noise below cutoff",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_dark",
+    "paper": "thm:noise (c), S:program and S:noise",
+    "conditional_on": [
+      "BandDesign.lower and .upper. The high-mode contrast bound and feasible band kernel from BAND.md bound the concrete objective from below by √(mz)/(C(1+d)S) and from above by C times programScale. The separate shot lower bound is proved.",
+      "ObservableBank. One chooses m Hermitian matrices with vector weights and offset. The operator norms are bounded by positive peaks, the sums of squared shot norm and z times squared peak by dᵢ², the weighted cost ∑‖wᵢ‖dᵢ by CT and the pointwise squared error by C/m. These are the optical design estimates in SHARP §2. The balanced version is proved in balanced_bank.",
+      "DarkOptics.gap. The corrected positive contrast of SHARP §3 has target separation at least 0.7.",
+      "SingleLeakage, the common-component decomposition of the contrast at one photon with squared factor norm and residual trace cost ≤ e and squared leakage trace norm ≤ ze, allowing finite truncation limits. This uses S5.5 of SHARP and the projection tail, before Poisson counting. Here e = C/(40T²), absorbing 40 in the uniform constant."
+    ]
+  },
+  {
+    "name": "Img.balanced_feasible",
+    "paper": "S:program, SHARP_TOOLS (L5)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.program_sandwich",
+    "paper": "SHARP §1, elementary upper and lower bounds",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.cutoff_program",
+    "paper": "thm:noise, S:program below cutoff",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_cutoff",
+    "paper": "thm:noise (c), S:noise below cutoff",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.camera_observable",
+    "paper": "SHARP_TOOLS (L9), SHARP §1",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.moment_bias",
+    "paper": "SHARP_TOOLS (L10), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optimal_bank",
+    "paper": "SHARP §2, SHARP_TOOLS (L5), (L9)–(L10)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.optimal_dark_upper",
+    "paper": "S:program and thm:noise (c), upper bound for all backgrounds",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.small_dual",
+    "paper": "SHARP §3, S5.5, common component",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.scale_dark_distance",
+    "paper": "thm:noise (c), S:noise at high background",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.scale_program",
+    "paper": "thm:noise (c), S:program",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.detector_converse",
+    "paper": "SHARP §3, S5.5, thm:noise (c)",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_program",
+    "paper": "thm:noise (c), S:program",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_law",
+    "paper": "thm:noise (c), S:noise",
+    "conditional_on": [
+      "BandDesign.lower and .upper. The high-mode contrast bound and feasible band kernel from BAND.md bound the concrete objective from below by √(mz)/(C(1+d)S) and from above by C times programScale. The separate shot lower bound is proved."
+    ]
+  },
+  {
+    "name": "Img.program_minimum",
+    "paper": "S:program",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.stray_bank",
+    "paper": "thm:noise (b), SHARP §2",
+    "conditional_on": [
+      "ObservableBank. One chooses m Hermitian matrices with vector weights and offset. The operator norms are bounded by positive peaks, the sums of squared shot norm and z times squared peak by dᵢ², the weighted cost ∑‖wᵢ‖dᵢ by CT and the pointwise squared error by C/m. These are the optical design estimates in SHARP §2. The balanced version is proved in balanced_bank."
+    ]
+  },
+  {
+    "name": "Img.stray_converse",
+    "paper": "thm:noise (b), SHARP §3",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.stray_program",
+    "paper": "thm:noise (b), S:program",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.stray_law",
+    "paper": "thm:noise (b), S:noise",
+    "conditional_on": [
+      "BandDesign.lower and .upper. The high-mode contrast bound and feasible band kernel from BAND.md bound the concrete objective from below by √(mz)/(C(1+d)S) and from above by C times programScale. The separate shot lower bound is proved."
+    ]
+  },
+  {
+    "name": "Img.spin_inverse",
+    "paper": "thm:noise (a), SHARP §2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.spin_converse",
+    "paper": "thm:noise (a), SHARP §3",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.spin_program",
+    "paper": "thm:noise (a), S:program",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.spin_law",
+    "paper": "thm:noise (a), S:noise",
+    "conditional_on": [
+      "BandDesign.lower and .upper. The high-mode contrast bound and feasible band kernel from BAND.md bound the concrete objective from below by √(mz)/(C(1+d)S) and from above by C times programScale. The separate shot lower bound is proved."
+    ]
+  },
+  {
+    "name": "Img.spin_density",
+    "paper": "thm:noise (a), source class of S:state",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.stray_density",
+    "paper": "thm:noise (b), source class of S:state",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.dark_density",
+    "paper": "thm:noise (c), source class of S:state",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.noise_window",
+    "paper": "thm:noise, evaluation before BAND estimates",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.noise_precision",
+    "paper": "thm:noise, consequence 2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.noise_ideal_iff",
+    "paper": "thm:noise, consequence 2",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.noise_exponent",
+    "paper": "thm:noise, consequences 2 and 3",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.product_measurement",
+    "paper": "S:state, tensor-product Born rule in sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.joint_repeat",
+    "paper": "S:state, sec:logproof",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.joint_iff",
+    "paper": "S:state and definition of n_Q",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.joint_estimate",
+    "paper": "S:state and definition of n_Q",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_iff",
+    "paper": "S:state and definition of n_Q",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.estimate_density",
+    "paper": "S:state, object class",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.full_density",
+    "paper": "S:state, object class",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.camera_density",
+    "paper": "S:state, object class",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.class_counts_equal",
+    "paper": "S:state, definition of both minima",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.extend_joint",
+    "paper": "S:state, completion of joint pupil measurements",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.restrict_joint",
+    "paper": "S:state, restriction to pupil fields",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.hilbert_iff",
+    "paper": "S:state, joint measurement model",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.observation_event",
+    "paper": "S:state, n-photon Born rule",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.observation_prob",
+    "paper": "S:state, n-photon Born rule",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.measure_estimate",
+    "paper": "S:state, joint measurement model",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.quantum_iff",
+    "paper": "S:state, definition of n_Q",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.quantum_minimum",
+    "paper": "S:state, definition of n_Q",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.quantum_density",
+    "paper": "S:state, source class",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_explicit",
+    "paper": "thm:log, S:Qexplicit, S:Dexplicit",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_photon_counts",
+    "paper": "thm:sharp, S:law, S:rm",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_precision",
+    "paper": "S:law, S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_log",
+    "paper": "thm:log",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.slit_inverse",
+    "paper": "S:inverse, thm:log",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.quantum_receiver",
+    "paper": "thm:ports, S:ports, S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.operator_label_pair",
+    "paper": "thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.operator_labels",
+    "paper": "thm:labels",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.operator_single",
+    "paper": "S:state, single-photon measurements",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.operator_ports",
+    "paper": "thm:ports, S:ports",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.main_slit",
+    "paper": "thm:sharp, thm:log, S:law and S:inverse",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.exact_calibration",
+    "paper": "thm:ports, S:N1 and calibration after S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.exact_port_risk",
+    "paper": "thm:ports, S:ports and S:reduce",
+    "conditional_on": []
+  },
+  {
+    "name": "Img.noise_small",
+    "paper": "thm:noise, consequence 1, sufficiency",
+    "conditional_on": []
+  }
+]

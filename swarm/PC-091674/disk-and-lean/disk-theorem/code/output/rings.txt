@@ -1,0 +1,7 @@
+exact jet checks through 35, 98 rational Gram tests, 34 sharp last ring pivots
+ m     normalized pure ring energy   portion from m <= R <= 1.1m
+  8          0.3639771                     0.0000000
+ 16          0.6804969                     0.0209726
+ 32          0.4142585                     0.0386667
+ 64          0.5897754                     0.0150771
+128          0.4544941                     0.0164280
