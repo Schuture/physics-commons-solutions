@@ -666,6 +666,179 @@ def bootstrap_pgls_slope(
     return out
 
 
+def bootstrap_pgls_reest_lambda(
+    X: np.ndarray,
+    y: np.ndarray,
+    C: np.ndarray,
+    B: int = 1000,
+    seed: int = 777,
+) -> Dict[str, np.ndarray | float]:
+    """
+    Full parametric PGLS bootstrap re-estimating Pagel's lambda by MLE on every replicate,
+    using exact O(n) spectral factorization of the phylogenetic correlation matrix
+    M = D^{-1/2} C D^{-1/2} so V(lam) = D^{1/2} Q diag(lam*mu + 1 - lam) Q^T D^{1/2}.
+    """
+    X = np.asarray(X, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    C = np.asarray(C, dtype=np.float64)
+    n = len(y)
+    fit0 = pgls_fit(X, y, C, model="lambda")
+    lam0 = float(fit0["phylo_param"])
+    beta0 = fit0["beta"]
+
+    d_diag = np.diag(C)
+    d_sqrt = np.sqrt(d_diag)
+    inv_d_sqrt = 1.0 / d_sqrt
+    M = (C * inv_d_sqrt[:, None]) * inv_d_sqrt[None, :]
+    eigvals, Q = linalg.eigh(M)
+    eigvals = np.maximum(eigvals, 1e-12)
+    QtX = Q.T @ (X * inv_d_sqrt[:, None])
+    logdet_D = float(np.sum(np.log(d_diag)))
+
+    V0 = lam0 * C
+    np.fill_diagonal(V0, d_diag)
+    L0 = linalg.cholesky(V0, lower=True)
+    resid0 = y - X @ beta0
+    z0 = linalg.solve_triangular(L0, resid0, lower=True)
+    sigma2_ml = float(z0 @ z0) / n
+
+    def _fit_fast(y_vec: np.ndarray) -> Tuple[float, float]:
+        Qty = Q.T @ (y_vec * inv_d_sqrt)
+
+        def neg_ll(lam: float) -> float:
+            dlam = lam * eigvals + (1.0 - lam)
+            w = 1.0 / dlam
+            XtWX = QtX.T @ (w[:, None] * QtX)
+            XtWy = QtX.T @ (w * Qty)
+            b = linalg.solve(XtWX, XtWy, assume_a="pos")
+            r = Qty - QtX @ b
+            rss = float(np.sum(w * r * r))
+            return 0.5 * (n * math.log(rss / n) + logdet_D + float(np.sum(np.log(dlam))))
+
+        res = optimize.minimize_scalar(neg_ll, bounds=(1e-6, 1.0 - 1e-6), method="bounded", options={"xatol": 1e-5})
+        lam_b = float(res.x)
+        w = 1.0 / (lam_b * eigvals + (1.0 - lam_b))
+        b = linalg.solve(QtX.T @ (w[:, None] * QtX), QtX.T @ (w * Qty), assume_a="pos")
+        return lam_b, float(b[1])
+
+    rng = np.random.default_rng(seed)
+    b_draws = np.empty(B, dtype=np.float64)
+    l_draws = np.empty(B, dtype=np.float64)
+    mu0 = X @ beta0
+    sd0 = math.sqrt(sigma2_ml)
+    for b in range(B):
+        ysim = mu0 + sd0 * (L0 @ rng.standard_normal(n))
+        l_draws[b], b_draws[b] = _fit_fast(ysim)
+
+    return {
+        "B": int(B),
+        "beta_draws": b_draws,
+        "lam_draws": l_draws,
+        "beta_mean": float(b_draws.mean()),
+        "beta_sd": float(b_draws.std(ddof=1)),
+        "beta_ci95_lo": float(np.percentile(b_draws, 2.5)),
+        "beta_ci95_hi": float(np.percentile(b_draws, 97.5)),
+        "lam_mean": float(l_draws.mean()),
+        "lam_sd": float(l_draws.std(ddof=1)),
+        "lam_ci95_lo": float(np.percentile(l_draws, 2.5)),
+        "lam_ci95_hi": float(np.percentile(l_draws, 97.5)),
+    }
+
+
+def ols_cluster_cr1(x: np.ndarray, y: np.ndarray, clusters: np.ndarray) -> Dict[str, float]:
+    """Simple OLS y = a + b*x with both HC3 and CR1 cluster-robust standard errors."""
+    x = np.asarray(x, dtype=np.float64)
+    y = np.asarray(y, dtype=np.float64)
+    clusters = np.asarray(clusters)
+    X = np.column_stack([np.ones(len(x)), x])
+    hc3 = ols_hc3(X, y)
+    beta = hc3["beta"]
+    e = hc3["resid"]
+    XtX_inv = linalg.inv(X.T @ X)
+    n, k = X.shape
+    uniq = np.unique(clusters)
+    G = len(uniq)
+    meat = np.zeros((k, k), dtype=np.float64)
+    for g in uniq:
+        m = clusters == g
+        sg = X[m].T @ e[m]
+        meat += np.outer(sg, sg)
+    scale = (G / (G - 1.0)) * ((n - 1.0) / (n - k))
+    cov_cr1 = scale * (XtX_inv @ meat @ XtX_inv)
+    return {
+        "n": int(n),
+        "n_clusters": int(G),
+        "beta": float(beta[1]),
+        "se_hc3": float(hc3["se_hc3"][1]),
+        "se_cluster_cr1": float(math.sqrt(cov_cr1[1, 1])),
+        "r2": float(hc3["r2"]),
+    }
+
+
+def pic_bm_regression(
+    root: TreeNode, taxa: List[str], x: np.ndarray, y: np.ndarray
+) -> Dict[str, float]:
+    """
+    Independent Felsenstein (1985) Phylogenetic Independent Contrasts (PIC)
+    post-order pruning algorithm (zero VCV construction or matrix inversion).
+    Sequentially resolves polytomies via zero-length internal edges, which is
+    algebraically identical to Brownian-Motion PGLS (Garland & Ives 2000).
+    """
+    x_map = {t: float(v) for t, v in zip(taxa, x)}
+    y_map = {t: float(v) for t, v in zip(taxa, y)}
+    cx_list: List[float] = []
+    cy_list: List[float] = []
+
+    def _prune(node: TreeNode) -> Optional[Tuple[float, float, float]]:
+        if not node.children:
+            if node.name in x_map:
+                return (x_map[node.name], y_map[node.name], float(node.length))
+            return None
+        active: List[Tuple[float, float, float]] = []
+        for ch in node.children:
+            res = _prune(ch)
+            if res is not None:
+                active.append(res)
+        if not active:
+            return None
+        if len(active) == 1:
+            xm, ym, vm = active[0]
+            return (xm, ym, vm + float(node.length))
+        xm, ym, vm = active[0]
+        for x2, y2, v2 in active[1:]:
+            vsum = vm + v2
+            if vsum <= 0.0:
+                raise ValueError("Zero-variance phylogenetic contrast encountered")
+            sd = math.sqrt(vsum)
+            cx_list.append((xm - x2) / sd)
+            cy_list.append((ym - y2) / sd)
+            w1 = v2 / vsum
+            w2 = vm / vsum
+            xm = w1 * xm + w2 * x2
+            ym = w1 * ym + w2 * y2
+            vm = (vm * v2) / vsum
+        return (xm, ym, vm + float(node.length))
+
+    root_state = _prune(root)
+    if root_state is None or len(cx_list) < 2:
+        raise ValueError("Insufficient matched taxa for PIC regression")
+    cx = np.asarray(cx_list, dtype=np.float64)
+    cy = np.asarray(cy_list, dtype=np.float64)
+    denom = float(np.dot(cx, cx))
+    beta = float(np.dot(cx, cy) / denom)
+    resid = cy - beta * cx
+    s2 = float(np.dot(resid, resid) / (len(cx) - 1))
+    se_beta = math.sqrt(s2 / denom)
+    x_root, y_root, _ = root_state
+    intercept = float(y_root - beta * x_root)
+    return {
+        "n_contrasts": float(len(cx)),
+        "beta": beta,
+        "se": se_beta,
+        "intercept": intercept,
+    }
+
+
 # =============================================================================
 # 6. Synthetic Ground-Truth Validation Suite
 # =============================================================================
@@ -759,6 +932,21 @@ def run_synthetic_validation() -> Dict[str, Dict[str, float]]:
         "passed": float(abs(float(ln_f["beta"]) - true_beta_u) < 3.0 * float(ln_f["se_beta"])
                         and abs(float(ln_f["delta"]) - true_delta_u) < 3.0 * float(ln_f["se_delta"])
                         and ln_f["bic"] < ln_2["bic"] - 10.0),
+    }
+
+    # --- Test D: Independent Felsenstein (1985) PIC pruning vs PGLS-BM exact equivalence ---
+    synth_root = parse_newick(synth_nwk)
+    fit_bm_s = pgls_fit(X, y, C_s, model="bm")
+    pic_s = pic_bm_regression(synth_root, taxa_s, x, y)
+    pic_beta_err = abs(float(fit_bm_s["beta"][1]) - pic_s["beta"])
+    pic_se_err = abs(float(fit_bm_s["se"][1]) - pic_s["se"])
+    pic_int_err = abs(float(fit_bm_s["beta"][0]) - pic_s["intercept"])
+    report["pic_pgls_bm_equivalence"] = {
+        "n_contrasts": pic_s["n_contrasts"],
+        "beta_abs_diff": pic_beta_err,
+        "se_abs_diff": pic_se_err,
+        "intercept_abs_diff": pic_int_err,
+        "passed": float(pic_beta_err < 1e-12 and pic_se_err < 1e-12 and pic_int_err < 1e-11),
     }
 
     return report

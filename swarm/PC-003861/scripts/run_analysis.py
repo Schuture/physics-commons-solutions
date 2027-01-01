@@ -10,11 +10,17 @@ Audit-hardened version incorporating all independent verification refinements:
   - Excludes the PanTHERIA 1,000x transcription outlier (Acrobates_pygmaeus, 83.4 W for 14 g)
     in primary PanTHERIA analysis (n=572), while preserving raw n=573 as sensitivity.
   - Uses exact 1-to-1 FHWA22 x TTI24 matching (490/490 clean UAs, 0 duplicates).
-  - Separates Banavar service work F (DVMT) from trip flux Q (Auto_Commuters), testing exact
-    paired bounds (DVMT <= L_lane; Auto_Commuters <= L_lane / A^0.5) and direct routing
-    locality tau_trip = 2 * beta(DVMT / Auto_Commuters) / alpha_A.
-  - Computes exact paired Bettencourt residuals ln(L / sqrt(A*N)) ~ ln N, joint HC3 Wald
-    chi^2(2) tests of (gamma_A, gamma_N) = (0.5, 0.5), and country-clustered CR1 SEs for IBNET.
+  - Separates Banavar service work F (DVMT) from delivered trip flux Q (Auto_Commuters),
+    testing exact paired bounds (DVMT <= L_lane; Auto_Commuters <= L_lane / A^0.5),
+    strictly homologous trip-flux per lane (Auto_Commuters / L_lane), peak speed
+    degradation (TTI Travel Time Index), and direct routing locality
+    tau_trip = 2 * beta(DVMT / Auto_Commuters) / alpha_A.
+  - Reproduces earlier US road/area benchmarks (Bettencourt 2013 Fig. 1A; Louf &
+    Barthelemy 2014 Table 1, including L / sqrt(A) ~ N^{0.42} vs naive 2D grid N^{0.50}),
+    decomposes built-up area vs population elasticities ln L = c + gamma_A ln A + gamma_N ln N
+    with joint HC3 Wald chi^2(2) tests vs (0.5, 0.5), checks Bettencourt (2013) Table 1
+    directly comparable centerline/lane relations without conflating built-up and
+    circumscribing area, and computes country-clustered CR1 SEs for IBNET.
 """
 from __future__ import annotations
 
@@ -219,6 +225,16 @@ def analyze_biology() -> Tuple[Dict, Dict[str, np.ndarray]]:
                 boot_draws[f"{store_boot_key}_pgls_lam"] = se.bootstrap_pgls_slope(
                     X_lin, ly, C, float(p_lam["phylo_param"]), B=10000, seed=202
                 )
+                if store_boot_key == "koko":
+                    reest = se.bootstrap_pgls_reest_lambda(X_lin, ly, C, B=1000, seed=777)
+                    boot_draws["koko_pgls_reest_lam"] = reest["beta_draws"]
+                    rec["pgls_reest_boot_beta_mean"] = reest["beta_mean"]
+                    rec["pgls_reest_boot_beta_sd"] = reest["beta_sd"]
+                    rec["pgls_reest_boot_ci95_lo"] = reest["beta_ci95_lo"]
+                    rec["pgls_reest_boot_ci95_hi"] = reest["beta_ci95_hi"]
+                    rec["pgls_reest_boot_lam_sd"] = reest["lam_sd"]
+                    rec["pgls_reest_boot_lam_ci95_lo"] = reest["lam_ci95_lo"]
+                    rec["pgls_reest_boot_lam_ci95_hi"] = reest["lam_ci95_hi"]
 
             if inv_temp_col is not None and inv_temp_col in sub_t.columns:
                 st_t = sub_t.dropna(subset=[inv_temp_col]).copy()
@@ -347,6 +363,56 @@ def analyze_biology() -> Tuple[Dict, Dict[str, np.ndarray]]:
     pd.DataFrame(vert_rows).to_csv(os.path.join(TAB_DIR, "bio_vertebrate_controls.csv"), index=False)
     out["vertebrate_controls"] = vert_rows
 
+    # Direct species-level PGLS verification of mammalian cardiovascular/respiratory capacity
+    # & paired metabolic flux per unit heart/lung mass (Navarrete et al. 2011, Nature 480:91-93)
+    nav = pd.read_csv(os.path.join(DATA_DIR, "bio_navarrete2011_organs.csv"))
+    nav_ex = nav[(nav["bmr_mlo2h"] > 0) & (nav["has_substitute_bmr"] == 0)].copy()
+    nav_ex["bmr_per_heart"] = (nav_ex["bmr_mlo2h"] / nav_ex["bm_bmr_g"]) / (nav_ex["heart_g"] / nav_ex["bm_org_g"])
+    nav_ex["bmr_per_lungs"] = (nav_ex["bmr_mlo2h"] / nav_ex["bm_bmr_g"]) / (nav_ex["lungs_g"] / nav_ex["bm_org_g"])
+    nav_koko = nav.merge(koko, on="species", how="inner")
+    nav_koko["bmr_per_heart"] = (nav_koko["bmr_W"] / nav_koko["mass_g"]) / (nav_koko["heart_g"] / nav_koko["bm_org_g"])
+    nav_koko["bmr_per_lungs"] = (nav_koko["bmr_W"] / nav_koko["mass_g"]) / (nav_koko["lungs_g"] / nav_koko["bm_org_g"])
+
+    nav_specs = [
+        ("Nav2011_HeartMass_vs_BodyMass", nav, "bm_org_g", "heart_g"),
+        ("Nav2011_HeartMass_vs_FatFreeMass", nav, "ffbm_g", "heart_g"),
+        ("Nav2011_LungsMass_vs_BodyMass", nav, "bm_org_g", "lungs_g"),
+        ("Nav2011_Exact55_BMR_vs_BMBMR", nav_ex, "bm_bmr_g", "bmr_mlo2h"),
+        ("Nav2011_Exact55_Paired_BMR_over_Heart", nav_ex, "bm_org_g", "bmr_per_heart"),
+        ("Nav2011_Exact55_Paired_BMR_over_Lungs", nav_ex, "bm_org_g", "bmr_per_lungs"),
+        ("Nav2011_x_Koko41_HeartMass_vs_BodyMass", nav_koko, "bm_org_g", "heart_g"),
+        ("Nav2011_x_Koko41_Paired_BMR_over_Heart", nav_koko, "bm_org_g", "bmr_per_heart"),
+        ("Nav2011_x_Koko41_Paired_BMR_over_Lungs", nav_koko, "bm_org_g", "bmr_per_lungs"),
+    ]
+    nav_rows = []
+    print("  --- Navarrete et al. (2011, Nature) Mammalian Heart/Lung Capacity & Paired BMR/Organ ---")
+    for nlbl, ndf, xcol, ycol in nav_specs:
+        sub = ndf.dropna(subset=[xcol, ycol]).copy()
+        sub = sub[(sub[xcol] > 0) & (sub[ycol] > 0)].drop_duplicates("species")
+        ols = se.fit_power_law_ols_and_curvature(sub[xcol], sub[ycol])
+        taxa, C = se.tree_to_vcv(full_root, sub["species"].tolist())
+        st = sub.set_index("species").loc[taxa].reset_index()
+        lx = np.log(st[xcol].to_numpy(dtype=float))
+        ly = np.log(st[ycol].to_numpy(dtype=float))
+        pl = se.pgls_fit(np.column_stack([np.ones(len(lx)), lx]), ly, C, model="lambda")
+        nav_rows.append({
+            "metric": nlbl,
+            "n": int(len(sub)),
+            "n_phylo": int(len(taxa)),
+            "mass_decades": float(ols["x_decades"]),
+            "ols_beta": float(ols["beta"]),
+            "ols_se_hc3": float(ols["se_hc3"]),
+            "ols_r2": float(ols["r2"]),
+            "pgls_lam_beta": float(pl["beta"][1]),
+            "pgls_lam_se": float(pl["se"][1]),
+            "pgls_lam_val": float(pl["phylo_param"]),
+            "pgls_z_vs_0": float(pl["beta"][1] / pl["se"][1]),
+        })
+        print(f"    {nlbl:40s} n={len(sub):3d}(ph={len(taxa):3d}) | OLS={ols['beta']:+.4f}+/-{ols['se_hc3']:.4f} | "
+              f"PGLS(lam={pl['phylo_param']:.2f})={pl['beta'][1]:+.4f}+/-{pl['se'][1]:.4f}")
+    pd.DataFrame(nav_rows).to_csv(os.path.join(TAB_DIR, "bio_navarrete_cardiorespiratory.csv"), index=False)
+    out["navarrete_cardiorespiratory"] = nav_rows
+
     return out, boot_draws
 
 
@@ -444,18 +510,23 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
         fit_urban_pair("UA22_Freeway_DVMT_ServiceWork", fwy_valid["pop"], fwy_valid["dvmt_fwy"], None),
         fit_urban_pair("UA22_Load_DVMT_per_LaneMi", ua22["pop"], ua22["dvmt_total"] * 1000.0 / ua22["lane_mi_state_class"], "ua22_load"),
         fit_urban_pair("UA22_ADT_per_FreewayLane_Direct", fwy_valid_5["pop"], fwy_valid_5["adt_per_fwy_lane"], "ua22_adt_fwylane"),
+        fit_urban_pair("UA22_L_road_over_sqrtA", ua22["pop"], ua22["mi_total"] / np.sqrt(ua22["land_area_sqmi"]), None),
+        fit_urban_pair("UA22_L_lane_over_sqrtA", ua22["pop"], ua22["lane_mi_state_class"] / np.sqrt(ua22["land_area_sqmi"]), None),
+        fit_urban_pair("UA22_DVMT_over_sqrtA", ua22["pop"], ua22["dvmt_total"] / np.sqrt(ua22["land_area_sqmi"]), None),
+        fit_urban_pair("UA22_L_road_over_A", ua22["pop"], ua22["mi_total"] / ua22["land_area_sqmi"], None),
+        fit_urban_pair("UA22_L_lane_over_A", ua22["pop"], ua22["lane_mi_state_class"] / ua22["land_area_sqmi"], None),
     ]
     for fc in ["interstate", "ofe", "opa", "minor_art", "maj_coll", "min_coll", "local"]:
         sub_fc = ua22[ua22[f"mi_{fc}"] > 0]
         ua_metrics.append(fit_urban_pair(f"UA22_Tier_Miles_{fc}", sub_fc["pop"], sub_fc[f"mi_{fc}"], None))
     pd.DataFrame(ua_metrics).to_csv(os.path.join(TAB_DIR, "urban_fhwa2022_observables.csv"), index=False)
     out["fhwa2022_observables"] = ua_metrics
-    for r in ua_metrics[:15]:
+    for r in ua_metrics[:20]:
         print(f"    {r['metric']:34s} n={r['n']:3d} | OLS={r['ols_beta']:.4f}+/-{r['ols_se_hc3']:.4f} | "
               f"Leit={r['leitao_ln_free_beta']:.4f}+/-{r['leitao_ln_free_se']:.4f} (d={r['leitao_ln_free_delta']:.2f}, "
               f"dBIC_f={r['leitao_delta_bic_free_vs_fixed']:+.1f}, G-LN={r['delta_bic_gauss_minus_ln']:+.1f}) | R2={r['ols_r2']:.3f}")
 
-    # 2b. Multi-boundary delineations (with exact paired Bettencourt test & joint Wald chi2(2) test!)
+    # 2b. Multi-boundary delineations (naive 2D grid L/sqrt(A) check & bivariate (gamma_A, gamma_N) decomposition)
     print("\n  --- Multi-Boundary Delineation Comparison (2022 US + 2025 UK) ---")
     uk_urb = uk[uk["urban_road_share"] >= 0.70].copy()
     uk_urb85 = uk[uk["urban_road_share"] >= 0.85].copy()
@@ -500,7 +571,9 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
         lnLl_v = np.log(np.asarray(Ll[valid_mv], dtype=float))
         lnQ_v = np.log(np.asarray(Q_s[valid_mv], dtype=float))
 
-        # Exact paired Bettencourt space-filling test: ln(L / sqrt(A*N)) ~ ln N
+        # Exact paired naive 2D nearest-neighbor grid test (Louf & Barthelemy 2014 Table 1):
+        # L_road / sqrt(A) ~ N^{0.5}  <=>  ln(L / sqrt(A*N)) ~ 0
+        paired_L_sqrtA = se.ols_hc3(np.column_stack([np.ones(len(lnN_v)), lnN_v]), lnL_v - 0.5 * lnA_v)
         paired_sf = se.ols_hc3(np.column_stack([np.ones(len(lnN_v)), lnN_v]), lnL_v - 0.5 * (lnA_v + lnN_v))
         paired_sf_b = float(paired_sf["beta"][1])
         paired_sf_se = float(paired_sf["se_hc3"][1])
@@ -512,7 +585,7 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
         paired_load_se = float(paired_load["se_hc3"][1])
         paired_load_z = paired_load_b / paired_load_se
 
-        # Multivariate geometric test: ln(L) = c + gamma_A * ln(A) + gamma_N * ln(N) + joint Wald chi^2(2) vs (0.5, 0.5)
+        # Multivariate geometric decomposition: ln(L) = c + gamma_A * ln(A) + gamma_N * ln(N) + joint Wald chi^2(2) vs (0.5, 0.5)
         mv = se.ols_hc3(np.column_stack([np.ones(len(lnN_v)), lnA_v, lnN_v]), lnL_v)
         diff_vec = mv["beta"][1:3] - np.array([0.5, 0.5])
         cov_2 = mv["cov_hc3"][1:3, 1:3]
@@ -532,12 +605,14 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
             "alpha_area_ols": fa["ols_beta"], "se_area_hc3": fa["ols_se_hc3"],
             "beta_w_ols": fw["ols_beta"], "se_w_hc3": fw["ols_se_hc3"],
             "beta_dvmt_ols": fq["ols_beta"], "se_dvmt_hc3": fq["ols_se_hc3"],
-            "pred_beta_L_geom": pred_L,
-            "resid_L_obs_minus_pred": paired_sf_b,
-            "paired_sf_se_hc3": paired_sf_se,
-            "paired_sf_z": paired_sf_z,
-            "pred_beta_lane_geom": pred_lane,
-            "resid_lane_obs_minus_pred": fl["ols_beta"] - pred_lane,
+            "beta_L_over_sqrtA_ols": float(paired_L_sqrtA["beta"][1]),
+            "se_L_over_sqrtA_hc3": float(paired_L_sqrtA["se_hc3"][1]),
+            "pred_beta_L_naive_grid": pred_L,
+            "resid_L_naive_grid": paired_sf_b,
+            "paired_grid_se_hc3": paired_sf_se,
+            "paired_grid_z": paired_sf_z,
+            "pred_beta_lane_naive_grid": pred_lane,
+            "resid_lane_naive_grid": fl["ols_beta"] - pred_lane,
             "paired_load_dvmt_minus_lane": paired_load_b,
             "paired_load_se_hc3": paired_load_se,
             "paired_load_z": paired_load_z,
@@ -550,7 +625,7 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
         }
         delin_rows.append(row)
         print(f"    {dname:30s} n={fc['n']:3d} | L={fc['ols_beta']:.4f} | Lane={fl['ols_beta']:.4f} (Leit={fl['leitao_ln_free_beta']:.4f}) | "
-              f"A={fa['ols_beta']:.4f} | sf_err={paired_sf_b:+.4f}(z={paired_sf_z:+.1f}) | mv=({mv['beta'][1]:.3f},{mv['beta'][2]:.3f}) R2={mv['r2']:.3f} W={wald_chi2:.1f}")
+              f"A={fa['ols_beta']:.4f} | L/sqrtA={paired_L_sqrtA['beta'][1]:.4f} (err={paired_sf_b:+.4f},z={paired_sf_z:+.1f}) | mv=({mv['beta'][1]:.3f},{mv['beta'][2]:.3f}) R2={mv['r2']:.3f} W={wald_chi2:.1f}")
 
     # UK DfT 2025 cross-national check (FIX: set lcol=None for urban-roads-only rows where lane-km is unavailable!)
     uk_rows = []
@@ -601,7 +676,8 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
             "beta_lane": fl["ols_beta"], "se_lane": fl["ols_se_hc3"],
             "beta_lane_leitao": fl["leitao_ln_free_beta"],
             "alpha_A": fa["ols_beta"], "se_A": fa["ols_se_hc3"],
-            "pred_beta_L": pred_L, "resid_L": fc["ols_beta"] - pred_L,
+            "beta_L_over_sqrtA": fc["ols_beta"] - 0.5 * fa["ols_beta"],
+            "pred_beta_L_naive_grid": pred_L, "resid_L_naive_grid": fc["ols_beta"] - pred_L,
             "beta_DVMT": fq["ols_beta"], "se_DVMT": fq["ols_se_hc3"],
             "beta_fwy_lane": ffw["ols_beta"], "beta_w_fwy": ffww["ols_beta"],
         })
@@ -629,7 +705,8 @@ def analyze_urban() -> Tuple[Dict, Dict[str, np.ndarray]]:
                 "beta_lane": fl["ols_beta"], "se_lane": fl["ols_se_hc3"],
                 "beta_lane_leitao": fl["leitao_ln_free_beta"],
                 "alpha_A": fa["ols_beta"],
-                "pred_beta_L": 0.5 * (1.0 + fa["ols_beta"]),
+                "beta_L_over_sqrtA": fc["ols_beta"] - 0.5 * fa["ols_beta"],
+                "pred_beta_L_naive_grid": 0.5 * (1.0 + fa["ols_beta"]),
             })
     pd.DataFrame(pc_rows).to_csv(os.path.join(TAB_DIR, "urban_pop_cutoffs.csv"), index=False)
     out["pop_cutoffs"] = pc_rows
@@ -680,7 +757,6 @@ def analyze_gap_and_convergence(bio_out: Dict, urb_out: Dict, bio_boots: Dict, u
             se_db = math.hypot(seU, seB)
             z_zero = db / se_db
             z_12th = (db - 1.0 / 12.0) / se_db
-            z_dim = (db - (-1.0 / 12.0)) / se_db
             ci_lo, ci_hi = db - 1.96 * se_db, db + 1.96 * se_db
             boot_lo, boot_hi = np.nan, np.nan
             if bbk in bio_boots and ubk in urb_boots:
@@ -695,7 +771,6 @@ def analyze_gap_and_convergence(bio_out: Dict, urb_out: Dict, bio_boots: Dict, u
                 "boot95_lo": float(boot_lo), "boot95_hi": float(boot_hi),
                 "z_vs_0": z_zero,
                 "z_vs_plus_1_12": z_12th,
-                "z_vs_minus_1_12_BanavarDim": z_dim,
             })
     pd.DataFrame(gap_rows).to_csv(os.path.join(TAB_DIR, "delta_beta_matrix.csv"), index=False)
     out["delta_beta_matrix"] = gap_rows
@@ -704,7 +779,7 @@ def analyze_gap_and_convergence(bio_out: Dict, urb_out: Dict, bio_boots: Dict, u
     for r in gap_rows:
         if r["bio_spec"] == "Koko2010_PGLS_lam (primary)":
             print(f"    {r['urb_spec']:42s} | bU={r['beta_U']:.4f} - bB={r['beta_B']:.4f} = {r['delta_beta']:+.4f} +/- {r['se_delta_beta']:.4f} "
-                  f"(z0={r['z_vs_0']:+.1f}, z_dim={r['z_vs_minus_1_12_BanavarDim']:+.1f})")
+                  f"(z0={r['z_vs_0']:+.1f}, z_+1/12={r['z_vs_plus_1_12']:+.1f})")
 
     conv_rows = []
     pairs_to_check = [
@@ -725,6 +800,15 @@ def analyze_gap_and_convergence(bio_out: Dict, urb_out: Dict, bio_boots: Dict, u
                 "ci95_lo": float(ci_lo), "ci95_hi": float(ci_hi),
                 "ci95_width": float(ci_hi - ci_lo),
             })
+    if "koko_pgls_reest_lam" in bio_boots:
+        r_arr = bio_boots["koko_pgls_reest_lam"]
+        ci_lo, ci_hi = np.percentile(r_arr, [2.5, 97.5])
+        conv_rows.append({
+            "quantity": "beta_B_Koko_PGLS_reest_lam", "B": int(len(r_arr)),
+            "mean": float(r_arr.mean()), "sd": float(r_arr.std(ddof=1)),
+            "ci95_lo": float(ci_lo), "ci95_hi": float(ci_hi),
+            "ci95_width": float(ci_hi - ci_lo),
+        })
     pd.DataFrame(conv_rows).to_csv(os.path.join(TAB_DIR, "bootstrap_convergence.csv"), index=False)
     out["bootstrap_convergence"] = conv_rows
     for r in conv_rows:
@@ -874,11 +958,33 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
     assert len(mt) == 490, f"Expected 490 clean 1-to-1 FHWA-TTI matches, got {len(mt)}"
 
     lnN = np.log(mt["pop_fhwa"].to_numpy())
+    lnN_tti = np.log(mt["pop_tti"].to_numpy())
     lnA = np.log(mt["land_area_sqmi"].to_numpy())
+    lnL_road = np.log(mt["mi_total"].to_numpy())
     lnQ_dvmt = np.log(mt["dvmt_total"].to_numpy())  # Banavar service work F = sum q_e l_e (thousands veh*mi/day)
     lnL_lane = np.log(mt["lane_mi_state_class"].to_numpy())
+    lnL_lane_up = np.log(mt["lane_mi_upper_widen"].to_numpy())
     lnQ_trips = np.log(mt["auto_commuters"].to_numpy())  # Proxy for delivered trip flux Q (commuters/day)
     lnDelay = np.log(mt["annual_delay_khrs"].to_numpy())
+    lnTTI = np.log(mt["travel_time_index"].to_numpy())
+
+    # 0. Strictly homologous delivered trip flux Q_trips & flux per unit lane capacity Q_trips / L_lane
+    reg_Q_trips_fhwa = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips)
+    leit_Q_trips_fhwa = se.leitao_mle_suite(mt["pop_fhwa"].to_numpy(), mt["auto_commuters"].to_numpy())
+    reg_Q_per_lane = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_lane)
+    leit_Q_per_lane = se.leitao_mle_suite(mt["pop_fhwa"].to_numpy(), mt["auto_commuters"].to_numpy() / mt["lane_mi_state_class"].to_numpy())
+    reg_Q_per_lane_tti = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_trips - lnL_lane)
+    reg_Q_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_lane_up)
+    reg_Q_per_road = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_trips - lnL_road)
+    reg_F_per_lane_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnL_lane_up)
+    reg_tti_speed = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnTTI)
+    # Transit-mode-share conservatism check: Auto_Commuters / pop_tti falls in transit-heavy megacities
+    reg_ac_share = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN_tti]), lnQ_trips - lnN_tti)
+    mt_no10 = mt.sort_values("pop_fhwa", ascending=False).iloc[10:]
+    reg_Q_per_lane_no10 = se.ols_hc3(
+        np.column_stack([np.ones(len(mt_no10)), np.log(mt_no10["pop_fhwa"].to_numpy())]),
+        np.log(mt_no10["auto_commuters"].to_numpy()) - np.log(mt_no10["lane_mi_state_class"].to_numpy()),
+    )
 
     # 1. Dimensionally exact Banavar service-work bound on DVMT: beta_DVMT <= beta_lane (paired test)
     reg_banavar_F = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnQ_dvmt - lnL_lane)
@@ -896,6 +1002,12 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
     tau_trip = 2.0 * b_trip / a_area
     # Direct regression of ln(DVMT / Auto_Commuters) on ln(A) also checks tau_trip/2 directly
     reg_trip_on_A = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnA]), lnQ_dvmt - lnQ_trips)
+
+    # Bettencourt (2013) Table 1 internal D=2 identity check (directly comparable centerline vs lane-miles,
+    # without conflating built-up area with circumscribing area):
+    # Table 1 gives lambda = 2/(2+H) and nu = 1 - H/(2(2+H)) = (1 + lambda)/2 for all H.
+    reg_bett_nu_lam_sc = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnL_lane - 0.5 * (lnL_road + lnN))
+    reg_bett_nu_lam_up = se.ols_hc3(np.column_stack([np.ones(len(mt)), lnN]), lnL_lane_up - 0.5 * (lnL_road + lnN))
 
     # 4. Matched congestion-load regressions (n=490 all; n_fwy5 for direct freeway ADT/lane)
     y_del_q = lnDelay - lnQ_dvmt
@@ -924,6 +1036,31 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
 
     out["matched_congestion_and_robustness"] = {
         "n_matched_fhwa_tti_clean": int(len(mt)),
+        "beta_Q_trips_auto_commuters_vs_pop_fhwa": float(reg_Q_trips_fhwa["beta"][1]),
+        "se_Q_trips_auto_commuters_hc3": float(reg_Q_trips_fhwa["se_hc3"][1]),
+        "leitao_Q_trips_vs_pop_fhwa": float(leit_Q_trips_fhwa["LN_free_d"]["beta"]),
+        "paired_Q_trips_per_lane": float(reg_Q_per_lane["beta"][1]),
+        "se_Q_trips_per_lane_hc3": float(reg_Q_per_lane["se_hc3"][1]),
+        "z_Q_trips_per_lane": float(reg_Q_per_lane["beta"][1] / reg_Q_per_lane["se_hc3"][1]),
+        "leitao_Q_trips_per_lane": float(leit_Q_per_lane["LN_free_d"]["beta"]),
+        "se_leitao_Q_trips_per_lane": float(leit_Q_per_lane["LN_free_d"]["se_beta"]),
+        "paired_Q_trips_per_lane_vs_pop_tti": float(reg_Q_per_lane_tti["beta"][1]),
+        "se_Q_trips_per_lane_vs_pop_tti": float(reg_Q_per_lane_tti["se_hc3"][1]),
+        "paired_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["beta"][1]),
+        "se_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["se_hc3"][1]),
+        "z_Q_trips_per_lane_upper_widen": float(reg_Q_per_lane_up["beta"][1] / reg_Q_per_lane_up["se_hc3"][1]),
+        "paired_Q_trips_per_centerline": float(reg_Q_per_road["beta"][1]),
+        "se_Q_trips_per_centerline_hc3": float(reg_Q_per_road["se_hc3"][1]),
+        "paired_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["beta"][1]),
+        "se_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["se_hc3"][1]),
+        "z_F_dvmt_per_lane_upper_widen": float(reg_F_per_lane_up["beta"][1] / reg_F_per_lane_up["se_hc3"][1]),
+        "beta_auto_commuter_share_vs_pop_tti": float(reg_ac_share["beta"][1]),
+        "se_auto_commuter_share_hc3": float(reg_ac_share["se_hc3"][1]),
+        "paired_Q_trips_per_lane_excl_top10": float(reg_Q_per_lane_no10["beta"][1]),
+        "se_Q_trips_per_lane_excl_top10": float(reg_Q_per_lane_no10["se_hc3"][1]),
+        "beta_tti_travel_time_index_vs_pop_fhwa": float(reg_tti_speed["beta"][1]),
+        "se_tti_travel_time_index_hc3": float(reg_tti_speed["se_hc3"][1]),
+        "z_tti_travel_time_index": float(reg_tti_speed["beta"][1] / reg_tti_speed["se_hc3"][1]),
         "banavar_F_dvmt_minus_lane": float(reg_banavar_F["beta"][1]),
         "banavar_F_se_hc3": float(reg_banavar_F["se_hc3"][1]),
         "banavar_F_z": float(reg_banavar_F["beta"][1] / reg_banavar_F["se_hc3"][1]),
@@ -954,20 +1091,131 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
     for k, v in out["matched_congestion_and_robustness"].items():
         print(f"    {k:46s}: {v}")
 
-    # 4c. Formal Summary of Unified Transport Model Tests (clean n=490)
+    # 4c. Formal Summary of Prior Reproductions & Mechanistic Model Tests (clean n=490)
     d22 = {r["delineation"]: r for r in urb_out["boundary_delineations"]}["US_UA_2022_Clean490"]
+    obs22 = {r["metric"]: r for r in urb_out["fhwa2022_observables"]}
+    tti24_map = {r["metric"]: r for r in out["tti_congestion"] if r["panel"] == "TTI_2024_clean"}
+
+    prior_rows = [
+        {
+            "observable": "Built-up UA land area A",
+            "prior_source": "Louf & Barthelemy (2014, arXiv:1401.8200, Table 1/2; 2010 Census n=3540)",
+            "prior_beta": 0.853, "prior_uncert": "0.011 (r2=0.93)",
+            "our_n": obs22["UA22_Net_Land_Area_sqmi"]["n"],
+            "our_ols_beta": obs22["UA22_Net_Land_Area_sqmi"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_Net_Land_Area_sqmi"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_Net_Land_Area_sqmi"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_Net_Land_Area_sqmi"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_Net_Land_Area_sqmi"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Total road lane-miles L_lane",
+            "prior_source": "Bettencourt (2013, Science 340:1438, Fig. 1A; 2006 FHWA n=415)",
+            "prior_beta": 0.849, "prior_uncert": "0.038 (95% CI, R2=0.65)",
+            "our_n": obs22["UA22_LaneMiles_StateClass"]["n"],
+            "our_ols_beta": obs22["UA22_LaneMiles_StateClass"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_LaneMiles_StateClass"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_LaneMiles_StateClass"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_LaneMiles_StateClass"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_LaneMiles_StateClass"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Road length / lane-miles L_N",
+            "prior_source": "Louf & Barthelemy (2014, Table 1; 2011 FHWA n=441)",
+            "prior_beta": 0.86, "prior_uncert": "0.02 (r2=0.92)",
+            "our_n": obs22["UA22_Centerline_Miles"]["n"],
+            "our_ols_beta": obs22["UA22_Centerline_Miles"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_Centerline_Miles"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_Centerline_Miles"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_Centerline_Miles"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_Centerline_Miles"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Road length / sqrt(Area) [naive grid = 0.50]",
+            "prior_source": "Louf & Barthelemy (2014, Table 1; 2011 FHWA n=441)",
+            "prior_beta": 0.42, "prior_uncert": "0.02 (r2=0.83)",
+            "our_n": obs22["UA22_L_road_over_sqrtA"]["n"],
+            "our_ols_beta": obs22["UA22_L_road_over_sqrtA"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_L_road_over_sqrtA"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_L_road_over_sqrtA"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_L_road_over_sqrtA"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_L_road_over_sqrtA"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Lane-miles / sqrt(Area) [naive grid = 0.50]",
+            "prior_source": "Louf & Barthelemy (2014, Table 1; 2011 FHWA n=441)",
+            "prior_beta": 0.42, "prior_uncert": "0.02 (r2=0.83)",
+            "our_n": obs22["UA22_L_lane_over_sqrtA"]["n"],
+            "our_ols_beta": obs22["UA22_L_lane_over_sqrtA"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_L_lane_over_sqrtA"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_L_lane_over_sqrtA"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_L_lane_over_sqrtA"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_L_lane_over_sqrtA"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Total daily vehicle-miles (DVMT / L_tot)",
+            "prior_source": "Louf & Barthelemy (2014, Table 2; 2011 FHWA n=441)",
+            "prior_beta": 1.03, "prior_uncert": "0.03 (r2=0.95)",
+            "our_n": obs22["UA22_Total_DVMT_ServiceWork"]["n"],
+            "our_ols_beta": obs22["UA22_Total_DVMT_ServiceWork"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_Total_DVMT_ServiceWork"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_Total_DVMT_ServiceWork"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_Total_DVMT_ServiceWork"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_Total_DVMT_ServiceWork"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "DVMT / sqrt(Area)",
+            "prior_source": "Louf & Barthelemy (2014, Table 1; 2011 FHWA n=441)",
+            "prior_beta": 0.60, "prior_uncert": "0.03 (r2=0.90)",
+            "our_n": obs22["UA22_DVMT_over_sqrtA"]["n"],
+            "our_ols_beta": obs22["UA22_DVMT_over_sqrtA"]["ols_beta"],
+            "our_ols_se_hc3": obs22["UA22_DVMT_over_sqrtA"]["ols_se_hc3"],
+            "our_ols_r2": obs22["UA22_DVMT_over_sqrtA"]["ols_r2"],
+            "our_leitao_beta": obs22["UA22_DVMT_over_sqrtA"]["leitao_ln_free_beta"],
+            "our_leitao_se": obs22["UA22_DVMT_over_sqrtA"]["leitao_ln_free_se"],
+        },
+        {
+            "observable": "Annual congestion delay (TTI UMR)",
+            "prior_source": "Louf & Barthelemy (2014, Table 2; 2012 TTI n=97)",
+            "prior_beta": 1.270, "prior_uncert": "0.067 (r2=0.97)",
+            "our_n": tti24_map["Annual_Congestion_Delay_hrs"]["n"],
+            "our_ols_beta": tti24_map["Annual_Congestion_Delay_hrs"]["ols_beta"],
+            "our_ols_se_hc3": tti24_map["Annual_Congestion_Delay_hrs"]["ols_se_hc3"],
+            "our_ols_r2": tti24_map["Annual_Congestion_Delay_hrs"]["ols_r2"],
+            "our_leitao_beta": tti24_map["Annual_Congestion_Delay_hrs"]["leitao_beta"],
+            "our_leitao_se": tti24_map["Annual_Congestion_Delay_hrs"]["leitao_se"],
+        },
+        {
+            "observable": "Excess congestion CO2 (TTI UMR 101-area)",
+            "prior_source": "Louf & Barthelemy (2014, Table 2; 2010 TTI n=101)",
+            "prior_beta": 1.262, "prior_uncert": "0.089 (r2=0.94)",
+            "our_n": tti24_map["Excess_CO2_Congestion"]["n"],
+            "our_ols_beta": tti24_map["Excess_CO2_Congestion"]["ols_beta"],
+            "our_ols_se_hc3": tti24_map["Excess_CO2_Congestion"]["ols_se_hc3"],
+            "our_ols_r2": tti24_map["Excess_CO2_Congestion"]["ols_r2"],
+            "our_leitao_beta": tti24_map["Excess_CO2_Congestion"]["leitao_beta"],
+            "our_leitao_se": tti24_map["Excess_CO2_Congestion"]["leitao_se"],
+        },
+    ]
+    pd.DataFrame(prior_rows).to_csv(os.path.join(TAB_DIR, "prior_us_reproduction_comparison.csv"), index=False)
+    out["prior_us_reproduction"] = prior_rows
+
     out["unified_model_tests"] = {
         "UA22_n_clean": d22["n"],
-        "UA22_alpha_A": d22["alpha_area_ols"],
-        "UA22_se_alpha_A": d22["se_area_hc3"],
+        "UA22_alpha_A_builtup": d22["alpha_area_ols"],
+        "UA22_se_alpha_A_builtup": d22["se_area_hc3"],
         "UA22_beta_L_obs": d22["beta_centerline_ols"],
-        "UA22_beta_L_pred_spacefilling": d22["pred_beta_L_geom"],
-        "UA22_paired_sf_resid": d22["resid_L_obs_minus_pred"],
-        "UA22_paired_sf_se_hc3": d22["paired_sf_se_hc3"],
-        "UA22_paired_sf_z": d22["paired_sf_z"],
+        "UA22_se_beta_L_obs": d22["se_centerline_hc3"],
+        "UA22_beta_L_leitao": d22["beta_centerline_leitao"],
+        "UA22_beta_L_over_sqrtA_obs": d22["beta_L_over_sqrtA_ols"],
+        "UA22_se_L_over_sqrtA_hc3": d22["se_L_over_sqrtA_hc3"],
+        "UA22_beta_L_pred_naive_grid": d22["pred_beta_L_naive_grid"],
+        "UA22_paired_naive_grid_resid": d22["resid_L_naive_grid"],
+        "UA22_paired_naive_grid_se_hc3": d22["paired_grid_se_hc3"],
+        "UA22_paired_naive_grid_z": d22["paired_grid_z"],
         "UA22_beta_w_stateclass": d22["beta_w_ols"],
         "UA22_beta_lane_obs": d22["beta_lane_ols"],
-        "UA22_beta_lane_pred_spacefilling_plus_w": d22["pred_beta_lane_geom"],
+        "UA22_beta_lane_leitao": d22["beta_lane_leitao"],
         "UA22_mv_gamma_A": d22["mv_gamma_A"],
         "UA22_mv_se_gamma_A": d22["mv_se_gamma_A"],
         "UA22_mv_gamma_N": d22["mv_gamma_N"],
@@ -975,6 +1223,20 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
         "UA22_mv_r2": d22["mv_r2"],
         "UA22_wald_chi2_05_05": d22["wald_chi2_05_05"],
         "UA22_wald_p_05_05": d22["wald_p_05_05"],
+        "UA22_L_road_over_A_ols": obs22["UA22_L_road_over_A"]["ols_beta"],
+        "UA22_L_road_over_A_se": obs22["UA22_L_road_over_A"]["ols_se_hc3"],
+        "bettencourt_table1_lambda_diff_vs_2_3": float(d22["beta_centerline_ols"] - 2.0 / 3.0),
+        "bettencourt_table1_lambda_z_vs_2_3": float((d22["beta_centerline_ols"] - 2.0 / 3.0) / d22["se_centerline_hc3"]),
+        "bettencourt_table1_generalH_paired_resid_stateclass": float(reg_bett_nu_lam_sc["beta"][1]),
+        "bettencourt_table1_generalH_se_stateclass": float(reg_bett_nu_lam_sc["se_hc3"][1]),
+        "bettencourt_table1_generalH_z_stateclass": float(reg_bett_nu_lam_sc["beta"][1] / reg_bett_nu_lam_sc["se_hc3"][1]),
+        "bettencourt_table1_generalH_paired_resid_upperwiden": float(reg_bett_nu_lam_up["beta"][1]),
+        "bettencourt_table1_generalH_se_upperwiden": float(reg_bett_nu_lam_up["se_hc3"][1]),
+        "bettencourt_table1_generalH_z_upperwiden": float(reg_bett_nu_lam_up["beta"][1] / reg_bett_nu_lam_up["se_hc3"][1]),
+        "UA22_beta_Q_trips_obs": out["matched_congestion_and_robustness"]["beta_Q_trips_auto_commuters_vs_pop_fhwa"],
+        "UA22_paired_Q_trips_per_lane": out["matched_congestion_and_robustness"]["paired_Q_trips_per_lane"],
+        "UA22_paired_Q_trips_per_lane_se": out["matched_congestion_and_robustness"]["se_Q_trips_per_lane_hc3"],
+        "UA22_paired_Q_trips_per_lane_z": out["matched_congestion_and_robustness"]["z_Q_trips_per_lane"],
         "UA22_beta_DVMT_service_work_obs": d22["beta_dvmt_ols"],
         "UA22_se_DVMT": d22["se_dvmt_hc3"],
         "UA22_Banavar_F_bound_beta_lane": d22["beta_lane_ols"],
@@ -987,9 +1249,376 @@ def analyze_mechanisms(urb_out: Dict) -> Dict:
     }
     print("\n  --- Unified Transport Model Test Summary (Clean FHWA 2022 UA, n=490) ---")
     for k, v in out["unified_model_tests"].items():
-        print(f"    {k:44s}: {v}")
+        print(f"    {k:52s}: {v}")
 
     return out
+
+
+# =============================================================================
+# PART 5: PROPERLY MATCHED BETTENCOURT (2013) TEST WITH TRUE CIRCUMSCRIBING AREAS
+# =============================================================================
+
+def analyze_circumscribing_bettencourt() -> Dict:
+    print("\n================ PART 5: TRUE CIRCUMSCRIBING-AREA TEST OF BETTENCOURT (2013) ================")
+    ua_raw = pd.read_csv(os.path.join(DATA_DIR, "fhwa_ua_2022.csv"))
+    ua_geom = pd.read_csv(os.path.join(DATA_DIR, "census_ua2010_circumscribing_areas.csv"))
+    ua_m = ua_raw.merge(ua_geom, on="ua_name", how="inner")
+    assert len(ua_m) == len(ua_raw), f"Expected {len(ua_raw)} UA geometry matches, got {len(ua_m)}"
+    ua_c = ua_m[~ua_m["ua_name"].isin(IL_SPLIT_FHWA)].copy()
+    ua_conus = ua_c[~ua_c["primary_state"].isin(["AK", "HI", "PR"])].copy()
+
+    msa_agg = pd.read_csv(os.path.join(DATA_DIR, "us_msa_agg_2022.csv"))
+    msa_geom = pd.read_csv(os.path.join(DATA_DIR, "census_msa2010_circumscribing_areas.csv"))
+    msa_agg["CBSA_int"] = msa_agg["CBSA"].astype(int)
+    msa_geom["CBSA_int"] = msa_geom["CBSA"].astype(int)
+    msa_m = msa_agg.merge(msa_geom.drop(columns=["CBSA"]), on="CBSA_int", how="inner")
+    assert len(msa_m) == len(msa_agg), f"Expected {len(msa_agg)} MSA geometry matches, got {len(msa_m)}"
+
+    specs = [
+        ("UA22_BuiltUp_Area", ua_c, "pop", "land_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_ConvexHull_Full", ua_c, "pop", "hull_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_MinRotatedRect_Full", ua_c, "pop", "mrr_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_MinBoundingCircle_Full", ua_c, "pop", "mbc_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_ConvexHull_MainPart", ua_c, "pop", "hull_main_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_MinBoundingCircle_MainPart", ua_c, "pop", "mbc_main_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_CONUS474_ConvexHull", ua_conus, "pop", "hull_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_CONUS474_MinBoundingCircle", ua_conus, "pop", "mbc_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_Pop200k_ConvexHull", ua_c[ua_c["pop"] >= 200000], "pop", "hull_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_Pop200k_MinBoundingCircle", ua_c[ua_c["pop"] >= 200000], "pop", "mbc_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_Pop300k_ConvexHull", ua_c[ua_c["pop"] >= 300000], "pop", "hull_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("UA22_Pop300k_MinBoundingCircle", ua_c[ua_c["pop"] >= 300000], "pop", "mbc_area_sqmi", "land_area_sqmi", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("MSA22_vs_UApop_ConvexHull", msa_m, "ua_pop_sum", "msa_hull_sqmi", "ua_area_sum", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("MSA22_vs_UApop_MinBoundingCircle", msa_m, "ua_pop_sum", "msa_mbc_sqmi", "ua_area_sum", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("MSA22_vs_MSApop2022_ConvexHull", msa_m, "msa_pop_2022", "msa_hull_sqmi", "ua_area_sum", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+        ("MSA22_vs_MSApop2022_MinBoundingCircle", msa_m, "msa_pop_2022", "msa_mbc_sqmi", "ua_area_sum", "mi_total", "lane_mi_state_class", "lane_mi_upper_widen"),
+    ]
+
+    rows = []
+    for lbl, df, ncol, acol, bcol, lcol, lanecol, laneupcol in specs:
+        N = df[ncol].to_numpy(dtype=float)
+        Ac = df[acol].to_numpy(dtype=float)
+        Ab = df[bcol].to_numpy(dtype=float)
+        Lr = df[lcol].to_numpy(dtype=float)
+        Ll = df[lanecol].to_numpy(dtype=float)
+        Lu = df[laneupcol].to_numpy(dtype=float)
+
+        ols_a = se.fit_power_law_ols_and_curvature(N, Ac)
+        leit_a = se.leitao_mle_suite(N, Ac)
+        a_ols, se_a = float(ols_a["beta"]), float(ols_a["se_hc3"])
+        a_leit, se_al = float(leit_a["LN_free_d"]["beta"]), float(leit_a["LN_free_d"]["se_beta"])
+
+        lnN = np.log(N)
+        lnAc = np.log(Ac)
+        lnAb = np.log(Ab)
+        lnLr = np.log(Lr)
+        lnLl = np.log(Ll)
+        lnLu = np.log(Lu)
+        X1 = np.column_stack([np.ones(len(lnN)), lnN])
+
+        # Filling fraction A_built / A_circ ~ N^delta (Bettencourt D=2, H=1 predicts +1/6)
+        if acol == bcol:
+            fill_beta, fill_se, fill_z = 0.0, 0.0, 0.0
+            fill_leit, fill_leit_se, fill_leit_z = 0.0, 0.0, 0.0
+        else:
+            r_fill = se.ols_hc3(X1, lnAb - lnAc)
+            fill_beta = float(r_fill["beta"][1])
+            fill_se = float(r_fill["se_hc3"][1])
+            fill_z = fill_beta / fill_se if fill_se > 0 else 0.0
+            lf_fill = se.leitao_mle_suite(N, Ab / Ac)["LN_free_d"]
+            fill_leit = float(lf_fill["beta"])
+            fill_leit_se = float(lf_fill["se_beta"])
+            fill_leit_z = fill_leit / fill_leit_se if fill_leit_se > 0 else 0.0
+        # Bettencourt network area A_n ~ sqrt(A_circ * N) tested on lane-miles (state_class & upper_widen) and built-up area
+        r_lane = se.ols_hc3(X1, lnLl - 0.5 * (lnAc + lnN))
+        r_lane_up = se.ols_hc3(X1, lnLu - 0.5 * (lnAc + lnN))
+        r_built = se.ols_hc3(X1, lnAb - 0.5 * (lnAc + lnN))
+        lf_lane = se.leitao_mle_suite(N, Ll / np.sqrt(Ac * N))["LN_free_d"]
+        lf_lane_up = se.leitao_mle_suite(N, Lu / np.sqrt(Ac * N))["LN_free_d"]
+        lf_built = se.leitao_mle_suite(N, Ab / np.sqrt(Ac * N))["LN_free_d"]
+        # Bivariate lane-mile regression ln(L_lane) = c + gA*ln(A_circ) + gN*ln(N) + Wald test vs (0.5, 0.5)
+        mv_lane = se.ols_hc3(np.column_stack([np.ones(len(lnN)), lnAc, lnN]), lnLl)
+        dv = mv_lane["beta"][1:3] - np.array([0.5, 0.5])
+        w_chi2 = float(dv @ linalg.inv(mv_lane["cov_hc3"][1:3, 1:3]) @ dv)
+        w_p = float(stats.chi2.sf(w_chi2, df=2))
+        # Bettencourt Table 1 network length L_n ~ A_circ (lambda = alpha_circ)
+        r_len_ac = se.ols_hc3(X1, lnLr - lnAc)
+        lf_len_ac = se.leitao_mle_suite(N, Lr / Ac)["LN_free_d"]
+
+        row = {
+            "area_spec": lbl,
+            "n": int(len(df)),
+            "alpha_ols": a_ols,
+            "se_alpha_hc3": se_a,
+            "r2_alpha": float(ols_a["r2"]),
+            "alpha_leitao": a_leit,
+            "se_alpha_leitao": se_al,
+            "z_alpha_vs_2_3_ols": (a_ols - 2.0 / 3.0) / se_a,
+            "z_alpha_vs_2_3_leitao": (a_leit - 2.0 / 3.0) / se_al,
+            "implied_H_ols": 2.0 * (1.0 - a_ols) / a_ols,
+            "implied_H_leitao": 2.0 * (1.0 - a_leit) / a_leit,
+            "filling_frac_beta": fill_beta,
+            "filling_frac_se": fill_se,
+            "filling_frac_z": fill_z,
+            "filling_frac_leitao": fill_leit,
+            "filling_frac_leitao_se": fill_leit_se,
+            "filling_frac_leitao_z": fill_leit_z,
+            "pred_nu_sqrt_AcN": 0.5 * (1.0 + a_ols),
+            "paired_lane_resid": float(r_lane["beta"][1]),
+            "paired_lane_se": float(r_lane["se_hc3"][1]),
+            "paired_lane_z": float(r_lane["beta"][1] / r_lane["se_hc3"][1]),
+            "paired_lane_leitao": float(lf_lane["beta"]),
+            "paired_lane_leitao_se": float(lf_lane["se_beta"]),
+            "paired_lane_leitao_z": float(lf_lane["beta"] / lf_lane["se_beta"]),
+            "paired_lane_upper_resid": float(r_lane_up["beta"][1]),
+            "paired_lane_upper_se": float(r_lane_up["se_hc3"][1]),
+            "paired_lane_upper_z": float(r_lane_up["beta"][1] / r_lane_up["se_hc3"][1]),
+            "paired_lane_upper_leitao": float(lf_lane_up["beta"]),
+            "paired_lane_upper_leitao_se": float(lf_lane_up["se_beta"]),
+            "paired_lane_upper_leitao_z": float(lf_lane_up["beta"] / lf_lane_up["se_beta"]),
+            "paired_built_resid": float(r_built["beta"][1]),
+            "paired_built_se": float(r_built["se_hc3"][1]),
+            "paired_built_z": float(r_built["beta"][1] / r_built["se_hc3"][1]),
+            "paired_built_leitao": float(lf_built["beta"]),
+            "paired_built_leitao_se": float(lf_built["se_beta"]),
+            "paired_built_leitao_z": float(lf_built["beta"] / lf_built["se_beta"]),
+            "mv_lane_gamma_A": float(mv_lane["beta"][1]),
+            "mv_lane_se_A": float(mv_lane["se_hc3"][1]),
+            "mv_lane_gamma_N": float(mv_lane["beta"][2]),
+            "mv_lane_se_N": float(mv_lane["se_hc3"][2]),
+            "mv_lane_r2": float(mv_lane["r2"]),
+            "mv_lane_wald_05_05": w_chi2,
+            "mv_lane_wald_p": w_p,
+            "paired_Lroad_over_Acirc": float(r_len_ac["beta"][1]),
+            "paired_Lroad_over_Acirc_se": float(r_len_ac["se_hc3"][1]),
+            "paired_Lroad_over_Acirc_z": float(r_len_ac["beta"][1] / r_len_ac["se_hc3"][1]),
+            "paired_Lroad_over_Acirc_leitao": float(lf_len_ac["beta"]),
+            "paired_Lroad_over_Acirc_leitao_se": float(lf_len_ac["se_beta"]),
+            "paired_Lroad_over_Acirc_leitao_z": float(lf_len_ac["beta"] / lf_len_ac["se_beta"]),
+        }
+        rows.append(row)
+        print(f"    {lbl:38s} n={len(df):3d} | a={a_ols:.4f} (Leit={a_leit:.4f}, H={row['implied_H_ols']:.2f}) | "
+              f"fill={row['filling_frac_beta']:+.4f} | Lane/sqrt(AcN)={row['paired_lane_resid']:+.4f}(Leit={row['paired_lane_leitao']:+.4f}) | "
+              f"MV_lane=({row['mv_lane_gamma_A']:.3f},{row['mv_lane_gamma_N']:.3f}) | L/Ac={row['paired_Lroad_over_Acirc']:+.4f}")
+
+    pd.DataFrame(rows).to_csv(os.path.join(TAB_DIR, "urban_circumscribing_area_bettencourt.csv"), index=False)
+
+    # 5b. 2020 Census Urban Area Validation (full-res TIGER/Line 2022, eliminating 2010 hop/jump corridors)
+    print("\n  --- 2020 Census Urban Area Circumscribing-Area Validation (TIGER/Line 2022, no hop/jump) ---")
+    ua20 = pd.read_csv(os.path.join(DATA_DIR, "census_ua2020_circumscribing_areas.csv"))
+    c20_rows = []
+    for sub_lbl, sub in [
+        ("Census2020_Pop50k", ua20[ua20["POP20"] >= 50000]),
+        ("Census2020_Pop100k", ua20[ua20["POP20"] >= 100000]),
+        ("Census2020_Pop200k", ua20[ua20["POP20"] >= 200000]),
+        ("Census2020_Pop300k", ua20[ua20["POP20"] >= 300000]),
+        ("Census2020_Pop25k", ua20[ua20["POP20"] >= 25000]),
+        ("Census2020_Pop5k", ua20[ua20["POP20"] >= 5000]),
+        ("Census2020_All2644", ua20),
+    ]:
+        N20 = sub["POP20"].to_numpy(dtype=float)
+        Ab20 = sub["census_aland_sqmi"].to_numpy(dtype=float)
+        for m_lbl, col in [
+            ("BuiltUp_Land", "census_aland_sqmi"),
+            ("ConvexHull_Full", "hull_area_sqmi"),
+            ("MinRotatedRect_Full", "mrr_area_sqmi"),
+            ("MinBoundingCircle_Full", "mbc_area_sqmi"),
+            ("ConvexHull_MainPart", "hull_main_sqmi"),
+        ]:
+            Ac20 = sub[col].to_numpy(dtype=float)
+            o20 = se.fit_power_law_ols_and_curvature(N20, Ac20)
+            l20 = se.leitao_mle_suite(N20, Ac20)["LN_free_d"]
+            if col == "census_aland_sqmi":
+                fo_b, fo_se, fl_b = 0.0, 0.0, 0.0
+            else:
+                fo = se.fit_power_law_ols_and_curvature(N20, Ab20 / Ac20)
+                fl = se.leitao_mle_suite(N20, Ab20 / Ac20)["LN_free_d"]
+                fo_b, fo_se, fl_b = float(fo["beta"]), float(fo["se_hc3"]), float(fl["beta"])
+            c20_rows.append({
+                "sample": sub_lbl,
+                "area_metric": m_lbl,
+                "n": int(len(sub)),
+                "pop_decades": float(o20["x_decades"]),
+                "alpha_ols": float(o20["beta"]),
+                "se_alpha_hc3": float(o20["se_hc3"]),
+                "alpha_leitao": float(l20["beta"]),
+                "se_alpha_leitao": float(l20["se_beta"]),
+                "z_alpha_vs_2_3_ols": float((o20["beta"] - 2.0 / 3.0) / o20["se_hc3"]),
+                "z_alpha_vs_2_3_leitao": float((l20["beta"] - 2.0 / 3.0) / l20["se_beta"]),
+                "implied_H_ols": float(2.0 * (1.0 - o20["beta"]) / o20["beta"]),
+                "implied_H_leitao": float(2.0 * (1.0 - l20["beta"]) / l20["beta"]),
+                "filling_frac_ols": fo_b,
+                "filling_frac_se": fo_se,
+                "filling_frac_leitao": fl_b,
+                "quad_b2_ols": float(o20["quad_b2"]),
+            })
+            if sub_lbl in ("Census2020_Pop50k", "Census2020_Pop5k"):
+                print(f"    {sub_lbl:18s} {m_lbl:22s} n={len(sub):4d} | OLS={o20['beta']:.4f}+/-{o20['se_hc3']:.4f} | Leit={l20['beta']:.4f} | fill={fo_b:+.4f}")
+    pd.DataFrame(c20_rows).to_csv(os.path.join(TAB_DIR, "urban_census2020_circumscribing_validation.csv"), index=False)
+
+    # 5c. Contemporaneous 2024 TTI Population & State-Clustered CR1 (G=51) Sensitivity (n=490)
+    print("\n  --- Contemporaneous 2024 TTI Population & State-Clustered CR1 SE Sensitivity (n=490) ---")
+    tti24 = pd.read_csv(os.path.join(DATA_DIR, "tti_umr_2024.csv"))
+    mt = match_fhwa_tti_exact(ua_c, tti24)
+    st_arr = mt["primary_state"].to_numpy()
+    p10 = mt["pop_fhwa"].to_numpy(dtype=float)
+    p24 = mt["pop_tti"].to_numpy(dtype=float)
+    sens_specs = [
+        ("LaneMiles_StateClass", mt["lane_mi_state_class"].to_numpy(dtype=float), False),
+        ("LaneMiles_UpperWiden", mt["lane_mi_upper_widen"].to_numpy(dtype=float), False),
+        ("Centerline_Miles", mt["mi_total"].to_numpy(dtype=float), False),
+        ("BuiltUp_Land_Area", mt["land_area_sqmi"].to_numpy(dtype=float), False),
+        ("ConvexHull_Area", mt["hull_area_sqmi"].to_numpy(dtype=float), False),
+        ("MBC_Area", mt["mbc_area_sqmi"].to_numpy(dtype=float), False),
+        ("Total_DVMT", mt["dvmt_total"].to_numpy(dtype=float), False),
+        ("L_road_over_sqrtA_built", mt["mi_total"].to_numpy(dtype=float) / np.sqrt(mt["land_area_sqmi"].to_numpy(dtype=float)), False),
+        ("L_lane_over_sqrtA_built", mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["land_area_sqmi"].to_numpy(dtype=float)), False),
+        ("L_lane_over_sqrt_Ahull_N", mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["hull_area_sqmi"].to_numpy(dtype=float) * p10), True),
+        ("L_lane_over_sqrt_AMBC_N", mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["mbc_area_sqmi"].to_numpy(dtype=float) * p10), True),
+        ("A_built_over_A_hull", mt["land_area_sqmi"].to_numpy(dtype=float) / mt["hull_area_sqmi"].to_numpy(dtype=float), False),
+        ("Q_trips_over_L_lane", mt["auto_commuters"].to_numpy(dtype=float) / mt["lane_mi_state_class"].to_numpy(dtype=float), False),
+        ("DVMT_over_L_lane", mt["dvmt_total"].to_numpy(dtype=float) / mt["lane_mi_state_class"].to_numpy(dtype=float), False),
+        ("Travel_Time_Index", mt["travel_time_index"].to_numpy(dtype=float), False),
+    ]
+    sens_rows = []
+    for slbl, y10, uses_N_in_denom in sens_specs:
+        if uses_N_in_denom:
+            if "Ahull" in slbl:
+                y24 = mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["hull_area_sqmi"].to_numpy(dtype=float) * p24)
+            else:
+                y24 = mt["lane_mi_state_class"].to_numpy(dtype=float) / np.sqrt(mt["mbc_area_sqmi"].to_numpy(dtype=float) * p24)
+        else:
+            y24 = y10
+        c10 = se.ols_cluster_cr1(np.log(p10), np.log(y10), st_arr)
+        c24 = se.ols_cluster_cr1(np.log(p24), np.log(y24), st_arr)
+        l10 = se.leitao_mle_suite(p10, y10)["LN_free_d"]
+        l24 = se.leitao_mle_suite(p24, y24)["LN_free_d"]
+        sens_rows.append({
+            "observable": slbl,
+            "n": int(len(mt)),
+            "n_states": int(c10["n_clusters"]),
+            "beta_pop2010_ols": c10["beta"],
+            "se_pop2010_hc3": c10["se_hc3"],
+            "se_pop2010_state_cr1": c10["se_cluster_cr1"],
+            "cr1_over_hc3": c10["se_cluster_cr1"] / c10["se_hc3"],
+            "beta_pop2010_leitao": float(l10["beta"]),
+            "beta_pop2024_ols": c24["beta"],
+            "se_pop2024_hc3": c24["se_hc3"],
+            "se_pop2024_state_cr1": c24["se_cluster_cr1"],
+            "beta_pop2024_leitao": float(l24["beta"]),
+            "delta_beta_2024_minus_2010": c24["beta"] - c10["beta"],
+        })
+        print(f"    {slbl:26s}: b10={c10['beta']:+.4f} (HC3={c10['se_hc3']:.4f}, CR1={c10['se_cluster_cr1']:.4f}) | "
+              f"b24={c24['beta']:+.4f} (Leit24={l24['beta']:+.4f}, d={c24['beta']-c10['beta']:+.4f})")
+    pd.DataFrame(sens_rows).to_csv(os.path.join(TAB_DIR, "urban_pop_and_cluster_sensitivity.csv"), index=False)
+
+    # 5d. Official US Census ACS 2017-2021 All-Mode Commuting, Commute Time & Vertical Housing Structure (n=490)
+    print("\n  --- US Census ACS 2017-2021 All-Mode Commuting, Commute Time & Vertical Housing (n=490) ---")
+    acs = pd.read_csv(os.path.join(DATA_DIR, "census_acs2021_ua_commute_housing.csv"))
+    ma = ua_c.merge(acs.drop(columns=["UACE10"]), on="ua_name", how="inner")
+    assert len(ma) == 490, f"Expected 490 clean ACS matches, got {len(ma)}"
+    p_acs = ma["pop_acs21"].to_numpy(dtype=float)
+    p_f = ma["pop"].to_numpy(dtype=float)
+    hu_5p = (ma["hu_5_19"] + ma["hu_20_49"] + ma["hu_50plus"]).to_numpy(dtype=float)
+    hu_20p = (ma["hu_20_49"] + ma["hu_50plus"]).to_numpy(dtype=float)
+    mean_comm = ma["agg_commute_min"].to_numpy(dtype=float) / ma["commuters_all"].to_numpy(dtype=float)
+    share_1det = ma["hu_1det"].to_numpy(dtype=float) / ma["hu_total"].to_numpy(dtype=float)
+
+    acs_specs = [
+        ("ACS21_LaneMiles_vs_PopACS21", p_acs, ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_AllModes_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_Auto_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float)),
+        ("ACS21_Commuters_Transit_vs_PopACS21", p_acs, ma["commuters_transit"].to_numpy(dtype=float)),
+        ("ACS21_Agg_Commute_Min_vs_PopACS21", p_acs, ma["agg_commute_min"].to_numpy(dtype=float)),
+        ("ACS21_Mean_Commute_Min_vs_PopACS21", p_acs, mean_comm),
+        ("ACS21_Q_AllModes_over_L_lane_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Q_AllModes_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
+        ("ACS21_Q_Auto_over_L_lane_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_Q_Auto_over_L_lane_up_vs_PopACS21", p_acs, ma["commuters_auto"].to_numpy(dtype=float) / ma["lane_mi_upper_widen"].to_numpy(dtype=float)),
+        ("ACS21_Q_AllModes_over_L_lane_vs_PopFHWA", p_f, ma["commuters_all"].to_numpy(dtype=float) / ma["lane_mi_state_class"].to_numpy(dtype=float)),
+        ("ACS21_HU_Total_vs_PopACS21", p_acs, ma["hu_total"].to_numpy(dtype=float)),
+        ("ACS21_HU_1Detached_vs_PopACS21", p_acs, ma["hu_1det"].to_numpy(dtype=float)),
+        ("ACS21_Res_Buildings_Est_vs_PopACS21", p_acs, ma["res_bldg_est"].to_numpy(dtype=float)),
+        ("ACS21_HU_5plus_Multifam_vs_PopACS21", p_acs, hu_5p),
+        ("ACS21_HU_20plus_HighRise_vs_PopACS21", p_acs, hu_20p),
+        ("ACS21_HU_50plus_HighRise_vs_PopACS21", p_acs, ma["hu_50plus"].to_numpy(dtype=float)),
+        ("ACS21_Share_1Detached_vs_PopACS21", p_acs, share_1det),
+        ("ACS21_L_road_over_sqrt_A_Nacs", p_acs, ma["mi_total"].to_numpy(dtype=float) / np.sqrt(ma["land_area_sqmi"].to_numpy(dtype=float) * p_acs)),
+        ("ACS21_L_road_over_sqrt_A_Bres", p_acs, ma["mi_total"].to_numpy(dtype=float) / np.sqrt(ma["land_area_sqmi"].to_numpy(dtype=float) * ma["res_bldg_est"].to_numpy(dtype=float))),
+        ("ACS21_L_road_over_Bres", p_acs, ma["mi_total"].to_numpy(dtype=float) / ma["res_bldg_est"].to_numpy(dtype=float)),
+        ("ACS21_BuiltArea_per_ResBldg", p_acs, ma["land_area_sqmi"].to_numpy(dtype=float) / ma["res_bldg_est"].to_numpy(dtype=float)),
+        ("ACS21_DVMT_over_Q_Auto", p_acs, ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)),
+        ("ACS21_Implied_EffSpeed", p_acs, (ma["dvmt_total"].to_numpy(dtype=float) / ma["commuters_auto"].to_numpy(dtype=float)) / mean_comm),
+        ("ACS21_Agg_Pers_Income_All490", p_acs, ma["agg_inc_pers"].to_numpy(dtype=float)),
+        ("ACS21_Agg_HH_Income_All490", p_acs, ma["agg_inc_hh"].to_numpy(dtype=float)),
+        ("ACS21_Bett_G_Lane_All490", p_acs, (ma["agg_inc_pers"].to_numpy(dtype=float) / p_acs) * (ma["lane_mi_state_class"].to_numpy(dtype=float) / p_acs)),
+        ("ACS21_Bett_G_LaneUp_All490", p_acs, (ma["agg_inc_pers"].to_numpy(dtype=float) / p_acs) * (ma["lane_mi_upper_widen"].to_numpy(dtype=float) / p_acs)),
+        ("ACS21_Bett_G_Built_All490", p_acs, (ma["agg_inc_pers"].to_numpy(dtype=float) / p_acs) * (ma["land_area_sqmi"].to_numpy(dtype=float) / p_acs)),
+        ("ACS21_Agg_Pers_Income_50States", ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float), ma.loc[ma["primary_state"] != "PR", "agg_inc_pers"].to_numpy(dtype=float)),
+        ("ACS21_Bett_G_Lane_50States", ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float), (ma.loc[ma["primary_state"] != "PR", "agg_inc_pers"].to_numpy(dtype=float) / ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float)) * (ma.loc[ma["primary_state"] != "PR", "lane_mi_state_class"].to_numpy(dtype=float) / ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float))),
+        ("ACS21_Bett_G_Built_50States", ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float), (ma.loc[ma["primary_state"] != "PR", "agg_inc_pers"].to_numpy(dtype=float) / ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float)) * (ma.loc[ma["primary_state"] != "PR", "land_area_sqmi"].to_numpy(dtype=float) / ma.loc[ma["primary_state"] != "PR", "pop_acs21"].to_numpy(dtype=float))),
+    ]
+    # Also replicate Bettencourt (2013, Fig. 1A inset) at the MSA scale using official BEA 2022 GDP & ACS MSA income
+    bea_msa = pd.read_csv(os.path.join(DATA_DIR, "bea_msa2022_gdp_acs_income.csv"))
+    bea_msa["CBSA_int"] = bea_msa["CBSA"].astype(int)
+    mg = msa_m.merge(bea_msa.drop(columns=["CBSA"]), on="CBSA_int", how="inner")
+    mg_bea = mg[(mg["n_cnty"] == mg["n_cnty_bea"]) & (mg["gdp_2022_k"] > 0)].copy()
+    mg_acs = mg[(mg["acs_inc_msa"] > 0) & (mg["acs_pop_msa"] > 0)].copy()
+    p_m = mg_bea["msa_pop_2022"].to_numpy(dtype=float)
+    y_m = mg_bea["gdp_2022_k"].to_numpy(dtype=float)
+    l_m = mg_bea["lane_mi_state_class"].to_numpy(dtype=float)
+    a_m = mg_bea["ua_area_sum"].to_numpy(dtype=float)
+    p_ma = mg_acs["acs_pop_msa"].to_numpy(dtype=float)
+    y_ma = mg_acs["acs_inc_msa"].to_numpy(dtype=float)
+    l_ma = mg_acs["lane_mi_state_class"].to_numpy(dtype=float)
+    acs_specs.extend([
+        ("MSA_BEA22_GDP_vs_MSApop", p_m, y_m),
+        ("MSA_BEA22_LaneMiles_vs_MSApop", p_m, l_m),
+        ("MSA_BEA22_Bett_G_GDP_Lane", p_m, (y_m / p_m) * (l_m / p_m)),
+        ("MSA_BEA22_Bett_G_GDP_Built", p_m, (y_m / p_m) * (a_m / p_m)),
+        ("MSA_ACS21_PersInc_vs_ACSpop", p_ma, y_ma),
+        ("MSA_ACS21_Bett_G_Inc_Lane", p_ma, (y_ma / p_ma) * (l_ma / p_ma)),
+    ])
+    acs_rows = []
+    for albl, xarr, yarr in acs_specs:
+        ok = (xarr > 0) & (yarr > 0) & np.isfinite(xarr) & np.isfinite(yarr)
+        o = se.fit_power_law_ols_and_curvature(xarr[ok], yarr[ok])
+        l = se.leitao_mle_suite(xarr[ok], yarr[ok])["LN_free_d"]
+        acs_rows.append({
+            "metric": albl, "n": int(ok.sum()),
+            "ols_beta": float(o["beta"]), "ols_se_hc3": float(o["se_hc3"]),
+            "ols_z": float(o["beta"] / o["se_hc3"]), "ols_r2": float(o["r2"]),
+            "leitao_beta": float(l["beta"]), "leitao_se": float(l["se_beta"]),
+        })
+    pd.DataFrame(acs_rows).to_csv(os.path.join(TAB_DIR, "urban_acs2021_commute_housing.csv"), index=False)
+
+    lnL_a = np.log(ma["mi_total"].to_numpy(dtype=float))
+    lnA_a = np.log(ma["land_area_sqmi"].to_numpy(dtype=float))
+    lnN_a = np.log(p_acs)
+    lnB_a = np.log(ma["res_bldg_est"].to_numpy(dtype=float))
+    lnS1_a = np.log(share_1det)
+    mv0 = se.ols_hc3(np.column_stack([np.ones(len(ma)), lnA_a, lnN_a]), lnL_a)
+    mv1 = se.ols_hc3(np.column_stack([np.ones(len(ma)), lnA_a, lnN_a, lnS1_a]), lnL_a)
+    mv2 = se.ols_hc3(np.column_stack([np.ones(len(ma)), lnA_a, lnB_a]), lnL_a)
+    acs_mv = {
+        "m0_gA": float(mv0["beta"][1]), "m0_gN": float(mv0["beta"][2]), "m0_r2": float(mv0["r2"]),
+        "m1_gA": float(mv1["beta"][1]), "m1_gN": float(mv1["beta"][2]),
+        "m1_g_share1det": float(mv1["beta"][3]), "m1_se_share1det": float(mv1["se_hc3"][3]),
+        "m1_t_share1det": float(mv1["beta"][3] / mv1["se_hc3"][3]), "m1_r2": float(mv1["r2"]),
+        "m2_gA": float(mv2["beta"][1]), "m2_se_gA": float(mv2["se_hc3"][1]),
+        "m2_gBres": float(mv2["beta"][2]), "m2_se_gBres": float(mv2["se_hc3"][2]), "m2_r2": float(mv2["r2"]),
+    }
+    print(f"    ACS21 MV vertical test: g_share1det={acs_mv['m1_g_share1det']:+.4f}+/-{acs_mv['m1_se_share1det']:.4f} (t={acs_mv['m1_t_share1det']:+.1f}); "
+          f"Bres model=({acs_mv['m2_gA']:.3f}, {acs_mv['m2_gBres']:.3f}), R2={acs_mv['m2_r2']:.4f}")
+
+    return {
+        "max_laea_rel_err_vs_census_2010": float(ua_geom["laea_rel_err_vs_census"].max()),
+        "max_laea_rel_err_vs_census_2020": float(ua20["laea_rel_err_vs_census"].max()),
+        "rows": rows,
+        "census2020_validation": c20_rows,
+        "pop_and_cluster_sensitivity": sens_rows,
+        "acs2021_commute_housing": acs_rows,
+        "acs2021_vertical_housing_mv": acs_mv,
+    }
 
 
 def main() -> None:
@@ -998,6 +1627,7 @@ def main() -> None:
     urb_out, urb_boots = analyze_urban()
     gap_out = analyze_gap_and_convergence(bio_out, urb_out, bio_boots, urb_boots)
     mech_out = analyze_mechanisms(urb_out)
+    circ_out = analyze_circumscribing_bettencourt()
 
     summary = {
         "synthetic_validation": synth,
@@ -1005,10 +1635,11 @@ def main() -> None:
         "urban": urb_out,
         "gap_and_convergence": gap_out,
         "mechanisms": mech_out,
+        "circumscribing_area_bettencourt": circ_out,
     }
     with open(os.path.join(SUB_DIR, "results_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)
-    print("\nSaved complete audit-hardened results to submission/PC-003861/results_summary.json and tables/*.csv.")
+    print("\nSaved complete results to results_summary.json and tables/*.csv.")
 
 
 if __name__ == "__main__":

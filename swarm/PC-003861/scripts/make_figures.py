@@ -103,14 +103,13 @@ def make_fig1(res: dict) -> None:
     y_pos = np.arange(len(sub_g))
     ax.errorbar(sub_g["delta_beta"], y_pos, xerr=1.96 * sub_g["se_delta_beta"], fmt="o", color="#1f77b4", capsize=3, ms=5)
     ax.axvline(0.0, color="gray", lw=0.9, ls="-")
-    ax.axvline(1.0 / 12.0, color="#2ca02c", lw=1.3, ls="--", label="$+1/12$ ($5/6-3/4$)")
-    ax.axvline(-1.0 / 12.0, color="#d62728", lw=1.3, ls=":", label="$-1/12$ (Banavar $2/3-3/4$)")
+    ax.axvline(1.0 / 12.0, color="#2ca02c", lw=1.3, ls="--", label="$+1/12$ ($5/6-3/4$ ref.)")
     ax.set_yticks(y_pos)
     ax.set_yticklabels(sub_g["lbl"], fontsize=7.9)
     ax.invert_yaxis()
     ax.set_xlabel("$\\Delta\\beta = \\beta_U - \\beta_B$ (vs Koko PGLS $\\lambda$)")
     ax.set_title("(C) Gap $\\Delta\\beta$ Across Delineations (95% CI)")
-    ax.legend(frameon=False, loc="upper left", fontsize=7.3)
+    ax.legend(frameon=False, loc="upper left", fontsize=7.5)
 
     plt.tight_layout()
     plt.savefig(os.path.join(FIG_DIR, "fig1_empirical_scaling_and_gap.png"), bbox_inches="tight")
@@ -126,22 +125,25 @@ def make_fig2(res: dict) -> None:
 
     fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.5))
 
-    # Panel A: Observable Homology & Flux-Capacity Sign Inversion
+    # Panel A: Strictly Homologous Observables — Flux-Capacity Sign Inversion
     ax = axes[0]
-    cats = ["Spatial\nExtent", "Delivered\nFlux / Work", "Network\nCapacity / Len", "Load Ratio\n($F/V$ or $Q/L$)"]
+    m_cr = res["mechanisms"]["matched_congestion_and_robustness"]
+    cats = ["Spatial\nExtent", "Delivered\nFlux ($Q$)", "Network\nCapacity / Len", "Flux / Cap.\n($Q/V$ or $Q/L$)"]
     bio_vals = [1.000, bio_k["pgls_lam_beta"], 1.000, bio_k["pgls_lam_beta"] - 1.000]
-    bio_errs = [0.02, bio_k["pgls_lam_se"], 0.02, bio_k["pgls_lam_se"]]
+    # Spatial extent (isometric tissue density) and V_blood (Stahl 1967 / Prothero 1980 / WBE 1997)
+    # are literature isometric benchmarks (no fabricated error bar); BMR & B/V_blood use PGLS-lambda SE.
+    bio_errs = [0.0, bio_k["pgls_lam_se"], 0.0, bio_k["pgls_lam_se"]]
     road_vals = [
         obs_map["UA22_Net_Land_Area_sqmi"]["ols_beta"],
-        obs_map["UA22_Total_DVMT_ServiceWork"]["ols_beta"],
+        m_cr["beta_Q_trips_auto_commuters_vs_pop_fhwa"],
         obs_map["UA22_LaneMiles_StateClass"]["ols_beta"],
-        obs_map["UA22_Load_DVMT_per_LaneMi"]["ols_beta"],
+        m_cr["paired_Q_trips_per_lane"],
     ]
     road_errs = [
         obs_map["UA22_Net_Land_Area_sqmi"]["ols_se_hc3"],
-        obs_map["UA22_Total_DVMT_ServiceWork"]["ols_se_hc3"],
+        m_cr["se_Q_trips_auto_commuters_hc3"],
         obs_map["UA22_LaneMiles_StateClass"]["ols_se_hc3"],
-        obs_map["UA22_Load_DVMT_per_LaneMi"]["ols_se_hc3"],
+        m_cr["se_Q_trips_per_lane_hc3"],
     ]
     pipe_vals = [
         np.nan,
@@ -157,41 +159,48 @@ def make_fig2(res: dict) -> None:
     ]
     x = np.arange(len(cats))
     w = 0.26
-    ax.bar(x - w, bio_vals, w, yerr=1.96 * np.array(bio_errs), color="#d62728", alpha=0.85, capsize=2, label="Mammalian Vascular")
-    ax.bar(x, road_vals, w, yerr=1.96 * np.array(road_errs), color="#1f77b4", alpha=0.85, capsize=2, label="US Urban Roads (FHWA, n=490)")
+    ax.bar(x - w, bio_vals, w, yerr=1.96 * np.array(bio_errs), color="#d62728", alpha=0.85, capsize=2, label="Mammalian Vascular ($B, V_{\\mathrm{blood}}$)")
+    for xi in (0, 2):
+        ax.text(xi - w, 1.025, "lit.", ha="center", va="bottom", fontsize=6.6, color="#8c1515", style="italic")
+    ax.bar(x, road_vals, w, yerr=1.96 * np.array(road_errs), color="#1f77b4", alpha=0.85, capsize=2, label="US Urban Roads ($Q_{\\mathrm{trips}}, L_{\\mathrm{lane}}$)")
     valid_p = ~np.isnan(pipe_vals)
-    ax.bar(x[valid_p] + w, np.array(pipe_vals)[valid_p], w, yerr=1.96 * np.array(pipe_errs)[valid_p], color="#2ca02c", alpha=0.85, capsize=2, label="Brazil Water Pipes (SNIS)")
+    ax.bar(x[valid_p] + w, np.array(pipe_vals)[valid_p], w, yerr=1.96 * np.array(pipe_errs)[valid_p], color="#2ca02c", alpha=0.85, capsize=2, label="Brazil Water Pipes ($Q_w, L_{\\mathrm{pipe}}$)")
     ax.axhline(0.0, color="black", lw=0.8)
     ax.axhline(1.0, color="gray", lw=0.8, ls="--")
     ax.set_xticks(x)
     ax.set_xticklabels(cats, fontsize=8.3)
     ax.set_ylabel("Scaling Exponent $\\beta$")
     ax.set_title("(A) Homologous Observables: Flux-Capacity Inversion")
-    ax.legend(frameon=False, loc="upper right", fontsize=7.3)
-    ax.set_ylim(-0.38, 1.22)
+    ax.legend(frameon=False, loc="lower left", fontsize=7.0)
+    ax.set_ylim(-0.42, 1.18)
 
-    # Panel B: Falsification of Bettencourt Space-Filling Identity & Accidental Cancellation
+    # Panel B: Built-Up Area vs. Road Centerline Scaling (Prior Reproduction & Elasticity Decomposition)
     ax = axes[1]
     sub_d = delin[~delin["delineation"].str.contains("CountyArea|Raw492")].copy()
     ax.errorbar(sub_d["alpha_area_ols"], sub_d["beta_centerline_ols"],
                 xerr=1.96 * sub_d["se_area_hc3"], yerr=1.96 * sub_d["se_centerline_hc3"],
-                fmt="o", color="#1f77b4", ms=6, capsize=3, label="Observed US Delineations")
-    a_line = np.linspace(0.62, 1.00, 100)
-    ax.plot(a_line, 0.5 * (1.0 + a_line), "k--", lw=1.6, label="Bettencourt $(1+\\alpha_A)/2$")
+                fmt="o", color="#1f77b4", ms=5.5, capsize=3, label="This work: US delineations (2022)")
+    # Credit prior Louf & Barthelemy (2014, arXiv:1401.8200, Table 1) US UA benchmark: A ~ P^{0.85 +/- 0.011}, L ~ P^{0.86 +/- 0.02}
+    ax.errorbar([0.853], [0.860], xerr=[0.011], yerr=[0.020],
+                fmt="D", color="#d62728", ms=6.2, capsize=3, zorder=5, label="Louf & Barthélemy (2014, Table 1)")
+    a_line = np.linspace(0.80, 1.00, 100)
+    ax.plot(a_line, 0.5 * (1.0 + a_line), "k--", lw=1.5, label="Naive 2D grid $(1+\\alpha_A)/2$")
+    ax.plot(a_line, a_line, color="gray", lw=1.1, ls=":", label="Area-proportional $\\beta_L = \\alpha_A$")
     u0 = res["mechanisms"]["unified_model_tests"]
     ax.plot(a_line, u0["UA22_mv_gamma_A"] * a_line + u0["UA22_mv_gamma_N"], color="#e6550d", lw=1.8,
             label=f"Empirical ${u0['UA22_mv_gamma_A']:.3f}\\alpha_A+{u0['UA22_mv_gamma_N']:.3f}$")
-    ax.scatter([2.0 / 3.0], [5.0 / 6.0], marker="*", s=160, color="#d62728", zorder=5, label="Bettencourt point $(2/3, 5/6)$")
-    ax.set_xlabel("Urbanized Land Area Exponent $\\alpha_A$")
+    ax.set_xlim(0.80, 1.00)
+    ax.set_ylim(0.80, 1.01)
+    ax.set_xlabel("Built-Up Urbanized Area Exponent $\\alpha_A$")
     ax.set_ylabel("Road Centerline Exponent $\\beta_L$")
-    ax.set_title("(B) Space-Filling Test & Accidental Cancellation")
-    ax.legend(frameon=False, loc="upper left", fontsize=7.5)
+    ax.set_title("(B) Built-Up Area vs. Road Centerline Scaling")
+    ax.legend(frameon=False, loc="upper left", fontsize=7.2)
 
     # Panel C: Congestion Consequence in Matched FHWA22 + TTI24 (explicit n=490/492 vs n=101 labels!)
     ax = axes[2]
     m_names = [
         "Lane-Miles\n(n=490)", "Total DVMT\n(n=490)", "Total CO$_2$\n(n=101)",
-        "Excess Fuel\n(n=492)", "Excess CO$_2$\n(n=101)", "Annual Delay\n(n=492)",
+        "Excess Fuel\n(n=492)", "Excess CO$_2$\n(n=101)", "Cong. Delay\n(n=492)",
     ]
     m_vals = [
         obs_map["UA22_LaneMiles_StateClass"]["ols_beta"],
@@ -215,7 +224,7 @@ def make_fig2(res: dict) -> None:
     ax.axhline(1.0, color="black", ls="--", lw=1.0)
     ax.axhline(0.7254, color="#d62728", ls=":", lw=1.0, label="Mammalian $\\beta_B=0.725$")
     ax.set_xticks(xpos)
-    ax.set_xticklabels(m_names, fontsize=7.5)
+    ax.set_xticklabels(m_names, fontsize=7.2)
     ax.set_ylabel("Scaling Exponent $\\beta$")
     ax.set_title("(C) Urban Capacity Lag Drives Superlinear Congestion")
     ax.set_ylim(0.55, 1.32)
@@ -295,10 +304,97 @@ def make_fig3(res: dict) -> None:
     plt.close(fig)
 
 
+def make_fig4(res: dict) -> None:
+    circ = pd.read_csv(os.path.join(TAB_DIR, "urban_circumscribing_area_bettencourt.csv"))
+    ua22 = pd.read_csv(os.path.join(DATA_DIR, "fhwa_ua_2022.csv"))
+    ua_geom = pd.read_csv(os.path.join(DATA_DIR, "census_ua2010_circumscribing_areas.csv"))
+    ua_m = ua22.merge(ua_geom, on="ua_name", how="inner")
+    ua_c = ua_m[~ua_m["ua_name"].isin(IL_SPLIT_FHWA)].copy()
+
+    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4))
+
+    # Panel A: Built-Up Area vs True Geometric Circumscribing Areas (TIGER 2010 UAs, n=490)
+    ax = axes[0]
+    specs_a = [
+        ("UA22_BuiltUp_Area", "Built-Up Land $A_{\\mathrm{built}}$"),
+        ("UA22_ConvexHull_MainPart", "Convex Hull (main part)"),
+        ("UA22_ConvexHull_Full", "Convex Hull $A_{\\mathrm{hull}}$"),
+        ("UA22_MinRotatedRect_Full", "Min. Rotated Rect. $A_{\\mathrm{MRR}}$"),
+        ("UA22_MinBoundingCircle_Full", "Min. Bounding Circle $A_{\\mathrm{MBC}}$"),
+    ]
+    cm = circ.set_index("area_spec")
+    y_pos = np.arange(len(specs_a))
+    ols_v = [cm.loc[k, "alpha_ols"] for k, _ in specs_a]
+    ols_e = [1.96 * cm.loc[k, "se_alpha_hc3"] for k, _ in specs_a]
+    leit_v = [cm.loc[k, "alpha_leitao"] for k, _ in specs_a]
+    leit_e = [1.96 * cm.loc[k, "se_alpha_leitao"] for k, _ in specs_a]
+    ax.errorbar(ols_v, y_pos - 0.12, xerr=ols_e, fmt="o", color="#1f77b4", capsize=3, ms=5.5, label="OLS (HC3 95% CI)")
+    ax.errorbar(leit_v, y_pos + 0.12, xerr=leit_e, fmt="s", color="#e6550d", capsize=3, ms=5.0, label="Leitão Free-$\\delta$ MLE")
+    ax.axvline(2.0 / 3.0, color="#d62728", lw=1.4, ls="--", label="Bettencourt $H=1$: $2/3$")
+    ax.axvline(5.0 / 6.0, color="#2ca02c", lw=1.3, ls=":", label="Network/Built ref.: $5/6$")
+    ax.set_yticks(y_pos)
+    ax.set_yticklabels([lbl for _, lbl in specs_a], fontsize=8.1)
+    ax.invert_yaxis()
+    ax.set_xlim(0.61, 0.94)
+    ax.set_xlabel("Area Scaling Exponent $\\alpha$")
+    ax.set_title("(A) Built-Up vs. Circumscribing Area (n=490)")
+    ax.legend(frameon=False, loc="upper left", fontsize=7.0)
+
+    # Panel B: Bivariate Lane-Mile Elasticities ln L_lane = c + gamma_A ln A + gamma_N ln N
+    ax = axes[1]
+    specs_b = [
+        ("UA22_BuiltUp_Area", "Built-Up $A_{\\mathrm{built}}$ (UA)", "#1f77b4", "o"),
+        ("UA22_ConvexHull_Full", "Convex Hull $A_{\\mathrm{hull}}$ (UA)", "#2ca02c", "s"),
+        ("UA22_MinRotatedRect_Full", "Min. Rot. Rect. $A_{\\mathrm{MRR}}$ (UA)", "#9467bd", "^"),
+        ("UA22_MinBoundingCircle_Full", "Min. Bnd. Circle $A_{\\mathrm{MBC}}$ (UA)", "#ff7f0e", "D"),
+        ("MSA22_vs_MSApop2022_ConvexHull", "Convex Hull $A_{\\mathrm{hull}}$ (MSA)", "#17becf", "v"),
+    ]
+    g_line = np.linspace(0.20, 0.85, 100)
+    ax.plot(g_line, 1.0 - g_line, color="gray", ls=":", lw=1.1, label="$\\gamma_A + \\gamma_N = 1$")
+    for k, lbl, col, mk in specs_b:
+        ga, sea = cm.loc[k, "mv_lane_gamma_A"], 1.96 * cm.loc[k, "mv_lane_se_A"]
+        gn, sen = cm.loc[k, "mv_lane_gamma_N"], 1.96 * cm.loc[k, "mv_lane_se_N"]
+        ax.errorbar([ga], [gn], xerr=[sea], yerr=[sen], fmt=mk, color=col, ms=6.2, capsize=3, label=lbl)
+    ax.scatter([0.5], [0.5], marker="*", s=180, color="#d62728", zorder=6, label="Bettencourt $\\sqrt{A_{\\mathrm{circ}}N}$ $(0.5, 0.5)$")
+    ax.set_xlim(0.20, 0.82)
+    ax.set_ylim(0.15, 0.76)
+    ax.set_xlabel("Area Elasticity $\\gamma_A$ (for $L_{\\mathrm{lane}}$)")
+    ax.set_ylabel("Population Elasticity $\\gamma_N$ (for $L_{\\mathrm{lane}}$)")
+    ax.set_title("(B) Lane-Mile Elasticities: Built vs. Circumscribing")
+    ax.legend(frameon=False, loc="lower left", fontsize=6.9)
+
+    # Panel C: Spatial Filling Fraction A_built / A_circ vs Population N
+    ax = axes[2]
+    fill_hull = ua_c["land_area_sqmi"] / ua_c["hull_area_sqmi"]
+    fill_mbc = ua_c["land_area_sqmi"] / ua_c["mbc_area_sqmi"]
+    ax.scatter(ua_c["pop"], fill_hull, s=10, alpha=0.38, color="#2ca02c", label="$A_{\\mathrm{built}}/A_{\\mathrm{hull}}$ (n=490)")
+    ax.scatter(ua_c["pop"], fill_mbc, s=9, alpha=0.32, color="#ff7f0e", marker="^", label="$A_{\\mathrm{built}}/A_{\\mathrm{MBC}}$ (n=490)")
+    ngrid = np.logspace(np.log10(ua_c["pop"].min()), np.log10(ua_c["pop"].max()), 200)
+    nm = np.median(ua_c["pop"])
+    bh = cm.loc["UA22_ConvexHull_Full", "filling_frac_beta"]
+    bm = cm.loc["UA22_MinBoundingCircle_Full", "filling_frac_beta"]
+    ym_h = np.exp(np.mean(np.log(fill_hull)) + bh * (np.log(nm) - np.mean(np.log(ua_c["pop"]))))
+    ym_m = np.exp(np.mean(np.log(fill_mbc)) + bm * (np.log(nm) - np.mean(np.log(ua_c["pop"]))))
+    ax.plot(ngrid, ym_h * (ngrid / nm) ** bh, color="#1b7837", lw=2.0, label=f"Hull slope: $+{bh:.3f}$ ($+5.2\\sigma$)")
+    ax.plot(ngrid, ym_m * (ngrid / nm) ** bm, color="#d95f02", lw=2.0, label=f"MBC slope: $+{bm:.3f}$ ($+6.1\\sigma$)")
+    ax.plot(ngrid, ym_m * (ngrid / nm) ** (1.0 / 6.0), color="#d62728", ls="--", lw=1.3, label="Bettencourt $H=1$: $+1/6$")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("Urbanized Area Population $N$")
+    ax.set_ylabel("Filling Fraction $A_{\\mathrm{built}} / A_{\\mathrm{circ}}$")
+    ax.set_title("(C) Rising Envelope Filling Fraction with Size")
+    ax.legend(frameon=False, loc="lower right", fontsize=6.9)
+
+    plt.tight_layout()
+    plt.savefig(os.path.join(FIG_DIR, "fig4_circumscribing_area_bettencourt.png"), bbox_inches="tight")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     with open(os.path.join(SUB_DIR, "results_summary.json")) as f:
         res = json.load(f)
     make_fig1(res)
     make_fig2(res)
     make_fig3(res)
-    print("Generated all 3 updated figures in submission/PC-003861/figures/.")
+    make_fig4(res)
+    print("Generated all 4 updated figures in figures/.")
