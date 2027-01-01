@@ -4,8 +4,8 @@ Pillar B (PC-005893): Coupled Ocean-Atmosphere Linear Inverse Model (LIM),
 Cyclostationary LIM (CS-LIM), Optimal Non-Normal Growth Singular Vectors,
 Nonlinear/Multiplicative-Noise Stochastic Ensembles, & Synthetic Ground-Truth Test.
 
-Runs strictly offline from submission/PC-005893/data/coupled_trop_pac_lim.npz
-and submission/PC-005893/data/obs_monthly_indices.csv.
+Runs strictly offline from ./data/coupled_trop_pac_lim.npz
+and ./data/obs_monthly_indices.csv.
 
 Directly tests the second half of PC-005893:
   Does the observed coupled tropical Pacific require TWO distinct CP and EP
@@ -17,9 +17,10 @@ Directly tests the second half of PC-005893:
 import os
 import numpy as np
 import pandas as pd
-from scipy.linalg import expm, logm, eig, svd
+from scipy.linalg import expm, logm, eig, svd, solve_continuous_lyapunov
 
-DATA_DIR = "submission/PC-005893/data"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 
 
 def detrend_and_deseasonalize(field_3d, months):
@@ -28,7 +29,11 @@ def detrend_and_deseasonalize(field_3d, months):
     out = field_3d.astype(np.float64).copy()
     for m in range(1, 13):
         idx = (months == m)
-        out[idx] -= np.nanmean(out[idx], axis=0, keepdims=True)
+        sub = out[idx]
+        valid = np.any(np.isfinite(sub), axis=0)
+        if np.any(valid):
+            sub[:, valid] -= np.nanmean(sub[:, valid], axis=0, keepdims=True)
+            out[idx] = sub
     # Linear detrend
     t = np.arange(nt, dtype=np.float64)
     tc = t - t.mean()
@@ -109,6 +114,98 @@ def extract_eigenmodes_summary(evals, evecs, proj_E=None, proj_C=None, top_k=6):
         if len(modes) >= top_k:
             break
     return modes
+
+
+def partition_modal_subspaces(evals, evecs):
+    """
+    Partition real invariant eigenspaces of L into 3 physical subspaces:
+      - ENSO: slowest-damped oscillatory pair with 18 <= period <= 72 mo
+      - Slow: any remaining modes with tau_damp >= 10 mo (slow/decadal background)
+      - Damped: all remaining faster-damped modes
+    Returns exact oblique real spectral projectors (P_ENSO + P_slow + P_damp = I),
+    individual subspace projectors, and basis-invariant spectral norms ||P||_2
+    (= 1.000 for any normal operator, > 1 strictly due to eigenvector non-orthogonality).
+    """
+    d = len(evals)
+    Vinv = np.linalg.inv(evecs)
+    used = np.zeros(d, dtype=bool)
+    groups = []
+    for i in range(d):
+        if used[i]:
+            continue
+        idx = [i]
+        used[i] = True
+        if abs(np.imag(evals[i])) > 1e-4:
+            for j in range(i + 1, d):
+                if not used[j] and abs(evals[j] - np.conj(evals[i])) < 1e-3:
+                    idx.append(j)
+                    used[j] = True
+                    break
+        im = abs(float(np.imag(evals[i])))
+        re = float(np.real(evals[i]))
+        per = (2.0 * np.pi / im) if im > 1e-4 else None
+        td = -1.0 / re if re < -1e-9 else 9999.0
+        P = np.real(evecs[:, idx] @ Vinv[idx, :])
+        groups.append(dict(
+            idx=idx, td=td, per=per, P=P,
+            pnorm=float(svd(P, compute_uv=False)[0]),
+        ))
+
+    osc_interann = [g for g in groups if g["per"] is not None and 18.0 <= g["per"] <= 72.0]
+    enso_g = osc_interann[0] if osc_interann else groups[0]
+    slow_gs = [g for g in groups if g is not enso_g and g["td"] >= 10.0]
+    damp_gs = [g for g in groups if g is not enso_g and g not in slow_gs]
+
+    P_enso = enso_g["P"]
+    P_slow = sum((g["P"] for g in slow_gs), np.zeros((d, d)))
+    P_damp = sum((g["P"] for g in damp_gs), np.zeros((d, d)))
+
+    return dict(
+        groups=groups,
+        enso_idx=enso_g["idx"],
+        P_ENSO=P_enso,
+        P_slow=P_slow,
+        P_damp=P_damp,
+        norm_P_ENSO=round(float(svd(P_enso, compute_uv=False)[0]), 3),
+        norm_P_slow=round(float(svd(P_slow, compute_uv=False)[0]), 3) if slow_gs else 0.0,
+        norm_P_damp=round(float(svd(P_damp, compute_uv=False)[0]), 3) if damp_gs else 0.0,
+        projector_sum_err=float(np.max(np.abs(P_enso + P_slow + P_damp - np.eye(d)))),
+    )
+
+
+def compute_modal_variance_decomposition(C0, part, vecs_dict):
+    """
+    Exact 6-way modal variance decomposition of stationary covariance C0:
+      var(y) = V_ENSO + V_slow + V_damp + 2*C_ENSO_slow + 2*C_ENSO_damp + 2*C_slow_damp
+    (normalized by total var(y), so the 6 fractions sum identically to 1.000),
+    plus sum over all individual eigenmodes (diag vs off-diagonal cross-mode covariance).
+    """
+    P_E, P_S, P_D = part["P_ENSO"], part["P_slow"], part["P_damp"]
+    out = {}
+    for nm, w in vecs_dict.items():
+        tot = float(w @ C0 @ w)
+        if tot <= 1e-12:
+            continue
+        vE = float(w @ P_E @ C0 @ P_E.T @ w) / tot
+        vS = float(w @ P_S @ C0 @ P_S.T @ w) / tot
+        vD = float(w @ P_D @ C0 @ P_D.T @ w) / tot
+        cES = 2.0 * float(w @ P_E @ C0 @ P_S.T @ w) / tot
+        cED = 2.0 * float(w @ P_E @ C0 @ P_D.T @ w) / tot
+        cSD = 2.0 * float(w @ P_S @ C0 @ P_D.T @ w) / tot
+        indiv_diag = sum(float(w @ g["P"] @ C0 @ g["P"].T @ w) for g in part["groups"]) / tot
+        indiv_cross = 1.0 - indiv_diag
+        out[nm] = dict(
+            total_var=round(tot, 4),
+            V_ENSO=round(vE, 3),
+            V_slow=round(vS, 3),
+            V_damp=round(vD, 3),
+            twoC_ENSO_slow=round(cES, 3),
+            twoC_ENSO_damp=round(cED, 3),
+            twoC_slow_damp=round(cSD, 3),
+            all_indiv_diag=round(indiv_diag, 3),
+            all_indiv_cross=round(indiv_cross, 3),
+        )
+    return out
 
 
 def run_synthetic_ground_truth_test():
@@ -491,7 +588,9 @@ def run_ensembles_and_nonlinear_test(st, lim, cslim, months, n_years=10000, dt_s
         )
 
     # 1. Stationary Linear LIM (exact monthly discrete transition G1 = expm(L) + exact stationary cov step)
-    # Exact discrete innovation cov: Qd = C0 - G1 C0 G1^T (guaranteed exact stationary variance C0!)
+    # Note: Qd = C0 - G1 C0 G1^T preserves the observed data covariance C0 by construction
+    # (so var(C)/var(E) ~ 1 in the full linear LIM is a structural identity, NOT a test of diversity;
+    # this hierarchy instead isolates seasonality/phase-locking and non-Gaussian skewness/curvature).
     G1 = expm(lim["L"] * 1.0)
     Qd = lim["C0"] - G1 @ lim["C0"] @ G1.T
     evq, ecq = np.linalg.eigh(0.5 * (Qd + Qd.T))
@@ -510,9 +609,9 @@ def run_ensembles_and_nonlinear_test(st, lim, cslim, months, n_years=10000, dt_s
     m_ens = np.tile(np.arange(1, 13), n_years)
     met_lin = eval_ens(X_lin, m_ens)
 
-    # 2. Single-ENSO-Eigenmode-Only Truncated LIM: isolate ONLY the leading interannual
-    #    coupled oscillatory ENSO eigenpair (18 <= T <= 72 mo), stripping slow decadal &
-    #    fast non-normal precursor modes!
+    # 2. Single-ENSO-Subspace-Only Truncated LIM (retains ONLY the interannual ENSO eigenpair;
+    #    removes both the slow/decadal mode and faster damped modes' direct and cross-mode contributions,
+    #    so it measures the variance carried by the ENSO subspace alone rather than isolating non-normality).
     V = lim["evecs"]
     ev = lim["evals"]
     Vinv = np.linalg.inv(V)
@@ -616,12 +715,65 @@ def run_ensembles_and_nonlinear_test(st, lim, cslim, months, n_years=10000, dt_s
     met_nl_2k = eval_ens(X_nl[:24000], m_ens[:24000])
     met_lin_2k = eval_ens(X_lin[:24000], m_ens[:24000])
 
+    # Non-parametric CS-LIM innovation audit & 4-way nonlinear ablation (using independent RNG so above stays invariant)
+    def _sk(a):
+        a = a - np.mean(a)
+        return float(np.mean((a / max(np.std(a), 1e-12)) ** 3))
+
+    res_E = res_cs @ st["v_E"]; res_C = res_cs @ st["v_C"]
+    n34_in = Xc[:-1] @ st["v_n34"]
+    w_m = n34_in > 0.5; c_m = ~w_m
+    innov_audit = dict(
+        all_skew_xi_E=round(_sk(res_E), 3), all_skew_xi_C=round(_sk(res_C), 3),
+        warm_n=int(w_m.sum()), warm_std_xi_E=round(float(np.std(res_E[w_m])), 3), warm_skew_xi_E=round(_sk(res_E[w_m]), 3),
+        else_n=int(c_m.sum()), else_std_xi_E=round(float(np.std(res_E[c_m])), 3), else_skew_xi_E=round(_sk(res_E[c_m]), 3),
+    )
+
+    pools_all = [res_cs[np.isin(m_in, [(m - 2) % 12 + 1, m, m % 12 + 1])] for m in range(1, 13)]
+    pools_warm = [res_cs[np.isin(m_in, [(m - 2) % 12 + 1, m, m % 12 + 1]) & w_m] for m in range(1, 13)]
+    pools_warm = [p if len(p) >= 8 else res_cs[w_m] for p in pools_warm]
+    pools_else = [res_cs[np.isin(m_in, [(m - 2) % 12 + 1, m, m % 12 + 1]) & c_m] for m in range(1, 13)]
+
+    def _sim_abl(mode_tag, seed_a):
+        rng_a = np.random.default_rng(seed_a)
+        xa = np.zeros(d); Xa = np.empty((n_mo + burn_mo, d))
+        r_cap = r_obs_max * 1.125
+        for t in range(n_mo + burn_mo):
+            mi = t % 12
+            if mode_tag == "quad_only":
+                qf = np.array([xa[i] * xa[j] for i in range(k_nl) for j in range(i, k_nl)]) - q_means
+                xn = cslim["G_months"][mi] @ xa + (qf @ B_nl) + cslim["Q_sqrt_m"][mi] @ rng_a.standard_normal(d)
+            elif mode_tag == "mult_only":
+                n4_v = float(np.dot(st["v_n4"], xa))
+                mult_a = float(np.clip(1.0 + b_mult * np.clip(n4_v, -1.5, 2.5), 0.45, 2.2))
+                xn = cslim["G_months"][mi] @ xa + mult_a * (Q_nl_sqrt_m[mi] @ rng_a.standard_normal(d))
+            elif mode_tag == "emp_innov":
+                pool = pools_all[mi]
+                xn = cslim["G_months"][mi] @ xa + pool[rng_a.integers(0, len(pool))]
+            else:  # regime_innov
+                pool = pools_warm[mi] if float(np.dot(st["v_n34"], xa)) > 0.5 else pools_else[mi]
+                xn = cslim["G_months"][mi] @ xa + pool[rng_a.integers(0, len(pool))]
+            rn_a = float(np.linalg.norm(xn))
+            if rn_a > r_cap:
+                xn *= r_cap / rn_a
+            xa = xn; Xa[t] = xa
+        return eval_ens(Xa[burn_mo:], m_ens)
+
+    nl_ablation = dict(
+        cslim_quad_only_10kyr=_sim_abl("quad_only", 301),
+        cslim_mult_only_10kyr=_sim_abl("mult_only", 302),
+        cslim_emp_innov_10kyr=_sim_abl("emp_innov", 303),
+        cslim_regime_innov_10kyr=_sim_abl("regime_innov", 304),
+        cslim_residual_audit=innov_audit,
+    )
+
     return dict(
         observed=met_obs,
         linear_LIM_10kyr=met_lin,
         single_mode_only_10kyr=met_single,
         cslim_linear_10kyr=met_cs,
         nl_cslim_multnoise_10kyr=met_nl,
+        nl_mechanism_ablation=nl_ablation,
         fitted_mult_noise_slope_b_per_K=round(b_mult, 4),
         ensemble_conv_2kyr_vs_10kyr=dict(
             lin_2k_skewE=met_lin_2k["skew_E"], lin_10k_skewE=met_lin["skew_E"],
@@ -671,33 +823,92 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
         r_n34 = float(np.corrcoef(X_pred @ st["v_n34"], X_true @ st["v_n34"])[0, 1])
         r_E = float(np.corrcoef(X_pred @ st["v_E"], X_true @ st["v_E"])[0, 1])
         r_C = float(np.corrcoef(X_pred @ st["v_C"], X_true @ st["v_C"])[0, 1])
+        # Also record basis-invariant A_NN and ||P_ENSO||_2 for tau=1..3 stability
+        p_t = partition_modal_subspaces(lt["evals"], lt["evecs"]) if tau <= 3 else None
+        ann_t = None
+        if tau <= 3:
+            c_iso_t = solve_continuous_lyapunov(lt["L"], -np.eye(st["X"].shape[1]))
+            ann_t = round(float(np.trace(c_iso_t)) / float(np.sum(1.0 / (-2.0 * np.real(lt["evals"])))), 3)
         tau_test.append(dict(
             tau_mo=tau, neg_q_frac=round(lt["neg_q_frac"], 4),
             mode1_tau_d=mt[0]["tau_damp_mo"], mode1_period=mt[0]["period_mo"],
             mode2_tau_d=mt[1]["tau_damp_mo"] if len(mt) > 1 else None,
             mode2_period=mt[1]["period_mo"] if len(mt) > 1 else None,
+            norm_P_ENSO=p_t["norm_P_ENSO"] if p_t is not None else None,
+            A_NN=ann_t,
             insample_r_N34=round(r_n34, 3), insample_r_E=round(r_E, 3), insample_r_C=round(r_C, 3),
         ))
 
-    # 3. Split-half out-of-sample cross-validation (1st half train -> 2nd half test & vice versa) vs persistence
+    # 3. Split-half out-of-sample cross-validation (Full LIM + modal-subspace ablation vs persistence)
     nt = st["X"].shape[0]
     half = nt // 2
     cv_skill = {}
+    cv_modal_ablation = {}
     for lead in (3, 6, 9, 12):
         preds_all, trues_all, pers_all = [], [], []
+        abl_preds = {k: [] for k in ("Full", "ENSO_only", "ENSO_plus_Slow", "No_ENSO", "Persist")}
         for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
             l_tr = fit_lim(st["X"][tr_sl], tau=1)
+            part_tr = partition_modal_subspaces(l_tr["evals"], l_tr["evecs"])
+            PE_t, PS_t = part_tr["P_ENSO"], part_tr["P_slow"]
             G_l = expm(l_tr["L"] * lead)
             X_te = st["X"][te_sl]
-            preds_all.append((G_l @ X_te[:-lead].T).T)
+            p_full = (G_l @ X_te[:-lead].T).T
+            preds_all.append(p_full)
             trues_all.append(X_te[lead:])
             pers_all.append(X_te[:-lead])
+            abl_preds["Full"].append(p_full)
+            abl_preds["ENSO_only"].append(((PE_t @ G_l) @ X_te[:-lead].T).T)
+            abl_preds["ENSO_plus_Slow"].append((((PE_t + PS_t) @ G_l) @ X_te[:-lead].T).T)
+            abl_preds["No_ENSO"].append((((np.eye(st["X"].shape[1]) - PE_t) @ G_l) @ X_te[:-lead].T).T)
+            abl_preds["Persist"].append(X_te[:-lead])
         P = np.vstack(preds_all); T = np.vstack(trues_all); S0 = np.vstack(pers_all)
         cv_skill[f"lead_{lead}mo"] = {}
         for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"])):
             r_lim = float(np.corrcoef(P @ vec, T @ vec)[0, 1])
             r_per = float(np.corrcoef(S0 @ vec, T @ vec)[0, 1])
             cv_skill[f"lead_{lead}mo"][nm] = dict(LIM_r=round(r_lim, 3), persist_r=round(r_per, 3))
+        if lead in (3, 6, 9):
+            cv_modal_ablation[f"lead_{lead}mo"] = {}
+            for mkey, plist in abl_preds.items():
+                Pm = np.vstack(plist)
+                cv_modal_ablation[f"lead_{lead}mo"][mkey] = {
+                    nm: round(float(np.corrcoef(Pm @ vec, T @ vec)[0, 1]), 3)
+                    for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"]))
+                }
+
+    # 3b. Exact basis-invariant modal subspace partition & 6-way stationary covariance decomposition
+    modal_part = partition_modal_subspaces(lim["evals"], lim["evecs"])
+    modal_var_decomp = compute_modal_variance_decomposition(
+        lim["C0"], modal_part,
+        dict(E=st["v_E"], C=st["v_C"], Nino3=st["v_n3"], Nino4=st["v_n4"])
+    )
+    modal_nonorthogonality = dict(
+        norm_P_ENSO=modal_part["norm_P_ENSO"],
+        norm_P_slow=modal_part["norm_P_slow"],
+        norm_P_damp=modal_part["norm_P_damp"],
+        projector_sum_err=modal_part["projector_sum_err"],
+    )
+
+    # 3c. Basis-invariant isotropic white-noise non-normal variance amplification A_NN & Petermann factors
+    # Under Q = I, any normal operator with eigenvalues {lam_k} has exact trace sum(-1/(2*Re(lam_k)));
+    # A_NN = tr(C_I) / tr_normal_I >= 1 with equality iff L is normal (100% basis- and ordering-invariant!).
+    ev_l, V_l = lim["evals"], lim["evecs"]
+    V_unit = V_l / np.linalg.norm(V_l, axis=0, keepdims=True)
+    U_H = np.linalg.inv(V_unit)
+    petermann_all = np.sum(np.abs(U_H) ** 2, axis=1)
+    C_iso = solve_continuous_lyapunov(lim["L"], -np.eye(len(ev_l)))
+    tr_norm_iso = float(np.sum(1.0 / (-2.0 * np.real(ev_l))))
+    vE_iso = float(st["v_E"] @ C_iso @ st["v_E"])
+    vC_iso = float(st["v_C"] @ C_iso @ st["v_C"])
+    enso_i0 = modal_part["enso_idx"][0]
+    slow_idxs = [g["idx"][0] for g in modal_part["groups"] if g["idx"] != modal_part["enso_idx"] and g["td"] >= 10.0]
+    white_noise_nn = dict(
+        A_NN_tr_Ciso_over_normal=round(float(np.trace(C_iso)) / tr_norm_iso, 3),
+        var_iso_C_over_E=round(vC_iso / max(vE_iso, 1e-12), 3),
+        petermann_K_ENSO=round(float(petermann_all[enso_i0]), 2),
+        petermann_K_slow=round(float(petermann_all[slow_idxs[0]]), 2) if slow_idxs else None,
+    )
 
     # 4. 24-month block-bootstrap 95% CIs on leading eigenmodes (B=500 fast, deterministic)
     rng = np.random.default_rng(77)
@@ -706,6 +917,14 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
     n_blocks = int(np.ceil(nt / b_len))
     m1_td, m1_per, m2_td, n_osc_boot, n_interann_boot = [], [], [], [], []
     enso_td_boot, enso_per_boot = [], []
+    two_mode_12_96_pairs = []
+    n_two_has_slow_gt72 = 0
+    n_two_has_fast_lt18 = 0
+    thresh_grid_counts = {
+        f"td{int(tc)}_T{lo}_{hi}": [0, 0, 0]
+        for tc in (6.0, 8.0, 10.0)
+        for (lo, hi) in ((18, 72), (12, 96))
+    }
     for _ in range(n_b):
         starts = rng.integers(0, nt - b_len, size=n_blocks)
         # Preserve sequential pairs inside each 24-mo block for lag-1 covariance!
@@ -722,20 +941,78 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
             Lb = np.real(logm(C1_b @ np.linalg.inv(C0_b)))
             evb, ecb = eig(Lb)
             ordb = np.argsort(np.real(evb))[::-1]
-            mb = extract_eigenmodes_summary(evb[ordb], ecb[:, ordb], top_k=5)
+            mb = extract_eigenmodes_summary(evb[ordb], ecb[:, ordb], top_k=6)
             m1_td.append(mb[0]["tau_damp_mo"])
             if mb[0]["period_mo"] is not None:
                 m1_per.append(mb[0]["period_mo"])
             if len(mb) > 1:
                 m2_td.append(mb[1]["tau_damp_mo"])
-            n_osc_boot.append(sum(1 for m in mb if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 12.0 <= m["period_mo"] <= 96.0))
-            interann = [m for m in mb if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 18.0 <= m["period_mo"] <= 72.0]
+            m_12_96 = [m for m in mb[:5] if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 12.0 <= m["period_mo"] <= 96.0]
+            n_osc_boot.append(len(m_12_96))
+            interann = [m for m in mb[:5] if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 18.0 <= m["period_mo"] <= 72.0]
             n_interann_boot.append(len(interann))
+            for tc in (6.0, 8.0, 10.0):
+                for (lo, hi) in ((18, 72), (12, 96)):
+                    cnt_g = sum(1 for m in mb if m["oscillatory"] and m["tau_damp_mo"] >= tc and m["period_mo"] and lo <= m["period_mo"] <= hi)
+                    thresh_grid_counts[f"td{int(tc)}_T{lo}_{hi}"][min(cnt_g, 2)] += 1
+            if len(m_12_96) >= 2:
+                pers = sorted(m["period_mo"] for m in m_12_96)
+                two_mode_12_96_pairs.append(pers)
+                if any(p > 72.0 for p in pers):
+                    n_two_has_slow_gt72 += 1
+                if any(p < 18.0 for p in pers):
+                    n_two_has_fast_lt18 += 1
             if interann:
                 enso_td_boot.append(interann[0]["tau_damp_mo"])
                 enso_per_boot.append(interann[0]["period_mo"])
         except Exception:
             continue
+
+    thresh_grid = {}
+    for gk, gv in thresh_grid_counts.items():
+        gtot = max(sum(gv), 1)
+        thresh_grid[gk] = dict(frac_zero=round(gv[0] / gtot, 3), frac_one=round(gv[1] / gtot, 3), frac_two_plus=round(gv[2] / gtot, 3))
+
+    n_two_96 = len(two_mode_12_96_pairs)
+    two_breakdown = dict(
+        n_two_or_more_12_96mo=n_two_96,
+        n_with_slow_gt_72mo=n_two_has_slow_gt72,
+        frac_with_slow_gt_72mo=round(n_two_has_slow_gt72 / max(n_two_96, 1), 3) if n_two_96 else 0.0,
+        n_with_fast_lt_18mo=n_two_has_fast_lt18,
+        n_both_in_18_72mo=int(np.sum(np.array(n_interann_boot) >= 2)),
+        shorter_period_median_mo=round(float(np.median([p[0] for p in two_mode_12_96_pairs])), 1) if n_two_96 else None,
+        shorter_period_iqr_mo=[round(float(np.percentile([p[0] for p in two_mode_12_96_pairs], 25)), 1),
+                               round(float(np.percentile([p[0] for p in two_mode_12_96_pairs], 75)), 1)] if n_two_96 else [None, None],
+        longer_period_median_mo=round(float(np.median([p[-1] for p in two_mode_12_96_pairs])), 1) if n_two_96 else None,
+        longer_period_iqr_mo=[round(float(np.percentile([p[-1] for p in two_mode_12_96_pairs], 25)), 1),
+                              round(float(np.percentile([p[-1] for p in two_mode_12_96_pairs], 75)), 1)] if n_two_96 else [None, None],
+    )
+
+    # 4b. Bootstrap block-length sensitivity (b_len = 12, 24, 36 mo; B=500) at tau_d >= 8 mo
+    block_len_sens = {}
+    for bl_test in (12, 24, 36):
+        rng_bl = np.random.default_rng(77)
+        nb_bl = int(np.ceil(nt / bl_test))
+        c72_l, c96_l = [], []
+        for _ in range(n_b):
+            st_bl = rng_bl.integers(0, nt - bl_test, size=nb_bl)
+            X0_bl = np.vstack([st["X"][s:s + bl_test - 1] for s in st_bl])
+            X1_bl = np.vstack([st["X"][s + 1:s + bl_test] for s in st_bl])
+            X0_bl -= X0_bl.mean(axis=0, keepdims=True)
+            X1_bl -= X1_bl.mean(axis=0, keepdims=True)
+            try:
+                Lb_bl = np.real(logm((X1_bl.T @ X0_bl / len(X0_bl)) @ np.linalg.inv(X0_bl.T @ X0_bl / len(X0_bl))))
+                ev_bl, ec_bl = eig(Lb_bl); ord_bl = np.argsort(np.real(ev_bl))[::-1]
+                mb_bl = extract_eigenmodes_summary(ev_bl[ord_bl], ec_bl[:, ord_bl], top_k=5)
+                c72_l.append(sum(1 for m in mb_bl if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 18.0 <= m["period_mo"] <= 72.0))
+                c96_l.append(sum(1 for m in mb_bl if m["oscillatory"] and m["tau_damp_mo"] >= 8.0 and m["period_mo"] and 12.0 <= m["period_mo"] <= 96.0))
+            except Exception:
+                continue
+        c72_a, c96_a = np.array(c72_l), np.array(c96_l)
+        block_len_sens[f"block_{bl_test}mo"] = dict(
+            w18_72=dict(frac_zero=round(float(np.mean(c72_a == 0)), 3), frac_one=round(float(np.mean(c72_a == 1)), 3), frac_two_plus=round(float(np.mean(c72_a >= 2)), 3)),
+            w12_96=dict(frac_zero=round(float(np.mean(c96_a == 0)), 3), frac_one=round(float(np.mean(c96_a == 1)), 3), frac_two_plus=round(float(np.mean(c96_a >= 2)), 3)),
+        )
 
     boot_modes = dict(
         n_boot_ok=len(m1_td),
@@ -744,26 +1021,49 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
         mode2_tau_damp_ci95=[round(float(np.percentile(m2_td, 2.5)), 2), round(float(np.percentile(m2_td, 97.5)), 2)] if m2_td else [None, None],
         enso_band_tau_damp_ci95=[round(float(np.percentile(enso_td_boot, 2.5)), 2), round(float(np.percentile(enso_td_boot, 97.5)), 2)] if enso_td_boot else [None, None],
         enso_band_period_ci95=[round(float(np.percentile(enso_per_boot, 2.5)), 2), round(float(np.percentile(enso_per_boot, 97.5)), 2)] if enso_per_boot else [None, None],
+        frac_zero_osc_mode_12_96mo=round(float(np.mean(np.array(n_osc_boot) == 0)), 3),
         frac_single_osc_mode_12_96mo=round(float(np.mean(np.array(n_osc_boot) == 1)), 3),
         frac_two_osc_modes_12_96mo=round(float(np.mean(np.array(n_osc_boot) >= 2)), 3),
+        frac_zero_interannual_ENSO_18_72mo=round(float(np.mean(np.array(n_interann_boot) == 0)), 3),
         frac_single_interannual_ENSO_18_72mo=round(float(np.mean(np.array(n_interann_boot) == 1)), 3),
         frac_two_interannual_ENSO_18_72mo=round(float(np.mean(np.array(n_interann_boot) >= 2)), 3),
+        two_mode_12_96_breakdown=two_breakdown,
+        threshold_sensitivity_grid=thresh_grid,
+        block_length_sensitivity=block_len_sens,
     )
 
-    # 5. Optimal non-normal growth singular vectors at tau = 6 and 9 months
+    # 5. Optimal non-normal growth singular vectors & modal trajectory decomposition at tau = 6 and 9 months
+    P_E, P_S, P_D = modal_part["P_ENSO"], modal_part["P_slow"], modal_part["P_damp"]
     opt_growth = {}
     for tau in (6.0, 9.0):
+        G_tau = expm(lim["L"] * tau)
         opt_sst = compute_optimal_growth(lim["L"], st["N_sst"], tau=tau, region_mats=st["region_mats"])
         opt_C = compute_optimal_growth(lim["L"], st["v_C"], tau=tau, region_mats=st["region_mats"])
         opt_E = compute_optimal_growth(lim["L"], st["v_E"], tau=tau, region_mats=st["region_mats"])
+        # Modal trajectory decomposition of opt_CP and opt_EP (t=0 -> t=tau)
+        def modal_traj(x0, w_targ):
+            return dict(
+                init_norm_ENSO=round(float(np.linalg.norm(P_E @ x0)), 3),
+                init_norm_nonENSO=round(float(np.linalg.norm((np.eye(len(x0)) - P_E) @ x0)), 3),
+                t0_ENSO=round(float(w_targ @ P_E @ x0), 3),
+                t0_slow=round(float(w_targ @ P_S @ x0), 3),
+                t0_damp=round(float(w_targ @ P_D @ x0), 3),
+                t0_total=round(float(w_targ @ x0), 3),
+                tf_ENSO=round(float(w_targ @ G_tau @ P_E @ x0), 3),
+                tf_slow=round(float(w_targ @ G_tau @ P_S @ x0), 3),
+                tf_damp=round(float(w_targ @ G_tau @ P_D @ x0), 3),
+                tf_total=round(float(w_targ @ G_tau @ x0), 3),
+            )
         # Normal-mode upper bound for general amplification
         norm_bnd = float(np.exp(np.max(np.real(lim["evals"])) * tau))
-        # Real observed onset projections (6 or 9 mo before NDJ peak of CP vs EP events!)
+        # Real observed onset projections & modal composites (6 or 9 mo before NDJ peak of CP vs EP events!)
         E_ts = st["X"] @ st["v_E"]; C_ts = st["X"] @ st["v_C"]; N34_ts = st["X"] @ st["v_n34"]
         uyrs = sorted(set(int(y) for y in years))
         ym_map = {(int(y), int(m)): i for i, (y, m) in enumerate(zip(years, months))}
         proj_cp_onto_optC, proj_cp_onto_optE = [], []
         proj_ep_onto_optC, proj_ep_onto_optE = [], []
+        proj_oth_onto_optC, proj_oth_onto_optE = [], []
+        cp_x0_list, cp_xpk_list, ep_x0_list, ep_xpk_list = [], [], [], []
         lead_i = int(tau)
         for y in uyrs:
             idxs = [ym_map.get((y, 11)), ym_map.get((y, 12)), ym_map.get((y + 1, 1))]
@@ -772,17 +1072,60 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
             i_pk = idxs[1]  # Dec Y
             if i_pk - lead_i < 0:
                 continue
-            e_v = float(np.mean(E_ts[idxs])); c_v = float(np.mean(C_ts[idxs])); n34_v = float(np.mean(N34_ts[idxs]))
-            if n34_v < 0.45 or max(e_v, c_v) < 0.80:
-                continue
             x_pre = st["X"][i_pk - lead_i]
+            x_pk = st["X"][i_pk]
             x_pre_u = x_pre / max(np.linalg.norm(x_pre), 1e-12)
             pC = float(np.dot(x_pre_u, opt_C["x0"]))
             pE = float(np.dot(x_pre_u, opt_E["x0"]))
+            e_v = float(np.mean(E_ts[idxs])); c_v = float(np.mean(C_ts[idxs])); n34_v = float(np.mean(N34_ts[idxs]))
+            if n34_v < 0.45 or max(e_v, c_v) < 0.80:
+                proj_oth_onto_optC.append(pC); proj_oth_onto_optE.append(pE)
+                continue
             if c_v > e_v:
                 proj_cp_onto_optC.append(pC); proj_cp_onto_optE.append(pE)
+                cp_x0_list.append(x_pre); cp_xpk_list.append(x_pk)
             else:
                 proj_ep_onto_optC.append(pC); proj_ep_onto_optE.append(pE)
+                ep_x0_list.append(x_pre); ep_xpk_list.append(x_pk)
+
+        # Formal permutation significance of observed CP onset projections
+        p_cp_paired = p_cp_vs_oth = None
+        if len(proj_cp_onto_optC) >= 3:
+            rng_p = np.random.default_rng(42)
+            cp_diff = np.array(proj_cp_onto_optC) - np.array(proj_cp_onto_optE)
+            obs_d = float(np.mean(cp_diff))
+            signs = rng_p.choice([-1.0, 1.0], size=(20000, len(cp_diff)))
+            p_cp_paired = round(float((np.sum(np.abs(np.mean(signs * cp_diff[None, :], axis=1)) >= abs(obs_d) - 1e-12) + 1) / 20001), 4)
+            if len(proj_oth_onto_optC) >= 3:
+                comb_c = np.concatenate([proj_cp_onto_optC, proj_oth_onto_optC])
+                n1_c = len(proj_cp_onto_optC)
+                obs_mc = float(np.mean(proj_cp_onto_optC) - np.mean(proj_oth_onto_optC))
+                cnt_c = 0
+                for _ in range(10000):
+                    pm_c = rng_p.permutation(comb_c)
+                    if abs(np.mean(pm_c[:n1_c]) - np.mean(pm_c[n1_c:])) >= abs(obs_mc) - 1e-12:
+                        cnt_c += 1
+                p_cp_vs_oth = round(float((cnt_c + 1) / 10001), 4)
+
+        def obs_modal_comp(x0_l, xpk_l, w_targ):
+            if not x0_l:
+                return None
+            x0m = np.mean(x0_l, axis=0); xpkm = np.mean(xpk_l, axis=0)
+            return dict(
+                n_events=len(x0_l),
+                onset_ENSO=round(float(w_targ @ P_E @ x0m), 3),
+                onset_slow=round(float(w_targ @ P_S @ x0m), 3),
+                onset_damp=round(float(w_targ @ P_D @ x0m), 3),
+                onset_total=round(float(w_targ @ x0m), 3),
+                lim_fcs_ENSO=round(float(w_targ @ G_tau @ P_E @ x0m), 3),
+                lim_fcs_slow=round(float(w_targ @ G_tau @ P_S @ x0m), 3),
+                lim_fcs_damp=round(float(w_targ @ G_tau @ P_D @ x0m), 3),
+                lim_fcs_total=round(float(w_targ @ G_tau @ x0m), 3),
+                obs_dec_ENSO=round(float(w_targ @ P_E @ xpkm), 3),
+                obs_dec_slow=round(float(w_targ @ P_S @ xpkm), 3),
+                obs_dec_damp=round(float(w_targ @ P_D @ xpkm), 3),
+                obs_dec_total=round(float(w_targ @ xpkm), 3),
+            )
 
         opt_growth[f"tau_{int(tau)}mo"] = dict(
             general_SST_max_amp=opt_sst["max_amplification"],
@@ -792,22 +1135,111 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
             opt_CP_gain=opt_C["opt_gain_per_unit_x0"],
             opt_CP_amp_final_over_init=opt_C["amp_ratio_final_over_init"],
             opt_CP_init_energy=opt_C["initial_energy_partition"],
+            opt_CP_modal_traj=modal_traj(opt_C["x0"], st["v_C"]),
             opt_EP_gain=opt_E["opt_gain_per_unit_x0"],
             opt_EP_amp_final_over_init=opt_E["amp_ratio_final_over_init"],
             opt_EP_init_energy=opt_E["initial_energy_partition"],
+            opt_EP_modal_traj=modal_traj(opt_E["x0"], st["v_E"]),
             cos_sim_optCP_optEP_triggers=round(float(np.dot(opt_C["x0"], opt_E["x0"])), 3),
             obs_precursor_proj=dict(
                 n_CP=len(proj_cp_onto_optC), n_EP=len(proj_ep_onto_optE),
                 CP_events_mean_proj_optCP=round(float(np.mean(proj_cp_onto_optC)), 3) if proj_cp_onto_optC else None,
                 CP_events_mean_proj_optEP=round(float(np.mean(proj_cp_onto_optE)), 3) if proj_cp_onto_optE else None,
+                nonElNino_mean_proj_optCP=round(float(np.mean(proj_oth_onto_optC)), 3) if proj_oth_onto_optC else None,
+                CP_paired_perm_p_optCP_vs_optEP=p_cp_paired,
+                CP_vs_nonElNino_perm_p_optCP=p_cp_vs_oth,
                 EP_events_mean_proj_optCP=round(float(np.mean(proj_ep_onto_optC)), 3) if proj_ep_onto_optC else None,
                 EP_events_mean_proj_optEP=round(float(np.mean(proj_ep_onto_optE)), 3) if proj_ep_onto_optE else None,
             ),
+            obs_onset_modal_decomp=dict(
+                CP_C_idx=obs_modal_comp(cp_x0_list, cp_xpk_list, st["v_C"]),
+                EP_E_idx=obs_modal_comp(ep_x0_list, ep_xpk_list, st["v_E"]),
+            ),
         )
 
-    # 6. Cyclostationary LIM (CS-LIM) + Floquet spectrum + 10,000-yr stochastic ensembles
+    # 6. Cyclostationary LIM (CS-LIM) + Floquet spectrum + Floquet modal partition + 10,000-yr stochastic ensembles
     cslim = fit_cslim_and_floquet(st["X"], months, ridge=1e-2)
     floquet_modes = extract_eigenmodes_summary(cslim["lam_floquet"], cslim["mu_vecs"], st["v_E"], st["v_C"], top_k=4)
+    floquet_part = partition_modal_subspaces(cslim["lam_floquet"], cslim["mu_vecs"])
+    floquet_var_decomp = compute_modal_variance_decomposition(
+        lim["C0"], floquet_part,
+        dict(E=st["v_E"], C=st["v_C"], Nino3=st["v_n3"], Nino4=st["v_n4"])
+    )
+    floquet_nonorthogonality = dict(
+        norm_P_ENSO=floquet_part["norm_P_ENSO"],
+        norm_P_slow=floquet_part["norm_P_slow"],
+        norm_P_damp=floquet_part["norm_P_damp"],
+        projector_sum_err=floquet_part["projector_sum_err"],
+    )
+    # 6b. Seasonally resolved CS-LIM optimal growth by target month (Jan..Dec) & CS-LIM 6-mo split-half CV
+    m_names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    cslim_seasonal_opt = {}
+    for tau_s in (6, 9):
+        gE_m, gC_m = [], []
+        for m_targ in range(1, 13):
+            G_seq = np.eye(st["X"].shape[1])
+            for step in range(tau_s):
+                m_cur = (m_targ - 1 - tau_s + step) % 12
+                G_seq = cslim["G_months"][m_cur] @ G_seq
+            gE_m.append(round(float(np.linalg.norm(G_seq.T @ st["v_E"])), 3))
+            gC_m.append(round(float(np.linalg.norm(G_seq.T @ st["v_C"])), 3))
+        ndj_E = float(np.mean([gE_m[10], gE_m[11], gE_m[0]]))
+        amj_E = float(np.mean([gE_m[3], gE_m[4], gE_m[5]]))
+        ndj_C = float(np.mean([gC_m[10], gC_m[11], gC_m[0]]))
+        amj_C = float(np.mean([gC_m[3], gC_m[4], gC_m[5]]))
+        cslim_seasonal_opt[f"tau_{tau_s}mo"] = dict(
+            E_by_target_month=dict(zip(m_names, gE_m)),
+            C_by_target_month=dict(zip(m_names, gC_m)),
+            E_peak_month=m_names[int(np.argmax(gE_m))],
+            C_peak_month=m_names[int(np.argmax(gC_m))],
+            E_NDJ_over_AMJ_gain=round(ndj_E / max(amj_E, 1e-9), 2),
+            C_NDJ_over_AMJ_gain=round(ndj_C / max(amj_C, 1e-9), 2),
+        )
+
+    d_eof = st["X"].shape[1]
+    abl_cs = {k: [] for k in ("Full_CSLIM", "Floq_ENSO_only", "Floq_ENSO_plus_Slow", "Floq_No_ENSO", "Persist")}
+    trues_cs6 = []
+    for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
+        cs_tr = fit_cslim_and_floquet(st["X"][tr_sl], months[tr_sl], ridge=1e-2)
+        Gm_tr = cs_tr["G_months"]
+        G6_m, PE_m, PS_m = [], [], []
+        for m0 in range(12):
+            G6 = np.eye(d_eof)
+            for s_i in range(6):
+                G6 = Gm_tr[(m0 + s_i) % 12] @ G6
+            G6_m.append(G6)
+            Mm = np.eye(d_eof)
+            for s_i in range(12):
+                Mm = Gm_tr[(m0 + s_i) % 12] @ Mm
+            mu_v, mu_e = eig(Mm)
+            lf_m = np.log(mu_v.astype(np.complex128)) / 12.0
+            ord_fm = np.argsort(np.real(lf_m))[::-1]
+            fp_m = partition_modal_subspaces(lf_m[ord_fm], mu_e[:, ord_fm])
+            PE_m.append(fp_m["P_ENSO"]); PS_m.append(fp_m["P_slow"])
+        X_te = st["X"][te_sl]; m_te = months[te_sl]
+        n_te = len(X_te) - 6
+        pf_cs = {k: np.empty((n_te, d_eof)) for k in abl_cs}
+        for t_i in range(n_te):
+            m0 = int(m_te[t_i]) - 1
+            x0 = X_te[t_i]
+            pf_cs["Full_CSLIM"][t_i] = G6_m[m0] @ x0
+            pf_cs["Floq_ENSO_only"][t_i] = G6_m[m0] @ (PE_m[m0] @ x0)
+            pf_cs["Floq_ENSO_plus_Slow"][t_i] = G6_m[m0] @ ((PE_m[m0] + PS_m[m0]) @ x0)
+            pf_cs["Floq_No_ENSO"][t_i] = G6_m[m0] @ ((np.eye(d_eof) - PE_m[m0]) @ x0)
+            pf_cs["Persist"][t_i] = x0
+        for k in abl_cs:
+            abl_cs[k].append(pf_cs[k])
+        trues_cs6.append(X_te[6:])
+    T_cs6 = np.vstack(trues_cs6)
+    cslim_cv_ablation_6mo = {}
+    for k, plist in abl_cs.items():
+        Pk = np.vstack(plist)
+        cslim_cv_ablation_6mo[k] = {
+            nm: round(float(np.corrcoef(Pk @ vec, T_cs6 @ vec)[0, 1]), 3)
+            for nm, vec in (("Nino34", st["v_n34"]), ("E_idx", st["v_E"]), ("C_idx", st["v_C"]), ("Nino3", st["v_n3"]), ("Nino4", st["v_n4"]))
+        }
+    cslim_cv_6mo = cslim_cv_ablation_6mo["Full_CSLIM"]
+
     ensembles = run_ensembles_and_nonlinear_test(st, lim, cslim, months, n_years=10000, seed=101)
 
     # 7. Sensitivity check: Equatorial-only (10S-10N) vs Full Tropical Pacific (20S-20N)
@@ -823,6 +1255,40 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
         cos_CP_EP_triggers_eq10=round(float(np.dot(opt_C_eq["x0"], opt_E_eq["x0"])), 3),
     )
 
+    # 7b. Direct 2-field [SST, SSH] (Vimont et al. 2022 state vector) vs 3-field [SST, SSH, taux] ablation
+    st_2f = build_joint_eof_state(sst, ssh, taux, lat, lon, months, n_eof=n_eof_primary, lat_lim=20.0, fields=("sst", "ssh"))
+    lim_2f = fit_lim(st_2f["X"], tau=1)
+    m_2f = extract_eigenmodes_summary(lim_2f["evals"], lim_2f["evecs"], st_2f["v_E"], st_2f["v_C"], top_k=3)
+    p_2f = partition_modal_subspaces(lim_2f["evals"], lim_2f["evecs"])
+    c_iso_2f = solve_continuous_lyapunov(lim_2f["L"], -np.eye(n_eof_primary))
+    ann_2f = float(np.trace(c_iso_2f)) / float(np.sum(1.0 / (-2.0 * np.real(lim_2f["evals"]))))
+    optC_2f = compute_optimal_growth(lim_2f["L"], st_2f["v_C"], tau=6.0)
+    optE_2f = compute_optimal_growth(lim_2f["L"], st_2f["v_E"], tau=6.0)
+    pl_2f, pcs_2f, tr_2f = [], [], []
+    for (tr_sl, te_sl) in ((slice(0, half), slice(half, nt)), (slice(half, nt), slice(0, half))):
+        l2_tr = fit_lim(st_2f["X"][tr_sl], tau=1)
+        G6_2f = expm(l2_tr["L"] * 6.0)
+        Xte2 = st_2f["X"][te_sl]; mte2 = months[te_sl]
+        pl_2f.append((G6_2f @ Xte2[:-6].T).T)
+        cs2_tr = fit_cslim_and_floquet(st_2f["X"][tr_sl], months[tr_sl], ridge=1e-2)
+        pf2 = np.empty((len(Xte2) - 6, n_eof_primary))
+        for t_i in range(len(Xte2) - 6):
+            xc2 = Xte2[t_i].copy()
+            for s_i in range(6):
+                xc2 = cs2_tr["G_months"][(int(mte2[t_i]) - 1 + s_i) % 12] @ xc2
+            pf2[t_i] = xc2
+        pcs_2f.append(pf2); tr_2f.append(Xte2[6:])
+    PL2, PCS2, TR2 = np.vstack(pl_2f), np.vstack(pcs_2f), np.vstack(tr_2f)
+    two_field_ablation = dict(
+        var_exp_pct=round(st_2f["var_exp_cum"] * 100.0, 2),
+        modes_top3=m_2f,
+        norm_P_ENSO=p_2f["norm_P_ENSO"],
+        A_NN=round(ann_2f, 3),
+        cos_CP_EP_triggers=round(float(np.dot(optC_2f["x0"], optE_2f["x0"])), 3),
+        lim_cv_6mo={k: round(float(np.corrcoef(PL2 @ v, TR2 @ v)[0, 1]), 3) for k, v in (("Nino34", st_2f["v_n34"]), ("E_idx", st_2f["v_E"]), ("C_idx", st_2f["v_C"]))},
+        cslim_cv_6mo={k: round(float(np.corrcoef(PCS2 @ v, TR2 @ v)[0, 1]), 3) for k, v in (("Nino34", st_2f["v_n34"]), ("E_idx", st_2f["v_E"]), ("C_idx", st_2f["v_C"]))},
+    )
+
     return dict(
         label=label,
         years=[int(years.min()), int(years.max())],
@@ -833,12 +1299,22 @@ def analyze_coupled_dataset(sst, ssh, taux, lat, lon, years, months, label, n_eo
         eigenmodes_top6=modes,
         bootstrap_mode_ci=boot_modes,
         floquet_modes_top4=floquet_modes,
+        floquet_modal_nonorthogonality=floquet_nonorthogonality,
+        floquet_modal_variance_decomposition=floquet_var_decomp,
+        cslim_seasonal_opt_growth=cslim_seasonal_opt,
+        cslim_split_half_cv_6mo=cslim_cv_6mo,
+        cslim_floquet_cv_ablation_6mo=cslim_cv_ablation_6mo,
         tau_test=tau_test,
         eof_convergence=eof_conv,
         split_half_cv_skill=cv_skill,
+        split_half_cv_modal_ablation=cv_modal_ablation,
+        modal_nonorthogonality=modal_nonorthogonality,
+        white_noise_nonnormality=white_noise_nn,
+        modal_variance_decomposition=modal_var_decomp,
         optimal_nonnormal_growth=opt_growth,
         stochastic_ensembles_10kyr=ensembles,
         eq10_domain_sensitivity=eq_only_sens,
+        two_field_sst_ssh_ablation=two_field_ablation,
     )
 
 
@@ -856,8 +1332,36 @@ def run_pillar_b(verbose=True):
         d["soda_years"], d["soda_months"], "SODA v2.2.4 Coupled [SST,SSH,taux] (1958-2008)", n_eof_primary=14
     )
 
+    # 154-yr (1870-2023) 4-SST-product centennial non-Gaussian asymmetry benchmark
+    obs_df = pd.read_csv(os.path.join(DATA_DIR, "obs_monthly_indices.csv"))
+    obs_154yr_asym = {}
+    for ds_nm in ("ERSSTv5", "HadISST1", "COBE2", "KaplanV2"):
+        sub_o = obs_df[(obs_df["dataset"] == ds_nm) & (obs_df["year"] >= 1870) & (obs_df["year"] <= 2023)]
+        n3_o = sub_o["nino3"].values.astype(float).copy()
+        n4_o = sub_o["nino4"].values.astype(float).copy()
+        mos_o = sub_o["month"].values
+        t_o = np.arange(len(n3_o), dtype=float)
+        for arr_o in (n3_o, n4_o):
+            arr_o -= np.polyval(np.polyfit(t_o, arr_o, 1), t_o)
+            for m_i in range(1, 13):
+                arr_o[mos_o == m_i] -= np.mean(arr_o[mos_o == m_i])
+        X2_o = np.column_stack([n3_o, n4_o])
+        ev2, ec2 = np.linalg.eigh(np.cov(X2_o.T))
+        o2 = np.argsort(ev2)[::-1]; ev2, ec2 = ev2[o2], ec2[:, o2]
+        if ec2[0, 0] + ec2[1, 0] < 0:
+            ec2[:, 0] *= -1
+        if ec2[1, 1] - ec2[0, 1] < 0:
+            ec2[:, 1] *= -1
+        pc1_o = (X2_o @ ec2[:, 0]) / np.sqrt(ev2[0])
+        pc2_o = (X2_o @ ec2[:, 1]) / np.sqrt(ev2[1])
+        obs_154yr_asym[ds_nm] = distribution_metrics(
+            (pc1_o - pc2_o) / np.sqrt(2.0), (pc1_o + pc2_o) / np.sqrt(2.0),
+            n3_o, n4_o, pc1_o, pc2_o, mos_o
+        )
+
     out = dict(
         synthetic_ground_truth=synth,
+        obs_154yr_1870_2023_sst_asymmetries=obs_154yr_asym,
         godas_1980_2025=godas_lim,
         soda_1958_2008=soda_lim,
     )

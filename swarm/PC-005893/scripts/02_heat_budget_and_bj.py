@@ -3,7 +3,7 @@
 Pillar A (PC-005893): Closed 9-Term 3D Equatorial Mixed-Layer Heat Budget &
 Local Bjerknes Stability (BJ) Decomposition for CP vs EP El Nino Events.
 
-Runs strictly offline from submission/PC-005893/data/{godas_eq_budget.npz,
+Runs strictly offline from ./data/{godas_eq_budget.npz,
 soda_eq_budget.npz, obs_monthly_indices.csv}.
 
 Outputs:
@@ -26,7 +26,8 @@ import os
 import numpy as np
 import pandas as pd
 
-DATA_DIR = "submission/PC-005893/data"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.path.join(BASE_DIR, "data")
 R_EARTH = 6.371e6
 RHO0_CP = 1025.0 * 3990.0
 SEC_PER_MON = 30.4375 * 86400.0
@@ -278,16 +279,22 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
                 out[i] = arr_f[i] - np.nanmean(seg)
         return out
 
-    # Decadal drift audit in Nino4 u_anom & ZA
+    # Decadal drift audit in Nino4 u_anom, ZA, taux_anom, eq_pac taux_anom, and h20_anom
     decadal_u_drift = {}
     u4_full = d["diag_nino4_u_anom"][m_yr].astype(float)
     za4_full = d["fix50_nino4_ZA"][m_yr].astype(float)
+    tx4_full = d["diag_nino4_taux_anom"][m_yr].astype(float) * 100.0
+    txeq_full = d["diag_eq_pac_taux_anom"][m_yr].astype(float) * 100.0
+    h4_full = d["diag_nino4_h20_anom"][m_yr].astype(float)
     for y0, y1 in ((1958, 1979), (1980, 1998), (1999, 2008), (2009, 2025)):
         md = (yrs >= y0) & (yrs <= y1)
         if md.sum() >= 24:
             decadal_u_drift[f"{y0}-{y1}"] = dict(
                 mean_u_ms=round(float(np.nanmean(u4_full[md])), 4),
                 mean_ZA_Cmo=round(float(np.nanmean(za4_full[md])), 4),
+                mean_taux_n4_1e2Nm2=round(float(np.nanmean(tx4_full[md])), 3),
+                mean_taux_eq_1e2Nm2=round(float(np.nanmean(txeq_full[md])), 3),
+                mean_h20_n4_m=round(float(np.nanmean(h4_full[md])), 2),
             )
 
     def get_budget_composites(prefix="fix50", box="nino4", def_name="Takahashi_EC", event_source="ERSSTv5", season_months=(4, 5, 6, 7, 8, 9, 10), excl_2nd_yr=False):
@@ -309,6 +316,8 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
         series["Mer_all"] = series["VA"] + series["MA_y"] + series["NL_y"]
         series["NL_all"] = series["NL_x"] + series["NL_y"] + series["NL_z"]
         series["Vert_lin"] = series["TH"] + series["EK"]
+        series["ZA_minus_Vert"] = series["ZA"] - series["Vert_lin"]
+        series["ZA_hp_minus_Vert"] = series["ZA_hp"] - series["Vert_lin"]
         series["Res"] = series["dTdt"] - series["Sum_dyn"]
 
         # Full time-series closure check (raw + exact trapezoid 1-2-1 matched to centered dT/dt)
@@ -362,6 +371,8 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
                 b_tothp = b_zahp + b_th + b_ek
                 valid = np.abs(b_tot) > 0.02
                 valid_hp = np.abs(b_tothp) > 0.015
+                kept_raw = round(float(np.mean(valid)), 3)
+                kept_hp = round(float(np.mean(valid_hp)), 3)
                 za_rat_ci = [round(float(np.percentile((b_za / b_tot)[valid], 2.5)), 3),
                              round(float(np.percentile((b_za / b_tot)[valid], 97.5)), 3)] if valid.sum() > 100 else [None, None]
                 zahp_rat_ci = [round(float(np.percentile((b_zahp / b_tothp)[valid_hp], 2.5)), 3),
@@ -371,12 +382,17 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
                 vt_rat_ci = [round(float(np.percentile(((b_th + b_ek) / b_tot)[valid], 2.5)), 3),
                              round(float(np.percentile(((b_th + b_ek) / b_tot)[valid], 97.5)), 3)] if valid.sum() > 100 else [None, None]
             else:
+                kept_raw = kept_hp = None
                 za_rat_ci = zahp_rat_ci = th_rat_ci = vt_rat_ci = [None, None]
             comp_ratios = dict(
+                BJ_denom_C_mo=round(float(c_bj), 4) if np.isfinite(c_bj) else None,
+                BJ_hp_denom_C_mo=round(float(c_bj_hp), 4) if np.isfinite(c_bj_hp) else None,
                 ZA_over_BJ=round(float(c_za / c_bj), 3) if abs(c_bj) > 1e-4 else None,
                 ZA_over_BJ_ci95=za_rat_ci,
+                ZA_over_BJ_boot_kept_frac=kept_raw,
                 ZA_hp_over_BJ=round(float(c_zahp / c_bj_hp), 3) if abs(c_bj_hp) > 1e-4 else None,
                 ZA_hp_over_BJ_ci95=zahp_rat_ci,
+                ZA_hp_over_BJ_boot_kept_frac=kept_hp,
                 TH_over_BJ=round(float(c_th / c_bj), 3) if abs(c_bj) > 1e-4 else None,
                 TH_over_BJ_ci95=th_rat_ci,
                 Vert_over_BJ=round(float((c_th + c_ek) / c_bj), 3) if abs(c_bj) > 1e-4 else None,
@@ -400,6 +416,9 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
     cp_za_frac = [z / (z + t + e) for z, t, e in zip(primary_n4["CP"]["raw_ZA"], primary_n4["CP"]["raw_TH"], primary_n4["CP"]["raw_EK"]) if abs(z + t + e) > 0.02]
     ep_za_frac = [z / (z + t + e) for z, t, e in zip(primary_n3["EP"]["raw_ZA"], primary_n3["EP"]["raw_TH"], primary_n3["EP"]["raw_EK"]) if abs(z + t + e) > 0.02]
     p_za_cp_vs_ep = permutation_diff_pvalue(cp_za_frac, ep_za_frac)
+    cp_zahp_all_frac = [z / (z + t + e) for z, t, e in zip(primary_n4["CP"]["raw_ZAhp"], primary_n4["CP"]["raw_TH"], primary_n4["CP"]["raw_EK"]) if abs(z + t + e) > 0.02]
+    ep_zahp_all_frac = [z / (z + t + e) for z, t, e in zip(primary_n3["EP"]["raw_ZAhp"], primary_n3["EP"]["raw_TH"], primary_n3["EP"]["raw_EK"]) if abs(z + t + e) > 0.02]
+    p_zahp_all = permutation_diff_pvalue(cp_zahp_all_frac, ep_zahp_all_frac)
     cp_zahp_frac = [z / (z + t + e) for z, t, e in zip(firstyr_n4["CP"]["raw_ZAhp"], firstyr_n4["CP"]["raw_TH"], firstyr_n4["CP"]["raw_EK"]) if abs(z + t + e) > 0.02]
     ep_zahp_frac = [z / (z + t + e) for z, t, e in zip(firstyr_n3["EP"]["raw_ZAhp"], firstyr_n3["EP"]["raw_TH"], firstyr_n3["EP"]["raw_EK"]) if abs(z + t + e) > 0.02]
     p_zahp_1yr = permutation_diff_pvalue(cp_zahp_frac, ep_zahp_frac)
@@ -418,29 +437,31 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
         bulk_check[f"{ev_type}_{box}"] = {k: round(float(np.mean(v)), 4) for k, v in vals.items() if v}
 
     # Sensitivity matrix: 4 CP/EP definitions x 3 MLD treatments (fix50, hclim, hvar) + own SST def + core boxes
+    def _mld_row(b_sub, ev_k):
+        t = b_sub[ev_k]["terms"]
+        cr = b_sub[ev_k]["composite_ratios"]
+        return dict(
+            dTdt=t["dTdt"]["mean"], ZA=t["ZA"]["mean"], ZA_hp=t["ZA_hp"]["mean"],
+            MA_x=t["MA_x"]["mean"], VA=t["VA"]["mean"], MA_y=t["MA_y"]["mean"], NL_y=t["NL_y"]["mean"],
+            Mer=t["Mer_all"]["mean"], TH=t["TH"]["mean"], EK=t["EK"]["mean"],
+            NL=t["NL_all"]["mean"], Qnet=t["Q_net"]["mean"], Res=t["Res"]["mean"],
+            BJ_denom=cr["BJ_denom_C_mo"],
+            ZA_over_BJ=cr["ZA_over_BJ"],
+            Vert_over_BJ=cr["Vert_over_BJ"],
+            r_closure=b_sub["closure"]["r"],
+        )
+
     sens_mld = {}
     for pref in ("fix50", "hclim", "hvar"):
         b4 = get_budget_composites(pref, "nino4", "Takahashi_EC")
         b3 = get_budget_composites(pref, "nino3", "Takahashi_EC")
+        b4_1 = get_budget_composites(pref, "nino4", "Takahashi_EC", excl_2nd_yr=True)
+        b3_1 = get_budget_composites(pref, "nino3", "Takahashi_EC", excl_2nd_yr=True)
         sens_mld[pref] = dict(
-            CP_nino4=dict(
-                dTdt=b4["CP"]["terms"]["dTdt"]["mean"], ZA=b4["CP"]["terms"]["ZA"]["mean"],
-                TH=b4["CP"]["terms"]["TH"]["mean"], EK=b4["CP"]["terms"]["EK"]["mean"],
-                Mer=b4["CP"]["terms"]["Mer_all"]["mean"], NL=b4["CP"]["terms"]["NL_all"]["mean"],
-                Qnet=b4["CP"]["terms"]["Q_net"]["mean"], Res=b4["CP"]["terms"]["Res"]["mean"],
-                ZA_over_BJ=b4["CP"]["composite_ratios"]["ZA_over_BJ"],
-                Vert_over_BJ=b4["CP"]["composite_ratios"]["Vert_over_BJ"],
-                r_closure=b4["closure"]["r"],
-            ),
-            EP_nino3=dict(
-                dTdt=b3["EP"]["terms"]["dTdt"]["mean"], ZA=b3["EP"]["terms"]["ZA"]["mean"],
-                TH=b3["EP"]["terms"]["TH"]["mean"], EK=b3["EP"]["terms"]["EK"]["mean"],
-                Mer=b3["EP"]["terms"]["Mer_all"]["mean"], NL=b3["EP"]["terms"]["NL_all"]["mean"],
-                Qnet=b3["EP"]["terms"]["Q_net"]["mean"], Res=b3["EP"]["terms"]["Res"]["mean"],
-                ZA_over_BJ=b3["EP"]["composite_ratios"]["ZA_over_BJ"],
-                Vert_over_BJ=b3["EP"]["composite_ratios"]["Vert_over_BJ"],
-                r_closure=b3["closure"]["r"],
-            ),
+            CP_nino4=_mld_row(b4, "CP"),
+            EP_nino3=_mld_row(b3, "EP"),
+            CP_nino4_1yr=_mld_row(b4_1, "CP"),
+            EP_nino3_1yr=_mld_row(b3_1, "EP"),
         )
 
     sens_defs = {}
@@ -501,13 +522,19 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
         taux_loc = d[f"diag_{box}_taux_anom"][m_yr].astype(float)
 
         # Direct feedback growth rates (yr^-1): regress each monthly budget tendency onto local T_anom
-        rates = {}
-        for tk in ("ZA", "MA_x", "TH", "EK", "VA", "MA_y", "Q_net"):
-            y_yr = d[f"fix50_{box}_{tk}"][m_yr].astype(float) * 12.0  # degC/yr
-            rates[tk] = block_bootstrap_slope(Tb, y_yr)
-        # Total linear growth rate (yr^-1)
-        lin_sum = sum(d[f"fix50_{box}_{tk}"][m_yr].astype(float) for tk in ("ZA", "MA_x", "TH", "EK", "VA", "MA_y", "Q_net")) * 12.0
-        rates["BJ_total_linear"] = block_bootstrap_slope(Tb, lin_sum)
+        def _bj_rates_for_prefix(pref):
+            T_loc = d[f"{pref}_{box}_T_anom"][m_yr].astype(float)
+            rt = {}
+            for tk in ("ZA", "MA_x", "TH", "EK", "VA", "MA_y", "Q_net"):
+                y_yr = d[f"{pref}_{box}_{tk}"][m_yr].astype(float) * 12.0
+                rt[tk] = block_bootstrap_slope(T_loc, y_yr)
+            ls = sum(d[f"{pref}_{box}_{tk}"][m_yr].astype(float) for tk in ("ZA", "MA_x", "TH", "EK", "VA", "MA_y", "Q_net")) * 12.0
+            rt["BJ_total_linear"] = block_bootstrap_slope(T_loc, ls)
+            return rt
+
+        rates = _bj_rates_for_prefix("fix50")
+        rates_hclim = _bj_rates_for_prefix("hclim")
+        rates_hvar = _bj_rates_for_prefix("hvar")
         # Coupling coefficients (Jin et al. 2006):
         # mu_a: taux_eq [N/m^2] per K of T_box; beta_u: u_box [m/s] per N/m^2;
         # beta_h: h20_box [m] per N/m^2; a_h: Tsub [K] per m of h20
@@ -522,7 +549,12 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
             mean_w50_mday=round(float(np.nanmean(d[f"diag_{box}_w50_mean"][m_yr])) * 86400.0, 4),
             mean_mld_m=round(float(np.nanmean(d[f"diag_{box}_mld"][m_yr])), 2),
         )
-        bj_decomp[box] = dict(feedback_rates_per_yr=rates, couplings=couplings)
+        bj_decomp[box] = dict(
+            feedback_rates_per_yr=rates,
+            feedback_rates_per_yr_hclim=rates_hclim,
+            feedback_rates_per_yr_hvar=rates_hvar,
+            couplings=couplings,
+        )
 
     # Independent offline bulk-budget recomputation from stored coarse 2deg x 1deg arrays
     lat_c = d["eq_lat_c"]; lon_c = d["eq_lon_c"]
@@ -536,7 +568,10 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
     nt_c = T_c.shape[0]
     def ca2d(a):
         r = a.reshape(nt_c // 12, 12, a.shape[1], a.shape[2])
-        cl = np.nanmean(r, axis=0)
+        valid = np.any(np.isfinite(r), axis=0)
+        cl = np.full(r.shape[1:], np.nan, dtype=float)
+        if np.any(valid):
+            cl[valid] = np.nanmean(r[:, valid], axis=0)
         return np.tile(cl, (nt_c // 12, 1, 1)), (r - cl[None]).reshape(a.shape)
     u_cb, u_cp = ca2d(u_c)
     dTdx_cb, _ = ca2d(dTdx_c)
@@ -548,8 +583,14 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
     # Compare Nino4 ZA & Nino3 TH correlation with native-grid 3D budget
     m_n4c = ((lat_c >= -5) & (lat_c <= 5))[:, None] & ((lon_c >= 160) & (lon_c <= 210))[None, :]
     m_n3c = ((lat_c >= -5) & (lat_c <= 5))[:, None] & ((lon_c >= 210) & (lon_c <= 270))[None, :]
-    za_n4_c = np.nanmean(ZA_c[:, m_n4c], axis=1)
-    th_n3_c = np.nanmean(TH_c[:, m_n3c], axis=1)
+    def _row_nanmean(mat):
+        res = np.full(mat.shape[0], np.nan, dtype=float)
+        ok_r = np.any(np.isfinite(mat), axis=1)
+        if np.any(ok_r):
+            res[ok_r] = np.nanmean(mat[ok_r], axis=1)
+        return res
+    za_n4_c = _row_nanmean(ZA_c[:, m_n4c])
+    th_n3_c = _row_nanmean(TH_c[:, m_n3c])
     za_n4_nat = d["fix50_nino4_ZA"][m_yr].astype(float)
     th_n3_nat = d["fix50_nino3_TH_bulk"][m_yr].astype(float)
     ok_za = np.isfinite(za_n4_c) & np.isfinite(za_n4_nat)
@@ -558,6 +599,21 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
         nino4_ZA_corr_coarse_vs_native=round(float(np.corrcoef(za_n4_c[ok_za], za_n4_nat[ok_za])[0, 1]), 4),
         nino3_TH_bulk_corr_coarse_vs_native=round(float(np.corrcoef(th_n3_c[ok_th], th_n3_nat[ok_th])[0, 1]), 4),
     )
+
+    # Exact upper (0-50m) vs implied lower (50m - H_clim) mixed-layer decomposition for CP Nino4
+    # Uses exact depth-average identity: <X>_{0..H} = (50/H)<X>_{0..50} + ((H-50)/H)<X>_{50..H}
+    H_n4_mean = float(np.nanmean(d["diag_nino4_mld"][m_yr]))
+    upper_lower_mld = {}
+    if H_n4_mean > 55.0:
+        for sub_k, row_k in (("CP_all", "CP_nino4"), ("CP_1yr", "CP_nino4_1yr")):
+            ul_sub = dict(H_clim_mean_m=round(H_n4_mean, 2))
+            for tk in ("ZA", "VA", "MA_y", "NL_y"):
+                v50 = sens_mld["fix50"][row_k][tk]
+                vh = sens_mld["hclim"][row_k][tk]
+                if v50 is not None and vh is not None:
+                    vlo = (H_n4_mean * vh - 50.0 * v50) / (H_n4_mean - 50.0)
+                    ul_sub[tk] = dict(upper_0_50m=v50, full_0_Hclim=vh, implied_lower_50_Hclim=round(float(vlo), 4))
+            upper_lower_mld[sub_k] = ul_sub
 
     # Strip raw arrays before returning JSON-safe summary
     for b in (primary_n4, primary_n3, firstyr_n4, firstyr_n3):
@@ -579,9 +635,11 @@ def analyze_reanalysis_budget(npz_path, obs_df, label, year_range=None):
         first_year_onset_fix50_nino4=firstyr_n4,
         first_year_onset_fix50_nino3=firstyr_n3,
         perm_p_ZA_share_CPn4_vs_EPn3=p_za_cp_vs_ep,
+        perm_p_ZAhp_all_CPn4_vs_EPn3=p_zahp_all,
         perm_p_ZAhp_1yr_CPn4_vs_EPn3=p_zahp_1yr,
         bulk_vs_3d_vertical_check=bulk_check,
         mld_sensitivity=sens_mld,
+        upper_vs_lower_mld_decomp=upper_lower_mld,
         definition_sensitivity=sens_defs,
         hovmoller_apr_oct=hov_summary,
         bj_decomposition=bj_decomp,
@@ -627,11 +685,87 @@ def run_pillar_a(verbose=True):
             ok = np.isfinite(vg) & np.isfinite(vs)
             overlap_corr[box][tk] = round(float(np.corrcoef(vg[ok], vs[ok])[0, 1]), 4)
 
+    # Side-by-side event-by-event 1980-2008 overlap CP table (Apr-Oct, Nino4)
+    def _hp7(arr, win=85):
+        arr_f = np.asarray(arr, float); out_a = arr_f.copy(); n_a = len(out_a)
+        for ii in range(n_a):
+            seg = arr_f[max(0, ii - win // 2):min(n_a, ii + win // 2 + 1)]
+            if np.any(np.isfinite(seg)):
+                out_a[ii] = arr_f[ii] - np.nanmean(seg)
+        return out_a
+
+    za_g_hp = _hp7(dg["fix50_nino4_ZA"])
+    za_s_hp = _hp7(ds["fix50_nino4_ZA"])
+    yg_all, mg_all = dg["years"], dg["months"]
+    ys_all, ms_all = ds["years"], ds["months"]
+    ov_cp_table = []
+    for y_ev in godas_ov["primary_fix50_nino4"]["CP"]["years"]:
+        mgy = (yg_all == y_ev) & np.isin(mg_all, (4, 5, 6, 7, 8, 9, 10))
+        msy = (ys_all == y_ev) & np.isin(ms_all, (4, 5, 6, 7, 8, 9, 10))
+        ov_cp_table.append(dict(
+            year=int(y_ev),
+            godas_dTdt=round(float(np.nanmean(dg["fix50_nino4_dTdt"][mgy])), 4),
+            soda_dTdt=round(float(np.nanmean(ds["fix50_nino4_dTdt"][msy])), 4),
+            godas_ZA=round(float(np.nanmean(dg["fix50_nino4_ZA"][mgy])), 4),
+            soda_ZA=round(float(np.nanmean(ds["fix50_nino4_ZA"][msy])), 4),
+            godas_ZAhp=round(float(np.nanmean(za_g_hp[mgy])), 4),
+            soda_ZAhp=round(float(np.nanmean(za_s_hp[msy])), 4),
+            godas_Vert=round(float(np.nanmean(dg["fix50_nino4_TH"][mgy] + dg["fix50_nino4_EK"][mgy])), 4),
+            soda_Vert=round(float(np.nanmean(ds["fix50_nino4_TH"][msy] + ds["fix50_nino4_EK"][msy])), 4),
+            godas_Mer_fix50=round(float(np.nanmean(dg["fix50_nino4_VA"][mgy] + dg["fix50_nino4_MA_y"][mgy] + dg["fix50_nino4_NL_y"][mgy])), 4),
+            godas_Mer_hclim=round(float(np.nanmean(dg["hclim_nino4_VA"][mgy] + dg["hclim_nino4_MA_y"][mgy] + dg["hclim_nino4_NL_y"][mgy])), 4),
+            soda_Mer_fix50=round(float(np.nanmean(ds["fix50_nino4_VA"][msy] + ds["fix50_nino4_MA_y"][msy] + ds["fix50_nino4_NL_y"][msy])), 4),
+            soda_Mer_hclim=round(float(np.nanmean(ds["hclim_nino4_VA"][msy] + ds["hclim_nino4_MA_y"][msy] + ds["hclim_nino4_NL_y"][msy])), 4),
+        ))
+
+    # 4-SST-product classification sensitivity of Pillar A budgets (ERSSTv5, HadISST1, COBE2, KaplanV2)
+    sst_4prod_sens = {}
+    for rnm, d_r in (("godas_1980_2025", dg), ("soda_1958_2008", ds)):
+        yrs_r, mos_r = d_r["years"], d_r["months"]
+        sst_4prod_sens[rnm] = {}
+        for ds_nm in ("ERSSTv5", "HadISST1", "COBE2", "KaplanV2"):
+            sub_o = obs_df[(obs_df["dataset"] == ds_nm) & (obs_df["year"] >= int(yrs_r.min())) & (obs_df["year"] <= int(yrs_r.max()) + 1)]
+            evs_o = classify_events_from_monthly(
+                sub_o["year"].values, sub_o["month"].values,
+                sub_o["nino3"].values, sub_o["nino4"].values,
+                sub_o["nino34"].values, sub_o["emi"].values, detrend=True
+            )
+            cp_y = [r["year"] for r in evs_o if r["Takahashi_EC"] == "CP" and r["year"] <= int(yrs_r.max())]
+            ep_y = [r["year"] for r in evs_o if r["Takahashi_EC"] == "EP" and r["year"] <= int(yrs_r.max())]
+            za_cp = float(np.mean([np.nanmean(d_r["fix50_nino4_ZA"][(yrs_r == y) & np.isin(mos_r, range(4, 11))]) for y in cp_y]))
+            v_cp = float(np.mean([np.nanmean((d_r["fix50_nino4_TH"] + d_r["fix50_nino4_EK"])[(yrs_r == y) & np.isin(mos_r, range(4, 11))]) for y in cp_y]))
+            m50_cp = float(np.mean([np.nanmean((d_r["fix50_nino4_VA"] + d_r["fix50_nino4_MA_y"] + d_r["fix50_nino4_NL_y"])[(yrs_r == y) & np.isin(mos_r, range(4, 11))]) for y in cp_y]))
+            mh_cp = float(np.mean([np.nanmean((d_r["hclim_nino4_VA"] + d_r["hclim_nino4_MA_y"] + d_r["hclim_nino4_NL_y"])[(yrs_r == y) & np.isin(mos_r, range(4, 11))]) for y in cp_y]))
+            v_ep = float(np.mean([np.nanmean((d_r["fix50_nino3_TH"] + d_r["fix50_nino3_EK"])[(yrs_r == y) & np.isin(mos_r, range(4, 11))]) for y in ep_y]))
+            bj_d = za_cp + v_cp
+            sst_4prod_sens[rnm][ds_nm] = dict(
+                n_CP=len(cp_y), n_EP=len(ep_y),
+                CP_ZA=round(za_cp, 4), CP_Vert=round(v_cp, 4),
+                CP_ZA_over_BJ=round(za_cp / bj_d, 3) if abs(bj_d) > 0.01 else None,
+                CP_Mer_fix50=round(m50_cp, 4), CP_Mer_hclim=round(mh_cp, 4),
+                EP_Vert=round(v_ep, 4), EP_over_CP_Vert_ratio=round(v_ep / max(abs(v_cp), 1e-4), 1),
+            )
+
+    # Also store raw & 7-yr high-pass overlap correlations of u4, taux_n4, taux_eq, h20_n4, h20_n3
+    overlap_dyn_corr = {}
+    for k_d in ("diag_nino4_u_anom", "diag_nino4_taux_anom", "diag_eq_pac_taux_anom", "diag_nino4_h20_anom", "diag_nino3_h20_anom"):
+        vg = dg[k_d][mg].astype(float); vs = ds[k_d][ms].astype(float)
+        ok = np.isfinite(vg) & np.isfinite(vs)
+        vgh, vsh = _hp7(vg), _hp7(vs)
+        okh = np.isfinite(vgh) & np.isfinite(vsh)
+        overlap_dyn_corr[k_d] = dict(
+            raw_r=round(float(np.corrcoef(vg[ok], vs[ok])[0, 1]), 4),
+            hp7_r=round(float(np.corrcoef(vgh[okh], vsh[okh])[0, 1]), 4),
+        )
+
     out = dict(
         sst_classification_1980_2024=sst_agree,
+        sst_4product_budget_sensitivity=sst_4prod_sens,
         godas_1980_2025=godas,
         soda_1958_2008=soda_full,
         overlap_1980_2008_corr=overlap_corr,
+        overlap_1980_2008_dyn_corr=overlap_dyn_corr,
+        overlap_1980_2008_cp_event_table=ov_cp_table,
         godas_overlap_1980_2008=godas_ov,
         soda_overlap_1980_2008=soda_ov,
         soda_pre1980_1958_1979=soda_pre,

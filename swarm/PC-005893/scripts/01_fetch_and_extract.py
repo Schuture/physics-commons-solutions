@@ -2,25 +2,30 @@
 """
 Fetch and extract compact tropical-Pacific ocean-atmosphere arrays for PC-005893:
   1. NCEP GODAS (1980-2025, 46 yr):
-     - 3D equatorial (7S-7N, 120E-290E) POT (0-300m), UOGRD/VOGRD/DZDT (0-140m) from IRI Data Library
-     - 2D tropical Pacific (20S-20N, 120E-290E) POT(5m) from IRI + thflx, uflx, sshg, dbss_obml from NOAA PSL
+     - 3D equatorial (7S-7N, 120E-290E) POT (0-300m), UOGRD/VOGRD/DZDT (0-145m) from IRI Data Library
+     - 2D tropical Pacific (21.5S-21.5N, 118E-292E) POT(5m) from IRI + thflx, uflx, sshg, dbss_obml
+       from NOAA PSL (ftp://ftp2.psl.noaa.gov/Datasets/godas/)
   2. SODA v2.2.4 (1958-2008, 51 yr):
-     - 3D equatorial (7S-7N, 120E-290E) temp (0-300m), u/v/w (0-150m) from IRI Data Library
-     - 2D tropical Pacific (20S-20N, 120E-290E) temp(5m), ssh, taux from IRI Data Library
+     - 3D equatorial (7S-7N, 120E-290E) temp (0-300m), u/v/w (0-155m) from IRI Data Library
+     - 2D tropical Pacific (21S-21N, 120E-290E) temp(5m), ssh, taux from IRI Data Library
   3. NCEP/NCAR Reanalysis 1 surface heat fluxes (1948-2025): nswrs, nlwrs, shtfl, lhtfl from NOAA PSL
-     (for SODA Q_net, cross-calibrated directly against GODAS thflx over 1980-2025)
-  4. Reusable 4-dataset observational SST indices copied from submission/PC-005894/data/obs_monthly_indices.csv
+     (ftp://ftp2.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/, cross-validated
+     directly against GODAS thflx over 1980-2025)
+  4. Uses the included 4-dataset observational SST indices in ./data/obs_monthly_indices.csv
 
 Computes exact native-grid 3D-integrated 9-term mixed-layer heat budget components
-(both fixed H=50m and variable MLD) on-the-fly, saves compact offline archives in
-submission/PC-005893/data/, and removes all temporary raw downloads.
+(fixed H=50m, climatological MLD, and time-varying MLD) on-the-fly and saves compact
+offline archives in ./data/.
 """
+import gc
+import hashlib
 import io
 import json
 import os
-import shutil
 import tempfile
+import threading
 import time
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import h5py
@@ -28,29 +33,57 @@ import numpy as np
 import requests
 from scipy.io import netcdf_file
 
-OUT_DIR = "submission/PC-005893/data"
-TMP_DIR = ".tmp/PC-005893"
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT_DIR = os.path.join(BASE_DIR, "data")
 os.makedirs(OUT_DIR, exist_ok=True)
-os.makedirs(TMP_DIR, exist_ok=True)
 
 R_EARTH = 6.371e6
 RHO0_CP = 1025.0 * 3990.0  # J m^-3 K^-1 (4.08975e6)
 SEC_PER_MON = 30.4375 * 86400.0  # 2.6298e6 s/month
 
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "PC-005893-Research/1.0"})
+_TLS = threading.local()
 
 
-def fetch_bytes(url, timeout=90, retries=3):
+def _get_session():
+    s = getattr(_TLS, "session", None)
+    if s is None:
+        s = requests.Session()
+        s.headers.update({"User-Agent": "PC-005893-Research/1.0"})
+        _TLS.session = s
+    return s
+
+
+def fetch_bytes(url, timeout=(15, 90), retries=5):
+    cache_dir = os.environ.get("IRI_CACHE_DIR")
+    cache_path = None
+    if cache_dir:
+        os.makedirs(cache_dir, exist_ok=True)
+        cache_path = os.path.join(cache_dir, hashlib.md5(url.encode()).hexdigest() + ".nc")
+        if os.path.isfile(cache_path) and os.path.getsize(cache_path) > 0:
+            with open(cache_path, "rb") as f:
+                return f.read()
     last_err = None
     for attempt in range(retries):
         try:
-            r = SESSION.get(url, timeout=timeout)
-            r.raise_for_status()
-            return r.content
+            if url.startswith("ftp://"):
+                t_sec = timeout[1] if isinstance(timeout, tuple) else timeout
+                with urllib.request.urlopen(url, timeout=t_sec) as resp:
+                    data = resp.read()
+            else:
+                r = _get_session().get(url, timeout=timeout)
+                r.raise_for_status()
+                data = r.content
+            if cache_path:
+                tmp_p = cache_path + f".{threading.get_ident()}.tmp"
+                with open(tmp_p, "wb") as f:
+                    f.write(data)
+                os.replace(tmp_p, cache_path)
+            return data
         except Exception as e:
             last_err = e
-            time.sleep(1.5 * (attempt + 1))
+            tag = url.split("SOURCES/")[1][:60] if "SOURCES/" in url else url.split("/")[-1]
+            print(f"    [retry {attempt+1}/{retries}] {tag}... -> {type(e).__name__}: {e}", flush=True)
+            time.sleep(2.0 * (attempt + 1))
     raise RuntimeError(f"Failed fetching {url}: {last_err}")
 
 
@@ -167,18 +200,116 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
 
     # Restrict vertical layers to top layers needed for H_fixed and max MLD (up to ~140m)
     k_max_fix = int(np.where(w_fix > 0)[0][-1]) + 1
-    # Need one layer below k_max_fix for dT/dz at base
     k_use = min(nz, max(k_max_fix + 2, int(np.searchsorted(zT, 145.0)) + 1))
 
-    # Build vertical temperature gradient dT/dz_up (positive when warmer at top than bottom)
-    # Note: z increases downward, so dT/dz_up = -dT/dz_down = (T[k-1] - T[k+1]) / (z[k+1] - z[k-1])
-    # And vertical velocity w_up > 0 is upward, so -w_up * dT/dz_up = +w_up * dT/dz_down < 0 when upwelling!
-    # Interpolate w3 (defined on zW) onto zT[:k_use] AND onto base of 50m
+    # Monthly climatology & anomaly decomposition (low-RAM: returns (clim_12, anom) or (bar, anom))
+    def clim_anom(arr):
+        sh = arr.shape
+        r = arr.reshape(nt // 12, 12, *sh[1:])
+        clim = np.nanmean(r, axis=0)  # (12, ...)
+        anom = (r - clim[None, ...]).reshape(sh).astype(np.float32)
+        bar = np.tile(clim, (nt // 12,) + (1,) * (len(sh) - 1)).astype(np.float32)
+        return bar, anom
+
+    def anom_only(arr):
+        sh = arr.shape
+        r = arr.reshape(nt // 12, 12, *sh[1:])
+        clim = np.nanmean(r, axis=0)
+        return (r - clim[None, ...]).reshape(sh).astype(np.float32)
+
+    # Precompute clipped MLD fields for hclim and hvar
+    H_clim_bar, _ = clim_anom(mld_field)
+    H_clim_c = np.clip(np.where(np.isfinite(H_clim_bar), H_clim_bar, H_fixed), 15.0, 130.0).astype(np.float32)
+    H_var_c = np.clip(np.where(np.isfinite(mld_field), mld_field, H_fixed), 15.0, 130.0).astype(np.float32)
+    del H_clim_bar
+
+    e_lo = edges[:k_use][None, :, None, None].astype(np.float32)
+    e_hi = edges[1:k_use + 1][None, :, None, None].astype(np.float32)
+
+    def vavg_fixed(arr3d):
+        num = np.nansum(arr3d[:, :k_max_fix] * w_fix[:k_max_fix][None, :, None, None], axis=1)
+        den = np.sum(np.isfinite(arr3d[:, :k_max_fix]) * w_fix[:k_max_fix][None, :, None, None], axis=1)
+        return np.where(den > 0.5, num / np.maximum(den, 1e-12), np.nan).astype(np.float32)
+
+    def vavg_H_chunked(arr3d, H_c, chunk=48):
+        out_2d = np.empty((nt, ny, nx), dtype=np.float32)
+        for t0_i in range(0, nt, chunk):
+            t1_i = min(nt, t0_i + chunk)
+            hc = H_c[t0_i:t1_i, None, :, :]
+            wk = np.clip(np.minimum(e_hi, hc) - e_lo, 0.0, None)
+            wsum = np.maximum(np.sum(wk, axis=1, keepdims=True), 1e-6)
+            wn = wk / wsum
+            sl = arr3d[t0_i:t1_i, :k_use]
+            ok = np.isfinite(sl)
+            num = np.sum(np.where(ok, sl * wn, 0.0), axis=1)
+            den = np.sum(np.where(ok, wn, 0.0), axis=1)
+            out_2d[t0_i:t1_i] = np.where(den > 0.5, num / np.maximum(den, 1e-12), np.nan)
+        return out_2d
+
+    def vavg_all3(arr3d, scale=1.0, remove_clim=False):
+        r_fix = vavg_fixed(arr3d)
+        r_hcl = vavg_H_chunked(arr3d, H_clim_c)
+        r_hvr = vavg_H_chunked(arr3d, H_var_c)
+        if remove_clim:
+            r_fix = anom_only(r_fix)
+            r_hcl = anom_only(r_hcl)
+            r_hvr = anom_only(r_hvr)
+        if scale != 1.0:
+            r_fix = (r_fix * scale).astype(np.float32)
+            r_hcl = (r_hcl * scale).astype(np.float32)
+            r_hvr = (r_hvr * scale).astype(np.float32)
+        return r_fix, r_hcl, r_hvr
+
+    terms_fix, terms_hclim, terms_hvar = {}, {}, {}
+
+    # Temperature & tendency for all 3 MLD formulations
+    T_use = T3[:, :k_use]
+    T_ml_fix, T_ml_hcl, T_ml_hvr = vavg_all3(T_use)
+    for tdict, Tml in ((terms_fix, T_ml_fix), (terms_hclim, T_ml_hcl), (terms_hvar, T_ml_hvr)):
+        Tm_p = anom_only(Tml)
+        dTm = np.full_like(Tm_p, np.nan)
+        dTm[1:-1] = 0.5 * (Tm_p[2:] - Tm_p[:-2])
+        tdict["dTdt"] = dTm
+        tdict["T_anom"] = Tm_p
+    del T_ml_hcl, T_ml_hvr
+
+    # Surface heat flux Q_net for all 3 MLD formulations
+    if qnet is not None:
+        terms_fix["Q_net"] = (anom_only(qnet) / (RHO0_CP * H_fixed) * SEC_PER_MON).astype(np.float32)
+        terms_hclim["Q_net"] = (anom_only(qnet / (RHO0_CP * H_clim_c)) * SEC_PER_MON).astype(np.float32)
+        terms_hvar["Q_net"] = (anom_only(qnet / (RHO0_CP * H_var_c)) * SEC_PER_MON).astype(np.float32)
+    else:
+        for tdict in (terms_fix, terms_hclim, terms_hvar):
+            tdict["Q_net"] = np.full_like(terms_fix["dTdt"], np.nan)
+
+    # --- AXIS 1: Zonal advection (MA_x, ZA, NL_x) ---
+    dTdx = np.gradient(T_use, axis=3) / dx_m[None, None, :, :]
+    dTdx_bar, dTdx_p = clim_anom(dTdx)
+    del dTdx
+    u_bar, u_p = clim_anom(u3[:, :k_use])
+    terms_fix["MA_x"], terms_hclim["MA_x"], terms_hvar["MA_x"] = vavg_all3(-u_bar * dTdx_p, scale=SEC_PER_MON)
+    terms_fix["ZA"], terms_hclim["ZA"], terms_hvar["ZA"] = vavg_all3(-u_p * dTdx_bar, scale=SEC_PER_MON)
+    terms_fix["NL_x"], terms_hclim["NL_x"], terms_hvar["NL_x"] = vavg_all3(-u_p * dTdx_p, scale=SEC_PER_MON, remove_clim=True)
+    dTdx_bar_fix = vavg_fixed(dTdx_bar)
+    del u_bar, u_p, dTdx_bar, dTdx_p
+    gc.collect()
+
+    # --- AXIS 2: Meridional advection (MA_y, VA, NL_y) ---
+    dTdy = np.gradient(T_use, axis=2) / dy_m[None, None, :, :]
+    dTdy_bar, dTdy_p = clim_anom(dTdy)
+    del dTdy
+    v_bar, v_p = clim_anom(v3[:, :k_use])
+    terms_fix["MA_y"], terms_hclim["MA_y"], terms_hvar["MA_y"] = vavg_all3(-v_bar * dTdy_p, scale=SEC_PER_MON)
+    terms_fix["VA"], terms_hclim["VA"], terms_hvar["VA"] = vavg_all3(-v_p * dTdy_bar, scale=SEC_PER_MON)
+    terms_fix["NL_y"], terms_hclim["NL_y"], terms_hvar["NL_y"] = vavg_all3(-v_p * dTdy_p, scale=SEC_PER_MON, remove_clim=True)
+    del v_bar, v_p, dTdy_bar, dTdy_p
+    gc.collect()
+
+    # --- AXIS 3: Vertical advection (TH, EK, NL_z) ---
     w_on_T = np.zeros((nt, k_use, ny, nx), dtype=np.float32)
     for k in range(k_use):
         zk = zT[k]
         if zk <= zW[0]:
-            # Linear from w(0)=0 to w(zW[0])
             w_on_T[:, k] = w3[:, 0] * (zk / max(zW[0], 1e-6))
         elif zk >= zW[-1]:
             w_on_T[:, k] = w3[:, -1]
@@ -187,78 +318,25 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
             f = (zk - zW[j]) / max(zW[j + 1] - zW[j], 1e-6)
             w_on_T[:, k] = (1.0 - f) * w3[:, j] + f * w3[:, j + 1]
 
-    # Exact finite-volume dT/dz_up at each T-level k:
-    # At k=0 (surface), w=0 at z=0 and w=w_face at edges[1], so average vertical advection in cell k
-    # is accurately computed using cell-face fluxes OR centered dT/dz_up!
-    # Use exact centered dT/dz_up for k=1..k_use-2 and one-sided at k=0 (surface-to-below):
     dTdz_up = np.zeros((nt, k_use, ny, nx), dtype=np.float32)
     dTdz_up[:, 0] = (T3[:, 0] - T3[:, 1]) / max(zT[1] - zT[0], 1e-6)
     for k in range(1, k_use - 1):
         dTdz_up[:, k] = (T3[:, k - 1] - T3[:, k + 1]) / max(zT[k + 1] - zT[k - 1], 1e-6)
     dTdz_up[:, k_use - 1] = (T3[:, k_use - 2] - T3[:, k_use - 1]) / max(zT[k_use - 1] - zT[k_use - 2], 1e-6)
+    dTdz_up_fix = vavg_fixed(dTdz_up)
 
-    # Also compute horizontal gradients of T3[:, :k_use]
-    dTdx = np.gradient(T3[:, :k_use], axis=3) / dx_m[None, None, :, :]
-    dTdy = np.gradient(T3[:, :k_use], axis=2) / dy_m[None, None, :, :]
-
-    # Monthly climatology & anomaly decomposition for 3D fields (nt, k_use, ny, nx)
-    def clim_anom(arr):
-        sh = arr.shape
-        r = arr.reshape(nt // 12, 12, *sh[1:])
-        clim = np.nanmean(r, axis=0)  # (12, ...)
-        anom = r - clim[None, ...]
-        return np.tile(clim, (nt // 12,) + (1,) * (len(sh) - 1)).astype(np.float32), anom.reshape(sh).astype(np.float32)
-
-    u_use = u3[:, :k_use]
-    v_use = v3[:, :k_use]
-    T_use = T3[:, :k_use]
-
-    u_bar, u_p = clim_anom(u_use)
-    v_bar, v_p = clim_anom(v_use)
     w_bar, w_p = clim_anom(w_on_T)
-    dTdx_bar, dTdx_p = clim_anom(dTdx)
-    dTdy_bar, dTdy_p = clim_anom(dTdy)
+    del w_on_T
     dTdz_bar, dTdz_p = clim_anom(dTdz_up)
-
-    # Exact 3D terms at each depth level (in degC / month)
-    # Subtract monthly climatology from nonlinear terms so anomaly budget has exact zero seasonal mean!
-    def anom_only(arr):
-        _, a = clim_anom(arr)
-        return a
-
-    def vavg_fixed(arr3d):
-        # arr3d: (nt, k_max_fix, ny, nx)
-        num = np.nansum(arr3d[:, :k_max_fix] * w_fix[:k_max_fix][None, :, None, None], axis=1)
-        den = np.sum(np.isfinite(arr3d[:, :k_max_fix]) * w_fix[:k_max_fix][None, :, None, None], axis=1)
-        return np.where(den > 0.5, num / np.maximum(den, 1e-12), np.nan).astype(np.float32)
-
-    # Fixed H=50m exact 3D vertically integrated 9 terms (degC / month)
-    T_ml_fix = vavg_fixed(T_use)
-    _, T_ml_fix_p = clim_anom(T_ml_fix)
-    dTdt_fix = np.full_like(T_ml_fix_p, np.nan)
-    dTdt_fix[1:-1] = 0.5 * (T_ml_fix_p[2:] - T_ml_fix_p[:-2])  # degC / month
-
-    terms_fix = {
-        "dTdt": dTdt_fix,
-        "T_anom": T_ml_fix_p,
-        "MA_x": vavg_fixed(-u_bar * dTdx_p) * SEC_PER_MON,
-        "ZA": vavg_fixed(-u_p * dTdx_bar) * SEC_PER_MON,
-        "NL_x": anom_only(vavg_fixed(-u_p * dTdx_p)) * SEC_PER_MON,
-        "MA_y": vavg_fixed(-v_bar * dTdy_p) * SEC_PER_MON,
-        "VA": vavg_fixed(-v_p * dTdy_bar) * SEC_PER_MON,
-        "NL_y": anom_only(vavg_fixed(-v_p * dTdy_p)) * SEC_PER_MON,
-        "TH": vavg_fixed(-w_bar * dTdz_p) * SEC_PER_MON,
-        "EK": vavg_fixed(-w_p * dTdz_bar) * SEC_PER_MON,
-        "NL_z": anom_only(vavg_fixed(-w_p * dTdz_p)) * SEC_PER_MON,
-    }
-    if qnet is not None:
-        _, q_p = clim_anom(qnet)
-        terms_fix["Q_net"] = (q_p / (RHO0_CP * H_fixed)) * SEC_PER_MON
-    else:
-        terms_fix["Q_net"] = np.full_like(dTdt_fix, np.nan)
+    del dTdz_up
+    terms_fix["TH"], terms_hclim["TH"], terms_hvar["TH"] = vavg_all3(-w_bar * dTdz_p, scale=SEC_PER_MON)
+    terms_fix["EK"], terms_hclim["EK"], terms_hvar["EK"] = vavg_all3(-w_p * dTdz_bar, scale=SEC_PER_MON)
+    terms_fix["NL_z"], terms_hclim["NL_z"], terms_hvar["NL_z"] = vavg_all3(-w_p * dTdz_p, scale=SEC_PER_MON, remove_clim=True)
+    dTdz_bar_fix = vavg_fixed(dTdz_bar)
+    del w_bar, w_p, dTdz_bar, dTdz_p, H_clim_c, H_var_c
+    gc.collect()
 
     # Also compute bulk vertical advection at z=50m base (-w_50 * (T_ml - T_sub)/H) as cross-check
-    # Find w at z=50m and T just below 50m (50-70m)
     j50 = int(np.argmin(np.abs(zW - H_fixed)))
     w50 = w3[:, j50]
     k_below = np.where((zT >= H_fixed) & (zT <= H_fixed + 25.0))[0]
@@ -268,55 +346,9 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
     dT_bulk50 = (T_ml_fix - T_sub50) / H_fixed
     w50_bar, w50_p = clim_anom(w50)
     dTb_bar, dTb_p = clim_anom(dT_bulk50)
-    # Upwelling (w50 > 0) cools when T_ml > T_sub50
     terms_fix["TH_bulk"] = (-w50_bar * dTb_p) * SEC_PER_MON
     terms_fix["EK_bulk"] = (-w50_p * dTb_bar) * SEC_PER_MON
     terms_fix["NL_z_bulk"] = anom_only(-w50_p * dTb_p) * SEC_PER_MON
-
-    # Variable MLD sensitivity: both climatological H_clim(y,x) and time-varying H(t,y,x)
-    def compute_var_mld_terms(H_arr):
-        # H_arr: (nt, ny, nx) clipped to [15, 130] m
-        H_c = np.clip(np.where(np.isfinite(H_arr), H_arr, H_fixed), 15.0, 130.0).astype(np.float32)
-        # Compute cell weights per (t, k, y, x)
-        e_lo = edges[:k_use][None, :, None, None]
-        e_hi = edges[1:k_use + 1][None, :, None, None]
-        w_k = np.clip(np.minimum(e_hi, H_c[:, None, :, :]) - e_lo, 0.0, None)
-        w_sum = np.maximum(np.sum(w_k, axis=1, keepdims=True), 1e-6)
-        w_norm = (w_k / w_sum).astype(np.float32)
-
-        def vavg_v(arr3d):
-            ok = np.isfinite(arr3d)
-            num = np.sum(np.where(ok, arr3d * w_norm, 0.0), axis=1)
-            den = np.sum(np.where(ok, w_norm, 0.0), axis=1)
-            return np.where(den > 0.5, num / np.maximum(den, 1e-12), np.nan).astype(np.float32)
-
-        Tm = vavg_v(T_use)
-        _, Tm_p = clim_anom(Tm)
-        dTm = np.full_like(Tm_p, np.nan)
-        dTm[1:-1] = 0.5 * (Tm_p[2:] - Tm_p[:-2])
-        res = {
-            "dTdt": dTm,
-            "T_anom": Tm_p,
-            "MA_x": vavg_v(-u_bar * dTdx_p) * SEC_PER_MON,
-            "ZA": vavg_v(-u_p * dTdx_bar) * SEC_PER_MON,
-            "NL_x": anom_only(vavg_v(-u_p * dTdx_p)) * SEC_PER_MON,
-            "MA_y": vavg_v(-v_bar * dTdy_p) * SEC_PER_MON,
-            "VA": vavg_v(-v_p * dTdy_bar) * SEC_PER_MON,
-            "NL_y": anom_only(vavg_v(-v_p * dTdy_p)) * SEC_PER_MON,
-            "TH": vavg_v(-w_bar * dTdz_p) * SEC_PER_MON,
-            "EK": vavg_v(-w_p * dTdz_bar) * SEC_PER_MON,
-            "NL_z": anom_only(vavg_v(-w_p * dTdz_p)) * SEC_PER_MON,
-        }
-        if qnet is not None:
-            q_over_H = qnet / (RHO0_CP * H_c)
-            res["Q_net"] = anom_only(q_over_H) * SEC_PER_MON
-        else:
-            res["Q_net"] = np.full_like(dTm, np.nan)
-        return res
-
-    H_clim_bar, _ = clim_anom(mld_field)
-    terms_hclim = compute_var_mld_terms(H_clim_bar)
-    terms_hvar = compute_var_mld_terms(mld_field)
 
     # Box definitions (lat_min, lat_max, lon_min, lon_max)
     boxes = {
@@ -355,8 +387,8 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
         out[f"hov_fix50_{tname}"] = np.where(den > 0, num / np.maximum(den, 1e-12), np.nan).astype(np.float32)
 
     # Diagnostics for BJ index: box-averaged u_ml, w50, T_sub50, mld, T_ml_bar, dTdx_bar, dTdz_bar
-    u_ml = vavg_fixed(u_use)
-    v_ml = vavg_fixed(v_use)
+    u_ml = vavg_fixed(u3[:, :k_use])
+    v_ml = vavg_fixed(v3[:, :k_use])
     _, u_ml_p = clim_anom(u_ml)
     _, v_ml_p = clim_anom(v_ml)
     for bname, bcoords in boxes.items():
@@ -364,11 +396,11 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
         out[f"diag_{bname}_v_anom"] = box_mean(v_ml_p, bcoords)
         out[f"diag_{bname}_w50_anom"] = box_mean(w50_p, bcoords)
         out[f"diag_{bname}_w50_mean"] = box_mean(w50_bar, bcoords)
-        out[f"diag_{bname}_Tsub_anom"] = box_mean(clim_anom(T_sub50)[1], bcoords)
+        out[f"diag_{bname}_Tsub_anom"] = box_mean(anom_only(T_sub50), bcoords)
         out[f"diag_{bname}_mld"] = box_mean(mld_field, bcoords)
         out[f"diag_{bname}_T_mean"] = box_mean(T_ml_fix, bcoords)
-        out[f"diag_{bname}_dTdx_bar"] = box_mean(vavg_fixed(dTdx_bar), bcoords)
-        out[f"diag_{bname}_dTdz_bar"] = box_mean(vavg_fixed(dTdz_bar), bcoords)
+        out[f"diag_{bname}_dTdx_bar"] = box_mean(dTdx_bar_fix, bcoords)
+        out[f"diag_{bname}_dTdz_bar"] = box_mean(dTdz_bar_fix, bcoords)
 
     # Also return compact 2-deg lon x 1-deg lat equatorial fields for independent offline verification
     lat_c = np.arange(-6.0, 6.5, 1.0)
@@ -386,7 +418,7 @@ def compute_9term_budget_native(T3, u3, v3, w3, zT, zW, lat, lon, qnet, mld_fiel
 
     # Sign verification diagnostic: Nino3 climatological w50 (MUST be > 0 for upwelling!)
     n3_w_clim = float(np.nanmean(box_mean(w50, boxes["nino3"]))) * 86400.0  # m/day
-    n3_dTdz_clim = float(np.nanmean(box_mean(vavg_fixed(dTdz_up), boxes["nino3"])))  # K/m (>0 warmer above)
+    n3_dTdz_clim = float(np.nanmean(box_mean(dTdz_up_fix, boxes["nino3"])))  # K/m (>0 warmer above)
     out["check_nino3_w50_mday"] = np.float64(n3_w_clim)
     out["check_nino3_dTdz_up_Km"] = np.float64(n3_dTdz_clim)
     return out
@@ -405,7 +437,7 @@ def fetch_godas():
             f"X/120/290/RANGE/Y/-{y_lim}/{y_lim}/RANGE/Z/0/{z_hi}/RANGE/"
             f"T/(Jan%20{y0})/(Dec%20{y1})/RANGE/data.nc"
         )
-        raw = fetch_bytes(url, timeout=90)
+        raw = fetch_bytes(url, timeout=(15, 90))
         arr, coords = read_nc3_bytes(raw, var)
         return var, y0, y1, arr, coords
 
@@ -436,15 +468,21 @@ def fetch_godas():
             if vkey not in coord_store:
                 coord_store[vkey] = coords
             done += 1
-            if done % 25 == 0 or done == len(tasks):
-                print(f"  GODAS IRI progress: {done}/{len(tasks)} ({time.time()-t0:.1f}s)")
+            if done % 10 == 0 or done == len(tasks):
+                print(f"  GODAS IRI progress: {done}/{len(tasks)} ({time.time()-t0:.1f}s)", flush=True)
 
-    # Concatenate along time
+    # Concatenate along time and free res_store immediately to stay well below RAM limit
     POT = np.concatenate([res_store["POT"][y0] for y0, _ in chunks], axis=0) - 273.15  # degC
+    res_store["POT"].clear()
     U_raw = np.concatenate([res_store["UOGRD"][y0] for y0, _ in chunks], axis=0)
+    res_store["UOGRD"].clear()
     V_raw = np.concatenate([res_store["VOGRD"][y0] for y0, _ in chunks], axis=0)
+    res_store["VOGRD"].clear()
     W_raw = np.concatenate([res_store["DZDT"][y0] for y0, _ in chunks], axis=0)
+    res_store["DZDT"].clear()
     POT_lim = np.concatenate([res_store["POT_LIM"][y0] for y0, _ in lim_chunks], axis=0)[:, 0] - 273.15
+    res_store.clear()
+    gc.collect()
 
     latT = coord_store["POT"]["Y"]
     lonT = coord_store["POT"]["X"]
@@ -461,15 +499,15 @@ def fetch_godas():
     V = interp_2d_to_grid(V_raw, latU, lonU, latT, lonT)
     del U_raw, V_raw
 
-    # Fetch GODAS 2D from NOAA PSL (thflx, uflx, sshg, dbss_obml) for 1980-2025
-    # Crop immediately to 21S-21N, 118E-292E to save RAM!
-    print("  Fetching GODAS 2D (thflx, uflx, sshg, dbss_obml) from NOAA PSL...")
+    # Fetch GODAS 2D from NOAA PSL FTP mirror (thflx, uflx, sshg, dbss_obml) for 1980-2025
+    # Crop immediately to 21.5S-21.5N, 118E-292E to save RAM!
+    print("  Fetching GODAS 2D (thflx, uflx, sshg, dbss_obml) from NOAA PSL...", flush=True)
     psl_store = {v: {} for v in ("thflx", "uflx", "sshg", "dbss_obml")}
     psl_coords = {}
 
     def dl_psl(var, yr):
-        url = f"https://downloads.psl.noaa.gov/Datasets/godas/{var}.{yr}.nc"
-        raw = fetch_bytes(url, timeout=60)
+        url = f"ftp://ftp2.psl.noaa.gov/Datasets/godas/{var}.{yr}.nc"
+        raw = fetch_bytes(url, timeout=(15, 60))
         with tempfile.NamedTemporaryFile(suffix=".nc") as tf:
             tf.write(raw)
             tf.flush()
@@ -482,7 +520,7 @@ def fetch_godas():
                 arr[(~np.isfinite(arr)) | (np.abs(arr) > 1e10)] = np.nan
                 return var, yr, arr, la[ila], lo[ilo]
 
-    with ThreadPoolExecutor(max_workers=3) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         futs = [ex.submit(dl_psl, v, yr) for v in ("thflx", "uflx", "sshg", "dbss_obml") for yr in years]
         for i, f in enumerate(as_completed(futs), 1):
             v, yr, arr, la, lo = f.result()
@@ -490,12 +528,14 @@ def fetch_godas():
             if v not in psl_coords:
                 psl_coords[v] = (la, lo)
             if i % 46 == 0 or i == len(futs):
-                print(f"  GODAS PSL 2D progress: {i}/{len(futs)} ({time.time()-t0:.1f}s)")
+                print(f"  GODAS PSL 2D progress: {i}/{len(futs)} ({time.time()-t0:.1f}s)", flush=True)
 
     thflx_2d = np.concatenate([psl_store["thflx"][y] for y in years], axis=0)
     uflx_2d = np.concatenate([psl_store["uflx"][y] for y in years], axis=0)
     sshg_2d = np.concatenate([psl_store["sshg"][y] for y in years], axis=0)
     mld_2d = np.concatenate([psl_store["dbss_obml"][y] for y in years], axis=0)
+    psl_store.clear()
+    gc.collect()
 
     # Regrid thflx, mld, uflx onto equatorial T-grid for budget
     qnet_eq = interp_2d_to_grid(thflx_2d, psl_coords["thflx"][0], psl_coords["thflx"][1], latT, lonT)
@@ -559,47 +599,44 @@ def fetch_godas():
 
 def fetch_ncep_qnet():
     t0 = time.time()
-    print("=== [2/3] FETCHING NCEP/NCAR SURFACE HEAT FLUXES (1948-2025) ===")
+    print("=== [2/3] FETCHING NCEP/NCAR SURFACE HEAT FLUXES (1948-2025) FROM NOAA PSL ===", flush=True)
     vars_ncep = ("nswrs", "nlwrs", "shtfl", "lhtfl")
     store = {}
 
     def dl_ncep(v):
-        url = f"https://downloads.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/{v}.sfc.mon.mean.nc"
-        raw = fetch_bytes(url, timeout=90)
+        url = f"ftp://ftp2.psl.noaa.gov/Datasets/ncep.reanalysis.derived/surface_gauss/{v}.sfc.mon.mean.nc"
+        raw = fetch_bytes(url, timeout=(15, 90))
         with tempfile.NamedTemporaryFile(suffix=".nc") as tf:
             tf.write(raw)
             tf.flush()
             with h5py.File(tf.name, "r") as f:
                 la = f["lat"][:]
                 lo = f["lon"][:]
-                tm = f["time"][:]  # hours since 1800-01-01 or 1-1-1
+                tm = f["time"][:]
                 t_units = f["time"].attrs.get("units", b"")
                 if isinstance(t_units, bytes):
                     t_units = t_units.decode()
                 pos = f[v].attrs.get("positive", b"up")
                 if isinstance(pos, bytes):
                     pos = pos.decode()
-                # Crop 22S-22N, 118E-292E
                 ila = np.where((la >= -22.0) & (la <= 22.0))[0]
                 ilo = np.where((lo >= 118.0) & (lo <= 292.0))[0]
                 arr = f[v][:, ila[0]:ila[-1] + 1, ilo[0]:ilo[-1] + 1].astype(np.float32)
-                sf = float(f[v].attrs.get("scale_factor", 1.0))
-                ao = float(f[v].attrs.get("add_offset", 0.0))
+                sf = float(np.asarray(f[v].attrs.get("scale_factor", 1.0)).item())
+                ao = float(np.asarray(f[v].attrs.get("add_offset", 0.0)).item())
                 arr = arr * sf + ao
                 arr[np.abs(arr) > 1e5] = np.nan
                 return v, arr, la[ila], lo[ilo], len(tm), t_units, pos
 
-    with ThreadPoolExecutor(max_workers=3) as ex:
+    with ThreadPoolExecutor(max_workers=4) as ex:
         futs = [ex.submit(dl_ncep, v) for v in vars_ncep]
         for f in as_completed(futs):
             v, arr, la, lo, n_t, tu, pos = f.result()
             store[v] = (arr, la, lo, n_t, tu, pos)
-            print(f"  NCEP {v}: shape={arr.shape}, positive='{pos}', units='{tu}'")
+            print(f"  NCEP {v}: shape={arr.shape}, positive='{pos}', units='{tu}'", flush=True)
 
-    # NCEP surface_gauss starts Jan 1948! Verify length matches 1948..2025+
     n_min = min(store[v][3] for v in vars_ncep)
     la, lo = store["nswrs"][1], store["nswrs"][2]
-    # Upward positive -> downward net flux = -(nswrs + nlwrs + shtfl + lhtfl)
     qnet_down = np.zeros_like(store["nswrs"][0][:n_min], dtype=np.float32)
     for v in vars_ncep:
         arr_v = store[v][0][:n_min]
@@ -607,7 +644,7 @@ def fetch_ncep_qnet():
         qnet_down += sgn * arr_v
     years_ncep = np.repeat(np.arange(1948, 1948 + n_min // 12 + 1, dtype=np.int32), 12)[:n_min]
     months_ncep = np.tile(np.arange(1, 13, dtype=np.int32), n_min // 12 + 1)[:n_min]
-    print(f"  NCEP Qnet complete in {time.time()-t0:.1f}s (n_mo={n_min}, 1948-{years_ncep[-1]}).")
+    print(f"  NCEP Qnet complete in {time.time()-t0:.1f}s (n_mo={n_min}, 1948-{years_ncep[-1]}).", flush=True)
     return qnet_down, la, lo, years_ncep, months_ncep
 
 
@@ -631,7 +668,7 @@ def fetch_soda(ncep_qnet, ncep_lat, ncep_lon, ncep_years, godas_lim):
                 f"lon/120/290/RANGE/lat/-{y_lim}/{y_lim}/RANGE/depth/0/{z_hi}/RANGE/"
                 f"time/(Jan%20{y0})/(Dec%20{y1})/RANGE/data.nc"
             )
-        raw = fetch_bytes(url, timeout=90)
+        raw = fetch_bytes(url, timeout=(15, 90))
         arr, coords = read_nc3_bytes(raw, var)
         return var, y0, y1, arr, coords
 
@@ -661,16 +698,22 @@ def fetch_soda(ncep_qnet, ncep_lat, ncep_lon, ncep_years, godas_lim):
             if vkey not in coord_store:
                 coord_store[vkey] = coords
             done += 1
-            if done % 25 == 0 or done == len(tasks):
-                print(f"  SODA IRI progress: {done}/{len(tasks)} ({time.time()-t0:.1f}s)")
+            if done % 10 == 0 or done == len(tasks):
+                print(f"  SODA IRI progress: {done}/{len(tasks)} ({time.time()-t0:.1f}s)", flush=True)
 
     T3 = np.concatenate([res_store["temp"][y0] for y0, _ in chunks], axis=0)
+    res_store["temp"].clear()
     U3 = np.concatenate([res_store["u"][y0] for y0, _ in chunks], axis=0)
+    res_store["u"].clear()
     V3 = np.concatenate([res_store["v"][y0] for y0, _ in chunks], axis=0)
+    res_store["v"].clear()
     W3 = np.concatenate([res_store["w"][y0] for y0, _ in chunks], axis=0)
+    res_store["w"].clear()
     T_lim = np.concatenate([res_store["temp_LIM"][y0] for y0, _ in lim_chunks], axis=0)[:, 0]
     SSH_lim = np.concatenate([res_store["ssh"][y0] for y0, _ in lim_chunks], axis=0)
     TAUX_lim = np.concatenate([res_store["taux"][y0] for y0, _ in lim_chunks], axis=0)
+    res_store.clear()
+    gc.collect()
 
     latT = coord_store["temp"]["lat"]
     lonT = coord_store["temp"]["lon"]
@@ -769,8 +812,9 @@ def fetch_soda(ncep_qnet, ncep_lat, ncep_lon, ncep_years, godas_lim):
 
 def main():
     t_all = time.time()
-    # Copy reusable 4-dataset obs SST indices so PC-005893 is 100% self-contained
-    shutil.copy2("submission/PC-005894/data/obs_monthly_indices.csv", os.path.join(OUT_DIR, "obs_monthly_indices.csv"))
+    obs_csv = os.path.join(OUT_DIR, "obs_monthly_indices.csv")
+    if not os.path.isfile(obs_csv):
+        raise FileNotFoundError(f"Expected {obs_csv} to exist in data/ directory.")
 
     godas_lim = fetch_godas()
     ncep_qnet, ncep_lat, ncep_lon, ncep_years, _ = fetch_ncep_qnet()
