@@ -1255,7 +1255,9 @@
       "alpha_free_scr": 1.0,
       "alpha_free_scr_sc": 1.0,
       "lD_bj_bare_over_lD": 1.3872499089786503,
+      "lD_bj_bare_nm": 0.39074230148149824,
       "lD_bj_scr_over_lD": 1.0,
+      "lD_bj_scr_nm": 0.2816668423998518,
       "lD_bj_scr_sc_over_lD": 1.0,
       "lD_bj_scr_sc_nm": 0.2816668423998518
     },
@@ -1270,7 +1272,9 @@
       "alpha_free_scr": 0.8964432883529236,
       "alpha_free_scr_sc": 0.8793223468492051,
       "lD_bj_bare_over_lD": 1.4890927934878382,
+      "lD_bj_bare_nm": 0.41942806518209397,
       "lD_bj_scr_over_lD": 0.9566862210595927,
+      "lD_bj_scr_nm": 0.26946678705330207,
       "lD_bj_scr_sc_over_lD": 0.9659549532166054,
       "lD_bj_scr_sc_nm": 0.2720774815730178
     },
@@ -1285,7 +1289,9 @@
       "alpha_free_scr": 0.35538860086096496,
       "alpha_free_scr_sc": 0.18623769257784908,
       "lD_bj_bare_over_lD": 2.8418839041899555,
+      "lD_bj_bare_nm": 0.8004644657601477,
       "lD_bj_scr_over_lD": 1.5045573550481428,
+      "lD_bj_scr_nm": 0.4237839194058831,
       "lD_bj_scr_sc_over_lD": 2.0783883710266773,
       "lD_bj_scr_sc_nm": 0.5854130897476558
     },
@@ -1300,7 +1306,9 @@
       "alpha_free_scr": 1.0,
       "alpha_free_scr_sc": 1.0,
       "lD_bj_bare_over_lD": 1.7997593572346926,
+      "lD_bj_bare_nm": 0.3322938538069473,
       "lD_bj_scr_over_lD": 1.0,
+      "lD_bj_scr_nm": 0.18463238014081648,
       "lD_bj_scr_sc_over_lD": 1.0,
       "lD_bj_scr_sc_nm": 0.18463238014081648
     },
@@ -1315,7 +1323,9 @@
       "alpha_free_scr": 0.932998177268015,
       "alpha_free_scr_sc": 0.9196070107877715,
       "lD_bj_bare_over_lD": 2.0394368588995895,
+      "lD_bj_bare_nm": 0.37654608140554174,
       "lD_bj_scr_over_lD": 1.014913626764394,
+      "lD_bj_scr_nm": 0.18738591854685832,
       "lD_bj_scr_sc_over_lD": 1.0222764225788874,
       "lD_bj_scr_sc_nm": 0.1887453290625791
     },
@@ -1330,7 +1340,9 @@
       "alpha_free_scr": 0.3139720459073441,
       "alpha_free_scr_sc": 0.10070012923459759,
       "lD_bj_bare_over_lD": 4.870309559526966,
+      "lD_bj_bare_nm": 0.8992168459980352,
       "lD_bj_scr_over_lD": 1.9494482023617372,
+      "lD_bj_scr_nm": 0.3599312615632836,
       "lD_bj_scr_sc_over_lD": 3.442248170734377,
       "lD_bj_scr_sc_nm": 0.6355504727980597
     },
@@ -1345,7 +1357,9 @@
       "alpha_free_scr": 1.0,
       "alpha_free_scr_sc": 1.0,
       "lD_bj_bare_over_lD": 2.2249901578785662,
+      "lD_bj_bare_nm": 0.3143990059248349,
       "lD_bj_scr_over_lD": 1.0,
+      "lD_bj_scr_nm": 0.1413035490568646,
       "lD_bj_scr_sc_over_lD": 1.0,
       "lD_bj_scr_sc_nm": 0.1413035490568646
     },
@@ -1360,7 +1374,9 @@
       "alpha_free_scr": 0.9732280320202057,
       "alpha_free_scr_sc": 0.968914177419654,
       "lD_bj_bare_over_lD": 2.596462447276971,
+      "lD_bj_bare_nm": 0.36688935879310813,
       "lD_bj_scr_over_lD": 1.054297962759207,
+      "lD_bj_scr_nm": 0.148976043901298,
       "lD_bj_scr_sc_over_lD": 1.0566423587578777,
       "lD_bj_scr_sc_nm": 0.1493073153763049
     },
@@ -1375,7 +1391,9 @@
       "alpha_free_scr": 0.28411397368580166,
       "alpha_free_scr_sc": 0.05751144896348823,
       "lD_bj_bare_over_lD": 7.572058236973854,
+      "lD_bj_bare_nm": 1.0699587025496706,
       "lD_bj_scr_over_lD": 2.4361490230112914,
+      "lD_bj_scr_nm": 0.3442365029829088,
       "lD_bj_scr_sc_over_lD": 5.414682470163882,
       "lD_bj_scr_sc_nm": 0.7651138500501469
     },
@@ -1390,7 +1408,9 @@
       "alpha_free_scr": 1.0,
       "alpha_free_scr_sc": 1.0,
       "lD_bj_bare_over_lD": 2.6335039651639582,
+      "lD_bj_bare_nm": 0.3063631429651015,
       "lD_bj_scr_over_lD": 1.0,
+      "lD_bj_scr_nm": 0.11633289602661666,
       "lD_bj_scr_sc_over_lD": 1.0,
       "lD_bj_scr_sc_nm": 0.11633289602661666
     },
@@ -1405,7 +1425,9 @@
       "alpha_free_scr": 0.9998554949012745,
       "alpha_free_scr_sc": 0.9998554675159516,
       "lD_bj_bare_over_lD": 3.1279778200606283,
+      "lD_bj_bare_nm": 0.3638867185146761,
       "lD_bj_scr_over_lD": 1.082181497048029,
+      "lD_bj_scr_nm": 0.12589330757801673,
       "lD_bj_scr_sc_over_lD": 1.082181511868116,
       "lD_bj_scr_sc_nm": 0.12589330930208034
     },
@@ -1420,7 +1442,9 @@
       "alpha_free_scr": 0.26470368359405,
       "alpha_free_scr_sc": 0.03578427638200323,
       "lD_bj_bare_over_lD": 10.785309090812689,
+      "lD_bj_bare_nm": 1.254686241076436,
       "lD_bj_scr_over_lD": 2.8964869201050543,
+      "lD_bj_scr_nm": 0.3369567117190364,
       "lD_bj_scr_sc_over_lD": 7.877808952934083,
       "lD_bj_scr_sc_nm": 0.9164483298392305
     }

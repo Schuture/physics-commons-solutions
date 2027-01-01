@@ -6,11 +6,12 @@ converged c=3.0 M M0_bulk and k_max asymptotics).
 from __future__ import annotations
 import json, os, sys, numpy as np
 from scipy.interpolate import CubicSpline
+from scipy.optimize import brentq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.path.join(HERE, "data")
 sys.path.insert(0, HERE)
-from dielectric_models import debye_nm, eps_bulk_gp
+from dielectric_models import SALT_PARAMS, bjerrum_nm, debye_nm, eps_bulk_gp
 from pb1d_solver import fit_window_lambda
 from vpb_aniso_solver import solve_vpb_aniso
 
@@ -101,6 +102,166 @@ for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
     m3_1M[m] = {"h_nm": hs.tolist(), "Pi_tot": Pis, "fit_3p0_4p2_over_lD": float(fit_l)}
     print(f"  {m:22s}: Pi={[f'{x:.4e}' for x in Pis]}, fit(3.0-4.2)/lD={fit_l:.5f}")
 out["m3_1M_aligned"] = m3_1M
+
+# 6. Grid/cutoff convergence of M3 vs M3b noexcl Born-only (c=0.1 M, h=2..12 nm)
+print("\n=== [6] Convergence of M3 vs M3b noexcl Born-only (c=0.1 M, h=2..12 nm, ew=4.0) ===")
+noexcl_conv = {}
+eb01 = eps_bulk_gp(0.10, "NaCl"); lD01 = debye_nm(0.10, eb01)
+hs_ne = np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0])
+for dz_t, km in [(0.02, 40.0), (0.01, 80.0)]:
+    for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+        Pis = []; convs = []
+        for h in hs_ne:
+            r = solve_vpb_aniso(float(h), 0.10, model=m, eps_w=4.0, sigma_e_nm2=-0.088,
+                                dz_target=dz_t, n_k=72, k_max=km, width_nm=0.05,
+                                ion_excl_nm=0.125, include_dh_excess=False, max_iter=200, mix=0.25)
+            Pis.append(r["Pi_tot"]); convs.append(r["converged"])
+        Pis_arr = np.array(Pis)
+        key = f"{m}_dz{dz_t}_km{int(km)}"
+        noexcl_conv[key] = {
+            "dz_target_nm": dz_t, "k_max": km, "h_nm": hs_ne.tolist(), "Pi_tot": Pis,
+            "fit_4_8_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 4.0, 8.0) / lD01),
+            "fit_6_10_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 6.0, 10.0) / lD01),
+            "fit_8_12_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 8.0, 12.0) / lD01),
+            "all_converged": bool(all(convs)),
+        }
+        print(f"  {key:36s}: fit(4-8)={noexcl_conv[key]['fit_4_8_over_lD']:.4f}, "
+              f"fit(6-10)={noexcl_conv[key]['fit_6_10_over_lD']:.4f}, fit(8-12)={noexcl_conv[key]['fit_8_12_over_lD']:.4f}")
+out["noexcl_born_conv"] = noexcl_conv
+
+# 7. Point-2 sensitivity map: z_excl sweep (0.125..0.71 nm) at 0.1 M + 0.3 M Born-only M3 vs M3b
+print("\n=== [7] Point-2 z_excl sweep (0.1 M) and 0.3 M Born-only Fumagalli M3 vs M3b ===")
+zexcl_sweep = []
+for zex in [0.125, 0.25, 0.40, 0.55, 0.71]:
+    pair = {}
+    for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+        Pis = []; convs = []
+        for h in hs_ne:
+            r = solve_vpb_aniso(float(h), 0.10, model=m, eps_w=4.0, sigma_e_nm2=-0.088,
+                                dz_target=0.02, n_k=72, k_max=40.0, width_nm=0.05,
+                                ion_excl_nm=zex, include_dh_excess=False, tol_scf=1e-7,
+                                max_iter=250, mix=0.20)
+            Pis.append(r["Pi_tot"]); convs.append(r["converged"])
+        Pis_arr = np.array(Pis)
+        pair[m] = {
+            "fit_4_8_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 4.0, 8.0) / lD01),
+            "fit_6_10_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 6.0, 10.0) / lD01),
+            "fit_8_12_over_lD": float(fit_window_lambda(hs_ne, Pis_arr, 8.0, 12.0) / lD01),
+            "n_neg": int(np.sum(Pis_arr < 0)), "all_converged": bool(all(convs)),
+        }
+    a, b = pair["M3_fumagalli_aniso"], pair["M3b_fumagalli_iso"]
+    row = {
+        "z_excl_nm": zex, "M3_aniso": a, "M3b_iso": b,
+        "rel_diff_4_8_pct": abs(a["fit_4_8_over_lD"] - b["fit_4_8_over_lD"]) / b["fit_4_8_over_lD"] * 100.0,
+        "rel_diff_6_10_pct": abs(a["fit_6_10_over_lD"] - b["fit_6_10_over_lD"]) / b["fit_6_10_over_lD"] * 100.0,
+        "rel_diff_8_12_pct": abs(a["fit_8_12_over_lD"] - b["fit_8_12_over_lD"]) / b["fit_8_12_over_lD"] * 100.0,
+    }
+    zexcl_sweep.append(row)
+    print(f"  z_excl={zex:.3f} nm: 4-8={a['fit_4_8_over_lD']:.4f}/{b['fit_4_8_over_lD']:.4f} ({row['rel_diff_4_8_pct']:.2f}%), "
+          f"6-10={row['rel_diff_6_10_pct']:.2f}%, 8-12={row['rel_diff_8_12_pct']:.2f}%, conv={a['all_converged']}/{b['all_converged']}")
+
+eb03 = eps_bulk_gp(0.30, "NaCl"); lD03 = debye_nm(0.30, eb03)
+hs03_ne = np.array([2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 7.0, 8.0])
+noexcl_03M = {}
+for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+    Pis = []; convs = []
+    for h in hs03_ne:
+        r = solve_vpb_aniso(float(h), 0.30, model=m, eps_w=4.0, sigma_e_nm2=-0.088,
+                            dz_target=0.02, n_k=72, k_max=40.0, width_nm=0.05,
+                            ion_excl_nm=0.125, include_dh_excess=False, tol_scf=1e-7,
+                            max_iter=300, mix=0.15)
+        Pis.append(r["Pi_tot"]); convs.append(r["converged"])
+    Pis_arr = np.array(Pis)
+    noexcl_03M[m] = {
+        "h_nm": hs03_ne.tolist(), "Pi_tot": Pis,
+        "fit_4_6_over_lD": float(fit_window_lambda(hs03_ne, Pis_arr, 4.0, 6.0) / lD03),
+        "fit_5_7_over_lD": float(fit_window_lambda(hs03_ne, Pis_arr, 5.0, 7.0) / lD03),
+        "fit_6_8_over_lD": float(fit_window_lambda(hs03_ne, Pis_arr, 6.0, 8.0) / lD03),
+        "neg_h": [float(x) for x in hs03_ne[Pis_arr < 0]],
+        "all_converged": bool(all(convs)),
+    }
+    print(f"  0.3 M noexcl {m:20s}: fit(4-6)={noexcl_03M[m]['fit_4_6_over_lD']:.4f}, "
+          f"fit(5-7)={noexcl_03M[m]['fit_5_7_over_lD']:.4f}, fit(6-8)={noexcl_03M[m]['fit_6_8_over_lD']:.4f}, conv={all(convs)}")
+out["zexcl_sweep_01M"] = zexcl_sweep
+out["noexcl_born_03M"] = noexcl_03M
+
+# 8. Exact bulk 1-loop VPB density-fluctuation eigenmode & 3-4 M M1 charge/eps_b controls
+print("\n=== [8] Bulk 1-loop VPB density-mode eigenmode & 3-4 M M1 charge/eps_b controls ===")
+d_ion = SALT_PARAMS["NaCl"]["d_nm"]
+one_loop_modes = []
+for c_M, feps in [(1.0, None), (2.0, None), (3.0, None), (4.0, None), (3.0, 78.54), (4.0, 78.54)]:
+    eb = feps if feps is not None else eps_bulk_gp(c_M, "NaCl")
+    lD = debye_nm(c_M, eb); lB = bjerrum_nm(eb); kD = 1.0 / lD; g = kD * lB
+    alpha_dh = g / (4.0 * (1.0 + kD * d_ion) ** 2)
+    s_root = float(brentq(lambda s: 1.0 - alpha_dh - 0.25 * g * (np.log((2.0 + s) / (2.0 - s)) / s - 1.0), 1e-6, 2.0 - 1e-12))
+    one_loop_modes.append({
+        "c_M": c_M, "eps_b": round(eb, 3), "g": round(g, 4), "alpha_DH": round(alpha_dh, 5),
+        "s_mu_over_kD": s_root, "lam_uimg_over_lD": 2.0 / s_root, "lam_fl_over_lD": 1.0 / s_root,
+    })
+    print(f"  1-loop mode c={c_M:.1f} M (eb={eb:.2f}, g={g:.3f}): lam_ui/lD={2.0/s_root:.4f}, lam_fl/lD={1.0/s_root:.4f}")
+
+m1_highsalt_controls = {}
+for label, c_M, sig, feps in [
+    ("c3.0_sig050_GP", 3.0, -0.50, None),
+    ("c4.0_sig050_GP", 4.0, -0.50, None),
+    ("c3.0_sig025_eps78", 3.0, -0.25, 78.54),
+    ("c4.0_sig025_eps78", 4.0, -0.25, 78.54),
+]:
+    eb = feps if feps is not None else eps_bulk_gp(c_M, "NaCl")
+    lD = debye_nm(c_M, eb)
+    hs_c = np.array([1.4, 1.8, 2.2, 2.6, 3.0, 3.4, 3.8])
+    Pis = []; Pfls = []; uis = []; convs = []
+    for h in hs_c:
+        r = solve_vpb_aniso(float(h), c_M, model="M1_graphene_smooth", eps_w=4.0, sigma_e_nm2=sig,
+                            eps_b=feps, n_z=int(round(h / 0.01)), n_k=72, k_max=100.0,
+                            width_nm=0.05, tol_scf=1e-11, mix=0.10, max_iter=900)
+        Pis.append(r["Pi_tot"]); Pfls.append(r["Pi_fl"]); uis.append(r["u_img_mid"]); convs.append(r["converged"])
+    Pis_arr = np.array(Pis)
+    pos_ivs = []
+    for i in range(len(hs_c) - 1):
+        if Pis_arr[i] > 0 and Pis_arr[i + 1] > 0:
+            pos_ivs.append({"h_lo": float(hs_c[i]), "h_hi": float(hs_c[i + 1]),
+                            "lam_over_lD": float((hs_c[i + 1] - hs_c[i]) / np.log(Pis_arr[i] / Pis_arr[i + 1]) / lD)})
+    m1_highsalt_controls[label] = {
+        "c_M": c_M, "sigma_e_nm2": sig, "eps_b": round(eb, 3), "lambda_D_nm": round(lD, 5),
+        "h_nm": hs_c.tolist(), "Pi_tot": Pis, "Pi_fl": Pfls, "u_img_mid": uis,
+        "pos_intervals": pos_ivs, "all_converged": bool(all(convs)),
+    }
+    print(f"  {label:18s}: conv={all(convs)}, Pi={[f'{p:+.2e}' for p in Pis]}, pos_ivs={[(d['h_lo'], d['h_hi'], round(d['lam_over_lD'], 4)) for d in pos_ivs]}")
+out["one_loop_bulk_modes"] = one_loop_modes
+out["m1_highsalt_controls"] = m1_highsalt_controls
+
+# 9. Constant-potential (CP, phi0 = -50 mV) 3D VPB controls at 0.1 M and 3.0 M (ew = 4.0)
+print("\n=== [9] Constant-Potential (CP, phi0=-50 mV) 3D VPB controls (0.1 M and 3.0 M) ===")
+cp_vpb_controls = {}
+for c_M, hs_cp, dz_cp, km_cp, hlo_cp, hhi_cp in [
+    (0.10, np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]), 0.02, 40.0, 5.0, 9.0),
+    (3.00, np.array([1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0, 3.2, 3.4, 3.6, 3.8]), 0.01, 100.0, 3.0, 3.8),
+]:
+    eb = eps_bulk_gp(c_M, "NaCl"); lD = debye_nm(c_M, eb)
+    for m in ["M0_bulk", "M1_graphene_smooth", "M1b_graphene_iso_dead", "M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+        excl = 0.125 if m == "M0_bulk" else None
+        Pis = []; convs = []
+        for h in hs_cp:
+            r = solve_vpb_aniso(float(h), c_M, model=m, eps_w=4.0, bc="CP", phi0_mV=-50.0,
+                                n_z=int(round(h / dz_cp)), n_k=72, k_max=km_cp, width_nm=0.05,
+                                ion_excl_nm=excl, tol_scf=1e-9 if c_M == 3.0 else 1e-7,
+                                mix=0.10 if c_M == 3.0 else 0.25, max_iter=900 if c_M == 3.0 else 150)
+            Pis.append(r["Pi_tot"]); convs.append(r["converged"])
+        Pis_arr = np.array(Pis)
+        fit_pos = float(fit_window_lambda(hs_cp, Pis_arr, hlo_cp, hhi_cp) / lD)
+        neg_m = Pis_arr < 0
+        fit_neg = float(fit_window_lambda(hs_cp[neg_m], -Pis_arr[neg_m], float(hs_cp[neg_m][0]), float(hs_cp[neg_m][-1])) / lD) if np.sum(neg_m) >= 3 else float("nan")
+        last_iv = float((hs_cp[-1] - hs_cp[-2]) / np.log(Pis_arr[-2] / Pis_arr[-1]) / lD) if (Pis_arr[-1] > 0 and Pis_arr[-2] > 0) else float("nan")
+        cp_vpb_controls[f"c{c_M}_{m}"] = {
+            "c_M": c_M, "model": m, "h_nm": hs_cp.tolist(), "Pi_tot": Pis,
+            "fit_far_over_lD": None if np.isnan(fit_pos) else fit_pos,
+            "last_pos_iv_over_lD": None if np.isnan(last_iv) else last_iv,
+            "fit_neg_over_lD": None if np.isnan(fit_neg) else fit_neg,
+            "all_converged": bool(all(convs)),
+        }
+        print(f"  CP c={c_M:.1f} {m:22s}: conv={all(convs)}, fit_far={fit_pos:.4f}, last_iv={last_iv:.4f}, fit_neg={fit_neg:.4f}")
+out["cp_vpb_controls"] = cp_vpb_controls
 
 with open(os.path.join(DATA_DIR, "convergence_extra.json"), "w") as f:
     json.dump(out, f, indent=2)

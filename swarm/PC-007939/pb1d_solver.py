@@ -160,17 +160,22 @@ def solve_pb1d(
         y_out, dh_out = sol.y
         y_mid = float(y_out[0])
         # Compute grand potential Omega/A (full slit = 2 * half-slit) in kBT/nm^2
+        # Evaluate on a refined grid (concentrated near the wall boundary layer) using sol.sol
+        # so -d(Omega/A)/dh is accurate even at high salt (3-4 M) where lD_eff is tiny.
         lB_vac = bjerrum_nm(1.0)
-        # Note: (1/2) * eps0 * E * D = (1/2) * (kBT / (4 pi lB_vac)) * inv_ep * d_hat^2
-        # Check: D = eps0/(beta e) * d_hat, E = inv_ep * D/eps0,
-        # 0.5*E*D / kBT = 0.5 * (eps0/(beta^2 e^2 kBT)) * inv_ep * d_hat^2 = inv_ep * d_hat^2 / (8 pi lB_vac)
-        e_dens = inv_ep(z_out) * dh_out**2 / (8.0 * np.pi * lB_vac)
+        zf_list = [np.linspace(0.0, half, max(801, 4 * len(z_out)))]
+        bl = min(half, max(0.3, 6.0 * lD))
+        zf_list.append(np.linspace(max(0.0, half - bl), half, 801))
+        zf = np.unique(np.concatenate(zf_list))
+        Yf = sol.sol(zf)
+        yf, dhf = Yf[0], Yf[1]
+        e_dens = inv_ep(zf) * dhf**2 / (8.0 * np.pi * lB_vac)
         if linear:
-            osm_excess = n_nm3 * y_out**2
+            osm_excess = n_nm3 * yf**2
         else:
-            osm_excess = 2.0 * n_nm3 * (np.cosh(y_out) - 1.0)
+            osm_excess = 2.0 * n_nm3 * (np.cosh(yf) - 1.0)
         # Omega/A = 2 * int_0^{h/2} (-e_dens - osm_excess) dz + 2 * (sigma*y_wall) [for CC]
-        omega_half = np.trapezoid(-e_dens - osm_excess, z_out)
+        omega_half = np.trapezoid(-e_dens - osm_excess, zf)
         if bc == "CC":
             omega = 2.0 * (omega_half + sigma_e_nm2 * float(y_out[-1]))
         else:
@@ -407,8 +412,20 @@ def scan_pb1d(
     valid = Pi > 1e-280
     lam_app = np.full_like(h_arr, np.nan)
     Pi_from_om = np.full_like(h_arr, np.nan)
+    lam_om = np.full_like(h_arr, np.nan)
     F_over_R = np.full_like(h_arr, np.nan)
     lam_F = np.full_like(h_arr, np.nan)
+
+    # Always compute thermodynamic force Pi_om = -d(Omega/A)/dh on all finite omega points
+    # (independent of whether Pi_mid underflows, which matters for h-dependent eps_eff(h)!).
+    v_om_fin = np.isfinite(omega)
+    if np.sum(v_om_fin) >= 4:
+        cs_om = CubicSpline(h_arr[v_om_fin], omega[v_om_fin])
+        Pi_from_om[v_om_fin] = -cs_om(h_arr[v_om_fin], 1)
+        v_om_pos = np.isfinite(Pi_from_om) & (Pi_from_om > 1e-280)
+        if np.sum(v_om_pos) >= 4:
+            cs_ln_om = CubicSpline(h_arr[v_om_pos], np.log(Pi_from_om[v_om_pos]))
+            lam_om[v_om_pos] = -1.0 / cs_ln_om(h_arr[v_om_pos], 1)
 
     if np.sum(valid) >= 4:
         hv = h_arr[valid]
@@ -416,10 +433,6 @@ def scan_pb1d(
         cs_P = CubicSpline(hv, lnP)
         dlnP = cs_P(hv, 1)
         lam_app[valid] = -1.0 / dlnP
-
-        # Check thermodynamic pressure Pi_om = -d(Omega/A)/dh
-        cs_om = CubicSpline(hv, omega[valid])
-        Pi_from_om[valid] = -cs_om(hv, 1)
 
         # Derjaguin force F(h)/R = 2*pi * int_h^{h_max} Pi(h') dh' (in kBT/nm^2)
         # Add analytic exponential tail beyond h_max using local decay length at h_max
@@ -447,7 +460,8 @@ def scan_pb1d(
         "Pi_kbt_nm3": Pi, "Pi_from_omega": Pi_from_om,
         "omega_kbt_nm2": omega, "y_mid": y_mid, "y_wall": y_wall,
         "sigma_eff_e_nm2": sig_eff,
-        "lambda_app_nm": lam_app, "F_over_R_kbt_nm2": F_over_R, "lambda_F_nm": lam_F,
+        "lambda_app_nm": lam_app, "lambda_omega_nm": lam_om,
+        "F_over_R_kbt_nm2": F_over_R, "lambda_F_nm": lam_F,
         "max_nodes": max_nodes_used,
     }
 

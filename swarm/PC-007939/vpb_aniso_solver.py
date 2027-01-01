@@ -107,6 +107,83 @@ def _solve_tridiag_green_and_logdet(
     return g_diag, logdet
 
 
+def _solve_tridiag_green_batch(
+    dz: float,
+    ep_face: np.ndarray,
+    epar_cell: np.ndarray,
+    kv2: np.ndarray,
+    ks: np.ndarray,
+    eps_w: float,
+) -> np.ndarray:
+    """Vectorized k-batch version of _solve_tridiag_green_and_logdet.
+    Returns G_diag with shape (n_z, n_k), bit-for-bit equivalent to scalar loop.
+    """
+    n = kv2.size
+    nk = ks.size
+    t_int = ep_face[1:-1] / dz
+    if np.isinf(eps_w):
+        tl = np.full(nk, 2.0 * ep_face[0] / dz)
+        tr = np.full(nk, 2.0 * ep_face[-1] / dz)
+    else:
+        ks_safe = np.where(ks == 0.0, 1.0, ks)
+        tl = np.where(ks == 0.0, 0.0, 1.0 / (dz / (2.0 * ep_face[0]) + 1.0 / (eps_w * ks_safe)))
+        tr = np.where(ks == 0.0, 0.0, 1.0 / (dz / (2.0 * ep_face[-1]) + 1.0 / (eps_w * ks_safe)))
+    db = np.outer(epar_cell, ks**2) + kv2[:, None]
+    d = db * dz
+    d[0] += tl
+    d[-1] += tr
+    d[:-1] += t_int[:, None]
+    d[1:] += t_int[:, None]
+    e2 = (t_int * t_int)[:, None]
+
+    p = np.empty((n, nk), dtype=float)
+    p[0] = d[0]
+    for i in range(1, n):
+        p[i] = d[i] - e2[i - 1] / p[i - 1]
+
+    q = np.empty((n, nk), dtype=float)
+    q[n - 1] = d[n - 1]
+    for i in range(n - 2, -1, -1):
+        q[i] = d[i] - e2[i] / q[i + 1]
+
+    return 1.0 / (p + q - d)
+
+
+def _transfer_reflection_half_slit_batch(
+    dz: float,
+    ep_face: np.ndarray,
+    epar_cell: np.ndarray,
+    kv2: np.ndarray,
+    ks: np.ndarray,
+    eps_w: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Vectorized k-batch version of _transfer_reflection_half_slit."""
+    n = kv2.size
+    half_n = n // 2
+    nk = ks.size
+    db_r = np.outer(epar_cell[half_n:], ks**2) + kv2[half_n:, None]
+    ep_r = ep_face[half_n:]
+    ep_m = ep_r[0]
+    db_m = db_r[0]
+    B = 1.0 + 0.5 * db_m * dz**2 / ep_m
+    r = B + np.sqrt(np.maximum(0.0, B * B - 1.0))
+    if np.isinf(eps_w):
+        tw = np.full(nk, 2.0 * ep_r[-1] / dz)
+    else:
+        ks_safe = np.where(ks == 0.0, 1.0, ks)
+        tw = np.where(ks == 0.0, 0.0, 1.0 / (dz / (2.0 * ep_r[-1]) + 1.0 / (eps_w * ks_safe)))
+
+    tl = ep_r[half_n - 1] / dz
+    rho = tl / (tl + tw + db_r[half_n - 1] * dz)
+    for m in range(half_n - 2, -1, -1):
+        tr = ep_r[m + 1] / dz
+        tl = ep_r[m] / dz
+        rho = tl / (tl + tr * (1.0 - rho) + db_r[m] * dz)
+    sq = np.sqrt(r)
+    R = (1.0 / sq - rho * sq) / (rho / sq - sq)
+    return R, np.log(r) / dz
+
+
 def _transfer_reflection_half_slit(
     dz: float,
     ep_face: np.ndarray,
@@ -308,13 +385,11 @@ def solve_vpb_aniso(
     # Here we construct an exact interface-aligned half-slit grid when z_excl > 0!
     z_excl = meta["ion_excl_nm"] if ion_excl_nm is None else ion_excl_nm
     z_excl = min(z_excl, half - 0.15)
-    accessible = (half - np.abs(z_cell)) >= max(0.0, z_excl)
+    # Exact symmetric distance from nearest wall (avoids IEEE-754 left/right asymmetry
+    # when z_excl falls on a cell center such as 0.125 nm at dz=0.01 nm).
+    d_cell = np.minimum(np.arange(n_z) + 0.5, n_z - 0.5 - np.arange(n_z)) * dz
+    accessible = d_cell >= max(0.0, z_excl) - 1e-12
     if z_excl > 0.0 and width_nm > 0.0:
-        # Soft Boltzmann barrier? NO: to avoid h-aliasing of a hard cut on a uniform grid,
-        # use an exact interface-aligned mesh: N_core uniform cells in [-z_ion_max, z_ion_max]
-        # + N_ex uniform cells in each excluded layer! Let's use fixed dz_target with
-        # continuous linear cell-fraction weight on the straddling cell!
-        d_cell = half - np.abs(z_cell)
         # Exact fraction of cell [d_cell - dz/2, d_cell + dz/2] lying in d >= z_excl
         acc_frac = np.clip((d_cell + 0.5 * dz - z_excl) / dz, 0.0, 1.0)
     else:
@@ -399,39 +474,23 @@ def solve_vpb_aniso(
             y_cur = y_cur + step * dy
         return y_cur
 
-    def _compute_u_self_and_fluct(y_cur: np.ndarray, u_prev: np.ndarray) -> tuple[np.ndarray, float, float]:
+    def _compute_u_self_and_fluct(y_cur: np.ndarray, u_prev: np.ndarray, compute_fluct: bool = True) -> tuple[np.ndarray, float, float]:
         acc_w = acc_frac * np.exp(-np.clip(u_prev, -30.0, 300.0))
         cosh_y = np.cosh(np.clip(y_cur, -40.0, 40.0))
         kv2 = kv2_bulk * acc_w * cosh_y  # = (beta e^2 / eps0) * (c+ + c-)
 
         # Image + finite-slit excess relative to local uniform medium (ep, epar, kv2)
-        g_excess_int = np.zeros(n_z)
-        for k_val, w_val in zip(ks, ws):
-            diag_base = epar_cell * k_val**2 + kv2
-            g_diag, _ = _solve_tridiag_green_and_logdet(dz, ep_face, diag_base, k_val, eps_w)
-            g_loc = 1.0 / (2.0 * np.sqrt(ep_cell * diag_base))
-            # Only integrate excess on accessible cells; note finite-volume G_diag has O(dz)
-            # shift when compared to continuum g_loc if k*dz is not small.
-            # Compare against discrete uniform Green's function!
-            # For uniform discrete medium: G_disc(k) = 1 / [dz * sqrt(diag_base*dz*(diag_base*dz + 4*ep/dz))]
-            # Check! (2*ep/dz + db*dz)^2 - (2*ep/dz)^2 = db*dz*(4*ep/dz + db*dz) = 4*ep*db + db^2*dz^2!
-            g_loc_disc = 1.0 / np.sqrt(4.0 * ep_cell * diag_base + (diag_base * dz)**2)
-            # Wait: check limit dz -> 0 -> 1/(2 sqrt(ep*db))! EXACT cancellation of lattice artifact!
-            g_excess_int += w_val * k_val * (g_diag - g_loc_disc)
+        # Vectorized over all k quadrature nodes simultaneously (exact match to scalar loop).
+        g_diag_mat = _solve_tridiag_green_batch(dz, ep_face, epar_cell, kv2, ks, eps_w)
+        db_mat = np.outer(epar_cell, ks**2) + kv2[:, None]
+        g_loc_disc_mat = 1.0 / np.sqrt(4.0 * ep_cell[:, None] * db_mat + (db_mat * dz)**2)
+        g_excess_int = (g_diag_mat - g_loc_disc_mat) @ (ws * ks)
 
         # Prefactor: (beta e^2 / (4 pi eps0)) = lB_vac  (since u_self = 0.5 * beta e^2 * [G - G0])
-        # Check: in 2D Fourier transform, G(r,r) = (1/(2pi)) int_0^inf k dk G_hat(k; z, z)
-        # Multiply by 0.5 * beta e^2 / eps0 = 0.5 * 4 pi lB_vac = 2 pi lB_vac
-        # => u_img = lB_vac * int_0^inf k dk [G_hat - G_loc]!
-        # Sanity check for single dielectric wall (eps_w, eps_b, kD=0) at distance d:
-        # G_hat - G_loc = gamma * exp(-2 k d) / (2 eps_b k)
-        # => lB_vac * int k dk * gamma * exp(-2kd)/(2 eps_b k) = (lB_vac * gamma)/(2 eps_b) * (1/(2d)) = lB_b * gamma / (4 d)!
-        # EXACT match to dos Santos & Levin Eq. (16): U_self(d) = gamma q^2 / (4 eps_b d)!!
         u_img = lB_vac * g_excess_int
 
         # Local anisotropic DH ionic-atmosphere excess self-energy (finite ion size d_ion)
         if include_dh_excess:
-            c_ratio = acc_w * cosh_y
             eeff = np.sqrt(epar_cell * ep_cell)
             lB_eff = lB_vac / eeff
             k_tilde = np.sqrt(np.maximum(0.0, kv2 / epar_cell))
@@ -445,32 +504,18 @@ def solve_vpb_aniso(
 
         # Midplane fluctuation (Casimir / screened Lifshitz) disjoining pressure
         Pi_fl = 0.0
-        if include_fluct_pressure:
-            ep_m = ep_face[n_z // 2]
-            epar_m = 0.5 * (epar_cell[n_z // 2 - 1] + epar_cell[n_z // 2])
-            kv2_m = 0.5 * (kv2[n_z // 2 - 1] + kv2[n_z // 2])
-            # Evaluate R(k) from discrete half-slit transfer recursion!
-            # Remember: full slit core length matching cells [0..n_z-1] is h_nm (each half is h/2).
-            # Our _transfer_reflection_half_slit defines R at the midplane z=0 (so factor is R^2 with NO extra exp(-2qh)!)
-            # Check! For uniform slit with walls at +-h/2, psi_j = r^{-j-1/2} + R r^{j+1/2} ->
-            # R ALREADY includes exp(-q * h)!! Let's double check!
-            # At uniform slit, z=h/2 has R_wall = (ep q - ew k)/(ep q + ew k), so at z=0, R(0) = R_wall * exp(-q * h)!
-            # Therefore 1 - R(0)^2 = 1 - R_wall^2 exp(-2 q h)!
-            # Derivative w.r.t. h: -d/dh ln(1 - R_0^2) = -2 q R_0^2 / (1 - R_0^2)!
-            # Multiply by (kBT / (4 pi)) * k dk => Pi_fl = -(1/(2pi)) int k q R_0^2 / (1 - R_0^2) dk!
-            for k_val, w_val in zip(ks, ws):
-                diag_base = epar_cell * k_val**2 + kv2
-                R0, q_eff = _transfer_reflection_half_slit(dz, ep_face, diag_base, k_val, eps_w)
-                R2 = min(R0 * R0, 1.0 - 1e-15)
-                Pi_fl -= w_val * k_val * q_eff * (R2 / (1.0 - R2)) / (2.0 * np.pi)
+        if include_fluct_pressure and compute_fluct:
+            R0, q_eff = _transfer_reflection_half_slit_batch(dz, ep_face, epar_cell, kv2, ks, eps_w)
+            R2 = np.minimum(R0 * R0, 1.0 - 1e-15)
+            Pi_fl = float(-np.sum(ws * ks * q_eff * (R2 / (1.0 - R2))) / (2.0 * np.pi))
 
-        return u_new, float(Pi_fl), float(u_img[n_z // 2])
+        return u_new, float(Pi_fl), float(0.5 * (u_img[n_z // 2 - 1] + u_img[n_z // 2]))
 
     # Self-consistent iteration
     converged = False
     for it in range(max_iter):
         y = _solve_mf_phi(u_self, y)
-        u_new, Pi_fl, u_img_mid = _compute_u_self_and_fluct(y, u_self)
+        u_new, _, u_img_mid = _compute_u_self_and_fluct(y, u_self, compute_fluct=False)
         diff_u = np.max(np.abs((u_new[acc_frac > 0] - u_self[acc_frac > 0])))
         u_self = np.where(acc_frac > 0, (1.0 - mix) * u_self + mix * u_new, 500.0)
         if diff_u < tol_scf:
@@ -480,7 +525,7 @@ def solve_vpb_aniso(
     # Final MF update consistent with converged u_self
     y = _solve_mf_phi(u_self, y)
     # Recompute exact fluctuation pressure for final state
-    _, Pi_fl, u_img_mid = _compute_u_self_and_fluct(y, u_self)
+    _, Pi_fl, u_img_mid = _compute_u_self_and_fluct(y, u_self, compute_fluct=True)
 
     # Midplane values (average of the two cells straddling z=0)
     m0, m1 = n_z // 2 - 1, n_z // 2
@@ -492,29 +537,27 @@ def solve_vpb_aniso(
     c_pair_avg = float(np.mean(np.minimum(c_plus, c_minus))) / MOLAR_TO_NM3  # M
     c_pair_mid = float(0.5 * (min(c_plus[m0], c_minus[m0]) + min(c_plus[m1], c_minus[m1]))) / MOLAR_TO_NM3
 
-    Pi_mf = float(c_tot_mid - 2.0 * n_nm3)
+    # Cancellation-free midplane excess density:
+    # 2*n_r * (exp(-u)*cosh(y) - 1) = 2*n_r * (exp(-u)*2*sinh(y/2)^2 + expm1(-u))
+    def _pi_mf_cell(y_v: float, u_v: float, af_v: float) -> float:
+        if af_v == 1.0:
+            return 2.0 * n_nm3 * (np.exp(-u_v) * 2.0 * np.sinh(0.5 * y_v)**2 + np.expm1(-u_v))
+        return 2.0 * n_nm3 * (af_v * np.exp(-u_v) * np.cosh(y_v) - 1.0)
+
+    Pi_mf = float(0.5 * (_pi_mf_cell(float(y[m0]), float(u_self[m0]), float(acc_frac[m0]))
+                         + _pi_mf_cell(float(y[m1]), float(u_self[m1]), float(acc_frac[m1]))))
 
     # Exact Wang (2010, PRE 81, 021501) variational double-counting & bulk-fluctuation
     # midplane stress terms (verified against direct -d(Omega_VPB/A)/dh to ~0.1%):
     #   Pi_dc = c_tot(0) * u_img(0)    (cancels linear O(gamma e^{-kD h}) depletion artifact!)
-    #   Pi_tc = -(1/(24*pi*epar_m*sqrt(ep_m))) * (kv_m^3 - kv_b^3)  (aniso DH osmotic term)
-    # Note: for a midplane with Born shift (u_born_m != 0), we keep Born inside c_tot(0)
-    # and only include u_img(0) in Pi_dc (since u_born is fixed, independent of G).
+    #   Pi_tc = Pi_DH(c_tot(0), eps_m) - Pi_DH(2*n_r, eps_b)  (aniso DH osmotic term)
     ep_m = float(0.5 * (ep_cell[m0] + ep_cell[m1]))
     epar_m = float(0.5 * (epar_cell[m0] + epar_cell[m1]))
     kv_m = float(np.sqrt(max(0.0, 4.0 * np.pi * lB_vac * c_tot_mid)))
     kv_b = float(np.sqrt(eps_b) * kD)
     Pi_dc = float(c_tot_mid * u_img_mid)
     if include_dh_excess:
-        # Exact continuum anisotropic DH osmotic term (with finite ion size correction
-        # factor 1/(1 + k*d_ion)^2 only as noted? Use exact continuum Wang 2010 term!)
-        # Actually match exact derivative of du_dh: when include_dh_excess uses
-        # (1 + k_tilde*d)^-1, exact bulk osmotic correction is smaller by a smooth factor;
-        # evaluate exact continuum -(kv_m^3 - kv_b^3)/(24*pi*epar_m*sqrt(ep_m)) when d->0,
-        # and include the exact DH finite-ion scaling psi(k*d) = 3/x^3*[1+x - 1/(1+x) - 2 ln(1+x)]
-        # (classic Bjerrum-Debye osmotic function!).
         def _dh_pi_bulk(kv, ep, epar, d):
-            eeff = np.sqrt(epar * ep)
             kt = kv / np.sqrt(epar)
             x = kt * d
             if x < 1e-4:
@@ -522,7 +565,14 @@ def solve_vpb_aniso(
             else:
                 sigma_dh = (3.0 / x**3) * (1.0 + x - 1.0 / (1.0 + x) - 2.0 * np.log(1.0 + x))
             return -(kt**3) * (np.sqrt(epar / ep)) / (24.0 * np.pi) * sigma_dh
-        Pi_tc = float(_dh_pi_bulk(kv_m, ep_m, epar_m, d_ion) - _dh_pi_bulk(kv_b, eps_b, eps_b, d_ion))
+        # Cancellation-free 2-term Taylor expansion when midplane is bulk-like and |Pi_mf|/(2n_r) < 1e-6
+        if (abs(ep_m - eps_b) < 1e-12 * eps_b and abs(epar_m - eps_b) < 1e-12 * eps_b
+                and abs(Pi_mf) < 1e-6 * 2.0 * n_nm3):
+            dPi_dc = -lB_b * kD / (4.0 * (1.0 + kD * d_ion)**2)
+            d2Pi_dc2 = -np.pi * lB_b**2 * (1.0 - kD * d_ion) / (2.0 * kD * (1.0 + kD * d_ion)**3)
+            Pi_tc = float(Pi_mf * dPi_dc + 0.5 * Pi_mf**2 * d2Pi_dc2)
+        else:
+            Pi_tc = float(_dh_pi_bulk(kv_m, ep_m, epar_m, d_ion) - _dh_pi_bulk(kv_b, eps_b, eps_b, d_ion))
     else:
         Pi_tc = 0.0
 

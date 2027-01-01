@@ -3,10 +3,10 @@ Effect of dielectric anisotropy of confined aqueous electrolytes on
 force-derived screening lengths.
 
 Run (1 CPU core/thread):
-    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 TMPDIR=$PWD/.tmp/PC-007939
-    python3 submission/PC-007939/run_all.py
+    export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+    python3 run_all.py
 
-Outputs compact JSON tables in submission/PC-007939/data/.
+Outputs compact JSON/CSV tables in data/.
 """
 
 from __future__ import annotations
@@ -23,8 +23,9 @@ os.makedirs(DATA_DIR, exist_ok=True)
 sys.path.insert(0, HERE)
 
 from dielectric_models import (
-    EPS_W, SALT_PARAMS, aniso_born_energy_kbt, aniso_born_ratio,
-    bjerrum_nm, debye_nm, eps_bulk_gp, eps_perp_eff_emt, profile_factory,
+    BETA, E_CHARGE, EPS_W, MOLAR_TO_NM3, SALT_PARAMS, aniso_born_energy_kbt,
+    aniso_born_ratio, bjerrum_nm, debye_nm, eps_bulk_gp, eps_perp_eff_emt,
+    profile_factory,
 )
 from pb1d_solver import fit_window_lambda, scan_pb1d, solve_pb1d
 from vpb_aniso_solver import (
@@ -105,6 +106,45 @@ def run_part1_pb1d() -> dict:
             "rel_diff": rel,
         })
 
+    # Exact verification of the electrostrictive / self-energy identity for naive eps_eff(h):
+    #   -d(Omega/A)/dh = Pi_mid + (eps0/2 * int_{-h/2}^{h/2} E^2 dz) * d(eps_eff)/dh
+    # and comparison against the isolated single-wall Gouy-Chapman self-energy derivative!
+    m4_electrostrictive_checks = []
+    lB_vac = bjerrum_nm(1.0)
+    for c_M, sig in [(0.1, -0.088), (3.0, -0.250)]:
+        eb = eps_bulk_gp(c_M, "NaCl")
+        lD = debye_nm(c_M, eb)
+        n_nm3 = c_M * MOLAR_TO_NM3
+        h = 3.0
+        for bc in ["CC", "CP"]:
+            for m, dS in [("M4_naive_eff_graph", 0.150), ("M4_naive_eff_fuma", 0.338)]:
+                r0 = solve_pb1d(h, c_M, model=m, bc=bc, sigma_e_nm2=sig, phi0_mV=-50.0, n_init=401, tol=1e-10)
+                rp = solve_pb1d(h + dh, c_M, model=m, bc=bc, sigma_e_nm2=sig, phi0_mV=-50.0, n_init=401, tol=1e-10)
+                rm = solve_pb1d(h - dh, c_M, model=m, bc=bc, sigma_e_nm2=sig, phi0_mV=-50.0, n_init=401, tol=1e-10)
+                Pi_fd = -(rp["omega_kbt_nm2"] - rm["omega_kbt_nm2"]) / (2.0 * dh)
+                a = dS * (eb - 1.0)
+                eeff = eps_perp_eff_emt(h, dS, eb)
+                dln_eps_dh = 2.0 * a / (h * (h + 2.0 * a))
+                e_int_full = 2.0 * float(np.trapezoid((1.0 / eeff) * r0["dhat"]**2 / (8.0 * np.pi * lB_vac), r0["z"]))
+                Pi_elec = e_int_full * dln_eps_dh
+                Pi_sum = r0["Pi_kbt_nm3"] + Pi_elec
+                lD_eff = lD * np.sqrt(eeff / eb)
+                if bc == "CC":
+                    sh = 2.0 * np.pi * lB_vac * abs(sig) * lD_eff / eeff
+                    ch_m1 = np.sqrt(1.0 + sh**2) - 1.0
+                else:
+                    yw = abs(BETA * E_CHARGE * (-50.0e-3))
+                    ch_m1 = np.cosh(0.5 * yw) - 1.0
+                Pi_gc_single = 8.0 * n_nm3 * lD_eff * ch_m1 * dln_eps_dh
+                m4_electrostrictive_checks.append({
+                    "c_M": c_M, "bc": bc, "model": m, "h_nm": h,
+                    "Pi_mid": r0["Pi_kbt_nm3"], "Pi_elec": Pi_elec,
+                    "Pi_mid_plus_elec": Pi_sum, "Pi_from_minus_dOmega_dh": Pi_fd,
+                    "Pi_GC_single_wall_self": Pi_gc_single,
+                    "rel_err_identity": abs(Pi_sum - Pi_fd) / abs(Pi_fd),
+                    "rel_diff_GC_single": abs(Pi_gc_single - Pi_fd) / abs(Pi_fd),
+                })
+
     # Exact eps_parallel invariance check in 1D PB
     r_a = solve_pb1d(3.0, 0.1, model="M5_uniform_aniso", custom_eps_perp=20.0, custom_eps_par=77.38)
     r_b = solve_pb1d(3.0, 0.1, model="M5_uniform_aniso", custom_eps_perp=20.0, custom_eps_par=5.0)
@@ -120,11 +160,11 @@ def run_part1_pb1d() -> dict:
         (0.30, np.linspace(1.6, 10.0, 85), -0.088, None),
         (1.00, np.linspace(1.6, 7.0, 55),  -0.088, None),
         (2.00, np.linspace(1.6, 5.5, 40),  -0.088, None),
-        (3.00, np.linspace(1.6, 4.5, 59),  -0.250, None),
+        (3.00, np.linspace(1.6, 6.2, 47),  -0.250, None),
         (4.00, np.linspace(1.6, 4.0, 49),  -0.250, None),
         # Fixed eps_b = 78.54 controls at 1 M and 3 M
         (1.00, np.linspace(1.6, 7.0, 55),  -0.088, 78.54),
-        (3.00, np.linspace(1.6, 4.5, 59),  -0.250, 78.54),
+        (3.00, np.linspace(1.6, 6.2, 47),  -0.250, 78.54),
     ]
     models = [
         ("M0_bulk", None, None),
@@ -168,7 +208,9 @@ def run_part1_pb1d() -> dict:
                     custom_eps_perp=ez_ov, tol=1e-9, linear=lin_flag,
                 )
                 Pi = sc["Pi_kbt_nm3"]
+                Pi_om = sc["Pi_from_omega"]
                 lam = sc["lambda_app_nm"]
+                lam_om = sc["lambda_omega_nm"]
                 lamF = sc["lambda_F_nm"]
                 def _at(h0, arr):
                     return float(np.interp(h0, h_g, arr)) if h_g[0] <= h0 <= h_g[-1] else float("nan")
@@ -177,14 +219,19 @@ def run_part1_pb1d() -> dict:
                     "eps_b": round(eb, 3), "lambda_D_nm": round(lD, 5),
                     "bc": bc, "sigma_e_nm2": sig, "model": mlabel,
                     "Pi_at_2nm": _at(2.0, Pi), "Pi_at_4nm": _at(4.0, Pi),
+                    "Pi_om_at_2nm": _at(2.0, Pi_om), "Pi_om_at_4nm": _at(4.0, Pi_om),
                     "lam_over_lD_2nm": _at(2.0, lam) / lD,
                     "lam_over_lD_3nm": _at(3.0, lam) / lD,
                     "lam_over_lD_4nm": _at(4.0, lam) / lD,
                     "lam_over_lD_6nm": _at(6.0, lam) / lD,
                     "lam_over_lD_10nm": _at(10.0, lam) / lD,
+                    "lam_om_over_lD_2nm": _at(2.0, lam_om) / lD,
+                    "lam_om_over_lD_4nm": _at(4.0, lam_om) / lD,
+                    "lam_om_over_lD_6nm": _at(6.0, lam_om) / lD,
                     "lamF_over_lD_4nm": _at(4.0, lamF) / lD,
                     "fit_2_4_over_lD": fit_window_lambda(h_g, Pi, 2.0, 4.0) / lD,
                     "fit_2_6_over_lD": fit_window_lambda(h_g, Pi, 2.0, 6.0) / lD,
+                    "fit_om_2_6_over_lD": fit_window_lambda(h_g, Pi_om, 2.0, 6.0) / lD,
                     "fit_3_8_over_lD": fit_window_lambda(h_g, Pi, 3.0, 8.0) / lD,
                     "fit_5_12_over_lD": fit_window_lambda(h_g, Pi, 5.0, 12.0) / lD,
                     "fit_10_20_over_lD": fit_window_lambda(h_g, Pi, 10.0, 20.0) / lD,
@@ -200,22 +247,41 @@ def run_part1_pb1d() -> dict:
                         "lam_over_lD": (lam / lD)[::2], "lamF_over_lD": (lamF / lD)[::2],
                     }
 
-    # Naive EMT analytical formula comparison (pure exponential exp(-h / lD_eff(h)) with CC prefactor 1/eps_eff and CP prefactor eps_eff)
+    # Naive EMT comparison: (i) non-thermodynamic plug-in exp(-h/lD_eff(h)) / midplane pressure
+    # vs (ii) exact thermodynamic grand-potential derivative -d(Omega/A)/dh (algebraic self-energy tail!).
     naive_emt_rows = []
-    for c_M in [0.01, 0.1, 1.0, 3.0]:
+    h_emt_grid = np.linspace(1.4, 21.0, 99)
+    lB_vac_nm = bjerrum_nm(1.0)
+    for c_M, sig in [(0.01, -0.088), (0.1, -0.088), (1.0, -0.088), (3.0, -0.250)]:
         eb = eps_bulk_gp(c_M, "NaCl")
         lD = debye_nm(c_M, eb)
-        for label, dS in [("graphene_0.15nm", 0.150), ("fumagalli_0.338nm", 0.338)]:
-            for h in [1.5, 2.0, 3.0, 5.0, 10.0, 20.0]:
+        n_r = c_M * MOLAR_TO_NM3
+        # Exact isolated single-wall grand potential per unit area at h -> inf (eps_eff -> eb)
+        s_inf = 2.0 * np.pi * lB_vac_nm * abs(sig) * lD / eb
+        yw_inf_cc = 2.0 * np.arcsinh(s_inf)
+        om_inf_cc = 8.0 * n_r * lD * (yw_inf_cc * np.sinh(0.5 * yw_inf_cc) - 2.0 * (np.cosh(0.5 * yw_inf_cc) - 1.0))
+        yw_inf_cp = abs(-50.0e-3 * E_CHARGE * BETA)
+        om_inf_cp = -16.0 * n_r * lD * (np.cosh(0.5 * yw_inf_cp) - 1.0)
+        for label, mname, dS in [
+            ("graphene_0.15nm", "M4_naive_eff_graph", 0.150),
+            ("fumagalli_0.338nm", "M4_naive_eff_fuma", 0.338),
+        ]:
+            sc_cc = scan_pb1d(h_emt_grid, c_M, model=mname, bc="CC", sigma_e_nm2=sig, tol=1e-10)
+            sc_cp = scan_pb1d(h_emt_grid, c_M, model=mname, bc="CP", phi0_mV=-50.0, tol=1e-10)
+            f_om_cc = np.maximum(sc_cc["omega_kbt_nm2"] - om_inf_cc, 1e-300)
+            f_om_cp = np.maximum(sc_cp["omega_kbt_nm2"] - om_inf_cp, 1e-300)
+            lam_f_om_cc_arr = -1.0 / np.gradient(np.log(f_om_cc), h_emt_grid)
+            lam_f_om_cp_arr = -1.0 / np.gradient(np.log(f_om_cp), h_emt_grid)
+            for h in [2.0, 3.0, 4.0, 5.0, 6.0, 10.0, 20.0]:
                 eeff = eps_perp_eff_emt(h, dS, eb)
                 a = dS * (eb - 1.0)
-                # u(h) = h / lD_eff(h) = kD * sqrt(h*(h + 2*a))
-                # du/dh = kD * (h + a) / sqrt(h*(h + 2*a))
                 lam_exp_only = lD * np.sqrt(h * (h + 2.0 * a)) / (h + a)
-                # With CC prefactor 1/eps_eff = (h + 2a)/h -> dln/dh = -2a/(h(h+2a))
                 lam_cc = 1.0 / (1.0 / lam_exp_only + 2.0 * a / (h * (h + 2.0 * a)))
-                # With CP prefactor eps_eff = h/(h + 2a) -> dln/dh = +2a/(h(h+2a))
                 lam_cp = 1.0 / (1.0 / lam_exp_only - 2.0 * a / (h * (h + 2.0 * a)))
+                lam_om_cc = float(np.interp(h, h_emt_grid, sc_cc["lambda_omega_nm"]))
+                lam_om_cp = float(np.interp(h, h_emt_grid, sc_cp["lambda_omega_nm"]))
+                lam_f_om_cc = float(np.interp(h, h_emt_grid, lam_f_om_cc_arr))
+                lam_f_om_cp = float(np.interp(h, h_emt_grid, lam_f_om_cp_arr))
                 naive_emt_rows.append({
                     "c_M": c_M, "eps_b": round(eb, 3), "lambda_D_nm": round(lD, 5),
                     "dead_layer": label, "h_nm": h, "eps_eff_h": round(eeff, 3),
@@ -223,11 +289,18 @@ def run_part1_pb1d() -> dict:
                     "lam_app_exp_only_over_lD": lam_exp_only / lD,
                     "lam_app_CC_over_lD": lam_cc / lD,
                     "lam_app_CP_over_lD": lam_cp / lD,
+                    "lam_om_CC_over_lD": lam_om_cc / lD,
+                    "lam_om_CC_nm": lam_om_cc,
+                    "lam_om_CP_over_lD": lam_om_cp / lD,
+                    "lam_om_CP_nm": lam_om_cp,
+                    "lam_F_om_CC_nm": lam_f_om_cc,
+                    "lam_F_om_CP_nm": lam_f_om_cp,
                 })
 
     out = {
         "epar_invariance_max_abs_diff": float(epar_inv_diff),
         "thermo_checks": thermo_checks,
+        "m4_electrostrictive_checks": m4_electrostrictive_checks,
         "summary_rows": summary_rows,
         "naive_emt_analytic": naive_emt_rows,
         "detailed_curves": detailed_curves,
@@ -294,22 +367,31 @@ def run_part2_vpb() -> dict:
           ("M5_aniso_ez20", 0.0, 20.0, None),
           ("M5_aniso_ez4", 0.0, 4.0, None),
           ("M5_iso_e20", 0.0, 20.0, 20.0)]),
-        (3.00, np.linspace(1.0, 2.8, 10), -0.250, [4.0, None],
+        (3.00, np.arange(1.0, 3.81, 0.2), -0.250, [4.0, None],
          [("M0_bulk", 0.125, None, None),
           ("M1_graphene_smooth", None, None, None),
           ("M1b_graphene_iso_dead", None, None, None),
+          ("M3_fumagalli_aniso", None, None, None),
+          ("M3b_fumagalli_iso", None, None, None),
           ("M5_aniso_ez20", 0.0, 20.0, None),
           ("M5_aniso_ez4", 0.0, 4.0, None)]),
+        (4.00, np.arange(1.0, 3.81, 0.2), -0.250, [4.0, None],
+         [("M0_bulk", 0.125, None, None),
+          ("M1_graphene_smooth", None, None, None),
+          ("M1b_graphene_iso_dead", None, None, None),
+          ("M3_fumagalli_aniso", None, None, None),
+          ("M3b_fumagalli_iso", None, None, None)]),
     ]
 
     vpb_rows = []
     vpb_curves = {}
+    high_salt_aligned_vpb = {}
     for c_M, h_g, sig, ews, models in vpb_configs:
         eb = eps_bulk_gp(c_M, "NaCl")
         lD = debye_nm(c_M, eb)
         kD = 1.0 / lD
-        k_max_c = max(40.0, 10.0 * kD)
-        dz_c = 0.02 if c_M <= 0.3 else 0.015
+        k_max_c = max(80.0, 12.0 * kD) if c_M >= 3.0 else max(40.0, 10.0 * kD)
+        dz_c = 0.02 if c_M <= 0.3 else (0.01 if c_M >= 3.0 else 0.015)
         for ew_raw in ews:
             ew = eb if ew_raw is None else ew_raw
             ew_label = "matched" if ew_raw is None else ("inf" if np.isinf(ew_raw) else str(ew_raw))
@@ -328,19 +410,77 @@ def run_part2_vpb() -> dict:
                 else:
                     mname = mlabel
 
-                sc = scan_vpb_aniso(
-                    h_g, c_M, model=mname, eps_w=ew, bc="CC", sigma_e_nm2=sig,
-                    n_z=None, dz_target=dz_c, n_k=72, k_max=k_max_c,
-                    width_nm=0.05, ion_excl_nm=excl_ov,
-                    custom_eps_perp=ez_ov, custom_eps_par=ep_ov,
-                    max_iter=220, mix=0.15 if ("M5" in mlabel or "M3b" in mlabel) else (0.25 if "M3" in mlabel else 0.35),
-                )
+                # Use physical h-grid for Fumagalli at 3-4 M (2*h_i = 1.42 nm, so start at 1.8 nm)
+                # and avoid double-precision floor beyond 3.0-3.4 nm for M0/M1/M1b at 3-4 M.
+                h_use = h_g.copy()
+                if c_M >= 3.0:
+                    if mlabel.startswith("M3"):
+                        h_use = np.arange(1.8, 3.81, 0.2)
+                    elif mlabel == "M0_bulk":
+                        h_use = np.arange(1.0, 3.01, 0.2)
+                    elif mlabel == "M1_graphene_smooth":
+                        h_use = np.arange(1.0, 3.61, 0.2)
+                    elif mlabel == "M1b_graphene_iso_dead":
+                        h_use = np.arange(1.0, 3.81, 0.2) if c_M == 3.0 else np.arange(1.0, 3.41, 0.2)
+                    elif mlabel.startswith("M5_"):
+                        h_use = np.linspace(1.0, 2.8, 10)
+
+                if c_M >= 3.0 and not mlabel.startswith("M5_"):
+                    # Exact aligned constant-dz = 0.01 nm sweep with tight tol_scf = 1e-11
+                    Pis_mf, Pis_fl, Pis_tot, Umids, Cpairs, Ymids, Convs = [], [], [], [], [], [], []
+                    for hv in h_use:
+                        r = solve_vpb_aniso(
+                            float(hv), c_M, model=mname, eps_w=ew, bc="CC", sigma_e_nm2=sig,
+                            n_z=int(round(hv / 0.01)), n_k=72, k_max=k_max_c,
+                            width_nm=0.05, ion_excl_nm=excl_ov,
+                            custom_eps_perp=ez_ov, custom_eps_par=ep_ov,
+                            max_iter=900, mix=0.10, tol_scf=1e-11,
+                        )
+                        Pis_mf.append(r["Pi_mf"]); Pis_fl.append(r["Pi_fl"]); Pis_tot.append(r["Pi_tot"])
+                        Umids.append(r["u_mid"]); Cpairs.append(r["c_pair_avg_M"]); Ymids.append(r["y_mid"])
+                        Convs.append(r["converged"])
+                    from scipy.interpolate import CubicSpline
+                    Pi_tot_arr = np.array(Pis_tot)
+                    vp = np.isfinite(Pi_tot_arr) & (Pi_tot_arr > 1e-280)
+                    lam_tot_arr = np.full_like(h_use, np.nan)
+                    if np.sum(vp) >= 4:
+                        cs = CubicSpline(h_use[vp], np.log(Pi_tot_arr[vp]))
+                        lam_tot_arr[vp] = -1.0 / cs(h_use[vp], 1)
+                    sc = {
+                        "h_nm": h_use, "c_M": c_M, "eps_b": eb, "lambda_D_nm": lD,
+                        "Pi_mf": np.array(Pis_mf), "Pi_fl": np.array(Pis_fl),
+                        "Pi_tot": Pi_tot_arr, "u_mid": np.array(Umids),
+                        "y_mid": np.array(Ymids), "c_pair_avg_M": np.array(Cpairs),
+                        "lambda_tot_nm": lam_tot_arr, "all_converged": bool(all(Convs)),
+                    }
+                    # Save full interval details for 3-4 M localized profiles
+                    pos_ivs, neg_ivs = [], []
+                    for i in range(len(h_use) - 1):
+                        if Pi_tot_arr[i] > 0 and Pi_tot_arr[i + 1] > 0:
+                            li = ((h_use[i + 1] - h_use[i]) / np.log(Pi_tot_arr[i] / Pi_tot_arr[i + 1])) / lD
+                            pos_ivs.append({"h_lo": round(float(h_use[i]), 2), "h_hi": round(float(h_use[i + 1]), 2), "lam_over_lD": float(li)})
+                        elif Pi_tot_arr[i] < 0 and Pi_tot_arr[i + 1] < 0:
+                            li = ((h_use[i + 1] - h_use[i]) / np.log(abs(Pi_tot_arr[i]) / abs(Pi_tot_arr[i + 1]))) / lD
+                            neg_ivs.append({"h_lo": round(float(h_use[i]), 2), "h_hi": round(float(h_use[i + 1]), 2), "abs_lam_over_lD": float(li)})
+                    high_salt_aligned_vpb[f"c{c_M}_ew{ew_label}_{mlabel}"] = {
+                        "h_nm": h_use, "Pi_tot": Pi_tot_arr, "Pi_fl": np.array(Pis_fl),
+                        "y_mid": np.array(Ymids), "all_converged": bool(all(Convs)),
+                        "pos_intervals": pos_ivs, "neg_intervals": neg_ivs,
+                    }
+                else:
+                    sc = scan_vpb_aniso(
+                        h_use, c_M, model=mname, eps_w=ew, bc="CC", sigma_e_nm2=sig,
+                        n_z=None, dz_target=dz_c, n_k=72, k_max=k_max_c,
+                        width_nm=0.05, ion_excl_nm=excl_ov,
+                        custom_eps_perp=ez_ov, custom_eps_par=ep_ov,
+                        max_iter=220, mix=0.15 if ("M5" in mlabel or "M3b" in mlabel) else (0.25 if "M3" in mlabel else 0.35),
+                    )
                 # For uniform M5 models, subtract the h->inf slit-bulk osmotic pressure
                 # Pi_inf (relative to the isotropic eps_b reservoir) to obtain net disjoining pressure!
                 Pi_for_fit = sc["Pi_tot"].copy()
                 pi_inf_sub = 0.0
                 if mname == "M5_uniform_aniso":
-                    r_inf = solve_vpb_aniso(float(max(h_g[-1] * 3.0, 8.0)), c_M, model=mname,
+                    r_inf = solve_vpb_aniso(float(max(h_use[-1] * 3.0, 8.0)), c_M, model=mname,
                                             eps_w=ew, bc="CC", sigma_e_nm2=0.0,
                                             n_z=None, dz_target=max(dz_c, 0.04), n_k=48, k_max=k_max_c,
                                             custom_eps_perp=ez_ov, custom_eps_par=ep_ov,
@@ -348,33 +488,51 @@ def run_part2_vpb() -> dict:
                     pi_inf_sub = r_inf["Pi_tot"]
                     Pi_for_fit = sc["Pi_tot"] - pi_inf_sub
                 # Reference PB pressure at mid-h for enhancement ratio
-                h_ref = float(h_g[len(h_g) // 2])
+                h_ref = float(h_use[len(h_use) // 2])
                 rp_ref = solve_pb1d(h_ref, c_M, model="M0_bulk", bc="CC", sigma_e_nm2=sig)
-                Pi_ref_vpb = float(np.interp(h_ref, h_g, Pi_for_fit))
+                Pi_ref_vpb = float(np.interp(h_ref, h_use, Pi_for_fit))
                 # Fit window lambda over entire positive window (or core window)
-                h_lo, h_hi = float(h_g[1]), float(h_g[-2])
-                lam_fit_all = fit_window_lambda(h_g, Pi_for_fit, h_lo, h_hi)
-                lam_fit_far = fit_window_lambda(h_g, Pi_for_fit, 0.5 * (h_g[0] + h_g[-1]), float(h_g[-1]))
+                h_lo, h_hi = float(h_use[1]), float(h_use[-2])
+                lam_fit_all = fit_window_lambda(h_use, Pi_for_fit, h_lo, h_hi)
+                far_lo = 0.5 * (h_use[0] + h_use[-1])
+                if c_M >= 3.0 and mlabel.startswith("M3"):
+                    far_lo = 3.0 if c_M == 3.0 else 3.2
+                elif c_M >= 3.0 and mlabel == "M1b_graphene_iso_dead":
+                    far_lo = 2.8 if c_M == 3.0 else 2.8
+                lam_fit_far = fit_window_lambda(h_use, Pi_for_fit, far_lo, float(h_use[-1]))
+                # Also fit attractive (negative) branch for localized profiles if >=3 negative points exist
+                neg_mask = np.isfinite(Pi_for_fit) & (Pi_for_fit < -1e-280)
+                lam_fit_neg = float("nan")
+                if mname != "M5_uniform_aniso" and np.sum(neg_mask) >= 3:
+                    hn = h_use[neg_mask]
+                    pn = np.abs(Pi_for_fit[neg_mask])
+                    if len(hn) >= 4:
+                        cand = fit_window_lambda(hn, pn, float(hn[1]), float(hn[-2]))
+                    else:
+                        cand = fit_window_lambda(hn, pn, float(hn[0]), float(hn[-1]))
+                    if np.isfinite(cand) and cand > 0.0:
+                        lam_fit_neg = cand
                 if mname == "M5_uniform_aniso":
                     from scipy.interpolate import CubicSpline
                     vp = np.isfinite(Pi_for_fit) & (Pi_for_fit > 1e-280)
-                    lam_t = np.full_like(h_g, np.nan)
+                    lam_t = np.full_like(h_use, np.nan)
                     if np.sum(vp) >= 4:
-                        cs = CubicSpline(h_g[vp], np.log(Pi_for_fit[vp]))
-                        lam_t[vp] = -1.0 / cs(h_g[vp], 1)
+                        cs = CubicSpline(h_use[vp], np.log(Pi_for_fit[vp]))
+                        lam_t[vp] = -1.0 / cs(h_use[vp], 1)
                 else:
                     lam_t = sc["lambda_tot_nm"]
                 def _at(h0):
-                    return float(np.interp(h0, h_g, lam_t)) if h_g[0] <= h0 <= h_g[-1] else float("nan")
+                    return float(np.interp(h0, h_use, lam_t)) if h_use[0] <= h0 <= h_use[-1] else float("nan")
                 row = {
                     "c_M": c_M, "eps_b": round(eb, 3), "lambda_D_nm": round(lD, 5),
                     "eps_w": ew_label, "sigma_e_nm2": sig, "model": mlabel,
-                    "h_range": f"{h_g[0]:.1f}-{h_g[-1]:.1f}",
+                    "h_range": f"{h_use[0]:.1f}-{h_use[-1]:.1f}",
                     "Pi_tot_over_PB_mid": Pi_ref_vpb / rp_ref["Pi_kbt_nm3"] if rp_ref["Pi_kbt_nm3"] > 0 else float("nan"),
                     "c_pair_over_cr_first": float(sc["c_pair_avg_M"][0] / c_M),
-                    "c_pair_over_cr_mid": float(sc["c_pair_avg_M"][len(h_g)//2] / c_M),
+                    "c_pair_over_cr_mid": float(sc["c_pair_avg_M"][len(h_use)//2] / c_M),
                     "fit_all_over_lD": lam_fit_all / lD,
                     "fit_far_over_lD": lam_fit_far / lD,
+                    "fit_neg_over_lD": lam_fit_neg / lD,
                     "lam_tot_over_lD_2nm": _at(2.0) / lD,
                     "lam_tot_over_lD_3nm": _at(3.0) / lD,
                     "lam_tot_over_lD_5nm": _at(5.0) / lD,
@@ -383,10 +541,10 @@ def run_part2_vpb() -> dict:
                 }
                 vpb_rows.append(row)
                 print(f"  VPB c={c_M:.2f} ew={ew_label:7s} {mlabel:24s}: fit_far/lD={row['fit_far_over_lD']:.4f}, "
-                      f"Pi/PB={row['Pi_tot_over_PB_mid']:.3f}, c_p/c_r(1st)={row['c_pair_over_cr_first']:.3f}, conv={sc['all_converged']}")
-                if c_M in (0.10, 1.00) and ew_label == "4.0":
+                      f"fit_neg/lD={row['fit_neg_over_lD']:.4f}, Pi/PB={row['Pi_tot_over_PB_mid']:.3f}, conv={sc['all_converged']}")
+                if c_M in (0.10, 1.00, 3.00, 4.00) and ew_label == "4.0":
                     vpb_curves[f"c{c_M}_ew4_{mlabel}"] = {
-                        "h_nm": h_g, "Pi_mf": sc["Pi_mf"], "Pi_fl": sc["Pi_fl"],
+                        "h_nm": h_use, "Pi_mf": sc["Pi_mf"], "Pi_fl": sc["Pi_fl"],
                         "Pi_tot": sc["Pi_tot"], "u_mid": sc["u_mid"],
                         "c_pair_over_cr": sc["c_pair_avg_M"] / c_M,
                         "lam_tot_over_lD": sc["lambda_tot_nm"] / lD,
@@ -468,20 +626,33 @@ def run_part2_vpb() -> dict:
         "Pi_mf_old": pmf + pfl, "rel_err": abs(Pi_sum_w - Pi_fd_w) / abs(Pi_fd_w),
     })
 
-    # Clean born-only (du_dh=False) comparison for M3_fumagalli_aniso vs iso without ion exclusion (c=0.1 M)
+    # Clean born-only (du_dh=False) comparison for M3_fumagalli_aniso vs iso without ion exclusion (c=0.1 M),
+    # extended to h = 2..12 nm to separate the 4-8 nm sign-reversal transient (12.5% diff) from the far field!
     noexcl_born_comp = []
+    hs_ne = np.array([2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 12.0])
     for mname in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
-        sc = scan_vpb_aniso(np.linspace(2.0, 8.0, 7), 0.10, model=mname, eps_w=4.0,
+        sc = scan_vpb_aniso(hs_ne, 0.10, model=mname, eps_w=4.0,
                             sigma_e_nm2=-0.088, dz_target=0.02, n_k=72, width_nm=0.05,
                             ion_excl_nm=0.125, include_dh_excess=False, max_iter=150, mix=0.25)
+        lD_ne = sc["lambda_D_nm"]
+        ivs = []
+        for i in range(len(hs_ne) - 1):
+            if sc["Pi_tot"][i] > 0 and sc["Pi_tot"][i + 1] > 0:
+                li = ((hs_ne[i + 1] - hs_ne[i]) / np.log(sc["Pi_tot"][i] / sc["Pi_tot"][i + 1])) / lD_ne
+                ivs.append({"h_lo": float(hs_ne[i]), "h_hi": float(hs_ne[i + 1]), "lam_over_lD": float(li)})
         noexcl_born_comp.append({
             "model": mname, "h_nm": sc["h_nm"], "Pi_tot": sc["Pi_tot"],
             "c_pair_over_cr": sc["c_pair_avg_M"] / 0.10,
-            "fit_far_over_lD": fit_window_lambda(sc["h_nm"], sc["Pi_tot"], 4.0, 8.0) / sc["lambda_D_nm"],
+            "fit_4_8_over_lD": fit_window_lambda(sc["h_nm"], sc["Pi_tot"], 4.0, 8.0) / lD_ne,
+            "fit_6_10_over_lD": fit_window_lambda(sc["h_nm"], sc["Pi_tot"], 6.0, 10.0) / lD_ne,
+            "fit_8_12_over_lD": fit_window_lambda(sc["h_nm"], sc["Pi_tot"], 8.0, 12.0) / lD_ne,
+            "fit_far_over_lD": fit_window_lambda(sc["h_nm"], sc["Pi_tot"], 4.0, 8.0) / lD_ne,
+            "intervals": ivs,
             "all_converged": sc["all_converged"],
         })
 
     out = {"benchmarks": benchmarks, "vpb_rows": vpb_rows,
+           "high_salt_aligned_vpb": high_salt_aligned_vpb,
            "epar_ablation": epar_ablation, "noexcl_born_comp": noexcl_born_comp,
            "vpb_curves": vpb_curves}
     _write_json("vpb_aniso_summary.json", out)
@@ -561,7 +732,9 @@ def run_part3_correlations() -> dict:
                 "KA_scr_sc_M_inv": KA_sc_M,
                 "alpha_free_bare": af_bare, "alpha_free_scr": af_scr, "alpha_free_scr_sc": af_sc,
                 "lD_bj_bare_over_lD": (lD_perp_B / np.sqrt(af_bare)) / lD,
+                "lD_bj_bare_nm": float(lD_perp_B / np.sqrt(af_bare)),
                 "lD_bj_scr_over_lD": (lD_perp_B / np.sqrt(af_scr)) / lD,
+                "lD_bj_scr_nm": float(lD_perp_B / np.sqrt(af_scr)),
                 "lD_bj_scr_sc_over_lD": (lD_perp_B / np.sqrt(af_sc)) / lD,
                 "lD_bj_scr_sc_nm": float(lD_perp_B / np.sqrt(af_sc)),
             })
@@ -659,12 +832,32 @@ def run_part4_convergence() -> dict:
                             n_z=None, dz_target=0.02, n_k=96, k_max=km, width_nm=0.05, tol_scf=1e-6)
         vpb_kmax_conv.append({"k_max": km, "Pi_tot_3nm": r["Pi_tot"], "Pi_fl_3nm": r["Pi_fl"], "u_img_mid_3nm": r["u_img_mid"]})
 
-    # 4f. 3D VPB high-concentration (c=3.0 M) dz & k_max convergence!
+    # 4f. 3D VPB high-concentration (c=3.0 M & 4.0 M) dz & k_max convergence (beyond relied-on dz=0.01, k_max=100!)
     vpb_3M_conv = []
-    for dz_t, km in [(0.02, 40.0), (0.015, 70.0), (0.01, 100.0), (0.007, 140.0)]:
-        r = solve_vpb_aniso(1.6, 3.0, model="M1_graphene_smooth", eps_w=4.0, sigma_e_nm2=-0.250,
-                            n_z=None, dz_target=dz_t, n_k=96, k_max=km, width_nm=0.05, tol_scf=1e-6)
-        vpb_3M_conv.append({"dz_target_nm": dz_t, "k_max": km, "Pi_tot_1p6nm": r["Pi_tot"], "Pi_fl_1p6nm": r["Pi_fl"], "u_img_mid_1p6nm": r["u_img_mid"], "iters": r["iters"]})
+    for dz_t, km in [(0.02, 50.0), (0.015, 70.0), (0.01, 100.0), (0.005, 160.0)]:
+        r = solve_vpb_aniso(1.8, 3.0, model="M1_graphene_smooth", eps_w=4.0, sigma_e_nm2=-0.250,
+                            n_z=int(round(1.8 / dz_t)), n_k=96, k_max=km, width_nm=0.05,
+                            tol_scf=1e-10, max_iter=1200, mix=0.10)
+        vpb_3M_conv.append({"dz_nm": dz_t, "k_max": km, "Pi_tot_1p8nm": r["Pi_tot"], "Pi_fl_1p8nm": r["Pi_fl"],
+                            "u_img_mid_1p8nm": r["u_img_mid"], "iters": r["iters"], "converged": r["converged"]})
+
+    vpb_highsalt_m3_conv = []
+    for c_t in [3.0, 4.0]:
+        eb_t = eps_bulk_gp(c_t, "NaCl"); lD_t = debye_nm(c_t, eb_t)
+        for dz_t, km in [(0.02, 60.0), (0.01, 100.0), (0.005, 160.0)]:
+            r1 = solve_vpb_aniso(3.2, c_t, model="M3_fumagalli_aniso", eps_w=4.0, sigma_e_nm2=-0.250,
+                                 n_z=int(round(3.2 / dz_t)), n_k=96, k_max=km, width_nm=0.05,
+                                 tol_scf=1e-10, max_iter=800, mix=0.10)
+            r2 = solve_vpb_aniso(3.6, c_t, model="M3_fumagalli_aniso", eps_w=4.0, sigma_e_nm2=-0.250,
+                                 n_z=int(round(3.6 / dz_t)), n_k=96, k_max=km, width_nm=0.05,
+                                 tol_scf=1e-10, max_iter=800, mix=0.10)
+            eff_l = (0.4 / np.log(r1["Pi_tot"] / r2["Pi_tot"])) / lD_t
+            vpb_highsalt_m3_conv.append({
+                "c_M": c_t, "dz_nm": dz_t, "k_max": km,
+                "Pi_3p2": r1["Pi_tot"], "Pi_3p6": r2["Pi_tot"],
+                "eff_lam_3p2_3p6_over_lD": float(eff_l),
+                "converged": bool(r1["converged"] and r2["converged"]),
+            })
 
     # 4g. 3D VPB SCF tolerance convergence
     vpb_scf_conv = []
@@ -697,6 +890,7 @@ def run_part4_convergence() -> dict:
         "vpb_k_conv": vpb_k_conv,
         "vpb_kmax_conv": vpb_kmax_conv,
         "vpb_3M_conv": vpb_3M_conv,
+        "vpb_highsalt_m3_conv": vpb_highsalt_m3_conv,
         "vpb_scf_conv": vpb_scf_conv,
         "bj_conv": bj_conv,
         "born_check": born_check,
