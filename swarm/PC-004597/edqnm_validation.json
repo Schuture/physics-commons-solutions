@@ -96,7 +96,7 @@
       "kM_over_kV_sat": 2.53034,
       "zeta_lin": 0.07313,
       "R_ber_ratio": 4.6569,
-      "wall_s": 4.47
+      "wall_s": 2.71
     },
     {
       "F": 8,
@@ -106,7 +106,7 @@
       "kM_over_kV_sat": 2.50321,
       "zeta_lin": 0.07536,
       "R_ber_ratio": 4.7831,
-      "wall_s": 1.62
+      "wall_s": 2.11
     },
     {
       "F": 10,
@@ -116,7 +116,7 @@
       "kM_over_kV_sat": 2.48872,
       "zeta_lin": 0.07653,
       "R_ber_ratio": 4.4555,
-      "wall_s": 2.61
+      "wall_s": 3.76
     },
     {
       "F": 12,
@@ -126,7 +126,7 @@
       "kM_over_kV_sat": 2.47971,
       "zeta_lin": 0.07731,
       "R_ber_ratio": 4.6107,
-      "wall_s": 4.3
+      "wall_s": 6.26
     },
     {
       "F": 16,
@@ -136,7 +136,61 @@
       "kM_over_kV_sat": 2.46908,
       "zeta_lin": 0.07808,
       "R_ber_ratio": 4.3152,
-      "wall_s": 8.47
+      "wall_s": 13.76
+    }
+  ],
+  "F_convergence_Pm1_nu1e6": [
+    {
+      "F": 8,
+      "N_shells": 153,
+      "Re_sat": 836297.33,
+      "chi_sat": 0.589675,
+      "kM_over_kV_sat": 2.6693,
+      "zeta_lin": 0.08473,
+      "dPi_ber_mid": 0.04586,
+      "dEM_band_mid": 0.06943,
+      "dEK_band_mid": -0.02451,
+      "f_band_diss": 0.0204,
+      "wall_s": 4.85
+    },
+    {
+      "F": 10,
+      "N_shells": 191,
+      "Re_sat": 832336.12,
+      "chi_sat": 0.593607,
+      "kM_over_kV_sat": 2.65368,
+      "zeta_lin": 0.08605,
+      "dPi_ber_mid": 0.04558,
+      "dEM_band_mid": 0.06952,
+      "dEK_band_mid": -0.02484,
+      "f_band_diss": 0.0198,
+      "wall_s": 8.92
+    },
+    {
+      "F": 12,
+      "N_shells": 229,
+      "Re_sat": 829679.34,
+      "chi_sat": 0.596074,
+      "kM_over_kV_sat": 2.64397,
+      "zeta_lin": 0.08692,
+      "dPi_ber_mid": 0.04646,
+      "dEM_band_mid": 0.07062,
+      "dEK_band_mid": -0.02511,
+      "f_band_diss": 0.0206,
+      "wall_s": 14.07
+    },
+    {
+      "F": 16,
+      "N_shells": 305,
+      "Re_sat": 826348.47,
+      "chi_sat": 0.59899,
+      "kM_over_kV_sat": 2.63255,
+      "zeta_lin": 0.0879,
+      "dPi_ber_mid": 0.04777,
+      "dEM_band_mid": 0.07261,
+      "dEK_band_mid": -0.02574,
+      "f_band_diss": 0.019,
+      "wall_s": 29.65
     }
   ],
   "rtol_convergence_F8": [

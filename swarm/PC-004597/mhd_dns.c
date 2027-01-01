@@ -14,7 +14,7 @@
  *     3D folded-field geometry (k_par, k_{BxJ}, k_{B.J}, k_rms, curvature-|B| correlation & slope, kurtosis).
  *
  * Compile:
- *   gcc -O3 -march=native -fopenmp submission/PC-004597/mhd_dns.c \
+ *   gcc -O3 -march=native -fopenmp mhd_dns.c \
  *       /usr/lib/x86_64-linux-gnu/libfftw3_omp.so.3 \
  *       /usr/lib/x86_64-linux-gnu/libfftw3.so.3 -lm -o .tmp/PC-004597/mhd_dns
  */

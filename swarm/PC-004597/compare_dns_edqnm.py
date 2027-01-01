@@ -3,14 +3,14 @@
 Direct Matched-Parameter 3D MHD DNS vs Isotropic EDQNM Confrontation & Convergence Analysis
 for PC-004597.
 
-Reads:
-  - .tmp/PC-004597/dns_*_ts.csv and dns_*_spectra.json
-  - submission/PC-004597/edqnm_dns_matched.json
-  - submission/PC-004597/dns_validation.json
+Reads (from DNS_TMP_DIR and this script's directory):
+  - ${DNS_TMP_DIR:-.tmp/PC-004597}/dns_*_ts.csv and dns_*_spectra.json
+  - edqnm_dns_matched.json
+  - dns_validation.json
 
-Writes:
-  - submission/PC-004597/dns_summary.csv
-  - submission/PC-004597/dns_edqnm_comparison.json
+Writes (to this script's directory):
+  - dns_summary.csv
+  - dns_edqnm_comparison.json
 """
 import csv
 import glob
@@ -19,8 +19,8 @@ import os
 import numpy as np
 import pandas as pd
 
-TMP_DIR = ".tmp/PC-004597"
-SUB_DIR = "submission/PC-004597"
+SUB_DIR = os.path.dirname(os.path.abspath(__file__))
+TMP_DIR = os.environ.get("DNS_TMP_DIR", ".tmp/PC-004597")
 
 # Exact run metadata fallback for early-time convergence runs that do not write a final spectra JSON
 FALLBACK_META = {

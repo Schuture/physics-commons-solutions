@@ -17,7 +17,7 @@ import json
 import os
 import sympy as sp
 
-SUB_DIR = "submission/PC-004597"
+SUB_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(SUB_DIR, exist_ok=True)
 
 

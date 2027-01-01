@@ -18,6 +18,7 @@ Comprehensive Nonhelical MHD EDQNM Production Study for PC-004597:
 
 Strictly single-threaded (OMP_NUM_THREADS=1, NUMBA_NUM_THREADS=1).
 """
+import argparse
 import csv
 import json
 import os
@@ -26,7 +27,7 @@ import numpy as np
 from scipy.optimize import curve_fit
 from edqnm_dynamo import MHD_EDQNM
 
-SUB_DIR = "submission/PC-004597"
+SUB_DIR = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(SUB_DIR, exist_ok=True)
 
 _SOLVER_CACHE = {}
@@ -259,11 +260,15 @@ def run_single_dynamo(
         m2 = (k >= 1.3 * k_ik) & (k <= 0.6 * kA_res) & (M_s > 1e-30) & (k <= 0.3 * k_nu_h)
         if np.sum(m2) >= 4:
             slope_M_mid = round(float(np.polyfit(np.log(k[m2]), np.log(M_s[m2]), 1)[0]), 4)
-            slope_E_mid = round(float(np.polyfit(np.log(k[m2]), np.log(E_s[m2]), 1)[0]), 4)
+        m2e = m2 & (E_s > 1e-30)
+        if np.sum(m2e) >= 4:
+            slope_E_mid = round(float(np.polyfit(np.log(k[m2e]), np.log(E_s[m2e]), 1)[0]), 4)
         m3 = (k >= 3.0 * kA_res) & (k <= 0.25 * k_nu_h) & (M_s > 1e-30)
         if np.sum(m3) >= 4:
             slope_M_gm = round(float(np.polyfit(np.log(k[m3]), np.log(M_s[m3]), 1)[0]), 4)
-            slope_E_gm = round(float(np.polyfit(np.log(k[m3]), np.log(E_s[m3]), 1)[0]), 4)
+        m3e = m3 & (E_s > 1e-30)
+        if np.sum(m3e) >= 4:
+            slope_E_gm = round(float(np.polyfit(np.log(k[m3e]), np.log(E_s[m3e]), 1)[0]), 4)
 
     rec.update({
         "gamma_kin_t0": round(float(gamma_kin * t0_h), 4) if np.isfinite(gamma_kin) else None,
@@ -418,6 +423,24 @@ def run_validation_part():
         print("  5. F conv:", row)
     out["F_convergence_Pm1_nu5e4"] = f_conv
 
+    # High-Re F convergence directly at headline Pm=1, nu=eta=1e-6 (Re ~ 8.3e5)
+    f_conv_hi = []
+    for Fv in [8, 10, 12, 16]:
+        rec, _ = run_single_dynamo(
+            nu=1e-6, eta=1e-6, F=Fv, Cs=0.26, split_damping=False, include_subshell=True,
+            t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, tag=f"Fconv_Re8e5_{Fv}"
+        )
+        row = {
+            "F": Fv, "N_shells": rec["N_shells"], "Re_sat": rec["Re_sat"],
+            "chi_sat": rec["chi_sat"], "kM_over_kV_sat": rec["kM_over_kV_sat"],
+            "zeta_lin": rec["zeta_lin"], "dPi_ber_mid": rec["dPi_ber_mid"],
+            "dEM_band_mid": rec["dEM_band_mid"], "dEK_band_mid": rec["dEK_band_mid"],
+            "f_band_diss": rec["f_band_diss"], "wall_s": rec["wall_s"],
+        }
+        f_conv_hi.append(row)
+        print("  5b. F conv (Re~8.3e5):", row)
+    out["F_convergence_Pm1_nu1e6"] = f_conv_hi
+
     tol_conv = []
     for rtv in [1e-4, 1e-5, 1e-7]:
         rec, _ = run_single_dynamo(
@@ -495,10 +518,18 @@ def run_nonlinear_growth_sweep():
         ("Re90_Pm1000", 1e-2, 1e-5, False),
         ("Re90_Pm1e4",  1e-2, 1e-6, True),
 
+        # Intermediate Re ~ 300 (nu = 3e-3): finite-Re/Rm transition check!
+        ("Re300_Pm10",   3e-3, 3e-4, False),
+        ("Re300_Pm100",  3e-3, 3e-5, False),
+
         # Intermediate Re ~ 900 (nu = 1e-3): crossover transition regime!
         ("Re900_Pm10",   1e-3, 1e-4, False),
         ("Re900_Pm100",  1e-3, 1e-5, True),
         ("Re900_Pm1000", 1e-3, 1e-6, False),
+
+        # Upper-intermediate Re ~ 2,900 (nu = 3e-4): pre-collapse check!
+        ("Re3e3_Pm10",   3e-4, 3e-5, False),
+        ("Re3e3_Pm100",  3e-4, 3e-6, False),
 
         # High Re ~ 9000 (nu = 1e-4): inertial-range Beresnyak regime!
         ("Re9e3_Pm10",   1e-4, 1e-5, False),
@@ -513,9 +544,13 @@ def run_nonlinear_growth_sweep():
         ("Pm1e-1_Rm900",  1e-4, 1e-3, False),
         ("Pm1e-1_Rm9e3",  1e-5, 1e-4, True),
         ("Pm1e-1_Rm9e4",  1e-6, 1e-5, False),
+        ("Pm1e-2_Rm300",  3e-5, 3e-3, False),
         ("Pm1e-2_Rm900",  1e-5, 1e-3, False),
+        ("Pm1e-2_Rm3e3",  3e-6, 3e-4, False),
         ("Pm1e-2_Rm9e3",  1e-6, 1e-4, True),
+        ("Pm1e-2_Rm9e4",  1e-7, 1e-5, False),
         ("Pm1e-3_Rm900",  1e-6, 1e-3, True),
+        ("Pm1e-3_Rm9e3",  1e-7, 1e-4, False),
     ]
 
     rows = []
@@ -535,6 +570,134 @@ def run_nonlinear_growth_sweep():
             f"chi={rec['chi_sat']:.4f} ({rec['wall_s']:.1f}s)"
         )
 
+    # Summarize remaining spread across Pm at six half-decade min(Re_sat, Rm_sat) tiers
+    tiers = [
+        ("min_Re_Rm_approx_95",      70.0,    130.0),
+        ("min_Re_Rm_approx_300",    250.0,    360.0),
+        ("min_Re_Rm_approx_900",    700.0,   1100.0),
+        ("min_Re_Rm_approx_2900",  2400.0,   3400.0),
+        ("min_Re_Rm_approx_8500",  7000.0,  10000.0),
+        ("min_Re_Rm_approx_84000", 70000.0, 100000.0),
+    ]
+    spread_summary = {}
+    for tname, lo, hi in tiers:
+        grp = [r for r in rows if lo <= min(r["Re_sat"], r["Rm_sat"]) <= hi and r.get("zeta_lin") is not None]
+        if grp:
+            z_vals = [r["zeta_lin"] for r in grp]
+            c_vals = [r["chi_sat"] for r in grp]
+            pms = sorted(set(round(r["Pm"], 6) for r in grp))
+            z_min, z_max = min(z_vals), max(z_vals)
+            win_spreads = {}
+            for wcol in ("zeta_lin", "zeta_w10_45", "zeta_w05_65", "zeta_mid_inst"):
+                wv = [r[wcol] for r in grp if r.get(wcol) is not None]
+                if wv:
+                    win_spreads[wcol] = {
+                        "min": min(wv), "max": max(wv),
+                        "rel_spread_pct": round(100.0 * (max(wv) - min(wv)) / (0.5 * (max(wv) + min(wv))), 2),
+                    }
+            spread_summary[tname] = {
+                "n_runs": len(grp),
+                "Pm_values": pms,
+                "min_Re_Rm_range": [round(min(min(r["Re_sat"], r["Rm_sat"]) for r in grp), 1),
+                                    round(max(min(r["Re_sat"], r["Rm_sat"]) for r in grp), 1)],
+                "zeta_min": z_min,
+                "zeta_max": z_max,
+                "zeta_rel_spread_pct": round(100.0 * (z_max - z_min) / (0.5 * (z_max + z_min)), 2),
+                "zeta_max_over_min": round(z_max / z_min, 4),
+                "chi_min": min(c_vals),
+                "chi_max": max(c_vals),
+                "window_spreads": win_spreads,
+                "runs": [{"tag": r["tag"], "Pm": r["Pm"], "min_Re_Rm": round(min(r["Re_sat"], r["Rm_sat"]), 1),
+                          "zeta_lin": r["zeta_lin"], "chi_sat": r["chi_sat"]} for r in grp],
+            }
+            print(f"  Spread {tname}: Pm={pms}, zeta=[{z_min:.4f}, {z_max:.4f}] ({spread_summary[tname]['zeta_rel_spread_pct']}%)")
+
+    # Species-split damping audit at Pm >= 1 across Re ~ 95, 900, 8500, 8.3e5
+    split_hi_pm = []
+    for stag, snu, seta in [
+        ("Pm1_nu1e2_split",   1e-2, 1e-2),
+        ("Re90_Pm100_split",  1e-2, 1e-4),
+        ("Pm1_nu1e3_split",   1e-3, 1e-3),
+        ("Re900_Pm100_split", 1e-3, 1e-5),
+        ("Pm1_nu1e4_split",   1e-4, 1e-4),
+        ("Re9e3_Pm100_split", 1e-4, 1e-6),
+        ("Pm1_nu1e6_split",   1e-6, 1e-6),
+    ]:
+        srec, _ = run_single_dynamo(
+            nu=snu, eta=seta, F=10, Cs=0.26, split_damping=True, include_subshell=True,
+            t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, save_spectra=False, tag=stag
+        )
+        split_hi_pm.append({
+            "tag": stag, "Pm": srec["Pm"], "Re_sat": srec["Re_sat"], "Rm_sat": srec["Rm_sat"],
+            "zeta_lin": srec["zeta_lin"], "chi_sat": srec["chi_sat"], "eps_M_frac_sat": srec["eps_M_frac_sat"],
+        })
+        print(f"  Split audit {stag:18s}: Re={srec['Re_sat']:8.1f} zeta={srec['zeta_lin']:.5f} chi={srec['chi_sat']:.5f}")
+
+    # Band-width [K1, K2] & time-slice sensitivity of the Beresnyak flux-difference budget at Re ~ 8.3e5, Pm = 1
+    nu_b = eta_b = 1e-6
+    ed_b = get_solver(choose_kmax(nu_b, eta_b, eps=1.0, margin=4.0), F=10, Cs=0.26, split_damping=False, include_subshell=True)
+    Fk_b = ed_b.make_forcing(F0=1.0, kf=2.0)
+    sh_b = ed_b.integrate_bdf(1e-2 * Fk_b / np.sum(Fk_b * ed_b.dk), np.zeros_like(Fk_b), (0.0, 10.0), nu_b, eta_b, Fk_b, rtol=1e-5, atol=1e-11)
+    Eh_b = np.maximum(0.0, sh_b.y[:ed_b.N, -1])
+    EVh_b = float(np.sum(Eh_b * ed_b.dk))
+    Ms_b = (ed_b.k ** 4) * np.exp(-2.0 * (ed_b.k / 2.0) ** 2)
+    Ms_b = 1e-9 * EVh_b * Ms_b / np.sum(Ms_b * ed_b.dk)
+    tev_b = np.linspace(10.0, 60.0, 501)
+    sm_b = ed_b.integrate_bdf(Eh_b, Ms_b, (10.0, 60.0), nu_b, eta_b, Fk_b, t_eval=tev_b, rtol=1e-5, atol=1e-11)
+    Ea_b = np.maximum(0.0, sm_b.y[:ed_b.N, :])
+    Ma_b = np.maximum(0.0, sm_b.y[ed_b.N:, :])
+    EMt_b = np.sum(Ma_b * ed_b.dk[:, None], axis=0)
+    EMs_b = float(EMt_b[-1])
+    i25_b = int(np.argmin(np.abs(EMt_b - 0.25 * EMs_b)))
+    Em_b, Mm_b = Ea_b[:, i25_b], Ma_b[:, i25_b]
+    dgm_b = ed_b.diagnostics(Em_b, Mm_b, nu_b, eta_b, Fk_b, float(tev_b[i25_b]))
+    rVm_b, rMm_b, _ = ed_b.eval_rhs(Em_b, Mm_b, nu_b, eta_b, Fk_b, float(tev_b[i25_b]))
+    kb, dkb = ed_b.k, ed_b.dk
+    keq_b = float(dgm_b["k_eq"])
+    Pit_b = dgm_b["Pi_tot"]
+    dMdt_b = rMm_b - 2.0 * eta_b * kb * kb * Mm_b
+    dEdt_b = rVm_b - 2.0 * nu_b * kb * kb * Em_b
+    bw_rows = []
+    for f1, f2 in [(0.50, 2.0), (0.35, 2.5), (0.25, 4.0), (0.20, 6.0), (0.18, 10.0), (0.15, 20.0)]:
+        i1 = int(np.argmin(np.abs(kb - max(4.0, f1 * keq_b))))
+        i2 = int(np.argmin(np.abs(kb - f2 * keq_b)))
+        sl = slice(i1 + 1, i2 + 1)
+        dPi = float(Pit_b[i1] - Pit_b[i2])
+        dEMb = float(np.sum(dMdt_b[sl] * dkb[sl]))
+        dEKb = float(np.sum(dEdt_b[sl] * dkb[sl]))
+        edis = float(np.sum((2.0 * nu_b * kb[sl] ** 2 * Em_b[sl] + 2.0 * eta_b * kb[sl] ** 2 * Mm_b[sl]) * dkb[sl]))
+        Fband = float(np.sum(Fk_b[sl] * dkb[sl]))
+        bw_rows.append({
+            "f1": f1, "f2": f2, "K1": round(float(kb[i1]), 2), "K2": round(float(kb[i2]), 2),
+            "dPi_ber": round(dPi, 5), "dEM_band": round(dEMb, 5),
+            "f_band_dEM": round(dEMb / float(dgm_b["zeta"]), 4),
+            "dEK_band": round(dEKb, 5), "neg_dEK_over_dEM": round(-dEKb / dEMb, 4),
+            "eps_diss_band": round(edis, 5), "F_band": round(Fband, 5),
+            "conservation_residual": float(f"{dPi - (dEMb + dEKb + edis - Fband):.2e}"),
+        })
+    ts_rows = []
+    for frac in [0.08, 0.15, 0.25, 0.35, 0.45]:
+        ii = int(np.argmin(np.abs(EMt_b - frac * EMs_b)))
+        Ei, Mi = Ea_b[:, ii], Ma_b[:, ii]
+        dgi = ed_b.diagnostics(Ei, Mi, nu_b, eta_b, Fk_b, float(tev_b[ii]))
+        rVi, rMi, _ = ed_b.eval_rhs(Ei, Mi, nu_b, eta_b, Fk_b, float(tev_b[ii]))
+        keqi = float(dgi["k_eq"])
+        i1 = int(np.argmin(np.abs(kb - max(4.0, 0.35 * keqi))))
+        i2 = int(np.argmin(np.abs(kb - 2.5 * keqi)))
+        sl = slice(i1 + 1, i2 + 1)
+        dPi = float(dgi["Pi_tot"][i1] - dgi["Pi_tot"][i2])
+        dEMb = float(np.sum((rMi[sl] - 2.0 * eta_b * kb[sl] ** 2 * Mi[sl]) * dkb[sl]))
+        dEKb = float(np.sum((rVi[sl] - 2.0 * nu_b * kb[sl] ** 2 * Ei[sl]) * dkb[sl]))
+        edis = float(np.sum((2.0 * nu_b * kb[sl] ** 2 * Ei[sl] + 2.0 * eta_b * kb[sl] ** 2 * Mi[sl]) * dkb[sl]))
+        ts_rows.append({
+            "EM_over_EMsat": frac, "k_eq": round(keqi, 2), "zeta_inst": round(float(dgi["zeta"]), 5),
+            "dPi_ber": round(dPi, 5), "dEM_band": round(dEMb, 5), "dEK_band": round(dEKb, 5),
+            "neg_dEK_over_dEM": round(-dEKb / dEMb, 4), "eps_diss_band": round(edis, 5),
+        })
+    bw_audit = {"k_eq_mid": round(keq_b, 3), "zeta_mid_inst": round(float(dgm_b["zeta"]), 5),
+                "bandwidth_scan": bw_rows, "timeslice_scan": ts_rows}
+    print("  Beresnyak bandwidth audit [0.18, 10]*k_eq:", bw_rows[4])
+
     # Save CSV + JSON
     csv_path = os.path.join(SUB_DIR, "edqnm_nonlinear_growth_sweep.csv")
     keys = list(rows[0].keys())
@@ -545,7 +708,13 @@ def run_nonlinear_growth_sweep():
             w.writerow({k: r.get(k, "") for k in keys})
 
     with open(os.path.join(SUB_DIR, "edqnm_nonlinear_growth_sweep.json"), "w") as f:
-        json.dump({"runs": rows, "spectra": spectra}, f, indent=2)
+        json.dump({
+            "runs": rows,
+            "min_Re_Rm_spread": spread_summary,
+            "split_damping_audit": split_hi_pm,
+            "beresnyak_bandwidth_audit": bw_audit,
+            "spectra": spectra,
+        }, f, indent=2)
     print(f"Saved {csv_path} and edqnm_nonlinear_growth_sweep.json")
     return rows
 
@@ -591,16 +760,91 @@ def run_low_pm_saturation_study():
                 f"slE(gm)={rec.get('slope_E_gm')} ({rec['wall_s']:.1f}s)"
             )
 
-    # Sensitivity to Cs in {0.20, 0.26, 0.36} at Pm = 1e-2, eta = 1e-3 (Rm ~ 900) and Pm = 1, nu = 1e-4
+    # Direct Pm = 0.02 closure runs for comparison with Brandenburg (2011, arXiv:1106.5777; 2014, arXiv:1404.6964)
+    pm002_rows = []
+    for split_flag in (False, True):
+        sname = "split" if split_flag else "sym"
+        for base_tag, nu, eta in [
+            ("LPM_Pm2e-2_eta4e-3", 8e-5, 4e-3),  # Rm ~ 228 (matching Brandenburg 2011 Table 2 Rm ~ 220)
+            ("LPM_Pm2e-2_eta1e-3", 2e-5, 1e-3),  # Rm ~ 877
+        ]:
+            tag = f"{base_tag}_{sname}"
+            rec, _ = run_single_dynamo(
+                nu=nu, eta=eta, F=10, Cs=0.26, split_damping=split_flag, include_subshell=True,
+                t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, save_spectra=False, tag=tag
+            )
+            pm002_rows.append(rec)
+            print(
+                f"  {tag:24s} Re={rec['Re_sat']:8.1f} Rm={rec['Rm_sat']:7.1f} chi={rec['chi_sat']:.5f} "
+                f"epsM/tot={rec['eps_M_frac_sat']:.5f} epsV/tot={1.0 - rec['eps_M_frac_sat']:.5f} ({rec['wall_s']:.1f}s)"
+            )
+
+    # Matched-Rm ~ 1280 Pm-scan across Pm in [0.02, 20] for direct comparison with Brandenburg (2014, arXiv:1404.6964, Table 1 Runs Y1-Y7)
+    b14_rows = []
+    for pm_v in [0.02, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0]:
+        eta_b = 6.8e-4
+        nu_b = pm_v * eta_b
+        rec, _ = run_single_dynamo(
+            nu=nu_b, eta=eta_b, F=10, Cs=0.26, split_damping=False, include_subshell=True,
+            t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, save_spectra=False, tag=f"B14_Rm1280_Pm{pm_v}"
+        )
+        ev_f = 1.0 - rec["eps_M_frac_sat"]
+        rec["eps_V_frac_sat"] = round(ev_f, 5)
+        rec["eps_V_over_eps_M_sat"] = round(ev_f / max(rec["eps_M_frac_sat"], 1e-30), 5)
+        b14_rows.append(rec)
+        print(
+            f"  B14_Pm={pm_v:5.2f} Re={rec['Re_sat']:8.1f} Rm={rec['Rm_sat']:7.1f} "
+            f"epsV/tot={ev_f:.5f} epsM/tot={rec['eps_M_frac_sat']:.5f} epsV/epsM={rec['eps_V_over_eps_M_sat']:.5f}"
+        )
+    b14_fits = {}
+    for label, lo in [("Pm_0.2_to_20", 0.19), ("Pm_0.02_to_20", 0.01)]:
+        sub_b = [r for r in b14_rows if r["Pm"] >= lo]
+        xb = np.log([r["Pm"] for r in sub_b])
+        yb = np.log([r["eps_V_over_eps_M_sat"] for r in sub_b])
+        qb, lnAb = np.polyfit(xb, yb, 1)
+        b14_fits[label] = {"prefactor": round(float(np.exp(lnAb)), 4), "exponent_q": round(float(qb), 4), "n_pts": len(sub_b)}
+        print(f"  B14 EDQNM dissipation fit ({label}):", b14_fits[label])
+
+    # Structural invariance of the Rm ~ 1280 dissipation scaling across split_damping and Cs in {0.20, 0.36}
+    b14_invariance = {}
+    for inv_label, inv_sp, inv_cs in [
+        ("split_Cs0.26", True, 0.26),
+        ("sym_Cs0.20", False, 0.20),
+        ("sym_Cs0.36", False, 0.36),
+    ]:
+        inv_pms = [0.02, 0.2, 1.0, 5.0, 20.0]
+        inv_ratios = []
+        for pm_v in inv_pms:
+            rec, _ = run_single_dynamo(
+                nu=pm_v * 6.8e-4, eta=6.8e-4, F=10, Cs=inv_cs, split_damping=inv_sp, include_subshell=True,
+                t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, save_spectra=False, tag=f"B14_{inv_label}_Pm{pm_v}"
+            )
+            ev_f = 1.0 - rec["eps_M_frac_sat"]
+            inv_ratios.append(ev_f / max(rec["eps_M_frac_sat"], 1e-30))
+        q_hi, lnA_hi = np.polyfit(np.log(inv_pms[1:]), np.log(inv_ratios[1:]), 1)
+        q_all, lnA_all = np.polyfit(np.log(inv_pms), np.log(inv_ratios), 1)
+        b14_invariance[inv_label] = {
+            "eps_V_frac_Pm002": round(inv_ratios[0] / (1.0 + inv_ratios[0]), 5),
+            "Pm_0.2_to_20": {"prefactor": round(float(np.exp(lnA_hi)), 4), "exponent_q": round(float(q_hi), 4)},
+            "Pm_0.02_to_20": {"prefactor": round(float(np.exp(lnA_all)), 4), "exponent_q": round(float(q_all), 4)},
+        }
+        print(f"  B14 invariance ({inv_label}):", b14_invariance[inv_label])
+
+    # Sensitivity to Cs in {0.20, 0.26, 0.36} at Pm = 1, Re ~ 8e5 (nu = 1e-6), Pm = 1, Re ~ 8.5e3 (nu = 1e-4),
+    # and Pm = 1e-2, Rm ~ 880 (nu = 1e-5, eta = 1e-3)
     cs_rows = []
     for Cs_v in [0.20, 0.26, 0.36]:
-        for name, nu, eta in [("Pm1_Re9e3", 1e-4, 1e-4), ("Pm1e-2_Rm900", 1e-5, 1e-3)]:
+        for name, nu, eta in [
+            ("Pm1_Re8e5", 1e-6, 1e-6),
+            ("Pm1_Re9e3", 1e-4, 1e-4),
+            ("Pm1e-2_Rm900", 1e-5, 1e-3),
+        ]:
             rec, _ = run_single_dynamo(
                 nu=nu, eta=eta, F=10, Cs=Cs_v, split_damping=False, include_subshell=True,
                 t_hyd=10.0, t_mhd_max=50.0, rtol=1e-5, atol=1e-11, tag=f"Cs{Cs_v}_{name}"
             )
             cs_rows.append(rec)
-            print(f"  Cs={Cs_v:.2f} {name:14s}: chi={rec['chi_sat']:.5f}, zeta={rec.get('zeta_lin')}, kM/kV={rec['kM_over_kV_sat']}")
+            print(f"  Cs={Cs_v:.2f} {name:14s}: Re={rec['Re_sat']:8.1f} chi={rec['chi_sat']:.5f}, zeta={rec.get('zeta_lin')}, dPi={rec.get('dPi_ber_mid')}, kM/kV={rec['kM_over_kV_sat']}")
 
     # Fit finite-Rm convergence law chi(Rm) = chi_inf - c * Rm^(-alpha) for sym & split (Pm <= 1e-2)
     fits = {}
@@ -636,7 +880,18 @@ def run_low_pm_saturation_study():
             w.writerow({k: r.get(k, "") for k in keys})
 
     with open(os.path.join(SUB_DIR, "edqnm_low_pm_saturation.json"), "w") as f:
-        json.dump({"runs": rows, "cs_sensitivity": cs_rows, "finite_Rm_fits": fits, "spectra": spectra}, f, indent=2)
+        json.dump({
+            "runs": rows,
+            "pm002_comparison": pm002_rows,
+            "brandenburg_Rm1280_scan": {
+                "runs": b14_rows,
+                "power_law_fits": b14_fits,
+                "structural_invariance": b14_invariance,
+            },
+            "cs_sensitivity": cs_rows,
+            "finite_Rm_fits": fits,
+            "spectra": spectra,
+        }, f, indent=2)
     print(f"Saved {csv_path} and edqnm_low_pm_saturation.json")
 
 
@@ -680,6 +935,7 @@ def run_dns_matched_edqnm():
                 "tag": f"{tag}_{ktag}", "kmin": kmin_v, "nu": nu, "eta": eta, "Pm": nu / eta,
                 "EV_hyd": round(EVh, 4), "Re_sat": round(dg_f["Re"], 2), "Rm_sat": round(dg_f["Rm"], 2),
                 "chi_sat": round(dg_f["chi"], 5), "kM_over_kV_sat": round(dg_f["k_M_over_k_V"], 4),
+                "eps_M_frac_sat": round(dg_f["eps_M"] / max(dg_f["eps_tot"], 1e-30), 5),
                 "zeta_lin": round(zeta_l, 5) if np.isfinite(zeta_l) else None,
                 "zeta_peak": round(zeta_pk, 5),
                 "f_nonloc4_mid": round(dg_m["f_nonloc4"], 4),
@@ -706,9 +962,17 @@ def run_dns_matched_edqnm():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run EDQNM dynamo study parts.")
+    parser.add_argument("--parts", default="0,1,2,3", help="Comma-separated part indices from {0,1,2,3}")
+    args = parser.parse_args()
+    parts = {p.strip() for p in args.parts.split(",") if p.strip()}
     t_all = time.time()
-    run_validation_part()
-    run_nonlinear_growth_sweep()
-    run_low_pm_saturation_study()
-    run_dns_matched_edqnm()
-    print(f"\nALL EDQNM PARTS COMPLETE in {time.time() - t_all:.1f} s!")
+    if "0" in parts:
+        run_validation_part()
+    if "1" in parts:
+        run_nonlinear_growth_sweep()
+    if "2" in parts:
+        run_low_pm_saturation_study()
+    if "3" in parts:
+        run_dns_matched_edqnm()
+    print(f"\nSELECTED EDQNM PARTS {sorted(parts)} COMPLETE in {time.time() - t_all:.1f} s!")

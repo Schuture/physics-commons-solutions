@@ -3,18 +3,19 @@
 # Enforces strict 2-core swarm cap (OMP_NUM_THREADS=2).
 set -euo pipefail
 
-BIN=".tmp/PC-004597/mhd_dns"
-OUT=".tmp/PC-004597"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+OUT="${DNS_TMP_DIR:-.tmp/PC-004597}"
+BIN="$OUT/mhd_dns"
 mkdir -p "$OUT"
 
-gcc -O3 -march=native -fopenmp -Wall -Wextra submission/PC-004597/mhd_dns.c \
+gcc -O3 -march=native -fopenmp -Wall -Wextra "$SCRIPT_DIR/mhd_dns.c" \
     /usr/lib/x86_64-linux-gnu/libfftw3_omp.so.3 \
     /usr/lib/x86_64-linux-gnu/libfftw3.so.3 -lm -o "$BIN"
 
 export OMP_NUM_THREADS=2
 
 # 1. Built-in exact verification suite
-"$BIN" --mode validate --threads 2 --out submission/PC-004597/dns_validation.json
+"$BIN" --mode validate --threads 2 --out "$SCRIPT_DIR/dns_validation.json"
 
 # 2. Matched-parameter Pm scan at 64^3 (Pm in {1, 2, 4, 8}, identical forcing eps_in=1.0, k_f=2.0)
 "$BIN" --mode run --N 64  --nu 0.006 --eta 0.006 --eps 1.0 --dt 0.004  --t_hydro 3.0 --t_end 21.0 --diag_dt 0.5 --em_seed 1e-3 --threads 2 --out "$OUT/dns_64_pm1"

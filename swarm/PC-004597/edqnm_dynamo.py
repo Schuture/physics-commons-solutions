@@ -1009,10 +1009,11 @@ def run_validation_suite():
         "chi_sat_nosub": dg_ns["chi"], "kM_over_kV_nosub": dg_ns["k_M_over_k_V"], "zeta_nl_nosub": z_ns
     }
 
-    os.makedirs("submission/PC-004597", exist_ok=True)
-    with open("submission/PC-004597/edqnm_validation.json", "w") as f:
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(out_dir, "edqnm_validation.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-004597/edqnm_validation.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":
