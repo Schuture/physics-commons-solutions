@@ -7,23 +7,29 @@ Self-contained, offline-reproducible analysis pipeline combining:
      tests across DES-Dovekie (N=1,820, STAT+SYS & STATONLY), Pantheon+ (N=1,590, STAT+SYS &
      STATONLY) cross-matched with Gupta+11 (N=165) & Rose+19 (N=66, global & local ages),
      and Rigault+20 SNfactory (N=141), explicitly controlling host mass, dust/color (c<0 vs c>=0),
-     stretch interaction (x1<-0.5), photometric contamination (PROBIA_BEAMS), and redshift.
+     stretch stratification (4-cell x1-cut scan, 6-bin disjoint x1 profile with heterogeneity
+     test, and continuous SF*x1 interaction), photometric contamination (PROBIA_BEAMS), and redshift.
   2. First-principles intrinsic scatter measurements (SALT2+vpec+lensing error propagation) and
      an empirically calibrated galaxy SFH x DTD forward model establishing a Law-of-Total-Variance
      upper bound on linear progenitor-age slopes |s_prog| (independent of host-galaxy mapping),
      directly testing Chung et al. (2026, arXiv:2605.21586) Sec. 3's DTD-slope cancellation claim.
   3. Joint inference of residual linear progenitor-age slope s_prog and two-population
-     prompt/delayed step Delta_PD, yielding redshift-dependent shifts Delta_mu_age(z).
+     prompt/delayed step Delta_PD (including x1-cut sensitivity at x1=-1.0, -0.5, 0.0 and
+     cut-free deconvolved high-mass SF-Q), yielding redshift-dependent shifts Delta_mu_age(z).
   4. Exact full-covariance cosmological likelihood propagation (flat LCDM, flat wCDM,
-     flat w0waCDM) for SN-only and SN + DESI DR2 BAO + Planck 2018 CMB distance priors,
-     using Gauss-Legendre quadrature and exact K=24 Chebyshev full-covariance quadratic
-     projection (verified to <5e-11 in chi2 against direct 1820x1820 evaluation), with
-     deterministic emcee MCMC posteriors, nuisance marginalization, and convergence/sensitivity
-     checks running one step beyond every relied-on numerical/statistical resolution.
+     flat w0waCDM) for SN-only, direct per-SN DES-Dovekie standardization (MAP + MCMC),
+     and SN + DESI DR2 BAO + Planck 2018 CMB distance priors, using Gauss-Legendre quadrature
+     and exact K=24 Chebyshev full-covariance quadratic projection (verified to <5e-11 in chi2
+     against direct 1820x1820 evaluation), with deterministic emcee MCMC posteriors, nuisance
+     marginalization, and convergence/sensitivity checks running one step beyond every relied-on
+     numerical/statistical resolution.
 
 Usage:
+  # Optional (if STAT+SYS .npz files are not yet present in ./data):
+  python3 fetch_covariances.py
+  # Full offline deterministic reproduction (~9.8 min on 1 CPU thread):
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \\
-      python3 submission/PC-003186/run_analysis.py --outdir submission/PC-003186/results
+      python3 run_analysis.py --outdir results
 """
 
 import argparse
@@ -164,7 +170,7 @@ class ChebyshevSNLikelihood:
     Exact full-covariance marginalized SN Ia likelihood accelerated via K-node Chebyshev
     expansion of g(z) = mu_theory(z; h=0.7) - 5 log10(z) on [0, z_max].
     Since g(z) is analytic on [0, z_max], K=24 reproduces the exact N_sn x N_sn quadratic
-    form to < 2e-7 in chi2 while running ~5,000x faster during MCMC.
+    form to < 5e-11 in chi2 while running ~5,000x faster during MCMC.
     Supports optional linear nuisance basis vector b (mu_corr = mu_obs - A * b) with zero approximation.
     """
     def __init__(self, zHD, zHEL, mu_obs, inv_cov, K=24, n_gl=64, nuisance_basis=None):
@@ -434,7 +440,13 @@ def load_datasets(data_dir):
     des = hd.merge(meta, on=["CID", "IDSURVEY"], suffixes=("", "_meta"), how="left", validate="one_to_one")
 
     def load_des_invcov(fn):
-        d = np.load(os.path.join(data_dir, fn))
+        p = os.path.join(data_dir, fn)
+        if not os.path.exists(p):
+            raise FileNotFoundError(
+                f"Missing {p}. Run 'python3 fetch_covariances.py --data-dir {data_dir} --all' "
+                "to download and verify official DES-SN5YR and Pantheon+ covariance matrices."
+            )
+        d = np.load(p)
         n = int(d["nsn"][0])
         ic = np.zeros((n, n), dtype=np.float64)
         ic[np.triu_indices(n)] = d["cov"]
@@ -452,7 +464,13 @@ def load_datasets(data_dir):
     p_all["row_idx"] = np.arange(len(p_all))
 
     def load_p_cov(fn):
-        d = np.load(os.path.join(data_dir, fn))
+        p = os.path.join(data_dir, fn)
+        if not os.path.exists(p):
+            raise FileNotFoundError(
+                f"Missing {p}. Run 'python3 fetch_covariances.py --data-dir {data_dir} --all' "
+                "to download and verify official DES-SN5YR and Pantheon+ covariance matrices."
+            )
+        d = np.load(p)
         n = int(d["nsn"][0])
         C = np.zeros((n, n), dtype=np.float64)
         C[np.triu_indices(n)] = d["cov_triu"]
@@ -692,6 +710,91 @@ def run_empirical_analysis(data, rng):
     des_tests["four_cell_blue_p99_x05"] = four_cell((c_d < 0) & (prob_ia > 0.99), -0.5)
     des_tests["four_cell_all_x10"] = four_cell(np.ones(n_des, dtype=bool), -1.0)
     des_tests["four_cell_all_x00"] = four_cell(np.ones(n_des, dtype=bool), 0.0)
+    des_tests["four_cell_p99_x15"] = four_cell(prob_ia > 0.99, -1.5)
+    des_tests["four_cell_p99_x10"] = four_cell(prob_ia > 0.99, -1.0)
+    des_tests["four_cell_p99_x00"] = four_cell(prob_ia > 0.99, 0.0)
+    des_tests["four_cell_blue_p99_x10"] = four_cell((c_d < 0) & (prob_ia > 0.99), -1.0)
+    des_tests["four_cell_hm_p99_x05"] = four_cell((is_hm == 1) & (prob_ia > 0.99), -0.5)
+    des_tests["four_cell_hm_p99_x10"] = four_cell((is_hm == 1) & (prob_ia > 0.99), -1.0)
+
+    # Fine x1-cut threshold scan on pure P_Ia > 0.99
+    x1_cut_scan_p99 = {}
+    for xc in [-1.5, -1.25, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5]:
+        x1_cut_scan_p99[f"{xc:+.2f}"] = four_cell(prob_ia > 0.99, xc)
+    des_tests["x1_cut_scan_p99"] = x1_cut_scan_p99
+
+    # Disjoint 6-bin x1 GLS profile (SF - Q) with exact full-covariance heterogeneity test
+    x1_bin_edges = [(-4.0, -1.5), (-1.5, -1.0), (-1.0, -0.5), (-0.5, 0.0), (0.0, 0.5), (0.5, 4.0)]
+    def disjoint_x1_profile(mask):
+        idx = np.where(mask)[0]
+        ic = np.linalg.inv(cov_des_sys[np.ix_(idx, idx)])
+        cols = []
+        ns = []
+        for lo, hi in x1_bin_edges:
+            for sf_v in (0, 1):
+                col = ((x1_d[idx] >= lo) & (x1_d[idx] < hi) & (is_sf[idx] == sf_v)).astype(float)
+                cols.append(col)
+                ns.append(int(col.sum()))
+        X = np.column_stack(cols)
+        b, se, Cb = gls_fit(X, hr_d[idx], ic)
+        nb = len(x1_bin_edges)
+        A = np.zeros((nb, 2 * nb))
+        for k in range(nb):
+            A[k, 2 * k] = -1.0
+            A[k, 2 * k + 1] = 1.0
+        d_vec = A @ b
+        Cd = A @ Cb @ A.T
+        iCd = np.linalg.inv(Cd)
+        ones = np.ones(nb)
+        d_bar = float((ones @ iCd @ d_vec) / (ones @ iCd @ ones))
+        chi2_het = float((d_vec - d_bar) @ iCd @ (d_vec - d_bar))
+        p_het = float(stats.chi2.sf(chi2_het, df=nb - 1))
+        bins_out = []
+        for k, (lo, hi) in enumerate(x1_bin_edges):
+            ed = float(np.sqrt(Cd[k, k]))
+            bins_out.append({
+                "x1_range": f"[{lo:+.1f},{hi:+.1f})",
+                "q_mean": float(b[2 * k]), "q_se": float(se[2 * k]), "n_q": ns[2 * k],
+                "sf_mean": float(b[2 * k + 1]), "sf_se": float(se[2 * k + 1]), "n_sf": ns[2 * k + 1],
+                "sf_minus_q": float(d_vec[k]), "se": ed, "z_stat": float(d_vec[k] / ed),
+            })
+        return {
+            "bins": bins_out,
+            "weighted_mean_sf_q": d_bar,
+            "heterogeneity_chi2": chi2_het,
+            "heterogeneity_dof": int(nb - 1),
+            "heterogeneity_p": p_het,
+        }
+
+    des_tests["x1_disjoint_bins"] = {
+        "all": disjoint_x1_profile(np.ones(n_des, dtype=bool)),
+        "p99": disjoint_x1_profile(prob_ia > 0.99),
+        "blue_p99": disjoint_x1_profile((c_d < 0) & (prob_ia > 0.99)),
+    }
+
+    # Continuous linear SF * x1 interaction test (controlling host mass and redshift)
+    cont_inter = {}
+    for sname, m in [
+        ("all", np.ones(n_des, dtype=bool)),
+        ("p99", prob_ia > 0.99),
+        ("blue_p99", (c_d < 0) & (prob_ia > 0.99)),
+        ("high_mass_p99", (is_hm == 1) & (prob_ia > 0.99)),
+    ]:
+        idx = np.where(m)[0]
+        ic = np.linalg.inv(cov_des_sys[np.ix_(idx, idx)])
+        cols = [np.ones(len(idx)), is_sf[idx], x1_d[idx], is_sf[idx] * x1_d[idx]]
+        if np.std(is_hm[idx]) > 0:
+            cols.append(is_hm[idx])
+        cols.append(zHD_d[idx])
+        b_ci, se_ci, _ = gls_fit(np.column_stack(cols), hr_d[idx], ic)
+        cont_inter[sname] = {
+            "n": int(len(idx)),
+            "sf_at_x1_0": float(b_ci[1]), "sf_at_x1_0_se": float(se_ci[1]),
+            "x1_slope_Q": float(b_ci[2]), "x1_slope_Q_se": float(se_ci[2]),
+            "sf_x1_interaction": float(b_ci[3]), "sf_x1_interaction_se": float(se_ci[3]),
+            "sf_x1_interaction_z": float(b_ci[3] / se_ci[3]),
+        }
+    des_tests["continuous_sf_x1_interaction"] = cont_inter
 
     # Redshift evolution of gamma_SF(z) and gamma_M(z) + binned high-mass SF-Q
     X_ev = np.column_stack([np.ones(n_des), is_sf, is_sf * zHD_d, is_hm, is_hm * zHD_d, zHD_d])
@@ -714,6 +817,7 @@ def run_empirical_analysis(data, rng):
             "f_SF": float(is_sf[m].mean()),
             "f_HM": float(is_hm[m].mean()),
             "f_low_x1_Q": float(((x1_d[m] < -0.5) & (is_sf[m] == 0)).mean()),
+            "f_low_x10_Q": float(((x1_d[m] < -1.0) & (is_sf[m] == 0)).mean()),
         })
     des_tests["demographics_vs_z"] = demog
     out["des_dovekie"] = des_tests
@@ -795,6 +899,20 @@ def run_empirical_analysis(data, rng):
         "slope": float(s_comb), "se": e_comb, "z_stat": float(s_comb / e_comb),
         "n_total": int(len(mg) + len(r19_only)),
     }
+    # Joint 200x200 full-covariance EIV cross-check (accounting for shared off-diagonal Pantheon+ calibration covariance)
+    idx200 = np.concatenate([mg["row_idx"].values, r19_only["row_idx"].values])
+    x200 = np.concatenate([mg["Age"].values.astype(float), r19_only["logAg"].values.astype(float)])
+    sx200 = np.maximum(np.concatenate([mg["e_Age"].values.astype(float), r19_only["e_logAg"].values.astype(float)]), 0.1)
+    m200 = np.concatenate([mg["M"].values.astype(float), r19_only["logM"].values.astype(float)])
+    z200 = np.concatenate([mg["zHD"].values.astype(float), r19_only["zHD"].values.astype(float)])
+    y200 = np.concatenate([mg["hr_corr"].values.astype(float), r19_only["hr_corr"].values.astype(float)])
+    is_r19_200 = np.concatenate([np.zeros(len(mg)), np.ones(len(r19_only))])
+    C200 = cov_p_sys[np.ix_(idx200, idx200)]
+    p_tests["combined_global_joint200_eiv_corr_mz"] = fit_eiv_fullcov(
+        x200, sx200, y200, C200,
+        Z=np.column_stack([m200 - 10.0, z200 - np.mean(z200), is_r19_200]),
+        add_sig_int=False,
+    )
     out["pantheon_host_ages"] = p_tests
 
     # Rigault+20 SNfactory
@@ -1101,6 +1219,12 @@ def run_sfh_dtd_module(emp_res):
 
     d_4cell = emp_res["des_dovekie"]["four_cell_p99_x05"]["sf_q_low_x1"]["val"]
     se_4cell = emp_res["des_dovekie"]["four_cell_p99_x05"]["sf_q_low_x1"]["se"]
+    d_4cell_x10 = emp_res["des_dovekie"]["four_cell_p99_x10"]["sf_q_low_x1"]["val"]
+    se_4cell_x10 = emp_res["des_dovekie"]["four_cell_p99_x10"]["sf_q_low_x1"]["se"]
+    d_4cell_all_x10 = emp_res["des_dovekie"]["four_cell_all_x10"]["sf_q_low_x1"]["val"]
+    se_4cell_all_x10 = emp_res["des_dovekie"]["four_cell_all_x10"]["sf_q_low_x1"]["se"]
+    d_4cell_x00 = emp_res["des_dovekie"]["four_cell_p99_x00"]["sf_q_low_x1"]["val"]
+    se_4cell_x00 = emp_res["des_dovekie"]["four_cell_p99_x00"]["sf_q_low_x1"]["se"]
     dfp1_hm = g_m26["dfp10_HM"]
     d_deconv = des_hm_sf / dfp1_hm
     se_deconv = des_hm_se / dfp1_hm
@@ -1121,6 +1245,8 @@ def run_sfh_dtd_module(emp_res):
     dfp10_m26 = fp10_m26 - fp10_m26[0]
     dt_med_c14 = med_t_c14[0] - med_t_c14
 
+    # Keep the original 7 scenario keys in their original order so RNG seeds (200..206, 300..306)
+    # remain bit-exact; append new x1-cut and cut-free step sensitivity scenarios after them.
     scenarios = {
         "S0_base": {
             "label": "Baseline (zero residual age bias)",
@@ -1138,7 +1264,7 @@ def run_sfh_dtd_module(emp_res):
             "dmu_se_curve": se_from_des_titan * dt_mean_m26,
         },
         "S3_emp_step": {
-            "label": "Two-population prompt/delayed step (DES 4-cell low-x1 Q, t_crit=1 Gyr)",
+            "label": "Two-population prompt/delayed step (DES 4-cell x1<-0.5, t_crit=1 Gyr)",
             "dmu_curve": d_4cell * dfp10_m26,
             "dmu_se_curve": se_4cell * dfp10_m26,
         },
@@ -1156,6 +1282,16 @@ def run_sfh_dtd_module(emp_res):
             "label": "Son+25 / Chung+26 uncorrected benchmark (0.030 mag/Gyr x B13+C14 median)",
             "dmu_curve": 0.030 * dt_med_c14,
             "dmu_se_curve": 0.004 * dt_med_c14,
+        },
+        "S3_emp_step_x10": {
+            "label": "Two-population prompt/delayed step (DES 4-cell x1<-1.0, t_crit=1 Gyr)",
+            "dmu_curve": d_4cell_x10 * dfp10_m26,
+            "dmu_se_curve": se_4cell_x10 * dfp10_m26,
+        },
+        "S3_emp_step_deconv": {
+            "label": "Two-population prompt/delayed step (cut-free deconvolved DES HM SF-Q, t_crit=1 Gyr)",
+            "dmu_curve": d_deconv * dfp10_m26,
+            "dmu_se_curve": se_deconv * dfp10_m26,
         },
     }
 
@@ -1180,12 +1316,18 @@ def run_sfh_dtd_module(emp_res):
             se_p = p_glob_se / g["K_all"]
             sj = (s_d / se_d**2 + s_p / se_p**2) / (1.0 / se_d**2 + 1.0 / se_p**2)
             sej = float(np.sqrt(1.0 / (1.0 / se_d**2 + 1.0 / se_p**2)))
+            d_dec_m = des_hm_sf / g["dfp10_HM"]
+            se_dec_m = des_hm_se / g["dfp10_HM"]
             dmu_z1_sensitivity[cname][dkey] = {
                 "s_prog_joint": float(sj), "s_prog_se": sej,
                 "dmu_z1_lin_mean": float((-sj) * cg["dMean_0_1"]),
                 "dmu_z1_lin_se": float(sej * cg["dMean_0_1"]),
                 "dmu_z1_step_1Gyr": float(d_4cell * cg["dfp10_0_1"]),
                 "dmu_z1_step_se": float(se_4cell * cg["dfp10_0_1"]),
+                "dmu_z1_step_x10_1Gyr": float(d_4cell_x10 * cg["dfp10_0_1"]),
+                "dmu_z1_step_x10_se": float(se_4cell_x10 * cg["dfp10_0_1"]),
+                "dmu_z1_step_deconv_1Gyr": float(d_dec_m * cg["dfp10_0_1"]),
+                "dmu_z1_step_deconv_se": float(se_dec_m * cg["dfp10_0_1"]),
                 "dmu_z1_var_ceiling": float((sig_blue_ucl / cg["z0"]["std"]) * cg["dMean_0_1"]),
             }
 
@@ -1203,6 +1345,9 @@ def run_sfh_dtd_module(emp_res):
             "s_max_cosmic_spad_blue95": float(s_max_cosmic_blue95),
             "s_max_within_host_blue95": float(g_m26["s_max_within_blue95"]),
             "delta_PD_4cell": {"val": float(d_4cell), "se": float(se_4cell)},
+            "delta_PD_4cell_x10": {"val": float(d_4cell_x10), "se": float(se_4cell_x10)},
+            "delta_PD_4cell_all_x10": {"val": float(d_4cell_all_x10), "se": float(se_4cell_all_x10)},
+            "delta_PD_4cell_x00": {"val": float(d_4cell_x00), "se": float(se_4cell_x00)},
             "delta_PD_deconv_HM": {"val": float(d_deconv), "se": float(se_deconv)},
             "delta_PD_local_env": {"val": float(d_local_env), "se": float(se_local_env)},
         },
@@ -1234,8 +1379,10 @@ def split_rhat(chain_3d):
     return np.sqrt(var_hat / np.maximum(W, 1e-15))
 
 
-def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64, seed=101, nuisance_prior=None):
-    ndim = 5 if nuisance_prior is None else 6
+def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64, seed=101,
+                        nuisance_prior=None, nuisance_flat_bounds=None, nuisance_init=0.0):
+    has_nuis = (nuisance_prior is not None) or (nuisance_flat_bounds is not None)
+    ndim = 6 if has_nuis else 5
 
     def log_prob_scalar(theta):
         om, h, obh2, w0, wa = theta[:5]
@@ -1247,16 +1394,23 @@ def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64,
         c2_bc = chi2_desi_cmb(om, h, obh2, w0=w0, wa=wa, n_gl=n_gl)
         if c2_bc >= 1e11:
             return -np.inf
-        if nuisance_prior is None:
+        if not has_nuis:
             c2_sn = sn_like.chi2(om, w0=w0, wa=wa, A=0.0)
             c2_prior = 0.0
-        else:
+        elif nuisance_prior is not None:
             A = theta[5]
             mu_A, sig_A = nuisance_prior
             if abs(A - mu_A) > 6.0 * sig_A:
                 return -np.inf
             c2_sn = sn_like.chi2(om, w0=w0, wa=wa, A=A)
             c2_prior = ((A - mu_A) / sig_A) ** 2
+        else:
+            A = theta[5]
+            lo_A, hi_A = nuisance_flat_bounds
+            if not (lo_A <= A <= hi_A):
+                return -np.inf
+            c2_sn = sn_like.chi2(om, w0=w0, wa=wa, A=A)
+            c2_prior = 0.0
         if c2_sn >= 1e11:
             return -np.inf
         return -0.5 * (c2_bc + c2_sn + c2_prior)
@@ -1276,16 +1430,24 @@ def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64,
             A_all = theta_mat[:, 5]
             mu_A, sig_A = nuisance_prior
             ok &= np.abs(A_all - mu_A) <= 6.0 * sig_A
+        elif nuisance_flat_bounds is not None:
+            A_all = theta_mat[:, 5]
+            lo_A, hi_A = nuisance_flat_bounds
+            ok &= (A_all >= lo_A) & (A_all <= hi_A)
         if not np.any(ok):
             return out
         c2_bc = chi2_desi_cmb_batch(om[ok], h[ok], obh2[ok], w0[ok], wa[ok], n_gl=n_gl)
-        if nuisance_prior is None:
+        if not has_nuis:
             c2_sn = sn_like.chi2_batch(om[ok], w0[ok], wa[ok], A=None)
             c2_pr = 0.0
-        else:
+        elif nuisance_prior is not None:
             A_ok = theta_mat[ok, 5]
             c2_sn = sn_like.chi2_batch(om[ok], w0[ok], wa[ok], A=A_ok)
             c2_pr = ((A_ok - nuisance_prior[0]) / nuisance_prior[1]) ** 2
+        else:
+            A_ok = theta_mat[ok, 5]
+            c2_sn = sn_like.chi2_batch(om[ok], w0[ok], wa[ok], A=A_ok)
+            c2_pr = 0.0
         tot = c2_bc + c2_sn + c2_pr
         good = (c2_bc < 1e11) & (c2_sn < 1e11)
         vals = np.full(int(np.sum(ok)), -np.inf, dtype=np.float64)
@@ -1293,7 +1455,8 @@ def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64,
         out[ok] = vals
         return out
 
-    x0 = [0.315, 0.675, 0.0224, -0.80, -0.70] + ([nuisance_prior[0]] if nuisance_prior is not None else [])
+    a_init = nuisance_prior[0] if nuisance_prior is not None else nuisance_init
+    x0 = [0.315, 0.675, 0.0224, -0.80, -0.70] + ([a_init] if has_nuis else [])
     r_map = optimize.minimize(lambda x: -2.0 * log_prob_scalar(x), x0, method="Nelder-Mead", options={"maxiter": 5000})
     map_x = r_map.x
     chi2_map = float(r_map.fun)
@@ -1302,18 +1465,26 @@ def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64,
         om, h, obh2 = x3[:3]
         if not (0.10 < om < 0.65 and 0.45 < h < 0.90 and 0.018 < obh2 < 0.027):
             return 1e12
-        A = 0.0 if nuisance_prior is None else x3[3]
-        c2_p = 0.0 if nuisance_prior is None else ((A - nuisance_prior[0]) / nuisance_prior[1]) ** 2
+        if not has_nuis:
+            A = 0.0; c2_p = 0.0
+        elif nuisance_prior is not None:
+            A = x3[3]; c2_p = ((A - nuisance_prior[0]) / nuisance_prior[1]) ** 2
+        else:
+            A = x3[3]
+            if not (nuisance_flat_bounds[0] <= A <= nuisance_flat_bounds[1]):
+                return 1e12
+            c2_p = 0.0
         return chi2_desi_cmb(om, h, obh2, -1.0, 0.0, n_gl=n_gl) + sn_like.chi2(om, -1.0, 0.0, A=A) + c2_p
 
-    x0_l = [0.312, 0.676, 0.0224] + ([nuisance_prior[0]] if nuisance_prior is not None else [])
+    x0_l = [0.312, 0.676, 0.0224] + ([a_init] if has_nuis else [])
     r_lcdm = optimize.minimize(c2_lcdm, x0_l, method="Nelder-Mead", options={"maxiter": 4000})
     dchi2_lcdm = max(float(r_lcdm.fun - chi2_map), 0.0)
     p_lcdm = float(stats.chi2.sf(dchi2_lcdm, df=2))
     sig_lcdm = float(stats.norm.isf(max(p_lcdm, 1e-300) / 2.0))
 
     rng = np.random.default_rng(seed)
-    scales = np.array([0.005, 0.004, 0.0001, 0.03, 0.12] + ([nuisance_prior[1] * 0.3] if nuisance_prior is not None else []))
+    a_scale = nuisance_prior[1] * 0.3 if nuisance_prior is not None else 0.004
+    scales = np.array([0.005, 0.004, 0.0001, 0.03, 0.12] + ([a_scale] if has_nuis else []))
     p_init = map_x[None, :] + rng.normal(0.0, 1.0, (n_walkers, ndim)) * scales[None, :]
     for w_i in range(n_walkers):
         while not np.isfinite(log_prob_scalar(p_init[w_i])):
@@ -1353,7 +1524,7 @@ def run_mcmc_w0wa_joint(sn_like, n_walkers=32, n_steps=4000, burn=1200, n_gl=64,
         "n_eff_tau": float((n_steps - burn) / max(max_tau, 1e-6)),
         "acc_frac": float(np.mean(sampler.acceptance_fraction)),
     }
-    if nuisance_prior is not None:
+    if has_nuis:
         res_out["nuisance_A"] = summ(flat[:, 5])
     return res_out
 
@@ -1404,6 +1575,7 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
     mu_d = des["MU"].values.astype(float)
     is_sf_d = (des["HOST_LOGsSFR"].values >= -10.5).astype(float)
     is_del_d = ((des["x1"].values < -0.5) & (des["HOST_LOGsSFR"].values < -10.5)).astype(float)
+    is_del_x10_d = ((des["x1"].values < -1.0) & (des["HOST_LOGsSFR"].values < -10.5)).astype(float)
 
     p_all = data["p_all"]
     mz = p_all["zHD"].values > 0.01
@@ -1415,7 +1587,8 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
     z_curve = dtd_res["z_curve"]
     scenarios = dtd_res["scenarios_raw"]
 
-    out = {"des_sn_only": {}, "pantheon_sn_only": {}, "des_joint_mcmc": {}, "pantheon_joint_mcmc": {}, "des_direct_perSN": {}}
+    out = {"des_sn_only": {}, "pantheon_sn_only": {}, "des_joint_mcmc": {}, "pantheon_joint_mcmc": {},
+           "des_direct_perSN": {}, "des_direct_perSN_extended": {}, "des_direct_perSN_mcmc": {}}
 
     # 3A. Direct per-SN standardization inside DES-Dovekie full-covariance likelihood (NO CSFH assumed!)
     sn_d0 = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, ic_des, K=24, n_gl=64)
@@ -1425,7 +1598,12 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
         lambda x: chi2_desi_cmb(x[0], x[1], x[2], x[3], x[4]) + sn_d0.chi2(x[0], x[3], x[4]),
         [0.314, 0.675, 0.0224, -0.80, -0.70], method="Nelder-Mead", options={"maxiter": 4000},
     )
-    for tag, ind_vec, init_g in [("perSN_SF_step", is_sf_d, 0.03), ("perSN_delayed_lowx1_Q", is_del_d, -0.04)]:
+    q0_j0 = 0.5 * r_j0.x[0] + 0.5 * (1.0 - r_j0.x[0]) * (1.0 + 3.0 * r_j0.x[3])
+    for tag, ind_vec, init_g in [
+        ("perSN_SF_step", is_sf_d, 0.03),
+        ("perSN_delayed_lowx1_Q", is_del_d, -0.04),
+        ("perSN_delayed_lowx1_Q_x10", is_del_x10_d, -0.03),
+    ]:
         sn_di = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, ic_des, K=24, n_gl=64, nuisance_basis=ind_vec)
         r_l1 = optimize.minimize(lambda th: sn_di.chi2(th[0], -1.0, 0.0, A=th[1]), [0.33, init_g], method="Nelder-Mead")
         r_w1 = optimize.minimize(lambda th: sn_di.chi2(th[0], th[1], 0.0, A=th[2]), [0.26, -0.83, init_g], method="Nelder-Mead")
@@ -1433,14 +1611,82 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
             lambda x: chi2_desi_cmb(x[0], x[1], x[2], x[3], x[4]) + sn_di.chi2(x[0], x[3], x[4], A=x[5]),
             [0.314, 0.675, 0.0224, -0.80, -0.70, init_g], method="Nelder-Mead", options={"maxiter": 5000},
         )
+        q0_j1 = 0.5 * r_j1.x[0] + 0.5 * (1.0 - r_j1.x[0]) * (1.0 + 3.0 * r_j1.x[3])
         out["des_direct_perSN"][tag] = {
             "lcdm_dOm": float(r_l1.x[0] - r_l0.x), "lcdm_gamma": float(r_l1.x[1]), "lcdm_dchi2": float(r_l0.fun - r_l1.fun),
             "wcdm_dOm": float(r_w1.x[0] - r_w0.x[0]), "wcdm_dw": float(r_w1.x[1] - r_w0.x[1]),
             "wcdm_gamma": float(r_w1.x[2]), "wcdm_dchi2": float(r_w0.fun - r_w1.fun),
             "joint_w0wa_dOm": float(r_j1.x[0] - r_j0.x[0]), "joint_w0wa_dw0": float(r_j1.x[3] - r_j0.x[3]),
-            "joint_w0wa_dwa": float(r_j1.x[4] - r_j0.x[4]), "joint_w0wa_gamma": float(r_j1.x[5]),
+            "joint_w0wa_dwa": float(r_j1.x[4] - r_j0.x[4]), "joint_w0wa_dq0": float(q0_j1 - q0_j0),
+            "joint_w0wa_gamma": float(r_j1.x[5]),
             "joint_w0wa_dchi2": float(r_j0.fun - r_j1.fun),
         }
+
+    # Extended direct per-SN checks: simultaneous 4-cell (3 nuis), z-evolving SF step (g0 + g1*z), STATONLY
+    Csum_des = float(np.sum(ic_des))
+    c0_d = ((des["x1"].values < -0.5) & (is_sf_d == 0)).astype(float)
+    c1_d = ((des["x1"].values < -0.5) & (is_sf_d == 1)).astype(float)
+    c2_d = ((des["x1"].values >= -0.5) & (is_sf_d == 0)).astype(float)
+    def _c2_4cell(x):
+        om, h, ob, w0, wa, g0, g1, g2 = x
+        c2_bc = chi2_desi_cmb(om, h, ob, w0, wa, n_gl=32)
+        if c2_bc >= 1e11:
+            return 1e12
+        return c2_bc + marg_chi2_sn_direct(mu_d - g0 * c0_d - g1 * c1_d - g2 * c2_d, mu_flat_w0wa_exact(zHD_d, zHEL_d, om, w0, wa, n_gl=32), ic_des, Csum_des)[0]
+    r_4c = optimize.minimize(_c2_4cell, [0.314, 0.675, 0.0224, -0.816, -0.658, -0.044, 0.002, -0.012], method="Powell", options={"xtol": 1e-6, "ftol": 1e-6})
+    q0_4c = 0.5 * r_4c.x[0] + 0.5 * (1.0 - r_4c.x[0]) * (1.0 + 3.0 * r_4c.x[3])
+    out["des_direct_perSN_extended"]["perSN_4cell_x05"] = {
+        "gammas": [float(r_4c.x[5]), float(r_4c.x[6]), float(r_4c.x[7])],
+        "joint_w0wa_dOm": float(r_4c.x[0] - r_j0.x[0]), "joint_w0wa_dw0": float(r_4c.x[3] - r_j0.x[3]),
+        "joint_w0wa_dwa": float(r_4c.x[4] - r_j0.x[4]), "joint_w0wa_dq0": float(q0_4c - q0_j0),
+        "joint_w0wa_dchi2": float(r_j0.fun - r_4c.fun),
+    }
+    def _c2_sfz(x):
+        om, h, ob, w0, wa, g0, g1 = x
+        c2_bc = chi2_desi_cmb(om, h, ob, w0, wa, n_gl=32)
+        if c2_bc >= 1e11:
+            return 1e12
+        return c2_bc + marg_chi2_sn_direct(mu_d - (g0 + g1 * zHD_d) * is_sf_d, mu_flat_w0wa_exact(zHD_d, zHEL_d, om, w0, wa, n_gl=32), ic_des, Csum_des)[0]
+    r_sfz = optimize.minimize(_c2_sfz, [0.314, 0.675, 0.0224, -0.816, -0.658, 0.027, 0.010], method="Powell", options={"xtol": 1e-6, "ftol": 1e-6})
+    q0_sfz = 0.5 * r_sfz.x[0] + 0.5 * (1.0 - r_sfz.x[0]) * (1.0 + 3.0 * r_sfz.x[3])
+    out["des_direct_perSN_extended"]["perSN_SF_z_evol"] = {
+        "g0": float(r_sfz.x[5]), "g1": float(r_sfz.x[6]),
+        "joint_w0wa_dOm": float(r_sfz.x[0] - r_j0.x[0]), "joint_w0wa_dw0": float(r_sfz.x[3] - r_j0.x[3]),
+        "joint_w0wa_dwa": float(r_sfz.x[4] - r_j0.x[4]), "joint_w0wa_dq0": float(q0_sfz - q0_j0),
+        "joint_w0wa_dchi2": float(r_j0.fun - r_sfz.fun),
+    }
+    sn_st0 = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, data["ic_des_stat"], K=24, n_gl=64)
+    sn_st1 = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, data["ic_des_stat"], K=24, n_gl=64, nuisance_basis=is_sf_d)
+    r_st0 = optimize.minimize(lambda x: chi2_desi_cmb(x[0], x[1], x[2], x[3], x[4]) + sn_st0.chi2(x[0], x[3], x[4]),
+                              [0.318, 0.675, 0.0224, -0.77, -0.79], method="Nelder-Mead", options={"maxiter": 5000})
+    r_st1 = optimize.minimize(lambda x: chi2_desi_cmb(x[0], x[1], x[2], x[3], x[4]) + sn_st1.chi2(x[0], x[3], x[4], A=x[5]),
+                              [0.318, 0.675, 0.0224, -0.77, -0.79, 0.036], method="Nelder-Mead", options={"maxiter": 6000})
+    q0_st0 = 0.5 * r_st0.x[0] + 0.5 * (1.0 - r_st0.x[0]) * (1.0 + 3.0 * r_st0.x[3])
+    q0_st1 = 0.5 * r_st1.x[0] + 0.5 * (1.0 - r_st1.x[0]) * (1.0 + 3.0 * r_st1.x[3])
+    out["des_direct_perSN_extended"]["perSN_SF_step_STATONLY"] = {
+        "joint_w0wa_gamma": float(r_st1.x[5]),
+        "joint_w0wa_dOm": float(r_st1.x[0] - r_st0.x[0]), "joint_w0wa_dw0": float(r_st1.x[3] - r_st0.x[3]),
+        "joint_w0wa_dwa": float(r_st1.x[4] - r_st0.x[4]), "joint_w0wa_dq0": float(q0_st1 - q0_st0),
+        "joint_w0wa_dchi2": float(r_st0.fun - r_st1.fun),
+    }
+
+    # High-statistics (16,000-step) 6-parameter MCMC for direct per-SN DES-Dovekie standardization
+    # compared against a matched 16,000-step S0_base reference so sub-0.01 shifts have <0.001 MC noise.
+    n_steps_psn = max(int(round(n_steps * 2.5)), 16000)
+    burn_psn = max(int(round(burn * 2.5)), 4000)
+    like_d0_psn = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, ic_des, K=24, n_gl=32)
+    out["des_direct_perSN_mcmc"]["S0_base_16k"] = run_mcmc_w0wa_joint(
+        like_d0_psn, n_walkers=32, n_steps=n_steps_psn, burn=burn_psn, n_gl=32, seed=700,
+    )
+    for tag, ind_vec, init_g, sd_mc in [
+        ("perSN_SF_step", is_sf_d, 0.03, 701),
+        ("perSN_delayed_lowx1_Q", is_del_d, -0.04, 702),
+    ]:
+        like_psn = ChebyshevSNLikelihood(zHD_d, zHEL_d, mu_d, ic_des, K=24, n_gl=32, nuisance_basis=ind_vec)
+        out["des_direct_perSN_mcmc"][tag] = run_mcmc_w0wa_joint(
+            like_psn, n_walkers=32, n_steps=n_steps_psn, burn=burn_psn, n_gl=32, seed=sd_mc,
+            nuisance_flat_bounds=(-0.3, 0.3), nuisance_init=init_g,
+        )
 
     # 3B. Propagate ALL scenarios through SN-only and SN + DESI DR2 BAO + Planck 2018 CMB!
     for idx_s, (skey, sc) in enumerate(scenarios.items()):
@@ -1496,6 +1742,14 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
             like_p_stp, n_walkers=32, n_steps=n_steps, burn=burn, n_gl=32, seed=404,
             nuisance_prior=(ip["delta_PD_4cell"]["val"], ip["delta_PD_4cell"]["se"]),
         ),
+        "des_step_x10_marg": run_mcmc_w0wa_joint(
+            like_d_stp, n_walkers=32, n_steps=n_steps, burn=burn, n_gl=32, seed=405,
+            nuisance_prior=(ip["delta_PD_4cell_x10"]["val"], ip["delta_PD_4cell_x10"]["se"]),
+        ),
+        "pantheon_step_x10_marg": run_mcmc_w0wa_joint(
+            like_p_stp, n_walkers=32, n_steps=n_steps, burn=burn, n_gl=32, seed=406,
+            nuisance_prior=(ip["delta_PD_4cell_x10"]["val"], ip["delta_PD_4cell_x10"]["se"]),
+        ),
     }
 
     # 3D. Sensitivity check: DES-Dovekie STATONLY & PROBIA>0.99 & Pantheon+ STATONLY under S2_emp_linear
@@ -1539,6 +1793,14 @@ def run_cosmology_module(data, dtd_res, n_steps=6400, burn=1600):
                 "dwa": float(val["wa"]["mean"] - base["wa"]["mean"]),
                 "dq0": float(val["q0"]["mean"] - base["q0"]["mean"]),
             }
+    base_des_16k = out["des_direct_perSN_mcmc"]["S0_base_16k"]
+    for skey, val in out["des_direct_perSN_mcmc"].items():
+        val["shifts_vs_S0"] = {
+            "dOm": float(val["Om"]["mean"] - base_des_16k["Om"]["mean"]),
+            "dw0": float(val["w0"]["mean"] - base_des_16k["w0"]["mean"]),
+            "dwa": float(val["wa"]["mean"] - base_des_16k["wa"]["mean"]),
+            "dq0": float(val["q0"]["mean"] - base_des_16k["q0"]["mean"]),
+        }
     return out
 
 
@@ -1643,8 +1905,10 @@ def format_summary_text(summary):
     brk = des["broken_x1_c_p99"]
     lines.append(f"  broken_x1_c_p99   : SF-Q = {brk['sf_minus_q']:+.4f} ± {brk['se']:.4f} ({brk['z_stat']:+.2f}s)")
 
-    lines.append("\n  4-Cell (x1 < -0.5 vs >= -0.5) x (Q vs SF) GLS Decomposition:")
-    for tag in ["four_cell_all_x05", "four_cell_p99_x05", "four_cell_blue_x05", "four_cell_blue_p99_x05"]:
+    lines.append("\n  4-Cell (x1 < x_cut vs >= x_cut) x (Q vs SF) GLS Decomposition & Cut Sensitivity:")
+    for tag in ["four_cell_all_x05", "four_cell_p99_x05", "four_cell_p99_x10", "four_cell_p99_x00",
+                "four_cell_p99_x15", "four_cell_blue_p99_x05", "four_cell_blue_p99_x10",
+                "four_cell_hm_p99_x05", "four_cell_hm_p99_x10", "four_cell_all_x10", "four_cell_all_x00"]:
         fc = des[tag]
         lines.append(
             f"  {tag:24s}: lo-x1 Q={fc['low_x1_Q']['mean']:+.4f}±{fc['low_x1_Q']['se']:.4f} (N={fc['low_x1_Q']['n']}), "
@@ -1655,6 +1919,23 @@ def format_summary_text(summary):
             f"    -> SF-Q(lo-x1)={fc['sf_q_low_x1']['val']:+.4f}±{fc['sf_q_low_x1']['se']:.4f} ({fc['sf_q_low_x1']['z_stat']:+.2f}s) | "
             f"SF-Q(hi-x1)={fc['sf_q_high_x1']['val']:+.4f}±{fc['sf_q_high_x1']['se']:.4f} ({fc['sf_q_high_x1']['z_stat']:+.2f}s) | "
             f"Inter={fc['interaction']['val']:+.4f}±{fc['interaction']['se']:.4f} ({fc['interaction']['z_stat']:+.2f}s)"
+        )
+    lines.append("\n  Disjoint 6-Bin x1 Profile (P_Ia > 0.99, STAT+SYS) & Continuous SF*x1 Interaction:")
+    dp99 = des["x1_disjoint_bins"]["p99"]
+    for b in dp99["bins"]:
+        lines.append(
+            f"    x1 {b['x1_range']:12s}: Q={b['q_mean']:+.4f}±{b['q_se']:.4f} (N={b['n_q']:2d}) | "
+            f"SF={b['sf_mean']:+.4f}±{b['sf_se']:.4f} (N={b['n_sf']:3d}) | "
+            f"SF-Q={b['sf_minus_q']:+.4f}±{b['se']:.4f} ({b['z_stat']:+.2f}s)"
+        )
+    lines.append(
+        f"    6-bin heterogeneity: chi2={dp99['heterogeneity_chi2']:.2f} / {dp99['heterogeneity_dof']} dof "
+        f"(p={dp99['heterogeneity_p']:.4f}; All: chi2={des['x1_disjoint_bins']['all']['heterogeneity_chi2']:.2f}, "
+        f"p={des['x1_disjoint_bins']['all']['heterogeneity_p']:.4f})"
+    )
+    for sname, ci in des["continuous_sf_x1_interaction"].items():
+        lines.append(
+            f"    Continuous SF*x1 ({sname:13s}): {ci['sf_x1_interaction']:+.4f} ± {ci['sf_x1_interaction_se']:.4f} ({ci['sf_x1_interaction_z']:+.2f}s)"
         )
 
     lines.append("\n[2] PANTHEON+ (N=1,590) x GUPTA+11 & ROSE+19 EXACT FULL-COV BAYESIAN EIV (mag/Gyr)")
@@ -1669,7 +1950,11 @@ def format_summary_text(summary):
             f"EIV_CORR|M,z={r['eiv_corr_mz']['slope']:+.4f}±{r['eiv_corr_mz']['se']:.4f} ({r['eiv_corr_mz']['z_stat']:+.2f}s)"
         )
     cb = pt["combined_global_eiv_corr_mz"]
-    lines.append(f"  Combined Global EIV CORR|M,z (N={cb['n_total']}): {cb['slope']:+.4f} ± {cb['se']:.4f} ({cb['z_stat']:+.2f}s)")
+    cb200 = pt["combined_global_joint200_eiv_corr_mz"]
+    lines.append(
+        f"  Combined Global EIV CORR|M,z (N={cb['n_total']}): {cb['slope']:+.4f} ± {cb['se']:.4f} ({cb['z_stat']:+.2f}s) "
+        f"[Joint 200x200 full-cov: {cb200['slope']:+.4f} ± {cb200['se']:.4f} ({cb200['z_stat']:+.2f}s)]"
+    )
 
     lines.append("\n[3] FIRST-PRINCIPLES INTRINSIC SCATTER & LAW-OF-TOTAL-VARIANCE BOUND vs CHUNG+26 Sec. 3")
     isc = summary["empirical"]["intrinsic_scatter"]
@@ -1691,7 +1976,11 @@ def format_summary_text(summary):
     lines.append(f"  s_prog (DES HM):  {ip['s_prog_from_des_hm']['val']:+.4f} ± {ip['s_prog_from_des_hm']['se']:.4f} mag/Gyr")
     lines.append(f"  s_prog (P+ glob): {ip['s_prog_from_pantheon_global']['val']:+.4f} ± {ip['s_prog_from_pantheon_global']['se']:.4f} mag/Gyr")
     lines.append(f"  s_prog (JOINT):   {ip['s_prog_joint']['val']:+.4f} ± {ip['s_prog_joint']['se']:.4f} mag/Gyr (cosmic SPAD 95% var ceiling: |s|<={ip['s_max_cosmic_spad_blue95']:.4f})")
-    lines.append(f"  Delta_PD (4-cell): {ip['delta_PD_4cell']['val']:+.4f} ± {ip['delta_PD_4cell']['se']:.4f} mag; (deconv HM): {ip['delta_PD_deconv_HM']['val']:+.4f} ± {ip['delta_PD_deconv_HM']['se']:.4f} mag")
+    lines.append(
+        f"  Delta_PD (4-cell x1<-0.5): {ip['delta_PD_4cell']['val']:+.4f} ± {ip['delta_PD_4cell']['se']:.4f} mag; "
+        f"(x1<-1.0): {ip['delta_PD_4cell_x10']['val']:+.4f} ± {ip['delta_PD_4cell_x10']['se']:.4f} mag; "
+        f"(deconv HM): {ip['delta_PD_deconv_HM']['val']:+.4f} ± {ip['delta_PD_deconv_HM']['se']:.4f} mag"
+    )
     for skey, v in summary["sfh_dtd"]["dmu_table"].items():
         dz = v["dmu_at_z"]
         se = v["dmu_se_at_z"]
@@ -1712,11 +2001,25 @@ def format_summary_text(summary):
                 f"P(q0>0)={v['P_decelerating_q0_gt_0']:.3f} | sig_LCDM={v['sigma_vs_lcdm']:.2f}s | Rhat={v['max_rhat']:.4f}"
             )
 
-    lines.append("\n  --- Direct Per-SN Standardization Inside DES-Dovekie Full Covariance ---")
+    lines.append("\n  --- Direct Per-SN Standardization Inside DES-Dovekie Full Covariance (MAP & 16k-Step MCMC) ---")
     for k, v in summary["cosmology"]["des_direct_perSN"].items():
         lines.append(
-            f"  {k:24s}: LCDM dOm={v['lcdm_dOm']:+.4f} (g={v['lcdm_gamma']:+.4f}, dchi2={v['lcdm_dchi2']:.2f}) | "
-            f"wCDM dw={v['wcdm_dw']:+.4f} | Joint w0wa: dOm={v['joint_w0wa_dOm']:+.4f}, dw0={v['joint_w0wa_dw0']:+.4f}, dwa={v['joint_w0wa_dwa']:+.4f}"
+            f"  {k:26s}: LCDM dOm={v['lcdm_dOm']:+.4f} (g={v['lcdm_gamma']:+.4f}, dchi2={v['lcdm_dchi2']:.2f}) | "
+            f"wCDM dw={v['wcdm_dw']:+.4f} | Joint w0wa MAP: dOm={v['joint_w0wa_dOm']:+.4f}, dw0={v['joint_w0wa_dw0']:+.4f}, dwa={v['joint_w0wa_dwa']:+.4f}, dq0={v['joint_w0wa_dq0']:+.4f} (dchi2={v['joint_w0wa_dchi2']:.2f})"
+        )
+    for k, v in summary["cosmology"]["des_direct_perSN_extended"].items():
+        lines.append(
+            f"  {k:26s}: Joint w0wa MAP: dOm={v['joint_w0wa_dOm']:+.4f}, dw0={v['joint_w0wa_dw0']:+.4f}, dwa={v['joint_w0wa_dwa']:+.4f}, dq0={v['joint_w0wa_dq0']:+.4f} (dchi2={v['joint_w0wa_dchi2']:.2f})"
+        )
+    for k, v in summary["cosmology"]["des_direct_perSN_mcmc"].items():
+        sh = v["shifts_vs_S0"]
+        g_str = f"g={v['nuisance_A']['mean']:+.4f}±{v['nuisance_A']['std']:.4f} | " if "nuisance_A" in v else ""
+        lines.append(
+            f"  {k+'_MCMC':26s}: Om={v['Om']['mean']:.4f}±{v['Om']['std']:.4f} (d={sh['dOm']:+.4f}) | "
+            f"w0={v['w0']['mean']:+.3f}±{v['w0']['std']:.3f} (d={sh['dw0']:+.3f}) | "
+            f"wa={v['wa']['mean']:+.3f}±{v['wa']['std']:.3f} (d={sh['dwa']:+.3f}) | "
+            f"q0={v['q0']['mean']:+.3f}±{v['q0']['std']:.3f} (d={sh['dq0']:+.3f}) | "
+            f"{g_str}Rhat={v['max_rhat']:.4f}"
         )
 
     lines.append("\n  --- Nuisance-Marginalized MCMC (Propagating Bias Amplitude Uncertainty) ---")
