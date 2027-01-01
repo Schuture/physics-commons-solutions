@@ -3,9 +3,9 @@ Master reproducible analysis script for PC-007107:
   Decomposing the Milky Way Satellite Galaxy Pair Excess in 6D Phase Space
 
 Run command:
-  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 submission/PC-007107/code/run_all.py
+  OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 NUMBA_NUM_THREADS=2 python3 code/run_all.py
 
-Outputs structured JSON + CSV files into submission/PC-007107/results/ and prints a full summary.
+Outputs structured JSON + CSV files into results/ and prints a full summary.
 """
 import os
 import sys
@@ -360,8 +360,10 @@ def run_part2_decomposition(df51, df56, lmc_df, M=20000):
               f"{vpos_eff_iso:6.1f}% {p_vpos:6.4f} | {orbp_eff_iso:6.1f}% {p_orbp:6.4f} | "
               f"{p_dyn_mw:7.4f} {p_dyn_lmc:8.4f} | {mp_str:>17s}")
 
-    # --- 2C: Survey-Footprint Selection Bias & Within-Uniform-Footprint Stratified Tests ---
-    print("\n--- 2C: Faint-End Survey-Footprint Sensitivity Sweep & Within-Uniform-Footprint Tests ---")
+    # --- 2C: Empirical Footprint Sensitivity Sweep (Circular In-Sample FP2 Sensitivity Only) & Within-Zone Tests ---
+    # Note: Independent survey selection-function nulls from Tan et al. (2025, arXiv:2509.12313) are evaluated
+    # in decomposition_budget.py and official single-survey within-zone power tests in deep_dive_checks.py.
+    print("\n--- 2C: Empirical Footprint Sensitivity Sweep (FP0-FP3; FP2 is in-sample sensitivity only) & Within-Zone Tests ---")
     # Verify exact sky area of updated DES polygon
     rng_a = np.random.default_rng(7)
     n_sky = 200000
@@ -460,8 +462,8 @@ def run_part2_decomposition(df51, df56, lmc_df, M=20000):
               f"Self: Eff={sc['eff']['obs']*100:5.1f}% (null {sc['eff']['null_mean']*100:.1f}+/-{sc['eff']['null_sd']*100:.1f}%, p={sc['eff']['p_emp']:.4f}), "
               f"meanP={sc['mean_p']['obs']:.3f} (p={sc['mean_p']['p_emp']:.4f}), lnD_p={sc['mean_ln_d']['p_emp']:.4f}")
 
-    # Within-Uniform-Footprint Stratified Tests (parameter-free!)
-    print("\n  Within-Uniform-Footprint Parameter-Free Tests (exact radii inside each sky zone):")
+    # Within-Zone Stratified Tests (note: North/South hemispheres are multi-survey; see deep_dive_checks.py Check 7 for official DES/DELVE/PS1 footprints + statistical power)
+    print("\n  Within-Zone Stratified Tests (exact radii inside each sky zone; see Check 7 for power & official survey masks):")
     decomp['within_footprint'] = {}
     north_all = df56[df56['b_calc'] > 15.0].reset_index(drop=True)
     north_faint = north_all[north_all['M_V'] > -8.0].reset_index(drop=True)

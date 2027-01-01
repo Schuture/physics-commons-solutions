@@ -5,13 +5,18 @@ Deep-dive physical & statistical checks for PC-007107:
   3. Non-LMC residual pair list & collective 6D kinematic coherence test vs chance close pairs
   4. Exact 3D velocity covariance chi^2 test (noise-unbiased) & halo-mass sensitivity for binding
   5. Exact statistical significance tests on 202 SIBELIUS-DARK halos (Flat vs Round)
+  6. Exact mathematical & MC mechanism of the ~29% vs 25% isotropic pairing efficiency baseline
+  7. Official single-survey within-footprint tests (DES Y6, DELVE DR3, PS1 DR1) + SDSS NGC +
+     explicit statistical power & minimum detectable effect (MDE_80) analysis
+  8. Faint (M_V > -8) non-LMC-core residual pair driver audit (Iso_exactR vs SF_T25_pop)
 """
 import os
 import sys
 import json
 import numpy as np
 import pandas as pd
-from scipy.stats import chi2, spearmanr, pearsonr, mannwhitneyu
+from scipy.stats import chi2, spearmanr, pearsonr, mannwhitneyu, norm
+from scipy.optimize import minimize_scalar
 
 CODE_DIR = os.path.dirname(os.path.abspath(__file__))
 BASE_DIR = os.path.dirname(CODE_DIR)
@@ -25,13 +30,15 @@ from coords_and_data import (
 )
 from clustering_nulls import (
     R_GC_TO_GAL, R_GC_TO_ICRS,
-    compute_internal_nn_batch, _sample_directions_masked, sample_orbplane_exact_radius,
+    compute_internal_nn_batch, compute_rank_pvals_against_reference, summarize_pair_stats_batch,
+    _sample_directions_masked, sample_orbplane_exact_radius,
     sample_footprint_weighted, sample_vpos_footprint_combined,
     compute_vpos_inertia, calibrate_watson_kappa, evaluate_obs_vs_null,
     is_in_des_footprint, is_in_sdss_ngc
 )
 from lmc_membership import sample_obs_mc_6d
 from orbit_engine import pot_params_tuple, mw_enclosed_mass
+from tan25_selection import Tan25SelectionTable, gc_pts_to_icrs_pix_ring, sample_from_cdf_maps
 from run_all import build_orbit_bank
 
 
@@ -413,6 +420,313 @@ def check5_sibelius_stats(sib_npz_path):
     return out
 
 
+def check7_within_survey_power(df56, lmc_core, lmc_ext, M=20000):
+    """
+    Check 7: Within-zone clustering tests across official Tan et al. (2025, arXiv:2509.12313)
+    single-survey footprints (DES Y6, DELVE DR3, PS1 DR1), SDSS NGC, and multi-survey
+    hemispheres (North b>+15, South b<-15), together with exact statistical power and
+    minimum detectable offset MDE_80 at one-sided alpha=0.05.
+    """
+    print("\n" + "=" * 80)
+    print("CHECK 7: SINGLE-SURVEY WITHIN-FOOTPRINT TESTS & STATISTICAL POWER ANALYSIS")
+    print("=" * 80)
+    t25 = Tan25SelectionTable(os.path.join(DATA_DIR, 'tan25_selection_nside64.npz'))
+    pix_obs = t25.icrs_pix_for_radec(df56['ra'].values, df56['dec'].values)
+    in_des_off = t25.desy6_frac[pix_obs] > 0.2
+    in_del_off = t25.delvedr3_frac[pix_obs] > 0.2
+    in_ps1_off = t25.ps1d_frac[pix_obs] > 0.2
+    in_sdss = np.array([is_in_sdss_ngc(r['ra'], r['dec'], r['b_calc']) for _, r in df56.iterrows()])
+
+    # Reference effect sizes for power calculation (one-sided alpha=0.05, z_crit=1.6449):
+    #   delta_full  = 0.116 (Full MW_LVDB55_6D isotropic offset 0.500 - 0.384)
+    #   delta_faint = 0.168 (Faint NonLMC_core isotropic offset 0.500 - 0.332)
+    z_alpha = norm.ppf(0.95)
+    z_80 = z_alpha + norm.ppf(0.80)  # 2.4865
+
+    zone_defs = [
+        ('DES_Y6_official_all',       'single uniform survey (4,868 deg^2)',       df56[in_des_off].reset_index(drop=True),                                       'des_only'),
+        ('DES_Y6_official_nonLMC',    'single uniform survey (4,868 deg^2)',       df56[in_des_off & (~df56['key'].isin(lmc_core))].reset_index(drop=True),     'des_only'),
+        ('DELVE_DR3_official_all',    'multi-program DECam (12,006 deg^2)',        df56[in_del_off].reset_index(drop=True),                                       'delve_only'),
+        ('DELVE_DR3_official_nonLMC', 'multi-program DECam (12,006 deg^2)',        df56[in_del_off & (~df56['key'].isin(lmc_core))].reset_index(drop=True),     'delve_only'),
+        ('DELVE_DR3_faint_nonLMC',    'multi-program DECam (12,006 deg^2)',        df56[in_del_off & (df56['M_V'] > -8) & (~df56['key'].isin(lmc_core))].reset_index(drop=True), 'delve_only'),
+        ('PS1_DR1_official_all',      'single survey (10,852 deg^2)',              df56[in_ps1_off].reset_index(drop=True),                                       'ps1_only'),
+        ('PS1_DR1_official_faint',    'single survey (10,852 deg^2)',              df56[in_ps1_off & (df56['M_V'] > -8)].reset_index(drop=True),                  'ps1_only'),
+        ('SDSS_NGC_all',              'analytic NGC polygon (overlaps DELVE+PS1)', df56[in_sdss].reset_index(drop=True),                                          'sdss_poly'),
+        ('SDSS_NGC_faint',            'analytic NGC polygon (overlaps DELVE+PS1)', df56[in_sdss & (df56['M_V'] > -8)].reset_index(drop=True),                     'sdss_poly'),
+        ('South_blt-15_nonLMC_core',  'multi-survey hemisphere (NOT uniform)',     df56[(df56['b_calc'] < -15) & (~df56['key'].isin(lmc_core))].reset_index(drop=True), 'south_hemi'),
+        ('South_blt-15_nonLMC_ext',   'multi-survey hemisphere (NOT uniform)',     df56[(df56['b_calc'] < -15) & (~df56['key'].isin(lmc_ext))].reset_index(drop=True),  'south_hemi'),
+    ]
+
+    eye = np.eye(3)
+    out = {}
+    print(f"  {'Zone':26s} {'N':>3s} | {'Eff':>6s} {'p_Eff':>6s} | {'mP':>5s} {'SD_mP':>5s} {'p_mP':>6s} {'p_lnD':>6s} | {'MDE80':>5s} {'Pwr(0.116)':>10s} {'Pwr(0.168)':>10s} | Note")
+    for idx, (zname, note, sub, mode) in enumerate(zone_defs):
+        coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
+        radii = np.linalg.norm(coords, axis=1)
+        N = len(sub)
+        rmat = np.broadcast_to(radii[None, :], (M, N)).copy()
+        if mode in ('des_only', 'delve_only', 'ps1_only'):
+            narr = t25.sample_sky(sub, mode, M=M, seed=750 + idx)
+        elif mode == 'sdss_poly':
+            narr = sample_footprint_weighted(rmat, 15.0, 0.0, 0.0, 1.0, 0.0, X_SUN_GALCEN, R_GC_TO_GAL, R_GC_TO_ICRS, 750 + idx)
+        elif mode == 'south_hemi':
+            narr = _sample_directions_masked(rmat, 15.0, 4, 0.0, eye, X_SUN_GALCEN, R_GC_TO_GAL, 750 + idx)
+        sc = evaluate_obs_vs_null(coords, narr)['self_calibrated']
+        sd_mp = float(sc['mean_p']['null_sd'])
+        mde80 = float(z_80 * sd_mp)
+        pwr_full = float(norm.cdf(0.116 / sd_mp - z_alpha))
+        pwr_faint = float(norm.cdf(0.168 / sd_mp - z_alpha))
+        # Exact empirical MC null quantiles & empirical power (non-Gaussian finite-N check)
+        nd, nj = compute_internal_nn_batch(narr)
+        nds = np.sort(nd, axis=0)
+        pn = compute_rank_pvals_against_reference(nd, nds, is_self=True)
+        _, _, _, _, mp_null, _, _, _ = summarize_pair_stats_batch(pn, nj, nd, 0.25)
+        q05 = float(np.percentile(mp_null, 5))
+        mde80_emp = float(np.percentile(mp_null, 80) - q05)
+        pwr_full_emp = float(np.mean(mp_null - 0.116 <= q05))
+        pwr_faint_emp = float(np.mean(mp_null - 0.168 <= q05))
+        out[zname] = {
+            'N': N, 'note': note, 'stats': sc,
+            'null_sd_mean_p': sd_mp, 'mde_80_mean_p': mde80,
+            'power_delta_0116': pwr_full, 'power_delta_0168': pwr_faint,
+            'null_q05_emp': q05, 'mde_80_emp': mde80_emp,
+            'power_emp_0116': pwr_full_emp, 'power_emp_0168': pwr_faint_emp,
+        }
+        print(f"  {zname:26s} {N:3d} | {sc['eff']['obs']*100:5.1f}% {sc['eff']['p_emp']:6.4f} | "
+              f"{sc['mean_p']['obs']:5.3f} {sd_mp:5.3f} {sc['mean_p']['p_emp']:6.4f} {sc['mean_ln_d']['p_emp']:6.4f} | "
+              f"{mde80:5.3f} ({mde80_emp:5.3f}) {pwr_full*100:5.1f}%({pwr_full_emp*100:4.1f}%) {pwr_faint*100:5.1f}%({pwr_faint_emp*100:4.1f}%) | {note}")
+    return out
+
+
+def check8_faint_nonlmc_drivers(df55, lmc_core, lmc_ext, M=20000):
+    """
+    Check 8: Identify the exact faint (M_V > -8) non-LMC-core (N=33) nearest-neighbor pairs
+    driving the residual clustering excess under Iso_exactR, SF_T25_pop, and OrbP+SF_T25_pop,
+    run leave-one-pair-out jackknife on both LVDB (N=33) and DELVE_Census (N=26), and test
+    Northern PS1 depth boost sensitivity (1.0x-2.5x).
+    """
+    print("\n" + "=" * 80)
+    print("CHECK 8: FAINT (M_V > -8) NON-LMC-CORE RESIDUAL DRIVERS, JACKKNIFE & NORTHERN DEPTH")
+    print("=" * 80)
+    t25 = Tan25SelectionTable(os.path.join(DATA_DIR, 'tan25_selection_nside64.npz'))
+    sub = df55[(df55['M_V'] > -8.0) & (~df55['key'].isin(lmc_core))].reset_index(drop=True)
+    coords = sub[['X', 'Y', 'Z']].values.astype(np.float64)
+    radii = np.linalg.norm(coords, axis=1)
+    N = len(sub)
+    rmat = np.broadcast_to(radii[None, :], (M, N)).copy()
+
+    n_iso = _sample_directions_masked(rmat, 15.0, 2, 0.0, np.eye(3), X_SUN_GALCEN, R_GC_TO_GAL, 851)
+    n_sf = t25.sample_sky(sub, 'pop', M=M, seed=852)
+    n_op_sf = t25.sample_orbplane(sub, 'pop', M=M, seed=853)
+
+    ev_iso = evaluate_obs_vs_null(coords, n_iso)
+    ev_sf = evaluate_obs_vs_null(coords, n_sf)
+    ev_op = evaluate_obs_vs_null(coords, n_op_sf)
+
+    d_nn = ev_iso['obs_nn_dist']
+    j_nn = ev_iso['obs_nn_idx']
+    p_iso = ev_iso['per_sat_p_self']
+    p_sf = ev_sf['per_sat_p_self']
+    p_op = ev_op['per_sat_p_self']
+
+    rows = []
+    for i in range(N):
+        j = int(j_nn[i])
+        rows.append({
+            'sat': sub.loc[i, 'name'], 'nn': sub.loc[j, 'name'],
+            'key': sub.loc[i, 'key'], 'nn_key': sub.loc[j, 'key'],
+            'd_nn_kpc': float(d_nn[i]), 'P_iso': float(p_iso[i]),
+            'P_sf_t25_pop': float(p_sf[i]), 'P_orbp_sf_t25_pop': float(p_op[i]),
+            'b_deg': float(sub.loc[i, 'b_calc']),
+            'in_lmc_ext': bool(sub.loc[i, 'key'] in lmc_ext),
+            'in_delve_census': bool(sub.loc[i, 'key'] in t25.delve_census_keys),
+        })
+    rows.sort(key=lambda r: r['P_orbp_sf_t25_pop'])
+    print(f"  {'Satellite':18s} -> {'Nearest Neighbor':18s} | {'d_NN':>5s} | {'P_iso':>5s} {'P_SF':>5s} {'P_OrbSF':>7s} | {'b_deg':>6s} | {'LMCext':>6s} | {'Census':>6s}")
+    for r in rows[:20]:
+        print(f"  {r['sat']:18s} -> {r['nn']:18s} | {r['d_nn_kpc']:5.1f} | {r['P_iso']:5.3f} {r['P_sf_t25_pop']:5.3f} {r['P_orbp_sf_t25_pop']:7.3f} | {r['b_deg']:+6.1f} | {str(r['in_lmc_ext']):>6s} | {str(r['in_delve_census']):>6s}")
+
+    # Leave-one-pair-out jackknife on LVDB Faint_nonLMC_core (N=33) and DELVE_Census Faint_nonLMC_core (N=26)
+    print("\n  Leave-one-pair-out jackknife (M=10,000):")
+    drop_sets = [
+        ('none', set()),
+        ('drop_LeoIV_V', {'leo_4', 'leo_5'}),
+        ('drop_PegIII_PisII', {'pegasus_3', 'pisces_2'}),
+        ('drop_TucII_IV_V_GruII', {'tucana_2', 'tucana_4', 'tucana_5', 'grus_2'}),
+        ('drop_LMC_ext', lmc_ext),
+        ('drop_BooI_II_III', {'bootes_1', 'bootes_2', 'bootes_3'}),
+        ('drop_LeoVI_LeoMinI', {'leo_6', 'leo_minor_1'}),
+        ('drop_TriII_Seg2', {'triangulum_2', 'segue_2'}),
+        ('drop_UMaII_Wil1', {'ursa_major_2', 'willman_1'}),
+        ('drop_HyaII_CenI', {'hydra_2', 'centaurus_1'}),
+    ]
+    jackknife = {}
+    M_jk = 10000
+    for tag, df_sub in [
+        ('LVDB_Faint_nonLMC_core_33', sub),
+        ('DELVE_Census_Faint_nonLMC_core_26', sub[sub['key'].isin(t25.delve_census_keys)].reset_index(drop=True)),
+    ]:
+        jackknife[tag] = {}
+        print(f"    [{tag}]")
+        for dlbl, dkeys in drop_sets:
+            s2 = df_sub[~df_sub['key'].isin(dkeys)].reset_index(drop=True)
+            if len(s2) == len(df_sub) and len(dkeys) > 0:
+                continue
+            c2 = s2[['X', 'Y', 'Z']].values.astype(np.float64)
+            r2 = np.linalg.norm(c2, axis=1)
+            ni = _sample_directions_masked(np.broadcast_to(r2[None, :], (M_jk, len(s2))).copy(), 15.0, 2, 0.0, np.eye(3), X_SUN_GALCEN, R_GC_TO_GAL, 861)
+            ns = t25.sample_sky(s2, 'pop', M=M_jk, seed=862)
+            no = t25.sample_orbplane(s2, 'pop', M=M_jk, seed=863)
+            ei = evaluate_obs_vs_null(c2, ni)['self_calibrated']
+            es = evaluate_obs_vs_null(c2, ns)['self_calibrated']
+            eo = evaluate_obs_vs_null(c2, no)['self_calibrated']
+            jackknife[tag][dlbl] = {
+                'N': len(s2),
+                'iso_mP': ei['mean_p']['obs'], 'iso_p': ei['mean_p']['p_emp'],
+                'sf_mP': es['mean_p']['obs'], 'sf_p': es['mean_p']['p_emp'],
+                'orbp_sf_mP': eo['mean_p']['obs'], 'orbp_sf_p': eo['mean_p']['p_emp'], 'orbp_sf_p_lnD': eo['mean_ln_d']['p_emp'],
+            }
+            print(f"      {dlbl:24s} (N={len(s2):2d}): Iso p={ei['mean_p']['p_emp']:.4f} | SF_pop p={es['mean_p']['p_emp']:.4f} | OrbP+SF p={eo['mean_p']['p_emp']:.4f} (p_lnD={eo['mean_ln_d']['p_emp']:.4f})")
+
+    # Northern PS1 depth-boost sensitivity (mimicking deeper SDSS/UNIONS Northern coverage)
+    print("\n  Northern PS1 depth boost sensitivity on Faint_nonLMC_core (N=33, M=20,000):")
+    north_boost = {}
+    for boost in (1.0, 1.5, 2.0, 2.5):
+        w_mod = t25.w_pop_faint.copy()
+        w_mod[t25.ps1d_frac > 0.0] *= boost
+        W = np.empty((N, t25.npix), dtype=np.float64)
+        for i, (_, r) in enumerate(sub.iterrows()):
+            pix = gc_pts_to_icrs_pix_ring(t25.nside, t25.u_pix * float(r['d_gc_calc']), X_SUN_GALCEN, R_GC_TO_ICRS)
+            W[i] = w_mod[pix]
+        W /= np.maximum(W.sum(axis=1, keepdims=True), 1e-30)
+        cdfs = np.cumsum(W, axis=1)
+        cdfs[:, -1] = 1.0
+        narr = sample_from_cdf_maps(cdfs, t25.u_pix, radii, M, 871)
+        sc = evaluate_obs_vs_null(coords, narr)['self_calibrated']
+        md = float(w_mod[t25.desy6_frac > 0.5].mean())
+        ml = float(w_mod[t25.delvedr3_frac > 0.5].mean())
+        mp = float(w_mod[t25.ps1d_frac > 0.5].mean())
+        north_boost[f'boost_{boost:.1f}x'] = {
+            'des_to_ps1': md / mp, 'delve_to_ps1': ml / mp,
+            'mean_p': sc['mean_p']['obs'], 'p_mP': sc['mean_p']['p_emp'],
+            'eff': sc['eff']['obs'], 'p_eff': sc['eff']['p_emp'], 'p_lnD': sc['mean_ln_d']['p_emp'],
+        }
+        print(f"    PS1 x{boost:.1f} (DES:DEL:PS1 = {md/mp:.2f}:{ml/mp:.2f}:1.00): mP={sc['mean_p']['obs']:.3f} (p={sc['mean_p']['p_emp']:.4f}), Eff={sc['eff']['obs']*100:4.1f}% (p={sc['eff']['p_emp']:.4f}), p_lnD={sc['mean_ln_d']['p_emp']:.4f}")
+
+    return {'drivers': rows, 'jackknife': jackknife, 'northern_ps1_boost': north_boost}
+
+
+def check9_3d_forward_mock_calibration(df55, n_mocks=200):
+    """
+    Check 9: Full 3D forward-modeled mock-catalog calibration using Tan et al. (2025)'s
+    published empirical 3D MW satellite model (N_true=286, d_gc ~ d^2/(d+23.56)^3, M_V ~ 10^(0.1671*M_V))
+    passed through the exact distance-and-density marginalized DES Y6 + DELVE DR3 + PS1 DR1 selection
+    function (pure NumPy/Numba, mathematically identical to XGBoost marginalized over independent (M_V, r_1/2)).
+    Verifies:
+      1. Exact 3D selection-induced isotropic offset on genuinely isotropic 3D MW mocks
+      2. Unbiasedness (E[P_bar_self] ~ 0.500) of SF_T25_pop and radius-conditioned SF_T25_popR
+      3. Expected 3D clustering for VPOS-flattened 3D mocks (kappa=2.3) passed through Tan+2025 selection.
+    """
+    print("\n" + "=" * 80)
+    print("CHECK 9: FULL 3D FORWARD-MODELED TAN+2025 MOCK-CATALOG CALIBRATION")
+    print("=" * 80)
+    t25 = Tan25SelectionTable(os.path.join(DATA_DIR, 'tan25_selection_nside64.npz'))
+    beta, rcore_kpc = float(t25.pop_model_medians[0]), float(t25.pop_model_medians[1])
+    # Fraction of true satellites in [-20, -8] vs [-8, 0] under p(M_V) propto 10^(beta*M_V)
+    frac_bright_true = (10.0**(-8.0 * beta) - 10.0**(-20.0 * beta)) / (1.0 - 10.0**(-20.0 * beta))
+
+    def rad_pdf(d):
+        return (d * d) / ((d + rcore_kpc) ** 3)
+    pdf_max = -minimize_scalar(lambda d: -rad_pdf(d), bounds=(16.0, 350.0), method='bounded').fun
+    _, _, vpos_basis = compute_vpos_inertia(df55[['X', 'Y', 'Z']].values.astype(np.float64), reduced=True)
+
+    rng = np.random.default_rng(2025)
+    N_per = 286
+    N_tot = n_mocks * N_per
+
+    # Sample true radii & bright/faint flags once
+    d_list = []
+    while len(d_list) < N_tot:
+        b = rng.uniform(16.0, 350.0, size=N_tot)
+        acc = b[rng.uniform(0.0, pdf_max, size=N_tot) < rad_pdf(b)]
+        d_list.extend(acc.tolist())
+    dgc_all = np.array(d_list[:N_tot], dtype=np.float64)
+    is_bright_all = rng.random(N_tot) < frac_bright_true
+    mv_all = np.where(is_bright_all, -10.0, -4.0)  # only M_V <= -8 vs > -8 flag needed for pop/popR nulls
+
+    out = {}
+    for mock_type, kap in [('Isotropic_3D_Mock', 0.0), ('VPOS_3D_Mock_k2.3', 2.3)]:
+        if kap == 0.0:
+            cz = rng.uniform(-1.0, 1.0, N_tot)
+            sz = np.sqrt(1.0 - cz * cz)
+            ph = rng.uniform(0.0, 2.0 * np.pi, N_tot)
+            u_vec = np.column_stack([sz * np.cos(ph), sz * np.sin(ph), cz])
+        else:
+            cz_l = []
+            while len(cz_l) < N_tot:
+                c = rng.uniform(-1.0, 1.0, N_tot)
+                cz_l.extend(c[rng.random(N_tot) < np.exp(-kap * c * c)].tolist())
+            cz = np.array(cz_l[:N_tot])
+            sz = np.sqrt(1.0 - cz * cz)
+            ph = rng.uniform(0.0, 2.0 * np.pi, N_tot)
+            u_vec = np.column_stack([sz * np.cos(ph), sz * np.sin(ph), cz]) @ vpos_basis
+
+        pts_gc = np.ascontiguousarray(u_vec * dgc_all[:, None], dtype=np.float64)
+        pdet = np.empty(N_tot, dtype=np.float64)
+        pdet[is_bright_all] = t25.eval_popR_gc_pts(pts_gc[is_bright_all], bright=True)
+        pdet[~is_bright_all] = t25.eval_popR_gc_pts(pts_gc[~is_bright_all], bright=False)
+        detected = rng.random(N_tot) < pdet
+
+        n_det, iso_mp, iso_eff, pop_mp, popR_mp = [], [], [], [], []
+        f_iso_mp, f_pop_mp, f_popR_mp = [], [], []
+        for k in range(n_mocks):
+            sl = slice(k * N_per, (k + 1) * N_per)
+            det_k = detected[sl]
+            if det_k.sum() < 20:
+                continue
+            pk = pts_gc[sl][det_k]
+            mvk = mv_all[sl][det_k]
+            rk = np.linalg.norm(pk, axis=1)
+            sub_k = pd.DataFrame({'X': pk[:, 0], 'Y': pk[:, 1], 'Z': pk[:, 2], 'd_gc_calc': rk, 'M_V': mvk})
+            n_det.append(len(sub_k))
+
+            n_iso = _sample_directions_masked(np.broadcast_to(rk[None, :], (2000, len(sub_k))).copy(), 15.0, 2, 0.0, np.eye(3), X_SUN_GALCEN, R_GC_TO_GAL, 3000 + k)
+            n_pop = t25.sample_sky(sub_k, 'pop', M=2000, seed=4000 + k)
+            n_popR = t25.sample_sky(sub_k, 'popR', M=2000, seed=5000 + k)
+            e_iso = evaluate_obs_vs_null(pk, n_iso)['self_calibrated']
+            iso_mp.append(e_iso['mean_p']['obs'])
+            iso_eff.append(e_iso['eff']['obs'])
+            pop_mp.append(evaluate_obs_vs_null(pk, n_pop)['self_calibrated']['mean_p']['obs'])
+            popR_mp.append(evaluate_obs_vs_null(pk, n_popR)['self_calibrated']['mean_p']['obs'])
+
+            fm = mvk > -8.0
+            if fm.sum() >= 15:
+                pkf = pk[fm]; rkf = rk[fm]; sub_f = sub_k[fm].reset_index(drop=True)
+                ni_f = _sample_directions_masked(np.broadcast_to(rkf[None, :], (2000, len(sub_f))).copy(), 15.0, 2, 0.0, np.eye(3), X_SUN_GALCEN, R_GC_TO_GAL, 6000 + k)
+                np_f = t25.sample_sky(sub_f, 'pop', M=2000, seed=7000 + k)
+                npR_f = t25.sample_sky(sub_f, 'popR', M=2000, seed=8000 + k)
+                f_iso_mp.append(evaluate_obs_vs_null(pkf, ni_f)['self_calibrated']['mean_p']['obs'])
+                f_pop_mp.append(evaluate_obs_vs_null(pkf, np_f)['self_calibrated']['mean_p']['obs'])
+                f_popR_mp.append(evaluate_obs_vs_null(pkf, npR_f)['self_calibrated']['mean_p']['obs'])
+
+        rec = {
+            'n_mocks': len(n_det),
+            'n_det_mean': float(np.mean(n_det)), 'n_det_sd': float(np.std(n_det, ddof=1)),
+            'all_iso_mean_p': float(np.mean(iso_mp)), 'all_iso_mean_p_se': float(np.std(iso_mp, ddof=1) / np.sqrt(len(iso_mp))),
+            'all_iso_eff': float(np.mean(iso_eff)),
+            'all_sf_pop_self_mean_p': float(np.mean(pop_mp)),
+            'all_sf_popR_self_mean_p': float(np.mean(popR_mp)),
+            'faint_iso_mean_p': float(np.mean(f_iso_mp)), 'faint_iso_mean_p_se': float(np.std(f_iso_mp, ddof=1) / np.sqrt(len(f_iso_mp))),
+            'faint_sf_pop_self_mean_p': float(np.mean(f_pop_mp)),
+            'faint_sf_popR_self_mean_p': float(np.mean(f_popR_mp)),
+        }
+        out[mock_type] = rec
+        print(f"  [{mock_type}] N_det={rec['n_det_mean']:.1f}+/-{rec['n_det_sd']:.1f} ({rec['n_mocks']} mocks):")
+        print(f"    ALL   : Iso mP={rec['all_iso_mean_p']:.4f}+/-{rec['all_iso_mean_p_se']:.4f}, Eff={rec['all_iso_eff']*100:.1f}% | SF_pop self mP={rec['all_sf_pop_self_mean_p']:.4f} | SF_popR self mP={rec['all_sf_popR_self_mean_p']:.4f}")
+        print(f"    FAINT : Iso mP={rec['faint_iso_mean_p']:.4f}+/-{rec['faint_iso_mean_p_se']:.4f} | SF_pop self mP={rec['faint_sf_pop_self_mean_p']:.4f} | SF_popR self mP={rec['faint_sf_popR_self_mean_p']:.4f}")
+    return out
+
+
 if __name__ == '__main__':
     df56 = load_mw_catalog(os.path.join(DATA_DIR, 'dwarf_mw_lvdb_v1.1.3.csv'))
     df55 = df56[df56['has_6d']].reset_index(drop=True)
@@ -427,7 +741,15 @@ if __name__ == '__main__':
     c4 = check4_unbiased_chi2_binding(df56, os.path.join(RES_DIR, 'pair_6d_audit.csv'))
     c5 = check5_sibelius_stats(os.path.join(DATA_DIR, 'sibelius_dark_z0_classical.npz'))
     c6 = check6_eff_baseline_mechanism(df56, M=20000)
+    c7 = check7_within_survey_power(df56, lmc_core, lmc_ext, M=20000)
+    c8 = check8_faint_nonlmc_drivers(df55, lmc_core, lmc_ext, M=20000)
+    c9 = check9_3d_forward_mock_calibration(df55, n_mocks=200)
 
     with open(os.path.join(RES_DIR, 'deep_dive_results.json'), 'w') as f:
-        json.dump({'check1_north': c1, 'check2_pericenter': c2, 'check3_nonlmc_6d': c3, 'check5_sibelius': c5, 'check6_eff_mechanism': c6}, f, indent=2)
+        json.dump({
+            'check1_north': c1, 'check2_pericenter': c2, 'check3_nonlmc_6d': c3,
+            'check5_sibelius': c5, 'check6_eff_mechanism': c6,
+            'check7_within_survey_power': c7, 'check8_faint_nonlmc_drivers': c8,
+            'check9_3d_forward_mock_calibration': c9,
+        }, f, indent=2)
     print("\nDeep dive checks saved to results/deep_dive_results.json")
