@@ -1,0 +1,6 @@
+key,iau_name,ztf_short,subtype,filter,fields,verdict,sci_n,sci_ap_snr,sci_pk_snr,sci_wide_min,sci_wide_pk,sci_off_arcsec,q_n,q_ap_snr,q_pk_snr,q_wide_min,q_wide_pk,q_off_arcsec,pre_n,pre_ap_snr,pre_pk_snr,pre_wide_min,pre_wide_pk,pre_off_arcsec,sn_n,sn_ap_snr,sn_pk_snr,sn_wide_min,sn_wide_pk,sn_off_arcsec,pre_to_sn_arcsec
+SN2019mge_r,SN2019mge,19abjioie,II_flash,zr,724,confirmed_real_transient_nuclear_caveat,4,59.97,22.1,-2.8,22.1,0.17,15,-0.47,1.83,-2.48,1.89,,25,9.55,8.47,-2.79,8.47,0.2,8,39.12,33.21,-2.9,33.21,0.15,0.15
+SN2019mge_g,SN2019mge,19abjioie,II_flash,zg,724,confirmed_real_transient_nuclear_caveat,4,31.1,10.56,-1.97,10.56,0.26,15,-1.07,2.62,-2.78,2.62,0.71,25,4.0,3.04,-1.98,3.04,1.17,8,49.14,42.58,-2.54,42.58,0.18,1.32
+SN2019ewb_r,SN2019ewb,19aatqzrb,II_nonflash,zr,793,rejected_host_subtraction_dipole,4,31.8,19.54,-0.06,41.92,1.73,15,-0.45,2.21,-2.16,3.85,,25,4.52,3.23,-3.99,7.48,1.92,8,38.92,32.88,-2.88,32.88,0.21,2.08
+SN2020ykb_g,SN2020ykb,20acocohy,II_nonflash,zg,253+254,confirmed_real_flux_ambiguous_early_rise,4,-0.23,2.44,-2.46,2.83,,11,0.89,1.95,-2.3,2.33,,5,5.43,2.62,-2.02,2.76,0.05,8,17.5,9.53,-1.96,9.53,0.09,0.11
+SN2020ykb_r,SN2020ykb,20acocohy,II_nonflash,zr,253+254,confirmed_real_flux_ambiguous_early_rise,4,-0.75,3.27,-3.18,3.27,,9,2.19,2.19,-2.61,2.82,,3,4.22,2.37,-2.4,2.37,,7,19.48,11.56,-1.78,11.56,0.15,

@@ -32,4 +32,4 @@ SN2023vbg,IIn,confirmed,1000.0,1000.0,27.0,970.0,-14.5,1.2972483002512795e+41,4e
 SN2022pda,Ibn/IIn,confirmed,80.0,80.0,10.0,70.0,-17.0,1.2972483002512794e+42,3.9228788599598684e+48,3.9228788599598684e+48,False,1900.0,4.0,False,"Cai+26 (2605.25823); Inoue&Maeda+26 (2612.27554, Sec IV.4)"
 SN2025kzr,Ibn,confirmed,55.0,55.0,25.0,30.0,-14.0,1e+41,2e+47,2e+47,True,2700.0,0.02,False,"de Wet+26 (2606.18962, Abstract); Inoue&Maeda+26 (2612.27554, Sec IV.5)"
 SN2026gzf,Ic-bl,confirmed,4380.0,4380.0,0.0,4380.0,-13.8,6.80805585768208e+40,1.2881930971671724e+49,1.2881930971671724e+49,False,,0.02,True,"Chen+26 (2606.10009, SN 2026gzf Ic-bl decadal precursor; Sec 5.4 ref-flux lower-limit caveat)"
-SN2019mge_cand,II_flash,candidate_nuclear,40.0,40.0,10.0,30.0,-17.3,1.7101063133870948e+42,2.216297782149675e+48,2.216297782149675e+48,False,,,False,This work (Bruch+23 J/ApJ/952/119 forced phot; 0.14 arcsec nuclear caveat)
+SN2019mge_cand,II_flash,candidate_nuclear,40.0,40.0,10.0,30.0,-17.3,1.7101063133870948e+42,2.216297782149675e+48,2.216297782149675e+48,False,,,False,This work (Bruch+23 J/ApJ/952/119 forced phot + IRSA ZTF diffimg confirmed; 0.14-0.17 arcsec nuclear caveat)

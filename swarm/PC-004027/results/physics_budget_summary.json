@@ -6,12 +6,125 @@
     "eps_wave": 0.2,
     "eps_shock": 0.3
   },
+  "independent_m4_bounds_derived": {
+    "M4a_table5_fiducial_E_wind_max_erg": 9.79e+48,
+    "M4a_table5_RSG_BH_E_wind_max_erg": 5.3e+48,
+    "M4a_continuous_RSG_p0p5_supremum_erg": 9.89e+48,
+    "M4a_extended_20MsunBH_1MsunCSM_E_wind_erg": 3.13e+49,
+    "M4b_table6_10MsunBH_4yr_Hrich_E_rad_erg": 8.48e+48,
+    "M4b_table6_10MsunBH_12yr_HeWR_E_rad_erg": 2.68e+49,
+    "M4b_table6_30MsunBH_4yr_Hrich_E_rad_erg": 1.95e+49,
+    "M4b_table6_30MsunBH_4yr_Hrich_E_in_erg": 6.95e+49
+  },
+  "continuous_m4_envelope_and_sensitivity": {
+    "detached_rsg_continuous_sweep_Mco10_Mcsm0p3": {
+      "p=0.4": {
+        "rsg_continuous_E_wind_max_erg": 1.34e+49,
+        "at_Mstar_msun": 10.0,
+        "at_Rstar_rsun": 200.0,
+        "at_a_over_R": 3.17,
+        "r_B_over_a": 0.062,
+        "f_cap": 0.007,
+        "t_bullet_d": 24.6,
+        "M4a_pass_n": 27,
+        "M4_fiducial_union_pass_n": 30
+      },
+      "p=0.5": {
+        "rsg_continuous_E_wind_max_erg": 9.89e+48,
+        "at_Mstar_msun": 10.0,
+        "at_Rstar_rsun": 200.0,
+        "at_a_over_R": 3.17,
+        "r_B_over_a": 0.062,
+        "f_cap": 0.007,
+        "t_bullet_d": 24.6,
+        "M4a_pass_n": 25,
+        "M4_fiducial_union_pass_n": 28
+      },
+      "p=0.6": {
+        "rsg_continuous_E_wind_max_erg": 7.19e+48,
+        "at_Mstar_msun": 10.0,
+        "at_Rstar_rsun": 200.0,
+        "at_a_over_R": 3.17,
+        "r_B_over_a": 0.062,
+        "f_cap": 0.007,
+        "t_bullet_d": 24.6,
+        "M4a_pass_n": 25,
+        "M4_fiducial_union_pass_n": 28
+      }
+    },
+    "tsuna26_delta_sweep_4yr_Hrich_10MsunBH": {
+      "delta=1.0": {
+        "E_rad_4yr_RSG_10Msun_erg": 6.97e+48,
+        "L_rad_max_erg_s": 7.21e+40,
+        "M_lost_msun": 8.28,
+        "SN2023zkd_BC1p5_over_cap_x": 4.3
+      },
+      "delta=1.2": {
+        "E_rad_4yr_RSG_10Msun_erg": 7.85e+48,
+        "L_rad_max_erg_s": 7.88e+40,
+        "M_lost_msun": 6.06,
+        "SN2023zkd_BC1p5_over_cap_x": 3.82
+      },
+      "delta=1.4": {
+        "E_rad_4yr_RSG_10Msun_erg": 8.48e+48,
+        "L_rad_max_erg_s": 8.12e+40,
+        "M_lost_msun": 4.59,
+        "SN2023zkd_BC1p5_over_cap_x": 3.54
+      },
+      "delta=1.6": {
+        "E_rad_4yr_RSG_10Msun_erg": 8.82e+48,
+        "L_rad_max_erg_s": 8.12e+40,
+        "M_lost_msun": 3.6,
+        "SN2023zkd_BC1p5_over_cap_x": 3.4
+      },
+      "delta=1.8": {
+        "E_rad_4yr_RSG_10Msun_erg": 8.82e+48,
+        "L_rad_max_erg_s": 8.12e+40,
+        "M_lost_msun": 2.9,
+        "SN2023zkd_BC1p5_over_cap_x": 3.4
+      }
+    }
+  },
+  "bc1p0_optical_lower_limit_fiducial_M4_failures": [
+    {
+      "sn_name": "SN2019aafe",
+      "E_ratio_over_cap": 1.02
+    },
+    {
+      "sn_name": "SN2023zkd",
+      "E_ratio_over_cap": 2.48
+    }
+  ],
   "baseline_feasibility_confirmed": {
     "M1_wave_strict": "0/33 (0.0%)",
     "M1_wave_generous": "0/33 (0.0%)",
     "M2_pure_erupt_strict": "9/33 (27.3%)",
     "M3_shock_csm_strict": "27/33 (81.8%)",
-    "M4_binary_co_strict": "33/33 (100.0%)",
+    "M4a_bondi_table5_strict": "25/33 (75.8%)",
+    "M4a_bondi_table5_comp_matched": "25/33 (75.8%)",
+    "M4a_bondi_table5_energy_only": "28/33 (84.8%)",
+    "M4_fiducial_10Msun_BH_union": "28/33 (84.8%)",
+    "M4_fiducial_10Msun_strict_sph": "27/33 (81.8%)",
+    "M4_ext_heavyBH_or_LBV_sphE": "32/33 (97.0%)",
+    "M4_ext_with_jet_assumption": "33/33 (100.0%)",
+    "M4_fiducial_10Msun_failed_events": [
+      "SN2019aafe",
+      "SN2019vkl",
+      "SN2019zrk",
+      "SN2023zkd",
+      "SN2023vbg"
+    ],
+    "M4_fiducial_strict_sph_failed_events": [
+      "SN2019aafe",
+      "SN2019vkl",
+      "SN2019zrk",
+      "SN2023fyq",
+      "SN2023zkd",
+      "SN2023vbg"
+    ],
+    "M4_ext_heavyBH_LBV_failed_events": [
+      "SN2023zkd"
+    ],
     "M1_wave_median_E_shortfall_x": 47.7,
     "M1_wave_median_L_shortfall_x": 24.0,
     "M1_wave_iqr_E_shortfall_x": [
@@ -32,7 +145,9 @@
       "M1_wave_ok": "0/1",
       "M2_erupt_ok": "1/1",
       "M3_shock_ok": "1/1",
-      "M4_binary_ok": "1/1",
+      "M4a_bondi_ok": "1/1",
+      "M4_fiducial_10Msun_ok": "1/1",
+      "M4_ext_heavyBH_LBV_ok": "1/1",
       "M1_med_E_shortfall_x": 5.0,
       "M1_med_L_shortfall_x": 2.5
     },
@@ -44,7 +159,9 @@
       "M1_wave_ok": "0/25",
       "M2_erupt_ok": "8/25",
       "M3_shock_ok": "22/25",
-      "M4_binary_ok": "25/25",
+      "M4a_bondi_ok": "19/25",
+      "M4_fiducial_10Msun_ok": "20/25",
+      "M4_ext_heavyBH_LBV_ok": "24/25",
       "M1_med_E_shortfall_x": 60.0,
       "M1_med_L_shortfall_x": 24.7
     },
@@ -56,7 +173,9 @@
       "M1_wave_ok": "0/4",
       "M2_erupt_ok": "0/4",
       "M3_shock_ok": "3/4",
-      "M4_binary_ok": "4/4",
+      "M4a_bondi_ok": "3/4",
+      "M4_fiducial_10Msun_ok": "4/4",
+      "M4_ext_heavyBH_LBV_ok": "4/4",
       "M1_med_E_shortfall_x": 11.4,
       "M1_med_L_shortfall_x": 14.7
     },
@@ -68,7 +187,9 @@
       "M1_wave_ok": "0/2",
       "M2_erupt_ok": "0/2",
       "M3_shock_ok": "1/2",
-      "M4_binary_ok": "2/2",
+      "M4a_bondi_ok": "2/2",
+      "M4_fiducial_10Msun_ok": "2/2",
+      "M4_ext_heavyBH_LBV_ok": "2/2",
       "M1_med_E_shortfall_x": 147.4,
       "M1_med_L_shortfall_x": 123.7
     },
@@ -80,14 +201,17 @@
       "M1_wave_ok": "0/1",
       "M2_erupt_ok": "0/1",
       "M3_shock_ok": "0/1",
-      "M4_binary_ok": "1/1",
+      "M4a_bondi_ok": "0/1",
+      "M4_fiducial_10Msun_ok": "1/1",
+      "M4_ext_heavyBH_LBV_ok": "1/1",
       "M1_med_E_shortfall_x": 9661.5,
       "M1_med_L_shortfall_x": 51.1
     }
   },
   "tsuna24_analytical_amplification_grid": [
     {
-      "system": "RSG + BH (10 Msun)",
+      "system": "RSG + BH (10 Msun, 5 R*, 0.1 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 107.0,
       "t_bullet_d": 125.4,
       "E_kin0_erg": 1.14e+46,
@@ -96,7 +220,8 @@
       "energy_amplification": 95.2
     },
     {
-      "system": "RSG + BH (close 3 R*)",
+      "system": "RSG + BH (10 Msun, 3 R*, 0.3 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 107.0,
       "t_bullet_d": 75.3,
       "E_kin0_erg": 3.41e+46,
@@ -105,7 +230,8 @@
       "energy_amplification": 155.3
     },
     {
-      "system": "RSG + NS (1.4 Msun)",
+      "system": "RSG + NS (1.4 Msun, 5 R*, 0.1 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 107.0,
       "t_bullet_d": 125.4,
       "E_kin0_erg": 1.14e+46,
@@ -114,7 +240,8 @@
       "energy_amplification": 9.1
     },
     {
-      "system": "Extended He + BH (10 Msun)",
+      "system": "Extended He + BH (10 Msun, 5 R*, 0.1 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 211.0,
       "t_bullet_d": 3.8,
       "E_kin0_erg": 4.43e+46,
@@ -123,7 +250,8 @@
       "energy_amplification": 221.3
     },
     {
-      "system": "Compact WR + BH (10 Msun)",
+      "system": "Compact WR + BH (10 Msun, 5 R*, 0.05 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 1127.7,
       "t_bullet_d": 0.1,
       "E_kin0_erg": 6.32e+47,
@@ -132,13 +260,120 @@
       "energy_amplification": 9.1
     },
     {
-      "system": "Compact WR + NS (1.4 Msun)",
+      "system": "Compact WR + NS (1.4 Msun, 5 R*, 0.05 Msun)",
+      "regime": "fiducial",
       "v_esc_km_s": 1127.7,
       "t_bullet_d": 0.1,
       "E_kin0_erg": 6.32e+47,
       "L_wind_peak_erg_s": 0.0,
       "E_wind_erg": 0.0,
       "energy_amplification": 0.0
+    },
+    {
+      "system": "Massive RSG/LBV + BH (10 Msun, 3 R*, 1.0 Msun)",
+      "regime": "extended",
+      "v_esc_km_s": 151.3,
+      "t_bullet_d": 53.2,
+      "E_kin0_erg": 2.28e+47,
+      "L_wind_peak_erg_s": 5.06e+42,
+      "E_wind_erg": 1.16e+49,
+      "energy_amplification": 51.1
+    },
+    {
+      "system": "Massive RSG/LBV + Heavy BH (20 Msun, 3 R*, 1.0 Msun)",
+      "regime": "extended",
+      "v_esc_km_s": 195.3,
+      "t_bullet_d": 24.7,
+      "E_kin0_erg": 3.79e+47,
+      "L_wind_peak_erg_s": 2.93e+43,
+      "E_wind_erg": 3.13e+49,
+      "energy_amplification": 82.6
+    }
+  ],
+  "tsuna26_inspiral_energetics_grid": [
+    {
+      "system": "HG/RSG (30 Msun, 100 Rsun) + 10 Msun BH (4 yr)",
+      "regime": "fiducial_10Msun",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 210.1,
+      "t_dyn_d": 3.4,
+      "L_in_max_erg_s": 1.86e+41,
+      "L_rad_max_erg_s": 6.78e+40,
+      "E_in_erg": 2.34e+49,
+      "E_rad_erg": 6.99e+48,
+      "M_lost_msun": 5.7
+    },
+    {
+      "system": "RSG (15 Msun, 500 Rsun) + 10 Msun BH (4 yr)",
+      "regime": "fiducial_10Msun",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 1206.4,
+      "t_dyn_d": 53.2,
+      "L_in_max_erg_s": 1.86e+41,
+      "L_rad_max_erg_s": 8.12e+40,
+      "E_in_erg": 2.26e+49,
+      "E_rad_erg": 8.48e+48,
+      "M_lost_msun": 4.59
+    },
+    {
+      "system": "He star (5 Msun, 30 Rsun) + 1.4 Msun NS (4 yr)",
+      "regime": "fiducial_NS",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 61.0,
+      "t_dyn_d": 1.4,
+      "L_in_max_erg_s": 4.79e+40,
+      "L_rad_max_erg_s": 1.89e+40,
+      "E_in_erg": 6.04e+48,
+      "E_rad_erg": 1.94e+48,
+      "M_lost_msun": 0.58
+    },
+    {
+      "system": "He star (5 Msun, 30 Rsun) + 10 Msun BH (4 yr)",
+      "regime": "fiducial_10Msun",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 93.5,
+      "t_dyn_d": 1.4,
+      "L_in_max_erg_s": 3.42e+41,
+      "L_rad_max_erg_s": 1.04e+41,
+      "E_in_erg": 4.31e+49,
+      "E_rad_erg": 1.06e+49,
+      "M_lost_msun": 4.16
+    },
+    {
+      "system": "Compact He/WR (10 Msun, 10 Rsun) + 10 Msun BH (12 yr)",
+      "regime": "fiducial_10Msun",
+      "dur_yr": 12.0,
+      "a_bin_rsun": 26.4,
+      "t_dyn_d": 0.2,
+      "L_in_max_erg_s": 5.83e+41,
+      "L_rad_max_erg_s": 1.2e+41,
+      "E_in_erg": 1.32e+50,
+      "E_rad_erg": 2.68e+49,
+      "M_lost_msun": 1.94
+    },
+    {
+      "system": "Low-Z HG (40 Msun, 100 Rsun) + 25 Msun BH (4 yr)",
+      "regime": "extended_heavy_BH",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 238.0,
+      "t_dyn_d": 2.9,
+      "L_in_max_erg_s": 4.64e+41,
+      "L_rad_max_erg_s": 1.47e+41,
+      "E_in_erg": 5.84e+49,
+      "E_rad_erg": 1.4e+49,
+      "M_lost_msun": 14.15
+    },
+    {
+      "system": "Low-Z RSG (40 Msun, 300 Rsun) + 30 Msun BH (4 yr)",
+      "regime": "extended_heavy_BH",
+      "dur_yr": 4.0,
+      "a_bin_rsun": 742.5,
+      "t_dyn_d": 15.1,
+      "L_in_max_erg_s": 5.57e+41,
+      "L_rad_max_erg_s": 2.07e+41,
+      "E_in_erg": 6.95e+49,
+      "E_rad_erg": 1.95e+49,
+      "M_lost_msun": 15.74
     }
   ],
   "nearby_nondetection_anchors": [

@@ -22,7 +22,7 @@ SN2020cxu,20aaivhra,IIn,S21,False,clean,True,-15.03,True,-15.03,False,True,5.55,
 SN2020dcs,20aaocqkr,IIn,S21,True,clean,True,-14.92,True,-14.92,False,True,16.61,-14.92,-15.0
 SN2020dfh,20aasivpe,IIn,S21,True,clean,True,-15.13,True,-15.13,False,True,6.78,-15.13,-29.0
 SN2020edh,20aaswzdm,IIn,S21,True,clean,False,,False,,False,True,6.18,-13.74,-680.1
-SN2019ewb,19aatqzrb,II_nonflash,B23,False,candidate_early_ztf,False,,True,-14.49,True,True,7.6,-14.49,-349.0
-SN2020ykb,20acocohy,II_nonflash,B23,False,clean,True,-16.55,True,-16.55,False,True,5.12,-16.55,-6.1
+SN2019ewb,19aatqzrb,II_nonflash,B23,False,rejected_host_dipole,False,,True,-14.49,True,True,7.6,-14.49,-349.0
+SN2020ykb,20acocohy,II_nonflash,B23,False,candidate_ambiguous_early_rise,True,-16.55,True,-16.55,False,True,5.12,-16.55,-6.1
 SN2020ult,20acfkyll,II_nonflash,B23,False,clean,False,,False,,False,True,5.06,-14.22,-725.5
 SN2019mge,19abjioie,II_flash,B23,False,candidate_precursor_nuclear,True,-16.91,True,-16.91,False,True,12.03,-16.91,-10.6

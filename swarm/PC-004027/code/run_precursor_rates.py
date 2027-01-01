@@ -34,8 +34,10 @@ import time
 import numpy as np
 import pandas as pd
 import emcee
+from scipy import stats
 from scipy.sparse import csr_matrix
 from scipy.stats import beta as beta_dist
+from astropy.stats import binom_conf_interval
 
 WINDOWS = {
     "W90": (-90.0, -3.0),
@@ -277,6 +279,25 @@ def subtype_contrast(post_a: dict, post_b: dict, y_a: np.ndarray, eps_a: np.ndar
     }
 
 
+def contrast_2d_vs_1d(f_draws_2d: np.ndarray, post_other: dict) -> dict:
+    """Exact deterministic P(f_IIn_2D > f_other) and 95% lower ratio bound via CDF quadrature."""
+    f_grid = post_other["f_grid"]
+    cdf_mid = post_other["cdf_mid"]
+    p_gt = float(np.mean(np.interp(f_draws_2d, f_grid, cdf_mid, left=0.0, right=1.0)))
+    lo, hi = 0.01, 1000.0
+    for _ in range(50):
+        mid = 0.5 * (lo + hi)
+        p_le = float(np.mean(1.0 - np.interp(f_draws_2d / mid, f_grid, cdf_mid, left=0.0, right=1.0)))
+        if p_le < 0.05:
+            lo = mid
+        else:
+            hi = mid
+    return {
+        "P_IIn_2D_gt_other": round(p_gt, 5),
+        "ratio_2D_ci95_lo": round(0.5 * (lo + hi), 2),
+    }
+
+
 def compute_lf_weighted_eff(eff_dict_window: dict, M_lim: float, alpha_lf: float, n_sub: int = 200) -> np.ndarray:
     """
     Compute exact continuous luminosity-function-weighted cumulative detection efficiency
@@ -321,12 +342,13 @@ def compute_lf_weighted_eff(eff_dict_window: dict, M_lim: float, alpha_lf: float
 def fit_2d_poisson_iin_mcmc(
     det_M: np.ndarray, det_t: np.ndarray, M_centers: np.ndarray,
     t_edges: np.ndarray, n_eff_2d: np.ndarray, n_steps: int = 2000, seed: int = 42,
-) -> dict:
+    fine_interp: bool = False, return_draws: bool = False,
+):
     """
     Fit continuous 2D inhomogeneous Poisson precursor rate density for Type IIn SNe:
         d^2 N / (dM dt) = R0 * 10^(alpha * (M + 14)) * (|t| / 90 d)^(-gamma)
     Uses EXACT analytical cell integrals over [M_m - 0.5, M_m + 0.5] x [t_j, t_{j+1}]
-    (matching integrate_N identically; zero midpoint-quadrature bias on [3, 30] d!)
+    (or optional 100-node piecewise-linear M-interpolation check when fine_interp=True)
     and deterministic RNG seeding for emcee.
     """
     dM = float(M_centers[1] - M_centers[0])
@@ -335,6 +357,12 @@ def fit_2d_poisson_iin_mcmc(
     t_lo_edges = t_edges[:-1]
     t_hi_edges = t_edges[1:]
     ln10 = np.log(10.0)
+
+    if fine_interp:
+        m_edges_f = np.linspace(float(M_lo_edges[0]), float(M_hi_edges[-1]), 101)
+        m_nodes_f = 0.5 * (m_edges_f[:-1] + m_edges_f[1:])
+        dm_step_f = float(m_edges_f[1] - m_edges_f[0])
+        neff_fine = np.vstack([np.interp(m_nodes_f, M_centers, n_eff_2d[:, ti]) for ti in range(n_eff_2d.shape[1])]).T
 
     def log_prob(theta):
         log10_R0, alpha, gamma = theta
@@ -346,26 +374,27 @@ def fit_2d_poisson_iin_mcmc(
             return -np.inf
         ll_ev = float(np.sum(np.log(lam_ev)))
 
-        # Exact analytical magnitude cell integrals int_{M_lo}^{M_hi} 10^(alpha*(M+14)) dM
-        if abs(alpha) > 1e-5:
-            int_M_cells = (10.0 ** (alpha * (M_hi_edges + 14.0)) - 10.0 ** (alpha * (M_lo_edges + 14.0))) / (alpha * ln10)
-        else:
-            int_M_cells = M_hi_edges - M_lo_edges
-
-        # Exact analytical time cell integrals int_{t_lo}^{t_hi} (t/90)^(-gamma) dt
         one_m_g = 1.0 - gamma
         if abs(one_m_g) > 1e-5:
             int_t_cells = (90.0 ** gamma) * (t_hi_edges ** one_m_g - t_lo_edges ** one_m_g) / one_m_g
         else:
             int_t_cells = (90.0 ** gamma) * np.log(t_hi_edges / t_lo_edges)
 
-        expected_n = float(R0 * np.sum((int_M_cells[:, None] * int_t_cells[None, :]) * n_eff_2d))
+        if fine_interp:
+            int_M_f = (10.0 ** (alpha * (m_nodes_f + 14.0))) * dm_step_f
+            expected_n = float(R0 * np.sum((int_M_f[:, None] * int_t_cells[None, :]) * neff_fine))
+        else:
+            if abs(alpha) > 1e-5:
+                int_M_cells = (10.0 ** (alpha * (M_hi_edges + 14.0)) - 10.0 ** (alpha * (M_lo_edges + 14.0))) / (alpha * ln10)
+            else:
+                int_M_cells = M_hi_edges - M_lo_edges
+            expected_n = float(R0 * np.sum((int_M_cells[:, None] * int_t_cells[None, :]) * n_eff_2d))
+
         if not np.isfinite(expected_n) or expected_n <= 0:
             return -np.inf
         return ll_ev - expected_n
 
     nwalkers, ndim = 24, 3
-    # Seed BOTH NumPy Generator and legacy global RNG used internally by emcee for bit-exact reproducibility
     np.random.seed(seed)
     rng = np.random.default_rng(seed)
     p0 = np.array([-3.1, 0.32, 0.85]) + rng.normal(0.0, [0.2, 0.08, 0.15], size=(nwalkers, ndim))
@@ -379,16 +408,21 @@ def fit_2d_poisson_iin_mcmc(
     R0_s, al_s, ga_s = 10.0 ** chain[:, 0], chain[:, 1], chain[:, 2]
 
     def integrate_N(M_lo, M_hi, t_lo, t_hi):
-        ln10 = np.log(10.0)
         int_M = np.where(np.abs(al_s) > 1e-4, (10.0 ** (al_s * (M_hi + 14.0)) - 10.0 ** (al_s * (M_lo + 14.0))) / (al_s * ln10), M_hi - M_lo)
         one_m_g = 1.0 - ga_s
         int_t = np.where(np.abs(one_m_g) > 1e-4, (90.0 ** ga_s) * (t_hi ** one_m_g - t_lo ** one_m_g) / one_m_g, (90.0 ** ga_s) * np.log(t_hi / t_lo))
         return R0_s * int_M * int_t
 
+    N_90_m16 = integrate_N(-17.5, -16.0, 3.0, 90.0)
+    N_90_m15 = integrate_N(-17.5, -15.0, 3.0, 90.0)
     N_90_m14 = integrate_N(-17.5, -14.0, 3.0, 90.0)
-    N_365_m14 = integrate_N(-17.5, -14.0, 3.0, 365.0)
     N_90_m13 = integrate_N(-17.5, -13.0, 3.0, 90.0)
+    N_365_m16 = integrate_N(-17.5, -16.0, 3.0, 365.0)
+    N_365_m15 = integrate_N(-17.5, -15.0, 3.0, 365.0)
+    N_365_m14 = integrate_N(-17.5, -14.0, 3.0, 365.0)
     N_365_m13 = integrate_N(-17.5, -13.0, 3.0, 365.0)
+    N_730_m15 = integrate_N(-17.5, -15.0, 3.0, 730.0)
+    N_730_m14 = integrate_N(-17.5, -14.0, 3.0, 730.0)
     N_730_m13 = integrate_N(-17.5, -13.0, 3.0, 730.0)
 
     def qstat(arr):
@@ -398,27 +432,234 @@ def fit_2d_poisson_iin_mcmc(
             "ci95": [round(float(np.quantile(arr, 0.025)), 4), round(float(np.quantile(arr, 0.975)), 4)],
         }
 
-    return {
+    # Posterior-predictive Poisson deviance goodness-of-fit (2D 5x5 grid + marginals) & (M, |t|) separability test
+    obs_grid = np.zeros_like(n_eff_2d, dtype=int)
+    for m_ev, t_ev in zip(det_M, np.abs(det_t)):
+        mi = np.where((m_ev >= M_lo_edges) & (m_ev < M_hi_edges))[0]
+        ti = np.where((t_ev >= t_lo_edges) & (t_ev < t_hi_edges))[0]
+        if len(mi) == 1 and len(ti) == 1:
+            obs_grid[mi[0], ti[0]] += 1
+
+    def poiss_dev(y_arr, lam_arr):
+        lam_c = np.maximum(lam_arr, 1e-12)
+        term = np.where(y_arr > 0, y_arr * np.log(np.maximum(y_arr, 1e-12) / lam_c), 0.0)
+        return float(2.0 * np.sum(term - (y_arr - lam_c)))
+
+    rng_ppc = np.random.default_rng(seed + 999)
+    n_ppc = min(2000, len(chain))
+    ppc_idx = rng_ppc.choice(len(chain), size=n_ppc, replace=False)
+    d2_o, d2_r, dm_o, dm_r, dt_o, dt_r = [], [], [], [], [], []
+    for k in ppc_idx:
+        R0_k, al_k, ga_k = 10.0 ** chain[k, 0], chain[k, 1], chain[k, 2]
+        iM_k = (10.0 ** (al_k * (M_hi_edges + 14.0)) - 10.0 ** (al_k * (M_lo_edges + 14.0))) / (al_k * ln10) if abs(al_k) > 1e-5 else (M_hi_edges - M_lo_edges)
+        iT_k = (90.0 ** ga_k) * (t_hi_edges ** (1.0 - ga_k) - t_lo_edges ** (1.0 - ga_k)) / (1.0 - ga_k) if abs(1.0 - ga_k) > 1e-5 else (90.0 ** ga_k) * np.log(t_hi_edges / t_lo_edges)
+        lam_k = R0_k * (iM_k[:, None] * iT_k[None, :]) * n_eff_2d
+        yrep = rng_ppc.poisson(np.maximum(lam_k, 0.0))
+        d2_o.append(poiss_dev(obs_grid, lam_k)); d2_r.append(poiss_dev(yrep, lam_k))
+        dm_o.append(poiss_dev(obs_grid.sum(axis=1), lam_k.sum(axis=1))); dm_r.append(poiss_dev(yrep.sum(axis=1), lam_k.sum(axis=1)))
+        dt_o.append(poiss_dev(obs_grid.sum(axis=0), lam_k.sum(axis=0))); dt_r.append(poiss_dev(yrep.sum(axis=0), lam_k.sum(axis=0)))
+    rho_mt, p_mt = stats.spearmanr(det_M, np.abs(det_t))
+
+    res = {
         "n_events_fit": int(len(det_M)),
         "n_steps": int(n_steps),
+        "fine_interp": bool(fine_interp),
         "acceptance_fraction": round(float(np.mean(sampler.acceptance_fraction)), 3),
         "split_half_z_diff": [round(float(x), 4) for x in diff_means],
+        "ppc_goodness_of_fit": {
+            "p_ppc_2d_5x5_deviance": round(float(np.mean(np.array(d2_r) >= np.array(d2_o))), 3),
+            "p_ppc_marginal_M": round(float(np.mean(np.array(dm_r) >= np.array(dm_o))), 3),
+            "p_ppc_marginal_t": round(float(np.mean(np.array(dt_r) >= np.array(dt_o))), 3),
+            "separability_spearman_rho_M_t": round(float(rho_mt), 3),
+            "separability_spearman_p": round(float(p_mt), 3),
+        },
         "log10_R0": qstat(chain[:, 0]),
         "alpha_mag_slope": qstat(al_s),
         "gamma_time_index": qstat(ga_s),
         "P_gamma_gt_0": round(float(np.mean(ga_s > 0.0)), 5),
         "P_alpha_gt_0": round(float(np.mean(al_s > 0.0)), 5),
         "rate_ratio_30d_vs_300d": qstat(10.0 ** ga_s),
+        "f_occ_poisson_W90_Mle16": qstat(1.0 - np.exp(-N_90_m16)),
+        "f_occ_poisson_W90_Mle15": qstat(1.0 - np.exp(-N_90_m15)),
         "E_N_W90_Mle14": qstat(N_90_m14),
         "f_occ_poisson_W90_Mle14": qstat(1.0 - np.exp(-N_90_m14)),
-        "E_N_W365_Mle14": qstat(N_365_m14),
-        "f_occ_poisson_W365_Mle14": qstat(1.0 - np.exp(-N_365_m14)),
         "E_N_W90_Mle13": qstat(N_90_m13),
         "f_occ_poisson_W90_Mle13": qstat(1.0 - np.exp(-N_90_m13)),
+        "f_occ_poisson_W365_Mle16": qstat(1.0 - np.exp(-N_365_m16)),
+        "f_occ_poisson_W365_Mle15": qstat(1.0 - np.exp(-N_365_m15)),
+        "E_N_W365_Mle14": qstat(N_365_m14),
+        "f_occ_poisson_W365_Mle14": qstat(1.0 - np.exp(-N_365_m14)),
         "E_N_W365_Mle13": qstat(N_365_m13),
         "f_occ_poisson_W365_Mle13": qstat(1.0 - np.exp(-N_365_m13)),
+        "f_occ_poisson_W730_Mle14": qstat(1.0 - np.exp(-N_730_m14)),
         "f_occ_poisson_W730_Mle13": qstat(1.0 - np.exp(-N_730_m13)),
     }
+    if return_draws:
+        draws = {
+            ("W90", -15.0): 1.0 - np.exp(-N_90_m15),
+            ("W90", -14.0): 1.0 - np.exp(-N_90_m14),
+            ("W90", -13.0): 1.0 - np.exp(-N_90_m13),
+            ("W365", -15.0): 1.0 - np.exp(-N_365_m15),
+            ("W365", -14.0): 1.0 - np.exp(-N_365_m14),
+            ("W365", -13.0): 1.0 - np.exp(-N_365_m13),
+            ("W730", -15.0): 1.0 - np.exp(-N_730_m15),
+            ("W730", -14.0): 1.0 - np.exp(-N_730_m14),
+            ("W730", -13.0): 1.0 - np.exp(-N_730_m13),
+        }
+        return res, draws
+    return res
+
+
+def fit_2d_poisson_piecewise_time_iin_mcmc(
+    det_M: np.ndarray, det_t: np.ndarray, M_centers: np.ndarray,
+    t_edges: np.ndarray, n_eff_2d: np.ndarray, n_steps: int = 2500, seed: int = 42,
+) -> dict:
+    """
+    Non-parametric piecewise-time 2D Poisson MCMC cross-check for Type IIn SNe:
+    relaxes the parametric (|t|/90)^(-gamma) form into 3 independent constant-rate
+    macro-intervals: W90=[3,90] d, W365_90=[90,365] d, W730_365=[365,730] d,
+    with shared luminosity slope alpha and Jeffreys-like Gamma(0.5, 0) rate priors.
+    Guarantees strict nested-window monotonicity f(W90) <= f(W365) <= f(W730).
+    """
+    dM = float(M_centers[1] - M_centers[0])
+    M_lo = M_centers - 0.5 * dM
+    M_hi = M_centers + 0.5 * dM
+    t_durs = t_edges[1:] - t_edges[:-1]  # [27, 60, 90, 185, 365]
+    exp_w90 = n_eff_2d[:, 0] * t_durs[0] + n_eff_2d[:, 1] * t_durs[1]
+    exp_mid = n_eff_2d[:, 2] * t_durs[2] + n_eff_2d[:, 3] * t_durs[3]
+    exp_far = n_eff_2d[:, 4] * t_durs[4]
+
+    abs_t = np.abs(det_t)
+    m_w90 = det_M[abs_t < 90.0]
+    m_mid = det_M[(abs_t >= 90.0) & (abs_t < 365.0)]
+    m_far = det_M[abs_t >= 365.0]
+    ln10 = np.log(10.0)
+
+    def log_prob(theta):
+        lr1, lr2, lr3, alpha = theta
+        if not (-7.0 < lr1 < -1.0 and -8.0 < lr2 < -1.0 and -8.0 < lr3 < -1.0 and -0.2 < alpha < 1.5):
+            return -np.inf
+        r1, r2, r3 = 10.0 ** lr1, 10.0 ** lr2, 10.0 ** lr3
+        lp_prior = 0.5 * ln10 * (lr1 + lr2 + lr3)
+        if abs(alpha) > 1e-5:
+            int_M_c = (10.0 ** (alpha * (M_hi + 14.0)) - 10.0 ** (alpha * (M_lo + 14.0))) / (alpha * ln10)
+        else:
+            int_M_c = M_hi - M_lo
+        ll = (
+            np.sum(np.log(r1) + alpha * ln10 * (m_w90 + 14.0))
+            + np.sum(np.log(r2) + alpha * ln10 * (m_mid + 14.0))
+            + np.sum(np.log(r3) + alpha * ln10 * (m_far + 14.0))
+        )
+        exp_n = float(r1 * np.sum(int_M_c * exp_w90) + r2 * np.sum(int_M_c * exp_mid) + r3 * np.sum(int_M_c * exp_far))
+        if not np.isfinite(exp_n) or exp_n <= 0:
+            return -np.inf
+        return float(lp_prior + ll - exp_n)
+
+    np.random.seed(seed)
+    rng = np.random.default_rng(seed)
+    p0 = np.array([-2.8, -3.7, -3.8, 0.32]) + rng.normal(0.0, [0.2, 0.2, 0.2, 0.08], size=(32, 4))
+    smp = emcee.EnsembleSampler(32, 4, log_prob)
+    smp.run_mcmc(p0, n_steps, progress=False)
+    ch = smp.get_chain(discard=800, flat=True)
+    r1s, r2s, r3s, als = 10.0 ** ch[:, 0], 10.0 ** ch[:, 1], 10.0 ** ch[:, 2], ch[:, 3]
+
+    def qstat(arr):
+        return {
+            "median": round(float(np.median(arr)), 4),
+            "ci68": [round(float(np.quantile(arr, 0.15865)), 4), round(float(np.quantile(arr, 0.84135)), 4)],
+            "ci95": [round(float(np.quantile(arr, 0.025)), 4), round(float(np.quantile(arr, 0.975)), 4)],
+        }
+
+    def f_win(Mlim, w_type):
+        iM = np.where(np.abs(als) > 1e-4,
+                      (10.0 ** (als * (Mlim + 14.0)) - 10.0 ** (als * (-17.5 + 14.0))) / (als * ln10),
+                      Mlim - (-17.5))
+        if w_type == "W90":
+            N = r1s * 87.0 * iM
+        elif w_type == "W365":
+            N = (r1s * 87.0 + r2s * 275.0) * iM
+        else:
+            N = (r1s * 87.0 + r2s * 275.0 + r3s * 365.0) * iM
+        return 1.0 - np.exp(-N)
+
+    return {
+        "n_events_by_interval": {"W90": int(len(m_w90)), "W365_90": int(len(m_mid)), "W730_365": int(len(m_far))},
+        "alpha_mag_slope": qstat(als),
+        "rate_ratio_W90_vs_W365_90": qstat(r1s / r2s),
+        "rate_ratio_W90_vs_W730_365": qstat(r1s / r3s),
+        "f_occ_piecewise_W90_Mle14": qstat(f_win(-14.0, "W90")),
+        "f_occ_piecewise_W365_Mle14": qstat(f_win(-14.0, "W365")),
+        "f_occ_piecewise_W730_Mle14": qstat(f_win(-14.0, "W730")),
+        "f_occ_piecewise_W90_Mle13": qstat(f_win(-13.0, "W90")),
+        "f_occ_piecewise_W365_Mle13": qstat(f_win(-13.0, "W365")),
+    }
+
+
+def replicate_strotjohann21_fig8(usable: pd.DataFrame, lc_by_sn: dict) -> pd.DataFrame:
+    """
+    Directly replicate Strotjohann et al. (2021, arXiv:2010.11196, Sec. IV.2 & Fig. 8)
+    per-SN fraction estimator for long-lasting (>=30 d) r-band precursors within [-90, 0] d:
+      - Bin each S21 Type IIn r-band light curve into 30-day bins: [-90,-60], [-60,-30], [-30,-1]
+      - Require >=2 bins with data; assign each SN its second-deepest 5-sigma limiting magnitude
+      - For each threshold M_thr, divide detected SNe (with M_det <= M_thr) by all SNe with
+        effective limiting magnitude deeper than or equal to M_thr; report 95% Wilson CI.
+    """
+    s21_iin = usable[(usable["subtype"] == "IIn") & (usable["lc_source"] == "S21")].reset_index(drop=True)
+    sn_rows = []
+    for _, r in s21_iin.iterrows():
+        g = lc_by_sn[r["ztf_short"]]
+        gr = g[(g["band"] == "r") & (g["dt"] >= -90.0) & (g["dt"] <= -1.0)]
+        dm = float(r["dm_planck18"])
+        bin_lims, bin_det_mags = [], []
+        for blo, bhi in [(-90.0, -60.0), (-60.0, -30.0), (-30.0, -1.0)]:
+            sub = gr[(gr["dt"] >= blo) & (gr["dt"] < bhi)]
+            if len(sub) >= 1:
+                w = 1.0 / (sub["eflux_mgy"].values ** 2)
+                sig = float(np.sqrt(1.0 / np.sum(w) + float(np.mean(sub["sys_mgy"].values)) ** 2))
+                fbar = float(np.sum(w * sub["flux_mgy"].values) / np.sum(w))
+                mlim = float(-2.5 * np.log10(5.0 * sig) - dm)
+                bin_lims.append(mlim)
+                if fbar / sig >= 5.0 and fbar > 0 and bool(r["in_s21_table4"]):
+                    bin_det_mags.append(float(-2.5 * np.log10(fbar) - dm))
+        if len(bin_lims) >= 2:
+            bl_sorted = sorted(bin_lims)
+            sn_rows.append({
+                "iau_name": r["iau_name"],
+                "z": float(r["z"]),
+                "eff_lim_M": bl_sorted[-2],
+                "det_M": min(bin_det_mags) if bin_det_mags else np.nan,
+            })
+    df_f8 = pd.DataFrame(sn_rows)
+    out = []
+    s21_pub = {
+        -16.0: "4% (1.1-14%, 95% CI)",
+        -15.0: "~10% (Fig. 8)",
+        -14.0: "not tabulated (Fig. 8 curve)",
+        -13.5: "not tabulated (Fig. 8 curve)",
+        -13.0: "25% (5-69%, 95% CI)",
+    }
+    for Mthr in [-16.0, -15.0, -14.0, -13.5, -13.0]:
+        sens = df_f8[df_f8["eff_lim_M"] >= Mthr]
+        dets = sens[sens["det_M"] <= Mthr]
+        n_s, k_d = len(sens), len(dets)
+        if n_s > 0:
+            lo, hi = binom_conf_interval(k_d, n_s, confidence_level=0.95, interval="wilson")
+            frac = k_d / n_s
+            z_med = float(sens["z"].median())
+        else:
+            lo, hi, frac, z_med = 0.0, 1.0, np.nan, np.nan
+        out.append({
+            "M_lim": Mthr,
+            "s21_published_W90": s21_pub[Mthr],
+            "s21_repl_k": int(k_d),
+            "s21_repl_N": int(n_s),
+            "s21_repl_z_med": round(z_med, 4) if np.isfinite(z_med) else np.nan,
+            "s21_repl_frac": round(float(frac), 4) if np.isfinite(frac) else np.nan,
+            "s21_repl_wilson95_lo": round(float(lo), 4),
+            "s21_repl_wilson95_hi": round(float(hi), 4),
+            "s21_repl_dets": ";".join(dets["iau_name"].tolist()),
+        })
+    return pd.DataFrame(out)
 
 
 def main():
@@ -426,14 +667,24 @@ def main():
     self_test_quadrature()
     print("[SelfTest] Prior-quantile Beta quadrature verified against scipy.stats.beta (<2e-3)!")
 
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    default_base = os.path.dirname(script_dir)
+
     ap = argparse.ArgumentParser()
-    ap.add_argument("--root", default=".")
+    ap.add_argument("--base-dir", default=default_base)
+    ap.add_argument("--root", default=None)
     ap.add_argument("--n-inj", type=int, default=200)
     ap.add_argument("--seed", type=int, default=20261226)
     args = ap.parse_args()
 
-    sub_data = os.path.join(args.root, "submission", "PC-004027", "data")
-    sub_res = os.path.join(args.root, "submission", "PC-004027", "results")
+    base_dir = args.base_dir
+    if args.root is not None:
+        cand = os.path.join(args.root, "submission")
+        if os.path.isdir(cand):
+            base_dir = cand
+
+    sub_data = os.path.join(base_dir, "data")
+    sub_res = os.path.join(base_dir, "results")
     os.makedirs(sub_res, exist_ok=True)
 
     df_master = pd.read_csv(os.path.join(sub_data, "master_sn_catalog.csv"))
@@ -512,7 +763,8 @@ def main():
     print(f"[Verify] Recovered {s21_rec}/19 Strotjohann+21 Table 4 precursors!")
 
     def get_y_vector(sub_df: pd.DataFrame, wname: str, M_lo: float, M_hi: float,
-                     include_2019mge: bool = False, include_all_b23_cands: bool = False,
+                     include_2019mge: bool = False, include_2020ykb: bool = False,
+                     include_all_b23_cands: bool = False,
                      include_s21_unvetted: bool = False, snr_thr: float = 5.0) -> np.ndarray:
         """Binary indicator for vetted detections with M_lo <= best_M <= M_hi."""
         y = np.zeros(len(sub_df), dtype=int)
@@ -534,6 +786,9 @@ def main():
             else:
                 if z == "19abjioie":
                     if include_2019mge or include_all_b23_cands:
+                        y[idx] = 1
+                elif z == "20acocohy":
+                    if include_2020ykb or include_all_b23_cands:
                         y[idx] = 1
                 elif include_all_b23_cands:
                     y[idx] = 1
@@ -595,12 +850,16 @@ def main():
     det_t_arr = np.array(det_t_list, dtype=float)
 
     mcmc_1000 = fit_2d_poisson_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=1000, seed=42)
-    mcmc_2000 = fit_2d_poisson_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=2000, seed=42)
+    mcmc_2000, mcmc_2000_draws = fit_2d_poisson_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=2000, seed=42, return_draws=True)
     mcmc_4000 = fit_2d_poisson_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=4000, seed=42)
+    mcmc_fine = fit_2d_poisson_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=2000, seed=42, fine_interp=True)
+    mcmc_piecewise = fit_2d_poisson_piecewise_time_iin_mcmc(det_M_arr, det_t_arr, M_centers_2d, t_edges_2d, n_eff_2d, n_steps=2500, seed=42)
     alpha_lf_base = float(mcmc_2000["alpha_mag_slope"]["median"])
     print(f"[MCMC] alpha_LF={alpha_lf_base:.3f} (68% CI {mcmc_2000['alpha_mag_slope']['ci68']}), "
           f"gamma={mcmc_2000['gamma_time_index']['median']:.3f} (68% CI {mcmc_2000['gamma_time_index']['ci68']}), "
-          f"P(gamma>0)={mcmc_2000['P_gamma_gt_0']}, f_IIn_Poisson(W365, <=-14)={mcmc_2000['f_occ_poisson_W365_Mle14']['median']}")
+          f"P(gamma>0)={mcmc_2000['P_gamma_gt_0']}, "
+          f"f_IIn_Poisson(W90, <=-14)={mcmc_2000['f_occ_poisson_W90_Mle14']['median']}, "
+          f"f_IIn_Poisson(W365, <=-14)={mcmc_2000['f_occ_poisson_W365_Mle14']['median']}")
 
     # -------------------------------------------------------------------------
     # STEP 4: Luminosity-Consistent Hierarchical Occurrence Fractions
@@ -678,13 +937,18 @@ def main():
                 y_o = get_y_vector(usable[m_o], wname, -20.0, M_lim)
                 p_o = hierarchical_beta_posterior(y_o, eps_lf[m_o])
                 ct = subtype_contrast(p_iin, p_o, y_iin, eps_lf[m_iin], y_o, eps_lf[m_o])
+                ct2d = contrast_2d_vs_1d(mcmc_2000_draws[(wname, M_lim)], p_o)
                 contrast_rows.append({
                     "window": wname, "M_lim": M_lim, "tau_d": 30.0,
                     "compare": f"IIn vs {other}",
-                    "f_IIn_med": p_iin["median"], "f_other_med": p_o["median"],
+                    "f_IIn_med": p_iin["median"],
+                    "f_IIn_2D_med": round(float(np.median(mcmc_2000_draws[(wname, M_lim)])), 4),
+                    "f_other_med": p_o["median"],
                     "f_other_ul95_lf": p_o["ul95"],
                     "ln_BF10": ct["ln_BF10"], "P_IIn_gt_other": ct["P_IIn_gt_other"],
                     "ratio_med": ct["ratio_median"], "ratio_lo95": ct["ratio_ci95_lo"],
+                    "P_IIn_2D_gt_other": ct2d["P_IIn_2D_gt_other"],
+                    "ratio_2D_lo95": ct2d["ratio_2D_ci95_lo"],
                 })
     df_contrasts = pd.DataFrame(contrast_rows)
     df_contrasts.to_csv(os.path.join(sub_res, "subtype_contrasts.csv"), index=False)
@@ -700,7 +964,7 @@ def main():
     mags_14 = [m for m in MAG_GRID if m <= -14.0]
 
     def eval_variant(axis, vname, eff_dict_14, snr_thr=5.0, alpha_lf=alpha_lf_base,
-                     pa=0.5, pb=0.5, pfa=0.0, inc_mge=False, inc_b23=False, inc_s21=False,
+                     pa=0.5, pb=0.5, pfa=0.0, inc_mge=False, inc_ykb=False, inc_b23=False, inc_s21=False,
                      n_grid=1000, min_eps_cut=0.0):
         eps_lf = compute_lf_weighted_eff(eff_dict_14, -14.0, alpha_lf)
         eps_bnd = eff_dict_14[-14.0]
@@ -710,7 +974,7 @@ def main():
                 m = m & (eps_bnd >= min_eps_cut)
             sub_df = usable[m]
             y = get_y_vector(sub_df, "W365", -20.0, -14.0,
-                             include_2019mge=inc_mge, include_all_b23_cands=inc_b23,
+                             include_2019mge=inc_mge, include_2020ykb=inc_ykb, include_all_b23_cands=inc_b23,
                              include_s21_unvetted=inc_s21, snr_thr=snr_thr)
             p = hierarchical_beta_posterior(y, eps_lf[m], p_fa=pfa, prior_a=pa, prior_b=pb, n_grid=n_grid)
             conv_rows.append({
@@ -766,7 +1030,8 @@ def main():
     eval_variant("prior", "Weak Beta(0.1,1)", base_ed, pa=0.1, pb=1.0)
     eval_variant("false_alarm", f"Empirical p_FA={fa_summary['W365']['p_fa_empirical']}", base_ed, pfa=fa_summary["W365"]["p_fa_empirical"])
     eval_variant("candidates", "Include SN2019mge (Flash II)", base_ed, inc_mge=True)
-    eval_variant("candidates", "Include all unvetted B23", base_ed, inc_mge=True, inc_b23=True)
+    eval_variant("candidates", "Include diff-img SN2019mge + SN2020ykb", base_ed, inc_mge=True, inc_ykb=True)
+    eval_variant("candidates", "Include all unvetted B23", base_ed, inc_mge=True, inc_ykb=True, inc_b23=True)
     eval_variant("candidates", "Include S21 cand SN2020cxu (IIn)", base_ed, inc_s21=True)
     for ng in [500, 1000, 2000]:
         eval_variant("posterior_grid", f"n_grid={ng}", base_ed, n_grid=ng)
@@ -777,7 +1042,90 @@ def main():
     print(df_sens[df_sens["subtype"].isin(["IIn", "II_nonflash", "II_flash"])].to_string(index=False))
 
     # -------------------------------------------------------------------------
-    # STEP 7: Volumetric CCSN Budget & Reguitti+24 / Ofek+14 Cross-Check
+    # STEP 6b: Explicit B23 Candidate Vetting & Both-Limit-Sets Table (W90 & W365)
+    # -------------------------------------------------------------------------
+    b23_cand_rows = []
+    b23_scenarios = [
+        ("strict_vetted_k0", "Strict vetted (0 B23 cands; excl. 2019ewb dipole, 2019mge nuclear, 2020ykb early-rise)", False, False, False),
+        ("diffimg_incl_2019mge", "Diff-img vetted: +SN 2019mge (Flash II); excl. 2019ewb dipole & 2020ykb early-rise", True, False, False),
+        ("diffimg_incl_2019mge_2020ykb", "Diff-img vetted: +SN 2019mge (Flash II) & +SN 2020ykb (non-flash II); excl. 2019ewb dipole", True, True, False),
+        ("all_unvetted_b23", "All unvetted B23 detections (+SN 2019ewb, +SN 2020ykb, +SN 2019mge)", True, True, True),
+    ]
+    for wname in ["W90", "W365"]:
+        eff_w = eff_table[(wname, 30.0)]
+        eps_lf = compute_lf_weighted_eff(eff_w, -14.0, alpha_lf_base)
+        eps_bnd = eff_w[-14.0]
+        m_iin = (usable["subtype"].values == "IIn")
+        y_iin = get_y_vector(usable[m_iin], wname, -20.0, -14.0)
+        p_iin = hierarchical_beta_posterior(y_iin, eps_lf[m_iin])
+        for sc_id, sc_desc, inc_mge, inc_ykb, inc_all in b23_scenarios:
+            for st, vol_w in [("II_nonflash", 0.45), ("II_flash", 0.25)]:
+                mask = (usable["subtype"].values == st)
+                y = get_y_vector(usable[mask], wname, -20.0, -14.0,
+                                 include_2019mge=inc_mge, include_2020ykb=inc_ykb,
+                                 include_all_b23_cands=inc_all)
+                p_lf = hierarchical_beta_posterior(y, eps_lf[mask])
+                p_bnd = hierarchical_beta_posterior(np.zeros(int(mask.sum()), dtype=int), eps_bnd[mask])
+                ct = subtype_contrast(p_iin, p_lf, y_iin, eps_lf[m_iin], y, eps_lf[mask])
+                ct2d = contrast_2d_vs_1d(mcmc_2000_draws[(wname, -14.0)], p_lf)
+                b23_cand_rows.append({
+                    "window": wname, "M_lim": -14.0, "tau_d": 30.0,
+                    "scenario": sc_id, "subtype": st, "N_sn": p_lf["n_sn"],
+                    "k_det": p_lf["k_det"], "N_eff_lf": p_lf["n_eff"],
+                    "f_med": p_lf["median"], "f_lo68": p_lf["ci68_lo"], "f_hi68": p_lf["ci68_hi"],
+                    "f_ul95_lf": p_lf["ul95"],
+                    "f_ul95_boundary": p_bnd["ul95"] if p_lf["k_det"] == 0 else np.nan,
+                    "vs_IIn_1D_lnBF10": ct["ln_BF10"],
+                    "vs_IIn_1D_P_gt": ct["P_IIn_gt_other"],
+                    "vs_IIn_1D_ratio_lo95": ct["ratio_ci95_lo"],
+                    "vs_IIn_2D_P_gt": ct2d["P_IIn_2D_gt_other"],
+                    "vs_IIn_2D_ratio_lo95": ct2d["ratio_2D_ci95_lo"],
+                    "vol_ccsn_ul95_pct": round(100.0 * vol_w * p_lf["ul95"], 2),
+                })
+    df_b23_cands = pd.DataFrame(b23_cand_rows)
+    df_b23_cands.to_csv(os.path.join(sub_res, "b23_candidate_limits.csv"), index=False)
+    print("\n=== B23 CANDIDATE VETTING & BOTH-LIMIT-SETS TABLE (W90 & W365, M<=-14, tau=30d) ===")
+    print(df_b23_cands.to_string(index=False))
+
+    # -------------------------------------------------------------------------
+    # STEP 6c: Direct Replication & Comparison vs Strotjohann+21 Fig. 8 (W90)
+    # -------------------------------------------------------------------------
+    df_s21_comp = replicate_strotjohann21_fig8(usable, lc_by_sn)
+    # Attach our 2D Poisson W90 & W365 and 1D W90 (tau=30d & 90d) side-by-side
+    p2d_w90_map = {
+        -16.0: mcmc_2000["f_occ_poisson_W90_Mle16"],
+        -15.0: mcmc_2000["f_occ_poisson_W90_Mle15"],
+        -14.0: mcmc_2000["f_occ_poisson_W90_Mle14"],
+        -13.0: mcmc_2000["f_occ_poisson_W90_Mle13"],
+    }
+    p2d_w365_map = {
+        -16.0: mcmc_2000["f_occ_poisson_W365_Mle16"],
+        -15.0: mcmc_2000["f_occ_poisson_W365_Mle15"],
+        -14.0: mcmc_2000["f_occ_poisson_W365_Mle14"],
+        -13.0: mcmc_2000["f_occ_poisson_W365_Mle13"],
+    }
+    comp_extra = []
+    for _, row in df_s21_comp.iterrows():
+        ml = float(row["M_lim"])
+        d2 = p2d_w90_map.get(ml)
+        d2y = p2d_w365_map.get(ml)
+        r1d_30 = df_rates[(df_rates["window"] == "W90") & (df_rates["M_lim"] == ml) & (df_rates["tau_d"] == 30.0) & (df_rates["subtype"] == "IIn")]
+        r1d_90 = df_rates[(df_rates["window"] == "W90") & (df_rates["M_lim"] == ml) & (df_rates["tau_d"] == 90.0) & (df_rates["subtype"] == "IIn")]
+        comp_extra.append({
+            "our_2D_Poisson_W90_med": d2["median"] if d2 else np.nan,
+            "our_2D_Poisson_W90_ci95_lo": d2["ci95"][0] if d2 else np.nan,
+            "our_2D_Poisson_W90_ci95_hi": d2["ci95"][1] if d2 else np.nan,
+            "our_2D_Poisson_W365_med": d2y["median"] if d2y else np.nan,
+            "our_1D_W90_tau30_med": float(r1d_30.iloc[0]["f_med"]) if len(r1d_30) > 0 else np.nan,
+            "our_1D_W90_tau90_med": float(r1d_90.iloc[0]["f_med"]) if len(r1d_90) > 0 else np.nan,
+        })
+    df_s21_comp = pd.concat([df_s21_comp, pd.DataFrame(comp_extra)], axis=1)
+    df_s21_comp.to_csv(os.path.join(sub_res, "strotjohann21_comparison.csv"), index=False)
+    print("\n=== STROTJOHANN+21 FIG. 8 REPLICATION & ESTIMATOR COMPARISON ===")
+    print(df_s21_comp.to_string(index=False))
+
+    # -------------------------------------------------------------------------
+    # STEP 7: Volumetric CCSN Budget & Reguitti+24 / Strotjohann+21 Cross-Check
     # -------------------------------------------------------------------------
     def get_row(w, M, tau, st):
         return df_rates[(df_rates["window"] == w) & (df_rates["M_lim"] == M) & (df_rates["tau_d"] == tau) & (df_rates["subtype"] == st)].iloc[0]
@@ -791,11 +1139,22 @@ def main():
     r_ibn_365_14 = get_row("W365", -14.0, 30.0, "Ibn")
 
     # Local volume-limited CCSN fractions: IIn ~ 6%, Ibn ~ 1%, II_nonflash ~ 45%, II_flash ~ 25%
-    vol_iin = [round(100 * 0.06 * float(r_iin_365_14[k]), 2) for k in ("f_med", "f_lo68", "f_hi68")]
+    vol_iin_2d = [
+        round(100 * 0.06 * float(mcmc_2000["f_occ_poisson_W365_Mle14"]["median"]), 2),
+        round(100 * 0.06 * float(mcmc_2000["f_occ_poisson_W365_Mle14"]["ci68"][0]), 2),
+        round(100 * 0.06 * float(mcmc_2000["f_occ_poisson_W365_Mle14"]["ci68"][1]), 2),
+    ]
+    vol_iin_1d = [round(100 * 0.06 * float(r_iin_365_14[k]), 2) for k in ("f_med", "f_lo68", "f_hi68")]
     vol_ibn_ul = round(100 * 0.01 * float(r_ibn_365_14["f_ul95_lf"]), 2)
     vol_iinf_ul = round(100 * 0.45 * float(r_iinf_365_14["f_ul95_lf"]), 2)
     vol_iifl_ul = round(100 * 0.25 * float(r_iifl_365_14["f_ul95_lf"]), 2)
     vol_iinf_bnd_ul = round(100 * 0.45 * float(r_iinf_365_14["f_ul95_boundary"]), 2)
+    # Candidate-inclusive volumetric ULs (W365)
+    b23_w365_amb = df_b23_cands[(df_b23_cands["window"] == "W365") & (df_b23_cands["scenario"] == "diffimg_incl_2019mge_2020ykb")]
+    b23_w365_unv = df_b23_cands[(df_b23_cands["window"] == "W365") & (df_b23_cands["scenario"] == "all_unvetted_b23")]
+    vol_iinf_ul_ykb = float(b23_w365_amb[b23_w365_amb["subtype"] == "II_nonflash"]["vol_ccsn_ul95_pct"].iloc[0])
+    vol_iinf_ul_unv = float(b23_w365_unv[b23_w365_unv["subtype"] == "II_nonflash"]["vol_ccsn_ul95_pct"].iloc[0])
+    vol_iifl_ul_mge = float(b23_w365_amb[b23_w365_amb["subtype"] == "II_flash"]["vol_ccsn_ul95_pct"].iloc[0])
 
     summary_out = {
         "runtime_sec": round(time.time() - t_start, 1),
@@ -804,10 +1163,21 @@ def main():
         "s21_table4_recovery": f"{s21_rec}/19",
         "lf_slope_used_for_cumulative_weighting": round(alpha_lf_base, 4),
         "false_alarm_calibration": fa_summary,
+        "headline_IIn_consistent_2D_Poisson_Mle14_tau30": {
+            "W90": mcmc_2000["f_occ_poisson_W90_Mle14"],
+            "W365": mcmc_2000["f_occ_poisson_W365_Mle14"],
+            "W730": mcmc_2000["f_occ_poisson_W730_Mle14"],
+        },
+        "headline_IIn_consistent_1D_uniform_Mle14_tau30": {
+            "W90": get_row("W90", -14.0, 30.0, "IIn").to_dict(),
+            "W365": get_row("W365", -14.0, 30.0, "IIn").to_dict(),
+        },
         "headline_W365_Mle14_tau30": {st: get_row("W365", -14.0, 30.0, st).to_dict() for st in SUBTYPES},
         "headline_W90_Mle14_tau30": {st: get_row("W90", -14.0, 30.0, st).to_dict() for st in SUBTYPES},
         "headline_W365_Mle13_tau30": {st: get_row("W365", -13.0, 30.0, st).to_dict() for st in SUBTYPES},
         "headline_W730_Mle13_tau30": {st: get_row("W730", -13.0, 30.0, st).to_dict() for st in SUBTYPES},
+        "b23_candidate_limits_W90_W365": df_b23_cands.to_dict(orient="records"),
+        "strotjohann21_fig8_comparison": df_s21_comp.to_dict(orient="records"),
         "reguitti24_crosscheck": {
             "reguitti24_raw_observed_fraction": "7/24 = 29.2% (bona-fide z<0.015 SNe IIn, up to 10 yr archival baseline)",
             "reguitti24_control_time_td_over_tc": "median 0.22 (range 0.15-0.30) over M=-11.5 to -15",
@@ -827,22 +1197,30 @@ def main():
                 "f_med": float(r_iin_730_13["f_med"]),
                 "ci68": [float(r_iin_730_13["f_lo68"]), float(r_iin_730_13["f_hi68"])],
             },
+            "our_2D_Poisson_IIn_W90_Mle14": mcmc_2000["f_occ_poisson_W90_Mle14"],
             "our_2D_Poisson_IIn_W365_Mle14": mcmc_2000["f_occ_poisson_W365_Mle14"],
+            "our_2D_Poisson_IIn_W90_Mle13": mcmc_2000["f_occ_poisson_W90_Mle13"],
             "our_2D_Poisson_IIn_W365_Mle13": mcmc_2000["f_occ_poisson_W365_Mle13"],
             "our_2D_Poisson_IIn_W730_Mle13": mcmc_2000["f_occ_poisson_W730_Mle13"],
         },
         "volumetric_ccsn_budget_W365_Mle14_tau30": {
-            "IIn_contribution_pct_of_CCSNe": vol_iin,
+            "IIn_contribution_2D_Poisson_pct_of_CCSNe": vol_iin_2d,
+            "IIn_contribution_1D_uniform_pct_of_CCSNe": vol_iin_1d,
             "Ibn_ul95_pct_of_CCSNe": vol_ibn_ul,
-            "II_nonflash_ul95_lf_pct_of_CCSNe": vol_iinf_ul,
-            "II_nonflash_ul95_boundary_pct_of_CCSNe": vol_iinf_bnd_ul,
-            "II_flash_ul95_lf_pct_of_CCSNe": vol_iifl_ul,
+            "II_nonflash_ul95_lf_k0_pct_of_CCSNe": vol_iinf_ul,
+            "II_nonflash_ul95_boundary_k0_pct_of_CCSNe": vol_iinf_bnd_ul,
+            "II_nonflash_ul95_lf_incl_2020ykb_pct_of_CCSNe": vol_iinf_ul_ykb,
+            "II_nonflash_ul95_lf_all_unvetted_pct_of_CCSNe": vol_iinf_ul_unv,
+            "II_flash_ul95_lf_k0_pct_of_CCSNe": vol_iifl_ul,
+            "II_flash_ul95_lf_incl_2019mge_pct_of_CCSNe": vol_iifl_ul_mge,
             "tsuna24_close_CO_binary_prediction_pct_of_CCSNe": "1.0 - 10.0% total CO binaries (~1% bright IIn + ~0.1% Ibn)",
         },
         "poisson_2d_mcmc_IIn": {
             "n_steps_1000": mcmc_1000,
             "n_steps_2000_baseline": mcmc_2000,
             "n_steps_4000_convergence": mcmc_4000,
+            "n_steps_2000_fine_interp_check": mcmc_fine,
+            "piecewise_time_nonparametric_check": mcmc_piecewise,
             "n_eff_2d_grid": {
                 "M_centers": M_centers_2d.tolist(),
                 "t_edges_d": t_edges_2d.tolist(),

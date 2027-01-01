@@ -35,10 +35,10 @@ color,g-r=+1.0 (cool/reddened),IIn,132,13,23.88,0.521,0.4036,0.6512,0.7403
 color,g-r=+1.0 (cool/reddened),II_nonflash,98,0,41.43,0.0055,0.0005,0.0239,0.0458
 color,g-r=+1.0 (cool/reddened),II_flash,33,0,14.61,0.0156,0.0014,0.067,0.1272
 color,g-r=+1.0 (cool/reddened),Ibn,12,0,4.2,0.0562,0.005,0.2365,0.4376
-noise_model,empirical_residual_bootstrap,IIn,132,13,27.51,0.4609,0.3562,0.5776,0.6578
-noise_model,empirical_residual_bootstrap,II_nonflash,98,0,44.44,0.0051,0.0005,0.0222,0.0427
-noise_model,empirical_residual_bootstrap,II_flash,33,0,15.63,0.0145,0.0013,0.0626,0.1188
-noise_model,empirical_residual_bootstrap,Ibn,12,0,4.63,0.0503,0.0045,0.2112,0.3897
+noise_model,empirical_residual_bootstrap,IIn,132,13,27.83,0.4576,0.3537,0.5736,0.6532
+noise_model,empirical_residual_bootstrap,II_nonflash,98,0,44.65,0.0051,0.0004,0.0221,0.0425
+noise_model,empirical_residual_bootstrap,II_flash,33,0,15.71,0.0145,0.0013,0.0622,0.1182
+noise_model,empirical_residual_bootstrap,Ibn,12,0,4.69,0.0497,0.0044,0.2088,0.3859
 snr_threshold,SNR>=4.5,IIn,132,13,29.75,0.4321,0.3335,0.5426,0.6187
 snr_threshold,SNR>=4.5,II_nonflash,98,0,47.04,0.0048,0.0004,0.021,0.0404
 snr_threshold,SNR>=4.5,II_flash,33,0,16.34,0.0139,0.0012,0.0599,0.1137
@@ -87,6 +87,10 @@ candidates,Include SN2019mge (Flash II),IIn,132,13,27.61,0.4606,0.356,0.5772,0.6
 candidates,Include SN2019mge (Flash II),II_nonflash,98,0,44.74,0.0051,0.0004,0.0221,0.0424
 candidates,Include SN2019mge (Flash II),II_flash,33,1,15.7,0.0733,0.0262,0.1563,0.2296
 candidates,Include SN2019mge (Flash II),Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
+candidates,Include diff-img SN2019mge + SN2020ykb,IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
+candidates,Include diff-img SN2019mge + SN2020ykb,II_nonflash,98,1,44.74,0.0261,0.0092,0.0567,0.0846
+candidates,Include diff-img SN2019mge + SN2020ykb,II_flash,33,1,15.7,0.0733,0.0262,0.1563,0.2296
+candidates,Include diff-img SN2019mge + SN2020ykb,Ibn,12,0,4.69,0.0498,0.0044,0.2096,0.3879
 candidates,Include all unvetted B23,IIn,132,13,27.61,0.4606,0.356,0.5772,0.6573
 candidates,Include all unvetted B23,II_nonflash,98,2,44.74,0.048,0.0229,0.0867,0.1194
 candidates,Include all unvetted B23,II_flash,33,1,15.7,0.0733,0.0262,0.1563,0.2296

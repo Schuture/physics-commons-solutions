@@ -1,0 +1,361 @@
+{
+  "targets": {
+    "SN2019mge_r": {
+      "key": "SN2019mge_r",
+      "iau_name": "SN2019mge",
+      "ztf_short": "19abjioie",
+      "subtype": "II_flash",
+      "filter": "zr",
+      "fields": "724",
+      "verdict": "confirmed_real_transient_nuclear_caveat",
+      "sci_n": 4,
+      "sci_ap_snr": 59.97,
+      "sci_pk_snr": 22.1,
+      "sci_wide_min": -2.8,
+      "sci_wide_pk": 22.1,
+      "sci_off_arcsec": 0.17,
+      "q_n": 15,
+      "q_ap_snr": -0.47,
+      "q_pk_snr": 1.83,
+      "q_wide_min": -2.48,
+      "q_wide_pk": 1.89,
+      "q_off_arcsec": NaN,
+      "pre_n": 25,
+      "pre_ap_snr": 9.55,
+      "pre_pk_snr": 8.47,
+      "pre_wide_min": -2.79,
+      "pre_wide_pk": 8.47,
+      "pre_off_arcsec": 0.2,
+      "sn_n": 8,
+      "sn_ap_snr": 39.12,
+      "sn_pk_snr": 33.21,
+      "sn_wide_min": -2.9,
+      "sn_wide_pk": 33.21,
+      "sn_off_arcsec": 0.15,
+      "pre_to_sn_arcsec": 0.15,
+      "summary": "Clean monopolar point source in 25 coadded ZTF r-band difference images (and 25 g-band images) with flat quiescent baseline and zero subtraction dipole, coincident with SN peak to 0.15 arcsec; remains subject to 0.14-0.17 arcsec host-nucleus proximity caveat."
+    },
+    "SN2019mge_g": {
+      "key": "SN2019mge_g",
+      "iau_name": "SN2019mge",
+      "ztf_short": "19abjioie",
+      "subtype": "II_flash",
+      "filter": "zg",
+      "fields": "724",
+      "verdict": "confirmed_real_transient_nuclear_caveat",
+      "sci_n": 4,
+      "sci_ap_snr": 31.1,
+      "sci_pk_snr": 10.56,
+      "sci_wide_min": -1.97,
+      "sci_wide_pk": 10.56,
+      "sci_off_arcsec": 0.26,
+      "q_n": 15,
+      "q_ap_snr": -1.07,
+      "q_pk_snr": 2.62,
+      "q_wide_min": -2.78,
+      "q_wide_pk": 2.62,
+      "q_off_arcsec": 0.71,
+      "pre_n": 25,
+      "pre_ap_snr": 4.0,
+      "pre_pk_snr": 3.04,
+      "pre_wide_min": -1.98,
+      "pre_wide_pk": 3.04,
+      "pre_off_arcsec": 1.17,
+      "sn_n": 8,
+      "sn_ap_snr": 49.14,
+      "sn_pk_snr": 42.58,
+      "sn_wide_min": -2.54,
+      "sn_wide_pk": 42.58,
+      "sn_off_arcsec": 0.18,
+      "pre_to_sn_arcsec": 1.32,
+      "summary": "Independent g-band confirmation of SN 2019mge red (g-r ~ +1.3) pre-SN transient."
+    },
+    "SN2019ewb_r": {
+      "key": "SN2019ewb_r",
+      "iau_name": "SN2019ewb",
+      "ztf_short": "19aatqzrb",
+      "subtype": "II_nonflash",
+      "filter": "zr",
+      "fields": "793",
+      "verdict": "rejected_host_subtraction_dipole",
+      "sci_n": 4,
+      "sci_ap_snr": 31.8,
+      "sci_pk_snr": 19.54,
+      "sci_wide_min": -0.06,
+      "sci_wide_pk": 41.92,
+      "sci_off_arcsec": 1.73,
+      "q_n": 15,
+      "q_ap_snr": -0.45,
+      "q_pk_snr": 2.21,
+      "q_wide_min": -2.16,
+      "q_wide_pk": 3.85,
+      "q_off_arcsec": NaN,
+      "pre_n": 25,
+      "pre_ap_snr": 4.52,
+      "pre_pk_snr": 3.23,
+      "pre_wide_min": -3.99,
+      "pre_wide_pk": 7.48,
+      "pre_off_arcsec": 1.92,
+      "sn_n": 8,
+      "sn_ap_snr": 38.92,
+      "sn_pk_snr": 32.88,
+      "sn_wide_min": -2.88,
+      "sn_wide_pk": 32.88,
+      "sn_off_arcsec": 0.21,
+      "pre_to_sn_arcsec": 2.08,
+      "summary": "Definitively rejected: 25 coadded r-band difference images show a strong positive-negative subtraction dipole across the bright inclined host galaxy core offset 1.92 arcsec north of the SN (matching the 1.73 arcsec host core offset, vs 0.21 arcsec for the SN peak)."
+    },
+    "SN2020ykb_g": {
+      "key": "SN2020ykb_g",
+      "iau_name": "SN2020ykb",
+      "ztf_short": "20acocohy",
+      "subtype": "II_nonflash",
+      "filter": "zg",
+      "fields": "253+254",
+      "verdict": "confirmed_real_flux_ambiguous_early_rise",
+      "sci_n": 4,
+      "sci_ap_snr": -0.23,
+      "sci_pk_snr": 2.44,
+      "sci_wide_min": -2.46,
+      "sci_wide_pk": 2.83,
+      "sci_off_arcsec": NaN,
+      "q_n": 11,
+      "q_ap_snr": 0.89,
+      "q_pk_snr": 1.95,
+      "q_wide_min": -2.3,
+      "q_wide_pk": 2.33,
+      "q_off_arcsec": NaN,
+      "pre_n": 5,
+      "pre_ap_snr": 5.43,
+      "pre_pk_snr": 2.62,
+      "pre_wide_min": -2.02,
+      "pre_wide_pk": 2.76,
+      "pre_off_arcsec": 0.05,
+      "sn_n": 8,
+      "sn_ap_snr": 17.5,
+      "sn_pk_snr": 9.53,
+      "sn_wide_min": -1.96,
+      "sn_wide_pk": 9.53,
+      "sn_off_arcsec": 0.09,
+      "pre_to_sn_arcsec": 0.11,
+      "summary": "Real faint point-source emission confirmed in fields 253 and 254 across both zg and zr (host-free background, 0.11 arcsec from SN peak) from -8.1 to -4.1 d (following flat zero baseline through -10.1 d) and continuing through -0.01 d directly into the +1 d SN rise; ambiguous between a short ~8 d precursor shelf and an early slow SN rise (late Bruch+23 EED)."
+    },
+    "SN2020ykb_r": {
+      "key": "SN2020ykb_r",
+      "iau_name": "SN2020ykb",
+      "ztf_short": "20acocohy",
+      "subtype": "II_nonflash",
+      "filter": "zr",
+      "fields": "253+254",
+      "verdict": "confirmed_real_flux_ambiguous_early_rise",
+      "sci_n": 4,
+      "sci_ap_snr": -0.75,
+      "sci_pk_snr": 3.27,
+      "sci_wide_min": -3.18,
+      "sci_wide_pk": 3.27,
+      "sci_off_arcsec": NaN,
+      "q_n": 9,
+      "q_ap_snr": 2.19,
+      "q_pk_snr": 2.19,
+      "q_wide_min": -2.61,
+      "q_wide_pk": 2.82,
+      "q_off_arcsec": NaN,
+      "pre_n": 3,
+      "pre_ap_snr": 4.22,
+      "pre_pk_snr": 2.37,
+      "pre_wide_min": -2.4,
+      "pre_wide_pk": 2.37,
+      "pre_off_arcsec": NaN,
+      "sn_n": 7,
+      "sn_ap_snr": 19.48,
+      "sn_pk_snr": 11.56,
+      "sn_wide_min": -1.78,
+      "sn_wide_pk": 11.56,
+      "sn_off_arcsec": 0.15,
+      "pre_to_sn_arcsec": NaN,
+      "summary": "Independent r-band confirmation of SN 2020ykb -8 to -4 d emission in fields 253 and 254."
+    }
+  },
+  "sn2019mge_robustness": {
+    "bump_25img_n_positive": 25,
+    "bump_25img_n_ge_2sigma": 24,
+    "bump_seeing_range_arcsec": [
+      1.38,
+      2.72
+    ],
+    "bump_seeing_pearson_r": -0.285,
+    "bump_seeing_pearson_p": 0.1675,
+    "epoch_bins": {
+      "m42_to_m30d": {
+        "n_exp": 24,
+        "flux_nMgy": 2.57,
+        "err_nMgy": 0.21,
+        "snr": 12.43
+      },
+      "m30_to_m20d": {
+        "n_exp": 11,
+        "flux_nMgy": 3.55,
+        "err_nMgy": 0.21,
+        "snr": 17.27
+      },
+      "m20_to_m10d": {
+        "n_exp": 10,
+        "flux_nMgy": 2.66,
+        "err_nMgy": 0.3,
+        "snr": 8.94
+      },
+      "m10_to_m1d": {
+        "n_exp": 7,
+        "flux_nMgy": 1.92,
+        "err_nMgy": 0.4,
+        "snr": 4.81
+      },
+      "m5p6_to_m4p5d_dip": {
+        "n_exp": 2,
+        "flux_nMgy": 0.3,
+        "err_nMgy": 0.68,
+        "snr": 0.45
+      },
+      "p0_to_p5d": {
+        "n_exp": 4,
+        "flux_nMgy": 4.47,
+        "err_nMgy": 0.38,
+        "snr": 11.66
+      }
+    },
+    "median_coadd_25img": {
+      "ap_snr": 8.32,
+      "pk_snr": 7.93,
+      "wide_min": -2.97,
+      "wide_pk": 7.93
+    }
+  },
+  "sn2019ewb_seeing_dipole_test": {
+    "n_epochs": 25,
+    "seeing_range_arcsec": [
+      1.92,
+      3.31
+    ],
+    "seeing_median_arcsec": 2.72,
+    "seeing_pearson_r": 0.616,
+    "seeing_pearson_p": 0.0011,
+    "seeing_spearman_rho": 0.656,
+    "seeing_spearman_p": 0.0004,
+    "good_seeing_lt2p5_n": 8,
+    "good_seeing_lt2p5_mean_ap_snr": 0.02,
+    "poor_seeing_ge2p5_n": 17,
+    "poor_seeing_ge2p5_mean_ap_snr": 2.2,
+    "median_coadd_25img": {
+      "ap_snr": 3.03,
+      "pk_snr": 3.6,
+      "wide_min": -3.93,
+      "wide_pk": 5.64
+    }
+  },
+  "sn2020ykb_diffimg_lc_summary": {
+    "baseline_m15_to_m10d": {
+      "n_exp": 7,
+      "flux_nMgy": 0.54,
+      "err_nMgy": 0.41,
+      "snr": 1.34
+    },
+    "pre_shelf_m8_to_m4d_all": {
+      "n_exp": 8,
+      "flux_nMgy": 2.35,
+      "err_nMgy": 0.27,
+      "snr": 8.67
+    },
+    "pre_shelf_m8_to_m4d_g": {
+      "n_exp": 5,
+      "flux_nMgy": 2.21,
+      "err_nMgy": 0.31,
+      "snr": 7.07
+    },
+    "pre_shelf_m8_to_m4d_r": {
+      "n_exp": 3,
+      "flux_nMgy": 2.75,
+      "err_nMgy": 0.54,
+      "snr": 5.09
+    },
+    "pre_shelf_m8_to_m4d_phot": {
+      "M_g_extcorr": -16.61,
+      "err_M_g": 0.15,
+      "M_r_extcorr": -16.82,
+      "err_M_r": 0.21,
+      "g_minus_r_0": 0.2,
+      "err_g_minus_r_0": 0.26
+    },
+    "at_eed_m0p1_to_0d": {
+      "n_exp": 4,
+      "flux_nMgy": 3.48,
+      "err_nMgy": 0.68,
+      "snr": 5.14
+    },
+    "post_eed_p0p9_to_p2d": {
+      "n_exp": 6,
+      "flux_nMgy": 13.44,
+      "err_nMgy": 0.82,
+      "snr": 16.33
+    }
+  },
+  "sn2020ykb_lc_model_comparison": {
+    "n_epochs_gr": 25,
+    "single_fireball_n2_band_scaled": {
+      "chi2": 115.56,
+      "dof": 22,
+      "chi2_red": 5.25,
+      "bic": 125.22,
+      "params": [
+        1.139,
+        -1.981,
+        0.968
+      ]
+    },
+    "single_free_powerlaw_band_scaled": {
+      "chi2": 82.41,
+      "dof": 21,
+      "chi2_red": 3.92,
+      "bic": 95.29,
+      "params": [
+        0.001,
+        -16.0,
+        3.342,
+        1.48
+      ]
+    },
+    "shelf_plus_n2_rise_band_scaled": {
+      "chi2": 42.37,
+      "dof": 20,
+      "chi2_red": 2.12,
+      "bic": 58.46,
+      "params": [
+        2.286,
+        -9.701,
+        1.35,
+        -1.313,
+        1.037
+      ]
+    },
+    "shelf_plus_n1_rise_band_scaled": {
+      "chi2": 35.84,
+      "dof": 20,
+      "chi2_red": 1.79,
+      "bic": 51.94,
+      "params": [
+        2.357,
+        -8.443,
+        6.726,
+        -0.256,
+        0.983
+      ]
+    },
+    "delta_bic_shelf_n2_vs_free_pl": -36.83,
+    "delta_bic_shelf_n1_vs_free_pl": -43.35,
+    "zg_only_n_epochs": 14,
+    "zg_only_free_pl_chi2": 60.97,
+    "zg_only_free_pl_bic": 68.89,
+    "zg_only_shelf_n2_chi2": 18.1,
+    "zg_only_shelf_n2_bic": 28.65,
+    "zg_only_delta_bic": -40.24
+  }
+}

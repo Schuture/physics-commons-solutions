@@ -6,7 +6,7 @@ forced-photometry catalog combining:
   - Bruch et al. (2023, ApJ 952, 119; VizieR J/ApJ/952/119; arXiv:2212.03313)
   - Schlafly & Finkbeiner (2011) Galactic reddening E(B-V) via IRSA Dust API
 
-Outputs (all in submission/PC-004027/):
+Outputs (relative to the submission directory):
   - data/master_sn_catalog.csv       : Unified per-SN metadata & forensic flags
   - data/unified_pre_lc.parquet      : Compact pre-explosion forced-photometry light curves
   - results/calibration_validation.json : Overlap calibration & extinction verification
@@ -158,14 +158,23 @@ def validate_overlap_extinction(s2: pd.DataFrame, b1: pd.DataFrame, ebv: pd.Data
 
 
 def main():
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    default_base = os.path.dirname(script_dir)
+
     ap = argparse.ArgumentParser()
     ap.add_argument("--refetch", action="store_true", help="Re-download raw catalogs from VizieR CfA")
-    ap.add_argument("--root", default=".", help="Workspace root directory")
+    ap.add_argument("--base-dir", default=default_base, help="Submission directory containing data/ and results/")
+    ap.add_argument("--root", default=None, help="Optional legacy workspace root directory")
     args = ap.parse_args()
 
-    tmp_data = os.path.join(args.root, ".tmp", "PC-004027", "data")
-    sub_data = os.path.join(args.root, "submission", "PC-004027", "data")
-    sub_res = os.path.join(args.root, "submission", "PC-004027", "results")
+    base_dir = args.base_dir
+    if args.root is not None:
+        cand = os.path.join(args.root, "submission")
+        if os.path.isdir(cand):
+            base_dir = cand
+    tmp_data = os.path.join(os.path.dirname(base_dir), ".tmp", "PC-004027", "data")
+    sub_data = os.path.join(base_dir, "data")
+    sub_res = os.path.join(base_dir, "results")
     os.makedirs(sub_data, exist_ok=True)
     os.makedirs(sub_res, exist_ok=True)
 
@@ -204,8 +213,9 @@ def main():
         "20acfkzcg": ("contaminant_sibling_sn", "SN2020umi (normal SN II): sibling Type IIP SN 2018ggu at 2.95 arcsec in CGCG 235-031 contaminates -760 to -665d"),
         "19abqhobb": ("contaminant_sibling_sn_b23", "SN2019nvm (flash SN II): sibling Type Ia SN 2018big at 3.73 arcsec in UGC 10858 contaminates B23 uncut FP; clean in S21"),
         "20abmihnc": ("contaminant_nuclear_artifact", "SN2020pnn (normal SN II): nuclear/dual-field artifact (Sep=1.53 arcsec, scale=3.05, 5 neg & 2 pos >=5sig bins, same-night spread 4.7sig)"),
-        "19abjioie": ("candidate_precursor_nuclear", "SN2019mge (flash SN II, z=0.087): smooth 30d multi-band bump -40 to -10d peaking M_r=-17.3 (SNR=11.2 r, 4.8 g, g-r=+1.3) before M_r=-19.1 SN w/ flash at +11.4d; 0.14 arcsec nuclear caveat"),
-        "19aatqzrb": ("candidate_early_ztf", "SN2019ewb (normal SN II): multi-night positive bump at -387 to -343d (May 2018 early ZTF, SNR=7.0 r, 4.6 g), choppy night-to-night scatter"),
+        "19abjioie": ("candidate_precursor_nuclear", "SN2019mge (flash SN II, z=0.087): confirmed real monopolar point-source transient in 25 ZTF r (apSNR=+9.55, pk=+8.47, 0.15\" from SN peak) and 25 g (apSNR=+4.00) diff images (-40 to -10d, M_r=-17.3, g-r=+1.3); 0.14-0.17\" host-nucleus proximity caveat remains"),
+        "19aatqzrb": ("rejected_host_dipole", "SN2019ewb (normal SN II): rejected via 25 IRSA ZTF r-band diff images (-387 to -343d) showing a host-galaxy subtraction dipole (wide [-4.0,+7.5]) offset 1.92\" from SN (2.08\" from SN peak, aligned with 1.73\" host core)"),
+        "20acocohy": ("candidate_ambiguous_early_rise", "SN2020ykb (normal SN II, z=0.090): confirmed real point-source emission in ZTF fields 253+254 diff images (g apSNR=+5.43, r +4.22, combined +8.67 over -8.1 to -4.1d, 0.11\" from SN peak, host-free) continuing through 0d into +1d SN rise; ambiguous between ~8d precursor shelf and early slow SN rise (late Bruch+23 EED)"),
     }
 
     master_rows = []
