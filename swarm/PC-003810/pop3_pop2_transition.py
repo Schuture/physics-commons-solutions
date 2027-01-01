@@ -36,7 +36,7 @@ Part B: Full Binary Parkinson, Cole & Helly (2008) Continuous-Time EPS Cosmologi
 
 Usage:
   OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 MKL_NUM_THREADS=2 NUMEXPR_NUM_THREADS=2 \
-      python3 submission/PC-003810/pop3_pop2_transition.py
+      python3 pop3_pop2_transition.py
 """
 import json
 import os
@@ -268,21 +268,23 @@ def lambda_CII_OI(nH, T, yH, yH2, ye, yC, yO, Tcmb, lam_J):
 
 
 @nb.njit
-def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr):
+def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr,
+                       kappa_fac=1.0, facc_override=-1.0, td_zero=False):
     """
     Exact dust radiative-collisional balance via safeguarded Newton-Raphson;
     sublimation at Td >= 1500 K.
-    Uses per-gram-of-DUST Planck-mean opacity kappa_P^dust(Td) = 400*(Td/100)^2/(1+(Td/180)^2)
-    [cm^2/g_dust] (matching Pollack+94 / Semenov+03 / Schneider+ 2012a arXiv:1109.2900)
-    and Hollenbach & McKee (1989 Eq. 2.15) accommodation factor f_acc = 1 - 0.8*exp(-75/T).
+    Uses per-gram-of-DUST Planck-mean opacity kappa_P^dust(Td) = kappa_fac * 400*(Td/100)^2/(1+(Td/180)^2)
+    [cm^2/g_dust] and Hollenbach & McKee (1989 Eq. 2.15) accommodation factor f_acc = 1 - 0.8*exp(-75/T).
     """
     if D_ratio <= 0.0 or T <= Tcmb:
         return 0.0, Tcmb
     rho = MU_H * MP * nH
     vH = np.sqrt(8.0 * KB * T / (np.pi * MP))
-    f_acc = 1.0 - 0.8 * np.exp(-75.0 / T)
+    f_acc = facc_override if facc_override > 0.0 else (1.0 - 0.8 * np.exp(-75.0 / T))
     spec_fac = yH + yH2 / np.sqrt(2.0) + Y_HE / 2.0
     C_gd = nH * spec_fac * (D_ratio * rho * S_gr) * vH * f_acc * 2.0 * KB
+    if td_zero:
+        return C_gd * T, Tcmb
     Dr_rho = D_ratio * rho  # g_dust / cm^3
     pref_rad = 4.0 * SIG_SB * Dr_rho
     Tcmb4 = Tcmb ** 4
@@ -296,7 +298,7 @@ def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr):
     # Evaluate residual at Thi = min(T, 1500 K)
     u = Thi / 180.0
     denom = 1.0 + u * u
-    kp = 400.0 * ((Thi / 100.0) ** 2) / denom
+    kp = kappa_fac * 400.0 * ((Thi / 100.0) ** 2) / denom
     tau = kp * col_d
     beta = (1.0 - np.exp(-tau)) / tau if tau > 1e-4 else 1.0 - 0.5 * tau + tau * tau / 6.0
     fhi = pref_rad * kp * beta * (Thi ** 4 - Tcmb4) - C_gd * (T - Thi)
@@ -306,7 +308,7 @@ def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr):
             return 0.0, 1500.0
         return C_gd * (T - Thi), Thi
 
-    Td_est = (C_gd * T / (pref_rad * 4.0e-2) + Tcmb ** 6) ** (1.0 / 6.0)
+    Td_est = (C_gd * T / (pref_rad * 4.0e-2 * kappa_fac) + Tcmb ** 6) ** (1.0 / 6.0)
     Td = Td_est
     if Td <= Tlo + 1e-6 * (Thi - Tlo):
         Td = Tlo + 1e-6 * (Thi - Tlo)
@@ -316,7 +318,7 @@ def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr):
     for _ in range(24):
         u = Td / 180.0
         denom = 1.0 + u * u
-        kp = 400.0 * ((Td / 100.0) ** 2) / denom
+        kp = kappa_fac * 400.0 * ((Td / 100.0) ** 2) / denom
         dkp = kp * (2.0 / Td - 2.0 * u / (180.0 * denom))
         tau = kp * col_d
         if tau > 1e-4:
@@ -347,7 +349,8 @@ def solve_dust_cooling(nH, T, yH, yH2, D_ratio, Tcmb, lam_J, S_gr):
 
 
 @nb.njit
-def _onezone_rhs_nb(ln_n, st0, st1, st2, st3, yC, yO, Dr, Tcmb, J21, S_gr, f_ff, k_pd_fac):
+def _onezone_rhs_nb(ln_n, st0, st1, st2, st3, yC, yO, Dr, Tcmb, J21, S_gr, f_ff, k_pd_fac,
+                    kappa_fac=1.0, facc_override=-1.0, td_zero=False):
     T_min = Tcmb if Tcmb > 10.0 else 10.0
     s0 = st0
     if s0 < np.log(T_min):
@@ -383,7 +386,7 @@ def _onezone_rhs_nb(ln_n, st0, st1, st2, st3, yC, yO, Dr, Tcmb, J21, S_gr, f_ff,
     gam, mu, ntot_r = gamma_ad_and_mu(T, yH2, ye)
     lam_J = np.sqrt(np.pi * KB * T / (G_N * mu * MP * rho))
 
-    L_du, Td = solve_dust_cooling(nH, T, yH, yH2, Dr, Tcmb, lam_J, S_gr)
+    L_du, Td = solve_dust_cooling(nH, T, yH, yH2, Dr, Tcmb, lam_J, S_gr, kappa_fac, facc_override, td_zero)
 
     TeV = T / 11604.5
     k_rec = 2.753e-14 * ((315614.0 / T) ** 1.5) / ((1.0 + (115188.0 / T) ** 0.407) ** 2.242)
@@ -462,7 +465,8 @@ def _eval_fs_dom_nb(nH, T, ye_arr, yH2, lam_J_arr, yC, yO, Tcmb):
 
 
 def run_onezone_collapse(log_CH=-99.0, log_OH=-99.0, D_solar=0.0, z=15.0, J21=0.0,
-                         S_gr=2.5e5, f_ff=1.0, rtol=1e-7, n_eval=341, n_max=1e16, k_pd_fac=2.0e-11):
+                         S_gr=2.5e5, f_ff=1.0, rtol=1e-7, n_eval=341, n_max=1e16, k_pd_fac=2.0e-11,
+                         kappa_fac=1.0, facc_override=-1.0, td_zero=False):
     """
     Integrate non-equilibrium one-zone gravitational collapse from nH=0.1 to n_max cm^-3.
     log_CH = [C/H] (solar log10 units), log_OH = [O/H], D_solar = D / D_sun.
@@ -474,7 +478,8 @@ def run_onezone_collapse(log_CH=-99.0, log_OH=-99.0, D_solar=0.0, z=15.0, J21=0.
     Tcmb = 2.725 * (1.0 + z)
 
     def rhs(ln_n, st):
-        return _onezone_rhs_nb(ln_n, st[0], st[1], st[2], st[3], yC, yO, Dr, Tcmb, J21, S_gr, f_ff, k_pd_fac)
+        return _onezone_rhs_nb(ln_n, st[0], st[1], st[2], st[3], yC, yO, Dr, Tcmb, J21, S_gr, f_ff, k_pd_fac,
+                               kappa_fac, facc_override, td_zero)
 
     T0 = max(Tcmb * 1.05, 200.0)
     ln_n = np.linspace(np.log(0.1), np.log(n_max), n_eval)
@@ -552,20 +557,33 @@ def find_fs_critical_abundance(z, C_over_O_dex=0.0, J21=0.0, gam_crit=0.70, rtol
             "T_kink": Tk, "MJ_kink": MJk, "n_kink": nk, "min_gam_fs": gm}
 
 
-def find_dust_critical_D(z, J21=0.0, S_gr=2.5e5, gam_crit=0.80, logZ_gas=-99.0, rtol=1e-7, n_eval=341):
+def find_dust_critical_D(z, J21=0.0, S_gr=2.5e5, gam_crit=0.80, logZ_gas=-99.0,
+                         rtol=1e-7, n_eval=341, n_hi=1e15,
+                         kappa_fac=1.0, facc_override=-1.0, td_zero=False, require_rebound=False):
     """
     Find exact critical dust-to-gas ratio D_crit / D_sun (and Sigma_dust,crit = D_crit * S_gr [cm^2/g])
-    where high-density dust cooling (1e10 <= nH <= 1e15) yields min(gamma_eff) <= gam_crit,
+    where high-density dust cooling (1e10 <= nH <= n_hi) yields min(gamma_eff) <= gam_crit,
     T_gas,min < 1500 K (cold molecular/dust-cooled gas), AND M_J <= 1 M_sun.
+    When require_rebound=True, additionally enforces the Schneider & Omukai (2010) rebound
+    gamma_eff >= 0.97 after the dip within [1e10, n_hi] with M_J <= 1 M_sun at rebound.
     """
     def eval_dust(logD):
         Ds = 10.0 ** logD
         nH, T, _, MJ, ge, _ = run_onezone_collapse(
-            logZ_gas, logZ_gas, D_solar=Ds, z=z, J21=J21, S_gr=S_gr, rtol=rtol, n_eval=n_eval, n_max=1e16
+            logZ_gas, logZ_gas, D_solar=Ds, z=z, J21=J21, S_gr=S_gr, rtol=rtol, n_eval=n_eval, n_max=1e16,
+            kappa_fac=kappa_fac, facc_override=facc_override, td_zero=td_zero
         )
-        m = (nH >= 1e10) & (nH <= 1e15)
-        i_minT = int(np.argmin(T[m]))
-        return float(np.min(ge[m])), float(T[m][i_minT]), float(MJ[m][i_minT]), float(nH[m][i_minT])
+        m = (nH >= 1e10) & (nH <= n_hi)
+        gm_arr, Tm, MJm, nm = ge[m], T[m], MJ[m], nH[m]
+        if require_rebound:
+            idip = int(np.argmin(gm_arr))
+            reb = np.where((np.arange(len(gm_arr)) > idip) & (gm_arr >= 0.97))[0]
+            if gm_arr[idip] <= gam_crit and len(reb) > 0:
+                ir = int(reb[0])
+                return float(gm_arr[idip]), float(Tm[ir]), float(MJm[ir]), float(nm[ir])
+            return 2.0, float(Tm[idip]), float(MJm[idip]), float(nm[idip])
+        i_minT = int(np.argmin(Tm))
+        return float(np.min(gm_arr)), float(Tm[i_minT]), float(MJm[i_minT]), float(nm[i_minT])
 
     lo, hi = -8.0, -3.5
     for _ in range(18):
@@ -577,13 +595,42 @@ def find_dust_critical_D(z, J21=0.0, S_gr=2.5e5, gam_crit=0.80, logZ_gas=-99.0, 
             lo = mid
     # Evaluate final diagnostics at the guaranteed-passing upper bracket hi (within 1.7e-5 dex of midpoint)
     logD_c = hi
-    gm, Tk, MJk, nk = eval_dust(logD_c)
-    D_abs = (10.0 ** logD_c) * D_SUN
+    Ds_c = 10.0 ** logD_c
+    nH, T, yH2, MJ, ge, _ = run_onezone_collapse(
+        logZ_gas, logZ_gas, D_solar=Ds_c, z=z, J21=J21, S_gr=S_gr, rtol=rtol, n_eval=n_eval, n_max=1e16,
+        kappa_fac=kappa_fac, facc_override=facc_override, td_zero=td_zero
+    )
+    m = (nH >= 1e10) & (nH <= n_hi)
+    i_minT = int(np.argmin(T[m]))
+    i_dip = int(np.argmin(ge[m]))
+    ge_m, n_m = ge[m], nH[m]
+    reb_idx = np.where((np.arange(len(ge_m)) > i_dip) & (ge_m >= 1.0))[0]
+    n_reb = float(n_m[reb_idx[0]]) if len(reb_idx) > 0 else None
+    gm = float(ge_m[i_dip])
+    Tk, MJk, nk = float(T[m][i_minT]), float(MJ[m][i_minT]), float(n_m[i_minT])
+    n_dip, T_dip, yH2_dip = float(n_m[i_dip]), float(T[m][i_dip]), float(yH2[m][i_dip])
+    D_abs = Ds_c * D_SUN
+    Tcmb = 2.725 * (1.0 + z)
+    rho_dip = MU_H * MP * n_dip
+    ye_dip = 1e-14
+    yH_dip = max(1e-15, 1.0 - 2.0 * yH2_dip - ye_dip)
+    mu_dip = MU_H / (1.0 - yH2_dip + ye_dip + Y_HE)
+    lam_J_dip = float(np.sqrt(np.pi * KB * T_dip / (G_N * mu_dip * MP * rho_dip)))
+    L_du_dip, Td_dip = solve_dust_cooling(n_dip, T_dip, yH_dip, yH2_dip, D_abs, Tcmb, lam_J_dip, S_gr)
+    L_cie_dip = float(lambda_CIE(n_dip, T_dip, yH2_dip))
+    u_d = Td_dip / 180.0
+    kp_dip = 400.0 * ((Td_dip / 100.0) ** 2) / (1.0 + u_d * u_d)
+    tau_d_dip = float(kp_dip * D_abs * rho_dip * lam_J_dip)
+    D_s12 = 1.4e-3 / S_gr
     return {
         "log10_D_over_Dsun": logD_c,
         "D_crit": D_abs,
         "Sigma_dust_crit_cm2_g": D_abs * S_gr,
+        "D_over_S12_eq17": float(D_abs / D_s12),
         "T_kink": Tk, "MJ_kink": MJk, "n_kink": nk, "min_gam_du": gm,
+        "n_dip": n_dip, "n_rebound_ge1": n_reb, "T_dip": T_dip, "Td_dip": float(Td_dip),
+        "Td_over_T_dip": float(Td_dip / T_dip), "tau_d_dip": tau_d_dip,
+        "Ldu_over_Lcie_dip": float(L_du_dip / max(L_cie_dip, 1e-99)),
     }
 
 
@@ -889,18 +936,18 @@ def r_vir_pc(M, z):
     return 526.0 * ((M / 1e6) / (1.0 + z)) ** (1.0 / 3.0)
 
 
-def M_crit_pop3(z, J21, v_bc=0.8):
+def M_crit_pop3(z, J21, v_bc=0.8, z_re_mid=8.5, no_reion=False):
     """
     Kulkarni, Visbal & Bryan (2021) critical minihalo mass M_crit(z, J21, v_bc)
     validated in Aeos (Mead+ 2025), capped smoothly at the atomic cooling mass
     M_atom(T_vir=1e4 K) and raised smoothly by reionization photoevaporation
-    after the reionization midpoint z_mid=8.5 toward z_end=5.0 (THESAN-ZOOM 2025).
+    below z_re_mid (default 8.5, parameterized to test reionization sensitivity).
     """
     M_atom = 3.0e7 * ((1.0 + z) / 11.0) ** (-1.5)
     M_k = 2.0e5 * (1.0 + 1.2 * v_bc ** 2) * (((1.0 + z) / 21.0) ** (-1.5)) * (1.0 + 3.0 * (max(J21, 0.0) ** 0.5))
     M_min = min(M_k, M_atom)
-    if z < 8.5:
-        x_re = max(0.0, (8.5 - z) / 3.5)
+    if (not no_reion) and z < z_re_mid:
+        x_re = max(0.0, (z_re_mid - z) / 3.5)
         M_reion = 2.0e8 * (x_re ** 3)
         M_min = max(M_min, M_reion)
     return float(M_min)
@@ -1009,26 +1056,39 @@ def run_cosmological_enrichment(
     aeos_retention=True,
     include_pop2_winds=True,
     patchy_reion=False,
+    z_re_mid=8.5,
+    patchy_range=(5.3, 9.5),
+    no_reion=False,
+    self_gas_mode="Mret",
+    rec_gate_frac=0.5,
+    f_ret_aeos=1.0,
     seed=42,
     eps_pop3=1.0e-3,
     eps_pop2=0.02,
 ):
     """
-    Evolve a full binary PCH cosmological merger-tree forest forward from z=35 to z=5
+    Evolve a full binary PCH cosmological merger-tree forest forward from z_start to z_end
     with self-consistent LW background J21(z), radiative SN blastwaves, Aeos two-threshold
     metal retention, progenitor-merger metal inheritance, clustered external bubble
     intersection (Pop III SNe + incremental Pop II winds), and Part A cooling thresholds.
+
+    self_gas_mode controls the self-enrichment dilution gas mass M_gas_self:
+      - "Mret":        max(0.25 * M_dil, f_b * max(M_h, M_ret,met))   [fiducial]
+      - "Mrec_actual": max(0.25 * M_dil, f_b * max(M_h, M_rec))       [evaluated at actual recovery halo mass]
+      - "0.5Mret":     max(0.25 * M_dil, f_b * max(M_h, 0.5*M_ret,met)) [min permitted recovery mass]
+      - "Mh_SN":       max(0.25 * M_dil, f_b * M_h)                   [SN-epoch host halo mass]
+      - "Mdil_full":   max(M_dil, f_b * M_h)                          [full snowplow dilution mass]
     """
     z_fwd, M_arr, w_arr, parent_id, merge_k, n_roots = forest
     rng = np.random.default_rng(seed)
     N_tot, Nz = M_arr.shape
     t_grid = t_univ_Myr(z_fwd)
 
-    # Patchy reionization: use an isolated RNG stream so high-z SN draws (z > 9.5) are bit-for-bit identical!
-    z_re_node = np.full(N_tot, 8.5)
+    # Patchy reionization: use an isolated RNG stream so high-z SN draws (z > max(patchy_range)) are bit-for-bit identical!
+    z_re_node = np.full(N_tot, z_re_mid)
     if patchy_reion:
         rng_re = np.random.default_rng(seed + 99991)
-        z_re_root = rng_re.uniform(5.3, 9.5, size=n_roots)
+        z_re_root = rng_re.uniform(patchy_range[0], patchy_range[1], size=n_roots)
         z_re_node[:n_roots] = z_re_root
         for i in range(n_roots, N_tot):
             z_re_node[i] = z_re_node[parent_id[i]]
@@ -1048,6 +1108,13 @@ def run_cosmological_enrichment(
     D_halo = np.zeros(N_tot)       # dust-to-gas [D_sun]
     CO_halo = np.zeros(N_tot)      # [C/O] dex
     M_ret_req = np.zeros(N_tot)
+    MZ_saved = np.zeros(N_tot)
+    Mdil_saved = np.zeros(N_tot)
+    fdep_saved = np.zeros(N_tot)
+    scat_saved = np.ones(N_tot)
+    Msn_saved = np.zeros(N_tot)
+    fret_saved = np.ones(N_tot)
+    rec_mass_ratios = []
     E_cum_pop2 = np.zeros(N_tot)   # cumulative Pop II SN energy [10^51 erg]
     V_bub_pop2 = np.zeros(N_tot)   # max comoving Pop II bubble volume already added [cMpc^3]
     Ixi_bub_pop2 = np.zeros(N_tot) # max correlation integral already added
@@ -1062,6 +1129,7 @@ def run_cosmological_enrichment(
     cum_Q2_xi = 0.0
     cum_Q2_bm1Dxi = 0.0
     Q_unb_z10 = 0.0
+    Q_unb_z5 = 0.0
     bub3_Z_sum, bub3_D_sum, bub3_CO_sum, bub3_w_sum = 0.0, 0.0, 0.0, 0.0
     bub2_Z_sum, bub2_D_sum, bub2_w_sum = 0.0, 0.0, 0.0
 
@@ -1124,7 +1192,7 @@ def run_cosmological_enrichment(
         else:
             J21 = 0.0
         J21_hist[k] = J21
-        Mc = M_crit_pop3(z, J21, v_bc=0.8)
+        Mc = M_crit_pop3(z, J21, v_bc=0.8, z_re_mid=z_re_mid, no_reion=no_reion)
 
         M_k = M_arr[:, k]
         M_kp1 = M_arr[:, k + 1]
@@ -1192,8 +1260,16 @@ def run_cosmological_enrichment(
         if len(bh_rec) > 0:
             status[bh_rec] = 0
 
-        rec_idx = np.where(active & (status == 1) & (t_grid[k] >= t_recover_ready) & (M_k >= 0.5 * M_ret_req))[0]
+        rec_idx = np.where(active & (status == 1) & (t_grid[k] >= t_recover_ready) & (M_k >= rec_gate_frac * M_ret_req))[0]
         for idx in rec_idx:
+            if M_ret_req[idx] > 0.0:
+                rec_mass_ratios.append((float(M_k[idx] / M_ret_req[idx]), float(w_arr[idx])))
+            if self_gas_mode == "Mrec_actual":
+                M_gas_self = max(Mdil_saved[idx] * 0.25, F_BARYON * max(Msn_saved[idx], M_k[idx]))
+                Z_add = (fret_saved[idx] * MZ_saved[idx] / (M_gas_self * Z_SUN)) * scat_saved[idx]
+                D_add = Z_add * (fdep_saved[idx] / (D_SUN / Z_SUN))
+                Z_halo[idx] += Z_add
+                D_halo[idx] += D_add
             cc = classify_enrichment(Z_halo[idx], D_halo[idx], CO_halo[idx], z, J21)
             if cc > 0:
                 status[idx] = 2  # direct self-enriched Pop II!
@@ -1207,7 +1283,7 @@ def run_cosmological_enrichment(
                 status[idx] = 0  # fell below critical threshold -> another Pop III episode
 
         # 2. Check pristine halos crossing M_crit(z, J21, v_bc) (including patchy local reionization if enabled)
-        if patchy_reion:
+        if patchy_reion and (not no_reion):
             M_atom = 3.0e7 * ((1.0 + z) / 11.0) ** (-1.5)
             M_k_base = min(M_atom, 2.0e5 * (1.0 + 1.2 * 0.64) * (((1.0 + z) / 21.0) ** (-1.5)) * (1.0 + 3.0 * (max(J21, 0.0) ** 0.5)))
             M_re_vec = np.where(z < z_re_node, 2.0e8 * (((z_re_node - z) / 3.5) ** 3), 0.0)
@@ -1276,9 +1352,30 @@ def run_cosmological_enrichment(
             else:
                 M_ret_met = 1.0e6 * (E51 ** 0.6) * (((1.0 + z) / 15.3) ** (-0.6))
 
-            M_gas_self = max(M_dil * 0.25, F_BARYON * max(Mh, M_ret_met))
-            Z_self = (MZ / (M_gas_self * Z_SUN)) * (10.0 ** rng.normal(0.0, 0.35))
-            D_self = Z_self * (f_dep / (D_SUN / Z_SUN))
+            scat = 10.0 ** rng.normal(0.0, 0.35)
+            f_ret_eff = f_ret_aeos if (aeos_retention and Mh < M_ret_met) else 1.0
+            if self_gas_mode == "Mrec_actual":
+                MZ_saved[idx] = MZ
+                Mdil_saved[idx] = M_dil
+                fdep_saved[idx] = f_dep
+                scat_saved[idx] = scat
+                Msn_saved[idx] = Mh
+                fret_saved[idx] = f_ret_eff
+                Z_self = 0.0
+                D_self = 0.0
+            else:
+                if self_gas_mode == "Mret":
+                    M_gas_self = max(M_dil * 0.25, F_BARYON * max(Mh, M_ret_met))
+                elif self_gas_mode == "0.5Mret":
+                    M_gas_self = max(M_dil * 0.25, F_BARYON * max(Mh, 0.5 * M_ret_met))
+                elif self_gas_mode == "Mh_SN":
+                    M_gas_self = max(M_dil * 0.25, F_BARYON * Mh)
+                elif self_gas_mode == "Mdil_full":
+                    M_gas_self = max(M_dil, F_BARYON * Mh)
+                else:
+                    raise ValueError(f"Unknown self_gas_mode: {self_gas_mode}")
+                Z_self = (f_ret_eff * MZ / (M_gas_self * Z_SUN)) * scat
+                D_self = Z_self * (f_dep / (D_SUN / Z_SUN))
 
             t_dyn = 15.0 * ((1.0 + z) / 16.0) ** (-1.5)
             t_rec = min(120.0, t_dyn * max(1.0, (M_ret_met / Mh) ** 0.5))
@@ -1341,9 +1438,12 @@ def run_cosmological_enrichment(
 
         if abs(z - 10.0) < 0.51 * abs(z_fwd[k + 1] - z_fwd[k]):
             Q_unb_z10 = float(1.0 - np.exp(-(cum_Q3_unb + cum_Q2_unb)))
+        if abs(z - 5.0) < 0.51 * abs(z_fwd[k + 1] - z_fwd[k]):
+            Q_unb_z5 = float(1.0 - np.exp(-(cum_Q3_unb + cum_Q2_unb)))
 
-    # Smooth SFRD onto fixed dz_bin=0.5 grid for dz-invariant peak & crossover comparison!
-    z_bins = np.arange(34.0, 5.0, -0.5)
+    # Smooth SFRD onto fixed dz_bin=0.5 grid down to z_end + 0.5 for dz-invariant peak & crossover comparison!
+    z_end_f = float(z_fwd[-1])
+    z_bins = np.arange(34.0, z_end_f, -0.5)
     sfr3_bin = np.zeros(len(z_bins))
     sfr2_bin = np.zeros(len(z_bins))
     for j, zb in enumerate(z_bins):
@@ -1371,9 +1471,21 @@ def run_cosmological_enrichment(
     sfrd3_pk = float(sfr3_bin[i_pk3])
     sfrd3_z6 = float(np.interp(6.0, z_bins[::-1], sfr3_bin[::-1]))
     sfrd2_z6 = float(np.interp(6.0, z_bins[::-1], sfr2_bin[::-1]))
+    sfrd3_z5 = float(sfr3_bin[np.argmin(np.abs(z_bins - 5.0))]) if z_bins[-1] <= 5.01 else None
+    sfrd3_z4p5 = float(sfr3_bin[np.argmin(np.abs(z_bins - 4.5))]) if z_bins[-1] <= 4.51 else None
+
+    active2_1e6 = np.where(sfr2_bin > 1e-6)[0]
+    active2_any = np.where(sfr2_bin > 0.0)[0]
     active3 = np.where(sfr3_bin > 1e-6)[0]
+    active3_any = np.where(sfr3_bin > 0.0)[0]
+    z_first2_1e6 = float(z_bins[active2_1e6[0]]) if len(active2_1e6) > 0 else np.nan
+    z_first2_any = float(z_bins[active2_any[0]]) if len(active2_any) > 0 else np.nan
     z_end3 = float(z_bins[active3[-1]]) if len(active3) > 0 else np.nan
-    coex_Myr = float(t_univ_Myr(z_end3) - t_univ_Myr(z_cross)) if (not np.isnan(z_cross) and not np.isnan(z_end3)) else 0.0
+    z_end3_any = float(z_bins[active3_any[-1]]) if len(active3_any) > 0 else np.nan
+    hit_boundary = bool((not np.isnan(z_end3)) and abs(z_end3 - float(z_bins[-1])) < 1e-6)
+    coex_post_cross = float(t_univ_Myr(z_end3) - t_univ_Myr(z_cross)) if (not np.isnan(z_cross) and not np.isnan(z_end3)) else 0.0
+    coex_full_1e6 = float(t_univ_Myr(z_end3) - t_univ_Myr(z_first2_1e6)) if (not np.isnan(z_first2_1e6) and not np.isnan(z_end3)) else 0.0
+    coex_full_any = float(t_univ_Myr(z_end3_any) - t_univ_Myr(z_first2_any)) if (not np.isnan(z_first2_any) and not np.isnan(z_end3_any)) else 0.0
 
     n_ext = n_ext_pop3 + n_ext_pop2
     n_prog = n_self_direct + n_merger
@@ -1389,16 +1501,41 @@ def run_cosmological_enrichment(
     else:
         M_trans_med = np.nan
 
+    if rec_mass_ratios:
+        rr = np.array([x[0] for x in rec_mass_ratios])
+        rw = np.array([x[1] for x in rec_mass_ratios])
+        o_r = np.argsort(rr)
+        cdf_r = np.cumsum(rw[o_r]) / np.sum(rw)
+        rec_p10_50_90 = [
+            float(rr[o_r][np.searchsorted(cdf_r, 0.1)]),
+            float(rr[o_r][np.searchsorted(cdf_r, 0.5)]),
+            float(rr[o_r][np.searchsorted(cdf_r, 0.9)]),
+        ]
+    else:
+        rec_p10_50_90 = [np.nan, np.nan, np.nan]
+
+    Q_end_tot = float(1.0 - np.exp(-(cum_Q3_unb + cum_Q2_unb)))
     return {
         "N_branches": int(N_tot),
         "N_roots": int(n_roots),
+        "z_end_forest": z_end_f,
+        "z_last_bin": float(z_bins[-1]),
+        "z_first_pop2_1e6": z_first2_1e6,
+        "z_first_pop2_any": z_first2_any,
         "z_cross": z_cross,
         "z_peak_pop3": z_pk3,
         "sfrd3_peak": sfrd3_pk,
         "sfrd3_z6": sfrd3_z6,
+        "sfrd3_z5": sfrd3_z5,
+        "sfrd3_z4p5": sfrd3_z4p5,
         "sfrd2_z6": sfrd2_z6,
         "z_last_pop3_1e6": z_end3,
-        "coexistence_Myr": coex_Myr,
+        "z_last_pop3_any": z_end3_any,
+        "hit_z_end_boundary": hit_boundary,
+        "coex_post_cross_Myr": coex_post_cross,
+        "coex_full_1e6_Myr": coex_full_1e6,
+        "coex_full_any_Myr": coex_full_any,
+        "coexistence_Myr": coex_post_cross,
         "f_self_direct": float(n_self_direct / n_tot_pop2) if n_tot_pop2 > 0 else 0.0,
         "f_merger": float(n_merger / n_tot_pop2) if n_tot_pop2 > 0 else 0.0,
         "f_progenitor": float(n_prog / n_tot_pop2) if n_tot_pop2 > 0 else 0.0,
@@ -1410,7 +1547,9 @@ def run_cosmological_enrichment(
         "f_dust_only_given_merger": float(n_dust_only_merger / n_merger) if n_merger > 0 else 0.0,
         "f_dust_only_given_ext": float(n_dust_only_ext / n_ext) if n_ext > 0 else 0.0,
         "M_trans_median_Msun": M_trans_med,
-        "Q_Z_unbiased_z5": float(1.0 - np.exp(-(cum_Q3_unb + cum_Q2_unb))),
+        "Mrec_over_Mret_p10_p50_p90": rec_p10_50_90,
+        "Q_Z_unbiased_z5": Q_unb_z5 if z_end_f < 4.9 else Q_end_tot,
+        "Q_Z_unbiased_zend": Q_end_tot,
         "Q_Z_unbiased_z10": Q_unb_z10,
         "Q_Z3_unbiased_z5": float(1.0 - np.exp(-cum_Q3_unb)),
         "J21_z10": float(np.interp(10.0, z_fwd[::-1], J21_hist[::-1])),
@@ -1502,17 +1641,99 @@ def main():
         })
     print("  [LW scan z=15]:", [(x["J21"], round(x["logZ_fs_solar"], 2), round(x["MJ_fs"], 1), round(x["logD_dust_SN"], 2), round(x["MJ_dust"], 3)) for x in lw_scan])
 
-    # A3b. Dust grain specific surface-area S_gr scaling law at z=15 (testing Schneider+12a D_crit ~ S_gr^-1 vs exact mass-limited radiative coupling!)
+    # A3b. Dust grain specific surface-area S_gr scaling vs upper density window n_hi (z=15, J21=0)
+    sgr_vals = [3.0e4, 8.5e4, 1.5e5, 2.5e5, 5.0e5]
+    dust_sgr_window_sens = []
     sgr_scan = []
-    for sgr_v in [3.0e4, 8.5e4, 1.5e5, 2.5e5, 5.0e5]:
-        dS_g = find_dust_critical_D(15.0, J21=0.0, S_gr=sgr_v, gam_crit=0.80)
-        sgr_scan.append({
-            "S_gr_cm2_g": sgr_v, "log10_D_over_Dsun": dS_g["log10_D_over_Dsun"],
-            "Sigma_dust_crit": dS_g["Sigma_dust_crit_cm2_g"], "MJ_kink": dS_g["MJ_kink"], "T_kink": dS_g["T_kink"],
+    for n_hi_v in [1e12, 3e12, 1e13, 3e13, 1e14, 1e15]:
+        pts_w = []
+        for sgr_v in sgr_vals:
+            dS_g = find_dust_critical_D(15.0, J21=0.0, S_gr=sgr_v, gam_crit=0.80, n_hi=n_hi_v)
+            pts_w.append({
+                "S_gr_cm2_g": sgr_v,
+                "log10_D_over_Dsun": dS_g["log10_D_over_Dsun"],
+                "D_crit": dS_g["D_crit"],
+                "Sigma_dust_crit": dS_g["Sigma_dust_crit_cm2_g"],
+                "D_over_S12_eq17": dS_g["D_over_S12_eq17"],
+                "n_dip": dS_g["n_dip"], "n_rebound_ge1": dS_g["n_rebound_ge1"], "T_dip": dS_g["T_dip"],
+                "Td_dip": dS_g["Td_dip"], "Td_over_T_dip": dS_g["Td_over_T_dip"],
+                "tau_d_dip": dS_g["tau_d_dip"], "Ldu_over_Lcie_dip": dS_g["Ldu_over_Lcie_dip"],
+                "MJ_kink": dS_g["MJ_kink"], "T_kink": dS_g["T_kink"], "n_kink": dS_g["n_kink"],
+            })
+        p_w = np.polyfit(np.log10(sgr_vals), [x["log10_D_over_Dsun"] for x in pts_w], 1)
+        dust_sgr_window_sens.append({
+            "n_hi_cm3": float(n_hi_v),
+            "slope_dlogD_dlogSgr": float(p_w[0]),
+            "points": pts_w,
         })
-    p_sgr = np.polyfit(np.log10([x["S_gr_cm2_g"] for x in sgr_scan]), [x["log10_D_over_Dsun"] for x in sgr_scan], 1)
-    print(f"  [Dust S_gr scaling z=15]: D_crit ~ S_gr^({p_sgr[0]:.3f}) (vs optically-thin -1.000); values:",
-          [(x["S_gr_cm2_g"], round(x["log10_D_over_Dsun"], 3), round(x["Sigma_dust_crit"], 5)) for x in sgr_scan])
+        if abs(n_hi_v - 1e15) < 1.0:
+            sgr_scan = pts_w
+            p_sgr = p_w
+        print(f"  [Dust S_gr window n_hi={n_hi_v:.0e}]: slope={p_w[0]:.4f}, D(2.5e5)={pts_w[3]['D_crit']:.3e} "
+              f"(D/S12={pts_w[3]['D_over_S12_eq17']:.2f}), n_dip(3e4..5e5)={pts_w[0]['n_dip']:.1e}..{pts_w[4]['n_dip']:.1e}")
+
+    # A3c. Thermal balance profile at z=15, S_gr=2.5e5 (comparing Schneider+12a Eq. 17 D=5.6e-9 vs our D_crit=8.49e-9)
+    dust_thermal_diag = {}
+    for lbl_tb, D_tb in [("S12_eq17_5p6e-9", 5.6e-9), ("our_nhi1e15_crit", sgr_scan[3]["D_crit"])]:
+        nH_t, T_t, yH2_t, MJ_t, ge_t, _ = run_onezone_collapse(
+            -99.0, -99.0, D_solar=D_tb / D_SUN, z=15.0, J21=0.0, S_gr=2.5e5, n_eval=341, n_max=1e16
+        )
+        rows_tb = []
+        Tcmb_15 = 2.725 * 16.0
+        for nt in [1e11, 1e12, 3e12, 1e13, 2e13, 5e13, 1e14, 3e14, 1e15]:
+            i = int(np.argmin(np.abs(nH_t - nt)))
+            rho_i = MU_H * MP * nH_t[i]
+            ye_i = 1e-14
+            yH_i = max(1e-15, 1.0 - 2.0 * yH2_t[i] - ye_i)
+            gam_i, mu_i, ntot_i = gamma_ad_and_mu(T_t[i], yH2_t[i], ye_i)
+            lam_J_i = float(np.sqrt(np.pi * KB * T_t[i] / (G_N * mu_i * MP * rho_i)))
+            t_ff_i = float(np.sqrt(3.0 * np.pi / (32.0 * G_N * rho_i)))
+            G_comp_i = (gam_i - 1.0) * (nH_t[i] * ntot_i * KB * T_t[i] / (gam_i - 1.0)) / t_ff_i
+            L_du_i, Td_i = solve_dust_cooling(nH_t[i], T_t[i], yH_i, yH2_t[i], D_tb, Tcmb_15, lam_J_i, 2.5e5)
+            L_cie_i = float(lambda_CIE(nH_t[i], T_t[i], yH2_t[i]))
+            R_3b_i = (5.5e-29 / T_t[i]) * (yH_i + yH2_t[i] / 8.0) * (nH_t[i] ** 2) * (yH_i ** 2)
+            G_3b_i = nH_t[i] * (4.48 * EV_ERG) * R_3b_i
+            rows_tb.append({
+                "n_H": float(nH_t[i]), "T_gas": float(T_t[i]), "T_dust": float(Td_i),
+                "Td_over_T": float(Td_i / T_t[i]), "gamma_eff": float(ge_t[i]),
+                "MJ": float(MJ_t[i]), "yH2": float(yH2_t[i]),
+                "Ldu_over_Gcomp": float(L_du_i / G_comp_i),
+                "G3b_over_Gcomp": float(G_3b_i / G_comp_i),
+                "Lcie_over_Gcomp": float(L_cie_i / G_comp_i),
+            })
+        dust_thermal_diag[lbl_tb] = rows_tb
+
+    # A3d. Point-1 physical ablation: dip-and-rebound (ge<=0.80 -> >=0.97), kappa_P scaling, f_acc & Td<<T decomposition
+    dip_rebound_scan = []
+    for n_hi_r in [1e13, 1e14, 1e15]:
+        ds_r = [find_dust_critical_D(15.0, J21=0.0, S_gr=sv, gam_crit=0.80, n_hi=n_hi_r, require_rebound=True) for sv in sgr_vals]
+        sl_r = float(np.polyfit(np.log10(sgr_vals), [x["log10_D_over_Dsun"] for x in ds_r], 1)[0])
+        dip_rebound_scan.append({
+            "n_hi_cm3": float(n_hi_r), "slope_dlogD_dlogSgr": sl_r,
+            "D_crit_2p5e5": ds_r[3]["D_crit"], "D_over_S12_2p5e5": ds_r[3]["D_over_S12_eq17"],
+            "D_crit_5p0e5": ds_r[4]["D_crit"], "D_over_S12_5p0e5": ds_r[4]["D_over_S12_eq17"],
+        })
+    kfacs = [0.5, 1.0, 2.0, 4.0]
+    D_kfac = [find_dust_critical_D(15.0, J21=0.0, S_gr=2.5e5, gam_crit=0.80, n_hi=1e15, kappa_fac=kf)["D_crit"] for kf in kfacs]
+    sl_kappa = float(np.polyfit(np.log10(kfacs), np.log10(D_kfac), 1)[0])
+    offset_ablation = {}
+    for ab_lbl, ab_kw in [
+        ("facc_0p35", dict(kappa_fac=1.0, facc_override=0.35, td_zero=False, n_hi=1e15)),
+        ("kfac2_facc0p35", dict(kappa_fac=2.0, facc_override=0.35, td_zero=False, n_hi=1e15)),
+        ("Td_zero_nhi1e13_facc0p35", dict(kappa_fac=1.0, facc_override=0.35, td_zero=True, n_hi=1e13)),
+    ]:
+        r25 = find_dust_critical_D(15.0, J21=0.0, S_gr=2.5e5, gam_crit=0.80, **ab_kw)
+        r50 = find_dust_critical_D(15.0, J21=0.0, S_gr=5.0e5, gam_crit=0.80, **ab_kw)
+        offset_ablation[ab_lbl] = {
+            "D_crit_2p5e5": r25["D_crit"], "D_over_S12_2p5e5": r25["D_over_S12_eq17"],
+            "D_crit_5p0e5": r50["D_crit"], "D_over_S12_5p0e5": r50["D_over_S12_eq17"],
+        }
+    dust_physics_ablation = {
+        "dip_rebound_ge097_scan": dip_rebound_scan,
+        "kappa_P_scaling_S2p5e5": {"k_fac": kfacs, "D_crit": D_kfac, "slope_dlogD_dlogKappa": sl_kappa},
+        "S12_offset_decomposition": offset_ablation,
+    }
+    print(f"  [Dust ablation z=15]: dlogD/dlog(kappa)={sl_kappa:.3f} (analytic -0.500); dip+rebound slopes={[(x['n_hi_cm3'], round(x['slope_dlogD_dlogSgr'],3)) for x in dip_rebound_scan]}")
 
     # A4. Meziani+ (2026) trace-enriched star diagnostic (Z = 1.8e-5 Z_sun at z=7, 10, 15)
     mez_diag = {}
@@ -1552,6 +1773,9 @@ def main():
         "fine_structure_vs_z": fs_vs_z,
         "dust_vs_z": dust_vs_z,
         "dust_sgr_scaling_z15": {"slope_dlogD_dlogSgr": float(p_sgr[0]), "points": sgr_scan},
+        "dust_sgr_window_sensitivity_z15": dust_sgr_window_sens,
+        "dust_thermal_balance_z15": dust_thermal_diag,
+        "dust_physics_ablation_z15": dust_physics_ablation,
         "lw_sensitivity_z15": lw_scan,
         "meziani26_trace_enriched_diagnostic": mez_diag,
         "gamma_crit_sensitivity_z15": gam_sens,
@@ -1620,15 +1844,159 @@ def main():
             "dust_AeosRet_PatchyReion": {k: v for k, v in r_du_patchy.items() if "profile" not in k},
         }
         print(f"  [IMF {imf_name:25s}] Dust+Aeos: z_x={r_du_aeos['z_cross']:5.2f}, S/M/E={r_du_aeos['f_self_direct']:.2f}/{r_du_aeos['f_merger']:.2f}/{r_du_aeos['f_ext']:.2f}, "
-              f"coex={r_du_aeos['coexistence_Myr']:.0f}Myr (patchy:{r_du_patchy['coexistence_Myr']:.0f}Myr, sfr3_z6={r_du_patchy['sfrd3_z6']:.2e}), "
+              f"dt_postX={r_du_aeos['coex_post_cross_Myr']:.0f}Myr/dt_full={r_du_aeos['coex_full_1e6_Myr']:.0f}Myr "
+              f"(patchy_z5_bound={r_du_patchy['hit_z_end_boundary']}:{r_du_patchy['coex_post_cross_Myr']:.0f}Myr), "
               f"sfr3_pk={r_du_aeos['sfrd3_peak']:.2e}@z={r_du_aeos['z_peak_pop3']:.1f}, f_du(S/E)={r_du_aeos['f_dust_only_given_self']:.2f}/{r_du_aeos['f_dust_only_given_ext']:.2f} | "
               f"FS: z_x={r_fs_aeos['z_cross']:5.2f}, f_ext={r_fs_aeos['f_ext']:.2f} | "
               f"ClassicRet: z_x={r_du_clas['z_cross']:5.2f}, f_ext={r_du_clas['f_ext']:.2f}")
 
+    # B3. Extended z_end=4.0 forest for coexistence timing definition & reionization-prescription sensitivity
+    print("\n=== PART B3: Extended z_end=4.0 Coexistence & Reionization Sensitivity ===")
+    forest_z4 = generate_cosmological_tree_forest(scale_factor=1.0, z_start=35.0, z_end=4.0, dz=0.25, seed=42)
+    z_f4, M_f4, w_f4, _, _, n_roots_z4 = forest_z4
+    hmf_val_z4 = []
+    for zv in [4.0, 5.0, 10.0, 15.0, 20.0]:
+        k_z = int(np.argmin(np.abs(z_f4 - zv)))
+        for Mth in [1e6, 1e7, 1e8]:
+            n_tree = float(np.sum(w_f4[M_f4[:, k_z] >= Mth]))
+            m_int = np.geomspace(Mth, 1e13, 200)
+            dn_st, _ = sheth_tormen_hmf_and_bias(m_int, zv)
+            n_st = float(np.trapezoid(dn_st, np.log(m_int)))
+            hmf_val_z4.append({"z": zv, "M_min": Mth, "n_tree_cMpc3": n_tree, "n_ST_cMpc3": n_st, "ratio": n_tree / max(n_st, 1e-30)})
+    print(f"  Built z_end=4.0 forest: {n_roots_z4} roots -> {len(w_f4)} branches | "
+          f"HMF(M>1e6,1e7): {[(x['z'], x['M_min'], round(x['ratio'], 2)) for x in hmf_val_z4 if x['M_min'] <= 1e7]}")
+
+    coex_reion_z4 = {}
+    reion_specs = [
+        ("uniform_zre8.5", dict(cooling_mode="dust", patchy_reion=False, z_re_mid=8.5, no_reion=False)),
+        ("uniform_zre7.5", dict(cooling_mode="dust", patchy_reion=False, z_re_mid=7.5, no_reion=False)),
+        ("uniform_zre7.0", dict(cooling_mode="dust", patchy_reion=False, z_re_mid=7.0, no_reion=False)),
+        ("patchy_U5.3_9.5", dict(cooling_mode="dust", patchy_reion=True, patchy_range=(5.3, 9.5), no_reion=False)),
+        ("no_reion", dict(cooling_mode="dust", patchy_reion=False, no_reion=True)),
+        ("FS_only_uniform_zre8.5", dict(cooling_mode="fine_structure", patchy_reion=False, z_re_mid=8.5, no_reion=False)),
+    ]
+    for imf_name, eps3 in [
+        ("Meziani26_alpha1.9_noPISN", 6.8e-4),
+        ("Aeos20_noPISN", 1.0e-3),
+        ("TopHeavy_alpha1.3_PISN", 1.0e-3),
+        ("Flat_alpha1.0_PISN", 1.0e-3),
+    ]:
+        coex_reion_z4[imf_name] = {}
+        for r_lbl, r_kw in reion_specs:
+            rr = run_cosmological_enrichment(forest_z4, partA_fits, imf_mode=imf_name, aeos_retention=True,
+                                             seed=200, eps_pop3=eps3, **r_kw)
+            coex_reion_z4[imf_name][r_lbl] = {k: v for k, v in rr.items() if "profile" not in k}
+        u85 = coex_reion_z4[imf_name]["uniform_zre8.5"]
+        u70 = coex_reion_z4[imf_name]["uniform_zre7.0"]
+        pat = coex_reion_z4[imf_name]["patchy_U5.3_9.5"]
+        nor = coex_reion_z4[imf_name]["no_reion"]
+        print(f"  [z4 {imf_name:25s}] u8.5: {u85['coex_post_cross_Myr']:.0f}/{u85['coex_full_1e6_Myr']:.0f} (zl={u85['z_last_pop3_1e6']}) | "
+              f"u7.0: {u70['coex_post_cross_Myr']:.0f}/{u70['coex_full_1e6_Myr']:.0f} (zl={u70['z_last_pop3_1e6']}) | "
+              f"patchy: {pat['coex_post_cross_Myr']:.0f}/{pat['coex_full_1e6_Myr']:.0f} (zl={pat['z_last_pop3_1e6']}, bound={pat['hit_z_end_boundary']}) | "
+              f"noRe: >={nor['coex_post_cross_Myr']:.0f}/>={nor['coex_full_1e6_Myr']:.0f} (zl={nor['z_last_pop3_1e6']})")
+
+    # B4. Self-enrichment gas-mass (M_gas_self) and metal-retention (f_ret) sensitivity across all 4 IMFs
+    print("\n=== PART B4: Self-Enrichment Dilution-Mass Sensitivity (z_end=5.0) ===")
+    dilution_sens = {}
+    for imf_name, eps3 in [
+        ("Meziani26_alpha1.9_noPISN", 6.8e-4),
+        ("Aeos20_noPISN", 1.0e-3),
+        ("TopHeavy_alpha1.3_PISN", 1.0e-3),
+        ("Flat_alpha1.0_PISN", 1.0e-3),
+    ]:
+        # Reuse already-computed Classic_Mret, Aeos_Mret (Dust & FS) from imf_comparison
+        r_clas_mret = imf_comparison[imf_name]["dust_ClassicRet"]
+        r_aeos_mret = imf_comparison[imf_name]["dust_AeosRet"]
+        r_aeos_mret_fs = imf_comparison[imf_name]["fineStruct_AeosRet"]
+        r_clas_mh = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                                aeos_retention=False, self_gas_mode="Mh_SN", seed=200, eps_pop3=eps3)
+        r_mrec = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                             aeos_retention=True, self_gas_mode="Mrec_actual", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_mrec_fs = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="fine_structure",
+                                                aeos_retention=True, self_gas_mode="Mrec_actual", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_half = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                             aeos_retention=True, self_gas_mode="0.5Mret", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_half_fs = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="fine_structure",
+                                                aeos_retention=True, self_gas_mode="0.5Mret", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_g1 = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                           aeos_retention=True, self_gas_mode="Mrec_actual", rec_gate_frac=1.0, seed=200, eps_pop3=eps3)
+        r_g1_fs = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="fine_structure",
+                                              aeos_retention=True, self_gas_mode="Mrec_actual", rec_gate_frac=1.0, seed=200, eps_pop3=eps3)
+        r_mh = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                           aeos_retention=True, self_gas_mode="Mh_SN", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_mh_fs = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="fine_structure",
+                                              aeos_retention=True, self_gas_mode="Mh_SN", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+        r_mh_f25 = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                               aeos_retention=True, self_gas_mode="Mh_SN", rec_gate_frac=0.5, f_ret_aeos=0.25, seed=200, eps_pop3=eps3)
+        r_mdil = run_cosmological_enrichment(forest_op, partA_fits, imf_mode=imf_name, cooling_mode="dust",
+                                             aeos_retention=True, self_gas_mode="Mdil_full", rec_gate_frac=0.5, seed=200, eps_pop3=eps3)
+
+        def _trim(d_in):
+            keys = ["z_cross", "f_self_direct", "f_merger", "f_ext", "f_dust_only_all",
+                    "f_dust_only_given_self", "f_dust_only_given_ext", "Mrec_over_Mret_p10_p50_p90"]
+            return {k: d_in[k] for k in keys}
+
+        dilution_sens[imf_name] = {
+            "Classic_Mret": _trim(r_clas_mret),
+            "Classic_Mh_SN": _trim(r_clas_mh),
+            "Aeos_Mret_fiducial": _trim(r_aeos_mret),
+            "Aeos_Mret_fiducial_FS": _trim(r_aeos_mret_fs),
+            "Aeos_Mrec_actual_gate0.5": _trim(r_mrec),
+            "Aeos_Mrec_actual_gate0.5_FS": _trim(r_mrec_fs),
+            "Aeos_0.5Mret_gate0.5": _trim(r_half),
+            "Aeos_0.5Mret_gate0.5_FS": _trim(r_half_fs),
+            "Aeos_Mrec_actual_gate1.0": _trim(r_g1),
+            "Aeos_Mrec_actual_gate1.0_FS": _trim(r_g1_fs),
+            "Aeos_Mh_SN_fret1.0": _trim(r_mh),
+            "Aeos_Mh_SN_fret1.0_FS": _trim(r_mh_fs),
+            "Aeos_Mh_SN_fret0.25": _trim(r_mh_f25),
+            "Aeos_Mdil_full": _trim(r_mdil),
+        }
+        print(f"  [Dil {imf_name:25s}] Clas(Mret/Mh)={r_clas_mret['f_dust_only_all']:.3f}/{r_clas_mh['f_dust_only_all']:.3f} | "
+              f"Aeos Mret={r_aeos_mret['f_dust_only_all']:.3f}, Mrec={r_mrec['f_dust_only_all']:.3f}, "
+              f"0.5Mret={r_half['f_dust_only_all']:.3f}, g1.0={r_g1['f_dust_only_all']:.3f}, "
+              f"Mh(f1/f0.25)={r_mh['f_dust_only_all']:.3f}/{r_mh_f25['f_dust_only_all']:.3f} | "
+              f"FS dz(Mret/Mrec/0.5/Mh)={r_aeos_mret['z_cross']-r_aeos_mret_fs['z_cross']:.2f}/"
+              f"{r_mrec['z_cross']-r_mrec_fs['z_cross']:.2f}/{r_half['z_cross']-r_half_fs['z_cross']:.2f}/"
+              f"{r_mh['z_cross']-r_mh_fs['z_cross']:.2f}")
+
+    # B4b. Mono-energetic SN crossover & Part B dust-threshold offset robustness checks
+    sn_dil_check = []
+    for E51_v in [1.0, 10.0, 30.0, 100.0]:
+        row_sd = {"E51": E51_v}
+        for mode in ["Mrec_actual", "Mh_SN"]:
+            rd = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="dust",
+                                             aeos_retention=True, self_gas_mode=mode, seed=100)
+            rf = run_cosmological_enrichment(forest_op, partA_fits, mono_E51=E51_v, cooling_mode="fine_structure",
+                                             aeos_retention=True, self_gas_mode=mode, seed=100)
+            row_sd[mode] = {
+                "dust_z_cross": rd["z_cross"], "dust_f_self": rd["f_self_direct"], "dust_f_ext": rd["f_ext"],
+                "dust_f_dust_only": rd["f_dust_only_all"], "fs_z_cross": rf["z_cross"], "fs_f_ext": rf["f_ext"],
+            }
+        sn_dil_check.append(row_sd)
+
+    dust_offset_check = {}
+    for shift_lbl, d_shift in [("S12_eq17_m0p181dex", -0.181), ("nhi_1e13_p0p124dex", +0.124)]:
+        pA_sh = dict(partA_fits)
+        pA_sh["logD_crit"] = [x + d_shift for x in partA_fits["logD_crit"]]
+        dust_offset_check[shift_lbl] = {}
+        for imf_name, eps3 in [("Meziani26_alpha1.9_noPISN", 6.8e-4), ("TopHeavy_alpha1.3_PISN", 1.0e-3)]:
+            r_sh = run_cosmological_enrichment(forest_op, pA_sh, imf_mode=imf_name, cooling_mode="dust",
+                                               aeos_retention=True, seed=200, eps_pop3=eps3)
+            dust_offset_check[shift_lbl][imf_name] = {
+                "z_cross": r_sh["z_cross"], "f_self_direct": r_sh["f_self_direct"],
+                "f_ext": r_sh["f_ext"], "f_dust_only_all": r_sh["f_dust_only_all"],
+            }
+
     out["partB_enrichment"] = {
         "hmf_validation": hmf_val,
+        "hmf_validation_z4": hmf_val_z4,
         "sn_energy_sweep": sn_energy_sweep,
+        "sn_energy_dilution_check": sn_dil_check,
+        "dust_threshold_offset_check": dust_offset_check,
         "imf_comparison": imf_comparison,
+        "coexistence_reionization_z4": coex_reion_z4,
+        "self_enrichment_dilution_sensitivity": dilution_sens,
     }
 
     # =========================================================================
@@ -1681,7 +2049,9 @@ def main():
         })
 
     # C5. Multi-seed Monte Carlo variance check (5 independent forests+seeds at operating scale=1.0)
+    # Also checks 5-seed MC stability of Point 3 dilution closures (TopHeavy) and Point 2 z_end=4.0 patchy/uniform coexistence!
     seed_fext, seed_zx, seed_fdu = [], [], []
+    seed_dil_th = {"Mrec_actual": [], "0.5Mret": [], "Mh_SN": []}
     for s in [101, 202, 303, 404, 505]:
         fr_s = generate_cosmological_tree_forest(scale_factor=1.0, dz=0.25, seed=s)
         rc = run_cosmological_enrichment(fr_s, partA_fits, imf_mode="TopHeavy_alpha1.3_PISN",
@@ -1689,20 +2059,51 @@ def main():
         seed_fext.append(rc["f_ext"])
         seed_zx.append(rc["z_cross"])
         seed_fdu.append(rc["f_dust_only_all"])
+        for dm in seed_dil_th:
+            rc_d = run_cosmological_enrichment(fr_s, partA_fits, imf_mode="TopHeavy_alpha1.3_PISN",
+                                               cooling_mode="dust", aeos_retention=True, self_gas_mode=dm, seed=s)
+            seed_dil_th[dm].append(rc_d["f_dust_only_all"])
     conv["eps_mc_scatter_5seeds"] = {
         "f_ext_mean": float(np.mean(seed_fext)), "f_ext_std": float(np.std(seed_fext)),
         "z_cross_mean": float(np.mean(seed_zx)), "z_cross_std": float(np.std(seed_zx)),
         "f_dust_only_mean": float(np.mean(seed_fdu)), "f_dust_only_std": float(np.std(seed_fdu)),
+        "f_dust_only_dilution_5seeds_TopHeavy": {
+            "Mret": [float(np.mean(seed_fdu)), float(np.std(seed_fdu))],
+            "Mrec_actual": [float(np.mean(seed_dil_th["Mrec_actual"])), float(np.std(seed_dil_th["Mrec_actual"]))],
+            "0.5Mret": [float(np.mean(seed_dil_th["0.5Mret"])), float(np.std(seed_dil_th["0.5Mret"]))],
+            "Mh_SN": [float(np.mean(seed_dil_th["Mh_SN"])), float(np.std(seed_dil_th["Mh_SN"]))],
+        },
     }
+
+    # C6. Multi-seed z_end=4.0 patchy & uniform coexistence stability (5 seeds, Meziani26 & TopHeavy)
+    coex_mc_z4 = {}
+    z4_forests_mc = [(s, generate_cosmological_tree_forest(scale_factor=1.0, z_start=35.0, z_end=4.0, dz=0.25, seed=s))
+                     for s in [101, 202, 303, 404, 505]]
+    for imf_name, eps3 in [("Meziani26_alpha1.9_noPISN", 6.8e-4), ("TopHeavy_alpha1.3_PISN", 1.0e-3)]:
+        zls_p, dtf_p, dtx_p, bnd_p, zls_u, dtf_u = [], [], [], [], [], []
+        for s, fr4_s in z4_forests_mc:
+            rp = run_cosmological_enrichment(fr4_s, partA_fits, imf_mode=imf_name, patchy_reion=True, seed=s, eps_pop3=eps3)
+            ru = run_cosmological_enrichment(fr4_s, partA_fits, imf_mode=imf_name, patchy_reion=False, z_re_mid=8.5, seed=s, eps_pop3=eps3)
+            zls_p.append(rp["z_last_pop3_1e6"]); dtf_p.append(rp["coex_full_1e6_Myr"]); dtx_p.append(rp["coex_post_cross_Myr"]); bnd_p.append(rp["hit_z_end_boundary"])
+            zls_u.append(ru["z_last_pop3_1e6"]); dtf_u.append(ru["coex_full_1e6_Myr"])
+        coex_mc_z4[imf_name] = {
+            "patchy_z_last_5seeds": zls_p, "patchy_hit_boundary_5seeds": bnd_p,
+            "patchy_dt_full_mean_std": [float(np.mean(dtf_p)), float(np.std(dtf_p))],
+            "patchy_dt_postX_mean_std": [float(np.mean(dtx_p)), float(np.std(dtx_p))],
+            "uniform85_z_last_5seeds": zls_u,
+            "uniform85_dt_full_mean_std": [float(np.mean(dtf_u)), float(np.std(dtf_u))],
+        }
+    conv["coexistence_z4_mc_5seeds"] = coex_mc_z4
 
     out["convergence"] = conv
     out["runtime_s"] = time.time() - t0
 
-    os.makedirs("submission/PC-003810", exist_ok=True)
-    with open("submission/PC-003810/results_data.json", "w") as f:
-        json.dump(out, f, indent=2)
+    out_dir = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(out_dir, "results_data.json")
+    with open(out_path, "w") as f:
+        json.dump(out, f, indent=2, allow_nan=False)
 
-    print(f"\nDONE in {out['runtime_s']:.2f}s. Saved submission/PC-003810/results_data.json")
+    print(f"\nDONE in {out['runtime_s']:.2f}s. Saved {out_path}")
     print("Conv onezone rtol:", conv["onezone_rtol"])
     print("Conv onezone ngrid:", conv["onezone_ngrid"])
     print("Conv EPS scale:", conv["eps_forest_scale"])
