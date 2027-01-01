@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Print clean Markdown summary tables from submission/PC-003198/results/rar_results.json."""
+"""Print clean Markdown summary tables from results/rar_results.json."""
+import os
 import sys
 import json
 import math
@@ -13,7 +14,8 @@ def fmt_pm(m, s, d=4):
     return f'{m:.{d}f} +/- {s:.{d}f}'
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else 'submission/PC-003198/results/rar_results.json'
+    default_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'results', 'rar_results.json')
+    path = sys.argv[1] if len(sys.argv) > 1 else default_path
     d = json.load(open(path))
     print(f"Runtime: {d.get('runtime_sec')}s | N_mc={d['meta']['n_mc']} | SPARC N_gal={d['meta']['sparc_n_gal']}, N_pts={d['meta']['sparc_n_pts']}\n")
 
@@ -41,7 +43,18 @@ def main():
     for tag, m in d['mock_hydro'].items():
         r = d['raw_hydro'].get(tag, {})
         iqr = m['mock_sig_int_joint_16_84']
-        print(f"| {tag:20s} | {m['n_gal_sim']:2d} | {r.get('a0_best', float('nan')):5.2f} | {r.get('rms_best', float('nan')):6.4f} | {r.get('between_gal_std', float('nan')):6.4f} | {r.get('mean_within_rms', float('nan')):6.4f} | {m['mock_rms_fix_med']:6.4f} | {m['mock_a0_joint_med']:5.2f} | {m['mock_sig_int_joint_med']:.4f} [{iqr[0]:.4f}-{iqr[1]:.4f}] | {m['mock_sig_int_gp_med']:.4f} | {r.get('hook_frac_010', float('nan')):.2f} |")
+        print(f"| {tag:30s} | {m['n_gal_sim']:2d} | {r.get('a0_best', float('nan')):5.2f} | {r.get('rms_best', float('nan')):6.4f} | {r.get('between_gal_std', float('nan')):6.4f} | {r.get('mean_within_rms', float('nan')):6.4f} | {m['mock_rms_fix_med']:6.4f} | {m['mock_a0_joint_med']:5.2f} | {m['mock_sig_int_joint_med']:.4f} [{iqr[0]:.4f}-{iqr[1]:.4f}] | {m['mock_sig_int_gp_med']:.4f} | {r.get('hook_frac_010', float('nan')):.2f} |")
+
+    if 'hi_cut_and_ad_sensitivity' in d.get('convergence', {}):
+        print('\n## 3b. FIRE-2 HI Surface-Density & Asymmetric-Drift Sensitivity')
+        print('| Config | Core sig_int (a0) | MHD+ sig_int (a0) | CR sig_int (a0) |')
+        print('|---|---|---|---|')
+        for cname, suites_d in d['convergence']['hi_cut_and_ad_sensitivity'].items():
+            cols = []
+            for sk in ['FIRE2_Core', 'FIRE2_MHD', 'FIRE2_CR']:
+                sv = suites_d.get(sk, {})
+                cols.append(f"{sv.get('mock_sig_int_joint_med', float('nan')):.4f} ({sv.get('mock_a0_joint_med', float('nan')):.2f})")
+            print(f"| {cname:24s} | " + " | ".join(cols) + " |")
 
     print('\n## 4. Large-N=149 Semi-Empirical LCDM Feedback Ladder')
     print('| Prescription | Raw a0 | Raw RMS | Between | Within | Mock Fixed RMS | Mock Joint a0 | Mock Joint sig_int | f_abs | Mock GP sig_int | sig_log_a0(GP) | beta_SB(GP) |')

@@ -23,10 +23,11 @@ import json
 import math
 import time
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from scipy.optimize import minimize_scalar
+from scipy.optimize import minimize_scalar, curve_fit
 from scipy.integrate import quad
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -202,6 +203,107 @@ def sparc_hook_diagnostic(gals, a0_ref=1.07, kind='simple'):
 # 2. SPARC-Selection & Radial-Coverage Matching + Mock Observation Generator
 # =============================================================================
 
+HI_MODE_SPECS = {
+    'kin_HI':         (None, False, 'none'),            # Uncut, uncorrected baseline (Round-1 reference)
+    'kin_HI_obs':     (1.0,  True,  'none'),            # Observable HI cut only: Sigma_HI >= 1 Msun/pc^2 (SPARC R_HI)
+    'kin_HI_AD':      (1.0,  True,  'jeans_exp_iso'),   # Primary: Sigma_HI >= 1 + hydrostatic pressure-gradient AD (iso)
+    'kin_HI_AD_sigR': (1.0,  True,  'jeans_exp_sigR'),  # Sigma_HI >= 1 + hydrostatic pressure-gradient AD (radial sigma_R)
+    'kin_HI_proxy':   (1.0,  True,  'proxy_sigR'),      # Sigma_HI >= 1 + simple V_phi^2 + sigma_R^2 proxy
+}
+
+
+def prepare_fire2_hi_curve(grp, sigma_hi_cut=None, use_hi_no_he=True, ad_mode='none'):
+    """
+    Extract observable, optionally asymmetric-drift-corrected cold-HI rotation curve V_rot(R)
+    from a single FIRE-2 galaxy profile DataFrame `grp` (sorted by r_kpc).
+
+    Parameters
+    ----------
+    sigma_hi_cut : float or None
+        Minimum face-on surface density threshold in Msun/pc^2. If None, no surface-density cut.
+    use_hi_no_he : bool
+        If True, threshold applies to pure HI surface density Sigma_HI = Sigma_HIHe / 1.33
+        (matching SPARC's R_HI definition at 1 Msun/pc^2). If False, applies to Sigma_HIHe.
+    ad_mode : str
+        Pressure-support (asymmetric-drift) correction prescription:
+        - 'none': raw azimuthal median V_phi_HI
+        - 'proxy_sigR': sqrt(V_phi_HI^2 + sigma_R_HI^2)
+        - 'proxy_sigIso': sqrt(V_phi_HI^2 + sigma_iso^2), sigma_iso^2 = (sig_R^2 + sig_phi^2 + sig_z^2)/3
+        - 'jeans_exp_iso': hydrostatic pressure-gradient AD V_c^2 = V_phi^2 - sigma_iso^2 * d ln(Sigma_HI * sigma_iso^2) / d ln R
+          with smooth exponential fit ln(Sigma_HI * sigma_iso^2) = c0 - R / R_P (Bureau & Carignan 2002; Oh+15; Iorio+17)
+        - 'jeans_exp_sigR': same using radial velocity dispersion sigma_R^2
+        - 'jeans_p2_iso_nn': smooth quadratic fit to ln(Sigma_HI * sigma_iso^2) with non-negative V_AD^2 >= 0
+        - 'iorio17_iso': parametric Sigma_HI(R) = S0 (1 + R/R0)^alpha exp(-R/R0) (Iorio+17 Eq. 3) + exponential sigma_iso(R)
+    """
+    grp_s = grp.sort_values('r_kpc')
+    r = grp_s['r_kpc'].values.astype(np.float64)
+    vphi = grp_s['V_phi_HI'].values.astype(np.float64)
+    sR = grp_s['sigma_R_HI'].values.astype(np.float64)
+    sP = grp_s['sigma_phi_HI'].values.astype(np.float64)
+    sZ = grp_s['sigma_z_HI'].values.astype(np.float64)
+    sig_hi = (grp_s['Sigma_HIHe'].values / 1.33) if use_hi_no_he else grp_s['Sigma_HIHe'].values
+
+    good = np.isfinite(vphi) & (vphi > 5.0) & (grp_s['N_HI_bin'].values >= 15)
+    if ad_mode != 'none':
+        good = good & np.isfinite(sR) & np.isfinite(sP) & np.isfinite(sZ)
+    if sigma_hi_cut is not None and sigma_hi_cut > 0.0:
+        good = good & np.isfinite(sig_hi) & (sig_hi >= sigma_hi_cut)
+
+    if good.sum() < 4:
+        return r[good], np.full(int(good.sum()), np.nan), grp_s.index[good]
+
+    rg = r[good]
+    vg = vphi[good]
+    sRg = sR[good]
+    sPg = sP[good]
+    sZg = sZ[good]
+    sIsog = np.sqrt((sRg**2 + sPg**2 + sZg**2) / 3.0)
+    Sigg = np.maximum(sig_hi[good], 1e-6)
+
+    if ad_mode == 'none':
+        v2 = vg ** 2
+    elif ad_mode == 'proxy_sigR':
+        v2 = vg ** 2 + sRg ** 2
+    elif ad_mode == 'proxy_sigIso':
+        v2 = vg ** 2 + sIsog ** 2
+    elif ad_mode in ('jeans_exp_iso', 'jeans_exp_sigR'):
+        sig_use = sIsog if ad_mode == 'jeans_exp_iso' else sRg
+        lnP = np.log(Sigg * (sig_use ** 2))
+        slope_R, _ = np.polyfit(rg, lnP, 1)
+        v_ad2 = -(sig_use ** 2) * (rg * slope_R)
+        v2 = np.maximum(vg ** 2 + v_ad2, 25.0)
+    elif ad_mode == 'jeans_p2_iso_nn':
+        lnP = np.log(Sigg * (sIsog ** 2))
+        deg = 2 if len(rg) >= 8 else 1
+        coef = np.polyfit(rg, lnP, deg)
+        dlnP_dR = np.polyval(np.polyder(coef), rg)
+        v_ad2 = np.maximum(-(sIsog ** 2) * (rg * dlnP_dR), 0.0)
+        v2 = vg ** 2 + v_ad2
+    elif ad_mode == 'iorio17_iso':
+        def ln_sig_model(x, lnS0, R0, alpha):
+            return lnS0 + alpha * np.log(1.0 + x / R0) - x / R0
+        try:
+            popt, _ = curve_fit(
+                ln_sig_model, rg, np.log(Sigg),
+                p0=[math.log(max(float(Sigg[0]), 1.0)), max(float(rg.max()) / 3.0, 1.0), 0.5],
+                bounds=([-10.0, 0.2, 0.0], [15.0, 50.0, 10.0]),
+                maxfev=5000,
+            )
+            _, R0, alpha = popt
+            dlnSig_dlnR = (alpha * rg) / (rg + R0) - rg / R0
+        except Exception:
+            s_R, _ = np.polyfit(rg, np.log(Sigg), 1)
+            dlnSig_dlnR = rg * s_R
+        b_sig, _ = np.polyfit(rg, np.log(np.maximum(sIsog, 1.0)), 1)
+        dlnP_dlnR = dlnSig_dlnR + 2.0 * b_sig * rg
+        v_ad2 = -(sIsog ** 2) * dlnP_dlnR
+        v2 = np.maximum(vg ** 2 + v_ad2, 25.0)
+    else:
+        raise ValueError(f'Unknown ad_mode: {ad_mode}')
+
+    return rg, np.sqrt(v2), grp_s.index[good]
+
+
 def match_sparc_templates(sim_meta, sparc_gals, k_nn=5):
     """Find K nearest SPARC templates in standardized (log M_bar, log R_eff, log Sigma_eff) space."""
     sp_feats = np.array([
@@ -233,13 +335,19 @@ def generate_mock_survey_from_sim(df_prof, df_meta, sparc_gals, rng,
                                   r_min=1.0, r_max=35.0,
                                   mode='sph', k_nn=5,
                                   inject_errors=True, gp_obs_sigma=0.0, gp_obs_ell=1.9,
-                                  max_v_frac=0.10):
+                                  max_v_frac=0.10,
+                                  hi_sigma_cut=None, hi_use_no_he=True, hi_ad_mode='none'):
     """
     Generate ONE SPARC-matched mock survey from a hydrodynamical simulation suite.
     mode:
       - 'sph': g_tot_sph, g_star_sph, g_gas_sph (EAGLE & FIRE-2)
       - 'mid': g_tot_mid, g_star_mid, g_hi_mid (FIRE-2 exact disk midplane gravity + HI+He)
-      - 'kin_HI': V_phi_HI^2/R vs g_star_mid + g_hi_mid (FIRE-2 actual cold-HI gas kinematics!)
+      - 'kin_HI': uncut, uncorrected V_phi_HI^2/R vs g_star_mid + g_hi_mid (legacy baseline)
+      - 'kin_HI_obs': observable Sigma_HI >= 1 Msun/pc^2 cut only (no AD)
+      - 'kin_HI_AD': observable Sigma_HI >= 1 Msun/pc^2 + hydrostatic pressure-gradient AD (iso)
+      - 'kin_HI_AD_sigR': observable Sigma_HI >= 1 Msun/pc^2 + hydrostatic pressure-gradient AD (radial sigma_R)
+      - 'kin_HI_proxy': observable Sigma_HI >= 1 Msun/pc^2 + simple V_phi^2 + sigma_R^2 proxy
+      - 'kin_HI_custom': custom (hi_sigma_cut, hi_use_no_he, hi_ad_mode) for sensitivity checks
     """
     mapping = match_sparc_templates(df_meta, sparc_gals, k_nn=k_nn)
     meta_map = df_meta.set_index('galaxy_id').to_dict('index')
@@ -280,13 +388,14 @@ def generate_mock_survey_from_sim(df_prof, df_meta, sparc_gals, rng,
             g_tot_t = np.interp(r_target, r_sim, grp['g_tot_mid'].values)
             g_st_t = np.interp(r_target, r_sim, grp['g_star_mid'].values)
             g_gs_t = np.interp(r_target, r_sim, grp['g_hi_mid'].values)
-        elif mode == 'kin_HI':
-            # Only radii where cold HI rotation curve is well-sampled (N_HI_bin >= 15 and V_phi_HI > 5)
-            good_hi = np.isfinite(grp['V_phi_HI'].values) & (grp['V_phi_HI'].values > 5.0) & (grp['N_HI_bin'].values >= 15)
-            if good_hi.sum() < 4:
+        elif mode == 'kin_HI' or mode in HI_MODE_SPECS or mode == 'kin_HI_custom':
+            if mode == 'kin_HI_custom':
+                sc, no_he, adm = hi_sigma_cut, hi_use_no_he, hi_ad_mode
+            else:
+                sc, no_he, adm = HI_MODE_SPECS[mode]
+            r_hi_s, v_hi_s, _ = prepare_fire2_hi_curve(grp, sigma_hi_cut=sc, use_hi_no_he=no_he, ad_mode=adm)
+            if len(r_hi_s) < 4:
                 continue
-            r_hi_s = r_sim[good_hi]
-            v_hi_s = grp['V_phi_HI'].values[good_hi]
             in_hi = (r_target >= max(r_min, float(r_hi_s.min()))) & (r_target <= float(r_hi_s.max()))
             if in_hi.sum() < 4:
                 n_fb = max(5, min(len(r_target), 20))
@@ -610,7 +719,9 @@ def residual_correlations_bootstrap(pt_df, gal_df, resid_col='resid_fix', n_boot
 
 def run_mc_mock_suite(name, df_prof, df_meta, sparc_gals, n_mc=20,
                       r_min=1.0, r_max=35.0, mode='sph', kind='simple',
-                      k_nn=5, gp_obs_sigma=0.0, seed=101):
+                      k_nn=5, gp_obs_sigma=0.0, seed=101,
+                      hi_sigma_cut=None, hi_use_no_he=True, hi_ad_mode='none',
+                      light=False):
     """Run M_MC independent SPARC-matched mock realizations through IDENTICAL fixed + joint inference."""
     rng = np.random.default_rng(seed)
     a0_fix_l, rms_fix_l, sig_eiv_l = [], [], []
@@ -624,17 +735,18 @@ def run_mc_mock_suite(name, df_prof, df_meta, sparc_gals, n_mc=20,
         mgals = generate_mock_survey_from_sim(
             df_prof, df_meta, sparc_gals, rng,
             r_min=r_min, r_max=r_max, mode=mode, k_nn=k_nn,
-            inject_errors=True, gp_obs_sigma=gp_obs_sigma
+            inject_errors=True, gp_obs_sigma=gp_obs_sigma,
+            hi_sigma_cut=hi_sigma_cut, hi_use_no_he=hi_use_no_he, hi_ad_mode=hi_ad_mode
         )
         if len(mgals) < 3:
             continue
         ff = fit_fixed_nuisance(mgals, kind=kind)
-        fj = fit_joint_hierarchical(mgals, kind=kind, n_grid=0, compute_summaries=(m_i < 5))
+        fj = fit_joint_hierarchical(mgals, kind=kind, n_grid=0, compute_summaries=((not light) and (m_i < 5)))
         a0_fix_l.append(ff['a0_rms']); rms_fix_l.append(ff['rms_tot']); sig_eiv_l.append(ff['sigma_int_eiv'])
         a0_j_l.append(fj['a0_hat']); sig_j_l.append(fj['sig_int_hat'])
         # Save first 5 realizations' points/galaxies for pooled residual correlation audit
         # Preserve `cluster_id` = TRUE underlying simulated galaxy_id so bootstrap clusters on N_sim halos!
-        if m_i < 5:
+        if (not light) and (m_i < 5):
             pt = fj['pt_summary'].copy()
             pt['cluster_id'] = pt['galaxy_id']
             pt['galaxy_id'] = pt['galaxy_id'] + f'_m{m_i}'
@@ -646,16 +758,18 @@ def run_mc_mock_suite(name, df_prof, df_meta, sparc_gals, n_mc=20,
         if m_i < 5:
             fgp = fit_joint_hierarchical(mgals, kind=kind, gp_sigma=5.1, gp_ell=1.9, n_grid=0, compute_summaries=False)
             sig_gp_l.append(fgp['sig_int_hat'])
-            hi = fit_per_galaxy_a0_hierarchy(mgals, kind=kind, gp_sigma=0.0)
-            hg = fit_per_galaxy_a0_hierarchy(mgals, kind=kind, gp_sigma=5.1, gp_ell=1.9)
-            per_gal_a0_sd_ind.append(hi['sigma_log_a0']); per_gal_beta_ind.append(hi['beta_SB'])
-            per_gal_a0_sd_gp.append(hg['sigma_log_a0']); per_gal_beta_gp.append(hg['beta_SB'])
+            if not light:
+                hi = fit_per_galaxy_a0_hierarchy(mgals, kind=kind, gp_sigma=0.0)
+                hg = fit_per_galaxy_a0_hierarchy(mgals, kind=kind, gp_sigma=5.1, gp_ell=1.9)
+                per_gal_a0_sd_ind.append(hi['sigma_log_a0']); per_gal_beta_ind.append(hi['beta_SB'])
+                per_gal_a0_sd_gp.append(hg['sigma_log_a0']); per_gal_beta_gp.append(hg['beta_SB'])
 
     # Also noiseless on exact SPARC-matched radial grids
     rng_nl = np.random.default_rng(seed + 999)
     nl_gals = generate_mock_survey_from_sim(
         df_prof, df_meta, sparc_gals, rng_nl,
-        r_min=r_min, r_max=r_max, mode=mode, k_nn=k_nn, inject_errors=False
+        r_min=r_min, r_max=r_max, mode=mode, k_nn=k_nn, inject_errors=False,
+        hi_sigma_cut=hi_sigma_cut, hi_use_no_he=hi_use_no_he, hi_ad_mode=hi_ad_mode
     )
     nl_fix = fit_fixed_nuisance(nl_gals, kind=kind) if len(nl_gals) >= 2 else {}
     nl_j = fit_joint_hierarchical(nl_gals, kind=kind, n_grid=0, compute_summaries=False) if len(nl_gals) >= 2 else {}
@@ -697,17 +811,170 @@ def run_mc_mock_suite(name, df_prof, df_meta, sparc_gals, n_mc=20,
     return res
 
 
+def _build_raw_hi_df(sp, sigma_hi_cut, use_hi_no_he, ad_mode):
+    """Build per-radius HI kinematic DataFrame using prepare_fire2_hi_curve for analyze_raw_sim_suite."""
+    raw_rows = []
+    for _, grp in sp.groupby('galaxy_id', sort=True):
+        rg, vg, idx_good = prepare_fire2_hi_curve(
+            grp, sigma_hi_cut=sigma_hi_cut, use_hi_no_he=use_hi_no_he, ad_mode=ad_mode
+        )
+        if len(rg) < 4:
+            continue
+        sub = grp.loc[idx_good].copy()
+        sub['g_hi_kin'] = (vg ** 2) / rg * ACC_CONV
+        raw_rows.append(sub)
+    return pd.concat(raw_rows, ignore_index=True) if raw_rows else sp.iloc[0:0].copy()
+
+
+def _fire2_mode_worker(job):
+    tag, suite_lbl, sp, sm, sparc_gals, n_mc, mode, gt_c, gb_c, seed, hi_cfg, light = job
+    if mode in ('sph', 'mid'):
+        r_info = analyze_raw_sim_suite(sp, sm, r_min=0.5, r_max=35.0, g_tot_col=gt_c, g_bar_col=gb_c, kind='simple')
+        raw_out = {k: v for k, v in r_info.items() if k != 'gal_df'} if r_info else {}
+        m_info = run_mc_mock_suite(suite_lbl, sp, sm, sparc_gals, n_mc=n_mc, r_min=0.5, r_max=35.0, mode=mode, kind='simple', seed=seed, light=light)
+    else:
+        if mode == 'kin_HI_custom':
+            sc, no_he, adm = hi_cfg
+        else:
+            sc, no_he, adm = HI_MODE_SPECS[mode]
+        if mode == 'kin_HI':
+            sp_hi = sp[np.isfinite(sp['V_phi_HI']) & (sp['V_phi_HI'] > 5.0) & (sp['N_HI_bin'] >= 15)].copy()
+            sp_hi['g_hi_kin'] = (sp_hi['V_phi_HI'].values ** 2) / sp_hi['r_kpc'].values * ACC_CONV
+        else:
+            sp_hi = _build_raw_hi_df(sp, sc, no_he, adm)
+        r_info = analyze_raw_sim_suite(sp_hi, sm, r_min=0.5, r_max=35.0, g_tot_col='g_hi_kin', g_bar_col='g_bar_hi_mid', kind='simple')
+        raw_out = {k: v for k, v in r_info.items() if k != 'gal_df'} if r_info else {}
+        m_info = run_mc_mock_suite(
+            suite_lbl, sp, sm, sparc_gals, n_mc=n_mc, r_min=0.5, r_max=35.0, mode=mode, kind='simple', seed=seed,
+            hi_sigma_cut=sc, hi_use_no_he=no_he, hi_ad_mode=adm, light=light
+        )
+    return tag, raw_out, m_info
+
+
+def _ladder_worker(job):
+    pres, seed, sparc_gals, n_mc = job
+    rng_l = np.random.default_rng(seed)
+    nl = generate_semiempirical_lcdm_mock(sparc_gals, rng_l, prescription=pres, inject_errors=False)
+    ff_nl = fit_fixed_nuisance(nl, kind='simple')
+    g_means, g_withins = [], []
+    for g in nl:
+        gb = g['g_gas_u'] + 0.5 * g['g_disk_u'] + 0.7 * g['g_bul_u']
+        r = g['log_gobs_nom'] - np.log10(rar_func(gb, ff_nl['a0_rms'], kind='simple'))
+        g_means.append(float(np.mean(r)))
+        g_withins.append(float(np.sqrt(np.mean((r - np.mean(r))**2))))
+    a0_js, sig_js, rms_fs, a0_fs, sig_gps = [], [], [], [], []
+    hi_sds, hi_bs, hg_sds, hg_bs = [], [], [], []
+    pt_save, gs_save = None, None
+    n_lad = min(n_mc, 5)
+    for mi in range(n_lad):
+        mg = generate_semiempirical_lcdm_mock(sparc_gals, rng_l, prescription=pres, inject_errors=True)
+        ff = fit_fixed_nuisance(mg, kind='simple')
+        fj = fit_joint_hierarchical(mg, kind='simple', n_grid=0, compute_summaries=(mi == 0))
+        a0_fs.append(ff['a0_rms']); rms_fs.append(ff['rms_tot'])
+        a0_js.append(fj['a0_hat']); sig_js.append(fj['sig_int_hat'])
+        if mi == 0:
+            pt_save = fj['pt_summary']; gs_save = fj['gal_summary']
+            fgp = fit_joint_hierarchical(mg, kind='simple', gp_sigma=5.1, gp_ell=1.9, n_grid=0, compute_summaries=False)
+            sig_gps.append(fgp['sig_int_hat'])
+            hi = fit_per_galaxy_a0_hierarchy(mg, kind='simple', gp_sigma=0.0)
+            hg = fit_per_galaxy_a0_hierarchy(mg, kind='simple', gp_sigma=5.1, gp_ell=1.9)
+            hi_sds.append(hi['sigma_log_a0']); hi_bs.append(hi['beta_SB'])
+            hg_sds.append(hg['sigma_log_a0']); hg_bs.append(hg['beta_SB'])
+    f_abs = 1.0 - (float(np.median(sig_js)) / max(ff_nl['rms_tot'], 1e-4))**2
+    out = {
+        'noiseless_a0': ff_nl['a0_rms'], 'noiseless_rms': ff_nl['rms_tot'],
+        'noiseless_between_std': float(np.std(g_means)),
+        'noiseless_within_rms': float(np.sqrt(np.mean(np.array(g_withins)**2))),
+        'mock_a0_fix_med': float(np.median(a0_fs)), 'mock_rms_fix_med': float(np.median(rms_fs)),
+        'mock_a0_joint_med': float(np.median(a0_js)),
+        'mock_sig_int_joint_med': float(np.median(sig_js)),
+        'mock_sig_int_joint_sd': float(np.std(sig_js)),
+        'nuisance_absorption_frac': float(f_abs),
+        'mock_sig_int_gp': float(sig_gps[0]),
+        'sigma_log_a0_ind': float(hi_sds[0]), 'beta_SB_ind': float(hi_bs[0]),
+        'sigma_log_a0_gp': float(hg_sds[0]), 'beta_SB_gp': float(hg_bs[0]),
+        'resid_corr_fix': residual_correlations_bootstrap(pt_save, gs_save, 'resid_fix', n_boot=400, seed=77),
+        'resid_corr_post': residual_correlations_bootstrap(pt_save, gs_save, 'resid_post', n_boot=400, seed=78),
+    }
+    return pres, out
+
+
+def _sparc_fit_worker(job):
+    key, fn_name, gals, kwargs = job
+    if fn_name == 'joint':
+        return key, fit_joint_hierarchical(gals, **kwargs)
+    elif fn_name == 'per_gal':
+        return key, fit_per_galaxy_a0_hierarchy(gals, **kwargs)
+    raise ValueError(fn_name)
+
+
+def _calib_worker(job):
+    sig_true, sparc_gals, n_mc = job
+    rng_c = np.random.default_rng(500 + int(sig_true * 1000))
+    a0s, sigs, rmss = [], [], []
+    for _ in range(min(n_mc, 6)):
+        mg = generate_synthetic_rar_mock(sparc_gals, rng_c, a0_true=1.07, sig_int_true=sig_true, kind='simple')
+        ff = fit_fixed_nuisance(mg, kind='simple')
+        fj = fit_joint_hierarchical(mg, kind='simple', n_grid=0, compute_summaries=False)
+        a0s.append(fj['a0_hat']); sigs.append(fj['sig_int_hat']); rmss.append(ff['rms_tot'])
+    return sig_true, {
+        'sig_true': sig_true,
+        'a0_rec_med': float(np.median(a0s)), 'a0_rec_sd': float(np.std(a0s)),
+        'sig_rec_med': float(np.median(sigs)), 'sig_rec_sd': float(np.std(sigs)),
+        'rms_fix_med': float(np.median(rmss)),
+    }
+
+
+def _conv_is_worker(job):
+    nis, sparc_gals, a0_opt, sig_opt = job
+    ll_i = joint_log_likelihood(sparc_gals, a0_opt, sig_opt, kind='simple', use_is=True, n_is=nis)
+    return nis, ll_i
+
+
+def _conv_grid_worker(job):
+    ng, sparc_gals = job
+    fj_g = fit_joint_hierarchical(sparc_gals, kind='simple', n_grid=ng, compute_summaries=False)
+    return ng, {'a0_mean': fj_g['a0_mean'], 'a0_sd': fj_g['a0_sd'], 'sig_mean': fj_g['sig_int_mean'], 'sig_sd': fj_g['sig_int_sd']}
+
+
+def _conv_rmin_worker(job):
+    rm, df_eg_prof, df_eg_meta, sp_c, sm_c, sparc_gals, n_mc = job
+    re_r = analyze_raw_sim_suite(df_eg_prof, df_eg_meta, r_min=rm, r_max=35.0, g_tot_col='g_tot_sph', g_bar_col='g_bar_sph', kind='simple')
+    me_r = run_mc_mock_suite('EAGLE_rmin', df_eg_prof, df_eg_meta, sparc_gals, n_mc=min(n_mc, 10), r_min=rm, r_max=35.0, mode='sph', kind='simple', seed=400+int(rm*10))
+    entry = {'eagle_raw_a0': re_r['a0_best'], 'eagle_raw_rms': re_r['rms_best'], 'eagle_mock_sig_int': me_r['mock_sig_int_joint_med']}
+    if sp_c is not None and sm_c is not None:
+        rf_r = analyze_raw_sim_suite(sp_c, sm_c, r_min=rm, r_max=35.0, g_tot_col='g_tot_mid', g_bar_col='g_bar_hi_mid', kind='simple')
+        mf_r = run_mc_mock_suite('FIRE2_rmin', sp_c, sm_c, sparc_gals, n_mc=min(n_mc, 10), r_min=rm, r_max=35.0, mode='mid', kind='simple', seed=450+int(rm*10))
+        entry.update({'fire2_raw_a0': rf_r['a0_best'], 'fire2_raw_rms': rf_r['rms_best'], 'fire2_mock_sig_int': mf_r['mock_sig_int_joint_med']})
+    return rm, entry
+
+
+def _conv_mock_worker(job):
+    key, suite_name, df_prof, df_meta, sparc_gals, kwargs = job
+    return key, run_mc_mock_suite(suite_name, df_prof, df_meta, sparc_gals, **kwargs)
+
+
+def _map_jobs(fn, jobs, workers):
+    if workers <= 1 or len(jobs) <= 1:
+        return [fn(j) for j in jobs]
+    with ProcessPoolExecutor(max_workers=workers) as ex:
+        return list(ex.map(fn, jobs))
+
+
 def main():
+    base_dir = os.path.dirname(os.path.abspath(__file__))
     parser = argparse.ArgumentParser()
-    parser.add_argument('--data-dir', default='submission/PC-003198/data')
-    parser.add_argument('--out-dir', default='submission/PC-003198/results')
+    parser.add_argument('--data-dir', default=os.path.join(base_dir, 'data'))
+    parser.add_argument('--out-dir', default=os.path.join(base_dir, 'results'))
     parser.add_argument('--n-mc', type=int, default=20)
+    parser.add_argument('--workers', type=int, default=1)
     parser.add_argument('--quick', action='store_true')
     args = parser.parse_args()
 
     t0 = time.time()
     os.makedirs(args.out_dir, exist_ok=True)
     n_mc = 6 if args.quick else args.n_mc
+    workers = max(1, int(args.workers))
 
     # -------------------------------------------------------------------------
     # Load SPARC, EAGLE, FIRE-2
@@ -739,19 +1006,24 @@ def main():
     print('\n=== A. SPARC Benchmarks ===', flush=True)
     sp_fix_sim = fit_fixed_nuisance(sparc_149, kind='simple')
     sp_fix_mls = fit_fixed_nuisance(sparc_149, kind='mls')
-    sp_j_sim = fit_joint_hierarchical(sparc_149, kind='simple', n_grid=11)
-    sp_j_mls = fit_joint_hierarchical(sparc_149, kind='mls', n_grid=11, compute_summaries=False)
-    sp_j_gp = fit_joint_hierarchical(sparc_149, kind='simple', gp_sigma=5.1, gp_ell=1.9, n_grid=11, compute_summaries=False)
-    sp_j_q1 = fit_joint_hierarchical(sparc_q1, kind='simple', n_grid=11, compute_summaries=False)
-    sp_j_q3 = fit_joint_hierarchical(sparc_q3, kind='simple', n_grid=11, compute_summaries=False)
-
-    # Mass-matched SPARC subsets matching EAGLE [5.9e8, 3e10] and FIRE-2 [1e8, 1.5e11]
     sparc_m_eagle = [g for g in sparc_149 if 5.9e8 <= g['M_bar_fid'] <= 3.0e10]
     sparc_m_fire2 = [g for g in sparc_149 if 1.0e8 <= g['M_bar_fid'] <= 1.5e11]
-    sp_j_me = fit_joint_hierarchical(sparc_m_eagle, kind='simple', n_grid=11, compute_summaries=False)
-    sp_j_mf = fit_joint_hierarchical(sparc_m_fire2, kind='simple', n_grid=11, compute_summaries=False)
-    sp_h_ind = fit_per_galaxy_a0_hierarchy(sparc_149, kind='simple', gp_sigma=0.0)
-    sp_h_gp = fit_per_galaxy_a0_hierarchy(sparc_149, kind='simple', gp_sigma=5.1, gp_ell=1.9)
+
+    sparc_jobs = [
+        ('sim', 'joint', sparc_149, {'kind': 'simple', 'n_grid': 11, 'compute_summaries': True}),
+        ('mls', 'joint', sparc_149, {'kind': 'mls', 'n_grid': 11, 'compute_summaries': False}),
+        ('gp',  'joint', sparc_149, {'kind': 'simple', 'gp_sigma': 5.1, 'gp_ell': 1.9, 'n_grid': 11, 'compute_summaries': False}),
+        ('q1',  'joint', sparc_q1,  {'kind': 'simple', 'n_grid': 11, 'compute_summaries': False}),
+        ('q3',  'joint', sparc_q3,  {'kind': 'simple', 'n_grid': 11, 'compute_summaries': False}),
+        ('me',  'joint', sparc_m_eagle, {'kind': 'simple', 'n_grid': 11, 'compute_summaries': False}),
+        ('mf',  'joint', sparc_m_fire2, {'kind': 'simple', 'n_grid': 11, 'compute_summaries': False}),
+        ('h_ind', 'per_gal', sparc_149, {'kind': 'simple', 'gp_sigma': 0.0}),
+        ('h_gp',  'per_gal', sparc_149, {'kind': 'simple', 'gp_sigma': 5.1, 'gp_ell': 1.9}),
+    ]
+    sp_out = dict(_map_jobs(_sparc_fit_worker, sparc_jobs, workers))
+    sp_j_sim = sp_out['sim']; sp_j_mls = sp_out['mls']; sp_j_gp = sp_out['gp']
+    sp_j_q1 = sp_out['q1']; sp_j_q3 = sp_out['q3']; sp_j_me = sp_out['me']; sp_j_mf = sp_out['mf']
+    sp_h_ind = sp_out['h_ind']; sp_h_gp = sp_out['h_gp']
 
     sp_rc_fix = residual_correlations_bootstrap(sp_j_sim['pt_summary'], sp_j_sim['gal_summary'], 'resid_fix', n_boot=600)
     sp_rc_post = residual_correlations_bootstrap(sp_j_sim['pt_summary'], sp_j_sim['gal_summary'], 'resid_post', n_boot=600)
@@ -762,6 +1034,16 @@ def main():
     sp_rc_low_post = residual_correlations_bootstrap(pt_low, gs_low, 'resid_post', n_boot=600)
     sp_hooks = sparc_hook_diagnostic(sparc_149, a0_ref=sp_j_sim['a0_hat'], kind='simple')
     sp_hooks_post = pt_hook_survival(sp_j_sim['pt_summary'], 'resid_post', 'log_gbar_post')
+
+    # Empirical SPARC outer-radius reach relative to R_HI (Sigma_HI = 1 Msun/pc^2)
+    rhi_map = df_sp_meta.set_index('galaxy_id')['RHI'].to_dict()
+    rmax_rhi = [float(g['R'].max() / rhi_map[g['galaxy_id']]) for g in sparc_149 if rhi_map.get(g['galaxy_id'], 0.0) > 0.0]
+    sp_rhi_stats = {
+        'n_gal': len(rmax_rhi),
+        'median': float(np.median(rmax_rhi)),
+        'p16_p84': [float(np.percentile(rmax_rhi, 16)), float(np.percentile(rmax_rhi, 84))],
+        'p90': float(np.percentile(rmax_rhi, 90)),
+    }
 
     results['sparc'] = {
         'fixed_simple': sp_fix_sim, 'fixed_mls': sp_fix_mls,
@@ -777,10 +1059,12 @@ def main():
         'resid_corr_fix': sp_rc_fix, 'resid_corr_post': sp_rc_post,
         'resid_corr_lowacc_gas_fix': sp_rc_low_fix, 'resid_corr_lowacc_gas_post': sp_rc_low_post,
         'hooks': sp_hooks, 'hooks_post_map': sp_hooks_post,
+        'r_max_over_r_hi': sp_rhi_stats,
     }
     print(f"SPARC Simple joint: a0={sp_j_sim['a0_mean']:.4f}+/-{sp_j_sim['a0_sd']:.4f}, sig_int={sp_j_sim['sig_int_mean']:.4f}+/-{sp_j_sim['sig_int_sd']:.4f}", flush=True)
     print(f"SPARC Q=1 joint:    a0={sp_j_q1['a0_mean']:.4f}+/-{sp_j_q1['a0_sd']:.4f}, sig_int={sp_j_q1['sig_int_mean']:.4f}+/-{sp_j_q1['sig_int_sd']:.4f}", flush=True)
     print(f"SPARC mass-EAGLE:   N={sp_j_me['n_gal']}, a0={sp_j_me['a0_mean']:.4f}, sig_int={sp_j_me['sig_int_mean']:.4f}", flush=True)
+    print(f"SPARC R_max/R_HI:   N={sp_rhi_stats['n_gal']}, median={sp_rhi_stats['median']:.2f}, 16-84%={sp_rhi_stats['p16_p84']}", flush=True)
     print(f"SPARC hooks: {sp_hooks}", flush=True)
 
     # -------------------------------------------------------------------------
@@ -788,21 +1072,10 @@ def main():
     # -------------------------------------------------------------------------
     print('\n=== B. Synthetic Injection-Recovery Controls ===', flush=True)
     calib = {}
-    for sig_true in [0.0, 0.035, 0.060]:
-        rng_c = np.random.default_rng(500 + int(sig_true * 1000))
-        a0s, sigs, rmss = [], [], []
-        for _ in range(min(n_mc, 6)):
-            mg = generate_synthetic_rar_mock(sparc_149, rng_c, a0_true=1.07, sig_int_true=sig_true, kind='simple')
-            ff = fit_fixed_nuisance(mg, kind='simple')
-            fj = fit_joint_hierarchical(mg, kind='simple', n_grid=0, compute_summaries=False)
-            a0s.append(fj['a0_hat']); sigs.append(fj['sig_int_hat']); rmss.append(ff['rms_tot'])
-        calib[f'sig_{sig_true:.3f}'] = {
-            'sig_true': sig_true,
-            'a0_rec_med': float(np.median(a0s)), 'a0_rec_sd': float(np.std(a0s)),
-            'sig_rec_med': float(np.median(sigs)), 'sig_rec_sd': float(np.std(sigs)),
-            'rms_fix_med': float(np.median(rmss)),
-        }
-        print(f"  True sig={sig_true:.3f} -> rec a0={np.median(a0s):.4f}+/-{np.std(a0s):.4f}, rec sig={np.median(sigs):.4f}+/-{np.std(sigs):.4f}, fixed rms={np.median(rmss):.4f}", flush=True)
+    calib_jobs = [(sig_true, sparc_149, n_mc) for sig_true in [0.0, 0.035, 0.060]]
+    for sig_true, c_entry in _map_jobs(_calib_worker, calib_jobs, workers):
+        calib[f'sig_{sig_true:.3f}'] = c_entry
+        print(f"  True sig={sig_true:.3f} -> rec a0={c_entry['a0_rec_med']:.4f}+/-{c_entry['a0_rec_sd']:.4f}, rec sig={c_entry['sig_rec_med']:.4f}+/-{c_entry['sig_rec_sd']:.4f}, fixed rms={c_entry['rms_fix_med']:.4f}", flush=True)
     results['calibration'] = calib
 
     # -------------------------------------------------------------------------
@@ -819,44 +1092,51 @@ def main():
     print(f"EAGLE_Recal25 (N=16): raw a0={raw_eg['a0_best']:.3f}, raw_rms={raw_eg['rms_best']:.4f} (between={raw_eg['between_gal_std']:.4f}, within={raw_eg['mean_within_rms']:.4f}) | mock joint a0={mock_eg['mock_a0_joint_med']:.3f}, sig_int={mock_eg['mock_sig_int_joint_med']:.4f} (16-84% {mock_eg['mock_sig_int_joint_16_84']})", flush=True)
 
     if has_fire2:
-        # Explicit fixed deterministic integer seeds (zero PYTHONHASHSEED dependence!)
-        SUITE_MODE_SEEDS = {
-            'FIRE2_Core_sph': 301, 'FIRE2_Core_mid': 302, 'FIRE2_Core_kin_HI': 303,
-            'FIRE2_MHD_sph': 311,  'FIRE2_MHD_mid': 312,  'FIRE2_MHD_kin_HI': 313,
-            'FIRE2_CR_sph': 321,   'FIRE2_CR_mid': 322,   'FIRE2_CR_kin_HI': 323,
+        # Explicit fixed deterministic integer seeds (zero PYTHONHASHSEED dependence!).
+        # Common random numbers (303/313/323/304) across HI kinematic modes enable paired low-variance comparison
+        # across uncut vs surface-density cut vs asymmetric-drift prescriptions.
+        SUITE_BASE_SEEDS = {
+            'FIRE2_Core': {'sph': 301, 'mid': 302, 'hi': 303},
+            'FIRE2_MHD':  {'sph': 311, 'mid': 312, 'hi': 313},
+            'FIRE2_CR':   {'sph': 321, 'mid': 322, 'hi': 323},
         }
+        fire2_jobs = []
         for suite in ['FIRE2_Core', 'FIRE2_MHD', 'FIRE2_CR']:
             sm = df_f2_meta[df_f2_meta['sim_suite'] == suite].copy()
             sp = df_f2_prof[df_f2_prof['sim_suite'] == suite].copy()
             if len(sm) == 0:
                 continue
-            for mode, gt_c, gb_c in [('sph', 'g_tot_sph', 'g_bar_sph'),
-                                     ('mid', 'g_tot_mid', 'g_bar_hi_mid'),
-                                     ('kin_HI', None, None)]:
+            for mode, gt_c, gb_c in [
+                ('sph', 'g_tot_sph', 'g_bar_sph'),
+                ('mid', 'g_tot_mid', 'g_bar_hi_mid'),
+                ('kin_HI', None, None),
+                ('kin_HI_obs', None, None),
+                ('kin_HI_AD', None, None),
+                ('kin_HI_AD_sigR', None, None),
+                ('kin_HI_proxy', None, None),
+            ]:
                 tag = f'{suite}_{mode}'
-                if mode != 'kin_HI':
-                    r_info = analyze_raw_sim_suite(sp, sm, r_min=0.5, r_max=35.0, g_tot_col=gt_c, g_bar_col=gb_c, kind='simple')
-                    raw_hydro[tag] = {k: v for k, v in r_info.items() if k != 'gal_df'}
-                else:
-                    # Build raw kinematic HI table
-                    sp_hi = sp[np.isfinite(sp['V_phi_HI']) & (sp['V_phi_HI'] > 5.0) & (sp['N_HI_bin'] >= 15)].copy()
-                    sp_hi['g_hi_kin'] = (sp_hi['V_phi_HI'].values ** 2) / sp_hi['r_kpc'].values * ACC_CONV
-                    r_info = analyze_raw_sim_suite(sp_hi, sm, r_min=0.5, r_max=35.0, g_tot_col='g_hi_kin', g_bar_col='g_bar_hi_mid', kind='simple')
-                    raw_hydro[tag] = {k: v for k, v in r_info.items() if k != 'gal_df'} if r_info else {}
-                m_info = run_mc_mock_suite(suite, sp, sm, sparc_149, n_mc=n_mc, r_min=0.5, r_max=35.0, mode=mode, kind='simple', seed=SUITE_MODE_SEEDS[tag])
-                mock_hydro[tag] = m_info
-                print(f"{tag:22s} (N={len(sm):2d}): raw a0={raw_hydro[tag].get('a0_best', np.nan):.3f}, raw_rms={raw_hydro[tag].get('rms_best', np.nan):.4f} (within={raw_hydro[tag].get('mean_within_rms', np.nan):.4f}) | mock joint a0={m_info['mock_a0_joint_med']:.3f}, sig_int={m_info['mock_sig_int_joint_med']:.4f} [{m_info['mock_sig_int_joint_16_84'][0]:.4f}-{m_info['mock_sig_int_joint_16_84'][1]:.4f}]", flush=True)
+                sd = SUITE_BASE_SEEDS[suite]['hi'] if mode.startswith('kin_HI') else SUITE_BASE_SEEDS[suite][mode]
+                fire2_jobs.append((tag, suite, sp, sm, sparc_149, n_mc, mode, gt_c, gb_c, sd, None, False))
 
-        # Explicit check excluding dispersion-dominated m11e_core (kappa_gas = 0.22) from FIRE2_Core_kin_HI
+        # Explicit checks excluding dispersion-dominated m11e_core (kappa_gas = 0.22) from FIRE2_Core HI modes
         sm_c7 = df_f2_meta[(df_f2_meta['sim_suite'] == 'FIRE2_Core') & (df_f2_meta['galaxy_id'] != 'm11e_core')].copy()
         sp_c7 = df_f2_prof[(df_f2_prof['sim_suite'] == 'FIRE2_Core') & (df_f2_prof['galaxy_id'] != 'm11e_core')].copy()
-        sp_c7_hi = sp_c7[np.isfinite(sp_c7['V_phi_HI']) & (sp_c7['V_phi_HI'] > 5.0) & (sp_c7['N_HI_bin'] >= 15)].copy()
-        sp_c7_hi['g_hi_kin'] = (sp_c7_hi['V_phi_HI'].values ** 2) / sp_c7_hi['r_kpc'].values * ACC_CONV
-        r_c7 = analyze_raw_sim_suite(sp_c7_hi, sm_c7, r_min=0.5, r_max=35.0, g_tot_col='g_hi_kin', g_bar_col='g_bar_hi_mid', kind='simple')
-        raw_hydro['FIRE2_Core_kin_HI_no_m11e'] = {k: v for k, v in r_c7.items() if k != 'gal_df'}
-        m_c7 = run_mc_mock_suite('FIRE2_Core_no_m11e', sp_c7, sm_c7, sparc_149, n_mc=n_mc, r_min=0.5, r_max=35.0, mode='kin_HI', kind='simple', seed=304)
-        mock_hydro['FIRE2_Core_kin_HI_no_m11e'] = m_c7
-        print(f"{'FIRE2_Core_kin_HI_no_m11e':26s} (N={len(sm_c7):2d}): raw a0={r_c7['a0_best']:.3f}, raw_rms={r_c7['rms_best']:.4f} | mock joint a0={m_c7['mock_a0_joint_med']:.3f}, sig_int={m_c7['mock_sig_int_joint_med']:.4f} [{m_c7['mock_sig_int_joint_16_84'][0]:.4f}-{m_c7['mock_sig_int_joint_16_84'][1]:.4f}]", flush=True)
+        for mode in ['kin_HI', 'kin_HI_obs', 'kin_HI_AD', 'kin_HI_AD_sigR', 'kin_HI_proxy']:
+            tag = f'FIRE2_Core_{mode}_no_m11e'
+            fire2_jobs.append((tag, 'FIRE2_Core_no_m11e', sp_c7, sm_c7, sparc_149, n_mc, mode, None, None, 304, None, False))
+
+        for tag, raw_out, m_info in _map_jobs(_fire2_mode_worker, fire2_jobs, workers):
+            raw_hydro[tag] = raw_out
+            mock_hydro[tag] = m_info
+            print(
+                f"{tag:32s} (N={m_info['n_gal_sim']:2d}): raw a0={raw_out.get('a0_best', np.nan):.3f}, "
+                f"raw_rms={raw_out.get('rms_best', np.nan):.4f} (within={raw_out.get('mean_within_rms', np.nan):.4f}) | "
+                f"mock joint a0={m_info['mock_a0_joint_med']:.3f}, sig_int={m_info['mock_sig_int_joint_med']:.4f} "
+                f"[{m_info['mock_sig_int_joint_16_84'][0]:.4f}-{m_info['mock_sig_int_joint_16_84'][1]:.4f}] "
+                f"GP={m_info['mock_sig_int_gp_med']:.4f}",
+                flush=True
+            )
 
         # Matched-IC 3-way feedback triplet comparison (pure feedback effect, zero IC variance!)
         triplet_rows = []
@@ -869,13 +1149,33 @@ def main():
                     rp = df_f2_prof[(df_f2_prof['halo_base'] == hb) & (df_f2_prof['sim_suite'] == suite)]
                     r_mid = analyze_raw_sim_suite(rp, sub_m[sub_m['sim_suite'] == suite], r_min=0.5, r_max=25.0, g_tot_col='g_tot_mid', g_bar_col='g_bar_hi_mid', kind='simple')
                     gs_row = r_mid['gal_df'].iloc[0]
-                    # Kinematic deficit log10(g_HI / g_tot_mid) where HI is present
+                    # Legacy uncut kinematic deficit log10(g_HI / g_tot_mid) over 0.5-25 kpc
                     rp_hi = rp[(rp['r_kpc'] >= 0.5) & (rp['r_kpc'] <= 25.0) & np.isfinite(rp['V_phi_HI']) & (rp['V_phi_HI'] > 5.0) & (rp['N_HI_bin'] >= 15)]
                     if len(rp_hi) >= 3:
                         g_hi_k = (rp_hi['V_phi_HI'].values**2) / rp_hi['r_kpc'].values * ACC_CONV
                         kin_bias = float(np.median(np.log10(g_hi_k / rp_hi['g_tot_mid'].values)))
                     else:
                         kin_bias = np.nan
+
+                    # Observable (Sigma_HI >= 1 Msun/pc^2) raw, hydrostatic AD, and proxy kinematic biases
+                    def _obs_bias(adm):
+                        rg, vg, idx_g = prepare_fire2_hi_curve(rp, sigma_hi_cut=1.0, use_hi_no_he=True, ad_mode=adm)
+                        sub_g = rp.loc[idx_g]
+                        m_rng = (rg >= 0.5) & (rg <= 25.0)
+                        if m_rng.sum() < 3:
+                            return np.nan, np.nan, np.nan
+                        gk = (vg[m_rng] ** 2) / rg[m_rng] * ACC_CONV
+                        gm = sub_g['g_tot_mid'].values[m_rng]
+                        return (
+                            float(np.median(np.log10(gk / gm))),
+                            float(rg[m_rng].max()),
+                            float(np.median(np.abs(sub_g['V_R_HI'].values[m_rng]))),
+                        )
+
+                    kin_obs_bias, rmax_hi_obs, med_abs_vr = _obs_bias('none')
+                    kin_ad_bias, _, _ = _obs_bias('jeans_exp_iso')
+                    kin_prx_bias, _, _ = _obs_bias('proxy_sigR')
+
                     triplet_rows.append({
                         'halo_base': hb, 'sim_suite': suite, 'feedback': rm['feedback'],
                         'M_star_30': float(rm['M_star_30']), 'M_HIHe_30': float(rm['M_HIHe_30']),
@@ -887,13 +1187,18 @@ def main():
                         'hook_depth': float(gs_row['hook_depth']),
                         'has_hook_010': bool(gs_row['has_hook_010']),
                         'kin_HI_bias_dex': kin_bias,
+                        'kin_HI_obs_bias_dex': kin_obs_bias,
+                        'kin_HI_AD_bias_dex': kin_ad_bias,
+                        'kin_HI_proxy_bias_dex': kin_prx_bias,
+                        'R_max_HI_obs_kpc': rmax_hi_obs,
+                        'median_abs_VR_HI_obs': med_abs_vr,
                     })
         df_trip = pd.DataFrame(triplet_rows)
         df_trip.to_csv(os.path.join(args.out_dir, 'matched_ic_triplets.csv'), index=False)
         results['matched_ic_triplets'] = triplet_rows
         print(f'\nMatched-IC 3-way feedback triplets ({len(df_trip)//3} halos):', flush=True)
         if len(df_trip) > 0:
-            print(df_trip[['halo_base', 'sim_suite', 'M_star_30', 'gamma_dm_05_2kpc', 'mean_resid_vs_107', 'within_rms', 'hook_depth', 'kin_HI_bias_dex']].to_string(index=False), flush=True)
+            print(df_trip[['halo_base', 'sim_suite', 'M_star_30', 'gamma_dm_05_2kpc', 'mean_resid_vs_107', 'kin_HI_bias_dex', 'kin_HI_obs_bias_dex', 'kin_HI_AD_bias_dex', 'kin_HI_proxy_bias_dex']].to_string(index=False), flush=True)
 
     results['raw_hydro'] = raw_hydro
     results['mock_hydro'] = mock_hydro
@@ -903,56 +1208,11 @@ def main():
     # -------------------------------------------------------------------------
     print('\n=== D. Large-N=149 Semi-Empirical LCDM Feedback Ladder ===', flush=True)
     LADDER_SEEDS = {'NFW': 701, 'AC_NFW': 702, 'DC14': 703, 'coreNFW': 704}
+    ladder_jobs = [(pres, LADDER_SEEDS[pres], sparc_149, n_mc) for pres in ['NFW', 'AC_NFW', 'DC14', 'coreNFW']]
     ladder = {}
-    for pres in ['NFW', 'AC_NFW', 'DC14', 'coreNFW']:
-        rng_l = np.random.default_rng(LADDER_SEEDS[pres])
-        # Noiseless true population
-        nl = generate_semiempirical_lcdm_mock(sparc_149, rng_l, prescription=pres, inject_errors=False)
-        ff_nl = fit_fixed_nuisance(nl, kind='simple')
-        # Compute within- vs between-galaxy variance in noiseless population
-        g_means, g_withins = [], []
-        for g in nl:
-            gb = g['g_gas_u'] + 0.5 * g['g_disk_u'] + 0.7 * g['g_bul_u']
-            r = g['log_gobs_nom'] - np.log10(rar_func(gb, ff_nl['a0_rms'], kind='simple'))
-            g_means.append(float(np.mean(r)))
-            g_withins.append(float(np.sqrt(np.mean((r - np.mean(r))**2))))
-        # Mock observed realizations
-        a0_js, sig_js, rms_fs, a0_fs, sig_gps = [], [], [], [], []
-        hi_sds, hi_bs, hg_sds, hg_bs = [], [], [], []
-        pt_save, gs_save = None, None
-        n_lad = min(n_mc, 5)
-        for mi in range(n_lad):
-            mg = generate_semiempirical_lcdm_mock(sparc_149, rng_l, prescription=pres, inject_errors=True)
-            ff = fit_fixed_nuisance(mg, kind='simple')
-            fj = fit_joint_hierarchical(mg, kind='simple', n_grid=0, compute_summaries=(mi == 0))
-            a0_fs.append(ff['a0_rms']); rms_fs.append(ff['rms_tot'])
-            a0_js.append(fj['a0_hat']); sig_js.append(fj['sig_int_hat'])
-            if mi == 0:
-                pt_save = fj['pt_summary']; gs_save = fj['gal_summary']
-                fgp = fit_joint_hierarchical(mg, kind='simple', gp_sigma=5.1, gp_ell=1.9, n_grid=0, compute_summaries=False)
-                sig_gps.append(fgp['sig_int_hat'])
-                hi = fit_per_galaxy_a0_hierarchy(mg, kind='simple', gp_sigma=0.0)
-                hg = fit_per_galaxy_a0_hierarchy(mg, kind='simple', gp_sigma=5.1, gp_ell=1.9)
-                hi_sds.append(hi['sigma_log_a0']); hi_bs.append(hi['beta_SB'])
-                hg_sds.append(hg['sigma_log_a0']); hg_bs.append(hg['beta_SB'])
-
-        f_abs = 1.0 - (float(np.median(sig_js)) / max(ff_nl['rms_tot'], 1e-4))**2
-        ladder[pres] = {
-            'noiseless_a0': ff_nl['a0_rms'], 'noiseless_rms': ff_nl['rms_tot'],
-            'noiseless_between_std': float(np.std(g_means)),
-            'noiseless_within_rms': float(np.sqrt(np.mean(np.array(g_withins)**2))),
-            'mock_a0_fix_med': float(np.median(a0_fs)), 'mock_rms_fix_med': float(np.median(rms_fs)),
-            'mock_a0_joint_med': float(np.median(a0_js)),
-            'mock_sig_int_joint_med': float(np.median(sig_js)),
-            'mock_sig_int_joint_sd': float(np.std(sig_js)),
-            'nuisance_absorption_frac': float(f_abs),
-            'mock_sig_int_gp': float(sig_gps[0]),
-            'sigma_log_a0_ind': float(hi_sds[0]), 'beta_SB_ind': float(hi_bs[0]),
-            'sigma_log_a0_gp': float(hg_sds[0]), 'beta_SB_gp': float(hg_bs[0]),
-            'resid_corr_fix': residual_correlations_bootstrap(pt_save, gs_save, 'resid_fix', n_boot=400, seed=77),
-            'resid_corr_post': residual_correlations_bootstrap(pt_save, gs_save, 'resid_post', n_boot=400, seed=78),
-        }
-        print(f"  LCDM {pres:8s} (N=149): raw a0={ff_nl['a0_rms']:.3f}, raw_rms={ff_nl['rms_tot']:.4f} (bet={np.std(g_means):.4f}, wit={np.sqrt(np.mean(np.array(g_withins)**2)):.4f}) | mock joint a0={np.median(a0_js):.3f}, sig_int={np.median(sig_js):.4f} (f_abs={f_abs:.2f})", flush=True)
+    for pres, lad_out in _map_jobs(_ladder_worker, ladder_jobs, workers):
+        ladder[pres] = lad_out
+        print(f"  LCDM {pres:8s} (N=149): raw a0={lad_out['noiseless_a0']:.3f}, raw_rms={lad_out['noiseless_rms']:.4f} (bet={lad_out['noiseless_between_std']:.4f}, wit={lad_out['noiseless_within_rms']:.4f}) | mock joint a0={lad_out['mock_a0_joint_med']:.3f}, sig_int={lad_out['mock_sig_int_joint_med']:.4f} (f_abs={lad_out['nuisance_absorption_frac']:.2f})", flush=True)
     results['semiempirical_ladder'] = ladder
 
     # -------------------------------------------------------------------------
@@ -964,8 +1224,7 @@ def main():
     a0_opt, sig_opt = sp_j_sim['a0_hat'], sp_j_sim['sig_int_hat']
     ll_lap = joint_log_likelihood(sparc_149, a0_opt, sig_opt, kind='simple', use_is=False)
     is_checks = {}
-    for nis in [128, 512, 2048]:
-        ll_i = joint_log_likelihood(sparc_149, a0_opt, sig_opt, kind='simple', use_is=True, n_is=nis)
+    for nis, ll_i in _map_jobs(_conv_is_worker, [(nis, sparc_149, a0_opt, sig_opt) for nis in [128, 512, 2048]], workers):
         is_checks[f'IS_{nis}'] = {'ll': ll_i, 'diff_per_gal': (ll_i - ll_lap) / len(sparc_149)}
     conv['laplace_vs_IS'] = {'laplace_ll': ll_lap, **is_checks}
 
@@ -980,9 +1239,8 @@ def main():
             'sig_mean': sp_j_sim['sig_int_mean'], 'sig_sd': sp_j_sim['sig_int_sd'],
         },
     }
-    for ng in [7, 15]:
-        fj_g = fit_joint_hierarchical(sparc_149, kind='simple', n_grid=ng, compute_summaries=False)
-        grid_conv[f'grid_{ng}'] = {'a0_mean': fj_g['a0_mean'], 'a0_sd': fj_g['a0_sd'], 'sig_mean': fj_g['sig_int_mean'], 'sig_sd': fj_g['sig_int_sd']}
+    for ng, g_entry in _map_jobs(_conv_grid_worker, [(ng, sparc_149) for ng in [7, 15]], workers):
+        grid_conv[f'grid_{ng}'] = g_entry
     conv['grid_resolution'] = grid_conv
 
     # E3: SPARC eV/V cut sensitivity (0.05, 0.10, 0.20)
@@ -994,47 +1252,80 @@ def main():
     conv['sparc_ev_cut'] = ev_conv
 
     # E4: Inner radial cutoff sensitivity on EAGLE & FIRE-2 Core (r_min = 0.5, 1.0, 1.5, 2.0 kpc)
-    rmin_conv = {}
-    for rm in [0.5, 1.0, 1.5, 2.0]:
-        re_r = analyze_raw_sim_suite(df_eg_prof, df_eg_meta, r_min=rm, r_max=35.0, g_tot_col='g_tot_sph', g_bar_col='g_bar_sph', kind='simple')
-        me_r = run_mc_mock_suite('EAGLE_rmin', df_eg_prof, df_eg_meta, sparc_149, n_mc=min(n_mc, 10), r_min=rm, r_max=35.0, mode='sph', kind='simple', seed=400+int(rm*10))
-        entry = {'eagle_raw_a0': re_r['a0_best'], 'eagle_raw_rms': re_r['rms_best'], 'eagle_mock_sig_int': me_r['mock_sig_int_joint_med']}
-        if has_fire2:
-            sm_c = df_f2_meta[df_f2_meta['sim_suite'] == 'FIRE2_Core']
-            sp_c = df_f2_prof[df_f2_prof['sim_suite'] == 'FIRE2_Core']
-            rf_r = analyze_raw_sim_suite(sp_c, sm_c, r_min=rm, r_max=35.0, g_tot_col='g_tot_mid', g_bar_col='g_bar_hi_mid', kind='simple')
-            mf_r = run_mc_mock_suite('FIRE2_rmin', sp_c, sm_c, sparc_149, n_mc=min(n_mc, 10), r_min=rm, r_max=35.0, mode='mid', kind='simple', seed=450+int(rm*10))
-            entry.update({'fire2_raw_a0': rf_r['a0_best'], 'fire2_raw_rms': rf_r['rms_best'], 'fire2_mock_sig_int': mf_r['mock_sig_int_joint_med']})
-        rmin_conv[f'rmin_{rm:.1f}'] = entry
+    sp_c_all = df_f2_prof[df_f2_prof['sim_suite'] == 'FIRE2_Core'] if has_fire2 else None
+    sm_c_all = df_f2_meta[df_f2_meta['sim_suite'] == 'FIRE2_Core'] if has_fire2 else None
+    rmin_jobs = [(rm, df_eg_prof, df_eg_meta, sp_c_all, sm_c_all, sparc_149, n_mc) for rm in [0.5, 1.0, 1.5, 2.0]]
+    rmin_conv = {f'rmin_{rm:.1f}': entry for rm, entry in _map_jobs(_conv_rmin_worker, rmin_jobs, workers)}
     conv['rmin_sensitivity'] = rmin_conv
 
-    # E5: Mock realization count convergence (M_MC = 10, 20, 40) on EAGLE (one step BEYOND relied-on M=20!)
-    mc_conv = {}
-    for mm in ([5, 10] if args.quick else [10, 20, 40]):
-        me_m = run_mc_mock_suite('EAGLE_mc', df_eg_prof, df_eg_meta, sparc_149, n_mc=mm, r_min=1.0, r_max=35.0, mode='sph', kind='simple', seed=888)
-        mc_conv[f'M_{mm}'] = {
-            'a0_med': me_m['mock_a0_joint_med'], 'sig_int_med': me_m['mock_sig_int_joint_med'],
-            'sig_int_mean': me_m['mock_sig_int_joint_mean'], 'sig_int_sd': me_m['mock_sig_int_joint_sd'],
-        }
-    conv['mc_realizations_eagle'] = mc_conv
-
-    # E6: Nearest-neighbor matching sensitivity K_nn = 3, 5, 10 on EAGLE
-    knn_conv = {}
+    # E5-E7: Mock realization count (M_MC = 10, 20, 40), K_nn = 3, 5, 10, and MLS vs Simple IF
+    mc_list = [5, 10] if args.quick else [10, 20, 40]
+    conv_mock_jobs = []
+    for mm in mc_list:
+        conv_mock_jobs.append((f'M_{mm}', 'EAGLE_mc', df_eg_prof, df_eg_meta, sparc_149,
+                               {'n_mc': mm, 'r_min': 1.0, 'r_max': 35.0, 'mode': 'sph', 'kind': 'simple', 'seed': 888}))
     for kk in [3, 5, 10]:
-        me_k = run_mc_mock_suite('EAGLE_knn', df_eg_prof, df_eg_meta, sparc_149, n_mc=min(n_mc, 12), r_min=1.0, r_max=35.0, mode='sph', kind='simple', k_nn=kk, seed=910)
-        knn_conv[f'K_{kk}'] = {'a0_med': me_k['mock_a0_joint_med'], 'sig_int_med': me_k['mock_sig_int_joint_med']}
-    conv['knn_matching_eagle'] = knn_conv
-
-    # E7: MLS vs Simple IF check on EAGLE & FIRE-2 Core
-    if_conv = {}
-    me_mls = run_mc_mock_suite('EAGLE_mls', df_eg_prof, df_eg_meta, sparc_149, n_mc=min(n_mc, 12), r_min=1.0, r_max=35.0, mode='sph', kind='mls', seed=920)
-    if_conv['EAGLE_mls'] = {'a0_med': me_mls['mock_a0_joint_med'], 'sig_int_med': me_mls['mock_sig_int_joint_med']}
+        conv_mock_jobs.append((f'K_{kk}', 'EAGLE_knn', df_eg_prof, df_eg_meta, sparc_149,
+                               {'n_mc': min(n_mc, 12), 'r_min': 1.0, 'r_max': 35.0, 'mode': 'sph', 'kind': 'simple', 'k_nn': kk, 'seed': 910}))
+    conv_mock_jobs.append(('EAGLE_mls', 'EAGLE_mls', df_eg_prof, df_eg_meta, sparc_149,
+                           {'n_mc': min(n_mc, 12), 'r_min': 1.0, 'r_max': 35.0, 'mode': 'sph', 'kind': 'mls', 'seed': 920}))
     if has_fire2:
-        sm_c = df_f2_meta[df_f2_meta['sim_suite'] == 'FIRE2_Core']
-        sp_c = df_f2_prof[df_f2_prof['sim_suite'] == 'FIRE2_Core']
-        mf_mls = run_mc_mock_suite('FIRE2_mls', sp_c, sm_c, sparc_149, n_mc=min(n_mc, 12), r_min=0.5, r_max=35.0, mode='mid', kind='mls', seed=925)
-        if_conv['FIRE2_Core_mls'] = {'a0_med': mf_mls['mock_a0_joint_med'], 'sig_int_med': mf_mls['mock_sig_int_joint_med']}
+        conv_mock_jobs.append(('FIRE2_Core_mls', 'FIRE2_mls', sp_c_all, sm_c_all, sparc_149,
+                               {'n_mc': min(n_mc, 12), 'r_min': 0.5, 'r_max': 35.0, 'mode': 'mid', 'kind': 'mls', 'seed': 925}))
+    cm_out = dict(_map_jobs(_conv_mock_worker, conv_mock_jobs, workers))
+    conv['mc_realizations_eagle'] = {
+        f'M_{mm}': {
+            'a0_med': cm_out[f'M_{mm}']['mock_a0_joint_med'],
+            'sig_int_med': cm_out[f'M_{mm}']['mock_sig_int_joint_med'],
+            'sig_int_mean': cm_out[f'M_{mm}']['mock_sig_int_joint_mean'],
+            'sig_int_sd': cm_out[f'M_{mm}']['mock_sig_int_joint_sd'],
+        } for mm in mc_list
+    }
+    conv['knn_matching_eagle'] = {
+        f'K_{kk}': {
+            'a0_med': cm_out[f'K_{kk}']['mock_a0_joint_med'],
+            'sig_int_med': cm_out[f'K_{kk}']['mock_sig_int_joint_med'],
+        } for kk in [3, 5, 10]
+    }
+    if_conv = {'EAGLE_mls': {'a0_med': cm_out['EAGLE_mls']['mock_a0_joint_med'], 'sig_int_med': cm_out['EAGLE_mls']['mock_sig_int_joint_med']}}
+    if has_fire2:
+        if_conv['FIRE2_Core_mls'] = {'a0_med': cm_out['FIRE2_Core_mls']['mock_a0_joint_med'], 'sig_int_med': cm_out['FIRE2_Core_mls']['mock_sig_int_joint_med']}
     conv['interpolating_func'] = if_conv
+
+    # E8: Observable HI surface-density threshold & asymmetric-drift prescription sensitivity on FIRE-2
+    if has_fire2:
+        print('  Running E8: FIRE-2 HI surface-density & asymmetric-drift sensitivity...', flush=True)
+        hi_sens_specs = [
+            ('SigHIHe_1.0_proxy_sigR',  (1.0, False, 'proxy_sigR')),
+            ('SigHIHe_1.0_jeans_iso',   (1.0, False, 'jeans_exp_iso')),
+            ('SigHI_0.5_jeans_iso',     (0.5, True,  'jeans_exp_iso')),
+            ('SigHI_2.0_jeans_iso',     (2.0, True,  'jeans_exp_iso')),
+            ('SigHI_0.5_proxy_sigR',    (0.5, True,  'proxy_sigR')),
+            ('SigHI_2.0_proxy_sigR',    (2.0, True,  'proxy_sigR')),
+            ('SigHI_1.0_proxy_sigIso',  (1.0, True,  'proxy_sigIso')),
+            ('SigHI_1.0_jeans_p2_nn',   (1.0, True,  'jeans_p2_iso_nn')),
+            ('SigHI_1.0_iorio17_iso',   (1.0, True,  'iorio17_iso')),
+        ]
+        hi_sens_jobs = []
+        for s_name, hi_cfg in hi_sens_specs:
+            for suite in ['FIRE2_Core', 'FIRE2_MHD', 'FIRE2_CR']:
+                sm = df_f2_meta[df_f2_meta['sim_suite'] == suite].copy()
+                sp = df_f2_prof[df_f2_prof['sim_suite'] == suite].copy()
+                sd = SUITE_BASE_SEEDS[suite]['hi']
+                hi_sens_jobs.append((f'{s_name}__{suite}', suite, sp, sm, sparc_149, n_mc, 'kin_HI_custom', None, None, sd, hi_cfg, True))
+        hi_sens = {}
+        for jtag, raw_out, m_info in _map_jobs(_fire2_mode_worker, hi_sens_jobs, workers):
+            s_name, suite = jtag.split('__', 1)
+            hi_sens.setdefault(s_name, {})[suite] = {
+                'raw_a0': raw_out.get('a0_best', float('nan')),
+                'raw_rms': raw_out.get('rms_best', float('nan')),
+                'mock_a0_joint_med': m_info['mock_a0_joint_med'],
+                'mock_a0_joint_16_84': m_info['mock_a0_joint_16_84'],
+                'mock_sig_int_joint_med': m_info['mock_sig_int_joint_med'],
+                'mock_sig_int_joint_16_84': m_info['mock_sig_int_joint_16_84'],
+                'mock_sig_int_gp_med': m_info['mock_sig_int_gp_med'],
+            }
+        conv['hi_cut_and_ad_sensitivity'] = hi_sens
 
     results['convergence'] = conv
     results['runtime_sec'] = round(time.time() - t0, 1)

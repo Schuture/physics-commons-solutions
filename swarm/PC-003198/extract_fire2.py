@@ -439,8 +439,8 @@ def extract_one(tag, suite, feedback, rel_path, workroot, center_hint=None):
 
 
 def main():
-    outdir = 'submission/PC-003198/data'
-    workroot = './.tmp/PC-003198/fire2_snap'
+    outdir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+    workroot = './.tmp/fire2_snap'
     os.makedirs(outdir, exist_ok=True)
     os.makedirs(workroot, exist_ok=True)
 

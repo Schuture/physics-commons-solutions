@@ -680,7 +680,8 @@ def fit_per_galaxy_a0_hierarchy(gals, kind='simple', gp_sigma=0.0, gp_ell=1.9):
 
 if __name__ == '__main__':
     t0 = time.time()
-    df_meta, df_pts = parse_sparc('submission/PC-003198/data/SPARC_Lelli2016c.mrt', 'submission/PC-003198/data/MassModels_Lelli2016c.mrt')
+    _data_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data')
+    df_meta, df_pts = parse_sparc(os.path.join(_data_dir, 'SPARC_Lelli2016c.mrt'), os.path.join(_data_dir, 'MassModels_Lelli2016c.mrt'))
     gals_149 = build_sparc_galaxies(df_meta, df_pts, q_max=2, inc_min=30.0, max_v_frac=0.10)
     print(f'SPARC (Q<=2, i>=30, eV/V<=0.10): N_gal={len(gals_149)}, N_pts={sum(len(g["R"]) for g in gals_149)}')
 
