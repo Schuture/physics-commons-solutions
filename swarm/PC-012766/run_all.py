@@ -2,22 +2,27 @@
 Self-contained, end-to-end reproducible research script for PC-012766:
 "Point mass and extended dark mass in Omega Centauri"
 
-Reproduces all unit tests, published benchmarks (Banares-Hernandez+2025,
-Henault-Brunet+2026, Colom i Bernadich+2026/TRAPUM), the Three-Scale Compactness
-Squeeze no-go test, multi-center and multi-profile sensitivity, exact Eddington
-velocity-clipping diagnostics, composite-potential fast-star posteriors,
-affine-invariant ensemble MCMC & Stepping-Stone Bayesian evidences across 7 models,
-multi-axis numerical convergence tables (one level beyond relied-on resolution),
-next-decade (2026-2036) astrometric & pulsar-timing forecasts, and 3 figures.
+Reproduces all unit tests (including strict Eddington DF non-negativity audits),
+published benchmarks (Banares-Hernandez+2025, Henault-Brunet+2026, Colom i
+Bernadich+2026/TRAPUM), the Three-Scale Compactness Squeeze no-go test,
+multi-center and multi-profile sensitivity, exact non-negative Eddington
+velocity-clipping diagnostics, composite-potential fast-star posteriors
+(incorporating JWST/NIRSpec LOS velocities for Stars A, B, C, D from Goold et al.
+2026, arXiv:2612.17784, Table 1), affine-invariant ensemble MCMC & Stepping-Stone
+Bayesian evidences across 7 models, multi-axis numerical convergence tables
+(one level beyond relied-on resolution), next-decade (2026-2036) astrometric &
+pulsar-timing forecasts, and 3 figures.
 
 Usage:
   OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 \
-    python3 submission/PC-012766/run_all.py
+    python3 -u run_all.py
 """
 import os
 import sys
 import json
 import time
+import argparse
+import multiprocessing as mp
 import numpy as np
 from scipy.optimize import minimize
 from scipy.interpolate import RegularGridInterpolator
@@ -39,18 +44,39 @@ from ocen_data import (
 )
 from jeans_and_pulsars import (
     SphericalJeansModel, pulsar_marginal_loglike, compute_eddington_df,
-    _eddington_fast_density_numba, get_pulsar_pconv_table,
+    verify_eddington_df, _eddington_fast_density_numba, get_pulsar_pconv_table,
     KMS2_PER_PC_TO_MS2, _SINH_L, _COSH_W
 )
 from faststar_engine import (
     _kepler_star_marginal_like, compute_selection_PF_kepler,
     _composite_star_marginal_like, exact_escape_mass_floor,
+    mc_escape_mass_floor,
     _GH3_X, _GH3_W, _GL_Z_X, _GL_Z_W, _GL_VZ_X, _GL_VZ_W,
     _ACC_TO_MASYR2_PER_KPCINV
 )
 
 RESULTS_DIR = os.path.join(SCRIPT_DIR, "results")
 os.makedirs(RESULTS_DIR, exist_ok=True)
+
+_FORK_FN = None
+
+
+def _fork_worker(item):
+    return _FORK_FN(item)
+
+
+def _parallel_map(fn, items, n_workers=1):
+    """Deterministic map supporting single-core or Linux fork multiprocessing (identical outputs)."""
+    if n_workers <= 1 or len(items) <= 1:
+        return [fn(it) for it in items]
+    global _FORK_FN
+    _FORK_FN = lambda idx: fn(items[idx])
+    try:
+        ctx = mp.get_context("fork")
+        with ctx.Pool(processes=min(n_workers, len(items))) as pool:
+            return pool.map(_fork_worker, list(range(len(items))))
+    finally:
+        _FORK_FN = None
 
 
 def sym_to_beta(bt):
@@ -69,7 +95,8 @@ def compute_composite_Nfast_eddington(jeans_model, M_star, M_dark, r_dark, M_bh,
     """
     E_edd, f_edd, rg, Psi, nu_g = compute_eddington_df(
         jeans_model, M_star, M_dark, r_dark, M_bh,
-        r_tid=r_tid, dark_profile=dark_profile, cusp_gamma=cusp_gamma
+        r_tid=r_tid, dark_profile=dark_profile, cusp_gamma=cusp_gamma,
+        require_nonneg=True
     )
     f_edd = np.ascontiguousarray(np.maximum(f_edd, 0.0))
     nu_tot, nu_fast = _eddington_fast_density_numba(
@@ -464,23 +491,35 @@ def run_benchmarks():
     val_q, _ = quad(lambda x: G_PC_KMS2 * M_bh_t * (x ** (-1.0) * (1.0 + x / a_h) ** (-3.0)) / (x * x), rv, np.inf, epsrel=1e-12)
     err_hernquist_bh = float(abs((ns2_h[idx_c] / jm_h.nu[idx_c]) / (val_q / (rv ** (-1.0) * (1.0 + rv / a_h) ** (-3.0))) - 1.0))
 
-    # Unit normalization check of Eddington DF: int_0^{r_tid} nu_tot(r) 4 pi r^2 dr == 1.0
+    # Unit normalization & strict non-negativity audit of Eddington DFs
     kin_chk = load_ocen_kinematics(center="Anderson2010", dist_kpc=5.429)
     ph_c = kin_chk["photo"]
     jm_c = SphericalJeansModel(ph_c["r_c_pc"], ph_c["alpha"], ph_c["beta"], ph_c["gamma"], r_min=1e-4, r_max=500.0, n_grid=1200, n_gl_proj=96)
-    E_ed, f_ed, rg, Psi, nu_g = compute_eddington_df(jm_c, 3.095e6, 2.658e5, 1.735, 1.5e4, r_tid=80.0, cusp_gamma=1.5)
-    nu_rec, _ = _eddington_fast_density_numba(np.ascontiguousarray(rg), np.ascontiguousarray(Psi), np.ascontiguousarray(E_ed), np.ascontiguousarray(np.maximum(f_ed, 0.0)), 62.0)
-    edd_norm_err = float(abs(np.trapezoid(4.0 * np.pi * nu_rec * rg ** 3, np.log(rg)) - 1.0))
+    edd_audit = {
+        "cored_invalid_14200": verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 1.42e4, r_tid=80.0, cusp_gamma=None),
+        "gamma1.0_14200":      verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 1.42e4, r_tid=80.0, cusp_gamma=1.0),
+        "BW1.5_14200":         verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 1.42e4, r_tid=80.0, cusp_gamma=1.5),
+        "BW1.75_14200":        verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 1.42e4, r_tid=80.0, cusp_gamma=1.75),
+        "gamma1.0_23000":      verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 2.30e4, r_tid=80.0, cusp_gamma=1.0),
+        "BW1.5_23000":         verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 2.30e4, r_tid=80.0, cusp_gamma=1.5),
+        "cored_Mbh0":          verify_eddington_df(jm_c, 3.090e6, 2.703e5, 1.760, 0.0,    r_tid=80.0, cusp_gamma=None),
+    }
+    for k_aud in ("gamma1.0_14200", "BW1.5_14200", "BW1.75_14200", "gamma1.0_23000", "BW1.5_23000", "cored_Mbh0"):
+        assert edd_audit[k_aud]["n_neg"] == 0, f"Unexpected negative DF in {k_aud}"
+    edd_norm_err = edd_audit["BW1.5_23000"]["norm_err"]
 
     print(f"  Unit Test 1 (Plummer 3D sig_r^2):     max rel err = {err_plummer_3d:.3e}")
     print(f"  Unit Test 1 (Plummer proj sig_LOS):   max rel err = {err_plummer_proj:.3e}")
     print(f"  Unit Test 2 (Hernquist+BH sig_r^2):   rel err     = {err_hernquist_bh:.3e}")
-    print(f"  Unit Test 3 (Eddington DF recovery):  norm err    = {edd_norm_err:.3e}")
+    print(f"  Unit Test 3 (Eddington DF recovery):  BW1.5 neg=0, nu_rec/nu_in(0.007)={edd_audit['BW1.5_23000']['nu_rec_ratio_007pc']:.5f}, norm err={edd_norm_err:.3e}")
+    print(f"  Unit Test 3b (gamma=1.0 DF recovery): gamma1.0 neg=0, nu_rec/nu_in(0.007)={edd_audit['gamma1.0_23000']['nu_rec_ratio_007pc']:.5f}")
+    print(f"  Diagnostic (cored @14.2k INVALID):    neg={edd_audit['cored_invalid_14200']['n_neg']}/{edd_audit['cored_invalid_14200']['n_grid']}, nu_rec/nu_in(0.007)={edd_audit['cored_invalid_14200']['nu_rec_ratio_007pc']:.3f}x")
     out["unit_tests"] = {
         "plummer_3d_rel_err": err_plummer_3d,
         "plummer_proj_rel_err": err_plummer_proj,
         "hernquist_bh_rel_err": err_hernquist_bh,
         "eddington_norm_err": edd_norm_err,
+        "eddington_df_audit": edd_audit,
     }
 
     # 2. Benchmark A: Banares-Hernandez+2025 (d=5.2 kpc, 5 Dai MSPs + 13 untimed)
@@ -536,37 +575,49 @@ def run_benchmarks():
     }
 
     # 3. Benchmark B: Henault-Brunet+2026 pure Keplerian (5 stars A,C,D,E,F)
-    stars5 = [s for s in get_fast_stars() if s["baseline"]]
+    #    First reproduce original HB26 (without Goold+2026 A,C,D v_LOS), then show
+    #    updated HB26 pure-Keplerian fit adding Goold+2026 Table 1 A,C,D v_LOS.
     d_hb = 5.429
-    M_hb = np.geomspace(2.0e4, 1.0e5, 41)
-    x_hb = np.linspace(-1.0, 1.0, 33)
-    y_hb = np.linspace(-0.5, 1.5, 33)
+    M_hb = np.geomspace(2.0e4, 1.2e5, 41)
+    x_hb = np.linspace(-1.2, 1.0, 33)
+    y_hb = np.linspace(-0.4, 1.6, 33)
     PF_hb = compute_selection_PF_kepler(M_hb, v_cut=62.0, n_mc=400000, seed=42)
-    lp_hb = np.full((len(M_hb), len(x_hb), len(y_hb)), -np.inf)
-    for im, M in enumerate(M_hb):
-        lps = -len(stars5) * np.log(max(PF_hb[im], 1e-30))
-        for ix, x0 in enumerate(x_hb):
-            for iy, y0 in enumerate(y_hb):
-                lp = lps
-                ok = True
-                for s in stars5:
-                    val = _kepler_star_marginal_like(
-                        s["dra_as"], s["ddec_as"], s["mu_ra"], s["dmu_ra"], s["mu_dec"], s["dmu_dec"],
-                        s["acc_ra"], s["dacc_ra"], s["acc_dec"], s["dacc_dec"],
-                        s["v_los"] is not None, s["v_los"] if s["v_los"] is not None else 0.0,
-                        s["dv_los"] if s["dv_los"] is not None else 1.0,
-                        M, d_hb, x0, y0, 10.0, 5e5, 0.99,
-                        _GH3_X, _GH3_W, _GL_Z_X, _GL_Z_W, _GL_VZ_X, _GL_VZ_W, True
-                    )
-                    if val <= 0.0:
-                        ok = False; break
-                    lp += np.log(val)
-                if ok:
-                    lp_hb[im, ix, iy] = lp
-    shb = summarize_grid_posterior(lp_hb, M_hb, x_hb, y_hb, prior="log_uniform")
-    print(f"  Benchmark B (HB26 pure Kepler): M_bh={shb['q50']/1e4:.2f} (+{(shb['q84']-shb['q50'])/1e4:.2f}/-{(shb['q50']-shb['q16'])/1e4:.2f})e4, "
+
+    def _run_hb26_kepler(stars_in):
+        lp_hb = np.full((len(M_hb), len(x_hb), len(y_hb)), -np.inf)
+        for im, M in enumerate(M_hb):
+            lps = -len(stars_in) * np.log(max(PF_hb[im], 1e-30))
+            for ix, x0 in enumerate(x_hb):
+                for iy, y0 in enumerate(y_hb):
+                    lp = lps
+                    ok = True
+                    for s in stars_in:
+                        val = _kepler_star_marginal_like(
+                            s["dra_as"], s["ddec_as"], s["mu_ra"], s["dmu_ra"], s["mu_dec"], s["dmu_dec"],
+                            s["acc_ra"], s["dacc_ra"], s["acc_dec"], s["dacc_dec"],
+                            s["v_los"] is not None, s["v_los"] if s["v_los"] is not None else 0.0,
+                            s["dv_los"] if s["dv_los"] is not None else 1.0,
+                            M, d_hb, x0, y0, 10.0, 5e5, 0.99,
+                            _GH3_X, _GH3_W, _GL_Z_X, _GL_Z_W, _GL_VZ_X, _GL_VZ_W, True
+                        )
+                        if val <= 0.0:
+                            ok = False; break
+                        lp += np.log(val)
+                    if ok:
+                        lp_hb[im, ix, iy] = lp
+        return summarize_grid_posterior(lp_hb, M_hb, x_hb, y_hb, prior="log_uniform")
+
+    stars5_orig = [s for s in get_fast_stars(include_goold2026=False) if s["baseline"]]
+    shb = _run_hb26_kepler(stars5_orig)
+    print(f"  Benchmark B (HB26 pure Kepler, orig): M_bh={shb['q50']/1e4:.2f} (+{(shb['q84']-shb['q50'])/1e4:.2f}/-{(shb['q50']-shb['q16'])/1e4:.2f})e4, "
           f"99%>{shb['q01']/1e4:.2f}e4 [HB26: 4.5(+1.2/-0.7)e4, >3.2e4], pos=({shb['x0'][0]:+.2f}\",{shb['y0'][0]:+.2f}\")")
     out["benchmark_B_HB26"] = {k: v for k, v in shb.items() if k not in ("lnL_M", "pM")}
+
+    stars5_g26 = [s for s in get_fast_stars(include_goold2026=True) if s["baseline"]]
+    shb_g26 = _run_hb26_kepler(stars5_g26)
+    print(f"  Benchmark B+ (HB26 Kepler + Goold26): M_bh={shb_g26['q50']/1e4:.2f} (+{(shb_g26['q84']-shb_g26['q50'])/1e4:.2f}/-{(shb_g26['q50']-shb_g26['q16'])/1e4:.2f})e4, "
+          f"99%>{shb_g26['q01']/1e4:.2f}e4, pos=({shb_g26['x0'][0]:+.2f}\",{shb_g26['y0'][0]:+.2f}\")")
+    out["benchmark_B_HB26_Goold2026"] = {k: v for k, v in shb_g26.items() if k not in ("lnL_M", "pM")}
 
     # 4. Benchmark C: TRAPUM 2026 King potential + 8 MSPs (exact smooth sinh quadrature)
     msps8_t = get_trapum2026_pulsars(5.494, "Anderson2010")
@@ -608,14 +659,14 @@ def run_benchmarks():
 # ==============================================================================
 # PART 2: Three-Scale Squeeze, Multi-Center/Profile Scan & Velocity Clipping
 # ==============================================================================
-def run_squeeze_and_clipping():
+def run_squeeze_and_clipping(n_workers=1):
     print("\n" + "=" * 76)
     print("STAGE 2: THREE-SCALE COMPACTNESS SQUEEZE, MULTI-CENTER/PROFILE & CLIPPING")
     print("=" * 76)
     dist_kpc = 5.429
     out = {"profiles_Mbh": {}, "compactness_squeeze": [], "escape_floors": {}, "velocity_clipping": {}}
 
-    def scan_profile(center, d_k, dp, M_list=(0.0, 1e4, 2e4, 3.2e4, 4.5e4)):
+    def scan_profile(center, d_k, dp, M_list=(0.0, 1e4, 2e4, 2.5e4, 3.2e4, 4.5e4)):
         kin = load_ocen_kinematics(center=center, dist_kpc=d_k)
         ph = kin["photo"]
         jm = SphericalJeansModel(ph["r_c_pc"], ph["alpha"], ph["beta"], ph["gamma"], r_min=1e-4, r_max=500.0, n_grid=1200, n_gl_proj=96)
@@ -639,9 +690,11 @@ def run_squeeze_and_clipping():
             llp = pulsar_marginal_loglike(msps8, unt11, jm, 10**logMs, 10**logMd, rd, Mbh_f, ap, r0p, dp, True)
             return 0.5 * chi2 - llp
 
-        # Multi-start M_bh=0 to guarantee global optimum across all dark profiles (esp. Dehnen-0.5)
+        # Multi-start M_bh=0 (including tangential-core anisotropy basin) for global optimum across all profiles
+        seed_tang = np.array([6.50, 5.35, 1.92, -0.15, 0.02, 0.0, 2.5, -5.5, 4.0])
         starts_0 = [
             np.array([6.49, 5.43, 1.75, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0]),
+            seed_tang,
             np.array([6.47, 5.80, 3.50, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0]),
             np.array([6.42, 6.20, 6.00, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0]),
         ]
@@ -658,7 +711,7 @@ def run_squeeze_and_clipping():
                 best_r = r0
             else:
                 best_r = None
-                for st in [prev, p0, np.array([6.54, 5.20, 2.20, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0])]:
+                for st in [prev, p0, seed_tang, np.array([6.54, 5.20, 2.20, -0.10, 0.02, 0.1, 2.5, -5.5, 4.0])]:
                     rc = minimize(nll, st, args=(Mbh,), method="Powell", options={"maxiter": 2200, "ftol": 1e-6})
                     if best_r is None or rc.fun < best_r.fun:
                         best_r = rc
@@ -670,7 +723,7 @@ def run_squeeze_and_clipping():
                 "chi2_J": float(chi2_j), "ll_MSP": float(llp),
                 "M_star": float(10**prev[0]), "M_dark": float(10**prev[1]), "r_dark": float(prev[2]),
             })
-        return jm, kin, p0, r0.fun, rows
+        return p0, float(r0.fun), rows
 
     configs = [
         ("Anderson2010_d5.429_Plummer", "Anderson2010", 5.429, 0),
@@ -680,13 +733,16 @@ def run_squeeze_and_clipping():
         ("Anderson2010_d5.429_Gaussian","Anderson2010", 5.429, 2),
         ("Anderson2010_d5.429_Dehnen05","Anderson2010", 5.429, 3),
     ]
-    jm_and = kin_and = p0_and = f0_and = None
-    for tag, cen, dk, dp in configs:
-        jm_t, kin_t, p0_t, f0_t, rows = scan_profile(cen, dk, dp)
+    prof_res = _parallel_map(lambda cfg: (cfg[0],) + scan_profile(cfg[1], cfg[2], cfg[3]), configs, n_workers=n_workers)
+    kin_and = load_ocen_kinematics(center="Anderson2010", dist_kpc=5.429)
+    ph_and = kin_and["photo"]
+    jm_and = SphericalJeansModel(ph_and["r_c_pc"], ph_and["alpha"], ph_and["beta"], ph_and["gamma"], r_min=1e-4, r_max=500.0, n_grid=1200, n_gl_proj=96)
+    p0_and = f0_and = None
+    for tag, p0_t, f0_t, rows in prof_res:
         out["profiles_Mbh"][tag] = rows
         if tag == "Anderson2010_d5.429_Plummer":
-            jm_and, kin_and, p0_and, f0_and = jm_t, kin_t, p0_t, f0_t
-        print(f"  {tag:30s}: d2nll(10k)={rows[1]['d2nll']:+6.2f}, d2nll(20k)={rows[2]['d2nll']:+6.2f}, d2nll(45k)={rows[-1]['d2nll']:+7.2f}")
+            p0_and, f0_and = p0_t, f0_t
+        print(f"  {tag:30s}: d2nll(10k)={rows[1]['d2nll']:+6.2f}, d2nll(20k)={rows[2]['d2nll']:+6.2f}, d2nll(25k)={rows[3]['d2nll']:+6.2f}, d2nll(45k)={rows[-1]['d2nll']:+7.2f}")
 
     # 2. Compactness Squeeze (M_bh = 0 across r_dark in [0.005, 2.0] pc)
     msps8, unt11 = get_all19_msp_radii(dist_kpc, "Anderson2010")
@@ -709,16 +765,30 @@ def run_squeeze_and_clipping():
         llp = pulsar_marginal_loglike(msps8, unt11, jm_and, 10**logMs, 10**logMd, rd_fix, 0.0, ap, r0p, 0, True)
         return 0.5 * chi2 - llp
 
-    def md_req_fn(Ms_val, rd_val):
-        vesc_s = float(jm_and.escape_velocity_kms(np.array([0.007]), Ms_val, 0.0, rd_val, 0.0, r_tid=80.0)[0])
-        denom = 2.0 * G_PC_KMS2 * (1.0 / np.sqrt(0.007**2 + rd_val**2) - 1.0 / np.sqrt(80.0**2 + rd_val**2))
-        return max(0.0, 113.0**2 - vesc_s**2) / denom
+    def md_req_fn(Ms_val, rd_val, r_star=0.007, v_req=113.0):
+        vesc_s = float(jm_and.escape_velocity_kms(np.array([r_star]), Ms_val, 0.0, rd_val, 0.0, r_tid=80.0)[0])
+        denom = 2.0 * G_PC_KMS2 * (1.0 / np.sqrt(r_star**2 + rd_val**2) - 1.0 / np.sqrt(80.0**2 + rd_val**2))
+        return max(0.0, v_req**2 - vesc_s**2) / denom
 
-    def nll_req_bound(z, rd_fix):
+    # 3D speeds of Star A (r=0.007 pc) and Star C (r=0.0229 pc) including Goold+2026 LOS velocities
+    _st_g26 = {s["name"]: s for s in get_fast_stars(include_goold2026=True)}
+    _pm_to_v = K_MU_V * dist_kpc
+    _v3d_A = float(np.sqrt((_st_g26["A"]["mu_ra"] * _pm_to_v)**2 + (_st_g26["A"]["mu_dec"] * _pm_to_v)**2 + _st_g26["A"]["v_los"]**2))
+    _v3d_C = float(np.sqrt((_st_g26["C"]["mu_ra"] * _pm_to_v)**2 + (_st_g26["C"]["mu_dec"] * _pm_to_v)**2 + _st_g26["C"]["v_los"]**2))
+    _r_A_pc = float(_st_g26["A"]["r_proj_as"] * ARCSEC_RAD * dist_kpc * 1e3)
+    _r_C_pc = float(_st_g26["C"]["r_proj_as"] * ARCSEC_RAD * dist_kpc * 1e3)
+
+    def md_req_3d_fn(Ms_val, rd_val):
+        return max(
+            md_req_fn(Ms_val, rd_val, _r_A_pc, _v3d_A),
+            md_req_fn(Ms_val, rd_val, _r_C_pc, _v3d_C),
+        )
+
+    def nll_req_bound(z, rd_fix, req_fn):
         logMs, extra, bt0, btinf, log_rt, eta, ap, r0p = z
         if not (5.5 <= logMs <= 7.3 and -2.0 <= extra <= 2.0):
             return 1e12
-        Md_min = md_req_fn(10.0**logMs, rd_fix)
+        Md_min = req_fn(10.0**logMs, rd_fix)
         Md_val = max(Md_min, 1e3) * (1.0 + extra * extra)
         if Md_val <= 0.0 or np.log10(Md_val) > 7.5:
             return 1e12
@@ -727,7 +797,7 @@ def run_squeeze_and_clipping():
     prev = np.delete(p0_and, 2)
     compact_seed = np.array([6.563, 4.89, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0])
     lowdark_seed = np.array([6.550, 3.50, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0])
-    for rd in [2.0, 1.5, 1.0, 0.5, 0.25, 0.10, 0.07, 0.05, 0.02, 0.01, 0.005]:
+    for rd in [2.0, 1.5, 1.0, 0.5, 0.25, 0.10, 0.07, 0.06, 0.05, 0.02, 0.01, 0.005]:
         rm = None
         for st in [prev, compact_seed, lowdark_seed]:
             rc = minimize(nll_rd, st, args=(rd,), method="Powell", options={"maxiter": 2000, "ftol": 1e-6})
@@ -736,10 +806,11 @@ def run_squeeze_and_clipping():
         prev = rm.x.copy()
         Ms_b, Md_b = 10**prev[0], 10**prev[1]
         vesc_b = float(jm_and.escape_velocity_kms(np.array([0.007]), Ms_b, Md_b, rd, 0.0, r_tid=80.0)[0])
-        if vesc_b >= 113.0:
-            d2_req = float(2.0 * (rm.fun - f0_and))
-            Md_req_opt = float(Md_b)
-        else:
+        vesc_C_b = float(jm_and.escape_velocity_kms(np.array([_r_C_pc]), Ms_b, Md_b, rd, 0.0, r_tid=80.0)[0])
+
+        def _opt_req(req_fn, already_ok):
+            if already_ok:
+                return float(2.0 * (rm.fun - f0_and)), float(Md_b)
             r_req = None
             req_starts = [
                 np.array([6.563, 0.0, 0.05, -0.05, 0.8, 2.5, -5.5, 4.0]),
@@ -747,51 +818,79 @@ def run_squeeze_and_clipping():
                 np.array([prev[0], 0.0, prev[2], prev[3], prev[4], prev[5], prev[6], prev[7]]),
             ]
             for rs in req_starts:
-                rc = minimize(nll_req_bound, rs, args=(rd,), method="Powell", options={"maxiter": 1800, "ftol": 1e-6})
+                rc = minimize(nll_req_bound, rs, args=(rd, req_fn), method="Powell", options={"maxiter": 1800, "ftol": 1e-6})
                 if r_req is None or rc.fun < r_req.fun:
                     r_req = rc
             if r_req.fun < 1e11:
-                d2_req = float(2.0 * (r_req.fun - f0_and))
-                Md_req_opt = float(md_req_fn(10.0**r_req.x[0], rd) * (1.0 + r_req.x[1]**2))
-            else:
-                d2_req = 1e6
-                Md_req_opt = float(md_req_fn(Ms_b, rd))
+                return float(2.0 * (r_req.fun - f0_and)), float(req_fn(10.0**r_req.x[0], rd) * (1.0 + r_req.x[1]**2))
+            return 1e6, float(req_fn(Ms_b, rd))
+
+        d2_req, Md_req_opt = _opt_req(md_req_fn, vesc_b >= 113.0)
+        d2_req_3d, Md_req_3d = _opt_req(md_req_3d_fn, (vesc_b >= _v3d_A) and (vesc_C_b >= _v3d_C))
         row = {"r_dark_pc": rd, "M_star_best": float(Ms_b), "M_dark_best": float(Md_b),
                "d2nll_best": float(2.0 * (rm.fun - f0_and)),
-               "v_esc_best": vesc_b, "M_dark_req_113": Md_req_opt, "d2nll_req_113": d2_req}
+               "v_esc_best": vesc_b, "v_esc_C_best": vesc_C_b,
+               "M_dark_req_113": Md_req_opt, "d2nll_req_113": d2_req,
+               "M_dark_req_3dAC": Md_req_3d, "d2nll_req_3dAC": d2_req_3d}
         out["compactness_squeeze"].append(row)
     min_d2_req = min(r["d2nll_req_113"] for r in out["compactness_squeeze"])
-    print(f"  Three-Scale Compactness Squeeze (M_bh=0, r_dark in [0.005,2.0] pc): min 2d(-lnL) to bind Star A = +{min_d2_req:.1f} ({np.sqrt(min_d2_req):.1f} sigma!)")
+    min_d2_req_3d = min(r["d2nll_req_3dAC"] for r in out["compactness_squeeze"])
+    print(f"  Three-Scale Compactness Squeeze (M_bh=0, r_dark in [0.005,2.0] pc): "
+          f"min 2d(-lnL) Star A 2D = +{min_d2_req:.1f} ({np.sqrt(min_d2_req):.1f} sigma), "
+          f"Star A+C 3D = +{min_d2_req_3d:.1f} ({np.sqrt(min_d2_req_3d):.1f} sigma)")
 
-    # 3. Deterministic Escape Mass Floors
+    # 3. Deterministic Escape Mass Floors (with Goold+2026 Table 1 A,C,D v_LOS + pre-Goold comparison + MC uncertainties)
     Ms0, Md0, rd0 = 10**p0_and[0], 10**p0_and[1], p0_and[2]
-    all_stars = get_fast_stars()
+    all_stars = get_fast_stars(include_goold2026=True)
     stars5 = [s for s in all_stars if s["baseline"]]
+    stars5_orig = [s for s in get_fast_stars(include_goold2026=False) if s["baseline"]]
+    stars5_nirE = [s for s in get_fast_stars(include_goold2026=True, star_e_source="nirspec") if s["baseline"]]
     for tag, sl, Ms_u, Md_u, rtid in [
-        ("Composite_5stars_rtid80",  stars5,    Ms0, Md0, 80.0),
-        ("Composite_5stars_rtid150", stars5,    Ms0, Md0, 150.0),
-        ("Composite_5stars_rtidInf", stars5,    Ms0, Md0, np.inf),
-        ("Composite_7stars_rtid80",  all_stars, Ms0, Md0, 80.0),
-        ("StarsOnly_5stars_rtid80",  stars5,    Ms0, 0.0, 80.0),
-        ("PureKepler_5stars",        stars5,    0.0, 0.0, np.inf),
-        ("Composite_dropA",          [s for s in stars5 if s["name"] != "A"], Ms0, Md0, 80.0),
-        ("Composite_dropC",          [s for s in stars5 if s["name"] != "C"], Ms0, Md0, 80.0),
-        ("Composite_dropF",          [s for s in stars5 if s["name"] != "F"], Ms0, Md0, 80.0),
-        ("Composite_dropAC",         [s for s in stars5 if s["name"] not in ("A", "C")], Ms0, Md0, 80.0),
+        ("Composite_5stars_rtid80",          stars5,      Ms0, Md0, 80.0),
+        ("Composite_5stars_rtid150",         stars5,      Ms0, Md0, 150.0),
+        ("Composite_5stars_rtidInf",         stars5,      Ms0, Md0, np.inf),
+        ("Composite_7stars_rtid80",          all_stars,   Ms0, Md0, 80.0),
+        ("StarsOnly_5stars_rtid80",          stars5,      Ms0, 0.0, 80.0),
+        ("PureKepler_5stars",                stars5,      0.0, 0.0, np.inf),
+        ("Composite_StarE_NIRSpec_rtid80",   stars5_nirE, Ms0, Md0, 80.0),
+        ("PreGoold2026_Composite_5stars",    stars5_orig, Ms0, Md0, 80.0),
+        ("PreGoold2026_PureKepler_5stars",   stars5_orig, 0.0, 0.0, np.inf),
+        ("Composite_dropA",                  [s for s in stars5 if s["name"] != "A"], Ms0, Md0, 80.0),
+        ("Composite_dropC",                  [s for s in stars5 if s["name"] != "C"], Ms0, Md0, 80.0),
+        ("Composite_dropD",                  [s for s in stars5 if s["name"] != "D"], Ms0, Md0, 80.0),
+        ("Composite_dropF",                  [s for s in stars5 if s["name"] != "F"], Ms0, Md0, 80.0),
+        ("Composite_dropAC",                 [s for s in stars5 if s["name"] not in ("A", "C")], Ms0, Md0, 80.0),
+        ("Composite_dropACD",                [s for s in stars5 if s["name"] not in ("A", "C", "D")], Ms0, Md0, 80.0),
     ]:
         m_min, xm, ym, _ = exact_escape_mass_floor(sl, jm_and, Ms_u, Md_u, rd0, dist_kpc, r_tid=rtid)
         out["escape_floors"][tag] = {"M_bh_min": m_min, "x0_as": xm, "y0_as": ym}
-    print(f"  Escape mass floors: PureKepler={out['escape_floors']['PureKepler_5stars']['M_bh_min']:.0f} -> "
-          f"Composite(rtid=80)={out['escape_floors']['Composite_5stars_rtid80']['M_bh_min']:.0f} Msun (3.76x drop!)")
 
-    # 4. Exact Eddington DF Velocity-Clipping Diagnostic
+    out["escape_floors_mc"] = {}
+    for tag, sl, Ms_u, Md_u, rtid in [
+        ("Composite_5stars_rtid80",  stars5, Ms0, Md0, 80.0),
+        ("Composite_5stars_rtidInf", stars5, Ms0, Md0, np.inf),
+        ("StarsOnly_5stars_rtid80",  stars5, Ms0, 0.0, 80.0),
+        ("PureKepler_5stars",        stars5, 0.0, 0.0, np.inf),
+    ]:
+        out["escape_floors_mc"][tag] = mc_escape_mass_floor(
+            sl, jm_and, Ms_u, Md_u, rd0, dist_kpc, r_tid=rtid, n_mc=1000, seed=2026
+        )
+    ef_c = out["escape_floors"]["Composite_5stars_rtid80"]["M_bh_min"]
+    ef_k = out["escape_floors"]["PureKepler_5stars"]["M_bh_min"]
+    ef_mc = out["escape_floors_mc"]["Composite_5stars_rtid80"]
+    print(f"  Escape mass floors (with Goold+2026 A,C,D): PureKepler={ef_k:.0f} -> "
+          f"Composite(rtid=80)={ef_c:.0f} Msun ({ef_k/ef_c:.2f}x drop; MC {ef_mc['q50']:.0f} +{ef_mc['q84']-ef_mc['q50']:.0f}/-{ef_mc['q50']-ef_mc['q16']:.0f}, 1%={ef_mc['q01']:.0f})")
+
+    # 4. Exact Non-Negative Eddington DF Velocity-Clipping Diagnostic (gamma=1.0 and BW1.5; invalid cored+BH removed)
     vx_n, vx_w = roots_legendre(48)
     vx_t = 0.5 * (vx_n + 1.0); vx_wt = 0.5 * vx_w
     R_eval = [0.031, 0.080, 0.200, 0.400]
-    for cname, cg in [("cored", None), ("BW1.5", 1.5)]:
+    for cname, cg in [("gamma1.0", 1.0), ("BW1.5", 1.5)]:
         out["velocity_clipping"][cname] = {}
-        for Mbh in [0.0, 1.0e4, 1.56e4, 2.0e4, 4.5e4]:
-            E_edd, f_edd, rg, Psi, _ = compute_eddington_df(jm_and, Ms0, Md0, rd0, Mbh, r_tid=80.0, cusp_gamma=cg)
+        for Mbh in [0.0, 1.0e4, 2.0e4, 2.5e4, 4.5e4]:
+            E_edd, f_edd, rg, Psi, nu_in = compute_eddington_df(
+                jm_and, Ms0, Md0, rd0, Mbh, r_tid=80.0, cusp_gamma=cg, require_nonneg=True
+            )
             f_edd = np.maximum(f_edd, 0.0)
             F_cum = np.zeros_like(E_edd)
             F_cum[1:] = 2.0 * np.pi * np.cumsum(0.5 * (f_edd[:-1] + f_edd[1:]) * np.diff(E_edd))
@@ -804,16 +903,20 @@ def run_squeeze_and_clipping():
                 vtop = min(vesc, 60.0); vxc = vtop * vx_t; wc = vtop * vx_wt
                 pvc = np.interp(np.maximum(0.0, ps - 0.5 * vxc * vxc), E_edd, F_cum)
                 nu_c[i] = 2.0 * np.sum(pvc * wc); ns2_c[i] = 2.0 * np.sum((vxc * vxc) * pvc * wc)
-            res_R = {}
+            idx007 = int(np.argmin(np.abs(rg - 0.007)))
+            res_R = {"n_neg": 0, "nu_rec_ratio_007pc": float(nu_f[idx007] / nu_in[idx007])}
             for R in R_eval:
                 m = rg > R * 1.0001; rr = rg[m]; dl = rr / np.sqrt(rr * rr - R * R)
                 sf = float(np.sqrt(np.trapezoid(ns2_f[m] * dl, rr) / np.trapezoid(nu_f[m] * dl, rr)))
                 sc = float(np.sqrt(np.trapezoid(ns2_c[m] * dl, rr) / np.trapezoid(nu_c[m] * dl, rr)))
                 res_R[f"{R:.3f}pc"] = {"sig_full": sf, "sig_clip60": sc, "delta": sc - sf}
             out["velocity_clipping"][cname][str(int(Mbh))] = res_R
-    print(f"  Velocity-clipping (45k, cored): R=0.031pc dsig={out['velocity_clipping']['cored']['45000']['0.031pc']['delta']:+.2f}, "
-          f"R=0.200pc dsig={out['velocity_clipping']['cored']['45000']['0.200pc']['delta']:+.2f}, "
-          f"R=0.400pc dsig={out['velocity_clipping']['cored']['45000']['0.400pc']['delta']:+.2f} km/s")
+    print(f"  Velocity-clipping (45k, gamma=1.0): R=0.031pc dsig={out['velocity_clipping']['gamma1.0']['45000']['0.031pc']['delta']:+.2f}, "
+          f"R=0.200pc dsig={out['velocity_clipping']['gamma1.0']['45000']['0.200pc']['delta']:+.2f}, "
+          f"R=0.400pc dsig={out['velocity_clipping']['gamma1.0']['45000']['0.400pc']['delta']:+.2f} km/s")
+    print(f"  Velocity-clipping (45k, BW1.5):     R=0.031pc dsig={out['velocity_clipping']['BW1.5']['45000']['0.031pc']['delta']:+.2f}, "
+          f"R=0.200pc dsig={out['velocity_clipping']['BW1.5']['45000']['0.200pc']['delta']:+.2f}, "
+          f"R=0.400pc dsig={out['velocity_clipping']['BW1.5']['45000']['0.400pc']['delta']:+.2f} km/s")
 
     with open(os.path.join(RESULTS_DIR, "squeeze_and_clipping.json"), "w") as f:
         json.dump(out, f, indent=2)
@@ -823,33 +926,39 @@ def run_squeeze_and_clipping():
 # ==============================================================================
 # PART 3: Composite Fast Stars + Ensemble MCMC + Stepping-Stone Evidences
 # ==============================================================================
-def run_joint_inference(jm_and, kin_and, p0_and):
+def run_joint_inference(jm_and, kin_and, p0_and, n_workers=1):
     print("\n" + "=" * 76)
     print("STAGE 3: COMPOSITE FAST-STAR POSTERIORS, ENSEMBLE MCMC & BAYES FACTORS")
     print("=" * 76)
     dist_kpc = 5.429
     Ms0, Md0, rd0 = 10**p0_and[0], 10**p0_and[1], p0_and[2]
-    all_stars = get_fast_stars()
+    all_stars = get_fast_stars(include_goold2026=True)
     stars5 = [s for s in all_stars if s["baseline"]]
+    stars5_nirE = [s for s in get_fast_stars(include_goold2026=True, star_e_source="nirspec") if s["baseline"]]
     msps8, unt11 = get_all19_msp_radii(dist_kpc, "Anderson2010")
 
     out = {"faststar_standalone": {}, "mcmc_models": {}}
 
-    # 3A. Standalone Composite Fast-Star Posteriors
-    M_grid = np.geomspace(5.0e3, 1.0e5, 36)
-    x0_grid = np.linspace(-1.2, 1.2, 25)
-    y0_grid = np.linspace(-0.8, 1.6, 25)
-    for label, use_edd, cg, bm, rtid, sl in [
-        ("PureKepler_HB_limit",       0, None, 1, np.inf, stars5),
-        ("Composite_EddDF_cored",     1, None, 0, 80.0,   stars5),
-        ("Composite_EddDF_BW1.5",     1, 1.5,  0, 80.0,   stars5),
-        ("Composite_EddDF_BW1.75",    1, 1.75, 0, 80.0,   stars5),
-        ("Composite_EddDF_BW1.5_7st", 1, 1.5,  0, 80.0,   all_stars),
-        ("Composite_EddDF_BW1.5_inf", 1, 1.5,  0, np.inf, stars5),
-        ("Composite_BW1.5_dropA",     1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "A"]),
-        ("Composite_BW1.5_dropC",     1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "C"]),
-        ("Composite_BW1.5_dropF",     1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "F"]),
-    ]:
+    # 3A. Standalone Composite Fast-Star Posteriors (strictly non-negative DFs + Goold+2026 A,C,D v_LOS)
+    M_grid = np.geomspace(1.0e4, 1.5e5, 36)
+    x0_grid = np.linspace(-1.6, 1.2, 29)
+    y0_grid = np.linspace(-0.6, 1.8, 25)
+    sa_specs = [
+        ("PureKepler_HB_limit",             0, None, 1, np.inf, stars5),
+        ("Composite_EddDF_gamma1.0",        1, 1.0,  0, 80.0,   stars5),
+        ("Composite_EddDF_BW1.5",           1, 1.5,  0, 80.0,   stars5),
+        ("Composite_EddDF_BW1.75",          1, 1.75, 0, 80.0,   stars5),
+        ("Composite_EddDF_BW1.5_7st",       1, 1.5,  0, 80.0,   all_stars),
+        ("Composite_EddDF_BW1.5_inf",       1, 1.5,  0, np.inf, stars5),
+        ("Composite_EddDF_BW1.5_E_NIRSpec", 1, 1.5,  0, 80.0,   stars5_nirE),
+        ("Composite_BW1.5_dropA",           1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "A"]),
+        ("Composite_BW1.5_dropC",           1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "C"]),
+        ("Composite_BW1.5_dropD",           1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "D"]),
+        ("Composite_BW1.5_dropF",           1, 1.5,  0, 80.0,   [s for s in stars5 if s["name"] != "F"]),
+    ]
+
+    def _run_sa(spec):
+        label, use_edd, cg, bm, rtid, sl = spec
         t1 = time.time()
         log_Lc, f3as = evaluate_composite_faststar_grid(
             sl, jm_and, Ms0, Md0, rd0, M_grid, x0_grid, y0_grid,
@@ -858,29 +967,32 @@ def run_joint_inference(jm_and, kin_and, p0_and):
         )
         sc = summarize_grid_posterior(log_Lc, M_grid, x0_grid, y0_grid, prior="log_uniform")
         su = summarize_grid_posterior(log_Lc, M_grid, x0_grid, y0_grid, prior="uniform")
-        print(f"  {label:28s} ({time.time()-t1:4.1f}s): M50={sc['q50']/1e4:.2f} (+{(sc['q84']-sc['q50'])/1e4:.2f}/-{(sc['q50']-sc['q16'])/1e4:.2f})e4, "
+        dt = time.time() - t1
+        return label, dt, sc, su, float(np.interp(2.3e4, M_grid, f3as)), float(np.interp(4.5e4, M_grid, f3as))
+
+    for label, dt, sc, su, f23, f45 in _parallel_map(_run_sa, sa_specs, n_workers=n_workers):
+        print(f"  {label:32s} ({dt:4.1f}s): M50={sc['q50']/1e4:.2f} (+{(sc['q84']-sc['q50'])/1e4:.2f}/-{(sc['q50']-sc['q16'])/1e4:.2f})e4, "
               f"99%>{sc['q01']/1e4:.2f}e4, pos=({sc['x0'][0]:+.2f}\",{sc['y0'][0]:+.2f}\")")
         out["faststar_standalone"][label] = {
             "q01": sc["q01"], "q05": sc["q05"], "q16": sc["q16"], "q50": sc["q50"],
             "q84": sc["q84"], "q95": sc["q95"], "q99": sc["q99"],
             "q50_unif": su["q50"], "q01_unif": su["q01"],
             "x0": sc["x0"], "y0": sc["y0"], "pM": sc["pM"],
-            "f3as_16k": float(np.interp(1.56e4, M_grid, f3as)),
-            "f3as_45k": float(np.interp(4.5e4, M_grid, f3as)),
+            "f3as_23k": f23,
+            "f3as_45k": f45,
         }
     out["M_grid_fs"] = M_grid.tolist()
 
-    # 3B. Build smooth (M_bh, v_esc_cl) marginal likelihood tables for MCMC
+    # 3B. Build smooth (M_bh, v_esc_cl) marginal likelihood tables for MCMC (all DFs strictly non-negative)
     t2 = time.time()
-    M_tab = np.geomspace(8.0e3, 9.5e4, 28)
+    M_tab = np.geomspace(1.0e4, 1.2e5, 30)
     vesc_tab = np.linspace(54.0, 74.0, 9)
-    x0_t = np.linspace(-1.2, 1.2, 19)
-    y0_t = np.linspace(-0.8, 1.6, 19)
+    x0_t = np.linspace(-1.6, 1.2, 21)
+    y0_t = np.linspace(-0.6, 1.8, 21)
     v0 = jm_and.escape_velocity_kms(np.array([0.007]), Ms0, Md0, rd0, 0.0, r_tid=80.0)[0]
 
     def build_table(cg):
-        tab = np.full((len(M_tab), len(vesc_tab)), -np.inf)
-        for j, ve in enumerate(vesc_tab):
+        def _col(ve):
             fac = (ve / v0) ** 2
             log_Lc, _ = evaluate_composite_faststar_grid(
                 stars5, jm_and, Ms0 * fac, Md0 * fac, rd0, M_tab, x0_t, y0_t,
@@ -888,8 +1000,10 @@ def run_joint_inference(jm_and, kin_and, p0_and):
                 use_edd=1, cusp_gamma=cg, bound_mode=0, n_z=20, n_vz=20, n_gh=3
             )
             sm = summarize_grid_posterior(log_Lc, M_tab, x0_t, y0_t)
-            if sm is not None:
-                tab[:, j] = sm["lnL_M"]
+            return sm["lnL_M"] if sm is not None else np.full(len(M_tab), -np.inf)
+
+        cols = _parallel_map(_col, list(vesc_tab), n_workers=n_workers)
+        tab = np.column_stack(cols)
         clean = tab.copy()
         m_min_v = np.empty(len(vesc_tab))
         for j in range(len(vesc_tab)):
@@ -906,23 +1020,37 @@ def run_joint_inference(jm_and, kin_and, p0_and):
         return RegularGridInterpolator((np.log10(M_tab), vesc_tab), clean, bounds_error=False, fill_value=None), m_min_v
 
     interp_bw, mmin_bw = build_table(1.5)
-    interp_cor, mmin_cor = build_table(None)
+    interp_g1, mmin_g1 = build_table(1.0)
+    M_tab_kep = np.geomspace(2.6e4, 1.2e5, 36)
     log_Lkep, _ = evaluate_composite_faststar_grid(
-        stars5, jm_and, 0.0, 0.0, rd0, M_tab, x0_t, y0_t, d_kpc=dist_kpc,
+        stars5, jm_and, 0.0, 0.0, rd0, M_tab_kep, x0_t, y0_t, d_kpc=dist_kpc,
         r_tid=np.inf, r_max_orb=1.5, v_cut=62.0, use_edd=0, bound_mode=1, n_z=24, n_vz=24, n_gh=3
     )
-    lnL_kep_M = summarize_grid_posterior(log_Lkep, M_tab, x0_t, y0_t)["lnL_M"]
-    print(f"  Built smooth (M_bh, v_esc) fast-star tables in {time.time()-t2:.1f}s")
+    lnL_kep_M = summarize_grid_posterior(log_Lkep, M_tab_kep, x0_t, y0_t)["lnL_M"]
+    fk_kep = np.isfinite(lnL_kep_M)
+    mmin_kep = float(M_tab_kep[np.where(fk_kep)[0][0]])
+    print(f"  Built smooth (M_bh, v_esc) fast-star tables in {time.time()-t2:.1f}s (Kepler turn-on >= {mmin_kep:.0f} Msun)")
 
-    # Verify interpolation accuracy vs direct high-res evaluation at M_bh=15,600
-    ll_i_chk = float(interp_bw([[np.log10(1.56e4), v0]])[0])
+    # Verify interpolation accuracy vs direct high-res evaluation at M_bh=23,000
+    ll_i_chk = float(interp_bw([[np.log10(2.30e4), v0]])[0])
     log_L_dir, _ = evaluate_composite_faststar_grid(
-        stars5, jm_and, Ms0, Md0, rd0, np.array([1.56e4]), x0_t, y0_t, d_kpc=dist_kpc,
+        stars5, jm_and, Ms0, Md0, rd0, np.array([2.30e4]), x0_t, y0_t, d_kpc=dist_kpc,
         r_tid=80.0, use_edd=1, cusp_gamma=1.5, n_z=36, n_vz=36, n_gh=3
     )
-    ll_d_chk = float(summarize_grid_posterior(log_L_dir, np.array([1.56e4]), x0_t, y0_t)["lnL_M"][0])
-    print(f"  Fast-star table interpolation check at 15.6k: interp={ll_i_chk:.4f}, direct={ll_d_chk:.4f}, diff={abs(ll_i_chk-ll_d_chk):.4e}")
-    out["table_interp_check"] = {"interp": ll_i_chk, "direct": ll_d_chk, "abs_diff": abs(ll_i_chk - ll_d_chk)}
+    ll_d_chk = float(summarize_grid_posterior(log_L_dir, np.array([2.30e4]), x0_t, y0_t)["lnL_M"][0])
+    ll_i_g1 = float(interp_g1([[np.log10(2.30e4), v0]])[0])
+    log_L_dir_g1, _ = evaluate_composite_faststar_grid(
+        stars5, jm_and, Ms0, Md0, rd0, np.array([2.30e4]), x0_t, y0_t, d_kpc=dist_kpc,
+        r_tid=80.0, use_edd=1, cusp_gamma=1.0, n_z=36, n_vz=36, n_gh=3
+    )
+    ll_d_g1 = float(summarize_grid_posterior(log_L_dir_g1, np.array([2.30e4]), x0_t, y0_t)["lnL_M"][0])
+    print(f"  Fast-star table interpolation check at 23k (BW1.5):    interp={ll_i_chk:.4f}, direct={ll_d_chk:.4f}, diff={abs(ll_i_chk-ll_d_chk):.4e}")
+    print(f"  Fast-star table interpolation check at 23k (gamma1.0): interp={ll_i_g1:.4f}, direct={ll_d_g1:.4f}, diff={abs(ll_i_g1-ll_d_g1):.4e}")
+    out["table_interp_check"] = {
+        "M_bh_check": 23000.0,
+        "BW1.5": {"interp": ll_i_chk, "direct": ll_d_chk, "abs_diff": abs(ll_i_chk - ll_d_chk)},
+        "gamma1.0": {"interp": ll_i_g1, "direct": ll_d_g1, "abs_diff": abs(ll_i_g1 - ll_d_g1)},
+    }
 
     def make_model_fns(kin_o, jm_o, msps_o, unt_o, inc_d, inc_b, inc_f, fsm, inc_sys, dp=0):
         bounds = [(5.8, 7.0), (-0.8, 0.8), (-0.8, 0.8), (-0.3, 2.0), (0.1, 4.0), (-7.9, -2.1), (0.3, 10.0)]
@@ -973,22 +1101,21 @@ def run_joint_inference(jm_and, kin_and, p0_and):
             ll_p = pulsar_marginal_loglike(msps_o, unt_o, jm_o, Ms, Md, rd, Mbh, ap, r0p, dp, True)
             ll_fs = 0.0
             if inc_f:
-                if fsm in ("composite", "composite_cored"):
+                if fsm in ("composite", "composite_g1"):
                     ve = jm_o.escape_velocity_kms(np.array([0.007]), Ms, Md, rd, 0.0, r_tid=80.0, dark_profile=dp)[0]
                     if ve < 54.0 or ve > 74.0:
                         return (float(ll_j), float(ll_p), -np.inf)
-                    mf = float(np.interp(ve, vesc_tab, mmin_bw if fsm == "composite" else mmin_cor))
+                    mf = float(np.interp(ve, vesc_tab, mmin_bw if fsm == "composite" else mmin_g1))
                     if Mbh < mf:
                         return (float(ll_j), float(ll_p), -np.inf)
-                    val_fs = float((interp_bw if fsm == "composite" else interp_cor)([[np.log10(Mbh), ve]])[0])
+                    val_fs = float((interp_bw if fsm == "composite" else interp_g1)([[np.log10(Mbh), ve]])[0])
                     if not np.isfinite(val_fs) or val_fs < -1e3:
                         return (float(ll_j), float(ll_p), -np.inf)
                     ll_fs = val_fs
                 elif fsm == "kepler":
-                    if Mbh < 2.80e4:
+                    if Mbh < mmin_kep:
                         return (float(ll_j), float(ll_p), -np.inf)
-                    fk = np.isfinite(lnL_kep_M)
-                    val_fs = float(np.interp(np.log10(Mbh), np.log10(M_tab[fk]), lnL_kep_M[fk]))
+                    val_fs = float(np.interp(np.log10(Mbh), np.log10(M_tab_kep[fk_kep]), lnL_kep_M[fk_kep]))
                     if not np.isfinite(val_fs):
                         return (float(ll_j), float(ll_p), -np.inf)
                     ll_fs = val_fs
@@ -1012,25 +1139,25 @@ def run_joint_inference(jm_and, kin_and, p0_and):
     msps8_n10, unt11_n10 = get_all19_msp_radii(dist_kpc, "Noyola2010")
 
     configs = [
-        ("M0_Jeans8MSP_only",       kin_and, jm_and, msps8,     unt11,     True,  True, False, "composite",       False, True),
-        ("M1_PointMassOnly",        kin_and, jm_and, msps8,     unt11,     False, True, True,  "composite",       False, True),
-        ("M3_Composite_BW1.5",      kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite",       False, True),
-        ("M3c_Composite_Cored",     kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite_cored", False, True),
-        ("M4_KeplerFS_HB26",        kin_and, jm_and, msps8,     unt11,     True,  True, True,  "kepler",          False, True),
-        ("M3s_Composite_SysErr",    kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite",       True,  True),
-        ("M3n10_Composite_Noyola10",kin_n10, jm_n10, msps8_n10, unt11_n10, True,  True, True,  "composite",       False, False),
+        ("M0_Jeans8MSP_only",       kin_and, jm_and, msps8,     unt11,     True,  True, False, "composite",    False, True),
+        ("M1_PointMassOnly",        kin_and, jm_and, msps8,     unt11,     False, True, True,  "composite",    False, True),
+        ("M3_Composite_BW1.5",      kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite",    False, True),
+        ("M3g1_Composite_Gamma1.0", kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite_g1", False, True),
+        ("M4_KeplerFS_HB26",        kin_and, jm_and, msps8,     unt11,     True,  True, True,  "kepler",       False, True),
+        ("M3s_Composite_SysErr",    kin_and, jm_and, msps8,     unt11,     True,  True, True,  "composite",    True,  True),
+        ("M3n10_Composite_Noyola10",kin_n10, jm_n10, msps8_n10, unt11_n10, True,  True, True,  "composite",    False, False),
     ]
 
-    saved_samples = {}
-    for cname, ko, jo, mo, uo, inc_d, inc_b, inc_f, fsm, inc_sys, do_ss in configs:
+    def _run_mcmc_cfg(cfg):
+        cname, ko, jo, mo, uo, inc_d, inc_b, inc_f, fsm, inc_sys, do_ss = cfg
         t_c = time.time()
         lp_fn, ll_fn, ll_parts_fn, names, lo, hi, lpv = make_model_fns(ko, jo, mo, uo, inc_d, inc_b, inc_f, fsm, inc_sys)
         defaults = {
-            "logMs": (6.49 if inc_d else 6.56, 0.015), "bt0": (0.04, 0.06), "btinf": (-0.05, 0.06),
-            "log_rt": (0.9, 0.35), "eta": (2.5, 0.7), "ap": (-5.5, 0.6), "r0p": (4.0, 0.7),
-            "logMd": (5.43, 0.03), "rd": (1.95, 0.12),
-            "logMbh": (4.50 if fsm == "kepler" else (4.20 if inc_f else 3.0), 0.04 if inc_f else 0.4),
-            "sig_sys": (0.27, 0.06),
+            "logMs": (6.49 if inc_d else 6.56, 0.015), "bt0": (0.00, 0.03), "btinf": (-0.08, 0.08),
+            "log_rt": (1.5, 0.40), "eta": (2.5, 0.7), "ap": (-5.5, 0.6), "r0p": (4.5, 0.7),
+            "logMd": (5.43, 0.03), "rd": (2.05, 0.14),
+            "logMbh": (4.52 if fsm == "kepler" else (4.36 if inc_f else 3.0), 0.04 if inc_f else 0.4),
+            "sig_sys": (0.28, 0.06),
         }
         x0 = np.array([defaults[n][0] for n in names])
         sc = np.array([defaults[n][1] for n in names])
@@ -1054,20 +1181,8 @@ def run_joint_inference(jm_and, kin_and, p0_and):
                 "rhat": float(rhat[i]), "ess": float(ess[i]),
             }
 
-        # Extract Rhat of physical mass params vs max across all params (incl flat anisotropy ridge)
         mass_rhats = [stats[n]["rhat"] for n in ["logMs", "logMd", "rd", "logMbh", "sig_sys"] if n in stats]
-        print(f"  [{cname:25s}] ({time.time()-t_c:4.1f}s) | mass_Rhat<={max(mass_rhats):.4f}, all_Rhat<={np.max(rhat):.4f}, acc={acc:.2f} | "
-              f"lp_MAP={lp_map:.2f} (llJ={llj_m:.2f}, llMSP={llp_m:.2f}, llFS={llf_m:.2f}) | lnZ={lnZ:.2f}+/-{se_lnZ:.2f}")
-        for nm in ["logMs", "logMd", "rd", "logMbh", "sig_sys"]:
-            if nm in stats:
-                st = stats[nm]
-                if nm.startswith("logM"):
-                    print(f"      {nm:7s}: {10**st['q50']:.3e} (+{10**st['q84']-10**st['q50']:.2e}/-{10**st['q50']-10**st['q16']:.2e}) "
-                          f"[1%={10**st['q01']:.2e}, 99.7%={10**st['q997']:.2e}] Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
-                else:
-                    print(f"      {nm:7s}: {st['q50']:.3f} (+{st['q84']-st['q50']:.3f}/-{st['q50']-st['q16']:.3f}) Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
-
-        out["mcmc_models"][cname] = {
+        entry = {
             "lp_map": float(lp_map),
             "ll_parts_map": {"ll_J": llj_m, "ll_MSP": llp_m, "ll_FS": llf_m},
             "lnZ": None if np.isnan(lnZ) else float(lnZ),
@@ -1078,10 +1193,10 @@ def run_joint_inference(jm_and, kin_and, p0_and):
             "acc": float(acc),
             "params": stats,
         }
-        if cname in ("M0_Jeans8MSP_only", "M3_Composite_BW1.5", "M3c_Composite_Cored", "M4_KeplerFS_HB26", "M3s_Composite_SysErr"):
-            saved_samples[cname] = (names, flat)
+        samp = (names, flat) if cname in ("M0_Jeans8MSP_only", "M3_Composite_BW1.5", "M3g1_Composite_Gamma1.0", "M4_KeplerFS_HB26", "M3s_Composite_SysErr") else None
 
-        # Run explicit 2x chain-length convergence check on baseline M3_Composite_BW1.5!
+        st2 = None
+        dt_ref = 0.0
         if cname == "M3_Composite_BW1.5":
             t_ref = time.time()
             fl2, _, rh2, es2, _ = run_ensemble_mcmc_chains(lp_fn, x_map, sc, lo, hi, n_ensembles=4, n_walkers=24, n_steps=2000, burn=600, seed=9999)
@@ -1089,7 +1204,34 @@ def run_joint_inference(jm_and, kin_and, p0_and):
             for i, nm in enumerate(names):
                 qs = np.percentile(fl2[:, i], [16, 50, 84])
                 st2[nm] = {"q16": float(qs[0]), "q50": float(qs[1]), "q84": float(qs[2]), "rhat": float(rh2[i]), "ess": float(es2[i])}
-            print(f"      [Refined 2x MCMC check ({time.time()-t_ref:.1f}s)]: M_bh={10**st2['logMbh']['q50']:.3e} (vs {10**stats['logMbh']['q50']:.3e}), "
+            dt_ref = time.time() - t_ref
+
+        return cname, time.time() - t_c, entry, samp, st2, dt_ref
+
+    saved_samples = {}
+    for cname, dt_c, entry, samp, st2, dt_ref in _parallel_map(_run_mcmc_cfg, configs, n_workers=n_workers):
+        stats = entry["params"]
+        lp_map = entry["lp_map"]
+        llj_m = entry["ll_parts_map"]["ll_J"]
+        llp_m = entry["ll_parts_map"]["ll_MSP"]
+        llf_m = entry["ll_parts_map"]["ll_FS"]
+        lnZ = np.nan if entry["lnZ"] is None else entry["lnZ"]
+        se_lnZ = np.nan if entry["se_lnZ"] is None else entry["se_lnZ"]
+        print(f"  [{cname:25s}] ({dt_c:4.1f}s) | mass_Rhat<={entry['max_rhat_mass']:.4f}, all_Rhat<={entry['max_rhat_all']:.4f}, acc={entry['acc']:.2f} | "
+              f"lp_MAP={lp_map:.2f} (llJ={llj_m:.2f}, llMSP={llp_m:.2f}, llFS={llf_m:.2f}) | lnZ={lnZ:.2f}+/-{se_lnZ:.2f}")
+        for nm in ["logMs", "logMd", "rd", "logMbh", "sig_sys"]:
+            if nm in stats:
+                st = stats[nm]
+                if nm.startswith("logM"):
+                    print(f"      {nm:7s}: {10**st['q50']:.3e} (+{10**st['q84']-10**st['q50']:.2e}/-{10**st['q50']-10**st['q16']:.2e}) "
+                          f"[1%={10**st['q01']:.2e}, 99.7%={10**st['q997']:.2e}] Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
+                else:
+                    print(f"      {nm:7s}: {st['q50']:.3f} (+{st['q84']-st['q50']:.3f}/-{st['q50']-st['q16']:.3f}) Rhat={st['rhat']:.4f} ESS={st['ess']:.0f}")
+        out["mcmc_models"][cname] = entry
+        if samp is not None:
+            saved_samples[cname] = samp
+        if st2 is not None:
+            print(f"      [Refined 2x MCMC check ({dt_ref:.1f}s)]: M_bh={10**st2['logMbh']['q50']:.3e} (vs {10**stats['logMbh']['q50']:.3e}), "
                   f"M_dark={10**st2['logMd']['q50']:.3e} (vs {10**stats['logMd']['q50']:.3e}), mass_Rhat<={max(st2[n]['rhat'] for n in ['logMs','logMd','rd','logMbh']):.4f}")
             out["mcmc_2x_refinement_M3"] = st2
 
@@ -1101,14 +1243,14 @@ def run_joint_inference(jm_and, kin_and, p0_and):
 # ==============================================================================
 # PART 4: Multi-Axis Convergence Audit & Next-Decade Discriminants
 # ==============================================================================
-def run_convergence_and_forecasts(jm_and, kin_and, joint_out):
+def run_convergence_and_forecasts(jm_and, kin_and, joint_out, bench_out=None):
     print("\n" + "=" * 76)
     print("STAGE 4: MULTI-AXIS CONVERGENCE TABLE & NEXT-DECADE (2026-2036) FORECASTS")
     print("=" * 76)
     dist_kpc = 5.429
     ph = kin_and["photo"]
     msps8, unt11 = get_all19_msp_radii(dist_kpc, "Anderson2010")
-    stars5 = [s for s in get_fast_stars() if s["baseline"]]
+    stars5 = [s for s in get_fast_stars(include_goold2026=True) if s["baseline"]]
 
     m3p = joint_out["mcmc_models"]["M3_Composite_BW1.5"]["params"]
     Ms = 10 ** m3p["logMs"]["q50"]
@@ -1146,9 +1288,9 @@ def run_convergence_and_forecasts(jm_and, kin_and, joint_out):
     fs_conv = []
     for tag, nM, nxy, nz, ngh in [("Coarse", 24, 17, 16, 3), ("Baseline", 36, 25, 24, 3), ("Refined", 44, 31, 32, 3)]:
         t0 = time.time()
-        Mg = np.geomspace(5.0e3, 1.0e5, nM)
-        xg = np.linspace(-1.2, 1.2, nxy)
-        yg = np.linspace(-0.8, 1.6, nxy)
+        Mg = np.geomspace(1.0e4, 1.5e5, nM)
+        xg = np.linspace(-1.6, 1.2, nxy)
+        yg = np.linspace(-0.6, 1.8, nxy)
         log_Lc, _ = evaluate_composite_faststar_grid(
             stars5, jm_and, Ms, Md, rd, Mg, xg, yg, d_kpc=dist_kpc, r_tid=80.0,
             use_edd=1, cusp_gamma=1.5, bound_mode=0, n_z=nz, n_vz=nz, n_gh=ngh
@@ -1162,10 +1304,15 @@ def run_convergence_and_forecasts(jm_and, kin_and, joint_out):
     # 4. Next-Decade Forecasts (2026-2036)
     fs_bw = joint_out["faststar_standalone"]["Composite_EddDF_BW1.5"]
     x3, y3 = fs_bw["x0"][0], fs_bw["y0"][0]
+    if bench_out is not None and "benchmark_B_HB26_Goold2026" in bench_out:
+        hb_g = bench_out["benchmark_B_HB26_Goold2026"]
+        M_hb_fc, x_hb_fc, y_hb_fc = hb_g["q50"], hb_g["x0"][0], hb_g["y0"][0]
+    else:
+        M_hb_fc, x_hb_fc, y_hb_fc = 4.5e4, -0.14, +0.44
     scenarios = [
-        ("PureExtended_Mbh0", 3.102e6, 2.634e5, 1.738, 0.0,   0.00,  0.00),
-        ("JointComposite",    Ms,      Md,      rd,    Mbh,   x3,    y3),
-        ("PureKepler_HB26",   3.050e6, 2.690e5, 2.570, 4.5e4, +0.05, +0.44),
+        ("PureExtended_Mbh0", 3.102e6, 2.634e5, 1.738, 0.0,     0.00,    0.00),
+        ("JointComposite",    Ms,      Md,      rd,    Mbh,     x3,      y3),
+        ("PureKepler_HB26",   3.050e6, 2.690e5, 2.570, M_hb_fc, x_hb_fc, y_hb_fc),
     ]
     scale_as_pc = ARCSEC_RAD * dist_kpc * 1e3
     acc_conv = _ACC_TO_MASYR2_PER_KPCINV / dist_kpc
@@ -1243,8 +1390,11 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     rds = [r["r_dark_pc"] for r in sq]
     d2_best = [r["d2nll_best"] for r in sq]
     d2_req = [min(r["d2nll_req_113"], 1.5e5) for r in sq]
+    d2_req_3d = [min(r["d2nll_req_3dAC"], 1.5e5) for r in sq]
     min_d2_req = min(r["d2nll_req_113"] for r in sq)
     min_sig = np.sqrt(min_d2_req)
+    min_d2_3d = min(r["d2nll_req_3dAC"] for r in sq)
+    min_sig_3d = np.sqrt(min_d2_3d)
 
     m3_bh = joint_out["mcmc_models"]["M3_Composite_BW1.5"]["params"]["logMbh"]
     m3_med = (10.0 ** m3_bh["q50"]) / 1e4
@@ -1254,17 +1404,18 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     m3_em = m3_med - m3_lo
 
     ax1.loglog(rds, [max(v, 0.5) for v in d2_best], "o-", color="#1f77b4", lw=2, label=r"Best-fit $M_{\rm dark}(r_{\rm dark})$ ($M_\bullet=0$)")
-    ax1.loglog(rds, d2_req, "s-", color="#d62728", lw=2, label=r"Forced $v_{\rm esc}(0.007\,\mathrm{pc}) \geq 113\,\mathrm{km\,s^{-1}}$ (Star A)")
+    ax1.loglog(rds, d2_req, "s-", color="#d62728", lw=2, label=r"Forced Star A 2D ($v_{\rm esc}\geq 113\,\mathrm{km\,s^{-1}}$)")
+    ax1.loglog(rds, d2_req_3d, "^--", color="#8c1d40", lw=1.6, ms=5, label=r"Forced Star A+C 3D (Goold+26 LOS)")
     ax1.axhline(min_d2_req, color="#d62728", ls=":", lw=1.2, alpha=0.85)
     ax1.text(0.0055, min_d2_req * 0.42,
-             rf"Global no-go floor: $2\Delta(-\ln\mathcal{{L}}) \geq {min_d2_req:.0f}$ (${min_sig:.1f}\sigma$)",
-             color="#b01e1e", fontsize=8.5, va="top",
-             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="none", alpha=0.8))
+             rf"No-go floor: $\geq {min_d2_req:.0f}$ (${min_sig:.1f}\sigma$, 2D); $\geq {min_d2_3d:.0f}$ (${min_sig_3d:.1f}\sigma$, 3D)",
+             color="#8c1d40", fontsize=8.2, va="top",
+             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec="none", alpha=0.85))
     ax1.set_xlabel(r"Extended dark-cluster Plummer scale radius $r_{\rm dark}$ [pc]")
     ax1.set_ylabel(r"$2\Delta(-\ln\mathcal{L})$ vs. best-fit extended model")
     ax1.set_title("A. Three-Scale Compactness Squeeze ($M_\\bullet = 0$)")
     ax1.set_xlim(0.004, 2.5); ax1.set_ylim(0.5, 2e5)
-    ax1.legend(loc="lower left", fontsize=8.5)
+    ax1.legend(loc="lower left", fontsize=8.0)
 
     for tag, lab, col, ls in [
         ("Anderson2010_d5.429_Plummer", "Anderson+10 (Plummer, 5.43 kpc)", "#1f77b4", "-"),
@@ -1290,9 +1441,9 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.6))
     Mg = np.array(joint_out["M_grid_fs"]) / 1e4
     for key, lab, col, ls in [
-        ("PureKepler_HB_limit",   "Fast stars: Pure Kepler (HB26 limit)", "#d62728", "--"),
-        ("Composite_EddDF_BW1.5", "Fast stars: Composite Eddington (BW 1.5)", "#1f77b4", "-"),
-        ("Composite_EddDF_cored", "Fast stars: Composite Eddington (cored)", "#2ca02c", "-."),
+        ("PureKepler_HB_limit",      "Fast stars: Pure Kepler (HB26 limit + Goold+26)", "#d62728", "--"),
+        ("Composite_EddDF_BW1.5",    "Fast stars: Composite Eddington (BW 1.5)", "#1f77b4", "-"),
+        ("Composite_EddDF_gamma1.0", r"Fast stars: Composite Eddington ($\gamma=1.0$)", "#2ca02c", "-."),
     ]:
         pM = np.array(joint_out["faststar_standalone"][key]["pM"])
         pM /= np.max(pM)
@@ -1301,7 +1452,7 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     if "M3_Composite_BW1.5" in saved_samples:
         nms, fl = saved_samples["M3_Composite_BW1.5"]
         mbh_m3 = (10 ** fl[:, nms.index("logMbh")]) / 1e4
-        h, edges = np.histogram(mbh_m3, bins=35, range=(0.5, 6.0), density=True)
+        h, edges = np.histogram(mbh_m3, bins=35, range=(0.8, 6.0), density=True)
         h /= np.max(h)
         ax1.fill_between(0.5 * (edges[:-1] + edges[1:]), h, color="#17becf", alpha=0.38, label="3-Scale Joint Posterior (M3 BW1.5)")
         ax1.plot(0.5 * (edges[:-1] + edges[1:]), h, color="#0e7c8a", lw=2)
@@ -1312,26 +1463,32 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     ax1.set_xlabel(r"IMBH mass $M_\bullet$ [$10^4\,M_\odot$]")
     ax1.set_ylabel("Normalized marginal posterior density")
     ax1.set_title("A. Fast-Star Potential Shift & 3-Scale Joint Posterior")
-    ax1.set_xlim(0.2, 8.5); ax1.set_ylim(0, 1.08)
-    ax1.legend(loc="upper right", fontsize=8)
+    ax1.set_xlim(0.2, 10.5); ax1.set_ylim(0, 1.32)
+    ax1.legend(loc="upper right", fontsize=7.6)
 
-    # Panel B: 2D joint posterior in (M_bh, M_dark) comparing M0, M3, M3s, M4
+    # Panel B: 2D joint posterior in (M_bh, M_dark) comparing M3, M3g1, M3s, M4
+    x_all = []
+    y_all = []
     for cname, lab, col in [
-        ("M3_Composite_BW1.5",   "M3: Joint Composite (BW 1.5)", "#1f77b4"),
-        ("M3c_Composite_Cored",  "M3c: Joint Composite (Cored)", "#2ca02c"),
-        ("M3s_Composite_SysErr", "M3s: Joint + $\\sigma_{\\rm sys}$", "#ff7f0e"),
-        ("M4_KeplerFS_HB26",     "M4: Pure-Kepler FS + Jeans/MSP", "#d62728"),
+        ("M3_Composite_BW1.5",      "M3: Joint Composite (BW 1.5)", "#1f77b4"),
+        ("M3g1_Composite_Gamma1.0", r"M3g1: Joint Composite ($\gamma=1.0$)", "#2ca02c"),
+        ("M3s_Composite_SysErr",    "M3s: Joint + $\\sigma_{\\rm sys}$", "#ff7f0e"),
+        ("M4_KeplerFS_HB26",        "M4: Pure-Kepler FS + Jeans/MSP", "#d62728"),
     ]:
         if cname in saved_samples:
             nms, fl = saved_samples[cname]
             x = (10 ** fl[::4, nms.index("logMbh")]) / 1e4
             y = (10 ** fl[::4, nms.index("logMd")]) / 1e5
+            x_all.append(x); y_all.append(y)
             ax2.scatter(x, y, s=3, alpha=0.12, color=col)
             ax2.plot(np.median(x), np.median(y), "o", color=col, ms=7, mec="k", label=lab)
     ax2.set_xlabel(r"Central IMBH mass $M_\bullet$ [$10^4\,M_\odot$]")
     ax2.set_ylabel(r"Extended dark cluster mass $M_{\rm dark}$ [$10^5\,M_\odot$]")
     ax2.set_title(r"B. Joint $(M_\bullet, M_{\rm dark})$ Degeneracy Plane")
-    ax2.set_xlim(0.8, 3.8); ax2.set_ylim(1.5, 4.3)
+    if x_all:
+        xc = np.concatenate(x_all); yc = np.concatenate(y_all)
+        ax2.set_xlim(max(0.8, np.percentile(xc, 0.5) - 0.25), np.percentile(xc, 99.5) + 0.55)
+        ax2.set_ylim(max(1.4, np.percentile(yc, 0.5) - 0.25), np.percentile(yc, 99.5) + 0.65)
     ax2.legend(loc="upper right", fontsize=8)
     fig.tight_layout()
     fig.savefig(os.path.join(SCRIPT_DIR, "fig2_joint_posteriors.png"), dpi=180)
@@ -1342,6 +1499,7 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     acc = fc_out["forecasts"]["astrometric_acc_1e-3_mas_yr2"]
     st_names = ["A", "C", "D", "E", "F"]
     xpos = np.arange(len(st_names))
+    ymax_acc = 0.0
     for off, skey, lab, col in [
         (-0.22, "PureExtended_Mbh0", r"Pure Extended ($M_\bullet=0$)", "#7f7f7f"),
         (0.00,  "JointComposite",    rf"3-Scale Joint Composite (${m3_med:.2f}\times 10^4\,M_\odot$)", "#1f77b4"),
@@ -1350,11 +1508,12 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
         y50 = [acc[s][skey]["a50"] for s in st_names]
         ylo = [acc[s][skey]["a50"] - acc[s][skey]["a16"] for s in st_names]
         yhi = [acc[s][skey]["a84"] - acc[s][skey]["a50"] for s in st_names]
+        ymax_acc = max(ymax_acc, max(acc[s][skey]["a84"] for s in st_names))
         ax1.errorbar(xpos + off, y50, yerr=[ylo, yhi], fmt="o", capsize=4, lw=1.8, color=col, label=lab)
     ax1.set_xticks(xpos); ax1.set_xticklabels([f"Star {s}" for s in st_names])
     ax1.set_ylabel(r"Predicted 2D acceleration $|a_{2D}|$ [$10^{-3}\,\mathrm{mas\,yr^{-2}}$]")
     ax1.set_title("A. Fast-Star Astrometric Acceleration Discriminants")
-    ax1.set_ylim(-2, 66)
+    ax1.set_ylim(-2, max(66, ymax_acc * 1.25))
     ax1.legend(loc="upper right", fontsize=8)
 
     env = fc_out["forecasts"]["inner_msp_envelope"]
@@ -1368,8 +1527,8 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
     ax2.set_xlabel(r"Projected angular offset from center $\theta$ [arcmin]")
     ax2.set_ylabel(r"Max LOS acceleration $|a_{\rm LOS,max}|$ [$10^{-9}\,\mathrm{m\,s^{-2}}$]")
     ax2.set_title("B. Inner Millisecond Pulsar Acceleration Envelope")
-    ax2.set_xlim(0.045, 1.7); ax2.set_ylim(2.5, 500)
-    ax2.legend(loc="lower left", fontsize=8)
+    ax2.set_xlim(0.045, 1.7); ax2.set_ylim(1.0, 550)
+    ax2.legend(loc="lower left", fontsize=7.8)
     fig.tight_layout()
     fig.savefig(os.path.join(SCRIPT_DIR, "fig3_next_decade_discriminants.png"), dpi=180)
     plt.close(fig)
@@ -1377,10 +1536,13 @@ def make_figures(sq_out, joint_out, fc_out, saved_samples):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run full PC-012766 reproducible analysis pipeline.")
+    parser.add_argument("--workers", type=int, default=1, help="Number of worker processes (1=single-core; >1 uses Linux fork with identical deterministic outputs)")
+    args = parser.parse_args()
     t_all = time.time()
-    run_benchmarks()
-    sq_out, jm_and, kin_and, p0_and = run_squeeze_and_clipping()
-    joint_out, saved_samples = run_joint_inference(jm_and, kin_and, p0_and)
-    fc_out = run_convergence_and_forecasts(jm_and, kin_and, joint_out)
+    bench_out = run_benchmarks()
+    sq_out, jm_and, kin_and, p0_and = run_squeeze_and_clipping(n_workers=args.workers)
+    joint_out, saved_samples = run_joint_inference(jm_and, kin_and, p0_and, n_workers=args.workers)
+    fc_out = run_convergence_and_forecasts(jm_and, kin_and, joint_out, bench_out=bench_out)
     make_figures(sq_out, joint_out, fc_out, saved_samples)
     print(f"\nALL STAGES COMPLETED CLEANLY in {time.time() - t_all:.1f}s")

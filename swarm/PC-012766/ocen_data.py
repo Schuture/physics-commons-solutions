@@ -8,8 +8,10 @@ Verified observational datasets for Omega Centauri (PC-012766):
    - 8 timed MSPs (A-E, G, H, K) & all 19 MSP positions (A-S) from TRAPUM 2026
      (Colom i Bernadich+2026, A&A, arXiv:2603.21845, Tables 1, A.1, A.2).
 3. Seven central fast-moving stars (A-G) from Haberle+2024 (Nature 631, 285,
-   arXiv:2405.06015) and Henault-Brunet, Hayduk & Thompson 2026
-   (arXiv:2612.05975, Table A.1).
+   arXiv:2405.06015), Henault-Brunet, Hayduk & Thompson 2026 (arXiv:2612.05975,
+   Table A.1), and JWST/NIRSpec line-of-sight velocities from Goold et al. 2026
+   (arXiv:2612.17784, Table 1; systemic velocity v_sys = 232.99 +/- 0.06 km/s
+   from Nitschai et al. 2023).
 """
 import os
 import numpy as np
@@ -185,34 +187,62 @@ def get_all19_msp_radii(dist_kpc=5.494, center="Anderson2010"):
     return timed, np.array(untimed_R)
 
 
-def get_fast_stars():
+V_SYS_KMS = 232.99     # Cluster systemic LOS velocity (Nitschai+2023; Goold+2026)
+DV_SYS_KMS = 0.06      # Uncertainty on systemic LOS velocity (Nitschai+2023)
+
+
+def get_fast_stars(include_goold2026=True, star_e_source="muse"):
+    """
+    Return the 7 central fast-moving stars (A-G) of Haberle+2024 / HB26.
+    When include_goold2026=True (default), populates JWST/NIRSpec cluster-frame
+    line-of-sight velocities (v_LOS - 232.99 km/s) and uncertainties from
+    Goold et al. (2026, arXiv:2612.17784, Table 1) for Stars A, B, C, and D
+    (and optionally Star E if star_e_source="nirspec"; default keeps the
+    higher-precision multi-epoch MUSE velocity for Star E from Nitschai+2023 / HB26).
+    """
+    v_a = (286.05 - V_SYS_KMS) if include_goold2026 else None
+    dv_a = float(np.hypot(23.51, DV_SYS_KMS)) if include_goold2026 else None
+    v_b = (233.10 - V_SYS_KMS) if include_goold2026 else None
+    dv_b = float(np.hypot(3.32, DV_SYS_KMS)) if include_goold2026 else None
+    v_c = (148.29 - V_SYS_KMS) if include_goold2026 else None
+    dv_c = float(np.hypot(5.43, DV_SYS_KMS)) if include_goold2026 else None
+    v_d = (190.53 - V_SYS_KMS) if include_goold2026 else None
+    dv_d = float(np.hypot(10.49, DV_SYS_KMS)) if include_goold2026 else None
+
+    if include_goold2026 and star_e_source == "nirspec":
+        v_e = 238.81 - V_SYS_KMS
+        dv_e = float(np.hypot(6.76, DV_SYS_KMS))
+    else:
+        v_e = +28.9
+        dv_e = float(np.hypot(2.7, 0.21))
+
     return [
         {"name": "A", "baseline": True,
          "dra_as": -0.260, "ddec_as": -0.051, "r_proj_as": 0.265,
          "mu_ra": 3.563, "dmu_ra": 0.038, "mu_dec": 2.564, "dmu_dec": 0.055,
          "acc_ra": -6.9e-3, "dacc_ra": 8.3e-3, "acc_dec": 8.5e-3, "dacc_dec": 9.8e-3,
-         "v2d_pub": 113.0, "dv2d_pub": 1.1, "v_los": None, "dv_los": None},
+         "v2d_pub": 113.0, "dv2d_pub": 1.1, "v_los": v_a, "dv_los": dv_a},
         {"name": "B", "baseline": False,
          "dra_as": +0.135, "ddec_as": -0.520, "r_proj_as": 0.537,
          "mu_ra": 2.167, "dmu_ra": 0.182, "mu_dec": 1.415, "dmu_dec": 0.081,
          "acc_ra": +70.2e-3, "dacc_ra": 23.9e-3, "acc_dec": +22.8e-3, "dacc_dec": 15.7e-3,
-         "v2d_pub": 66.6, "dv2d_pub": 4.1, "v_los": None, "dv_los": None},
+         "v2d_pub": 66.6, "dv2d_pub": 4.1, "v_los": v_b, "dv_los": dv_b},
         {"name": "C", "baseline": True,
          "dra_as": -0.476, "ddec_as": +0.728, "r_proj_as": 0.870,
          "mu_ra": 1.117, "dmu_ra": 0.127, "mu_dec": 3.514, "dmu_dec": 0.056,
          "acc_ra": +2.8e-3, "dacc_ra": 33.3e-3, "acc_dec": -6.0e-3, "dacc_dec": 12.3e-3,
-         "v2d_pub": 94.9, "dv2d_pub": 1.7, "v_los": None, "dv_los": None},
+         "v2d_pub": 94.9, "dv2d_pub": 1.7, "v_los": v_c, "dv_los": dv_c},
         {"name": "D", "baseline": True,
          "dra_as": +0.003, "ddec_as": +0.886, "r_proj_as": 0.886,
          "mu_ra": 2.559, "dmu_ra": 0.082, "mu_dec": -1.617, "dmu_dec": 0.061,
          "acc_ra": +35.7e-3, "dacc_ra": 17.7e-3, "acc_dec": -19.4e-3, "dacc_dec": 16.2e-3,
-         "v2d_pub": 77.9, "dv2d_pub": 2.0, "v_los": None, "dv_los": None},
+         "v2d_pub": 77.9, "dv2d_pub": 2.0, "v_los": v_d, "dv_los": dv_d},
         {"name": "E", "baseline": True,
          "dra_as": +1.155, "ddec_as": -0.666, "r_proj_as": 1.333,
          "mu_ra": -2.149, "dmu_ra": 0.025, "mu_dec": 1.638, "dmu_dec": 0.037,
          "acc_ra": +7.2e-3, "dacc_ra": 4.2e-3, "acc_dec": -0.9e-3, "dacc_dec": 7.5e-3,
          "v2d_pub": 69.6, "dv2d_pub": 0.8,
-         "v_los": +28.9, "dv_los": float(np.hypot(2.7, 0.21))},
+         "v_los": v_e, "dv_los": dv_e},
         {"name": "F", "baseline": True,
          "dra_as": +2.139, "ddec_as": +1.105, "r_proj_as": 2.408,
          "mu_ra": 0.436, "dmu_ra": 0.017, "mu_dec": -2.584, "dmu_dec": 0.016,

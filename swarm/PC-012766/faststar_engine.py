@@ -449,3 +449,51 @@ def exact_escape_mass_floor(stars, jeans_model, M_star, M_dark, r_dark,
 
     idx_min = np.unravel_index(np.argmin(M_req), M_req.shape)
     return float(M_req[idx_min]), float(X0[idx_min]), float(Y0[idx_min]), M_req
+
+
+def mc_escape_mass_floor(stars, jeans_model, M_star, M_dark, r_dark,
+                         d_kpc=5.429, r_tid=80.0, dark_profile=0,
+                         x0_grid_as=None, y0_grid_as=None, n_mc=1000, seed=2026):
+    """
+    Propagate proper-motion and LOS velocity uncertainties into the deterministic
+    escape-velocity mass floor via Monte Carlo re-optimization over IMBH position.
+    """
+    if x0_grid_as is None:
+        x0_grid_as = np.linspace(-1.8, 1.8, 73)
+    if y0_grid_as is None:
+        y0_grid_as = np.linspace(-1.2, 1.8, 61)
+
+    scale_as_pc = ARCSEC_RAD * d_kpc * 1e3
+    pm_to_v = K_MU_V * d_kpc
+    X0, Y0 = np.meshgrid(x0_grid_as, y0_grid_as, indexing="ij")
+    n_st = len(stars)
+
+    vesc_cl2 = np.empty((n_st,) + X0.shape)
+    denom = np.empty((n_st,) + X0.shape)
+    for k, s in enumerate(stars):
+        R_pc = np.maximum(np.hypot(s["dra_as"] - X0, s["ddec_as"] - Y0) * scale_as_pc, 1e-5)
+        vesc_cl = jeans_model.escape_velocity_kms(
+            R_pc.ravel(), M_star, M_dark, r_dark, 0.0,
+            r_tid=r_tid, dark_profile=dark_profile
+        ).reshape(X0.shape)
+        vesc_cl2[k] = vesc_cl * vesc_cl
+        denom[k] = 2.0 * G_PC_KMS2 * (1.0 / R_pc - (1.0 / r_tid if np.isfinite(r_tid) else 0.0))
+
+    rng = np.random.default_rng(seed)
+    draws = np.empty(n_mc)
+    for m in range(n_mc):
+        M_req = np.zeros_like(X0)
+        for k, s in enumerate(stars):
+            vx = (s["mu_ra"] + rng.normal(0.0, s["dmu_ra"])) * pm_to_v
+            vy = (s["mu_dec"] + rng.normal(0.0, s["dmu_dec"])) * pm_to_v
+            vz = (s["v_los"] + rng.normal(0.0, s["dv_los"])) if s["v_los"] is not None else 0.0
+            v2 = vx * vx + vy * vy + vz * vz
+            M_req = np.maximum(M_req, np.maximum(0.0, v2 - vesc_cl2[k]) / denom[k])
+        draws[m] = float(np.min(M_req))
+
+    qs = np.percentile(draws, [1, 5, 16, 50, 84, 95, 99])
+    return {
+        "n_mc": int(n_mc),
+        "q01": float(qs[0]), "q05": float(qs[1]), "q16": float(qs[2]),
+        "q50": float(qs[3]), "q84": float(qs[4]), "q95": float(qs[5]), "q99": float(qs[6]),
+    }

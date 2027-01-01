@@ -522,7 +522,8 @@ def _eddington_fast_density_numba(rg, Psi, E_edd, f_edd, v_cut):
 
 
 def compute_eddington_df(jeans_model, M_star, M_dark, r_dark, M_bh,
-                         r_tid=80.0, dark_profile=0, cusp_gamma=None, r_infl_override=None):
+                         r_tid=80.0, dark_profile=0, cusp_gamma=None,
+                         r_infl_override=None, require_nonneg=False):
     r = jeans_model.r
     if np.isfinite(r_tid):
         mask = r <= r_tid
@@ -548,4 +549,38 @@ def compute_eddington_df(jeans_model, M_star, M_dark, r_dark, M_bh,
     I_E = _eddington_abel_numba(Psi_inc, dnu_dPsi)
     f_E = np.gradient(I_E, Psi_inc) / (np.sqrt(8.0) * np.pi ** 2)
     f_E[0] = 0.0
+    if require_nonneg:
+        tol = -1e-12 * max(float(np.max(f_E)), 1e-30)
+        n_neg = int(np.sum(f_E < tol))
+        if n_neg > 0:
+            raise ValueError(
+                f"Eddington DF non-physical: {n_neg}/{len(f_E)} negative energy points "
+                f"(min f={float(np.min(f_E)):.3e}, M_bh={M_bh:.1f}, cusp_gamma={cusp_gamma})"
+            )
     return Psi_inc, f_E, rg, Psi, nu
+
+
+def verify_eddington_df(jeans_model, M_star, M_dark, r_dark, M_bh,
+                        r_tid=80.0, dark_profile=0, cusp_gamma=1.5):
+    """Audit Eddington DF non-negativity and exact tracer-density recovery."""
+    E_edd, f_edd, rg, Psi, nu_in = compute_eddington_df(
+        jeans_model, M_star, M_dark, r_dark, M_bh,
+        r_tid=r_tid, dark_profile=dark_profile, cusp_gamma=cusp_gamma,
+        require_nonneg=False
+    )
+    n_neg = int(np.sum(f_edd < 0.0))
+    nu_rec, _ = _eddington_fast_density_numba(
+        np.ascontiguousarray(rg), np.ascontiguousarray(Psi),
+        np.ascontiguousarray(E_edd), np.ascontiguousarray(np.maximum(f_edd, 0.0)), 62.0
+    )
+    idx007 = int(np.argmin(np.abs(rg - 0.007)))
+    ratio_007 = float(nu_rec[idx007] / nu_in[idx007])
+    norm_err = float(abs(np.trapezoid(4.0 * np.pi * nu_rec * (rg ** 3), np.log(rg)) - 1.0))
+    return {
+        "n_grid": int(len(f_edd)),
+        "n_neg": n_neg,
+        "min_f": float(np.min(f_edd)),
+        "max_f": float(np.max(f_edd)),
+        "nu_rec_ratio_007pc": ratio_007,
+        "norm_err": norm_err,
+    }
