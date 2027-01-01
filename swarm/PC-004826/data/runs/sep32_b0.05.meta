@@ -1,0 +1,1 @@
+geom=sep mode=driven_side nx=32 ny=32 nz=32 sx=1.4 sy=1.4 sz=0.6 Lx=1.2 Ly=1.2 Lz=1.35 dmin=0.0552087 B0=1.25933 beta=0.05 p0=0.025 z0=0.7 alpha=0.5 bg=1 u0=0.05 rd=0.55 zdrv=0.7 eta=0.005 nu=0.005 num_damp=0 EB0=30.5713 EK0=0 Ei0=0.5832 divB0=0

@@ -1,15 +1,13 @@
-// mhd3d_ct.cpp — Stretched-grid 3D compressible resistive-viscous MHD solver
+// mhd3d_sep.cpp — Stretched-grid 3D compressible resistive-viscous MHD solver
 // with Evans-Hawley Constrained Transport (div B = 0 to machine precision),
 // explicit uniform resistivity eta & compressible Newtonian viscosity nu,
 // exact positive-definite Ohmic (Q_Ohm = eta |J|^2) and viscous (Q_visc = tau:S)
 // heating diagnostics, internal-energy evolution (safe at low beta = 0.05) with
 // total-energy residual audit, Poynting/kinetic flux leaving inner core,
-// diffusion-region (L, w, d) extractor, and RK4 trilinear Phi = max |int E_par dl|.
+// centroid-subtracted single-connected-component diffusion-region (L, w, d)
+// extractor, and bidirectional RK4 trilinear Phi = max |int E_par dl|.
 //
-// Shared solver for PC-004829 (energy conversion/partition across null/sep/QSL,
-// beta, Pr_m) and PC-004826 (driven separator scaling of L, w, d, Phi_max vs eta).
-//
-// Build: g++ -O3 -fopenmp -std=c++17 mhd3d_ct.cpp -o mhd3d_ct -lm
+// Build: g++ -O3 -march=native -fopenmp -std=c++17 -Wall -Wextra mhd3d_sep.cpp -o mhd3d_sep -lm
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -17,8 +15,10 @@
 #include <cstring>
 #include <fstream>
 #include <iostream>
+#include <queue>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 #ifdef _OPENMP
 #include <omp.h>
@@ -29,7 +29,7 @@ struct Params {
     double Lx = 1.5, Ly = 1.5, Lz = 2.0;
     double sx = 1.8, sy = 1.8, sz = 1.0; // sinh stretching parameters (0 = uniform)
     std::string geom = "sep";            // null | sep | qsl | alfven
-    std::string mode = "relax";          // relax | driven | eq | alfven
+    std::string mode = "relax";          // relax | driven | driven_side | eq | alfven
     std::string scheme = "central";      // central | rusanov
     double gamma = 5.0 / 3.0;
     double beta = 0.1;                   // 2*p0 / B_rms_core^2
@@ -42,6 +42,8 @@ struct Params {
     double a0 = 0.15;                    // relax-mode A_z perturbation amplitude
     double w0 = 0.45, h0 = 0.65;         // relax-mode perturbation Gaussian widths
     double u0 = 0.05;                    // driven-mode boundary shear amplitude
+    double rd = 0.55;                    // driven_side Gaussian driving radius
+    double zdrv = 0.7;                   // driven_side z-center (null spine footpoint)
     double t_ramp = 0.5;                 // driven-mode ramp time
     double t_end = 4.0;
     double cfl = 0.30;
@@ -84,6 +86,8 @@ Params parse_args(int argc, char** argv) {
         else if (k == "--w0") p.w0 = arg_d(v);
         else if (k == "--h0") p.h0 = arg_d(v);
         else if (k == "--u0") p.u0 = arg_d(v);
+        else if (k == "--rd") p.rd = arg_d(v);
+        else if (k == "--zdrv") p.zdrv = arg_d(v);
         else if (k == "--t_ramp") p.t_ramp = arg_d(v);
         else if (k == "--t_end") p.t_end = arg_d(v);
         else if (k == "--cfl") p.cfl = arg_d(v);
@@ -150,13 +154,7 @@ struct Grid {
 };
 
 struct State {
-    // Cell-centered conserved (rho, mx, my, mz, eint)
     std::vector<double> rho, mx, my, mz, eint;
-    // Face-centered magnetic field:
-    //   Bx(i,j,k) sits on left x-face of cell (i,j,k): coords (xf[i], yc[j], zc[k])
-    //   By(i,j,k) sits on left y-face of cell (i,j,k): coords (xc[i], yf[j], zc[k])
-    //   Bz(i,j,k) sits on left z-face of cell (i,j,k): coords (xc[i], yc[j], zf[k])
-    // Allocate (sx+1, sy, sz), etc. flattened with Grid stride +1 on face axis
     int nsx, nsy, nsz;
     std::vector<double> Bx, By, Bz;
     void alloc(const Grid& g) {
@@ -179,6 +177,10 @@ void B_pot(const Params& p, double x, double y, double z, double& bx, double& by
         by = p.B0 * y;
         bz = -2.0 * p.B0 * z;
     } else if (p.geom == "sep") {
+        // Nulls at (0, 0, +/- z0):
+        //   Upper null (0, 0, +z0): spine along y, fan plane y=0 (xz-plane)
+        //   Lower null (0, 0, -z0): spine along x, fan plane x=0 (yz-plane)
+        //   Inter-null separator: x=y=0, |z| < z0 (intersection of the two fan planes)
         bx = p.B0 * (x * (p.z0 - z) + p.alpha * x);
         by = p.B0 * (y * (-p.z0 - z) - p.alpha * y);
         bz = p.B0 * (z * z - p.z0 * p.z0 - 0.5 * (x * x + y * y));
@@ -191,8 +193,6 @@ void B_pot(const Params& p, double x, double y, double z, double& bx, double& by
     }
 }
 
-// Divergence-free localized initial perturbation via vector potential A = (0, 0, Az)
-// (exact discrete curl on staggered faces gives div B_1 = 0 to machine precision!)
 double pert_Az(const Params& p, double x, double y, double z) {
     if (p.mode != "relax") return 0.0;
     double r2 = (x * x + y * y) / (p.w0 * p.w0);
@@ -200,25 +200,47 @@ double pert_Az(const Params& p, double x, double y, double z) {
     return p.a0 * std::exp(-r2 - z2);
 }
 
-// Driven boundary shear flow at z = +/- Lz (odd in z, vanishes smoothly near x,y walls)
+// Driven boundary shear flow at z = +/- Lz (mode == "driven", used for null & qsl)
 void boundary_shear(const Params& p, double x, double y, double sgn_z, double t, double& ux, double& uy) {
     if (p.mode != "driven") { ux = 0.0; uy = 0.0; return; }
     double ramp = (p.t_ramp > 0.0) ? std::tanh(t / p.t_ramp) : 1.0;
     double env = std::exp(-(x * x + y * y) / (0.65 * 0.65));
-    // Smooth cosine taper to strictly zero at x=+/-Lx, y=+/-Ly
     double tx = std::cos(0.5 * M_PI * std::min(1.0, std::abs(x) / p.Lx));
     double ty = std::cos(0.5 * M_PI * std::min(1.0, std::abs(y) / p.Ly));
     double amp = p.u0 * ramp * env * tx * tx * ty * ty * sgn_z;
     if (p.geom == "null") {
-        // Spine-fan shearing in x
         ux = amp; uy = 0.0;
     } else {
-        // Stagnation/shearing across separator or QSL (shears separatrix planes)
         ux = amp; uy = -amp * 0.25;
     }
 }
 
-// Compute B_rms inside core box [-core_r, core_r]^3 with B0=1 to normalize p0 identically across geometries
+// Side-wall spine-shearing driving on x = +/- Lx and y = +/- Ly (mode == "driven_side")
+// Couples directly to field lines passing through the inter-null separator (|z| < z0),
+// injecting constructive E_z > 0 from all four spine footpoints with exact 180-deg symmetry
+// about the line (x=y, z=0).
+void boundary_shear_x(const Params& p, double y, double z, double sgn_x, double t, double& uy, double& uz) {
+    uy = 0.0; uz = 0.0;
+    if (p.mode != "driven_side") return;
+    double ramp = (p.t_ramp > 0.0) ? std::tanh(t / p.t_ramp) : 1.0;
+    double dz = z + p.zdrv; // lower null spine exits x = +/- Lx near z = -z0
+    double env = std::exp(-(y * y + dz * dz) / (p.rd * p.rd));
+    double ty = std::cos(0.5 * M_PI * std::min(1.0, std::abs(y) / p.Ly));
+    double tz = std::cos(0.5 * M_PI * std::min(1.0, std::abs(z) / p.Lz));
+    uy = p.u0 * ramp * env * ty * ty * tz * tz * sgn_x;
+}
+
+void boundary_shear_y(const Params& p, double x, double z, double sgn_y, double t, double& ux, double& uz) {
+    ux = 0.0; uz = 0.0;
+    if (p.mode != "driven_side") return;
+    double ramp = (p.t_ramp > 0.0) ? std::tanh(t / p.t_ramp) : 1.0;
+    double dz = z - p.zdrv; // upper null spine enters y = +/- Ly near z = +z0
+    double env = std::exp(-(x * x + dz * dz) / (p.rd * p.rd));
+    double tx = std::cos(0.5 * M_PI * std::min(1.0, std::abs(x) / p.Lx));
+    double tz = std::cos(0.5 * M_PI * std::min(1.0, std::abs(z) / p.Lz));
+    ux = p.u0 * ramp * env * tx * tx * tz * tz * sgn_y;
+}
+
 double compute_Brms_core(const Params& p) {
     double sum = 0.0; int cnt = 0;
     int n = 20;
@@ -238,16 +260,10 @@ double compute_Brms_core(const Params& p) {
 }
 
 struct Aux {
-    std::vector<double> bccx, bccy, bccz; // cell-centered B
+    std::vector<double> bccx, bccy, bccz;
     std::vector<double> ux, uy, uz, pres;
-    // Edge-centered J and E (on edges (i,j,k) at corner coords):
-    //   Ex/Jx at (xc[i], yf[j], zf[k])
-    //   Ey/Jy at (xf[i], yc[j], zf[k])
-    //   Ez/Jz at (xf[i], yf[j], zc[k])
     std::vector<double> Ex, Ey, Ez, Jx, Jy, Jz;
-    // Cell-centered J and heating rates
     std::vector<double> Jcx, Jcy, Jcz, q_ohm, q_visc;
-    // Viscous stress components at cell centers (for div tau) & face fluxes
     std::vector<double> txx, tyy, tzz, txy, txz, tyz;
     void alloc(const Grid& g) {
         size_t n = g.N();
@@ -269,7 +285,6 @@ struct Aux {
 
 void apply_bcs(const Grid& g, const Params& p, State& s, double t) {
     if (p.mode == "alfven") {
-        // Periodic in all 3 directions for exact Alfvén damping benchmark
         int nx = g.nx, ny = g.ny, nz = g.nz;
         for (int j = 1; j <= ny; ++j)
             for (int k = 1; k <= nz; ++k) {
@@ -295,7 +310,6 @@ void apply_bcs(const Grid& g, const Params& p, State& s, double t) {
                 };
                 cp(0, nz); cp(nz + 1, 1);
             }
-        // Periodic face B
         for (int j = 1; j <= ny; ++j) for (int k = 1; k <= nz; ++k) {
             s.Bx[s.ibx(g, 0, j, k)] = s.Bx[s.ibx(g, nx, j, k)];
             s.Bx[s.ibx(g, nx + 2, j, k)] = s.Bx[s.ibx(g, 2, j, k)];
@@ -324,18 +338,23 @@ void apply_bcs(const Grid& g, const Params& p, State& s, double t) {
     }
 
     int nx = g.nx, ny = g.ny, nz = g.nz;
-    // Closed conducting no-slip walls (zero-gradient rho/eint, line-tied normal B & tangential B zero-grad wrt B_pot,
-    // tangential u = 0 on x,y walls and u_shear(t) on z walls)
-    // x boundaries (s.Bx, By, Bz store perturbed field B1 = B - B_pot!)
+    // x boundaries
     #pragma omp parallel for collapse(2)
     for (int j = 1; j <= ny; ++j) {
         for (int k = 1; k <= nz; ++k) {
+            double uyw, uzw;
             size_t gl = g.id(0, j, k), il = g.id(1, j, k);
+            boundary_shear_x(p, g.yc[j], g.zc[k], -1.0, t, uyw, uzw);
             s.rho[gl] = s.rho[il]; s.eint[gl] = s.eint[il];
-            s.mx[gl] = -s.mx[il]; s.my[gl] = -s.my[il]; s.mz[gl] = -s.mz[il];
+            s.mx[gl] = -s.mx[il];
+            s.my[gl] = 2.0 * s.rho[il] * uyw - s.my[il];
+            s.mz[gl] = 2.0 * s.rho[il] * uzw - s.mz[il];
             size_t gr = g.id(nx + 1, j, k), ir = g.id(nx, j, k);
+            boundary_shear_x(p, g.yc[j], g.zc[k], +1.0, t, uyw, uzw);
             s.rho[gr] = s.rho[ir]; s.eint[gr] = s.eint[ir];
-            s.mx[gr] = -s.mx[ir]; s.my[gr] = -s.my[ir]; s.mz[gr] = -s.mz[ir];
+            s.mx[gr] = -s.mx[ir];
+            s.my[gr] = 2.0 * s.rho[ir] * uyw - s.my[ir];
+            s.mz[gr] = 2.0 * s.rho[ir] * uzw - s.mz[ir];
             s.By[s.iby(g, 0, j, k)] = s.By[s.iby(g, 1, j, k)];
             s.By[s.iby(g, nx + 1, j, k)] = s.By[s.iby(g, nx, j, k)];
             s.Bz[s.ibz(g, 0, j, k)] = s.Bz[s.ibz(g, 1, j, k)];
@@ -346,31 +365,36 @@ void apply_bcs(const Grid& g, const Params& p, State& s, double t) {
     #pragma omp parallel for collapse(2)
     for (int i = 0; i <= nx + 1; ++i) {
         for (int k = 1; k <= nz; ++k) {
+            double uxw, uzw;
             size_t gl = g.id(i, 0, k), il = g.id(i, 1, k);
+            boundary_shear_y(p, g.xc[i], g.zc[k], -1.0, t, uxw, uzw);
             s.rho[gl] = s.rho[il]; s.eint[gl] = s.eint[il];
-            s.mx[gl] = -s.mx[il]; s.my[gl] = -s.my[il]; s.mz[gl] = -s.mz[il];
+            s.mx[gl] = 2.0 * s.rho[il] * uxw - s.mx[il];
+            s.my[gl] = -s.my[il];
+            s.mz[gl] = 2.0 * s.rho[il] * uzw - s.mz[il];
             size_t gr = g.id(i, ny + 1, k), ir = g.id(i, ny, k);
+            boundary_shear_y(p, g.xc[i], g.zc[k], +1.0, t, uxw, uzw);
             s.rho[gr] = s.rho[ir]; s.eint[gr] = s.eint[ir];
-            s.mx[gr] = -s.mx[ir]; s.my[gr] = -s.my[ir]; s.mz[gr] = -s.mz[ir];
+            s.mx[gr] = 2.0 * s.rho[ir] * uxw - s.mx[ir];
+            s.my[gr] = -s.my[ir];
+            s.mz[gr] = 2.0 * s.rho[ir] * uzw - s.mz[ir];
             s.Bx[s.ibx(g, i, 0, k)] = s.Bx[s.ibx(g, i, 1, k)];
             s.Bx[s.ibx(g, i, ny + 1, k)] = s.Bx[s.ibx(g, i, ny, k)];
             s.Bz[s.ibz(g, i, 0, k)] = s.Bz[s.ibz(g, i, 1, k)];
             s.Bz[s.ibz(g, i, ny + 1, k)] = s.Bz[s.ibz(g, i, ny, k)];
         }
     }
-    // z boundaries (driving applied here for mode=driven!)
+    // z boundaries
     #pragma omp parallel for collapse(2)
     for (int i = 0; i <= nx + 1; ++i) {
         for (int j = 0; j <= ny + 1; ++j) {
             double uxw, uyw;
-            // z = -Lz
             size_t gl = g.id(i, j, 0), il = g.id(i, j, 1);
             boundary_shear(p, g.xc[i], g.yc[j], -1.0, t, uxw, uyw);
             s.rho[gl] = s.rho[il]; s.eint[gl] = s.eint[il];
             s.mx[gl] = 2.0 * s.rho[il] * uxw - s.mx[il];
             s.my[gl] = 2.0 * s.rho[il] * uyw - s.my[il];
             s.mz[gl] = -s.mz[il];
-            // z = +Lz
             size_t gr = g.id(i, j, nz + 1), ir = g.id(i, j, nz);
             boundary_shear(p, g.xc[i], g.yc[j], +1.0, t, uxw, uyw);
             s.rho[gr] = s.rho[ir]; s.eint[gr] = s.eint[ir];
@@ -387,7 +411,6 @@ void apply_bcs(const Grid& g, const Params& p, State& s, double t) {
 
 void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double t) {
     int nx = g.nx, ny = g.ny, nz = g.nz;
-    // Cell-centered u, p, B
     #pragma omp parallel for collapse(2)
     for (int i = 0; i <= nx + 1; ++i)
         for (int j = 0; j <= ny + 1; ++j)
@@ -405,8 +428,7 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 a.bccz[c] = bpz + 0.5 * (s.Bz[s.ibz(g, i, j, k)] + s.Bz[s.ibz(g, i, j, k + 1)]);
             }
 
-    // Edge-centered J = curl(B1) and E = -u x (B_pot + B1) + eta * J
-    // Ex/Jx at (xc[i], yf[j], zf[k]) for i=1..nx, j=1..ny+1, k=1..nz+1
+    // Ex/Jx at (xc[i], yf[j], zf[k])
     #pragma omp parallel for collapse(2)
     for (int i = 1; i <= nx; ++i)
         for (int j = 1; j <= ny + 1; ++j)
@@ -424,7 +446,6 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 a.Jx[e] = jx;
                 double ex = -(uy * bz - uz * by) + p.eta * jx;
                 if (p.mode != "alfven" && (j == 1 || j == ny + 1 || k == 1 || k == nz + 1)) {
-                    // Conducting / line-tied wall: E_tangential = 0 on x,y walls; on z walls E_x = -(u_y*B_z) from driver
                     if (j == 1 || j == ny + 1) ex = 0.0;
                     else {
                         double uxw, uyw;
@@ -478,7 +499,20 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 size_t e = a.iez(g, i, j, k);
                 a.Jz[e] = jz;
                 double ez = -(ux * by - uy * bx) + p.eta * jz;
-                if (p.mode != "alfven" && (i == 1 || i == nx + 1 || j == 1 || j == ny + 1)) ez = 0.0;
+                if (p.mode != "alfven" && (i == 1 || i == nx + 1 || j == 1 || j == ny + 1)) {
+                    ez = 0.0;
+                    if (p.mode == "driven_side") {
+                        if ((i == 1 || i == nx + 1) && j > 1 && j < ny + 1) {
+                            double uyw, uzw;
+                            boundary_shear_x(p, g.yf[j], g.zc[k], (i == 1 ? -1.0 : +1.0), t, uyw, uzw);
+                            ez = uyw * bx;
+                        } else if ((j == 1 || j == ny + 1) && i > 1 && i < nx + 1) {
+                            double uxw, uzw;
+                            boundary_shear_y(p, g.xf[i], g.zc[k], (j == 1 ? -1.0 : +1.0), t, uxw, uzw);
+                            ez = -uxw * by;
+                        }
+                    }
+                }
                 a.Ez[e] = ez;
             }
 
@@ -494,7 +528,6 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 a.Jcx[c] = jx; a.Jcy[c] = jy; a.Jcz[c] = jz;
                 a.q_ohm[c] = p.eta * (jx * jx + jy * jy + jz * jz);
 
-                // Central non-uniform velocity gradients
                 double idx2 = 1.0 / (g.xc[i + 1] - g.xc[i - 1]);
                 double idy2 = 1.0 / (g.yc[j + 1] - g.yc[j - 1]);
                 double idz2 = 1.0 / (g.zc[k + 1] - g.zc[k - 1]);
@@ -520,7 +553,6 @@ void compute_aux(const Grid& g, const Params& p, const State& s, Aux& a, double 
                 a.q_visc[c] = 0.5 * mu * (sxx * sxx + syy * syy + szz * szz + 2.0 * (sxy * sxy + sxz * sxz + syz * syz));
             }
     if (p.mode == "alfven") {
-        // Fill periodic ghost viscous stresses so face fluxes are consistent across periodic boundaries
         auto copy_tau = [&](size_t d, size_t q) {
             a.txx[d] = a.txx[q]; a.tyy[d] = a.tyy[q]; a.tzz[d] = a.tzz[q];
             a.txy[d] = a.txy[q]; a.txz[d] = a.txz[q]; a.tyz[d] = a.tyz[q];
@@ -555,12 +587,10 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
     std::fill(rhs.By.begin(), rhs.By.end(), 0.0);
     std::fill(rhs.Bz.begin(), rhs.Bz.end(), 0.0);
 
-    // Conservative flux divergence for rho, mx, my, mz, plus internal energy RHS
     double h_ohm = 0.0, h_visc = 0.0, p_bndy = 0.0, p_wave = 0.0;
     const double nd = p.num_damp;
     auto wall_zero = (p.mode != "alfven");
 
-    // Helper: hydro + viscous face flux along axis (Lorentz force added directly as J_c x B_cc!)
     auto flux_x = [&](int i, int j, int k, double& fr, double& fmx, double& fmy, double& fmz, double& fe) {
         size_t L = g.id(i - 1, j, k), R = g.id(i, j, k);
         if (wall_zero && (i == 1 || i == nx + 1)) {
@@ -725,10 +755,9 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                 h_ohm += a.q_ohm[c] * vol;
                 h_visc += a.q_visc[c] * vol;
 
-                // Boundary Poynting + viscous work injected at z = +/- Lz for driven mode
+                // Boundary Poynting + viscous work injected at z = +/- Lz for mode == "driven"
                 if (p.mode == "driven" && (k == 1 || k == nz)) {
-                    double sgn = (k == nz) ? +1.0 : -1.0; // outward normal
-                    // Inward Poynting flux = - (E x B)_z * sgn * dx*dy; approximate at face
+                    double sgn = (k == nz) ? +1.0 : -1.0;
                     double bx0, by0, bz0;
                     B_pot(p, g.xc[i], g.yc[j], (k == nz ? p.Lz : -p.Lz), bx0, by0, bz0);
                     int kf = (k == nz) ? (nz + 1) : 1;
@@ -745,6 +774,38 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                     double Wv = uxw * a.txz[c] + uyw * a.tyz[c];
                     p_bndy += (-sgn * Sz + sgn * Wv) * g.dx[i] * g.dy[j];
                 }
+                // Boundary Poynting + viscous work injected at x = +/- Lx and y = +/- Ly for mode == "driven_side"
+                if (p.mode == "driven_side" && (i == 1 || i == nx)) {
+                    double sgn = (i == nx) ? +1.0 : -1.0;
+                    double bx0, by0, bz0;
+                    B_pot(p, (i == nx ? p.Lx : -p.Lx), g.yc[j], g.zc[k], bx0, by0, bz0);
+                    int iif = (i == nx) ? (nx + 1) : 1;
+                    int ig = (i == nx) ? (nx + 1) : 0;
+                    double efz = 0.5 * (a.Ez[a.iez(g, iif, j, k)] + a.Ez[a.iez(g, iif, j + 1, k)]);
+                    double bfy = by0 + 0.25 * (s.By[s.iby(g, i, j, k)] + s.By[s.iby(g, i, j + 1, k)]
+                                             + s.By[s.iby(g, ig, j, k)] + s.By[s.iby(g, ig, j + 1, k)]);
+                    double Sx = -efz * bfy;
+                    double uyw, uzw;
+                    boundary_shear_x(p, g.yc[j], g.zc[k], sgn, t, uyw, uzw);
+                    double Wv = uyw * a.txy[c] + uzw * a.txz[c];
+                    p_bndy += (-sgn * Sx + sgn * Wv) * g.dy[j] * g.dz[k];
+                }
+                if (p.mode == "driven_side" && (j == 1 || j == ny)) {
+                    double sgn = (j == ny) ? +1.0 : -1.0;
+                    double bx0, by0, bz0;
+                    B_pot(p, g.xc[i], (j == ny ? p.Ly : -p.Ly), g.zc[k], bx0, by0, bz0);
+                    int jf = (j == ny) ? (ny + 1) : 1;
+                    int jg = (j == ny) ? (ny + 1) : 0;
+                    double efz = 0.5 * (a.Ez[a.iez(g, i, jf, k)] + a.Ez[a.iez(g, i + 1, jf, k)]);
+                    double bfx = bx0 + 0.25 * (s.Bx[s.ibx(g, i, j, k)] + s.Bx[s.ibx(g, i + 1, j, k)]
+                                             + s.Bx[s.ibx(g, i, jg, k)] + s.Bx[s.ibx(g, i + 1, jg, k)]);
+                    double Sy = efz * bfx;
+                    double uxw, uzw;
+                    boundary_shear_y(p, g.xc[i], g.zc[k], sgn, t, uxw, uzw);
+                    double Wv = uxw * a.txy[c] + uzw * a.tyz[c];
+                    p_bndy += (-sgn * Sy + sgn * Wv) * g.dx[i] * g.dz[k];
+                }
+
                 // Outward perturbed Poynting flux leaving core cube [-core_r, core_r]^3
                 bool in_core = (std::abs(g.xc[i]) <= p.core_r && std::abs(g.yc[j]) <= p.core_r && std::abs(g.zc[k]) <= p.core_r);
                 if (in_core) {
@@ -818,7 +879,6 @@ double compute_dt(const Grid& g, const Params& p, const State& s, const Aux& a) 
     return std::min(dt_adv, dt_dif);
 }
 
-// Trilinear interpolation on non-uniform cell-centered grid
 bool interp_vec(const Grid& g, const std::vector<double>& vx, const std::vector<double>& vy, const std::vector<double>& vz,
                 double x, double y, double z, double& ox, double& oy, double& oz) {
     if (x <= g.xc[1] || x >= g.xc[g.nx] || y <= g.yc[1] || y >= g.yc[g.ny] || z <= g.zc[1] || z >= g.zc[g.nz])
@@ -871,7 +931,6 @@ static double trace_phi_seed(const Grid& g, const Params& p, const Aux& a, doubl
             double b4m = std::sqrt(b4x * b4x + b4y * b4y + b4z * b4z); if (b4m < 1e-8) break;
             double k4x = sgn * b4x / b4m, k4y = sgn * b4y / b4m, k4z = sgn * b4z / b4m;
             if (k1x * k4x + k1y * k4y + k1z * k4z < 0.0) break; // sub-step reversal near null
-            // On dir=-1, dr = -bhat*ds so int_{s_min}^0 E.dr = +int_0^{|s_min|} (E.bhat)*ds (BOTH legs carry + sign!)
             phi += epar * ds;
             x += (ds / 6.0) * (k1x + 2 * k2x + 2 * k3x + k4x);
             y += (ds / 6.0) * (k1y + 2 * k2y + 2 * k3y + k4y);
@@ -881,9 +940,9 @@ static double trace_phi_seed(const Grid& g, const Params& p, const Aux& a, doubl
     return std::abs(phi);
 }
 
-// 2-stage adaptive RK4 Phi_max = max |int eta J_par dl| + exact center-axis Phi_sep
-double compute_phi_max(const Grid& g, const Params& p, const Aux& a, double& phi_sep) {
-    phi_sep = 0.0;
+// 2-stage adaptive RK4 Phi_max = max |int eta J_par dl| + exact center-axis Phi_sep + argmax seed (xb_phi, yb_phi)
+double compute_phi_max(const Grid& g, const Params& p, const Aux& a, double& phi_sep, double& xb_out, double& yb_out) {
+    phi_sep = 0.0; xb_out = 0.0; yb_out = 0.0;
     if (p.eta <= 0.0 || p.mode == "alfven") return 0.0;
     int ns = p.n_seed;
     double sr = std::min(p.core_r * 1.4, std::min(p.Lx, p.Ly) * 0.8);
@@ -908,111 +967,81 @@ double compute_phi_max(const Grid& g, const Params& p, const Aux& a, double& phi
                 yb = -sr + 2.0 * sr * (sj + 0.5) / ns;
             }
         }
-    // Stage 2: zoom 15x15 around argmax AND around (0,0) (width 0.15) to catch thin sheets!
     double hw1 = 4.0 * sr / ns;
     double hw2 = 0.15;
-    double p1 = phi_best, p2 = phi_best;
-    #pragma omp parallel for collapse(2) reduction(max:p1)
+    std::vector<double> z1(15 * 15, 0.0), z2(15 * 15, 0.0);
+    #pragma omp parallel for collapse(2)
     for (int si = 0; si < 15; ++si)
         for (int sj = 0; sj < 15; ++sj) {
             double x0 = xb - hw1 + 2.0 * hw1 * si / 14.0;
             double y0 = yb - hw1 + 2.0 * hw1 * sj / 14.0;
-            p1 = std::max(p1, trace_phi_seed(g, p, a, x0, y0, ds, max_steps));
+            z1[size_t(si) * 15 + sj] = trace_phi_seed(g, p, a, x0, y0, ds, max_steps);
         }
-    #pragma omp parallel for collapse(2) reduction(max:p2)
+    #pragma omp parallel for collapse(2)
     for (int si = 0; si < 15; ++si)
         for (int sj = 0; sj < 15; ++sj) {
             double x0 = -hw2 + 2.0 * hw2 * si / 14.0;
             double y0 = -hw2 + 2.0 * hw2 * sj / 14.0;
-            p2 = std::max(p2, trace_phi_seed(g, p, a, x0, y0, ds, max_steps));
+            z2[size_t(si) * 15 + sj] = trace_phi_seed(g, p, a, x0, y0, ds, max_steps);
         }
-    return std::max(p1, p2);
+    double best_val = phi_best, best_x = xb, best_y = yb;
+    for (int si = 0; si < 15; ++si)
+        for (int sj = 0; sj < 15; ++sj) {
+            double v1 = z1[size_t(si) * 15 + sj];
+            if (v1 > best_val) {
+                best_val = v1;
+                best_x = xb - hw1 + 2.0 * hw1 * si / 14.0;
+                best_y = yb - hw1 + 2.0 * hw1 * sj / 14.0;
+            }
+            double v2 = z2[size_t(si) * 15 + sj];
+            if (v2 > best_val) {
+                best_val = v2;
+                best_x = -hw2 + 2.0 * hw2 * si / 14.0;
+                best_y = -hw2 + 2.0 * hw2 * sj / 14.0;
+            }
+        }
+    xb_out = best_x; yb_out = best_y;
+    return best_val;
 }
 
-// Compute z=0 slice FWHM along principal axes and local-max count (fragmentation flag)
-void sheet_slice_stats(const Grid& g, const Aux& a, double jm, double& L_fwhm, double& w_fwhm, double& d_fwhm, int& n_peaks_z0) {
-    L_fwhm = w_fwhm = d_fwhm = 0.0; n_peaks_z0 = 0;
-    if (jm < 1e-10) return;
-    int k0 = 1; double jbest_k = 0.0;
-    for (int i = 2; i < g.nx; ++i)
-        for (int j = 2; j < g.ny; ++j)
-            for (int k = 1; k <= g.nz; ++k) {
-                size_t c = g.id(i, j, k);
-                double jv = std::sqrt(a.Jcx[c]*a.Jcx[c] + a.Jcy[c]*a.Jcy[c] + a.Jcz[c]*a.Jcz[c]);
-                if (jv > jbest_k) { jbest_k = jv; k0 = k; }
-            }
-    // z-FWHM along (0,0,z)
-    double zmax_j = 0.0; int km = k0;
-    for (int k = 1; k <= g.nz; ++k) {
-        double jv = 0, bx, by, bz, jx, jy, jz;
-        if (interp_vec(g, a.Jcx, a.Jcy, a.Jcz, 0.0, 0.0, g.zc[k], jx, jy, jz)) jv = std::sqrt(jx*jx+jy*jy+jz*jz);
-        (void)bx; (void)by; (void)bz;
-        if (jv > zmax_j) { zmax_j = jv; km = k; }
-    }
-    if (zmax_j > 1e-10) {
-        double half = 0.5 * zmax_j, zlo = g.zc[km], zhi = g.zc[km];
-        for (int k = km; k >= 1; --k) {
-            double jx, jy, jz; interp_vec(g, a.Jcx, a.Jcy, a.Jcz, 0.0, 0.0, g.zc[k], jx, jy, jz);
-            if (std::sqrt(jx*jx+jy*jy+jz*jz) < half) { zlo = g.zc[k]; break; }
-            zlo = g.zc[k];
-        }
-        for (int k = km; k <= g.nz; ++k) {
-            double jx, jy, jz; interp_vec(g, a.Jcx, a.Jcy, a.Jcz, 0.0, 0.0, g.zc[k], jx, jy, jz);
-            if (std::sqrt(jx*jx+jy*jy+jz*jz) < half) { zhi = g.zc[k]; break; }
-            zhi = g.zc[k];
-        }
-        L_fwhm = zhi - zlo;
-    }
-    // 2D slice at z = zc[k0]: local maxima > 0.5 jm and principal-axis FWHM
-    double mxx = 0, myy = 0, mxy = 0, wsum = 0, j0max = 0; int im = 1, jmm = 1;
-    for (int i = 2; i < g.nx; ++i)
-        for (int j = 2; j < g.ny; ++j) {
-            size_t c = g.id(i, j, k0);
-            double jv = std::sqrt(a.Jcx[c]*a.Jcx[c] + a.Jcy[c]*a.Jcy[c] + a.Jcz[c]*a.Jcz[c]);
-            if (jv > j0max) { j0max = jv; im = i; jmm = j; }
-            if (jv >= 0.5 * jm) {
-                double wt = jv * g.dx[i] * g.dy[j];
-                mxx += wt * g.xc[i] * g.xc[i]; myy += wt * g.yc[j] * g.yc[j]; mxy += wt * g.xc[i] * g.yc[j]; wsum += wt;
-                bool pk = true;
-                for (int di = -1; di <= 1 && pk; ++di)
-                    for (int dj = -1; dj <= 1 && pk; ++dj) {
-                        if (di == 0 && dj == 0) continue;
-                        size_t cn = g.id(i + di, j + dj, k0);
-                        double jn = std::sqrt(a.Jcx[cn]*a.Jcx[cn] + a.Jcy[cn]*a.Jcy[cn] + a.Jcz[cn]*a.Jcz[cn]);
-                        if (jn > jv) pk = false;
-                    }
-                if (pk) n_peaks_z0++;
-            }
-        }
-    if (wsum > 0 && j0max > 1e-10) {
-        mxx /= wsum; myy /= wsum; mxy /= wsum;
-        double ang = 0.5 * std::atan2(2.0 * mxy, mxx - myy); // major axis angle
-        double cx0 = g.xc[im], cy0 = g.yc[jmm], ds = 0.25 * g.dmin, half = 0.5 * j0max;
-        auto ray_half = [&](double ux, double uy) {
-            double r = 0.0, rmax = std::min(g.xc[g.nx], g.yc[g.ny]);
-            for (int st = 1; st * ds < rmax; ++st) {
-                double jx, jy, jz;
-                if (!interp_vec(g, a.Jcx, a.Jcy, a.Jcz, cx0 + st * ds * ux, cy0 + st * ds * uy, g.zc[k0], jx, jy, jz)) break;
-                r = st * ds;
-                if (std::sqrt(jx*jx + jy*jy + jz*jz) < half) break;
-            }
-            return r;
-        };
-        w_fwhm = ray_half(std::cos(ang), std::sin(ang)) + ray_half(-std::cos(ang), -std::sin(ang));
-        d_fwhm = ray_half(-std::sin(ang), std::cos(ang)) + ray_half(std::sin(ang), -std::cos(ang));
-    }
+static inline void eig2_widths(double cxx, double cyy, double cxy, double& w_out, double& d_out) {
+    double tr = cxx + cyy;
+    double disc = std::sqrt(std::max(0.0, (cxx - cyy) * (cxx - cyy) + 4.0 * cxy * cxy));
+    double lmax = std::max(0.0, 0.5 * (tr + disc));
+    double lmin = std::max(0.0, 0.5 * (tr - disc));
+    w_out = 2.0 * std::sqrt(3.0 * lmax);
+    d_out = 2.0 * std::sqrt(3.0 * lmin);
 }
 
-void diagnostics(const Grid& g, const Params& p, const State& s, const Aux& a,
-                 double& EB, double& EK, double& Eint, double& divB_max,
-                 double& Jmax, double& P_ohm, double& P_visc,
-                 double& L_dim, double& w_dim, double& d_dim, double& umax) {
-    (void)p;
-    double eb = 0, ek = 0, ei = 0, db = 0, jm = 0, po = 0, pv = 0, um = 0;
-    #pragma omp parallel for collapse(2) reduction(+:eb,ek,ei,po,pv) reduction(max:db,jm,um)
-    for (int i = 1; i <= g.nx; ++i)
-        for (int j = 1; j <= g.ny; ++j)
-            for (int k = 1; k <= g.nz; ++k) {
+struct DiagOut {
+    double EB = 0, EK = 0, Eint = 0, divB_max = 0, Jmax = 0, P_ohm = 0, P_visc = 0, umax = 0;
+    // Primary single connected component containing global peak (centroid-subtracted)
+    double L = 0, w = 0, d = 0;
+    double x_peak = 0, y_peak = 0, z_peak = 0;
+    int i_peak = 1, j_peak = 1, k_peak = 1;
+    double xc = 0, yc = 0, zc = 0;
+    double zmin_cc = 0, zmax_cc = 0;
+    int n_comp = 0, n_cells_cc = 0, n_zplanes_cc = 0;
+    double frac_cc_wt = 0, frac_in_z0 = 0, frac_all_in_z0 = 0;
+    // All-cell centroid-subtracted widths & peak-plane (local slice) centroid-subtracted widths
+    double w_all = 0, d_all = 0;
+    double w_mid = 0, d_mid = 0;
+    // Inter-null separator core peak (|x|,|y| <= 0.5, |z| < z0)
+    double Jmax_sep = 0;
+    // Slice FWHM stats (using centroid-subtracted slice principal axes on mainCC)
+    double L_fwhm = 0, w_fwhm = 0, d_fwhm = 0;
+    int n_peaks_z0 = 0;
+};
+
+void compute_diagnostics(const Grid& g, const Params& p, const State& s, const Aux& a, DiagOut& out) {
+    int nx = g.nx, ny = g.ny, nz = g.nz;
+    double eb = 0, ek = 0, ei = 0, db = 0, po = 0, pv = 0, um = 0;
+    std::vector<double> Jmag(g.N(), 0.0);
+
+    #pragma omp parallel for collapse(2) reduction(+:eb,ek,ei,po,pv) reduction(max:db,um)
+    for (int i = 1; i <= nx; ++i)
+        for (int j = 1; j <= ny; ++j)
+            for (int k = 1; k <= nz; ++k) {
                 size_t c = g.id(i, j, k);
                 double vol = g.dx[i] * g.dy[j] * g.dz[k];
                 double b2 = a.bccx[c] * a.bccx[c] + a.bccy[c] * a.bccy[c] + a.bccz[c] * a.bccz[c];
@@ -1026,43 +1055,190 @@ void diagnostics(const Grid& g, const Params& p, const State& s, const Aux& a,
                                   + (s.By[s.iby(g, i, j + 1, k)] - s.By[s.iby(g, i, j, k)]) / g.dy[j]
                                   + (s.Bz[s.ibz(g, i, j, k + 1)] - s.Bz[s.ibz(g, i, j, k)]) / g.dz[k]);
                 db = std::max(db, d);
-                jm = std::max(jm, std::sqrt(a.Jcx[c] * a.Jcx[c] + a.Jcy[c] * a.Jcy[c] + a.Jcz[c] * a.Jcz[c]));
+                Jmag[c] = std::sqrt(a.Jcx[c] * a.Jcx[c] + a.Jcy[c] * a.Jcy[c] + a.Jcz[c] * a.Jcz[c]);
                 um = std::max(um, std::sqrt(u2));
             }
-    EB = eb; EK = ek; Eint = ei; divB_max = db; Jmax = jm; P_ohm = po; P_visc = pv; umax = um;
 
-    // Diffusion-region dimensions (L along z, w/d from horizontal bounding extent at |J| >= 0.5 Jmax)
-    double thr = 0.5 * jm;
-    double zmin_j = 1e30, zmax_j = -1e30;
-    double mxx = 0, myy = 0, mxy = 0, wsum = 0;
-    if (jm > 1e-10) {
-        #pragma omp parallel for collapse(2) reduction(+:mxx,myy,mxy,wsum) reduction(min:zmin_j) reduction(max:zmax_j)
-        for (int i = 1; i <= g.nx; ++i)
-            for (int j = 1; j <= g.ny; ++j)
-                for (int k = 1; k <= g.nz; ++k) {
-                    size_t c = g.id(i, j, k);
-                    double jmag = std::sqrt(a.Jcx[c] * a.Jcx[c] + a.Jcy[c] * a.Jcy[c] + a.Jcz[c] * a.Jcz[c]);
-                    if (jmag >= thr) {
-                        zmin_j = std::min(zmin_j, g.zc[k]);
-                        zmax_j = std::max(zmax_j, g.zc[k]);
-                        double wt = jmag * g.dx[i] * g.dy[j] * g.dz[k];
-                        mxx += wt * g.xc[i] * g.xc[i];
-                        myy += wt * g.yc[j] * g.yc[j];
-                        mxy += wt * g.xc[i] * g.yc[j];
-                        wsum += wt;
-                    }
+    double jm = 0.0, jm_sep = 0.0;
+    int im = 1, jmm = 1, km = 1;
+    for (int i = 1; i <= nx; ++i)
+        for (int j = 1; j <= ny; ++j)
+            for (int k = 1; k <= nz; ++k) {
+                double v = Jmag[g.id(i, j, k)];
+                if (v > jm) { jm = v; im = i; jmm = j; km = k; }
+                if (std::abs(g.xc[i]) <= 0.5 && std::abs(g.yc[j]) <= 0.5 && std::abs(g.zc[k]) < p.z0) {
+                    if (v > jm_sep) jm_sep = v;
                 }
+            }
+
+    out = DiagOut{};
+    out.EB = eb; out.EK = ek; out.Eint = ei; out.divB_max = db;
+    out.Jmax = jm; out.Jmax_sep = jm_sep; out.P_ohm = po; out.P_visc = pv; out.umax = um;
+    out.i_peak = im; out.j_peak = jmm; out.k_peak = km;
+    out.x_peak = g.xc[im]; out.y_peak = g.yc[jmm]; out.z_peak = g.zc[km];
+
+    if (jm <= 1e-10) return;
+
+    double thr = 0.5 * jm;
+    std::vector<unsigned char> mask(g.N(), 0);
+    double wsum_all = 0.0, win_all = 0.0, sx_all = 0.0, sy_all = 0.0, sxx_all = 0.0, syy_all = 0.0, sxy_all = 0.0;
+    for (int i = 1; i <= nx; ++i)
+        for (int j = 1; j <= ny; ++j)
+            for (int k = 1; k <= nz; ++k) {
+                size_t c = g.id(i, j, k);
+                if (Jmag[c] >= thr) {
+                    mask[c] = 1;
+                    double wt = Jmag[c] * g.dx[i] * g.dy[j] * g.dz[k];
+                    wsum_all += wt;
+                    if (std::abs(g.zc[k]) < p.z0) win_all += wt;
+                    sx_all += wt * g.xc[i];
+                    sy_all += wt * g.yc[j];
+                    sxx_all += wt * g.xc[i] * g.xc[i];
+                    syy_all += wt * g.yc[j] * g.yc[j];
+                    sxy_all += wt * g.xc[i] * g.yc[j];
+                }
+            }
+    if (wsum_all <= 0.0) return;
+
+    out.frac_all_in_z0 = win_all / wsum_all;
+    double xa = sx_all / wsum_all, ya = sy_all / wsum_all;
+    eig2_widths(sxx_all / wsum_all - xa * xa, syy_all / wsum_all - ya * ya, sxy_all / wsum_all - xa * ya,
+                out.w_all, out.d_all);
+
+    // 6-connected BFS from global peak (im, jmm, km) to isolate one connected diffusion layer
+    std::vector<unsigned char> vis(g.N(), 0);
+    std::vector<unsigned char> in_main_cc(g.N(), 0);
+    std::vector<std::tuple<int, int, int, double>> cc_cells;
+    auto bfs = [&](int si, int sj, int sk, bool record) {
+        std::queue<std::tuple<int, int, int>> q;
+        q.push({si, sj, sk});
+        vis[g.id(si, sj, sk)] = 1;
+        const int di[6] = {1, -1, 0, 0, 0, 0};
+        const int dj[6] = {0, 0, 1, -1, 0, 0};
+        const int dk[6] = {0, 0, 0, 0, 1, -1};
+        while (!q.empty()) {
+            auto [i, j, k] = q.front(); q.pop();
+            size_t c = g.id(i, j, k);
+            if (record) {
+                in_main_cc[c] = 1;
+                double wt = Jmag[c] * g.dx[i] * g.dy[j] * g.dz[k];
+                cc_cells.push_back({i, j, k, wt});
+            }
+            for (int m = 0; m < 6; ++m) {
+                int ni = i + di[m], nj = j + dj[m], nk = k + dk[m];
+                if (ni < 1 || ni > nx || nj < 1 || nj > ny || nk < 1 || nk > nz) continue;
+                size_t nc = g.id(ni, nj, nk);
+                if (mask[nc] && !vis[nc]) { vis[nc] = 1; q.push({ni, nj, nk}); }
+            }
+        }
+    };
+    bfs(im, jmm, km, true);
+    int ncomp = 1;
+    for (int i = 1; i <= nx; ++i)
+        for (int j = 1; j <= ny; ++j)
+            for (int k = 1; k <= nz; ++k) {
+                size_t c = g.id(i, j, k);
+                if (mask[c] && !vis[c]) { bfs(i, j, k, false); ncomp++; }
+            }
+    out.n_comp = ncomp;
+    out.n_cells_cc = int(cc_cells.size());
+
+    double wcc = 0.0, wccin = 0.0, cx = 0.0, cy = 0.0, cz = 0.0;
+    double zmin_c = 1e30, zmax_c = -1e30;
+    std::vector<int> zseen(nz + 2, 0);
+    for (const auto& t : cc_cells) {
+        auto [i, j, k, wt] = t;
+        wcc += wt;
+        if (std::abs(g.zc[k]) < p.z0) wccin += wt;
+        cx += wt * g.xc[i]; cy += wt * g.yc[j]; cz += wt * g.zc[k];
+        zmin_c = std::min(zmin_c, g.zc[k]);
+        zmax_c = std::max(zmax_c, g.zc[k]);
+        zseen[k] = 1;
     }
-    if (wsum > 0.0 && zmax_j >= zmin_j) {
-        L_dim = (zmax_j - zmin_j);
-        mxx /= wsum; myy /= wsum; mxy /= wsum;
-        double tr = mxx + myy, disc = std::sqrt(std::max(0.0, (mxx - myy) * (mxx - myy) + 4 * mxy * mxy));
-        double lmax = 0.5 * (tr + disc), lmin = std::max(0.0, 0.5 * (tr - disc));
-        // Full width = 2*sqrt(3)*sigma_principal (exact for uniform rectangle of side w, d!)
-        w_dim = 2.0 * std::sqrt(3.0 * lmax);
-        d_dim = 2.0 * std::sqrt(3.0 * lmin);
-    } else {
-        L_dim = w_dim = d_dim = 0.0;
+    for (int k = 1; k <= nz; ++k) out.n_zplanes_cc += zseen[k];
+    out.zmin_cc = zmin_c; out.zmax_cc = zmax_c;
+    out.L = zmax_c - zmin_c;
+    out.xc = cx / wcc; out.yc = cy / wcc; out.zc = cz / wcc;
+    out.frac_cc_wt = wcc / wsum_all;
+    out.frac_in_z0 = wccin / wcc;
+
+    // Centroid-subtracted 3D horizontal covariance on single connected layer
+    double cxx = 0.0, cyy = 0.0, cxy = 0.0;
+    for (const auto& t : cc_cells) {
+        auto [i, j, k, wt] = t;
+        double dx = g.xc[i] - out.xc, dy = g.yc[j] - out.yc;
+        cxx += wt * dx * dx; cyy += wt * dy * dy; cxy += wt * dx * dy;
+    }
+    eig2_widths(cxx / wcc, cyy / wcc, cxy / wcc, out.w, out.d);
+
+    // Peak z-plane (k0 = km) local centroid-subtracted covariance & FWHM on mainCC
+    int k0 = km;
+    double ws0 = 0.0, mx0 = 0.0, my0 = 0.0;
+    for (const auto& t : cc_cells) {
+        auto [i, j, k, wt] = t;
+        if (k != k0) continue;
+        double wt2 = Jmag[g.id(i, j, k)] * g.dx[i] * g.dy[j];
+        ws0 += wt2; mx0 += wt2 * g.xc[i]; my0 += wt2 * g.yc[j];
+    }
+    double ang = 0.0;
+    if (ws0 > 0.0) {
+        mx0 /= ws0; my0 /= ws0;
+        double sxx0 = 0.0, syy0 = 0.0, sxy0 = 0.0;
+        for (const auto& t : cc_cells) {
+            auto [i, j, k, wt] = t;
+            if (k != k0) continue;
+            double wt2 = Jmag[g.id(i, j, k)] * g.dx[i] * g.dy[j];
+            double dx = g.xc[i] - mx0, dy = g.yc[j] - my0;
+            sxx0 += wt2 * dx * dx; syy0 += wt2 * dy * dy; sxy0 += wt2 * dx * dy;
+        }
+        sxx0 /= ws0; syy0 /= ws0; sxy0 /= ws0;
+        eig2_widths(sxx0, syy0, sxy0, out.w_mid, out.d_mid);
+        ang = 0.5 * std::atan2(2.0 * sxy0, sxx0 - syy0);
+    }
+
+    // Local 3x3 peak count in slice k0 above 0.5 Jmax (within interior cells of mainCC)
+    for (int i = 2; i < nx; ++i)
+        for (int j = 2; j < ny; ++j) {
+            size_t c = g.id(i, j, k0);
+            if (!in_main_cc[c]) continue;
+            double jv = Jmag[c];
+            bool pk = true;
+            for (int di = -1; di <= 1 && pk; ++di)
+                for (int dj = -1; dj <= 1 && pk; ++dj) {
+                    if (di == 0 && dj == 0) continue;
+                    if (Jmag[g.id(i + di, j + dj, k0)] > jv) pk = false;
+                }
+            if (pk) out.n_peaks_z0++;
+        }
+
+    // z-FWHM along vertical line through (x_peak, y_peak, z)
+    double half_j = 0.5 * jm;
+    double zlo = g.zc[km], zhi = g.zc[km];
+    for (int k = km; k >= 1; --k) {
+        if (Jmag[g.id(im, jmm, k)] < half_j) { zlo = g.zc[k]; break; }
+        zlo = g.zc[k];
+    }
+    for (int k = km; k <= nz; ++k) {
+        if (Jmag[g.id(im, jmm, k)] < half_j) { zhi = g.zc[k]; break; }
+        zhi = g.zc[k];
+    }
+    out.L_fwhm = zhi - zlo;
+
+    // Principal-axis ray-marched FWHM in slice k0 from (x_peak, y_peak)
+    if (k0 > 1 && k0 < nz && ws0 > 0.0) {
+        double cx0 = g.xc[im], cy0 = g.yc[jmm], ds = 0.25 * g.dmin;
+        auto ray_half = [&](double ux, double uy) {
+            double r = 0.0, rmax = std::min(g.xc[nx], g.yc[ny]);
+            for (int st = 1; st * ds < rmax; ++st) {
+                double jx, jy, jz;
+                if (!interp_vec(g, a.Jcx, a.Jcy, a.Jcz, cx0 + st * ds * ux, cy0 + st * ds * uy, g.zc[k0], jx, jy, jz)) break;
+                r = st * ds;
+                if (std::sqrt(jx * jx + jy * jy + jz * jz) < half_j) break;
+            }
+            return r;
+        };
+        out.w_fwhm = ray_half(std::cos(ang), std::sin(ang)) + ray_half(-std::cos(ang), -std::sin(ang));
+        out.d_fwhm = ray_half(-std::sin(ang), std::cos(ang)) + ray_half(std::sin(ang), -std::cos(ang));
     }
 }
 
@@ -1091,7 +1267,7 @@ int main(int argc, char** argv) {
     omp_set_num_threads(p.n_threads);
 #endif
     double brms = (p.geom == "alfven") ? 1.0 : compute_Brms_core(p);
-    p.B0 = 1.0 / brms; // normalize so B_rms_core = 1.0 across null, sep, qsl!
+    p.B0 = 1.0 / brms;
     double p0 = 0.5 * p.beta * 1.0;
 
     Grid g; g.init(p);
@@ -1099,7 +1275,6 @@ int main(int argc, char** argv) {
     s.alloc(g); s1.alloc(g); k1.alloc(g); k2.alloc(g);
     Aux a; a.alloc(g);
 
-    // Initialize state
     for (int i = 0; i < g.sx; ++i)
         for (int j = 0; j < g.sy; ++j)
             for (int k = 0; k < g.sz; ++k) {
@@ -1111,7 +1286,6 @@ int main(int argc, char** argv) {
                     s.my[c] = 1e-3 * std::sin(k0 * g.zc[k]);
                 }
             }
-    // Initialize staggered perturbed field B1 = B - B_pot (exact curl of A_z for relax, 0 otherwise!)
     for (int i = 0; i < s.nsx; ++i)
         for (int j = 0; j < g.sy; ++j)
             for (int k = 0; k < g.sz; ++k) {
@@ -1140,19 +1314,27 @@ int main(int argc, char** argv) {
 
     apply_bcs(g, p, s, 0.0);
     compute_aux(g, p, s, a, 0.0);
-    double EB0, EK0, Ei0, divB0, Jmax0, Po0, Pv0, L0, w0, d0, um0;
-    diagnostics(g, p, s, a, EB0, EK0, Ei0, divB0, Jmax0, Po0, Pv0, L0, w0, d0, um0);
-    double Etot0 = EB0 + EK0 + Ei0;
+    DiagOut d0;
+    compute_diagnostics(g, p, s, a, d0);
+    double Etot0 = d0.EB + d0.EK + d0.Eint;
 
     std::ofstream meta(p.out_meta);
-    meta << "geom=" << p.geom << " mode=" << p.mode << " nx=" << p.nx << " ny=" << p.ny << " nz=" << p.nz
+    meta << "geom=" << p.geom << " mode=" << p.mode
+         << " nx=" << p.nx << " ny=" << p.ny << " nz=" << p.nz
+         << " sx=" << p.sx << " sy=" << p.sy << " sz=" << p.sz
+         << " Lx=" << p.Lx << " Ly=" << p.Ly << " Lz=" << p.Lz
          << " dmin=" << g.dmin << " B0=" << p.B0 << " beta=" << p.beta << " p0=" << p0
+         << " z0=" << p.z0 << " alpha=" << p.alpha << " bg=" << p.bg
+         << " u0=" << p.u0 << " rd=" << p.rd << " zdrv=" << p.zdrv
          << " eta=" << p.eta << " nu=" << p.nu << " num_damp=" << p.num_damp
-         << " EB0=" << EB0 << " EK0=" << EK0 << " Ei0=" << Ei0 << " divB0=" << divB0 << "\n";
+         << " EB0=" << d0.EB << " EK0=" << d0.EK << " Ei0=" << d0.Eint << " divB0=" << d0.divB_max << "\n";
     meta.close();
 
     std::ofstream csv(p.out_csv);
-    csv << "t,EB,EK,Eint,Etot,dEtot_rel,H_ohm,H_visc,E_wave_core,W_bndy,P_ohm,P_visc,Jmax,Phi_max,Phi_sep,L,w,d,L_fwhm,w_fwhm,d_fwhm,n_peaks_z0,divB_max,umax\n";
+    csv << "t,EB,EK,Eint,Etot,dEtot_rel,H_ohm,H_visc,E_wave_core,W_bndy,P_ohm,P_visc,"
+        << "Jmax,Phi_max,Phi_sep,L,w,d,L_fwhm,w_fwhm,d_fwhm,n_peaks_z0,divB_max,umax,"
+        << "x_peak,y_peak,z_peak,xc,yc,zc,zmin_cc,zmax_cc,n_comp,n_cells_cc,n_zplanes_cc,"
+        << "frac_cc_wt,frac_in_z0,frac_all_in_z0,w_all,d_all,w_mid,d_mid,Jmax_sep,xb_phi,yb_phi\n";
 
     double t = 0.0, t_next = 0.0;
     double H_ohm = 0.0, H_visc = 0.0, E_wave = 0.0, W_bndy = 0.0;
@@ -1161,21 +1343,28 @@ int main(int argc, char** argv) {
     while (true) {
         if (t >= t_next - 1e-12 || t >= p.t_end - 1e-12) {
             compute_aux(g, p, s, a, t);
-            double EB, EK, Ei, db, jm, po, pv, Ld, wd, dd, um;
-            diagnostics(g, p, s, a, EB, EK, Ei, db, jm, po, pv, Ld, wd, dd, um);
-            double phi_sep = 0.0, Lf = 0.0, wf = 0.0, df = 0.0; int npk = 0;
-            double phi = compute_phi_max(g, p, a, phi_sep);
-            sheet_slice_stats(g, a, jm, Lf, wf, df, npk);
-            double Etot = EB + EK + Ei;
+            DiagOut dg;
+            compute_diagnostics(g, p, s, a, dg);
+            double phi_sep = 0.0, xb_phi = 0.0, yb_phi = 0.0;
+            double phi = compute_phi_max(g, p, a, phi_sep, xb_phi, yb_phi);
+            double Etot = dg.EB + dg.EK + dg.Eint;
             double dE_rel = (Etot - Etot0 - W_bndy) / std::max(Etot0, 1e-12);
-            csv << t << "," << EB << "," << EK << "," << Ei << "," << Etot << "," << dE_rel << ","
+            csv << t << "," << dg.EB << "," << dg.EK << "," << dg.Eint << "," << Etot << "," << dE_rel << ","
                 << H_ohm << "," << H_visc << "," << E_wave << "," << W_bndy << ","
-                << po << "," << pv << "," << jm << "," << phi << "," << phi_sep << ","
-                << Ld << "," << wd << "," << dd << "," << Lf << "," << wf << "," << df << "," << npk << "," << db << "," << um << "\n";
+                << dg.P_ohm << "," << dg.P_visc << "," << dg.Jmax << "," << phi << "," << phi_sep << ","
+                << dg.L << "," << dg.w << "," << dg.d << "," << dg.L_fwhm << "," << dg.w_fwhm << "," << dg.d_fwhm << ","
+                << dg.n_peaks_z0 << "," << dg.divB_max << "," << dg.umax << ","
+                << dg.x_peak << "," << dg.y_peak << "," << dg.z_peak << ","
+                << dg.xc << "," << dg.yc << "," << dg.zc << ","
+                << dg.zmin_cc << "," << dg.zmax_cc << ","
+                << dg.n_comp << "," << dg.n_cells_cc << "," << dg.n_zplanes_cc << ","
+                << dg.frac_cc_wt << "," << dg.frac_in_z0 << "," << dg.frac_all_in_z0 << ","
+                << dg.w_all << "," << dg.d_all << "," << dg.w_mid << "," << dg.d_mid << ","
+                << dg.Jmax_sep << "," << xb_phi << "," << yb_phi << "\n";
             csv.flush();
             if (step == 0 || t >= p.t_end - 1e-12) {
-                std::printf("[step %5d t=%.3f] EB=%.6f EK=%.6e Ei=%.6f Ho=%.4e Hv=%.4e dEr=%.2e Jm=%.3f Phi=%.4e divB=%.2e\n",
-                            step, t, EB, EK, Ei, H_ohm, H_visc, dE_rel, jm, phi, db);
+                std::printf("[step %5d t=%.3f] EB=%.6f EK=%.6e Ei=%.6f Ho=%.4e Hv=%.4e dEr=%.2e Jm=%.3f Phi=%.4e (sep=%.4e) L/w/d=(%.3f,%.3f,%.3f) fin=%.3f divB=%.2e\n",
+                            step, t, dg.EB, dg.EK, dg.Eint, H_ohm, H_visc, dE_rel, dg.Jmax, phi, phi_sep, dg.L, dg.w, dg.d, dg.frac_in_z0, dg.divB_max);
                 std::fflush(stdout);
             }
             t_next += p.dt_out;
@@ -1185,14 +1374,12 @@ int main(int argc, char** argv) {
         compute_aux(g, p, s, a, t);
         double dt = compute_dt(g, p, s, a);
         if (t + dt > p.t_end) dt = p.t_end - t;
-        // RK2 Heun
         double o1, v1, w1, b1, o2, v2, w2, b2;
         compute_rhs(g, p, s, a, k1, t, o1, v1, w1, b1);
         add_scaled(s1, s, k1, dt);
         apply_bcs(g, p, s1, t + dt);
         compute_aux(g, p, s1, a, t + dt);
         compute_rhs(g, p, s1, a, k2, t + dt, o2, v2, w2, b2);
-        // Average k1 and k2
         size_t n = s.rho.size();
         #pragma omp parallel for
         for (size_t i = 0; i < n; ++i) {

@@ -1,1 +1,1 @@
-geom=sep mode=driven nx=64 ny=64 nz=64 dmin=0.0252676 B0=1.25933 beta=0.1 p0=0.05 eta=0.005 nu=0.005 num_damp=0 EB0=30.6198 EK0=0 Ei0=1.1664 divB0=0
+geom=sep mode=driven_side nx=64 ny=64 nz=64 sx=1.6 sy=1.6 sz=0.6 Lx=1.2 Ly=1.2 Lz=1.35 dmin=0.0252676 B0=1.25933 beta=0.1 p0=0.05 z0=0.7 alpha=0.5 bg=1 u0=0.05 rd=0.55 zdrv=0.7 eta=0.005 nu=0.005 num_damp=0 EB0=30.6198 EK0=0 Ei0=1.1664 divB0=0
