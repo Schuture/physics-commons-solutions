@@ -7,7 +7,7 @@ Production architecture (`LSEQuarkEOS` + `UnifiedLSEQHCEOS`):
   1. Hadronic sector P_H_quad(T, mu_tilde, Y_Q):
      Exact Hermite-spline Togashi (CompOSE eos/106, no electrons) for n_B <= n_cap (default 2.0 n_0),
      continued smoothly (C^1, convex, strictly causal) for mu_tilde > mu_H(n_cap) with constant
-     susceptibility chi_cap = 0.0007 fm^-3/MeV:
+     susceptibility chi_cap (production baseline 4.5e-4 fm^-3/MeV):
        P_H_quad = P_0 + n_cap * dm + 0.5 * chi_cap * dm^2,   dm = mu_tilde - mu_H(n_cap).
   2. Quark sector P_Q(T, mu_tilde, Y_Q):
      3-flavor NJL (HK params, color-neutral mu_3, mu_8, 2SC/CFL diquark pairing, exact vector
@@ -15,12 +15,14 @@ Production architecture (`LSEQuarkEOS` + `UnifiedLSEQHCEOS`):
      mu_Q in [-360, +140] MeV. Each branch is Hermite-interpolated in mu_B with exact convexity-
      preserving tangent continuation past branch endpoints (eliminating artificial CFL dropout cliffs),
      the exact CFL convexity lower bound P_CFL(T, mu_B, mu_Q) >= P_CFL(T, mu_B, 0) for mu_Q < 0, and
-     branch T-monotonicity (s >= 0). Branches are combined via strictly convex log-sum-exp (sigma_b),
+     branch T-monotonicity (s >= 0). Branches are combined via strictly convex log-sum-exp (sigma_b,
+     subtracting sigma_b ln N_br so P_env(vacuum)=0),
      charge-Legendre-transformed via P_Q(T, mut, Y_Q) = inf_{mu_Q} P_env(T, mut - Y_Q*mu_Q, mu_Q),
      resampled onto uniform T_u (5 MeV step) with monotone Pchip, and smoothed gently (symmetric
-     mirror at T=0 enforcing 3rd law s(0)=0; linear extension at T=100 preserving s(100) and C_V(100)).
-     Delta_B (~50 MeV/fm^3) is the effective confinement/bag pressure offset keeping P_Q - Delta_B
-     subdominant below saturation density n_0 while matching QHC21T radii and maximum masses.
+     mirror at T=0 enforcing 3rd law s(0)=0; quadratic extension at T=100 preserving d^2 P/dT^2 >= 0).
+     Delta_B (production baseline 25.0 MeV/fm^3, sigma_P=6.0 MeV/fm^3) is the effective confinement/bag
+     pressure offset keeping P_Q - Delta_B subdominant below saturation density n_0 while yielding
+     quark-dominated cores (w_Q ~ 0.92-0.94 at M_max) and matching astrophysical constraints.
   3. Exact thermodynamics from P_cross alone:
      s = dP/dT,  n_B = dP/dmu_tilde,  mu_Q = -(1/n_B) dP/dY_Q,
      mu_B = mu_tilde - Y_Q mu_Q,  eps = -P + T s + mu_tilde n_B,  F = eps - T s.

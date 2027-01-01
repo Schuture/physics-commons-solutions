@@ -12,9 +12,10 @@
   4. Computes quark gap melting M_{u,d,s}(T, Y_Q) and Delta_{1,2,3}(T, Y_Q) at n_B = 3.5, 5.0 n_0.
   5. Computes hot/isentropic TOV families (s/n_B = 0, 1, 2, 3, 4 k_B) for beta-eq and trapped
      neutrinos (Y_L = 0.35, 0.40), comparing genuine finite-T QHC vs cold-QHC + ideal-gas
-     Gamma_th in {1.5, 1.75, 1.8, 2.0} matched at BOTH n_ref = 1.5 n_0 and n_ref = 3.0 n_0,
-     plus semi-analytic Delta M_th (Bauswein-Baumgarte-Janka 2013) and Delta f_2 (dynamical proxy,
-     explicitly scoped as non-GRHD!).
+     Gamma_th in {1.5, 1.75, 1.8, 2.0} matched at BOTH n_ref = 1.5 n_0 and n_ref = 3.0 n_0
+     in exact GR equilibrium observables (M_max, M_{b,max}, R_{1.4}, R_{1.6}, R_{1.8}, R_{2.0},
+     R_{2.08}, Lambda_{1.4}) and Chandrasekhar fundamental radial pulsation modes f_0(M)
+     (no cold-star empirical M_th or f_2 proxy fits applied to hot isentropic stars).
   6. Crossover parameter sensitivity (sigma_P, Delta_B, chi_cap, n_cap) + TOV step-size convergence.
   7. Exports compact ft_qhc21t_eos.h5, cold_eos_comparison.csv, and full_results.json.
 """
@@ -78,18 +79,14 @@ def make_tov_family(eos_obj, dr_max=0.05, rtol=1e-8, with_radial=True, n_pc=30):
 
     R16 = safe_interp(Rs, 1.6)
     Mmax = float(Ms[imax])
-    MSUN_KM = 1.4766250385
-    # Bauswein, Baumgarte & Janka (2013) PRL 111, 131101 Eq. (1) empirical prompt-collapse threshold proxy
-    k_th = 2.38 - 3.606 * (Mmax * MSUN_KM / R16) if np.isfinite(R16) else np.nan
-    M_th_BBJ = k_th * Mmax if np.isfinite(k_th) else np.nan
-    # Dynamical f_2 proxy calibrated to Sun et al. 2609.16330 / Huang et al. 2203.04528 (~2940 Hz at R1.6=11.90 km)
-    f2_dyn = 2940.0 * (11.90 / R16)**1.5 if np.isfinite(R16) else np.nan
     return dict(
         Mmax=Mmax, Mbmax=float(Mbs[imax]), R_Mmax=float(Rs[imax]), n_c_Mmax=float(ncs[imax] / N0),
         R14=safe_interp(Rs, 1.4), L14=safe_interp(Ls, 1.4), C14=safe_interp(Cs, 1.4),
-        R16=R16, C16=safe_interp(Cs, 1.6), R208=safe_interp(Rs, 2.08),
-        f0_14=safe_interp(fs, 1.4), f0_16=safe_interp(fs, 1.6), f0_18=safe_interp(fs, 1.8),
-        M_th_BBJ=float(M_th_BBJ), f2_proxy_hz=float(f2_dyn),
+        R16=R16, C16=safe_interp(Cs, 1.6),
+        R18=safe_interp(Rs, 1.8), R20=safe_interp(Rs, 2.0), C20=safe_interp(Cs, 2.0),
+        R208=safe_interp(Rs, 2.08),
+        f0_14=safe_interp(fs, 1.4), f0_16=safe_interp(fs, 1.6),
+        f0_18=safe_interp(fs, 1.8), f0_20=safe_interp(fs, 2.0),
         stars=stars
     )
 
@@ -142,6 +139,11 @@ def audit_3d_table(arrs, nB_grid, T_grid, Ye_grid, label):
     dP_dn_lo = np.diff(P[:, mLow, :], axis=1) if np.sum(mLow) >= 2 else np.array([0.0])
     report = dict(
         label=label, n_points=int(P.size),
+        n_core_all=int(cs2_c.size), n_core_Tpos=int(CV_c.size),
+        n_CV_neg=int(np.sum(CV_c < 0)),
+        n_cs2_bad=int(np.sum((~np.isfinite(cs2_c)) | (cs2_c <= 0) | (cs2_c > 1.0))),
+        n_low_all=int(cs2_lo.size) if np.any(mLow) else 0,
+        n_low_cs2_bad=int(np.sum((~np.isfinite(cs2_lo)) | (cs2_lo <= 0) | (cs2_lo > 1.0))) if np.any(mLow) else 0,
         max_leg_F=float(np.max(leg_F)), max_leg_e=float(np.max(leg_e)),
         med_grid_dFdT_rel=med_mx_T, med_grid_dFdn_rel=med_mx_n, med_grid_dFdY_rel=med_mx_Y,
         min_s=float(np.min(s_c)), frac_s_neg=float(np.mean(s_c < 0)),
@@ -533,7 +535,7 @@ def main():
                              Ynu_3n0=round(float(np.interp(3.0*N0, pf["nB"], pf["Ynu"])), 4),
                              Gamma_th_isen=gth_s)
                 isen_results[label][mode_lbl][f"s{int(sb)}"] = entry
-                print(f"  {label:14s} {mode_lbl:7s} s={sb:.0f}: Mmax={tv['Mmax']:.4f} Mbmax={tv['Mbmax']:.4f} wQ(nc)={entry['wQ_Mmax']:.2f} R14={tv['R14']:.3f} R16={tv['R16']:.3f} L14={tv['L14']:.0f} f0(1.6)={tv['f0_16']:.0f} Mth={tv['M_th_BBJ']:.3f} f2~{tv['f2_proxy_hz']:.0f} Tc_max={Tc_max:.1f}")
+                print(f"  {label:14s} {mode_lbl:7s} s={sb:.0f}: Mmax={tv['Mmax']:.4f} Mbmax={tv['Mbmax']:.4f} wQ(nc)={entry['wQ_Mmax']:.2f} R14={tv['R14']:.3f} R16={tv['R16']:.3f} R20={tv['R20']:.3f} L14={tv['L14']:.0f} f0(1.6)={tv['f0_16']:.0f} f0(2.0)={tv['f0_20']:.0f} Tc_max={Tc_max:.1f}")
 
         # Cold + constant Gamma_th matched at BOTH 1.5 n0 and 3.0 n0
         for nref_mult, skey in [(1.5, "const_Gamma_th_cmp"), (3.0, "const_Gamma_th_cmp_n3")]:
@@ -547,18 +549,20 @@ def main():
                 for gth_c in [1.5, 1.75, 1.8, 2.0]:
                     eos_c = build_cold_plus_gammath_eos(cold_f["nB"], cold_f["eps"], cold_f["P"], cold_f["cs2"],
                                                         gth_c, max(eth_ref, 1e-4), nref_mult*N0)
-                    tv_c = make_tov_family(eos_c, with_radial=True, n_pc=18)
+                    tv_c = make_tov_family(eos_c, with_radial=True, n_pc=28)
                     cmp_row[f"G{gth_c:.2f}"] = dict(
                         Mmax=round(tv_c["Mmax"], 4), dMmax=round(gen["Mmax"] - tv_c["Mmax"], 4),
                         Mbmax=round(tv_c["Mbmax"], 4), dMbmax=round(gen["Mbmax"] - tv_c["Mbmax"], 4),
+                        n_c_Mmax=round(tv_c["n_c_Mmax"], 3), dn_c_Mmax=round(gen["n_c_Mmax"] - tv_c["n_c_Mmax"], 3),
                         R16=round(tv_c["R16"], 3), dR16=round(gen["R16"] - tv_c["R16"], 3),
+                        R20=round(tv_c["R20"], 3), dR20=round(gen["R20"] - tv_c["R20"], 3),
                         f0_16=round(tv_c["f0_16"], 1), df0_16=round(gen["f0_16"] - tv_c["f0_16"], 1),
-                        M_th_BBJ=round(tv_c["M_th_BBJ"], 4), dM_th_BBJ=round(gen["M_th_BBJ"] - tv_c["M_th_BBJ"], 4),
-                        f2_proxy_hz=round(tv_c["f2_proxy_hz"], 1), df2_proxy_hz=round(gen["f2_proxy_hz"] - tv_c["f2_proxy_hz"], 1),
+                        f0_18=round(tv_c["f0_18"], 1), df0_18=round(gen["f0_18"] - tv_c["f0_18"], 1),
+                        f0_20=round(tv_c["f0_20"], 1), df0_20=round(gen["f0_20"] - tv_c["f0_20"], 1),
                     )
                 isen_results[label][skey][f"s{int(sb)}"] = cmp_row
                 print(f"  [CMP {label} s={sb:.0f} @{nref_mult:.1f}n0 eth={eth_ref:.2f}]: "
-                      + " | ".join(f"{k}: dM={v['dMmax']:+.4f} dR16={v['dR16']:+.3f} dMth={v['dM_th_BBJ']:+.4f} df2={v['df2_proxy_hz']:+.0f}Hz" for k, v in cmp_row.items()))
+                      + " | ".join(f"{k}: dM={v['dMmax']:+.4f} dMb={v['dMbmax']:+.4f} dR16={v['dR16']:+.3f} df0_16={v['df0_16']:+.0f}Hz" for k, v in cmp_row.items()))
     results["isentropic_TOV"] = isen_results
 
     # 6. Sensitivity checks (sigma_P, Delta_B, chi_cap, n_cap) & TOV step convergence

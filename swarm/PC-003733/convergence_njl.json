@@ -1,7 +1,7 @@
 {
   "togashi_subset": {
     "size_MB": 4.045,
-    "max_abs_diff": 0.0
+    "source": "prepackaged togashi_subset.npz (CompOSE eos/106)"
   },
   "gholami_2512_16720": {
     "RKH_vac_M": [

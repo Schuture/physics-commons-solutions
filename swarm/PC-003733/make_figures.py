@@ -108,19 +108,22 @@ def main():
     fig.savefig(os.path.join(WORKDIR, "fig1_eos_gamma_th.png"), dpi=140)
     plt.close(fig)
 
-    # --- Figure 2: Hot/isentropic TOV vs constant Gamma_th ---
-    fig, axes = plt.subplots(1, 3, figsize=(14.6, 4.3), dpi=140)
+    # --- Figure 2 (2x2): Hot/isentropic TOV Mmax, Mbmax, R1.6, and exact GR Delta Mmax/Mbmax vs const Gamma_th ---
+    fig, axes = plt.subplots(2, 2, figsize=(12.2, 8.4), dpi=140)
     rg_i = res["isentropic_TOV"]["FT-QHC21T-RG"]
     svals = [0, 1, 2, 3, 4]
     M_gen = [rg_i["beta_eq"][f"s{s}"]["Mmax"] for s in svals]
+    Mb_gen = [rg_i["beta_eq"][f"s{s}"]["Mbmax"] for s in svals]
     R_gen = [rg_i["beta_eq"][f"s{s}"]["R16"] for s in svals]
     s_tr = [0, 2, 4]
     M_y35 = [rg_i["YL_0.35"][f"s{s}"]["Mmax"] for s in s_tr]
     M_y40 = [rg_i["YL_0.40"][f"s{s}"]["Mmax"] for s in s_tr]
+    Mb_y35 = [rg_i["YL_0.35"][f"s{s}"]["Mbmax"] for s in s_tr]
+    Mb_y40 = [rg_i["YL_0.40"][f"s{s}"]["Mbmax"] for s in s_tr]
     R_y35 = [rg_i["YL_0.35"][f"s{s}"]["R16"] for s in s_tr]
     R_y40 = [rg_i["YL_0.40"][f"s{s}"]["R16"] for s in s_tr]
 
-    ax = axes[0]
+    ax = axes[0, 0]
     ax.plot(svals, M_gen, "ko-", lw=2.0, label=r"Genuine $\beta$-eq")
     ax.plot(s_tr, M_y35, "s--", color="#9467bd", lw=1.4, label=r"Trapped $Y_L=0.35$")
     ax.plot(s_tr, M_y40, "^--", color="#8c564b", lw=1.4, label=r"Trapped $Y_L=0.40$")
@@ -130,38 +133,55 @@ def main():
         ax.plot(sc, Mc, "o:", color=col, lw=1.5, label=rf"Cold+$\Gamma_{{\rm th}}={gk[1:]}$ (@1.5$n_0$)")
     ax.set_xlabel(r"$s/n_B$ [$k_B$]")
     ax.set_ylabel(r"$M_{\max}$ [$M_\odot$]")
-    ax.set_title(r"(a) $M_{\max}(s/n_B)$ (FT-QHC21T-RG)")
-    ax.legend(fontsize=6.9, loc="best")
+    ax.set_title(r"(a) Gravitational $M_{\max}(s/n_B)$ (FT-QHC21T-RG)")
+    ax.legend(fontsize=7.2, loc="best")
     ax.grid(alpha=0.3)
 
-    ax = axes[1]
+    ax = axes[0, 1]
+    ax.plot(svals, Mb_gen, "ko-", lw=2.0, label=r"Genuine $\beta$-eq")
+    ax.plot(s_tr, Mb_y35, "s--", color="#9467bd", lw=1.4, label=r"Trapped $Y_L=0.35$")
+    ax.plot(s_tr, Mb_y40, "^--", color="#8c564b", lw=1.4, label=r"Trapped $Y_L=0.40$")
+    for gk, col in [("G1.50", "#1f77b4"), ("G1.75", "#2ca02c"), ("G2.00", "#d62728")]:
+        sc = [2, 3, 4]
+        Mbc = [rg_i["const_Gamma_th_cmp"][f"s{s}"][gk]["Mbmax"] for s in sc]
+        ax.plot(sc, Mbc, "o:", color=col, lw=1.5, label=rf"Cold+$\Gamma_{{\rm th}}={gk[1:]}$ (@1.5$n_0$)")
+    ax.axhline(Mb_gen[0], color="0.5", ls="-.", lw=0.9, label=r"Cold $M_{b,\max}(s=0)$")
+    ax.set_xlabel(r"$s/n_B$ [$k_B$]")
+    ax.set_ylabel(r"$M_{b,\max}$ [$M_\odot$]")
+    ax.set_title(r"(b) Baryonic $M_{b,\max}(s/n_B)$ (FT-QHC21T-RG)")
+    ax.legend(fontsize=7.0, loc="best")
+    ax.grid(alpha=0.3)
+
+    ax = axes[1, 0]
     ax.plot(svals, R_gen, "ko-", lw=2.0, label=r"Genuine $\beta$-eq")
     ax.plot(s_tr, R_y35, "s--", color="#9467bd", lw=1.4, label=r"Trapped $Y_L=0.35$")
     ax.plot(s_tr, R_y40, "^--", color="#8c564b", lw=1.4, label=r"Trapped $Y_L=0.40$")
     for gk, col in [("G1.50", "#1f77b4"), ("G1.75", "#2ca02c"), ("G2.00", "#d62728")]:
-        sc = [2, 3, 4]
+        sc = [2, 3]
         Rc = [rg_i["const_Gamma_th_cmp"][f"s{s}"][gk]["R16"] for s in sc]
         ax.plot(sc, Rc, "o:", color=col, lw=1.5, label=rf"Cold+$\Gamma_{{\rm th}}={gk[1:]}$ (@1.5$n_0$)")
     ax.set_xlabel(r"$s/n_B$ [$k_B$]")
     ax.set_ylabel(r"$R_{1.6}$ [km]")
-    ax.set_title(r"(b) $R_{1.6}(s/n_B)$ (FT-QHC21T-RG)")
-    ax.legend(fontsize=6.9, loc="best")
+    ax.set_title(r"(c) Thermal envelope expansion $R_{1.6}(s/n_B)$ (FT-QHC21T-RG)")
+    ax.legend(fontsize=7.2, loc="best")
     ax.grid(alpha=0.3)
 
-    ax = axes[2]
+    ax = axes[1, 1]
     gkeys = ["G1.50", "G1.75", "G1.80", "G2.00"]
     gvals = [float(g[1:]) for g in gkeys]
-    for s, col, mk in [(2, "#1f77b4", "o"), (3, "#ff7f0e", "s")]:
-        df2 = [rg_i["const_Gamma_th_cmp"][f"s{s}"][g]["df2_proxy_hz"] for g in gkeys]
-        ax.plot(gvals, df2, f"{mk}-", color=col, lw=1.7, label=rf"$s/n_B={s}\,k_B$ (@1.5$n_0$)")
+    for s, col, mk in [(2, "#1f77b4", "o"), (3, "#d62728", "s")]:
+        dM_15 = [rg_i["const_Gamma_th_cmp"][f"s{s}"][g]["dMmax"] for g in gkeys]
+        dMb_15 = [rg_i["const_Gamma_th_cmp"][f"s{s}"][g]["dMbmax"] for g in gkeys]
+        ax.plot(gvals, dM_15, f"{mk}-", color=col, lw=1.8, label=rf"$\Delta M_{{\max}}$, $s={s}$ (@1.5$n_0$)")
+        ax.plot(gvals, dMb_15, f"{mk}--", color=col, lw=1.3, alpha=0.85, label=rf"$\Delta M_{{b,\max}}$, $s={s}$ (@1.5$n_0$)")
         if "const_Gamma_th_cmp_n3" in rg_i:
-            df2_3 = [rg_i["const_Gamma_th_cmp_n3"][f"s{s}"][g]["df2_proxy_hz"] for g in gkeys]
-            ax.plot(gvals, df2_3, f"{mk}:", color=col, lw=1.2, alpha=0.85, label=rf"$s/n_B={s}\,k_B$ (@3.0$n_0$)")
+            dM_30 = [rg_i["const_Gamma_th_cmp_n3"][f"s{s}"][g]["dMmax"] for g in gkeys]
+            ax.plot(gvals, dM_30, f"{mk}:", color=col, lw=1.4, alpha=0.9, label=rf"$\Delta M_{{\max}}$, $s={s}$ (@3.0$n_0$)")
     ax.axhline(0.0, color="k", lw=0.8)
     ax.set_xlabel(r"Constant $\Gamma_{\rm th}$")
-    ax.set_ylabel(r"$\Delta f_2$ proxy [Hz] (gen $-$ const)")
-    ax.set_title(r"(c) Semi-analytic $\Delta f_2$ proxy (non-GRHD)")
-    ax.legend(fontsize=7.2, loc="best")
+    ax.set_ylabel(r"$\Delta M$ [$M_\odot$] (genuine $-$ const $\Gamma_{\rm th}$)")
+    ax.set_title(r"(d) Exact hot-TOV mass shifts vs constant $\Gamma_{\rm th}$")
+    ax.legend(fontsize=6.9, loc="lower left", ncol=1)
     ax.grid(alpha=0.3)
 
     fig.tight_layout()

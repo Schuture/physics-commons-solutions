@@ -14,6 +14,9 @@ def build_togashi_subset():
     src = os.path.join(HERE, "Togashi_no_e.npz")
     dst = os.path.join(HERE, "togashi_subset.npz")
     if not os.path.exists(src):
+        if os.path.exists(dst):
+            sz_mb = os.path.getsize(dst) / (1024 * 1024)
+            return dict(size_MB=round(sz_mb, 3), source="prepackaged togashi_subset.npz (CompOSE eos/106)")
         return None
     d = np.load(src)
     nb, T, yq, q = d["nb"], d["T"], d["yq"], d["q"]

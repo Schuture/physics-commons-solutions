@@ -1,13 +1,21 @@
-"""Clean ctypes wrapper around libnjl.so (no side effects)."""
-import ctypes, os
+"""Clean ctypes wrapper around libnjl.so (auto-compiles from njl_core.c if missing)."""
+import ctypes, os, subprocess
 import numpy as np
 
 HBARC = 197.3269804
 HK  = dict(name="HK",  Lp=631.4, mud=5.5, ms=135.7, GL2=1.835, KL5=9.29)
 RKH = dict(name="RKH", Lp=602.3, mud=5.5, ms=140.7, GL2=1.835, KL5=12.36)
 
-_LIB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "libnjl.so")
-_lib = ctypes.CDLL(_LIB_PATH)
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_LIB_PATH = os.path.join(_HERE, "libnjl.so")
+try:
+    _lib = ctypes.CDLL(_LIB_PATH)
+except OSError:
+    subprocess.run(
+        ["gcc", "-O3", "-shared", "-fPIC", os.path.join(_HERE, "njl_core.c"), "-lm", "-o", _LIB_PATH],
+        check=True,
+    )
+    _lib = ctypes.CDLL(_LIB_PATH)
 _lib.njl_eval_loop.argtypes = [
     ctypes.c_double, ctypes.c_double, ctypes.c_int,
     ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_double,
