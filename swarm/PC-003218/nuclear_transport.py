@@ -13,6 +13,7 @@ Calibrated jointly to:
   - AMS-02 C/O(R) & He/O(R) (2021PhR...894....1A, 2.27 - 2324 GV)
 """
 import json
+import os
 import numpy as np
 from scipy.optimize import minimize
 
@@ -574,7 +575,8 @@ def evaluate_joint_chi2(tm, R_grid, Q_dict, ds, include_lhaaso=True,
 
 if __name__ == "__main__":
     print("=== PC-003218 nuclear_transport.py Unit Tests & Joint Calibration ===")
-    data = json.load(open("submission/PC-003218/data/crdb_hadronic.json"))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    data = json.load(open(os.path.join(base_dir, "data", "crdb_hadronic.json")))
     R_grid = np.geomspace(1.0, 2e7, 500)
 
     # Limiting case 1: zero spallation + identical source slopes -> constant H/He and He/O to 1e-14!

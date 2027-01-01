@@ -20,6 +20,7 @@ Includes:
      (N_R = 200, 400, 800, 1600; N_M = 100, 200, 400, 800).
 """
 import json
+import os
 import numpy as np
 from scipy.optimize import minimize
 from nuclear_transport import (
@@ -807,7 +808,8 @@ def compute_m2_finetuning_bounds(tm, data, R_grid, m2_ref_params=None):
 
 def run_part2():
     print("=== PC-003218 PART II: MECHANISMS M1 & M2, IONIZATION, SYSTEMATICS & CONVERGENCE ===")
-    data = json.load(open("submission/PC-003218/data/crdb_hadronic.json"))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    data = json.load(open(os.path.join(base_dir, "data", "crdb_hadronic.json")))
     R_grid = np.geomspace(1.0, 2e7, 400)
     tm_fid, cal_fid = calibrate_transport_joint(data, xs_scale=1.0, H_kpc=4.0, n_R=400)
 
@@ -943,9 +945,10 @@ def run_part2():
         "convergence_N_R": conv_R,
         "convergence_N_M": conv_M,
     }
-    with open("submission/PC-003218/part2_m1_m2_results.json", "w") as f:
+    out_path = os.path.join(base_dir, "part2_m1_m2_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-003218/part2_m1_m2_results.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":

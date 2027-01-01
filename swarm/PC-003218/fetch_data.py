@@ -1,6 +1,6 @@
 """
 Reproducible data-provenance and verification script for PC-003218.
-Verifies cached offline CRDB v4.2 hadronic datasets in submission/PC-003218/data/crdb_hadronic.json:
+Verifies cached offline CRDB v4.2 hadronic datasets in data/crdb_hadronic.json:
   - AMS-02 (2011-2018/2021): H(R), He(R), H/He(R), C(R), O(R), He/O(R), C/O(R), B/C(R), 3He/4He(R), Fe(R)
   - CALET (2015-2022): H/He(R) [80.4 GV - 50.1 TV], H(EK), He(EK) (2023PhRvL.130q1002A)
   - DAMPE 9-yr (2016-2024): H(EK) [50 GeV - 126 TeV], He(EK) [79 GeV - 200 TeV] (2026Natur.653...52D)

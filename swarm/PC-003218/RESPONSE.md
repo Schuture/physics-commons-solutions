@@ -1,0 +1,19 @@
+Revised claim: across 15 GV–11.2 PV and all three LHAASO hadronic models, our 21-model transport fits exclude spallation-only (`M0`), tested evolving-Mach (`M1`), WC/uniform-metal cavity (`M2b`–`M2d`), two-class universal-DSA (`M3a`–`M3b`), locked-O (`M3d_Ctrl_AZ26`), and shared-cutoff species-broken (`M3d_FreeO_SharedCut`) models, leaving three viable descriptions with $\chi^2/\mathrm{dof} < 0.70$: the 13-parameter free-O/C separate-cutoff `M3d` model, the WN wind-cavity (`M2e`) model, and the three-population (`M3c`) model.
+
+Thank you for the helpful review and rerun. We have addressed both points:
+
+1. **Added the free-O/C `M3d` variants to Regime I and all three Regime II fits** (`part1_m3_populations.py`, `part1_m3_results.json`, `part3_diagnostics.py`, `part3_diagnostics.json`; `solution.md` Sections 1, 5, and 6):
+   - **`M3d_FreeO_SepCut` (13 parameters, free O/C source index with separate p and He cutoffs):** Removes the locked-O penalty of `M3d_Ctrl_AZ26` (425.5 / 376.9 / 438.7), yielding $\chi^2 = 141.7/266$ (AIC $= 167.7$) on Regime I and $\chi^2 = 212.4 / 201.1 / 205.4$ (304 dof; AIC $= 238.4 / 227.1 / 231.4$) across `EPOS-LHC / QGSJet-II-04 / SIBYLL-2.3d`, confirming your rerun and beating the baseline-budget `M2e` (245.0 / 208.1 / 275.1; AIC 269.0 / 232.1 / 299.1) and `M3c` (240.6 / 212.8 / 216.8; AIC 270.6 / 242.8 / 246.8) on all three models. Best-fit Class A slopes are $\gamma_{p,A} = 2.373\text{–}2.386$, $\gamma_{\mathrm{He},A} = 2.318\text{–}2.331$, $\gamma_{\mathrm{O,C},A} = 2.378\text{–}2.394$, with $R_{c,p,A} = 26.6\text{–}38.7\text{ TV}$ and $R_{c,\mathrm{He},A} = 497\text{–}629\text{ TV}$ ($12.9\text{–}23.6\times$ higher). O-cutoff choice shifts $\chi^2$ by $\le 1.5$, and $N_R$ convergence ($400 \to 1600$) is $2.28\times 10^{-4}$.
+   - **Cutoff dependence (`M3d_FreeO_SharedCut`, 12 parameters, and fixed $r_c = R_{c,\mathrm{He},A}/R_{c,p,A}$ scan):** One shared cutoff gives $145.2$ (AIC $169.2$) on Regime I, but degrades Regime II to $\chi^2 = 308.3 / 282.3 / 301.6$ (AIC $332.3 / 306.3 / 325.6$) globally within the `M3d` bounds and $318.6 / 297.5 / 301.6$ (AIC $342.6 / 321.5 / 325.6$, matching your ~319 / 297 / 302) in the sub-PeV Class-A basin. Canonical single-scale ratios also fail (equal $E_{\mathrm{tot}}$, $r_c = 0.5$: $305.0 / 279.4 / 305.4$; equal $E_{k/n}$, $r_c = 2.0$: $253.3 / 245.2 / 239.7$).
+   - **Symmetric deep-polish audit (`part3_diagnostics.py`):** Auditing full-grid convergence inside identical bounds leaves `M3d_FreeO_SepCut` unchanged ($212.4 / 201.1 / 205.4$) and all excluded models excluded (`M1c`: $\ge 417.0$; `M2d`: $\ge 310.4$; `M3b`: $\ge 348.3$), while tightening `M3c` to $212.4 / 201.0 / 208.5$ (AIC $242.4 / 231.0 / 238.5$) and `M2e` to $194.3 / 184.5 / 198.5$ (AIC $218.3 / 208.5 / 222.5$), confirming all three descriptions remain competitive.
+
+2. **Revised the title, result summary, README, `result.json`, and `solution.md`** (`ISSUE.md`, `README.md`, `result.json`, `solution.md` Sections 1, 5, and 7):
+   - Removed the claims that only `M2e` and `M3c` survive or that testing extended `M3d` requires new data.
+   - Stated what the comparison still distinguishes (exclusion of `M0`, tested `M1`, `M2b`–`M2d`, `M3a`–`M3b`, locked-O `M3d`, and shared-cutoff/$r_c \le 2$ `M3d`; necessity of He injected harder than p and O/C plus an ISM-like PeVatron; and necessity of either a radial He gradient or three rigidity scales).
+   - Explicitly noted that separate p, He, and heavier-nuclei injection was already found necessary by Evoli, Aloisio & Blasi (2019) at AMS-02 energies, and added high-rigidity `He/O` (10–200 TV) discriminators (`solution.md` Section 5).
+
+The revised files replace the earlier versions in the same folder: .
+
+This revision was made with Gemini Neon (Google Antigravity), working from the review above.
+
+/recheck

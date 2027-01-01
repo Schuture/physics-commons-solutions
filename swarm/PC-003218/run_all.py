@@ -7,7 +7,7 @@ Single-command deterministic offline reproduction driver for PC-003218:
      +-15% cross-section bracket, Voyager 1 check, and N_R/N_M convergence tables (part2_m1_m2_mechanisms.py)
 
 Usage:
-  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 submission/PC-003218/run_all.py
+  OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 run_all.py
 """
 import os
 import sys
@@ -21,12 +21,13 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 def main():
     t0 = time.time()
+    base_dir = os.path.dirname(os.path.abspath(__file__))
     steps = [
-        ("Data integrity check (offline)", [sys.executable, "submission/PC-003218/fetch_data.py"]),
-        ("Nuclear transport calibration & unit tests", [sys.executable, "submission/PC-003218/nuclear_transport.py"]),
-        ("Part I: M3 analytical bounds & population superpositions", [sys.executable, "submission/PC-003218/part1_m3_populations.py"]),
-        ("Part II: M1 & M2 mechanisms, systematics & convergence", [sys.executable, "submission/PC-003218/part2_m1_m2_mechanisms.py"]),
-        ("Part III: Observational summary, differential XS bracket & fitted-model convergence", [sys.executable, "submission/PC-003218/part3_diagnostics.py"]),
+        ("Data integrity check (offline)", [sys.executable, os.path.join(base_dir, "fetch_data.py")]),
+        ("Nuclear transport calibration & unit tests", [sys.executable, os.path.join(base_dir, "nuclear_transport.py")]),
+        ("Part I: M3 analytical bounds & population superpositions", [sys.executable, os.path.join(base_dir, "part1_m3_populations.py")]),
+        ("Part II: M1 & M2 mechanisms, systematics & convergence", [sys.executable, os.path.join(base_dir, "part2_m1_m2_mechanisms.py")]),
+        ("Part III: Observational summary, differential XS bracket & fitted-model convergence", [sys.executable, os.path.join(base_dir, "part3_diagnostics.py")]),
     ]
     for label, cmd in steps:
         ts = time.time()

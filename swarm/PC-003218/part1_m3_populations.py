@@ -15,11 +15,14 @@ Includes:
        M3a (2-class pure universal-DSA power laws, no cutoffs)
        M3b (2-class universal-DSA with rigidity-identical cutoffs)
        M3c (3-class universal-DSA with rigidity-identical cutoffs)
-       M3d (Control: 2-class species-broken baseline, cf. Aharonian & Zhang 2026)
+       M3d_Ctrl_AZ26 (Control: 2-class species-broken baseline with O tied to He, 12 params)
+       M3d_FreeO_SharedCut (2-class species-broken with free O/C index + one shared cutoff RcA, 12 params)
+       M3d_FreeO_SepCut (2-class species-broken with free O/C index + separate p and He cutoffs, 13 params)
      evaluated on BOTH Regime I (15 GV - 126 TV direct space only) AND Regime II
      (15 GV - 11.2 PV across ALL 3 LHAASO hadronic models: EPOS-LHC, QGSJet-II-04, SIBYLL-2.3d).
 """
 import json
+import os
 import numpy as np
 from scipy.optimize import minimize
 from nuclear_transport import (
@@ -173,6 +176,9 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
             "HHe_1p5PV": float(np.interp(np.log(1.5e6), lnR, hhe)),
             "HeO_100GV": float(np.interp(np.log(100.0), lnR, heo)),
             "HeO_2TV": float(np.interp(np.log(2000.0), lnR, heo)),
+            "HeO_10TV": float(np.interp(np.log(1e4), lnR, heo)),
+            "HeO_50TV": float(np.interp(np.log(5e4), lnR, heo)),
+            "HeO_200TV": float(np.interp(np.log(2e5), lnR, heo)),
         }
 
     # --- M0: Single universal-DSA population (with optional single cutoff Rc) ---
@@ -202,7 +208,7 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
 
     R_opt = np.geomspace(1.0, 2e7, 160)
 
-    def run_opt(name, q_builder, p0, bounds, n_par, extra_starts=None, maxiter=1800):
+    def run_opt(name, q_builder, p0, bounds, n_par, extra_starts=None, maxiter=1800, final_maxiter=350, final_powell=False):
         def loss_fast(p):
             for v, (lo, hi) in zip(p, bounds):
                 if not (lo <= v <= hi):
@@ -233,7 +239,14 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
                 if r3.fun < best_f:
                     best_x, best_f = r3.x, float(r3.fun)
         # Final polish on full R_grid (N_R=400)
-        r_fin = minimize(loss_full, best_x, method="Nelder-Mead", options={"maxiter": 350, "xatol": 2e-4, "fatol": 5e-3})
+        r_fin = minimize(loss_full, best_x, method="Nelder-Mead", options={"maxiter": final_maxiter, "xatol": 2e-4, "fatol": 5e-3})
+        if final_powell:
+            r_fp = minimize(loss_full, r_fin.x, method="Powell", bounds=bounds,
+                            options={"maxiter": 15, "ftol": 1e-4, "xtol": 1e-4})
+            r_fin2 = minimize(loss_full, np.clip(r_fp.x, lo_arr, hi_arr), method="Nelder-Mead",
+                              options={"maxiter": final_maxiter, "xatol": 1e-4, "fatol": 1e-3})
+            if r_fin2.fun < r_fin.fun:
+                r_fin = r_fin2
         c2, parts, lis = evaluate_joint_chi2(tm, R_grid, q_builder(r_fin.x), ds, include_lhaaso=include_lhaaso)
         entry = {
             "chi2": float(c2), "n_params": int(n_par), "dof": int(n_pts - n_par),
@@ -409,12 +422,133 @@ def fit_m3_family(tm, data, R_grid, lhaaso_model="EPOS-LHC", include_lhaaso=True
         "gB": float(p_M3d[9]), "RcB_PV": float(np.exp(p_M3d[10]) / 1e6),
         "HHe_PeVatron": float(np.exp(p_M3d[8] - p_M3d[11])),
     }
+
+    # 6. M3d_FreeO_SharedCut (12 params: free O/C source index gOA, ONE shared rigidity cutoff RcA for p, He, O/C)
+    def Q_M3d_shared(p):
+        lnApA, gpA, lnRcA, lnAheA, gheA, lnAoA, gOA, co_r, lnApB, gB, lnRcB, lnAheB = p
+        cutA = lambda R: np.exp(-np.clip(R / np.exp(lnRcA), 0.0, 200.0))
+        spA = lambda R: ((R / 100.0) ** (-gpA)) * cutA(R)
+        sheA = lambda R: ((R / 100.0) ** (-gheA)) * cutA(R)
+        soA = lambda R: ((R / 100.0) ** (-gOA)) * cutA(R)
+        sB = lambda R: ((R / 100.0) ** (-gB)) * np.exp(-np.clip(R / np.exp(lnRcB), 0.0, 200.0))
+        AoB = np.exp(lnAheB) / 28.0
+        return {
+            "p": lambda R: np.exp(lnApA) * spA(R) + np.exp(lnApB) * sB(R),
+            "He4": lambda R: np.exp(lnAheA) * sheA(R) + np.exp(lnAheB) * sB(R),
+            "O": lambda R: np.exp(lnAoA) * soA(R) + AoB * sB(R),
+            "N": lambda R: 0.08 * (np.exp(lnAoA) * soA(R) + AoB * sB(R)),
+            "C": lambda R: co_r * (np.exp(lnAoA) * soA(R) + AoB * sB(R)),
+        }
+
+    p0_M3d_sh = [
+        np.log(0.98 * Ap0), 2.36, np.log(1.8e5),
+        np.log(0.98 * Ahe0), 2.30,
+        np.log(Ao0), 2.36, 0.81,
+        np.log(0.015 * Ap0), 1.95, np.log(5.0e6), np.log(0.015 * Ahe0),
+    ]
+    p0_M3d_sh_hi = [
+        np.log(0.98 * Ap0), 2.35, np.log(4.0e6),
+        np.log(0.98 * Ahe0), 2.29,
+        np.log(Ao0), 2.35, 0.81,
+        np.log(0.005 * Ap0), 1.55, np.log(4.5e6), np.log(0.005 * Ahe0),
+    ]
+    p0_M3d_sh_from_M3d = [
+        p_M3d[0], p_M3d[1], p_M3d[5],
+        p_M3d[3], p_M3d[4],
+        p_M3d[6], 2.36, p_M3d[7],
+        p_M3d[8], p_M3d[9], p_M3d[10], p_M3d[11],
+    ]
+    b_M3d_sh = [
+        (-25, 2), (1.9, 2.8), (np.log(3e3), np.log(1e9)),
+        (-25, 2), (1.9, 2.8),
+        (-28, 0), (1.9, 2.8), (0.5, 1.1),
+        (-30, 2), (1.5, 2.5), (np.log(3e5), np.log(3e7)), (-30, 2),
+    ]
+    # Include a sub-PeV Class-A warm start so unrestricted M3d_FreeO_SharedCut strictly dominates the sub-PeV basin
+    b_M3d_sh_sub = list(b_M3d_sh)
+    b_M3d_sh_sub[2] = (np.log(3e3), np.log(5e5))
+    b_M3d_sh_sub[9] = (1.7, 2.5)
+    def _loss_sh_sub(p):
+        for v, (lo, hi) in zip(p, b_M3d_sh_sub):
+            if not (lo <= v <= hi):
+                return 1e12
+        return evaluate_joint_chi2(tm, R_opt, Q_M3d_shared(p), ds, include_lhaaso=include_lhaaso)[0]
+    p0_M3d_sh_sub = minimize(_loss_sh_sub, p0_M3d_sh, method="Powell", bounds=b_M3d_sh_sub,
+                             options={"maxiter": 20, "ftol": 1e-3}).x.tolist()
+    p_M3d_sh = run_opt("M3d_FreeO_SharedCut", Q_M3d_shared, p0_M3d_sh, b_M3d_sh, 12,
+                       extra_starts=[p0_M3d_sh_sub, p0_M3d_sh_hi, p0_M3d_sh_from_M3d], maxiter=3000, final_maxiter=800, final_powell=True)
+    out["models"]["M3d_FreeO_SharedCut"]["derived"] = {
+        "gpA": float(p_M3d_sh[1]), "gheA": float(p_M3d_sh[4]), "gOA": float(p_M3d_sh[6]),
+        "dG_p_He": float(p_M3d_sh[1] - p_M3d_sh[4]), "dG_He_O": float(p_M3d_sh[4] - p_M3d_sh[6]),
+        "RcA_TV": float(np.exp(p_M3d_sh[2]) / 1e3),
+        "gB": float(p_M3d_sh[9]), "RcB_PV": float(np.exp(p_M3d_sh[10]) / 1e6),
+        "HHe_PeVatron": float(np.exp(p_M3d_sh[8] - p_M3d_sh[11])),
+    }
+
+    # 7. M3d_FreeO_SepCut (13 params: free O/C source index gOA + separate p and He cutoffs RcpA, RcheA)
+    # Strictly nests BOTH M3d_Ctrl_AZ26 (gOA = gheA) AND M3d_FreeO_SharedCut (RcpA = RcheA = RcA).
+    def Q_M3d_freeO(p):
+        lnApA, gpA, lnRcpA, lnAheA, gheA, lnRcheA, lnAoA, gOA, co_r, lnApB, gB, lnRcB, lnAheB = p
+        spA = lambda R: ((R / 100.0) ** (-gpA)) * np.exp(-np.clip(R / np.exp(lnRcpA), 0.0, 200.0))
+        sheA = lambda R: ((R / 100.0) ** (-gheA)) * np.exp(-np.clip(R / np.exp(lnRcheA), 0.0, 200.0))
+        soA = lambda R: ((R / 100.0) ** (-gOA)) * np.exp(-np.clip(R / np.exp(lnRcheA), 0.0, 200.0))
+        sB = lambda R: ((R / 100.0) ** (-gB)) * np.exp(-np.clip(R / np.exp(lnRcB), 0.0, 200.0))
+        AoB = np.exp(lnAheB) / 28.0
+        return {
+            "p": lambda R: np.exp(lnApA) * spA(R) + np.exp(lnApB) * sB(R),
+            "He4": lambda R: np.exp(lnAheA) * sheA(R) + np.exp(lnAheB) * sB(R),
+            "O": lambda R: np.exp(lnAoA) * soA(R) + AoB * sB(R),
+            "N": lambda R: 0.08 * (np.exp(lnAoA) * soA(R) + AoB * sB(R)),
+            "C": lambda R: co_r * (np.exp(lnAoA) * soA(R) + AoB * sB(R)),
+        }
+
+    p0_M3d_fO_from_M3d = [
+        p_M3d[0], p_M3d[1], p_M3d[2],
+        p_M3d[3], p_M3d[4], p_M3d[5],
+        p_M3d[6], 2.37, p_M3d[7],
+        p_M3d[8], p_M3d[9], p_M3d[10], p_M3d[11],
+    ]
+    p0_M3d_fO_exact_M3d = [
+        p_M3d[0], p_M3d[1], p_M3d[2],
+        p_M3d[3], p_M3d[4], p_M3d[5],
+        p_M3d[6], p_M3d[4], p_M3d[7],
+        p_M3d[8], p_M3d[9], p_M3d[10], p_M3d[11],
+    ]
+    p0_M3d_fO_from_sh = [
+        p_M3d_sh[0], p_M3d_sh[1], p_M3d_sh[2],
+        p_M3d_sh[3], p_M3d_sh[4], p_M3d_sh[2],
+        p_M3d_sh[5], p_M3d_sh[6], p_M3d_sh[7],
+        p_M3d_sh[8], p_M3d_sh[9], p_M3d_sh[10], p_M3d_sh[11],
+    ]
+    p0_M3d_fO_phys = [
+        np.log(0.98 * Ap0), 2.38, np.log(3.0e4),
+        np.log(0.98 * Ahe0), 2.32, np.log(5.5e5),
+        np.log(Ao0), 2.38, 0.81,
+        np.log(0.015 * Ap0), 2.08, np.log(6.4e6), np.log(0.015 * Ahe0),
+    ]
+    b_M3d_fO = [
+        (-25, 2), (1.9, 2.8), (np.log(3e3), np.log(1e9)),
+        (-25, 2), (1.9, 2.8), (np.log(3e3), np.log(1e9)),
+        (-28, 0), (1.9, 2.8), (0.5, 1.1),
+        (-30, 2), (1.5, 2.5), (np.log(3e5), np.log(3e7)), (-30, 2),
+    ]
+    p_M3d_fO = run_opt("M3d_FreeO_SepCut", Q_M3d_freeO, p0_M3d_fO_from_M3d, b_M3d_fO, 13,
+                       extra_starts=[p0_M3d_fO_exact_M3d, p0_M3d_fO_from_sh, p0_M3d_fO_phys], maxiter=3500, final_maxiter=800, final_powell=True)
+    out["models"]["M3d_FreeO_SepCut"]["derived"] = {
+        "gpA": float(p_M3d_fO[1]), "gheA": float(p_M3d_fO[4]), "gOA": float(p_M3d_fO[7]),
+        "dG_p_He": float(p_M3d_fO[1] - p_M3d_fO[4]), "dG_He_O": float(p_M3d_fO[4] - p_M3d_fO[7]),
+        "RcpA_TV": float(np.exp(p_M3d_fO[2]) / 1e3), "RcheA_TV": float(np.exp(p_M3d_fO[5]) / 1e3),
+        "Rche_over_Rcp": float(np.exp(p_M3d_fO[5] - p_M3d_fO[2])),
+        "gB": float(p_M3d_fO[10]), "RcB_PV": float(np.exp(p_M3d_fO[11]) / 1e6),
+        "HHe_PeVatron": float(np.exp(p_M3d_fO[9] - p_M3d_fO[12])),
+    }
     return out
 
 
 def run_part1():
     print("=== PC-003218 PART I: MECHANISM M3 ANALYTICAL BOUNDS & MULTI-SPECIES FITS ===")
-    data = json.load(open("submission/PC-003218/data/crdb_hadronic.json"))
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    data = json.load(open(os.path.join(base_dir, "data", "crdb_hadronic.json")))
     R_grid = np.geomspace(1.0, 2e7, 400)
 
     # 1. Verify exact analytical M3 theorem
@@ -451,9 +585,10 @@ def run_part1():
         "regime1_direct_space": reg1,
         "regime2_full_gev_pev": reg2,
     }
-    with open("submission/PC-003218/part1_m3_results.json", "w") as f:
+    out_path = os.path.join(base_dir, "part1_m3_results.json")
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Saved submission/PC-003218/part1_m3_results.json")
+    print(f"Saved {out_path}")
 
 
 if __name__ == "__main__":
