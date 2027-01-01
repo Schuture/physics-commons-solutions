@@ -77,8 +77,8 @@ def load_piro_chan(re_tag):
 def load_torroja_chan(re_tag):
     fn = f"{DATA}/torroja_chan/Re{re_tag}.prof"
     txt = open(fn, "r", encoding="latin1").read()
-    m = re.search(r"Re_\{?\\?tau\}?\s*=\s*([0-9.eE+-]+)", txt)
-    retau = float(m.group(1))
+    matches = re.findall(r"Re_\{?\\?tau\}?\s*=\s*([0-9.eE+-]+)", txt)
+    retau = float(matches[-1])
     arr = load_numeric_rows(fn)
     return dict(
         name=f"TorrojaChan_{re_tag}", geom="channel", src="DNS", retau=retau,
@@ -226,16 +226,36 @@ def check_torroja_pdf_moments(d):
 def symbolic_audit_2611():
     print("\n============================================================")
     print("SYMBOLIC AUDIT OF arXiv:2611.20578 (Chen & Sreenivasan 2026)")
+    print("AND arXiv:2406.18711v2 (Chen & Sreenivasan 2025)")
     print("============================================================")
     A, B, gamma = sp.symbols("A B gamma", real=True)
     sol = sp.solve([sp.Eq(3 * A - B, gamma), sp.Eq(2 * A - 2 * B, gamma)], [A, B])
-    print("General solution of (3A - B = g, 2A - 2B = g):", sol)
-    for name, g in [("Leading order (g=0)", sp.Integer(0)),
-                    ("CS peak-only stress deviation (g=-1/2)", sp.Rational(-1, 2)),
-                    ("True overlap outer stress deviation -Y (g=+1)", sp.Integer(1)),
-                    ("True overlap inner stress deviation -1/(kappa y+) (g=-1)", sp.Integer(-1))]:
+    print("General solution of (3A' - B' = g, 2A' - 2B' = g):", sol)
+    for name, g in [
+        ("Leading order (g=0)", sp.Integer(0)),
+        ("CS26 peak-only stress deviation at y_p+=(Re_tau/kappa)^(1/2) (g=-1/2)", sp.Rational(-1, 2)),
+        ("Fixed y+: viscous term -1/(kappa y+) (g=0)", sp.Integer(0)),
+        ("Fixed y+: outer stress term -Y = -y+/Re_tau (g=-1)", sp.Integer(-1)),
+        ("Fixed Y: outer stress term -Y (g=0)", sp.Integer(0)),
+        ("Fixed Y: viscous term -1/(kappa Y Re_tau) (g=-1)", sp.Integer(-1)),
+    ]:
         s = {k: v.subs(gamma, g) for k, v in sol.items()}
         print(f"  {name}: A'={s[A]}, B'={s[B]} -> u_S^2/u_tau^2 ~ Re_tau^{2*s[A]}, l_S/y ~ Re_tau^{s[B]}")
+
+    # Fixed-Y viscous-balance check: keeping 1/y+ = 1/(Y Re_tau) explicit adds -1 to viscous exponent
+    sol_visc = sp.solve([sp.Eq(3 * A - B, gamma), sp.Eq(2 * A - 2 * B - 1, gamma)], [A, B])
+    print("Fixed-Y explicit-1/y+ balance (3A - B = g, 2A - 2B - 1 = g):", sol_visc)
+    s0 = {k: v.subs(gamma, 0) for k, v in sol_visc.items()}
+    print(f"  Leading order (g=0): A={s0[A]}, B={s0[B]} -> l_L/y ~ Re_tau^{s0[B]} (Kolmogorov scale, not l_L=y)")
+
+    # Verify CS25 Eq. (4.2) -> (4.3): under postulated E o Q(phi) = Q o E(kappa), kappa ~ N(mu, 2*sigma)
+    mu, sig, q = sp.symbols("mu sigma q", positive=True)
+    mgf_q = sp.exp(q * mu + sp.Rational(1, 2) * (2 * sig) * q**2)
+    qnorm_exp_kappa = sp.simplify(mgf_q ** (1 / q))
+    qnorm_phi_lqng = sp.simplify(sp.log(qnorm_exp_kappa))
+    print("\nCS25 Eq. (4.2)->(4.3) check for kappa ~ N(mu, 2*sigma):")
+    print(f"  Q o E(kappa) = <exp(q*kappa)>^(1/q) = {qnorm_exp_kappa}  (true lognormal phi=e^kappa)")
+    print(f"  E^(-1) o Q o E(kappa) = ln[Q o E(kappa)] = {qnorm_phi_lqng}  (exact algebra under postulated E o Q(phi) = Q o E(kappa))")
 
 
 if __name__ == "__main__":

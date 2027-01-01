@@ -1,0 +1,10 @@
+dataset,spec,n,boot_med,boot_ci_lo,boot_ci_hi
+Superpipe_C8_68k,none,23,0.12,0.06,0.18
+Superpipe_C8_68k,-D/yp,23,-0.04,-0.22,0.14
+Superpipe_C8_68k,-D/yp^2,23,0.02,-0.06,0.1
+Superpipe_C9_98k,none,25,0.18,0.14,0.24
+Superpipe_C9_98k,-D/yp,25,0.02,-0.04,0.12
+Superpipe_C9_98k,-D/yp^2,25,0.08,0.06,0.14
+MelbTBL_20k,none,14,0.24,0.179,0.34
+MelbTBL_20k,-D/yp,14,0.04,-0.201,0.22
+MelbTBL_20k,-D/yp^2,14,0.12,-0.02,0.24

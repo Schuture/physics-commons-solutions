@@ -1,0 +1,13 @@
+dataset,spec,n,rho,g_gls,ci_lo,ci_hi
+Superpipe_C7_68k,none,23,0.348,0.141,0.1,0.19
+Superpipe_C7_68k,-D/yp,23,0.129,-0.012,-0.1,0.08
+Superpipe_C7_68k,-D/yp^2,23,0.056,0.046,-0.0,0.09
+Superpipe_C8_68k,none,23,0.468,0.154,0.1,0.21
+Superpipe_C8_68k,-D/yp,23,0.341,-0.055,-0.16,0.05
+Superpipe_C8_68k,-D/yp^2,23,0.272,0.019,-0.04,0.07
+Superpipe_C9_98k,none,25,0.409,0.19,0.14,0.24
+Superpipe_C9_98k,-D/yp,25,0.161,0.019,-0.06,0.1
+Superpipe_C9_98k,-D/yp^2,25,0.139,0.085,0.04,0.13
+MelbTBL_20k,none,14,0.169,0.237,0.18,0.29
+MelbTBL_20k,-D/yp,14,0.0,0.037,-0.1,0.17
+MelbTBL_20k,-D/yp^2,14,0.04,0.124,0.04,0.21

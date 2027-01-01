@@ -4,7 +4,7 @@ Asymptotic wall-normal scaling of high-order streamwise velocity moments in
 pipe, channel, and zero-pressure-gradient turbulent boundary layer (ZPG TBL).
 
 Pure single-threaded numpy/scipy/sympy/h5py. Outputs JSON + CSV summaries in
-work/PC-002427/results/.
+results/.
 """
 import os, json, math, warnings
 import numpy as np
@@ -21,8 +21,8 @@ from explore_and_audit import (
     load_torroja_tbl_pdf, load_numeric_rows, DATA
 )
 
-os.makedirs("work/PC-002427/results", exist_ok=True)
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "results")
+os.makedirs(OUT, exist_ok=True)
 
 
 # ---------- Helpers ----------
@@ -460,9 +460,10 @@ def run_part_a(piro_pipe, piro_chan, hoyas, torroja_pdfs):
         r = df_h.iloc[int(np.argmin(np.abs(df_h["Y"] - Yt)))]
         print(f"    Y={r['Y']:.3f} y+={r['yp']:6.1f}: M2/M1={r['M2']/r['M1']:.3f}, M3/M1={r['M3']/r['M1']:.3f} (K={r['kurtosis']:.3f})")
 
-    # Check exact sign of CS2025 Eq. 4.3 in sympy: E(x)=exp(x), Q(phi)=<phi^q>^{1/q}
-    # For kappa ~ N(mu, 2 sigma), <exp(q kappa)> = exp(q mu + sigma q^2) -> Q(exp(kappa)) = exp(mu + sigma q)
-    # -> E^{-1}(Q(exp(kappa))) = ln Q(exp(kappa)) = mu + sigma q != Q(phi) !
+    # Verify CS2025 Eq. (4.2)->(4.3) in SymPy: under CS25's postulated reflection symmetry
+    # E o Q(phi) = Q o E(kappa) with kappa ~ N(mu, 2 sigma), applying E^{-1} = ln yields
+    # Q(phi) = ln[<exp(q kappa)>^{1/q}] = mu + sigma*q exactly (no algebra error; it is a
+    # phenomenological postulate rather than a lognormal identity phi = e^kappa, which would give exp(mu+sigma*q)).
     # Also check Hamburger moment positivity / Stieltjes determinant for m_q = (5.5 + 5q)^q (q=0,1,2,3,4,5)
     m_lqng = [sp.Rational(55, 10)**0] + [(sp.Rational(55, 10) + 5*q)**q for q in range(1, 6)]
     H3 = sp.Matrix([[m_lqng[i+j] for j in range(3)] for i in range(3)])

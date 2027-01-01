@@ -1,0 +1,17 @@
+planted,grid,g_fit_invyp,rmse_invyp,g_fit_invyp2,rmse_invyp2
+log_plus_invyp,PiroPipe_12000,0.0,0.0,0.161,0.00183
+log_plus_invyp,Hoyas10k,0.0,0.0,0.18,0.0015
+log_plus_invyp,Superpipe_C9,0.0,0.0,0.067,0.00965
+log_plus_invyp,MelbTBL_20k,0.0,0.0,0.131,0.00373
+log_plus_invyp2,PiroPipe_12000,-0.354,0.00409,0.0,0.0
+log_plus_invyp2,Hoyas10k,-0.406,0.00343,0.0,0.0
+log_plus_invyp2,Superpipe_C9,-0.114,0.01733,0.0,0.0
+log_plus_invyp2,MelbTBL_20k,-0.277,0.00804,0.0,0.0
+BD025_plus_invyp,PiroPipe_12000,0.25,0.0,0.4,0.00243
+BD025_plus_invyp,Hoyas10k,0.25,0.0,0.413,0.00198
+BD025_plus_invyp,Superpipe_C9,0.25,0.0,0.333,0.01325
+BD025_plus_invyp,MelbTBL_20k,0.25,0.0,0.381,0.00505
+BD025_plus_invyp2,PiroPipe_12000,-0.041,0.00484,0.25,0.0
+BD025_plus_invyp2,Hoyas10k,-0.082,0.0041,0.25,0.0
+BD025_plus_invyp2,Superpipe_C9,0.135,0.0196,0.25,0.0
+BD025_plus_invyp2,MelbTBL_20k,0.012,0.00942,0.25,0.0

@@ -5,7 +5,7 @@ Tests directly whether:
   (ii) a true log + inner crossover (B - A ln Y - D/y+) produces BOTH the A_M6 behavior AND the
        apparent g_hat ~ 0.25 - 0.50 when fit with uncorrected 2-parameter models!
   (iii) Also plants BD(0.25) + inner crossover (-D/y+) and tests discrimination!
-Also generates clean figures in submission/PC-002427/ and checks Hoyas q=3 MC noise floor vs RMSE.
+Also generates clean figures in figures/ and checks Hoyas q=3 MC noise floor vs RMSE.
 """
 import os, math, json
 import numpy as np
