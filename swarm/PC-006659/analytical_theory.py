@@ -208,16 +208,17 @@ def curvature_vs_wave_crossover():
 
 
 def main():
-    os.makedirs("submission/PC-006659", exist_ok=True)
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    out_path = os.path.join(script_dir, "analytical_results.json")
     out = {
         "bessel_and_pulse_identities": verify_bessel_and_mallet_identities(),
         "exact_energy_identity_sympy": verify_exact_energy_identity(),
         "broadband_optimal_scale": optimal_broadband_scale(),
         "curvature_vs_wave_crossover": curvature_vs_wave_crossover(),
     }
-    with open("submission/PC-006659/analytical_results.json", "w") as f:
+    with open(out_path, "w") as f:
         json.dump(out, f, indent=2)
-    print("Analytical derivations verified cleanly -> submission/PC-006659/analytical_results.json")
+    print(f"Analytical derivations verified cleanly -> {out_path}")
     print("Pulse transform max rel_err:",
           max(v["rel_err"] for d in out["bessel_and_pulse_identities"].values() for v in d.values()))
     print("Sample broadband K* (alpha_E=1.5, nu=2.0):")

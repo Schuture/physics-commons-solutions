@@ -9,6 +9,7 @@ import os
 import subprocess
 import numpy as np
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BIN = "./.tmp/PC-006659/sim_reconnection"
 MMS_DB = ["0.553", "0.176", "0.00608", "0.00047"]
 MMS_DE = ["0.428", "0.540", "0.332", "0.0175"]
@@ -16,7 +17,8 @@ MMS_DE = ["0.428", "0.540", "0.332", "0.0175"]
 
 def run_cmd(extra_args):
     env = os.environ.copy()
-    env.update({"OMP_NUM_THREADS": "3", "OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"})
+    env.setdefault("OMP_NUM_THREADS", str(min(os.cpu_count() or 2, 3)))
+    env.update({"OPENBLAS_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"})
     return json.loads(subprocess.check_output([BIN] + extra_args, env=env, text=True))
 
 
@@ -77,7 +79,7 @@ def summarize_seeds(runs, seeds):
 
 
 def main():
-    nk_path = "submission/PC-006659/nk_ensemble_convergence.json"
+    nk_path = os.path.join(SCRIPT_DIR, "nk_ensemble_convergence.json")
     seeds_8 = [11, 22, 33, 42, 77, 137, 256, 2026]
     nk_data = {}
     for Nk in [32, 64, 128, 256]:

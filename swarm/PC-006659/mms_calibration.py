@@ -38,8 +38,9 @@ M_E = 9.1093837015e-31
 MU_0 = 4.0 * np.pi * 1e-7
 EPS_0 = 8.8541878128e-12
 
-CACHE_DIR = "./.tmp/PC-006659/mms"
-OUT_JSON = "submission/PC-006659/mms_calibration.json"
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+CACHE_DIR = os.environ.get("MMS_CACHE_DIR", "./.tmp/PC-006659/mms")
+OUT_JSON = os.path.join(SCRIPT_DIR, "mms_calibration.json")
 
 EVENTS = [
     {
@@ -546,7 +547,6 @@ def analyze_event(ev):
 
 
 def main():
-    os.makedirs("submission/PC-006659", exist_ok=True)
     results = []
     for ev in EVENTS:
         results.append(analyze_event(ev))

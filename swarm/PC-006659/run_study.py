@@ -21,10 +21,13 @@ import os
 import subprocess
 import time
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 BIN = "./.tmp/PC-006659/sim_reconnection"
 RUN_DIR = "./.tmp/PC-006659/runs"
-SRC = "submission/PC-006659/sim_reconnection.cpp"
-OUT_JSON = "submission/PC-006659/sim_results.json"
+SRC = os.path.join(SCRIPT_DIR, "sim_reconnection.cpp")
+OUT_JSON = os.path.join(SCRIPT_DIR, "sim_results.json")
+OUT_CONV_CSV = os.path.join(SCRIPT_DIR, "convergence_tables.csv")
+OUT_SLAB_CSV = os.path.join(SCRIPT_DIR, "slab_partition.csv")
 
 # Exact cross-event median plasma-frame MMS calibration from submission/PC-006659/mms_calibration.json
 MMS_DB = ["0.553", "0.176", "0.00608", "0.00047"]
@@ -48,7 +51,7 @@ def run_case(name, extra_args):
         with open(cache_file) as f:
             return json.load(f)
     env = os.environ.copy()
-    env["OMP_NUM_THREADS"] = "3"
+    env.setdefault("OMP_NUM_THREADS", str(min(os.cpu_count() or 2, 3)))
     env["OPENBLAS_NUM_THREADS"] = "1"
     env["MKL_NUM_THREADS"] = "1"
     env["NUMEXPR_NUM_THREADS"] = "1"
@@ -197,7 +200,7 @@ def main():
         json.dump(results, f, indent=2)
 
     # Export compact CSV tables for easy physicist inspection
-    with open("submission/PC-006659/convergence_tables.csv", "w", newline="") as f:
+    with open(OUT_CONV_CSV, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["case", "species", "mass_ratio", "dt_omega", "N_k", "N_p", "L_x", "seed",
                     "mean_dE", "W_mu", "W_nonad", "W_demag", "W_fermi", "W_parturb", "rms_lnmu", "frac_nt5_E", "max_E_id_err"])
@@ -234,7 +237,7 @@ def main():
                         f"{b['work']['W_demag']:.5f}", f"{b['work']['W_fermi']:.5f}", f"{b['work']['W_parturb']:.5f}",
                         f"{b['mu_breaking']['rms_lnmu']:.4f}", f"{b['final_dist']['frac_nt5_E']:.4f}", f"{b['max_E_id_err']:.2e}"])
 
-    with open("submission/PC-006659/slab_partition.csv", "w", newline="") as f:
+    with open(OUT_SLAB_CSV, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["case", "model", "x_lo", "x_hi", "n_samp", "u_x", "E_bulk", "E_th_core", "E_nt_core",
                     "frac_bulk", "frac_th_core", "frac_nt_core", "frac_nt5_E", "frac_nt10_E",
