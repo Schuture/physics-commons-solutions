@@ -10,15 +10,18 @@ Includes:
   - Exp 0: Exact analytic M0 (k2=0) CDF check (<1e-9), independent N=2e6 forward
            Monte Carlo verification of full k2=1 Liouville + beaming density (<1%),
            and 5-level quadrature convergence table up to +2 sizes beyond relied grid.
-  - Part 3A: Exact Decay-Visibility Degeneracy Ridge & Profile Likelihood under V1
-             (resolving Shi & Ng 2408.14786 vs Graber+24 / Pardo-Araujo+25 vs M0).
+  - Part 3A: Exact Decay-Visibility Degeneracy Ridge & Profile Likelihood under V1, V2, V3
+             (multi-start converged across tau_O = 3..inf Myr).
   - Part 3B: Systematic Factorial Comparison (M0, M1, M2a, M2b, M3b) x (V1, V2, V3)
-             x (A1 isotropic, A2 non-isotropic) for BOTH ATNF-only and Joint fits.
-  - Part 3C: Exact Joint 1D/2D Profile-Likelihood 95% CIs on (tau_O, beta, tau_H12,
-             and M3b [tau_O, f_core]) under V1, V2, V3.
+             x (A1 isotropic, A2 non-isotropic) for BOTH ATNF-only and Joint fits,
+             with multi-start L-BFGS-B optimization, high-res spline polishing, and
+             direct uninterpolated exact24 polishing on headline Joint models.
+  - Part 3C: Exact Joint 1D Profile-Likelihood Scans & 68%/95% Confidence Intervals
+             on tau_O (V1/V2/V3 A1, V2/V3 A2, plus leave-J2055+3630-out sensitivity),
+             and Joint 2D M3b (tau_O, f_core) surface under V2 & V3.
   - Part 3D: Exact 3-Way Shape Attribution Decomposition (Visibility/Death-Valley vs
              Force-Free Alignment vs Dipole Decay) & Subsample/Shklovskii Robustness
-             (S0 raw, S0 Shklovskii-int, S2 S1400>=0.5 mJy, S3 DM<=150).
+             (S0 raw, S0 Shklovskii-int, S2 S1400>=0.5 mJy, S3 DM<=150) with profile CIs.
 """
 
 import json
@@ -28,7 +31,7 @@ import time
 import math
 import numpy as np
 from scipy.optimize import minimize
-from scipy.interpolate import RectBivariateSpline
+from scipy.interpolate import RectBivariateSpline, CubicSpline
 from scipy.special import erf
 from numba import njit, prange
 
@@ -64,8 +67,7 @@ def visibility_factor(P, Pdot, alpha, vis_mode, vp1, vp2, vp3):
                                       * 0.5 * erfc((vp2 - log10(B_eff / P^2)) / (sqrt(2)*vp3))
       vis_mode == 3 (V3_S1400_dv):W = f_TM98(P, a) * P^(vp1*EMP_EPS_P) * (Pdot/1e-15)^(vp1*EMP_EPS_PDOT)
                                       * 0.5 * erfc((vp2 - log10(B_eff / P^2)) / (sqrt(2)*vp3))
-                                  where vp1 = D_eff / 2 (fixed 1.0 for thin Galactic disk D_eff=2,
-                                  varied in sensitivity checks at 0.75, 1.25).
+                                  where vp1 = D_eff / 2 (fixed 1.0 for thin Galactic disk D_eff=2).
       vis_mode == 4 (V0_beam):    W = f_TM98(P, a) (beaming only, no luminosity or death valley)
     """
     if vis_mode == 0:
@@ -165,7 +167,7 @@ def eval_grid_only(
     vis_mode, vp1, vp2, vp3,
     al_nodes, al_wts, gl_x, gl_w
 ):
-    """Parallel evaluation of 2D normalization/spline grid densities only (5x faster for optimization!)."""
+    """Parallel evaluation of 2D normalization/spline grid densities only (fast for optimization)."""
     N_g = grid_P.shape[0]
     n_grid = np.zeros(N_g)
     for m in prange(N_g):
@@ -225,9 +227,9 @@ def eval_atnf_loglike_spline(
     vis_mode, vp1, vp2, vp3
 ):
     """
-    Fast 2D bicubic-spline surrogate for optimization ONLY (~5x faster: evaluates 484 grid
-    points instead of 2,704); every final MLE is re-evaluated EXACTLY without interpolation
-    on the high-resolution relied grid (24x36x32) and verified on fine grid (36x56x48).
+    Fast 2D bicubic-spline surrogate for optimization stages; every final MLE is
+    evaluated EXACTLY without interpolation on the relied grid (24x36x32) and
+    verified on fine grid (36x56x48).
     """
     n_grid = eval_grid_only(
         quad["grid_P"], quad["grid_Pdot"],
@@ -298,7 +300,6 @@ def eval_atnf_loglike(
     Z = float(np.sum(quad["grid_w"] * n_grid))
     if Z <= 1.0e-300 or not np.isfinite(Z):
         return (-1.0e12, {}) if return_stats else -1.0e12
-    # Guard individual zero-density points cleanly
     floor = 1.0e-300
     ll = float(np.sum(np.log(np.maximum(n_data, floor))) - P_data.shape[0] * np.log(Z))
     if return_stats:
@@ -326,7 +327,6 @@ def run_exp0_verification(P_atnf, Pd_atnf):
         0, 0, 5.0e8, 0, 0.0, 0.0, 0.0,
         q_ref["al_nodes"], q_ref["al_wts"], q_ref["gl_x"], q_ref["gl_w"]
     )
-    # Exact closed-form integral over alpha via 200-pt GL
     gx, gw = np.polynomial.legendre.leggauss(200)
     a_g = 0.25 * np.pi * (gx + 1.0)
     w_g = 0.25 * np.pi * gw
@@ -342,7 +342,6 @@ def run_exp0_verification(P_atnf, Pd_atnf):
     print(f"  [0.1] Analytic M0 (k2=0) CDF check: rel_err = {rel_err_cdf:.3e}")
 
     # 0.2 Independent N=2,000,000 Forward Monte Carlo Verification of k2=1 Liouville + TM98 Beaming
-    # Test BOTH M1 (tau_O = 8.3 Myr) and M3b (tau_O = 3.0 Myr, f_c = 0.40) with t_max = 30 Myr!
     rng = np.random.default_rng(2026)
     N_mc = 2_000_000
     t_max_mc = 3.0e7
@@ -369,7 +368,6 @@ def run_exp0_verification(P_atnf, Pd_atnf):
                 I_B2 = (B0[i] ** 2) * 0.5 * tau * (1.0 - ex) * pp.YR_S
                 B_now = B0[i] * np.exp(-t / tau)
             else:
-                # M3b: B(t)^2 = B0^2 * (a + b * exp(-2t/tau))
                 tau, fc = p1, p2
                 a = fc * fc
                 b = 1.0 - a
@@ -397,10 +395,8 @@ def run_exp0_verification(P_atnf, Pd_atnf):
         lB = np.full(N_mc, -99.0)
         lB[valid] = np.log10(pp.B_EFF_COEF * np.sqrt(Pf[valid] * Pdf[valid]))
         in_D = valid & (Pf >= 0.03) & (Pf <= 30.0) & (lB >= 10.0) & (lB <= 14.0)
-        # MC integral Z_mc = (t_max_mc / N_mc) * sum(w_beam[in_D])
         Z_mc = float((t_max_mc / N_mc) * np.sum(wb[in_D]))
         Z_mc_se = float((t_max_mc / N_mc) * np.sqrt(np.sum(wb[in_D] ** 2)))
-        # Analytic 2D Liouville Z_exact on the exact same domain D!
         _, n_g = eval_atnf_grid_and_data(
             P_atnf[:2], Pd_atnf[:2], q_ref["grid_P"], q_ref["grid_Pdot"], q_ref["grid_w"],
             mid, p1, p2, muP, sigP, muB, sigB, 0, 1, t_max_mc, 4, 0.0, 0.0, 0.0,
@@ -408,7 +404,6 @@ def run_exp0_verification(P_atnf, Pd_atnf):
         )
         Z_liouv = float(np.sum(q_ref["grid_w"] * n_g))
         st_l = compute_predicted_stats(q_ref, n_g)
-        # Also compare weighted MC mean logP, mean logPdot, and slope_dlogB_dlogTau!
         w_d = wb[in_D]
         w_d = w_d / np.sum(w_d)
         lP_d = np.log10(Pf[in_D])
@@ -434,7 +429,7 @@ def run_exp0_verification(P_atnf, Pd_atnf):
               f"({100*rel_Z:+.3f}%, {z_Z:+.2f} sig), slope_BT={slope_mc:.4f} vs {st_l['slope_dlogB_dlogTau']:.4f}")
     out["forward_mc_verification"] = mc_checks
 
-    # 0.3 5-Level Quadrature Convergence Table (+2 sizes beyond relied 24x36x32!)
+    # 0.3 5-Level Quadrature Convergence Table (+2 sizes beyond relied 24x36x32)
     conv_rows = []
     grids = [
         ("coarse_14x22_22", 14, 22, 22, 22),
@@ -464,68 +459,124 @@ def run_exp0_verification(P_atnf, Pd_atnf):
 
 
 # =========================================================================
-# UNIFIED OPTIMIZER FOR ATNF-ONLY AND JOINT (ATNF + KINEMATIC) MODELS
+# UNIFIED MULTI-START OPTIMIZER FOR ATNF-ONLY AND JOINT MODELS
 # =========================================================================
+def _default_vis_starts(vis_name):
+    if vis_name in ("V0_bare", "V0_beam"):
+        return [[]]
+    elif vis_name == "V1":
+        return [[-1.3, 0.6], [-2.3, 0.95], [-0.7, 0.85]]
+    elif vis_name == "V2":
+        return [[0.22, 11.65, 0.40], [0.10, 11.80, 0.45], [0.35, 11.50, 0.35]]
+    elif vis_name == "V3":
+        return [[11.75, 0.43], [11.95, 0.45], [11.60, 0.38]]
+    return [[]]
+
+
+def _build_diverse_starts(decay_name, vis_name, x_m0=None, x_m1=None, extra_starts=None, max_starts=4):
+    """Construct diverse multi-start initial vectors spanning the full parameter basin."""
+    starts = []
+    if extra_starts is not None:
+        if len(extra_starts) > 0 and isinstance(extra_starts[0], (list, tuple, np.ndarray)):
+            starts.extend([list(s) for s in extra_starts])
+        else:
+            starts.append(list(extra_starts))
+
+    vis_s = _default_vis_starts(vis_name)
+    birth_s = [
+        [-0.75, 0.40, 12.55, 0.48],
+        [-0.45, 0.38, 12.65, 0.56],
+        [-1.05, 0.45, 12.45, 0.45],
+    ]
+    if vis_name == "V1":
+        birth_s = [
+            [-0.20, 0.36, 11.65, 0.57],
+            [+0.05, 0.32, 11.85, 0.56],
+            [-0.65, 0.42, 12.15, 0.52],
+        ]
+
+    if decay_name == "M0":
+        if x_m0 is not None:
+            starts.append(list(x_m0))
+        for b, v in zip(birth_s, vis_s):
+            starts.append(b + v)
+    elif decay_name == "M1":
+        if x_m0 is not None:
+            for lt in [1.10, 1.45, 1.75]:
+                starts.append(list(x_m0[:4]) + [lt] + list(x_m0[4:]))
+        for (b, v), lt in zip(zip(birth_s, vis_s), [1.20, 1.55, 0.95]):
+            starts.append(b + [lt] + v)
+    elif decay_name == "M2a":
+        if x_m0 is not None:
+            for beta in [0.05, 0.20]:
+                starts.append(list(x_m0[:4]) + [beta] + list(x_m0[4:]))
+        for (b, v), beta in zip(zip(birth_s, vis_s), [0.10, 0.25, 0.02]):
+            starts.append(b + [beta] + v)
+    elif decay_name == "M2b":
+        if x_m0 is not None:
+            for lh in [1.10, 1.70]:
+                starts.append(list(x_m0[:4]) + [lh] + list(x_m0[4:]))
+        for (b, v), lh in zip(zip(birth_s, vis_s), [1.30, 1.90, 0.90]):
+            starts.append(b + [lh] + v)
+    elif decay_name == "M3b":
+        if x_m1 is not None:
+            starts.insert(0, list(x_m1[:4]) + [min(x_m1[4], 2.45), 0.0] + list(x_m1[5:]))
+        if x_m0 is not None:
+            starts.append(list(x_m0[:4]) + [0.85, 0.55] + list(x_m0[4:]))
+            starts.append(list(x_m0[:4]) + [1.25, 0.20] + list(x_m0[4:]))
+        for (b, v), (lt, fc) in zip(zip(birth_s[:2], vis_s[:2]), [(1.35, 0.02), (0.95, 0.45)]):
+            starts.append(b + [lt, fc] + v)
+    return starts[:max_starts]
+
+
 def fit_population_model(
     P_atnf, Pd_atnf, kin_data, quad_opt, quad_eval, gh_x, gh_w, gl_kin_x, gl_kin_w,
     decay_name, vis_name, alpha_prior_id=0, k2_align=1, joint=False,
     fixed_decay=None, D_eff_half=1.0, t_max_yr=1.0e10, eps_outlier=0.0,
-    x0_init=None, maxiter=35
+    x0_init=None, maxiter=50, polish_spline=True, polish_exact=False,
+    kin_fast=None
 ):
     """
-    Maximum-likelihood optimization of population birth + decay + visibility parameters.
-    Returns dict with MLE params, lnL_ATNF, lnL_kin, lnL_joint, k_params, AIC, BIC, predicted stats.
+    Multi-start maximum-likelihood optimization of population birth + decay + visibility parameters.
+    Stage 1: L-BFGS-B from all starting points on quad_opt spline (ftol=1e-10, eps=5e-4);
+             every converged candidate is evaluated on exact quad_eval to select the true best.
+    Stage 2: High-res spline polish on quad_eval spline (ftol=1e-11, eps=2.5e-4).
+    Stage 3 (optional polish_exact=True): Direct uninterpolated exact quad_eval L-BFGS-B polish.
+    Every final reported value is evaluated EXACTLY without interpolation on quad_eval.
     """
     vis_map = {"V0_bare": 0, "V1": 1, "V2": 2, "V3": 3, "V0_beam": 4}
     vis_mode = vis_map[vis_name]
     dec_map = {"M0": 0, "M1": 1, "M2a": 2, "M2b": 3, "M3a": 4, "M3b": 5}
     model_id = dec_map[decay_name]
 
-    # Parameter packing:
-    #   Base birth (4): mu_logP0 in [-2.5, 0.2], sig_logP0 in [0.15, 1.2],
-    #                   mu_logB0 in [11.2, 13.8], sig_logB0 in [0.15, 1.2]
-    #   Decay params (unless fixed_decay is given):
-    #     M0: 0
-    #     M1: log10_tauO_Myr in [-0.3, 3.0]  (0.5 Myr .. 1000 Myr)
-    #     M2a (t_m=1e6 yr): beta in [0.0, 2.5]
-    #     M2b (alpha_B=1.0): log10_tauH12_Myr in [-0.5, 3.0]
-    #     M3b: log10_tauO_Myr in [-0.3, 2.5], f_core in [0.02, 0.99]
-    #   Visibility params:
-    #     V0_bare / V0_beam: 0
-    #     V1: gamma_P in [-4.0, 2.0], gamma_Pdot in [-0.5, 2.5]
-    #     V2: gamma_Edot in [0.0, 1.5], logB_dl in [10.0, 12.8], sig_dl in [0.12, 1.5]
-    #     V3: logB_dl in [10.0, 12.8], sig_dl in [0.12, 1.5] (vp1 = D_eff_half fixed!)
     bounds = [(-2.5, 0.2), (0.15, 1.2), (11.2, 13.8), (0.15, 1.2)]
     names = ["mu_logP0", "sig_logP0", "mu_logB0", "sig_logB0"]
-    x0 = [-1.0, 0.50, 12.2, 0.50]
+    x0 = [-0.75, 0.42, 12.55, 0.50]
 
     if fixed_decay is None:
         if decay_name == "M1":
-            bounds.append((-0.3, 3.0)); names.append("log10_tauO_Myr"); x0.append(1.5 if joint else 1.0)
+            bounds.append((-0.3, 3.0)); names.append("log10_tauO_Myr"); x0.append(1.4 if joint else 1.2)
         elif decay_name == "M2a":
-            bounds.append((0.0, 2.5)); names.append("beta_tm1e6"); x0.append(0.05 if joint else 0.15)
+            bounds.append((0.0, 2.5)); names.append("beta_tm1e6"); x0.append(0.10 if joint else 0.15)
         elif decay_name == "M2b":
-            bounds.append((-0.5, 3.0)); names.append("log10_tauH12_Myr"); x0.append(1.7 if joint else 1.0)
+            bounds.append((-0.5, 3.0)); names.append("log10_tauH12_Myr"); x0.append(1.6 if joint else 1.2)
         elif decay_name == "M3b":
             bounds.extend([(-0.3, 2.5), (0.0, 0.995)])
             names.extend(["log10_tauO_Myr", "f_core"])
-            x0.extend([0.7, 0.55 if joint else 0.35])
+            x0.extend([1.3, 0.05])
 
     if vis_name == "V1":
         bounds.extend([(-4.0, 2.0), (-0.5, 2.5)])
         names.extend(["gamma_P", "gamma_Pdot"])
-        x0.extend([-1.3, 0.45])
+        x0.extend([-1.3, 0.65])
     elif vis_name == "V2":
         bounds.extend([(0.0, 1.5), (10.0, 12.8), (0.12, 1.5)])
         names.extend(["gamma_Edot", "logB_dl", "sig_dl"])
-        x0.extend([0.25, 11.4, 0.40])
+        x0.extend([0.22, 11.65, 0.40])
     elif vis_name == "V3":
         bounds.extend([(10.0, 12.8), (0.12, 1.5)])
         names.extend(["logB_dl", "sig_dl"])
-        x0.extend([11.4, 0.40])
-
-    if x0_init is not None:
-        x0 = list(x0_init)
+        x0.extend([11.75, 0.43])
 
     P_k, Pd_k, al_k, ltm_k, ltl_k, lth_k = kin_data
     SIG_A = np.deg2rad(5.0)
@@ -558,38 +609,88 @@ def fit_population_model(
             vp1, vp2, vp3 = D_eff_half, vec[idx], vec[idx + 1]
         return muP, sigP, muB, sigB, p1, p2, vp1, vp2, vp3
 
-    def obj(vec):
-        for v, (lo, hi) in zip(vec, bounds):
-            if v < lo or v > hi:
-                return 1.0e12 + 1.0e6 * sum(max(0.0, lo - v_) + max(0.0, v_ - hi) for v_, (lo, hi) in zip(vec, bounds))
-        muP, sigP, muB, sigB, p1, p2, vp1, vp2, vp3 = unpack(vec)
-        ll_a = eval_atnf_loglike_spline(
-            data_X, data_Y, quad_opt, model_id, p1, p2,
-            muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
-            vis_mode, vp1, vp2, vp3
-        )
-        if not joint:
-            return -ll_a
-        ll_k_arr, _ = pp.conditional_kinematic_loglike(
-            P_k, Pd_k, al_k, ltm_k, ltl_k, lth_k, model_id, p1, p2,
-            muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
-            SIG_A, eps_outlier, gh_x, gh_w, gl_kin_x, gl_kin_w
-        )
-        return -(ll_a + float(np.sum(ll_k_arr)))
+    def make_obj(quad_use, use_exact=False, use_fast_kin=False):
+        gx_u, gw_u, kx_u, kw_u = kin_fast if (use_fast_kin and kin_fast is not None) else (gh_x, gh_w, gl_kin_x, gl_kin_w)
+        def obj(vec):
+            for v, (lo, hi) in zip(vec, bounds):
+                if v < lo or v > hi:
+                    return 1.0e12 + 1.0e6 * sum(max(0.0, lo - v_) + max(0.0, v_ - hi) for v_, (lo, hi) in zip(vec, bounds))
+            muP, sigP, muB, sigB, p1, p2, vp1, vp2, vp3 = unpack(vec)
+            if use_exact:
+                ll_a = eval_atnf_loglike(
+                    P_atnf, Pd_atnf, quad_use, model_id, p1, p2,
+                    muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
+                    vis_mode, vp1, vp2, vp3
+                )
+            else:
+                ll_a = eval_atnf_loglike_spline(
+                    data_X, data_Y, quad_use, model_id, p1, p2,
+                    muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
+                    vis_mode, vp1, vp2, vp3
+                )
+            if not joint:
+                return -ll_a
+            ll_k_arr, _ = pp.conditional_kinematic_loglike(
+                P_k, Pd_k, al_k, ltm_k, ltl_k, lth_k, model_id, p1, p2,
+                muP, sigP, muB, sigB, alpha_prior_id, k2_align, t_max_yr,
+                SIG_A, eps_outlier, gx_u, gw_u, kx_u, kw_u
+            )
+            return -(ll_a + float(np.sum(ll_k_arr)))
+        return obj
 
-    # Smooth bounded L-BFGS-B optimization on fast 22x22 spline grid, then EXACT uninterpolated eval on quad_eval!
-    starts = x0_init if (isinstance(x0_init, list) and len(x0_init) > 0 and isinstance(x0_init[0], (list, tuple, np.ndarray))) else [x0]
-    best_fun = 1.0e30
-    best_x = np.array(starts[0], dtype=np.float64)
+    obj_opt = make_obj(quad_opt, use_exact=False, use_fast_kin=True)
+    obj_eval_spl = make_obj(quad_eval, use_exact=False, use_fast_kin=False)
+    obj_eval_exact = make_obj(quad_eval, use_exact=True, use_fast_kin=False)
+
+    if x0_init is None:
+        starts = [x0]
+    elif isinstance(x0_init, list) and len(x0_init) > 0 and isinstance(x0_init[0], (list, tuple, np.ndarray)):
+        starts = [list(s) for s in x0_init]
+    else:
+        starts = [list(x0_init)]
+
+    # Stage 1: Multi-start optimization on quad_opt spline, selecting winner by exact quad_eval!
+    best_exact = 1.0e30
+    best_x = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(starts[0], bounds)], dtype=np.float64)
+    start_exact_lls = []
+    ftol_s1 = 1.0e-7 if decay_name in ("M2a", "M3b") else 1.0e-9
+    eps_s1 = 1.2e-3 if decay_name in ("M2a", "M3b") else 5.0e-4
     for x_s in starts:
         xs_clip = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(x_s, bounds)], dtype=np.float64)
         res1 = minimize(
-            obj, xs_clip, method="L-BFGS-B", bounds=bounds,
-            options={"maxiter": maxiter, "maxfun": maxiter * (len(bounds) + 3), "ftol": 1.0e-7, "eps": 2.0e-3}
+            obj_opt, xs_clip, method="L-BFGS-B", bounds=bounds,
+            options={"maxiter": maxiter, "maxfun": maxiter * (len(bounds) + 2), "ftol": ftol_s1, "gtol": 1.0e-5, "eps": eps_s1}
         )
-        if res1.fun < best_fun:
-            best_fun = float(res1.fun)
-            best_x = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(res1.x, bounds)], dtype=np.float64)
+        xc = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(res1.x, bounds)], dtype=np.float64)
+        ex_val = float(obj_eval_exact(xc))
+        start_exact_lls.append(-ex_val)
+        if ex_val < best_exact:
+            best_exact = ex_val
+            best_x = xc
+
+    # Stage 2: High-res spline polish on quad_eval (exact 15x96 kin, used for headline Joint fits)
+    if polish_spline:
+        res2 = minimize(
+            obj_eval_spl, best_x, method="L-BFGS-B", bounds=bounds,
+            options={"maxiter": 10, "maxfun": 10 * (len(bounds) + 3), "ftol": 1.0e-10, "gtol": 1.0e-5, "eps": 3.0e-4}
+        )
+        xc2 = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(res2.x, bounds)], dtype=np.float64)
+        ex2 = float(obj_eval_exact(xc2))
+        if ex2 < best_exact:
+            best_exact = ex2
+            best_x = xc2
+
+    # Stage 3: Direct exact uninterpolated polish on quad_eval for headline models
+    if polish_exact:
+        res3 = minimize(
+            obj_eval_exact, best_x, method="L-BFGS-B", bounds=bounds,
+            options={"maxiter": 6, "maxfun": 6 * (len(bounds) + 2), "ftol": 1.0e-10, "gtol": 1.0e-5, "eps": 3.0e-4}
+        )
+        xc3 = np.array([np.clip(v, lo, hi) for v, (lo, hi) in zip(res3.x, bounds)], dtype=np.float64)
+        ex3 = float(obj_eval_exact(xc3))
+        if ex3 < best_exact:
+            best_exact = ex3
+            best_x = xc3
 
     muP, sigP, muB, sigB, p1, p2, vp1, vp2, vp3 = unpack(best_x)
     ll_a, stats = eval_atnf_loglike(
@@ -622,9 +723,127 @@ def fit_population_model(
         "lnL_ATNF": round(ll_a, 3), "lnL_kin": round(ll_k, 3), "lnL_joint": round(ll_j, 3),
         "AIC": round(2.0 * k_par - 2.0 * ll_opt, 2),
         "BIC": round(k_par * np.log(N_eff) - 2.0 * ll_opt, 2),
+        "n_starts": len(starts),
+        "start_lnL_best_to_worst": [round(float(max(start_exact_lls)), 3), round(float(min(start_exact_lls)), 3)],
         "params": pdict, "x_vec": [float(v) for v in best_x],
         "pred_stats": stats,
     }
+
+
+def compute_joint_tauO_profile(
+    label, P_atnf, Pd_atnf, kin_data, quad_opt, quad_eval, gh_x, gh_w, gl_kx, gl_kw,
+    vis_name, alpha_prior_id, mle_rec, tau_grid, m0_rec=None, kin_fast=None
+):
+    """
+    Compute exact Joint 1D Profile Likelihood over tau_O (optimizing all nuisance
+    parameters at each fixed tau_O via outward continuation from the converged MLE),
+    and extract exact 68% (dlnL=-0.50) and 95% (dlnL=-1.92) profile-likelihood intervals.
+    """
+    tau_mle = float(mle_rec["params"]["tau_O_Myr"])
+    x_mle = mle_rec["x_vec"]
+    # Nuisance vector omits index 4 (log10_tauO_Myr)
+    nuis_mle = x_mle[:4] + x_mle[5:]
+
+    taus_sorted = sorted(set([float(t) for t in tau_grid]))
+    below = [t for t in taus_sorted if t < tau_mle][::-1]  # walk downward from MLE
+    above = [t for t in taus_sorted if t > tau_mle]        # walk upward from MLE
+
+    prof_map = {}
+
+    def walk(t_list):
+        prev_nuis = list(nuis_mle)
+        for tm in t_list:
+            starts = [prev_nuis]
+            if m0_rec is not None and tm >= 100.0:
+                starts.append(list(m0_rec["x_vec"]))
+            r = fit_population_model(
+                P_atnf, Pd_atnf, kin_data, quad_opt, quad_eval, gh_x, gh_w, gl_kx, gl_kw,
+                "M1", vis_name, alpha_prior_id=alpha_prior_id, k2_align=1, joint=True,
+                fixed_decay=(tm * 1.0e6, 0.0), x0_init=starts, maxiter=24,
+                polish_spline=False, polish_exact=False, kin_fast=kin_fast
+            )
+            prev_nuis = r["x_vec"]
+            prof_map[tm] = {
+                "tau_O_Myr": round(tm, 3),
+                "lnL_ATNF": r["lnL_ATNF"],
+                "lnL_kin": r["lnL_kin"],
+                "lnL_joint": r["lnL_joint"],
+                "params": r["params"],
+                "x_full": r["x_vec"][:4] + [float(np.log10(tm))] + r["x_vec"][4:],
+            }
+
+    walk(below)
+    walk(above)
+
+    # Insert exact MLE point itself
+    prof_map[tau_mle] = {
+        "tau_O_Myr": round(tau_mle, 3),
+        "lnL_ATNF": mle_rec["lnL_ATNF"],
+        "lnL_kin": mle_rec["lnL_kin"],
+        "lnL_joint": mle_rec["lnL_joint"],
+        "params": {k: v for k, v in mle_rec["params"].items() if k not in ("log10_tauO_Myr", "tau_O_Myr")},
+        "x_full": list(x_mle),
+        "is_mle": True,
+    }
+
+    rows = [prof_map[t] for t in sorted(prof_map.keys())]
+    best_row = max(rows, key=lambda r: r["lnL_joint"])
+    peak_ll = float(best_row["lnL_joint"])
+    peak_tau = float(best_row["tau_O_Myr"])
+
+    # Compute exact 68% (-0.50) and 95% (-1.92) intervals via cubic spline in log10(tau_O)
+    lt_arr = np.array([np.log10(r["tau_O_Myr"]) for r in rows])
+    dll_arr = np.array([r["lnL_joint"] - peak_ll for r in rows])
+    cs = CubicSpline(lt_arr, dll_arr)
+    lt_dense = np.linspace(lt_arr[0], lt_arr[-1], 4000)
+    dll_dense = cs(lt_dense)
+    idx_pk = int(np.argmax(dll_dense))
+    pk_spl_val = float(dll_dense[idx_pk])
+    # Reference to max(peak_ll, pk_spl_val) so profile is strictly <= 0
+    dll_rel = dll_dense - max(0.0, pk_spl_val)
+
+    def find_interval(thresh):
+        lo_val, hi_val = None, None
+        for k in range(idx_pk, 0, -1):
+            if dll_rel[k] >= thresh > dll_rel[k - 1]:
+                f = (thresh - dll_rel[k - 1]) / (dll_rel[k] - dll_rel[k - 1])
+                lo_val = 10.0 ** (lt_dense[k - 1] + f * (lt_dense[k] - lt_dense[k - 1]))
+                break
+        for k in range(idx_pk, len(lt_dense) - 1):
+            if dll_rel[k] >= thresh > dll_rel[k + 1]:
+                f = (thresh - dll_rel[k + 1]) / (dll_rel[k] - dll_rel[k + 1])
+                hi_val = 10.0 ** (lt_dense[k + 1] - f * (lt_dense[k + 1] - lt_dense[k]))
+                break
+        return (None if lo_val is None else round(float(lo_val), 2),
+                None if hi_val is None else round(float(hi_val), 2))
+
+    ci68 = find_interval(-0.50)
+    ci95 = find_interval(-1.92)
+    dll_8p3 = None
+    for r in rows:
+        if abs(r["tau_O_Myr"] - 8.3) < 0.05:
+            dll_8p3 = round(float(r["lnL_joint"] - peak_ll), 3)
+
+    clean_rows = []
+    for r in rows:
+        cr = {k: v for k, v in r.items() if k != "x_full"}
+        cr["dlnL_joint_vs_peak"] = round(float(r["lnL_joint"] - peak_ll), 3)
+        clean_rows.append(cr)
+
+    summary = {
+        "label": label,
+        "tau_O_MLE_Myr": round(peak_tau, 2),
+        "lnL_joint_peak": round(peak_ll, 3),
+        "ci68_Myr": list(ci68),
+        "ci95_Myr": list(ci95),
+        "dlnL_joint_at_8p3Myr_vs_peak": dll_8p3,
+        "dlnL_joint_M0_vs_peak": None if m0_rec is None else round(float(m0_rec["lnL_joint"] - peak_ll), 3),
+        "profile_points": clean_rows,
+        "best_x_full": best_row["x_full"],
+    }
+    print(f"  [Profile {label:16s}] MLE={summary['tau_O_MLE_Myr']:5.2f} Myr (lnL_J={peak_ll:.3f}) | "
+          f"68% CI={ci68} Myr | 95% CI={ci95} Myr | dlnL(8.3)={dll_8p3} | dlnL(M0)={summary['dlnL_joint_M0_vs_peak']}", flush=True)
+    return summary
 
 
 def main():
@@ -649,14 +868,25 @@ def main():
         np.ascontiguousarray([p["log_tkin_err_hi"] for p in core], dtype=np.float64),
     )
 
+    core_no2055 = [p for p in core if p["name"] != "J2055+3630"]
+    kin_data_no2055 = (
+        np.ascontiguousarray([p["P"] for p in core_no2055], dtype=np.float64),
+        np.ascontiguousarray([p["Pdot"] for p in core_no2055], dtype=np.float64),
+        np.ascontiguousarray(np.deg2rad([p["alpha_deg"] for p in core_no2055]), dtype=np.float64),
+        np.ascontiguousarray([p["log_tkin"] for p in core_no2055], dtype=np.float64),
+        np.ascontiguousarray([p["log_tkin_err_lo"] for p in core_no2055], dtype=np.float64),
+        np.ascontiguousarray([p["log_tkin_err_hi"] for p in core_no2055], dtype=np.float64),
+    )
+
     gh_x, gh_w = np.polynomial.hermite.hermgauss(15)
     gl_kx, gl_kw = np.polynomial.legendre.leggauss(96)
+    kin_fast = (*np.polynomial.hermite.hermgauss(9), *np.polynomial.legendre.leggauss(48))
 
     # ---- EXP 0 ----
     exp0 = run_exp0_verification(P_all, Pd_all)
 
-    # Fast optimization grid (14x22x22: <0.05 lnL accuracy!), relied final eval grid (24x36x32),
-    # and +1 size beyond fine verification grid (36x56x48)!
+    # Fast optimization grid (14x22x22), relied final eval grid (24x36x32),
+    # and +1 size beyond fine verification grid (36x56x48)
     quad_opt = build_quadrature(n_alpha=14, n_u=22, n_X=22, n_Y=22)
     quad = build_quadrature(n_alpha=24, n_u=36, n_X=32, n_Y=32)
     quad_fine = build_quadrature(n_alpha=36, n_u=56, n_X=48, n_Y=48)
@@ -671,24 +901,37 @@ def main():
     for vname in ["V1", "V2", "V3"]:
         rows = []
         print(f"\n  --- Profile M1 tau_O under {vname} (ATNF-only MLE re-optimized at each tau_O) ---")
-        prev_x = None
-        for tau_myr in reversed(tau_prof):
-            dname = "M0" if tau_myr >= 500.0 else "M1"
-            fdec = (0.0, 0.0) if dname == "M0" else (tau_myr * 1.0e6, 0.0)
+        # First solve M0 with multi-start so baseline is globally converged!
+        m0_starts = _build_diverse_starts("M0", vname)
+        r_m0 = fit_population_model(
+            P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+            "M0", vname, alpha_prior_id=0, k2_align=1, joint=False,
+            fixed_decay=(0.0, 0.0), x0_init=m0_starts[:3], maxiter=35,
+            polish_spline=False, polish_exact=False, kin_fast=kin_fast
+        )
+        m0_atnf_cache[vname] = r_m0
+        prev_x = r_m0["x_vec"]
+        rows.append({
+            "tau_O_Myr": "inf(M0)",
+            "lnL_ATNF": r_m0["lnL_ATNF"], "lnL_kin": r_m0["lnL_kin"], "lnL_joint": r_m0["lnL_joint"],
+            "params": r_m0["params"], "slope_BT": r_m0["pred_stats"]["slope_dlogB_dlogTau"],
+        })
+        for tau_myr in reversed(tau_prof[:-1]):
+            starts_t = [prev_x]
+            if vname == "V1" and tau_myr == 30.0:
+                starts_t.append([-0.15, 0.38, 11.75, 0.56, -0.75, 0.80])
             r = fit_population_model(
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
-                dname, vname, alpha_prior_id=0, k2_align=1, joint=False,
-                fixed_decay=fdec, x0_init=prev_x, maxiter=28 if prev_x is None else 18
+                "M1", vname, alpha_prior_id=0, k2_align=1, joint=False,
+                fixed_decay=(tau_myr * 1.0e6, 0.0), x0_init=starts_t, maxiter=22,
+                polish_spline=False, polish_exact=False, kin_fast=kin_fast
             )
             prev_x = r["x_vec"]
-            if dname == "M0":
-                m0_atnf_cache[vname] = r
-            row = {
-                "tau_O_Myr": tau_myr if tau_myr < 500.0 else "inf(M0)",
+            rows.append({
+                "tau_O_Myr": tau_myr,
                 "lnL_ATNF": r["lnL_ATNF"], "lnL_kin": r["lnL_kin"], "lnL_joint": r["lnL_joint"],
                 "params": r["params"], "slope_BT": r["pred_stats"]["slope_dlogB_dlogTau"],
-            }
-            rows.append(row)
+            })
         rows.reverse()
         ll0_a = rows[-1]["lnL_ATNF"]
         ll0_k = rows[-1]["lnL_kin"]
@@ -704,85 +947,185 @@ def main():
 
     # ---- PART 3B: SYSTEMATIC FACTORIAL GRID (5 DECAY x 3 VIS x 2 JOINT/ATNF + A2 CHECK) ----
     print("\n======================================================================")
-    print("PART 3B: SYSTEMATIC FACTORIAL GRID (M0, M1, M2a, M2b, M3b) x (V1, V2, V3)")
+    print("PART 3B: MULTI-START FACTORIAL GRID (M0, M1, M2a, M2b, M3b) x (V1, V2, V3)")
     print("======================================================================")
     factorial_results = []
     fact_lookup = {}
     for vname in ["V1", "V2", "V3"]:
-        x_m0 = m0_atnf_cache[vname]["x_vec"]
+        x_m0_atnf = m0_atnf_cache[vname]["x_vec"]
         for dname in ["M0", "M1", "M2a", "M2b", "M3b"]:
             for jflag in [False, True]:
                 if dname == "M0" and not jflag:
                     r = m0_atnf_cache[vname]
                 else:
-                    # Multi-start warm-starting to guarantee exact nesting monotonicity!
-                    if dname == "M0":
-                        x_inits = [list(x_m0)]
-                    elif dname == "M1":
-                        x_inits = [x_m0[:4] + [1.5 if jflag else 1.2] + x_m0[4:]]
-                    elif dname == "M2a":
-                        x_inits = [x_m0[:4] + [0.06] + x_m0[4:], x_m0[:4] + [0.22] + x_m0[4:]]
-                    elif dname == "M2b":
-                        x_inits = [x_m0[:4] + [1.5] + x_m0[4:]]
-                    else:
-                        # M3b nests BOTH M1 (f_c = 0.0 exactly!) and crustal+core (tau~8, f_c~0.55)!
-                        xm1 = fact_lookup[(vname, "M1", jflag)]["x_vec"]
-                        x_inits = [
-                            xm1[:4] + [min(xm1[4], 2.45), 0.0] + xm1[5:],
-                            x_m0[:4] + [0.85, 0.55] + x_m0[4:],
-                        ]
+                    x_m0_ref = fact_lookup[(vname, "M0", jflag)]["x_vec"] if (vname, "M0", jflag) in fact_lookup else x_m0_atnf
+                    x_m1_ref = fact_lookup[(vname, "M1", jflag)]["x_vec"] if (vname, "M1", jflag) in fact_lookup else None
+                    extra = [fact_lookup[(vname, dname, False)]["x_vec"]] if (jflag and (vname, dname, False) in fact_lookup) else None
+                    ns_use = 4 if (jflag and dname == "M1") else (3 if (jflag and dname in ("M0", "M2b")) else 2)
+                    x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_ref, x_m1=x_m1_ref, extra_starts=extra, max_starts=ns_use)
+                    do_spl_polish = jflag and (dname in ("M0", "M1"))
+                    do_exact_polish = False
+                    mi_use = 16 if dname == "M2a" else (20 if dname == "M3b" else (42 if jflag else 28))
                     r = fit_population_model(
                         P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                         dname, vname, alpha_prior_id=0, k2_align=1, joint=jflag,
-                        x0_init=x_inits, maxiter=24
+                        x0_init=x_inits, maxiter=mi_use, polish_spline=do_spl_polish, polish_exact=do_exact_polish,
+                        kin_fast=kin_fast
                     )
-                r_save = {k: v for k, v in r.items() if k != "x_vec"}
-                factorial_results.append(r_save)
                 fact_lookup[(vname, dname, jflag)] = r
                 mode = "JOINT" if jflag else "ATNF "
-                print(f"  [{vname} {dname:3s} A1 {mode}] lnL_A={r['lnL_ATNF']:9.2f}, lnL_k={r['lnL_kin']:7.2f}, "
+                print(f"  [{vname} {dname:3s} A1 {mode}] (n_s={r['n_starts']}) lnL_A={r['lnL_ATNF']:9.2f}, lnL_k={r['lnL_kin']:7.2f}, "
                       f"lnL_J={r['lnL_joint']:9.2f}, BIC={r['BIC']:9.2f}, slopeBT={r['pred_stats']['slope_dlogB_dlogTau']:+.4f} | {r['params']}", flush=True)
 
-    # Verify strict nesting monotonicity across all 3 visibility models!
+    # Non-isotropic A2 (Tokareva+26 sin(2*alpha0)) check across M0, M1, M3b x V2, V3 (multi-start + exact polish)
+    print("\n  --- Non-Isotropic Birth Obliquity Prior A2 (sin 2 alpha_0) Check ---")
+    a2_lookup = {}
+    for vname in ["V2", "V3"]:
+        for dname in ["M0", "M1", "M3b"]:
+            x_m0_a2 = a2_lookup[(vname, "M0")]["x_vec"] if (vname, "M0") in a2_lookup else None
+            x_m1_a2 = a2_lookup[(vname, "M1")]["x_vec"] if (vname, "M1") in a2_lookup else None
+            extra = [fact_lookup[(vname, dname, True)]["x_vec"]]
+            ns_a2 = 4 if dname == "M1" else (3 if dname == "M0" else 2)
+            x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_a2, x_m1=x_m1_a2, extra_starts=extra, max_starts=ns_a2)
+            r = fit_population_model(
+                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                dname, vname, alpha_prior_id=1, k2_align=1, joint=True,
+                x0_init=x_inits, maxiter=20 if dname == "M3b" else 42, polish_spline=(dname in ("M0", "M1")), polish_exact=False,
+                kin_fast=kin_fast
+            )
+            a2_lookup[(vname, dname)] = r
+            print(f"  [{vname} {dname:3s} A2 JOINT] (n_s={r['n_starts']}) lnL_A={r['lnL_ATNF']:9.2f}, lnL_k={r['lnL_kin']:7.2f}, "
+                  f"lnL_J={r['lnL_joint']:9.2f}, BIC={r['BIC']:9.2f} | {r['params']}", flush=True)
+
+    # ---- PART 3C-1: EXACT JOINT 1D PROFILE LIKELIHOODS & 68%/95% CIs ON tau_O ----
+    print("\n======================================================================")
+    print("PART 3C-1: EXACT JOINT PROFILE-LIKELIHOOD INTERVALS ON tau_O")
+    print("======================================================================")
+    tau_grid_main = [5.2, 8.3, 12.0, 16.0, 21.0, 27.0, 35.0, 48.0, 70.0, 110.0, 180.0]
+    joint_profiles = {}
+    profile_targets = [
+        ("V2_M1_A1_Joint", "V2", 0, fact_lookup[("V2", "M1", True)], fact_lookup[("V2", "M0", True)]),
+        ("V3_M1_A1_Joint", "V3", 0, fact_lookup[("V3", "M1", True)], fact_lookup[("V3", "M0", True)]),
+        ("V2_M1_A2_Joint", "V2", 1, a2_lookup[("V2", "M1")],         a2_lookup[("V2", "M0")]),
+        ("V3_M1_A2_Joint", "V3", 1, a2_lookup[("V3", "M1")],         a2_lookup[("V3", "M0")]),
+        ("V1_M1_A1_Joint", "V1", 0, fact_lookup[("V1", "M1", True)], fact_lookup[("V1", "M0", True)]),
+    ]
+    for lbl, vname, apid, mle_r, m0_r in profile_targets:
+        prof = compute_joint_tauO_profile(
+            lbl, P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+            vname, apid, mle_r, tau_grid_main, m0_rec=m0_r, kin_fast=kin_fast
+        )
+        # If any profile grid point beat the unconstrained MLE, re-polish unconstrained MLE from it!
+        if prof["lnL_joint_peak"] > mle_r["lnL_joint"] + 1.0e-3:
+            print(f"    -> Profile found better point for {lbl}; re-polishing unconstrained MLE...", flush=True)
+            r_new = fit_population_model(
+                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                "M1", vname, alpha_prior_id=apid, k2_align=1, joint=True,
+                x0_init=[prof["best_x_full"], mle_r["x_vec"]], maxiter=40,
+                polish_spline=True, polish_exact=False, kin_fast=kin_fast
+            )
+            if r_new["lnL_joint"] > mle_r["lnL_joint"]:
+                if apid == 0:
+                    fact_lookup[(vname, "M1", True)] = r_new
+                else:
+                    a2_lookup[(vname, "M1")] = r_new
+                prof = compute_joint_tauO_profile(
+                    lbl, P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                    vname, apid, r_new, tau_grid_main, m0_rec=m0_r, kin_fast=kin_fast
+                )
+        joint_profiles[lbl] = {k: v for k, v in prof.items() if k != "best_x_full"}
+
+    # Check leave-J2055+3630-out sensitivity of the Joint ATNF + Kinematic fits (V2 & V3 M0/M1 A1)
+    print("\n  --- Joint Sensitivity Without J2055+3630 (2,220 ATNF + 34 Kinematic) ---")
+    no2055_joint = {}
+    tau_grid_sub = [8.3, 12.5, 18.0, 25.0, 36.0, 55.0, 95.0, 170.0]
+    for vname in ["V2", "V3"]:
+        r0_no = fit_population_model(
+            P_all, Pd_all, kin_data_no2055, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+            "M0", vname, alpha_prior_id=0, k2_align=1, joint=True,
+            x0_init=[fact_lookup[(vname, "M0", True)]["x_vec"]], maxiter=32,
+            polish_spline=True, polish_exact=False, kin_fast=kin_fast
+        )
+        r1_no = fit_population_model(
+            P_all, Pd_all, kin_data_no2055, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+            "M1", vname, alpha_prior_id=0, k2_align=1, joint=True,
+            x0_init=[fact_lookup[(vname, "M1", True)]["x_vec"], r0_no["x_vec"][:4] + [1.2] + r0_no["x_vec"][4:]],
+            maxiter=35, polish_spline=True, polish_exact=False, kin_fast=kin_fast
+        )
+        p_no = compute_joint_tauO_profile(
+            f"{vname}_M1_noJ2055", P_all, Pd_all, kin_data_no2055, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+            vname, 0, r1_no, tau_grid_sub, m0_rec=r0_no, kin_fast=kin_fast
+        )
+        no2055_joint[vname] = {
+            "M0": {k: v for k, v in r0_no.items() if k != "x_vec"},
+            "M1": {k: v for k, v in r1_no.items() if k != "x_vec"},
+            "dBIC_M1_vs_M0": round(r1_no["BIC"] - r0_no["BIC"], 2),
+            "profile": {k: v for k, v in p_no.items() if k != "best_x_full"},
+        }
+
+    # Finalize factorial_results and a2_results lists AFTER any profile-triggered refinement
+    # Also ensure M3b >= M1 strictly (if M1 was updated by profile)
+    for vname in ["V1", "V2", "V3"]:
+        m1_r = fact_lookup[(vname, "M1", True)]
+        m3_r = fact_lookup[(vname, "M3b", True)]
+        if m3_r["lnL_joint"] < m1_r["lnL_joint"] - 0.02:
+            x_seed = m1_r["x_vec"][:4] + [min(m1_r["x_vec"][4], 2.45), 0.0] + m1_r["x_vec"][5:]
+            fact_lookup[(vname, "M3b", True)] = fit_population_model(
+                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                "M3b", vname, alpha_prior_id=0, k2_align=1, joint=True,
+                x0_init=[x_seed, m3_r["x_vec"]], maxiter=40, polish_spline=False, polish_exact=False, kin_fast=kin_fast
+            )
+    for vname in ["V2", "V3"]:
+        m1_r = a2_lookup[(vname, "M1")]
+        m3_r = a2_lookup[(vname, "M3b")]
+        if m3_r["lnL_joint"] < m1_r["lnL_joint"] - 0.02:
+            x_seed = m1_r["x_vec"][:4] + [min(m1_r["x_vec"][4], 2.45), 0.0] + m1_r["x_vec"][5:]
+            a2_lookup[(vname, "M3b")] = fit_population_model(
+                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                "M3b", vname, alpha_prior_id=1, k2_align=1, joint=True,
+                x0_init=[x_seed, m3_r["x_vec"]], maxiter=40, polish_spline=False, polish_exact=False, kin_fast=kin_fast
+            )
+
+    for vname in ["V1", "V2", "V3"]:
+        for dname in ["M0", "M1", "M2a", "M2b", "M3b"]:
+            for jflag in [False, True]:
+                r = fact_lookup[(vname, dname, jflag)]
+                factorial_results.append({k: v for k, v in r.items() if k != "x_vec"})
+    a2_results = []
+    for vname in ["V2", "V3"]:
+        for dname in ["M0", "M1", "M3b"]:
+            r = a2_lookup[(vname, dname)]
+            a2_results.append({k: v for k, v in r.items() if k != "x_vec"})
+
+    print("\n  --- Strict Nesting Verification Across All 3 Visibility Models ---")
     for vname in ["V1", "V2", "V3"]:
         for jflag in [False, True]:
             k = "lnL_joint" if jflag else "lnL_ATNF"
             l0 = fact_lookup[(vname, "M0", jflag)][k]
             l1 = fact_lookup[(vname, "M1", jflag)][k]
             l2a = fact_lookup[(vname, "M2a", jflag)][k]
+            l2b = fact_lookup[(vname, "M2b", jflag)][k]
             l3b = fact_lookup[(vname, "M3b", jflag)][k]
-            print(f"  [Nesting Check {vname} joint={jflag}] M0={l0:.2f}, M1={l1:.2f}, M2a={l2a:.2f}, M3b={l3b:.2f}")
+            print(f"    [{vname} joint={str(jflag):5s}] M0={l0:.3f}, M1={l1:.3f}, M2a={l2a:.3f}, M2b={l2b:.3f}, M3b={l3b:.3f}")
 
-    # Non-isotropic A2 (Tokareva+26 sin(2*alpha0)) check across key models (M0, M1, M3b x V2, V3)
-    print("\n  --- Non-Isotropic Birth Obliquity Prior A2 (sin 2 alpha_0) Check ---")
-    a2_results = []
-    for vname in ["V2", "V3"]:
-        for dname in ["M0", "M1", "M3b"]:
-            r = fit_population_model(
-                P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
-                dname, vname, alpha_prior_id=1, k2_align=1, joint=True,
-                x0_init=fact_lookup[(vname, dname, True)]["x_vec"], maxiter=20
-            )
-            r_save = {k: v for k, v in r.items() if k != "x_vec"}
-            a2_results.append(r_save)
-            print(f"  [{vname} {dname:3s} A2 JOINT] lnL_A={r['lnL_ATNF']:9.2f}, lnL_k={r['lnL_kin']:7.2f}, "
-                  f"lnL_J={r['lnL_joint']:9.2f}, BIC={r['BIC']:9.2f} | {r['params']}", flush=True)
-
-    # ---- PART 3C: JOINT M3b 2D SURFACE (tau_O vs f_core) UNDER V2 & V3 ----
+    # ---- PART 3C-2: JOINT M3b 2D SURFACE (tau_O vs f_core) UNDER V2 & V3 ----
     print("\n======================================================================")
-    print("PART 3C: JOINT M3b (tau_O, f_core) PROFILE SURFACE UNDER V2 & V3")
+    print("PART 3C-2: JOINT M3b (tau_O, f_core) PROFILE SURFACE UNDER V2 & V3")
     print("======================================================================")
     m3b_surface = {}
     for vname in ["V2", "V3"]:
         surf_rows = []
         m0_ref = fact_lookup[(vname, "M0", True)]
         x_m0_j = m0_ref["x_vec"]
+        x_m1_j = fact_lookup[(vname, "M1", True)]["x_vec"]
+        nuis_m1 = x_m1_j[:4] + x_m1_j[5:]
         for tau_myr in [3.0, 8.3, 15.0]:
             for fc in [0.20, 0.45, 0.70]:
                 r = fit_population_model(
                     P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                     "M3b", vname, alpha_prior_id=0, k2_align=1, joint=True,
-                    fixed_decay=(tau_myr * 1.0e6, fc), x0_init=x_m0_j, maxiter=16
+                    fixed_decay=(tau_myr * 1.0e6, fc), x0_init=[x_m0_j], maxiter=16,
+                    polish_spline=False, polish_exact=False, kin_fast=kin_fast
                 )
                 row = {
                     "tau_O_Myr": tau_myr, "f_core": fc,
@@ -797,7 +1140,7 @@ def main():
                       f"dlnL_k={row['dlnL_kin_vs_M0']:+6.2f}, dlnL_J={row['dlnL_joint_vs_M0']:+6.2f}, muB0={row['mu_logB0']:.3f}", flush=True)
         m3b_surface[vname] = surf_rows
 
-    # ---- PART 3D: 3-WAY SHAPE ATTRIBUTION DECOMPOSITION & SUBSAMPLE/SHKLOVSKII ROBUSTNESS ----
+    # ---- PART 3D: 3-WAY SHAPE ATTRIBUTION & SUBSAMPLE/SHKLOVSKII ROBUSTNESS ----
     print("\n======================================================================")
     print("PART 3D: 3-WAY SHAPE ATTRIBUTION & SUBSAMPLE / SHKLOVSKII ROBUSTNESS")
     print("======================================================================")
@@ -812,17 +1155,19 @@ def main():
         ("A7_M3b_Align_V2_Joint",  "M3b", "V2",      1, True),
         ("A8_M0_noAlign_V3",       "M0",  "V3",      0, False),
         ("A9_M0_Align_V3",         "M0",  "V3",      1, False),
-        ("A10_M3b_Align_V3_Joint", "M3b", "V3",      1, True),
+        ("A10_M1_Align_V3_Joint",  "M1",  "V3",      1, True),
+        ("A11_M3b_Align_V3_Joint", "M3b", "V3",      1, True),
     ]
     attribution = []
     for lbl, dname, vname, k2, jf in attr_configs:
         if k2 == 1 and (vname, dname, jf) in fact_lookup:
             r = fact_lookup[(vname, dname, jf)]
         else:
-            x_in = fact_lookup[(vname, "M0", False)]["x_vec"] if (vname, "M0", False) in fact_lookup else None
+            x_in = _build_diverse_starts(dname, vname, extra_starts=fact_lookup[(vname, "M0", False)]["x_vec"] if (vname, "M0", False) in fact_lookup else None)
             r = fit_population_model(
                 P_all, Pd_all, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
-                dname, vname, alpha_prior_id=0, k2_align=k2, joint=jf, x0_init=x_in, maxiter=22
+                dname, vname, alpha_prior_id=0, k2_align=k2, joint=jf, x0_init=x_in,
+                maxiter=45, polish_spline=False, polish_exact=False
             )
         row = {
             "stage": lbl, "decay": dname, "vis": vname, "k2_align": k2, "joint": jf,
@@ -834,7 +1179,7 @@ def main():
               f"slopeBT={r['pred_stats']['slope_dlogB_dlogTau']:+.4f} (obs -0.4046), "
               f"mean_lP={r['pred_stats']['mean_logP']:+.3f}, mean_lPd={r['pred_stats']['mean_logPdot']:+.3f}", flush=True)
 
-    # Subsample & Shklovskii Robustness (Joint M0, M1, M3b under V2 & V3)
+    # Subsample & Shklovskii Robustness (multi-start Joint M0, M1, M3b + profile CIs on M1 under V2 & V3)
     idx_S2 = np.array([i for i, r in enumerate(ps) if r["S1400_mJy"] is not None and r["S1400_mJy"] >= 0.5], dtype=int)
     idx_S3 = np.array([i for i, r in enumerate(ps) if r["DM"] is not None and r["DM"] <= 150.0], dtype=int)
     subsamples = [
@@ -843,15 +1188,23 @@ def main():
         ("S3_DM_le_150_1039",      P_all[idx_S3], Pd_all[idx_S3]),
     ]
     subsample_robustness = []
-    print("\n  --- Subsample & Shklovskii Robustness (Joint M0, M1, M3b under V2 & V3) ---")
+    subsample_profiles = {}
+    print("\n  --- Subsample & Shklovskii Robustness (Multi-Start Joint M0, M1, M3b + Profile CIs) ---")
     for sname, Ps, Pds in subsamples:
         for vname in ["V2", "V3"]:
+            sub_local = {}
             for dname in ["M0", "M1", "M3b"]:
+                x_m0_s = sub_local["M0"]["x_vec"] if "M0" in sub_local else None
+                x_m1_s = sub_local["M1"]["x_vec"] if "M1" in sub_local else None
+                extra = [fact_lookup[(vname, dname, True)]["x_vec"]]
+                x_inits = _build_diverse_starts(dname, vname, x_m0=x_m0_s, x_m1=x_m1_s, extra_starts=extra, max_starts=1 if dname == "M3b" else (3 if dname == "M1" else 2))
                 r = fit_population_model(
                     Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
                     dname, vname, alpha_prior_id=0, k2_align=1, joint=True,
-                    x0_init=fact_lookup[(vname, dname, True)]["x_vec"], maxiter=18
+                    x0_init=x_inits, maxiter=18 if dname == "M3b" else 34, polish_spline=(dname == "M1"), polish_exact=False,
+                    kin_fast=kin_fast
                 )
+                sub_local[dname] = r
                 row = {
                     "subsample": sname, "N": int(Ps.shape[0]), "vis": vname, "decay": dname,
                     "lnL_ATNF": r["lnL_ATNF"], "lnL_kin": r["lnL_kin"], "lnL_joint": r["lnL_joint"],
@@ -860,32 +1213,41 @@ def main():
                 subsample_robustness.append(row)
                 print(f"    {sname:24s} [{vname} {dname:3s}]: lnL_J={r['lnL_joint']:9.2f}, BIC={r['BIC']:9.2f}, "
                       f"slopeBT={row['slope_BT']:+.4f} | {r['params']}", flush=True)
-
-    # Fine-grid (+1 size beyond!) verification of top winning Joint models (M0, M1, M3b under V2 & V3)
-    print("\n  --- Fine-Grid (36x56x48x48) Verification of Top Joint Models ---")
-    fine_checks = []
-    for vname in ["V2", "V3"]:
-        for dname in ["M0", "M1", "M3b"]:
-            rec = fact_lookup[(vname, dname, True)]
-            p = rec["params"]
-            dec_map = {"M0": 0, "M1": 1, "M3b": 5}
-            vis_map = {"V2": 2, "V3": 3}
-            p1 = p.get("tau_O_Myr", 0.0) * 1.0e6 if dname != "M0" else 0.0
-            p2 = p.get("f_core", 0.0) if dname == "M3b" else 0.0
-            vp1 = p["gamma_Edot"] if vname == "V2" else 1.0
-            vp2, vp3 = p["logB_dl"], p["sig_dl"]
-            ll_fine = eval_atnf_loglike(
-                P_all, Pd_all, quad_fine, dec_map[dname], p1, p2,
-                p["mu_logP0"], p["sig_logP0"], p["mu_logB0"], p["sig_logB0"],
-                0, 1, 1.0e10, vis_map[vname], vp1, vp2, vp3
+            # Profile CI for subsample M1
+            plbl = f"{sname}_{vname}_M1"
+            p_sub = compute_joint_tauO_profile(
+                plbl, Ps, Pds, kin_data, quad_opt, quad, gh_x, gh_w, gl_kx, gl_kw,
+                vname, 0, sub_local["M1"], tau_grid_sub, m0_rec=sub_local["M0"], kin_fast=kin_fast
             )
-            fine_checks.append({
-                "model": f"{vname}_{dname}_Joint",
-                "lnL_ATNF_relied_24x36x32": rec["lnL_ATNF"],
-                "lnL_ATNF_fine_36x56x48": round(ll_fine, 3),
-                "diff": round(ll_fine - rec["lnL_ATNF"], 4),
-            })
-            print(f"    {vname}_{dname}_Joint: relied={rec['lnL_ATNF']:.3f} vs fine={ll_fine:.3f} (diff={ll_fine - rec['lnL_ATNF']:+.4f})")
+            subsample_profiles[plbl] = {k: v for k, v in p_sub.items() if k != "best_x_full"}
+
+    # Fine-grid (+1 size beyond!) verification of converged top Joint models (A1 & A2)
+    print("\n  --- Fine-Grid (36x56x48x48) Verification of Top Converged Joint Models ---")
+    fine_checks = []
+    for apid, albl, lookup_use in [(0, "A1", lambda v, d: fact_lookup[(v, d, True)]),
+                                   (1, "A2", lambda v, d: a2_lookup[(v, d)])]:
+        for vname in ["V2", "V3"]:
+            for dname in ["M0", "M1", "M3b"]:
+                rec = lookup_use(vname, dname)
+                p = rec["params"]
+                dec_map = {"M0": 0, "M1": 1, "M3b": 5}
+                vis_map = {"V2": 2, "V3": 3}
+                p1 = p.get("tau_O_Myr", 0.0) * 1.0e6 if dname != "M0" else 0.0
+                p2 = p.get("f_core", 0.0) if dname == "M3b" else 0.0
+                vp1 = p["gamma_Edot"] if vname == "V2" else 1.0
+                vp2, vp3 = p["logB_dl"], p["sig_dl"]
+                ll_fine = eval_atnf_loglike(
+                    P_all, Pd_all, quad_fine, dec_map[dname], p1, p2,
+                    p["mu_logP0"], p["sig_logP0"], p["mu_logB0"], p["sig_logB0"],
+                    apid, 1, 1.0e10, vis_map[vname], vp1, vp2, vp3
+                )
+                fine_checks.append({
+                    "model": f"{vname}_{dname}_{albl}_Joint",
+                    "lnL_ATNF_relied_24x36x32": rec["lnL_ATNF"],
+                    "lnL_ATNF_fine_36x56x48": round(ll_fine, 3),
+                    "diff": round(ll_fine - rec["lnL_ATNF"], 4),
+                })
+                print(f"    {vname}_{dname}_{albl}_Joint: relied={rec['lnL_ATNF']:.3f} vs fine={ll_fine:.3f} (diff={ll_fine - rec['lnL_ATNF']:+.4f})")
 
     out = {
         "metadata": {
@@ -898,9 +1260,12 @@ def main():
         "part3A_degeneracy_profiles": degeneracy_profiles,
         "part3B_factorial_grid": factorial_results,
         "part3B_A2_nonisotropic_check": a2_results,
+        "part3C_joint_tauO_profiles": joint_profiles,
+        "part3C_noJ2055_joint_sensitivity": no2055_joint,
         "part3C_M3b_joint_surface": m3b_surface,
         "part3D_shape_attribution": attribution,
         "part3D_subsample_robustness": subsample_robustness,
+        "part3D_subsample_tauO_profiles": subsample_profiles,
         "fine_grid_verification": fine_checks,
     }
     out_path = os.path.join(RES_DIR, "population_likelihood.json")

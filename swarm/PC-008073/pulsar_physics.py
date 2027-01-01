@@ -21,7 +21,7 @@ Implements:
 """
 
 import numpy as np
-from numba import njit
+from numba import njit, prange
 
 YR_S = 3.15576e7
 C_LIGHT = 2.99792458e10
@@ -583,7 +583,7 @@ def density_at_P_Pdot_alpha(
     return tau_ch_yr * ((1.0 + x) / (sa * ca)) * (half * acc)
 
 
-@njit(cache=True)
+@njit(parallel=True, cache=True)
 def conditional_kinematic_loglike(
     P_arr, Pdot_arr, alpha_rad_arr,
     logt_mean, logt_lo, logt_hi,
@@ -615,7 +615,7 @@ def conditional_kinematic_loglike(
     inv_sqrt_pi = 1.0 / np.sqrt(np.pi)
     unif_dens = 1.0 / 4.5  # uniform on log10(t) in [4.0, 8.5]
 
-    for i in range(N):
+    for i in prange(N):
         P = P_arr[i]
         Pdot = Pdot_arr[i]
         a_obs = alpha_rad_arr[i]
