@@ -290,15 +290,17 @@ def run_1d_oxygen_freezein_on_real_tubes():
     Integrate 1D non-equilibrium oxygen ionization ODE (Voronov 1997 + Badnell 2006/2023)
     along 120 real traced KPVT R_ss=2.5 PFSS open flux tubes (40 Deep CH, 40 Near Weak, 40 Near Strong).
 
-    Tests 3 continuously-open outflow hypotheses:
+    Tests 4 prescribed continuously-open outflow parametric scalings:
       H1 (O-Geom): Pure geometric expansion effect at fixed T_max = 1.35 MK, n_base = 1.5e8 cm^-3
-                   (only B(s) from PFSS and v_ss from Ulysses vary!).
-      H2 (O-WS-mod): Open-flux expansion heating scaling calibrated to coronal hole vs slow open wind
-                     T_max = 1.15 MK * (f_s / 7)^0.10 (clamped [1.05, 1.75] MK, Wang et al. 2009 / Cranmer 2007),
-                     n_base = 1.2e8 * (B_open / 10 G)^0.35 (clamped [0.5e8, 5e8] cm^-3).
-      H3 (O-WS-strong): Upper-envelope continuously-open heating model
-                     T_max = 1.15 MK * (f_s / 7)^0.14 (clamped [1.05, 2.0] MK),
-                     n_base = 1.5e8 * (B_open / 10 G)^0.50 (clamped [0.5e8, 8e8] cm^-3).
+                   (only B(s) from PFSS and v_ss from Ulysses vary).
+      H1b (O-nB): Fixed T_max = 1.35 MK with base density n_base = 1.5e8 * (B_open / 15 G)
+                  (clamped [0.3e8, 1.5e9] cm^-3).
+      H2 (O-WS-mod): Prescribed expansion-factor temperature scaling
+                     T_max = 1.12 MK * (f_s / 7)^0.10 (clamped [1.05, 1.75] MK),
+                     n_base = 1.2e8 * (B_open / 10 G)^0.65 (clamped [0.4e8, 1.0e9] cm^-3).
+      H3 (O-cond-B27): Conductive-balance open-flux heating scaling
+                     T_max = 1.10 MK * (B_open / 8 G)^(2/7) (clamped [1.05, 2.20] MK),
+                     n_base = 1.2e8 * (B_open / 10 G) (clamped [0.4e8, 1.5e9] cm^-3).
     """
     print("\n=== Running 1D Non-Equilibrium Oxygen Freeze-In ODE on 120 Real PFSS Flux Tubes ===", flush=True)
     df = pd.read_csv(os.path.join(ENS_DIR, "kpvt_rss2.5.csv.gz")).dropna(
@@ -428,11 +430,12 @@ def interchange_reconnection_bounds(ens_summary, ode_summary):
       - Evaluates BOTH:
           (i) Nominal KPVT R_ss=2.5 medians,
           (ii) Polarity-verified medians,
-          (iii) Back-mapping-deconvolved KPVT R_ss=2.5 geometric/arithmetic means,
+          (iii) Hypothetical 4x4 matrix-inverted KPVT R_ss=2.5 geometric/arithmetic means
+                (sensitivity test; legacy key 'deconvolved_means' retained for schema compatibility),
           (iv) Slow-wind-only medians.
     """
     kp25 = [m for m in ens_summary["ensemble_members"] if m["obs"] == "kpvt" and m["r_ss"] == 2.5][0]
-    deconv = kp25["mc"]["deconvolution"]
+    hyp_inv = kp25["mc"]["deconvolution"]
 
     # Targets: (O7/O6, Fe/O) for strong (>100 G) and weak (<30 G)
     scenarios = {
@@ -445,8 +448,8 @@ def interchange_reconnection_bounds(ens_summary, ode_summary):
             "weak":   (kp25["pol_verified_abs"]["O76_weak_med"],   kp25["pol_verified_abs"]["FeO_weak_med"]),
         },
         "deconvolved_means": {
-            "strong": (deconv["deconv_geom_mean_O76"][3], deconv["deconv_mean_FeO"][3]),
-            "weak":   (deconv["deconv_geom_mean_O76"][1], deconv["deconv_mean_FeO"][1]),
+            "strong": (hyp_inv["deconv_geom_mean_O76"][3], hyp_inv["deconv_mean_FeO"][3]),
+            "weak":   (hyp_inv["deconv_geom_mean_O76"][1], hyp_inv["deconv_mean_FeO"][1]),
         },
         "slow_wind_only_medians": {
             "strong": (kp25["slow_only_abs"]["O76_strong_med"], kp25["slow_only_abs"]["FeO_strong_med"]),

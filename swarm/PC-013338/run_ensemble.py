@@ -7,15 +7,17 @@ Runs:
        - NSO/KPVT (CR 1864-2000, 1993-2003, l_max=90, native 180x360)
        - SOHO/MDI (CR 1911-2000, 1996-2003, l_max=90, 360x720 polar-filled)
        - WSO      (CR 1864-2000, 1993-2003, l_max=29, native 30x72)
-  2. Per-CR polarity-optimal R_ss*(CR) hybrid ensemble member (for KPVT & MDI).
+  2. Per-CR polarity-optimal R_ss*(CR) hybrid ensemble member (for KPVT, MDI, and WSO).
   3. Inside EVERY (obs, R_ss) member: N_mc = 50 Monte Carlo ballistic back-mapping perturbations
      per day (sigma_lon = 7.5 deg, sigma_v/v = 10%, sigma_lat = 2.5 deg), recording:
        - Per-MC-draw Strong vs Weak O7+/O6+ and Fe/O contrast distributions
-       - Exact 4x4 footpoint misclassification transition matrix T[true_class, mapped_class]
+       - Nominal-to-perturbed 4x4 class-transition sensitivity matrix T[nominal_class, perturbed_class]
          among {Far >25 Mm, Near Weak <30 G, Near Mid 30-100 G, Near Strong >100 G}
-       - Deconvolved (error-corrected) class medians!
-  4. Dedicated ballistic uncertainty sweep sigma_lon in {0, 4, 7.5, 12, 18} deg on KPVT R_ss=2.5
-     for the exact continuous attenuation curve.
+         (legacy JSON keys T_true_to_mapped / P_true_given_mapped retained for schema compatibility)
+       - Hypothetical 4x4 matrix-inverted class means (sensitivity test contingent on equating
+         P(true | nominal) with P(nominal | perturbed) and assuming non-differential misclassification)
+  4. Dedicated ballistic perturbation sensitivity sweep sigma_lon in {0, 4, 7.5, 12, 18} deg on KPVT R_ss=2.5
+     (legacy JSON key ballistic_attenuation_scan retained for schema compatibility).
 
 Saves compact derived ensemble tables and JSON summaries to data/
 and intermediate per-member mapped CSVs to .tmp/PC-013338/ensemble/.
@@ -305,7 +307,7 @@ def run_single_member(obs, r_ss, daily, solver, lats_ocb, lons_ocb,
     summary["n_cr_used"] = n_cr_used
     summary["runtime_s"] = round(time.time() - t0, 2)
 
-    # Compute Monte Carlo ensemble statistics & 4x4 misclassification matrix
+    # Compute Monte Carlo perturbation sensitivity statistics & 4x4 nominal-to-perturbed transition matrix
     if n_mc > 0:
         nom_cls = classify_4bin(df["d_ocb"].to_numpy(), df["B_closed_cal"].to_numpy())
         o76 = df["O7_O6"].to_numpy()
@@ -320,11 +322,11 @@ def run_single_member(obs, r_ss, daily, solver, lats_ocb, lons_ocb,
             dk = mc_docb[k]; bk = mc_bcal[k]
             ck = classify_4bin(dk, bk)
             ok = (nom_cls >= 0) & (ck >= 0)
-            for c_true in range(4):
-                mt = ok & (nom_cls == c_true)
+            for c_nom in range(4):
+                mt = ok & (nom_cls == c_nom)
                 if np.any(mt):
-                    for c_map in range(4):
-                        T_counts[c_true, c_map] += int(np.sum(ck[mt] == c_map))
+                    for c_pert in range(4):
+                        T_counts[c_nom, c_pert] += int(np.sum(ck[mt] == c_pert))
 
             # Strong (>100) vs Weak (<30) in draw k
             ms = (ck == 3); mw = (ck == 1)
@@ -344,35 +346,35 @@ def run_single_member(obs, r_ss, daily, solver, lats_ocb, lons_ocb,
                 mc_q_o7_rat.append(float(np.median(o76[msq]) / np.median(o76[mwq])))
                 mc_q_fe_rat.append(float(np.median(feo[msq]) / np.median(feo[mwq])))
 
-        # Row-normalized transition matrix T[true, mapped] and column-normalized purity P(true | mapped)
+        # Row-normalized transition matrix T[nom, pert] and column-normalized P(nom | pert)
+        # (stored under legacy keys T_true_to_mapped / P_true_given_mapped for schema compatibility)
         T_row = T_counts / np.maximum(1, T_counts.sum(axis=1, keepdims=True))
-        P_true_given_mapped = T_counts / np.maximum(1, T_counts.sum(axis=0, keepdims=True))
+        P_nom_given_pert = T_counts / np.maximum(1, T_counts.sum(axis=0, keepdims=True))
 
-        # Matrix deconvolution of observed mean log10(O7/O6) and mean Fe/O across the 4 classes!
-        # Let mu_obs[j] = sum_i P(true=i | mapped=j) * mu_true[i]  =>  mu_obs = P^T @ mu_true
-        # Wait: exact linear relation for arithmetic means:
-        #   E[Y | mapped=j] = sum_i P(true=i | mapped=j) * E[Y | true=i]
-        # Let M[j, i] = P(true=i | mapped=j) = P_true_given_mapped[i, j]. Then mu_true = M^{-1} @ mu_obs!
-        M = P_true_given_mapped.T
+        # Hypothetical 4x4 matrix inversion sensitivity test on observed nominal class means:
+        # Applying M^{-1} to nominal class means yields true-class means ONLY under two unverified
+        # assumptions: (1) P(true=i | nominal=j) == P(nominal=i | perturbed=j), and
+        # (2) non-differential misclassification, E[Y | true=i, nominal=j] == E[Y | true=i].
+        M = P_nom_given_pert.T
         obs_mean_logO7 = np.array([np.mean(np.log10(o76[nom_cls == c])) if np.any(nom_cls == c) else np.nan for c in range(4)])
         obs_mean_FeO = np.array([np.mean(feo[nom_cls == c]) if np.any(nom_cls == c) else np.nan for c in range(4)])
         obs_med_O7 = np.array([np.median(o76[nom_cls == c]) if np.any(nom_cls == c) else np.nan for c in range(4)])
         obs_med_FeO = np.array([np.median(feo[nom_cls == c]) if np.any(nom_cls == c) else np.nan for c in range(4)])
 
-        deconv = {}
+        hyp_inv = {}
         if np.all(np.isfinite(obs_mean_logO7)) and abs(np.linalg.det(M)) > 1e-4:
-            true_logO7 = np.linalg.solve(M, obs_mean_logO7)
-            true_FeO = np.linalg.solve(M, obs_mean_FeO)
-            deconv = {
+            hyp_logO7 = np.linalg.solve(M, obs_mean_logO7)
+            hyp_FeO = np.linalg.solve(M, obs_mean_FeO)
+            hyp_inv = {
                 "cond_M": float(np.linalg.cond(M)),
                 "obs_geom_mean_O76": [float(10 ** x) for x in obs_mean_logO7],
-                "deconv_geom_mean_O76": [float(10 ** x) for x in true_logO7],
+                "deconv_geom_mean_O76": [float(10 ** x) for x in hyp_logO7],
                 "obs_O76_strong_over_weak_gmean": float(10 ** (obs_mean_logO7[3] - obs_mean_logO7[1])),
-                "deconv_O76_strong_over_weak_gmean": float(10 ** (true_logO7[3] - true_logO7[1])),
+                "deconv_O76_strong_over_weak_gmean": float(10 ** (hyp_logO7[3] - hyp_logO7[1])),
                 "obs_mean_FeO": [float(x) for x in obs_mean_FeO],
-                "deconv_mean_FeO": [float(x) for x in true_FeO],
+                "deconv_mean_FeO": [float(x) for x in hyp_FeO],
                 "obs_FeO_strong_over_weak_mean": float(obs_mean_FeO[3] / obs_mean_FeO[1]),
-                "deconv_FeO_strong_over_weak_mean": float(true_FeO[3] / true_FeO[1]),
+                "deconv_FeO_strong_over_weak_mean": float(hyp_FeO[3] / hyp_FeO[1]),
             }
 
         summary["mc"] = {
@@ -391,8 +393,8 @@ def run_single_member(obs, r_ss, daily, solver, lats_ocb, lons_ocb,
             "qP85_P50_O76_ratio_med": float(np.median(mc_q_o7_rat)) if mc_q_o7_rat else np.nan,
             "qP85_P50_FeO_ratio_med": float(np.median(mc_q_fe_rat)) if mc_q_fe_rat else np.nan,
             "T_true_to_mapped": T_row.round(4).tolist(),
-            "P_true_given_mapped": P_true_given_mapped.round(4).tolist(),
-            "deconvolution": deconv,
+            "P_true_given_mapped": P_nom_given_pert.round(4).tolist(),
+            "deconvolution": hyp_inv,
         }
 
         # Also store per-day MC stability metrics (fraction of MC draws in near-OCB & strong/weak)
@@ -473,11 +475,11 @@ def build_polarity_optimal_rss(obs, dfs_by_rss):
 
 def run_ballistic_attenuation_scan(daily, solver_kpvt, lats_ocb, lons_ocb):
     """
-    Scan ballistic back-mapping error amplitude sigma_lon in {0, 4, 7.5, 12, 18} deg
-    (with proportional velocity error sigma_v/v in {0, 0.05, 0.10, 0.15, 0.22})
-    on KPVT R_ss = 2.5 to measure exact contrast attenuation vs back-mapping uncertainty.
+    Forward ballistic-perturbation sensitivity scan sigma_lon in {0, 4, 7.5, 12, 18} deg
+    (with proportional velocity perturbation sigma_v/v in {0, 0.05, 0.10, 0.15, 0.22})
+    around nominal KPVT R_ss = 2.5 footpoints (legacy function/key name retained for compatibility).
     """
-    print("\n=== Ballistic Attenuation Scan (KPVT R_ss=2.5) ===", flush=True)
+    print("\n=== Ballistic Perturbation Sensitivity Scan (KPVT R_ss=2.5) ===", flush=True)
     levels = [
         (0.0,  0.00, 0.0, 1),
         (4.0,  0.05, 1.5, 50),
@@ -603,7 +605,7 @@ def main():
         opt_summ, _ = build_polarity_optimal_rss(obs, dfs_by_rss)
         all_summaries.append(opt_summ)
 
-    # Ballistic attenuation scan on KPVT R_ss = 2.5
+    # Forward ballistic-perturbation sensitivity scan on KPVT R_ss = 2.5
     att_scan = run_ballistic_attenuation_scan(daily, solver_90, lats_ocb, lons_ocb)
 
     out_payload = {

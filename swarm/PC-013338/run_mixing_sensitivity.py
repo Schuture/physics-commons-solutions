@@ -9,8 +9,8 @@ directly (no raw data downloads required; runs in < 1 s).
 Produces data/mixing_sensitivity.json containing:
   1. Exact verification & full Strong/Weak tables (including full T_loop and (Fe/O)_closed
      ranges for BOTH Case A [deep-CH open endmember] and Case B [ODE-H2 open endmember])
-     across nominal, polarity-verified, back-mapping deconvolved, slow-wind-only, and
-     strict-consensus subsets.
+     across nominal, polarity-verified, hypothetical matrix-inverted means (legacy key
+     'deconvolved_means'), slow-wind-only, and strict-consensus subsets.
   2. Sensitivity of alpha_IR^(Fe) to the assumed open-flux abundance (Fe/O)_open, quantifying
      both the incremental excess above matched-f_s / slow-wind weak-field baselines and the
      critical open-flux FIP enhancement factor F_open,crit at which alpha_IR^(Fe) = 0.
@@ -18,6 +18,8 @@ Produces data/mixing_sensitivity.json containing:
      shortfall (H2 and H3 vs observed deep-CH O7+/O6+).
   4. Complete matched-f_s table across all 12 tested configurations (including KPVT R_ss=3.5
      and MDI R_ss=2.5) with KPVT R_ss monotonicity diagnostics.
+  5. Diagnostic audit of the hypothetical 4x4 nominal-to-perturbed matrix inversion across
+     all 15 MC-enabled ensemble members (including non-monotonic Mid > Strong artifacts).
 """
 
 import os
@@ -145,6 +147,13 @@ def main():
                 "reverses_across_all_Tloop": bool(all(g["alpha_O_strong"] < g["alpha_O_weak"] for g in grid_B)),
             },
         }
+        if sname == "deconvolved_means":
+            mixing_tables[sname]["hypothetical_sensitivity_note"] = (
+                "Hypothetical sensitivity scenario derived from the 4x4 nominal-to-perturbed "
+                "transition-matrix inversion (legacy key 'deconvolved_means'); assumes both "
+                "P(true | nominal) = P(nominal | perturbed) and non-differential misclassification "
+                "(within-class mean preservation), neither of which is justified."
+            )
 
     # 2. Sensitivity of alpha_IR^(Fe) to open-flux (Fe/O)_open
     #    Shows explicitly how assigning (Fe/O)_open = 0.0594 attributes all excess to closed loops
@@ -326,10 +335,13 @@ def main():
         "cmh_FeO_cliff_d": m120["cmh_FeO_d"],
     }
 
-    # 5. Audit of 4x4 misclassification deconvolution across all 15 MC-enabled ensemble members
+    # 5. Diagnostic audit of the hypothetical 4x4 nominal-to-perturbed matrix inversion across all 15 MC members
     deconv_15 = {}
     n_o7_inc = 0
     n_fe_inc = 0
+    n_mid_gt_strong_fe = 0
+    n_mid_gt_strong_fe_kpvt_mdi = 0
+    n_mid_gt_strong_o7 = 0
     for m in ens["ensemble_members"]:
         if "mc" not in m or not m["mc"].get("deconvolution"):
             continue
@@ -337,8 +349,14 @@ def main():
         lbl = f"{m['obs']}_rss{m['r_ss']:.1f}"
         o7_inc = dc["deconv_O76_strong_over_weak_gmean"] > dc["obs_O76_strong_over_weak_gmean"]
         fe_inc = dc["deconv_FeO_strong_over_weak_mean"] > dc["obs_FeO_strong_over_weak_mean"]
+        mid_gt_s_fe = dc["deconv_mean_FeO"][2] > dc["deconv_mean_FeO"][3]
+        mid_gt_s_o7 = dc["deconv_geom_mean_O76"][2] > dc["deconv_geom_mean_O76"][3]
         n_o7_inc += int(o7_inc)
         n_fe_inc += int(fe_inc)
+        n_mid_gt_strong_fe += int(mid_gt_s_fe)
+        if m["obs"] in ("kpvt", "mdi"):
+            n_mid_gt_strong_fe_kpvt_mdi += int(mid_gt_s_fe)
+        n_mid_gt_strong_o7 += int(mid_gt_s_o7)
         deconv_15[lbl] = {
             "cond_M": round(dc["cond_M"], 3),
             "O76_obs_gmean_ratio": round(dc["obs_O76_strong_over_weak_gmean"], 4),
@@ -347,10 +365,19 @@ def main():
             "FeO_obs_mean_ratio": round(dc["obs_FeO_strong_over_weak_mean"], 4),
             "FeO_deconv_mean_ratio": round(dc["deconv_FeO_strong_over_weak_mean"], 4),
             "FeO_increases": bool(fe_inc),
+            "deconv_geom_mean_O76_4bins": [round(x, 5) for x in dc["deconv_geom_mean_O76"]],
             "deconv_mean_FeO_4bins": [round(x, 5) for x in dc["deconv_mean_FeO"]],
+            "mid_gt_strong_O76": bool(mid_gt_s_o7),
+            "mid_gt_strong_FeO": bool(mid_gt_s_fe),
         }
 
     payload = {
+        "legacy_key_note": (
+            "Across all sub-tables in this file ('mixing_tables_complete', 'fe_open_sensitivity_scan', "
+            "'incremental_and_critical_open_fip'), the legacy scenario key 'deconvolved_means' denotes "
+            "the hypothetical 4x4 nominal-to-perturbed matrix-inversion sensitivity test rather than "
+            "established actual back-mapping attenuation."
+        ),
         "max_repro_diff_vs_attribution_summary": round(max_verify_diff, 6),
         "mixing_tables_complete": mixing_tables,
         "fe_open_sensitivity_scan": fe_open_scan,
@@ -358,9 +385,19 @@ def main():
         "ode_120tube_calibration_audit": ode_audit,
         "matched_fs_all_12_members": matched_fs_summary,
         "deconvolution_audit_15_members": {
+            "methodology_note": (
+                "Hypothetical 4x4 matrix-inversion sensitivity test applying the inverse of the "
+                "simulated nominal-to-perturbed transition matrix P(nominal | perturbed) (legacy "
+                "key 'P_true_given_mapped') to observed nominal class means. Does not establish "
+                "actual back-mapping attenuation because neither P(true | nominal) = P(nominal | perturbed) "
+                "nor preservation of within-class composition means under misassignment is justified."
+            ),
             "n_members": len(deconv_15),
             "n_O76_increases": n_o7_inc,
             "n_FeO_increases": n_fe_inc,
+            "n_mid_gt_strong_O76": n_mid_gt_strong_o7,
+            "n_mid_gt_strong_FeO": n_mid_gt_strong_fe,
+            "n_mid_gt_strong_FeO_kpvt_mdi": n_mid_gt_strong_fe_kpvt_mdi,
             "members": deconv_15,
         },
     }

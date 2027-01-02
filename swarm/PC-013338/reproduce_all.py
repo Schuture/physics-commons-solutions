@@ -12,7 +12,7 @@ synoptic magnetograms into .tmp/PC-013338/ (if not already cached), then runs:
   3. run_attribution.py        -> matched-f_s stratification, consensus subsets, 1D oxygen freeze-in ODE,
                                   and two-component interchange-reconnection mixing bounds
   4. run_full_lmax_convergence.py -> full-mission l_max in {30,60,90,120} convergence
-  5. run_mixing_sensitivity.py -> open-flux (Fe/O)_open sensitivity, full Case A/B tables, CMH p-values, and deconvolution audit
+  5. run_mixing_sensitivity.py -> open-flux (Fe/O)_open sensitivity, full Case A/B tables, CMH p-values, and hypothetical matrix-inversion audit
   6. run_calibrated_ode_check.py -> deep-CH-calibrated 1D ODE test on 120 real KPVT PFSS flux tubes
 """
 
