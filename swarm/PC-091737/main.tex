@@ -1,0 +1,773 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools,booktabs,microtype}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,allcolors=blue!55!black]{hyperref}
+\usepackage{enumitem}
+\usepackage{url}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\per}{\operatorname{per}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\poly}{\operatorname{poly}}
+\newcommand{\ZZ}{\mathbb Z}
+\newcommand{\CC}{\mathbb C}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\NN}{\mathbb N}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\fall}[2]{(#1)_{\underline{#2}}}
+\newcommand{\rise}[2]{(#1)^{\overline{#2}}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\F}{\mathbb F_2}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\begin{document}
+\title{Sampling arbitrary single-photon interferometers\\ at inverse-polylogarithmic transmission}
+\author{Main result for independent review}
+\date{}
+\maketitle
+\begin{abstract}
+\noindent\textbf{Proved, partial answer to the fixed-loss question.}
+For any supplied passive interferometer and one photon in each of $n$ distinct inputs, we give a uniform classical bit algorithm approximating the full occupation law after independent loss. For an absolute integer $B>0$ it runs in worst-case polynomial time in the input parameters and inverse TV error $\eps$ if the transmission obeys
+\[
+  \eta\le \max\{2,\lceil\log_2((n+1)/\eps)\rceil\}^{-B}.
+\]
+In particular the mean number of surviving photons can grow as $n/(\log n)^{B+1}$ at any fixed inverse-polynomial TV error. This statement holds for every filling and includes collisions. The exponent $B$ is large. The result leaves open every fixed positive transmission for general interferometers.
+\end{abstract}
+
+\paragraph{What to check.}
+This paper extracts one complete argument from the longer proofs. Section and theorem numbers are retained, and equations are renumbered. Theorem~\ref{th:newton} is the main result. Section~\ref{sec:regress} uses least squares to approximate the weight of the next photon in a uniformly ordered history. Section~\ref{sec:newton} replaces that predictor by interpolation on short histories. Agreement on histories of length through $k$ controls the error of interpolation near zero transmission via the analytic least-squares projection. The key computational question is whether summing short histories requires a growing exponent of the number of inputs. Sections~\ref{sec:lists} and~\ref{sec:tour} prove an integrated bound and construct an estimator with cost $(k+2)^{O(k)}$ times a fixed polynomial at interpolation degree $k$. This is what permits $k$ to grow as the logarithm of the problem size divided by its iterated logarithm.
+
+\paragraph{Setting and comparison.}
+There are $1\le n\le m$ occupied inputs among $m$ modes, vacuum elsewhere. A fixed evaluator supplies entries of the passive unitary $U$ to $b$ bits in polynomial time in $m,L,b$ for total input length $L$, including rational $0<\eta,\eps<1$. The sampler sees only this description. All randomness is private, and all failure branches are included in the TV guarantee. Fully polynomial means worst-case polynomial bit time in $m,n,L,1/\eps$. Earlier general-device comparisons at fixed accuracy include \href{https://arxiv.org/abs/1801.06166}{Oszmaniec and Brod, Corollary 3}, and \href{https://arxiv.org/abs/1712.10037}{Garc\'ia-Patr\'on, Renema and Shchesnovich, Theorem 2}, at square-root scale mean survival. The full report discusses fixed-transmission results with Haar averaging and the limits of the literature search. All numbered results below are proved.
+
+\paragraph{Reading order.}
+For the statement and reduction to two estimates start with Section~\ref{sec:newton}. The first estimate is Theorem~\ref{th:regpred}. The second is Proposition~\ref{prop:newton}. The subtle distinction in Section~\ref{sec:tour} is between a circuit that carries all live labels, used only to bound the error, and a circuit that imposes repeated labels by random signs, used by the algorithm.
+\setcounter{section}{5}
+\section{Optical law and bit conventions}\label{sec:basic}
+
+Let $V$ consist of the $n$ occupied columns of $U$. All input photons are single and indistinguishable. For an occupation $s$ write $|s|=\sum_i s_i$, $s!=\prod_i s_i!$, and $\binom{s}{r}=\prod_i\binom{s_i}{r_i}$. A submatrix indexed by $s$ uses these row multiplicities. A monomial $z^s$ represents the vector $\sqrt{s!}\,|s\rangle$. Thus the product of the linear forms for incident photons in $S$ has coefficient $\per V_{s,S}/s!$ at $z^s$. Write $p$ for the ideal count law with all $n$ incident. The observed law is
+\begin{equation}\label{eq:law}
+ p_\eta(y)=\frac{\eta^{|y|}(1-\eta)^{n-|y|}}{y!}
+       \sum_{S\subseteq[n]:\,|S|=|y|}|\per V_{y,S}|^2
+       \qquad (|y|\le n).
+\end{equation}
+Indeed the loss isometry on a single photon is $v\mapsto(\sqrt\eta\,v,\sqrt{1-\eta}\,v)$. It intertwines $U$ with $U\oplus U$. The environment starts in vacuum and its final unitary disappears under the partial trace. At the input, distinct lost subsets occupy orthogonal environment states, proving the mixture. At the output, for each fixed surviving configuration, distinct initial occupations give orthogonal environment remainders. The binomial theorem on each mode then gives independent thinning. This proves both descriptions even at collisions and includes the empty permanent, which is one. In particular $J=|Y|$ is binomial, and the hidden input subset is uniform conditional on $J$. For two occupied ports and a balanced splitter, orthogonality of the two equal-modulus columns makes the two-photon permanent for $(1,1)$ vanish. The two bunched outcomes each have mass $\eta^2/2$, each singleton has mass $\eta(1-\eta)$, and the vacuum has mass $(1-\eta)^2$.
+
+Total variation is half the $\ell^1$ distance. A one-particle operator norm perturbation $\delta$ between unitaries changes any output law by at most $n\delta$. Tensor powers telescope into $n$ terms of norm at most $\delta$, projection to the symmetric space is contractive, and for normalized amplitudes $a,b$,
+$\frac12\sum_i ||a_i|^2-|b_i|^2|\le\|a-b\|_2$ by Cauchy--Schwarz. Stochastic maps contract TV. For a nonunitary approximation within $\delta$, the same vector estimate before normalization is $n\delta(1+\delta)^{n-1}$, and normalizing a nonzero approximation at most doubles the bound by the reverse triangle inequality. Coupling uniforms for survival costs at most $n|\eta-\eta'|$.
+
+For later use, when drawing from $s$ rational weights with positive sum, use a uniform $b$-bit point on the unit interval against the exact cumulative probabilities. Comparing with a continuous uniform by truncation costs at most $(s-1)2^{-b}$ by a union bound over cuts. This also works sequentially by coupling up to the first discrepancy. There is no lower bound needed on a nonzero conditional event probability if exact ratios are computed. Large uniformly weighted sets with efficient unranking (e.g. stars and bars) need $O(\log s+\log(1/\delta))$ bits for TV $\delta$.
+
+
+\setcounter{section}{18}
+\section{Arbitrary power-law transmission by conditional regression}\label{sec:regress}
+
+Here we obtain a different all-device result. In particular, for \emph{every} fixed $0<\chi<1$ and $A_0>0$, one can retain $n^{1-\chi}$ photons in expectation and reach unconditional error $n^{-A_0}$ in polynomial time. The proof works with no promise on $U$. In this section $C$ in estimates denotes an absolute, effectively bounded constant, allowed to increase from line to line.
+
+\begin{theorem}[Proved, arbitrary-order sampler]\label{th:regress}
+For each integer $1\le k\le n$ there is a uniform algorithm, with worst-case bit time
+\[
+ (m+1)^{O(k)}\,\poly(n,L,\log(2/\delta)),
+\]
+for all instances in the question at rational transmission $0<\eta<1$, with arbitrary bit tolerance $0<\delta<1$. Its TV error on the entire count vector is at most
+\begin{equation}\label{eq:reger}
+ \delta+n^3\left[C(k+1)^2\sqrt{\eta+(k+1)/n}\right]^{k+1}.
+\end{equation}
+In particular, fix $\chi>0$. For $\eta\le n^{-\chi}$ and $\eps\ge n^{-A_0}$, any fixed $A_0>0$, there is a polynomial-time sampler to TV $\eps$. Moreover, for $m\le n^{B_0}$, fixed $B_0$, for each fixed $0<\beta<\min(\chi/4,1/5)$ the bound is fully polynomial in size and $1/\eps$ throughout $\exp(-n^\beta)\le\eps<1$. The constants in the general time bound are independent of $k$. This does not give arbitrary precision in fully polynomial time for that whole transmission range.
+\end{theorem}
+
+\subsection{The prediction problem}
+We first prove a distributional approximation theorem for the next photon. It is important to sample the history with its true law, including bunching. Write $c_i$ for annihilators on the measured Fock space in the output basis. On a separate tensor of $n$ two-level systems let $B_a$ take $|0\rangle$ to $|1\rangle$ on site $a$ and annihilate $|1\rangle$. A one on this tensor means a hole in the occupied inputs. Write $\mathcal H_j$ for the sector of $j$ holes with its usual orthonormal subset basis. Put
+\[
+ b_i=\sum_{a=1}^n V_{ia} B_a,\qquad
+ b_I=\prod_{i\in I}b_i,\qquad \phi_I=b_I|0\rangle,\qquad p(I)=\|\phi_I\|^2 .
+\]
+Here $I$ is a list with repetitions allowed. We use the same functions of its multiplicity vector. Subsets of a list always refer to distinguished slots. We use inner products conjugate linear in the first variable.
+
+Give the ideal photons independent uniform times in $[0,1]$ in a random ordering. At time $0<t<1$ let $Y$ denote the detected counts. Put
+\[
+ z=\sqrt{t/(1-t)},\qquad d=(1+z^2)^{-1/2},\qquad
+ H^*=\sum_i c_i^* b_i,\qquad
+ \Psi=d^n e^{z H^*}|0,0\rangle .
+\]
+The exponential is a finite polynomial. In the measured input basis $a_a^*=\sum_i V_{ia}c_i^*$ for the occupied columns, completed by the other columns of $U$, we have $H^*=\sum_{a\le n}a_a^* B_a$. Thus $\Psi$ is the product of pairs
+$\psi=d(|00\rangle+z|11\rangle)$ and vacuum in the other modes. Alternatively its expansion in the output basis is
+\[
+ \Psi=d^n\sum_Y \frac{z^{|Y|}}{\sqrt{Y!}}\,|Y\rangle\otimes\phi_Y,
+ \qquad p_t(Y)=d^{2n} z^{2|Y|}p(Y)/Y!.
+\]
+The measured law is exactly $p_t$ by independent input loss. The next label at $|Y|<n$ has probabilities
+\begin{equation}\label{eq:nextreg}
+ w_i(Y)/(n-|Y|),\qquad
+ w_i(Y)=p(Y+e_i)/p(Y)=\frac{\ip{\phi_Y}{b_i^* b_i \phi_Y}}{p(Y)} .
+\end{equation}
+Indeed, at each fixed size $j$ the prefix law is $p(Y)/(Y!\binom nj)$, and deleting a uniform slot at size $j+1$ gives this law at size $j$. This follows also from $\sum_i b_i^* b_i=n-j$ on $\mathcal H_j$. Set $w_i=0$ when $p(Y)=0$ or $|Y|=n$. No zero denominator occurs on a true history. The prefix law at fixed size is independent of the ordered times.
+
+\begin{theorem}[Proved, polynomial prediction]\label{th:regpred}
+Let $h_i=\sum_a |V_{ia}|^2$. For $0<t\le1/2$, the best mean-square approximation of $w_i$ by real polynomials in $Y$ of total degree at most $k$ satisfies
+\begin{equation}\label{eq:regpred}
+ \inf_q \|w_i-q\|_{L^2(p_t)}
+ \le h_i\big[C(k+1)^2\sqrt t\big]^{k+1}
+\end{equation}
+whenever $C(k+1)^2\sqrt t\le1$ with a sufficiently large absolute constant. Neither the coefficients of the approximant nor any inverse of a Gram matrix occur in the bound.
+\end{theorem}
+
+The proof has two orthogonality arguments. A polynomial in the counts acting on $\Psi$ can be described by a projection on list-indexed spin vectors. We first control how that projection changes in coordinates centered at the product state. To treat directions orthogonal to the projection we use a count difference paired with a skew-Hermitian operator on holes. Both arguments must be uniform even when some $p(I)$ are arbitrarily small or zero.
+
+\subsection{A short-list bound for changes of normalized amplitudes}
+For $x\in\mathcal H_q$ set $B(x)=\sum_{|S|=q} x_S\prod_{a\in S} B_a$. Its norm from $l$ to $l+q$ holes is at most $\binom{l+q}q^{1/2}\|x\|$ by Cauchy--Schwarz on splittings of each output set and then summation. For unit $v\in\mathcal H_q$ and $x\in\mathcal H_q$ with $\Re\ip v x=0$, there is a skew-Hermitian operator $K=K(x,v)$ with $Kv=x$. Explicitly, writing $c=\ip v x$ (purely imaginary), take
+\begin{equation}\label{eq:kxv}
+ K=B(x)B(v)^*-B(v)B(x)^*-c B(v)B(v)^*.
+\end{equation}
+Each product acts on $\mathcal H_q$ as the corresponding rank-one matrix.
+
+Use $\partial_i K=[K,b_i]$ and $\partial_I=\prod_{i\in I}\partial_i$, which commute as operations since the $b_i$ commute. For a list length $l\ge1$,
+\begin{equation}\label{eq:commreg}
+ \left(\sum_{I\in[m]^l}\|(\partial_I K)v\|^2\right)^{1/2}
+ \le [C(q+l+1)^{3/2}]^l\|x\|.
+\end{equation}
+To check this for $B(x) B(y)^*$ replace the $b_i$ in commutators by $B_a$ and sum over $a$ instead, an exact identity of squared norms by $V^* V=I$. Only the daggered monomial contributes. At one marked site there are at most two commutations, giving $[B_a^*,B_a]=1-2B_a B_a^*$, then $-2B_a$, then zero. If $s$ distinct sites are marked, the remaining annihilation polynomial uses the coefficients $y_{R\cup S}$ for the fixed marked set $S$, $|R|=q-s$, $R\cap S=\varnothing$. It commutes with the marked factors. Its norm on $\mathcal H_q$ is at most $\binom qs^{1/2}$ times the Euclidean norm of that slice. The marked factors have norm at most $2^l$, producing $l$ holes after these operations. Final creation costs at most $\binom{q+l}l^{1/2}\|x\|$. The sum of squared slice norms over $S$ of size $s$ is $\binom qs\|y\|^2$, with at most $2^s l!$ ordered lists per set of nonzero contribution (choose which sites occur twice and order the slots). Thus up to an absolute exponential in $l$, the bound is
+$\sum_{s\le\min(q,l)} \binom qs\sqrt{l!\binom{q+l}l}\le 2^l(q+l+1)^{3l/2}$. This proves \eqref{eq:commreg} for \eqref{eq:kxv} including the scalar term.
+
+\begin{lemma}[Proved, mixed differences]\label{lem:regweak}
+Fix $v$ of norm one in $\mathcal H_j$ and $x\in\mathcal H_j$. Define $v_T=b_T v$ and
+\[
+ g(T)=\ip{v_T}{b_T x}/\|v_T\|^2
+\]
+when $v_T\ne0$, zero otherwise. For $r\ge1$,
+\begin{equation}\label{eq:regweak}
+ \left(\sum_{I\in[m]^r}\|v_I\|^2
+ \left|\sum_{T\subseteq I}(-1)^{r-|T|}g(T)\right|^2\right)^{1/2}
+ \le r![C(j+r+1)^{3/2}]^r\|x\|.
+\end{equation}
+\end{lemma}
+\begin{proof}
+We first do real parts. Define $\xi_\varnothing=x$. Recursively on a nonempty list $S$ put
+\[
+ \xi_S=-\sum_{T\subsetneq S} (\partial_{S\setminus T} K_T)v_T.
+\]
+At every list $S$, including the empty one, choose $\alpha_S=\Re\ip{v_S}{\xi_S}/\|v_S\|^2$ and $K_S=K(\xi_S-\alpha_S v_S,v_S/\|v_S\|)/\|v_S\|$ if $v_S\ne0$. For $v_S=0$ set both zero. We claim for every $S$ with $v_S\ne0$
+\begin{equation}\label{eq:regrecur}
+ b_S x=\left(\sum_{T\subseteq S}(\alpha_T+K_T)\right)v_S .
+\end{equation}
+Indeed expand each $K_T b_{S\setminus T}v_T$ by commuting through the creations, using
+$K b_J=\sum_{A\subseteq J} b_{J\setminus A}\partial_A K$.
+The coefficient multiplying $b_{S\setminus R}$ for $R\subseteq S$ is $(\alpha_R+K_R)v_R+\sum_{T\subsetneq R}(\partial_{R\setminus T}K_T)v_T$. At $R=\varnothing$ this is $x$. By induction all nonempty proper coefficients vanish, and the full coefficient vanishes by construction when $v_S\ne0$. If $v_S=0$, commutativity alone need not imply $b_S x=0$. In that case \eqref{eq:regrecur} need not hold. We use it \emph{only} when $v_S\ne0$, for which every sublist is nonzero and the induction applies. Thus for nonzero $v_I$ the mixed difference of $\Re g$ is $\alpha_I$ by taking real inner products in \eqref{eq:regrecur} and using inclusion-exclusion.
+
+Set $M_l=(\sum_{S\in[m]^l}\|\xi_S\|^2)^{1/2}$. The normalization in $K_T$ cancels when applied in the commutator to $v_T$. Equation~\eqref{eq:commreg} and the triangle inequality give
+\[
+ M_l\le\sum_{u=1}^l\binom lu[C(j+l+1)^{3/2}]^u M_{l-u}.
+\]
+Expanding over compositions of $l$ (at most $2^l$) and bounding the product of binomials by $l!$ gives $M_l\le l![C(j+l+1)^{3/2}]^l\|x\|$ after increasing $C$. This bounds the left side for real parts, since $\|v_I\||\alpha_I|\le\|\xi_I\|$. Use $ix$ for the other part.
+\end{proof}
+
+\subsection{Triangular coordinates for measured polynomials}
+Let $\mathcal E_j$ be measured degree $j$ tensored with $\mathcal H_j$ and $\mathcal E=\bigoplus_{j=0}^n\mathcal E_j$. These are the balanced coordinates. We identify a vector of $\mathcal E_j$ with a symmetric array $X_I\in\mathcal H_j$, $I\in[m]^j$, with squared norm $\sum_I\|X_I\|^2$, via
+\[
+ X\longmapsto \frac1{\sqrt{j!}}\sum_I c_I^*|0\rangle\otimes X_I,
+ \qquad c_I^*=\prod_{i\in I} c_i^* .
+\]
+This is an isometry by the permanent of the Kronecker deltas. Let $P$ act on each $X_I$ by orthogonal projection onto the line of $\phi_I$ (zero if $\phi_I=0$). Denote the degree projectors on $\mathcal E$ by $\Pi_j$.
+
+For $r\ge1$ and $j\ge r$, the degree $j$ to $j-r$ block satisfies
+\begin{equation}\label{eq:regadj}
+ \|\Pi_{j-r}\operatorname{ad}_{H}^r(P)\Pi_j\|
+ \le r![C(j+1)^2]^r,\qquad \operatorname{ad}_H(P)=[H,P].
+\end{equation}
+Indeed take the adjoint and consider $j-r$ to $j$ by creations. Each creation appends a simultaneous output index $i$ and $b_i$, with the usual square-root degree factor and symmetrization over all positions. Postpone symmetrization to the end, since a projection on a list is symmetric in its positions and commutes with permutations of them. More explicitly one first fixes the old $j-r$ slots and the $r$ new slots, averages over permutations of the new slots before deciding which lie inside $P$, then averages over all $j$ slots. The resulting signed sum before the last average for a fixed old list $J$ and new list $I$ is, up to overall sign and factor $\sqrt{j!/(j-r)!}$,
+\[
+ \sum_{T\subseteq I} (-1)^{r-|T|} b_{I\setminus T} P_{J+T} b_T X_J,
+\]
+where $+$ denotes concatenation. The binomials of the commutator expansion are exactly the numbers of subset choices. If $\phi_J=0$ the sum vanishes. Otherwise this is $b_I v$ times the mixed difference in Lemma~\ref{lem:regweak} with $v=\phi_J/\|\phi_J\|$, $x=X_J$. The identity holds also for $b_Iv=0$, since then every term is zero. Summing squared norms, using contractivity of averaging, and absorbing the square-root factor proves \eqref{eq:regadj}.
+
+Define the invertible map
+\begin{equation}\label{eq:regW}
+ W=d^n e^{z H^*}e^{-\lambda H},\qquad \lambda=\frac{z}{1+z^2}.
+\end{equation}
+For $F=f(\widehat n)\Psi$ with real $f$ orthogonal in $L^2(p_t)$ to polynomials of degree through $k$, we have
+\begin{equation}\label{eq:regpnull}
+ \ip{W e^{\lambda H}P e^{-\lambda H}X}{F}=0\qquad (X\in\mathcal E_j,\ j\le k).
+\end{equation}
+In fact $P e^{-\lambda H}X$ is a sum of terms $c_I^*|0\rangle\otimes\phi_I$ of degrees at most $j$. Applying $d^n e^{z H^*}$ gives $z^{-|I|} c_I^* c_I\Psi$, since $c_i\Psi=z b_i\Psi$. The latter operator $c_I^* c_I$ is a falling-factorial count polynomial. Orthogonality applies to complex linear combinations as well. The conjugated projection in \eqref{eq:regpnull} has diagonal $P$ and degree-lowering blocks of norms at most
+\begin{equation}\label{eq:regplower}
+ (C(j+1)^2 |z|)^r\quad\text{for a drop by }r\ge1,
+\end{equation}
+by the finite commutator expansion and \eqref{eq:regadj}.
+
+We record the uniform conditioning of $W$ at low degree. Analytic estimates in the next arguments use complex $z$ near zero, with $d(0)=1$ and the same analytic coefficients in place of complex conjugates of $z$. In the measured input basis, let $R$ be the tensor product of the maps $d\left(\begin{smallmatrix}1&-z\\z&1\end{smallmatrix}\right)$ on $|00\rangle,|11\rangle$, acting identically elsewhere. For real $z$ this is a unitary. It preserves balance, as do all factors of $W$.
+The transform $\widetilde W=R^{-1}W$ is a tensor product with local factors
+\[
+ R_a^{-1}\, d(1+z a_a^* B_a)(1-\lambda a_a B_a^*).
+\]
+Other, initially vacant measured modes are unchanged. This maps the local vacuum to itself and $|11\rangle$ to $d^2|11\rangle$, with no mixing. The latter follows because the coefficient of $\psi$ in $d|11\rangle$ is $d^2 z=\lambda$. At local measured number minus spin number $s=-1$ the multiplier is $d$. At $s\ge1$ the basis is $|s,0\rangle,|s+1,1\rangle$, with matrix
+\[
+ d\begin{pmatrix}1&-\lambda\sqrt{s+1}\\
+ z\sqrt{s+1}&1-z\lambda(s+1)\end{pmatrix}.
+\]
+In particular, each site which is off the local vacuum stays off, in both directions. We call its index active in a tensor basis vector. On a fixed support of at most $D$ active sites and fixed local differences with total positive difference at most $D$, $\widetilde W$ and its inverse differ from the identity by at most $C D\sqrt{D+1}\,|z|$ for $|z|\le 1/[C(D+1)^{3/2}]$. This follows by multiplying the bounds $1+C\sqrt{D+1}|z|$ on the matrices and their inverses and telescoping. The orthogonal direct sum over the support and difference patterns has the same bound. Throughout, active sites include any nonempty initially vacant measured mode. In balanced degree $j$ there are at most $2j$ active sites and total positive difference at most $j$. Thus for real $z$ sufficiently small on this scale, $\|W\Pi_j\|\le2$, independently of $m,n$. Moreover the Taylor coefficient of order $u$ in $\widetilde W$ or its inverse changes measured degree by at most $u$, by the local matrices.
+
+\subsection{A second orthogonality relation}
+Put $D_i=c_i-z b_i$, and $D_i^*=c_i^*-z b_i^*$, using the analytic interpretation just described off the real axis. Then for all real functions $f$ on counts,
+\begin{equation}\label{eq:regdiff}
+ D_I F=z^j(\Delta_I f)(\widehat n)\, b_I\Psi,\qquad
+ (\Delta_i f)(Y)=f(Y+e_i)-f(Y),\qquad j=|I|.
+\end{equation}
+Indeed $D_i\Psi=0$, $c_i f(\widehat n)=f(\widehat n+e_i)c_i$, and the $b_i$ commute with each other. Values beyond the support can be assigned arbitrarily to $f$, since the formula is multiplied by the corresponding spin vector.
+
+For $X\in\mathcal E_j$ with $PX=0$, put $v_I=\phi_I/\|\phi_I\|$ when nonzero. Define
+\[
+ L_I(X_I;z)=K(X_I,v_I)\,d^n e^{zH^*}|0,v_I\rangle
+ \quad\text{if }\phi_I\ne0.
+\]
+When $\phi_I=0$ use $L_I=d^n e^{zH^*}|0,X_I\rangle$ instead. Set
+\begin{equation}\label{eq:regC}
+ \mathcal C_j(X;z)=\frac1{\sqrt{j!}}\sum_I D_I^* L_I(X_I;z).
+\end{equation}
+For real $z$, $\Re\ip{\mathcal C_j(X;z)}{F}=0$. In \eqref{eq:regdiff} the right side is zero for a forbidden $I$. For all other lists the real part vanishes since $b_I\Psi=\|\phi_I\|d^n e^{zH^*}|0,v_I\rangle$, and the real diagonal function of measured counts commutes with the skew-Hermitian spin operator $K$. This step needs no polynomial orthogonality of $f$.
+
+\begin{lemma}[Proved, uniform control of the second relation]\label{lem:regC}
+For $j\ge1$, there is an expansion
+\begin{equation}\label{eq:regCcontrol}
+ \begin{gathered}W^{-1}\mathcal C_j(X;z)=X+\sum_{u\ge1}z^u A_{ju}X,\qquad
+ \|A_{ju}X\|\le[C(j+1)^2]^u\|X\|,\\
+ \Pi_l A_{ju}=0\ \text{if } |l-j|>u\ \text{or }l>6j .\end{gathered}
+\end{equation}
+The coefficients act real linearly on $\ker P$ in degree $j$. Convergence holds at least for $|z|<1/[C(j+1)^2]$.
+\end{lemma}
+\begin{proof}
+The constants in the proof are independent of the two mode counts and of $j$. We track powers of $j$ because they determine the range of accuracies accessible without an exhaustive sum.
+
+For any unit $v$ of $j$ holes,
+\[
+ R^{-1}d^n e^{zH^*}|0,v\rangle=d^j|0,v\rangle
+\]
+by the two local columns on $|00\rangle$ and $|01\rangle$. For an allowed list we must next apply $R^{-1} K R$. It suffices to handle a product $B(x)B(y)^*$ with $x,y$ on $j$-subsets. In $R^{-1} B(y)^* R$ the action of a selected site is
+\[
+ |00\rangle\mapsto zd|10\rangle,\qquad
+ |01\rangle\mapsto d(|00\rangle-z|11\rangle).
+\]
+Consequently the result on $|0,v\rangle$ is a sum of mutually orthogonal configurations. Label them by disjoint sets $P',Q',E'$ with entries $|10\rangle,|01\rangle,|11\rangle$, respectively, and vacuum elsewhere. Write $|P'|=|Q'|=r$, $|E'|=e$, $a=r+e\le j$. Both photon and spin numbers equal $a$. The coefficient is
+\[
+ d^j z^a(-1)^e
+ \sum_{|H'|=j-a}\overline{y_{H'\cup E'\cup P'}}\,v_{H'\cup E'\cup Q'} ,
+\]
+summing over disjoint $H'$. The sum over common sites may erase many active sites. Cauchy--Schwarz in $H'$ controls this without a factor in $n$. In detail, square the norm after taking out $d^j z^a$. Bound each squared scalar sum by a product of the two squared slice norms. In summing these products over $P',Q',E'$ with given sizes, a fixed pair of squared entries on $j$-subsets occurs at most $[\binom ja\binom ae]^2$ times, by selecting $a$ marked sites in each and designating the $e$ shared ones. Summing the resulting norm bounds over $e$ shows that for each $a$ the vector before the factor $d^j z^a$ has norm at most
+\begin{equation}\label{eq:anncost}
+ 2^a\binom ja\|y\|.
+\end{equation}
+
+We give the counting for $R^{-1} B(x)R$ as well. On the four possible local inputs at any chosen site of its $j$-subset the action is
+\[
+ |00\rangle\mapsto d|01\rangle,\qquad
+ |10\rangle\mapsto d(|11\rangle+z|00\rangle),\qquad
+ |01\rangle\mapsto0,\qquad
+ |11\rangle\mapsto -zd|01\rangle .
+\]
+At fixed $a$ let $g$ be the number of erased $|10\rangle$ sites and $l$ the number of changed $|11\rangle$ sites, $g+l\le a$. After the scalar $d^j z^{g+l}$ is removed, the norm of this operation on a vector $u$ supported on the configurations just described is at most
+\begin{equation}\label{eq:crecost}
+ [C(j+1)]^{(a+g)/2}\|x\|\|u\|.
+\end{equation}
+Here and in this counting proof $C$ may increase. To verify the estimate, fix $r,e$ and fix an output configuration. Its $|10\rangle$ sites have remained unchanged. Its $|11\rangle$ sites, at most $a$, were unchanged or came from $|10\rangle$. Its $|01\rangle$ sites, at most $j+a$, all came from vacuum except for $r$ unchanged sites and $l$ sites which were $|11\rangle$. Consequently at most $2^a\binom{j+a}{r+l}2^{r+l}\le [C(j+1)]^a$ assignments of previous types are possible on the nonvacuum output, since $r+l\le a$. Each assignment determines the selected creation sites $S$ on that support and the old configuration there. The only unspecified sites are the $g$ erased ones, a set $G$ outside the output support. Bound the squared sum over $G$ using Cauchy--Schwarz by the product of the sum of $|x_{S\cup G}|^2$ and the sum over $G'$ of the squared entries of $u$ with $|10\rangle$ on $G'$ and the specified old configuration elsewhere. Use Cauchy--Schwarz over the assignments as well, paying their number. On summing over outputs and assignments a fixed pair of squared entries occurs at most $\binom jg\binom ag$ times. One chooses the erased sites in the creation subset and in the old $|10\rangle$ set independently. Removing those sites from both entries determines the output and assignment uniquely, since on the remaining sites the action with no erasures is deterministic. This proves \eqref{eq:crecost}, also after summing over $r,e$ at fixed $a$ and increasing $C$ (at $a=0$ the action has norm $\|x\|$).
+
+Combining \eqref{eq:anncost} and \eqref{eq:crecost} gives a cost at most $C^{a+g+l}(j+1)^{3a/2+g/2}\|x\|\|y\|$ at displayed order $a+g+l$. Include the initial factor $d^j$ and both local factors $d^j$. The order-$b$ Taylor coefficient of $d^{3j}$ is at most $[C(j+1)]^{b/2}$ by the binomial series. The number of assignments of the nonnegative orders with a given sum $u\ge1$ costs at most $C^u$. The three products in \eqref{eq:kxv} therefore give for the order-$u$ coefficient in $R^{-1}L_I$ a norm at most
+\[
+ [C(j+1)^{3/2}]^u\|X_I\| ,
+\]
+with measured degree at most $u$ and at most $3j$ active sites. This holds for forbidden lists by the simpler $d^j$ formula. In both cases the constant coefficient is $|0,X_I\rangle$. The measured number before and after the creation step cannot increase in that step, by the four local actions displayed above.
+
+It remains to insert the $j$ factors $R^{-1} D_i^* R$. Unitarily rotate the free index of each insertion to the measured input basis. The vector family in the free indices retains its sum of squared norms. The insertions become the single-site maps
+\[
+ T_a(z)=R_a^{-1}(a_a^*-z B_a^*)R_a
+\]
+on occupied sites and $a_a^*$ on all other sites. These maps have \emph{zero vacuum row}. Indeed $\langle\psi|(a_a^*-z B_a^*)=0$ for real $z$, and the analytic identity extends near zero. The order-zero operator is $a_a^*$ and the order-$v$ term changes measured degree by at most $1+v$ and at least $1-v$. This holds by counting the off-diagonal rotations for $a_a^*$ and using the explicit power of $z$ on $B_a^*$. In fact the output degree per insertion increases by at most two since the charge increase is one and the spin number per site changes by at most one.
+
+On a family of vectors with at most $l$ measured photons, ordinary insertion $\{u_a\}\mapsto\sum_a a_a^*u_a$ has norm at most $\sqrt{l+1}$ by the adjoint number identity. For an order-$v\ge1$ insertion the norm on the families here is at most $C^v\sqrt{j+1}$. In fact the local Taylor coefficient has norm at most $C^v$, since the difference $R_a^{-1}a_a^* R_a-a_a^*$ involves $a_a^*$ only on the first few levels, and the rotated $B_a^*$ is bounded on $|z|\le1/2$. The coefficient still has zero vacuum row. Before and after each insertion there are at most $4j$ active sites. At each output support the inserted index has to be among them, so Cauchy--Schwarz costs $4j$ in squared norm. Summing over the orthogonal supports for each fixed index gives the asserted bound.
+
+In a contribution of total order $u$ the measured degree before insertion $l+1$ is at most $l+u$. Divide each insertion by $\sqrt{l+1}$ to supply $1/\sqrt{j!}$. The product of costs of ordinary insertions is at most $\binom{j+u}u^{1/2}\le(j+1)^{u/2}$. If the initial coefficient has order $u_0\le u$, the positive-order insertions cost at most $[C\sqrt{j+1}]^{u-u_0}$. There are at most $(j+1)^{u-u_0}$ ways to distribute their orders (assign each unit to an insertion). Thus together with the initial coefficient, summing also over $u_0$, the norm is bounded by $[C(j+1)^2]^u\|X\|$ for $u\ge1$. The estimates apply in sequence to the uncontracted family indices using the sum of squared norms at each step. The final coefficient has measured degree in $[j-u,j+u]$, by the lower and upper change bounds and the nonnegative initial degree. The constant term is exactly $X$ by the array isometry.
+
+Finally apply $\widetilde W^{-1}$ to $R^{-1}\mathcal C_j$. The support stays within $4j$ active sites and the result is balanced, hence has measured degree at most $4j$. On these patterns the Taylor coefficient of order $u\ge1$ of $\widetilde W^{-1}$ has norm at most $[C(j+1)^{3/2}]^u$ by the earlier matrix bounds and Cauchy's inequality. It changes degree by at most $u$. This proves \eqref{eq:regCcontrol} with room in the support bound.
+\end{proof}
+
+\subsection{Proof of the prediction theorem}
+\begin{proof}[Proof of Theorem~\ref{th:regpred}]
+Let $f$ be real of unit $L^2(p_t)$ norm orthogonal to all polynomials of degree at most $k$. Put $F=f(\widehat n)\Psi$, $y_l=\|\Pi_l W^*F\|$ with $y_l=0$ for $l>n$. For real $z$ sufficiently small as in the theorem, $y_l\le2$ for $l\le6k$ by the local estimates for $W$, and $y_0=0$ since $W|0,0\rangle=\Psi$. For $1\le j\le k$, \eqref{eq:regpnull} bounds the norm of the projection onto $P$ of $\Pi_j W^*F$ by $\sum_{r=1}^j q^r y_{j-r}$, where $q=C(k+1)^2 z$ is as small as needed. The real orthogonality in \eqref{eq:regC} and Lemma~\ref{lem:regC} bound the norm of its complementary projection by
+\[
+ \sum_{u\ge1}q^u \sum_{0\le l\le6k:\ |l-j|\le u} y_l .
+\]
+Here the norm of the complementary vector is attained by its real inner product with a unit vector in the same space. The sum of the two bounds is at most $4q y_j+4\sum_{l\ne j,\,0\le l\le6k} q^{|l-j|} y_l$ for $q\le1/2$. Taking $q\le1/256$, this gives
+\begin{equation}\label{eq:regbarrier}
+ y_j\le2(64 q)^{k+1-j}\qquad(1\le j\le k).
+\end{equation}
+Indeed set $a_j=2(64q)^{\max(0,k+1-j)}$ and take the largest ratio $y_j/a_j$ on $0\le j\le6k$. If it exceeds one it occurs in $1,\ldots,k$. Dividing the inequality there by $a_j$ bounds that ratio by itself times at most $4q+4\sum_{r\ge1}(64^{-r}+q^r)<1$, a contradiction.
+
+For the observable $b_i^*b_i$ acting on the spins, write $Z=W^{-1} b_i^* b_i\Psi$. It has degree at most two, with
+\[
+ \|\Pi_l Z\|\le C h_i z^l\qquad(l=0,1,2).
+\]
+For a direct verification, in $R^{-1} b_i^* b_i R|0,0\rangle$ a diagonal site $a$ gives $|V_{ia}|^2$ times $d^2(|00\rangle-z|11\rangle)$ there. An off-diagonal pair $a\ne b$ gives $\overline{V_{ia}}V_{ib}z d^2$ times $|10\rangle_a |01\rangle_b$, with vacuum elsewhere. The ordered pair patterns are mutually orthogonal. The local inverse matrices for $\widetilde W$ preserve the vacuum and active sets, and increase the degree of such a pair from one to two only with a factor $O(z)$. This proves the bound. Therefore
+\[
+ |\E_{p_t} f w_i|=|\ip{b_i^*b_i\Psi}{F}|
+ \le C h_i(z y_1+ z^2 y_2).
+\]
+Use \eqref{eq:regbarrier} (or $y_2\le2$ when $k=1$) and $z\le\sqrt{2t}$. Taking the supremum over $f$ proves \eqref{eq:regpred} by real Hilbert space duality. If the orthogonal complement is zero the error is zero directly.
+\end{proof}
+
+\subsection{Bit algorithm and the law of ordered prefixes}
+\begin{proof}[Proof of Theorem~\ref{th:regress}]
+For now assume exact rational complex $U$. Draw the total $N$ with the binomial $(n,\eta)$ law. At step $j$ starting at zero, use $h_i/n$ if $j=0$. For $1\le j<n$ take $t_j=j/n$. Precompute real least-squares polynomials $q_{ij}$ of degree through $k$ for the functions $w_i$ in $L^2(p_{t_j})$. At a history $Y$ of length $j<N$ draw the next label using weights $\max(0,q_{ij}(Y))$, normalized, with any fixed label used if all vanish. Return the counts at $N$. Thus $N=0$ gives the vacuum. This is a classical order of sampling. No intermediate optical measurement is used.
+
+At size $j$, let $e_j$ be the expected one-step TV under the \emph{true} prefix law. Clipping and normalization bound this by $\sum_i\E|w_i-q_{ij}|/(n-j)$, also when every weight vanishes. For $t=t_j$, the size $j$ is a mode of the binomial $(n,t)$ law and has probability at least $1/(n+1)$. Thus the conditional mean error in each coordinate is bounded by $\sqrt{n+1}$ times the norm in \eqref{eq:regpred}. Since $\sum_i h_i=n$, we get for all $1\le j<n$
+\[
+ e_j\le\frac{n\sqrt{n+1}}{n-j}
+ \big[C(k+1)^2\sqrt{j/n}\big]^{k+1}.
+\]
+Outside the small-$t$ range increase the absolute constant to make this follow from $e_j\le1$. The order of the ideal photons is independent of $N$. By telescoping conditional kernels at fixed $N$, then averaging, the total error is at most
+\[
+ \E\sum_{j<N}e_j
+ \le n^2\sqrt{n+1}\,[C(k+1)^2]^{k+1} \E (N/n)^{(k+1)/2}.
+\]
+For $r=(k+1)/2\ge1$ one has $\|N\|_r\le C(n\eta+r)$. Indeed $\E e^N\le e^{(e-1)n\eta}$ gives $\Prob(N>(e-1)n\eta+s)\le e^{-s}$ for $s\ge0$. The positive part above this shift has $\lceil r\rceil$-th moment at most $\lceil r\rceil!$ by integration. The triangle inequality and monotonicity of moment norms prove the bound. This yields the second term of \eqref{eq:reger}.
+
+To compute the projections, use the basis $Y_{\underline S}=\prod_i \fall{Y_i}{S_i}$ for multiplicity vectors $|S|\le k$. The two required identities are
+\begin{equation}\label{eq:regmom}
+ \E_{p_t} Y_{\underline S}=t^{|S|} p(S),
+ \qquad
+ \E_{p_t} w_i(Y) Y_{\underline S}=(1-t)t^{|S|}p(S+e_i).
+\end{equation}
+The first follows from the fixed-size law of a uniformly chosen sublist (or normal ordering). For the second, use $p_t(Y)w_i(Y)=\frac{1-t}t(Y_i+1)p_t(Y+e_i)$, also when the left side is zero since a forbidden list stays forbidden on extension. Products of two basis polynomials expand by choosing common slots, with coefficients $\prod_i\binom{S_i}{R_i}\binom{T_i}{R_i}R_i!$ on $Y_{\underline{S+T-R}}$ for $R\le S,T$. All spin squared norms needed through order $2k$ can be computed by multiplying the creation polynomials on subsets in $(m+1)^{O(k)}$ operations. The Gram equations are consistent even when singular, since a polynomial of zero norm has zero inner product with $w_i$. Choose any solution by rational elimination. Taking a common input denominator, each moment entry has bit length polynomial in the rational input lengths and $m,n$, by the displayed finite sums and products. Minor bounds for elimination give bit length polynomial in these lengths and the matrix dimension, which is at most $(m+1)^{O(k)}$. The same time bound holds for evaluation and normalization.
+
+For general descriptions, replace $U$ by an exactly unitary rational matrix to operator accuracy $\delta/(4n)$, and use finite random bits to draw each distribution to TV at most $\delta/(4(n+1))$. The latter follows by rounding the cumulative probabilities on a dyadic grid of mesh at most $\delta/(8(m+1)(n+1))$. For the former use the following Cayley construction. The $m+1$ phases $(1+ir)/(1-ir)$ for integers $0\le r\le m$ have pairwise distance at least $2/(1+m^2)$. For one phase the rotated unitary $A$ has all eigenvalues at distance at least $1/(2+2m^2)$ from $-1$. Test rational approximations to the determinants of $I+A$ to find a phase with determinant magnitude at least half $(2+2m^2)^{-m}$. This uses polynomial precision by the determinant expansion or multilinearity. The inverse norm is at most $2^m(2+2m^2)^m$ by the other singular values. Approximate the Cayley coordinate with rational arithmetic on rounded entries, using polynomial guard precision by the inverse difference identity, and skew-symmetrize by conjugate transpose. Apply the inverse Cayley map exactly and undo the phase. The inverse map has operator Lipschitz constant two on skew-Hermitian matrices by the same identity. All bit lengths are polynomial in $m,L,\log(2/\delta)$. The $n$-fold state perturbation and the random-bit errors sum to at most $\delta$ by the coupling and tensor bounds of Section~\ref{sec:basic}. The proof of prediction uses the rounded device itself and requires no continuity estimate for the regression coefficients.
+
+Finally, for fixed $A_0$ a sufficiently large constant $k$ gives the desired error at $\eps\ge n^{-A_0}$ for all sufficiently large $n$, using $\delta=\eps/2$. For the longer accuracy range fix $\beta<\beta'<\min(\chi/4,1/5)$ and $0<\theta<\min(\chi/2-2\beta', (1-5\beta')/2)$. Constants internal to the algorithm can be chosen rational with slack. For $k\le n^{\beta'}$ the bracket in \eqref{eq:reger} is at most $n^{-\theta}$ for all large $n$. Use $k=\lceil(4+\log(2/\eps)/\log n)/\theta\rceil$, rounding upwards by at most an absolute constant if needed. This lies in the indicated range and $(m+1)^{O(k)}$ is polynomial in $n,1/\eps$ for $m\le n^{B_0}$. For bounded exceptional $n$ use exact enumeration on the rounded device, costing $(m+1)^{O(n)}$ times a polynomial. Equivalently, the algorithm can use explicit enlarged constants throughout the estimates and fall back to enumeration when the indicated sufficient bound fails. This proves all stated guarantees.
+\end{proof}
+
+\subsection{A converse for count-polynomial prediction}
+\begin{proposition}[Proved, sharp transmission power]\label{prop:regsharp}
+For each $k\ge2$ there is a device with $m=n=k+1$ and a port of $h_i=1$ such that for all $0<t<1$,
+\[
+ \inf_{\deg q\le k}\|w_i-q\|_{L^2(p_t)}
+ \ge [c\sqrt{t(1-t)}]^{k+1},
+\]
+for an absolute $c>0$. In $L^1(p_t)$ the lower bound $[c t(1-t)]^{k+1}$ holds. The bounds persist upon adjoining any number of independent occupied or vacuum modes. Thus the transmission power in Theorem~\ref{th:regpred} cannot be increased even at a fixed degree with arbitrary degree-dependent prefactors. At fixed transmission below one, uniformly predicting these weights to inverse-polynomial mean error by count polynomials requires logarithmic degree in the worst case. This is a restriction on prediction by this function class.
+\end{proposition}
+\begin{proof}
+Put $r=k+1=n$, $b=1/(3r)$, and choose a unit output row with squared moduli $(1+2r)b,b,\ldots,b$. Complete it by a real reflection acting on the vector of positive square roots, which gives a description in the stated model. On a history of $j$ repetitions of just this port,
+\[
+ p(j e_i)=(j!)^2 b^j\binom rj(1+2j),\qquad
+ w_i(j e_i)=b(j+1)(r-j)\frac{2j+3}{2j+1}\quad(0\le j\le r).
+\]
+Indeed the degree-$j$ elementary symmetric sum includes the exceptional coordinate in a fraction $j/r$ of all products, and the repeated creation gives amplitude factor $j!$. Polynomial division writes the last expression as a quadratic plus $b(r+1/2)/(2(j+1/2))$. Its order-$r$ forward difference at zero therefore has absolute value
+\[
+ \frac{b(r+1/2)}2\int_0^1 x^{-1/2}(1-x)^r\,dx\ge \frac1{6(r+1)}.
+\]
+The difference for any degree-$k$ polynomial restricted to these histories vanishes. Thus at one of the $r+1$ histories its error is at least $1/(6(r+1)2^r)$. Each of these histories has probability
+\[
+ (1-t)^{r-j} t^j\fall rj\,b^j(1+2j)
+ \ge [t(1-t)/(3e)]^r
+\]
+since $r!\ge(r/e)^r$. This proves the two estimates, reducing $c$ to absorb the prefactors. With extra independent modes the exact ratio is unchanged, and conditioning on their counts leaves the same polynomial degree bound on the block. Apply the result to $k$ growing as a sufficiently small constant times the logarithm of the total size and pad the block. This gives the stated worst-case necessity.
+\end{proof}
+
+\setcounter{section}{37}
+\section{Inverse-polylogarithmic transmission on arbitrary interferometers}\label{sec:newton}
+Direct summation over ordered lists of at most $k$ observed positions can cost $n^{O(k)}$, even after reducing questions of probability ratios to small spin spaces. We can remove the growing exponent of $n$ altogether. The resulting range includes transmissions going to zero more slowly than every fixed inverse power of $n$. We use natural logarithms.
+\begin{theorem}[Proved, all devices, inverse polylogarithmic transmission]\label{th:newton}
+There is an absolute effectively bounded $C$ and a uniform classical bit sampler for all $1\le k\le n$, with
+\[
+ K=k+2,\qquad N=\max\{n,K^K\},
+\]
+of cost $N^C\poly(m,L,1/\delta)$, with unconditional error at most
+\begin{equation}\label{eq:newtonrate}
+ \delta + N^C (\eta+K/n)^{(k+1)/2}.
+\end{equation}
+Here $0<\delta<1$ is a rational bit and estimation tolerance. In particular there is an absolute positive integer $B$ for which there is a fully polynomial sampler at TV $\eps$ whenever
+\begin{equation}\label{eq:ntuniform}
+ \eta\le Z^{-B},\qquad
+ Z=\max\{2,\lceil\log_2((n+1)/\eps)\rceil\}.
+\end{equation}
+For every fixed $A>0$ this includes, with bounded exceptional sizes handled separately,
+\[
+ \eta\le (\log n)^{-B-1},\qquad
+ \eps\ge n^{-A},\qquad n\ge3 .
+\]
+There is no promise on the input columns or the ideal distribution. The $\eta$ of this statement can be input as a rational.
+\end{theorem}
+The cost is $(k+2)^{O(k)}$ times a fixed polynomial in the other parameters. Even ignoring constants the result does not give a fixed positive transmission. The three ingredients are interpolation on actual small histories, a moment bound for lists of interacting groups of detections, and a randomized contraction of connected sums. We include details of the computation because bounds for the exact polynomial alone would not imply the time estimate. Constants in $O(\cdot)$ below are absolute.
+
+\subsection{Interpolation in the observation slots}
+Keep the notation of Section~\ref{sec:regress}. For $h_i>0$ set $f_i=w_i/h_i$. Thus $0\le f_i(Y)\le |Y|+1$ by the creation bound. On a count list $Y$ treat its slots as distinct, writing $Y_T$ for the labels in a subset $T$ of those slots. Define
+\begin{equation}\label{eq:newton}
+ Q_i(Y)=\sum_{\substack{S\subseteq Y\\ |S|\le k}}
+           \sum_{T\subseteq S}(-1)^{|S|-|T|} f_i(Y_T).
+\end{equation}
+As before a zero probability gives value zero for the ratio. This is a real count polynomial of degree at most $k$, independent of $t$, and it equals $f_i$ for $|Y|\le k$ by inclusion-exclusion. On a true history all sublists have nonzero probability by commutativity. We will need the following estimate and computation.
+\begin{proposition}[Proved in Sections~\ref{sec:lists}--\ref{sec:tour}]\label{prop:newton}
+Uniformly for $0\le t\le1$,
+\[
+ \|Q_i\|_{L^2(p_t)}\le N^{C}.
+\]
+For a rational unitary and any integer $P_0\ge N$ there is a real estimator $Z_i(Y)$ costing $P_0^{C}\poly(m,L)$ worst-case bit operations, with $L$ here including the rational description. At each true fixed prefix size $j\le n$ it satisfies
+\begin{equation}\label{eq:newtonest}
+ \E |Z_i|^2\le P_0^{C},\qquad
+ \E_Y|\E[Z_i\mid Y]-Q_i(Y)|\le P_0^{-8}.
+\end{equation}
+The initial norm estimate also holds for arbitrary complex unitaries.
+\end{proposition}
+Simply bounding the summands in \eqref{eq:newton} separately would cost a power of $n$ proportional to $k$ and give no such improvement.
+
+\subsection{From the norm estimate to prediction}
+Here is the analytic step needed for interpolation. Let $P_{k,t}$ denote least-squares projection on degree at most $k$ under $p_t$, also allowing complex polynomials. For real data the projection is real. The function
+\[
+ D(z)=\|P_{k,t} f_i\|_{L^2(p_t)}^2,\qquad t=z^2/(1+z^2)
+\]
+on $0<z<1/(C K^2)$ extends analytically across zero to $|z|<1/(C K^2)$, bounded by an absolute constant. This does not require a lower bound on any list probability.
+
+To prove it use $P,H,R,\widetilde W$ of Section~\ref{sec:regress}. Let $\mathcal D$ be the range of $P$ in grades through $k$ and write
+\[
+ M(z)=\widetilde W e^{\lambda H}P e^{-\lambda H}\big|_{\mathcal D},
+ \qquad
+ v(z)= R^{-1}b_i^*b_i \Psi/h_i.
+\]
+For real positive $z$ the range of $M$ is the span of $R^{-1}q(\widehat n)\Psi$ for all such polynomials $q$. Indeed $P e^{-\lambda H}$ restricted to $\mathcal D$ is triangular with identity diagonal, hence onto $\mathcal D$, and applying $d^n e^{zH^*}$ to this space gives exactly the falling-factorial span by \eqref{eq:regpnull} and its proof. Forbidden monomials vanish on the measured law. In these coordinates projecting $v$ gives the desired projection of the conditional expectation $f_i$ by \eqref{eq:nextreg}. By \eqref{eq:regplower}, summing the norms of the block drops, and the local estimates after \eqref{eq:regW}, $M(z)$ is within $1/10$ of the inclusion on the indicated complex disk after choosing $C$ large. The one- and two-site formula in the proof of Theorem~\ref{th:regpred} shows that $v(z)$ is analytic with uniformly bounded norm there. With $M^\#(z)=M(\bar z)^*$ and the same operation on $v$, the analytic expression
+\[
+ v^\# M (M^\# M)^{-1} M^\# v
+\]
+is therefore bounded and equals $D$ on the real interval. The inverse follows by a Neumann series about the identity.
+
+The polynomial $J(t)=\E_{p_t}(Q_i^2-2f_i Q_i)$ has degree at most $2k+1$ by \eqref{eq:regmom}. It is bounded by $N^{C}$ on $[0,1]$ by Proposition~\ref{prop:newton} and the pointwise bound on $f_i$. Thus it is bounded by $N^{C'}$ on $|t|\le1$ by interpolation at $2k+2$ equidistant points of $[0,1]$, at a cost of at most $(C K)^{C K}$. For real small $z>0$,
+\[
+ J(t)+D(z)=\|Q_i-P_{k,t} f_i\|_2^2\le \|Q_i-f_i\|_2^2=O_{n,k}(t^{k+1})
+\]
+since the two functions agree on all lengths through $k$ and the size is binomial. The left side thus has a zero of order at least $2k+2$ at zero. The maximum principle on a circle of radius $1/(2 C K^2)$ and Theorem~\ref{th:regpred} give, after enlarging the absolute exponent,
+\begin{equation}\label{eq:newtonpredict}
+ \|f_i-Q_i\|_{L^2(p_t)}\le N^{C} t^{(k+1)/2}\qquad(0<t<1).
+\end{equation}
+Indeed inside the small disk one uses $z\le\sqrt{2t}$ for the regime at issue. Outside, the norm bound and $t\ge c K^{-4}$ suffice. All factors $(C K)^{O(K)}$ fit in the displayed power of $N$.
+
+\begin{proof}[Proof of Theorem~\ref{th:newton} assuming Proposition~\ref{prop:newton}]
+Use the binomial sampler of Theorem~\ref{th:regress}, with weights $h_i$ times an average of independent estimates from \eqref{eq:newtonest}, zero for zero rows. Clip and normalize including the same fallback. Take $P_0=\max(N,\lceil 16/\delta\rceil)$. Using $P_0^{O(1)}\delta^{-2}$ samples per estimate makes the integrated mean absolute sampling error per normalized coordinate at most $\delta/(8n^2)$, by Cauchy--Schwarz conditional on the prefix and then on its size. The bias term in \eqref{eq:newtonest}, even multiplied by $n^2$, costs at most $\delta/8$ by the choice of $P_0$. Use \eqref{eq:newtonpredict} at $t=j/n$ with the same binomial mode estimate and average over the final number as in Theorem~\ref{th:regress}. Factors polynomial in $n$ and exponential in $k$ are absorbed in $N^C$. This proves \eqref{eq:newtonrate} with allowance for rational unitary approximation and cumulative rounding, both exactly as in that theorem. These charge at most $\delta/2$ more. The construction is a classical generation order of the final counts.
+For \eqref{eq:ntuniform} take $\delta=\eps/2$ and a fixed integer $B>2C+8$. If $n\le Z^{B+1}$, then $n\eta\le Z$. In this branch, independently retain the input labels with probability $\eta$ using private classical coins. They are never supplied by the experiment. For the ideal coin law, the probability of more than $6Z$ survivors is at most $\exp((e-1)Z-6Z)\le\eps/4$ by the exponential moment at one. Return vacuum on overflow. With $a\le 6Z$ retained labels, apply the exact ordered-prefix rule of Section~\ref{sec:regress} with just those $a$ columns and final length $a$. Namely maintain the spin vector starting at vacuum on those labels. For each next output multiply the current vector by each candidate $b_i$, sample proportionally to the squared norms and keep the corresponding vector without normalizing. This works also with repeated outputs. Return vacuum directly if $a=0$. The vector dimension is at most $2^{6Z}$. With a common denominator from the rounded device the bit lengths grow polynomially by the product formula, since there are at most $a!$ monomials of degree at most $a$ per coordinate. Use the rational approximation and cumulative rounding of Section~\ref{sec:regress}, budgeting $\eps/4$ for the device and $\eps/4$ for all at most $2n$ random steps. A zero-weight history can use any fallback. Thus this branch takes polynomial time and has total TV less than $\eps$.
+
+For $n>Z^{B+1}$ use the largest $k$ with $K^K\le 2^{2Z}$ once this is possible. Then $k\sim 2Z\log 2/\log Z$, $K/n\le Z^{-B}$ for large $Z$, and $\log N\le2Z\log 2$. The logarithm of the second term of \eqref{eq:newtonrate} is at most $(2C-B+o(1))Z\log 2$, giving the claim. The cost is polynomial in $m,n,L,1/\eps$ because $2^Z$ is. Bounded exceptional $Z$ or $n$ can be handled by exact enumeration on the rounded device. Finally $Z=O_A(\log n)$ for the stated inverse-polynomial accuracies. All choices can use integer comparisons.
+\end{proof}
+\section{Groups of interacting slots in a true history}\label{sec:lists}
+We develop the estimates for Proposition~\ref{prop:newton}. In this and the next section use $K$ as in Theorem~\ref{th:newton}, but write $N$ for the possibly enlarged value $P_0$ in the proposition. Thus $N\ge\max(n,K^K)$. Set
+\[
+ \tau=N^{-10000/K}\le K^{-10000}.
+\]
+List variables will represent interacting groups of observations. The choice of a matrix for each group is important. It has to control contractions on many positions at once, at a cost depending on the number of participating positions. In particular we cannot afford an exponential in the size of an entire group every time one position from it is used.
+
+\subsection{A lift of a normalized spin state}
+An ordered list $B$ of $s$ slots with positive weight $p_B=p(B)$ represents the unit spin vector $v_B=\phi_B/\sqrt{p_B}$. Its normalized symmetric tensor is
+\[
+ T_B(a_1,\ldots,a_s)=
+ \begin{cases}
+ v_B(\{a_1,\ldots,a_s\})/\sqrt{s!}&\text{on distinct indices},\\
+ 0&\text{otherwise}.
+ \end{cases}
+\]
+Fix an ordered binary tree on its slots, specifying a merging of its leaves. Every subtree has positive weight. All constructions can depend on this tree. In particular matrices for the same labels reached by different trees need not coincide. We first construct a tensor $U_B$ which agrees with $T_B$ on distinct indices and a positive matrix $G_B$ on $\CC^n$ such that
+\begin{align}
+ &0\preceq G_B\preceq I,\qquad \operatorname{rank}G_B\le K^{12},
+ \qquad U_B\in(\operatorname{ran}G_B)^{\otimes s},\notag\\
+ &\langle U_B,(G_B^{-1})^{\otimes s} U_B\rangle\le4 .
+ \label{eq:ntlift}
+\end{align}
+Inverses used on a range always mean the inverse there and zero on the kernel. For $M$ positive write $\mathcal D(M)=M+\diag M$, with $\diag$ retaining just the diagonal. At a leaf of label $i$ take $U_B=u_i=(V_{ia})_{a\le n}/\sqrt{h_i}$ and $G_B=u_i u_i^*$. If $B$ has children $L',R'$ of sizes $l,r$, put
+\[
+ b=\binom sl,\qquad q=p_B/(p_{L'}p_{R'})\le b .
+\]
+The inequality is the spin creation bound of Section~\ref{sec:regress}. We will have
+\begin{equation}\label{eq:ntder}
+ qG_B\preceq K^{C_0} b^2\mathcal D(G_{L'}+G_{R'})
+\end{equation}
+for an absolute $C_0$. The factor $q$ is essential.
+
+\paragraph{Allowing repetitions on some coordinates.}
+Let $W_B$ be the span of the $s$ rows $(V_{ia})_{a\le n}$ in the list, as column vectors. Choose a set $H_B$ of exceptional coordinates as follows. Include the exceptional sets of the children, empty at a leaf. In addition run $s$ rounds starting with all $n$ coordinates. In each round restrict $W_B$ to the still present coordinates, form its ordinary orthogonal projection, and remove all coordinates whose diagonal projection entry exceeds $\alpha=1/(16s^2)$. Add every removed coordinate to $H_B$. At most $16s^3$ are removed per round by the rank bound. Since the tree has fewer than $2s$ nodes, $|H_B|\le32s^5$. For $x\in W_B$, $a\notin H_B$ and any set $E$ of at most $s-1$ coordinates,
+\begin{equation}\label{eq:ntleverage}
+ |x_a|^2\le 2\alpha\sum_{j\notin E}|x_j|^2 .
+\end{equation}
+Indeed some round removes no member of $E$. Each member still present in that round has squared entry at most $\alpha$ times the restricted squared norm, as does $a$. The still-present members of $E$ thus account for less than half the restricted squared norm, proving the assertion. The statement is needed only at nonleaves.
+
+Define $U_B$ by the permanent on the possibly repeated input indices $a_1,\ldots,a_s$ with rows the mode labels of $B$, divided by $\sqrt{s!p_B}$, but set it to zero when any coordinate in $H_B$ is repeated. At a leaf this agrees with the definition already given. We have
+\begin{equation}\label{eq:ntnorm}
+ 1\le\|U_B\|^2\le 2.
+\end{equation}
+In fact, for the coincidence of any two positions at a nonexceptional coordinate, fix all positions except the first of this pair. If exceptional repetitions already occur the slice vanishes. Otherwise the slice before excluding the occupied exceptional coordinates belongs to $W_B$ by the permanent expansion. Estimate \eqref{eq:ntleverage} bounds the squared mass of the coincidence by $2\alpha$ times the slice mass after exclusion. Sum and take a union over pairs. The squared mass on all distinct positions is exactly one. This proves \eqref{eq:ntnorm}, even if the original normalization factor is extremely small.
+
+\paragraph{A matrix controlling every subset of the tensor legs.}
+Write $J=G_{L'}+G_{R'}$, let $P$ be the diagonal projection off $H_B$, and define
+\[
+ M=2(PJP+|H_B|(I-P)(\diag J)(I-P)),\quad
+ \lambda=\frac{q}{100 K^2 b^2},\qquad
+ G_B=M(M+\lambda I)^{-1}.
+\]
+Then $J\preceq M$ by splitting the quadratic form into the two coordinate sets and using $J$ restricted to $H_B$ bounded by $|H_B|$ times its diagonal. Also $PJP\preceq 2J+2|H_B|\diag J$, so \eqref{eq:ntder} follows from $G_B\preceq M/\lambda$. The rank at a parent increases by at most $|H_B|$ over the sum of child ranks. The preceding size bound over the tree gives the stated $K^{12}$ cap, including leaves, and $G_B\preceq I$.
+
+To prove \eqref{eq:ntlift}, let $\mathcal P$ zero tensors on the tuples repeating an exceptional index in $H_B$. This projection commutes with the action of $M$ and its range projection or inverse on any individual leg. Indeed each exceptional coordinate spans a separate block. We have
+\begin{equation}\label{eq:ntplace}
+ U_B=(qb)^{-1/2}\mathcal P \sum_{\text{placements}} U_{L'}\otimes U_{R'},
+\end{equation}
+with all $b$ placements preserving each child's internal order. This follows from expanding the permanent, since the exceptional sets are nested. In particular the range condition in \eqref{eq:ntlift} follows by induction and $G_{L'},G_{R'}\preceq M$. On that range $G_B^{-1}=I+\lambda M^{-1}$. For each nonempty subset of $d'$ marked legs, apply $M^{-1/2}$ there. Each placed child product has transformed norm at most four. Indeed $M^{-1/2}G_{\rm child}^{1/2}$ is a contraction, the unmarked $G_{\rm child}^{1/2}$ are contractions as well, and both child tensors satisfy \eqref{eq:ntlift}. By \eqref{eq:ntplace} the resulting squared norm for $U_B$ is at most $16 b/q$. The unmarked term costs at most two by \eqref{eq:ntnorm}. Consequently the desired weighted square is at most
+\[
+ 2+16(b/q)((1+\lambda)^s-1)
+ \le 2+32(b/q)s\lambda\le4 ,
+\]
+since $s\lambda\le1$. This completes the induction. All lift matrices use rational arithmetic at rational entries.
+
+\subsection{Links and weighted sums}
+Two such lists with specified trees are linked when
+\begin{equation}\label{eq:ntlink}
+ \tr(G_B G_C)+\tr((\diag G_B)G_C)\ge\tau .
+\end{equation}
+A list is accepted for a tree when all nodes have positive weights and each pair of siblings is linked. Mode labels may repeat. For tuples of history slots we require distinct slots within the tuple, allowing different slots with identical labels. For each fixed tree of size $s\le k$, summing here over all ordered mode labels accepted for it,
+\begin{equation}\label{eq:ntweighted}
+ \left\|\sum_B p_B G_B\right\|\le K^{C s}\tau^{-(s-1)} .
+\end{equation}
+The leaf estimate is the isometry of the occupied columns. For fixed $L'$ the total weight of linked $R'$ is at most
+\[
+ 2 K^{12}\tau^{-1}\left\|\sum_{R'}p_{R'}G_{R'}\right\|
+\]
+by \eqref{eq:ntlink}, with the converse bound on exchanging roles. Multiply \eqref{eq:ntder} by $p_{L'}p_{R'}$ and sum, applying this weight bound on the child absent from a term and the frame bound on the other. Keeping a diagonal does not increase the norm. The bound at a parent therefore costs the product of the two child bounds times $K^{C_0'}b^2/\tau$. The product of $b$ over a tree telescopes to $s!$, proving \eqref{eq:ntweighted}.
+
+For unit spin vectors $v_j$ of sizes $s_j$ and $l=\sum_j s_j$ use the tensor embedding above, writing $T=\bigotimes_j T_{v_j}$. The exact product formula is
+\begin{equation}\label{eq:ntword}
+ D(v_1,\ldots,v_b)=\left\|\prod_j B(v_j)|0\rangle\right\|^2
+ =\frac1{\prod_j s_j!}\sum_{\pi\in S_l}\sum_{\mathbf a\in[n]^l}
+ \one_{\rm distinct}(\mathbf a)\,\overline{T(\mathbf a)}T(\mathbf a_\pi).
+\end{equation}
+Here $B(v_j)$ is the spin creation operator. For each $l$-set, the sum of $T$ over its orderings is $\sqrt{\prod_j s_j!}$ times the spin product coefficient, giving the formula. It gives zero when $l>n$.
+
+\subsection{Frame estimates on observed slots}
+For a fixed tree let $S(Y)=\sum_{B\subseteq Y}G_B$ sum over all accepted ordered, injective choices of slots in the history. There is no $p_B$ factor in this sum. Let $F_s(Y)$ be the maximum of its operator norm over trees of size $s$. For $1\le u\le s$ let $D_{s,u}(Y)$ be the maximum number of accepted lists for a fixed tree containing $u$ prescribed slots in $u$ prescribed positions, maximizing over all these choices. We use zero for an empty maximum. For $b_s=\lceil K^{12}/s\rceil$, we claim the following under the true history law at any fixed size:
+\begin{equation}\label{eq:ntactual}
+ \|F_s\|_{L^{b_s}}\le
+ K^{C(s-1/2)} n^{C s^2/K^{12}}\tau^{-(s-1)}
+ \le N^{C' s/K}.
+\end{equation}
+The second bound uses $N\ge K^K$. We must control high moments even on histories with repeated mode labels.
+
+We give details of the moment proof. Take $b=b_s$, $S=S(Y)$, $M_0=K^{C s}\tau^{-(s-1)}$ from \eqref{eq:ntweighted}. The part of $\E\tr S^b$ from lists whose $bs$ slots are all distinct has absolute value at most
+\begin{equation}\label{eq:ntdisj}
+ n^2 (K^{C s}M_0)^b.
+\end{equation}
+To see this, if the history has $j\ge bs$ slots the occurrence factor is $\fall j{bs}/\fall n{bs}\le1$ times $p(B_1+\cdots+B_b)$ for each assignment of the $bs$ mode labels, by \eqref{eq:regmom} or uniform sampling of slots from the full law. If $j<bs$ the contribution is zero. The weight is $\prod_a p_{B_a}$ times $D(v_{B_1},\ldots,v_{B_b})$. Expand \eqref{eq:ntword}. For a permutation term on $d'=bs$ positions enforce distinct input indices by coloring each input independently and uniformly with $d'$ colors, restricting the first tensor positions to respective colors $1,\ldots,d'$ and multiplying by $(d')^{d'}$ in expectation. Implement each paired summation by independent uniform signs on the input coordinates, using the same sign vector on the two paired legs. Its expectation imposes equality. Thus each block contributes a scalar $g_a(B)$ which is a product of two contractions with sign vectors, one for its conjugated and one for its unconjugated tensor. The summations in the trace now give
+\[
+ \tr\prod_{a=1}^b\left(\sum_B p_B g_a(B) G_B\right).
+\]
+All signs and colors are shared across mode lists for the same position. For a scalar contraction with $s$ independent sign vectors and coefficient tensor of Euclidean norm at most one, the $L^p$ norm is at most $(C\sqrt p)^s$ for $p\ge2$. The one-vector bound follows from the exponential moment $\prod\cosh(tx_j)\le\exp(t^2\sum x_j^2/2)$ and integration, splitting real and imaginary parts. Iterate it with the triangle inequality in $L^{p/2}$ for the sum of squared coefficients. Hence $\|g_a(B)\|_b\le (C b)^s$ conditionally on the colors.
+
+For any scalars $g(B)$ the operator norm of the weighted sum is at most
+\[
+ M_0^{1-1/b}\Big(\sum_B p_B |g(B)|^b\tr G_B\Big)^{1/b}.
+\]
+Indeed test two unit vectors, apply Cauchy--Schwarz in each positive form and then scalar H\"older to the positive weights from their geometric means. These weights sum to at most $M_0$ and each is bounded by $p_B\tr G_B$. Since the trace sum with $p_B$ is at most $nM_0$, the $L^b$ norm is at most $n^{1/b}M_0(Cb)^s$. Use H\"older across the $b$ factors and $|\tr A|\le n\|A\|$. The color factor and number of permutations together are at most $(bs)^{2bs}$. As $bs\le2K^{12}$, this proves \eqref{eq:ntdisj}.
+
+
+We must also control overlaps. Retain internal slot distinctness in $\tr S^b$ and impose any additional specified equalities via a partition on its $bs$ slot positions. We can ignore partitions tying slots within the same list since they contribute zero. Call a list active if some of its positions belong to nonsingleton parts. Write $a$ for the number of active lists, $h_j$ for the number of such positions at active list $j$, and $u_j=\lceil h_j/2\rceil$. The sum with the specified equalities and no other interlist constraints has modulus at most
+\begin{equation}\label{eq:ntover}
+ \tr(S^{b-a})\prod_{j\ {\rm active}}(\|S\| D_{s,u_j})^{1/2},\qquad S^0=I_n .
+\end{equation}
+To see this, scan the cyclic trace in order of application starting at any cut. Keep each required slot index in an auxiliary orthonormal basis from first through last use. At an active position the map, besides identities on untouched auxiliary indices and reorderings, is
+\[
+ \sum_B G_B\otimes |o(B)\rangle\langle i(B)| .
+\]
+Here $i(B)$ lists constrained slot indices used earlier, and $o(B)$ those used again, in fixed part orders. Empty input or output means a one-dimensional index. At least one side is nonempty. The norm of this map is at most the geometric mean of
+$\max_i\|\sum_{B:i(B)=i} G_B\|$ and
+$\max_o\|\sum_{B:o(B)=o} G_B\|$, by Cauchy--Schwarz after factoring each $G_B$ into square roots. Both are at most $\|S\|$. At a list with $h_j$ participating positions, one side uses at least $u_j=\lceil h_j/2\rceil$ positions and its bound is at most $D_{s,u_j}$ since $\|G_B\|\le1$. The auxiliary indices start and end empty, proving \eqref{eq:ntover} if $a=b$.
+
+If $r=b-a>0$, the unconstrained positions each give $S$. Replace them by arbitrary matrices $F_1,\ldots,F_r$. The same multilinear form, with a cut at any chosen unconstrained position $u$, is bounded by
+\[
+ \|F_u\|_1\prod_{v\ne u}\|F_v\|\cdot\prod_{j\ {\rm active}}(\|S\| D_{s,u_j})^{1/2}
+\]
+with trace norm at $u$, since no auxiliary indices need to cross that cut. All cuts express precisely the original equalities. For completeness set $F_v=S^{r z_v}$ with $\sum_v z_v=1$ and real parts in the simplex, defining powers on the positive eigenspaces and zero on the kernel. At each vertex of the simplex of real parts, uniformly in imaginary parts with sum zero, the bound is $\tr(S^r)\prod_{j\ {\rm active}}(\|S\| D_{s,u_j})^{1/2}$. This bound persists on segments by the strip maximum principle applied to the multilinear form along the complexified segment. The functions are bounded on the strip by finite dimensionality and the spectral formula. Equivalently multiply by $\exp(\alpha z^2)$ on $0\le\Re z\le1$ and let $\alpha\downarrow0$ after the ordinary rectangle maximum principle. By induction on convex combinations the same holds at the barycenter. This proves \eqref{eq:ntover}.
+
+Apply inclusion-exclusion for all cross-list slot inequalities, grouping by partitions, to write the all-distinct sum as $\tr S^b$ plus a signed sum of these constrained expressions. Specifically, the coefficients are products of signed factorials $(-1)^{u-1}(u-1)!$ over part sizes $u$. Expand the signed sum over permutations with cycles imposing equalities. At each slot assignment it sums to the product of the sign sums on its equality classes, which is one exactly when all slots differ and zero otherwise. For $a$ active lists and fixed $u_1,\ldots,u_a$, the number of choices including absolute multiplicities is at most $K^{C\sum u_j}$. In fact $bs\le2K^{12}$, there are at most $2\sum u_j$ participating positions, and specifying a permutation supported on them suffices. With $X=(\E\tr S^b)^{1/b}$, equations \eqref{eq:ntdisj}, \eqref{eq:ntover} give
+\[
+ X^b\le n^2 (K^{C_0s}M_0)^b+
+ \sum_{a=1}^b X^{b-a/2}\left(
+ \sum_{u=1}^{s}K^{C_0 u}n^{1/b}
+ \|D_{s,u}\|_{L^{b/2}}^{1/2}\right)^a .
+\]
+We used $\tr S^{b-a}\le n^{a/b}(\tr S^b)^{1-a/b}$, $\|S\|\le(\tr S^b)^{1/b}$ and H\"older. Dividing by $X^b$ if positive and bounding a geometric sum shows
+\begin{equation}\label{eq:ntX}
+ X\le K^{C_1s}n^{2/b}M_0+
+ \max_{1\le u\le s}K^{C_1u}n^{2/b}\|D_{s,u}\|_{L^{b/2}} .
+\end{equation}
+For example if $X$ exceeds four times the first term's $b$-th root in the preceding inequality and the geometric ratio is less than $1/4$, the inequality fails.
+
+To bound $D_{s,u}$, start at the prescribed leaves. At every node touched by their paths up to the root, any missing sibling subtree of size $w$ must link to the known child. Its number of choices is at most $2 K^{12}\tau^{-1}F_w$ by \eqref{eq:ntlink}. Ignore slot restrictions across the chosen subtrees in making this upper bound. The missing subtree sizes sum to $s-u$. Thus $D_{s,u}$ is at most the maximum of products of these factors over compositions of $s-u$, using one for an empty product. We have $\sum_w 1/b_w\le(s-u)/K^{12}\le1/b_s$, counting multiplicities. Inducting with \eqref{eq:ntactual} on the smaller sizes and applying H\"older gives
+\[
+ \|D_{s,u}\|_{L^{b_s}}\le
+ 2 K^{C(s-u)} n^{C(s-u)^2/K^{12}}\tau^{-(s-u)}.
+\]
+Indeed each factor absorbs $2K^{12}$ in the $K^{C/2}$ slack from the inductive exponent, and the maximum over at most $2^s$ products costs at most two in $L^{b_s}$. This holds directly for $s=u$. There are at most $K^{C_2 s}$ trees, including any leaf orders, so the maximum of their norms costs at most $K^{C_2s/b_s}$ times the maximal $X$. In \eqref{eq:ntX}, the first term uses \eqref{eq:ntweighted} with fixed constants independent of the induction constant $C$. In the second term use $s^2-(s-u)^2\ge s$, $2/b_s\le 2s/K^{12}$ and $u-1/2\ge u/2$. These absorb the costs in \eqref{eq:ntX} and the maximum over trees for a sufficiently large absolute $C$, proving \eqref{eq:ntactual}.
+
+\subsection{A deterministic enumeration bound on a likely event}
+Say a supported history is good if
+\begin{equation}\label{eq:ntgood}
+ F_s(Y)\le N^{C_1 s/K}\qquad(1\le s\le k).
+\end{equation}
+With an absolute $C_1$ sufficiently large, \eqref{eq:ntactual} and Markov's inequality give failure probability at most $N^{-50K}$ at each prefix size, hence also under every $p_t$. This event is used only for analysis. The algorithm will impose bounds on list counts and the norms of these sums.
+
+On a good history, the number of ordered lists for a given tree of size $s$ containing a prescribed slot at a given position is at most $N^{C_2 s/K}$ by the sibling argument. All lists thus number at most $nN^{C_2 s/K}$. There is one more useful consequence. Suppose that on a specified subtree of the new list a link with a given known list of size at most $k$ is required. At the subtree root of size $u$ there are at most $2K^{12}\tau^{-1} F_u$ choices. Then extend to the full list by the same sibling bound. This costs at most $N^{C_2 s/K}$ choices in total, increasing $C_2$ by an absolute constant. These estimates apply no matter which side of a link is specified. They allow us to impose connected pairs of constraints by enumeration. For a connected graph on lists of total size $l\le k$ with each edge a required link of subtrees or a required equality of slots, and one given value for any one of the lists, the number of choices of all other lists is at most $N^{C_2 l/K}$. Follow a spanning tree away from the given value. Filters and additional edges only reduce the count. Without the given value one pays at most $nN^{C_2 l/K}$ in total by the same argument.
+\section{Summing active positions by a circuit on an even graph}\label{sec:tour}
+We prove Proposition~\ref{prop:newton}. Keep $N=P_0$ as in Section~\ref{sec:lists}, choosing the minimum permitted value for the norm assertion and a larger value if needed for estimation. The aim is to charge only $K^{O(1)}$ for each position involved in an interaction. Even a cost $K^{O(k)}$ per interacting \emph{list} would be too large.
+
+\subsection{The grouping rule and the product-norm series}
+In \eqref{eq:newton} enumerate $S$ as ordered slots with divisor $|S|!$ and choose the subset $T$ of their positions. For now we work on a supported history, on which every sublist has positive weight. On the selected positions $T$ start with singletons. Merge the first linked pair according to an order of the current parts depending only on their positions. Continue until there is no such pair. This gives a forest of ordered binary trees. Write its final lists as $B_1,\ldots,B_b$. For $u_i=(V_{ia})_{a\le n}/\sqrt{h_i}$ set
+\[
+ D_0=D(v_{B_1},\ldots,v_{B_b}),\qquad
+ D_1=D(v_{B_1},\ldots,v_{B_b},u_i).
+\]
+Here $D_0,D_1$ denote the two product norms of \eqref{eq:ntword} and an empty product has squared norm one. We will prove convergence of
+\begin{equation}\label{eq:ntapprox}
+ f_i(Y_T)=D_1/D_0=\sum_{a\ge0}D_1(1-D_0)^a.
+\end{equation}
+The first equality is the spin product identity. We use $U_B$ just for a tensor as in Section~\ref{sec:lists}, distinct from the full interferometer $U$.
+
+A variable represents an ordered tuple of slots accepted by a fixed final tree. Every unused position in $S\setminus T$ gives an additional singleton variable. Enumerate all possible merge sequences. At a step the sequence requires its chosen successful link, and the rejection of each earlier candidate pair. At termination it requires rejection of all remaining pairs. Successful links are imposed by the tree tests. Rejections within one tree are local filters. Other rejections take the form one minus a link indicator between specified subtrees of different variables. Likewise impose distinctness across variables by one minus equality of two slots. Retain distinct slots within a variable. There are at most $O(K^2)$ intervariable tests after removing duplicates since there are at most $2k$ tree nodes. There are $K^{O(K)}$ choices of the lengths, positions and merge sequences. Expansion of some tests may introduce overlapping variables, but the individual list tensors in these sums remain well defined.
+
+\subsection{An expansion paying by the number of active positions}
+A summand in \eqref{eq:ntword} first pairs each conjugated tensor leg to an unconjugated one by a permutation. Expand the distinctness indicator on the first tuple by the signed permutation rule of Section~\ref{sec:lists}. This imposes only further equalities. A resulting input summation index is a group of pairs. We drop terms in which two coordinates of one tensor on the same side of the pairing are required equal, as $T_B$ vanishes there. A pair is inactive if it joins the two tensors of the same variable and has no further equality. All other pairs are active. In $D_0$ the terms with no active pairs sum to one by the factorial divisor and normalization. Thus each contribution to $1-D_0$ has $h\ge1$ active pairs, with $h\le k$. If a variable has size $s$ and $r$ active positions on its conjugated side, it has $r$ on the other side as well. The $s-r$ inactive positions can be aligned by symmetry. For given $h$, the two active subsets of positions cost at most $K^{2h}$ choices. Pairing them and choosing the further equality permutation cost at most $(h!)^2$. The inactive bijections contribute a factor $\prod (s-r)!$ canceled or exceeded by the factorial divisors $\prod s!$. Their sum is implemented using one canonical alignment. A variable with $r=0$ contributes one.
+
+Here is the reduction at a variable with $r>0$. Factor the positive matrix of its list as $G_B=X_B X_B^*$ with at most $K^{12}$ linearly independent columns $x_{B,p}$ of norm at most one. For a common ordered tuple $J$ of the $s-r$ inactive input indices, internally distinct, express the slice of the lift
+\[
+ U_B(\cdot,J)=\sum_{\mathbf p}\alpha_{\mathbf p}(J)
+             \bigotimes_{j=1}^r x_{B,p_j}.
+\]
+Column indices used simultaneously for several possible list values can range over $1,\ldots,K^{12}$, assigning zero columns and coefficients to unused indices after the factorization for each list. By \eqref{eq:ntlift} this expansion is possible and
+\begin{equation}\label{eq:ntalpha}
+ H=\sum_{J\ {\rm distinct}}\sum_{\mathbf p}|\alpha_{\mathbf p}(J)|^2\le4.
+\end{equation}
+In fact the squared coefficients are given by the quadratic form with $G_B^{-1}$ on those $r$ legs and identity elsewhere when summed over all $J$, since the left inverse of $X_B$ has adjoint times itself equal to $G_B^{-1}$. The identity on the remaining legs is dominated on the range by the inverse there. Positivity gives the same bound after restricting the $J$ sum.
+
+Sum the two sides of the pairing over $J$ by expectation. Draw $J$ with probability $w(J)/H$, with $w(J)=\sum_{\mathbf p}|\alpha_{\mathbf p}(J)|^2$, omitting zero weights and taking a zero answer for $H=0$. Use columns
+\[
+ y_{B,p,J}=\one_{J^c} x_{B,p}
+\]
+where the projection excludes coordinates used by $J$. For every choice of the two active tuples $\mathbf p,\mathbf p'$ use the scalar
+$H\overline{\alpha_{\mathbf p}(J)}\alpha_{\mathbf p'}(J)/w(J)$, of modulus at most four. Within each of the two active tuples still impose distinctness of the input coordinates by its own signed permutation expansion. This is an exact prescription because $U_B$ agrees with $T_B$ on distinct coordinates. The number of column choices is at most $K^{24r}$ and the additional permutation counts at most $(r!)^2$. Use a fresh draw at every separate occurrence of a variable's pair of tensors in the product. Within an occurrence the draw is shared by the two sides. For a sum over list assignments one may draw for every possible value of that variable, independently across occurrences. Thus scalar factors and edge entries are local functions of the variable, and expectation gives the desired sum by linearity. For the numerator $D_1$ simply take all positions active, including internal pairs, using the original permutations, equality expansion and the same prescription with $J$ empty. The additional query is a fixed vertex with unit vector $u_i$.
+
+The resulting graph has a vertex for each variable and a vertex for each input index after all identifications. Each leg is an edge between these two types, with a column entry or its conjugate. Keep parallel edges. Input vertices in different factors are separate. The numerator has the query as a root vertex of degree two. Every vertex has even degree, including list vertices by the two equal sets of active positions. In a denominator factor, each input vertex can be paired into passages between \emph{different} variables. Before the additional two distinctness expansions, a single active pair alone crosses variables. A group of $d\ge2$ pairs tied to the same input has at most two legs from any one variable, one per side. Thus no variable owns more than half its legs. Further identifications preserve this condition. To obtain the pairing, sort legs by variable and pair opposite positions in the even length list. The analogous pairing at numerator input vertices may be arbitrary.
+
+For later use note the two bounds, valid for every draw and choice of columns,
+\begin{align}
+ y_{B,p,J} y_{B,p,J}^*&\preceq 2 G_B+2s\diag G_B,\label{eq:ntleg}\\
+ |\langle y_{B,p,J},y_{C,q,J'}\rangle|&\le(1+2k)\sqrt\tau,\qquad
+ \sum_d |y_{B,p,J}(d)y_{C,q,J'}(d)|^2\le\tau
+       \quad\text{if $B,C$ are unlinked}.\label{eq:ntsmall}
+\end{align}
+For the first split off the removed coordinates and use Cauchy--Schwarz on at most $s$ entries. For the second, $\tr G_B G_C$ is the sum of squared column inner products and $\tr((\diag G_B)G_C)$ bounds the sum of the squared pointwise products. Removing coordinates changes the inner product by at most $2k\sqrt\tau$. The inner product estimate in \eqref{eq:ntsmall} is used for a degree-two denominator input. Its two legs are of opposite conjugation since they came from one pair.
+
+At pairwise unlinked lists the contraction of a denominator input with $d$ pairs has modulus at most $K^2\sqrt\tau$ for $d=1$. For $d\ge2$ pair as above and bound all but one of the paired products by $\sqrt\tau$ pointwise, summing the last product in absolute value by Cauchy--Schwarz. Thus each input costs at most $K^{2d}\tau^{d/4}$. At fixed variable values the total absolute cost at $h$ active pairs, including scalar bounds, choices and the expectations, is at most $K^{50h}\tau^{h/4}$. This sums to less than $1/2$, proving \eqref{eq:ntapprox}. We may truncate by the \emph{total} number $H_0$ of active denominator pairs in a product of factors. At $H_0=0$ this means just the numerator. Including compositions of $H_0$, the absolute multiplicity and scalar costs for the expanded denominator factors are at most $K^{60H_0}$ before estimating any column contractions. The numerator costs at most $K^{C K}$ in multiplicities and scalars.
+
+\subsection{Constraints and disjoint copies}
+For the moment expand each intervariable test as one minus its indicator. A selected indicator is a positive constraint. Keep only terms connected to the root, using both the tensor edges and the positive constraints for connectivity. Let $Q_{i,H_0}^\circ$ be their exact sum at fixed $H_0$, including the expectations over $J$. Then on supported histories
+\begin{equation}\label{eq:ntconn}
+ Q_i(Y)=\lim_{R\to\infty}\sum_{0\le H_0<R} Q_{i,H_0}^\circ(Y).
+\end{equation}
+For proof only, make $r$ disjoint identical copies of the device with $r$ copies of the same history, keeping $k,N,\tau$ unchanged. Query the port in the first copy. The exact polynomial \eqref{eq:newton} has unchanged value. The ratio depends only on slots of the first copy by factorization, so any $S$ with an outside slot has alternating sum zero. Any accepted tree lies within one copy by the link rule. Indeed the leverage projections, exceptional sets and $G_B$ of a within-copy list are the old ones on that copy and zero elsewhere for the matrices. Factors $X_B$ may be chosen compatibly, for instance by positive pivots in coordinate order, ignoring zero pivots. The lift and every positive-weight $J$ then also live on that copy. Hence a positive constraint forces the same copy at its endpoints, and so does each tensor leg. Each expanded term is exactly its old value times $r$ to the number of components missing the root. A component without the root contains at least one variable, so the truncated sum before discarding terms is a polynomial in $r$ of degree at most $k$. Its constant coefficient is the truncated connected sum. At $r=1,\ldots,k+1$ the values converge to $Q_i(Y)$ by the absolute convergence just proved on finitely many original assignments, before intervariable expansion. Extracting the constant coefficient by interpolation gives \eqref{eq:ntconn}. This argument does not exchange an unproved absolutely convergent sum of expanded constraints with the limit.
+
+We record an economical implementation of the intervariable expansion. It is also valid if we keep intact some tests between variables already joined by tensor paths. Indeed, expanding such tests cannot change connectivity. For the other tests, group the expansion according to the partition of variables into connected components of the selected constraints alone. There are at most $K^K$ such partitions. Within each part combine all its variables into a single domain of assignments with signed weight the alternating sum over connecting subsets of tests that hold as positive constraints. No tests crossing the parts are imposed in this grouping. The weight of a singleton is one.
+
+For fixed values of $v$ variables of a part, consider the multigraph of its true positive constraints, allowing distinct tests on the same endpoints. The alternating sum over connected spanning subgraphs is zero if disconnected, and has modulus bounded by the number of spanning trees. Indeed order the edges strictly and classify connected subgraphs by their spanning tree obtained by adding edges in order without cycles. For a given tree the extra edges permitted are exactly those later than all edges in the corresponding tree path. Each can be included or omitted independently, so the signed sum for this tree has modulus at most one. This also computes the weight by enumerating the possible trees, at cost $K^{C v}$ since there are $O(K^2)$ tests.
+
+Call a history regular if it passes these deterministic checks. Construct the lists of all accepted trees of size up to $k$ bottom up, filtering child pairs for slot disjointness, nonzero weight and link. Cap every table at $N^{C_3}$ for a sufficiently large absolute constant, rejecting on overflow. For each matrix sum defining $F_s$, use the proxy
+$(\tr M^d)^{1/d}$ with $d=\lceil\log_2(n+1)\rceil$, between $\|M\|$ and $2\|M\|$. Require the proxy to be at most $2N^{C_1 s/K}$. By Section~\ref{sec:lists} all good histories pass and regular histories satisfy its enumeration bounds, increasing constants to allow the factor two. The checks need no computation of the probability of the whole history.
+
+On regular histories a combined variable of total slot size $l$ has at most $nN^{C l/K}$ candidate assignments with nonzero weight. With one constituent specified the multiplicity is at most $N^{C l/K}$. Enumerate the assignments over all spanning trees of possible positive constraints by following the tree, using the final enumeration bound of Section~\ref{sec:lists}. Deduplicate and compute the signed weight above for each. There are at most $K^{C l}\le N^{C l/K}$ trees and this bound also controls the weight. Intermediate tables built along each tree obey the same upper bounds. Within the combined variable, a requirement of a link between a particular constituent and any given outside list also allows at most $N^{C l/K}$ assignments by starting with that constituent. All bounds allow extra filters. Moreover by \eqref{eq:ntleg}, for each tensor leg of this combined variable the matrix $X$ with columns $y_{B,p,J}$ indexed by its assignments has
+\begin{equation}\label{eq:ntop}
+ \|X\|^2\le N^{C l/K}.
+\end{equation}
+Indeed use the multiplicity bound, the frame bound on regular histories and its diagonal. The estimate is uniform even when $J$ depends on the assignment. Transposing or conjugating does not affect operator norm.
+
+\subsection{An absolute bound by active order}
+We claim on every regular supported history that
+\begin{equation}\label{eq:nttail}
+ |Q_{i,H_0}^\circ(Y)|\le N^C N^{-100 H_0/K}.
+\end{equation}
+It is essential here to retain the cancellations between different assignments of the input coordinates and the variable values.
+
+Fix the tensor graph in a term before combining any variables. At each denominator input choose the pairing into passages with different original variables described above, and at numerator inputs use arbitrary pairings. For each such passage in a denominator, keep intact the rejection test of the link between the two final lists at its ends. This test exists by termination of the merge sequence. One can impose it at every such passage even if repeated, by idempotence. It joins variables already tensor-connected, so the intact choice is valid by \eqref{eq:ntconn} and its proof. Perform the economical constraint expansion on all other tests and combine variables as above. The test retained at a passage refers throughout to the two original constituent lists, even when their combined variable is the same.
+
+For a connected term the resulting bipartite tensor graph is connected and all degrees are even. We can take an Euler circuit from the root, with a pairing into different original variables at every denominator input. Here are details to ensure this last condition after joining circuits. Start with the specified pairings at inputs. These give an even multigraph on combined variables and the root, with the paired passages as edges. If it is disconnected, there is an input shared by edges of different components, since the bipartite graph is connected. Switch the pairing of those two passages to cross between the components. Neither old edge is a bridge in its even component. This joins the two components. At a denominator input the new passages also have different original variables, as their endpoints lie in different combined components.
+
+There is a test-order issue with such a switch, since the new rejection tests might already have been expanded. We avoid it by doing all necessary switches \emph{before} choosing which tests to keep. On each connected component of the original tensor graph alone, perform the preceding switching procedure on the original variables until its paired graph is connected. Keep the rejection tests for exactly the resulting denominator passages. The subsequent combinations of variables identify vertices in these connected graphs. Thus whenever the final term is connected, the paired graph is connected as well, with the original chosen passages intact. An Euler circuit on this last multigraph yields the required circuit on the bipartite graph. Vertices initially isolated in the tensor graph are handled by the same identifications.
+
+For the following norm estimate keep each label, whether an input coordinate or a combined variable assignment, in an auxiliary basis from first through last visit on this circuit. This is a bound only. The algorithm below will avoid keeping such a memory. Every transition in the circuit goes from a variable, via one input, to a variable. The labels of source and target are known if the source is visited again and the target has been visited before, respectively, where visits refer to positions on the circuit starting at the root. More precisely a source on its last visit must be summed out, while a target on its first visit must be created. A label is passed along whenever live and untouched. The root always has one fixed value.
+
+Call the transition internal if the source is not on its last visit and the target is not on its first. In that case their labels are both kept in auxiliary memory, and the operation acts conditionally on them. If the transition returns immediately to the same variable the common label is just carried along. The input coordinate is summed if visited once, recorded on first use, read on last use and checked at intermediate uses. With both endpoint labels fixed, the single-visit scalar is the sum of the pointwise product of the two leg vectors, the first and last operations use that product as a column or row, and intermediate operations are diagonal. Their norms are at most one. For an internal denominator transition they are at most $K^2\sqrt\tau$ by \eqref{eq:ntsmall} and the intact rejection test. Indeed with only one visit to this input the two legs have opposite conjugations. Otherwise the Euclidean norm of the pointwise product suffices irrespective of conjugations. If the test fails the conditional operation is zero.
+
+For a transition which sums out a source or creates a target we need only a coarse cost. Without the test, summing the source into the input uses its leg matrix with bound \eqref{eq:ntop}, and similarly for creation at the target. If the source stays in memory its conditional column has norm at most one, and if the target is already present its conditional row has norm at most one. At the input, equality to a stored coordinate or writing a copy on its first visit costs at most one, being a coordinate projection or a basis isometry. Concretely the two leg operations are composed with a map taking the intermediate index $d$ to itself, tensoring on output by $|d\rangle$ if recording or on input by $\langle d|$ if reading, with both for an intermediate check. Each such map has norm at most one. If one endpoint is kept, the intact test simply restricts the other endpoint's domain conditionally and the same estimates apply. The immediate return to a common label is also covered by the carried-label case.
+
+If the source is summed out and the target is new, the transition is a block matrix from the source label to the target label, with blocks on the live input-coordinate memories. The intact test deletes its blocks for links between the specified constituents. This costs a factor at most $1+N^{C l/K}$ for a source of slot size $l$. Indeed at each target assignment at most $N^{C l/K}$ source assignments are linked by the conditional enumeration bound above. The norm of the deleted-block matrix is at most the square root of that number times the original operator norm. Apply Cauchy--Schwarz in each output row of blocks, then sum the squared norms over the rows for each input block column, using the operator bound on a single column. This proof also covers parallel links since there is only one intact pair test per passage. Thus the cost of every creation or final sum, including the test, is bounded by $N^{C l/K}$ charged to the created or removed variable. Each of these costs is charged at most once per variable in each direction.
+
+To see explicitly the correspondence with the contraction, the state between transitions carries the current endpoint label and all other live labels, with no duplicate index for the current endpoint. A first arrival makes a new basis index. A last departure consumes the index by matrix multiplication. At intermediate departures and arrivals the index remains in the state and the operations on other coordinates are block diagonal in it. This convention gives the exact scalar by multiplying the transitions and applying all scalar weights at one visit to their variable. A single visit has both a first arrival and a last departure. There is no free trace over unused labels at the ends because the circuit is rooted. These statements also hold when an input first appears on the same transition as an endpoint or two labels are last used together.
+
+The total size of the combined variables is at most $k$, and no more than $2k$ denominator transitions are noninternal. There are exactly $H_0$ denominator transitions. Therefore for a particular term, apart from the global scalar and counting costs, we have the bound
+\[
+ N^C (K^2\sqrt\tau)^{(H_0-2k)_+}.
+\]
+This holds for every choice of the auxiliary draws $J$, so also in expectation. The weights and multiplicities of the constraint partitions, tree and numerator choices and local scalar coefficients contribute at most $K^{C K} K^{60 H_0}$ in total by the preceding bounds. Since $K\le N^{1/K}$ and $\tau=N^{-10000/K}$, the shift by $2k$ and the first factor cost only $N^{O(1)}$. This proves \eqref{eq:nttail}.
+
+In particular \eqref{eq:ntconn} is bounded by $N^C$ on regular histories, and keeping just $H_0<A K$ gives absolute error at most $N^{-20}$ for a sufficiently large absolute integer $A$. All constants used to this point were independent of $A$. Histories failing the checks have probability at most $N^{-50K}$ at each fixed prefix size. There use the crude bound $|Q_i|\le(k+1)(2n+2)^{k+1}\le N^{4K}$. These estimates prove the norm assertion of Proposition~\ref{prop:newton} by mixing over prefix sizes.
+
+\subsection{Evaluation without the auxiliary memory}
+Return zero on failure of the checks. For regular histories use $H_0<A K$ and the economical constraint expansion, now expanding \emph{all} intervariable tests, retaining only terms connected to the root. Here the smallness of individual passages is no longer needed. There are $K^{O_A(K)}$ terms including product-column choices, and $e\le 2(k+1)+2 A K$ legs per term. The combined assignment tables can be listed with the polynomial bounds of the constraint expansion. Impose those caps with a zero fallback for the whole estimator on overflow. The caps may be taken large enough not to trigger on regular histories. Draw the inactive tuples as specified above for each occurrence at each variable assignment. Conditional on these draws, each edge matrix $X$ has columns of norm at most one and satisfies \eqref{eq:ntop}.
+
+We thin each variable table once, sharing the choice across all appearances of that variable in the given term. For each nonroot combined variable $v$ of size $l_v$ choose a power of two $P_v$ between the maximum of one and the squared norms of its incident matrices, and four times this maximum. Use the proxy from the regularity check on $XX^*$ and round upwards to a power of two. This gives $P_v\le N^{C l_v/K}$. Retain each value $\omega$ independently with probability $1/P_v$, independently also across variables. Multiply the entire result by $\prod_v P_v\le N^C$ once. Since a tied assignment uses exactly one value per variable, after imposing equality at visits this is unbiased.
+
+Write $X'$ for a leg matrix after this random restriction. Given the tables, inactive tuples and column choices,
+\begin{equation}\label{eq:ntthin}
+ \big\|\|X'\|\big\|_{L^{2d'}}\le n^{1/(2d')}(C d')^C
+ \qquad (d'\text{ any positive integer}).
+\end{equation}
+Here the columns $x_\omega$ of $X$ have norm at most one and $pXX^*\preceq I$ for the retention probability $p$. Put $A_\omega=x_\omega x_\omega^*$ and expand the expected trace of the $d'$-th power of $\sum_\omega\chi_\omega A_\omega$, for the independent selectors $\chi_\omega$. Group the positions by their exact equality partition, costing at most $(d')^{d'}$ choices. For each of the $a'$ parts there is a factor $p$. Enforce distinctness between parts by the signed permutation sum used earlier, with multiplicity at most $a'!$. Each resulting constrained trace has only equalities, on $b'\le a'$ parts. Attach $p$ per resulting part, leaving a scalar $p^{a'-b'}\le1$. To bound this trace use the same index memory as in \eqref{eq:ntover}, from any cut. A singleton costs $\|\sum p A_\omega\|\le1$. The first use of a repeated value writes it in memory with operator $\sqrt p A_\omega$ and the last reads it with the same operator. Both maps have norm at most one by $\sum p A_\omega^2\preceq I$. Intermediate uses are block diagonal of norm at most one. Thus the trace costs at most $n$, giving \eqref{eq:ntthin}. This argument does not require independence between different edges.
+
+The final randomization implements the ties. Follow an Euler circuit starting and ending at the root. Use the restricted edge matrices in order as maps between the index spaces, transposing or conjugating as required by the scalar entries. Insert the bounded local scalar factors as diagonal matrices at one visit to their variable. To tie the index values of different visits to each vertex, including each input vertex, insert independent diagonal fair signs at all but one visit, and their pointwise product at that last visit. Signs are independent over index values as well as over the indicated visits and vertices. A single visit needs no sign. Here any Euler circuit starting at the fixed root will do. The expectation forces exactly equality of all visits by independence at distinct index values. Thus the result after taking expectation first over ties and then domain restrictions and inactive tuples is the desired term. The absolute value per realization is bounded by the product of the restricted edge operator norms times $\prod_v P_v$ and the global scalar factors. Computation uses successive matrix-vector products on the tabulated domains. A restriction leaving an empty required domain gives zero.
+
+Take $d'=e$ in \eqref{eq:ntthin}. Conditional H\"older over all legs gives an $L^2$ cost of at most $n^{1/2}(C e)^{Ce}\le N^{C_A}$ for the product of restricted matrix norms. The root matrices have norm one. Including the multipliers and local and global scalar bounds, sum by the triangle inequality over all the $K^{O_A(K)}$ choices. This proves a uniform second moment at most $N^{C_A}$ on regular histories. Take the real part. The integrated absolute bias before arithmetic rounding is at most $N^{-20}+N^{4K}N^{-50K}$ by the tail estimate and the failure bound. There is room in \eqref{eq:newtonest} for absolute arithmetic error $N^{-10K}$.
+
+\subsection{Exact tests, inactive tuples and worst-case bit complexity}
+Here we bound all operations by $K^{O_A(K)} N^{O_A(1)}\poly(m,L)$ bit operations on rationally specified unitaries. These bounds are generous. In particular $K^{O_A(K)}\le N^{O_A(1)}$. Two pitfalls are repeated inversions of full-dimensional rational matrices in a tree and enumeration of all inactive tuples. We detail how to avoid both.
+
+\paragraph{List operations.}
+A weight $p_B$ can be computed by expanding the two size-$s$ permanents on an ordered distinct tuple, summing and dividing by $s!$. Use the signed permutation expansion of distinctness. In each term the remaining equality classes require just one sum over $n$ entries per class of a product of scalars, giving $K^{O(s)}\poly(n,m,L)$ bit cost. One may use a common denominator from the original input entries, their powers and factorials, giving polynomial bit lengths for the result. The zero comparisons are exact. The leverage projections use matrices of at most $s$ independent columns with rational Gaussian entries, after selecting a basis of the restricted row span. Compute them via the small Gram matrices. The tests and exceptional sets are therefore exact.
+
+For the recursion of $G_B$ use that every rational positive matrix $M$ of rank $d$ here admits a factorization $M=Z T Z^*$ with $Z$ consisting of $d$ independent columns of $M$ and $T$ the inverse of the corresponding principal submatrix. This follows by restricting a Gram factorization to independent rows. Independent columns can be selected by positive principal pivots. Compute
+\[
+ G_B=Z(\lambda I+T Z^*Z)^{-1}T Z^* .
+\]
+The identity follows by multiplication by $M+\lambda I$. All inversions have order at most $K^{12}$, apart from harmless use of lower ranks. Handle rank zero directly. With a common denominator across each input matrix, inner products cost the product denominator and $O(\log(n+1))$ additional numerator bits for summation, besides the bits of the factors. Each small inverse admits a common denominator and a bit bound polynomial in $K$ times the input bit bound plus $O(\poly(K)\log(n+1))$ by minors. It can be computed by rational elimination, reducing fractions at each step, since pivot entries are ratios of minors. Thus a single recursive level increases a bound on common numerator and denominator bits by a factor $K^{O(1)}$ and an additive $K^{O(1)}\poly(m,L)$. Keeping the common denominator, rather than multiplying it once per coordinate, is sufficient. The entire tree has bit bound $K^{O(K)}\poly(m,L)$. For the sum matrices and proxies one may take a product of denominators across a whole polynomial-sized table, then restore its appropriate power after powering an integer matrix. All threshold comparisons, including $N^{-10000/K}$ and the proxy tests, use exact rational comparisons by raising nonnegative quantities to integer powers. Absolute constants in caps may be enlarged to integers and the caps rounded up.
+
+\paragraph{The inactive-tuple distribution.}
+Use positive rational principal pivots or an $LDL^*$ factorization of the small principal submatrix to obtain $X_B$ with linearly independent columns, each a rational complex vector times one positive scalar square root of a rational. More explicitly if the principal block is $L D L^*$ one takes $X_B=Z L^{-*}D^{-1/2}$. The triangular and diagonal factors have polynomial bit lengths by the same minor bounds. The rows of its left inverse $(X_B^*X_B)^{-1}X_B^*$ have the same scalar-square-root property by taking the column scalings out first. In particular every $\alpha_{\mathbf p}(J)$ is rational complex times one scalar square root, by applying the corresponding rows of the left inverse on the marked legs of $U_B$. The square root depends on the column choices and the overall normalization. The probabilities $w(J)$ are rational. Each computed column outer product with its coordinate exclusion is rational as well.
+
+We explain how to sum $w(J)$ over distinct ordered $J$ extending any prescribed prefix. Include the empty prefix for $H$. Expand the sum of squared coefficients from \eqref{eq:ntalpha} over at most $K^{12r}$ column tuples. In each squared coefficient expand the two permanents in the lifts and the one-coordinate factors from the two left inverses. The two lifts have common inactive positions $J$ and separately summed active coordinates. Prescribe for every position on both sides whether its coordinate lies in $H_B$ or outside it, consistently on common positions. This costs at most $2^{2s}$ choices. Impose distinctness of all positions in $J$ and distinctness within the exceptional positions on each side separately, using a signed permutation expansion for each of these three conditions. Any overlap of the conditions simply multiplies indicators. All that remains are input equalities, prescribed values and single-coordinate set restrictions. A forced inconsistency gives zero. Otherwise sum each equality class on its permitted values independently, in at most $n$ summands of products of one-coordinate scalars. All scalar radicals cancel in the squared expansion for fixed column tuple. This has cost $K^{O(s)}$ times a polynomial in $m,n$ and the stored bit bounds, also for the empty or complete prefix. A single coefficient is obtained by the same calculation on one side, leaving its scalar square root. This shows both that the rule is implementable and that its conditional probabilities have the claimed polynomial bit sizes. In a sum over $K^{O(s)}$ contributions one can even multiply their denominators, since this is done after the matrix recursion. Successive prefix sums can be computed independently from the same stored matrix data. No arithmetic elimination with $n^s$ unknowns is involved.
+
+\paragraph{Sampling and final precision.}
+Use the prefix sums to draw $J$ one coordinate at a time. For the mathematical estimator use the exact rational transition probabilities. For actual generation replace these draws by dyadic intervals on a grid fine enough to give total coupling error at most $\delta/16$ over an entire sampling run. This is possible with polynomially many bits by the worst-case count of draws, at most $n$ choices at each step, and cumulative rounding. This adjustment is in TV of the run. If using \eqref{eq:newtonest} itself for a finite-bit estimator, take an even finer grid as described below. The domain restrictions are dyadic and all equality signs use single bits.
+
+All scalar inputs to a remaining contraction are rational times a square root of a positive rational, or zero. After the exact choices, approximate them by dyadics by bisection and use exact dyadic arithmetic thereafter. A contraction unrolled along an Euler circuit is a sum of products of $O_A(K)$ scalars, including entries, local coefficients and global weights, or $O_A(K^2)$ allowing them to be left unfactored into elementary data. The logarithm of the total number of monomials, including all contraction choices, is at most $O_A(K^2\log(N+1))$ since each matrix index ranges over at most a polynomial in $N$ entries. From the bit bounds above we can bound the absolute value of every datum plus one by $2^{B_0}$ for $B_0=N^{O_A(1)}\poly(m,L)$ which can be taken as an explicit upper bound from the calculations. A telescoping bound on each product now gives absolute error at most $N^{-10K}$ for the entire estimator with $O_A(K^2(B_0+\log(N+1)))$ bits of absolute precision. Enlarge the constant to cover the stated operation counts, or sum the logarithms of the per-factor bounds and index counts to obtain the needed precision. The intermediate bit bounds are polynomial too. The same estimates give an upper bound $2^{B_1}$ on all rounded and unrounded outputs on all paths with $B_1$ polynomial in the stated resources. Use dyadic draws of inactive tuples with total coupling error per estimator at most $2^{-2B_1-10}N^{-10K}$ in addition to any full-run budget. This changes the first absolute bias and the second moment by less than $N^{-10K}$ each. This proves the finite-bit version of \eqref{eq:newtonest}. The sampling theorem can simply use this version.
+
+These arguments include the cases of vanishing list probabilities, empty restricted tables and zero conditional weights. All computations, including list generation or zero fallback on histories not supported by the true law, have worst-case caps. No numerical continuity of the selected merges or of the normalized state is assumed under approximation of the supplied device. The entire proof is applied to the exactly unitary rational approximation. This completes Proposition~\ref{prop:newton} and Theorem~\ref{th:newton}.
+\end{document}

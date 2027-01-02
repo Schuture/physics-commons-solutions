@@ -1,0 +1,371 @@
+{
+  "verdict": "partial",
+  "statement": "For every supplied single-photon interferometer, let Z=max(2,ceil(log2((n+1)/epsilon))). For an absolute positive integer B, a uniform randomized bit algorithm samples all thinned counts to unconditional TV epsilon in worst-case polynomial time in m,n,L,1/epsilon whenever eta <= Z^(-B). Thus mean survival n/(log n)^(B+1) is allowed even at every fixed inverse-polynomial TV. The bound depends on size and accuracy, leaving the positive constant transmission question open. Every supplied device admits polynomial-time sampling to TV n^(-A) when eta <= n^(-chi), for any fixed A,chi>0. This reaches every mean survivor exponent strictly below one. Conditional regression with two orthogonality relations gives an explicit degree and accuracy hierarchy. For arbitrary mode count the runtime is polynomial in m,n,L,1/epsilon down to stretched-exponentially small TV, with any fixed exponent below min(chi/2,1/3). For arbitrary supplied interferometers with rational eta <= n^(-1/3-chi), any fixed chi>0, there is a uniform fully polynomial classical sampler to arbitrary TV accuracy. This permits mean survival up to n^(2/3-chi), with quasipolynomial cost at a small constant times n^(2/3). For arbitrary supplied devices with size-dependent rational transmission, a worst-case polynomial-time classical algorithm samples all counts to TV C n eta^3 plus a tunable bit tolerance. It permits mean survivor number of order n^(2/3) at fixed accuracy. A separate sampler achieves arbitrary accuracy with overhead exp(O(n eta^2)). A sharp contraction and a matching-order exponent for single-shot message recovery hold for every device. Every supplied interferometer with polynomial ideal collision statistic and filling n/m bounded below by a positive constant admits fully polynomial classical sampling at any fixed rational transmission below one. A Gaussian forest expansion gives a bounded random homogeneous polynomial estimator for the logarithm of a complex permanent near identity. At all fillings a bound on any fixed higher overlap power suffices. Under ideal flatness this includes all occupied squared entries O((n/m)n^(-gamma)) for any fixed gamma>0. A conditional calculation permits small groups of inputs with designated rows and a directional fourth moment condition on the remaining rows. The proof gives a sharp spectral threshold for independent frame selectors. A second result gives MANOVA edges for random restrictions under off-diagonal o(1/log m) and uniform diagonal o(1) error. Polynomial ideal flatness alone allows both additional matrix statistics and the required log cost of row weights to grow as powers of m. Separately, two-stage cubic graph optics admits a sampler for arbitrary input subsets at 2 eta^3 + sqrt(25/2) eta^2 (1-eta) < 1, via contraction along directed search cuts. Full filling in fixed left degree d and bounded right degree gives a sufficient transmission of order d^(-3/4). With O(1/d) squared entries, two-port edge gates and O(sqrt(d log log d/log d)) vacancies per large fixed d-port vertex, a separate sampler reaches order sqrt(log log d/(d log d)). The reverse layer order with at most one photon per pair permits every fixed transmission below one, and includes balanced splitters without loss. At fixed positive loss there is a fully polynomial sampler when each input has a preferred port of probability 1-O(n^(-1/2-chi)) for fixed chi>0. Lossless sampling costs an exponential in the total single-particle scattering probability times a polynomial. Stability of the independent-loss maximal correlation constant changes at transmission one half. The original cubic order also admits a sampler through zero loss under a local shifted-overlap test, including a fixed neighborhood of fully occupied Fourier tritters at every vertex. The unrestricted endpoint remains unresolved.",
+  "reviewer_material": "verified",
+  "claims": [
+    {
+      "status": "proved",
+      "claim": "For K=k+2, N=max(n,K^K), a uniform all-device sampler has error at most delta+N^C(eta+K/n)^((k+1)/2) at cost N^C poly(m,L,1/delta). Together with an elementary small-survivor branch this gives inverse-polylogarithmic transmission for all devices.",
+      "where": "proofs.tex Theorem 38.1"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "On three small devices the directly interpolated predictor agrees with the independently thinned ideal law through total k+1. The unconditional error is bounded by the exact larger-total probability in these tests.",
+      "where": "code/prefixlaw.py and code/README.md"
+    },
+    {
+      "status": "proved",
+      "claim": "The degree-k prediction sampler has TV error at most delta+n^3[C(k+1)sqrt(eta+(k+1)/n)]^(k+1) at cost (n+1)^O(k) poly(m,n,L,1/delta). At eta <= n^(-chi) this yields polynomial time down to TV exp(-n^beta) for any fixed beta below min(chi/2,1/3).",
+      "where": "proofs.tex Theorem 41.1"
+    },
+    {
+      "status": "proved",
+      "claim": "The measured reduced cross matrix from two unit j-hole states differs in trace norm from their inner product times the no-hole density matrix by at most Cjt when jt <= 1/4. This order is sharp.",
+      "where": "proofs.tex Proposition 41.2"
+    },
+    {
+      "status": "proved",
+      "claim": "The worst-case derivative norm of the triangular projection at zero on grades up to k has order k. This only obstructs a bound on the whole operator.",
+      "where": "proofs.tex Proposition 41.3"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "Finite exact checks of the normal ordering identity, transfer blocks, null vectors, counting ratios and derivative examples pass.",
+      "where": "code/transfer.py and code/README.md"
+    },
+    {
+      "status": "proved",
+      "claim": "The Newton count polynomial for the next photon has norm and integrated estimation cost bounded by (k+2)^O(k) times fixed polynomials. This includes arbitrarily small nonzero list probabilities.",
+      "where": "proofs.tex Proposition 38.2 and sections 39-40"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "Product, interpolation, shared restriction, partial mask, marked energy and active-order identities passed on the finite cases reported.",
+      "where": "code/newton.py and code/lift.py"
+    },
+    {
+      "status": "proved",
+      "claim": "An explicit expansion and sampling of removed positions give worst-case time (n+1)^O(k) poly(m,n,L,1/delta) for the degree-k error guarantee. This gives polynomial time in size and inverse error down to stretched-exponentially small TV at every fixed power-law transmission for arbitrary m.",
+      "where": "proofs.tex Theorem 21.1"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "The sum over sampled labels agrees with the full vector application for the tested trajectories.",
+      "where": "code/regression.py"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "At up to seven sites both creation multiplicities in Lemma 19.4 obey the stated combinatorial bounds.",
+      "where": "code/rotation.py"
+    },
+    {
+      "status": "proved",
+      "claim": "Degree-k prediction of the true next photon weight has root-mean-square error at most h_i [C(k+1)^2 sqrt(t)]^(k+1) in the stated small-t regime. This yields polynomial sampling at every fixed power-law transmission to any fixed inverse-polynomial TV in n.",
+      "where": "proofs.tex Theorems 19.1 and 19.2"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "Exact factorial moments, conjugated projection and skew-operator real orthogonality on three four-mode frames, including forbidden lists.",
+      "where": "code/regression.py"
+    },
+    {
+      "claim": "All devices admit fully polynomial sampling through mean survivor number n^(2/3-chi) for each fixed chi>0, and quasipolynomial sampling at a sufficiently small constant times n^(2/3).",
+      "status": "proved",
+      "where": "proofs.tex Theorem 17.1"
+    },
+    {
+      "claim": "The weighted finite differences, conflict decomposition and incident-vertex truncation agree with exact independent summation.",
+      "status": "computer-assisted",
+      "where": "code/contacts.py"
+    },
+    {
+      "claim": "A separate marked Poisson calculation gives the two-thirds minus chi guarantee under the pair condition of Theorem 16.1.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 16.1"
+    },
+    {
+      "claim": "An all-device fully polynomial sampler with no error floor for eta <= n^(-2/5-chi), any fixed rational chi>0.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 15.1"
+    },
+    {
+      "claim": "The signed matching expansion, edge grouping and marked Poisson convolutions pass exact finite checks including zero and negative pair factors.",
+      "status": "computer-assisted",
+      "where": "code/pairs.py"
+    },
+    {
+      "claim": "The cycle joining identity and low logarithmic kernels agree with exact independent checks.",
+      "status": "computer-assisted",
+      "where": "code/tours.py"
+    },
+    {
+      "claim": "The one-click projected-state algorithm achieves TV C n eta^3 + delta in polynomial worst-case bit time including inverse delta, for all supplied devices.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 12.1"
+    },
+    {
+      "claim": "Displacement and colored Charlier slots give tunable worst-case bit cost exp(O(n eta^2)) times a polynomial in size and inverse accuracy.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 11.1"
+    },
+    {
+      "claim": "At all fillings ideal flatness suffices given either logarithmic off-diagonal fourth moment in Theorem 13.1, in particular for occupied squared entries O(log(m+1)/m).",
+      "status": "proved",
+      "where": "proofs.tex Theorem 13.1"
+    },
+    {
+      "claim": "Ideal relative entropy bounds the squared normalized pair covariance and a weighted row-norm deviation. For a tight frame with Bernoulli selectors the expected trace excess is bounded by an off-diagonal fourth moment and a weight deviation.",
+      "status": "proved",
+      "where": "proofs.tex Lemmas 13.2 and 13.3"
+    },
+    {
+      "claim": "Polynomial ideal flatness forces one of the extra frame tests or the bounded row-weight cost used in the proof.",
+      "status": "refuted",
+      "where": "proofs.tex Theorem 14.1"
+    },
+    {
+      "claim": "Haar collision estimate for disjoint arbitrary pure factors among singles with sum of squared factor sizes at most N^2/[2(M+2N)].",
+      "status": "proved",
+      "where": "proofs.tex Lemma 14.2"
+    },
+    {
+      "claim": "The compensated scalar drift, complex covariances and one-hole bounds, parallel group generating functions and Haar factorial factors pass exact finite checks.",
+      "status": "computer-assisted",
+      "where": "code/flatness.py"
+    },
+    {
+      "claim": "The simpler disk-mixture count predictor gives error O(sqrt(n eta^3 log(e/eta))) plus bit tolerance at eta at most 1/8.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 10.1"
+    },
+    {
+      "claim": "The sharp squared maximal correlation from the ideal count to its thinning is eta(2-eta). The sharp two-transmission and Poincare constants and a rank truncation follow from balanced arrays.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 9.1 and Corollary 9.2"
+    },
+    {
+      "claim": "Single-shot recovery of a message with capped min-entropy H has success at most 2 exp(-c_eta H/log(e m/H)), with the exponent attained up to constant factors.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 9.3"
+    },
+    {
+      "claim": "Finite recovery, displacement and mixed-state click identities pass exact algebraic tests.",
+      "status": "computer-assisted",
+      "where": "code/recovery.py, code/displaced.py and code/reset.py"
+    },
+    {
+      "claim": "Small-instance comparisons of the simple predictor to direct optical amplitudes and matrix update checks, including near singularities.",
+      "status": "numerical",
+      "where": "code/prediction.py and code/reset.py"
+    },
+    {
+      "claim": "At positive lower bounded filling the ideal flatness promise suffices for a worst-case uniform polynomial-bit sampler at every fixed rational eta below one.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 5.1"
+    },
+    {
+      "claim": "At all fillings, ideal polynomial flatness and a logarithmic bound on sum h_i h_j |<u_i,u_j>|^4 for normalized occupied row vectors u_i of original squared lengths h_i give the sampler for every fixed rational eta below one.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 7.1"
+    },
+    {
+      "claim": "Every degree of log per(I+T) admits an unbiased tree contraction bounded by N times (10^8 times the operator norm of T)^k, giving a zero-free ball and a relative approximation scheme on its half-radius ball.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 4.1"
+    },
+    {
+      "claim": "At reference mean one and sufficiently small fixed transmission, log geometric second moment and relative entropy are comparable to tr((Q Q^T)^2) + sum_i(1-h_i)^2 for occupied input intensity matrix Q with row sums h_i. A logarithmic bound suffices for sampling. A one-sided upper bound works at other positive reference means.",
+      "status": "proved",
+      "where": "proofs.tex Theorems 3.1 and 3.4"
+    },
+    {
+      "claim": "The cubic network has the required sampler below (sqrt(5)-1)/2. A uniform logarithmic out-component guarantee by the specified local ensembles fails at and above this threshold.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 1.1 and Proposition 1.3"
+    },
+    {
+      "claim": "An exponentially summable simple cycle estimate yields polynomial-time contraction on the two-layer incidence networks. The cubic network has the sampler under 2 eta^3 + sqrt(25/2) eta^2 (1-eta) < 1, including eta=31/50.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 8.1"
+    },
+    {
+      "claim": "Two-layer incidence networks have a finite local rank criterion, with a sufficient d^(-3/4) scale at full filling for bounded second-layer degree and an obstruction above d^(-2/3) for this mean criterion.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 2.1 and Proposition 2.3"
+    },
+    {
+      "claim": "The squared coefficient norm of the logarithm remains polynomial at all logarithmic degrees under ideal polynomial flatness alone.",
+      "status": "refuted",
+      "where": "proofs.tex section 5.2"
+    },
+    {
+      "claim": "The referee's optical formulas, pure-loss attenuation and restricted simulation arguments, and the conditional joint IQP reduction hold with the stated restrictions.",
+      "status": "proved",
+      "where": "proofs.tex section 6"
+    },
+    {
+      "claim": "Independent finite optical, interval, gap, tree, coefficient and ensemble checks agree with the formulas.",
+      "status": "computer-assisted",
+      "where": "code/README.md"
+    },
+    {
+      "claim": "The specified average-case exclusion for polynomial-time small-acceptance programs.",
+      "status": "conjecture",
+      "where": "proofs.tex section 6.7"
+    },
+    {
+      "claim": "For inputs with k holes, supremal transmitted trace distances have sharp small-k-eta slopes 2 against full filling and 3 against another k-hole state, with passive readout sufficient. Matching hole marginals improve the power.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 18.1"
+    },
+    {
+      "claim": "A direct loss dilation matches the reduced-hole expansion on all matrix units tested.",
+      "status": "computer-assisted",
+      "where": "code/holes.py"
+    },
+    {
+      "claim": "At degree k>=2 the t^((k+1)/2) prediction exponent in root-mean-square error is sharp for count polynomials.",
+      "status": "proved",
+      "where": "proofs.tex Proposition 19.5"
+    },
+    {
+      "claim": "On spread-out local gates with bounded vacancies and two-port edge mixers, conditioning the decomposition on conserved edge totals gives a square-root degree law up to logarithms, with the precise entry and vacancy requirements of Theorem 20.1.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 20.1"
+    },
+    {
+      "claim": "The spectator lift and port marginal insertions on two four-mode gates agree with direct projected occupations.",
+      "status": "computer-assisted",
+      "where": "code/portcaps.py"
+    },
+    {
+      "status": "proved",
+      "claim": "Two-port gates with at most one occupied input per pair followed by arbitrary blocks of size at most three permit every fixed transmission below one. A separate estimate includes balanced splitters even at transmission one.",
+      "where": "proofs.tex Theorems 22.1 and 23.1"
+    },
+    {
+      "status": "computer-assisted",
+      "claim": "Quadratic form costs checked by full enumeration on two graphs. The directed path calculation agrees with all 584 tested reversal sums.",
+      "where": "code/projective.py and code/pathratio.py"
+    },
+    {
+      "claim": "Sharp contraction and a rank hierarchy for nested records of arbitrary mixed or prescribed numbers of hidden surviving photons. At b survivors the squared maximal correlation with the ideal record is bounded sharply by the probability of meeting one pair.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 24.1"
+    },
+    {
+      "claim": "Independent thinning attains the sharp correlation bound exactly for devices containing an isolated Fourier pair or tritter, allowing vacuum splitting. The strict contraction threshold of 1/3 for normalized squared occupied entries is sharp and the uniform gap has optimal endpoint powers.",
+      "status": "proved",
+      "where": "proofs.tex Theorems 25.1 and 26.1"
+    },
+    {
+      "claim": "Fourier score equalities, fixed survivor counts and finite spectator commutators agree with direct algebra.",
+      "status": "computer-assisted",
+      "where": "code/fixed.py and code/commute.py"
+    },
+    {
+      "claim": "The largest singular values in the tested subset blocks obey the predicted ordering.",
+      "status": "numerical",
+      "where": "code/fixed.py"
+    },
+    {
+      "claim": "The isolated Fourier block equality criterion is stable for transmission above 1/2. At and below 1/2 a collective rotation with near-deterministic routing approaches equality away from such blocks.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 27.1"
+    },
+    {
+      "claim": "At every fixed rational transmission below one there is a fully polynomial sampler at all accuracies when each occupied input has some output with probability 1-O(n^(-1/2-chi)), for any fixed chi>0. No rank or filling condition.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 28.1 and conclusion of section 29"
+    },
+    {
+      "claim": "Ideal sampling at TV epsilon costs exp(O(S_0)) poly(m,n,L,1/epsilon) for the minimum sum of single-particle probabilities of leaving assigned output ports.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 29.1"
+    },
+    {
+      "claim": "Checked exact finite moments, commutation tests, local corrections, the squeezed vector, decoding and random resolvent coefficients.",
+      "status": "computer-assisted",
+      "where": "code/stability.py, code/collective.py, code/scatter.py"
+    },
+    {
+      "claim": "Under asymptotically deterministic single-particle routing, the sharp limiting squared correlation is 9t^2/(1+8t^2) from transmission 1/2 through the unique root of 8t^3-24t^2+9t+5 on [1/2,1].",
+      "status": "proved",
+      "where": "proofs.tex Theorem 30.1"
+    },
+    {
+      "claim": "A fully polynomial sampler in Haar mean at every fixed transmission below one allows a sufficiently small positive fraction of designated output directions on disjoint groups of occupied inputs, boundedly many per group. Only the complement has a Haar rotation.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 31.1"
+    },
+    {
+      "claim": "Exact checks of the envelope identities, conditional projections, marked marginals, determinant and Haar factors.",
+      "status": "computer-assisted",
+      "where": "code/envelope.py and code/bath.py"
+    },
+    {
+      "claim": "At any subset of outputs with total mean ideal count h, the ideal marginal has a worst-case sampler in time exp(O(h)) times a polynomial. With a Haar rotation only on the remaining outputs the full noisy vector has a sampler in Haar mean with cost exp(O_eta(h)) times a polynomial at each fixed transmission below one.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 32.1 and Corollary 32.2"
+    },
+    {
+      "claim": "Exact checks of the complementary Schmidt matrices, joint trace weights, determinant factorization and hole operator on a complex isometry.",
+      "status": "computer-assisted",
+      "where": "code/light.py"
+    },
+    {
+      "claim": "Full Fourier tritters and permutation references have deterministic polynomial contraction given labels and totals. A mask estimator tolerates sparse arbitrary tritters and logarithmic total squared perturbation.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 33.1 and §33.1"
+    },
+    {
+      "claim": "For the original cubic layer order at all transmissions through one, a sampler works given exponential decay of the products of shifted local overlaps on connected sets up to a polynomial prefactor. A fixed neighborhood of the stated references at every vertex suffices.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 34.1 and Corollary 34.2"
+    },
+    {
+      "claim": "The local shifted-overlap test covers arbitrary tritters at 9/10.",
+      "status": "refuted",
+      "where": "proofs.tex §34, final example"
+    },
+    {
+      "claim": "Checks of residues, coherent mask averages, scalar inequalities, shifted overlaps and integrated multi-boundary recursion in exact arithmetic.",
+      "status": "computer-assisted",
+      "where": "code/ternary.py and code/shift.py"
+    },
+    {
+      "claim": "Exploratory shifted overlaps on 100,000 random three-mode unitaries.",
+      "status": "numerical",
+      "where": "code/gates.py"
+    },
+    {
+      "claim": "Any fixed higher power test in Theorem 36.1 suffices for the arbitrary-filling promise sampler at all fixed transmissions. In particular max squared entries O((n/m)n^(-gamma)) or directional fourth moment at the same scale suffice.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 36.1"
+    },
+    {
+      "claim": "For any supplied completion, under ideal flatness and the specified assumptions on remaining rows, exceptional inputs numbering O(n^rho) in designated groups are allowed for rho<gamma/5. The family of Corollary 35.4 passes while failing the overlap tests at all fixed powers.",
+      "status": "proved",
+      "where": "proofs.tex Theorems 35.2 and 36.1, Corollary 35.4"
+    },
+    {
+      "claim": "The sharp threshold infimum for the excess trace inequality of independent Bernoulli projections under mean at most identity is 4 for q=1,2 and q^2/(q-1) for integers q>=3. For q>=2 the endpoint fails.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 36.2"
+    },
+    {
+      "claim": "The nontrivial MANOVA edges hold at off-diagonal o(1/log N) and uniform diagonal o(1) for coordinate restrictions of projections with interior limiting ratios. The condition is sharp in order.",
+      "status": "proved",
+      "where": "proofs.tex Theorem 37.1"
+    },
+    {
+      "claim": "Finite kernel contractions, creation and selector operators, sign moments, Jacobi moments and the Fourier support example.",
+      "status": "computer-assisted",
+      "where": "code/weak.py and code/frame.py"
+    }
+  ],
+  "weakest_step": "In section 40.4 the rejection masks for the denominator passages must be kept intact. Pairings are fixed separately within each original component before any list variables are combined. The exact bound uses memory whereas the efficient estimator uses signs and simultaneous domain restrictions. For the underlying regression theorem, the annihilation contraction and the shifted creation bound in Lemma 19.4. Summing amplitudes returning to vacuum requires a shared tensor contraction. The shifted creation map has zero vacuum row in the rotated coordinates. The free-variable Fock norm after removing conflicts, including the common diagonal contraction after reweighting the background gas in section 17.1, and the pattern count including isolated groups of size two in section 17.3. The intermediate Gaussian moment bound of Lemma 15.4 depends on splitting large cubic and quartic entries and allocating moment order according to degree. The signed split in section 15.8 needs a change of marking probabilities and integrated second moments. The inverse potential in Lemma 12.4 needs a weighted dual estimate uniform in the small mass outside the two leading detected coordinates. The three-group tensor proof controls it after clipping and releasing constraints. The tree estimator must retain operator cancellation until matrix products have been formed. Exponentiating its averaged logarithm requires integrated coefficient accuracy with a 2^(l/2) factor per multiplication. The proof handles this at fixed positive filling. The separate high-filling second moment uses a more delicate resolvent estimate. In the original fourth moment extension the most delicate part is the stopped log determinant and absence of a diagonal term in Lemma 13.3. In section 28 check the common background in the stopped expansion and the factorials of incidence counts in the two-forest estimate. Section 29 requires distinguishing the local random norm estimate from the global strip bound for the exact state. Theorem 36.2 must control exits from the compressed space with a cutoff depending on the actual series index. In section 35 every outer product must supply a small scalar factor across the full tree. For Theorem 41.1 check the double insertion count and the dimension argument using the projection of the full kernel.",
+  "strongest_prior": "For Theorem 38.1 the closest all-device single-photon bounds I identified are Oszmaniec and Brod Corollary 3 and Garcia-Patron, Renema and Shchesnovich Theorem 2. Their guarantees give square-root mean survival at fixed accuracy. Here one can keep n divided by a fixed power of log n at inverse-polynomial TV. Theorem 41.1 extends the precision to stretched-exponential TV at any fixed inverse-power transmission. Theorem 19.1 attains all fixed survival exponents below one at inverse-polynomial TV for all supplied single-photon interferometers. Youngrong Lim, arXiv:2610.06526 Theorem 2 gives cubic error for squeezed and vacuum inputs at expected polynomial arithmetic cost. Theorem 12.1 does so for single photons with worst-case polynomial bit time. Oszmaniec and Brod, Corollary 3 and Garcia-Patron, Renema and Shchesnovich, Theorem 2 give square-root scale all-device survival for single photons. Theorem 17.1 gives fully polynomial tunable error for every fixed survival exponent below two thirds. Angrisani and Mhiri, arXiv:2611.08444, Theorems III.1 and III.2, Lemma F.16. Their supplied-matrix flatness bound is quasipolynomial and their efficient randomized variance estimate averages over Haar matrices. Theorem 5.1 gives polynomial time per promised device for any fixed positive lower bound on filling. Theorem 13.1 covers arbitrary dilution under either of two off-diagonal fourth-moment bounds. The Haar completion in Lemma 14.2 builds on Mhiri et al., arXiv:2604.14323, Corollary 1 and Theorem 6. Oh, npj Quantum Information 11, 126, Theorem 1 gives eta < 1/Delta^2 by input removal. The graph results use local mixed-state decompositions and conserved port totals. Sections 22 and 23 use Bravyi, Gosset and Liu, Algorithm 2, with a new conditional calculation via projective error bounds or an exact directed path recurrence. Ivanov, arXiv:2210.11568 Section II, equations (12)-(13), computes a finite-rank matrix element with a rank-dependent dimension exponent. Theorem 29.1 gives approximate sampling with exponential dependence on total scattering and an absolute polynomial exponent. Angrisani and Mhiri, Appendix F.4, Proposition F.8, (F.93), Proposition F.14 and Lemma F.16 give the overlap and a polynomial estimator on distinct occupied inputs with full Haar averaging. Section 31 treats conditional group states and Haar averaging on the complement. Theorem 36.1 allows arbitrary fixed higher overlap powers for supplied matrices. Bandeira et al., arXiv:2610.01982, Theorem 2.1 gives the Gaussian creation inequality. Blanchi, Hexagon 2612.06537v2, Theorem 1.1 and (1) obtains MANOVA edges under a logarithmic bound with an extra factor. Section 37 gives arbitrary little-oh of the reciprocal logarithm off the diagonal.",
+  "novelty_check": "Read relevant preprint and journal results and ran a monthly arXiv title screen including Nov-Dec 2026 with 15,897 distinct identifiers. Details and search limits in SEARCH.md.",
+  "next_step": "Control the regression error weighted by actual histories at a per-order rate independent of the cutoff. Proposition 41.3 precludes a constant operator bound on the whole triangular projection in a fixed disk. Reduce the cost (k+2)^O(k) of sections 38-40 to C^k while controlling the norm on the same scale. For flat devices handle the row clusters of Theorem 14.1, and for cubic graphs go beyond the cycle condition."
+}
