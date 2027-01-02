@@ -334,7 +334,8 @@ def solve_mode(k_perp, k_par, omega_guess, species_list, n_max=8, tol=1e-11):
     def det_scaled(w):
         if (not np.isfinite(w.real)) or (not np.isfinite(w.imag)) or abs(w) < 1e-9:
             return complex(1e30, 1e30)
-        D = dispersion_tensor(k_perp, k_par, w, species_list, n_max=n_max)
+        with np.errstate(over="ignore", invalid="ignore"):
+            D = dispersion_tensor(k_perp, k_par, w, species_list, n_max=n_max)
         if not np.all(np.isfinite(D)):
             return complex(1e30, 1e30)
         sc = np.max(np.abs(D))

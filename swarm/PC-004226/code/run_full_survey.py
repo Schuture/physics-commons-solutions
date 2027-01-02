@@ -30,8 +30,9 @@ For EVERY interval:
   - Exact hot-plasma Vlasov-Maxwell oblique Kennel-Engelmann heating Q_obl_ICW(theta_kB) across
     theta_kB in [0.1, 15, 30, 45, 60, 75, 82, 86] deg, decomposed into n=+1, n=-1, n=0 (proton)
     and electron Landau damping, for BOTH:
-      (A) Measured LH-polarized wave spectrum P_LH(f) (selecting data-constrained theta_kB*
-          matching observed C_par and sigma_B_LH, plus full [0, 60 deg] bracket!)
+      (A) Measured LH-polarized wave spectrum P_LH(f) (sigma_B > 0.7), selecting filtered-observable
+          theta_kB* matching (C_par_lh_filt, sig_B_lh_filt) on the same filtered wavelet coefficients,
+          plus [15, 30 deg] and full [0.1, 60 deg] brackets with per-angle block-bootstrap 95% CIs!
       (B) Residual oblique turbulent cascade P_turb(f) = P_tot(f) - P_LH(f) (evaluated at
           high-obliquity KAW angles 75-86 deg AND critical-balance / intermittent-CB angles!)
   - Intermittent & RMS scale-dependent stochastic heating Q_SH_int, Q_SH_rms (Bowen+2025/Ervin+2026)
@@ -345,6 +346,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     qsh_int_blk, qsh_rms_blk, qsh_u_int_blk, qsh_u_rms_blk, qsh_rho_blk, vpk_blk, vpk_u_blk = [], [], [], [], [], [], []
     P_lh_blk_list, P_rh_blk_list = [], []
     P_tot_acc = P_lh_acc = P_rh_acc = P_par_acc = sig_acc = None
+    P_par_lh_acc = P_par_rh_acc = sig_lh_num_acc = frac_lh_time_acc = None
     f_wav = None
     du_rms_acc = None
     f_sh_arr = None
@@ -395,6 +397,10 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
             P_rh_acc = spec["P_RH_f"].copy()
             P_par_acc = spec["P_par_tot"].copy()
             sig_acc = spec["sigma_B_mean"] * spec["P_perp_tot"]
+            P_par_lh_acc = spec["P_par_LH_f"].copy()
+            P_par_rh_acc = spec["P_par_RH_f"].copy()
+            sig_lh_num_acc = spec["sig_B_LH_num"].copy()
+            frac_lh_time_acc = spec["frac_LH_time"].copy()
             du_rms_acc = sh["du_rms"].copy()
             f_sh_arr = sh["f_arr"].copy()
         else:
@@ -403,6 +409,10 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
             P_rh_acc += spec["P_RH_f"]
             P_par_acc += spec["P_par_tot"]
             sig_acc += spec["sigma_B_mean"] * spec["P_perp_tot"]
+            P_par_lh_acc += spec["P_par_LH_f"]
+            P_par_rh_acc += spec["P_par_RH_f"]
+            sig_lh_num_acc += spec["sig_B_LH_num"]
+            frac_lh_time_acc += spec["frac_LH_time"]
             du_rms_acc += sh["du_rms"]
 
     P_tot_mean = P_tot_acc / n_ch
@@ -412,6 +422,12 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     P_perp_mean = np.maximum(P_tot_mean - P_par_mean, 1e-30)
     C_par_spec = P_par_mean / P_perp_mean
     sig_B_spec = sig_acc / np.maximum(P_perp_mean * n_ch, 1e-30)
+    P_par_lh_mean = P_par_lh_acc / n_ch
+    P_par_rh_mean = P_par_rh_acc / n_ch
+    sig_lh_num_mean = sig_lh_num_acc / n_ch
+    frac_lh_time_mean = frac_lh_time_acc / n_ch
+    C_par_lh_filt_spec = P_par_lh_mean / np.maximum(P_lh_mean, 1e-30)
+    sig_B_lh_filt_spec = sig_lh_num_mean / np.maximum(P_lh_mean, 1e-30)
     du_rms_mean = du_rms_acc / n_ch
 
     # Observed wave band properties around f_cp (0.4 - 2.5 f_cp)
@@ -429,6 +445,30 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     C_par_at_pk = float(np.median(C_par_spec[b_pk]))
     frac_LH_band = float(np.trapezoid(P_lh_mean[b_band], f_wav[b_band]) /
                          max(np.trapezoid(P_tot_mean[b_band], f_wav[b_band]), 1e-40))
+    frac_LH_time_pk = float(np.mean(frac_lh_time_mean[b_pk]))
+
+    # Filtered observables measured on the EXACT SAME sigma_B^LH > 0.7 wavelet coefficients
+    # used in the oblique heating integrals, weighted by P_LH_ex(f) df over [f_lo_int, f_hi_int]
+    f_lo_int = max(0.30 * f_cp, 0.8)
+    f_hi_int = min(4.0 * f_cp, 60.0)
+    P_lh_ex_mean = np.maximum(P_lh_mean - P_rh_mean, 0.0)
+    df_wav = np.gradient(f_wav)
+    m_ex_f = (f_wav >= f_lo_int) & (f_wav <= f_hi_int) & (P_lh_ex_mean > 0)
+    if m_ex_f.sum() >= 2:
+        w_ex_f = P_lh_ex_mean[m_ex_f] * df_wav[m_ex_f]
+        w_ex_sum = max(float(np.sum(w_ex_f)), 1e-40)
+        C_par_lh_filt = float(np.sum(w_ex_f * C_par_lh_filt_spec[m_ex_f]) / w_ex_sum)
+        sig_B_lh_filt = float(np.sum(w_ex_f * sig_B_lh_filt_spec[m_ex_f]) / w_ex_sum)
+        C_par_lh_bgsub = float(np.sum(df_wav[m_ex_f] * (P_par_lh_mean[m_ex_f] - P_par_rh_mean[m_ex_f])) /
+                               max(float(np.sum(df_wav[m_ex_f] * (P_lh_mean[m_ex_f] - P_rh_mean[m_ex_f]))), 1e-40))
+    else:
+        C_par_lh_filt = C_par_at_pk
+        sig_B_lh_filt = sig_lh_pk
+        C_par_lh_bgsub = C_par_at_pk
+    C_par_lh_pk_filt = float(np.sum(df_wav[b_pk] * P_par_lh_mean[b_pk]) /
+                             max(float(np.sum(df_wav[b_pk] * P_lh_mean[b_pk])), 1e-40))
+    sig_B_lh_pk_filt = float(np.sum(df_wav[b_pk] * sig_lh_num_mean[b_pk]) /
+                             max(float(np.sum(df_wav[b_pk] * P_lh_mean[b_pk])), 1e-40))
 
     # Gautam+2026 RTN reduced magnetic helicity sigma_m in dissipation band (0.5 - 2.5 f_cp)
     fw_rtn, PR = signal.welch(B[:,0]-B[:,0].mean(), fs=fs, nperseg=4096)
@@ -451,14 +491,11 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
 
     # Component A: Background-subtracted excess LH-polarized wave spectrum P_LH_ex(f) across [0.1..60 deg]
     # Component B: Residual oblique turbulent spectrum P_turb = max(P_tot - P_LH_ex, 0) across [45..86 deg]
-    P_lh_ex_mean = np.maximum(P_lh_mean - P_rh_mean, 0.0)
     P_turb_mean = np.maximum(P_tot_mean - P_lh_ex_mean, 0.0)
     thetas_all = [0.1, 15.0, 30.0, 45.0, 60.0, 75.0, 82.0, 86.0]
     oblique_lh = {}
     oblique_turb = {}
     br_by_th = {}
-    f_lo_int = max(0.30 * f_cp, 0.8)
-    f_hi_int = min(4.0 * f_cp, 60.0)
 
     for th in thetas_all:
         kp_max = min(2.2, 3.8 * (di_m / max(rho_i_m, 1.0)) / max(np.tan(np.radians(th)), 1e-3))
@@ -480,16 +517,23 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
             )
             oblique_turb[str(th)] = res_tb
 
-    # Data-constrained best oblique angle theta_kB* for LH ICW component (matching observed C_par_at_pk & sig_lh_pk):
+    # Data-constrained best oblique angle theta_kB* for LH ICW component, fitted to observables
+    # (C_par_lh_filt, sig_B_lh_filt) measured on the EXACT SAME sigma_B^LH > 0.7 wavelet coefficients
+    # weighted by P_LH_ex(f) df over [f_lo_int, f_hi_int]. The polarization tolerance 0.15 equals half
+    # the (0.7, 1.0] filtered domain width, balancing compressibility and polarization residuals.
     best_th_lh = 0.1
     best_err = 1e9
     for th in [0.1, 15.0, 30.0, 45.0, 60.0]:
         r = oblique_lh[str(th)]
         if np.isfinite(r["C_par_w"]) and np.isfinite(r["sigma_B_w"]):
-            err = ((r["C_par_w"] - C_par_at_pk) / max(C_par_at_pk, 0.03))**2 + ((r["sigma_B_w"] - sig_lh_pk) / 0.35)**2
+            err = ((r["C_par_w"] - C_par_lh_filt) / max(C_par_lh_filt, 0.03))**2 + ((r["sigma_B_w"] - sig_B_lh_filt) / 0.15)**2
             if err < best_err:
                 best_err = err
                 best_th_lh = th
+    # Angle where linear-mode sigma_B_w crosses the 0.70 wavelet filter threshold
+    ths_lh_g = np.array([0.1, 15.0, 30.0, 45.0, 60.0])
+    sigs_lh_g = np.array([oblique_lh[str(t)]["sigma_B_w"] for t in ths_lh_g])
+    theta_sig07_deg = float(np.interp(0.7, sigs_lh_g[::-1], ths_lh_g[::-1]))
 
     # Critical-balance estimate of typical oblique KAW angle at f ~ f_cp:
     # tan(theta_CB) = k_perp / k_par = vA / du_rms(f_cp) -> theta_CB = arctan(vA / du_rms(f_cp))
@@ -513,43 +557,48 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     # Total oblique cyclotron heating estimate (data-constrained LH ICW + CB KAW n=+1/-1)
     Q_obl_LH_best = oblique_lh[str(best_th_lh)]["Q_p_pos1"] + oblique_lh[str(best_th_lh)]["Q_p_neg1"]
     Q_obl_LH_range = [oblique_lh[str(t)]["Q_p_pos1"] + oblique_lh[str(t)]["Q_p_neg1"] for t in [0.1, 15.0, 30.0, 45.0, 60.0]]
+    Q_obl_LH_15_30 = [oblique_lh[str(t)]["Q_p_pos1"] + oblique_lh[str(t)]["Q_p_neg1"] for t in [15.0, 30.0]]
     Q_obl_KAW_cb = oblique_turb[str(th_kaw_rms)]["Q_p_pos1"] + oblique_turb[str(th_kaw_rms)]["Q_p_neg1"]
     Q_obl_KAW_75_86 = [oblique_turb[str(t)]["Q_p_pos1"] + oblique_turb[str(t)]["Q_p_neg1"] for t in [75.0, 82.0, 86.0]]
     Q_landau_p_cb = oblique_turb[str(th_kaw_rms)]["Q_p_0"] + oblique_lh[str(best_th_lh)]["Q_p_0"]
     Q_landau_e_cb = oblique_turb[str(th_kaw_rms)]["Q_e_tot"] + oblique_lh[str(best_th_lh)]["Q_e_tot"]
 
-    # Block-bootstrap 95% CI on hot-plasma oblique LH heating Q_obl_LH(theta_kB*)
+    # Block-bootstrap 95% CIs on hot-plasma oblique LH heating across ALL angles [0.1..60 deg]
     # Resamples the N_blk independent 56-s block spectra (P_LH_b, P_RH_b) and forms
     # P_LH_ex_boot = max(mean(P_LH) - mean(P_RH), 0), exactly matching the point estimator!
-    br_best = br_by_th[best_th_lh]
     th_vb_rad = np.radians(theta_VB_mean)
     P_lh_arr = np.asarray(P_lh_blk_list, dtype=float)
     P_rh_arr = np.asarray(P_rh_blk_list, dtype=float)
-    qobl_blk = []
-    for ib in range(len(P_lh_arr)):
-        p_ex_b = np.maximum(P_lh_arr[ib] - P_rh_arr[ib], 0.0)
-        rb = ob.integrate_oblique_heating_from_psd(
-            br_best, f_wav, p_ex_b, Vsw_ms, th_vb_rad, best_th_lh,
-            azim_sign=0.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
-        )
-        qobl_blk.append(rb["Q_p_pos1"] + rb["Q_p_neg1"])
-    qobl_frac_pos = float(np.mean(np.array(qobl_blk) > 0))
-    rng_ob = np.random.default_rng(42)
     n_b_ob = len(P_lh_arr)
-    if n_b_ob >= 2:
-        idx_ob = rng_ob.integers(0, n_b_ob, size=(2000, n_b_ob))
-        qobl_boot = np.empty(2000, dtype=float)
-        for ib in range(2000):
-            p_ex_bt = np.maximum(P_lh_arr[idx_ob[ib]].mean(axis=0) - P_rh_arr[idx_ob[ib]].mean(axis=0), 0.0)
-            rbt = ob.integrate_oblique_heating_from_psd(
-                br_best, f_wav, p_ex_bt, Vsw_ms, th_vb_rad, best_th_lh,
+    rng_ob = np.random.default_rng(42)
+    idx_ob = rng_ob.integers(0, n_b_ob, size=(2000, n_b_ob)) if n_b_ob >= 2 else None
+    for th in [0.1, 15.0, 30.0, 45.0, 60.0]:
+        br_th = br_by_th[th]
+        q_th_blk = []
+        for ib in range(n_b_ob):
+            p_ex_b = np.maximum(P_lh_arr[ib] - P_rh_arr[ib], 0.0)
+            rb = ob.integrate_oblique_heating_from_psd(
+                br_th, f_wav, p_ex_b, Vsw_ms, th_vb_rad, th,
                 azim_sign=0.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
             )
-            qobl_boot[ib] = rbt["Q_p_pos1"] + rbt["Q_p_neg1"]
-        qobl_ci_lo = float(np.percentile(qobl_boot, 2.5))
-        qobl_ci_hi = float(np.percentile(qobl_boot, 97.5))
-    else:
-        qobl_ci_lo = qobl_ci_hi = float(Q_obl_LH_best)
+            q_th_blk.append(rb["Q_p_pos1"] + rb["Q_p_neg1"])
+        oblique_lh[str(th)]["Q_cyc_frac_pos_blocks"] = float(np.mean(np.array(q_th_blk) > 0))
+        if n_b_ob >= 2:
+            q_th_boot = np.empty(2000, dtype=float)
+            for ib in range(2000):
+                p_ex_bt = np.maximum(P_lh_arr[idx_ob[ib]].mean(axis=0) - P_rh_arr[idx_ob[ib]].mean(axis=0), 0.0)
+                rbt = ob.integrate_oblique_heating_from_psd(
+                    br_th, f_wav, p_ex_bt, Vsw_ms, th_vb_rad, th,
+                    azim_sign=0.0, f_min_hz=f_lo_int, f_max_hz=f_hi_int
+                )
+                q_th_boot[ib] = rbt["Q_p_pos1"] + rbt["Q_p_neg1"]
+            oblique_lh[str(th)]["Q_cyc_ci95"] = [float(np.percentile(q_th_boot, 2.5)), float(np.percentile(q_th_boot, 97.5))]
+        else:
+            q_pt = oblique_lh[str(th)]["Q_p_pos1"] + oblique_lh[str(th)]["Q_p_neg1"]
+            oblique_lh[str(th)]["Q_cyc_ci95"] = [float(q_pt), float(q_pt)]
+    br_best = br_by_th[best_th_lh]
+    qobl_frac_pos = oblique_lh[str(best_th_lh)]["Q_cyc_frac_pos_blocks"]
+    qobl_ci_lo, qobl_ci_hi = oblique_lh[str(best_th_lh)]["Q_cyc_ci95"]
 
     # Azimuthal Doppler bracket (c_az = 0.25, 1.0) & power-weighted gyrotropic integral (alpha=3.5) at theta_kB*
     r_c025 = ob.integrate_oblique_heating_from_psd(
@@ -600,6 +649,14 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     sunward_bounds["sunward_obl_rh_az_frac"] = float(sun_rh_az / len(phis_g))
     sunward_bounds["sunward_obl_max_lh_over_fcp"] = float(sun_max_lh)
     sunward_bounds["sunward_obl_max_rh_over_fcp"] = float(sun_max_rh)
+    # Also evaluate sunward oblique LH/RH azimuth fraction at 30 deg (upper end of [15, 30] deg range)
+    br_30 = br_by_th[30.0]
+    ok_30 = (br_30["ok"] > 0.5) & np.isfinite(br_30["omega_r"]) & (np.abs(br_30["gamma"]) < 0.35 * br_30["omega_r"])
+    kp_30 = br_30["k_par"][ok_30]; kperp_30 = br_30["k_perp"][ok_30]; wr_30 = br_30["omega_r"][ok_30]
+    sun30_lh = sum(1 for phi in phis_g if np.any(((wr_30 - kp_30 * Vpar_b + kperp_30 * Vperp_b * np.cos(phi)) / (2.0 * np.pi) >= 0.75 * f_lh_pk) & ((wr_30 - kp_30 * Vpar_b + kperp_30 * Vperp_b * np.cos(phi)) / (2.0 * np.pi) <= 1.25 * f_lh_pk)))
+    sun30_rh = sum(1 for phi in phis_g if np.any(((-(wr_30 - kp_30 * Vpar_b + kperp_30 * Vperp_b * np.cos(phi)) / (2.0 * np.pi)) >= 0.75 * f_lh_pk) & ((-(wr_30 - kp_30 * Vpar_b + kperp_30 * Vperp_b * np.cos(phi)) / (2.0 * np.pi)) <= 1.25 * f_lh_pk)))
+    sunward_bounds["sunward_obl_30deg_lh_az_frac"] = float(sun30_lh / len(phis_g))
+    sunward_bounds["sunward_obl_30deg_rh_az_frac"] = float(sun30_rh / len(phis_g))
 
     # Clean summary record
     rec = dict(
@@ -624,6 +681,10 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         beta_p_core=beta_p_core, beta_par_core=beta_par_core,
         f_lh_pk_Hz=f_lh_pk, sig_lh_pk=sig_lh_pk, sig_B_obs=sig_B_obs,
         C_par_obs=C_par_obs, C_par_at_pk=C_par_at_pk, frac_LH_band=frac_LH_band,
+        frac_LH_time_pk=frac_LH_time_pk,
+        sig_B_lh_filt=sig_B_lh_filt, C_par_lh_filt=C_par_lh_filt, C_par_lh_bgsub=C_par_lh_bgsub,
+        sig_B_lh_pk_filt=sig_B_lh_pk_filt, C_par_lh_pk_filt=C_par_lh_pk_filt,
+        theta_sig07_deg=theta_sig07_deg,
         Q_par_ICW_bm_mean=qbm_mean, Q_par_ICW_bm_ci95=[qbm_lo, qbm_hi],
         Q_par_ICW_raw_mean=qbm_raw_mean, Q_par_ICW_raw_ci95=[qbm_raw_lo, qbm_raw_hi],
         Q_par_ICW_bm_med=qbm_med, Q_par_ICW_bm_med_ci95=[qbm_med_lo, qbm_med_hi],
@@ -639,6 +700,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
             f_wav=f_wav.tolist(), P_tot=P_tot_mean.tolist(), P_lh=P_lh_mean.tolist(),
             P_lh_ex=P_lh_ex_mean.tolist(), P_rh=P_rh_mean.tolist(),
             C_par=C_par_spec.tolist(), sig_B=sig_B_spec.tolist(),
+            C_par_lh_filt=C_par_lh_filt_spec.tolist(), sig_B_lh_filt=sig_B_lh_filt_spec.tolist(),
         ),
         cascade=casc,
         best_th_lh_deg=best_th_lh, theta_CB_rms_deg=theta_CB_rms, th_kaw_rms_deg=th_kaw_rms,
@@ -648,6 +710,8 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
         Q_obl_LH_best_c025=Q_obl_LH_c025,
         Q_obl_LH_best_c100=Q_obl_LH_c100,
         Q_obl_LH_best_gyro_a35=Q_obl_LH_gyro_a35,
+        Q_obl_LH_15_30_min=float(np.nanmin(Q_obl_LH_15_30)),
+        Q_obl_LH_15_30_max=float(np.nanmax(Q_obl_LH_15_30)),
         Q_obl_LH_min=float(np.nanmin(Q_obl_LH_range)),
         Q_obl_LH_max=float(np.nanmax(Q_obl_LH_range)),
         Q_obl_KAW_cb=float(Q_obl_KAW_cb),
@@ -664,7 +728,7 @@ def analyze_interval(name, dt, mag_hrs, t_start, t_end, phi_max, n_blocks,
     # Print crisp one-line summary
     eps_ref = casc["eps_LET_med"]
     print(f"{name:14s} | R={rec['R_Rsun']:4.1f} Ma={M_A:.2f} bp={beta_p_core:.3f} Ac={fit_bm['A_core']:4.2f} "
-          f"bm={fit_bm['n_beam_frac']*100:4.1f}% | sBpk={sig_lh_pk:+.2f} Cpar={C_par_at_pk:.2f} | "
+          f"bm={fit_bm['n_beam_frac']*100:4.1f}% | sBfilt={sig_B_lh_filt:+.2f}(pk={sig_lh_pk:+.2f}) Cfilt={C_par_lh_filt:.3f} | "
           f"Qpar(bm)={qbm_mean:+.2e}[{qbm_lo:+.1e},{qbm_hi:+.1e}] (rbf={qrbf_mean:+.2e}) | "
           f"Qobl_LH({best_th_lh:2.0f}d)={Q_obl_LH_best:+.2e} Qobl_KAW({th_kaw_rms:2.0f}d)={Q_obl_KAW_cb:+.2e} | "
           f"QSH={qsh_med:.2e} LET={eps_ref:.2e} | "

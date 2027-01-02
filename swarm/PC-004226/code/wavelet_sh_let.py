@@ -120,10 +120,16 @@ def extract_lh_icw_spectrum(freqs, W, sigma_B, B0_nT, vA_ms, Vsw_ms, theta_VB_ra
     sig_mean = np.sum(sigma_B * P_perp_inst, axis=1) / np.maximum(np.sum(P_perp_inst, axis=1), 1e-30)
 
     # LH filtered PSD (fraction of total time * power when sigma_B > thresh)
+    # Also measure C_par and sigma_B on the EXACT SAME filtered coefficients (sigma_B > thresh)
     mask_lh = sigma_B > sigma_thresh
     mask_rh = sigma_B < -sigma_thresh
     P_LH_f = np.mean(np.where(mask_lh, P_perp_inst, 0.0), axis=1)
     P_RH_f = np.mean(np.where(mask_rh, P_perp_inst, 0.0), axis=1)
+    P_par_LH_f = np.mean(np.where(mask_lh, P_par_inst, 0.0), axis=1)
+    P_par_RH_f = np.mean(np.where(mask_rh, P_par_inst, 0.0), axis=1)
+    sig_B_LH_num = np.mean(np.where(mask_lh, sigma_B * P_perp_inst, 0.0), axis=1)
+    C_par_LH_filt = P_par_LH_f / np.maximum(P_LH_f, 1e-30)
+    sigma_B_LH_filt = sig_B_LH_num / np.maximum(P_LH_f, 1e-30)
     frac_LH_time = np.mean(mask_lh, axis=1)
     frac_RH_time = np.mean(mask_rh, axis=1)
 
@@ -166,6 +172,11 @@ def extract_lh_icw_spectrum(freqs, W, sigma_B, B0_nT, vA_ms, Vsw_ms, theta_VB_ra
         "sigma_B_mean": sig_mean,
         "P_LH_f": P_LH_f,
         "P_RH_f": P_RH_f,
+        "P_par_LH_f": P_par_LH_f,
+        "P_par_RH_f": P_par_RH_f,
+        "sig_B_LH_num": sig_B_LH_num,
+        "C_par_LH_filt": C_par_LH_filt,
+        "sigma_B_LH_filt": sigma_B_LH_filt,
         "frac_LH_time": frac_LH_time,
         "frac_RH_time": frac_RH_time,
         "I_k_LH": I_k_LH,

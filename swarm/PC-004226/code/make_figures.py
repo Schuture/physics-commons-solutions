@@ -47,6 +47,8 @@ def make_fig1(survey, out_dir):
     qobl = np.array([r["Q_obl_ICW_tot_best"] for r in survey])
     qobl_lo = np.array([r["Q_obl_LH_min"] + r["Q_obl_KAW_min"] for r in survey])
     qobl_hi = np.array([r["Q_obl_LH_max"] + r["Q_obl_KAW_max"] for r in survey])
+    qobl_1530_lo = np.array([r.get("Q_obl_LH_15_30_min", r["Q_obl_LH_min"]) + r["Q_obl_KAW_cb"] for r in survey])
+    qobl_1530_hi = np.array([r.get("Q_obl_LH_15_30_max", r["Q_obl_LH_max"]) + r["Q_obl_KAW_cb"] for r in survey])
     names = [r["name"] for r in survey]
 
     # Panel A: Q_par_ICW / LET vs A_core (symlog y-axis!)
@@ -74,11 +76,11 @@ def make_fig1(survey, out_dir):
         "E22_PostIso": (10, -18),
     }
     offsets_b = {
-        "E8_Bowen25": (-56, 14), "E8_Ervin26": (10, 6), "E10_IsoQuiet": (-10, -20),
-        "E12_Gautam26": (10, -6), "E12_LateClean": (8, 4), "E14_PeriAniso": (8, 4),
-        "E14_ModAniso": (-54, 4), "E17_HighBeta": (8, 4), "E21_NearIsoA": (8, 4),
-        "E21_NearIsoB": (8, -10), "E22_PeriIso": (8, 4), "E22_PeriAniso": (-50, 10),
-        "E22_PostIso": (10, -12),
+        "E8_Bowen25": (-56, 26), "E8_Ervin26": (-46, -16), "E10_IsoQuiet": (-10, -22),
+        "E12_Gautam26": (10, -4), "E12_LateClean": (12, 6), "E14_PeriAniso": (10, -4),
+        "E14_ModAniso": (-58, -4), "E17_HighBeta": (10, 4), "E21_NearIsoA": (8, 22),
+        "E21_NearIsoB": (-22, 26), "E22_PeriIso": (10, 6), "E22_PeriAniso": (-52, 16),
+        "E22_PostIso": (12, -18),
     }
     for i, nm in enumerate(names):
         dx, dy = offsets_a.get(nm, (5, 5))
@@ -106,11 +108,15 @@ def make_fig1(survey, out_dir):
     yo = qobl / eps
     yolo = np.maximum(yo - qobl_lo / eps, 0.0)
     yohi = np.maximum(qobl_hi / eps - yo, 0.0)
+    yo1530_lo = np.maximum(yo - qobl_1530_lo / eps, 0.0)
+    yo1530_hi = np.maximum(qobl_1530_hi / eps - yo, 0.0)
     sc2 = ax2.scatter(A_c, yo, c=sig_pk, cmap="viridis", vmin=0.1, vmax=0.85,
-                      s=85, marker="s", edgecolor="k", lw=0.8, zorder=5,
-                      label=r"Data-constrained $Q_{\rm obl,ICW}(\theta_{kB}^*) + Q_{\rm KAW}^{\rm CB}$")
-    ax2.errorbar(A_c, yo, yerr=[yolo, yohi], fmt="none", ecolor="0.35", elinewidth=1.2, capsize=3,
-                 zorder=4, label=r"Obliquity bracket $\theta_{kB}\in[0^\circ,60^\circ]$ + KAW")
+                      s=85, marker="s", edgecolor="k", lw=0.8, zorder=6,
+                      label=r"Filtered fit $Q_{\rm obl,ICW}(\theta_{kB}^*\in[15^\circ,30^\circ])$")
+    ax2.errorbar(A_c, yo, yerr=[yo1530_lo, yo1530_hi], fmt="none", ecolor="0.15", elinewidth=2.1, capsize=3.5,
+                 zorder=5, label=r"Filtered band $\theta_{kB}\in[15^\circ,30^\circ]$")
+    ax2.errorbar(A_c, yo, yerr=[yolo, yohi], fmt="none", ecolor="0.55", elinewidth=0.9, capsize=2,
+                 zorder=4, label=r"Full bracket $\theta_{kB}\in[0.1^\circ,60^\circ]$ + KAW")
 
     for i, nm in enumerate(names):
         dx, dy = offsets_b.get(nm, (5, 5))
@@ -119,7 +125,7 @@ def make_fig1(survey, out_dir):
                      arrowprops=dict(arrowstyle="-", color="0.6", lw=0.45))
 
     ax2.set_xlim(0.4, 7.8)
-    ax2.set_ylim(-18, 10)
+    ax2.set_ylim(-22, 14)
 
     cb = plt.colorbar(sc2, ax=ax2, pad=0.02)
     cb.set_label(r"Peak LH Circular Polarization $\sigma_{B,\rm pk}^{\rm LH}$")
@@ -127,7 +133,7 @@ def make_fig1(survey, out_dir):
     ax2.set_ylabel(r"Oblique Cyclotron Heating Ratio $Q_{\rm obl,ICW} / \varepsilon_{\rm LET}$")
     ax2.set_title(r"(b) Hot-Plasma Oblique Cyclotron Budget ($n=\pm 1$)")
     ax2.grid(True, alpha=0.25)
-    ax2.legend(loc="lower left", frameon=True, framealpha=0.92, fontsize=7.6)
+    ax2.legend(loc="upper right", frameon=True, framealpha=0.92, fontsize=7.2)
 
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "fig1_regime_map_cyclotron.png"))
@@ -179,18 +185,25 @@ def make_fig2(survey, out_dir):
         ax.scatter(idx[~pos_r] - 0.14, np.abs(q_rbf[~pos_r]), facecolors="none", edgecolors="#1f77b4",
                    marker="D", s=48, lw=1.3, zorder=10, label=r"$|Q_{\parallel\rm ICW}^{\rm RBF}|$ ($Q<0$)")
 
-    # Oblique ICW total (red star if > 0, blue star if < 0)
+    # Oblique ICW total (red star if > 0, blue star if < 0), plus [15, 30] deg range bars
+    q_15 = np.array([r["oblique_lh"]["15.0"]["Q_p_pos1"] + r["oblique_lh"]["15.0"]["Q_p_neg1"] for r in survey])
+    q_30 = np.array([r["oblique_lh"]["30.0"]["Q_p_pos1"] + r["oblique_lh"]["30.0"]["Q_p_neg1"] for r in survey])
+    for i in range(len(survey)):
+        if np.sign(q_15[i]) == np.sign(q_30[i]) and q_15[i] != 0:
+            col_b = "#ff1a1a" if q_obl[i] > 0 else "#0052cc"
+            ax.plot([idx[i] + 0.14, idx[i] + 0.14], [min(abs(q_15[i]), abs(q_30[i])), max(abs(q_15[i]), abs(q_30[i]))],
+                    color=col_b, lw=2.0, alpha=0.7, zorder=9)
     pos_o = q_obl > 0
     if pos_o.any():
         ax.scatter(idx[pos_o] + 0.14, np.abs(q_obl[pos_o]), c="#ff1a1a", marker="*", s=160,
-                   edgecolor="k", lw=0.6, zorder=10, label=r"$Q_{\rm obl,ICW} > 0$ (Oblique $n=\pm 1$)")
+                   edgecolor="k", lw=0.6, zorder=10, label=r"$Q_{\rm obl,ICW} > 0$ ($\theta_{kB}^*\in[15^\circ,30^\circ]$)")
     if (~pos_o).any():
         ax.scatter(idx[~pos_o] + 0.14, np.abs(q_obl[~pos_o]), c="#0052cc", marker="*", s=160,
-                   edgecolor="k", lw=0.6, zorder=10, label=r"$|Q_{\rm obl,ICW}|$ ($Q<0$)")
+                   edgecolor="k", lw=0.6, zorder=10, label=r"$|Q_{\rm obl,ICW}|$ ($Q<0$, $\theta_{kB}^*$)")
 
-    # Electron Landau damping from oblique KAW
+    # Electron Landau damping from oblique KAW + LH band
     ax.plot(idx, np.maximum(q_el, 1e-18), "-.", color="#9467bd", lw=1.2, ms=4, marker="x",
-            alpha=0.8, label=r"Electron Landau $Q_e^{(0)}$ (CB KAW)")
+            alpha=0.8, label=r"Electron Landau $Q_e^{(0)}$ (CB KAW+LH)")
 
     ax.set_yscale("log")
     ax.set_ylim(1e-16, 1e-8)
@@ -215,36 +228,44 @@ def make_fig3(survey, out_dir):
     r_e8 = by_name["E8_Ervin26"]
     r_e21 = by_name["E21_NearIsoA"]
 
-    # Panel A: Observed (C_par, sigma_B_pk) vs Vlasov-Maxwell model across theta_kB!
+    # Panel A: Filtered (sigma_B > 0.7) vs unfiltered (C_par, sigma_B) vs Vlasov-Maxwell model across theta_kB
     thetas_m = [0.1, 15.0, 30.0, 45.0, 60.0]
+    ax1.axhspan(-0.05, 0.70, color="0.93", alpha=0.65, zorder=0)
+    ax1.axhline(0.70, color="0.35", ls="--", lw=1.1, zorder=1)
+    ax1.text(0.115, 0.715, r"Filter cutoff $\sigma_B^{\rm LH}>0.7$", fontsize=7.5, color="0.30")
     for rec, col, lbl in [(r_e21, "#d62728", f"Model E21 ($A_c={r_e21['vdf_fit']['A_core']:.2f}$)"),
                           (r_e8,  "#1f77b4", f"Model E8 ($A_c={r_e8['vdf_fit']['A_core']:.2f}$)")]:
         cs = [rec["oblique_lh"][str(t)]["C_par_w"] for t in thetas_m]
         ss = [rec["oblique_lh"][str(t)]["sigma_B_w"] for t in thetas_m]
-        ax1.plot(cs, ss, "-o", color=col, lw=1.8, ms=6, label=lbl)
+        ax1.plot(cs, ss, "-o", color=col, lw=1.8, ms=5.5, zorder=3, label=lbl)
         for t, c_, s_ in zip(thetas_m, cs, ss):
             if rec is r_e21:
-                off = {0.1: (4, 4), 15.0: (-16, -12), 30.0: (-18, -4), 45.0: (6, -6), 60.0: (6, -10)}.get(t, (4, 3))
+                off = {0.1: (4, 4), 15.0: (4, 4), 30.0: (5, -2), 45.0: (6, -6), 60.0: (6, -8)}.get(t, (4, 3))
                 ax1.annotate(f"{int(round(t))}°", (c_, s_), xytext=off, textcoords="offset points", fontsize=7.5, color=col)
 
-    # Overlay all 13 PSP intervals!
+    # Overlay all 13 PSP intervals: bold filled = filtered (sigma_B > 0.7), open faint = unfiltered time-avg
     for r in survey:
         col = "#d62728" if r["Q_par_ICW_bm_mean"] > 0 else "#1f77b4"
         if r["name"] == "E10_IsoQuiet": col = "0.45"
-        ax1.scatter(r["C_par_at_pk"], r["sig_lh_pk"], c=col, s=55, edgecolor="k", lw=0.7, zorder=6)
+        ax1.scatter(r["C_par_at_pk"], r["sig_lh_pk"], facecolors="none", edgecolors=col,
+                    s=36, lw=0.9, alpha=0.50, zorder=4)
+        c_f = r.get("C_par_lh_filt", r["C_par_at_pk"])
+        s_f = r.get("sig_B_lh_filt", r["sig_lh_pk"])
+        ax1.scatter(c_f, s_f, c=col, s=58, edgecolor="k", lw=0.7, zorder=6)
     ax1.set_xlabel(r"Magnetic Compressibility $C_\parallel = P_{B\parallel}/P_{B\perp}$")
     ax1.set_ylabel(r"Circular Polarization $\sigma_B^{\rm LH}$")
-    ax1.set_title(r"(a) Obliquity Constraint $\theta_{kB}^*$ from $(C_\parallel, \sigma_B^{\rm LH})$")
-    ax1.set_xlim(-0.005, 0.22)
+    ax1.set_title(r"(a) Filtered ($\sigma_B^{\rm LH}>0.7$) Obliquity Constraint $\theta_{kB}^*$")
+    ax1.set_xlim(-0.005, 0.20)
     ax1.set_ylim(-0.05, 1.08)
     ax1.grid(True, alpha=0.25)
     handles = [
-        Line2D([0],[0], color="#d62728", marker="o", label="Vlasov-Maxwell (E21)"),
-        Line2D([0],[0], color="#1f77b4", marker="o", label="Vlasov-Maxwell (E8)"),
-        Line2D([0],[0], marker="o", color="w", markerfacecolor="#d62728", markeredgecolor="k", label="PSP $Q_{\\parallel\\rm ICW}>0$"),
-        Line2D([0],[0], marker="o", color="w", markerfacecolor="#1f77b4", markeredgecolor="k", label="PSP $Q_{\\parallel\\rm ICW}<0$"),
+        Line2D([0],[0], color="#d62728", marker="o", ms=5, label="Vlasov-Maxwell (E21)"),
+        Line2D([0],[0], color="#1f77b4", marker="o", ms=5, label="Vlasov-Maxwell (E8)"),
+        Line2D([0],[0], marker="o", color="w", markerfacecolor="#d62728", markeredgecolor="k", ms=6.5, label=r"Filtered ($\sigma_B>0.7$), $Q>0$"),
+        Line2D([0],[0], marker="o", color="w", markerfacecolor="#1f77b4", markeredgecolor="k", ms=6.5, label=r"Filtered ($\sigma_B>0.7$), $Q<0$"),
+        Line2D([0],[0], marker="o", color="w", markerfacecolor="none", markeredgecolor="0.4", ms=5.5, label="Unfiltered time-avg"),
     ]
-    ax1.legend(handles=handles, loc="lower right", fontsize=7.5)
+    ax1.legend(handles=handles, loc="lower right", fontsize=7.1, framealpha=0.92)
 
     # Panel B: Oblique dispersion frequency lifting w_r(k_par, theta) / Op vs k_par*di on E8!
     sp_e8 = ob.build_species_list(r_e8["vdf_fit"], r_e8["B0_nT"], Te_eV=r_e8["Te_eV"])
@@ -273,6 +294,7 @@ def make_fig3(survey, out_dir):
     # Panel C: Integrated Q_p^(+1)(theta_kB) / LET across theta_kB for E21_NearIsoA vs E8_Ervin26!
     ths_lh = [0.1, 15.0, 30.0, 45.0, 60.0]
     ths_tb = [45.0, 60.0, 75.0, 82.0, 86.0]
+    ax3.axvspan(15.0, 30.0, color="#ffe6cc", alpha=0.45, zorder=0, label=r"Filtered LH band $[15^\circ,30^\circ]$")
     ax3.axhline(0, color="k", ls="--", lw=1.0)
     for rec, col, lbl in [(r_e21, "#d62728", "E21_NearIsoA"), (r_e8, "#1f77b4", "E8_Ervin26")]:
         eps = rec["cascade"]["eps_LET_med"]
@@ -282,12 +304,12 @@ def make_fig3(survey, out_dir):
         ax3.plot(ths_lh, qlh, "-o", color=col, lw=2.0, ms=6, label=f"{lbl}: LH band ($n=\\pm 1$)")
         ax3.plot(ths_tb, qtb, "--s", color=col, lw=1.5, ms=5, alpha=0.8, label=f"{lbl}: Turb. KAW ($n=\\pm 1$)")
     ax3.set_yscale("symlog", linthresh=0.05)
-    ax3.set_ylim(-16, 55)
+    ax3.set_ylim(-24, 55)
     ax3.set_xlabel(r"Wavevector Obliquity $\theta_{kB}$ [deg]")
     ax3.set_ylabel(r"Normalized Heating Rate $Q / \varepsilon_{\rm LET}$")
     ax3.set_title(r"(c) Oblique Cyclotron Heating vs. $\theta_{kB}$ (Real PSP Spectra)")
     ax3.grid(True, alpha=0.25)
-    ax3.legend(loc="upper left", fontsize=7.0, framealpha=0.92)
+    ax3.legend(loc="lower right", fontsize=6.6, framealpha=0.94)
 
     plt.tight_layout()
     plt.savefig(os.path.join(out_dir, "fig3_oblique_vlasov_physics.png"))

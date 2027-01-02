@@ -24,13 +24,14 @@ def export_summary_csv(survey_json_path, csv_path):
         "name", "date", "start", "end", "R_Rsun", "pol_sign", "B0_nT", "n0_cm3", "Te_eV",
         "vA_kms", "Vsw_sc_kms", "Vsw_sun_kms", "M_A", "Vsc_over_vA", "f_cp_Hz", "theta_VB_sc_mean",
         "fov160", "A_l3_med", "A_core", "n_beam_frac", "beta_p_core", "sigma_c", "sigma_m_peak",
-        "sig_lh_pk", "C_par_at_pk", "best_th_lh_deg", "theta_CB_rms_exact_deg",
+        "sig_lh_pk", "C_par_at_pk", "sig_B_lh_filt", "C_par_lh_filt", "best_th_lh_deg", "theta_CB_rms_exact_deg",
         "Q_par_ICW_bm_mean", "Q_par_ICW_bm_ci95_lo", "Q_par_ICW_bm_ci95_hi",
         "Q_par_ICW_rbf_mean", "Q_obl_LH_best", "Q_obl_LH_ci95_lo", "Q_obl_LH_ci95_hi",
+        "Q_obl_LH_15deg", "Q_obl_LH_30deg",
         "Q_obl_KAW_cb_rms", "Q_obl_KAW_cb_int",
         "Q_obl_ICW_tot_best", "Q_landau_p_cb", "Q_landau_e_cb",
         "Q_SH_int_med", "Q_SH_raw35_med", "Q_SH_rms_med", "eps_LET_med", "eps_PP_abs", "eps_vK",
-        "Q_par_over_LET", "Q_obl_over_LET", "Q_SH_over_LET",
+        "Q_par_over_LET", "Q_obl_over_LET", "Q_obl_15deg_over_LET", "Q_obl_30deg_over_LET", "Q_SH_over_LET",
     ]
     with open(csv_path, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
@@ -40,6 +41,8 @@ def export_summary_csv(survey_json_path, csv_path):
             vsc = r.get("Vsw_sc_kms", r["Vsw_kms"])
             vsun = r.get("Vsw_sun_kms", r["Vsw_kms"])
             th_sc = r.get("theta_VB_sc_mean", r["theta_VB_mean"])
+            q15 = r["oblique_lh"]["15.0"]["Q_p_pos1"] + r["oblique_lh"]["15.0"]["Q_p_neg1"]
+            q30 = r["oblique_lh"]["30.0"]["Q_p_pos1"] + r["oblique_lh"]["30.0"]["Q_p_neg1"]
             w.writerow({
                 "name": r["name"], "date": r["date"], "start": r["start"], "end": r["end"],
                 "R_Rsun": round(r["R_Rsun"], 2), "pol_sign": int(r["pol_sign"]),
@@ -54,6 +57,8 @@ def export_summary_csv(survey_json_path, csv_path):
                 "beta_p_core": round(r["beta_p_core"], 4),
                 "sigma_c": round(r["sigma_c"], 3), "sigma_m_peak": round(r["sigma_m_peak"], 3),
                 "sig_lh_pk": round(r["sig_lh_pk"], 3), "C_par_at_pk": round(r["C_par_at_pk"], 4),
+                "sig_B_lh_filt": round(r.get("sig_B_lh_filt", r["sig_lh_pk"]), 3),
+                "C_par_lh_filt": round(r.get("C_par_lh_filt", r["C_par_at_pk"]), 4),
                 "best_th_lh_deg": r["best_th_lh_deg"],
                 "theta_CB_rms_exact_deg": round(r.get("theta_CB_rms_exact_deg", r["th_kaw_rms_deg"]), 2),
                 "Q_par_ICW_bm_mean": f"{r['Q_par_ICW_bm_mean']:.4e}",
@@ -63,6 +68,8 @@ def export_summary_csv(survey_json_path, csv_path):
                 "Q_obl_LH_best": f"{r['Q_obl_LH_best']:.4e}",
                 "Q_obl_LH_ci95_lo": f"{r.get('Q_obl_LH_best_ci95', [r['Q_obl_LH_best'], r['Q_obl_LH_best']])[0]:.4e}",
                 "Q_obl_LH_ci95_hi": f"{r.get('Q_obl_LH_best_ci95', [r['Q_obl_LH_best'], r['Q_obl_LH_best']])[1]:.4e}",
+                "Q_obl_LH_15deg": f"{q15:.4e}",
+                "Q_obl_LH_30deg": f"{q30:.4e}",
                 "Q_obl_KAW_cb_rms": f"{r.get('Q_obl_KAW_cb_rms', r['Q_obl_KAW_cb']):.4e}",
                 "Q_obl_KAW_cb_int": f"{r.get('Q_obl_KAW_cb_int', r['Q_obl_KAW_max']):.4e}",
                 "Q_obl_ICW_tot_best": f"{r['Q_obl_ICW_tot_best']:.4e}",
@@ -76,6 +83,8 @@ def export_summary_csv(survey_json_path, csv_path):
                 "eps_vK": f"{r['cascade']['eps_vK']:.4e}",
                 "Q_par_over_LET": round(r["Q_par_ICW_bm_mean"] / eps, 4),
                 "Q_obl_over_LET": round(r["Q_obl_ICW_tot_best"] / eps, 4),
+                "Q_obl_15deg_over_LET": round(q15 / eps, 4),
+                "Q_obl_30deg_over_LET": round(q30 / eps, 4),
                 "Q_SH_over_LET": round(r["Q_SH_int_med"] / eps, 4),
             })
 

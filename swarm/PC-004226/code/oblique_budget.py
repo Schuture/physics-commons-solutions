@@ -17,8 +17,9 @@ interval to:
        Q_e^(n=0)  (electron Landau/TTD)
      over the observed PSP wave spectrum:
        - Component A (Quasi-parallel / Moderately Oblique ICWs): normalized to observed LH
-         polarized PSD P_LH(f), evaluating theta_kB = 0.1, 15, 30, 45, 60 deg AND selecting
-         the data-constrained theta_kB* where model (C_par, sigma_B_LH) best matches PSP!
+         polarized PSD P_LH(f) (sigma_B > 0.7), evaluating theta_kB = 0.1, 15, 30, 45, 60 deg
+         AND selecting the filtered-observable-constrained theta_kB* where model (C_par, sigma_B_LH)
+         best matches PSP observables measured on the same filtered wavelet coefficients!
        - Component B (Oblique KAW Turbulent Cascade): normalized to total (or residual non-LH)
          turbulent PSD P_turb(f) = P_tot(f) - P_LH(f), evaluated along BOTH:
            (i) fixed high obliquity theta_kB = 75, 80, 85, 88 deg, AND
