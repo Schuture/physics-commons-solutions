@@ -30,13 +30,15 @@ RUN_SPECS = [
     # --- Non-rotating DNS baseline (Omega=1e-5, Ro_eps=1.45e5, identical 3D forcing & uniform Ekman drag) ---
     dict(name="om0_ekman_N64",    group="baseline", N=64,  Omega=1e-5, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
 
-    # --- Primary steady-state Rossby-number sweep: uniform linear Ekman drag (gamma=0.15, kf=7, nu4=1.5e-9) ---
+    # --- Primary Rossby-number sweep: uniform linear Ekman drag (gamma=0.15, kf=7, nu4=1.5e-9) ---
     dict(name="om5_ekman_N64",    group="ekman_Ro", N=64,  Omega=5.0,  nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
     dict(name="om10_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.004),
     dict(name="om20_ekman_N64",   group="ekman_Ro", N=64,  Omega=20.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0025),
     dict(name="om40_ekman_N64",   group="ekman_Ro", N=64,  Omega=40.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
     dict(name="om40_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=40.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
+    dict(name="om40_ekman_N64_stat",group="ekman_Ro_stat", N=64, Omega=40.0, nu=0.0, nu4=1.5e-9, kf=7.0, damp="ekman", alpha=0.15, hypo_p=2, kd=2.5, dt=0.0015),
     dict(name="om80_ekman_N64_ss",group="ekman_Ro", N=64,  Omega=80.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.00075),
+    dict(name="om80_ekman_N64_stat",group="ekman_Ro_stat", N=64, Omega=80.0, nu=0.0, nu4=1.5e-9, kf=7.0, damp="ekman", alpha=0.15, hypo_p=2, kd=2.5, dt=0.00075),
 
     # --- Resolution & timestep convergence table at reference Omega=10 (Ro_eps=0.1452, Ekman gamma=0.15) ---
     dict(name="om10_ekman_N64_dt2", group="conv",   N=64,  Omega=10.0, nu=0.0,   nu4=1.5e-9, kf=7.0, damp="ekman",      alpha=0.15, hypo_p=2, kd=2.5, dt=0.002),
@@ -229,7 +231,8 @@ def main():
     for grp, names in [
         ("ekman_Ro_5_40",    ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64"]),
         ("ekman_Ro_5_80",    ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64", "om80_ekman_N64_ss"]),
-        ("ekman_Ro_5_80_ss", ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64_ss", "om80_ekman_N64_ss"]),
+        ("ekman_Ro_5_80_ss",   ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64_ss", "om80_ekman_N64_ss"]),
+        ("ekman_Ro_5_80_stat", ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64_stat", "om80_ekman_N64_stat"]),
         ("hypo_Ro",          ["om5_hypo_N64_ss", "om10_hypo_N64_ss", "om20_hypo_N64_ss", "om40_hypo_N64_ss"]),
     ]:
         oms = np.array([results[n]["Omega"] for n in names])
@@ -277,7 +280,7 @@ def main():
     print(df_sum[bcols].to_string(index=False, float_format=lambda x: f"{x:.3f}"))
 
     print("\n================ EMPIRICAL DETUNING FILTER R_hom(x) (Ekman Sweep) ================")
-    for nm in ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64", "om40_ekman_N64_ss", "om80_ekman_N64_ss", "om40_lapl_N64"]:
+    for nm in ["om5_ekman_N64", "om10_ekman_N64_ss", "om20_ekman_N64", "om40_ekman_N64", "om40_ekman_N64_ss", "om40_ekman_N64_stat", "om80_ekman_N64_ss", "om80_ekman_N64_stat", "om40_lapl_N64"]:
         if nm in results:
             fvals = results[nm]["empirical_detuning_filter"]
             row_str = " | ".join(

@@ -106,7 +106,7 @@ def analyze_single_run(outdir, Omega, nu, nu4=0.0, eps_f=0.5, kf=7.0, damp_type=
     w_nl_f = (eps_f * kf * kf) ** (1.0 / 3.0)
     Ro_eps = w_nl_f / two_Omega if Omega > 0 else float("inf")
 
-    # Stationary window from triad_snapshots
+    # Analysis window from triad_snapshots
     t_stat0 = sn["t"].iloc[0] if len(sn) > 0 else ts["t"].iloc[len(ts) // 2]
     ts_st = ts[ts["t"] >= t_stat0]
 
