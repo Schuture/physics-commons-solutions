@@ -997,7 +997,7 @@ def compute_pi0_ibz_and_map(p, nk, nq, T_meV, n_harm=9, kz=0.0):
 
 def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
                       U_prime=None, J_prime=None, alpha_nn=0.0, beta_nnn=0.0,
-                      compute_T_full=True):
+                      compute_T_full=True, only_2d_even=False):
     """
     Solve RPA on the IBZ and unfold T_PH(Q) and chi_phys(Q) to the full nq x nq grid!
     Note: T_PH(g*Q) = W_g @ T_PH(Q) @ W_g^dag (exact whenever H_NS and H_int are D4h invariant!).
@@ -1221,35 +1221,66 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
     idx_M = nearest_ibz(math.pi, math.pi)
     idx_Q3 = nearest_ibz(math.pi, 0.5 * math.pi)
 
-    # Low-memory exact D4h unfolding of T_ibz directly into T_full (avoids 2 GB T_ops buffer!)
+    # Low-memory exact D4h unfolding of T_ibz directly into T_full (or compact 2D even blocks)
+    T_full = None
+    T2_blk = None
+    T3_blk = None
     if compute_T_full:
         reps_sub = get_d4h_group_reps(n_harm)
         q_to_ibz = pi0_cache["q_to_ibz"]
-        T_full = np.empty((nq, nq, dim, dim), dtype=np.complex128)
-        mask0 = (q_to_ibz[:, :, 1] == 0)
-        T_full[mask0] = T_ibz[q_to_ibz[mask0, 0]]
-        T_qmn = np.ascontiguousarray(T_ibz.reshape(n_ibz, n_harm, 36, n_harm, 36).transpose(0, 1, 3, 2, 4))
-        T_flat = T_qmn.reshape(-1, 36, 36)
-        del T_ibz, T_qmn
-        for op_id in range(1, len(reps_sub)):
-            mask = (q_to_ibz[:, :, 1] == op_id)
-            if not np.any(mask):
-                continue
-            _, _, Ug, Rg, _ = reps_sub[op_id]
-            U_pair = np.kron(Ug, Ug.conj())  # 36x36
-            tmp = (U_pair @ T_flat @ U_pair.conj().T).reshape(n_ibz, n_harm, n_harm, 36, 36)
-            if n_harm > 1:
-                # Rg is an exact signed permutation matrix: Rg[p, col_idx[p]] = signs[p]
-                col_idx = np.argmax(np.abs(Rg), axis=1)
-                signs = Rg[np.arange(n_harm), col_idx]
-                tmp = tmp[:, col_idx][:, :, col_idx] * (signs[None, :, None, None, None] * signs[None, None, :, None, None])
-            tmp_mat = tmp.transpose(0, 1, 3, 2, 4).reshape(n_ibz, dim, dim)
-            T_full[mask] = tmp_mat[q_to_ibz[mask, 0]]
-            del tmp, tmp_mat
-        del T_flat
+        if only_2d_even:
+            T2_blk = np.empty((nq, nq, n_harm, 3, 3, n_harm, 3, 3), dtype=np.complex128)
+            T3_blk = np.empty((nq, nq, n_harm, 3, 3, n_harm, 3, 3), dtype=np.complex128)
+            mask0 = (q_to_ibz[:, :, 1] == 0)
+            T_ibz_6 = T_ibz.reshape(n_ibz, n_harm, 6, 6, n_harm, 6, 6)
+            T2_blk[mask0] = T_ibz_6[q_to_ibz[mask0, 0]][:, :, :3, :3, :, 3:, 3:]
+            T3_blk[mask0] = T_ibz_6[q_to_ibz[mask0, 0]][:, :, :3, 3:, :, :3, 3:]
+            del T_ibz_6
+            T_qmn = np.ascontiguousarray(T_ibz.reshape(n_ibz, n_harm, 36, n_harm, 36).transpose(0, 1, 3, 2, 4))
+            T_flat = T_qmn.reshape(-1, 36, 36)
+            del T_ibz, T_qmn
+            for op_id in range(1, len(reps_sub)):
+                mask = (q_to_ibz[:, :, 1] == op_id)
+                if not np.any(mask):
+                    continue
+                _, _, Ug, Rg, _ = reps_sub[op_id]
+                U_pair = np.kron(Ug, Ug.conj())  # 36x36
+                tmp = (U_pair @ T_flat @ U_pair.conj().T).reshape(n_ibz, n_harm, n_harm, 36, 36)
+                if n_harm > 1:
+                    col_idx = np.argmax(np.abs(Rg), axis=1)
+                    signs = Rg[np.arange(n_harm), col_idx]
+                    tmp = tmp[:, col_idx][:, :, col_idx] * (signs[None, :, None, None, None] * signs[None, None, :, None, None])
+                tmp6 = tmp.reshape(n_ibz, n_harm, n_harm, 6, 6, 6, 6).transpose(0, 1, 3, 4, 2, 5, 6)
+                idx_m = q_to_ibz[mask, 0]
+                T2_blk[mask] = tmp6[idx_m][:, :, :3, :3, :, 3:, 3:]
+                T3_blk[mask] = tmp6[idx_m][:, :, :3, 3:, :, :3, 3:]
+                del tmp, tmp6
+            del T_flat
+        else:
+            T_full = np.empty((nq, nq, dim, dim), dtype=np.complex128)
+            mask0 = (q_to_ibz[:, :, 1] == 0)
+            T_full[mask0] = T_ibz[q_to_ibz[mask0, 0]]
+            T_qmn = np.ascontiguousarray(T_ibz.reshape(n_ibz, n_harm, 36, n_harm, 36).transpose(0, 1, 3, 2, 4))
+            T_flat = T_qmn.reshape(-1, 36, 36)
+            del T_ibz, T_qmn
+            for op_id in range(1, len(reps_sub)):
+                mask = (q_to_ibz[:, :, 1] == op_id)
+                if not np.any(mask):
+                    continue
+                _, _, Ug, Rg, _ = reps_sub[op_id]
+                U_pair = np.kron(Ug, Ug.conj())  # 36x36
+                tmp = (U_pair @ T_flat @ U_pair.conj().T).reshape(n_ibz, n_harm, n_harm, 36, 36)
+                if n_harm > 1:
+                    # Rg is an exact signed permutation matrix: Rg[p, col_idx[p]] = signs[p]
+                    col_idx = np.argmax(np.abs(Rg), axis=1)
+                    signs = Rg[np.arange(n_harm), col_idx]
+                    tmp = tmp[:, col_idx][:, :, col_idx] * (signs[None, :, None, None, None] * signs[None, None, :, None, None])
+                tmp_mat = tmp.transpose(0, 1, 3, 2, 4).reshape(n_ibz, dim, dim)
+                T_full[mask] = tmp_mat[q_to_ibz[mask, 0]]
+                del tmp, tmp_mat
+            del T_flat
     else:
         del T_ibz
-        T_full = None
 
     return {
         "stable": True,
@@ -1273,6 +1304,8 @@ def solve_rpa_on_grid(pi0_cache, U, J, V_nn=0.0, V_nnn=0.0,
         "chi_Q3": float(chi_iso[idx_Q3]),
         "chi_c_max": float(np.max(chi_ibz[:, 3])),
         "T_full": T_full,
+        "T2_blk": T2_blk,
+        "T3_blk": T3_blk,
         "chi_ibz": chi_ibz,
         "n_harm": n_harm,
     }
@@ -1493,6 +1526,174 @@ def build_fs_d4h_perms(k_fs):
     return np.array(reps_idx, dtype=np.int64), assigned, op_of, perms
 
 
+@njit(parallel=True, cache=True)
+def _assemble_even_rows_2d_factored(row_indices, k_fs, uplus, uminus, T2_blk, T3_blk,
+                                    V_on, V_nn, V_nnn, alpha_nn, beta_nnn, n_harm):
+    """
+    Exact factored 2D even-parity pairing kernel assembly (pre-contracting i-dependent
+    Bloch & harmonic factors once per row for exact machine-precision equivalence at
+    ~15-40x higher speed on dense Fermi surfaces).
+    """
+    nrows = row_indices.shape[0]
+    nfs = k_fs.shape[0]
+    nq = T2_blk.shape[0]
+    inv_dq = nq / (2.0 * math.pi)
+    two_pi = 2.0 * math.pi
+    d9 = 9 * n_harm
+
+    F_p = np.empty((nfs, n_harm), dtype=np.float64)
+    F_m = np.empty((nfs, n_harm), dtype=np.float64)
+    for i in range(nfs):
+        h9p = eval_9_harmonics(k_fs[i, 0], k_fs[i, 1])
+        h9m = eval_9_harmonics(-k_fs[i, 0], -k_fs[i, 1])
+        for m in range(n_harm):
+            F_p[i, m] = h9p[m]
+            F_m[i, m] = h9m[m]
+
+    J2_p = np.empty((nfs, d9), dtype=np.complex128)
+    J2_m = np.empty((nfs, d9), dtype=np.complex128)
+    J3_p = np.empty((nfs, d9), dtype=np.complex128)
+    J3_m = np.empty((nfs, d9), dtype=np.complex128)
+    for j in range(nfs):
+        for m in range(n_harm):
+            fp = F_p[j, m]; fm = F_m[j, m]
+            base = m * 9
+            for a3 in range(3):
+                u3p = uplus[j, a3]
+                u3m = uminus[j, a3 + 3]
+                for a4 in range(3):
+                    p2 = u3p * uminus[j, a4 + 3]
+                    p3 = u3m * uplus[j, a4]
+                    idx = base + a3 * 3 + a4
+                    J2_p[j, idx] = fp * p2
+                    J2_m[j, idx] = fm * p2
+                    J3_p[j, idx] = fp * p3
+                    J3_m[j, idx] = fm * p3
+
+    G0_on = np.empty((3, 3, 3, 3), dtype=np.float64)
+    for a1 in range(3):
+        for a2 in range(3):
+            for a3 in range(3):
+                for a4 in range(3):
+                    G0_on[a1, a2, a3, a4] = V_on[a1, a2+3, a3, a4+3] - V_on[a1, a2+3, a4+3, a3]
+
+    V_dx = np.full((3, 3), V_nn, dtype=np.float64)
+    V_dy = np.full((3, 3), V_nn, dtype=np.float64)
+    V_dd = np.full((3, 3), V_nnn, dtype=np.float64)
+    if alpha_nn != 0.0:
+        V_dx[0, 0] *= (1.0 + alpha_nn); V_dy[1, 1] *= (1.0 + alpha_nn)
+        V_dx[2, 2] *= (1.0 + alpha_nn); V_dy[2, 2] *= (1.0 + alpha_nn)
+    if beta_nnn != 0.0:
+        V_dd[2, 2] *= (1.0 + beta_nnn)
+
+    V_rows = np.zeros((nrows, nfs), dtype=np.float64)
+
+    for ir_out in prange(nrows):
+        i = row_indices[ir_out]
+        kx = k_fs[i, 0]; ky = k_fs[i, 1]
+        up_i = uplus[i]
+        um_i = uminus[i]
+        fm_i = F_m[i]
+
+        A2_i = np.zeros((nq, nq, d9), dtype=np.complex128)
+        A3_i = np.zeros((nq, nq, d9), dtype=np.complex128)
+        for qx in range(nq):
+            for qy in range(nq):
+                for m in range(n_harm):
+                    base = m * 9
+                    for a3 in range(3):
+                        for a4 in range(3):
+                            s2 = 0.0 + 0.0j
+                            s3 = 0.0 + 0.0j
+                            for a1 in range(3):
+                                u1c = np.conj(up_i[a1])
+                                t2_a1 = 0.0 + 0.0j
+                                t3_a1 = 0.0 + 0.0j
+                                for n in range(n_harm):
+                                    fn = fm_i[n]
+                                    t2_n = 0.0 + 0.0j
+                                    t3_n = 0.0 + 0.0j
+                                    for a2 in range(3):
+                                        u2c = np.conj(um_i[a2 + 3])
+                                        t2_n += T2_blk[qx, qy, m, a1, a3, n, a4, a2] * u2c
+                                        t3_n += T3_blk[qx, qy, m, a1, a3, n, a4, a2] * u2c
+                                    t2_a1 += fn * t2_n
+                                    t3_a1 += fn * t3_n
+                                s2 += u1c * t2_a1
+                                s3 += u1c * t3_a1
+                            A2_i[qx, qy, base + a3 * 3 + a4] = s2
+                            A3_i[qx, qy, base + a3 * 3 + a4] = s3
+
+        B0_i = np.zeros((3, 3), dtype=np.complex128)
+        for a3 in range(3):
+            for a4 in range(3):
+                s0 = 0.0 + 0.0j
+                for a1 in range(3):
+                    u1c = np.conj(up_i[a1])
+                    for a2 in range(3):
+                        s0 += u1c * np.conj(um_i[a2 + 3]) * G0_on[a1, a2, a3, a4]
+                B0_i[a3, a4] = s0
+
+        for j in range(nfs):
+            kxp = k_fs[j, 0]; kyp = k_fs[j, 1]
+            up_j = uplus[j]; um_j = uminus[j]
+
+            bare_on = 0.0 + 0.0j
+            for a3 in range(3):
+                for a4 in range(3):
+                    bare_on += B0_i[a3, a4] * up_j[a3] * um_j[a4 + 3]
+
+            val_tot = 2.0 * bare_on
+            for sgn in (1, -1):
+                skxp = sgn * kxp; skyp = sgn * kyp
+                qmx = kx - skxp; qmy = ky - skyp
+                qpx = kx + skxp; qpy = ky + skyp
+                cqmx = math.cos(qmx); cqmy = math.cos(qmy)
+
+                for a1 in range(3):
+                    u13 = np.conj(up_i[a1]) * up_j[a1]
+                    for a2 in range(3):
+                        g_nl = 2.0*V_dx[a1, a2]*cqmx + 2.0*V_dy[a1, a2]*cqmy + 4.0*V_dd[a1, a2]*cqmx*cqmy
+                        val_tot += u13 * np.conj(um_i[a2 + 3]) * um_j[a2 + 3] * g_nl
+
+                fxm = (qmx % two_pi) * inv_dq; fym = (qmy % two_pi) * inv_dq
+                ix0m = int(math.floor(fxm)) % nq; iy0m = int(math.floor(fym)) % nq
+                ix1m = (ix0m + 1) % nq; iy1m = (iy0m + 1) % nq
+                txm = fxm - math.floor(fxm); tym = fym - math.floor(fym)
+                wm00 = (1.0 - txm)*(1.0 - tym); wm10 = txm*(1.0 - tym)
+                wm01 = (1.0 - txm)*tym; wm11 = txm*tym
+
+                fxp = (qpx % two_pi) * inv_dq; fyp = (qpy % two_pi) * inv_dq
+                ix0p = int(math.floor(fxp)) % nq; iy0p = int(math.floor(fyp)) % nq
+                ix1p = (ix0p + 1) % nq; iy1p = (iy0p + 1) % nq
+                txp = fxp - math.floor(fxp); typ = fyp - math.floor(fyp)
+                wp00 = (1.0 - txp)*(1.0 - typ); wp10 = txp*(1.0 - typ)
+                wp01 = (1.0 - txp)*typ; wp11 = txp*typ
+
+                t2 = 0.0 + 0.0j
+                t3 = 0.0 + 0.0j
+                if sgn == 1:
+                    for k in range(d9):
+                        a2v = (wm00*A2_i[ix0m, iy0m, k] + wm10*A2_i[ix1m, iy0m, k] +
+                               wm01*A2_i[ix0m, iy1m, k] + wm11*A2_i[ix1m, iy1m, k])
+                        a3v = (wp00*A3_i[ix0p, iy0p, k] + wp10*A3_i[ix1p, iy0p, k] +
+                               wp01*A3_i[ix0p, iy1p, k] + wp11*A3_i[ix1p, iy1p, k])
+                        t2 += J2_p[j, k] * a2v
+                        t3 += J3_m[j, k] * a3v
+                else:
+                    for k in range(d9):
+                        a2v = (wm00*A2_i[ix0m, iy0m, k] + wm10*A2_i[ix1m, iy0m, k] +
+                               wm01*A2_i[ix0m, iy1m, k] + wm11*A2_i[ix1m, iy1m, k])
+                        a3v = (wp00*A3_i[ix0p, iy0p, k] + wp10*A3_i[ix1p, iy0p, k] +
+                               wp01*A3_i[ix0p, iy1p, k] + wp11*A3_i[ix1p, iy1p, k])
+                        t2 += J2_m[j, k] * a2v
+                        t3 += J3_p[j, k] * a3v
+                val_tot += -t2 + t3
+
+            V_rows[ir_out, j] = 0.5 * val_tot.real
+    return V_rows
+
+
 def assemble_even_kernel_fast(fs, rpa_res, U, J, V_nn=0.0, V_nnn=0.0,
                               U_prime=None, J_prime=None, alpha_nn=0.0, beta_nnn=0.0):
     """Assemble full V_even[nfs, nfs] using exact 8-fold D4h orbit reduction."""
@@ -1503,10 +1704,25 @@ def assemble_even_kernel_fast(fs, rpa_res, U, J, V_nn=0.0, V_nnn=0.0,
         reps_idx, assigned, op_of, perms = fs["d4h_reps"]
 
     V_on = build_onsite_V_tensor(U, J, U_prime=U_prime, J_prime=J_prime)
-    V_rows = _assemble_even_pairing_rows(
-        reps_idx, fs["k"], fs["uplus"], fs["uminus"], rpa_res["T_full"],
-        V_on, V_nn, V_nnn, alpha_nn, beta_nnn, rpa_res["n_harm"]
-    )
+    is_2d_blk = (float(np.max(np.abs(fs["uplus"][:, 3:]))) < 1e-14 and
+                 float(np.max(np.abs(fs["uminus"][:, :3]))) < 1e-14)
+    if is_2d_blk:
+        if rpa_res.get("T2_blk") is None:
+            nq = rpa_res["T_full"].shape[0]
+            nh = rpa_res["n_harm"]
+            T5 = rpa_res["T_full"].reshape(nq, nq, nh, 6, 6, nh, 6, 6)
+            rpa_res["T2_blk"] = np.ascontiguousarray(T5[:, :, :, :3, :3, :, 3:, 3:])
+            rpa_res["T3_blk"] = np.ascontiguousarray(T5[:, :, :, :3, 3:, :, :3, 3:])
+        V_rows = _assemble_even_rows_2d_factored(
+            reps_idx, fs["k"], fs["uplus"], fs["uminus"],
+            rpa_res["T2_blk"], rpa_res["T3_blk"],
+            V_on, V_nn, V_nnn, alpha_nn, beta_nnn, rpa_res["n_harm"]
+        )
+    else:
+        V_rows = _assemble_even_pairing_rows(
+            reps_idx, fs["k"], fs["uplus"], fs["uminus"], rpa_res["T_full"],
+            V_on, V_nn, V_nnn, alpha_nn, beta_nnn, rpa_res["n_harm"]
+        )
     nfs = fs["k"].shape[0]
     V_even = np.empty((nfs, nfs), dtype=np.float64)
     # Since V_even(g*k_i, g*k_j) = V_even(k_i, k_j), for i = g(i_rep):
