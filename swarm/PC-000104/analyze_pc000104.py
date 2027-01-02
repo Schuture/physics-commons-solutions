@@ -1390,23 +1390,134 @@ def compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_
             "E_N0_Pois": e_n0_pois, "E_N0_NB_MLE": e_n0_nb,
         }
 
-    # Test both pure (M_vir * f_area) scaling AND fiducial-model mu_d_all39 scaling
+    # Test pure (M_vir * f_area) scaling, fiducial-model shape, lower-mass lo28 (<9.2), and two-rate split (<9.2 vs >=9.2)
     w_mvir_area = (10.0 ** ed_d["log_mvir"]) * ed_d["f_area"]
+    lo28_mask = ed_d["log_mstar"] < 9.2
+    hi11_mask = ed_d["log_mstar"] >= 9.2
+
+    mu_2rate_conf = np.zeros(len(obs_all39), dtype=float)
+    mu_2rate_conf[lo28_mask] = w_mvir_area[lo28_mask] * (float(np.sum(obs_all39[lo28_mask])) / float(np.sum(w_mvir_area[lo28_mask])))
+    mu_2rate_conf[hi11_mask] = w_mvir_area[hi11_mask] * (float(np.sum(obs_all39[hi11_mask])) / float(np.sum(w_mvir_area[hi11_mask])))
+
+    mu_2rate_wt = np.zeros(len(obs_all39), dtype=float)
+    mu_2rate_wt[lo28_mask] = w_mvir_area[lo28_mask] * (float(np.sum(obs_wt39[lo28_mask])) / float(np.sum(w_mvir_area[lo28_mask])))
+    mu_2rate_wt[hi11_mask] = w_mvir_area[hi11_mask] * (float(np.sum(obs_wt39[hi11_mask])) / float(np.sum(w_mvir_area[hi11_mask])))
+
     lrt = {
         "all39_Mvir_farea": fit_nb_lrt(obs_all39, w_mvir_area),
         "ext37_Mvir_farea": fit_nb_lrt(obs_all39[ed_ext_mask], w_mvir_area[ed_ext_mask]),
         "all39_fid_shape": fit_nb_lrt(obs_all39, mu_d_all39),
         "ext37_fid_shape": fit_nb_lrt(obs_all39[ed_ext_mask], mu_d_all39[ed_ext_mask]),
+        "lo28_Mvir_farea": fit_nb_lrt(obs_all39[lo28_mask], w_mvir_area[lo28_mask]),
+        "all39_two_rate_split_9p2": fit_nb_lrt(obs_all39, mu_2rate_conf),
     }
     r_mle_all39 = lrt["all39_Mvir_farea"]["r_dwarf_MLE"]
+    r_mle_2rate = lrt["all39_two_rate_split_9p2"]["r_dwarf_MLE"]
 
-    # 3. Mean-matched extreme-value Monte Carlo controls (sum=30.0 confirmed & sum=36.15 Psat/C-wt)
+    # 3. Exact analytic & Monte Carlo tail-probability look-elsewhere controls
     idx_ddo161 = int(np.where(h_names == "DDO161")[0][0])
     idx_ngc4214 = int(np.where(h_names == "NGC4214")[0][0])
+
+    def _host_sf_ge(k, mu, disp_r):
+        k_arr = np.asarray(k)
+        if disp_r is None:
+            return np.where(k_arr <= 0, 1.0, stats.poisson.sf(k_arr - 1, mu))
+        p_nb = disp_r / (disp_r + mu)
+        return np.where(k_arr <= 0, 1.0, stats.nbinom.sf(k_arr - 1, disp_r, p_nb))
+
+    def _pb_pmf(probs):
+        pmf = np.array([1.0], dtype=float)
+        for pr in probs:
+            nxt = np.zeros(len(pmf) + 1, dtype=float)
+            nxt[:-1] += pmf * (1.0 - pr)
+            nxt[1:] += pmf * pr
+            pmf = nxt
+        return pmf
+
+    def exact_tail_look_elsewhere(mu_vec, disp_r):
+        """Exact Poisson-binomial upper-tail look-elsewhere probabilities for arbitrary heterogeneous mu_i."""
+        ks_grid = np.arange(0, 120)
+        p_ddo = float(_host_sf_ge(4, mu_vec[idx_ddo161], disp_r))
+        p_ngc = float(_host_sf_ge(4, mu_vec[idx_ngc4214], disp_r))
+        p4_vec = np.array([float(_host_sf_ge(4, m, disp_r)) for m in mu_vec])
+        p0_vec = np.exp(-mu_vec) if disp_r is None else (disp_r / (disp_r + mu_vec)) ** disp_r
+        pmf_n0 = _pb_pmf(p0_vec)
+
+        q_ddo = np.zeros(len(mu_vec), dtype=float)
+        q_ngc = np.zeros(len(mu_vec), dtype=float)
+        kstar_ddo = np.zeros(len(mu_vec), dtype=int)
+        for j, m in enumerate(mu_vec):
+            sfs = _host_sf_ge(ks_grid, m, disp_r)
+            i_d = int(np.where(sfs <= p_ddo + 1e-15)[0][0])
+            i_n = int(np.where(sfs <= p_ngc + 1e-15)[0][0])
+            kstar_ddo[j] = i_d
+            q_ddo[j] = float(sfs[i_d])
+            q_ngc[j] = float(sfs[i_n])
+
+        def sub_stats(mask):
+            pmf_4 = _pb_pmf(p4_vec[mask])
+            pmf_d = _pb_pmf(q_ddo[mask])
+            pmf_n = _pb_pmf(q_ngc[mask])
+            # Exact joint P(min p_i <= p_ddo AND 2nd-min p_i <= p_ngc) = P(sum B >= 2) - P(sum A == 0, sum B >= 2)
+            a_m, b_m = q_ddo[mask], q_ngc[mask]
+            dp = np.array([1.0], dtype=float)
+            for aj, bj in zip(a_m, b_m):
+                nxt = np.zeros(len(dp) + 1, dtype=float)
+                nxt[:-1] += dp * (1.0 - bj)
+                nxt[1:] += dp * max(0.0, bj - aj)
+                dp = nxt
+            p_b_ge2 = float(1.0 - pmf_n[0] - (pmf_n[1] if len(pmf_n) > 1 else 0.0))
+            p_a0_bge2 = float(np.sum(dp[2:])) if len(dp) > 2 else 0.0
+            return {
+                "n_hosts": int(np.sum(mask)),
+                "sum_mu": float(np.sum(mu_vec[mask])),
+                "E_hosts_ge4": float(np.sum(p4_vec[mask])),
+                "p_max_ge4": float(1.0 - pmf_4[0]),
+                "p_2hosts_ge4": float(1.0 - pmf_4[0] - (pmf_4[1] if len(pmf_4) > 1 else 0.0)),
+                "E_hosts_le_pDDO161": float(np.sum(a_m)),
+                "p_LE_DDO161": float(1.0 - pmf_d[0]),
+                "E_hosts_le_pNGC4214": float(np.sum(b_m)),
+                "p_LE1_NGC4214": float(1.0 - pmf_n[0]),
+                "p_LE2_NGC4214": p_b_ge2,
+                "p_LE_joint_DDO_NGC": max(0.0, p_b_ge2 - p_a0_bge2),
+            }
+
+        obs_ps = np.array([float(_host_sf_ge(int(obs_all39[i]), mu_vec[i], disp_r)) for i in range(len(mu_vec))])
+        rank_idx = np.argsort(obs_ps)[:6]
+        top6 = [
+            {
+                "host": str(h_names[i]),
+                "log_mstar": float(ed_d["log_mstar"][i]),
+                "obs_conf": int(obs_all39[i]),
+                "mu": float(mu_vec[i]),
+                "p_single_host": float(obs_ps[i]),
+            }
+            for i in rank_idx
+        ]
+
+        return {
+            "sum_mu_all39": float(np.sum(mu_vec)),
+            "disp_r": float(disp_r) if disp_r is not None else "inf_Poisson",
+            "mu_DDO161": float(mu_vec[idx_ddo161]),
+            "mu_NGC4214": float(mu_vec[idx_ngc4214]),
+            "p_DDO161_ge4": p_ddo,
+            "p_NGC4214_ge4": p_ngc,
+            "E_N0_all39": float(np.sum(p0_vec)),
+            "p_N0_ge21_all39": float(np.sum(pmf_n0[21:])),
+            "obs_max_hi11_ge9p2": int(np.max(obs_all39[hi11_mask])),
+            "kstar_DDO161_hi11_min_max": [int(np.min(kstar_ddo[hi11_mask])), int(np.max(kstar_ddo[hi11_mask]))],
+            "top6_most_extreme_obs": top6,
+            "all39": sub_stats(np.ones(len(mu_vec), dtype=bool)),
+            "ext37": sub_stats(ed_ext_mask),
+            "iso31": sub_stats(iso_mask),
+            "lo28_lt9p2": sub_stats(lo28_mask),
+            "hi11_ge9p2": sub_stats(hi11_mask),
+        }
 
     def run_mean_matched_mc(target_sum, disp_r, n_sim, rng_seed):
         rng_l = np.random.default_rng(rng_seed)
         mu_vec = w_mvir_area * (target_sum / float(np.sum(w_mvir_area)))
+        ex = exact_tail_look_elsewhere(mu_vec, disp_r)
         if disp_r is None:
             sim = rng_l.poisson(np.broadcast_to(mu_vec, (n_sim, len(mu_vec))))
         else:
@@ -1414,6 +1525,18 @@ def compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_
             sim = rng_l.poisson(g * mu_vec[None, :])
         sim_ext = sim[:, ed_ext_mask]
         sim_iso = sim[:, iso_mask]
+        sim_lo28 = sim[:, lo28_mask]
+
+        # Monte Carlo cross-check of per-host tail-probability look-elsewhere statistics
+        max_k = int(sim.max()) + 1
+        ks_g = np.arange(max_k)
+        ptab = np.vstack([_host_sf_ge(ks_g, m, disp_r) for m in mu_vec])
+        p_sim = ptab[np.arange(len(mu_vec))[None, :], sim]
+        p_d = ex["p_DDO161_ge4"]
+        p_n = ex["p_NGC4214_ge4"]
+        min_p_39 = np.min(p_sim, axis=1)
+        n_le_n_39 = np.sum(p_sim <= p_n + 1e-15, axis=1)
+
         return {
             "target_sum_all39": float(target_sum),
             "disp_r": float(disp_r) if disp_r is not None else "inf_Poisson",
@@ -1429,6 +1552,16 @@ def compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_
             "p_max37_ge4": float(np.mean(np.max(sim_ext, axis=1) >= 4)),
             "p_2hosts37_ge4": float(np.mean(np.sum(sim_ext >= 4, axis=1) >= 2)),
             "p_max31_iso_ge4": float(np.mean(np.max(sim_iso, axis=1) >= 4)),
+            "p_max28_lo_ge4": float(np.mean(np.max(sim_lo28, axis=1) >= 4)),
+            "p_2hosts28_lo_ge4": float(np.mean(np.sum(sim_lo28 >= 4, axis=1) >= 2)),
+            "p_LE_DDO161_all39_mc": float(np.mean(min_p_39 <= p_d + 1e-15)),
+            "p_LE_DDO161_ext37_mc": float(np.mean(np.min(p_sim[:, ed_ext_mask], axis=1) <= p_d + 1e-15)),
+            "p_LE_DDO161_iso31_mc": float(np.mean(np.min(p_sim[:, iso_mask], axis=1) <= p_d + 1e-15)),
+            "p_LE_DDO161_lo28_mc": float(np.mean(np.min(p_sim[:, lo28_mask], axis=1) <= p_d + 1e-15)),
+            "p_LE1_NGC4214_all39_mc": float(np.mean(min_p_39 <= p_n + 1e-15)),
+            "p_LE2_NGC4214_all39_mc": float(np.mean(n_le_n_39 >= 2)),
+            "p_LE_joint_DDO_NGC_all39_mc": float(np.mean((min_p_39 <= p_d + 1e-15) & (n_le_n_39 >= 2))),
+            "exact": ex,
         }
 
     mm_controls = {}
@@ -1440,6 +1573,191 @@ def compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_
             "dwarf_MLE_r_beyond_500k": run_mean_matched_mc(t_sum, r_mle_all39, n_mock_beyond, seed + 4),
         }
 
+    # 4. Exploratory a posteriori two-rate split (lo28 normalized to obs 21 / 25.53, hi11 to 9 / 10.62)
+    two_rate_controls = {}
+    for lbl, mv in [("conf_21_plus_9", mu_2rate_conf), ("wt_25p53_plus_10p62", mu_2rate_wt)]:
+        two_rate_controls[lbl] = {
+            "Poisson": exact_tail_look_elsewhere(mv, None),
+            "fiducial_r2p50": exact_tail_look_elsewhere(mv, 2.5033),
+            "two_rate_MLE_r": exact_tail_look_elsewhere(mv, r_mle_2rate),
+        }
+
+    # 5. Exact Forward-Backward DP Conditional-on-(sum N_i == 30) check across ALL 3 dispersions (r=inf, 2.50, 0.985)
+    S_tot = int(np.sum(obs_all39))
+    mu30_primary = w_mvir_area * (float(S_tot) / float(np.sum(w_mvir_area)))
+    ks_c = np.arange(S_tot + 1)
+    M_ed = len(mu30_primary)
+
+    def run_conditional_dp(disp_r, n_sim_dp=200000, dp_seed=990):
+        pmfs = np.zeros((M_ed, S_tot + 1), dtype=float)
+        for i, m in enumerate(mu30_primary):
+            if disp_r is None:
+                pmfs[i] = stats.poisson.pmf(ks_c, m)
+            else:
+                pmfs[i] = stats.nbinom.pmf(ks_c, disp_r, disp_r / (disp_r + m))
+        F_dp = np.zeros((M_ed + 1, S_tot + 1), dtype=float)
+        F_dp[0, 0] = 1.0
+        for i in range(M_ed):
+            F_dp[i + 1] = np.convolve(F_dp[i], pmfs[i])[:S_tot + 1]
+        B_dp = np.zeros((M_ed + 1, S_tot + 1), dtype=float)
+        B_dp[M_ed, 0] = 1.0
+        for i in range(M_ed - 1, -1, -1):
+            B_dp[i] = np.convolve(B_dp[i + 1], pmfs[i])[:S_tot + 1]
+        Z_dp = F_dp[M_ed, S_tot]
+        cond_sf = np.zeros((M_ed, S_tot + 1), dtype=float)
+        for i in range(M_ed):
+            others = np.convolve(F_dp[i], B_dp[i + 1])[:S_tot + 1]
+            cpmf = pmfs[i] * others[S_tot::-1] / Z_dp
+            cond_sf[i] = np.cumsum(cpmf[::-1])[::-1]
+
+        rng_dp = np.random.default_rng(dp_seed)
+        sim_c = np.zeros((n_sim_dp, M_ed), dtype=np.int32)
+        rem = np.full(n_sim_dp, S_tot, dtype=np.int32)
+        for i in range(M_ed - 1, -1, -1):
+            u = rng_dp.random(n_sim_dp)
+            out_i = np.zeros(n_sim_dp, dtype=np.int32)
+            for s_val in range(S_tot + 1):
+                idx_s = np.where(rem == s_val)[0]
+                if len(idx_s) == 0:
+                    continue
+                if i == 0:
+                    out_i[idx_s] = s_val
+                    continue
+                pk = pmfs[i, :s_val + 1] * F_dp[i, s_val::-1]
+                pk /= pk.sum()
+                cdf = np.cumsum(pk)
+                cdf[-1] = 1.0
+                out_i[idx_s] = np.searchsorted(cdf, u[idx_s])
+            sim_c[:, i] = out_i
+            rem -= out_i
+
+        p_d_c = float(cond_sf[idx_ddo161, 4])
+        p_n_c = float(cond_sf[idx_ngc4214, 4])
+        p_sim_c = cond_sf[np.arange(M_ed)[None, :], sim_c]
+        min_p_c = np.min(p_sim_c, axis=1)
+        n_le_n_c = np.sum(p_sim_c <= p_n_c + 1e-15, axis=1)
+        return {
+            "n_mock": int(n_sim_dp),
+            "disp_r": float(disp_r) if disp_r is not None else "inf_Poisson",
+            "p_DDO161_ge4_cond": p_d_c,
+            "p_NGC4214_ge4_cond": p_n_c,
+            "p_LE_DDO161_all39": float(np.mean(min_p_c <= p_d_c + 1e-15)),
+            "p_LE1_NGC4214_all39": float(np.mean(min_p_c <= p_n_c + 1e-15)),
+            "p_LE2_NGC4214_all39": float(np.mean(n_le_n_c >= 2)),
+            "p_LE_joint_DDO_NGC_all39": float(np.mean((min_p_c <= p_d_c + 1e-15) & (n_le_n_c >= 2))),
+            "p_max39_ge4": float(np.mean(np.max(sim_c, axis=1) >= 4)),
+            "p_max28_lo_ge4": float(np.mean(np.max(sim_c[:, lo28_mask], axis=1) >= 4)),
+        }
+
+    cond_dp_checks = {
+        "Poisson": run_conditional_dp(None, n_sim_dp=200000, dp_seed=seed + 101),
+        "fiducial_r2p50": run_conditional_dp(2.5033, n_sim_dp=200000, dp_seed=seed + 102),
+        "dwarf_MLE_r": run_conditional_dp(r_mle_all39, n_sim_dp=200000, dp_seed=seed + 103),
+    }
+
+    # 6. Deterministic uncalibrated joint MAP reference controls (baseline fiducial MAP & decoupled flat_mwmass MAP)
+    def nll_flat_mw(th):
+        lm10, beta, sig, fd, lm50, lr, lmw = th
+        if not (5.0 < lm10 < 8.5 and 1.2 < beta < 3.2 and 0.05 < sig < 0.75
+                and 0.15 <= fd <= 1.0 and 7.0 <= lm50 < 9.8 and -0.5 < lr < 5.0 and 11.6 < lmw < 12.6):
+            return 1e12
+        lp = -0.5 * ((lmw - mu_mw_pr) / 0.12) ** 2 - 0.5 * ((sig - 0.25) / 0.20) ** 2
+        r = np.exp(lr); fo_l = model_fid.f_occ(lm50)
+        mu_e = fd * (W_e @ (fo_l[:, None] * model_fid.bin_prob_matrix(ELVES_MBINS, lm10, beta, sig)))
+        mu_s = (fd * (W_s @ (fo_l[:, None] * model_fid.bin_prob_matrix(SAGA_MBINS, lm10, beta, sig)))) * sag_d["comp_bayes"]
+        mu_d = model_fid.f_surv_disk(ed_d["log_mstar"][ed_ext_mask], fd)[:, None] * (W_d_ext @ (fo_l[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10, beta, sig)))
+        mu_mw, _ = model_fid.predict_mw_bins(mw_quad_fid, lmw, lm10, beta, sig, fd, lm50)
+        mu_mw = mu_mw * (fd / float(model_fid.f_surv_disk(10.70, fd)))
+        lp += (host_gamma_poisson_ll(k_e, g_e, mu_e, r) + host_gamma_poisson_ll(k_s, g_s, mu_s, r)
+               + host_gamma_poisson_ll(k_d, g_d, mu_d, r) + host_gamma_poisson_ll(k_mw[None, :], g_mw[None, :], mu_mw[None, :], 30.86))
+        return -lp if np.isfinite(lp) else 1e12
+
+    bnds_fm = [(5.001, 8.499), (1.201, 3.199), (0.051, 0.749), (0.15, 1.0), (7.001, 9.799), (-0.499, 4.999), (11.601, 12.599)]
+    res_fm = optimize.minimize(nll_flat_mw, [6.80, 2.46, 0.34, 0.99, 7.01, np.log(2.43), 12.03],
+                               method="L-BFGS-B", bounds=bnds_fm, options={"ftol": 1e-12, "maxiter": 2000})
+    res_fm_nm = optimize.minimize(nll_flat_mw, res_fm.x, method="Nelder-Mead",
+                                  options={"maxiter": 5000, "xatol": 1e-6, "fatol": 1e-6})
+    best_fm = res_fm_nm if res_fm_nm.fun < res_fm.fun else res_fm
+    lm10_f, beta_f, sig_f, fd_f, lm50_f, lr_f, _ = best_fm.x
+    fo_f = model_fid.f_occ(lm50_f)
+    mu_d_flat_all39 = np.sum(
+        model_fid.f_surv_disk(ed_d["log_mstar"], fd_f)[:, None] * (W_d_all @ (fo_f[:, None] * model_fid.bin_prob_matrix(EDWARF_MBINS, lm10_f, beta_f, sig_f))),
+        axis=1,
+    )
+    uncal_map_controls = {
+        "fiducial_MAP": exact_tail_look_elsewhere(mu_d_all39, float(np.exp(lr))),
+        "flat_mwmass_fdisk_MAP": exact_tail_look_elsewhere(mu_d_flat_all39, float(np.exp(lr_f))),
+    }
+
+    # 7. Scaling-shape & mid-p / Sidak sensitivity at sum=30.0
+    w_bayes_mvir = (10.0 ** ed_d["hosts"]["log_mvir_bayes"].values) * ed_d["f_area"]
+    shape_sens = {}
+    for sh_lbl, w_vec in [
+        ("Bayesian_Moster13_Mvir_farea", w_bayes_mvir),
+        ("SHMF_SHMR_fdisk_1p00", mu_d_flat_all39),
+        ("SHMF_SHMR_fdisk_0p671", mu_d_all39),
+    ]:
+        mv_s = w_vec * (float(S_tot) / float(np.sum(w_vec)))
+        shape_sens[sh_lbl] = {}
+        for rlbl, rv in [("Poisson", None), ("fiducial_r2p50", 2.5033), ("dwarf_MLE_r", r_mle_all39)]:
+            ex_s = exact_tail_look_elsewhere(mv_s, rv)
+            shape_sens[sh_lbl][rlbl] = {
+                "p_DDO161_ge4": ex_s["p_DDO161_ge4"],
+                "p_LE_DDO161_all39": ex_s["all39"]["p_LE_DDO161"],
+                "p_LE2_NGC4214_all39": ex_s["all39"]["p_LE2_NGC4214"],
+                "p_max28_lo_ge4": ex_s["lo28_lt9p2"]["p_max_ge4"],
+            }
+    # Mid-p and continuous Sidak upper bound on primary mu30
+    ks_mid = np.arange(0, 120)
+    midp_sidak = {}
+    for rlbl, rv in [("Poisson", None), ("fiducial_r2p50", 2.5033), ("dwarf_MLE_r", r_mle_all39)]:
+        p_d = float(_host_sf_ge(4, mu30_primary[idx_ddo161], rv))
+        pm_d = 0.5 * (p_d + float(_host_sf_ge(5, mu30_primary[idx_ddo161], rv)))
+        qm = np.array([
+            float(_host_sf_ge(ks_mid, m, rv)[np.where(0.5 * (_host_sf_ge(ks_mid, m, rv) + _host_sf_ge(ks_mid + 1, m, rv)) <= pm_d + 1e-15)[0][0]])
+            for m in mu30_primary
+        ])
+        midp_sidak[rlbl] = {
+            "midp_LE_DDO161_all39": float(1.0 - np.prod(1.0 - qm)),
+            "sidak_upper_bound_all39": float(1.0 - (1.0 - p_d) ** M_ed),
+        }
+
+    # 8. Leave-one-out / leave-two-out overdispersion audit (quantifying in-sample circularity of r_dwarf_MLE)
+    m_no_ddo = np.ones(M_ed, dtype=bool); m_no_ddo[idx_ddo161] = False
+    m_no_both = m_no_ddo.copy(); m_no_both[idx_ngc4214] = False
+    loo_ddo = fit_nb_lrt(obs_all39[m_no_ddo], w_mvir_area[m_no_ddo])
+    loo_both = fit_nb_lrt(obs_all39[m_no_both], w_mvir_area[m_no_both])
+    loo_lo27 = fit_nb_lrt(obs_all39[lo28_mask & m_no_ddo], w_mvir_area[lo28_mask & m_no_ddo])
+    loo_lo26 = fit_nb_lrt(obs_all39[lo28_mask & m_no_both], w_mvir_area[lo28_mask & m_no_both])
+    mu_loo38 = w_mvir_area * (float(np.sum(obs_all39[m_no_ddo])) / float(np.sum(w_mvir_area[m_no_ddo])))
+    ex_loo38_sum30 = exact_tail_look_elsewhere(mu30_primary, loo_ddo["r_dwarf_MLE"])
+    ex_loo38_rate = exact_tail_look_elsewhere(mu_loo38, loo_ddo["r_dwarf_MLE"])
+    ex_loo37_sum30 = exact_tail_look_elsewhere(mu30_primary, loo_both["r_dwarf_MLE"])
+    loo_audit = {
+        "all38_excl_DDO161_LRT": loo_ddo,
+        "all37_excl_DDO161_NGC4214_LRT": loo_both,
+        "lo27_excl_DDO161_LRT": loo_lo27,
+        "lo26_excl_DDO161_NGC4214_LRT": loo_lo26,
+        "out_of_sample_LE_DDO161": {
+            "sum30_at_r_LOO38": {
+                "r_LOO38": loo_ddo["r_dwarf_MLE"],
+                "p_DDO161_ge4": ex_loo38_sum30["p_DDO161_ge4"],
+                "p_LE_DDO161_all39": ex_loo38_sum30["all39"]["p_LE_DDO161"],
+            },
+            "LOO38_rate_at_r_LOO38": {
+                "sum_mu_all39": float(np.sum(mu_loo38)),
+                "r_LOO38": loo_ddo["r_dwarf_MLE"],
+                "p_DDO161_ge4": ex_loo38_rate["p_DDO161_ge4"],
+                "p_LE_DDO161_all39": ex_loo38_rate["all39"]["p_LE_DDO161"],
+            },
+            "sum30_at_r_LOO37": {
+                "r_LOO37": loo_both["r_dwarf_MLE"],
+                "p_DDO161_ge4": ex_loo37_sum30["p_DDO161_ge4"],
+                "p_LE_DDO161_all39": ex_loo37_sum30["all39"]["p_LE_DDO161"],
+            },
+        },
+    }
+
     return {
         "fiducial_MAP_params": {
             "log_m10": float(lm10), "beta_shmr": float(beta), "sigma_m": float(sig),
@@ -1449,6 +1767,14 @@ def compute_edwarf_mean_matched_and_diagnostics(model_fid, data, mw_quad_fid, n_
         "host_mass_breakdown": host_mass_breakdown,
         "dwarf_overdispersion_LRT": lrt,
         "mean_matched_extreme_controls": mm_controls,
+        "two_rate_exploratory_controls": two_rate_controls,
+        "conditional_sum30_exact_dp_check": cond_dp_checks,
+        "scaling_shape_and_midp_sensitivity_sum30": {
+            "scaling_shapes": shape_sens,
+            "midp_and_sidak_primary": midp_sidak,
+        },
+        "leave_one_two_out_overdispersion": loo_audit,
+        "uncalibrated_MAP_tail_look_elsewhere": uncal_map_controls,
     }
 
 
@@ -2316,7 +2642,7 @@ def compute_spiral_shmr_and_bootstrap_audit(model_fid, data, mw_quad_fid, n_boot
 def main():
     parser = argparse.ArgumentParser(description="PC-000104 Unified 4-Regime CDM/WDM Analysis")
     parser.add_argument("--supplement-only", action="store_true",
-                        help="Update existing results_pc000104.json with deterministic mean-matched & aperture sensitivity blocks (~15s)")
+                        help="Update existing results_pc000104.json with exact tail-probability look-elsewhere, LOO overdispersion & aperture blocks (~22s)")
     parser.add_argument("--revision-audit", action="store_true",
                         help="Update existing results_pc000104.json with subset-tension/f_disk/WDM audits and 3 new MCMC chains (~7 min)")
     parser.add_argument("--extended-audit", action="store_true",
