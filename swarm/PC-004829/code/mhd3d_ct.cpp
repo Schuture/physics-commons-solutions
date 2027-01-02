@@ -574,7 +574,8 @@ struct SiteDiag {
     double ho_cs = 0, hv_cs = 0;       // |J| >= 0.5 * Jmax(t) (instantaneous current sheet)
     double ho_exc = 0, hv_exc = 0;     // |J| > Jmax(0) (above-initial current intensification)
     double ho_par = 0, ho_par_core = 0;// parallel Ohmic heating eta*J_par^2
-    double hv_comp = 0, hv_vort = 0;   // compressible (4/3)mu(div u)^2 and vortical mu|curl u|^2
+    double hv_comp = 0, hv_vort = 0, hv_cross = 0; // whole-domain (4/3)mu(div u)^2, mu|curl u|^2, and exact cross/surface residual Q_visc - Q_comp - Q_vort
+    double hv_comp_core = 0, hv_vort_core = 0, hv_cross_core = 0; // exact 3-term regional partition inside core cube [-core_r, core_r]^3
     std::vector<double> ho_z, hv_z;    // cumulative per z-slice (size nz)
     void init(int nz) { ho_z.assign(nz, 0.0); hv_z.assign(nz, 0.0); }
     void add_scaled(const SiteDiag& d1, const SiteDiag& d2, double half_dt) {
@@ -592,6 +593,10 @@ struct SiteDiag {
         ho_par_core += half_dt * (d1.ho_par_core + d2.ho_par_core);
         hv_comp += half_dt * (d1.hv_comp + d2.hv_comp);
         hv_vort += half_dt * (d1.hv_vort + d2.hv_vort);
+        hv_cross += half_dt * (d1.hv_cross + d2.hv_cross);
+        hv_comp_core += half_dt * (d1.hv_comp_core + d2.hv_comp_core);
+        hv_vort_core += half_dt * (d1.hv_vort_core + d2.hv_vort_core);
+        hv_cross_core += half_dt * (d1.hv_cross_core + d2.hv_cross_core);
         for (size_t k = 0; k < ho_z.size(); ++k) {
             ho_z[k] += half_dt * (d1.ho_z[k] + d2.ho_z[k]);
             hv_z[k] += half_dt * (d1.hv_z[k] + d2.hv_z[k]);
@@ -608,7 +613,7 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
     double h_ohm = 0.0, h_visc = 0.0, p_bndy = 0.0, p_wave = 0.0;
     double ho_core = 0, hv_core = 0, ho_rz = 0, hv_rz = 0, ho_wall = 0, hv_wall = 0;
     double ho_cs = 0, hv_cs = 0, ho_exc = 0, hv_exc = 0, ho_par = 0, ho_par_core = 0;
-    double hv_comp = 0, hv_vort = 0;
+    double hv_comp = 0, hv_vort = 0, hv_cross = 0, hv_comp_core = 0, hv_vort_core = 0, hv_cross_core = 0;
     sd.init(nz);
     const double j_cs_thr = 0.5 * a.Jmax_cur;
     const double z_wall_thr = p.Lz - 0.35;
@@ -801,7 +806,7 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
             }
         }
     // Pass 4: source terms (J x B, -p div u + Q_Ohm + Q_visc, boundary & core Poynting flux)
-    #pragma omp parallel for collapse(2) reduction(+:h_ohm,h_visc,p_bndy,p_wave,ho_core,hv_core,ho_rz,hv_rz,ho_wall,hv_wall,ho_cs,hv_cs,ho_exc,hv_exc,ho_par,ho_par_core,hv_comp,hv_vort)
+    #pragma omp parallel for collapse(2) reduction(+:h_ohm,h_visc,p_bndy,p_wave,ho_core,hv_core,ho_rz,hv_rz,ho_wall,hv_wall,ho_cs,hv_cs,ho_exc,hv_exc,ho_par,ho_par_core,hv_comp,hv_vort,hv_cross,hv_comp_core,hv_vort_core,hv_cross_core)
     for (int i = 1; i <= nx; ++i)
         for (int j = 1; j <= ny; ++j)
             for (int k = 1; k <= nz; ++k) {
@@ -821,14 +826,19 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
                 h_ohm += qo_v;
                 h_visc += qv_v;
                 ho_par += a.q_ohm_par[c] * vol;
-                hv_comp += a.q_visc_comp[c] * vol;
-                hv_vort += a.q_visc_vort[c] * vol;
+                double qvc_v = a.q_visc_comp[c] * vol;
+                double qvv_v = a.q_visc_vort[c] * vol;
+                double qvx_v = qv_v - qvc_v - qvv_v;
+                hv_comp += qvc_v;
+                hv_vort += qvv_v;
+                hv_cross += qvx_v;
 
                 bool in_xy_core = (std::abs(g.xc[i]) <= p.core_r && std::abs(g.yc[j]) <= p.core_r);
                 bool in_core = (in_xy_core && std::abs(g.zc[k]) <= p.core_r);
                 if (in_core) {
                     ho_core += qo_v; hv_core += qv_v;
                     ho_par_core += a.q_ohm_par[c] * vol;
+                    hv_comp_core += qvc_v; hv_vort_core += qvv_v; hv_cross_core += qvx_v;
                 }
                 if (in_xy_core && std::abs(g.zc[k]) <= 0.8) { ho_rz += qo_v; hv_rz += qv_v; }
                 if (std::abs(g.zc[k]) >= z_wall_thr) { ho_wall += qo_v; hv_wall += qv_v; }
@@ -927,7 +937,8 @@ void compute_rhs(const Grid& g, const Params& p, const State& s, const Aux& a, S
     sd.ho_cs = ho_cs; sd.hv_cs = hv_cs;
     sd.ho_exc = ho_exc; sd.hv_exc = hv_exc;
     sd.ho_par = ho_par; sd.ho_par_core = ho_par_core;
-    sd.hv_comp = hv_comp; sd.hv_vort = hv_vort;
+    sd.hv_comp = hv_comp; sd.hv_vort = hv_vort; sd.hv_cross = hv_cross;
+    sd.hv_comp_core = hv_comp_core; sd.hv_vort_core = hv_vort_core; sd.hv_cross_core = hv_cross_core;
     dH_ohm = h_ohm; dH_visc = h_visc; dP_wave_core = p_wave; dP_bndy = p_bndy;
 }
 
@@ -1176,7 +1187,7 @@ int main(int argc, char** argv) {
 
     std::ofstream csv(p.out_csv);
     csv << "t,EB,EK,Eint,Etot,dEtot_rel,H_ohm,H_visc,E_wave_core,W_bndy,P_ohm,P_visc,Jmax,Phi_max,L,w,d,divB_max,umax,"
-        << "H_ohm_core,H_visc_core,H_ohm_rz,H_visc_rz,H_ohm_wall,H_visc_wall,H_ohm_cs,H_visc_cs,H_ohm_exc,H_visc_exc,H_ohm_par,H_ohm_par_core,H_visc_comp,H_visc_vort\n";
+        << "H_ohm_core,H_visc_core,H_ohm_rz,H_visc_rz,H_ohm_wall,H_visc_wall,H_ohm_cs,H_visc_cs,H_ohm_exc,H_visc_exc,H_ohm_par,H_ohm_par_core,H_visc_comp,H_visc_vort,H_visc_cross,H_visc_comp_core,H_visc_vort_core,H_visc_cross_core\n";
 
     double t = 0.0, t_next = 0.0;
     double H_ohm = 0.0, H_visc = 0.0, E_wave = 0.0, W_bndy = 0.0;
@@ -1202,7 +1213,8 @@ int main(int argc, char** argv) {
                 << sd_tot.ho_cs << "," << sd_tot.hv_cs << ","
                 << sd_tot.ho_exc << "," << sd_tot.hv_exc << ","
                 << sd_tot.ho_par << "," << sd_tot.ho_par_core << ","
-                << sd_tot.hv_comp << "," << sd_tot.hv_vort << "\n";
+                << sd_tot.hv_comp << "," << sd_tot.hv_vort << "," << sd_tot.hv_cross << ","
+                << sd_tot.hv_comp_core << "," << sd_tot.hv_vort_core << "," << sd_tot.hv_cross_core << "\n";
             csv.flush();
             if (step == 0 || t >= p.t_end - 1e-12) {
                 std::printf("[step %5d t=%.3f] EB=%.6f EK=%.6e Ei=%.6f Ho=%.4e Hv=%.4e dEr=%.2e Jm=%.3f Phi=%.4e divB=%.2e | core:(%.4e,%.4e) wall:(%.4e,%.4e) cs:(%.4e,%.4e)\n",

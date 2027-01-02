@@ -141,8 +141,26 @@ def summarize_run(d):
             "H_visc_vort": hvvrt,
             "frac_visc_comp": float(hvcmp / hv) if hv > 0 else 0.0,
         })
+        if "H_visc_comp_core" in d:
+            hvx = float(d["H_visc_cross"][-1])
+            hvcmp_c = float(d["H_visc_comp_core"][-1])
+            hvvrt_c = float(d["H_visc_vort_core"][-1])
+            hvxc = float(d["H_visc_cross_core"][-1])
+            out.update({
+                "has_core_visc_part": True,
+                "H_visc_cross": hvx,
+                "H_visc_comp_core": hvcmp_c,
+                "H_visc_vort_core": hvvrt_c,
+                "H_visc_cross_core": hvxc,
+                "frac_visc_comp_core": float(hvcmp_c / hvc) if hvc > 0 else 0.0,
+                "frac_visc_vort_core": float(hvvrt_c / hvc) if hvc > 0 else 0.0,
+                "frac_visc_cross_core": float(hvxc / hvc) if hvc > 0 else 0.0,
+            })
+        else:
+            out["has_core_visc_part"] = False
     else:
         out["has_site_diag"] = False
+        out["has_core_visc_part"] = False
     return out
 
 
@@ -267,7 +285,7 @@ def main():
             dhoc = r["H_ohm_core"] - b["H_ohm_core"]
             dhvc = r["H_visc_core"] - b["H_visc_core"]
             dfvc = float(dhvc / (dhoc + dhvc)) if (dhoc > 1e-4 and dhvc > 1e-4) else None
-            grp.append({
+            entry = {
                 "tag": t,
                 "H_ohm": r["H_ohm"], "H_visc": r["H_visc"], "f_visc": r["f_visc_heat"],
                 "H_ohm_core": r["H_ohm_core"], "H_visc_core": r["H_visc_core"], "f_visc_core": r["f_visc_core"],
@@ -275,8 +293,21 @@ def main():
                 "dH_ohm_core": dhoc, "dH_visc_core": dhvc, "df_visc_core": dfvc,
                 "f_visc_cs": r["f_visc_cs"], "frac_visc_comp": r["frac_visc_comp"],
                 "H_visc_comp": r["H_visc_comp"], "H_visc_vort": r["H_visc_vort"],
+                "H_visc_div_curl_sum": r["H_visc_comp"] + r["H_visc_vort"],
+                "H_visc_div_curl_minus_stress": (r["H_visc_comp"] + r["H_visc_vort"]) - r["H_visc"],
                 "Jmax_peak": r["Jmax_peak"], "Phi_peak": r["Phi_peak"],
-            })
+            }
+            if r.get("has_core_visc_part"):
+                entry.update({
+                    "H_visc_cross": r["H_visc_cross"],
+                    "H_visc_comp_core": r["H_visc_comp_core"],
+                    "H_visc_vort_core": r["H_visc_vort_core"],
+                    "H_visc_cross_core": r["H_visc_cross_core"],
+                    "frac_visc_comp_core": r["frac_visc_comp_core"],
+                    "frac_visc_vort_core": r["frac_visc_vort_core"],
+                    "frac_visc_cross_core": r["frac_visc_cross_core"],
+                })
+            grp.append(entry)
         ctrl_summary[label] = grp
     (out_dir / "control_comparison.json").write_text(json.dumps(ctrl_summary, indent=2))
 
@@ -379,7 +410,7 @@ def main():
         axes[1].bar(x - 0.25, [100 * r["f_visc_heat"] for _, r in rg], 0.24, color="#9467bd", label="Global")
         if all(r["has_site_diag"] for _, r in rg):
             axes[1].bar(x, [100 * r["f_visc_core"] for _, r in rg], 0.24, color="#ff7f0e", label="Core $[-0.6,0.6]^3$")
-            axes[1].bar(x + 0.25, [100 * r["f_visc_cs"] for _, r in rg], 0.24, color="#2ca02c", label=r"Sheet $|J|\geq 0.5J_{\max}$")
+            axes[1].bar(x + 0.25, [100 * r["f_visc_cs"] for _, r in rg], 0.24, color="#2ca02c", label=r"Mask $|J|\geq 0.5J_{\max}$")
         axes[1].axhline(50, color="gray", ls=":", lw=1)
         axes[1].set_xticks(x); axes[1].set_xticklabels(lbls, fontsize=8)
         axes[1].set_ylabel("Viscous heating fraction [%]")
@@ -472,10 +503,10 @@ def main():
         plt.close(fig)
 
     # =========================================================================
-    # Figure 5: Reconnection-site separation & compressible/vortical mechanism
+    # Figure 5: Spatial heating profiles, core differences vs control, & whole-domain div/curl indicators
     # =========================================================================
-    fig, axes = plt.subplots(1, 3, figsize=(15.0, 4.4))
-    # Panel (a): 1D z-profiles of normalized cumulative H_visc(z) (48^3 Pr_m=10 + 32^3 driven)
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.5))
+    # Panel (a): 1D z-profiles of normalized cumulative H_visc(z) (48^3 Pr_m=10 + 48^3 driven)
     ax = axes[0]
     pcurves = [
         ("ctrl_bg100_b005_p10", r"Ctrl($b_g=100$) relax", "#444444", "--"),
@@ -500,7 +531,7 @@ def main():
     ax.set_ylim(0, 0.98)
     ax.grid(alpha=0.25); ax.legend(fontsize=7.0, loc="upper center", ncol=2)
 
-    # Panel (b): Baseline-subtracted core excess at Pr_m=10 (beta=0.05 vs beta=4.0, 48^3)
+    # Panel (b): Core heat difference vs uniform-field control at Pr_m=10 (beta=0.05 vs beta=4.0, 48^3)
     ax = axes[1]
     ex_specs = [
         ("Null", "null_b005_p10", "null_b4_p10"),
@@ -520,11 +551,11 @@ def main():
             ax.bar(x + 1.5 * w, [by_tag[b]["H_visc_core"] - b4["H_visc_core"] for _, _, b in ex_specs], w, color="#ff9896", label=r"$\Delta H_{\mathrm{visc},c}$ ($\beta=4.0$)")
             ax.axhline(0, color="k", lw=0.8)
             ax.set_xticks(x); ax.set_xticklabels([l for l, _, _ in ex_specs], fontsize=8.2)
-            ax.set_ylabel(r"Excess core heat over Ctrl($b_g=100$)")
-            ax.set_title(r"(b) Core excess above control ($\mathrm{Pr}_m=10$, $48^3$)")
+            ax.set_ylabel(r"Core heat diff. vs Ctrl($b_g=100$)")
+            ax.set_title(r"(b) Core heat difference vs Ctrl ($\mathrm{Pr}_m=10$, $48^3$)")
             ax.grid(axis="y", alpha=0.25); ax.legend(fontsize=7.0, ncol=2)
 
-    # Panel (c): Compressible vs vortical viscous heating at Pr_m=10 (beta=0.05 vs beta=4.0, 48^3)
+    # Panel (c): Exact 3-term regional core-cube partition of H_visc_core (Pr_m=10, 48^3)
     ax = axes[2]
     cv_specs = [
         ("Ctrl\n($b_g=100$)", "ctrl_bg100_b005_p10", "ctrl_bg100_b4_p10"),
@@ -533,22 +564,44 @@ def main():
         ("QSL\n($b_g=0.3$)", "qsl_bg03_b005_p10", "qsl_bg03_b4_p10"),
         ("Sep", "sep_b005_p10", "sep_b4_p10"),
     ]
-    cv_specs = [(l, a, b) for l, a, b in cv_specs if a in by_tag and b in by_tag and by_tag[a]["has_site_diag"]]
+    cv_specs = [(l, a, b) for l, a, b in cv_specs if a in by_tag and b in by_tag and by_tag[a].get("has_core_visc_part")]
     if cv_specs:
         x = np.arange(len(cv_specs))
-        v05 = [by_tag[a]["H_visc_vort"] for _, a, _ in cv_specs]
-        c05 = [by_tag[a]["H_visc_comp"] for _, a, _ in cv_specs]
-        v4 = [by_tag[b]["H_visc_vort"] for _, _, b in cv_specs]
-        c4 = [by_tag[b]["H_visc_comp"] for _, _, b in cv_specs]
-        ax.bar(x - 0.19, v05, 0.36, color="#7f7f7f", label=r"Vortical $\beta=0.05$")
-        ax.bar(x - 0.19, c05, 0.36, bottom=v05, color="#d62728", label=r"Compressible $\beta=0.05$")
-        ax.bar(x + 0.19, v4, 0.36, color="#c7c7c7", label=r"Vortical $\beta=4.0$")
-        ax.bar(x + 0.19, c4, 0.36, bottom=v4, color="#1f77b4", label=r"Compressible $\beta=4.0$")
+        bw = 0.35
+        hvc05 = np.array([by_tag[a]["H_visc_core"] for _, a, _ in cv_specs])
+        v05 = np.array([by_tag[a]["H_visc_vort_core"] for _, a, _ in cv_specs])
+        c05 = np.array([by_tag[a]["H_visc_comp_core"] for _, a, _ in cv_specs])
+        x05 = np.array([by_tag[a]["H_visc_cross_core"] for _, a, _ in cv_specs])
+        hvc4 = np.array([by_tag[b]["H_visc_core"] for _, _, b in cv_specs])
+        v4 = np.array([by_tag[b]["H_visc_vort_core"] for _, _, b in cv_specs])
+        c4 = np.array([by_tag[b]["H_visc_comp_core"] for _, _, b in cv_specs])
+        x4 = np.array([by_tag[b]["H_visc_cross_core"] for _, _, b in cv_specs])
+
+        ax.bar(x - 0.19, v05, bw, color="#636363", label=r"Core curl $\int_c\mu|\nabla\times u|^2$ ($\beta=0.05$)")
+        ax.bar(x - 0.19, c05, bw, bottom=v05, color="#d62728", label=r"Core div $\int_c\frac{4}{3}\mu(\nabla\cdot u)^2$ ($\beta=0.05$)")
+        ax.bar(x + 0.19, v4, bw, color="#bdbdbd", label=r"Core curl ($\beta=4.0$)")
+        ax.bar(x + 0.19, c4, bw, bottom=v4, color="#1f77b4", label=r"Core div ($\beta=4.0$)")
+
+        # Exact signed cross/surface term (above v+c when >0, below 0 when <0)
+        ax.bar(x - 0.19, np.maximum(x05, 0.0), bw, bottom=v05 + c05, color="#9467bd", hatch="///", edgecolor="#4a235a", lw=0.4,
+               label=r"Core cross $H_{\mathrm{cross},c}$ (signed)")
+        ax.bar(x - 0.19, np.minimum(x05, 0.0), bw, bottom=0.0, color="#9467bd", hatch="///", edgecolor="#4a235a", lw=0.4)
+        ax.bar(x + 0.19, np.maximum(x4, 0.0), bw, bottom=v4 + c4, color="#c5b0d5", hatch="///", edgecolor="#4a235a", lw=0.4)
+        ax.bar(x + 0.19, np.minimum(x4, 0.0), bw, bottom=0.0, color="#c5b0d5", hatch="///", edgecolor="#4a235a", lw=0.4)
+
+        for xi, y05, y4 in zip(x, hvc05, hvc4):
+            ax.hlines(y05, xi - 0.37, xi - 0.01, color="k", lw=2.0, zorder=5)
+            ax.hlines(y4, xi + 0.01, xi + 0.37, color="k", lw=2.0, zorder=5)
+        ax.plot(x - 0.19, hvc05, "ko", ms=3.8, zorder=6, label=r"Exact $H_{\mathrm{visc},c}$ ($\bullet\,0.05$, $\circ\,4.0$; = sum)")
+        ax.plot(x + 0.19, hvc4, "ko", mfc="white", ms=3.8, mew=1.2, zorder=6)
+        ax.axhline(0.0, color="k", lw=0.9)
         ax.set_xticks(x); ax.set_xticklabels([l for l, _, _ in cv_specs], fontsize=8)
-        ax.set_ylabel("Cumulative viscous heat [code units]")
-        ax.set_title(r"(c) Vortical vs compressible $H_{\mathrm{visc}}$ ($\mathrm{Pr}_m=10$)")
-        ax.set_ylim(0, 0.060)
-        ax.grid(axis="y", alpha=0.25); ax.legend(fontsize=7.0, ncol=2, loc="upper right")
+        ax.set_ylabel(r"Core viscous heating in $[-0.6,0.6]^3$ [code units]")
+        ax.set_title(r"(c) Exact 3-term core $H_{\mathrm{visc},c}$ partition ($\mathrm{Pr}_m=10$)", fontsize=10.3)
+        ax.set_ylim(-0.0055, 0.0325)
+        ax.grid(axis="y", alpha=0.25)
+        ax.legend(fontsize=6.2, ncol=1, loc="upper right", framealpha=0.93,
+                  title=r"Closed regional sum ($H_{\mathrm{visc},c} \equiv$ sum)", title_fontsize=6.4)
 
     fig.tight_layout()
     fig.savefig(out_dir / "fig5_reconnection_separation.png", dpi=150)
