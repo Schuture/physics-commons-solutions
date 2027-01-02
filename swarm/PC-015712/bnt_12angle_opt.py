@@ -1,5 +1,13 @@
 #!/usr/bin/env python3
-"""Global 12-angle optimization of continuum m-arm grain boundary scars on S^2.
+"""Global 12-angle optimization of restricted equal-angle (2*pi/m) continuum
+m-arm grain boundary scars on S^2.
+
+Note: This script optimizes the restricted 12-orientation equal-angle family
+(rigidly rotating identical 2*pi/m stars at each of the 12 icosahedral vertices,
+plus uniform bent m=2 and crystallographic 72/144/144 m=3 comparisons).
+For the unconstrained 12*m-angle optimization of all individual arm angles and
+the primary preferred-m crossovers, see bnt_free_arms_opt.py and
+bnt_free_arms_opt.json.
 
 Standalone script (zero external cache dependencies): runs directly from the
 submission directory and writes bnt_12angle_opt.json alongside this file.

@@ -8,9 +8,10 @@ Recomputes and verifies in ~15 seconds:
      dipole/tilt-wall Read-Shockley prefactor (Y b^2 / (8 pi))[ln(l/(2 pi r0)) + 1].
   3. Exact 2D triangular lattice moduli (mu, KB, Y, nu) for Riesz s=0..12 and Yukawa ka=0.5..8,
      cross-checked against BCNT (2006) Table I eta(s), theta(s), and Saff C=0.5530512934.
-  4. Exact chiral m=5 I-symmetry twist profile (alpha*=19.57 deg, E(0)/E*=3.79x-3.80x, E(36)/E*=2.18x),
-     direct gradient-stationarity and energy check of the converged 12-angle optima (m=1..6 and bent m=2),
-     and exact lower-envelope crossovers R_c/a, N_c (1->2->3->4->5, plus 5->7 when m>=7) from bnt_12angle_opt.json.
+  4. Exact unconstrained 12m-angle individual-arm global optima (m=1..10, n_q=24)
+     with pure-NumPy exact energy & full 12m gradient stationarity checks (|g|_inf < 1e-8),
+     well-separated arm verification, exact lower-envelope crossovers (1->2->3->4->5->7->8->10),
+     and restricted equal-angle (2pi/m) 12-orientation comparison + m=5 chiral I profile.
   5. Exact Panel A polished Coulomb [sqrt(N),1,1/sqrt(N)] baseline residual (2.53e-6 Ya^2/vtx)
      and normalized screening efficiency eta crossover (m=3 vs m=5 rosette) across all 10 potentials.
   6. Exact converged symmetric-tilt GB energy ratios (7.34 deg / 27.80 deg) from gb_conv.log.
@@ -105,14 +106,40 @@ def main():
         )
         print(f"    ka={kap:3.1f}: mu={res['mu']:.6e}, KB={res['KB']:.6e}, Y={res['Y']:.6e}, nu={res['nu']:.4f}")
 
-    print("\n=== 3. EXACT m=5 CHIRAL I-SYMMETRY PROFILE & CONVERGED 12-ANGLE OPTIMA / CROSSOVERS ===")
+    print("\n=== 3A. UNCONSTRAINED 12m-ANGLE INDIVIDUAL-ARM GLOBAL OPTIMA & CROSSOVERS (n_q=24) ===")
+    from bnt_free_arms_opt import exact_free_arms_energy_grad_numpy
+    dfree = json.load(open(os.path.join(HERE, "bnt_free_arms_opt.json")))
+    fg = dfree["free_arms_global"]
+    for m_int in range(1, 11):
+        rec = fg[str(m_int)]
+        phis = np.radians(np.array(rec["phis_deg"]).reshape(-1))
+        e24, g24 = exact_free_arms_energy_grad_numpy(m_int, phis, n_quad=24, verts=verts, e1s=e1s, e2s=e2s)
+        g_inf = float(np.max(np.abs(g24)))
+        assert abs(e24 - rec["E_nq24"]) < 1e-11, (m_int, e24, rec["E_nq24"])
+        assert g_inf < 1e-8, (m_int, g_inf)
+        if m_int >= 2:
+            assert rec["geom"]["intra_gap_min_deg"] > 30.0, (m_int, rec["geom"]["intra_gap_min_deg"])
+        print(f"  m={m_int:2d} (dim={12*m_int:3d}): E*(nq=24)={e24:.9f} (|g|_inf={g_inf:.1e}, "
+              f"PG={rec['geom']['point_group']:<3s}, gaps=[{rec['geom']['intra_gap_min_deg']:6.2f}, {rec['geom']['intra_gap_max_deg']:6.2f}] deg)")
+    env_free = dfree["lower_envelope_1_to_10_nq24"]
+    trans_free = [c["transition"] for c in env_free]
+    assert trans_free == ["1->2", "2->3", "3->4", "4->5", "5->7", "7->8", "8->10"], trans_free
+    ras_free = [c["Ra_c"] for c in env_free]
+    assert all(ras_free[i] < ras_free[i + 1] for i in range(len(ras_free) - 1)), ras_free
+    print("  Primary unconstrained free-arm lower envelope (n_q=24):")
+    for c in env_free:
+        print(f"    {c['transition']:<5s}: dE={c['dE_YR2']:.6e}, R_c/a={c['Ra_c']:7.2f}, N_c={c['N_c']:11.0f}")
+    p56 = dfree["pairwise_5_to_6_and_6_to_7_nq24"]["5->6"]
+    print(f"    (pairwise 5->6 at R_c/a={p56['Ra_c']:.2f}, bypassed by 5->7 at {env_free[4]['Ra_c']:.2f})")
+
+    print("\n=== 3B. RESTRICTED EQUAL-ANGLE (2pi/m) 12-ORIENTATION COMPARISON & m=5 CHIRAL PROFILE ===")
     from bnt_12angle_opt import Exact12AngleModel
     d12 = json.load(open(os.path.join(HERE, "bnt_12angle_opt.json")))
     m5 = d12["m5_I_sym_min"]
     p5 = {r["alpha_deg"]: r["E_YR2"] for r in d12["m5_I_sym_profile"]}
     print(f"  m=5 (nq=16): alpha*={m5['alpha_star_deg']:.4f} deg, E*={m5['E_star_YR2']:.8f}, "
           f"E(0)/E*={p5[0.0]/m5['E_star_YR2']:.3f}x, E(36)/E*={p5[36.0]/m5['E_star_YR2']:.3f}x")
-    # Independent re-check of stored angles & stationarity (|grad|_inf < 1e-8) for m=1..6
+    # Independent re-check of restricted equal-angle 12-orientation optima & bent m=2
     g12 = d12["global_12angle_sym"]
     for m_str in ["1", "2", "3", "4", "5", "6"]:
         m_int = int(m_str)
@@ -122,25 +149,14 @@ def main():
         g_inf = float(np.max(np.abs(grad_chk)))
         assert abs(e_chk - g12[m_str]["E_YR2"]) < 1e-8, (m_int, e_chk, g12[m_str]["E_YR2"])
         assert g_inf < 1e-6, (m_int, g_inf)
-        print(f"  m={m_int}: E*(nq=16)={e_chk:.8f} (|g|_inf={g_inf:.1e}, PG={g12[m_str]['angles']['point_group']})")
-    # Verify bent m=2 T_h optimum beats straight 180 deg at full length theta_c
+        print(f"  equal-angle m={m_int}: E*(nq=16)={e_chk:.8f} (|g_12|_inf={g_inf:.1e}, PG={g12[m_str]['angles']['point_group']})")
     sh = d12["shape_comparison_12angle"]
     assert sh["m2_opt_bent"]["E_YR2"] < sh["m2_120"]["E_YR2"] < sh["m2_180"]["E_YR2"] < sh["m2_144"]["E_YR2"]
     print(f"  m=2 shapes (theta_c): 129.9° ({sh['m2_opt_bent']['E_YR2']:.8f}) < 120° ({sh['m2_120']['E_YR2']:.8f}) "
           f"< 180° ({sh['m2_180']['E_YR2']:.8f}) < 144° ({sh['m2_144']['E_YR2']:.8f})")
-    # Verify lower-envelope preferred sequence 1->2->3->4->5 (no 3->5!)
-    trans_names = [c["transition"] for c in d12["crossovers_12angle"]]
-    assert trans_names == ["1->2", "2->3", "3->4", "4->5"], trans_names
-    ras = [c["Ra_c"] for c in d12["crossovers_12angle"]]
-    assert all(ras[i] < ras[i + 1] for i in range(len(ras) - 1)), ras
+    print("  Restricted equal-angle (2pi/m) crossovers (for comparison only):")
     for c in d12["crossovers_12angle"]:
-        print(f"  {c['transition']}: dE={c['dE_YR2']:.6e}, R_c/a={c['Ra_c']:7.2f}, N_c={c['N_c']:10.0f}")
-    # Also report high-m lower envelope skipping m=6
-    env_hi = [c for c in d12["crossovers_lower_envelope_up_to_m10"] if c["transition"].startswith("5->")]
-    if env_hi:
-        c = env_hi[0]
-        print(f"  high-m lower envelope: {c['transition']} at R_c/a={c['Ra_c']:.2f} (N_c={c['N_c']:.0f}); "
-              f"pairwise 5->6 at R_c/a={d12['pairwise_5_to_6_only']['Ra_c']:.2f}")
+        print(f"    {c['transition']}: dE={c['dE_YR2']:.6e}, R_c/a={c['Ra_c']:7.2f}, N_c={c['N_c']:10.0f}")
 
     print("\n=== 4. PANEL A EXACT CROSSOVER (panelA_phase_exact.tsv) ===")
     pA = list(csv.DictReader(open(os.path.join(HERE, "panelA_phase_exact.tsv")), delimiter="\t"))
