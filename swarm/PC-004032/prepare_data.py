@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Extract and save clean, self-contained verified data tables into
-submission/PC-004032/data/ from downloaded primary arXiv/VizieR sources.
+submission/PC-004032/data/ from downloaded primary arXiv sources.
 """
 import os
 import re
@@ -226,40 +226,6 @@ def build_wei26_wu25_tables():
     print(f"Wrote wei26_postce6.csv ({len(w_raw)}) and wu25_casebb6.csv ({len(u_df)})")
 
 
-def build_bietenholz21_tables():
-    t0 = pd.read_csv(os.path.join(EXT, "bietenholz21_t0.csv"))
-    t1 = pd.read_csv(os.path.join(EXT, "bietenholz21_t1.csv"))
-    m = t1.merge(t0[["Name", "Type", "Dist", "Date", "Det"]], on="Name", how="left")
-    m["age_d"] = (
-        pd.to_datetime(m["Obs"].astype(str).str[:10], errors="coerce")
-        - pd.to_datetime(m["Date"].astype(str).str[:10], errors="coerce")
-    ).dt.days
-    sesn_t0 = t0[t0["Type"].astype(str).str.contains("Ib|Ic|IIb", na=False)].copy()
-    sesn_m = m[m["Type"].astype(str).str.contains("Ib|Ic|IIb", na=False)].copy()
-    MPC = 3.08567758e24
-    sesn_m["L_nu_cgs"] = 4.0 * np.pi * (sesn_m["Dist"] * MPC)**2 * (sesn_m["Flux"] * 1e-26)
-    sesn_m["is_ul"] = sesn_m["l_Flux"].astype(str).str.contains("L", na=False).astype(int)
-    sesn_m[["Name", "Type", "Dist", "Date", "Obs", "age_d", "Freq", "is_ul", "Flux", "L_nu_cgs"]].to_csv(
-        os.path.join(DATA_DIR, "bietenholz21_sesne_obs.csv"), index=False
-    )
-    sesn_t0[["Name", "Type", "Dist", "Date", "Nm", "Nobs", "Det"]].to_csv(
-        os.path.join(DATA_DIR, "bietenholz21_sesne_catalog.csv"), index=False
-    )
-    # Table 4 lognormal distribution parameters (verbatim from 2011.11737 Table 4)
-    t4 = pd.DataFrame([
-        {"subset": "Type Ib/c (D<100 Mpc)", "N_SNe": 110, "mu_log_tpk": 1.1, "lo_log_tpk": 1.1, "hi_log_tpk": 1.3, "sigma_log_tpk": 0.5,
-         "mu_log_Lpk": 25.4, "lo_log_Lpk": 24.8, "hi_log_Lpk": 25.7, "sigma_log_Lpk": 1.7},
-        {"subset": "Type IIb (D<100 Mpc)", "N_SNe": 19, "mu_log_tpk": 1.5, "lo_log_tpk": 1.3, "hi_log_tpk": 1.7, "sigma_log_tpk": 0.6,
-         "mu_log_Lpk": 26.8, "lo_log_Lpk": 26.7, "hi_log_Lpk": 27.0, "sigma_log_Lpk": 0.5},
-        {"subset": "Broad-lined Ic-BL", "N_SNe": 27, "mu_log_tpk": 1.2, "lo_log_tpk": 0.9, "hi_log_tpk": 1.4, "sigma_log_tpk": 0.6,
-         "mu_log_Lpk": 26.7, "lo_log_Lpk": 25.9, "hi_log_Lpk": 27.2, "sigma_log_Lpk": 1.7},
-        {"subset": "Type IIn (D<100 Mpc)", "N_SNe": 41, "mu_log_tpk": 3.1, "lo_log_tpk": 2.8, "hi_log_tpk": 4.1, "sigma_log_tpk": 0.7,
-         "mu_log_Lpk": 26.5, "lo_log_Lpk": 25.9, "hi_log_Lpk": 27.0, "sigma_log_Lpk": 1.1},
-    ])
-    t4.to_csv(os.path.join(DATA_DIR, "bietenholz21_table4.csv"), index=False)
-    print(f"Wrote Bietenholz+21 CSVs: catalog={len(sesn_t0)} SESNe, obs={len(sesn_m)} measurements")
-
-
 def build_audited_interacting_sesne():
     # Every single entry audited directly from locally opened primary arXiv HTML papers!
     records = [
@@ -345,5 +311,4 @@ if __name__ == "__main__":
     build_souropanis25_tables()
     build_ercolino25_table()
     build_wei26_wu25_tables()
-    build_bietenholz21_tables()
     build_audited_interacting_sesne()

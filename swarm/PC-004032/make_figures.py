@@ -97,7 +97,7 @@ def make_all_figures():
     ax.legend(loc="upper left", fontsize=7.5, framealpha=0.9)
     ax.grid(alpha=0.25)
 
-    # Panel C: Selection-matched massive-shell 95% upper bounds (HST+WISE vs Bietenholz+21 Radio)
+    # Panel C: Selection-matched massive-shell 95% upper bounds (HST+WISE vs Margutti+17 Radio)
     ax = axes[2]
     brows = [r for r in bud["massive_shell_upper_bounds"]["HST_WISE_91SESNe_bounds"] if r["window"] == "R_0.9e16_to_1.3e17cm" and r["f_thick"] == 1.0]
     ms = [r["M_thresh_Msun"] for r in brows]
@@ -114,16 +114,21 @@ def make_all_figures():
     ax.plot(ms, ub_all_10, "^:", color="#9467bd", lw=1.3, label=r"Matched all det. ($k=8, f_{\rm dust}=1.0$)")
     ax.plot(ms_hi, ub_14c_10, "s--", color="#1f77b4", label=r"Matched $M_{W2}\leq -18.2$ ($k=2, f_d=1.0$)")
     ax.plot(ms_hi, ub_14c_05, "s-", color="#2ca02c", label=r"Matched $M_{W2}\leq -18.2$ ($k=2, f_d=0.5$)")
-    # Bietenholz+21 Ib/c radio Fréchet bound (3.59% for t_pk>=100d & L>=1e27)
-    ax.axhline(3.59, color="#444444", ls=":", lw=1.6, label=r"Bietenholz+21 Ib/c radio ($t_{\rm pk}\geq 100$ d)")
+    # Margutti+17 (4/41 early-typed Ib/c keeping transitional events): 95% 1-sided CP UCL and raw rate
+    m17 = bud["massive_shell_upper_bounds"]["Margutti17_radio_41_Ibc"]
+    m17_ucl = m17["ub95_cp_one_sided"] * 100.0
+    m17_rate = m17["raw_rate"] * 100.0
+    ax.axhline(m17_ucl, color="#333333", ls="-.", lw=1.5, label=f"Margutti+17 4/41 radio 95% UCL ({m17_ucl + 1e-9:.1f}%)")
+    ax.axhline(m17_rate, color="#888888", ls=":", lw=1.3, label=f"Margutti+17 4/41 radio rate ({m17_rate:.1f}%)")
     ax.set_xscale("log")
     ax.set_xticks(ms)
     ax.set_xticklabels([f"{m:g}" for m in ms])
     ax.set_xlabel(r"Shell Mass Threshold $M_{\mathrm{CSM}}$ ($M_\odot$)")
-    ax.set_ylabel("95% Credible Upper Bound on Incidence (%)")
+    ax.set_ylabel("95% Upper Limit / Rate (%)")
     ax.set_title("(c) Selection-Matched Massive-Shell Bounds")
-    ax.set_ylim(0, 105)
-    ax.legend(loc="upper right", fontsize=6.5, framealpha=0.92)
+    ax.set_ylim(0, 114)
+    ax.set_yticks([0, 20, 40, 60, 80, 100])
+    ax.legend(loc="upper right", fontsize=6.3, labelspacing=0.35, framealpha=0.92)
     ax.grid(alpha=0.25)
 
     plt.tight_layout()

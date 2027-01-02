@@ -6,10 +6,12 @@ Part 2 of PC-004032 quantitative analysis:
         1. The 91-SESN HST UV + WISE mid-IR survey (Fremling+2026, arXiv:2603.29043) using
            exact homologous thin-shell shock physics (including dust-immune WISE detection
            and dust-censored UV+WISE union detection).
-        2. Independent dust-immune radio cross-checks from Bietenholz+2021 (arXiv:2011.11737,
-           VizieR J/ApJ/908/75: N=110 Type Ib/c, N=19 Type IIb, N=27 Ic-BL log-normal
-           censoring-corrected distributions + archival late-time SESN flux limits) and
-           Margutti+2017 (arXiv:1601.06806: 4/41 late-time Ib/c radio rebrighteners).
+        2. Independent dust-immune radio cross-check from Margutti+2017 (arXiv:1601.06806,
+           Sec. 5.1: 4/41 early-typed Type Ib/c SNe with constraining late-time t>=500 d
+           radio coverage, explicitly retaining transitional Ib/c->IIn rebrighteners
+           SN 2001em, SN 2003gk, SN 2007bg, and PTF 11qcj; also checking 5/42 incl. SN 2014C).
+           Bietenholz+2021 (arXiv:2011.11737) Type Ib/c Table 4 statistics are NOT used as
+           a bound because that paper classifies SN 2014C and SN 2001em as Type IIn.
   (B) Exact H-layer vs He-layer envelope stripping mass-budget and timing decomposition:
         1. Souropanis+2025/2026 (arXiv:2508.21042) POSYDON + 42 MESA binary tracks across
            Z = 0.01 - 2 Zsun: early (pre-He-depletion, Case A/B + winds, ~10^5-10^6 yr)
@@ -30,7 +32,7 @@ import math
 import numpy as np
 import pandas as pd
 from scipy.special import erf
-from scipy.stats import beta as beta_dist, norm as norm_dist
+from scipy.stats import beta as beta_dist, binom as binom_dist
 from scipy.optimize import brentq
 from numpy.polynomial.legendre import leggauss
 
@@ -38,7 +40,6 @@ from shock_physics import (
     batch_homologous_Lbol,
     Luv_to_Muv,
     Lbol_to_MW2,
-    MSUN,
     DAY,
 )
 
@@ -105,12 +106,16 @@ def exact_effective_binomial_upper_bound(k_obs, p_eff_vec, alpha=0.05, pass_mask
     ub90_flat = float(np.interp(0.90, cdf_flat, f_grid))
     med_flat = float(np.interp(0.50, cdf_flat, f_grid))
 
-    # Jeffreys prior Beta(0.5, 0.5)
-    log_jef = logL - 0.5 * np.log(f_grid) - 0.5 * np.log(1.0 - f_grid)
-    post_jef = np.exp(log_jef - np.max(log_jef))
-    post_jef /= np.sum(post_jef) * df_step
-    cdf_jef = np.cumsum(post_jef) * df_step
-    ub95_jef = float(np.interp(1.0 - alpha, cdf_jef, f_grid))
+    # Jeffreys prior Beta(0.5, 0.5): exact singularity-free substitution f = sin^2(theta),
+    # theta in (0, pi/2), df / sqrt(f * (1 - f)) = 2 dtheta (accurate for all k >= 0 incl. k = 0).
+    n_th = 4000
+    theta_grid = (np.arange(n_th, dtype=np.float64) + 0.5) * (0.5 * math.pi / n_th)
+    f_th = np.sin(theta_grid) ** 2
+    logL_th = k_obs * np.log(f_th) + np.sum(np.log(np.maximum(1.0 - f_th[:, None] * p_non[None, :], 1e-300)), axis=1)
+    post_jef = np.exp(logL_th - np.max(logL_th))
+    post_jef /= np.sum(post_jef)
+    cdf_jef = np.cumsum(post_jef)
+    ub95_jef = float(np.interp(1.0 - alpha, cdf_jef, f_th))
 
     # Frequentist Clopper-Pearson exact upper bound on Binomial(N_eff_floor, k_obs)
     n_floor = max(int(math.floor(N_eff)), k_obs + 1)
@@ -145,8 +150,9 @@ def compute_massive_shell_upper_bounds():
     """
     Compute exact completeness-corrected upper bounds on SN 2014C-like massive late shells
     (M_CSM >= 0.1, 0.3, 0.5, 1.0 Msun) across radial windows and dust fractions from:
-      1. 91 HST UV + WISE SESNe (Fremling+2026)
-      2. Independent Bietenholz+2021 (N=110 Ib/c, N=19 IIb) & Margutti+2017 (4/41 Ib/c) radio bounds
+      1. 91 HST UV + WISE SESNe (Fremling+2026, early-typed ZTF BTS sample keeping transitional events)
+      2. Independent dust-immune radio cross-check from Margutti+2017 (4/41 early-typed Ib/c SNe
+         with constraining late-time radio coverage; 5/42 including SN 2014C)
     """
     df = pd.read_csv(os.path.join(DATA_DIR, "fremling26_hst_wise_91sesne.csv"))
     phases = df["phase_d"].values
@@ -280,6 +286,14 @@ def compute_massive_shell_upper_bounds():
                 k_ic = int(np.sum(compat_mask & ic_mask))
                 ib_iib_mask = df["subtype"].isin(["IIb", "Ib"]).values
                 k_ib_iib = int(np.sum(compat_mask & ib_iib_mask))
+                # Apples-to-apples Type Ib/c (Ib + Ic + Ic-BL, N=61, excluding Type IIb)
+                # matching Margutti+2017's Type Ib/c spectroscopic class
+                ibc_mask = df["subtype"].isin(["Ib", "Ic", "Ic-BL"]).values
+                ibc_no20oi_mask = ibc_mask & no20oi_mask
+                k_ibc_lum = int(np.sum(compat_mask & ibc_mask))
+                k_ibc_all = int(np.sum(all_det_mask & ibc_mask))
+                k_ibc_all_no20oi = int(np.sum(all_det_no20oi_mask & ibc_mask))
+                k_ibc_14c = int(np.sum(strict_14c_mask & ibc_mask))
 
                 if f_thick == 1.0 or (M_thresh in (0.5, 1.0) and win_name == "R_0.9e16_to_1.3e17cm"):
                     row_b = {
@@ -307,6 +321,17 @@ def compute_massive_shell_upper_bounds():
                         "IIb_Ib_57_fd10": exact_effective_binomial_upper_bound(k_ib_iib, p_18["lum_fd10"][ib_iib_mask], pass_mask=compat_mask[ib_iib_mask]),
                         "Ic_IcBL_34_fd05": exact_effective_binomial_upper_bound(k_ic, p_18["lum_fd05"][ic_mask], pass_mask=compat_mask[ic_mask]),
                         "Ic_IcBL_34_fd10": exact_effective_binomial_upper_bound(k_ic, p_18["lum_fd10"][ic_mask], pass_mask=compat_mask[ic_mask]),
+                        # Apples-to-apples Type Ib/c (N=61, excl. IIb) bounds matching Margutti+17's Type Ib/c class
+                        "Ibc_61_fd05_k_lum": exact_effective_binomial_upper_bound(k_ibc_lum, p_18["lum_fd05"][ibc_mask], pass_mask=compat_mask[ibc_mask]),
+                        "Ibc_61_fd078_k_lum": exact_effective_binomial_upper_bound(k_ibc_lum, p_18["lum_fd078"][ibc_mask], pass_mask=compat_mask[ibc_mask]),
+                        "Ibc_61_fd10_k_lum": exact_effective_binomial_upper_bound(k_ibc_lum, p_18["lum_fd10"][ibc_mask], pass_mask=compat_mask[ibc_mask]),
+                        "Ibc_61_fd05_all_det": exact_effective_binomial_upper_bound(k_ibc_all, p_18["all_fd05"][ibc_mask], pass_mask=all_det_mask[ibc_mask]),
+                        "Ibc_61_fd10_all_det": exact_effective_binomial_upper_bound(k_ibc_all, p_18["all_fd10"][ibc_mask], pass_mask=all_det_mask[ibc_mask]),
+                        "Ibc_60_no20oi_fd05_all_det": exact_effective_binomial_upper_bound(k_ibc_all_no20oi, p_18["all_fd05"][ibc_no20oi_mask], pass_mask=all_det_no20oi_mask[ibc_no20oi_mask]),
+                        "Ibc_60_no20oi_fd10_all_det": exact_effective_binomial_upper_bound(k_ibc_all_no20oi, p_18["all_fd10"][ibc_no20oi_mask], pass_mask=all_det_no20oi_mask[ibc_no20oi_mask]),
+                        "Ibc_61_fd05_k_14c_strict": exact_effective_binomial_upper_bound(k_ibc_14c, p_18["14c_fd05"][ibc_mask], pass_mask=strict_14c_mask[ibc_mask]),
+                        "Ibc_61_fd078_k_14c_strict": exact_effective_binomial_upper_bound(k_ibc_14c, p_18["14c_fd078"][ibc_mask], pass_mask=strict_14c_mask[ibc_mask]),
+                        "Ibc_61_fd10_k_14c_strict": exact_effective_binomial_upper_bound(k_ibc_14c, p_18["14c_fd10"][ibc_mask], pass_mask=strict_14c_mask[ibc_mask]),
                     }
                     if f_thick == 1.0 and M_thresh in (0.5, 1.0) and win_name == "R_0.9e16_to_1.3e17cm":
                         row_b["mW2_17.5_fd05_k_14c_strict"] = exact_effective_binomial_upper_bound(k_14c_strict, p_175["14c_fd05"], pass_mask=strict_14c_mask)
@@ -354,70 +379,59 @@ def compute_massive_shell_upper_bounds():
         "all91_fd05_k_14c_strict": exact_effective_binomial_upper_bound(int(np.sum(strict_14c_s2)), (0.5 * p_ir_14c_s2) @ wt_win, pass_mask=strict_14c_s2),
     }
 
-    # Independent dust-immune radio cross-check from Bietenholz+2021 (Table 4 + Table 1) & Margutti+2017 (4/41 Ib/c)
-    bt4 = pd.read_csv(os.path.join(DATA_DIR, "bietenholz21_table4.csv"))
-    radio_checks = {}
-    for _, row in bt4.iterrows():
-        sub = row["subset"]
-        # SN 2014C-like late radio rebrightening: t_pk >= 100 d (log>=2.0) or >= 300 d (log>=2.477) AND L_pk >= 10^27 erg/s/Hz
-        p_t100 = float(1.0 - norm_dist.cdf(2.0, loc=row["mu_log_tpk"], scale=row["sigma_log_tpk"]))
-        p_t300 = float(1.0 - norm_dist.cdf(np.log10(300.0), loc=row["mu_log_tpk"], scale=row["sigma_log_tpk"]))
-        p_L27 = float(1.0 - norm_dist.cdf(27.0, loc=row["mu_log_Lpk"], scale=row["sigma_log_Lpk"]))
-        p_L275 = float(1.0 - norm_dist.cdf(27.5, loc=row["mu_log_Lpk"], scale=row["sigma_log_Lpk"]))
-        # Upper edge of 68% CI on mu_log_tpk and mu_log_Lpk for conservative upper bound
-        p_t100_hi = float(1.0 - norm_dist.cdf(2.0, loc=row["hi_log_tpk"], scale=row["sigma_log_tpk"]))
-        p_L27_hi = float(1.0 - norm_dist.cdf(27.0, loc=row["hi_log_Lpk"], scale=row["sigma_log_Lpk"]))
-        radio_checks[sub] = {
-            "N_SNe": int(row["N_SNe"]),
-            "P_tpk_ge_100d": round(p_t100, 4),
-            "P_tpk_ge_300d": round(p_t300, 4),
-            "P_Lpk_ge_1e27": round(p_L27, 4),
-            "P_joint_indep_t100_L27": round(p_t100 * p_L27, 5),
-            "P_joint_indep_t300_L27": round(p_t300 * p_L27, 5),
-            "P_joint_hi68_t100_L27": round(p_t100_hi * p_L27_hi, 5),
-            "P_upper_Frechet_t100_L27": round(min(p_t100, p_L27), 4),
-            "P_upper_Frechet_t300_L27": round(min(p_t300, p_L27), 4),
+    # Independent dust-immune radio cross-check from a sample that retains transitional
+    # Ib/c -> IIn events: Margutti+2017 (arXiv:1601.06806, Sec. 5.1).
+    # Out of N=41 archival early-typed Type Ib/c SNe with constraining late-time (t >= 500 d)
+    # radio coverage, k=4 show SN 2014C-like late luminous radio rebrightening
+    # (SN 2001em, SN 2003gk, SN 2007bg, PTF 11qcj) while 37/41 rule it out.
+    # We also report k=5/42 if the discovery event SN 2014C itself is added to the sample.
+    def _exact_binomial_summary(k_val, n_val):
+        ci_lo = float(beta_dist.ppf(0.025, k_val, n_val - k_val + 1)) if k_val > 0 else 0.0
+        ci_hi = float(beta_dist.ppf(0.975, k_val + 1, n_val - k_val)) if k_val < n_val else 1.0
+        ub90_cp = float(beta_dist.ppf(0.90, k_val + 1, n_val - k_val)) if k_val < n_val else 1.0
+        ub95_cp = float(beta_dist.ppf(0.95, k_val + 1, n_val - k_val)) if k_val < n_val else 1.0
+        ub95_flat = float(beta_dist.ppf(0.95, k_val + 1, n_val - k_val + 1))
+        ub95_jef = float(beta_dist.ppf(0.95, k_val + 0.5, n_val - k_val + 0.5))
+        # Exact frequentist verification: P(Binomial(n, ub95_cp) <= k) == 0.05
+        assert abs(float(binom_dist.cdf(k_val, n_val, ub95_cp)) - 0.05) < 1e-10
+        return {
+            "k": int(k_val),
+            "N": int(n_val),
+            "raw_rate": round(k_val / n_val, 4),
+            "ci95_cp_two_sided": [round(ci_lo, 4), round(ci_hi, 4)],
+            "ub90_cp_one_sided": round(ub90_cp, 4),
+            "ub95_cp_one_sided": round(ub95_cp, 4),
+            "ub95_flat": round(ub95_flat, 4),
+            "ub95_jeffreys": round(ub95_jef, 4),
         }
 
-    # Direct late-time (age >= 100 d and >= 300 d) archival limits in Bietenholz+2021 Table 1
-    bt_obs = pd.read_csv(os.path.join(DATA_DIR, "bietenholz21_sesne_obs.csv"))
-    late100 = bt_obs[bt_obs["age_d"] >= 100].copy()
-    # Group by SN: check whether any measurement exceeds 2e27 erg/s/Hz (SN 2014C 5 GHz ~ 2e27-1e28 erg/s/Hz)
-    # or is a deep UL < 1e27 erg/s/Hz
-    sn_late_summary = []
-    for sn_name, grp in late100.groupby("Name"):
-        det_rows = grp[grp["is_ul"] == 0]
-        ul_rows = grp[grp["is_ul"] == 1]
-        max_det_L = float(det_rows["L_nu_cgs"].max()) if len(det_rows) > 0 else 0.0
-        min_ul_L = float(ul_rows["L_nu_cgs"].min()) if len(ul_rows) > 0 else np.inf
-        sn_late_summary.append({
-            "Name": sn_name, "Type": grp["Type"].iloc[0],
-            "max_age_d": float(grp["age_d"].max()),
-            "det_ge_2e27": int(max_det_L >= 2.0e27),
-            "ruled_out_14C_ul_lt_1e27": int((max_det_L < 1.0e27) and (min_ul_L < 1.0e27)),
-        })
-    df_bt_late = pd.DataFrame(sn_late_summary)
+    margutti_4_41 = _exact_binomial_summary(4, 41)
+    margutti_4_41["events"] = ["SN 2001em", "SN 2003gk", "SN 2007bg", "PTF 11qcj"]
+    margutti_4_41["incl_SN2014C_5_42"] = _exact_binomial_summary(5, 42)
 
-    # Margutti+2017 (1601.06806): 4/41 Type Ib/c with late radio rebrightening (2001em, 2003gk, 2007bg, PTF11qcj)
-    # Exact Clopper-Pearson & Bayesian bounds for 4/41 (all late rebrightenings) and 2/41 (massive >=0.5 Msun, 2001em + 2014C-analog)
-    margutti_4_41 = {
-        "k": 4, "N": 41, "raw_rate": round(4 / 41, 4),
-        "ci95_cp": [round(float(beta_dist.ppf(0.025, 4, 38)), 4), round(float(beta_dist.ppf(0.975, 5, 37)), 4)],
-        "ub95_flat": round(float(beta_dist.ppf(0.95, 5, 38)), 4),
+    bietenholz21_excluded_note = {
+        "used_as_bound": False,
+        "reference": "Bietenholz et al. (2021), ApJ 908, 75, arXiv:2011.11737",
+        "reason": (
+            "Excluded as an upper bound on SN 2014C-like shells: Bietenholz+2021 "
+            "(Sec. 1, Table 2 footnote f) classifies SN 2014C (D=13.4 Mpc) and "
+            "SN 2001em (D=89.7 Mpc) as Type IIn rather than Type Ib/c, excludes "
+            "D>100 Mpc rebrighteners SN 2007bg (155 Mpc) and PTF 11qcj (135 Mpc) "
+            "from the D<100 Mpc Type Ib/c subsample (N=110), lists SN 2003gk with "
+            "only a single early non-detection rather than its late rebrightening, "
+            "fits only the first rise and decay for multi-peaked light curves, and "
+            "tabulates only the 296 previously unpublished observations (predominantly non-detections) "
+            "in Table 1 without per-SN epoch coverage for the remaining 1,179 "
+            "literature measurements."
+        ),
     }
 
     return {
         "SN2014C_ODE_benchmark": bench_14c,
         "HST_WISE_91SESNe_bounds": bounds_table,
         "HST_WISE_91SESNe_bounds_s2_check": s2_check,
-        "Bietenholz21_Table4_survival": radio_checks,
-        "Bietenholz21_Table1_late100d": {
-            "n_unique_sesne_late100d": int(len(df_bt_late)),
-            "n_ruled_out_lt_1e27": int(df_bt_late["ruled_out_14C_ul_lt_1e27"].sum()),
-            "n_det_ge_2e27": int(df_bt_late["det_ge_2e27"].sum()),
-            "det_ge_2e27_names": df_bt_late[df_bt_late["det_ge_2e27"] == 1]["Name"].tolist(),
-        },
         "Margutti17_radio_41_Ibc": margutti_4_41,
+        "Bietenholz21_excluded_note": bietenholz21_excluded_note,
     }
 
 
@@ -732,9 +746,17 @@ if __name__ == "__main__":
             f"14C-IR(k={s10['k_compat']}, fd=1.0/0.5) UB95={s10['ub95_flat']*100:4.1f}%/{s05['ub95_flat']*100:4.1f}%"
         )
 
-    print("\n=== BIETENHOLZ+21 RADIO SURVIVAL (SN 2014C-like t_pk>=100/300d, L_pk>=1e27) ===")
-    for k, v in res["massive_shell_upper_bounds"]["Bietenholz21_Table4_survival"].items():
-        print(f"  {k:24s} (N={v['N_SNe']:3d}): P(t>=100d)={v['P_tpk_ge_100d']*100:5.2f}%, P(t>=300d)={v['P_tpk_ge_300d']*100:5.2f}%, P(L>=1e27)={v['P_Lpk_ge_1e27']*100:5.2f}%, P_indep(t>=100&L>=27)={v['P_joint_indep_t100_L27']*100:5.2f}%")
+    print("\n=== MARGUTTI+17 LATE-TIME RADIO CROSS-CHECK (4/41 Ib/c, KEEPING TRANSITIONAL EVENTS) ===")
+    m17 = res["massive_shell_upper_bounds"]["Margutti17_radio_41_Ibc"]
+    m17_5 = m17["incl_SN2014C_5_42"]
+    print(
+        f"  Archival 4/41: raw={m17['raw_rate']*100:.2f}%, 95% CP CI=[{m17['ci95_cp_two_sided'][0]*100:.2f}%, {m17['ci95_cp_two_sided'][1]*100:.2f}%], "
+        f"1-sided 95% CP UCL={m17['ub95_cp_one_sided']*100:.2f}%, flat 95% UB={m17['ub95_flat']*100:.2f}%, Jeffreys 95% UB={m17['ub95_jeffreys']*100:.2f}%"
+    )
+    print(
+        f"  Incl. SN 2014C 5/42: raw={m17_5['raw_rate']*100:.2f}%, 95% CP CI=[{m17_5['ci95_cp_two_sided'][0]*100:.2f}%, {m17_5['ci95_cp_two_sided'][1]*100:.2f}%], "
+        f"1-sided 95% CP UCL={m17_5['ub95_cp_one_sided']*100:.2f}%, flat 95% UB={m17_5['ub95_flat']*100:.2f}%"
+    )
 
     print("\n=== POSYDON CHANNELS VS METALLICITY (SOUROPANIS+25) ===")
     for r in res["envelope_mass_budgets"]["Souropanis25_POSYDON_channels_vs_Z"]:

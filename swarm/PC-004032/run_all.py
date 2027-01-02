@@ -5,7 +5,7 @@ Single CLI entry point to reproduce all quantitative calculations for PC-004032:
   2. 91-SESN HST UV + WISE Bayesian shock-physics inference suite (M0, M0-H, M1, M2, M3, M4)
      plus convergence (3 levels, 1 step beyond baseline) and 15-variant sensitivity table
   3. Selection-matched completeness-corrected massive-shell upper bounds (91 HST+WISE +
-     Bietenholz+21 radio + Margutti+17 radio) and exact H-layer vs He-layer envelope
+     Margutti+17 late-time Ib/c radio cross-check) and exact H-layer vs He-layer envelope
      mass-removal timing budgets (Souropanis+25/26, Ercolino+25, Wei+26, Wu & Tsuna 25,
      Warwick+26, audited SESNe) with full shell-mass cutoff sensitivity.
 
@@ -16,7 +16,6 @@ Usage (1 CPU thread):
 import os
 import json
 import math
-import numpy as np
 
 from shock_physics import verify_analytical_chevalier
 from inference_91sesne import (
