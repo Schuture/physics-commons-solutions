@@ -225,11 +225,19 @@ def draw_noise_realizations_colored(nsim, n_l_dict, wt_pix, wp_pix, YT, YQE, YUE
 def run_xq_mc_suite(xq, basis, gcr, cl_sig, n_l_dict, wt_pix, wp_pix, w_t, w_p,
                     t_obs_pix, sT_fullsky_obs, nsim, mats, noise_model="colored_aniso",
                     cond_mode="unconstrained", seed=42, batch_size=1000, ffp10_pairs=None,
-                    n_l_dict_b=None, wt_pix_b=None, wp_pix_b=None, cache=None):
+                    n_l_dict_b=None, wt_pix_b=None, wp_pix_b=None, cache=None,
+                    basis_a=None, basis_b=None, e_scale_a=None, e_scale_b=None,
+                    post_deconv_ee=None, post_deconv_te=None):
     """Run batched exact xQML simulations for a given (signal, noise_model, cond_mode).
     cond_mode in {'unconstrained', 'cond_fullsky_alm', 'cond_gcr_masked'}.
     Pass a shared dict `cache={}` across ensembles sharing the same (xq, noise_model)
     to avoid recomputing S_a/S_b/LN_a/LN_b.
+    Optional basis_a, basis_b provide distinct signal bases (e.g., carrying per-frequency
+    NPIPE E-mode transfer functions), while `basis` is always used as the unattenuated
+    output-map basis for generating measured split-difference noise.
+    Optional e_scale_a, e_scale_b (shape n_modes) multiply sE mode-by-mode before projecting
+    onto S_a/S_b (supporting isotropic or anisotropic f^E_{lm} transfer functions on a shared
+    estimator). Optional post_deconv_ee, post_deconv_te divide estimated spectra before S_{1/2}.
     """
     t0_wall = time.time()
     rng = np.random.default_rng(seed)
@@ -250,25 +258,33 @@ def run_xq_mc_suite(xq, basis, gcr, cl_sig, n_l_dict, wt_pix, wp_pix, w_t, w_p,
     sq_ec = np.sqrt(np.maximum(d_ee - rho ** 2, 0.0))
     sq_bb = np.sqrt(d_bb)
 
+    def make_y_full(bas):
+        n_t_loc = bas["YT"].shape[0]
+        n_p_loc = bas["YQE"].shape[0]
+        YT_f = np.zeros((n_t_loc + 2 * n_p_loc, m), dtype=np.float64)
+        YE_f = np.zeros((n_t_loc + 2 * n_p_loc, m), dtype=np.float64)
+        YB_f = np.zeros((n_t_loc + 2 * n_p_loc, m), dtype=np.float64)
+        YT_f[:n_t_loc, :] = bas["YT"]
+        YE_f[n_t_loc:n_t_loc + n_p_loc, :] = bas["YQE"]
+        YE_f[n_t_loc + n_p_loc:, :] = bas["YUE"]
+        YB_f[n_t_loc:n_t_loc + n_p_loc, :] = bas["YQB"]
+        YB_f[n_t_loc + n_p_loc:, :] = bas["YUB"]
+        return {"T": YT_f, "E": YE_f, "B": YB_f}
+
     keys_est = ["T", "E"] + (["B"] if any("B" in s for s in xq.spectra) else [])
     if cache is not None and "S_a" in cache:
         S_a, S_b = cache["S_a"], cache["S_b"]
     else:
-        n_t = YT.shape[0]
-        n_p = YQE.shape[0]
-        YT_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64)
-        YE_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64)
-        YB_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64)
-        YT_full[:n_t, :] = YT
-        YE_full[n_t:n_t + n_p, :] = YQE
-        YE_full[n_t + n_p:, :] = YUE
-        YB_full[n_t:n_t + n_p, :] = YQB
-        YB_full[n_t + n_p:, :] = YUB
-        Y_full = {"T": YT_full, "E": YE_full, "B": YB_full}
-        S_a = {(i, k): Y_full[i].T @ xq.invA[k] for i in ("T", "E", "B") for k in keys_est}
-        S_b = S_a if xq.sym_noise else {(i, k): Y_full[i].T @ xq.invB[k] for i in ("T", "E", "B") for k in keys_est}
+        Y_full_noise = make_y_full(basis)
+        Y_full_a = Y_full_noise if basis_a is None else make_y_full(basis_a)
+        Y_full_b = Y_full_a if basis_b is None else make_y_full(basis_b)
+        S_a = {(i, k): Y_full_a[i].T @ xq.invA[k] for i in ("T", "E", "B") for k in keys_est}
+        if xq.sym_noise and basis_b is None:
+            S_b = S_a
+        else:
+            S_b = {(i, k): Y_full_b[i].T @ xq.invB[k] for i in ("T", "E", "B") for k in keys_est}
         if cache is not None:
-            cache["S_a"], cache["S_b"], cache["Y_full"] = S_a, S_b, Y_full
+            cache["S_a"], cache["S_b"], cache["Y_full"] = S_a, S_b, Y_full_noise
 
     nl_b = n_l_dict if n_l_dict_b is None else n_l_dict_b
     wt_b = wt_pix if wt_pix_b is None else wt_pix_b
@@ -278,14 +294,7 @@ def run_xq_mc_suite(xq, basis, gcr, cl_sig, n_l_dict, wt_pix, wp_pix, w_t, w_p,
     if cache is not None and nc_key in cache:
         LN_a, LN_b = cache[nc_key]
     elif ffp10_pairs is None and noise_model == "colored_aniso":
-        if cache is not None and "Y_full" in cache:
-            Y_full = cache["Y_full"]
-        else:
-            n_t = YT.shape[0]; n_p = YQE.shape[0]
-            YT_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64); YT_full[:n_t, :] = YT
-            YE_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64); YE_full[n_t:n_t+n_p, :] = YQE; YE_full[n_t+n_p:, :] = YUE
-            YB_full = np.zeros((n_t + 2 * n_p, m), dtype=np.float64); YB_full[n_t:n_t+n_p, :] = YQB; YB_full[n_t+n_p:, :] = YUB
-            Y_full = {"T": YT_full, "E": YE_full, "B": YB_full}
+        Y_full = cache["Y_full"] if (cache is not None and "Y_full" in cache) else make_y_full(basis)
 
         def build_ca_chol(nl_d, wtp, wpp, inv_d):
             sw = np.concatenate([np.sqrt(wtp), np.sqrt(wpp), np.sqrt(wpp)])
@@ -348,18 +357,25 @@ def run_xq_mc_suite(xq, basis, gcr, cl_sig, n_l_dict, wt_pix, wp_pix, w_t, w_p,
             sT = z1 * sq_tt
             sE = z1 * rho + z2 * sq_ec
             sB = z3 * sq_bb
-            ua_s = {k: sT @ S_a[("T", k)] + sE @ S_a[("E", k)] + sB @ S_a[("B", k)] for k in keys_est}
-            ub_s = ua_s if xq.sym_noise else {k: sT @ S_b[("T", k)] + sE @ S_b[("E", k)] + sB @ S_b[("B", k)] for k in keys_est}
+            sE_a = sE if e_scale_a is None else (sE * e_scale_a[None, :])
+            sE_b = sE if e_scale_b is None else (sE * e_scale_b[None, :])
+            ua_s = {k: sT @ S_a[("T", k)] + sE_a @ S_a[("E", k)] + sB @ S_a[("B", k)] for k in keys_est}
+            ub_s = ua_s if (xq.sym_noise and basis_b is None and e_scale_a is None and e_scale_b is None) else \
+                   {k: sT @ S_b[("T", k)] + sE_b @ S_b[("E", k)] + sB @ S_b[("B", k)] for k in keys_est}
         elif cond_mode == "cond_fullsky_alm":
             z2 = rng.standard_normal((bs, m)) * sq_ec
             z3 = rng.standard_normal((bs, m)) * sq_bb
             ua_s = {k: ua_fixed[k][None, :] + z2 @ S_a[("E", k)] + z3 @ S_a[("B", k)] for k in keys_est}
-            ub_s = ua_s if xq.sym_noise else {k: ub_fixed[k][None, :] + z2 @ S_b[("E", k)] + z3 @ S_b[("B", k)] for k in keys_est}
+            ub_s = ua_s if (xq.sym_noise and basis_b is None) else \
+                   {k: ub_fixed[k][None, :] + z2 @ S_b[("E", k)] + z3 @ S_b[("B", k)] for k in keys_est}
         elif cond_mode == "cond_gcr_masked":
             dr = gcr.sample(t_obs_pix, bs, rng)
             sT, sE, sB = dr["T"], dr["E"], dr["B"]
-            ua_s = {k: sT @ S_a[("T", k)] + sE @ S_a[("E", k)] + sB @ S_a[("B", k)] for k in keys_est}
-            ub_s = ua_s if xq.sym_noise else {k: sT @ S_b[("T", k)] + sE @ S_b[("E", k)] + sB @ S_b[("B", k)] for k in keys_est}
+            sE_a = sE if e_scale_a is None else (sE * e_scale_a[None, :])
+            sE_b = sE if e_scale_b is None else (sE * e_scale_b[None, :])
+            ua_s = {k: sT @ S_a[("T", k)] + sE_a @ S_a[("E", k)] + sB @ S_a[("B", k)] for k in keys_est}
+            ub_s = ua_s if (xq.sym_noise and basis_b is None and e_scale_a is None and e_scale_b is None) else \
+                   {k: sT @ S_b[("T", k)] + sE_b @ S_b[("E", k)] + sB @ S_b[("B", k)] for k in keys_est}
         else:
             raise ValueError(cond_mode)
 
@@ -378,6 +394,10 @@ def run_xq_mc_suite(xq, basis, gcr, cl_sig, n_l_dict, wt_pix, wp_pix, w_t, w_p,
             ua, ub = ua_s, ub_s
 
         est = xq.estimate_from_projected(ua, ub)
+        if post_deconv_ee is not None:
+            est["EE"] = est["EE"] / post_deconv_ee[None, :]
+        if post_deconv_te is not None:
+            est["TE"] = est["TE"] / post_deconv_te[None, :]
         for sp in ("TT", "EE", "TE", "BB"):
             if sp in est:
                 sum_cl[sp] += est[sp].sum(axis=0)
@@ -487,8 +507,8 @@ def main():
     else:
         results = {"meta": {"nside": nside, "lmax_basis": lmax_basis, "lmax_est": lmax_est,
                             "nsim_main": nsim_main, "nsim_sens": nsim_sens, "avail_maps": avail},
-                   "pipelines": {}, "masks_sweep": {}, "noise_sweep": {}, "tau_sweep": {},
-                   "window_sweep": {}, "convergence": {}, "lollipop_pr4": {}, "official_r3": {}}
+                   "pipelines": {}, "pr4_tf_sensitivity": {}, "masks_sweep": {}, "noise_sweep": {},
+                   "tau_sweep": {}, "window_sweep": {}, "convergence": {}, "lollipop_pr4": {}, "official_r3": {}}
 
     # ------------------------------------------------------------------
     # PART 1: Build PR3 SMICA HM baseline (exact xQML, hm_common masks)
@@ -710,13 +730,23 @@ def main():
         gc.collect()
 
     # ------------------------------------------------------------------
-    # PART 2: PR4 NPIPE HFI 100x143 (template-cleaned with 353 + 030!)
+    # PART 2: PR4 NPIPE HFI 100x143 (template-cleaned with 353 + 030,
+    #         calibrated for low-ell NPIPE polarization signal loss!)
     # ------------------------------------------------------------------
     if pr4_ready:
-        print("\n--- Pipeline: PR4 NPIPE HFI 100x143 (353+030 template cleaned) ---", flush=True)
+        print("\n--- Pipeline: PR4 NPIPE HFI 100x143 (353+030 cleaned + NPIPE E-mode TF calibrated) ---", flush=True)
+        # Load official NPIPE R4.00 60%-sky E-mode transfer functions (arXiv:2007.04997 Sec. 4.3 & App. G)
+        tf100_path = os.path.join(DATA_DIR, "Bl_TEB_npipe6v20_100GHzx100GHz_only_E_tf_60fsky.fits")
+        tf143_path = os.path.join(DATA_DIR, "Bl_TEB_npipe6v20_143GHzx143GHz_only_E_tf_60fsky.fits")
+        k100_60 = fc.load_npipe_e_tf(tf100_path, lmax_basis)
+        k143_60 = fc.load_npipe_e_tf(tf143_path, lmax_basis)
+        tf_meta_path = os.path.join(DATA_DIR, "npipe_tf_metadata.json")
+        tf_meta = json.load(open(tf_meta_path)) if os.path.exists(tf_meta_path) else None
+        results.setdefault("pr4_tf_sensitivity", {})
+
         m_lol = masks16["lollipop_pr4"]
         m_lol_t = masks16["lollipop_pr4_x_common_int"]
-        # Run on BOTH hm_common_pol (direct comparison w/ PR3!) and lollipop_pr4 (fsky=0.414, cleanest!)
+        # Run on BOTH common (fsky_p=0.636) and lollipop_pr4 (fsky_p=0.414)
         for mtag, mt_use, mp_use, fit_key in [
             ("pr4_100x143_common", masks16["common_int"], masks16["common_pol"], "common"),
             ("pr4_100x143_lollipop", m_lol_t, m_lol, "lollipop"),
@@ -725,30 +755,28 @@ def main():
             be100 = pr4_clean_info["100"][f"beta_{fit_key}"]
             al143 = pr4_clean_info["143"][f"alpha_{fit_key}"]
             be143 = pr4_clean_info["143"][f"beta_{fit_key}"]
-            qc100, uc100 = fc.clean_pr4_qu(q100, u100, q353, u353, q030, u030, al100, be100)
-            qc143, uc143 = fc.clean_pr4_qu(q143, u143, q353, u353, q030, u030, al143, be143)
-            # Propagate noise half-diff maps through exact same linear cleaning!
-            # Note: for cross-spectrum of cleaned 100 x cleaned 143, the 353 and 030 templates
-            # are SHARED between 100 and 143, so cross-clean with 353_rh1/030_rh1 for 100 and
-            # 353_rh2/030_rh2 for 143 to NULL ALL template instrument noise bias!
+            # Exact effective CMB E-mode transfer function of cleaned maps:
+            # m_nu^{clean} = (m_nu - alpha m_353 - beta m_030)/(1 - alpha - beta) with k_353 = k_030 = 1
+            k100_eff = fc.effective_cleaned_e_tf(k100_60, al100, be100)
+            k143_eff = fc.effective_cleaned_e_tf(k143_60, al143, be143)
+            print(f"  {mtag}: k100_eff[2..6]={np.round(k100_eff[2:7], 4)}, k143_eff[2..6]={np.round(k143_eff[2:7], 4)}", flush=True)
+
+            # Cross-clean with 353_rh1/030_rh1 for 100 and 353_rh2/030_rh2 for 143 to null template noise bias
             q3_1, u3_1 = maps_from_alm(*a353_1, nside, lmax_basis)[1:]
             q3_2, u3_2 = maps_from_alm(*a353_2, nside, lmax_basis)[1:]
             q0_1, u0_1 = maps_from_alm(*a030_1, nside, lmax_basis)[1:]
             q0_2, u0_2 = maps_from_alm(*a030_2, nside, lmax_basis)[1:]
             qc100_x, uc100_x = fc.clean_pr4_qu(q100, u100, q3_1, u3_1, q0_1, u0_1, al100, be100)
             qc143_x, uc143_x = fc.clean_pr4_qu(q143, u143, q3_2, u3_2, q0_2, u0_2, al143, be143)
-            # Noise difference of cleaned 100 and cleaned 143 for cross-cleaned maps (qc100_x, qc143_x).
-            # Since qc100_x/qc143_x subtract single ringhalf templates (353_rh1/030_rh1 vs rh2), which have
-            # 2x the variance of the full template (and thus 2x the variance of dq353/dq030 = (rh1-rh2)/2),
-            # scale the template half-differences by sqrt(2.0).
             s2 = math.sqrt(2.0)
             dqc100, duc100 = fc.clean_pr4_qu(dq100, du100, s2 * dq353, s2 * du353, s2 * dq030, s2 * du030, al100, be100)
             dqc143, duc143 = fc.clean_pr4_qu(dq143, du143, s2 * dq353, s2 * du353, s2 * dq030, s2 * du030, al143, be143)
-            # Full-map noise variance = Var((rh1 - rh2)/2) (NOT 2x, since here we use full 100 and full 143!)
             pt = np.where(mt_use > 0)[0]
             pp = np.where(mp_use > 0)[0]
             bas4 = cc.build_real_harmonic_basis(nside, lmax_basis, pt, pp, w_t=w_t, w_p=w_p)
-            # Estimate noise C_l for each cleaned frequency (full map => factor 1.0 on half-diff power!)
+            bas4_a = cc.scale_basis_e(bas4, k100_eff)
+            bas4_b = cc.scale_basis_e(bas4, k143_eff)
+
             def nl_full_from_diff(dt, dq, du):
                 ht, he, hb = hp.map2alm([dt * mt_use, dq * mp_use, du * mp_use], lmax=lmax_basis, iter=1, pol=True)
                 ft, fp = float(mt_use.mean()), float(mp_use.mean())
@@ -770,36 +798,35 @@ def main():
             Nb_d = add_md_marg(np.concatenate([np.maximum(nl143["var_t_pix"]*wt143_p, 1e-4),
                                                np.maximum(nl143["var_q_pix"]*wp143_p, 1e-6),
                                                np.maximum(nl143["var_u_pix"]*wp143_p, 1e-6)]), pt, nside)
-            xq4 = cc.XQML(bas4, cl_fid_est, Na_d, N_b=Nb_d, lmax_est=lmax_est, spectra=("TT", "EE", "BB", "TE"))
-            # Use SMICA full T map for T in TE if available (or 100/143 cleaned T — note 100/143 T have CO/dust in plane,
-            # so using PR3 SMICA full T with PR4 100x143 cleaned Q,U is super clean and avoids T foregrounds!
-            # We compute BOTH: native PR4 100x143 IQU and SMICA_T x PR4_100x143_QU!)
+            # Primary PR4 estimator: exact dual-basis response-calibrated xQML (unbiased for sky C_l^{TT,EE,BB,TE})
+            xq4 = cc.XQML(bas4_a, cl_fid_est, Na_d, N_b=Nb_d, lmax_est=lmax_est,
+                          spectra=("TT", "EE", "BB", "TE"), basis_b=bas4_b)
+
             xa4 = build_obs_vec(t100, qc100_x, uc100_x, pt, pp)
             xb4 = build_obs_vec(t143, qc143_x, uc143_x, pt, pp)
             cl_obs4 = xq4.estimate(xa4, xb4)
-            # Also swap T to SMICA full (if available) for clean TE without 100/143 dust in T
             sm_full_p = os.path.join(MAPS_DIR, "pr3_smica_full.npz")
             if os.path.exists(sm_full_p):
                 at_sf, ae_sf, ab_sf = load_alm_truncated(sm_full_p, lmax_basis, w_t, w_p)
                 t_sf, _, _ = maps_from_alm(at_sf, ae_sf, ab_sf, nside, lmax_basis)
-                cl_obs4_st = xq4.estimate(build_obs_vec(t_sf, qc100_x, uc100_x, pt, pp),
-                                          build_obs_vec(t_sf, qc143_x, uc143_x, pt, pp))
+                xa4_st = build_obs_vec(t_sf, qc100_x, uc100_x, pt, pp)
+                xb4_st = build_obs_vec(t_sf, qc143_x, uc143_x, pt, pp)
+                cl_obs4_st = xq4.estimate(xa4_st, xb4_st)
                 inv_wt = np.where(w_t >= 1e-4, 1.0 / np.maximum(w_t, 1e-4), 0.0)
                 at_c = hp.almxfl(at_sf, inv_wt)
                 t_obs_p4 = t_sf[pt]
             else:
-                cl_obs4_st = cl_obs4
                 at_avg = 0.5 * (load_alm_truncated(os.path.join(MAPS_DIR, "pr3_smica_hm1.npz"), lmax_basis, w_t, w_p)[0] +
                                 load_alm_truncated(os.path.join(MAPS_DIR, "pr3_smica_hm2.npz"), lmax_basis, w_t, w_p)[0])
                 t_sf = hp.alm2map(at_avg, nside, lmax_basis)
-                cl_obs4_st = xq4.estimate(build_obs_vec(t_sf, qc100_x, uc100_x, pt, pp),
-                                          build_obs_vec(t_sf, qc143_x, uc143_x, pt, pp))
+                xa4_st = build_obs_vec(t_sf, qc100_x, uc100_x, pt, pp)
+                xb4_st = build_obs_vec(t_sf, qc143_x, uc143_x, pt, pp)
+                cl_obs4_st = xq4.estimate(xa4_st, xb4_st)
                 inv_wt = np.where(w_t >= 1e-4, 1.0 / np.maximum(w_t, 1e-4), 0.0)
                 at_c = hp.almxfl(at_avg, inv_wt)
                 t_obs_p4 = t_sf[pt]
             sT_4 = cc.alm_to_real_vec(at_c, lmax_basis)
             vecs_4 = np.column_stack(hp.pix2vec(nside, pt)); M01_4 = np.column_stack([np.ones(len(pt)), vecs_4])
-            # Measure actual SMICA full-map T noise variance and anisotropy from (hm1 - hm2)/2 on mt_use
             (at_s1, ae_s1, ab_s1), (at_s2, ae_s2, ab_s2) = load_pair("pr3_smica_hm1", "pr3_smica_hm2")
             dt_sm, dq_sm, du_sm = maps_from_alm(0.5*(at_s1-at_s2), 0.5*(ae_s1-ae_s2), 0.5*(ab_s1-ab_s2), nside, lmax_basis)
             var_t_sm = float(np.var(dt_sm[pt]))
@@ -808,18 +835,19 @@ def main():
             print(f"  {mtag}: measured SMICA full T noise var = {var_t_sm:.4f} uK^2 (for GCR4)", flush=True)
             gcr4 = gt.HarmonicGCR(bas4, cl_th, np.diag(np.maximum(var_t_sm * wt_sm_p, 1e-4)) + 1e5 * (M01_4 @ M01_4.T))
 
-            # MC with asymmetric 100 and 143 noise via fast cached run_xq_mc_suite!
-            # Note: since data uses SMICA_T (nearly noiseless) in T, set harmonic T noise to 0 in colored_aniso
-            # (negligible vs TT signal) and pass measured var_t_sm.
             nl100_mc = dict(nl100); nl100_mc["TT"] = np.zeros_like(nl100["TT"]); nl100_mc["var_t_pix"] = var_t_sm
             nl143_mc = dict(nl143); nl143_mc["TT"] = np.zeros_like(nl143["TT"]); nl143_mc["var_t_pix"] = var_t_sm
             pr4_cache = {}
-            mc_u4, _ = run_xq_mc_suite(xq4, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
-                                       t_obs_p4, sT_4, nsim_sens, mats, "colored_aniso", "unconstrained",
-                                       seed=4004, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p, cache=pr4_cache)
-            mc_g4, _ = run_xq_mc_suite(xq4, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
-                                       t_obs_p4, sT_4, nsim_sens, mats, "colored_aniso", "cond_gcr_masked",
-                                       seed=4005, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p, cache=pr4_cache)
+            mc_u4, diag_u4 = run_xq_mc_suite(
+                xq4, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                t_obs_p4, sT_4, nsim_sens, mats, "colored_aniso", "unconstrained",
+                seed=4004, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                cache=pr4_cache, basis_a=bas4_a, basis_b=bas4_b)
+            mc_g4, diag_g4 = run_xq_mc_suite(
+                xq4, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                t_obs_p4, sT_4, nsim_sens, mats, "colored_aniso", "cond_gcr_masked",
+                seed=4005, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                cache=pr4_cache, basis_a=bas4_a, basis_b=bas4_b)
             obs_s4 = compute_all_stats_from_cl(cl_obs4_st["TT"], cl_obs4_st["EE"], cl_obs4_st["TE"], mats)
             obs_s4_native = compute_all_stats_from_cl(cl_obs4["TT"], cl_obs4["EE"], cl_obs4["TE"], mats)
             # Cross-pipeline T check: Commander_T and NILC_T crossed with PR4 100x143 cleaned Q,U!
@@ -835,22 +863,181 @@ def main():
                     cross_T_obs[tc_nm] = {k: float(sx[k]) for k in ("TT_30", "TE_32", "TE_62_105", "TQ_32")}
             results["pipelines"][mtag] = {
                 "fsky_t": float(mt_use.mean()), "fsky_p": float(mp_use.mean()),
+                "tf_method": "dual_basis_xqml_60fsky_cleaned",
+                "k_tf_raw_100": k100_60[:lmax_est + 1].tolist(),
+                "k_tf_raw_143": k143_60[:lmax_est + 1].tolist(),
+                "k_tf_eff_100": k100_eff[:lmax_est + 1].tolist(),
+                "k_tf_eff_143": k143_eff[:lmax_est + 1].tolist(),
                 "noise_cl_100": {k: nl100[k][:lmax_est+1].tolist() for k in ("TT","EE","BB")},
                 "noise_cl_143": {k: nl143[k][:lmax_est+1].tolist() for k in ("TT","EE","BB")},
                 "cl_obs_smicaT": {sp: cl_obs4_st[sp].tolist() for sp in ("TT","EE","BB","TE")},
                 "cl_obs_native": {sp: cl_obs4[sp].tolist() for sp in ("TT","EE","BB","TE")},
+                "cl_unc_mean": {sp: diag_u4[sp]["mean"] for sp in ("TT","EE","TE","BB")},
+                "cl_unc_std":  {sp: diag_u4[sp]["std"]  for sp in ("TT","EE","TE","BB")},
+                "cl_gcr_mean": {sp: diag_g4[sp]["mean"] for sp in ("TT","EE","TE","BB")},
+                "cl_gcr_std":  {sp: diag_g4[sp]["std"]  for sp in ("TT","EE","TE","BB")},
                 "cross_T_check": cross_T_obs,
                 "unconstrained": {k: summarize_dist(obs_s4[k], mc_u4[k]) for k in mats},
                 "cond_gcr_masked": {k: summarize_dist(obs_s4[k], mc_g4[k]) for k in mats},
                 "obs_native_TE_32": float(obs_s4_native["TE_32"]),
             }
-            print(f"  {mtag}: fsky_p={mp_use.mean():.3f}", flush=True)
+            print(f"  {mtag}: fsky_p={mp_use.mean():.3f} (TF-calibrated dual-basis xQML)", flush=True)
             print(f"    Data C_l^EE (l=2..10): {[float(f'{x:.2e}') for x in cl_obs4_st['EE'][2:11]]}", flush=True)
+            print(f"    MC std C_EE (l=2..10): {[float(f'{x:.2e}') for x in diag_g4['EE']['std'][2:11]]}", flush=True)
             print(f"    Data C_l^TE (l=2..10): {[float(f'{x:+.2e}') for x in cl_obs4_st['TE'][2:11]]}", flush=True)
             for sk in ("TT_30", "EE_scal_32", "EE_scal_3_32", "EE_loc_3_10", "TE_32", "TE_62_105", "TQ_32"):
                 p = results["pipelines"][mtag]
                 print(f"    PTE(>obs) {sk:12s}: unc={p['unconstrained'][sk]['pte_gt_pct']:5.2f}%  gcr={p['cond_gcr_masked'][sk]['pte_gt_pct']:5.2f}%", flush=True)
-            del bas4, xq4, gcr4, pr4_cache, Na_d, Nb_d, mc_u4, mc_g4
+
+            # ---- NPIPE transfer-function sensitivity suite on this mask ----
+            tf_sens = {}
+            tf_stat_keys = ("EE_scal_32", "EE_scal_3_32", "EE_loc_3_10", "TE_32", "TE_62_105", "TQ_32")
+            tf_mats = {k: mats[k] for k in tf_stat_keys}
+            tf_sens["dual_xqml_60fsky_cleaned"] = {
+                "unconstrained": {k: results["pipelines"][mtag]["unconstrained"][k] for k in tf_stat_keys},
+                "cond_gcr_masked": {k: results["pipelines"][mtag]["cond_gcr_masked"][k] for k in tf_stat_keys},
+            }
+            del xq4, pr4_cache, mc_u4, mc_g4, bas4_a, bas4_b
+            gc.collect()
+
+            # Mask-matched 40%-sky dual-basis xQML sensitivity for lollipop (fsky_p=0.414)
+            if tf_meta is not None and fit_key == "lollipop":
+                r40 = np.asarray(tf_meta["fig11_ratio_40_to_60"][:lmax_basis + 1], dtype=np.float64)
+                k100_40 = fc.effective_cleaned_e_tf(k100_60 * r40, al100, be100)
+                k143_40 = fc.effective_cleaned_e_tf(k143_60 * r40, al143, be143)
+                b4a_40 = cc.scale_basis_e(bas4, k100_40)
+                b4b_40 = cc.scale_basis_e(bas4, k143_40)
+                xq4_40 = cc.XQML(b4a_40, cl_fid_est, Na_d, N_b=Nb_d, lmax_est=lmax_est,
+                                 spectra=("TT", "EE", "BB", "TE"), basis_b=b4b_40)
+                cl4_40 = xq4_40.estimate(xa4_st, xb4_st)
+                obs4_40 = compute_all_stats_from_cl(cl4_40["TT"], cl4_40["EE"], cl4_40["TE"], tf_mats)
+                c40 = {}
+                mu40, _ = run_xq_mc_suite(xq4_40, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                          t_obs_p4, sT_4, nsim_sens, tf_mats, "colored_aniso", "unconstrained",
+                                          seed=4104, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                          cache=c40, basis_a=b4a_40, basis_b=b4b_40)
+                mg40, _ = run_xq_mc_suite(xq4_40, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                          t_obs_p4, sT_4, nsim_sens, tf_mats, "colored_aniso", "cond_gcr_masked",
+                                          seed=4105, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                          cache=c40, basis_a=b4a_40, basis_b=b4b_40)
+                tf_sens["dual_xqml_40fsky_cleaned"] = {
+                    "cl_obs_EE_2_10": cl4_40["EE"][2:11].tolist(),
+                    "cl_obs_TE_2_10": cl4_40["TE"][2:11].tolist(),
+                    "unconstrained": {k: summarize_dist(obs4_40[k], mu40[k]) for k in tf_stat_keys},
+                    "cond_gcr_masked": {k: summarize_dist(obs4_40[k], mg40[k]) for k in tf_stat_keys},
+                }
+                print(f"    [TF-sens] dual_xqml_40fsky_cleaned GCR:",
+                      {k: round(tf_sens["dual_xqml_40fsky_cleaned"]["cond_gcr_masked"][k]["pte_gt_pct"], 2) for k in tf_stat_keys}, flush=True)
+                del xq4_40, c40, mu40, mg40, b4a_40, b4b_40
+                gc.collect()
+
+            # Shared uncalibrated xQML for fast post-deconv, forward-filtered raw Cl, anisotropic f_{lm}, +/-1sig, l<=10, and no-TF baseline
+            xq4_raw = cc.XQML(bas4, cl_fid_est, Na_d, N_b=Nb_d, lmax_est=lmax_est, spectra=("TT", "EE", "BB", "TE"))
+            cl_obs_raw = xq4_raw.estimate(xa4_st, xb4_st)
+            raw_cache = {}
+            mo4 = bas4["mode_offsets"]; m4 = bas4["n_modes"]
+
+            def ell_to_mvec(k_arr):
+                v = np.ones(m4, dtype=np.float64)
+                for l in range(2, lmax_basis + 1):
+                    a0, b0 = mo4[l]
+                    v[a0:b0] = k_arr[l]
+                return v
+
+            def run_raw_tf_variant(vname, va_m, vb_m, dec_ee=None, dec_te=None, seed_off=0):
+                mu_v, _ = run_xq_mc_suite(xq4_raw, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                          t_obs_p4, sT_4, nsim_sens, tf_mats, "colored_aniso", "unconstrained",
+                                          seed=4200 + seed_off, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                          cache=raw_cache, e_scale_a=va_m, e_scale_b=vb_m,
+                                          post_deconv_ee=dec_ee, post_deconv_te=dec_te)
+                mg_v, _ = run_xq_mc_suite(xq4_raw, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                          t_obs_p4, sT_4, nsim_sens, tf_mats, "colored_aniso", "cond_gcr_masked",
+                                          seed=4300 + seed_off, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                          cache=raw_cache, e_scale_a=va_m, e_scale_b=vb_m,
+                                          post_deconv_ee=dec_ee, post_deconv_te=dec_te)
+                cee_o = cl_obs_raw["EE"] if dec_ee is None else (cl_obs_raw["EE"] / dec_ee)
+                cte_o = cl_obs_raw["TE"] if dec_te is None else (cl_obs_raw["TE"] / dec_te)
+                obs_v = compute_all_stats_from_cl(cl_obs_raw["TT"], cee_o, cte_o, tf_mats)
+                tf_sens[vname] = {
+                    "unconstrained": {k: summarize_dist(obs_v[k], mu_v[k]) for k in tf_stat_keys},
+                    "cond_gcr_masked": {k: summarize_dist(obs_v[k], mg_v[k]) for k in tf_stat_keys},
+                }
+                print(f"    [TF-sens] {vname:30s} GCR:",
+                      {k: round(tf_sens[vname]["cond_gcr_masked"][k]["pte_gt_pct"], 2) for k in tf_stat_keys}, flush=True)
+
+            def make_deconv_vecs(ka_e, kb_e):
+                fee = np.ones(lmax_est + 1); fee[2:] = ka_e[2:lmax_est + 1] * kb_e[2:lmax_est + 1]
+                fte = np.ones(lmax_est + 1); fte[2:] = 0.5 * (ka_e[2:lmax_est + 1] + kb_e[2:lmax_est + 1])
+                return fee, fte
+
+            fee_eff, fte_eff = make_deconv_vecs(k100_eff, k143_eff)
+            va_eff, vb_eff = ell_to_mvec(k100_eff), ell_to_mvec(k143_eff)
+            run_raw_tf_variant("post_deconv_60fsky_cleaned", va_eff, vb_eff, fee_eff, fte_eff, seed_off=1)
+            run_raw_tf_variant("fwd_filt_raw_cl_60fsky_cleaned", va_eff, vb_eff, None, None, seed_off=2)
+
+            fee_rawk, fte_rawk = make_deconv_vecs(k100_60, k143_60)
+            run_raw_tf_variant("post_deconv_raw_k_no_353_030", ell_to_mvec(k100_60), ell_to_mvec(k143_60), fee_rawk, fte_rawk, seed_off=3)
+
+            k100_l10 = k100_eff.copy(); k100_l10[11:] = 1.0
+            k143_l10 = k143_eff.copy(); k143_l10[11:] = 1.0
+            fee_l10, fte_l10 = make_deconv_vecs(k100_l10, k143_l10)
+            run_raw_tf_variant("post_deconv_lmax10", ell_to_mvec(k100_l10), ell_to_mvec(k143_l10), fee_l10, fte_l10, seed_off=4)
+
+            if tf_meta is not None:
+                s100 = np.asarray(tf_meta["table_g1_sigma_100"][:lmax_basis + 1], dtype=np.float64)
+                s143 = np.asarray(tf_meta["table_g1_sigma_143"][:lmax_basis + 1], dtype=np.float64)
+                k100_hi = fc.effective_cleaned_e_tf(k100_60 + s100, al100, be100)
+                k143_hi = fc.effective_cleaned_e_tf(k143_60 + s143, al143, be143)
+                k100_lo = fc.effective_cleaned_e_tf(k100_60 - s100, al100, be100)
+                k143_lo = fc.effective_cleaned_e_tf(k143_60 - s143, al143, be143)
+                fee_hi, fte_hi = make_deconv_vecs(k100_hi, k143_hi)
+                fee_lo, fte_lo = make_deconv_vecs(k100_lo, k143_lo)
+                run_raw_tf_variant("post_deconv_plus1sig", ell_to_mvec(k100_hi), ell_to_mvec(k143_hi), fee_hi, fte_hi, seed_off=5)
+                run_raw_tf_variant("post_deconv_minus1sig", ell_to_mvec(k100_lo), ell_to_mvec(k143_lo), fee_lo, fte_lo, seed_off=6)
+
+                if fit_key == "lollipop":
+                    r40 = np.asarray(tf_meta["fig11_ratio_40_to_60"][:lmax_basis + 1], dtype=np.float64)
+                    k100_40 = fc.effective_cleaned_e_tf(k100_60 * r40, al100, be100)
+                    k143_40 = fc.effective_cleaned_e_tf(k143_60 * r40, al143, be143)
+                    fee_40, fte_40 = make_deconv_vecs(k100_40, k143_40)
+                    run_raw_tf_variant("post_deconv_40fsky_cleaned", ell_to_mvec(k100_40), ell_to_mvec(k143_40), fee_40, fte_40, seed_off=7)
+                    run_raw_tf_variant("fwd_filt_raw_cl_40fsky_cleaned", ell_to_mvec(k100_40), ell_to_mvec(k143_40), None, None, seed_off=8)
+
+                # Anisotropic f^E_{lm} (l=2..10 from Fig. 15, 60fsky cleaned for l>=11)
+                va_an = va_eff.copy(); vb_an = vb_eff.copy()
+                a100_d = tf_meta["fig15_aniso_Re_fE_lm_100GHz"]
+                a143_d = tf_meta["fig15_aniso_Re_fE_lm_143GHz"]
+                for l in range(2, 11):
+                    a0, _ = mo4[l]
+                    va_an[a0] = (a100_d[str(l)][0] - al100 - be100) / (1.0 - al100 - be100)
+                    vb_an[a0] = (a143_d[str(l)][0] - al143 - be143) / (1.0 - al143 - be143)
+                    for mm in range(1, l + 1):
+                        f1 = (a100_d[str(l)][mm] - al100 - be100) / (1.0 - al100 - be100)
+                        f2 = (a143_d[str(l)][mm] - al143 - be143) / (1.0 - al143 - be143)
+                        va_an[a0 + 2 * mm - 1] = f1; va_an[a0 + 2 * mm] = f1
+                        vb_an[a0 + 2 * mm - 1] = f2; vb_an[a0 + 2 * mm] = f2
+                # Calibrate mask-specific isotropic effective T_EE and T_TE of anisotropic f^E_{lm} via noiseless paired sims
+                _, d_an_nl = run_xq_mc_suite(xq4_raw, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                             t_obs_p4, sT_4, 3000, tf_mats, "none", "unconstrained",
+                                             seed=4400, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                             cache=raw_cache, e_scale_a=va_an, e_scale_b=vb_an)
+                _, d_un_nl = run_xq_mc_suite(xq4_raw, bas4, gcr4, cl_th, nl100_mc, wt100_p, wp100_p, w_t, w_p,
+                                             t_obs_p4, sT_4, 3000, tf_mats, "none", "unconstrained",
+                                             seed=4400, n_l_dict_b=nl143_mc, wt_pix_b=wt143_p, wp_pix_b=wp143_p,
+                                             cache=raw_cache)
+                tee_an = np.ones(lmax_est + 1); tte_an = np.ones(lmax_est + 1)
+                tee_an[2:] = np.asarray(d_an_nl["EE"]["mean"])[2:] / np.asarray(d_un_nl["EE"]["mean"])[2:]
+                tte_an[2:] = np.asarray(d_an_nl["TE"]["mean"])[2:] / np.asarray(d_un_nl["TE"]["mean"])[2:]
+                run_raw_tf_variant("aniso_flm_deconv", va_an, vb_an, tee_an, tte_an, seed_off=9)
+                run_raw_tf_variant("aniso_flm_fwd_filt", va_an, vb_an, None, None, seed_off=10)
+                tf_sens["aniso_flm_eff_T_EE_2_10"] = tee_an[2:11].tolist()
+                tf_sens["aniso_flm_eff_T_TE_2_10"] = tte_an[2:11].tolist()
+
+            # Uncalibrated baseline (k_l = 1) retained for direct before/after comparison
+            run_raw_tf_variant("uncalibrated_no_tf", None, None, None, None, seed_off=11)
+            results["pr4_tf_sensitivity"][mtag] = tf_sens
+
+            del bas4, xq4_raw, gcr4, raw_cache, Na_d, Nb_d
             gc.collect()
 
     # ------------------------------------------------------------------

@@ -83,3 +83,31 @@ def clean_pr4_qu(q_nu, u_nu, q_353, u_353, q_030, u_030, alpha, beta):
     """Apply foreground cleaning and divide by (1 - alpha - beta) to preserve unit CMB gain."""
     denom = 1.0 - alpha - beta
     return (q_nu - alpha * q_353 - beta * q_030) / denom, (u_nu - alpha * u_353 - beta * u_030) / denom
+
+
+def load_npipe_e_tf(fits_path, lmax):
+    """Load official Planck PR4/NPIPE large-scale E-mode amplitude transfer function k_l
+    from a QuickPol-format FITS table (e.g. Bl_TEB_npipe6v20_100GHzx100GHz_only_E_tf_60fsky.fits).
+    Returns float64 array of length lmax+1 with k_0 = k_1 = 1.0 and exact official values for l >= 2.
+    """
+    from astropy.io import fits
+    with fits.open(fits_path) as hdul:
+        e_tf = np.asarray(hdul[1].data["E"][:lmax + 1], dtype=np.float64).copy()
+    e_tf[:2] = 1.0
+    return e_tf
+
+
+def effective_cleaned_e_tf(k_raw, alpha, beta):
+    """Exact effective CMB E-mode amplitude transfer function of the template-cleaned PR4 map
+        m_nu^{clean} = (m_nu - alpha * m_353 - beta * m_030) / (1 - alpha - beta).
+    Per Planck Collaboration LVII (arXiv:2007.04997, Sec. 4.3 & Fig. 12), 353 GHz and 30 GHz
+    are calibrated without a polarization prior and therefore suffer no CMB E-mode signal loss
+    (k_l^{353} = k_l^{030} = 1), whereas 100 and 143 GHz carry amplitude response k_l^{(nu)}.
+    Foreground polarization is unsuppressed (Sec. 4.3.1), so the CMB E-mode response after
+    linear template removal is:
+        k_l^{eff,(nu)} = (k_l^{(nu)} - alpha - beta) / (1 - alpha - beta).
+    """
+    denom = 1.0 - float(alpha) - float(beta)
+    out = np.ones_like(k_raw, dtype=np.float64)
+    out[2:] = (np.asarray(k_raw, dtype=np.float64)[2:] - float(alpha) - float(beta)) / denom
+    return out

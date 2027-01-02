@@ -47,8 +47,8 @@ def main():
         "pr3_smica_hm": "PR3 SMICA HM (0.56)",
         "pr3_comm_hm": "PR3 Commander HM (0.56)",
         "pr3_nilc_hm": "PR3 NILC HM (0.56)",
-        "pr4_100x143_common": "PR4 100×143 cleaned (com 0.64)",
-        "pr4_100x143_lollipop": "PR4 100×143 cleaned (Lol 0.41)",
+        "pr4_100x143_common": "PR4 100×143 TF-cal (com 0.64)",
+        "pr4_100x143_lollipop": "PR4 100×143 TF-cal (Lol 0.41)",
     }
 
     ax = axes[0]
@@ -135,7 +135,7 @@ def main():
                 v = res["pipelines"][pk]["unconstrained"][sk]["log10_obs"]
                 pte_g = res["pipelines"][pk]["cond_gcr_masked"][sk]["pte_gt_pct"]
                 ax.axvline(v, color=col, ls=ls_style, lw=1.6, label=f"{short} ({pte_g:.1f}%)")
-        if sk in ("EE_scal_32", "EE_loc_3_10") and sk in res["lollipop_pr4"]:
+        if sk in ("EE_scal_32", "EE_scal_3_32", "EE_loc_3_10") and sk in res["lollipop_pr4"]:
             v = res["lollipop_pr4"][sk]["chi2_plus_noise_approx"]["log10_obs"]
             pte_l = res["lollipop_pr4"][sk]["chi2_plus_noise_approx"]["pte_gt_pct"]
             ax.axvline(v, color="black", ls="-", lw=1.4, label=f"Lol off. ({pte_l:.1f}%)")
@@ -179,9 +179,9 @@ def main():
                 color="#ff7f0e", lw=1.0, alpha=0.85, label="PR3 Comm HM")
         if sp in ("EE", "TE", "TQ"):
             ax.plot(th_deg, eval_curve(np.array(res["pipelines"]["pr4_100x143_common"]["cl_obs_smicaT"][ck_th])),
-                    color="#8c564b", lw=1.2, alpha=0.9, label="PR4 100×143 (com)")
+                    color="#8c564b", lw=1.2, alpha=0.9, label="PR4 100×143 TF-cal (com)")
             ax.plot(th_deg, eval_curve(np.array(res["pipelines"]["pr4_100x143_lollipop"]["cl_obs_smicaT"][ck_th])),
-                    color="#d62728", lw=1.3, alpha=0.95, label="PR4 100×143 (Lol)")
+                    color="#d62728", lw=1.3, alpha=0.95, label="PR4 100×143 TF-cal (Lol)")
         ax.set_ylabel(ylab)
         if ax in (axes[1, 0], axes[1, 1]):
             ax.set_xlabel(r"Angular separation $\theta$ [deg]")

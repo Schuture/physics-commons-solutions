@@ -74,19 +74,29 @@ def main():
 
     out = {"pr4_fg_ablation": {}, "pr4_joint_vs_block": {}, "parity_nulls": {}, "cum_lmax": {}}
 
-    # 1. Foreground ablation & joint vs block & parity nulls on PR4 100x143
+    # Load official NPIPE R4.00 60%-sky E-mode transfer functions (arXiv:2007.04997 Sec. 4.3 & App. G)
+    k100_60 = fc.load_npipe_e_tf(os.path.join(DATA_DIR, "Bl_TEB_npipe6v20_100GHzx100GHz_only_E_tf_60fsky.fits"), lmax_b)
+    k143_60 = fc.load_npipe_e_tf(os.path.join(DATA_DIR, "Bl_TEB_npipe6v20_143GHzx143GHz_only_E_tf_60fsky.fits"), lmax_b)
+
+    # 1. Foreground ablation & joint vs block & parity nulls on PR4 100x143 (NPIPE TF-calibrated dual-basis xQML)
     for mtag, mt, mp in [("common", masks["common_int"], masks["common_pol"]),
                          ("lollipop", masks["lollipop_pr4_x_common_int"], masks["lollipop_pr4"])]:
         pt, pp = np.where(mt > 0)[0], np.where(mp > 0)[0]
         bas = cc.build_real_harmonic_basis(nside, lmax_b, pt, pp, w_t=w, w_p=w)
         Nd = add_md(np.concatenate([np.full(len(pt), 0.2), np.full(2 * len(pp), 0.06)]), pt, nside)
-        xq0 = cc.XQML(bas, cl_fid0, Nd, lmax_est=lmax_e, spectra=("TT", "EE", "BB", "TE", "TB", "EB"))
-        xq1 = cc.XQML(bas, cl_th, Nd, lmax_est=lmax_e, spectra=("TT", "EE", "BB", "TE"))
+
+        def make_tf_xq(a1, b1, a2, b2, cl_f=cl_fid0, specs=("TT", "EE", "BB", "TE", "TB", "EB")):
+            k1 = fc.effective_cleaned_e_tf(k100_60, a1, b1)
+            k2 = fc.effective_cleaned_e_tf(k143_60, a2, b2)
+            return cc.XQML(cc.scale_basis_e(bas, k1), cl_f, Nd, N_b=Nd, lmax_est=lmax_e,
+                           spectra=specs, basis_b=cc.scale_basis_e(bas, k2))
 
         abl = {}
         # (a) Uncleaned
-        c_raw = xq0.estimate(np.concatenate([t_sf[pt], q100[pp], u100[pp]]),
-                             np.concatenate([t_sf[pt], q143[pp], u143[pp]]))
+        xq_raw = make_tf_xq(0.0, 0.0, 0.0, 0.0, specs=("TT", "EE", "BB", "TE"))
+        c_raw = xq_raw.estimate(np.concatenate([t_sf[pt], q100[pp], u100[pp]]),
+                                np.concatenate([t_sf[pt], q143[pp], u143[pp]]))
+        del xq_raw
         abl["uncleaned"] = {
             "EE_scal_2_32": cc.eval_s12(c_raw["EE"], Mee, 2, 32),
             "EE_scal_3_32": cc.eval_s12(c_raw["EE"], Mee3, 3, 32),
@@ -99,8 +109,10 @@ def main():
         a2d, _, *_ = fc.fit_qu_templates(q143, u143, q353, u353, q030, u030, mp, use_sync=False)
         q1d, u1d = fc.clean_pr4_qu(q100, u100, q3_1, u3_1, q0_1, u0_1, a1d, 0.0)
         q2d, u2d = fc.clean_pr4_qu(q143, u143, q3_2, u3_2, q0_2, u0_2, a2d, 0.0)
-        c_d = xq0.estimate(np.concatenate([t_sf[pt], q1d[pp], u1d[pp]]),
-                           np.concatenate([t_sf[pt], q2d[pp], u2d[pp]]))
+        xq_d = make_tf_xq(a1d, 0.0, a2d, 0.0, specs=("TT", "EE", "BB", "TE"))
+        c_d = xq_d.estimate(np.concatenate([t_sf[pt], q1d[pp], u1d[pp]]),
+                            np.concatenate([t_sf[pt], q2d[pp], u2d[pp]]))
+        del xq_d
         abl["dust_only"] = {
             "alpha_100": a1d, "alpha_143": a2d,
             "EE_scal_2_32": cc.eval_s12(c_d["EE"], Mee, 2, 32),
@@ -116,6 +128,8 @@ def main():
         q2s, u2s = fc.clean_pr4_qu(q143, u143, q3_2, u3_2, q0_2, u0_2, a2s, b2s)
         xa = np.concatenate([t_sf[pt], q1s[pp], u1s[pp]])
         xb = np.concatenate([t_sf[pt], q2s[pp], u2s[pp]])
+        xq0 = make_tf_xq(a1s, b1s, a2s, b2s, cl_f=cl_fid0, specs=("TT", "EE", "BB", "TE", "TB", "EB"))
+        xq1 = make_tf_xq(a1s, b1s, a2s, b2s, cl_f=cl_th, specs=("TT", "EE", "BB", "TE"))
         c_s = xq0.estimate(xa, xb)
         abl["dust_plus_sync"] = {
             "alpha_100": a1s, "beta_100": b1s, "alpha_143": a2s, "beta_143": b2s,
@@ -130,8 +144,10 @@ def main():
         a2x, b2x, *_ = fc.fit_qu_templates(q143_1, u143_1, q3_2, u3_2, q0_2, u0_2, mp, use_sync=True)
         q1x, u1x = fc.clean_pr4_qu(q100, u100, q3_1, u3_1, q0_1, u0_1, a1x, b1x)
         q2x, u2x = fc.clean_pr4_qu(q143, u143, q3_2, u3_2, q0_2, u0_2, a2x, b2x)
-        c_x = xq0.estimate(np.concatenate([t_sf[pt], q1x[pp], u1x[pp]]),
-                           np.concatenate([t_sf[pt], q2x[pp], u2x[pp]]))
+        xq_x = make_tf_xq(a1x, b1x, a2x, b2x, specs=("TT", "EE", "BB", "TE"))
+        c_x = xq_x.estimate(np.concatenate([t_sf[pt], q1x[pp], u1x[pp]]),
+                            np.concatenate([t_sf[pt], q2x[pp], u2x[pp]]))
+        del xq_x
         abl["dust_sync_cross_fit"] = {
             "alpha_100": a1x, "beta_100": b1x, "alpha_143": a2x, "beta_143": b2x,
             "EE_scal_2_32": cc.eval_s12(c_x["EE"], Mee, 2, 32),

@@ -387,6 +387,24 @@ def real_vec_to_alm(s, lmax):
     return alm
 
 
+def scale_basis_e(basis, k_e_ell):
+    """Return a shallow copy of harmonic basis with only E-mode columns (YQE, YUE)
+    multiplied by per-multipole amplitude transfer function k_e_ell[l] (l >= 2).
+    Temperature (YT) and B-mode (YQB, YUB) columns are left unchanged, matching
+    Planck NPIPE R4.00 transfer function files (T=1, E=k_l, B=1).
+    """
+    out = dict(basis)
+    m = basis["n_modes"]
+    mo = basis["mode_offsets"]
+    kv = np.ones(m, dtype=np.float64)
+    for l in range(2, basis["lmax"] + 1):
+        a, b = mo[l]
+        kv[a:b] = float(k_e_ell[l])
+    out["YQE"] = basis["YQE"] * kv[None, :]
+    out["YUE"] = basis["YUE"] * kv[None, :]
+    return out
+
+
 def build_signal_cov_from_basis(basis, cl_dict, include_t=True, include_p=True):
     """Build exact pixel-space signal covariance S of shape (N, N) for [T, Q, U]
     from the real harmonic basis and power spectra cl_dict={'TT','EE','BB','TE'}."""
@@ -431,15 +449,18 @@ class XQML:
     N_a and N_b, and ultra-fast batched evaluation on Monte Carlo simulations via
     harmonic-space quadratic forms u_a^T P^l_X u_b.
     """
-    def __init__(self, basis, cl_fid, N_a, N_b=None, lmax_est=32, spectra=("TT", "EE", "BB", "TE")):
+    def __init__(self, basis, cl_fid, N_a, N_b=None, lmax_est=32, spectra=("TT", "EE", "BB", "TE"), basis_b=None):
         """
         basis: output of build_real_harmonic_basis (with lmax >= lmax_est; modes up to basis['lmax']
                are included in signal covariance S so high-ell signal leakage is handled properly!)
         cl_fid: dict of fiducial C_l arrays up to basis['lmax']
         N_a, N_b: noise covariance matrices (2D) or 1D diagonals (length n_t + 2*n_p).
                   If N_b is None, assumes N_b = N_a.
+        basis_b: optional distinct harmonic basis for split b (e.g., when splits a and b carry
+                 different per-frequency NPIPE polarization transfer functions k_l^{(a)}, k_l^{(b)}).
         """
         self.basis = basis
+        self.basis_b = basis if basis_b is None else basis_b
         self.lmax = basis["lmax"]
         self.lmax_est = lmax_est
         self.spectra = tuple(spectra)
@@ -449,10 +470,10 @@ class XQML:
         self.ells = np.arange(2, lmax_est + 1)
         self.n_ell = len(self.ells)
         self.n_spec = len(self.spectra)
-        self.sym_noise = N_b is None
+        self.sym_noise = (N_b is None) and (basis_b is None)
 
-        S = build_signal_cov_from_basis(basis, cl_fid, include_t=True, include_p=True)
-        C_a = S.copy()
+        S_a = build_signal_cov_from_basis(basis, cl_fid, include_t=True, include_p=True)
+        C_a = S_a.copy()
         if N_a.ndim == 1:
             C_a[np.diag_indices(self.n)] += N_a
         else:
@@ -461,61 +482,52 @@ class XQML:
         del C_a
         if self.sym_noise:
             cho_b = cho_a
+            del S_a
         else:
-            C_b = S.copy()
-            if N_b.ndim == 1:
-                C_b[np.diag_indices(self.n)] += N_b
+            if basis_b is None:
+                S_b = S_a
             else:
-                C_b += N_b
+                del S_a
+                S_b = build_signal_cov_from_basis(self.basis_b, cl_fid, include_t=True, include_p=True)
+            N_b_use = N_a if N_b is None else N_b
+            C_b = S_b.copy()
+            del S_b
+            if N_b_use.ndim == 1:
+                C_b[np.diag_indices(self.n)] += N_b_use
+            else:
+                C_b += N_b_use
             cho_b = la.cho_factor(C_b, lower=True, check_finite=False)
             del C_b
-        del S
 
-        # Build stacked basis matrix Y_full for modes l=2..lmax_est:
-        #   YT_pad: (n, m_est)
-        #   YE_pad: (n, m_est)
-        #   YB_pad: (n, m_est)
+        # Build stacked basis matrices Y_full for modes l=2..lmax_est
         mo = basis["mode_offsets"]
         m_est = mo[lmax_est][1]
         self.m_est = m_est
         self.est_offsets = {l: mo[l] for l in range(2, lmax_est + 1)}
 
-        YT_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        YE_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        YB_pad = np.zeros((self.n, m_est), dtype=np.float64)
-        YT_pad[:self.n_t, :] = basis["YT"][:, :m_est]
-        YE_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQE"][:, :m_est]
-        YE_pad[self.n_t + self.n_p:, :] = basis["YUE"][:, :m_est]
-        YB_pad[self.n_t:self.n_t + self.n_p, :] = basis["YQB"][:, :m_est]
-        YB_pad[self.n_t + self.n_p:, :] = basis["YUB"][:, :m_est]
+        def make_y_map(bas):
+            YT_p = np.zeros((self.n, m_est), dtype=np.float64)
+            YE_p = np.zeros((self.n, m_est), dtype=np.float64)
+            YB_p = np.zeros((self.n, m_est), dtype=np.float64)
+            YT_p[:self.n_t, :] = bas["YT"][:, :m_est]
+            YE_p[self.n_t:self.n_t + self.n_p, :] = bas["YQE"][:, :m_est]
+            YE_p[self.n_t + self.n_p:, :] = bas["YUE"][:, :m_est]
+            YB_p[self.n_t:self.n_t + self.n_p, :] = bas["YQB"][:, :m_est]
+            YB_p[self.n_t + self.n_p:, :] = bas["YUB"][:, :m_est]
+            return {"T": YT_p, "E": YE_p, "B": YB_p}
 
-        # Build Fisher matrix via exact block projections:
-        #   Let U_{a,X} = L_a^{-1} Y_X, U_{b,X} = L_b^{-1} Y_X  (where C = L L^T)
-        #   Wait: we need Tr[C_a^{-1} P^l_X C_b^{-1} P^{l'}_{X'}].
-        #   Notice for symmetric C_a^{-1}, C_b^{-1}:
-        #   Let A_{XY}(p, q) = Y_X^T C_a^{-1} Y_Y, B_{XY}(p, q) = Y_X^T C_b^{-1} Y_Y
-        #   Wait: even simpler, solve C_a^{-1} Y_X once for X in {T, E, B} (only 3 solves!)
-        #   Then A_{XY} = Y_X^T (C_a^{-1} Y_Y) has shape (m_est, m_est)!
-        #   And every trace is a Frobenius inner product of (2l+1)x(2l'+1) blocks of A and B!!
-        invA_T = la.cho_solve(cho_a, YT_pad, check_finite=False)
-        invA_E = la.cho_solve(cho_a, YE_pad, check_finite=False)
-        invA_B = la.cho_solve(cho_a, YB_pad, check_finite=False)
-        # Store these for ultra-fast simulation evaluation:
-        # u_a^T Y_X = x_a^T (C_a^{-1} Y_X) = x_a^T invA_X !! (ONE dgemm, no cho_solve per sim!!)
-        self.invA = {"T": invA_T, "E": invA_E, "B": invA_B}
+        Y_map_a = make_y_map(basis)
+        Y_map_b = Y_map_a if basis_b is None else make_y_map(self.basis_b)
 
+        # Solve C_a^{-1} Y_X^{(a)} and C_b^{-1} Y_X^{(b)} once for X in {T, E, B}
+        self.invA = {k: la.cho_solve(cho_a, Y_map_a[k], check_finite=False) for k in ("T", "E", "B")}
         if self.sym_noise:
             self.invB = self.invA
         else:
-            self.invB = {
-                "T": la.cho_solve(cho_b, YT_pad, check_finite=False),
-                "E": la.cho_solve(cho_b, YE_pad, check_finite=False),
-                "B": la.cho_solve(cho_b, YB_pad, check_finite=False),
-            }
+            self.invB = {k: la.cho_solve(cho_b, Y_map_b[k], check_finite=False) for k in ("T", "E", "B")}
         del cho_a, cho_b
 
-        Y_map = {"T": YT_pad, "E": YE_pad, "B": YB_pad}
-        # Compute A_{XY} = Y_X^T C_a^{-1} Y_Y and B_{XY} = Y_X^T C_b^{-1} Y_Y
+        # Compute A_{XY} = Y_X^{(a)T} C_a^{-1} Y_Y^{(a)} and B_{XY} = Y_X^{(b)T} C_b^{-1} Y_Y^{(b)}
         keys = ["T", "E"]
         if any("B" in s for s in self.spectra):
             keys.append("B")
@@ -523,8 +535,8 @@ class XQML:
         B = {}
         for x in keys:
             for y in keys:
-                A[(x, y)] = Y_map[x].T @ self.invA[y]
-                B[(x, y)] = A[(x, y)] if self.sym_noise else (Y_map[x].T @ self.invB[y])
+                A[(x, y)] = Y_map_a[x].T @ self.invA[y]
+                B[(x, y)] = A[(x, y)] if self.sym_noise else (Y_map_b[x].T @ self.invB[y])
 
         # Helper: derivative P^l_X = sum_{i,j in {(T,T),(E,E),(T,E),...}} c_{ij} Y_i,l Y_j,l^T
         spec_terms = {
@@ -546,11 +558,11 @@ class XQML:
                 block = np.zeros((self.n_ell, self.n_ell), dtype=np.float64)
                 for (i, j, ci) in t1:
                     for (p, q, cp) in t2:
-                        # Tr[ C_a^{-1} Y_i,l Y_j,l^T C_b^{-1} Y_p,l' Y_q,l'^T ]
-                        #   = Tr[ B_{j,p}[l, l'] * A_{q,i}[l', l] ]
-                        #   = sum_{m in l, m' in l'} B_{j,p}[m, m'] * A_{q,i}[m', m]
-                        #   = sum_{m in l, m' in l'} B_{j,p}[m, m'] * A_{i,q}[m, m'] (since A is transpose-symmetric: A_{q,i}^T = A_{i,q})
-                        prod = B[(j, p)] * A[(i, q)]
+                        # P_alpha^{ab} = Y_i^{(a)} Y_j^{(b)T}, P_beta^{ba} = (P_beta^{ab})^T = Y_q^{(b)} Y_p^{(a)T}
+                        # Tr[ C_a^{-1} Y_i,l^{(a)} Y_j,l^{(b)T} C_b^{-1} Y_q,l'^{(b)} Y_p,l'^{(a)T} ]
+                        #   = Tr[ B_{j,q}[l, l'] * A_{p,i}[l', l] ]
+                        #   = sum_{m in l, m' in l'} B_{j,q}[m, m'] * A_{i,p}[m, m']
+                        prod = B[(j, q)] * A[(i, p)]
                         coef = 0.5 * ci * cp
                         for li, l in enumerate(self.ells):
                             a0, a1 = mo[l]

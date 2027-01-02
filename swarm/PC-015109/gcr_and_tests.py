@@ -455,7 +455,28 @@ def run_unit_tests():
     print(f"[9] pixel_space_c_theta pure l=2 EE (x={xv:.4f}): QQ={sum_qq[0]:+.4f} (th {th_qq:+.4f}), "
           f"UU={sum_uu[0]:+.4f} (th {th_uu:+.4f})")
     assert abs(sum_qq[0] - th_qq) < 0.005 and abs(sum_uu[0] - th_uu) < 0.005
-    print("ALL 9 UNIT TESTS PASSED.")
+
+    # 10. Dual-basis XQML unbiasedness with NPIPE-like asymmetric E transfer functions (k_a != k_b)
+    ka = np.ones(lm + 1, dtype=np.float64)
+    kb = np.ones(lm + 1, dtype=np.float64)
+    ka[2:7] = [0.566, 0.474, 0.871, 0.803, 0.400]
+    kb[2:7] = [0.537, 0.480, 0.842, 0.803, 0.850]
+    bas8_a = cc.scale_basis_e(bas8, ka)
+    bas8_b = cc.scale_basis_e(bas8, kb)
+    xq8_tf = cc.XQML(bas8_a, cl_fid0, Na, N_b=Nb, lmax_est=12,
+                     spectra=("TT", "EE", "BB", "TE"), basis_b=bas8_b)
+    siga_tf = np.hstack([sT8 @ bas8_a["YT"].T, sE8 @ bas8_a["YQE"].T, sE8 @ bas8_a["YUE"].T])
+    sigb_tf = np.hstack([sT8 @ bas8_b["YT"].T, sE8 @ bas8_b["YQE"].T, sE8 @ bas8_b["YUE"].T])
+    est_tf = xq8_tf.estimate(siga_tf + na, sigb_tf + nb)
+    tf_msgs = []
+    for sp in ("TT", "EE", "TE", "BB"):
+        mu = est_tf[sp][:, 2:13].mean(axis=0)
+        se = est_tf[sp][:, 2:13].std(axis=0) / math.sqrt(nsim_u)
+        z = (mu - cl_th[sp][2:13]) / se
+        tf_msgs.append(f"{sp}: mean_z={z.mean():+.2f} max|z|={np.max(np.abs(z)):.2f}")
+        assert abs(z.mean()) < 1.0 and np.max(np.abs(z)) < 4.0
+    print("[10] Dual-basis XQML (asym E-TF + asym N + MD) unbiased:", ", ".join(tf_msgs))
+    print("ALL 10 UNIT TESTS PASSED.")
 
 
 if __name__ == "__main__":
