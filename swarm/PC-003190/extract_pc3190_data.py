@@ -307,7 +307,7 @@ def build_candidates_and_mergers():
     """
     Archive verified progenitor & remnant properties for failed SN candidates
     (N6946-BH1, M31-2014-DS1, M101-OC1) and all 11 Galactic + extragalactic stellar mergers
-    from Fores-Toribio & Kochanek (2026, arXiv:2604.05019 Tables 6-7), De et al. (2026, 2410.14778),
+    from Fores-Toribio & Kochanek (2026, arXiv:2604.05019 Tables 6-7), De et al. (2026a, 2410.14778; 2026b, 2601.05774),
     Beasor et al. (2026, 2601.05317), and Neustadt et al. (2021, 2104.03318).
     """
     # Check exact N6946-BH1 progenitor luminosity from 2604.05019.txt
@@ -321,7 +321,7 @@ def build_candidates_and_mergers():
         # Object, Category, Dist_Mpc, Mzams_est, logL_prog, logL_remn, dt_yr, tau_V_remn, Td_remn_K, amax_um, Reference
         # Failed SN candidates
         ("N6946-BH1",    "FailedSN_Cand", 5.96, 25.0, 5.50, 4.727, 16.0, 22.0,  750.0,  3.0,  "Adams+17a;KNS24;FTK26(2604.05019)"),
-        ("M31-2014-DS1", "FailedSN_Cand", 0.77, 13.0, 4.97, 3.88,  10.0, 22.0,  960.0,  0.5,  "De+26(2410.14778);FTK26(2604.05019)"),
+        ("M31-2014-DS1", "FailedSN_Cand", 0.77, 13.0, 4.97, 3.88,  10.0, 58.0,  820.0,  0.05, "De+26a(2410.14778);De+26b(2601.05774);FTK26(2604.05019)"),
         ("M101-OC1",     "FailedSN_Cand", 6.43, 18.0, 4.70, np.nan, 7.0, np.nan, np.nan, np.nan, "Neustadt+21(2104.03318)"),
         # Galactic stellar mergers (FTK26 Table 6 - DUSTY best fits & literature)
         ("BLG-360",      "Galactic_Merger", 0.008, np.nan, 1.75, 3.12, 18.0, 626.6, 1501.0, 10.0, "FTK26(2604.05019)Tab6"),

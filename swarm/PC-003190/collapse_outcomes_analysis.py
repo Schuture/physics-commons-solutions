@@ -275,7 +275,10 @@ def evaluate_collapse_outcome(
                        or prompt silent blue disappearance if high xi2.5/SFHo chokes dMG.
       - 'Silent-WR':   BH formation from stripped bare WR star (M_H < 0.1 Msun, R < 15 Rsun) with
                        sub-critical angular momentum (non-rotating or Tayler-Spruit magnetically braked):
-                       1 s EUV breakout + <1-2 d plateau 10x FAINTER than progenitor -> prompt disappearance.
+                       bolometrically faint (0.02-0.27 L_prog) 0.7-2.9 d acoustic plateau that briefly
+                       brightens in optical/NIR bands due to cooler 6000 K recombination vs the hot
+                       55 kK WR wind photosphere (e.g. solar-Z v=0 30 Msun: M_r = -4.46 -> -7.75 for
+                       2.61 d), leaving prompt disappearance as the dominant observable channel.
       - 'Collapsar':   Rotating BH-forming stripped star with j_outer > j_ISCO (only if magnetic_braking=False).
     """
     if is_ppisn:
@@ -308,7 +311,7 @@ def evaluate_collapse_outcome(
 
     # 2. Bare stripped WR star (M_H < 0.1 Msun, R < 15 Rsun)
     if (M_H < 0.1) and (R_Rsun < 15.0):
-        # F18 W40/W50: Mej <= 5e-4 Msun, L_pl <= 5e4 Lsun (10x FAINTER than progenitor), t_pl <= 2 d
+        # F18 W40/W50: Mej <= 5e-4 Msun, L_pl <= 5e4 Lsun (10x bolometrically FAINTER than progenitor), t_pl <= 2 d
         Mej_ac = max(0.0, 5.0e-4 * (dMG / 0.22) ** 2.5 * (27.1 / max(xi_env, 1.0)) ** 1.6)
         Eej_ac = max(0.0, 0.25 * (dMG / 0.22) ** 3.0 * (27.1 / max(xi_env, 1.0)) ** 1.1)
         if Mej_ac > 1e-6 and Eej_ac > 1e-4:
@@ -819,32 +822,37 @@ def run_dust_discrimination_analysis(df_cand):
         L_fb = 0.12 * L_prog_40 * ((ty / 10.0) ** (-5.0 / 3.0))
         tracks["bh_fallback"].append(expanding_dust_shell_sed(L_fb, 6000.0, 0.5, 70.0, ty, Z_Zsun=1.0, a_um=1.0, f_aniso=1.0))
 
-    # 3. Strictly Remnant-Matched Epoch-2 JWST Test for M31-2014-DS1 (t0 = 10 yr -> t1 = 14 yr)
-    # EVERY compared model is matched to ALL observed year-10 M31-2014-DS1 remnant parameters
-    # (De+2026 2410.14778; Fores-Toribio & Kochanek 2026 2604.05019):
-    #   L_iso(10 yr) / L_prog = 10^(3.88 - 4.97) = 0.081283,
-    #   T_d(10 yr) = 960.0 K,  tau_V(10 yr) = 22.0,  a = 0.5 um silicate dust (T* = 4500 K).
+    # 3. Strictly Single-Epoch Remnant-Matched Epoch-2 JWST Test for M31-2014-DS1 (t0 = 10 yr -> t1 = 14 yr)
+    # EVERY compared model is matched to ALL observed 2024 JWST (year-10) M31-2014-DS1 remnant parameters
+    # from one consistent epoch: De et al. (2026b, arXiv:2601.05774 Table 1, UT 2024-11-28):
+    #   log(L/Lsun) = 3.88 (F = 4.09e-13 erg/cm^2/s at 770 kpc; L_iso/L_prog = 10^(3.88-4.97) = 0.081283
+    #   against progenitor log L = 4.97 from De et al. 2026a arXiv:2410.14778 Table S2),
+    #   T_d(10 yr) = 820.0 K,  tau_V(10 yr) = 58.0,  a = 0.05 um astronomical silicate,  T_* = 5300 K
+    #   (plus thick-shell verification at the Table 1 radial thickness Y = 5.2 and Y = 2.0).
     # We solve exactly for each model's year-10 equilibrium dust radius R_10, shell mass M_gas,
     # and (for anisotropic survivors) exact f_aniso or dimmed L_star, then evolve R(t) = R_10 + v_ej*(t - 10 yr)
-    # across shell speeds v_ej in [0, 70] km/s.
+    # across shell speeds v_ej in [0, 100] km/s (spanning the ~100 km/s molecular outflow in 2601.05774).
+    # Read matched year-10 2024 JWST parameters directly from archived data/candidates_and_mergers.csv
+    # so CSV and solver stay strictly synchronized:
+    row_ds1 = df_cand[df_cand["Object"] == "M31-2014-DS1"].iloc[0]
     AU_CM = 1.495978707e13
-    L_ds1_prog = 10.0 ** 4.97
-    L_ds1_remn = 10.0 ** 3.88
+    L_ds1_prog = 10.0 ** float(row_ds1["logL_prog"])
+    L_ds1_remn = 10.0 ** float(row_ds1["logL_remn"])
     ratio_ds1 = L_ds1_remn / L_ds1_prog
-    T_star_ds1 = 4500.0
-    Td_target_ds1 = 960.0
-    tau_target_ds1 = 22.0
-    a_ds1 = 0.5
-    _, _, kV_05, _ = silicate_Q_ext_abs(0.55, a_um=a_ds1, species="silicate")
+    T_star_ds1 = 5300.0
+    Td_target_ds1 = float(row_ds1["Td_remn_K"])
+    tau_target_ds1 = float(row_ds1["tau_V_remn"])
+    a_ds1 = float(row_ds1["amax_um"])
+    _, _, kV_005, _ = silicate_Q_ext_abs(0.55, a_um=a_ds1, species="silicate")
     Z_d_sil = 0.005  # M31 ~ solar Z
 
-    def solve_R10_AU(L_src, Td_goal=Td_target_ds1, a_val=a_ds1):
+    def solve_R10_AU(L_src, Td_goal=Td_target_ds1, a_val=a_ds1, T_star_val=T_star_ds1):
         return float(optimize.brentq(
-            lambda r_au: solve_dust_equilibrium_T(L_src, T_star_ds1, r_au * AU_CM, a_um=a_val) - Td_goal,
-            0.5, 2000.0, xtol=1e-7, rtol=1e-9,
+            lambda r_au: solve_dust_equilibrium_T(L_src, T_star_val, r_au * AU_CM, a_um=a_val) - Td_goal,
+            0.5, 5000.0, xtol=1e-7, rtol=1e-9,
         ))
 
-    def gas_mass_for_tau(R10_cm, tau_goal=tau_target_ds1, kV_val=float(kV_05)):
+    def gas_mass_for_tau(R10_cm, tau_goal=tau_target_ds1, kV_val=float(kV_005)):
         return float((4.0 * math.pi * R10_cm**2 * tau_goal / (kV_val * Z_d_sil)) / M_SUN)
 
     # Solve exact year-10 matched parameters for all 5 physical models:
@@ -914,21 +922,30 @@ def run_dust_discrimination_analysis(df_cand):
             "dmag_r_4yr": dmag(s10["band_nuLnu_Lsun"]["r"], s14["band_nuLnu_Lsun"]["r"]),
         }
 
-    v_table = [0.0, 2.0, 5.0, round(v_ball_bh, 2), 10.0, 15.0, 25.0, 50.0, 70.0]
+    v_table = [0.0, 2.0, 5.0, 10.0, round(v_ball_bh, 2), 15.0, 25.0, 50.0, 70.0, 100.0]
     ds1_speed_table = {}
     for mname, spec in matched_specs.items():
         ds1_speed_table[mname] = {f"v{v:g}": eval_matched_4yr(spec, v) for v in v_table}
 
-    # Exact crossover shell speeds where dmag_MIR_5_25_4yr = 0 for BH fallback models
+    # Exact crossover shell speeds where dmag_MIR_5_25_4yr = 0 for BH fallback models (thin shell, Y=1)
     miri_sign_flip_v_kms = {}
+    v_scan = np.linspace(0.0, 200.0, 201)
     for mname in ["BH_fallback_t53", "BH_viscous_t1916"]:
         spec = matched_specs[mname]
-        v_lo = float(optimize.brentq(lambda v: eval_matched_4yr(spec, v)["dmag_MIR_5_25_4yr"], 0.0, 25.0, xtol=1e-4))
-        v_hi = float(optimize.brentq(lambda v: eval_matched_4yr(spec, v)["dmag_MIR_5_25_4yr"], 25.0, 100.0, xtol=1e-4))
-        miri_sign_flip_v_kms[mname] = {"v_brighten_start_kms": round(v_lo, 2), "v_brighten_end_kms": round(v_hi, 2)}
+        dm_scan = [eval_matched_4yr(spec, float(v), n_lam=128)["dmag_MIR_5_25_4yr"] for v in v_scan]
+        roots = []
+        for i in range(len(v_scan) - 1):
+            if dm_scan[i] * dm_scan[i + 1] <= 0.0:
+                r_v = float(optimize.brentq(lambda v: eval_matched_4yr(spec, v)["dmag_MIR_5_25_4yr"], float(v_scan[i]), float(v_scan[i + 1]), xtol=1e-4))
+                roots.append(round(r_v, 2))
+        miri_sign_flip_v_kms[mname] = {
+            "v_brighten_start_kms": roots[0] if len(roots) >= 1 else None,
+            "v_brighten_end_kms": roots[1] if len(roots) >= 2 else None,
+            "min_dmag_MIR_5_25_4yr": round(float(min(dm_scan)), 4),
+        }
 
-    # Fine speed curve (0..70 km/s) for Figure 2 Panel C
-    v_curve = [float(x) for x in np.linspace(0.0, 70.0, 36)]
+    # Fine speed curve (0..100 km/s) for Figure 2 Panel C
+    v_curve = [float(x) for x in np.linspace(0.0, 100.0, 51)]
     ds1_speed_curve = {
         "v_kms": v_curve,
         "models": {
@@ -942,7 +959,7 @@ def run_dust_discrimination_analysis(df_cand):
         },
     }
 
-    # Bounding case: continuous dust condensation at fixed inner T_d = 960 K (R(t) proportional to L(t)^0.5)
+    # Bounding case: continuous dust condensation at fixed inner T_d = 820 K (R(t) proportional to L(t)^0.5)
     # Zero cooling shift -> identical bolometric fading in every IR bandpass (+0.609 / +0.434 vs 0.000 mag).
     ds1_const_Td_bound = {
         "BH_fallback_t53_dmag_all_IR": round(-2.5 * math.log10((14.0 / 10.0) ** (-5.0 / 3.0)), 4),
@@ -950,18 +967,22 @@ def run_dust_discrimination_analysis(df_cand):
         "Surv_const_L_dmag_all_IR": 0.0,
     }
 
-    # Cross-check on cooler N6946-BH1 remnant (Td=750 K, a=3.0 um, tauV=22, t=16->20 yr)
-    L_bh1_remn = 10.0 ** 4.727
-    _, _, kV_30_bh1, _ = silicate_Q_ext_abs(0.55, a_um=3.0, species="silicate")
-    R16_bh1_AU = solve_R10_AU(L_bh1_remn, Td_goal=750.0, a_val=3.0)
-    M_bh1_cal = gas_mass_for_tau(R16_bh1_AU * AU_CM, tau_goal=22.0, kV_val=float(kV_30_bh1))
+    # Cross-check on cooler N6946-BH1 remnant (read directly from data/candidates_and_mergers.csv)
+    row_bh1 = df_cand[df_cand["Object"] == "N6946-BH1"].iloc[0]
+    L_bh1_remn = 10.0 ** float(row_bh1["logL_remn"])
+    a_bh1 = float(row_bh1["amax_um"])
+    Td_bh1 = float(row_bh1["Td_remn_K"])
+    tau_bh1 = float(row_bh1["tau_V_remn"])
+    _, _, kV_30_bh1, _ = silicate_Q_ext_abs(0.55, a_um=a_bh1, species="silicate")
+    R16_bh1_AU = solve_R10_AU(L_bh1_remn, Td_goal=Td_bh1, a_val=a_bh1, T_star_val=4500.0)
+    M_bh1_cal = gas_mass_for_tau(R16_bh1_AU * AU_CM, tau_goal=tau_bh1, kV_val=float(kV_30_bh1))
     n6946_bh1_check = {"R_16yr_AU": round(R16_bh1_AU, 2), "by_v_kms": {}}
     for vv in [0.0, 5.0, 25.0, 70.0]:
         r0_bh1 = (R16_bh1_AU * AU_CM) / R_SUN
-        s16 = expanding_dust_shell_sed(L_bh1_remn, 4500.0, M_bh1_cal, vv, 0.0, a_um=3.0, R0_Rsun=r0_bh1, f_aniso=1.0)
-        s20_fb = expanding_dust_shell_sed(L_bh1_remn * (20.0 / 16.0) ** (-5.0 / 3.0), 4500.0, M_bh1_cal, vv, 4.0, a_um=3.0, R0_Rsun=r0_bh1, f_aniso=1.0)
-        s20_vb = expanding_dust_shell_sed(L_bh1_remn * (20.0 / 16.0) ** (-19.0 / 16.0), 4500.0, M_bh1_cal, vv, 4.0, a_um=3.0, R0_Rsun=r0_bh1, f_aniso=1.0)
-        s20_sv = expanding_dust_shell_sed(L_bh1_remn, 4500.0, M_bh1_cal, vv, 4.0, a_um=3.0, R0_Rsun=r0_bh1, f_aniso=1.0)
+        s16 = expanding_dust_shell_sed(L_bh1_remn, 4500.0, M_bh1_cal, vv, 0.0, a_um=a_bh1, R0_Rsun=r0_bh1, f_aniso=1.0)
+        s20_fb = expanding_dust_shell_sed(L_bh1_remn * (20.0 / 16.0) ** (-5.0 / 3.0), 4500.0, M_bh1_cal, vv, 4.0, a_um=a_bh1, R0_Rsun=r0_bh1, f_aniso=1.0)
+        s20_vb = expanding_dust_shell_sed(L_bh1_remn * (20.0 / 16.0) ** (-19.0 / 16.0), 4500.0, M_bh1_cal, vv, 4.0, a_um=a_bh1, R0_Rsun=r0_bh1, f_aniso=1.0)
+        s20_sv = expanding_dust_shell_sed(L_bh1_remn, 4500.0, M_bh1_cal, vv, 4.0, a_um=a_bh1, R0_Rsun=r0_bh1, f_aniso=1.0)
         n6946_bh1_check["by_v_kms"][f"v{vv:g}"] = {
             "dmag_MIR_BH_t53": round(-2.5 * math.log10(s20_fb["L_MIR_5_25_Lsun"] / s16["L_MIR_5_25_Lsun"]), 3),
             "dmag_MIR_BH_t1916": round(-2.5 * math.log10(s20_vb["L_MIR_5_25_Lsun"] / s16["L_MIR_5_25_Lsun"]), 3),
@@ -971,41 +992,82 @@ def run_dust_discrimination_analysis(df_cand):
             "dmag_06_25_Surv_lowL": round(-2.5 * math.log10(s20_sv["L_JWST_06_25_Lsun"] / s16["L_JWST_06_25_Lsun"]), 3),
         }
 
-    # Sensitivity check on matched M31-2014-DS1 (T_star=6000/10000 K, a=3.0 um sil, carbon, dt=2/5 yr)
+    # Sensitivity check on matched 2024 M31-2014-DS1 (T_star=4500/10000 K, a=0.5/3.0 um sil, carbon, dt=2/5 yr)
     ds1_sens = {}
     for stag, sp, a_s, t_s, dt_s in [
-        ("Tstar_6000K",  "silicate", 0.5,  6000.0, 4.0),
-        ("Tstar_10000K", "silicate", 0.5, 10000.0, 4.0),
-        ("silicate_3um", "silicate", 3.0,  4500.0, 4.0),
-        ("carbon_0p5um", "carbon",   0.5,  4500.0, 4.0),
-        ("baseline_2yr", "silicate", 0.5,  4500.0, 2.0),
-        ("baseline_5yr", "silicate", 0.5,  4500.0, 5.0),
+        ("Tstar_4500K",    "silicate", 0.05,  4500.0, 4.0),
+        ("Tstar_10000K",   "silicate", 0.05, 10000.0, 4.0),
+        ("silicate_0p5um", "silicate", 0.50,  5300.0, 4.0),
+        ("silicate_3um",   "silicate", 3.00,  5300.0, 4.0),
+        ("carbon_0p05um",  "carbon",   0.05,  5300.0, 4.0),
+        ("baseline_2yr",   "silicate", 0.05,  5300.0, 2.0),
+        ("baseline_5yr",   "silicate", 0.05,  5300.0, 5.0),
     ]:
         zd_s = 0.005 if sp == "silicate" else 0.003
         _, _, kv_s, _ = silicate_Q_ext_abs(0.55, a_um=a_s, species=sp)
         r10_s = float(optimize.brentq(
             lambda r_au: solve_dust_equilibrium_T(L_ds1_remn, t_s, r_au * AU_CM, a_um=a_s, species=sp) - Td_target_ds1,
-            0.5, 500.0, xtol=1e-7, rtol=1e-9,
+            0.5, 2000.0, xtol=1e-7, rtol=1e-9,
         ))
         mg_s = float((4.0 * math.pi * (r10_s * AU_CM)**2 * tau_target_ds1 / (float(kv_s) * zd_s)) / M_SUN)
         r0_s = (r10_s * AU_CM) / R_SUN
         ds1_sens[stag] = {"R_10yr_AU": round(r10_s, 2), "by_v_kms": {}}
-        for vv in [5.0, 25.0]:
+        for vv in [5.0, 25.0, 70.0]:
             s0 = expanding_dust_shell_sed(L_ds1_remn, t_s, mg_s, vv, 0.0, a_um=a_s, species=sp, R0_Rsun=r0_s, f_aniso=1.0)
             s_fb = expanding_dust_shell_sed(L_ds1_remn * ((10.0 + dt_s) / 10.0) ** (-5.0 / 3.0), t_s, mg_s, vv, dt_s, a_um=a_s, species=sp, R0_Rsun=r0_s, f_aniso=1.0)
+            s_vb = expanding_dust_shell_sed(L_ds1_remn * ((10.0 + dt_s) / 10.0) ** (-19.0 / 16.0), t_s, mg_s, vv, dt_s, a_um=a_s, species=sp, R0_Rsun=r0_s, f_aniso=1.0)
             s_sv = expanding_dust_shell_sed(L_ds1_remn, t_s, mg_s, vv, dt_s, a_um=a_s, species=sp, R0_Rsun=r0_s, f_aniso=1.0)
             ds1_sens[stag]["by_v_kms"][f"v{vv:g}"] = {
                 "dmag_MIR_BH_t53": round(-2.5 * math.log10(s_fb["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
+                "dmag_MIR_BH_t1916": round(-2.5 * math.log10(s_vb["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
                 "dmag_MIR_Surv_lowL": round(-2.5 * math.log10(s_sv["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
                 "dmag_06_25_BH_t53": round(-2.5 * math.log10(s_fb["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
+                "dmag_06_25_BH_t1916": round(-2.5 * math.log10(s_vb["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
                 "dmag_06_25_Surv_lowL": round(-2.5 * math.log10(s_sv["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
             }
 
-    # Multi-zone radial-gradient thick-shell (DUSTY-like, Y = R_out/R_in = 2, 5, rho ~ r^-2) check
+    # Consistent earlier 2022-23 epoch cross-check (De et al. 2026a arXiv:2410.14778 Table S2:
+    # t0 = 8.5 yr -> 12.5 yr, logL = 3.97 [L/Lprog = 0.100], Td = 960 K, tauV = 22.0, T* = 6800 K, a = 0.5 um)
+    L_ds1_22 = 10.0 ** 3.97
+    _, _, kV_05_22, _ = silicate_Q_ext_abs(0.55, a_um=0.5, species="silicate")
+    R_22_AU = solve_R10_AU(L_ds1_22, Td_goal=960.0, a_val=0.5, T_star_val=6800.0)
+    Mg_22 = gas_mass_for_tau(R_22_AU * AU_CM, tau_goal=22.0, kV_val=float(kV_05_22))
+    r0_22 = (R_22_AU * AU_CM) / R_SUN
+    def _eval_22(L1, vv):
+        s0 = expanding_dust_shell_sed(L_ds1_22, 6800.0, Mg_22, vv, 0.0, a_um=0.5, R0_Rsun=r0_22, f_aniso=1.0)
+        s1 = expanding_dust_shell_sed(L1, 6800.0, Mg_22, vv, 4.0, a_um=0.5, R0_Rsun=r0_22, f_aniso=1.0)
+        return (
+            -2.5 * math.log10(s1["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]),
+            -2.5 * math.log10(s1["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]),
+        )
+    v22_53_lo = float(optimize.brentq(lambda v: _eval_22(L_ds1_22 * (12.5 / 8.5)**(-5.0/3.0), v)[0], 0.0, 35.0, xtol=1e-3))
+    v22_53_hi = float(optimize.brentq(lambda v: _eval_22(L_ds1_22 * (12.5 / 8.5)**(-5.0/3.0), v)[0], 35.0, 100.0, xtol=1e-3))
+    v22_19_lo = float(optimize.brentq(lambda v: _eval_22(L_ds1_22 * (12.5 / 8.5)**(-19.0/16.0), v)[0], 0.0, 35.0, xtol=1e-3))
+    v22_19_hi = float(optimize.brentq(lambda v: _eval_22(L_ds1_22 * (12.5 / 8.5)**(-19.0/16.0), v)[0], 35.0, 120.0, xtol=1e-3))
+    ds1_epoch_2022_23 = {
+        "source": "De et al. (2026a, arXiv:2410.14778 Table S2, 2022-23 epoch, t0=8.5->12.5 yr)",
+        "targets": {"logL_remn": 3.97, "L_iso_over_Lprog": round(L_ds1_22 / L_ds1_prog, 4), "Td_K": 960.0, "tau_V": 22.0, "T_star_K": 6800.0, "a_um": 0.5},
+        "R_8p5yr_AU": round(R_22_AU, 2),
+        "miri_sign_flip_velocities_kms": {
+            "BH_fallback_t53": [round(v22_53_lo, 2), round(v22_53_hi, 2)],
+            "BH_viscous_t1916": [round(v22_19_lo, 2), round(v22_19_hi, 2)],
+        },
+        "by_v_kms": {},
+    }
+    for vv in [5.0, 25.0, 70.0]:
+        m53, j53 = _eval_22(L_ds1_22 * (12.5 / 8.5)**(-5.0/3.0), vv)
+        m19, j19 = _eval_22(L_ds1_22 * (12.5 / 8.5)**(-19.0/16.0), vv)
+        msv, jsv = _eval_22(L_ds1_22, vv)
+        ds1_epoch_2022_23["by_v_kms"][f"v{vv:g}"] = {
+            "dmag_MIR_BH_t53": round(m53, 3), "dmag_MIR_BH_t1916": round(m19, 3), "dmag_MIR_Surv_lowL": round(msv, 3),
+            "dmag_06_25_BH_t53": round(j53, 3), "dmag_06_25_BH_t1916": round(j19, 3), "dmag_06_25_Surv_lowL": round(jsv, 3),
+        }
+
+    # Multi-zone radial-gradient thick-shell (DUSTY-like, Y = R_out/R_in = 2.0 and exact Table 1 Y = 5.2, rho ~ r^-2)
     ds1_multizone = {}
-    for Y_val in [2.0, 5.0]:
-        mg_mz_bh = float((4.0 * math.pi * Y_val * (R10_bh_AU * AU_CM)**2 * tau_target_ds1 / (float(kV_05) * Z_d_sil)) / M_SUN)
-        mg_mz_ext = float((4.0 * math.pi * Y_val * (R10_ext_AU * AU_CM)**2 * tau_target_ds1 / (float(kV_05) * Z_d_sil)) / M_SUN)
+    for Y_val, ytag in [(2.0, "Y2"), (5.2, "Y5p2")]:
+        mg_mz_bh = float((4.0 * math.pi * Y_val * (R10_bh_AU * AU_CM)**2 * tau_target_ds1 / (float(kV_005) * Z_d_sil)) / M_SUN)
+        mg_mz_ext = float((4.0 * math.pi * Y_val * (R10_ext_AU * AU_CM)**2 * tau_target_ds1 / (float(kV_005) * Z_d_sil)) / M_SUN)
         fa_mz_ext = float(optimize.brentq(
             lambda fa: multizone_dust_shell_sed(L_ds1_prog, T_star_ds1, mg_mz_ext, R10_ext_AU * AU_CM, Y=Y_val, a_um=a_ds1, f_aniso=fa)["L_iso_tot_Lsun"] / L_ds1_prog - ratio_ds1,
             0.01, 0.5, xtol=1e-7, rtol=1e-9,
@@ -1013,25 +1075,39 @@ def run_dust_discrimination_analysis(df_cand):
         s10_mz_bh = multizone_dust_shell_sed(L_ds1_remn, T_star_ds1, mg_mz_bh, R10_bh_AU * AU_CM, Y=Y_val, a_um=a_ds1, f_aniso=1.0)
         s10_mz_ext = multizone_dust_shell_sed(L_ds1_prog, T_star_ds1, mg_mz_ext, R10_ext_AU * AU_CM, Y=Y_val, a_um=a_ds1, f_aniso=fa_mz_ext)
         by_v = {}
-        for vv in [0.0, 5.0, 25.0, 70.0]:
+        mir_fb_all, mir_vb_all, mir_sv_all, mir_ea_all = [], [], [], []
+        for vv in [0.0, 5.0, 10.0, 25.0, 40.0, 50.0, 55.0, 60.0, 70.0, 85.0, 100.0]:
             r14_bh = R10_bh_AU * AU_CM + (vv * 1.0e5) * (4.0 * YR_S)
             r14_ext = R10_ext_AU * AU_CM + (vv * 1.0e5) * (4.0 * YR_S)
             s14_fb = multizone_dust_shell_sed(L_ds1_remn * (14.0 / 10.0) ** (-5.0 / 3.0), T_star_ds1, mg_mz_bh, r14_bh, Y=Y_val, a_um=a_ds1, f_aniso=1.0)
             s14_vb = multizone_dust_shell_sed(L_ds1_remn * (14.0 / 10.0) ** (-19.0 / 16.0), T_star_ds1, mg_mz_bh, r14_bh, Y=Y_val, a_um=a_ds1, f_aniso=1.0)
             s14_sv = multizone_dust_shell_sed(L_ds1_remn, T_star_ds1, mg_mz_bh, r14_bh, Y=Y_val, a_um=a_ds1, f_aniso=1.0)
             s14_ea = multizone_dust_shell_sed(L_ds1_prog, T_star_ds1, mg_mz_ext, r14_ext, Y=Y_val, a_um=a_ds1, f_aniso=fa_mz_ext)
-            by_v[f"v{vv:g}"] = {
-                "dmag_MIR_BH_t53": round(-2.5 * math.log10(s14_fb["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"]), 3),
-                "dmag_MIR_BH_t1916": round(-2.5 * math.log10(s14_vb["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"]), 3),
-                "dmag_MIR_Surv_lowL": round(-2.5 * math.log10(s14_sv["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"]), 3),
-                "dmag_MIR_Surv_aniso": round(-2.5 * math.log10(s14_ea["L_MIR_5_25_Lsun"] / s10_mz_ext["L_MIR_5_25_Lsun"]), 3),
-                "dmag_06_25_BH_t53": round(-2.5 * math.log10(s14_fb["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
-                "dmag_06_25_BH_t1916": round(-2.5 * math.log10(s14_vb["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
-                "dmag_06_25_Surv_lowL": round(-2.5 * math.log10(s14_sv["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
-                "dmag_06_25_Surv_aniso": round(-2.5 * math.log10(s14_ea["L_JWST_06_25_Lsun"] / s10_mz_ext["L_JWST_06_25_Lsun"]), 3),
-            }
-        ds1_multizone[f"Y{int(Y_val)}"] = {
-            "Y_Rout_over_Rin": Y_val, "f_MIR_10yr_BH": round(s10_mz_bh["L_MIR_5_25_Lsun"] / s10_mz_bh["L_iso_tot_Lsun"], 3),
+            dm_m_fb = -2.5 * math.log10(s14_fb["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"])
+            dm_m_vb = -2.5 * math.log10(s14_vb["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"])
+            dm_m_sv = -2.5 * math.log10(s14_sv["L_MIR_5_25_Lsun"] / s10_mz_bh["L_MIR_5_25_Lsun"])
+            dm_m_ea = -2.5 * math.log10(s14_ea["L_MIR_5_25_Lsun"] / s10_mz_ext["L_MIR_5_25_Lsun"])
+            mir_fb_all.append(dm_m_fb); mir_vb_all.append(dm_m_vb); mir_sv_all.append(dm_m_sv); mir_ea_all.append(dm_m_ea)
+            if vv in (0.0, 5.0, 25.0, 50.0, 60.0, 70.0, 100.0):
+                by_v[f"v{vv:g}"] = {
+                    "dmag_MIR_BH_t53": round(dm_m_fb, 3),
+                    "dmag_MIR_BH_t1916": round(dm_m_vb, 3),
+                    "dmag_MIR_Surv_lowL": round(dm_m_sv, 3),
+                    "dmag_MIR_Surv_aniso": round(dm_m_ea, 3),
+                    "dmag_06_25_BH_t53": round(-2.5 * math.log10(s14_fb["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
+                    "dmag_06_25_BH_t1916": round(-2.5 * math.log10(s14_vb["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
+                    "dmag_06_25_Surv_lowL": round(-2.5 * math.log10(s14_sv["L_JWST_06_25_Lsun"] / s10_mz_bh["L_JWST_06_25_Lsun"]), 3),
+                    "dmag_06_25_Surv_aniso": round(-2.5 * math.log10(s14_ea["L_JWST_06_25_Lsun"] / s10_mz_ext["L_JWST_06_25_Lsun"]), 3),
+                }
+        ds1_multizone[ytag] = {
+            "Y_Rout_over_Rin": Y_val, "R_out_10yr_BH_AU": round(Y_val * R10_bh_AU, 1),
+            "f_MIR_10yr_BH": round(s10_mz_bh["L_MIR_5_25_Lsun"] / s10_mz_bh["L_iso_tot_Lsun"], 3),
+            "dmag_MIR_range_0_100kms": {
+                "BH_t53": [round(min(mir_fb_all), 3), round(max(mir_fb_all), 3)],
+                "BH_t1916": [round(min(mir_vb_all), 3), round(max(mir_vb_all), 3)],
+                "Surv_lowL": [round(min(mir_sv_all), 3), round(max(mir_sv_all), 3)],
+                "Surv_aniso": [round(min(mir_ea_all), 3), round(max(mir_ea_all), 3)],
+            },
             "by_v_kms": by_v,
         }
 
@@ -1085,7 +1161,7 @@ def run_dust_discrimination_analysis(df_cand):
         return l_8f, l_5m
 
     ds1_8f_check = {}
-    for vv in [0.0, 5.0, 25.0, 70.0]:
+    for vv in [0.0, 5.0, 25.0, 70.0, 100.0]:
         ds1_8f_check[f"v{vv:g}"] = {}
         for mname in ["BH_fallback_t53", "BH_viscous_t1916", "Surv_lowL_iso", "Surv_extreme_aniso"]:
             sp = matched_specs[mname]
@@ -1097,10 +1173,56 @@ def run_dust_discrimination_analysis(df_cand):
                 "dmag_5filter_MIRI": round(-2.5 * math.log10(l5_14 / l5_10), 3),
             }
 
+    # Table 1 (arXiv:2601.05774) 1-sigma posterior box + DUSTY back-warmed inner radius (R_10 = 40 AU) check
+    ds1_tab1_1sig = {}
+    for stag, td_s, tau_s, a_s, ts_s in [
+        ("Td_m1sig_750K",   750.0, 58.0, 0.05, 5300.0),
+        ("Td_p1sig_880K",   880.0, 58.0, 0.05, 5300.0),
+        ("tau_m1sig_51",    820.0, 51.0, 0.05, 5300.0),
+        ("tau_p1sig_64",    820.0, 64.0, 0.05, 5300.0),
+        ("a_m1sig_0p04um",  820.0, 58.0, 0.04, 5300.0),
+        ("a_p1sig_0p06um",  820.0, 58.0, 0.06, 5300.0),
+        ("Tstar_m1sig_4600",820.0, 58.0, 0.05, 4600.0),
+        ("Tstar_p1sig_5800",820.0, 58.0, 0.05, 5800.0),
+    ]:
+        _, _, kv_s, _ = silicate_Q_ext_abs(0.55, a_um=a_s, species="silicate")
+        r10_s = solve_R10_AU(L_ds1_remn, Td_goal=td_s, a_val=a_s, T_star_val=ts_s)
+        mg_s = gas_mass_for_tau(r10_s * AU_CM, tau_goal=tau_s, kV_val=float(kv_s))
+        r0_s = (r10_s * AU_CM) / R_SUN
+        rec = {"R_10yr_AU": round(r10_s, 2)}
+        for vv in [25.0, 70.0]:
+            s0 = expanding_dust_shell_sed(L_ds1_remn, ts_s, mg_s, vv, 0.0, a_um=a_s, R0_Rsun=r0_s, f_aniso=1.0)
+            s_fb = expanding_dust_shell_sed(L_ds1_remn * (14.0 / 10.0) ** (-5.0 / 3.0), ts_s, mg_s, vv, 4.0, a_um=a_s, R0_Rsun=r0_s, f_aniso=1.0)
+            s_vb = expanding_dust_shell_sed(L_ds1_remn * (14.0 / 10.0) ** (-19.0 / 16.0), ts_s, mg_s, vv, 4.0, a_um=a_s, R0_Rsun=r0_s, f_aniso=1.0)
+            s_sv = expanding_dust_shell_sed(L_ds1_remn, ts_s, mg_s, vv, 4.0, a_um=a_s, R0_Rsun=r0_s, f_aniso=1.0)
+            rec[f"v{vv:g}"] = {
+                "dmag_MIR_BH_t53": round(-2.5 * math.log10(s_fb["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
+                "dmag_MIR_BH_t1916": round(-2.5 * math.log10(s_vb["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
+                "dmag_MIR_Surv_lowL": round(-2.5 * math.log10(s_sv["L_MIR_5_25_Lsun"] / s0["L_MIR_5_25_Lsun"]), 3),
+                "dmag_06_25_BH_t53": round(-2.5 * math.log10(s_fb["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
+                "dmag_06_25_BH_t1916": round(-2.5 * math.log10(s_vb["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
+                "dmag_06_25_Surv_lowL": round(-2.5 * math.log10(s_sv["L_JWST_06_25_Lsun"] / s0["L_JWST_06_25_Lsun"]), 3),
+            }
+        ds1_tab1_1sig[stag] = rec
+    # DUSTY back-warmed inner radius (R_10 = 40 AU reported in 2601.05774: 40-200 AU at Y=5.2 -> scales thin-shell flip speeds by 40/28.18 = 1.42x)
+    bw_ratio = 40.0 / R10_bh_AU
+    ds1_dusty_rin40 = {
+        "R_in_DUSTY_AU": 40.0, "backwarming_radius_ratio": round(bw_ratio, 3),
+        "thin_shell_miri_flip_t53_kms": [round(miri_sign_flip_v_kms["BH_fallback_t53"]["v_brighten_start_kms"] * bw_ratio, 1),
+                                         round(miri_sign_flip_v_kms["BH_fallback_t53"]["v_brighten_end_kms"] * bw_ratio, 1)],
+        "thin_shell_miri_flip_t1916_kms": [round(miri_sign_flip_v_kms["BH_viscous_t1916"]["v_brighten_start_kms"] * bw_ratio, 1),
+                                           round(miri_sign_flip_v_kms["BH_viscous_t1916"]["v_brighten_end_kms"] * bw_ratio, 1)],
+        "v100_dmag_MIR_BH_t53": round(eval_matched_4yr(matched_specs["BH_fallback_t53"], 100.0 / bw_ratio)["dmag_MIR_5_25_4yr"], 3),
+        "v100_dmag_MIR_BH_t1916": round(eval_matched_4yr(matched_specs["BH_viscous_t1916"], 100.0 / bw_ratio)["dmag_MIR_5_25_4yr"], 3),
+        "v100_dmag_06_25_BH_t53": round(eval_matched_4yr(matched_specs["BH_fallback_t53"], 100.0 / bw_ratio)["dmag_JWST_06_25_4yr"], 3),
+        "v100_dmag_06_25_BH_t1916": round(eval_matched_4yr(matched_specs["BH_viscous_t1916"], 100.0 / bw_ratio)["dmag_JWST_06_25_4yr"], 3),
+    }
+
     ds1_test = {
         "matched_year10_targets": {
+            "epoch": "2024 JWST (De et al. 2026b, arXiv:2601.05774 Table 1, UT 2024-11-28)",
             "L_iso_over_Lprog": round(ratio_ds1, 6), "Td_K": Td_target_ds1,
-            "tau_V": tau_target_ds1, "a_um": a_ds1, "T_star_K": T_star_ds1,
+            "tau_V": tau_target_ds1, "a_um": a_ds1, "T_star_K": T_star_ds1, "Y_Table1": 5.2,
         },
         "matched_model_baselines": {
             k: {
@@ -1114,9 +1236,12 @@ def run_dust_discrimination_analysis(df_cand):
         },
         "miri_sign_flip_velocities_kms": miri_sign_flip_v_kms,
         "by_model_and_speed": ds1_speed_table,
-        "speed_curve_0_70kms": ds1_speed_curve,
+        "speed_curve_0_100kms": ds1_speed_curve,
         "continuous_condensation_const_Td_bound": ds1_const_Td_bound,
         "sensitivity_checks": ds1_sens,
+        "table1_1sigma_posterior_box": ds1_tab1_1sig,
+        "dusty_backwarmed_Rin40AU_check": ds1_dusty_rin40,
+        "epoch_2022_23_TableS2_crosscheck": ds1_epoch_2022_23,
         "multizone_thick_shell_check": ds1_multizone,
         "jwst_8filter_discrete_check": ds1_8f_check,
         "n6946_bh1_matched_crosscheck": n6946_bh1_check,
@@ -1187,6 +1312,22 @@ def tir_uv_sfr_boost(log_Mstar, name_key):
     return float(1.0 + 1.35 * (x ** 1.5))
 
 
+def kroupa_number_per_msun(m1, m2, alpha_hi=-2.30):
+    """
+    Exact analytical Kroupa (2001) broken power-law IMF normalization on [0.08, 120] Msun
+    (alpha = -1.3 on [0.08, 0.5] Msun, alpha = alpha_hi on [0.5, 120] Msun):
+      N(8-120)/Msun = 0.010912, N(30-100)/Msun = 0.0015954 (0.0015953989; 14.6% of all CCSNe).
+    Used identically across both Local Volume (D <= 11 Mpc) and wide-field (D <= 150 Mpc) yields.
+    """
+    k2 = 1.0
+    k1 = k2 * (0.5 ** (alpha_hi + 1.3))
+    m_low = k1 * (0.5**0.7 - 0.08**0.7) / 0.7
+    m_hi_int = k2 * (120.0**(alpha_hi + 2.0) - 0.5**(alpha_hi + 2.0)) / (alpha_hi + 2.0)
+    M_tot = m_low + m_hi_int
+    N_bin = k2 * (m2**(alpha_hi + 1.0) - m1**(alpha_hi + 1.0)) / (alpha_hi + 1.0)
+    return float(N_bin / M_tot)
+
+
 def simulate_survey_recovery(
     df_lvg, df_lc18, phot_table, tau_params,
     surveys, n_mc=50000, seed=2026, vel_mix=(0.60, 0.30, 0.10),
@@ -1201,23 +1342,11 @@ def simulate_survey_recovery(
     Models BOTH:
       1. Disappearance channel via difference imaging (sky m_lim + host surface-brightness Poisson noise
          + pre/post baseline requirement + host extinction scatter).
-      2. Faint-transient channel (peak m_peak <= m_lim_single + >= 2 detections over plateau t_pl
-         given cadence dt_cad and seasonal visibility duty cycle f_vis = 0.65).
+      2. Transient channel (peak m_peak <= m_lim_single + >= 2 detections over plateau t_pl >= 2.0 d
+         given cadence dt_cad and seasonal visibility duty cycle f_vis = 0.65), tracking Faint-Red,
+         Fast-Blue, and brief Silent-WR optical flashes (t_pl >= 2.0 d) separately and jointly.
     """
     rng = np.random.default_rng(seed)
-
-    # Kroupa (2001) IMF normalization: fraction of total stellar mass forming stars in [8, 120] and [30, 100] Msun
-    # Exact analytical Kroupa broken power law (0.08-0.5: -1.3; 0.5-120: -2.3):
-    # Integral_0.08^120 M * xi(M) dM = 1 -> N(8-120)/Msun = 0.01091, N(30-100)/Msun = 0.001595 (14.6% of all CCSNe)
-    def kroupa_number_per_msun(m1, m2, alpha_hi=-2.30):
-        # Continuous broken power law: k1*m^-1.3 on [0.08, 0.5], k2*m^alpha_hi on [0.5, 120]
-        k2 = 1.0
-        k1 = k2 * (0.5 ** (alpha_hi + 1.3))
-        m_low = k1 * (0.5**0.7 - 0.08**0.7) / 0.7
-        m_hi_int = k2 * (120.0**(alpha_hi + 2.0) - 0.5**(alpha_hi + 2.0)) / (alpha_hi + 2.0)
-        M_tot = m_low + m_hi_int
-        N_bin = k2 * (m2**(alpha_hi + 1.0) - m1**(alpha_hi + 1.0)) / (alpha_hi + 1.0)
-        return float(N_bin / M_tot)
 
     N_cc_per_msun = kroupa_number_per_msun(8.0, 120.0, alpha_hi=alpha_imf)
     N_30_100_per_msun = kroupa_number_per_msun(30.0, 100.0, alpha_hi=alpha_imf)
@@ -1367,10 +1496,12 @@ def simulate_survey_recovery(
             m_prog_app = entry["M_prog"][band] + dm_gal[k] + A_band[k]
             vis_dis = (m_prog_app <= m_lim_dis_eff[k]) and (rng.random() < f_time_dis)
 
-            # 2. Faint-transient detection: peak visible above single-visit limit AND >= 2 epochs during plateau
+            # 2. Faint-transient detection: genuinely brightens above progenitor in this band
+            #    (M_trans < M_prog, excluding cool WR plateaus that fade in NUV), peak visible above
+            #    single-visit limit, AND >= 2 epochs during plateau (t_pl >= 2.0 d)
             m_tr_app = entry["M_trans"][band] + dm_gal[k] + A_band[k]
             tpl = entry["t_pl_d"]
-            if (m_tr_app <= m_lim_tr_eff[k]) and (tpl >= 2.0):
+            if (entry["M_trans"][band] < entry["M_prog"][band]) and (m_tr_app <= m_lim_tr_eff[k]) and (tpl >= 2.0):
                 # Expected number of epochs landing on plateau during visible season
                 # Probability of >= 2 detections accounting for 120-d seasonal gap
                 if tpl >= 180.0:
@@ -1400,6 +1531,13 @@ def simulate_survey_recovery(
         rec_dis = det_dis_tot / max(n_bh, 1)
         rec_tr = det_tr_tot / max(n_bh, 1)
         rec_any = det_any_tot / max(n_bh, 1)
+        det_tr_redblue = stats["Faint-Red"]["det_tr"] + stats["Fast-Blue"]["det_tr"]
+        det_tr_wrflash = stats["Silent-WR"]["det_tr"]
+        rec_tr_redblue = det_tr_redblue / max(n_bh, 1)
+        rec_tr_wrflash = det_tr_wrflash / max(n_bh, 1)
+        # Recovery if brief WR optical flashes (t_pl >= 2 d) are excluded from the transient channel
+        det_any_nowrfl = det_any_tot - (stats["Silent-WR"]["det_any"] - stats["Silent-WR"]["det_dis"])
+        rec_any_nowrfl = det_any_nowrfl / max(n_bh, 1)
 
         out_by_oc = {}
         for oc in ["Faint-Red", "Fast-Blue", "Silent-WR"]:
@@ -1418,14 +1556,20 @@ def simulate_survey_recovery(
             "dt_cad_d": dt_cad, "T_base_yr": T_base,
             "SFR_tot_Msun_yr": round(tot_sfr, 3),
             "median_FeH_SFR_weighted": float(np.average(feh_arr, weights=gals["SFR_eff"].values)),
+            "transient_channels_included": ["Faint-Red", "Fast-Blue", "Silent-WR_brief_flash (t_pl >= 2 d)"],
             "rate_all_CC_8_120_yr": float(tot_cc_yr),
             "rate_all_30_100_yr": float(tot_30_100_yr),
             "rate_BH_30_100_yr": float(rate_bh_yr),
             "recovery_disapp": float(rec_dis),
             "recovery_trans": float(rec_tr),
+            "recovery_trans_RedBlue": float(rec_tr_redblue),
+            "recovery_trans_WRflash": float(rec_tr_wrflash),
             "recovery_any": float(rec_any),
+            "recovery_any_noWRflash": float(rec_any_nowrfl),
             "expected_det_disapp_yr": float(rate_bh_yr * rec_dis),
             "expected_det_trans_yr": float(rate_bh_yr * rec_tr),
+            "expected_det_trans_RedBlue_yr": float(rate_bh_yr * rec_tr_redblue),
+            "expected_det_trans_WRflash_yr": float(rate_bh_yr * rec_tr_wrflash),
             "expected_det_any_yr": float(rate_bh_yr * rec_any),
             "expected_det_any_Tbase": float(rate_bh_yr * rec_any * T_base),
             "by_outcome": out_by_oc,
@@ -1518,14 +1662,24 @@ def compute_volumetric_horizon_rates(df_lc18, phot_table, tau_params, s16_w18_re
     (zero hardcoded metallicity splits!), including exact BH formation fractions f_BH_total.
     Evaluates BOTH LC18 solar-Z and Sukhbold+2016 W18 solar-Z (f_BH = 0.9213).
     """
-    # Kroupa IMF N(30-100 Msun) / Msun = 0.001483
-    N_30_100_per_msun = 0.001483
+    # Exact Kroupa (2001) IMF conversion identical to Local Volume module:
+    # N(30-100 Msun) / Msun = 0.0015953989 (0.0015954)
+    N_30_100_per_msun = kroupa_number_per_msun(30.0, 100.0, alpha_hi=-2.30)
     def get_rep_mag(feh, vel, im, band):
         idx = df_lc18[(df_lc18["FeH"] == feh) & (df_lc18["Vel"] == vel) & (df_lc18["IMass"] == im)].index[0]
         return phot_table[idx]["M_prog"][band]
 
     M_tr_red = {b: blackbody_abs_mag_AB(6.20, 5000.0, b, n_lam=128) for b in ["r", "g", "F158", "NUV"]}
     M_tr_blue = {b: blackbody_abs_mag_AB(6.10, 10000.0, b, n_lam=128) for b in ["r", "g", "F158", "NUV"]}
+    # Brief WR acoustic flash benchmark (LC18 solar-Z v=0 30 Msun: L_pl = 9.47e4 Lsun, T_pl = 6000 K, t_pl = 2.61 d)
+    r_wr30 = df_lc18[(df_lc18["FeH"] == 0) & (df_lc18["Vel"] == 0) & (df_lc18["IMass"] == 30)].iloc[0]
+    out_wr30 = evaluate_collapse_outcome(
+        30.0, float(r_wr30["TMass"]), float(r_wr30["M_H_tot"]), float(r_wr30["R_Rsun"]),
+        float(r_wr30["logL"]), float(r_wr30["T_eff_K"]), float(r_wr30["xi2.5"]), float(r_wr30["xi_env"]),
+        float(r_wr30["Ebind"]), 0.0, False, tau_params=tau_params,
+    )
+    M_tr_wrfl = {b: blackbody_abs_mag_AB(math.log10(out_wr30["L_pl_Lsun"]), out_wr30["T_pl_K"], b, n_lam=128)
+                 for b in ["r", "g", "F158", "NUV"]}
     M_pr_wr = {b: get_rep_mag(0, 0, 40, b) for b in ["r", "g", "F158", "NUV"]}
     M_pr_rsg = {b: get_rep_mag(-1, 0, 40, b) for b in ["r", "g", "F158", "NUV"]}
     M_pr_bsg = {b: get_rep_mag(-2, 0, 40, b) for b in ["r", "g", "F158", "NUV"]}
@@ -1578,7 +1732,24 @@ def compute_volumetric_horizon_rates(df_lc18, phot_table, tau_params, s16_w18_re
         "UV_Wide_NUV":              ("NUV",  25.5, 24.0, 0.05,    0.5, 0.3, 0.2, 0.50, 0.40, 0.65, "Hypothetical UV Wide (2,000 deg^2, NUV)"),
     }
 
-    out = {"population_weights": pop_models, "surveys": {}, "roman_hlwas_2pass_yields": {}}
+    out = {
+        "N_30_100_per_msun": round(N_30_100_per_msun, 10),
+        "transient_channels_included": ["Faint-Red", "Fast-Blue"],
+        "disappearance_channels_included": ["Silent-WR", "Faint-Red", "Fast-Blue"],
+        "population_weights": pop_models,
+        "surveys": {},
+        "omitted_brief_WR_flash_rates_yr": {},
+        "roman_hlwas_2pass_yields": {},
+    }
+    # Quantify the omitted brief WR-flash rate (t_pl >= 2 d: solar-Z v=0 M=30 bin; exact solar-Z SFR weight
+    # f_sol_eff * 60% v=0 * 21.56% IMF bin = 11.80% of all 30-100 Msun stars, with f_BH=1.0 for this bin)
+    f_m30_imf = (math.sqrt(30.0 * 40.0)**(-1.30) - 30.0**(-1.30)) / (100.0**(-1.30) - 30.0**(-1.30))
+    f_wr30_all_stars = f_sol_eff * 0.60 * f_m30_imf
+    M_pr_wr30 = {b: get_rep_mag(0, 0, 30, b) for b in ["r", "g", "F158", "NUV"]}
+    cad_by_survey = {
+        "ZTF_Wide_r": (3.0, 0.65), "Rubin_WFD_r": (5.0, 0.65), "Rubin_WFD_g": (5.0, 0.65),
+        "Roman_HypMon_2000deg2_F158": (30.0, 0.70), "Roman_HLTDS_Wide_F158": (7.5, 0.70), "UV_Wide_NUV": (3.0, 0.70),
+    }
     for sname, (band, m_dis, m_tr, f_sky, av, pen_d, pen_t, f_td, f_cr, f_cb, desc) in wide_surveys.items():
         A_b = av * BANDS[band][3]
         d_cap = 60.0 if "Roman" in sname else (10.0 if "ZTF" in sname else 25.0)
@@ -1587,6 +1758,19 @@ def compute_volumetric_horizon_rates(df_lc18, phot_table, tau_params, s16_w18_re
         d_bsg = min(d_cap, 10.0 ** ((m_dis - pen_d - A_b - M_pr_bsg[band] - 25.0) / 5.0))
         d_tr_red = min(150.0, 10.0 ** ((m_tr - pen_t - A_b - M_tr_red[band] - 25.0) / 5.0))
         d_tr_blue = min(150.0, 10.0 ** ((m_tr - pen_t - A_b - M_tr_blue[band] - 25.0) / 5.0))
+        if M_tr_wrfl[band] < M_pr_wr30[band]:
+            d_tr_wrfl = min(150.0, 10.0 ** ((m_tr - pen_t - A_b - M_tr_wrfl[band] - 25.0) / 5.0))
+            dt_c, f_v = cad_by_survey[sname]
+            tpl_wr = out_wr30["t_pl_d"]
+            p_cad_wrfl = min(1.0, f_v + tpl_wr / 365.25) * (1.0 - math.exp(-tpl_wr / dt_c) * (1.0 + tpl_wr / dt_c))
+            r_wrfl = vol_sfr_within(d_tr_wrfl, f_sky) * N_30_100_per_msun * f_wr30_all_stars * p_cad_wrfl
+        else:
+            d_tr_wrfl, p_cad_wrfl, r_wrfl = 0.0, 0.0, 0.0
+        out["omitted_brief_WR_flash_rates_yr"][sname] = {
+            "D_WRflash_Mpc": round(d_tr_wrfl, 1),
+            "p_cad_2ep": round(p_cad_wrfl, 4),
+            "LC18_solarWR_yr": round(r_wrfl, 5),
+        }
 
         rates = {}
         for pname, pf in pop_models.items():
@@ -1764,44 +1948,44 @@ def run_convergence_suite(df_lc18, df_lvg, phot_table, tau_params):
             "rate_any_yr": res["expected_det_any_yr"],
         })
 
-    # 4. Matched M31-2014-DS1 N_lam (256 vs 1024) & Thick-Shell N_r (40 vs 120) Convergence
+    # 4. Matched 2024 JWST M31-2014-DS1 N_lam (256 vs 1024) & Thick-Shell N_r (40 vs 120, Y=5.2) Convergence
     au_cm = 1.495978707e13
     L_ds1_r = 10.0 ** 3.88
-    _, _, kV_05c, _ = silicate_Q_ext_abs(0.55, a_um=0.5, species="silicate")
-    r10_256 = float(optimize.brentq(lambda r: solve_dust_equilibrium_T(L_ds1_r, 4500.0, r * au_cm, a_um=0.5, n_lam=256) - 960.0, 2.0, 100.0, xtol=1e-7, rtol=1e-9))
-    r10_1024 = float(optimize.brentq(lambda r: solve_dust_equilibrium_T(L_ds1_r, 4500.0, r * au_cm, a_um=0.5, n_lam=1024) - 960.0, 2.0, 100.0, xtol=1e-7, rtol=1e-9))
-    mg_c = float((4.0 * math.pi * (r10_256 * au_cm)**2 * 22.0 / (float(kV_05c) * 0.005)) / M_SUN)
+    _, _, kV_005c, _ = silicate_Q_ext_abs(0.55, a_um=0.05, species="silicate")
+    r10_256 = float(optimize.brentq(lambda r: solve_dust_equilibrium_T(L_ds1_r, 5300.0, r * au_cm, a_um=0.05, n_lam=256) - 820.0, 2.0, 500.0, xtol=1e-7, rtol=1e-9))
+    r10_1024 = float(optimize.brentq(lambda r: solve_dust_equilibrium_T(L_ds1_r, 5300.0, r * au_cm, a_um=0.05, n_lam=1024) - 820.0, 2.0, 500.0, xtol=1e-7, rtol=1e-9))
+    mg_c = float((4.0 * math.pi * (r10_256 * au_cm)**2 * 58.0 / (float(kV_005c) * 0.005)) / M_SUN)
     r0_c = (r10_256 * au_cm) / R_SUN
-    max_dm_mir, max_dm_0625, dm_mir_v5 = 0.0, 0.0, 0.0
-    for vv in [5.0, 25.0, 70.0]:
-        s10_256 = expanding_dust_shell_sed(L_ds1_r, 4500.0, mg_c, vv, 0.0, a_um=0.5, R0_Rsun=r0_c, n_lam=256)
-        s14_256 = expanding_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 4500.0, mg_c, vv, 4.0, a_um=0.5, R0_Rsun=r0_c, n_lam=256)
-        s10_1024 = expanding_dust_shell_sed(L_ds1_r, 4500.0, mg_c, vv, 0.0, a_um=0.5, R0_Rsun=r0_c, n_lam=1024)
-        s14_1024 = expanding_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 4500.0, mg_c, vv, 4.0, a_um=0.5, R0_Rsun=r0_c, n_lam=1024)
+    max_dm_mir, max_dm_0625, dm_mir_v25 = 0.0, 0.0, 0.0
+    for vv in [5.0, 25.0, 70.0, 100.0]:
+        s10_256 = expanding_dust_shell_sed(L_ds1_r, 5300.0, mg_c, vv, 0.0, a_um=0.05, R0_Rsun=r0_c, n_lam=256)
+        s14_256 = expanding_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 5300.0, mg_c, vv, 4.0, a_um=0.05, R0_Rsun=r0_c, n_lam=256)
+        s10_1024 = expanding_dust_shell_sed(L_ds1_r, 5300.0, mg_c, vv, 0.0, a_um=0.05, R0_Rsun=r0_c, n_lam=1024)
+        s14_1024 = expanding_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 5300.0, mg_c, vv, 4.0, a_um=0.05, R0_Rsun=r0_c, n_lam=1024)
         d_mir = abs((-2.5 * math.log10(s14_256["L_MIR_5_25_Lsun"] / s10_256["L_MIR_5_25_Lsun"])) -
                     (-2.5 * math.log10(s14_1024["L_MIR_5_25_Lsun"] / s10_1024["L_MIR_5_25_Lsun"])))
         d_06 = abs((-2.5 * math.log10(s14_256["L_JWST_06_25_Lsun"] / s10_256["L_JWST_06_25_Lsun"])) -
                    (-2.5 * math.log10(s14_1024["L_JWST_06_25_Lsun"] / s10_1024["L_JWST_06_25_Lsun"])))
         max_dm_mir = max(max_dm_mir, d_mir)
         max_dm_0625 = max(max_dm_0625, d_06)
-        if vv == 5.0:
-            dm_mir_v5 = d_mir
-    # Thick-shell N_r = 40 vs 120 convergence (Y=5, v=25 km/s)
-    mg_mz5 = 5.0 * mg_c
+        if vv == 25.0:
+            dm_mir_v25 = d_mir
+    # Thick-shell N_r = 40 vs 120 convergence (Y=5.2, v=25 km/s)
+    mg_mz5 = 5.2 * mg_c
     r14_25 = r10_256 * au_cm + (25.0 * 1.0e5) * (4.0 * YR_S)
-    mz10_40 = multizone_dust_shell_sed(L_ds1_r, 4500.0, mg_mz5, r10_256 * au_cm, Y=5.0, a_um=0.5, n_r=40)
-    mz14_40 = multizone_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 4500.0, mg_mz5, r14_25, Y=5.0, a_um=0.5, n_r=40)
-    mz10_120 = multizone_dust_shell_sed(L_ds1_r, 4500.0, mg_mz5, r10_256 * au_cm, Y=5.0, a_um=0.5, n_r=120)
-    mz14_120 = multizone_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 4500.0, mg_mz5, r14_25, Y=5.0, a_um=0.5, n_r=120)
+    mz10_40 = multizone_dust_shell_sed(L_ds1_r, 5300.0, mg_mz5, r10_256 * au_cm, Y=5.2, a_um=0.05, n_r=40)
+    mz14_40 = multizone_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 5300.0, mg_mz5, r14_25, Y=5.2, a_um=0.05, n_r=40)
+    mz10_120 = multizone_dust_shell_sed(L_ds1_r, 5300.0, mg_mz5, r10_256 * au_cm, Y=5.2, a_um=0.05, n_r=120)
+    mz14_120 = multizone_dust_shell_sed(L_ds1_r * (14.0/10.0)**(-5.0/3.0), 5300.0, mg_mz5, r14_25, Y=5.2, a_um=0.05, n_r=120)
     m31_conv = {
         "R10_rel_diff_256_vs_1024": abs(r10_256 - r10_1024) / r10_1024,
-        "abs_dmag_MIR_v5_256_vs_1024": dm_mir_v5,
-        "max_abs_dmag_MIR_v5_70_256_vs_1024": max_dm_mir,
-        "max_abs_dmag_06_25_v5_70_256_vs_1024": max_dm_0625,
-        "thick_Y5_v25_abs_dmag_MIR_Nr40_vs_120": abs((-2.5 * math.log10(mz14_40["L_MIR_5_25_Lsun"] / mz10_40["L_MIR_5_25_Lsun"])) -
-                                                     (-2.5 * math.log10(mz14_120["L_MIR_5_25_Lsun"] / mz10_120["L_MIR_5_25_Lsun"]))),
-        "thick_Y5_v25_abs_dmag_06_25_Nr40_vs_120": abs((-2.5 * math.log10(mz14_40["L_JWST_06_25_Lsun"] / mz10_40["L_JWST_06_25_Lsun"])) -
-                                                       (-2.5 * math.log10(mz14_120["L_JWST_06_25_Lsun"] / mz10_120["L_JWST_06_25_Lsun"]))),
+        "abs_dmag_MIR_v25_256_vs_1024": dm_mir_v25,
+        "max_abs_dmag_MIR_v5_100_256_vs_1024": max_dm_mir,
+        "max_abs_dmag_06_25_v5_100_256_vs_1024": max_dm_0625,
+        "thick_Y5p2_v25_abs_dmag_MIR_Nr40_vs_120": abs((-2.5 * math.log10(mz14_40["L_MIR_5_25_Lsun"] / mz10_40["L_MIR_5_25_Lsun"])) -
+                                                       (-2.5 * math.log10(mz14_120["L_MIR_5_25_Lsun"] / mz10_120["L_MIR_5_25_Lsun"]))),
+        "thick_Y5p2_v25_abs_dmag_06_25_Nr40_vs_120": abs((-2.5 * math.log10(mz14_40["L_JWST_06_25_Lsun"] / mz10_40["L_JWST_06_25_Lsun"])) -
+                                                         (-2.5 * math.log10(mz14_120["L_JWST_06_25_Lsun"] / mz10_120["L_JWST_06_25_Lsun"]))),
     }
 
     return {"imf_mass_grid": imf_conv, "spectral_dust_quad": quad_conv, "survey_mc": mc_conv, "m31_ds1_quad_and_nr": m31_conv}
@@ -1823,7 +2007,7 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
 
     ax1.bar(x - w, red_v0, width=w, color="#d62728", edgecolor="k", lw=0.6, label="Faint Red/IR Transient (RSG/YSG)")
     ax1.bar(x, blue_v0, width=w, color="#1f77b4", edgecolor="k", lw=0.6, label="Fast Blue/Prompt BSG")
-    ax1.bar(x + w, wr_v0, width=w, color="#4d4d4d", edgecolor="k", lw=0.6, label="Prompt Silent WR Disappearance")
+    ax1.bar(x + w, wr_v0, width=w, color="#4d4d4d", edgecolor="k", lw=0.6, label="Disapp.-Dominated WR (Silent-WR)")
 
     # Add Sukhbold+16 W18 solar-Z comparison at x=3.95
     s16_w18 = mod1["sukhbold16"]["W18"]["given_BH"]
@@ -1852,7 +2036,7 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
     ]:
         yv = [mod1["lc18_grid"][f"FeH{f}_v{vel}"]["given_BH"]["Faint-Red"] for f in fehs]
         ax2.plot(fehs, yv, color=col, marker=mk, ls=ls, lw=2.1, ms=7, label=lbl)
-    # Also plot Silent-WR for v=150 and PPISN fraction (all 30-100 stars, v=0)
+    # Also plot Silent-WR and PPISN fraction for v=150 across [Fe/H]
     wr_v150 = [mod1["lc18_grid"][f"FeH{f}_v150"]["given_BH"]["Silent-WR"] for f in fehs]
     pp_v150 = [mod1["lc18_grid"][f"FeH{f}_v150"]["f_PPISN"] for f in fehs]
     ax2.plot(fehs, wr_v150, color="#2b2b2b", marker="D", ls="-.", lw=1.8, ms=6,
@@ -1945,36 +2129,36 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
     ax2.legend(loc="upper left", fontsize=7.2, framealpha=0.92)
     ax2.grid(True, which="both", alpha=0.22)
 
-    # Panel C: Matched M31-2014-DS1 4-yr JWST Evolution vs Shell Speed (MIRI-only vs Joint NIRCam+MIRI)
-    sc = mod2["m31_2014_ds1_epoch2_test"]["speed_curve_0_70kms"]
+    # Panel C: Matched 2024 JWST M31-2014-DS1 4-yr Evolution vs Shell Speed (MIRI-only vs Joint NIRCam+MIRI)
+    sc = mod2["m31_2014_ds1_epoch2_test"]["speed_curve_0_100kms"]
     vk = sc["v_kms"]
     ms = sc["models"]
     ax3.axhline(0.0, color="k", ls="-", lw=1.0)
-    # MIRI 5-25 um only (dashed/thin — shows sign flip at v ~ 8-13 km/s!)
+    # MIRI 5-25 um only (dashed/thin — thin shell flips <0 at v=56-95 / 27-148 km/s)
     ax3.plot(vk, ms["BH_fallback_t53"]["dmag_MIR_5_25"], color="#1f77b4", ls="--", lw=1.8,
-             label=r"MIRI 5–25 $\mu$m: BH $t^{-5/3}$ (flips $<0$ at 13–52 km/s)")
+             label=r"MIRI 5–25 $\mu$m: BH $t^{-5/3}$ (flips $<0$ at 56–95 km/s)")
     ax3.plot(vk, ms["BH_viscous_t1916"]["dmag_MIR_5_25"], color="#17becf", ls=":", lw=1.8,
-             label=r"MIRI 5–25 $\mu$m: BH $t^{-19/16}$ (flips $<0$ at 8–63 km/s)")
+             label=r"MIRI 5–25 $\mu$m: BH $t^{-19/16}$ (flips $<0$ at 27–148 km/s)")
     ax3.plot(vk, ms["Surv_lowL_iso"]["dmag_MIR_5_25"], color="#d62728", ls="--", lw=1.6,
              label=r"MIRI 5–25 $\mu$m: Matched low-$L$ survivor ($f_{\rm aniso}=1$)")
     ax3.plot(vk, ms["Surv_extreme_aniso"]["dmag_MIR_5_25"], color="#ff7f0e", ls=":", lw=1.6,
-             label=r"MIRI 5–25 $\mu$m: Extreme aniso. survivor ($f_{\rm aniso}=0.079$)")
+             label=r"MIRI 5–25 $\mu$m: Extreme aniso. survivor ($f_{\rm aniso}=0.080$)")
     # Joint NIRCam + MIRI 0.6-25 um (solid thick — cleanly separated at ALL speeds!)
     ax3.plot(vk, ms["BH_fallback_t53"]["dmag_JWST_06_25"], color="#1f77b4", ls="-", lw=2.3,
-             label=r"NIRCam+MIRI 0.6–25 $\mu$m: BH $t^{-5/3}$ ($+0.61$ to $+0.72$)")
+             label=r"NIRCam+MIRI 0.6–25 $\mu$m: BH $t^{-5/3}$ ($+0.609$ to $+0.615$)")
     ax3.plot(vk, ms["BH_viscous_t1916"]["dmag_JWST_06_25"], color="#17becf", ls="-", lw=2.0,
-             label=r"NIRCam+MIRI 0.6–25 $\mu$m: BH $t^{-19/16}$ ($+0.43$ to $+0.54$)")
+             label=r"NIRCam+MIRI 0.6–25 $\mu$m: BH $t^{-19/16}$ ($+0.434$ to $+0.439$)")
     ax3.plot(vk, ms["Surv_lowL_iso"]["dmag_JWST_06_25"], color="#d62728", ls="-", lw=2.0,
-             label=r"NIRCam+MIRI 0.6–25 $\mu$m: Low-$L$ survivor ($0$ to $+0.11$)")
+             label=r"NIRCam+MIRI 0.6–25 $\mu$m: Low-$L$ survivor ($0$ to $+0.005$)")
     ax3.plot(vk, ms["Surv_extreme_aniso"]["dmag_JWST_06_25"], color="#ff7f0e", ls="-", lw=2.0,
              label=r"NIRCam+MIRI 0.6–25 $\mu$m: Extreme aniso. ($\leq 0$)")
-    ax3.axvline(5.46, color="gray", ls="-.", lw=0.9, alpha=0.7)
-    ax3.text(6.8, 0.72, r"$v_{\rm ball}=5.5\,\mathrm{km\,s^{-1}}$" + "\n(13.8 AU / 10 yr)", fontsize=6.6, color="#444444")
-    ax3.set_xlim(0.0, 70.0)
-    ax3.set_ylim(-1.55, 0.90)
+    ax3.axvline(12.25, color="gray", ls="-.", lw=0.9, alpha=0.7)
+    ax3.text(14.5, 0.72, r"$v_{\rm ball}=12.3\,\mathrm{km\,s^{-1}}$" + "\n(28.2 AU / 10 yr)", fontsize=6.6, color="#444444")
+    ax3.set_xlim(0.0, 100.0)
+    ax3.set_ylim(-1.45, 0.90)
     ax3.set_xlabel(r"Dust Shell Speed $v_{\rm ej}$ [km s$^{-1}$]")
     ax3.set_ylabel(r"4-yr Flux Change $\Delta m$ [mag] ($>0$ Fading, $<0$ Brightening)")
-    ax3.set_title(r"Matched M31-2014-DS1 ($0.081\,L_{\rm prog}$, 960 K): Speed Test")
+    ax3.set_title(r"2024 JWST M31-2014-DS1 (820 K, $\tau_V=58$): Speed Test")
     ax3.legend(loc="lower left", ncol=1, fontsize=5.7, framealpha=0.95, handlelength=1.8, borderpad=0.32)
     ax3.grid(True, alpha=0.25)
 
@@ -2013,7 +2197,7 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
 
     # Panel B: Expected 10-yr Detections for Real Surveys (TIR+UV vs Raw Halpha/FUV)
     surv_keys = [
-        ("LBT_27_R", "LBT-27\n(R, 10 yr)"),
+        ("LBT_27_R", "LBT-27\n(r, 10.1 yr)"),
         ("ZTF_LVG_r", "ZTF LVG\n(r, 7.5 yr)"),
         ("Rubin_WFD_r", "Rubin WFD\n(r, 10 yr)"),
         ("Rubin_WFD_g", "Rubin WFD\n(g, 10 yr)"),
@@ -2096,9 +2280,9 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
 
     ax3.axvline(3.5, color="#333333", ls="--", lw=1.1)
     ax3.axvspan(3.5, 4.6, color="#f2f2f2", alpha=0.55, zorder=0)
-    ax3.text(4.0, 2.38, "2-Pass Total\n(NOT yr$^{-1}$)", ha="center", va="top", fontsize=6.8, fontweight="bold", color="#333333")
+    ax3.text(4.0, 2.78, "2-Pass Total\n(NOT yr$^{-1}$)", ha="center", va="top", fontsize=6.8, fontweight="bold", color="#333333")
     ax3.set_xlim(-0.55, 4.55)
-    ax3.set_ylim(0.0, 2.65)
+    ax3.set_ylim(0.0, 2.95)
     ax3.set_xticks(xc)
     ax3.set_xticklabels([x[0] for x in wf_items], fontsize=6.8)
     ax3.set_ylabel(r"Annual Rate ($D\leq 150\,\mathrm{Mpc}$) [yr$^{-1}$]")
@@ -2106,7 +2290,7 @@ def make_figures(df_lc18, df_s16, df_cand, mod1, mod2, mod3, grid_r, grid_h):
     ax3.legend(loc="upper left", ncol=2, fontsize=5.8, framealpha=0.94, columnspacing=0.6)
     ax3.grid(axis="y", alpha=0.25)
     ax3_r = ax3.twinx()
-    ax3_r.set_ylim(0.0, 2.65)
+    ax3_r.set_ylim(0.0, 2.95)
     ax3_r.set_ylabel("Total 2-Epoch HLWAS Candidates (Survey Total)", fontsize=8.8, color="#333333")
     ax3_r.tick_params(axis="y", labelcolor="#333333")
 
@@ -2170,8 +2354,48 @@ def main():
         "range_jHe_over_jISCO_schw": [float(rot_sub["j_he_over_j_isco_schw"].min()), float(rot_sub["j_he_over_j_isco_schw"].max())],
     }
 
+    # Audit bare WR brief optical/NIR flash properties across LC18 30-120 Msun models
+    phot_55 = precompute_model_photometry(df_lc18, wr_wind_mode="wind_55kK", n_lam=256)
+    wr_flashes = []
+    for idx, r in df_lc18[df_lc18["IMass"] >= 30].iterrows():
+        out_w = evaluate_collapse_outcome(
+            float(r["IMass"]), float(r["TMass"]), float(r["M_H_tot"]), float(r["R_Rsun"]),
+            float(r["logL"]), float(r["T_eff_K"]),
+            np.nan if pd.isna(r["xi2.5"]) else float(r["xi2.5"]),
+            float(r["xi_env"]),
+            np.nan if pd.isna(r["Ebind"]) else float(r["Ebind"]),
+            np.nan if pd.isna(r["j_he_over_j_isco_schw"]) else float(r["j_he_over_j_isco_schw"]),
+            bool(r["is_ppisn_pisn"]),
+            tau_params=tau_params,
+        )
+        if out_w["outcome"] == "Silent-WR" and out_w["L_pl_Lsun"] > 0:
+            l_prog = 10.0 ** float(r["logL"])
+            m_r_tr = blackbody_abs_mag_AB(math.log10(out_w["L_pl_Lsun"]), out_w["T_pl_K"], "r", n_lam=128)
+            m_g_tr = blackbody_abs_mag_AB(math.log10(out_w["L_pl_Lsun"]), out_w["T_pl_K"], "g", n_lam=128)
+            m_h_tr = blackbody_abs_mag_AB(math.log10(out_w["L_pl_Lsun"]), out_w["T_pl_K"], "F158", n_lam=128)
+            wr_flashes.append({
+                "FeH": int(r["FeH"]), "Vel": int(r["Vel"]), "IMass": int(r["IMass"]),
+                "L_pl_over_L_prog": round(out_w["L_pl_Lsun"] / l_prog, 4),
+                "t_pl_d": round(out_w["t_pl_d"], 2),
+                "M_r_prog_55kK": round(phot_55[idx]["M_prog"]["r"], 2),
+                "M_r_flash": round(m_r_tr, 2),
+                "M_g_prog_55kK": round(phot_55[idx]["M_prog"]["g"], 2),
+                "M_g_flash": round(m_g_tr, 2),
+                "M_F158_prog_55kK": round(phot_55[idx]["M_prog"]["F158"], 2),
+                "M_F158_flash": round(m_h_tr, 2),
+            })
+    wr_flash_audit = {
+        "N_bare_WR_with_flash": len(wr_flashes),
+        "L_pl_over_L_prog_range": [min(x["L_pl_over_L_prog"] for x in wr_flashes), max(x["L_pl_over_L_prog"] for x in wr_flashes)],
+        "t_pl_d_range": [min(x["t_pl_d"] for x in wr_flashes), max(x["t_pl_d"] for x in wr_flashes)],
+        "M_r_flash_range": [min(x["M_r_flash"] for x in wr_flashes), max(x["M_r_flash"] for x in wr_flashes)],
+        "models_with_tpl_ge_2d": [x for x in wr_flashes if x["t_pl_d"] >= 2.0],
+        "solarZ_v0_examples": [x for x in wr_flashes if x["FeH"] == 0 and x["Vel"] == 0],
+    }
+
     mod1 = {"f18_calibration": f18_cal, "lc18_grid": lc18_grid, "mass_bins_v0": mass_bins,
-            "sukhbold16": s16_res, "sensitivities": sens, "angular_momentum_audit": j_audit}
+            "sukhbold16": s16_res, "sensitivities": sens, "angular_momentum_audit": j_audit,
+            "wr_brief_flash_audit": wr_flash_audit}
 
     print("  LC18 v=0 BH-forming fractions (Faint-Red / Fast-Blue / Silent-WR | PPISN):")
     for f in [-3, -2, -1, 0]:
@@ -2186,17 +2410,17 @@ def main():
     print(f"  Mergers (N={em['N_mergers']}): L_remn/L_prog in [{em['merger_ratio_min']:.2f}, {em['merger_ratio_max']:.1f}] (med {em['merger_ratio_median']:.2f})")
     print(f"  Failed SN cands: {em['fsn_ratios']} -> gap = {em['gap_dex_isotropic']:.2f} dex isotropic, {em['gap_dex_worst_edgeon']:.2f} dex even after 4x edge-on suppression!")
     ds1_m = mod2["m31_2014_ds1_epoch2_test"]
-    print(f"  M31-2014-DS1 matched baselines (L/Lprog=0.0813, Td=960 K, tauV=22): {json.dumps(ds1_m['matched_model_baselines'])}")
+    print(f"  M31-2014-DS1 2024 JWST matched baselines (L/Lprog=0.0813, Td=820 K, tauV=58, a=0.05 um, T*=5300 K): {json.dumps(ds1_m['matched_model_baselines'])}")
     print(f"  M31-2014-DS1 MIRI 5-25 um sign-flip speeds: {json.dumps(ds1_m['miri_sign_flip_velocities_kms'])}")
-    for vtag in ["v0", "v5", "v10", "v25", "v70"]:
+    for vtag in ["v0", "v5", "v10", "v25", "v50", "v70", "v100"]:
         row_fb = ds1_m["by_model_and_speed"]["BH_fallback_t53"][vtag]
+        row_vb = ds1_m["by_model_and_speed"]["BH_viscous_t1916"][vtag]
         row_sv = ds1_m["by_model_and_speed"]["Surv_lowL_iso"][vtag]
         row_ea = ds1_m["by_model_and_speed"]["Surv_extreme_aniso"][vtag]
-        print(f"    {vtag:4s}: dMIR(BH53/SurvLow/SurvAniso)={row_fb['dmag_MIR_5_25_4yr']:+.3f}/{row_sv['dmag_MIR_5_25_4yr']:+.3f}/{row_ea['dmag_MIR_5_25_4yr']:+.3f} | dJWST_06_25={row_fb['dmag_JWST_06_25_4yr']:+.3f}/{row_sv['dmag_JWST_06_25_4yr']:+.3f}/{row_ea['dmag_JWST_06_25_4yr']:+.3f}")
+        print(f"    {vtag:4s}: dMIR(BH53/BH19/SurvLow/SurvAniso)={row_fb['dmag_MIR_5_25_4yr']:+.3f}/{row_vb['dmag_MIR_5_25_4yr']:+.3f}/{row_sv['dmag_MIR_5_25_4yr']:+.3f}/{row_ea['dmag_MIR_5_25_4yr']:+.3f} | dJWST_06_25={row_fb['dmag_JWST_06_25_4yr']:+.3f}/{row_vb['dmag_JWST_06_25_4yr']:+.3f}/{row_sv['dmag_JWST_06_25_4yr']:+.3f}/{row_ea['dmag_JWST_06_25_4yr']:+.3f}")
 
     # --- MODULE 3: REAL LOCAL VOLUME MULTI-BAND SURVEY RECOVERY ---
     print("\n=== MODULE 3: LOCAL VOLUME SURVEY RECOVERY & RATES ===")
-    phot_55 = precompute_model_photometry(df_lc18, wr_wind_mode="wind_55kK", n_lam=256)
     phot_80 = precompute_model_photometry(df_lc18, wr_wind_mode="wind_80kK", n_lam=256)
     phot_hy = precompute_model_photometry(df_lc18, wr_wind_mode="hydrostatic", n_lam=256)
 
