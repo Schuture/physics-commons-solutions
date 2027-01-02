@@ -662,8 +662,8 @@ double c_mj_enthalpy(double theta) {
     return bessel_k3_scaled(x) / bessel_k2_scaled(x);
 }
 
-void c_bimj_pressures(double theta_par, double theta_perp, int n_ep, int n_y, double cut_sigma,
-                      double* out_ppar, double* out_pperp) {
+void c_bimj_moments(double theta_par, double theta_perp, int n_ep, int n_y, double cut_sigma,
+                    double* out_ppar, double* out_pperp, double* out_ukin) {
     double alpha = theta_par / theta_perp;
     double k2_scaled = bessel_k2_scaled(1.0 / theta_par);
     double pref = 0.5 / (theta_perp * k2_scaled);
@@ -671,7 +671,7 @@ void c_bimj_pressures(double theta_par, double theta_perp, int n_ep, int n_y, do
     double E_perp_max = std::sqrt(1.0 + up_max2) - 1.0;
     const GLRule& gl_ep = get_gl_rule(n_ep);
     const GLRule& gl_y  = get_gl_rule(n_y);
-    double ppar = 0.0, pperp = 0.0, norm_chk = 0.0;
+    double ppar = 0.0, pperp = 0.0, ukin = 0.0, norm_chk = 0.0;
     for (int ie = 0; ie < n_ep; ++ie) {
         double t = 0.5 * (gl_ep.x[ie] + 1.0);
         double dt = 0.5 * gl_ep.w[ie];
@@ -697,10 +697,18 @@ void c_bimj_pressures(double theta_par, double theta_perp, int n_ep, int n_y, do
             norm_chk += w * gam;
             ppar  += w * (upar * upar);
             pperp += 0.5 * w * up2;
+            ukin  += w * gam * (gam - 1.0);
         }
     }
     *out_ppar  = ppar / norm_chk;
     *out_pperp = pperp / norm_chk;
+    *out_ukin  = ukin / norm_chk;
+}
+
+void c_bimj_pressures(double theta_par, double theta_perp, int n_ep, int n_y, double cut_sigma,
+                      double* out_ppar, double* out_pperp) {
+    double ukin_unused = 0.0;
+    c_bimj_moments(theta_par, theta_perp, n_ep, n_y, cut_sigma, out_ppar, out_pperp, &ukin_unused);
 }
 
 } // extern "C"

@@ -54,25 +54,35 @@ def get_lib():
         lib.c_bimj_pressures.argtypes = [
             ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_double, p, p
         ]
+        lib.c_bimj_moments.argtypes = [
+            ctypes.c_double, ctypes.c_double, ctypes.c_int, ctypes.c_int, ctypes.c_double, p, p, p
+        ]
         _LIB = lib
     return _LIB
 
 
 def bimj_physical_anisotropy(th_par, th_perp, n_ep=48, n_y=32, cut=24.0):
     """
-    Exact physical pressure moments P_par/(n m c^2), P_perp/(n m c^2) and physical
+    Exact physical pressure moments P_par/(n m c^2), P_perp/(n m c^2), exact relativistic
+    kinetic energy density u_kin/(n m c^2) = <gamma - 1>, half-pressure-trace
+    approximation u_half_trace/(n m c^2) = 0.5*P_par + P_perp, and physical
     anisotropy Delta = P_perp / P_par - 1 of the relativistic bi-Maxwell-Juttner
-    distribution via c_bimj_pressures (compiled in librelvlasov.so).
+    distribution via c_bimj_moments (compiled in librelvlasov.so).
     """
     lib = get_lib()
-    pp, pr = ctypes.c_double(), ctypes.c_double()
-    lib.c_bimj_pressures(float(th_par), float(th_perp), int(n_ep), int(n_y), float(cut),
-                         ctypes.byref(pp), ctypes.byref(pr))
+    pp, pr, uk = ctypes.c_double(), ctypes.c_double(), ctypes.c_double()
+    lib.c_bimj_moments(float(th_par), float(th_perp), int(n_ep), int(n_y), float(cut),
+                       ctypes.byref(pp), ctypes.byref(pr), ctypes.byref(uk))
     p_par = float(pp.value)
     p_perp = float(pr.value)
+    u_kin = float(uk.value)
+    u_half_tr = 0.5 * p_par + p_perp
     return {
         "P_par_mc2": p_par,
         "P_perp_mc2": p_perp,
+        "u_kin_mc2": u_kin,
+        "u_half_trace_mc2": u_half_tr,
+        "u_half_trace_over_u_rel": float(u_half_tr / max(u_kin, 1e-30)),
         "P_par_over_nTpar": float(p_par / max(th_par, 1e-30)),
         "Delta_phys": float(p_perp / max(p_par, 1e-30) - 1.0),
     }
@@ -119,12 +129,20 @@ def poynting_powers(mu, sigma_i, thi_par, thi_perp, the_par, the_perp, w, kperp,
                               w.real + 0j, kperp, kpar, n_ep=n_ep, n_y=n_y, nmax_i=nmax_i, nmax_e=nmax_e, cut=cut, real_i0=1)
         Pe_res = float(np.real(w.real * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E)))
     else:
-        Pe_res = Pe
+        # Purely growing mode (Mirror, w_r = 0): isolate low-frequency (w_r -> 0+)
+        # anti-Hermitian transit-time/Landau resonant dissipation, excluding reversible
+        # adiabatic Boltzmann compression work (~ gamma * |E_z|^2 / (k_par^2 lambda_De^2)).
+        wr_small = 1e-5 * abs(kpar) * np.sqrt(2.0 * thi_par)
+        _, _, cer = disp_full(mu, sigma_i, thi_par, thi_perp, the_par, the_perp,
+                              wr_small + 0j, kperp, kpar, n_ep=n_ep, n_y=n_y, nmax_i=1, nmax_e=nmax_e, cut=cut, real_i0=1)
+        Pe_res = float(np.real(wr_small * np.vdot(E, ((cer - cer.conj().T) / (2j)) @ E)))
     return {
         "sv": float(S[-1] / S[0]),
         "poynt": float(perr),
         "Pi": Pi,
         "Pe": Pe,
+        "Pe_res": Pe_res,
+        "Pe_rev_est": float(Pe - Pe_res),
         "Wdot": Wdot,
         "eta_e": float(Pe / (-Pi)) if Pi < -1e-30 else 0.0,
         "eta_e_res": float(Pe_res / (-Pi)) if Pi < -1e-30 else 0.0,
@@ -537,58 +555,78 @@ def _solve_grid_point(args):
             if a_fh * 1.1 < 0.96:
                 _, fh_pw = max_firehose_growth(beta_i, sigma_i, TiTe, a_fh * 1.10, n_k=14, eval_poynt=True)
 
-    # Dominant fastest-growing A_i > 0 instability (lower physical Delta_i threshold wins!)
+    # Lower-threshold A_i > 0 branch at gamma_crit = 3e-3 Omega_ci (each channel
+    # evaluated at 1.15 times its own critical anisotropy parameter A_crit).
+    p_low = None
     if delta_emic_par is not None and (delta_mir is None or delta_emic_par < delta_mir):
-        dom_pos = "EMIC_par"
-        delta_dom = delta_emic_par
-        a_dom = a_emic_par
-        eta_dom = emic_par_pw["eta_e"] if emic_par_pw else 0.0
-        eta_dom_res = emic_par_pw["eta_e_res"] if emic_par_pw else 0.0
+        low_pos = "EMIC_par"
+        delta_low = delta_emic_par
+        p_low = p_ep
+        eta_low_work = emic_par_pw["eta_e"] if emic_par_pw else 0.0
+        eta_low_res = emic_par_pw["eta_e_res"] if emic_par_pw else 0.0
     elif delta_mir is not None:
-        dom_pos = "Mirror"
-        delta_dom = delta_mir
-        a_dom = a_mir
-        eta_dom = mir_pw["eta_e"] if mir_pw else 0.0
-        eta_dom_res = mir_pw["eta_e_res"] if mir_pw else 0.0
+        low_pos = "Mirror"
+        delta_low = delta_mir
+        p_low = p_m
+        eta_low_work = mir_pw["eta_e"] if mir_pw else 0.0
+        eta_low_res = mir_pw["eta_e_res"] if mir_pw else 0.0
     else:
-        dom_pos = "None"
-        delta_dom = None
-        a_dom = None
-        eta_dom = 0.0
-        eta_dom_res = 0.0
+        low_pos = "None"
+        delta_low = None
+        eta_low_work = 0.0
+        eta_low_res = 0.0
 
-    # Exact anisotropic internal energy factor p_{i,par} / u_i = (2/3) / (1 + (2/3)*Delta_i)
-    # since Q_aniso = (P_perp - P_par) * (dB/dt)/B = Delta_i * P_par * f_B * s * Omega_K
-    # and u_i = 0.5*P_par + P_perp = 1.5*(1 + 2*Delta_i/3)*P_par!
+    # Exact relativistic anisotropic ion kinetic energy closure:
+    #   Q_aniso = (P_perp - P_par) * (dB/dt)/B = (P_perp - P_par) * f_B * s * Omega_K
+    #   u_i^rel = n m_i c^2 <gamma_i - 1>  (exact relativistic bi-MJ kinetic energy,
+    #   reducing to half the pressure trace u_{i,NR} = 0.5*P_par + P_perp for theta_i << 1).
     f_B = 0.3
     s_shear = 1.5
     alpha_hr2 = 0.1 * (0.4 ** 2)  # 0.016
-    if delta_dom is not None:
-        fac_dom = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * delta_dom) * f_B * s_shear * delta_dom
-        nu_dom_over_OmK = fac_dom * eta_dom
-        nu_dom_over_Omin = nu_dom_over_OmK / alpha_hr2
-        nu_ub_over_Omin = fac_dom / alpha_hr2
+    if delta_low is not None and p_low is not None:
+        dp_over_u_rel_low = (p_low["P_perp_mc2"] - p_low["P_par_mc2"]) / p_low["u_kin_mc2"]
+        dp_over_u_ht_low = (p_low["P_perp_mc2"] - p_low["P_par_mc2"]) / p_low["u_half_trace_mc2"]
+        fac_low_rel = dp_over_u_rel_low * f_B * s_shear
+        fac_low_ht = dp_over_u_ht_low * f_B * s_shear
+        u_ht_over_rel_low = p_low["u_half_trace_over_u_rel"]
+        nu_low_work_OmK = fac_low_rel * eta_low_work
+        nu_low_work_Omin = nu_low_work_OmK / alpha_hr2
+        nu_low_res_OmK = fac_low_rel * eta_low_res
+        nu_low_res_Omin = nu_low_res_OmK / alpha_hr2
+        nu_low_work_ht_Omin = (fac_low_ht * eta_low_work) / alpha_hr2
+        nu_ub_Omin = fac_low_rel / alpha_hr2
     else:
-        nu_dom_over_OmK = 0.0
-        nu_dom_over_Omin = 0.0
-        nu_ub_over_Omin = 0.0
+        u_ht_over_rel_low = 1.0
+        nu_low_work_OmK = nu_low_work_Omin = 0.0
+        nu_low_res_OmK = nu_low_res_Omin = 0.0
+        nu_low_work_ht_Omin = nu_ub_Omin = 0.0
 
-    # Separate growth-rate-matched oblique-EMIC (30 deg) resonant channel rate
+    # Separate oblique-EMIC (30 deg) channel evaluated at 1.15 * A_obl30
     if delta_emic_obl is not None and emic_obl_pw is not None:
-        fac_obl = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * delta_emic_obl) * f_B * s_shear * delta_emic_obl
-        nu_obl30_over_Omin = (fac_obl * emic_obl_pw["eta_e"]) / alpha_hr2
-        nu_obl30_res_over_Omin = (fac_obl * emic_obl_pw["eta_e_res"]) / alpha_hr2
+        dp_over_u_rel_obl = (p_eo["P_perp_mc2"] - p_eo["P_par_mc2"]) / p_eo["u_kin_mc2"]
+        dp_over_u_ht_obl = (p_eo["P_perp_mc2"] - p_eo["P_par_mc2"]) / p_eo["u_half_trace_mc2"]
+        fac_obl_rel = dp_over_u_rel_obl * f_B * s_shear
+        fac_obl_ht = dp_over_u_ht_obl * f_B * s_shear
+        u_ht_over_rel_obl = p_eo["u_half_trace_over_u_rel"]
+        nu_obl30_work_Omin = (fac_obl_rel * emic_obl_pw["eta_e"]) / alpha_hr2
+        nu_obl30_res_Omin = (fac_obl_rel * emic_obl_pw["eta_e_res"]) / alpha_hr2
+        nu_obl30_work_ht_Omin = (fac_obl_ht * emic_obl_pw["eta_e"]) / alpha_hr2
     else:
-        nu_obl30_over_Omin = 0.0
-        nu_obl30_res_over_Omin = 0.0
+        u_ht_over_rel_obl = 1.0
+        nu_obl30_work_Omin = nu_obl30_res_Omin = nu_obl30_work_ht_Omin = 0.0
 
     coul_sgra_in, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi_par, the)
     coul_m87_in, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi_par, the)
 
-    dom_over_sgra = float(nu_dom_over_Omin / max(coul_sgra_in, 1e-30))
-    obl_over_sgra = float(nu_obl30_over_Omin / max(coul_sgra_in, 1e-30))
-    dom_over_m87 = float(nu_dom_over_Omin / max(coul_m87_in, 1e-30))
-    obl_over_m87 = float(nu_obl30_over_Omin / max(coul_m87_in, 1e-30))
+    low_work_sgra = float(nu_low_work_Omin / max(coul_sgra_in, 1e-30))
+    low_work_m87 = float(nu_low_work_Omin / max(coul_m87_in, 1e-30))
+    low_res_sgra = float(nu_low_res_Omin / max(coul_sgra_in, 1e-30))
+    low_res_m87 = float(nu_low_res_Omin / max(coul_m87_in, 1e-30))
+    obl_work_sgra = float(nu_obl30_work_Omin / max(coul_sgra_in, 1e-30))
+    obl_work_m87 = float(nu_obl30_work_Omin / max(coul_m87_in, 1e-30))
+    obl_res_sgra = float(nu_obl30_res_Omin / max(coul_sgra_in, 1e-30))
+    obl_res_m87 = float(nu_obl30_res_Omin / max(coul_m87_in, 1e-30))
+
     return {
         "beta_i": float(beta_i),
         "sigma_i": float(sigma_i),
@@ -604,83 +642,165 @@ def _solve_grid_point(args):
         "Delta_crit_Mirror": float(delta_mir) if delta_mir is not None else None,
         "Delta_crit_Firehose_neg": float(delta_fh_neg) if delta_fh_neg is not None else None,
         "beta_i_par_phys_at_EMIC": float(beta_par_emic) if beta_par_emic is not None else None,
-        "dominant_pos_mode": dom_pos,
-        "Delta_dom": float(delta_dom) if delta_dom is not None else None,
+        "lower_threshold_pos_mode": low_pos,
+        "Delta_low": float(delta_low) if delta_low is not None else None,
+        "u_half_trace_over_u_rel_low": float(u_ht_over_rel_low),
+        "u_half_trace_over_u_rel_obl30": float(u_ht_over_rel_obl),
         "emic_par": emic_par_pw,
         "emic_obl30": emic_obl_pw,
         "mirror": mir_pw,
         "firehose": fh_pw,
-        "eta_dom": float(eta_dom),
-        "eta_dom_res": float(eta_dom_res),
-        "nu_aniso_dom_over_OmK": float(nu_dom_over_OmK),
-        "nu_aniso_dom_over_Omin": float(nu_dom_over_Omin),
-        "nu_aniso_obl30_over_Omin": float(nu_obl30_over_Omin),
-        "nu_aniso_obl30_res_over_Omin": float(nu_obl30_res_over_Omin),
-        "nu_aniso_UB_over_Omin": float(nu_ub_over_Omin),
+        "eta_low_work": float(eta_low_work),
+        "eta_low_res": float(eta_low_res),
+        "nu_aniso_low_work_over_OmK": float(nu_low_work_OmK),
+        "nu_aniso_low_work_over_Omin": float(nu_low_work_Omin),
+        "nu_aniso_low_res_over_OmK": float(nu_low_res_OmK),
+        "nu_aniso_low_res_over_Omin": float(nu_low_res_Omin),
+        "nu_aniso_low_work_half_trace_over_Omin": float(nu_low_work_ht_Omin),
+        "nu_aniso_obl30_work_over_Omin": float(nu_obl30_work_Omin),
+        "nu_aniso_obl30_res_over_Omin": float(nu_obl30_res_Omin),
+        "nu_aniso_obl30_work_half_trace_over_Omin": float(nu_obl30_work_ht_Omin),
+        "nu_aniso_UB_over_Omin": float(nu_ub_Omin),
         "nu_Coul_SgrA_over_Omin": float(coul_sgra_in),
         "nu_Coul_M87_over_Omin": float(coul_m87_in),
-        "dom_over_Coul_SgrA": dom_over_sgra,
-        "obl30_over_Coul_SgrA": obl_over_sgra,
-        "dom_over_Coul_M87": dom_over_m87,
-        "obl30_over_Coul_M87": obl_over_m87,
-        "mdot_crossover_dom": float(1e-8 * dom_over_sgra),
-        "mdot_crossover_obl30": float(1e-8 * obl_over_sgra),
+        "low_work_over_Coul_SgrA": low_work_sgra,
+        "low_work_over_Coul_M87": low_work_m87,
+        "low_res_over_Coul_SgrA": low_res_sgra,
+        "low_res_over_Coul_M87": low_res_m87,
+        "obl30_work_over_Coul_SgrA": obl_work_sgra,
+        "obl30_work_over_Coul_M87": obl_work_m87,
+        "obl30_res_over_Coul_SgrA": obl_res_sgra,
+        "obl30_res_over_Coul_M87": obl_res_m87,
+        "mdot_crossover_low_work": float(1e-8 * low_work_sgra),
+        "mdot_crossover_low_res": float(1e-8 * low_res_sgra),
+        "mdot_crossover_obl30_work": float(1e-8 * obl_work_sgra),
+        "mdot_crossover_obl30_res": float(1e-8 * obl_res_sgra),
+    }
+
+
+def run_common_state_growth_audit(grid_res):
+    """
+    Compare parallel EMIC and Mirror linear growth rates at the SAME anisotropy
+    A_eval = 1.15 * A_crit(lower_threshold_pos_mode) across all 56 states.
+    """
+    flips = []
+    beta5_table = []
+    for r in grid_res:
+        bi, si, tt = r["beta_i"], r["sigma_i"], r["TiTe"]
+        low = r["lower_threshold_pos_mode"]
+        if low == "Mirror":
+            a_eval = 1.15 * r["A_param_Mirror"]
+            g_low = r["mirror"]["gamma"]
+            g_other, pw_other = max_emic_growth(bi, si, tt, a_eval, angle_deg=0.0, eval_poynt=True)
+            other_name = "EMIC_par"
+        elif low == "EMIC_par":
+            a_eval = 1.15 * r["A_param_EMIC_par"]
+            g_low = r["emic_par"]["gamma"]
+            other_name = "Mirror"
+            if abs(bi - 5.0) < 1e-6 or mirror_is_unstable_at(bi, si, tt, a_eval, gamma_crit=g_low):
+                g_other, pw_other = max_mirror_growth(bi, si, tt, a_eval)
+            else:
+                g_other, pw_other = 0.0, None
+        else:
+            continue
+        is_flip = bool(g_other > g_low)
+        entry = {
+            "beta_i": bi, "sigma_i": si, "TiTe": tt,
+            "lower_threshold_pos_mode": low,
+            "A_eval_1p15_low": float(a_eval),
+            "Delta_crit_EMIC_par": r["Delta_crit_EMIC_par"],
+            "Delta_crit_Mirror": r["Delta_crit_Mirror"],
+            "gamma_lower_thresh_branch": float(g_low),
+            "other_branch": other_name,
+            "gamma_other_branch_at_same_A": float(g_other),
+            "other_branch_faster_at_1p15_A_low": is_flip,
+        }
+        if is_flip:
+            entry["other_branch_eta_work_at_same_A"] = float(pw_other["eta_e"]) if pw_other else 0.0
+            entry["other_branch_eta_res_at_same_A"] = float(pw_other["eta_e_res"]) if pw_other else 0.0
+            flips.append(entry)
+        if abs(bi - 5.0) < 1e-6:
+            beta5_table.append(entry)
+    return {
+        "n_states_checked": len(grid_res),
+        "n_lower_threshold_also_faster_at_1p15_A_low": len(grid_res) - len(flips),
+        "n_other_branch_faster_at_1p15_A_low": len(flips),
+        "boundary_crossover_states": flips,
+        "beta_i_5_common_state_table": beta5_table,
     }
 
 
 def summarize_coulomb_comparison(grid_res):
-    """Exact summary of anisotropy-driven vs Stepney-Guilbert Coulomb ratios & mdot scaling."""
+    """
+    Exact summary of anisotropy-driven vs Stepney-Guilbert Coulomb ratios & mdot scaling,
+    separating conditional total growing-wave work estimates from linear resonant heating
+    estimates (all computed with exact relativistic anisotropic ion kinetic energy u_i^rel).
+    """
     def _stats(rows):
-        d_s = [r["dom_over_Coul_SgrA"] for r in rows]
-        d_m = [r["dom_over_Coul_M87"] for r in rows]
-        o_s = [r["obl30_over_Coul_SgrA"] for r in rows]
-        o_m = [r["obl30_over_Coul_M87"] for r in rows]
-        return {
-            "count": len(rows),
-            "dom_over_Coul_SgrA_min": float(min(d_s)),
-            "dom_over_Coul_SgrA_max": float(max(d_s)),
-            "dom_SgrA_lt_1": int(sum(x < 1.0 for x in d_s)),
-            "dom_SgrA_lt_100": int(sum(x < 100.0 for x in d_s)),
-            "dom_over_Coul_M87_min": float(min(d_m)),
-            "dom_over_Coul_M87_max": float(max(d_m)),
-            "dom_M87_lt_1": int(sum(x < 1.0 for x in d_m)),
-            "dom_M87_lt_100": int(sum(x < 100.0 for x in d_m)),
-            "obl30_over_Coul_SgrA_min": float(min(o_s)),
-            "obl30_over_Coul_SgrA_max": float(max(o_s)),
-            "obl30_SgrA_lt_1": int(sum(x < 1.0 for x in o_s)),
-            "obl30_SgrA_lt_100": int(sum(x < 100.0 for x in o_s)),
-            "obl30_over_Coul_M87_min": float(min(o_m)),
-            "obl30_over_Coul_M87_max": float(max(o_m)),
-            "obl30_M87_lt_1": int(sum(x < 1.0 for x in o_m)),
-            "obl30_M87_lt_100": int(sum(x < 100.0 for x in o_m)),
-        }
+        out = {"count": len(rows)}
+        for key in [
+            "low_work_over_Coul_SgrA", "low_work_over_Coul_M87",
+            "low_res_over_Coul_SgrA", "low_res_over_Coul_M87",
+            "obl30_work_over_Coul_SgrA", "obl30_work_over_Coul_M87",
+            "obl30_res_over_Coul_SgrA", "obl30_res_over_Coul_M87",
+        ]:
+            vals = [r[key] for r in rows]
+            out[key + "_min"] = float(min(vals)) if vals else 0.0
+            out[key + "_max"] = float(max(vals)) if vals else 0.0
+            out[key + "_lt_1"] = int(sum(x < 1.0 for x in vals))
+            out[key + "_lt_100"] = int(sum(x < 100.0 for x in vals))
+            out[key + "_eq_0"] = int(sum(x == 0.0 for x in vals))
+        return out
 
     sig_ge_001 = [r for r in grid_res if r["sigma_i"] >= 0.01 - 1e-12]
+    sig_ge_001_mir = [r for r in sig_ge_001 if r["lower_threshold_pos_mode"] == "Mirror"]
+    sig_ge_001_ep = [r for r in sig_ge_001 if r["lower_threshold_pos_mode"] == "EMIC_par"]
     sig_1e4 = [r for r in grid_res if r["sigma_i"] < 0.01 - 1e-12]
-    mirror_ge_001_t10 = [r for r in sig_ge_001 if r["beta_i"] >= 5.0 and r["TiTe"] >= 10.0]
-    m87_lt_100_ge_001 = [
+    mirror_ge_001_t10 = [r for r in sig_ge_001 if r["lower_threshold_pos_mode"] == "Mirror" and r["TiTe"] >= 10.0]
+
+    m87_work_lt_100 = [
         {
             "TiTe": r["TiTe"], "beta_i": r["beta_i"], "sigma_i": r["sigma_i"],
-            "theta_e": r["theta_e"], "dominant_pos_mode": r["dominant_pos_mode"],
-            "dom_over_Coul_M87": r["dom_over_Coul_M87"],
-            "dom_over_Coul_SgrA": r["dom_over_Coul_SgrA"],
-            "obl30_over_Coul_M87": r["obl30_over_Coul_M87"],
-            "mdot_crossover_dom": r["mdot_crossover_dom"],
+            "theta_e": r["theta_e"], "lower_threshold_pos_mode": r["lower_threshold_pos_mode"],
+            "low_work_over_Coul_M87": r["low_work_over_Coul_M87"],
+            "low_res_over_Coul_M87": r["low_res_over_Coul_M87"],
+            "low_work_over_Coul_SgrA": r["low_work_over_Coul_SgrA"],
+            "obl30_work_over_Coul_M87": r["obl30_work_over_Coul_M87"],
+            "obl30_res_over_Coul_M87": r["obl30_res_over_Coul_M87"],
+            "mdot_crossover_low_work": r["mdot_crossover_low_work"],
+            "mdot_crossover_low_res": r["mdot_crossover_low_res"],
         }
-        for r in sig_ge_001 if r["dom_over_Coul_M87"] < 100.0
+        for r in sig_ge_001 if r["low_work_over_Coul_M87"] < 100.0
     ]
+
+    u_low_rats = [r["u_half_trace_over_u_rel_low"] for r in grid_res]
+    u_obl_rats = [r["u_half_trace_over_u_rel_obl30"] for r in grid_res]
     return {
         "benchmark_closure": {
             "mdot_SgrA": 1e-8, "mdot_M87": 1e-6,
             "alpha": 0.1, "H_over_R": 0.4, "eta_rad": 0.1,
             "f_B": 0.3, "s_shear": 1.5, "ln_Lambda": 20.0,
+            "ion_energy_definition": "Exact relativistic anisotropic bi-Maxwell-Juttner kinetic energy u_i^rel = n m_i c^2 <gamma_i - 1>.",
+            "work_vs_heat_note": "Conditional work estimates use total growing-wave electron power P_e^exact = P_e^res + 2*gamma*W_{K,e}^rev (requiring nonlinear thermalization of reversible reactive/adiabatic work); resonant heating estimates use anti-Hermitian P_e^res at real omega_r + i0+ (and omega_r -> 0+ TTD limit for purely growing Mirror modes).",
+            "selection_note": "Lower-threshold branch selects between EMIC_par and Mirror by lower physical Delta_crit at gamma_crit = 3e-3 Omega_ci; each channel (EMIC_par, Mirror, EMIC_obl30) is evaluated at 1.15 times its own critical anisotropy parameter A_crit.",
             "scaling_note": "nu_aniso / nu_Coul scales strictly as mdot^(-1) * eta_rad * alpha * (H/R)^3 * f_B * s / ln_Lambda at fixed (beta_i, sigma_i, T_i/T_e).",
+        },
+        "half_trace_approximation_effect": {
+            "u_half_trace_over_u_rel_low_min": float(min(u_low_rats)),
+            "u_half_trace_over_u_rel_low_max": float(max(u_low_rats)),
+            "max_reduction_pct_low": float((1.0 - min(u_low_rats)) * 100.0),
+            "u_half_trace_over_u_rel_obl30_min": float(min(u_obl_rats)),
+            "u_half_trace_over_u_rel_obl30_max": float(max(u_obl_rats)),
+            "max_reduction_pct_obl30": float((1.0 - min(u_obl_rats)) * 100.0),
+            "note": "Replacing the nonrelativistic half-pressure-trace u_{i,NR} = 0.5*P_par + P_perp with exact relativistic u_i^rel = n m_i c^2 <gamma_i - 1> multiplies every nu/Omega_in and nu/nu_Coul ratio by u_{i,NR}/u_i^rel <= 1 (reducing rates by up to 21.8% on the lower-threshold branch and 23.7% on 30-deg oblique EMIC at theta_i=0.25).",
         },
         "all_56_states": _stats(grid_res),
         "sigma_i_ge_001_36_states": _stats(sig_ge_001),
+        "sigma_i_ge_001_mirror_lower_thresh_15_states": _stats(sig_ge_001_mir),
+        "sigma_i_ge_001_emic_par_lower_thresh_21_states": _stats(sig_ge_001_ep),
         "sigma_i_1e4_20_states": _stats(sig_1e4),
-        "high_beta_ge5_TiTe_ge10_sigma_ge001_8_states": _stats(mirror_ge_001_t10),
-        "sigma_i_ge_001_dom_M87_below_100": m87_lt_100_ge_001,
+        "mirror_lower_thresh_TiTe_ge10_sigma_ge001_8_states": _stats(mirror_ge_001_t10),
+        "sigma_i_ge_001_low_work_M87_below_100": m87_work_lt_100,
     }
 
 
@@ -697,21 +817,209 @@ def _angle_scan_one(args):
     phys = bimj_physical_anisotropy(thi, thi * (1.0 + a_c))
     d_c = phys["Delta_phys"]
     _, pw = max_emic_growth(bi, si, tt, a_c * 1.15, angle_deg=ang, n_k=14, eval_poynt=True)
-    fac = (2.0 / 3.0) / (1.0 + (2.0 / 3.0) * d_c) * 0.3 * 1.5 * d_c / 0.016
-    nu_in = fac * pw["eta_e"]
-    nu_res_in = fac * pw["eta_e_res"]
+    fac_rel = (phys["P_perp_mc2"] - phys["P_par_mc2"]) / phys["u_kin_mc2"] * 0.3 * 1.5 / 0.016
+    nu_work_in = fac_rel * pw["eta_e"]
+    nu_res_in = fac_rel * pw["eta_e_res"]
     c_sgra, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi, the)
     c_m87, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi, the)
     return {
         "beta_i": float(bi), "sigma_i": float(si), "TiTe": float(tt),
         "theta_e": float(the), "angle_deg": float(ang),
         "Delta_crit": float(d_c), "A_param_crit": float(a_c),
+        "u_half_trace_over_u_rel": float(phys["u_half_trace_over_u_rel"]),
         "gamma": float(pw["gamma"]), "eta_e": float(pw["eta_e"]),
         "eta_e_res": float(pw["eta_e_res"]), "poynt": float(pw["poynt"]),
-        "nu_over_Omin": float(nu_in), "nu_res_over_Omin": float(nu_res_in),
-        "over_Coul_SgrA": float(nu_in / max(c_sgra, 1e-30)),
-        "over_Coul_M87": float(nu_in / max(c_m87, 1e-30)),
+        "nu_work_over_Omin": float(nu_work_in), "nu_res_over_Omin": float(nu_res_in),
+        "work_over_Coul_SgrA": float(nu_work_in / max(c_sgra, 1e-30)),
+        "work_over_Coul_M87": float(nu_work_in / max(c_m87, 1e-30)),
+        "res_over_Coul_SgrA": float(nu_res_in / max(c_sgra, 1e-30)),
+        "res_over_Coul_M87": float(nu_res_in / max(c_m87, 1e-30)),
     }
+
+
+def refresh_from_existing():
+    """
+    Fast exact refresh of partB_results.json using already-converged marginal thresholds
+    and mode roots:
+      1. Updates Mirror eta_e_res via the exact w_r -> 0+ anti-Hermitian TTD operator.
+      2. Replaces half-pressure-trace u_{i,NR} with exact relativistic u_i^rel = n m_i c^2 <gamma_i-1>
+         via c_bimj_moments across all 56 grid states and all oblique angle-scan states.
+      3. Computes separate conditional growing-wave work vs linear resonant heating rates.
+      4. Runs the exact 56-state common-state growth-rate audit at A_i = 1.15 * A_low.
+    """
+    t0 = time.time()
+    data = json.load(open(OUT_JSON))
+    f_B = 0.3; s_shear = 1.5; alpha_hr2 = 0.016
+    new_grid = []
+    for r in data["instability_equilibration_grid"]:
+        bi, si, tt = r["beta_i"], r["sigma_i"], r["TiTe"]
+        thi = r["theta_i"]; the = r["theta_e"]
+        a_ep = r["A_param_EMIC_par"]
+        a_eo = r["A_param_EMIC_obl30"]
+        a_m = r["A_param_Mirror"]
+
+        p_ep = bimj_physical_anisotropy(thi, thi * (1.0 + a_ep)) if a_ep is not None else None
+        p_eo = bimj_physical_anisotropy(thi, thi * (1.0 + a_eo)) if a_eo is not None else None
+        p_m = bimj_physical_anisotropy(thi, thi * (1.0 + a_m)) if a_m is not None else None
+
+        # Recompute Mirror poynting_powers at stored root so Pe_res uses exact w_r -> 0+ TTD
+        mir_pw = dict(r["mirror"]) if r["mirror"] else None
+        if mir_pw is not None:
+            thi_perp_m = thi * (1.0 + 1.15 * a_m)
+            rho_i = np.sqrt(2.0 * thi * mj_enthalpy(thi))
+            kpx = mir_pw["kperp_rhoi"] / rho_i
+            kpz = kpx * mir_pw["kpar_over_kperp"]
+            gm = mir_pw["gamma"]
+            nm_i = max(14, int(np.ceil(kpx * np.sqrt(22.0 * thi_perp_m * (2.0 + 22.0 * thi)) + 12)))
+            nm_e = max(10, int(np.ceil(kpx * np.sqrt(22.0 * the * (2.0 + 22.0 * the)) / MU_PE + 10)))
+            pw_new = poynting_powers(MU_PE, si, thi, thi_perp_m, the, the, 1j * gm, kpx, kpz,
+                                     n_ep=36, n_y=20, nmax_i=nm_i, nmax_e=nm_e, cut=22.0)
+            pw_new.update({
+                "w_r": 0.0, "gamma": float(gm),
+                "kperp_rhoi": mir_pw["kperp_rhoi"],
+                "kpar_over_kperp": mir_pw["kpar_over_kperp"],
+            })
+            mir_pw = pw_new
+
+        ep_pw = dict(r["emic_par"]) if r["emic_par"] else None
+        if ep_pw is not None and "Pe_res" not in ep_pw:
+            ep_pw["Pe_res"] = float(ep_pw["eta_e_res"] * (-ep_pw["Pi"]))
+            ep_pw["Pe_rev_est"] = float(ep_pw["Pe"] - ep_pw["Pe_res"])
+        eo_pw = dict(r["emic_obl30"]) if r["emic_obl30"] else None
+        if eo_pw is not None and "Pe_res" not in eo_pw:
+            eo_pw["Pe_res"] = float(eo_pw["eta_e_res"] * (-eo_pw["Pi"]))
+            eo_pw["Pe_rev_est"] = float(eo_pw["Pe"] - eo_pw["Pe_res"])
+        fh_pw = dict(r["firehose"]) if r["firehose"] else None
+        if fh_pw is not None and "Pe_res" not in fh_pw:
+            fh_pw["Pe_res"] = float(fh_pw["eta_e_res"] * (-fh_pw["Pi"]))
+            fh_pw["Pe_rev_est"] = float(fh_pw["Pe"] - fh_pw["Pe_res"])
+
+        delta_ep = p_ep["Delta_phys"] if p_ep else None
+        delta_eo = p_eo["Delta_phys"] if p_eo else None
+        delta_m = p_m["Delta_phys"] if p_m else None
+
+        if delta_ep is not None and (delta_m is None or delta_ep < delta_m):
+            low_pos = "EMIC_par"
+            delta_low = delta_ep
+            p_low = p_ep
+            eta_low_work = ep_pw["eta_e"] if ep_pw else 0.0
+            eta_low_res = ep_pw["eta_e_res"] if ep_pw else 0.0
+        elif delta_m is not None:
+            low_pos = "Mirror"
+            delta_low = delta_m
+            p_low = p_m
+            eta_low_work = mir_pw["eta_e"] if mir_pw else 0.0
+            eta_low_res = mir_pw["eta_e_res"] if mir_pw else 0.0
+        else:
+            low_pos = "None"; delta_low = None; p_low = None
+            eta_low_work = eta_low_res = 0.0
+
+        fac_low_rel = (p_low["P_perp_mc2"] - p_low["P_par_mc2"]) / p_low["u_kin_mc2"] * f_B * s_shear
+        fac_low_ht = (p_low["P_perp_mc2"] - p_low["P_par_mc2"]) / p_low["u_half_trace_mc2"] * f_B * s_shear
+        nu_low_work_OmK = fac_low_rel * eta_low_work
+        nu_low_work_Omin = nu_low_work_OmK / alpha_hr2
+        nu_low_res_OmK = fac_low_rel * eta_low_res
+        nu_low_res_Omin = nu_low_res_OmK / alpha_hr2
+        nu_low_work_ht_Omin = (fac_low_ht * eta_low_work) / alpha_hr2
+        nu_ub_Omin = fac_low_rel / alpha_hr2
+
+        fac_obl_rel = (p_eo["P_perp_mc2"] - p_eo["P_par_mc2"]) / p_eo["u_kin_mc2"] * f_B * s_shear
+        fac_obl_ht = (p_eo["P_perp_mc2"] - p_eo["P_par_mc2"]) / p_eo["u_half_trace_mc2"] * f_B * s_shear
+        nu_obl30_work_Omin = (fac_obl_rel * eo_pw["eta_e"]) / alpha_hr2
+        nu_obl30_res_Omin = (fac_obl_rel * eo_pw["eta_e_res"]) / alpha_hr2
+        nu_obl30_work_ht_Omin = (fac_obl_ht * eo_pw["eta_e"]) / alpha_hr2
+
+        coul_sgra_in = r["nu_Coul_SgrA_over_Omin"]
+        coul_m87_in = r["nu_Coul_M87_over_Omin"]
+        low_work_sgra = float(nu_low_work_Omin / max(coul_sgra_in, 1e-30))
+        low_work_m87 = float(nu_low_work_Omin / max(coul_m87_in, 1e-30))
+        low_res_sgra = float(nu_low_res_Omin / max(coul_sgra_in, 1e-30))
+        low_res_m87 = float(nu_low_res_Omin / max(coul_m87_in, 1e-30))
+        obl_work_sgra = float(nu_obl30_work_Omin / max(coul_sgra_in, 1e-30))
+        obl_work_m87 = float(nu_obl30_work_Omin / max(coul_m87_in, 1e-30))
+        obl_res_sgra = float(nu_obl30_res_Omin / max(coul_sgra_in, 1e-30))
+        obl_res_m87 = float(nu_obl30_res_Omin / max(coul_m87_in, 1e-30))
+
+        new_grid.append({
+            "beta_i": float(bi), "sigma_i": float(si), "TiTe": float(tt),
+            "theta_i": float(thi), "theta_e": float(the),
+            "A_param_EMIC_par": r["A_param_EMIC_par"],
+            "A_param_EMIC_obl30": r["A_param_EMIC_obl30"],
+            "A_param_Mirror": r["A_param_Mirror"],
+            "A_param_Firehose_neg": r["A_param_Firehose_neg"],
+            "Delta_crit_EMIC_par": float(delta_ep) if delta_ep is not None else None,
+            "Delta_crit_EMIC_obl30": float(delta_eo) if delta_eo is not None else None,
+            "Delta_crit_Mirror": float(delta_m) if delta_m is not None else None,
+            "Delta_crit_Firehose_neg": r["Delta_crit_Firehose_neg"],
+            "beta_i_par_phys_at_EMIC": r["beta_i_par_phys_at_EMIC"],
+            "lower_threshold_pos_mode": low_pos,
+            "Delta_low": float(delta_low),
+            "u_half_trace_over_u_rel_low": float(p_low["u_half_trace_over_u_rel"]),
+            "u_half_trace_over_u_rel_obl30": float(p_eo["u_half_trace_over_u_rel"]),
+            "emic_par": ep_pw,
+            "emic_obl30": eo_pw,
+            "mirror": mir_pw,
+            "firehose": fh_pw,
+            "eta_low_work": float(eta_low_work),
+            "eta_low_res": float(eta_low_res),
+            "nu_aniso_low_work_over_OmK": float(nu_low_work_OmK),
+            "nu_aniso_low_work_over_Omin": float(nu_low_work_Omin),
+            "nu_aniso_low_res_over_OmK": float(nu_low_res_OmK),
+            "nu_aniso_low_res_over_Omin": float(nu_low_res_Omin),
+            "nu_aniso_low_work_half_trace_over_Omin": float(nu_low_work_ht_Omin),
+            "nu_aniso_obl30_work_over_Omin": float(nu_obl30_work_Omin),
+            "nu_aniso_obl30_res_over_Omin": float(nu_obl30_res_Omin),
+            "nu_aniso_obl30_work_half_trace_over_Omin": float(nu_obl30_work_ht_Omin),
+            "nu_aniso_UB_over_Omin": float(nu_ub_Omin),
+            "nu_Coul_SgrA_over_Omin": float(coul_sgra_in),
+            "nu_Coul_M87_over_Omin": float(coul_m87_in),
+            "low_work_over_Coul_SgrA": low_work_sgra,
+            "low_work_over_Coul_M87": low_work_m87,
+            "low_res_over_Coul_SgrA": low_res_sgra,
+            "low_res_over_Coul_M87": low_res_m87,
+            "obl30_work_over_Coul_SgrA": obl_work_sgra,
+            "obl30_work_over_Coul_M87": obl_work_m87,
+            "obl30_res_over_Coul_SgrA": obl_res_sgra,
+            "obl30_res_over_Coul_M87": obl_res_m87,
+            "mdot_crossover_low_work": float(1e-8 * low_work_sgra),
+            "mdot_crossover_low_res": float(1e-8 * low_res_sgra),
+            "mdot_crossover_obl30_work": float(1e-8 * obl_work_sgra),
+            "mdot_crossover_obl30_res": float(1e-8 * obl_res_sgra),
+        })
+
+    # Refresh oblique_angle_scan with exact relativistic u_i^rel and separate work vs resonant
+    new_scan = []
+    for row in data.get("oblique_angle_scan", []):
+        bi, si, tt = row["beta_i"], row["sigma_i"], row["TiTe"]
+        thi = 0.5 * bi * si
+        the = MU_PE * thi / tt
+        phys = bimj_physical_anisotropy(thi, thi * (1.0 + row["A_param_crit"]))
+        fac_rel = (phys["P_perp_mc2"] - phys["P_par_mc2"]) / phys["u_kin_mc2"] * f_B * s_shear / alpha_hr2
+        nu_w = fac_rel * row["eta_e"]
+        nu_r = fac_rel * row["eta_e_res"]
+        c_sgra, _ = coulomb_rate_over_omega_in(1e-8, 10.0, thi, the)
+        c_m87, _ = coulomb_rate_over_omega_in(1e-6, 10.0, thi, the)
+        new_scan.append({
+            "beta_i": float(bi), "sigma_i": float(si), "TiTe": float(tt),
+            "theta_e": float(the), "angle_deg": float(row["angle_deg"]),
+            "Delta_crit": float(phys["Delta_phys"]), "A_param_crit": float(row["A_param_crit"]),
+            "u_half_trace_over_u_rel": float(phys["u_half_trace_over_u_rel"]),
+            "gamma": float(row["gamma"]), "eta_e": float(row["eta_e"]),
+            "eta_e_res": float(row["eta_e_res"]), "poynt": float(row["poynt"]),
+            "nu_work_over_Omin": float(nu_w), "nu_res_over_Omin": float(nu_r),
+            "work_over_Coul_SgrA": float(nu_w / max(c_sgra, 1e-30)),
+            "work_over_Coul_M87": float(nu_w / max(c_m87, 1e-30)),
+            "res_over_Coul_SgrA": float(nu_r / max(c_sgra, 1e-30)),
+            "res_over_Coul_M87": float(nu_r / max(c_m87, 1e-30)),
+        })
+
+    data["instability_equilibration_grid"] = new_grid
+    data["coulomb_comparison_summary"] = summarize_coulomb_comparison(new_grid)
+    data["common_state_growth_audit"] = run_common_state_growth_audit(new_grid)
+    data["oblique_angle_scan"] = new_scan
+    with open(OUT_JSON, "w") as f:
+        json.dump(data, f, indent=2)
+    print(f"Refreshed {OUT_JSON} in {time.time() - t0:.1f} s.")
 
 
 def run_oblique_angle_scan():
@@ -782,7 +1090,7 @@ def run_all_partB():
     with ProcessPoolExecutor(max_workers=2) as ex:
         grid_res = list(ex.map(_solve_grid_point, grid_tasks))
 
-    print("\n  --- Key Equilibration & Dominance Map Highlights (Physical Delta_i = P_perp/P_par - 1) ---")
+    print("\n  --- Key Equilibration & Lower-Threshold Branch Highlights (Physical Delta_i & Relativistic u_i) ---")
     for r in grid_res:
         if r["sigma_i"] in [1e-4, 1e-2, 0.1] and r["beta_i"] in [0.5, 1.5, 5.0, 15.0]:
             ae_s = f"{r['Delta_crit_EMIC_par']:.3f}" if r["Delta_crit_EMIC_par"] else "None"
@@ -791,10 +1099,12 @@ def run_all_partB():
             af_s = f"{r['Delta_crit_Firehose_neg']:.3f}" if r["Delta_crit_Firehose_neg"] else "None"
             g_o = r["emic_obl30"]["gamma"] if r["emic_obl30"] else 0.0
             e_o = r["emic_obl30"]["eta_e"] if r["emic_obl30"] else 0.0
-            print(f"  Ti/Te={r['TiTe']:4.1f} b={r['beta_i']:4.1f} sig={r['sigma_i']:.0e} (th_e={r['theta_e']:5.2f}): dom={r['dominant_pos_mode']:8s} dE={ae_s:>5s} dEo={ao_s:>5s} dM={am_s:>5s} dF={af_s:>5s} | eta_d={r['eta_dom']:.4f} eta_o30={e_o:.4f}(g={g_o:.1e}) | nu_d={r['nu_aniso_dom_over_Omin']:.2e} nu_o30={r['nu_aniso_obl30_over_Omin']:.2e}")
+            print(f"  Ti/Te={r['TiTe']:4.1f} b={r['beta_i']:4.1f} sig={r['sigma_i']:.0e} (th_e={r['theta_e']:5.2f}): low={r['lower_threshold_pos_mode']:8s} dE={ae_s:>5s} dEo={ao_s:>5s} dM={am_s:>5s} dF={af_s:>5s} | eta_w={r['eta_low_work']:.4f}(res={r['eta_low_res']:.4f}) eta_o30={e_o:.4f}(g={g_o:.1e}) | nu_w={r['nu_aniso_low_work_over_Omin']:.2e}(res={r['nu_aniso_low_res_over_Omin']:.2e}) nu_o30={r['nu_aniso_obl30_work_over_Omin']:.2e}(res={r['nu_aniso_obl30_res_over_Omin']:.2e})")
 
     results["instability_equilibration_grid"] = grid_res
     results["coulomb_comparison_summary"] = summarize_coulomb_comparison(grid_res)
+    print("\n[B4b] Auditing common-state growth rates at A_i = 1.15 * A_low across all 56 states...")
+    results["common_state_growth_audit"] = run_common_state_growth_audit(grid_res)
     print("\n[B5] Oblique EMIC propagation-angle scan (0-40 deg) at MAD & M87* exception states...")
     results["oblique_angle_scan"] = run_oblique_angle_scan()
     results["elapsed_sec"] = float(time.time() - t0)
@@ -804,7 +1114,9 @@ def run_all_partB():
 
 
 if __name__ == "__main__":
-    if "--update-ewhistler" in sys.argv:
+    if "--refresh-from-existing" in sys.argv:
+        refresh_from_existing()
+    elif "--update-ewhistler" in sys.argv:
         data = json.load(open(OUT_JSON))
         t0 = time.time()
         ew_tasks = [(th_e, beta_e, 3e-3) for th_e in [0.01, 0.5, 2.0, 10.0, 30.0] for beta_e in [0.5, 2.0, 5.0, 15.0]]
@@ -824,7 +1136,7 @@ if __name__ == "__main__":
         with open(OUT_JSON, "w") as f:
             json.dump(data, f, indent=2)
         for r in rows:
-            print(f"  b={r['beta_i']:3.1f} s={r['sigma_i']:4.2f} Ti/Te={r['TiTe']:2.0f} ang={r['angle_deg']:4.1f}: dC={r['Delta_crit']:.3f} g={r['gamma']:.4f} eta={r['eta_e']:.4f}(res={r['eta_e_res']:.4f}) nu/Oin={r['nu_over_Omin']:.3f}(res={r['nu_res_over_Omin']:.3f}) /M87={r['over_Coul_M87']:.2f} p={r['poynt']:.1e}")
+            print(f"  b={r['beta_i']:3.1f} s={r['sigma_i']:4.2f} Ti/Te={r['TiTe']:2.0f} ang={r['angle_deg']:4.1f}: dC={r['Delta_crit']:.3f} g={r['gamma']:.4f} eta={r['eta_e']:.4f}(res={r['eta_e_res']:.4f}) nu_w/Oin={r['nu_work_over_Omin']:.3f}(res={r['nu_res_over_Omin']:.3f}) /M87_w={r['work_over_Coul_M87']:.2f}(res={r['res_over_Coul_M87']:.2f}) p={r['poynt']:.1e}")
         print(f"Updated oblique_angle_scan in {OUT_JSON} in {time.time() - t0:.1f} s.")
     else:
         run_all_partB()

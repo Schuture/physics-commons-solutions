@@ -997,7 +997,8 @@
         "Howes2010": 28.11644471222073,
         "Gorbunov2025_Eq8": 2.1806739159112065
       }
-    ]
+    ],
+    "benchmark_note": "Gorbunov2025_Eq8 evaluates Eq. (8) of Gorbunov et al. (2025, arXiv:2410.02872), Q_i/Q_e = 1.3 * (rho_i/rho_e)^(1/3) * exp(-1/(2*beta_i)), using the modeled Maxwell-Juttner enthalpy gyroradius ratio rho_i/rho_e = sqrt(mu*(T_i/T_e)*h_i/h_e). The reference point (beta_i=10, theta_i=1/96, theta_e=19.13, T_i/T_e=1) combines Gorbunov et al.'s initial thermal parameters with a representative disk beta_i=10 rather than representing a single simultaneous measured PIC snapshot."
   },
   "slow_mode_partition": [
     {
@@ -4627,24 +4628,159 @@
     "howes2010_max_abs_fe_err": 0.5126472649316367,
     "howes2010_rms_fe_err": 0.09179321606588475
   },
-  "elapsed_sec": 151.43631625175476,
+  "elapsed_sec": 149.90327835083008,
   "parametric_fit_v2": {
+    "n_params": 5,
     "params": {
-      "a_M": 1.0071093741702883,
-      "b_M": 2.5877117322016483,
-      "d_tau": 0.611149891930921,
-      "d_v": 34.43564024542199,
-      "c_v": 2.314087277653251,
-      "g_M": 1.0825469370416616
+      "a_M": 0.9294192999282405,
+      "b_M": 3.856100628337099,
+      "d_tau": 0.6201079708232092,
+      "d_v": 35.6995059951328,
+      "g_M": 1.0249283689196766
     },
-    "max_abs_fe_err": 0.128241045370191,
-    "rms_fe_err": 0.03033517900650252,
-    "median_rel_Q_err_gt005": 0.19567612160252812,
-    "max_rel_Q_err_gt005": 0.6760290499839171,
+    "formula_note": "5-parameter Howes-anchored, exact pair-symmetric formula (c_v*(1-M)^2 term removed; exact Howes 2010 c_2 = 1.6/tau; M = clip(ln(max(mu_eff,1))/ln(mu), 0, 1)). Exact Q_i/Q_e = 1 at M=0, tau=1 for all beta_i > 0 and v_A/c in [0, 1); exact Howes (2010) Eq. (3) at M=1 for all tau >= 1.",
+    "fitted_domain": {
+      "beta_i": [
+        0.03,
+        30.0
+      ],
+      "sigma_i": [
+        1e-05,
+        5.0
+      ],
+      "TiTe": [
+        1.0,
+        10.0
+      ],
+      "theta_i_max": 0.3,
+      "n_points": 114
+    },
+    "max_abs_fe_err": 0.13097808749225798,
+    "rms_fe_err": 0.030861836202663147,
+    "median_rel_Q_err_gt005": 0.2072302454758656,
+    "max_rel_Q_err_gt005": 0.6950001660338867,
     "nonrel_beta10_tau1_fit": 8.628293892523901,
     "nonrel_beta10_tau1_howes10": 8.628293892523903,
-    "gorbunov25_fit": 1.8602241185582604,
+    "nonrel_beta1_tau10_fit": 0.08874622380473812,
+    "nonrel_beta1_tau10_howes10": 0.08874622380473812,
+    "pair_symmetry_check_b10_vA09": 1.0,
+    "pair_symmetry_check_b01_vA05": 1.0,
+    "ref_state_th19_b10_fit": 1.8245835175400615,
     "howes2010_max_abs_fe_err": 0.5126472649316367,
-    "howes2010_rms_fe_err": 0.09179321606588475
+    "howes2010_rms_fe_err": 0.09179321606588475,
+    "oos_12_rms_fe_err": 0.04809525923660256,
+    "oos_12_max_abs_fe_err": 0.07761010969317805,
+    "oos_12_howes2010_rms_fe_err": 0.1460386990488286,
+    "oos_12_howes2010_max_abs_fe_err": 0.37726472425922597,
+    "oos_12_points": [
+      {
+        "beta_i": 0.2,
+        "sigma_i": 0.0001,
+        "TiTe": 1.0,
+        "f_e_exact": 0.9975314127606467,
+        "Qi_over_Qe_exact": 0.002474696242919847,
+        "f_e_fit": 0.9976744961877728,
+        "max_poynt": 5.481590818324577e-06
+      },
+      {
+        "beta_i": 0.2,
+        "sigma_i": 0.2,
+        "TiTe": 1.0,
+        "f_e_exact": 0.9891002542235151,
+        "Qi_over_Qe_exact": 0.011019859442905122,
+        "f_e_fit": 0.9448389370620341,
+        "max_poynt": 3.2343405275739324e-12
+      },
+      {
+        "beta_i": 0.2,
+        "sigma_i": 2.0,
+        "TiTe": 1.0,
+        "f_e_exact": 0.7719295118457671,
+        "Qi_over_Qe_exact": 0.29545507025491424,
+        "f_e_fit": 0.8216158354985833,
+        "max_poynt": 5.792467804585484e-15
+      },
+      {
+        "beta_i": 0.5,
+        "sigma_i": 0.003,
+        "TiTe": 1.0,
+        "f_e_exact": 0.9558997368525446,
+        "Qi_over_Qe_exact": 0.04613482088891732,
+        "f_e_fit": 0.9158331608666022,
+        "max_poynt": 5.63481567149928e-13
+      },
+      {
+        "beta_i": 0.5,
+        "sigma_i": 0.3,
+        "TiTe": 1.0,
+        "f_e_exact": 0.7725622777221729,
+        "Qi_over_Qe_exact": 0.2943940298876691,
+        "f_e_fit": 0.850172387415351,
+        "max_poynt": 4.965704784165995e-13
+      },
+      {
+        "beta_i": 2.0,
+        "sigma_i": 0.005,
+        "TiTe": 1.0,
+        "f_e_exact": 0.6931942357804403,
+        "Qi_over_Qe_exact": 0.44259710826091786,
+        "f_e_fit": 0.734534689973409,
+        "max_poynt": 2.8500563268314195e-12
+      },
+      {
+        "beta_i": 2.0,
+        "sigma_i": 0.05,
+        "TiTe": 1.0,
+        "f_e_exact": 0.6971759689088468,
+        "Qi_over_Qe_exact": 0.4343581026826044,
+        "f_e_fit": 0.7102981405186956,
+        "max_poynt": 1.869564328732446e-12
+      },
+      {
+        "beta_i": 6.0,
+        "sigma_i": 0.002,
+        "TiTe": 1.0,
+        "f_e_exact": 0.3772870261534877,
+        "Qi_over_Qe_exact": 1.6505019538975099,
+        "f_e_fit": 0.45076871592276996,
+        "max_poynt": 1.9195581938798842e-12
+      },
+      {
+        "beta_i": 6.0,
+        "sigma_i": 0.02,
+        "TiTe": 1.0,
+        "f_e_exact": 0.595876097715043,
+        "Qi_over_Qe_exact": 0.6782012298103878,
+        "f_e_fit": 0.5340816586944482,
+        "max_poynt": 1.1712698119893842e-12
+      },
+      {
+        "beta_i": 0.5,
+        "sigma_i": 0.2,
+        "TiTe": 5.0,
+        "f_e_exact": 0.9794262539228279,
+        "Qi_over_Qe_exact": 0.021005916468717776,
+        "f_e_fit": 0.9548861788186006,
+        "max_poynt": 2.329476679416105e-12
+      },
+      {
+        "beta_i": 2.0,
+        "sigma_i": 0.03,
+        "TiTe": 5.0,
+        "f_e_exact": 0.6770524463787868,
+        "Qi_over_Qe_exact": 0.47699045376543164,
+        "f_e_fit": 0.6826627889354684,
+        "max_poynt": 5.108516931110664e-12
+      },
+      {
+        "beta_i": 6.0,
+        "sigma_i": 0.005,
+        "TiTe": 5.0,
+        "f_e_exact": 0.2379102647490022,
+        "Qi_over_Qe_exact": 3.2032654667296954,
+        "f_e_fit": 0.30090506827402436,
+        "max_poynt": 3.1595645426455086e-12
+      }
+    ]
   }
 }

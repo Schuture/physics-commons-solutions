@@ -95,6 +95,12 @@ def kawazura2020(beta_i, TiTe, PsPa=0.0):
 
 
 def gorbunov2025(beta_i, th_i, th_e, mu=MU_PE):
+    """
+    Gorbunov et al. (2025, arXiv:2410.02872) Eq. (8) evaluated using the modeled
+    Maxwell-Juttner enthalpy gyroradius ratio rho_i/rho_e = sqrt(mu * (T_i/T_e) * h_i / h_e).
+    Note: this is an Eq. (8) parametric estimate using a modeled gyroradius ratio,
+    not a directly measured simultaneous PIC snapshot.
+    """
     hi = mj_enthalpy(th_i)
     he = mj_enthalpy(th_e)
     TiTe = (th_i * mu) / th_e
