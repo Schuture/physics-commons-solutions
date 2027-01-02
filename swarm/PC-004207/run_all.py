@@ -28,7 +28,7 @@ from qlt_3d import (
     C_LIGHT, M_PROTON, Q_ELEC, AU_CM, NT_TO_G,
     proton_kinematics, lang2024_slab_mfp_cm, slab_spectrum_3part,
     D_mumu_slab_exact, D_mumu_gs95_exact, gs95_projected_1d_spectrum,
-    chen2024_empirical_mfp_cm, stretched_mu_grid_pos, mfp_from_Dmumu,
+    chen2024_slab_qlt_fit_mfp_cm, stretched_mu_grid_pos, mfp_from_Dmumu,
 )
 from vfp_mirror_curv import solve_vfp_1d, lambda_bounce_averaged_exact
 from boris_validation import (
@@ -233,7 +233,7 @@ def interp_measured_welch_slab_mfp(spec, E_keV, B0_nT, V_sw_cm, v_A_cm=0.0, sigm
       Check D_mumu: (pi/2) Omega^2 (1-mu^2) P_tot(k_res)/(B0^2 v |mu|)
                   = (pi/2) Omega (1-mu^2) * [k_res P_tot(k_res) / B0^2]
                   = (pi/2) Omega (1-mu^2) * [f_res P_BN(f_res) / B0^2] !
-    Returns (lam_cm_chen_eq3, lam_cm_exact_disp, lam_cm_exact_mumin005).
+    Returns (lam_cm_chen_eq3, lam_cm_exact_mumin005, lam_cm_exact_disp).
     """
     f_w = np.array(spec["welch_f_Hz"], dtype=float)
     P_bn = np.array(spec["welch_P_BN_nT2_Hz"], dtype=float)
@@ -549,7 +549,7 @@ def run_benchmarks_suite(summaries):
                 d["spectra"], E_keV, d["B0_mean_nT"], d["V_sw_kms"] * 1e5,
                 d["v_A_kms"] * 1e5, d["sigma_c"], mu_min=0.05
             )
-            lam_fit, _ = chen2024_empirical_mfp_cm(d["r_au"], E_keV, d["B0_mean_nT"])
+            lam_fit, _ = chen2024_slab_qlt_fit_mfp_cm(d["r_au"], E_keV, d["B0_mean_nT"])
             b5_rows.append({
                 "tag": tag, "r_au": d["r_au"], "E_keV": E_keV,
                 "lam_psp_chenEq3_AU": lam_ch / AU_CM,
@@ -644,20 +644,27 @@ def run_convergence_and_boris_suite(summaries, profiles):
     lam_as_w, fc_w = lambda_bounce_averaged_exact(s_w, B_w, D_tot_w_fn, kin_w["v"])
 
     # Additional beyond-reliance VFP grid convergence check for finite-collisionality PSP slab+mirroring
+    # (evaluated in the canonical dB2_fit normalization matching f_u95 and f_slab_crit_for_target)
     psp_slab_conv = []
-    for ptag, pE, pfs in [("psp_E08_008au", 1e2, 0.7336), ("psp_E05_013au", 1e2, 1.0)]:
+    for ptag, pE, pfs, amp_mode in [
+        ("psp_E08_008au", 1e2, 0.2816, "dB2_fit"),
+        ("psp_E05_013au", 1e2, 0.4925, "dB2_fit"),
+        ("psp_E05_013au", 1e2, 1.0, "dB2_fit"),
+        ("psp_E05_013au", 1e2, 1.0, "dB_tot2"),
+    ]:
         dp = summaries[ptag]
         sp_p, Bp_p = profiles[f"{ptag}_s"], profiles[f"{ptag}_B"]
         sl_p, Bl_p = mirror_concat_profile(sp_p, Bp_p, 6)
         kin_p = proton_kinematics(pE, dp["B0_mean_nT"])
         k_min_p = 1.0 / dp["acf"]["L_c_e_cm"]
         k_d_p = 0.3 / (dp["d_i_km"] * 1e5)
+        amp_p = float(dp["aniso_fit"]["dB2_fit_nT2"]) if amp_mode == "dB2_fit" else float(dp["dB_tot2_nT2"])
         rows_p = []
         for Ns_p, Nmu_p in [(512, 96), (1024, 96), (2048, 192)]:
             se_p, Be_p = resample_profile(sl_p, Bl_p, Ns_p)
             mf_p = np.linspace(-1.0, 1.0, Nmu_p + 1)
             D1_p = pfs * D_mumu_slab_exact(
-                mf_p, pE, dp["B0_mean_nT"], dp["dB_tot2_nT2"], k_min_p, s=5.0/3.0,
+                mf_p, pE, dp["B0_mean_nT"], amp_p, k_min_p, s=5.0/3.0,
                 k_d_cgs=k_d_p, p=2.8, v_A_cgs=dp["v_A_kms"] * 1e5, sigma_c=dp["sigma_c"]
             )
             D1_p[0] = 0.0; D1_p[-1] = 0.0
@@ -666,7 +673,7 @@ def run_convergence_and_boris_suite(summaries, profiles):
                            "lam_int_AU": float(sol_p["lambda_interior"] / AU_CM),
                            "lam_ft_AU": float(sol_p["lambda_fluxtube"] / AU_CM),
                            "flux_cons_err": float(sol_p["flux_cons_err"])})
-        psp_slab_conv.append({"tag": ptag, "E_keV": pE, "f_slab": pfs, "scan": rows_p})
+        psp_slab_conv.append({"tag": ptag, "E_keV": pE, "f_slab": pfs, "amplitude_basis": amp_mode, "scan": rows_p})
 
     out["conv_vfp"] = {
         "test_case": "wind_20110809_10MeV_Dgs_plus_Dcurv",
@@ -905,6 +912,8 @@ def main():
         B0 = d["B0_mean_nT"]
         Lc = d["acf"]["L_c_e_cm"]
         dB_tot2 = d["dB_tot2_nT2"]
+        dB2_fit = float(d["aniso_fit"]["dB2_fit_nT2"])
+        fit_to_tot2 = float(dB2_fit / max(dB_tot2, 1e-30))
         # Use measured compressive partition (C_B * dB_tot^2 vs (1 - C_B) * dB_tot^2) consistently with Table 5.1!
         cb_i = float(d["compressibility_CB"])
         dB_pseudo2 = cb_i * dB_tot2
@@ -913,13 +922,16 @@ def main():
         V_sw_cm = d["V_sw_kms"] * 1e5
         sig_c = d["sigma_c"]
         th_med = d["spectra"]["theta_deg_median"]
-        # Use interval's own u95 if multi-angle fit valid, else pooled u95
+        # Use interval's own u95 if multi-angle fit valid, else pooled u95 (both are fractions of dB2_fit)
         f_u95 = d["aniso_fit"]["f_slab_u95"]
         if not np.isfinite(f_u95):
             f_u95 = f_slab_u95_wind_pool if d["spacecraft"] == "Wind" else f_slab_u95_psp_pool
 
-        # Target empirical lambda_|| (midpoint of Lang+24 Table 1 for Wind; Chen+24 Eq. 4 for PSP)
+        # Reference lambda_||:
+        #   - Wind 1 AU: observed SEP proton transport-fit midpoint from Lang et al. (2024, Figs. 8-9).
+        #   - PSP: Chen et al. (2024, Eq. 4) power-law fit to 1D slab-QLT model calculations (NOT an observed SEP mfp).
         lang_rng = d.get("lang24_mfp_AU_range", None)
+        target_kind = "observed_sep_fit_lang2024" if lang_rng is not None else "model_1d_slab_qlt_fit_chen2024"
 
         energy_rows = []
         for E_keV in ENERGIES_KEV:
@@ -930,7 +942,7 @@ def main():
             if lang_rng is not None:
                 lam_target_AU = float(np.sqrt(lang_rng[0] * lang_rng[1]))
             else:
-                lam_ch_fit_cm, _ = chen2024_empirical_mfp_cm(d["r_au"], E_keV, B0)
+                lam_ch_fit_cm, _ = chen2024_slab_qlt_fit_mfp_cm(d["r_au"], E_keV, B0)
                 lam_target_AU = float(lam_ch_fit_cm / AU_CM)
 
             # (A) Naive un-decomposed 1D slab QLT from measured Welch P_BN(f)
@@ -990,37 +1002,44 @@ def main():
             )
 
             # (E) Composite GS95 + near-parallel slab (with measured B(s) mirroring via finite-collisionality VFP!)
-            # Full two-hemisphere wave-dispersive slab QLT on mu in [-1, 1]
+            # Full two-hemisphere wave-dispersive slab QLT on mu in [-1, 1], normalized to the SAME
+            # fitted inertial-range amplitude dB2_fit as analyze_intervals.py's f_slab_best and f_slab_u95!
             k_min_sl = 1.0 / Lc
             k_d_sl = 0.3 / (d["d_i_km"] * 1e5)
             def D_slab_unit_fn(mu_arr):
+                return D_mumu_slab_exact(mu_arr, E_keV, B0, dB2_fit, k_min_sl, s=5.0/3.0,
+                                         k_d_cgs=k_d_sl, p=2.8, v_A_cgs=v_A_cm, sigma_c=sig_c)
+            def D_slab_tot2_unit_fn(mu_arr):
                 return D_mumu_slab_exact(mu_arr, E_keV, B0, dB_tot2, k_min_sl, s=5.0/3.0,
                                          k_d_cgs=k_d_sl, p=2.8, v_A_cgs=v_A_cm, sigma_c=sig_c)
             lam_slab100_asymp_cm, _ = lambda_bounce_averaged_exact(s_prof, B_prof, D_slab_unit_fn, v)
             lam_slab100_mir_AU = lam_slab100_asymp_cm / AU_CM
             res_slab100_vfp = solve_coupled_vfp_or_asymp(s_prof, B_prof, D_slab_unit_fn, v)
             lam_slab100_vfp_AU = float(res_slab100_vfp["lambda_cm"] / AU_CM)
+            res_slab100_tot2_vfp = solve_coupled_vfp_or_asymp(s_prof, B_prof, D_slab_tot2_unit_fn, v)
+            lam_slab100_tot2_vfp_AU = float(res_slab100_tot2_vfp["lambda_cm"] / AU_CM)
 
-            # Solve for exact f_slab_crit using solve_coupled_vfp_or_asymp (finite-collisionality when lam_target <= 1.2*L_track)
+            # Solve for exact f_slab_crit (fraction of dB2_fit, matching f_u95!) using solve_coupled_vfp_or_asymp
             res_fslab = solve_scale_for_target_vfp(
                 s_prof, B_prof, D_slab_unit_fn, v, lam_target_AU * AU_CM,
                 lam_unit_asymp_cm=lam_slab100_asymp_cm, rtol=1e-3, alpha_max=10.0
             )
             f_slab_crit = float(res_fslab["alpha_crit"])
             f_slab_crit_asymp = float(res_fslab["alpha_asymp"])
+            f_slab_crit_dBtot2 = float(f_slab_crit * fit_to_tot2)
             lam_slab_at_asymp_fcrit_AU = float(res_fslab["lam_at_asymp_alpha_cm"] / AU_CM)
             f_slab_crit_method = res_fslab["method"]
 
-            # Composite at f_u95 using solve_coupled_vfp_or_asymp:
+            # Composite at f_u95 using solve_coupled_vfp_or_asymp in the SAME dB2_fit amplitude basis:
             if f_u95 > 0.0:
                 res_comp_u95 = solve_coupled_vfp_or_asymp(
                     s_prof, B_prof,
-                    lambda mu_arr, fu=f_u95: (1.0 - fu) * D_gs_fn(mu_arr) + fu * D_slab_unit_fn(mu_arr),
+                    lambda mu_arr, fu=f_u95, r_ft=fit_to_tot2: (1.0 - fu) * r_ft * D_gs_fn(mu_arr) + fu * D_slab_unit_fn(mu_arr),
                     v
                 )
                 lam_comp_u95_AU = float(res_comp_u95["lambda_cm"] / AU_CM)
             else:
-                lam_comp_u95_AU = float(lam_gs_mir_AU)
+                lam_comp_u95_AU = float(lam_gs_mir_AU / fit_to_tot2)
 
             # Model-independent near-radial upper bound on gyroresonance (finite-collisionality VFP lower bound on lambda):
             lam_par_ub_cm = interp_par_upper_bound_mfp(d, E_keV, B_prof, s_prof)
@@ -1073,10 +1092,13 @@ def main():
                 "vfp_flux_err_deb": float(res_mc_deb["flux_cons_err"]),
                 "lam_slab100_mir_AU": float(lam_slab100_mir_AU),
                 "lam_slab100_mir_vfp_AU": lam_slab100_vfp_AU,
+                "lam_slab100_dBtot2_vfp_AU": lam_slab100_tot2_vfp_AU,
+                "f_slab_norm_basis": "dB2_fit",
                 "f_slab_u95_used": float(f_u95),
                 "lam_comp_u95_AU": float(lam_comp_u95_AU),
                 "lam_par_upper_bound_AU": lam_par_ub_AU,
                 "f_slab_crit_for_target": f_slab_crit,
+                "f_slab_crit_dBtot2": f_slab_crit_dBtot2,
                 "f_slab_crit_asymp": f_slab_crit_asymp,
                 "f_slab_crit_method": f_slab_crit_method,
                 "lam_slab_at_asymp_fcrit_AU": lam_slab_at_asymp_fcrit_AU,
@@ -1089,9 +1111,13 @@ def main():
 
         transport_matrix[tag] = {
             "spacecraft": d["spacecraft"],
+            "target_kind": target_kind,
             "r_au": d["r_au"],
             "B0_nT": B0,
             "dB_over_B0": d["dB_rms_over_B0"],
+            "dB_tot2_nT2": float(dB_tot2),
+            "dB2_fit_nT2": float(dB2_fit),
+            "dB2_fit_over_dB_tot2": fit_to_tot2,
             "M_A_sw": d["M_A_sw"],
             "sigma_c": sig_c,
             "M_p95_p05": d["mirror_summary"]["M_p95_p05"],

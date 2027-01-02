@@ -28,7 +28,10 @@ from scipy.ndimage import gaussian_filter1d
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
 
-from qlt_3d import AU_CM, proton_kinematics, D_mumu_slab_exact, D_mumu_gs95_exact, stretched_mu_grid_pos
+from qlt_3d import (
+    AU_CM, proton_kinematics, D_mumu_slab_exact, D_mumu_gs95_exact,
+    stretched_mu_grid_pos, gs95_projected_1d_spectrum, slab_spectrum_3part,
+)
 from vfp_mirror_curv import solve_vfp_1d
 from boris_validation import generate_gs95_3d_field, compute_exact_3d_curvature_stats
 from run_all import mirror_concat_profile, resample_profile, solve_coupled_vfp_or_asymp
@@ -80,9 +83,10 @@ def run_D1_roundtrip_and_wind(summ, profs, res):
             targ = e["lam_target_AU"]
             meth = e["f_slab_crit_method"]
             kin = proton_kinematics(E_keV, dp["B0_mean_nT"])
-            def D_fn(mf, f_s=fcrit, E=E_keV, d=dp, km=k_min, kd=k_d):
+            dB2_fit = float(dp["aniso_fit"]["dB2_fit_nT2"])
+            def D_fn(mf, f_s=fcrit, E=E_keV, d=dp, km=k_min, kd=k_d, amp=dB2_fit):
                 return f_s * D_mumu_slab_exact(
-                    mf, E, d["B0_mean_nT"], d["dB_tot2_nT2"], km, s=5.0/3.0,
+                    mf, E, d["B0_mean_nT"], amp, km, s=5.0/3.0,
                     k_d_cgs=kd, p=2.8, v_A_cgs=d["v_A_kms"] * 1e5, sigma_c=d["sigma_c"]
                 )
             r = solve_coupled_vfp_or_asymp(sp, Bp, D_fn, kin["v"])
@@ -96,11 +100,12 @@ def run_D1_roundtrip_and_wind(summ, profs, res):
                 worst = {"interval": name, "E_keV": E_keV, "method": meth,
                          "f_crit": fcrit, "lam_eval_AU": lam_out, "target_AU": targ, "rel_err": rel}
 
-    # Direct VFP at f_slab=1 on wind_20120517 (GLE 71)
+    # Direct VFP at f_slab=1 on wind_20120517 (GLE 71), plus single-bin perp_70_90 inertial-range amplitude check
     dp = summ["wind_20120517"]
     sp, Bp = profs["wind_20120517_s"], profs["wind_20120517_B"]
     k_min = 1.0 / dp["acf"]["L_c_e_cm"]
     k_d = 0.3 / (dp["d_i_km"] * 1e5)
+    dB2_fit_gle = float(dp["aniso_fit"]["dB2_fit_nT2"])
     sl, Bl = mirror_concat_profile(sp, Bp, 6)
     se, Be = resample_profile(sl, Bl, 1024)
     gle71_direct = []
@@ -108,7 +113,7 @@ def run_D1_roundtrip_and_wind(summ, profs, res):
         kin = proton_kinematics(E_keV, dp["B0_mean_nT"])
         def D_unit(mf, E=E_keV):
             return D_mumu_slab_exact(
-                mf, E, dp["B0_mean_nT"], dp["dB_tot2_nT2"], k_min, s=5.0/3.0,
+                mf, E, dp["B0_mean_nT"], dB2_fit_gle, k_min, s=5.0/3.0,
                 k_d_cgs=k_d, p=2.8, v_A_cgs=dp["v_A_kms"] * 1e5, sigma_c=dp["sigma_c"]
             )
         mf96 = np.linspace(-1.0, 1.0, 97)
@@ -118,6 +123,57 @@ def run_D1_roundtrip_and_wind(summ, profs, res):
         l_hm = solve_vfp_1d(se, Be, D_hm, kin["v"], n_mu=96, mu_scheme="centered")["lambda_interior"] / AU_CM
         gle71_direct.append({"E_keV": E_keV, "lam_f1_pt96_AU": float(l_pt), "lam_f1_harm96_AU": float(l_hm)})
 
+    # Single-bin perp_70_90 inertial-range amplitude check on wind_20120517
+    af_g = dp["aniso_fit"]
+    k_bg = np.array(dp["spectra"]["k_bin_cgs"], dtype=float)
+    ir_g = (k_bg >= af_g["k_lo_ir_cgs"]) & (k_bg <= af_g["k_hi_ir_cgs"])
+    p_perp_g = np.array(dp["spectra"]["stratified"]["perp_70_90"]["P_tot_k"], dtype=float)[ir_g]
+    k_ir_g = k_bg[ir_g]
+    ok_g = np.isfinite(p_perp_g) & (p_perp_g > 0)
+    th_rg = np.deg2rad(80.0)
+    Lc_g = dp["acf"]["L_c_e_cm"]
+    P_gs_g = gs95_projected_1d_spectrum(k_ir_g[ok_g], th_rg, 1.0, Lc_g, envelope="step", n_quad=160)
+    P_sl_g = slab_spectrum_3part(k_ir_g[ok_g] / np.cos(th_rg), 1.0, 1.0 / Lc_g, s=5.0/3.0) / np.cos(th_rg)
+    gle71_ir_amp = {}
+    for fs_g in [0.0, 0.18, 0.32]:
+        A_g = float(np.exp(np.mean(np.log(p_perp_g[ok_g] / ((1.0 - fs_g) * P_gs_g + fs_g * P_sl_g)))))
+        gle71_ir_amp[f"f_{fs_g:.2f}"] = {"A_fit_nT2": A_g, "A_fit_over_dB_tot2": A_g / dp["dB_tot2_nT2"]}
+
+    # Profile-amplitude shift A(f_u95) / dB2_fit across all 8 multi-angle intervals
+    bin_angles = {"par_0_20": 12.0, "obl_20_45": 33.0, "obl_45_70": 58.0, "perp_70_90": 80.0}
+    amp_profile_check = {}
+    for name_i, d_i in summ.items():
+        af_i = d_i["aniso_fit"]
+        if not np.isfinite(af_i["f_slab_u95"]):
+            continue
+        k_bi = np.array(d_i["spectra"]["k_bin_cgs"], dtype=float)
+        P_ai = np.array(d_i["spectra"]["P_all_k"], dtype=float)
+        ir_i = np.isfinite(P_ai) & (P_ai > 0) & (k_bi >= af_i["k_lo_ir_cgs"]) & (k_bi <= af_i["k_hi_ir_cgs"])
+        k_iri = k_bi[ir_i]
+        Lc_i = d_i["acf"]["L_c_e_cm"]
+        obs_y, gs_b, sl_b = [], [], []
+        for bn, th_d in bin_angles.items():
+            st_i = d_i["spectra"]["stratified"][bn]
+            if st_i["count"] >= 3 and st_i["P_tot_k"] is not None:
+                arr_i = np.array(st_i["P_tot_k"], dtype=float)[ir_i]
+                ok_i = np.isfinite(arr_i) & (arr_i > 0)
+                if np.sum(ok_i) >= 4:
+                    th_ri = np.deg2rad(th_d)
+                    obs_y.append(arr_i[ok_i])
+                    gs_b.append(gs95_projected_1d_spectrum(k_iri[ok_i], th_ri, 1.0, Lc_i, envelope="step", n_quad=160))
+                    sl_b.append(slab_spectrum_3part(k_iri[ok_i] / np.cos(th_ri), 1.0, 1.0 / Lc_i, s=5.0/3.0) / np.cos(th_ri))
+        y_a, g_a, s_a = np.concatenate(obs_y), np.concatenate(gs_b), np.concatenate(sl_b)
+        A_b = float(af_i["dB2_fit_nT2"])
+        fu_i = float(af_i["f_slab_u95"])
+        A_u = float(np.exp(np.mean(np.log(y_a / np.maximum((1.0 - fu_i) * g_a + fu_i * s_a, 1e-30)))))
+        amp_profile_check[name_i] = {
+            "dB_tot2_nT2": float(d_i["dB_tot2_nT2"]),
+            "dB2_fit_nT2": A_b,
+            "dB2_fit_over_dB_tot2": float(A_b / d_i["dB_tot2_nT2"]),
+            "A_at_fu95_nT2": A_u,
+            "A_at_fu95_over_dB2_fit": float(A_u / A_b),
+        }
+
     return {
         "n_normal_roots": 108 - len(special),
         "max_roundtrip_rel_err": float(max_rel),
@@ -125,6 +181,8 @@ def run_D1_roundtrip_and_wind(summ, profs, res):
         "special_roots": special,
         "n_b05_b1_inversions": inv_b05,
         "gle71_direct_vfp_f1": gle71_direct,
+        "gle71_single_bin_ir_amp": gle71_ir_amp,
+        "amp_profile_check": amp_profile_check,
     }
 
 
@@ -152,9 +210,10 @@ def run_D2_harmonic_psp(summ, profs, res):
                 })
                 continue
             kin = proton_kinematics(E_keV, dp["B0_mean_nT"])
-            def D_unit(mf, E=E_keV):
+            dB2_fit_p = float(dp["aniso_fit"]["dB2_fit_nT2"])
+            def D_unit(mf, E=E_keV, amp=dB2_fit_p):
                 return D_mumu_slab_exact(
-                    mf, E, dp["B0_mean_nT"], dp["dB_tot2_nT2"], k_min, s=5.0/3.0,
+                    mf, E, dp["B0_mean_nT"], amp, k_min, s=5.0/3.0,
                     k_d_cgs=k_d, p=2.8, v_A_cgs=dp["v_A_kms"] * 1e5, sigma_c=dp["sigma_c"]
                 )
             Dh96 = harmonic_face_D(D_unit, 96)

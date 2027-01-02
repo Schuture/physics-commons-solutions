@@ -853,14 +853,20 @@ def gs95_projected_1d_spectrum(k_sc, theta_VB_rad, dB_gs2, L0_cm, envelope="step
 
 def chen2024_empirical_mfp_cm(r_au, E_keV, B0_nT=5.0):
     """
-    Chen, Giacalone, Guo, & Klein (2024, arXiv:2403.08141, Eq. 4) empirical fit to
-    PSP Orbits 5-13 (0.1 - 0.8 AU, 100 keV - 1 GeV):
+    Chen, Giacalone, Guo, & Klein (2024, arXiv:2403.08141, Eq. 4) power-law fit to
+    1D magnetostatic slab-QLT calculations (their Eqs. 2-3) evaluated on PSP Orbits 5-13
+    magnetic spectra (0.1 - 0.8 AU, 100 keV - 1 GeV):
       kappa_|| = (5.16 +- 1.22)e18 * r_AU^{1.17 +- 0.08} * E_keV^{0.71 +- 0.02} cm^2/s.
+    Note: Chen et al. call Eq. 4 an empirical formula, but it fits their 1D slab-QLT
+    model outputs rather than observed SEP particle-transport inversions.
     Returns (lambda_||_cm, kappa_||_cm2_s) using lambda_|| = 3 * kappa_|| / v.
     """
     kin = proton_kinematics(E_keV, B0_nT)
     kappa = 5.16e18 * (r_au**1.17) * (np.asarray(E_keV, dtype=float)**0.71)
     return 3.0 * kappa / kin["v"], kappa
+
+
+chen2024_slab_qlt_fit_mfp_cm = chen2024_empirical_mfp_cm
 
 
 def stretched_mu_grid_pos(n_pts=240, mu_min=1e-6, power=3.0):
