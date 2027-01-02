@@ -40,7 +40,15 @@ from cosmology_likelihoods import (
 from sequential_evalue import (
     BOX_PRIORS, box_grid, JointLikelihood, eval_grid, PHI_LO, PHI_HI,
 )
-from data_fission_evalue import TAU_CANONICAL, _sn_fission_decomp, eval_fission_evalue, eval_aniso_box_evalue
+from data_fission_evalue import (
+    TAU_CANONICAL,
+    _sn_fission_decomp,
+    eval_fission_evalue,
+    eval_aniso_box_evalue,
+    get_null_certifier,
+    solve_d1_indep,
+    _eval_whitened_model_batch,
+)
 
 
 def midpoint_grid(box, n=30):
@@ -160,8 +168,12 @@ def eval_chain_martingale(dr2, sns, cmb, grid30):
     _, phi1_c = jl_c.profile_batch_lm(w0_arr, wa_arr, phi0_c, max_iter=15)
 
     jl_b = JointLikelihood(dr2, None, None)
-    c0_b, _ = jl_b.profile_phi(-1.0, 0.0, x0=np.array([0.298, 0.68, 0.02235]), tight=True)
-    E_b_given_c = float(np.exp(logsumexp(-0.5 * (jl_b.forward_batch(w0_arr, wa_arr, phi1_c)[0] - c0_b)) - np.log(J)))
+    cert_b = get_null_certifier(jl_b)
+    y_b = cert_b.whiten_obs(jl_b)
+    c0_b = float(cert_b.certify_batch(y_b[None, :], tol=1e-3)[0][0])
+    m_b_c, inv_b_c = _eval_whitened_model_batch(jl_b, np.column_stack([phi1_c, w0_arr, wa_arr]), cert_b.Lb_inv, None, None)
+    c2_b_c = np.where(inv_b_c, np.inf, np.sum((m_b_c - y_b[None, :]) ** 2, axis=1))
+    E_b_given_c = float(np.exp(logsumexp(-0.5 * (c2_b_c - c0_b)) - np.log(J)))
 
     jl_bc = JointLikelihood(dr2, None, cmb)
     _, phi0_bc = jl_bc.profile_phi(-1.0, 0.0, tight=True)
@@ -175,9 +187,16 @@ def eval_chain_martingale(dr2, sns, cmb, grid30):
     for sname in ["Pantheon+", "DES-Dovekie", "Union3.1", "Union3", "DESY5"]:
         sn = sns[sname]
         jl_s = JointLikelihood(None, sn, None)
-        c0_s = float(minimize(lambda x: sn.chi2(x[0], -1.0, 0.0), [0.33], bounds=[(0.12, 0.65)], method="L-BFGS-B").fun)
-        E_s_given_bc = float(np.exp(logsumexp(lw_bc - 0.5 * (jl_s.forward_batch(w0_arr, wa_arr, phi1_bc)[0] - c0_s))))
-        E_s_given_c = float(np.exp(logsumexp(-0.5 * (jl_s.forward_batch(w0_arr, wa_arr, phi1_c)[0] - c0_s)) - np.log(J)))
+        cert_s = get_null_certifier(jl_s)
+        y_s = cert_s.whiten_obs(jl_s)
+        # Certified global lower bound over BOTH Omega_m and h in closed Phi!
+        c0_s = float(cert_s.certify_batch(y_s[None, :], tol=1e-3)[0][0])
+        m_s_bc, inv_s_bc = _eval_whitened_model_batch(jl_s, np.column_stack([phi1_bc, w0_arr, wa_arr]), None, cert_s.L_Q, None)
+        c2_s_bc = np.where(inv_s_bc, np.inf, np.sum((m_s_bc - y_s[None, :]) ** 2, axis=1))
+        E_s_given_bc = float(np.exp(logsumexp(lw_bc - 0.5 * (c2_s_bc - c0_s))))
+        m_s_c, inv_s_c = _eval_whitened_model_batch(jl_s, np.column_stack([phi1_c, w0_arr, wa_arr]), None, cert_s.L_Q, None)
+        c2_s_c = np.where(inv_s_c, np.inf, np.sum((m_s_c - y_s[None, :]) ** 2, axis=1))
+        E_s_given_c = float(np.exp(logsumexp(-0.5 * (c2_s_c - c0_s)) - np.log(J)))
 
         jl_sc = JointLikelihood(None, sn, cmb)
         _, phi0_sc = jl_sc.profile_phi(-1.0, 0.0, tight=True)
@@ -186,7 +205,9 @@ def eval_chain_martingale(dr2, sns, cmb, grid30):
         ok_sc = np.all(ev_sc > 0, axis=1)
         lm_sc = np.where(ok_sc, -0.5 * c1_sc - 0.5 * np.sum(np.log(np.where(ok_sc[:, None], np.maximum(ev_sc, 1e-6), 1.0)), axis=1), -np.inf)
         lw_sc = lm_sc - logsumexp(lm_sc)
-        E_b_given_sc = float(np.exp(logsumexp(lw_sc - 0.5 * (jl_b.forward_batch(w0_arr, wa_arr, phi1_sc)[0] - c0_b))))
+        m_b_sc, inv_b_sc = _eval_whitened_model_batch(jl_b, np.column_stack([phi1_sc, w0_arr, wa_arr]), cert_b.Lb_inv, None, None)
+        c2_b_sc = np.where(inv_b_sc, np.inf, np.sum((m_b_sc - y_b[None, :]) ** 2, axis=1))
+        E_b_given_sc = float(np.exp(logsumexp(lw_sc - 0.5 * (c2_b_sc - c0_b))))
 
         out[sname] = {
             "E_B_given_C": E_b_given_c, "E_S_given_BC": E_s_given_bc, "E_chain_C_B_S": E_b_given_c * E_s_given_bc,
@@ -198,96 +219,50 @@ def eval_chain_martingale(dr2, sns, cmb, grid30):
 
 def correlated_2era_null_audit(dr1, dr2, u3, u31, p18, pr4, n_hist=500, seed=20263199):
     """Verify sequential release-merging validity under realistic cross-release correlations:
-    Era 1 (DR1+Union3+P18) and Era 2 (DR2+Union3.1+PR4) with rho_B=0.70, rho_S=0.85, rho_C=0.90."""
-    tau = TAU_CANONICAL; s2 = 1.0 + 1.0 / tau ** 2
+    Era 1 (DR1+Union3+P18) and Era 2 (DR2+Union3.1+PR4) with rho_B=0.70, rho_S=0.85, rho_C=0.90,
+    using CertifiedNullCertifier and strictly per-draw independent training fits."""
+    tau = TAU_CANONICAL
+    s2 = 1.0 + 1.0 / tau ** 2
     phi_s = np.array([0.3153, 0.6736, 0.02237])
     jl1, jl2 = JointLikelihood(dr1, u3, p18), JointLikelihood(dr2, u31, pr4)
-    Lb1, Lb2 = np.linalg.cholesky(dr1.cov), np.linalg.cholesky(dr2.cov)
-    Lc1, Lc2 = np.linalg.cholesky(p18.cov), np.linalg.cholesky(pr4.cov)
-    LQ1, Qp1, rs1 = _sn_fission_decomp(u3)
-    LQ2, Qp2, rs2 = _sn_fission_decomp(u31)
+    cert1, cert2 = get_null_certifier(jl1), get_null_certifier(jl2)
     rng = np.random.default_rng(seed)
 
     def corr_pair(d1, d2, rho):
         dmin = min(d1, d2)
-        u1 = rng.standard_normal((d1, n_hist))
-        u2 = rng.standard_normal((d2, n_hist))
-        u2[:dmin] = rho * u1[:dmin] + np.sqrt(1.0 - rho ** 2) * u2[:dmin]
+        u1 = rng.standard_normal((n_hist, d1))
+        u2 = rng.standard_normal((n_hist, d2))
+        u2[:, :dmin] = rho * u1[:, :dmin] + np.sqrt(1.0 - rho ** 2) * u2[:, :dmin]
         return u1, u2
 
     ub1, ub2 = corr_pair(len(dr1.z), len(dr2.z), 0.70)
-    us1, us2 = corr_pair(rs1, rs2, 0.85)
+    us1, us2 = corr_pair(cert1.r_sn, cert2.r_sn, 0.85)
     uc1, uc2 = corr_pair(3, 3, 0.90)
-    zb1_u, zb2_u = corr_pair(len(dr1.z), len(dr2.z), 0.50)
-    zs1_u, zs2_u = corr_pair(rs1, rs2, 0.50)
-    zc1_u, zc2_u = corr_pair(3, 3, 0.50)
+    zb1, zb2 = corr_pair(len(dr1.z), len(dr2.z), 0.50)
+    zs1, zs2 = corr_pair(cert1.r_sn, cert2.r_sn, 0.50)
+    zc1, zc2 = corr_pair(3, 3, 0.50)
 
-    def sim_era(jl, bao, sn, cmb, Lb, LQ, Qp, Lc, ub, us, uc, zbu, zsu, zcu):
-        _, b0, g0, c0, _ = jl.forward_batch(np.array([-1.0]), np.array([0.0]), phi_s[None, :])
-        v0 = sn._Q @ g0[0]
-        eb, ev, ec = (Lb @ ub).T, (LQ @ us).T, (Lc @ uc).T
-        zb, zv, zc = (Lb @ zbu).T, (LQ @ zsu).T, (Lc @ zcu).T
-        b1, b2 = b0 + eb + tau * zb, b0 + eb - (1.0 / tau) * zb
-        v1, v2 = v0 + ev + tau * zv, v0 + ev - (1.0 / tau) * zv
-        c1, c2 = c0 + ec + tau * zc, c0 + ec - (1.0 / tau) * zc
-        c0s1 = np.einsum("mi,ij,mj->m", v1, Qp, v1)
-        c0s2 = np.einsum("mi,ij,mj->m", v2, Qp, v2)
-        nb = len(bao.z)
-        lo5 = np.array([PHI_LO[0] + 1e-5, PHI_LO[1] + 1e-5, PHI_LO[2] + 1e-5, -1.5, -2.0])
-        hi5 = np.array([PHI_HI[0] - 1e-5, PHI_HI[1] - 1e-5, PHI_HI[2] - 1e-5, -0.5,  1.0])
+    lo5 = np.array([PHI_LO[0], PHI_LO[1], PHI_LO[2], -1.5, -2.0], dtype=np.float64)
+    hi5 = np.array([PHI_HI[0], PHI_HI[1], PHI_HI[2], -0.5,  1.0], dtype=np.float64)
+    init_a = np.array([0.31, 0.675, 0.02235, -0.85, -0.50], dtype=np.float64)
+    init_b = np.array([0.31, 0.675, 0.02235, -1.00,  0.00], dtype=np.float64)
 
-        def ev_m(params, bd, vd, c0d, cd):
-            _, bt, gt, ct, inv = jl.forward_batch(params[:, 3], params[:, 4], params[:, :3])
-            rb = bd - bt; rc = ct - cd
-            tot = (np.einsum("mi,ij,mj->m", rb, bao.invcov, rb)
-                   + c0d - 2.0 * np.sum(vd * gt, axis=1) + np.einsum("mi,ij,mj->m", gt, sn._Q, gt)
-                   + np.einsum("mi,ij,mj->m", rc, cmb.invcov, rc))
-            tot[inv | ~np.isfinite(tot)] = 1e12
-            return tot, bt, gt, ct, inv
-
-        def slv(init_p, bd, vd, c0d, cd, fidx, max_iter=25):
-            p = np.tile(init_p, (n_hist, 1)).astype(np.float64); nf = len(fidx)
-            ea = np.array([2e-4, 2e-4, 5e-6, 1e-3, 3e-3]); ms = np.array([0.05, 0.05, 0.0015, 0.25, 0.60])
-            chi, bt, gt, ct, _ = ev_m(p, bd, vd, c0d, cd); lam = np.full(n_hist, 1e-2)
-            for it in range(max_iter):
-                Jb = np.empty((n_hist, nb, nf)); Jg = np.empty((n_hist, 16, nf)); Jc = np.empty((n_hist, 3, nf))
-                for k, idx in enumerate(fidx):
-                    pp = p.copy(); pp[:, idx] += ea[idx]
-                    _, bj, gj, cj, _ = ev_m(pp, bd, vd, c0d, cd)
-                    Jb[:, :, k] = (bj - bt) / ea[idx]; Jg[:, :, k] = (gj - gt) / ea[idx]; Jc[:, :, k] = (cj - ct) / ea[idx]
-                grad = (2 * np.einsum("mia,ij,mj->ma", Jb, bao.invcov, bt - bd)
-                        + 2 * np.einsum("mia,mi->ma", Jg, gt @ sn._Q - vd)
-                        + 2 * np.einsum("mia,ij,mj->ma", Jc, cmb.invcov, ct - cd))
-                GN = (2 * np.einsum("mia,ij,mjb->mab", Jb, bao.invcov, Jb)
-                      + 2 * np.einsum("mia,ij,mjb->mab", Jg, sn._Q, Jg)
-                      + 2 * np.einsum("mia,ij,mjb->mab", Jc, cmb.invcov, Jc))
-                diag = np.maximum(np.diagonal(GN, axis1=1, axis2=2), 1e-4)
-                H = GN.copy()
-                for k in range(nf):
-                    H[:, k, k] += lam * diag[:, k] + 1e-4
-                st = -np.linalg.solve(H, grad[:, :, None])[:, :, 0]
-                pn = p.copy()
-                for k, idx in enumerate(fidx):
-                    pn[:, idx] = np.clip(p[:, idx] + np.clip(st[:, k], -ms[idx], ms[idx]), lo5[idx], hi5[idx])
-                cn, bn, gn, cmn, invn = ev_m(pn, bd, vd, c0d, cd)
-                acc = (~invn) & (cn < chi); dlt = chi - cn
-                p[acc] = pn[acc]; chi[acc] = cn[acc]; bt[acc] = bn[acc]; gt[acc] = gn[acc]; ct[acc] = cmn[acc]
-                lam[acc] = np.maximum(lam[acc] * 0.3, 1e-8); lam[~acc] = np.minimum(lam[~acc] * 5.0, 1e8)
-                if it >= 5 and np.max(np.where(acc, dlt, 0.0)) < 1e-5:
-                    break
-            return chi, p
-
-        c2_na, _ = slv(np.array([0.31, 0.675, 0.02235, -1.0, 0.0]), b2, v2, c0s2, c2, [0, 1, 2])
-        c2_nb, _ = slv(np.concatenate([phi_s, [-1.0, 0.0]]), b2, v2, c0s2, c2, [0, 1, 2])
-        c2_n = np.minimum(c2_na, c2_nb)
-        c1_a, p1_a = slv(np.array([0.31, 0.675, 0.02235, -0.85, -0.50]), b1, v1, c0s1, c1, [0, 1, 2, 3, 4])
-        c1_b, p1_b = slv(np.array([0.31, 0.675, 0.02235, -1.00,  0.00]), b1, v1, c0s1, c1, [0, 1, 2, 3, 4])
+    def sim_era(jl, cert, ub, us, uc, zb, zs, zc):
+        m0, _ = cert.eval_m(phi_s[None, :])
+        e_u = np.concatenate([ub, us, uc], axis=1)
+        z_u = np.concatenate([zb, zs, zc], axis=1)
+        y1 = m0 + e_u + tau * z_u
+        y2 = m0 + e_u - (1.0 / tau) * z_u
+        c2_n, _, _ = cert.certify_batch(y2, tol=5e-3)
+        c1_a, p1_a = solve_d1_indep(jl, y1, init_a, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv, max_iter=30)
+        c1_b, p1_b = solve_d1_indep(jl, y1, init_b, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv, max_iter=30)
         p1 = np.where((c1_b < c1_a)[:, None], p1_b, p1_a)
-        c2_a = ev_m(p1, b2, v2, c0s2, c2)[0]
+        m2_a, inv2 = _eval_whitened_model_batch(jl, p1, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+        c2_a = np.where(inv2, np.inf, np.sum((m2_a - y2) ** 2, axis=1))
         return np.exp(-0.5 * (c2_a - c2_n) / s2)
 
-    e1 = sim_era(jl1, dr1, u3, p18, Lb1, LQ1, Qp1, Lc1, ub1, us1, uc1, zb1_u, zs1_u, zc1_u)
-    e2 = sim_era(jl2, dr2, u31, pr4, Lb2, LQ2, Qp2, Lc2, ub2, us2, uc2, zb2_u, zs2_u, zc2_u)
+    e1 = sim_era(jl1, cert1, ub1, us1, uc1, zb1, zs1, zc1)
+    e2 = sim_era(jl2, cert2, ub2, us2, uc2, zb2, zs2, zc2)
     S_eq = 0.5 * e1 + 0.5 * e2
     S_fut = (1.0 / 9.0) * e1 + (3.0 / 9.0) * e2
     rho_sp = float(spearmanr(e1, e2).statistic)
@@ -464,7 +439,33 @@ def main():
     for idx, sname in enumerate(["Pantheon+", "DES-Dovekie", "Union3.1", "Union3", "DESY5"]):
         r = eval_aniso_box_evalue(JointLikelihood(dr2, sns[sname], cmb), g30_def, tau_par=0.7, n_draws=40, seed=202641 + idx)
         aniso_30[sname] = r
-        print(f"  {sname:12s}: E_aniso_box = {r['E_aniso_box']:7.3f} ± {r['E_aniso_box_se']:.3f}", flush=True)
+        print(f"  {sname:12s}: E_aniso_box = {r['E_aniso_box']:7.3f} ± {r['E_aniso_box_se']:.3f} (cert_gap_max={r['cert_gap_max']:.5f})", flush=True)
+
+    # Null check of E_aniso_box on 20 simulated Planck18 LambdaCDM universes (DR2+Union3.1+PR4)
+    jl_an_null = JointLikelihood(dr2, sns["Union3.1"], cmb)
+    phi_p18 = np.array([0.3153, 0.6736, 0.02237])
+    _, b0_p, g0_p, c0_p, _ = jl_an_null.forward_batch(np.array([-1.0]), np.array([0.0]), phi_p18[None, :])
+    Lb_p = np.linalg.cholesky(dr2.cov)
+    Lc_p = np.linalg.cholesky(cmb.cov)
+    cov_u31_p = np.linalg.inv(sns["Union3.1"].invcov_raw)
+    Ls_p = np.linalg.cholesky(cov_u31_p)
+    rng_an = np.random.default_rng(2026499)
+    an_null_vals = []
+    for k_n in range(20):
+        jlm_n = JointLikelihood(dr2, sns["Union3.1"], cmb)
+        jlm_n.bao_val = b0_p[0] + Lb_p @ rng_an.standard_normal(len(dr2.z))
+        jlm_n.sn_y_red = (sns["Union3.1"]._B @ g0_p[0]) + Ls_p @ rng_an.standard_normal(sns["Union3.1"].nsn)
+        jlm_n.cmb_mean = c0_p[0] + Lc_p @ rng_an.standard_normal(3)
+        rn = eval_aniso_box_evalue(jlm_n, g30_def, tau_par=0.7, n_draws=2, seed=2026500 + k_n)
+        an_null_vals.append(rn["E_aniso_box"])
+    an_null_arr = np.array(an_null_vals)
+    aniso_null = {
+        "n_null": len(an_null_vals),
+        "mean": float(np.mean(an_null_arr)),
+        "se": float(np.std(an_null_arr, ddof=1) / np.sqrt(len(an_null_vals))),
+        "p_ge_20": float(np.mean(an_null_arr >= 20.0)),
+    }
+    print(f"  Aniso null check (N={aniso_null['n_null']}): mean={aniso_null['mean']:.4f}±{aniso_null['se']:.4f}, P(>=20)={aniso_null['p_ge_20']:.4f}", flush=True)
 
     out = {
         "midpoint_convergence_R_mix_PLR": mid_conv,
@@ -476,7 +477,7 @@ def main():
         "deterministic_chain_martingale": chain,
         "high_precision_M4000_E_fiss": hi_prec,
         "correlated_2era_sequential_null": corr_seq,
-        "aniso_3d_default_box_tau07": {"DR2_CamSpec_PR4_30x30": aniso_30},
+        "aniso_3d_default_box_tau07": {"DR2_CamSpec_PR4_30x30": aniso_30, "null_check_Planck18": aniso_null},
         "runtime_sec": round(time.time() - t0, 2),
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)

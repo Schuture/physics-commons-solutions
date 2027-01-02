@@ -6,18 +6,21 @@ across DESI BAO, SN Ia (Pantheon, DES, Union lineages), and compressed CMB relea
 Strictly finite-sample proved composite-null e-values (sup_{phi in Phi} E_{LCDM,phi}[E] <= 1):
   1. E_fiss (PRIMARY): Rao-Blackwellized Gaussian Data-Fission Split-LRT with canonical
      1/3 : 2/3 Fisher-information split (tau = sqrt(2), Cov(D_1) = 3 C, Cov(D_2) = (3/2) C)
-     and Default box [-1.5, -0.5] x [-2.0, 1.0]. Evaluated with antithetic 5D-focused
-     importance sampling (itself an exact finite-sample e-value for every M >= 1 by
-     Tonelli's theorem, with ~2% SE at M = 1200). Requires exact Gaussianity with known
-     covariance (the likelihood model of this problem) and ZERO linearity or
-     constant-Jacobian assumption.
+     and Default box [-1.5, -0.5] x [-2.0, 1.0]. Evaluated with certified global null
+     denominators over closed Phi (CertifiedNullCertifier), strictly per-draw independent
+     training fits on D_1, and unclipped defensive-mixture importance sampling (beta = 0.05;
+     exact finite-sample e-value for every M >= 1 by Tonelli's theorem, with ~2.5% SE at
+     M = 1200). Requires exact Gaussianity with known covariance (the likelihood model of
+     this problem) and ZERO linearity or constant-Jacobian assumption.
   2. E_UI_mix & E_UI: Deterministic, distribution-free cross-probe Universal Inference
      (Wasserman et al. 2020), using either D_1-posterior mixture over the Default box
-     (27-pt discrete nuisance support) or point MLE.
+     (27-pt discrete nuisance support) or point MLE, with certified global null
+     denominators over closed Phi (accounting for residual h dependence in SN-only).
   3. E_prof_broad / E_prof_pre: Deterministic, distribution-free mixture-over-profile
-     int L(D|theta,phi) pi(theta) pi(phi) dtheta dphi / sup_phi L(D|theta_0,phi).
+     int L(D|theta,phi) pi(theta) pi(phi) dtheta dphi / sup_phi L(D|theta_0,phi)
+     with certified global null denominators over closed Phi.
   4. E_prod_fiss & E_prod_prof: Strictly finite-sample proved independent per-probe
-     products E_BAO * E_SN * E_CMB.
+     products E_BAO * E_SN * E_CMB (with SN-only residual h dependence certified).
 
 Clearly relabeled approximate benchmarks (NOT proved composite-null e-values):
   5. R_mix_PLR: Uniform mixture over the (w0, wa) box of 3D-profiled likelihood ratios.
@@ -67,6 +70,8 @@ from data_fission_evalue import (
     eval_fission_evalue,
     eval_ui_mix_cross_probe,
     eval_per_probe_proved_products,
+    get_null_certifier,
+    _eval_whitened_model_batch,
 )
 
 BOX_PRIORS = {
@@ -516,11 +521,26 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
                                                     gh_order=gh_order, prior_mode="pre")
                 log_m_pre[act] = lm_ap
 
+        # Certified global null lower bound over all of closed Phi for proved E_prof_broad / E_prof_pre
+        cert_g = get_null_certifier(jl)
+        y_g = cert_g.whiten_obs(jl)
+        c0_cert_w = float(cert_g.certify_batch(y_g[None, :], tol=2e-3)[0][0])
+        c_perp = 0.0
+        if jl.sn is not None:
+            if jl.sn_y_red is jl.sn.y_red:
+                c_perp = float(jl.sn._c0 - jl.sn._v @ (cert_g.Q_pinv @ jl.sn._v))
+            else:
+                v_cur = jl.sn._B.T @ (jl.sn.invcov_marg @ jl.sn_y_red)
+                c0_cur = float(jl.sn_y_red @ (jl.sn.invcov_marg @ jl.sn_y_red))
+                c_perp = float(c0_cur - v_cur @ (cert_g.Q_pinv @ v_cur))
+        chi2_0_cert = min(chi2_0, c0_cert_w + c_perp)
+
         log_num_broad = float(logsumexp(log_m_broad) - np.log(J))
         log_BF_broad = log_num_broad - log_m0_broad
-        log_E_prof_broad = log_num_broad - (-0.5 * chi2_0)
+        log_E_prof_broad = log_num_broad - (-0.5 * chi2_0_cert)
         res.update({
             "n_gh_active": int(len(act)),
+            "chi2_0_cert": chi2_0_cert,
             "BF_broad": float(np.exp(min(log_BF_broad, 700.0))),
             "E_prof_broad": float(np.exp(min(log_E_prof_broad, 700.0))),
             "occam_phi_null_broad": float(np.exp(log_m0_broad - (-0.5 * chi2_0))),
@@ -529,7 +549,7 @@ def eval_grid(jl: JointLikelihood, thetas: np.ndarray,
             log_num_pre = float(logsumexp(log_m_pre) - np.log(J))
             res.update({
                 "BF_pre": float(np.exp(min(log_num_pre - log_m0_pre, 700.0))),
-                "E_prof_pre": float(np.exp(min(log_num_pre - (-0.5 * chi2_0), 700.0))),
+                "E_prof_pre": float(np.exp(min(log_num_pre - (-0.5 * chi2_0_cert), 700.0))),
                 "occam_phi_null_pre": float(np.exp(log_m0_pre - (-0.5 * chi2_0))),
             })
     return res
@@ -539,23 +559,33 @@ def eval_ui_cross_probe(bao: BAODataset, sn: SNDataset, cmb: CMBDataset):
     jl_cs = JointLikelihood(None, sn, cmb)
     _, p_cs = jl_cs.profile_all_5d()
     jl_b = JointLikelihood(bao, None, None)
-    c2_b_alt = jl_b.chi2(*p_cs)
-    c2_b_null, _ = jl_b.profile_phi(-1.0, 0.0, x0=np.array([0.298, 0.68, 0.02235]), tight=True)
-    E_cs_to_b = float(np.exp(np.clip(-0.5 * (c2_b_alt - c2_b_null), -700, 700)))
+    cert_b = get_null_certifier(jl_b)
+    y_b = cert_b.whiten_obs(jl_b)
+    c2_b_null = float(cert_b.certify_batch(y_b[None, :], tol=1e-3)[0][0])
+    m_b_alt, inv_b = _eval_whitened_model_batch(jl_b, p_cs[None, :], cert_b.Lb_inv, None, None)
+    c2_b_alt = np.inf if inv_b[0] else float(np.sum((m_b_alt[0] - y_b) ** 2))
+    E_cs_to_b = float(np.exp(-0.5 * (c2_b_alt - c2_b_null)))
 
     jl_bc = JointLikelihood(bao, None, cmb)
     _, p_bc = jl_bc.profile_all_5d(x0=np.array([0.34, 0.65, 0.0223, -0.5, -1.5]))
     jl_s = JointLikelihood(None, sn, None)
-    c2_s_alt = jl_s.chi2(*p_bc)
-    r_s0 = minimize(lambda x: sn.chi2(x[0], -1.0, 0.0), [0.33], bounds=[(0.12, 0.65)], method="L-BFGS-B")
-    E_bc_to_s = float(np.exp(np.clip(-0.5 * (c2_s_alt - float(r_s0.fun)), -700, 700)))
+    cert_s = get_null_certifier(jl_s)
+    y_s = cert_s.whiten_obs(jl_s)
+    # Certified global lower bound over BOTH Omega_m and h in closed Phi (accounts for residual h dependence!)
+    c2_s_null = float(cert_s.certify_batch(y_s[None, :], tol=1e-3)[0][0])
+    m_s_alt, inv_s = _eval_whitened_model_batch(jl_s, p_bc[None, :], None, cert_s.L_Q, None)
+    c2_s_alt = np.inf if inv_s[0] else float(np.sum((m_s_alt[0] - y_s) ** 2))
+    E_bc_to_s = float(np.exp(-0.5 * (c2_s_alt - c2_s_null)))
 
     jl_bs = JointLikelihood(bao, sn, None)
     _, p_bs = jl_bs.profile_all_5d(x0=np.array([0.31, 0.68, 0.0223, -0.8, -0.7]))
     jl_c = JointLikelihood(None, None, cmb)
-    c2_c_alt = jl_c.chi2(*p_bs)
-    c2_c_null, _ = jl_c.profile_phi(-1.0, 0.0, x0=p_bs[:3], tight=True)
-    E_bs_to_c = float(np.exp(np.clip(-0.5 * (c2_c_alt - c2_c_null), -700, 700)))
+    cert_c = get_null_certifier(jl_c)
+    y_c = cert_c.whiten_obs(jl_c)
+    c2_c_null = float(cert_c.certify_batch(y_c[None, :], tol=1e-4)[0][0])
+    m_c_alt, inv_c = _eval_whitened_model_batch(jl_c, p_bs[None, :], None, None, cert_c.Lc_inv)
+    c2_c_alt = np.inf if inv_c[0] else float(np.sum((m_c_alt[0] - y_c) ** 2))
+    E_bs_to_c = float(np.exp(-0.5 * (c2_c_alt - c2_c_null)))
 
     return {
         "E_CS_to_B": E_cs_to_b,
@@ -879,9 +909,12 @@ def main():
             w_scan_plr[f"{w2:.3f}"] = float((1.0 - w2) * matrix[f"DR1|{sn2}|CamSpec_PR4"]["R_mix_PLR"] + w2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"])
         sn_scan_fiss = {}
         sn_scan_plr = {}
-        for ws2 in [0.0, 0.25, 0.5, 0.75, 1.0]:
+        for ws2 in [0.0, 0.10, 0.25, 0.5, 0.75, 1.0]:
             sn_scan_fiss[f"{ws2:.2f}"] = float((1.0 - ws2) * matrix[f"DR2|{sn1}|CamSpec_PR4"]["E_fiss"] + ws2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"])
             sn_scan_plr[f"{ws2:.2f}"] = float((1.0 - ws2) * matrix[f"DR2|{sn1}|CamSpec_PR4"]["R_mix_PLR"] + ws2 * matrix[f"DR2|{sn2}|CamSpec_PR4"]["R_mix_PLR"])
+        e_sn1_dr2 = matrix[f"DR2|{sn1}|CamSpec_PR4"]["E_fiss"]
+        e_sn2_dr2 = matrix[f"DR2|{sn2}|CamSpec_PR4"]["E_fiss"]
+        w_sn2_crit_20 = float((e_sn1_dr2 - 20.0) / (e_sn1_dr2 - e_sn2_dr2)) if e_sn1_dr2 >= 20.0 > e_sn2_dr2 else 0.0
 
         seq_summary[lname] = {
             "latest_key": latest_key,
@@ -900,6 +933,7 @@ def main():
             "E_fiss_DR3_needed_for_20": float((20.0 - ef_chrono_fut) / (5.0 / 9.0)),
             "w_DR2_scan_E_fiss": w_scan_fiss,
             "w_SN2_scan_E_fiss": sn_scan_fiss,
+            "w_SN2_crit_below_20_DR2_PR4": w_sn2_crit_20,
             # Approximate R_mix_PLR benchmarks
             "oracle_best_R_PLR_key": best_plr_key,
             "oracle_best_R_PLR": matrix[best_plr_key]["R_mix_PLR"],

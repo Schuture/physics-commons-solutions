@@ -118,11 +118,16 @@ def main():
     ax2.axhline(1.0, color="k", ls="--", lw=1.2, label="Validity ceiling (= 1)")
     ax2.set_ylim(0.0, 1.15)
     ax2.set_xticks(xp)
-    ax2.set_xticklabels([
-        "Planck18\nlensing", "DESI\ncomp.", "Low-$\\Omega_m$\nhigh-$h$",
-        "High-$\\Omega_m$\nlow-$h$", "SH0ES\n$h=0.73$", "Corner\n$\\Omega_m=0.45$",
-        "$R_{\\mathrm{PLR}}$\n$(-0.67,0.48)$"
-    ], fontsize=7.3)
+    lbl_map = {
+        "Planck18_lensing": "Planck18\nlensing",
+        "DESI_compromise": "DESI\ncomp.",
+        "LowOm_highh": "Low-$\\Omega_m$\nhigh-$h$",
+        "HighOm_lowh": "High-$\\Omega_m$\nlow-$h$",
+        "SH0ES_h073": "SH0ES\n$h=0.73$",
+        "Corner_highOm": "Corner\n$\\Omega_m=0.45$",
+        "Corner_lowOm": "Corner\n$(0.18,0.52)$",
+    }
+    ax2.set_xticklabels([lbl_map.get(k, k) for k in pkeys] + ["$R_{\\mathrm{PLR}}$\n$(-0.67,0.48)$"], fontsize=7.0)
     ax2.set_ylabel(r"Null expectation $\mathbb{E}_{\Lambda\mathrm{CDM},\,\phi^*}[\cdot]$")
     ax2.set_title(r"(b) Composite-Null Audit: Proved $E_{\mathrm{fiss}} < 1$ vs Approx. $R_{\mathrm{PLR}} > 1$")
     ax2.legend(loc="center left", fontsize=7.6)

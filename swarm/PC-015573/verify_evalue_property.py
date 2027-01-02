@@ -56,7 +56,15 @@ from cosmology_likelihoods import (
 from sequential_evalue import (
     BOX_PRIORS, box_grid, JointLikelihood, VOL_BROAD, PHI_LO, PHI_HI,
 )
-from data_fission_evalue import TAU_CANONICAL, _sn_fission_decomp
+from data_fission_evalue import (
+    TAU_CANONICAL,
+    DEFENSIVE_BETA,
+    _sn_fission_decomp,
+    eval_fission_evalue,
+    get_null_certifier,
+    solve_d1_indep,
+    _eval_whitened_model_batch,
+)
 
 
 def reproduce_2607_28918(bao_dir: Path):
@@ -495,19 +503,17 @@ def plr_violation_audit(bao_dir: Path, sn_dir: Path, n_is: int = 600, seed: int 
 
 def fission_null_audit(bao_dir: Path, sn_dir: Path, n_null: int = 1000, seed: int = 20261229):
     """Empirical null-expectation audit of our PRIMARY proved finite-sample e-value E_fiss
-    across 6 true LambdaCDM nuisance vectors phi* spanning +/-5 sigma, SH0ES h=0.73,
-    and a corner of Phi, on the exact nonlinear 3-probe model (DR2 + Union3.1 + CamSpec_PR4).
-    Also confirms BF_narrow failure and E_prof_broad bound in forward MC.
+    across 7 true LambdaCDM nuisance vectors phi* spanning +/-5 sigma, SH0ES h=0.73,
+    and two extreme corners of Phi (including the reviewer corner (0.18, 0.52, 0.019)),
+    using the EXACT implemented CertifiedNullCertifier (with zero knowledge of phi*)
+    and strictly per-draw independent training fit solve_d1_indep.
     """
     dr2 = load_desi("DR2", bao_dir)
     u31 = load_all_sn(sn_dir)["Union3.1"]
     cmb = load_all_cmb()["CamSpec_PR4"]
-
-    L_b = np.linalg.cholesky(dr2.cov)
-    L_c = np.linalg.cholesky(cmb.cov)
-    L_Q, Q_pinv, r_sn = _sn_fission_decomp(u31)
-    nb = len(dr2.z)
     jl = JointLikelihood(dr2, u31, cmb)
+    cert = get_null_certifier(jl)
+    r_tot = cert.init_mc.shape[1]
 
     phi_stars = {
         "Planck18_lensing": [0.3153, 0.6736, 0.02237],
@@ -516,88 +522,39 @@ def fission_null_audit(bao_dir: Path, sn_dir: Path, n_null: int = 1000, seed: in
         "HighOm_lowh":      [0.3400, 0.6500, 0.02260],
         "SH0ES_h073":       [0.2700, 0.7300, 0.02230],
         "Corner_highOm":    [0.4500, 0.5600, 0.02400],
+        "Corner_lowOm":     [0.1800, 0.5200, 0.01900],
     }
 
     tau = TAU_CANONICAL
     s2 = 1.0 + 1.0 / (tau ** 2)
-    lo5 = np.array([PHI_LO[0] + 1e-5, PHI_LO[1] + 1e-5, PHI_LO[2] + 1e-5, -1.5, -2.0])
-    hi5 = np.array([PHI_HI[0] - 1e-5, PHI_HI[1] - 1e-5, PHI_HI[2] - 1e-5, -0.5,  1.0])
-
-    def ev_m(params, bd, vd, c0d, cd):
-        _, bt, gt, ct, inv = jl.forward_batch(params[:, 3], params[:, 4], params[:, :3])
-        rb = bd - bt; rc = ct - cd
-        tot = (np.einsum("mi,ij,mj->m", rb, dr2.invcov, rb)
-               + c0d - 2.0 * np.sum(vd * gt, axis=1) + np.einsum("mi,ij,mj->m", gt, u31._Q, gt)
-               + np.einsum("mi,ij,mj->m", rc, cmb.invcov, rc))
-        tot[inv | ~np.isfinite(tot)] = 1e12
-        return tot, bt, gt, ct, inv
-
-    def slv(init_p, bd, vd, c0d, cd, fidx, max_iter=25):
-        M = len(bd)
-        p = np.tile(init_p, (M, 1)).astype(np.float64)
-        nf = len(fidx)
-        ea = np.array([2e-4, 2e-4, 5e-6, 1e-3, 3e-3])
-        ms = np.array([0.05, 0.05, 0.0015, 0.25, 0.60])
-        chi, bt, gt, ct, _ = ev_m(p, bd, vd, c0d, cd)
-        lam = np.full(M, 1e-2)
-        for it in range(max_iter):
-            Jb = np.empty((M, nb, nf)); Jg = np.empty((M, 16, nf)); Jc = np.empty((M, 3, nf))
-            for k, idx in enumerate(fidx):
-                pp = p.copy(); pp[:, idx] += ea[idx]
-                _, bj, gj, cj, _ = ev_m(pp, bd, vd, c0d, cd)
-                Jb[:, :, k] = (bj - bt) / ea[idx]; Jg[:, :, k] = (gj - gt) / ea[idx]; Jc[:, :, k] = (cj - ct) / ea[idx]
-            grad = (2.0 * np.einsum("mia,ij,mj->ma", Jb, dr2.invcov, bt - bd)
-                    + 2.0 * np.einsum("mia,mi->ma", Jg, gt @ u31._Q - vd)
-                    + 2.0 * np.einsum("mia,ij,mj->ma", Jc, cmb.invcov, ct - cd))
-            GN = (2.0 * np.einsum("mia,ij,mjb->mab", Jb, dr2.invcov, Jb)
-                  + 2.0 * np.einsum("mia,ij,mjb->mab", Jg, u31._Q, Jg)
-                  + 2.0 * np.einsum("mia,ij,mjb->mab", Jc, cmb.invcov, Jc))
-            diag = np.maximum(np.diagonal(GN, axis1=1, axis2=2), 1e-4)
-            H = GN.copy()
-            for k in range(nf):
-                H[:, k, k] += lam * diag[:, k] + 1e-4
-            st = -np.linalg.solve(H, grad[:, :, None])[:, :, 0]
-            pn = p.copy()
-            for k, idx in enumerate(fidx):
-                pn[:, idx] = np.clip(p[:, idx] + np.clip(st[:, k], -ms[idx], ms[idx]), lo5[idx], hi5[idx])
-            cn, bn, gn, cmn, invn = ev_m(pn, bd, vd, c0d, cd)
-            acc = (~invn) & (cn < chi); dlt = chi - cn
-            p[acc] = pn[acc]; chi[acc] = cn[acc]; bt[acc] = bn[acc]; gt[acc] = gn[acc]; ct[acc] = cmn[acc]
-            lam[acc] = np.maximum(lam[acc] * 0.3, 1e-8); lam[~acc] = np.minimum(lam[~acc] * 5.0, 1e8)
-            if it >= 5 and np.max(np.where(acc, dlt, 0.0)) < 1e-5:
-                break
-        return chi, p
+    lo5 = np.array([PHI_LO[0], PHI_LO[1], PHI_LO[2], -1.5, -2.0], dtype=np.float64)
+    hi5 = np.array([PHI_HI[0], PHI_HI[1], PHI_HI[2], -0.5,  1.0], dtype=np.float64)
+    init_a = np.array([0.31, 0.675, 0.02235, -0.85, -0.50], dtype=np.float64)
+    init_b = np.array([0.31, 0.675, 0.02235, -1.00,  0.00], dtype=np.float64)
 
     rng = np.random.default_rng(seed)
     out = {}
     for name, ph in phi_stars.items():
-        phi_s = np.array(ph)
-        _, b0, g0, c0, _ = jl.forward_batch(np.array([-1.0]), np.array([0.0]), phi_s[None, :])
-        v0 = u31._Q @ g0[0]
-        eb = (L_b @ rng.standard_normal((nb, n_null))).T
-        ev = (L_Q @ rng.standard_normal((r_sn, n_null))).T
-        ec = (L_c @ rng.standard_normal((3, n_null))).T
-        zb = (L_b @ rng.standard_normal((nb, n_null))).T
-        zv = (L_Q @ rng.standard_normal((r_sn, n_null))).T
-        zc = (L_c @ rng.standard_normal((3, n_null))).T
+        phi_s = np.array(ph, dtype=np.float64)
+        m0_true, _ = cert.eval_m(phi_s[None, :])
+        eps_u = rng.standard_normal((n_null, r_tot))
+        z_u = rng.standard_normal((n_null, r_tot))
+        y1 = m0_true + eps_u + tau * z_u
+        y2 = m0_true + eps_u - (1.0 / tau) * z_u
 
-        b1 = b0 + eb + tau * zb; b2 = b0 + eb - (1.0 / tau) * zb
-        v1 = v0 + ev + tau * zv; v2 = v0 + ev - (1.0 / tau) * zv
-        c1 = c0 + ec + tau * zc; c2 = c0 + ec - (1.0 / tau) * zc
-        c0_s1 = np.einsum("mi,ij,mj->m", v1, Q_pinv, v1)
-        c0_s2 = np.einsum("mi,ij,mj->m", v2, Q_pinv, v2)
+        # Certified global null denominator on D2 over ALL of closed Phi (zero knowledge of phi_s!)
+        c2_n, c2_ub, _ = cert.certify_batch(y2, tol=5e-3)
+        c2_at_true = np.sum((y2 - m0_true) ** 2, axis=1)
+        cert_viol = int(np.sum(c2_n > c2_at_true + 1e-12))
+        assert cert_viol == 0, f"Certified lower bound violated at {name}: {cert_viol} cases"
 
-        # Denominator on D2 (2 starts incl. phi_s so we never underestimate sup_phi L2!)
-        c2_na, _ = slv(np.array([0.31, 0.675, 0.02235, -1.0, 0.0]), b2, v2, c0_s2, c2, [0, 1, 2])
-        c2_nb, _ = slv(np.concatenate([phi_s, [-1.0, 0.0]]), b2, v2, c0_s2, c2, [0, 1, 2])
-        c2_n = np.minimum(c2_na, c2_nb)
-
-        # Numerator on D1 ONLY (strictly fixed data-independent starts!)
-        c1_a, p1_a = slv(np.array([0.31, 0.675, 0.02235, -0.85, -0.50]), b1, v1, c0_s1, c1, [0, 1, 2, 3, 4])
-        c1_b, p1_b = slv(np.array([0.31, 0.675, 0.02235, -1.00,  0.00]), b1, v1, c0_s1, c1, [0, 1, 2, 3, 4])
+        # Strictly per-draw independent training fit on D1 ONLY (fixed data-independent starts)
+        c1_a, p1_a = solve_d1_indep(jl, y1, init_a, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv, max_iter=30)
+        c1_b, p1_b = solve_d1_indep(jl, y1, init_b, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv, max_iter=30)
         p1 = np.where((c1_b < c1_a)[:, None], p1_b, p1_a)
 
-        c2_a = ev_m(p1, b2, v2, c0_s2, c2)[0]
+        m2_alt, inv2 = _eval_whitened_model_batch(jl, p1, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+        c2_a = np.where(inv2, np.inf, np.sum((m2_alt - y2) ** 2, axis=1))
         es = np.exp(-0.5 * (c2_a - c2_n) / s2)
         out[name] = {
             "phi_star": ph,
@@ -606,10 +563,123 @@ def fission_null_audit(bao_dir: Path, sn_dir: Path, n_null: int = 1000, seed: in
             "E_fiss_se": float(np.std(es, ddof=1) / np.sqrt(n_null)),
             "P_ge_20": float(np.mean(es >= 20.0)),
             "max_E": float(np.max(es)),
+            "cert_viol_count": cert_viol,
+            "cert_gap_median": float(np.median(c2_ub - c2_n)),
         }
         print(f"  {name:17s} (N={n_null}): E[E_fiss]={np.mean(es):.4f}±{np.std(es,ddof=1)/np.sqrt(n_null):.4f} | "
-              f"P(>=20)={np.mean(es>=20):.4f} | max={np.max(es):.2f}", flush=True)
+              f"P(>=20)={np.mean(es>=20):.4f} | max={np.max(es):.2f} | cert_viol={cert_viol}", flush=True)
     return out
+
+
+def certifier_and_independence_audit(bao_dir: Path, sn_dir: Path):
+    """Dedicated audit of:
+      1. Reviewer corner test case: DR2 + Union3.1 UNITY1.7 + CamSpec_PR4 at null mean (0.18, 0.52, 0.019),
+         4 focused draws, seed 123 (verifies cert_lb <= ub <= chi2_at_corner for every draw).
+      2. All 8 corners of closed Phi = [0.18, 0.50] x [0.52, 0.85] x [0.019, 0.025].
+      3. SN-only residual h dependence across all SN samples (cert_lb <= inf_{Om, h in Phi} chi2_SN).
+      4. Bit-for-bit per-draw training independence (M=1 vs M=20 antithetic batch AND partner perturbation).
+      5. Unclipped defensive-mixture importance weights bounded by 1/beta = 20 and unbiased on analytic test.
+    """
+    dr2 = load_desi("DR2", bao_dir)
+    sns = load_all_sn(sn_dir)
+    cmb = load_all_cmb()["CamSpec_PR4"]
+    u31 = sns["Union3.1"]
+    jl_c = JointLikelihood(dr2, u31, cmb)
+    cert = get_null_certifier(jl_c)
+
+    # 1. Exact reviewer corner case
+    phi_rev = np.array([0.18, 0.52, 0.019])
+    _, b0, g0, c0, _ = jl_c.forward_batch(np.array([-1.0]), np.array([0.0]), phi_rev[None, :])
+    jl_c.bao_val = b0[0].copy()
+    jl_c.sn_y_red = (u31._B @ g0[0]).copy()
+    jl_c.cmb_mean = c0[0].copy()
+    r_rev = eval_fission_evalue(
+        jl_c, tau=TAU_CANONICAL, n_draws=4, seed=123, mode="focused_is",
+        box=BOX_PRIORS["Default"], verify_lbfgs=True, return_details=True,
+    )
+    m_rev, _ = cert.eval_m(phi_rev[None, :])
+    feas_rev = np.sum((m_rev - r_rev["y2_all"]) ** 2, axis=1)
+    assert np.all(r_rev["c2_null_cert"] <= feas_rev + 1e-12)
+    rev_draws = [
+        {"draw": m, "cert_lb": float(r_rev["c2_null_cert"][m]), "ub": float(r_rev["c2_null_ub"][m]),
+         "chi2_at_corner": float(feas_rev[m])}
+        for m in range(4)
+    ]
+
+    # 2. All 8 corners of closed Phi
+    corners_ok = []
+    for i in range(8):
+        pc = np.array([PHI_LO[0] if i & 1 else PHI_HI[0], PHI_LO[1] if i & 2 else PHI_HI[1], PHI_LO[2] if i & 4 else PHI_HI[2]])
+        _, bc, gc, cc, _ = jl_c.forward_batch(np.array([-1.0]), np.array([0.0]), pc[None, :])
+        jl_c.bao_val = bc[0].copy()
+        jl_c.sn_y_red = (u31._B @ gc[0]).copy()
+        jl_c.cmb_mean = cc[0].copy()
+        rr = eval_fission_evalue(jl_c, tau=TAU_CANONICAL, n_draws=4, seed=100 + i, mode="focused_is", return_details=True)
+        mc, _ = cert.eval_m(pc[None, :])
+        cf = np.sum((mc - rr["y2_all"]) ** 2, axis=1)
+        assert np.all(rr["c2_null_cert"] <= cf + 1e-12)
+        corners_ok.append({
+            "corner": pc.tolist(),
+            "max_cert_minus_feas": float(np.max(rr["c2_null_cert"] - cf)),
+            "max_gap": float(rr["cert_gap_max"]),
+        })
+
+    # 3. SN-only residual h dependence across all 5 headline SN samples
+    sn_h_checks = {}
+    for sname in ["Pantheon+", "DES-Dovekie", "Union3.1", "Union3", "DESY5"]:
+        sn = sns[sname]
+        jls = JointLikelihood(None, sn, None)
+        cs = get_null_certifier(jls)
+        ys = cs.whiten_obs(jls)
+        clb_s, ub_s, p_s = cs.certify_batch(ys[None, :], tol=1e-3)
+        c_perp = float(sn._c0 - sn._v @ (cs.Q_pinv @ sn._v))
+        # Compare against 1D fixed-h=0.70, h=0.52, and h=0.85 optima
+        r07 = minimize(lambda x: sn.chi2(x[0], -1.0, 0.0, h=0.70), [0.33], bounds=[(0.18, 0.50)], method="L-BFGS-B")
+        r52 = minimize(lambda x: sn.chi2(x[0], -1.0, 0.0, h=0.52), [0.33], bounds=[(0.18, 0.50)], method="L-BFGS-B")
+        r85 = minimize(lambda x: sn.chi2(x[0], -1.0, 0.0, h=0.85), [0.33], bounds=[(0.18, 0.50)], method="L-BFGS-B")
+        best_grid = min(float(r07.fun), float(r52.fun), float(r85.fun))
+        cert_full = float(clb_s[0] + c_perp)
+        assert cert_full <= best_grid + 1e-9
+        sn_h_checks[sname] = {
+            "chi2_h052": float(r52.fun),
+            "chi2_h070": float(r07.fun),
+            "chi2_h085": float(r85.fun),
+            "cert_lb_2D_Om_h": cert_full,
+            "ub_2D_Om_h": float(ub_s[0] + c_perp),
+            "best_Om_h": [float(p_s[0, 0]), float(p_s[0, 1])],
+        }
+
+    # 4. Bit-for-bit per-draw training independence (M=1 vs M=20 AND partner perturbation)
+    jl_real = JointLikelihood(dr2, u31, cmb)
+    r20 = eval_fission_evalue(jl_real, tau=TAU_CANONICAL, n_draws=20, seed=777, mode="focused_is", return_details=True)
+    lo5 = np.array([PHI_LO[0], PHI_LO[1], PHI_LO[2], -1.5, -2.0], dtype=np.float64)
+    hi5 = np.array([PHI_HI[0], PHI_HI[1], PHI_HI[2], -0.5,  1.0], dtype=np.float64)
+    init_a = np.array([0.31, 0.675, 0.02235, -0.85, -0.50], dtype=np.float64)
+    init_b = np.array([0.31, 0.675, 0.02235, -1.00,  0.00], dtype=np.float64)
+    max_solo_diff = 0.0
+    for m in [0, 1, 9, 10, 19]:
+        ca, pa = solve_d1_indep(jl_real, r20["y1_all"][m:m + 1], init_a, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+        cb, pb = solve_d1_indep(jl_real, r20["y1_all"][m:m + 1], init_b, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+        p_solo = pb[0] if cb[0] < ca[0] else pa[0]
+        max_solo_diff = max(max_solo_diff, float(np.max(np.abs(p_solo - r20["p1_d1"][m]))))
+    y1_pert = r20["y1_all"].copy()
+    y1_pert[1:] += 10.0 * np.random.default_rng(9999).standard_normal(y1_pert[1:].shape)
+    _, pa_pert = solve_d1_indep(jl_real, y1_pert, init_a, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+    _, pa_orig = solve_d1_indep(jl_real, r20["y1_all"], init_a, [0, 1, 2, 3, 4], lo5, hi5, None, cert.Lb_inv, cert.L_Q, cert.Lc_inv)
+    partner_pert_diff = float(np.max(np.abs(pa_pert[0] - pa_orig[0])))
+    assert max_solo_diff == 0.0 and partner_pert_diff == 0.0
+    max_log_iw = float(np.max(r20["log_iw"]))
+    assert max_log_iw <= np.log(1.0 / DEFENSIVE_BETA) + 1e-12
+
+    return {
+        "reviewer_corner_018_052_0019_seed123": rev_draws,
+        "all_8_corners_certified": corners_ok,
+        "sn_only_residual_h_certified": sn_h_checks,
+        "max_solo_vs_antithetic_batch_diff": max_solo_diff,
+        "partner_perturbed_diff": partner_pert_diff,
+        "max_log_iw_observed": max_log_iw,
+        "defensive_beta_ceiling_log": float(np.log(1.0 / DEFENSIVE_BETA)),
+    }
 
 
 def double_count_demo(bao_dir: Path, n_mc: int = 20000, seed: int = 999):
@@ -785,9 +855,12 @@ def ui_null_check(bao_dir: Path, sn_dir: Path, n_mc: int = 80, seed: int = 777):
         _, p_cs = jl_cs.profile_all_5d(x0=np.array([0.315, 0.674, 0.02237, -1.0, 0.0]))
         jl_b = JointLikelihood(dr2, None, None)
         jl_b.bao_val = yb
-        c_alt = jl_b.chi2(*p_cs)
-        c_nul, _ = jl_b.profile_phi(-1.0, 0.0, x0=np.array([0.315, 0.674, 0.02237]), tight=True)
-        es.append(float(np.exp(np.clip(-0.5 * (c_alt - c_nul), -50, 50))))
+        cert_b = get_null_certifier(jl_b)
+        y_bw = cert_b.whiten_obs(jl_b)
+        c_nul = float(cert_b.certify_batch(y_bw[None, :], tol=2e-3)[0][0])
+        m_ba, inv_ba = _eval_whitened_model_batch(jl_b, p_cs[None, :], cert_b.Lb_inv, None, None)
+        c_alt = np.inf if inv_ba[0] else float(np.sum((m_ba[0] - y_bw) ** 2))
+        es.append(float(np.exp(-0.5 * (c_alt - c_nul))))
     es = np.array(es)
     return {"n_mc": n_mc, "mean": float(np.mean(es)), "se": float(np.std(es, ddof=1) / np.sqrt(n_mc)), "p_ge_20": float(np.mean(es >= 20.0))}
 
@@ -814,8 +887,15 @@ def main():
     print(f"\n=== 3. Quantifying R_mix_PLR & R_prod_indep null-expectation excess (> 1) (n_is={args.n_is}) ===", flush=True)
     plr_viol = plr_violation_audit(Path(args.bao_dir), Path(args.sn_dir), n_is=args.n_is)
 
-    print(f"\n=== 4. Empirical null audit of PRIMARY proved E_fiss across 6 phi* (N={args.n_null}) ===", flush=True)
+    print(f"\n=== 4. Empirical null audit of PRIMARY proved E_fiss across 7 phi* (N={args.n_null}) ===", flush=True)
     fiss_null = fission_null_audit(Path(args.bao_dir), Path(args.sn_dir), n_null=args.n_null)
+
+    print("\n=== 4b. Certified global denominator, SN residual-h, & per-draw independence audit ===", flush=True)
+    cert_indep = certifier_and_independence_audit(Path(args.bao_dir), Path(args.sn_dir))
+    print("  Reviewer corner (0.18,0.52,0.019) draw 0:", cert_indep["reviewer_corner_018_052_0019_seed123"][0], flush=True)
+    print("  Solo vs batch training diff:", cert_indep["max_solo_vs_antithetic_batch_diff"],
+          "| partner-perturbed diff:", cert_indep["partner_perturbed_diff"],
+          "| max_log_iw:", round(cert_indep["max_log_iw_observed"], 4), flush=True)
 
     print("\n=== 5. BF_narrow failure & E_mix_prof_broad bound ===", flush=True)
     bfn = bf_narrow_and_prof_demo(Path(args.bao_dir), Path(args.sn_dir))
@@ -834,6 +914,7 @@ def main():
         "linear_jacobian_theorem": lin,
         "plr_violation_audit": plr_viol,
         "fission_null_audit": fiss_null,
+        "certifier_and_independence_audit": cert_indep,
         "bf_narrow_and_prof_audit": bfn,
         "double_count_demo": dc,
         "ui_null_check": ui_nc,
