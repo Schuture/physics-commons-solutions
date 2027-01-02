@@ -462,11 +462,15 @@ def run_part2_vpb() -> dict:
                         elif Pi_tot_arr[i] < 0 and Pi_tot_arr[i + 1] < 0:
                             li = ((h_use[i + 1] - h_use[i]) / np.log(abs(Pi_tot_arr[i]) / abs(Pi_tot_arr[i + 1]))) / lD
                             neg_ivs.append({"h_lo": round(float(h_use[i]), 2), "h_hi": round(float(h_use[i + 1]), 2), "abs_lam_over_lD": float(li)})
-                    high_salt_aligned_vpb[f"c{c_M}_ew{ew_label}_{mlabel}"] = {
+                    entry = {
                         "h_nm": h_use, "Pi_tot": Pi_tot_arr, "Pi_fl": np.array(Pis_fl),
                         "y_mid": np.array(Ymids), "all_converged": bool(all(Convs)),
                         "pos_intervals": pos_ivs, "neg_intervals": neg_ivs,
                     }
+                    if mlabel.startswith("M3"):
+                        entry["fit_3p2_3p8_over_lD"] = fit_window_lambda(h_use, Pi_tot_arr, 3.2 - 1e-9, 3.8 + 1e-9) / lD
+                        entry["fit_3p4_3p8_over_lD"] = fit_window_lambda(h_use, Pi_tot_arr, 3.4 - 1e-9, 3.8 + 1e-9) / lD
+                    high_salt_aligned_vpb[f"c{c_M}_ew{ew_label}_{mlabel}"] = entry
                 else:
                     sc = scan_vpb_aniso(
                         h_use, c_M, model=mname, eps_w=ew, bc="CC", sigma_e_nm2=sig,
@@ -499,7 +503,9 @@ def run_part2_vpb() -> dict:
                     far_lo = 3.0 if c_M == 3.0 else 3.2
                 elif c_M >= 3.0 and mlabel == "M1b_graphene_iso_dead":
                     far_lo = 2.8 if c_M == 3.0 else 2.8
-                lam_fit_far = fit_window_lambda(h_use, Pi_for_fit, far_lo, float(h_use[-1]))
+                # Small boundary tolerance (1e-9) avoids IEEE-754 exclusion of arange endpoints
+                # such as 3.1999999999999997 < 3.2 in the 4 M M3/M3b 3.2-3.8 nm four-point fit.
+                lam_fit_far = fit_window_lambda(h_use, Pi_for_fit, far_lo - 1e-9, float(h_use[-1]) + 1e-9)
                 # Also fit attractive (negative) branch for localized profiles if >=3 negative points exist
                 neg_mask = np.isfinite(Pi_for_fit) & (Pi_for_fit < -1e-280)
                 lam_fit_neg = float("nan")

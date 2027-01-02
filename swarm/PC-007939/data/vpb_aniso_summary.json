@@ -919,7 +919,7 @@
       "c_pair_over_cr_first": 0.14417119026710237,
       "c_pair_over_cr_mid": 0.45044759019766584,
       "fit_all_over_lD": 1.4158318768799654,
-      "fit_far_over_lD": 1.0198086945137712,
+      "fit_far_over_lD": 1.0354535650131014,
       "fit_neg_over_lD": 0.6532063424087168,
       "lam_tot_over_lD_2nm": null,
       "lam_tot_over_lD_3nm": 1.879300778305881,
@@ -939,7 +939,7 @@
       "c_pair_over_cr_first": 0.038423710982705216,
       "c_pair_over_cr_mid": 0.37515225099418076,
       "fit_all_over_lD": 1.0857057950389155,
-      "fit_far_over_lD": 1.0053036030427271,
+      "fit_far_over_lD": 1.0088282960338448,
       "fit_neg_over_lD": null,
       "lam_tot_over_lD_2nm": null,
       "lam_tot_over_lD_3nm": 1.0545234096347804,
@@ -999,7 +999,7 @@
       "c_pair_over_cr_first": 0.14417859477154327,
       "c_pair_over_cr_mid": 0.45045205768778845,
       "fit_all_over_lD": 1.4160160196312688,
-      "fit_far_over_lD": 1.0198076652478967,
+      "fit_far_over_lD": 1.035454992080657,
       "fit_neg_over_lD": 0.6532086129568458,
       "lam_tot_over_lD_2nm": null,
       "lam_tot_over_lD_3nm": 1.8797931909719139,
@@ -1490,7 +1490,9 @@
           "h_hi": 2.4,
           "abs_lam_over_lD": 0.49560768618718815
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.012507629255618,
+      "fit_3p4_3p8_over_lD": 1.0071236945168855
     },
     "c3.0_ew4.0_M3b_fumagalli_iso": {
       "h_nm": [
@@ -1594,7 +1596,9 @@
           "h_hi": 2.2,
           "abs_lam_over_lD": 0.4716211693365381
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.00454977855691,
+      "fit_3p4_3p8_over_lD": 1.0026832185770764
     },
     "c3.0_ewmatched_M0_bulk": {
       "h_nm": [
@@ -1937,7 +1941,9 @@
           "h_hi": 2.4,
           "abs_lam_over_lD": 0.4956208957905117
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.0125084693847566,
+      "fit_3p4_3p8_over_lD": 1.0071240494999565
     },
     "c4.0_ew4.0_M0_bulk": {
       "h_nm": [
@@ -2402,7 +2408,9 @@
           "h_hi": 2.6,
           "abs_lam_over_lD": 0.5804557190338143
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.0354535650131014,
+      "fit_3p4_3p8_over_lD": 1.0198086945137712
     },
     "c4.0_ew4.0_M3b_fumagalli_iso": {
       "h_nm": [
@@ -2506,7 +2514,9 @@
           "h_hi": 2.4,
           "abs_lam_over_lD": 0.4579344286113659
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.0088282960338448,
+      "fit_3p4_3p8_over_lD": 1.0053036030427271
     },
     "c4.0_ewmatched_M0_bulk": {
       "h_nm": [
@@ -2849,7 +2859,9 @@
           "h_hi": 2.6,
           "abs_lam_over_lD": 0.5804667056802804
         }
-      ]
+      ],
+      "fit_3p2_3p8_over_lD": 1.035454992080657,
+      "fit_3p4_3p8_over_lD": 1.0198076652478967
     }
   },
   "epar_ablation": [

@@ -263,6 +263,184 @@ for c_M, hs_cp, dz_cp, km_cp, hlo_cp, hhi_cp in [
         print(f"  CP c={c_M:.1f} {m:22s}: conv={all(convs)}, fit_far={fit_pos:.4f}, last_iv={last_iv:.4f}, fit_neg={fit_neg:.4f}")
 out["cp_vpb_controls"] = cp_vpb_controls
 
+# 10. 3-4 M M1_graphene_smooth sign-stability & endpoint refinement audit
+print("\n=== [10] 3-4 M M1_graphene_smooth sign-stability & endpoint refinement ===")
+m1_endpoint_refinement = {}
+hs_m1_full = np.round(np.arange(1.4, 3.61, 0.2), 6)
+for c_M in [3.0, 4.0]:
+    eb = eps_bulk_gp(c_M, "NaCl"); lD = debye_nm(c_M, eb)
+    k_base = max(80.0, 12.0 / lD)
+    # Full sweep at dz=0.005, n_k=96, k_max=160
+    sw_pi, sw_fl, sw_ym, sw_conv = [], [], [], []
+    for h in hs_m1_full:
+        r = solve_vpb_aniso(float(h), c_M, model="M1_graphene_smooth", eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                            n_z=int(round(h / 0.005)), n_k=96, k_max=160.0, width_nm=0.05,
+                            tol_scf=1e-11, mix=0.10, max_iter=1200)
+        sw_pi.append(r["Pi_tot"]); sw_fl.append(r["Pi_fl"]); sw_ym.append(r["y_mid"]); sw_conv.append(r["converged"])
+    sw_pi_arr = np.array(sw_pi)
+    neg_h = hs_m1_full[sw_pi_arr < 0]
+    fit_neg_1p8_3p4 = float(fit_window_lambda(hs_m1_full, np.where(sw_pi_arr < 0, -sw_pi_arr, np.nan), 1.8, 3.4) / lD)
+    fit_neg_1p8_3p2 = float(fit_window_lambda(hs_m1_full, np.where(sw_pi_arr < 0, -sw_pi_arr, np.nan), 1.8, 3.2) / lD)
+    fit_neg_2p0_3p4 = float(fit_window_lambda(hs_m1_full, np.where(sw_pi_arr < 0, -sw_pi_arr, np.nan), 2.0, 3.4) / lD)
+    fit_neg_1p8_3p6 = float(fit_window_lambda(hs_m1_full, np.where(sw_pi_arr < 0, -sw_pi_arr, np.nan), 1.8, 3.6) / lD) if c_M == 4.0 else float("nan")
+    print(f"  c={c_M:.1f} M sweep (dz=0.005,nk=96,km=160): conv={all(sw_conv)}, neg_h={neg_h.tolist()}, "
+          f"fit_neg(1.8-3.4)={fit_neg_1p8_3p4:.4f}, fit_neg(2.0-3.4)={fit_neg_2p0_3p4:.4f}")
+    # Multi-resolution endpoint table
+    fine_mix = 0.10 if c_M == 3.0 else 0.03
+    fine_it = 1200 if c_M == 3.0 else 2500
+    cfgs = [
+        (0.01, 72, k_base, 0.10, 900),
+        (0.01, 96, 160.0, 0.10, 1200),
+        (0.005, 96, 160.0, 0.10, 1200),
+        (0.005, 128, 240.0, 0.10, 1200),
+        (0.005, 144, 320.0, 0.10, 1200),
+        (0.0025, 96, 160.0, fine_mix, fine_it),
+        (0.0025, 128, 320.0, fine_mix, fine_it),
+    ]
+    endpoints = {}
+    for h in [1.4, 1.6, 1.8, 3.4, 3.6]:
+        rows_h = []
+        for dz, nk, km, mx, mi in cfgs:
+            r = solve_vpb_aniso(float(h), c_M, model="M1_graphene_smooth", eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                                n_z=int(round(h / dz)), n_k=nk, k_max=km, width_nm=0.05,
+                                tol_scf=1e-11, mix=mx, max_iter=mi)
+            rows_h.append({
+                "dz_nm": dz, "n_k": nk, "k_max": round(km, 2),
+                "Pi_tot": r["Pi_tot"], "Pi_fl": r["Pi_fl"], "y_mid": r["y_mid"],
+                "converged": r["converged"], "iters": r["iters"],
+            })
+        endpoints[f"h{h:.1f}"] = rows_h
+        signs = ["+" if row["Pi_tot"] > 0 else "-" for row in rows_h]
+        pis_fmt = [f"{row['Pi_tot']:+.2e}" for row in rows_h]
+        print(f"    c={c_M:.1f} M h={h:.1f}: signs={''.join(signs)}, Pi_tot={pis_fmt}")
+
+    # Continuum-diagonal & ultra-fine (dz=0.00125 nm, k_max=640 nm^-1) endpoint checks
+    cont_cfgs = (
+        [
+            (1.6, 0.00125, 160, 640.0, 0.03, 2500),
+            (3.4, 0.0025,  144, 640.0, 0.10, 1200),
+            (3.4, 0.00125,  96, 160.0, 0.10, 1200),
+            (3.4, 0.00125, 128, 320.0, 0.03, 2500),
+            (3.4, 0.00125, 160, 640.0, 0.03, 2500),
+            (3.6, 0.0025,  144, 640.0, 0.10, 1200),
+            (3.6, 0.00125,  96, 160.0, 0.10, 1200),
+            (3.6, 0.00125, 128, 320.0, 0.03, 2500),
+            (3.6, 0.00125, 160, 640.0, 0.03, 2500),
+        ] if c_M == 3.0 else [
+            (1.4, 0.0025,  160, 640.0, 0.03, 2500),
+            (1.6, 0.0025,  160, 640.0, 0.03, 2500),
+            (1.6, 0.00125,  96, 160.0, 0.02, 4000),
+            (1.6, 0.00125, 160, 640.0, 0.02, 4000),
+            (1.8, 0.0025,  160, 640.0, 0.03, 2500),
+            (3.4, 0.0025,  160, 640.0, 0.03, 2500),
+            (3.6, 0.0025,  160, 640.0, 0.03, 2500),
+            (3.6, 0.00125,  96, 160.0, 0.02, 4000),
+        ]
+    )
+    cont_rows = []
+    for h, dz, nk, km, mx, mi in cont_cfgs:
+        r = solve_vpb_aniso(float(h), c_M, model="M1_graphene_smooth", eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                            n_z=int(round(h / dz)), n_k=nk, k_max=km, width_nm=0.05,
+                            tol_scf=1e-11, mix=mx, max_iter=mi)
+        row_c = {
+            "h_nm": h, "dz_nm": dz, "n_k": nk, "k_max": km,
+            "Pi_tot": r["Pi_tot"], "Pi_fl": r["Pi_fl"], "y_mid": r["y_mid"],
+            "converged": r["converged"], "iters": r["iters"],
+        }
+        cont_rows.append(row_c)
+        print(f"    cont c={c_M:.1f} M h={h:.1f} dz={dz:.5f} nk={nk} km={km:.0f}: Pi_tot={r['Pi_tot']:+.4e} conv={r['converged']}({r['iters']})", flush=True)
+
+    m1_endpoint_refinement[f"c{c_M}"] = {
+        "c_M": c_M, "lambda_D_nm": round(lD, 5),
+        "sweep_dz005_nk96_km160": {
+            "h_nm": hs_m1_full.tolist(), "Pi_tot": sw_pi, "Pi_fl": sw_fl, "y_mid": sw_ym,
+            "all_converged": bool(all(sw_conv)),
+            "neg_h_nm": neg_h.tolist(),
+            "fit_neg_1p8_3p4_over_lD": fit_neg_1p8_3p4,
+            "fit_neg_1p8_3p2_over_lD": fit_neg_1p8_3p2,
+            "fit_neg_2p0_3p4_over_lD": fit_neg_2p0_3p4,
+            "fit_neg_1p8_3p6_over_lD": None if np.isnan(fit_neg_1p8_3p6) else fit_neg_1p8_3p6,
+        },
+        "endpoints": endpoints,
+        "continuum_diagonal": cont_rows,
+    }
+out["m1_highsalt_endpoint_refinement"] = m1_endpoint_refinement
+
+# 11. Refined 3-4 M M3_fumagalli_aniso vs M3b_fumagalli_iso pair checks
+print("\n=== [11] Refined 3.0 & 4.0 M M3 vs M3b comparisons ===")
+lD4 = debye_nm(4.0, eps_bulk_gp(4.0, "NaCl"))
+hs_m3_4 = np.array([3.2, 3.4, 3.6, 3.8])
+m3_4M_refined = {}
+for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+    pis, convs = [], []
+    for h in hs_m3_4:
+        r = solve_vpb_aniso(float(h), 4.0, model=m, eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                            n_z=int(round(h / 0.005)), n_k=96, k_max=160.0, width_nm=0.05,
+                            tol_scf=1e-11, mix=0.10, max_iter=900)
+        pis.append(r["Pi_tot"]); convs.append(r["converged"])
+    pis_arr = np.array(pis)
+    f4 = float(fit_window_lambda(hs_m3_4, pis_arr, 3.2, 3.8) / lD4)
+    f3 = float(fit_window_lambda(hs_m3_4, pis_arr, 3.4, 3.8) / lD4)
+    iv = float((0.2 / np.log(pis_arr[2] / pis_arr[3])) / lD4)
+    m3_4M_refined[m] = {
+        "h_nm": hs_m3_4.tolist(), "Pi_tot": pis, "all_converged": bool(all(convs)),
+        "fit_3p2_3p8_over_lD": f4, "fit_3p4_3p8_over_lD": f3, "iv_3p6_3p8_over_lD": iv,
+    }
+    print(f"  4.0 M (dz=0.005,km=160) {m:20s}: conv={all(convs)}, fit(3.2-3.8)={f4:.5f}, fit(3.4-3.8)={f3:.5f}, iv(3.6-3.8)={iv:.5f}")
+a4, b4 = m3_4M_refined["M3_fumagalli_aniso"], m3_4M_refined["M3b_fumagalli_iso"]
+m3_4M_refined["rel_diff_3p2_3p8_pct"] = abs(a4["fit_3p2_3p8_over_lD"] - b4["fit_3p2_3p8_over_lD"]) / b4["fit_3p2_3p8_over_lD"] * 100.0
+m3_4M_refined["rel_diff_3p4_3p8_pct"] = abs(a4["fit_3p4_3p8_over_lD"] - b4["fit_3p4_3p8_over_lD"]) / b4["fit_3p4_3p8_over_lD"] * 100.0
+m3_4M_refined["rel_diff_3p6_3p8_pct"] = abs(a4["iv_3p6_3p8_over_lD"] - b4["iv_3p6_3p8_over_lD"]) / b4["iv_3p6_3p8_over_lD"] * 100.0
+
+# Further refined 4 M check (dz=0.0025, n_k=128, k_max=240) and 3 M check (dz=0.005, n_k=96, k_max=160)
+m3_4M_dz0025 = {}
+for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+    pis, convs = [], []
+    for h in hs_m3_4:
+        r = solve_vpb_aniso(float(h), 4.0, model=m, eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                            n_z=int(round(h / 0.0025)), n_k=128, k_max=240.0, width_nm=0.05,
+                            tol_scf=1e-11, mix=0.10, max_iter=1200)
+        pis.append(r["Pi_tot"]); convs.append(r["converged"])
+    pis_arr = np.array(pis)
+    f4 = float(fit_window_lambda(hs_m3_4, pis_arr, 3.2, 3.8) / lD4)
+    f3 = float(fit_window_lambda(hs_m3_4, pis_arr, 3.4, 3.8) / lD4)
+    iv = float((0.2 / np.log(pis_arr[2] / pis_arr[3])) / lD4)
+    m3_4M_dz0025[m] = {
+        "h_nm": hs_m3_4.tolist(), "Pi_tot": pis, "all_converged": bool(all(convs)),
+        "fit_3p2_3p8_over_lD": f4, "fit_3p4_3p8_over_lD": f3, "iv_3p6_3p8_over_lD": iv,
+    }
+    print(f"  4.0 M (dz=0.0025,km=240) {m:19s}: conv={all(convs)}, fit(3.2-3.8)={f4:.5f}, fit(3.4-3.8)={f3:.5f}, iv(3.6-3.8)={iv:.5f}")
+a4f, b4f = m3_4M_dz0025["M3_fumagalli_aniso"], m3_4M_dz0025["M3b_fumagalli_iso"]
+m3_4M_dz0025["rel_diff_3p2_3p8_pct"] = abs(a4f["fit_3p2_3p8_over_lD"] - b4f["fit_3p2_3p8_over_lD"]) / b4f["fit_3p2_3p8_over_lD"] * 100.0
+m3_4M_dz0025["rel_diff_3p4_3p8_pct"] = abs(a4f["fit_3p4_3p8_over_lD"] - b4f["fit_3p4_3p8_over_lD"]) / b4f["fit_3p4_3p8_over_lD"] * 100.0
+m3_4M_dz0025["rel_diff_3p6_3p8_pct"] = abs(a4f["iv_3p6_3p8_over_lD"] - b4f["iv_3p6_3p8_over_lD"]) / b4f["iv_3p6_3p8_over_lD"] * 100.0
+m3_4M_refined["dz0025_nk128_km240"] = m3_4M_dz0025
+
+lD3 = debye_nm(3.0, eps_bulk_gp(3.0, "NaCl"))
+hs_m3_3 = np.array([3.0, 3.2, 3.4, 3.6, 3.8])
+m3_3M_refined = {}
+for m in ["M3_fumagalli_aniso", "M3b_fumagalli_iso"]:
+    pis, convs = [], []
+    for h in hs_m3_3:
+        r = solve_vpb_aniso(float(h), 3.0, model=m, eps_w=4.0, bc="CC", sigma_e_nm2=-0.250,
+                            n_z=int(round(h / 0.005)), n_k=96, k_max=160.0, width_nm=0.05,
+                            tol_scf=1e-11, mix=0.10, max_iter=900)
+        pis.append(r["Pi_tot"]); convs.append(r["converged"])
+    pis_arr = np.array(pis)
+    f5 = float(fit_window_lambda(hs_m3_3, pis_arr, 3.0, 3.8) / lD3)
+    iv = float((0.2 / np.log(pis_arr[3] / pis_arr[4])) / lD3)
+    m3_3M_refined[m] = {
+        "h_nm": hs_m3_3.tolist(), "Pi_tot": pis, "all_converged": bool(all(convs)),
+        "fit_3p0_3p8_over_lD": f5, "iv_3p6_3p8_over_lD": iv,
+    }
+    print(f"  3.0 M (dz=0.005,km=160) {m:20s}: conv={all(convs)}, fit(3.0-3.8)={f5:.5f}, iv(3.6-3.8)={iv:.5f}")
+a3r, b3r = m3_3M_refined["M3_fumagalli_aniso"], m3_3M_refined["M3b_fumagalli_iso"]
+m3_3M_refined["rel_diff_3p0_3p8_pct"] = abs(a3r["fit_3p0_3p8_over_lD"] - b3r["fit_3p0_3p8_over_lD"]) / b3r["fit_3p0_3p8_over_lD"] * 100.0
+m3_3M_refined["rel_diff_3p6_3p8_pct"] = abs(a3r["iv_3p6_3p8_over_lD"] - b3r["iv_3p6_3p8_over_lD"]) / b3r["iv_3p6_3p8_over_lD"] * 100.0
+
+out["m3_4M_refined"] = m3_4M_refined
+out["m3_3M_refined"] = m3_3M_refined
+
 with open(os.path.join(DATA_DIR, "convergence_extra.json"), "w") as f:
     json.dump(out, f, indent=2)
 print("wrote data/convergence_extra.json")
