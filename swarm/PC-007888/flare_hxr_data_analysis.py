@@ -14,7 +14,8 @@ Revised after Review Round 1:
      nulls: single/multi-FRED (Gaussian rise + exponential decay, min rise
      tr >= 1.0 s and tr >= 0.5 s) and C^infty-smooth single/multi-Norris (2005)
      superpositions (up to 12 pulses, n_surr = 199), plus SymPy-verified exact
-     unbiased residual structure functions. Validated against sharp 2 s/30 s
+     unbiased residual structure functions for fixed (data-independent) profiles
+     (applied descriptively to in-sample Multi-Norris fits). Validated against sharp 2 s/30 s
      FREDs, slow 20 s/55 s FREDs, 3-pulse smooth FREDs, and out-of-family sharp
      lognormal, Norris, and power-law-decay pulses, then rerun on all 54 flares.
   3. Redoes Solar Orbiter STIX L1 SCI cross-validation strictly on flares from
@@ -23,10 +24,11 @@ Revised after Review Round 1:
      window fallback that inflated 2410250728 and 2411060304), adding matched
      smooth-pulse null checks and cross-spacecraft residual correlations.
 
-Outputs strict RFC-8259 JSON/CSV into this script's directory (submission/):
+Outputs strict RFC-8259 JSON/CSV/NPZ into this script's directory (submission/):
   - flare_hxr_catalog_stats.csv
   - stix_gbm_crossval.csv
   - pillar1_obs_results.json
+  - obs_pooled_arrays.npz
 """
 
 import os
@@ -373,17 +375,19 @@ def phase_random_gaussian_surrogates_batch(C, n_surr, rng):
 
 
 # =============================================================================
-# PART 2B: DETERMINISTIC SMOOTH-PULSE (FRED & NORRIS 2005) POISSON NULLS + EXACT RESIDUAL SF
+# PART 2B: DETERMINISTIC SMOOTH-PULSE (FRED & NORRIS 2005) POISSON NULLS + FIXED-PROFILE RESIDUAL SF
 # =============================================================================
 
 def exact_residual_sf(C, mu, lags):
     """
     SymPy-verified exact unbiased Poisson-deconvolved residual structure functions
-    for C_i ~ Poisson(mu_i + delta_i) given deterministic smooth profile mu_i:
+    for C_i ~ Poisson(mu_i + delta_i) given a FIXED (data-independent) profile mu_i:
       X  = (C_j - C_i) - (mu_j - mu_i), S = C_j + C_i, dC = C_j - C_i
       S2_res = <X^2 - S>                             (exact E = <(delta_j - delta_i)^2>)
       S3_res = <X^3 - 3*X*S + 2*dC>                  (exact E = <(delta_j - delta_i)^3>)
       S4_res = <X^4 - 6*X^2*S + 3*S^2 + 8*X*dC - 6*S> (exact E = <(delta_j - delta_i)^4>)
+    Note: When mu_i is fitted in-sample to the same counts C (e.g., Multi-Norris),
+    exact unbiasedness and nominal SE calibration do not hold; outputs are descriptive.
     """
     C = np.asarray(C, dtype=np.float64)
     mu = np.asarray(mu, dtype=np.float64)
@@ -719,11 +723,11 @@ def eval_surrogate_batch_stats(C_batch, lags, taus, dur_imp, dt, idx_test, K_tes
 
 
 # =============================================================================
-# PART 3: ZERO-FP LOCAL-PROMINENCE BURST DETECTION, L_V, TIME-RESCALING & DEADTIME TEST
+# PART 3: LOCAL-PROMINENCE BURST DETECTION, L_V, TIME-RESCALING & EXCESS-INTERVAL DIAGNOSTICS
 # =============================================================================
 
 def detect_bursts_local_poisson(t_grid, C, dt, z_thr=3.5, smooth_bins=3, wlen_s=25.0, min_sep_s=1.2, bkg_cts=None):
-    """Zero-false-positive local-prominence two-sample Poisson burst detector."""
+    """Local-prominence two-sample Poisson burst detector (0.000 mean FP on flat Poisson)."""
     if bkg_cts is None:
         bkg_cts = float(np.percentile(C, 15))
     if smooth_bins > 1:
@@ -750,7 +754,7 @@ def detect_bursts_local_poisson(t_grid, C, dt, z_thr=3.5, smooth_bins=3, wlen_s=
 
 
 def local_variation_LV(raw_dt):
-    """Shinomoto et al. (2003) bandwidth-free Local Variation (E[L_V] == 1.000 for inhom. Poisson)."""
+    """Shinomoto et al. (2003) bandwidth-free Local Variation (E[L_V] == 1.000 exactly for homogeneous Poisson; approximate in locally stationary inhomogeneous limit)."""
     if len(raw_dt) < 3:
         return np.nan
     d1, d2 = raw_dt[:-1], raw_dt[1:]
@@ -758,7 +762,7 @@ def local_variation_LV(raw_dt):
 
 
 def time_rescale_bursts(t_pk, t_lo, t_hi, bw_s=None, bw_mult=3.5):
-    """Exact Time-Rescaling Theorem using adaptive wide Gaussian-reflected KDE."""
+    """Descriptive time-rescaling using adaptive wide Gaussian-reflected KDE and per-flare unit-mean normalization."""
     if len(t_pk) < 6:
         return None
     raw_dt = np.diff(t_pk)
@@ -796,7 +800,7 @@ def time_rescale_bursts(t_pk, t_lo, t_hi, bw_s=None, bw_mult=3.5):
 
 
 def left_truncated_memorylessness_table(tau_all, cuts=(0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5)):
-    """Deadtime-immune left-truncated Exponential tail test for tau' = tau - tau_cut | tau > tau_cut."""
+    """Descriptive left-truncated excess-interval summary for tau' = tau - tau_cut | tau > tau_cut (nominal uncalibrated KS vs. Exponential)."""
     x = np.asarray(tau_all, dtype=np.float64)
     rows = []
     for c in cuts:
@@ -1042,7 +1046,7 @@ def run_null_validation():
             if np.isfinite(st['p_K']) and st['p_K'] <= 0.01 and K_t[3] > 4.0:
                 fp_rn_leg += 1
 
-    # (e) Inhomogeneous-Poisson point-process calibration for L_V and adaptive CV_tau
+    # (e) Idealized inhomogeneous-Poisson point-process check for L_V and adaptive CV_tau (no pulse blending/detection)
     cal = {}
     for tag, lam_peak in [('dense_N35', 0.30), ('sparse_N12', 0.10)]:
         lvs, cvs, ms = [], [], []
@@ -1164,7 +1168,7 @@ def ensure_stix_files_for_flares(df_flares, df_cat):
 
 def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=None,
                                 n_surr=199, z_thr=3.5, bw_s=None, run_fred_nulls=True):
-    """Run exact SNR-gated Poisson-deconvolved SF + deterministic FRED nulls + PSD + burst analysis."""
+    """Run exact SNR-gated Poisson-deconvolved SF + deterministic FRED/Norris nulls + plug-in residual SF + PSD + burst analysis."""
     if len(C_imp) < 25:
         return None
     if bkg_cts is None:
@@ -1237,7 +1241,7 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
         Cb_M05 = rng.poisson(np.maximum(lM05[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
         st_M05 = eval_surrogate_batch_stats(Cb_M05, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
 
-        # 4. C^infty 1-Norris (2005) & Multi-Norris (2005) + Poisson + Exact Residual SF
+        # 4. C^infty 1-Norris (2005) & Multi-Norris (2005) + Poisson + Plug-in Residual SF
         ln1, dn1, _ = fit_single_norris(t_imp, C_imp, dt_bin=dt, min_t1=0.1, min_t2=0.5)
         Cb_n1 = rng.poisson(np.maximum(ln1[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
         st_n1 = eval_surrogate_batch_stats(Cb_n1, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
@@ -1246,7 +1250,7 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
         Cb_nM = rng.poisson(np.maximum(lnM[None, :], 0.1), size=(n_surr, n)).astype(np.float64)
         st_nM = eval_surrogate_batch_stats(Cb_nM, lags, taus, dur_imp, dt, idx_test, K_test, ess_42, extra_var=extra_var)
 
-        # Exact SymPy-verified residual SF after subtracting Multi-Norris
+        # Plug-in residual SF diagnostic after subtracting in-sample Multi-Norris (exact unbiasedness holds only for fixed mu)
         s2r, _, s4r, kr, zr = exact_residual_sf(C_imp, lnM, lags)
         res_s2z = float(zr[idx_test]) if np.isfinite(zr[idx_test]) else np.nan
         res_vfrac = float(s2r[idx_test] / max(S2[idx_test], 1e-6)) if (np.isfinite(s2r[idx_test]) and np.isfinite(S2[idx_test]) and S2[idx_test] > 0) else np.nan
@@ -1296,7 +1300,7 @@ def analyze_single_flare_counts(t_imp, C_imp, dt, rng, bkg_cts=None, extra_var=N
             'res_K_mnorris': round(res_K, 3) if np.isfinite(res_K) else np.nan,
         }
 
-    # Zero-FP local-prominence elementary burst analysis
+    # Local-prominence elementary burst analysis
     sm_bins = 3 if dt < 0.35 else 1
     t_pk, A_pk, _, fwhms = detect_bursts_local_poisson(
         t_imp, C_imp, dt, z_thr=z_thr, smooth_bins=sm_bins, wlen_s=25.0, min_sep_s=max(1.2, 2.0 * dt), bkg_cts=bkg_cts
@@ -1391,7 +1395,7 @@ def main():
     t0_all = time.time()
     rng = np.random.default_rng(20261227)
 
-    print("=== 1. EXACT POISSON, SHARP-RISE DETERMINISTIC FRED, & ZERO-FP BURST NULL VALIDATIONS ===", flush=True)
+    print("=== 1. EXACT POISSON, SHARP-RISE DETERMINISTIC SMOOTH-PULSE, & BURST NULL VALIDATIONS ===", flush=True)
     null_val = run_null_validation()
     print(f"  Const-Poisson bias: S2/mu={null_val['const_poisson_mean_S2_norm']}, "
           f"S3/mu^1.5={null_val['const_poisson_mean_S3_norm']}, S4/mu^2={null_val['const_poisson_mean_S4_norm']}")
@@ -1885,7 +1889,7 @@ def main():
             'gK_mfred05_median': round(float(sub_df['gK_mfred05_med'].dropna().median()), 4) if len(sub_df['gK_mfred05_med'].dropna()) else np.nan,
             'ess_mfred05_median': round(float(sub_df['ess_mfred05_med'].dropna().median()), 4) if len(sub_df['ess_mfred05_med'].dropna()) else np.nan,
             'rchi2_mfred05_median': round(float(sub_df['rchi2_mfred05'].dropna().median()), 2) if len(sub_df['rchi2_mfred05'].dropna()) else np.nan,
-            # C^infty Multi-Norris (2005) deterministic null + Exact Residual SF
+            # C^infty Multi-Norris (2005) deterministic null + Descriptive Plug-in Residual SF
             'N_tested_1norris': int(sub_df['p_K_1norris'].notna().sum()),
             'flag_1norris_p01_count': int(sub_df['flag_1norris_p01'].sum()),
             'N_tested_mnorris': int(sub_df['p_K_mnorris'].notna().sum()),
@@ -2002,7 +2006,7 @@ def main():
         }
 
     np.savez_compressed(
-        os.path.join(TMP_DIR, 'obs_pooled_arrays.npz'),
+        os.path.join(SCRIPT_DIR, 'obs_pooled_arrays.npz'),
         tau_all=tau_all, raw_dt_all=raw_dt_all, fwhm_all=fwhm_all,
         dur_arr=df_out['dur_imp_s'].values,
         pk_exc_arr=df_out['peak_exc_cts_bin'].values,
@@ -2033,7 +2037,7 @@ def main():
           f"MF(0.5s)={pop_summary['ess_mfred05_median']} | M-Norris={pop_summary['ess_mnorris_median']}")
     print(f"  Pop gamma_K (N=54): obs={pop_summary['gamma_K_median']} | MF(1s)={pop_summary['gK_mfred1_median']} | "
           f"MF(0.5s)={pop_summary['gK_mfred05_median']} | M-Norris={pop_summary['gK_mnorris_median']}")
-    print(f"  Exact res SF (M-Norris): N_ge4SE={pop_summary['N_res_S2_ge4SE_mnorris']}/54, "
+    print(f"  Plug-in res SF (M-Norris, descriptive): N_ge4SE={pop_summary['N_res_S2_ge4SE_mnorris']}/54, "
           f"med_var_frac={pop_summary['res_var_frac_mnorris_median']}, med_res_K={pop_summary['res_K_mnorris_median']}")
     print(f"  STIX in-54 summary: {cv_summary}", flush=True)
 

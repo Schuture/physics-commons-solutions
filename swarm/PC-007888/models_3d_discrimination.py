@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-PC-007888 Pillar 2: Converged 3D Generative Models of Impulsive Flare Energy
-Release & Quantitative Model Discrimination Against Live Fermi/GBM + STIX Data.
+PC-007888 Pillar 2: 3D Generative Models of Impulsive Flare Energy
+Release & Quantitative Model Comparison Against Live Fermi/GBM + STIX Data.
 
-Implements, converges (+ one size/resolution beyond production), and quantitatively
-discriminates three competing 3D physical mechanisms:
+Implements, runs resolution/lattice checks (+ one size/resolution beyond production), and quantitatively
+compares three competing 3D physical mechanisms:
   - Model A: 3D Independent Inhomogeneous-Poisson Reconnection Patches
              (A1: moderate Gamma amplitudes; A2: heavy-tailed lognormal amplitudes;
               explicitly quantifies pulse-blending deadtime & spatial Clark-Evans R_CE)
   - Model B: 3D Anisotropic Vector-Field Magnetic Avalanche (Lu-Hamilton SOC,
-             exact 3D Type-I DST critical-attractor init, converged over
+             exact 3D Type-I DST critical-attractor init, evaluated over
              L = 16, 24, 32, 40 + ONE SIZE BEYOND L = 48, plus dt_soc sensitivity!)
   - Model C: 3D Hierarchical Plasmoid-Coalescence + Politano-Pouquet (1995)
              Log-Poisson MHD Turbulent Cascade:
@@ -22,10 +22,11 @@ discriminates three competing 3D physical mechanisms:
 
 Passes synthetic photon light curves (drawn from the EXACT empirical Pillar 1
 distribution of flare durations, peak counts, and backgrounds) through the
-EXACT Pillar 1 SNR-gated Poisson-deconvolved SF + PSD + zero-FP local-prominence
-burst-statistics pipeline. Computes 2-sample KS, Wasserstein-1, 8D standardized
-chi^2, Gaussian log-likelihood, AIC, left-truncated CV(>1), single-site winking
-period (vs Ting Li+2026), and 3D spatial clustering R_CE (vs Hayes+2026).
+EXACT Pillar 1 SNR-gated Poisson-deconvolved SF + PSD + local-prominence
+burst-statistics pipeline. Computes descriptive pooled 2-sample KS, Wasserstein-1,
+8D standardized chi^2, Gaussian log-likelihood, AIC, left-truncated CV(>1),
+single-site winking period (vs Ting Li+2026), and 3D spatial clustering R_CE
+(vs Hayes+2026).
 
 Outputs strict RFC-8259 JSON/CSV into this script's directory (submission/):
   - pillar2_models_results.json
@@ -195,7 +196,7 @@ def simulate_model_A_poisson(obs_arrays, n_flares=80, heavy_tail=False, pulse_w_
             m = (d >= -2.5 * w) & (d <= 5.5 * w)
             P_t[m] += a * np.where(d[m] < 0, np.exp(-0.5 * (d[m] / (0.55 * w)) ** 2),
                                    np.exp(-d[m] / (1.35 * w)))
-        # Add realistic 20% smooth gradual nonthermal component
+        # Add realistic 18% smooth gradual nonthermal component
         P_t += 0.18 * np.max(P_t) * (env / np.max(env))
         an = rate_to_photon_counts_and_analyze(P_t, dt, rng, peak_exc_cts=pk_exc, bkg_cts=bkg, pulse_sigma_s=0.35)
         if an is not None:
@@ -560,6 +561,7 @@ def summarize_model_ensemble(name, res_list, tau_all, obs_summary, obs_tau, k_pa
     K_m = med('K_1s'); gK_m = med('gamma_K'); e42_m = med('ess_42'); psd_m = med('beta_psd')
     acv_m = med('amp_cv'); dt_m = med('dt_med_s'); fw_m = med('fwhm_med_s')
 
+    # Descriptive pooled 2-sample KS and Wasserstein-1 (uncalibrated for within-flare normalization/rate fitting)
     ks_D, ks_p, w1, cv_ex1 = np.nan, np.nan, np.nan, np.nan
     if len(tau_all) >= 20 and len(obs_tau) >= 20:
         ks_r = stats.ks_2samp(obs_tau, tau_all)
@@ -622,8 +624,9 @@ def run_identifiability_benchmark(n_trials=30, n_surr=199, seed=20261231):
     """
     6-class synthetic identifiability benchmark comparing non-turbulent smooth/discrete
     profiles against turbulent log-Poisson cascades on 102.4 s (0.256 s cadence) light curves.
-    Quantifies K_1s, gamma_K, ESS, and detection rates under legacy phase-randomized vs.
-    deterministic 1-FRED and Multi-FRED (tr >= 1.0 s and tr >= 0.5 s) Poisson nulls.
+    Quantifies K_1s, gamma_K, ESS, detection rates under legacy phase-randomized vs.
+    deterministic 1-FRED, Multi-FRED (tr >= 1.0 s and tr >= 0.5 s), and C^infty Multi-Norris
+    Poisson nulls, and descriptive plug-in residual SF threshold crossings after Multi-Norris.
     """
     rng = np.random.default_rng(seed)
     dt = 0.256
@@ -717,6 +720,7 @@ def run_identifiability_benchmark(n_trials=30, n_surr=199, seed=20261231):
             lMN, _, _, _ = fit_multi_norris(t, C, dt_bin=dt, max_pulses=10, min_t1=0.25, min_t2=0.8)
             st_mn = eval_surrogate_batch_stats(rng.poisson(np.maximum(lMN[None, :], 0.1), size=(n_surr, n_bins)).astype(np.float64), lags, taus, dur, dt, idx_test, K_test, ess_o)
             if np.isfinite(st_mn['p_K']) and st_mn['p_K'] <= 0.01 and K_test > 4.0: f_mn += 1
+            # Descriptive plug-in residual SF after in-sample Multi-Norris fit (exact unbiasedness holds only for fixed mu)
             _, _, _, kr, zr = exact_residual_sf(C, lMN, lags)
             if np.isfinite(zr[idx_test]) and zr[idx_test] >= 4.0:
                 n_res_sig += 1
@@ -748,7 +752,10 @@ def main():
     with open(os.path.join(SCRIPT_DIR, 'pillar1_obs_results.json')) as f:
         obs_json = json.load(f)
     obs_pop = obs_json['population_summary']
-    obs_npz = np.load(os.path.join(TMP_DIR, 'obs_pooled_arrays.npz'))
+    npz_path = os.path.join(SCRIPT_DIR, 'obs_pooled_arrays.npz')
+    if not os.path.exists(npz_path):
+        npz_path = os.path.join(TMP_DIR, 'obs_pooled_arrays.npz')
+    obs_npz = np.load(npz_path)
     obs_arrays = {k: obs_npz[k] for k in obs_npz.files}
     obs_tau = obs_arrays['tau_all']
 
@@ -769,9 +776,9 @@ def main():
     }
 
     # =========================================================================
-    # 1. MODEL B (3D ANISOTROPIC VECTOR-FIELD SOC) CONVERGENCE: L = 16..64 + BEYOND 80!
+    # 1. MODEL B (3D ANISOTROPIC VECTOR-FIELD SOC) LATTICE CHECK: L = 16..40 + BEYOND 48
     # =========================================================================
-    print("\n=== 1. MODEL B (3D VECTOR-FIELD SOC) CONVERGENCE: L = 16, 24, 32, 40 + ONE SIZE BEYOND 48 ===", flush=True)
+    print("\n=== 1. MODEL B (3D VECTOR-FIELD SOC) LATTICE CHECK: L = 16, 24, 32, 40 + ONE SIZE BEYOND 48 ===", flush=True)
     _ = run_3d_soc_avalanche(exact_dst_soc_init(10, 2.0, 1), 50, 2, 2.0, 20, 200, 1)
     rng_soc = np.random.default_rng(777)
     soc_prod_res, soc_prod_tau, soc_prod_rce = None, None, np.nan
