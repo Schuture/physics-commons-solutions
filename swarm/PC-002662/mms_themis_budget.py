@@ -17,7 +17,7 @@ Revisions addressing Review Round 1:
      - Evaluates THB_20090227 (-20.06 R_E, 96.5% Earthward) and THC_20090317 (-15.48 R_E,
        76.2% Earthward) from the exact same THEMIS conjunction intervals in a separate
        same-mission extension (themis_same_mission_conjunctions.csv) to test mid-tail-to-braking
-       deceleration on identical instruments with Earthward flow.
+       energy-flux partitioning on identical instruments with Earthward flow.
   2. Matched cross-mission suprathermal limits & unbiased power-law quadrature:
      - Evaluates both MMS FEEPS and THEMIS SST strictly over common interior bounds:
          * Ions:      [77, 300] keV (MMS FEEPS clean CH_2+ starts 75.6/77.7 keV; SST 71-424 keV)
@@ -1234,7 +1234,7 @@ def main():
         "elec_shift_pct": round(100.0 * (mms_ae / max(mms_2e, 1e-12) - 1.0), 1),
     }
 
-    # Same-mission THEMIS full conjunction table & causal radial DF arrival timing
+    # Same-mission THEMIS full conjunction table & radial DF arrival timing
     themis_all_9 = sorted([r for r in all_ev if r["mission"] == "THEMIS"] + ext_ev, key=lambda r: (r["conjunction"], r["X_GSM_RE"]))
     conj_df_timing = {}
     for cj in ("2009-02-27", "2009-03-17", "2009-02-15"):
