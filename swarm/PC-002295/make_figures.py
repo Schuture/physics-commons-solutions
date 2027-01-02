@@ -272,16 +272,16 @@ def make_fig3(pa, pb):
     E_sust_dip2 = en_dip2["P_core_unit_erg_s"] * 0.40 * (xi_grid ** 2)
     E_mode_exp15 = en_exp15["E_unit_erg"] * (xi_grid ** 2)
     E_mode_exp20 = en_exp20["E_unit_erg"] * (xi_grid ** 2)
-    # Exterior Poynting energy over 0.40 s (625 Hz ell=3, Q=10, B=2e15 G)
-    ext6 = [r for r in pb["exterior_wave_energetics"] if r["f_Hz"] == 625.0 and r["Q_ext"] == 10.0 and abs(r["xi_over_R"] - 6e-3) < 1e-6][0]
-    E_ext_04_full = (ext6["P_poynt_axisym_erg_s"] / (6e-3 ** 2)) * 0.40 * (xi_grid ** 2)
-    E_ext_04_bndl = (ext6["P_poynt_bundle_erg_s"] / (6e-3 ** 2)) * 0.40 * (xi_grid ** 2)
+    # Self-consistent exterior Poynting energy over 0.40 s for expelled-core 620.0 Hz odd eigenmode (Q=10, B=2e15 G)
+    ec_620 = [r for r in pb["eigenfunction_coupled_rcs"] if r["label"] == "625 Exp 2.0e15 f=.02 od"][0]
+    xi_ec_ref = ec_620["xi_peak_over_R"]
+    E_ext_04_bndl = (ec_620["results"]["Q10"]["P_poynt_bundle_erg_s"] / (xi_ec_ref ** 2)) * 0.40 * (xi_grid ** 2)
 
     ax.plot(xi_grid * 1e3, E_sust_dip2, "-", color="#c53030", lw=2.0, label=r"$P_{\rm core}\times 0.4\,$s ($f_{\rm core}=1, 2\times 10^{15}\,$G)")
     ax.plot(xi_grid * 1e3, E_mode_dip2, "--", color="#dd6b20", lw=1.7, label=r"$E_{\rm mode}$ ($f_{\rm core}=1, 2\times 10^{15}\,$G)")
     ax.plot(xi_grid * 1e3, E_mode_exp20, "-", color="#2b6cb0", lw=1.6, label=r"$E_{\rm mode}$ (expelled $f=0.02, 2\times 10^{15}\,$G)")
     ax.plot(xi_grid * 1e3, E_mode_exp15, ":", color="#3182ce", lw=1.6, label=r"$E_{\rm mode}$ (expelled $f=0.03, 1.5\times 10^{15}\,$G)")
-    ax.plot(xi_grid * 1e3, E_ext_04_bndl, "-.", color="#2f855a", lw=1.5, label=r"$P_{\rm ext,bndl}\times 0.4\,$s ($625\;\mathrm{Hz}$)")
+    ax.plot(xi_grid * 1e3, E_ext_04_bndl, "-.", color="#2f855a", lw=1.5, label=r"$P_{\rm ext,bndl}\times 0.4\,$s (620 Hz eigen)")
     ax.axhspan(1.6e46, 4.0e46, color="#c53030", alpha=0.12, label=r"Giant-flare spike ($1.6\text{–}4\times 10^{46}\,$erg)")
     ax.axhspan(5e43, 1.5e44, color="#3182ce", alpha=0.13, label=r"Pulsating tail ($\sim 10^{44}\,$erg)")
     # Mark breaking strain sigma_{r,phi} = 0.1 for n=1 (~7e-3) and 1840 Hz overtone (~3.1e-3)
@@ -311,48 +311,45 @@ def make_fig3(pa, pb):
 
 def make_fig4(pb):
     fig, axes = plt.subplots(1, 3, figsize=(16.5, 5.2), dpi=180)
-    plt.subplots_adjust(wspace=0.31, left=0.048, right=0.985, top=0.86, bottom=0.20)
+    plt.subplots_adjust(wspace=0.30, left=0.048, right=0.985, top=0.86, bottom=0.16)
 
-    # Panel A: End-to-End Part A Eigenfunction -> Part B RCS Coupling at Fixed E_mode = 1e44 erg (625 & 1840 Hz)
+    # Panel A: Full-Window Part A Eigenmode Audit (tau_damp vs 100-200 keV RMS at Q_ext=10, E_mode=1e44 erg, B=2e15 G)
     ax = axes[0]
-    ec = pb["eigenfunction_coupled_rcs"]
-    base_map = {
-        "625 Dip 1.5e15 f=1 ev":    "625 Dip\n1.5e15\nf=1 ev",
-        "625 Dip 2.0e15 f=1 od":    "625 Dip\n2.0e15\nf=1 od",
-        "625 Dip 2.0e15 f=1 ev":    "625 Dip\n2.0e15\nf=1 ev",
-        "625 Eq dr=.87 2e15 f=1":   "625 Eq\n0.87km\nf=1",
-        "625 Exp 1.5e15 f=.03 ev":  "625 Exp\n1.5e15\nf=.03",
-        "625 Exp 2.0e15 f=.02 od":  "625 Exp\n2.0e15\nf=.02 od",
-        "625 Exp 2.0e15 f=.02 ev":  "625 Exp\n2.0e15\nf=.02 ev",
-        "1840 Dip 2.0e15 f=1 od":   "1840 Dip\n2.0e15\nf=1 od",
-        "1840 Exp 2.0e15 f=.02 od": "1840 Exp\n2.0e15\nf=.02 od",
-    }
-    dyn_labels = [base_map.get(r["label"], r["label"]) for r in ec]
+    audit = pb["eigenmode_full_window_audit"]
+    ax.axvspan(0.40, 2.2, color="#e6fffa", alpha=0.75, label=r"Obs. lifetime ($\tau_{\rm damp}\geq 0.40$ s)")
+    ax.axvline(0.40, color="#2b6cb0", ls="--", lw=1.1, alpha=0.8)
 
-    x = np.arange(len(ec))
-    w = 0.37
-    rQ3 = [100 * r["results"]["Q3"]["at_hard_peak"]["100-200 keV"]["rms1"] for r in ec]
-    eQ3 = [100 * r["results"]["Q3"]["at_hard_peak"]["100-200 keV"]["se_rms1"] for r in ec]
-    rQ10 = [100 * r["results"]["Q10"]["at_hard_peak"]["100-200 keV"]["rms1"] for r in ec]
-    eQ10 = [100 * r["results"]["Q10"]["at_hard_peak"]["100-200 keV"]["se_rms1"] for r in ec]
+    series = [
+        ("625_dip_2p0e15_f1",     "o", "#c53030", r"625$\pm$35 Hz ($f_{\rm core}=1$, 13 modes)"),
+        ("1840_dip_2p0e15_f1",    "s", "#dd6b20", r"1840$\pm$35 Hz ($f_{\rm core}=1$, 12 modes)"),
+        ("625_exp_2p0e15_f0p02",  "^", "#2b6cb0", r"625$\pm$35 Hz (expelled $f=0.02$, 9 modes)"),
+        ("1840_exp_2p0e15_f0p02", "D", "#2f855a", r"1840$\pm$35 Hz (expelled $f=0.02$, 6 modes)"),
+    ]
+    for wkey, mk, col, lbl in series:
+        ms = audit[wkey]["modes"]
+        xs = [m["tau_damp_s"] for m in ms]
+        ys = [100 * m["results"]["Q10"]["hp_100_200_rms1"] for m in ms]
+        es = [100 * m["results"]["Q10"]["hp_100_200_se"] for m in ms]
+        ax.errorbar(xs, ys, yerr=es, fmt=mk, color=col, ms=5.2, capsize=2.0, lw=1.0, alpha=0.9, label=lbl)
 
-    ax.bar(x - w / 2, rQ3, yerr=eQ3, width=w, capsize=2.0, color="#dd6b20", label=r"$Q_{\rm ext}=3$ ($\phi=0.542$)")
-    ax.bar(x + w / 2, rQ10, yerr=eQ10, width=w, capsize=2.0, color="#c53030", label=r"$Q_{\rm ext}=10$ ($\phi=0.542$)")
-    ax.axvline(3.5, color="#4a5568", ls="--", lw=1.1)
-    ax.axvline(6.5, color="#2b6cb0", ls=":", lw=1.1)
-    ymax_a = max(max(rQ10) * 1.32, 6.5)
-    ax.text(2.0, ymax_a * 0.44, "$B=2\\times 10^{15}$ G ($f_{\\rm core}=1$)\nequatorial trapping:\nRMS $\\leq 0.01\\%$",
-            ha="center", va="center", fontsize=7.3, color="#2d3748",
-            bbox=dict(boxstyle="round,pad=0.3", facecolor="#edf2f7", edgecolor="#a0aec0", alpha=0.92))
-    ax.text(5.0, ymax_a * 0.91, "Expelled ($\\tau\\geq 0.43$ s)", ha="center", va="center", fontsize=7.5, color="#2b6cb0", fontweight="bold")
-    ax.text(7.5, ymax_a * 0.91, "1840 Hz", ha="center", va="center", fontsize=7.5, color="#2f855a", fontweight="bold")
-    ax.set_xticks(x)
-    ax.set_xticklabels(dyn_labels, fontsize=6.4, rotation=0, ha="center")
-    ax.set_ylabel(r"100–200 keV RMS at $\phi_{\rm rot}=0.542$ [%]", fontsize=9.5)
-    ax.set_ylim(0, ymax_a)
-    ax.set_title(r"(a) Part A Eigenfunction $\to$ Part B ($E_{\rm mode}=10^{44}$ erg)", fontsize=9.5)
-    ax.legend(loc="upper left", fontsize=7.2, framealpha=0.90)
-    ax.grid(axis="y", alpha=0.25)
+    # Annotate key representative modes illustrating the core-damping vs high-latitude trade-off
+    ax.annotate("656.9 Hz ($n=1$)\n$\\tau=9.7$ ms, 1.8%", xy=(0.0097, 1.81), xytext=(0.020, 2.35),
+                fontsize=6.8, color="#9b2c2c", arrowprops=dict(arrowstyle="->", color="#9b2c2c", lw=0.8))
+    ax.annotate("1816–1850 Hz ($n=3$)\n$\\tau=7.0$ ms, 1.9–5.5%", xy=(0.0070, 4.3), xytext=(0.018, 4.45),
+                fontsize=6.8, color="#c05621", arrowprops=dict(arrowstyle="->", color="#c05621", lw=0.8))
+    ax.annotate("Longest-lived $f_{\\rm core}=1$\n($n=1,4$ eq.-trapped):\nRMS $\\leq 0.01\\%$", xy=(0.0435, 0.05), xytext=(0.020, 0.85),
+                fontsize=6.6, color="#2d3748", arrowprops=dict(arrowstyle="->", color="#4a5568", lw=0.8))
+    ax.annotate("620.0 Hz exp.\n($\\tau=0.44$ s, 5.2%)", xy=(0.438, 5.19), xytext=(0.72, 4.85),
+                fontsize=6.7, color="#2b6cb0", arrowprops=dict(arrowstyle="->", color="#2b6cb0", lw=0.8))
+
+    ax.set_xscale("log")
+    ax.set_xlim(0.0055, 2.3)
+    ax.set_ylim(-0.25, 7.8)
+    ax.set_xlabel(r"Interior Core-Damping Time $\tau_{\rm damp}$ [s]", fontsize=9.8)
+    ax.set_ylabel(r"100–200 keV RMS at $\phi_{\rm rot}=0.542$ ($Q_{\rm ext}=10$) [%]", fontsize=9.3)
+    ax.set_title(r"(a) All Modes in $\pm 35$ Hz Windows ($B=2\times 10^{15}$ G, $10^{44}$ erg)", fontsize=9.3)
+    ax.legend(loc="upper center", ncol=2, fontsize=5.8, framealpha=0.92, columnspacing=0.6)
+    ax.grid(True, which="both", alpha=0.22)
 
     # Panel B: Post-Flare Background Twist (Delta phi_bg) Trade-Off at Viable xi/R_* = 2e-3
     ax = axes[1]
@@ -384,35 +381,44 @@ def make_fig4(pb):
     ax.legend(loc="upper right", fontsize=6.4, framealpha=0.90)
     ax.grid(True, alpha=0.25)
 
-    # Panel C: Parametric Off-Axis RXTE PCA Response Convolution (<45 keV recorded RMS vs Sigma_Al)
+    # Panel C: Off-Axis RXTE PCA Recorded <45 keV RMS vs Sigma_Al across Twist & Q_ext at Viable xi/R_* = 2e-3
     ax = axes[2]
-    pca = pb["offaxis_pca_response"]
-    sig_vals = [r["sigma_Al_g_cm2"] for r in pca["625_ell3_kT4p5_xi6e-3_Q10"]]
+    lt_pca = pb["lowtwist_1840_and_pca"]["lowtwist_pca"]
+    eg_pca = pb["lowtwist_1840_and_pca"]["eigen_expelled_pca"]
     ax.axvspan(1.0, 2.5, color="#fefcbf", alpha=0.65, label=r"SW06 PCA peak ($E_{\rm rec,pk}\approx 20$–$25$ keV)")
 
-    curves = [
-        ("625_ell3_kT4p5_xi6e-3_Q10",  "best_visible_lt45",  "o-",  "#c53030", r"625 ($\xi=6\times 10^{-3}, Q=10$, best-vis)"),
-        ("625_ell3_kT4p5_xi6e-3_Q10",  "at_hard_peak_0p542", "o--", "#e53e3e", r"625 ($\xi=6\times 10^{-3}, Q=10, \phi=0.542$)"),
-        ("625_ell3_kT4p5_xi6e-3_Q3",   "best_visible_lt45",  "s-",  "#dd6b20", r"625 ($\xi=6\times 10^{-3}, Q=3$, best-vis)"),
-        ("625_ell3_kT4p5_xi2e-3_Q10",  "best_visible_lt45",  "^-",  "#2b6cb0", r"625 (viable $\xi=2\times 10^{-3}, Q=10$)"),
-        ("1840_ell2_kT4p5_xi6e-3_Q10", "best_visible_lt45",  "v-",  "#2f855a", r"1840 ($\xi=6\times 10^{-3}, Q=10$, best-vis)"),
-        ("1840_ell2_kT4p5_xi2e-3_Q10", "best_visible_lt45",  "d--", "#319795", r"1840 (viable $\xi=2\times 10^{-3}, Q=10$)"),
-    ]
-    for key, fld, fmt, col, lbl in curves:
-        ys = [100 * r[fld]["rms1"] for r in pca[key]]
-        es = [100 * r[fld]["se_rms1"] for r in pca[key]]
-        ax.errorbar(sig_vals, ys, yerr=es, fmt=fmt, color=col, lw=1.6, ms=4.5, capsize=2.5, label=lbl)
+    def _get_curve(rows, mode, q, tw):
+        sub = sorted([r for r in rows if r["mode"] == mode and abs(r["Q_ext"] - q) < 1e-6 and abs(r["twist_bg_rad"] - tw) < 1e-6],
+                     key=lambda x: x["sigma_Al_g_cm2"])
+        return ([r["sigma_Al_g_cm2"] for r in sub],
+                [100 * r["best_vis_rms1"] for r in sub],
+                [100 * r["best_vis_se"] for r in sub])
 
-    ax.axhline(8.5, color="#1a202c", ls=":", lw=1.4, label=r"RXTE 625 Hz 9-cycle avg (8.5%)")
+    pca_curves = [
+        (lt_pca, "625_ell3",             10.0, 0.15, "o-",  "#c53030", r"625 ($\Delta\phi=0.15, Q=10$)"),
+        (lt_pca, "625_ell3",             10.0, 0.25, "s-",  "#e53e3e", r"625 ($\Delta\phi=0.25, Q=10$)"),
+        (lt_pca, "625_ell3",              3.0, 0.15, "o--", "#dd6b20", r"625 ($\Delta\phi=0.15, Q=3$)"),
+        (lt_pca, "625_ell3",             10.0, 0.50, "^-",  "#2b6cb0", r"625 ($\Delta\phi=0.50, Q=10$)"),
+        (eg_pca, "625_exp2e15_odd_1e44", 10.0, 0.15, "D:",  "#805ad5", r"620 eigen $10^{44}$ ($\Delta\phi=0.15, Q=10$)"),
+        (lt_pca, "1840_ell2",            10.0, 0.15, "v-",  "#2f855a", r"1840 ($\Delta\phi=0.15, Q=10$)"),
+        (lt_pca, "1840_ell2",             3.0, 0.15, "v--", "#319795", r"1840 ($\Delta\phi=0.15, Q=3$)"),
+        (lt_pca, "1840_ell2",            10.0, 0.50, "d:",  "#276749", r"1840 ($\Delta\phi=0.50, Q=10$)"),
+    ]
+    for src, md, qv, twv, fmt, col, lbl in pca_curves:
+        xs, ys, es = _get_curve(src, md, qv, twv)
+        ax.errorbar(xs, ys, yerr=es, fmt=fmt, color=col, lw=1.5, ms=4.3, capsize=2.2, label=lbl)
+
+    ax.axhline(8.5, color="#1a202c", ls=":", lw=1.3, label=r"RXTE 625 Hz 9-cyc avg (8.5%)")
+    ax.axhline(18.0, color="#718096", ls="-.", lw=1.1, label=r"RXTE 2-cyc peaks (18.0–18.3%)")
     ax.set_xlabel(r"Off-Axis Al-Equivalent Column $\Sigma_{\rm Al}$ [g cm$^{-2}$]", fontsize=9.8)
-    ax.set_ylabel(r"Recorded $<45$ keV Fractional RMS [%]", fontsize=9.5)
+    ax.set_ylabel(r"Best-Visible Recorded $<45$ keV RMS [%]", fontsize=9.5)
     ax.set_xlim(-0.2, 5.25)
-    ax.set_ylim(0, 17.2)
-    ax.set_title(r"(c) Off-Axis RXTE PCA Response ($kT=4.5$ keV)", fontsize=9.5)
-    ax.legend(loc="upper center", ncol=2, fontsize=6.0, framealpha=0.92, columnspacing=0.8)
+    ax.set_ylim(0, 23.8)
+    ax.set_title(r"(c) Off-Axis PCA Twist & $Q_{\rm ext}$ ($\xi/R_*=2\times 10^{-3}, kT=4.5$)", fontsize=9.3)
+    ax.legend(loc="upper center", ncol=2, fontsize=5.7, framealpha=0.92, columnspacing=0.7)
     ax.grid(True, alpha=0.25)
 
-    fig.suptitle("End-to-End Eigenfunction Coupling, Post-Flare Twist Sensitivity & Off-Axis RXTE PCA Response Bound", fontsize=11.8, fontweight="bold", y=0.96)
+    fig.suptitle(r"Full-Window Eigenmode Coupling, Post-Flare Twist Sensitivity & Off-Axis RXTE PCA ($Q_{\rm ext}, \Delta\phi_{\rm bg}$) Dependence", fontsize=11.5, fontweight="bold", y=0.96)
     out_path = os.path.join(OUT_DIR, "fig4_eigenfunction_pca_tests.png")
     plt.savefig(out_path, dpi=180)
     plt.close(fig)

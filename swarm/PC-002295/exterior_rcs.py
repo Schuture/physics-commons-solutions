@@ -167,7 +167,7 @@ def compute_exterior_wave_energetics(bvp, B_pole=2.0e15, R_star=R_STAR_CM, bundl
     of the driven exterior relativistic Alfvén wave across all closed dipole shells R_max in the BVP grid.
 
     Cross-checks exact energy balance:
-      P_poynt = (omega * R_*^3 * B_pole^2 / 8) * int [Im(y_N I_N) - Im(y_S I_S)] / R_max^2 dR_max
+      P_poynt = (omega * R_*^3 * B_pole^2 / 8) * int [Im(conj(y_N) I_N) - Im(conj(y_S) I_S)] / R_max^2 dR_max
       vs. volume dissipation P_vol = 2 * omega * <E_E> / Q_ext (exact Sturm-Liouville identity!).
     """
     f_Hz = bvp["f_Hz"]
@@ -201,7 +201,7 @@ def compute_exterior_wave_energetics(bvp, B_pole=2.0e15, R_star=R_STAR_CM, bundl
 
     # Exact stellar-surface Poynting power into magnetosphere (North + South footpoints):
     if f_Hz > 0.0:
-        p_dR = (w * (R_star ** 3) * (B_pole ** 2) / 8.0) * (np.imag(yN * I_sh[:, 0]) - np.imag(yS * I_sh[:, -1])) / (Rmax ** 2)
+        p_dR = (w * (R_star ** 3) * (B_pole ** 2) / 8.0) * (np.imag(np.conj(yN) * I_sh[:, 0]) - np.imag(np.conj(yS) * I_sh[:, -1])) / (Rmax ** 2)
         P_poynt_axisym = float(np.trapezoid(p_dR, Rmax))
         P_vol_axisym = float(2.0 * w * E_E_axisym / Q_ext)
     else:

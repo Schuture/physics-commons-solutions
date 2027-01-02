@@ -25,6 +25,7 @@ from interior_modes import (
     wkb_impedance_damping,
     compute_mode_energetics,
     extract_eigenmode_surface_profile,
+    extract_all_window_eigenmodes,
 )
 from exterior_rcs import (
     solve_dipole_alfven_bvp,
@@ -447,10 +448,13 @@ def run_postflare_twist_beta_section(bg_1p0):
     return twist_beta_sens
 
 
-def run_lowtwist_1840_pca_section():
-    """Joint low-twist (0.15-0.25 rad) check for 1840 Hz hard band & off-axis RXTE PCA at viable xi/R_* = 2e-3."""
-    print("\n--- Part B Joint Low-Twist Check for 1840 Hz & Off-Axis RXTE PCA (viable xi/R_* = 2e-3) ---")
-    out = {"r1840_twist": [], "lowtwist_pca": []}
+def run_lowtwist_1840_pca_section(bg_1p0=None):
+    """Joint low-twist (0.15-0.25-0.50 rad) x Q_ext (3, 10) check for 1840 Hz hard band &
+    off-axis RXTE PCA at viable xi/R_* = 2e-3 (plus exact Part A expelled-core 620.0 Hz eigenmode at E=1e44 erg),
+    evaluated at N_ph = 1.6e6 photons for tight consistency across all tables.
+    """
+    print("\n--- Part B Joint Twist x Q_ext Check for 1840 Hz & Off-Axis RXTE PCA (viable xi/R_* = 2e-3, N_ph=1.6e6) ---")
+    out = {"r1840_twist": [], "lowtwist_pca": [], "eigen_expelled_pca": []}
     for q_e in [3.0, 10.0]:
         bvp18 = solve_dipole_alfven_bvp(1840.0, B_pole=2.0e15, Q_ext=q_e, xi_surf_over_R=2e-3, driver="ell2")
         for tw in [0.15, 0.25, 0.50]:
@@ -473,27 +477,78 @@ def run_lowtwist_1840_pca_section():
             print(f"  1840 (kT=7.5, xi=2e-3) Q={q_e:2.0f} tw={tw:4.2f}: 100-200={100*r100['rms1']:5.2f}+/-{100*r100['se_rms1']:.2f}% (2f={100*rms2:4.2f}%) | 25-100={100*r25['rms1']:5.2f}%")
 
     for tag, f_hz, drv in [("625_ell3", 625.0, "ell3"), ("1840_ell2", 1840.0, "ell2")]:
-        bvp_p = solve_dipole_alfven_bvp(f_hz, B_pole=2.0e15, Q_ext=10.0, xi_surf_over_R=2e-3, driver=drv)
-        for tw in [0.15, 0.25]:
-            sr, ee_p = run_time_retarded_rcs_mc_spec_rot(
-                800000, 4.5, 2.0e15, f_hz,
-                bvp_p["R_max_grid"], bvp_p["u_grid"], bvp_p["dI_dpsi"].real.copy(), bvp_p["dI_dpsi"].imag.copy(),
-                twist_bg_rad=tw, beta_e=0.72, mult_pair=2.0, seed=303
-            )
-            Emid = np.sqrt(ee_p[:-1] * ee_p[1:])
-            for sig_al in [1.0, 2.5]:
-                w45, wall, Erec = build_pca_offaxis_weights(Emid, sigma_al=sig_al)
-                c45 = np.einsum("e,berq->brq", w45, sr)
-                frot = c45.sum(axis=(0, 2)); fmax = float(frot.max())
-                r54 = rms_with_batch_se(c45[:, 6, :])
-                bv = max([rms_with_batch_se(c45[:, ir, :]) for ir in range(12) if frot[ir] / fmax >= 0.25], key=lambda x: x["rms1"])
-                pr = {
-                    "mode": tag, "twist_bg_rad": tw, "sigma_Al_g_cm2": sig_al,
-                    "hp_0542_rms1": r54["rms1"], "hp_0542_se": r54["se_rms1"], "hp_0542_rel_flux": float(frot[6] / fmax),
-                    "best_vis_rms1": bv["rms1"], "best_vis_se": bv["se_rms1"],
-                }
-                out["lowtwist_pca"].append(pr)
-                print(f"  PCA {tag:9s} kT=4.5 xi=2e-3 Q=10 tw={tw:.2f} Al={sig_al:.1f}: @0.542={100*pr['hp_0542_rms1']:4.2f}+/-{100*pr['hp_0542_se']:.2f}% (F={pr['hp_0542_rel_flux']:.2f}) | bv={100*pr['best_vis_rms1']:4.2f}+/-{100*pr['best_vis_se']:.2f}%")
+        for q_e in [3.0, 10.0]:
+            bvp_p = solve_dipole_alfven_bvp(f_hz, B_pole=2.0e15, Q_ext=q_e, xi_surf_over_R=2e-3, driver=drv)
+            for tw in [0.15, 0.25, 0.50]:
+                sr, ee_p = run_time_retarded_rcs_mc_spec_rot(
+                    1600000, 4.5, 2.0e15, f_hz,
+                    bvp_p["R_max_grid"], bvp_p["u_grid"], bvp_p["dI_dpsi"].real.copy(), bvp_p["dI_dpsi"].imag.copy(),
+                    twist_bg_rad=tw, beta_e=0.72, mult_pair=2.0, seed=303
+                )
+                Emid = np.sqrt(ee_p[:-1] * ee_p[1:])
+                for sig_al in [0.0, 1.0, 2.5, 5.0]:
+                    w45, wall, Erec = build_pca_offaxis_weights(Emid, sigma_al=sig_al)
+                    c45 = np.einsum("e,berq->brq", w45, sr)
+                    spec_all = sr.sum(axis=(0, 2, 3)) * wall
+                    E_pk = float(Erec[int(np.argmax(spec_all))])
+                    frac_hi = float(np.sum((sr.sum(axis=(0, 2, 3)) * w45)[Emid >= 45.0]) / max(np.sum(sr.sum(axis=(0, 2, 3)) * w45), 1e-30))
+                    frot = c45.sum(axis=(0, 2)); fmax = float(frot.max())
+                    r54 = rms_with_batch_se(c45[:, 6, :])
+                    rwin = rms_with_batch_se(c45[:, 5:8, :].sum(axis=1))
+                    vis = []
+                    for ir in range(12):
+                        if frot[ir] / fmax >= 0.25:
+                            rr = rms_with_batch_se(c45[:, ir, :])
+                            rr["rot_phase"] = (ir + 0.5) / 12.0; rr["rel_flux"] = float(frot[ir] / fmax)
+                            vis.append(rr)
+                    bv = max(vis, key=lambda x: x["rms1"])
+                    pr = {
+                        "mode": tag, "Q_ext": q_e, "twist_bg_rad": tw, "sigma_Al_g_cm2": sig_al,
+                        "E_rec_peak_keV": E_pk, "frac_from_Einc_ge_45keV": frac_hi,
+                        "hp_0542_rms1": r54["rms1"], "hp_0542_se": r54["se_rms1"], "hp_0542_rms2_2f": r54["rms2"],
+                        "hp_0542_rel_flux": float(frot[6] / fmax),
+                        "win025_rms1": rwin["rms1"], "win025_se": rwin["se_rms1"], "win025_rms2_2f": rwin["rms2"],
+                        "best_vis_rms1": bv["rms1"], "best_vis_se": bv["se_rms1"], "best_vis_rms2_2f": bv["rms2"],
+                        "best_vis_rot_phase": bv["rot_phase"], "best_vis_rel_flux": bv["rel_flux"],
+                    }
+                    out["lowtwist_pca"].append(pr)
+                    if sig_al in (1.0, 2.5):
+                        print(f"  PCA {tag:9s} kT=4.5 xi=2e-3 Q={q_e:2.0f} tw={tw:.2f} Al={sig_al:.1f}: @0.542={100*pr['hp_0542_rms1']:5.2f}+/-{100*pr['hp_0542_se']:.2f}% (F={pr['hp_0542_rel_flux']:.2f}) | bv={100*pr['best_vis_rms1']:5.2f}+/-{100*pr['best_vis_se']:.2f}%")
+
+    if bg_1p0 is not None:
+        ep_exp = extract_eigenmode_surface_profile(bg_1p0, n_theta=48, B_pole=2.0e15, topology="expelled_core", f_core=0.02,
+                                                   target_freq=625.0, parity_sgn=-1, E_target_erg=1.0e44)
+        for q_e in [3.0, 10.0]:
+            bvp_ex = solve_dipole_alfven_bvp_from_profile(ep_exp["f_Hz"], ep_exp["th"], ep_exp["Y_surf"], B_pole=2.0e15, Q_ext=q_e)
+            for tw in [0.15, 0.25, 0.50]:
+                sr, ee_p = run_time_retarded_rcs_mc_spec_rot(
+                    1600000, 4.5, 2.0e15, ep_exp["f_Hz"],
+                    bvp_ex["R_max_grid"], bvp_ex["u_grid"], bvp_ex["dI_dpsi"].real.copy(), bvp_ex["dI_dpsi"].imag.copy(),
+                    twist_bg_rad=tw, beta_e=0.72, mult_pair=2.0, seed=303
+                )
+                Emid = np.sqrt(ee_p[:-1] * ee_p[1:])
+                for sig_al in [0.0, 1.0, 2.5, 5.0]:
+                    w45, wall, Erec = build_pca_offaxis_weights(Emid, sigma_al=sig_al)
+                    c45 = np.einsum("e,berq->brq", w45, sr)
+                    frot = c45.sum(axis=(0, 2)); fmax = float(frot.max())
+                    r54 = rms_with_batch_se(c45[:, 6, :])
+                    vis = []
+                    for ir in range(12):
+                        if frot[ir] / fmax >= 0.25:
+                            rr = rms_with_batch_se(c45[:, ir, :])
+                            rr["rot_phase"] = (ir + 0.5) / 12.0; rr["rel_flux"] = float(frot[ir] / fmax)
+                            vis.append(rr)
+                    bv = max(vis, key=lambda x: x["rms1"])
+                    er = {
+                        "mode": "625_exp2e15_odd_1e44", "f_Hz": ep_exp["f_Hz"], "Q_ext": q_e,
+                        "twist_bg_rad": tw, "sigma_Al_g_cm2": sig_al,
+                        "hp_0542_rms1": r54["rms1"], "hp_0542_se": r54["se_rms1"], "hp_0542_rel_flux": float(frot[6] / fmax),
+                        "best_vis_rms1": bv["rms1"], "best_vis_se": bv["se_rms1"],
+                        "best_vis_rot_phase": bv["rot_phase"], "best_vis_rel_flux": bv["rel_flux"],
+                    }
+                    out["eigen_expelled_pca"].append(er)
+                    if sig_al in (1.0, 2.5):
+                        print(f"  PCA Eigen1e44 kT=4.5 Q={q_e:2.0f} tw={tw:.2f} Al={sig_al:.1f}: @0.542={100*er['hp_0542_rms1']:5.2f}+/-{100*er['hp_0542_se']:.2f}% (F={er['hp_0542_rel_flux']:.2f}) | bv={100*er['best_vis_rms1']:5.2f}+/-{100*er['best_vis_se']:.2f}%")
     return out
 
 
@@ -793,8 +848,9 @@ def run_part_b(part_a=None):
             print(f"  [{xi_tag}] M_pm={mp_v:3.1f}: tau(25-100/100-200)={r_mp['mean_tau_25_100']:.2f}/{r_mp['mean_tau_100_200']:.2f} | @phi=0.542 100-200={100*r_mp['at_hard_peak_100_200']:.2f}+/-{100*r_mp['se_hard_peak_100_200']:.2f}%")
         mp_sweep[xi_tag] = rows_mp
 
-    # 8. End-to-End Part A Eigenfunction -> Part B Alfvén BVP -> 3D RCS Coupling at Fixed E_mode = 1e44 erg (625 & 1840 Hz, matched B_pole)
-    print("\n--- Part B End-to-End Part A Eigenfunction Coupling (Fixed E_mode = 1.0e44 erg, N_ph = 1.6e6) ---")
+    # 8. End-to-End Part A Eigenfunction -> Part B Alfvén BVP -> 3D RCS Coupling + Self-Consistent Poynting Lifetimes
+    #    First: high-statistics (N_ph = 1.6e6) benchmark set (longest-lived modes per parity + key high-latitude modes)
+    print("\n--- Part B End-to-End Part A Eigenfunction Coupling & Self-Consistent Poynting Lifetimes (E_mode = 1.0e44 erg, N_ph = 1.6e6) ---")
     mu_fid = 1.64e30
     bg_1p0 = build_ns_background(M_solar=1.4, R_km=11.7, dr_crust_km=1.00, rho_cc=1.30e14, mu_cc=mu_fid, n_core=30, n_crust=48, eps_Xc=0.10)
     bg_0p87 = build_ns_background(M_solar=1.4, R_km=11.7, dr_crust_km=0.87, rho_cc=1.30e14, mu_cc=mu_fid, n_core=30, n_crust=48, eps_Xc=0.10)
@@ -806,6 +862,7 @@ def run_part_b(part_a=None):
         ("625 Dip 2.0e15 f=1 ev",    bg_1p0,  2.0e15, "dipole",        1.00,  625.0, +1, 11.0),
         ("625 Eq dr=.87 2e15 f=1",   bg_0p87, 2.0e15, "dipole",        1.00,  625.0, +1, 11.0),
         ("625 Exp 1.5e15 f=.03 ev",  bg_1p0,  1.5e15, "expelled_core", 0.03,  625.0, +1, 11.0),
+        ("625 Exp 1.5e15 f=.03 od",  bg_1p0,  1.5e15, "expelled_core", 0.03,  625.0, -1, 11.0),
         ("625 Exp 2.0e15 f=.02 od",  bg_1p0,  2.0e15, "expelled_core", 0.02,  625.0, -1, 11.0),
         ("625 Exp 2.0e15 f=.02 ev",  bg_1p0,  2.0e15, "expelled_core", 0.02,  625.0, +1, 11.0),
         ("1840 Dip 2.0e15 f=1 od",   bg_1p0,  2.0e15, "dipole",        1.00, 1840.0, -1,  7.5),
@@ -817,6 +874,9 @@ def run_part_b(part_a=None):
         q_runs = {}
         for q_e in [3.0, 10.0]:
             bvp_e = solve_dipole_alfven_bvp_from_profile(ep["f_Hz"], ep["th"], ep["Y_surf"], B_pole=B_v, Q_ext=q_e)
+            ex_e = compute_exterior_wave_energetics(bvp_e, B_pole=B_v, bundle_halfwidth_rad=1.0)
+            tau_ext_full = float(2.0 * ep["E_mode_erg"] / max(ex_e["P_poynt_axisym_erg_s"], 1e-30))
+            tau_ext_bndl = float(2.0 * ep["E_mode_erg"] / max(ex_e["P_poynt_bundle_erg_s"], 1e-30))
             sp_q, ba_q, br_q, ee, rres, mtau, dtau, nsc = run_time_retarded_rcs_mc_rn(
                 1600000, kT_u, B_v, ep["f_Hz"],
                 bvp_e["R_max_grid"], bvp_e["u_grid"], bvp_e["dI_dpsi"].real.copy(), bvp_e["dI_dpsi"].imag.copy(),
@@ -829,6 +889,12 @@ def run_part_b(part_a=None):
             sm = summarize_mc_run(ba_q, br_q, rres, mtau, dtau, nsc, sp_q, ee, include_full_profiles=False)
             q_runs[f"Q{int(q_e)}"] = {
                 "max_dB_over_B0": float(np.max(bvp_e["dBphi_max_over_B0"])),
+                "E_ext_axisym_erg": ex_e["E_ext_axisym_erg"],
+                "P_poynt_axisym_erg_s": ex_e["P_poynt_axisym_erg_s"],
+                "P_poynt_bundle_erg_s": ex_e["P_poynt_bundle_erg_s"],
+                "P_balance_rel_diff": ex_e["P_balance_rel_diff"],
+                "tau_ext_full_s": tau_ext_full,
+                "tau_ext_bundle_s": tau_ext_bndl,
                 "at_hard_peak": {
                     b: {
                         "rms1": sm["bands"][b]["at_hard_peak"]["rms1"],
@@ -849,7 +915,228 @@ def run_part_b(part_a=None):
         r3 = q_runs["Q3"]["at_hard_peak"]["100-200 keV"]["rms1"]
         r10 = q_runs["Q10"]["at_hard_peak"]["100-200 keV"]["rms1"]
         se10 = q_runs["Q10"]["at_hard_peak"]["100-200 keV"]["se_rms1"]
-        print(f"  [{tag:24s}] f={ep['f_Hz']:6.1f}Hz tau={ep['tau_damp_s']:.4f}s xi_pk={ep['xi_peak_over_R']:.2e} xi19={ep['xi_19deg_over_R']:.2e} xi25={xi_25:.2e} | @0.542 100-200: Q3={100*r3:4.2f}%, Q10={100*r10:5.2f}+/-{100*se10:.2f}%")
+        te3 = q_runs["Q3"]["tau_ext_full_s"]
+        te10 = q_runs["Q10"]["tau_ext_full_s"]
+        print(f"  [{tag:24s}] f={ep['f_Hz']:6.1f}Hz tau={ep['tau_damp_s']:.4f}s xi19={ep['xi_19deg_over_R']:.2e} | tau_ext(Q3/10)={te3:.2f}/{te10:.2f}s | 100-200: Q3={100*r3:4.2f}%, Q10={100*r10:5.2f}+/-{100*se10:.2f}%")
+
+    # 8b. Complete Full-Window Audit of ALL Part A Eigenmodes in 625 +/- 35 Hz and 1840 +/- 35 Hz
+    #     (Addresses Review Points 1 & 2 completely: checks every mode in every window for footpoint amplitude,
+    #      self-consistent Poynting lifetime tau_ext = 2E/P_poynt, and 3D RCS modulation at E_mode = 1e44 erg)
+    print("\n--- Part B Complete Full-Window Eigenmode Audit (ALL modes in +/-35 Hz, E_mode = 1.0e44 erg, N_ph = 8e5) ---")
+    full_window_audit = {}
+    window_specs = [
+        ("625_dip_2p0e15_f1",       bg_1p0,  2.0e15, "dipole",        1.00,  625.0, 11.0),
+        ("1840_dip_2p0e15_f1",      bg_1p0,  2.0e15, "dipole",        1.00, 1840.0,  7.5),
+        ("625_eq_dr0p87_2p0e15_f1", bg_0p87, 2.0e15, "dipole",        1.00,  625.0, 11.0),
+        ("625_dip_1p5e15_f1",       bg_1p0,  1.5e15, "dipole",        1.00,  625.0, 11.0),
+        ("625_exp_2p0e15_f0p02",    bg_1p0,  2.0e15, "expelled_core", 0.02,  625.0, 11.0),
+        ("625_exp_1p5e15_f0p03",    bg_1p0,  1.5e15, "expelled_core", 0.03,  625.0, 11.0),
+        ("1840_exp_2p0e15_f0p02",   bg_1p0,  2.0e15, "expelled_core", 0.02, 1840.0,  7.5),
+        ("1840_exp_1p5e15_f0p03",   bg_1p0,  1.5e15, "expelled_core", 0.03, 1840.0,  7.5),
+    ]
+    for wkey, bg_u, B_v, topo, fc_v, tgt_f, kT_u in window_specs:
+        all_m = extract_all_window_eigenmodes(bg_u, n_theta=48, B_pole=B_v, topology=topo, f_core=fc_v,
+                                              target_freq=tgt_f, window_hz=35.0, k_eigs=64, E_target_erg=1.0e44)
+        print(f"  == Window [{wkey}] ({len(all_m)} modes in {tgt_f:.0f} +/- 35 Hz) ==")
+        w_rows = []
+        for m in all_m:
+            q_data = {}
+            for q_e in [3.0, 10.0]:
+                bvp_m = solve_dipole_alfven_bvp_from_profile(m["f_Hz"], m["th"], m["Y_surf"], B_pole=B_v, Q_ext=q_e)
+                ex_m = compute_exterior_wave_energetics(bvp_m, B_pole=B_v, bundle_halfwidth_rad=1.0)
+                tau_ef = float(2.0 * m["E_mode_erg"] / max(ex_m["P_poynt_axisym_erg_s"], 1e-30))
+                tau_eb = float(2.0 * m["E_mode_erg"] / max(ex_m["P_poynt_bundle_erg_s"], 1e-30))
+                sp_q, ba_q, br_q, ee, rres, mtau, dtau, nsc = run_time_retarded_rcs_mc_rn(
+                    800000, kT_u, B_v, m["f_Hz"],
+                    bvp_m["R_max_grid"], bvp_m["u_grid"], bvp_m["dI_dpsi"].real.copy(), bvp_m["dI_dpsi"].imag.copy(),
+                    twist_bg_rad=0.5, beta_e=0.72, mult_pair=2.0, seed=303
+                )
+                sm = summarize_mc_run(ba_q, br_q, rres, mtau, dtau, nsc, sp_q, ee, include_full_profiles=False)
+                q_data[f"Q{int(q_e)}"] = {
+                    "max_dB_over_B0": float(np.max(bvp_m["dBphi_max_over_B0"])),
+                    "E_ext_axisym_erg": ex_m["E_ext_axisym_erg"],
+                    "P_poynt_axisym_erg_s": ex_m["P_poynt_axisym_erg_s"],
+                    "P_poynt_bundle_erg_s": ex_m["P_poynt_bundle_erg_s"],
+                    "P_balance_rel_diff": ex_m["P_balance_rel_diff"],
+                    "tau_ext_full_s": tau_ef,
+                    "tau_ext_bundle_s": tau_eb,
+                    "hp_100_200_rms1": sm["bands"]["100-200 keV"]["at_hard_peak"]["rms1"],
+                    "hp_100_200_se": sm["bands"]["100-200 keV"]["at_hard_peak"]["se_rms1"],
+                    "hp_25_100_rms1": sm["bands"]["25-100 keV"]["at_hard_peak"]["rms1"],
+                    "bv_2_45_rms1": sm["bands"]["2-45 keV"]["best_visible_phase"]["rms1"],
+                }
+            row_m = {
+                "f_Hz": m["f_Hz"], "tau_damp_s": m["tau_damp_s"], "Q": m["Q"],
+                "n_rad": m["n_rad"], "n_ang_nodes": m["n_ang_nodes"], "parity": m["parity"],
+                "eq_sym": m["eq_sym"], "s_ratio": m["s_ratio"], "mean_cos2_theta": m["mean_cos2_theta"],
+                "E_mode_erg": m["E_mode_erg"], "P_core_erg_s": m["P_core_erg_s"],
+                "xi_peak_over_R": m["xi_peak_over_R"], "xi_19deg_over_R": m["xi_19deg_over_R"],
+                "xi_25deg_over_R": m["xi_25deg_over_R"], "max_tensor_strain": m["max_tensor_strain"],
+                "results": q_data,
+            }
+            w_rows.append(row_m)
+            q3 = q_data["Q3"]; q10 = q_data["Q10"]
+            print(f"    f={m['f_Hz']:7.2f}Hz tau={m['tau_damp_s']:.4f}s {m['parity']:4s} nr={m['n_rad']} na={m['n_ang_nodes']:2d} xi19={m['xi_19deg_over_R']:.2e} xi25={m['xi_25deg_over_R']:.2e} | tau_ext(3/10)={q3['tau_ext_full_s']:.3g}/{q10['tau_ext_full_s']:.3g}s | 100-200(Q3/10)={100*q3['hp_100_200_rms1']:4.2f}/{100*q10['hp_100_200_rms1']:4.2f}%")
+        full_window_audit[wkey] = {
+            "B_pole_G": B_v, "topology": topo, "f_core": fc_v, "target_Hz": tgt_f, "kT_keV": kT_u,
+            "window_hz": 35.0, "n_modes": len(w_rows), "modes": w_rows,
+        }
+
+    # 8c. High-statistics (N_ph = 1.6e6) follow-up for representative high-latitude core-threading modes
+    #     (656.9 Hz n=1, 622.9 Hz n=0, 1816.5 / 1831.1 / 1849.7 Hz n=3) & BVP grid convergence check on tau_ext
+    print("\n--- Part B High-Stats Core-Threading High-Latitude Modes (N_ph = 1.6e6) & Eigenmode Poynting BVP Convergence ---")
+    dip2_625_modes = extract_all_window_eigenmodes(bg_1p0, n_theta=48, B_pole=2.0e15, topology="dipole", f_core=1.0, target_freq=625.0)
+    dip2_1840_modes = extract_all_window_eigenmodes(bg_1p0, n_theta=48, B_pole=2.0e15, topology="dipole", f_core=1.0, target_freq=1840.0)
+    featured_hilat = []
+    for tag, mlist, f_pick, par_pick, kT_u in [
+        ("625 Dip 2.0e15 f=1 622.9 n=0",  dip2_625_modes,  622.90, "even", 11.0),
+        ("625 Dip 2.0e15 f=1 650.4 n=1",  dip2_625_modes,  650.40, "odd",  11.0),
+        ("625 Dip 2.0e15 f=1 656.9 n=1",  dip2_625_modes,  656.94, "even", 11.0),
+        ("1840 Dip 2.0e15 f=1 1816.5 ev", dip2_1840_modes, 1816.51, "even", 7.5),
+        ("1840 Dip 2.0e15 f=1 1831.1 ev", dip2_1840_modes, 1831.07, "even", 7.5),
+        ("1840 Dip 2.0e15 f=1 1849.7 ev", dip2_1840_modes, 1849.71, "even", 7.5),
+        ("1840 Dip 2.0e15 f=1 1849.7 od", dip2_1840_modes, 1849.71, "odd",  7.5),
+    ]:
+        m = min([x for x in mlist if x["parity"] == par_pick], key=lambda x: abs(x["f_Hz"] - f_pick))
+        q_runs = {}
+        for q_e in [3.0, 10.0]:
+            bvp_m = solve_dipole_alfven_bvp_from_profile(m["f_Hz"], m["th"], m["Y_surf"], B_pole=2.0e15, Q_ext=q_e)
+            ex_m = compute_exterior_wave_energetics(bvp_m, B_pole=2.0e15, bundle_halfwidth_rad=1.0)
+            sp_q, ba_q, br_q, ee, rres, mtau, dtau, nsc = run_time_retarded_rcs_mc_rn(
+                1600000, kT_u, 2.0e15, m["f_Hz"],
+                bvp_m["R_max_grid"], bvp_m["u_grid"], bvp_m["dI_dpsi"].real.copy(), bvp_m["dI_dpsi"].imag.copy(),
+                twist_bg_rad=0.5, beta_e=0.72, mult_pair=2.0, seed=303
+            )
+            sm = summarize_mc_run(ba_q, br_q, rres, mtau, dtau, nsc, sp_q, ee, include_full_profiles=False)
+            q_runs[f"Q{int(q_e)}"] = {
+                "max_dB_over_B0": float(np.max(bvp_m["dBphi_max_over_B0"])),
+                "E_ext_axisym_erg": ex_m["E_ext_axisym_erg"],
+                "P_poynt_axisym_erg_s": ex_m["P_poynt_axisym_erg_s"],
+                "P_poynt_bundle_erg_s": ex_m["P_poynt_bundle_erg_s"],
+                "P_balance_rel_diff": ex_m["P_balance_rel_diff"],
+                "tau_ext_full_s": float(2.0 * m["E_mode_erg"] / max(ex_m["P_poynt_axisym_erg_s"], 1e-30)),
+                "tau_ext_bundle_s": float(2.0 * m["E_mode_erg"] / max(ex_m["P_poynt_bundle_erg_s"], 1e-30)),
+                "at_hard_peak": {
+                    b: {
+                        "rms1": sm["bands"][b]["at_hard_peak"]["rms1"],
+                        "se_rms1": sm["bands"][b]["at_hard_peak"]["se_rms1"],
+                        "rel_flux": sm["bands"][b]["at_hard_peak"]["rel_flux"],
+                    } for b in ("2-45 keV", "25-100 keV", "100-200 keV")
+                },
+                "best_vis_2_45": sm["bands"]["2-45 keV"]["best_visible_phase"]["rms1"],
+            }
+        row_h = {
+            "label": tag, "B_pole_G": 2.0e15, "topology": "dipole", "f_core": 1.0,
+            "target_Hz": 625.0 if f_pick < 1000.0 else 1840.0, "parity": m["parity"], "n_rad": m["n_rad"],
+            "n_ang_nodes": m["n_ang_nodes"], "kT_keV": kT_u, "f_Hz": m["f_Hz"], "tau_damp_s": m["tau_damp_s"],
+            "E_mode_erg": m["E_mode_erg"], "P_core_erg_s": m["P_core_erg_s"],
+            "xi_peak_over_R": m["xi_peak_over_R"], "xi_19deg_over_R": m["xi_19deg_over_R"],
+            "xi_25deg_over_R": m["xi_25deg_over_R"], "max_tensor_strain": m["max_tensor_strain"],
+            "results": q_runs,
+        }
+        featured_hilat.append(row_h)
+        r3 = q_runs["Q3"]["at_hard_peak"]["100-200 keV"]; r10 = q_runs["Q10"]["at_hard_peak"]["100-200 keV"]
+        print(f"  [{tag:28s}] f={m['f_Hz']:7.2f}Hz tau={m['tau_damp_s']:.4f}s xi19={m['xi_19deg_over_R']:.2e} xi25={m['xi_25deg_over_R']:.2e} | 100-200: Q3={100*r3['rms1']:4.2f}+/-{100*r3['se_rms1']:.2f}%, Q10={100*r10['rms1']:4.2f}+/-{100*r10['se_rms1']:.2f}%")
+
+    eigen_poynt_conv = []
+    for clab, B_v, fc_v, tf, sgn in [
+        ("625 Exp 2.0e15 f=.02 od",  2.0e15, 0.02,  625.0, -1),
+        ("625 Exp 2.0e15 f=.02 ev",  2.0e15, 0.02,  625.0, +1),
+        ("625 Exp 1.5e15 f=.03 ev",  1.5e15, 0.03,  625.0, +1),
+        ("625 Exp 1.5e15 f=.03 od",  1.5e15, 0.03,  625.0, -1),
+        ("1840 Exp 2.0e15 f=.02 od", 2.0e15, 0.02, 1840.0, -1),
+    ]:
+        ep_c = extract_eigenmode_surface_profile(bg_1p0, n_theta=48, B_pole=B_v, topology="expelled_core", f_core=fc_v,
+                                                 target_freq=tf, parity_sgn=sgn, E_target_erg=1.0e44)
+        cr = {"label": clab, "f_Hz": ep_c["f_Hz"], "B_pole_G": B_v}
+        for dtag, rmin, rmax, nsh, ns in [
+            ("g128x120",        1.4,  28.0, 128, 120),
+            ("g256x240",        1.4,  28.0, 256, 240),
+            ("dom_1p05_60",     1.05, 60.0, 240, 200),
+            ("dom_1p05_100",    1.05,100.0, 280, 240),
+        ]:
+            rg = np.geomspace(rmin, rmax, nsh)
+            b3 = solve_dipole_alfven_bvp_from_profile(ep_c["f_Hz"], ep_c["th"], ep_c["Y_surf"], B_pole=B_v, R_max_grid=rg, n_s=ns, Q_ext=3.0)
+            e3 = compute_exterior_wave_energetics(b3, B_pole=B_v, bundle_halfwidth_rad=1.0)
+            b10 = solve_dipole_alfven_bvp_from_profile(ep_c["f_Hz"], ep_c["th"], ep_c["Y_surf"], B_pole=B_v, R_max_grid=rg, n_s=ns, Q_ext=10.0)
+            e10 = compute_exterior_wave_energetics(b10, B_pole=B_v, bundle_halfwidth_rad=1.0)
+            cr[dtag] = {
+                "tau_ext_Q3_s": float(2.0e44 / e3["P_poynt_axisym_erg_s"]),
+                "tau_ext_Q10_s": float(2.0e44 / e10["P_poynt_axisym_erg_s"]),
+                "bal_Q3": e3["P_balance_rel_diff"],
+                "bal_Q10": e10["P_balance_rel_diff"],
+            }
+        q_sw = {}
+        for q_e in [1.0, 2.0, 3.0, 5.0, 10.0, 20.0]:
+            bq = solve_dipole_alfven_bvp_from_profile(ep_c["f_Hz"], ep_c["th"], ep_c["Y_surf"], B_pole=B_v, Q_ext=q_e)
+            eq = compute_exterior_wave_energetics(bq, B_pole=B_v, bundle_halfwidth_rad=1.0)
+            q_sw[f"Q{int(q_e)}"] = float(2.0e44 / eq["P_poynt_axisym_erg_s"])
+        cr["qext_sweep_tau_ext_s"] = q_sw
+        eigen_poynt_conv.append(cr)
+        print(f"  Poynt conv [{clab:24s}]: 128x120={cr['g128x120']['tau_ext_Q3_s']:.3f}/{cr['g128x120']['tau_ext_Q10_s']:.3f}s | 256x240={cr['g256x240']['tau_ext_Q3_s']:.3f}/{cr['g256x240']['tau_ext_Q10_s']:.3f}s | [1.05,100]={cr['dom_1p05_100']['tau_ext_Q3_s']:.3f}/{cr['dom_1p05_100']['tau_ext_Q10_s']:.3f}s")
+
+    # 8d. Completeness (k_eigs=120 vs 64), 64x64 Part A mesh check for high-lat & expelled modes, & kT=7.5 PCA check
+    print("\n--- Part B Completeness (k=120), 64x64 Mesh Convergence & kT=7.5 Off-Axis PCA Diagnostics ---")
+    rev_checks = {"k120_completeness": [], "mesh64_eigen_check": [], "pca_kT7p5_check": []}
+    for clab, B_v, topo, fc_v, tf in [
+        ("625_dip_2p0e15_f1",     2.0e15, "dipole",        1.00,  625.0),
+        ("1840_dip_2p0e15_f1",    2.0e15, "dipole",        1.00, 1840.0),
+        ("625_exp_2p0e15_f0p02",  2.0e15, "expelled_core", 0.02,  625.0),
+        ("1840_exp_2p0e15_f0p02", 2.0e15, "expelled_core", 0.02, 1840.0),
+    ]:
+        n64 = full_window_audit[clab]["n_modes"]
+        m120 = extract_all_window_eigenmodes(bg_1p0, n_theta=48, B_pole=B_v, topology=topo, f_core=fc_v,
+                                             target_freq=tf, window_hz=35.0, k_eigs=120, E_target_erg=1.0e44)
+        rev_checks["k120_completeness"].append({"window": clab, "n_k64": n64, "n_k120": len(m120), "exact_match": (n64 == len(m120))})
+        print(f"  k=64 vs k=120 [{clab:22s}]: {n64} vs {len(m120)} (match={n64 == len(m120)})")
+
+    bg_64 = build_ns_background(M_solar=1.4, R_km=11.7, dr_crust_km=1.00, rho_cc=1.30e14, mu_cc=mu_fid, n_core=30, n_crust=64, eps_Xc=0.10)
+    for clab, B_v, topo, fc_v, tf in [
+        ("625_dip_2p0e15_f1",     2.0e15, "dipole",        1.00,  625.0),
+        ("1840_dip_2p0e15_f1",    2.0e15, "dipole",        1.00, 1840.0),
+        ("625_exp_2p0e15_f0p02",  2.0e15, "expelled_core", 0.02,  625.0),
+        ("625_exp_1p5e15_f0p03",  1.5e15, "expelled_core", 0.03,  625.0),
+        ("1840_exp_2p0e15_f0p02", 2.0e15, "expelled_core", 0.02, 1840.0),
+    ]:
+        m64 = extract_all_window_eigenmodes(bg_64, n_theta=64, B_pole=B_v, topology=topo, f_core=fc_v,
+                                            target_freq=tf, window_hz=35.0, k_eigs=64, E_target_erg=1.0e44)
+        rows64 = []
+        for x in m64:
+            if (topo == "dipole" and (x["xi_19deg_over_R"] > 3e-4 or x["tau_damp_s"] > 0.03)) or (topo == "expelled_core" and x["s_ratio"] > 0.8):
+                b3 = solve_dipole_alfven_bvp_from_profile(x["f_Hz"], x["th"], x["Y_surf"], B_pole=B_v, Q_ext=3.0)
+                e3 = compute_exterior_wave_energetics(b3, B_pole=B_v, bundle_halfwidth_rad=1.0)
+                b10 = solve_dipole_alfven_bvp_from_profile(x["f_Hz"], x["th"], x["Y_surf"], B_pole=B_v, Q_ext=10.0)
+                e10 = compute_exterior_wave_energetics(b10, B_pole=B_v, bundle_halfwidth_rad=1.0)
+                rows64.append({
+                    "f_Hz": x["f_Hz"], "tau_damp_s": x["tau_damp_s"], "parity": x["parity"], "n_rad": x["n_rad"],
+                    "xi_19deg_over_R": x["xi_19deg_over_R"], "xi_25deg_over_R": x["xi_25deg_over_R"],
+                    "tau_ext_Q3_s": float(2.0e44 / max(e3["P_poynt_axisym_erg_s"], 1e-30)),
+                    "tau_ext_Q10_s": float(2.0e44 / max(e10["P_poynt_axisym_erg_s"], 1e-30)),
+                })
+        rev_checks["mesh64_eigen_check"].append({"window": clab, "n_total_64x64": len(m64), "modes": rows64})
+        print(f"  64x64 [{clab:22s}]: {len(m64)} total modes ({len(rows64)} active/eq recorded)")
+
+    for tag, f_hz, drv in [("625_ell3", 625.0, "ell3"), ("1840_ell2", 1840.0, "ell2")]:
+        bvp_75 = solve_dipole_alfven_bvp(f_hz, B_pole=2.0e15, Q_ext=10.0, xi_surf_over_R=2e-3, driver=drv)
+        for tw in [0.15, 0.50]:
+            sr, ee_p = run_time_retarded_rcs_mc_spec_rot(
+                800000, 7.5, 2.0e15, f_hz,
+                bvp_75["R_max_grid"], bvp_75["u_grid"], bvp_75["dI_dpsi"].real.copy(), bvp_75["dI_dpsi"].imag.copy(),
+                twist_bg_rad=tw, beta_e=0.72, mult_pair=2.0, seed=303
+            )
+            Emid = np.sqrt(ee_p[:-1] * ee_p[1:])
+            for sig_al in [1.0, 2.5]:
+                w45, wall, Erec = build_pca_offaxis_weights(Emid, sigma_al=sig_al)
+                c45 = np.einsum("e,berq->brq", w45, sr)
+                frot = c45.sum(axis=(0, 2)); fmax = float(frot.max())
+                r54 = rms_with_batch_se(c45[:, 6, :])
+                bv = max([rms_with_batch_se(c45[:, ir, :]) for ir in range(12) if frot[ir] / fmax >= 0.25], key=lambda x: x["rms1"])
+                rev_checks["pca_kT7p5_check"].append({
+                    "mode": tag, "kT_keV": 7.5, "Q_ext": 10.0, "twist_bg_rad": tw, "sigma_Al_g_cm2": sig_al,
+                    "hp_0542_rms1": r54["rms1"], "hp_0542_rel_flux": float(frot[6] / fmax),
+                    "best_vis_rms1": bv["rms1"], "best_vis_se": bv["se_rms1"],
+                })
+                print(f"  PCA kT=7.5 {tag:9s} Q=10 tw={tw:.2f} Al={sig_al:.1f}: @0.542={100*r54['rms1']:5.2f}%(F={frot[6]/fmax:.2f}) | bv={100*bv['rms1']:4.2f}%")
 
     # 9. Physical Off-Axis RXTE PCA Response Convolution Test (N_ph = 1.6e6)
     print("\n--- Part B Physical Off-Axis RXTE PCA Response Convolution (N_ph = 1.6e6) ---")
@@ -898,8 +1185,8 @@ def run_part_b(part_a=None):
     # 10. Post-Flare Background Twist (Delta phi_bg) & Fixed Pair Speed (beta_e) Sensitivity at Viable xi/R_* = 2e-3
     twist_beta_sens = run_postflare_twist_beta_section(bg_1p0)
 
-    # 10b. Joint low-twist check for 1840 Hz & off-axis RXTE PCA at viable xi/R_* = 2e-3
-    lowtwist_1840_pca = run_lowtwist_1840_pca_section()
+    # 10b. Joint twist x Q_ext check for 1840 Hz & off-axis RXTE PCA at viable xi/R_* = 2e-3 (+ Part A eigenmode)
+    lowtwist_1840_pca = run_lowtwist_1840_pca_section(bg_1p0=bg_1p0)
 
     # 10c. Viewing-angle, bundle-width, and fireball-size geometry robustness check
     geom_rob = run_geometry_robustness_section()
@@ -947,6 +1234,10 @@ def run_part_b(part_a=None):
         "amplitude_scaling": amp_sweep,
         "optical_depth_window": mp_sweep,
         "eigenfunction_coupled_rcs": eigen_coupled,
+        "eigenmode_full_window_audit": full_window_audit,
+        "eigenmode_hilat_featured_rcs": featured_hilat,
+        "eigenmode_poynting_bvp_conv": eigen_poynt_conv,
+        "revision_robustness_checks": rev_checks,
         "offaxis_pca_response": offaxis_pca,
         "postflare_twist_beta_sensitivity": twist_beta_sens,
         "lowtwist_1840_and_pca": lowtwist_1840_pca,

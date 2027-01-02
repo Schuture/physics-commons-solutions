@@ -1000,7 +1000,9 @@ def extract_eigenmode_surface_profile(bg, n_theta=48, B_pole=2.0e15, topology="d
     th = fem["th"]; r = fem["r"]; eL_cr = bg["eL"][bg["i_cc"]:][:, None]
     best = None
     for s_val, vec in zip(vals, vecs.T):
-        f_hz = float(abs(np.imag(s_val)) / (2.0 * np.pi))
+        if np.imag(s_val) >= 0:
+            continue
+        f_hz = float(-np.imag(s_val) / (2.0 * np.pi))
         gamma = float(-np.real(s_val))
         u = vec[:ndof]; u2d = u.reshape(fem["nr"], fem["nt"])
         ph0 = np.angle(u2d[-1, np.argmax(np.abs(u2d[-1]))])
@@ -1030,3 +1032,111 @@ def extract_eigenmode_surface_profile(bg, n_theta=48, B_pole=2.0e15, topology="d
         "th": th,
         "Y_surf": Y_surf,
     }
+
+
+def extract_all_window_eigenmodes(bg, n_theta=48, B_pole=2.0e15, topology="dipole", f_core=1.0,
+                                  target_freq=625.0, window_hz=35.0, k_eigs=64, E_target_erg=1.0e44):
+    """Extract ALL positive-frequency (Im(s) < 0) Part A complex eigenmodes within
+    |f - target_freq| <= window_hz, each normalized to exact GR stored crustal energy E_target_erg.
+
+    For equator-symmetric topologies ('dipole', 'expelled_core'), nearly degenerate polar-cap pairs
+    (|s_i - s_j|/|s_i| < 1e-4) are canonically projected onto exact even/odd equator-reflection states.
+    """
+    fem = assemble_2d_fem(bg, n_theta=n_theta, B_pole=B_pole, topology=topology, f_core=f_core, crust_only=True)
+    C_rad = assemble_crust_dtn_damping_matrix(bg, fem, B_pole, topology=topology, f_core=f_core)
+    M = fem["M"].tocsc(); K = fem["K"].tocsc()
+    scale_M = fem["scale_M"]; ndof = fem["ndof"]; Z = sp.csc_matrix((ndof, ndof))
+    A_comp = sp.bmat([[Z, M], [-K, -C_rad]], format="csc")
+    B_comp = sp.bmat([[M, Z], [Z, M]], format="csc")
+    v0 = np.random.default_rng(12345).standard_normal(2 * ndof)
+    vals, vecs = spla.eigs(A_comp, k=k_eigs, M=B_comp, sigma=-1j * 2.0 * np.pi * target_freq, which="LM", v0=v0)
+    th = fem["th"]; r = fem["r"]; eL_cr = bg["eL"][bg["i_cc"]:][:, None]
+    th_fp19 = np.arcsin(np.sqrt(1.0 / 9.24))
+    th_fp25 = np.arcsin(np.sqrt(1.0 / 5.76))
+
+    raw = []
+    for s_val, vec in zip(vals, vecs.T):
+        if np.imag(s_val) >= 0:
+            continue
+        f_hz = float(-np.imag(s_val) / (2.0 * np.pi))
+        if abs(f_hz - target_freq) <= window_hz:
+            raw.append((s_val, vec[:ndof]))
+    raw.sort(key=lambda x: -np.imag(x[0]))
+
+    canon = []
+    i = 0
+    eq_symmetric_topo = topology in ("dipole", "expelled_core")
+    while i < len(raw):
+        s_val, u = raw[i]
+        if eq_symmetric_topo and i + 1 < len(raw) and abs(raw[i + 1][0] - s_val) / max(abs(s_val), 1e-30) < 1e-4:
+            u2d_a = u.reshape(fem["nr"], fem["nt"])
+            u2d_b = raw[i + 1][1].reshape(fem["nr"], fem["nt"])
+            u_base = u2d_a if np.linalg.norm(u2d_a) >= np.linalg.norm(u2d_b) else u2d_b
+            u_ev = 0.5 * (u_base + u_base[:, ::-1])
+            u_od = 0.5 * (u_base - u_base[:, ::-1])
+            if np.linalg.norm(u_ev) < 1e-3 * np.linalg.norm(u_base):
+                u_ev = 0.5 * (u2d_b + u2d_b[:, ::-1])
+            if np.linalg.norm(u_od) < 1e-3 * np.linalg.norm(u_base):
+                u_od = 0.5 * (u2d_b - u2d_b[:, ::-1])
+            canon.append((s_val, u_ev.ravel()))
+            canon.append((raw[i + 1][0], u_od.ravel()))
+            i += 2
+        else:
+            canon.append((s_val, u))
+            i += 1
+
+    out = []
+    for s_val, u in canon:
+        f_hz = float(-np.imag(s_val) / (2.0 * np.pi))
+        gamma = float(-np.real(s_val))
+        tau = float(1.0 / max(gamma, 1e-12))
+        u2d = u.reshape(fem["nr"], fem["nt"])
+        ph0 = np.angle(u2d[-1, np.argmax(np.abs(u2d[-1]))])
+        u_al = u * np.exp(-1j * ph0)
+        u2d_al = u_al.reshape(fem["nr"], fem["nt"])
+        sr = np.real(u2d_al[-1])
+        eqs = float(np.dot(sr, sr[::-1]) / (np.dot(sr, sr) + 1e-30))
+        parity = "even" if eqs > 0.3 else ("odd" if eqs < -0.3 else "mixed")
+        surf_max_sinY = float(np.max(np.sin(th) * np.abs(u2d_al[-1])))
+        int_max_sinY = float(np.max(np.sin(th)[None, :] * np.abs(u2d_al)))
+        s_ratio = surf_max_sinY / max(int_max_sinY, 1e-30)
+
+        w = 2.0 * np.pi * f_hz
+        E_raw = 0.25 * (2.0 * np.pi) * (
+            (w ** 2 + gamma ** 2) * float(np.real(np.vdot(u_al, M @ u_al)))
+            + float(np.real(np.vdot(u_al, K @ u_al)))
+        ) * scale_M
+        scale_E = np.sqrt(E_target_erg / E_raw)
+        u2d_n = u2d_al * scale_E
+        Y_surf = u2d_n[-1]
+        dY_dr = np.gradient(u2d_n, r, axis=0)
+        max_sig = 0.5 * float(np.max(np.abs(r[:, None] * np.sin(th)[None, :] / eL_cr * dY_dr)))
+
+        j_pk = int(np.argmax(np.abs(sr[2:-2]))) + 2
+        prof = np.real(u2d_al[:, j_pk])
+        n_rad = int(np.sum(np.diff(np.sign(prof[np.abs(prof) > 0.05 * np.max(np.abs(prof))])) != 0))
+        s_in = sr[2:-2]
+        n_ang = int(np.sum(np.diff(np.sign(s_in[np.abs(s_in) > 0.08 * np.max(np.abs(s_in))])) != 0))
+        u_s2 = (sr / (np.max(np.abs(sr)) + 1e-30)) ** 2
+        mean_cos2 = float(np.trapezoid((np.sin(th) ** 3) * u_s2 * (np.cos(th) ** 2), th)
+                          / (np.trapezoid((np.sin(th) ** 3) * u_s2, th) + 1e-30))
+        out.append({
+            "f_Hz": f_hz,
+            "tau_damp_s": tau,
+            "Q": float(np.pi * f_hz * tau),
+            "n_rad": n_rad,
+            "n_ang_nodes": n_ang,
+            "eq_sym": eqs,
+            "parity": parity,
+            "s_ratio": s_ratio,
+            "mean_cos2_theta": mean_cos2,
+            "E_mode_erg": float(E_target_erg),
+            "P_core_erg_s": float(2.0 * gamma * E_target_erg),
+            "xi_peak_over_R": float(np.max(np.sin(th) * np.abs(Y_surf))),
+            "xi_19deg_over_R": float(np.interp(th_fp19, th, np.sin(th) * np.abs(Y_surf))),
+            "xi_25deg_over_R": float(np.interp(th_fp25, th, np.sin(th) * np.abs(Y_surf))),
+            "max_tensor_strain": max_sig,
+            "th": th,
+            "Y_surf": Y_surf,
+        })
+    return out
